@@ -1,0 +1,1057 @@
+//! Les actions du joueur sur sa base. Le serveur est l'arbitre : il fait avancer la base jusqu'à
+//! « maintenant », applique l'action si elle est permise, sinon répond par un [`Refus`].
+//!
+//! Une action refusée ne change rien à l'état.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::batiments;
+use crate::bilan;
+use crate::donnees::{donnees, objet_equipement, Donnees};
+use crate::etat::{EtatBase, Ligne, EPSILON};
+use crate::temps;
+use crate::types::{Combustible, IdBatiment, Mode, Outil, Piece};
+
+/// Ce que le joueur peut demander.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Action {
+    /// Monter un bâtiment d'un niveau (immédiat, puis recharge : D301).
+    Ameliorer {
+        batiment: IdBatiment,
+    },
+    /// Descendre un bâtiment d'un niveau (rend 80 % des TX du dernier niveau).
+    Retrograder {
+        batiment: IdBatiment,
+    },
+
+    /// Poser (ou remplacer) un équipement de l'Entrepôt sur une ligne de la Centrale.
+    PoserEquipement {
+        ligne: usize,
+        piece: Piece,
+        generation: u8,
+    },
+    RetirerEquipement {
+        ligne: usize,
+        piece: Piece,
+    },
+    PoserOutil {
+        emplacement: usize,
+        outil: Outil,
+    },
+    RetirerOutil {
+        emplacement: usize,
+    },
+    /// Verser du combustible de l'Entrepôt dans la Centrale (au plus `kg`).
+    AjouterCombustible {
+        combustible: Combustible,
+        kg: f64,
+    },
+    /// Remettre tout le stock d'un combustible à l'Entrepôt.
+    RetirerCombustible {
+        combustible: Combustible,
+    },
+    OrdreCombustibles {
+        ordre: Vec<Combustible>,
+    },
+    /// Valider un réglage de puissance (verrouillé 5 min ensuite : D323).
+    ReglerPuissance {
+        mode: Mode,
+        charge_pct: u32,
+    },
+    /// Réparer la Centrale chez Linoi Repair.
+    ReparerCentrale,
+
+    /// Poser un ROBX de l'Entrepôt dans la Foreuse.
+    PoserRobot {
+        generation: u8,
+    },
+    RetirerRobot {
+        position: usize,
+    },
+    /// Poser une baie de calcul de l'Entrepôt au Commandement.
+    PoserBaie {
+        generation: u8,
+    },
+    RetirerBaie {
+        position: usize,
+    },
+    /// Affecter un androïde de l'Entrepôt au Commandement.
+    PoserAndroide {
+        generation: u8,
+    },
+    RetirerAndroide {
+        position: usize,
+    },
+
+    /// Choisir la recette de la Fonderie ou de la Façonneuse (aucune = arrêt).
+    ChoisirRecette {
+        batiment: IdBatiment,
+        #[ts(optional)]
+        recette: Option<String>,
+    },
+
+    /// Acheter à la Métropole (kg si vrac, sinon unités entières).
+    Acheter {
+        objet: String,
+        quantite: f64,
+    },
+    /// Vendre à la Métropole.
+    Vendre {
+        objet: String,
+        quantite: f64,
+    },
+}
+
+/// Pourquoi une action est refusée. L'interface traduit ces codes (`client/src/textes/fr.json`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum Refus {
+    DemandeInvalide,
+    NiveauMax,
+    NiveauMin,
+    RechargeEnCours,
+    TxInsuffisants,
+    MateriauxInsuffisants,
+    CpuInsuffisant,
+    EtatTropBas,
+    EmplacementsOccupes,
+    EmplacementInconnu,
+    EmplacementVide,
+    PlusDePlace,
+    ObjetAbsent,
+    GenerationTropHaute,
+    OutilDejaPose,
+    RegulateurRequis,
+    ReglageVerrouille,
+    StockPlein,
+    EntrepotPlein,
+    RienAReparer,
+    RecetteInconnue,
+    PasEnVente,
+    PasRachete,
+    QuantiteInvalide,
+}
+
+impl Refus {
+    /// Le code envoyé à l'interface.
+    pub fn code(self) -> String {
+        serde_json::to_value(self)
+            .ok()
+            .and_then(|v| v.as_str().map(str::to_string))
+            .unwrap_or_else(|| "demande_invalide".to_string())
+    }
+}
+
+/// Le prix d'une amélioration.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Cout {
+    #[ts(type = "number")]
+    pub tx: i64,
+    pub materiaux: Vec<Materiau>,
+    /// Recharge lancée sur le bâtiment, en secondes.
+    #[ts(type = "number")]
+    pub recharge_s: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Materiau {
+    pub objet: String,
+    pub quantite: f64,
+}
+
+/// Coût de l'amélioration d'un bâtiment **vers** `niveau_vise` (TX, matériaux, recharge).
+pub fn cout_amelioration(d: &Donnees, batiment: IdBatiment, niveau_vise: u32) -> Option<Cout> {
+    let fiche = d.batiments.fiche(batiment);
+    let tx = batiments::cout_amelioration(fiche.base_tx, niveau_vise)? as i64;
+    let recharge_s = batiments::recharge_secondes(niveau_vise, fiche.recharge)? as i64;
+    let materiaux = d
+        .batiments
+        .materiaux
+        .iter()
+        .filter(|m| niveau_vise >= m.depuis_niveau)
+        .map(|m| Materiau {
+            objet: m.objet.clone(),
+            quantite: crate::calcul::arrondi(
+                fiche.base_tx * m.par_tx * (niveau_vise - m.depuis_niveau + 1) as f64,
+            ) as f64,
+        })
+        .filter(|m| m.quantite > 0.0)
+        .collect();
+    Some(Cout {
+        tx,
+        materiaux,
+        recharge_s,
+    })
+}
+
+/// Dit si l'amélioration d'un bâtiment est possible maintenant, sans rien changer.
+pub fn peut_ameliorer(
+    d: &Donnees,
+    etat: &EtatBase,
+    batiment: IdBatiment,
+    maintenant: i64,
+) -> Result<Cout, Refus> {
+    let actuel = etat
+        .batiments
+        .get(&batiment)
+        .ok_or(Refus::DemandeInvalide)?;
+    let regles = &d.batiments.regles;
+    if actuel.niveau >= regles.niveau_max {
+        return Err(Refus::NiveauMax);
+    }
+    let cout = cout_amelioration(d, batiment, actuel.niveau + 1).ok_or(Refus::NiveauMax)?;
+    if maintenant < actuel.fin_recharge {
+        return Err(Refus::RechargeEnCours);
+    }
+    if bilan::calculer_avec(d, etat).etat_base_pct < regles.etat_min_ameliorations_pct {
+        return Err(Refus::EtatTropBas);
+    }
+    if batiment != IdBatiment::Commandement {
+        let tranche = regles.cpu_tranche_niveaux;
+        let apres = bilan::cpu_utilise(d, etat) - bilan::cpu_du_niveau(actuel.niveau, tranche)
+            + bilan::cpu_du_niveau(actuel.niveau + 1, tranche);
+        if apres > bilan::cpu_total(d, etat) {
+            return Err(Refus::CpuInsuffisant);
+        }
+    }
+    if etat.tx < cout.tx {
+        return Err(Refus::TxInsuffisants);
+    }
+    if cout
+        .materiaux
+        .iter()
+        .any(|m| etat.stock(&m.objet) + EPSILON < m.quantite)
+    {
+        return Err(Refus::MateriauxInsuffisants);
+    }
+    Ok(cout)
+}
+
+/// Fait avancer la base jusqu'à `maintenant`, puis applique l'action.
+pub fn jouer(etat: &mut EtatBase, action: &Action, maintenant: i64) -> Result<(), Refus> {
+    jouer_avec(donnees(), etat, action, maintenant)
+}
+
+pub fn jouer_avec(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    action: &Action,
+    maintenant: i64,
+) -> Result<(), Refus> {
+    temps::avancer_avec(d, etat, maintenant);
+    // On travaille sur une copie : une action refusée à mi-chemin ne laisse aucune trace.
+    let mut essai = etat.clone();
+    appliquer(d, &mut essai, action, maintenant)?;
+    *etat = essai;
+    Ok(())
+}
+
+fn quantite_valide(q: f64) -> bool {
+    q.is_finite() && q > 0.0 && q <= 1e9
+}
+
+/// Retire `quantite` d'un objet de l'Entrepôt, ou refuse s'il n'y en a pas assez.
+fn prendre(etat: &mut EtatBase, objet: &str, quantite: f64) -> Result<(), Refus> {
+    if etat.stock(objet) + EPSILON < quantite {
+        return Err(Refus::ObjetAbsent);
+    }
+    etat.ajouter(objet, -quantite);
+    Ok(())
+}
+
+fn case_de(ligne: &mut Ligne, piece: Piece) -> &mut Option<u8> {
+    match piece {
+        Piece::Pompe => &mut ligne.pompe,
+        Piece::Chaudiere => &mut ligne.chaudiere,
+        Piece::Turbine => &mut ligne.turbine,
+    }
+}
+
+fn limite_entrepot_kg(d: &Donnees, etat: &EtatBase) -> f64 {
+    d.production
+        .entrepot
+        .capacite_kg(etat.niveau(IdBatiment::Entrepot))
+        * (1.0 + d.batiments.regles.surcharge_blocage)
+}
+
+fn appliquer(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    action: &Action,
+    maintenant: i64,
+) -> Result<(), Refus> {
+    match action {
+        Action::Ameliorer { batiment } => {
+            let cout = peut_ameliorer(d, etat, *batiment, maintenant)?;
+            etat.tx -= cout.tx;
+            for m in &cout.materiaux {
+                etat.ajouter(&m.objet, -m.quantite);
+            }
+            let b = etat
+                .batiments
+                .get_mut(batiment)
+                .ok_or(Refus::DemandeInvalide)?;
+            b.niveau += 1;
+            b.fin_recharge = maintenant + cout.recharge_s;
+            ajuster_emplacements(d, etat);
+            Ok(())
+        }
+        Action::Retrograder { batiment } => {
+            let actuel = etat
+                .batiments
+                .get(batiment)
+                .ok_or(Refus::DemandeInvalide)?
+                .clone();
+            if actuel.niveau == 0 {
+                return Err(Refus::NiveauMin);
+            }
+            if maintenant < actuel.fin_recharge {
+                return Err(Refus::RechargeEnCours);
+            }
+            let nouveau = actuel.niveau - 1;
+            verifier_retrogradation(d, etat, *batiment, nouveau)?;
+            let fiche = d.batiments.fiche(*batiment);
+            let rendu = batiments::remboursement_retrogradation(fiche.base_tx, actuel.niveau)
+                .ok_or(Refus::DemandeInvalide)? as i64;
+            let recharge = batiments::recharge_secondes(actuel.niveau, fiche.recharge)
+                .ok_or(Refus::DemandeInvalide)? as f64
+                * d.batiments.regles.part_recharge_retrogradation;
+            etat.tx += rendu;
+            let b = etat
+                .batiments
+                .get_mut(batiment)
+                .ok_or(Refus::DemandeInvalide)?;
+            b.niveau = nouveau;
+            b.fin_recharge = maintenant + recharge.round() as i64;
+            ajuster_emplacements(d, etat);
+            Ok(())
+        }
+
+        Action::PoserEquipement {
+            ligne,
+            piece,
+            generation,
+        } => {
+            let niveau = etat.niveau(IdBatiment::Centrale);
+            if *generation as usize >= d.centrale.generations.len() {
+                return Err(Refus::DemandeInvalide);
+            }
+            if *generation > d.centrale.generation_max(niveau) {
+                return Err(Refus::GenerationTropHaute);
+            }
+            if *ligne >= etat.centrale.lignes.len() {
+                return Err(Refus::EmplacementInconnu);
+            }
+            prendre(etat, &objet_equipement(*piece, *generation), 1.0)?;
+            let case = case_de(&mut etat.centrale.lignes[*ligne], *piece);
+            let ancien = case.replace(*generation);
+            if let Some(ancien) = ancien {
+                etat.ajouter(&objet_equipement(*piece, ancien), 1.0);
+            }
+            Ok(())
+        }
+        Action::RetirerEquipement { ligne, piece } => {
+            let ligne = etat
+                .centrale
+                .lignes
+                .get_mut(*ligne)
+                .ok_or(Refus::EmplacementInconnu)?;
+            let ancien = case_de(ligne, *piece)
+                .take()
+                .ok_or(Refus::EmplacementVide)?;
+            etat.ajouter(&objet_equipement(*piece, ancien), 1.0);
+            Ok(())
+        }
+        Action::PoserOutil { emplacement, outil } => {
+            if *emplacement >= etat.centrale.outils.len() {
+                return Err(Refus::EmplacementInconnu);
+            }
+            if etat.centrale.a_outil(*outil) {
+                return Err(Refus::OutilDejaPose);
+            }
+            prendre(etat, outil.nom(), 1.0)?;
+            let charge_avant = charge_actuelle(d, etat);
+            let ancien = etat.centrale.outils[*emplacement].replace(*outil);
+            if let Some(ancien) = ancien {
+                etat.ajouter(ancien.nom(), 1.0);
+                if ancien == Outil::Regulateur {
+                    quitter_auto(etat, charge_avant);
+                }
+            }
+            Ok(())
+        }
+        Action::RetirerOutil { emplacement } => {
+            let charge_avant = charge_actuelle(d, etat);
+            let case = etat
+                .centrale
+                .outils
+                .get_mut(*emplacement)
+                .ok_or(Refus::EmplacementInconnu)?;
+            let ancien = case.take().ok_or(Refus::EmplacementVide)?;
+            etat.ajouter(ancien.nom(), 1.0);
+            if ancien == Outil::Regulateur {
+                quitter_auto(etat, charge_avant);
+            }
+            Ok(())
+        }
+        Action::AjouterCombustible { combustible, kg } => {
+            if !quantite_valide(*kg) {
+                return Err(Refus::QuantiteInvalide);
+            }
+            let capacite = d
+                .centrale
+                .capacite_stock_kg(etat.niveau(IdBatiment::Centrale));
+            let place = capacite * (1.0 + d.batiments.regles.surcharge_blocage)
+                - etat.centrale.stock_total_kg();
+            if place <= EPSILON {
+                return Err(Refus::StockPlein);
+            }
+            let en_stock = etat.stock(combustible.nom());
+            if en_stock <= EPSILON {
+                return Err(Refus::ObjetAbsent);
+            }
+            let quantite = kg.min(en_stock).min(place);
+            etat.ajouter(combustible.nom(), -quantite);
+            *etat.centrale.stock.entry(*combustible).or_insert(0.0) += quantite;
+            Ok(())
+        }
+        Action::RetirerCombustible { combustible } => {
+            let quantite = etat.centrale.stock.remove(combustible).unwrap_or(0.0);
+            if quantite <= EPSILON {
+                return Err(Refus::EmplacementVide);
+            }
+            etat.ajouter(combustible.nom(), quantite);
+            Ok(())
+        }
+        Action::OrdreCombustibles { ordre } => {
+            let complet = ordre.len() == Combustible::TOUS.len()
+                && Combustible::TOUS.iter().all(|c| ordre.contains(c));
+            if !complet {
+                return Err(Refus::DemandeInvalide);
+            }
+            etat.centrale.priorites = ordre.clone();
+            Ok(())
+        }
+        Action::ReglerPuissance { mode, charge_pct } => {
+            if *charge_pct > d.centrale.charge_max_pct {
+                return Err(Refus::DemandeInvalide);
+            }
+            if maintenant < etat.centrale.fin_verrou {
+                return Err(Refus::ReglageVerrouille);
+            }
+            if *mode == Mode::Auto && !etat.centrale.a_outil(Outil::Regulateur) {
+                return Err(Refus::RegulateurRequis);
+            }
+            etat.centrale.mode = *mode;
+            if *mode == Mode::Manuel {
+                etat.centrale.charge_pct = *charge_pct;
+            }
+            etat.centrale.fin_verrou = maintenant + d.centrale.verrou_s;
+            Ok(())
+        }
+        Action::ReparerCentrale => {
+            let centrale = etat
+                .batiments
+                .get(&IdBatiment::Centrale)
+                .ok_or(Refus::DemandeInvalide)?;
+            let manque = (100.0 - centrale.integrite).ceil().max(0.0) as i64;
+            if manque == 0 {
+                return Err(Refus::RienAReparer);
+            }
+            let prix = manque * d.centrale.reparation_tx_par_pct;
+            if etat.tx < prix {
+                return Err(Refus::TxInsuffisants);
+            }
+            etat.tx -= prix;
+            if let Some(centrale) = etat.batiments.get_mut(&IdBatiment::Centrale) {
+                centrale.integrite = 100.0;
+            }
+            Ok(())
+        }
+
+        Action::PoserRobot { generation } => {
+            if d.production.foreuse.robx(*generation).is_none() {
+                return Err(Refus::DemandeInvalide);
+            }
+            let places = d
+                .production
+                .foreuse
+                .places_robots(etat.niveau(IdBatiment::Foreuse));
+            if etat.foreuse.robots.len() >= places {
+                return Err(Refus::PlusDePlace);
+            }
+            prendre(etat, &format!("robx_{generation}"), 1.0)?;
+            etat.foreuse.robots.push(*generation);
+            Ok(())
+        }
+        Action::RetirerRobot { position } => {
+            if *position >= etat.foreuse.robots.len() {
+                return Err(Refus::EmplacementInconnu);
+            }
+            let generation = etat.foreuse.robots.remove(*position);
+            etat.ajouter(&format!("robx_{generation}"), 1.0);
+            Ok(())
+        }
+        Action::PoserBaie { generation } => {
+            if d.production.commandement.gpu(*generation) == 0 {
+                return Err(Refus::DemandeInvalide);
+            }
+            let places = d
+                .production
+                .commandement
+                .places_baies(etat.niveau(IdBatiment::Commandement));
+            if etat.commandement.baies.len() >= places {
+                return Err(Refus::PlusDePlace);
+            }
+            prendre(etat, &format!("baie_{generation}"), 1.0)?;
+            etat.commandement.baies.push(*generation);
+            Ok(())
+        }
+        Action::RetirerBaie { position } => {
+            if *position >= etat.commandement.baies.len() {
+                return Err(Refus::EmplacementInconnu);
+            }
+            let generation = etat.commandement.baies.remove(*position);
+            etat.ajouter(&format!("baie_{generation}"), 1.0);
+            Ok(())
+        }
+        Action::PoserAndroide { generation } => {
+            if *generation == 0 || d.production.commandement.cpu(*generation) == 0 {
+                return Err(Refus::DemandeInvalide);
+            }
+            let places = d
+                .production
+                .commandement
+                .places_personnel(etat.niveau(IdBatiment::Commandement));
+            if etat.commandement.personnel.len() >= places {
+                return Err(Refus::PlusDePlace);
+            }
+            prendre(etat, &format!("androide_{generation}"), 1.0)?;
+            etat.commandement.personnel.push(*generation);
+            Ok(())
+        }
+        Action::RetirerAndroide { position } => {
+            let generation = *etat
+                .commandement
+                .personnel
+                .get(*position)
+                .ok_or(Refus::EmplacementInconnu)?;
+            // Les humains ne se rangent pas à l'Entrepôt.
+            if generation == 0 {
+                return Err(Refus::DemandeInvalide);
+            }
+            let cpu_apres = bilan::cpu_total(d, etat) - d.production.commandement.cpu(generation);
+            if cpu_apres < bilan::cpu_utilise(d, etat) {
+                return Err(Refus::CpuInsuffisant);
+            }
+            etat.commandement.personnel.remove(*position);
+            etat.ajouter(&format!("androide_{generation}"), 1.0);
+            Ok(())
+        }
+
+        Action::ChoisirRecette { batiment, recette } => {
+            let p = &d.production;
+            match batiment {
+                IdBatiment::Fonderie => {
+                    if let Some(id) = recette {
+                        if !p.fonderie.recettes.iter().any(|r| &r.id == id) {
+                            return Err(Refus::RecetteInconnue);
+                        }
+                    }
+                    etat.fonderie.recette = recette.clone();
+                }
+                IdBatiment::Faconneuse => {
+                    if let Some(id) = recette {
+                        if !p.faconneuse.recettes.iter().any(|r| &r.id == id) {
+                            return Err(Refus::RecetteInconnue);
+                        }
+                    }
+                    etat.faconneuse.recette = recette.clone();
+                }
+                _ => return Err(Refus::DemandeInvalide),
+            }
+            Ok(())
+        }
+
+        Action::Acheter { objet, quantite } => {
+            let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
+            let prix = d
+                .article(objet)
+                .and_then(|a| a.achat)
+                .ok_or(Refus::PasEnVente)?;
+            if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
+                return Err(Refus::QuantiteInvalide);
+            }
+            let cout = (quantite * prix - 1e-9).ceil().max(1.0) as i64;
+            if etat.tx < cout {
+                return Err(Refus::TxInsuffisants);
+            }
+            let poids_apres = etat.poids_entrepot_kg(d) + quantite * fiche.poids_kg;
+            if poids_apres > limite_entrepot_kg(d, etat) + 1e-6 {
+                return Err(Refus::EntrepotPlein);
+            }
+            etat.tx -= cout;
+            etat.ajouter(objet, *quantite);
+            Ok(())
+        }
+        Action::Vendre { objet, quantite } => {
+            let fiche = d.objet(objet).ok_or(Refus::PasRachete)?;
+            let prix = d
+                .article(objet)
+                .and_then(|a| a.vente)
+                .ok_or(Refus::PasRachete)?;
+            if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
+                return Err(Refus::QuantiteInvalide);
+            }
+            prendre(etat, objet, *quantite)?;
+            etat.tx += (quantite * prix + 1e-9).floor() as i64;
+            Ok(())
+        }
+    }
+}
+
+/// Charge appliquée en ce moment, en pourcentage entier.
+fn charge_actuelle(d: &Donnees, etat: &EtatBase) -> u32 {
+    (bilan::calculer_avec(d, etat).charge * 100.0).round() as u32
+}
+
+/// Sans Régulateur, plus de mode AUTO : retour en MANUEL à la charge du moment.
+fn quitter_auto(etat: &mut EtatBase, charge_avant: u32) {
+    if etat.centrale.mode == Mode::Auto {
+        etat.centrale.charge_pct = charge_avant;
+        etat.centrale.mode = Mode::Manuel;
+    }
+}
+
+/// Après un changement de niveau : la Centrale gagne ses nouvelles lignes et ses emplacements d'outils.
+fn ajuster_emplacements(d: &Donnees, etat: &mut EtatBase) {
+    let niveau = etat.niveau(IdBatiment::Centrale);
+    etat.centrale
+        .lignes
+        .resize(d.centrale.lignes(niveau), Ligne::default());
+    etat.centrale.outils.resize(d.centrale.outils(niveau), None);
+}
+
+/// On ne rétrograde pas un bâtiment dont les emplacements à perdre sont encore occupés.
+fn verifier_retrogradation(
+    d: &Donnees,
+    etat: &EtatBase,
+    batiment: IdBatiment,
+    nouveau: u32,
+) -> Result<(), Refus> {
+    let occupe = Err(Refus::EmplacementsOccupes);
+    match batiment {
+        IdBatiment::Centrale => {
+            let c = &etat.centrale;
+            let lignes = d.centrale.lignes(nouveau);
+            let ligne_vide =
+                |l: &Ligne| l.pompe.is_none() && l.chaudiere.is_none() && l.turbine.is_none();
+            if c.lignes.iter().skip(lignes).any(|l| !ligne_vide(l)) {
+                return occupe;
+            }
+            if c.outils
+                .iter()
+                .skip(d.centrale.outils(nouveau))
+                .any(|o| o.is_some())
+            {
+                return occupe;
+            }
+            let generation_max = d.centrale.generation_max(nouveau);
+            let trop_haute = |g: Option<u8>| matches!(g, Some(g) if g > generation_max);
+            if c.lignes
+                .iter()
+                .any(|l| trop_haute(l.pompe) || trop_haute(l.chaudiere) || trop_haute(l.turbine))
+            {
+                return occupe;
+            }
+        }
+        IdBatiment::Foreuse => {
+            if etat.foreuse.robots.len() > d.production.foreuse.places_robots(nouveau) {
+                return occupe;
+            }
+        }
+        IdBatiment::Commandement => {
+            let regles = &d.production.commandement;
+            if etat.commandement.personnel.len() > regles.places_personnel(nouveau)
+                || etat.commandement.baies.len() > regles.places_baies(nouveau)
+            {
+                return occupe;
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const T0: i64 = 1_000_000;
+
+    fn base() -> EtatBase {
+        EtatBase::neuve(T0)
+    }
+
+    #[test]
+    fn premiere_amelioration_puis_recharge() {
+        let mut etat = base();
+        let action = Action::Ameliorer {
+            batiment: IdBatiment::Centrale,
+        };
+        jouer(&mut etat, &action, T0).expect("permise");
+        assert_eq!(etat.niveau(IdBatiment::Centrale), 1);
+        assert_eq!(etat.tx, 5000 - 300);
+        // Recharge vers le niveau 1 : 1 minute.
+        assert_eq!(
+            jouer(&mut etat, &action, T0 + 59),
+            Err(Refus::RechargeEnCours)
+        );
+        // Vers le niveau 2 : 354 TX et 6 kg de lingots de fer, que la base n'a pas encore.
+        assert_eq!(
+            jouer(&mut etat, &action, T0 + 60),
+            Err(Refus::MateriauxInsuffisants)
+        );
+        etat.ajouter("lingot_fer", 6.0);
+        jouer(&mut etat, &action, T0 + 60).expect("permise");
+        assert_eq!(etat.niveau(IdBatiment::Centrale), 2);
+        assert_eq!(etat.tx, 5000 - 300 - 354);
+        assert_eq!(etat.stock("lingot_fer"), 0.0);
+    }
+
+    #[test]
+    fn le_cpu_limite_les_ameliorations() {
+        let mut etat = base();
+        etat.tx = 1_000_000;
+        // 2 humains = 6 CPU : six bâtiments au niveau 1, pas un de plus.
+        let six = [
+            IdBatiment::Centrale,
+            IdBatiment::Entrepot,
+            IdBatiment::Foreuse,
+            IdBatiment::Raffinerie,
+            IdBatiment::Fonderie,
+            IdBatiment::Recycleur,
+        ];
+        for batiment in six {
+            jouer(&mut etat, &Action::Ameliorer { batiment }, T0).expect("permise");
+        }
+        assert_eq!(
+            jouer(
+                &mut etat,
+                &Action::Ameliorer {
+                    batiment: IdBatiment::Quai
+                },
+                T0
+            ),
+            Err(Refus::CpuInsuffisant)
+        );
+        // Le Commandement n'occupe pas de CPU.
+        jouer(
+            &mut etat,
+            &Action::Ameliorer {
+                batiment: IdBatiment::Commandement,
+            },
+            T0,
+        )
+        .expect("permise");
+    }
+
+    #[test]
+    fn monter_la_premiere_ligne_gen_1() {
+        let mut etat = base();
+        let poser = |piece| Action::PoserEquipement {
+            ligne: 0,
+            piece,
+            generation: 1,
+        };
+        // Gen I demande une Centrale de niveau 1.
+        assert_eq!(
+            jouer(&mut etat, &poser(Piece::Pompe), T0),
+            Err(Refus::GenerationTropHaute)
+        );
+        jouer(
+            &mut etat,
+            &Action::Ameliorer {
+                batiment: IdBatiment::Centrale,
+            },
+            T0,
+        )
+        .unwrap();
+        for piece in Piece::TOUTES {
+            jouer(&mut etat, &poser(piece), T0).unwrap();
+        }
+        // L'équipement d'origine est rangé à l'Entrepôt (D317).
+        assert_eq!(etat.stock("pompe_0"), 1.0);
+        assert_eq!(etat.stock("chaudiere_1"), 0.0);
+        let bilan = bilan::calculer(&etat);
+        assert!((bilan.centrale.net_mw - 78.0).abs() < 1e-9);
+        // Plus de pompe Gen I à l'Entrepôt.
+        assert_eq!(
+            jouer(&mut etat, &poser(Piece::Pompe), T0),
+            Err(Refus::ObjetAbsent)
+        );
+    }
+
+    /// PLAN-RUST §8 : un second réglage avant 5 min est refusé.
+    #[test]
+    fn verrou_de_puissance() {
+        let mut etat = base();
+        let regler = |charge_pct| Action::ReglerPuissance {
+            mode: Mode::Manuel,
+            charge_pct,
+        };
+        jouer(&mut etat, &regler(70), T0).unwrap();
+        assert_eq!(etat.centrale.charge_pct, 70);
+        assert_eq!(
+            jouer(&mut etat, &regler(90), T0 + 299),
+            Err(Refus::ReglageVerrouille)
+        );
+        jouer(&mut etat, &regler(90), T0 + 300).unwrap();
+        assert_eq!(
+            jouer(&mut etat, &regler(151), T0 + 900),
+            Err(Refus::DemandeInvalide)
+        );
+        assert_eq!(
+            jouer(
+                &mut etat,
+                &Action::ReglerPuissance {
+                    mode: Mode::Auto,
+                    charge_pct: 100
+                },
+                T0 + 900
+            ),
+            Err(Refus::RegulateurRequis)
+        );
+    }
+
+    #[test]
+    fn regulateur_et_mode_auto() {
+        let mut etat = base();
+        etat.ajouter("regulateur", 1.0);
+        jouer(
+            &mut etat,
+            &Action::PoserOutil {
+                emplacement: 0,
+                outil: Outil::Regulateur,
+            },
+            T0,
+        )
+        .unwrap();
+        jouer(
+            &mut etat,
+            &Action::ReglerPuissance {
+                mode: Mode::Auto,
+                charge_pct: 100,
+            },
+            T0,
+        )
+        .unwrap();
+        assert_eq!(etat.centrale.mode, Mode::Auto);
+        // Retirer le Régulateur ramène en MANUEL, à la charge du moment.
+        jouer(&mut etat, &Action::RetirerOutil { emplacement: 0 }, T0 + 10).unwrap();
+        assert_eq!(etat.centrale.mode, Mode::Manuel);
+        assert_eq!(etat.centrale.charge_pct, 100);
+        assert_eq!(etat.stock("regulateur"), 1.0);
+    }
+
+    #[test]
+    fn combustible_entre_entrepot_et_centrale() {
+        let mut etat = base();
+        // Stock déjà plein (1 t) : on peut dépasser jusqu'à 130 %, pas plus.
+        etat.ajouter("charbon", 500.0);
+        jouer(
+            &mut etat,
+            &Action::AjouterCombustible {
+                combustible: Combustible::Charbon,
+                kg: 500.0,
+            },
+            T0,
+        )
+        .unwrap();
+        assert!((etat.centrale.stock_de(Combustible::Charbon) - 1300.0).abs() < 1e-9);
+        assert!((etat.stock("charbon") - 200.0).abs() < 1e-9);
+        assert_eq!(
+            jouer(
+                &mut etat,
+                &Action::AjouterCombustible {
+                    combustible: Combustible::Charbon,
+                    kg: 1.0
+                },
+                T0
+            ),
+            Err(Refus::StockPlein)
+        );
+        jouer(
+            &mut etat,
+            &Action::RetirerCombustible {
+                combustible: Combustible::Charbon,
+            },
+            T0,
+        )
+        .unwrap();
+        assert!((etat.stock("charbon") - 1500.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn acheter_et_vendre() {
+        let mut etat = base();
+        jouer(
+            &mut etat,
+            &Action::Acheter {
+                objet: "robx_1".into(),
+                quantite: 2.0,
+            },
+            T0,
+        )
+        .unwrap();
+        assert_eq!(etat.tx, 5000 - 800);
+        assert_eq!(etat.stock("robx_1"), 2.0);
+        assert_eq!(
+            jouer(
+                &mut etat,
+                &Action::Acheter {
+                    objet: "robx_1".into(),
+                    quantite: 1.5
+                },
+                T0
+            ),
+            Err(Refus::QuantiteInvalide)
+        );
+        assert_eq!(
+            jouer(
+                &mut etat,
+                &Action::Acheter {
+                    objet: "ferrite".into(),
+                    quantite: 10.0
+                },
+                T0
+            ),
+            Err(Refus::PasEnVente)
+        );
+        // Une heure plus tard : 22,5 kg de ferrite, vendus 1 TX le kg (arrondi en dessous).
+        jouer(
+            &mut etat,
+            &Action::Vendre {
+                objet: "ferrite".into(),
+                quantite: 22.5,
+            },
+            T0 + 3600,
+        )
+        .unwrap();
+        assert_eq!(etat.tx, 5000 - 800 + 22);
+        assert_eq!(
+            jouer(
+                &mut etat,
+                &Action::Vendre {
+                    objet: "ferrite".into(),
+                    quantite: 1.0
+                },
+                T0 + 3600
+            ),
+            Err(Refus::ObjetAbsent)
+        );
+    }
+
+    #[test]
+    fn robots_et_places() {
+        let mut etat = base();
+        etat.ajouter("robx_1", 10.0);
+        // Niveau 0 : une case de 6 ROBX, 2 déjà posés.
+        for _ in 0..4 {
+            jouer(&mut etat, &Action::PoserRobot { generation: 1 }, T0).unwrap();
+        }
+        assert_eq!(
+            jouer(&mut etat, &Action::PoserRobot { generation: 1 }, T0),
+            Err(Refus::PlusDePlace)
+        );
+        jouer(&mut etat, &Action::RetirerRobot { position: 0 }, T0).unwrap();
+        assert_eq!(etat.foreuse.robots.len(), 5);
+        assert_eq!(etat.stock("robx_1"), 7.0);
+    }
+
+    #[test]
+    fn retrogradation() {
+        let mut etat = base();
+        let centrale = IdBatiment::Centrale;
+        assert_eq!(
+            jouer(&mut etat, &Action::Retrograder { batiment: centrale }, T0),
+            Err(Refus::NiveauMin)
+        );
+        jouer(&mut etat, &Action::Ameliorer { batiment: centrale }, T0).unwrap();
+        jouer(
+            &mut etat,
+            &Action::PoserEquipement {
+                ligne: 0,
+                piece: Piece::Pompe,
+                generation: 1,
+            },
+            T0,
+        )
+        .unwrap();
+        // Une pompe Gen I est posée : impossible de redescendre au niveau 0.
+        assert_eq!(
+            jouer(
+                &mut etat,
+                &Action::Retrograder { batiment: centrale },
+                T0 + 60
+            ),
+            Err(Refus::EmplacementsOccupes)
+        );
+        jouer(
+            &mut etat,
+            &Action::RetirerEquipement {
+                ligne: 0,
+                piece: Piece::Pompe,
+            },
+            T0 + 60,
+        )
+        .unwrap();
+        jouer(
+            &mut etat,
+            &Action::Retrograder { batiment: centrale },
+            T0 + 60,
+        )
+        .unwrap();
+        assert_eq!(etat.niveau(centrale), 0);
+        // 80 % des 300 TX du niveau 1 sont rendus.
+        assert_eq!(etat.tx, 5000 - 300 + 240);
+    }
+
+    #[test]
+    fn une_action_refusee_ne_change_rien_sauf_le_temps() {
+        let mut etat = base();
+        let mut temoin = base();
+        temps::avancer(&mut temoin, T0 + 500);
+        let refus = jouer(
+            &mut etat,
+            &Action::Vendre {
+                objet: "ferrite".into(),
+                quantite: 1e6,
+            },
+            T0 + 500,
+        );
+        assert_eq!(refus, Err(Refus::ObjetAbsent));
+        assert_eq!(etat, temoin);
+    }
+
+    #[test]
+    fn les_actions_voyagent_en_json() {
+        let texte = r#"{"type":"poser_equipement","ligne":0,"piece":"chaudiere","generation":1}"#;
+        let action: Action = serde_json::from_str(texte).unwrap();
+        assert_eq!(
+            action,
+            Action::PoserEquipement {
+                ligne: 0,
+                piece: Piece::Chaudiere,
+                generation: 1
+            }
+        );
+        assert_eq!(Refus::TxInsuffisants.code(), "tx_insuffisants");
+    }
+}

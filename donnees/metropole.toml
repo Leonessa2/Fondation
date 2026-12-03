@@ -1,0 +1,131 @@
+# La Métropole — prix de départ. Source : docs/BIBLE.md §8.7 (charbon 0,1 TX/kg, carburant 0,3 TX/kg) et §9.2.
+# PROVISOIRE (Q-K7) : tous les autres prix sont un premier jet de la conversation Code, pour que la
+# base soit jouable ; l'échelle des TX reste à recaler par le Gameplay (FEUILLE-DE-ROUTE, phase 1).
+# achat = ce que le joueur paie (par kg si vrac, sinon par unité) ; vente = ce que la compagnie lui donne.
+# Une ligne sans « achat » ne s'achète pas ; sans « vente », elle ne se revend pas.
+# Première version : achats et ventes immédiats (les délais de livraison viendront avec la carte, J3).
+
+# Sellr rachète le minerai et les lingots des joueurs.
+[[article]]
+objet = "minerai_brut"
+compagnie = "sellr"
+vente = 0.5
+
+[[article]]
+objet = "ferrite"
+compagnie = "sellr"
+vente = 1.0
+
+[[article]]
+objet = "cuprite"
+compagnie = "sellr"
+vente = 1.6
+
+[[article]]
+objet = "lingot_fer"
+compagnie = "sellr"
+vente = 2.6
+
+[[article]]
+objet = "lingot_cuivre"
+compagnie = "sellr"
+vente = 4.0
+
+[[article]]
+objet = "plaque"
+compagnie = "sellr"
+vente = 6.0
+
+[[article]]
+objet = "fil"
+compagnie = "sellr"
+vente = 9.2
+
+# Total vend les combustibles.
+[[article]]
+objet = "charbon"
+compagnie = "total"
+achat = 0.1
+
+[[article]]
+objet = "carburant"
+compagnie = "total"
+achat = 0.3
+
+# Coop Minière : robots miniers.
+[[article]]
+objet = "robx_1"
+compagnie = "coop_miniere"
+achat = 400.0
+vente = 160.0
+
+[[article]]
+objet = "robx_2"
+compagnie = "coop_miniere"
+achat = 1200.0
+vente = 480.0
+
+# Latter Electronics : baies de calcul et androïdes.
+[[article]]
+objet = "baie_1"
+compagnie = "latter_electronics"
+achat = 600.0
+vente = 240.0
+
+[[article]]
+objet = "androide_1"
+compagnie = "latter_electronics"
+achat = 500.0
+vente = 200.0
+
+# Agency : équipements de Centrale de première génération, et les trois outils (en attendant l'Atelier).
+[[article]]
+objet = "pompe_1"
+compagnie = "agency"
+achat = 300.0
+vente = 120.0
+
+[[article]]
+objet = "chaudiere_1"
+compagnie = "agency"
+achat = 400.0
+vente = 160.0
+
+[[article]]
+objet = "turbine_1"
+compagnie = "agency"
+achat = 400.0
+vente = 160.0
+
+[[article]]
+objet = "pompe_2"
+compagnie = "agency"
+achat = 900.0
+vente = 360.0
+
+[[article]]
+objet = "chaudiere_2"
+compagnie = "agency"
+achat = 1200.0
+vente = 480.0
+
+[[article]]
+objet = "turbine_2"
+compagnie = "agency"
+achat = 1200.0
+vente = 480.0
+
+[[article]]
+objet = "regulateur"
+compagnie = "agency"
+achat = 1500.0
+
+[[article]]
+objet = "economiseur"
+compagnie = "agency"
+achat = 1500.0
+
+[[article]]
+objet = "refroidisseur"
+compagnie = "agency"
+achat = 1500.0

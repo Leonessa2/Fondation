@@ -1,22 +1,44 @@
 //! Les chiffres d'équilibrage, lus dans `donnees/*.toml`.
 //!
 //! Les fichiers sont intégrés au programme à la compilation : le serveur et le moteur
-//! WebAssembly d'une même version ont forcément les mêmes chiffres.
+//! WebAssembly d'une même version ont forcément les mêmes chiffres. Ils sont vérifiés par les
+//! tests : un fichier mal écrit fait échouer la construction sur GitHub avant toute mise en ligne.
 
-use serde::Deserialize;
+use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::calcul::puissance;
+use crate::types::{Combustible, IdBatiment, Piece};
+
 const BATIMENTS_TOML: &str = include_str!("../../../donnees/batiments.toml");
+const CENTRALE_TOML: &str = include_str!("../../../donnees/centrale.toml");
+const PRODUCTION_TOML: &str = include_str!("../../../donnees/production.toml");
+const OBJETS_TOML: &str = include_str!("../../../donnees/objets.toml");
+const METROPOLE_TOML: &str = include_str!("../../../donnees/metropole.toml");
+const DEPART_TOML: &str = include_str!("../../../donnees/depart.toml");
+
+// ---------------------------------------------------------------------------------------
+// Bâtiments
+// ---------------------------------------------------------------------------------------
 
 /// Contenu de `donnees/batiments.toml`.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct FichierBatiments {
     pub regles: ReglesBatiments,
+    #[serde(rename = "materiau")]
+    pub materiaux: Vec<RegleMateriau>,
+    #[serde(rename = "batiment")]
+    pub batiments: Vec<FicheBatiment>,
 }
 
-/// Règles communes à tous les bâtiments (BIBLE §5.4.1).
-#[derive(Debug, Clone, Deserialize)]
+/// Règles communes à tous les bâtiments (BIBLE §5.4.1, D130).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesBatiments {
     pub niveau_max: u32,
@@ -24,22 +46,468 @@ pub struct ReglesBatiments {
     pub recharge_base_s: f64,
     pub croissance_recharge: f64,
     pub part_retrogradation: f64,
+    pub part_recharge_retrogradation: f64,
+    pub conso_par_niveau: f64,
+    pub part_conso_niveau_0: f64,
+    pub cpu_tranche_niveaux: u32,
+    pub surcharge_tranche: f64,
+    pub surcharge_malus_pct: f64,
+    pub surcharge_blocage: f64,
+    pub poids_commandement: f64,
+    pub poids_defense: f64,
+    pub poids_surcharge: f64,
+    pub etat_min_ameliorations_pct: f64,
 }
 
-/// Lit un fichier de bâtiments (utile aux tests ; le jeu passe par [`batiments`]).
-pub fn lire_batiments(texte: &str) -> Result<FichierBatiments, toml::de::Error> {
-    toml::from_str(texte)
+/// Un matériau demandé par les améliorations à partir d'un niveau.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct RegleMateriau {
+    pub objet: String,
+    pub depuis_niveau: u32,
+    pub par_tx: f64,
+}
+
+/// Rôle d'un bâtiment quand l'énergie manque (D303) et dans l'état de la base (D130).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum RoleBatiment {
+    Commandement,
+    Defense,
+    Autre,
+}
+
+/// La fiche d'un bâtiment (BIBLE §5.4.2).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FicheBatiment {
+    pub id: IdBatiment,
+    pub famille: String,
+    pub role: RoleBatiment,
+    pub c0_mw: f64,
+    pub base_tx: f64,
+    pub recharge: f64,
+}
+
+impl FichierBatiments {
+    pub fn fiche(&self, id: IdBatiment) -> &FicheBatiment {
+        self.batiments
+            .iter()
+            .find(|b| b.id == id)
+            .expect("chaque bâtiment a sa fiche (vérifié par les tests)")
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// Centrale
+// ---------------------------------------------------------------------------------------
+
+/// Contenu de `donnees/centrale.toml` (BIBLE §8.7).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FichierCentrale {
+    #[ts(type = "number")]
+    pub verrou_s: i64,
+    pub exposant_combustible: f64,
+    pub charge_max_pct: u32,
+    pub usure_coef: f64,
+    pub usure_exposant: f64,
+    pub etat_min_surcadence_pct: f64,
+    pub stock_kg_par_niveau: f64,
+    pub lignes_tous_les: u32,
+    pub outils_tous_les: u32,
+    #[ts(type = "number")]
+    pub reparation_tx_par_pct: i64,
+    pub economiseur_facteur: f64,
+    pub refroidisseur_facteur: f64,
+    #[serde(rename = "generation")]
+    pub generations: Vec<Generation>,
+    #[serde(rename = "combustible")]
+    pub combustibles: Vec<FicheCombustible>,
+}
+
+/// Une génération d'équipements de Centrale (0 = d'origine, 1 à 5 = Gen I à V).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct Generation {
+    pub pompe_m3h: f64,
+    pub pompe_mw: f64,
+    pub chaudiere_th: f64,
+    pub turbine_th: f64,
+    pub mw_par_th: f64,
+    pub niveau_requis: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FicheCombustible {
+    pub id: Combustible,
+    pub kg_par_t: f64,
+    pub chaudiere_min: u8,
+}
+
+impl FichierCentrale {
+    /// Nombre de lignes au niveau `n` : 1 + n/5.
+    pub fn lignes(&self, niveau: u32) -> usize {
+        (1 + niveau / self.lignes_tous_les) as usize
+    }
+
+    /// Nombre d'emplacements d'outils au niveau `n` : 1 + n/10.
+    pub fn outils(&self, niveau: u32) -> usize {
+        (1 + niveau / self.outils_tous_les) as usize
+    }
+
+    /// Génération la plus haute acceptée au niveau `n`.
+    pub fn generation_max(&self, niveau: u32) -> u8 {
+        let mut max = 0;
+        for (g, generation) in self.generations.iter().enumerate() {
+            if generation.niveau_requis <= niveau {
+                max = g as u8;
+            }
+        }
+        max
+    }
+
+    /// Capacité du stock de combustible : 1 t × niveau (1 t au niveau 0).
+    pub fn capacite_stock_kg(&self, niveau: u32) -> f64 {
+        self.stock_kg_par_niveau * niveau.max(1) as f64
+    }
+
+    pub fn combustible(&self, id: Combustible) -> &FicheCombustible {
+        self.combustibles
+            .iter()
+            .find(|c| c.id == id)
+            .expect("chaque combustible a sa fiche (vérifié par les tests)")
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// Production
+// ---------------------------------------------------------------------------------------
+
+/// Contenu de `donnees/production.toml` (BIBLE §5.4.3).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FichierProduction {
+    pub entrepot: ReglesEntrepot,
+    pub commandement: ReglesCommandement,
+    pub foreuse: ReglesForeuse,
+    pub raffinerie: ReglesRaffinerie,
+    pub fonderie: ReglesFonderie,
+    pub faconneuse: ReglesFaconneuse,
+    pub recycleur: ReglesRecycleur,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesEntrepot {
+    pub base_kg: f64,
+    pub croissance: f64,
+}
+
+impl ReglesEntrepot {
+    /// Capacité au niveau `n` : 10 t × 1,12^(n−1) ; au niveau 0, un cran en dessous du niveau 1.
+    pub fn capacite_kg(&self, niveau: u32) -> f64 {
+        if niveau == 0 {
+            self.base_kg / self.croissance
+        } else {
+            self.base_kg * puissance(self.croissance, niveau - 1)
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesCommandement {
+    pub personnel_base: u32,
+    pub personnel_tous_les: u32,
+    pub baies_base: u32,
+    pub baies_tous_les: u32,
+    pub humain_cpu: u32,
+    pub androide_cpu: Vec<u32>,
+    pub baie_gpu: Vec<u32>,
+    pub baie_mw: f64,
+}
+
+impl ReglesCommandement {
+    pub fn places_personnel(&self, niveau: u32) -> usize {
+        (self.personnel_base + niveau / self.personnel_tous_les) as usize
+    }
+
+    pub fn places_baies(&self, niveau: u32) -> usize {
+        (self.baies_base + niveau / self.baies_tous_les) as usize
+    }
+
+    /// CPU donné par une personne : 0 = humain, 1 à 5 = androïde de cette génération.
+    pub fn cpu(&self, generation: u8) -> u32 {
+        if generation == 0 {
+            self.humain_cpu
+        } else {
+            self.androide_cpu
+                .get(generation as usize - 1)
+                .copied()
+                .unwrap_or(0)
+        }
+    }
+
+    /// GPU donné par une baie de calcul de cette génération (1 à 5).
+    pub fn gpu(&self, generation: u8) -> u32 {
+        if generation == 0 {
+            return 0;
+        }
+        self.baie_gpu
+            .get(generation as usize - 1)
+            .copied()
+            .unwrap_or(0)
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesForeuse {
+    pub cases_base: u32,
+    pub cases_tous_les: u32,
+    pub robots_par_case: u32,
+    pub objet: String,
+    pub robx: Vec<FicheRobx>,
+}
+
+impl ReglesForeuse {
+    /// Nombre de ROBX que la Foreuse peut recevoir au niveau `n`.
+    pub fn places_robots(&self, niveau: u32) -> usize {
+        ((self.cases_base + niveau / self.cases_tous_les) * self.robots_par_case) as usize
+    }
+
+    /// La fiche d'un ROBX de génération 1 à 5.
+    pub fn robx(&self, generation: u8) -> Option<&FicheRobx> {
+        if generation == 0 {
+            return None;
+        }
+        self.robx.get(generation as usize - 1)
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FicheRobx {
+    pub kg_h: f64,
+    pub gpu: u32,
+    pub mw: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesRaffinerie {
+    pub base_kg_h: f64,
+    pub par_niveau: f64,
+    pub entree: String,
+    #[serde(rename = "sortie")]
+    pub sorties: Vec<PartSortie>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct PartSortie {
+    pub objet: String,
+    pub part: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesFonderie {
+    pub base_kg_h: f64,
+    pub par_niveau: f64,
+    pub minerai_par_lingot: f64,
+    pub dechets_par_lingot: f64,
+    pub dechets: String,
+    #[serde(rename = "recette")]
+    pub recettes: Vec<RecetteFonderie>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct RecetteFonderie {
+    pub id: String,
+    pub entree: String,
+    pub sortie: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesFaconneuse {
+    pub base_par_h: f64,
+    pub par_niveau: f64,
+    #[serde(rename = "recette")]
+    pub recettes: Vec<RecetteFaconneuse>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct RecetteFaconneuse {
+    pub id: String,
+    pub sortie: String,
+    pub quantite: f64,
+    pub entrees: Vec<Ingredient>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct Ingredient {
+    pub objet: String,
+    pub quantite: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesRecycleur {
+    pub base_kg_h: f64,
+    pub par_niveau: f64,
+    pub objet: String,
+}
+
+/// Débit d'une machine au niveau `n` : base × (1 + par_niveau × (n−1)).
+pub fn debit_au_niveau(base: f64, par_niveau: f64, niveau: u32) -> f64 {
+    (base * (1.0 + par_niveau * (niveau as f64 - 1.0))).max(0.0)
+}
+
+// ---------------------------------------------------------------------------------------
+// Objets, Métropole, départ
+// ---------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FichierObjets {
+    #[serde(rename = "objet")]
+    pub objets: Vec<FicheObjet>,
+}
+
+/// Un objet ou une ressource de l'Entrepôt.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FicheObjet {
+    pub id: String,
+    pub categorie: String,
+    /// Vrai : la quantité est en kg. Faux : en unités entières de `poids_kg`.
+    pub vrac: bool,
+    pub poids_kg: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FichierMetropole {
+    #[serde(rename = "article")]
+    pub articles: Vec<Article>,
+}
+
+/// Un article de la Métropole : prix d'achat et / ou de rachat, par kg ou par unité.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct Article {
+    pub objet: String,
+    pub compagnie: String,
+    #[serde(default)]
+    #[ts(optional)]
+    pub achat: Option<f64>,
+    #[serde(default)]
+    #[ts(optional)]
+    pub vente: Option<f64>,
+}
+
+/// Contenu de `donnees/depart.toml` : la base neuve.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FichierDepart {
+    #[ts(type = "number")]
+    pub tx: i64,
+    pub personnel: Vec<u8>,
+    pub baies: Vec<u8>,
+    pub robots: Vec<u8>,
+    pub centrale_stock: BTreeMap<Combustible, f64>,
+    pub entrepot: BTreeMap<String, f64>,
+}
+
+// ---------------------------------------------------------------------------------------
+// L'ensemble
+// ---------------------------------------------------------------------------------------
+
+/// Tous les chiffres du jeu. C'est aussi le « catalogue » envoyé à l'interface.
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct Donnees {
+    pub batiments: FichierBatiments,
+    pub centrale: FichierCentrale,
+    pub production: FichierProduction,
+    pub objets: FichierObjets,
+    pub metropole: FichierMetropole,
+    pub depart: FichierDepart,
+}
+
+impl Donnees {
+    /// La fiche d'un objet de l'Entrepôt.
+    pub fn objet(&self, id: &str) -> Option<&FicheObjet> {
+        self.objets.objets.iter().find(|o| o.id == id)
+    }
+
+    /// Poids d'une unité (ou d'un kg) de cet objet ; 0 pour un objet inconnu.
+    pub fn poids_kg(&self, id: &str) -> f64 {
+        self.objet(id).map(|o| o.poids_kg).unwrap_or(0.0)
+    }
+
+    pub fn article(&self, objet: &str) -> Option<&Article> {
+        self.metropole.articles.iter().find(|a| a.objet == objet)
+    }
+}
+
+/// Nom de l'objet d'Entrepôt d'un équipement de Centrale : `pompe_2`, `chaudiere_0`…
+pub fn objet_equipement(piece: Piece, generation: u8) -> String {
+    format!("{}_{}", piece.nom(), generation)
+}
+
+/// Lit et assemble les six fichiers (utile aux tests ; le jeu passe par [`donnees`]).
+pub fn lire() -> Result<Donnees, toml::de::Error> {
+    Ok(Donnees {
+        batiments: toml::from_str(BATIMENTS_TOML)?,
+        centrale: toml::from_str(CENTRALE_TOML)?,
+        production: toml::from_str(PRODUCTION_TOML)?,
+        objets: toml::from_str(OBJETS_TOML)?,
+        metropole: toml::from_str(METROPOLE_TOML)?,
+        depart: toml::from_str(DEPART_TOML)?,
+    })
+}
+
+/// Tous les chiffres du jeu, lus une seule fois.
+pub fn donnees() -> &'static Donnees {
+    static DONNEES: OnceLock<Donnees> = OnceLock::new();
+    DONNEES.get_or_init(|| lire().expect("un fichier de donnees/ est invalide"))
 }
 
 /// Les règles des bâtiments du jeu.
-///
-/// Le fichier est vérifié par les tests : s'il est mal écrit, la construction échoue sur
-/// GitHub avant toute mise en ligne.
 pub fn batiments() -> &'static FichierBatiments {
-    static DONNEES: OnceLock<FichierBatiments> = OnceLock::new();
-    DONNEES.get_or_init(|| {
-        lire_batiments(BATIMENTS_TOML).expect("donnees/batiments.toml est invalide")
-    })
+    &donnees().batiments
 }
 
 #[cfg(test)]
@@ -47,18 +515,110 @@ mod tests {
     use super::*;
 
     #[test]
-    fn le_fichier_des_batiments_se_lit() {
-        let d = lire_batiments(BATIMENTS_TOML).expect("fichier valide");
-        assert_eq!(d.regles.niveau_max, 50);
-        assert!(d.regles.croissance_cout > 1.0);
-        assert!(d.regles.croissance_recharge > 1.0);
-        assert!(d.regles.part_retrogradation > 0.0 && d.regles.part_retrogradation <= 1.0);
+    fn les_fichiers_se_lisent() {
+        let d = lire().expect("fichiers valides");
+        assert_eq!(d.batiments.regles.niveau_max, 50);
+        assert_eq!(d.centrale.generations.len(), 6);
+        assert_eq!(d.production.foreuse.robx.len(), 5);
+    }
+
+    #[test]
+    fn chaque_batiment_a_une_seule_fiche() {
+        let d = donnees();
+        for id in IdBatiment::TOUS {
+            let nombre = d.batiments.batiments.iter().filter(|b| b.id == id).count();
+            assert_eq!(nombre, 1, "{id:?}");
+        }
+        assert_eq!(d.batiments.batiments.len(), IdBatiment::TOUS.len());
+    }
+
+    #[test]
+    fn chaque_combustible_a_sa_fiche_et_son_objet() {
+        let d = donnees();
+        for id in Combustible::TOUS {
+            assert_eq!(
+                d.centrale
+                    .combustibles
+                    .iter()
+                    .filter(|c| c.id == id)
+                    .count(),
+                1
+            );
+            assert!(d.objet(id.nom()).is_some(), "{id:?}");
+        }
+    }
+
+    /// Tout nom d'objet cité dans un fichier doit exister dans le catalogue.
+    #[test]
+    fn tous_les_objets_cites_existent() {
+        let d = donnees();
+        let mut cites: Vec<String> = Vec::new();
+        cites.extend(d.batiments.materiaux.iter().map(|m| m.objet.clone()));
+        cites.push(d.production.foreuse.objet.clone());
+        cites.push(d.production.raffinerie.entree.clone());
+        cites.extend(
+            d.production
+                .raffinerie
+                .sorties
+                .iter()
+                .map(|s| s.objet.clone()),
+        );
+        cites.push(d.production.fonderie.dechets.clone());
+        for r in &d.production.fonderie.recettes {
+            cites.push(r.entree.clone());
+            cites.push(r.sortie.clone());
+        }
+        for r in &d.production.faconneuse.recettes {
+            cites.push(r.sortie.clone());
+            cites.extend(r.entrees.iter().map(|e| e.objet.clone()));
+        }
+        cites.push(d.production.recycleur.objet.clone());
+        cites.extend(d.metropole.articles.iter().map(|a| a.objet.clone()));
+        cites.extend(d.depart.entrepot.keys().cloned());
+        for piece in Piece::TOUTES {
+            for g in 0..d.centrale.generations.len() as u8 {
+                cites.push(objet_equipement(piece, g));
+            }
+        }
+        for g in 1..=5u8 {
+            cites.push(format!("robx_{g}"));
+            cites.push(format!("baie_{g}"));
+            cites.push(format!("androide_{g}"));
+        }
+        for outil in crate::types::Outil::TOUS {
+            cites.push(outil.nom().to_string());
+        }
+        for nom in cites {
+            assert!(d.objet(&nom).is_some(), "objet inconnu : {nom}");
+        }
+    }
+
+    #[test]
+    fn les_parts_de_la_raffinerie_font_un() {
+        let somme: f64 = donnees()
+            .production
+            .raffinerie
+            .sorties
+            .iter()
+            .map(|s| s.part)
+            .sum();
+        assert!((somme - 1.0).abs() < 1e-9);
     }
 
     #[test]
     fn un_champ_inconnu_est_refuse() {
-        let texte = "[regles]\nniveau_max = 50\ncroissance_cout = 1.18\nrecharge_base_s = 60.0\n\
-                     croissance_recharge = 1.16\npart_retrogradation = 0.8\nfaute_de_frappe = 1\n";
-        assert!(lire_batiments(texte).is_err());
+        let texte = "base_kg = 1.0\ncroissance = 1.1\nfaute_de_frappe = 1\n";
+        assert!(toml::from_str::<ReglesEntrepot>(texte).is_err());
+    }
+
+    #[test]
+    fn capacites_de_l_entrepot() {
+        let e = &donnees().production.entrepot;
+        assert!((e.capacite_kg(1) - 10_000.0).abs() < 1e-6);
+        // BIBLE : 20 t au niv 7, 28 t au niv 10, 86 t au niv 20.
+        assert!((e.capacite_kg(7) / 1000.0 - 19.7).abs() < 0.1);
+        assert!((e.capacite_kg(10) / 1000.0 - 27.7).abs() < 0.1);
+        assert!((e.capacite_kg(20) / 1000.0 - 86.1).abs() < 0.1);
+        assert!(e.capacite_kg(0) < e.capacite_kg(1));
     }
 }

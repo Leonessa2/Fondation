@@ -1,6 +1,5 @@
-# Règles communes des bâtiments — source : docs/BIBLE.md §5.4.1 (D301).
+# Bâtiments — source : docs/BIBLE.md §5.4 (D300 à D317) et D130 (état de la base).
 # Changer un chiffre d'équilibrage = changer ce fichier, pas le code.
-# Les fiches des 18 bâtiments (c0, B, multiplicateur de recharge, emplacements) arrivent au jalon J2.
 
 [regles]
 # Niveau le plus haut d'un bâtiment.
@@ -10,5 +9,154 @@ croissance_cout = 1.18
 # Recharge après l'amélioration vers le niveau n : recharge_base_s × croissance_recharge^(n−1) × multiplicateur du bâtiment.
 recharge_base_s = 60.0
 croissance_recharge = 1.16
-# Part du coût du dernier niveau rendue quand on rétrograde.
+# Part du coût du dernier niveau rendue quand on rétrograde, et part de la recharge lancée.
 part_retrogradation = 0.80
+part_recharge_retrogradation = 0.50
+# Énergie : c0 × (1 + conso_par_niveau × (n−1)) MW ; au niveau 0, part_conso_niveau_0 × c0.
+conso_par_niveau = 0.15
+part_conso_niveau_0 = 0.25
+# CPU : 1 par tranche de cpu_tranche_niveaux niveaux (niv 1–5 : 1, 6–10 : 2…). Niveau 0 : aucun.
+cpu_tranche_niveaux = 5
+# Surcharge d'un stock (D305) : −surcharge_malus_pct d'état par tranche de surcharge_tranche en trop ;
+# au-delà de surcharge_blocage en trop, plus rien n'entre.
+surcharge_tranche = 0.10
+surcharge_malus_pct = 10.0
+surcharge_blocage = 0.30
+# État de la base (D130) : moyenne pondérée des états des bâtiments ; rendement = état².
+poids_commandement = 3.0
+poids_defense = 2.0
+poids_surcharge = 6.0
+# Sous cet état de la base, les améliorations sont bloquées.
+etat_min_ameliorations_pct = 50.0
+
+# Matériaux demandés par une amélioration, en plus des TX. PROVISOIRE (Q-K7) : la BIBLE donne les
+# paliers (lingots et plaques, puis pièces mécaniques…) mais pas encore les quantités.
+# Quantité vers le niveau n = arrondi(B × par_tx × (n − depuis_niveau + 1)), dès le niveau depuis_niveau.
+[[materiau]]
+objet = "lingot_fer"
+depuis_niveau = 2
+par_tx = 0.02
+
+[[materiau]]
+objet = "plaque"
+depuis_niveau = 5
+par_tx = 0.01
+
+[[materiau]]
+objet = "fil"
+depuis_niveau = 10
+par_tx = 0.01
+
+# Les 14 bâtiments communs (BIBLE §5.4.2). Les 4 bâtiments de ligue viendront avec les ligues.
+# role : "commandement" et "defense" sont servis d'abord en cas de manque d'énergie (D303).
+[[batiment]]
+id = "commandement"
+famille = "essentiel"
+role = "commandement"
+c0_mw = 10.0
+base_tx = 400.0
+recharge = 1.5
+
+[[batiment]]
+id = "centrale"
+famille = "essentiel"
+role = "autre"
+c0_mw = 0.0
+base_tx = 300.0
+recharge = 1.0
+
+[[batiment]]
+id = "tour_drones"
+famille = "essentiel"
+role = "autre"
+c0_mw = 6.0
+base_tx = 250.0
+recharge = 1.0
+
+[[batiment]]
+id = "entrepot"
+famille = "logistique"
+role = "autre"
+c0_mw = 4.0
+base_tx = 150.0
+recharge = 0.8
+
+[[batiment]]
+id = "quai"
+famille = "logistique"
+role = "autre"
+c0_mw = 6.0
+base_tx = 250.0
+recharge = 1.0
+
+[[batiment]]
+id = "spatioport"
+famille = "flottes"
+role = "autre"
+c0_mw = 12.0
+base_tx = 500.0
+recharge = 1.5
+
+[[batiment]]
+id = "foreuse"
+famille = "production"
+role = "autre"
+c0_mw = 6.0
+base_tx = 200.0
+recharge = 1.0
+
+[[batiment]]
+id = "raffinerie"
+famille = "production"
+role = "autre"
+c0_mw = 10.0
+base_tx = 250.0
+recharge = 1.0
+
+[[batiment]]
+id = "fonderie"
+famille = "industrie"
+role = "autre"
+c0_mw = 14.0
+base_tx = 300.0
+recharge = 1.0
+
+[[batiment]]
+id = "faconneuse"
+famille = "industrie"
+role = "autre"
+c0_mw = 12.0
+base_tx = 350.0
+recharge = 1.0
+
+[[batiment]]
+id = "atelier"
+famille = "craft"
+role = "autre"
+c0_mw = 6.0
+base_tx = 300.0
+recharge = 1.0
+
+[[batiment]]
+id = "fusionneur"
+famille = "craft"
+role = "autre"
+c0_mw = 10.0
+base_tx = 400.0
+recharge = 1.2
+
+[[batiment]]
+id = "recycleur"
+famille = "craft"
+role = "autre"
+c0_mw = 8.0
+base_tx = 200.0
+recharge = 0.8
+
+[[batiment]]
+id = "perimetre"
+famille = "defense"
+role = "defense"
+c0_mw = 8.0
+base_tx = 350.0
+recharge = 1.2

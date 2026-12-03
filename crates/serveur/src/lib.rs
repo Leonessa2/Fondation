@@ -3,6 +3,7 @@
 //! Un seul programme sert l'API (`/api/...`) et les fichiers de l'interface (tout le reste).
 //! Le serveur est l'arbitre : le navigateur affiche et demande, il ne décide jamais rien.
 
+pub mod bases;
 pub mod comptes;
 pub mod config;
 pub mod courrier;
@@ -114,6 +115,9 @@ pub fn application(etat: Etat) -> Router {
         .route("/moi", get(comptes::moi))
         .route("/mot-de-passe/oubli", post(comptes::mot_de_passe_oublie))
         .route("/mot-de-passe/nouveau", post(comptes::nouveau_mot_de_passe))
+        .route("/base", get(bases::lire))
+        .route("/base/action", post(bases::agir))
+        .route("/classement", get(bases::classement))
         .fallback(api_inconnue)
         .layer(DefaultBodyLimit::max(16 * 1024))
         .layer(middleware::from_fn_with_state(

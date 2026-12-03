@@ -1,0 +1,100 @@
+# La Centrale — source : docs/BIBLE.md §8.7 (D304, D316 à D323).
+# Référence de calcul : maquettes/centrale-en-jeu/source/logic.js (fonctions calc, charge, step).
+
+# Après un réglage de puissance validé, le suivant est verrouillé pendant ce temps.
+verrou_s = 300
+# Combustible brûlé = chaudière × kg par tonne × charge effective ^ exposant_combustible.
+exposant_combustible = 1.3
+# Curseur de puissance : 0 à charge_max_pct ; au-delà de 100 % c'est le surcadençage.
+charge_max_pct = 150
+# Usure du surcadençage : usure_coef × (charge effective − 1) ^ usure_exposant, en % d'intégrité par heure.
+usure_coef = 10.0
+usure_exposant = 1.5
+# Sous cet état, le surcadençage est refusé (la charge est ramenée à 100 %).
+etat_min_surcadence_pct = 50.0
+# Stock de combustible : stock_kg_par_niveau × niveau (et autant au niveau 0).
+stock_kg_par_niveau = 1000.0
+# Lignes : 1 + niveau / lignes_tous_les ; outils : 1 + niveau / outils_tous_les.
+lignes_tous_les = 5
+outils_tous_les = 10
+# Réparation par Linoi Repair : TX par point d'intégrité manquant.
+reparation_tx_par_pct = 100
+# Outils (D322).
+economiseur_facteur = 0.90
+refroidisseur_facteur = 0.50
+
+# Générations des équipements, dans l'ordre : d'origine (0), Gen I à Gen V.
+[[generation]]
+pompe_m3h = 20.0
+pompe_mw = 1.0
+chaudiere_th = 20.0
+turbine_th = 20.0
+mw_par_th = 2.0
+niveau_requis = 0
+
+[[generation]]
+pompe_m3h = 40.0
+pompe_mw = 2.0
+chaudiere_th = 40.0
+turbine_th = 40.0
+mw_par_th = 2.0
+niveau_requis = 1
+
+[[generation]]
+pompe_m3h = 64.0
+pompe_mw = 3.0
+chaudiere_th = 64.0
+turbine_th = 64.0
+mw_par_th = 2.2
+niveau_requis = 8
+
+[[generation]]
+pompe_m3h = 100.0
+pompe_mw = 4.0
+chaudiere_th = 100.0
+turbine_th = 100.0
+mw_par_th = 2.4
+niveau_requis = 18
+
+[[generation]]
+pompe_m3h = 160.0
+pompe_mw = 6.0
+chaudiere_th = 160.0
+turbine_th = 160.0
+mw_par_th = 2.6
+niveau_requis = 28
+
+[[generation]]
+pompe_m3h = 256.0
+pompe_mw = 8.0
+chaudiere_th = 256.0
+turbine_th = 256.0
+mw_par_th = 2.8
+niveau_requis = 38
+
+# Combustibles : kg brûlés par tonne de vapeur ; chaudiere_min = génération minimale de chaudière.
+# L'ordre de cette liste est l'ordre de priorité d'une base neuve.
+[[combustible]]
+id = "biomasse"
+kg_par_t = 10.0
+chaudiere_min = 1
+
+[[combustible]]
+id = "charbon"
+kg_par_t = 4.0
+chaudiere_min = 1
+
+[[combustible]]
+id = "gaz"
+kg_par_t = 3.0
+chaudiere_min = 1
+
+[[combustible]]
+id = "carburant"
+kg_par_t = 2.5
+chaudiere_min = 1
+
+[[combustible]]
+id = "nucleaire"
+kg_par_t = 0.002
+chaudiere_min = 4

@@ -430,3 +430,101 @@ async fn session_a_l_ouverture(base: PgPool) {
     assert_eq!(inconnu.statut, StatusCode::OK);
     assert!(inconnu.corps["moi"].is_null());
 }
+
+/// Jalon J2 : la base du joueur — créée à la première visite, modifiée seulement par des
+/// actions que le moteur accepte, et propre à chaque joueur.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn la_base_du_joueur(base: PgPool) {
+    let banc = banc(base);
+
+    // Sans connexion : rien.
+    let anonyme = banc.appel(Method::GET, "/api/base", None, None).await;
+    assert_eq!(anonyme.statut, StatusCode::UNAUTHORIZED);
+
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let lire = |cookie: String| {
+        let banc = &banc;
+        async move {
+            banc.appel(Method::GET, "/api/base", None, Some(&cookie))
+                .await
+        }
+    };
+    let agir = |cookie: String, action: Value| {
+        let banc = &banc;
+        async move {
+            banc.appel(
+                Method::POST,
+                "/api/base/action",
+                Some(action),
+                Some(&cookie),
+            )
+            .await
+        }
+    };
+
+    // Première visite : la base offerte (D317), tout au niveau 0, 5 000 TX.
+    let premiere = lire(helia.clone()).await;
+    assert_eq!(premiere.statut, StatusCode::OK);
+    assert_eq!(premiere.corps["nom"], "Avant-poste de Helia");
+    assert_eq!(premiere.corps["planete"], "teide");
+    assert_eq!(premiere.corps["etat"]["tx"], 5000);
+    assert_eq!(premiere.corps["etat"]["batiments"]["centrale"]["niveau"], 0);
+    assert_eq!(
+        premiere.corps["etat"]["centrale"]["stock"]["charbon"],
+        1000.0
+    );
+
+    // Une seconde lecture ne recrée ni ne réécrit rien.
+    let seconde = lire(helia.clone()).await;
+    assert_eq!(
+        seconde.corps["etat"]["calcule_le"],
+        premiere.corps["etat"]["calcule_le"]
+    );
+
+    // Améliorer la Centrale : immédiat, 300 TX, puis recharge.
+    let ameliorer = json!({ "type": "ameliorer", "batiment": "centrale" });
+    let apres = agir(helia.clone(), ameliorer.clone()).await;
+    assert_eq!(apres.statut, StatusCode::OK);
+    assert_eq!(apres.corps["etat"]["tx"], 4700);
+    assert_eq!(apres.corps["etat"]["batiments"]["centrale"]["niveau"], 1);
+    let refus = agir(helia.clone(), ameliorer).await;
+    assert_eq!(refus.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(refus.corps["erreur"], "recharge_en_cours");
+
+    // Poser la pompe Gen I offerte ; l'état enregistré suit.
+    let poser =
+        json!({ "type": "poser_equipement", "ligne": 0, "piece": "pompe", "generation": 1 });
+    assert_eq!(agir(helia.clone(), poser).await.statut, StatusCode::OK);
+    let relue = lire(helia.clone()).await;
+    assert_eq!(relue.corps["etat"]["centrale"]["lignes"][0]["pompe"], 1);
+    assert_eq!(relue.corps["etat"]["entrepot"]["pompe_0"], 1.0);
+
+    // Le serveur refuse ce que les règles refusent, et ce qui n'est pas une action.
+    let vendre = json!({ "type": "vendre", "objet": "lingot_fer", "quantite": 1000000 });
+    let refus = agir(helia.clone(), vendre).await;
+    assert_eq!(refus.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(refus.corps["erreur"], "objet_absent");
+    let tricher = json!({ "type": "donner_des_tx", "tx": 999999 });
+    assert!(agir(helia.clone(), tricher).await.statut.is_client_error());
+    assert_eq!(lire(helia.clone()).await.corps["etat"]["tx"], 4700);
+
+    // Un autre joueur a sa propre base, intacte.
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    let autre = lire(varek.clone()).await;
+    assert_eq!(autre.corps["etat"]["tx"], 5000);
+    assert_eq!(autre.corps["nom"], "Avant-poste de Varek");
+
+    // Classement : Helia a investi 300 TX (30 points), Varek rien.
+    let classement = banc
+        .appel(Method::GET, "/api/classement", None, Some(&varek))
+        .await;
+    assert_eq!(classement.statut, StatusCode::OK);
+    let lignes = classement.corps["lignes"].as_array().unwrap();
+    assert_eq!(lignes.len(), 2);
+    assert_eq!(lignes[0]["pseudo"], "Helia");
+    assert_eq!(lignes[0]["points"], 30);
+    assert_eq!(lignes[0]["moi"], false);
+    assert_eq!(lignes[1]["pseudo"], "Varek");
+    assert_eq!(lignes[1]["rang"], 2);
+    assert_eq!(lignes[1]["moi"], true);
+}

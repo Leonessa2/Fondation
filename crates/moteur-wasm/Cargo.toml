@@ -10,5 +10,6 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 moteur.workspace = true
+serde_json.workspace = true
 # Version figée : elle doit être la même que celle de l'outil wasm-bindgen (Dockerfile, ci.yml, outils/moteur-wasm.sh).
 wasm-bindgen = "=0.2.130"

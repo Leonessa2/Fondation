@@ -1,0 +1,115 @@
+# Production — source : docs/BIBLE.md §5.4.3 (Commandement, Foreuse, Raffinerie, Fonderie,
+# Façonneuse, Recycleur, Entrepôt) et §8.3. Tous les débits sont PAR HEURE (D300).
+# Les machines puisent dans l'Entrepôt et y déposent (D63).
+
+[entrepot]
+# Capacité au niveau n : base_kg × croissance^(n−1) (au niveau 0 : base_kg / croissance).
+base_kg = 10000.0
+croissance = 1.12
+
+[commandement]
+# Places : personnel 2 + n/3 ; baies de calcul 1 + n/10.
+personnel_base = 2
+personnel_tous_les = 3
+baies_base = 1
+baies_tous_les = 10
+# CPU donné par le personnel : un humain, puis les androïdes Gen I à V.
+humain_cpu = 3
+androide_cpu = [2, 4, 6, 9, 12]
+# GPU donné par une baie de calcul Gen I à V, et sa consommation.
+baie_gpu = [4, 8, 12, 16, 24]
+baie_mw = 5.0
+
+[foreuse]
+# Cases de robots : 1 + n/3, chacune reçoit robots_par_case ROBX.
+cases_base = 1
+cases_tous_les = 3
+robots_par_case = 6
+objet = "minerai_brut"
+
+# ROBX Gen I à V : minerai brut par heure, GPU occupé, consommation.
+[[foreuse.robx]]
+kg_h = 25.0
+gpu = 1
+mw = 3.0
+
+[[foreuse.robx]]
+kg_h = 40.0
+gpu = 2
+mw = 4.0
+
+[[foreuse.robx]]
+kg_h = 65.0
+gpu = 3
+mw = 5.0
+
+[[foreuse.robx]]
+kg_h = 100.0
+gpu = 5
+mw = 7.0
+
+[[foreuse.robx]]
+kg_h = 160.0
+gpu = 8
+mw = 9.0
+
+[raffinerie]
+# Minerai brut traité : base_kg_h × (1 + par_niveau × (n−1)).
+base_kg_h = 150.0
+par_niveau = 0.12
+entree = "minerai_brut"
+
+# Tri large (de base) : parts du minerai brut. PROVISOIRE : noms des minerais de la BIBLE §8.3.
+[[raffinerie.sortie]]
+objet = "ferrite"
+part = 0.45
+
+[[raffinerie.sortie]]
+objet = "cuprite"
+part = 0.25
+
+[[raffinerie.sortie]]
+objet = "scories"
+part = 0.30
+
+[fonderie]
+# Minerai fondu : base_kg_h × (1 + par_niveau × (n−1)) ; 2 kg de minerai → 1 kg de lingot + 0,1 kg de déchets.
+base_kg_h = 100.0
+par_niveau = 0.12
+minerai_par_lingot = 2.0
+dechets_par_lingot = 0.1
+dechets = "scories"
+
+[[fonderie.recette]]
+id = "lingot_fer"
+entree = "ferrite"
+sortie = "lingot_fer"
+
+[[fonderie.recette]]
+id = "lingot_cuivre"
+entree = "cuprite"
+sortie = "lingot_cuivre"
+
+[faconneuse]
+# Assemblages : base_par_h × (1 + par_niveau × (n−1)).
+base_par_h = 20.0
+par_niveau = 0.10
+
+# PROVISOIRE (Q-K7) : deux premières recettes, d'après l'exemple de la BIBLE §8.3.
+[[faconneuse.recette]]
+id = "plaque"
+sortie = "plaque"
+quantite = 1.0
+entrees = [{ objet = "lingot_fer", quantite = 2.0 }]
+
+[[faconneuse.recette]]
+id = "fil"
+sortie = "fil"
+quantite = 1.0
+entrees = [{ objet = "lingot_cuivre", quantite = 2.0 }]
+
+[recycleur]
+# Évacue les déchets de l'Entrepôt : base_kg_h × (1 + par_niveau × (n−1)).
+base_kg_h = 500.0
+par_niveau = 0.20
+objet = "scories"

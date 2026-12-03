@@ -8,11 +8,21 @@
 //!
 //! Règle de calcul : pas de `powf`, `exp` ni `ln` de la bibliothèque standard dans le moteur
 //! (leur dernier chiffre peut différer entre le serveur et le navigateur). On passe par
-//! [`calcul`], qui n'utilise que des multiplications, identiques partout.
+//! [`calcul`] (multiplications) et par `libm` (écrit en Rust pur), identiques partout.
+//!
+//! Chemin d'une action : [`temps::avancer`] amène la base à « maintenant », [`actions`]
+//! applique la demande du joueur, [`vue`] calcule ce que l'écran affiche.
 
+pub mod actions;
 pub mod batiments;
+pub mod bilan;
 pub mod calcul;
 pub mod donnees;
+pub mod energie;
+pub mod etat;
+pub mod temps;
+pub mod types;
+pub mod vue;
 
 /// Version du moteur (celle du dépôt), affichée par le serveur et par l'interface.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

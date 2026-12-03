@@ -1,7 +1,7 @@
 //! Règles communes des bâtiments (BIBLE §5.4.1, D301) : coût et recharge des améliorations.
 //!
-//! Au jalon J1, seules les deux formules communes existent ; les fiches des bâtiments,
-//! l'énergie, la production et le temps arrivent au jalon J2.
+//! Les fiches des bâtiments sont dans `donnees/batiments.toml` ; l'énergie est dans
+//! [`crate::energie`], la production dans [`crate::bilan`], le temps dans [`crate::temps`].
 
 use crate::calcul::{arrondi, puissance};
 use crate::donnees;

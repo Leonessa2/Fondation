@@ -1,0 +1,131 @@
+//! Les petits types partagés par tout le moteur (et, tels quels, par l'interface).
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+/// Les 14 bâtiments communs d'une base (BIBLE §5.4.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum IdBatiment {
+    Commandement,
+    Centrale,
+    TourDrones,
+    Entrepot,
+    Quai,
+    Spatioport,
+    Foreuse,
+    Raffinerie,
+    Fonderie,
+    Faconneuse,
+    Atelier,
+    Fusionneur,
+    Recycleur,
+    Perimetre,
+}
+
+impl IdBatiment {
+    pub const TOUS: [IdBatiment; 14] = [
+        IdBatiment::Commandement,
+        IdBatiment::Centrale,
+        IdBatiment::TourDrones,
+        IdBatiment::Entrepot,
+        IdBatiment::Quai,
+        IdBatiment::Spatioport,
+        IdBatiment::Foreuse,
+        IdBatiment::Raffinerie,
+        IdBatiment::Fonderie,
+        IdBatiment::Faconneuse,
+        IdBatiment::Atelier,
+        IdBatiment::Fusionneur,
+        IdBatiment::Recycleur,
+        IdBatiment::Perimetre,
+    ];
+}
+
+/// Les combustibles de la Centrale (BIBLE §8.7).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum Combustible {
+    Biomasse,
+    Charbon,
+    Gaz,
+    Carburant,
+    Nucleaire,
+}
+
+impl Combustible {
+    pub const TOUS: [Combustible; 5] = [
+        Combustible::Biomasse,
+        Combustible::Charbon,
+        Combustible::Gaz,
+        Combustible::Carburant,
+        Combustible::Nucleaire,
+    ];
+
+    /// Nom de l'objet d'Entrepôt correspondant.
+    pub fn nom(self) -> &'static str {
+        match self {
+            Combustible::Biomasse => "biomasse",
+            Combustible::Charbon => "charbon",
+            Combustible::Gaz => "gaz",
+            Combustible::Carburant => "carburant",
+            Combustible::Nucleaire => "nucleaire",
+        }
+    }
+}
+
+/// Les trois équipements d'une ligne de Centrale.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum Piece {
+    Pompe,
+    Chaudiere,
+    Turbine,
+}
+
+impl Piece {
+    pub const TOUTES: [Piece; 3] = [Piece::Pompe, Piece::Chaudiere, Piece::Turbine];
+
+    pub fn nom(self) -> &'static str {
+        match self {
+            Piece::Pompe => "pompe",
+            Piece::Chaudiere => "chaudiere",
+            Piece::Turbine => "turbine",
+        }
+    }
+}
+
+/// Les outils de la Centrale (D322). Un seul de chaque compte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum Outil {
+    Regulateur,
+    Economiseur,
+    Refroidisseur,
+}
+
+impl Outil {
+    pub const TOUS: [Outil; 3] = [Outil::Regulateur, Outil::Economiseur, Outil::Refroidisseur];
+
+    /// Nom de l'objet d'Entrepôt correspondant.
+    pub fn nom(self) -> &'static str {
+        match self {
+            Outil::Regulateur => "regulateur",
+            Outil::Economiseur => "economiseur",
+            Outil::Refroidisseur => "refroidisseur",
+        }
+    }
+}
+
+/// Mode de puissance de la Centrale (D323).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum Mode {
+    Manuel,
+    Auto,
+}

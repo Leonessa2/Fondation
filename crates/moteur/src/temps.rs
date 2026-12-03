@@ -1,0 +1,340 @@
+//! Le temps qui passe : [`avancer`] amène une base de sa dernière date connue à « maintenant ».
+//!
+//! Pas de boucle à la seconde (PLAN-RUST §0.4). Entre deux « points de rupture », tous les
+//! débits sont constants ([`crate::bilan`]) : on calcule quand arrive le prochain point de rupture
+//! (un stock vide, un combustible épuisé, l'Entrepôt qui franchit un seuil…), on saute jusque-là,
+//! on recalcule, et on recommence. Le résultat est le même que la durée soit parcourue d'un seul
+//! coup ou en mille morceaux, joueur connecté ou non.
+
+use crate::bilan::{self, Bilan};
+use crate::donnees::{donnees, Donnees};
+use crate::etat::{EtatBase, EPSILON};
+use crate::types::IdBatiment;
+
+/// Pas maximal pendant un surcadençage : l'usure fait baisser l'état en continu, on la suit
+/// par petits pas (comme le banc d'essai, qui avance par pas de 3 minutes au plus).
+const PAS_USURE_H: f64 = 0.05;
+/// Pas minimal, pour toujours avancer.
+const PAS_MIN_H: f64 = 1e-9;
+/// Garde-fou : nombre maximal de morceaux pour un seul appel.
+const MORCEAUX_MAX: u32 = 200_000;
+
+/// Fait avancer la base jusqu'à `maintenant` (secondes). Ne fait rien si l'état est déjà plus récent.
+pub fn avancer(etat: &mut EtatBase, maintenant: i64) {
+    avancer_avec(donnees(), etat, maintenant);
+}
+
+pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
+    if maintenant <= etat.calcule_le {
+        return;
+    }
+    let mut reste_h = (maintenant - etat.calcule_le) as f64 / 3600.0;
+    let mut morceaux = 0;
+    while reste_h > 0.0 && morceaux < MORCEAUX_MAX {
+        let bilan = bilan::calculer_avec(d, etat);
+        let pas = prochain_pas(d, etat, &bilan).min(reste_h);
+        appliquer(d, etat, &bilan, pas);
+        reste_h -= pas;
+        morceaux += 1;
+    }
+    etat.calcule_le = maintenant;
+}
+
+/// Seuils de poids d'un stock : à 100 %, 110 %, 120 %… de la capacité, le malus de surcharge change ;
+/// au dernier (130 %), plus rien n'entre.
+fn seuils(d: &Donnees, capacite_kg: f64) -> Vec<f64> {
+    let regles = &d.batiments.regles;
+    let nombre = (regles.surcharge_blocage / regles.surcharge_tranche).round() as u32;
+    (0..=nombre)
+        .map(|k| capacite_kg * (1.0 + regles.surcharge_tranche * k as f64))
+        .collect()
+}
+
+/// Temps (heures) avant qu'une quantité qui varie de `debit` par heure franchisse son prochain seuil.
+fn avant_seuil(quantite: f64, debit: f64, seuils: &[f64]) -> Option<f64> {
+    if debit > 0.0 {
+        seuils
+            .iter()
+            .find(|&&s| s > quantite + 1e-9)
+            .map(|s| (s - quantite) / debit)
+    } else if debit < 0.0 {
+        seuils
+            .iter()
+            .rev()
+            .find(|&&s| s < quantite - 1e-9)
+            .map(|s| (quantite - s) / -debit)
+    } else {
+        None
+    }
+}
+
+/// Durée (heures) pendant laquelle le bilan reste valable.
+fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
+    let mut pas = f64::INFINITY;
+    let mut plus_tot = |t: f64| {
+        if t.is_finite() && t < pas {
+            pas = t;
+        }
+    };
+
+    // Un stock de l'Entrepôt se vide.
+    for (objet, &debit) in &bilan.debits {
+        let stock = etat.stock(objet);
+        if debit < 0.0 && stock > EPSILON {
+            plus_tot(stock / -debit);
+        }
+    }
+    // L'Entrepôt franchit un seuil de surcharge.
+    if let Some(t) = avant_seuil(
+        bilan.entrepot_kg,
+        bilan.entrepot_kg_h,
+        &seuils(d, bilan.entrepot_capacite_kg),
+    ) {
+        plus_tot(t);
+    }
+    // Un combustible s'épuise.
+    for (combustible, &kg_h) in &bilan.centrale.combustibles_kg_h {
+        let stock = etat.centrale.stock_de(*combustible);
+        if kg_h > 0.0 && stock > EPSILON {
+            plus_tot(stock / kg_h);
+        }
+    }
+    // Le stock de combustible repasse sous un seuil de surcharge.
+    if let Some(t) = avant_seuil(
+        bilan.stock_combustible_kg,
+        -bilan.centrale.combustible_kg_h,
+        &seuils(d, bilan.capacite_combustible_kg),
+    ) {
+        plus_tot(t);
+    }
+    // Surcadençage : l'intégrité baisse en continu.
+    if bilan.usure_pct_h > 0.0 {
+        plus_tot(PAS_USURE_H);
+        let integrite = etat.integrite(IdBatiment::Centrale);
+        let seuil = d.centrale.etat_min_surcadence_pct + bilan.surcharge_centrale_pct;
+        if integrite > seuil {
+            plus_tot((integrite - seuil) / bilan.usure_pct_h);
+        }
+    }
+
+    // Un rien au-delà du point de rupture, pour le franchir franchement malgré les arrondis.
+    (pas * (1.0 + 1e-12)).max(PAS_MIN_H)
+}
+
+/// Applique les débits du bilan pendant `pas` heures.
+fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
+    let _ = d;
+    for (objet, &debit) in &bilan.debits {
+        etat.ajouter(objet, debit * pas);
+    }
+    for (combustible, &kg_h) in &bilan.centrale.combustibles_kg_h {
+        let reste = etat.centrale.stock_de(*combustible) - kg_h * pas;
+        if reste <= 1e-6 {
+            etat.centrale.stock.remove(combustible);
+        } else {
+            etat.centrale.stock.insert(*combustible, reste);
+        }
+    }
+    if bilan.usure_pct_h > 0.0 {
+        if let Some(centrale) = etat.batiments.get_mut(&IdBatiment::Centrale) {
+            centrale.integrite = (centrale.integrite - bilan.usure_pct_h * pas).max(0.0);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::etat::Ligne;
+    use crate::types::Combustible;
+
+    const HEURE: i64 = 3600;
+    const JOUR: i64 = 24 * HEURE;
+
+    fn proche(a: f64, b: f64, tolerance: f64) -> bool {
+        (a - b).abs() <= tolerance
+    }
+
+    #[test]
+    fn une_heure_de_base_neuve() {
+        let mut etat = EtatBase::neuve(0);
+        avancer(&mut etat, HEURE);
+        assert_eq!(etat.calcule_le, HEURE);
+        // 2 ROBX Gen I : 50 kg de minerai brut, raffiné aussitôt (132 kg/h possibles au niveau 0).
+        assert!(proche(etat.stock("ferrite"), 22.5, 1e-6));
+        assert!(proche(etat.stock("cuprite"), 12.5, 1e-6));
+        assert_eq!(etat.stock("minerai_brut"), 0.0);
+        assert_eq!(etat.stock("scories"), 0.0);
+        // La ligne d'origine ne brûle rien.
+        assert_eq!(etat.centrale.stock_de(Combustible::Charbon), 1000.0);
+    }
+
+    #[test]
+    fn avancer_dans_le_passe_ne_change_rien() {
+        let mut etat = EtatBase::neuve(5_000);
+        let avant = etat.clone();
+        avancer(&mut etat, 1_000);
+        assert_eq!(etat, avant);
+    }
+
+    /// Une base variée : une ligne Gen I au charbon, la Fonderie en marche.
+    fn base_active() -> EtatBase {
+        let mut etat = EtatBase::neuve(0);
+        etat.batiments
+            .get_mut(&IdBatiment::Centrale)
+            .unwrap()
+            .niveau = 1;
+        etat.centrale.lignes[0] = Ligne {
+            pompe: Some(1),
+            chaudiere: Some(1),
+            turbine: Some(1),
+        };
+        etat.commandement.baies.push(1);
+        etat.foreuse.robots = vec![1, 1, 1, 1, 1, 1];
+        etat.fonderie.recette = Some("lingot_fer".into());
+        etat.faconneuse.recette = Some("plaque".into());
+        etat.ajouter("ferrite", 40.0);
+        etat
+    }
+
+    /// Compare trois façons de parcourir 30 jours : d'un coup, heure par heure, et par pas de
+    /// 7 secondes pendant une heure puis d'un coup. Tolérance : un gramme.
+    fn trente_jours(depart: &EtatBase) -> EtatBase {
+        let mut d_un_coup = depart.clone();
+        avancer(&mut d_un_coup, 30 * JOUR);
+
+        let mut par_heures = depart.clone();
+        for heure in 1..=(30 * 24) {
+            avancer(&mut par_heures, heure * HEURE);
+        }
+
+        let mut par_secondes_puis_jours = depart.clone();
+        for seconde in (7..=3_600).step_by(7) {
+            avancer(&mut par_secondes_puis_jours, seconde);
+        }
+        avancer(&mut par_secondes_puis_jours, 30 * JOUR);
+
+        for autre in [&par_heures, &par_secondes_puis_jours] {
+            assert_eq!(
+                d_un_coup.entrepot.keys().collect::<Vec<_>>(),
+                autre.entrepot.keys().collect::<Vec<_>>()
+            );
+            for (objet, quantite) in &d_un_coup.entrepot {
+                assert!(
+                    proche(*quantite, autre.stock(objet), 1e-3),
+                    "{objet} : {quantite} contre {}",
+                    autre.stock(objet)
+                );
+            }
+            assert_eq!(d_un_coup.centrale.stock, autre.centrale.stock);
+        }
+        d_un_coup
+    }
+
+    /// PLAN-RUST §8 : 30 jours d'un coup = 30 × 24 pas d'une heure. Ici le charbon (1 t,
+    /// 160 kg/h) s'épuise au bout de 6 h 15 : la ligne s'arrête et la base avec elle.
+    #[test]
+    fn trente_jours_avec_panne_de_combustible() {
+        let fin = trente_jours(&base_active());
+        assert!(fin.centrale.stock.is_empty());
+        assert!(proche(fin.stock("cuprite"), 6.25 * 132.0 * 0.25, 1e-3));
+    }
+
+    /// Même épreuve avec la ligne d'origine (sans combustible, en déficit : la base tourne au
+    /// prorata, sans fin) : l'Entrepôt finit plein à 130 % et la Foreuse s'arrête.
+    #[test]
+    fn trente_jours_jusqu_a_l_entrepot_plein() {
+        let mut depart = base_active();
+        depart.centrale.lignes[0] = Ligne {
+            pompe: Some(0),
+            chaudiere: Some(0),
+            turbine: Some(0),
+        };
+        let fin = trente_jours(&depart);
+        let d = donnees();
+        let limite = d.production.entrepot.capacite_kg(0) * 1.3;
+        assert!(
+            proche(fin.poids_entrepot_kg(d), limite, 1.0),
+            "{}",
+            fin.poids_entrepot_kg(d)
+        );
+        let bilan = bilan::calculer(&fin);
+        assert!(bilan.entrepot_bloque);
+        assert_eq!(
+            bilan.machines[&IdBatiment::Foreuse].frein,
+            Some(crate::bilan::Frein::EntrepotPlein)
+        );
+    }
+
+    #[test]
+    fn le_combustible_s_epuise_puis_la_ligne_s_arrete() {
+        let mut etat = base_active();
+        let bilan = bilan::calculer(&etat);
+        // Ligne Gen I à 100 % : 40 t/h × 4 kg = 160 kg/h de charbon, 78 MW nets.
+        assert!(proche(bilan.centrale.combustible_kg_h, 160.0, 1e-9));
+        assert!(proche(bilan.centrale.net_mw, 78.0, 1e-9));
+        assert!(proche(bilan.autonomie_h.unwrap(), 6.25, 1e-9));
+
+        avancer(&mut etat, 6 * HEURE);
+        assert!(proche(
+            etat.centrale.stock_de(Combustible::Charbon),
+            40.0,
+            1e-6
+        ));
+        let production_6h = etat.stock("cuprite");
+        // La Raffinerie de niveau 0 traite 132 kg/h : un quart en cuprite.
+        assert!(proche(production_6h, 6.0 * 132.0 * 0.25, 1e-6));
+
+        avancer(&mut etat, 7 * HEURE);
+        assert!(etat.centrale.stock.is_empty());
+        let bilan = bilan::calculer(&etat);
+        assert_eq!(bilan.centrale.net_mw, 0.0);
+        assert_eq!(bilan.alimentation, 0.0);
+        // Un quart d'heure de production en plus, pas davantage.
+        assert!(proche(etat.stock("cuprite"), 6.25 * 132.0 * 0.25, 1e-6));
+        avancer(&mut etat, 100 * HEURE);
+        assert!(proche(etat.stock("cuprite"), 6.25 * 132.0 * 0.25, 1e-6));
+    }
+
+    #[test]
+    fn une_entree_qui_manque_freine_la_machine() {
+        let mut etat = base_active();
+        // 40 kg de ferrite d'avance ; la Fonderie (88 kg/h au niveau 0) en reçoit 59,4 kg/h
+        // (45 % des 132 kg/h de la Raffinerie) : elle vide l'avance, puis suit ce rythme.
+        etat.faconneuse.recette = None;
+        avancer(&mut etat, 4 * HEURE);
+        assert_eq!(etat.stock("ferrite"), 0.0);
+        let attendu = (40.0 + 4.0 * 59.4) / 2.0;
+        assert!(
+            proche(etat.stock("lingot_fer"), attendu, 1e-6),
+            "{}",
+            etat.stock("lingot_fer")
+        );
+    }
+
+    #[test]
+    fn le_surcadencage_use_la_centrale_jusqu_a_50_pour_cent() {
+        let mut etat = base_active();
+        etat.centrale.lignes[0].pompe = Some(2);
+        etat.centrale.lignes[0].turbine = Some(2);
+        etat.centrale.charge_pct = 150;
+        etat.centrale.stock.insert(Combustible::Charbon, 50_000.0);
+        etat.batiments
+            .get_mut(&IdBatiment::Centrale)
+            .unwrap()
+            .niveau = 50;
+        let bilan = bilan::calculer(&etat);
+        assert!(proche(bilan.usure_pct_h, 3.5355, 1e-3));
+        avancer(&mut etat, 10 * HEURE);
+        assert!(proche(
+            etat.integrite(IdBatiment::Centrale),
+            100.0 - 35.355,
+            0.01
+        ));
+        // Sous 50 % le surcadençage est refusé : l'usure s'arrête là.
+        avancer(&mut etat, 100 * HEURE);
+        let integrite = etat.integrite(IdBatiment::Centrale);
+        assert!(integrite <= 50.0 && integrite > 49.8, "{integrite}");
+        assert_eq!(bilan::calculer(&etat).usure_pct_h, 0.0);
+    }
+}

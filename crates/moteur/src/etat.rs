@@ -1,0 +1,235 @@
+//! L'état d'une base : tout ce que le serveur garde en mémoire pour un joueur.
+//!
+//! C'est un seul document (enregistré tel quel en base de données, D516). Le moteur le fait
+//! avancer dans le temps ([`crate::temps`]) et lui applique les actions du joueur
+//! ([`crate::actions`]). Quantités : kg (ou unités) en `f64`, temps en secondes, TX en entiers.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::donnees::{donnees, Donnees};
+use crate::types::{Combustible, IdBatiment, Mode, Outil};
+
+/// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
+pub const VERSION_ETAT: u32 = 1;
+
+/// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
+pub const EPSILON: f64 = 1e-9;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EtatBase {
+    pub version: u32,
+    /// Instant (secondes depuis 1970) jusqu'où l'état a été calculé.
+    #[ts(type = "number")]
+    pub calcule_le: i64,
+    #[ts(type = "number")]
+    pub tx: i64,
+    pub batiments: BTreeMap<IdBatiment, EtatBatiment>,
+    pub centrale: EtatCentrale,
+    pub commandement: EtatCommandement,
+    pub foreuse: EtatForeuse,
+    pub fonderie: EtatRecette,
+    pub faconneuse: EtatRecette,
+    /// L'Entrepôt : quantité de chaque objet (kg si vrac, sinon unités).
+    pub entrepot: BTreeMap<String, f64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EtatBatiment {
+    pub niveau: u32,
+    /// Usure durable, de 0 à 100 % ; ne remonte qu'à la réparation.
+    pub integrite: f64,
+    /// Fin de la recharge en cours (0 = aucune).
+    #[ts(type = "number")]
+    pub fin_recharge: i64,
+}
+
+/// Une ligne de la Centrale : pompe → chaudière → turbine. Chaque case porte une génération
+/// (0 = d'origine, 1 à 5 = Gen I à V) ou reste vide.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Ligne {
+    pub pompe: Option<u8>,
+    pub chaudiere: Option<u8>,
+    pub turbine: Option<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EtatCentrale {
+    pub lignes: Vec<Ligne>,
+    pub outils: Vec<Option<Outil>>,
+    /// Stock de combustible de la Centrale (kg), séparé de l'Entrepôt (D318).
+    pub stock: BTreeMap<Combustible, f64>,
+    /// Ordre dans lequel les chaudières brûlent les combustibles.
+    pub priorites: Vec<Combustible>,
+    pub mode: Mode,
+    /// Charge réglée en MANUEL, de 0 à 150 %.
+    pub charge_pct: u32,
+    /// Fin du verrou de réglage (0 = aucun).
+    #[ts(type = "number")]
+    pub fin_verrou: i64,
+}
+
+impl EtatCentrale {
+    pub fn a_outil(&self, outil: Outil) -> bool {
+        self.outils.contains(&Some(outil))
+    }
+
+    pub fn stock_total_kg(&self) -> f64 {
+        self.stock.values().sum()
+    }
+
+    pub fn stock_de(&self, combustible: Combustible) -> f64 {
+        self.stock.get(&combustible).copied().unwrap_or(0.0)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EtatCommandement {
+    /// Personnel en place : 0 = humain, 1 à 5 = androïde de cette génération.
+    pub personnel: Vec<u8>,
+    /// Baies de calcul posées (générations 1 à 5).
+    pub baies: Vec<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EtatForeuse {
+    /// ROBX posés, dans l'ordre de pose (générations 1 à 5). Si le GPU manque, ce sont les
+    /// derniers posés qui restent à l'arrêt.
+    pub robots: Vec<u8>,
+}
+
+/// La recette choisie d'une machine (aucune = à l'arrêt).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EtatRecette {
+    pub recette: Option<String>,
+}
+
+impl EtatBase {
+    /// La base offerte à l'arrivée (D317, D321, `donnees/depart.toml`).
+    pub fn neuve(maintenant: i64) -> EtatBase {
+        Self::neuve_avec(donnees(), maintenant)
+    }
+
+    pub fn neuve_avec(d: &Donnees, maintenant: i64) -> EtatBase {
+        let batiments = IdBatiment::TOUS
+            .into_iter()
+            .map(|id| {
+                (
+                    id,
+                    EtatBatiment {
+                        niveau: 0,
+                        integrite: 100.0,
+                        fin_recharge: 0,
+                    },
+                )
+            })
+            .collect();
+        let mut lignes = vec![Ligne::default(); d.centrale.lignes(0)];
+        lignes[0] = Ligne {
+            pompe: Some(0),
+            chaudiere: Some(0),
+            turbine: Some(0),
+        };
+        EtatBase {
+            version: VERSION_ETAT,
+            calcule_le: maintenant,
+            tx: d.depart.tx,
+            batiments,
+            centrale: EtatCentrale {
+                lignes,
+                outils: vec![None; d.centrale.outils(0)],
+                stock: d.depart.centrale_stock.clone(),
+                priorites: d.centrale.combustibles.iter().map(|c| c.id).collect(),
+                mode: Mode::Manuel,
+                charge_pct: 100,
+                fin_verrou: 0,
+            },
+            commandement: EtatCommandement {
+                personnel: d.depart.personnel.clone(),
+                baies: d.depart.baies.clone(),
+            },
+            foreuse: EtatForeuse {
+                robots: d.depart.robots.clone(),
+            },
+            fonderie: EtatRecette::default(),
+            faconneuse: EtatRecette::default(),
+            entrepot: d.depart.entrepot.clone(),
+        }
+    }
+
+    pub fn niveau(&self, id: IdBatiment) -> u32 {
+        self.batiments.get(&id).map(|b| b.niveau).unwrap_or(0)
+    }
+
+    pub fn integrite(&self, id: IdBatiment) -> f64 {
+        self.batiments
+            .get(&id)
+            .map(|b| b.integrite)
+            .unwrap_or(100.0)
+    }
+
+    /// Quantité d'un objet dans l'Entrepôt.
+    pub fn stock(&self, objet: &str) -> f64 {
+        self.entrepot.get(objet).copied().unwrap_or(0.0)
+    }
+
+    /// Ajoute (ou retire, si négatif) une quantité à l'Entrepôt ; un stock vide disparaît de la liste.
+    pub fn ajouter(&mut self, objet: &str, quantite: f64) {
+        let nouveau = self.stock(objet) + quantite;
+        if nouveau <= EPSILON {
+            self.entrepot.remove(objet);
+        } else {
+            self.entrepot.insert(objet.to_string(), nouveau);
+        }
+    }
+
+    /// Poids total de l'Entrepôt, en kg.
+    pub fn poids_entrepot_kg(&self, d: &Donnees) -> f64 {
+        self.entrepot
+            .iter()
+            .map(|(objet, quantite)| quantite * d.poids_kg(objet))
+            .sum()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn la_base_neuve_a_tout_au_niveau_0() {
+        let base = EtatBase::neuve(1_000);
+        assert_eq!(base.batiments.len(), 14);
+        assert!(base.batiments.values().all(|b| b.niveau == 0));
+        assert_eq!(base.centrale.lignes.len(), 1);
+        assert_eq!(base.centrale.lignes[0].chaudiere, Some(0));
+        assert_eq!(base.centrale.stock_de(Combustible::Charbon), 1000.0);
+        assert_eq!(base.calcule_le, 1_000);
+    }
+
+    #[test]
+    fn l_etat_fait_l_aller_retour_en_json() {
+        let base = EtatBase::neuve(42);
+        let texte = serde_json::to_string(&base).expect("sérialisable");
+        let relu: EtatBase = serde_json::from_str(&texte).expect("relisible");
+        assert_eq!(base, relu);
+    }
+
+    #[test]
+    fn ajouter_et_retirer_de_l_entrepot() {
+        let mut base = EtatBase::neuve(0);
+        base.ajouter("ferrite", 12.5);
+        assert_eq!(base.stock("ferrite"), 12.5);
+        base.ajouter("ferrite", -12.5);
+        assert!(!base.entrepot.contains_key("ferrite"));
+    }
+}

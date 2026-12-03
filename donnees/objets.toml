@@ -1,0 +1,299 @@
+# Catalogue des objets et des ressources — tout ce qui peut se trouver dans l'Entrepôt.
+# L'Entrepôt compte AU POIDS (D306). vrac = true : la quantité est en kg ; sinon en unités de poids_kg.
+# PROVISOIRE (Q-K7) : les poids des équipements ne sont pas encore fixés par le Gameplay.
+#
+# Les équipements à génération portent le numéro de leur génération : pompe_0 (d'origine) à pompe_5.
+
+[[objet]]
+id = "minerai_brut"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "ferrite"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "cuprite"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "scories"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "lingot_fer"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "lingot_cuivre"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "plaque"
+categorie = "piece"
+vrac = false
+poids_kg = 2.0
+
+[[objet]]
+id = "fil"
+categorie = "piece"
+vrac = false
+poids_kg = 2.0
+
+[[objet]]
+id = "biomasse"
+categorie = "combustible"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "charbon"
+categorie = "combustible"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "gaz"
+categorie = "combustible"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "carburant"
+categorie = "combustible"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "nucleaire"
+categorie = "combustible"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "pompe_0"
+categorie = "equipement"
+vrac = false
+poids_kg = 40.0
+
+[[objet]]
+id = "pompe_1"
+categorie = "equipement"
+vrac = false
+poids_kg = 60.0
+
+[[objet]]
+id = "pompe_2"
+categorie = "equipement"
+vrac = false
+poids_kg = 80.0
+
+[[objet]]
+id = "pompe_3"
+categorie = "equipement"
+vrac = false
+poids_kg = 100.0
+
+[[objet]]
+id = "pompe_4"
+categorie = "equipement"
+vrac = false
+poids_kg = 120.0
+
+[[objet]]
+id = "pompe_5"
+categorie = "equipement"
+vrac = false
+poids_kg = 140.0
+
+[[objet]]
+id = "chaudiere_0"
+categorie = "equipement"
+vrac = false
+poids_kg = 80.0
+
+[[objet]]
+id = "chaudiere_1"
+categorie = "equipement"
+vrac = false
+poids_kg = 120.0
+
+[[objet]]
+id = "chaudiere_2"
+categorie = "equipement"
+vrac = false
+poids_kg = 160.0
+
+[[objet]]
+id = "chaudiere_3"
+categorie = "equipement"
+vrac = false
+poids_kg = 200.0
+
+[[objet]]
+id = "chaudiere_4"
+categorie = "equipement"
+vrac = false
+poids_kg = 240.0
+
+[[objet]]
+id = "chaudiere_5"
+categorie = "equipement"
+vrac = false
+poids_kg = 280.0
+
+[[objet]]
+id = "turbine_0"
+categorie = "equipement"
+vrac = false
+poids_kg = 60.0
+
+[[objet]]
+id = "turbine_1"
+categorie = "equipement"
+vrac = false
+poids_kg = 90.0
+
+[[objet]]
+id = "turbine_2"
+categorie = "equipement"
+vrac = false
+poids_kg = 120.0
+
+[[objet]]
+id = "turbine_3"
+categorie = "equipement"
+vrac = false
+poids_kg = 150.0
+
+[[objet]]
+id = "turbine_4"
+categorie = "equipement"
+vrac = false
+poids_kg = 180.0
+
+[[objet]]
+id = "turbine_5"
+categorie = "equipement"
+vrac = false
+poids_kg = 210.0
+
+[[objet]]
+id = "robx_1"
+categorie = "robot"
+vrac = false
+poids_kg = 50.0
+
+[[objet]]
+id = "robx_2"
+categorie = "robot"
+vrac = false
+poids_kg = 60.0
+
+[[objet]]
+id = "robx_3"
+categorie = "robot"
+vrac = false
+poids_kg = 70.0
+
+[[objet]]
+id = "robx_4"
+categorie = "robot"
+vrac = false
+poids_kg = 80.0
+
+[[objet]]
+id = "robx_5"
+categorie = "robot"
+vrac = false
+poids_kg = 90.0
+
+[[objet]]
+id = "baie_1"
+categorie = "baie"
+vrac = false
+poids_kg = 100.0
+
+[[objet]]
+id = "baie_2"
+categorie = "baie"
+vrac = false
+poids_kg = 110.0
+
+[[objet]]
+id = "baie_3"
+categorie = "baie"
+vrac = false
+poids_kg = 120.0
+
+[[objet]]
+id = "baie_4"
+categorie = "baie"
+vrac = false
+poids_kg = 130.0
+
+[[objet]]
+id = "baie_5"
+categorie = "baie"
+vrac = false
+poids_kg = 140.0
+
+[[objet]]
+id = "androide_1"
+categorie = "personnel"
+vrac = false
+poids_kg = 80.0
+
+[[objet]]
+id = "androide_2"
+categorie = "personnel"
+vrac = false
+poids_kg = 80.0
+
+[[objet]]
+id = "androide_3"
+categorie = "personnel"
+vrac = false
+poids_kg = 80.0
+
+[[objet]]
+id = "androide_4"
+categorie = "personnel"
+vrac = false
+poids_kg = 80.0
+
+[[objet]]
+id = "androide_5"
+categorie = "personnel"
+vrac = false
+poids_kg = 80.0
+
+[[objet]]
+id = "regulateur"
+categorie = "outil"
+vrac = false
+poids_kg = 30.0
+
+[[objet]]
+id = "economiseur"
+categorie = "outil"
+vrac = false
+poids_kg = 30.0
+
+[[objet]]
+id = "refroidisseur"
+categorie = "outil"
+vrac = false
+poids_kg = 30.0

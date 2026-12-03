@@ -1,0 +1,24 @@
+# La base neuve — ce qu'un joueur reçoit à son arrivée sur Teide.
+# Source : D317 (tout au niveau 0, ligne d'origine) et D321 (stock plein de charbon).
+# PROVISOIRE (Q-K7) : TX de départ (valeur du banc d'essai de la Centrale) et petit matériel offert
+# par Agency, choisis pour que la base produise dès la première seconde sans manquer d'énergie :
+# 28 MW de bâtiments + 2 ROBX (6 MW) + 1 baie (5 MW) = 39 MW, exactement ce que donne la ligne d'origine.
+
+tx = 5000
+
+# Personnel du Commandement : 0 = humain, 1 à 5 = androïde de cette génération.
+personnel = [0, 0]
+# Baies de calcul posées (générations).
+baies = [1]
+# ROBX posés dans la Foreuse (générations).
+robots = [1, 1]
+
+# Combustible déjà dans la Centrale (kg).
+[centrale_stock]
+charbon = 1000.0
+
+# Ce qui attend dans l'Entrepôt : de quoi monter la première ligne Gen I.
+[entrepot]
+pompe_1 = 1.0
+chaudiere_1 = 1.0
+turbine_1 = 1.0
