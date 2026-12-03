@@ -1,0 +1,65 @@
+// Mise en forme des nombres, des poids et des durées (à la française).
+
+const entier = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+const decimale = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+export function nombre(valeur: number, decimales = 0): string {
+  if (!Number.isFinite(valeur)) return '—';
+  // Arrondi fait ici pour ne jamais afficher « -0 ».
+  const facteur = decimales === 0 ? 1 : 10;
+  const arrondi = Math.round(valeur * facteur) / facteur || 0;
+  return decimales === 0 ? entier.format(arrondi) : decimale.format(arrondi);
+}
+
+/** « 350 kg », « 2,4 t », « 86 t ». */
+export function poids(kg: number): string {
+  if (!Number.isFinite(kg)) return '—';
+  const absolu = Math.abs(kg);
+  if (absolu >= 1000) return `${nombre(kg / 1000, absolu >= 100_000 ? 0 : 1)} t`;
+  return `${nombre(kg, absolu < 10 && kg % 1 !== 0 ? 1 : 0)} kg`;
+}
+
+/** « 39 MW », « 2,5 MW ». */
+export function mw(valeur: number): string {
+  return `${nombre(valeur, Math.abs(valeur) < 10 && valeur % 1 !== 0 ? 1 : 0)} MW`;
+}
+
+export function pourcent(part: number): string {
+  return `${nombre(part)} %`;
+}
+
+/** Durée lisible : « 45 s », « 17 min », « 1 h 14 », « 3 j 2 h ». */
+export function duree(secondes: number): string {
+  if (!Number.isFinite(secondes)) return '∞';
+  if (secondes < 60) return `${Math.max(0, Math.round(secondes))} s`;
+  const minutes = Math.round(secondes / 60);
+  if (minutes < 60) return `${minutes} min`;
+  const heures = Math.floor(minutes / 60);
+  if (heures < 48) {
+    const reste = minutes % 60;
+    return reste === 0 ? `${heures} h` : `${heures} h ${String(reste).padStart(2, '0')}`;
+  }
+  const jours = Math.floor(heures / 24);
+  return `${jours} j ${heures % 24} h`;
+}
+
+/** Compte à rebours précis : « 0:42 », « 12:05 », « 1:02:09 ». */
+export function rebours(secondes: number): string {
+  const s = Math.max(0, Math.ceil(secondes));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const reste = String(s % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${reste}` : `${m}:${reste}`;
+}
+
+/** Débit signé par heure : « +12 kg/h », « −3,5 kg/h ». */
+export function debit(parHeure: number, unite: string): string {
+  const signe = parHeure > 0 ? '+' : parHeure < 0 ? '−' : '';
+  const absolu = Math.abs(parHeure);
+  return `${signe}${nombre(absolu, absolu < 10 && absolu % 1 !== 0 ? 1 : 0)} ${unite}/h`;
+}
+
+/** Remplit les trous d'une phrase de textes/fr.json : « Niveau {n} » + { n: 3 } → « Niveau 3 ». */
+export function remplir(phrase: string, valeurs: Record<string, string | number>): string {
+  return phrase.replace(/\{(\w+)\}/g, (trou, cle: string) => (cle in valeurs ? String(valeurs[cle]) : trou));
+}

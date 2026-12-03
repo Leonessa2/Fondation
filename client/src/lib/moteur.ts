@@ -1,38 +1,38 @@
 // Le moteur de règles (Rust compilé en WebAssembly) : les mêmes calculs que le serveur.
-// Il n'est téléchargé que par les écrans qui en ont besoin.
+// Il n'est téléchargé que par les écrans de jeu.
+
+import type { Bilan } from '../types/Bilan';
+import type { Donnees } from '../types/Donnees';
+import type { EtatBase } from '../types/EtatBase';
+import type { VueBase } from '../types/VueBase';
 
 export interface Moteur {
   version: string;
-  /** Coût en TX de l'amélioration vers le niveau visé (B × 1,18^(n−1)) ; -1 si invalide. */
-  coutAmelioration(baseTx: number, niveauVise: number): number;
-  /** Recharge en secondes après l'amélioration vers le niveau visé ; -1 si invalide. */
-  rechargeSecondes(niveauVise: number, multiplicateur: number): number;
+  /** Tous les chiffres du jeu (donnees/*.toml). */
+  catalogue: Donnees;
+  /** La vue complète de la base à l'instant donné (secondes), calculée par les vraies règles. */
+  vue(etatJson: string, maintenant: number): VueBase | null;
+  /** Le bilan d'un état tel quel : pour les aperçus (« si je règle la charge à 70 %… »). */
+  bilan(etat: EtatBase): Bilan | null;
 }
 
 let chargement: Promise<Moteur> | null = null;
 
+function lire<T>(texte: string): T | null {
+  return texte === '' ? null : (JSON.parse(texte) as T);
+}
+
 export function chargerMoteur(): Promise<Moteur> {
   chargement ??= import('../moteur-wasm/moteur_wasm.js').then(async (module) => {
     await module.default();
+    const catalogue = lire<Donnees>(module.catalogue());
+    if (catalogue === null) throw new Error('catalogue du moteur illisible');
     return {
       version: module.version_moteur(),
-      coutAmelioration: module.cout_amelioration,
-      rechargeSecondes: module.recharge_secondes,
+      catalogue,
+      vue: (etatJson, maintenant) => lire<VueBase>(module.vue_base(etatJson, maintenant)),
+      bilan: (etat) => lire<Bilan>(module.bilan_base(JSON.stringify(etat))),
     };
   });
   return chargement;
-}
-
-/** « 17 min », « 1 h 14 », « 24 h » … */
-export function duree(secondes: number): string {
-  if (secondes < 60) return `${Math.round(secondes)} s`;
-  const minutes = Math.round(secondes / 60);
-  if (minutes < 60) return `${minutes} min`;
-  const heures = Math.floor(minutes / 60);
-  const reste = minutes % 60;
-  return reste === 0 ? `${heures} h` : `${heures} h ${String(reste).padStart(2, '0')}`;
-}
-
-export function nombre(valeur: number): string {
-  return new Intl.NumberFormat('fr-FR').format(valeur);
 }

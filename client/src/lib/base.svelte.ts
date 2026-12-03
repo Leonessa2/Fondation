@@ -1,0 +1,166 @@
+// La base du joueur côté interface.
+//
+// Le serveur garde l'état et décide de tout. L'interface reçoit cet état, puis le moteur de
+// règles (WebAssembly) calcule chaque seconde ce qu'il faut afficher : pas de requête en boucle,
+// et les chiffres à l'écran sont exactement ceux du serveur.
+
+import textes from '../textes/fr.json';
+import type { Action } from '../types/Action';
+import type { Bilan } from '../types/Bilan';
+import type { Donnees } from '../types/Donnees';
+import type { EtatBase } from '../types/EtatBase';
+import type { FicheObjet } from '../types/FicheObjet';
+import type { ReponseBase } from '../types/ReponseBase';
+import type { VueBase } from '../types/VueBase';
+import { api, ErreurApi, texteErreur } from './api';
+import { nombre, poids } from './format';
+import { chargerMoteur, type Moteur } from './moteur';
+
+export type Avis = { genre: 'erreur' | 'succes'; texte: string };
+
+export const jeu = $state<{
+  /** `charge` = en cours, `pret` = jouable, `panne` = impossible d'ouvrir la base. */
+  phase: 'charge' | 'pret' | 'panne';
+  nom: string;
+  planete: string;
+  vue: VueBase | null;
+  catalogue: Donnees | null;
+  /** Vrai pendant qu'une action attend la réponse du serveur. */
+  occupe: boolean;
+  avis: Avis | null;
+}>({
+  phase: 'charge',
+  nom: '',
+  planete: '',
+  vue: null,
+  catalogue: null,
+  occupe: false,
+  avis: null,
+});
+
+let moteur: Moteur | null = null;
+let etatJson = '';
+/** Écart entre l'horloge du serveur et celle de cet appareil, en secondes. */
+let decalage = 0;
+let minuteur: ReturnType<typeof setInterval> | undefined;
+let avisMinuteur: ReturnType<typeof setTimeout> | undefined;
+
+function maintenant(): number {
+  return Math.floor(Date.now() / 1000 + decalage);
+}
+
+function recevoir(reponse: ReponseBase): void {
+  decalage = reponse.maintenant - Date.now() / 1000;
+  etatJson = JSON.stringify(reponse.etat);
+  jeu.nom = reponse.nom;
+  jeu.planete = reponse.planete;
+  battre();
+}
+
+/** Recalcule la vue à l'heure courante (appelé chaque seconde). */
+function battre(): void {
+  if (moteur === null || etatJson === '') return;
+  const vue = moteur.vue(etatJson, maintenant());
+  if (vue !== null) jeu.vue = vue;
+}
+
+export async function ouvrirBase(): Promise<void> {
+  jeu.phase = 'charge';
+  try {
+    const [m, reponse] = await Promise.all([chargerMoteur(), api.base()]);
+    moteur = m;
+    jeu.catalogue = m.catalogue;
+    recevoir(reponse);
+    jeu.phase = 'pret';
+    clearInterval(minuteur);
+    minuteur = setInterval(battre, 1000);
+  } catch (erreur) {
+    console.error('Ouverture de la base impossible', erreur);
+    jeu.phase = 'panne';
+  }
+}
+
+export function fermerBase(): void {
+  clearInterval(minuteur);
+  minuteur = undefined;
+}
+
+function annoncer(avis: Avis): void {
+  jeu.avis = avis;
+  clearTimeout(avisMinuteur);
+  avisMinuteur = setTimeout(() => (jeu.avis = null), 6000);
+}
+
+/** Demande une action au serveur. Renvoie vrai si elle a été acceptée. */
+export async function agir(action: Action, succes?: string): Promise<boolean> {
+  if (jeu.occupe) return false;
+  jeu.occupe = true;
+  try {
+    recevoir(await api.action(action));
+    if (succes) annoncer({ genre: 'succes', texte: succes });
+    else jeu.avis = null;
+    return true;
+  } catch (erreur) {
+    const refus: Record<string, string> = textes.jeu.refus;
+    const code = erreur instanceof ErreurApi ? erreur.code : '';
+    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    return false;
+  } finally {
+    jeu.occupe = false;
+  }
+}
+
+/** Bilan d'une copie modifiée de l'état : « que se passerait-il si… » (rien n'est envoyé). */
+export function apercu(modifier: (etat: EtatBase) => void): Bilan | null {
+  if (moteur === null || jeu.vue === null) return null;
+  const copie = $state.snapshot(jeu.vue.etat) as EtatBase;
+  modifier(copie);
+  return moteur.bilan(copie);
+}
+
+// --- Petits accès au catalogue ---------------------------------------------------------------
+
+export function fiche(objet: string): FicheObjet | undefined {
+  return jeu.catalogue?.objets.objet.find((o) => o.id === objet);
+}
+
+/** Nom affiché d'un objet : « Pompe Gen II », « Charbon »… */
+export function nomObjet(objet: string): string {
+  const noms: Record<string, string> = textes.jeu.objets;
+  if (noms[objet]) return noms[objet];
+  const coupe = objet.lastIndexOf('_');
+  const racine = objet.slice(0, coupe);
+  const generation = Number(objet.slice(coupe + 1));
+  const generations: string[] = textes.jeu.generations;
+  if (noms[racine] && generations[generation]) return `${noms[racine]} ${generations[generation]}`;
+  return objet;
+}
+
+/** Quantité d'un objet dans l'Entrepôt (kg ou unités entières). */
+export function enStock(objet: string): number {
+  return unites(objet, jeu.vue?.etat.entrepot[objet] ?? 0);
+}
+
+/** Les générations d'un équipement (« pompe », « robx »…) présentes dans l'Entrepôt. */
+export function generationsEnStock(racine: string, max = 5): number[] {
+  const trouvees: number[] = [];
+  for (let generation = 0; generation <= max; generation++) {
+    if (enStock(`${racine}_${generation}`) >= 1) trouvees.push(generation);
+  }
+  return trouvees;
+}
+
+/** Quantité affichée d'un objet de l'Entrepôt : kg pour le vrac, unités entières sinon. */
+export function unites(objet: string, quantite: number): number {
+  return fiche(objet)?.vrac ? quantite : Math.floor(quantite + 1e-9);
+}
+
+/** « 12 kg · Lingot de fer » pour le vrac, « 3 × Plaque » pour les objets comptés à l'unité. */
+export function libelleQuantite(objet: string, quantite: number): string {
+  return fiche(objet)?.vrac ? `${poids(quantite)} · ${nomObjet(objet)}` : `${nombre(quantite)} × ${nomObjet(objet)}`;
+}
+
+/** Quantité seule : « 350 kg » ou « 3 ». */
+export function quantiteCourte(objet: string, quantite: number): string {
+  return fiche(objet)?.vrac ? poids(quantite) : nombre(unites(objet, quantite));
+}

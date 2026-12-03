@@ -24,6 +24,7 @@ pub struct VueBatiment {
     pub etat_pct: f64,
     pub consommation_mw: f64,
     /// Consommation du bâtiment seul au niveau suivant (absent au niveau maximal).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub consommation_suivante_mw: Option<f64>,
     pub cpu: u32,
@@ -32,9 +33,11 @@ pub struct VueBatiment {
     #[ts(type = "number")]
     pub recharge_restante_s: i64,
     /// Prix du niveau suivant (absent au niveau maximal).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub amelioration: Option<Cout>,
     /// Pourquoi l'amélioration est impossible maintenant (absent si elle est possible).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub refus: Option<Refus>,
 }
@@ -44,6 +47,7 @@ pub struct VueBatiment {
 pub struct VueCentrale {
     pub generation_max: u8,
     /// Niveau auquel la prochaine ligne se débloque (absent au maximum).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub prochaine_ligne_niveau: Option<u32>,
     /// Secondes avant de pouvoir régler à nouveau la puissance (0 = libre).

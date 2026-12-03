@@ -2,6 +2,8 @@
 // Le serveur répond par un code d'erreur court ; la phrase affichée vient de textes/fr.json.
 
 import textes from '../textes/fr.json';
+import type { Action } from '../types/Action';
+import type { Classement } from '../types/Classement';
 import type { DemandeConnexion } from '../types/DemandeConnexion';
 import type { DemandeEmail } from '../types/DemandeEmail';
 import type { DemandeInscription } from '../types/DemandeInscription';
@@ -9,6 +11,7 @@ import type { DemandeJeton } from '../types/DemandeJeton';
 import type { DemandeNouveauMotDePasse } from '../types/DemandeNouveauMotDePasse';
 import type { Fait } from '../types/Fait';
 import type { Moi } from '../types/Moi';
+import type { ReponseBase } from '../types/ReponseBase';
 import type { Session } from '../types/Session';
 
 export class ErreurApi extends Error {
@@ -64,4 +67,10 @@ export const api = {
   deconnexion: () => appel<Fait>('POST', '/deconnexion'),
   motDePasseOublie: (demande: DemandeEmail) => appel<Fait>('POST', '/mot-de-passe/oubli', demande),
   nouveauMotDePasse: (demande: DemandeNouveauMotDePasse) => appel<Fait>('POST', '/mot-de-passe/nouveau', demande),
+
+  /** La base du joueur (créée à la première visite). */
+  base: () => appel<ReponseBase>('GET', '/base'),
+  /** Une action sur la base : le serveur décide, puis renvoie le nouvel état. */
+  action: (action: Action) => appel<ReponseBase>('POST', '/base/action', action),
+  classement: () => appel<Classement>('GET', '/classement'),
 };

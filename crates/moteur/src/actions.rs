@@ -89,6 +89,7 @@ pub enum Action {
     /// Choisir la recette de la Fonderie ou de la Façonneuse (aucune = arrêt).
     ChoisirRecette {
         batiment: IdBatiment,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         recette: Option<String>,
     },

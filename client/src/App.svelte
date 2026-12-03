@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { ecranDe } from './lib/ecrans';
   import { ouvrirSession, route, session } from './lib/etat.svelte';
   import Lien from './lib/Lien.svelte';
   import Accueil from './pages/Accueil.svelte';
@@ -7,9 +8,9 @@
   import Connexion from './pages/Connexion.svelte';
   import Inscription from './pages/Inscription.svelte';
   import Introuvable from './pages/Introuvable.svelte';
+  import Jeu from './pages/Jeu.svelte';
   import MotDePasseOublie from './pages/MotDePasseOublie.svelte';
   import NouveauMotDePasse from './pages/NouveauMotDePasse.svelte';
-  import Poste from './pages/Poste.svelte';
   import textes from './textes/fr.json';
 
   onMount(() => {
@@ -17,6 +18,8 @@
   });
 
   const chemin = $derived(route.chemin.replace(/\/+$/, '') || '/');
+  /** L’écran de jeu demandé, si le joueur est connecté et que l’adresse en est un. */
+  const ecran = $derived(session.moi ? ecranDe(chemin) : null);
   const pastille = $derived(
     session.infos?.environnement === 'test'
       ? textes.commun.serveur_test
@@ -43,11 +46,13 @@
     {#if pastille}<span class="pastille">{pastille}</span>{/if}
   </header>
 
-  <main>
+  <main class:jeu={ecran !== null}>
     {#if !session.prete}
       <p class="etiquette attente" role="status">{textes.commun.chargement}</p>
+    {:else if session.moi && ecran !== null}
+      <Jeu moi={session.moi} {ecran} />
     {:else if chemin === '/'}
-      {#if session.moi}<Poste moi={session.moi} />{:else}<Accueil />{/if}
+      <Accueil />
     {:else if chemin === '/inscription'}
       <Inscription />
     {:else if chemin === '/connexion'}
@@ -154,6 +159,12 @@
     align-items: center;
     justify-content: center;
     padding: clamp(1.25rem, 5vw, 3rem) clamp(0.9rem, 4vw, 2.5rem);
+  }
+  /* En jeu : contenu large, calé en haut. */
+  main.jeu {
+    align-items: stretch;
+    justify-content: flex-start;
+    padding-top: clamp(0.9rem, 2.5vw, 1.5rem);
   }
   .attente {
     animation: pouls 1.4s ease-in-out infinite;

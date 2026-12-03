@@ -189,3 +189,129 @@ a:hover {
     transition: none !important;
   }
 }
+
+/* --- Écrans de jeu ------------------------------------------------------------------------ */
+
+.bouton.petit {
+  min-height: 40px;
+  padding: 0 0.95rem;
+  font-size: 0.86rem;
+  letter-spacing: 0.1em;
+}
+.bouton.danger {
+  border-color: var(--danger);
+  background: transparent;
+  color: var(--danger);
+}
+.bouton.danger:hover {
+  background: rgba(255, 95, 95, 0.12);
+  box-shadow: none;
+}
+/* Un bouton grisé parce que l'action est impossible (et non parce qu'on attend le serveur). */
+.bouton.bloque:disabled {
+  cursor: not-allowed;
+  border-color: var(--lisere-fort);
+  background: transparent;
+  color: var(--secondaire);
+  opacity: 1;
+}
+
+/* Bouton carré qui ne porte qu'un pictogramme. */
+.bouton-icone {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--lisere);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--secondaire);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+}
+.bouton-icone:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.bouton-icone:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Étiquette d'état compacte. */
+.puce {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.12rem 0.5rem;
+  border: 1px solid var(--lisere-fort);
+  color: var(--secondaire);
+  font: 600 0.74rem var(--titre);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.puce.ok {
+  border-color: rgba(95, 224, 160, 0.5);
+  color: var(--ok);
+}
+.puce.attention {
+  border-color: rgba(255, 181, 71, 0.5);
+  color: var(--attention);
+}
+.puce.danger {
+  border-color: rgba(255, 95, 95, 0.55);
+  color: var(--danger);
+}
+
+.ton-ok {
+  color: var(--ok);
+}
+.ton-attention {
+  color: var(--attention);
+}
+.ton-danger {
+  color: var(--danger);
+}
+
+/* Grille de blocs qui se replie toute seule sur une colonne. */
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+/* Suite de petites mesures « libellé + valeur ». */
+.mesures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0;
+}
+.mesures div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.mesures dt {
+  color: var(--secondaire);
+  font: 600 0.72rem var(--titre);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.mesures dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 1rem;
+}
+
+.aide {
+  color: var(--secondaire);
+  font-size: 0.88rem;
+}

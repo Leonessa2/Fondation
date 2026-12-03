@@ -428,10 +428,10 @@ pub struct FichierMetropole {
 pub struct Article {
     pub objet: String,
     pub compagnie: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub achat: Option<f64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub vente: Option<f64>,
 }

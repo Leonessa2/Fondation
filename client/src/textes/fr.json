@@ -18,11 +18,20 @@
     "inscription": "Créer mon compte",
     "connexion": "Me connecter",
     "points": [
-      { "titre": "Persistant", "texte": "Ta base produit, tes flottes roulent et l'Essaim avance même quand tu es déconnecté." },
-      { "titre": "En solo d'abord", "texte": "Toute la progression se fait seul. Les autres colons peuvent t'aider… ou te piller." },
-      { "titre": "PC et téléphone", "texte": "Le même jeu dans le navigateur, sur grand écran comme en portrait." }
+      {
+        "titre": "Persistant",
+        "texte": "Ta base produit, tes flottes roulent et l'Essaim avance même quand tu es déconnecté."
+      },
+      {
+        "titre": "En solo d'abord",
+        "texte": "Toute la progression se fait seul. Les autres colons peuvent t'aider… ou te piller."
+      },
+      {
+        "titre": "PC et téléphone",
+        "texte": "Le même jeu dans le navigateur, sur grand écran comme en portrait."
+      }
     ],
-    "etat": "Version en construction : les comptes sont ouverts, la base arrive à l'étape suivante."
+    "etat": "Version en construction : crée ton compte, ta base sur Teide t’attend."
   },
   "inscription": {
     "titre": "Créer un compte",
@@ -79,20 +88,401 @@
     "se_connecter": "Me connecter",
     "sans_jeton": "Cette page s'ouvre depuis le lien reçu par mail."
   },
-  "poste": {
-    "surtitre": "Poste de commandement",
-    "bienvenue": "Bienvenue, {pseudo}.",
-    "texte": "Ton compte est actif. Ta base sur Teide — Centrale, production, Entrepôt, Métropole — arrive à la prochaine étape du chantier.",
-    "deconnexion": "Me déconnecter",
-    "moteur_titre": "Moteur de règles",
-    "moteur_texte": "Ces chiffres sont calculés dans ton navigateur par le même moteur que celui du serveur.",
-    "moteur_niveau": "Vers le niveau",
-    "moteur_recharge": "Recharge",
-    "moteur_cout": "Coût (B = 1 000 TX)",
-    "moteur_charge": "Chargement du moteur…",
-    "moteur_panne": "Le moteur de règles n'a pas pu se charger dans ce navigateur.",
-    "versions": "Serveur {serveur} · moteur serveur {moteur_serveur} · moteur navigateur {moteur_client}",
-    "moteur_ecart": "Les deux moteurs n'ont pas la même version : recharge la page."
+  "jeu": {
+    "ouverture": "Ouverture de la base…",
+    "panne_titre": "Base injoignable",
+    "panne_texte": "Ta base n'a pas pu s'ouvrir. Vérifie ta connexion, puis réessaie.",
+    "reessayer": "Réessayer",
+    "quitter": "Quitter",
+    "navigation": "Écrans de la base",
+    "planetes": {
+      "teide": "Teide"
+    },
+    "onglets": {
+      "base": "Base",
+      "centrale": "Centrale",
+      "production": "Production",
+      "entrepot": "Entrepôt",
+      "metropole": "Métropole",
+      "classement": "Classement"
+    },
+    "barre": {
+      "titre": "Ressources de la base",
+      "tx": "TX",
+      "energie": "Énergie",
+      "entrepot": "Entrepôt",
+      "cpu": "CPU",
+      "gpu": "GPU",
+      "etat": "État"
+    },
+    "alertes": {
+      "combustible_vide": "La Centrale n'a plus de combustible : charge-la.",
+      "combustible_bas": "Combustible : il reste {duree} d'autonomie.",
+      "energie": "Énergie insuffisante : la base ne reçoit que {part} % de ce qu'elle demande, les machines ralentissent.",
+      "entrepot_bloque": "Entrepôt saturé : plus rien n'entre. Vends du stock ou agrandis l'Entrepôt.",
+      "entrepot_surcharge": "Entrepôt en surcharge : son état baisse tant qu'il déborde.",
+      "etat_bas": "État de la base à {pct} % : sous 50 %, les améliorations sont bloquées.",
+      "gpu": "GPU insuffisant : des ROBX sont à l'arrêt.",
+      "voir": "Voir"
+    },
+    "commun": {
+      "niveau": "Niv. {n}",
+      "niveau_long": "Niveau {n}",
+      "vide": "Vide",
+      "retirer": "Retirer",
+      "poser": "Poser",
+      "fermer": "Fermer",
+      "tout": "Tout",
+      "en_stock": "En stock : {n}",
+      "rien_en_stock": "Rien de compatible dans l'Entrepôt.",
+      "acheter_metropole": "En acheter à la Métropole",
+      "a_venir": "Rôle à venir",
+      "par_heure": "/h",
+      "ouvrir": "Ouvrir"
+    },
+    "familles": {
+      "essentiel": "Essentiel",
+      "logistique": "Logistique",
+      "flottes": "Flottes",
+      "production": "Production",
+      "industrie": "Industrie",
+      "craft": "Craft",
+      "defense": "Défense"
+    },
+    "batiments": {
+      "commandement": {
+        "nom": "Commandement",
+        "role": "Le cerveau de la base : son personnel donne le CPU, ses baies le GPU."
+      },
+      "centrale": {
+        "nom": "Centrale",
+        "role": "Produit l'énergie de toute la base."
+      },
+      "tour_drones": {
+        "nom": "Tour de drones",
+        "role": "Fabrique et loge les drones."
+      },
+      "entrepot": {
+        "nom": "Entrepôt",
+        "role": "Stocke tout ce que la base possède, au poids."
+      },
+      "quai": {
+        "nom": "Quai",
+        "role": "Charge et décharge les vaisseaux."
+      },
+      "spatioport": {
+        "nom": "Spatioport",
+        "role": "Accueille les vaisseaux et fixe le nombre de flottes."
+      },
+      "foreuse": {
+        "nom": "Foreuse",
+        "role": "Ses ROBX extraient le minerai brut."
+      },
+      "raffinerie": {
+        "nom": "Raffinerie",
+        "role": "Trie le minerai brut en minerais utiles."
+      },
+      "fonderie": {
+        "nom": "Fonderie",
+        "role": "Fond un minerai en lingots."
+      },
+      "faconneuse": {
+        "nom": "Façonneuse",
+        "role": "Transforme les lingots en pièces."
+      },
+      "atelier": {
+        "nom": "Atelier",
+        "role": "Fabrique les plans."
+      },
+      "fusionneur": {
+        "nom": "Fusionneur",
+        "role": "Fusionne des équipements identiques."
+      },
+      "recycleur": {
+        "nom": "Recycleur",
+        "role": "Évacue les scories de l'Entrepôt."
+      },
+      "perimetre": {
+        "nom": "Périmètre",
+        "role": "Défend la base."
+      }
+    },
+    "objets": {
+      "minerai_brut": "Minerai brut",
+      "ferrite": "Ferrite",
+      "cuprite": "Cuprite",
+      "scories": "Scories",
+      "lingot_fer": "Lingot de fer",
+      "lingot_cuivre": "Lingot de cuivre",
+      "plaque": "Plaque",
+      "fil": "Fil de cuivre",
+      "biomasse": "Biomasse",
+      "charbon": "Charbon",
+      "gaz": "Gaz",
+      "carburant": "Carburant",
+      "nucleaire": "Combustible nucléaire",
+      "pompe": "Pompe",
+      "chaudiere": "Chaudière",
+      "turbine": "Turbine",
+      "robx": "ROBX",
+      "baie": "Baie de calcul",
+      "androide": "Androïde",
+      "humain": "Humain",
+      "regulateur": "Régulateur",
+      "economiseur": "Économiseur",
+      "refroidisseur": "Refroidisseur"
+    },
+    "generations": [
+      "d'origine",
+      "Gen I",
+      "Gen II",
+      "Gen III",
+      "Gen IV",
+      "Gen V"
+    ],
+    "categories": {
+      "ressource": "Ressources",
+      "piece": "Pièces",
+      "combustible": "Combustibles",
+      "equipement": "Équipements de Centrale",
+      "robot": "Robots",
+      "baie": "Baies de calcul",
+      "personnel": "Androïdes",
+      "outil": "Outils"
+    },
+    "compagnies": {
+      "sellr": {
+        "nom": "Sellr",
+        "metier": "Rachète ton minerai, tes lingots et tes pièces."
+      },
+      "total": {
+        "nom": "Total",
+        "metier": "Vend le combustible de la Centrale."
+      },
+      "coop_miniere": {
+        "nom": "Coop Minière",
+        "metier": "Robots miniers ROBX pour la Foreuse."
+      },
+      "latter_electronics": {
+        "nom": "Latter Electronics",
+        "metier": "Baies de calcul et androïdes pour le Commandement."
+      },
+      "agency": {
+        "nom": "Agency",
+        "metier": "Équipements et outils de Centrale."
+      }
+    },
+    "outils": {
+      "regulateur": "Débloque le mode AUTO : la Centrale suit la demande toute seule.",
+      "economiseur": "Brûle 10 % de combustible en moins.",
+      "refroidisseur": "Divise par deux l'usure en surcadence."
+    },
+    "refus": {
+      "demande_invalide": "Cette action n'est pas possible.",
+      "niveau_max": "Niveau maximal atteint.",
+      "niveau_min": "Ce bâtiment est déjà au niveau 0.",
+      "recharge_en_cours": "Ce bâtiment est encore en recharge.",
+      "tx_insuffisants": "Pas assez de TX.",
+      "materiaux_insuffisants": "Il manque des matériaux dans l'Entrepôt.",
+      "cpu_insuffisant": "Pas assez de CPU : ajoute du personnel au Commandement.",
+      "etat_trop_bas": "État de la base sous 50 % : répare d'abord.",
+      "emplacements_occupes": "Vide d'abord les emplacements que ce niveau ferait perdre.",
+      "emplacement_inconnu": "Cet emplacement n'existe pas.",
+      "emplacement_vide": "Il n'y a rien à retirer ici.",
+      "plus_de_place": "Plus de place : améliore le bâtiment pour en gagner.",
+      "objet_absent": "Tu n'as pas cet objet dans l'Entrepôt.",
+      "generation_trop_haute": "Le niveau de la Centrale est trop bas pour cette génération.",
+      "outil_deja_pose": "Cet outil est déjà posé.",
+      "regulateur_requis": "Le mode AUTO demande un Régulateur.",
+      "reglage_verrouille": "Réglage verrouillé : patiente quelques minutes.",
+      "stock_plein": "Le stock de combustible est plein.",
+      "entrepot_plein": "L'Entrepôt est plein.",
+      "rien_a_reparer": "Rien à réparer.",
+      "recette_inconnue": "Cette recette n'existe pas.",
+      "pas_en_vente": "Cet objet n'est pas en vente.",
+      "pas_rachete": "Personne ne rachète cet objet.",
+      "quantite_invalide": "Quantité invalide."
+    },
+    "blocages": {
+      "niveau_max": "Niveau maximal",
+      "recharge_en_cours": "En recharge",
+      "tx_insuffisants": "TX insuffisants",
+      "materiaux_insuffisants": "Matériaux manquants",
+      "cpu_insuffisant": "CPU insuffisant",
+      "etat_trop_bas": "État de la base sous 50 %"
+    },
+    "freins": {
+      "sans_recette": "Aucune recette choisie",
+      "sans_robot": "Aucun robot en place",
+      "sans_gpu": "GPU insuffisant",
+      "entree_manquante": "Attend sa matière première",
+      "entrepot_plein": "Entrepôt saturé",
+      "sans_energie": "Manque d'énergie",
+      "etat_degrade": "Ralentie par l'état de la base"
+    },
+    "base": {
+      "etat": "État",
+      "consommation": "Énergie",
+      "cpu": "CPU",
+      "prochain": "Vers le niveau {n}",
+      "recharge": "Recharge {duree}",
+      "en_recharge": "Prêt dans {rebours}",
+      "ameliorer": "Améliorer",
+      "retrograder": "Rétrograder",
+      "retrograder_confirmer": "Confirmer : −1 niveau, 80 % des TX rendus",
+      "annuler": "Annuler",
+      "ameliore": "{nom} passe au niveau {n}.",
+      "retrograde": "{nom} redescend au niveau {n}.",
+      "points": "Chaque niveau construit rapporte des points au classement."
+    },
+    "centrale": {
+      "puissance": "Puissance",
+      "net": "Fourni",
+      "demande": "Demandé",
+      "jauge": "Énergie fournie par rapport à la demande",
+      "brut": "Turbines",
+      "pompes": "Pompes",
+      "combustible_h": "Combustible brûlé",
+      "autonomie": "Autonomie",
+      "autonomie_infinie": "sans limite",
+      "usure": "Usure",
+      "usure_h": "{pct} % par heure",
+      "aucune_usure": "aucune",
+      "reglage": "Réglage",
+      "manuel": "Manuel",
+      "auto": "Auto",
+      "auto_aide": "La Centrale suit la demande toute seule.",
+      "auto_sans_regulateur": "Le mode AUTO demande un Régulateur (emplacement d'outil).",
+      "charge": "Charge",
+      "charge_aide": "Au-delà de 100 %, la Centrale surcadence : plus d'énergie, mais elle s'use et brûle beaucoup plus.",
+      "apercu": "Avec ce réglage",
+      "valider": "Valider le réglage",
+      "verrou_aide": "Chaque réglage verrouille la commande 5 minutes.",
+      "verrouille": "Verrouillé encore {rebours}",
+      "regle": "Réglage appliqué.",
+      "lignes": "Lignes de production",
+      "ligne": "Ligne {n}",
+      "ligne_aide": "Une ligne = pompe → chaudière → turbine. Le plus faible des trois freine les deux autres.",
+      "prochaine_ligne": "Prochaine ligne au niveau {n} de la Centrale.",
+      "a_l_arret": "À l'arrêt",
+      "sans_combustible": "Sans combustible",
+      "vapeur": "{n} t/h de vapeur",
+      "brule": "{kg} kg/h de {nom}",
+      "choisir": "Choisir pour : {nom}",
+      "pose": "Équipement posé.",
+      "retire": "Rangé dans l'Entrepôt.",
+      "outils": "Outils",
+      "outil_vide": "Emplacement libre",
+      "combustible": "Combustible",
+      "stock": "Stock de la Centrale",
+      "stock_jauge": "Remplissage du stock de combustible",
+      "priorite": "Ordre de combustion",
+      "monter": "Brûler {nom} plus tôt",
+      "descendre": "Brûler {nom} plus tard",
+      "charger": "Charger",
+      "charger_aide": "Dans l'Entrepôt : {n}",
+      "vider": "Vider",
+      "charge_fait": "Combustible chargé dans la Centrale.",
+      "vide_fait": "Combustible rendu à l'Entrepôt.",
+      "nucleaire_aide": "Demande une chaudière Gen IV.",
+      "etat": "État de la Centrale",
+      "etat_aide": "L'énergie produite suit l'état. Sous 50 %, plus de surcadence.",
+      "reparer": "Réparer · {tx} TX",
+      "reparer_par": "Linoi Repair remet la Centrale à 100 %.",
+      "repare": "Centrale réparée.",
+      "consommateurs": "Qui consomme",
+      "priorite_energie": "Si l'énergie manque, le Commandement et la défense sont servis d'abord.",
+      "lignes_note_une": "1 ligne",
+      "lignes_note_plusieurs": "{n} lignes",
+      "generation_max": "équipements jusqu’à {gen}",
+      "niveau_requis": "Centrale niveau {n} requis",
+      "outils_note_un": "1 emplacement",
+      "outils_note_plusieurs": "{n} emplacements"
+    },
+    "production": {
+      "chaine": "Chaîne de production",
+      "chaine_aide": "Foreuse → Raffinerie → Fonderie → Façonneuse. Tout passe par l'Entrepôt.",
+      "debit": "Débit",
+      "pieces": "pièces",
+      "robots": "ROBX en place",
+      "robots_note": "{n} / {max} places",
+      "robot_arret": "À l'arrêt (GPU)",
+      "robot_fiche": "{kg} kg/h · {gpu} GPU · {mw} MW",
+      "ajouter_robot": "Ajouter un ROBX",
+      "robot_pose": "ROBX mis au travail.",
+      "robot_retire": "ROBX rangé dans l'Entrepôt.",
+      "sorties": "Donne",
+      "recette": "Recette",
+      "arret": "À l'arrêt",
+      "recette_choisie": "Recette changée.",
+      "recette_fonderie": "{n} kg de {entree} → 1 kg de {sortie}",
+      "recette_faconneuse": "{entrees} → {sortie}",
+      "evacue": "Évacue {nom}",
+      "commandement": "Commandement",
+      "personnel": "Personnel",
+      "personnel_note": "{n} / {max} places · {cpu} CPU",
+      "baies": "Baies de calcul",
+      "baies_note": "{n} / {max} places · {gpu} GPU",
+      "cpu_aide": "Le CPU limite le niveau des bâtiments.",
+      "gpu_aide": "Le GPU fait tourner les robots.",
+      "donne_cpu": "+{n} CPU",
+      "donne_gpu": "+{n} GPU",
+      "ajouter_androide": "Ajouter un androïde",
+      "ajouter_baie": "Ajouter une baie",
+      "androide_pose": "Androïde en poste.",
+      "baie_posee": "Baie de calcul branchée.",
+      "range": "Rangé dans l'Entrepôt."
+    },
+    "entrepot": {
+      "titre": "Entrepôt",
+      "poids": "Poids stocké",
+      "jauge": "Remplissage de l'Entrepôt (le trait marque 100 %)",
+      "variation": "Variation",
+      "plein_dans": "Plein dans {duree}",
+      "surcharge_aide": "Au-delà de 100 %, l'Entrepôt s'abîme ; à 130 %, plus rien n'entre.",
+      "vide": "L'Entrepôt est vide.",
+      "quantite": "Quantité",
+      "vendre": "Vendre à la Métropole",
+      "unites": "{n} u."
+    },
+    "metropole": {
+      "titre": "Métropole",
+      "intro": "Les compagnies de la Métropole achètent et vendent sur-le-champ.",
+      "solde": "Ton solde",
+      "prix_achat": "Achat",
+      "prix_vente": "Rachat",
+      "par_kg": "TX/kg",
+      "par_unite": "TX l'unité",
+      "quantite": "Quantité de {nom}",
+      "kg": "kg",
+      "unites": "u.",
+      "acheter": "Acheter",
+      "vendre": "Vendre",
+      "possede": "Tu en as {n}",
+      "achete": "Acheté : {quoi}.",
+      "vendu": "Vendu : {quoi}, +{tx} TX."
+    },
+    "classement": {
+      "titre": "Classement",
+      "intro": "Les points comptent ce que tu as construit : un point par tranche de 10 TX investis dans les niveaux.",
+      "rang": "Rang",
+      "colon": "Colon",
+      "points": "Points",
+      "toi": "toi",
+      "charge": "Lecture du classement…",
+      "panne": "Le classement n'a pas pu être lu.",
+      "actualiser": "Actualiser"
+    },
+    "pas": {
+      "titre": "Premiers pas",
+      "intro": "Quatre gestes pour lancer ta base.",
+      "centrale": "Améliore la Centrale au niveau 1 (onglet Base).",
+      "ligne": "Pose la pompe, la chaudière et la turbine Gen I qui t’attendent dans l’Entrepôt (onglet Centrale).",
+      "recette": "Choisis une recette à la Fonderie (onglet Production).",
+      "robot": "Achète un ROBX à la Coop Minière et mets-le au travail (Métropole, puis Production).",
+      "suite": "Ensuite : vends ta production à Sellr, surveille le combustible, et fais monter tes bâtiments.",
+      "fait": "Fait"
+    }
   },
   "introuvable": {
     "titre": "Secteur inconnu",

@@ -66,6 +66,7 @@ pub struct Bilan {
     pub stock_combustible_kg: f64,
     pub capacite_combustible_kg: f64,
     /// Heures de combustible restantes au rythme actuel (absent si rien ne brûle).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub autonomie_h: Option<f64>,
     /// Part d'énergie reçue par les bâtiments ordinaires (0 à 1).
