@@ -1,0 +1,175 @@
+# Feuille de route
+
+Chaque phase se termine par une version **testable**. On ne passe à la suivante que quand
+la précédente tient debout. Les durées ne sont pas fixées : elles dépendent du rythme des sessions.
+
+## Phase 0 — Cadrage
+- [x] Lire les notes et les captures d'inspiration
+- [x] Organisation, bible, décisions, questions, charte d'interface
+- [ ] Réponses aux questions qui bloquent les phases 1-2 (nom provisoire, factions) — non bloquant
+
+## Phase 1 — Maquette de l'interface (sans serveur)
+Une maquette cliquable dans le navigateur, avec des données factices.
+- [x] Coque de l'écran : barre du haut, Canal Radio rétractable, colonne de navigation, colonne d'unités (v1)
+- [x] Page Résumé (v1)
+- [x] Page Station / bâtiments + bandeau d'info d'un bâtiment (v1)
+- [x] Fiche véhicule (modules) (v1)
+- [x] Page Métropole (liste des compagnies) (v1)
+- [x] Comptoir, Historique, Rapport de combat, Fabrication (v3.3)
+- [x] Capitale (Parlement, décrets, chantiers, Effort de Guerre, classements) et Ligues (v3.6)
+- [x] Vue Base isométrique (accueil, construction, état, replay de vague), Caserne, Quai, rapport de raid coordonné (v3.7–3.8)
+- [x] Audit UX / UI / mobile / chargement / menus (v3.9, `docs/AUDIT-MAQUETTE.md`)
+- [x] Barre d'ordres de flotte dans la vue Planète, PC et mobile (déplacer, attaquer / intercepter / bombarder / embuscade, immobiliser, rentrer, récupérer, saut) — v3.11, D51 à D56
+- [x] Ordres « espionner » et « couvrir un allié », file d'ordres (v3.12, D59 à D61)
+- [x] Vue Lieu : rendu graphique refait (décor dessiné + effets animés, v3.12, D62)
+- [x] Fenêtres de réglage des bâtiments façon Satisfactory, vue Composant = tous les réglages (v3.13, D63 à D65)
+- [x] Vue Planète allégée, visite d'une autre base, barre d'ordres par onglets (v3.13, D66, D67)
+- [x] Liste « À faire » dans la vue Lieu (v3.13, D69) ; onglets de flottes sur mobile
+- [x] Coque mobile commune et versions mobiles de Planète, Composant, Flottes, Métropole, Journal, Espace (v3.10)
+- [x] Versions mobiles du Quai et de la Caserne (v3.14)
+- [x] Messages du Canal Radio cliquables (v3.14, D70)
+- [x] Versions mobiles de Comptoir, Ligues, rapport de combat complet (v3.15 ; Fabrication : périmée, D63)
+- [x] Mobile : construction en deux temps « Construire ici » (D71, v3.15) — v3.15.1 vérifiée à l'écran le 30/11
+- [x] Page Métropole réorganisée PC + bandeau mobile (D72, v3.16 publiée et vérifiée le 30/11)
+- [x] Métropole vitrine + pages des compagnies, cours réservés Trader (D73, v3.17 publiée et vérifiée)
+- [x] Vue Lieu épurée (D74) + vue Composant PC allégée (D75) — v3.18 publiée et vérifiée
+- [x] v3.19 : Composant dépliable + détail d'objet, Capitale catalogue, Planète allégée, interface calme (D76-D79) — publiée et vérifiée le 30/11
+- [x] Style allégé appliqué à toutes les pages (D80, v3.20 / 3.20.1, vérifié)
+- [x] Planète : fiche ancrée, flottes en icônes, légende, centrage (D81) · Composant : bannières, emplacements, groupes (D82) — v3.21
+- [x] Planète : choisir sa flotte puis agir sur la carte (D83, v3.22, vérifié)
+- [x] Planète mobile : même logique (D90, v3.24)
+- [x] Capitale mobile dans le même esprit (Composant mobile fait le 03/12, D140 ; Capitale mobile v3.59, D146)
+- [x] Écran de bord (fil NNN + visiophone) sur mobile : Lieu, Planète, Espace, Composant (v3.60, D147)
+- [x] Fenêtre de transmission et Résumé avec mission en cours (v3.10)
+- [x] Dossier militaire (Résumé refait), dossier public d'un colon, badges en conteneur, barres de flotte Planète et Espace (v3.23, D84–D89)
+- [x] Dossier militaire mobile (D91, v3.24)
+- [x] Minimap commune + visiophone, suivi à droite, barre du bas supprimée, vue Espace embellie (D92 à D95, v3.25)
+- [x] Espace corrigé + porte de saut, Composant en veille, suivi hors écran, compagnies en landing pages, BlackMarket (D96 à D100, v3.26)
+- [x] Vue Galaxie au dézoom de la vue Espace, PC et mobile (D114, v3.34, publiée le 01/12)
+- [x] Galaxie inégale, brouillard au-delà de la porte, terrains et trajets terrestres, symboles de la carte Planète (D115–D118, v3.35, publiée le 01/12)
+- [x] Carte Planète en haute définition au zoom, image mobile 1920 × 1200 (D119, v3.36, publiée le 01/12)
+- [x] Cartes de surface pré-calculées 3200 × 2000, relief éclairé (D120, v3.37, publiée le 01/12)
+- [x] Cartes 4800 × 3000, ombres, forêts, Essaim, dunes, micro-relief au zoom (D121–D122, v3.38–3.39, publiées le 01/12)
+- [x] Vers sur chaque planète, horde de Grouillants, flotte terrestre OU aérienne (D123–D126, v3.40, publiée le 01/12)
+- [ ] Nouvelles cartes avec obstacles pour les véhicules terrestres + vers des sables (conversation « Cartes », docs/BRIEF-CARTES.md)
+- [x] Cartes v3 : miasme invisible de l'atelier corrigé (D172, à publier après le go)
+- [x] Cartes v3 : premier aperçu de Teide (carte ×3, 892 emplacements, Métropoles, Capitale, Superviseurs, ruches, 8 états — D173 à D180)
+- [x] Cartes v3 : Teide au rendu de l'ancienne Teide, détail jusqu'à K4210, ponts anti-détour (D181 à D184)
+- [x] Cartes v3 : correctif du miasme publié dans l'atelier (D185)
+- [x] Cartes v3 : Métropoles disposition B, passages naturels sans ponts, tours, mucus, saisons marquées (D186 à D191)
+- [x] Cartes v3 : mucus sur la base de l'ancien, saisons adoucies avec bouton (visionneuse), symboles, Métropoles en disposition C (D192 à D195)
+- [x] Cartes v3 : passe « qualité » du rendu (vallons creusés, arbres un par un), bouton Marée (D196, D197)
+- [x] Cartes v3 : placement — zones de départ retenues (D200) ; Superviseurs, coin infesté, mucus fondu, passe qualité n° 2 (D198 à D202)
+- [x] Cartes v3 : passe qualité n° 3, mucus organique, 68 départs par Métropole (D203 à D205)
+- [x] Cartes v3 : passe qualité n° 4 et veines du mucus, rendu de Teide figé (D206, D207)
+- [x] Cartes v3 : tuiles de Teide et planche « Carte de Teide v3 » prêtes dans l'atelier (D209)
+- [x] Cartes v3 : planche « Carte de Teide v3 » publiée dans l'atelier (D210) — à vérifier à l'écran par Jonathan
+- [ ] Cartes v3 : passe qualité n° 5 (dunes, basalte) — essai montré, tuiles à recalculer et republier après le go (D211)
+- [ ] Cartes v3 : Vue Planète PC et mobile sur Teide v3 (4 800 × 3 000 u)
+- [~] Cartes v3 : Aliare et Celean (un biome très marqué chacune)
+- [x] Cartes v3 : outil commun à toutes les planètes, Teide figée telle que publiée (D212, D213)
+- [~] Celean v3 : aperçu complet fait (D214, D217) ; tuiles K42 et planche d'atelier prêtes (D219) ; reste la publication après le go
+- [~] Aliare v3 : nouvelle planète (graine 4112) et aperçu complet faits (D215, D216) ; tuiles K42 et planche d'atelier prêtes (D219) ; reste la publication après le go
+- [x] En-tête façon navigateur, Favoris, notifications minimalistes, BlackMarket en annuaire (D101 à D105, v3.27–3.29)
+- [x] Porte discrète, en-tête sur une ligne avec bascule, face-à-face des planètes sur 3 jours, com rapide de Charly, Favoris verrouillés (D106 à D113, v3.30–3.33)
+- [x] Écran de bord unique (minimap = visiophone) avec glitchs et pubs des compagnies (D127, v3.41, publiée le 02/12)
+- [x] Vue Composant en cartes visuelles (D128, v3.42, publiée le 02/12)
+- [x] Vue Composant : emplacements, inventaire dans l'Entrepôt, déplacement d'objets, état de la base et réparation (D129–D130, v3.43, publiée le 02/12)
+- [x] Vue Composant en lignes façon Flotte 1, Lance-missiles / Fusionneur / Recycleur (D131, v3.44, publiée le 02/12)
+- [x] Vue Composant en tableau de bord après audit (D132, v3.45, publiée le 02/12)
+- [x] Vue Composant adaptée aux résolutions moyennes (D133, v3.46, publiée le 02/12)
+- [x] Vue Composant : palette réduite, tuiles par famille (D134, v3.47, publiée le 02/12)
+- [x] Page Résumé de l’avant-poste, vue Composant allégée (D135, v3.48, publiée le 02/12)
+- [ ] Lien vers le Résumé de l’avant-poste depuis la barre de navigation (NavRail) et la vue Lieu
+- [x] Résumé intégré à la vue Composant, fiche objet dans l’écran de bord (D136, v3.49, publiée le 02/12)
+- [x] Sans surcadence, inventaire grisé, « Mettre dans » (D137, v3.50, publiée le 02/12)
+- [x] Familles Ligue Worker / Craft, Tour de drones, sans Caserne, case libre (D138, v3.51, publiée le 02/12)
+- [x] Vue Lieu (IsoBase) : retirer Caserne et Tourelle, ajouter la Tour de drones (v3.57, D144, 03/12)
+- [x] Vue Espace : secteur Hélia à 3 systèmes (Orvande, Kessir), 6 nouvelles planètes, portes de saut (v3.58, D145, 03/12)
+- [x] Page de la Centrale dans la vue Composant, MW, Entrepôt au poids, améliorer + recharge, base neuve au niveau 0 (D140, v3.53 publiée le 03/12 à 10 h 49)
+- [x] Améliorer / rétrograder dans l’écran de bord, réglages épurés, en-tête fixe des compagnies, écran brouillé + pubs en vue Composant (D139, v3.52, publiée le 02/12)
+- [x] Vue Composant mobile (MobileGestion) remise à jour : mêmes bâtiments, recharges, Centrale mobile (D140, v3.53 publiée le 03/12)
+- [x] Minimap / visiophone / suivi sur mobile (écran de bord mobile sans minimap, v3.60, D147)
+- [ ] Com rapide des équipiers sur mobile (avec la minimap mobile)
+- [x] Vue Espace : astres refaits, soleils, brume et astéroïdes, triangle de 3 systèmes, 3 portes par système (v3.61 à v3.65, D148–D149, D400–D402)
+- [x] Galaxie : centrée sur Hélia, factions de l'Empire, secteurs perdus, Essaim probable (v3.66 à v3.68, D403–D405)
+- [x] Vue Composant : inventaire filtré, noms, deux étages ; bannières plus hautes (v3.66, D403)
+- [ ] Inventaire filtré sur mobile (MobileGestion)
+- [ ] BlackMarket sur mobile
+- [ ] Prologue jouable en maquette (parcours complet d'un débutant)
+- [~] Version mobile de ces écrans (accueil Lieu, Résumé, Capitale, Planète, Composant, Flottes, Métropole, Journal, Espace — v3.10)
+- [x] Liste des images à produire (format, descriptions prêtes à coller) → `docs/IMAGES-A-PRODUIRE.md`
+**Terminé quand** : tu valides le look sur PC et sur téléphone.
+
+## Gameplay (conversation « Gameplay », depuis le 03/12/2026)
+- [x] Cahier des charges des bâtiments → fiches chiffrées (BIBLE §5.4, §8.7) et décisions D300 à D314
+- [x] Banc d'essai jouable de la Centrale (maquettes/banc-centrale/BancCentrale.html)
+- [x] Banc publié sur le canevas « Bancs d'essai Gameplay » (03/12, go de Jonathan) — mobile à vérifier par Jonathan
+- [x] Centrale v2 tranchée (lignes pompe → chaudière → turbine, niveau 0 offert, priorités, AUTO) — D316 à D320
+- [x] Page « La Centrale en jeu » PC + mobile (maquettes/centrale-en-jeu/)
+- [x] « La Centrale en jeu » publiée sur le canevas des bancs (03/12, 9 h 47, go de Jonathan) — à vérifier à l'écran par Jonathan
+- [x] Centrale v2.1 : charbon au départ, outils (Régulateur = AUTO), réglage à valider + verrou 5 min — publiée le 03/12 à 10 h 15
+- [ ] Bancs d'essai suivants : chaîne Foreuse → Raffinerie → Fonderie → Façonneuse ; Entrepôt au poids ; recharges d'amélioration
+- [ ] Échelle des TX (revenus du minerai vs coûts) pour recaler prix et coûts d'amélioration
+- [x] Reporter D308–D309 (Façonneuse unique, famille Industrie, bâtiment de ligue) dans la vue Composant — fait le 03/12 (D140, v3.53 publiée)
+
+## Phase 2 — Socle technique
+- [x] Choix technique confirmé : Rust + Svelte + PostgreSQL, construit sur GitHub Actions (D324, 03/12/2026) ; départ : docs/BRIEF-CODE.md
+- [ ] Dépôt GitHub privé `Leonessa2/Fondation`
+- [ ] Serveur (Rust) + base PostgreSQL + interface (Svelte) qui se parlent
+- [ ] Comptes joueurs : inscription, connexion, mot de passe oublié
+- [ ] Mise en ligne automatique (GitHub Actions → Coolify) sur un sous-domaine de test
+- [ ] Sauvegarde automatique de la base
+- [ ] Wiki admin généré automatiquement depuis les données du jeu
+**Terminé quand** : tu crées un compte en ligne et tu vois ta base (vide).
+
+## Phase 3 — Première boucle jouable (solo)
+- [ ] Installation de la base sur la carte (règles d'implantation)
+- [ ] Bâtiments de départ (livrés par Agency) : Commandement, Centrale, Entrepôt, Foreuse
+- [ ] Amélioration immédiate + temps de recharge, rétrogradation (80 %) (D301)
+- [ ] Robots miniers → minerai dans l'Entrepôt (même hors connexion)
+- [ ] Vente à Sellr avec cargo et délai ; TX ; achats chez Coop Minière
+- [ ] Canal Radio : notifications et historique réels
+- [ ] Prologue (tutoriel) et Chapitre 1
+**Terminé quand** : un joueur peut jouer une semaine seul et progresser.
+
+## Phase 4 — Véhicules, équipage, carte
+- [ ] Carte d'une planète (régions, Métropoles, Superviseurs, bords reliés, coordonnées progressives)
+- [ ] Véhicules à modules, Spatioport et emplacements de flottes, porte-vaisseaux
+- [ ] Déplacements en surface (vitesse du plus lent, arrêts, changement de cap)
+- [ ] Équipage : compétences, fatigue, repos ; cartographie et points d'intérêt
+- [ ] Fenêtre unique de cargaison
+- [ ] Découpage éventuel en plusieurs projets Claude (voir ORGANISATION)
+
+## Phase 5 — Industrie et commerce
+- [ ] Fonderie, Raffinerie, Façonneuse, Assembleur, Atelier (plans), «Fusionneur»
+- [ ] Comptoir, offres d'échange, boutiques Worker et Trader, livraisons par cargo
+- [ ] Centre de recyclage (occasion)
+- [ ] Ligues (adhésion, objets offerts / réservés)
+
+## Phase 6 — Conflit
+- [ ] Espionnage (drones, fréquences protégées)
+- [ ] Combat par échanges simultanés + rapport détaillé ; état 0 % et rapatriement ; réparation
+- [ ] Défenses, missiles, couverture Support, météo
+- [ ] Protection débutant, grades, délais entre raids, raids coordonnés d’1 minute et sécurisation de la base (D35)
+- [ ] Attaques au sol : Caserne, unités au sol, plan de base et replay (D31, D32)
+- [ ] Interception des flottes en vol, détection par radars et ligue Support, soute perdue à 0 % (D40)
+- [ ] Superviseurs, contrebande, Avis de Recherche
+
+## Phase 7 — Les trois planètes
+- [ ] Orbites et sauts interplanétaires, carte 3D du système
+- [ ] Minerai exotique, commerce entre planètes
+- [ ] Effort de Guerre hebdomadaire (drapeaux, Flag Points, bonus)
+- [ ] Parlement, lois, trésor, ambassadeur, aides publiques
+
+## Phase 8 — Monde vivant
+- [ ] Événements (tempêtes, biomasse, purificateurs, révolution, blackout…)
+- [ ] Bourse des compagnies et règles cachées
+- [ ] Personnages RP, publicités, IA planétaire, NNN
+- [ ] Capitale et infrastructures planétaires
+
+## Phase 9 — Sortie
+- [ ] Bêta fermée puis ouverte, équilibrage
+- [ ] Paiements (club AG, abonnements) et mentions légales (CGU, RGPD)
+- [ ] Application mobile (Android, iOS)
+- [ ] Version bureau et page Steam

@@ -1,0 +1,191 @@
+/* Charte de Fondation (docs/INTERFACE.md, direction « verre » v3). */
+:root {
+  --fond: #02060e;
+  --verre: rgba(4, 10, 22, 0.78);
+  --lisere: rgba(120, 190, 255, 0.2);
+  --lisere-fort: rgba(120, 190, 255, 0.38);
+  --accent: #43d1ff;
+  --sur-accent: #03101c;
+  --texte: #e8f3ff;
+  --secondaire: #8fb0d3;
+  --discret: #5c7a9c;
+  --ok: #5fe0a0;
+  --attention: #ffb547;
+  --danger: #ff5f5f;
+  --planete: #b998ff;
+
+  --titre: 'Rajdhani', 'Segoe UI', sans-serif;
+  --corps: 'Exo 2', 'Segoe UI', sans-serif;
+  --mono: 'Share Tech Mono', ui-monospace, monospace;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: var(--corps);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--titre);
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 0;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Petit libellé en capitales espacées (surtitres, étiquettes). */
+.etiquette {
+  font-family: var(--titre);
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.secondaire {
+  color: var(--secondaire);
+}
+.discret {
+  color: var(--discret);
+  font-size: 0.85rem;
+}
+.mono {
+  font-family: var(--mono);
+}
+
+/* Boutons. */
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0 1.4rem;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  background: var(--accent);
+  color: var(--sur-accent);
+  font-family: var(--titre);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s,
+    color 0.15s;
+}
+.bouton:hover {
+  text-decoration: none;
+  background: #7be0ff;
+  box-shadow: 0 0 18px rgba(67, 209, 255, 0.35);
+}
+.bouton:disabled {
+  opacity: 0.55;
+  cursor: progress;
+  box-shadow: none;
+}
+.bouton.fantome {
+  background: transparent;
+  color: var(--accent);
+}
+.bouton.fantome:hover {
+  background: rgba(67, 209, 255, 0.12);
+}
+.bouton.large {
+  width: 100%;
+}
+
+.lien-bouton {
+  align-self: flex-start;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.lien-bouton:hover {
+  text-decoration: underline;
+}
+.lien-bouton:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+/* Messages. */
+.message {
+  padding: 0.7rem 0.9rem;
+  border-left: 3px solid var(--secondaire);
+  background: rgba(143, 176, 211, 0.08);
+  font-size: 0.95rem;
+}
+.message.erreur {
+  border-color: var(--danger);
+  background: rgba(255, 95, 95, 0.09);
+}
+.message.succes {
+  border-color: var(--ok);
+  background: rgba(95, 224, 160, 0.08);
+}
+.message.alerte {
+  border-color: var(--attention);
+  background: rgba(255, 181, 71, 0.08);
+}
+
+.pile {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

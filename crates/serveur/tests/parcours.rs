@@ -1,0 +1,432 @@
+//! Tests du parcours d'un joueur, sur une vraie base PostgreSQL (une base neuve par test) :
+//! inscription → mail → confirmation → connexion → déconnexion, mot de passe oublié, refus.
+//!
+//! Les mails ne partent pas : ils sont gardés en mémoire et relus par le test.
+
+use std::sync::Arc;
+
+use axum::body::Body;
+use axum::http::{header, Method, Request, StatusCode};
+use axum::Router;
+use http_body_util::BodyExt;
+use serde_json::{json, Value};
+use serveur::config::Config;
+use serveur::courrier::Courrier;
+use serveur::etat::Etat;
+use sqlx::PgPool;
+use tower::ServiceExt;
+
+struct Banc {
+    app: Router,
+    courrier: Arc<Courrier>,
+}
+
+fn banc_avec(base: PgPool, config: Config) -> Banc {
+    let etat = Etat::new(base, config, Courrier::memoire());
+    Banc {
+        courrier: etat.courrier.clone(),
+        app: serveur::application(etat),
+    }
+}
+
+fn banc(base: PgPool) -> Banc {
+    banc_avec(base, Config::pour_tests())
+}
+
+struct Reponse {
+    statut: StatusCode,
+    corps: Value,
+    cookie: Option<String>,
+}
+
+impl Banc {
+    async fn appel(
+        &self,
+        methode: Method,
+        chemin: &str,
+        corps: Option<Value>,
+        cookie: Option<&str>,
+    ) -> Reponse {
+        let mut requete = Request::builder().method(methode).uri(chemin);
+        if let Some(cookie) = cookie {
+            requete = requete.header(header::COOKIE, cookie);
+        }
+        let requete = match corps {
+            Some(valeur) => requete
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(valeur.to_string())),
+            None => requete.body(Body::empty()),
+        }
+        .unwrap();
+        let reponse = self.app.clone().oneshot(requete).await.unwrap();
+        let statut = reponse.status();
+        // « fondation=abc; Path=/; … » → « fondation=abc »
+        let cookie = reponse
+            .headers()
+            .get(header::SET_COOKIE)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.split(';').next())
+            .map(str::to_string);
+        let octets = reponse.into_body().collect().await.unwrap().to_bytes();
+        let corps = serde_json::from_slice(&octets).unwrap_or(Value::Null);
+        Reponse {
+            statut,
+            corps,
+            cookie,
+        }
+    }
+
+    async fn poster(&self, chemin: &str, corps: Value) -> Reponse {
+        self.appel(Method::POST, chemin, Some(corps), None).await
+    }
+
+    /// Le jeton du lien contenu dans le dernier mail « envoyé ».
+    fn jeton_du_dernier_mail(&self) -> String {
+        let mails = self.courrier.mails_en_memoire();
+        let mail = mails.last().expect("un mail aurait dû partir");
+        let (_, fin) = mail
+            .texte
+            .split_once("jeton=")
+            .expect("le mail contient un lien");
+        fin.chars().take_while(|c| c.is_ascii_hexdigit()).collect()
+    }
+
+    fn nombre_de_mails(&self) -> usize {
+        self.courrier.mails_en_memoire().len()
+    }
+
+    async fn inscrire(&self, email: &str, pseudo: &str, mdp: &str) -> Reponse {
+        self.poster(
+            "/api/inscription",
+            json!({ "email": email, "pseudo": pseudo, "mot_de_passe": mdp }),
+        )
+        .await
+    }
+
+    /// Inscrit et confirme un joueur ; renvoie son cookie de session.
+    async fn joueur_confirme(&self, email: &str, pseudo: &str, mdp: &str) -> String {
+        assert_eq!(
+            self.inscrire(email, pseudo, mdp).await.statut,
+            StatusCode::OK
+        );
+        let jeton = self.jeton_du_dernier_mail();
+        let reponse = self
+            .poster("/api/confirmation", json!({ "jeton": jeton }))
+            .await;
+        assert_eq!(reponse.statut, StatusCode::OK);
+        reponse.cookie.expect("la confirmation connecte le joueur")
+    }
+}
+
+const MDP: &str = "un-bon-mot-de-passe";
+
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn parcours_complet(base: PgPool) {
+    let banc = banc(base);
+
+    // Personne n'est connecté.
+    let moi = banc.appel(Method::GET, "/api/moi", None, None).await;
+    assert_eq!(moi.statut, StatusCode::UNAUTHORIZED);
+
+    // Inscription : un mail part, adressé à l'adresse en minuscules.
+    let inscription = banc.inscrire("  Vasco@Exemple.FR ", "Vasco", MDP).await;
+    assert_eq!(inscription.statut, StatusCode::OK);
+    assert_eq!(banc.nombre_de_mails(), 1);
+    assert_eq!(
+        banc.courrier.mails_en_memoire()[0].destinataire,
+        "vasco@exemple.fr"
+    );
+
+    // Tant que l'adresse n'est pas confirmée, la connexion est refusée.
+    let trop_tot = banc
+        .poster(
+            "/api/connexion",
+            json!({ "email": "vasco@exemple.fr", "mot_de_passe": MDP }),
+        )
+        .await;
+    assert_eq!(trop_tot.statut, StatusCode::FORBIDDEN);
+    assert_eq!(trop_tot.corps["erreur"], "email_non_confirme");
+
+    // Confirmation par le lien du mail : le joueur est connecté.
+    let jeton = banc.jeton_du_dernier_mail();
+    let confirmation = banc
+        .poster("/api/confirmation", json!({ "jeton": jeton }))
+        .await;
+    assert_eq!(confirmation.statut, StatusCode::OK);
+    assert_eq!(confirmation.corps["pseudo"], "Vasco");
+    let cookie = confirmation.cookie.expect("cookie de session");
+
+    // Le lien ne sert qu'une fois.
+    let rejoue = banc
+        .poster("/api/confirmation", json!({ "jeton": jeton }))
+        .await;
+    assert_eq!(rejoue.statut, StatusCode::BAD_REQUEST);
+    assert_eq!(rejoue.corps["erreur"], "lien_invalide");
+
+    let moi = banc
+        .appel(Method::GET, "/api/moi", None, Some(&cookie))
+        .await;
+    assert_eq!(moi.statut, StatusCode::OK);
+    assert_eq!(moi.corps["email"], "vasco@exemple.fr");
+
+    // Déconnexion : le cookie ne vaut plus rien.
+    let sortie = banc
+        .appel(Method::POST, "/api/deconnexion", None, Some(&cookie))
+        .await;
+    assert_eq!(sortie.statut, StatusCode::OK);
+    let moi = banc
+        .appel(Method::GET, "/api/moi", None, Some(&cookie))
+        .await;
+    assert_eq!(moi.statut, StatusCode::UNAUTHORIZED);
+
+    // Reconnexion avec le mot de passe.
+    let connexion = banc
+        .poster(
+            "/api/connexion",
+            json!({ "email": "VASCO@exemple.fr", "mot_de_passe": MDP }),
+        )
+        .await;
+    assert_eq!(connexion.statut, StatusCode::OK);
+    let cookie = connexion.cookie.expect("cookie de session");
+    let moi = banc
+        .appel(Method::GET, "/api/moi", None, Some(&cookie))
+        .await;
+    assert_eq!(moi.corps["pseudo"], "Vasco");
+}
+
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn mauvais_identifiants(base: PgPool) {
+    let banc = banc(base);
+    banc.joueur_confirme("angie@exemple.fr", "Angie", MDP).await;
+
+    let faux_mdp = banc
+        .poster(
+            "/api/connexion",
+            json!({ "email": "angie@exemple.fr", "mot_de_passe": "pas-le-bon-mot" }),
+        )
+        .await;
+    assert_eq!(faux_mdp.statut, StatusCode::UNAUTHORIZED);
+    assert!(faux_mdp.cookie.is_none());
+
+    // Même réponse pour une adresse inconnue : on ne révèle pas qui a un compte.
+    let inconnu = banc
+        .poster(
+            "/api/connexion",
+            json!({ "email": "personne@exemple.fr", "mot_de_passe": MDP }),
+        )
+        .await;
+    assert_eq!(inconnu.statut, StatusCode::UNAUTHORIZED);
+    assert_eq!(inconnu.corps, faux_mdp.corps);
+}
+
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn refus_a_l_inscription(base: PgPool) {
+    let banc = banc(base);
+    banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    let mails_avant = banc.nombre_de_mails();
+
+    for (email, pseudo, mdp, erreur) in [
+        ("pas-un-email", "Malek", MDP, "email_invalide"),
+        ("malek@exemple.fr", "M", MDP, "pseudo_invalide"),
+        (
+            "malek@exemple.fr",
+            "Malek",
+            "court",
+            "mot_de_passe_trop_court",
+        ),
+    ] {
+        let reponse = banc.inscrire(email, pseudo, mdp).await;
+        assert_eq!(reponse.statut, StatusCode::BAD_REQUEST, "{erreur}");
+        assert_eq!(reponse.corps["erreur"], erreur);
+    }
+
+    // Pseudo déjà pris (les majuscules ne comptent pas).
+    let doublon = banc.inscrire("autre@exemple.fr", "VAREK", MDP).await;
+    assert_eq!(doublon.statut, StatusCode::CONFLICT);
+    assert_eq!(doublon.corps["erreur"], "pseudo_pris");
+    assert_eq!(banc.nombre_de_mails(), mails_avant);
+
+    // Adresse déjà inscrite : même réponse qu'une inscription normale, et un mail
+    // « tu as déjà un compte » part vers son propriétaire.
+    let deja = banc.inscrire("varek@exemple.fr", "Korvin", MDP).await;
+    assert_eq!(deja.statut, StatusCode::OK);
+    assert_eq!(banc.nombre_de_mails(), mails_avant + 1);
+    let dernier = banc.courrier.mails_en_memoire().pop().unwrap();
+    assert!(dernier.sujet.contains("déjà un compte"));
+}
+
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn mot_de_passe_oublie(base: PgPool) {
+    let banc = banc(base);
+    let ancien_cookie = banc
+        .joueur_confirme("charly@exemple.fr", "Charly", MDP)
+        .await;
+
+    // Adresse inconnue : même réponse, aucun mail.
+    let mails_avant = banc.nombre_de_mails();
+    let inconnu = banc
+        .poster(
+            "/api/mot-de-passe/oubli",
+            json!({ "email": "personne@exemple.fr" }),
+        )
+        .await;
+    assert_eq!(inconnu.statut, StatusCode::OK);
+    assert_eq!(banc.nombre_de_mails(), mails_avant);
+
+    let demande = banc
+        .poster(
+            "/api/mot-de-passe/oubli",
+            json!({ "email": "charly@exemple.fr" }),
+        )
+        .await;
+    assert_eq!(demande.statut, StatusCode::OK);
+    assert_eq!(banc.nombre_de_mails(), mails_avant + 1);
+    let jeton = banc.jeton_du_dernier_mail();
+
+    // Un lien de mot de passe ne peut pas servir de lien de confirmation.
+    let detourne = banc
+        .poster("/api/confirmation", json!({ "jeton": jeton }))
+        .await;
+    assert_eq!(detourne.statut, StatusCode::BAD_REQUEST);
+
+    let nouveau = "un-nouveau-mot-de-passe";
+    let change = banc
+        .poster(
+            "/api/mot-de-passe/nouveau",
+            json!({ "jeton": jeton, "mot_de_passe": nouveau }),
+        )
+        .await;
+    assert_eq!(change.statut, StatusCode::OK);
+
+    // Le lien ne sert qu'une fois ; les anciennes sessions sont fermées.
+    let rejoue = banc
+        .poster(
+            "/api/mot-de-passe/nouveau",
+            json!({ "jeton": jeton, "mot_de_passe": "encore-un-autre-mot" }),
+        )
+        .await;
+    assert_eq!(rejoue.statut, StatusCode::BAD_REQUEST);
+    let moi = banc
+        .appel(Method::GET, "/api/moi", None, Some(&ancien_cookie))
+        .await;
+    assert_eq!(moi.statut, StatusCode::UNAUTHORIZED);
+
+    // L'ancien mot de passe ne marche plus, le nouveau oui.
+    let ancien = banc
+        .poster(
+            "/api/connexion",
+            json!({ "email": "charly@exemple.fr", "mot_de_passe": MDP }),
+        )
+        .await;
+    assert_eq!(ancien.statut, StatusCode::UNAUTHORIZED);
+    let bon = banc
+        .poster(
+            "/api/connexion",
+            json!({ "email": "charly@exemple.fr", "mot_de_passe": nouveau }),
+        )
+        .await;
+    assert_eq!(bon.statut, StatusCode::OK);
+}
+
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn code_d_invitation(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.code_invitation = Some("HELIA-2026".into());
+    let banc = banc_avec(base, config);
+
+    let infos = banc.appel(Method::GET, "/api/infos", None, None).await;
+    assert_eq!(infos.corps["invitation_requise"], true);
+
+    let sans = banc.inscrire("graham@exemple.fr", "Graham", MDP).await;
+    assert_eq!(sans.statut, StatusCode::FORBIDDEN);
+    assert_eq!(sans.corps["erreur"], "code_invitation_incorrect");
+    assert_eq!(banc.nombre_de_mails(), 0);
+
+    let avec = banc
+        .poster(
+            "/api/inscription",
+            json!({ "email": "graham@exemple.fr", "pseudo": "Graham", "mot_de_passe": MDP, "code_invitation": "HELIA-2026" }),
+        )
+        .await;
+    assert_eq!(avec.statut, StatusCode::OK);
+    assert_eq!(banc.nombre_de_mails(), 1);
+}
+
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn garde_fous(base: PgPool) {
+    let banc = banc(base);
+
+    // Santé et en-têtes de sécurité.
+    let requete = Request::builder()
+        .uri("/api/sante")
+        .body(Body::empty())
+        .unwrap();
+    let reponse = banc.app.clone().oneshot(requete).await.unwrap();
+    assert_eq!(reponse.status(), StatusCode::OK);
+    let en_tetes = reponse.headers();
+    assert_eq!(en_tetes["cache-control"], "no-store");
+    assert_eq!(en_tetes["x-content-type-options"], "nosniff");
+    assert_eq!(en_tetes["referrer-policy"], "no-referrer");
+    assert!(en_tetes["content-security-policy"]
+        .to_str()
+        .unwrap()
+        .contains("default-src 'self'"));
+
+    // Adresse d'API inconnue : 404 en JSON (et non la page de l'interface).
+    let inconnue = banc
+        .appel(Method::GET, "/api/nexiste-pas", None, None)
+        .await;
+    assert_eq!(inconnue.statut, StatusCode::NOT_FOUND);
+    assert_eq!(inconnue.corps["erreur"], "introuvable");
+
+    // Une demande d'écriture venue d'un autre site est refusée.
+    let requete = Request::builder()
+        .method(Method::POST)
+        .uri("/api/deconnexion")
+        .header(header::ORIGIN, "https://site-pirate.exemple")
+        .body(Body::empty())
+        .unwrap();
+    let reponse = banc.app.clone().oneshot(requete).await.unwrap();
+    assert_eq!(reponse.status(), StatusCode::FORBIDDEN);
+
+    // Trop d'essais de connexion sur le même compte : blocage temporaire.
+    let mut dernier = StatusCode::OK;
+    for _ in 0..9 {
+        dernier = banc
+            .poster(
+                "/api/connexion",
+                json!({ "email": "cible@exemple.fr", "mot_de_passe": "essai-numero-x" }),
+            )
+            .await
+            .statut;
+    }
+    assert_eq!(dernier, StatusCode::TOO_MANY_REQUESTS);
+}
+
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn session_a_l_ouverture(base: PgPool) {
+    let banc = banc(base);
+
+    // Personne n'est connecté : pas d'erreur, « moi » est vide.
+    let anonyme = banc.appel(Method::GET, "/api/session", None, None).await;
+    assert_eq!(anonyme.statut, StatusCode::OK);
+    assert!(anonyme.corps["moi"].is_null());
+    assert_eq!(anonyme.corps["infos"]["environnement"], "local");
+    assert_eq!(anonyme.corps["infos"]["invitation_requise"], false);
+
+    let cookie = banc
+        .joueur_confirme("korvin@exemple.fr", "Korvin", MDP)
+        .await;
+    let connecte = banc
+        .appel(Method::GET, "/api/session", None, Some(&cookie))
+        .await;
+    assert_eq!(connecte.corps["moi"]["pseudo"], "Korvin");
+
+    // Un cookie inventé ne connecte personne.
+    let faux = format!("fondation={}", "0".repeat(64));
+    let inconnu = banc
+        .appel(Method::GET, "/api/session", None, Some(&faux))
+        .await;
+    assert_eq!(inconnu.statut, StatusCode::OK);
+    assert!(inconnu.corps["moi"].is_null());
+}

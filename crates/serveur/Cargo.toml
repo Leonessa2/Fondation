@@ -1,0 +1,33 @@
+[package]
+name = "serveur"
+description = "Le serveur de Fondation : comptes, API, base de données, fichiers de l'interface."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "fondation"
+path = "src/main.rs"
+
+[dependencies]
+moteur.workspace = true
+serde.workspace = true
+serde_json = "1"
+axum = { version = "0.8", features = ["macros"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time", "sync"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7", features = ["fs", "timeout"] }
+# Pas de TLS vers la base : elle est sur le réseau interne du VPS (même machine).
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "migrate", "macros", "derive", "uuid"] }
+argon2 = "0.6"
+getrandom = "0.3"
+sha2 = "0.11"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json"] }
+uuid = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ts-rs = "12"
+
+[dev-dependencies]
+http-body-util = "0.1"

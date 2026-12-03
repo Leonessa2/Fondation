@@ -1,0 +1,5 @@
+# Version de Rust figée : la même sur GitHub Actions, dans l'image Docker et en local.
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-unknown-unknown"]

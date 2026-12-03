@@ -1,0 +1,140 @@
+//! Réglages du serveur, lus dans les variables d'environnement (posées dans Coolify).
+//! Aucun secret n'est écrit dans le dépôt.
+
+use std::env;
+use std::net::SocketAddr;
+use std::path::PathBuf;
+
+/// Où tourne ce serveur.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Environnement {
+    /// Sur le PC du développeur (essais).
+    Local,
+    /// Adresse de test en ligne.
+    Test,
+    /// Le vrai jeu.
+    Prod,
+}
+
+impl Environnement {
+    pub fn nom(self) -> &'static str {
+        match self {
+            Environnement::Local => "local",
+            Environnement::Test => "test",
+            Environnement::Prod => "prod",
+        }
+    }
+}
+
+/// Tous les réglages du serveur.
+#[derive(Clone)]
+pub struct Config {
+    /// Adresse de la base PostgreSQL (`DATABASE_URL`).
+    pub database_url: String,
+    /// Adresse publique du site, sans barre finale (`PUBLIC_URL`), ex. `https://fondation.exemple.net`.
+    pub url_publique: String,
+    /// Adresse d'écoute dans le conteneur (`ADRESSE_ECOUTE`, par défaut `0.0.0.0:8080`).
+    /// On n'utilise pas `PORT` : Coolify l'écrase au démarrage.
+    pub adresse: SocketAddr,
+    /// Dossier des fichiers de l'interface (`DOSSIER_CLIENT`).
+    pub dossier_client: PathBuf,
+    /// `ENVIRONNEMENT` : `local`, `test` ou `prod`.
+    pub environnement: Environnement,
+    /// Clé de l'API Brevo (`BREVO_API_KEY`). Absente : les mails sont écrits dans le journal (jamais en prod).
+    pub brevo_cle: Option<String>,
+    /// Adresse d'expédition des mails (`MAIL_EXPEDITEUR`), validée dans Brevo.
+    pub mail_expediteur: String,
+    /// Nom affiché de l'expéditeur (`MAIL_EXPEDITEUR_NOM`).
+    pub mail_expediteur_nom: String,
+    /// Code d'invitation demandé à l'inscription (`CODE_INVITATION`). Absent : inscription libre.
+    pub code_invitation: Option<String>,
+}
+
+/// Version du programme, gravée à la construction de l'image (`FONDATION_VERSION`).
+pub const VERSION: &str = match option_env!("FONDATION_VERSION") {
+    Some(v) => v,
+    None => "dev",
+};
+
+fn variable(nom: &str) -> Option<String> {
+    env::var(nom)
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+}
+
+impl Config {
+    /// Lit les réglages ; renvoie un message clair si l'un d'eux manque ou est faux.
+    pub fn depuis_env() -> Result<Config, String> {
+        let database_url =
+            variable("DATABASE_URL").ok_or("la variable DATABASE_URL est absente")?;
+        let url_publique = variable("PUBLIC_URL")
+            .ok_or("la variable PUBLIC_URL est absente")?
+            .trim_end_matches('/')
+            .to_string();
+        if !(url_publique.starts_with("https://") || url_publique.starts_with("http://")) {
+            return Err("PUBLIC_URL doit commencer par https:// (ou http:// en local)".into());
+        }
+        let environnement = match variable("ENVIRONNEMENT").as_deref() {
+            None | Some("local") => Environnement::Local,
+            Some("test") => Environnement::Test,
+            Some("prod") => Environnement::Prod,
+            Some(autre) => {
+                return Err(format!(
+                    "ENVIRONNEMENT vaut « {autre} » : attendu local, test ou prod"
+                ))
+            }
+        };
+        let adresse: SocketAddr = variable("ADRESSE_ECOUTE")
+            .unwrap_or_else(|| "0.0.0.0:8080".into())
+            .parse()
+            .map_err(|_| "ADRESSE_ECOUTE est invalide (exemple : 0.0.0.0:8080)")?;
+        let dossier_client =
+            PathBuf::from(variable("DOSSIER_CLIENT").unwrap_or_else(|| "client/dist".into()));
+        let brevo_cle = variable("BREVO_API_KEY");
+        if environnement == Environnement::Prod {
+            if brevo_cle.is_none() {
+                return Err("en prod, BREVO_API_KEY est obligatoire".into());
+            }
+            if !url_publique.starts_with("https://") {
+                return Err("en prod, PUBLIC_URL doit être en https://".into());
+            }
+        }
+        let mail_expediteur = variable("MAIL_EXPEDITEUR");
+        if brevo_cle.is_some() && mail_expediteur.is_none() {
+            return Err("MAIL_EXPEDITEUR est obligatoire quand BREVO_API_KEY est posée".into());
+        }
+        Ok(Config {
+            database_url,
+            url_publique,
+            adresse,
+            dossier_client,
+            environnement,
+            brevo_cle,
+            mail_expediteur: mail_expediteur.unwrap_or_else(|| "fondation@localhost".into()),
+            mail_expediteur_nom: variable("MAIL_EXPEDITEUR_NOM")
+                .unwrap_or_else(|| "Fondation".into()),
+            code_invitation: variable("CODE_INVITATION"),
+        })
+    }
+
+    /// Le site est-il servi en https ? (cookies « Secure », en-tête HSTS)
+    pub fn securise(&self) -> bool {
+        self.url_publique.starts_with("https://")
+    }
+
+    /// Réglages pour les tests automatiques.
+    pub fn pour_tests() -> Config {
+        Config {
+            database_url: String::new(),
+            url_publique: "http://localhost:8080".into(),
+            adresse: "127.0.0.1:0".parse().expect("adresse valide"),
+            dossier_client: PathBuf::from("client/dist"),
+            environnement: Environnement::Local,
+            brevo_cle: None,
+            mail_expediteur: "fondation@localhost".into(),
+            mail_expediteur_nom: "Fondation".into(),
+            code_invitation: None,
+        }
+    }
+}

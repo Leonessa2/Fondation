@@ -1,0 +1,120 @@
+{
+  "commun": {
+    "nom": "FONDATION",
+    "serveur_test": "Serveur de test",
+    "serveur_local": "Essai local",
+    "chargement": "Liaison en cours…",
+    "retour_accueil": "Retour à l'accueil",
+    "email": "Adresse email",
+    "mot_de_passe": "Mot de passe",
+    "afficher": "Afficher",
+    "masquer": "Masquer",
+    "ou": "ou"
+  },
+  "accueil": {
+    "surtitre": "Système Hélia · Planète Teide",
+    "titre": "FONDATION",
+    "accroche": "Bâtis ta base, exploite la planète, tiens la frontière. Le monde continue de tourner quand tu dors.",
+    "inscription": "Créer mon compte",
+    "connexion": "Me connecter",
+    "points": [
+      { "titre": "Persistant", "texte": "Ta base produit, tes flottes roulent et l'Essaim avance même quand tu es déconnecté." },
+      { "titre": "En solo d'abord", "texte": "Toute la progression se fait seul. Les autres colons peuvent t'aider… ou te piller." },
+      { "titre": "PC et téléphone", "texte": "Le même jeu dans le navigateur, sur grand écran comme en portrait." }
+    ],
+    "etat": "Version en construction : les comptes sont ouverts, la base arrive à l'étape suivante."
+  },
+  "inscription": {
+    "titre": "Créer un compte",
+    "intro": "Un mail de confirmation te sera envoyé.",
+    "pseudo": "Pseudo",
+    "pseudo_aide": "3 à 20 caractères : lettres, chiffres, tiret, tiret bas.",
+    "mot_de_passe_aide": "10 caractères au minimum.",
+    "code_invitation": "Code d'invitation",
+    "code_invitation_aide": "Le jeu est pour l'instant ouvert sur invitation.",
+    "valider": "Créer mon compte",
+    "deja": "Déjà un compte ?",
+    "se_connecter": "Me connecter",
+    "fait_titre": "Regarde ta boîte mail",
+    "fait_texte": "Un message vient de partir vers {email}. Clique sur le lien qu'il contient pour activer ton compte (valable 48 heures).",
+    "fait_spam": "Rien reçu après quelques minutes ? Regarde dans les indésirables, ou renvoie le message.",
+    "renvoyer": "Renvoyer le message",
+    "renvoye": "Message renvoyé."
+  },
+  "connexion": {
+    "titre": "Connexion",
+    "valider": "Me connecter",
+    "oubli": "Mot de passe oublié ?",
+    "pas_de_compte": "Pas encore de compte ?",
+    "creer": "Créer mon compte",
+    "non_confirme": "Ton adresse n'est pas encore confirmée : clique sur le lien reçu par mail.",
+    "renvoyer": "Renvoyer le mail de confirmation",
+    "renvoye": "Mail de confirmation renvoyé."
+  },
+  "confirmer": {
+    "titre": "Confirmation de l'adresse",
+    "en_cours": "Vérification du lien…",
+    "fait_titre": "Adresse confirmée",
+    "fait_texte": "Bienvenue, {pseudo}. Ton compte est actif et tu es connecté.",
+    "entrer": "Entrer",
+    "echec_titre": "Lien invalide",
+    "echec_texte": "Ce lien a déjà servi ou il a expiré. Si ton compte est déjà actif, connecte-toi ; sinon demande un nouveau mail depuis la page de connexion.",
+    "sans_jeton": "Cette page s'ouvre depuis le lien reçu par mail."
+  },
+  "oubli": {
+    "titre": "Mot de passe oublié",
+    "intro": "Indique ton adresse : tu recevras un lien pour choisir un nouveau mot de passe.",
+    "valider": "Envoyer le lien",
+    "fait_titre": "C'est parti",
+    "fait_texte": "Si un compte existe pour {email}, un message vient de partir. Le lien est valable 1 heure.",
+    "retour": "Retour à la connexion"
+  },
+  "nouveau_mdp": {
+    "titre": "Nouveau mot de passe",
+    "champ": "Nouveau mot de passe",
+    "aide": "10 caractères au minimum.",
+    "valider": "Enregistrer",
+    "fait_titre": "Mot de passe changé",
+    "fait_texte": "Tu peux maintenant te connecter avec ton nouveau mot de passe. Les autres appareils ont été déconnectés.",
+    "se_connecter": "Me connecter",
+    "sans_jeton": "Cette page s'ouvre depuis le lien reçu par mail."
+  },
+  "poste": {
+    "surtitre": "Poste de commandement",
+    "bienvenue": "Bienvenue, {pseudo}.",
+    "texte": "Ton compte est actif. Ta base sur Teide — Centrale, production, Entrepôt, Métropole — arrive à la prochaine étape du chantier.",
+    "deconnexion": "Me déconnecter",
+    "moteur_titre": "Moteur de règles",
+    "moteur_texte": "Ces chiffres sont calculés dans ton navigateur par le même moteur que celui du serveur.",
+    "moteur_niveau": "Vers le niveau",
+    "moteur_recharge": "Recharge",
+    "moteur_cout": "Coût (B = 1 000 TX)",
+    "moteur_charge": "Chargement du moteur…",
+    "moteur_panne": "Le moteur de règles n'a pas pu se charger dans ce navigateur.",
+    "versions": "Serveur {serveur} · moteur serveur {moteur_serveur} · moteur navigateur {moteur_client}",
+    "moteur_ecart": "Les deux moteurs n'ont pas la même version : recharge la page."
+  },
+  "introuvable": {
+    "titre": "Secteur inconnu",
+    "texte": "Cette adresse ne mène nulle part."
+  },
+  "erreurs": {
+    "email_invalide": "Cette adresse email n'a pas l'air valide.",
+    "pseudo_invalide": "Le pseudo doit faire 3 à 20 caractères : lettres, chiffres, tiret, tiret bas.",
+    "pseudo_pris": "Ce pseudo est déjà pris.",
+    "mot_de_passe_trop_court": "Le mot de passe doit faire au moins 10 caractères.",
+    "mot_de_passe_trop_long": "Le mot de passe est trop long (200 caractères au maximum).",
+    "code_invitation_incorrect": "Le code d'invitation n'est pas le bon.",
+    "identifiants_incorrects": "Adresse ou mot de passe incorrect.",
+    "email_non_confirme": "Ton adresse n'est pas encore confirmée.",
+    "lien_invalide": "Ce lien a déjà servi ou il a expiré.",
+    "trop_de_demandes": "Trop d'essais. Patiente quelques minutes avant de recommencer.",
+    "mail_indisponible": "Le mail n'a pas pu partir. Réessaie dans quelques minutes.",
+    "base_indisponible": "Le serveur est momentanément indisponible.",
+    "origine_refusee": "Demande refusée.",
+    "reessayer": "Un souci est survenu. Réessaie.",
+    "non_connecte": "Tu n'es plus connecté.",
+    "reseau": "Impossible de joindre le serveur. Vérifie ta connexion.",
+    "inconnue": "Une erreur est survenue. Réessaie dans un instant."
+  }
+}

@@ -1,0 +1,32 @@
+# Essai complet sur le PC (jamais utilisé en ligne) : l'image du jeu + une base PostgreSQL jetable.
+#   docker compose -f compose.essai.yml up --build
+# puis ouvrir http://localhost:8080 — les mails ne partent pas : leur contenu (avec le lien)
+# s'affiche dans le journal du conteneur « jeu ».
+# Le mot de passe ci-dessous ne protège que cette base d'essai locale, vide et jetable.
+name: fondation-essai
+services:
+  base:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: essai-local
+      POSTGRES_DB: fondation
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d fondation"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  jeu:
+    build:
+      context: .
+      args:
+        FONDATION_VERSION: essai-local
+    depends_on:
+      base:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://postgres:essai-local@base:5432/fondation
+      PUBLIC_URL: http://localhost:8080
+      ENVIRONNEMENT: local
+    ports:
+      - "127.0.0.1:8080:8080"
+    mem_limit: 256m

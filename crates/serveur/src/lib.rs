@@ -1,0 +1,148 @@
+//! Le serveur de Fondation.
+//!
+//! Un seul programme sert l'API (`/api/...`) et les fichiers de l'interface (tout le reste).
+//! Le serveur est l'arbitre : le navigateur affiche et demande, il ne décide jamais rien.
+
+pub mod comptes;
+pub mod config;
+pub mod courrier;
+pub mod erreurs;
+pub mod etat;
+pub mod limite;
+pub mod securite;
+
+use std::time::Duration;
+
+use axum::extract::{DefaultBodyLimit, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::middleware;
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use serde::Serialize;
+use tower_http::services::{ServeDir, ServeFile};
+use tower_http::timeout::TimeoutLayer;
+use ts_rs::TS;
+
+use crate::erreurs::ErreurApi;
+use crate::etat::Etat;
+
+/// Le schéma de la base, intégré au programme et appliqué à chaque démarrage.
+pub static MIGRATIONS: sqlx::migrate::Migrator = sqlx::migrate!("../../migrations");
+
+/// Ce que l'interface a besoin de savoir avant toute connexion.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct Infos {
+    /// Version du serveur (empreinte du dépôt + date de construction).
+    pub version: String,
+    /// Version du moteur de règles côté serveur.
+    pub moteur: String,
+    /// `local`, `test` ou `prod`.
+    pub environnement: String,
+    /// Vrai si l'inscription demande un code d'invitation.
+    pub invitation_requise: bool,
+}
+
+fn infos_du_serveur(etat: &Etat) -> Infos {
+    Infos {
+        version: config::VERSION.to_string(),
+        moteur: moteur::VERSION.to_string(),
+        environnement: etat.config.environnement.nom().to_string(),
+        invitation_requise: etat.config.code_invitation.is_some(),
+    }
+}
+
+async fn infos(State(etat): State<Etat>) -> Json<Infos> {
+    Json(infos_du_serveur(&etat))
+}
+
+/// Tout ce que l'interface demande à son ouverture, en une seule fois.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct Session {
+    pub infos: Infos,
+    /// Le joueur connecté, ou `null` si personne ne l'est.
+    pub moi: Option<comptes::Moi>,
+}
+
+/// `GET /api/session` — infos du serveur + joueur connecté (jamais d'erreur 401 ici).
+async fn session(
+    State(etat): State<Etat>,
+    en_tetes: HeaderMap,
+) -> Result<Json<Session>, ErreurApi> {
+    let moi = comptes::chercher_connecte(&etat, &en_tetes)
+        .await?
+        .map(|connecte| comptes::Moi {
+            pseudo: connecte.pseudo,
+            email: connecte.email,
+        });
+    Ok(Json(Session {
+        infos: infos_du_serveur(&etat),
+        moi,
+    }))
+}
+
+/// `GET /api/sante` — utilisé par Coolify pour savoir si le serveur est en état de servir.
+async fn sante(State(etat): State<Etat>) -> Response {
+    match sqlx::query("select 1").execute(&etat.base).await {
+        Ok(_) => {
+            Json(serde_json::json!({ "ok": true, "version": config::VERSION })).into_response()
+        }
+        Err(erreur) => {
+            tracing::error!("santé : la base ne répond pas : {erreur}");
+            ErreurApi::Indisponible("base_indisponible").into_response()
+        }
+    }
+}
+
+async fn api_inconnue() -> ErreurApi {
+    ErreurApi::Introuvable
+}
+
+/// Assemble le serveur : l'API sous `/api`, l'interface partout ailleurs.
+pub fn application(etat: Etat) -> Router {
+    let api = Router::new()
+        .route("/sante", get(sante))
+        .route("/infos", get(infos))
+        .route("/session", get(session))
+        .route("/inscription", post(comptes::inscription))
+        .route("/confirmation", post(comptes::confirmation))
+        .route("/confirmation/renvoi", post(comptes::renvoi_confirmation))
+        .route("/connexion", post(comptes::connexion))
+        .route("/deconnexion", post(comptes::deconnexion))
+        .route("/moi", get(comptes::moi))
+        .route("/mot-de-passe/oubli", post(comptes::mot_de_passe_oublie))
+        .route("/mot-de-passe/nouveau", post(comptes::nouveau_mot_de_passe))
+        .fallback(api_inconnue)
+        .layer(DefaultBodyLimit::max(16 * 1024))
+        .layer(middleware::from_fn_with_state(
+            etat.clone(),
+            securite::verifier_origine,
+        ));
+
+    // Toute adresse inconnue renvoie la page de l'interface : c'est elle qui gère ses écrans.
+    let dossier = etat.config.dossier_client.clone();
+    // Les fichiers sont compressés une fois pour toutes à la construction (.br, .gz) :
+    // le serveur envoie la copie déjà prête, sans travail à chaque visite.
+    let page = ServeFile::new(dossier.join("index.html"))
+        .precompressed_br()
+        .precompressed_gzip();
+    let interface = ServeDir::new(&dossier)
+        .precompressed_br()
+        .precompressed_gzip()
+        .fallback(page);
+
+    Router::new()
+        .nest("/api", api)
+        .fallback_service(interface)
+        .layer(middleware::from_fn_with_state(
+            etat.clone(),
+            securite::en_tetes,
+        ))
+        .layer(TimeoutLayer::with_status_code(
+            StatusCode::GATEWAY_TIMEOUT,
+            Duration::from_secs(20),
+        ))
+        .with_state(etat)
+}

@@ -1,0 +1,15 @@
+.git
+.github
+.cargo
+target
+docs
+outils
+client/node_modules
+client/dist
+client/src/moteur-wasm
+.env
+.env.*
+*.md
+compose.essai.yml
+# L'image Rust du Dockerfile porte déjà la bonne version (ARG RUST_VERSION).
+rust-toolchain.toml

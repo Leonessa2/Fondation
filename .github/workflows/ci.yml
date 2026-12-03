@@ -1,0 +1,178 @@
+# Construction de Fondation — à chaque envoi sur GitHub :
+#   1. « verifications » : mise en forme, clippy, tests (moteur + serveur sur un vrai PostgreSQL),
+#      moteur en WebAssembly, vérification et construction de l'interface ;
+#   2. « image » : seulement si tout passe, l'image Docker est publiée sur ghcr.io
+#        - branche main  → ghcr.io/leonessa2/fondation:test  (puis l'adresse de test se met à jour)
+#        - étiquette v*  → ghcr.io/leonessa2/fondation:prod et :vX.Y.Z (la prod ne se déploie
+#                          jamais toute seule : il faut le go de Jonathan)
+#
+# Un seul fichier au lieu de ci.yml + image.yml : « l'image seulement si les tests passent »
+# s'écrit d'une ligne (needs), sans enchaîner deux workflows.
+# Les documents (docs/, *.md) ne déclenchent rien : on économise les minutes GitHub.
+name: Construction
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+
+# Un nouvel envoi annule la construction précédente de la même branche.
+concurrency:
+  group: construction-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  WASM_BINDGEN_VERSION: '0.2.130' # la même que crates/moteur-wasm/Cargo.toml et le Dockerfile
+
+jobs:
+  verifications:
+    name: Vérifications et tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          # Base jetable, propre à cette construction : ce mot de passe ne protège rien.
+          POSTGRES_PASSWORD: essai-ci
+          POSTGRES_DB: fondation
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d fondation"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgres://postgres:essai-ci@localhost:5432/fondation
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Rust (version de rust-toolchain.toml)
+        run: |
+          version="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)"
+          rustup toolchain install "$version" --profile minimal \
+            --component rustfmt,clippy --target wasm32-unknown-unknown
+          rustup show
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Mise en forme
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Tests (moteur + serveur)
+        run: cargo test --workspace --locked
+
+      - name: Types TypeScript de l'API à jour
+        run: |
+          if [ -n "$(git status --porcelain -- client/src/types)" ]; then
+            echo "::error::Les types générés (client/src/types) ne sont pas à jour : lancer « cargo test » et envoyer le résultat."
+            git status --short -- client/src/types
+            git diff -- client/src/types
+            exit 1
+          fi
+
+      - name: Outil wasm-bindgen
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@${{ env.WASM_BINDGEN_VERSION }}
+
+      - name: Moteur en WebAssembly
+        run: sh outils/moteur-wasm.sh
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Interface — installation
+        working-directory: client
+        run: npm ci --no-fund --no-audit
+
+      - name: Interface — vérification
+        working-directory: client
+        run: npm run verifier
+
+      - name: Interface — construction
+        working-directory: client
+        run: npm run build
+
+  image:
+    name: Image Docker
+    needs: verifications
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Étiquettes et version
+        id: reperes
+        run: |
+          image="ghcr.io/leonessa2/fondation"
+          court="$(git rev-parse --short=7 HEAD)"
+          quand="$(date -u +%Y-%m-%dT%H:%MZ)"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            echo "etiquettes=${image}:prod,${image}:${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+            echo "version=${GITHUB_REF_NAME} (${court}, ${quand})" >> "$GITHUB_OUTPUT"
+          else
+            echo "etiquettes=${image}:test,${image}:sha-${court}" >> "$GITHUB_OUTPUT"
+            echo "version=${court} (${quand})" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construire et publier
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.reperes.outputs.etiquettes }}
+          build-args: |
+            FONDATION_VERSION=${{ steps.reperes.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+
+      # L'adresse de TEST se met à jour toute seule. La PROD jamais : elle attend le go de Jonathan.
+      # Les deux secrets sont posés par Jonathan dans GitHub (Settings → Secrets → Actions).
+      # Tant qu'ils n'existent pas, cette étape ne fait rien.
+      - name: Mettre à jour l'adresse de test (Coolify)
+        if: github.ref == 'refs/heads/main'
+        env:
+          COOLIFY_WEBHOOK_TEST: ${{ secrets.COOLIFY_WEBHOOK_TEST }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          if [ -z "${COOLIFY_WEBHOOK_TEST}" ] || [ -z "${COOLIFY_TOKEN}" ]; then
+            echo "::notice::Secrets COOLIFY_WEBHOOK_TEST / COOLIFY_TOKEN absents : pas de redéploiement automatique."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer ${COOLIFY_TOKEN}" \
+            "${COOLIFY_WEBHOOK_TEST}" > /dev/null
+          echo "Redéploiement de l'adresse de test demandé à Coolify."

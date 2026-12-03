@@ -1,0 +1,14 @@
+# Règles communes des bâtiments — source : docs/BIBLE.md §5.4.1 (D301).
+# Changer un chiffre d'équilibrage = changer ce fichier, pas le code.
+# Les fiches des 18 bâtiments (c0, B, multiplicateur de recharge, emplacements) arrivent au jalon J2.
+
+[regles]
+# Niveau le plus haut d'un bâtiment.
+niveau_max = 50
+# Coût en TX de l'amélioration vers le niveau n : B × croissance_cout^(n−1).
+croissance_cout = 1.18
+# Recharge après l'amélioration vers le niveau n : recharge_base_s × croissance_recharge^(n−1) × multiplicateur du bâtiment.
+recharge_base_s = 60.0
+croissance_recharge = 1.16
+# Part du coût du dernier niveau rendue quand on rétrograde.
+part_retrogradation = 0.80

@@ -1,0 +1,67 @@
+// Le guichet : toutes les demandes de l'interface au serveur passent par ici.
+// Le serveur répond par un code d'erreur court ; la phrase affichée vient de textes/fr.json.
+
+import textes from '../textes/fr.json';
+import type { DemandeConnexion } from '../types/DemandeConnexion';
+import type { DemandeEmail } from '../types/DemandeEmail';
+import type { DemandeInscription } from '../types/DemandeInscription';
+import type { DemandeJeton } from '../types/DemandeJeton';
+import type { DemandeNouveauMotDePasse } from '../types/DemandeNouveauMotDePasse';
+import type { Fait } from '../types/Fait';
+import type { Moi } from '../types/Moi';
+import type { Session } from '../types/Session';
+
+export class ErreurApi extends Error {
+  constructor(
+    public readonly code: string,
+    public readonly statut: number,
+  ) {
+    super(code);
+  }
+}
+
+/** La phrase à montrer au joueur pour une erreur. */
+export function texteErreur(erreur: unknown): string {
+  const phrases: Record<string, string> = textes.erreurs;
+  const code = erreur instanceof ErreurApi ? erreur.code : 'inconnue';
+  return phrases[code] ?? phrases.inconnue;
+}
+
+async function appel<T>(methode: 'GET' | 'POST', chemin: string, corps?: unknown): Promise<T> {
+  let reponse: Response;
+  try {
+    reponse = await fetch(`/api${chemin}`, {
+      method: methode,
+      credentials: 'same-origin',
+      headers: corps === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: corps === undefined ? undefined : JSON.stringify(corps),
+    });
+  } catch {
+    throw new ErreurApi('reseau', 0);
+  }
+  let contenu: unknown = null;
+  try {
+    contenu = await reponse.json();
+  } catch {
+    // Réponse sans JSON (panne du proxy, par exemple) : traitée plus bas.
+  }
+  if (!reponse.ok) {
+    const code =
+      contenu !== null && typeof contenu === 'object' && 'erreur' in contenu && typeof contenu.erreur === 'string'
+        ? contenu.erreur
+        : 'inconnue';
+    throw new ErreurApi(code, reponse.status);
+  }
+  return contenu as T;
+}
+
+export const api = {
+  session: () => appel<Session>('GET', '/session'),
+  inscription: (demande: DemandeInscription) => appel<Fait>('POST', '/inscription', demande),
+  confirmation: (demande: DemandeJeton) => appel<Moi>('POST', '/confirmation', demande),
+  renvoiConfirmation: (demande: DemandeEmail) => appel<Fait>('POST', '/confirmation/renvoi', demande),
+  connexion: (demande: DemandeConnexion) => appel<Moi>('POST', '/connexion', demande),
+  deconnexion: () => appel<Fait>('POST', '/deconnexion'),
+  motDePasseOublie: (demande: DemandeEmail) => appel<Fait>('POST', '/mot-de-passe/oubli', demande),
+  nouveauMotDePasse: (demande: DemandeNouveauMotDePasse) => appel<Fait>('POST', '/mot-de-passe/nouveau', demande),
+};

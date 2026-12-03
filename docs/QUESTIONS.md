@@ -1,0 +1,256 @@
+# Questions
+
+## Ouvertes
+| # | Question | Choix provisoire |
+|---|---|---|
+| Q13 | Nom des vers géants (ex-«Ver de Nydus») | « Ver-gouffre » |
+| Q17 | Piraterie (Okoro) : quelle action ? | **à décider plus tard** (Jonathan, 29/11) — pistes : pirater une fréquence protégée, voler une part de soute en interception |
+| Q19 | Voir la vue Lieu d'un autre colon : faut-il un rapport d'espionnage ? | **oui** : plan d'après le dernier rapport, lecture seule (D66) |
+| Q7 | Capitale : bâtiments et fonctions | **pistes provisoires D23** (Parlement, Décrets, Chantiers planétaires, Effort de Guerre, Classements), visibles dans la maquette v3.6 — à valider |
+
+## Réglées le 28/11/2026 (reportées dans DECISIONS)
+| # | Réponse |
+|---|---|
+| Q1 | Le nom reste **Fondation** (« Astronova » était un candidat, écarté pour l'instant) |
+| Q2 | La biomasse s'appelle **l'Essaim** |
+| Q3 | Les images sont fournies par le concepteur ; en attendant, images **libres de droits** pour combler |
+| Q4 | Tout se paie en **TX**. On ne paie pas pour construire : **Airtight Construction mise de côté**. **Open Security** est gardée |
+| Q5 | Missile SAM : l'appareil tombe à **0 %** (pas de destruction pour l'instant) |
+| Q6 | **1 monde, 2 planètes, 50 joueurs réels maximum** ; des **bots** simulent d'autres joueurs |
+| Q8 | **Français** d'abord, textes prévus pour être traduits |
+| Q10 | La race qui veut purifier l'Essaim s'appelle **les Purificateurs** |
+| Q11 | Les 2 planètes de départ : **Teide et Aliare** |
+| Q12 | Le joueur **débute avec 2 emplacements de flotte**, puis +1 tous les 10 niveaux de Spatioport |
+| Q9 | Dernier chapitre atteint en **~1 mois**. Ensuite le joueur continue mais a « toutes les cartes en main » : plus de nouveaux bâtiments ni unités |
+| Q14 | Vues immersives : **isométrique fausse 2.5D partout**, images = photos des modèles 3D personnalisées par IA (D30) |
+| Q15 | Le plan de la base compte **contre les attaques au sol** seulement, pas contre les flottes aériennes (D31) |
+
+## Réglées le 29/11/2026 (suite)
+| # | Réponse |
+|---|---|
+| Q16 | Le saut part **de n'importe où** sur la carte (D55) |
+| Q18 | Clic gauche = cible ; **clic droit = y aller** ; touches D / A / R / I (D57) |
+
+## Choix provisoires du 30/11/2026 (dossier militaire, D84 à D89)
+| # | Choix provisoire (à changer si besoin) |
+|---|---|
+| Q-D1 | Dossier public : on cache ordres, missions, stocks, équipage, coordonnées exactes et fréquence ; on montre **jusqu'à 6 badges** choisis (plus tard : le joueur choisira ses badges « en vitrine ») |
+| Q-D2 | Badges : **~110 à terme**, 10 dans la démo ; les badges cachés montrent un indice drôle |
+| Q-D3 | Mobile : la page d'arrivée reste la vue Base tant que le dossier mobile n'est pas fait |
+
+## Q-BM · BlackMarket : qui y accède et quelles règles ? (01/12/2026, non bloquant)
+Mise à jour 01/12 (D104) : l'adresse est donnée au cours du scénario (quel chapitre, par quel personnage ? provisoire : un contact sur la radio au chapitre 2). Choix provisoire : accessible à tous une fois l'adresse obtenue, anonyme, 0 % de taxe ; tout achat a 38 % de chances d'être repéré par un Superviseur et de finir
+à l'Avis de Recherche (lien avec la contrebande, BIBLE 11.4) ; le stock change chaque jour. À valider (réservé à une ligue ? à un grade ?).
+
+## Q-PORTE · Porte de saut de la vue Espace (01/12/2026, non bloquant)
+Choix provisoire : simple décor inactif, qui pourra plus tard mener vers d'autres systèmes (serveurs suivants, D45).
+Le modèle 3D proposé (« Scifi Jumpgate Type II », MSGDI, Sketchfab) semble vendu : vérifier sa licence avant de s'en servir
+pour une image du jeu commercial.
+
+## Q-ALIGN · « Face à face » : de part et d'autre du soleil, ou du même côté ? (01/12/2026) — RÉGLÉE : chassé-croisé des cercles (D110)
+Choix provisoire (D108) : de part et d'autre du soleil (« rayon opposé »), avec un couloir solaire qui raccourcit le trajet.
+Variante possible : rencontre du même côté (planètes proches). Mais pour que chaque paire se croise une seule fois par jour, les planètes
+devraient presque s'arrêter ; il faudrait alors accepter 2 rencontres par jour pour certaines paires, ou des périodes différentes.
+
+## Q-VERS · Vers des sables (idée de Jonathan, 01/12/2026, non bloquant) — EN PARTIE RÉGLÉE : vers sur chaque planète (D124)
+Idée : des vers géants (inspirés de Dune, mais avec notre propre nom et notre propre dessin) vivent sous les **mers de sable mouvant**
+d'Aliare (et peut-être d'autres planètes) et peuvent être **très dommageables pour les flottes terrestres**.
+Choix provisoires, à valider :
+- **Où** : sous le sable mouvant ; ils attaquent aussi sur le **sable ferme** au bord (quelques cases), là où les véhicules terrestres peuvent rouler.
+- **Ce qui les attire** : la durée passée sur le sable et la vitesse (vibrations) ; une flotte immobile sur la roche ne risque rien.
+- **Effet** : grosse perte d'état (ordre d'idée −30 à −60 %) et une partie de la soute engloutie ; jamais de destruction (D25 : rapatriement à 0 %).
+- **Prévenir** : signes visibles sur la carte (sable qui ondule, traces) ; Charly (cartographie) et les Superviseurs donnent l'alerte en com rapide.
+- **Contourner** : passer par la roche, ou embarquer les véhicules dans un transport aérien (D123).
+- **Nom** : à inventer (pas « shai-hulud » ni rien de Dune). Pistes : « Dévoreurs », « Rampants des dunes », « Avaleurs ».
+- Remarque : l'événement « Ver de Nydus » (BIBLE §14) porte un nom de StarCraft ; à renommer avant le jeu commercial.
+
+## Q-OBST · Autres obstacles pour les véhicules terrestres (propositions du 01/12/2026, à choisir) — retenus : marées (D153), coulées, tempêtes, hordes (D151), fumées et nuages magnétiques (D152)
+Ce sont des **propositions** : rien n'est en maquette. Chacun oblige à contourner ou à choisir son heure, et les aériens n'en souffrent pas.
+1. **Marées** : sur Teide, une partie des hauts-fonds devient profonde à marée haute (2 fois par jour) → un passage ouvert le matin est fermé le soir.
+2. **Éboulements** : un col de montagne se ferme quelques heures après un séisme ; une équipe Worker peut le dégager contre rémunération.
+3. **Ponts et cols tenus par des joueurs** : un pont posé par un colon (Worker) raccourcit une route ; son propriétaire fixe un **péage** ou le ferme à ses rivaux.
+4. **Coulées de lave** : une coulée avance lentement et coupe une route pendant une journée (événement sur Teide).
+5. **Champs de mines** d'une ancienne guerre : invisibles sans la cartographie de Charly ; marqués une fois repérés.
+6. **Tempêtes de cendres ou de sable** : vitesse au sol divisée par deux et radars brouillés dans la zone.
+7. **Zones de quarantaine** votées par le Parlement : interdites aux véhicules ; y passer quand même = amende et réputation.
+8. **Nids de l'Essaim** : points fixes d'où partent les hordes ; les détruire (raid aérien) fait disparaître la horde du secteur.
+
+## Q-D123 · Incohérence à régler : le Buggy (terrestre) intercepte un raid aérien (01/12/2026) — RÉGLÉE : armement sol-air (D150)
+Le raid de Tarik est aérien, le Buggy est terrestre. Choix provisoire : la démo est gardée telle quelle ; à terme, un véhicule terrestre ne pourra
+intercepter un appareil aérien qu'avec un **armement sol-air**, et seulement s'il est sur sa route au bon moment.
+
+## Q-C1 · « Tripler la taille des cartes » (02/12/2026) — choix provisoire
+×3 en largeur et en hauteur (surface ×9) : grille de passage 480 × 300 cases ; l'image ne tient plus en un seul fichier, elle sera découpée
+en tuiles chargées selon le zoom. Si Jonathan voulait ×3 en surface seulement (×1,7 par côté), c'est plus léger : à confirmer.
+
+## Q-C2 · Nombre d'emplacements par planète (02/12/2026) — choix provisoire
+Écart minimum ≈ 6 km entre deux emplacements (comme aujourd'hui) sur la carte agrandie, soit environ 1 200 à 1 400 emplacements par planète,
+dont seuls les actifs (joueurs + robots) sont montrés par le filtre. À ajuster après le premier aperçu.
+
+## Q-C3 · Saisons et marée en même temps (02/12/2026) — choix provisoire
+Les deux se cumulent (4 saisons × 2 états de marée = 8 états de carte pré-calculés). Le réseau doit rester connecté dans les 8.
+
+## Point d'étape du 02/12/2026 (premier aperçu de Teide v3)
+- **Q-C1** : fait en ×3 par côté (D173).
+- **Q-C2** : avec l'écart actuel (56 à 80 u) et l'obligation d'être au sec dans les 8 états, Teide v3 porte **892 emplacements** (et non 1 200 à
+  1 400). Pour en avoir plus : resserrer l'écart (50 u donnerait environ 1 200) ou réduire l'ampleur des marées. À dire par Jonathan après l'aperçu.
+- **Q-C3** : fait (8 états, D174).
+
+## Q-C4 · Nombre de Superviseurs (02/12/2026) — choix provisoire
+44 sur Teide v3, soit un pour 18 bases environ (même proportion qu'avant : 8 pour 150). À ajuster si les périmètres de taxe doivent être plus grands.
+
+## Q-C5 · Ruches « en bordure » (02/12/2026) — choix provisoire
+Comme la carte se referme sur elle-même, « en bordure » a été compris comme « en bordure des périmètres des Superviseurs, loin de la Capitale et des
+Métropoles », réparties pour que chaque base exposée ait une ruche à une distance voisine (médiane 250 u). Si Jonathan voulait dire « le long des
+bords de l'image », les bases du centre seraient beaucoup plus loin des ruches que celles des bords : à confirmer.
+
+## Q-C6 · Détours extrêmes pendant la grande marée (02/12/2026) — choix provisoire
+La marée rallonge de plus de 10 % un trajet sur cinq entre emplacements voisins et en raccourcit un sur quinze ; dans 1 % des cas le trajet double,
+et quelques-uns sont multipliés par 8 à 12. Proposition : ajouter un ouvrage dès qu'un détour dépasse ×3. Pas encore fait.
+
+## Q-C7 · Printemps (02/12/2026) — choix provisoire
+Le printemps ne fait que fermer (fourrés) et ralentir (sous-bois) ; il n'ouvre aucun passage. Idée possible : la fonte ouvre les cols d'altitude
+fermés le reste de l'année. À voir.
+
+## Réponses de Jonathan du 02/12/2026, 11 h 28
+- **Q-C2 réglée** : 892 emplacements, on garde (D184). **Q-C6 réglée** : ponts anti-détour, oui s'ils sont destructibles plus tard (D183).
+- Esthétique : retour au rendu de l'ancienne Teide, un biome très marqué par planète (D181). Détail demandé jusqu'à K4210 (D182).
+- Pas de réponse encore : go pour publier le correctif du miasme (D172) ; Q-C4, Q-C5, Q-C7.
+
+## Q-C8 · Ponts destructibles (02/12/2026) — à écrire
+Qui peut détruire un pont, avec quoi, pour combien de temps, qui le répare (la Capitale ? un chantier planétaire ?), et que devient une flotte
+engagée dessus. Choix provisoire : rien dans la maquette pour l'instant, les ponts sont permanents.
+
+## Q-C9 · « Même temps de trajet vers les trois Métropoles » (question de Jonathan, 02/12/2026, 11 h 31) — À TRANCHER
+Réponse honnête : non. Seule la Capitale est à égale distance des trois (1 025 u). Pour une base, c'est impossible avec trois points : elle est
+toujours plus près de l'une. Chiffres actuels (route, moyenne des saisons) : Métropole la plus proche à 1 370 u en médiane, mais 460 u pour les
+10 % les mieux placées et plus de 3 000 u pour les 10 % les plus loin ; la plus lointaine est en médiane 2 fois plus loin que la plus proche.
+Trois possibilités (chiffres comparés sur la même saison : actuel 1 220 u en médiane, 2 370 u pour les 10 % les plus loin, 2 720 u au pire) :
+- **A · garder** : triangle resserré autour de la Capitale ; les bases du bout de la planète sont loin de tout.
+- **B · même triangle, mieux placé** (côté ≈ 1 590 u) : 980 u en médiane, 1 850 u pour les 10 % les plus loin, 2 390 u au pire ; parts 31 / 39 / 30 %.
+- **C · répartition égale autour de la planète** : 990 u en médiane, 1 510 u pour les 10 % les plus loin, 1 860 u au pire ; parts 34 / 33 / 33 %.
+  C'est le plus juste, mais à l'écran les trois Métropoles sont alignées en diagonale (le triangle n'est équilatéral qu'en faisant le tour de la
+  planète) et il n'y a plus un seul point de rencontre évident pour la Capitale.
+
+## Réponses de Jonathan du 02/12/2026, 12 h 25
+- Go donné : correctif du miasme publié (D185). Le go a aussi été lu comme un accord à la disposition B des Métropoles (**Q-C9 réglée**, D187).
+- Ponts supprimés → passages naturels (D186) : **Q-C8 sans objet**. Superviseurs en tours (D188), mucus refait (D189), saisons très marquées (D190).
+- Toujours ouvertes : Q-C4 (nombre de Superviseurs : 41), Q-C5 (ruches « en bordure »), Q-C7 (printemps).
+
+## Réponses de Jonathan du 02/12/2026, 13 h 47
+Mucus à refaire sur la base de l'ancien, une couleur par planète (D192) ; saisons moins différentes + bouton (D193) ; symboles (D194) ; même profil
+de délais vers les Métropoles pour toutes les bases (D195).
+
+## Q-C10 · Fourchettes de délais plus serrées ? (02/12/2026) — choix provisoire
+Avec des emplacements sur toute la carte, la Métropole la plus proche est à 0,7–4 unités (pas 1–3). Pour serrer à 1–3, il faudrait retirer les
+emplacements les plus éloignés de toute Métropole (environ un sur quatre) ou n'y installer personne au départ. Choix provisoire : on garde tous
+les emplacements. Autre point : en disposition C, la Capitale ne peut pas être à égale distance des trois Métropoles.
+
+## Q-C11 · Améliorer le placement Capitale / Métropoles (02/12/2026, question de Jonathan) — rien de changé en attendant son choix
+Trois pistes, qui peuvent se cumuler :
+1. **Zones de départ** : un nouveau joueur n'est installé que sur un emplacement qui a le bon profil (une Métropole proche, une moyenne, une
+   lointaine) : environ 300 des 894, une centaine par Métropole. Les autres emplacements servent à l'expansion. Aucune retouche de la carte.
+2. **Liaisons rapides** entre les trois Métropoles et avec la Capitale, à durée fixe : le délai vers une autre Métropole devient « délai vers la
+   mienne + durée de la liaison », donc le même profil pour tous par la règle, et la Capitale à la même durée des trois. Change les règles du jeu.
+3. **Planète moins allongée** (environ 4 200 × 3 400 u, même surface) : seule façon géométrique d'avoir à la fois des Métropoles réparties et une
+   Capitale à égale distance des trois. Demande de refaire le relief et les emplacements de Teide.
+Recommandation de Claude : 1 + 2. Dans tous les cas, l'outil choisira les lieux d'après les temps de route réels (essais automatiques), plus
+d'après la distance à vol d'oiseau.
+
+## Réponses de Jonathan du 02/12/2026, 15 h 26
+Q-C11 : piste 1 retenue (zones de départ, D200). Superviseurs noirs et deux fois moins nombreux (D198). Coin infesté sans emplacement libre,
+mucus continu entre ruches voisines (D199). Mucus à mieux fondre dans la carte (D201). Continuer les passes de qualité (D202).
+
+## Q-C12 · Départs inégaux selon la Métropole (02/12/2026) — choix provisoire
+Avec le profil exact « 1 à 3 / 5 à 7 / 6 à 9 », Teide offre 68, 88 et 159 emplacements de départ autour des Métropoles 1, 2 et 3. Choix provisoire :
+le serveur installe chaque nouveau joueur autour de la Métropole la moins peuplée ; quand une Métropole est pleine, sa fourchette « proche » passe
+de « 1 à 3 » à « 0 à 3 » (une trentaine d'emplacements en plus). À revoir si Jonathan veut le même nombre partout.
+
+## Q-C13 · Que deviennent les emplacements endormis du coin infesté ? (02/12/2026) — choix provisoire
+71 emplacements sont sous le mucus du coin infesté ou trop près : ils ne sont ni affichés ni attribués. Choix provisoire : ils restent dans les
+données et pourront se rouvrir si les joueurs font reculer l'Essaim (règle à écrire avec le reste de l'Essaim).
+
+## Q-SOL · 02/12/2026 · Unités au sol sans Caserne (D138)
+La Caserne est retirée de la base. Les unités au sol (D30–D37 : fantassins, grenadiers, blindés, drones sapeurs, infirmerie) n'ont plus de
+bâtiment. Choix provisoire : **en pause** comme la surcadence ; la vue Lieu (IsoBase) n'a plus ni Caserne ni Tourelle depuis D144 (03/12) ;
+les vagues de l'Essaim (Rampants) restent l'attaque au sol de démonstration. À trancher par Jonathan : supprimer les attaques au sol, ou les rattacher à un autre bâtiment.
+
+## Réponses de Jonathan du 02/12/2026, 16 h 32
+Mucus : mieux, mais plus organique et gluant (D203). Q-C12 : 68 départs par Métropole (D204), lu comme « le même nombre partout ». Passe qualité
+suivante demandée (D205).
+
+## Réponses de Jonathan du 02/12/2026, 17 h 17
+Go pour les tuiles et le branchement dans l'atelier, après une dernière passe de qualité (D207, D208). Mucus validé avec des veines plus bombées (D206).
+
+## Réponse de Jonathan du 02/12/2026, 19 h 59
+Passe qualité n° 5 : non, Teide reste comme publiée (D212). Faire Aliare et Celean en v3 (D213 à D215).
+
+## Q-C14 · Graine d'Aliare (02/12/2026) — choix provisoire
+La première planète tirée pour Aliare (graine 4107) est écartée : trajets au sol trop longs, pas de Capitale équitable. Choix provisoire :
+Claude crible d'autres graines et retient la première qui donne 68 départs par Métropole et une Capitale à égale distance (D215).
+
+## Q-C15 · Sens des saisons sur Aliare et Celean (02/12/2026) — choix provisoire
+Mêmes règles que Teide, seuls le décor et les mots changent (D214, D215) : sur Aliare l'« eau » est du sable mouvant et la « banquise »
+une croûte de sable figé ; sur Celean, glaces dérivantes au printemps (décor), banquise praticable l'hiver. À corriger si Jonathan voit autrement.
+
+## Conversation Gameplay — choix provisoires du 03/12/2026 (D300 à D314, non bloquants)
+| # | Question | Choix provisoire |
+|---|---|---|
+| Q-G1 | D'où vient le GPU des ROBX ? | des **baies de calcul** posées dans le Commandement (D307) |
+| Q-G2 | Quel bâtiment pour la ligue Worker ? | l'**Usine** (nom provisoire), seconde chaîne d'assemblage réservée aux Workers (D309) |
+| Q-G3 | Prix des combustibles à la Métropole | charbon 0,1 TX/kg, carburant 0,3 TX/kg (≈ 1 000 TX par jour pour la Centrale démo au charbon), gaz et nucléaire pas en vente — à recaler quand l'échelle des TX sera fixée |
+| Q-G4 | Exemple du Fusionneur « 30 objets → niv 5 » | règle 2^k − 1 : niv 5 = 31 objets (30 donnent un niv 4 et il en reste 15) (D312) |
+| Q-G5 | L'état d'un bâtiment réduit-il sa propre production ? | **oui pour la Centrale** (MW × état) ; pour les autres, seul le rendement de la base (D130) compte |
+| Q-G6 | Nappe phréatique selon la planète | Teide 100 %, Celean 85 %, Aliare 70 % |
+| Q-G7 | Le Lance-missiles reste-t-il une défense commune ? | **non** : bâtiment de la ligue Raider (D309) ; la défense commune = Périmètre (tourelles + dôme) |
+| Q-G8 | La chaudière d'origine a-t-elle besoin de combustible ? | **non** : chaudière à récupération, 40 MW gratuits pour que la base neuve tourne seule (D317) |
+| Q-G9 | Combien de lignes, et quelle génération selon le niveau ? | 1 + ⌊n/5⌋ lignes ; Gen I niv 1, II niv 8, III niv 18, IV niv 28, V niv 38 (D316) |
+| Q-G10 | Que consomme un bâtiment au niveau 0 ? | le quart de son c0 : 28 MW pour toute la base neuve (D317) |
+| Q-G11 | La chaudière d'origine brûle-t-elle le charbon de départ ? | **non**, elle reste gratuite ; la tonne de charbon sert à la première chaudière Gen I (D321) |
+| Q-G12 | Durée du verrou après un réglage de puissance | **5 min** (D323) |
+| Q-G13 | Quels outils pour la Centrale ? | Régulateur automatique, Économiseur (−10 % combustible), Refroidisseur (usure ÷ 2) (D322) |
+
+## Conversation Interface — choix provisoires du 03/12/2026 (D140, non bloquants)
+| # | Question | Choix provisoire |
+|---|---|---|
+| Q-I1 | Poids des objets dans l'Entrepôt | ressources et combustibles 1 kg par unité ; androïde 80–90 kg ; ROBX 40 kg ; tourelle 600 kg ; pompe 300 kg, chaudière 900 kg, turbine 600 kg ; bâtiment en kit 1,5 à 2,5 t ; outil 25 kg ; vis 50 g — à recaler par la conversation Gameplay |
+| Q-I2 | Que contient l'Entrepôt d'une base neuve ? | **rien** (seule la tonne de charbon, déjà dans la Centrale) ; un « kit de départ » reste à décider |
+| Q-I3 | Les chiffres de l'en-tête (TX, minerai, WATT, CPU) | restent figés dans la maquette (Riverdale), même sur les planches « base neuve » ; ils deviendront vivants dans le vrai jeu |
+| Q-I4 | Où se trouve le bouton AMÉLIORER ? | dans l'en-tête du bâtiment (comme sur le banc de la Centrale), plus dans la fenêtre de réglage ; confirmation dans l'écran de bord |
+| Q-I5 | Que fait une ligne quand sa quantité allouée de combustible est épuisée ? | elle **revient à l'ordre général** des combustibles (elle ne s'arrête pas) ; message dans le journal (D142) |
+| Q-I7 | Écran de bord sur mobile : minimap ou pas ? | **pas de minimap** (la vue est déjà la carte) : seulement le fil NNN et le visiophone, réductibles (D147) ; pubs piratées désactivées faute de carte |
+| Q-I8 | À quelle faction appartient le secteur CALOS-92 ? (message coupé : « une autre faction, celle des… ») | aux **Omniaques** : c'est leur unique secteur, perdu entre l'Empire et les Purificateurs (D405) |
+| Q-I6 | Que peut-on encore « CONSTRUIRE » dans la vue Lieu, puisque tous les bâtiments sont posés au niveau 0 dès l'arrivée (D317) ? | Piège à mines (défense au sol) et 2ᵉ Entrepôt, comme avant (D144) ; à revoir avec la conversation Gameplay (plan de base, Q-SOL) |
+
+## Q-C14 — réglée le 03/12/2026
+Aliare : graine 4112 retenue (D216).
+
+## Q-C16 · Couleur des mers de sable et du mucus d'Aliare (03/12/2026) — choix provisoire
+Mers de sable mouvant en mauve (pour qu'on voie d'un coup d'œil où l'on ne passe pas) ; mucus ambre, peu contrasté sur le sol orange autour des
+ruches isolées. À changer si Jonathan préfère une autre teinte (une demi-heure de calcul pour refaire les aperçus).
+
+## Réponses de Jonathan du 03/12/2026, 12 h 17
+Repères des ruches à la couleur de l'Essaim de chaque planète ; nids d'Aliare plus sable ; marais d'Aliare à retravailler : fait (D218).
+Q-C16 : le mucus d'Aliare est réglé (sable pâle) ; la teinte mauve des mers de sable reste un choix provisoire, étendu aux marais.
+
+## Q-OSS · Ossane est une géante gazeuse : où se pose-t-on ? (03/12/2026) — choix provisoire
+**Choix provisoire (D267)** : la carte d'Ossane est celle de sa **grande lune** (cendre mauve, champignons pâles, mers d'hydrocarbures ambrées),
+mêmes règles que partout. Autre piste possible : des « continents » flottants dans les nuages (mais mers, marées et banquise n'y auraient plus
+de sens). Le nom affiché reste « Ossane » ; on peut nommer la lune si Jonathan le souhaite.
+
+## Q-C17 · Naesepe et Veyra : choix de décor (03/12/2026) — choix provisoires
+Naesepe : archipel par le décor (platiers de corail praticables), sans changer la part de terre (D263). Veyra : dégradé sel / crépuscule /
+nuit purement visuel, la marche est la même partout (D266).
+
+## Réponses de Jonathan du 03/12/2026, 15 h 45 (conversation « Cartes des six autres planètes »)
+Q-OSS : Ossane = lune grise, Essaim noir (D269). Méride = magma. Naesepe = soufre et acide. Chaque Essaim une race, une couleur. Structures
+toutes différentes (D268). Q-C17 : la piste corail de Naesepe est abandonnée.
+
+## Conversation Code — choix provisoires du 03/12/2026 (D500 à D513, non bloquants)
+| Question | Choix provisoire |
+|---|---|
+| Q-K1 · Nom de l'adresse de test | `fondation-test.digitalcollectible.net` (D513) |
+| Q-K2 · Inscription libre ou sur invitation pendant la période « entre amis » ? | code d'invitation prêt mais **éteint** tant que `CODE_INVITATION` n'est pas posé dans Coolify ; conseillé sur l'adresse de test dès qu'elle est publique (D509) |
+| Q-K3 · Adresse d'expédition des mails | `fondation@digitalcollectible.net`, nom affiché « Fondation » (D512) |
+| Q-K4 · Offre GitHub du compte Leonessa2 (minutes de construction par mois) | on suppose l'offre gratuite (2 000 min / mois) ; à surveiller dans GitHub → Settings → Billing (D506) |
+| Q-K5 · Mentions légales / RGPD (le jeu garde des adresses email) | rien avant l'ouverture au public (phase 9) ; pour la période entre amis : aucune autre donnée que email + pseudo, pas de traceur |

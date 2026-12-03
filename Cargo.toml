@@ -1,0 +1,25 @@
+# Espace de travail Rust de Fondation (voir docs/PLAN-RUST.md §1).
+[workspace]
+resolver = "2"
+members = ["crates/moteur", "crates/moteur-wasm", "crates/serveur"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace.dependencies]
+moteur = { path = "crates/moteur" }
+serde = { version = "1", features = ["derive"] }
+toml = { version = "1", default-features = false, features = ["std", "parse", "serde"] }
+
+# Le serveur : optimisé, symboles retirés (image Docker plus petite).
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+
+# Le moteur en WebAssembly : on vise la taille (il est téléchargé par le navigateur).
+[profile.release.package.moteur-wasm]
+opt-level = "s"

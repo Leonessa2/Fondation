@@ -1,0 +1,21 @@
+# Rust
+/target/
+
+# Interface
+/client/node_modules/
+/client/dist/
+# Produit par la compilation du moteur en WebAssembly (outils/moteur-wasm.sh)
+/client/src/moteur-wasm/
+
+# Secrets et réglages locaux : jamais dans le dépôt
+.env
+.env.*
+!.env.exemple
+
+# Divers
+.DS_Store
+Thumbs.db
+*.log
+
+# Caches d'outils locaux
+.impeccable/

@@ -1,0 +1,165 @@
+//! Démarrage du serveur de Fondation.
+//!
+//! `fondation`        → lance le serveur.
+//! `fondation sante`  → demande au serveur local s'il va bien (code de sortie 0 = oui).
+//!                      Sert de contrôle de santé à Docker / Coolify : l'image ne contient
+//!                      ni `curl` ni `wget`.
+
+use std::io::{Read, Write};
+use std::net::{SocketAddr, TcpStream};
+use std::process::ExitCode;
+use std::time::Duration;
+
+use serveur::config::{Config, VERSION};
+use serveur::courrier::Courrier;
+use serveur::etat::Etat;
+use sqlx::postgres::PgPoolOptions;
+
+fn main() -> ExitCode {
+    if std::env::args().nth(1).as_deref() == Some("sante") {
+        return controle_de_sante();
+    }
+    let execution = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .expect("démarrage de tokio");
+    match execution.block_on(servir()) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            eprintln!("ARRÊT : {message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn servir() -> Result<(), String> {
+    tracing_subscriber::fmt()
+        // Pas de codes de couleur : le journal se lit dans Coolify, pas dans un terminal.
+        .with_ansi(false)
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| "info,sqlx=warn".into()),
+        )
+        .init();
+
+    let config = Config::depuis_env()?;
+    tracing::info!(
+        "Fondation {VERSION} — environnement {} — moteur {}",
+        config.environnement.nom(),
+        moteur::VERSION
+    );
+
+    // Au démarrage du VPS, la base peut mettre quelques secondes de plus que le serveur :
+    // on réessaie pendant une minute avant d'abandonner.
+    let mut essai = 1;
+    let base = loop {
+        let tentative = PgPoolOptions::new()
+            .max_connections(10)
+            .acquire_timeout(Duration::from_secs(10))
+            .connect(&config.database_url)
+            .await;
+        match tentative {
+            Ok(base) => break base,
+            Err(erreur) if essai < 12 => {
+                tracing::warn!("base pas encore joignable (essai {essai}/12) : {erreur}");
+                essai += 1;
+                tokio::time::sleep(Duration::from_secs(5)).await;
+            }
+            Err(erreur) => return Err(format!("connexion à la base impossible : {erreur}")),
+        }
+    };
+    serveur::MIGRATIONS
+        .run(&base)
+        .await
+        .map_err(|e| format!("mise à jour du schéma de la base impossible : {e}"))?;
+
+    let courrier = Courrier::depuis_config(&config);
+    if matches!(courrier, Courrier::Journal) {
+        tracing::warn!("pas de clé Brevo : les mails sont écrits dans ce journal, pas envoyés");
+    }
+    let adresse = config.adresse;
+    let etat = Etat::new(base.clone(), config, courrier);
+
+    // Ménage toutes les heures (sessions et liens expirés, comptes jamais confirmés).
+    tokio::spawn(async move {
+        let mut horloge = tokio::time::interval(Duration::from_secs(3600));
+        loop {
+            horloge.tick().await;
+            if let Err(erreur) = serveur::comptes::menage(&base).await {
+                tracing::error!("ménage : {erreur}");
+            }
+        }
+    });
+
+    let ecoute = tokio::net::TcpListener::bind(adresse)
+        .await
+        .map_err(|e| format!("impossible d'écouter sur {adresse} : {e}"))?;
+    tracing::info!("à l'écoute sur {adresse}");
+    axum::serve(
+        ecoute,
+        serveur::application(etat).into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(signal_d_arret())
+    .await
+    .map_err(|e| format!("le serveur s'est arrêté sur une erreur : {e}"))
+}
+
+/// Attend la demande d'arrêt (Ctrl+C, ou SIGTERM envoyé par Docker) pour finir proprement
+/// les demandes en cours.
+async fn signal_d_arret() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    #[cfg(unix)]
+    let terme = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut signal) => {
+                signal.recv().await;
+            }
+            Err(_) => std::future::pending::<()>().await,
+        }
+    };
+    #[cfg(not(unix))]
+    let terme = std::future::pending::<()>();
+    tokio::select! {
+        _ = ctrl_c => {},
+        _ = terme => {},
+    }
+    tracing::info!("arrêt demandé : fin des demandes en cours");
+}
+
+/// `fondation sante` : appelle `GET /api/sante` sur le serveur local.
+fn controle_de_sante() -> ExitCode {
+    let port = std::env::var("ADRESSE_ECOUTE")
+        .ok()
+        .and_then(|a| a.trim().parse::<SocketAddr>().ok())
+        .map(|a| a.port())
+        .unwrap_or(8080);
+    let adresse = SocketAddr::from(([127, 0, 0, 1], port));
+    let reponse = (|| -> std::io::Result<String> {
+        let delai = Duration::from_secs(3);
+        let mut flux = TcpStream::connect_timeout(&adresse, delai)?;
+        flux.set_read_timeout(Some(delai))?;
+        flux.set_write_timeout(Some(delai))?;
+        flux.write_all(b"GET /api/sante HTTP/1.0\r\nHost: localhost\r\n\r\n")?;
+        let mut debut = [0u8; 32];
+        let lus = flux.read(&mut debut)?;
+        Ok(String::from_utf8_lossy(&debut[..lus]).into_owned())
+    })();
+    match reponse {
+        Ok(ligne) if ligne.starts_with("HTTP/1.0 200") || ligne.starts_with("HTTP/1.1 200") => {
+            ExitCode::SUCCESS
+        }
+        Ok(ligne) => {
+            eprintln!(
+                "santé : réponse inattendue : {}",
+                ligne.lines().next().unwrap_or("")
+            );
+            ExitCode::FAILURE
+        }
+        Err(erreur) => {
+            eprintln!("santé : {erreur}");
+            ExitCode::FAILURE
+        }
+    }
+}
