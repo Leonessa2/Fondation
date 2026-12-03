@@ -5,7 +5,7 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 ## Index par thème (à relire avant de toucher un écran)
 | Thème | Décisions |
 |---|---|
-| Technique, organisation | D1, D2, D4 à D9, D324, D500 à D515 (plage D500–D599 : conversation Code) |
+| Technique, organisation | D1, D2, D4 à D9, D324, D500 à D521 (plage D500–D599 : conversation Code) |
 | Univers, noms, serveurs | D10, D11, D12, D15, D16, D19, D45, D114, D115 |
 | Économie | D3, D13, D21, D28, D63, D64, D300 à D323 |
 | Histoire, progression, rythme | D16, D34, D39, D47, D49 |
@@ -1633,3 +1633,36 @@ par Jonathan : Q-K6. En attendant, plus rien n'est envoyé sur GitHub.
 envoyé est lisible par tous** — code, règles, décisions, historique compris. Donc, règle durcie : jamais de secret, de clé, d'adresse
 personnelle, d'adresse IP ou de détail d'accès au serveur dans le dépôt ni dans `docs/` (un fichier retiré reste visible dans l'historique).
 La sécurité du jeu ne repose pas sur le secret du code : le serveur décide de tout et les règles tournent déjà dans le navigateur.
+
+**D516 · 03/12/2026 · Le dépôt reste public pendant le développement, il passera en privé à l'ouverture du jeu** (précision de Jonathan sur D515).
+À ce moment-là : créer le jeton `read:packages` pour le VPS (PLAN-RUST §1) et revoir les minutes GitHub Actions (Q-K4).
+
+**D517 · 03/12/2026 · L'état d'une base est UN document (JSON) rangé dans une seule ligne de la table `bases`.** Remplace les tables séparées
+(bâtiments, stocks, files…) prévues au PLAN-RUST §5 pour le jalon J2. Pourquoi : le moteur avance la base d'un bloc (énergie, usure, machines,
+Entrepôt dépendent tous les uns des autres) ; un seul document se lit, se verrouille et s'écrit en une fois, et le même document part tel quel
+vers le navigateur. Un numéro de `version` dans le document permettra de le faire évoluer. Les données partagées entre joueurs (carte, marché,
+flottes en vol, classement) auront leurs propres tables quand elles arriveront ; les points du classement sont déjà une colonne à part.
+
+**D518 · 03/12/2026 · Le temps se calcule « par sauts », jamais par boucle.** Entre deux événements (un stock vide, le combustible épuisé,
+l'Entrepôt qui franchit 100 / 110 / 120 / 130 %, l'état qui passe sous 50 %), tous les débits sont constants : le moteur saute d'un
+événement au suivant. Test de référence : 30 jours d'absence calculés d'un coup donnent le même résultat que 720 pas d'une heure (écart toléré :
+1 gramme). Les quantités sont des nombres à virgule en kg ; les TX et le temps restent des entiers. Les puissances à exposant réel passent par
+la bibliothèque `libm`, pour que le serveur et le navigateur donnent exactement les mêmes chiffres.
+
+**D519 · 03/12/2026 · L'écran est calculé dans le navigateur par le même moteur que le serveur.** Le serveur envoie l'état enregistré et son
+heure ; le navigateur recalcule la vue chaque seconde avec le moteur (WebAssembly) : aucune requête en boucle, et les chiffres affichés sont
+ceux des vraies règles. Le serveur reste seul juge : chaque action est rejouée chez lui (verrou sur la ligne, moteur, écriture) et un refus
+revient sous forme de code court traduit par l'interface. Poids à surveiller : le moteur pèse environ 260 Ko compressés, téléchargés une fois.
+
+**D520 · 03/12/2026 · Règles posées par le Code pour que J2 soit jouable (à confirmer par le Gameplay, Q-K7).** 1) Achats et ventes à la
+Métropole **immédiats** (les cargos de Sellr et les délais de livraison arriveront avec la carte, J3). 2) Le Recycleur **évacue tout seul** les scories de
+l'Entrepôt, à son débit. 3) Une machine sans matière première tourne au rythme de ce qui lui arrive ; l'Entrepôt bloqué à 130 % freine la
+Foreuse. 4) Au niveau 0, les formules de la BIBLE s'appliquent avec n = 0 (une machine niveau 0 produit un peu moins qu'au niveau 1).
+5) Points du classement : 1 point par tranche de 10 TX investis dans les niveaux des bâtiments (ce qui est construit, pas ce qui dort en stock).
+6) Rétrograder rend 80 % des TX du niveau et lance une demi-recharge ; interdit tant que les emplacements à perdre sont occupés.
+
+**D521 · 03/12/2026 · Écrans de J2 : six onglets.** Base (bâtiments par famille, amélioration, rétrogradation) · Centrale (puissance, réglage
+MANUEL / AUTO avec aperçu avant de valider, lignes, outils, combustible, réparation, consommateurs) · Production (Foreuse et ROBX, Raffinerie,
+Fonderie, Façonneuse, Recycleur, Commandement) · Entrepôt · Métropole · Classement. Barre de ressources toujours visible (TX, énergie,
+Entrepôt, CPU, GPU, état) ; sur téléphone, les onglets sont collés en bas de l'écran. Les bâtiments dont le rôle arrive plus tard (Tour de
+drones, Quai, Spatioport, Atelier, Fusionneur, Périmètre) s'améliorent déjà et portent la mention « Rôle à venir ».

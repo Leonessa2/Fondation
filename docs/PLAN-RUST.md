@@ -168,3 +168,11 @@ Le plan a été vérifié avant de coder (D501). Il tient ; ce qui change par ra
 Point de vigilance pour J2 : `temps::avancer` ne doit modifier l'état qu'aux vrais points de rupture (un débit qui change, une action du
 joueur). Une simple lecture ne doit rien réécrire : sinon les arrondis s'accumulent et le test « 30 jours = 720 pas d'une heure » ne peut
 pas passer. Quantités en entiers (grammes, watts-secondes) à étudier au début de J2.
+
+**Ajustements du jalon J2 (03/12/2026, soir)** :
+| Dans le plan | Ce qui est fait | Décision |
+|---|---|---|
+| §5 tables `batiments`, `objets`, `centrales` | un seul document JSON par base, dans `bases.etat` (+ colonne `points`) | D517 |
+| §13 « quantités en entiers à étudier » | nombres à virgule en kg, calcul par sauts d'événement, test « 30 jours = 720 pas » vert à 1 g près | D518 |
+| §3 l'interface appelle le moteur pour les aperçus | le moteur calcule **tout** l'écran dans le navigateur, chaque seconde | D519 |
+| §5 `metropole` (prix, stock) | prix fixes dans `donnees/metropole.toml`, achats immédiats ; la table viendra avec le marché | D520 |
