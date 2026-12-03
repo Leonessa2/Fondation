@@ -1,0 +1,334 @@
+<script lang="ts" module>
+  import type { IdBatiment } from '../../types/IdBatiment';
+
+  // Durée la plus longue vue pour chaque recharge : sert à dessiner sa barre de progression.
+  const departs = new Map<IdBatiment, number>();
+</script>
+
+<script lang="ts">
+  // Le résumé de la base (maquette : anneau d'état, « à faire », chiffres clés, recharges).
+  import { enStock } from '../../lib/base.svelte';
+  import { alertes, couleurEtat } from '../../lib/batiments';
+  import { debit, duree, nombre, poids, rebours, remplir } from '../../lib/format';
+  import Lien from '../../lib/Lien.svelte';
+  import textes from '../../textes/fr.json';
+  import type { VueBase } from '../../types/VueBase';
+
+  let { vue }: { vue: VueBase } = $props();
+
+  const t = textes.jeu.resume;
+  const noms = textes.jeu.batiments;
+
+  const b = $derived(vue.bilan);
+  const etat = $derived(b.etat_base_pct);
+  const aFaire = $derived(alertes(vue));
+
+  const PERIMETRE = 2 * Math.PI * 50;
+
+  const mesures = $derived([
+    { nom: t.centrale, pct: b.etat_centrale_pct },
+    { nom: t.entrepot, pct: vue.batiments.find((x) => x.id === 'entrepot')?.etat_pct ?? 100 },
+    { nom: t.rendement, pct: b.rendement * 100 },
+  ]);
+
+  const cles = $derived([
+    {
+      nom: t.energie,
+      valeur: `${nombre(b.centrale.net_mw)} / ${nombre(b.demande_mw)}`,
+      unite: 'MW',
+      sous: b.autonomie_h === undefined ? t.sans_combustible : remplir(t.autonomie, { duree: duree(b.autonomie_h * 3600) }),
+      alerte: b.alimentation < 0.999,
+    },
+    {
+      nom: t.cpu,
+      valeur: `${b.cpu_utilise} / ${b.cpu_total}`,
+      unite: '',
+      sous: remplir(t.personnel, { n: vue.etat.commandement.personnel.length, max: vue.places.personnel }),
+      alerte: b.cpu_utilise > b.cpu_total,
+    },
+    {
+      nom: t.gpu,
+      valeur: `${b.gpu_utilise} / ${b.gpu_total}`,
+      unite: '',
+      sous: remplir(t.robots, { n: b.robots_actifs, max: vue.etat.foreuse.robots.length }),
+      alerte: b.robots_actifs < vue.etat.foreuse.robots.length,
+    },
+    {
+      nom: t.stock,
+      valeur: `${nombre(b.entrepot_kg / 1000, 1)} / ${nombre(b.entrepot_capacite_kg / 1000, 1)}`,
+      unite: 't',
+      sous: debit(b.entrepot_kg_h, 'kg'),
+      alerte: b.entrepot_bloque,
+    },
+    {
+      nom: t.minerai,
+      valeur: poids(enStock('minerai_brut')),
+      unite: '',
+      sous: debit(b.machines.foreuse?.debit_h ?? 0, 'kg'),
+      alerte: false,
+    },
+  ]);
+
+  const recharges = $derived(
+    vue.batiments
+      .filter((x) => x.recharge_restante_s > 0)
+      .sort((x, y) => x.recharge_restante_s - y.recharge_restante_s)
+      .map((x) => {
+        const depart = Math.max(departs.get(x.id) ?? 0, x.recharge_restante_s);
+        departs.set(x.id, depart);
+        return { id: x.id, niveau: x.niveau, reste: x.recharge_restante_s, part: 1 - x.recharge_restante_s / depart };
+      }),
+  );
+  $effect(() => {
+    for (const x of vue.batiments) if (x.recharge_restante_s <= 0) departs.delete(x.id);
+  });
+</script>
+
+<div class="resume">
+  <div class="etat">
+    <div class="anneau">
+      <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+        <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(120,190,255,.12)" stroke-width="9" />
+        <circle
+          cx="60"
+          cy="60"
+          r="50"
+          fill="none"
+          stroke={couleurEtat(etat)}
+          stroke-width="9"
+          stroke-dasharray="{(Math.min(100, etat) / 100) * PERIMETRE} {PERIMETRE}"
+          transform="rotate(-90 60 60)"
+        />
+      </svg>
+      <p>
+        <span class="pct">{nombre(etat)}<small>%</small></span>
+        <span class="lab">{t.etat}</span>
+      </p>
+    </div>
+    <div class="mesures">
+      {#each mesures as mesure (mesure.nom)}
+        <p class="mesure">
+          <span class="lab">{mesure.nom}</span>
+          <span class="fil"><span style:width="{Math.min(100, mesure.pct)}%" style:background={couleurEtat(mesure.pct)}></span></span>
+          <span class="mono">{nombre(mesure.pct)} %</span>
+        </p>
+      {/each}
+      <p class="note">{t.etat_note}</p>
+    </div>
+  </div>
+
+  <section>
+    <h3 class="lab">{t.a_faire}</h3>
+    <ul class="taches">
+      {#each aFaire as alerte (alerte.texte)}
+        <li class:grave={alerte.grave}>
+          <span>{alerte.texte}</span>
+          <Lien vers={alerte.vers} classe="btn sm">{alerte.action}</Lien>
+        </li>
+      {:else}
+        <li class="calme"><span>{t.rien}</span></li>
+      {/each}
+    </ul>
+  </section>
+
+  <ul class="cles">
+    {#each cles as cle (cle.nom)}
+      <li>
+        <span class="lab">{cle.nom}</span>
+        <span class="valeur" class:ba={cle.alerte}>{cle.valeur}<small> {cle.unite}</small></span>
+        <span class="sous">{cle.sous}</span>
+      </li>
+    {/each}
+  </ul>
+
+  <section>
+    <h3 class="lab">{t.recharges}</h3>
+    {#if recharges.length === 0}
+      <p class="note">{t.aucune_recharge}</p>
+    {:else}
+      <ul class="recharges">
+        {#each recharges as recharge (recharge.id)}
+          <li>
+            <p class="ligne">
+              <span class="nom">{noms[recharge.id].nom}</span>
+              <span class="temps">{rebours(recharge.reste)}</span>
+            </p>
+            <p class="desc">{remplir(t.recharge_desc, { n: recharge.niveau })}</p>
+            <span class="progres"><span style:width="{recharge.part * 100}%"></span></span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </section>
+</div>
+
+<style>
+  .resume {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .etat {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px 28px;
+  }
+  .anneau {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    flex: none;
+  }
+  .anneau p {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .pct {
+    font: 30px/1 var(--mono);
+    color: #e8f3ff;
+  }
+  .pct small {
+    font-size: 14px;
+    color: #8fb0d3;
+  }
+  .mesures {
+    flex: 1 1 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    max-width: 560px;
+  }
+  .mesure {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .mesure .lab {
+    width: 96px;
+    flex: none;
+  }
+  .mesure .fil {
+    flex: 1;
+  }
+  .mesure .mono {
+    width: 48px;
+    font-size: 13px;
+    color: #e8f3ff;
+    text-align: right;
+  }
+
+  .taches {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .taches li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 7px 10px 7px 12px;
+    background: rgba(0, 0, 0, 0.25);
+    border-left: 2px solid #ffb547;
+    font-size: 13px;
+    color: #e8f3ff;
+  }
+  .taches li span {
+    flex: 1;
+    min-width: 0;
+  }
+  .taches li.grave {
+    border-left-color: #ff6b6b;
+  }
+  .taches li.calme {
+    border-left-color: #5fe0a0;
+    color: #c9dbef;
+  }
+
+  .cles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  .cles li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(120, 190, 255, 0.14);
+    min-width: 0;
+  }
+  .cles .lab {
+    letter-spacing: 2px;
+  }
+  .valeur {
+    font: 22px/1.2 var(--mono);
+    color: #e8f3ff;
+    white-space: nowrap;
+  }
+  .valeur small {
+    font-size: 12px;
+    color: #8fb0d3;
+  }
+  .sous {
+    font: 11px var(--mono);
+    color: #6f88ad;
+  }
+
+  .recharges {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+  }
+  .recharges li {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(120, 190, 255, 0.14);
+  }
+  .ligne {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .nom {
+    font: 700 13px var(--titre);
+    letter-spacing: 2px;
+    color: #e8f3ff;
+    text-transform: uppercase;
+  }
+  .temps {
+    font: 13px var(--mono);
+    color: #9fdcff;
+  }
+  .desc {
+    font-size: 11px;
+    color: #8fb0d3;
+  }
+  .progres {
+    display: block;
+    height: 3px;
+    margin-top: 4px;
+    background: rgba(120, 190, 255, 0.12);
+  }
+  .progres span {
+    display: block;
+    height: 100%;
+    background: #43d1ff;
+  }
+</style>

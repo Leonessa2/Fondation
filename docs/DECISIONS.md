@@ -5,7 +5,7 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 ## Index par thème (à relire avant de toucher un écran)
 | Thème | Décisions |
 |---|---|
-| Technique, organisation | D1, D2, D4 à D9, D324, D500 à D521 (plage D500–D599 : conversation Code) |
+| Technique, organisation | D1, D2, D4 à D9, D324, D500 à D523 (plage D500–D599 : conversation Code) |
 | Univers, noms, serveurs | D10, D11, D12, D15, D16, D19, D45, D114, D115 |
 | Économie | D3, D13, D21, D28, D63, D64, D300 à D323 |
 | Histoire, progression, rythme | D16, D34, D39, D47, D49 |
@@ -1666,3 +1666,46 @@ MANUEL / AUTO avec aperçu avant de valider, lignes, outils, combustible, répar
 Fonderie, Façonneuse, Recycleur, Commandement) · Entrepôt · Métropole · Classement. Barre de ressources toujours visible (TX, énergie,
 Entrepôt, CPU, GPU, état) ; sur téléphone, les onglets sont collés en bas de l'écran. Les bâtiments dont le rôle arrive plus tard (Tour de
 drones, Quai, Spatioport, Atelier, Fusionneur, Périmètre) s'améliorent déjà et portent la mention « Rôle à venir ».
+
+**D522 · 03/12/2026 · Écart constaté par Jonathan : les écrans de J2 ne suivent pas la maquette — ils sont à refaire dessus.** Le BRIEF-CODE
+dit « style et écrans = maquettes publiées ». Pour J2, le Code a repris la charte (couleurs, polices, verre) mais a inventé sa propre
+disposition (six onglets, cartes), ce qui remplace D521 comme cible. Règle rappelée : **la maquette principale (`maquettes/principale/project`)
+fait foi pour la disposition et l'apparence** ; le Code ne change que ce que la technique impose, et le dit. Les règles, le serveur et les
+calculs de J2 ne sont pas touchés : seul l'habillage est repris (cadre : barre du haut, Canal Radio, Possessions, vues ; vue Composant ;
+page Centrale ; Métropole ; versions téléphone).
+
+**D523 · 03/12/2026 · Écrans de J2 refaits sur la maquette : ce qui est fait, et les choix provisoires.** Fait : cadre (barre du haut avec
+les ressources, Canal Radio, rail Possessions + vues, colonne de droite « fiche » ou « premiers pas »), vue Composant (bandeau du bâtiment,
+sélecteur par famille, emplacements, réglage, inventaire en bas), Résumé de la base, page Centrale, Métropole (rue + page de compagnie),
+Capitale, et les versions téléphone (en-tête, bandeau de ressources, onglets, accordéon par bâtiment, fiche qui monte du bas, barre du bas).
+Choix provisoires du Code, à revoir par Jonathan s'il le souhaite :
+1) **Canal Radio** = journal de bord de la session (ce que fait la base) ; le tchat arrive plus tard, la zone « Parler » est grisée.
+2) **Capitale** = le classement seulement (Parlement et le reste plus tard).
+3) Les vues **Espace, Planète, Lieu, Téléphone** sont dessinées mais grisées « bientôt » (elles arrivent avec J3 et la suite).
+4) Les débits sont affichés **par heure** (c'est l'unité du moteur), là où la maquette écrit parfois « /min ».
+5) Centrale : le réglage **ligne par ligne** de la maquette n'est pas codé (une seule consigne de puissance, MANUEL / AUTO) ; la glissière
+ne colore que la zone de surcadence (au-dessus de 100 %).
+6) Images **provisoires** livrées avec le client (18 images, 1,7 Mo) en attendant les visuels définitifs ; les cartes des compagnies de la
+Métropole sont aux couleurs de chaque compagnie, sans photo.
+7) Téléphone : une bande **Base / Métro / Capitale** sous l'en-tête remplace le rail des possessions.
+8) La bande « EN MAIN » de la maquette est omise : l'objet choisi reste affiché dans la fiche, même en changeant de bâtiment.
+9) Résumé : trois barres (Centrale, Entrepôt, Rendement) ; l'avancement d'une recharge est estimé à partir du plus long temps restant vu.
+10) Les slogans des compagnies sont adaptés à ce que chacune vend en J2 ; les textes gardent le tutoiement.
+
+**D270 · 03/12/2026 · Jademe : la jungle est abandonnée** (« toujours aussi laide », Jonathan, 17 h 11) ; essai d'une planète de fleurs
+avec Essaim **brun** (planche maquettes/cartes_concepts/v3/biomes/…, non retenue : « pas convaincu »).
+
+**D271 · 03/12/2026 · Jademe = la planète verte : prairies et oasis** (Jonathan, 17 h 30, puis « c'est mieux, essaye d'améliorer ») :
+prairies ondulées sous le vent, bosquets et arbres isolés, fleurs des champs au zoom, oasis (petite mare, palmiers, halo de sable : décor),
+versants verts, roche claire en altitude, lacs et mers bleu clair. Essaim **brun chocolat** (remplace le jade de D262 et D269).
+
+**D272 · 03/12/2026 · Jademe : plaines de terre nue** (Jonathan, 17 h 58 : « couleur terre un peu plus claire que celle du zerg ») :
+grandes plaines brun clair (sillons, craquelures au zoom) entre les prairies, toujours plus claires que l'Essaim brun. Décor seulement.
+
+**D270 · 03/12/2026 · Jademe : essai « planète des fleurs » avec Essaim brun** (demande de Jonathan, 17 h 11 : la jungle ne lui plaisait pas) ;
+non retenu, mais l'Essaim brun chocolat est gardé.
+
+**D271 · 03/12/2026 · Jademe = planète verte : prairies et oasis** (Jonathan, 17 h 40 puis 18 h 07) : prairies ondulées sous le vent,
+versants verts, bosquets et arbres isolés, fleurs des champs au zoom, oasis (mare, palmiers, halo de sable, décor seulement), lacs clairs,
+Essaim **brun chocolat**. Remplace D262. Essais : cartes_concepts/v3/jademe_prairie_essai2.jpg (version retenue).
+Naesepe : la graine 5201 donnait 65 départs par Métropole (au lieu de 68) : graine 5202 essayée.

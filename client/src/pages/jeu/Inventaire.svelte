@@ -1,0 +1,247 @@
+<script lang="ts">
+  // L'inventaire (maquette : dock « INVENTAIRE · N objets ») : tout ce que contient l'Entrepôt,
+  // en tuiles. Un clic ouvre la fiche de l'objet. Les objets qui vont dans le bâtiment ouvert
+  // sont mis en avant, les autres grisés.
+  import { jeu, nomObjet, unites } from '../../lib/base.svelte';
+  import { destination } from '../../lib/batiments';
+  import { nombre, remplir } from '../../lib/format';
+  import Icone from '../../lib/Icone.svelte';
+  import { COULEURS_GENERATION, dessinObjet } from '../../lib/icones';
+  import { basculer, estSelection } from '../../lib/interface.svelte';
+  import textes from '../../textes/fr.json';
+  import type { IdBatiment } from '../../types/IdBatiment';
+  import type { VueBase } from '../../types/VueBase';
+
+  let { vue, batiment, grand = false }: { vue: VueBase; batiment: IdBatiment | null; grand?: boolean } = $props();
+
+  const t = textes.jeu.inventaire;
+  const filtres: Record<string, string> = t.filtres;
+  const catalogue = jeu.catalogue!;
+  const ORDRE = ['ressource', 'piece', 'combustible', 'equipement', 'robot', 'baie', 'personnel', 'outil'];
+
+  let filtre = $state<string | null>(null);
+
+  const objets = $derived(
+    ORDRE.flatMap((categorie) =>
+      catalogue.objets.objet
+        .filter((fiche) => fiche.categorie === categorie)
+        .map((fiche) => ({ fiche, quantite: vue.etat.entrepot[fiche.id] ?? 0 }))
+        .filter((ligne) => (ligne.fiche.vrac ? ligne.quantite > 0.05 : ligne.quantite >= 1 - 1e-9)),
+    ),
+  );
+  const categories = $derived(ORDRE.filter((categorie) => objets.some((o) => o.fiche.categorie === categorie)));
+  const actif = $derived(filtre !== null && categories.includes(filtre) ? filtre : null);
+  const visibles = $derived(actif === null ? objets : objets.filter((o) => o.fiche.categorie === actif));
+  const b = $derived(vue.bilan);
+
+  /** Quantité en très court sur la tuile : « ×3 », « 850 », « 1,2k », « 12k ». */
+  function court(objet: string, vrac: boolean, quantite: number): string {
+    if (!vrac) return `×${unites(objet, quantite)}`;
+    if (quantite < 1000) return nombre(quantite);
+    if (quantite < 10_000) return `${nombre(quantite / 1000, 1)}k`;
+    return `${nombre(quantite / 1000)}k`;
+  }
+
+  function generation(objet: string): number | null {
+    const trouve = /_(\d)$/.exec(objet);
+    return trouve ? Number(trouve[1]) : null;
+  }
+
+  /** Vrai si l'objet se pose dans le bâtiment ouvert. */
+  function compatible(categorie: string): boolean {
+    return batiment !== null && destination(categorie) === batiment;
+  }
+  const trier = $derived(batiment !== null && batiment !== 'entrepot');
+</script>
+
+<section class="inventaire" class:grand class:dock={!grand}>
+  <div class="tete">
+    <h3>
+      {t.titre}
+      <span class="compte">· {objets.length === 1 ? t.un_objet : remplir(t.objets, { n: objets.length })}</span>
+    </h3>
+    <p class="poids" class:ba={b.entrepot_bloque} class:wa={!b.entrepot_bloque && b.entrepot_surcharge_pct > 0}>
+      {nombre(b.entrepot_kg / 1000, 1)} / {nombre(b.entrepot_capacite_kg / 1000, 1)} t
+    </p>
+    {#if categories.length > 1}
+      <div class="filtres" role="group" aria-label={t.filtrer}>
+        <button aria-pressed={actif === null} onclick={() => (filtre = null)}>{t.tout}</button>
+        {#each categories as categorie (categorie)}
+          <button aria-pressed={actif === categorie} onclick={() => (filtre = categorie)}>
+            {filtres[categorie] ?? categorie}
+          </button>
+        {/each}
+      </div>
+    {/if}
+  </div>
+
+  {#if visibles.length === 0}
+    <p class="note vide">{t.vide}</p>
+  {:else}
+    <div class="grille" class:deux={!grand && visibles.length > 14}>
+      {#each visibles as { fiche, quantite } (fiche.id)}
+        {@const dessin = dessinObjet(fiche.id, fiche.categorie)}
+        {@const gen = generation(fiche.id)}
+        <button
+          class="tuile"
+          class:pour-ici={trier && compatible(fiche.categorie)}
+          class:ailleurs={trier && !compatible(fiche.categorie)}
+          class:choisie={estSelection({ genre: 'objet', objet: fiche.id })}
+          title={nomObjet(fiche.id)}
+          onclick={() => basculer({ genre: 'objet', objet: fiche.id })}
+        >
+          <Icone trace={dessin.trace} couleur={dessin.couleur} taille={30} />
+          <span class="quantite">{court(fiche.id, fiche.vrac, quantite)}</span>
+          <span class="nom" style:color={gen === null ? undefined : COULEURS_GENERATION[gen]}>{nomObjet(fiche.id)}</span>
+        </button>
+      {/each}
+    </div>
+  {/if}
+</section>
+
+<style>
+  .inventaire {
+    display: flex;
+    gap: 14px;
+    min-width: 0;
+  }
+  /* En bas de la vue Composant. */
+  .dock {
+    flex: none;
+    padding: 7px 14px 8px 18px;
+    background: rgba(2, 6, 14, 0.94);
+    border-top: 1px solid rgba(120, 190, 255, 0.16);
+  }
+  /* Dans le bâtiment Entrepôt (et sur téléphone) : toute la place. */
+  .grand {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .tete {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: none;
+  }
+  .dock .tete {
+    width: 196px;
+  }
+  h3 {
+    font-size: 12px;
+    letter-spacing: 3px;
+  }
+  .compte {
+    color: #8fb0d3;
+    letter-spacing: 1px;
+  }
+  .poids {
+    font: 12px var(--mono);
+    color: #9fdcff;
+  }
+  .filtres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .filtres button {
+    height: 20px;
+    padding: 0 6px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: transparent;
+    color: #8fb0d3;
+    font: 700 9.5px var(--titre);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .filtres button[aria-pressed='true'] {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.16);
+    color: #e8f3ff;
+  }
+  :global(.fd.etroit) .filtres button {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+  .vide {
+    align-self: center;
+  }
+
+  .grille {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 62px;
+    grid-template-rows: 62px;
+    gap: 4px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(120, 190, 255, 0.3) transparent;
+  }
+  .grille.deux {
+    grid-template-rows: repeat(2, 62px);
+  }
+  .grand .grille {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+    grid-auto-rows: 62px;
+    grid-template-rows: none;
+    overflow: visible;
+  }
+  .tuile {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0 0 12px;
+    border: 1px solid rgba(120, 190, 255, 0.14);
+    background: radial-gradient(circle at 50% 38%, rgba(120, 190, 255, 0.12), rgba(2, 6, 14, 0.6) 75%);
+    cursor: pointer;
+    overflow: hidden;
+    transition:
+      border-color 0.15s,
+      filter 0.15s;
+  }
+  .tuile:hover {
+    border-color: #43d1ff;
+    filter: none;
+  }
+  .tuile.pour-ici {
+    border-color: rgba(67, 209, 255, 0.55);
+  }
+  .tuile.ailleurs {
+    filter: grayscale(1) brightness(0.5);
+  }
+  .tuile.choisie {
+    border-color: #43d1ff;
+    box-shadow: inset 0 0 0 1px #43d1ff;
+    filter: none;
+  }
+  .quantite {
+    position: absolute;
+    top: 2px;
+    right: 3px;
+    font: 10px var(--mono);
+    color: #e8f3ff;
+    text-shadow: 0 0 4px #000;
+  }
+  .nom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 13px;
+    padding: 0 2px;
+    background: rgba(2, 6, 14, 0.85);
+    color: #c9dbef;
+    font: 600 9.5px/13px var(--titre);
+    letter-spacing: 0.2px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>

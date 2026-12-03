@@ -89,14 +89,23 @@ export function dessinObjet(objet: string, categorie: string): Dessin {
   return CATEGORIES[categorie] ?? CATEGORIES.ressource;
 }
 
-/** Pictogrammes des onglets du jeu. */
-export const ONGLETS = {
-  base: 'M3 11l9-7 9 7 M5 10v10h14V10 M10 20v-6h4v6',
-  centrale: BATIMENTS.centrale.trace,
-  production: BATIMENTS.foreuse.trace,
-  entrepot: BATIMENTS.entrepot.trace,
-  metropole: 'M3 21h18 M5 21V8l5-3v16 M10 21V3l9 4v14 M14 9h2 M14 13h2 M14 17h2',
-  classement: 'M4 20V10h4v10 M10 20V4h4v16 M16 20v-7h4v7',
+/** Les vues du jeu (rail de gauche sur PC, barre du bas sur téléphone). */
+export const VUES = {
+  espace:
+    'M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z M2 12c0-2.2 4.5-4 10-4s10 1.8 10 4-4.5 4-10 4S2 14.2 2 12z M18.5 5.5a1 1 0 100 2 1 1 0 000-2z',
+  planete: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14',
+  lieu: 'M12 3l9 5-9 5-9-5z M3 8v8l9 5 9-5V8 M12 13v8',
+  composant: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
+  telephone: 'M7 2h10v20H7z M11 18h2',
+};
+
+/** Les ressources de la barre du haut. */
+export const RESSOURCES = {
+  tx: { trace: 'M12 3a9 9 0 100 18 9 9 0 000-18z M9 9h6 M9 15h6 M12 7v10', couleur: '#5fe0a0' },
+  minerai: { trace: 'M4 18l5-11 4 6 2-3 5 8z', couleur: '#ffb547' },
+  watt: { trace: 'M13 2L4 14h7l-1 8 9-12h-7z', couleur: '#43d1ff' },
+  cpu: { trace: 'M7 7h10v10H7z M10 10h4v4h-4z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4', couleur: '#9fdcff' },
+  gpu: { trace: 'M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h8', couleur: '#c9a0ff' },
 };
 
 export const SIGNES = {
@@ -107,4 +116,10 @@ export const SIGNES = {
   fleche: 'M5 12h14 M13 6l6 6-6 6',
   alerte: 'M12 3l10 18H2z M12 10v5 M12 18h.01',
   coche: 'M5 12l5 5 9-10',
+  gauche: 'M14 6l-6 6 6 6',
+  droite: 'M10 6l6 6-6 6',
+  cadenas: 'M6 11h12v9H6z M9 11V8a3 3 0 016 0v3',
+  radio: 'M4 9v6 M8 6v12 M12 3v18 M16 7v10 M20 10v4',
+  moins: 'M5 12h14',
+  hexagone: 'M12 2l9 5v10l-9 5-9-5V7z',
 };

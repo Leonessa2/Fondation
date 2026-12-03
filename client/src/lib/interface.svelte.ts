@@ -1,0 +1,57 @@
+// État de l'interface de jeu : largeur de l'écran, et ce que le joueur a sélectionné.
+// La sélection s'affiche dans la fiche (colonne de droite sur PC, tiroir du bas sur téléphone).
+
+import type { Combustible } from '../types/Combustible';
+import type { IdBatiment } from '../types/IdBatiment';
+import type { Piece } from '../types/Piece';
+
+/** Les trois sortes d'emplacements des bâtiments (hors Centrale). */
+export type Sorte = 'robots' | 'personnel' | 'baies';
+
+export type Selection =
+  /** Un objet de l'inventaire. */
+  | { genre: 'objet'; objet: string }
+  /** Un emplacement libre d'un bâtiment : choisir quoi y poser. */
+  | { genre: 'libre'; sorte: Sorte }
+  /** Des objets en place dans un bâtiment (une génération de ROBX, d'androïdes, de baies). */
+  | { genre: 'pose'; sorte: Sorte; generation: number }
+  /** Une case d'une ligne de la Centrale (vide ou non). */
+  | { genre: 'piece'; ligne: number; piece: Piece }
+  /** Un emplacement d'outil de la Centrale. */
+  | { genre: 'outil'; emplacement: number }
+  /** Un combustible du stock de la Centrale. */
+  | { genre: 'combustible'; combustible: Combustible }
+  /** Une amélioration (+1) ou une rétrogradation (−1) à confirmer. */
+  | { genre: 'travaux'; batiment: IdBatiment; sens: 1 | -1 };
+
+const etroit = window.matchMedia('(max-width: 900px)');
+
+export const ui = $state<{
+  /** Vrai sur un écran étroit (téléphone) : mise en page mobile de la maquette. */
+  etroit: boolean;
+  selection: Selection | null;
+  /** Canal Radio déplié. */
+  radio: boolean;
+}>({
+  etroit: etroit.matches,
+  selection: null,
+  // Déplié d'office sur un grand écran, comme dans la maquette.
+  radio: window.innerWidth >= 1600,
+});
+
+etroit.addEventListener('change', (evenement) => {
+  ui.etroit = evenement.matches;
+});
+
+export function selectionner(selection: Selection | null): void {
+  ui.selection = selection;
+}
+
+/** Sélectionne, ou désélectionne si c'était déjà la sélection. */
+export function basculer(selection: Selection): void {
+  ui.selection = JSON.stringify(ui.selection) === JSON.stringify(selection) ? null : selection;
+}
+
+export function estSelection(selection: Selection): boolean {
+  return JSON.stringify(ui.selection) === JSON.stringify(selection);
+}

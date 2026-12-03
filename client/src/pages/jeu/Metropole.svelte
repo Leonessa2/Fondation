@@ -1,27 +1,50 @@
 <script lang="ts">
-  // La Métropole : acheter et vendre auprès des compagnies (immédiat dans cette première version).
+  // La Métropole (maquettes Metropole et Compagnie) : la rue des enseignes, puis le « site » de
+  // chaque compagnie à ses couleurs, avec son catalogue. Achats et ventes sont immédiats dans
+  // cette première version ; le trajet en Buggy arrivera avec la carte.
   import { agir, enStock, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { effetObjet } from '../../lib/batiments';
+  import { CHEMIN_METROPOLE, CHEMIN_RESUME, cheminCompagnie } from '../../lib/ecrans';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
-  import { dessinObjet } from '../../lib/icones';
+  import { dessinObjet, SIGNES } from '../../lib/icones';
+  import { IMAGES } from '../../lib/images';
+  import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { Article } from '../../types/Article';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue }: { vue: VueBase } = $props();
+  let { vue, compagnie }: { vue: VueBase; compagnie: string | null } = $props();
 
   const t = textes.jeu.metropole;
-  const commun = textes.jeu.commun;
-  const compagnies: Record<string, { nom: string; metier: string }> = textes.jeu.compagnies;
-  const articles = jeu.catalogue!.metropole.article;
+  const compagnies: Record<string, { nom: string; metier: string; slogan: string }> = textes.jeu.compagnies;
+  const quartiers: Record<string, { nom: string; devise: string }> = t.quartiers;
+  const categories: Record<string, string> = textes.jeu.categories;
+  const catalogue = jeu.catalogue!;
+  const articles = catalogue.metropole.article;
 
-  const ORDRE = ['sellr', 'total', 'coop_miniere', 'latter_electronics', 'agency'];
-  const etals = ORDRE.map((compagnie) => ({
-    compagnie,
-    articles: articles.filter((article) => article.compagnie === compagnie),
-  })).filter((etal) => etal.articles.length > 0);
+  // Couleurs des enseignes : celles de la maquette (fond de l'enseigne, encre, couleur vive).
+  type Enseigne = { id: string; sigle: string; fond: string; encre: string; vif: string; quartier: string };
+  const ENSEIGNES: Enseigne[] = [
+    { id: 'sellr', sigle: 'SE', fond: '#ffc414', encre: '#0b0b0b', vif: '#ffc414', quartier: 'marchand' },
+    { id: 'coop_miniere', sigle: 'CM', fond: '#0a0d07', encre: '#c8ff00', vif: '#c8ff00', quartier: 'industrie' },
+    { id: 'agency', sigle: 'AG', fond: '#1d1b22', encre: '#ff4f8b', vif: '#ff4f8b', quartier: 'industrie' },
+    { id: 'latter_electronics', sigle: 'LE', fond: '#d4ff2a', encre: '#0b0d05', vif: '#d4ff2a', quartier: 'industrie' },
+    { id: 'total', sigle: 'TO', fond: '#e3221b', encre: '#0a0a0a', vif: '#ff5a52', quartier: 'promenade' },
+  ];
+  const QUARTIERS = [
+    { id: 'marchand', numero: '01', couleur: '#43d1ff' },
+    { id: 'industrie', numero: '02', couleur: '#f0b429' },
+    { id: 'promenade', numero: '03', couleur: '#b48cff' },
+  ];
+
+  const ouvertes = ENSEIGNES.filter((enseigne) => articles.some((article) => article.compagnie === enseigne.id));
+  const enseigne = $derived(ouvertes.find((e) => e.id === compagnie) ?? null);
+  const etal = $derived(enseigne === null ? [] : articles.filter((article) => article.compagnie === enseigne.id));
 
   const prixFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+
+  // --- Quantités -------------------------------------------------------------------------------
 
   /** Quantité saisie pour chaque article (par défaut : 100 kg de vrac, ou 1 unité). */
   let saisies = $state<Record<string, number | null>>({});
@@ -29,11 +52,17 @@
   function vrac(objet: string): boolean {
     return fiche(objet)?.vrac ?? false;
   }
+  function pas(objet: string): number {
+    return vrac(objet) ? 100 : 1;
+  }
   function quantite(article: Article): number {
     const saisie = saisies[article.objet];
-    if (saisie === undefined) return vrac(article.objet) ? 100 : 1;
+    if (saisie === undefined) return pas(article.objet);
     if (saisie === null || !Number.isFinite(saisie) || saisie <= 0) return 0;
     return Math.floor(saisie);
+  }
+  function ajouter(article: Article, sens: -1 | 1) {
+    saisies[article.objet] = Math.max(pas(article.objet), quantite(article) + sens * pas(article.objet));
   }
   function coutAchat(article: Article): number {
     return Math.max(1, Math.ceil(quantite(article) * (article.achat ?? 0) - 1e-9));
@@ -58,192 +87,630 @@
   }
 </script>
 
-<div class="metropole">
-  <p class="aide">{t.intro}</p>
+{#if enseigne === null}
+  <div class="rue">
+    <header class="hero">
+      <img src={IMAGES.metropole} alt="" />
+      <div class="ombre"></div>
+      <div class="dessus">
+        <Lien vers={CHEMIN_RESUME} classe="retour">
+          <Icone trace={SIGNES.gauche} taille={14} />
+          {t.retour_base}
+        </Lien>
+        <p class="surtitre"><span class="point"></span>{t.surtitre}</p>
+        <h1>{t.nom}</h1>
+        <dl class="chiffres">
+          <div>
+            <dt>{t.solde}</dt>
+            <dd>{nombre(vue.etat.tx)} <small>TX</small></dd>
+          </div>
+          <div>
+            <dt>{t.enseignes}</dt>
+            <dd>{ouvertes.length}</dd>
+          </div>
+          <div>
+            <dt>{t.trajet}</dt>
+            <dd class="petit">{t.trajet_immediat}</dd>
+          </div>
+        </dl>
+      </div>
+    </header>
 
-  {#each etals as etal (etal.compagnie)}
-    <section>
-      <header>
-        <h2>{compagnies[etal.compagnie]?.nom ?? etal.compagnie}</h2>
-        <p class="aide">{compagnies[etal.compagnie]?.metier ?? ''}</p>
-      </header>
-      <ul>
-        {#each etal.articles as article (article.objet)}
-          {@const dessin = dessinObjet(article.objet, fiche(article.objet)?.categorie ?? '')}
-          {@const stock = enStock(article.objet)}
-          {@const q = quantite(article)}
-          {@const unite = vrac(article.objet) ? t.par_kg : t.par_unite}
-          <li>
-            <div class="article">
-              <Icone trace={dessin.trace} couleur={dessin.couleur} />
-              <div class="corps">
-                <p class="nom">{nomObjet(article.objet)}</p>
-                <p class="mono prix">
-                  {#if article.achat !== undefined}
-                    <span>{t.prix_achat} {prixFormat.format(article.achat)} {unite}</span>
-                  {/if}
-                  {#if article.vente !== undefined}
-                    <span>{t.prix_vente} {prixFormat.format(article.vente)} {unite}</span>
-                  {/if}
-                </p>
-                <p class="discret">{remplir(t.possede, { n: quantiteCourte(article.objet, stock) })}</p>
-              </div>
+    {#each QUARTIERS as quartier (quartier.id)}
+      {@const boutiques = ouvertes.filter((e) => e.quartier === quartier.id)}
+      {#if boutiques.length > 0}
+        <section class="quartier" style:--q={quartier.couleur}>
+          <header>
+            <span class="numero">{quartier.numero}</span>
+            <h2>{quartiers[quartier.id]?.nom}</h2>
+            <p>{quartiers[quartier.id]?.devise}</p>
+          </header>
+          <div class="boutiques">
+            {#each boutiques as e (e.id)}
+              <Lien vers={cheminCompagnie(e.id)} classe="boutique">
+                <span class="vitrine" style:background={e.fond} style:color={e.encre}>
+                  <span class="mot">{compagnies[e.id]?.nom}</span>
+                </span>
+                <span class="barre" style:background={e.vif}></span>
+                <span class="texte">
+                  <span class="sigle" style:color={e.vif}>
+                    <Icone trace={SIGNES.hexagone} taille={40} />
+                    <b>{e.sigle}</b>
+                  </span>
+                  <span class="nom">{compagnies[e.id]?.nom}</span>
+                  <span class="slogan">{compagnies[e.id]?.slogan}</span>
+                  <span class="entrer">{t.entrer} →</span>
+                </span>
+              </Lien>
+            {/each}
+          </div>
+        </section>
+      {/if}
+    {/each}
+    <p class="note pied">{t.provisoire}</p>
+  </div>
+{:else}
+  <div class="compagnie" style:--vif={enseigne.vif} style:--fond={enseigne.fond} style:--encre={enseigne.encre}>
+    <header class="bandeau">
+      <Lien vers={CHEMIN_METROPOLE} classe="retour">
+        <Icone trace={SIGNES.gauche} taille={14} />
+        {t.retour_rue}
+      </Lien>
+      <span class="solde">{t.solde} <b>{nombre(vue.etat.tx)} TX</b></span>
+    </header>
+
+    <div class="affiche">
+      <p class="mot">{compagnies[enseigne.id]?.nom}</p>
+      <p class="slogan">{compagnies[enseigne.id]?.slogan}</p>
+    </div>
+    <p class="defilant" aria-hidden="true">
+      {#each [0, 1, 2, 3] as fois (fois)}<span>{compagnies[enseigne.id]?.metier} ///</span>{/each}
+    </p>
+
+    <ul class="catalogue">
+      {#each etal as article, rang (article.objet)}
+        {@const f = fiche(article.objet)}
+        {@const dessin = dessinObjet(article.objet, f?.categorie ?? '')}
+        {@const stock = enStock(article.objet)}
+        {@const q = quantite(article)}
+        {@const unite = vrac(article.objet) ? t.par_kg : t.par_unite}
+        {@const effet = effetObjet(catalogue, article.objet)}
+        <li>
+          <p class="ref">
+            <span>{enseigne.sigle}-{String(rang + 1).padStart(3, '0')}</span>
+            <span>{categories[f?.categorie ?? ''] ?? ''}</span>
+          </p>
+          <div class="produit">
+            <span class="picto"><Icone trace={dessin.trace} couleur={dessin.couleur} taille={28} /></span>
+            <div>
+              <h3>{nomObjet(article.objet)}</h3>
+              {#if effet}<p class="effet">{effet}</p>{/if}
             </div>
-            <div class="comptoir">
-              <label class="saisie">
-                <input
-                  type="number"
-                  inputmode="numeric"
-                  min="1"
-                  step="1"
-                  aria-label={remplir(t.quantite, { nom: nomObjet(article.objet) })}
-                  value={q === 0 ? '' : q}
-                  oninput={(evenement) => {
-                    const valeur = evenement.currentTarget.valueAsNumber;
-                    saisies[article.objet] = Number.isNaN(valeur) ? null : valeur;
-                  }}
-                />
-                <span class="mono">{vrac(article.objet) ? t.kg : t.unites}</span>
-              </label>
-              {#if article.vente !== undefined && stock >= 1}
-                <button class="lien-bouton tout" onclick={() => (saisies[article.objet] = Math.floor(stock))}>
-                  {commun.tout}
-                </button>
-              {/if}
-              <div class="boutons">
-                {#if article.achat !== undefined}
-                  {@const cout = coutAchat(article)}
-                  <button
-                    class="bouton petit"
-                    class:bloque={q === 0 || cout > vue.etat.tx}
-                    disabled={jeu.occupe || q === 0 || cout > vue.etat.tx}
-                    onclick={() => acheter(article)}
-                  >
-                    {t.acheter} · {nombre(cout)} TX
-                  </button>
-                {/if}
-                {#if article.vente !== undefined}
-                  <button
-                    class="bouton petit fantome"
-                    class:bloque={q === 0 || q > stock}
-                    disabled={jeu.occupe || q === 0 || q > stock}
-                    onclick={() => vendre(article)}
-                  >
-                    {t.vendre} · +{nombre(gainVente(article))} TX
-                  </button>
-                {/if}
-              </div>
+          </div>
+          <div class="prix">
+            {#if article.achat !== undefined}
+              <p><b>{prixFormat.format(article.achat)}</b> {unite}</p>
+            {/if}
+            {#if article.vente !== undefined}
+              <p class:rachat={article.achat !== undefined}>
+                {#if article.achat !== undefined}{t.rachat}{/if}
+                <b>{prixFormat.format(article.vente)}</b>
+                {unite}
+              </p>
+            {/if}
+          </div>
+          <p class="meta">{remplir(t.possede, { n: quantiteCourte(article.objet, stock) })}</p>
+
+          <div class="comptoir">
+            <div class="pas">
+              <button aria-label={t.moins} disabled={q <= pas(article.objet)} onclick={() => ajouter(article, -1)}>
+                <Icone trace={SIGNES.moins} taille={16} />
+              </button>
+              <input
+                type="number"
+                inputmode="numeric"
+                min="1"
+                step="1"
+                aria-label={remplir(t.quantite, { nom: nomObjet(article.objet) })}
+                value={q === 0 ? '' : q}
+                oninput={(evenement) => {
+                  const valeur = evenement.currentTarget.valueAsNumber;
+                  saisies[article.objet] = Number.isNaN(valeur) ? null : valeur;
+                }}
+              />
+              <span class="unite">{vrac(article.objet) ? t.kg : t.unites}</span>
+              <button aria-label={t.plus} onclick={() => ajouter(article, 1)}>
+                <Icone trace={SIGNES.plus} taille={16} />
+              </button>
             </div>
-          </li>
-        {/each}
-      </ul>
-    </section>
-  {/each}
-</div>
+            {#if article.vente !== undefined && stock >= 1}
+              <button class="tout" onclick={() => (saisies[article.objet] = Math.floor(stock))}>{t.tout}</button>
+            {/if}
+          </div>
+          {#if article.achat !== undefined}
+            {@const cout = coutAchat(article)}
+            <button
+              class="cta"
+              disabled={jeu.occupe || q === 0 || cout > vue.etat.tx}
+              onclick={() => acheter(article)}
+            >
+              {t.acheter} · {nombre(cout)} TX
+            </button>
+            {#if q > 0 && cout > vue.etat.tx}<p class="manque">{t.trop_cher}</p>{/if}
+          {/if}
+          {#if article.vente !== undefined}
+            <button
+              class="cta"
+              class:second={article.achat !== undefined}
+              disabled={jeu.occupe || q === 0 || q > stock}
+              onclick={() => vendre(article)}
+            >
+              {t.vendre} · +{nombre(gainVente(article))} TX
+            </button>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  </div>
+{/if}
 
 <style>
-  .metropole {
+  .rue,
+  .compagnie {
+    min-height: 100%;
+    padding: 16px 18px 28px;
     display: flex;
     flex-direction: column;
-    gap: 1.4rem;
-    max-width: 860px;
+    gap: 22px;
   }
-  section {
+  .rue :global(.retour),
+  .compagnie :global(.retour) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 12px 0 8px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    color: #e8f3ff;
+    font: 700 11px var(--titre);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* --- La rue -------------------------------------------------------------------------------- */
+  .hero {
+    position: relative;
+    min-height: 300px;
+    display: flex;
+    overflow: hidden;
+    clip-path: polygon(0 0, calc(100% - 36px) 0, 100% 36px, 100% 100%, 36px 100%, 0 calc(100% - 36px));
+    border: 1px solid rgba(120, 190, 255, 0.16);
+  }
+  .hero img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .ombre {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgba(2, 6, 14, 0.92), rgba(2, 6, 14, 0.5) 55%, rgba(2, 6, 14, 0.2)),
+      linear-gradient(0deg, rgba(2, 6, 14, 0.9), transparent 55%);
+  }
+  .dessus {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 8px;
+    width: 100%;
+    padding: 18px 28px 24px 44px;
+  }
+  .dessus :global(.retour) {
+    margin-bottom: auto;
+    margin-left: -26px;
+  }
+  .surtitre {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 600 12px var(--titre);
+    letter-spacing: 4px;
+    color: #5fe0a0;
+    text-transform: uppercase;
+  }
+  .point {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #5fe0a0;
+  }
+  h1 {
+    font-size: clamp(34px, 6.2vw, 68px);
+    line-height: 1;
+    letter-spacing: clamp(5px, 1vw, 12px);
+  }
+  .chiffres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+    margin: 8px 0 0;
+  }
+  .chiffres dt {
+    font: 600 10px var(--titre);
+    letter-spacing: 2.5px;
+    color: #8fb0d3;
+    text-transform: uppercase;
+  }
+  .chiffres dd {
+    margin: 0;
+    font: 20px var(--mono);
+    color: #e8f3ff;
+  }
+  .chiffres dd.petit {
+    font: 13px/1.6 var(--corps);
+    color: #c9dbef;
+  }
+  .chiffres small {
+    font-size: 12px;
+    color: #8fb0d3;
+  }
+
+  .quartier {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .quartier header {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid color-mix(in srgb, var(--q) 40%, transparent);
+  }
+  .numero {
+    font: 14px var(--mono);
+    color: var(--q);
   }
   h2 {
-    font-size: 1.15rem;
-    letter-spacing: 0.16em;
+    font-size: 18px;
+    letter-spacing: 4px;
+  }
+  .quartier header p {
+    font-size: 12px;
+    color: #8fb0d3;
+  }
+  .boutiques {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+    gap: 12px;
+  }
+  .boutiques :global(.boutique) {
+    display: flex;
+    flex-direction: column;
+    min-height: 248px;
+    background: rgba(4, 10, 22, 0.82);
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+    color: #c9dbef;
+    transition:
+      border-color 0.15s,
+      transform 0.15s;
+  }
+  .boutiques :global(.boutique:hover) {
+    border-color: var(--q);
+    transform: translateY(-2px);
+  }
+  .vitrine {
+    position: relative;
+    height: 96px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .vitrine::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 9px);
+  }
+  .vitrine .mot {
+    font: 700 26px var(--titre);
+    letter-spacing: 4px;
     text-transform: uppercase;
-    color: var(--accent);
+    text-align: center;
+    line-height: 1;
   }
-  ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    background: var(--verre);
-    border: 1px solid var(--lisere);
+  .barre {
+    height: 2px;
   }
-  li {
+  .texte {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px 14px;
+  }
+  .sigle {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-top: -32px;
+    background: rgba(4, 10, 22, 0.95);
+    border-radius: 50%;
+  }
+  .sigle b {
+    position: absolute;
+    font: 700 12px var(--titre);
+    letter-spacing: 1px;
+  }
+  .texte .nom {
+    font: 700 16px var(--titre);
+    letter-spacing: 3px;
+    color: #e8f3ff;
+    text-transform: uppercase;
+  }
+  .texte .slogan {
+    font-size: 12px;
+    color: #9fb6d1;
+  }
+  .entrer {
+    margin-top: auto;
+    padding-top: 8px;
+    font: 700 11px var(--titre);
+    letter-spacing: 3px;
+    color: var(--q);
+    text-transform: uppercase;
+  }
+  .pied {
+    max-width: 640px;
+  }
+
+  /* --- Le site d'une compagnie ---------------------------------------------------------------- */
+  .compagnie {
+    gap: 0;
+    padding: 0 0 28px;
+    background: rgba(2, 6, 14, 0.88);
+  }
+  .bandeau {
+    position: sticky;
+    top: 0;
+    z-index: 4;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.6rem 1.25rem;
-    flex-wrap: wrap;
-    padding: 0.7rem 0.9rem;
+    gap: 12px;
+    padding: 8px 18px;
+    background: rgba(2, 6, 14, 0.96);
+    border-bottom: 2px solid var(--vif);
   }
-  li + li {
-    border-top: 1px solid var(--lisere);
+  .solde {
+    font: 600 11px var(--titre);
+    letter-spacing: 2px;
+    color: #8fb0d3;
+    text-transform: uppercase;
+    white-space: nowrap;
   }
-  .article {
+  .solde b {
+    font: 14px var(--mono);
+    letter-spacing: 0;
+    color: #e8f3ff;
+  }
+  .affiche {
+    padding: clamp(20px, 5vw, 44px) 22px;
+    background: var(--fond);
+    color: var(--encre);
+    overflow: hidden;
+  }
+  .affiche .mot {
+    font: 700 clamp(40px, 11vw, 120px) / 0.9 var(--titre);
+    letter-spacing: -1px;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+  .affiche .slogan {
+    max-width: 520px;
+    margin-top: 12px;
+    font: 500 15px var(--corps);
+  }
+  .defilant {
+    display: flex;
+    gap: 18px;
+    padding: 6px 0;
+    background: var(--encre);
+    color: var(--fond);
+    font: 12px var(--mono);
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .defilant span {
+    flex: none;
+    animation: defile 26s linear infinite;
+  }
+  @keyframes defile {
+    to {
+      transform: translateX(calc(-100% - 18px));
+    }
+  }
+
+  .catalogue {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 12px;
+    padding: 20px 18px 0;
+  }
+  .catalogue li {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 2px solid var(--vif);
+  }
+  .ref {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font: 10px var(--mono);
+    letter-spacing: 1px;
+    color: #8fb0d3;
+    text-transform: uppercase;
+  }
+  .produit {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    flex: 1 1 220px;
-    min-width: 0;
+    gap: 12px;
   }
-  .corps {
-    min-width: 0;
+  .picto {
+    width: 46px;
+    height: 46px;
   }
-  .nom {
-    font-weight: 600;
+  h3 {
+    font-size: 18px;
+    letter-spacing: 1.5px;
   }
-  .prix {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 0.9rem;
-    font-size: 0.88rem;
-    color: var(--secondaire);
+  .effet {
+    font: 12px var(--mono);
+    color: #9fb6d1;
+  }
+  .prix p {
+    font: 12px var(--mono);
+    color: #8fb0d3;
+  }
+  .prix b {
+    font: 700 24px var(--mono);
+    color: var(--vif);
+  }
+  .prix .rachat b {
+    font-size: 15px;
+    color: #e8f3ff;
+  }
+  .meta {
+    font: 11px var(--mono);
+    color: #6f88ad;
   }
   .comptoir {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 0.5rem 0.75rem;
+    gap: 8px;
+    margin-top: auto;
   }
-  .saisie {
-    display: inline-flex;
+  .pas {
+    flex: 1;
+    min-width: 0;
+    display: flex;
     align-items: center;
-    gap: 0.4rem;
-    color: var(--secondaire);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(0, 0, 0, 0.4);
   }
-  input {
-    width: 6.2rem;
-    min-height: 40px;
-    padding: 0 0.6rem;
-    border: 1px solid var(--lisere-fort);
-    border-radius: 3px;
-    background: rgba(2, 6, 14, 0.7);
-    color: var(--texte);
-    font: 1rem var(--mono);
+  .pas button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 44px;
+    flex: none;
+    border: 0;
+    background: transparent;
+    color: #e8f3ff;
+    cursor: pointer;
+  }
+  .pas button:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .pas button:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+  .pas input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    color: #e8f3ff;
+    font: 16px var(--mono);
     text-align: right;
+    appearance: textfield;
   }
-  input:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 0;
+  .pas input::-webkit-outer-spin-button,
+  .pas input::-webkit-inner-spin-button {
+    appearance: none;
+  }
+  .unite {
+    padding: 0 6px;
+    font: 12px var(--mono);
+    color: #8fb0d3;
   }
   .tout {
-    align-self: center;
-    padding: 0.5rem 0.1rem;
-    font-size: 0.9rem;
+    height: 44px;
+    padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: transparent;
+    color: #c9dbef;
+    font: 700 11px var(--titre);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
   }
-  .boutons {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.5rem;
+  .cta {
+    height: 44px;
+    border: 1px solid var(--vif);
+    background: var(--vif);
+    color: #0b0b0b;
+    font: 700 13px var(--titre);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: filter 0.15s;
   }
-  @media (max-width: 560px) {
-    .comptoir {
-      flex: 1 1 100%;
-      justify-content: flex-start;
+  .cta:hover:not(:disabled) {
+    filter: brightness(1.12);
+  }
+  .cta.second {
+    background: transparent;
+    color: var(--vif);
+  }
+  .cta:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .manque {
+    margin-top: -4px;
+    font-size: 11px;
+    color: #ffcf7a;
+  }
+
+  @media (max-width: 900px) {
+    .rue {
+      padding: 10px 10px 24px;
+      gap: 18px;
     }
-    .boutons {
-      flex: 1 1 100%;
-      justify-content: flex-start;
+    .hero {
+      min-height: 220px;
+    }
+    .dessus {
+      padding: 12px 16px 18px 22px;
+    }
+    .dessus :global(.retour) {
+      margin-left: -10px;
+    }
+    .catalogue {
+      padding: 14px 10px 0;
+    }
+    .bandeau {
+      padding: 8px 10px;
     }
   }
 </style>

@@ -256,3 +256,8 @@ toutes différentes (D268). Q-C17 : la piste corail de Naesepe est abandonnée.
 | Q-K5 · Mentions légales / RGPD (le jeu garde des adresses email) | rien avant l'ouverture au public (phase 9) ; pour la période entre amis : aucune autre donnée que email + pseudo, pas de traceur |
 | Q-K6 · Dépôt GitHub et image : public ou privé ? | **TRANCHÉ le 03/12 : public** (D515). Pas de jeton pour le VPS, minutes GitHub gratuites ; en échange, rien de sensible dans le dépôt, jamais |
 | Q-K7 · Chiffres provisoires posés par le Code pour que la base soit jouable (J2) — à régler par le Gameplay | dans `code/donnees/*.toml`, marqués PROVISOIRE : **départ** (5 000 TX, 2 humains, 1 baie Gen I, 2 ROBX Gen I, 1 t de charbon, une ligne Gen I offerte dans l’Entrepôt) · **tous les prix de la Métropole** sauf charbon et carburant · **matériaux des améliorations** (lingots dès le niv 2, plaques dès le niv 5, fils dès le niv 10) · **poids** des équipements · noms des minerais et les deux premières recettes · Recycleur automatique · achats immédiats (D520). Un changement de chiffre = modifier le fichier, rien d’autre |
+
+## Q-C18 · Naesepe : 65 départs par Métropole au lieu de 68 (03/12/2026) — choix provisoire
+Avec sa nouvelle structure (petits lacs, D268), la graine 5201 donne 65 départs par Métropole (195 en tout, toujours le même nombre pour les
+trois) ; la graine 5205 n'en donnait que 57. **Choix provisoire** : garder 5201 (195 départs). À refaire avec une autre graine si Jonathan
+tient aux 204 partout.

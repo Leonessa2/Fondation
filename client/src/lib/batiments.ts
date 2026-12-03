@@ -1,0 +1,465 @@
+// Le « portrait » de chaque bâtiment pour la vue Composant : statut, phrase d'état, chiffre clé,
+// jauge. Tout est lu dans la vue calculée par le moteur ; ici on ne fait que choisir les mots.
+
+import textes from '../textes/fr.json';
+import type { Donnees } from '../types/Donnees';
+import type { IdBatiment } from '../types/IdBatiment';
+import type { Piece } from '../types/Piece';
+import type { VueBase } from '../types/VueBase';
+import type { VueBatiment } from '../types/VueBatiment';
+import { nomObjet } from './base.svelte';
+import { cheminBatiment, CHEMIN_METROPOLE } from './ecrans';
+import { duree, mw, nombre, remplir } from './format';
+import type { Sorte } from './interface.svelte';
+
+const t = textes.jeu;
+const freins: Record<string, string> = t.freins;
+
+/** ok = rien à dire · travail = produit · attention / danger = à regarder. */
+export type Statut = 'ok' | 'travail' | 'attention' | 'danger';
+
+/** Couleurs d'un statut (maquette) : pastille, texte, liseré. */
+export const TEINTES: Record<Statut, { point: string; texte: string; bord: string }> = {
+  ok: { point: 'transparent', texte: '#c9dbef', bord: 'rgba(255,255,255,0.08)' },
+  travail: { point: '#43d1ff', texte: '#9fdcff', bord: 'rgba(67,209,255,0.35)' },
+  attention: { point: '#ffb547', texte: '#ffcf7a', bord: 'rgba(255,181,71,0.4)' },
+  danger: { point: '#ff6b6b', texte: '#ff9a9a', bord: 'rgba(255,107,107,0.55)' },
+};
+
+export const ORDRE_FAMILLES = ['essentiel', 'logistique', 'production', 'industrie', 'craft', 'flottes', 'defense'];
+
+export type Portrait = {
+  id: IdBatiment;
+  nom: string;
+  famille: string;
+  niveau: number;
+  etat: number;
+  statut: Statut;
+  /** Phrase d'état sous le nom. */
+  texte: string;
+  /** Grand chiffre de la bannière, et son unité. */
+  chiffre: string;
+  unite: string;
+  /** Jauge d'utilisation, de 0 à 100 (absente si elle n'a pas de sens). */
+  usage: number | null;
+  libelleUsage: string;
+  /** Petite ligne sous le chiffre. */
+  pied: string;
+  fiche: VueBatiment;
+};
+
+function tonnes(kg: number): string {
+  return nombre(kg / 1000, 1);
+}
+
+function debitMachine(valeur: number): string {
+  return nombre(valeur, valeur < 10 && valeur % 1 !== 0 ? 1 : 0);
+}
+
+export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): Portrait {
+  const b = vue.bilan;
+  const c = t.composant;
+  const id = fiche.id;
+  const commun = {
+    id,
+    nom: t.batiments[id].nom,
+    famille: fiche.famille,
+    niveau: fiche.niveau,
+    etat: fiche.etat_pct,
+    fiche,
+  };
+
+  if (id === 'commandement') {
+    const robotsArretes = b.robots_actifs < vue.etat.foreuse.robots.length;
+    return {
+      ...commun,
+      statut: b.cpu_utilise > b.cpu_total ? 'danger' : robotsArretes ? 'attention' : 'ok',
+      texte: remplir(c.commandement_etat, {
+        cpu: `${b.cpu_utilise} / ${b.cpu_total}`,
+        personnel: `${vue.etat.commandement.personnel.length} / ${vue.places.personnel}`,
+      }),
+      chiffre: `${b.cpu_utilise}/${b.cpu_total}`,
+      unite: 'CPU',
+      usage: b.cpu_total > 0 ? (b.cpu_utilise / b.cpu_total) * 100 : 0,
+      libelleUsage: c.cpu_utilise,
+      pied: remplir(c.gpu_pied, { gpu: `${b.gpu_utilise} / ${b.gpu_total}` }),
+    };
+  }
+
+  if (id === 'centrale') {
+    const centrale = vue.etat.centrale;
+    const deficit = b.alimentation < 0.999;
+    const aSec = b.centrale.lignes.some((ligne) => ligne.besoin_combustible && ligne.combustible === null);
+    const reglage = centrale.mode === 'auto' ? c.mode_auto : remplir(c.mode_manuel, { n: centrale.charge_pct });
+    let texte = c.centrale_arret;
+    if (deficit) {
+      texte = remplir(c.centrale_deficit, { net: nombre(b.centrale.net_mw), demande: nombre(b.demande_mw) });
+    } else if (aSec) {
+      texte = c.centrale_a_sec;
+    } else if (b.centrale.combustible_kg_h > 0) {
+      texte = remplir(c.centrale_marche, { kg: nombre(b.centrale.combustible_kg_h) });
+    } else if (b.centrale.net_mw > 0) {
+      texte = c.centrale_origine;
+    }
+    return {
+      ...commun,
+      etat: b.etat_centrale_pct,
+      statut: deficit ? 'danger' : aSec || b.etat_centrale_pct < 90 ? 'attention' : 'ok',
+      texte,
+      chiffre: nombre(b.centrale.net_mw),
+      unite: 'MW',
+      usage: null,
+      libelleUsage: c.production,
+      pied: remplir(c.centrale_pied, { reglage, demande: nombre(b.demande_mw) }),
+    };
+  }
+
+  if (id === 'entrepot') {
+    const part = b.entrepot_capacite_kg > 0 ? b.entrepot_kg / b.entrepot_capacite_kg : 0;
+    const trop = Math.max(0, b.entrepot_kg - b.entrepot_capacite_kg);
+    let texte = c.entrepot_range;
+    if (b.entrepot_bloque) texte = c.entrepot_sature;
+    else if (trop > 0) texte = remplir(c.entrepot_surcharge, { trop: tonnes(trop) });
+    else if (part >= 0.9) texte = c.entrepot_presque;
+    return {
+      ...commun,
+      statut: b.entrepot_bloque ? 'danger' : trop > 0 || part >= 0.9 ? 'attention' : 'ok',
+      texte,
+      chiffre: `${tonnes(b.entrepot_kg)}/${tonnes(b.entrepot_capacite_kg)}`,
+      unite: 'T',
+      usage: part * 100,
+      libelleUsage: c.remplissage,
+      pied: trop > 0 ? remplir(c.entrepot_pied_trop, { trop: tonnes(trop) }) : c.entrepot_pied,
+    };
+  }
+
+  const machine = b.machines[id];
+  if (machine) {
+    const regles = catalogue.production;
+    const pieces = id === 'faconneuse';
+    const unite = pieces ? c.unite_pieces : 'KG/H';
+    const debit = debitMachine(machine.debit_h);
+    let quoi = t.batiments[id].nom;
+    if (id === 'foreuse') {
+      quoi = remplir(c.foreuse_marche, { n: vue.etat.foreuse.robots.length });
+    } else if (id === 'raffinerie') {
+      quoi = remplir(c.raffinerie_marche, { nom: nomObjet(regles.raffinerie.entree) });
+    } else if (id === 'fonderie' || id === 'faconneuse') {
+      const choisie = vue.etat[id].recette;
+      const recette = regles[id].recette.find((r) => r.id === choisie);
+      quoi = recette ? nomObjet(recette.sortie) : c.sans_recette;
+    } else if (id === 'recycleur') {
+      quoi = remplir(c.recycleur_marche, { nom: nomObjet(regles.recycleur.objet) });
+    }
+    const frein = machine.frein;
+    const discret = frein === 'sans_recette' || frein === 'sans_robot';
+    return {
+      ...commun,
+      statut:
+        frein === null
+          ? machine.debit_h > 0
+            ? 'travail'
+            : 'ok'
+          : discret
+            ? 'ok'
+            : frein === 'entrepot_plein' || frein === 'sans_energie'
+              ? 'danger'
+              : 'attention',
+      texte:
+        frein === null
+          ? `${quoi} · ${debit} ${unite.toLowerCase()}`
+          : machine.debit_h > 0
+            ? `${quoi} · ${freins[frein] ?? frein}`
+            : (freins[frein] ?? frein),
+      chiffre: debit,
+      unite,
+      usage: machine.capacite_h > 0 ? (machine.debit_h / machine.capacite_h) * 100 : 0,
+      libelleUsage: id === 'foreuse' ? c.extraction : c.utilisation,
+      pied: frein === null ? c.en_marche : (freins[frein] ?? frein),
+    };
+  }
+
+  // Bâtiments dont le rôle arrive avec les prochains jalons (carte, flottes, craft, combat).
+  return {
+    ...commun,
+    statut: 'ok',
+    texte: remplir(c.autre_etat, { n: fiche.niveau, mw: mw(fiche.consommation_mw) }),
+    chiffre: nombre(fiche.consommation_mw, fiche.consommation_mw % 1 === 0 ? 0 : 1),
+    unite: 'MW',
+    usage: null,
+    libelleUsage: c.consommation,
+    pied: c.role_a_venir,
+  };
+}
+
+export function portraits(vue: VueBase, catalogue: Donnees): Portrait[] {
+  return vue.batiments.map((fiche) => portrait(vue, catalogue, fiche));
+}
+
+export function nomFamille(famille: string): string {
+  const noms: Record<string, string> = t.familles;
+  return noms[famille] ?? famille;
+}
+
+/** Les bâtiments rangés par famille, dans l'ordre de la bannière. */
+export function parFamille(liste: Portrait[]): { famille: string; nom: string; batiments: Portrait[] }[] {
+  return ORDRE_FAMILLES.map((famille) => ({
+    famille,
+    nom: nomFamille(famille),
+    batiments: liste.filter((p) => p.famille === famille),
+  })).filter((groupe) => groupe.batiments.length > 0);
+}
+
+/** Couleur d'un pourcentage d'état (maquette) : bleu, orange, rouge. */
+export function couleurEtat(pct: number): string {
+  return pct >= 90 ? '#43d1ff' : pct >= 60 ? '#ffb547' : '#ff6b6b';
+}
+
+// --- À faire ---------------------------------------------------------------------------------
+
+export type Alerte = { texte: string; grave: boolean; vers: string; action: string };
+
+export function alertes(vue: VueBase): Alerte[] {
+  const b = vue.bilan;
+  const a = t.alertes;
+  const liste: Alerte[] = [];
+  const centrale = cheminBatiment('centrale');
+  const aSec = b.centrale.lignes.some((ligne) => ligne.besoin_combustible && ligne.combustible === null);
+  if (aSec) {
+    liste.push({ texte: a.combustible_vide, grave: true, vers: centrale, action: t.batiments.centrale.nom });
+  } else if (b.autonomie_h !== undefined && b.autonomie_h < 2) {
+    liste.push({
+      texte: remplir(a.combustible_bas, { duree: duree(b.autonomie_h * 3600) }),
+      grave: false,
+      vers: centrale,
+      action: t.batiments.centrale.nom,
+    });
+  }
+  if (b.alimentation < 0.999) {
+    liste.push({
+      texte: remplir(a.energie, {
+        net: nombre(b.centrale.net_mw),
+        demande: nombre(b.demande_mw),
+        part: nombre(b.alimentation * 100),
+      }),
+      grave: true,
+      vers: centrale,
+      action: t.batiments.centrale.nom,
+    });
+  }
+  if (b.entrepot_bloque) {
+    liste.push({ texte: a.entrepot_bloque, grave: true, vers: CHEMIN_METROPOLE, action: a.vendre });
+  } else if (b.entrepot_surcharge_pct > 0) {
+    liste.push({ texte: a.entrepot_surcharge, grave: false, vers: cheminBatiment('entrepot'), action: a.ranger });
+  }
+  if (b.robots_actifs < vue.etat.foreuse.robots.length) {
+    liste.push({
+      texte: a.gpu,
+      grave: false,
+      vers: cheminBatiment('commandement'),
+      action: t.batiments.commandement.nom,
+    });
+  }
+  if (b.etat_base_pct < 60) {
+    liste.push({
+      texte: remplir(a.etat_bas, { pct: nombre(b.etat_base_pct) }),
+      grave: b.etat_base_pct < 50,
+      vers: centrale,
+      action: t.batiments.centrale.nom,
+    });
+  }
+  return liste;
+}
+
+// --- Premiers pas ----------------------------------------------------------------------------
+
+export type Pas = { texte: string; fait: boolean; vers: string; action: string };
+
+/** Les quatre gestes d'une base neuve, cochés d'après l'état de la base. */
+export function premiersPas(vue: VueBase): Pas[] {
+  const etat = vue.etat;
+  const p = t.pas;
+  return [
+    {
+      texte: p.centrale,
+      fait: (etat.batiments.centrale?.niveau ?? 0) >= 1,
+      vers: cheminBatiment('centrale'),
+      action: t.batiments.centrale.nom,
+    },
+    {
+      texte: p.ligne,
+      fait: etat.centrale.lignes.some(
+        (ligne) => (ligne.pompe ?? 0) >= 1 && (ligne.chaudiere ?? 0) >= 1 && (ligne.turbine ?? 0) >= 1,
+      ),
+      vers: cheminBatiment('centrale'),
+      action: t.batiments.centrale.nom,
+    },
+    {
+      texte: p.recette,
+      fait: etat.fonderie.recette !== null,
+      vers: cheminBatiment('fonderie'),
+      action: t.batiments.fonderie.nom,
+    },
+    { texte: p.robot, fait: etat.foreuse.robots.length >= 3, vers: CHEMIN_METROPOLE, action: p.metropole },
+  ];
+}
+
+// --- Emplacements des bâtiments (ROBX, personnel, baies) --------------------------------------
+
+export type Groupe = {
+  generation: number;
+  nombre: number;
+  nom: string;
+  detail: string;
+  /** Vrai : ne peut pas être retiré (les humains du Commandement). */
+  fixe: boolean;
+  alerte?: string;
+};
+
+export type Rangee = {
+  sorte: Sorte;
+  titre: string;
+  aide: string;
+  occupes: number;
+  total: number;
+  groupes: Groupe[];
+};
+
+function grouper(
+  generations: number[],
+  nom: (generation: number) => string,
+  detail: (generation: number) => string,
+  fixe: (generation: number) => boolean,
+): Groupe[] {
+  const comptes = new Map<number, number>();
+  for (const generation of generations) comptes.set(generation, (comptes.get(generation) ?? 0) + 1);
+  return [...comptes.entries()]
+    .sort((x, y) => x[0] - y[0])
+    .map(([generation, n]) => ({
+      generation,
+      nombre: n,
+      nom: nom(generation),
+      detail: detail(generation),
+      fixe: fixe(generation),
+    }));
+}
+
+/** Ce qu'apporte un objet posé : « 25 kg/h · 1 GPU · 3 MW », « +4 CPU »… */
+export function apport(catalogue: Donnees, sorte: Sorte, generation: number): string {
+  const regles = catalogue.production;
+  const p = t.production;
+  if (sorte === 'robots') {
+    const robx = regles.foreuse.robx[generation - 1];
+    return robx ? remplir(p.robot_fiche, { kg: nombre(robx.kg_h), gpu: robx.gpu, mw: nombre(robx.mw) }) : '';
+  }
+  if (sorte === 'baies') {
+    return `${remplir(p.donne_gpu, { n: regles.commandement.baie_gpu[generation - 1] ?? 0 })} · ${mw(regles.commandement.baie_mw)}`;
+  }
+  const cpu = generation === 0 ? regles.commandement.humain_cpu : (regles.commandement.androide_cpu[generation - 1] ?? 0);
+  return remplir(p.donne_cpu, { n: cpu });
+}
+
+/** La racine d'objet d'une sorte d'emplacement : « robx », « baie », « androide ». */
+export const RACINE: Record<Sorte, string> = { robots: 'robx', baies: 'baie', personnel: 'androide' };
+
+export function nomPose(sorte: Sorte, generation: number): string {
+  if (sorte === 'personnel' && generation === 0) return nomObjet('humain');
+  return nomObjet(`${RACINE[sorte]}_${generation}`);
+}
+
+export function rangees(vue: VueBase, catalogue: Donnees, id: IdBatiment): Rangee[] {
+  const p = t.production;
+  if (id === 'foreuse') {
+    const robots = vue.etat.foreuse.robots;
+    const groupes = grouper(
+      robots,
+      (g) => nomPose('robots', g),
+      (g) => apport(catalogue, 'robots', g),
+      () => false,
+    );
+    const arretes = robots.length - vue.bilan.robots_actifs;
+    if (arretes > 0 && groupes.length > 0) {
+      groupes[groupes.length - 1].alerte = remplir(p.robots_arretes, { n: arretes });
+    }
+    return [
+      {
+        sorte: 'robots',
+        titre: p.robots,
+        aide: p.robots_aide,
+        occupes: robots.length,
+        total: vue.places.robots,
+        groupes,
+      },
+    ];
+  }
+  if (id === 'commandement') {
+    const personnel = vue.etat.commandement.personnel;
+    const baies = vue.etat.commandement.baies;
+    return [
+      {
+        sorte: 'personnel',
+        titre: p.personnel,
+        aide: p.cpu_aide,
+        occupes: personnel.length,
+        total: vue.places.personnel,
+        groupes: grouper(
+          personnel,
+          (g) => nomPose('personnel', g),
+          (g) => apport(catalogue, 'personnel', g),
+          (g) => g === 0,
+        ),
+      },
+      {
+        sorte: 'baies',
+        titre: p.baies,
+        aide: p.gpu_aide,
+        occupes: baies.length,
+        total: vue.places.baies,
+        groupes: grouper(
+          baies,
+          (g) => nomPose('baies', g),
+          (g) => apport(catalogue, 'baies', g),
+          () => false,
+        ),
+      },
+    ];
+  }
+  return [];
+}
+
+/** Le bâtiment où se pose une catégorie d'objet (aucun : il reste à l'Entrepôt). */
+export function destination(categorie: string): IdBatiment | null {
+  if (categorie === 'robot') return 'foreuse';
+  if (categorie === 'baie' || categorie === 'personnel') return 'commandement';
+  if (categorie === 'combustible' || categorie === 'equipement' || categorie === 'outil') return 'centrale';
+  return null;
+}
+
+// --- Ce que fait un objet ---------------------------------------------------------------------
+
+/** La sorte d'emplacement d'un objet « robx_2 », « baie_1 », « androide_3 » (aucune sinon). */
+export function sorteDe(objet: string): { sorte: Sorte; generation: number } | null {
+  const trouve = /^(robx|baie|androide)_(\d)$/.exec(objet);
+  if (!trouve) return null;
+  const sorte = (Object.keys(RACINE) as Sorte[]).find((cle) => RACINE[cle] === trouve[1]);
+  return sorte ? { sorte, generation: Number(trouve[2]) } : null;
+}
+
+/** Capacité d'un équipement de Centrale : « 50 m³/h · 2 MW », « 40 t/h »… */
+export function capacitePiece(catalogue: Donnees, piece: Piece, generation: number): string {
+  const g = catalogue.centrale.generation[generation];
+  if (!g) return '';
+  if (piece === 'pompe') return `${nombre(g.pompe_m3h)} m³/h · ${mw(g.pompe_mw)}`;
+  if (piece === 'chaudiere') return `${nombre(g.chaudiere_th)} t/h`;
+  return `${nombre(g.turbine_th)} t/h · ${nombre(g.mw_par_th, 1)} MW/t`;
+}
+
+/** Ce que fait un objet, en une ligne chiffrée (vide s'il n'y a rien de chiffré à dire). */
+export function effetObjet(catalogue: Donnees, objet: string): string {
+  const place = sorteDe(objet);
+  if (place) return apport(catalogue, place.sorte, place.generation);
+  const piece = /^(pompe|chaudiere|turbine)_(\d)$/.exec(objet);
+  if (piece) return capacitePiece(catalogue, piece[1] as Piece, Number(piece[2]));
+  const outils: Record<string, string> = t.outils;
+  return outils[objet] ?? '';
+}

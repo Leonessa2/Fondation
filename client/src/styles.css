@@ -190,128 +190,198 @@ a:hover {
   }
 }
 
-/* --- Écrans de jeu ------------------------------------------------------------------------ */
+/* --- Jeu : primitives de la maquette (tout ce qui vit dans le cadre .fd) -------------------- */
 
-.bouton.petit {
-  min-height: 40px;
-  padding: 0 0.95rem;
-  font-size: 0.86rem;
-  letter-spacing: 0.1em;
+.fd {
+  font: 400 14px/1.45 var(--corps);
+  color: #c9dbef;
 }
-.bouton.danger {
-  border-color: var(--danger);
-  background: transparent;
-  color: var(--danger);
-}
-.bouton.danger:hover {
-  background: rgba(255, 95, 95, 0.12);
-  box-shadow: none;
-}
-/* Un bouton grisé parce que l'action est impossible (et non parce qu'on attend le serveur). */
-.bouton.bloque:disabled {
-  cursor: not-allowed;
-  border-color: var(--lisere-fort);
-  background: transparent;
-  color: var(--secondaire);
-  opacity: 1;
-}
-
-/* Bouton carré qui ne porte qu'un pictogramme. */
-.bouton-icone {
-  display: inline-grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  padding: 0;
-  border: 1px solid var(--lisere);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--secondaire);
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    color 0.15s;
-}
-.bouton-icone:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.bouton-icone:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-/* Étiquette d'état compacte. */
-.puce {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.12rem 0.5rem;
-  border: 1px solid var(--lisere-fort);
-  color: var(--secondaire);
-  font: 600 0.74rem var(--titre);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.puce.ok {
-  border-color: rgba(95, 224, 160, 0.5);
-  color: var(--ok);
-}
-.puce.attention {
-  border-color: rgba(255, 181, 71, 0.5);
-  color: var(--attention);
-}
-.puce.danger {
-  border-color: rgba(255, 95, 95, 0.55);
-  color: var(--danger);
-}
-
-.ton-ok {
-  color: var(--ok);
-}
-.ton-attention {
-  color: var(--attention);
-}
-.ton-danger {
-  color: var(--danger);
-}
-
-/* Grille de blocs qui se replie toute seule sur une colonne. */
-.grille {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
-  gap: 1rem;
-  align-items: start;
-}
-
-/* Suite de petites mesures « libellé + valeur ». */
-.mesures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
-  gap: 0.75rem 1rem;
+.fd h1,
+.fd h2,
+.fd h3,
+.fd h4 {
   margin: 0;
+  font-family: var(--titre);
+  font-weight: 700;
+  color: #e8f3ff;
+  text-transform: uppercase;
 }
-.mesures div {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
+.fd ul,
+.fd ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fd button {
+  font-family: inherit;
+}
+.fd a:hover {
+  text-decoration: none;
+}
+.fd img {
+  display: block;
+}
+
+/* Petit titre en capitales espacées. */
+.fd .lab {
+  font: 600 10px var(--titre);
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: #8fb0d3;
+}
+.fd .note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #8fb0d3;
+}
+.fd .ok {
+  color: #5fe0a0;
+}
+.fd .wa {
+  color: #ffcf7a;
+}
+.fd .ba {
+  color: #ff9a9a;
+}
+.fd .bleu {
+  color: #9fdcff;
+}
+
+/* Panneau et son en-tête. */
+.fd .panel {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(120, 190, 255, 0.14);
   min-width: 0;
 }
-.mesures dt {
-  color: var(--secondaire);
-  font: 600 0.72rem var(--titre);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+.fd .ph {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-bottom: 1px solid rgba(120, 190, 255, 0.1);
 }
-.mesures dd {
-  margin: 0;
-  font-family: var(--mono);
-  font-size: 1rem;
+.fd .ph h3 {
+  font-size: 13px;
+  letter-spacing: 3px;
+}
+.fd .ph .suite {
+  margin-left: auto;
+  font: 12px var(--mono);
+  color: #8fb0d3;
+  text-align: right;
+}
+.fd .pb {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px 14px;
 }
 
-.aide {
-  color: var(--secondaire);
-  font-size: 0.88rem;
+/* Boutons. */
+.fd .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid #43d1ff;
+  border-radius: 0;
+  background: rgba(8, 30, 48, 0.92);
+  color: #e8f3ff;
+  font: 700 12px var(--titre);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.fd .btn:hover:not(:disabled) {
+  background: rgba(67, 209, 255, 0.2);
+  box-shadow: 0 0 14px rgba(67, 209, 255, 0.25);
+}
+.fd .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.fd .btn.sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+.fd .btn.ghost {
+  background: transparent;
+  border-color: rgba(120, 190, 255, 0.3);
+  color: #9fb6d1;
+}
+.fd .btn.warn {
+  border-color: #ffb547;
+  background: rgba(48, 30, 8, 0.9);
+  color: #ffcf7a;
+}
+.fd .btn.warn:hover:not(:disabled) {
+  background: rgba(255, 181, 71, 0.2);
+  box-shadow: none;
+}
+.fd .btn.plein {
+  background: #43d1ff;
+  color: #03101c;
+}
+.fd .btn.plein:hover:not(:disabled) {
+  background: #7be0ff;
+}
+.fd .btn.bloc {
+  width: 100%;
+}
+
+/* Liste « libellé · valeur ». */
+.fd dl.kvl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 12px;
+}
+.fd dl.kvl dt {
+  color: #8fb0d3;
+}
+.fd dl.kvl dd {
+  margin: 0;
+  font: 13px var(--mono);
+  color: #e8f3ff;
+  text-align: right;
+}
+
+/* Barre fine (état, utilisation). */
+.fd .fil {
+  display: block;
+  height: 6px;
+  background: rgba(120, 190, 255, 0.12);
+  overflow: hidden;
+}
+.fd .fil > span {
+  display: block;
+  height: 100%;
+  max-width: 100%;
+  transition: width 0.4s;
+}
+
+/* Case à pictogramme (objet, équipement). */
+.fd .picto {
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: radial-gradient(circle at 50% 40%, rgba(120, 190, 255, 0.14), rgba(2, 6, 14, 0.7) 75%);
+  border: 1px solid rgba(120, 190, 255, 0.16);
+}
+
+/* Sur téléphone : des cibles assez grandes pour le doigt. */
+.fd.etroit .btn {
+  height: 40px;
+}
+.fd.etroit .btn.sm {
+  height: 36px;
 }

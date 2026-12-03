@@ -17,6 +17,8 @@ import { nombre, poids } from './format';
 import { chargerMoteur, type Moteur } from './moteur';
 
 export type Avis = { genre: 'erreur' | 'succes'; texte: string };
+/** Une ligne du journal de la session (Canal Radio, filtre Base). */
+export type Message = { instant: number; genre: Avis['genre']; texte: string };
 
 export const jeu = $state<{
   /** `charge` = en cours, `pret` = jouable, `panne` = impossible d'ouvrir la base. */
@@ -28,6 +30,10 @@ export const jeu = $state<{
   /** Vrai pendant qu'une action attend la réponse du serveur. */
   occupe: boolean;
   avis: Avis | null;
+  /** Ce qui s'est passé depuis l'ouverture de la page, du plus récent au plus ancien. */
+  journal: Message[];
+  /** Messages du journal pas encore lus (Canal Radio replié). */
+  non_lus: number;
 }>({
   phase: 'charge',
   nom: '',
@@ -36,6 +42,8 @@ export const jeu = $state<{
   catalogue: null,
   occupe: false,
   avis: null,
+  journal: [],
+  non_lus: 0,
 });
 
 let moteur: Moteur | null = null;
@@ -87,6 +95,8 @@ export function fermerBase(): void {
 
 function annoncer(avis: Avis): void {
   jeu.avis = avis;
+  jeu.journal = [{ instant: maintenant(), ...avis }, ...jeu.journal].slice(0, 60);
+  jeu.non_lus += 1;
   clearTimeout(avisMinuteur);
   avisMinuteur = setTimeout(() => (jeu.avis = null), 6000);
 }

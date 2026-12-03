@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { ecranDe } from './lib/ecrans';
+  import { lieuDe } from './lib/ecrans';
   import { ouvrirSession, route, session } from './lib/etat.svelte';
   import Lien from './lib/Lien.svelte';
   import Accueil from './pages/Accueil.svelte';
@@ -18,8 +18,8 @@
   });
 
   const chemin = $derived(route.chemin.replace(/\/+$/, '') || '/');
-  /** L’écran de jeu demandé, si le joueur est connecté et que l’adresse en est un. */
-  const ecran = $derived(session.moi ? ecranDe(chemin) : null);
+  /** Le lieu du jeu demandé, si le joueur est connecté et que l’adresse en est un. */
+  const lieu = $derived(session.moi ? lieuDe(chemin) : null);
   const pastille = $derived(
     session.infos?.environnement === 'test'
       ? textes.commun.serveur_test
@@ -29,49 +29,51 @@
   );
 </script>
 
-<div class="ciel" aria-hidden="true">
-  <div class="etoiles"></div>
-  <div class="planete"></div>
-</div>
+{#if session.prete && session.moi && lieu !== null}
+  <Jeu moi={session.moi} {lieu} />
+{:else}
+  <div class="ciel" aria-hidden="true">
+    <div class="etoiles"></div>
+    <div class="planete"></div>
+  </div>
 
-<div class="coque">
-  <header>
-    <Lien vers="/" classe="marque">
-      <svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true">
-        <path d="M32 6 55 19v26L32 58 9 45V19z" fill="none" stroke="currentColor" stroke-width="3" />
-        <path d="M24 44V21h17v5H30v5h9v5h-9v8z" fill="currentColor" />
-      </svg>
-      <span>{textes.commun.nom}</span>
-    </Lien>
-    {#if pastille}<span class="pastille">{pastille}</span>{/if}
-  </header>
+  <div class="coque">
+    <header>
+      <Lien vers="/" classe="marque">
+        <svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true">
+          <path d="M32 6 55 19v26L32 58 9 45V19z" fill="none" stroke="currentColor" stroke-width="3" />
+          <path d="M24 44V21h17v5H30v5h9v5h-9v8z" fill="currentColor" />
+        </svg>
+        <span>{textes.commun.nom}</span>
+      </Lien>
+      {#if pastille}<span class="pastille">{pastille}</span>{/if}
+    </header>
 
-  <main class:jeu={ecran !== null}>
-    {#if !session.prete}
-      <p class="etiquette attente" role="status">{textes.commun.chargement}</p>
-    {:else if session.moi && ecran !== null}
-      <Jeu moi={session.moi} {ecran} />
-    {:else if chemin === '/'}
-      <Accueil />
-    {:else if chemin === '/inscription'}
-      <Inscription />
-    {:else if chemin === '/connexion'}
-      <Connexion />
-    {:else if chemin === '/confirmer'}
-      <Confirmer />
-    {:else if chemin === '/mot-de-passe-oublie'}
-      <MotDePasseOublie />
-    {:else if chemin === '/nouveau-mot-de-passe'}
-      <NouveauMotDePasse />
-    {:else}
-      <Introuvable />
-    {/if}
-  </main>
+    <main>
+      {#if !session.prete}
+        <p class="etiquette attente" role="status">{textes.commun.chargement}</p>
+      {:else if chemin === '/'}
+        <Accueil />
+      {:else if chemin === '/inscription'}
+        <Inscription />
+      {:else if chemin === '/connexion'}
+        <Connexion />
+      {:else if chemin === '/confirmer'}
+        <Confirmer />
+      {:else if chemin === '/mot-de-passe-oublie'}
+        <MotDePasseOublie />
+      {:else if chemin === '/nouveau-mot-de-passe'}
+        <NouveauMotDePasse />
+      {:else}
+        <Introuvable />
+      {/if}
+    </main>
 
-  <footer class="discret mono">
-    {#if session.infos}v {session.infos.version}{/if}
-  </footer>
-</div>
+    <footer class="discret mono">
+      {#if session.infos}v {session.infos.version}{/if}
+    </footer>
+  </div>
+{/if}
 
 <style>
   /* Décor : ciel étoilé et limbe d'une planète, entièrement en CSS (aucune image à charger). */
@@ -159,12 +161,6 @@
     align-items: center;
     justify-content: center;
     padding: clamp(1.25rem, 5vw, 3rem) clamp(0.9rem, 4vw, 2.5rem);
-  }
-  /* En jeu : contenu large, calé en haut. */
-  main.jeu {
-    align-items: stretch;
-    justify-content: flex-start;
-    padding-top: clamp(0.9rem, 2.5vw, 1.5rem);
   }
   .attente {
     animation: pouls 1.4s ease-in-out infinite;

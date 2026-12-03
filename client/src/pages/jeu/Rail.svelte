@@ -1,0 +1,185 @@
+<script lang="ts">
+  // Le rail de gauche (maquette NavRail) : les lieux du joueur, puis les quatre vues.
+  import { jeu } from '../../lib/base.svelte';
+  import { CHEMIN_CAPITALE, CHEMIN_METROPOLE, CHEMIN_RESUME, type Lieu } from '../../lib/ecrans';
+  import Icone from '../../lib/Icone.svelte';
+  import { SIGNES, VUES } from '../../lib/icones';
+  import { IMAGES } from '../../lib/images';
+  import Lien from '../../lib/Lien.svelte';
+  import textes from '../../textes/fr.json';
+
+  let { lieu }: { lieu: Lieu } = $props();
+
+  const t = textes.jeu.cadre;
+  const A_VENIR = ['espace', 'planete', 'lieu'] as const;
+</script>
+
+<nav class="rail" aria-label={t.lieux}>
+  <div class="lieux">
+    <Lien vers={CHEMIN_RESUME} classe={lieu.vue === 'composant' ? 'vignette actif' : 'vignette'}>
+      <img src={IMAGES.base} alt="" />
+      <span class="bandeau">{t.base}</span>
+      <span class="hors-ecran">{jeu.nom}</span>
+    </Lien>
+    <span class="verrou" title={t.flotte_verrou}>
+      <Icone trace={SIGNES.cadenas} taille={18} />
+      <span class="hors-ecran">{t.flotte_verrou}</span>
+    </span>
+
+    <span class="vide"></span>
+    <span class="trait"></span>
+
+    <Lien vers={CHEMIN_METROPOLE} classe={lieu.vue === 'metropole' ? 'vignette actif' : 'vignette'}>
+      <img src={IMAGES.metropole} alt="" />
+      <span class="bandeau">{t.metro}</span>
+    </Lien>
+    <Lien vers={CHEMIN_CAPITALE} classe={lieu.vue === 'capitale' ? 'vignette or actif' : 'vignette or'}>
+      <img src={IMAGES.capitale} alt="" />
+      <span class="bandeau">{t.capitale}</span>
+    </Lien>
+  </div>
+
+  <div class="vues">
+    {#each A_VENIR as vue (vue)}
+      <span class="vue fermee" title="{t.vues[vue]} · {t.bientot}">
+        <Icone trace={VUES[vue]} taille={20} />
+        <span class="hors-ecran">{t.vues[vue]} ({t.bientot})</span>
+      </span>
+    {/each}
+    <Lien vers={CHEMIN_RESUME} classe={lieu.vue === 'composant' ? 'vue active' : 'vue'}>
+      <Icone trace={VUES.composant} taille={20} />
+      <span class="hors-ecran">{t.vues.composant}</span>
+    </Lien>
+  </div>
+</nav>
+
+<style>
+  .rail {
+    position: relative;
+    z-index: 5;
+    flex: none;
+    display: flex;
+    width: 112px;
+  }
+  .hors-ecran {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Colonne des lieux : la base, les flottes (plus tard), la Métropole, la Capitale. */
+  .lieux {
+    width: 66px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 0;
+    background: rgba(4, 10, 22, 0.55);
+    backdrop-filter: blur(14px);
+    border-right: 1px solid rgba(120, 190, 255, 0.1);
+  }
+  .lieux :global(.vignette) {
+    position: relative;
+    display: block;
+    width: 52px;
+    height: 52px;
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    overflow: hidden;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+  .lieux :global(.vignette img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(0.85) brightness(0.85);
+  }
+  .lieux :global(.vignette:hover),
+  .lieux :global(.vignette.actif) {
+    border-color: #43d1ff;
+    box-shadow: 0 0 14px rgba(67, 209, 255, 0.3);
+  }
+  .lieux :global(.vignette.actif)::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #43d1ff;
+    z-index: 1;
+  }
+  .lieux :global(.vignette.or:hover),
+  .lieux :global(.vignette.or.actif) {
+    border-color: #f0b429;
+    box-shadow: 0 0 14px rgba(240, 180, 41, 0.3);
+  }
+  .lieux :global(.vignette.or.actif)::before {
+    background: #f0b429;
+  }
+  .lieux :global(.vignette.or .bandeau) {
+    color: #f0b429;
+  }
+  .bandeau {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 1px 0;
+    background: rgba(2, 6, 14, 0.85);
+    color: #e8f3ff;
+    font: 700 9px var(--titre);
+    letter-spacing: 0.5px;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .verrou {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border: 1px dashed rgba(120, 190, 255, 0.22);
+    color: #5c7a9c;
+  }
+  .vide {
+    flex: 1;
+  }
+  .trait {
+    width: 36px;
+    height: 1px;
+    background: rgba(120, 190, 255, 0.2);
+  }
+
+  /* Colonne des vues. */
+  .vues {
+    width: 46px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .vues :global(.vue) {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(120, 190, 255, 0.18);
+    background: rgba(4, 10, 22, 0.6);
+    color: #8fb0d3;
+  }
+  .vues :global(.vue.active) {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.14);
+    color: #43d1ff;
+  }
+  .vue.fermee {
+    opacity: 0.4;
+  }
+</style>
