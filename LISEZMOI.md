@@ -55,6 +55,11 @@ dans le journal du conteneur `jeu`.
 
 ## Travailler sur le code
 
+Rust n'a pas besoin d'être installé sur le PC : `sh outils/atelier.sh` (Git Bash, Docker Desktop lancé)
+crée deux conteneurs, `fondation-dev` (Rust + outils, le dépôt monté sur `/code`) et `fondation-pg`
+(PostgreSQL de test). Les commandes ci-dessous se lancent alors par `docker exec fondation-dev sh -c "…"`.
+
+- Avant chaque envoi : `cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`.
 - Tests : `cargo test --workspace` (il faut `DATABASE_URL` vers un PostgreSQL de test).
 - Les types TypeScript de l'API (`client/src/types/`) sont **générés** par `cargo test` : ne pas les
   modifier à la main ; les envoyer avec le reste.

@@ -254,3 +254,4 @@ toutes différentes (D268). Q-C17 : la piste corail de Naesepe est abandonnée.
 | Q-K3 · Adresse d'expédition des mails | `fondation@digitalcollectible.net`, nom affiché « Fondation » (D512) |
 | Q-K4 · Offre GitHub du compte Leonessa2 (minutes de construction par mois) | on suppose l'offre gratuite (2 000 min / mois) ; à surveiller dans GitHub → Settings → Billing (D506) |
 | Q-K5 · Mentions légales / RGPD (le jeu garde des adresses email) | rien avant l'ouverture au public (phase 9) ; pour la période entre amis : aucune autre donnée que email + pseudo, pas de traceur |
+| Q-K6 · Dépôt GitHub et image : public ou privé ? (aujourd'hui publics, prévus privés — D514) | **privé** : les règles et décisions du jeu ne sont pas à montrer avant l'ouverture ; coût : un jeton de lecture pour le VPS et des minutes GitHub comptées |

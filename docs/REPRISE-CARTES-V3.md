@@ -4,18 +4,16 @@ _Écrit le 03/12/2026 à 13 h 30, à la demande de Jonathan (« on va faire ça 
 À lire après REPRISE.md et docs/ORGANISATION.md. Décisions : DECISIONS.md, D150 à D218 (cette conversation continue à D219, jusqu'à D259 ; la plage D300–D399
 appartient à la conversation Gameplay). Mode d'emploi détaillé de l'outil : maquettes/outils/carte/v3/LISEZMOI.md.
 
-## 0. Mise à jour du 03/12/2026, 16 h 30 (D219) — tout est prêt, il ne manque que le go de publication
-- L'avis de Jonathan sur Aliare et Celean n'est pas arrivé (son message avait gardé le texte à remplir) : les aperçus D218 sont gardés tels quels.
-- **Tuiles K42 faites** : Aliare et Celean, 4 saisons sans marée, 128 tuiles par planète. Sauvegarde : `maquettes/cartes_concepts/v3/tuiles/<planète>_k42_<saison>_0.zip`.
-- **Planches faites** : `maquettes/outils/carte/v3/atelier/project/CarteAliareV3.dc.html` et `CarteCeleanV3.dc.html` (modèle commun
-  `atelier/CartePlaneteV3.tpl.dc.html`, script `build6.py`, `PLANET=aliare python3 build6.py`). Vues dans le visionneur : s'affichent, aucune erreur.
-- Le canevas a changé depuis le 02/12 : version en ligne lue le 03/12 = **1796289697-3e5c** (la relire juste avant de publier).
-  Ajout des deux planches dans canvas.json : `atelier/canevas_ajout_aliare_celean.py <canvas lu> <canvas à envoyer>` (sous Teide, x = 6 080, y = 1 080 / 2 160).
-- **Pour publier, après le go** : 1) si l'espace en ligne a été vidé, remettre l'outil (§3) et dézipper les tuiles dans `out5_<planète>/k42/<saison>_0/` ;
-  2) créer les aperçus légers (`build6.py` les écrit dans `out5_<planète>/thumb/`) ; 3) envoyer au canevas, par planète, 8 aperçus légers + 8 images
-  de base + 128 tuiles (upload_asset, 10 par appel) ; 4) écrire `atelier/assets_<planète>_v3.json` (même forme que celui de Teide : thumb, base,
-  k42 rangée par rangée) ; 5) `PLANET=<planète> python3 build6.py` ; 6) publier les deux planches + canvas.json (mode patch, base_version) ;
-  7) Jonathan vérifie à l'écran.
+## 0. Mise à jour du 03/12/2026, 16 h 45 (D219) — Aliare et Celean publiées
+- **Publié** (go de Jonathan, 16 h 35) dans l'atelier : planches « Carte d'Aliare v3 » et « Carte de Celean v3 », sous Teide (x = 6 080 ; y = 1 080 et 2 160).
+  Version du canevas : **1796312707-ee79**. 288 images envoyées ; adresses dans `maquettes/outils/carte/v3/atelier/assets_<planète>_v3.json`
+  (vérifiées une à une par leur empreinte). Copie locale : `maquettes/atelier/project/` (ancien canvas.json dans `_corbeille/avant_aliare_celean_v3_0312`).
+- **À vérifier à l'écran par Jonathan** : PC et mobile, saisons, marée, départs, zoom K42 net sans marée, pincement.
+- L'avis de Jonathan sur les retouches D218 n'est toujours pas arrivé (aperçus gardés tels quels).
+- Tuiles K42 sauvegardées : `maquettes/cartes_concepts/v3/tuiles/<planète>_k42_<saison>_0.zip`. Modèle commun des planches : `atelier/CartePlaneteV3.tpl.dc.html`
+  + `build6.py` (`PLANET=aliare python3 build6.py`). Pour republier une planche après retouche : build6.py puis publier le seul fichier `project/Carte<Planète>V3.dc.html`.
+- Prochaines étapes (pas commencées) : tuiles K42 avec marée ; Vue Planète PC / mobile sur les cartes v3 ; dangers sur la grande carte ; règle sol-air D150 ;
+  Q-C10, Q-C13, Q-C16, détour ×3,4 d'Aliare (D216).
 
 ## 1. Où on en est
 - **Teide v3** : publiée dans l'atelier (planche « Carte de Teide v3 », D210) et **figée** (D212). Jonathan n'a pas encore dit s'il l'a contrôlée

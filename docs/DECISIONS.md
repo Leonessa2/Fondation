@@ -5,7 +5,7 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 ## Index par thème (à relire avant de toucher un écran)
 | Thème | Décisions |
 |---|---|
-| Technique, organisation | D1, D2, D4 à D9, D324, D500 à D513 (plage D500–D599 : conversation Code) |
+| Technique, organisation | D1, D2, D4 à D9, D324, D500 à D514 (plage D500–D599 : conversation Code) |
 | Univers, noms, serveurs | D10, D11, D12, D15, D16, D19, D45, D114, D115 |
 | Économie | D3, D13, D21, D28, D63, D64, D300 à D323 |
 | Histoire, progression, rythme | D16, D34, D39, D47, D49 |
@@ -1373,7 +1373,8 @@ n'est pas arrivé : les aperçus sont gardés tels quels. Tuiles du zoom K42 cal
 même découpage que Teide ; environ 1 h 35 par planète), sauvegardées en zip par saison (`cartes_concepts/v3/tuiles/<planète>_k42_<saison>_0.zip`).
 Planches « Carte d'Aliare v3 » et « Carte de Celean v3 » faites à partir d'un modèle commun (`atelier/CartePlaneteV3.tpl.dc.html` + `build6.py` :
 titre, mots des saisons et couleur des ruches lus dans planet.py) ; la planche de Teide publiée n'est pas touchée. Place prévue dans l'atelier :
-sous Teide (x = 6 080 ; y = 1 080 et 2 160). Vues dans le visionneur sans erreur. Publication (288 images à envoyer au canevas) : après le go de Jonathan.
+sous Teide (x = 6 080 ; y = 1 080 et 2 160). Vues dans le visionneur sans erreur. **Publiées le 03/12 à 16 h 45 (go de Jonathan, version 1796312707-ee79)** : 288 images envoyées au canevas,
+adresses dans `atelier/assets_<planète>_v3.json`. À vérifier à l'écran par Jonathan (PC et mobile).
 
 **D300 · 03/12/2026 · Cahier des charges des bâtiments de Jonathan transformé en fiches chiffrées** (docs/GAMEPLAY-BATIMENTS.md →
 BIBLE §5.4 et §8.7). Toutes les valeurs sont des **premières propositions** : on les règle au banc d'essai, puis en jeu.
@@ -1617,3 +1618,11 @@ le lien de confirmation dans son journal au lieu d'envoyer le mail : on peut dé
 **D513 · 03/12/2026 · Adresse de test proposée : `fondation-test.digitalcollectible.net`** (choix provisoire, Q-K1), dans la série des
 sous-domaines existants. Variables à poser dans Coolify : `DATABASE_URL`, `PUBLIC_URL`, `ENVIRONNEMENT`, `BREVO_API_KEY`, `MAIL_EXPEDITEUR`,
 `CODE_INVITATION` (facultatif). Secrets GitHub : `COOLIFY_WEBHOOK_TEST`, `COOLIFY_TOKEN`.
+
+**D514 · 03/12/2026 · Constat : le dépôt GitHub et l'image sont publics, alors que les documents les prévoient privés.** Vu après le premier
+envoi (le dépôt avait été créé public ; l'image publiée par GitHub Actions hérite de ce réglage). Tout le monde peut donc lire le code et la
+copie de `docs/` (BIBLE, DECISIONS…). Vérifié : aucun secret, aucune clé, aucune adresse personnelle dans le dépôt. Conséquences des deux
+choix : **privé** (conseillé, c'est ce que prévoient D324 et le BRIEF) = le VPS a besoin d'un jeton de lecture pour télécharger l'image, et les
+minutes GitHub Actions sont comptées (environ 9 min par construction) ; **public** = minutes gratuites et pas de jeton, mais règles du jeu,
+décisions et code visibles de tous. Le passage en privé se fait à deux endroits (le dépôt, puis le paquet `fondation`). Décision à prendre
+par Jonathan : Q-K6. En attendant, plus rien n'est envoyé sur GitHub.
