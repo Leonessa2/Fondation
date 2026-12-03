@@ -252,6 +252,6 @@ toutes différentes (D268). Q-C17 : la piste corail de Naesepe est abandonnée.
 | Q-K1 · Nom de l'adresse de test | `fondation-test.digitalcollectible.net` (D513) |
 | Q-K2 · Inscription libre ou sur invitation pendant la période « entre amis » ? | code d'invitation prêt mais **éteint** tant que `CODE_INVITATION` n'est pas posé dans Coolify ; conseillé sur l'adresse de test dès qu'elle est publique (D509) |
 | Q-K3 · Adresse d'expédition des mails | `fondation@digitalcollectible.net`, nom affiché « Fondation » (D512) |
-| Q-K4 · Offre GitHub du compte Leonessa2 (minutes de construction par mois) | on suppose l'offre gratuite (2 000 min / mois) ; à surveiller dans GitHub → Settings → Billing (D506) |
+| Q-K4 · Offre GitHub du compte Leonessa2 (minutes de construction par mois) | sans objet tant que le dépôt est public : les minutes y sont gratuites (D515). À rouvrir seulement si le dépôt passe un jour en privé (D506) |
 | Q-K5 · Mentions légales / RGPD (le jeu garde des adresses email) | rien avant l'ouverture au public (phase 9) ; pour la période entre amis : aucune autre donnée que email + pseudo, pas de traceur |
-| Q-K6 · Dépôt GitHub et image : public ou privé ? (aujourd'hui publics, prévus privés — D514) | **privé** : les règles et décisions du jeu ne sont pas à montrer avant l'ouverture ; coût : un jeton de lecture pour le VPS et des minutes GitHub comptées |
+| Q-K6 · Dépôt GitHub et image : public ou privé ? | **TRANCHÉ le 03/12 : public** (D515). Pas de jeton pour le VPS, minutes GitHub gratuites ; en échange, rien de sensible dans le dépôt, jamais |

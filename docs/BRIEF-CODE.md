@@ -28,7 +28,7 @@ _Écrit par la conversation Gameplay le 03/12/2026. À lire après REPRISE.md et
 - **J4** : ouverture aux amis (adresse définitive, sauvegardes quotidiennes, page de suivi).
 
 ## Dépendances
-- Dépôt privé **Leonessa2/Fondation** (Jonathan le crée ou l'autorise ; aucun jeton dans les fichiers ou le chat).
+- Dépôt **public** **Leonessa2/Fondation** (D515 : tout ce qui y est envoyé est lisible par tous ; aucun jeton, secret ou détail d'accès dans les fichiers ou le chat).
 - Adresses : **fondation.digitalcollectible.net** (définitive) et une adresse de test : DNS et Coolify appartiennent au projet
   « Serveur & domaines » du réseau VeVe → lui déposer un MESSAGE dans D:\Programme\Claude\Projects\LaPoste.
 - Le MCP Coolify est disponible pour lire l'état du VPS ; rien ne redémarre ni ne se déploie sans le go de Jonathan.

@@ -16,7 +16,7 @@ _Écrit par la conversation Gameplay le 03/12/2026 (D324). C'est le plan que sui
    512 Mo, image Docker < 60 Mo, réponse d'une action < 50 ms.
 7. **Aucun secret dans le dépôt ni dans le chat** : Jonathan pose lui-même les clés dans Coolify et dans les secrets GitHub.
 
-## 1. Le dépôt `Leonessa2/Fondation` (privé)
+## 1. Le dépôt `Leonessa2/Fondation` (public — D515)
 ```
 fondation/
 ├── Cargo.toml                 espace de travail Rust (workspace)

@@ -8,8 +8,7 @@ appartient à la conversation Gameplay). Mode d'emploi détaillé de l'outil : m
 - **Publié** (go de Jonathan, 16 h 35) dans l'atelier : planches « Carte d'Aliare v3 » et « Carte de Celean v3 », sous Teide (x = 6 080 ; y = 1 080 et 2 160).
   Version du canevas : **1796312707-ee79**. 288 images envoyées ; adresses dans `maquettes/outils/carte/v3/atelier/assets_<planète>_v3.json`
   (vérifiées une à une par leur empreinte). Copie locale : `maquettes/atelier/project/` (ancien canvas.json dans `_corbeille/avant_aliare_celean_v3_0312`).
-- **À vérifier à l'écran par Jonathan** : PC et mobile, saisons, marée, départs, zoom K42 net sans marée, pincement.
-- L'avis de Jonathan sur les retouches D218 n'est toujours pas arrivé (aperçus gardés tels quels).
+- **17 h 05 : Jonathan valide Aliare et Celean (« c'est parfait »)** : les trois planètes v3 sont figées.
 - Tuiles K42 sauvegardées : `maquettes/cartes_concepts/v3/tuiles/<planète>_k42_<saison>_0.zip`. Modèle commun des planches : `atelier/CartePlaneteV3.tpl.dc.html`
   + `build6.py` (`PLANET=aliare python3 build6.py`). Pour republier une planche après retouche : build6.py puis publier le seul fichier `project/Carte<Planète>V3.dc.html`.
 - Prochaines étapes (pas commencées) : tuiles K42 avec marée ; Vue Planète PC / mobile sur les cartes v3 ; dangers sur la grande carte ; règle sol-air D150 ;

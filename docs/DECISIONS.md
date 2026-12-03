@@ -5,7 +5,7 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 ## Index par thème (à relire avant de toucher un écran)
 | Thème | Décisions |
 |---|---|
-| Technique, organisation | D1, D2, D4 à D9, D324, D500 à D514 (plage D500–D599 : conversation Code) |
+| Technique, organisation | D1, D2, D4 à D9, D324, D500 à D515 (plage D500–D599 : conversation Code) |
 | Univers, noms, serveurs | D10, D11, D12, D15, D16, D19, D45, D114, D115 |
 | Économie | D3, D13, D21, D28, D63, D64, D300 à D323 |
 | Histoire, progression, rythme | D16, D34, D39, D47, D49 |
@@ -1374,7 +1374,7 @@ même découpage que Teide ; environ 1 h 35 par planète), sauvegardées en zip 
 Planches « Carte d'Aliare v3 » et « Carte de Celean v3 » faites à partir d'un modèle commun (`atelier/CartePlaneteV3.tpl.dc.html` + `build6.py` :
 titre, mots des saisons et couleur des ruches lus dans planet.py) ; la planche de Teide publiée n'est pas touchée. Place prévue dans l'atelier :
 sous Teide (x = 6 080 ; y = 1 080 et 2 160). Vues dans le visionneur sans erreur. **Publiées le 03/12 à 16 h 45 (go de Jonathan, version 1796312707-ee79)** : 288 images envoyées au canevas,
-adresses dans `atelier/assets_<planète>_v3.json`. À vérifier à l'écran par Jonathan (PC et mobile).
+adresses dans `atelier/assets_<planète>_v3.json`. Validées par Jonathan le 03/12 à 17 h 05 : Aliare et Celean v3 sont figées (comme Teide, D212).
 
 **D300 · 03/12/2026 · Cahier des charges des bâtiments de Jonathan transformé en fiches chiffrées** (docs/GAMEPLAY-BATIMENTS.md →
 BIBLE §5.4 et §8.7). Toutes les valeurs sont des **premières propositions** : on les règle au banc d'essai, puis en jeu.
@@ -1626,3 +1626,10 @@ choix : **privé** (conseillé, c'est ce que prévoient D324 et le BRIEF) = le V
 minutes GitHub Actions sont comptées (environ 9 min par construction) ; **public** = minutes gratuites et pas de jeton, mais règles du jeu,
 décisions et code visibles de tous. Le passage en privé se fait à deux endroits (le dépôt, puis le paquet `fondation`). Décision à prendre
 par Jonathan : Q-K6. En attendant, plus rien n'est envoyé sur GitHub.
+
+**D515 · 03/12/2026 · Le dépôt GitHub `Leonessa2/Fondation` et l'image restent PUBLICS** (choix de Jonathan, Q-K6 close). Remplace le mot
+« privé » de D324, du BRIEF-CODE et du PLAN-RUST §1. Conséquences : 1) le VPS télécharge l'image **sans jeton** (plus de `read:packages` à créer) ;
+2) les minutes GitHub Actions sont gratuites sur un dépôt public : la réserve notée en D506 et Q-K4 ne s'applique plus ; 3) **tout ce qui est
+envoyé est lisible par tous** — code, règles, décisions, historique compris. Donc, règle durcie : jamais de secret, de clé, d'adresse
+personnelle, d'adresse IP ou de détail d'accès au serveur dans le dépôt ni dans `docs/` (un fichier retiré reste visible dans l'historique).
+La sécurité du jeu ne repose pas sur le secret du code : le serveur décide de tout et les règles tournent déjà dans le navigateur.

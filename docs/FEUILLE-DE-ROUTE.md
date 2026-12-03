@@ -68,8 +68,8 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [ ] Cartes v3 : Vue Planète PC et mobile sur Teide v3 (4 800 × 3 000 u)
 - [~] Cartes v3 : Aliare et Celean (un biome très marqué chacune)
 - [x] Cartes v3 : outil commun à toutes les planètes, Teide figée telle que publiée (D212, D213)
-- [~] Celean v3 : aperçu complet fait (D214, D217) ; tuiles K42 et planche d'atelier publiées le 03/12 (D219), à vérifier à l'écran
-- [~] Aliare v3 : nouvelle planète (graine 4112) et aperçu complet faits (D215, D216) ; tuiles K42 et planche d'atelier publiées le 03/12 (D219), à vérifier à l'écran
+- [~] Celean v3 : aperçu complet fait (D214, D217) ; tuiles K42 et planche d'atelier publiées et validées le 03/12 (D219)
+- [~] Aliare v3 : nouvelle planète (graine 4112) et aperçu complet faits (D215, D216) ; tuiles K42 et planche d'atelier publiées et validées le 03/12 (D219)
 - [x] En-tête façon navigateur, Favoris, notifications minimalistes, BlackMarket en annuaire (D101 à D105, v3.27–3.29)
 - [x] Porte discrète, en-tête sur une ligne avec bascule, face-à-face des planètes sur 3 jours, com rapide de Charly, Favoris verrouillés (D106 à D113, v3.30–3.33)
 - [x] Écran de bord unique (minimap = visiophone) avec glitchs et pubs des compagnies (D127, v3.41, publiée le 02/12)
@@ -117,7 +117,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [x] Choix technique confirmé : Rust + Svelte + PostgreSQL, construit sur GitHub Actions (D324, 03/12/2026) ; départ : docs/BRIEF-CODE.md
 - [x] Plan technique vérifié avant de coder (D501, ajustements dans PLAN-RUST §13) — 03/12
 - [x] Dépôt GitHub `Leonessa2/Fondation` (structure du PLAN-RUST §1, premier envoi le 03/12)
-- [ ] Dépôt et image : **publics aujourd'hui, prévus privés** — à trancher par Jonathan (D514, Q-K6)
+- [x] Dépôt et image : **publics**, choix de Jonathan le 03/12 (D515) — rien de sensible dans le dépôt, jamais
 - [x] Serveur (Rust) + base PostgreSQL + interface (Svelte) qui se parlent — vérifié en local dans l'image Docker (03/12)
 - [x] Moteur de règles partagé serveur / navigateur (WebAssembly) : chaîne prouvée de bout en bout (03/12)
 - [~] Comptes joueurs : inscription, mail de confirmation, connexion, mot de passe oublié — codés et testés (31 tests) ; envoi réel des mails à vérifier en ligne

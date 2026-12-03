@@ -43,7 +43,7 @@ commence par lire `REPRISE.md`, puis les documents utiles. Ainsi rien ne se perd
   Numéros de décisions : D140 à D149, puis **D400 à D499**.
 - **Conversation « Code »** (depuis le 03/12/2026, dans Claude Code) : le code du jeu (serveur Rust, moteur, interface Svelte), les tests,
   la construction et la mise en ligne — point de départ : docs/BRIEF-CODE.md et docs/PLAN-RUST.md. Numéros de décisions : **D500 à D599**.
-  Le code est dans `code\` (dépôt GitHub privé `Leonessa2/Fondation`) ; `code\docs` est une **copie** de ce dossier `docs` (D510).
+  Le code est dans `code\` (dépôt GitHub **public** `Leonessa2/Fondation`, D515) ; `code\docs` est une **copie** de ce dossier `docs` (D510).
 - Fichiers partagés (Planete.dc.html, MobilePlanete.dc.html) : relire la copie du dossier avant de modifier, ne toucher qu'à sa partie,
   noter le changement dans REPRISE.md. Une seule publication à la fois (chacune après le go de Jonathan).
 
@@ -51,7 +51,7 @@ commence par lire `REPRISE.md`, puis les documents utiles. Ainsi rien ne se perd
 | Quoi | Où |
 |---|---|
 | Documents, décisions, reprise | ce dossier (`D:\Programme\Claude\Projects\Jeux\Fondation`) |
-| Code | dépôt GitHub privé `Leonessa2/Fondation` (créé en phase 2), copie locale dans `code/` |
+| Code | dépôt GitHub **public** `Leonessa2/Fondation` (D515 : lisible par tous, donc rien de sensible dedans), copie locale dans `code/` |
 | Construction | GitHub Actions (le VPS ne compile pas : il sert seulement) |
 | Hébergement | VPS Hostinger via Coolify, base PostgreSQL sur le même VPS |
 | Adresse | `fondation.digitalcollectible.net` (jeu) ; un sous-domaine de test sera ajouté |
