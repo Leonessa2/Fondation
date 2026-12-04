@@ -70,7 +70,7 @@ fn ecrire_etat(etat: &EtatBase) -> Resultat<String> {
 
 /// Crée la base du joueur s'il n'en a pas encore (D317 : tout au niveau 0, prêt à tourner).
 async fn creer_si_absente(etat: &Etat, connecte: &Connecte, instant: i64) -> Resultat<()> {
-    let neuve = EtatBase::neuve(instant);
+    let neuve = EtatBase::arrivee(instant);
     sqlx::query(
         "insert into bases (compte_id, nom, etat, points) values ($1, $2, $3::jsonb, $4) \
          on conflict (compte_id) do nothing",

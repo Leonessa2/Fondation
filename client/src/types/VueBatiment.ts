@@ -23,4 +23,8 @@ amelioration?: Cout,
 /**
  * Pourquoi l'amélioration est impossible maintenant (absent si elle est possible).
  */
-refus?: Refus, };
+refus?: Refus, 
+/**
+ * Faux tant que le bâtiment n'est pas reconnecté (prise en main, D524) : l'interface le cache.
+ */
+connecte: boolean, };

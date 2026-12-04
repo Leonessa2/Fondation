@@ -14,4 +14,8 @@ calcule_le: number, tx: number, batiments: { [key in IdBatiment]?: EtatBatiment 
 /**
  * L'Entrepôt : quantité de chaque objet (kg si vrac, sinon unités).
  */
-entrepot: { [key in string]: number }, };
+entrepot: { [key in string]: number }, 
+/**
+ * Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
+ */
+tutoriel: number, };

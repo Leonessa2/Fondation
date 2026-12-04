@@ -82,7 +82,7 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
       unite: 'CPU',
       usage: b.cpu_total > 0 ? (b.cpu_utilise / b.cpu_total) * 100 : 0,
       libelleUsage: c.cpu_utilise,
-      pied: remplir(c.gpu_pied, { gpu: `${b.gpu_utilise} / ${b.gpu_total}` }),
+      pied: c.cpu_pied,
     };
   }
 
@@ -193,7 +193,8 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
 }
 
 export function portraits(vue: VueBase, catalogue: Donnees): Portrait[] {
-  return vue.batiments.map((fiche) => portrait(vue, catalogue, fiche));
+  // Un bâtiment pas encore reconnecté (prise en main, D524) n'apparaît pas.
+  return vue.batiments.filter((fiche) => fiche.connecte).map((fiche) => portrait(vue, catalogue, fiche));
 }
 
 export function nomFamille(famille: string): string {
@@ -254,7 +255,7 @@ export function alertes(vue: VueBase): Alerte[] {
   }
   if (b.robots_actifs < vue.etat.foreuse.robots.length) {
     liste.push({
-      texte: a.gpu,
+      texte: a.cpu_robots,
       grave: false,
       vers: cheminBatiment('commandement'),
       action: t.batiments.commandement.nom,
@@ -350,7 +351,7 @@ export function apport(catalogue: Donnees, sorte: Sorte, generation: number): st
   const p = t.production;
   if (sorte === 'robots') {
     const robx = regles.foreuse.robx[generation - 1];
-    return robx ? remplir(p.robot_fiche, { kg: nombre(robx.kg_h), gpu: robx.gpu, mw: nombre(robx.mw) }) : '';
+    return robx ? remplir(p.robot_fiche, { kg: nombre(robx.kg_h), mw: nombre(robx.mw) }) : '';
   }
   if (sorte === 'baies') {
     return `${remplir(p.donne_gpu, { n: regles.commandement.baie_gpu[generation - 1] ?? 0 })} · ${mw(regles.commandement.baie_mw)}`;
@@ -394,7 +395,6 @@ export function rangees(vue: VueBase, catalogue: Donnees, id: IdBatiment): Range
   }
   if (id === 'commandement') {
     const personnel = vue.etat.commandement.personnel;
-    const baies = vue.etat.commandement.baies;
     return [
       {
         sorte: 'personnel',
@@ -407,19 +407,6 @@ export function rangees(vue: VueBase, catalogue: Donnees, id: IdBatiment): Range
           (g) => nomPose('personnel', g),
           (g) => apport(catalogue, 'personnel', g),
           (g) => g === 0,
-        ),
-      },
-      {
-        sorte: 'baies',
-        titre: p.baies,
-        aide: p.gpu_aide,
-        occupes: baies.length,
-        total: vue.places.baies,
-        groupes: grouper(
-          baies,
-          (g) => nomPose('baies', g),
-          (g) => apport(catalogue, 'baies', g),
-          () => false,
         ),
       },
     ];

@@ -132,7 +132,6 @@
     }
     if (id === 'commandement') {
       rangs.push({ cle: t.cpu_base, valeur: `${b.cpu_utilise} / ${b.cpu_total}`, ton: b.cpu_utilise > b.cpu_total ? 'ba' : undefined });
-      rangs.push({ cle: t.gpu_base, valeur: `${b.gpu_utilise} / ${b.gpu_total}` });
       rangs.push({
         cle: t.robots_actifs,
         valeur: `${b.robots_actifs} / ${vue.etat.foreuse.robots.length}`,

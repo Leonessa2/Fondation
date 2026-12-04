@@ -7,6 +7,7 @@
   import { fermerSession } from '../lib/etat.svelte';
   import { IMAGES } from '../lib/images';
   import { selectionner, ui } from '../lib/interface.svelte';
+  import { oublierVisio, suivreTutoriel, TUTO_FINI } from '../lib/visio.svelte';
   import textes from '../textes/fr.json';
   import type { Moi } from '../types/Moi';
   import BarreBas from './jeu/BarreBas.svelte';
@@ -19,6 +20,7 @@
   import PremiersPas from './jeu/PremiersPas.svelte';
   import Radio from './jeu/Radio.svelte';
   import Rail from './jeu/Rail.svelte';
+  import Visio from './jeu/Visio.svelte';
 
   let { moi, lieu }: { moi: Moi; lieu: Lieu } = $props();
 
@@ -28,7 +30,16 @@
 
   onMount(() => {
     void ouvrirBase();
-    return fermerBase;
+    return () => {
+      fermerBase();
+      oublierVisio();
+    };
+  });
+
+  // La prise en main : chaque étape atteinte fait parler l'IA dans le visiophone.
+  $effect(() => {
+    const etape = jeu.vue?.etat.tutoriel;
+    if (etape !== undefined) untrack(() => suivreTutoriel(etape, moi.pseudo));
   });
 
   async function quitter() {
@@ -84,18 +95,23 @@
         {/if}
       </main>
 
-      {#if !ui.etroit && lieu.vue === 'composant'}
+      {#if !ui.etroit}
+        <!-- Le visiophone reste en place d'une page à l'autre (D524). -->
         <aside class="droite">
-          {#if ui.selection}
-            <Fiche {vue} />
-          {:else}
-            <PremiersPas {vue} />
+          <Visio {vue} />
+          {#if lieu.vue === 'composant'}
+            {#if ui.selection}
+              <Fiche {vue} />
+            {:else if vue.etat.tutoriel >= TUTO_FINI}
+              <PremiersPas {vue} />
+            {/if}
           {/if}
         </aside>
       {/if}
     </div>
 
     {#if ui.etroit}
+      <Visio {vue} compact />
       <BarreBas />
       <Radio />
       {#if ui.selection}
@@ -194,6 +210,9 @@
   .droite {
     width: 284px;
     flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
     padding: 16px 14px 14px 0;
     overflow-y: auto;
   }

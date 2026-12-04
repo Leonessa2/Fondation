@@ -40,6 +40,8 @@ pub struct VueBatiment {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub refus: Option<Refus>,
+    /// Faux tant que le bâtiment n'est pas reconnecté (prise en main, D524) : l'interface le cache.
+    pub connecte: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -145,6 +147,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
                 recharge_restante_s: (b.fin_recharge - maintenant).max(0),
                 amelioration,
                 refus,
+                connecte: etat.connecte(fiche.id),
             }
         })
         .collect();

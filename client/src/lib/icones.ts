@@ -105,7 +105,6 @@ export const RESSOURCES = {
   minerai: { trace: 'M4 18l5-11 4 6 2-3 5 8z', couleur: '#ffb547' },
   watt: { trace: 'M13 2L4 14h7l-1 8 9-12h-7z', couleur: '#43d1ff' },
   cpu: { trace: 'M7 7h10v10H7z M10 10h4v4h-4z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4', couleur: '#9fdcff' },
-  gpu: { trace: 'M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h8', couleur: '#c9a0ff' },
 };
 
 export const SIGNES = {

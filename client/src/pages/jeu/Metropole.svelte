@@ -10,6 +10,7 @@
   import { dessinObjet, SIGNES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
+  import { TUTO_FINI } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Article } from '../../types/Article';
   import type { VueBase } from '../../types/VueBase';
@@ -38,7 +39,10 @@
     { id: 'promenade', numero: '03', couleur: '#b48cff' },
   ];
 
-  const ouvertes = ENSEIGNES.filter((enseigne) => articles.some((article) => article.compagnie === enseigne.id));
+  const toutes = ENSEIGNES.filter((enseigne) => articles.some((article) => article.compagnie === enseigne.id));
+  // Pendant la prise en main, seule Sellr répond (D524).
+  const debut = $derived(vue.etat.tutoriel < TUTO_FINI);
+  const ouvertes = $derived(debut ? toutes.filter((e) => e.id === 'sellr') : toutes);
   const enseigne = $derived(ouvertes.find((e) => e.id === compagnie) ?? null);
   const etal = $derived(enseigne === null ? [] : articles.filter((article) => article.compagnie === enseigne.id));
 
@@ -57,7 +61,11 @@
   }
   function quantite(article: Article): number {
     const saisie = saisies[article.objet];
-    if (saisie === undefined) return pas(article.objet);
+    // Par défaut : tout le stock pour une vente (le joueur n'a plus qu'à cliquer), sinon un lot.
+    if (saisie === undefined) {
+      const stock = Math.floor(enStock(article.objet) + 1e-9);
+      return article.vente !== undefined && article.vente !== null && stock >= 1 ? stock : pas(article.objet);
+    }
     if (saisie === null || !Number.isFinite(saisie) || saisie <= 0) return 0;
     return Math.floor(saisie);
   }

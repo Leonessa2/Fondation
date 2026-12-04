@@ -448,6 +448,19 @@ pub struct FichierDepart {
     pub robots: Vec<u8>,
     pub centrale_stock: BTreeMap<Combustible, f64>,
     pub entrepot: BTreeMap<String, f64>,
+    pub arrivee: Arrivee,
+}
+
+/// L'arrivée scénarisée d'un nouveau joueur (D524) : ce qui remplace la base neuve classique.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct Arrivee {
+    #[ts(type = "number")]
+    pub tx: i64,
+    pub personnel: Vec<u8>,
+    pub baies: Vec<u8>,
+    pub entrepot: BTreeMap<String, f64>,
 }
 
 // ---------------------------------------------------------------------------------------
@@ -575,6 +588,7 @@ mod tests {
         cites.push(d.production.recycleur.objet.clone());
         cites.extend(d.metropole.articles.iter().map(|a| a.objet.clone()));
         cites.extend(d.depart.entrepot.keys().cloned());
+        cites.extend(d.depart.arrivee.entrepot.keys().cloned());
         for piece in Piece::TOUTES {
             for g in 0..d.centrale.generations.len() as u8 {
                 cites.push(objet_equipement(piece, g));

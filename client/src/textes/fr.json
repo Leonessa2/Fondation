@@ -106,8 +106,7 @@
         "tx": "TX",
         "minerai": "Minerai",
         "watt": "Watt",
-        "cpu": "CPU",
-        "gpu": "GPU"
+        "cpu": "CPU"
       },
       "metropole_nom": "Port-Sélène",
       "capitale_nom": "Capitale",
@@ -150,7 +149,6 @@
       "alertes": "{n} points à regarder",
       "commandement_etat": "CPU {cpu} · personnel {personnel}",
       "cpu_utilise": "CPU utilisé",
-      "gpu_pied": "GPU {gpu}",
       "mode_auto": "Auto",
       "mode_manuel": "Manuel {n} %",
       "centrale_arret": "À l’arrêt : aucune ligne ne tourne",
@@ -177,7 +175,8 @@
       "en_marche": "En marche",
       "autre_etat": "Niveau {n} · consomme {mw}",
       "consommation": "Consommation",
-      "role_a_venir": "Rôle à venir"
+      "role_a_venir": "Rôle à venir",
+      "cpu_pied": "Le CPU fait tourner les bâtiments et les robots"
     },
     "alertes": {
       "combustible_vide": "La Centrale n’a plus de combustible : charge-la.",
@@ -186,14 +185,14 @@
       "entrepot_bloque": "Entrepôt saturé : plus rien n’entre. Vends du stock ou agrandis l’Entrepôt.",
       "entrepot_surcharge": "Entrepôt en surcharge : son état baisse tant qu’il déborde.",
       "etat_bas": "État de la base à {pct} % : sous 50 %, les remises en état sont bloquées.",
-      "gpu": "GPU insuffisant : des ROBX sont à l’arrêt.",
       "vendre": "Vendre",
-      "ranger": "Entrepôt"
+      "ranger": "Entrepôt",
+      "cpu_robots": "CPU insuffisant : des robots sont à l’arrêt."
     },
     "pas": {
       "titre": "Premiers pas",
       "centrale": "Retape la Centrale au niveau 1.",
-      "ligne": "Pose la pompe, la chaudière et la turbine Gen I qui t’attendent dans l’inventaire.",
+      "ligne": "Achète une pompe, une chaudière et une turbine Gen I à la Métropole et pose-les dans la Centrale.",
       "recette": "Choisis une recette à la Fonderie.",
       "robot": "Achète un ROBX à la Coop Minière et pose-le dans la Foreuse.",
       "suite": "Ta base tourne. Ensuite : vends ta production à Sellr, surveille le combustible et fais monter tes bâtiments.",
@@ -211,7 +210,7 @@
     "batiments": {
       "commandement": {
         "nom": "Commandement",
-        "role": "Le cerveau de la base : son personnel donne le CPU, ses baies le GPU."
+        "role": "Le cerveau de la base : son personnel donne le CPU, qui fait tourner les bâtiments et les robots."
       },
       "centrale": {
         "nom": "Centrale",
@@ -378,17 +377,17 @@
     "freins": {
       "sans_recette": "Aucune recette choisie",
       "sans_robot": "Aucun robot en place",
-      "sans_gpu": "GPU insuffisant",
       "entree_manquante": "Attend sa matière première",
       "entrepot_plein": "Entrepôt saturé",
       "sans_energie": "Manque d'énergie",
-      "etat_degrade": "Ralentie par l'état de la base"
+      "etat_degrade": "Ralentie par l'état de la base",
+      "sans_cpu": "CPU insuffisant"
     },
     "production": {
       "robots": "ROBX",
-      "robots_aide": "Chaque ROBX extrait du minerai brut et demande du GPU.",
-      "robots_arretes": "{n} à l’arrêt : GPU insuffisant",
-      "robot_fiche": "{kg} kg/h · {gpu} GPU · {mw} MW",
+      "robots_aide": "Chaque ROBX extrait du minerai brut et occupe 1 CPU.",
+      "robots_arretes": "{n} à l’arrêt : CPU insuffisant",
+      "robot_fiche": "{kg} kg/h · 1 CPU · {mw} MW",
       "personnel": "Personnel",
       "cpu_aide": "Le personnel donne le CPU, qui limite le niveau des bâtiments.",
       "baies": "Baies de calcul",
@@ -420,13 +419,13 @@
       "sans_combustible": "Aucun combustible brûlé",
       "cpu": "CPU",
       "personnel": "Personnel {n} / {max}",
-      "gpu": "GPU",
       "robots": "ROBX actifs {n} / {max}",
       "stock": "Entrepôt",
       "minerai": "Minerai brut",
       "recharges": "Recharges en cours",
       "aucune_recharge": "Aucune recharge en cours : tous les bâtiments sont prêts.",
-      "recharge_desc": "Niveau {n} en place · bâtiment bientôt prêt pour la suite"
+      "recharge_desc": "Niveau {n} en place · bâtiment bientôt prêt pour la suite",
+      "robots_titre": "Robots au travail"
     },
     "inventaire": {
       "titre": "Inventaire",
@@ -477,7 +476,6 @@
       "plein_dans": "Plein dans",
       "surcharge": "Surcharge",
       "cpu_base": "CPU de la base",
-      "gpu_base": "GPU de la base",
       "robots_actifs": "ROBX actifs",
       "etat_batiment": "État du bâtiment",
       "etat_note": "Sous {n} % d’état de la base, les remises en état sont bloquées.",
@@ -692,6 +690,91 @@
       "charge": "Lecture du classement…",
       "panne": "Le classement n’a pas pu être lu.",
       "actualiser": "Actualiser"
+    },
+    "tutoriel": {
+      "titre": "Visiophone",
+      "veille": "En veille",
+      "en_ligne": "En ligne",
+      "plan": "Plan de la base",
+      "objectif": "À faire",
+      "suite": "Suite",
+      "compris": "Compris",
+      "passer": "Passer la prise en main",
+      "passe": "Prise en main passée : tous les bâtiments sont reconnectés.",
+      "autres_fermees": "Les autres compagnies ne répondent pas encore à tes appels.",
+      "voix": {
+        "ia": {
+          "nom": "Ton IA",
+          "role": "assistante de bord"
+        },
+        "sellr": {
+          "nom": "Sellr",
+          "role": "rachat de minerai"
+        }
+      },
+      "objectifs": {
+        "0": "Ouvre la Centrale, prends le charbon dans la barre du bas et verse-le dans la Centrale.",
+        "1": "Va à la Métropole (bouton MÉTRO), entre chez Sellr et vends ton minerai brut.",
+        "2": "Ouvre la Foreuse et pose-y les robots retrouvés dans l’Entrepôt."
+      },
+      "scenes": {
+        "0": [
+          {
+            "voix": "ia",
+            "texte": "{pseudo}, tu me reçois ? Je me suis installée dans le Commandement : l’avant-poste a de nouveau un cerveau."
+          },
+          {
+            "voix": "ia",
+            "texte": "La base est dans un sale état : de la végétation partout, des machines à l’arrêt. On va la retaper, morceau par morceau."
+          },
+          {
+            "voix": "ia",
+            "texte": "D’abord le courant. Il reste du charbon dans l’Entrepôt : ouvre la Centrale, prends-le dans la barre du bas et verse-le dedans."
+          }
+        ],
+        "1": [
+          {
+            "voix": "ia",
+            "texte": "La Centrale repart, on a de la lumière !"
+          },
+          {
+            "voix": "ia",
+            "texte": "Pour retaper la base, il nous faut des TX. Il traîne un reste de minerai brut dans l’Entrepôt : vendons-le."
+          },
+          {
+            "voix": "ia",
+            "texte": "Clique sur MÉTRO, à gauche. Une seule compagnie nous répond pour l’instant : Sellr. Entre chez elle, la quantité est déjà remplie, il ne reste qu’à vendre."
+          }
+        ],
+        "2": [
+          {
+            "voix": "sellr",
+            "texte": "Commande bien reçue. Nous envoyons un cargo réceptionner la marchandise ; paiement comptant au chargement."
+          },
+          {
+            "voix": "ia",
+            "texte": "Voilà nos TX. Tu retrouveras chaque action dans le Canal Radio, à gauche de l’écran."
+          },
+          {
+            "voix": "ia",
+            "texte": "En fouillant les plans de la base, j’ai retrouvé un autre bâtiment : la Foreuse. Je viens de la reconnecter."
+          },
+          {
+            "voix": "ia",
+            "texte": "Et d’après les registres du hangar, il reste deux robots dans l’Entrepôt. Bien abîmés, mais on devrait pouvoir s’en servir : ouvre la Foreuse et pose-les dedans."
+          }
+        ],
+        "100": [
+          {
+            "voix": "ia",
+            "texte": "La Foreuse tourne : on aura bientôt de quoi vendre à nouveau."
+          },
+          {
+            "voix": "ia",
+            "texte": "J’ai reconnecté le reste des bâtiments retrouvés sur les plans. À toi de jouer, {pseudo} : retape-les à ton rythme, et surveille le charbon."
+          }
+        ]
+      }
     }
   },
   "introuvable": {

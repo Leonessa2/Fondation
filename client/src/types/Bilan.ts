@@ -35,7 +35,7 @@ alimentation_prioritaire: number, etat_base_pct: number,
 /**
  * Rendement = état² (0 à 1) : multiplie la production.
  */
-rendement: number, cpu_utilise: number, cpu_total: number, gpu_utilise: number, gpu_total: number, robots_actifs: number, entrepot_kg: number, entrepot_capacite_kg: number, entrepot_surcharge_pct: number, 
+rendement: number, cpu_utilise: number, cpu_total: number, robots_actifs: number, entrepot_kg: number, entrepot_capacite_kg: number, entrepot_surcharge_pct: number, 
 /**
  * Vrai quand l'Entrepôt a plus de 30 % en trop : plus rien n'entre.
  */

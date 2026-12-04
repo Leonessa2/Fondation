@@ -189,7 +189,9 @@ mod tests {
             chaudiere: Some(1),
             turbine: Some(1),
         };
-        etat.commandement.baies.push(1);
+        // Six ROBX au travail occupent 6 CPU (D524), la Centrale niveau 1 en demande 1 : il faut
+        // un troisième membre du personnel.
+        etat.commandement.personnel.push(0);
         etat.foreuse.robots = vec![1, 1, 1, 1, 1, 1];
         etat.fonderie.recette = Some("lingot_fer".into());
         etat.faconneuse.recette = Some("plaque".into());

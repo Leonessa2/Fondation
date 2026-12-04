@@ -18,6 +18,17 @@ pub const VERSION_ETAT: u32 = 1;
 /// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
 pub const EPSILON: f64 = 1e-9;
 
+/// Étapes de la prise en main (D524). L'IA du joueur le guide ; chaque étape se valide par un
+/// geste dans le jeu ([`crate::actions`]). La suite du scénario s'ajoutera entre 2 et la fin.
+pub const TUTO_RELANCER_CENTRALE: u8 = 0;
+pub const TUTO_VENDRE_MINERAI: u8 = 1;
+pub const TUTO_RELANCER_FOREUSE: u8 = 2;
+pub const TUTO_FINI: u8 = 100;
+
+fn tuto_fini() -> u8 {
+    TUTO_FINI
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct EtatBase {
@@ -35,6 +46,9 @@ pub struct EtatBase {
     pub faconneuse: EtatRecette,
     /// L'Entrepôt : quantité de chaque objet (kg si vrac, sinon unités).
     pub entrepot: BTreeMap<String, f64>,
+    /// Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
+    #[serde(default = "tuto_fini")]
+    pub tutoriel: u8,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -163,6 +177,49 @@ impl EtatBase {
             fonderie: EtatRecette::default(),
             faconneuse: EtatRecette::default(),
             entrepot: d.depart.entrepot.clone(),
+            tutoriel: TUTO_FINI,
+        }
+    }
+
+    /// La base d'un nouveau joueur : l'arrivée scénarisée (D524). Trois bâtiments connectés,
+    /// Centrale à l'arrêt, presque rien en poche.
+    pub fn arrivee(maintenant: i64) -> EtatBase {
+        Self::arrivee_avec(donnees(), maintenant)
+    }
+
+    pub fn arrivee_avec(d: &Donnees, maintenant: i64) -> EtatBase {
+        let a = &d.depart.arrivee;
+        let mut base = Self::neuve_avec(d, maintenant);
+        base.tx = a.tx;
+        base.centrale.stock.clear();
+        base.commandement.personnel = a.personnel.clone();
+        base.commandement.baies = a.baies.clone();
+        base.foreuse.robots.clear();
+        base.entrepot = a.entrepot.clone();
+        base.tutoriel = TUTO_RELANCER_CENTRALE;
+        base
+    }
+
+    /// Vrai si le bâtiment est connecté à la base : pendant la prise en main, on ne dispose que
+    /// du Commandement, de la Centrale et de l'Entrepôt, puis de la Foreuse ; ensuite de tout.
+    pub fn connecte(&self, id: IdBatiment) -> bool {
+        match id {
+            IdBatiment::Commandement | IdBatiment::Centrale | IdBatiment::Entrepot => true,
+            IdBatiment::Foreuse => self.tutoriel >= TUTO_RELANCER_FOREUSE,
+            _ => self.tutoriel >= TUTO_FINI,
+        }
+    }
+
+    /// Fait avancer la prise en main quand le geste attendu a été fait.
+    pub fn avancer_tutoriel(&mut self, vente: bool) {
+        if self.tutoriel == TUTO_RELANCER_CENTRALE && self.centrale.stock_total_kg() > EPSILON {
+            self.tutoriel = TUTO_VENDRE_MINERAI;
+        }
+        if self.tutoriel == TUTO_VENDRE_MINERAI && vente {
+            self.tutoriel = TUTO_RELANCER_FOREUSE;
+        }
+        if self.tutoriel == TUTO_RELANCER_FOREUSE && !self.foreuse.robots.is_empty() {
+            self.tutoriel = TUTO_FINI;
         }
     }
 
@@ -214,6 +271,37 @@ mod tests {
         assert_eq!(base.centrale.lignes[0].chaudiere, Some(0));
         assert_eq!(base.centrale.stock_de(Combustible::Charbon), 1000.0);
         assert_eq!(base.calcule_le, 1_000);
+    }
+
+    #[test]
+    fn l_arrivee_se_joue_en_trois_gestes() {
+        let mut base = EtatBase::arrivee(0);
+        assert_eq!(base.tx, 0);
+        assert_eq!(base.centrale.stock_total_kg(), 0.0);
+        assert!(base.connecte(IdBatiment::Entrepot));
+        assert!(!base.connecte(IdBatiment::Foreuse));
+        // Rien ne bouge tant que le geste attendu n'est pas fait.
+        base.avancer_tutoriel(true);
+        assert_eq!(base.tutoriel, TUTO_RELANCER_CENTRALE);
+        base.centrale.stock.insert(Combustible::Charbon, 50.0);
+        base.avancer_tutoriel(false);
+        assert_eq!(base.tutoriel, TUTO_VENDRE_MINERAI);
+        base.avancer_tutoriel(true);
+        assert_eq!(base.tutoriel, TUTO_RELANCER_FOREUSE);
+        assert!(base.connecte(IdBatiment::Foreuse));
+        assert!(!base.connecte(IdBatiment::Fonderie));
+        base.foreuse.robots.push(1);
+        base.avancer_tutoriel(false);
+        assert_eq!(base.tutoriel, TUTO_FINI);
+        assert!(base.connecte(IdBatiment::Fonderie));
+    }
+
+    #[test]
+    fn une_base_d_avant_le_scenario_est_finie() {
+        let mut json = serde_json::to_value(EtatBase::neuve(0)).unwrap();
+        json.as_object_mut().unwrap().remove("tutoriel");
+        let relu: EtatBase = serde_json::from_value(json).unwrap();
+        assert_eq!(relu.tutoriel, TUTO_FINI);
     }
 
     #[test]

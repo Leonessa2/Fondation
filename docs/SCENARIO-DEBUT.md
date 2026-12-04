@@ -1,7 +1,8 @@
 # Scénario du début de partie (prise en main)
 
 Retour de Jonathan du 03/12/2026 au soir, après avoir vu les écrans de J2 (décision **D524**). **Incomplet : Jonathan continue la
-prochaine fois.** Les répliques sont des idées à améliorer, pas des textes définitifs. Rien de ceci n'est encore codé.
+prochaine fois.** Les répliques sont des idées à améliorer, pas des textes définitifs. **Codé le 04/12 (D527)** : le visiophone, le départ, et les étapes 1 à 5
+(jusqu'à la Foreuse reconnectée, avec 2 ROBX à la place des robots d'entretien, et une vente payée tout de suite). Le reste n'est pas codé.
 
 ## Idée générale
 - Dans Fondation, on **n'améliore pas** un bâtiment : on le **retape** peu à peu pour l'utiliser à plein potentiel. C'est la même

@@ -47,8 +47,8 @@
       alerte: b.cpu_utilise > b.cpu_total,
     },
     {
-      nom: t.gpu,
-      valeur: `${b.gpu_utilise} / ${b.gpu_total}`,
+      nom: t.robots_titre,
+      valeur: `${b.robots_actifs} / ${vue.etat.foreuse.robots.length}`,
       unite: '',
       sous: remplir(t.robots, { n: b.robots_actifs, max: vue.etat.foreuse.robots.length }),
       alerte: b.robots_actifs < vue.etat.foreuse.robots.length,

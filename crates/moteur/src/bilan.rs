@@ -24,7 +24,7 @@ pub enum Frein {
     /// Aucun robot posé (Foreuse).
     SansRobot,
     /// Pas assez de GPU : des robots restent à l'arrêt.
-    SansGpu,
+    SansCpu,
     /// Une entrée manque dans l'Entrepôt.
     EntreeManquante,
     /// L'Entrepôt est plein : plus rien n'entre.
@@ -82,8 +82,6 @@ pub struct Bilan {
     // --- CPU / GPU ---
     pub cpu_utilise: u32,
     pub cpu_total: u32,
-    pub gpu_utilise: u32,
-    pub gpu_total: u32,
     pub robots_actifs: u32,
 
     // --- Entrepôt et production ---
@@ -137,27 +135,18 @@ pub fn cpu_utilise(d: &Donnees, etat: &EtatBase) -> u32 {
         .sum()
 }
 
-pub fn gpu_total(d: &Donnees, etat: &EtatBase) -> u32 {
-    etat.commandement
-        .baies
-        .iter()
-        .map(|&g| d.production.commandement.gpu(g))
-        .sum()
-}
-
 struct Robots {
     actifs: u32,
-    gpu: u32,
     kg_h: f64,
     kg_h_poses: f64,
     mw: f64,
 }
 
-/// Les robots tournent dans l'ordre de pose tant qu'il reste du GPU.
-fn robots(d: &Donnees, etat: &EtatBase, gpu_total: u32) -> Robots {
+/// Les robots tournent dans l'ordre de pose tant qu'il reste du CPU : un robot au travail occupe
+/// 1 CPU (D524 : il n'y a plus de GPU).
+fn robots(d: &Donnees, etat: &EtatBase, cpu_libre: u32) -> Robots {
     let mut r = Robots {
         actifs: 0,
-        gpu: 0,
         kg_h: 0.0,
         kg_h_poses: 0.0,
         mw: 0.0,
@@ -168,9 +157,8 @@ fn robots(d: &Donnees, etat: &EtatBase, gpu_total: u32) -> Robots {
             continue;
         };
         r.kg_h_poses += fiche.kg_h;
-        if !bloque && r.gpu + fiche.gpu <= gpu_total {
+        if !bloque && r.actifs < cpu_libre {
             r.actifs += 1;
-            r.gpu += fiche.gpu;
             r.kg_h += fiche.kg_h;
             r.mw += fiche.mw;
         } else {
@@ -232,6 +220,8 @@ fn flux(
 ) -> Flux {
     let p = &d.production;
     let facteur = alimentation * rendement;
+    // Une machine pas encore reconnectée (prise en main, D524) ne tourne pas.
+    let branche = |id: IdBatiment| if etat.connecte(id) { 1.0 } else { 0.0 };
     let mut debits = BTreeMap::new();
     let mut machines = BTreeMap::new();
 
@@ -243,7 +233,7 @@ fn flux(
     } else if part_foreuse < 1.0 - 1e-9 {
         Some(Frein::EntrepotPlein)
     } else if (robots.actifs as usize) < etat.foreuse.robots.len() {
-        Some(Frein::SansGpu)
+        Some(Frein::SansCpu)
     } else if alimentation < 1.0 - 1e-9 {
         Some(Frein::SansEnergie)
     } else if rendement < 1.0 - 1e-9 {
@@ -266,7 +256,7 @@ fn flux(
         p.raffinerie.par_niveau,
         etat.niveau(IdBatiment::Raffinerie),
     );
-    let capacite = nominal * facteur;
+    let capacite = nominal * facteur * branche(IdBatiment::Raffinerie);
     let entree = limiter(capacite, disponible(etat, &debits, &p.raffinerie.entree));
     ajouter(&mut debits, &p.raffinerie.entree, -entree);
     for sortie in &p.raffinerie.sorties {
@@ -299,7 +289,7 @@ fn flux(
             frein: Some(Frein::SansRecette),
         },
         Some(recette) => {
-            let capacite = nominal * facteur;
+            let capacite = nominal * facteur * branche(IdBatiment::Fonderie);
             let entree = limiter(capacite, disponible(etat, &debits, &recette.entree));
             let lingots = entree / p.fonderie.minerai_par_lingot;
             ajouter(&mut debits, &recette.entree, -entree);
@@ -336,7 +326,7 @@ fn flux(
             frein: Some(Frein::SansRecette),
         },
         Some(recette) => {
-            let capacite = nominal * facteur;
+            let capacite = nominal * facteur * branche(IdBatiment::Faconneuse);
             let mut assemblages = capacite;
             for ingredient in &recette.entrees {
                 if let Some(max) = disponible(etat, &debits, &ingredient.objet) {
@@ -366,7 +356,7 @@ fn flux(
         p.recycleur.par_niveau,
         etat.niveau(IdBatiment::Recycleur),
     );
-    let capacite = nominal * facteur;
+    let capacite = nominal * facteur * branche(IdBatiment::Recycleur);
     let entree = limiter(capacite, disponible(etat, &debits, &p.recycleur.objet));
     ajouter(&mut debits, &p.recycleur.objet, -entree);
     let frein = if alimentation < 1.0 - 1e-9 {
@@ -404,15 +394,20 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
 
     // --- CPU, GPU, robots ---
     let cpu_total = cpu_total(d, etat);
-    let cpu_utilise = cpu_utilise(d, etat);
-    let gpu_total = gpu_total(d, etat);
-    let robots = robots(d, etat, gpu_total);
+    let cpu_batiments = cpu_utilise(d, etat);
+    let robots = robots(d, etat, cpu_total.saturating_sub(cpu_batiments));
+    let cpu_utilise = cpu_batiments + robots.actifs;
 
     // --- demande d'énergie ---
     let mut consommation_mw = BTreeMap::new();
     let mut demande_mw = 0.0;
     let mut prioritaire_mw = 0.0;
     for fiche in &d.batiments.batiments {
+        // Un bâtiment pas encore connecté (prise en main, D524) ne consomme rien.
+        if !etat.connecte(fiche.id) {
+            consommation_mw.insert(fiche.id, 0.0);
+            continue;
+        }
         let mut mw = consommation_batiment_mw(d, fiche.id, etat.niveau(fiche.id));
         match fiche.id {
             IdBatiment::Foreuse => mw += robots.mw,
@@ -482,8 +477,13 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
     let rendement = (etat_base_pct / 100.0) * (etat_base_pct / 100.0);
 
     // --- Centrale ---
-    let charge =
-        energie::charge_appliquee(&d.centrale, &etat.centrale, etat_centrale_pct, demande_mw);
+    // Au tout début de la prise en main, la Centrale est à l'arrêt : c'est le premier geste du
+    // joueur (y verser du charbon) qui la relance (D524).
+    let charge = if etat.tutoriel == crate::etat::TUTO_RELANCER_CENTRALE {
+        0.0
+    } else {
+        energie::charge_appliquee(&d.centrale, &etat.centrale, etat_centrale_pct, demande_mw)
+    };
     let centrale = energie::calculer(&d.centrale, &etat.centrale, etat_centrale_pct, charge);
     let capacite_mw = energie::calculer(
         &d.centrale,
@@ -559,8 +559,6 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         rendement,
         cpu_utilise,
         cpu_total,
-        gpu_utilise: robots.gpu,
-        gpu_total,
         robots_actifs: robots.actifs,
         entrepot_kg,
         entrepot_capacite_kg,
@@ -592,8 +590,8 @@ mod tests {
         assert_eq!(bilan.alimentation, 1.0);
         assert_eq!(bilan.etat_base_pct, 100.0);
         assert_eq!(bilan.cpu_total, 6);
-        assert_eq!(bilan.cpu_utilise, 0);
-        assert_eq!((bilan.gpu_utilise, bilan.gpu_total), (2, 4));
+        // Deux ROBX au travail : 2 CPU (il n'y a plus de GPU, D524).
+        assert_eq!(bilan.cpu_utilise, 2);
     }
 
     /// BIBLE §8.7 : la base démo Riverdale consomme ≈ 231 MW.
@@ -677,15 +675,33 @@ mod tests {
         assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 150.0 * attendu).abs() < 1e-9);
     }
 
+    /// D524 : à l'arrivée, la Centrale est à l'arrêt et les machines non reconnectées ne tournent pas.
     #[test]
-    fn sans_gpu_les_derniers_robots_s_arretent() {
-        let mut etat = EtatBase::neuve(0);
-        etat.foreuse.robots = vec![1, 1, 1, 1, 1, 1];
+    fn a_l_arrivee_rien_ne_tourne() {
+        let mut etat = EtatBase::arrivee(0);
         let bilan = calculer(&etat);
-        assert_eq!(bilan.robots_actifs, 4);
+        assert_eq!(bilan.centrale.net_mw, 0.0);
+        assert!(bilan.debits.is_empty());
+        // Le charbon versé, la ligne d'origine repart ; le minerai n'est pas raffiné pour autant.
+        etat.centrale
+            .stock
+            .insert(crate::types::Combustible::Charbon, 100.0);
+        etat.avancer_tutoriel(false);
+        let bilan = calculer(&etat);
+        assert!(bilan.centrale.net_mw > 0.0);
+        assert_eq!(bilan.alimentation, 1.0);
+        assert!(!bilan.debits.contains_key("minerai_brut"));
+    }
+
+    #[test]
+    fn sans_cpu_les_derniers_robots_s_arretent() {
+        let mut etat = EtatBase::neuve(0);
+        etat.foreuse.robots = vec![1; 8];
+        let bilan = calculer(&etat);
+        assert_eq!(bilan.robots_actifs, 6);
         assert_eq!(
             bilan.machines[&IdBatiment::Foreuse].frein,
-            Some(Frein::SansGpu)
+            Some(Frein::SansCpu)
         );
     }
 

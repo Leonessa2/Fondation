@@ -1724,6 +1724,22 @@ pénalité doit être nette, et dure quand l'état descend très bas. *À chiffr
 titre « Inventaire »** ; la page Entrepôt garde ses filtres. *Fait le 04/12, avec des tuiles plus grandes.*
 4) **Icônes** pour les bâtiments et les objets utilisés : Jonathan veut des **images d'illustration provisoires dès maintenant** ; il mettra les siennes à la toute fin du développement (04/12). Fait le 04/12 avec les images déjà dans le projet : 12 bâtiments sur 14 (vignette dans le sélecteur), et pompes, chaudières, turbines, ROBX dans l'inventaire. Puis, avec son accord, 16 photos libres de droits téléchargées sur Wikimedia Commons (sources et licences dans docs/IMAGES.md) : Fusionneur, Recycleur et 14 objets. Restent au trait : scories, carburant, Régulateur, Refroidisseur (pas de photo convenable trouvée).
 
+**D527 · 04/12/2026 · Visiophone et premières étapes du début scénarisé : codés.** Jonathan a demandé d'ajouter le visiophone (« indispensable »)
+et de poursuivre en autonomie. Fait et joué en local avec un compte neuf :
+1) **Visiophone / minimap** dans le cadre du jeu (colonne de droite sur PC, bande au-dessus de la barre du bas sur téléphone) : il ne se
+recharge pas d'une page à l'autre. En veille : plan de la base. En appel : l'IA du joueur ou Sellr, répliques une à une, puis l'objectif en
+cours et un lien « Passer la prise en main » (D525).
+2) **Arrivée scénarisée** (`donnees/depart.toml`, section `[arrivee]`) : 0 TX, 300 de minerai brut, 400 kg de charbon, 2 ROBX dans
+l'Entrepôt ; seuls Commandement, Centrale et Entrepôt sont connectés ; l'IA occupe le Commandement ; la Centrale est à l'arrêt.
+3) **Trois étapes** validées par le serveur : verser le charbon dans la Centrale → vendre le minerai à Sellr (seule compagnie ouverte,
+quantité pré-remplie avec tout le stock) → poser les robots dans la Foreuse, qui se reconnecte. Ensuite tous les bâtiments se reconnectent.
+Un bâtiment non reconnecté est caché, ne consomme rien et ne produit rien.
+4) **Plus de GPU** : un robot au travail occupe 1 CPU ; les baies de calcul ne servent plus et ne s'affichent plus.
+Choix provisoires du Code : a) 2 ROBX Gen I au lieu des 3 « robots d'entretien » (objet à créer) ; b) la vente reste payée tout de suite :
+cargo, course, taxe de 20 %, Quais, Repair, équipe de maintenance et la suite du scénario ne sont pas codés ; c) la ligne d'origine de la
+Centrale tourne sans brûler le charbon versé (règle D317 inchangée) ; d) les comptes créés avant gardent leur base et sont « prise en main
+finie » ; e) la vitesse du temps ×1 / ×5 / ×10 n'est pas codée.
+
 **D270 · 03/12/2026 · Jademe : la jungle est abandonnée** (« toujours aussi laide », Jonathan, 17 h 11) ; essai d'une planète de fleurs
 avec Essaim **brun** (planche maquettes/cartes_concepts/v3/biomes/…, non retenue : « pas convaincu »).
 

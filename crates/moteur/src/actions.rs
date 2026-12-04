@@ -104,6 +104,9 @@ pub enum Action {
         objet: String,
         quantite: f64,
     },
+
+    /// Passer la prise en main (D525) : tous les bâtiments sont connectés d'un coup.
+    PasserTutoriel,
 }
 
 /// Pourquoi une action est refusée. L'interface traduit ces codes (`client/src/textes/fr.json`).
@@ -249,6 +252,7 @@ pub fn jouer_avec(
     // On travaille sur une copie : une action refusée à mi-chemin ne laisse aucune trace.
     let mut essai = etat.clone();
     appliquer(d, &mut essai, action, maintenant)?;
+    essai.avancer_tutoriel(matches!(action, Action::Vendre { .. }));
     *etat = essai;
     Ok(())
 }
@@ -288,7 +292,14 @@ fn appliquer(
     maintenant: i64,
 ) -> Result<(), Refus> {
     match action {
+        Action::PasserTutoriel => {
+            etat.tutoriel = crate::etat::TUTO_FINI;
+            Ok(())
+        }
         Action::Ameliorer { batiment } => {
+            if !etat.connecte(*batiment) {
+                return Err(Refus::DemandeInvalide);
+            }
             let cout = peut_ameliorer(d, etat, *batiment, maintenant)?;
             etat.tx -= cout.tx;
             for m in &cout.materiaux {
