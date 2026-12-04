@@ -2,7 +2,7 @@
   // Le bloc « améliorer / rétrograder » d'un bâtiment (bannière sur PC, accordéon sur téléphone).
   // Le clic ouvre la fiche de confirmation ; rien n'est dépensé avant.
   import { duree, nombre, rebours, remplir } from '../../lib/format';
-  import { basculer } from '../../lib/interface.svelte';
+  import { basculer, estSelection } from '../../lib/interface.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBatiment } from '../../types/VueBatiment';
 
@@ -22,7 +22,7 @@
     <button
       class="btn"
       class:plein={fiche.refus === undefined}
-      class:clignote={vise}
+      class:clignote={vise && !estSelection({ genre: 'travaux', batiment: fiche.id, sens: 1 })}
       onclick={() => basculer({ genre: 'travaux', batiment: fiche.id, sens: 1 })}
     >
       {t.ameliorer} · {remplir(t.niv, { n: fiche.niveau + 1 })}

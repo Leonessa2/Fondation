@@ -54,7 +54,7 @@ pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr
 | 2 | Lit, puis ouvre la **Centrale** (elle apparaît à E2M1) et clique sur **Allumer** | L'écran passe du gris au bleu | E1M2 à E1M4, E2M1, E2M2 |
 | 3 | Ouvre le **Commandement**, clique sur **Rebrancher** | Le **Watt** est encadré en haut de l'écran ; le Commandement est opérationnel | E2M3, E2M4 |
 | 4 | Ouvre le **Quai** (il apparaît à E3M4), clique sur **Réactiver** | L'IA montre sa zone **Opérateur** (9 CPU) ; constat : 99 % de dégâts ; 1 Quai = 1 commande à la fois | E3M1 à E3M4 |
-| 5 | Ouvre l'**Entrepôt** (il apparaît à E3M7) | Minerai brut seul, cases « Non répertorié » (image de bruit) | E3M5 à E3M7 |
+| 5 | Ouvre l'**Entrepôt** (il apparaît à E3M7) | Minerai brut seul, cases « Non répertorié » (image de bruit) | E3M5, E3M7 |
 | 6 | Clique sur **MÉTRO** (apparaît à E4M3) | L'IA ne connaît que Val-Nadir, la Métropole la plus éloignée, et CashCaillou (« des voleurs ») | E4M1 à E4M3 |
 | 7 | Entre chez **CashCaillou**, ouvre l'offre, clique sur **Vendre** | Chaque geste fait passer la réplique ; offre détaillée dans le visiophone | E5M1 à E5M3 |
 | 8 | Lit, puis ouvre le **Canal Radio** | La ligne « CashCaillou · en cours… » clignote sous le visiophone ; la barre du Canal Radio s'allume en jaune | E6M1, E6M2, E7M1 |
@@ -64,16 +64,16 @@ pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr
 | 12 | Va à l'**Entrepôt** | Les robots d'entretien y apparaissent | E10M1 |
 | 13 | Lit (le robot clignote), retourne à la **Foreuse**, clique sur l'objet « ×3 » de la barre rapide puis une fois sur « Mettre dans : Foreuse » (visiophone, quantité au choix : D538) | La page montre les emplacements ; les 3 robots sont à la Foreuse | E11M1 à E11M3 |
 | 14 | Lit l'IA puis Repair ; clique sur **Vider vers l'Entrepôt** dans la Foreuse | Repair a ramené les dégâts à 25 % ; le stockage de la Foreuse se remplit pendant qu'ils parlent, n'est plein (200) qu'à E13M2, puis passe à l'Entrepôt | E12M1, E13M1, E13M2 |
-| 15 | Clique sur les robots en place, puis « Ranger dans l'Entrepôt » (quantité au choix) | Les robots retournent dans l'Entrepôt | E13M3 |
+| 15 | Clique sur les robots en place, puis « Ranger dans l'Entrepôt » (quantité au choix) | Les robots retournent dans l'Entrepôt | E13M3, E13M3B |
 | 16 | Ouvre le **Commandement**, prend les robots dans la barre rapide, « Affecter à la maintenance » (quantité au choix ; impossible de les remettre à la Foreuse : D538) | Le temps estimé des réparations s'affiche | E13M4 |
 | 17 | Clique sur **Réparer la base** | Les dégâts baissent peu à peu | E13M5 |
 | 18 | Laisse la souris sur **MÉTRO** (flèche sur téléphone), clique sur le **cœur** de Port-Sélène, puis MÉTRO, **Sellr**, et vend | L'IA a découvert une Métropole plus proche ; Port-Sélène devient la favorite | E14M1 à E14M5 |
 | 19 | Clique sur **BASE**, ouvre la **Foreuse**, clique sur **Retaper** puis valide | Sellr, très amical, offre la course et invite à prendre un contrat ; la Foreuse passe au niveau 1 | E15M1 à E15M6 |
 | 20 | Ouvre la **Centrale**, découvre la **Salle des machines**, clique sur **Réglages généraux**, monte la charge dans le visiophone puis **Valider** (D538) | L'IA signale que Sellr a payé 80 TX, course offerte (plus de pilote : D534) ; charge de 50 % à ce que le joueur choisit, 100 % au plus | E16M1 à E16M4 |
-| 21 | Ouvre le **Spatioport** (il apparaît à E17M2), clique sur **Activer** | — | E17M1, E17M2 |
+| 21 | Ouvre le **Spatioport** (il apparaît à E17M2), clique sur **Activer** | — | E17M1, E17M1B, E17M2 |
 | 22 | Va à la **Métropole**, entre chez **Preum's**, ouvre la mission « Caisses perdues » | L'IA fouille les hangars et propose des contrats : au premier qui accomplit la mission (D541) | E18M1 à E18M5 |
 | 23 | Ouvre la vue **Planète** | « Celle-ci est parfaite, à deux pas de chez nous » ; la mission est marquée sur la carte | E19M1, E19M2 |
-| 24 | Passe en **K4**, puis en **K42**, découvre les coordonnées et la légende, clique sur la **mission** | Base, Métropoles, Capitale, Superviseurs, Essaim et mission apparaissent un à un | E20M1 à E20M11 |
+| 24 | Fait **glisser** la carte, passe en **K4**, puis en **K42**, découvre les coordonnées et la légende, clique sur la **mission** | Base, Métropoles, Capitale, Superviseurs, Essaim et mission apparaissent un à un | E20M1 à E20M11 |
 | 25 | — | Jeu libre ; il manque un véhicule pour partir (suite à écrire) | E21M1 |
 
 **Choix provisoires du Code (à valider par Jonathan)** :

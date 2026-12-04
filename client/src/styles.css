@@ -386,8 +386,16 @@ a:hover {
   height: 36px;
 }
 
+/* Des barres de défilement discrètes, aux couleurs du jeu. */
+.fd,
+.fd * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 190, 255, 0.3) transparent;
+}
+
 /* Prise en main : ce que le joueur doit cliquer clignote (D529). */
 .clignote {
+  scroll-margin: 18px;
   outline: 2px solid #ffb547;
   outline-offset: 2px;
   animation: clignote 1s ease-in-out infinite;

@@ -40,7 +40,6 @@
   /** Vrai si la prise en main désigne cette tuile. */
   function designe(objet: string): boolean {
     if (objet !== 'robx_0') return false;
-    if (montre('robots')) return true;
     if (!pret() || estSelection({ genre: 'objet', objet })) return false;
     return (
       (etape === TUTO.POSER_ROBOTS && batiment === 'foreuse') ||
@@ -142,6 +141,7 @@
           class:ailleurs={trier && !compatible(fiche.categorie, fiche.id)}
           class:choisie={estSelection({ genre: 'objet', objet: fiche.id })}
           class:clignote={designe(fiche.id)}
+          class:encadre={fiche.id === 'robx_0' && montre('robots')}
           title={nomObjet(fiche.id)}
           onclick={() => choisir(fiche.id)}
         >

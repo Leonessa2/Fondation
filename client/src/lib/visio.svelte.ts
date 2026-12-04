@@ -2,6 +2,7 @@
 // joueur et les compagnies, et là que s'ouvre le détail de tout ce que le joueur examine. Il vit
 // dans le cadre du jeu, pas dans une page : il ne se recharge pas quand on change de page (D524).
 
+import { untrack } from 'svelte';
 import textes from '../textes/fr.json';
 import type { Action } from '../types/Action';
 import type { IdBatiment } from '../types/IdBatiment';
@@ -60,7 +61,34 @@ export const visio = $state<{
   file: Replique[];
   /** Dernière étape dont la scène a été jouée (null : rien encore). */
   etape: number | null;
-}>({ file: [], etape: null });
+  /** Les derniers messages passés, pour pouvoir les relire. */
+  passees: Replique[];
+}>({ file: [], etape: null, passees: [] });
+
+/** La première étape de chaque chapitre de la prise en main (titres dans les textes). */
+const CHAPITRES = [
+  TUTO.TRANSFERER_IA,
+  TUTO.OUVRIR_ENTREPOT,
+  TUTO.COMMANDER_REPAIR,
+  TUTO.REVENDRE,
+  TUTO.REGLER_CHARGE,
+  TUTO.OUVRIR_ANNONCES,
+];
+
+/** Où en est la prise en main : le chapitre en cours, et la part faite de chacun (de 0 à 1). */
+export function progression(etape: number): { titre: string; numero: number; parts: number[] } | null {
+  if (etape >= TUTO.LIBRE) return null;
+  const parts = CHAPITRES.map((debut, i) => {
+    const fin = CHAPITRES[i + 1] ?? TUTO.LIBRE;
+    return Math.max(0, Math.min(1, (etape - debut) / (fin - debut)));
+  });
+  const rang = CHAPITRES.filter((debut) => etape >= debut).length - 1;
+  return { titre: t.chapitres[rang], numero: rang + 1, parts };
+}
+
+function garder(replique: Replique | undefined): void {
+  if (replique !== undefined) visio.passees = [...untrack(() => visio.passees), replique].slice(-20);
+}
 
 /** Joue la scène de l'étape atteinte (une seule fois par étape). */
 export function suivreTutoriel(etape: number, valeurs: Record<string, string | number>): void {
@@ -71,6 +99,7 @@ export function suivreTutoriel(etape: number, valeurs: Record<string, string | n
   if (premiereFois && etape >= TUTO.LIBRE) return;
   const scene = scenes[String(etape)] ?? [];
   // Le joueur vient de faire ce qu'on lui demandait : la nouvelle scène remplace l'ancienne.
+  garder(visio.file[0]);
   visio.file = scene.map((r) => ({ ...r, texte: remplir(ui.etroit && r.tel ? r.tel : r.texte, valeurs) }));
   // Page rechargée en pleine scène : on reprend à la réplique où le joueur en était (D532).
   const [etapeLue, dejaLues] = (sessionStorage.getItem(CLE_LECTURE) ?? '').split(':').map(Number);
@@ -106,6 +135,7 @@ function noterLecture(): void {
 
 /** Passe à la réplique suivante. */
 export function repliqueSuivante(): void {
+  garder(visio.file[0]);
   if (visio.file.shift() !== undefined) lues += 1;
   noterLecture();
 }
@@ -236,5 +266,6 @@ export function actionDebut(etape: number, batiment: IdBatiment): { action: Acti
 export function oublierVisio(): void {
   visio.file = [];
   visio.etape = null;
+  visio.passees = [];
   lues = 0;
 }

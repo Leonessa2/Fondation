@@ -24,7 +24,7 @@
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
   import { nomVille, sousVille } from '../../lib/villes';
-  import { attente, montre, TUTO, visio } from '../../lib/visio.svelte';
+  import { attente, montre, repliqueSuivante, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -148,7 +148,8 @@
     untrack(() => {
       if (presente === 'coordonnees') return;
       filtres = true;
-      legende = true;
+      // La légende se replie pour ne pas recouvrir la mission à cliquer.
+      legende = presente !== 'mission';
       if (presente === 'base') return voyager(carte.base, NIVEAUX[1].z);
       if (presente === 'mission' && mission) return voyager(milieu(carte.base, mission.retrait), NIVEAUX[2].z);
       // L'Essaim : droit sur son plus grand nid.
@@ -291,6 +292,7 @@
   function lacher(e: PointerEvent) {
     // Un clic dans le vide ferme la fiche.
     if (e.type === 'pointerup' && parcouru < 6) choisi = null;
+    if (parcouru > 60 && attente() === 'glisser') repliqueSuivante();
     delete doigts[e.pointerId];
     ecartement = 0;
     glisse = Object.keys(doigts).length > 0;
@@ -370,6 +372,10 @@
       {#if ['base', 'metropole', 'capitale', 'mission'].includes(l.couche)}<span class="nom">{l.nom}</span>{/if}
     </button>
   {/each}
+
+  {#if attente() === 'glisser'}
+    <span class="main" aria-hidden="true"><Icone trace="M3 12h18 M7 8l-4 4 4 4 M17 8l4 4-4 4" taille={34} /></span>
+  {/if}
 
   <div class="outils">
     <div class="barre">
@@ -526,16 +532,47 @@
     pointer-events: none;
   }
 
+  .main {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 74px;
+    height: 74px;
+    margin: -37px;
+    border: 2px solid #ffb547;
+    border-radius: 50%;
+    background: rgba(4, 10, 22, 0.8);
+    color: #ffb547;
+    pointer-events: none;
+    animation: balader 2.2s ease-in-out infinite alternate;
+  }
+  @keyframes balader {
+    from {
+      transform: translateX(-70px);
+    }
+    to {
+      transform: translateX(70px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .main {
+      animation: none;
+    }
+  }
+
   .outils {
     position: absolute;
-    left: 14px;
+    /* À droite de la colonne des vues, posée sur la carte. */
+    left: 60px;
     top: 14px;
     z-index: 3;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
-    max-width: calc(100% - 28px);
+    max-width: calc(100% - 370px);
     pointer-events: none;
   }
   .outils > * {

@@ -316,6 +316,10 @@
     .joueur {
       display: none;
     }
+    /* Le chiffre dont parle l'IA garde son nom. */
+    .pc .encadre .lab {
+      display: inline;
+    }
   }
   @media (max-width: 1080px) {
     .nom {

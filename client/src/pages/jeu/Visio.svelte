@@ -14,7 +14,7 @@
   import { selectionner, ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import type { Snippet } from 'svelte';
-  import { aBouton, montre, objectif, pret, repliqueSuivante, TUTO, visio } from '../../lib/visio.svelte';
+  import { aBouton, montre, objectif, pret, progression, repliqueSuivante, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -27,7 +27,15 @@
   const prixFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 
   const etape = $derived(vue.etat.tutoriel);
-  const replique = $derived(visio.file[0] ?? null);
+  /** Combien de messages en arrière le joueur relit (0 : le message du moment). */
+  let recul = $state(0);
+  $effect(() => {
+    void visio.passees;
+    void visio.file[0]?.code;
+    recul = 0;
+  });
+  const replique = $derived((recul > 0 ? visio.passees.at(-recul) : visio.file[0]) ?? null);
+  const avancee = $derived(progression(etape));
   const but = $derived(objectif(etape));
   const reste = $derived(visio.file.length - 1);
   const cargos = $derived(vue.etat.commandes);
@@ -136,6 +144,17 @@
       </header>
     {/if}
 
+    {#if avancee}
+      <div class="avancee" title={remplir(t.chapitre, { n: avancee.numero, total: avancee.parts.length })}>
+        {#if !compact}<p><b>{avancee.numero}/{avancee.parts.length}</b> {avancee.titre}</p>{/if}
+        <span class="parts">
+          {#each avancee.parts as part, i (i)}
+            <span class:en-cours={i + 1 === avancee.numero}><i style:width="{part * 100}%"></i></span>
+          {/each}
+        </span>
+      </div>
+    {/if}
+
     <div class="rangee">
       <div class="ecran">
         {#if replique}
@@ -174,17 +193,26 @@
       {#if replique}
         <div class="parole" aria-live="polite">
           {#key replique.code}<p class="glitch-texte"><span class="code">{replique.code}</span>{replique.texte}</p>{/key}
-          {#if aBouton(etape)}
-            <button class="btn sm clignote" onclick={repliqueSuivante}>
-              {reste > 0 ? t.suite : t.compris}
-              {#if reste > 0}<span class="reste">{reste}</span>{/if}
-            </button>
-          {:else if etape === TUTO.TRANSFERER_IA}
-            <!-- Passer n'est proposé qu'avant de commencer : ensuite on va au bout du chapitre (D533). -->
-            <button class="passer" class:sur={passerSur} disabled={jeu.occupe} onclick={passer}>
-              {passerSur ? t.passer_sur : t.passer}
-            </button>
-          {/if}
+          <div class="suite">
+              {#if recul < visio.passees.length}
+                <button class="relire" aria-label={t.relire} title={t.relire} onclick={() => (recul += 1)}>
+                  <Icone trace={SIGNES.gauche} taille={16} />
+                </button>
+              {/if}
+              {#if recul > 0}
+                <button class="btn sm" onclick={() => (recul = 0)}>{t.revenir}</button>
+              {:else if aBouton(etape)}
+                <button class="btn sm clignote" onclick={repliqueSuivante}>
+                  {reste > 0 ? t.suite : t.compris}
+                  {#if reste > 0}<span class="reste">{reste}</span>{/if}
+                </button>
+              {:else if etape === TUTO.TRANSFERER_IA}
+                <!-- Passer n'est proposé qu'avant de commencer : ensuite on va au bout du chapitre (D533). -->
+                <button class="passer" class:sur={passerSur} disabled={jeu.occupe} onclick={passer}>
+                  {passerSur ? t.passer_sur : t.passer}
+                </button>
+              {/if}
+          </div>
         </div>
       {:else if but && !hexatag && article === null && !reparation && mission === null}
         <div class="but">
@@ -362,7 +390,7 @@
       <ul class="cargos" aria-label={t.cargos}>
         {#each cargos as c (c.depart + c.objet)}
           {@const enseigne = enseigneDe(c.compagnie)}
-          <li class:clignote={montre('cargos')}>
+          <li class:encadre={montre('cargos')}>
             <span class="pastille-se" style:background={enseigne.fond} style:color={enseigne.encre}>{enseigne.sigle}</span>
             {#if c.compagnie === 'repair'}
               <span class="quoi">{t.cargo_repair}</span>
@@ -607,6 +635,81 @@
   }
   .parole .btn {
     align-self: flex-end;
+  }
+  .suite {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .suite:empty {
+    display: none;
+  }
+  .suite .btn {
+    margin-left: auto;
+  }
+  .relire {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    background: none;
+    border: 1px solid rgba(120, 190, 255, 0.2);
+    color: #8fb0d3;
+    cursor: pointer;
+  }
+  .relire:hover {
+    border-color: #43d1ff;
+    color: #fff;
+  }
+  .avancee {
+    padding: 8px 12px 9px;
+    border-top: 1px solid rgba(120, 190, 255, 0.1);
+  }
+  .avancee p {
+    margin: 0 0 6px;
+    color: #c9dbef;
+    font: 600 13px var(--titre);
+  }
+  .avancee b {
+    margin-right: 5px;
+    color: #43d1ff;
+  }
+  .parts {
+    display: flex;
+    gap: 3px;
+  }
+  .parts > span {
+    flex: 1;
+    height: 4px;
+    background: rgba(120, 190, 255, 0.16);
+  }
+  .parts > .en-cours {
+    background: rgba(67, 209, 255, 0.34);
+  }
+  .parts i {
+    display: block;
+    height: 100%;
+    background: #43d1ff;
+    transition: width 0.6s ease-out;
+  }
+  .compact .avancee {
+    flex: none;
+    width: 100%;
+    padding: 0;
+    border: 0;
+  }
+  .compact .parts > span {
+    height: 3px;
+  }
+  /* Petit écran de portable : le visage laisse la place aux boutons. */
+  @media (max-height: 760px) {
+    .visio:not(.compact) .ecran {
+      height: 92px;
+    }
+    .visio:not(.compact) .visage {
+      scale: 0.72;
+    }
   }
   .reste {
     margin-left: 8px;

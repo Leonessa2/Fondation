@@ -1928,10 +1928,17 @@ affectations, ligue, grade et portrait attendent leurs règles ; la page d'arriv
 provisoire). Le détail s'ouvre dans le visiophone ; une mission suivie est marquée sur la carte. L'accomplir n'est pas encore codé.
 **Vue Planète** — codée avec la carte v3 de Teide (été, sans marée) : bords reliés, zooms K / K4 / K42, coordonnées, filtres, légende, fiche
 du lieu cliqué. L'IA présente l'interface puis fait apparaître les éléments un à un : base, Métropoles, Capitale, Superviseurs, Essaim,
-mission. Retouches de Jonathan (04/12, soir) : la carte prend **toute la largeur**, le visiophone est posé dessus ; elle reste **bloquée en K**
+mission. Retouches de Jonathan (04/12, soir) : la carte prend **toute la largeur**, le visiophone et les boutons des vues sont posés dessus, **sans colonne teintée** ; elle reste **bloquée en K**
 jusqu'à ce que l'IA parle du zoom ; pour l'Essaim, la carte zoome sur son **plus grand nid**. Le chapitre libre passe de l'étape 22 à l'étape **25** ; les parties arrêtées à 22 continuent d'elles-mêmes.
 **Point de reprise** — menu du compte, « Reprendre à la moitié du tuto » (outil de test, absent en production) : juste avant la Centrale.
 Provisoire (Q-K15). Chiffres : `donnees/missions.toml`, `donnees/carte.toml`.
+
+**D542 · 04/12/2026 · Prise en main améliorée** (demande ouverte de Jonathan, « essaye d'améliorer le tuto » ; choix provisoires du Code) :
+**Se repérer** — le visiophone montre l'avancement en **6 chapitres** ; une flèche **‹** relit les messages précédents.
+**Voir** — ce qu'il faut cliquer vient de lui-même à l'écran, même sur un petit portable ; un seul élément clignote à la fois (le reste est
+seulement encadré). La légende se replie quand il faut cliquer sur la mission.
+**Carte** — le joueur la fait glisser pour de vrai avant la suite.
+**Textes** — messages longs coupés en deux (E13M3B, E17M1B) ; E3M6 est fondu dans E3M5 ; les autres numéros ne changent pas.
 
 **D274 · 04/12/2026 · Six planches d'atelier publiées au fur et à mesure (go de Jonathan, 8 h 05 puis 9 h 50)** : « Carte de Jademe v3 »,
 Naesepe, Méride, Thalys, Veyra, Ossane, dans l'atelier « Vue Planète », sous Celean (x = 6 080 ; y = 3 240 à 8 640). Zoom K42 net sans la marée

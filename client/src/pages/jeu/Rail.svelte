@@ -49,7 +49,7 @@
   const VUES_AVANT = ['espace', 'planete', 'lieu'] as const;
 </script>
 
-<nav class="rail" aria-label={t.lieux}>
+<nav class="rail" class:sur-carte={lieu.vue === 'planete'} aria-label={t.lieux}>
   <div class="lieux">
     <Lien
       vers={CHEMIN_RESUME}
@@ -95,7 +95,7 @@
     {/if}
   </div>
 
-  <div class="vues">
+  <div class="vues" class:dessus={lieu.vue === 'planete'}>
     {#each VUES_AVANT as vue (vue)}
       {#if vue === 'planete' && planeteOuverte(etape)}
         <Lien
@@ -130,6 +130,12 @@
     flex: none;
     display: flex;
     width: 112px;
+  }
+  .rail.sur-carte {
+    pointer-events: none;
+  }
+  .rail.sur-carte .lieux {
+    pointer-events: auto;
   }
   .hors-ecran {
     position: absolute;
@@ -271,5 +277,16 @@
   }
   .vue.fermee {
     opacity: 0.4;
+  }
+  /* Posée sur la carte : seuls les boutons se voient, et la carte se fait glisser entre eux. */
+  .vues.dessus {
+    pointer-events: none;
+  }
+  .vues.dessus :global(.vue) {
+    pointer-events: auto;
+    background: rgba(4, 10, 22, 0.82);
+  }
+  .vues.dessus .vue.fermee {
+    opacity: 0.6;
   }
 </style>

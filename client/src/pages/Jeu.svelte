@@ -165,6 +165,24 @@
     if (fait) untrack(repliqueSuivante);
   });
 
+  // Sur un petit écran, ce que le joueur doit cliquer peut être hors de vue : on le ramène sous ses
+  // yeux, une seule fois, pour ne pas se battre avec lui s'il fait défiler la page.
+  const guide = $derived((jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) < TUTO.LIBRE);
+  $effect(() => {
+    if (!guide) return;
+    let dernier: Element | undefined;
+    const doux = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ronde = setInterval(() => {
+      const cible = [...document.querySelectorAll<HTMLElement>('.clignote:not(.repere)')]
+        .filter((e) => e.offsetParent !== null)
+        .at(-1);
+      if (cible === dernier) return;
+      dernier = cible;
+      cible?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: doux ? 'smooth' : 'auto' });
+    }, 400);
+    return () => clearInterval(ronde);
+  });
+
   // Le Canal Radio n'existe pas à l'écran tant que l'IA ne l'a pas présenté (D531).
   const radioOuverte = $derived.by(() => {
     const etape = jeu.vue?.etat.tutoriel ?? 0;
@@ -353,7 +371,12 @@
   /* La carte prend toute la largeur : le visiophone est posé dessus (maquette Planete). */
   main.carte {
     position: relative;
+    /* Elle passe aussi sous la colonne des vues, transparente (Rail). */
+    margin-left: -46px;
     padding: 0;
+  }
+  .etroit main.carte {
+    margin-left: 0;
   }
   .droite {
     width: 284px;
@@ -380,6 +403,8 @@
   /* Compte rendu d'une action, sous la barre du haut. */
   .avis {
     position: absolute;
+    /* Il passe au-dessus des boutons sans les bloquer. */
+    pointer-events: none;
     top: 74px;
     left: 50%;
     transform: translateX(-50%);
