@@ -18,6 +18,7 @@ import chaudiere from '../images/cen_chaudiere.webp';
 import pompe from '../images/cen_pompe.webp';
 import turbine from '../images/cen_turbine.webp';
 import fond from '../images/fond_volcan.webp';
+import robx from '../images/obj_robx.webp';
 import metropole from '../images/metropole.webp';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { Piece } from '../types/Piece';
@@ -42,3 +43,10 @@ export const BANNIERES: Partial<Record<IdBatiment, string>> = {
 
 /** Photo d'un équipement de la Centrale (salle des machines). */
 export const PHOTOS_PIECES: Record<Piece, string> = { pompe, chaudiere, turbine };
+
+/** Image provisoire d'un objet (tuiles de l'inventaire), d'après le début de son identifiant.
+ * Sans image : son dessin au trait. Jonathan remplacera ces images par les siennes (D526). */
+const PHOTOS_OBJETS: Record<string, string> = { pompe, chaudiere, turbine, robx };
+export function photoObjet(objet: string): string | undefined {
+  return PHOTOS_OBJETS[objet.replace(/_\d$/, '')];
+}

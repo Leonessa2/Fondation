@@ -254,3 +254,16 @@ image par génération pour commencer.
 1. `cen_pompe` : « industrial sci-fi water pump on a metal skid, large intake pipe, electric motor with cooling fins, blue water pipes, transparent background »
 2. `cen_chaudiere` : « industrial sci-fi steam boiler, riveted rounded tank with pressure gauge, firebox with glowing fire underneath, short chimney with steam, transparent background »
 3. `cen_turbine` : « industrial sci-fi steam turbine coupled to an electric generator, circular turbine housing with visible blades, orange glow, power cables, transparent background »
+
+## Icônes du jeu en vraies images (demande de Jonathan, 04/12/2026 — D526 point 4)
+Jonathan veut des **images d'illustration provisoires** à la place des dessins au trait ; il les remplacera par les siennes à la toute
+fin du développement. Déjà branché le 04/12 avec les images du projet : 12 bâtiments (bannières), pompe, chaudière, turbine, ROBX.
+Il manque : Fusionneur, Recycleur, et tous les autres objets de la liste. Format attendu : carré, fond transparent, `.webp`, 256 × 256 px
+(affichées de 30 à 60 px), même style que les machines de la Centrale. Une image par type ; la couleur de génération est ajoutée par
+l'interface. À déposer dans `maquettes/images_provisoires/` sous les noms ci-dessous ; le Code les branche ensuite.
+- **Bâtiments (14)**, `ico_bat_<nom>` : Commandement, Centrale, Tour de drones, Entrepôt, Quai, Spatioport, Foreuse, Raffinerie, Fonderie,
+  Façonneuse, Atelier, Fusionneur, Recycleur, Périmètre.
+- **Objets (23)**, `ico_obj_<nom>` : Minerai brut, Ferrite, Cuprite, Scories, Lingot de fer, Lingot de cuivre, Plaque, Fil de cuivre,
+  Biomasse, Charbon, Gaz, Carburant, Combustible nucléaire, Pompe, Chaudière, Turbine, ROBX, Baie de calcul (à retirer si le GPU
+  disparaît, D524), Androïde, Humain, Régulateur, Économiseur, Refroidisseur.
+- **À venir avec le scénario du début** : Robot d'entretien ; logos des compagnies Sellr et Repair pour le visiophone.

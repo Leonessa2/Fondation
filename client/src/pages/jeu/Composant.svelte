@@ -119,11 +119,18 @@
                 vers={cheminBatiment(p.id === batiment ? null : p.id)}
                 classe={p.id === batiment ? 'tuile choisie' : 'tuile'}
               >
-                <Icone
-                  trace={BATIMENTS[p.id].trace}
-                  couleur={p.id === batiment ? '#fff' : BATIMENTS[p.id].couleur}
-                  taille={20}
-                />
+                {#if BANNIERES[p.id]}
+                  <img class="photo" src={BANNIERES[p.id]} alt="" />
+                  <span class="pastille">
+                    <Icone trace={BATIMENTS[p.id].trace} couleur={BATIMENTS[p.id].couleur} taille={13} />
+                  </span>
+                {:else}
+                  <Icone
+                    trace={BATIMENTS[p.id].trace}
+                    couleur={p.id === batiment ? '#fff' : BATIMENTS[p.id].couleur}
+                    taille={24}
+                  />
+                {/if}
                 {#if p.statut === 'attention' || p.statut === 'danger'}
                   <span class="alerte" style:background={TEINTES[p.statut].point}></span>
                 {/if}
@@ -368,8 +375,9 @@
     position: relative;
     display: grid;
     place-items: center;
-    width: 38px;
-    height: 36px;
+    width: 56px;
+    height: 48px;
+    overflow: hidden;
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(120, 190, 255, 0.12);
     transition:
@@ -386,7 +394,31 @@
       inset 0 0 0 1px #43d1ff,
       0 0 14px rgba(67, 209, 255, 0.25);
   }
+  .photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(0.9) brightness(0.8);
+  }
+  .tuiles :global(.tuile:hover .photo),
+  .tuiles :global(.tuile.choisie .photo) {
+    filter: none;
+  }
+  .pastille {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    width: 19px;
+    height: 19px;
+    background: rgba(2, 6, 14, 0.85);
+  }
   .alerte {
+    z-index: 1;
+    box-shadow: 0 0 0 2px rgba(2, 6, 14, 0.85);
     position: absolute;
     top: 3px;
     right: 3px;

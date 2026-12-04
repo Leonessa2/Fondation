@@ -7,6 +7,7 @@
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { COULEURS_GENERATION, dessinObjet } from '../../lib/icones';
+  import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
@@ -113,7 +114,11 @@
           title={nomObjet(fiche.id)}
           onclick={() => basculer({ genre: 'objet', objet: fiche.id })}
         >
-          <Icone trace={dessin.trace} couleur={dessin.couleur} taille={grand ? 42 : 30} />
+          {#if photoObjet(fiche.id)}
+            <img class="photo" src={photoObjet(fiche.id)} alt="" />
+          {:else}
+            <Icone trace={dessin.trace} couleur={dessin.couleur} taille={grand ? 42 : 30} />
+          {/if}
           <span class="quantite">{court(fiche.id, fiche.vrac, quantite)}</span>
           <span class="nom" style:color={gen === null ? undefined : COULEURS_GENERATION[gen]}>{nomObjet(fiche.id)}</span>
         </button>
@@ -266,7 +271,15 @@
   .grand .tuile {
     padding-bottom: 18px;
   }
+  .photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
   .quantite {
+    z-index: 1;
     position: absolute;
     top: 2px;
     right: 3px;
