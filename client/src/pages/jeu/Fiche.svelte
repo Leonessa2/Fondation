@@ -39,6 +39,7 @@
     PIECES,
     SIGNES,
   } from '../../lib/icones';
+  import { manquants } from '../../lib/flottes';
   import { photoObjet } from '../../lib/images';
   import { selectionner, type Sorte, ui } from '../../lib/interface.svelte';
   import { pret, TUTO } from '../../lib/visio.svelte';
@@ -57,6 +58,8 @@
   let { vue, batiment = null }: { vue: VueBase; batiment?: IdBatiment | null } = $props();
   const etape = $derived(vue.etat.tutoriel);
   const debut = $derived(etape < TUTO.LIBRE);
+  /** Prise en main : les moments où les robots vont à la Foreuse. */
+  const poseRobots = $derived(etape === TUTO.POSER_ROBOTS || etape === TUTO.REMETTRE_FOREUSE);
 
   const t = textes.jeu.fiche;
   const noms = textes.jeu.batiments;
@@ -129,6 +132,18 @@
     const actions: Action[] = Array(combien).fill({ type: 'affecter_maintenance' });
     await agir(lot(actions), remplir(t.affecte, { nom: fois(nomObjet(objet), combien) }));
     if (enStock(objet) < 1 - 1e-9) fermer();
+  }
+
+  /** Des tourelles de l'Entrepôt vont au Périmètre (D545). */
+  async function poserTourelles(objet: string, combien: number) {
+    const actions: Action[] = Array(combien).fill({ type: 'poser_tourelle', generation: Number(objet.slice(-1)) });
+    await agir(lot(actions), remplir(t.pose, { nom: fois(nomObjet(objet), combien) }));
+    if (enStock(objet) < 1 - 1e-9) fermer();
+  }
+  /** Le minerai à mettre dans la Raffinerie (null : tout). */
+  let choixKg = $state<number | null>(null);
+  async function chargerRaffinerie(kg: number) {
+    if (await agir({ type: 'charger_raffinerie', kg }, remplir(t.charge_fait, { kg: poids(kg) }))) fermer();
   }
 
   async function ranger(sorte: Sorte, generation: number, combien: number) {
@@ -405,7 +420,32 @@
             disabled={etape < TUTO.AFFECTER_MAINTENANCE}
             onvalide={(n) => void affecterMaintenance(s.objet, n)}
           />
-        {:else if debut && etape !== TUTO.POSER_ROBOTS}
+        {:else if categorie === 'defense'}
+          {@const libres = vue.places.tourelles - vue.etat.tourelles.length}
+          <Lot
+            max={Math.min(libres, Math.floor(stock))}
+            libelle={remplir(t.mettre_dans, { nom: noms.perimetre.nom })}
+            clignote={etape === TUTO.POSER_TOURELLES && pret()}
+            onvalide={(n) => void poserTourelles(s.objet, n)}
+          />
+          {#if libres <= 0}<p class="note wa">{t.plus_de_place}</p>{/if}
+        {:else if s.objet === catalogue.production.raffinerie.entree && etape >= TUTO.RAFFINER}
+          {@const kg = Math.max(1, Math.min(Math.floor(stock), choixKg ?? Infinity))}
+          {#if !debut && stock >= 2}
+            <label class="combien">
+              <span class="lab">{t.combien}</span>
+              <input type="range" min="1" max={Math.floor(stock)} value={kg} oninput={(e) => (choixKg = e.currentTarget.valueAsNumber)} />
+            </label>
+          {/if}
+          <button
+            class="btn plein bloc"
+            class:clignote={etape === TUTO.RAFFINER && pret()}
+            disabled={jeu.occupe}
+            onclick={() => void chargerRaffinerie(kg)}
+          >
+            {remplir(t.mettre_kg, { kg: poids(kg), nom: noms.raffinerie.nom })}
+          </button>
+        {:else if debut && !poseRobots}
           <!-- Ces robots ont un autre travail qui les attend : on ne les remet pas à la Foreuse (D538). -->
           {#if etape === TUTO.AFFECTER_MAINTENANCE}<p class="note wa">{t.va_commandement}</p>{/if}
         {:else if place}
@@ -413,7 +453,7 @@
           <Lot
             max={posables(place.sorte, place.generation)}
             libelle={remplir(t.mettre_dans, { nom: cible ? noms[cible].nom : '' })}
-            clignote={etape === TUTO.POSER_ROBOTS && place.sorte === 'robots' && pret()}
+            clignote={poseRobots && place.sorte === 'robots' && pret()}
             onvalide={(n) => void poserObjet(s.objet, place.sorte, place.generation, n)}
           />
           {#if libres <= 0}<p class="note wa">{t.plus_de_place}</p>{/if}
@@ -446,7 +486,7 @@
         {/if}
       {:else if s.genre === 'libre'}
         {@const choix = generationsEnStock(RACINE[s.sorte]).filter((generation) => generation >= 1 || s.sorte === 'robots')}
-        {@const ferme = debut && etape !== TUTO.POSER_ROBOTS}
+        {@const ferme = debut && !poseRobots}
         <p class="note">{ferme ? t.place_attend : t.libre_aide[s.sorte]}</p>
         {#if !ferme}
         <ul class="choix">
@@ -490,7 +530,7 @@
             classe=""
             libelle={t.ranger}
             clignote={etape === TUTO.RETIRER_ROBOTS && s.sorte === 'robots' && pret()}
-            disabled={debut && etape < TUTO.RETIRER_ROBOTS}
+            disabled={debut && etape !== TUTO.RETIRER_ROBOTS}
             onvalide={(n) => void ranger(s.sorte, s.generation, n)}
           />
           <p class="note">{t.ranger_aide}</p>
@@ -710,11 +750,14 @@
         </ol>
         <p class="note">{tc.priorite_aide}</p>
       {:else if s.genre === 'vaisseau'}
-        {@const objet = s.position === null ? null : (vue.etat.hangar[s.position] ?? null)}
-        {#if s.position !== null && objet !== null}
+        {@const vaisseau = s.position === null ? null : (vue.etat.hangar[s.position] ?? null)}
+        {#if s.position !== null && vaisseau !== null}
           {@const position = s.position}
-          {@render tete(dessinObjet(objet, 'vaisseau'), nomObjet(objet), th.actif)}
-          <button class="btn bloc" disabled={jeu.occupe} onclick={() => desactiver(position, objet)}>
+          {@const objet = vaisseau.modele}
+          {@const manque = manquants(vaisseau)}
+          {@render tete(dessinObjet(objet, 'vaisseau'), nomObjet(objet), manque.length > 0 ? th.carcasse : th.actif, undefined, photoObjet(objet))}
+          {#if manque.length > 0}<p class="note">{remplir(th.incomplet, { liste: manque.map(nomObjet).join(', ').toLowerCase() })}</p>{/if}
+          <button class="btn bloc" disabled={jeu.occupe || debut} onclick={() => desactiver(position, objet)}>
             {th.desactiver}
           </button>
         {:else}
@@ -806,6 +849,9 @@
 {/if}
 
 <style>
+  .combien input {
+    width: 100%;
+  }
   .fiche {
     display: flex;
     flex-direction: column;

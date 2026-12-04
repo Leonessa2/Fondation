@@ -4,6 +4,9 @@
 Jonathan (D533), codées et jouées en entier en local, sur PC et sur téléphone ; complétées par D538 et D539 (trois Métropoles).** Là où les règles plus bas disent « Sellr » pour la première vente, lire **CashCaillou**, à Val-Nadir. Les répliques sont provisoires : chacune porte un **numéro affiché dans le visiophone** (« E8M3 » = étape 8, message 3) ;
 pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr.json`, section `jeu.tutoriel.scenes`.
 
+**Depuis D543, l'histoire est dans docs/HISTOIRE.md** : l'arrivée du joueur (E0M1 à E0M5) et les raisons de chaque geste. Le déroulé
+ci-dessous reste juste pour les étapes et les gestes ; l'IA s'appelle désormais Rixe.
+
 ## Règles de mise en scène (D531)
 - **Les répliques s'enchaînent quand le joueur fait le geste demandé** (entrer chez Sellr, ouvrir une offre, cliquer sur BASE…). Le
   bouton « Suite » ne sert qu'aux répliques d'explication ; une consigne n'a pas de bouton, seulement un lien « Passer la prise en main ».
@@ -95,6 +98,29 @@ pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr
 - **Téléphone** : la fiche (Retaper, objets) s'ouvre dans la bande du visiophone, au-dessus de la barre du bas.
 - À la fin du chapitre, les autres bâtiments **restent débranchés** ; un lien « Reconnecter toute la base » ouvre tout.
 - Les achats à la Métropole restent immédiats ; seules les ventes et Repair passent par un vaisseau.
+
+## Suite : la première flotte (D544 et D545, étapes 21 à 44)
+Numéros en vigueur : le Spatioport vient maintenant **après** la carte.
+
+| Étape | Ce que le joueur fait | Messages |
+|---|---|---|
+| 21 à 23 | lit l'annonce, ouvre la vue Planète, découvre la carte | E17M1 à E20M11 |
+| 24 | quitte la carte, active le Spatioport | E21 |
+| 25 | clique sur la carcasse du Buggy au Spatioport, ouvre FLOTTE 1, forme la flotte | E22M1 à M4 |
+| 26 | découvre la vue du Buggy, va au Quai, charge le générateur et la propulsion dans sa soute | E22M5 à M9 |
+| 27 | revient au Buggy, installe les deux pièces | E22M10, M11 |
+| 28, 29 | découvre les chiffres du véhicule, les trajets et la marée, envoie le Buggy | E23, E24 |
+| 30, 31 | charge les caisses, part vers Port-Sélène | E25, E26 |
+| 32 à 34 | une horde barre la route : s'arrête, la contourne | E27 à E29 |
+| 35 | décharge les caisses ; le Fixer paie | E30, E31 |
+| 36, 37 | achète du carburant chez Total, l'emporte, rentre | E31, E32 |
+| 38, 39 | retire les robots de la maintenance (base à 0 % de dégâts), les pose à la Foreuse | E33, E34 |
+| 40 | décharge le carburant | E35 |
+| 41, 42 | rebranche le Périmètre, prend les 3 tourelles dans l'Entrepôt et les y met | E36, E37 |
+| 43 | prend du minerai brut dans l'Entrepôt et le met dans la Raffinerie | E38 |
+| 44 | jeu libre ; l'IA annonce le problème des déchets | E39 |
+
+**La suite à écrire** : stocker et faire traiter les déchets (scories).
 
 ## Premier jet (D524) — la suite reste à coder à partir de son point 6
 

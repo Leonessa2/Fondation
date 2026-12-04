@@ -57,3 +57,6 @@ Photos libres de droits téléchargées avec l'accord de Jonathan, réduites à 
 | economiseur | File:Disassembled chiller heat exchanger.jpg | Rsparks3 | CC0 | https://commons.wikimedia.org/wiki/File:Disassembled_chiller_heat_exchanger.jpg |
 | bat_fusionneur | File:Intérieur Tokamak WEST.jpg | Christophe Roux / IRFM | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Int%C3%A9rieur_Tokamak_WEST.jpg |
 | bat_recycleur | File:Steel recycling bales.jpg | blahedo | CC BY-SA 2.5 | https://commons.wikimedia.org/wiki/File:Steel_recycling_bales.jpg |
+| veh_buggy, veh_propulsion | Lunar Electric Rover, essais dans le désert, 2008 (logos retirés, lumière changée) | NASA | Public domain | https://commons.wikimedia.org/wiki/Category:Lunar_Electric_Rover |
+| veh_generateur | MMRTG for the MSL | NASA | Public domain | https://commons.wikimedia.org/wiki/Category:Multi-Mission_Radioisotope_Thermoelectric_Generator |
+| veh_poste, veh_soute | module_nav et module_soute de la maquette | Pixabay | Licence Pixabay | — |

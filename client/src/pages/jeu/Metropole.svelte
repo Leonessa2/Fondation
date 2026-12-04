@@ -12,6 +12,7 @@
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
+  import { flottesFormees, nomFlotte, soute, souteMax, villeDe } from '../../lib/flottes';
   import { ui } from '../../lib/interface.svelte';
   import { nomVille, sousVille, trajet, villeProche } from '../../lib/villes';
   import { attente, batimentVise, choixVille, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
@@ -55,7 +56,15 @@
   const debut = $derived(vue.etat.tutoriel < TUTO_FINI);
   const ouvertes = $derived(
     debut
-      ? toutes.filter((e) => e.id === ANNONCES || (e.id === ville.acheteur && acheteurOuvert) || (e.id === 'repair' && vue.etat.tutoriel >= TUTO.COMMANDER_REPAIR))
+      ? toutes.filter(
+          (e) =>
+            e.id === ANNONCES ||
+            (e.id === ville.acheteur && acheteurOuvert) ||
+            (e.id === 'repair' && vue.etat.tutoriel >= TUTO.COMMANDER_REPAIR) ||
+            // Total ouvre quand on vient chercher du carburant, Sellr pour vendre les minerais raffinés (D544).
+            (e.id === 'total' && vue.etat.tutoriel >= TUTO.ACHETER_CARBURANT) ||
+            (e.id === 'sellr' && vue.etat.tutoriel >= TUTO.LIBRE),
+        )
       : toutes,
   );
   const enseigne = $derived(ouvertes.find((e) => e.id === compagnie) ?? null);
@@ -75,6 +84,10 @@
   );
   const annonces: Record<string, { titre: string; texte: string }> = textes.jeu.missions;
   const a = textes.jeu.annonces;
+  /** L'IA envoie le joueur acheter du carburant chez Total. */
+  const viserTotal = $derived(etape === TUTO.ACHETER_CARBURANT && pret() && compagnie !== 'total');
+  /** La flotte arrêtée dans cette ville : on peut y charger ce qu'on achète (D544). */
+  const flotte = $derived(flottesFormees(vue).find((f) => villeDe(f.flotte) === ville.id) ?? null);
   const viserRepair = $derived(etape === TUTO.COMMANDER_REPAIR && pret());
   // Repair : répare les dégâts généraux de la base ; le détail s'ouvre dans le visiophone (D531).
   const repair = catalogue.metropole.repair;
@@ -86,7 +99,10 @@
     enseigne === null
       ? []
       : articles.filter(
-          (article) => article.compagnie === enseigne.id && (etape >= TUTO.LIBRE || article.objet === 'minerai_brut'),
+          (article) =>
+            article.compagnie === enseigne.id &&
+            (etape >= TUTO.LIBRE ||
+              article.objet === (etape === TUTO.ACHETER_CARBURANT ? 'carburant' : 'minerai_brut')),
         ),
   );
 
@@ -118,6 +134,17 @@
   }
   function coutAchat(article: Article): number {
     return Math.max(1, Math.ceil(quantite(article) * (article.achat ?? 0) - 1e-9));
+  }
+  /** Les combustibles achetés ici sont livrés à la base par camion : un supplément (D544). */
+  function livraison(article: Article): number {
+    return fiche(article.objet)?.categorie === 'combustible' ? catalogue.metropole.regles.livraison_tx : 0;
+  }
+  function emporter(article: Article, numero: number) {
+    const q = quantite(article);
+    void agir(
+      { type: 'acheter_sur_place', flotte: numero, objet: article.objet, quantite: q },
+      remplir(t.emporte, { nom: nomFlotte(vue, numero), quoi: libelleQuantite(article.objet, q) }),
+    );
   }
 
   function acheter(article: Article) {
@@ -172,7 +199,7 @@
           </header>
           <div class="boutiques">
             {#each boutiques as e (e.id)}
-              <Lien vers={cheminCompagnie(e.id, ville.id)} classe={(e.id === ville.acheteur ? viser : e.id === ANNONCES ? viserAnnonces : e.id === 'repair' && viserRepair) ? 'boutique clignote' : 'boutique'}>
+              <Lien vers={cheminCompagnie(e.id, ville.id)} classe={(e.id === ville.acheteur ? viser : e.id === ANNONCES ? viserAnnonces : e.id === 'total' ? viserTotal : e.id === 'repair' && viserRepair) ? 'boutique clignote' : 'boutique'}>
                 <span class="vitrine" style:background={e.fond} style:color={e.encre}>
                   <span class="mot">{compagnies[e.id]?.nom}</span>
                 </span>
@@ -197,7 +224,7 @@
 {:else}
   <div class="compagnie" style:--vif={enseigne.vif} style:--fond={enseigne.fond} style:--encre={enseigne.encre}>
     <header class="bandeau">
-      <Lien vers={cheminVille(ville.id)} classe={(viserRepair && enseigne.id !== 'repair') || viserAnnonces || retourBase ? 'retour clignote' : 'retour'}>
+      <Lien vers={cheminVille(ville.id)} classe={(viserRepair && enseigne.id !== 'repair') || viserAnnonces || viserTotal || retourBase ? 'retour clignote' : 'retour'}>
         <Icone trace={SIGNES.gauche} taille={14} />
         {nomVille(ville.id)}
       </Lien>
@@ -260,7 +287,11 @@
             >
               {a.voir}
             </button>
-            {#if vue.etat.mission === m.id}<p class="meta">{a.marquee}</p>{/if}
+            {#if vue.etat.missions_faites.includes(m.id)}
+              <p class="meta">{a.faite}</p>
+            {:else if vue.etat.mission === m.id}
+              <p class="meta">{a.marquee}</p>
+            {/if}
           </li>
         {/each}
       </ul>
@@ -326,14 +357,30 @@
               <button class="tout" onclick={() => (saisies[article.objet] = Math.floor(stock))}>{t.tout}</button>
             {/if}
           </div>
-            {@const cout = coutAchat(article)}
+            {@const prix = coutAchat(article)}
+            {@const camion = livraison(article)}
+            {@const cout = prix + camion}
+            {#if flotte}
+              {@const libres = souteMax(flotte.flotte) - soute(flotte.flotte)}
+              <button
+                class="cta"
+                class:clignote={etape === TUTO.ACHETER_CARBURANT && pret()}
+                disabled={jeu.occupe || q === 0 || prix > vue.etat.tx || q * (f?.poids_kg ?? 1) > libres + 1e-6}
+                onclick={() => emporter(article, flotte.numero)}
+              >
+                {remplir(t.emporter, { nom: nomFlotte(vue, flotte.numero), tx: nombre(prix) })}
+              </button>
+              <p class="meta">{remplir(t.soute_note, { a: nombre(libres) })}</p>
+            {/if}
             <button
               class="cta"
-              disabled={jeu.occupe || q === 0 || cout > vue.etat.tx}
+              class:second={flotte !== null}
+              disabled={jeu.occupe || q === 0 || cout > vue.etat.tx || etape < TUTO.LIBRE}
               onclick={() => acheter(article)}
             >
-              {t.acheter} · {nombre(cout)} TX
+              {camion > 0 ? remplir(t.livraison, { tx: nombre(cout) }) : `${t.acheter} · ${nombre(cout)} TX`}
             </button>
+            {#if camion > 0}<p class="meta">{remplir(t.livraison_note, { tx: nombre(camion) })}</p>{/if}
             {#if q > 0 && cout > vue.etat.tx}<p class="manque">{t.trop_cher}</p>{/if}
           {/if}
           {#if article.vente !== undefined}

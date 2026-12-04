@@ -42,10 +42,11 @@
         {t.reparer}
       </button>
     {/if}
-    {#if etape >= TUTO.LIBRE}
+    {#if etape >= TUTO.LIBRE || etape === TUTO.REPRENDRE_ROBOTS}
       <Lot
         max={equipe}
-        depart={1}
+        depart={etape === TUTO.REPRENDRE_ROBOTS ? undefined : 1}
+        clignote={etape === TUTO.REPRENDRE_ROBOTS && pret()}
         classe="ghost"
         libelle={t.retirer}
         onvalide={(n) => void agir(lot(Array(n).fill({ type: 'retirer_maintenance' })))}

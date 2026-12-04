@@ -110,7 +110,6 @@
       },
       "lieux": "Lieux",
       "base": "Base",
-      "flotte_verrou": "Flottes : elles arrivent avec la carte de Teide",
       "metro": "Métro",
       "vues_titre": "Vues du jeu",
       "vues": {
@@ -127,7 +126,8 @@
       "degats": "Dégâts",
       "mon_dossier": "Mon dossier",
       "milieu": "Reprendre à la moitié du tuto",
-      "milieu_note": "Outil de test : la base est déjà réparée, l’IA t’apprend à pousser la Centrale."
+      "milieu_note": "Outil de test : la base est déjà réparée, l’IA t’apprend à pousser la Centrale.",
+      "flotte_libre": "libre"
     },
     "radio": {
       "titre": "Canal radio",
@@ -302,7 +302,13 @@
       "refroidisseur": "Refroidisseur",
       "hexatag": "Hexatag",
       "buggy": "Buggy",
-      "robx_0": "Robot d’entretien"
+      "robx_0": "Robot d’entretien",
+      "teidite": "Téidite",
+      "minerai_charge": "Minerai chargé",
+      "tourelle": "Tourelle",
+      "veh_poste": "Poste de commandement",
+      "veh_generateur": "Générateur",
+      "veh_propulsion": "Propulsion"
     },
     "generations": [
       "d'origine",
@@ -322,7 +328,9 @@
       "personnel": "Androïdes",
       "outil": "Outils",
       "ia": "Intelligence artificielle",
-      "vaisseau": "Vaisseaux"
+      "vaisseau": "Vaisseaux",
+      "defense": "Défense",
+      "vehicule": "Équipement de véhicule"
     },
     "compagnies": {
       "sellr": {
@@ -402,7 +410,16 @@
       "pas_en_vente": "Cet objet n'est pas en vente.",
       "pas_rachete": "Personne ne rachète cet objet.",
       "quantite_invalide": "Quantité invalide.",
-      "quais_occupes": "Tous les Quais sont occupés : attends le retour d’un cargo."
+      "quais_occupes": "Tous les Quais sont occupés : attends le retour d’un cargo.",
+      "flotte_en_route": "La flotte est encore en route.",
+      "pas_sur_place": "La flotte n’est pas sur place.",
+      "soute_pleine": "La soute est trop petite.",
+      "lieu_inaccessible": "Aucun chemin par la terre jusque-là.",
+      "mission_trop_dure": "Cette mission demande une flotte armée : bientôt.",
+      "mission_deja_faite": "Mission déjà accomplie.",
+      "flotte_mixte": "Une flotte roule ou vole, pas les deux. Un véhicule terrestre ne suit des appareils aériens que dans la soute d’un transporteur.",
+      "vehicule_incomplet": "Il manque un équipement à un véhicule : il ne peut pas partir.",
+      "deja_monte": "Cet équipement est déjà monté."
     },
     "blocages": {
       "niveau_max": "Niveau maximal",
@@ -445,7 +462,9 @@
       "active": "{nom} : actif au Spatioport.",
       "choisir": "Choisis un vaisseau de l’Entrepôt à activer.",
       "aucun": "Aucun vaisseau dans l’Entrepôt.",
-      "prochain": "Spatioport niveau {n}"
+      "prochain": "Spatioport niveau {n}",
+      "carcasse": "Carcasse",
+      "incomplet": "Il manque : {liste}. Mets-le dans une flotte, charge les pièces au Quai, puis installe-les."
     },
     "cases": {
       "libre_une": "1 place libre",
@@ -496,7 +515,9 @@
         "baie": "Baies",
         "personnel": "Andr.",
         "outil": "Outils",
-        "vaisseau": "Vaiss."
+        "vaisseau": "Vaiss.",
+        "vehicule": "Véh.",
+        "defense": "Déf."
       }
     },
     "reglage": {
@@ -635,7 +656,9 @@
         "baie": "Se pose au Commandement.",
         "personnel": "Se poste au Commandement.",
         "outil": "Se pose dans un emplacement d’outil de la Centrale.",
-        "vaisseau": "Désactivé tant qu’il est à l’Entrepôt. Au Spatioport, il peut former une flotte."
+        "vaisseau": "Désactivé tant qu’il est à l’Entrepôt. Au Spatioport, il peut former une flotte.",
+        "defense": "Se pose au Périmètre.",
+        "vehicule": "Se monte dans un véhicule : charge-le dans sa soute, au Quai, puis installe-le."
       },
       "en_stock": "En stock",
       "poids": "Poids",
@@ -717,7 +740,10 @@
       "robot_maintenance_valeur": "−{n} % de dégâts / h",
       "titre_puissance": "Puissance générale",
       "va_commandement": "Ils sont attendus à la maintenance : va au Commandement.",
-      "place_attend": "Rien à y mettre pour l’instant."
+      "place_attend": "Rien à y mettre pour l’instant.",
+      "mettre_kg": "Mettre {kg} dans : {nom}",
+      "charge_fait": "{kg} de minerai dans la Raffinerie.",
+      "combien": "Quantité"
     },
     "metropole": {
       "retour_base": "Base",
@@ -762,7 +788,12 @@
         "texte": "Une équipe vient réparer les dégâts de ta base. Tu choisis combien.",
         "prix": "{tx} TX le point",
         "rien": "Ta base n’a plus de dégâts."
-      }
+      },
+      "livraison": "Se faire livrer · {tx} TX",
+      "livraison_note": "dont {tx} TX de livraison",
+      "emporter": "Charger dans {nom} · {tx} TX",
+      "emporte": "Chargé dans {nom} : {quoi}.",
+      "soute_note": "Soute : {a} kg libres"
     },
     "dossier": {
       "titre": "Dossier militaire",
@@ -868,6 +899,14 @@
         "repair": {
           "nom": "Repair",
           "role": "remise en état"
+        },
+        "fixer": {
+          "nom": "Le Fixer",
+          "role": "client discret"
+        },
+        "total": {
+          "nom": "Total",
+          "role": "ravitaillement"
         }
       },
       "hexatag": {
@@ -927,7 +966,7 @@
         "remplit": "Les robots la remplissent…"
       },
       "objectifs": {
-        "25": "Chapitre terminé : la suite du scénario arrive. En attendant, joue librement, ou reconnecte toute la base."
+        "44": "Suite du scénario à venir : le traitement des déchets. En attendant, raffine, vends, accepte des missions… ou reconnecte toute la base."
       },
       "scenes": {
         "0": [
@@ -1334,18 +1373,6 @@
             "texte": "Mais qui dit plus de puissance dit plus grosse consommation. Notre stock de combustible ne devrait nous faire tenir que quelques jours : on va devoir trouver de quoi s’alimenter, rapidement."
           },
           {
-            "code": "E17M2",
-            "voix": "ia",
-            "texte": "Rallumons le Spatioport, nous devrions bien y trouver un véhicule en état de marche : ouvre-le et clique sur Activer."
-          }
-        ],
-        "22": [
-          {
-            "code": "E18M1",
-            "voix": "ia",
-            "texte": "Le Spatioport répond. Je fouille ses hangars, il y a bien un véhicule là-dessous. En attendant, cherchons notre combustible."
-          },
-          {
             "code": "E18M2",
             "voix": "ia",
             "texte": "Pourquoi ne pas réaliser des contrats ? Certaines Métropoles publient des annonces de missions : c’est au premier qui l’accomplit. Il y en a de tout niveau."
@@ -1368,7 +1395,7 @@
             "texte": "Parcours les annonces, puis ouvre « Caisses perdues » pour voir les détails."
           }
         ],
-        "23": [
+        "22": [
           {
             "code": "E19M1",
             "voix": "ia",
@@ -1381,7 +1408,7 @@
             "tel": "J’ai indiqué l’emplacement sur la carte, c’est l’occasion de la découvrir ! Ouvre la vue Planète, en bas de l’écran."
           }
         ],
-        "24": [
+        "23": [
           {
             "code": "E20M1",
             "voix": "ia",
@@ -1421,8 +1448,20 @@
           {
             "code": "E20M7",
             "voix": "ia",
-            "texte": "Les carrés blancs sont les Métropoles. Il y en a trois : la nôtre, Port-Sélène, est tout près.",
-            "montre": "carte:metropole"
+            "texte": "Les carrés blancs sont les Métropoles. Il y en a trois. Suis-moi : voici Port-Sélène, notre voisine.",
+            "montre": "carte:port_selene"
+          },
+          {
+            "code": "E20M7B",
+            "voix": "ia",
+            "texte": "Hautbourg, de l’autre côté des terres.",
+            "montre": "carte:hautbourg"
+          },
+          {
+            "code": "E20M7C",
+            "voix": "ia",
+            "texte": "Et tout là-bas, Val-Nadir, où CashCaillou nous a acheté notre premier minerai. Tu comprends pourquoi la course coûtait si cher.",
+            "montre": "carte:val_nadir"
           },
           {
             "code": "E20M8",
@@ -1439,8 +1478,14 @@
           {
             "code": "E20M10",
             "voix": "ia",
-            "texte": "Et les losanges violets… l’Essaim. Chacun est une ruche, et voilà leur plus grand nid : la biomasse a tout recouvert. On garde nos distances, {pseudo}.",
+            "texte": "Et les losanges violets… l’Essaim. Chacun est une ruche, et voilà leur plus grand nid.",
             "montre": "carte:essaim"
+          },
+          {
+            "code": "E20M10B",
+            "voix": "ia",
+            "texte": "Regarde de plus près. La biomasse a tout recouvert : plus un arbre, plus une pierre. On garde nos distances, {pseudo}.",
+            "montre": "carte:nid"
           },
           {
             "code": "E20M11",
@@ -1449,25 +1494,356 @@
             "montre": "carte:mission"
           }
         ],
-        "25": [
+        "24": [
           {
             "code": "E21M1",
             "voix": "ia",
-            "texte": "Voilà où attendent les caisses ; la ligne en pointillés mène à Port-Sélène, où les livrer. Il ne nous manque que le véhicule : je continue de fouiller les hangars, {pseudo}. La suite arrive bientôt."
+            "texte": "Voilà où attendent les caisses ; la ligne en pointillés mène à Port-Sélène, où les livrer. Pour y aller, il nous faut un véhicule."
+          },
+          {
+            "code": "E21M2",
+            "voix": "ia",
+            "texte": "Rallumons le Spatioport : on devrait bien y trouver quelque chose."
+          },
+          {
+            "code": "E21M3",
+            "voix": "ia",
+            "texte": "Change de vue : clique sur l’icône Composant qui clignote, à gauche.",
+            "attend": "base",
+            "tel": "Change de vue : touche Composant, en bas de l’écran."
+          },
+          {
+            "code": "E21M4",
+            "voix": "ia",
+            "texte": "Le Spatioport vient d’apparaître parmi les bâtiments. Ouvre-le, puis clique sur Activer."
           }
         ],
-        "100": [
+        "25": [
           {
             "code": "E22M1",
             "voix": "ia",
-            "texte": "J’ai reconnecté le reste des bâtiments retrouvés sur les plans. À toi de jouer, {pseudo} : retape-les à ton rythme."
+            "texte": "Le Spatioport répond. Ses hangars sont vides, sauf un : il y reste la carcasse d’un Buggy. Clique dessus.",
+            "attend": "carcasse"
+          },
+          {
+            "code": "E22M2",
+            "voix": "ia",
+            "texte": "Il n’a plus ni générateur, ni propulsion. Mais j’ai vu ces pièces dans l’Entrepôt : on va le remonter."
+          },
+          {
+            "code": "E22M3",
+            "voix": "ia",
+            "texte": "D’abord, mettons-le dans une flotte : un véhicule ne sort jamais autrement. Ouvre l’emplacement Flotte 1, sous BASE, à gauche.",
+            "attend": "flotte",
+            "tel": "D’abord, mettons-le dans une flotte : un véhicule ne sort jamais autrement. Ouvre l’emplacement Flotte 1, en haut de l’écran."
+          },
+          {
+            "code": "E22M4",
+            "voix": "ia",
+            "texte": "Une flotte peut réunir plusieurs véhicules. On n’en a qu’un : choisis le Buggy, puis forme la flotte."
+          }
+        ],
+        "26": [
+          {
+            "code": "E22M5",
+            "voix": "ia",
+            "texte": "La flotte prend le nom de son véhicule : Buggy. Voici sa vue Composant.",
+            "montre": "vehicule:nom"
+          },
+          {
+            "code": "E22M6",
+            "voix": "ia",
+            "texte": "Un véhicule est fait d’équipements, comme une base est faite de bâtiments. Il ne lui reste que son poste de commandement et sa soute.",
+            "montre": "vehicule:equipements"
+          },
+          {
+            "code": "E22M7",
+            "voix": "ia",
+            "texte": "Pour lui apporter des pièces, on passe par le Quai. Reviens à la base.",
+            "attend": "base"
+          },
+          {
+            "code": "E22M8",
+            "voix": "ia",
+            "texte": "Ouvre le Quai.",
+            "attend": "batiment:quai"
+          },
+          {
+            "code": "E22M9",
+            "voix": "ia",
+            "texte": "Le Buggy est à quai. Charge le générateur et la propulsion dans sa soute."
+          }
+        ],
+        "27": [
+          {
+            "code": "E22M10",
+            "voix": "ia",
+            "texte": "Les pièces sont à bord. Retourne voir le Buggy.",
+            "attend": "flotte"
+          },
+          {
+            "code": "E22M11",
+            "voix": "ia",
+            "texte": "Clique sur chaque pièce de la soute pour l’installer."
+          }
+        ],
+        "28": [
+          {
+            "code": "E23M1",
+            "voix": "ia",
+            "texte": "Il démarre ! Son niveau, c’est la somme de ses équipements.",
+            "montre": "vehicule:niveau"
+          },
+          {
+            "code": "E23M1B",
+            "voix": "ia",
+            "texte": "La puissance, c’est ce qu’il inflige au combat : zéro, il n’a pas d’arme. Le blindage, c’est ce qu’il encaisse.",
+            "montre": "vehicule:combat"
+          },
+          {
+            "code": "E23M1C",
+            "voix": "ia",
+            "texte": "Usage : ses équipements consomment des MW et du CPU, comme nos bâtiments. Le générateur fournit les uns, le poste de commandement les autres.",
+            "montre": "vehicule:usage"
+          },
+          {
+            "code": "E23M1D",
+            "voix": "ia",
+            "texte": "État : à 100 %, rien ne manque. Les dégâts le font baisser. À 0 %, il est immobilisé.",
+            "montre": "vehicule:etat"
+          },
+          {
+            "code": "E23M2",
+            "voix": "ia",
+            "texte": "Les déplacements se donnent sur la carte : ouvre la vue Planète, à gauche.",
+            "attend": "planete",
+            "tel": "Les déplacements se donnent sur la carte : touche Planète, en bas de l’écran."
+          },
+          {
+            "code": "E23M3",
+            "voix": "ia",
+            "texte": "La ligne droite n’est pas toujours la meilleure route : en montagne, le Buggy va deux fois et demie moins vite. Montre-moi la destination, je calcule le meilleur trajet."
+          },
+          {
+            "code": "E23M4",
+            "voix": "ia",
+            "texte": "Le Buggy roule, il ne nage pas. L’eau profonde est interdite à tous les véhicules terrestres."
+          },
+          {
+            "code": "E23M5",
+            "voix": "ia",
+            "texte": "Et les marées changent tout le paysage. Regarde bien : mer calme, grande marée, mer calme… Des routes s’ouvrent, d’autres disparaissent.",
+            "montre": "carte:maree"
+          },
+          {
+            "code": "E23M6",
+            "voix": "ia",
+            "texte": "Aujourd’hui, la mer est calme : on peut y aller. Clique sur le triangle orange de la mission.",
+            "attend": "lieu:mission"
+          },
+          {
+            "code": "E23M7",
+            "voix": "ia",
+            "texte": "La ligne bleue, c’est le trajet que j’ai calculé, avec sa durée. Envoie le Buggy !"
+          }
+        ],
+        "29": [
+          {
+            "code": "E24M1",
+            "voix": "ia",
+            "texte": "C’est parti ! Suis le Buggy sur la carte : son temps d’arrivée s’affiche en bas."
+          }
+        ],
+        "30": [
+          {
+            "code": "E25M1",
+            "voix": "ia",
+            "texte": "On y est. Les caisses sont là, intactes."
+          },
+          {
+            "code": "E25M2",
+            "voix": "ia",
+            "texte": "Pour agir sur place, clique sur le lieu, puis sur « Charger les caisses »."
+          }
+        ],
+        "31": [
+          {
+            "code": "E26M1",
+            "voix": "ia",
+            "texte": "400 kg dans la soute, le Buggy est presque plein. Direction Port-Sélène : clique sur la Métropole, puis envoie la flotte."
+          }
+        ],
+        "32": [
+          {
+            "code": "E27M1",
+            "voix": "ia",
+            "texte": "Stop ! Une horde de l’Essaim sauvage, droit sur notre trajet ! Arrête la flotte : le bouton est en bas de la carte."
+          }
+        ],
+        "33": [
+          {
+            "code": "E28M1",
+            "voix": "ia",
+            "texte": "Regarde-la bien. Contre une horde, un Buggy sans arme n’a aucune chance : le véhicule tombe à 0 %, la cargaison est perdue. Personne n’en revient avec ses caisses.",
+            "montre": "carte:horde"
+          },
+          {
+            "code": "E28M2",
+            "voix": "ia",
+            "texte": "On ne l’affronte pas, on la contourne. Clique de nouveau sur Port-Sélène : mon nouveau trajet passe au large."
+          }
+        ],
+        "34": [
+          {
+            "code": "E29M1",
+            "voix": "ia",
+            "texte": "On fait le tour, tout doucement… Elle ne nous a pas vus."
+          }
+        ],
+        "35": [
+          {
+            "code": "E30M1",
+            "voix": "ia",
+            "texte": "Port-Sélène, sans une égratignure ! Clique sur la Métropole, puis sur « Décharger les caisses »."
+          }
+        ],
+        "36": [
+          {
+            "code": "E31M1",
+            "voix": "fixer",
+            "texte": "Les caisses sont là, fermées. C’est tout ce que je demandais. Mission accomplie, {prime} TX transférés.",
+            "montre": "tx"
+          },
+          {
+            "code": "E31M2",
+            "voix": "fixer",
+            "texte": "Le charbon promis est déjà dans ta Centrale. J’aurai d’autres courses."
+          },
+          {
+            "code": "E31M3",
+            "voix": "ia",
+            "texte": "Voilà une affaire bien menée. On est en ville, et on a de l’argent."
+          },
+          {
+            "code": "E31M4",
+            "voix": "ia",
+            "texte": "Profitons-en pour acheter du carburant chez Total. La livraison coûte {livraison} TX ; nous, on le transporte nous-mêmes. Ce sera toujours ça d’économisé ! Clique sur MÉTRO.",
+            "attend": "metropole",
+            "tel": "Profitons-en pour acheter du carburant chez Total. La livraison coûte {livraison} TX ; nous, on le transporte nous-mêmes. Ce sera toujours ça d’économisé ! Touche Entrer dans la fiche de Port-Sélène."
+          },
+          {
+            "code": "E31M5",
+            "voix": "ia",
+            "texte": "Entre chez Total.",
+            "attend": "compagnie:total"
+          },
+          {
+            "code": "E31M6",
+            "voix": "ia",
+            "texte": "Choisis la quantité de carburant, puis charge-la dans ta flotte."
+          }
+        ],
+        "37": [
+          {
+            "code": "E32M1",
+            "voix": "ia",
+            "texte": "Le plein est fait. Il n’y a plus qu’à rentrer : ouvre la vue Planète.",
+            "attend": "planete"
+          },
+          {
+            "code": "E32M2",
+            "voix": "ia",
+            "texte": "Clique sur notre base, puis envoie la flotte."
+          }
+        ],
+        "38": [
+          {
+            "code": "E33M1",
+            "voix": "ia",
+            "texte": "Cette rencontre m’inquiète : la horde traîne vers chez nous. Je vais voir si je peux réamorcer les défenses."
+          },
+          {
+            "code": "E33M2",
+            "voix": "ia",
+            "texte": "Pendant ce temps, bonne nouvelle : les robots ont fini de réparer la colonie. 0 % de dégâts ! Ils seront plus utiles à la Foreuse."
+          },
+          {
+            "code": "E33M3",
+            "voix": "ia",
+            "texte": "Le Buggy rentre tout seul : reviens à la base.",
+            "attend": "base"
+          },
+          {
+            "code": "E33M4",
+            "voix": "ia",
+            "texte": "Va au Commandement et retire les robots de l’équipe de maintenance."
+          }
+        ],
+        "39": [
+          {
+            "code": "E34M1",
+            "voix": "ia",
+            "texte": "Réattribue-les à la Foreuse. Tu connais le chemin."
+          }
+        ],
+        "40": [
+          {
+            "code": "E35M1",
+            "voix": "ia",
+            "texte": "Au tour du carburant. Ouvre la page du Buggy et décharge-le : il doit être rentré."
+          }
+        ],
+        "41": [
+          {
+            "code": "E36M1",
+            "voix": "ia",
+            "texte": "Oui ! Le carburant est dans la Centrale : on peut réalimenter le Périmètre de défense. Rends-toi là-bas et rebranche le courant. Tu es rodé, maintenant."
+          }
+        ],
+        "42": [
+          {
+            "code": "E37M1",
+            "voix": "ia",
+            "texte": "Le Périmètre répond. Il reste des tourelles dans l’Entrepôt : prends-les dans la barre rapide, en bas, et mets-les dans le Périmètre.",
+            "tel": "Le Périmètre répond. Il reste des tourelles dans l’Entrepôt : touche-les dans la barre rapide, puis « Mettre dans : Périmètre »."
+          }
+        ],
+        "43": [
+          {
+            "code": "E38M1",
+            "voix": "ia",
+            "texte": "Parfait ! Nous sommes à l’abri de l’Essaim et des pilleurs. La horde a fait demi-tour."
+          },
+          {
+            "code": "E38M2",
+            "voix": "ia",
+            "texte": "Parlons argent. Vendre du minerai brut n’est pas rentable : il faut le raffiner. J’ai reconnecté la Raffinerie à ton terminal."
+          },
+          {
+            "code": "E38M3",
+            "voix": "ia",
+            "texte": "Son fonctionnement est très simple : tu y mets du minerai brut, il en sort trois minerais, dont un qu’on ne trouve que sur Teide. Ouvre la Raffinerie, prends le minerai dans la barre rapide, en bas, et charge-la.",
+            "tel": "Son fonctionnement est très simple : tu y mets du minerai brut, il en sort trois minerais, dont un qu’on ne trouve que sur Teide. Ouvre la Raffinerie, touche le minerai dans la barre rapide, et charge-la."
+          }
+        ],
+        "44": [
+          {
+            "code": "E39M1",
+            "voix": "ia",
+            "texte": "Ferrite, cuprite… et téidite, que les autres planètes s’arrachent ! Avec ça, on devrait se faire un peu de marge : tout est dans l’Entrepôt, prêt à vendre."
+          },
+          {
+            "code": "E39M2",
+            "voix": "ia",
+            "texte": "Petit problème : le raffinage laisse des déchets, les scories. On doit les stocker, puis les faire traiter. Surveille la place dans l’Entrepôt : on s’en occupera bientôt."
           }
         ]
       },
       "cargo_repair": "Repair · remise en état",
       "quai": {
         "arret": "Les Quais sont hors service.",
-        "marche": "{n} Quai en service : {n} commande à la fois."
+        "marche": "{n} Quai en service : {n} commande à la fois.",
+        "charger": "Une flotte posée à la base se charge ici."
       },
       "spatioport": {
         "arret": "Le Spatioport est éteint.",
@@ -1514,11 +1890,18 @@
         "Remettre en état",
         "Un bon voisin",
         "Plus de puissance",
-        "Première mission"
+        "Première mission",
+        "Première flotte",
+        "La horde",
+        "À l’abri"
       ],
       "chapitre": "Chapitre {n} sur {total}",
       "relire": "Revoir le message précédent",
-      "revenir": "Revenir"
+      "revenir": "Revenir",
+      "perimetre": {
+        "arret": "Le Périmètre n’a plus de courant.",
+        "marche": "Le Périmètre est alimenté."
+      }
     },
     "lot": {
       "quantite": "Quantité",
@@ -1592,7 +1975,8 @@
       "charbon_kg": "{n} kg de charbon",
       "marquer": "Marquer sur la carte",
       "carte": "Voir la carte",
-      "fermer": "Fermer"
+      "fermer": "Fermer",
+      "faite": "Accomplie"
     },
     "planete": {
       "carte": "Carte de la planète : glisser pour se déplacer, molette ou deux doigts pour zoomer",
@@ -1627,7 +2011,106 @@
         "superviseur": "Il surveille sa région et repère les vaisseaux qui passent. Personne ne s’installe à côté.",
         "essaim": "Une ruche. La biomasse s’étend tout autour. Ne pas approcher sans flotte armée.",
         "mission": ""
-      }
+      },
+      "horde": "Horde sauvage",
+      "horde_texte": "Des centaines de bêtes en maraude. Sans arme, la rencontre est fatale : flotte à 0 %, cargaison perdue.",
+      "maree_calme": "Mer calme",
+      "maree_haute": "Grande marée"
+    },
+    "flotte": {
+      "titre": "Flotte {n}",
+      "libre": "Emplacement libre",
+      "aucun": "Aucun véhicule actif au Spatioport.",
+      "kmh": "{n} km/h",
+      "a_larret": "À l’arrêt · {lieu}",
+      "en_route": "En route vers {lieu}",
+      "arreter": "S’arrêter",
+      "rentrer": "Rentrer",
+      "carte": "Voir sur la carte",
+      "trajet": "Trajet",
+      "trajet_valeur": "{km} km · {temps}",
+      "inaccessible": "Inaccessible par la terre.",
+      "recuperer": "Charger les caisses",
+      "recuperer_autre": "Charger la marchandise",
+      "livrer": "Décharger les caisses",
+      "livrer_autre": "Livrer la marchandise",
+      "decharger": "Décharger à la base",
+      "decharge": "Soute déchargée.",
+      "attend_retour": "Déchargement possible à la base · arrivée {temps}",
+      "mes_flottes": "Mes flottes sur cette planète",
+      "accomplie": "Mission accomplie : {nom}.",
+      "libre_aide": "Choisis un ou plusieurs véhicules actifs du Spatioport.",
+      "regle": "Une flotte roule ou vole, pas les deux : un véhicule terrestre ne suit des appareils aériens que dans la soute d’un transporteur.",
+      "former": "Former la flotte",
+      "former_n": "Former la flotte · {n} véhicules",
+      "ajouter": "Ajouter à la flotte",
+      "formee": "Flotte formée : {nom}.",
+      "composition": "Composition",
+      "place": "Ajouter un véhicule",
+      "hangar": "Véhicules actifs au Spatioport",
+      "rendre": "Renvoyer au hangar",
+      "rendu": "{nom} est rentré au hangar.",
+      "ici": "{nom} est sur place.",
+      "envoyer": "Envoyer : {nom}",
+      "attente": "Il manque un équipement : ce véhicule ne peut pas partir."
+    },
+    "defense": {
+      "titre": "Tourelles",
+      "aide": "Elles protègent la base de l’Essaim et des pilleurs. Pour en poser : prends-les dans l’Entrepôt.",
+      "libre": "Emplacement libre",
+      "retirer": "Retirer"
+    },
+    "raffinage": {
+      "titre": "Ce qui en sort",
+      "charge": "Dans la machine",
+      "vide": "Pas de minerai brut : la Foreuse en produit.",
+      "aide": "Prends du minerai brut dans l’Entrepôt pour la charger."
+    },
+    "vehicule": {
+      "carcasse": "Carcasse",
+      "niveau": "Niveau",
+      "puissance": "Puissance",
+      "blindage": "Blindage",
+      "vitesse": "Vitesse",
+      "type": "Type",
+      "types": {
+        "terre": "Véhicule terrestre",
+        "air": "Appareil aérien"
+      },
+      "position": "Position",
+      "usage": "Usage",
+      "energie": "Énergie",
+      "taches": "CPU",
+      "stock": "Soute",
+      "etat": "État",
+      "capacite": "Capacité",
+      "degats": "Dégâts",
+      "equipements": "Équipements",
+      "soute": "Soute",
+      "soute_aide": "La soute fait partie du véhicule : elle ne se démonte pas.",
+      "soute_flotte": "Commune à toute la flotte.",
+      "vide": "La soute est vide.",
+      "manque": "Pas d’équipement",
+      "manque_quai": "À charger au Quai, depuis l’Entrepôt.",
+      "installer": "Installer : {nom}",
+      "monte": "{nom} : installé.",
+      "demonter": "Démonter",
+      "demonte": "{nom} : dans la soute.",
+      "fournit": "fournit {v}",
+      "prend": "consomme {v}",
+      "bientot": "Bientôt : poste de combat, atelier, quai mobile."
+    },
+    "chargement": {
+      "titre": "Flottes à quai",
+      "aide": "Passe ce que tu veux de l’Entrepôt à la soute.",
+      "aucune": "Aucune flotte posée à la base.",
+      "entrepot": "Dans l’Entrepôt",
+      "soute": "Soute · {nom}",
+      "charger": "Charger",
+      "charge": "{nom} : dans la soute.",
+      "vider": "Tout décharger",
+      "rien": "Rien à charger.",
+      "quantite": "Quantité à charger"
     }
   },
   "introuvable": {

@@ -44,6 +44,7 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         }
     }
     avancer_sans_cargo(d, etat, maintenant);
+    etat.arriver(maintenant);
 }
 
 fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
@@ -200,13 +201,14 @@ mod tests {
     #[test]
     fn une_heure_de_base_neuve() {
         let mut etat = EtatBase::neuve(0);
+        etat.ajouter("minerai_charge", 50.0);
         avancer(&mut etat, HEURE);
         assert_eq!(etat.calcule_le, HEURE);
-        // 2 ROBX Gen I : 50 kg de minerai brut, raffiné aussitôt (132 kg/h possibles au niveau 0).
-        assert!(proche(etat.stock("ferrite"), 22.5, 1e-6));
+        // 2 ROBX Gen I : 50 kg de minerai brut ; les 50 kg chargés dans la Raffinerie sont traités.
+        assert!(proche(etat.stock("ferrite"), 20.0, 1e-6));
         assert!(proche(etat.stock("cuprite"), 12.5, 1e-6));
-        assert_eq!(etat.stock("minerai_brut"), 0.0);
-        assert_eq!(etat.stock("scories"), 0.0);
+        assert!(proche(etat.stock("minerai_brut"), 50.0, 1e-6));
+        assert!(proche(etat.stock("scories"), 0.0, 1e-6));
         // La ligne d'origine brûle un peu de charbon : 8 kg/h à pleine charge (D535).
         assert!(proche(
             etat.centrale.stock_de(Combustible::Charbon),
@@ -243,6 +245,7 @@ mod tests {
         etat.fonderie.recette = Some("lingot_fer".into());
         etat.faconneuse.recette = Some("plaque".into());
         etat.ajouter("ferrite", 40.0);
+        etat.ajouter("minerai_charge", 1_000.0);
         etat
     }
 
@@ -349,12 +352,12 @@ mod tests {
     #[test]
     fn une_entree_qui_manque_freine_la_machine() {
         let mut etat = base_active();
-        // 40 kg de ferrite d'avance ; la Fonderie (88 kg/h au niveau 0) en reçoit 59,4 kg/h
-        // (45 % des 132 kg/h de la Raffinerie) : elle vide l'avance, puis suit ce rythme.
+        // 40 kg de ferrite d'avance ; la Fonderie (88 kg/h au niveau 0) en reçoit 52,8 kg/h
+        // (40 % des 132 kg/h de la Raffinerie) : elle vide l'avance, puis suit ce rythme.
         etat.faconneuse.recette = None;
         avancer(&mut etat, 4 * HEURE);
         assert_eq!(etat.stock("ferrite"), 0.0);
-        let attendu = (40.0 + 4.0 * 59.4) / 2.0;
+        let attendu = (40.0 + 4.0 * 52.8) / 2.0;
         assert!(
             proche(etat.stock("lingot_fer"), attendu, 1e-6),
             "{}",

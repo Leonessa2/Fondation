@@ -35,11 +35,16 @@ import obj_economiseur from '../images/obj_economiseur.jpg';
 import banFusionneur from '../images/bat_fusionneur.jpg';
 import banRecycleur from '../images/bat_recycleur.jpg';
 import robx from '../images/obj_robx.webp';
+import vehBuggy from '../images/veh_buggy.webp';
+import vehGenerateur from '../images/veh_generateur.webp';
+import vehPoste from '../images/veh_poste.webp';
+import vehPropulsion from '../images/veh_propulsion.webp';
+import vehSoute from '../images/veh_soute.webp';
 import metropole from '../images/metropole.webp';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { Piece } from '../types/Piece';
 
-export const IMAGES = { fond, base, metropole };
+export const IMAGES = { fond, base, metropole, soute: vehSoute };
 
 /** Bannière d'un bâtiment (vue Composant). Sans bannière : son pictogramme en grand. */
 export const BANNIERES: Partial<Record<IdBatiment, string>> = {
@@ -83,6 +88,10 @@ const PHOTOS_OBJETS: Record<string, string> = {
   baie: obj_baie,
   androide: obj_androide,
   economiseur: obj_economiseur,
+  buggy: vehBuggy,
+  veh_poste: vehPoste,
+  veh_generateur: vehGenerateur,
+  veh_propulsion: vehPropulsion,
 };
 export function photoObjet(objet: string): string | undefined {
   return PHOTOS_OBJETS[objet.replace(/_\d$/, '')];

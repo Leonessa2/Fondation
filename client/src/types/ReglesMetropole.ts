@@ -3,4 +3,8 @@
 /**
  * Règles des commandes par cargo (D524, D529).
  */
-export type ReglesMetropole = { taxe_pct: number, quais_base: number, decote_qualite_pct: number, baisse_cours_pct: number, };
+export type ReglesMetropole = { taxe_pct: number, quais_base: number, 
+/**
+ * Prix de la livraison des combustibles à la base ; gratuit si une flotte vient les chercher.
+ */
+livraison_tx: number, decote_qualite_pct: number, baisse_cours_pct: number, };

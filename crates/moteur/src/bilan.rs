@@ -265,8 +265,10 @@ fn flux(
         etat.niveau(IdBatiment::Raffinerie),
     );
     let capacite = nominal * facteur * branche(IdBatiment::Raffinerie);
-    let entree = limiter(capacite, disponible(etat, &debits, &p.raffinerie.entree));
-    ajouter(&mut debits, &p.raffinerie.entree, -entree);
+    // Elle ne traite que le minerai que le joueur y a chargé (D545).
+    let source = &p.raffinerie.charge;
+    let entree = limiter(capacite, disponible(etat, &debits, source));
+    ajouter(&mut debits, source, -entree);
     for sortie in &p.raffinerie.sorties {
         ajouter(&mut debits, &sortie.objet, entree * sortie.part);
     }
@@ -419,6 +421,13 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         let mut mw = consommation_batiment_mw(d, fiche.id, etat.niveau(fiche.id));
         match fiche.id {
             IdBatiment::Foreuse => mw += robots.mw,
+            IdBatiment::Perimetre => {
+                mw += etat
+                    .tourelles
+                    .iter()
+                    .filter_map(|&g| d.production.perimetre.tourelle_mw.get(g as usize))
+                    .sum::<f64>()
+            }
             IdBatiment::Commandement => {
                 mw += etat.commandement.baies.len() as f64 * d.production.commandement.baie_mw
             }
@@ -655,20 +664,21 @@ mod tests {
     fn la_chaine_de_production_tourne() {
         let mut etat = EtatBase::neuve(0);
         etat.fonderie.recette = Some("lingot_fer".into());
+        // Rien n'est raffiné tant que le joueur n'a pas chargé la Raffinerie (D545).
         let bilan = calculer(&etat);
-        // 2 ROBX Gen I : 50 kg/h de minerai brut, entièrement raffiné puis fondu au fil de l'eau.
+        assert_eq!(bilan.machines[&IdBatiment::Raffinerie].debit_h, 0.0);
+        etat.ajouter("minerai_charge", 500.0);
+        let bilan = calculer(&etat);
+        // 2 ROBX Gen I : 50 kg/h de minerai brut, pour l'Entrepôt. La Raffinerie traite 132 kg/h de
+        // sa charge, aussitôt fondus au fil de l'eau.
         assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 50.0).abs() < 1e-9);
-        assert!((bilan.machines[&IdBatiment::Raffinerie].debit_h - 50.0).abs() < 1e-9);
-        assert!(!bilan.debits.contains_key("minerai_brut"));
+        assert!((bilan.machines[&IdBatiment::Raffinerie].debit_h - 132.0).abs() < 1e-9);
+        assert!((bilan.debits["minerai_brut"] - 50.0).abs() < 1e-9);
         assert!(!bilan.debits.contains_key("ferrite"));
-        assert!((bilan.debits["cuprite"] - 12.5).abs() < 1e-9);
-        assert!((bilan.debits["lingot_fer"] - 11.25).abs() < 1e-9);
+        assert!((bilan.debits["cuprite"] - 33.0).abs() < 1e-9);
+        assert!((bilan.debits["lingot_fer"] - 26.4).abs() < 1e-9);
         // Les déchets sont évacués par le Recycleur au fur et à mesure.
         assert!(!bilan.debits.contains_key("scories"));
-        assert_eq!(
-            bilan.machines[&IdBatiment::Raffinerie].frein,
-            Some(Frein::EntreeManquante)
-        );
         assert_eq!(
             bilan.machines[&IdBatiment::Faconneuse].frein,
             Some(Frein::SansRecette)

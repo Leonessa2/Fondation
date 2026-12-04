@@ -2,7 +2,7 @@
 # C'est au premier qui accomplit la mission : elle n'est réservée à personne.
 # retrait, livraison = points de la carte (unités de donnees/carte.toml).
 # charbon_kg = ce que la mission rapporte en plus de la prime, pour la Centrale.
-# PROVISOIRE (Q-K15) : toutes les missions, leurs primes et leurs lieux. Les accomplir n'est pas encore codé.
+# PROVISOIRE (Q-K15) : toutes les missions, leurs primes et leurs lieux.
 
 # Les Métropoles où les annonces sont affichées.
 villes = ["port_selene", "hautbourg"]

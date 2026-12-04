@@ -1,0 +1,64 @@
+<script lang="ts">
+  // Ce qu'une flotte arrêtée peut faire là où elle est : charger, livrer, décharger (D544). Les mêmes
+  // boutons sur la carte et sur la page de la flotte.
+  import { agir, jeu } from '../../lib/base.svelte';
+  import { estA } from '../../lib/flottes';
+  import { remplir } from '../../lib/format';
+  import { pret, TUTO } from '../../lib/visio.svelte';
+  import textes from '../../textes/fr.json';
+  import type { Action } from '../../types/Action';
+  import type { VueBase } from '../../types/VueBase';
+
+  let { vue, numero }: { vue: VueBase; numero: number } = $props();
+
+  const t = textes.jeu.flotte;
+  const annonces: Record<string, { titre: string }> = textes.jeu.missions;
+  const missions = jeu.catalogue!.missions.mission;
+  const etape = $derived(vue.etat.tutoriel);
+
+  type Ordre = { action: Action; libelle: string; succes?: string; etape: number };
+  const ordres = $derived.by((): Ordre[] => {
+    const flotte = vue.etat.flottes[numero];
+    if (!flotte) return [];
+    const liste: Ordre[] = [];
+    const marquee = missions.find((m) => m.id === vue.etat.mission);
+    const portee = missions.find((m) => m.id === flotte.mission);
+    const caisses = (id: string) => id === jeu.catalogue!.missions.tutoriel;
+    if (marquee && !portee && estA(flotte, marquee.retrait)) {
+      liste.push({
+        action: { type: 'recuperer', flotte: numero },
+        libelle: caisses(marquee.id) ? t.recuperer : t.recuperer_autre,
+        etape: TUTO.RECUPERER,
+      });
+    }
+    if (portee && estA(flotte, portee.livraison)) {
+      liste.push({
+        action: { type: 'livrer', flotte: numero },
+        libelle: caisses(portee.id) ? t.livrer : t.livrer_autre,
+        succes: remplir(t.accomplie, { nom: annonces[portee.id].titre }),
+        etape: TUTO.LIVRER,
+      });
+    }
+    if (Object.keys(flotte.soute).length > 0 && estA(flotte, jeu.catalogue!.carte.base)) {
+      liste.push({
+        action: { type: 'decharger', flotte: numero },
+        libelle: t.decharger,
+        succes: t.decharge,
+        etape: TUTO.DECHARGER,
+      });
+    }
+    // Pendant la prise en main, un ordre n'est proposé qu'au moment où l'IA le demande.
+    return etape >= TUTO.LIBRE ? liste : liste.filter((o) => o.etape === etape);
+  });
+</script>
+
+{#each ordres as ordre (ordre.libelle)}
+  <button
+    class="btn plein bloc"
+    class:clignote={ordre.etape === etape && pret()}
+    disabled={jeu.occupe}
+    onclick={() => void agir(ordre.action, ordre.succes)}
+  >
+    {ordre.libelle}
+  </button>
+{/each}

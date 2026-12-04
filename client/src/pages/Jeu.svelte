@@ -12,6 +12,7 @@
   import {
     attente,
     batimentCache,
+    flottesOuvertes,
     oublierVisio,
     planeteOuverte,
     pret,
@@ -30,6 +31,7 @@
   import Composant from './jeu/Composant.svelte';
   import Dossier from './jeu/Dossier.svelte';
   import Fiche from './jeu/Fiche.svelte';
+  import Flotte from './jeu/Flotte.svelte';
   import Metropole from './jeu/Metropole.svelte';
   import Mobile from './jeu/Mobile.svelte';
   import Planete from './jeu/Planete.svelte';
@@ -89,6 +91,8 @@
         net: nombre(brut - taxe - course),
         cours: r.baisse_cours_pct,
         degats: nombre(d.metropole.repair.degats_passe_pct),
+        prime: nombre(d.missions.mission.find((m) => m.id === d.missions.tutoriel)?.prime_tx ?? 0),
+        livraison: nombre(r.livraison_tx),
       });
     });
   });
@@ -101,6 +105,10 @@
     const etape = vue.etat.tutoriel;
     if (demande.vue === 'metropole' && etape >= TUTO.OUVRIR_METROPOLE) {
       return { ...demande, ville: villeOuverte(vue, demande.ville, demande.compagnie).id };
+    }
+    if (demande.vue === 'flotte') {
+      const connue = flottesOuvertes(etape) && demande.numero < Math.max(1, vue.places.flottes);
+      return connue ? demande : { vue: 'composant', batiment: 'commandement' };
     }
     if (etape >= TUTO.LIBRE || (demande.vue === 'planete' && planeteOuverte(etape))) return demande;
     const repli: Lieu = { vue: 'composant', batiment: 'commandement' };
@@ -153,12 +161,14 @@
     const selection = ui.selection;
     const fait =
       (geste === 'base' && lieu.vue === 'composant') ||
-      (geste === 'metropole' && lieu.vue === 'metropole') ||
+      (geste === lieu.vue && ['metropole', 'planete', 'flotte'].includes(geste)) ||
+      (lieu.vue === 'planete' && geste === `lieu:${ui.lieuCarte}`) ||
       (geste === 'offre' && ui.offre !== null) ||
       (lieu.vue === 'planete' && geste === `zoom:${ui.zoom}`) ||
       (geste === 'villes' && ui.villes) ||
       (geste === 'favori' && jeu.vue?.etat.metropole === villeProche().id) ||
       (geste === 'puissance' && selection?.genre === 'puissance') ||
+      (geste === 'carcasse' && selection?.genre === 'vaisseau' && selection.position !== null) ||
       (geste === 'hexatag' && selection?.genre === 'objet' && selection.objet === 'hexatag') ||
       (lieu.vue === 'composant' && geste === `batiment:${lieu.batiment}`) ||
       (lieu.vue === 'metropole' && geste === `compagnie:${lieu.compagnie ?? ''}`);
@@ -204,6 +214,7 @@
       ui.offre = null;
       ui.mission = null;
       ui.villes = false;
+      ui.lieuCarte = null;
     });
   });
 </script>
@@ -246,6 +257,8 @@
           <Metropole {vue} ville={villeOuverte(vue, lieu.ville, lieu.compagnie)} compagnie={lieu.compagnie} />
         {:else if lieu.vue === 'planete'}
           <Planete {vue} />
+        {:else if lieu.vue === 'flotte'}
+          <Flotte {vue} numero={lieu.numero} />
         {:else}
           <Dossier {vue} {moi} />
         {/if}

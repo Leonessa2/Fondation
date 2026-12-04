@@ -435,6 +435,7 @@ export function destination(categorie: string): IdBatiment | null {
   if (categorie === 'baie' || categorie === 'personnel' || categorie === 'ia') return 'commandement';
   if (categorie === 'combustible' || categorie === 'equipement' || categorie === 'outil') return 'centrale';
   if (categorie === 'vaisseau') return 'spatioport';
+  if (categorie === 'defense') return 'perimetre';
   return null;
 }
 

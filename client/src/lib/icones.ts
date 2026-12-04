@@ -77,13 +77,23 @@ export const CATEGORIES: Record<string, Dessin> = {
   robot: { trace: 'M7 8h10v9H7z M12 4v4 M9 12h.01 M15 12h.01 M5 12H3 M21 12h-2 M9 17v3 M15 17v3', couleur: '#e0803a' },
   baie: { trace: 'M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h8', couleur: '#43d1ff' },
   personnel: { trace: 'M12 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6 M5 21c0-4 3-7 7-7s7 3 7 7', couleur: '#5fe0a0' },
+  defense: { trace: 'M4 20h12 M6 20l2-7h4l2 7 M6 13a4 4 0 018-1l7-4 M10 9V6', couleur: '#ff4d5e' },
   outil: { trace: OUTIL_VIDE, couleur: '#7fc8ff' },
+  vehicule: { trace: 'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M12 2v4 M12 18v4 M2 12h4 M18 12h4', couleur: '#b998ff' },
   vaisseau: { trace: BATIMENTS.spatioport.trace, couleur: BATIMENTS.spatioport.couleur },
+};
+
+/** Le Buggy vu de côté (dessin provisoire, en attendant son image). */
+export const BUGGY: Dessin = {
+  trace:
+    'M5.4 14.5H3v-3.2l3-.9 2.2-3.9h5.4l2.9 3.7 4 1.1.5 3.2h-1.9 M10.6 14.5h3.3 M8 12.1a2.5 2.5 0 100 5 2.5 2.5 0 100-5 M16.5 12.1a2.5 2.5 0 100 5 2.5 2.5 0 100-5 M11 6.5v3.9h5.6 M6 10.4h5 M4.2 11V6',
+  couleur: '#43d1ff',
 };
 
 /** Le pictogramme d'un objet de l'Entrepôt : le sien s'il en a un, sinon celui de sa catégorie. */
 export function dessinObjet(objet: string, categorie: string): Dessin {
   const racine = objet.replace(/_\d+$/, '');
+  if (objet === 'buggy') return BUGGY;
   if (objet in COMBUSTIBLES) return COMBUSTIBLES[objet as Combustible];
   if (objet in OUTILS) return OUTILS[objet as Outil];
   if (racine in PIECES) return PIECES[racine as Piece];

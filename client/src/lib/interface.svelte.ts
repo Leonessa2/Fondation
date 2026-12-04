@@ -48,6 +48,9 @@ export const ui = $state<{
   zoom: number;
   couchesCachees: string[];
   repereMission: boolean;
+  /** Le lieu ouvert sur la carte, et la flotte à qui l'on donne des ordres (D544). */
+  lieuCarte: string | null;
+  flotte: number;
   /** Liste des Métropoles dépliée. */
   villes: boolean;
   /** Lignes de la Centrale rabattues par le joueur. */
@@ -63,6 +66,8 @@ export const ui = $state<{
   zoom: 0,
   couchesCachees: [],
   repereMission: false,
+  lieuCarte: null,
+  flotte: 0,
   villes: false,
   lignesRabattues: [],
 });

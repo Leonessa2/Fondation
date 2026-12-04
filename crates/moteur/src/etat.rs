@@ -9,11 +9,12 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::donnees::{donnees, Donnees};
+use crate::donnees::{donnees, Donnees, Point};
+use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Mode, Outil};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 3;
+pub const VERSION_ETAT: u32 = 5;
 
 /// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
 pub const EPSILON: f64 = 1e-9;
@@ -42,15 +43,39 @@ pub const TUTO_REPARER_BASE: u8 = 17;
 pub const TUTO_REVENDRE: u8 = 18;
 pub const TUTO_RETAPER: u8 = 19;
 pub const TUTO_REGLER_CHARGE: u8 = 20;
-pub const TUTO_ACTIVER_SPATIOPORT: u8 = 21;
 /// Les annonces de missions, en Métropole : choisir celle que l'IA a repérée (D541).
-pub const TUTO_OUVRIR_ANNONCES: u8 = 22;
-pub const TUTO_OUVRIR_PLANETE: u8 = 23;
+pub const TUTO_OUVRIR_ANNONCES: u8 = 21;
+pub const TUTO_OUVRIR_PLANETE: u8 = 22;
 /// L'IA présente la carte ; le joueur finit par cliquer sur le lieu de la mission.
-pub const TUTO_DECOUVRIR_CARTE: u8 = 24;
-/// Fin du premier chapitre : le joueur joue librement avec ce qui est rebranché. Les autres
-/// bâtiments attendent la suite du scénario (sinon la Raffinerie avalerait le minerai).
-pub const TUTO_LIBRE: u8 = 25;
+pub const TUTO_DECOUVRIR_CARTE: u8 = 23;
+/// Il faut un véhicule pour y aller : le Buggy du Spatioport, puis la première flotte (D544).
+pub const TUTO_ACTIVER_SPATIOPORT: u8 = 24;
+pub const TUTO_FORMER_FLOTTE: u8 = 25;
+/// Remonter le Buggy (D545) : charger ses pièces au Quai, puis les installer.
+pub const TUTO_CHARGER_PIECES: u8 = 26;
+pub const TUTO_MONTER: u8 = 27;
+pub const TUTO_ALLER_MISSION: u8 = 28;
+/// Se valide à l'arrivée.
+pub const TUTO_EN_ROUTE_MISSION: u8 = 29;
+pub const TUTO_RECUPERER: u8 = 30;
+pub const TUTO_PARTIR_LIVRER: u8 = 31;
+/// Une horde de l'Essaim est sur le chemin : s'arrêter, puis la contourner.
+pub const TUTO_ARRETER: u8 = 32;
+pub const TUTO_CONTOURNER: u8 = 33;
+pub const TUTO_EN_ROUTE_VILLE: u8 = 34;
+pub const TUTO_LIVRER: u8 = 35;
+pub const TUTO_ACHETER_CARBURANT: u8 = 36;
+pub const TUTO_RENTRER: u8 = 37;
+/// Pendant le retour : la base est réparée, les robots reprennent la Foreuse.
+pub const TUTO_REPRENDRE_ROBOTS: u8 = 38;
+pub const TUTO_REMETTRE_FOREUSE: u8 = 39;
+pub const TUTO_DECHARGER: u8 = 40;
+pub const TUTO_RELANCER_PERIMETRE: u8 = 41;
+pub const TUTO_POSER_TOURELLES: u8 = 42;
+pub const TUTO_RAFFINER: u8 = 43;
+/// Fin de ce qui est écrit : le joueur joue librement avec ce qui est rebranché. Les autres
+/// bâtiments attendent la suite du scénario.
+pub const TUTO_LIBRE: u8 = 44;
 pub const TUTO_FINI: u8 = 100;
 
 fn tuto_fini() -> u8 {
@@ -80,7 +105,16 @@ pub struct EtatBase {
     pub entrepot: BTreeMap<String, f64>,
     /// Le hangar du Spatioport : les vaisseaux actifs, un par emplacement (D536, D537).
     #[serde(default)]
-    pub hangar: Vec<String>,
+    pub hangar: Vec<Vaisseau>,
+    /// Les flottes, par emplacement (D544). Un vaisseau en flotte garde sa place au hangar.
+    #[serde(default)]
+    pub flottes: Vec<Flotte>,
+    /// La horde de l'Essaim repérée sur la carte.
+    #[serde(default)]
+    pub horde: Option<Point>,
+    /// Les tourelles posées au Périmètre (générations).
+    #[serde(default)]
+    pub tourelles: Vec<u8>,
     /// Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
     #[serde(default = "tuto_fini")]
     pub tutoriel: u8,
@@ -93,6 +127,9 @@ pub struct EtatBase {
     /// La mission marquée sur la carte (D541).
     #[serde(default)]
     pub mission: Option<String>,
+    /// Les missions déjà accomplies (D544).
+    #[serde(default)]
+    pub missions_faites: Vec<String>,
     /// Dégâts généraux de la base, en % (D531) : végétation, corrosion, passage de l'Essaim.
     /// Repair et l'équipe de maintenance les réparent ; à part de l'état de chaque bâtiment.
     #[serde(default)]
@@ -280,10 +317,14 @@ impl EtatBase {
             faconneuse: EtatRecette::default(),
             entrepot: d.depart.entrepot.clone(),
             hangar: Vec::new(),
+            flottes: Vec::new(),
+            horde: None,
+            tourelles: Vec::new(),
             tutoriel: TUTO_FINI,
             commandes: Vec::new(),
             metropole: d.ville_proche().id.clone(),
             mission: None,
+            missions_faites: Vec::new(),
             degats_pct: 0.0,
         }
     }
@@ -322,9 +363,25 @@ impl EtatBase {
                 }
             }
         }
-        if self.version < 3 && self.tutoriel == TUTO_OUVRIR_ANNONCES {
+        if self.version < 3 && self.tutoriel == 22 {
             // L'ancienne fin du chapitre : la suite (D541) reprend à la Métropole la plus proche.
             self.metropole = ville_proche();
+        }
+        if self.version < 4 {
+            // Le Spatioport passe après la carte (D544) : on reprend au moment équivalent.
+            self.tutoriel = match self.tutoriel {
+                22 => TUTO_OUVRIR_ANNONCES,
+                23 => TUTO_OUVRIR_PLANETE,
+                24 => TUTO_DECOUVRIR_CARTE,
+                25 => {
+                    self.mission = Some(donnees().missions.tutoriel.clone());
+                    TUTO_ACTIVER_SPATIOPORT
+                }
+                etape => etape,
+            };
+        } else if self.version < 5 && (26..TUTO_FINI).contains(&self.tutoriel) {
+            // Deux étapes de plus pour remonter le Buggy (D545).
+            self.tutoriel += 2;
         }
         self.version = VERSION_ETAT;
     }
@@ -345,6 +402,8 @@ impl EtatBase {
             IdBatiment::Entrepot => TUTO_OUVRIR_ENTREPOT,
             IdBatiment::Foreuse => TUTO_RELANCER_FOREUSE,
             IdBatiment::Spatioport => TUTO_ACTIVER_SPATIOPORT,
+            IdBatiment::Perimetre => TUTO_RELANCER_PERIMETRE,
+            IdBatiment::Raffinerie => TUTO_RAFFINER,
             _ => TUTO_FINI,
         };
         self.tutoriel >= depuis
@@ -385,6 +444,26 @@ impl EtatBase {
             // Le cargo de la deuxième vente est passé entre-temps.
             self.livrer_scriptes();
             self.tutoriel = TUTO_REGLER_CHARGE;
+        }
+        // Les robots passent de l'équipe de maintenance à la Foreuse (D544).
+        if self.tutoriel == TUTO_REPRENDRE_ROBOTS && self.commandement.maintenance.is_empty() {
+            self.tutoriel = TUTO_REMETTRE_FOREUSE;
+        }
+        if self.tutoriel == TUTO_REMETTRE_FOREUSE && !robots_en_stock {
+            self.tutoriel = TUTO_DECHARGER;
+        }
+        if self.tutoriel == TUTO_POSER_TOURELLES && !self.tourelles.is_empty() {
+            let reste = self.stock("tourelle_0") >= 1.0 - EPSILON;
+            let places = d
+                .production
+                .perimetre
+                .places(self.niveau(IdBatiment::Perimetre));
+            if !reste || self.tourelles.len() >= places {
+                // Les défenses tiennent : la horde s'éloigne. Les robots ont sorti du minerai.
+                self.horde = None;
+                self.ajouter("minerai_brut", d.depart.arrivee.raffinage_minerai);
+                self.tutoriel = TUTO_RAFFINER;
+            }
         }
     }
 
@@ -427,6 +506,23 @@ impl EtatBase {
         self.commandes = en_route;
         for commande in arrivees {
             self.recevoir(commande);
+        }
+    }
+
+    /// Fait arriver les flottes dont le trajet est fini.
+    pub fn arriver(&mut self, maintenant: i64) {
+        for flotte in &mut self.flottes {
+            let fini = matches!(&flotte.trajet,
+                Some(t) if t.barrage.is_none() && t.arrivee <= maintenant);
+            if fini {
+                flotte.position = flotte.position_a(maintenant);
+                flotte.trajet = None;
+                self.tutoriel = match self.tutoriel {
+                    TUTO_EN_ROUTE_MISSION => TUTO_RECUPERER,
+                    TUTO_EN_ROUTE_VILLE => TUTO_LIVRER,
+                    etape => etape,
+                };
+            }
         }
     }
 
@@ -511,7 +607,7 @@ mod tests {
     fn l_ia_d_une_ancienne_base_devient_l_operateur() {
         let mut json = serde_json::to_value(EtatBase::arrivee(0)).unwrap();
         json["version"] = 1.into();
-        json["tutoriel"] = TUTO_LIBRE.into();
+        json["tutoriel"] = 25.into();
         json["commandement"] = serde_json::json!({ "personnel": [0, 2], "baies": [] });
         json.as_object_mut().unwrap().remove("metropole");
         let mut relu: EtatBase = serde_json::from_value(json).unwrap();
@@ -520,6 +616,9 @@ mod tests {
         assert_eq!(relu.commandement.personnel, vec![2]);
         assert_eq!(relu.metropole, "port_selene");
         assert_eq!(relu.version, VERSION_ETAT);
+        // D544 : l'ancienne fin reprend au Spatioport, avec la mission des caisses.
+        assert_eq!(relu.tutoriel, TUTO_ACTIVER_SPATIOPORT);
+        assert_eq!(relu.mission.as_deref(), Some("caisses_perdues"));
     }
 
     #[test]

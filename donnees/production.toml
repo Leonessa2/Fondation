@@ -79,19 +79,31 @@ mw = 9.0
 base_kg_h = 150.0
 par_niveau = 0.12
 entree = "minerai_brut"
+charge = "minerai_charge"
 
-# Tri large (de base) : parts du minerai brut. PROVISOIRE : noms des minerais de la BIBLE §8.3.
+# Parts du minerai brut : les deux minerais communs, celui de la planète et les déchets (D544 : le
+# tri fin de la BIBLE §8.3 d'office). PROVISOIRE : noms des minerais.
 [[raffinerie.sortie]]
 objet = "ferrite"
-part = 0.45
+part = 0.40
 
 [[raffinerie.sortie]]
 objet = "cuprite"
 part = 0.25
 
 [[raffinerie.sortie]]
+objet = "teidite"
+part = 0.10
+
+[[raffinerie.sortie]]
 objet = "scories"
-part = 0.30
+part = 0.25
+
+[perimetre]
+# Tourelles : 3 + n/4 ; celle d'origine consomme 1 MW, les Gen I à V 3 MW (BIBLE §5.4.3).
+places_base = 3
+places_tous_les = 4
+tourelle_mw = [1.0, 3.0, 3.0, 3.0, 3.0, 3.0]
 
 [fonderie]
 # Minerai fondu : base_kg_h × (1 + par_niveau × (n−1)) ; 2 kg de minerai → 1 kg de lingot + 0,1 kg de déchets.

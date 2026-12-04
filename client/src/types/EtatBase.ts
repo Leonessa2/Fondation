@@ -5,7 +5,9 @@ import type { EtatCentrale } from "./EtatCentrale";
 import type { EtatCommandement } from "./EtatCommandement";
 import type { EtatForeuse } from "./EtatForeuse";
 import type { EtatRecette } from "./EtatRecette";
+import type { Flotte } from "./Flotte";
 import type { IdBatiment } from "./IdBatiment";
+import type { Vaisseau } from "./Vaisseau";
 
 export type EtatBase = { version: number, 
 /**
@@ -19,7 +21,19 @@ entrepot: { [key in string]: number },
 /**
  * Le hangar du Spatioport : les vaisseaux actifs, un par emplacement (D536, D537).
  */
-hangar: Array<string>, 
+hangar: Array<Vaisseau>, 
+/**
+ * Les flottes, par emplacement (D544). Un vaisseau en flotte garde sa place au hangar.
+ */
+flottes: Array<Flotte>, 
+/**
+ * La horde de l'Essaim repérée sur la carte.
+ */
+horde: [number, number] | null, 
+/**
+ * Les tourelles posées au Périmètre (générations).
+ */
+tourelles: Array<number>, 
 /**
  * Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
  */
@@ -36,6 +50,10 @@ metropole: string,
  * La mission marquée sur la carte (D541).
  */
 mission: string | null, 
+/**
+ * Les missions déjà accomplies (D544).
+ */
+missions_faites: Array<string>, 
 /**
  * Dégâts généraux de la base, en % (D531) : végétation, corrosion, passage de l'Essaim.
  * Repair et l'équipe de maintenance les réparent ; à part de l'état de chaque bâtiment.

@@ -9,8 +9,8 @@ import type { IdBatiment } from '../types/IdBatiment';
 import { remplir } from './format';
 import { ui } from './interface.svelte';
 
-/** Qui parle : l'IA du joueur, ou une compagnie de la Métropole. */
-export type Voix = 'ia' | 'cashcaillou' | 'pilote' | 'sellr' | 'repair';
+/** Qui parle : l'IA du joueur, le Fixer, ou une compagnie de la Métropole. */
+export type Voix = 'ia' | 'fixer' | 'cashcaillou' | 'pilote' | 'sellr' | 'repair';
 /**
  * Une réplique, avec son numéro (« E1M3 » = étape 1, message 3) pour la retrouver dans les textes.
  * `attend` : la réplique passe d'elle-même quand le joueur a fait ce geste (D531).
@@ -42,12 +42,31 @@ export const TUTO = {
   REVENDRE: 18,
   RETAPER: 19,
   REGLER_CHARGE: 20,
-  ACTIVER_SPATIOPORT: 21,
-  OUVRIR_ANNONCES: 22,
-  OUVRIR_PLANETE: 23,
-  DECOUVRIR_CARTE: 24,
+  OUVRIR_ANNONCES: 21,
+  OUVRIR_PLANETE: 22,
+  DECOUVRIR_CARTE: 23,
+  ACTIVER_SPATIOPORT: 24,
+  FORMER_FLOTTE: 25,
+  CHARGER_PIECES: 26,
+  MONTER: 27,
+  ALLER_MISSION: 28,
+  EN_ROUTE_MISSION: 29,
+  RECUPERER: 30,
+  PARTIR_LIVRER: 31,
+  ARRETER: 32,
+  CONTOURNER: 33,
+  EN_ROUTE_VILLE: 34,
+  LIVRER: 35,
+  ACHETER_CARBURANT: 36,
+  RENTRER: 37,
+  REPRENDRE_ROBOTS: 38,
+  REMETTRE_FOREUSE: 39,
+  DECHARGER: 40,
+  RELANCER_PERIMETRE: 41,
+  POSER_TOURELLES: 42,
+  RAFFINER: 43,
   /** Fin du premier chapitre : le joueur joue librement, le reste de la base attend la suite. */
-  LIBRE: 25,
+  LIBRE: 44,
   FINI: 100,
 } as const;
 export const TUTO_FINI = TUTO.FINI;
@@ -73,6 +92,9 @@ const CHAPITRES = [
   TUTO.REVENDRE,
   TUTO.REGLER_CHARGE,
   TUTO.OUVRIR_ANNONCES,
+  TUTO.ACTIVER_SPATIOPORT,
+  TUTO.PARTIR_LIVRER,
+  TUTO.REPRENDRE_ROBOTS,
 ];
 
 /** Où en est la prise en main : le chapitre en cours, et la part faite de chacun (de 0 à 1). */
@@ -179,8 +201,10 @@ export function batimentVise(etape: number): IdBatiment | null {
     case TUTO.REBRANCHER_COMMANDEMENT:
     case TUTO.AFFECTER_MAINTENANCE:
     case TUTO.REPARER_BASE:
+    case TUTO.REPRENDRE_ROBOTS:
       return 'commandement';
     case TUTO.ACTIVER_QUAI:
+    case TUTO.CHARGER_PIECES:
       return 'quai';
     case TUTO.OUVRIR_ENTREPOT:
     case TUTO.VOIR_ROBOTS:
@@ -190,9 +214,17 @@ export function batimentVise(etape: number): IdBatiment | null {
     case TUTO.VIDER_FOREUSE:
     case TUTO.RETIRER_ROBOTS:
     case TUTO.RETAPER:
+    case TUTO.REMETTRE_FOREUSE:
       return 'foreuse';
     case TUTO.ACTIVER_SPATIOPORT:
       return 'spatioport';
+    case TUTO.FORMER_FLOTTE:
+      return attente() === 'carcasse' ? 'spatioport' : null;
+    case TUTO.RELANCER_PERIMETRE:
+    case TUTO.POSER_TOURELLES:
+      return 'perimetre';
+    case TUTO.RAFFINER:
+      return 'raffinerie';
     default:
       return null;
   }
@@ -206,6 +238,8 @@ export function batimentCache(etape: number): IdBatiment | null {
   if (etape === TUTO.OUVRIR_ENTREPOT) return 'entrepot';
   if (etape === TUTO.RELANCER_FOREUSE) return 'foreuse';
   if (etape === TUTO.ACTIVER_SPATIOPORT) return 'spatioport';
+  if (etape === TUTO.RELANCER_PERIMETRE) return 'perimetre';
+  if (etape === TUTO.RAFFINER) return 'raffinerie';
   return null;
 }
 
@@ -216,6 +250,10 @@ export function statutDebut(etape: number, batiment: IdBatiment): { texte: strin
   }
   if (batiment === 'centrale') {
     return etape <= TUTO.ALLUMER_CENTRALE ? { texte: t.centrale.arret, ok: false } : { texte: t.centrale.marche, ok: true };
+  }
+  if (batiment === 'perimetre') {
+    const marche = etape > TUTO.RELANCER_PERIMETRE;
+    return { texte: marche ? t.perimetre.marche : t.perimetre.arret, ok: marche };
   }
   if (batiment === 'foreuse' && etape === TUTO.VIDER_FOREUSE && pret()) return { texte: t.foreuse.statut_plein, ok: false };
   return null;
@@ -228,7 +266,8 @@ export function metropoleVisee(etape: number): boolean {
     etape === TUTO.VENDRE_MINERAI ||
     etape === TUTO.COMMANDER_REPAIR ||
     etape === TUTO.REVENDRE ||
-    etape === TUTO.OUVRIR_ANNONCES
+    etape === TUTO.OUVRIR_ANNONCES ||
+    (etape === TUTO.ACHETER_CARBURANT && !resteAFaire('metropole'))
   );
 }
 
@@ -237,9 +276,53 @@ export function planeteOuverte(etape: number): boolean {
   return etape > TUTO.OUVRIR_PLANETE || (etape === TUTO.OUVRIR_PLANETE && pret());
 }
 
+/** Vrai si un geste est demandé plus loin dans la scène : l'IA n'en a pas encore parlé. */
+function resteAFaire(geste: string): boolean {
+  return visio.file.slice(1).some((r) => r.attend === geste);
+}
+
 /** Vrai quand l'IA envoie le joueur à la vue Planète, et tant qu'elle la lui présente. */
 export function planeteVisee(etape: number): boolean {
-  return planeteOuverte(etape) && etape < TUTO.LIBRE;
+  const surCarte =
+    etape === TUTO.OUVRIR_PLANETE ||
+    etape === TUTO.DECOUVRIR_CARTE ||
+    (etape >= TUTO.ALLER_MISSION && etape <= TUTO.LIVRER) ||
+    etape === TUTO.RENTRER;
+  return surCarte && planeteOuverte(etape) && !resteAFaire('planete');
+}
+
+/** Les emplacements de flotte n'apparaissent qu'au message où l'IA y envoie le joueur (D544). */
+export function flottesOuvertes(etape: number): boolean {
+  return etape > TUTO.FORMER_FLOTTE || (etape === TUTO.FORMER_FLOTTE && !resteAFaire('flotte'));
+}
+
+/** Vrai quand l'IA envoie le joueur à la page de sa flotte. */
+export function flotteVisee(etape: number): boolean {
+  const page: number[] = [TUTO.FORMER_FLOTTE, TUTO.MONTER, TUTO.DECHARGER];
+  return page.includes(etape) && flottesOuvertes(etape) && pret() && attente() !== 'carcasse';
+}
+
+/** Le lieu de la carte que l'IA demande de cliquer à cette étape (null : aucun). */
+export function lieuVise(etape: number): string | null {
+  switch (etape) {
+    case TUTO.ALLER_MISSION:
+    case TUTO.RECUPERER:
+      return 'mission';
+    case TUTO.PARTIR_LIVRER:
+    case TUTO.CONTOURNER:
+    case TUTO.LIVRER:
+      return 'port_selene';
+    case TUTO.RENTRER:
+      return 'base';
+    default:
+      return null;
+  }
+}
+
+/** Vrai quand l'IA rappelle le joueur dans les bâtiments de sa base. */
+export function baseVisee(etape: number): boolean {
+  const ailleurs = [null, 'carcasse'].includes(attente()) || attente()?.startsWith('batiment:');
+  return attente() === 'base' || (pret() && ailleurs === true && batimentVise(etape) !== null);
 }
 
 /** Après une remise à zéro de la base, la scène reprend à son premier message. */
@@ -258,6 +341,7 @@ export function actionDebut(etape: number, batiment: IdBatiment): { action: Acti
     [TUTO.ACTIVER_QUAI, 'quai', a.reactiver],
     [TUTO.RELANCER_FOREUSE, 'foreuse', a.relancer],
     [TUTO.ACTIVER_SPATIOPORT, 'spatioport', a.activer],
+    [TUTO.RELANCER_PERIMETRE, 'perimetre', a.rebrancher],
   ];
   const trouve = relances.find(([e, b]) => e === etape && b === batiment);
   return trouve ? { action: { type: 'relancer', batiment }, libelle: trouve[2] } : null;

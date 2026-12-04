@@ -1,0 +1,318 @@
+//! Les trajets au sol : le meilleur chemin d'un point à un autre de la carte (D544).
+//!
+//! La carte officielle (conversation Cartes) est découpée en cases de 10 unités : normales, lentes
+//! (montagne, haut-fond : 2,5 fois plus longues) ou infranchissables (eau profonde, marais). La
+//! planète fait le tour : sortir d'un côté, c'est rentrer de l'autre. Tout est compté en nombres
+//! entiers, pour que le serveur et le navigateur trouvent exactement le même chemin.
+
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
+use std::sync::OnceLock;
+
+use crate::donnees::Point;
+
+/// La grille de Teide (été, sans marée), écrite par `outils/grille-carte.mjs`.
+const GRILLE: &[u8] = include_bytes!("../../../donnees/grille_teide.bin");
+const LARGEUR: i32 = 480;
+const HAUTEUR: i32 = 300;
+const CASE_U: f64 = 10.0;
+/// Coût d'un pas entre deux cases normales (poids 2 chacune), tout droit puis en diagonale.
+const DROIT: u32 = 25_000;
+const DIAGONALE: u32 = 35_355;
+const COUT_PAR_U: f64 = 10_000.0;
+
+/// Un chemin : des points `[x, y, coût depuis le départ]`. Le coût est la distance en unités sur
+/// terrain normal. Les points peuvent dépasser les bords de la carte (elle fait le tour).
+pub type Chemin = Vec<[f64; 3]>;
+
+/// Le poids de chaque case : 0 = infranchissable, 2 = normale, 5 = lente.
+fn grille() -> &'static Vec<u8> {
+    static CASES: OnceLock<Vec<u8>> = OnceLock::new();
+    CASES.get_or_init(|| {
+        let mut cases = Vec::with_capacity((LARGEUR * HAUTEUR) as usize);
+        for octet in GRILLE {
+            let poids = [0, 2, 5, 0][(octet >> 6) as usize];
+            cases.extend(std::iter::repeat_n(poids, (octet & 63) as usize));
+        }
+        cases
+    })
+}
+
+fn case_de(p: Point) -> (i32, i32) {
+    (
+        ((p[0] / CASE_U).floor() as i32).rem_euclid(LARGEUR),
+        ((p[1] / CASE_U).floor() as i32).rem_euclid(HAUTEUR),
+    )
+}
+
+fn numero(x: i32, y: i32) -> usize {
+    (y.rem_euclid(HAUTEUR) * LARGEUR + x.rem_euclid(LARGEUR)) as usize
+}
+
+/// Ramène un point dans les limites de la carte.
+pub fn ramener(p: Point) -> Point {
+    let (l, h) = (f64::from(LARGEUR) * CASE_U, f64::from(HAUTEUR) * CASE_U);
+    [p[0].rem_euclid(l), p[1].rem_euclid(h)]
+}
+
+/// Distance à vol d'oiseau, au plus court (la planète fait le tour).
+pub fn distance(a: Point, b: Point) -> f64 {
+    let ecart = |a: f64, b: f64, taille: f64| {
+        let e = (a - b).abs().rem_euclid(taille);
+        e.min(taille - e)
+    };
+    let x = ecart(a[0], b[0], f64::from(LARGEUR) * CASE_U);
+    let y = ecart(a[1], b[1], f64::from(HAUTEUR) * CASE_U);
+    (x * x + y * y).sqrt()
+}
+
+/// Vrai si un véhicule terrestre peut se trouver là.
+pub fn praticable(p: Point) -> bool {
+    let (x, y) = case_de(p);
+    grille()[numero(x, y)] > 0
+}
+
+const PAS: [(i32, i32); 8] = [
+    (1, 0),
+    (0, 1),
+    (-1, 0),
+    (0, -1),
+    (1, 1),
+    (-1, 1),
+    (-1, -1),
+    (1, -1),
+];
+
+/// Le meilleur chemin au sol, en passant à plus de `rayon` unités de chaque danger (sauf ceux qui
+/// couvrent déjà le départ ou l'arrivée). Aucun si l'endroit est inaccessible.
+pub fn chercher(depart: Point, arrivee: Point, dangers: &[Point], rayon: f64) -> Option<Chemin> {
+    let dangers: Vec<Point> = dangers
+        .iter()
+        .copied()
+        .filter(|&d| distance(d, depart) > rayon && distance(d, arrivee) > rayon)
+        .collect();
+    let brut = case_par_case(depart, arrivee, &dangers, rayon)?;
+    Some(lisser(&brut, &dangers, rayon))
+}
+
+/// Remplace les zigzags d'une case à l'autre par des lignes droites, là où le terrain est normal.
+fn lisser(brut: &Chemin, dangers: &[Point], rayon: f64) -> Chemin {
+    let droite = |a: [f64; 3], b: [f64; 3]| {
+        let (x, y) = (b[0] - a[0], b[1] - a[1]);
+        let longueur = (x * x + y * y).sqrt();
+        let pas = (longueur / 2.5).ceil() as u32;
+        let libre = (0..=pas).all(|k| {
+            let part = f64::from(k) / f64::from(pas.max(1));
+            let p = [a[0] + x * part, a[1] + y * part];
+            let (cx, cy) = case_de(p);
+            grille()[numero(cx, cy)] == 2 && dangers.iter().all(|&d| distance(d, p) > rayon)
+        });
+        libre.then_some(longueur)
+    };
+    let mut lisse: Chemin = vec![brut[0]];
+    let mut ici = 0;
+    while ici + 1 < brut.len() {
+        let depuis = lisse[lisse.len() - 1][2];
+        let (la, longueur) = (ici + 2..brut.len())
+            .rev()
+            .find_map(|la| Some((la, droite(brut[ici], brut[la])?)))
+            .unwrap_or((ici + 1, brut[ici + 1][2] - brut[ici][2]));
+        lisse.push([brut[la][0], brut[la][1], depuis + longueur]);
+        ici = la;
+    }
+    lisse
+}
+
+fn case_par_case(depart: Point, arrivee: Point, dangers: &[Point], rayon: f64) -> Option<Chemin> {
+    let grille = grille();
+    if !praticable(depart) || !praticable(arrivee) {
+        return None;
+    }
+    let passe = |x: i32, y: i32| {
+        let centre = [
+            (f64::from(x.rem_euclid(LARGEUR)) + 0.5) * CASE_U,
+            (f64::from(y.rem_euclid(HAUTEUR)) + 0.5) * CASE_U,
+        ];
+        grille[numero(x, y)] > 0 && dangers.iter().all(|&d| distance(d, centre) > rayon)
+    };
+    let (dx, dy) = case_de(depart);
+    let (ax, ay) = case_de(arrivee);
+    let but = numero(ax, ay);
+    // Le moins que le reste du chemin puisse coûter.
+    let reste = |x: i32, y: i32| {
+        let ex = (x.rem_euclid(LARGEUR) - ax).abs();
+        let ey = (y.rem_euclid(HAUTEUR) - ay).abs();
+        let ex = ex.min(LARGEUR - ex) as u32;
+        let ey = ey.min(HAUTEUR - ey) as u32;
+        4 * (DROIT * ex.abs_diff(ey) + DIAGONALE * ex.min(ey))
+    };
+
+    let mut couts = vec![u32::MAX; grille.len()];
+    let mut venu_de = vec![u8::MAX; grille.len()];
+    let mut file = BinaryHeap::new();
+    couts[numero(dx, dy)] = 0;
+    file.push(Reverse((reste(dx, dy), numero(dx, dy))));
+    while let Some(Reverse((estime, ici))) = file.pop() {
+        if ici == but {
+            break;
+        }
+        let (x, y) = (ici as i32 % LARGEUR, ici as i32 / LARGEUR);
+        let cout = couts[ici];
+        if estime > cout + reste(x, y) {
+            continue;
+        }
+        for (rang, (px, py)) in PAS.into_iter().enumerate() {
+            let (vx, vy) = (x + px, y + py);
+            if !passe(vx, vy) {
+                continue;
+            }
+            // Une diagonale ne coupe pas le coin d'une case infranchissable.
+            let diagonale = px != 0 && py != 0;
+            if diagonale && (!passe(x + px, y) || !passe(x, y + py)) {
+                continue;
+            }
+            let la = numero(vx, vy);
+            let pas = if diagonale { DIAGONALE } else { DROIT };
+            let nouveau = cout + pas * u32::from(grille[ici] + grille[la]);
+            if nouveau < couts[la] {
+                couts[la] = nouveau;
+                venu_de[la] = rang as u8;
+                file.push(Reverse((nouveau + reste(vx, vy), la)));
+            }
+        }
+    }
+    if couts[but] == u32::MAX {
+        return None;
+    }
+
+    // On remonte de l'arrivée au départ, puis on déroule dans l'autre sens.
+    let mut pas = Vec::new();
+    let (mut x, mut y) = (ax, ay);
+    while (x, y) != (dx, dy) {
+        let (px, py) = PAS[venu_de[numero(x, y)] as usize];
+        pas.push((px, py, couts[numero(x, y)]));
+        (x, y) = ((x - px).rem_euclid(LARGEUR), (y - py).rem_euclid(HAUTEUR));
+    }
+    pas.reverse();
+    let mut chemin: Chemin = vec![[depart[0], depart[1], 0.0]];
+    let (mut x, mut y) = (dx, dy);
+    for (rang, &(px, py, cout)) in pas.iter().enumerate() {
+        (x, y) = (x + px, y + py);
+        let cout_u = f64::from(cout) / COUT_PAR_U;
+        if rang + 1 == pas.len() {
+            // Le dernier point est exactement la destination (déroulée au-delà du bord s'il le faut).
+            let bout = ramener(arrivee);
+            let tour = |c: i32, taille: i32| f64::from(c.div_euclid(taille) * taille) * CASE_U;
+            chemin.push([
+                bout[0] + tour(x, LARGEUR),
+                bout[1] + tour(y, HAUTEUR),
+                cout_u,
+            ]);
+            break;
+        }
+        // Même direction, même allure : pas besoin d'un point de plus.
+        let suivant = pas[rang + 1];
+        let avant = if rang == 0 { 0 } else { pas[rang - 1].2 };
+        // (Sauf au départ et à l'arrivée, qui ne sont pas au milieu de leur case.)
+        let bout = rang == 0 || rang + 2 == pas.len();
+        if !bout && (suivant.0, suivant.1) == (px, py) && suivant.2 - cout == cout - avant {
+            continue;
+        }
+        chemin.push([
+            (f64::from(x) + 0.5) * CASE_U,
+            (f64::from(y) + 0.5) * CASE_U,
+            cout_u,
+        ]);
+    }
+    if chemin.len() == 1 {
+        // Départ et arrivée dans la même case.
+        let fin = ramener(arrivee);
+        chemin.push([fin[0], fin[1], distance(depart, arrivee)]);
+    }
+    Some(chemin)
+}
+
+/// Longueur du chemin, en unités de terrain normal.
+pub fn longueur(chemin: &Chemin) -> f64 {
+    chemin.last().map_or(0.0, |p| p[2])
+}
+
+/// Où l'on est après avoir parcouru `cout` unités du chemin.
+pub fn point_a(chemin: &Chemin, cout: f64) -> Point {
+    let Some(&dernier) = chemin.last() else {
+        return [0.0, 0.0];
+    };
+    for deux in chemin.windows(2) {
+        let (a, b) = (deux[0], deux[1]);
+        if cout < b[2] {
+            let part = ((cout - a[2]) / (b[2] - a[2])).max(0.0);
+            return ramener([a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part]);
+        }
+    }
+    ramener([dernier[0], dernier[1]])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::donnees::donnees;
+
+    #[test]
+    fn la_grille_est_complete() {
+        assert_eq!(grille().len(), (LARGEUR * HAUTEUR) as usize);
+    }
+
+    /// Des trajets de référence de la conversation Cartes (`cartes-jeu/teide/essais.json`, été sans marée).
+    #[test]
+    fn les_trajets_de_reference() {
+        const ESSAIS: &[(Point, Point, f64)] = &[
+            ([4042.8, 776.0], [962.0, 947.8], 2425.7),
+            ([3332.0, 784.2], [568.1, 373.2], 2304.8),
+            ([1524.6, 774.4], [1454.1, 2991.9], 970.8),
+            ([4617.3, 2152.3], [1095.2, 1331.6], 2699.3),
+            ([2124.0, 1202.1], [82.8, 1745.7], 2964.9),
+            ([4497.6, 1112.4], [4758.0, 1608.5], 760.1),
+            ([2083.0, 1847.3], [2482.2, 2223.0], 690.1),
+            ([3404.6, 797.7], [2157.5, 2567.2], 2323.1),
+            ([634.5, 1206.3], [3136.0, 497.8], 3082.0),
+            ([832.2, 1136.6], [963.0, 485.7], 771.6),
+            ([2396.0, 1892.4], [462.5, 1385.2], 2199.2),
+            ([1455.1, 876.2], [1953.6, 2026.1], 1472.7),
+        ];
+        for &(de, vers, attendu) in ESSAIS {
+            let chemin = case_par_case(de, vers, &[], 0.0).expect("accessible");
+            let trouve = longueur(&chemin);
+            assert!(
+                (trouve - attendu).abs() < 0.5,
+                "{trouve} au lieu de {attendu}"
+            );
+        }
+    }
+
+    #[test]
+    fn l_eau_profonde_est_inaccessible() {
+        let mer = (0..LARGEUR * HAUTEUR)
+            .find(|&i| grille()[i as usize] == 0)
+            .unwrap();
+        let mer = [
+            f64::from(mer % LARGEUR) * CASE_U + 5.0,
+            f64::from(mer / LARGEUR) * CASE_U + 5.0,
+        ];
+        assert_eq!(chercher(donnees().carte.base, mer, &[], 0.0), None);
+    }
+
+    #[test]
+    fn un_danger_se_contourne() {
+        let d = donnees();
+        let m = d.mission(&d.missions.tutoriel).unwrap();
+        let direct = chercher(m.retrait, m.livraison, &[], 0.0).unwrap();
+        let horde = point_a(&direct, longueur(&direct) * 0.5);
+        let rayon = d.flottes.regles.rayon_horde_u;
+        let detour = chercher(m.retrait, m.livraison, &[horde], rayon).unwrap();
+        assert!(longueur(&detour) > longueur(&direct));
+        for pas in 0..=200 {
+            let p = point_a(&detour, longueur(&detour) * f64::from(pas) / 200.0);
+            assert!(distance(p, horde) > rayon - 10.0);
+        }
+    }
+}

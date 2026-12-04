@@ -5,7 +5,9 @@
   import { jeu, nomObjet } from '../../lib/base.svelte';
   import { remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
-  import { CATEGORIES, SIGNES } from '../../lib/icones';
+  import { dessinObjet, SIGNES } from '../../lib/icones';
+  import { manquants } from '../../lib/flottes';
+  import { attente } from '../../lib/visio.svelte';
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
   import textes from '../../textes/fr.json';
@@ -32,15 +34,19 @@
       <li>
         <button
           class="place"
+          class:carcasse={manquants(vaisseau).length > 0}
+          class:clignote={attente() === 'carcasse'}
           class:choisie={estSelection({ genre: 'vaisseau', position: i })}
           onclick={() => basculer({ genre: 'vaisseau', position: i })}
         >
-        {#if photoObjet(vaisseau)}
-          <img src={photoObjet(vaisseau)} alt="" />
-        {:else}
-          <Icone trace={CATEGORIES.vaisseau.trace} couleur={CATEGORIES.vaisseau.couleur} taille={46} />
-        {/if}
-        <span class="nom">{nomObjet(vaisseau)}</span>
+          {#if photoObjet(vaisseau.modele)}
+            <img src={photoObjet(vaisseau.modele)} alt="" />
+          {:else}
+            {@const dessin = dessinObjet(vaisseau.modele, 'vaisseau')}
+            <Icone trace={dessin.trace} couleur={dessin.couleur} taille={46} />
+          {/if}
+          <span class="nom">{nomObjet(vaisseau.modele)}</span>
+          {#if manquants(vaisseau).length > 0}<span class="nom petit">{t.carcasse}</span>{/if}
         </button>
       </li>
     {/each}
@@ -123,6 +129,16 @@
     height: 100%;
     object-fit: cover;
     opacity: 0.75;
+  }
+  .carcasse {
+    border-color: #ffb547;
+  }
+  .carcasse img {
+    filter: grayscale(0.8) brightness(0.6);
+  }
+  .nom.petit {
+    color: #ffb547;
+    font-size: 11px;
   }
   .nom {
     position: relative;

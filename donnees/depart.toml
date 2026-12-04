@@ -39,6 +39,10 @@ charge_pct = 50
 # Minerai brut que l'IA finit de répertorier pour la deuxième vente (« la partie d'Entrepôt
 # utilisable est pleine »). PROVISOIRE.
 revente_minerai = 200.0
+# Minerai que les robots ont sorti pendant la mission, de quoi essayer la Raffinerie ; et tourelles
+# d'origine retrouvées dans l'Entrepôt (D544). PROVISOIRE.
+raffinage_minerai = 150.0
+tourelles = 3.0
 
 [arrivee.centrale_stock]
 charbon = 400.0

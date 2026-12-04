@@ -4,6 +4,7 @@
   import { enStock, jeu } from '../../lib/base.svelte';
   import { CHEMIN_DOSSIER, CHEMIN_METROPOLE, cheminBatiment, type Lieu } from '../../lib/ecrans';
   import { session } from '../../lib/etat.svelte';
+  import { nomFlotte } from '../../lib/flottes';
   import { nombre, poids } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { RESSOURCES, SIGNES } from '../../lib/icones';
@@ -68,7 +69,7 @@
   const degats = $derived(vue.etat.tutoriel >= TUTO.ACTIVER_QUAI ? vue.etat.degats_pct : 0);
 
   const titre = $derived(
-    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : lieu.vue === 'planete' ? t.vues.planete : jeu.nom,
+    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : lieu.vue === 'planete' ? t.vues.planete : lieu.vue === 'flotte' ? nomFlotte(vue, lieu.numero) : jeu.nom,
   );
   // Sur téléphone la bande défile : on amène sous les yeux ce que l'IA encadre.
   let bande = $state<HTMLElement | null>(null);

@@ -66,6 +66,7 @@ export function nomPoint(point: Point): string {
 export function coucheVisible(couche: Couche): boolean {
   const etape = jeu.vue?.etat.tutoriel ?? 0;
   if (etape >= TUTO.LIBRE) return !ui.couchesCachees.includes(couche);
+  if (etape > TUTO.DECOUVRIR_CARTE) return true;
   if (etape < TUTO.DECOUVRIR_CARTE || visio.etape !== etape) return false;
   return !visio.file.slice(1).some((r) => r.montre === `carte:${couche}`);
 }

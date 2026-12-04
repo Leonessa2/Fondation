@@ -70,6 +70,8 @@ les autres joueurs peuvent t'aider (commerce, couverture, ligues) ou t'embêter 
 - Une **Capitale** par planète (bâtiment spécial).
 - Interdit : s'installer à côté d'un Superviseur, d'une Métropole, ou collé à une base existante.
 - **Pas de bord** : la carte se referme sur elle-même (gauche ↔ droite, haut ↔ bas).
+- **Baptême** (D223) : le premier joueur qui cartographie un repère sans nom (lac, col, sommet, ruine) le baptise ; le nom s'affiche pour tous.
+- **Mucus vivant** (D225) : le mucus de l'Essaim avance quand ses ruches ne sont pas combattues et recule quand on les détruit (§14 bis).
 - **Coordonnées progressives** : un même repère se précise avec le zoom
   `K / C` → `K4 / C2` → `K42 / C22` → `K421 / C222`.
 
@@ -545,10 +547,13 @@ l'**Avis de Recherche**. La Capitale peut améliorer les radars pour augmenter l
 ### 12.1 Capitale ⬜
 Bâtiment spécial permettant d'entreprendre des **infrastructures pour la planète** et d'augmenter la
 capacité de ses services (ex. radars). Composition et fonctions à inventer.
+Premiers chantiers retenus : **lignes planétaires** (§12.2 bis, D222) et **équipements des Superviseurs** (D224), d'abord le **radar**
+(voit les flottes et les ruches de la région), puis relais, défense, entrepôt de gare… (liste et chiffres : Q-CAR2).
 
 ### 12.2 Superviseurs ✅
 Collectent automatiquement une petite part des **taxes** sur les transactions. Appartiennent au
 gouvernement de la planète ; ne peuvent être contrôlés/conquis que par une **Alliance** ou un **Gouvernement**.
+**Carte politique** (D226) : chaque région prend la couleur de l'Alliance qui contrôle son Superviseur ; filtre « Influence » dans la Vue Planète.
 
 ### 12.2 bis Lignes planétaires (train / ravitaillement) 🟡 — idée de Jonathan du 04/12/2026 (D222)
 Un **chantier planétaire** de la Capitale (D23) : bâtir des **lignes de ravitaillement** (train) qui relient une **Métropole** aux
@@ -636,6 +641,14 @@ Vert = Androïdes · Bleu = Bâtiments · Gris = Composants.
 - Navigateur PC et mobile d'abord ; puis **application smartphone** et **version bureau Steam**
   (le même jeu emballé).
 - Revenus : club de soutien AG (Patreon). Tout ce qui s'achète en jeu se paie en **TX** ; pas de « payer pour construire ».
+
+### 14 bis. Mucus vivant 🟡 (D225, démo : maquettes/cartes_concepts/v3/mucus_vivant_demo.html)
+- Chaque **ruche** a une **force**. Non combattue, elle grandit chaque jour : sa nappe de mucus s'étend et rejoint les voisines.
+- Le mucus ne pousse ni sur la mer profonde ni sur les sommets.
+- Les joueurs **attaquent** une ruche pour lui retirer de la force ; à zéro elle meurt, son mucus **recule**, elle repousse plus tard, faible.
+- Sous le mucus : **pas de nouvelle base**, le **Superviseur s'abîme**, le **train ralentit** sur le tronçon (D222).
+- Quand le mucus recule, les **emplacements endormis se réveillent** (nouvelles places pour des bases).
+- Chiffres (croissance, force maximale, dégâts, délai de repousse) : provisoires, Q-CAR3.
 
 ---
 

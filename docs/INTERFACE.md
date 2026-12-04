@@ -85,6 +85,10 @@ Ligues : Raider #e5484d · Trader #3d8bff · Worker #f0b429 · Support #3fbf6f.
   Bâtiments bleu, Composants gris), image à gauche, nom, quantité en cyan.
 - **Vue Planète** : légende repliée par défaut en un petit bouton discret.
   **Codée (D541)** pour Teide : zooms, coordonnées, filtres, légende, fiche d'un lieu. Restent : flottes, bases des autres joueurs, saisons.
+  **Lignes planétaires (D222, validé 04/12)** : tracé lissé en courbes, dessin « voie ferrée » (de loin un fil clair cerné d'ombre, de près ballast,
+  traverses et deux rails) à **60 % d'opacité** ; **100 %** quand on survole la ligne ou qu'un envoi y circule ; ligne en projet en pointillé.
+  **Un filtre « Lignes » de la Vue Planète les affiche ou les cache.** Modèle : maquettes/cartes_concepts/v3/lignes_teide_design_essai2.jpg (case 60 %) ;
+  données : cartes-jeu/<planète>/lignes.json.
 
 ## Retours du 28/11 soir (v3.2 / v3.3)
 - **En-tête du panneau radio** : le titre « Canal Radio » est remplacé par **la fréquence elle-même** (ex. « 44.7 FM · RIVERDALE »),

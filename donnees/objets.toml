@@ -312,6 +312,45 @@ categorie = "outil"
 vrac = false
 poids_kg = 30.0
 
+# Le minerai propre à Teide (BIBLE §8.3). PROVISOIRE : son nom.
+[[objet]]
+id = "teidite"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+# Le minerai déjà chargé dans la Raffinerie : il n'est plus disponible pour autre chose (D544).
+[[objet]]
+id = "minerai_charge"
+categorie = "machine"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "tourelle_0"
+categorie = "defense"
+vrac = false
+poids_kg = 150.0
+
+# Les équipements des véhicules (D545) : montés dans un véhicule, depuis sa soute.
+[[objet]]
+id = "veh_poste"
+categorie = "vehicule"
+vrac = false
+poids_kg = 120.0
+
+[[objet]]
+id = "veh_generateur"
+categorie = "vehicule"
+vrac = false
+poids_kg = 180.0
+
+[[objet]]
+id = "veh_propulsion"
+categorie = "vehicule"
+vrac = false
+poids_kg = 240.0
+
 # Les vaisseaux (categorie "vaisseau") sont actifs au hangar du Spatioport, inactifs à l'Entrepôt (D537).
 [[objet]]
 id = "buggy"

@@ -13,6 +13,8 @@ taxe_pct = 20
 # Commandes en cours en même temps : une par Quai en état de marche. Au niveau 0 un seul Quai
 # fonctionne ; chaque niveau du bâtiment Quai en rouvre un (D530).
 quais_base = 1
+# Livraison des combustibles à la base (D544) ; gratuit quand une flotte vient les charger sur place.
+livraison_tx = 15
 # Première vente de la prise en main : le pilote de l'acheteur rabote le prix (minerai de mauvaise
 # qualité, puis cours qui a baissé pendant le trajet), en % du prix annoncé.
 decote_qualite_pct = 10
@@ -86,6 +88,11 @@ vente = 6.0
 objet = "fil"
 compagnie = "sellr"
 vente = 9.2
+
+[[article]]
+objet = "teidite"
+compagnie = "sellr"
+vente = 4.0
 
 # OreBay (Hautbourg) et CashCaillou (Val-Nadir) n'achètent que le minerai, un peu plus cher : il
 # faut bien payer le voyage.

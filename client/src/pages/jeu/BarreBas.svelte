@@ -5,7 +5,7 @@
   import Icone from '../../lib/Icone.svelte';
   import { VUES } from '../../lib/icones';
   import Lien from '../../lib/Lien.svelte';
-  import { planeteOuverte, planeteVisee } from '../../lib/visio.svelte';
+  import { baseVisee, planeteOuverte, planeteVisee } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -36,7 +36,7 @@
   {/each}
   <Lien
     vers={lieu.vue === 'metropole' ? CHEMIN_METROPOLE : CHEMIN_RESUME}
-    classe={lieu.vue === 'planete' ? 'onglet' : 'onglet actif'}
+    classe={lieu.vue !== 'planete' && lieu.vue !== 'flotte' ? 'onglet actif' : baseVisee(etape) ? 'onglet clignote' : 'onglet'}
   >
     <Icone trace={VUES.composant} taille={22} />
     {t.vues.composant}
@@ -75,6 +75,10 @@
   .bas :global(.onglet.actif) {
     border-top-color: #43d1ff;
     color: #43d1ff;
+  }
+  .bas :global(.onglet.clignote) {
+    background: #ffb547;
+    color: #1c1002;
   }
   .onglet.ferme {
     opacity: 0.38;

@@ -19,7 +19,7 @@
   const t = textes.jeu.inventaire;
   const filtres: Record<string, string> = t.filtres;
   const catalogue = jeu.catalogue!;
-  const ORDRE = ['ressource', 'piece', 'combustible', 'equipement', 'robot', 'baie', 'personnel', 'outil', 'vaisseau'];
+  const ORDRE = ['ressource', 'piece', 'combustible', 'equipement', 'robot', 'baie', 'personnel', 'outil', 'defense', 'vehicule', 'vaisseau'];
 
   let filtre = $state<string | null>(null);
 
@@ -31,18 +31,26 @@
   function repertorie(objet: string): boolean {
     if (objet === 'hexatag') return false;
     if (!debut) return true;
-    return objet === 'minerai_brut' || (objet === 'robx_0' && etape >= TUTO.VOIR_ROBOTS);
+    if (objet === 'robx_0') return etape >= TUTO.VOIR_ROBOTS;
+    if (objet === 'tourelle_0') return etape >= TUTO.POSER_TOURELLES;
+    return objet === 'minerai_brut' || objet.startsWith('veh_');
   }
-  /** Pendant la prise en main, seuls les robots d'entretien s'examinent (leur fiche s'ouvre dans le visiophone). */
+  /** Pendant la prise en main, seul ce qui se pose s'examine (sa fiche s'ouvre dans le visiophone). */
   function choisir(objet: string) {
-    if (!debut || (objet === 'robx_0' && etape >= TUTO.POSER_ROBOTS)) basculer({ genre: 'objet', objet });
+    const utile =
+      (objet === 'robx_0' && etape >= TUTO.POSER_ROBOTS) ||
+      objet === 'tourelle_0' ||
+      (objet === 'minerai_brut' && etape === TUTO.RAFFINER);
+    if (!debut || utile) basculer({ genre: 'objet', objet });
   }
   /** Vrai si la prise en main désigne cette tuile. */
   function designe(objet: string): boolean {
-    if (objet !== 'robx_0') return false;
     if (!pret() || estSelection({ genre: 'objet', objet })) return false;
+    if (objet === 'tourelle_0') return etape === TUTO.POSER_TOURELLES && batiment === 'perimetre';
+    if (objet === 'minerai_brut') return etape === TUTO.RAFFINER && batiment === 'raffinerie';
+    if (objet !== 'robx_0') return false;
     return (
-      (etape === TUTO.POSER_ROBOTS && batiment === 'foreuse') ||
+      ((etape === TUTO.POSER_ROBOTS || etape === TUTO.REMETTRE_FOREUSE) && batiment === 'foreuse') ||
       (etape === TUTO.AFFECTER_MAINTENANCE && batiment === 'commandement')
     );
   }
@@ -63,6 +71,7 @@
   function compatible(categorie: string, objet?: string): boolean {
     // Les robots d'entretien servent aussi au Commandement : équipe de maintenance (D533).
     if (objet === 'robx_0' && batiment === 'commandement') return true;
+    if (batiment === 'raffinerie') return objet === catalogue.production.raffinerie.entree;
     return batiment !== null && destination(categorie) === batiment;
   }
   // La barre du bas ne propose que ce qui sert dans le bâtiment ouvert (D524) ; sur le résumé de

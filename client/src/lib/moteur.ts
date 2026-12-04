@@ -4,6 +4,7 @@
 import type { Bilan } from '../types/Bilan';
 import type { Donnees } from '../types/Donnees';
 import type { EtatBase } from '../types/EtatBase';
+import type { Trajet } from '../types/Trajet';
 import type { VueBase } from '../types/VueBase';
 
 export interface Moteur {
@@ -14,6 +15,8 @@ export interface Moteur {
   vue(etatJson: string, maintenant: number): VueBase | null;
   /** Le bilan d'un état tel quel : pour les aperçus (« si je règle la charge à 70 %… »). */
   bilan(etat: EtatBase): Bilan | null;
+  /** Le trajet que ferait une flotte partie maintenant (aucun : inaccessible par la terre). */
+  trajet(etatJson: string, flotte: number, x: number, y: number, maintenant: number): Trajet | null;
 }
 
 let chargement: Promise<Moteur> | null = null;
@@ -32,6 +35,8 @@ export function chargerMoteur(): Promise<Moteur> {
       catalogue,
       vue: (etatJson, maintenant) => lire<VueBase>(module.vue_base(etatJson, maintenant)),
       bilan: (etat) => lire<Bilan>(module.bilan_base(JSON.stringify(etat))),
+      trajet: (etatJson, flotte, x, y, maintenant) =>
+        lire<Trajet>(module.trajet_flotte(etatJson, flotte, x, y, maintenant)),
     };
   });
   return chargement;

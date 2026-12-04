@@ -15,12 +15,15 @@
   import type { VueBase } from '../../types/VueBase';
   import Cases from './Cases.svelte';
   import Centrale from './Centrale.svelte';
+  import Chargement from './Chargement.svelte';
   import ActionDebut from './ActionDebut.svelte';
   import Debut from './Debut.svelte';
+  import Defense from './Defense.svelte';
   import Hangar from './Hangar.svelte';
   import Inventaire from './Inventaire.svelte';
   import Maintenance from './Maintenance.svelte';
   import Operateur from './Operateur.svelte';
+  import Raffinage from './Raffinage.svelte';
   import Reglage from './Reglage.svelte';
   import Resume from './Resume.svelte';
   import Travaux from './Travaux.svelte';
@@ -194,6 +197,9 @@
         <Cases {vue} batiment={ouvert.id} />
         {#if ouvert.id === 'commandement'}<Maintenance {vue} />{/if}
         {#if ouvert.id === 'spatioport'}<Hangar {vue} />{/if}
+        {#if ouvert.id === 'quai'}<Chargement {vue} />{/if}
+        {#if ouvert.id === 'perimetre'}<Defense {vue} />{/if}
+        {#if ouvert.id === 'raffinerie'}<Raffinage />{/if}
         {#if ouvert.id === 'entrepot'}
           <Inventaire {vue} batiment={ouvert.id} grand />
         {/if}
@@ -202,7 +208,7 @@
     </div>
   </div>
 
-  {#if debut ? (batiment === 'foreuse' && etape >= TUTO.POSER_ROBOTS) || (batiment === 'commandement' && etape >= TUTO.AFFECTER_MAINTENANCE) : batiment !== null && batiment !== 'entrepot'}
+  {#if debut ? (batiment === 'foreuse' && etape >= TUTO.POSER_ROBOTS) || (batiment === 'commandement' && etape >= TUTO.AFFECTER_MAINTENANCE) || (batiment === 'perimetre' && etape >= TUTO.POSER_TOURELLES) || batiment === 'raffinerie' : batiment !== null && batiment !== 'entrepot'}
     <Inventaire {vue} {batiment} />
   {/if}
 </section>

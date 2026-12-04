@@ -24,6 +24,8 @@
   const t = textes.jeu.tutoriel;
   const voix: Record<string, { nom: string; role: string }> = t.voix;
   const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
+  /** Le Fixer ne montre pas son visage (D544). */
+  const ANONYME = { sigle: '?', fond: '#15171d', encre: '#b48cff' };
   const prixFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 
   const etape = $derived(vue.etat.tutoriel);
@@ -164,7 +166,10 @@
               <span class="coeur"><Icone trace={SIGNES.hexagone} taille={compact ? 22 : 44} /></span>
             </div>
           {:else}
-            {@const enseigne = enseigneDe(replique.voix === 'pilote' ? 'cashcaillou' : replique.voix)}
+            {@const enseigne =
+              replique.voix === 'fixer'
+                ? ANONYME
+                : enseigneDe(replique.voix === 'pilote' ? 'cashcaillou' : replique.voix)}
             <div class="visage glitch societe" style:--fond={enseigne.fond} style:--encre={enseigne.encre}>
               <span class="logo">{enseigne.sigle}</span>
             </div>
@@ -371,7 +376,9 @@
         {#if !verrou}
           <div class="boutons">
             <button class="btn ghost sm" onclick={() => (ui.mission = null)}>{a.fermer}</button>
-            {#if vue.etat.mission === mission.id}
+            {#if vue.etat.missions_faites.includes(mission.id)}
+              <span class="petit">{a.faite}</span>
+            {:else if vue.etat.mission === mission.id}
               <Lien vers={CHEMIN_PLANETE} classe="btn plein">{a.carte}</Lien>
             {:else}
               <button class="btn plein" disabled={jeu.occupe} onclick={() => void agir({ type: 'suivre_mission', mission: mission.id })}>

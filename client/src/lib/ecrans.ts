@@ -26,6 +26,8 @@ export type Lieu =
   | { vue: 'metropole'; ville: string | null; compagnie: string | null }
   /** La carte de la planète (D541). */
   | { vue: 'planete' }
+  /** Un emplacement de flotte (D544) ; le premier porte le numéro 0 et l'adresse /flotte/1. */
+  | { vue: 'flotte'; numero: number }
   /** Le dossier militaire du joueur, avec le classement des colons (D84, D540). */
   | { vue: 'dossier' };
 
@@ -36,6 +38,10 @@ export const CHEMIN_DOSSIER = '/dossier';
 
 export function cheminBatiment(batiment: IdBatiment | null): string {
   return batiment === null ? CHEMIN_RESUME : `/b/${batiment}`;
+}
+
+export function cheminFlotte(numero: number): string {
+  return `/flotte/${numero + 1}`;
 }
 
 export function cheminVille(ville: string): string {
@@ -72,6 +78,8 @@ export function lieuDe(chemin: string): Lieu | null {
     if (morceaux.length > 0 || (compagnie !== null && !/^[a-z_]+$/.test(compagnie))) return null;
     return { vue: 'metropole', ville, compagnie };
   }
+  const flotte = /^\/flotte\/([1-9])$/.exec(chemin);
+  if (flotte) return { vue: 'flotte', numero: Number(flotte[1]) - 1 };
   if (chemin.startsWith('/b/')) {
     const batiment = TOUS_BATIMENTS.find((id) => id === chemin.slice(3));
     return batiment ? { vue: 'composant', batiment } : null;

@@ -12,6 +12,7 @@ import type { Donnees } from '../types/Donnees';
 import type { EtatBase } from '../types/EtatBase';
 import type { FicheObjet } from '../types/FicheObjet';
 import type { ReponseBase } from '../types/ReponseBase';
+import type { Trajet } from '../types/Trajet';
 import type { VueBase } from '../types/VueBase';
 import { api, ErreurApi, texteErreur } from './api';
 import { nombre, poids, remplir } from './format';
@@ -57,8 +58,12 @@ let avisMinuteur: ReturnType<typeof setTimeout> | undefined;
 /** Cargos en route au dernier battement : ceux qui disparaissent viennent de payer. */
 let enRoute: Commande[] = [];
 
+/** L'heure du serveur, à la fraction de seconde : pour ce qui bouge à l'écran. */
+export function heure(): number {
+  return Date.now() / 1000 + decalage;
+}
 function maintenant(): number {
-  return Math.floor(Date.now() / 1000 + decalage);
+  return Math.floor(heure());
 }
 
 function recevoir(reponse: ReponseBase): void {
@@ -170,6 +175,11 @@ export function apercu(modifier: (etat: EtatBase) => void): Bilan | null {
   const copie = $state.snapshot(jeu.vue.etat) as EtatBase;
   modifier(copie);
   return moteur.bilan(copie);
+}
+
+/** Le meilleur trajet d'une flotte vers ce point, si elle partait maintenant (aucun : inaccessible). */
+export function apercuTrajet(flotte: number, point: [number, number]): Trajet | null {
+  return moteur === null ? null : moteur.trajet(etatJson, flotte, point[0], point[1], maintenant());
 }
 
 // --- Petits accès au catalogue ---------------------------------------------------------------

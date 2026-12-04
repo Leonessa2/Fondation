@@ -4,4 +4,9 @@ import type { Combustible } from "./Combustible";
 /**
  * L'arrivée scénarisée d'un nouveau joueur (D524) : ce qui remplace la base neuve classique.
  */
-export type Arrivee = { tx: number, personnel: Array<number>, degats_pct: number, charge_pct: number, revente_minerai: number, centrale_stock: { [key in Combustible]?: number }, entrepot: { [key in string]: number }, };
+export type Arrivee = { tx: number, personnel: Array<number>, degats_pct: number, charge_pct: number, revente_minerai: number, 
+/**
+ * Minerai que les robots ont sorti quand la Raffinerie redémarre, et tourelles d'origine
+ * retrouvées dans l'Entrepôt (D544).
+ */
+raffinage_minerai: number, tourelles: number, centrale_stock: { [key in Combustible]?: number }, entrepot: { [key in string]: number }, };

@@ -1,14 +1,15 @@
 <script lang="ts">
   // Le rail de gauche (maquette NavRail) : les lieux du joueur, puis les quatre vues.
   import { jeu } from '../../lib/base.svelte';
-  import { CHEMIN_METROPOLE, CHEMIN_PLANETE, CHEMIN_RESUME, type Lieu } from '../../lib/ecrans';
+  import { CHEMIN_METROPOLE, CHEMIN_PLANETE, CHEMIN_RESUME, cheminFlotte, type Lieu } from '../../lib/ecrans';
+  import { nomFlotte } from '../../lib/flottes';
   import Icone from '../../lib/Icone.svelte';
-  import { SIGNES, VUES } from '../../lib/icones';
-  import { IMAGES } from '../../lib/images';
+  import { dessinObjet, SIGNES, VUES } from '../../lib/icones';
+  import { IMAGES, photoObjet } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import { ui } from '../../lib/interface.svelte';
   import { nomVille, villesConnues } from '../../lib/villes';
-  import { attente, batimentVise, choixVille, metropoleVisee, montre, planeteOuverte, planeteVisee, pret, TUTO } from '../../lib/visio.svelte';
+  import { attente, baseVisee, choixVille, flottesOuvertes, flotteVisee, metropoleVisee, montre, planeteOuverte, planeteVisee, pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Villes from './Villes.svelte';
@@ -18,9 +19,8 @@
   // Les lieux s'ouvrent un à un pendant la prise en main (D529).
   const etape = $derived(vue.etat.tutoriel);
   // Depuis la Métropole, c'est le bouton de la base qui clignote quand l'IA y attend le joueur.
-  const viseBase = $derived(
-    lieu.vue !== 'composant' && ((pret() && batimentVise(etape) !== null) || montre('base')),
-  );
+  const viseBase = $derived(lieu.vue !== 'composant' && (baseVisee(etape) || montre('base')));
+  const flottes = $derived(flottesOuvertes(etape) ? Math.max(1, vue.places.flottes) : 0);
   const ailleurs = $derived(
     lieu.vue !== 'metropole' || (etape === TUTO.REVENDRE && lieu.ville !== vue.etat.metropole),
   );
@@ -53,16 +53,31 @@
   <div class="lieux">
     <Lien
       vers={CHEMIN_RESUME}
-      classe={`vignette${lieu.vue === 'composant' ? ' actif' : ''}${viseBase ? ' clignote' : ''}`}
+      classe={`vignette${lieu.vue === 'composant' ? ' actif' : ''}${viseBase && lieu.vue !== 'planete' ? ' clignote' : ''}`}
     >
       <img src={IMAGES.base} alt="" />
       <span class="bandeau">{t.base}</span>
       <span class="hors-ecran">{jeu.nom}</span>
     </Lien>
-    <span class="verrou" title={t.flotte_verrou}>
-      <Icone trace={SIGNES.cadenas} taille={18} />
-      <span class="hors-ecran">{t.flotte_verrou}</span>
-    </span>
+    <!-- Les emplacements de flotte (D544) : un par flotte permise par le Spatioport. -->
+    {#each { length: flottes }, numero (numero)}
+      {@const vehicule = vue.etat.flottes[numero]?.vaisseaux[0]?.modele}
+      {@const ici = lieu.vue === 'flotte' && lieu.numero === numero}
+      <Lien
+        vers={cheminFlotte(numero)}
+        classe={`vignette emplacement${vehicule ? '' : ' libre'}${ici ? ' actif' : numero === 0 && flotteVisee(etape) ? ' clignote' : ''}`}
+      >
+        {#if vehicule && photoObjet(vehicule)}
+          <img src={photoObjet(vehicule)} alt="" />
+        {:else if vehicule}
+          {@const dessin = dessinObjet(vehicule, 'vaisseau')}
+          <Icone trace={dessin.trace} couleur={dessin.couleur} taille={30} />
+        {:else}
+          <Icone trace={SIGNES.plus} taille={20} />
+        {/if}
+        <span class="bandeau">{nomFlotte(vue, numero)}</span>
+      </Lien>
+    {/each}
 
     <span class="vide"></span>
     <span class="trait"></span>
@@ -96,6 +111,8 @@
   </div>
 
   <div class="vues" class:dessus={lieu.vue === 'planete'}>
+    <!-- L'IA demande de changer de vue : une étiquette la nomme, à côté de son icône (D545). -->
+    {#snippet etiquette(nom: string)}<span class="etiquette" aria-hidden="true">{nom}</span>{/snippet}
     {#each VUES_AVANT as vue (vue)}
       {#if vue === 'planete' && planeteOuverte(etape)}
         <Lien
@@ -104,6 +121,7 @@
         >
           <Icone trace={VUES.planete} taille={20} />
           <span class="hors-ecran">{t.vues.planete}</span>
+          {#if lieu.vue !== 'planete' && planeteVisee(etape)}{@render etiquette(t.vues.planete)}{/if}
         </Lien>
       {:else}
         <span class="vue fermee" title="{t.vues[vue]} · {t.bientot}">
@@ -114,11 +132,12 @@
     {/each}
     <!-- Les vues sont celles du lieu choisi au-dessus : la Métropole a aussi sa vue Composant. -->
     <Lien
-      vers={lieu.vue === 'metropole' ? CHEMIN_METROPOLE : CHEMIN_RESUME}
-      classe={lieu.vue === 'planete' ? 'vue' : 'vue active'}
+      vers={lieu.vue === 'metropole' ? CHEMIN_METROPOLE : lieu.vue === 'flotte' ? cheminFlotte(lieu.numero) : CHEMIN_RESUME}
+      classe={lieu.vue !== 'planete' ? 'vue active' : viseBase ? 'vue clignote' : 'vue'}
     >
       <Icone trace={VUES.composant} taille={20} />
       <span class="hors-ecran">{t.vues.composant}</span>
+      {#if lieu.vue === 'planete' && viseBase}{@render etiquette(t.vues.composant)}{/if}
     </Lien>
   </div>
 </nav>
@@ -203,13 +222,16 @@
     text-align: center;
     text-transform: uppercase;
   }
-  .verrou {
+  .lieux :global(.emplacement) {
     display: grid;
-    place-items: center;
-    width: 52px;
-    height: 52px;
-    border: 1px dashed rgba(120, 190, 255, 0.22);
-    color: #5c7a9c;
+    place-items: start center;
+    padding-top: 5px;
+    background: radial-gradient(circle at 50% 40%, rgba(67, 209, 255, 0.2), rgba(2, 6, 14, 0.8));
+    color: #8fb0d3;
+  }
+  .lieux :global(.emplacement.libre) {
+    border-style: dashed;
+    padding-top: 10px;
   }
   .metro {
     position: relative;
@@ -274,6 +296,38 @@
     border-color: #43d1ff;
     background: rgba(67, 209, 255, 0.14);
     color: #43d1ff;
+  }
+  .rail .vues :global(.vue.clignote) {
+    position: relative;
+    z-index: 2;
+    background: #ffb547;
+    border-color: #ffb547;
+    color: #1c1002;
+  }
+  .etiquette {
+    position: absolute;
+    left: calc(100% + 14px);
+    top: 50%;
+    padding: 8px 14px 8px 16px;
+    background: #ffb547;
+    color: #1c1002;
+    font: 700 15px var(--titre);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+    transform: translateY(-50%);
+    animation: appel 0.9s ease-in-out infinite alternate;
+  }
+  @keyframes appel {
+    to {
+      transform: translate(8px, -50%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .etiquette {
+      animation: none;
+    }
   }
   .vue.fermee {
     opacity: 0.4;

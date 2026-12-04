@@ -4,6 +4,7 @@ import type { ReglesEntrepot } from "./ReglesEntrepot";
 import type { ReglesFaconneuse } from "./ReglesFaconneuse";
 import type { ReglesFonderie } from "./ReglesFonderie";
 import type { ReglesForeuse } from "./ReglesForeuse";
+import type { ReglesPerimetre } from "./ReglesPerimetre";
 import type { ReglesRaffinerie } from "./ReglesRaffinerie";
 import type { ReglesRecycleur } from "./ReglesRecycleur";
 import type { ReglesSpatioport } from "./ReglesSpatioport";
@@ -11,4 +12,4 @@ import type { ReglesSpatioport } from "./ReglesSpatioport";
 /**
  * Contenu de `donnees/production.toml` (BIBLE §5.4.3).
  */
-export type FichierProduction = { entrepot: ReglesEntrepot, commandement: ReglesCommandement, spatioport: ReglesSpatioport, foreuse: ReglesForeuse, raffinerie: ReglesRaffinerie, fonderie: ReglesFonderie, faconneuse: ReglesFaconneuse, recycleur: ReglesRecycleur, };
+export type FichierProduction = { entrepot: ReglesEntrepot, commandement: ReglesCommandement, spatioport: ReglesSpatioport, foreuse: ReglesForeuse, perimetre: ReglesPerimetre, raffinerie: ReglesRaffinerie, fonderie: ReglesFonderie, faconneuse: ReglesFaconneuse, recycleur: ReglesRecycleur, };

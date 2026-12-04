@@ -20,7 +20,9 @@ pub mod calcul;
 pub mod donnees;
 pub mod energie;
 pub mod etat;
+pub mod flottes;
 pub mod temps;
+pub mod trajets;
 pub mod types;
 pub mod vue;
 

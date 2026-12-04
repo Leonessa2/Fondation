@@ -2,8 +2,11 @@
 // le zoom K42. Les images ne se chargent que si la vue Planète les demande.
 
 import fond from '../images/carte/teide.webp';
+import maree from '../images/carte/teide_maree.webp';
 
 export const FOND_TEIDE: string = fond;
+/** La même planète à marée haute : l'IA la montre pendant la prise en main (D544). */
+export const MAREE_TEIDE: string = maree;
 
 const tuiles = import.meta.glob<string>('../images/carte/k42/*.webp', {
   eager: true,

@@ -69,6 +69,7 @@ pub struct Places {
     pub baies: u32,
     pub vaisseaux: u32,
     pub flottes: u32,
+    pub tourelles: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -181,6 +182,10 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
             .production
             .spatioport
             .flottes(etat.niveau(IdBatiment::Spatioport)),
+        tourelles: d
+            .production
+            .perimetre
+            .places(etat.niveau(IdBatiment::Perimetre)) as u32,
     };
 
     VueBase {

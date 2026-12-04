@@ -3,4 +3,4 @@
 /**
  * Nombre de places de chaque sorte, au niveau actuel des bâtiments.
  */
-export type Places = { robots: number, personnel: number, baies: number, vaisseaux: number, flottes: number, };
+export type Places = { robots: number, personnel: number, baies: number, vaisseaux: number, flottes: number, tourelles: number, };

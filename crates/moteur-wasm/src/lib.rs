@@ -30,6 +30,20 @@ pub fn vue_base(etat_json: &str, maintenant: f64) -> String {
     serde_json::to_string(&vue).unwrap_or_default()
 }
 
+/// Le trajet que ferait une flotte si elle partait maintenant vers ce point de la carte (`Trajet`).
+/// Chaîne vide si l'endroit est inaccessible.
+#[wasm_bindgen]
+pub fn trajet_flotte(etat_json: &str, flotte: u32, x: f64, y: f64, maintenant: f64) -> String {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return String::new();
+    };
+    let d = moteur::donnees::donnees();
+    let but = [x, y];
+    moteur::flottes::preparer(d, &etat, flotte as usize, but, maintenant as i64)
+        .and_then(|trajet| serde_json::to_string(&trajet).ok())
+        .unwrap_or_default()
+}
+
 /// Le bilan d'une base telle quelle (sans avancer le temps) : sert aux aperçus
 /// « si je règle la charge à 70 %… » — l'interface modifie une copie de l'état et demande le bilan.
 #[wasm_bindgen]

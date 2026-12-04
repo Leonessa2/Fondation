@@ -1,0 +1,64 @@
+# Les flottes : vitesses, soutes, dangers de la carte (D544).
+# PROVISOIRE (Q-K17) : tous ces chiffres.
+
+[regles]
+# La carte fait 4 800 unités de large pour 320 km (D541).
+km_par_u = 0.0666667
+# Pendant la prise en main, tout roule à cette vitesse (unités par seconde) : un trajet dure
+# quelques secondes au lieu de plusieurs minutes.
+vitesse_tutoriel_u_s = 12.0
+# Être « sur place » : distance au lieu, en unités.
+portee_u = 12.0
+# Un trajet passe au moins à cette distance d'une horde de l'Essaim.
+rayon_horde_u = 45.0
+
+# Un véhicule est une carcasse (avec sa soute) où l'on monte des équipements (D545).
+# domaine = "terre" ou "air" : une flotte ne mélange pas les deux, sauf si les véhicules terrestres
+# tiennent dans les soutes des transporteurs aériens (transporte = nombre de véhicules embarqués).
+# trouve_avec = équipement encore monté sur la carcasse retrouvée ; pieces = ce qui attend à l'Entrepôt.
+[[vaisseau]]
+id = "buggy"
+domaine = "terre"
+soute_kg = 500.0
+blindage = 50.0
+transporte = 0
+trouve_avec = ["veh_poste"]
+pieces = ["veh_generateur", "veh_propulsion"]
+
+# Les équipements. Le niveau d'un véhicule = la somme de ceux de ses équipements, soute comprise.
+# requis = sans lui, le véhicule ne part pas. vitesse_kmh : sur terrain normal (2,5 fois moins en montagne).
+[[equipement]]
+id = "veh_poste"
+requis = true
+niveau = 1
+cpu_fourni = 6
+cpu = 0
+mw_fourni = 0.0
+mw = 1.2
+vitesse_kmh = 0.0
+blindage = 12.0
+puissance = 0.0
+
+[[equipement]]
+id = "veh_generateur"
+requis = true
+niveau = 1
+cpu_fourni = 0
+cpu = 2
+mw_fourni = 12.0
+mw = 0.0
+vitesse_kmh = 0.0
+blindage = 10.0
+puissance = 0.0
+
+[[equipement]]
+id = "veh_propulsion"
+requis = true
+niveau = 1
+cpu_fourni = 0
+cpu = 3
+mw_fourni = 0.0
+mw = 9.0
+vitesse_kmh = 131.0
+blindage = 6.0
+puissance = 0.0

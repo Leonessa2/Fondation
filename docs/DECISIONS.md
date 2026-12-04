@@ -13,7 +13,7 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 | Base et vue Lieu | D18, D22, D26, D27, D30, D33, D36, D38, D46, D62, D64, D65, D69 |
 | Combat, raids, interception | D14, D25, D31, D32, D35, D37, D40, D43, D52, D60, D61 |
 | Flottes, déplacements, saut | D18, D28, D29, D40, D51 à D59, D67, D117, D123 à D126, D150, D153 |
-| Cartes des planètes (conversation Cartes) | D117 à D122, D124, D125, D150 à D222 |
+| Cartes des planètes (conversation Cartes) | D117 à D122, D124, D125, D150 à D226 |
 | Politique (Capitale, Ligues) | D23, D24 |
 | Interface (PC et mobile) | D17, D20, D46, D48 (en pause), D50, D51, D57, D65 à D68, D70, D71, D83 à D122, D128 à D149, D400 et suivantes |
 | Joueurs, bots, inactifs | D15, D41, D42, D44 |
@@ -1430,8 +1430,30 @@ lignes_vitesse.py.
 **Règle ajoutée par Jonathan (04/12, 16 h 42) : deux lignes ne se croisent jamais.** Elles ne se chevauchent pas non plus et ne passent pas sur un lieu où elles ne s'arrêtent pas ; seules deux lignes qui partent du même lieu peuvent partager la voie juste au départ (fourche). Outil lignes_sanscroisement.py (mêmes seuils que la version équilibrée, plusieurs essais, on garde le plus court). Résultats, zéro croisement vérifié : Teide 37 lignes 32 100 u (65 % des bases gagnantes à ×2) ; Aliare 38 lignes 33 100 u (65 %) ; Celean 32 lignes 26 400 u (77 %). La variante A de Teide a un croisement (22↔21 et 23↔1) : elle ne respecte plus la règle. Aperçus lignes_<planète>_sanscroisement, en attente de validation.
 
 **Validé par Jonathan (04/12, 16 h 49)** : tracé sans croisement pour Teide, Aliare et Celean (Teide remplace la variante A) → cartes-jeu/<planète>/lignes.json et carte.json (section « lignes »). Puis, à sa demande, même outil sur les six autres planètes (aperçus lignes_<planète>_sanscroisement, zéro croisement vérifié) : Jademe 35 lignes 30 400 u ; Méride 38 / 30 800 ; Naesepe 40 / 32 800 ; Ossane 43 / 36 300 ; Thalys 40 / 34 400 ; Veyra 35 / 30 700 (bases gagnantes à ×2 : 66 à 81 %). Deux cas réglés provisoirement : un Superviseur coupé par l'eau au printemps ou à l'automne (Naesepe, Veyra) → longueur = moyenne des saisons où la route existe (Q-LIG13) ; Naesepe 28 est au fond d'un cul-de-sac (une seule sortie) → terminus permis (Q-LIG14). Ces six réseaux iront dans cartes-jeu quand leurs cartes auront leur paquet de jeu.
+
+**Dessin à l'écran (validé par Jonathan, 04/12, 19 h 21)** : tracé lissé en courbes ; « voie ferrée » (de loin fil clair cerné d'ombre, de près ballast, traverses, deux rails) à **60 % d'opacité** pour ne pas gâcher le décor ; 100 % au survol ou quand un envoi y circule ; pointillé pour une ligne en projet ; **filtre « Lignes »** dans la Vue Planète pour afficher ou cacher. Essais : lignes_teide_design_essai1 et essai2.
 d'y aller soi-même pour environ 6 bases sur 10). Réseau de Teide ajouté au paquet du jeu : cartes-jeu/teide/lignes.json (+ section « lignes »
 dans carte.json). Ensuite : même travail pour Aliare et Celean.
+**D223 · 04/12/2026 · Baptiser les lieux de la carte** (idée retenue par Jonathan, 19 h 40) : le premier joueur qui cartographie un repère
+sans nom (lac, col, sommet, vallon, ruine) peut le baptiser ; le nom s'affiche pour tous sur la carte. Modération : liste de mots interdits et
+signalement (Q-CAR1). Fierté gratuite, pas d'avantage de jeu. BIBLE §3.2.
+
+**D224 · 04/12/2026 · Chantiers de la Capitale : équipements installés dans les Superviseurs** (idée retenue, 19 h 40) : en plus des lignes
+(D222), la Capitale finance des équipements posés dans les Superviseurs, d'abord le **radar** (voit les flottes et les ruches de la région),
+puis d'autres (relais de communication, défense, entrepôt de gare…). Un Superviseur sous contrôle d'une Alliance profite de ses équipements ;
+endommagé, ils marchent moins bien. Liste et chiffres : Q-CAR2. BIBLE §12.1.
+
+**D225 · 04/12/2026 · Mucus vivant : un front qui bouge** (idée retenue, 19 h 40 ; démo maquettes/cartes_concepts/v3/mucus_vivant_demo.html) :
+chaque ruche a une **force** ; sans attaque elle grandit chaque jour (jusqu'à ×3,2 dans la démo) et sa nappe s'étend, les nappes voisines se
+rejoignent ; le mucus ne pousse ni sur la mer profonde ni sur les sommets. Les joueurs attaquent une ruche pour lui retirer de la force ; à zéro
+elle meurt, son mucus recule, et elle repousse plus tard, faible. Sous le mucus : pas de nouvelle base, un Superviseur s'abîme (D222 : train
+ralenti), un tronçon de ligne est ralenti ; quand le mucus recule, les emplacements « endormis » se réveillent. Chiffres provisoires : Q-CAR3.
+BIBLE §14 bis.
+
+**D226 · 04/12/2026 · Zones d'influence des Alliances : la carte politique** (idée retenue, 19 h 40) : chaque région de Superviseur prend la
+couleur de l'Alliance qui le contrôle (neutre = gouvernement de la planète) ; un filtre « Influence » de la Vue Planète l'affiche ou la cache.
+Les régions existent déjà dans les données (rattachement des cases au Superviseur). BIBLE §12.2.
+
 
 **D300 · 03/12/2026 · Cahier des charges des bâtiments de Jonathan transformé en fiches chiffrées** (docs/GAMEPLAY-BATIMENTS.md →
 BIBLE §5.4 et §8.7). Toutes les valeurs sont des **premières propositions** : on les règle au banc d'essai, puis en jeu.
@@ -1939,6 +1961,39 @@ Provisoire (Q-K15). Chiffres : `donnees/missions.toml`, `donnees/carte.toml`.
 seulement encadré). La légende se replie quand il faut cliquer sur la mission.
 **Carte** — le joueur la fait glisser pour de vrai avant la suite.
 **Textes** — messages longs coupés en deux (E13M3B, E17M1B) ; E3M6 est fondu dans E3M5 ; les autres numéros ne changent pas.
+
+**D543 · 04/12/2026 · Une histoire pour la prise en main** (demande de Jonathan : « côté narratif c'est bas de gamme », il manquait le contexte
+de l'arrivée) : le joueur sort de prison et occupe une colonie abandonnée au lieu de finir sa peine (programme **Seconde Chance**) ; il doit
+passer sous **30 % de dégâts** avant la ronde du **commandant Varek**. Son IA s'appelle **Rixe**. Deux mystères portent la suite : l'Essaim
+n'a pas fait de nid ici, et un hangar est verrouillé de l'intérieur. Les 25 étapes, les gestes et les chiffres ne changent pas ; 12 répliques
+ajoutées (E0M1 à E0M5, E1M3B, E13M1B, E14M0, E14M0B, E16M1B, E18M1B, E21M2), les autres gardent leur numéro.
+« Passer la prise en main » est proposé pendant toute l'arrivée. Provisoire (Q-K16). Détail : docs/HISTOIRE.md.
+
+**D544 · 04/12/2026 · Première flotte, première mission, défense et raffinage** (scénario de Jonathan ; chiffres provisoires du Code). La
+prise en main passe à **42 étapes** et 9 chapitres. Après la carte :
+**Spatioport** — rallumé pour trouver un véhicule : un Buggy (500 kg de soute). Il n'est plus rallumé avant la carte.
+**Flottes** — les emplacements FLOTTE 1, FLOTTE 2… sont dans la colonne du joueur ; chacun a sa page (véhicule, trajet, soute). On y choisit un
+véhicule actif du Spatioport.
+**Déplacements** — clic sur un lieu de la carte : le meilleur trajet est calculé et dessiné, avec sa durée. Eau profonde interdite, terrain lent
+2,5 fois plus long (grille officielle de Teide). La marée est montrée par l'IA ; elle ne change pas encore les trajets.
+**Mission** — charger sur place, livrer en ville : prime versée, charbon rangé à la Centrale. Missions de niveau 1 seulement, en attendant les combats.
+**Horde** — elle barre la route vers Port-Sélène : s'arrêter, puis la contourner. Le trajet calculé passe au large. Le Buggy ne peut pas l'atteindre.
+**Carburant** — un combustible acheté se fait livrer (+15 TX), sauf si une flotte est en ville : elle l'emporte.
+**Défense** — Périmètre rebranché, 3 tourelles à poser ; la horde s'en va. Elles ne tirent pas encore (pas de combats).
+**Raffinerie** — le joueur la charge (ou réglage automatique) : 40 % ferrite, 25 % cuprite, 10 % **téidite** (minerai propre à Teide), 25 %
+scories. Traiter les déchets est la suite du scénario.
+Provisoire (Q-K17). Chiffres : `donnees/flottes.toml`, `metropole.toml`, `production.toml`.
+
+**D545 · 04/12/2026 · Le Buggy se remonte, un véhicule est fait d'équipements** (demande de Jonathan ; chiffres provisoires du Code, Q-K18) :
+- **L'histoire de D543 est retirée** (prison, Varek, Rixe) : ce n'est pas la direction voulue. Les anciens textes sont revenus mot pour mot.
+- Le Spatioport abrite la **carcasse** d'un Buggy : poste de commandement et soute seulement. Le joueur la met dans la flotte 1 (la flotte
+  prend le nom de son véhicule), charge le générateur et la propulsion depuis l'Entrepôt, **au Quai**, puis les installe d'un clic.
+- **Équipement** = le « bâtiment » d'un véhicule. Le niveau du véhicule est la somme de ses équipements, soute comprise. Barres : énergie,
+  CPU, soute ; capacité, dégâts. Tout se démonte, sauf la soute. Incomplet, un véhicule ne part pas.
+- **Flottes** : plusieurs véhicules à la fois. Pas de mélange terre et air, sauf véhicules terrestres dans la soute d'un transporteur aérien.
+- **Tourelles et Raffinerie** : le joueur prend l'objet dans l'Entrepôt et le met dans le bâtiment. Plus aucun chargement automatique.
+- **Carte** : l'IA emmène le joueur sur les trois Métropoles, montre le grand nid en K4 puis en K42, et fait aller et venir la marée.
+- L'icône de la vue à ouvrir devient jaune, avec son nom en grand à côté.
 
 **D274 · 04/12/2026 · Six planches d'atelier publiées au fur et à mesure (go de Jonathan, 8 h 05 puis 9 h 50)** : « Carte de Jademe v3 »,
 Naesepe, Méride, Thalys, Veyra, Ossane, dans l'atelier « Vue Planète », sous Celean (x = 6 080 ; y = 3 240 à 8 640). Zoom K42 net sans la marée

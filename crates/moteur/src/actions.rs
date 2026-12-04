@@ -8,9 +8,11 @@ use ts_rs::TS;
 
 use crate::batiments;
 use crate::bilan;
-use crate::donnees::{donnees, objet_equipement, Donnees};
+use crate::donnees::{donnees, objet_equipement, Donnees, Point};
 use crate::etat::*;
+use crate::flottes::{self, Flotte, Vaisseau};
 use crate::temps;
+use crate::trajets;
 use crate::types::{Combustible, IdBatiment, Mode, Outil, Piece};
 
 /// Ce que le joueur peut demander.
@@ -101,6 +103,72 @@ pub enum Action {
     /// Désactiver un vaisseau : il quitte le Spatioport pour l'Entrepôt.
     DesactiverVaisseau {
         position: usize,
+    },
+
+    /// Faire entrer un vaisseau du hangar dans une flotte (D544).
+    FormerFlotte {
+        flotte: usize,
+        position: usize,
+    },
+    /// Renvoyer un vaisseau d'une flotte au hangar.
+    RendreVaisseau {
+        flotte: usize,
+        position: usize,
+    },
+    /// Au Quai, charger un objet de l'Entrepôt dans la soute d'une flotte posée à la base (D545).
+    ChargerSoute {
+        flotte: usize,
+        objet: String,
+        quantite: f64,
+    },
+    /// Installer un équipement de la soute dans un véhicule de la flotte, ou le démonter.
+    MonterEquipement {
+        flotte: usize,
+        position: usize,
+        objet: String,
+    },
+    DemonterEquipement {
+        flotte: usize,
+        position: usize,
+        objet: String,
+    },
+    /// Envoyer une flotte vers un point de la carte, par le meilleur chemin.
+    Deplacer {
+        flotte: usize,
+        x: f64,
+        y: f64,
+    },
+    Arreter {
+        flotte: usize,
+    },
+    /// Charger la marchandise de la mission, sur place ; puis la livrer.
+    Recuperer {
+        flotte: usize,
+    },
+    Livrer {
+        flotte: usize,
+    },
+    /// Acheter en Métropole et charger dans la soute : pas de livraison à payer.
+    AcheterSurPlace {
+        flotte: usize,
+        objet: String,
+        quantite: f64,
+    },
+    /// Décharger la soute à la base.
+    Decharger {
+        flotte: usize,
+    },
+
+    /// Poser une tourelle de l'Entrepôt au Périmètre.
+    PoserTourelle {
+        generation: u8,
+    },
+    RetirerTourelle {
+        position: usize,
+    },
+    /// Charger du minerai brut dans la Raffinerie (au plus `kg`).
+    ChargerRaffinerie {
+        kg: f64,
     },
 
     /// Choisir la recette de la Fonderie ou de la Façonneuse (aucune = arrêt).
@@ -211,6 +279,15 @@ pub enum Refus {
     PasRachete,
     QuantiteInvalide,
     QuaisOccupes,
+    FlotteEnRoute,
+    PasSurPlace,
+    SoutePleine,
+    LieuInaccessible,
+    MissionTropDure,
+    MissionDejaFaite,
+    FlotteMixte,
+    VehiculeIncomplet,
+    DejaMonte,
 }
 
 impl Refus {
@@ -344,6 +421,11 @@ pub fn jouer_avec(
     Ok(())
 }
 
+/// Prix d'un achat, arrondi au TX du dessus.
+fn prix_achat(quantite: f64, prix: f64) -> i64 {
+    (quantite * prix - 1e-9).ceil().max(1.0) as i64
+}
+
 fn quantite_valide(q: f64) -> bool {
     q.is_finite() && q > 0.0 && q <= 1e9
 }
@@ -362,6 +444,102 @@ fn places_hangar(d: &Donnees, etat: &EtatBase) -> usize {
     d.production
         .spatioport
         .places(etat.niveau(IdBatiment::Spatioport))
+}
+
+/// Places du hangar occupées : un vaisseau en flotte garde la sienne.
+fn vaisseaux_actifs(etat: &EtatBase) -> usize {
+    etat.hangar.len()
+        + etat
+            .flottes
+            .iter()
+            .map(|f| f.vaisseaux.len())
+            .sum::<usize>()
+}
+
+/// Une flotte formée et à l'arrêt.
+fn flotte_arretee(etat: &mut EtatBase, flotte: usize) -> Result<&mut Flotte, Refus> {
+    let flotte = etat
+        .flottes
+        .get_mut(flotte)
+        .filter(|f| !f.vaisseaux.is_empty())
+        .ok_or(Refus::EmplacementVide)?;
+    if flotte.trajet.is_some() {
+        return Err(Refus::FlotteEnRoute);
+    }
+    Ok(flotte)
+}
+
+/// Une flotte arrêtée à cet endroit précis.
+fn flotte_sur_place<'a>(
+    d: &Donnees,
+    etat: &'a mut EtatBase,
+    flotte: usize,
+    lieu: Point,
+) -> Result<&'a mut Flotte, Refus> {
+    let flotte = flotte_arretee(etat, flotte)?;
+    if !flotte.est_a(d, lieu) {
+        return Err(Refus::PasSurPlace);
+    }
+    Ok(flotte)
+}
+
+/// Verse un combustible dans la Centrale ; ce qui n'y tient pas va à l'Entrepôt.
+fn ranger_a_la_base(d: &Donnees, etat: &mut EtatBase, objet: &str, quantite: f64) {
+    let mut reste = quantite;
+    if let Some(combustible) = Combustible::TOUS.into_iter().find(|c| c.nom() == objet) {
+        let capacite = d
+            .centrale
+            .capacite_stock_kg(etat.niveau(IdBatiment::Centrale));
+        let verse = (capacite - etat.centrale.stock_total_kg()).clamp(0.0, reste);
+        if verse > 0.0 {
+            *etat.centrale.stock.entry(combustible).or_insert(0.0) += verse;
+            reste -= verse;
+        }
+    }
+    if reste > EPSILON {
+        etat.ajouter(objet, reste);
+    }
+}
+
+/// Prise en main : où la flotte doit aller à cette étape.
+fn destination_attendue(d: &Donnees, etape: u8) -> Option<Point> {
+    let mission = d.mission(&d.missions.tutoriel)?;
+    match etape {
+        TUTO_ALLER_MISSION => Some(mission.retrait),
+        TUTO_PARTIR_LIVRER | TUTO_CONTOURNER => Some(mission.livraison),
+        TUTO_RENTRER => Some(d.carte.base),
+        _ => None,
+    }
+}
+
+/// La carcasse de Buggy retrouvée au Spatioport, et les pièces pour la remonter (D545).
+fn donner_buggy(d: &Donnees, etat: &mut EtatBase) {
+    let Some(fiche) = d.flottes.vaisseau("buggy") else {
+        return;
+    };
+    for piece in &fiche.pieces {
+        etat.ajouter(piece, 1.0);
+    }
+    if vaisseaux_actifs(etat) < places_hangar(d, etat) {
+        let mut buggy = Vaisseau::carcasse(&fiche.id);
+        buggy.equipements = fiche.trouve_avec.clone();
+        etat.hangar.push(buggy);
+    } else {
+        etat.ajouter(&fiche.id, 1.0);
+        for piece in &fiche.trouve_avec {
+            etat.ajouter(piece, 1.0);
+        }
+    }
+}
+
+/// Un équipement de la soute, retiré de là. Aucun si la flotte n'en a pas.
+fn prendre_en_soute(flotte: &mut Flotte, objet: &str) -> Result<(), Refus> {
+    let quantite = flotte.soute.get_mut(objet).ok_or(Refus::ObjetAbsent)?;
+    *quantite -= 1.0;
+    if *quantite <= EPSILON {
+        flotte.soute.remove(objet);
+    }
+    Ok(())
 }
 
 fn case_de(ligne: &mut Ligne, piece: Piece) -> &mut Option<u8> {
@@ -440,14 +618,33 @@ fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
         Action::SuivreMission { mission } => {
             etape >= TUTO_OUVRIR_ANNONCES && *mission == d.missions.tutoriel
         }
-        Action::PoserRobot { generation } => etape == TUTO_POSER_ROBOTS && *generation == 0,
+        Action::PoserRobot { generation } => {
+            matches!(etape, TUTO_POSER_ROBOTS | TUTO_REMETTRE_FOREUSE) && *generation == 0
+        }
         Action::ViderForeuse => etape == TUTO_VIDER_FOREUSE,
-        Action::RetirerRobot { .. } => etape >= TUTO_RETIRER_ROBOTS,
-        Action::AffecterMaintenance => etape >= TUTO_AFFECTER_MAINTENANCE,
+        Action::RetirerRobot { .. } => etape == TUTO_RETIRER_ROBOTS,
+        Action::AffecterMaintenance => etape == TUTO_AFFECTER_MAINTENANCE,
+        Action::RetirerMaintenance => etape == TUTO_REPRENDRE_ROBOTS,
+        Action::FormerFlotte { flotte, .. } => etape == TUTO_FORMER_FLOTTE && *flotte == 0,
+        Action::ChargerSoute { objet, .. } => {
+            etape == TUTO_CHARGER_PIECES && d.flottes.equipement(objet).is_some()
+        }
+        Action::MonterEquipement { .. } => etape == TUTO_MONTER,
+        Action::Deplacer { x, y, .. } => destination_attendue(d, etape)
+            .is_some_and(|lieu| trajets::distance(lieu, [*x, *y]) <= d.flottes.regles.portee_u),
+        Action::Arreter { .. } => etape == TUTO_ARRETER,
+        Action::Recuperer { .. } => etape == TUTO_RECUPERER,
+        Action::Livrer { .. } => etape == TUTO_LIVRER,
+        Action::AcheterSurPlace { objet, .. } => {
+            etape == TUTO_ACHETER_CARBURANT && objet == "carburant"
+        }
+        Action::Decharger { .. } => etape == TUTO_DECHARGER,
+        Action::PoserTourelle { .. } => etape == TUTO_POSER_TOURELLES,
+        Action::ChargerRaffinerie { .. } => etape == TUTO_RAFFINER,
         Action::ReparerBase => etape == TUTO_REPARER_BASE,
         Action::Ameliorer { batiment } => etape == TUTO_RETAPER && *batiment == IdBatiment::Foreuse,
         Action::ReglerPuissance { mode, charge_pct } => {
-            etape == TUTO_REGLER_CHARGE
+            etape >= TUTO_REGLER_CHARGE
                 && *mode == Mode::Manuel
                 && *charge_pct > etat.centrale.charge_pct
                 && *charge_pct <= 100
@@ -488,6 +685,17 @@ fn appliquer(
             // Et Repair est réputé passé : la base est jouable.
             etat.degats_pct = etat.degats_pct.min(d.metropole.repair.degats_passe_pct);
             etat.livrer_scriptes();
+            // Et le joueur a ce que la suite lui aurait donné (D544).
+            if etat.tutoriel <= TUTO_ACTIVER_SPATIOPORT {
+                donner_buggy(d, etat);
+            }
+            if etat.tutoriel <= TUTO_RELANCER_PERIMETRE {
+                etat.ajouter("tourelle_0", d.depart.arrivee.tourelles);
+            }
+            etat.horde = None;
+            for trajet in etat.flottes.iter_mut().filter_map(|f| f.trajet.as_mut()) {
+                trajet.barrage = None;
+            }
             etat.tutoriel = TUTO_FINI;
             Ok(())
         }
@@ -514,7 +722,7 @@ fn appliquer(
                 }
                 (TUTO_VOIR_ROBOTS, LieuVisite::Entrepot) => Some(TUTO_POSER_ROBOTS),
                 (TUTO_OUVRIR_PLANETE, LieuVisite::Planete) => Some(TUTO_DECOUVRIR_CARTE),
-                (TUTO_DECOUVRIR_CARTE, LieuVisite::RepereMission) => Some(TUTO_LIBRE),
+                (TUTO_DECOUVRIR_CARTE, LieuVisite::RepereMission) => Some(TUTO_ACTIVER_SPATIOPORT),
                 _ => None,
             };
             if let Some(etape) = suite {
@@ -534,7 +742,14 @@ fn appliquer(
                 (TUTO_REBRANCHER_COMMANDEMENT, IdBatiment::Commandement) => TUTO_ACTIVER_QUAI,
                 (TUTO_ACTIVER_QUAI, IdBatiment::Quai) => TUTO_OUVRIR_ENTREPOT,
                 (TUTO_RELANCER_FOREUSE, IdBatiment::Foreuse) => TUTO_VOIR_ROBOTS,
-                (TUTO_ACTIVER_SPATIOPORT, IdBatiment::Spatioport) => TUTO_OUVRIR_ANNONCES,
+                (TUTO_ACTIVER_SPATIOPORT, IdBatiment::Spatioport) => {
+                    donner_buggy(d, etat);
+                    TUTO_FORMER_FLOTTE
+                }
+                (TUTO_RELANCER_PERIMETRE, IdBatiment::Perimetre) => {
+                    etat.ajouter("tourelle_0", d.depart.arrivee.tourelles);
+                    TUTO_POSER_TOURELLES
+                }
                 _ => return Err(Refus::DemandeInvalide),
             };
             etat.tutoriel = suite;
@@ -789,7 +1004,7 @@ fn appliquer(
             }
             etat.centrale.fin_verrou = maintenant + d.centrale.verrou_s;
             if etat.tutoriel == TUTO_REGLER_CHARGE {
-                etat.tutoriel = TUTO_ACTIVER_SPATIOPORT;
+                etat.tutoriel = TUTO_OUVRIR_ANNONCES;
             }
             Ok(())
         }
@@ -901,25 +1116,330 @@ fn appliquer(
             if !d.objet(objet).is_some_and(|fiche| fiche.est_vaisseau()) {
                 return Err(Refus::DemandeInvalide);
             }
-            if etat.hangar.len() >= places_hangar(d, etat) {
+            if vaisseaux_actifs(etat) >= places_hangar(d, etat) {
                 return Err(Refus::PlusDePlace);
             }
             prendre(etat, objet, 1.0)?;
-            etat.hangar.push(objet.clone());
+            etat.hangar.push(Vaisseau::carcasse(objet));
             Ok(())
         }
         Action::DesactiverVaisseau { position } => {
-            let objet = etat
-                .hangar
-                .get(*position)
-                .cloned()
-                .ok_or(Refus::EmplacementInconnu)?;
-            let poids = d.objet(&objet).map_or(0.0, |fiche| fiche.poids_kg);
-            if etat.poids_entrepot_kg(d) + poids > limite_entrepot_kg(d, etat) + 1e-6 {
+            if *position >= etat.hangar.len() {
+                return Err(Refus::EmplacementInconnu);
+            }
+            // La carcasse et ses équipements se rangent séparément.
+            let vaisseau = etat.hangar.remove(*position);
+            for objet in std::iter::once(&vaisseau.modele).chain(&vaisseau.equipements) {
+                etat.ajouter(objet, 1.0);
+            }
+            if etat.poids_entrepot_kg(d) > limite_entrepot_kg(d, etat) + 1e-6 {
                 return Err(Refus::EntrepotPlein);
             }
-            etat.hangar.remove(*position);
-            etat.ajouter(&objet, 1.0);
+            Ok(())
+        }
+
+        Action::FormerFlotte { flotte, position } => {
+            let nombre = d
+                .production
+                .spatioport
+                .flottes(etat.niveau(IdBatiment::Spatioport)) as usize;
+            if *flotte >= nombre {
+                return Err(Refus::EmplacementInconnu);
+            }
+            if *position >= etat.hangar.len() {
+                return Err(Refus::EmplacementVide);
+            }
+            while etat.flottes.len() <= *flotte {
+                etat.flottes.push(Flotte::vide(d));
+            }
+            let choisie = &etat.flottes[*flotte];
+            if choisie.vaisseaux.is_empty() {
+                etat.flottes[*flotte] = Flotte::vide(d);
+            } else if !choisie.est_a(d, d.carte.base) {
+                return Err(Refus::PasSurPlace);
+            }
+            let vaisseau = etat.hangar.remove(*position);
+            etat.flottes[*flotte].vaisseaux.push(vaisseau);
+            if !flottes::melange_possible(d, &etat.flottes[*flotte].vaisseaux) {
+                return Err(Refus::FlotteMixte);
+            }
+            if etat.tutoriel == TUTO_FORMER_FLOTTE {
+                etat.tutoriel = TUTO_CHARGER_PIECES;
+            }
+            Ok(())
+        }
+        Action::RendreVaisseau { flotte, position } => {
+            let choisie = flotte_sur_place(d, etat, *flotte, d.carte.base)?;
+            if *position >= choisie.vaisseaux.len() {
+                return Err(Refus::EmplacementInconnu);
+            }
+            let vaisseau = choisie.vaisseaux.remove(*position);
+            if choisie.soute_kg(d) > choisie.soute_max_kg(d) + EPSILON {
+                return Err(Refus::SoutePleine);
+            }
+            if !flottes::melange_possible(d, &choisie.vaisseaux) {
+                return Err(Refus::FlotteMixte);
+            }
+            etat.hangar.push(vaisseau);
+            Ok(())
+        }
+        Action::ChargerSoute {
+            flotte,
+            objet,
+            quantite,
+        } => {
+            let fiche = d.objet(objet).ok_or(Refus::DemandeInvalide)?;
+            // Un véhicule ne voyage pas en pièce détachée, ni l'IA du joueur.
+            if fiche.est_vaisseau()
+                || matches!(fiche.categorie.as_str(), "ia" | "machine")
+                || !etat.connecte(IdBatiment::Quai)
+            {
+                return Err(Refus::DemandeInvalide);
+            }
+            if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
+                return Err(Refus::QuantiteInvalide);
+            }
+            flotte_sur_place(d, etat, *flotte, d.carte.base)?;
+            prendre(etat, objet, *quantite)?;
+            let choisie = &mut etat.flottes[*flotte];
+            *choisie.soute.entry(objet.clone()).or_insert(0.0) += quantite;
+            if choisie.soute_kg(d) > choisie.soute_max_kg(d) + EPSILON {
+                return Err(Refus::SoutePleine);
+            }
+            if etat.tutoriel == TUTO_CHARGER_PIECES {
+                let reste = d.flottes.equipements.iter();
+                if !reste
+                    .into_iter()
+                    .any(|e| etat.stock(&e.id) >= 1.0 - EPSILON)
+                {
+                    etat.tutoriel = TUTO_MONTER;
+                }
+            }
+            Ok(())
+        }
+        Action::MonterEquipement {
+            flotte,
+            position,
+            objet,
+        } => {
+            let choisie = flotte_arretee(etat, *flotte)?;
+            if d.flottes.equipement(objet).is_none() {
+                return Err(Refus::DemandeInvalide);
+            }
+            let vaisseau = choisie
+                .vaisseaux
+                .get(*position)
+                .ok_or(Refus::EmplacementInconnu)?;
+            if vaisseau.equipements.contains(objet) {
+                return Err(Refus::DejaMonte);
+            }
+            prendre_en_soute(choisie, objet)?;
+            choisie.vaisseaux[*position].equipements.push(objet.clone());
+            if etat.tutoriel == TUTO_MONTER && etat.flottes[*flotte].prete(d) {
+                etat.tutoriel = TUTO_ALLER_MISSION;
+            }
+            Ok(())
+        }
+        Action::DemonterEquipement {
+            flotte,
+            position,
+            objet,
+        } => {
+            let choisie = flotte_arretee(etat, *flotte)?;
+            let vaisseau = choisie
+                .vaisseaux
+                .get_mut(*position)
+                .ok_or(Refus::EmplacementInconnu)?;
+            let rang = vaisseau.equipements.iter().position(|e| e == objet);
+            vaisseau.equipements.remove(rang.ok_or(Refus::ObjetAbsent)?);
+            *choisie.soute.entry(objet.clone()).or_insert(0.0) += 1.0;
+            if choisie.soute_kg(d) > choisie.soute_max_kg(d) + EPSILON {
+                return Err(Refus::SoutePleine);
+            }
+            Ok(())
+        }
+        Action::Deplacer { flotte, x, y } => {
+            if flotte_arretee(etat, *flotte).is_err_and(|refus| refus != Refus::FlotteEnRoute) {
+                return Err(Refus::EmplacementVide);
+            }
+            if !etat.flottes[*flotte].prete(d) {
+                return Err(Refus::VehiculeIncomplet);
+            }
+            let mut trajet = flottes::preparer(d, etat, *flotte, [*x, *y], maintenant)
+                .ok_or(Refus::LieuInaccessible)?;
+            match etat.tutoriel {
+                TUTO_ALLER_MISSION => etat.tutoriel = TUTO_EN_ROUTE_MISSION,
+                TUTO_PARTIR_LIVRER => {
+                    // Une horde est sur le chemin : le Buggy n'ira jamais jusqu'à elle.
+                    let total = trajets::longueur(&trajet.points);
+                    let rayon = d.flottes.regles.rayon_horde_u;
+                    etat.horde = Some(trajets::point_a(&trajet.points, total * 0.6));
+                    trajet.barrage = Some((total * 0.6 - rayon - 20.0).max(0.0));
+                    etat.tutoriel = TUTO_ARRETER;
+                }
+                TUTO_CONTOURNER => etat.tutoriel = TUTO_EN_ROUTE_VILLE,
+                TUTO_RENTRER => {
+                    // L'équipe de maintenance a fini de réparer la base pendant le voyage.
+                    etat.degats_pct = 0.0;
+                    etat.commandement.reparation = false;
+                    etat.tutoriel = TUTO_REPRENDRE_ROBOTS;
+                }
+                _ => {}
+            }
+            let flotte = &mut etat.flottes[*flotte];
+            flotte.position = flotte.position_a(maintenant);
+            flotte.trajet = Some(trajet);
+            Ok(())
+        }
+        Action::Arreter { flotte } => {
+            let flotte = etat
+                .flottes
+                .get_mut(*flotte)
+                .filter(|f| f.trajet.is_some())
+                .ok_or(Refus::DemandeInvalide)?;
+            flotte.position = flotte.position_a(maintenant);
+            flotte.trajet = None;
+            if etat.tutoriel == TUTO_ARRETER {
+                etat.tutoriel = TUTO_CONTOURNER;
+            }
+            Ok(())
+        }
+        Action::Recuperer { flotte } => {
+            let mission = etat.mission.as_ref().and_then(|id| d.mission(id));
+            let mission = mission.ok_or(Refus::DemandeInvalide)?;
+            // PROVISOIRE : les missions plus dures demandent des combats, pas encore écrits.
+            if mission.niveau > 1 {
+                return Err(Refus::MissionTropDure);
+            }
+            let flotte = flotte_sur_place(d, etat, *flotte, mission.retrait)?;
+            if flotte.mission.is_some() {
+                return Err(Refus::DemandeInvalide);
+            }
+            if flotte.soute_kg(d) + mission.poids_kg > flotte.soute_max_kg(d) + EPSILON {
+                return Err(Refus::SoutePleine);
+            }
+            flotte.mission = Some(mission.id.clone());
+            if etat.tutoriel == TUTO_RECUPERER {
+                etat.tutoriel = TUTO_PARTIR_LIVRER;
+            }
+            Ok(())
+        }
+        Action::Livrer { flotte } => {
+            let portee = flotte_arretee(etat, *flotte)?.mission.clone();
+            let mission = portee
+                .and_then(|id| d.mission(&id))
+                .ok_or(Refus::DemandeInvalide)?;
+            flotte_sur_place(d, etat, *flotte, mission.livraison)?.mission = None;
+            etat.tx += mission.prime_tx;
+            ranger_a_la_base(d, etat, "charbon", mission.charbon_kg);
+            etat.missions_faites.push(mission.id.clone());
+            if etat.mission.as_ref() == Some(&mission.id) {
+                etat.mission = None;
+            }
+            if etat.tutoriel == TUTO_LIVRER {
+                etat.tutoriel = TUTO_ACHETER_CARBURANT;
+            }
+            Ok(())
+        }
+        Action::AcheterSurPlace {
+            flotte,
+            objet,
+            quantite,
+        } => {
+            let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
+            let prix = d
+                .article(objet)
+                .and_then(|a| a.achat)
+                .ok_or(Refus::PasEnVente)?;
+            if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
+                return Err(Refus::QuantiteInvalide);
+            }
+            let cout = prix_achat(*quantite, prix);
+            if etat.tx < cout {
+                return Err(Refus::TxInsuffisants);
+            }
+            let choisie = flotte_arretee(etat, *flotte)?;
+            if !d
+                .carte
+                .villes
+                .values()
+                .any(|&ville| choisie.est_a(d, ville))
+            {
+                return Err(Refus::PasSurPlace);
+            }
+            let poids = quantite * fiche.poids_kg;
+            if choisie.soute_kg(d) + poids > choisie.soute_max_kg(d) + EPSILON {
+                return Err(Refus::SoutePleine);
+            }
+            *choisie.soute.entry(objet.clone()).or_insert(0.0) += quantite;
+            etat.tx -= cout;
+            if etat.tutoriel == TUTO_ACHETER_CARBURANT {
+                etat.tutoriel = TUTO_RENTRER;
+            }
+            Ok(())
+        }
+        Action::Decharger { flotte } => {
+            let choisie = flotte_sur_place(d, etat, *flotte, d.carte.base)?;
+            if choisie.soute.is_empty() {
+                return Err(Refus::EmplacementVide);
+            }
+            for (objet, quantite) in std::mem::take(&mut choisie.soute) {
+                ranger_a_la_base(d, etat, &objet, quantite);
+            }
+            if etat.poids_entrepot_kg(d) > limite_entrepot_kg(d, etat) + 1e-6 {
+                return Err(Refus::EntrepotPlein);
+            }
+            if etat.tutoriel == TUTO_DECHARGER {
+                etat.tutoriel = TUTO_RELANCER_PERIMETRE;
+            }
+            Ok(())
+        }
+
+        Action::PoserTourelle { generation } => {
+            let places = d
+                .production
+                .perimetre
+                .places(etat.niveau(IdBatiment::Perimetre));
+            if !etat.connecte(IdBatiment::Perimetre) {
+                return Err(Refus::DemandeInvalide);
+            }
+            if etat.tourelles.len() >= places {
+                return Err(Refus::PlusDePlace);
+            }
+            prendre(etat, &format!("tourelle_{generation}"), 1.0)?;
+            etat.tourelles.push(*generation);
+            Ok(())
+        }
+        Action::RetirerTourelle { position } => {
+            if *position >= etat.tourelles.len() {
+                return Err(Refus::EmplacementInconnu);
+            }
+            let generation = etat.tourelles.remove(*position);
+            etat.ajouter(&format!("tourelle_{generation}"), 1.0);
+            Ok(())
+        }
+        Action::ChargerRaffinerie { kg } => {
+            let regles = &d.production.raffinerie;
+            if !etat.connecte(IdBatiment::Raffinerie) {
+                return Err(Refus::DemandeInvalide);
+            }
+            if !quantite_valide(*kg) {
+                return Err(Refus::QuantiteInvalide);
+            }
+            let quantite = kg.min(etat.stock(&regles.entree));
+            if quantite <= EPSILON {
+                return Err(Refus::ObjetAbsent);
+            }
+            etat.ajouter(&regles.entree, -quantite);
+            if etat.tutoriel == TUTO_RAFFINER {
+                // Le premier lot sort tout de suite : le joueur voit ce que la machine donne.
+                for sortie in &regles.sorties {
+                    etat.ajouter(&sortie.objet, quantite * sortie.part);
+                }
+                etat.tutoriel = TUTO_LIBRE;
+            } else {
+                etat.ajouter(&regles.charge, quantite);
+            }
             Ok(())
         }
 
@@ -956,7 +1476,13 @@ fn appliquer(
             if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
                 return Err(Refus::QuantiteInvalide);
             }
-            let cout = (quantite * prix - 1e-9).ceil().max(1.0) as i64;
+            // Les combustibles se font livrer : un camion à payer (D544).
+            let livraison = if fiche.categorie == "combustible" {
+                d.metropole.regles.livraison_tx
+            } else {
+                0
+            };
+            let cout = prix_achat(*quantite, prix) + livraison;
             if etat.tx < cout {
                 return Err(Refus::TxInsuffisants);
             }
@@ -975,6 +1501,9 @@ fn appliquer(
         }
         Action::SuivreMission { mission } => {
             let mission = d.mission(mission).ok_or(Refus::DemandeInvalide)?;
+            if etat.missions_faites.contains(&mission.id) {
+                return Err(Refus::MissionDejaFaite);
+            }
             etat.mission = Some(mission.id.clone());
             if etat.tutoriel == TUTO_OUVRIR_ANNONCES {
                 etat.tutoriel = TUTO_OUVRIR_PLANETE;
@@ -1113,7 +1642,16 @@ fn verifier_retrogradation(
             }
         }
         IdBatiment::Spatioport => {
-            if etat.hangar.len() > d.production.spatioport.places(nouveau) {
+            let regles = &d.production.spatioport;
+            let formees = etat.flottes.iter().skip(regles.flottes(nouveau) as usize);
+            if vaisseaux_actifs(etat) > regles.places(nouveau)
+                || formees.into_iter().any(|f| !f.vaisseaux.is_empty())
+            {
+                return occupe;
+            }
+        }
+        IdBatiment::Perimetre => {
+            if etat.tourelles.len() > d.production.perimetre.places(nouveau) {
                 return occupe;
             }
         }
@@ -1172,12 +1710,59 @@ fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
             mode: Mode::Manuel,
             charge_pct: 75,
         },
-        TUTO_ACTIVER_SPATIOPORT => relancer(IdBatiment::Spatioport),
         TUTO_OUVRIR_ANNONCES => Action::SuivreMission {
             mission: d.missions.tutoriel.clone(),
         },
         TUTO_OUVRIR_PLANETE => visiter(LieuVisite::Planete),
-        _ => visiter(LieuVisite::RepereMission),
+        TUTO_DECOUVRIR_CARTE => visiter(LieuVisite::RepereMission),
+        TUTO_ACTIVER_SPATIOPORT => relancer(IdBatiment::Spatioport),
+        TUTO_FORMER_FLOTTE => Action::FormerFlotte {
+            flotte: 0,
+            position: 0,
+        },
+        etape @ (TUTO_CHARGER_PIECES | TUTO_MONTER) => {
+            let monte = |objet: &String| etat.flottes[0].vaisseaux[0].equipements.contains(objet);
+            let manque = |objet: &&String| match etape {
+                TUTO_MONTER => !monte(objet),
+                _ => etat.stock(objet) >= 1.0,
+            };
+            let fiche = d.flottes.vaisseau("buggy").expect("le Buggy existe");
+            let objet = fiche.pieces.iter().find(manque).cloned();
+            let objet = objet.unwrap_or_default();
+            if etape == TUTO_MONTER {
+                Action::MonterEquipement {
+                    flotte: 0,
+                    position: 0,
+                    objet,
+                }
+            } else {
+                Action::ChargerSoute {
+                    flotte: 0,
+                    objet,
+                    quantite: 1.0,
+                }
+            }
+        }
+        TUTO_ARRETER => Action::Arreter { flotte: 0 },
+        TUTO_RECUPERER => Action::Recuperer { flotte: 0 },
+        TUTO_LIVRER => Action::Livrer { flotte: 0 },
+        TUTO_ACHETER_CARBURANT => Action::AcheterSurPlace {
+            flotte: 0,
+            objet: "carburant".into(),
+            quantite: 300.0,
+        },
+        TUTO_REPRENDRE_ROBOTS => Action::RetirerMaintenance,
+        TUTO_REMETTRE_FOREUSE => Action::PoserRobot { generation: 0 },
+        TUTO_DECHARGER => Action::Decharger { flotte: 0 },
+        TUTO_RELANCER_PERIMETRE => relancer(IdBatiment::Perimetre),
+        TUTO_POSER_TOURELLES => Action::PoserTourelle { generation: 0 },
+        TUTO_RAFFINER => Action::ChargerRaffinerie {
+            kg: etat.stock("minerai_brut"),
+        },
+        etape => {
+            let [x, y] = destination_attendue(d, etape).unwrap_or(d.carte.base);
+            Action::Deplacer { flotte: 0, x, y }
+        }
     }
 }
 
@@ -1438,6 +2023,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(etat.tx, 5000 - 800);
+        etat.ajouter("minerai_charge", 50.0);
         assert_eq!(etat.stock("robx_1"), 2.0);
         assert_eq!(
             jouer(
@@ -1461,21 +2047,21 @@ mod tests {
             ),
             Err(Refus::PasEnVente)
         );
-        // Une heure plus tard : 22,5 kg de ferrite, vendus 1 TX le kg (arrondi en dessous).
+        // Une heure plus tard, la Raffinerie en a sorti 20 kg de ferrite, vendus 1 TX le kg (arrondi en dessous).
         jouer(
             &mut etat,
             &Action::Vendre {
                 objet: "ferrite".into(),
                 compagnie: "sellr".into(),
-                quantite: 22.5,
+                quantite: 20.0,
             },
             T0 + 3600,
         )
         .unwrap();
-        // Le cargo de Sellr est en route : 22 TX bruts, 4 de taxe (20 %), le reste part en course.
+        // Le cargo de Sellr est en route : 20 TX bruts, 4 de taxe (20 %), le reste part en course.
         assert_eq!(etat.tx, 5000 - 800);
         assert_eq!(etat.commandes.len(), 1);
-        assert_eq!(etat.commandes[0].brut_tx, 22);
+        assert_eq!(etat.commandes[0].brut_tx, 20);
         assert_eq!(etat.commandes[0].taxe_tx, 4);
         assert_eq!(etat.commandes[0].net_tx, 0);
         assert_eq!(
@@ -1554,7 +2140,8 @@ mod tests {
         etat.ajouter("buggy", 3.0);
         jouer(&mut etat, &activer("buggy"), T0).unwrap();
         jouer(&mut etat, &activer("buggy"), T0).unwrap();
-        assert_eq!(etat.hangar, vec!["buggy", "buggy"]);
+        let carcasse = Vaisseau::carcasse("buggy");
+        assert_eq!(etat.hangar, vec![carcasse.clone(), carcasse]);
         assert_eq!(etat.stock("buggy"), 1.0);
         // Plein : le troisième reste à l'Entrepôt. Et seul un vaisseau entre au hangar.
         assert_eq!(
@@ -1600,6 +2187,10 @@ mod tests {
         );
         // Une base enregistrée avant le hangar se relit sans erreur.
         let mut ancien = serde_json::to_value(base()).unwrap();
+        // D545 : seul le nom du véhicule était enregistré ; il est complet.
+        ancien["hangar"] = serde_json::json!(["buggy"]);
+        let relu: EtatBase = serde_json::from_value(ancien.clone()).unwrap();
+        assert!(relu.hangar[0].complet(d));
         ancien.as_object_mut().unwrap().remove("hangar");
         assert_eq!(serde_json::from_value::<EtatBase>(ancien).unwrap(), base());
     }
@@ -1864,9 +2455,6 @@ mod tests {
             charge_pct: 75,
         };
         jouer(&mut etat, &charge, 5013).unwrap();
-        assert_eq!(etat.tutoriel, TUTO_ACTIVER_SPATIOPORT);
-        assert!(etat.connecte(IdBatiment::Spatioport));
-        jouer(&mut etat, &relancer(IdBatiment::Spatioport), 5014).unwrap();
         assert_eq!(etat.tutoriel, TUTO_OUVRIR_ANNONCES);
 
         // Les annonces de missions, puis la carte (D541).
@@ -1881,14 +2469,162 @@ mod tests {
         assert_eq!(etat.tutoriel, TUTO_OUVRIR_PLANETE);
         jouer(&mut etat, &visiter(LieuVisite::Planete), 5016).unwrap();
         jouer(&mut etat, &visiter(LieuVisite::RepereMission), 5017).unwrap();
-        assert_eq!(etat.tutoriel, TUTO_LIBRE);
-        // Ensuite on marque celle qu'on veut.
-        jouer(&mut etat, &suivre("courrier_urgent"), 5018).unwrap();
-        assert_eq!(etat.mission.as_deref(), Some("courrier_urgent"));
+        assert_eq!(etat.tutoriel, TUTO_ACTIVER_SPATIOPORT);
 
         // L'équipe de maintenance répare : 3 robots × 2 points par heure.
         crate::temps::avancer(&mut etat, 5010 + 3600);
         assert!((etat.degats_pct - 19.0).abs() < 0.05, "{}", etat.degats_pct);
+
+        // D544 : le Buggy, la première flotte, la mission.
+        let mut t = 10_000;
+        assert!(etat.connecte(IdBatiment::Spatioport));
+        jouer(&mut etat, &relancer(IdBatiment::Spatioport), t).unwrap();
+        assert_eq!(etat.hangar[0].equipements, vec!["veh_poste"]);
+        let former = Action::FormerFlotte {
+            flotte: 0,
+            position: 0,
+        };
+        jouer(&mut etat, &former, t).unwrap();
+        assert!(etat.hangar.is_empty());
+        // D545 : on remonte le Buggy, pièce par pièce, par sa soute.
+        assert_eq!(etat.tutoriel, TUTO_CHARGER_PIECES);
+        let d = donnees();
+        assert!(flottes::preparer(d, &etat, 0, d.carte.base, t).is_none());
+        let objets = ["veh_generateur", "veh_propulsion"].map(String::from);
+        for objet in objets.clone() {
+            let charger = Action::ChargerSoute {
+                flotte: 0,
+                objet,
+                quantite: 1.0,
+            };
+            jouer(&mut etat, &charger, t).unwrap();
+        }
+        assert_eq!(etat.tutoriel, TUTO_MONTER);
+        assert_eq!(etat.flottes[0].soute_kg(d), 420.0);
+        for objet in objets {
+            let monter = Action::MonterEquipement {
+                flotte: 0,
+                position: 0,
+                objet,
+            };
+            jouer(&mut etat, &monter, t).unwrap();
+            assert!(jouer(&mut etat, &monter, t).is_err());
+        }
+        assert!(etat.flottes[0].soute.is_empty());
+        assert_eq!(etat.tutoriel, TUTO_ALLER_MISSION);
+        let aller = |[x, y]: Point| Action::Deplacer { flotte: 0, x, y };
+        let caisses = d.mission("caisses_perdues").unwrap();
+        assert_eq!(
+            jouer(&mut etat, &aller(caisses.livraison), t),
+            Err(Refus::DemandeInvalide)
+        );
+        jouer(&mut etat, &aller(caisses.retrait), t).unwrap();
+        assert_eq!(etat.tutoriel, TUTO_EN_ROUTE_MISSION);
+        let duree = etat.flottes[0].trajet.as_ref().unwrap().arrivee - t;
+        assert!((4..60).contains(&duree), "{duree} s");
+        t += duree;
+        let recuperer = Action::Recuperer { flotte: 0 };
+        assert!(jouer(&mut etat, &recuperer, t - 1).is_err());
+        jouer(&mut etat, &recuperer, t).unwrap();
+        jouer(&mut etat, &aller(caisses.livraison), t).unwrap();
+
+        // Une horde barre la route : le Buggy ne l'atteint jamais, même si le joueur attend.
+        let horde = etat.horde.unwrap();
+        assert_eq!(etat.tutoriel, TUTO_ARRETER);
+        t += 100_000;
+        jouer(&mut etat, &Action::Arreter { flotte: 0 }, t).unwrap();
+        let rayon = d.flottes.regles.rayon_horde_u;
+        assert!(trajets::distance(etat.flottes[0].position, horde) > rayon);
+        jouer(&mut etat, &aller(caisses.livraison), t).unwrap();
+        t = etat.flottes[0].trajet.as_ref().unwrap().arrivee;
+        temps::avancer(&mut etat, t);
+        assert_eq!(etat.tutoriel, TUTO_LIVRER);
+        jouer(&mut etat, &Action::Livrer { flotte: 0 }, t).unwrap();
+        assert_eq!(etat.tx, 80 + 60);
+        assert_eq!(etat.mission, None);
+
+        // Du carburant de Total dans la soute : pas de livraison à payer.
+        let acheter = |quantite| Action::AcheterSurPlace {
+            flotte: 0,
+            objet: "carburant".into(),
+            quantite,
+        };
+        assert_eq!(
+            jouer(&mut etat, &acheter(501.0), t),
+            Err(Refus::TxInsuffisants)
+        );
+        jouer(&mut etat, &acheter(300.0), t).unwrap();
+        assert_eq!(etat.tx, 140 - 90);
+        jouer(&mut etat, &aller(d.carte.base), t).unwrap();
+
+        // Pendant le retour : la base est réparée, les robots reprennent la Foreuse.
+        assert_eq!(etat.degats_pct, 0.0);
+        jouer(&mut etat, &trois(Action::RetirerMaintenance), t).unwrap();
+        jouer(&mut etat, &trois(poser.clone()), t).unwrap();
+        assert_eq!(etat.foreuse.robots.len(), 3);
+        assert_eq!(etat.tutoriel, TUTO_DECHARGER);
+        let decharger = Action::Decharger { flotte: 0 };
+        assert_eq!(jouer(&mut etat, &decharger, t), Err(Refus::FlotteEnRoute));
+        t += 300;
+        jouer(&mut etat, &decharger, t).unwrap();
+        assert!(etat.centrale.stock_de(Combustible::Carburant) > 250.0);
+
+        // Le Périmètre, puis la Raffinerie.
+        jouer(&mut etat, &relancer(IdBatiment::Perimetre), t).unwrap();
+        let tourelle = Action::PoserTourelle { generation: 0 };
+        jouer(&mut etat, &trois(tourelle), t).unwrap();
+        assert_eq!(etat.horde, None);
+        assert_eq!(etat.tutoriel, TUTO_RAFFINER);
+        let bilan = bilan::calculer(&etat);
+        assert!(bilan.alimentation_prioritaire > 0.999);
+        let charger = Action::ChargerRaffinerie { kg: 150.0 };
+        jouer(&mut etat, &charger, t).unwrap();
+        assert_eq!(etat.stock("teidite"), 15.0);
+        assert_eq!(etat.stock("scories"), 37.5);
+        assert_eq!(etat.tutoriel, TUTO_LIBRE);
+
+        // Ensuite on marque la mission qu'on veut, sauf celle déjà faite.
+        assert_eq!(
+            jouer(&mut etat, &suivre("caisses_perdues"), t),
+            Err(Refus::MissionDejaFaite)
+        );
+        jouer(&mut etat, &suivre("courrier_urgent"), t).unwrap();
+        // D545 : un véhicule désossé ne part plus ; ses pièces sont dans la soute, puis à l'Entrepôt.
+        let demonter = Action::DemonterEquipement {
+            flotte: 0,
+            position: 0,
+            objet: "veh_propulsion".into(),
+        };
+        jouer(&mut etat, &demonter, t).unwrap();
+        assert_eq!(
+            jouer(&mut etat, &aller(caisses.livraison), t),
+            Err(Refus::VehiculeIncomplet)
+        );
+        jouer(&mut etat, &decharger, t).unwrap();
+        assert_eq!(etat.stock("veh_propulsion"), 1.0);
+        // La Raffinerie ne prend que ce qu'on lui donne.
+        assert_eq!(
+            bilan::calculer(&etat).machines[&IdBatiment::Raffinerie].debit_h,
+            0.0
+        );
+    }
+
+    /// D123, D545 : une flotte roule ou vole ; les véhicules terrestres volent en soute, ou pas du tout.
+    #[test]
+    fn pas_de_flotte_mixte() {
+        let mut d = donnees().clone();
+        let mut cargo = d.flottes.vaisseaux[0].clone();
+        cargo.id = "cargo".into();
+        cargo.domaine = crate::donnees::Domaine::Air;
+        cargo.transporte = 1;
+        d.flottes.vaisseaux.push(cargo);
+        let possible = |modeles: &[&str]| {
+            let vaisseaux: Vec<_> = modeles.iter().map(|m| Vaisseau::carcasse(m)).collect();
+            flottes::melange_possible(&d, &vaisseaux)
+        };
+        assert!(possible(&["buggy", "buggy"]));
+        assert!(possible(&["cargo", "buggy"]));
+        assert!(!possible(&["cargo", "buggy", "buggy"]));
     }
 
     /// D541 : la reprise à mi-parcours rend la base qu'on aurait en jouant.
@@ -1971,7 +2707,46 @@ mod tests {
                 combustible: Combustible::Charbon,
             },
             Action::RetirerAndroide { position: 0 },
+            Action::FormerFlotte {
+                flotte: 0,
+                position: 0,
+            },
+            Action::RendreVaisseau {
+                flotte: 0,
+                position: 0,
+            },
+            Action::ChargerSoute {
+                flotte: 0,
+                objet: "veh_propulsion".into(),
+                quantite: 1.0,
+            },
+            Action::MonterEquipement {
+                flotte: 0,
+                position: 0,
+                objet: "veh_generateur".into(),
+            },
+            Action::DemonterEquipement {
+                flotte: 0,
+                position: 0,
+                objet: "veh_poste".into(),
+            },
+            Action::Arreter { flotte: 0 },
+            Action::Recuperer { flotte: 0 },
+            Action::Livrer { flotte: 0 },
+            Action::Decharger { flotte: 0 },
+            Action::AcheterSurPlace {
+                flotte: 0,
+                objet: "carburant".into(),
+                quantite: 1.0,
+            },
+            Action::PoserTourelle { generation: 0 },
+            Action::RetirerTourelle { position: 0 },
+            Action::ChargerRaffinerie { kg: 1.0 },
         ]);
+        let m = donnees().mission("caisses_perdues").unwrap();
+        for [x, y] in [m.retrait, m.livraison, donnees().carte.base, [0.0, 0.0]] {
+            clics.push(Action::Deplacer { flotte: 0, x, y });
+        }
 
         let mut hasard = 12345_u64;
         let mut tirer = |max: usize| {
@@ -1988,6 +2763,14 @@ mod tests {
                 for _ in 0..tirer(12) {
                     quand += [1, 60, 7200][tirer(3)];
                     let _ = jouer(&mut etat, &clics[tirer(clics.len())], quand);
+                }
+                // Les trajets se terminent avec le temps.
+                if matches!(
+                    etat.tutoriel,
+                    TUTO_EN_ROUTE_MISSION | TUTO_EN_ROUTE_VILLE | TUTO_DECHARGER
+                ) {
+                    quand += 120;
+                    temps::avancer(&mut etat, quand);
                 }
                 if etat.tutoriel < TUTO_LIBRE {
                     let etape = etat.tutoriel;

@@ -13,9 +13,13 @@
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
   import Cases from './Cases.svelte';
+  import Chargement from './Chargement.svelte';
+  import Defense from './Defense.svelte';
+  import Hangar from './Hangar.svelte';
   import Inventaire from './Inventaire.svelte';
   import Maintenance from './Maintenance.svelte';
   import Operateur from './Operateur.svelte';
+  import Raffinage from './Raffinage.svelte';
   import Salle from './Salle.svelte';
 
   let { vue, batiment, compact = false }: { vue: VueBase; batiment: IdBatiment; compact?: boolean } = $props();
@@ -104,7 +108,19 @@
       <p class="etat"><span class="point"></span>{textesBatiment.arret}</p>
     {:else}
       <p class="etat ok"><span class="point"></span>{remplir(textesBatiment.marche, { n: quais })}</p>
+      {#if batiment === 'spatioport'}<Hangar {vue} />{/if}
+      {#if batiment === 'quai' && etape >= TUTO.CHARGER_PIECES}<Chargement {vue} />{/if}
     {/if}
+  {:else if batiment === 'perimetre'}
+    {#if etape > TUTO.RELANCER_PERIMETRE}
+      <Defense {vue} />
+      {#if compact}<Inventaire {vue} {batiment} />{/if}
+    {:else}
+      <p class="etat"><span class="point"></span>{t.perimetre.arret}</p>
+    {/if}
+  {:else if batiment === 'raffinerie'}
+    <Raffinage />
+    {#if compact}<Inventaire {vue} {batiment} />{/if}
   {:else if batiment === 'foreuse'}
     {#if etape === TUTO.RELANCER_FOREUSE}
       <p class="etat"><span class="point"></span>{t.foreuse.arret}</p>

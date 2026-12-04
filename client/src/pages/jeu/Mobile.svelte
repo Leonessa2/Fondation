@@ -3,7 +3,8 @@
   // puis un accordéon par bâtiment — un seul ouvert à la fois, avec son contenu complet.
   import { jeu } from '../../lib/base.svelte';
   import { couleurEtat, nomFamille, ORDRE_FAMILLES, portraits, TEINTES } from '../../lib/batiments';
-  import { CHEMIN_METROPOLE, CHEMIN_RESUME, cheminBatiment } from '../../lib/ecrans';
+  import { CHEMIN_METROPOLE, CHEMIN_RESUME, cheminBatiment, cheminFlotte } from '../../lib/ecrans';
+  import { nomFlotte } from '../../lib/flottes';
   import { aller } from '../../lib/etat.svelte';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -12,18 +13,21 @@
   import Lien from '../../lib/Lien.svelte';
   import { ui } from '../../lib/interface.svelte';
   import { villesConnues } from '../../lib/villes';
-  import { batimentCache, batimentVise, choixVille, metropoleVisee, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
+  import { batimentCache, batimentVise, choixVille, flottesOuvertes, flotteVisee, metropoleVisee, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
   import Cases from './Cases.svelte';
   import Centrale from './Centrale.svelte';
+  import Chargement from './Chargement.svelte';
   import ActionDebut from './ActionDebut.svelte';
   import Debut from './Debut.svelte';
+  import Defense from './Defense.svelte';
   import Hangar from './Hangar.svelte';
   import Inventaire from './Inventaire.svelte';
   import Maintenance from './Maintenance.svelte';
   import PremiersPas from './PremiersPas.svelte';
+  import Raffinage from './Raffinage.svelte';
   import Reglage from './Reglage.svelte';
   import Resume from './Resume.svelte';
   import Operateur from './Operateur.svelte';
@@ -74,6 +78,11 @@
 <div class="mobile">
   <nav class="lieux" bind:this={lieux} aria-label={cadre.lieux}>
     <span class="lieu actif"><img src={IMAGES.base} alt="" />{cadre.base}</span>
+    {#if flottesOuvertes(etape)}
+      <Lien vers={cheminFlotte(0)} classe={flotteVisee(etape) ? 'lieu flotte clignote' : 'lieu flotte'}>
+        {nomFlotte(vue, 0)}
+      </Lien>
+    {/if}
     {#if etape > TUTO.OUVRIR_METROPOLE || (etape === TUTO.OUVRIR_METROPOLE && !parle)}
       <Lien vers={CHEMIN_METROPOLE} classe={viseMetropole && !choixVille() ? 'lieu clignote' : 'lieu'}>
         <img src={IMAGES.metropole} alt="" />{cadre.metro}
@@ -164,6 +173,10 @@
                 <Cases {vue} batiment={p.id} />
                 {#if p.id === 'commandement'}<Maintenance {vue} />{/if}
                 {#if p.id === 'spatioport'}<Hangar {vue} />{/if}
+                {#if p.id === 'quai'}<Chargement {vue} />{/if}
+                {#if p.id === 'perimetre'}<Defense {vue} />{/if}
+                {#if p.id === 'raffinerie'}<Raffinage />{/if}
+                {#if p.id === 'perimetre' || p.id === 'raffinerie'}<Inventaire {vue} batiment={p.id} />{/if}
                 {#if p.id === 'entrepot'}
                   <Inventaire {vue} batiment={p.id} grand />
                 {/if}
@@ -215,6 +228,10 @@
     height: 42px;
     flex: none;
     object-fit: cover;
+  }
+  .lieux :global(.lieu.flotte) {
+    justify-content: center;
+    padding: 0 6px;
   }
   .lieu.actif {
     border-color: #43d1ff;

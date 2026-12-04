@@ -21,6 +21,7 @@ const METROPOLE_TOML: &str = include_str!("../../../donnees/metropole.toml");
 const DEPART_TOML: &str = include_str!("../../../donnees/depart.toml");
 const CARTE_TOML: &str = include_str!("../../../donnees/carte.toml");
 const MISSIONS_TOML: &str = include_str!("../../../donnees/missions.toml");
+const FLOTTES_TOML: &str = include_str!("../../../donnees/flottes.toml");
 
 // ---------------------------------------------------------------------------------------
 // Bâtiments
@@ -207,6 +208,7 @@ pub struct FichierProduction {
     pub commandement: ReglesCommandement,
     pub spatioport: ReglesSpatioport,
     pub foreuse: ReglesForeuse,
+    pub perimetre: ReglesPerimetre,
     pub raffinerie: ReglesRaffinerie,
     pub fonderie: ReglesFonderie,
     pub faconneuse: ReglesFaconneuse,
@@ -345,6 +347,23 @@ pub struct FicheRobx {
     pub mw: f64,
 }
 
+/// Les tourelles du Périmètre (BIBLE §5.4.3) : places base + n / tous_les.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesPerimetre {
+    pub places_base: u32,
+    pub places_tous_les: u32,
+    /// Consommation d'une tourelle, par génération (0 = d'origine).
+    pub tourelle_mw: Vec<f64>,
+}
+
+impl ReglesPerimetre {
+    pub fn places(&self, niveau: u32) -> usize {
+        (self.places_base + niveau / self.places_tous_les) as usize
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
@@ -352,6 +371,8 @@ pub struct ReglesRaffinerie {
     pub base_kg_h: f64,
     pub par_niveau: f64,
     pub entree: String,
+    /// Le minerai que le joueur a chargé dans la machine (D544).
+    pub charge: String,
     #[serde(rename = "sortie")]
     pub sorties: Vec<PartSortie>,
 }
@@ -495,6 +516,9 @@ pub struct ReglesMetropole {
     #[ts(type = "number")]
     pub taxe_pct: i64,
     pub quais_base: u32,
+    /// Prix de la livraison des combustibles à la base ; gratuit si une flotte vient les chercher.
+    #[ts(type = "number")]
+    pub livraison_tx: i64,
     #[ts(type = "number")]
     pub decote_qualite_pct: i64,
     #[ts(type = "number")]
@@ -551,6 +575,10 @@ pub struct Arrivee {
     pub degats_pct: f64,
     pub charge_pct: u32,
     pub revente_minerai: f64,
+    /// Minerai que les robots ont sorti quand la Raffinerie redémarre, et tourelles d'origine
+    /// retrouvées dans l'Entrepôt (D544).
+    pub raffinage_minerai: f64,
+    pub tourelles: f64,
     pub centrale_stock: BTreeMap<Combustible, f64>,
     pub entrepot: BTreeMap<String, f64>,
 }
@@ -613,6 +641,79 @@ pub struct Mission {
     pub livraison: Point,
 }
 
+/// Contenu de `donnees/flottes.toml` (D544).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FichierFlottes {
+    pub regles: ReglesFlottes,
+    #[serde(rename = "vaisseau")]
+    pub vaisseaux: Vec<FicheVaisseau>,
+    #[serde(rename = "equipement")]
+    pub equipements: Vec<FicheEquipement>,
+}
+
+impl FichierFlottes {
+    pub fn vaisseau(&self, id: &str) -> Option<&FicheVaisseau> {
+        self.vaisseaux.iter().find(|v| v.id == id)
+    }
+
+    pub fn equipement(&self, id: &str) -> Option<&FicheEquipement> {
+        self.equipements.iter().find(|e| e.id == id)
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesFlottes {
+    pub km_par_u: f64,
+    pub vitesse_tutoriel_u_s: f64,
+    pub portee_u: f64,
+    pub rayon_horde_u: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FicheVaisseau {
+    pub id: String,
+    pub domaine: Domaine,
+    pub soute_kg: f64,
+    pub blindage: f64,
+    /// Véhicules terrestres embarqués par un transporteur aérien.
+    pub transporte: usize,
+    /// Équipements encore montés sur la carcasse retrouvée, et pièces qui attendent à l'Entrepôt.
+    pub trouve_avec: Vec<String>,
+    pub pieces: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum Domaine {
+    Terre,
+    Air,
+}
+
+/// Un équipement de véhicule (D545).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FicheEquipement {
+    pub id: String,
+    /// Sans lui, le véhicule ne part pas.
+    pub requis: bool,
+    pub niveau: u32,
+    pub cpu_fourni: u32,
+    pub cpu: u32,
+    pub mw_fourni: f64,
+    pub mw: f64,
+    pub vitesse_kmh: f64,
+    pub blindage: f64,
+    pub puissance: f64,
+}
+
 /// Tous les chiffres du jeu. C'est aussi le « catalogue » envoyé à l'interface.
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
@@ -625,6 +726,7 @@ pub struct Donnees {
     pub depart: FichierDepart,
     pub carte: FichierCarte,
     pub missions: FichierMissions,
+    pub flottes: FichierFlottes,
 }
 
 impl Donnees {
@@ -694,6 +796,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         depart: toml::from_str(DEPART_TOML)?,
         carte: toml::from_str(CARTE_TOML)?,
         missions: toml::from_str(MISSIONS_TOML)?,
+        flottes: toml::from_str(FLOTTES_TOML)?,
     })
 }
 
@@ -774,6 +877,18 @@ mod tests {
         cites.extend(d.metropole.articles.iter().map(|a| a.objet.clone()));
         cites.extend(d.depart.entrepot.keys().cloned());
         cites.extend(d.depart.arrivee.entrepot.keys().cloned());
+        cites.push(d.production.raffinerie.charge.clone());
+        cites.extend(d.flottes.vaisseaux.iter().map(|v| v.id.clone()));
+        cites.extend(d.flottes.equipements.iter().map(|e| e.id.clone()));
+        for v in &d.flottes.vaisseaux {
+            for id in v.trouve_avec.iter().chain(&v.pieces) {
+                assert!(
+                    d.flottes.equipement(id).is_some(),
+                    "équipement inconnu : {id}"
+                );
+            }
+        }
+        cites.push("tourelle_0".to_string());
         for piece in Piece::TOUTES {
             for g in 0..d.centrale.generations.len() as u8 {
                 cites.push(objet_equipement(piece, g));
