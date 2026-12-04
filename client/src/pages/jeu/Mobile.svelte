@@ -96,7 +96,7 @@
       {#each visibles as p (p.id)}
         {@const deplie = p.id === batiment}
         {@const eteint = debut ? statutDebut(etape, p.id) : null}
-        {@const teinte = eteint ? TEINTES.attention : TEINTES[p.statut]}
+        {@const teinte = eteint ? (eteint.ok ? { ...TEINTES.ok, texte: '#5fe0a0' } : TEINTES.attention) : TEINTES[p.statut]}
         <article class:deplie>
           <Lien
             vers={cheminBatiment(deplie && !debut ? null : p.id)}
@@ -111,7 +111,7 @@
             {/if}
             <span class="corps">
               <span class="nom">{p.nom} <span class="niv">{remplir(t.niv_court, { n: p.niveau })}</span></span>
-              <span class="role" style:color={teinte.texte}>{eteint ?? p.texte}</span>
+              <span class="role" style:color={teinte.texte}>{eteint?.texte ?? p.texte}</span>
               {#if !debut}
               <span class="etat">
                 <span class="fil"><span style:width="{Math.min(100, p.etat)}%" style:background={couleurEtat(p.etat)}></span></span>

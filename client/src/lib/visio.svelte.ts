@@ -6,6 +6,7 @@ import textes from '../textes/fr.json';
 import type { Action } from '../types/Action';
 import type { IdBatiment } from '../types/IdBatiment';
 import { remplir } from './format';
+import { ui } from './interface.svelte';
 
 /** Qui parle : l'IA du joueur, ou une compagnie de la Métropole. */
 export type Voix = 'ia' | 'sellr' | 'pilote' | 'repair';
@@ -13,8 +14,9 @@ export type Voix = 'ia' | 'sellr' | 'pilote' | 'repair';
  * Une réplique, avec son numéro (« E1M3 » = étape 1, message 3) pour la retrouver dans les textes.
  * `attend` : la réplique passe d'elle-même quand le joueur a fait ce geste (D531).
  * `montre` : ce que la réplique désigne à l'écran, qui clignote tant qu'elle est affichée.
+ * `tel` : le texte sur téléphone, quand celui du PC parle d'un endroit de l'écran qui n'y existe pas.
  */
-export type Replique = { code: string; voix: Voix; texte: string; attend?: string; montre?: string };
+export type Replique = { code: string; voix: Voix; texte: string; attend?: string; montre?: string; tel?: string };
 
 /** Étapes de la prise en main : les mêmes nombres que dans le moteur (`etat.rs`, `TUTO_*`). */
 export const TUTO = {
@@ -65,12 +67,25 @@ export function suivreTutoriel(etape: number, valeurs: Record<string, string | n
   if (premiereFois && etape >= TUTO.LIBRE) return;
   const scene = scenes[String(etape)] ?? [];
   // Le joueur vient de faire ce qu'on lui demandait : la nouvelle scène remplace l'ancienne.
-  visio.file = scene.map((r) => ({ ...r, texte: remplir(r.texte, valeurs) }));
+  visio.file = scene.map((r) => ({ ...r, texte: remplir(ui.etroit && r.tel ? r.tel : r.texte, valeurs) }));
+  // Page rechargée en pleine scène : on reprend à la réplique où le joueur en était (D532).
+  const [etapeLue, dejaLues] = (sessionStorage.getItem(CLE_LECTURE) ?? '').split(':').map(Number);
+  lues = premiereFois && etapeLue === etape ? Math.min(dejaLues || 0, Math.max(0, visio.file.length - 1)) : 0;
+  visio.file.splice(0, lues);
+  noterLecture();
+}
+
+const CLE_LECTURE = 'fondation.visio';
+/** Nombre de répliques déjà passées dans la scène en cours. */
+let lues = 0;
+function noterLecture(): void {
+  sessionStorage.setItem(CLE_LECTURE, `${visio.etape}:${lues}`);
 }
 
 /** Passe à la réplique suivante. */
 export function repliqueSuivante(): void {
-  visio.file.shift();
+  if (visio.file.shift() !== undefined) lues += 1;
+  noterLecture();
 }
 
 /** Le geste que la réplique affichée attend du joueur (null : aucun). */
@@ -141,9 +156,13 @@ export function batimentCache(etape: number): IdBatiment | null {
 }
 
 /** Pendant la prise en main, ce que dit la fiche d'un bâtiment à la place de son état (null : rien de spécial). */
-export function statutDebut(etape: number, batiment: IdBatiment): string | null {
-  if (batiment === 'commandement' && etape <= TUTO.REBRANCHER_COMMANDEMENT) return t.commandement.eteint;
-  if (batiment === 'centrale') return etape <= TUTO.ALLUMER_CENTRALE ? t.centrale.arret : t.centrale.marche;
+export function statutDebut(etape: number, batiment: IdBatiment): { texte: string; ok: boolean } | null {
+  if (batiment === 'commandement' && etape <= TUTO.REBRANCHER_COMMANDEMENT) {
+    return { texte: t.commandement.eteint, ok: false };
+  }
+  if (batiment === 'centrale') {
+    return etape <= TUTO.ALLUMER_CENTRALE ? { texte: t.centrale.arret, ok: false } : { texte: t.centrale.marche, ok: true };
+  }
   return null;
 }
 
@@ -176,4 +195,5 @@ export function actionDebut(etape: number, batiment: IdBatiment): { action: Acti
 export function oublierVisio(): void {
   visio.file = [];
   visio.etape = null;
+  lues = 0;
 }

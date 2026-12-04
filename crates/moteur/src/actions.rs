@@ -251,9 +251,11 @@ pub fn peut_ameliorer(
         return Err(Refus::NiveauMax);
     }
     let mut cout = cout_amelioration(d, batiment, actuel.niveau + 1).ok_or(Refus::NiveauMax)?;
-    // Prise en main : le premier coup de neuf se fait « sans trop d'effort », sans TX (D530).
+    // Prise en main : le premier coup de neuf se fait « sans trop d'effort », sans TX (D530) et
+    // sans recharge : rien ne fait attendre le joueur pendant le chapitre (D532).
     if etat.tutoriel < TUTO_LIBRE && actuel.niveau == 0 {
         cout.tx = 0;
+        cout.recharge_s = 0;
     }
     if maintenant < actuel.fin_recharge {
         return Err(Refus::RechargeEnCours);
@@ -1391,6 +1393,8 @@ mod tests {
         // (100 annoncés, 20 de taxe, 20 de course).
         jouer(&mut etat, &retaper, 5012).unwrap();
         assert_eq!(etat.niveau(IdBatiment::Entrepot), 1);
+        // Pas de recharge : elle se termine à l'instant même.
+        assert_eq!(etat.batiments[&IdBatiment::Entrepot].fin_recharge, 5012);
         assert_eq!(etat.tx, 60);
         assert_eq!(etat.tutoriel, TUTO_REGLER_CHARGE);
         let charge = Action::ReglerPuissance {

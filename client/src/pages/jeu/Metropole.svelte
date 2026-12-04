@@ -11,7 +11,7 @@
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import { ui } from '../../lib/interface.svelte';
-  import { pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
+  import { attente, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Article } from '../../types/Article';
   import type { VueBase } from '../../types/VueBase';
@@ -55,6 +55,8 @@
   // Tant que le premier chapitre n'est pas fini, Sellr n'a qu'une offre : le minerai brut (D529).
   const etape = $derived(vue.etat.tutoriel);
   const viser = $derived((etape === TUTO.VENDRE_MINERAI || etape === TUTO.REVENDRE) && pret());
+  // Sur téléphone, le chemin du retour à la base passe par ces liens : ils clignotent quand l'IA le demande.
+  const retourBase = $derived(ui.etroit && attente() === 'base');
   const viserRepair = $derived(etape === TUTO.COMMANDER_REPAIR && pret());
   // Repair : répare les dégâts généraux de la base ; le détail s'ouvre dans le visiophone (D531).
   const repair = catalogue.metropole.repair;
@@ -115,9 +117,9 @@
       <img src={IMAGES.metropole} alt="" />
       <div class="ombre"></div>
       <div class="dessus">
-        <!-- Pas de retour vers l'avant-poste pendant la prise en main : on y revient par BASE. -->
-        {#if etape >= TUTO.LIBRE}
-          <Lien vers={CHEMIN_RESUME} classe="retour">
+        <!-- Sur PC, pas de retour vers l'avant-poste pendant la prise en main : on y revient par BASE. -->
+        {#if etape >= TUTO.LIBRE || ui.etroit}
+          <Lien vers={CHEMIN_RESUME} classe={retourBase ? 'retour clignote' : 'retour'}>
             <Icone trace={SIGNES.gauche} taille={14} />
             {t.retour_base}
           </Lien>
@@ -177,7 +179,7 @@
 {:else}
   <div class="compagnie" style:--vif={enseigne.vif} style:--fond={enseigne.fond} style:--encre={enseigne.encre}>
     <header class="bandeau">
-      <Lien vers={CHEMIN_METROPOLE} classe={viserRepair && enseigne.id !== 'repair' ? 'retour clignote' : 'retour'}>
+      <Lien vers={CHEMIN_METROPOLE} classe={(viserRepair && enseigne.id !== 'repair') || retourBase ? 'retour clignote' : 'retour'}>
         <Icone trace={SIGNES.gauche} taille={14} />
         {t.retour_rue}
       </Lien>

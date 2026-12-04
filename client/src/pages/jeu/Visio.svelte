@@ -75,6 +75,23 @@
     if (ok) ui.offre = null;
   }
 
+  // « Passer la prise en main » saute tout le chapitre : on demande confirmation (D532).
+  let passerSur = $state(false);
+  $effect(() => {
+    void replique?.code;
+    passerSur = false;
+  });
+  function passer() {
+    if (!passerSur) {
+      passerSur = true;
+      // Sans second clic, la demande s'annule d'elle-même.
+      setTimeout(() => (passerSur = false), 5000);
+      return;
+    }
+    passerSur = false;
+    void agir({ type: 'passer_tutoriel' }, t.passe);
+  }
+
   async function transferer() {
     if (await agir({ type: 'transferer_ia' })) selectionner(null);
   }
@@ -143,8 +160,8 @@
             </button>
           {:else if etape < TUTO.LIBRE}
             <!-- Une consigne : elle passe d'elle-même quand le joueur a fait le geste. -->
-            <button class="passer" disabled={jeu.occupe} onclick={() => void agir({ type: 'passer_tutoriel' }, t.passe)}>
-              {t.passer}
+            <button class="passer" class:sur={passerSur} disabled={jeu.occupe} onclick={passer}>
+              {passerSur ? t.passer_sur : t.passer}
             </button>
           {/if}
         </div>
@@ -463,6 +480,9 @@
     text-decoration: underline;
     text-underline-offset: 3px;
     cursor: pointer;
+  }
+  .passer.sur {
+    color: #ffcf7a;
   }
   .passer:hover {
     color: #c9dbef;

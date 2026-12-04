@@ -82,9 +82,9 @@
               {ouvert.nom}
               <span class="niv">{remplir(t.niv, { n: ouvert.niveau })}</span>
             </h2>
-            <p class="statut" style:color={eteint ? TEINTES.attention.texte : teinte.texte}>
-              <span class="point" style:background={eteint ? TEINTES.attention.point : teinte.point}></span>
-              {eteint ?? ouvert.texte}
+            <p class="statut" style:color={eteint ? (eteint.ok ? '#5fe0a0' : TEINTES.attention.texte) : teinte.texte}>
+              <span class="point" style:background={eteint ? (eteint.ok ? '#5fe0a0' : TEINTES.attention.point) : teinte.point}></span>
+              {eteint?.texte ?? ouvert.texte}
             </p>
           {:else}
             <p class="famille">{remplir(t.base_sur, { planete: planetes[jeu.planete] ?? jeu.planete })}</p>

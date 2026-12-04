@@ -1793,3 +1793,10 @@ Commandement » ; **plus d'état par bâtiment** pendant le chapitre mais des **
 1,12 TX) puis l'équipe de maintenance (3 robots retirés de la Foreuse, bouton « Réparer la base ») font baisser ; vaisseaux **sans délai
 réel** (« en cours… », arrivée dictée par le scénario) ; charge de la Centrale à 50 %, un seul cran vers 75 %. 21 étapes. Détail et
 choix provisoires : docs/SCENARIO-DEBUT.md.
+
+**D532 · 04/12/2026 · Prise en main : finitions après relecture** : variantes de répliques **pour téléphone** ; l'IA **explique les
+chiffres de la barre du haut** (Watt, Dégâts, TX), qui clignotent quand elle en parle ; pilote de Sellr ramené à 3 répliques ;
+**deuxième vente** accompagnée (Sellr confirme, le pilote paie, l'IA annonce le minerai retrouvé) ; « Passer la prise en main » demande
+**confirmation** ; le visiophone **reprend où on en était** après un rechargement ; **plus de recharge** après Retaper pendant le
+chapitre ; le retrait des robots de la Foreuse est mieux justifié (E13M2). Joué en entier sur PC et sur téléphone. La fin du chapitre
+n'est pas retouchée : une suite est prévue. Détail : docs/SCENARIO-DEBUT.md.

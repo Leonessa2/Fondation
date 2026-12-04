@@ -839,7 +839,8 @@
           {
             "code": "E2M3",
             "voix": "ia",
-            "texte": "La Centrale repart : nos premiers MW !"
+            "texte": "La Centrale repart : nos premiers MW ! Tu les vois en haut de l’écran : Watt, ce que la base consomme sur ce que la Centrale produit.",
+            "montre": "watt"
           },
           {
             "code": "E2M4",
@@ -856,7 +857,8 @@
           {
             "code": "E3M2",
             "voix": "ia",
-            "texte": "Premier constat : la base entière est à 99 % de dommages."
+            "texte": "Premier constat : la base entière est à 99 % de dommages. Le chiffre vient de s’afficher en haut de l’écran : Dégâts.",
+            "montre": "degats"
           },
           {
             "code": "E3M3",
@@ -900,7 +902,8 @@
           {
             "code": "E4M3",
             "voix": "ia",
-            "texte": "Mais on n’a pas d’autre choix. Passe commande à la Métropole pour qu’ils viennent le chercher : clique sur MÉTRO."
+            "texte": "Mais on n’a pas d’autre choix. Passe commande à la Métropole pour qu’ils viennent le chercher : clique sur MÉTRO.",
+            "tel": "Mais on n’a pas d’autre choix. Passe commande à la Métropole pour qu’ils viennent le chercher : touche MÉTRO, en haut de l’écran."
           }
         ],
         "7": [
@@ -932,12 +935,14 @@
             "code": "E6M2",
             "voix": "ia",
             "texte": "Regarde juste en dessous de moi : la ligne jaune « Sellr · en cours… », c’est le suivi de leur cargo. Chaque vaisseau attendu s’affichera là.",
-            "montre": "cargos"
+            "montre": "cargos",
+            "tel": "Regarde la ligne jaune « Sellr · en cours… », à côté de moi : c’est le suivi de leur cargo. Chaque vaisseau attendu s’affichera là."
           },
           {
             "code": "E7M1",
             "voix": "ia",
-            "texte": "Chaque communication est répertoriée dans ton Canal Radio : la barre qui s’allume en jaune, tout à gauche. Ouvre-le."
+            "texte": "Chaque communication est répertoriée dans ton Canal Radio : la barre qui s’allume en jaune, tout à gauche. Ouvre-le.",
+            "tel": "Chaque communication est répertoriée dans ton Canal Radio : le bouton qui clignote, en haut à gauche. Ouvre-le."
           }
         ],
         "9": [
@@ -949,59 +954,46 @@
           {
             "code": "E7M3",
             "voix": "ia",
-            "texte": "Referme maintenant le canal : clique sur la flèche, en haut du panneau."
+            "texte": "Referme maintenant le canal : clique sur la flèche, en haut du panneau.",
+            "tel": "Referme maintenant le canal : touche la croix, en haut du panneau."
           }
         ],
         "10": [
           {
             "code": "E8M1",
             "voix": "pilote",
-            "texte": "Woaw, sacré bousier… C’est un miracle qu’on soit arrivés à se poser sur ce tas de merde."
+            "texte": "Woaw, sacré bousier… C’est un miracle qu’on soit arrivés à se poser sur ce tas de merde. Allez, chargez la commande, les mecs !"
           },
           {
             "code": "E8M2",
             "voix": "pilote",
-            "texte": "Allez, chargez la commande, les mecs ! Bon, parlons des choses qui fâchent."
+            "texte": "Bon, parlons des choses qui fâchent. Suis navré, mais c’est pas de la super qualité, ce que vous nous donnez là : j’vais pas pouvoir vous le prendre au bon prix. Et le cours du minerai a diminué de {cours} % entre-temps, ce qui n’arrange pas vos affaires."
           },
           {
             "code": "E8M3",
             "voix": "pilote",
-            "texte": "Suis navré, mais c’est pas de la super qualité, ce que vous nous donnez là. J’vais pas pouvoir vous le prendre au bon prix."
+            "texte": "Vous n’avez pas souscrit de contrat avec nous, donc il faudra payer la course : moins {course} TX. Et évidemment les {pct} % de taxes de l’Imperium. Voilà vos {net} TX crédités ! En vous remerciant.",
+            "montre": "tx"
           },
           {
             "code": "E8M4",
-            "voix": "pilote",
-            "texte": "Le cours du minerai a diminué de {cours} % entre-temps, aussi. Ce qui n’arrange pas vos affaires."
-          },
-          {
-            "code": "E8M5",
-            "voix": "pilote",
-            "texte": "Vous n’avez pas souscrit de contrat avec nous, donc il faudra payer la course : ça fera moins {course} TX pour le transport."
-          },
-          {
-            "code": "E8M6",
-            "voix": "pilote",
-            "texte": "Et évidemment les {pct} % de taxes de l’Imperium. Donc voilà vos {net} TX crédités ! En vous remerciant."
-          },
-          {
-            "code": "E8M7",
             "voix": "ia",
             "texte": "Et après, c’est nous les voyous…"
           },
           {
-            "code": "E8M8",
+            "code": "E8M5",
             "voix": "ia",
             "texte": "Tout juste de quoi payer les services de Repair. On ne peut pas faire autrement : va à la Métropole et entre chez Repair.",
             "attend": "compagnie:repair"
           },
           {
-            "code": "E8M9",
+            "code": "E8M6",
             "voix": "ia",
             "texte": "Ouvre l’offre Remise en état.",
             "attend": "offre"
           },
           {
-            "code": "E8M10",
+            "code": "E8M7",
             "voix": "ia",
             "texte": "Tout ce qu’on a va y passer. Valide la commande."
           }
@@ -1021,7 +1013,8 @@
             "code": "E9M3",
             "voix": "ia",
             "texte": "Clique sur BASE, tout à gauche, pour revenir à l’avant-poste.",
-            "attend": "base"
+            "attend": "base",
+            "tel": "Reviens à l’avant-poste : touche Port-Sélène, puis Base, en haut de l’écran."
           },
           {
             "code": "E9M4",
@@ -1058,7 +1051,8 @@
           {
             "code": "E11M3",
             "voix": "ia",
-            "texte": "Ils sont dans la barre rapide de l’Entrepôt, en bas. Clique dessus pour les assigner à la Foreuse, tous les trois."
+            "texte": "Ils sont dans la barre rapide de l’Entrepôt, en bas. Clique dessus pour les assigner à la Foreuse, tous les trois.",
+            "tel": "Ils sont dans la barre rapide, sous la Foreuse. Touche-les pour les assigner, tous les trois."
           }
         ],
         "14": [
@@ -1070,12 +1064,13 @@
           {
             "code": "E13M1",
             "voix": "repair",
-            "texte": "Voilà, on a ramené les dégâts de votre base à {degats} %. Le chantier est plus important que ce qui était décrit : on a réparé à la hauteur des crédits que vous avez payés."
+            "texte": "Voilà, on a ramené les dégâts de votre base à {degats} %. Le chantier est plus important que ce qui était décrit : on a réparé à la hauteur des crédits que vous avez payés.",
+            "montre": "degats"
           },
           {
             "code": "E13M2",
             "voix": "ia",
-            "texte": "Si on veut remettre sur pied l’ensemble de la colonie, il va falloir réaffecter les robots d’entretien à l’équipe de maintenance. Retire-les d’abord de la Foreuse : clique sur chacun d’eux."
+            "texte": "Repair ne reviendra pas gratuitement, et ces robots viennent de prouver qu’ils fonctionnent. Si on veut remettre sur pied l’ensemble de la colonie, ils seront plus utiles à l’équipe de maintenance : c’est leur vrai métier. Retire-les d’abord de la Foreuse : clique sur chacun d’eux."
           }
         ],
         "15": [
@@ -1096,11 +1091,16 @@
           {
             "code": "E14M1",
             "voix": "ia",
+            "texte": "Pendant que les robots s’activent, j’ai fini d’indexer un recoin de l’Entrepôt : {quantite2} de minerai brut de plus."
+          },
+          {
+            "code": "E14M2",
+            "voix": "ia",
             "texte": "Ça tombe bien : la partie d’Entrepôt qu’on a d’utilisable est pleine. Vends-la à ces escrocs de Sellr.",
             "attend": "compagnie:sellr"
           },
           {
-            "code": "E14M2",
+            "code": "E14M3",
             "voix": "ia",
             "texte": "Ouvre l’offre Minerai brut et vends."
           }
@@ -1108,18 +1108,30 @@
         "18": [
           {
             "code": "E15M1",
-            "voix": "ia",
-            "texte": "Il faut qu’on réhabilite petit à petit chaque partie des bâtiments. Vois ce que tu peux rénover sans trop d’effort."
+            "voix": "sellr",
+            "texte": "Commande bien reçue. Notre cargo repart vers votre base ; paiement au chargement, comme d’habitude."
           },
           {
             "code": "E15M2",
             "voix": "ia",
-            "texte": "Ouvre un bâtiment et clique sur Retaper, en bas à droite de sa bannière. Le détail s’affichera ici, comme toujours."
+            "texte": "En attendant leur cargo : il faut qu’on réhabilite petit à petit chaque partie des bâtiments. Vois ce que tu peux rénover sans trop d’effort."
+          },
+          {
+            "code": "E15M3",
+            "voix": "ia",
+            "texte": "Ouvre un bâtiment et clique sur Retaper, en bas à droite de sa bannière. Le détail s’affichera ici, comme toujours.",
+            "tel": "Ouvre un bâtiment et touche Retaper. Le détail s’affichera ici, comme toujours."
           }
         ],
         "19": [
           {
             "code": "E16M1",
+            "voix": "pilote",
+            "texte": "Re-salut, le bousier. Le cours n’a pas bougé, cette fois : {net2} TX crédités, taxe et course déduites. À la prochaine !",
+            "montre": "tx"
+          },
+          {
+            "code": "E16M2",
             "voix": "ia",
             "texte": "J’ai calculé : nous allons avoir besoin d’allouer plus de puissance à nos infrastructures. Va à la Centrale et monte sa charge."
           }
@@ -1128,7 +1140,8 @@
           {
             "code": "E17M1",
             "voix": "ia",
-            "texte": "Qui dit plus de puissance dit plus grosse consommation. Notre stock de combustible ne devrait nous faire tenir que quelques jours : on doit sortir trouver de quoi s’alimenter, rapidement."
+            "texte": "Regarde le Watt, en haut de l’écran : la Centrale produit davantage. Mais qui dit plus de puissance dit plus grosse consommation. Notre stock de combustible ne devrait nous faire tenir que quelques jours : on doit sortir trouver de quoi s’alimenter, rapidement.",
+            "montre": "watt"
           },
           {
             "code": "E17M2",
@@ -1198,7 +1211,8 @@
         "fermer": "Fermer",
         "moins": "Moins",
         "plus": "Plus"
-      }
+      },
+      "passer_sur": "Confirmer : sauter toute la prise en main"
     }
   },
   "introuvable": {
