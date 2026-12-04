@@ -13,7 +13,7 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 | Base et vue Lieu | D18, D22, D26, D27, D30, D33, D36, D38, D46, D62, D64, D65, D69 |
 | Combat, raids, interception | D14, D25, D31, D32, D35, D37, D40, D43, D52, D60, D61 |
 | Flottes, déplacements, saut | D18, D28, D29, D40, D51 à D59, D67, D117, D123 à D126, D150, D153 |
-| Cartes des planètes (conversation Cartes) | D117 à D122, D124, D125, D150 à D219 |
+| Cartes des planètes (conversation Cartes) | D117 à D122, D124, D125, D150 à D220 |
 | Politique (Capitale, Ligues) | D23, D24 |
 | Interface (PC et mobile) | D17, D20, D46, D48 (en pause), D50, D51, D57, D65 à D68, D70, D71, D83 à D122, D128 à D149, D400 et suivantes |
 | Joueurs, bots, inactifs | D15, D41, D42, D44 |
@@ -1376,6 +1376,10 @@ titre, mots des saisons et couleur des ruches lus dans planet.py) ; la planche d
 sous Teide (x = 6 080 ; y = 1 080 et 2 160). Vues dans le visionneur sans erreur. **Publiées le 03/12 à 16 h 45 (go de Jonathan, version 1796312707-ee79)** : 288 images envoyées au canevas,
 adresses dans `atelier/assets_<planète>_v3.json`. Validées par Jonathan le 03/12 à 17 h 05 : Aliare et Celean v3 sont figées (comme Teide, D212).
 
+**D220 · 04/12/2026 · Zoom K42 net aussi pendant la marée** (demande de Jonathan, 03/12 17 h 06) : tuiles K42 des 8 états (4 saisons × marée oui / non)
+pour Teide, Aliare et Celean ; 384 tuiles de plus, publiées le 04/12 à 6 h 31 (go de Jonathan, version 1796362265-6d80). Les planches ne changent pas
+autrement : elles prenaient déjà la tuile de l'état affiché quand elle existe.
+
 **D300 · 03/12/2026 · Cahier des charges des bâtiments de Jonathan transformé en fiches chiffrées** (docs/GAMEPLAY-BATIMENTS.md →
 BIBLE §5.4 et §8.7). Toutes les valeurs sont des **premières propositions** : on les règle au banc d'essai, puis en jeu.
 
@@ -1692,6 +1696,25 @@ Métropole sont aux couleurs de chaque compagnie, sans photo.
 9) Résumé : trois barres (Centrale, Entrepôt, Rendement) ; l'avancement d'une recharge est estimé à partir du plus long temps restant vu.
 10) Les slogans des compagnies sont adaptés à ce que chacune vend en J2 ; les textes gardent le tutoiement.
 
+**D524 · 03/12/2026 · Retour de Jonathan sur les écrans de J2 : début de partie scénarisé, plus de GPU, « retaper » au lieu d'« améliorer ».**
+Détail complet dans **docs/SCENARIO-DEBUT.md** (incomplet, Jonathan continue). À coder, rien n'est fait :
+1) Les boutons des vues vont **en haut** du rail. 2) Départ avec **Commandement, Centrale, Entrepôt** seulement, dont deux à l'arrêt ; les
+autres bâtiments se « reconnectent » au fil du scénario (remplace « tous les bâtiments posés au niveau 0 » de D317 pour le début).
+3) **Plus de GPU, seul le CPU existe** (remplace la règle des baies de calcul de D312 et suivantes) ; un robot est posé d'office dans le
+Commandement. 4) La barre de l'Entrepôt ne montre que les objets utilisables dans le bâtiment ouvert, sans compte, sans tonnage, sans
+filtre (remplace D403 sur ce point). 5) **Minimap / visiophone** qui reste en place d'une page à l'autre, où parlent l'IA et les
+compagnies ; **notifications** à droite avec décompte. 6) Ventes et achats **livrés par cargo** avec délai, course et taxe de 20 % ;
+les **Quais** fixent le nombre de commandes en cours (3 au départ) et la taille des vaisseaux qui se posent. 7) Compagnie **Repair** qui
+remonte l'état de la base ; **équipe de maintenance** de robots d'entretien dans le Commandement. 8) On ne dit plus « améliorer » mais
+**retaper / remettre en état** (même mécanique de niveaux). 9) Une commande de test pour **accélérer le temps** sur la session de Jonathan (serveur de test et son compte seulement).
+
+**D525 · 03/12/2026 · Début de partie : dix précisions de Jonathan** (liste dans docs/SCENARIO-DEBUT.md, « Précisions »). L'essentiel :
+Commandement et Centrale à l'arrêt au départ ; l'IA est l'IA personnelle du joueur ; le CPU limite les robots (1 CPU par robot au
+travail) ; robots d'entretien = robots très faibles du tutoriel, pas des ROBX, qui disparaissent ensuite ; cargo instantané pendant la
+prise en main puis 1 à 2 min selon la distance, pour les ventes comme pour les achats ; contrat Sellr = abonnement sans frais de course ;
+taxe de 20 % sur toutes les ventes ; départ à 0 TX, 300 de minerai brut, un peu de charbon, 3 robots d'entretien ; commande de test =
+vitesse du temps ×1, ×5, ×10.
+
 **D270 · 03/12/2026 · Jademe : la jungle est abandonnée** (« toujours aussi laide », Jonathan, 17 h 11) ; essai d'une planète de fleurs
 avec Essaim **brun** (planche maquettes/cartes_concepts/v3/biomes/…, non retenue : « pas convaincu »).
 
@@ -1709,3 +1732,12 @@ non retenu, mais l'Essaim brun chocolat est gardé.
 versants verts, bosquets et arbres isolés, fleurs des champs au zoom, oasis (mare, palmiers, halo de sable, décor seulement), lacs clairs,
 Essaim **brun chocolat**. Remplace D262. Essais : cartes_concepts/v3/jademe_prairie_essai2.jpg (version retenue).
 Naesepe : la graine 5201 donnait 65 départs par Métropole (au lieu de 68) : graine 5202 essayée.
+
+**D272 · 04/12/2026 · Les six planètes ont leurs aperçus complets** : graines définitives Jademe 5103, Naesepe 5202, Méride 5305,
+Thalys 5401, Veyra 5505, Ossane 5601 (planet.py). 204 départs partout sauf Méride (201 : 67 par Métropole, le crible n'en trouve pas plus
+avec cette structure ; écart jugé négligeable). Détour maximal entre bases voisines : Thalys ×3,4, Ossane ×3,9 (comme Aliare ×3,4, D216 ;
+à revoir si Jonathan le juge gênant). Rien de publié.
+
+**D273 · 04/12/2026 · Méride à 201 départs : validé par Jonathan. Ossane ×3,9 : sans effet pour les joueurs** : vérifié saison par saison,
+les seuls trajets voisins rallongés de plus de ×3 sur Ossane vont **d'une ruche à ses voisins** (une ruche et un emplacement endormi du coin
+infesté), et seulement **au printemps** (fourrés). Entre deux bases de joueurs, le pire détour est ×2,85. Rien à corriger.

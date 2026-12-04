@@ -67,7 +67,12 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [ ] Cartes v3 : passe qualité n° 5 (dunes, basalte) — essai montré, tuiles à recalculer et republier après le go (D211)
 - [ ] Cartes v3 : Vue Planète PC et mobile sur Teide v3 (4 800 × 3 000 u)
 - [~] Cartes v3 : Aliare et Celean (un biome très marqué chacune)
+- [x] Cartes v3 : tuiles K42 avec marée — les trois planètes publiées le 04/12 (D220)
 - [x] Cartes v3 : outil commun à toutes les planètes, Teide figée telle que publiée (D212, D213)
+- [x] Cartes v3, six autres planètes : couleurs comparées, un Essaim par race, une structure par planète (D260 à D271)
+- [x] Cartes v3 : Jademe (planète verte, prairies et oasis) et Naesepe (soufre et acide), aperçus complets
+- [x] Cartes v3 : Méride (magma), Thalys (cristaux), Veyra (sel / crépuscule / nuit), Ossane (lune grise), aperçus complets
+- [ ] Cartes v3 des six planètes : avis de Jonathan, puis tuiles K42 et planches d'atelier (après go)
 - [~] Celean v3 : aperçu complet fait (D214, D217) ; tuiles K42 et planche d'atelier publiées et validées le 03/12 (D219)
 - [~] Aliare v3 : nouvelle planète (graine 4112) et aperçu complet faits (D215, D216) ; tuiles K42 et planche d'atelier publiées et validées le 03/12 (D219)
 - [x] En-tête façon navigateur, Favoris, notifications minimalistes, BlackMarket en annuaire (D101 à D105, v3.27–3.29)
@@ -125,6 +130,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [~] Mise en ligne automatique (GitHub Actions → Coolify) sur un sous-domaine de test — demandée au projet « Serveur & domaines » (MESSAGE LaPoste du 03/12, 16 h 45)
 - [ ] **J1 fini quand** : l'adresse de test affiche l'accueil et on peut s'inscrire, recevoir le mail, confirmer, se connecter, se déconnecter
 - [~] J2 — la base (bâtiments au niv 0, Centrale, production, Entrepôt, Métropole) — **codée et jouée en local le 03/12** (D517 à D521) : 14 bâtiments, Centrale complète (lignes, outils, combustible, réglage, usure, réparation), Foreuse → Raffinerie → Fonderie → Façonneuse, Recycleur, Entrepôt au poids, Métropole (achats et ventes immédiats), classement, « Premiers pas », PC et téléphone. **Écrans refaits sur la maquette le 03/12 au soir (D522, D523)**, à voir par Jonathan. Reste : la voir en ligne (adresse de test) ; chiffres provisoires à régler par le Gameplay (Q-K7)
+- [ ] J2 bis — début de partie scénarisé (retour de Jonathan du 03/12, D524, docs/SCENARIO-DEBUT.md) : départ à 3 bâtiments, plus de GPU, minimap / visiophone avec l'IA, ventes livrées par cargo et Quais, Repair, « retaper » au lieu d'« améliorer », boutons des vues en haut
 - [ ] J3 — carte de Teide v3, Buggy, déplacements, Essaim
 - [ ] J4 — ouverture aux amis (adresse définitive, sauvegardes, classement, page d'état)
 - [ ] Sauvegarde automatique de la base

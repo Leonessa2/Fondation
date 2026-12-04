@@ -161,7 +161,9 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    /* En haut du rail (retour de Jonathan, D524), pas au milieu. */
+    justify-content: flex-start;
+    padding-top: 12px;
     gap: 10px;
   }
   .vues :global(.vue) {

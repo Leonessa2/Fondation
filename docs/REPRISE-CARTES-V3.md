@@ -4,6 +4,29 @@ _Écrit le 03/12/2026 à 13 h 30, à la demande de Jonathan (« on va faire ça 
 À lire après REPRISE.md et docs/ORGANISATION.md. Décisions : DECISIONS.md, D150 à D218 (cette conversation continue à D219, jusqu'à D259 ; la plage D300–D399
 appartient à la conversation Gameplay). Mode d'emploi détaillé de l'outil : maquettes/outils/carte/v3/LISEZMOI.md.
 
+## 000. Mise à jour du 04/12/2026, 6 h 31 (D220) — tuiles K42 avec marée PUBLIÉES
+- Les trois planches (Teide, Aliare, Celean) ont maintenant le zoom K42 net **aussi avec la marée** : 384 tuiles envoyées (128 par planète),
+  adresses vérifiées une à une par empreinte (`atelier/ids_maree_k42.txt`), ajoutées dans `k42` de `atelier/assets_<planète>_v3.json`.
+  Version du canevas : **1796362265-6d80** (publiée sur 1796318699-1158, publiée entre-temps par une autre conversation ; les trois planches en ligne
+  étaient identiques aux nôtres). Seule la liste des images a changé dans les planches ; anciennes versions : `maquettes/atelier/project/_corbeille/avant_maree_k42_0412`.
+- Tuiles sur le PC : `cartes_concepts/v3/tuiles/<planète>_k42_<saison>_1.zip` (Teide : `k42_<saison>_1.zip`).
+- **À vérifier à l'écran par Jonathan** : marée activée, zoom jusqu'à K42, sur les trois planètes (PC et mobile).
+- Prochaines étapes (pas commencées) : Vue Planète PC / mobile sur les cartes v3 ; dangers sur la grande carte ; règle sol-air D150 ; Q-C10, Q-C13, Q-C16, D216.
+
+## 00. Mise à jour du 03/12/2026, 21 h — tuiles K42 AVEC marée (en cours, rien de publié)
+- Jonathan a validé Aliare et Celean à 17 h 05 puis demandé les tuiles K42 avec marée (états `<saison>_1`), pour les trois planètes.
+- **Aliare et Celean : faites** (128 tuiles chacune), sauvegardées sur le PC : `cartes_concepts/v3/tuiles/<planète>_k42_<saison>_1.zip`.
+- **Teide : finie le 04/12 à 5 h 55** (`tuiles/k42_<saison>_1.zip`, même nommage que ses tuiles sans marée ; les zip partiels sont dans `tuiles/_corbeille`).
+  Ancienne note : interrompue à 106 tuiles sur 128 le 03/12 (Jonathan a dû éteindre). À reprendre : remettre l'outil (§3), puis
+  `python3 tiles5.py 0,1 ete_1 printemps_1 automne_1 hiver_1` et en même temps `… 2,3 …` (environ 1 h 30 si tout est à refaire ; tiles5.py reprend
+  là où il s'est arrêté si les tuiles sont encore dans l'espace en ligne).
+  Les tuiles de Teide déjà faites sont aussi sur le PC : `tuiles/teide_k42_maree_partiel_a.zip` (été, printemps) et `_b.zip` (automne, hiver) ;
+  les dézipper dans `out5/k42/` de l'espace en ligne avant de relancer tiles5.py, qui ne fera que les manquantes.
+- Ensuite, **après le go de Jonathan** : envoyer les 384 tuiles (128 × 3) au canevas, ajouter les états `<saison>_1` dans `k42` de
+  `atelier/assets_<planète>_v3.json` (Teide : `assets_teide_v3.json`, puis `build5.py` ; Aliare / Celean : `build6.py`), republier les trois planches
+  (mode patch, relire la version du canevas avant : 1796312707-ee79 au 03/12 16 h 45). Méthode d'association adresse ↔ tuile par empreinte : voir
+  `atelier/ids_aliare_celean.txt` (identifiant + 8 premiers caractères du sha256).
+
 ## 0. Mise à jour du 03/12/2026, 16 h 45 (D219) — Aliare et Celean publiées
 - **Publié** (go de Jonathan, 16 h 35) dans l'atelier : planches « Carte d'Aliare v3 » et « Carte de Celean v3 », sous Teide (x = 6 080 ; y = 1 080 et 2 160).
   Version du canevas : **1796312707-ee79**. 288 images envoyées ; adresses dans `maquettes/outils/carte/v3/atelier/assets_<planète>_v3.json`

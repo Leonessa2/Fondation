@@ -31,7 +31,20 @@
   );
   const categories = $derived(ORDRE.filter((categorie) => objets.some((o) => o.fiche.categorie === categorie)));
   const actif = $derived(filtre !== null && categories.includes(filtre) ? filtre : null);
-  const visibles = $derived(actif === null ? objets : objets.filter((o) => o.fiche.categorie === actif));
+  /** Vrai si l'objet se pose dans le bâtiment ouvert. */
+  function compatible(categorie: string): boolean {
+    return batiment !== null && destination(categorie) === batiment;
+  }
+  // La barre du bas ne propose que ce qui sert dans le bâtiment ouvert (D524) ; sur le résumé de
+  // la base et dans l'Entrepôt lui-même, on voit tout.
+  const limiter = $derived(!grand && batiment !== null && batiment !== 'entrepot');
+  const visibles = $derived(
+    limiter
+      ? objets.filter((o) => compatible(o.fiche.categorie))
+      : actif === null
+        ? objets
+        : objets.filter((o) => o.fiche.categorie === actif),
+  );
   const b = $derived(vue.bilan);
 
   /** Quantité en très court sur la tuile : « ×3 », « 850 », « 1,2k », « 12k ». */
@@ -47,10 +60,6 @@
     return trouve ? Number(trouve[1]) : null;
   }
 
-  /** Vrai si l'objet se pose dans le bâtiment ouvert. */
-  function compatible(categorie: string): boolean {
-    return batiment !== null && destination(categorie) === batiment;
-  }
   const trier = $derived(batiment !== null && batiment !== 'entrepot');
 </script>
 
@@ -58,12 +67,16 @@
   <div class="tete">
     <h3>
       {t.titre}
-      <span class="compte">· {objets.length === 1 ? t.un_objet : remplir(t.objets, { n: objets.length })}</span>
+      {#if grand}
+        <span class="compte">· {objets.length === 1 ? t.un_objet : remplir(t.objets, { n: objets.length })}</span>
+      {/if}
     </h3>
-    <p class="poids" class:ba={b.entrepot_bloque} class:wa={!b.entrepot_bloque && b.entrepot_surcharge_pct > 0}>
-      {nombre(b.entrepot_kg / 1000, 1)} / {nombre(b.entrepot_capacite_kg / 1000, 1)} t
-    </p>
-    {#if categories.length > 1}
+    {#if grand}
+      <p class="poids" class:ba={b.entrepot_bloque} class:wa={!b.entrepot_bloque && b.entrepot_surcharge_pct > 0}>
+        {nombre(b.entrepot_kg / 1000, 1)} / {nombre(b.entrepot_capacite_kg / 1000, 1)} t
+      </p>
+    {/if}
+    {#if grand && categories.length > 1}
       <div class="filtres" role="group" aria-label={t.filtrer}>
         <button aria-pressed={actif === null} onclick={() => (filtre = null)}>{t.tout}</button>
         {#each categories as categorie (categorie)}
@@ -76,7 +89,7 @@
   </div>
 
   {#if visibles.length === 0}
-    <p class="note vide">{t.vide}</p>
+    <p class="note vide">{limiter && objets.length > 0 ? t.rien_ici : t.vide}</p>
   {:else}
     <div class="grille" class:deux={!grand && visibles.length > 14}>
       {#each visibles as { fiche, quantite } (fiche.id)}
@@ -125,7 +138,7 @@
     flex: none;
   }
   .dock .tete {
-    width: 196px;
+    justify-content: center;
   }
   h3 {
     font-size: 12px;

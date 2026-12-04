@@ -1,6 +1,6 @@
 # REPRISE — Cartes v3 des six autres planètes (conversation « Cartes des six autres planètes »)
 
-_Mis à jour le 03/12/2026 vers 17 h._ À lire après REPRISE.md, docs/ORGANISATION.md, docs/REPRISE-CARTES-V3.md (remise en route de l'outil).
+_Mis à jour le 04/12/2026 à 7 h 40 : les six planètes ont leurs aperçus complets._ À lire après REPRISE.md, docs/ORGANISATION.md, docs/REPRISE-CARTES-V3.md (remise en route de l'outil).
 Décisions : D260 à D269 (plage D260–D299). Rien n'est publié.
 
 ## Ce que Jonathan a demandé (03/12, 15 h 24 à 15 h 50)
@@ -11,13 +11,13 @@ Décisions : D260 à D269 (plage D260–D299). Rien n'est publié.
 ## Planète par planète
 | Planète | Biome | Essaim | Structure (planet.py `relief`) | Graine | État |
 |---|---|---|---|---|---|
-| Jademe | jungle claire et marais | jade | grand continent, mers intérieures, humide | 5103 | **aperçus faits** (cartes_concepts/v3/jademe_v3_*) ; avis de Jonathan attendu |
-| Naesepe | soufre et acide | vert-jaune | plateau criblé de petits lacs, sec | 5201 (5205 donnait 57 départs par Métropole au lieu de 68 : écartée) | chaîne en cours |
-| Méride | magma, mers de lave | rouge sang | failles nord-sud, chaînes fortes, très sec | 5302 (à recribler avec la nouvelle structure) | à faire |
-| Thalys | cristaux irisés, mers d'encre | lilas | hauts plateaux, peu de mers | 5403 (à recribler) | à faire |
-| Veyra | sel / crépuscule / nuit (dégradé est-ouest) | cuivre | bandes de mer est-ouest | 5503 (à recribler) | à faire |
-| Ossane | lune grise, mers noires | noir | terre dominante, mers rondes | 5605 (à recribler) | à faire |
-Anciens aperçus de Jademe (avant D268/D269) : cartes_concepts/v3/_corbeille/jademe_v1.
+| Jademe | **planète verte : prairies et oasis** (D271) | brun chocolat | grand continent, mers intérieures, humide | 5103 | **aperçus faits** (cartes_concepts/v3/jademe_v3_*) |
+| Naesepe | soufre et acide | vert-jaune | plateau criblé de petits lacs, sec | 5202 (5205 et 5201 donnaient 57 et 65 départs par Métropole) | **aperçus faits** (naesepe_v3_*) |
+| Méride | magma, mers de lave | rouge sang | failles nord-sud, chaînes fortes, très sec | 5305 (201 départs : 67 par Métropole) | **aperçus faits** (meride_v3_*) |
+| Thalys | cristaux irisés, mers d'encre | lilas | hauts plateaux, peu de mers | 5401 (détour max ×3,4) | **aperçus faits** |
+| Veyra | sel / crépuscule / nuit (dégradé est-ouest) | cuivre | bandes de mer est-ouest | 5505 | **aperçus faits** |
+| Ossane | lune grise, mers noires | noir | terre dominante, mers rondes | 5601 (détour max ×3,9 : à surveiller) | **aperçus faits** |
+Anciens aperçus de Jademe : cartes_concepts/v3/_corbeille/jademe_v1 (jungle sombre) et jademe_v2_jungle_claire. Essais de décor : jademe_prairie_essai2.jpg (retenu), _corbeille/jademe_fleurs_essai.jpg.
 
 ## Marche à suivre pour une planète (espace en ligne de Claude)
 1. `PLANET=<p> sh crible_p.sh g1 g2 …` → choisir la graine (note haute, départs ≥ 100, détours faibles, écart Capitale petit) ; l'écrire dans planet.py.
@@ -30,3 +30,17 @@ Anciens aperçus de Jademe (avant D268/D269) : cartes_concepts/v3/_corbeille/jad
 
 ## Pour la conversation Interface
 Fiches de Méride (magma) et de Naesepe (soufre et acide) à corriger dans la vue Espace (D269).
+
+## Reprendre (prochaine session)
+1. Remettre l'outil en ligne (docs/REPRISE-CARTES-V3.md §3), puis l'état des six planètes : dans maquettes/outils/carte/v3/etat_calcul/,
+   `cat etat_<planète>.tar.xz.part* | tar -xJf -` (empreintes : md5_etat_6.txt). **Ne pas relancer chaine.sh** : relief, emplacements et vallons
+   sont déjà calculés (graines dans planet.py).
+2. Thalys : `PLANET=thalys sh refaire.sh` (refait tout, ~35 min) puis `python3 build4.py pres carte planche vue`, copie sur le PC, montrer à Jonathan.
+3. Veyra, puis Ossane : pareil, une planète à la fois, montrer chaque planche avant de passer à la suivante.
+4. Piège : une des deux listes de refaire.sh s'arrête parfois sans message (mémoire) → relancer ses rendus manquants à la main.
+
+## Le 04/12/2026 (7 h 40)
+Thalys, Veyra et Ossane rendues à partir de l'état sauvegardé (sans recalcul du relief). Les six planètes sont en aperçu complet dans
+maquettes/cartes_concepts/v3/ (`<planète>_v3_planche.jpg` d'abord, `_saisons.html`, carte 4800, coin infesté, mucus K421 / K4210, saisons de près,
+images de base dans tuiles/). **Prochaine étape** : avis de Jonathan planète par planète ; ensuite, après son go, tuiles K42 et planches d'atelier
+(comme Aliare et Celean, voir REPRISE-CARTES-V3.md §4–5). Méride 201 départs : validé (D273). Ossane ×3,9 : seulement autour d'une ruche au printemps, rien à corriger (D273).
