@@ -1,50 +1,65 @@
 # Scénario du début de partie (prise en main)
 
-**Version en vigueur : le déroulé du 04/12/2026 après-midi (D530), codé et joué en entier en local sur PC.** Il remplace D529 (Quais
-avant l'Entrepôt, pilote de Sellr, Repair, équipe de maintenance, deuxième vente, retaper, charge de la Centrale, Spatioport). Les
-répliques sont provisoires : chacune porte un **numéro affiché dans le visiophone** (« E8M3 » = étape 8, message 3) ; pour en retoucher
-une, donner son numéro. Elles sont dans `client/src/textes/fr.json`, section `jeu.tutoriel.scenes`.
+**Version en vigueur : la troisième révision du 04/12/2026 (D531), codée et jouée en entier en local (PC ; début vérifié sur
+téléphone).** Les répliques sont provisoires : chacune porte un **numéro affiché dans le visiophone** (« E8M3 » = étape 8, message 3) ;
+pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr.json`, section `jeu.tutoriel.scenes`.
 
-## Déroulé en vigueur (D530)
-Pendant tout le chapitre, on ne voit que ce que l'IA a déjà rouvert : pas de page de l'avant-poste, pas de réglages, pas de chiffres
-(seul l'état du bâtiment s'affiche, à partir du constat « 99 % de dommages ») ; bâtiments, Métropole et ressources de la barre du haut
-apparaissent un à un. Ce que le joueur doit cliquer **clignote** (une fois que l'IA a fini de parler).
+## Règles de mise en scène (D531)
+- **Les répliques s'enchaînent quand le joueur fait le geste demandé** (entrer chez Sellr, ouvrir une offre, cliquer sur BASE…). Le
+  bouton « Suite » ne sert qu'aux répliques d'explication ; une consigne n'a pas de bouton, seulement un lien « Passer la prise en main ».
+- **Un bâtiment n'apparaît (en clignotant) qu'au message où l'IA l'annonce** : Centrale, Quai, Entrepôt, Foreuse, Spatioport ; de même
+  le bouton MÉTRO et le Canal Radio (invisible et impossible à ouvrir avant son étape).
+- **Tout s'ouvre dans le visiophone, jamais ailleurs** : Hexatag, offre de Sellr, offre de Repair, fiche « Retaper », fiches d'objets.
+- **Les boutons de remise en route** (Allumer, Rebrancher, Réactiver, Relancer, Activer) sont **à la place du bouton Retaper**, en bas à
+  droite de la bannière du bâtiment (sur téléphone : en tête du bâtiment déplié).
+- **Écran gris tant que la Centrale est éteinte** ; l'allumage fait revenir le bleu.
+- **L'état des bâtiments n'est pas affiché** pendant le chapitre (ils sont à 100 %). Seuls existent les **dégâts généraux de la base**
+  (99 % à l'arrivée), affichés dans la barre du haut à partir du constat de l'IA. Repair et l'équipe de maintenance ne réparent que ces
+  dégâts ; l'état propre à un bâtiment dépendra de la surcadence, du surstockage…
+- **Pas de vrai délai** pour les vaisseaux pendant le chapitre : la ligne sous le visiophone affiche « en cours… » et le vaisseau arrive
+  quand le scénario le dit. Pas de lien de retour vers l'avant-poste dans la Métropole : on revient par BASE.
+
+## Déroulé en vigueur (D531)
 
 | Étape | Ce que fait le joueur | Ce qui se passe | Répliques |
 |---|---|---|---|
-| 1 | Clique sur son **Hexatag**, puis sur **Transférer** dans le visiophone | L'IA s'installe dans le Commandement | E1M1 à E1M5 |
-| 2 | Ouvre la **Centrale**, clique sur **Allumer** | Zone Stockage (charbon) ; premiers MW sans entamer le stock ; le Commandement redevient opérationnel | E2M1 à E2M3 |
-| 3 | Ouvre le **Quai**, clique sur **Réactiver** | Constat : base à 99 % de dommages ; il faut des sociétés, donc un Quai. Un seul Quai fonctionne = 1 commande à la fois | E3M1 à E3M6 |
-| 4 | Ouvre l'**Entrepôt** | Minerai brut seul, cases grisées « Non répertorié » ; l'IA présente Sellr (« des voleurs ») | E4M1 à E4M3 |
-| 5 | **MÉTRO** → **Sellr** → offre Minerai brut → **Vendre** | Offre dans le visiophone : cours du jour, taxe 20 %, course, net ; quantité fixée | E5M1, E5M2 |
-| 6 | — | Sellr confirme ; décompte du cargo (1 minute) sous le visiophone | E6M1, E6M2 |
-| 7 | Ouvre le **Canal Radio** | La ligne de la commande clignote ; pas de tchat | E7M1, E7M2 |
-| 8 | Attend le cargo, puis **MÉTRO** → **Repair** → **Commander** | Le pilote de Sellr rabote le prix (qualité, cours −5 %, course, taxe) ; « tout juste de quoi payer Repair » | E8M1 à E8M8 |
-| 9 | Ouvre la **Foreuse**, clique sur **Relancer** | Repair est en route ; la Foreuse apparaît | E9M1 à E9M3 |
-| 10 | Va à l'**Entrepôt** | Les robots d'entretien y apparaissent (pas posables depuis là) | E10M1 |
-| 11 | Retourne à la Foreuse, clique sur les robots dans la **barre rapide** | Les robots sont assignés à la Foreuse | E11M1, E11M2 |
-| 12 | Attend Repair | « La Foreuse tourne, on va pouvoir vendre de nouveau. » | E12M1 |
-| 13 | Ouvre le **Commandement**, clique sur **Affecter un robot** | Repair a remonté la base à 75 % ; un robot de la Foreuse passe à l'**équipe de maintenance** | E13M1, E13M2 |
-| 14 | Retourne chez **Sellr** et vend | « La partie d'Entrepôt utilisable est pleine » | E14M1 |
-| 15 | Ouvre un bâtiment, clique sur **Retaper** | Le bâtiment passe au niveau 1 | E15M1, E15M2 |
-| 16 | Ouvre la **Centrale**, change la **charge** | « Plus de puissance » | E16M1 |
-| 17 | Ouvre le **Spatioport**, clique sur **Activer** | « Trouver de quoi s'alimenter » | E17M1, E17M2 |
-| 18 | — | Fin du chapitre (suite à écrire) | E18M1 |
+| 1 | Clique sur son **Hexatag**, puis **Transférer** (visiophone) | Écran gris ; seul le Commandement est visible, marqué « Éteint » | E1M1 |
+| 2 | Lit, puis ouvre la **Centrale** (elle apparaît à E2M1) et clique sur **Allumer** | L'écran passe du gris au bleu | E1M2 à E1M4, E2M1, E2M2 |
+| 3 | Ouvre le **Commandement**, clique sur **Rebrancher** | Le Commandement est opérationnel | E2M3, E2M4 |
+| 4 | Ouvre le **Quai** (il apparaît à E3M4), clique sur **Réactiver** | Constat : 99 % de dégâts ; 1 Quai = 1 commande à la fois | E3M1 à E3M4 |
+| 5 | Ouvre l'**Entrepôt** (il apparaît à E3M7) | Minerai brut seul, cases « Non répertorié » | E3M5 à E3M7 |
+| 6 | Clique sur **MÉTRO** (apparaît à E4M3) | L'IA présente Sellr (« des voleurs ») | E4M1 à E4M3 |
+| 7 | Entre chez **Sellr**, ouvre l'offre, clique sur **Vendre** | Chaque geste fait passer la réplique ; offre détaillée dans le visiophone | E5M1 à E5M3 |
+| 8 | Lit, puis ouvre le **Canal Radio** | La ligne « Sellr · en cours… » clignote sous le visiophone ; la barre du Canal Radio s'allume en jaune | E6M1, E6M2, E7M1 |
+| 9 | **Referme** le Canal Radio (la flèche clignote) | La ligne de la commande pulse | E7M2, E7M3 |
+| 10 | Va chez **Repair**, ouvre **Remise en état**, clique sur **Valider** | Le pilote de Sellr rabote le prix (83 TX reçus) ; offre de Repair dans le visiophone : points réparés, dégâts après passage, trajet, somme | E8M1 à E8M10 |
+| 11 | Clique sur **BASE**, ouvre la **Foreuse** (elle apparaît à E9M4), clique sur **Relancer** | Repair est en route | E9M1 à E9M5 |
+| 12 | Va à l'**Entrepôt** | Les robots d'entretien y apparaissent | E10M1 |
+| 13 | Lit (le robot clignote), retourne à la **Foreuse**, clique 3 fois sur les robots de la barre rapide | Les 3 robots sont à la Foreuse | E11M1 à E11M3 |
+| 14 | Lit l'IA puis Repair ; **retire les 3 robots** de la Foreuse (clic sur chacun) | Repair a ramené les dégâts à 25 % | E12M1, E13M1, E13M2 |
+| 15 | Ouvre le **Commandement**, **affecte les 3 robots** à l'équipe de maintenance | Le temps estimé des réparations s'affiche | E13M3 |
+| 16 | Clique sur **Réparer la base** | Les dégâts baissent peu à peu ; l'IA « retrouve » 200 de minerai | E13M4 |
+| 17 | Retourne chez **Sellr** et vend | — | E14M1, E14M2 |
+| 18 | Ouvre un bâtiment, clique sur **Retaper** (détail dans le visiophone) | Le bâtiment passe au niveau 1 ; Sellr paie la 2ᵉ vente (60 TX) | E15M1, E15M2 |
+| 19 | Ouvre la **Centrale**, clique une fois sur **+** | Charge de 50 % à 75 % (un seul cran possible) | E16M1 |
+| 20 | Ouvre le **Spatioport** (il apparaît à E17M2), clique sur **Activer** | — | E17M1, E17M2 |
+| 21 | — | Fin du chapitre (suite à écrire) | E18M1 |
 
 **Choix provisoires du Code (à valider par Jonathan)** :
-- **Hexatag** : dessiné par un hexagone en attendant l'image de Jonathan. « Zerg » est écrit **« l'Essaim »** (E1M4).
+- **Hexatag** : dessiné par un hexagone en attendant l'image de Jonathan. « Zerg » est écrit **« l'Essaim »** (E1M3).
 - **Première vente** : 300 de minerai annoncés à 150 TX ; le pilote enlève 15 % (10 % qualité + 5 % cours), puis 20 % de taxe et
-  20 TX de course : **83 TX reçus**. **Repair coûte 80 TX** et remonte tous les bâtiments à 75 %. Cargo et Repair : 60 s pendant la
-  prise en main, 90 s ensuite. Chiffres dans `donnees/metropole.toml`.
+  20 TX de course : **83 TX reçus**. Chiffres dans `donnees/metropole.toml`.
+- **Repair** : 1,12 TX le point de dégâts ; pendant le chapitre le montant est fixé à tout ce que le joueur peut payer
+  (74 points pour 83 TX : la base passe de 99 % à **25 %** de dégâts). Ensuite le joueur choisit le nombre de points.
+- **Arrivée des vaisseaux pendant le chapitre** : le cargo de Sellr arrive quand on referme le Canal Radio ; Repair arrive quand les
+  3 robots sont à la Foreuse ; le cargo de la 2ᵉ vente arrive quand un bâtiment est retapé. Hors chapitre : 90 s de trajet.
+- **Équipe de maintenance** : chaque robot répare 2 points de dégâts par heure (3 robots : 25 % en 4 h 10). Les robots qui y sont
+  affectés ne travaillent plus à la Foreuse (on peut les y remettre après le chapitre).
+- **Dégâts et production** : les dégâts ne freinent pas la base pendant le chapitre ; ensuite ils réduisent l'état général.
+- **Deuxième vente** : l'IA « finit de répertorier » 200 de minerai brut au lancement des réparations.
+- **Retaper** : premier niveau gratuit pendant le chapitre ; un seul bâtiment suffit. Recharge d'1 minute (vraie).
 - **Quais** : 1 commande à la fois au niveau 0, une de plus par niveau du bâtiment Quai. Repair occupe un Quai pendant son trajet.
-- **Base à 1 % d'état** : pendant la prise en main, elle tourne quand même (sinon la Centrale ne produirait rien) ; la pénalité de
-  l'état ne s'applique qu'une fois le chapitre fini.
-- **Deuxième vente** : l'IA « finit de répertorier » 200 de minerai brut quand l'équipe de maintenance est créée (les robots
-  d'entretien, 8 de minerai par heure, ne rempliraient pas l'Entrepôt assez vite).
-- **Équipe de maintenance** : chaque robot remonte l'état de tous les bâtiments de 2 points par heure.
-- **Retaper** : le premier niveau est gratuit pendant la prise en main ; un seul bâtiment suffit pour passer à la suite. La limite
-  vient du CPU : l'IA en donne 3, un bâtiment retapé ou un robot au travail en prend 1.
-- **Charge de la Centrale** : boutons − / + par pas de 10 %.
+- **Téléphone** : la fiche (Retaper, objets) s'ouvre dans la bande du visiophone, au-dessus de la barre du bas.
 - À la fin du chapitre, les autres bâtiments **restent débranchés** ; un lien « Reconnecter toute la base » ouvre tout.
 - Les achats à la Métropole restent immédiats ; seules les ventes et Repair passent par un vaisseau.
 

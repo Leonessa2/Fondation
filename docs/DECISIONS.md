@@ -1784,3 +1784,12 @@ docs/SCENARIO-DEBUT.md. Compte d'essai local renommé **Leonessa**.
 (80 TX, base remontée à 75 %), Foreuse et robots d'entretien, **équipe de maintenance** dans le Commandement (+2 points d'état par heure
 et par robot), deuxième vente, **retaper** (niveau 1 gratuit pendant la prise en main), **charge de la Centrale**, **Spatioport**. La base
 arrive à 1 % d'état ; la pénalité d'état ne s'applique qu'après le chapitre. Détail et choix provisoires : docs/SCENARIO-DEBUT.md.
+
+**D531 · 04/12/2026 · Prise en main, troisième révision de Jonathan (mise en scène)** : les répliques **s'enchaînent quand le joueur
+fait le geste** ; un bâtiment, le bouton MÉTRO et le Canal Radio **n'apparaissent qu'au message qui les annonce** ; **tout s'ouvre dans
+le visiophone** (offres, Retaper, fiches) ; les boutons Allumer / Rebrancher / Réactiver / Relancer / Activer sont **à la place de
+Retaper**, en bas à droite de la bannière ; écran **gris** jusqu'à l'allumage de la Centrale ; nouvelle étape « rebrancher le
+Commandement » ; **plus d'état par bâtiment** pendant le chapitre mais des **dégâts généraux de la base** (99 %), que Repair (au point,
+1,12 TX) puis l'équipe de maintenance (3 robots retirés de la Foreuse, bouton « Réparer la base ») font baisser ; vaisseaux **sans délai
+réel** (« en cours… », arrivée dictée par le scénario) ; charge de la Centrale à 50 %, un seul cran vers 75 %. 21 étapes. Détail et
+choix provisoires : docs/SCENARIO-DEBUT.md.
