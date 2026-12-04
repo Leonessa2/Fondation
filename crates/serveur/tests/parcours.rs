@@ -546,6 +546,9 @@ async fn la_base_du_joueur(base: PgPool) {
     assert_eq!(classement.statut, StatusCode::OK);
     let lignes = classement.corps["lignes"].as_array().unwrap();
     assert_eq!(lignes.len(), 2);
+    assert_eq!(classement.corps["total"], 2);
+    assert_eq!(classement.corps["matricule"], 2);
+    assert!(classement.corps["arrivee"].as_i64().unwrap() > 0);
     let varek_ligne = lignes.iter().find(|l| l["pseudo"] == "Varek").unwrap();
     assert_eq!(varek_ligne["moi"], true);
     assert_eq!(varek_ligne["points"], 0);

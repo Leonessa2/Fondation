@@ -562,7 +562,11 @@ Règles voulues par Jonathan :
 - Un Superviseur peut passer **sous le contrôle d'une Alliance** (§12.2) : elle touche **une partie des taxes** de ce qui y transite.
 - Un Superviseur peut être **endommagé** (état jusqu'à 0 %) : les envois qui passent par lui **ralentissent**, jusqu'à devenir moins
   rentables que le transport par ses propres véhicules.
-Détail (chiffres, ordre de construction, ce qui abîme un Superviseur, réparation) : choix provisoires Q-LIG1 à Q-LIG8.
+- Le réseau est **d'un seul tenant** (on peut vendre au Sellr de n'importe quelle Métropole), **sans branche morte**, et **aucune ligne dans le mucus**.
+- **Deux lignes ne se croisent jamais** (ni chevauchement, ni passage sur un lieu sans arrêt ; seule une fourche au départ d'un même lieu est permise).
+- Mêmes limites sur toutes les planètes (Q-LIG12) : ligne ≤ 2 000 u, trajet Métropole–Métropole ≤ 1,20 × la route, détour d'un Superviseur ≤ 1,6 ×.
+- Le **train** va **2 fois plus vite** qu'un véhicule terrestre de base.
+Détail (chiffres, ordre de construction, ce qui abîme un Superviseur, réparation) : choix provisoires Q-LIG1 à Q-LIG12.
 
 ### 12.3 Parlement ✅
 - Les citoyens proposent et votent des **lois** aux effets réels sur l'économie. Premiers sujets :

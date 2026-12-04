@@ -1,4 +1,4 @@
-// Les lieux du jeu et leur adresse (maquette : vue Composant, Métropole, Capitale).
+// Les lieux du jeu et leur adresse (maquette : vue Composant, Métropole, dossier du colon).
 
 import type { IdBatiment } from '../types/IdBatiment';
 
@@ -24,12 +24,12 @@ export type Lieu =
   | { vue: 'composant'; batiment: IdBatiment | null }
   /** Une Métropole (aucune : la favorite) : la rue des enseignes, ou une compagnie ouverte. */
   | { vue: 'metropole'; ville: string | null; compagnie: string | null }
-  /** La Capitale impériale : le classement des colons. */
-  | { vue: 'capitale' };
+  /** Le dossier militaire du joueur, avec le classement des colons (D84, D540). */
+  | { vue: 'dossier' };
 
 export const CHEMIN_RESUME = '/';
 export const CHEMIN_METROPOLE = '/metropole';
-export const CHEMIN_CAPITALE = '/capitale';
+export const CHEMIN_DOSSIER = '/dossier';
 
 export function cheminBatiment(batiment: IdBatiment | null): string {
   return batiment === null ? CHEMIN_RESUME : `/b/${batiment}`;
@@ -52,13 +52,14 @@ const ANCIENNES: Record<string, Lieu> = {
   '/centrale': { vue: 'composant', batiment: 'centrale' },
   '/production': { vue: 'composant', batiment: 'foreuse' },
   '/entrepot': { vue: 'composant', batiment: 'entrepot' },
-  '/classement': { vue: 'capitale' },
+  '/classement': { vue: 'dossier' },
+  '/capitale': { vue: 'dossier' },
 };
 
 /** Le lieu qui correspond à une adresse (aucun si ce n'est pas une adresse du jeu). */
 export function lieuDe(chemin: string): Lieu | null {
   if (chemin === CHEMIN_RESUME) return { vue: 'composant', batiment: null };
-  if (chemin === CHEMIN_CAPITALE) return { vue: 'capitale' };
+  if (chemin === CHEMIN_DOSSIER) return { vue: 'dossier' };
   if (chemin === CHEMIN_METROPOLE) return { vue: 'metropole', ville: null, compagnie: null };
   if (chemin.startsWith(`${CHEMIN_METROPOLE}/`)) {
     const morceaux = chemin.slice(CHEMIN_METROPOLE.length + 1).split('/');

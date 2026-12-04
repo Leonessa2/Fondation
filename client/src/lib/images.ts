@@ -13,7 +13,6 @@ import banQuai from '../images/ban_quai.webp';
 import banRaffinerie from '../images/ban_raffinerie.webp';
 import banSpatioport from '../images/ban_spatioport.webp';
 import base from '../images/base.webp';
-import capitale from '../images/capitale.webp';
 import chaudiere from '../images/cen_chaudiere.webp';
 import pompe from '../images/cen_pompe.webp';
 import turbine from '../images/cen_turbine.webp';
@@ -40,7 +39,7 @@ import metropole from '../images/metropole.webp';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { Piece } from '../types/Piece';
 
-export const IMAGES = { fond, base, metropole, capitale };
+export const IMAGES = { fond, base, metropole };
 
 /** Bannière d'un bâtiment (vue Composant). Sans bannière : son pictogramme en grand. */
 export const BANNIERES: Partial<Record<IdBatiment, string>> = {

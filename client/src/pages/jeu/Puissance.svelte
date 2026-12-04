@@ -18,6 +18,8 @@
   const regles = jeu.catalogue!.centrale;
   const bilan = $derived(vue.bilan);
   const debut = $derived(vue.etat.tutoriel < TUTO.LIBRE);
+  /** Pas de surcadence avant la fin de la prise en main (D540) : le curseur s'arrête à 100 %. */
+  const chargeMax = $derived(vue.etat.tutoriel < TUTO.FINI ? 100 : regles.charge_max_pct);
 
   // Valeurs simples : elles ne « changent » que si le réglage enregistré change vraiment, et non
   // à chaque seconde quand la vue est recalculée.
@@ -30,13 +32,13 @@
   let chargeVoulue = $state(100);
   function annuler() {
     modeVoulu = modeActuel;
-    chargeVoulue = chargeActuelle;
+    chargeVoulue = Math.min(chargeActuelle, chargeMax);
   }
   $effect(annuler);
 
   const modifie = $derived(modeVoulu !== modeActuel || (modeVoulu === 'manuel' && chargeVoulue !== chargeActuelle));
-  /** Pendant la prise en main, l'IA demande plus de puissance, sans surcadence. */
-  const hors = $derived(debut && (chargeVoulue <= chargeActuelle || chargeVoulue > 100));
+  /** Pendant la prise en main, l'IA demande plus de puissance. */
+  const hors = $derived(debut && chargeVoulue <= chargeActuelle);
   const prevu = $derived.by((): Bilan | null => {
     if (!modifie) return null;
     const mode = modeVoulu;
@@ -62,7 +64,7 @@
   function usure(b: Bilan): string {
     return b.usure_pct_h > 0 ? remplir(t.usure_h, { pct: nombre(b.usure_pct_h, 1) }) : t.aucune_usure;
   }
-  const surcadence = $derived((100 / regles.charge_max_pct) * 100);
+  const surcadence = $derived((100 / chargeMax) * 100);
 </script>
 
 {#if !debut}
@@ -86,18 +88,18 @@
       <span class="valeur" class:wa={chargeVoulue > 100}>{chargeVoulue} %</span>
     </span>
     <span class="piste" class:clignote={debut && pret() && hors}>
-      <span class="zones"><i style:left="{surcadence}%"></i></span>
-      <input type="range" min="0" max={regles.charge_max_pct} step="5" disabled={verrou > 0} bind:value={chargeVoulue} />
+      <span class="zones">{#if chargeMax > 100}<i style:left="{surcadence}%"></i>{/if}</span>
+      <input type="range" min="0" max={chargeMax} step="5" disabled={verrou > 0} bind:value={chargeVoulue} />
     </span>
     <span class="graduations" aria-hidden="true">
       <span>0</span>
       <span style:left="{surcadence / 2}%">50</span>
-      <span style:left="{surcadence}%">100</span>
-      <span class="fin">{regles.charge_max_pct} %</span>
+      {#if chargeMax > 100}<span style:left="{surcadence}%">100</span>{/if}
+      <span class="fin">{chargeMax} %</span>
     </span>
   </label>
   {#if debut && hors}
-    <p class="note">{chargeVoulue > 100 ? t.debut_trop : t.debut_monter}</p>
+    <p class="note">{t.debut_monter}</p>
   {:else if chargeVoulue > 100}
     <p class="note wa">{t.charge_aide}</p>
   {/if}

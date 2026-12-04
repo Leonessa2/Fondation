@@ -108,12 +108,10 @@
         "watt": "Watt",
         "cpu": "CPU"
       },
-      "capitale_nom": "Capitale",
       "lieux": "Lieux",
       "base": "Base",
       "flotte_verrou": "Flottes : elles arrivent avec la carte de Teide",
       "metro": "Métro",
-      "capitale": "Capitale",
       "vues_titre": "Vues du jeu",
       "vues": {
         "espace": "Espace",
@@ -126,7 +124,8 @@
       "recommencer": "Recommencer à zéro",
       "recommencer_sur": "Confirmer : tout effacer",
       "recommencer_note": "Outil de test : ta base repart du début.",
-      "degats": "Dégâts"
+      "degats": "Dégâts",
+      "mon_dossier": "Mon dossier"
     },
     "radio": {
       "titre": "Canal radio",
@@ -611,8 +610,7 @@
       "charge_fait": "Combustible chargé dans la Centrale.",
       "vide_fait": "Combustible rendu à l’Entrepôt.",
       "regler": "Régler la puissance",
-      "debut_monter": "Monte la charge : déplace le curseur vers la droite.",
-      "debut_trop": "Reste à 100 % au plus : au-delà, la Centrale s’abîme."
+      "debut_monter": "Monte la charge : déplace le curseur vers la droite."
     },
     "fiche": {
       "titre_objet": "Objet",
@@ -759,21 +757,78 @@
         "rien": "Ta base n’a plus de dégâts."
       }
     },
-    "capitale": {
-      "retour_base": "Base",
-      "surtitre": "Empire · Teide",
-      "nom": "Capitale impériale",
-      "ton_rang": "Ton rang",
-      "tes_points": "Tes points",
+    "dossier": {
+      "titre": "Dossier militaire",
+      "retour": "Base",
+      "titre_court": "Dossier",
+      "confidentiel": "Confidentiel",
+      "matricule": "Matricule {n}",
+      "actif": "Actif",
+      "sans_ligue": "Sans ligue",
+      "faits": {
+        "grade": "Grade",
+        "service": "En service",
+        "base": "Base",
+        "planete": "Planète",
+        "rang": "Rang",
+        "points": "Points"
+      },
+      "recrue": "Recrue",
+      "jours": "{n} jours",
+      "jour": "1 jour",
+      "rang_valeur": "{rang} / {total}",
+      "rang_suivant": "Rang {rang} → {suivant}",
+      "rang_points": "{points} / {cible} points",
+      "parcours": "Parcours",
+      "jour_court": "J{n}",
+      "etapes": {
+        "arrivee": {
+          "titre": "Arrivée à l’avant-poste",
+          "texte": "Une base en ruine, un Hexatag et une IA bavarde."
+        },
+        "ia": {
+          "titre": "L’IA au poste d’Opérateur",
+          "texte": "Le Commandement répond de nouveau."
+        },
+        "foreuse": {
+          "titre": "Foreuse retapée",
+          "texte": "Le premier bâtiment remis en état, niveau {niveau} aujourd’hui."
+        },
+        "spatioport": {
+          "titre": "Spatioport rallumé",
+          "texte": "Ses hangars n’ont pas encore livré tous leurs secrets."
+        },
+        "reconnectee": {
+          "titre": "Base reconnectée",
+          "texte": "Tous les bâtiments retrouvés sur les plans sont rebranchés."
+        },
+        "suite": {
+          "titre": "La suite du scénario",
+          "texte": "L’IA fouille les hangars : le prochain chapitre arrive."
+        }
+      },
+      "armes": "Faits d’armes",
+      "compteurs": {
+        "raids": "Raids menés",
+        "victoires": "Victoires",
+        "interceptions": "Interceptions",
+        "vagues": "Vagues repoussées",
+        "retapes": "Bâtiments retapés",
+        "niveaux": "Niveaux construits"
+      },
+      "aucun_combat": "Aucun combat pour l’instant : ton arme la plus redoutable reste la clé à molette.",
+      "badges": "Badges",
+      "badges_nombre": "{n} obtenu",
+      "aucun_badge": "Aucun badge pour l’instant. L’Imperium cherche encore quoi récompenser.",
       "classement": "Classement des colons",
       "intro": "Les points comptent ce que tu as construit : un point par tranche de 10 TX investis dans les niveaux.",
-      "rang": "Rang",
       "colon": "Colon",
       "points": "Points",
       "toi": "toi",
       "charge": "Lecture du classement…",
       "panne": "Le classement n’a pas pu être lu.",
-      "actualiser": "Actualiser"
+      "actualiser": "Actualiser",
+      "rang": "Rang"
     },
     "tutoriel": {
       "titre": "Visiophone",

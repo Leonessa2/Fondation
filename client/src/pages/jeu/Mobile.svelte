@@ -3,7 +3,7 @@
   // puis un accordéon par bâtiment — un seul ouvert à la fois, avec son contenu complet.
   import { jeu } from '../../lib/base.svelte';
   import { couleurEtat, nomFamille, ORDRE_FAMILLES, portraits, TEINTES } from '../../lib/batiments';
-  import { CHEMIN_CAPITALE, CHEMIN_METROPOLE, CHEMIN_RESUME, cheminBatiment } from '../../lib/ecrans';
+  import { CHEMIN_METROPOLE, CHEMIN_RESUME, cheminBatiment } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -89,9 +89,6 @@
           <Icone trace={ui.villes ? SIGNES.haut : SIGNES.bas} taille={18} />
         </button>
       {/if}
-    {/if}
-    {#if !debut}
-      <Lien vers={CHEMIN_CAPITALE} classe="lieu or"><img src={IMAGES.capitale} alt="" />{cadre.capitale}</Lien>
     {/if}
   </nav>
   {#if ui.villes}<div class="villes"><Villes {vue} /></div>{/if}
@@ -223,9 +220,6 @@
     border-color: #43d1ff;
     color: #e8f3ff;
     box-shadow: inset 3px 0 0 #43d1ff;
-  }
-  .lieux :global(.lieu.or) {
-    color: #f0b429;
   }
 
   .deplier {

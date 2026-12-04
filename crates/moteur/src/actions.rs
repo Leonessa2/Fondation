@@ -397,7 +397,10 @@ const LOT_MAX: usize = 200;
 fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
     let etape = etat.tutoriel;
     if etape >= TUTO_LIBRE {
-        return true;
+        // D540 : pas de surcadence tant que la prise en main n'est pas tout à fait finie.
+        let surcadence =
+            matches!(action, Action::ReglerPuissance { charge_pct, .. } if *charge_pct > 100);
+        return etape >= TUTO_FINI || !surcadence;
     }
     match action {
         Action::PasserTutoriel
@@ -1249,6 +1252,24 @@ mod tests {
             ),
             Err(Refus::RegulateurRequis)
         );
+    }
+
+    /// D540 : pas de surcadence pendant la prise en main, chapitre libre compris.
+    #[test]
+    fn pas_de_surcadence_pendant_la_prise_en_main() {
+        let mut etat = base();
+        let regler = |charge_pct| Action::ReglerPuissance {
+            mode: Mode::Manuel,
+            charge_pct,
+        };
+        etat.tutoriel = TUTO_LIBRE;
+        assert_eq!(
+            jouer(&mut etat, &regler(105), T0),
+            Err(Refus::DemandeInvalide)
+        );
+        jouer(&mut etat, &regler(95), T0).unwrap();
+        etat.tutoriel = TUTO_FINI;
+        jouer(&mut etat, &regler(105), T0 + 300).unwrap();
     }
 
     #[test]

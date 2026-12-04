@@ -2,7 +2,7 @@
   // La barre du haut (maquette TopBar / MobileHaut) : marque, ressources de la base, compte.
   import { api } from '../../lib/api';
   import { enStock, jeu } from '../../lib/base.svelte';
-  import { CHEMIN_METROPOLE, cheminBatiment, type Lieu } from '../../lib/ecrans';
+  import { CHEMIN_DOSSIER, CHEMIN_METROPOLE, cheminBatiment, type Lieu } from '../../lib/ecrans';
   import { session } from '../../lib/etat.svelte';
   import { nombre, poids } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -68,7 +68,7 @@
   const degats = $derived(vue.etat.tutoriel >= TUTO.ACTIVER_QUAI ? vue.etat.degats_pct : 0);
 
   const titre = $derived(
-    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'capitale' ? t.capitale_nom : jeu.nom,
+    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : jeu.nom,
   );
   // Sur téléphone la bande défile : on amène sous les yeux ce que l'IA encadre.
   let bande = $state<HTMLElement | null>(null);
@@ -98,6 +98,11 @@
   $effect(() => {
     if (!menu) sur = false;
   });
+  // Changer de page referme le menu.
+  $effect(() => {
+    void lieu.vue;
+    menu = false;
+  });
 
   const initiale = $derived(moi.pseudo.slice(0, 1).toUpperCase());
 </script>
@@ -117,6 +122,10 @@
       <p class="pseudo">{moi.pseudo}</p>
       <p class="lab">{jeu.nom} · {planete}</p>
       {#if pastille}<p class="pastille">{pastille}</p>{/if}
+      {#if vue.etat.tutoriel >= TUTO.LIBRE}
+        <!-- Le seul chemin vers le dossier (D86) ; il s'ouvre avec le jeu libre. -->
+        <Lien vers={CHEMIN_DOSSIER} classe="btn plein bloc">{t.mon_dossier}</Lien>
+      {/if}
       {#if session.infos && session.infos.environnement !== 'prod'}
         <!-- Outil de développement (D528) : deux clics, pour ne pas tout effacer par erreur. -->
         <button class="btn warn bloc" disabled={remise} onclick={recommencer}>

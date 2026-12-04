@@ -1,7 +1,7 @@
 <script lang="ts">
   // Le rail de gauche (maquette NavRail) : les lieux du joueur, puis les quatre vues.
   import { jeu } from '../../lib/base.svelte';
-  import { CHEMIN_CAPITALE, CHEMIN_METROPOLE, CHEMIN_RESUME, type Lieu } from '../../lib/ecrans';
+  import { CHEMIN_METROPOLE, CHEMIN_RESUME, type Lieu } from '../../lib/ecrans';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES, VUES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
@@ -93,12 +93,6 @@
         {/if}
       </div>
     {/if}
-    {#if etape >= TUTO.LIBRE}
-      <Lien vers={CHEMIN_CAPITALE} classe={lieu.vue === 'capitale' ? 'vignette or actif' : 'vignette or'}>
-        <img src={IMAGES.capitale} alt="" />
-        <span class="bandeau">{t.capitale}</span>
-      </Lien>
-    {/if}
   </div>
 
   <div class="vues">
@@ -108,9 +102,9 @@
         <span class="hors-ecran">{t.vues[vue]} ({t.bientot})</span>
       </span>
     {/each}
-    <!-- Les vues sont celles du lieu choisi au-dessus : la Métropole et la Capitale ont aussi leur vue Composant. -->
+    <!-- Les vues sont celles du lieu choisi au-dessus : la Métropole a aussi sa vue Composant. -->
     <Lien
-      vers={lieu.vue === 'metropole' ? CHEMIN_METROPOLE : lieu.vue === 'capitale' ? CHEMIN_CAPITALE : CHEMIN_RESUME}
+      vers={lieu.vue === 'metropole' ? CHEMIN_METROPOLE : CHEMIN_RESUME}
       classe="vue active"
     >
       <Icone trace={VUES.composant} taille={20} />
@@ -136,7 +130,7 @@
     white-space: nowrap;
   }
 
-  /* Colonne des lieux : la base, les flottes (plus tard), la Métropole, la Capitale. */
+  /* Colonne des lieux : la base, les flottes (plus tard), la Métropole. */
   .lieux {
     width: 66px;
     display: flex;
@@ -179,17 +173,6 @@
     width: 3px;
     background: #43d1ff;
     z-index: 1;
-  }
-  .lieux :global(.vignette.or:hover),
-  .lieux :global(.vignette.or.actif) {
-    border-color: #f0b429;
-    box-shadow: 0 0 14px rgba(240, 180, 41, 0.3);
-  }
-  .lieux :global(.vignette.or.actif)::before {
-    background: #f0b429;
-  }
-  .lieux :global(.vignette.or .bandeau) {
-    color: #f0b429;
   }
   .bandeau {
     position: absolute;

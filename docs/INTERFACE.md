@@ -224,6 +224,7 @@ Ligues : Raider #e5484d · Trader #3d8bff · Worker #f0b429 · Support #3fbf6f.
 ## Maquette v3.23 (30/11) — dossier militaire et barres de flotte (D84 à D89)
 - **Dossier militaire** (Main.dc.html) : fiche d'identité, Parcours, Faits d'armes, Badges (conteneur défilant, onglets), Capacités ;
   pour soi : Ordres en cours, Affectations. Accès : **avatar en haut à droite → Mon dossier** ; page d'arrivée.
+- **Codé (D540)** : identité, Parcours, Faits d'armes, Badges (vide) et **Classement des colons** ; la Capitale est retirée du jeu pour l'instant.
 - **Dossier d'un colon** (DossierColon.dc.html) : même page en version publique, ouverte par le bouton DOSSIER de la fiche d'une base sur la carte.
 - **Colonne des unités** : Base, Flotte 1, Flotte 2 (le Résumé n'y est plus).
 - **Planète** : barre du bas = flottes présentes sur la planète, icône + « NOM [touche] », rien d'autre.

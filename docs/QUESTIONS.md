@@ -262,6 +262,7 @@ toutes différentes (D268). Q-C17 : la piste corail de Naesepe est abandonnée.
 | Q-K11 · Combien de vaisseaux actifs le Spatioport accueille-t-il ? | 2, +1 tous les 10 niveaux (D534) : autant que de flottes, donc un seul vaisseau par flotte. Il en faudrait sans doute plus |
 | Q-K12 · Noms, cours et trajets des trois acheteurs de minerai ? | Sellr à Port-Sélène (0,50 TX/kg, 1 min 30, course 20 TX), OreBay à Hautbourg (0,52, 5 min, 25 TX), CashCaillou à Val-Nadir (0,55, 8 min, 30 TX) (D539) : plus c'est loin, mieux c'est payé |
 | Q-K13 · Que contient le contrat proposé par Sellr ? | rien de codé : l'IA dit qu'on l'étudiera plus tard (D539) |
+| Q-K14 · Que montre le dossier militaire tant que le combat, les badges et les grades n'existent pas ? | seulement du vrai : compteurs de combat à 0, aucun badge, « Recrue », « Sans ligue », initiale à la place du portrait (D540) |
 
 ## Q-C18 · Naesepe : 65 départs par Métropole au lieu de 68 (03/12/2026) — choix provisoire
 Avec sa nouvelle structure (petits lacs, D268), la graine 5201 donne 65 départs par Métropole (195 en tout, toujours le même nombre pour les
@@ -294,3 +295,5 @@ tient aux 204 partout.
   d'y aller soi-même pour environ 3 bases sur 4 ; les bases tout près d'une Métropole gardent intérêt à y aller elles-mêmes). Un Superviseur
   endommagé ralentit les envois qui le traversent (Q-LIG5). Le convoyage est aussi **sûr** (pas d'interception possible, lignes indestructibles) :
   c'est sa seconde raison d'être. *Provisoire, à chiffrer par le Gameplay.*
+
+- **Q-LIG12 (choix provisoire, 04/12)** — Seuils communs des lignes planétaires : ligne ≤ 2 000 u, Métropole–Métropole ≤ 1,20 ×, détour Superviseur ≤ 1,6 ×. Réglables dans lignes_equil.py (LMAX, MMX, DET).

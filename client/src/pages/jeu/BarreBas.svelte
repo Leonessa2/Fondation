@@ -1,13 +1,13 @@
 <script lang="ts">
   // La barre du bas sur téléphone (maquette MobileBas) : les cinq vues. Seule la vue Composant
   // existe pour l'instant ; les autres arrivent avec la carte.
-  import { CHEMIN_CAPITALE, CHEMIN_METROPOLE, CHEMIN_RESUME, type Lieu } from '../../lib/ecrans';
+  import { CHEMIN_METROPOLE, CHEMIN_RESUME, type Lieu } from '../../lib/ecrans';
   import Icone from '../../lib/Icone.svelte';
   import { VUES } from '../../lib/icones';
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
 
-  // Les vues sont celles du lieu ouvert (Base, Métropole, Capitale) : D534.
+  // Les vues sont celles du lieu ouvert (Base, Métropole) : D534.
   let { lieu }: { lieu: Lieu } = $props();
 
   const t = textes.jeu.cadre;
@@ -22,7 +22,7 @@
     </span>
   {/each}
   <Lien
-    vers={lieu.vue === 'metropole' ? CHEMIN_METROPOLE : lieu.vue === 'capitale' ? CHEMIN_CAPITALE : CHEMIN_RESUME}
+    vers={lieu.vue === 'metropole' ? CHEMIN_METROPOLE : CHEMIN_RESUME}
     classe="onglet actif"
   >
     <Icone trace={VUES.composant} taille={22} />

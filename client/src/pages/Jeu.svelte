@@ -25,8 +25,8 @@
   import type { Moi } from '../types/Moi';
   import BarreBas from './jeu/BarreBas.svelte';
   import BarreHaut from './jeu/BarreHaut.svelte';
-  import Capitale from './jeu/Capitale.svelte';
   import Composant from './jeu/Composant.svelte';
+  import Dossier from './jeu/Dossier.svelte';
   import Fiche from './jeu/Fiche.svelte';
   import Metropole from './jeu/Metropole.svelte';
   import Mobile from './jeu/Mobile.svelte';
@@ -91,7 +91,7 @@
   });
 
   // Pendant la prise en main, on ne va que là où l'IA a déjà rouvert le passage (D529) : ni page
-  // de l'avant-poste, ni bâtiment débranché ; la Métropole et la Capitale viennent à leur heure.
+  // de l'avant-poste, ni bâtiment débranché ; la Métropole et le dossier du joueur viennent à leur heure.
   const lieu = $derived.by((): Lieu => {
     const vue = jeu.vue;
     if (vue === null) return demande;
@@ -216,7 +216,7 @@
         {:else if lieu.vue === 'metropole'}
           <Metropole {vue} ville={villeOuverte(vue, lieu.ville, lieu.compagnie)} compagnie={lieu.compagnie} />
         {:else}
-          <Capitale />
+          <Dossier {vue} {moi} />
         {/if}
       </main>
 
@@ -330,7 +330,7 @@
     flex-direction: column;
     padding: 16px 14px 0 18px;
   }
-  /* Métropole, Capitale et téléphone : une page qui défile. */
+  /* Métropole, dossier et téléphone : une page qui défile. */
   main.page {
     display: block;
     padding: 0;

@@ -1424,6 +1424,10 @@ lignes_vitesse.py.
 **Validé par Jonathan (16 h 17)** : **variante A** pour Teide et **train ×2** la vitesse d'un véhicule terrestre (convoyage plus rapide que
 
 **Autres planètes (règle automatique, lignes_auto.py)** : arbre « au plus proche » depuis les 3 Métropoles ; pour chaque paire de Métropoles, la jonction (≤ 3 000 u, jamais Métropole–Métropole) qui rend le trajet le plus direct ; raccords contre les branches mortes ; puis on retire les lignes en trop tant que tout reste relié, sans branche morte, et chaque trajet Métropole–Métropole ≤ 1,25 × le direct. Aliare : 36 lignes, 33 800 u. Celean : 31 lignes, 28 500 u. Aperçus en attente de validation.
+
+**Version équilibrée (04/12, 16 h 40, demande de Jonathan « que tout soit équilibré »)** — outil lignes_equil.py, mêmes seuils sur toutes les planètes : aucune ligne > 2 000 u ; trajet Métropole–Métropole ≤ 1,20 × la route ; détour de chaque Superviseur ≤ 1,6 × ; ni branche morte ni ligne dont la coupure isole une partie ; réseau le plus court possible avec ça (l'arbre « au plus proche » est gardé). 1,20 est le plus bas seuil tenable partout avec des lignes ≤ 2 000 u (Teide bloque à 1,19). Résultats : Teide 38 lignes 32 700 u (1 360 u par Superviseur, 65 % des bases gagnantes à ×2) ; Aliare 38 lignes 32 900 u (1 320 u, 65 %) ; Celean 33 lignes 26 000 u (1 180 u, 75 %). La variante A de Teide (29 300 u) ne tient pas ces seuils (ligne de 2 640 u, M1–M3 ×1,23, détour max ×1,79). Aperçus lignes_<planète>_equilibre. En attente du choix de Jonathan.
+
+**Règle ajoutée par Jonathan (04/12, 16 h 42) : deux lignes ne se croisent jamais.** Elles ne se chevauchent pas non plus et ne passent pas sur un lieu où elles ne s'arrêtent pas ; seules deux lignes qui partent du même lieu peuvent partager la voie juste au départ (fourche). Outil lignes_sanscroisement.py (mêmes seuils que la version équilibrée, plusieurs essais, on garde le plus court). Résultats, zéro croisement vérifié : Teide 37 lignes 32 100 u (65 % des bases gagnantes à ×2) ; Aliare 38 lignes 33 100 u (65 %) ; Celean 32 lignes 26 400 u (77 %). La variante A de Teide a un croisement (22↔21 et 23↔1) : elle ne respecte plus la règle. Aperçus lignes_<planète>_sanscroisement, en attente de validation.
 d'y aller soi-même pour environ 6 bases sur 10). Réseau de Teide ajouté au paquet du jeu : cartes-jeu/teide/lignes.json (+ section « lignes »
 dans carte.json). Ensuite : même travail pour Aliare et Celean.
 
@@ -1907,6 +1911,14 @@ existantes sont converties d'elles-mêmes. **Foreuse** — son stockage se rempl
 ils étaient coupés par la forme des boutons du haut sur PC : corrigé (Watt, TX, Dégâts). **Objets non répertoriés** — image de bruit qui
 saute, à la place du trait de scan (remplace D538). Provisoire (Q-K12) : noms, cours et trajets ; les autres enseignes sont partout.
 Chiffres : `donnees/metropole.toml` `[[ville]]`, `donnees/production.toml` `ia_cpu`.
+
+**D540 · 04/12/2026 · Pas de surcadence pendant le tuto, dossier militaire codé, Capitale retirée** (demande de Jonathan) :
+**Puissance** — tant que la prise en main n'est pas finie (chapitre libre compris), le curseur s'arrête à **100 %** ; le serveur refuse au-delà.
+**Watt** — encadré en jaune à E17M1, vérifié sur PC et téléphone.
+**Capitale** — bouton et page retirés tant qu'elle ne sert à rien ; les anciennes adresses mènent au dossier.
+**Dossier militaire** (D84 à D91) — codé, ouvert par l'avatar → « Mon dossier », dès la fin du premier chapitre : identité, 01 Parcours,
+02 Faits d'armes, 03 Badges, **04 Classement des colons**. Matricule = ordre d'arrivée. Provisoire (Q-K14) : capacités, ordres,
+affectations, ligue, grade et portrait attendent leurs règles ; la page d'arrivée reste la Base.
 
 **D274 · 04/12/2026 · Six planches d'atelier publiées au fur et à mesure (go de Jonathan, 8 h 05 puis 9 h 50)** : « Carte de Jademe v3 »,
 Naesepe, Méride, Thalys, Veyra, Ossane, dans l'atelier « Vue Planète », sous Celean (x = 6 080 ; y = 3 240 à 8 640). Zoom K42 net sans la marée

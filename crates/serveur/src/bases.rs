@@ -45,7 +45,15 @@ pub struct LigneClassement {
 #[derive(Serialize, TS)]
 #[ts(export)]
 pub struct Classement {
+    /// Les 50 premiers, et le joueur.
     pub lignes: Vec<LigneClassement>,
+    /// Nombre de colons classés.
+    pub total: u32,
+    /// Matricule du joueur : son numéro d'arrivée (D540).
+    pub matricule: u32,
+    /// Instant de son arrivée (secondes).
+    #[ts(type = "number")]
+    pub arrivee: i64,
 }
 
 fn maintenant() -> i64 {
@@ -192,7 +200,19 @@ pub async fn classement(
     .bind(connecte.compte_id)
     .fetch_all(&etat.base)
     .await?;
+    let (total, matricule, arrivee): (i64, i64, i64) = sqlx::query_as(
+        "select count(*), count(*) filter (where b.cree_le <= moi.cree_le), \
+           coalesce(extract(epoch from min(moi.cree_le))::bigint, $2) \
+         from bases b left join bases moi on moi.compte_id = $1",
+    )
+    .bind(connecte.compte_id)
+    .bind(maintenant())
+    .fetch_one(&etat.base)
+    .await?;
     Ok(Json(Classement {
+        total: total as u32,
+        matricule: matricule as u32,
+        arrivee,
         lignes: lignes
             .into_iter()
             .map(|(rang, compte_id, pseudo, points)| LigneClassement {
