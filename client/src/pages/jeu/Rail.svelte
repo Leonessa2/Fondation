@@ -67,7 +67,11 @@
         <span class="hors-ecran">{t.vues[vue]} ({t.bientot})</span>
       </span>
     {/each}
-    <Lien vers={CHEMIN_RESUME} classe={lieu.vue === 'composant' ? 'vue active' : 'vue'}>
+    <!-- Les vues sont celles du lieu choisi au-dessus : la Métropole et la Capitale ont aussi leur vue Composant. -->
+    <Lien
+      vers={lieu.vue === 'metropole' ? CHEMIN_METROPOLE : lieu.vue === 'capitale' ? CHEMIN_CAPITALE : CHEMIN_RESUME}
+      classe="vue active"
+    >
       <Icone trace={VUES.composant} taille={20} />
       <span class="hors-ecran">{t.vues.composant}</span>
     </Lien>

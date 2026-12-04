@@ -946,7 +946,7 @@
             "voix": "ia",
             "texte": "Regarde juste en dessous de moi : la ligne jaune « Sellr · en cours… », c’est le suivi de leur cargo. Chaque vaisseau attendu s’affichera là.",
             "montre": "cargos",
-            "tel": "Regarde la ligne jaune « Sellr · en cours… », à côté de moi : c’est le suivi de leur cargo. Chaque vaisseau attendu s’affichera là."
+            "tel": "Regarde la ligne jaune « Sellr · en cours… », juste sous mon message : c’est le suivi de leur cargo. Chaque vaisseau attendu s’affichera là."
           },
           {
             "code": "E7M1",
@@ -1152,14 +1152,9 @@
         "20": [
           {
             "code": "E16M1",
-            "voix": "pilote",
-            "texte": "Re-salut, le bousier. Le cours n’a pas bougé, cette fois : {net2} TX crédités, taxe et course déduites. À la prochaine !",
-            "montre": "tx"
-          },
-          {
-            "code": "E16M2",
             "voix": "ia",
-            "texte": "J’ai calculé : nous allons avoir besoin d’allouer plus de puissance à nos infrastructures. Va à la Centrale et monte sa charge."
+            "texte": "Sellr a chargé le minerai : {net2} TX crédités ce coup-ci. J’ai calculé : nous allons avoir besoin d’allouer plus de puissance à nos infrastructures. Va à la Centrale et monte sa charge.",
+            "montre": "tx"
           }
         ],
         "21": [

@@ -648,6 +648,16 @@
   .compact.large {
     flex-direction: column;
   }
+  /* Téléphone : les cargos en route ont leur propre ligne, sous la réplique (sinon ils l'écrasent). */
+  .compact:not(.large) {
+    flex-wrap: wrap;
+  }
+  .compact:not(.large) .rangee {
+    flex: 1 1 100%;
+  }
+  .compact .cargos {
+    flex: 0 0 100%;
+  }
   .code {
     margin-right: 7px;
     padding: 1px 5px;

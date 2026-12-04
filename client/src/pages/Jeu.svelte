@@ -215,7 +215,7 @@
       {:else}
         <Visio {vue} compact />
       {/if}
-      <BarreBas />
+      <BarreBas {lieu} />
       {#if radioOuverte}<Radio {vue} />{/if}
     {/if}
 

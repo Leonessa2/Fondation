@@ -1808,3 +1808,10 @@ page Foreuse, un seul objet « ×3 » dans la barre rapide) ; nouvelle étape **
 (c'est le minerai de la deuxième vente) ; affectation à la maintenance **depuis la barre rapide de l'Entrepôt**, sur la page du
 Commandement ; chemin de **Retaper** indiqué pas à pas (BASE, Foreuse, Retaper). 22 étapes. Le stockage de la Foreuse n'existe pour
 l'instant que dans la prise en main (règle générale à décider). Détail : docs/SCENARIO-DEBUT.md.
+
+**D534 · 04/12/2026 · Retours de Jonathan après essai sur téléphone** : fait — la ligne des cargos a sa propre rangée sous la
+réplique dans le visiophone du téléphone (elle écrasait le texte) ; à la deuxième vente, plus de pilote : l'IA signale seulement les
+60 TX reçus ; **la barre des vues appartient au lieu choisi dans la colonne du joueur** (Base, Métropole, Capitale ont chacune leurs
+vues : en cliquant sur MÉTRO on est dans la vue Composant de la Métropole). À faire (prochaine session) : la charge de la Centrale doit
+**montrer la consommation qui augmente et demander une validation** ; le Spatioport doit avoir un **stockage réservé aux vaisseaux**,
+dont les emplacements augmentent **tous les 10 niveaux**.
