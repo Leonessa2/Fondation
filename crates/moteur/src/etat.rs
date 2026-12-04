@@ -18,11 +18,22 @@ pub const VERSION_ETAT: u32 = 1;
 /// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
 pub const EPSILON: f64 = 1e-9;
 
-/// Étapes de la prise en main (D524). L'IA du joueur le guide ; chaque étape se valide par un
-/// geste dans le jeu ([`crate::actions`]). La suite du scénario s'ajoutera entre 2 et la fin.
-pub const TUTO_RELANCER_CENTRALE: u8 = 0;
-pub const TUTO_VENDRE_MINERAI: u8 = 1;
-pub const TUTO_RELANCER_FOREUSE: u8 = 2;
+/// Étapes de la prise en main (D529). L'IA du joueur le guide ; chaque étape se valide par un
+/// geste dans le jeu ([`crate::actions`]) ou par l'arrivée du cargo ([`crate::temps`]).
+pub const TUTO_TRANSFERER_IA: u8 = 0;
+pub const TUTO_OUVRIR_CENTRALE: u8 = 1;
+pub const TUTO_ALLUMER_CENTRALE: u8 = 2;
+pub const TUTO_OUVRIR_ENTREPOT: u8 = 3;
+pub const TUTO_OUVRIR_METROPOLE: u8 = 4;
+pub const TUTO_VENDRE_MINERAI: u8 = 5;
+pub const TUTO_OUVRIR_RADIO: u8 = 6;
+pub const TUTO_ATTENDRE_CARGO: u8 = 7;
+pub const TUTO_RELANCER_FOREUSE: u8 = 8;
+pub const TUTO_VOIR_ROBOTS: u8 = 9;
+pub const TUTO_POSER_ROBOTS: u8 = 10;
+/// Fin du premier chapitre : la Foreuse tourne, le joueur vend librement. Les autres bâtiments
+/// restent débranchés en attendant la suite du scénario (sinon la Raffinerie avalerait le minerai).
+pub const TUTO_LIBRE: u8 = 11;
 pub const TUTO_FINI: u8 = 100;
 
 fn tuto_fini() -> u8 {
@@ -49,6 +60,31 @@ pub struct EtatBase {
     /// Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
     #[serde(default = "tuto_fini")]
     pub tutoriel: u8,
+    /// Ventes parties par cargo : payées à l'arrivée du vaisseau (D529).
+    #[serde(default)]
+    pub commandes: Vec<Commande>,
+}
+
+/// Une vente en route : la compagnie envoie un cargo, qui paie en arrivant.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Commande {
+    pub compagnie: String,
+    pub objet: String,
+    pub quantite: f64,
+    /// Prix de vente brut, puis ce qui en est retenu : la course et la taxe de l'Imperium.
+    #[ts(type = "number")]
+    pub brut_tx: i64,
+    #[ts(type = "number")]
+    pub course_tx: i64,
+    #[ts(type = "number")]
+    pub taxe_tx: i64,
+    #[ts(type = "number")]
+    pub net_tx: i64,
+    #[ts(type = "number")]
+    pub depart: i64,
+    #[ts(type = "number")]
+    pub arrivee: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -178,11 +214,12 @@ impl EtatBase {
             faconneuse: EtatRecette::default(),
             entrepot: d.depart.entrepot.clone(),
             tutoriel: TUTO_FINI,
+            commandes: Vec::new(),
         }
     }
 
-    /// La base d'un nouveau joueur : l'arrivée scénarisée (D524). Trois bâtiments connectés,
-    /// Centrale à l'arrêt, presque rien en poche.
+    /// La base d'un nouveau joueur : l'arrivée scénarisée (D529). Rien ne tourne ; le joueur n'a
+    /// que son Hexatag en main.
     pub fn arrivee(maintenant: i64) -> EtatBase {
         Self::arrivee_avec(donnees(), maintenant)
     }
@@ -191,36 +228,54 @@ impl EtatBase {
         let a = &d.depart.arrivee;
         let mut base = Self::neuve_avec(d, maintenant);
         base.tx = a.tx;
-        base.centrale.stock.clear();
-        base.commandement.personnel = a.personnel.clone();
-        base.commandement.baies = a.baies.clone();
+        base.centrale.stock = a.centrale_stock.clone();
+        base.commandement.personnel.clear();
+        base.commandement.baies.clear();
         base.foreuse.robots.clear();
         base.entrepot = a.entrepot.clone();
-        base.tutoriel = TUTO_RELANCER_CENTRALE;
+        base.tutoriel = TUTO_TRANSFERER_IA;
         base
     }
 
-    /// Vrai si le bâtiment est connecté à la base : pendant la prise en main, on ne dispose que
-    /// du Commandement, de la Centrale et de l'Entrepôt, puis de la Foreuse ; ensuite de tout.
+    /// Vrai si le bâtiment est connecté à la base. Pendant la prise en main ils reviennent un à
+    /// un : Commandement, puis Centrale, Entrepôt, Foreuse ; ensuite tous.
     pub fn connecte(&self, id: IdBatiment) -> bool {
-        match id {
-            IdBatiment::Commandement | IdBatiment::Centrale | IdBatiment::Entrepot => true,
-            IdBatiment::Foreuse => self.tutoriel >= TUTO_RELANCER_FOREUSE,
-            _ => self.tutoriel >= TUTO_FINI,
+        let depuis = match id {
+            IdBatiment::Commandement => TUTO_TRANSFERER_IA,
+            IdBatiment::Centrale => TUTO_OUVRIR_CENTRALE,
+            IdBatiment::Entrepot => TUTO_OUVRIR_ENTREPOT,
+            IdBatiment::Foreuse => TUTO_RELANCER_FOREUSE,
+            _ => TUTO_FINI,
+        };
+        self.tutoriel >= depuis
+    }
+
+    /// Vrai tant que la Centrale n'a pas été rallumée (début de la prise en main).
+    pub fn centrale_eteinte(&self) -> bool {
+        self.tutoriel <= TUTO_ALLUMER_CENTRALE
+    }
+
+    /// Les étapes qui se valident toutes seules : le cargo attendu est arrivé, les robots sont posés.
+    pub fn avancer_tutoriel(&mut self) {
+        if self.tutoriel == TUTO_ATTENDRE_CARGO && self.commandes.is_empty() {
+            self.tutoriel = TUTO_RELANCER_FOREUSE;
+        }
+        if self.tutoriel == TUTO_POSER_ROBOTS && !self.foreuse.robots.is_empty() {
+            self.tutoriel = TUTO_LIBRE;
         }
     }
 
-    /// Fait avancer la prise en main quand le geste attendu a été fait.
-    pub fn avancer_tutoriel(&mut self, vente: bool) {
-        if self.tutoriel == TUTO_RELANCER_CENTRALE && self.centrale.stock_total_kg() > EPSILON {
-            self.tutoriel = TUTO_VENDRE_MINERAI;
+    /// Fait payer les cargos arrivés (au plus tard à `maintenant`).
+    pub fn livrer(&mut self, maintenant: i64) {
+        let (arrivees, en_route): (Vec<Commande>, Vec<Commande>) =
+            std::mem::take(&mut self.commandes)
+                .into_iter()
+                .partition(|c| c.arrivee <= maintenant);
+        self.commandes = en_route;
+        for commande in arrivees {
+            self.tx += commande.net_tx;
         }
-        if self.tutoriel == TUTO_VENDRE_MINERAI && vente {
-            self.tutoriel = TUTO_RELANCER_FOREUSE;
-        }
-        if self.tutoriel == TUTO_RELANCER_FOREUSE && !self.foreuse.robots.is_empty() {
-            self.tutoriel = TUTO_FINI;
-        }
+        self.avancer_tutoriel();
     }
 
     pub fn niveau(&self, id: IdBatiment) -> u32 {
@@ -274,34 +329,26 @@ mod tests {
     }
 
     #[test]
-    fn l_arrivee_se_joue_en_trois_gestes() {
-        let mut base = EtatBase::arrivee(0);
+    fn a_l_arrivee_seul_le_commandement_est_la() {
+        let base = EtatBase::arrivee(0);
         assert_eq!(base.tx, 0);
-        assert_eq!(base.centrale.stock_total_kg(), 0.0);
-        assert!(base.connecte(IdBatiment::Entrepot));
-        assert!(!base.connecte(IdBatiment::Foreuse));
-        // Rien ne bouge tant que le geste attendu n'est pas fait.
-        base.avancer_tutoriel(true);
-        assert_eq!(base.tutoriel, TUTO_RELANCER_CENTRALE);
-        base.centrale.stock.insert(Combustible::Charbon, 50.0);
-        base.avancer_tutoriel(false);
-        assert_eq!(base.tutoriel, TUTO_VENDRE_MINERAI);
-        base.avancer_tutoriel(true);
-        assert_eq!(base.tutoriel, TUTO_RELANCER_FOREUSE);
-        assert!(base.connecte(IdBatiment::Foreuse));
-        assert!(!base.connecte(IdBatiment::Fonderie));
-        base.foreuse.robots.push(1);
-        base.avancer_tutoriel(false);
-        assert_eq!(base.tutoriel, TUTO_FINI);
-        assert!(base.connecte(IdBatiment::Fonderie));
+        assert_eq!(base.tutoriel, TUTO_TRANSFERER_IA);
+        assert!(base.commandement.personnel.is_empty());
+        assert_eq!(base.stock("hexatag"), 1.0);
+        assert!(base.connecte(IdBatiment::Commandement));
+        assert!(!base.connecte(IdBatiment::Centrale));
+        assert!(!base.connecte(IdBatiment::Entrepot));
+        assert!(base.centrale_eteinte());
     }
 
     #[test]
     fn une_base_d_avant_le_scenario_est_finie() {
         let mut json = serde_json::to_value(EtatBase::neuve(0)).unwrap();
         json.as_object_mut().unwrap().remove("tutoriel");
+        json.as_object_mut().unwrap().remove("commandes");
         let relu: EtatBase = serde_json::from_value(json).unwrap();
         assert_eq!(relu.tutoriel, TUTO_FINI);
+        assert!(relu.commandes.is_empty());
     }
 
     #[test]

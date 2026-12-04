@@ -32,11 +32,14 @@ export const ui = $state<{
   selection: Selection | null;
   /** Canal Radio déplié. */
   radio: boolean;
+  /** Objet dont l'offre de rachat est ouverte dans le visiophone (Métropole). */
+  offre: string | null;
 }>({
   etroit: etroit.matches,
   selection: null,
   // Déplié d'office sur un grand écran, comme dans la maquette.
   radio: window.innerWidth >= 1600,
+  offre: null,
 });
 
 etroit.addEventListener('change', (evenement) => {

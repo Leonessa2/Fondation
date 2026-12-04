@@ -417,7 +417,7 @@ export function rangees(vue: VueBase, catalogue: Donnees, id: IdBatiment): Range
 /** Le bâtiment où se pose une catégorie d'objet (aucun : il reste à l'Entrepôt). */
 export function destination(categorie: string): IdBatiment | null {
   if (categorie === 'robot') return 'foreuse';
-  if (categorie === 'baie' || categorie === 'personnel') return 'commandement';
+  if (categorie === 'baie' || categorie === 'personnel' || categorie === 'ia') return 'commandement';
   if (categorie === 'combustible' || categorie === 'equipement' || categorie === 'outil') return 'centrale';
   return null;
 }

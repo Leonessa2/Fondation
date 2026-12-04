@@ -2,13 +2,14 @@
   // L'inventaire (maquette : dock « INVENTAIRE · N objets ») : tout ce que contient l'Entrepôt,
   // en tuiles. Un clic ouvre la fiche de l'objet. Les objets qui vont dans le bâtiment ouvert
   // sont mis en avant, les autres grisés.
-  import { jeu, nomObjet, unites } from '../../lib/base.svelte';
+  import { agir, jeu, nomObjet, unites } from '../../lib/base.svelte';
   import { destination } from '../../lib/batiments';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { COULEURS_GENERATION, dessinObjet } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
+  import { TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
@@ -22,12 +23,32 @@
 
   let filtre = $state<string | null>(null);
 
+  // Prise en main (D529) : l'Entrepôt n'est pas répertorié. On n'y voit que le minerai brut, puis
+  // les robots d'entretien quand l'IA les a retrouvés ; l'Hexatag, lui, reste dans la main du joueur.
+  const etape = $derived(vue.etat.tutoriel);
+  const debut = $derived(etape < TUTO.LIBRE);
+  const INCONNUS = Array.from({ length: 11 }, (_, rang) => rang);
+  function repertorie(objet: string): boolean {
+    if (objet === 'hexatag') return false;
+    if (!debut) return true;
+    return objet === 'minerai_brut' || (objet === 'robx_0' && etape >= TUTO.VOIR_ROBOTS);
+  }
+  /** Vrai si un clic sur cette tuile assigne le robot à la Foreuse (dernier geste du chapitre). */
+  function aPoser(objet: string): boolean {
+    return etape === TUTO.POSER_ROBOTS && batiment === 'foreuse' && objet === 'robx_0';
+  }
+  function choisir(objet: string) {
+    if (aPoser(objet)) void agir({ type: 'poser_robot', generation: 0 }, textes.jeu.tutoriel.foreuse.pose);
+    else if (!debut) basculer({ genre: 'objet', objet });
+  }
+
   const objets = $derived(
     ORDRE.flatMap((categorie) =>
       catalogue.objets.objet
         .filter((fiche) => fiche.categorie === categorie)
         .map((fiche) => ({ fiche, quantite: vue.etat.entrepot[fiche.id] ?? 0 }))
-        .filter((ligne) => (ligne.fiche.vrac ? ligne.quantite > 0.05 : ligne.quantite >= 1 - 1e-9)),
+        .filter((ligne) => (ligne.fiche.vrac ? ligne.quantite > 0.05 : ligne.quantite >= 1 - 1e-9))
+        .filter((ligne) => repertorie(ligne.fiche.id)),
     ),
   );
   const categories = $derived(ORDRE.filter((categorie) => objets.some((o) => o.fiche.categorie === categorie)));
@@ -68,12 +89,12 @@
 <section class="inventaire" class:grand class:dock={!grand}>
   <div class="tete">
     <h3>
-      {t.titre}
-      {#if grand}
+      {!grand && debut ? textes.jeu.tutoriel.foreuse.rapide : t.titre}
+      {#if grand && !debut}
         <span class="compte">· {objets.length === 1 ? t.un_objet : remplir(t.objets, { n: objets.length })}</span>
       {/if}
     </h3>
-    {#if grand}
+    {#if grand && !debut}
       <!-- Le remplissage se lit sous le titre (D526). -->
       <p class="plein">
         <span class="fil">
@@ -87,7 +108,7 @@
         </span>
       </p>
     {/if}
-    {#if grand && categories.length > 1}
+    {#if grand && !debut && categories.length > 1}
       <div class="filtres" role="group" aria-label={t.filtrer}>
         <button aria-pressed={actif === null} onclick={() => (filtre = null)}>{t.tout}</button>
         {#each categories as categorie (categorie)}
@@ -99,7 +120,7 @@
     {/if}
   </div>
 
-  {#if visibles.length === 0}
+  {#if visibles.length === 0 && !(grand && debut)}
     <p class="note vide">{limiter && objets.length > 0 ? t.rien_ici : t.vide}</p>
   {:else}
     <div class="grille" class:deux={!grand && visibles.length > 14}>
@@ -111,8 +132,10 @@
           class:pour-ici={trier && compatible(fiche.categorie)}
           class:ailleurs={trier && !compatible(fiche.categorie)}
           class:choisie={estSelection({ genre: 'objet', objet: fiche.id })}
+          class:clignote={aPoser(fiche.id) && visio.file.length === 0}
           title={nomObjet(fiche.id)}
-          onclick={() => basculer({ genre: 'objet', objet: fiche.id })}
+          disabled={jeu.occupe && aPoser(fiche.id)}
+          onclick={() => choisir(fiche.id)}
         >
           {#if photoObjet(fiche.id)}
             <img class="photo" src={photoObjet(fiche.id)} alt="" />
@@ -123,11 +146,23 @@
           <span class="nom" style:color={gen === null ? undefined : COULEURS_GENERATION[gen]}>{nomObjet(fiche.id)}</span>
         </button>
       {/each}
+      {#if grand && debut}
+        {#each INCONNUS as rang (rang)}
+          <span class="tuile inconnu"><span class="nom">{textes.jeu.tutoriel.entrepot.inconnu}</span></span>
+        {/each}
+      {/if}
     </div>
+    {#if grand && debut}<p class="note">{textes.jeu.tutoriel.entrepot.note}</p>{/if}
   {/if}
 </section>
 
 <style>
+  .tuile.inconnu {
+    opacity: 0.35;
+    cursor: default;
+    border-style: dashed;
+    filter: grayscale(1);
+  }
   .inventaire {
     display: flex;
     gap: 14px;

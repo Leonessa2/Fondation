@@ -133,10 +133,11 @@
       "direct": "Live",
       "frequence": "Fréquence de la base · journal de bord",
       "vide": "Canal silencieux. Ce que fait ta base s’affichera ici.",
-      "parler_aide": "Tchat entre colons : bientôt",
-      "parler": "Parler…",
       "ouvrir": "Ouvrir le Canal Radio",
-      "fermer": "Fermer le Canal Radio"
+      "fermer": "Fermer le Canal Radio",
+      "commande": "Commande passée à {compagnie} pour {quantite} {objet} à {taux} TX l’unité.",
+      "en_route": "Cargo en route · {temps}",
+      "paye": "{compagnie} a chargé {quantite} {objet} et payé {tx} TX."
     },
     "composant": {
       "batiments": "Bâtiments de la base",
@@ -291,7 +292,9 @@
       "humain": "Humain",
       "regulateur": "Régulateur",
       "economiseur": "Économiseur",
-      "refroidisseur": "Refroidisseur"
+      "refroidisseur": "Refroidisseur",
+      "hexatag": "Hexatag",
+      "robx_0": "Robot d’entretien"
     },
     "generations": [
       "d'origine",
@@ -309,7 +312,8 @@
       "robot": "Robots",
       "baie": "Baies de calcul",
       "personnel": "Androïdes",
-      "outil": "Outils"
+      "outil": "Outils",
+      "ia": "Intelligence artificielle"
     },
     "compagnies": {
       "sellr": {
@@ -367,7 +371,8 @@
       "recette_inconnue": "Cette recette n'existe pas.",
       "pas_en_vente": "Cet objet n'est pas en vente.",
       "pas_rachete": "Personne ne rachète cet objet.",
-      "quantite_invalide": "Quantité invalide."
+      "quantite_invalide": "Quantité invalide.",
+      "quais_occupes": "Tous les Quais sont occupés : attends le retour d’un cargo."
     },
     "blocages": {
       "niveau_max": "Niveau maximal",
@@ -676,7 +681,8 @@
       "vendre": "Vendre",
       "trop_cher": "Pas assez de TX.",
       "achete": "Acheté : {quoi}.",
-      "vendu": "Vendu : {quoi}, +{tx} TX."
+      "vendu": "Commande passée : {quoi}. Le cargo est en route.",
+      "voir_offre": "Voir l’offre"
     },
     "capitale": {
       "retour_base": "Base",
@@ -704,7 +710,7 @@
       "compris": "Compris",
       "passer": "Passer la prise en main",
       "passe": "Prise en main passée : tous les bâtiments sont reconnectés.",
-      "autres_fermees": "Les autres compagnies ne répondent pas encore à tes appels.",
+      "reconnecter": "Reconnecter toute la base",
       "voix": {
         "ia": {
           "nom": "Ton IA",
@@ -715,66 +721,236 @@
           "role": "rachat de minerai"
         }
       },
+      "hexatag": {
+        "nom": "Hexatag",
+        "role": "clé de transfert",
+        "texte": "Ta clé personnelle. Ton IA y dort depuis le départ : transfère-la dans le Commandement pour réveiller l’avant-poste.",
+        "transferer": "Transférer",
+        "fait": "IA transférée dans le Commandement.",
+        "inserer": "Le Commandement est éteint. Clique sur ton Hexatag pour l’examiner."
+      },
+      "offre": {
+        "titre": "Offre de {compagnie}",
+        "quantite": "Quantité",
+        "verrou": "Quantité fixée pendant la prise en main.",
+        "prix": "Prix ({taux} TX l’unité)",
+        "taxe": "Taxe de l’Imperium ({pct} %)",
+        "course": "Course du cargo",
+        "net": "Tu recevras",
+        "delai": "Paiement à l’arrivée du cargo : {temps}.",
+        "vendre": "Vendre",
+        "fermer": "Fermer",
+        "moins": "Moins",
+        "plus": "Plus",
+        "tout": "Tout"
+      },
+      "cargos": "Cargos en route",
+      "cargo": "{compagnie} · {objet}",
+      "centrale": {
+        "stockage": "Stockage",
+        "arret": "Centrale à l’arrêt",
+        "marche": "Centrale en marche",
+        "produit": "{mw} produits",
+        "allumer": "Allumer",
+        "allumee": "Centrale rallumée.",
+        "note": "Au niveau 0, la Centrale tourne au ralenti sans entamer le stock."
+      },
+      "commandement": {
+        "eteint": "Commandement éteint : pas de courant.",
+        "allume": "Commandement en marche.",
+        "ia": "Ton IA occupe le Commandement."
+      },
+      "entrepot": {
+        "inconnu": "Non répertorié",
+        "note": "Le reste de l’Entrepôt n’est pas encore répertorié."
+      },
+      "foreuse": {
+        "arret": "La Foreuse est à l’arrêt depuis des années.",
+        "relancer": "Relancer",
+        "relancee": "Foreuse relancée.",
+        "sans_robot": "La Foreuse attend ses robots.",
+        "rapide": "Barre rapide",
+        "pose": "Robot d’entretien assigné à la Foreuse."
+      },
       "objectifs": {
-        "0": "Ouvre la Centrale, prends le charbon dans la barre du bas et verse-le dans la Centrale.",
-        "1": "Va à la Métropole (bouton MÉTRO), entre chez Sellr et vends ton minerai brut.",
-        "2": "Ouvre la Foreuse et pose-y les robots retrouvés dans l’Entrepôt."
+        "0": "Clique sur ton Hexatag, puis sur Transférer.",
+        "1": "Ouvre la Centrale (le bâtiment qui clignote).",
+        "2": "Clique sur Allumer pour relancer la Centrale.",
+        "3": "Ouvre l’Entrepôt (le bâtiment qui clignote).",
+        "4": "Clique sur MÉTRO pour aller à la Métropole.",
+        "5": "Entre chez Sellr, ouvre l’offre Minerai brut, puis clique sur Vendre.",
+        "6": "Ouvre le Canal Radio (le bouton qui clignote).",
+        "7": "Attends l’arrivée du cargo de Sellr.",
+        "8": "Ouvre la Foreuse et clique sur Relancer.",
+        "9": "Va voir les robots d’entretien dans l’Entrepôt.",
+        "10": "Retourne à la Foreuse et clique sur un robot d’entretien pour l’y assigner.",
+        "11": "Chapitre terminé : la suite du scénario arrive. En attendant, vends ton minerai, ou reconnecte toute la base."
       },
       "scenes": {
         "0": [
           {
+            "code": "E1M1",
             "voix": "ia",
-            "texte": "{pseudo}, tu me reçois ? Je me suis installée dans le Commandement : l’avant-poste a de nouveau un cerveau."
+            "texte": "… {pseudo} ? C’est moi, ton IA. Je suis encore enfermée dans ton Hexatag."
           },
           {
+            "code": "E1M2",
             "voix": "ia",
-            "texte": "La base est dans un sale état : de la végétation partout, des machines à l’arrêt. On va la retaper, morceau par morceau."
-          },
-          {
-            "voix": "ia",
-            "texte": "D’abord le courant. Il reste du charbon dans l’Entrepôt : ouvre la Centrale, prends-le dans la barre du bas et verse-le dedans."
+            "texte": "Clique sur l’Hexatag, puis sur Transférer : je m’installerai dans le Commandement."
           }
         ],
         "1": [
           {
+            "code": "E1M3",
             "voix": "ia",
-            "texte": "La Centrale repart, on a de la lumière !"
+            "texte": "Transfert terminé. Me voilà dans le Commandement."
           },
           {
+            "code": "E1M4",
             "voix": "ia",
-            "texte": "Pour retaper la base, il nous faut des TX. Il traîne un reste de minerai brut dans l’Entrepôt : vendons-le."
+            "texte": "J’ai parcouru les plans : cette base était très développée… mais plus rien n’est utilisable. La végétation a tout envahi, l’Essaim est passé par là, et la corrosion a fait le reste."
           },
           {
+            "code": "E1M5",
             "voix": "ia",
-            "texte": "Clique sur MÉTRO, à gauche. Une seule compagnie nous répond pour l’instant : Sellr. Entre chez elle, la quantité est déjà remplie, il ne reste qu’à vendre."
+            "texte": "On va devoir tout retaper, morceau par morceau."
+          },
+          {
+            "code": "E2M1",
+            "voix": "ia",
+            "texte": "Mais d’abord, il me faut du courant. J’ai retrouvé la Centrale : ouvre-la."
           }
         ],
         "2": [
           {
+            "code": "E2M2",
+            "voix": "ia",
+            "texte": "Il reste du charbon dans le stockage de la Centrale. Relance-la : clique sur Allumer."
+          }
+        ],
+        "3": [
+          {
+            "code": "E2M3",
+            "voix": "ia",
+            "texte": "La Centrale repart : nos premiers MW ! Le Commandement se rallume lui aussi."
+          },
+          {
+            "code": "E3M1",
+            "voix": "ia",
+            "texte": "Pour retaper la base, il faudra faire appel à des sociétés. Et donc trouver des TX."
+          },
+          {
+            "code": "E3M2",
+            "voix": "ia",
+            "texte": "Je viens de reconnecter l’Entrepôt : va voir ce qu’il contient."
+          }
+        ],
+        "4": [
+          {
+            "code": "E3M3",
+            "voix": "ia",
+            "texte": "Presque rien n’est répertorié… mais il reste du minerai brut."
+          },
+          {
+            "code": "E4M1",
+            "voix": "ia",
+            "texte": "Vendons ce stock. Je t’ouvre l’accès à la Métropole : clique sur MÉTRO."
+          }
+        ],
+        "5": [
+          {
+            "code": "E4M2",
+            "voix": "ia",
+            "texte": "Une seule compagnie nous répond : Sellr. Entre chez elle et ouvre l’offre Minerai brut."
+          },
+          {
+            "code": "E4M3",
+            "voix": "ia",
+            "texte": "Le détail s’affichera ici, dans le visiophone : le prix, la taxe et le coût du trajet. Ensuite, clique sur Vendre."
+          }
+        ],
+        "6": [
+          {
+            "code": "E5M1",
             "voix": "sellr",
-            "texte": "Commande bien reçue. Nous envoyons un cargo réceptionner la marchandise ; paiement comptant au chargement."
+            "texte": "Commande bien reçue. Notre cargo est en route pour réceptionner la marchandise ; paiement au chargement."
           },
           {
+            "code": "E5M2",
             "voix": "ia",
-            "texte": "Voilà nos TX. Tu retrouveras chaque action dans le Canal Radio, à gauche de l’écran."
+            "texte": "Son arrivée est décomptée juste sous le visiophone."
           },
           {
+            "code": "E6M1",
             "voix": "ia",
-            "texte": "En fouillant les plans de la base, j’ai retrouvé un autre bâtiment : la Foreuse. Je viens de la reconnecter."
+            "texte": "Chaque communication est consignée dans le Canal Radio. Ouvre-le."
+          }
+        ],
+        "7": [
+          {
+            "code": "E6M2",
+            "voix": "ia",
+            "texte": "La ligne qui clignote, c’est notre commande à Sellr. Il n’y a plus qu’à attendre le cargo."
+          }
+        ],
+        "8": [
+          {
+            "code": "E7M1",
+            "voix": "sellr",
+            "texte": "Alors, pour {quantite} de minerai brut : {brut} TX. Pas de contrat chez nous, donc il faut payer la course : moins {course} TX. Et bien sûr les {pct} % de taxe de l’Imperium. Voilà vos {net} TX. En vous remerciant."
           },
           {
+            "code": "E7M2",
             "voix": "ia",
-            "texte": "Et d’après les registres du hangar, il reste deux robots dans l’Entrepôt. Bien abîmés, mais on devrait pouvoir s’en servir : ouvre la Foreuse et pose-les dedans."
+            "texte": "Et après, c’est nous les voyous…"
+          },
+          {
+            "code": "E8M1",
+            "voix": "ia",
+            "texte": "J’ai retrouvé d’autres bâtiments sur les plans, dont la Foreuse. Je la reconnecte : va la relancer."
+          }
+        ],
+        "9": [
+          {
+            "code": "E8M2",
+            "voix": "ia",
+            "texte": "La Foreuse répond… mais sans robots, elle ne creusera rien."
+          },
+          {
+            "code": "E8M3",
+            "voix": "ia",
+            "texte": "D’après les registres, il reste des robots d’entretien dans l’Entrepôt. Va voir."
+          }
+        ],
+        "10": [
+          {
+            "code": "E9M1",
+            "voix": "ia",
+            "texte": "Des robots de nettoyage, bien abîmés. Je viens de les reprogrammer : ils sauront creuser."
+          },
+          {
+            "code": "E9M2",
+            "voix": "ia",
+            "texte": "Retourne à la Foreuse : ils sont dans la barre rapide. Clique dessus pour les y assigner."
+          }
+        ],
+        "11": [
+          {
+            "code": "E10M1",
+            "voix": "ia",
+            "texte": "La Foreuse tourne, on va pouvoir vendre de nouveau."
+          },
+          {
+            "code": "E10M2",
+            "voix": "ia",
+            "texte": "C’est tout ce que je peux remettre en route pour l’instant, {pseudo}. La suite arrive bientôt."
           }
         ],
         "100": [
           {
+            "code": "E11M1",
             "voix": "ia",
-            "texte": "La Foreuse tourne : on aura bientôt de quoi vendre à nouveau."
-          },
-          {
-            "voix": "ia",
-            "texte": "J’ai reconnecté le reste des bâtiments retrouvés sur les plans. À toi de jouer, {pseudo} : retape-les à ton rythme, et surveille le charbon."
+            "texte": "J’ai reconnecté le reste des bâtiments retrouvés sur les plans. À toi de jouer, {pseudo} : retape-les à ton rythme."
           }
         ]
       }

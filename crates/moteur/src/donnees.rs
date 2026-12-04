@@ -279,6 +279,8 @@ pub struct ReglesForeuse {
     pub cases_tous_les: u32,
     pub robots_par_case: u32,
     pub objet: String,
+    /// Le robot d'entretien de la prise en main (« génération 0 »).
+    pub entretien: FicheRobx,
     pub robx: Vec<FicheRobx>,
 }
 
@@ -288,10 +290,10 @@ impl ReglesForeuse {
         ((self.cases_base + niveau / self.cases_tous_les) * self.robots_par_case) as usize
     }
 
-    /// La fiche d'un ROBX de génération 1 à 5.
+    /// La fiche d'un robot : 0 = robot d'entretien, 1 à 5 = ROBX de cette génération.
     pub fn robx(&self, generation: u8) -> Option<&FicheRobx> {
         if generation == 0 {
-            return None;
+            return Some(&self.entretien);
         }
         self.robx.get(generation as usize - 1)
     }
@@ -417,8 +419,25 @@ pub struct FicheObjet {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct FichierMetropole {
+    pub regles: ReglesMetropole,
     #[serde(rename = "article")]
     pub articles: Vec<Article>,
+}
+
+/// Règles des commandes par cargo (D524, D529).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesMetropole {
+    #[ts(type = "number")]
+    pub delai_s: i64,
+    #[ts(type = "number")]
+    pub delai_tutoriel_s: i64,
+    #[ts(type = "number")]
+    pub course_tx: i64,
+    #[ts(type = "number")]
+    pub taxe_pct: i64,
+    pub quais: u32,
 }
 
 /// Un article de la Métropole : prix d'achat et / ou de rachat, par kg ou par unité.
@@ -459,7 +478,7 @@ pub struct Arrivee {
     #[ts(type = "number")]
     pub tx: i64,
     pub personnel: Vec<u8>,
-    pub baies: Vec<u8>,
+    pub centrale_stock: BTreeMap<Combustible, f64>,
     pub entrepot: BTreeMap<String, f64>,
 }
 

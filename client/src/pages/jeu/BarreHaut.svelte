@@ -9,6 +9,7 @@
   import { RESSOURCES, SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
+  import { TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Moi } from '../../types/Moi';
   import type { VueBase } from '../../types/VueBase';
@@ -40,7 +41,10 @@
 
   const ressources = $derived.by((): Ressource[] => {
     const b = vue.bilan;
-    return [
+    // Pendant la prise en main, une ressource ne s'affiche qu'une fois utile (D529).
+    const etape = vue.etat.tutoriel;
+    const depuis = { tx: TUTO.OUVRIR_METROPOLE, minerai: TUTO.OUVRIR_METROPOLE, watt: TUTO.OUVRIR_ENTREPOT, cpu: TUTO.LIBRE };
+    const toutes: Ressource[] = [
       { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: CHEMIN_METROPOLE },
       { cle: 'minerai', valeur: poids(enStock('minerai_brut')), alerte: false, vers: cheminBatiment('foreuse') },
       {
@@ -56,7 +60,9 @@
         vers: cheminBatiment('commandement'),
       },
     ];
+    return toutes.filter((r) => etape >= depuis[r.cle]);
   });
+  const viserRadio = $derived(vue.etat.tutoriel === TUTO.OUVRIR_RADIO && visio.file.length === 0);
 
   const titre = $derived(
     lieu.vue === 'metropole' ? t.metropole_nom : lieu.vue === 'capitale' ? t.capitale_nom : jeu.nom,
@@ -117,7 +123,7 @@
 {#if ui.etroit}
   <header class="haut mobile">
     <div class="rang">
-      <button class="radio" aria-label={textes.jeu.radio.ouvrir} onclick={() => (ui.radio = true)}>
+      <button class="radio" class:clignote={viserRadio} aria-label={textes.jeu.radio.ouvrir} onclick={() => (ui.radio = true)}>
         <Icone trace={SIGNES.radio} taille={22} />
         {#if jeu.non_lus > 0}<span class="badge">{jeu.non_lus > 9 ? '9+' : jeu.non_lus}</span>{/if}
       </button>

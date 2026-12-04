@@ -7,13 +7,14 @@
 import textes from '../textes/fr.json';
 import type { Action } from '../types/Action';
 import type { Bilan } from '../types/Bilan';
+import type { Commande } from '../types/Commande';
 import type { Donnees } from '../types/Donnees';
 import type { EtatBase } from '../types/EtatBase';
 import type { FicheObjet } from '../types/FicheObjet';
 import type { ReponseBase } from '../types/ReponseBase';
 import type { VueBase } from '../types/VueBase';
 import { api, ErreurApi, texteErreur } from './api';
-import { nombre, poids } from './format';
+import { nombre, poids, remplir } from './format';
 import { chargerMoteur, type Moteur } from './moteur';
 
 export type Avis = { genre: 'erreur' | 'succes'; texte: string };
@@ -52,6 +53,8 @@ let etatJson = '';
 let decalage = 0;
 let minuteur: ReturnType<typeof setInterval> | undefined;
 let avisMinuteur: ReturnType<typeof setTimeout> | undefined;
+/** Cargos en route au dernier battement : ceux qui disparaissent viennent de payer. */
+let enRoute: Commande[] = [];
 
 function maintenant(): number {
   return Math.floor(Date.now() / 1000 + decalage);
@@ -69,7 +72,23 @@ function recevoir(reponse: ReponseBase): void {
 function battre(): void {
   if (moteur === null || etatJson === '') return;
   const vue = moteur.vue(etatJson, maintenant());
-  if (vue !== null) jeu.vue = vue;
+  if (vue === null) return;
+  jeu.vue = vue;
+  const restent = new Set(vue.etat.commandes.map((c) => `${c.depart}:${c.objet}`));
+  for (const c of enRoute) {
+    if (restent.has(`${c.depart}:${c.objet}`)) continue;
+    const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
+    annoncer({
+      genre: 'succes',
+      texte: remplir(textes.jeu.radio.paye, {
+        compagnie: compagnies[c.compagnie]?.nom ?? c.compagnie,
+        quantite: nombre(c.quantite),
+        objet: nomObjet(c.objet).toLowerCase(),
+        tx: nombre(c.net_tx),
+      }),
+    });
+  }
+  enRoute = vue.etat.commandes;
 }
 
 export async function ouvrirBase(): Promise<void> {

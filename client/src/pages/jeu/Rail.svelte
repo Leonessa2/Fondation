@@ -6,9 +6,19 @@
   import { SIGNES, VUES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
+  import { batimentVise, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
+  import type { VueBase } from '../../types/VueBase';
 
-  let { lieu }: { lieu: Lieu } = $props();
+  let { lieu, vue }: { lieu: Lieu; vue: VueBase } = $props();
+
+  // Les lieux s'ouvrent un à un pendant la prise en main (D529).
+  const etape = $derived(vue.etat.tutoriel);
+  // Depuis la Métropole, c'est le bouton de la base qui clignote quand l'IA y attend le joueur.
+  const viseBase = $derived(
+    lieu.vue !== 'composant' && visio.file.length === 0 && batimentVise(etape) !== null,
+  );
+  const viseMetro = $derived(etape === TUTO.OUVRIR_METROPOLE && visio.file.length === 0);
 
   const t = textes.jeu.cadre;
   const A_VENIR = ['espace', 'planete', 'lieu'] as const;
@@ -16,7 +26,10 @@
 
 <nav class="rail" aria-label={t.lieux}>
   <div class="lieux">
-    <Lien vers={CHEMIN_RESUME} classe={lieu.vue === 'composant' ? 'vignette actif' : 'vignette'}>
+    <Lien
+      vers={CHEMIN_RESUME}
+      classe={`vignette${lieu.vue === 'composant' ? ' actif' : ''}${viseBase ? ' clignote' : ''}`}
+    >
       <img src={IMAGES.base} alt="" />
       <span class="bandeau">{t.base}</span>
       <span class="hors-ecran">{jeu.nom}</span>
@@ -29,14 +42,21 @@
     <span class="vide"></span>
     <span class="trait"></span>
 
-    <Lien vers={CHEMIN_METROPOLE} classe={lieu.vue === 'metropole' ? 'vignette actif' : 'vignette'}>
-      <img src={IMAGES.metropole} alt="" />
-      <span class="bandeau">{t.metro}</span>
-    </Lien>
-    <Lien vers={CHEMIN_CAPITALE} classe={lieu.vue === 'capitale' ? 'vignette or actif' : 'vignette or'}>
-      <img src={IMAGES.capitale} alt="" />
-      <span class="bandeau">{t.capitale}</span>
-    </Lien>
+    {#if etape >= TUTO.OUVRIR_METROPOLE}
+      <Lien
+        vers={CHEMIN_METROPOLE}
+        classe={`vignette${lieu.vue === 'metropole' ? ' actif' : ''}${viseMetro ? ' clignote' : ''}`}
+      >
+        <img src={IMAGES.metropole} alt="" />
+        <span class="bandeau">{t.metro}</span>
+      </Lien>
+    {/if}
+    {#if etape >= TUTO.LIBRE}
+      <Lien vers={CHEMIN_CAPITALE} classe={lieu.vue === 'capitale' ? 'vignette or actif' : 'vignette or'}>
+        <img src={IMAGES.capitale} alt="" />
+        <span class="bandeau">{t.capitale}</span>
+      </Lien>
+    {/if}
   </div>
 
   <div class="vues">

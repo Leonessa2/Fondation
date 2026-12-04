@@ -2,12 +2,14 @@
   // Le cadre du jeu (maquette « Base · vue Composant ») : barre du haut, Canal Radio, rail des
   // lieux, puis le lieu ouvert. Sur téléphone : en-tête, contenu, barre du bas.
   import { onMount, untrack } from 'svelte';
-  import { fermerBase, jeu, ouvrirBase } from '../lib/base.svelte';
+  import { agir, fermerBase, jeu, ouvrirBase } from '../lib/base.svelte';
   import type { Lieu } from '../lib/ecrans';
   import { fermerSession } from '../lib/etat.svelte';
   import { IMAGES } from '../lib/images';
   import { selectionner, ui } from '../lib/interface.svelte';
-  import { oublierVisio, suivreTutoriel, TUTO_FINI } from '../lib/visio.svelte';
+  import { nombre } from '../lib/format';
+  import { oublierVisio, suivreTutoriel, TUTO, TUTO_FINI, visio } from '../lib/visio.svelte';
+  import type { LieuVisite } from '../types/LieuVisite';
   import textes from '../textes/fr.json';
   import type { Moi } from '../types/Moi';
   import BarreBas from './jeu/BarreBas.svelte';
@@ -22,7 +24,7 @@
   import Rail from './jeu/Rail.svelte';
   import Visio from './jeu/Visio.svelte';
 
-  let { moi, lieu }: { moi: Moi; lieu: Lieu } = $props();
+  let { moi, lieu: demande }: { moi: Moi; lieu: Lieu } = $props();
 
   const t = textes.jeu;
 
@@ -39,7 +41,58 @@
   // La prise en main : chaque étape atteinte fait parler l'IA dans le visiophone.
   $effect(() => {
     const etape = jeu.vue?.etat.tutoriel;
-    if (etape !== undefined) untrack(() => suivreTutoriel(etape, moi.pseudo));
+    if (etape === undefined) return;
+    untrack(() => {
+      // Le Canal Radio reste replié tant que l'IA ne l'a pas présenté.
+      if (visio.etape === null && etape <= TUTO.OUVRIR_RADIO) ui.radio = false;
+      // Le pilote de Sellr détaille sa facture : celle du minerai trouvé à l'arrivée.
+      const d = jeu.catalogue!;
+      const quantite = d.depart.arrivee.entrepot.minerai_brut ?? 0;
+      const prix = d.metropole.article.find((a) => a.objet === 'minerai_brut')?.vente ?? 0;
+      const brut = Math.floor(quantite * prix + 1e-9);
+      const taxe = Math.floor((brut * d.metropole.regles.taxe_pct) / 100);
+      const course = Math.min(d.metropole.regles.course_tx, brut - taxe);
+      suivreTutoriel(etape, {
+        pseudo: moi.pseudo,
+        quantite: nombre(quantite),
+        brut: nombre(brut),
+        course: nombre(course),
+        pct: d.metropole.regles.taxe_pct,
+        net: nombre(brut - taxe - course),
+      });
+    });
+  });
+
+  // Pendant la prise en main, on ne va que là où l'IA a déjà rouvert le passage (D529) : ni page
+  // de l'avant-poste, ni bâtiment débranché ; la Métropole et la Capitale viennent à leur heure.
+  const lieu = $derived.by((): Lieu => {
+    const vue = jeu.vue;
+    if (vue === null || vue.etat.tutoriel >= TUTO.LIBRE) return demande;
+    const etape = vue.etat.tutoriel;
+    const repli: Lieu = { vue: 'composant', batiment: 'commandement' };
+    if (demande.vue === 'capitale') return repli;
+    if (demande.vue === 'metropole') return etape >= TUTO.OUVRIR_METROPOLE ? demande : repli;
+    const connu = vue.batiments.some((b) => b.id === demande.batiment && b.connecte);
+    return connu ? demande : repli;
+  });
+
+  // Ouvrir la page que l'IA vient de montrer fait avancer la prise en main.
+  let dernierEssai = '';
+  $effect(() => {
+    const etape = jeu.vue?.etat.tutoriel;
+    if (etape === undefined || etape >= TUTO.LIBRE) return;
+    const batiment = lieu.vue === 'composant' ? lieu.batiment : null;
+    let visite: LieuVisite | null = null;
+    if (etape === TUTO.OUVRIR_CENTRALE && batiment === 'centrale') visite = 'centrale';
+    if ((etape === TUTO.OUVRIR_ENTREPOT || etape === TUTO.VOIR_ROBOTS) && batiment === 'entrepot') visite = 'entrepot';
+    if (etape === TUTO.OUVRIR_METROPOLE && lieu.vue === 'metropole') visite = 'metropole';
+    if (etape === TUTO.OUVRIR_RADIO && ui.radio) visite = 'radio';
+    if (visite === null || jeu.occupe) return;
+    const essai = `${etape}:${visite}`;
+    if (essai === dernierEssai) return;
+    dernierEssai = essai;
+    const cible = visite;
+    untrack(() => void agir({ type: 'visiter', lieu: cible }));
   });
 
   async function quitter() {
@@ -54,6 +107,7 @@
     void cleLieu;
     untrack(() => {
       if (ui.selection !== null && ui.selection.genre !== 'objet') selectionner(null);
+      ui.offre = null;
     });
   });
 </script>
@@ -77,8 +131,8 @@
 
     <div class="corps">
       {#if !ui.etroit}
-        <Radio />
-        <Rail {lieu} />
+        <Radio {vue} />
+        <Rail {lieu} {vue} />
       {/if}
 
       <main class:page={lieu.vue !== 'composant' || ui.etroit}>
@@ -100,7 +154,7 @@
         <aside class="droite">
           <Visio {vue} />
           {#if lieu.vue === 'composant'}
-            {#if ui.selection}
+            {#if ui.selection && !(ui.selection.genre === 'objet' && vue.etat.tutoriel < TUTO.LIBRE)}
               <Fiche {vue} />
             {:else if vue.etat.tutoriel >= TUTO_FINI}
               <PremiersPas {vue} />
@@ -113,8 +167,8 @@
     {#if ui.etroit}
       <Visio {vue} compact />
       <BarreBas />
-      <Radio />
-      {#if ui.selection}
+      <Radio {vue} />
+      {#if ui.selection && !(ui.selection.genre === 'objet' && vue.etat.tutoriel < TUTO.LIBRE)}
         <div class="tiroir">
           <Fiche {vue} />
         </div>

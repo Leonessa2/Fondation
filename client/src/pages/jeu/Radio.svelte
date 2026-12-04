@@ -1,11 +1,21 @@
 <script lang="ts">
   // Le Canal Radio (maquette CanalRadio) : pour l'instant le journal de ce que fait la base
   // pendant la session. Le tchat entre colons arrivera plus tard.
-  import { jeu } from '../../lib/base.svelte';
+  import { jeu, nomObjet } from '../../lib/base.svelte';
+  import { nombre, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
+  import { TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
+  import type { VueBase } from '../../types/VueBase';
+
+  let { vue }: { vue: VueBase } = $props();
+
+  const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
+  const prixFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+  const etape = $derived(vue.etat.tutoriel);
+  const viser = $derived(etape === TUTO.OUVRIR_RADIO && visio.file.length === 0);
 
   const t = textes.jeu.radio;
   const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -31,23 +41,31 @@
     <p class="frequence">{t.frequence}</p>
 
     <ol class="messages">
+      <!-- Les commandes en cours : chaque communication avec une compagnie est consignée ici. -->
+      {#each vue.etat.commandes as c (c.depart + c.objet)}
+        <li class="commande" class:clignote={etape <= TUTO.ATTENDRE_CARGO}>
+          <span class="quand">{heure.format(new Date(c.depart * 1000))}</span>
+          {remplir(t.commande, {
+            compagnie: compagnies[c.compagnie]?.nom ?? c.compagnie,
+            quantite: nombre(c.quantite),
+            objet: nomObjet(c.objet).toLowerCase(),
+            taux: prixFormat.format(c.quantite > 0 ? c.brut_tx / c.quantite : 0),
+          })}
+          <span class="route">{remplir(t.en_route, { temps: rebours(Math.max(0, c.arrivee - vue.maintenant)) })}</span>
+        </li>
+      {/each}
       {#each jeu.journal as message (message.instant + message.texte)}
         <li class:erreur={message.genre === 'erreur'}>
           <span class="quand">{heure.format(new Date(message.instant * 1000))}</span>
           {message.texte}
         </li>
       {:else}
-        <li class="silence">{t.vide}</li>
+        {#if vue.etat.commandes.length === 0}<li class="silence">{t.vide}</li>{/if}
       {/each}
     </ol>
-
-    <label class="parler">
-      <span class="lab">{t.parler_aide}</span>
-      <input type="text" placeholder={t.parler} disabled />
-    </label>
   </section>
 {:else if !ui.etroit}
-  <button class="languette" aria-label={t.ouvrir} onclick={() => (ui.radio = true)}>
+  <button class="languette" class:clignote={viser} aria-label={t.ouvrir} onclick={() => (ui.radio = true)}>
     <Icone trace={SIGNES.radio} taille={18} />
     {#if jeu.non_lus > 0}<span class="badge">{jeu.non_lus > 9 ? '9+' : jeu.non_lus}</span>{/if}
     <span class="vertical">{t.titre}</span>
@@ -55,6 +73,15 @@
 {/if}
 
 <style>
+  .commande {
+    border-left: 2px solid #ffc414;
+  }
+  .route {
+    display: block;
+    margin-top: 3px;
+    color: #ffc414;
+    font: 700 11px var(--mono);
+  }
   .radio {
     position: relative;
     z-index: 5;
@@ -161,21 +188,6 @@
   .quand {
     margin-right: 6px;
     color: #6f88ad;
-  }
-  .parler {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    padding: 10px 14px 14px;
-    border-top: 1px solid rgba(120, 190, 255, 0.1);
-  }
-  .parler input {
-    height: 36px;
-    padding: 0 10px;
-    border: 1px solid rgba(120, 190, 255, 0.16);
-    background: rgba(0, 0, 0, 0.4);
-    color: #8fb0d3;
-    font: 12px var(--mono);
   }
 
   /* Replié : une languette sur le bord gauche. */

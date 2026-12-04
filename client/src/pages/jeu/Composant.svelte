@@ -9,11 +9,13 @@
   import { BATIMENTS, SIGNES } from '../../lib/icones';
   import { BANNIERES, IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
+  import { batimentVise, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
   import Cases from './Cases.svelte';
   import Centrale from './Centrale.svelte';
+  import Debut from './Debut.svelte';
   import Inventaire from './Inventaire.svelte';
   import Reglage from './Reglage.svelte';
   import Resume from './Resume.svelte';
@@ -24,6 +26,9 @@
   const t = textes.jeu.composant;
   const planetes: Record<string, string> = textes.jeu.planetes;
 
+  // Prise en main (D529) : pages allégées, et le bâtiment que l'IA montre clignote.
+  const debut = $derived(vue.etat.tutoriel < TUTO.LIBRE);
+  const vise = $derived(visio.file.length === 0 ? batimentVise(vue.etat.tutoriel) : null);
   const liste = $derived(portraits(vue, jeu.catalogue!));
   const groupes = $derived(parFamille(liste));
   const ouvert = $derived(batiment === null ? null : (liste.find((p) => p.id === batiment) ?? null));
@@ -50,7 +55,7 @@
       <div class="ombre"></div>
 
       <div class="haut">
-        {#if ouvert}
+        {#if ouvert && !debut}
           <Lien vers={CHEMIN_RESUME} classe="jeton">
             <Icone trace={SIGNES.gauche} taille={14} />
             {jeu.nom}
@@ -90,7 +95,9 @@
         </div>
 
         <div class="chiffre">
-          {#if ouvert}
+          {#if debut}
+            <!-- Pas de chiffres tant que la base n'est pas remise en route. -->
+          {:else if ouvert}
             <p>
               <span class="valeur">{ouvert.chiffre}</span>
               <span class="unite">{ouvert.unite}</span>
@@ -105,7 +112,7 @@
           {/if}
         </div>
 
-        {#if ouvert}<Travaux fiche={ouvert.fiche} />{/if}
+        {#if ouvert && !debut}<Travaux fiche={ouvert.fiche} />{/if}
       </div>
     </div>
 
@@ -116,8 +123,8 @@
           <div class="tuiles">
             {#each groupe.batiments as p (p.id)}
               <Lien
-                vers={cheminBatiment(p.id === batiment ? null : p.id)}
-                classe={p.id === batiment ? 'tuile choisie' : 'tuile'}
+                vers={cheminBatiment(p.id === batiment && !debut ? null : p.id)}
+                classe={`tuile${p.id === batiment ? ' choisie' : ''}${p.id === vise && p.id !== batiment ? ' clignote' : ''}`}
               >
                 {#if BANNIERES[p.id]}
                   <img class="photo" src={BANNIERES[p.id]} alt="" />
@@ -145,6 +152,8 @@
     <div class="contenu">
       {#if ouvert === null}
         <Resume {vue} />
+      {:else if debut}
+        <Debut {vue} batiment={ouvert.id} />
       {:else if ouvert.id === 'centrale'}
         <Centrale {vue} />
       {:else}
@@ -177,7 +186,7 @@
     </div>
   </div>
 
-  {#if batiment !== 'entrepot'}
+  {#if debut ? batiment === 'foreuse' && vue.etat.tutoriel >= TUTO.POSER_ROBOTS : batiment !== 'entrepot'}
     <Inventaire {vue} {batiment} />
   {/if}
 </section>

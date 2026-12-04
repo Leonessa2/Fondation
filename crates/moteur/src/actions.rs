@@ -9,7 +9,12 @@ use ts_rs::TS;
 use crate::batiments;
 use crate::bilan;
 use crate::donnees::{donnees, objet_equipement, Donnees};
-use crate::etat::{EtatBase, Ligne, EPSILON};
+use crate::etat::{
+    Commande, EtatBase, Ligne, EPSILON, TUTO_ALLUMER_CENTRALE, TUTO_ATTENDRE_CARGO, TUTO_FINI,
+    TUTO_LIBRE, TUTO_OUVRIR_CENTRALE, TUTO_OUVRIR_ENTREPOT, TUTO_OUVRIR_METROPOLE,
+    TUTO_OUVRIR_RADIO, TUTO_POSER_ROBOTS, TUTO_RELANCER_FOREUSE, TUTO_TRANSFERER_IA,
+    TUTO_VENDRE_MINERAI, TUTO_VOIR_ROBOTS,
+};
 use crate::temps;
 use crate::types::{Combustible, IdBatiment, Mode, Outil, Piece};
 
@@ -107,6 +112,27 @@ pub enum Action {
 
     /// Passer la prise en main (D525) : tous les bâtiments sont connectés d'un coup.
     PasserTutoriel,
+    /// Prise en main : transférer l'IA de l'Hexatag dans le Commandement (D529).
+    TransfererIa,
+    /// Prise en main : le joueur a ouvert la page ou le panneau que l'IA lui a montré.
+    Visiter {
+        lieu: LieuVisite,
+    },
+    /// Prise en main : rallumer la Centrale.
+    AllumerCentrale,
+    /// Prise en main : relancer la Foreuse.
+    RelancerForeuse,
+}
+
+/// Ce que le joueur ouvre pendant la prise en main.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum LieuVisite {
+    Centrale,
+    Entrepot,
+    Metropole,
+    Radio,
 }
 
 /// Pourquoi une action est refusée. L'interface traduit ces codes (`client/src/textes/fr.json`).
@@ -138,6 +164,7 @@ pub enum Refus {
     PasEnVente,
     PasRachete,
     QuantiteInvalide,
+    QuaisOccupes,
 }
 
 impl Refus {
@@ -252,7 +279,7 @@ pub fn jouer_avec(
     // On travaille sur une copie : une action refusée à mi-chemin ne laisse aucune trace.
     let mut essai = etat.clone();
     appliquer(d, &mut essai, action, maintenant)?;
-    essai.avancer_tutoriel(matches!(action, Action::Vendre { .. }));
+    essai.avancer_tutoriel();
     *etat = essai;
     Ok(())
 }
@@ -293,7 +320,50 @@ fn appliquer(
 ) -> Result<(), Refus> {
     match action {
         Action::PasserTutoriel => {
-            etat.tutoriel = crate::etat::TUTO_FINI;
+            // L'IA s'installe d'office si le joueur ne l'avait pas encore transférée.
+            if etat.tutoriel == TUTO_TRANSFERER_IA {
+                etat.ajouter("hexatag", -1.0);
+                etat.commandement.personnel = d.depart.arrivee.personnel.clone();
+            }
+            etat.tutoriel = TUTO_FINI;
+            Ok(())
+        }
+        Action::TransfererIa => {
+            if etat.tutoriel != TUTO_TRANSFERER_IA {
+                return Err(Refus::DemandeInvalide);
+            }
+            prendre(etat, "hexatag", 1.0)?;
+            etat.commandement.personnel = d.depart.arrivee.personnel.clone();
+            etat.tutoriel = TUTO_OUVRIR_CENTRALE;
+            Ok(())
+        }
+        Action::Visiter { lieu } => {
+            // Sans effet hors de l'étape qui l'attend : ouvrir une page n'est jamais une faute.
+            let suite = match (etat.tutoriel, lieu) {
+                (TUTO_OUVRIR_CENTRALE, LieuVisite::Centrale) => Some(TUTO_ALLUMER_CENTRALE),
+                (TUTO_OUVRIR_ENTREPOT, LieuVisite::Entrepot) => Some(TUTO_OUVRIR_METROPOLE),
+                (TUTO_OUVRIR_METROPOLE, LieuVisite::Metropole) => Some(TUTO_VENDRE_MINERAI),
+                (TUTO_OUVRIR_RADIO, LieuVisite::Radio) => Some(TUTO_ATTENDRE_CARGO),
+                (TUTO_VOIR_ROBOTS, LieuVisite::Entrepot) => Some(TUTO_POSER_ROBOTS),
+                _ => None,
+            };
+            if let Some(etape) = suite {
+                etat.tutoriel = etape;
+            }
+            Ok(())
+        }
+        Action::AllumerCentrale => {
+            if etat.tutoriel != TUTO_ALLUMER_CENTRALE {
+                return Err(Refus::DemandeInvalide);
+            }
+            etat.tutoriel = TUTO_OUVRIR_ENTREPOT;
+            Ok(())
+        }
+        Action::RelancerForeuse => {
+            if etat.tutoriel != TUTO_RELANCER_FOREUSE {
+                return Err(Refus::DemandeInvalide);
+            }
+            etat.tutoriel = TUTO_VOIR_ROBOTS;
             Ok(())
         }
         Action::Ameliorer { batiment } => {
@@ -491,6 +561,10 @@ fn appliquer(
             if d.production.foreuse.robx(*generation).is_none() {
                 return Err(Refus::DemandeInvalide);
             }
+            // Pendant la prise en main, les robots ne se posent qu'à l'étape prévue.
+            if etat.tutoriel < TUTO_POSER_ROBOTS {
+                return Err(Refus::DemandeInvalide);
+            }
             let places = d
                 .production
                 .foreuse
@@ -621,8 +695,42 @@ fn appliquer(
             if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
                 return Err(Refus::QuantiteInvalide);
             }
+            // Pendant la prise en main, on ne vend qu'à l'étape prévue.
+            if etat.tutoriel < TUTO_LIBRE && etat.tutoriel != TUTO_VENDRE_MINERAI {
+                return Err(Refus::DemandeInvalide);
+            }
+            let regles = &d.metropole.regles;
+            if etat.commandes.len() >= regles.quais as usize {
+                return Err(Refus::QuaisOccupes);
+            }
+            let compagnie = d
+                .article(objet)
+                .map(|a| a.compagnie.clone())
+                .ok_or(Refus::PasRachete)?;
             prendre(etat, objet, *quantite)?;
-            etat.tx += (quantite * prix + 1e-9).floor() as i64;
+            // La compagnie envoie un cargo : il paie à son arrivée, course et taxe déduites (D529).
+            let brut_tx = (quantite * prix + 1e-9).floor() as i64;
+            let taxe_tx = brut_tx * regles.taxe_pct / 100;
+            let course_tx = regles.course_tx.min(brut_tx - taxe_tx);
+            let delai = if etat.tutoriel < TUTO_FINI {
+                regles.delai_tutoriel_s
+            } else {
+                regles.delai_s
+            };
+            etat.commandes.push(Commande {
+                compagnie,
+                objet: objet.clone(),
+                quantite: *quantite,
+                brut_tx,
+                course_tx,
+                taxe_tx,
+                net_tx: brut_tx - taxe_tx - course_tx,
+                depart: maintenant,
+                arrivee: maintenant + delai,
+            });
+            if etat.tutoriel == TUTO_VENDRE_MINERAI {
+                etat.tutoriel = TUTO_OUVRIR_RADIO;
+            }
             Ok(())
         }
     }
@@ -956,7 +1064,12 @@ mod tests {
             T0 + 3600,
         )
         .unwrap();
-        assert_eq!(etat.tx, 5000 - 800 + 22);
+        // Le cargo de Sellr est en route : 22 TX bruts, 4 de taxe (20 %), le reste part en course.
+        assert_eq!(etat.tx, 5000 - 800);
+        assert_eq!(etat.commandes.len(), 1);
+        assert_eq!(etat.commandes[0].brut_tx, 22);
+        assert_eq!(etat.commandes[0].taxe_tx, 4);
+        assert_eq!(etat.commandes[0].net_tx, 0);
         assert_eq!(
             jouer(
                 &mut etat,
@@ -1065,5 +1178,58 @@ mod tests {
             }
         );
         assert_eq!(Refus::TxInsuffisants.code(), "tx_insuffisants");
+    }
+
+    /// D529 : la prise en main, de l'Hexatag aux robots dans la Foreuse.
+    #[test]
+    fn la_prise_en_main_se_joue_de_bout_en_bout() {
+        let mut etat = EtatBase::arrivee(0);
+        let visiter = |lieu| Action::Visiter { lieu };
+        let vendre = Action::Vendre {
+            objet: "minerai_brut".into(),
+            quantite: 300.0,
+        };
+        // Rien n'est permis avant l'heure ; ouvrir une page au mauvais moment ne change rien.
+        assert_eq!(jouer(&mut etat, &vendre, 1), Err(Refus::DemandeInvalide));
+        assert_eq!(
+            jouer(&mut etat, &Action::AllumerCentrale, 1),
+            Err(Refus::DemandeInvalide)
+        );
+        jouer(&mut etat, &visiter(LieuVisite::Radio), 1).unwrap();
+        assert_eq!(etat.tutoriel, TUTO_TRANSFERER_IA);
+
+        jouer(&mut etat, &Action::TransfererIa, 2).unwrap();
+        assert_eq!(etat.stock("hexatag"), 0.0);
+        assert_eq!(etat.commandement.personnel, vec![0]);
+        jouer(&mut etat, &visiter(LieuVisite::Centrale), 3).unwrap();
+        jouer(&mut etat, &Action::AllumerCentrale, 4).unwrap();
+        assert!(!etat.centrale_eteinte());
+        jouer(&mut etat, &visiter(LieuVisite::Entrepot), 5).unwrap();
+        jouer(&mut etat, &visiter(LieuVisite::Metropole), 6).unwrap();
+        jouer(&mut etat, &vendre, 10).unwrap();
+        assert_eq!(etat.tutoriel, TUTO_OUVRIR_RADIO);
+        assert_eq!(etat.tx, 0);
+        jouer(&mut etat, &visiter(LieuVisite::Radio), 11).unwrap();
+        assert_eq!(etat.tutoriel, TUTO_ATTENDRE_CARGO);
+
+        // Le cargo arrive 30 s après la commande : 150 bruts, 30 de taxe, 20 de course.
+        crate::temps::avancer(&mut etat, 39);
+        assert_eq!(etat.tx, 0);
+        crate::temps::avancer(&mut etat, 40);
+        assert_eq!(etat.tx, 100);
+        assert!(etat.commandes.is_empty());
+        assert_eq!(etat.tutoriel, TUTO_RELANCER_FOREUSE);
+
+        let poser = Action::PoserRobot { generation: 0 };
+        assert_eq!(jouer(&mut etat, &poser, 41), Err(Refus::DemandeInvalide));
+        jouer(&mut etat, &Action::RelancerForeuse, 42).unwrap();
+        jouer(&mut etat, &visiter(LieuVisite::Entrepot), 43).unwrap();
+        assert_eq!(etat.tutoriel, TUTO_POSER_ROBOTS);
+        jouer(&mut etat, &poser, 44).unwrap();
+        assert_eq!(etat.tutoriel, TUTO_LIBRE);
+        assert_eq!(etat.stock("robx_0"), 2.0);
+        // La Foreuse gratte de nouveau du minerai.
+        crate::temps::avancer(&mut etat, 44 + 3600);
+        assert!(etat.stock("minerai_brut") > 0.0);
     }
 }

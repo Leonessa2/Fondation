@@ -25,6 +25,26 @@ pub fn avancer(etat: &mut EtatBase, maintenant: i64) {
 }
 
 pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
+    // On s'arrête à chaque arrivée de cargo : le paiement tombe à cet instant-là (D529).
+    loop {
+        let prochaine = etat
+            .commandes
+            .iter()
+            .map(|c| c.arrivee)
+            .filter(|&arrivee| arrivee <= maintenant)
+            .min();
+        match prochaine {
+            Some(arrivee) => {
+                avancer_sans_cargo(d, etat, arrivee);
+                etat.livrer(arrivee);
+            }
+            None => break,
+        }
+    }
+    avancer_sans_cargo(d, etat, maintenant);
+}
+
+fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     if maintenant <= etat.calcule_le {
         return;
     }

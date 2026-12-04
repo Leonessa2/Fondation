@@ -23,18 +23,20 @@ pompe_1 = 1.0
 chaudiere_1 = 1.0
 turbine_1 = 1.0
 
-# --- L'arrivée scénarisée (D524, D525, D527) ---
-# Ce que reçoit un NOUVEAU joueur : presque rien. Le Commandement est relancé par l'IA personnelle
-# du joueur (premier point de personnel), la Centrale est à l'arrêt (aucun combustible dedans),
-# l'Entrepôt contient un reste de minerai à vendre, du charbon et deux robots retrouvés au hangar.
-# PROVISOIRE : quantités à régler par le Gameplay. Plus de baie de calcul : il n'y a plus de GPU,
-# les robots occupent 1 CPU chacun (D524).
+# --- L'arrivée scénarisée (D524 à D529) ---
+# Ce que reçoit un NOUVEAU joueur : son Hexatag (la clé où dort son IA personnelle) et une base
+# en ruine. Rien ne tourne. La Centrale garde un fond de charbon ; l'Entrepôt, pas encore
+# répertorié, cache un reste de minerai brut et trois robots d'entretien.
+# PROVISOIRE : quantités à régler par le Gameplay.
 [arrivee]
 tx = 0
+# Personnel du Commandement une fois l'IA transférée (0 = l'IA du joueur).
 personnel = [0]
-baies = []
+
+[arrivee.centrale_stock]
+charbon = 400.0
 
 [arrivee.entrepot]
+hexatag = 1.0
 minerai_brut = 300.0
-charbon = 400.0
-robx_1 = 2.0
+robx_0 = 3.0

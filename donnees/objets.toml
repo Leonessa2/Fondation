@@ -190,6 +190,20 @@ categorie = "equipement"
 vrac = false
 poids_kg = 210.0
 
+# L'Hexatag : la clé où voyage l'IA personnelle du joueur (prise en main, D529).
+[[objet]]
+id = "hexatag"
+categorie = "ia"
+vrac = false
+poids_kg = 0.1
+
+# Robot d'entretien retrouvé à l'arrivée : reprogrammé pour la Foreuse, très faible (D525).
+[[objet]]
+id = "robx_0"
+categorie = "robot"
+vrac = false
+poids_kg = 20.0
+
 [[objet]]
 id = "robx_1"
 categorie = "robot"

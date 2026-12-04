@@ -27,6 +27,12 @@ cases_tous_les = 3
 robots_par_case = 6
 objet = "minerai_brut"
 
+# Robot d'entretien reprogrammé (prise en main) : il gratte un peu de minerai, sans plus.
+[foreuse.entretien]
+kg_h = 8.0
+gpu = 0
+mw = 0.5
+
 # ROBX Gen I à V : minerai brut par heure, GPU occupé, consommation.
 [[foreuse.robx]]
 kg_h = 25.0

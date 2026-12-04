@@ -10,11 +10,13 @@
   import { BATIMENTS, SIGNES } from '../../lib/icones';
   import { BANNIERES, IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
+  import { batimentVise, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
   import Cases from './Cases.svelte';
   import Centrale from './Centrale.svelte';
+  import Debut from './Debut.svelte';
   import Inventaire from './Inventaire.svelte';
   import PremiersPas from './PremiersPas.svelte';
   import Reglage from './Reglage.svelte';
@@ -26,7 +28,13 @@
   const t = textes.jeu.composant;
   const cadre = textes.jeu.cadre;
 
+  // Prise en main (D529) : lieux et pages s'ouvrent un à un ; ce que l'IA montre clignote.
+  const etape = $derived(vue.etat.tutoriel);
+  const debut = $derived(etape < TUTO.LIBRE);
+  const parle = $derived(visio.file.length > 0);
+  const vise = $derived(parle ? null : batimentVise(etape));
   const liste = $derived(portraits(vue, jeu.catalogue!));
+  const familleVisee = $derived(liste.find((p) => p.id === vise)?.famille ?? null);
   const familles = $derived(ORDRE_FAMILLES.filter((famille) => liste.some((p) => p.famille === famille)));
   const ouvert = $derived(batiment === null ? null : (liste.find((p) => p.id === batiment) ?? null));
 
@@ -40,21 +48,39 @@
 
   function choisir(nom: string | null) {
     choisie = nom;
-    if (batiment !== null) aller(CHEMIN_RESUME);
+    // Pendant la prise en main il n'y a pas de résumé : on ouvre le premier bâtiment de la famille.
+    const premier = liste.find((p) => p.famille === nom);
+    if (debut && premier) aller(cheminBatiment(premier.id));
+    else if (batiment !== null) aller(CHEMIN_RESUME);
   }
 </script>
 
 <div class="mobile">
   <nav class="lieux" aria-label={cadre.lieux}>
     <span class="lieu actif"><img src={IMAGES.base} alt="" />{cadre.base}</span>
-    <Lien vers={CHEMIN_METROPOLE} classe="lieu"><img src={IMAGES.metropole} alt="" />{cadre.metro}</Lien>
-    <Lien vers={CHEMIN_CAPITALE} classe="lieu or"><img src={IMAGES.capitale} alt="" />{cadre.capitale}</Lien>
+    {#if etape >= TUTO.OUVRIR_METROPOLE}
+      <Lien vers={CHEMIN_METROPOLE} classe={etape === TUTO.OUVRIR_METROPOLE && !parle ? 'lieu clignote' : 'lieu'}>
+        <img src={IMAGES.metropole} alt="" />{cadre.metro}
+      </Lien>
+    {/if}
+    {#if !debut}
+      <Lien vers={CHEMIN_CAPITALE} classe="lieu or"><img src={IMAGES.capitale} alt="" />{cadre.capitale}</Lien>
+    {/if}
   </nav>
 
   <nav class="onglets" aria-label={t.batiments}>
-    <button class="onglet" class:actif={famille === null} onclick={() => choisir(null)}>{t.resume}</button>
+    {#if !debut}
+      <button class="onglet" class:actif={famille === null} onclick={() => choisir(null)}>{t.resume}</button>
+    {/if}
     {#each familles as nom (nom)}
-      <button class="onglet" class:actif={famille === nom} onclick={() => choisir(nom)}>{nomFamille(nom)}</button>
+      <button
+        class="onglet"
+        class:actif={famille === nom}
+        class:clignote={nom === familleVisee && nom !== famille}
+        onclick={() => choisir(nom)}
+      >
+        {nomFamille(nom)}
+      </button>
     {/each}
   </nav>
 
@@ -67,7 +93,10 @@
         {@const deplie = p.id === batiment}
         {@const teinte = TEINTES[p.statut]}
         <article class:deplie>
-          <Lien vers={cheminBatiment(deplie ? null : p.id)} classe="tete">
+          <Lien
+            vers={cheminBatiment(deplie && !debut ? null : p.id)}
+            classe={p.id === vise && !deplie ? 'tete clignote' : 'tete'}
+          >
             {#if BANNIERES[p.id]}
               <img src={BANNIERES[p.id]} alt="" />
             {:else}
@@ -91,6 +120,9 @@
 
           {#if deplie}
             <div class="dedans">
+              {#if debut}
+                <Debut {vue} batiment={p.id} compact />
+              {:else}
               <Travaux fiche={p.fiche} />
               {#if p.id === 'centrale'}
                 <Centrale {vue} compact />
@@ -100,6 +132,7 @@
                   <Inventaire {vue} batiment={p.id} grand />
                 {/if}
                 <Reglage {vue} portrait={p} compact />
+              {/if}
               {/if}
             </div>
           {/if}

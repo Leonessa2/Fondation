@@ -477,9 +477,8 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
     let rendement = (etat_base_pct / 100.0) * (etat_base_pct / 100.0);
 
     // --- Centrale ---
-    // Au tout début de la prise en main, la Centrale est à l'arrêt : c'est le premier geste du
-    // joueur (y verser du charbon) qui la relance (D524).
-    let charge = if etat.tutoriel == crate::etat::TUTO_RELANCER_CENTRALE {
+    // Au début de la prise en main, la Centrale est à l'arrêt : c'est le joueur qui la rallume (D529).
+    let charge = if etat.centrale_eteinte() {
         0.0
     } else {
         energie::charge_appliquee(&d.centrale, &etat.centrale, etat_centrale_pct, demande_mw)
@@ -675,18 +674,15 @@ mod tests {
         assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 150.0 * attendu).abs() < 1e-9);
     }
 
-    /// D524 : à l'arrivée, la Centrale est à l'arrêt et les machines non reconnectées ne tournent pas.
+    /// D529 : à l'arrivée, la Centrale est à l'arrêt et rien ne tourne ; une fois rallumée, la ligne
+    /// d'origine repart, sans que les machines non reconnectées raffinent le minerai.
     #[test]
     fn a_l_arrivee_rien_ne_tourne() {
         let mut etat = EtatBase::arrivee(0);
         let bilan = calculer(&etat);
         assert_eq!(bilan.centrale.net_mw, 0.0);
         assert!(bilan.debits.is_empty());
-        // Le charbon versé, la ligne d'origine repart ; le minerai n'est pas raffiné pour autant.
-        etat.centrale
-            .stock
-            .insert(crate::types::Combustible::Charbon, 100.0);
-        etat.avancer_tutoriel(false);
+        etat.tutoriel = crate::etat::TUTO_OUVRIR_ENTREPOT;
         let bilan = calculer(&etat);
         assert!(bilan.centrale.net_mw > 0.0);
         assert_eq!(bilan.alimentation, 1.0);

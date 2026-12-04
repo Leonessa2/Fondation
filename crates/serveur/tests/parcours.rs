@@ -462,7 +462,7 @@ async fn la_base_du_joueur(base: PgPool) {
         }
     };
 
-    // Première visite : l'arrivée scénarisée (D524), presque rien en poche, Centrale à l'arrêt.
+    // Première visite : l'arrivée scénarisée (D529), rien en poche, l'Hexatag en main.
     let premiere = lire(helia.clone()).await;
     assert_eq!(premiere.statut, StatusCode::OK);
     assert_eq!(premiere.corps["nom"], "Avant-poste de Helia");
@@ -470,6 +470,7 @@ async fn la_base_du_joueur(base: PgPool) {
     assert_eq!(premiere.corps["etat"]["tx"], 0);
     assert_eq!(premiere.corps["etat"]["tutoriel"], 0);
     assert_eq!(premiere.corps["etat"]["batiments"]["centrale"]["niveau"], 0);
+    assert_eq!(premiere.corps["etat"]["entrepot"]["hexatag"], 1.0);
     assert_eq!(premiere.corps["etat"]["entrepot"]["minerai_brut"], 300.0);
 
     // Une seconde lecture ne recrée ni ne réécrit rien.
@@ -479,29 +480,29 @@ async fn la_base_du_joueur(base: PgPool) {
         premiere.corps["etat"]["calcule_le"]
     );
 
-    // Premier geste : du charbon dans la Centrale. La prise en main avance.
-    let charbon = json!({ "type": "ajouter_combustible", "combustible": "charbon", "kg": 100 });
-    let apres = agir(helia.clone(), charbon).await;
-    assert_eq!(apres.statut, StatusCode::OK);
-    assert_eq!(apres.corps["etat"]["tutoriel"], 1);
-
-    // Deuxième geste : vendre le reste de minerai à Sellr. La Foreuse se reconnecte.
-    let minerai = json!({ "type": "vendre", "objet": "minerai_brut", "quantite": 300 });
-    let apres = agir(helia.clone(), minerai).await;
-    assert_eq!(apres.statut, StatusCode::OK);
-    assert_eq!(apres.corps["etat"]["tutoriel"], 2);
-    assert_eq!(apres.corps["etat"]["tx"], 150);
-
-    // Retaper l'Entrepôt : immédiat, 150 TX, puis recharge ; l'état enregistré suit.
-    let ameliorer = json!({ "type": "ameliorer", "batiment": "entrepot" });
-    let apres = agir(helia.clone(), ameliorer.clone()).await;
-    assert_eq!(apres.statut, StatusCode::OK);
-    assert_eq!(apres.corps["etat"]["tx"], 0);
-    let refus = agir(helia.clone(), ameliorer).await;
-    assert_eq!(refus.statut, StatusCode::UNPROCESSABLE_ENTITY);
-    assert_eq!(refus.corps["erreur"], "recharge_en_cours");
+    // La prise en main, geste après geste, jusqu'à la vente à Sellr.
+    let vendre_minerai = json!({ "type": "vendre", "objet": "minerai_brut", "quantite": 300 });
+    let trop_tot = agir(helia.clone(), vendre_minerai.clone()).await;
+    assert_eq!(trop_tot.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let gestes = [
+        (json!({ "type": "transferer_ia" }), 1),
+        (json!({ "type": "visiter", "lieu": "centrale" }), 2),
+        (json!({ "type": "allumer_centrale" }), 3),
+        (json!({ "type": "visiter", "lieu": "entrepot" }), 4),
+        (json!({ "type": "visiter", "lieu": "metropole" }), 5),
+        (vendre_minerai, 6),
+        (json!({ "type": "visiter", "lieu": "radio" }), 7),
+    ];
+    for (geste, etape) in gestes {
+        let apres = agir(helia.clone(), geste).await;
+        assert_eq!(apres.statut, StatusCode::OK);
+        assert_eq!(apres.corps["etat"]["tutoriel"], etape);
+    }
+    // Le cargo de Sellr est en route : 150 TX bruts, 30 de taxe, 20 de course ; rien n'est encore payé.
     let relue = lire(helia.clone()).await;
-    assert_eq!(relue.corps["etat"]["batiments"]["entrepot"]["niveau"], 1);
+    assert_eq!(relue.corps["etat"]["tx"], 0);
+    assert_eq!(relue.corps["etat"]["commandes"][0]["net_tx"], 100);
+    assert!(relue.corps["etat"]["entrepot"]["minerai_brut"].is_null());
 
     // Un bâtiment pas encore reconnecté ne se retape pas.
     let fonderie = json!({ "type": "ameliorer", "batiment": "fonderie" });
@@ -509,10 +510,6 @@ async fn la_base_du_joueur(base: PgPool) {
     assert_eq!(refus.statut, StatusCode::UNPROCESSABLE_ENTITY);
 
     // Le serveur refuse ce que les règles refusent, et ce qui n'est pas une action.
-    let vendre = json!({ "type": "vendre", "objet": "lingot_fer", "quantite": 1000000 });
-    let refus = agir(helia.clone(), vendre).await;
-    assert_eq!(refus.statut, StatusCode::UNPROCESSABLE_ENTITY);
-    assert_eq!(refus.corps["erreur"], "objet_absent");
     let tricher = json!({ "type": "donner_des_tx", "tx": 999999 });
     assert!(agir(helia.clone(), tricher).await.statut.is_client_error());
     assert_eq!(lire(helia.clone()).await.corps["etat"]["tx"], 0);
@@ -524,14 +521,15 @@ async fn la_base_du_joueur(base: PgPool) {
     assert_eq!(neuf.statut, StatusCode::OK);
     assert_eq!(neuf.corps["etat"]["tutoriel"], 0);
     assert_eq!(neuf.corps["etat"]["entrepot"]["minerai_brut"], 300.0);
-    let ameliorer = json!({ "type": "ameliorer", "batiment": "entrepot" });
-    let _ = agir(helia.clone(), json!({ "type": "passer_tutoriel" })).await;
-    let _ = agir(
-        helia.clone(),
-        json!({ "type": "vendre", "objet": "minerai_brut", "quantite": 300 }),
-    )
-    .await;
-    assert_eq!(agir(helia.clone(), ameliorer).await.statut, StatusCode::OK);
+
+    // Passer la prise en main : l'IA s'installe d'office, tout est connecté, on peut vendre.
+    let passe = agir(helia.clone(), json!({ "type": "passer_tutoriel" })).await;
+    assert_eq!(passe.corps["etat"]["tutoriel"], 100);
+    assert_eq!(passe.corps["etat"]["commandement"]["personnel"][0], 0);
+    let vendre = json!({ "type": "vendre", "objet": "lingot_fer", "quantite": 1000000 });
+    let refus = agir(helia.clone(), vendre).await;
+    assert_eq!(refus.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(refus.corps["erreur"], "objet_absent");
 
     // Un autre joueur a sa propre base, intacte.
     let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
@@ -539,17 +537,14 @@ async fn la_base_du_joueur(base: PgPool) {
     assert_eq!(autre.corps["etat"]["tutoriel"], 0);
     assert_eq!(autre.corps["nom"], "Avant-poste de Varek");
 
-    // Classement : Helia a investi 150 TX (15 points), Varek rien.
+    // Classement : personne n'a encore rien investi, les deux joueurs y figurent.
     let classement = banc
         .appel(Method::GET, "/api/classement", None, Some(&varek))
         .await;
     assert_eq!(classement.statut, StatusCode::OK);
     let lignes = classement.corps["lignes"].as_array().unwrap();
     assert_eq!(lignes.len(), 2);
-    assert_eq!(lignes[0]["pseudo"], "Helia");
-    assert_eq!(lignes[0]["points"], 15);
-    assert_eq!(lignes[0]["moi"], false);
-    assert_eq!(lignes[1]["pseudo"], "Varek");
-    assert_eq!(lignes[1]["rang"], 2);
-    assert_eq!(lignes[1]["moi"], true);
+    let varek_ligne = lignes.iter().find(|l| l["pseudo"] == "Varek").unwrap();
+    assert_eq!(varek_ligne["moi"], true);
+    assert_eq!(varek_ligne["points"], 0);
 }

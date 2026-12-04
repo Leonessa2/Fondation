@@ -1,12 +1,15 @@
 <script lang="ts">
   // Le visiophone / minimap (maquette MiniCarte) : en veille il montre le plan de la base ;
   // quand quelqu'un appelle (l'IA du joueur, une compagnie), son visage prend l'écran et sa
-  // réplique s'affiche dessous. Sous l'écran : l'objectif en cours de la prise en main.
-  import { agir, jeu } from '../../lib/base.svelte';
+  // réplique s'affiche dessous, avec son numéro (« E1M3 »). Il montre aussi le détail de ce que
+  // le joueur examine (son Hexatag, une offre de rachat) et, dessous, les cargos en route (D529).
+  import { agir, enStock, fiche, jeu, nomObjet } from '../../lib/base.svelte';
+  import { nombre, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
-  import { objectif, repliqueSuivante, visio } from '../../lib/visio.svelte';
+  import { selectionner, ui } from '../../lib/interface.svelte';
+  import { objectif, repliqueSuivante, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -14,14 +17,64 @@
 
   const t = textes.jeu.tutoriel;
   const voix: Record<string, { nom: string; role: string }> = t.voix;
+  const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
+  const prixFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 
+  const etape = $derived(vue.etat.tutoriel);
   const replique = $derived(visio.file[0] ?? null);
-  const but = $derived(objectif(vue.etat.tutoriel));
+  const but = $derived(objectif(etape));
   const reste = $derived(visio.file.length - 1);
+  const cargos = $derived(vue.etat.commandes);
+
+  // --- Ce que le joueur examine ---------------------------------------------------------------
+  const hexatag = $derived(
+    ui.selection?.genre === 'objet' && ui.selection.objet === 'hexatag' && etape === TUTO.TRANSFERER_IA,
+  );
+  const article = $derived(
+    ui.offre === null
+      ? null
+      : (jeu.catalogue!.metropole.article.find((a) => a.objet === ui.offre && a.vente != null) ?? null),
+  );
+  const regles = $derived(jeu.catalogue!.metropole.regles);
+  const stock = $derived(article === null ? 0 : Math.floor(enStock(article.objet) + 1e-9));
+  const vrac = $derived(article !== null && (fiche(article.objet)?.vrac ?? false));
+  const pas = $derived(vrac ? 100 : 1);
+  /** Pendant la prise en main, la quantité est fixée : tout le stock. */
+  const verrou = $derived(etape < TUTO.LIBRE);
+  let saisie = $state<number | null>(null);
+  $effect(() => {
+    void ui.offre;
+    saisie = null;
+  });
+  const quantite = $derived(verrou || saisie === null ? stock : Math.max(0, Math.min(stock, Math.floor(saisie))));
+  const brut = $derived(Math.floor(quantite * (article?.vente ?? 0) + 1e-9));
+  const taxe = $derived(Math.floor((brut * regles.taxe_pct) / 100));
+  const course = $derived(Math.min(regles.course_tx, brut - taxe));
+  const net = $derived(brut - taxe - course);
+  const delai = $derived(etape < TUTO.FINI ? regles.delai_tutoriel_s : regles.delai_s);
+
+  async function transferer() {
+    if (await agir({ type: 'transferer_ia' }, t.hexatag.fait)) selectionner(null);
+  }
+  async function vendre() {
+    if (article === null) return;
+    // Pas de message de réussite : la commande s'inscrit d'elle-même dans le Canal Radio.
+    const ok = await agir({ type: 'vendre', objet: article.objet, quantite });
+    if (ok) ui.offre = null;
+  }
+  function nomCompagnie(id: string): string {
+    return compagnies[id]?.nom ?? id;
+  }
 </script>
 
-{#if !compact || replique || but}
-  <section class="visio" class:compact class:appel={replique !== null} aria-label={t.titre}>
+{#if !compact || replique || but || hexatag || article || cargos.length > 0}
+  <section
+    class="visio"
+    class:compact
+    class:large={hexatag || article !== null}
+    class:appel={replique !== null}
+    aria-label={t.titre}
+  >
     {#if !compact}
       <header>
         <span class="lab">{t.titre}</span>
@@ -29,44 +82,136 @@
       </header>
     {/if}
 
-    <div class="ecran">
+    <div class="rangee">
+      <div class="ecran">
+        {#if replique}
+          <div class="visage {replique.voix}">
+            {#if replique.voix === 'ia'}
+              <span class="coeur"><Icone trace={SIGNES.hexagone} taille={compact ? 22 : 44} /></span>
+            {:else}
+              <span class="logo">SE</span>
+            {/if}
+          </div>
+          <p class="qui">
+            <strong>{voix[replique.voix].nom}</strong>
+            <span>{voix[replique.voix].role}</span>
+          </p>
+        {:else if hexatag}
+          <div class="visage ia"><Icone trace={SIGNES.hexagone} taille={compact ? 22 : 44} /></div>
+          <p class="qui">
+            <strong>{t.hexatag.nom}</strong>
+            <span>{t.hexatag.role}</span>
+          </p>
+        {:else}
+          <img src={IMAGES.base} alt="" />
+          <p class="qui">
+            <strong>{jeu.nom}</strong>
+            <span>{t.plan}</span>
+          </p>
+        {/if}
+      </div>
+
       {#if replique}
-        <div class="visage {replique.voix}">
-          {#if replique.voix === 'ia'}
-            <span class="coeur"><Icone trace={SIGNES.hexagone} taille={compact ? 22 : 44} /></span>
-          {:else}
-            <span class="logo">SE</span>
-          {/if}
+        <div class="parole" aria-live="polite">
+          <p><span class="code">{replique.code}</span>{replique.texte}</p>
+          <button class="btn sm" onclick={repliqueSuivante}>
+            {reste > 0 ? t.suite : t.compris}
+            {#if reste > 0}<span class="reste">{reste}</span>{/if}
+          </button>
         </div>
-        <p class="qui">
-          <strong>{voix[replique.voix].nom}</strong>
-          <span>{voix[replique.voix].role}</span>
-        </p>
-      {:else}
-        <img src={IMAGES.base} alt="" />
-        <p class="qui">
-          <strong>{jeu.nom}</strong>
-          <span>{t.plan}</span>
-        </p>
+      {:else if but && !hexatag && article === null}
+        <div class="but">
+          <p class="lab">{t.objectif}</p>
+          <p class="texte">{but}</p>
+          <button class="passer" disabled={jeu.occupe} onclick={() => void agir({ type: 'passer_tutoriel' }, t.passe)}>
+            {etape === TUTO.LIBRE ? t.reconnecter : t.passer}
+          </button>
+        </div>
       {/if}
     </div>
 
-    {#if replique}
-      <div class="parole" aria-live="polite">
-        <p>{replique.texte}</p>
-        <button class="btn sm" onclick={repliqueSuivante}>
-          {reste > 0 ? t.suite : t.compris}
-          {#if reste > 0}<span class="reste">{reste}</span>{/if}
+    {#if hexatag}
+      <div class="panneau">
+        <p class="texte">{t.hexatag.texte}</p>
+        <button class="btn plein" class:clignote={replique === null} disabled={jeu.occupe} onclick={transferer}>
+          {t.hexatag.transferer}
         </button>
       </div>
-    {:else if but}
-      <div class="but">
-        <p class="lab">{t.objectif}</p>
-        <p class="texte">{but}</p>
-        <button class="passer" disabled={jeu.occupe} onclick={() => void agir({ type: 'passer_tutoriel' }, t.passe)}>
-          {t.passer}
-        </button>
+    {:else if article}
+      <div class="panneau">
+        <p class="lab">{remplir(t.offre.titre, { compagnie: nomCompagnie(article.compagnie) })}</p>
+        <p class="objet">{nomObjet(article.objet)}</p>
+        <div class="quantite">
+          <span class="lab">{t.offre.quantite}</span>
+          {#if verrou}
+            <b>{nombre(quantite)}</b>
+          {:else}
+            <button aria-label={t.offre.moins} disabled={quantite <= pas} onclick={() => (saisie = quantite - pas)}>
+              <Icone trace={SIGNES.moins} taille={14} />
+            </button>
+            <input
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max={stock}
+              aria-label={t.offre.quantite}
+              value={quantite === 0 ? '' : quantite}
+              oninput={(e) => (saisie = Number.isNaN(e.currentTarget.valueAsNumber) ? 0 : e.currentTarget.valueAsNumber)}
+            />
+            <button aria-label={t.offre.plus} disabled={quantite >= stock} onclick={() => (saisie = quantite + pas)}>
+              <Icone trace={SIGNES.plus} taille={14} />
+            </button>
+            <button class="tout" onclick={() => (saisie = stock)}>{t.offre.tout}</button>
+          {/if}
+        </div>
+        {#if verrou}<p class="petit">{t.offre.verrou}</p>{/if}
+        <dl class="compte">
+          <div>
+            <dt>{remplir(t.offre.prix, { taux: prixFormat.format(article.vente ?? 0) })}</dt>
+            <dd>{nombre(brut)} TX</dd>
+          </div>
+          <div class="moins">
+            <dt>{remplir(t.offre.taxe, { pct: regles.taxe_pct })}</dt>
+            <dd>− {nombre(taxe)} TX</dd>
+          </div>
+          <div class="moins">
+            <dt>{t.offre.course}</dt>
+            <dd>− {nombre(course)} TX</dd>
+          </div>
+          <div class="total">
+            <dt>{t.offre.net}</dt>
+            <dd>{nombre(net)} TX</dd>
+          </div>
+        </dl>
+        <p class="petit">{remplir(t.offre.delai, { temps: rebours(delai) })}</p>
+        <div class="boutons">
+          <button class="btn ghost sm" onclick={() => (ui.offre = null)}>{t.offre.fermer}</button>
+          <button
+            class="btn plein"
+            class:clignote={etape === TUTO.VENDRE_MINERAI && replique === null}
+            disabled={jeu.occupe || quantite < 1}
+            onclick={vendre}
+          >
+            {t.offre.vendre}
+          </button>
+        </div>
       </div>
+    {/if}
+
+    {#if cargos.length > 0}
+      <!-- Les cargos en route, avec leur décompte : les notifications du visiophone. -->
+      <ul class="cargos" aria-label={t.cargos}>
+        {#each cargos as c (c.depart + c.objet)}
+          <li>
+            <span class="pastille-se">SE</span>
+            <span class="quoi">
+              {remplir(t.cargo, { compagnie: nomCompagnie(c.compagnie), objet: nomObjet(c.objet) })}
+              <small>+{nombre(c.net_tx)} TX</small>
+            </span>
+            <span class="temps">{rebours(Math.max(0, c.arrivee - vue.maintenant))}</span>
+          </li>
+        {/each}
+      </ul>
     {/if}
   </section>
 {/if}
@@ -270,5 +415,155 @@
     .etat.actif {
       animation: none;
     }
+  }
+
+  .rangee {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .compact .rangee {
+    flex: 1;
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .compact.large {
+    flex-direction: column;
+  }
+  .code {
+    margin-right: 7px;
+    padding: 1px 5px;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    color: #8fb0d3;
+    font: 700 10px var(--mono);
+    vertical-align: 1px;
+  }
+  .panneau {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 11px 12px 12px;
+    border-top: 1px solid rgba(120, 190, 255, 0.12);
+  }
+  .panneau .objet {
+    font: 700 15px var(--titre);
+    letter-spacing: 2px;
+    color: #e8f3ff;
+    text-transform: uppercase;
+  }
+  .panneau .petit {
+    font-size: 11.5px;
+    color: #8fb0d3;
+  }
+  .quantite {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .quantite .lab {
+    margin-right: auto;
+  }
+  .quantite b {
+    font: 700 15px var(--mono);
+    color: #e8f3ff;
+  }
+  .quantite button {
+    display: grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    background: none;
+    color: #c9dbef;
+    font: 11px var(--corps);
+    cursor: pointer;
+  }
+  .quantite button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .quantite input {
+    width: 70px;
+    height: 28px;
+    padding: 0 6px;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    background: rgba(2, 6, 14, 0.7);
+    color: #e8f3ff;
+    font: 13px var(--mono);
+    text-align: right;
+  }
+  .compte {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    font-size: 12.5px;
+  }
+  .compte div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    color: #c9dbef;
+  }
+  .compte dd {
+    margin: 0;
+    font-family: var(--mono);
+    white-space: nowrap;
+  }
+  .compte .moins dd {
+    color: #ffb547;
+  }
+  .compte .total {
+    margin-top: 3px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(120, 190, 255, 0.2);
+    color: #5fe0a0;
+    font-weight: 700;
+  }
+  .boutons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .cargos {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid rgba(255, 196, 20, 0.35);
+  }
+  .cargos li {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    color: #e8f3ff;
+  }
+  .pastille-se {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    background: #ffc414;
+    color: #0b0b0b;
+    font: 800 11px var(--titre);
+  }
+  .quoi {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .quoi small {
+    color: #5fe0a0;
+    font: 11px var(--mono);
+  }
+  .temps {
+    font: 700 14px var(--mono);
+    color: #ffc414;
   }
 </style>

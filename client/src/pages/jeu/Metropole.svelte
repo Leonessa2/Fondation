@@ -10,7 +10,8 @@
   import { dessinObjet, SIGNES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
-  import { TUTO_FINI } from '../../lib/visio.svelte';
+  import { ui } from '../../lib/interface.svelte';
+  import { TUTO, TUTO_FINI, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Article } from '../../types/Article';
   import type { VueBase } from '../../types/VueBase';
@@ -44,7 +45,16 @@
   const debut = $derived(vue.etat.tutoriel < TUTO_FINI);
   const ouvertes = $derived(debut ? toutes.filter((e) => e.id === 'sellr') : toutes);
   const enseigne = $derived(ouvertes.find((e) => e.id === compagnie) ?? null);
-  const etal = $derived(enseigne === null ? [] : articles.filter((article) => article.compagnie === enseigne.id));
+  // Tant que le premier chapitre n'est pas fini, Sellr n'a qu'une offre : le minerai brut (D529).
+  const etape = $derived(vue.etat.tutoriel);
+  const viser = $derived(etape === TUTO.VENDRE_MINERAI && visio.file.length === 0);
+  const etal = $derived(
+    enseigne === null
+      ? []
+      : articles.filter(
+          (article) => article.compagnie === enseigne.id && (etape >= TUTO.LIBRE || article.objet === 'minerai_brut'),
+        ),
+  );
 
   const prixFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 
@@ -75,22 +85,12 @@
   function coutAchat(article: Article): number {
     return Math.max(1, Math.ceil(quantite(article) * (article.achat ?? 0) - 1e-9));
   }
-  function gainVente(article: Article): number {
-    return Math.floor(quantite(article) * (article.vente ?? 0) + 1e-9);
-  }
 
   function acheter(article: Article) {
     const q = quantite(article);
     void agir(
       { type: 'acheter', objet: article.objet, quantite: q },
       remplir(t.achete, { quoi: libelleQuantite(article.objet, q) }),
-    );
-  }
-  function vendre(article: Article) {
-    const q = quantite(article);
-    void agir(
-      { type: 'vendre', objet: article.objet, quantite: q },
-      remplir(t.vendu, { quoi: libelleQuantite(article.objet, q), tx: nombre(gainVente(article)) }),
     );
   }
 </script>
@@ -135,7 +135,7 @@
           </header>
           <div class="boutiques">
             {#each boutiques as e (e.id)}
-              <Lien vers={cheminCompagnie(e.id)} classe="boutique">
+              <Lien vers={cheminCompagnie(e.id)} classe={viser ? 'boutique clignote' : 'boutique'}>
                 <span class="vitrine" style:background={e.fond} style:color={e.encre}>
                   <span class="mot">{compagnies[e.id]?.nom}</span>
                 </span>
@@ -209,6 +209,7 @@
           </div>
           <p class="meta">{remplir(t.possede, { n: quantiteCourte(article.objet, stock) })}</p>
 
+          {#if article.achat !== undefined}
           <div class="comptoir">
             <div class="pas">
               <button aria-label={t.moins} disabled={q <= pas(article.objet)} onclick={() => ajouter(article, -1)}>
@@ -235,7 +236,6 @@
               <button class="tout" onclick={() => (saisies[article.objet] = Math.floor(stock))}>{t.tout}</button>
             {/if}
           </div>
-          {#if article.achat !== undefined}
             {@const cout = coutAchat(article)}
             <button
               class="cta"
@@ -247,13 +247,15 @@
             {#if q > 0 && cout > vue.etat.tx}<p class="manque">{t.trop_cher}</p>{/if}
           {/if}
           {#if article.vente !== undefined}
+            <!-- La vente se règle dans le visiophone : quantité, taxe et course du cargo (D529). -->
             <button
               class="cta"
               class:second={article.achat !== undefined}
-              disabled={jeu.occupe || q === 0 || q > stock}
-              onclick={() => vendre(article)}
+              class:clignote={viser && ui.offre !== article.objet}
+              disabled={stock < 1}
+              onclick={() => (ui.offre = article.objet)}
             >
-              {t.vendre} · +{nombre(gainVente(article))} TX
+              {t.voir_offre}
             </button>
           {/if}
         </li>

@@ -385,3 +385,26 @@ a:hover {
 .fd.etroit .btn.sm {
   height: 36px;
 }
+
+/* Prise en main : ce que le joueur doit cliquer clignote (D529). */
+.clignote {
+  outline: 2px solid #ffb547;
+  outline-offset: 2px;
+  animation: clignote 1s ease-in-out infinite;
+}
+@keyframes clignote {
+  0%,
+  100% {
+    outline-color: #ffb547;
+    box-shadow: 0 0 18px rgba(255, 181, 71, 0.75);
+  }
+  50% {
+    outline-color: transparent;
+    box-shadow: 0 0 0 rgba(255, 181, 71, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clignote {
+    animation: none;
+  }
+}

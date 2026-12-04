@@ -1771,3 +1771,10 @@ avec cette structure ; écart jugé négligeable). Détour maximal entre bases v
 **D273 · 04/12/2026 · Méride à 201 départs : validé par Jonathan. Ossane ×3,9 : sans effet pour les joueurs** : vérifié saison par saison,
 les seuls trajets voisins rallongés de plus de ×3 sur Ossane vont **d'une ruche à ses voisins** (une ruche et un emplacement endormi du coin
 infesté), et seulement **au printemps** (fourrés). Entre deux bases de joueurs, le pire détour est ×2,85. Rien à corriger.
+
+**D529 · 04/12/2026 · Prise en main refaite sur le déroulé de Jonathan (Hexatag, 10 étapes)** : le joueur arrive avec son seul
+**Hexatag** ; il transfère son IA dans le Commandement, rallume la Centrale (zone Stockage, bouton Allumer), ouvre l'Entrepôt « non
+répertorié », vend son minerai à Sellr (offre détaillée dans le visiophone : taxe 20 %, course du cargo), suit le cargo (décompte sous le
+visiophone, ligne dans le Canal Radio), relance la Foreuse et y assigne les robots d'entretien. Chaque réplique porte un numéro (E1M3).
+Les ventes partent désormais **par cargo** et sont payées à l'arrivée (3 commandes à la fois). Détail et choix provisoires :
+docs/SCENARIO-DEBUT.md. Compte d'essai local renommé **Leonessa**.
