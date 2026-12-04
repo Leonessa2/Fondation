@@ -1800,3 +1800,11 @@ chiffres de la barre du haut** (Watt, Dégâts, TX), qui clignotent quand elle e
 **confirmation** ; le visiophone **reprend où on en était** après un rechargement ; **plus de recharge** après Retaper pendant le
 chapitre ; le retrait des robots de la Foreuse est mieux justifié (E13M2). Joué en entier sur PC et sur téléphone. La fin du chapitre
 n'est pas retouchée : une suite est prévue. Détail : docs/SCENARIO-DEBUT.md.
+
+**D533 · 04/12/2026 · Prise en main, quatrième série de retouches de Jonathan** : **cadre jaune** autour du chiffre dont parle l'IA ;
+bouton **Suite qui clignote** ; « Passer » seulement à la première réplique ; **effet de glitch** sur les communications ; enseignes
+Sellr / Repair qui clignotent vraiment ; robots d'entretien posés **par leur fiche dans le visiophone** (emplacements visibles sur la
+page Foreuse, un seul objet « ×3 » dans la barre rapide) ; nouvelle étape **« vider le stockage de la Foreuse vers l'Entrepôt »**
+(c'est le minerai de la deuxième vente) ; affectation à la maintenance **depuis la barre rapide de l'Entrepôt**, sur la page du
+Commandement ; chemin de **Retaper** indiqué pas à pas (BASE, Foreuse, Retaper). 22 étapes. Le stockage de la Foreuse n'existe pour
+l'instant que dans la prise en main (règle générale à décider). Détail : docs/SCENARIO-DEBUT.md.

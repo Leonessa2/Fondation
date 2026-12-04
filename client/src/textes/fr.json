@@ -649,7 +649,13 @@
       "retrograde": "{nom} redescend au niveau {n}.",
       "annuler": "Annuler",
       "metropole": "Aller à la Métropole",
-      "energie_seul": "Énergie du bâtiment seul"
+      "energie_seul": "Énergie du bâtiment seul",
+      "affecter_maintenance": "Affecter à la maintenance",
+      "affecte": "{nom} rejoint l’équipe de maintenance.",
+      "robot_foreuse": "À la Foreuse",
+      "robot_foreuse_valeur": "{kg} kg/h · {mw}",
+      "robot_maintenance": "À la maintenance",
+      "robot_maintenance_valeur": "{n} points de dégâts réparés par heure"
     },
     "metropole": {
       "retour_base": "Base",
@@ -792,11 +798,15 @@
         "arret": "La Foreuse est à l’arrêt depuis des années.",
         "sans_robot": "La Foreuse attend ses robots.",
         "au_travail": "Robots au travail",
-        "retirer": "Clique sur un robot pour le retirer de la Foreuse.",
+        "stockage": "Stockage de la Foreuse",
+        "plein": "Plein : la Foreuse est à l’arrêt.",
+        "vide": "Vide.",
+        "vider": "Vider vers l’Entrepôt",
+        "statut_plein": "Stockage plein",
         "rapide": "Barre rapide"
       },
       "objectifs": {
-        "21": "Chapitre terminé : la suite du scénario arrive. En attendant, joue librement, ou reconnecte toute la base."
+        "22": "Chapitre terminé : la suite du scénario arrive. En attendant, joue librement, ou reconnecte toute la base."
       },
       "scenes": {
         "0": [
@@ -1051,8 +1061,8 @@
           {
             "code": "E11M3",
             "voix": "ia",
-            "texte": "Ils sont dans la barre rapide de l’Entrepôt, en bas. Clique dessus pour les assigner à la Foreuse, tous les trois.",
-            "tel": "Ils sont dans la barre rapide, sous la Foreuse. Touche-les pour les assigner, tous les trois."
+            "texte": "Voici les emplacements libres de la Foreuse. Les robots sont dans la barre rapide de l’Entrepôt, en bas : clique dessus, puis sur « Mettre dans : Foreuse », trois fois.",
+            "tel": "Voici les emplacements libres de la Foreuse. Les robots sont dans la barre rapide, juste dessous : touche-les, puis « Mettre dans : Foreuse », trois fois."
           }
         ],
         "14": [
@@ -1070,42 +1080,45 @@
           {
             "code": "E13M2",
             "voix": "ia",
-            "texte": "Repair ne reviendra pas gratuitement, et ces robots viennent de prouver qu’ils fonctionnent. Si on veut remettre sur pied l’ensemble de la colonie, ils seront plus utiles à l’équipe de maintenance : c’est leur vrai métier. Retire-les d’abord de la Foreuse : clique sur chacun d’eux."
+            "texte": "Alerte : le stockage de la Foreuse est déjà plein, elle s’est arrêtée. Vide-le vers l’Entrepôt : ouvre la Foreuse et clique sur Vider."
           }
         ],
         "15": [
           {
             "code": "E13M3",
             "voix": "ia",
-            "texte": "Maintenant, va au Commandement et affecte-les tous les trois à l’équipe de maintenance."
+            "texte": "Repair ne reviendra pas gratuitement, et ces robots viennent de prouver qu’ils fonctionnent. Si on veut remettre sur pied l’ensemble de la colonie, ils seront plus utiles à l’équipe de maintenance : c’est leur vrai métier. Retire-les de la Foreuse : clique sur les robots en place, puis sur « En ranger un », jusqu’au dernier."
           }
         ],
         "16": [
           {
             "code": "E13M4",
             "voix": "ia",
-            "texte": "Tu vois le temps estimé des réparations. Clique sur Réparer la base."
+            "texte": "Ils sont retournés dans l’Entrepôt. Va au Commandement : dans la barre rapide de l’Entrepôt, en bas, clique sur les robots, puis sur « Affecter à la maintenance », trois fois.",
+            "tel": "Ils sont retournés dans l’Entrepôt. Va au Commandement : dans la barre rapide, touche les robots, puis « Affecter à la maintenance », trois fois."
           }
         ],
         "17": [
           {
-            "code": "E14M1",
+            "code": "E13M5",
             "voix": "ia",
-            "texte": "Pendant que les robots s’activent, j’ai fini d’indexer un recoin de l’Entrepôt : {quantite2} de minerai brut de plus."
-          },
+            "texte": "Tu vois le temps estimé des réparations. Clique sur Réparer la base."
+          }
+        ],
+        "18": [
           {
-            "code": "E14M2",
+            "code": "E14M1",
             "voix": "ia",
             "texte": "Ça tombe bien : la partie d’Entrepôt qu’on a d’utilisable est pleine. Vends-la à ces escrocs de Sellr.",
             "attend": "compagnie:sellr"
           },
           {
-            "code": "E14M3",
+            "code": "E14M2",
             "voix": "ia",
             "texte": "Ouvre l’offre Minerai brut et vends."
           }
         ],
-        "18": [
+        "19": [
           {
             "code": "E15M1",
             "voix": "sellr",
@@ -1114,16 +1127,29 @@
           {
             "code": "E15M2",
             "voix": "ia",
-            "texte": "En attendant leur cargo : il faut qu’on réhabilite petit à petit chaque partie des bâtiments. Vois ce que tu peux rénover sans trop d’effort."
+            "texte": "En attendant leur cargo : il faut qu’on réhabilite petit à petit chaque partie des bâtiments. Commençons par la Foreuse."
           },
           {
             "code": "E15M3",
             "voix": "ia",
-            "texte": "Ouvre un bâtiment et clique sur Retaper, en bas à droite de sa bannière. Le détail s’affichera ici, comme toujours.",
-            "tel": "Ouvre un bâtiment et touche Retaper. Le détail s’affichera ici, comme toujours."
+            "texte": "Reviens à l’avant-poste : clique sur BASE, tout à gauche.",
+            "attend": "base",
+            "tel": "Reviens à l’avant-poste : touche Port-Sélène, puis Base, en haut de l’écran."
+          },
+          {
+            "code": "E15M4",
+            "voix": "ia",
+            "texte": "Ouvre la Foreuse.",
+            "attend": "batiment:foreuse"
+          },
+          {
+            "code": "E15M5",
+            "voix": "ia",
+            "texte": "Clique sur Retaper, en bas à droite de sa bannière, puis valide. Le détail s’affiche ici, comme toujours.",
+            "tel": "Touche Retaper, puis valide. Le détail s’affiche ici, comme toujours."
           }
         ],
-        "19": [
+        "20": [
           {
             "code": "E16M1",
             "voix": "pilote",
@@ -1136,7 +1162,7 @@
             "texte": "J’ai calculé : nous allons avoir besoin d’allouer plus de puissance à nos infrastructures. Va à la Centrale et monte sa charge."
           }
         ],
-        "20": [
+        "21": [
           {
             "code": "E17M1",
             "voix": "ia",
@@ -1149,7 +1175,7 @@
             "texte": "Rallumons le Spatioport, nous devrions bien y trouver un véhicule en état de marche : ouvre-le et clique sur Activer."
           }
         ],
-        "21": [
+        "22": [
           {
             "code": "E18M1",
             "voix": "ia",
@@ -1177,7 +1203,7 @@
         "titre": "Équipe de maintenance",
         "vide": "Aucun robot affecté.",
         "robots": "{n} robot(s) dans l’équipe.",
-        "dispo": "Robots disponibles (clique pour affecter)",
+        "aide": "Pour affecter un robot d’entretien, sélectionne-le dans la barre rapide de l’Entrepôt.",
         "estime": "Temps estimé des réparations : {temps} ({degats} % de dégâts).",
         "reparer": "Réparer la base",
         "en_cours": "Réparation en cours · reste {temps}",

@@ -34,16 +34,18 @@ pub const TUTO_COMMANDER_REPAIR: u8 = 10;
 pub const TUTO_RELANCER_FOREUSE: u8 = 11;
 pub const TUTO_VOIR_ROBOTS: u8 = 12;
 pub const TUTO_POSER_ROBOTS: u8 = 13;
-pub const TUTO_RETIRER_ROBOTS: u8 = 14;
-pub const TUTO_AFFECTER_MAINTENANCE: u8 = 15;
-pub const TUTO_REPARER_BASE: u8 = 16;
-pub const TUTO_REVENDRE: u8 = 17;
-pub const TUTO_RETAPER: u8 = 18;
-pub const TUTO_REGLER_CHARGE: u8 = 19;
-pub const TUTO_ACTIVER_SPATIOPORT: u8 = 20;
+/// Le stockage de la Foreuse est plein : le vider vers l'Entrepôt (D533).
+pub const TUTO_VIDER_FOREUSE: u8 = 14;
+pub const TUTO_RETIRER_ROBOTS: u8 = 15;
+pub const TUTO_AFFECTER_MAINTENANCE: u8 = 16;
+pub const TUTO_REPARER_BASE: u8 = 17;
+pub const TUTO_REVENDRE: u8 = 18;
+pub const TUTO_RETAPER: u8 = 19;
+pub const TUTO_REGLER_CHARGE: u8 = 20;
+pub const TUTO_ACTIVER_SPATIOPORT: u8 = 21;
 /// Fin du premier chapitre : le joueur joue librement avec ce qui est rebranché. Les autres
 /// bâtiments attendent la suite du scénario (sinon la Raffinerie avalerait le minerai).
-pub const TUTO_LIBRE: u8 = 21;
+pub const TUTO_LIBRE: u8 = 22;
 pub const TUTO_FINI: u8 = 100;
 
 fn tuto_fini() -> u8 {
@@ -181,6 +183,10 @@ pub struct EtatForeuse {
     /// ROBX posés, dans l'ordre de pose (générations 1 à 5). Si le GPU manque, ce sont les
     /// derniers posés qui restent à l'arrêt.
     pub robots: Vec<u8>,
+    /// Minerai en attente dans le stockage de la Foreuse, à vider vers l'Entrepôt. Pour l'instant
+    /// seule la prise en main le remplit (D533) ; en jeu libre le minerai va droit à l'Entrepôt.
+    #[serde(default)]
+    pub stock: f64,
 }
 
 /// La recette choisie d'une machine (aucune = à l'arrêt).
@@ -238,6 +244,7 @@ impl EtatBase {
             },
             foreuse: EtatForeuse {
                 robots: d.depart.robots.clone(),
+                stock: 0.0,
             },
             fonderie: EtatRecette::default(),
             faconneuse: EtatRecette::default(),
@@ -294,8 +301,13 @@ impl EtatBase {
         let robots_en_stock = self.stock("robx_0") >= 1.0 - EPSILON;
         if self.tutoriel == TUTO_POSER_ROBOTS && !robots_en_stock && !self.foreuse.robots.is_empty()
         {
-            // Tous les robots sont à la Foreuse : c'est le moment où Repair arrive.
+            // Tous les robots sont à la Foreuse : c'est le moment où Repair arrive. Pendant ce
+            // temps les robots ont rempli le stockage de la Foreuse : de quoi faire une deuxième vente.
             self.livrer_scriptes();
+            self.foreuse.stock = d.depart.arrivee.revente_minerai;
+            self.tutoriel = TUTO_VIDER_FOREUSE;
+        }
+        if self.tutoriel == TUTO_VIDER_FOREUSE && self.foreuse.stock <= EPSILON {
             self.tutoriel = TUTO_RETIRER_ROBOTS;
         }
         if self.tutoriel == TUTO_RETIRER_ROBOTS && self.foreuse.robots.is_empty() {
@@ -308,11 +320,6 @@ impl EtatBase {
             self.tutoriel = TUTO_REPARER_BASE;
         }
         if self.tutoriel == TUTO_REPARER_BASE && self.commandement.reparation {
-            // L'IA a fini de répertorier un coin d'Entrepôt : de quoi faire une deuxième vente.
-            let minerai = d.depart.arrivee.revente_minerai;
-            if self.stock("minerai_brut") < minerai {
-                self.entrepot.insert("minerai_brut".to_string(), minerai);
-            }
             self.tutoriel = TUTO_REVENDRE;
         }
         if self.tutoriel == TUTO_RETAPER && self.batiments.values().any(|b| b.niveau >= 1) {

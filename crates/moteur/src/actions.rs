@@ -129,6 +129,8 @@ pub enum Action {
     ReparerBase,
     /// Renvoyer le dernier robot de l'équipe de maintenance dans l'Entrepôt.
     RetirerMaintenance,
+    /// Vider le stockage de la Foreuse vers l'Entrepôt (D533).
+    ViderForeuse,
 }
 
 /// Ce que le joueur ouvre pendant la prise en main.
@@ -438,6 +440,15 @@ fn appliquer(
             if etat.tutoriel == TUTO_COMMANDER_REPAIR {
                 etat.tutoriel = TUTO_RELANCER_FOREUSE;
             }
+            Ok(())
+        }
+        Action::ViderForeuse => {
+            if etat.foreuse.stock <= EPSILON {
+                return Err(Refus::DemandeInvalide);
+            }
+            let minerai = etat.foreuse.stock;
+            etat.foreuse.stock = 0.0;
+            etat.ajouter("minerai_brut", minerai);
             Ok(())
         }
         Action::AffecterMaintenance => {
@@ -1371,6 +1382,17 @@ mod tests {
         jouer(&mut etat, &poser, 5007).unwrap();
         assert_eq!(etat.degats_pct, 25.0);
         assert_eq!(etat.integrite(IdBatiment::Entrepot), 100.0);
+        assert_eq!(etat.tutoriel, TUTO_VIDER_FOREUSE);
+
+        // Le stockage de la Foreuse est plein : on le vide vers l'Entrepôt.
+        assert_eq!(etat.foreuse.stock, 200.0);
+        jouer(&mut etat, &Action::ViderForeuse, 5008).unwrap();
+        assert_eq!(etat.foreuse.stock, 0.0);
+        assert!(etat.stock("minerai_brut") >= 200.0);
+        assert_eq!(
+            jouer(&mut etat, &Action::ViderForeuse, 5008),
+            Err(Refus::DemandeInvalide)
+        );
         assert_eq!(etat.tutoriel, TUTO_RETIRER_ROBOTS);
 
         // Les trois robots quittent la Foreuse pour l'équipe de maintenance.

@@ -2,7 +2,7 @@
   // L'inventaire (maquette : dock « INVENTAIRE · N objets ») : tout ce que contient l'Entrepôt,
   // en tuiles. Un clic ouvre la fiche de l'objet. Les objets qui vont dans le bâtiment ouvert
   // sont mis en avant, les autres grisés.
-  import { agir, jeu, nomObjet, unites } from '../../lib/base.svelte';
+  import { jeu, nomObjet, unites } from '../../lib/base.svelte';
   import { destination } from '../../lib/batiments';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -33,13 +33,19 @@
     if (!debut) return true;
     return objet === 'minerai_brut' || (objet === 'robx_0' && etape >= TUTO.VOIR_ROBOTS);
   }
-  /** Vrai si un clic sur cette tuile assigne le robot à la Foreuse (dernier geste du chapitre). */
-  function aPoser(objet: string): boolean {
-    return debut && (etape === TUTO.POSER_ROBOTS || etape >= TUTO.REVENDRE) && batiment === 'foreuse' && objet === 'robx_0';
-  }
+  /** Pendant la prise en main, seuls les robots d'entretien s'examinent (leur fiche s'ouvre dans le visiophone). */
   function choisir(objet: string) {
-    if (aPoser(objet)) void agir({ type: 'poser_robot', generation: 0 });
-    else if (!debut) basculer({ genre: 'objet', objet });
+    if (!debut || (objet === 'robx_0' && etape >= TUTO.POSER_ROBOTS)) basculer({ genre: 'objet', objet });
+  }
+  /** Vrai si la prise en main désigne cette tuile. */
+  function designe(objet: string): boolean {
+    if (objet !== 'robx_0') return false;
+    if (montre('robots')) return true;
+    if (!pret() || estSelection({ genre: 'objet', objet })) return false;
+    return (
+      (etape === TUTO.POSER_ROBOTS && batiment === 'foreuse') ||
+      (etape === TUTO.AFFECTER_MAINTENANCE && batiment === 'commandement')
+    );
   }
 
   const objets = $derived(
@@ -54,7 +60,9 @@
   const categories = $derived(ORDRE.filter((categorie) => objets.some((o) => o.fiche.categorie === categorie)));
   const actif = $derived(filtre !== null && categories.includes(filtre) ? filtre : null);
   /** Vrai si l'objet se pose dans le bâtiment ouvert. */
-  function compatible(categorie: string): boolean {
+  function compatible(categorie: string, objet?: string): boolean {
+    // Les robots d'entretien servent aussi au Commandement : équipe de maintenance (D533).
+    if (objet === 'robx_0' && batiment === 'commandement') return true;
     return batiment !== null && destination(categorie) === batiment;
   }
   // La barre du bas ne propose que ce qui sert dans le bâtiment ouvert (D524) ; sur le résumé de
@@ -62,7 +70,7 @@
   const limiter = $derived(!grand && batiment !== null && batiment !== 'entrepot');
   const visibles = $derived(
     limiter
-      ? objets.filter((o) => compatible(o.fiche.categorie))
+      ? objets.filter((o) => compatible(o.fiche.categorie, o.fiche.id))
       : actif === null
         ? objets
         : objets.filter((o) => o.fiche.categorie === actif),
@@ -129,12 +137,11 @@
         {@const gen = generation(fiche.id)}
         <button
           class="tuile"
-          class:pour-ici={trier && compatible(fiche.categorie)}
-          class:ailleurs={trier && !compatible(fiche.categorie)}
+          class:pour-ici={trier && compatible(fiche.categorie, fiche.id)}
+          class:ailleurs={trier && !compatible(fiche.categorie, fiche.id)}
           class:choisie={estSelection({ genre: 'objet', objet: fiche.id })}
-          class:clignote={(aPoser(fiche.id) && etape === TUTO.POSER_ROBOTS && pret()) || (fiche.id === 'robx_0' && montre('robots'))}
+          class:clignote={designe(fiche.id)}
           title={nomObjet(fiche.id)}
-          disabled={jeu.occupe && aPoser(fiche.id)}
           onclick={() => choisir(fiche.id)}
         >
           {#if photoObjet(fiche.id)}

@@ -139,12 +139,12 @@
     </div>
     <ul class="bande" aria-label={t.ressources_titre}>
       {#each ressources as r (r.cle)}
-        <li class:ba={r.alerte} class:clignote={montre(r.cle)}>
+        <li class:ba={r.alerte} class:encadre={montre(r.cle)}>
           <span style:color={RESSOURCES[r.cle].couleur}>{t.ressources[r.cle]}</span>
           {r.valeur}
         </li>
       {/each}
-      {#if degats > 0}<li class="ba" class:clignote={montre('degats')}><span>{t.degats}</span> {nombre(degats)} %</li>{/if}
+      {#if degats > 0}<li class="ba" class:encadre={montre('degats')}><span>{t.degats}</span> {nombre(degats)} %</li>{/if}
     </ul>
   </header>
 {:else}
@@ -170,7 +170,7 @@
     <ul class="ressources" aria-label={t.ressources_titre}>
       {#each ressources as r (r.cle)}
         <li>
-          <Lien vers={r.vers} classe={`jeton${r.alerte ? ' alerte' : ''}${montre(r.cle) ? ' clignote' : ''}`}>
+          <Lien vers={r.vers} classe={`jeton${r.alerte ? ' alerte' : ''}${montre(r.cle) ? ' encadre' : ''}`}>
             <Icone trace={RESSOURCES[r.cle].trace} couleur={RESSOURCES[r.cle].couleur} taille={16} />
             <span class="lab">{t.ressources[r.cle]}</span>
             <span class="valeur">{r.valeur}</span>
@@ -179,7 +179,7 @@
       {/each}
       {#if degats > 0}
         <li>
-          <Lien vers={cheminBatiment('commandement')} classe={montre('degats') ? 'jeton alerte clignote' : 'jeton alerte'}>
+          <Lien vers={cheminBatiment('commandement')} classe={montre('degats') ? 'jeton alerte encadre' : 'jeton alerte'}>
             <span class="lab">{t.degats}</span>
             <span class="valeur">{nombre(degats)} %</span>
           </Lien>

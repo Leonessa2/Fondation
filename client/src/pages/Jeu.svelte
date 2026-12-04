@@ -199,8 +199,8 @@
         <!-- Le visiophone reste en place d'une page à l'autre (D524). -->
         <aside class="droite">
           <!-- Ce que le joueur examine s'ouvre dans le visiophone, jamais ailleurs (D531). -->
-          {#if lieu.vue === 'composant' && ui.selection && !(ui.selection.genre === 'objet' && vue.etat.tutoriel < TUTO.LIBRE)}
-            <Visio {vue}><Fiche {vue} /></Visio>
+          {#if lieu.vue === 'composant' && ui.selection && !(ui.selection.genre === 'objet' && ui.selection.objet === 'hexatag')}
+            <Visio {vue}><Fiche {vue} batiment={lieu.batiment} /></Visio>
           {:else}
             <Visio {vue} />
             {#if lieu.vue === 'composant' && vue.etat.tutoriel >= TUTO_FINI}<PremiersPas {vue} />{/if}
@@ -210,8 +210,8 @@
     </div>
 
     {#if ui.etroit}
-      {#if ui.selection && !(ui.selection.genre === 'objet' && vue.etat.tutoriel < TUTO.LIBRE)}
-        <Visio {vue} compact><Fiche {vue} /></Visio>
+      {#if ui.selection && !(ui.selection.genre === 'objet' && ui.selection.objet === 'hexatag')}
+        <Visio {vue} compact><Fiche {vue} batiment={lieu.vue === 'composant' ? lieu.batiment : null} /></Visio>
       {:else}
         <Visio {vue} compact />
       {/if}

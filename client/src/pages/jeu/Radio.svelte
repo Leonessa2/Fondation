@@ -43,7 +43,7 @@
     <ol class="messages">
       <!-- Les commandes en cours : chaque communication avec une compagnie est consignée ici. -->
       {#each vue.etat.commandes as c (c.depart + c.objet)}
-        <li class="commande" class:pulse={etape === TUTO.OUVRIR_RADIO || etape === TUTO.FERMER_RADIO}>
+        <li class="commande" class:pulse={etape === TUTO.OUVRIR_RADIO || (etape === TUTO.FERMER_RADIO && !pret())}>
           <span class="quand">{heure.format(new Date(c.depart * 1000))}</span>
           {c.compagnie === 'repair' ? remplir(t.commande_repair, { points: nombre(c.quantite) }) : remplir(t.commande, {
             compagnie: compagnies[c.compagnie]?.nom ?? c.compagnie,

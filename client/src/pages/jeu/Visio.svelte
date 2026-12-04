@@ -124,13 +124,16 @@
     <div class="rangee">
       <div class="ecran">
         {#if replique}
-          <div class="visage {replique.voix}">
+          {#key replique.code}
+          <div class="visage glitch {replique.voix}">
             {#if replique.voix === 'ia'}
               <span class="coeur"><Icone trace={SIGNES.hexagone} taille={compact ? 22 : 44} /></span>
             {:else}
               <span class="logo">{replique.voix === 'repair' ? 'RE' : 'SE'}</span>
             {/if}
           </div>
+          {/key}
+          <span class="parasites" aria-hidden="true"></span>
           <p class="qui">
             <strong>{voix[replique.voix].nom}</strong>
             <span>{voix[replique.voix].role}</span>
@@ -152,14 +155,14 @@
 
       {#if replique}
         <div class="parole" aria-live="polite">
-          <p><span class="code">{replique.code}</span>{replique.texte}</p>
+          {#key replique.code}<p class="glitch-texte"><span class="code">{replique.code}</span>{replique.texte}</p>{/key}
           {#if aBouton(etape)}
-            <button class="btn sm" onclick={repliqueSuivante}>
+            <button class="btn sm clignote" onclick={repliqueSuivante}>
               {reste > 0 ? t.suite : t.compris}
               {#if reste > 0}<span class="reste">{reste}</span>{/if}
             </button>
-          {:else if etape < TUTO.LIBRE}
-            <!-- Une consigne : elle passe d'elle-même quand le joueur a fait le geste. -->
+          {:else if etape === TUTO.TRANSFERER_IA}
+            <!-- Passer n'est proposé qu'avant de commencer : ensuite on va au bout du chapitre (D533). -->
             <button class="passer" class:sur={passerSur} disabled={jeu.occupe} onclick={passer}>
               {passerSur ? t.passer_sur : t.passer}
             </button>
@@ -446,6 +449,102 @@
     letter-spacing: 1px;
   }
 
+  /* Communications : l'image saute à chaque prise de parole, des parasites la traversent (D533). */
+  .glitch {
+    animation: glitch 0.6s steps(1, end) 1;
+  }
+  @keyframes glitch {
+    0% {
+      transform: translate(-7px, 2px) skewX(-14deg);
+      clip-path: inset(8% 0 58% 0);
+      filter: hue-rotate(70deg) saturate(2.4);
+      opacity: 0.7;
+    }
+    14% {
+      transform: translate(6px, -3px) skewX(10deg);
+      clip-path: inset(62% 0 6% 0);
+      filter: hue-rotate(-50deg) saturate(2);
+    }
+    28% {
+      transform: translate(-3px, 1px);
+      clip-path: inset(30% 0 34% 0);
+      filter: none;
+      opacity: 1;
+    }
+    42% {
+      transform: translate(4px, 0) skewX(-5deg);
+      clip-path: inset(0 0 72% 0);
+      filter: hue-rotate(30deg);
+    }
+    56% {
+      transform: translate(-2px, 0);
+      clip-path: inset(48% 0 0 0);
+    }
+    70%,
+    100% {
+      transform: none;
+      clip-path: inset(0);
+      filter: none;
+      opacity: 1;
+    }
+  }
+  .parasites {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 14%;
+    background: linear-gradient(180deg, transparent, rgba(160, 225, 255, 0.22), transparent);
+    mix-blend-mode: screen;
+    pointer-events: none;
+    animation: parasites 3.4s linear infinite;
+  }
+  @keyframes parasites {
+    0% {
+      transform: translateY(-120%);
+      opacity: 0;
+    }
+    8% {
+      opacity: 1;
+    }
+    38% {
+      transform: translateY(760%);
+      opacity: 1;
+    }
+    39%,
+    100% {
+      transform: translateY(760%);
+      opacity: 0;
+    }
+  }
+  .glitch-texte {
+    animation: glitch-texte 0.36s steps(1, end) 1;
+  }
+  @keyframes glitch-texte {
+    0% {
+      transform: translateX(-5px);
+      text-shadow:
+        3px 0 #ff3b6b,
+        -3px 0 #43d1ff;
+      opacity: 0.5;
+    }
+    33% {
+      transform: translateX(4px);
+      text-shadow:
+        -2px 0 #ff3b6b,
+        2px 0 #43d1ff;
+      opacity: 0.85;
+    }
+    66% {
+      transform: translateX(-1px);
+      text-shadow: 1px 0 #43d1ff;
+    }
+    100% {
+      transform: none;
+      text-shadow: none;
+      opacity: 1;
+    }
+  }
   .parole,
   .but {
     display: flex;
@@ -528,6 +627,9 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .coeur,
+    .glitch,
+    .glitch-texte,
+    .parasites,
     .etat.actif {
       animation: none;
     }

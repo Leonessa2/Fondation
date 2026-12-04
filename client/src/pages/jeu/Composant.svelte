@@ -122,7 +122,7 @@
         {#if ouvert && debut && (etape < TUTO.RETAPER || actionDebut(etape, ouvert.id))}
           <ActionDebut {vue} batiment={ouvert.id} />
         {:else if ouvert}
-          <Travaux fiche={ouvert.fiche} vise={etape === TUTO.RETAPER && pret()} />
+          <Travaux fiche={ouvert.fiche} vise={etape === TUTO.RETAPER && pret() && ouvert.id === batimentVise(etape)} />
         {/if}
       </div>
     </div>
@@ -198,7 +198,7 @@
     </div>
   </div>
 
-  {#if debut ? batiment === 'foreuse' && (etape === TUTO.POSER_ROBOTS || etape >= TUTO.REVENDRE) : batiment !== 'entrepot'}
+  {#if debut ? (batiment === 'foreuse' && etape >= TUTO.POSER_ROBOTS) || (batiment === 'commandement' && etape >= TUTO.AFFECTER_MAINTENANCE) : batiment !== 'entrepot'}
     <Inventaire {vue} {batiment} />
   {/if}
 </section>

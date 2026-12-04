@@ -28,6 +28,8 @@
     SIGNES,
   } from '../../lib/icones';
   import { selectionner, type Sorte, ui } from '../../lib/interface.svelte';
+  import { pret, TUTO } from '../../lib/visio.svelte';
+  import type { IdBatiment } from '../../types/IdBatiment';
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
@@ -36,7 +38,9 @@
   import type { Piece } from '../../types/Piece';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue }: { vue: VueBase } = $props();
+  // `batiment` : le bâtiment ouvert, qui décide de ce qu'on propose pour l'objet sélectionné.
+  let { vue, batiment = null }: { vue: VueBase; batiment?: IdBatiment | null } = $props();
+  const etape = $derived(vue.etat.tutoriel);
 
   const t = textes.jeu.fiche;
   const noms = textes.jeu.batiments;
@@ -83,6 +87,17 @@
 
   async function poser(sorte: Sorte, generation: number) {
     await agir(actionPoser(sorte, generation), remplir(t.pose, { nom: nomPose(sorte, generation) }));
+  }
+
+  /** Pose l'objet sélectionné ; la fiche se referme quand il n'en reste plus en stock. */
+  async function poserObjet(objet: string, sorte: Sorte, generation: number) {
+    await poser(sorte, generation);
+    if (enStock(objet) < 1 - 1e-9) fermer();
+  }
+  /** Depuis le Commandement, un robot d'entretien rejoint l'équipe de maintenance (D533). */
+  async function affecterMaintenance(objet: string) {
+    await agir({ type: 'affecter_maintenance' }, remplir(t.affecte, { nom: nomObjet(objet) }));
+    if (enStock(objet) < 1 - 1e-9) fermer();
   }
 
   async function ranger(sorte: Sorte, generation: number) {
@@ -223,6 +238,18 @@
             <dt>{t.poids}</dt>
             <dd>{poids(stock * f.poids_kg)}</dd>
           {/if}
+          {#if s.objet === 'robx_0'}
+            <!-- Le robot d'entretien : ce qu'il vaut à la Foreuse, et à l'équipe de maintenance. -->
+            <dt>{t.robot_foreuse}</dt>
+            <dd>
+              {remplir(t.robot_foreuse_valeur, {
+                kg: nombre(catalogue.production.foreuse.entretien.kg_h),
+                mw: mw(catalogue.production.foreuse.entretien.mw),
+              })}
+            </dd>
+            <dt>{t.robot_maintenance}</dt>
+            <dd>{remplir(t.robot_maintenance_valeur, { n: nombre(catalogue.production.commandement.maintenance_pct_h) })}</dd>
+          {/if}
           {#if Math.abs(variation) > 1e-6}
             <dt>{t.variation}</dt>
             <dd class={variation > 0 ? 'ok' : 'wa'}>{debit(variation, f?.vrac ? 'kg' : 'u.')}</dd>
@@ -231,12 +258,22 @@
 
         {#if stock < (f?.vrac ? 0.05 : 1)}
           <p class="note wa">{t.plus_en_stock}</p>
+        {:else if s.objet === 'robx_0' && batiment === 'commandement'}
+          <button
+            class="btn plein bloc"
+            class:clignote={etape === TUTO.AFFECTER_MAINTENANCE && pret()}
+            disabled={jeu.occupe || etape < TUTO.AFFECTER_MAINTENANCE}
+            onclick={() => affecterMaintenance(s.objet)}
+          >
+            {t.affecter_maintenance}
+          </button>
         {:else if place}
           {@const libres = (place.sorte === 'robots' ? vue.places.robots : place.sorte === 'baies' ? vue.places.baies : vue.places.personnel) - places(place.sorte).length}
           <button
             class="btn plein bloc"
+            class:clignote={etape === TUTO.POSER_ROBOTS && place.sorte === 'robots' && pret()}
             disabled={jeu.occupe || libres <= 0}
-            onclick={() => poser(place.sorte, place.generation)}
+            onclick={() => poserObjet(s.objet, place.sorte, place.generation)}
           >
             {remplir(t.mettre_dans, { nom: cible ? noms[cible].nom : '' })}
           </button>
@@ -263,7 +300,7 @@
           </Lien>
         {/if}
       {:else if s.genre === 'libre'}
-        {@const choix = generationsEnStock(RACINE[s.sorte]).filter((generation) => generation >= 1)}
+        {@const choix = generationsEnStock(RACINE[s.sorte]).filter((generation) => generation >= 1 || s.sorte === 'robots')}
         <p class="note">{t.libre_aide[s.sorte]}</p>
         <ul class="choix">
           {#each choix as generation (generation)}
@@ -292,7 +329,12 @@
         {#if s.sorte === 'personnel' && s.generation === 0}
           <p class="note">{t.humain_fixe}</p>
         {:else}
-          <button class="btn bloc" disabled={jeu.occupe || nombrePoses === 0} onclick={() => ranger(s.sorte, s.generation)}>
+          <button
+            class="btn bloc"
+            class:clignote={etape === TUTO.RETIRER_ROBOTS && s.sorte === 'robots' && pret()}
+            disabled={jeu.occupe || nombrePoses === 0 || (s.sorte === 'robots' && etape < TUTO.RETIRER_ROBOTS)}
+            onclick={() => ranger(s.sorte, s.generation)}
+          >
             {nombrePoses > 1 ? t.ranger_un : t.ranger}
           </button>
           <p class="note">{t.ranger_aide}</p>
@@ -447,7 +489,12 @@
             {#if chantier.refus !== undefined}
               <p class="note wa">{blocages[chantier.refus] ?? chantier.refus}</p>
             {/if}
-            <button class="btn plein bloc" disabled={jeu.occupe || chantier.refus !== undefined} onclick={ameliorer}>
+            <button
+              class="btn plein bloc"
+              class:clignote={etape === TUTO.RETAPER && pret()}
+              disabled={jeu.occupe || chantier.refus !== undefined}
+              onclick={ameliorer}
+            >
               {t.ameliorer}
             </button>
           {:else}
@@ -471,7 +518,7 @@
       {/if}
     </div>
 
-    {#if s.genre !== 'travaux' && s.genre !== 'objet'}
+    {#if s.genre !== 'travaux' && s.genre !== 'objet' && etape >= TUTO.LIBRE}
       <p class="pied"><Lien vers={CHEMIN_METROPOLE}>{t.metropole}</Lien></p>
     {/if}
   </section>

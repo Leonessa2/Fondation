@@ -2,7 +2,7 @@
   // Le contenu d'un bâtiment pendant la prise en main (D529 à D531) : seulement ce que l'IA a
   // déjà remis en route. Le bouton de remise en route, lui, est dans la bannière (ActionDebut).
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
-  import { mw, poids, remplir } from '../../lib/format';
+  import { mw, nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { COMBUSTIBLES, SIGNES } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
@@ -12,6 +12,7 @@
   import type { Combustible } from '../../types/Combustible';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
+  import Cases from './Cases.svelte';
   import Inventaire from './Inventaire.svelte';
   import Maintenance from './Maintenance.svelte';
 
@@ -25,9 +26,7 @@
   const allumee = $derived(etape > TUTO.ALLUMER_CENTRALE);
   const quais = $derived(jeu.catalogue!.metropole.regles.quais_base + (vue.etat.batiments.quai?.niveau ?? 0));
   const charge = $derived(vue.etat.centrale.charge_pct);
-  const robots = $derived(vue.etat.foreuse.robots);
-  /** On pose les robots à l'étape prévue, puis librement une fois l'équipe de maintenance lancée. */
-  const barreRapide = $derived(etape === TUTO.POSER_ROBOTS || etape >= TUTO.REVENDRE);
+  const stockForeuse = $derived(vue.etat.foreuse.stock);
 </script>
 
 <div class="debut">
@@ -51,7 +50,10 @@
     {:else}
       <p class="etat ok"><span class="point"></span>{t.commandement.allume}</p>
       <p class="note">{t.commandement.ia}</p>
-      {#if etape >= TUTO.AFFECTER_MAINTENANCE}<Maintenance {vue} />{/if}
+      {#if etape >= TUTO.AFFECTER_MAINTENANCE}
+        <Maintenance {vue} />
+        {#if compact}<Inventaire {vue} {batiment} />{/if}
+      {/if}
     {/if}
   {:else if batiment === 'centrale'}
     <p class="etat" class:ok={allumee}>
@@ -109,29 +111,26 @@
     {#if etape === TUTO.RELANCER_FOREUSE}
       <p class="etat"><span class="point"></span>{t.foreuse.arret}</p>
     {:else}
-      {#if robots.length === 0}
-        <p class="etat"><span class="point"></span>{t.foreuse.sans_robot}</p>
-      {:else}
+      <!-- Les emplacements de la Foreuse : on y voit les places libres et les robots en place (D533). -->
+      <Cases {vue} {batiment} />
+      {#if etape >= TUTO.VIDER_FOREUSE}
         <section class="zone">
-          <h3>{t.foreuse.au_travail}</h3>
-          <div class="tuiles">
-            {#each robots as generation, position (position)}
-              <button
-                class="tuile robot"
-                class:clignote={etape === TUTO.RETIRER_ROBOTS && pret()}
-                disabled={jeu.occupe || etape < TUTO.RETIRER_ROBOTS}
-                title={nomObjet(`robx_${generation}`)}
-                onclick={() => void agir({ type: 'retirer_robot', position })}
-              >
-                <img src={photoObjet(`robx_${generation}`)} alt="" />
-                <span class="nom">{nomObjet(`robx_${generation}`)}</span>
-              </button>
-            {/each}
+          <h3>{t.foreuse.stockage}</h3>
+          <div class="charge">
+            <b>{nombre(stockForeuse)}</b>
+            <button
+              class="btn plein"
+              class:clignote={etape === TUTO.VIDER_FOREUSE && pret()}
+              disabled={jeu.occupe || stockForeuse <= 0}
+              onclick={() => void agir({ type: 'vider_foreuse' })}
+            >
+              {t.foreuse.vider}
+            </button>
           </div>
-          {#if etape >= TUTO.RETIRER_ROBOTS}<p class="note retirer">{t.foreuse.retirer}</p>{/if}
+          <p class="note">{stockForeuse > 0 ? t.foreuse.plein : t.foreuse.vide}</p>
         </section>
       {/if}
-      {#if compact && barreRapide}
+      {#if compact && etape >= TUTO.POSER_ROBOTS}
         <Inventaire {vue} {batiment} />
       {/if}
     {/if}
@@ -214,12 +213,6 @@
     border-color: #43d1ff;
     box-shadow: 0 0 16px rgba(67, 209, 255, 0.4);
   }
-  .tuile.robot {
-    cursor: pointer;
-  }
-  .tuile.robot:disabled {
-    cursor: default;
-  }
   .tuile img {
     position: absolute;
     inset: 0;
@@ -240,9 +233,6 @@
     position: relative;
     padding: 0 4px;
     background: rgba(2, 6, 14, 0.8);
-  }
-  .retirer {
-    margin-top: 8px;
   }
   .charge {
     display: flex;

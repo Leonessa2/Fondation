@@ -7,6 +7,7 @@
   import { CATEGORIES, COULEURS_GENERATION, SIGNES } from '../../lib/icones';
   import { basculer, estSelection, type Sorte } from '../../lib/interface.svelte';
   import { remplir } from '../../lib/format';
+  import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
@@ -36,6 +37,10 @@
         <button
           class="case"
           class:choisie={estSelection({ genre: 'pose', sorte: rangee.sorte, generation: groupe.generation })}
+          class:clignote={vue.etat.tutoriel === TUTO.RETIRER_ROBOTS &&
+            rangee.sorte === 'robots' &&
+            pret() &&
+            !estSelection({ genre: 'pose', sorte: rangee.sorte, generation: groupe.generation })}
           onclick={() => basculer({ genre: 'pose', sorte: rangee.sorte, generation: groupe.generation })}
         >
           <span class="picto">

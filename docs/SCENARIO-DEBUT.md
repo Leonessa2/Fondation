@@ -1,7 +1,7 @@
 # Scénario du début de partie (prise en main)
 
-**Version en vigueur : la troisième révision du 04/12/2026 (D531) et ses finitions (D532), codées et jouées en entier en local, sur PC
-puis sur téléphone.** Les répliques sont provisoires : chacune porte un **numéro affiché dans le visiophone** (« E8M3 » = étape 8, message 3) ;
+**Version en vigueur : la troisième révision du 04/12/2026 (D531), ses finitions (D532) et la quatrième série de retouches de
+Jonathan (D533), codées et jouées en entier en local, sur PC et sur téléphone.** Les répliques sont provisoires : chacune porte un **numéro affiché dans le visiophone** (« E8M3 » = étape 8, message 3) ;
 pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr.json`, section `jeu.tutoriel.scenes`.
 
 ## Règles de mise en scène (D531)
@@ -19,6 +19,21 @@ pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr
 - **Pas de vrai délai** pour les vaisseaux pendant le chapitre : la ligne sous le visiophone affiche « en cours… » et le vaisseau arrive
   quand le scénario le dit. Pas de lien de retour vers l'avant-poste dans la Métropole : on revient par BASE.
 
+## Retouches de Jonathan (D533)
+- **Cadre jaune** autour du chiffre dont parle l'IA dans la barre du haut (Watt, Dégâts, TX) : il guide le regard, au lieu de clignoter.
+- Le bouton **Suite clignote** tant qu'il faut faire avancer le dialogue.
+- **« Passer la prise en main »** n'est proposé qu'à la toute première réplique ; ensuite il disparaît.
+- **Effet de glitch** à chaque prise de parole dans le visiophone (image qui saute, parasites, texte qui se cale).
+- Les enseignes **Sellr** et **Repair** clignotent vraiment (leur coin coupé masquait le contour).
+- Canal Radio : la ligne de la commande ne pulse plus quand il faut refermer le canal.
+- **Robots d'entretien** : la page Foreuse montre ses **emplacements** ; la barre rapide n'a qu'un objet « ×3 » ; un clic ouvre sa
+  **fiche dans le visiophone** (description, chiffres à la Foreuse et à la maintenance, bouton « Mettre dans : Foreuse »).
+- **Stockage de la Foreuse** : quand Repair a parlé, l'IA prévient qu'il est plein ; le joueur le **vide vers l'Entrepôt**
+  (200 de minerai : c'est la deuxième vente). Ensuite seulement on retire les robots.
+- **Équipe de maintenance** : les robots retirés retournent dans l'Entrepôt ; depuis le Commandement, on les prend dans la
+  **barre rapide de l'Entrepôt** et leur fiche propose « Affecter à la maintenance ».
+- **Retaper** : le chemin est indiqué pas à pas (BASE clignote, puis la Foreuse, puis Retaper, puis « Retaper maintenant »).
+
 ## Finitions (D532)
 - **Textes pour téléphone** : une réplique peut avoir une variante `tel` quand celle du PC désigne un endroit de l'écran qui n'existe
   pas sur téléphone (MÉTRO, Canal Radio, Base, barre rapide, Retaper).
@@ -31,7 +46,7 @@ pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr
 - **Retaper** : plus de recharge pendant le chapitre (rien ne fait attendre le joueur).
 - Sur téléphone, le lien **Base** reste dans la Métropole (c'est le seul chemin de retour) ; sur PC il est caché.
 
-## Déroulé en vigueur (D531, numéros de répliques à jour de D532)
+## Déroulé en vigueur (numéros d'étapes et de répliques à jour de D533)
 
 | Étape | Ce que fait le joueur | Ce qui se passe | Répliques |
 |---|---|---|---|
@@ -47,15 +62,16 @@ pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr
 | 10 | Va chez **Repair**, ouvre **Remise en état**, clique sur **Valider** | Le pilote de Sellr rabote le prix (83 TX reçus) ; offre de Repair dans le visiophone : points réparés, dégâts après passage, trajet, somme | E8M1 à E8M7 |
 | 11 | Clique sur **BASE**, ouvre la **Foreuse** (elle apparaît à E9M4), clique sur **Relancer** | Repair est en route | E9M1 à E9M5 |
 | 12 | Va à l'**Entrepôt** | Les robots d'entretien y apparaissent | E10M1 |
-| 13 | Lit (le robot clignote), retourne à la **Foreuse**, clique 3 fois sur les robots de la barre rapide | Les 3 robots sont à la Foreuse | E11M1 à E11M3 |
-| 14 | Lit l'IA puis Repair ; **retire les 3 robots** de la Foreuse (clic sur chacun) | Repair a ramené les dégâts à 25 % | E12M1, E13M1, E13M2 |
-| 15 | Ouvre le **Commandement**, **affecte les 3 robots** à l'équipe de maintenance | Le temps estimé des réparations s'affiche | E13M3 |
-| 16 | Clique sur **Réparer la base** | Les dégâts baissent peu à peu ; l'IA « retrouve » 200 de minerai | E13M4 |
-| 17 | Retourne chez **Sellr** et vend | L'IA annonce 200 de minerai retrouvés | E14M1 à E14M3 |
-| 18 | Ouvre un bâtiment, clique sur **Retaper** (détail dans le visiophone) | Sellr confirme la commande ; le bâtiment passe au niveau 1 | E15M1 à E15M3 |
-| 19 | Ouvre la **Centrale**, clique une fois sur **+** | Le pilote de Sellr paie la 2ᵉ vente (60 TX) ; charge de 50 % à 75 % (un seul cran possible) | E16M1, E16M2 |
-| 20 | Ouvre le **Spatioport** (il apparaît à E17M2), clique sur **Activer** | — | E17M1, E17M2 |
-| 21 | — | Fin du chapitre (suite à écrire) | E18M1 |
+| 13 | Lit (le robot clignote), retourne à la **Foreuse**, clique sur l'objet « ×3 » de la barre rapide puis 3 fois sur « Mettre dans : Foreuse » (visiophone) | La page montre les emplacements ; les 3 robots sont à la Foreuse | E11M1 à E11M3 |
+| 14 | Lit l'IA puis Repair ; clique sur **Vider vers l'Entrepôt** dans la Foreuse | Repair a ramené les dégâts à 25 % ; le stockage de la Foreuse (200) passe à l'Entrepôt | E12M1, E13M1, E13M2 |
+| 15 | Clique sur les robots en place, puis « En ranger un » jusqu'au dernier | Les robots retournent dans l'Entrepôt | E13M3 |
+| 16 | Ouvre le **Commandement**, prend les robots dans la barre rapide, 3 fois « Affecter à la maintenance » | Le temps estimé des réparations s'affiche | E13M4 |
+| 17 | Clique sur **Réparer la base** | Les dégâts baissent peu à peu | E13M5 |
+| 18 | Retourne chez **Sellr** et vend | — | E14M1, E14M2 |
+| 19 | Clique sur **BASE**, ouvre la **Foreuse**, clique sur **Retaper** puis valide | Sellr confirme la commande ; la Foreuse passe au niveau 1 | E15M1 à E15M5 |
+| 20 | Ouvre la **Centrale**, clique une fois sur **+** | Le pilote de Sellr paie la 2ᵉ vente (60 TX) ; charge de 50 % à 75 % | E16M1, E16M2 |
+| 21 | Ouvre le **Spatioport** (il apparaît à E17M2), clique sur **Activer** | — | E17M1, E17M2 |
+| 22 | — | Fin du chapitre (suite à écrire) | E18M1 |
 
 **Choix provisoires du Code (à valider par Jonathan)** :
 - **Hexatag** : dessiné par un hexagone en attendant l'image de Jonathan. « Zerg » est écrit **« l'Essaim »** (E1M3).
@@ -68,7 +84,9 @@ pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr
 - **Équipe de maintenance** : chaque robot répare 2 points de dégâts par heure (3 robots : 25 % en 4 h 10). Les robots qui y sont
   affectés ne travaillent plus à la Foreuse (on peut les y remettre après le chapitre).
 - **Dégâts et production** : les dégâts ne freinent pas la base pendant le chapitre ; ensuite ils réduisent l'état général.
-- **Deuxième vente** : l'IA « finit de répertorier » 200 de minerai brut au lancement des réparations.
+- **Stockage de la Foreuse** : il n'existe pour l'instant que dans la prise en main (200 de minerai à vider, pour la deuxième
+  vente). En jeu libre le minerai va encore droit à l'Entrepôt : la vraie règle (capacité, arrêt quand c'est plein) reste à décider.
+- **Robots à poser un par un** : la fiche pose un robot par clic (3 clics), comme dans le reste du jeu.
 - **Retaper** : premier niveau gratuit et sans recharge pendant le chapitre ; un seul bâtiment suffit.
 - **Quais** : 1 commande à la fois au niveau 0, une de plus par niveau du bâtiment Quai. Repair occupe un Quai pendant son trajet.
 - **Téléphone** : la fiche (Retaper, objets) s'ouvre dans la bande du visiophone, au-dessus de la barre du bas.

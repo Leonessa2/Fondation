@@ -1,9 +1,8 @@
 <script lang="ts">
   // L'équipe de maintenance du Commandement (D531) : des robots d'entretien pris dans l'Entrepôt
   // qui, une fois l'ordre donné, réparent peu à peu les dégâts généraux de la base.
-  import { agir, enStock, jeu, nomObjet } from '../../lib/base.svelte';
+  import { agir, enStock, jeu } from '../../lib/base.svelte';
   import { duree, nombre, remplir } from '../../lib/format';
-  import { photoObjet } from '../../lib/images';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -24,23 +23,7 @@
   <h3>{t.titre}</h3>
   <p class="note">{equipe === 0 ? t.vide : remplir(t.robots, { n: equipe })}</p>
 
-  {#if dispo > 0}
-    <p class="lab">{t.dispo}</p>
-    <div class="tuiles">
-      {#each Array.from({ length: dispo }, (_, rang) => rang) as rang (rang)}
-        <button
-          class="tuile"
-          class:clignote={etape === TUTO.AFFECTER_MAINTENANCE && pret()}
-          disabled={jeu.occupe || etape < TUTO.AFFECTER_MAINTENANCE}
-          title={nomObjet('robx_0')}
-          onclick={() => void agir({ type: 'affecter_maintenance' })}
-        >
-          <img src={photoObjet('robx_0')} alt="" />
-          <span>{nomObjet('robx_0')}</span>
-        </button>
-      {/each}
-    </div>
-  {/if}
+  {#if dispo > 0 && degats > 0}<p class="note">{t.aide}</p>{/if}
 
   {#if equipe > 0}
     {#if degats <= 0}
@@ -85,42 +68,5 @@
   .etat {
     color: #5fe0a0;
     font: 700 13px var(--mono);
-  }
-  .tuiles {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .tuile {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    width: 92px;
-    height: 92px;
-    padding: 5px;
-    overflow: hidden;
-    background: rgba(2, 6, 14, 0.7);
-    border: 1px solid rgba(120, 190, 255, 0.22);
-    color: #e8f3ff;
-    font: 11px var(--corps);
-    cursor: pointer;
-  }
-  .tuile:disabled {
-    cursor: default;
-    opacity: 0.6;
-  }
-  .tuile img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0.75;
-  }
-  .tuile span {
-    position: relative;
-    padding: 0 4px;
-    background: rgba(2, 6, 14, 0.8);
   }
 </style>

@@ -5,4 +5,9 @@ export type EtatForeuse = {
  * ROBX posés, dans l'ordre de pose (générations 1 à 5). Si le GPU manque, ce sont les
  * derniers posés qui restent à l'arrêt.
  */
-robots: Array<number>, };
+robots: Array<number>, 
+/**
+ * Minerai en attente dans le stockage de la Foreuse, à vider vers l'Entrepôt. Pour l'instant
+ * seule la prise en main le remplit (D533) ; en jeu libre le minerai va droit à l'Entrepôt.
+ */
+stock: number, };

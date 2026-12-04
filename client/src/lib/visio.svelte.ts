@@ -34,15 +34,16 @@ export const TUTO = {
   RELANCER_FOREUSE: 11,
   VOIR_ROBOTS: 12,
   POSER_ROBOTS: 13,
-  RETIRER_ROBOTS: 14,
-  AFFECTER_MAINTENANCE: 15,
-  REPARER_BASE: 16,
-  REVENDRE: 17,
-  RETAPER: 18,
-  REGLER_CHARGE: 19,
-  ACTIVER_SPATIOPORT: 20,
+  VIDER_FOREUSE: 14,
+  RETIRER_ROBOTS: 15,
+  AFFECTER_MAINTENANCE: 16,
+  REPARER_BASE: 17,
+  REVENDRE: 18,
+  RETAPER: 19,
+  REGLER_CHARGE: 20,
+  ACTIVER_SPATIOPORT: 21,
   /** Fin du premier chapitre : le joueur joue librement, le reste de la base attend la suite. */
-  LIBRE: 21,
+  LIBRE: 22,
   FINI: 100,
 } as const;
 export const TUTO_FINI = TUTO.FINI;
@@ -135,7 +136,9 @@ export function batimentVise(etape: number): IdBatiment | null {
       return 'entrepot';
     case TUTO.RELANCER_FOREUSE:
     case TUTO.POSER_ROBOTS:
+    case TUTO.VIDER_FOREUSE:
     case TUTO.RETIRER_ROBOTS:
+    case TUTO.RETAPER:
       return 'foreuse';
     case TUTO.ACTIVER_SPATIOPORT:
       return 'spatioport';
@@ -163,6 +166,7 @@ export function statutDebut(etape: number, batiment: IdBatiment): { texte: strin
   if (batiment === 'centrale') {
     return etape <= TUTO.ALLUMER_CENTRALE ? { texte: t.centrale.arret, ok: false } : { texte: t.centrale.marche, ok: true };
   }
+  if (batiment === 'foreuse' && etape === TUTO.VIDER_FOREUSE) return { texte: t.foreuse.statut_plein, ok: false };
   return null;
 }
 

@@ -131,7 +131,7 @@
                 {#if etape < TUTO.RETAPER || actionDebut(etape, p.id)}
                   <ActionDebut {vue} batiment={p.id} />
                 {:else}
-                  <Travaux fiche={p.fiche} vise={etape === TUTO.RETAPER && !parle} />
+                  <Travaux fiche={p.fiche} vise={etape === TUTO.RETAPER && !parle && p.id === batimentVise(etape)} />
                 {/if}
                 <Debut {vue} batiment={p.id} compact />
               {:else}

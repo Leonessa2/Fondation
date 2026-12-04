@@ -456,6 +456,28 @@
       border-color 0.15s,
       transform 0.15s;
   }
+  .boutiques :global(.boutique.clignote) {
+    outline: none;
+    animation: enseigne 0.9s ease-in-out infinite;
+  }
+  @keyframes enseigne {
+    0%,
+    100% {
+      border-color: #ffb547;
+      background: rgba(255, 181, 71, 0.28);
+    }
+    50% {
+      border-color: rgba(120, 190, 255, 0.16);
+      background: rgba(4, 10, 22, 0.82);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .boutiques :global(.boutique.clignote) {
+      animation: none;
+      border-color: #ffb547;
+      background: rgba(255, 181, 71, 0.2);
+    }
+  }
   .boutiques :global(.boutique:hover) {
     border-color: var(--q);
     transform: translateY(-2px);
