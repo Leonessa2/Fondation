@@ -78,6 +78,11 @@ function battre(): void {
   for (const c of enRoute) {
     if (restent.has(`${c.depart}:${c.objet}`)) continue;
     const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
+    if (c.compagnie === 'repair') {
+      const pct = nombre(jeu.catalogue?.metropole.repair.etat_pct ?? 0);
+      annoncer({ genre: 'succes', texte: remplir(textes.jeu.radio.repare, { pct }) });
+      continue;
+    }
     annoncer({
       genre: 'succes',
       texte: remplir(textes.jeu.radio.paye, {

@@ -6,7 +6,7 @@
   import { SIGNES, VUES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
-  import { batimentVise, TUTO, visio } from '../../lib/visio.svelte';
+  import { batimentVise, metropoleVisee, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -18,7 +18,7 @@
   const viseBase = $derived(
     lieu.vue !== 'composant' && visio.file.length === 0 && batimentVise(etape) !== null,
   );
-  const viseMetro = $derived(etape === TUTO.OUVRIR_METROPOLE && visio.file.length === 0);
+  const viseMetro = $derived(lieu.vue !== 'metropole' && metropoleVisee(etape) && visio.file.length === 0);
 
   const t = textes.jeu.cadre;
   const A_VENIR = ['espace', 'planete', 'lieu'] as const;

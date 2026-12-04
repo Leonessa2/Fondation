@@ -89,7 +89,7 @@
             {#if replique.voix === 'ia'}
               <span class="coeur"><Icone trace={SIGNES.hexagone} taille={compact ? 22 : 44} /></span>
             {:else}
-              <span class="logo">SE</span>
+              <span class="logo">{replique.voix === 'repair' ? 'RE' : 'SE'}</span>
             {/if}
           </div>
           <p class="qui">
@@ -167,7 +167,7 @@
         {#if verrou}<p class="petit">{t.offre.verrou}</p>{/if}
         <dl class="compte">
           <div>
-            <dt>{remplir(t.offre.prix, { taux: prixFormat.format(article.vente ?? 0) })}</dt>
+            <dt>{remplir(t.offre.cours, { taux: prixFormat.format(article.vente ?? 0) })}</dt>
             <dd>{nombre(brut)} TX</dd>
           </div>
           <div class="moins">
@@ -188,7 +188,7 @@
           <button class="btn ghost sm" onclick={() => (ui.offre = null)}>{t.offre.fermer}</button>
           <button
             class="btn plein"
-            class:clignote={etape === TUTO.VENDRE_MINERAI && replique === null}
+            class:clignote={(etape === TUTO.VENDRE_MINERAI || etape === TUTO.REVENDRE) && replique === null}
             disabled={jeu.occupe || quantite < 1}
             onclick={vendre}
           >
@@ -203,11 +203,15 @@
       <ul class="cargos" aria-label={t.cargos}>
         {#each cargos as c (c.depart + c.objet)}
           <li>
-            <span class="pastille-se">SE</span>
-            <span class="quoi">
-              {remplir(t.cargo, { compagnie: nomCompagnie(c.compagnie), objet: nomObjet(c.objet) })}
-              <small>+{nombre(c.net_tx)} TX</small>
-            </span>
+            {#if c.compagnie === 'repair'}
+              <span class="pastille-se re">RE</span>
+              <span class="quoi">{t.cargo_repair}</span>
+            {:else}
+              <span class="pastille-se">SE</span>
+              <span class="quoi">
+                {remplir(t.cargo, { compagnie: nomCompagnie(c.compagnie), objet: nomObjet(c.objet) })}
+              </span>
+            {/if}
             <span class="temps">{rebours(Math.max(0, c.arrivee - vue.maintenant))}</span>
           </li>
         {/each}
@@ -327,6 +331,21 @@
     background: #ffc414;
     color: #0b0b0b;
     box-shadow: 0 0 30px rgba(255, 196, 20, 0.35);
+  }
+  .visage.pilote {
+    border-radius: 0;
+    background: #ffc414;
+    color: #0b0b0b;
+    box-shadow: 0 0 30px rgba(255, 196, 20, 0.35);
+  }
+  .visage.repair {
+    border-radius: 0;
+    background: #ff7a2f;
+    color: #0b0b0b;
+    box-shadow: 0 0 30px rgba(255, 122, 47, 0.35);
+  }
+  .pastille-se.re {
+    background: #ff7a2f;
   }
   .logo {
     font: 800 34px var(--titre);
@@ -557,10 +576,6 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-  }
-  .quoi small {
-    color: #5fe0a0;
-    font: 11px var(--mono);
   }
   .temps {
     font: 700 14px var(--mono);

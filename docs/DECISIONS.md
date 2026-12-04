@@ -1778,3 +1778,9 @@ répertorié », vend son minerai à Sellr (offre détaillée dans le visiophone
 visiophone, ligne dans le Canal Radio), relance la Foreuse et y assigne les robots d'entretien. Chaque réplique porte un numéro (E1M3).
 Les ventes partent désormais **par cargo** et sont payées à l'arrivée (3 commandes à la fois). Détail et choix provisoires :
 docs/SCENARIO-DEBUT.md. Compte d'essai local renommé **Leonessa**.
+
+**D530 · 04/12/2026 · Prise en main, deuxième version de Jonathan (18 étapes)** : après la Centrale, le joueur réactive le **Quai**
+(1 commande à la fois, +1 par niveau), puis Entrepôt, vente à Sellr, **pilote de Sellr** qui rabote le prix, commande à **Repair**
+(80 TX, base remontée à 75 %), Foreuse et robots d'entretien, **équipe de maintenance** dans le Commandement (+2 points d'état par heure
+et par robot), deuxième vente, **retaper** (niveau 1 gratuit pendant la prise en main), **charge de la Centrale**, **Spatioport**. La base
+arrive à 1 % d'état ; la pénalité d'état ne s'applique qu'après le chapitre. Détail et choix provisoires : docs/SCENARIO-DEBUT.md.

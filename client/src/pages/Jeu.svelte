@@ -49,9 +49,11 @@
       const d = jeu.catalogue!;
       const quantite = d.depart.arrivee.entrepot.minerai_brut ?? 0;
       const prix = d.metropole.article.find((a) => a.objet === 'minerai_brut')?.vente ?? 0;
-      const brut = Math.floor(quantite * prix + 1e-9);
-      const taxe = Math.floor((brut * d.metropole.regles.taxe_pct) / 100);
-      const course = Math.min(d.metropole.regles.course_tx, brut - taxe);
+      const r = d.metropole.regles;
+      const annonce = Math.floor(quantite * prix + 1e-9);
+      const brut = annonce - Math.floor((annonce * (r.decote_qualite_pct + r.baisse_cours_pct)) / 100);
+      const taxe = Math.floor((brut * r.taxe_pct) / 100);
+      const course = Math.min(r.course_tx, brut - taxe);
       suivreTutoriel(etape, {
         pseudo: moi.pseudo,
         quantite: nombre(quantite),
@@ -59,6 +61,8 @@
         course: nombre(course),
         pct: d.metropole.regles.taxe_pct,
         net: nombre(brut - taxe - course),
+        cours: r.baisse_cours_pct,
+        repair: nombre(d.metropole.repair.etat_pct),
       });
     });
   });

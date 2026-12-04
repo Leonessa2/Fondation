@@ -10,13 +10,23 @@
 [regles]
 # Temps de trajet du cargo (secondes) : en jeu, et pendant la prise en main.
 delai_s = 90
-delai_tutoriel_s = 30
+delai_tutoriel_s = 60
 # Prix de la course, retenu sur le paiement (sans contrat avec la compagnie).
 course_tx = 20
 # Taxe de l'Imperium sur toute vente (%).
 taxe_pct = 20
-# Commandes en cours en même temps : une par Quai en état de marche.
-quais = 3
+# Commandes en cours en même temps : une par Quai en état de marche. Au niveau 0 un seul Quai
+# fonctionne ; chaque niveau du bâtiment Quai en rouvre un (D530).
+quais_base = 1
+# Première vente de la prise en main : le pilote de Sellr rabote le prix (minerai de mauvaise
+# qualité, puis cours qui a baissé pendant le trajet), en % du prix annoncé.
+decote_qualite_pct = 10
+baisse_cours_pct = 5
+
+# Repair remet l'état de tous les bâtiments à etat_pct, contre prix_tx (D530). PROVISOIRE.
+[repair]
+prix_tx = 80
+etat_pct = 75.0
 
 # Sellr rachète le minerai et les lingots des joueurs.
 [[article]]

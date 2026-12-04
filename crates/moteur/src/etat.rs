@@ -18,22 +18,30 @@ pub const VERSION_ETAT: u32 = 1;
 /// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
 pub const EPSILON: f64 = 1e-9;
 
-/// Étapes de la prise en main (D529). L'IA du joueur le guide ; chaque étape se valide par un
-/// geste dans le jeu ([`crate::actions`]) ou par l'arrivée du cargo ([`crate::temps`]).
+/// Étapes de la prise en main (D529, D530). L'IA du joueur le guide ; chaque étape se valide par
+/// un geste dans le jeu ([`crate::actions`]) ou par l'arrivée d'un vaisseau ([`crate::temps`]).
 pub const TUTO_TRANSFERER_IA: u8 = 0;
 pub const TUTO_OUVRIR_CENTRALE: u8 = 1;
 pub const TUTO_ALLUMER_CENTRALE: u8 = 2;
-pub const TUTO_OUVRIR_ENTREPOT: u8 = 3;
-pub const TUTO_OUVRIR_METROPOLE: u8 = 4;
-pub const TUTO_VENDRE_MINERAI: u8 = 5;
-pub const TUTO_OUVRIR_RADIO: u8 = 6;
-pub const TUTO_ATTENDRE_CARGO: u8 = 7;
-pub const TUTO_RELANCER_FOREUSE: u8 = 8;
-pub const TUTO_VOIR_ROBOTS: u8 = 9;
-pub const TUTO_POSER_ROBOTS: u8 = 10;
-/// Fin du premier chapitre : la Foreuse tourne, le joueur vend librement. Les autres bâtiments
-/// restent débranchés en attendant la suite du scénario (sinon la Raffinerie avalerait le minerai).
-pub const TUTO_LIBRE: u8 = 11;
+pub const TUTO_ACTIVER_QUAI: u8 = 3;
+pub const TUTO_OUVRIR_ENTREPOT: u8 = 4;
+pub const TUTO_OUVRIR_METROPOLE: u8 = 5;
+pub const TUTO_VENDRE_MINERAI: u8 = 6;
+pub const TUTO_OUVRIR_RADIO: u8 = 7;
+pub const TUTO_ATTENDRE_CARGO: u8 = 8;
+pub const TUTO_COMMANDER_REPAIR: u8 = 9;
+pub const TUTO_RELANCER_FOREUSE: u8 = 10;
+pub const TUTO_VOIR_ROBOTS: u8 = 11;
+pub const TUTO_POSER_ROBOTS: u8 = 12;
+pub const TUTO_ATTENDRE_REPAIR: u8 = 13;
+pub const TUTO_AFFECTER_MAINTENANCE: u8 = 14;
+pub const TUTO_REVENDRE: u8 = 15;
+pub const TUTO_RETAPER: u8 = 16;
+pub const TUTO_REGLER_CHARGE: u8 = 17;
+pub const TUTO_ACTIVER_SPATIOPORT: u8 = 18;
+/// Fin du premier chapitre : le joueur joue librement avec ce qui est rebranché. Les autres
+/// bâtiments attendent la suite du scénario (sinon la Raffinerie avalerait le minerai).
+pub const TUTO_LIBRE: u8 = 19;
 pub const TUTO_FINI: u8 = 100;
 
 fn tuto_fini() -> u8 {
@@ -81,6 +89,10 @@ pub struct Commande {
     pub taxe_tx: i64,
     #[ts(type = "number")]
     pub net_tx: i64,
+    /// Ce que le pilote a raboté à l'arrivée (qualité, cours) : première vente de la prise en main.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub decote_tx: i64,
     #[ts(type = "number")]
     pub depart: i64,
     #[ts(type = "number")]
@@ -146,6 +158,9 @@ pub struct EtatCommandement {
     pub personnel: Vec<u8>,
     /// Baies de calcul posées (générations 1 à 5).
     pub baies: Vec<u8>,
+    /// Équipe de maintenance : les robots qui remontent peu à peu l'état de la base (D530).
+    #[serde(default)]
+    pub maintenance: Vec<u8>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -206,6 +221,7 @@ impl EtatBase {
             commandement: EtatCommandement {
                 personnel: d.depart.personnel.clone(),
                 baies: d.depart.baies.clone(),
+                maintenance: Vec::new(),
             },
             foreuse: EtatForeuse {
                 robots: d.depart.robots.clone(),
@@ -233,6 +249,9 @@ impl EtatBase {
         base.commandement.baies.clear();
         base.foreuse.robots.clear();
         base.entrepot = a.entrepot.clone();
+        for batiment in base.batiments.values_mut() {
+            batiment.integrite = a.etat_pct;
+        }
         base.tutoriel = TUTO_TRANSFERER_IA;
         base
     }
@@ -243,8 +262,10 @@ impl EtatBase {
         let depuis = match id {
             IdBatiment::Commandement => TUTO_TRANSFERER_IA,
             IdBatiment::Centrale => TUTO_OUVRIR_CENTRALE,
+            IdBatiment::Quai => TUTO_ACTIVER_QUAI,
             IdBatiment::Entrepot => TUTO_OUVRIR_ENTREPOT,
             IdBatiment::Foreuse => TUTO_RELANCER_FOREUSE,
+            IdBatiment::Spatioport => TUTO_ACTIVER_SPATIOPORT,
             _ => TUTO_FINI,
         };
         self.tutoriel >= depuis
@@ -255,18 +276,47 @@ impl EtatBase {
         self.tutoriel <= TUTO_ALLUMER_CENTRALE
     }
 
-    /// Les étapes qui se valident toutes seules : le cargo attendu est arrivé, les robots sont posés.
-    pub fn avancer_tutoriel(&mut self) {
+    /// Les étapes qui se valident toutes seules : un vaisseau attendu est arrivé, les robots sont
+    /// posés, l'équipe de maintenance existe, un bâtiment a été retapé.
+    pub fn avancer_tutoriel(&mut self, d: &Donnees) {
         if self.tutoriel == TUTO_ATTENDRE_CARGO && self.commandes.is_empty() {
-            self.tutoriel = TUTO_RELANCER_FOREUSE;
+            self.tutoriel = TUTO_COMMANDER_REPAIR;
         }
         if self.tutoriel == TUTO_POSER_ROBOTS && !self.foreuse.robots.is_empty() {
-            self.tutoriel = TUTO_LIBRE;
+            self.tutoriel = TUTO_ATTENDRE_REPAIR;
+        }
+        if self.tutoriel == TUTO_ATTENDRE_REPAIR && self.commandes.is_empty() {
+            self.tutoriel = TUTO_AFFECTER_MAINTENANCE;
+        }
+        if self.tutoriel == TUTO_AFFECTER_MAINTENANCE && !self.commandement.maintenance.is_empty() {
+            // L'IA a fini de répertorier un coin d'Entrepôt : de quoi faire une deuxième vente.
+            let minerai = d.depart.arrivee.revente_minerai;
+            if self.stock("minerai_brut") < minerai {
+                self.entrepot.insert("minerai_brut".to_string(), minerai);
+            }
+            self.tutoriel = TUTO_REVENDRE;
+        }
+        if self.tutoriel == TUTO_RETAPER && self.batiments.values().any(|b| b.niveau >= 1) {
+            self.tutoriel = TUTO_REGLER_CHARGE;
         }
     }
 
-    /// Fait payer les cargos arrivés (au plus tard à `maintenant`).
-    pub fn livrer(&mut self, maintenant: i64) {
+    /// Nombre de commandes (ventes, interventions) possibles en même temps : un Quai au niveau 0,
+    /// un de plus par niveau du bâtiment.
+    pub fn quais(&self, d: &Donnees) -> usize {
+        (d.metropole.regles.quais_base + self.niveau(IdBatiment::Quai)) as usize
+    }
+
+    /// Remonte l'état de tous les bâtiments au moins à `etat_pct`.
+    pub fn remettre_en_etat(&mut self, etat_pct: f64) {
+        for batiment in self.batiments.values_mut() {
+            batiment.integrite = batiment.integrite.max(etat_pct);
+        }
+    }
+
+    /// Fait arriver les vaisseaux attendus (au plus tard à `maintenant`) : un cargo paie, Repair
+    /// remet la base en état.
+    pub fn livrer(&mut self, d: &Donnees, maintenant: i64) {
         let (arrivees, en_route): (Vec<Commande>, Vec<Commande>) =
             std::mem::take(&mut self.commandes)
                 .into_iter()
@@ -274,8 +324,11 @@ impl EtatBase {
         self.commandes = en_route;
         for commande in arrivees {
             self.tx += commande.net_tx;
+            if commande.compagnie == "repair" {
+                self.remettre_en_etat(d.metropole.repair.etat_pct);
+            }
         }
-        self.avancer_tutoriel();
+        self.avancer_tutoriel(d);
     }
 
     pub fn niveau(&self, id: IdBatiment) -> u32 {
@@ -339,6 +392,8 @@ mod tests {
         assert!(!base.connecte(IdBatiment::Centrale));
         assert!(!base.connecte(IdBatiment::Entrepot));
         assert!(base.centrale_eteinte());
+        // La base est à 99 % de dommages.
+        assert_eq!(base.integrite(IdBatiment::Entrepot), 1.0);
     }
 
     #[test]

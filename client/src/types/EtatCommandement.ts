@@ -8,4 +8,8 @@ personnel: Array<number>,
 /**
  * Baies de calcul posées (générations 1 à 5).
  */
-baies: Array<number>, };
+baies: Array<number>, 
+/**
+ * Équipe de maintenance : les robots qui remontent peu à peu l'état de la base (D530).
+ */
+maintenance: Array<number>, };

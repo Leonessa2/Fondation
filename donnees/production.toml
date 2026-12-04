@@ -19,6 +19,9 @@ androide_cpu = [2, 4, 6, 9, 12]
 # GPU donné par une baie de calcul Gen I à V, et sa consommation.
 baie_gpu = [4, 8, 12, 16, 24]
 baie_mw = 5.0
+# Équipe de maintenance (D530) : chaque robot affecté remonte l'état de tous les bâtiments,
+# en points de % par heure. PROVISOIRE.
+maintenance_pct_h = 2.0
 
 [foreuse]
 # Cases de robots : 1 + n/3, chacune reçoit robots_par_case ROBX.

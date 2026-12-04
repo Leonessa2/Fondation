@@ -7,4 +7,8 @@ export type Commande = { compagnie: string, objet: string, quantite: number,
 /**
  * Prix de vente brut, puis ce qui en est retenu : la course et la taxe de l'Imperium.
  */
-brut_tx: number, course_tx: number, taxe_tx: number, net_tx: number, depart: number, arrivee: number, };
+brut_tx: number, course_tx: number, taxe_tx: number, net_tx: number, 
+/**
+ * Ce que le pilote a raboté à l'arrivée (qualité, cours) : première vente de la prise en main.
+ */
+decote_tx: number, depart: number, arrivee: number, };

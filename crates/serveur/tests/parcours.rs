@@ -488,20 +488,21 @@ async fn la_base_du_joueur(base: PgPool) {
         (json!({ "type": "transferer_ia" }), 1),
         (json!({ "type": "visiter", "lieu": "centrale" }), 2),
         (json!({ "type": "allumer_centrale" }), 3),
-        (json!({ "type": "visiter", "lieu": "entrepot" }), 4),
-        (json!({ "type": "visiter", "lieu": "metropole" }), 5),
-        (vendre_minerai, 6),
-        (json!({ "type": "visiter", "lieu": "radio" }), 7),
+        (json!({ "type": "relancer", "batiment": "quai" }), 4),
+        (json!({ "type": "visiter", "lieu": "entrepot" }), 5),
+        (json!({ "type": "visiter", "lieu": "metropole" }), 6),
+        (vendre_minerai, 7),
+        (json!({ "type": "visiter", "lieu": "radio" }), 8),
     ];
     for (geste, etape) in gestes {
         let apres = agir(helia.clone(), geste).await;
         assert_eq!(apres.statut, StatusCode::OK);
         assert_eq!(apres.corps["etat"]["tutoriel"], etape);
     }
-    // Le cargo de Sellr est en route : 150 TX bruts, 30 de taxe, 20 de course ; rien n'est encore payé.
+    // Le cargo de Sellr est en route : 150 TX annoncés, 22 rabotés, 25 de taxe, 20 de course ; rien n'est encore payé.
     let relue = lire(helia.clone()).await;
     assert_eq!(relue.corps["etat"]["tx"], 0);
-    assert_eq!(relue.corps["etat"]["commandes"][0]["net_tx"], 100);
+    assert_eq!(relue.corps["etat"]["commandes"][0]["net_tx"], 83);
     assert!(relue.corps["etat"]["entrepot"]["minerai_brut"].is_null());
 
     // Un bâtiment pas encore reconnecté ne se retape pas.

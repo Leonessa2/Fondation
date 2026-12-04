@@ -236,6 +236,7 @@ pub struct ReglesCommandement {
     pub androide_cpu: Vec<u32>,
     pub baie_gpu: Vec<u32>,
     pub baie_mw: f64,
+    pub maintenance_pct_h: f64,
 }
 
 impl ReglesCommandement {
@@ -420,6 +421,7 @@ pub struct FicheObjet {
 #[serde(deny_unknown_fields)]
 pub struct FichierMetropole {
     pub regles: ReglesMetropole,
+    pub repair: ReglesRepair,
     #[serde(rename = "article")]
     pub articles: Vec<Article>,
 }
@@ -437,7 +439,21 @@ pub struct ReglesMetropole {
     pub course_tx: i64,
     #[ts(type = "number")]
     pub taxe_pct: i64,
-    pub quais: u32,
+    pub quais_base: u32,
+    #[ts(type = "number")]
+    pub decote_qualite_pct: i64,
+    #[ts(type = "number")]
+    pub baisse_cours_pct: i64,
+}
+
+/// Le service de Repair : une remise en état de toute la base (D530).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesRepair {
+    #[ts(type = "number")]
+    pub prix_tx: i64,
+    pub etat_pct: f64,
 }
 
 /// Un article de la Métropole : prix d'achat et / ou de rachat, par kg ou par unité.
@@ -478,6 +494,8 @@ pub struct Arrivee {
     #[ts(type = "number")]
     pub tx: i64,
     pub personnel: Vec<u8>,
+    pub etat_pct: f64,
+    pub revente_minerai: f64,
     pub centrale_stock: BTreeMap<Combustible, f64>,
     pub entrepot: BTreeMap<String, f64>,
 }

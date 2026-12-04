@@ -43,9 +43,9 @@
     <ol class="messages">
       <!-- Les commandes en cours : chaque communication avec une compagnie est consignée ici. -->
       {#each vue.etat.commandes as c (c.depart + c.objet)}
-        <li class="commande" class:clignote={etape <= TUTO.ATTENDRE_CARGO}>
+        <li class="commande" class:clignote={etape === TUTO.OUVRIR_RADIO || etape === TUTO.ATTENDRE_CARGO}>
           <span class="quand">{heure.format(new Date(c.depart * 1000))}</span>
-          {remplir(t.commande, {
+          {c.compagnie === 'repair' ? t.commande_repair : remplir(t.commande, {
             compagnie: compagnies[c.compagnie]?.nom ?? c.compagnie,
             quantite: nombre(c.quantite),
             objet: nomObjet(c.objet).toLowerCase(),

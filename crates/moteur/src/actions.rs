@@ -9,12 +9,7 @@ use ts_rs::TS;
 use crate::batiments;
 use crate::bilan;
 use crate::donnees::{donnees, objet_equipement, Donnees};
-use crate::etat::{
-    Commande, EtatBase, Ligne, EPSILON, TUTO_ALLUMER_CENTRALE, TUTO_ATTENDRE_CARGO, TUTO_FINI,
-    TUTO_LIBRE, TUTO_OUVRIR_CENTRALE, TUTO_OUVRIR_ENTREPOT, TUTO_OUVRIR_METROPOLE,
-    TUTO_OUVRIR_RADIO, TUTO_POSER_ROBOTS, TUTO_RELANCER_FOREUSE, TUTO_TRANSFERER_IA,
-    TUTO_VENDRE_MINERAI, TUTO_VOIR_ROBOTS,
-};
+use crate::etat::*;
 use crate::temps;
 use crate::types::{Combustible, IdBatiment, Mode, Outil, Piece};
 
@@ -120,8 +115,17 @@ pub enum Action {
     },
     /// Prise en main : rallumer la Centrale.
     AllumerCentrale,
-    /// Prise en main : relancer la Foreuse.
-    RelancerForeuse,
+    /// Prise en main : réactiver un bâtiment que l'IA vient de rebrancher (Quai, Foreuse, Spatioport).
+    Relancer {
+        batiment: IdBatiment,
+    },
+    /// Commander à Repair une remise en état de la base : son vaisseau occupe un Quai (D530).
+    CommanderRepair,
+    /// Affecter un robot à l'équipe de maintenance du Commandement : pris à la Foreuse, sinon
+    /// dans l'Entrepôt.
+    AffecterMaintenance,
+    /// Renvoyer le dernier robot de l'équipe de maintenance dans l'Entrepôt.
+    RetirerMaintenance,
 }
 
 /// Ce que le joueur ouvre pendant la prise en main.
@@ -236,7 +240,11 @@ pub fn peut_ameliorer(
     if actuel.niveau >= regles.niveau_max {
         return Err(Refus::NiveauMax);
     }
-    let cout = cout_amelioration(d, batiment, actuel.niveau + 1).ok_or(Refus::NiveauMax)?;
+    let mut cout = cout_amelioration(d, batiment, actuel.niveau + 1).ok_or(Refus::NiveauMax)?;
+    // Prise en main : le premier coup de neuf se fait « sans trop d'effort », sans TX (D530).
+    if etat.tutoriel < TUTO_LIBRE && actuel.niveau == 0 {
+        cout.tx = 0;
+    }
     if maintenant < actuel.fin_recharge {
         return Err(Refus::RechargeEnCours);
     }
@@ -279,7 +287,7 @@ pub fn jouer_avec(
     // On travaille sur une copie : une action refusée à mi-chemin ne laisse aucune trace.
     let mut essai = etat.clone();
     appliquer(d, &mut essai, action, maintenant)?;
-    essai.avancer_tutoriel();
+    essai.avancer_tutoriel(d);
     *etat = essai;
     Ok(())
 }
@@ -325,6 +333,8 @@ fn appliquer(
                 etat.ajouter("hexatag", -1.0);
                 etat.commandement.personnel = d.depart.arrivee.personnel.clone();
             }
+            // Et Repair est réputé passé : la base est jouable.
+            etat.remettre_en_etat(d.metropole.repair.etat_pct);
             etat.tutoriel = TUTO_FINI;
             Ok(())
         }
@@ -356,18 +366,87 @@ fn appliquer(
             if etat.tutoriel != TUTO_ALLUMER_CENTRALE {
                 return Err(Refus::DemandeInvalide);
             }
-            etat.tutoriel = TUTO_OUVRIR_ENTREPOT;
+            etat.tutoriel = TUTO_ACTIVER_QUAI;
             Ok(())
         }
-        Action::RelancerForeuse => {
-            if etat.tutoriel != TUTO_RELANCER_FOREUSE {
+        Action::Relancer { batiment } => {
+            let suite = match (etat.tutoriel, batiment) {
+                (TUTO_ACTIVER_QUAI, IdBatiment::Quai) => TUTO_OUVRIR_ENTREPOT,
+                (TUTO_RELANCER_FOREUSE, IdBatiment::Foreuse) => TUTO_VOIR_ROBOTS,
+                (TUTO_ACTIVER_SPATIOPORT, IdBatiment::Spatioport) => TUTO_LIBRE,
+                _ => return Err(Refus::DemandeInvalide),
+            };
+            etat.tutoriel = suite;
+            Ok(())
+        }
+        Action::CommanderRepair => {
+            // Pendant la prise en main, Repair ne se commande qu'à l'étape prévue.
+            if etat.tutoriel < TUTO_LIBRE && etat.tutoriel != TUTO_COMMANDER_REPAIR {
                 return Err(Refus::DemandeInvalide);
             }
-            etat.tutoriel = TUTO_VOIR_ROBOTS;
+            let regles = &d.metropole.repair;
+            if etat
+                .batiments
+                .values()
+                .all(|b| b.integrite >= regles.etat_pct)
+            {
+                return Err(Refus::RienAReparer);
+            }
+            if etat.commandes.len() >= etat.quais(d) {
+                return Err(Refus::QuaisOccupes);
+            }
+            if etat.tx < regles.prix_tx {
+                return Err(Refus::TxInsuffisants);
+            }
+            etat.tx -= regles.prix_tx;
+            let delai = if etat.tutoriel < TUTO_FINI {
+                d.metropole.regles.delai_tutoriel_s
+            } else {
+                d.metropole.regles.delai_s
+            };
+            etat.commandes.push(Commande {
+                compagnie: "repair".to_string(),
+                objet: "reparation".to_string(),
+                quantite: 0.0,
+                brut_tx: 0,
+                course_tx: 0,
+                taxe_tx: 0,
+                net_tx: 0,
+                decote_tx: 0,
+                depart: maintenant,
+                arrivee: maintenant + delai,
+            });
+            if etat.tutoriel == TUTO_COMMANDER_REPAIR {
+                etat.tutoriel = TUTO_RELANCER_FOREUSE;
+            }
+            Ok(())
+        }
+        Action::AffecterMaintenance => {
+            if etat.tutoriel < TUTO_AFFECTER_MAINTENANCE {
+                return Err(Refus::DemandeInvalide);
+            }
+            // Le robot vient de la Foreuse (le dernier posé) ; à défaut, de l'Entrepôt.
+            let generation = match etat.foreuse.robots.pop() {
+                Some(generation) => generation,
+                None => {
+                    prendre(etat, "robx_0", 1.0)?;
+                    0
+                }
+            };
+            etat.commandement.maintenance.push(generation);
+            Ok(())
+        }
+        Action::RetirerMaintenance => {
+            let generation = etat
+                .commandement
+                .maintenance
+                .pop()
+                .ok_or(Refus::EmplacementVide)?;
+            etat.ajouter(&format!("robx_{generation}"), 1.0);
             Ok(())
         }
         Action::Ameliorer { batiment } => {
-            if !etat.connecte(*batiment) {
+            if !etat.connecte(*batiment) || etat.tutoriel < TUTO_RETAPER {
                 return Err(Refus::DemandeInvalide);
             }
             let cout = peut_ameliorer(d, etat, *batiment, maintenant)?;
@@ -535,6 +614,9 @@ fn appliquer(
                 etat.centrale.charge_pct = *charge_pct;
             }
             etat.centrale.fin_verrou = maintenant + d.centrale.verrou_s;
+            if etat.tutoriel == TUTO_REGLER_CHARGE {
+                etat.tutoriel = TUTO_ACTIVER_SPATIOPORT;
+            }
             Ok(())
         }
         Action::ReparerCentrale => {
@@ -696,22 +778,30 @@ fn appliquer(
                 return Err(Refus::QuantiteInvalide);
             }
             // Pendant la prise en main, on ne vend qu'à l'étape prévue.
-            if etat.tutoriel < TUTO_LIBRE && etat.tutoriel != TUTO_VENDRE_MINERAI {
+            let premiere = etat.tutoriel == TUTO_VENDRE_MINERAI;
+            if etat.tutoriel < TUTO_LIBRE && !premiere && etat.tutoriel != TUTO_REVENDRE {
                 return Err(Refus::DemandeInvalide);
             }
             let regles = &d.metropole.regles;
-            if etat.commandes.len() >= regles.quais as usize {
-                return Err(Refus::QuaisOccupes);
-            }
             let compagnie = d
                 .article(objet)
                 .map(|a| a.compagnie.clone())
                 .ok_or(Refus::PasRachete)?;
             prendre(etat, objet, *quantite)?;
+            if etat.commandes.len() >= etat.quais(d) {
+                return Err(Refus::QuaisOccupes);
+            }
             // La compagnie envoie un cargo : il paie à son arrivée, course et taxe déduites (D529).
             let brut_tx = (quantite * prix + 1e-9).floor() as i64;
-            let taxe_tx = brut_tx * regles.taxe_pct / 100;
-            let course_tx = regles.course_tx.min(brut_tx - taxe_tx);
+            // Première vente de la prise en main : le pilote rabote le prix (qualité, cours).
+            let decote_tx = if premiere {
+                brut_tx * (regles.decote_qualite_pct + regles.baisse_cours_pct) / 100
+            } else {
+                0
+            };
+            let paye_tx = brut_tx - decote_tx;
+            let taxe_tx = paye_tx * regles.taxe_pct / 100;
+            let course_tx = regles.course_tx.min(paye_tx - taxe_tx);
             let delai = if etat.tutoriel < TUTO_FINI {
                 regles.delai_tutoriel_s
             } else {
@@ -724,12 +814,15 @@ fn appliquer(
                 brut_tx,
                 course_tx,
                 taxe_tx,
-                net_tx: brut_tx - taxe_tx - course_tx,
+                net_tx: paye_tx - taxe_tx - course_tx,
+                decote_tx,
                 depart: maintenant,
                 arrivee: maintenant + delai,
             });
-            if etat.tutoriel == TUTO_VENDRE_MINERAI {
+            if premiere {
                 etat.tutoriel = TUTO_OUVRIR_RADIO;
+            } else if etat.tutoriel == TUTO_REVENDRE {
+                etat.tutoriel = TUTO_RETAPER;
             }
             Ok(())
         }
@@ -1180,17 +1273,24 @@ mod tests {
         assert_eq!(Refus::TxInsuffisants.code(), "tx_insuffisants");
     }
 
-    /// D529 : la prise en main, de l'Hexatag aux robots dans la Foreuse.
+    /// D529, D530 : la prise en main, de l'Hexatag au Spatioport.
     #[test]
     fn la_prise_en_main_se_joue_de_bout_en_bout() {
         let mut etat = EtatBase::arrivee(0);
         let visiter = |lieu| Action::Visiter { lieu };
-        let vendre = Action::Vendre {
+        let relancer = |batiment| Action::Relancer { batiment };
+        let vendre = |quantite| Action::Vendre {
             objet: "minerai_brut".into(),
-            quantite: 300.0,
+            quantite,
+        };
+        let retaper = Action::Ameliorer {
+            batiment: IdBatiment::Entrepot,
         };
         // Rien n'est permis avant l'heure ; ouvrir une page au mauvais moment ne change rien.
-        assert_eq!(jouer(&mut etat, &vendre, 1), Err(Refus::DemandeInvalide));
+        assert_eq!(
+            jouer(&mut etat, &vendre(300.0), 1),
+            Err(Refus::DemandeInvalide)
+        );
         assert_eq!(
             jouer(&mut etat, &Action::AllumerCentrale, 1),
             Err(Refus::DemandeInvalide)
@@ -1204,32 +1304,73 @@ mod tests {
         jouer(&mut etat, &visiter(LieuVisite::Centrale), 3).unwrap();
         jouer(&mut etat, &Action::AllumerCentrale, 4).unwrap();
         assert!(!etat.centrale_eteinte());
-        jouer(&mut etat, &visiter(LieuVisite::Entrepot), 5).unwrap();
-        jouer(&mut etat, &visiter(LieuVisite::Metropole), 6).unwrap();
-        jouer(&mut etat, &vendre, 10).unwrap();
+        // Les Quais d'abord : sans eux, aucune société ne peut venir.
+        assert!(etat.connecte(IdBatiment::Quai));
+        assert!(!etat.connecte(IdBatiment::Entrepot));
+        jouer(&mut etat, &relancer(IdBatiment::Quai), 5).unwrap();
+        jouer(&mut etat, &visiter(LieuVisite::Entrepot), 6).unwrap();
+        jouer(&mut etat, &visiter(LieuVisite::Metropole), 7).unwrap();
+        jouer(&mut etat, &vendre(300.0), 10).unwrap();
         assert_eq!(etat.tutoriel, TUTO_OUVRIR_RADIO);
         assert_eq!(etat.tx, 0);
         jouer(&mut etat, &visiter(LieuVisite::Radio), 11).unwrap();
         assert_eq!(etat.tutoriel, TUTO_ATTENDRE_CARGO);
 
-        // Le cargo arrive 30 s après la commande : 150 bruts, 30 de taxe, 20 de course.
-        crate::temps::avancer(&mut etat, 39);
+        // Le cargo arrive 60 s après : 150 annoncés, 22 rabotés par le pilote (qualité, cours),
+        // 25 de taxe, 20 de course.
+        crate::temps::avancer(&mut etat, 69);
         assert_eq!(etat.tx, 0);
-        crate::temps::avancer(&mut etat, 40);
-        assert_eq!(etat.tx, 100);
-        assert!(etat.commandes.is_empty());
-        assert_eq!(etat.tutoriel, TUTO_RELANCER_FOREUSE);
+        crate::temps::avancer(&mut etat, 70);
+        assert_eq!(etat.tx, 83);
+        assert_eq!(etat.tutoriel, TUTO_COMMANDER_REPAIR);
 
+        // Tout juste de quoi payer Repair ; un seul Quai : pas de vente tant que Repair est en route.
+        jouer(&mut etat, &Action::CommanderRepair, 71).unwrap();
+        assert_eq!(etat.tx, 3);
+        assert_eq!(etat.tutoriel, TUTO_RELANCER_FOREUSE);
         let poser = Action::PoserRobot { generation: 0 };
-        assert_eq!(jouer(&mut etat, &poser, 41), Err(Refus::DemandeInvalide));
-        jouer(&mut etat, &Action::RelancerForeuse, 42).unwrap();
-        jouer(&mut etat, &visiter(LieuVisite::Entrepot), 43).unwrap();
-        assert_eq!(etat.tutoriel, TUTO_POSER_ROBOTS);
-        jouer(&mut etat, &poser, 44).unwrap();
+        assert_eq!(jouer(&mut etat, &poser, 72), Err(Refus::DemandeInvalide));
+        jouer(&mut etat, &relancer(IdBatiment::Foreuse), 73).unwrap();
+        jouer(&mut etat, &visiter(LieuVisite::Entrepot), 74).unwrap();
+        jouer(&mut etat, &poser, 75).unwrap();
+        jouer(&mut etat, &poser, 76).unwrap();
+        assert_eq!(etat.tutoriel, TUTO_ATTENDRE_REPAIR);
+        assert_eq!(jouer(&mut etat, &retaper, 77), Err(Refus::DemandeInvalide));
+
+        // Repair arrive : la base remonte à 75 %.
+        crate::temps::avancer(&mut etat, 131);
+        assert_eq!(etat.integrite(IdBatiment::Entrepot), 75.0);
+        assert_eq!(etat.tutoriel, TUTO_AFFECTER_MAINTENANCE);
+
+        // Un robot de la Foreuse passe à l'équipe de maintenance ; l'IA a trouvé de quoi revendre.
+        jouer(&mut etat, &Action::AffecterMaintenance, 132).unwrap();
+        assert_eq!(etat.foreuse.robots.len(), 1);
+        assert_eq!(etat.commandement.maintenance, vec![0]);
+        assert_eq!(etat.tutoriel, TUTO_REVENDRE);
+        assert!(etat.stock("minerai_brut") >= 200.0);
+        jouer(&mut etat, &vendre(200.0), 133).unwrap();
+        assert_eq!(etat.tutoriel, TUTO_RETAPER);
+
+        // Retaper : le premier niveau ne coûte rien pendant la prise en main.
+        jouer(&mut etat, &retaper, 134).unwrap();
+        assert_eq!(etat.niveau(IdBatiment::Entrepot), 1);
+        assert_eq!(etat.tx, 3);
+        assert_eq!(etat.tutoriel, TUTO_REGLER_CHARGE);
+        let charge = Action::ReglerPuissance {
+            mode: Mode::Manuel,
+            charge_pct: 110,
+        };
+        jouer(&mut etat, &charge, 135).unwrap();
+        assert_eq!(etat.tutoriel, TUTO_ACTIVER_SPATIOPORT);
+        assert!(etat.connecte(IdBatiment::Spatioport));
+        jouer(&mut etat, &relancer(IdBatiment::Spatioport), 136).unwrap();
         assert_eq!(etat.tutoriel, TUTO_LIBRE);
-        assert_eq!(etat.stock("robx_0"), 2.0);
-        // La Foreuse gratte de nouveau du minerai.
-        crate::temps::avancer(&mut etat, 44 + 3600);
-        assert!(etat.stock("minerai_brut") > 0.0);
+
+        // La maintenance remonte l'état : 2 points par heure et par robot.
+        crate::temps::avancer(&mut etat, 136 + 3600);
+        let integrite = etat.integrite(IdBatiment::Quai);
+        assert!((integrite - 77.0).abs() < 0.05, "{integrite}");
+        // Le deuxième cargo a payé entre-temps : 100 bruts, 20 de taxe, 20 de course.
+        assert_eq!(etat.tx, 3 + 60);
     }
 }

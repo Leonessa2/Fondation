@@ -32,6 +32,11 @@ turbine_1 = 1.0
 tx = 0
 # Personnel du Commandement une fois l'IA transférée (0 = l'IA du joueur).
 personnel = [0]
+# État de tous les bâtiments à l'arrivée : la base est à 99 % de dommages (D530).
+etat_pct = 1.0
+# Minerai brut que l'IA finit de répertorier pour la deuxième vente (« la partie d'Entrepôt
+# utilisable est pleine »). PROVISOIRE.
+revente_minerai = 200.0
 
 [arrivee.centrale_stock]
 charbon = 400.0

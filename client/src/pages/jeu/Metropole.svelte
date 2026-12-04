@@ -28,6 +28,7 @@
   // Couleurs des enseignes : celles de la maquette (fond de l'enseigne, encre, couleur vive).
   type Enseigne = { id: string; sigle: string; fond: string; encre: string; vif: string; quartier: string };
   const ENSEIGNES: Enseigne[] = [
+    { id: 'repair', sigle: 'RE', fond: '#ff7a2f', encre: '#0b0b0b', vif: '#ff7a2f', quartier: 'marchand' },
     { id: 'sellr', sigle: 'SE', fond: '#ffc414', encre: '#0b0b0b', vif: '#ffc414', quartier: 'marchand' },
     { id: 'coop_miniere', sigle: 'CM', fond: '#0a0d07', encre: '#c8ff00', vif: '#c8ff00', quartier: 'industrie' },
     { id: 'agency', sigle: 'AG', fond: '#1d1b22', encre: '#ff4f8b', vif: '#ff4f8b', quartier: 'industrie' },
@@ -40,14 +41,27 @@
     { id: 'promenade', numero: '03', couleur: '#b48cff' },
   ];
 
-  const toutes = ENSEIGNES.filter((enseigne) => articles.some((article) => article.compagnie === enseigne.id));
+  const toutes = ENSEIGNES.filter(
+    (enseigne) => enseigne.id === 'repair' || articles.some((article) => article.compagnie === enseigne.id),
+  );
   // Pendant la prise en main, seule Sellr répond (D524).
   const debut = $derived(vue.etat.tutoriel < TUTO_FINI);
-  const ouvertes = $derived(debut ? toutes.filter((e) => e.id === 'sellr') : toutes);
+  const ouvertes = $derived(
+    debut
+      ? toutes.filter((e) => e.id === 'sellr' || (e.id === 'repair' && vue.etat.tutoriel >= TUTO.COMMANDER_REPAIR))
+      : toutes,
+  );
   const enseigne = $derived(ouvertes.find((e) => e.id === compagnie) ?? null);
   // Tant que le premier chapitre n'est pas fini, Sellr n'a qu'une offre : le minerai brut (D529).
   const etape = $derived(vue.etat.tutoriel);
-  const viser = $derived(etape === TUTO.VENDRE_MINERAI && visio.file.length === 0);
+  const viser = $derived((etape === TUTO.VENDRE_MINERAI || etape === TUTO.REVENDRE) && visio.file.length === 0);
+  const viserRepair = $derived(etape === TUTO.COMMANDER_REPAIR && visio.file.length === 0);
+  // Repair : une remise en état de toute la base, livrée par vaisseau (D530).
+  const repair = catalogue.metropole.repair;
+  const dejaBon = $derived(vue.batiments.every((b) => b.etat_pct >= repair.etat_pct));
+  const quaiOccupe = $derived(
+    vue.etat.commandes.length >= catalogue.metropole.regles.quais_base + (vue.etat.batiments.quai?.niveau ?? 0),
+  );
   const etal = $derived(
     enseigne === null
       ? []
@@ -135,7 +149,7 @@
           </header>
           <div class="boutiques">
             {#each boutiques as e (e.id)}
-              <Lien vers={cheminCompagnie(e.id)} classe={viser ? 'boutique clignote' : 'boutique'}>
+              <Lien vers={cheminCompagnie(e.id)} classe={(e.id === 'sellr' ? viser : e.id === 'repair' && viserRepair) ? 'boutique clignote' : 'boutique'}>
                 <span class="vitrine" style:background={e.fond} style:color={e.encre}>
                   <span class="mot">{compagnies[e.id]?.nom}</span>
                 </span>
@@ -175,6 +189,36 @@
       {#each [0, 1, 2, 3] as fois (fois)}<span>{compagnies[enseigne.id]?.metier} ///</span>{/each}
     </p>
 
+    {#if enseigne.id === 'repair'}
+      <ul class="catalogue">
+        <li>
+          <p class="ref"><span>RE-001</span></p>
+          <div class="produit">
+            <span class="picto"><Icone trace={SIGNES.hexagone} couleur={enseigne.vif} taille={28} /></span>
+            <div>
+              <h3>{t.repair.titre}</h3>
+              <p class="effet">{remplir(t.repair.texte, { pct: nombre(repair.etat_pct) })}</p>
+            </div>
+          </div>
+          <div class="prix"><p><b>{remplir(t.repair.prix, { tx: nombre(repair.prix_tx) })}</b></p></div>
+          <button
+            class="cta"
+            class:clignote={viserRepair}
+            disabled={jeu.occupe || dejaBon || quaiOccupe || vue.etat.tx < repair.prix_tx}
+            onclick={() => void agir({ type: 'commander_repair' }, t.repair.commande)}
+          >
+            {t.repair.commander}
+          </button>
+          {#if dejaBon}
+            <p class="manque">{remplir(t.repair.inutile, { pct: nombre(repair.etat_pct) })}</p>
+          {:else if quaiOccupe}
+            <p class="manque">{t.repair.quai}</p>
+          {:else if vue.etat.tx < repair.prix_tx}
+            <p class="manque">{t.repair.trop_cher}</p>
+          {/if}
+        </li>
+      </ul>
+    {/if}
     <ul class="catalogue">
       {#each etal as article, rang (article.objet)}
         {@const f = fiche(article.objet)}

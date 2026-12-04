@@ -36,7 +36,7 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         match prochaine {
             Some(arrivee) => {
                 avancer_sans_cargo(d, etat, arrivee);
-                etat.livrer(arrivee);
+                etat.livrer(d, arrivee);
             }
             None => break,
         }
@@ -137,13 +137,31 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
         }
     }
 
+    // L'équipe de maintenance remonte l'état en continu : on le suit à petits pas.
+    if maintenance_au_travail(etat) {
+        plus_tot(PAS_USURE_H);
+    }
+
     // Un rien au-delà du point de rupture, pour le franchir franchement malgré les arrondis.
     (pas * (1.0 + 1e-12)).max(PAS_MIN_H)
 }
 
 /// Applique les débits du bilan pendant `pas` heures.
+/// Vrai si des robots de maintenance ont encore quelque chose à réparer.
+fn maintenance_au_travail(etat: &EtatBase) -> bool {
+    !etat.commandement.maintenance.is_empty()
+        && etat.batiments.values().any(|b| b.integrite < 100.0)
+}
+
 fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
-    let _ = d;
+    if maintenance_au_travail(etat) {
+        let gain = etat.commandement.maintenance.len() as f64
+            * d.production.commandement.maintenance_pct_h
+            * pas;
+        for batiment in etat.batiments.values_mut() {
+            batiment.integrite = (batiment.integrite + gain).min(100.0);
+        }
+    }
     for (objet, &debit) in &bilan.debits {
         etat.ajouter(objet, debit * pas);
     }

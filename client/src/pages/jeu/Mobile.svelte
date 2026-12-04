@@ -10,7 +10,7 @@
   import { BATIMENTS, SIGNES } from '../../lib/icones';
   import { BANNIERES, IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
-  import { batimentVise, TUTO, visio } from '../../lib/visio.svelte';
+  import { batimentVise, metropoleVisee, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
@@ -18,6 +18,7 @@
   import Centrale from './Centrale.svelte';
   import Debut from './Debut.svelte';
   import Inventaire from './Inventaire.svelte';
+  import Maintenance from './Maintenance.svelte';
   import PremiersPas from './PremiersPas.svelte';
   import Reglage from './Reglage.svelte';
   import Resume from './Resume.svelte';
@@ -59,7 +60,7 @@
   <nav class="lieux" aria-label={cadre.lieux}>
     <span class="lieu actif"><img src={IMAGES.base} alt="" />{cadre.base}</span>
     {#if etape >= TUTO.OUVRIR_METROPOLE}
-      <Lien vers={CHEMIN_METROPOLE} classe={etape === TUTO.OUVRIR_METROPOLE && !parle ? 'lieu clignote' : 'lieu'}>
+      <Lien vers={CHEMIN_METROPOLE} classe={metropoleVisee(etape) && !parle ? 'lieu clignote' : 'lieu'}>
         <img src={IMAGES.metropole} alt="" />{cadre.metro}
       </Lien>
     {/if}
@@ -121,6 +122,7 @@
           {#if deplie}
             <div class="dedans">
               {#if debut}
+                {#if etape >= TUTO.RETAPER}<Travaux fiche={p.fiche} />{/if}
                 <Debut {vue} batiment={p.id} compact />
               {:else}
               <Travaux fiche={p.fiche} />
@@ -128,6 +130,7 @@
                 <Centrale {vue} compact />
               {:else}
                 <Cases {vue} batiment={p.id} />
+                {#if p.id === 'commandement'}<Maintenance {vue} />{/if}
                 {#if p.id === 'entrepot'}
                   <Inventaire {vue} batiment={p.id} grand />
                 {/if}

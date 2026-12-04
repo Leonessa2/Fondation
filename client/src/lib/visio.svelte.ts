@@ -7,7 +7,7 @@ import type { IdBatiment } from '../types/IdBatiment';
 import { remplir } from './format';
 
 /** Qui parle : l'IA du joueur, ou une compagnie de la Métropole. */
-export type Voix = 'ia' | 'sellr';
+export type Voix = 'ia' | 'sellr' | 'pilote' | 'repair';
 /** Une réplique, avec son numéro (« E1M3 » = étape 1, message 3) pour la retrouver dans les textes. */
 export type Replique = { code: string; voix: Voix; texte: string };
 
@@ -16,16 +16,24 @@ export const TUTO = {
   TRANSFERER_IA: 0,
   OUVRIR_CENTRALE: 1,
   ALLUMER_CENTRALE: 2,
-  OUVRIR_ENTREPOT: 3,
-  OUVRIR_METROPOLE: 4,
-  VENDRE_MINERAI: 5,
-  OUVRIR_RADIO: 6,
-  ATTENDRE_CARGO: 7,
-  RELANCER_FOREUSE: 8,
-  VOIR_ROBOTS: 9,
-  POSER_ROBOTS: 10,
-  /** Fin du premier chapitre : le joueur vend librement, le reste de la base attend la suite. */
-  LIBRE: 11,
+  ACTIVER_QUAI: 3,
+  OUVRIR_ENTREPOT: 4,
+  OUVRIR_METROPOLE: 5,
+  VENDRE_MINERAI: 6,
+  OUVRIR_RADIO: 7,
+  ATTENDRE_CARGO: 8,
+  COMMANDER_REPAIR: 9,
+  RELANCER_FOREUSE: 10,
+  VOIR_ROBOTS: 11,
+  POSER_ROBOTS: 12,
+  ATTENDRE_REPAIR: 13,
+  AFFECTER_MAINTENANCE: 14,
+  REVENDRE: 15,
+  RETAPER: 16,
+  REGLER_CHARGE: 17,
+  ACTIVER_SPATIOPORT: 18,
+  /** Fin du premier chapitre : le joueur joue librement, le reste de la base attend la suite. */
+  LIBRE: 19,
   FINI: 100,
 } as const;
 export const TUTO_FINI = TUTO.FINI;
@@ -65,10 +73,23 @@ export function objectif(etape: number): string | null {
 
 /** Le bâtiment que l'IA montre du doigt à cette étape : son bouton clignote. */
 export function batimentVise(etape: number): IdBatiment | null {
-  if (etape === TUTO.OUVRIR_CENTRALE) return 'centrale';
+  if (etape === TUTO.OUVRIR_CENTRALE || etape === TUTO.REGLER_CHARGE) return 'centrale';
+  if (etape === TUTO.ACTIVER_QUAI) return 'quai';
+  if (etape === TUTO.AFFECTER_MAINTENANCE) return 'commandement';
+  if (etape === TUTO.ACTIVER_SPATIOPORT) return 'spatioport';
   if (etape === TUTO.OUVRIR_ENTREPOT || etape === TUTO.VOIR_ROBOTS) return 'entrepot';
   if (etape === TUTO.RELANCER_FOREUSE || etape === TUTO.POSER_ROBOTS) return 'foreuse';
   return null;
+}
+
+/** Vrai quand l'IA envoie le joueur à la Métropole. */
+export function metropoleVisee(etape: number): boolean {
+  return (
+    etape === TUTO.OUVRIR_METROPOLE ||
+    etape === TUTO.VENDRE_MINERAI ||
+    etape === TUTO.COMMANDER_REPAIR ||
+    etape === TUTO.REVENDRE
+  );
 }
 
 export function oublierVisio(): void {

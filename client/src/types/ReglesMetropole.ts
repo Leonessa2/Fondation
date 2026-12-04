@@ -3,4 +3,4 @@
 /**
  * Règles des commandes par cargo (D524, D529).
  */
-export type ReglesMetropole = { delai_s: number, delai_tutoriel_s: number, course_tx: number, taxe_pct: number, quais: number, };
+export type ReglesMetropole = { delai_s: number, delai_tutoriel_s: number, course_tx: number, taxe_pct: number, quais_base: number, decote_qualite_pct: number, baisse_cours_pct: number, };

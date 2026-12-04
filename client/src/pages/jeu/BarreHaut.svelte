@@ -43,7 +43,7 @@
     const b = vue.bilan;
     // Pendant la prise en main, une ressource ne s'affiche qu'une fois utile (D529).
     const etape = vue.etat.tutoriel;
-    const depuis = { tx: TUTO.OUVRIR_METROPOLE, minerai: TUTO.OUVRIR_METROPOLE, watt: TUTO.OUVRIR_ENTREPOT, cpu: TUTO.LIBRE };
+    const depuis = { tx: TUTO.OUVRIR_METROPOLE, minerai: TUTO.OUVRIR_METROPOLE, watt: TUTO.ACTIVER_QUAI, cpu: TUTO.RETAPER };
     const toutes: Ressource[] = [
       { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: CHEMIN_METROPOLE },
       { cle: 'minerai', valeur: poids(enStock('minerai_brut')), alerte: false, vers: cheminBatiment('foreuse') },

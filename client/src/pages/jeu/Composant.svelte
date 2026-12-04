@@ -17,6 +17,7 @@
   import Centrale from './Centrale.svelte';
   import Debut from './Debut.svelte';
   import Inventaire from './Inventaire.svelte';
+  import Maintenance from './Maintenance.svelte';
   import Reglage from './Reglage.svelte';
   import Resume from './Resume.svelte';
   import Travaux from './Travaux.svelte';
@@ -112,7 +113,7 @@
           {/if}
         </div>
 
-        {#if ouvert && !debut}<Travaux fiche={ouvert.fiche} />{/if}
+        {#if ouvert && (!debut || vue.etat.tutoriel >= TUTO.RETAPER)}<Travaux fiche={ouvert.fiche} />{/if}
       </div>
     </div>
 
@@ -178,6 +179,7 @@
           </p>
         {/if}
         <Cases {vue} batiment={ouvert.id} />
+        {#if ouvert.id === 'commandement'}<Maintenance {vue} />{/if}
         {#if ouvert.id === 'entrepot'}
           <Inventaire {vue} batiment={ouvert.id} grand />
         {/if}

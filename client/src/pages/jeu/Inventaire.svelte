@@ -35,7 +35,7 @@
   }
   /** Vrai si un clic sur cette tuile assigne le robot à la Foreuse (dernier geste du chapitre). */
   function aPoser(objet: string): boolean {
-    return etape === TUTO.POSER_ROBOTS && batiment === 'foreuse' && objet === 'robx_0';
+    return debut && etape >= TUTO.POSER_ROBOTS && batiment === 'foreuse' && objet === 'robx_0';
   }
   function choisir(objet: string) {
     if (aPoser(objet)) void agir({ type: 'poser_robot', generation: 0 }, textes.jeu.tutoriel.foreuse.pose);
@@ -132,7 +132,7 @@
           class:pour-ici={trier && compatible(fiche.categorie)}
           class:ailleurs={trier && !compatible(fiche.categorie)}
           class:choisie={estSelection({ genre: 'objet', objet: fiche.id })}
-          class:clignote={aPoser(fiche.id) && visio.file.length === 0}
+          class:clignote={aPoser(fiche.id) && etape === TUTO.POSER_ROBOTS && visio.file.length === 0}
           title={nomObjet(fiche.id)}
           disabled={jeu.occupe && aPoser(fiche.id)}
           onclick={() => choisir(fiche.id)}

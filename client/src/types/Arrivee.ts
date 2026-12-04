@@ -4,4 +4,4 @@ import type { Combustible } from "./Combustible";
 /**
  * L'arrivée scénarisée d'un nouveau joueur (D524) : ce qui remplace la base neuve classique.
  */
-export type Arrivee = { tx: number, personnel: Array<number>, centrale_stock: { [key in Combustible]?: number }, entrepot: { [key in string]: number }, };
+export type Arrivee = { tx: number, personnel: Array<number>, etat_pct: number, revente_minerai: number, centrale_stock: { [key in Combustible]?: number }, entrepot: { [key in string]: number }, };

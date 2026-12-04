@@ -474,7 +474,19 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
     } else {
         100.0
     };
-    let rendement = (etat_base_pct / 100.0) * (etat_base_pct / 100.0);
+    // Pendant la prise en main, la base en ruine tourne quand même au ralenti : la pénalité de
+    // l'état ne s'applique qu'une fois le premier chapitre fini (D530, PROVISOIRE).
+    let prise_en_main = etat.tutoriel < crate::etat::TUTO_LIBRE;
+    let rendement = if prise_en_main {
+        1.0
+    } else {
+        (etat_base_pct / 100.0) * (etat_base_pct / 100.0)
+    };
+    let etat_centrale_pct = if prise_en_main {
+        100.0
+    } else {
+        etat_centrale_pct
+    };
 
     // --- Centrale ---
     // Au début de la prise en main, la Centrale est à l'arrêt : c'est le joueur qui la rallume (D529).
@@ -685,7 +697,6 @@ mod tests {
         etat.tutoriel = crate::etat::TUTO_OUVRIR_ENTREPOT;
         let bilan = calculer(&etat);
         assert!(bilan.centrale.net_mw > 0.0);
-        assert_eq!(bilan.alimentation, 1.0);
         assert!(!bilan.debits.contains_key("minerai_brut"));
     }
 
