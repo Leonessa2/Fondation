@@ -126,7 +126,8 @@
       "bientot": "bientôt",
       "recommencer": "Recommencer à zéro",
       "recommencer_sur": "Confirmer : tout effacer",
-      "recommencer_note": "Outil de test : ta base repart du début."
+      "recommencer_note": "Outil de test : ta base repart du début.",
+      "degats": "Dégâts"
     },
     "radio": {
       "titre": "Canal radio",
@@ -138,8 +139,9 @@
       "commande": "Commande passée à {compagnie} pour {quantite} {objet} à {taux} TX l’unité.",
       "en_route": "Cargo en route · {temps}",
       "paye": "{compagnie} a chargé {quantite} {objet} et payé {tx} TX.",
-      "commande_repair": "Commande passée à Repair : remise en état de la base.",
-      "repare": "Repair a remis l’état de la base à {pct} %."
+      "commande_repair": "Commande passée à Repair : {points} points de dégâts à réparer.",
+      "repare": "Repair a réparé {points} points de dégâts.",
+      "en_cours": "Cargo en route · en cours…"
     },
     "composant": {
       "batiments": "Bâtiments de la base",
@@ -692,13 +694,9 @@
       "voir_offre": "Voir l’offre",
       "repair": {
         "titre": "Remise en état",
-        "texte": "Une équipe vient remonter l’état de tous tes bâtiments à {pct} %.",
-        "prix": "{tx} TX",
-        "commander": "Commander",
-        "commande": "Repair est en route.",
-        "inutile": "Ta base est déjà au moins à {pct} %.",
-        "trop_cher": "Pas assez de TX.",
-        "quai": "Ton Quai est occupé : attends le départ du vaisseau."
+        "texte": "Une équipe vient réparer les dégâts de ta base. Tu choisis combien.",
+        "prix": "{tx} TX le point",
+        "rien": "Ta base n’a plus de dégâts."
       }
     },
     "capitale": {
@@ -752,7 +750,7 @@
         "texte": "Ta clé personnelle. Ton IA y dort depuis le départ : transfère-la dans le Commandement pour réveiller l’avant-poste.",
         "transferer": "Transférer",
         "fait": "IA transférée dans le Commandement.",
-        "inserer": "Le Commandement est éteint. Clique sur ton Hexatag pour l’examiner."
+        "inserer": "Console éteinte. Clique sur ton Hexatag pour l’examiner."
       },
       "offre": {
         "titre": "Offre de {compagnie}",
@@ -762,7 +760,7 @@
         "taxe": "Taxe de l’Imperium ({pct} %)",
         "course": "Course du cargo",
         "net": "Tu recevras",
-        "delai": "Paiement à l’arrivée du cargo : {temps}.",
+        "delai": "Paiement à l’arrivée du cargo ({temps}).",
         "vendre": "Vendre",
         "fermer": "Fermer",
         "moins": "Moins",
@@ -777,12 +775,12 @@
         "arret": "Centrale à l’arrêt",
         "marche": "Centrale en marche",
         "produit": "{mw} produits",
-        "allumer": "Allumer",
-        "allumee": "Centrale rallumée.",
         "note": "Au niveau 0, la Centrale tourne au ralenti sans entamer le stock."
       },
       "commandement": {
-        "eteint": "Commandement éteint : pas de courant.",
+        "eteint": "Éteint",
+        "eteint_long": "Commandement éteint : pas de courant.",
+        "debranche": "Le courant revient, mais le Commandement est encore débranché.",
         "allume": "Commandement en marche.",
         "ia": "Ton IA occupe le Commandement."
       },
@@ -792,60 +790,35 @@
       },
       "foreuse": {
         "arret": "La Foreuse est à l’arrêt depuis des années.",
-        "relancer": "Relancer",
-        "relancee": "Foreuse relancée.",
         "sans_robot": "La Foreuse attend ses robots.",
-        "rapide": "Barre rapide",
-        "pose": "Robot d’entretien assigné à la Foreuse."
+        "au_travail": "Robots au travail",
+        "retirer": "Clique sur un robot pour le retirer de la Foreuse.",
+        "rapide": "Barre rapide"
       },
       "objectifs": {
-        "0": "Clique sur ton Hexatag, puis sur Transférer.",
-        "1": "Ouvre la Centrale (le bâtiment qui clignote).",
-        "2": "Clique sur Allumer pour relancer la Centrale.",
-        "3": "Ouvre le Quai et clique sur Réactiver.",
-        "4": "Ouvre l’Entrepôt (le bâtiment qui clignote).",
-        "5": "Clique sur MÉTRO pour aller à la Métropole.",
-        "6": "Entre chez Sellr, ouvre l’offre Minerai brut, puis clique sur Vendre.",
-        "7": "Ouvre le Canal Radio (le bouton qui clignote).",
-        "8": "Attends l’arrivée du cargo de Sellr.",
-        "9": "Va à la Métropole, entre chez Repair et commande la remise en état.",
-        "10": "Ouvre la Foreuse et clique sur Relancer.",
-        "11": "Va voir les robots d’entretien dans l’Entrepôt.",
-        "12": "Retourne à la Foreuse et clique sur les robots d’entretien pour les y assigner.",
-        "13": "Attends l’arrivée de Repair. Tu peux assigner les autres robots à la Foreuse.",
-        "14": "Ouvre le Commandement et affecte un robot à l’équipe de maintenance.",
-        "15": "Retourne chez Sellr et vends le minerai de l’Entrepôt.",
-        "16": "Ouvre un bâtiment et clique sur Retaper pour le passer au niveau 1.",
-        "17": "Ouvre la Centrale et change sa charge.",
-        "18": "Ouvre le Spatioport et clique sur Activer.",
-        "19": "Chapitre terminé : la suite du scénario arrive. En attendant, joue librement, ou reconnecte toute la base."
+        "21": "Chapitre terminé : la suite du scénario arrive. En attendant, joue librement, ou reconnecte toute la base."
       },
       "scenes": {
         "0": [
           {
             "code": "E1M1",
             "voix": "ia",
-            "texte": "… {pseudo} ? C’est moi, ton IA. Je suis encore enfermée dans ton Hexatag."
-          },
-          {
-            "code": "E1M2",
-            "voix": "ia",
-            "texte": "Clique sur l’Hexatag, puis sur Transférer : je m’installerai dans le Commandement."
+            "texte": "Nous y voilà. Connecte ton Hexatag à la console et transfère-moi dedans."
           }
         ],
         "1": [
           {
-            "code": "E1M3",
+            "code": "E1M2",
             "voix": "ia",
-            "texte": "Transfert terminé. Me voilà dans le Commandement."
+            "texte": "Transfert terminé. Me voilà dans le Commandement… enfin, dans ce qu’il en reste."
           },
           {
-            "code": "E1M4",
+            "code": "E1M3",
             "voix": "ia",
             "texte": "J’ai parcouru les plans : cette base était très développée… mais plus rien n’est utilisable. La végétation a tout envahi, l’Essaim est passé par là, et la corrosion a fait le reste."
           },
           {
-            "code": "E1M5",
+            "code": "E1M4",
             "voix": "ia",
             "texte": "On va devoir tout retaper, morceau par morceau."
           },
@@ -859,49 +832,61 @@
           {
             "code": "E2M2",
             "voix": "ia",
-            "texte": "Il reste du charbon dans le stockage de la Centrale. Relance-la : clique sur Allumer."
+            "texte": "Il reste du charbon dans son stockage. Relance-la : clique sur Allumer."
           }
         ],
         "3": [
           {
             "code": "E2M3",
             "voix": "ia",
-            "texte": "La Centrale repart : nos premiers MW ! Le Commandement est de nouveau opérationnel lui aussi, je vais pouvoir investiguer."
+            "texte": "La Centrale repart : nos premiers MW !"
           },
           {
-            "code": "E3M1",
+            "code": "E2M4",
             "voix": "ia",
-            "texte": "Premier constat : la base entière est à 99 % de dommages."
-          },
-          {
-            "code": "E3M2",
-            "voix": "ia",
-            "texte": "Pour la retaper, il nous faudra l’aide de sociétés. Et pour qu’elles puissent intervenir, il faut que le Quai soit opérationnel."
-          },
-          {
-            "code": "E3M3",
-            "voix": "ia",
-            "texte": "Je viens de le rebrancher : rends-toi au Quai et réactive-le."
+            "texte": "Maintenant, rebranche le Commandement : ouvre-le et clique sur Rebrancher."
           }
         ],
         "4": [
           {
+            "code": "E3M1",
+            "voix": "ia",
+            "texte": "Le Commandement est de nouveau opérationnel : je vais pouvoir investiguer."
+          },
+          {
+            "code": "E3M2",
+            "voix": "ia",
+            "texte": "Premier constat : la base entière est à 99 % de dommages."
+          },
+          {
+            "code": "E3M3",
+            "voix": "ia",
+            "texte": "Pour la retaper, il nous faudra l’aide de sociétés. Et pour qu’elles puissent intervenir, il faut que le Quai soit opérationnel."
+          },
+          {
             "code": "E3M4",
+            "voix": "ia",
+            "texte": "Je viens de le rebrancher : rends-toi au Quai et réactive-le."
+          }
+        ],
+        "5": [
+          {
+            "code": "E3M5",
             "voix": "ia",
             "texte": "Les Quais déterminent le nombre de commandes que tu peux recevoir en même temps. Il faudra les retaper pour les utiliser à plein potentiel."
           },
           {
-            "code": "E3M5",
+            "code": "E3M6",
             "voix": "ia",
             "texte": "Pour l’instant, un seul Quai fonctionne : une seule commande, livraison ou vente, à la fois. C’est le plus petit, et le seul utilisable en l’état, mais ça devrait suffire pour recevoir les vaisseaux des sociétés."
           },
           {
-            "code": "E3M6",
+            "code": "E3M7",
             "voix": "ia",
             "texte": "Je reconnecte l’Entrepôt pour voir ce qu’on peut leur vendre. Va y jeter un œil."
           }
         ],
-        "5": [
+        "6": [
           {
             "code": "E4M1",
             "voix": "ia",
@@ -918,19 +903,26 @@
             "texte": "Mais on n’a pas d’autre choix. Passe commande à la Métropole pour qu’ils viennent le chercher : clique sur MÉTRO."
           }
         ],
-        "6": [
+        "7": [
           {
             "code": "E5M1",
             "voix": "ia",
-            "texte": "Entre chez Sellr et ouvre l’offre Minerai brut."
+            "texte": "Entre chez Sellr.",
+            "attend": "compagnie:sellr"
           },
           {
             "code": "E5M2",
             "voix": "ia",
-            "texte": "Le détail s’affichera ici, dans le visiophone : le cours du minerai, la taxe et le coût du trajet. Ensuite, clique sur Vendre."
+            "texte": "Ouvre l’offre Minerai brut.",
+            "attend": "offre"
+          },
+          {
+            "code": "E5M3",
+            "voix": "ia",
+            "texte": "Voici le détail : le cours du minerai, la taxe et le coût du trajet. Clique sur Vendre."
           }
         ],
-        "7": [
+        "8": [
           {
             "code": "E6M1",
             "voix": "sellr",
@@ -939,22 +931,28 @@
           {
             "code": "E6M2",
             "voix": "ia",
-            "texte": "Son arrivée est décomptée juste sous le visiophone."
+            "texte": "Regarde juste en dessous de moi : la ligne jaune « Sellr · en cours… », c’est le suivi de leur cargo. Chaque vaisseau attendu s’affichera là.",
+            "montre": "cargos"
           },
           {
             "code": "E7M1",
             "voix": "ia",
-            "texte": "Chaque communication est répertoriée dans ton Canal Radio. Ouvre-le."
-          }
-        ],
-        "8": [
-          {
-            "code": "E7M2",
-            "voix": "ia",
-            "texte": "La ligne qui clignote, c’est notre commande à Sellr. Il n’y a plus qu’à attendre le cargo."
+            "texte": "Chaque communication est répertoriée dans ton Canal Radio : la barre qui s’allume en jaune, tout à gauche. Ouvre-le."
           }
         ],
         "9": [
+          {
+            "code": "E7M2",
+            "voix": "ia",
+            "texte": "La ligne qui pulse, c’est notre commande à Sellr."
+          },
+          {
+            "code": "E7M3",
+            "voix": "ia",
+            "texte": "Referme maintenant le canal : clique sur la flèche, en haut du panneau."
+          }
+        ],
+        "10": [
           {
             "code": "E8M1",
             "voix": "pilote",
@@ -993,10 +991,22 @@
           {
             "code": "E8M8",
             "voix": "ia",
-            "texte": "Tout juste de quoi payer les services de Repair. On ne peut pas faire autrement : passe commande à la Métropole."
+            "texte": "Tout juste de quoi payer les services de Repair. On ne peut pas faire autrement : va à la Métropole et entre chez Repair.",
+            "attend": "compagnie:repair"
+          },
+          {
+            "code": "E8M9",
+            "voix": "ia",
+            "texte": "Ouvre l’offre Remise en état.",
+            "attend": "offre"
+          },
+          {
+            "code": "E8M10",
+            "voix": "ia",
+            "texte": "Tout ce qu’on a va y passer. Valide la commande."
           }
         ],
-        "10": [
+        "11": [
           {
             "code": "E9M1",
             "voix": "repair",
@@ -1010,55 +1020,92 @@
           {
             "code": "E9M3",
             "voix": "ia",
-            "texte": "Elle est dans la liste des bâtiments : va la relancer."
-          }
-        ],
-        "11": [
+            "texte": "Clique sur BASE, tout à gauche, pour revenir à l’avant-poste.",
+            "attend": "base"
+          },
           {
-            "code": "E10M1",
+            "code": "E9M4",
             "voix": "ia",
-            "texte": "La Foreuse répond. L’indexation de l’Entrepôt avance, et j’y vois des robots d’entretien qu’on pourrait reprogrammer et affecter à la Foreuse. Va voir."
+            "texte": "La Foreuse est apparue dans la liste des bâtiments : ouvre-la.",
+            "attend": "batiment:foreuse"
+          },
+          {
+            "code": "E9M5",
+            "voix": "ia",
+            "texte": "Clique sur Relancer."
           }
         ],
         "12": [
           {
-            "code": "E11M1",
+            "code": "E10M1",
             "voix": "ia",
-            "texte": "Ce ne sont pas des robots dédiés au minage. Ni à une quelconque tâche d’ailleurs, à part nettoyer le sol. Mais en les reprogrammant, à défaut de rien, ça aidera toujours."
-          },
-          {
-            "code": "E11M2",
-            "voix": "ia",
-            "texte": "Retourne à la Foreuse : ils sont dans la barre rapide de l’Entrepôt. Clique dessus pour les y assigner."
+            "texte": "La Foreuse répond. L’indexation de l’Entrepôt avance, et j’y vois des robots d’entretien qu’on pourrait reprogrammer et affecter à la Foreuse. Va voir dans l’Entrepôt."
           }
         ],
         "13": [
           {
-            "code": "E12M1",
+            "code": "E11M1",
             "voix": "ia",
-            "texte": "La Foreuse tourne, on va pouvoir vendre de nouveau."
+            "texte": "Ce ne sont pas des robots dédiés au minage. Ni à une quelconque tâche d’ailleurs, à part nettoyer le sol. Mais en les reprogrammant, à défaut de rien, ça aidera toujours.",
+            "montre": "robots"
+          },
+          {
+            "code": "E11M2",
+            "voix": "ia",
+            "texte": "Retourne à la Foreuse.",
+            "attend": "batiment:foreuse"
+          },
+          {
+            "code": "E11M3",
+            "voix": "ia",
+            "texte": "Ils sont dans la barre rapide de l’Entrepôt, en bas. Clique dessus pour les assigner à la Foreuse, tous les trois."
           }
         ],
         "14": [
           {
+            "code": "E12M1",
+            "voix": "ia",
+            "texte": "La Foreuse tourne, on va pouvoir vendre de nouveau."
+          },
+          {
             "code": "E13M1",
             "voix": "repair",
-            "texte": "Voilà, l’état de votre base est remonté à {repair} %. Le chantier est plus important que ce qui était décrit : on a réparé à la hauteur des crédits que vous avez payés."
+            "texte": "Voilà, on a ramené les dégâts de votre base à {degats} %. Le chantier est plus important que ce qui était décrit : on a réparé à la hauteur des crédits que vous avez payés."
           },
           {
             "code": "E13M2",
             "voix": "ia",
-            "texte": "Si on veut remettre sur pied l’ensemble de la colonie, il va falloir réaffecter une partie des robots d’entretien de la Foreuse à l’équipe de maintenance, dans le Commandement."
+            "texte": "Si on veut remettre sur pied l’ensemble de la colonie, il va falloir réaffecter les robots d’entretien à l’équipe de maintenance. Retire-les d’abord de la Foreuse : clique sur chacun d’eux."
           }
         ],
         "15": [
           {
-            "code": "E14M1",
+            "code": "E13M3",
             "voix": "ia",
-            "texte": "Ça tombe bien : la partie d’Entrepôt qu’on a d’utilisable est pleine. Vends-la à ces escrocs de Sellr."
+            "texte": "Maintenant, va au Commandement et affecte-les tous les trois à l’équipe de maintenance."
           }
         ],
         "16": [
+          {
+            "code": "E13M4",
+            "voix": "ia",
+            "texte": "Tu vois le temps estimé des réparations. Clique sur Réparer la base."
+          }
+        ],
+        "17": [
+          {
+            "code": "E14M1",
+            "voix": "ia",
+            "texte": "Ça tombe bien : la partie d’Entrepôt qu’on a d’utilisable est pleine. Vends-la à ces escrocs de Sellr.",
+            "attend": "compagnie:sellr"
+          },
+          {
+            "code": "E14M2",
+            "voix": "ia",
+            "texte": "Ouvre l’offre Minerai brut et vends."
+          }
+        ],
+        "18": [
           {
             "code": "E15M1",
             "voix": "ia",
@@ -1067,17 +1114,17 @@
           {
             "code": "E15M2",
             "voix": "ia",
-            "texte": "Attention : chaque bâtiment retapé occupe un peu de mon attention. Je ne peux pas tout suivre à la fois."
+            "texte": "Ouvre un bâtiment et clique sur Retaper, en bas à droite de sa bannière. Le détail s’affichera ici, comme toujours."
           }
         ],
-        "17": [
+        "19": [
           {
             "code": "E16M1",
             "voix": "ia",
             "texte": "J’ai calculé : nous allons avoir besoin d’allouer plus de puissance à nos infrastructures. Va à la Centrale et monte sa charge."
           }
         ],
-        "18": [
+        "20": [
           {
             "code": "E17M1",
             "voix": "ia",
@@ -1086,10 +1133,10 @@
           {
             "code": "E17M2",
             "voix": "ia",
-            "texte": "Rallumons le Spatioport : nous devrions bien y trouver un véhicule en état de marche."
+            "texte": "Rallumons le Spatioport, nous devrions bien y trouver un véhicule en état de marche : ouvre-le et clique sur Activer."
           }
         ],
-        "19": [
+        "21": [
           {
             "code": "E18M1",
             "voix": "ia",
@@ -1107,34 +1154,51 @@
       "cargo_repair": "Repair · remise en état",
       "quai": {
         "arret": "Les Quais sont hors service.",
-        "activer": "Réactiver",
-        "active": "Quai réactivé.",
         "marche": "{n} Quai en service : {n} commande à la fois."
       },
       "spatioport": {
         "arret": "Le Spatioport est éteint.",
-        "activer": "Activer",
-        "active": "Spatioport rallumé.",
         "marche": "Le Spatioport répond."
       },
       "maintenance": {
         "titre": "Équipe de maintenance",
         "vide": "Aucun robot affecté.",
-        "robots": "{n} robot(s) au travail : l’état de la base remonte peu à peu.",
-        "affecter": "Affecter un robot",
-        "retirer": "Retirer un robot",
-        "affecte": "Robot affecté à l’équipe de maintenance.",
-        "retire": "Robot renvoyé dans l’Entrepôt."
+        "robots": "{n} robot(s) dans l’équipe.",
+        "dispo": "Robots disponibles (clique pour affecter)",
+        "estime": "Temps estimé des réparations : {temps} ({degats} % de dégâts).",
+        "reparer": "Réparer la base",
+        "en_cours": "Réparation en cours · reste {temps}",
+        "fini": "La base n’a plus de dégâts.",
+        "retirer": "Retirer un robot"
       },
       "charge": {
         "titre": "Charge de la Centrale",
         "valeur": "{pct} %",
-        "moins": "Baisser la charge",
         "plus": "Monter la charge",
-        "reglee": "Charge réglée à {pct} %.",
         "note": "Plus de charge : plus de MW, mais plus de combustible brûlé."
       },
-      "dommages": "État {pct} %"
+      "en_cours": "en cours…",
+      "actions": {
+        "allumer": "Allumer",
+        "rebrancher": "Rebrancher",
+        "reactiver": "Réactiver",
+        "relancer": "Relancer",
+        "activer": "Activer"
+      },
+      "repair": {
+        "titre": "Offre de Repair",
+        "objet": "Remise en état",
+        "texte": "Répare les dégâts généraux de la base (végétation, corrosion). L’état propre à chaque bâtiment n’est pas concerné.",
+        "points": "Points à réparer",
+        "verrou": "Montant fixé pendant la prise en main : tout ce que tu peux payer.",
+        "apres": "Dégâts après passage",
+        "trajet": "Trajet",
+        "total": "À payer",
+        "valider": "Valider",
+        "fermer": "Fermer",
+        "moins": "Moins",
+        "plus": "Plus"
+      }
     }
   },
   "introuvable": {

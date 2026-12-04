@@ -6,7 +6,7 @@
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
-  import { TUTO, visio } from '../../lib/visio.svelte';
+  import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -15,7 +15,7 @@
   const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
   const prixFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
   const etape = $derived(vue.etat.tutoriel);
-  const viser = $derived(etape === TUTO.OUVRIR_RADIO && visio.file.length === 0);
+  const viser = $derived(etape === TUTO.OUVRIR_RADIO && pret());
 
   const t = textes.jeu.radio;
   const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -34,7 +34,7 @@
     <header>
       <h2>{t.titre}</h2>
       <span class="direct"><span class="point"></span>{t.direct}</span>
-      <button class="replier" aria-label={t.fermer} onclick={() => (ui.radio = false)}>
+      <button class="replier" class:clignote={etape === TUTO.FERMER_RADIO && pret()} aria-label={t.fermer} onclick={() => (ui.radio = false)}>
         <Icone trace={ui.etroit ? SIGNES.croix : SIGNES.gauche} taille={18} />
       </button>
     </header>
@@ -43,15 +43,17 @@
     <ol class="messages">
       <!-- Les commandes en cours : chaque communication avec une compagnie est consignée ici. -->
       {#each vue.etat.commandes as c (c.depart + c.objet)}
-        <li class="commande" class:clignote={etape === TUTO.OUVRIR_RADIO || etape === TUTO.ATTENDRE_CARGO}>
+        <li class="commande" class:pulse={etape === TUTO.OUVRIR_RADIO || etape === TUTO.FERMER_RADIO}>
           <span class="quand">{heure.format(new Date(c.depart * 1000))}</span>
-          {c.compagnie === 'repair' ? t.commande_repair : remplir(t.commande, {
+          {c.compagnie === 'repair' ? remplir(t.commande_repair, { points: nombre(c.quantite) }) : remplir(t.commande, {
             compagnie: compagnies[c.compagnie]?.nom ?? c.compagnie,
             quantite: nombre(c.quantite),
             objet: nomObjet(c.objet).toLowerCase(),
             taux: prixFormat.format(c.quantite > 0 ? c.brut_tx / c.quantite : 0),
           })}
-          <span class="route">{remplir(t.en_route, { temps: rebours(Math.max(0, c.arrivee - vue.maintenant)) })}</span>
+          <span class="route">
+            {c.scripte ? t.en_cours : remplir(t.en_route, { temps: rebours(Math.max(0, c.arrivee - vue.maintenant)) })}
+          </span>
         </li>
       {/each}
       {#each jeu.journal as message (message.instant + message.texte)}
@@ -65,7 +67,7 @@
     </ol>
   </section>
 {:else if !ui.etroit}
-  <button class="languette" class:clignote={viser} aria-label={t.ouvrir} onclick={() => (ui.radio = true)}>
+  <button class="languette" class:jaune={viser} aria-label={t.ouvrir} onclick={() => (ui.radio = true)}>
     <Icone trace={SIGNES.radio} taille={18} />
     {#if jeu.non_lus > 0}<span class="badge">{jeu.non_lus > 9 ? '9+' : jeu.non_lus}</span>{/if}
     <span class="vertical">{t.titre}</span>
@@ -207,6 +209,35 @@
     backdrop-filter: blur(14px);
     color: #9fdcff;
     cursor: pointer;
+  }
+  /* Prise en main : la barre s'allume en jaune par intermittence pour se faire remarquer. */
+  .languette.jaune {
+    animation: appel 1.1s ease-in-out infinite;
+  }
+  @keyframes appel {
+    50% {
+      background: rgba(255, 196, 20, 0.85);
+      box-shadow: 0 0 22px rgba(255, 196, 20, 0.6);
+    }
+  }
+  .commande.pulse {
+    animation: battement 1.2s ease-in-out infinite;
+  }
+  @keyframes battement {
+    50% {
+      background: rgba(255, 196, 20, 0.22);
+      box-shadow: inset 3px 0 0 #ffc414;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .languette.jaune {
+      animation: none;
+      background: rgba(255, 196, 20, 0.6);
+    }
+    .commande.pulse {
+      animation: none;
+      box-shadow: inset 3px 0 0 #ffc414;
+    }
   }
   .languette:hover {
     background: rgba(67, 209, 255, 0.1);

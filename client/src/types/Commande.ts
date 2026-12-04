@@ -11,4 +11,8 @@ brut_tx: number, course_tx: number, taxe_tx: number, net_tx: number,
 /**
  * Ce que le pilote a raboté à l'arrivée (qualité, cours) : première vente de la prise en main.
  */
-decote_tx: number, depart: number, arrivee: number, };
+decote_tx: number, 
+/**
+ * Vrai pendant la prise en main : le vaisseau arrive quand le scénario le dit, pas à l'heure.
+ */
+scripte: boolean, depart: number, arrivee: number, };

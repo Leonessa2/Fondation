@@ -9,7 +9,7 @@
   import { RESSOURCES, SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
-  import { TUTO, visio } from '../../lib/visio.svelte';
+  import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Moi } from '../../types/Moi';
   import type { VueBase } from '../../types/VueBase';
@@ -43,7 +43,7 @@
     const b = vue.bilan;
     // Pendant la prise en main, une ressource ne s'affiche qu'une fois utile (D529).
     const etape = vue.etat.tutoriel;
-    const depuis = { tx: TUTO.OUVRIR_METROPOLE, minerai: TUTO.OUVRIR_METROPOLE, watt: TUTO.ACTIVER_QUAI, cpu: TUTO.RETAPER };
+    const depuis = { tx: TUTO.OUVRIR_METROPOLE, minerai: TUTO.OUVRIR_METROPOLE, watt: TUTO.REBRANCHER_COMMANDEMENT, cpu: TUTO.RETAPER };
     const toutes: Ressource[] = [
       { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: CHEMIN_METROPOLE },
       { cle: 'minerai', valeur: poids(enStock('minerai_brut')), alerte: false, vers: cheminBatiment('foreuse') },
@@ -62,7 +62,9 @@
     ];
     return toutes.filter((r) => etape >= depuis[r.cle]);
   });
-  const viserRadio = $derived(vue.etat.tutoriel === TUTO.OUVRIR_RADIO && visio.file.length === 0);
+  const viserRadio = $derived(vue.etat.tutoriel === TUTO.OUVRIR_RADIO && pret());
+  // Les dégâts généraux de la base (végétation, corrosion…) : connus dès que l'IA les a mesurés.
+  const degats = $derived(vue.etat.tutoriel >= TUTO.ACTIVER_QUAI ? vue.etat.degats_pct : 0);
 
   const titre = $derived(
     lieu.vue === 'metropole' ? t.metropole_nom : lieu.vue === 'capitale' ? t.capitale_nom : jeu.nom,
@@ -123,10 +125,12 @@
 {#if ui.etroit}
   <header class="haut mobile">
     <div class="rang">
-      <button class="radio" class:clignote={viserRadio} aria-label={textes.jeu.radio.ouvrir} onclick={() => (ui.radio = true)}>
-        <Icone trace={SIGNES.radio} taille={22} />
-        {#if jeu.non_lus > 0}<span class="badge">{jeu.non_lus > 9 ? '9+' : jeu.non_lus}</span>{/if}
-      </button>
+      {#if vue.etat.tutoriel > TUTO.OUVRIR_RADIO || viserRadio}
+        <button class="radio" class:clignote={viserRadio} aria-label={textes.jeu.radio.ouvrir} onclick={() => (ui.radio = true)}>
+          <Icone trace={SIGNES.radio} taille={22} />
+          {#if jeu.non_lus > 0}<span class="badge">{jeu.non_lus > 9 ? '9+' : jeu.non_lus}</span>{/if}
+        </button>
+      {/if}
       <div class="titre">
         <h1>{titre}</h1>
         <p>{planete} · {horloge}</p>
@@ -140,6 +144,7 @@
           {r.valeur}
         </li>
       {/each}
+      {#if degats > 0}<li class="ba"><span>{t.degats}</span> {nombre(degats)} %</li>{/if}
     </ul>
   </header>
 {:else}
@@ -172,6 +177,14 @@
           </Lien>
         </li>
       {/each}
+      {#if degats > 0}
+        <li>
+          <Lien vers={cheminBatiment('commandement')} classe="jeton alerte">
+            <span class="lab">{t.degats}</span>
+            <span class="valeur">{nombre(degats)} %</span>
+          </Lien>
+        </li>
+      {/if}
     </ul>
 
     <span class="hachures droite" aria-hidden="true"></span>

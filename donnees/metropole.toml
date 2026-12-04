@@ -23,10 +23,12 @@ quais_base = 1
 decote_qualite_pct = 10
 baisse_cours_pct = 5
 
-# Repair remet l'état de tous les bâtiments à etat_pct, contre prix_tx (D530). PROVISOIRE.
+# Repair répare les dégâts généraux de la base (D531) : le joueur choisit combien de points,
+# à tx_par_point TX le point. PROVISOIRE (réglé pour que la première vente paie 74 points).
 [repair]
-prix_tx = 80
-etat_pct = 75.0
+tx_par_point = 1.12
+# Dégâts restants si le joueur passe la prise en main (Repair est réputé passé).
+degats_passe_pct = 25.0
 
 # Sellr rachète le minerai et les lingots des joueurs.
 [[article]]

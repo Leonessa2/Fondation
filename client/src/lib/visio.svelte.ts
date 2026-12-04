@@ -1,39 +1,46 @@
 // Le visiophone (maquette : minimap + visiophone, D93) : c'est là que parlent l'IA personnelle du
-// joueur et les compagnies. Il vit dans le cadre du jeu, pas dans une page : il ne se recharge
-// donc pas quand on change de page, et une réplique en cours reste à l'écran (D524).
+// joueur et les compagnies, et là que s'ouvre le détail de tout ce que le joueur examine. Il vit
+// dans le cadre du jeu, pas dans une page : il ne se recharge pas quand on change de page (D524).
 
 import textes from '../textes/fr.json';
+import type { Action } from '../types/Action';
 import type { IdBatiment } from '../types/IdBatiment';
 import { remplir } from './format';
 
 /** Qui parle : l'IA du joueur, ou une compagnie de la Métropole. */
 export type Voix = 'ia' | 'sellr' | 'pilote' | 'repair';
-/** Une réplique, avec son numéro (« E1M3 » = étape 1, message 3) pour la retrouver dans les textes. */
-export type Replique = { code: string; voix: Voix; texte: string };
+/**
+ * Une réplique, avec son numéro (« E1M3 » = étape 1, message 3) pour la retrouver dans les textes.
+ * `attend` : la réplique passe d'elle-même quand le joueur a fait ce geste (D531).
+ * `montre` : ce que la réplique désigne à l'écran, qui clignote tant qu'elle est affichée.
+ */
+export type Replique = { code: string; voix: Voix; texte: string; attend?: string; montre?: string };
 
-/** Étapes de la prise en main : les mêmes nombres que dans le moteur (`etat.rs`, `TUTO_*`, D529). */
+/** Étapes de la prise en main : les mêmes nombres que dans le moteur (`etat.rs`, `TUTO_*`). */
 export const TUTO = {
   TRANSFERER_IA: 0,
   OUVRIR_CENTRALE: 1,
   ALLUMER_CENTRALE: 2,
-  ACTIVER_QUAI: 3,
-  OUVRIR_ENTREPOT: 4,
-  OUVRIR_METROPOLE: 5,
-  VENDRE_MINERAI: 6,
-  OUVRIR_RADIO: 7,
-  ATTENDRE_CARGO: 8,
-  COMMANDER_REPAIR: 9,
-  RELANCER_FOREUSE: 10,
-  VOIR_ROBOTS: 11,
-  POSER_ROBOTS: 12,
-  ATTENDRE_REPAIR: 13,
-  AFFECTER_MAINTENANCE: 14,
-  REVENDRE: 15,
-  RETAPER: 16,
-  REGLER_CHARGE: 17,
-  ACTIVER_SPATIOPORT: 18,
+  REBRANCHER_COMMANDEMENT: 3,
+  ACTIVER_QUAI: 4,
+  OUVRIR_ENTREPOT: 5,
+  OUVRIR_METROPOLE: 6,
+  VENDRE_MINERAI: 7,
+  OUVRIR_RADIO: 8,
+  FERMER_RADIO: 9,
+  COMMANDER_REPAIR: 10,
+  RELANCER_FOREUSE: 11,
+  VOIR_ROBOTS: 12,
+  POSER_ROBOTS: 13,
+  RETIRER_ROBOTS: 14,
+  AFFECTER_MAINTENANCE: 15,
+  REPARER_BASE: 16,
+  REVENDRE: 17,
+  RETAPER: 18,
+  REGLER_CHARGE: 19,
+  ACTIVER_SPATIOPORT: 20,
   /** Fin du premier chapitre : le joueur joue librement, le reste de la base attend la suite. */
-  LIBRE: 19,
+  LIBRE: 21,
   FINI: 100,
 } as const;
 export const TUTO_FINI = TUTO.FINI;
@@ -49,7 +56,7 @@ export const visio = $state<{
   etape: number | null;
 }>({ file: [], etape: null });
 
-/** Fait suivre la scène de l'étape atteinte (une seule fois par étape). */
+/** Joue la scène de l'étape atteinte (une seule fois par étape). */
 export function suivreTutoriel(etape: number, valeurs: Record<string, string | number>): void {
   if (visio.etape === etape) return;
   // À l'ouverture du jeu, une base déjà sortie du premier chapitre ne rejoue rien.
@@ -57,8 +64,8 @@ export function suivreTutoriel(etape: number, valeurs: Record<string, string | n
   visio.etape = etape;
   if (premiereFois && etape >= TUTO.LIBRE) return;
   const scene = scenes[String(etape)] ?? [];
-  // Les répliques s'ajoutent à la suite : aucune n'est perdue si le joueur va plus vite que l'IA.
-  visio.file.push(...scene.map((r) => ({ code: r.code, voix: r.voix, texte: remplir(r.texte, valeurs) })));
+  // Le joueur vient de faire ce qu'on lui demandait : la nouvelle scène remplace l'ancienne.
+  visio.file = scene.map((r) => ({ ...r, texte: remplir(r.texte, valeurs) }));
 }
 
 /** Passe à la réplique suivante. */
@@ -66,19 +73,77 @@ export function repliqueSuivante(): void {
   visio.file.shift();
 }
 
-/** Ce que le joueur doit faire maintenant (null : prise en main finie). */
+/** Le geste que la réplique affichée attend du joueur (null : aucun). */
+export function attente(): string | null {
+  return visio.file[0]?.attend ?? null;
+}
+
+/**
+ * Vrai quand l'IA a fini de parler et attend le geste du joueur : c'est alors seulement que ce
+ * qu'il doit cliquer apparaît et clignote.
+ */
+export function pret(): boolean {
+  return visio.file.length <= 1 || visio.file[0].attend !== undefined;
+}
+
+/** Vrai si la réplique affichée désigne cet élément de l'écran. */
+export function montre(cle: string): boolean {
+  return visio.file[0]?.montre === cle;
+}
+
+/** Vrai si la réplique affichée se ferme par un bouton (les consignes, elles, attendent le geste). */
+export function aBouton(etape: number): boolean {
+  if (visio.file.length === 0 || visio.file[0].attend !== undefined) return false;
+  return visio.file.length > 1 || etape >= TUTO.LIBRE;
+}
+
+/** Ce que le joueur peut faire une fois le chapitre fini (null : rien à rappeler). */
 export function objectif(etape: number): string | null {
   return objectifs[String(etape)] ?? null;
 }
 
-/** Le bâtiment que l'IA montre du doigt à cette étape : son bouton clignote. */
+/** Le bâtiment où l'IA envoie le joueur à cette étape : son bouton clignote. */
 export function batimentVise(etape: number): IdBatiment | null {
-  if (etape === TUTO.OUVRIR_CENTRALE || etape === TUTO.REGLER_CHARGE) return 'centrale';
+  switch (etape) {
+    case TUTO.OUVRIR_CENTRALE:
+    case TUTO.ALLUMER_CENTRALE:
+    case TUTO.REGLER_CHARGE:
+      return 'centrale';
+    case TUTO.REBRANCHER_COMMANDEMENT:
+    case TUTO.AFFECTER_MAINTENANCE:
+    case TUTO.REPARER_BASE:
+      return 'commandement';
+    case TUTO.ACTIVER_QUAI:
+      return 'quai';
+    case TUTO.OUVRIR_ENTREPOT:
+    case TUTO.VOIR_ROBOTS:
+      return 'entrepot';
+    case TUTO.RELANCER_FOREUSE:
+    case TUTO.POSER_ROBOTS:
+    case TUTO.RETIRER_ROBOTS:
+      return 'foreuse';
+    case TUTO.ACTIVER_SPATIOPORT:
+      return 'spatioport';
+    default:
+      return null;
+  }
+}
+
+/** Le bâtiment qui apparaît à cette étape : caché tant que l'IA ne l'a pas annoncé. */
+export function batimentCache(etape: number): IdBatiment | null {
+  if (pret()) return null;
+  if (etape === TUTO.OUVRIR_CENTRALE) return 'centrale';
   if (etape === TUTO.ACTIVER_QUAI) return 'quai';
-  if (etape === TUTO.AFFECTER_MAINTENANCE) return 'commandement';
+  if (etape === TUTO.OUVRIR_ENTREPOT) return 'entrepot';
+  if (etape === TUTO.RELANCER_FOREUSE) return 'foreuse';
   if (etape === TUTO.ACTIVER_SPATIOPORT) return 'spatioport';
-  if (etape === TUTO.OUVRIR_ENTREPOT || etape === TUTO.VOIR_ROBOTS) return 'entrepot';
-  if (etape === TUTO.RELANCER_FOREUSE || etape === TUTO.POSER_ROBOTS) return 'foreuse';
+  return null;
+}
+
+/** Pendant la prise en main, ce que dit la fiche d'un bâtiment à la place de son état (null : rien de spécial). */
+export function statutDebut(etape: number, batiment: IdBatiment): string | null {
+  if (batiment === 'commandement' && etape <= TUTO.REBRANCHER_COMMANDEMENT) return t.commandement.eteint;
+  if (batiment === 'centrale') return etape <= TUTO.ALLUMER_CENTRALE ? t.centrale.arret : t.centrale.marche;
   return null;
 }
 
@@ -90,6 +155,22 @@ export function metropoleVisee(etape: number): boolean {
     etape === TUTO.COMMANDER_REPAIR ||
     etape === TUTO.REVENDRE
   );
+}
+
+/** Le bouton de remise en route d'un bâtiment à cette étape : il prend la place de « Retaper ». */
+export function actionDebut(etape: number, batiment: IdBatiment): { action: Action; libelle: string } | null {
+  const a = t.actions;
+  if (etape === TUTO.ALLUMER_CENTRALE && batiment === 'centrale') {
+    return { action: { type: 'allumer_centrale' }, libelle: a.allumer };
+  }
+  const relances: [number, IdBatiment, string][] = [
+    [TUTO.REBRANCHER_COMMANDEMENT, 'commandement', a.rebrancher],
+    [TUTO.ACTIVER_QUAI, 'quai', a.reactiver],
+    [TUTO.RELANCER_FOREUSE, 'foreuse', a.relancer],
+    [TUTO.ACTIVER_SPATIOPORT, 'spatioport', a.activer],
+  ];
+  const trouve = relances.find(([e, b]) => e === etape && b === batiment);
+  return trouve ? { action: { type: 'relancer', batiment }, libelle: trouve[2] } : null;
 }
 
 export function oublierVisio(): void {

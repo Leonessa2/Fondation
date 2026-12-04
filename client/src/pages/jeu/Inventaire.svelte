@@ -9,7 +9,7 @@
   import { COULEURS_GENERATION, dessinObjet } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
-  import { TUTO, visio } from '../../lib/visio.svelte';
+  import { montre, pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
@@ -35,10 +35,10 @@
   }
   /** Vrai si un clic sur cette tuile assigne le robot à la Foreuse (dernier geste du chapitre). */
   function aPoser(objet: string): boolean {
-    return debut && etape >= TUTO.POSER_ROBOTS && batiment === 'foreuse' && objet === 'robx_0';
+    return debut && (etape === TUTO.POSER_ROBOTS || etape >= TUTO.REVENDRE) && batiment === 'foreuse' && objet === 'robx_0';
   }
   function choisir(objet: string) {
-    if (aPoser(objet)) void agir({ type: 'poser_robot', generation: 0 }, textes.jeu.tutoriel.foreuse.pose);
+    if (aPoser(objet)) void agir({ type: 'poser_robot', generation: 0 });
     else if (!debut) basculer({ genre: 'objet', objet });
   }
 
@@ -132,7 +132,7 @@
           class:pour-ici={trier && compatible(fiche.categorie)}
           class:ailleurs={trier && !compatible(fiche.categorie)}
           class:choisie={estSelection({ genre: 'objet', objet: fiche.id })}
-          class:clignote={aPoser(fiche.id) && etape === TUTO.POSER_ROBOTS && visio.file.length === 0}
+          class:clignote={(aPoser(fiche.id) && etape === TUTO.POSER_ROBOTS && pret()) || (fiche.id === 'robx_0' && montre('robots'))}
           title={nomObjet(fiche.id)}
           disabled={jeu.occupe && aPoser(fiche.id)}
           onclick={() => choisir(fiche.id)}

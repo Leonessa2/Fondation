@@ -12,4 +12,8 @@ baies: Array<number>,
 /**
  * Équipe de maintenance : les robots qui remontent peu à peu l'état de la base (D530).
  */
-maintenance: Array<number>, };
+maintenance: Array<number>, 
+/**
+ * Vrai quand l'équipe de maintenance a reçu l'ordre de réparer la base.
+ */
+reparation: boolean, };

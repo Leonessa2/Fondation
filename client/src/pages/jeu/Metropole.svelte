@@ -11,7 +11,7 @@
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import { ui } from '../../lib/interface.svelte';
-  import { TUTO, TUTO_FINI, visio } from '../../lib/visio.svelte';
+  import { pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Article } from '../../types/Article';
   import type { VueBase } from '../../types/VueBase';
@@ -54,11 +54,11 @@
   const enseigne = $derived(ouvertes.find((e) => e.id === compagnie) ?? null);
   // Tant que le premier chapitre n'est pas fini, Sellr n'a qu'une offre : le minerai brut (D529).
   const etape = $derived(vue.etat.tutoriel);
-  const viser = $derived((etape === TUTO.VENDRE_MINERAI || etape === TUTO.REVENDRE) && visio.file.length === 0);
-  const viserRepair = $derived(etape === TUTO.COMMANDER_REPAIR && visio.file.length === 0);
-  // Repair : une remise en état de toute la base, livrée par vaisseau (D530).
+  const viser = $derived((etape === TUTO.VENDRE_MINERAI || etape === TUTO.REVENDRE) && pret());
+  const viserRepair = $derived(etape === TUTO.COMMANDER_REPAIR && pret());
+  // Repair : répare les dégâts généraux de la base ; le détail s'ouvre dans le visiophone (D531).
   const repair = catalogue.metropole.repair;
-  const dejaBon = $derived(vue.batiments.every((b) => b.etat_pct >= repair.etat_pct));
+  const dejaBon = $derived(vue.etat.degats_pct <= 0);
   const quaiOccupe = $derived(
     vue.etat.commandes.length >= catalogue.metropole.regles.quais_base + (vue.etat.batiments.quai?.niveau ?? 0),
   );
@@ -115,10 +115,13 @@
       <img src={IMAGES.metropole} alt="" />
       <div class="ombre"></div>
       <div class="dessus">
-        <Lien vers={CHEMIN_RESUME} classe="retour">
-          <Icone trace={SIGNES.gauche} taille={14} />
-          {t.retour_base}
-        </Lien>
+        <!-- Pas de retour vers l'avant-poste pendant la prise en main : on y revient par BASE. -->
+        {#if etape >= TUTO.LIBRE}
+          <Lien vers={CHEMIN_RESUME} classe="retour">
+            <Icone trace={SIGNES.gauche} taille={14} />
+            {t.retour_base}
+          </Lien>
+        {/if}
         <p class="surtitre"><span class="point"></span>{t.surtitre}</p>
         <h1>{t.nom}</h1>
         <dl class="chiffres">
@@ -174,7 +177,7 @@
 {:else}
   <div class="compagnie" style:--vif={enseigne.vif} style:--fond={enseigne.fond} style:--encre={enseigne.encre}>
     <header class="bandeau">
-      <Lien vers={CHEMIN_METROPOLE} classe="retour">
+      <Lien vers={CHEMIN_METROPOLE} classe={viserRepair && enseigne.id !== 'repair' ? 'retour clignote' : 'retour'}>
         <Icone trace={SIGNES.gauche} taille={14} />
         {t.retour_rue}
       </Lien>
@@ -197,25 +200,19 @@
             <span class="picto"><Icone trace={SIGNES.hexagone} couleur={enseigne.vif} taille={28} /></span>
             <div>
               <h3>{t.repair.titre}</h3>
-              <p class="effet">{remplir(t.repair.texte, { pct: nombre(repair.etat_pct) })}</p>
+              <p class="effet">{t.repair.texte}</p>
             </div>
           </div>
-          <div class="prix"><p><b>{remplir(t.repair.prix, { tx: nombre(repair.prix_tx) })}</b></p></div>
+          <div class="prix"><p><b>{remplir(t.repair.prix, { tx: prixFormat.format(repair.tx_par_point) })}</b></p></div>
           <button
             class="cta"
-            class:clignote={viserRepair}
-            disabled={jeu.occupe || dejaBon || quaiOccupe || vue.etat.tx < repair.prix_tx}
-            onclick={() => void agir({ type: 'commander_repair' }, t.repair.commande)}
+            class:clignote={viserRepair && ui.offre === null}
+            disabled={dejaBon || quaiOccupe}
+            onclick={() => (ui.offre = 'reparation')}
           >
-            {t.repair.commander}
+            {t.repair.titre}
           </button>
-          {#if dejaBon}
-            <p class="manque">{remplir(t.repair.inutile, { pct: nombre(repair.etat_pct) })}</p>
-          {:else if quaiOccupe}
-            <p class="manque">{t.repair.quai}</p>
-          {:else if vue.etat.tx < repair.prix_tx}
-            <p class="manque">{t.repair.trop_cher}</p>
-          {/if}
+          {#if dejaBon}<p class="manque">{t.repair.rien}</p>{/if}
         </li>
       </ul>
     {/if}

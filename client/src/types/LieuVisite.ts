@@ -3,4 +3,4 @@
 /**
  * Ce que le joueur ouvre pendant la prise en main.
  */
-export type LieuVisite = "centrale" | "entrepot" | "metropole" | "radio";
+export type LieuVisite = "centrale" | "entrepot" | "metropole" | "radio" | "radio_fermee";

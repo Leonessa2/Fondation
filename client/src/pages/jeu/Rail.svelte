@@ -6,7 +6,7 @@
   import { SIGNES, VUES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
-  import { batimentVise, metropoleVisee, TUTO, visio } from '../../lib/visio.svelte';
+  import { batimentVise, metropoleVisee, montre, pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -16,9 +16,9 @@
   const etape = $derived(vue.etat.tutoriel);
   // Depuis la Métropole, c'est le bouton de la base qui clignote quand l'IA y attend le joueur.
   const viseBase = $derived(
-    lieu.vue !== 'composant' && visio.file.length === 0 && batimentVise(etape) !== null,
+    lieu.vue !== 'composant' && ((pret() && batimentVise(etape) !== null) || montre('base')),
   );
-  const viseMetro = $derived(lieu.vue !== 'metropole' && metropoleVisee(etape) && visio.file.length === 0);
+  const viseMetro = $derived(lieu.vue !== 'metropole' && metropoleVisee(etape) && pret());
 
   const t = textes.jeu.cadre;
   const A_VENIR = ['espace', 'planete', 'lieu'] as const;
@@ -42,7 +42,8 @@
     <span class="vide"></span>
     <span class="trait"></span>
 
-    {#if etape >= TUTO.OUVRIR_METROPOLE}
+    <!-- La Métropole n'apparaît qu'au message où l'IA y envoie le joueur (D531). -->
+    {#if etape > TUTO.OUVRIR_METROPOLE || (etape === TUTO.OUVRIR_METROPOLE && pret())}
       <Lien
         vers={CHEMIN_METROPOLE}
         classe={`vignette${lieu.vue === 'metropole' ? ' actif' : ''}${viseMetro ? ' clignote' : ''}`}

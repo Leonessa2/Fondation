@@ -6,7 +6,8 @@
   import textes from '../../textes/fr.json';
   import type { VueBatiment } from '../../types/VueBatiment';
 
-  let { fiche }: { fiche: VueBatiment } = $props();
+  // `vise` : la prise en main désigne ce bouton, il clignote.
+  let { fiche, vise = false }: { fiche: VueBatiment; vise?: boolean } = $props();
 
   const t = textes.jeu.travaux;
   const blocages: Record<string, string> = textes.jeu.blocages;
@@ -21,6 +22,7 @@
     <button
       class="btn"
       class:plein={fiche.refus === undefined}
+      class:clignote={vise}
       onclick={() => basculer({ genre: 'travaux', batiment: fiche.id, sens: 1 })}
     >
       {t.ameliorer} · {remplir(t.niv, { n: fiche.niveau + 1 })}

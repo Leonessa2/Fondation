@@ -3,4 +3,4 @@
 /**
  * Le service de Repair : une remise en état de toute la base (D530).
  */
-export type ReglesRepair = { prix_tx: number, etat_pct: number, };
+export type ReglesRepair = { tx_par_point: number, degats_passe_pct: number, };

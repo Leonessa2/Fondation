@@ -10,12 +10,13 @@
   import { BATIMENTS, SIGNES } from '../../lib/icones';
   import { BANNIERES, IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
-  import { batimentVise, metropoleVisee, TUTO, visio } from '../../lib/visio.svelte';
+  import { actionDebut, batimentCache, batimentVise, metropoleVisee, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
   import Cases from './Cases.svelte';
   import Centrale from './Centrale.svelte';
+  import ActionDebut from './ActionDebut.svelte';
   import Debut from './Debut.svelte';
   import Inventaire from './Inventaire.svelte';
   import Maintenance from './Maintenance.svelte';
@@ -32,9 +33,11 @@
   // Prise en main (D529) : lieux et pages s'ouvrent un à un ; ce que l'IA montre clignote.
   const etape = $derived(vue.etat.tutoriel);
   const debut = $derived(etape < TUTO.LIBRE);
-  const parle = $derived(visio.file.length > 0);
+  const parle = $derived(!pret());
   const vise = $derived(parle ? null : batimentVise(etape));
-  const liste = $derived(portraits(vue, jeu.catalogue!));
+  // Un bâtiment n'apparaît qu'au message où l'IA l'annonce (D531).
+  const cache = $derived(debut ? batimentCache(etape) : null);
+  const liste = $derived(portraits(vue, jeu.catalogue!).filter((p) => p.id !== cache));
   const familleVisee = $derived(liste.find((p) => p.id === vise)?.famille ?? null);
   const familles = $derived(ORDRE_FAMILLES.filter((famille) => liste.some((p) => p.famille === famille)));
   const ouvert = $derived(batiment === null ? null : (liste.find((p) => p.id === batiment) ?? null));
@@ -59,7 +62,7 @@
 <div class="mobile">
   <nav class="lieux" aria-label={cadre.lieux}>
     <span class="lieu actif"><img src={IMAGES.base} alt="" />{cadre.base}</span>
-    {#if etape >= TUTO.OUVRIR_METROPOLE}
+    {#if etape > TUTO.OUVRIR_METROPOLE || (etape === TUTO.OUVRIR_METROPOLE && !parle)}
       <Lien vers={CHEMIN_METROPOLE} classe={metropoleVisee(etape) && !parle ? 'lieu clignote' : 'lieu'}>
         <img src={IMAGES.metropole} alt="" />{cadre.metro}
       </Lien>
@@ -92,7 +95,8 @@
     {:else}
       {#each visibles as p (p.id)}
         {@const deplie = p.id === batiment}
-        {@const teinte = TEINTES[p.statut]}
+        {@const eteint = debut ? statutDebut(etape, p.id) : null}
+        {@const teinte = eteint ? TEINTES.attention : TEINTES[p.statut]}
         <article class:deplie>
           <Lien
             vers={cheminBatiment(deplie && !debut ? null : p.id)}
@@ -107,14 +111,16 @@
             {/if}
             <span class="corps">
               <span class="nom">{p.nom} <span class="niv">{remplir(t.niv_court, { n: p.niveau })}</span></span>
-              <span class="role" style:color={teinte.texte}>{p.texte}</span>
+              <span class="role" style:color={teinte.texte}>{eteint ?? p.texte}</span>
+              {#if !debut}
               <span class="etat">
                 <span class="fil"><span style:width="{Math.min(100, p.etat)}%" style:background={couleurEtat(p.etat)}></span></span>
                 <span class="pct">{nombre(p.etat)} %</span>
               </span>
+              {/if}
             </span>
             <span class="chiffre">
-              {p.chiffre}<small>{p.unite}</small>
+              {#if !debut}{p.chiffre}<small>{p.unite}</small>{/if}
               <Icone trace={deplie ? SIGNES.haut : SIGNES.bas} taille={16} />
             </span>
           </Lien>
@@ -122,7 +128,11 @@
           {#if deplie}
             <div class="dedans">
               {#if debut}
-                {#if etape >= TUTO.RETAPER}<Travaux fiche={p.fiche} />{/if}
+                {#if etape < TUTO.RETAPER || actionDebut(etape, p.id)}
+                  <ActionDebut {vue} batiment={p.id} />
+                {:else}
+                  <Travaux fiche={p.fiche} vise={etape === TUTO.RETAPER && !parle} />
+                {/if}
                 <Debut {vue} batiment={p.id} compact />
               {:else}
               <Travaux fiche={p.fiche} />

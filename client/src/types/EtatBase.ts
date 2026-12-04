@@ -23,4 +23,9 @@ tutoriel: number,
 /**
  * Ventes parties par cargo : payées à l'arrivée du vaisseau (D529).
  */
-commandes: Array<Commande>, };
+commandes: Array<Commande>, 
+/**
+ * Dégâts généraux de la base, en % (D531) : végétation, corrosion, passage de l'Essaim.
+ * Repair et l'équipe de maintenance les réparent ; à part de l'état de chaque bâtiment.
+ */
+degats_pct: number, };

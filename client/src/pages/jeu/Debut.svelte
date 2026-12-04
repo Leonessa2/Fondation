@@ -1,19 +1,17 @@
 <script lang="ts">
-  // Le contenu d'un bâtiment pendant la prise en main (D529) : seulement ce que l'IA a déjà
-  // remis en route, et le geste attendu. Les réglages complets reviennent à la fin du chapitre.
+  // Le contenu d'un bâtiment pendant la prise en main (D529 à D531) : seulement ce que l'IA a
+  // déjà remis en route. Le bouton de remise en route, lui, est dans la bannière (ActionDebut).
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
-  import { couleurEtat } from '../../lib/batiments';
-  import { mw, nombre, poids, remplir } from '../../lib/format';
+  import { mw, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { COMBUSTIBLES, SIGNES } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
-  import { TUTO, visio } from '../../lib/visio.svelte';
+  import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Combustible } from '../../types/Combustible';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
-  import Cases from './Cases.svelte';
   import Inventaire from './Inventaire.svelte';
   import Maintenance from './Maintenance.svelte';
 
@@ -21,48 +19,37 @@
 
   const t = textes.jeu.tutoriel;
   const etape = $derived(vue.etat.tutoriel);
-  /** On ne fait clignoter un bouton qu'une fois que l'IA a fini de parler. */
-  const libre = $derived(visio.file.length === 0);
   const stock = $derived(
     (Object.entries(vue.etat.centrale.stock) as [Combustible, number][]).filter(([, kg]) => kg > 0.05),
   );
   const allumee = $derived(etape > TUTO.ALLUMER_CENTRALE);
-  /** L'état du bâtiment : il s'affiche dès que l'IA a fait son premier constat. */
-  const etatPct = $derived(vue.batiments.find((b) => b.id === batiment)?.etat_pct ?? 0);
   const quais = $derived(jeu.catalogue!.metropole.regles.quais_base + (vue.etat.batiments.quai?.niveau ?? 0));
-  const chargeMax = $derived(jeu.catalogue!.centrale.charge_max_pct);
   const charge = $derived(vue.etat.centrale.charge_pct);
-  function regler(pct: number) {
-    void agir(
-      { type: 'regler_puissance', mode: 'manuel', charge_pct: pct },
-      remplir(t.charge.reglee, { pct }),
-    );
-  }
+  const robots = $derived(vue.etat.foreuse.robots);
+  /** On pose les robots à l'étape prévue, puis librement une fois l'équipe de maintenance lancée. */
+  const barreRapide = $derived(etape === TUTO.POSER_ROBOTS || etape >= TUTO.REVENDRE);
 </script>
 
 <div class="debut">
-  {#if etape >= TUTO.ACTIVER_QUAI}
-    <p class="dommages" style:color={couleurEtat(etatPct)}>
-      <span class="fil"><span style:width="{Math.min(100, etatPct)}%" style:background={couleurEtat(etatPct)}></span></span>
-      {remplir(t.dommages, { pct: nombre(etatPct) })}
-    </p>
-  {/if}
   {#if batiment === 'commandement'}
     {#if etape === TUTO.TRANSFERER_IA}
       <p class="etat"><span class="point"></span>{t.hexatag.inserer}</p>
       <button
         class="objet"
-        class:clignote={libre && !estSelection({ genre: 'objet', objet: 'hexatag' })}
+        class:clignote={pret() && !estSelection({ genre: 'objet', objet: 'hexatag' })}
         class:choisie={estSelection({ genre: 'objet', objet: 'hexatag' })}
         onclick={() => basculer({ genre: 'objet', objet: 'hexatag' })}
       >
         <Icone trace={SIGNES.hexagone} couleur="#43d1ff" taille={46} />
         <span>{t.hexatag.nom}</span>
       </button>
+    {:else if etape <= TUTO.ALLUMER_CENTRALE}
+      <p class="etat"><span class="point"></span>{t.commandement.eteint_long}</p>
+      <p class="note">{t.commandement.ia}</p>
+    {:else if etape === TUTO.REBRANCHER_COMMANDEMENT}
+      <p class="etat"><span class="point"></span>{t.commandement.debranche}</p>
     {:else}
-      <p class="etat" class:ok={allumee}>
-        <span class="point"></span>{allumee ? t.commandement.allume : t.commandement.eteint}
-      </p>
+      <p class="etat ok"><span class="point"></span>{t.commandement.allume}</p>
       <p class="note">{t.commandement.ia}</p>
       {#if etape >= TUTO.AFFECTER_MAINTENANCE}<Maintenance {vue} />{/if}
     {/if}
@@ -88,34 +75,18 @@
         {/each}
       </div>
     </section>
-    {#if etape === TUTO.ALLUMER_CENTRALE}
-      <button
-        class="btn plein gros"
-        class:clignote={libre}
-        disabled={jeu.occupe}
-        onclick={() => void agir({ type: 'allumer_centrale' }, t.centrale.allumee)}
-      >
-        {t.centrale.allumer}
-      </button>
-    {:else if etape >= TUTO.REGLER_CHARGE}
+    {#if etape >= TUTO.REGLER_CHARGE}
       <section class="zone">
         <h3>{t.charge.titre}</h3>
         <div class="charge">
-          <button
-            class="btn"
-            aria-label={t.charge.moins}
-            disabled={jeu.occupe || charge <= 50}
-            onclick={() => regler(charge - 10)}
-          >
-            <Icone trace={SIGNES.moins} taille={16} />
-          </button>
           <b>{remplir(t.charge.valeur, { pct: charge })}</b>
+          <!-- Pendant la prise en main : un seul cran, de 50 à 75 %. -->
           <button
             class="btn"
-            class:clignote={libre && etape === TUTO.REGLER_CHARGE}
+            class:clignote={pret() && etape === TUTO.REGLER_CHARGE}
             aria-label={t.charge.plus}
-            disabled={jeu.occupe || charge + 10 > chargeMax}
-            onclick={() => regler(charge + 10)}
+            disabled={jeu.occupe || etape !== TUTO.REGLER_CHARGE}
+            onclick={() => void agir({ type: 'regler_puissance', mode: 'manuel', charge_pct: charge + 25 })}
           >
             <Icone trace={SIGNES.plus} taille={16} />
           </button>
@@ -129,39 +100,38 @@
     <Inventaire {vue} {batiment} grand />
   {:else if batiment === 'quai' || batiment === 'spatioport'}
     {@const textesBatiment = batiment === 'quai' ? t.quai : t.spatioport}
-    {@const aActiver = etape === (batiment === 'quai' ? TUTO.ACTIVER_QUAI : TUTO.ACTIVER_SPATIOPORT)}
-    {#if aActiver}
+    {#if etape === (batiment === 'quai' ? TUTO.ACTIVER_QUAI : TUTO.ACTIVER_SPATIOPORT)}
       <p class="etat"><span class="point"></span>{textesBatiment.arret}</p>
-      <button
-        class="btn plein gros"
-        class:clignote={libre}
-        disabled={jeu.occupe}
-        onclick={() => void agir({ type: 'relancer', batiment }, textesBatiment.active)}
-      >
-        {textesBatiment.activer}
-      </button>
     {:else}
-      <p class="etat ok">
-        <span class="point"></span>{remplir(textesBatiment.marche, { n: quais })}
-      </p>
+      <p class="etat ok"><span class="point"></span>{remplir(textesBatiment.marche, { n: quais })}</p>
     {/if}
   {:else if batiment === 'foreuse'}
     {#if etape === TUTO.RELANCER_FOREUSE}
       <p class="etat"><span class="point"></span>{t.foreuse.arret}</p>
-      <button
-        class="btn plein gros"
-        class:clignote={libre}
-        disabled={jeu.occupe}
-        onclick={() => void agir({ type: 'relancer', batiment: 'foreuse' }, t.foreuse.relancee)}
-      >
-        {t.foreuse.relancer}
-      </button>
     {:else}
-      {#if vue.etat.foreuse.robots.length === 0}
+      {#if robots.length === 0}
         <p class="etat"><span class="point"></span>{t.foreuse.sans_robot}</p>
+      {:else}
+        <section class="zone">
+          <h3>{t.foreuse.au_travail}</h3>
+          <div class="tuiles">
+            {#each robots as generation, position (position)}
+              <button
+                class="tuile robot"
+                class:clignote={etape === TUTO.RETIRER_ROBOTS && pret()}
+                disabled={jeu.occupe || etape < TUTO.RETIRER_ROBOTS}
+                title={nomObjet(`robx_${generation}`)}
+                onclick={() => void agir({ type: 'retirer_robot', position })}
+              >
+                <img src={photoObjet(`robx_${generation}`)} alt="" />
+                <span class="nom">{nomObjet(`robx_${generation}`)}</span>
+              </button>
+            {/each}
+          </div>
+          {#if etape >= TUTO.RETIRER_ROBOTS}<p class="note retirer">{t.foreuse.retirer}</p>{/if}
+        </section>
       {/if}
-      <Cases {vue} {batiment} />
-      {#if compact && etape >= TUTO.POSER_ROBOTS}
+      {#if compact && barreRapide}
         <Inventaire {vue} {batiment} />
       {/if}
     {/if}
@@ -244,6 +214,12 @@
     border-color: #43d1ff;
     box-shadow: 0 0 16px rgba(67, 209, 255, 0.4);
   }
+  .tuile.robot {
+    cursor: pointer;
+  }
+  .tuile.robot:disabled {
+    cursor: default;
+  }
   .tuile img {
     position: absolute;
     inset: 0;
@@ -265,22 +241,8 @@
     padding: 0 4px;
     background: rgba(2, 6, 14, 0.8);
   }
-  .dommages {
-    align-self: stretch;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font: 700 12px var(--mono);
-  }
-  .fil {
-    flex: 1;
-    max-width: 320px;
-    height: 4px;
-    background: rgba(120, 190, 255, 0.14);
-  }
-  .fil span {
-    display: block;
-    height: 100%;
+  .retirer {
+    margin-top: 8px;
   }
   .charge {
     display: flex;
@@ -293,10 +255,5 @@
     text-align: center;
     font: 700 20px var(--mono);
     color: #e8f3ff;
-  }
-  .gros {
-    min-width: 180px;
-    min-height: 44px;
-    font-size: 15px;
   }
 </style>

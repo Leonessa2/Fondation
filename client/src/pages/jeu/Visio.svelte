@@ -9,11 +9,13 @@
   import { SIGNES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
   import { selectionner, ui } from '../../lib/interface.svelte';
-  import { objectif, repliqueSuivante, TUTO, visio } from '../../lib/visio.svelte';
+  import type { Snippet } from 'svelte';
+  import { aBouton, montre, objectif, pret, repliqueSuivante, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue, compact = false }: { vue: VueBase; compact?: boolean } = $props();
+  // `children` : la fiche de ce que le joueur a sélectionné. Tout s'ouvre ici, jamais ailleurs (D531).
+  let { vue, compact = false, children }: { vue: VueBase; compact?: boolean; children?: Snippet } = $props();
 
   const t = textes.jeu.tutoriel;
   const voix: Record<string, { nom: string; role: string }> = t.voix;
@@ -30,6 +32,7 @@
   const hexatag = $derived(
     ui.selection?.genre === 'objet' && ui.selection.objet === 'hexatag' && etape === TUTO.TRANSFERER_IA,
   );
+  const reparation = $derived(ui.offre === 'reparation');
   const article = $derived(
     ui.offre === null
       ? null
@@ -53,8 +56,27 @@
   const net = $derived(brut - taxe - course);
   const delai = $derived(etape < TUTO.FINI ? regles.delai_tutoriel_s : regles.delai_s);
 
+  // --- L'offre de Repair : combien de points de dégâts faire réparer --------------------------
+  const repair = $derived(jeu.catalogue!.metropole.repair);
+  const degats = $derived(vue.etat.degats_pct);
+  const pointsMax = $derived(
+    Math.max(0, Math.min(Math.ceil(degats - 1e-9), Math.floor(vue.etat.tx / repair.tx_par_point + 1e-9))),
+  );
+  let choix = $state<number | null>(null);
+  $effect(() => {
+    void ui.offre;
+    choix = null;
+  });
+  /** Pendant la prise en main : tout ce que le joueur peut payer. */
+  const points = $derived(verrou || choix === null ? pointsMax : Math.max(1, Math.min(pointsMax, choix)));
+  const prixRepair = $derived(Math.ceil(points * repair.tx_par_point - 1e-9));
+  async function reparer() {
+    const ok = await agir({ type: 'commander_repair', points });
+    if (ok) ui.offre = null;
+  }
+
   async function transferer() {
-    if (await agir({ type: 'transferer_ia' }, t.hexatag.fait)) selectionner(null);
+    if (await agir({ type: 'transferer_ia' })) selectionner(null);
   }
   async function vendre() {
     if (article === null) return;
@@ -67,11 +89,11 @@
   }
 </script>
 
-{#if !compact || replique || but || hexatag || article || cargos.length > 0}
+{#if !compact || replique || but || hexatag || article || reparation || children || cargos.length > 0}
   <section
     class="visio"
     class:compact
-    class:large={hexatag || article !== null}
+    class:large={hexatag || article !== null || reparation || children !== undefined}
     class:appel={replique !== null}
     aria-label={t.titre}
   >
@@ -114,12 +136,19 @@
       {#if replique}
         <div class="parole" aria-live="polite">
           <p><span class="code">{replique.code}</span>{replique.texte}</p>
-          <button class="btn sm" onclick={repliqueSuivante}>
-            {reste > 0 ? t.suite : t.compris}
-            {#if reste > 0}<span class="reste">{reste}</span>{/if}
-          </button>
+          {#if aBouton(etape)}
+            <button class="btn sm" onclick={repliqueSuivante}>
+              {reste > 0 ? t.suite : t.compris}
+              {#if reste > 0}<span class="reste">{reste}</span>{/if}
+            </button>
+          {:else if etape < TUTO.LIBRE}
+            <!-- Une consigne : elle passe d'elle-même quand le joueur a fait le geste. -->
+            <button class="passer" disabled={jeu.occupe} onclick={() => void agir({ type: 'passer_tutoriel' }, t.passe)}>
+              {t.passer}
+            </button>
+          {/if}
         </div>
-      {:else if but && !hexatag && article === null}
+      {:else if but && !hexatag && article === null && !reparation}
         <div class="but">
           <p class="lab">{t.objectif}</p>
           <p class="texte">{but}</p>
@@ -133,7 +162,7 @@
     {#if hexatag}
       <div class="panneau">
         <p class="texte">{t.hexatag.texte}</p>
-        <button class="btn plein" class:clignote={replique === null} disabled={jeu.occupe} onclick={transferer}>
+        <button class="btn plein" class:clignote={pret()} disabled={jeu.occupe} onclick={transferer}>
           {t.hexatag.transferer}
         </button>
       </div>
@@ -183,12 +212,12 @@
             <dd>{nombre(net)} TX</dd>
           </div>
         </dl>
-        <p class="petit">{remplir(t.offre.delai, { temps: rebours(delai) })}</p>
+        <p class="petit">{remplir(t.offre.delai, { temps: verrou ? t.en_cours : rebours(delai) })}</p>
         <div class="boutons">
           <button class="btn ghost sm" onclick={() => (ui.offre = null)}>{t.offre.fermer}</button>
           <button
             class="btn plein"
-            class:clignote={(etape === TUTO.VENDRE_MINERAI || etape === TUTO.REVENDRE) && replique === null}
+            class:clignote={(etape === TUTO.VENDRE_MINERAI || etape === TUTO.REVENDRE) && pret()}
             disabled={jeu.occupe || quantite < 1}
             onclick={vendre}
           >
@@ -196,13 +225,61 @@
           </button>
         </div>
       </div>
+    {:else if reparation}
+      <div class="panneau">
+        <p class="lab">{t.repair.titre}</p>
+        <p class="objet">{t.repair.objet}</p>
+        <p class="petit">{t.repair.texte}</p>
+        <div class="quantite">
+          <span class="lab">{t.repair.points}</span>
+          {#if verrou}
+            <b>{nombre(points)}</b>
+          {:else}
+            <button aria-label={t.repair.moins} disabled={points <= 1} onclick={() => (choix = points - 1)}>
+              <Icone trace={SIGNES.moins} taille={14} />
+            </button>
+            <b>{nombre(points)}</b>
+            <button aria-label={t.repair.plus} disabled={points >= pointsMax} onclick={() => (choix = points + 1)}>
+              <Icone trace={SIGNES.plus} taille={14} />
+            </button>
+          {/if}
+        </div>
+        {#if verrou}<p class="petit">{t.repair.verrou}</p>{/if}
+        <dl class="compte">
+          <div>
+            <dt>{t.repair.apres}</dt>
+            <dd>{nombre(Math.max(0, degats - points))} %</dd>
+          </div>
+          <div>
+            <dt>{t.repair.trajet}</dt>
+            <dd>{verrou ? t.en_cours : rebours(delai)}</dd>
+          </div>
+          <div class="total">
+            <dt>{t.repair.total}</dt>
+            <dd>{nombre(prixRepair)} TX</dd>
+          </div>
+        </dl>
+        <div class="boutons">
+          <button class="btn ghost sm" onclick={() => (ui.offre = null)}>{t.repair.fermer}</button>
+          <button
+            class="btn plein"
+            class:clignote={etape === TUTO.COMMANDER_REPAIR && pret()}
+            disabled={jeu.occupe || points < 1}
+            onclick={reparer}
+          >
+            {t.repair.valider}
+          </button>
+        </div>
+      </div>
+    {:else if children}
+      <div class="dedans">{@render children()}</div>
     {/if}
 
     {#if cargos.length > 0}
       <!-- Les cargos en route, avec leur décompte : les notifications du visiophone. -->
       <ul class="cargos" aria-label={t.cargos}>
         {#each cargos as c (c.depart + c.objet)}
-          <li>
+          <li class:clignote={montre('cargos')}>
             {#if c.compagnie === 'repair'}
               <span class="pastille-se re">RE</span>
               <span class="quoi">{t.cargo_repair}</span>
@@ -212,7 +289,7 @@
                 {remplir(t.cargo, { compagnie: nomCompagnie(c.compagnie), objet: nomObjet(c.objet) })}
               </span>
             {/if}
-            <span class="temps">{rebours(Math.max(0, c.arrivee - vue.maintenant))}</span>
+            <span class="temps">{c.scripte ? t.en_cours : rebours(Math.max(0, c.arrivee - vue.maintenant))}</span>
           </li>
         {/each}
       </ul>
@@ -544,6 +621,13 @@
     display: flex;
     justify-content: flex-end;
     gap: 8px;
+  }
+  .dedans {
+    border-top: 1px solid rgba(120, 190, 255, 0.12);
+  }
+  .compact .dedans {
+    max-height: 52vh;
+    overflow-y: auto;
   }
   .cargos {
     display: flex;

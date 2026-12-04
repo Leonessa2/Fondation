@@ -8,7 +8,17 @@
   import { IMAGES } from '../lib/images';
   import { selectionner, ui } from '../lib/interface.svelte';
   import { nombre } from '../lib/format';
-  import { oublierVisio, suivreTutoriel, TUTO, TUTO_FINI, visio } from '../lib/visio.svelte';
+  import {
+    attente,
+    batimentCache,
+    oublierVisio,
+    pret,
+    repliqueSuivante,
+    suivreTutoriel,
+    TUTO,
+    TUTO_FINI,
+    visio,
+  } from '../lib/visio.svelte';
   import type { LieuVisite } from '../types/LieuVisite';
   import textes from '../textes/fr.json';
   import type { Moi } from '../types/Moi';
@@ -44,7 +54,7 @@
     if (etape === undefined) return;
     untrack(() => {
       // Le Canal Radio reste replié tant que l'IA ne l'a pas présenté.
-      if (visio.etape === null && etape <= TUTO.OUVRIR_RADIO) ui.radio = false;
+      if (etape < TUTO.OUVRIR_RADIO || (visio.etape === null && etape === TUTO.OUVRIR_RADIO)) ui.radio = false;
       // Le pilote de Sellr détaille sa facture : celle du minerai trouvé à l'arrivée.
       const d = jeu.catalogue!;
       const quantite = d.depart.arrivee.entrepot.minerai_brut ?? 0;
@@ -62,7 +72,7 @@
         pct: d.metropole.regles.taxe_pct,
         net: nombre(brut - taxe - course),
         cours: r.baisse_cours_pct,
-        repair: nombre(d.metropole.repair.etat_pct),
+        degats: nombre(d.metropole.repair.degats_passe_pct),
       });
     });
   });
@@ -77,7 +87,7 @@
     if (demande.vue === 'capitale') return repli;
     if (demande.vue === 'metropole') return etape >= TUTO.OUVRIR_METROPOLE ? demande : repli;
     const connu = vue.batiments.some((b) => b.id === demande.batiment && b.connecte);
-    return connu ? demande : repli;
+    return connu && demande.batiment !== batimentCache(etape) ? demande : repli;
   });
 
   // Ouvrir la page que l'IA vient de montrer fait avancer la prise en main.
@@ -91,12 +101,34 @@
     if ((etape === TUTO.OUVRIR_ENTREPOT || etape === TUTO.VOIR_ROBOTS) && batiment === 'entrepot') visite = 'entrepot';
     if (etape === TUTO.OUVRIR_METROPOLE && lieu.vue === 'metropole') visite = 'metropole';
     if (etape === TUTO.OUVRIR_RADIO && ui.radio) visite = 'radio';
+    if (etape === TUTO.FERMER_RADIO && !ui.radio) visite = 'radio_fermee';
     if (visite === null || jeu.occupe) return;
     const essai = `${etape}:${visite}`;
     if (essai === dernierEssai) return;
     dernierEssai = essai;
     const cible = visite;
     untrack(() => void agir({ type: 'visiter', lieu: cible }));
+  });
+
+  // Les répliques qui attendent un geste passent d'elles-mêmes quand le joueur l'a fait (D531).
+  $effect(() => {
+    const geste = attente();
+    if (geste === null) return;
+    const selection = ui.selection;
+    const fait =
+      (geste === 'base' && lieu.vue === 'composant') ||
+      (geste === 'metropole' && lieu.vue === 'metropole') ||
+      (geste === 'offre' && ui.offre !== null) ||
+      (geste === 'hexatag' && selection?.genre === 'objet' && selection.objet === 'hexatag') ||
+      (lieu.vue === 'composant' && geste === `batiment:${lieu.batiment}`) ||
+      (lieu.vue === 'metropole' && geste === `compagnie:${lieu.compagnie ?? ''}`);
+    if (fait) untrack(repliqueSuivante);
+  });
+
+  // Le Canal Radio n'existe pas à l'écran tant que l'IA ne l'a pas présenté (D531).
+  const radioOuverte = $derived.by(() => {
+    const etape = jeu.vue?.etat.tutoriel ?? 0;
+    return etape > TUTO.OUVRIR_RADIO || (etape === TUTO.OUVRIR_RADIO && pret());
   });
 
   async function quitter() {
@@ -116,7 +148,11 @@
   });
 </script>
 
-<div class="fd cadre" class:etroit={ui.etroit}>
+<div
+  class="fd cadre"
+  class:etroit={ui.etroit}
+  class:eteint={jeu.vue !== null && jeu.vue.etat.tutoriel <= TUTO.ALLUMER_CENTRALE}
+>
   <img class="fond" src={IMAGES.fond} alt="" />
   <div class="voile"></div>
 
@@ -135,7 +171,7 @@
 
     <div class="corps">
       {#if !ui.etroit}
-        <Radio {vue} />
+        {#if radioOuverte}<Radio {vue} />{/if}
         <Rail {lieu} {vue} />
       {/if}
 
@@ -156,27 +192,25 @@
       {#if !ui.etroit}
         <!-- Le visiophone reste en place d'une page à l'autre (D524). -->
         <aside class="droite">
-          <Visio {vue} />
-          {#if lieu.vue === 'composant'}
-            {#if ui.selection && !(ui.selection.genre === 'objet' && vue.etat.tutoriel < TUTO.LIBRE)}
-              <Fiche {vue} />
-            {:else if vue.etat.tutoriel >= TUTO_FINI}
-              <PremiersPas {vue} />
-            {/if}
+          <!-- Ce que le joueur examine s'ouvre dans le visiophone, jamais ailleurs (D531). -->
+          {#if lieu.vue === 'composant' && ui.selection && !(ui.selection.genre === 'objet' && vue.etat.tutoriel < TUTO.LIBRE)}
+            <Visio {vue}><Fiche {vue} /></Visio>
+          {:else}
+            <Visio {vue} />
+            {#if lieu.vue === 'composant' && vue.etat.tutoriel >= TUTO_FINI}<PremiersPas {vue} />{/if}
           {/if}
         </aside>
       {/if}
     </div>
 
     {#if ui.etroit}
-      <Visio {vue} compact />
-      <BarreBas />
-      <Radio {vue} />
       {#if ui.selection && !(ui.selection.genre === 'objet' && vue.etat.tutoriel < TUTO.LIBRE)}
-        <div class="tiroir">
-          <Fiche {vue} />
-        </div>
+        <Visio {vue} compact><Fiche {vue} /></Visio>
+      {:else}
+        <Visio {vue} compact />
       {/if}
+      <BarreBas />
+      {#if radioOuverte}<Radio {vue} />{/if}
     {/if}
 
     {#if jeu.avis}
@@ -195,6 +229,13 @@
     overflow: hidden;
     overflow: clip;
     background: #02060e;
+  }
+  /* Tant que la Centrale est éteinte, la console est grise ; le bleu revient avec le courant. */
+  .cadre > :global(*) {
+    transition: filter 1.6s ease;
+  }
+  .cadre.eteint > :global(*) {
+    filter: grayscale(1) brightness(0.8);
   }
   .fond {
     position: absolute;
@@ -273,18 +314,6 @@
     gap: 12px;
     padding: 16px 14px 14px 0;
     overflow-y: auto;
-  }
-
-  /* Téléphone : la fiche monte du bas (« écran de bord »). */
-  .tiroir {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: calc(62px + env(safe-area-inset-bottom));
-    z-index: 30;
-    max-height: 62%;
-    overflow-y: auto;
-    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.7);
   }
 
   /* Compte rendu d'une action, sous la barre du haut. */

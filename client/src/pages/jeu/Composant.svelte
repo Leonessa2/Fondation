@@ -9,12 +9,13 @@
   import { BATIMENTS, SIGNES } from '../../lib/icones';
   import { BANNIERES, IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
-  import { batimentVise, TUTO, visio } from '../../lib/visio.svelte';
+  import { actionDebut, batimentCache, batimentVise, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
   import Cases from './Cases.svelte';
   import Centrale from './Centrale.svelte';
+  import ActionDebut from './ActionDebut.svelte';
   import Debut from './Debut.svelte';
   import Inventaire from './Inventaire.svelte';
   import Maintenance from './Maintenance.svelte';
@@ -29,10 +30,14 @@
 
   // Prise en main (D529) : pages allégées, et le bâtiment que l'IA montre clignote.
   const debut = $derived(vue.etat.tutoriel < TUTO.LIBRE);
-  const vise = $derived(visio.file.length === 0 ? batimentVise(vue.etat.tutoriel) : null);
-  const liste = $derived(portraits(vue, jeu.catalogue!));
+  const etape = $derived(vue.etat.tutoriel);
+  const vise = $derived(pret() ? batimentVise(etape) : null);
+  // Un bâtiment n'apparaît qu'au message où l'IA l'annonce (D531).
+  const cache = $derived(debut ? batimentCache(etape) : null);
+  const liste = $derived(portraits(vue, jeu.catalogue!).filter((p) => p.id !== cache));
   const groupes = $derived(parFamille(liste));
   const ouvert = $derived(batiment === null ? null : (liste.find((p) => p.id === batiment) ?? null));
+  const eteint = $derived(debut && ouvert !== null ? statutDebut(etape, ouvert.id) : null);
   const aFaire = $derived(alertes(vue));
   const image = $derived(ouvert === null ? IMAGES.base : BANNIERES[ouvert.id]);
   const etatBase = $derived(vue.bilan.etat_base_pct);
@@ -77,9 +82,9 @@
               {ouvert.nom}
               <span class="niv">{remplir(t.niv, { n: ouvert.niveau })}</span>
             </h2>
-            <p class="statut" style:color={teinte.texte}>
-              <span class="point" style:background={teinte.point}></span>
-              {ouvert.texte}
+            <p class="statut" style:color={eteint ? TEINTES.attention.texte : teinte.texte}>
+              <span class="point" style:background={eteint ? TEINTES.attention.point : teinte.point}></span>
+              {eteint ?? ouvert.texte}
             </p>
           {:else}
             <p class="famille">{remplir(t.base_sur, { planete: planetes[jeu.planete] ?? jeu.planete })}</p>
@@ -113,7 +118,12 @@
           {/if}
         </div>
 
-        {#if ouvert && (!debut || vue.etat.tutoriel >= TUTO.RETAPER)}<Travaux fiche={ouvert.fiche} />{/if}
+        <!-- En bas à droite de la bannière : « Retaper », ou pendant la prise en main le bouton de remise en route. -->
+        {#if ouvert && debut && (etape < TUTO.RETAPER || actionDebut(etape, ouvert.id))}
+          <ActionDebut {vue} batiment={ouvert.id} />
+        {:else if ouvert}
+          <Travaux fiche={ouvert.fiche} vise={etape === TUTO.RETAPER && pret()} />
+        {/if}
       </div>
     </div>
 
@@ -188,7 +198,7 @@
     </div>
   </div>
 
-  {#if debut ? batiment === 'foreuse' && vue.etat.tutoriel >= TUTO.POSER_ROBOTS : batiment !== 'entrepot'}
+  {#if debut ? batiment === 'foreuse' && (etape === TUTO.POSER_ROBOTS || etape >= TUTO.REVENDRE) : batiment !== 'entrepot'}
     <Inventaire {vue} {batiment} />
   {/if}
 </section>

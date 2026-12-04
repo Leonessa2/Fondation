@@ -451,9 +451,8 @@ pub struct ReglesMetropole {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesRepair {
-    #[ts(type = "number")]
-    pub prix_tx: i64,
-    pub etat_pct: f64,
+    pub tx_par_point: f64,
+    pub degats_passe_pct: f64,
 }
 
 /// Un article de la Métropole : prix d'achat et / ou de rachat, par kg ou par unité.
@@ -494,7 +493,8 @@ pub struct Arrivee {
     #[ts(type = "number")]
     pub tx: i64,
     pub personnel: Vec<u8>,
-    pub etat_pct: f64,
+    pub degats_pct: f64,
+    pub charge_pct: u32,
     pub revente_minerai: f64,
     pub centrale_stock: BTreeMap<Combustible, f64>,
     pub entrepot: BTreeMap<String, f64>,

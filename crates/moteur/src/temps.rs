@@ -30,13 +30,14 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         let prochaine = etat
             .commandes
             .iter()
+            .filter(|c| !c.scripte)
             .map(|c| c.arrivee)
             .filter(|&arrivee| arrivee <= maintenant)
             .min();
         match prochaine {
             Some(arrivee) => {
                 avancer_sans_cargo(d, etat, arrivee);
-                etat.livrer(d, arrivee);
+                etat.livrer(arrivee);
             }
             None => break,
         }
@@ -149,8 +150,9 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
 /// Applique les débits du bilan pendant `pas` heures.
 /// Vrai si des robots de maintenance ont encore quelque chose à réparer.
 fn maintenance_au_travail(etat: &EtatBase) -> bool {
-    !etat.commandement.maintenance.is_empty()
-        && etat.batiments.values().any(|b| b.integrite < 100.0)
+    etat.commandement.reparation
+        && !etat.commandement.maintenance.is_empty()
+        && etat.degats_pct > 0.0
 }
 
 fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
@@ -158,8 +160,9 @@ fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
         let gain = etat.commandement.maintenance.len() as f64
             * d.production.commandement.maintenance_pct_h
             * pas;
-        for batiment in etat.batiments.values_mut() {
-            batiment.integrite = (batiment.integrite + gain).min(100.0);
+        etat.reparer(gain);
+        if etat.degats_pct <= 0.0 {
+            etat.commandement.reparation = false;
         }
     }
     for (objet, &debit) in &bilan.debits {

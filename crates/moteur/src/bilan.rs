@@ -474,6 +474,8 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
     } else {
         100.0
     };
+    // Les dégâts généraux de la base pèsent sur son état, quel que soit celui des bâtiments (D531).
+    let etat_base_pct = etat_base_pct * (1.0 - etat.degats_pct.clamp(0.0, 100.0) / 100.0);
     // Pendant la prise en main, la base en ruine tourne quand même au ralenti : la pénalité de
     // l'état ne s'applique qu'une fois le premier chapitre fini (D530, PROVISOIRE).
     let prise_en_main = etat.tutoriel < crate::etat::TUTO_LIBRE;

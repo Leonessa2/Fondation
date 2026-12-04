@@ -18,30 +18,32 @@ pub const VERSION_ETAT: u32 = 1;
 /// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
 pub const EPSILON: f64 = 1e-9;
 
-/// Étapes de la prise en main (D529, D530). L'IA du joueur le guide ; chaque étape se valide par
-/// un geste dans le jeu ([`crate::actions`]) ou par l'arrivée d'un vaisseau ([`crate::temps`]).
+/// Étapes de la prise en main (D529 à D531). L'IA du joueur le guide ; chaque étape se valide par
+/// un geste dans le jeu ([`crate::actions`]).
 pub const TUTO_TRANSFERER_IA: u8 = 0;
 pub const TUTO_OUVRIR_CENTRALE: u8 = 1;
 pub const TUTO_ALLUMER_CENTRALE: u8 = 2;
-pub const TUTO_ACTIVER_QUAI: u8 = 3;
-pub const TUTO_OUVRIR_ENTREPOT: u8 = 4;
-pub const TUTO_OUVRIR_METROPOLE: u8 = 5;
-pub const TUTO_VENDRE_MINERAI: u8 = 6;
-pub const TUTO_OUVRIR_RADIO: u8 = 7;
-pub const TUTO_ATTENDRE_CARGO: u8 = 8;
-pub const TUTO_COMMANDER_REPAIR: u8 = 9;
-pub const TUTO_RELANCER_FOREUSE: u8 = 10;
-pub const TUTO_VOIR_ROBOTS: u8 = 11;
-pub const TUTO_POSER_ROBOTS: u8 = 12;
-pub const TUTO_ATTENDRE_REPAIR: u8 = 13;
-pub const TUTO_AFFECTER_MAINTENANCE: u8 = 14;
-pub const TUTO_REVENDRE: u8 = 15;
-pub const TUTO_RETAPER: u8 = 16;
-pub const TUTO_REGLER_CHARGE: u8 = 17;
-pub const TUTO_ACTIVER_SPATIOPORT: u8 = 18;
+pub const TUTO_REBRANCHER_COMMANDEMENT: u8 = 3;
+pub const TUTO_ACTIVER_QUAI: u8 = 4;
+pub const TUTO_OUVRIR_ENTREPOT: u8 = 5;
+pub const TUTO_OUVRIR_METROPOLE: u8 = 6;
+pub const TUTO_VENDRE_MINERAI: u8 = 7;
+pub const TUTO_OUVRIR_RADIO: u8 = 8;
+pub const TUTO_FERMER_RADIO: u8 = 9;
+pub const TUTO_COMMANDER_REPAIR: u8 = 10;
+pub const TUTO_RELANCER_FOREUSE: u8 = 11;
+pub const TUTO_VOIR_ROBOTS: u8 = 12;
+pub const TUTO_POSER_ROBOTS: u8 = 13;
+pub const TUTO_RETIRER_ROBOTS: u8 = 14;
+pub const TUTO_AFFECTER_MAINTENANCE: u8 = 15;
+pub const TUTO_REPARER_BASE: u8 = 16;
+pub const TUTO_REVENDRE: u8 = 17;
+pub const TUTO_RETAPER: u8 = 18;
+pub const TUTO_REGLER_CHARGE: u8 = 19;
+pub const TUTO_ACTIVER_SPATIOPORT: u8 = 20;
 /// Fin du premier chapitre : le joueur joue librement avec ce qui est rebranché. Les autres
 /// bâtiments attendent la suite du scénario (sinon la Raffinerie avalerait le minerai).
-pub const TUTO_LIBRE: u8 = 19;
+pub const TUTO_LIBRE: u8 = 21;
 pub const TUTO_FINI: u8 = 100;
 
 fn tuto_fini() -> u8 {
@@ -71,6 +73,10 @@ pub struct EtatBase {
     /// Ventes parties par cargo : payées à l'arrivée du vaisseau (D529).
     #[serde(default)]
     pub commandes: Vec<Commande>,
+    /// Dégâts généraux de la base, en % (D531) : végétation, corrosion, passage de l'Essaim.
+    /// Repair et l'équipe de maintenance les réparent ; à part de l'état de chaque bâtiment.
+    #[serde(default)]
+    pub degats_pct: f64,
 }
 
 /// Une vente en route : la compagnie envoie un cargo, qui paie en arrivant.
@@ -93,6 +99,9 @@ pub struct Commande {
     #[serde(default)]
     #[ts(type = "number")]
     pub decote_tx: i64,
+    /// Vrai pendant la prise en main : le vaisseau arrive quand le scénario le dit, pas à l'heure.
+    #[serde(default)]
+    pub scripte: bool,
     #[ts(type = "number")]
     pub depart: i64,
     #[ts(type = "number")]
@@ -161,6 +170,9 @@ pub struct EtatCommandement {
     /// Équipe de maintenance : les robots qui remontent peu à peu l'état de la base (D530).
     #[serde(default)]
     pub maintenance: Vec<u8>,
+    /// Vrai quand l'équipe de maintenance a reçu l'ordre de réparer la base.
+    #[serde(default)]
+    pub reparation: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -222,6 +234,7 @@ impl EtatBase {
                 personnel: d.depart.personnel.clone(),
                 baies: d.depart.baies.clone(),
                 maintenance: Vec::new(),
+                reparation: false,
             },
             foreuse: EtatForeuse {
                 robots: d.depart.robots.clone(),
@@ -231,6 +244,7 @@ impl EtatBase {
             entrepot: d.depart.entrepot.clone(),
             tutoriel: TUTO_FINI,
             commandes: Vec::new(),
+            degats_pct: 0.0,
         }
     }
 
@@ -249,9 +263,8 @@ impl EtatBase {
         base.commandement.baies.clear();
         base.foreuse.robots.clear();
         base.entrepot = a.entrepot.clone();
-        for batiment in base.batiments.values_mut() {
-            batiment.integrite = a.etat_pct;
-        }
+        base.degats_pct = a.degats_pct;
+        base.centrale.charge_pct = a.charge_pct;
         base.tutoriel = TUTO_TRANSFERER_IA;
         base
     }
@@ -276,19 +289,25 @@ impl EtatBase {
         self.tutoriel <= TUTO_ALLUMER_CENTRALE
     }
 
-    /// Les étapes qui se valident toutes seules : un vaisseau attendu est arrivé, les robots sont
-    /// posés, l'équipe de maintenance existe, un bâtiment a été retapé.
+    /// Les étapes qui se valident toutes seules, d'après ce que le joueur a posé ou retiré.
     pub fn avancer_tutoriel(&mut self, d: &Donnees) {
-        if self.tutoriel == TUTO_ATTENDRE_CARGO && self.commandes.is_empty() {
-            self.tutoriel = TUTO_COMMANDER_REPAIR;
+        let robots_en_stock = self.stock("robx_0") >= 1.0 - EPSILON;
+        if self.tutoriel == TUTO_POSER_ROBOTS && !robots_en_stock && !self.foreuse.robots.is_empty()
+        {
+            // Tous les robots sont à la Foreuse : c'est le moment où Repair arrive.
+            self.livrer_scriptes();
+            self.tutoriel = TUTO_RETIRER_ROBOTS;
         }
-        if self.tutoriel == TUTO_POSER_ROBOTS && !self.foreuse.robots.is_empty() {
-            self.tutoriel = TUTO_ATTENDRE_REPAIR;
-        }
-        if self.tutoriel == TUTO_ATTENDRE_REPAIR && self.commandes.is_empty() {
+        if self.tutoriel == TUTO_RETIRER_ROBOTS && self.foreuse.robots.is_empty() {
             self.tutoriel = TUTO_AFFECTER_MAINTENANCE;
         }
-        if self.tutoriel == TUTO_AFFECTER_MAINTENANCE && !self.commandement.maintenance.is_empty() {
+        if self.tutoriel == TUTO_AFFECTER_MAINTENANCE
+            && !robots_en_stock
+            && !self.commandement.maintenance.is_empty()
+        {
+            self.tutoriel = TUTO_REPARER_BASE;
+        }
+        if self.tutoriel == TUTO_REPARER_BASE && self.commandement.reparation {
             // L'IA a fini de répertorier un coin d'Entrepôt : de quoi faire une deuxième vente.
             let minerai = d.depart.arrivee.revente_minerai;
             if self.stock("minerai_brut") < minerai {
@@ -297,6 +316,8 @@ impl EtatBase {
             self.tutoriel = TUTO_REVENDRE;
         }
         if self.tutoriel == TUTO_RETAPER && self.batiments.values().any(|b| b.niveau >= 1) {
+            // Le cargo de la deuxième vente est passé entre-temps.
+            self.livrer_scriptes();
             self.tutoriel = TUTO_REGLER_CHARGE;
         }
     }
@@ -307,28 +328,40 @@ impl EtatBase {
         (d.metropole.regles.quais_base + self.niveau(IdBatiment::Quai)) as usize
     }
 
-    /// Remonte l'état de tous les bâtiments au moins à `etat_pct`.
-    pub fn remettre_en_etat(&mut self, etat_pct: f64) {
-        for batiment in self.batiments.values_mut() {
-            batiment.integrite = batiment.integrite.max(etat_pct);
+    /// Répare `points` points de dégâts généraux.
+    pub fn reparer(&mut self, points: f64) {
+        self.degats_pct = (self.degats_pct - points).max(0.0);
+    }
+
+    fn recevoir(&mut self, commande: Commande) {
+        self.tx += commande.net_tx;
+        if commande.compagnie == "repair" {
+            self.reparer(commande.quantite);
         }
     }
 
-    /// Fait arriver les vaisseaux attendus (au plus tard à `maintenant`) : un cargo paie, Repair
-    /// remet la base en état.
-    pub fn livrer(&mut self, d: &Donnees, maintenant: i64) {
+    /// Fait arriver les vaisseaux dont l'heure est passée : un cargo paie, Repair répare.
+    pub fn livrer(&mut self, maintenant: i64) {
         let (arrivees, en_route): (Vec<Commande>, Vec<Commande>) =
             std::mem::take(&mut self.commandes)
                 .into_iter()
-                .partition(|c| c.arrivee <= maintenant);
+                .partition(|c| !c.scripte && c.arrivee <= maintenant);
         self.commandes = en_route;
         for commande in arrivees {
-            self.tx += commande.net_tx;
-            if commande.compagnie == "repair" {
-                self.remettre_en_etat(d.metropole.repair.etat_pct);
-            }
+            self.recevoir(commande);
         }
-        self.avancer_tutoriel(d);
+    }
+
+    /// Fait arriver les vaisseaux de la prise en main, au moment voulu par le scénario.
+    pub fn livrer_scriptes(&mut self) {
+        let (arrivees, en_route): (Vec<Commande>, Vec<Commande>) =
+            std::mem::take(&mut self.commandes)
+                .into_iter()
+                .partition(|c| c.scripte);
+        self.commandes = en_route;
+        for commande in arrivees {
+            self.recevoir(commande);
+        }
     }
 
     pub fn niveau(&self, id: IdBatiment) -> u32 {
@@ -393,7 +426,8 @@ mod tests {
         assert!(!base.connecte(IdBatiment::Entrepot));
         assert!(base.centrale_eteinte());
         // La base est à 99 % de dommages.
-        assert_eq!(base.integrite(IdBatiment::Entrepot), 1.0);
+        assert_eq!(base.degats_pct, 99.0);
+        assert_eq!(base.integrite(IdBatiment::Entrepot), 100.0);
     }
 
     #[test]
