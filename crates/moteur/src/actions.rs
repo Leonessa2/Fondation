@@ -148,6 +148,10 @@ pub enum Action {
     RetirerMaintenance,
     /// Vider le stockage de la Foreuse vers l'Entrepôt (D533).
     ViderForeuse,
+    /// Plusieurs actions d'un coup (« poser les 3 robots ») : toutes passent, ou aucune (D538).
+    Lot {
+        actions: Vec<Action>,
+    },
 }
 
 /// Ce que le joueur ouvre pendant la prise en main.
@@ -280,7 +284,10 @@ pub fn peut_ameliorer(
     if maintenant < actuel.fin_recharge {
         return Err(Refus::RechargeEnCours);
     }
-    if bilan::calculer_avec(d, etat).etat_base_pct < regles.etat_min_ameliorations_pct {
+    // Sauf pendant la prise en main : il faut toujours pouvoir la finir (D538).
+    if etat.tutoriel >= TUTO_LIBRE
+        && bilan::calculer_avec(d, etat).etat_base_pct < regles.etat_min_ameliorations_pct
+    {
         return Err(Refus::EtatTropBas);
     }
     if batiment != IdBatiment::Commandement {
@@ -377,13 +384,64 @@ fn limite_entrepot_kg(d: &Donnees, etat: &EtatBase) -> f64 {
         * (1.0 + d.batiments.regles.surcharge_blocage)
 }
 
+/// Nombre d'actions au plus dans un lot.
+const LOT_MAX: usize = 200;
+
+/// Prise en main : seul le geste attendu à chaque étape est permis, pour qu'aucun clic ne puisse
+/// bloquer le joueur (D538). Les actions du scénario vérifient elles-mêmes leur étape.
+fn permise(etat: &EtatBase, action: &Action) -> bool {
+    let etape = etat.tutoriel;
+    if etape >= TUTO_LIBRE {
+        return true;
+    }
+    match action {
+        Action::PasserTutoriel
+        | Action::TransfererIa
+        | Action::Visiter { .. }
+        | Action::AllumerCentrale
+        | Action::Relancer { .. }
+        | Action::CommanderRepair { .. }
+        | Action::Lot { .. } => true,
+        // On vend tout le minerai : sinon il manquerait des TX pour la suite.
+        Action::Vendre { objet, quantite } => {
+            objet == "minerai_brut" && *quantite + EPSILON >= etat.stock(objet).floor()
+        }
+        Action::PoserRobot { generation } => etape == TUTO_POSER_ROBOTS && *generation == 0,
+        Action::ViderForeuse => etape == TUTO_VIDER_FOREUSE,
+        Action::RetirerRobot { .. } => etape >= TUTO_RETIRER_ROBOTS,
+        Action::AffecterMaintenance => etape >= TUTO_AFFECTER_MAINTENANCE,
+        Action::ReparerBase => etape == TUTO_REPARER_BASE,
+        Action::Ameliorer { batiment } => etape == TUTO_RETAPER && *batiment == IdBatiment::Foreuse,
+        Action::ReglerPuissance { mode, charge_pct } => {
+            etape == TUTO_REGLER_CHARGE
+                && *mode == Mode::Manuel
+                && *charge_pct > etat.centrale.charge_pct
+                && *charge_pct <= 100
+        }
+        _ => false,
+    }
+}
+
 fn appliquer(
     d: &Donnees,
     etat: &mut EtatBase,
     action: &Action,
     maintenant: i64,
 ) -> Result<(), Refus> {
+    if !permise(etat, action) {
+        return Err(Refus::DemandeInvalide);
+    }
     match action {
+        Action::Lot { actions } => {
+            let imbrique = actions.iter().any(|a| matches!(a, Action::Lot { .. }));
+            if actions.is_empty() || actions.len() > LOT_MAX || imbrique {
+                return Err(Refus::DemandeInvalide);
+            }
+            for action in actions {
+                appliquer(d, etat, action, maintenant)?;
+            }
+            Ok(())
+        }
         Action::PasserTutoriel => {
             // L'IA s'installe d'office si le joueur ne l'avait pas encore transférée.
             if etat.tutoriel == TUTO_TRANSFERER_IA {
@@ -1297,17 +1355,19 @@ mod tests {
     fn robots_et_places() {
         let mut etat = base();
         etat.ajouter("robx_1", 10.0);
-        // Niveau 0 : une case de 6 ROBX, 2 déjà posés.
-        for _ in 0..4 {
-            jouer(&mut etat, &Action::PoserRobot { generation: 1 }, T0).unwrap();
-        }
-        assert_eq!(
-            jouer(&mut etat, &Action::PoserRobot { generation: 1 }, T0),
-            Err(Refus::PlusDePlace)
-        );
+        // Niveau 0 : 3 places, 2 déjà prises. Un lot qui ne tient pas en entier ne pose rien.
+        let poser = Action::PoserRobot { generation: 1 };
+        let deux = Action::Lot {
+            actions: vec![poser.clone(); 2],
+        };
+        assert_eq!(jouer(&mut etat, &deux, T0), Err(Refus::PlusDePlace));
+        assert_eq!(etat.foreuse.robots.len(), 2);
+        jouer(&mut etat, &poser, T0).unwrap();
         jouer(&mut etat, &Action::RetirerRobot { position: 0 }, T0).unwrap();
-        assert_eq!(etat.foreuse.robots.len(), 5);
-        assert_eq!(etat.stock("robx_1"), 7.0);
+        assert_eq!(etat.foreuse.robots.len(), 2);
+        assert_eq!(etat.stock("robx_1"), 10.0);
+        // Dès le niveau 1 : une case de 6.
+        assert_eq!(donnees().production.foreuse.places_robots(1), 6);
     }
 
     /// D536, D537 : un vaisseau est actif au Spatioport (2 places, +1 tous les 10 niveaux), inactif à l'Entrepôt.
@@ -1508,7 +1568,10 @@ mod tests {
             quantite,
         };
         let retaper = Action::Ameliorer {
-            batiment: IdBatiment::Entrepot,
+            batiment: IdBatiment::Foreuse,
+        };
+        let trois = |action: Action| Action::Lot {
+            actions: vec![action; 3],
         };
         // Rien n'est permis avant l'heure ; ouvrir une page au mauvais moment ne change rien.
         assert_eq!(
@@ -1586,13 +1649,12 @@ mod tests {
         assert_eq!(etat.tutoriel, TUTO_RETIRER_ROBOTS);
 
         // Les trois robots quittent la Foreuse pour l'équipe de maintenance.
-        for _ in 0..3 {
-            jouer(&mut etat, &Action::RetirerRobot { position: 0 }, 5008).unwrap();
-        }
+        let retirer = trois(Action::RetirerRobot { position: 0 });
+        jouer(&mut etat, &retirer, 5008).unwrap();
         assert_eq!(etat.tutoriel, TUTO_AFFECTER_MAINTENANCE);
-        for _ in 0..3 {
-            jouer(&mut etat, &Action::AffecterMaintenance, 5009).unwrap();
-        }
+        // Ils ne peuvent plus retourner à la Foreuse : l'étape suivante serait impossible (D538).
+        assert_eq!(jouer(&mut etat, &poser, 5008), Err(Refus::DemandeInvalide));
+        jouer(&mut etat, &trois(Action::AffecterMaintenance), 5009).unwrap();
         assert_eq!(etat.commandement.maintenance.len(), 3);
         assert_eq!(etat.tutoriel, TUTO_REPARER_BASE);
         jouer(&mut etat, &Action::ReparerBase, 5010).unwrap();
@@ -1604,9 +1666,9 @@ mod tests {
         // Retaper : le premier niveau ne coûte rien ; le deuxième cargo paie à ce moment-là
         // (100 annoncés, 20 de taxe, 20 de course).
         jouer(&mut etat, &retaper, 5012).unwrap();
-        assert_eq!(etat.niveau(IdBatiment::Entrepot), 1);
+        assert_eq!(etat.niveau(IdBatiment::Foreuse), 1);
         // Pas de recharge : elle se termine à l'instant même.
-        assert_eq!(etat.batiments[&IdBatiment::Entrepot].fin_recharge, 5012);
+        assert_eq!(etat.batiments[&IdBatiment::Foreuse].fin_recharge, 5012);
         assert_eq!(etat.tx, 60);
         assert_eq!(etat.tutoriel, TUTO_REGLER_CHARGE);
         let charge = Action::ReglerPuissance {
@@ -1622,5 +1684,130 @@ mod tests {
         // L'équipe de maintenance répare : 3 robots × 2 points par heure.
         crate::temps::avancer(&mut etat, 5010 + 3600);
         assert!((etat.degats_pct - 19.0).abs() < 0.05, "{}", etat.degats_pct);
+    }
+
+    /// Le geste attendu à l'étape en cours de la prise en main.
+    fn geste_attendu(etat: &EtatBase) -> Action {
+        let visiter = |lieu| Action::Visiter { lieu };
+        let relancer = |batiment| Action::Relancer { batiment };
+        match etat.tutoriel {
+            TUTO_TRANSFERER_IA => Action::TransfererIa,
+            TUTO_OUVRIR_CENTRALE => visiter(LieuVisite::Centrale),
+            TUTO_ALLUMER_CENTRALE => Action::AllumerCentrale,
+            TUTO_REBRANCHER_COMMANDEMENT => relancer(IdBatiment::Commandement),
+            TUTO_ACTIVER_QUAI => relancer(IdBatiment::Quai),
+            TUTO_OUVRIR_ENTREPOT | TUTO_VOIR_ROBOTS => visiter(LieuVisite::Entrepot),
+            TUTO_OUVRIR_METROPOLE => visiter(LieuVisite::Metropole),
+            TUTO_VENDRE_MINERAI | TUTO_REVENDRE => Action::Vendre {
+                objet: "minerai_brut".into(),
+                quantite: etat.stock("minerai_brut").floor(),
+            },
+            TUTO_OUVRIR_RADIO => visiter(LieuVisite::Radio),
+            TUTO_FERMER_RADIO => visiter(LieuVisite::RadioFermee),
+            TUTO_COMMANDER_REPAIR => Action::CommanderRepair {
+                points: (1..=99)
+                    .rev()
+                    .find(|&p| prix_repair(donnees(), p) <= etat.tx)
+                    .unwrap_or(1),
+            },
+            TUTO_RELANCER_FOREUSE => relancer(IdBatiment::Foreuse),
+            TUTO_POSER_ROBOTS => Action::PoserRobot { generation: 0 },
+            TUTO_VIDER_FOREUSE => Action::ViderForeuse,
+            TUTO_RETIRER_ROBOTS => Action::RetirerRobot { position: 0 },
+            TUTO_AFFECTER_MAINTENANCE => Action::AffecterMaintenance,
+            TUTO_REPARER_BASE => Action::ReparerBase,
+            TUTO_RETAPER => Action::Ameliorer {
+                batiment: IdBatiment::Foreuse,
+            },
+            TUTO_REGLER_CHARGE => Action::ReglerPuissance {
+                mode: Mode::Manuel,
+                charge_pct: 75,
+            },
+            _ => relancer(IdBatiment::Spatioport),
+        }
+    }
+
+    /// D538 : quoi que le joueur clique, et quel que soit le temps qu'il prend, la prise en main
+    /// peut toujours se finir.
+    #[test]
+    fn aucun_clic_ne_bloque_la_prise_en_main() {
+        let visites = [
+            LieuVisite::Centrale,
+            LieuVisite::Entrepot,
+            LieuVisite::Metropole,
+            LieuVisite::Radio,
+            LieuVisite::RadioFermee,
+        ];
+        let mut clics: Vec<Action> = visites.map(|lieu| Action::Visiter { lieu }).to_vec();
+        for &batiment in IdBatiment::TOUS.iter() {
+            clics.push(Action::Relancer { batiment });
+            clics.push(Action::Ameliorer { batiment });
+            clics.push(Action::Retrograder { batiment });
+        }
+        for piece in Piece::TOUTES {
+            clics.push(Action::RetirerEquipement { ligne: 0, piece });
+        }
+        for objet in ["minerai_brut", "robx_0", "charbon"] {
+            for quantite in [1.0, 50.0, 200.0] {
+                let objet = objet.to_string();
+                clics.push(Action::Vendre {
+                    objet: objet.clone(),
+                    quantite,
+                });
+                clics.push(Action::Acheter { objet, quantite });
+            }
+        }
+        for charge_pct in [0, 50, 100, 150] {
+            clics.push(Action::ReglerPuissance {
+                mode: Mode::Manuel,
+                charge_pct,
+            });
+        }
+        clics.extend([
+            Action::TransfererIa,
+            Action::AllumerCentrale,
+            Action::CommanderRepair { points: 1 },
+            Action::PoserRobot { generation: 0 },
+            Action::RetirerRobot { position: 0 },
+            Action::ViderForeuse,
+            Action::AffecterMaintenance,
+            Action::RetirerMaintenance,
+            Action::ReparerBase,
+            Action::RetirerCombustible {
+                combustible: Combustible::Charbon,
+            },
+            Action::RetirerAndroide { position: 0 },
+        ]);
+
+        let mut hasard = 12345_u64;
+        let mut tirer = |max: usize| {
+            hasard = hasard
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            ((hasard >> 33) as usize) % max
+        };
+        for partie in 0..150 {
+            let mut etat = EtatBase::arrivee(0);
+            let mut quand = 1;
+            let mut gestes = 0;
+            while etat.tutoriel < TUTO_LIBRE {
+                for _ in 0..tirer(12) {
+                    quand += [1, 60, 7200][tirer(3)];
+                    let _ = jouer(&mut etat, &clics[tirer(clics.len())], quand);
+                }
+                if etat.tutoriel < TUTO_LIBRE {
+                    let etape = etat.tutoriel;
+                    let geste = geste_attendu(&etat);
+                    let fait = jouer(&mut etat, &geste, quand);
+                    assert!(fait.is_ok(), "partie {partie}, étape {etape} : {fait:?}");
+                }
+                gestes += 1;
+                assert!(
+                    gestes < 100,
+                    "partie {partie} bloquée à l'étape {}",
+                    etat.tutoriel
+                );
+            }
+        }
     }
 }

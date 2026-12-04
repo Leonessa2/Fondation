@@ -62,14 +62,14 @@ pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr
 | 10 | Va chez **Repair**, ouvre **Remise en état**, clique sur **Valider** | Le pilote de Sellr rabote le prix (83 TX reçus) ; offre de Repair dans le visiophone : points réparés, dégâts après passage, trajet, somme | E8M1 à E8M7 |
 | 11 | Clique sur **BASE**, ouvre la **Foreuse** (elle apparaît à E9M4), clique sur **Relancer** | Repair est en route | E9M1 à E9M5 |
 | 12 | Va à l'**Entrepôt** | Les robots d'entretien y apparaissent | E10M1 |
-| 13 | Lit (le robot clignote), retourne à la **Foreuse**, clique sur l'objet « ×3 » de la barre rapide puis 3 fois sur « Mettre dans : Foreuse » (visiophone) | La page montre les emplacements ; les 3 robots sont à la Foreuse | E11M1 à E11M3 |
+| 13 | Lit (le robot clignote), retourne à la **Foreuse**, clique sur l'objet « ×3 » de la barre rapide puis une fois sur « Mettre dans : Foreuse » (visiophone, quantité au choix : D538) | La page montre les emplacements ; les 3 robots sont à la Foreuse | E11M1 à E11M3 |
 | 14 | Lit l'IA puis Repair ; clique sur **Vider vers l'Entrepôt** dans la Foreuse | Repair a ramené les dégâts à 25 % ; le stockage de la Foreuse (200) passe à l'Entrepôt | E12M1, E13M1, E13M2 |
-| 15 | Clique sur les robots en place, puis « En ranger un » jusqu'au dernier | Les robots retournent dans l'Entrepôt | E13M3 |
-| 16 | Ouvre le **Commandement**, prend les robots dans la barre rapide, 3 fois « Affecter à la maintenance » | Le temps estimé des réparations s'affiche | E13M4 |
+| 15 | Clique sur les robots en place, puis « Ranger dans l'Entrepôt » (quantité au choix) | Les robots retournent dans l'Entrepôt | E13M3 |
+| 16 | Ouvre le **Commandement**, prend les robots dans la barre rapide, « Affecter à la maintenance » (quantité au choix ; impossible de les remettre à la Foreuse : D538) | Le temps estimé des réparations s'affiche | E13M4 |
 | 17 | Clique sur **Réparer la base** | Les dégâts baissent peu à peu | E13M5 |
 | 18 | Retourne chez **Sellr** et vend | — | E14M1, E14M2 |
 | 19 | Clique sur **BASE**, ouvre la **Foreuse**, clique sur **Retaper** puis valide | Sellr confirme la commande ; la Foreuse passe au niveau 1 | E15M1 à E15M5 |
-| 20 | Ouvre la **Centrale**, clique sur **+** puis **Valider** (visiophone : avant / après, D535) | L'IA signale que Sellr a payé 60 TX (plus de pilote : D534) ; charge de 50 % à 75 % | E16M1 |
+| 20 | Ouvre la **Centrale**, découvre la **Salle des machines**, clique sur **Réglages généraux**, monte la charge dans le visiophone puis **Valider** (D538) | L'IA signale que Sellr a payé 60 TX (plus de pilote : D534) ; charge de 50 % à ce que le joueur choisit, 100 % au plus | E16M1 à E16M4 |
 | 21 | Ouvre le **Spatioport** (il apparaît à E17M2), clique sur **Activer** | — | E17M1, E17M2 |
 | 22 | — | Fin du chapitre (suite à écrire) | E18M1 |
 

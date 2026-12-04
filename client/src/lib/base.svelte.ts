@@ -16,6 +16,7 @@ import type { VueBase } from '../types/VueBase';
 import { api, ErreurApi, texteErreur } from './api';
 import { nombre, poids, remplir } from './format';
 import { chargerMoteur, type Moteur } from './moteur';
+import { TUTO, visio } from './visio.svelte';
 
 export type Avis = { genre: 'erreur' | 'succes'; texte: string };
 /** Une ligne du journal de la session (Canal Radio, filtre Base). */
@@ -117,16 +118,32 @@ export function fermerBase(): void {
 }
 
 function annoncer(avis: Avis): void {
-  jeu.avis = avis;
   jeu.journal = [{ instant: maintenant(), ...avis }, ...jeu.journal].slice(0, 60);
   jeu.non_lus += 1;
+  afficher(avis);
+}
+
+/** Montre un avis quelques secondes, sans le garder au journal. */
+function afficher(avis: Avis): void {
+  jeu.avis = avis;
   clearTimeout(avisMinuteur);
   avisMinuteur = setTimeout(() => (jeu.avis = null), 6000);
+}
+
+/** La même action répétée : un seul envoi, tout passe ou rien (D538). */
+export function lot(actions: Action[]): Action {
+  return actions.length === 1 ? actions[0] : { type: 'lot', actions };
 }
 
 /** Demande une action au serveur. Renvoie vrai si elle a été acceptée. */
 export async function agir(action: Action, succes?: string): Promise<boolean> {
   if (jeu.occupe) return false;
+  // Pendant la prise en main, on n'agit pas en avance : l'IA doit d'abord avoir fini de parler (D538).
+  const debut = (jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) < TUTO.LIBRE;
+  if (debut && visio.file.length > 1 && action.type !== 'visiter' && action.type !== 'passer_tutoriel') {
+    afficher({ genre: 'erreur', texte: textes.jeu.tutoriel.lire_avant });
+    return false;
+  }
   jeu.occupe = true;
   try {
     recevoir(await api.action(action));

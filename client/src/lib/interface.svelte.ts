@@ -25,8 +25,8 @@ export type Selection =
   | { genre: 'combustibles'; ligne: number | null }
   /** Un emplacement du hangar du Spatioport : un vaisseau actif, ou libre (aucune position). */
   | { genre: 'vaisseau'; position: number | null }
-  /** Une nouvelle charge de la Centrale, à confirmer. */
-  | { genre: 'charge'; charge_pct: number }
+  /** La puissance générale de la Centrale (mode et charge). */
+  | { genre: 'puissance' }
   /** Une amélioration (+1) ou une rétrogradation (−1) à confirmer. */
   | { genre: 'travaux'; batiment: IdBatiment; sens: 1 | -1 };
 

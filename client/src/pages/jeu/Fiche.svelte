@@ -9,6 +9,7 @@
     fiche,
     generationsEnStock,
     jeu,
+    lot,
     nomObjet,
     quantiteCourte,
   } from '../../lib/base.svelte';
@@ -38,21 +39,24 @@
     PIECES,
     SIGNES,
   } from '../../lib/icones';
+  import { photoObjet } from '../../lib/images';
   import { selectionner, type Sorte, ui } from '../../lib/interface.svelte';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import type { IdBatiment } from '../../types/IdBatiment';
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
-  import type { Bilan } from '../../types/Bilan';
   import type { Combustible } from '../../types/Combustible';
   import type { Outil } from '../../types/Outil';
   import type { Piece } from '../../types/Piece';
   import type { VueBase } from '../../types/VueBase';
+  import Lot from './Lot.svelte';
+  import Puissance from './Puissance.svelte';
 
   // `batiment` : le bâtiment ouvert, qui décide de ce qu'on propose pour l'objet sélectionné.
   let { vue, batiment = null }: { vue: VueBase; batiment?: IdBatiment | null } = $props();
   const etape = $derived(vue.etat.tutoriel);
+  const debut = $derived(etape < TUTO.LIBRE);
 
   const t = textes.jeu.fiche;
   const noms = textes.jeu.batiments;
@@ -97,31 +101,48 @@
     return { type: 'poser_androide', generation };
   }
 
-  async function poser(sorte: Sorte, generation: number) {
-    await agir(actionPoser(sorte, generation), remplir(t.pose, { nom: nomPose(sorte, generation) }));
+  /** Emplacements encore libres pour cette sorte d'objets. */
+  function placesLibres(sorte: Sorte): number {
+    return vue.places[sorte] - places(sorte).length;
+  }
+  /** Combien on peut en poser d'un coup. */
+  function posables(sorte: Sorte, generation: number): number {
+    return Math.min(placesLibres(sorte), Math.floor(enStock(`${RACINE[sorte]}_${generation}`)));
+  }
+  /** « 3 × Robot d'entretien », ou le nom seul. */
+  function fois(nom: string, combien: number): string {
+    return combien > 1 ? `${combien} × ${nom}` : nom;
+  }
+
+  async function poser(sorte: Sorte, generation: number, combien: number) {
+    const actions: Action[] = Array(combien).fill(actionPoser(sorte, generation));
+    await agir(lot(actions), remplir(t.pose, { nom: fois(nomPose(sorte, generation), combien) }));
   }
 
   /** Pose l'objet sélectionné ; la fiche se referme quand il n'en reste plus en stock. */
-  async function poserObjet(objet: string, sorte: Sorte, generation: number) {
-    await poser(sorte, generation);
+  async function poserObjet(objet: string, sorte: Sorte, generation: number, combien: number) {
+    await poser(sorte, generation, combien);
     if (enStock(objet) < 1 - 1e-9) fermer();
   }
-  /** Depuis le Commandement, un robot d'entretien rejoint l'équipe de maintenance (D533). */
-  async function affecterMaintenance(objet: string) {
-    await agir({ type: 'affecter_maintenance' }, remplir(t.affecte, { nom: nomObjet(objet) }));
+  /** Depuis le Commandement, des robots d'entretien rejoignent l'équipe de maintenance (D533). */
+  async function affecterMaintenance(objet: string, combien: number) {
+    const actions: Action[] = Array(combien).fill({ type: 'affecter_maintenance' });
+    await agir(lot(actions), remplir(t.affecte, { nom: fois(nomObjet(objet), combien) }));
     if (enStock(objet) < 1 - 1e-9) fermer();
   }
 
-  async function ranger(sorte: Sorte, generation: number) {
-    const position = places(sorte).lastIndexOf(generation);
-    if (position < 0) return;
-    const action: Action =
-      sorte === 'robots'
-        ? { type: 'retirer_robot', position }
-        : sorte === 'baies'
-          ? { type: 'retirer_baie', position }
-          : { type: 'retirer_androide', position };
-    const fait = await agir(action, remplir(t.range, { nom: nomPose(sorte, generation) }));
+  async function ranger(sorte: Sorte, generation: number, combien: number) {
+    // Du dernier au premier : retirer une place ne décale pas celles qui restent à retirer.
+    const positions = places(sorte)
+      .flatMap((occupant, position) => (occupant === generation ? [position] : []))
+      .reverse()
+      .slice(0, combien);
+    if (positions.length === 0) return;
+    const actions = positions.map((position): Action => {
+      if (sorte === 'robots') return { type: 'retirer_robot', position };
+      return sorte === 'baies' ? { type: 'retirer_baie', position } : { type: 'retirer_androide', position };
+    });
+    const fait = await agir(lot(actions), remplir(t.range, { nom: fois(nomPose(sorte, generation), positions.length) }));
     if (fait && !places(sorte).includes(generation)) fermer();
   }
 
@@ -250,27 +271,7 @@
     await agir({ type: 'retirer_outil', emplacement }, textes.jeu.centrale.retire);
   }
 
-  // --- Charge de la Centrale : ce qui change avant de valider (D535) ----------------------------
-
   const tc = textes.jeu.centrale;
-  const prevu = $derived.by((): Bilan | null => {
-    if (s?.genre !== 'charge') return null;
-    const charge = s.charge_pct;
-    return apercu((etat) => {
-      etat.centrale.mode = 'manuel';
-      etat.centrale.charge_pct = charge;
-    });
-  });
-  function autonomie(b: Bilan): string {
-    return b.autonomie_h === undefined ? tc.autonomie_infinie : duree(b.autonomie_h * 3600);
-  }
-  function combustibleH(b: Bilan): string {
-    const kg = b.centrale.combustible_kg_h;
-    return `${nombre(kg, kg < 10 ? 1 : 0)} kg/h`;
-  }
-  async function reglerCharge(charge_pct: number) {
-    if (await agir({ type: 'regler_puissance', mode: 'manuel', charge_pct })) fermer();
-  }
 
   // --- Travaux ---------------------------------------------------------------------------------
 
@@ -308,17 +309,23 @@
           ? t.titre_libre
           : s.genre === 'objet'
             ? t.titre_objet
-            : s.genre === 'charge'
-              ? textes.jeu.tutoriel.charge.titre
+            : s.genre === 'puissance'
+              ? t.titre_puissance
               : s.genre === 'combustibles'
                 ? t.titre_combustibles
                 : t.titre_place,
   );
 </script>
 
-{#snippet tete(dessin: Dessin, nom: string, sous: string, couleur?: string)}
+{#snippet tete(dessin: Dessin, nom: string, sous: string, couleur?: string, photo?: string)}
   <div class="objet">
-    <span class="picto"><Icone trace={dessin.trace} couleur={couleur ?? dessin.couleur} taille={30} /></span>
+    <span class="picto">
+      {#if photo}
+        <img src={photo} alt="" />
+      {:else}
+        <Icone trace={dessin.trace} couleur={couleur ?? dessin.couleur} taille={30} />
+      {/if}
+    </span>
     <div>
       <p class="nom">{nom}</p>
       <p class="sous">{sous}</p>
@@ -327,9 +334,12 @@
 {/snippet}
 
 {#snippet boutique(compagnie: string)}
-  <Lien vers={cheminCompagnie(compagnie)} classe="btn sm ghost bloc">
-    {remplir(t.acheter_chez, { nom: compagnies[compagnie]?.nom ?? compagnie })}
-  </Lien>
+  <!-- Pendant la prise en main, les boutiques sont encore fermées (D538). -->
+  {#if !debut}
+    <Lien vers={cheminCompagnie(compagnie)} classe="btn sm ghost bloc">
+      {remplir(t.acheter_chez, { nom: compagnies[compagnie]?.nom ?? compagnie })}
+    </Lien>
+  {/if}
 {/snippet}
 
 {#if s}
@@ -349,7 +359,13 @@
         {@const variation = vue.bilan.debits[s.objet] ?? 0}
         {@const place = sorteDe(s.objet)}
         {@const cible = destination(categorie)}
-        {@render tete(dessinObjet(s.objet, categorie), nomObjet(s.objet), categories[categorie] ?? categorie)}
+        {@render tete(
+          dessinObjet(s.objet, categorie),
+          nomObjet(s.objet),
+          categories[categorie] ?? categorie,
+          undefined,
+          photoObjet(s.objet),
+        )}
         {#if effet(s.objet)}<p class="effet">{effet(s.objet)}</p>{/if}
         <p class="note">{usages[categorie] ?? ''}</p>
         <dl class="kvl">
@@ -377,27 +393,27 @@
           {/if}
         </dl>
 
-        {#if stock < (f?.vrac ? 0.05 : 1)}
+        {#if stock < 1}
           <p class="note wa">{t.plus_en_stock}</p>
         {:else if s.objet === 'robx_0' && batiment === 'commandement'}
-          <button
-            class="btn plein bloc"
-            class:clignote={etape === TUTO.AFFECTER_MAINTENANCE && pret()}
-            disabled={jeu.occupe || etape < TUTO.AFFECTER_MAINTENANCE}
-            onclick={() => affecterMaintenance(s.objet)}
-          >
-            {t.affecter_maintenance}
-          </button>
+          <Lot
+            max={Math.floor(stock)}
+            libelle={t.affecter_maintenance}
+            clignote={etape === TUTO.AFFECTER_MAINTENANCE && pret()}
+            disabled={etape < TUTO.AFFECTER_MAINTENANCE}
+            onvalide={(n) => void affecterMaintenance(s.objet, n)}
+          />
+        {:else if debut && etape !== TUTO.POSER_ROBOTS}
+          <!-- Ces robots ont un autre travail qui les attend : on ne les remet pas à la Foreuse (D538). -->
+          {#if etape === TUTO.AFFECTER_MAINTENANCE}<p class="note wa">{t.va_commandement}</p>{/if}
         {:else if place}
-          {@const libres = (place.sorte === 'robots' ? vue.places.robots : place.sorte === 'baies' ? vue.places.baies : vue.places.personnel) - places(place.sorte).length}
-          <button
-            class="btn plein bloc"
-            class:clignote={etape === TUTO.POSER_ROBOTS && place.sorte === 'robots' && pret()}
-            disabled={jeu.occupe || libres <= 0}
-            onclick={() => poserObjet(s.objet, place.sorte, place.generation)}
-          >
-            {remplir(t.mettre_dans, { nom: cible ? noms[cible].nom : '' })}
-          </button>
+          {@const libres = placesLibres(place.sorte)}
+          <Lot
+            max={posables(place.sorte, place.generation)}
+            libelle={remplir(t.mettre_dans, { nom: cible ? noms[cible].nom : '' })}
+            clignote={etape === TUTO.POSER_ROBOTS && place.sorte === 'robots' && pret()}
+            onvalide={(n) => void poserObjet(s.objet, place.sorte, place.generation, n)}
+          />
           {#if libres <= 0}<p class="note wa">{t.plus_de_place}</p>{/if}
         {:else if categorie === 'vaisseau'}
           {@const libres = vue.places.vaisseaux - vue.etat.hangar.length}
@@ -421,28 +437,36 @@
           <Lien vers={cheminBatiment('centrale')} classe="btn bloc">{t.ouvrir_centrale}</Lien>
           <p class="note">{t.choisir_case}</p>
         {/if}
-        {#if acheteur && stock >= (f?.vrac ? 0.05 : 1)}
+        {#if acheteur && !debut && stock >= 1}
           <Lien vers={cheminCompagnie(acheteur.compagnie)} classe="btn ghost bloc">
             {remplir(t.vendre_a, { nom: compagnies[acheteur.compagnie]?.nom ?? acheteur.compagnie })}
           </Lien>
         {/if}
       {:else if s.genre === 'libre'}
         {@const choix = generationsEnStock(RACINE[s.sorte]).filter((generation) => generation >= 1 || s.sorte === 'robots')}
-        <p class="note">{t.libre_aide[s.sorte]}</p>
+        {@const ferme = debut && etape !== TUTO.POSER_ROBOTS}
+        <p class="note">{ferme ? t.place_attend : t.libre_aide[s.sorte]}</p>
+        {#if !ferme}
         <ul class="choix">
           {#each choix as generation (generation)}
-            <li>
+            <li class="large">
               <span class="quoi">
                 <span class="nom" style:color={COULEURS_GENERATION[generation]}>{nomPose(s.sorte, generation)}</span>
                 <span class="detail">{apport(catalogue, s.sorte, generation)}</span>
                 <span class="stock">{remplir(t.dispo, { n: enStock(`${RACINE[s.sorte]}_${generation}`) })}</span>
               </span>
-              <button class="btn sm" disabled={jeu.occupe} onclick={() => poser(s.sorte, generation)}>{t.poser}</button>
+              <Lot
+                max={posables(s.sorte, generation)}
+                classe="sm"
+                libelle={t.poser}
+                onvalide={(n) => void poser(s.sorte, generation, n)}
+              />
             </li>
           {:else}
             <li class="rien">{t.rien_en_stock}</li>
           {/each}
         </ul>
+        {/if}
         {@render boutique(BOUTIQUE[s.sorte])}
       {:else if s.genre === 'pose'}
         {@const nombrePoses = places(s.sorte).filter((generation) => generation === s.generation).length}
@@ -451,19 +475,22 @@
           nomPose(s.sorte, s.generation),
           nombrePoses > 1 ? remplir(t.en_place_n, { n: nombrePoses }) : t.en_place,
           COULEURS_GENERATION[s.generation],
+          photoObjet(`${RACINE[s.sorte]}_${s.generation}`),
         )}
         <p class="effet">{apport(catalogue, s.sorte, s.generation)}</p>
         {#if s.sorte === 'personnel' && s.generation === 0}
           <p class="note">{t.humain_fixe}</p>
         {:else}
-          <button
-            class="btn bloc"
-            class:clignote={etape === TUTO.RETIRER_ROBOTS && s.sorte === 'robots' && pret()}
-            disabled={jeu.occupe || nombrePoses === 0 || (s.sorte === 'robots' && etape < TUTO.RETIRER_ROBOTS)}
-            onclick={() => ranger(s.sorte, s.generation)}
-          >
-            {nombrePoses > 1 ? t.ranger_un : t.ranger}
-          </button>
+          <!-- Un androïde rangé retire du CPU : on en propose un seul, les robots partent tous ensemble. -->
+          <Lot
+            max={nombrePoses}
+            depart={s.sorte === 'robots' ? undefined : 1}
+            classe=""
+            libelle={t.ranger}
+            clignote={etape === TUTO.RETIRER_ROBOTS && s.sorte === 'robots' && pret()}
+            disabled={debut && etape < TUTO.RETIRER_ROBOTS}
+            onvalide={(n) => void ranger(s.sorte, s.generation, n)}
+          />
           <p class="note">{t.ranger_aide}</p>
         {/if}
       {:else if s.genre === 'piece'}
@@ -704,50 +731,9 @@
             {/each}
           </ul>
         {/if}
-      {:else if s.genre === 'charge'}
-        {#if prevu}
-          <table class="avant-apres">
-            <caption class="lab">{tc.si_valide}</caption>
-            <thead>
-              <tr>
-                <td></td>
-                <th scope="col">{tc.maintenant}</th>
-                <th scope="col">{tc.apres}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">{tc.charge}</th>
-                <td>{centrale.charge_pct} %</td>
-                <td>{s.charge_pct} %</td>
-              </tr>
-              <tr>
-                <th scope="row">{tc.net}</th>
-                <td>{mw(vue.bilan.centrale.net_mw)}</td>
-                <td class="ok">{mw(prevu.centrale.net_mw)}</td>
-              </tr>
-              <tr>
-                <th scope="row">{tc.combustible_h}</th>
-                <td>{combustibleH(vue.bilan)}</td>
-                <td class="wa">{combustibleH(prevu)}</td>
-              </tr>
-              <tr>
-                <th scope="row">{tc.autonomie}</th>
-                <td>{autonomie(vue.bilan)}</td>
-                <td class="wa">{autonomie(prevu)}</td>
-              </tr>
-            </tbody>
-          </table>
-        {/if}
-        <button
-          class="btn plein bloc"
-          class:clignote={etape === TUTO.REGLER_CHARGE && pret()}
-          disabled={jeu.occupe || prevu === null}
-          onclick={() => reglerCharge(s.charge_pct)}
-        >
-          {tc.valider}
-        </button>
-        <button class="btn sm ghost bloc" onclick={fermer}>{t.annuler}</button>
+      {:else if s.genre === 'puissance'}
+        <p class="nom-reglage">{tc.reglages_generaux}</p>
+        <Puissance {vue} />
       {:else if chantier}
         {@render tete(
           BATIMENTS[chantier.id],
@@ -811,7 +797,7 @@
       {/if}
     </div>
 
-    {#if s.genre !== 'travaux' && s.genre !== 'objet' && etape >= TUTO.LIBRE}
+    {#if !['travaux', 'objet', 'combustibles', 'puissance'].includes(s.genre) && !debut}
       <p class="pied"><Lien vers={CHEMIN_METROPOLE}>{t.metropole}</Lien></p>
     {/if}
   </section>
@@ -866,6 +852,12 @@
   .picto {
     width: 52px;
     height: 52px;
+    overflow: hidden;
+  }
+  .picto img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
   .objet .nom {
     font: 700 16px var(--titre);
@@ -925,6 +917,10 @@
   .serre th,
   .serre td {
     padding-left: 5px;
+  }
+  /* Colonne étroite : l'intitulé reste sur une ligne, c'est la valeur qui passe à la suivante. */
+  .corps dl.kvl {
+    grid-template-columns: auto minmax(0, 1fr);
   }
   .nom-reglage {
     font: 700 16px var(--titre);
@@ -1008,6 +1004,11 @@
     padding: 6px 6px 6px 10px;
     background: rgba(0, 0, 0, 0.3);
     border-left: 2px solid rgba(67, 209, 255, 0.5);
+  }
+  /* Avec un choix de quantité : le bouton passe dessous, il n'y a pas la place à côté. */
+  .choix li.large {
+    flex-direction: column;
+    align-items: stretch;
   }
   .choix li.rien {
     border-left-color: rgba(120, 190, 255, 0.2);

@@ -36,6 +36,8 @@ flottes_tous_les = 10
 cases_base = 1
 cases_tous_les = 3
 robots_par_case = 6
+# Au niveau 0, seulement 3 places (D538).
+places_niveau_0 = 3
 objet = "minerai_brut"
 
 # Robot d'entretien reprogrammé (prise en main) : il gratte un peu de minerai, sans plus.

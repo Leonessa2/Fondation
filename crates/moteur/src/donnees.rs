@@ -306,6 +306,8 @@ pub struct ReglesForeuse {
     pub cases_base: u32,
     pub cases_tous_les: u32,
     pub robots_par_case: u32,
+    /// Places de robots au niveau 0, avant de retaper la Foreuse (D538).
+    pub places_niveau_0: u32,
     pub objet: String,
     /// Le robot d'entretien de la prise en main (« génération 0 »).
     pub entretien: FicheRobx,
@@ -315,6 +317,9 @@ pub struct ReglesForeuse {
 impl ReglesForeuse {
     /// Nombre de ROBX que la Foreuse peut recevoir au niveau `n`.
     pub fn places_robots(&self, niveau: u32) -> usize {
+        if niveau == 0 {
+            return self.places_niveau_0 as usize;
+        }
         ((self.cases_base + niveau / self.cases_tous_les) * self.robots_par_case) as usize
     }
 

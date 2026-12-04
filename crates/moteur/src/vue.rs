@@ -216,7 +216,7 @@ mod tests {
         assert_eq!(centrale.amelioration.as_ref().unwrap().recharge_s, 60);
         assert_eq!(vue.centrale.generation_max, 0);
         assert_eq!(vue.centrale.prochaine_ligne_niveau, Some(5));
-        assert_eq!(vue.places.robots, 6);
+        assert_eq!(vue.places.robots, 3);
         assert_eq!(vue.places.personnel, 2);
         assert_eq!(vue.places.baies, 1);
         assert_eq!(vue.places.vaisseaux, 2);

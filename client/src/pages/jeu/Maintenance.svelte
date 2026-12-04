@@ -1,11 +1,12 @@
 <script lang="ts">
   // L'équipe de maintenance du Commandement (D531) : des robots d'entretien pris dans l'Entrepôt
   // qui, une fois l'ordre donné, réparent peu à peu les dégâts généraux de la base.
-  import { agir, enStock, jeu } from '../../lib/base.svelte';
+  import { agir, enStock, jeu, lot } from '../../lib/base.svelte';
   import { duree, nombre, remplir } from '../../lib/format';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import Lot from './Lot.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
@@ -42,9 +43,13 @@
       </button>
     {/if}
     {#if etape >= TUTO.LIBRE}
-      <button class="btn ghost" disabled={jeu.occupe} onclick={() => void agir({ type: 'retirer_maintenance' })}>
-        {t.retirer}
-      </button>
+      <Lot
+        max={equipe}
+        depart={1}
+        classe="ghost"
+        libelle={t.retirer}
+        onvalide={(n) => void agir(lot(Array(n).fill({ type: 'retirer_maintenance' })))}
+      />
     {/if}
   {/if}
 </section>

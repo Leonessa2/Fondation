@@ -600,7 +600,10 @@
       "pose": "Équipement posé.",
       "retire": "Rangé dans l’Entrepôt.",
       "charge_fait": "Combustible chargé dans la Centrale.",
-      "vide_fait": "Combustible rendu à l’Entrepôt."
+      "vide_fait": "Combustible rendu à l’Entrepôt.",
+      "regler": "Régler la puissance",
+      "debut_monter": "Monte la charge : déplace le curseur vers la droite.",
+      "debut_trop": "Reste à 100 % au plus : au-delà, la Centrale s’abîme."
     },
     "fiche": {
       "titre_objet": "Objet",
@@ -618,7 +621,7 @@
         "baie": "Se pose au Commandement.",
         "personnel": "Se poste au Commandement.",
         "outil": "Se pose dans un emplacement d’outil de la Centrale.",
-      "vaisseau": "Désactivé tant qu’il est à l’Entrepôt. Au Spatioport, il peut former une flotte."
+        "vaisseau": "Désactivé tant qu’il est à l’Entrepôt. Au Spatioport, il peut former une flotte."
       },
       "en_stock": "En stock",
       "poids": "Poids",
@@ -645,8 +648,7 @@
       "en_place_n": "{n} en place",
       "humain_fixe": "Les humains restent en poste : ils ne se rangent pas.",
       "ranger": "Ranger dans l’Entrepôt",
-      "ranger_un": "En ranger un",
-      "ranger_aide": "Il retourne dans l’inventaire.",
+      "ranger_aide": "Retour dans l’inventaire.",
       "ligne_n": "Ligne {n}",
       "emplacement_n": "Emplacement {n}",
       "outil_libre": "Emplacement libre",
@@ -694,11 +696,14 @@
       "metropole": "Aller à la Métropole",
       "energie_seul": "Énergie du bâtiment seul",
       "affecter_maintenance": "Affecter à la maintenance",
-      "affecte": "{nom} rejoint l’équipe de maintenance.",
+      "affecte": "{nom} : à la maintenance.",
       "robot_foreuse": "À la Foreuse",
       "robot_foreuse_valeur": "{kg} kg/h · {mw}",
       "robot_maintenance": "À la maintenance",
-      "robot_maintenance_valeur": "{n} points de dégâts réparés par heure"
+      "robot_maintenance_valeur": "−{n} % de dégâts / h",
+      "titre_puissance": "Puissance générale",
+      "va_commandement": "Ils sont attendus à la maintenance : va au Commandement.",
+      "place_attend": "Rien à y mettre pour l’instant."
     },
     "metropole": {
       "retour_base": "Base",
@@ -987,9 +992,9 @@
           {
             "code": "E6M2",
             "voix": "ia",
-            "texte": "Regarde juste en dessous de moi : la ligne jaune « Sellr · en cours… », c’est le suivi de leur cargo. Chaque vaisseau attendu s’affichera là.",
+            "texte": "Regarde juste en dessous de moi : la ligne « Sellr · en cours… », c’est le suivi de leur cargo. Chaque vaisseau attendu s’affichera là.",
             "montre": "cargos",
-            "tel": "Regarde la ligne jaune « Sellr · en cours… », juste sous mon message : c’est le suivi de leur cargo. Chaque vaisseau attendu s’affichera là."
+            "tel": "Regarde la ligne « Sellr · en cours… », juste sous mon message : c’est le suivi de leur cargo. Chaque vaisseau attendu s’affichera là."
           },
           {
             "code": "E7M1",
@@ -1104,8 +1109,8 @@
           {
             "code": "E11M3",
             "voix": "ia",
-            "texte": "Voici les emplacements libres de la Foreuse. Les robots sont dans la barre rapide de l’Entrepôt, en bas : clique dessus, puis sur « Mettre dans : Foreuse », trois fois.",
-            "tel": "Voici les emplacements libres de la Foreuse. Les robots sont dans la barre rapide, juste dessous : touche-les, puis « Mettre dans : Foreuse », trois fois."
+            "texte": "Voici les emplacements libres de la Foreuse. Les robots sont dans la barre rapide de l’Entrepôt, en bas : clique dessus, puis sur « Mettre dans : Foreuse ». Le − et le + choisissent combien.",
+            "tel": "Voici les emplacements libres de la Foreuse. Les robots sont dans la barre rapide, juste dessous : touche-les, puis « Mettre dans : Foreuse ». Le − et le + choisissent combien."
           }
         ],
         "14": [
@@ -1130,15 +1135,15 @@
           {
             "code": "E13M3",
             "voix": "ia",
-            "texte": "Repair ne reviendra pas gratuitement, et ces robots viennent de prouver qu’ils fonctionnent. Si on veut remettre sur pied l’ensemble de la colonie, ils seront plus utiles à l’équipe de maintenance : c’est leur vrai métier. Retire-les de la Foreuse : clique sur les robots en place, puis sur « En ranger un », jusqu’au dernier."
+            "texte": "Repair ne reviendra pas gratuitement, et ces robots viennent de prouver qu’ils fonctionnent. Si on veut remettre sur pied l’ensemble de la colonie, ils seront plus utiles à l’équipe de maintenance : c’est leur vrai métier. Retire-les de la Foreuse : clique sur les robots en place, puis sur « Ranger dans l’Entrepôt »."
           }
         ],
         "16": [
           {
             "code": "E13M4",
             "voix": "ia",
-            "texte": "Ils sont retournés dans l’Entrepôt. Va au Commandement : dans la barre rapide de l’Entrepôt, en bas, clique sur les robots, puis sur « Affecter à la maintenance », trois fois.",
-            "tel": "Ils sont retournés dans l’Entrepôt. Va au Commandement : dans la barre rapide, touche les robots, puis « Affecter à la maintenance », trois fois."
+            "texte": "Ils sont retournés dans l’Entrepôt. Va au Commandement : dans la barre rapide de l’Entrepôt, en bas, clique sur les robots, puis sur « Affecter à la maintenance ».",
+            "tel": "Ils sont retournés dans l’Entrepôt. Va au Commandement : dans la barre rapide, touche les robots, puis « Affecter à la maintenance »."
           }
         ],
         "17": [
@@ -1196,8 +1201,25 @@
           {
             "code": "E16M1",
             "voix": "ia",
-            "texte": "Sellr a chargé le minerai : {net2} TX crédités ce coup-ci. J’ai calculé : nous allons avoir besoin d’allouer plus de puissance à nos infrastructures. Va à la Centrale, monte sa charge avec +, regarde ce que ça va consommer, puis valide.",
+            "texte": "Sellr a chargé le minerai : {net2} TX crédités ce coup-ci. J’ai calculé : nous allons avoir besoin d’allouer plus de puissance à nos infrastructures.",
             "montre": "tx"
+          },
+          {
+            "code": "E16M2",
+            "voix": "ia",
+            "texte": "Va à la Centrale.",
+            "attend": "batiment:centrale"
+          },
+          {
+            "code": "E16M3",
+            "voix": "ia",
+            "texte": "Voici la Salle des machines : c’est là que la pompe, la chaudière et la turbine font notre courant. Clique sur « Réglages généraux ».",
+            "attend": "puissance"
+          },
+          {
+            "code": "E16M4",
+            "voix": "ia",
+            "texte": "Monte la charge de la Centrale, regarde ce que ça va consommer, puis valide."
           }
         ],
         "21": [
@@ -1246,13 +1268,7 @@
         "reparer": "Réparer la base",
         "en_cours": "Réparation en cours · reste {temps}",
         "fini": "La base n’a plus de dégâts.",
-        "retirer": "Retirer un robot"
-      },
-      "charge": {
-        "titre": "Charge de la Centrale",
-        "valeur": "{pct} %",
-        "plus": "Monter la charge",
-        "note": "Plus de charge : plus de MW, mais plus de combustible brûlé."
+        "retirer": "Retirer"
       },
       "en_cours": "en cours…",
       "actions": {
@@ -1276,7 +1292,13 @@
         "moins": "Moins",
         "plus": "Plus"
       },
-      "passer_sur": "Confirmer : sauter toute la prise en main"
+      "passer_sur": "Confirmer : sauter toute la prise en main",
+      "lire_avant": "Lis d’abord le message du visiophone, puis clique sur Suite."
+    },
+    "lot": {
+      "quantite": "Quantité",
+      "moins": "Un de moins",
+      "plus": "Un de plus"
     }
   },
   "introuvable": {

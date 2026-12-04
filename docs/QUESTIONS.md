@@ -265,3 +265,21 @@ toutes différentes (D268). Q-C17 : la piste corail de Naesepe est abandonnée.
 Avec sa nouvelle structure (petits lacs, D268), la graine 5201 donne 65 départs par Métropole (195 en tout, toujours le même nombre pour les
 trois) ; la graine 5205 n'en donnait que 57. **Choix provisoire** : garder 5201 (195 départs). À refaire avec une autre graine si Jonathan
 tient aux 204 partout.
+
+## Q-LIG · Lignes planétaires de ravitaillement (D222, 04/12/2026) — choix provisoires
+- **Q-LIG1 · « Au plus proche »** : une nouvelle ligne relie un Superviseur **pas encore relié** au point **déjà relié le plus proche par la route**
+  (Métropole, Capitale ou Superviseur). Le réseau pousse donc de proche en proche depuis chaque Métropole, sans jamais sauter un Superviseur.
+  Pas de ligne directe Métropole–Métropole. *Provisoire.*
+- **Q-LIG2 · Qui décide, qui paie** : la Capitale propose le chantier (Parlement ou décret), le Trésor et les dons des colons le financent
+  (comme les autres chantiers, D23) ; une ligne se construit en quelques jours réels. *Provisoire.*
+- **Q-LIG3 · Le service** : on dépose au Superviseur relié ; la marchandise arrive à la Métropole du réseau (vente ou stockage) après un délai
+  qui dépend de la longueur de ligne et de l'état des Superviseurs traversés ; la taxe est un pourcentage de la valeur. *Provisoire.*
+- **Q-LIG4 · Partage de la taxe** : Trésor de la planète par défaut ; si une Alliance tient un Superviseur traversé, elle reçoit une part
+  (par exemple un tiers de la taxe de ce tronçon). *Provisoire, à chiffrer par le Gameplay.*
+- **Q-LIG5 · Dégâts d'un Superviseur** : état 0–100 % ; ce qui l'abîme = attaques de joueurs ou d'Alliances (conquête), l'Essaim, événements ;
+  la vitesse des envois qui le traversent suit son état, très lente à 0 %, mais la ligne ne coupe jamais. *Provisoire.*
+- **Q-LIG6 · Réparation** : par le Trésor (chantier de remise en état) ou par l'Alliance qui le tient. *Provisoire.*
+- **Q-LIG7 · Sens** : d'abord vers la Métropole seulement (le joueur vend ou stocke) ; le retour (livrer des achats de la Métropole à un
+  Superviseur) plus tard. *Provisoire.*
+- **Q-LIG8 · Sur la carte** : les lignes suivent la route au sol (contournent mer et montagnes), dessinées sur la carte de la planète ; elles ne
+  gênent pas les véhicules. *Provisoire.*

@@ -20,6 +20,12 @@
   const t = textes.jeu.radio;
   const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
+  // L'IA montre d'abord la ligne de la commande : le canal ne se referme qu'ensuite (D538).
+  const retenu = $derived(etape === TUTO.FERMER_RADIO && !pret());
+  function fermer() {
+    if (!retenu) ui.radio = false;
+  }
+
   // Ce qui est affiché est lu.
   $effect(() => {
     if (ui.radio && jeu.non_lus > 0) jeu.non_lus = 0;
@@ -28,13 +34,19 @@
 
 {#if ui.radio}
   {#if ui.etroit}
-    <button class="fond" aria-label={t.fermer} onclick={() => (ui.radio = false)}></button>
+    <button class="fond" aria-label={t.fermer} onclick={fermer}></button>
   {/if}
   <section class="radio" class:tiroir={ui.etroit} aria-label={t.titre}>
     <header>
       <h2>{t.titre}</h2>
       <span class="direct"><span class="point"></span>{t.direct}</span>
-      <button class="replier" class:clignote={etape === TUTO.FERMER_RADIO && pret()} aria-label={t.fermer} onclick={() => (ui.radio = false)}>
+      <button
+        class="replier"
+        class:clignote={etape === TUTO.FERMER_RADIO && pret()}
+        aria-label={t.fermer}
+        disabled={retenu}
+        onclick={fermer}
+      >
         <Icone trace={ui.etroit ? SIGNES.croix : SIGNES.gauche} taille={18} />
       </button>
     </header>
@@ -75,13 +87,14 @@
 {/if}
 
 <style>
-  .commande {
-    border-left: 2px solid #ffc414;
+  /* En bleu : le jaune est réservé à ce que la prise en main demande de cliquer (D538). */
+  .messages .commande {
+    border-left-color: #43d1ff;
   }
   .route {
     display: block;
     margin-top: 3px;
-    color: #ffc414;
+    color: #43d1ff;
     font: 700 11px var(--mono);
   }
   .radio {
@@ -154,7 +167,11 @@
     color: #8fb0d3;
     cursor: pointer;
   }
-  .replier:hover {
+  .replier:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+  .replier:hover:not(:disabled) {
     color: #43d1ff;
   }
   .frequence {
@@ -221,12 +238,11 @@
     }
   }
   .commande.pulse {
-    animation: battement 1.2s ease-in-out infinite;
+    animation: battement 2.6s ease-in-out infinite;
   }
   @keyframes battement {
     50% {
-      background: rgba(255, 196, 20, 0.22);
-      box-shadow: inset 3px 0 0 #ffc414;
+      background: rgba(67, 209, 255, 0.16);
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -236,7 +252,7 @@
     }
     .commande.pulse {
       animation: none;
-      box-shadow: inset 3px 0 0 #ffc414;
+      background: rgba(67, 209, 255, 0.12);
     }
   }
   .languette:hover {

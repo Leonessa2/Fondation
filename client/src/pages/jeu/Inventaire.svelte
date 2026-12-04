@@ -53,7 +53,8 @@
       catalogue.objets.objet
         .filter((fiche) => fiche.categorie === categorie)
         .map((fiche) => ({ fiche, quantite: vue.etat.entrepot[fiche.id] ?? 0 }))
-        .filter((ligne) => (ligne.fiche.vrac ? ligne.quantite > 0.05 : ligne.quantite >= 1 - 1e-9))
+        // Un reste de moins d'une unité ne se voit pas : ni tuile, ni image (D538).
+        .filter((ligne) => ligne.quantite >= 1 - 1e-9)
         .filter((ligne) => repertorie(ligne.fiche.id)),
     ),
   );
@@ -155,7 +156,7 @@
       {/each}
       {#if grand && debut}
         {#each INCONNUS as rang (rang)}
-          <span class="tuile inconnu"><span class="nom">{textes.jeu.tutoriel.entrepot.inconnu}</span></span>
+          <span class="tuile inconnu" style:--rang={rang}><span class="nom">{textes.jeu.tutoriel.entrepot.inconnu}</span></span>
         {/each}
       {/if}
     </div>
@@ -165,10 +166,33 @@
 
 <style>
   .tuile.inconnu {
-    opacity: 0.35;
     cursor: default;
-    border-style: dashed;
-    filter: grayscale(1);
+    border: 1px dashed rgba(120, 190, 255, 0.16);
+    background: rgba(2, 6, 14, 0.5);
+  }
+  .tuile.inconnu .nom {
+    color: #6f88ad;
+  }
+  /* L'IA est en train de les répertorier : un trait de scan passe de tuile en tuile (D538). */
+  .tuile.inconnu::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 55%, rgba(67, 209, 255, 0.2) 96%, rgba(127, 232, 255, 0.75));
+    transform: translateY(-101%);
+    animation: scan 5.5s linear infinite;
+    animation-delay: calc(var(--rang) * 0.35s);
+  }
+  @keyframes scan {
+    28%,
+    100% {
+      transform: translateY(101%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tuile.inconnu::after {
+      content: none;
+    }
   }
   .inventaire {
     display: flex;

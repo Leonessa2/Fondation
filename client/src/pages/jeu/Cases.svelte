@@ -2,9 +2,10 @@
   // Les emplacements d'un bâtiment (maquette : rangée de cases) : ROBX de la Foreuse, personnel
   // et baies de calcul du Commandement. Un clic ouvre la fiche (poser, ranger).
   import { jeu } from '../../lib/base.svelte';
-  import { rangees } from '../../lib/batiments';
+  import { RACINE, rangees } from '../../lib/batiments';
   import Icone from '../../lib/Icone.svelte';
   import { CATEGORIES, COULEURS_GENERATION, SIGNES } from '../../lib/icones';
+  import { photoObjet } from '../../lib/images';
   import { basculer, estSelection, type Sorte } from '../../lib/interface.svelte';
   import { remplir } from '../../lib/format';
   import { pret, TUTO } from '../../lib/visio.svelte';
@@ -34,6 +35,7 @@
     </p>
     <div class="cases">
       {#each rangee.groupes as groupe (groupe.generation)}
+        {@const photo = photoObjet(`${RACINE[rangee.sorte]}_${groupe.generation}`)}
         <button
           class="case"
           class:choisie={estSelection({ genre: 'pose', sorte: rangee.sorte, generation: groupe.generation })}
@@ -44,7 +46,11 @@
           onclick={() => basculer({ genre: 'pose', sorte: rangee.sorte, generation: groupe.generation })}
         >
           <span class="picto">
-            <Icone trace={DESSINS[rangee.sorte]} couleur={COULEURS_GENERATION[groupe.generation]} taille={28} />
+            {#if photo}
+              <img src={photo} alt="" />
+            {:else}
+              <Icone trace={DESSINS[rangee.sorte]} couleur={COULEURS_GENERATION[groupe.generation]} taille={28} />
+            {/if}
           </span>
           <span class="corps">
             <span class="nom">
@@ -119,6 +125,12 @@
   .picto {
     width: 52px;
     height: 52px;
+    overflow: hidden;
+  }
+  .picto img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
   .corps {
     display: flex;

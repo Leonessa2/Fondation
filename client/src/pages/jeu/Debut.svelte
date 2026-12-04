@@ -6,7 +6,7 @@
   import Icone from '../../lib/Icone.svelte';
   import { COMBUSTIBLES, SIGNES } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
-  import { basculer, estSelection, ui } from '../../lib/interface.svelte';
+  import { basculer, estSelection } from '../../lib/interface.svelte';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Combustible } from '../../types/Combustible';
@@ -15,6 +15,7 @@
   import Cases from './Cases.svelte';
   import Inventaire from './Inventaire.svelte';
   import Maintenance from './Maintenance.svelte';
+  import Salle from './Salle.svelte';
 
   let { vue, batiment, compact = false }: { vue: VueBase; batiment: IdBatiment; compact?: boolean } = $props();
 
@@ -25,7 +26,6 @@
   );
   const allumee = $derived(etape > TUTO.ALLUMER_CENTRALE);
   const quais = $derived(jeu.catalogue!.metropole.regles.quais_base + (vue.etat.batiments.quai?.niveau ?? 0));
-  const charge = $derived(vue.etat.centrale.charge_pct);
   const stockForeuse = $derived(vue.etat.foreuse.stock);
 </script>
 
@@ -78,24 +78,8 @@
       </div>
     </section>
     {#if etape >= TUTO.REGLER_CHARGE}
-      <section class="zone">
-        <h3>{t.charge.titre}</h3>
-        <div class="charge">
-          <b>{remplir(t.charge.valeur, { pct: charge })}</b>
-          <!-- Pendant la prise en main : un seul cran, de 50 à 75 %. Le clic ouvre l'avant / après
-               dans le visiophone ; rien ne change avant la validation (D535). -->
-          <button
-            class="btn"
-            class:clignote={pret() && etape === TUTO.REGLER_CHARGE && ui.selection?.genre !== 'charge'}
-            aria-label={t.charge.plus}
-            disabled={jeu.occupe || etape !== TUTO.REGLER_CHARGE}
-            onclick={() => basculer({ genre: 'charge', charge_pct: charge + 25 })}
-          >
-            <Icone trace={SIGNES.plus} taille={16} />
-          </button>
-        </div>
-        <p class="note">{t.charge.note}</p>
-      </section>
+      <!-- Le joueur découvre la Salle des machines : ses réglages généraux s'ouvrent dans le visiophone (D538). -->
+      <Salle {vue} />
     {:else if allumee}
       <p class="note">{t.centrale.note}</p>
     {/if}

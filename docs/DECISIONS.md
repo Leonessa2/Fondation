@@ -13,7 +13,7 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 | Base et vue Lieu | D18, D22, D26, D27, D30, D33, D36, D38, D46, D62, D64, D65, D69 |
 | Combat, raids, interception | D14, D25, D31, D32, D35, D37, D40, D43, D52, D60, D61 |
 | Flottes, déplacements, saut | D18, D28, D29, D40, D51 à D59, D67, D117, D123 à D126, D150, D153 |
-| Cartes des planètes (conversation Cartes) | D117 à D122, D124, D125, D150 à D221 |
+| Cartes des planètes (conversation Cartes) | D117 à D122, D124, D125, D150 à D222 |
 | Politique (Capitale, Ligues) | D23, D24 |
 | Interface (PC et mobile) | D17, D20, D46, D48 (en pause), D50, D51, D57, D65 à D68, D70, D71, D83 à D122, D128 à D149, D400 et suivantes |
 | Joueurs, bots, inactifs | D15, D41, D42, D44 |
@@ -1385,6 +1385,14 @@ la vraie carte se fait dans le jeu (Claude Code, J3) ; refaire la maquette aurai
 grilles de passage des 8 états (PNG), lieux, passages, règle de déplacement, 100 trajets de référence par planète, chemins des images. Outil :
 `maquettes/outils/carte/v3/export_jeu.py`. Mot déposé dans LaPoste pour le Code. Les six autres planètes suivront au même format.
 
+**D222 · 04/12/2026 · Lignes planétaires de ravitaillement (idée de Jonathan, enregistrée)** : la Capitale peut entreprendre, comme chantier
+planétaire (D23), des lignes (train) Métropole → Superviseur → Superviseur ; un joueur y confie sa marchandise, convoyée jusqu'à la Métropole
+contre une taxe. Règles de Jonathan : première ligne toujours depuis une Métropole ; chaque ligne relie au plus proche possible ; la Capitale peut
+être reliée ; lignes indestructibles ; un Superviseur peut être tenu par une Alliance (part des taxes) et endommagé jusqu'à 0 % (envois ralentis,
+jusqu'à être moins rentables que le transport par soi-même). Détail dans BIBLE §12.2 bis ; points à chiffrer : QUESTIONS Q-LIG1 à Q-LIG8
+(choix provisoires). Pas encore dans les maquettes ni le code : à planifier (tracé sur les cartes, règles chiffrées par le Gameplay, écran de la
+Capitale, puis le Code après J3).
+
 **D300 · 03/12/2026 · Cahier des charges des bâtiments de Jonathan transformé en fiches chiffrées** (docs/GAMEPLAY-BATIMENTS.md →
 BIBLE §5.4 et §8.7). Toutes les valeurs sont des **premières propositions** : on les règle au banc d'essai, puis en jeu.
 
@@ -1843,3 +1851,14 @@ la bride ; chaque case se sélectionne pour poser, remplacer ou retirer, avec un
 occupe la ligne pendant un **délai d'installation** (60 s, PROVISOIRE, Q-K10 ; la ligne continue de tourner). **Combustibles** : ordre de
 priorité **par ligne**, ou **réglages généraux** pour les lignes qui n'ont pas le leur ; tout se règle dans le visiophone.
 Chiffres : `donnees/production.toml` `[spatioport]`, `donnees/centrale.toml` `installation_s`.
+
+**D538 · 04/12/2026 · Prise en main : on ne peut plus la casser, quantités au choix, réglages généraux** (demande de Jonathan) :
+**Couleurs** — le **jaune qui clignote est réservé à ce que la prise en main demande de cliquer** ; le suivi des cargos passe en bleu, en
+plus doux. **Foreuse** — 3 places au niveau 0 (6 dès le niveau 1). **Quantités** — poser, ranger et affecter à la maintenance se font en
+un clic, avec − / + à droite du bouton ; tout passe ou rien. **Clics en avance** — une action est refusée tant que l'IA n'a pas fini de
+parler, une page ouverte trop tôt ne saute aucun message, et le serveur n'accepte que les gestes attendus (les robots ne peuvent plus
+retourner à la Foreuse à l'étape de la maintenance). **Entrepôt** — un objet épuisé n'a plus d'image ; trait de scan sur les objets non
+répertoriés. **Centrale** — le joueur découvre la Salle des machines à l'étape de la charge ; ses « Réglages généraux » ouvrent la
+**puissance générale** dans le visiophone, ceux du groupe Combustible l'**ordre de priorité** ; ces deux menus n'ont pas de lien vers la
+Métropole. Choix provisoire : pendant la prise en main, la charge se règle librement au-dessus de l'actuelle, jusqu'à 100 %.
+Chiffre : `donnees/production.toml`, `places_niveau_0`.

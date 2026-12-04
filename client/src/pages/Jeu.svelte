@@ -55,6 +55,8 @@
     untrack(() => {
       // Le Canal Radio reste replié tant que l'IA ne l'a pas présenté.
       if (etape < TUTO.OUVRIR_RADIO || (visio.etape === null && etape === TUTO.OUVRIR_RADIO)) ui.radio = false;
+      // Page rechargée pendant que l'IA montre le Canal Radio : il est ouvert.
+      if (visio.etape === null && etape === TUTO.FERMER_RADIO) ui.radio = true;
       // Le pilote de Sellr détaille sa facture : celle du minerai trouvé à l'arrivée.
       const d = jeu.catalogue!;
       const quantite = d.depart.arrivee.entrepot.minerai_brut ?? 0;
@@ -98,9 +100,13 @@
 
   // Ouvrir la page que l'IA vient de montrer fait avancer la prise en main.
   let dernierEssai = '';
+  let reessai = $state(0);
   $effect(() => {
     const etape = jeu.vue?.etat.tutoriel;
     if (etape === undefined || etape >= TUTO.LIBRE) return;
+    // Aller plus vite que l'IA ne saute rien : la visite compte quand elle a fini de parler (D538).
+    if (visio.etape !== etape || visio.file.length > 1) return;
+    void reessai;
     const batiment = lieu.vue === 'composant' ? lieu.batiment : null;
     let visite: LieuVisite | null = null;
     if (etape === TUTO.OUVRIR_CENTRALE && batiment === 'centrale') visite = 'centrale';
@@ -113,7 +119,14 @@
     if (essai === dernierEssai) return;
     dernierEssai = essai;
     const cible = visite;
-    untrack(() => void agir({ type: 'visiter', lieu: cible }));
+    untrack(async () => {
+      if (await agir({ type: 'visiter', lieu: cible })) return;
+      // Coupure de réseau : on retente un peu plus tard, sinon la suite ne viendrait jamais.
+      setTimeout(() => {
+        dernierEssai = '';
+        reessai += 1;
+      }, 3000);
+    });
   });
 
   // Les répliques qui attendent un geste passent d'elles-mêmes quand le joueur l'a fait (D531).
@@ -125,6 +138,7 @@
       (geste === 'base' && lieu.vue === 'composant') ||
       (geste === 'metropole' && lieu.vue === 'metropole') ||
       (geste === 'offre' && ui.offre !== null) ||
+      (geste === 'puissance' && selection?.genre === 'puissance') ||
       (geste === 'hexatag' && selection?.genre === 'objet' && selection.objet === 'hexatag') ||
       (lieu.vue === 'composant' && geste === `batiment:${lieu.batiment}`) ||
       (lieu.vue === 'metropole' && geste === `compagnie:${lieu.compagnie ?? ''}`);

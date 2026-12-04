@@ -10,7 +10,7 @@
   import { BATIMENTS, SIGNES } from '../../lib/icones';
   import { BANNIERES, IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
-  import { actionDebut, batimentCache, batimentVise, metropoleVisee, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
+  import { batimentCache, batimentVise, metropoleVisee, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
@@ -129,7 +129,7 @@
           {#if deplie}
             <div class="dedans">
               {#if debut}
-                {#if etape < TUTO.RETAPER || actionDebut(etape, p.id)}
+                {#if !(etape === TUTO.RETAPER && p.id === 'foreuse')}
                   <ActionDebut {vue} batiment={p.id} />
                 {:else}
                   <Travaux fiche={p.fiche} vise={etape === TUTO.RETAPER && !parle && p.id === batimentVise(etape)} />

@@ -9,7 +9,7 @@
   import { BATIMENTS, SIGNES } from '../../lib/icones';
   import { BANNIERES, IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
-  import { actionDebut, batimentCache, batimentVise, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
+  import { batimentCache, batimentVise, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
@@ -120,7 +120,7 @@
         </div>
 
         <!-- En bas à droite de la bannière : « Retaper », ou pendant la prise en main le bouton de remise en route. -->
-        {#if ouvert && debut && (etape < TUTO.RETAPER || actionDebut(etape, ouvert.id))}
+        {#if ouvert && debut && !(etape === TUTO.RETAPER && ouvert.id === 'foreuse')}
           <ActionDebut {vue} batiment={ouvert.id} />
         {:else if ouvert}
           <Travaux fiche={ouvert.fiche} vise={etape === TUTO.RETAPER && pret() && ouvert.id === batimentVise(etape)} />

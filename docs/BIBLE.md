@@ -219,7 +219,7 @@ vaisseaux à quai : 2 %/h chacun.
 chantiers en même temps) et les **stocke** au hangar (2 + ⌊n/10⌋ vaisseaux **actifs**, D536). Une flotte ne se forme qu'avec des vaisseaux actifs ; rangé à
 l'Entrepôt, un vaisseau est désactivé (D537).
 
-**Foreuse** — reçoit des **ROBX** (6 par case). ROBX Gen I : 25 kg/h de minerai brut, 1 GPU, 3 MW · Gen II : 40 kg/h, 2 GPU, 4 MW · Gen III :
+**Foreuse** — reçoit des **ROBX** (6 par case ; **3 places seulement au niveau 0**, D538). ROBX Gen I : 25 kg/h de minerai brut, 1 GPU, 3 MW · Gen II : 40 kg/h, 2 GPU, 4 MW · Gen III :
 65 kg/h, 3 GPU, 5 MW · Gen IV : 100 kg/h, 5 GPU, 7 MW · Gen V : 160 kg/h, 8 GPU, 9 MW. Pas assez de GPU → les derniers robots posés restent à
 l'arrêt. Exemple démo : niv 5 → 2 cases, 12 ROBX Gen I = 300 kg/h, 12 GPU.
 
@@ -413,7 +413,7 @@ docs/_corbeille/avant_centrale_v2_0312/BIBLE.md.
 | Nucléaire | 0,002 kg (une barre de 5 kg ≈ 2 500 t de vapeur) | missions, événements | — | chaudière Gen IV ou V seulement |
 
 **Présentation en jeu (D320)** : page de la Centrale dans la vue Composant — en-tête (niveau, état, MW, AMÉLIORER), bandeau Énergie de la base,
-Salle des machines (une rangée par ligne + outils), Combustible (cases + priorités), Puissance (MANUEL à valider, AUTO avec le Régulateur) ; un clic sur un emplacement ouvre
+Salle des machines (une rangée par ligne + outils), Combustible (cases), Puissance (état). Les **réglages généraux** de la Salle des machines ouvrent la puissance dans le visiophone, ceux du Combustible l'ordre de priorité (D538) ; un clic sur un emplacement ouvre
 l'écran de bord (équipement posé, remplacer, retirer). Planche « La Centrale en jeu » du canevas des bancs d'essai.
 
 Exemple (Centrale niv 6, 2 lignes) : ligne 1 = pompe Gen II, chaudière Gen II, turbine Gen II → 64 t/h, 141 MW ; ligne 2 = pompe Gen I,
@@ -546,6 +546,21 @@ capacité de ses services (ex. radars). Composition et fonctions à inventer.
 ### 12.2 Superviseurs ✅
 Collectent automatiquement une petite part des **taxes** sur les transactions. Appartiennent au
 gouvernement de la planète ; ne peuvent être contrôlés/conquis que par une **Alliance** ou un **Gouvernement**.
+
+### 12.2 bis Lignes planétaires (train / ravitaillement) 🟡 — idée de Jonathan du 04/12/2026 (D222)
+Un **chantier planétaire** de la Capitale (D23) : bâtir des **lignes de ravitaillement** (train) qui relient une **Métropole** aux
+**Superviseurs**, puis les Superviseurs entre eux. Un joueur dépose sa marchandise à un Superviseur relié : elle est **convoyée jusqu'à la
+Métropole** contre une **taxe**, au lieu d'y aller lui-même avec ses véhicules.
+Règles voulues par Jonathan :
+- La **première ligne part toujours d'une Métropole** vers un Superviseur.
+- Une ligne qui relie un Superviseur (à une Métropole ou à un autre Superviseur) doit toujours aller **au plus proche possible** : pas de
+  longue ligne qui saute des Superviseurs.
+- La **Capitale peut être reliée** au réseau.
+- Les lignes sont **indestructibles** (ni l'Essaim, ni une autre planète ne peut les couper).
+- Un Superviseur peut passer **sous le contrôle d'une Alliance** (§12.2) : elle touche **une partie des taxes** de ce qui y transite.
+- Un Superviseur peut être **endommagé** (état jusqu'à 0 %) : les envois qui passent par lui **ralentissent**, jusqu'à devenir moins
+  rentables que le transport par ses propres véhicules.
+Détail (chiffres, ordre de construction, ce qui abîme un Superviseur, réparation) : choix provisoires Q-LIG1 à Q-LIG8.
 
 ### 12.3 Parlement ✅
 - Les citoyens proposent et votent des **lois** aux effets réels sur l'économie. Premiers sujets :

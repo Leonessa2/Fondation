@@ -110,6 +110,7 @@
   <section
     class="visio"
     class:compact
+    class:devant={ui.radio && etape === TUTO.FERMER_RADIO}
     class:large={hexatag || article !== null || reparation || children !== undefined}
     class:appel={replique !== null}
     aria-label={t.titre}
@@ -645,6 +646,12 @@
     flex-direction: row;
     align-items: stretch;
   }
+  /* Téléphone : l'IA commente le Canal Radio ouvert, elle reste lisible par-dessus (D538). */
+  .compact.devant {
+    position: relative;
+    z-index: 51;
+    background: #040a16;
+  }
   .compact.large {
     flex-direction: column;
   }
@@ -655,7 +662,7 @@
   .compact:not(.large) .rangee {
     flex: 1 1 100%;
   }
-  .compact .cargos {
+  .compact:not(.large) .cargos {
     flex: 0 0 100%;
   }
   .code {
@@ -767,7 +774,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid rgba(255, 196, 20, 0.35);
+    border-top: 1px solid rgba(67, 209, 255, 0.35);
   }
   .cargos li {
     display: flex;
@@ -795,6 +802,6 @@
   }
   .temps {
     font: 700 14px var(--mono);
-    color: #ffc414;
+    color: #43d1ff;
   }
 </style>
