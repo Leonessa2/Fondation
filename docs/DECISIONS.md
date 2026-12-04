@@ -1715,6 +1715,15 @@ prise en main puis 1 à 2 min selon la distance, pour les ventes comme pour les 
 taxe de 20 % sur toutes les ventes ; départ à 0 TX, 300 de minerai brut, un peu de charbon, 3 robots d'entretien ; commande de test =
 vitesse du temps ×1, ×5, ×10.
 
+**D526 · 04/12/2026 · Retour de Jonathan : Entrepôt en quantité, état de la base, ordre des barres.**
+1) **L'Entrepôt compte en quantité, plus en tonnes** (exemple : 1 000 de stockage), plus simple pour le joueur (remplace l'« Entrepôt
+au poids » de D313). Il **peut déborder**, ce qui **fait chuter fortement son état**. *À coder dans le moteur.*
+2) **L'état de la base vient de l'état de tous ses bâtiments.** Laisser un bâtiment sous 100 % ne doit jamais être un bon calcul : la
+pénalité doit être nette, et dure quand l'état descend très bas. *À chiffrer avec le Gameplay puis à coder.*
+3) Dans un bâtiment, la **barre d'état passe au-dessus** de la barre de remplissage ; dans l'Entrepôt, le **remplissage se lit sous le
+titre « Inventaire »** ; la page Entrepôt garde ses filtres. *Fait le 04/12, avec des tuiles plus grandes.*
+4) **Icônes** pour les bâtiments et les objets utilisés : demandé ; à préciser (dessins au trait actuels ou vraies images à produire).
+
 **D270 · 03/12/2026 · Jademe : la jungle est abandonnée** (« toujours aussi laide », Jonathan, 17 h 11) ; essai d'une planète de fleurs
 avec Essaim **brun** (planche maquettes/cartes_concepts/v3/biomes/…, non retenue : « pas convaincu »).
 

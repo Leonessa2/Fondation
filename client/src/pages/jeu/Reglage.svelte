@@ -257,11 +257,13 @@
   </dl>
 
   <div class="integrite">
-    <p>
-      <span class="lab">{t.etat_batiment}</span>
-      <span class="mono">{nombre(portrait.etat)} %</span>
-    </p>
-    <span class="fil"><span style:width="{Math.min(100, portrait.etat)}%" style:background={couleurEtat(portrait.etat)}></span></span>
+    {#if compact}
+      <p>
+        <span class="lab">{t.etat_batiment}</span>
+        <span class="mono">{nombre(portrait.etat)} %</span>
+      </p>
+      <span class="fil"><span style:width="{Math.min(100, portrait.etat)}%" style:background={couleurEtat(portrait.etat)}></span></span>
+    {/if}
     <p class="note">{remplir(t.etat_note, { n: seuil })}</p>
   </div>
 </div>

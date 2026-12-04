@@ -46,6 +46,7 @@
         : objets.filter((o) => o.fiche.categorie === actif),
   );
   const b = $derived(vue.bilan);
+  const plein = $derived(b.entrepot_capacite_kg > 0 ? (b.entrepot_kg / b.entrepot_capacite_kg) * 100 : 0);
 
   /** Quantité en très court sur la tuile : « ×3 », « 850 », « 1,2k », « 12k ». */
   function court(objet: string, vrac: boolean, quantite: number): string {
@@ -72,8 +73,17 @@
       {/if}
     </h3>
     {#if grand}
-      <p class="poids" class:ba={b.entrepot_bloque} class:wa={!b.entrepot_bloque && b.entrepot_surcharge_pct > 0}>
-        {nombre(b.entrepot_kg / 1000, 1)} / {nombre(b.entrepot_capacite_kg / 1000, 1)} t
+      <!-- Le remplissage se lit sous le titre (D526). -->
+      <p class="plein">
+        <span class="fil">
+          <span
+            style:width="{Math.min(100, plein)}%"
+            style:background={b.entrepot_bloque ? '#ff6b6b' : plein > 100 ? '#ffb547' : '#43d1ff'}
+          ></span>
+        </span>
+        <span class="poids" class:ba={b.entrepot_bloque} class:wa={!b.entrepot_bloque && b.entrepot_surcharge_pct > 0}>
+          {nombre(b.entrepot_kg / 1000, 1)} / {nombre(b.entrepot_capacite_kg / 1000, 1)} t · {nombre(plein)} %
+        </span>
       </p>
     {/if}
     {#if grand && categories.length > 1}
@@ -103,7 +113,7 @@
           title={nomObjet(fiche.id)}
           onclick={() => basculer({ genre: 'objet', objet: fiche.id })}
         >
-          <Icone trace={dessin.trace} couleur={dessin.couleur} taille={30} />
+          <Icone trace={dessin.trace} couleur={dessin.couleur} taille={grand ? 42 : 30} />
           <span class="quantite">{court(fiche.id, fiche.vrac, quantite)}</span>
           <span class="nom" style:color={gen === null ? undefined : COULEURS_GENERATION[gen]}>{nomObjet(fiche.id)}</span>
         </button>
@@ -148,7 +158,16 @@
     color: #8fb0d3;
     letter-spacing: 1px;
   }
+  .plein {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .plein .fil {
+    flex: 1;
+  }
   .poids {
+    flex: none;
     font: 12px var(--mono);
     color: #9fdcff;
   }
@@ -200,8 +219,9 @@
   }
   .grand .grille {
     grid-auto-flow: row;
-    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
-    grid-auto-rows: 62px;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    grid-auto-rows: 92px;
+    gap: 6px;
     grid-template-rows: none;
     overflow: visible;
   }
@@ -232,6 +252,19 @@
     border-color: #43d1ff;
     box-shadow: inset 0 0 0 1px #43d1ff;
     filter: none;
+  }
+  .grand .quantite {
+    top: 4px;
+    right: 6px;
+    font-size: 12px;
+  }
+  .grand .nom {
+    height: 18px;
+    font-size: 11px;
+    line-height: 18px;
+  }
+  .grand .tuile {
+    padding-bottom: 18px;
   }
   .quantite {
     position: absolute;

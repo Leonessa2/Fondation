@@ -141,7 +141,15 @@
       {:else if ouvert.id === 'centrale'}
         <Centrale {vue} />
       {:else}
-        {#if ouvert.usage !== null}
+        <!-- L'état du bâtiment d'abord : c'est l'information la plus importante (D526). -->
+        <p class="usage">
+          <span class="lab">{textes.jeu.reglage.etat_batiment}</span>
+          <span class="fil">
+            <span style:width="{Math.min(100, ouvert.etat)}%" style:background={couleurEtat(ouvert.etat)}></span>
+          </span>
+          <span class="mono" style:color={couleurEtat(ouvert.etat)}>{nombre(ouvert.etat)} %</span>
+        </p>
+        {#if ouvert.usage !== null && ouvert.id !== 'entrepot'}
           <p class="usage">
             <span class="lab">{ouvert.libelleUsage}</span>
             <span class="fil">
@@ -400,8 +408,9 @@
     gap: 12px;
   }
   .usage .lab {
-    width: 110px;
+    width: 150px;
     flex: none;
+    white-space: nowrap;
   }
   .usage .fil {
     flex: 1;
