@@ -9,7 +9,8 @@
   import { RESSOURCES, SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
-  import { montre, pret, TUTO } from '../../lib/visio.svelte';
+  import { nomVille } from '../../lib/villes';
+  import { montre, pret, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Moi } from '../../types/Moi';
   import type { VueBase } from '../../types/VueBase';
@@ -67,8 +68,15 @@
   const degats = $derived(vue.etat.tutoriel >= TUTO.ACTIVER_QUAI ? vue.etat.degats_pct : 0);
 
   const titre = $derived(
-    lieu.vue === 'metropole' ? t.metropole_nom : lieu.vue === 'capitale' ? t.capitale_nom : jeu.nom,
+    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'capitale' ? t.capitale_nom : jeu.nom,
   );
+  // Sur téléphone la bande défile : on amène sous les yeux ce que l'IA encadre.
+  let bande = $state<HTMLElement | null>(null);
+  $effect(() => {
+    if (visio.file[0]?.montre === undefined) return;
+    bande?.querySelector('.encadre')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  });
+
   let sur = $state(false);
   let remise = $state(false);
   async function recommencer() {
@@ -137,7 +145,7 @@
       </div>
       {@render compte()}
     </div>
-    <ul class="bande" aria-label={t.ressources_titre}>
+    <ul class="bande" bind:this={bande} aria-label={t.ressources_titre}>
       {#each ressources as r (r.cle)}
         <li class:ba={r.alerte} class:encadre={montre(r.cle)}>
           <span style:color={RESSOURCES[r.cle].couleur}>{t.ressources[r.cle]}</span>
@@ -169,8 +177,9 @@
 
     <ul class="ressources" aria-label={t.ressources_titre}>
       {#each ressources as r (r.cle)}
-        <li>
-          <Lien vers={r.vers} classe={`jeton${r.alerte ? ' alerte' : ''}${montre(r.cle) ? ' encadre' : ''}`}>
+        <!-- Le cadre est sur la case : le bouton biseauté le couperait. -->
+        <li class:encadre={montre(r.cle)}>
+          <Lien vers={r.vers} classe={`jeton${r.alerte ? ' alerte' : ''}`}>
             <Icone trace={RESSOURCES[r.cle].trace} couleur={RESSOURCES[r.cle].couleur} taille={16} />
             <span class="lab">{t.ressources[r.cle]}</span>
             <span class="valeur">{r.valeur}</span>
@@ -178,8 +187,8 @@
         </li>
       {/each}
       {#if degats > 0}
-        <li>
-          <Lien vers={cheminBatiment('commandement')} classe={montre('degats') ? 'jeton alerte encadre' : 'jeton alerte'}>
+        <li class:encadre={montre('degats')}>
+          <Lien vers={cheminBatiment('commandement')} classe="jeton alerte">
             <span class="lab">{t.degats}</span>
             <span class="valeur">{nombre(degats)} %</span>
           </Lien>
@@ -425,5 +434,18 @@
     font: 11px var(--mono);
     color: #e8f3ff;
     white-space: nowrap;
+  }
+  /* La bande coupe ce qui dépasse : le cadre reste à l'intérieur. */
+  .bande .encadre {
+    padding: 3px 8px;
+    outline-offset: -2px;
+    background: rgba(255, 196, 20, 0.22);
+    box-shadow: none;
+    animation: encadre-bande 1.2s ease-in-out infinite;
+  }
+  @keyframes encadre-bande {
+    50% {
+      background: rgba(255, 196, 20, 0.05);
+    }
   }
 </style>

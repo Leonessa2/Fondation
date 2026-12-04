@@ -108,7 +108,6 @@
         "watt": "Watt",
         "cpu": "CPU"
       },
-      "metropole_nom": "Port-Sélène",
       "capitale_nom": "Capitale",
       "lieux": "Lieux",
       "base": "Base",
@@ -328,7 +327,17 @@
       "sellr": {
         "nom": "Sellr",
         "metier": "Rachète ton minerai, tes lingots et tes pièces.",
-        "slogan": "Nous rachetons votre minerai. Nous payons ce que notre cargo parvient à ramener."
+        "slogan": "Bien payé, bien traité, et à deux pas de chez vous."
+      },
+      "orebay": {
+        "nom": "OreBay",
+        "metier": "Rachète ton minerai.",
+        "slogan": "Votre minerai part au plus offrant. C’est nous."
+      },
+      "cashcaillou": {
+        "nom": "CashCaillou",
+        "metier": "Rachète ton minerai.",
+        "slogan": "Nous payons ce que notre cargo parvient à ramener."
       },
       "total": {
         "nom": "Total",
@@ -707,15 +716,12 @@
     },
     "metropole": {
       "retour_base": "Base",
-      "retour_rue": "Port-Sélène",
-      "surtitre": "Métropole · ouverte",
-      "nom": "Port-Sélène",
+      "surtitre": "Métropole",
       "solde": "Ton solde",
       "enseignes": "Enseignes",
       "trajet": "Trajet",
-      "trajet_immediat": "Immédiat pour l’instant",
       "entrer": "Entrer",
-      "provisoire": "Achats et ventes sont immédiats pour l’instant : le trajet en Buggy arrivera avec la carte de Teide.",
+      "provisoire": "Les achats sont immédiats pour l’instant ; les ventes partent avec le cargo de la compagnie.",
       "quartiers": {
         "marchand": {
           "nom": "Quartier marchand",
@@ -785,13 +791,17 @@
           "nom": "Ton IA",
           "role": "assistante de bord"
         },
-        "sellr": {
-          "nom": "Sellr",
+        "cashcaillou": {
+          "nom": "CashCaillou",
           "role": "rachat de minerai"
         },
         "pilote": {
-          "nom": "Pilote Sellr",
-          "role": "cargo de chargement"
+          "nom": "Le pilote",
+          "role": "cargo CashCaillou"
+        },
+        "sellr": {
+          "nom": "Sellr",
+          "role": "rachat de minerai"
         },
         "repair": {
           "nom": "Repair",
@@ -851,7 +861,8 @@
         "vide": "Vide.",
         "vider": "Vider vers l’Entrepôt",
         "statut_plein": "Stockage plein",
-        "rapide": "Barre rapide"
+        "rapide": "Barre rapide",
+        "remplit": "Les robots la remplissent…"
       },
       "objectifs": {
         "22": "Chapitre terminé : la suite du scénario arrive. En attendant, joue librement, ou reconnecte toute la base."
@@ -910,7 +921,8 @@
           {
             "code": "E3M1",
             "voix": "ia",
-            "texte": "Le Commandement est de nouveau opérationnel : je vais pouvoir investiguer."
+            "texte": "Le Commandement est de nouveau opérationnel, et me voilà à son poste d’Opérateur : j’ai 9 CPU à gérer pour faire tourner la base. Je vais pouvoir investiguer.",
+            "montre": "operateur"
           },
           {
             "code": "E3M2",
@@ -955,7 +967,7 @@
           {
             "code": "E4M2",
             "voix": "ia",
-            "texte": "La seule société du coin susceptible d’être intéressée s’appelle Sellr. On les décrit souvent comme des voleurs : ils paient à l’enlèvement de la marchandise, et au cours du marché."
+            "texte": "Mes données datent un peu… La seule Métropole que je connaisse est Val-Nadir, et elle est loin. CashCaillou y rachète du minerai. On les décrit souvent comme des voleurs : ils paient à l’enlèvement de la marchandise, et au cours du marché."
           },
           {
             "code": "E4M3",
@@ -968,8 +980,8 @@
           {
             "code": "E5M1",
             "voix": "ia",
-            "texte": "Entre chez Sellr.",
-            "attend": "compagnie:sellr"
+            "texte": "Entre chez CashCaillou.",
+            "attend": "compagnie:cashcaillou"
           },
           {
             "code": "E5M2",
@@ -986,15 +998,15 @@
         "8": [
           {
             "code": "E6M1",
-            "voix": "sellr",
+            "voix": "cashcaillou",
             "texte": "Commande bien reçue. Notre cargo est en route pour réceptionner la marchandise ; paiement au chargement."
           },
           {
             "code": "E6M2",
             "voix": "ia",
-            "texte": "Regarde juste en dessous de moi : la ligne « Sellr · en cours… », c’est le suivi de leur cargo. Chaque vaisseau attendu s’affichera là.",
+            "texte": "Regarde juste en dessous de moi : la ligne « CashCaillou · en cours… », c’est le suivi de leur cargo. Chaque vaisseau attendu s’affichera là.",
             "montre": "cargos",
-            "tel": "Regarde la ligne « Sellr · en cours… », juste sous mon message : c’est le suivi de leur cargo. Chaque vaisseau attendu s’affichera là."
+            "tel": "Regarde la ligne « CashCaillou · en cours… », juste sous mon message : c’est le suivi de leur cargo. Chaque vaisseau attendu s’affichera là."
           },
           {
             "code": "E7M1",
@@ -1007,7 +1019,7 @@
           {
             "code": "E7M2",
             "voix": "ia",
-            "texte": "La ligne qui pulse, c’est notre commande à Sellr."
+            "texte": "La ligne qui pulse, c’est notre commande à CashCaillou."
           },
           {
             "code": "E7M3",
@@ -1072,7 +1084,7 @@
             "voix": "ia",
             "texte": "Clique sur BASE, tout à gauche, pour revenir à l’avant-poste.",
             "attend": "base",
-            "tel": "Reviens à l’avant-poste : touche Port-Sélène, puis Base, en haut de l’écran."
+            "tel": "Reviens à l’avant-poste : touche Val-Nadir, puis Base, en haut de l’écran."
           },
           {
             "code": "E9M4",
@@ -1157,11 +1169,31 @@
           {
             "code": "E14M1",
             "voix": "ia",
-            "texte": "Ça tombe bien : la partie d’Entrepôt qu’on a d’utilisable est pleine. Vends-la à ces escrocs de Sellr.",
-            "attend": "compagnie:sellr"
+            "texte": "Ça tombe bien : la partie d’Entrepôt qu’on a d’utilisable est pleine. Et j’ai fini d’actualiser mes données : une Métropole s’est construite depuis, Port-Sélène. Le même service que Val-Nadir, mais beaucoup plus près !"
           },
           {
             "code": "E14M2",
+            "voix": "ia",
+            "texte": "Laisse ta souris deux secondes sur MÉTRO, à gauche, sans cliquer : les trois Métropoles s’affichent.",
+            "attend": "villes",
+            "tel": "Touche la flèche, à côté de MÉTRO, en haut de l’écran : les trois Métropoles s’affichent."
+          },
+          {
+            "code": "E14M3",
+            "voix": "ia",
+            "texte": "Chaque Métropole a un petit cœur, en haut à droite de sa case : il choisit celle qui s’ouvre d’un simple clic sur MÉTRO. Clique sur le cœur de Port-Sélène.",
+            "attend": "favori",
+            "tel": "Chaque Métropole a un petit cœur, en haut à droite de sa case : il choisit celle qui s’ouvre quand tu touches MÉTRO. Touche le cœur de Port-Sélène."
+          },
+          {
+            "code": "E14M4",
+            "voix": "ia",
+            "texte": "Voilà, c’est ton raccourci. Clique sur MÉTRO, puis entre chez Sellr.",
+            "attend": "compagnie:sellr",
+            "tel": "Voilà, c’est ton raccourci. Touche MÉTRO, puis entre chez Sellr."
+          },
+          {
+            "code": "E14M5",
             "voix": "ia",
             "texte": "Ouvre l’offre Minerai brut et vends."
           }
@@ -1170,28 +1202,33 @@
           {
             "code": "E15M1",
             "voix": "sellr",
-            "texte": "Commande bien reçue. Notre cargo repart vers votre base ; paiement au chargement, comme d’habitude."
+            "texte": "Sellr Port-Sélène, bonjour {pseudo} ! Quel plaisir de voir cet avant-poste revivre : on est presque voisins. Notre cargo décolle à l’instant."
           },
           {
             "code": "E15M2",
-            "voix": "ia",
-            "texte": "En attendant leur cargo : il faut qu’on réhabilite petit à petit chaque partie des bâtiments. Commençons par la Foreuse."
+            "voix": "sellr",
+            "texte": "Et pour fêter notre première affaire, la course est pour nous : {course2} TX qui restent dans votre poche. Si le cœur vous en dit, passez signer un contrat chez nous : vous serez toujours bien reçus."
           },
           {
             "code": "E15M3",
+            "voix": "ia",
+            "texte": "Voilà des gens bien élevés ! Leur contrat, on l’étudiera quand la base tiendra debout. En attendant leur cargo, il faut réhabiliter petit à petit chaque partie des bâtiments. Commençons par la Foreuse."
+          },
+          {
+            "code": "E15M4",
             "voix": "ia",
             "texte": "Reviens à l’avant-poste : clique sur BASE, tout à gauche.",
             "attend": "base",
             "tel": "Reviens à l’avant-poste : touche Port-Sélène, puis Base, en haut de l’écran."
           },
           {
-            "code": "E15M4",
+            "code": "E15M5",
             "voix": "ia",
             "texte": "Ouvre la Foreuse.",
             "attend": "batiment:foreuse"
           },
           {
-            "code": "E15M5",
+            "code": "E15M6",
             "voix": "ia",
             "texte": "Clique sur Retaper, en bas à droite de sa bannière, puis valide. Le détail s’affiche ici, comme toujours.",
             "tel": "Touche Retaper, puis valide. Le détail s’affiche ici, comme toujours."
@@ -1201,7 +1238,7 @@
           {
             "code": "E16M1",
             "voix": "ia",
-            "texte": "Sellr a chargé le minerai : {net2} TX crédités ce coup-ci. J’ai calculé : nous allons avoir besoin d’allouer plus de puissance à nos infrastructures.",
+            "texte": "Sellr a chargé le minerai sans discuter : {net2} TX crédités, course offerte. J’ai calculé : nous allons avoir besoin d’allouer plus de puissance à nos infrastructures.",
             "montre": "tx"
           },
           {
@@ -1299,6 +1336,33 @@
       "quantite": "Quantité",
       "moins": "Un de moins",
       "plus": "Un de plus"
+    },
+    "villes": {
+      "port_selene": {
+        "nom": "Port-Sélène",
+        "sous": "La plus proche"
+      },
+      "hautbourg": {
+        "nom": "Hautbourg",
+        "sous": "Sur les hauteurs"
+      },
+      "val_nadir": {
+        "nom": "Val-Nadir",
+        "sous": "La plus éloignée"
+      }
+    },
+    "villes_liste": {
+      "titre": "Métropoles",
+      "ouvrir": "Voir les Métropoles",
+      "cours": "{compagnie} · {prix} TX/kg",
+      "trajet": "Trajet : {temps}",
+      "favorite": "Ouvrir {nom} d’un clic sur MÉTRO",
+      "favorite_aide": "La Métropole au cœur plein s’ouvre d’un clic sur MÉTRO."
+    },
+    "operateur": {
+      "titre": "Opérateur",
+      "ia": "IA",
+      "gestion": "{pris} occupés · {libres} libres"
     }
   },
   "introuvable": {

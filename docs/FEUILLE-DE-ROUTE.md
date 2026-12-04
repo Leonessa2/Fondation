@@ -73,7 +73,8 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [x] Cartes v3, six autres planètes : couleurs comparées, un Essaim par race, une structure par planète (D260 à D271)
 - [x] Cartes v3 : Jademe (planète verte, prairies et oasis) et Naesepe (soufre et acide), aperçus complets
 - [x] Cartes v3 : Méride (magma), Thalys (cristaux), Veyra (sel / crépuscule / nuit), Ossane (lune grise), aperçus complets
-- [ ] Cartes v3 des six planètes : avis de Jonathan, puis tuiles K42 et planches d'atelier (après go)
+- [x] Cartes v3 des six planètes : tuiles K42 (sans marée) et planches d'atelier publiées (D274)
+- [ ] Cartes v3 des six planètes : tuiles K42 avec marée
 - [~] Celean v3 : aperçu complet fait (D214, D217) ; tuiles K42 et planche d'atelier publiées et validées le 03/12 (D219)
 - [~] Aliare v3 : nouvelle planète (graine 4112) et aperçu complet faits (D215, D216) ; tuiles K42 et planche d'atelier publiées et validées le 03/12 (D219)
 - [x] En-tête façon navigateur, Favoris, notifications minimalistes, BlackMarket en annuaire (D101 à D105, v3.27–3.29)

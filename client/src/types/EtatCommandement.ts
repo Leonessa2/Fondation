@@ -2,6 +2,10 @@
 
 export type EtatCommandement = { 
 /**
+ * Vrai quand l'IA du joueur est installée : elle est l'Opérateur de la base (D539).
+ */
+ia: boolean, 
+/**
  * Personnel en place : 0 = humain, 1 à 5 = androïde de cette génération.
  */
 personnel: Array<number>, 

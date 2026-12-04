@@ -121,5 +121,6 @@ export const SIGNES = {
   cadenas: 'M6 11h12v9H6z M9 11V8a3 3 0 016 0v3',
   radio: 'M4 9v6 M8 6v12 M12 3v18 M16 7v10 M20 10v4',
   moins: 'M5 12h14',
+  coeur: 'M12 20C7 16.5 3 13 3 8.8A4.8 4.8 0 0112 6.5a4.8 4.8 0 019 2.3C21 13 17 16.5 12 20z',
   hexagone: 'M12 2l9 5v10l-9 5-9-5V7z',
 };

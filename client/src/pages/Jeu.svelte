@@ -8,6 +8,7 @@
   import { IMAGES } from '../lib/images';
   import { selectionner, ui } from '../lib/interface.svelte';
   import { nombre } from '../lib/format';
+  import { villeOuverte, villeProche } from '../lib/villes';
   import {
     attente,
     batimentCache,
@@ -57,22 +58,26 @@
       if (etape < TUTO.OUVRIR_RADIO || (visio.etape === null && etape === TUTO.OUVRIR_RADIO)) ui.radio = false;
       // Page rechargée pendant que l'IA montre le Canal Radio : il est ouvert.
       if (visio.etape === null && etape === TUTO.FERMER_RADIO) ui.radio = true;
-      // Le pilote de Sellr détaille sa facture : celle du minerai trouvé à l'arrivée.
+      // Le pilote détaille sa facture : celle du minerai trouvé à l'arrivée, vendu à la Métropole
+      // la plus éloignée.
       const d = jeu.catalogue!;
+      const loin = d.metropole.ville[d.metropole.ville.length - 1];
+      const cours = (compagnie: string) =>
+        d.metropole.article.find((a) => a.objet === 'minerai_brut' && a.compagnie === compagnie)?.vente ?? 0;
       const quantite = d.depart.arrivee.entrepot.minerai_brut ?? 0;
-      const prix = d.metropole.article.find((a) => a.objet === 'minerai_brut')?.vente ?? 0;
       const r = d.metropole.regles;
-      const annonce = Math.floor(quantite * prix + 1e-9);
+      const annonce = Math.floor(quantite * cours(loin.acheteur) + 1e-9);
       const brut = annonce - Math.floor((annonce * (r.decote_qualite_pct + r.baisse_cours_pct)) / 100);
       const taxe = Math.floor((brut * r.taxe_pct) / 100);
-      const course = Math.min(r.course_tx, brut - taxe);
-      // La deuxième vente : le minerai que l'IA finit de répertorier, au cours du jour cette fois.
+      const course = Math.min(loin.course_tx, brut - taxe);
+      // La deuxième vente, à la Métropole la plus proche : la compagnie offre la course.
       const quantite2 = d.depart.arrivee.revente_minerai;
-      const brut2 = Math.floor(quantite2 * prix + 1e-9);
+      const brut2 = Math.floor(quantite2 * cours(villeProche().acheteur) + 1e-9);
       const taxe2 = Math.floor((brut2 * r.taxe_pct) / 100);
       suivreTutoriel(etape, {
         quantite2: nombre(quantite2),
-        net2: nombre(brut2 - taxe2 - Math.min(r.course_tx, brut2 - taxe2)),
+        net2: nombre(brut2 - taxe2),
+        course2: nombre(villeProche().course_tx),
         pseudo: moi.pseudo,
         quantite: nombre(quantite),
         brut: nombre(brut),
@@ -89,11 +94,14 @@
   // de l'avant-poste, ni bâtiment débranché ; la Métropole et la Capitale viennent à leur heure.
   const lieu = $derived.by((): Lieu => {
     const vue = jeu.vue;
-    if (vue === null || vue.etat.tutoriel >= TUTO.LIBRE) return demande;
+    if (vue === null) return demande;
     const etape = vue.etat.tutoriel;
+    if (demande.vue === 'metropole' && etape >= TUTO.OUVRIR_METROPOLE) {
+      return { ...demande, ville: villeOuverte(vue, demande.ville, demande.compagnie).id };
+    }
+    if (etape >= TUTO.LIBRE) return demande;
     const repli: Lieu = { vue: 'composant', batiment: 'commandement' };
-    if (demande.vue === 'capitale') return repli;
-    if (demande.vue === 'metropole') return etape >= TUTO.OUVRIR_METROPOLE ? demande : repli;
+    if (demande.vue !== 'composant') return repli;
     const connu = vue.batiments.some((b) => b.id === demande.batiment && b.connecte);
     return connu && demande.batiment !== batimentCache(etape) ? demande : repli;
   });
@@ -138,6 +146,8 @@
       (geste === 'base' && lieu.vue === 'composant') ||
       (geste === 'metropole' && lieu.vue === 'metropole') ||
       (geste === 'offre' && ui.offre !== null) ||
+      (geste === 'villes' && ui.villes) ||
+      (geste === 'favori' && jeu.vue?.etat.metropole === villeProche().id) ||
       (geste === 'puissance' && selection?.genre === 'puissance') ||
       (geste === 'hexatag' && selection?.genre === 'objet' && selection.objet === 'hexatag') ||
       (lieu.vue === 'composant' && geste === `batiment:${lieu.batiment}`) ||
@@ -164,6 +174,7 @@
     untrack(() => {
       if (ui.selection !== null && ui.selection.genre !== 'objet') selectionner(null);
       ui.offre = null;
+      ui.villes = false;
     });
   });
 </script>
@@ -203,7 +214,7 @@
             <Composant {vue} batiment={lieu.batiment} />
           {/if}
         {:else if lieu.vue === 'metropole'}
-          <Metropole {vue} compagnie={lieu.compagnie} />
+          <Metropole {vue} ville={villeOuverte(vue, lieu.ville, lieu.compagnie)} compagnie={lieu.compagnie} />
         {:else}
           <Capitale />
         {/if}

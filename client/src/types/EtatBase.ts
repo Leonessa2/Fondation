@@ -29,6 +29,10 @@ tutoriel: number,
  */
 commandes: Array<Commande>, 
 /**
+ * La Métropole favorite : celle qui s'ouvre d'un clic (D539).
+ */
+metropole: string, 
+/**
  * Dégâts généraux de la base, en % (D531) : végétation, corrosion, passage de l'Essaim.
  * Repair et l'équipe de maintenance les réparent ; à part de l'état de chaque bâtiment.
  */

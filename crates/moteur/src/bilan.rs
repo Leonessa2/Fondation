@@ -117,13 +117,21 @@ pub fn consommation_batiment_mw(d: &Donnees, id: IdBatiment, niveau: u32) -> f64
     }
 }
 
-/// CPU donné par le personnel du Commandement.
+/// CPU donné par l'Opérateur (l'IA du joueur) et le personnel du Commandement.
 pub fn cpu_total(d: &Donnees, etat: &EtatBase) -> u32 {
-    etat.commandement
+    let regles = &d.production.commandement;
+    let ia = if etat.commandement.ia {
+        regles.ia_cpu
+    } else {
+        0
+    };
+    let personnel: u32 = etat
+        .commandement
         .personnel
         .iter()
-        .map(|&g| d.production.commandement.cpu(g))
-        .sum()
+        .map(|&g| regles.cpu(g))
+        .sum();
+    ia + personnel
 }
 
 /// CPU occupé par les bâtiments (tous sauf le Commandement).

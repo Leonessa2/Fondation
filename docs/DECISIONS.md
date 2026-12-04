@@ -1392,6 +1392,40 @@ contre une taxe. Règles de Jonathan : première ligne toujours depuis une Métr
 jusqu'à être moins rentables que le transport par soi-même). Détail dans BIBLE §12.2 bis ; points à chiffrer : QUESTIONS Q-LIG1 à Q-LIG8
 (choix provisoires). Pas encore dans les maquettes ni le code : à planifier (tracé sur les cartes, règles chiffrées par le Gameplay, écran de la
 Capitale, puis le Code après J3).
+Premier tracé sur Teide (04/12, 15 h 20, règle Q-LIG1 provisoire) : 24 lignes, 16 800 u en tout ; Métropole 1 : 7 Superviseurs + la Capitale,
+Métropole 2 : 4, Métropole 3 : 12 ; détour par la ligne par rapport à la route directe : ×1,12 en médiane, ×1,79 au pire ; ligne la plus longue
+1 281 u. Aperçu : maquettes/cartes_concepts/v3/lignes_teide_apercu1.jpg (+ .json) ; outil : maquettes/outils/carte/v3/lignes.py.
+**Réseau d'un seul tenant (demande de Jonathan, 15 h 20)** : les réseaux des trois Métropoles doivent être reliés entre eux, pour qu'un joueur
+puisse envoyer sa marchandise vers la Métropole de son choix et profiter des cours différents de chaque Sellr. Jonctions « au plus proche »
+(jamais Métropole–Métropole) : sur Teide, Superviseur 2 ↔ 17 (M1–M3, 919 u ; 2 ↔ 19 ferait 941 u) et 20 ↔ 6 (M1–M2, 1 012 u) ; la 3e possible,
+24 ↔ 21 (M2–M3, 1 348 u), n'est pas retenue (provisoire, Q-LIG9). Aperçu : lignes_teide_apercu2.jpg ; outil : lignes_jonction.py.
+**Pas de branche morte (demande de Jonathan, 15 h 26 : sinon personne ne financerait la branche)** : chaque Superviseur en bout de ligne est
+raccroché au point le plus proche qui n'est pas sur son propre chemin vers sa Métropole ; on recommence jusqu'à ce qu'il n'en reste aucun. Sur Teide :
+8 raccords (7 900 u), dont la 3e jonction M2–M3 (24 ↔ 21) ; réseau final 34 lignes, 26 600 u ; chaque Superviseur est sur une boucle (aucune
+ligne dont la coupure isolerait une partie du réseau). Aperçu : lignes_teide_apercu3.jpg ; outil : lignes_boucles.py.
+**Retouches de Jonathan (15 h 33)** : **aucune ligne dans le mucus** de l'Essaim (masque : mucus_masque.py) ; 13 → 18 au lieu de Capitale → 18 ;
+jonctions 2 ↔ 19 (au lieu de 2 ↔ 17), 9 ↔ 3 et 18 ↔ 16 ; 20 ↔ 6 gardée. Les raccords « pas de branche morte » sont recalculés ensuite : 4 ↔ 2,
+10 ↔ 17, 24 ↔ 21, 23 ↔ 1 (par-delà le bord, au lieu de 23 → 8 qui traversait le coin infesté). Réseau : 32 lignes, 28 600 u, tout en boucles,
+rien dans le mucus. Aperçu : lignes_teide_apercu4.jpg (+ .json) ; outil : lignes_v4.py (les numéros restent ceux de l'aperçu 1).
+**15 h 37** : ligne M1 → 2 supprimée, 2 branché sur M2 (3 029 u, par le sud et par-delà le bord, hors du mucus) ; raccords inchangés.
+Réseau : 32 lignes, 31 300 u, tout en boucles. Aperçu : lignes_teide_apercu5.jpg ; outil : lignes_v5.py.
+**15 h 39 (remplace 15 h 37)** : M1 → 2 remis ; 4 ↔ M2 ajouté (2 642 u, par le sud et par-delà le bord). Le raccord 2 ↔ 4 disparaît (plus besoin).
+Réseau : 32 lignes, 30 600 u, tout en boucles, rien dans le mucus. Aperçu : lignes_teide_apercu6.jpg (+ .json) ; outil : lignes_v6.py.
+**Critique demandée par Jonathan (15 h 41) — variante A proposée, pas encore validée** : 18 ↔ 16 (2 215 u) ne sert à aucun trajet utile
+(seulement à boucler) → remplacé par 18 ↔ 12 (917 u) ; ajout M3 ↔ 24 (1 364 u), qui rend inutile le raccord 24 ↔ 21. Effet : M2–M3 par le
+réseau ×1,51 → ×1,16 la route directe ; envoi vers une autre Métropole que la sienne : ×1,36 → ×1,26 en médiane ; total 30 600 → 29 300 u.
+Aperçu : lignes_teide_apercu7_variante.jpg ; outils : lignes_v7.py, lignes_mesure.py, lignes_critique.py.
+**Simulation « plus de Superviseurs » (question de Jonathan, 16 h 10)** : avec 29, 35 ou 47 Superviseurs au lieu de 23, la règle « au plus
+proche » fait plus de zigzags : détour médian ×1,09 → ×1,19–1,26, et des trajets jusqu'à ×4 ; le réseau s'allonge (26 800 → 34 800 u). Ajouter
+des Superviseurs ne rend donc pas les trajets plus directs. Le vrai levier est la **vitesse du train** : une ligne suit la route au sol, elle
+ne peut jamais être plus courte ; mais avec un train 3 fois plus rapide qu'un véhicule, le convoyage est plus rapide que d'y aller soi-même pour
+73 % des bases (59 % à ×2, 77 % à ×4) — les autres sont tout près de leur Métropole. Choix provisoire Q-LIG11. Outils : lignes_simu_superviseurs.py,
+lignes_vitesse.py.
+**Validé par Jonathan (16 h 17)** : **variante A** pour Teide et **train ×2** la vitesse d'un véhicule terrestre (convoyage plus rapide que
+
+**Autres planètes (règle automatique, lignes_auto.py)** : arbre « au plus proche » depuis les 3 Métropoles ; pour chaque paire de Métropoles, la jonction (≤ 3 000 u, jamais Métropole–Métropole) qui rend le trajet le plus direct ; raccords contre les branches mortes ; puis on retire les lignes en trop tant que tout reste relié, sans branche morte, et chaque trajet Métropole–Métropole ≤ 1,25 × le direct. Aliare : 36 lignes, 33 800 u. Celean : 31 lignes, 28 500 u. Aperçus en attente de validation.
+d'y aller soi-même pour environ 6 bases sur 10). Réseau de Teide ajouté au paquet du jeu : cartes-jeu/teide/lignes.json (+ section « lignes »
+dans carte.json). Ensuite : même travail pour Aliare et Celean.
 
 **D300 · 03/12/2026 · Cahier des charges des bâtiments de Jonathan transformé en fiches chiffrées** (docs/GAMEPLAY-BATIMENTS.md →
 BIBLE §5.4 et §8.7). Toutes les valeurs sont des **premières propositions** : on les règle au banc d'essai, puis en jeu.
@@ -1862,3 +1896,20 @@ répertoriés. **Centrale** — le joueur découvre la Salle des machines à l'�
 **puissance générale** dans le visiophone, ceux du groupe Combustible l'**ordre de priorité** ; ces deux menus n'ont pas de lien vers la
 Métropole. Choix provisoire : pendant la prise en main, la charge se règle librement au-dessus de l'actuelle, jusqu'à 100 %.
 Chiffre : `donnees/production.toml`, `places_niveau_0`.
+
+**D539 · 04/12/2026 · Trois Métropoles, Métropole favorite, IA Opératrice à 9 CPU** (demande de Jonathan) :
+**Métropoles** — chacune a sa **compagnie d'achat de minerai**, son **cours**, son **trajet** et le prix de sa course. La première vente se
+fait à la **plus éloignée** (la seule que l'IA connaisse), pour ne pas gâcher la relation avec Sellr ; la deuxième à la **plus proche**,
+que l'IA découvre en actualisant ses données. Sellr y est amical, **offre la course** et invite à prendre un contrat (pas encore codé).
+**Liste des Métropoles** — souris posée 1 s sur MÉTRO (flèche sur téléphone) ; un **cœur** en haut à droite de chaque case choisit celle
+qui s'ouvre d'un clic. **Opérateur** — le Commandement montre l'IA et ses **9 CPU** ; elle n'occupe plus de place du personnel. Les bases
+existantes sont converties d'elles-mêmes. **Foreuse** — son stockage se remplit à l'écran et n'est plein qu'à l'alerte. **Cadres jaunes** —
+ils étaient coupés par la forme des boutons du haut sur PC : corrigé (Watt, TX, Dégâts). **Objets non répertoriés** — image de bruit qui
+saute, à la place du trait de scan (remplace D538). Provisoire (Q-K12) : noms, cours et trajets ; les autres enseignes sont partout.
+Chiffres : `donnees/metropole.toml` `[[ville]]`, `donnees/production.toml` `ia_cpu`.
+
+**D274 · 04/12/2026 · Six planches d'atelier publiées au fur et à mesure (go de Jonathan, 8 h 05 puis 9 h 50)** : « Carte de Jademe v3 »,
+Naesepe, Méride, Thalys, Veyra, Ossane, dans l'atelier « Vue Planète », sous Celean (x = 6 080 ; y = 3 240 à 8 640). Zoom K42 net sans la marée
+(4 saisons). Pour ces six planètes, les tuiles K42 sont **regroupées par 4** (grille 4 × 2, 2 400 × 3 000 px) : 40 images envoyées par planète
+au lieu de 136, même rendu à l'écran. Modèle : atelier/CartePlanete6.tpl.dc.html (CartePlaneteV3 avec la grille lue dans les adresses),
+build7.py, assets6.py (adresses retrouvées par empreinte), canevas6.py, tuiles_42.py. Les tuiles K42 avec marée restent à faire.

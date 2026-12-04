@@ -44,3 +44,14 @@ Thalys, Veyra et Ossane rendues à partir de l'état sauvegardé (sans recalcul 
 maquettes/cartes_concepts/v3/ (`<planète>_v3_planche.jpg` d'abord, `_saisons.html`, carte 4800, coin infesté, mucus K421 / K4210, saisons de près,
 images de base dans tuiles/). **Prochaine étape** : avis de Jonathan planète par planète ; ensuite, après son go, tuiles K42 et planches d'atelier
 (comme Aliare et Celean, voir REPRISE-CARTES-V3.md §4–5). Méride 201 départs : validé (D273). Ossane ×3,9 : seulement autour d'une ruche au printemps, rien à corriger (D273).
+
+## Le 04/12/2026 (après-midi) — planches d'atelier (D274)
+Publiées dans l'atelier (https://claude.ai/artifact/9WTvV1yBPJkXZjSCKeQRRT), sous Celean : Jademe (8 h 45), Naesepe (12 h 07), Méride (13 h 17),
+Thalys (14 h 36), Veyra (15 h 46) ; Ossane en cours. Copies : maquettes/atelier/project/Carte<Planète>V3.dc.html ; tuiles K42 sur le PC :
+cartes_concepts/v3/tuiles/<planète>_k42_<saison>_0.zip ; adresses : outils/carte/v3/atelier/assets_<planète>_v3.json et ids_<planète>.txt.
+**Marche à suivre pour une planète** (espace en ligne) : `PLANET=<p> python3 tiles5.py 0,1 …` et `… 2,3 …` (ou `sh tuiles6.sh _0`), puis
+`sh prep_up.sh <p>` (regroupe et prépare l'envoi), upload_asset par 10, noter « adresse empreinte » dans atelier/up_<p>.txt, `python3 assets6.py <p>
+atelier/up_<p>.txt`, `PLANET=<p> python3 build7.py`, `python3 canevas6.py <canvas.json en ligne> <sortie> <p>`, publish_files (mode patch,
+la planche + canvas.json), puis `python3 pc_atelier.py <p>` pour la copie sur le PC.
+**À vérifier à l'écran par Jonathan** : les six planches (saisons, marée, départs, zoom K42), PC et mobile.
+**Reste** : tuiles K42 avec marée (×6, ~1 h 30 chacune) ; Vue Planète sur les cartes v3 (autre chantier).

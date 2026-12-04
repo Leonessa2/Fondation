@@ -4,6 +4,7 @@
   // réplique s'affiche dessous, avec son numéro (« E1M3 »). Il montre aussi le détail de ce que
   // le joueur examine (son Hexatag, une offre de rachat) et, dessous, les cargos en route (D529).
   import { agir, enStock, fiche, jeu, nomObjet } from '../../lib/base.svelte';
+  import { enseigneDe } from '../../lib/enseignes';
   import { nombre, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -36,9 +37,15 @@
   const article = $derived(
     ui.offre === null
       ? null
-      : (jeu.catalogue!.metropole.article.find((a) => a.objet === ui.offre && a.vente != null) ?? null),
+      : (jeu.catalogue!.metropole.article.find(
+          (a) => a.objet === ui.offre && a.compagnie === ui.acheteur && a.vente != null,
+        ) ?? null),
   );
   const regles = $derived(jeu.catalogue!.metropole.regles);
+  /** La Métropole de la compagnie : son trajet et le prix de sa course. */
+  const ville = $derived(
+    jeu.catalogue!.metropole.ville.find((v) => v.acheteur === article?.compagnie) ?? jeu.catalogue!.metropole.ville[0],
+  );
   const stock = $derived(article === null ? 0 : Math.floor(enStock(article.objet) + 1e-9));
   const vrac = $derived(article !== null && (fiche(article.objet)?.vrac ?? false));
   const pas = $derived(vrac ? 100 : 1);
@@ -52,9 +59,9 @@
   const quantite = $derived(verrou || saisie === null ? stock : Math.max(0, Math.min(stock, Math.floor(saisie))));
   const brut = $derived(Math.floor(quantite * (article?.vente ?? 0) + 1e-9));
   const taxe = $derived(Math.floor((brut * regles.taxe_pct) / 100));
-  const course = $derived(Math.min(regles.course_tx, brut - taxe));
+  const course = $derived(Math.min(ville.course_tx, brut - taxe));
   const net = $derived(brut - taxe - course);
-  const delai = $derived(etape < TUTO.FINI ? regles.delai_tutoriel_s : regles.delai_s);
+  const delai = $derived(etape < TUTO.FINI ? ville.delai_tutoriel_s : ville.delai_s);
 
   // --- L'offre de Repair : combien de points de dégâts faire réparer --------------------------
   const repair = $derived(jeu.catalogue!.metropole.repair);
@@ -98,7 +105,7 @@
   async function vendre() {
     if (article === null) return;
     // Pas de message de réussite : la commande s'inscrit d'elle-même dans le Canal Radio.
-    const ok = await agir({ type: 'vendre', objet: article.objet, quantite });
+    const ok = await agir({ type: 'vendre', objet: article.objet, quantite, compagnie: article.compagnie });
     if (ok) ui.offre = null;
   }
   function nomCompagnie(id: string): string {
@@ -126,13 +133,16 @@
       <div class="ecran">
         {#if replique}
           {#key replique.code}
-          <div class="visage glitch {replique.voix}">
-            {#if replique.voix === 'ia'}
+          {#if replique.voix === 'ia'}
+            <div class="visage glitch ia">
               <span class="coeur"><Icone trace={SIGNES.hexagone} taille={compact ? 22 : 44} /></span>
-            {:else}
-              <span class="logo">{replique.voix === 'repair' ? 'RE' : 'SE'}</span>
-            {/if}
-          </div>
+            </div>
+          {:else}
+            {@const enseigne = enseigneDe(replique.voix === 'pilote' ? 'cashcaillou' : replique.voix)}
+            <div class="visage glitch societe" style:--fond={enseigne.fond} style:--encre={enseigne.encre}>
+              <span class="logo">{enseigne.sigle}</span>
+            </div>
+          {/if}
           {/key}
           <span class="parasites" aria-hidden="true"></span>
           <p class="qui">
@@ -300,12 +310,12 @@
       <!-- Les cargos en route, avec leur décompte : les notifications du visiophone. -->
       <ul class="cargos" aria-label={t.cargos}>
         {#each cargos as c (c.depart + c.objet)}
+          {@const enseigne = enseigneDe(c.compagnie)}
           <li class:clignote={montre('cargos')}>
+            <span class="pastille-se" style:background={enseigne.fond} style:color={enseigne.encre}>{enseigne.sigle}</span>
             {#if c.compagnie === 'repair'}
-              <span class="pastille-se re">RE</span>
               <span class="quoi">{t.cargo_repair}</span>
             {:else}
-              <span class="pastille-se">SE</span>
               <span class="quoi">
                 {remplir(t.cargo, { compagnie: nomCompagnie(c.compagnie), objet: nomObjet(c.objet) })}
               </span>
@@ -424,26 +434,11 @@
       opacity: 0.7;
     }
   }
-  .visage.sellr {
+  .visage.societe {
     border-radius: 0;
-    background: #ffc414;
-    color: #0b0b0b;
-    box-shadow: 0 0 30px rgba(255, 196, 20, 0.35);
-  }
-  .visage.pilote {
-    border-radius: 0;
-    background: #ffc414;
-    color: #0b0b0b;
-    box-shadow: 0 0 30px rgba(255, 196, 20, 0.35);
-  }
-  .visage.repair {
-    border-radius: 0;
-    background: #ff7a2f;
-    color: #0b0b0b;
-    box-shadow: 0 0 30px rgba(255, 122, 47, 0.35);
-  }
-  .pastille-se.re {
-    background: #ff7a2f;
+    background: var(--fond);
+    color: var(--encre);
+    box-shadow: 0 0 30px color-mix(in srgb, var(--fond) 35%, transparent);
   }
   .logo {
     font: 800 34px var(--titre);
@@ -790,8 +785,6 @@
     place-items: center;
     width: 26px;
     height: 26px;
-    background: #ffc414;
-    color: #0b0b0b;
     font: 800 11px var(--titre);
   }
   .quoi {

@@ -20,6 +20,7 @@
   import Hangar from './Hangar.svelte';
   import Inventaire from './Inventaire.svelte';
   import Maintenance from './Maintenance.svelte';
+  import Operateur from './Operateur.svelte';
   import Reglage from './Reglage.svelte';
   import Resume from './Resume.svelte';
   import Travaux from './Travaux.svelte';
@@ -189,6 +190,7 @@
             <span class="mono">{nombre(ouvert.usage)} %</span>
           </p>
         {/if}
+        {#if ouvert.id === 'commandement'}<Operateur {vue} />{/if}
         <Cases {vue} batiment={ouvert.id} />
         {#if ouvert.id === 'commandement'}<Maintenance {vue} />{/if}
         {#if ouvert.id === 'spatioport'}<Hangar {vue} />{/if}

@@ -193,7 +193,7 @@ La cadence est retirée (D137, D138), **sauf la charge et le surcadençage de la
 Un joueur n'a **que le bâtiment de sa ligue** (D309) ; s'il change de ligue, l'ancien bâtiment s'éteint (niveau gardé, réactivé s'il revient).
 
 #### 5.4.3 Fiches
-**Commandement** — cœur de la base. Ses emplacements **personnel** reçoivent humains et androïdes, qui donnent le **CPU** :
+**Commandement** — cœur de la base. Son **Opérateur** est l'IA du joueur : elle gère **9 CPU** à elle seule (D539). Ses emplacements **personnel** reçoivent humains et androïdes, qui donnent le **CPU** :
 humain 3 CPU (+ ses compétences), androïde Gen I 2 · II 4 · III 6 · IV 9 · V 12 CPU. Ses **baies de calcul** (D307) donnent le **GPU**
 des robots : baie Gen I 4 · II 8 · III 12 · IV 16 · V 24 GPU, chacune consomme 5 MW. Exemple : niv 9 → 5 places de personnel, 1 baie.
 
@@ -360,7 +360,7 @@ un plan indique type, niveau, outils requis, produit fabriqué et ingrédients n
 
 ### 8.5 Livraisons et délais ✅
 Toute commande ou vente impliquant la Métropole a un **délai de transport** simulé
-(chargement, trajet, déchargement), visible dans le suivi et sur la carte.
+(chargement, trajet, déchargement), visible dans le suivi et sur la carte. Il dépend de la Métropole choisie (D539).
 
 ### 8.6 Sécurité des échanges ✅ (règle technique)
 Chaque achat est **tout ou rien** : débit, crédit, stock et livraison sont validés ensemble.
@@ -439,7 +439,9 @@ les types. Toutes les compagnies existent sur chaque planète (sous des noms dif
 | Ligue (Chambre de Commerce) | adhésion Raider / Trader / Worker / Support |
 | Total | vente de carburant + abonnement (plein automatique) |
 | Coop Minière | robots miniers (ROBX) |
-| Sellr | rachat du minerai des joueurs |
+| Sellr (Port-Sélène, la Métropole la plus proche) | rachat du minerai, des lingots et des pièces des joueurs · 0,50 TX/kg de minerai brut · trajet 1 min 30 (D539, PROVISOIRE) |
+| OreBay (Hautbourg) | rachat du minerai · 0,52 TX/kg · trajet 5 min (D539, PROVISOIRE) |
+| CashCaillou (Val-Nadir, la Métropole la plus éloignée) | rachat du minerai · 0,55 TX/kg · trajet 8 min (D539, PROVISOIRE) |
 | Agency | livre les premiers bâtiments du joueur |
 | Comptoir | équipements à prix fixe entre joueurs |
 | Centre de recyclage | rachat d'occasion |

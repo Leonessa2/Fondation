@@ -6,9 +6,12 @@
   import { SIGNES, VUES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
-  import { batimentVise, metropoleVisee, montre, pret, TUTO } from '../../lib/visio.svelte';
+  import { ui } from '../../lib/interface.svelte';
+  import { nomVille, villesConnues } from '../../lib/villes';
+  import { attente, batimentVise, choixVille, metropoleVisee, montre, pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import Villes from './Villes.svelte';
 
   let { lieu, vue }: { lieu: Lieu; vue: VueBase } = $props();
 
@@ -18,7 +21,29 @@
   const viseBase = $derived(
     lieu.vue !== 'composant' && ((pret() && batimentVise(etape) !== null) || montre('base')),
   );
-  const viseMetro = $derived(lieu.vue !== 'metropole' && metropoleVisee(etape) && pret());
+  const ailleurs = $derived(
+    lieu.vue !== 'metropole' || (etape === TUTO.REVENDRE && lieu.ville !== vue.etat.metropole),
+  );
+  const viseMetro = $derived(choixVille() ? !ui.villes : ailleurs && metropoleVisee(etape) && pret());
+
+  // La souris posée sur MÉTRO une seconde ouvre la liste des Métropoles (D539).
+  const plusieurs = $derived(villesConnues(vue).length > 1);
+  let minuterie: ReturnType<typeof setTimeout> | undefined;
+  function entrer(evenement: PointerEvent) {
+    if (evenement.pointerType === 'touch' || !plusieurs) return;
+    clearTimeout(minuterie);
+    minuterie = setTimeout(() => (ui.villes = true), 1000);
+  }
+  function sortir(evenement: PointerEvent) {
+    if (evenement.pointerType === 'touch') return;
+    clearTimeout(minuterie);
+    minuterie = setTimeout(() => (ui.villes = false), 350);
+  }
+  function cliquer() {
+    // Un clic ouvre la favorite : pas de liste par-dessus, sauf si l'IA est en train de la montrer.
+    if (attente() !== 'villes') clearTimeout(minuterie);
+  }
+  $effect(() => () => clearTimeout(minuterie));
 
   const t = textes.jeu.cadre;
   const A_VENIR = ['espace', 'planete', 'lieu'] as const;
@@ -44,13 +69,29 @@
 
     <!-- La Métropole n'apparaît qu'au message où l'IA y envoie le joueur (D531). -->
     {#if etape > TUTO.OUVRIR_METROPOLE || (etape === TUTO.OUVRIR_METROPOLE && pret())}
-      <Lien
-        vers={CHEMIN_METROPOLE}
-        classe={`vignette${lieu.vue === 'metropole' ? ' actif' : ''}${viseMetro ? ' clignote' : ''}`}
-      >
-        <img src={IMAGES.metropole} alt="" />
-        <span class="bandeau">{t.metro}</span>
-      </Lien>
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <div class="metro" onpointerenter={entrer} onpointerleave={sortir} onclick={cliquer}>
+        <Lien
+          vers={CHEMIN_METROPOLE}
+          classe={`vignette${lieu.vue === 'metropole' ? ' actif' : ''}${viseMetro ? ' clignote' : ''}`}
+        >
+          <img src={IMAGES.metropole} alt="" />
+          <span class="bandeau">{t.metro}</span>
+          <span class="hors-ecran">{nomVille(vue.etat.metropole)}</span>
+        </Lien>
+        {#if plusieurs}
+          <!-- Au clavier ou au doigt, sans souris à poser : une flèche ouvre la même liste. -->
+          <button
+            class="deplier"
+            aria-label={textes.jeu.villes_liste.ouvrir}
+            aria-expanded={ui.villes}
+            onclick={() => (ui.villes = !ui.villes)}
+          >
+            <Icone trace={SIGNES.droite} taille={14} />
+          </button>
+          {#if ui.villes}<div class="liste"><Villes {vue} /></div>{/if}
+        {/if}
+      </div>
     {/if}
     {#if etape >= TUTO.LIBRE}
       <Lien vers={CHEMIN_CAPITALE} classe={lieu.vue === 'capitale' ? 'vignette or actif' : 'vignette or'}>
@@ -170,6 +211,35 @@
     height: 52px;
     border: 1px dashed rgba(120, 190, 255, 0.22);
     color: #5c7a9c;
+  }
+  .metro {
+    position: relative;
+  }
+  .liste {
+    position: absolute;
+    left: 58px;
+    bottom: -6px;
+    z-index: 30;
+    width: 290px;
+  }
+  .deplier {
+    position: absolute;
+    top: 0;
+    right: -7px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid #43d1ff;
+    background: #04101f;
+    color: #e8f3ff;
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .deplier:not(:focus-visible) {
+      opacity: 0;
+      pointer-events: none;
+    }
   }
   .vide {
     flex: 1;

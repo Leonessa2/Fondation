@@ -40,6 +40,10 @@ export const ui = $state<{
   radio: boolean;
   /** Objet dont l'offre de rachat est ouverte dans le visiophone (Métropole). */
   offre: string | null;
+  /** La compagnie qui fait cette offre. */
+  acheteur: string | null;
+  /** Liste des Métropoles dépliée. */
+  villes: boolean;
   /** Lignes de la Centrale rabattues par le joueur. */
   lignesRabattues: number[];
 }>({
@@ -48,6 +52,8 @@ export const ui = $state<{
   // Déplié d'office sur un grand écran, comme dans la maquette.
   radio: window.innerWidth >= 1600,
   offre: null,
+  acheteur: null,
+  villes: false,
   lignesRabattues: [],
 });
 

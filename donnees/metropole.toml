@@ -8,20 +8,41 @@
 # Les ventes partent par cargo (D524, D529) : la compagnie envoie un vaisseau, qui paie à son arrivée.
 # PROVISOIRE : tous ces chiffres. Les achats restent immédiats pour l'instant.
 [regles]
-# Temps de trajet du cargo (secondes) : en jeu, et pendant la prise en main.
-delai_s = 90
-delai_tutoriel_s = 60
-# Prix de la course, retenu sur le paiement (sans contrat avec la compagnie).
-course_tx = 20
 # Taxe de l'Imperium sur toute vente (%).
 taxe_pct = 20
 # Commandes en cours en même temps : une par Quai en état de marche. Au niveau 0 un seul Quai
 # fonctionne ; chaque niveau du bâtiment Quai en rouvre un (D530).
 quais_base = 1
-# Première vente de la prise en main : le pilote de Sellr rabote le prix (minerai de mauvaise
+# Première vente de la prise en main : le pilote de l'acheteur rabote le prix (minerai de mauvaise
 # qualité, puis cours qui a baissé pendant le trajet), en % du prix annoncé.
 decote_qualite_pct = 10
 baisse_cours_pct = 5
+
+# Les trois Métropoles de Teide (D539), de la plus proche à la plus éloignée. Chacune a sa compagnie
+# d'achat de minerai (« acheteur »), son cours (les articles plus bas), son temps de trajet et le
+# prix de sa course. Les autres enseignes sont les mêmes partout pour l'instant.
+# La première vente de la prise en main se fait à la plus éloignée, la deuxième à la plus proche.
+# PROVISOIRE (Q-K12) : noms, cours, trajets et courses.
+[[ville]]
+id = "port_selene"
+acheteur = "sellr"
+delai_s = 90
+delai_tutoriel_s = 30
+course_tx = 20
+
+[[ville]]
+id = "hautbourg"
+acheteur = "orebay"
+delai_s = 300
+delai_tutoriel_s = 60
+course_tx = 25
+
+[[ville]]
+id = "val_nadir"
+acheteur = "cashcaillou"
+delai_s = 480
+delai_tutoriel_s = 90
+course_tx = 30
 
 # Repair répare les dégâts généraux de la base (D531) : le joueur choisit combien de points,
 # à tx_par_point TX le point. PROVISOIRE (réglé pour que la première vente paie 74 points).
@@ -65,6 +86,38 @@ vente = 6.0
 objet = "fil"
 compagnie = "sellr"
 vente = 9.2
+
+# OreBay (Hautbourg) et CashCaillou (Val-Nadir) n'achètent que le minerai, un peu plus cher : il
+# faut bien payer le voyage.
+[[article]]
+objet = "minerai_brut"
+compagnie = "orebay"
+vente = 0.52
+
+[[article]]
+objet = "ferrite"
+compagnie = "orebay"
+vente = 1.1
+
+[[article]]
+objet = "cuprite"
+compagnie = "orebay"
+vente = 1.65
+
+[[article]]
+objet = "minerai_brut"
+compagnie = "cashcaillou"
+vente = 0.55
+
+[[article]]
+objet = "ferrite"
+compagnie = "cashcaillou"
+vente = 1.05
+
+[[article]]
+objet = "cuprite"
+compagnie = "cashcaillou"
+vente = 1.8
 
 # Total vend les combustibles.
 [[article]]

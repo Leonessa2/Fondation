@@ -13,7 +13,7 @@ use crate::donnees::{donnees, Donnees};
 use crate::types::{Combustible, IdBatiment, Mode, Outil};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 1;
+pub const VERSION_ETAT: u32 = 2;
 
 /// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
 pub const EPSILON: f64 = 1e-9;
@@ -52,6 +52,10 @@ fn tuto_fini() -> u8 {
     TUTO_FINI
 }
 
+fn ville_proche() -> String {
+    donnees().ville_proche().id.clone()
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct EtatBase {
@@ -78,6 +82,9 @@ pub struct EtatBase {
     /// Ventes parties par cargo : payées à l'arrivée du vaisseau (D529).
     #[serde(default)]
     pub commandes: Vec<Commande>,
+    /// La Métropole favorite : celle qui s'ouvre d'un clic (D539).
+    #[serde(default = "ville_proche")]
+    pub metropole: String,
     /// Dégâts généraux de la base, en % (D531) : végétation, corrosion, passage de l'Essaim.
     /// Repair et l'équipe de maintenance les réparent ; à part de l'état de chaque bâtiment.
     #[serde(default)]
@@ -175,6 +182,9 @@ impl EtatCentrale {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct EtatCommandement {
+    /// Vrai quand l'IA du joueur est installée : elle est l'Opérateur de la base (D539).
+    #[serde(default)]
+    pub ia: bool,
     /// Personnel en place : 0 = humain, 1 à 5 = androïde de cette génération.
     pub personnel: Vec<u8>,
     /// Baies de calcul posées (générations 1 à 5).
@@ -248,6 +258,7 @@ impl EtatBase {
                 fin_verrou: 0,
             },
             commandement: EtatCommandement {
+                ia: false,
                 personnel: d.depart.personnel.clone(),
                 baies: d.depart.baies.clone(),
                 maintenance: Vec::new(),
@@ -263,6 +274,7 @@ impl EtatBase {
             hangar: Vec::new(),
             tutoriel: TUTO_FINI,
             commandes: Vec::new(),
+            metropole: d.ville_proche().id.clone(),
             degats_pct: 0.0,
         }
     }
@@ -283,9 +295,31 @@ impl EtatBase {
         base.foreuse.robots.clear();
         base.entrepot = a.entrepot.clone();
         base.degats_pct = a.degats_pct;
+        // L'IA ne connaît d'abord que la plus éloignée : ses données datent.
+        base.metropole = d.ville_eloignee().id.clone();
         base.centrale.charge_pct = a.charge_pct;
         base.tutoriel = TUTO_TRANSFERER_IA;
         base
+    }
+
+    /// Met à jour une base enregistrée par une version précédente du jeu.
+    pub fn mettre_a_jour(&mut self) {
+        if self.version < 2 {
+            // L'IA comptait comme un membre du personnel ; elle a maintenant sa place (D539).
+            if self.tutoriel > TUTO_TRANSFERER_IA && !self.commandement.ia {
+                self.commandement.ia = true;
+                if let Some(place) = self.commandement.personnel.iter().position(|&g| g == 0) {
+                    self.commandement.personnel.remove(place);
+                }
+            }
+        }
+        self.version = VERSION_ETAT;
+    }
+
+    /// L'IA du joueur s'installe au Commandement et devient l'Opérateur de la base.
+    pub fn installer_ia(&mut self, d: &Donnees) {
+        self.commandement.ia = true;
+        self.commandement.personnel = d.depart.arrivee.personnel.clone();
     }
 
     /// Vrai si le bâtiment est connecté à la base. Pendant la prise en main ils reviennent un à
@@ -457,6 +491,22 @@ mod tests {
         let relu: EtatBase = serde_json::from_value(json).unwrap();
         assert_eq!(relu.tutoriel, TUTO_FINI);
         assert!(relu.commandes.is_empty());
+    }
+
+    /// D539 : dans une base de la version 1, l'IA était comptée comme un humain.
+    #[test]
+    fn l_ia_d_une_ancienne_base_devient_l_operateur() {
+        let mut json = serde_json::to_value(EtatBase::arrivee(0)).unwrap();
+        json["version"] = 1.into();
+        json["tutoriel"] = TUTO_LIBRE.into();
+        json["commandement"] = serde_json::json!({ "personnel": [0, 2], "baies": [] });
+        json.as_object_mut().unwrap().remove("metropole");
+        let mut relu: EtatBase = serde_json::from_value(json).unwrap();
+        relu.mettre_a_jour();
+        assert!(relu.commandement.ia);
+        assert_eq!(relu.commandement.personnel, vec![2]);
+        assert_eq!(relu.metropole, "port_selene");
+        assert_eq!(relu.version, VERSION_ETAT);
     }
 
     #[test]

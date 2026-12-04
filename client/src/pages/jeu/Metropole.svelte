@@ -4,19 +4,22 @@
   // cette première version ; le trajet en Buggy arrivera avec la carte.
   import { agir, enStock, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { effetObjet } from '../../lib/batiments';
-  import { CHEMIN_METROPOLE, CHEMIN_RESUME, cheminCompagnie } from '../../lib/ecrans';
+  import { CHEMIN_RESUME, cheminCompagnie, cheminVille } from '../../lib/ecrans';
+  import { ENSEIGNES } from '../../lib/enseignes';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import { ui } from '../../lib/interface.svelte';
-  import { attente, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
+  import { nomVille, sousVille, trajet, villeProche } from '../../lib/villes';
+  import { attente, batimentVise, choixVille, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Article } from '../../types/Article';
+  import type { Ville } from '../../types/Ville';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue, compagnie }: { vue: VueBase; compagnie: string | null } = $props();
+  let { vue, ville, compagnie }: { vue: VueBase; ville: Ville; compagnie: string | null } = $props();
 
   const t = textes.jeu.metropole;
   const compagnies: Record<string, { nom: string; metier: string; slogan: string }> = textes.jeu.compagnies;
@@ -25,38 +28,43 @@
   const catalogue = jeu.catalogue!;
   const articles = catalogue.metropole.article;
 
-  // Couleurs des enseignes : celles de la maquette (fond de l'enseigne, encre, couleur vive).
-  type Enseigne = { id: string; sigle: string; fond: string; encre: string; vif: string; quartier: string };
-  const ENSEIGNES: Enseigne[] = [
-    { id: 'repair', sigle: 'RE', fond: '#ff7a2f', encre: '#0b0b0b', vif: '#ff7a2f', quartier: 'marchand' },
-    { id: 'sellr', sigle: 'SE', fond: '#ffc414', encre: '#0b0b0b', vif: '#ffc414', quartier: 'marchand' },
-    { id: 'coop_miniere', sigle: 'CM', fond: '#0a0d07', encre: '#c8ff00', vif: '#c8ff00', quartier: 'industrie' },
-    { id: 'agency', sigle: 'AG', fond: '#1d1b22', encre: '#ff4f8b', vif: '#ff4f8b', quartier: 'industrie' },
-    { id: 'latter_electronics', sigle: 'LE', fond: '#d4ff2a', encre: '#0b0d05', vif: '#d4ff2a', quartier: 'industrie' },
-    { id: 'total', sigle: 'TO', fond: '#e3221b', encre: '#0a0a0a', vif: '#ff5a52', quartier: 'promenade' },
-  ];
   const QUARTIERS = [
     { id: 'marchand', numero: '01', couleur: '#43d1ff' },
     { id: 'industrie', numero: '02', couleur: '#f0b429' },
     { id: 'promenade', numero: '03', couleur: '#b48cff' },
   ];
 
-  const toutes = ENSEIGNES.filter(
-    (enseigne) => enseigne.id === 'repair' || articles.some((article) => article.compagnie === enseigne.id),
+  // Chaque Métropole a sa propre compagnie d'achat de minerai ; les autres enseignes sont partout (D539).
+  const toutes = $derived(
+    ENSEIGNES.filter(
+      (enseigne) =>
+        enseigne.id === 'repair' ||
+        (articles.some((article) => article.compagnie === enseigne.id) &&
+          (enseigne.id === ville.acheteur || !catalogue.metropole.ville.some((v) => v.acheteur === enseigne.id))),
+    ),
   );
-  // Pendant la prise en main, seule Sellr répond (D524).
+  // Pendant la prise en main, seul l'acheteur de minerai répond (D524), puis Repair ; et pour la
+  // deuxième vente, seulement celui de la Métropole la plus proche.
+  const acheteurOuvert = $derived(
+    vue.etat.tutoriel < TUTO.REVENDRE || vue.etat.tutoriel >= TUTO.LIBRE || ville.id === villeProche().id,
+  );
   const debut = $derived(vue.etat.tutoriel < TUTO_FINI);
   const ouvertes = $derived(
     debut
-      ? toutes.filter((e) => e.id === 'sellr' || (e.id === 'repair' && vue.etat.tutoriel >= TUTO.COMMANDER_REPAIR))
+      ? toutes.filter((e) => (e.id === ville.acheteur && acheteurOuvert) || (e.id === 'repair' && vue.etat.tutoriel >= TUTO.COMMANDER_REPAIR))
       : toutes,
   );
   const enseigne = $derived(ouvertes.find((e) => e.id === compagnie) ?? null);
-  // Tant que le premier chapitre n'est pas fini, Sellr n'a qu'une offre : le minerai brut (D529).
+  // Tant que le premier chapitre n'est pas fini, l'acheteur n'a qu'une offre : le minerai brut (D529).
   const etape = $derived(vue.etat.tutoriel);
-  const viser = $derived((etape === TUTO.VENDRE_MINERAI || etape === TUTO.REVENDRE) && pret());
+  const viser = $derived((etape === TUTO.VENDRE_MINERAI || etape === TUTO.REVENDRE) && pret() && !choixVille());
   // Sur téléphone, le chemin du retour à la base passe par ces liens : ils clignotent quand l'IA le demande.
-  const retourBase = $derived(ui.etroit && attente() === 'base');
+  const retourBase = $derived(
+    ui.etroit &&
+      (attente() === 'base' ||
+        (pret() && batimentVise(etape) !== null) ||
+        choixVille() || (etape === TUTO.REVENDRE && pret() && ville.id !== vue.etat.metropole)),
+  );
   const viserRepair = $derived(etape === TUTO.COMMANDER_REPAIR && pret());
   // Repair : répare les dégâts généraux de la base ; le détail s'ouvre dans le visiophone (D531).
   const repair = catalogue.metropole.repair;
@@ -124,8 +132,8 @@
             {t.retour_base}
           </Lien>
         {/if}
-        <p class="surtitre"><span class="point"></span>{t.surtitre}</p>
-        <h1>{t.nom}</h1>
+        <p class="surtitre"><span class="point"></span>{t.surtitre} · {sousVille(ville.id)}</p>
+        <h1>{nomVille(ville.id)}</h1>
         <dl class="chiffres">
           <div>
             <dt>{t.solde}</dt>
@@ -137,7 +145,7 @@
           </div>
           <div>
             <dt>{t.trajet}</dt>
-            <dd class="petit">{t.trajet_immediat}</dd>
+            <dd class="petit">{trajet(ville.delai_s)}</dd>
           </div>
         </dl>
       </div>
@@ -154,7 +162,7 @@
           </header>
           <div class="boutiques">
             {#each boutiques as e (e.id)}
-              <Lien vers={cheminCompagnie(e.id)} classe={(e.id === 'sellr' ? viser : e.id === 'repair' && viserRepair) ? 'boutique clignote' : 'boutique'}>
+              <Lien vers={cheminCompagnie(e.id, ville.id)} classe={(e.id === ville.acheteur ? viser : e.id === 'repair' && viserRepair) ? 'boutique clignote' : 'boutique'}>
                 <span class="vitrine" style:background={e.fond} style:color={e.encre}>
                   <span class="mot">{compagnies[e.id]?.nom}</span>
                 </span>
@@ -179,9 +187,9 @@
 {:else}
   <div class="compagnie" style:--vif={enseigne.vif} style:--fond={enseigne.fond} style:--encre={enseigne.encre}>
     <header class="bandeau">
-      <Lien vers={CHEMIN_METROPOLE} classe={(viserRepair && enseigne.id !== 'repair') || retourBase ? 'retour clignote' : 'retour'}>
+      <Lien vers={cheminVille(ville.id)} classe={(viserRepair && enseigne.id !== 'repair') || retourBase ? 'retour clignote' : 'retour'}>
         <Icone trace={SIGNES.gauche} taille={14} />
-        {t.retour_rue}
+        {nomVille(ville.id)}
       </Lien>
       <span class="solde">{t.solde} <b>{nombre(vue.etat.tx)} TX</b></span>
     </header>
@@ -296,7 +304,10 @@
               class:second={article.achat !== undefined}
               class:clignote={viser && ui.offre !== article.objet}
               disabled={stock < 1}
-              onclick={() => (ui.offre = article.objet)}
+              onclick={() => {
+                ui.acheteur = article.compagnie;
+                ui.offre = article.objet;
+              }}
             >
               {t.voir_offre}
             </button>

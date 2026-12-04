@@ -16,7 +16,7 @@ import type { VueBase } from '../types/VueBase';
 import { api, ErreurApi, texteErreur } from './api';
 import { nombre, poids, remplir } from './format';
 import { chargerMoteur, type Moteur } from './moteur';
-import { TUTO, visio } from './visio.svelte';
+import { attente, TUTO, visio } from './visio.svelte';
 
 export type Avis = { genre: 'erreur' | 'succes'; texte: string };
 /** Une ligne du journal de la session (Canal Radio, filtre Base). */
@@ -140,7 +140,11 @@ export async function agir(action: Action, succes?: string): Promise<boolean> {
   if (jeu.occupe) return false;
   // Pendant la prise en main, on n'agit pas en avance : l'IA doit d'abord avoir fini de parler (D538).
   const debut = (jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) < TUTO.LIBRE;
-  if (debut && visio.file.length > 1 && action.type !== 'visiter' && action.type !== 'passer_tutoriel') {
+  const libre =
+    action.type === 'visiter' ||
+    action.type === 'passer_tutoriel' ||
+    (action.type === 'choisir_metropole' && attente() === 'favori');
+  if (debut && visio.file.length > 1 && !libre) {
     afficher({ genre: 'erreur', texte: textes.jeu.tutoriel.lire_avant });
     return false;
   }

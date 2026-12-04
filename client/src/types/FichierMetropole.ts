@@ -2,5 +2,6 @@
 import type { Article } from "./Article";
 import type { ReglesMetropole } from "./ReglesMetropole";
 import type { ReglesRepair } from "./ReglesRepair";
+import type { Ville } from "./Ville";
 
-export type FichierMetropole = { regles: ReglesMetropole, repair: ReglesRepair, article: Array<Article>, };
+export type FichierMetropole = { regles: ReglesMetropole, ville: Array<Ville>, repair: ReglesRepair, article: Array<Article>, };

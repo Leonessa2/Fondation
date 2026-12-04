@@ -30,8 +30,8 @@ turbine_1 = 1.0
 # PROVISOIRE : quantités à régler par le Gameplay.
 [arrivee]
 tx = 0
-# Personnel du Commandement une fois l'IA transférée (0 = l'IA du joueur).
-personnel = [0]
+# Personnel du Commandement une fois l'IA transférée : l'IA est l'Opératrice, à part (D539).
+personnel = []
 # Dégâts généraux de la base à l'arrivée (D531) : 99 %. Les bâtiments, eux, sont à 100 % d'état.
 degats_pct = 99.0
 # Charge de la Centrale à l'arrivée : le joueur apprendra à la monter.

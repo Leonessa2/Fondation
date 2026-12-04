@@ -1,0 +1,49 @@
+// Les trois Métropoles de Teide (D539) : laquelle est connue, favorite, ouverte.
+
+import textes from '../textes/fr.json';
+import type { Ville } from '../types/Ville';
+import type { VueBase } from '../types/VueBase';
+import { jeu } from './base.svelte';
+import { TUTO } from './visio.svelte';
+
+const noms: Record<string, { nom: string; sous: string }> = textes.jeu.villes;
+
+function toutes(): Ville[] {
+  return jeu.catalogue!.metropole.ville;
+}
+
+export function villeProche(): Ville {
+  return toutes()[0];
+}
+
+/** Au début, l'IA ne connaît que la plus éloignée : ses données datent. */
+export function villesConnues(vue: VueBase): Ville[] {
+  return vue.etat.tutoriel < TUTO.REVENDRE ? toutes().slice(-1) : toutes();
+}
+
+/** La Métropole que montre cette adresse : celle demandée, celle de la compagnie, sinon la favorite. */
+export function villeOuverte(vue: VueBase, ville: string | null, compagnie: string | null): Ville {
+  const connues = villesConnues(vue);
+  return (
+    connues.find((v) => v.id === ville) ??
+    connues.find((v) => v.acheteur === compagnie) ??
+    connues.find((v) => v.id === vue.etat.metropole) ??
+    connues[0]
+  );
+}
+
+export function nomVille(id: string): string {
+  return noms[id]?.nom ?? id;
+}
+
+export function sousVille(id: string): string {
+  return noms[id]?.sous ?? '';
+}
+
+/** « 45 s », « 5 min », « 1 min 30 ». */
+export function trajet(secondes: number): string {
+  if (secondes < 60) return `${secondes} s`;
+  const reste = secondes % 60;
+  const minutes = `${Math.floor(secondes / 60)} min`;
+  return reste === 0 ? minutes : `${minutes} ${String(reste).padStart(2, '0')}`;
+}

@@ -155,11 +155,13 @@
     return effetObjet(catalogue, objet);
   }
 
-  const acheteur = $derived(
-    s?.genre === 'objet'
-      ? (catalogue.metropole.article.find((a) => a.objet === s.objet && a.vente !== undefined) ?? null)
-      : null,
-  );
+  // Qui rachète cet objet : de préférence la compagnie de la Métropole favorite.
+  const acheteur = $derived.by(() => {
+    if (s?.genre !== 'objet') return null;
+    const offres = catalogue.metropole.article.filter((a) => a.objet === s.objet && a.vente !== undefined);
+    const favorite = catalogue.metropole.ville.find((v) => v.id === vue.etat.metropole);
+    return offres.find((a) => a.compagnie === favorite?.acheteur) ?? offres[0] ?? null;
+  });
 
   async function chargerCombustible(combustible: Combustible) {
     const reserve = enStock(combustible);

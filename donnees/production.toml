@@ -15,6 +15,8 @@ baies_base = 1
 baies_tous_les = 10
 # CPU donné par le personnel : un humain, puis les androïdes Gen I à V.
 humain_cpu = 3
+# L'Opérateur : l'IA du joueur, une fois transférée dans le Commandement (D539).
+ia_cpu = 9
 androide_cpu = [2, 4, 6, 9, 12]
 # GPU donné par une baie de calcul Gen I à V, et sa consommation.
 baie_gpu = [4, 8, 12, 16, 24]

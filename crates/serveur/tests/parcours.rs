@@ -481,7 +481,7 @@ async fn la_base_du_joueur(base: PgPool) {
     );
 
     // La prise en main, geste après geste, jusqu'à la vente à Sellr.
-    let vendre_minerai = json!({ "type": "vendre", "objet": "minerai_brut", "quantite": 300 });
+    let vendre_minerai = json!({ "type": "vendre", "objet": "minerai_brut", "compagnie": "cashcaillou", "quantite": 300 });
     let trop_tot = agir(helia.clone(), vendre_minerai.clone()).await;
     assert_eq!(trop_tot.statut, StatusCode::UNPROCESSABLE_ENTITY);
     let gestes = [
@@ -527,8 +527,8 @@ async fn la_base_du_joueur(base: PgPool) {
     // Passer la prise en main : l'IA s'installe d'office, tout est connecté, on peut vendre.
     let passe = agir(helia.clone(), json!({ "type": "passer_tutoriel" })).await;
     assert_eq!(passe.corps["etat"]["tutoriel"], 100);
-    assert_eq!(passe.corps["etat"]["commandement"]["personnel"][0], 0);
-    let vendre = json!({ "type": "vendre", "objet": "lingot_fer", "quantite": 1000000 });
+    assert_eq!(passe.corps["etat"]["commandement"]["ia"], true);
+    let vendre = json!({ "type": "vendre", "objet": "lingot_fer", "compagnie": "sellr", "quantite": 1000000 });
     let refus = agir(helia.clone(), vendre).await;
     assert_eq!(refus.statut, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(refus.corps["erreur"], "objet_absent");

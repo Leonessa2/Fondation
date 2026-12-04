@@ -9,7 +9,7 @@ import { remplir } from './format';
 import { ui } from './interface.svelte';
 
 /** Qui parle : l'IA du joueur, ou une compagnie de la Métropole. */
-export type Voix = 'ia' | 'sellr' | 'pilote' | 'repair';
+export type Voix = 'ia' | 'cashcaillou' | 'pilote' | 'sellr' | 'repair';
 /**
  * Une réplique, avec son numéro (« E1M3 » = étape 1, message 3) pour la retrouver dans les textes.
  * `attend` : la réplique passe d'elle-même quand le joueur a fait ce geste (D531).
@@ -73,7 +73,25 @@ export function suivreTutoriel(etape: number, valeurs: Record<string, string | n
   const [etapeLue, dejaLues] = (sessionStorage.getItem(CLE_LECTURE) ?? '').split(':').map(Number);
   lues = premiereFois && etapeLue === etape ? Math.min(dejaLues || 0, Math.max(0, visio.file.length - 1)) : 0;
   visio.file.splice(0, lues);
+  debutScene = Date.now();
   noterLecture();
+}
+
+/** Quand la scène en cours a commencé (ms). */
+let debutScene = 0;
+
+/**
+ * Le remplissage du stockage de la Foreuse, de 0 à 1 : il monte pendant que l'IA et Repair parlent,
+ * et n'est plein qu'à l'alerte (D539).
+ */
+export function remplissageForeuse(etape: number): number {
+  if (etape !== TUTO.VIDER_FOREUSE || pret()) return 1;
+  return 0.94 * (1 - Math.exp(-(Date.now() - debutScene) / 14000));
+}
+
+/** Vrai quand l'IA apprend au joueur à choisir sa Métropole favorite. */
+export function choixVille(): boolean {
+  return attente() === 'villes' || attente() === 'favori';
 }
 
 const CLE_LECTURE = 'fondation.visio';
@@ -166,7 +184,7 @@ export function statutDebut(etape: number, batiment: IdBatiment): { texte: strin
   if (batiment === 'centrale') {
     return etape <= TUTO.ALLUMER_CENTRALE ? { texte: t.centrale.arret, ok: false } : { texte: t.centrale.marche, ok: true };
   }
-  if (batiment === 'foreuse' && etape === TUTO.VIDER_FOREUSE) return { texte: t.foreuse.statut_plein, ok: false };
+  if (batiment === 'foreuse' && etape === TUTO.VIDER_FOREUSE && pret()) return { texte: t.foreuse.statut_plein, ok: false };
   return null;
 }
 

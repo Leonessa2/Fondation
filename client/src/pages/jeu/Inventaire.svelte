@@ -171,27 +171,83 @@
     background: rgba(2, 6, 14, 0.5);
   }
   .tuile.inconnu .nom {
-    color: #6f88ad;
+    z-index: 1;
+    background: rgba(2, 6, 14, 0.85);
+    color: #9db6d8;
   }
-  /* L'IA est en train de les répertorier : un trait de scan passe de tuile en tuile (D538). */
+  /* Pas encore répertorié : une image de bruit, qui saute par moments (D539). */
+  .tuile.inconnu::before,
   .tuile.inconnu::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, transparent 55%, rgba(67, 209, 255, 0.2) 96%, rgba(127, 232, 255, 0.75));
-    transform: translateY(-101%);
-    animation: scan 5.5s linear infinite;
-    animation-delay: calc(var(--rang) * 0.35s);
+    background: url('../../images/bruit.svg') 0 0 / 160px;
+    animation:
+      bruit 0.7s steps(1, end) infinite,
+      saut 4.3s steps(1, end) infinite;
+    animation-delay: calc(var(--rang) * -0.13s), calc(var(--rang) * -0.9s);
   }
-  @keyframes scan {
-    28%,
+  /* La même image, décalée et teintée : une tranche qui se décroche pendant un saut. */
+  .tuile.inconnu::after {
+    opacity: 0;
+    filter: sepia(1) hue-rotate(140deg) saturate(3) brightness(1.8);
+    animation-name: bruit, tranche;
+  }
+  @keyframes bruit {
+    14% {
+      background-position: 37px 91px;
+    }
+    28% {
+      background-position: 112px 23px;
+    }
+    42% {
+      background-position: 71px 140px;
+    }
+    57% {
+      background-position: 9px 58px;
+    }
+    71% {
+      background-position: 133px 104px;
+    }
+    85% {
+      background-position: 54px 12px;
+    }
+  }
+  @keyframes saut {
+    88% {
+      transform: translateX(-5px) skewX(-8deg);
+      filter: brightness(1.7);
+    }
+    91% {
+      transform: translateX(6px);
+      filter: brightness(0.6);
+    }
+    94%,
     100% {
-      transform: translateY(101%);
+      transform: none;
+      filter: none;
+    }
+  }
+  @keyframes tranche {
+    88% {
+      opacity: 0.9;
+      clip-path: inset(18% 0 62% 0);
+      transform: translateX(12px);
+    }
+    91% {
+      opacity: 0.9;
+      clip-path: inset(58% 0 20% 0);
+      transform: translateX(-14px);
+    }
+    94%,
+    100% {
+      opacity: 0;
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    .tuile.inconnu::before,
     .tuile.inconnu::after {
-      content: none;
+      animation: none;
     }
   }
   .inventaire {

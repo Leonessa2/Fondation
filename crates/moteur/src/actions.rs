@@ -116,10 +116,15 @@ pub enum Action {
         objet: String,
         quantite: f64,
     },
-    /// Vendre à la Métropole.
+    /// Vendre à une compagnie d'une Métropole.
     Vendre {
         objet: String,
         quantite: f64,
+        compagnie: String,
+    },
+    /// Choisir la Métropole favorite : celle qui s'ouvre d'un clic (D539).
+    ChoisirMetropole {
+        ville: String,
     },
 
     /// Passer la prise en main (D525) : tous les bâtiments sont connectés d'un coup.
@@ -389,7 +394,7 @@ const LOT_MAX: usize = 200;
 
 /// Prise en main : seul le geste attendu à chaque étape est permis, pour qu'aucun clic ne puisse
 /// bloquer le joueur (D538). Les actions du scénario vérifient elles-mêmes leur étape.
-fn permise(etat: &EtatBase, action: &Action) -> bool {
+fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
     let etape = etat.tutoriel;
     if etape >= TUTO_LIBRE {
         return true;
@@ -402,9 +407,24 @@ fn permise(etat: &EtatBase, action: &Action) -> bool {
         | Action::Relancer { .. }
         | Action::CommanderRepair { .. }
         | Action::Lot { .. } => true,
-        // On vend tout le minerai : sinon il manquerait des TX pour la suite.
-        Action::Vendre { objet, quantite } => {
-            objet == "minerai_brut" && *quantite + EPSILON >= etat.stock(objet).floor()
+        // On vend tout le minerai (sinon il manquerait des TX pour la suite), et à la bonne
+        // compagnie : d'abord la Métropole la plus éloignée, puis la plus proche (D539).
+        Action::Vendre {
+            objet,
+            quantite,
+            compagnie,
+        } => {
+            let ville = if etape < TUTO_REVENDRE {
+                d.ville_eloignee()
+            } else {
+                d.ville_proche()
+            };
+            objet == "minerai_brut"
+                && *compagnie == ville.acheteur
+                && *quantite + EPSILON >= etat.stock(objet).floor()
+        }
+        Action::ChoisirMetropole { ville } => {
+            etape >= TUTO_REVENDRE && *ville == d.ville_proche().id
         }
         Action::PoserRobot { generation } => etape == TUTO_POSER_ROBOTS && *generation == 0,
         Action::ViderForeuse => etape == TUTO_VIDER_FOREUSE,
@@ -428,7 +448,7 @@ fn appliquer(
     action: &Action,
     maintenant: i64,
 ) -> Result<(), Refus> {
-    if !permise(etat, action) {
+    if !permise(d, etat, action) {
         return Err(Refus::DemandeInvalide);
     }
     match action {
@@ -446,7 +466,10 @@ fn appliquer(
             // L'IA s'installe d'office si le joueur ne l'avait pas encore transférée.
             if etat.tutoriel == TUTO_TRANSFERER_IA {
                 etat.ajouter("hexatag", -1.0);
-                etat.commandement.personnel = d.depart.arrivee.personnel.clone();
+                etat.installer_ia(d);
+            }
+            if etat.tutoriel < TUTO_REVENDRE {
+                etat.metropole = d.ville_proche().id.clone();
             }
             // Et Repair est réputé passé : la base est jouable.
             etat.degats_pct = etat.degats_pct.min(d.metropole.repair.degats_passe_pct);
@@ -459,7 +482,7 @@ fn appliquer(
                 return Err(Refus::DemandeInvalide);
             }
             prendre(etat, "hexatag", 1.0)?;
-            etat.commandement.personnel = d.depart.arrivee.personnel.clone();
+            etat.installer_ia(d);
             etat.tutoriel = TUTO_OUVRIR_CENTRALE;
             Ok(())
         }
@@ -471,7 +494,7 @@ fn appliquer(
                 (TUTO_OUVRIR_METROPOLE, LieuVisite::Metropole) => Some(TUTO_VENDRE_MINERAI),
                 (TUTO_OUVRIR_RADIO, LieuVisite::Radio) => Some(TUTO_FERMER_RADIO),
                 (TUTO_FERMER_RADIO, LieuVisite::RadioFermee) => {
-                    // Le cargo de Sellr se pose à ce moment-là.
+                    // Le cargo de l'acheteur se pose à ce moment-là.
                     etat.livrer_scriptes();
                     Some(TUTO_COMMANDER_REPAIR)
                 }
@@ -520,11 +543,7 @@ fn appliquer(
                 return Err(Refus::TxInsuffisants);
             }
             etat.tx -= prix;
-            let delai = if etat.tutoriel < TUTO_FINI {
-                d.metropole.regles.delai_tutoriel_s
-            } else {
-                d.metropole.regles.delai_s
-            };
+            let delai = delai_cargo(d, etat, "repair");
             etat.commandes.push(Commande {
                 compagnie: "repair".to_string(),
                 objet: "reparation".to_string(),
@@ -933,25 +952,28 @@ fn appliquer(
             etat.ajouter(objet, *quantite);
             Ok(())
         }
-        Action::Vendre { objet, quantite } => {
+        Action::ChoisirMetropole { ville } => {
+            let ville = d.ville(ville).ok_or(Refus::DemandeInvalide)?;
+            etat.metropole = ville.id.clone();
+            Ok(())
+        }
+        Action::Vendre {
+            objet,
+            quantite,
+            compagnie,
+        } => {
             let fiche = d.objet(objet).ok_or(Refus::PasRachete)?;
-            let prix = d
-                .article(objet)
-                .and_then(|a| a.vente)
-                .ok_or(Refus::PasRachete)?;
+            let prix = d.rachat(objet, compagnie).ok_or(Refus::PasRachete)?;
             if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
                 return Err(Refus::QuantiteInvalide);
             }
             // Pendant la prise en main, on ne vend qu'à l'étape prévue.
             let premiere = etat.tutoriel == TUTO_VENDRE_MINERAI;
-            if etat.tutoriel < TUTO_LIBRE && !premiere && etat.tutoriel != TUTO_REVENDRE {
+            let deuxieme = etat.tutoriel == TUTO_REVENDRE;
+            if etat.tutoriel < TUTO_LIBRE && !premiere && !deuxieme {
                 return Err(Refus::DemandeInvalide);
             }
             let regles = &d.metropole.regles;
-            let compagnie = d
-                .article(objet)
-                .map(|a| a.compagnie.clone())
-                .ok_or(Refus::PasRachete)?;
             prendre(etat, objet, *quantite)?;
             if etat.commandes.len() >= etat.quais(d) {
                 return Err(Refus::QuaisOccupes);
@@ -966,14 +988,15 @@ fn appliquer(
             };
             let paye_tx = brut_tx - decote_tx;
             let taxe_tx = paye_tx * regles.taxe_pct / 100;
-            let course_tx = regles.course_tx.min(paye_tx - taxe_tx);
-            let delai = if etat.tutoriel < TUTO_FINI {
-                regles.delai_tutoriel_s
+            // Deuxième vente : la nouvelle compagnie offre la course (D539).
+            let course_tx = if deuxieme {
+                0
             } else {
-                regles.delai_s
+                d.ville_de(compagnie).course_tx.min(paye_tx - taxe_tx)
             };
+            let delai = delai_cargo(d, etat, compagnie);
             etat.commandes.push(Commande {
-                compagnie,
+                compagnie: compagnie.clone(),
                 objet: objet.clone(),
                 quantite: *quantite,
                 brut_tx,
@@ -987,11 +1010,21 @@ fn appliquer(
             });
             if premiere {
                 etat.tutoriel = TUTO_OUVRIR_RADIO;
-            } else if etat.tutoriel == TUTO_REVENDRE {
+            } else if deuxieme {
                 etat.tutoriel = TUTO_RETAPER;
             }
             Ok(())
         }
+    }
+}
+
+/// Temps de trajet du vaisseau d'une compagnie (secondes) : selon sa Métropole.
+fn delai_cargo(d: &Donnees, etat: &EtatBase, compagnie: &str) -> i64 {
+    let ville = d.ville_de(compagnie);
+    if etat.tutoriel < TUTO_FINI {
+        ville.delai_tutoriel_s
+    } else {
+        ville.delai_s
     }
 }
 
@@ -1327,6 +1360,7 @@ mod tests {
             &mut etat,
             &Action::Vendre {
                 objet: "ferrite".into(),
+                compagnie: "sellr".into(),
                 quantite: 22.5,
             },
             T0 + 3600,
@@ -1343,11 +1377,44 @@ mod tests {
                 &mut etat,
                 &Action::Vendre {
                     objet: "ferrite".into(),
+                    compagnie: "sellr".into(),
                     quantite: 1.0
                 },
                 T0 + 3600
             ),
             Err(Refus::ObjetAbsent)
+        );
+        // Chaque Métropole a son cours, sa course et son trajet (D539).
+        let vendre = |compagnie: &str| Action::Vendre {
+            objet: "minerai_brut".into(),
+            compagnie: compagnie.into(),
+            quantite: 1000.0,
+        };
+        for (compagnie, brut, course, trajet) in [
+            ("sellr", 500, 20, 90),
+            ("orebay", 520, 25, 300),
+            ("cashcaillou", 550, 30, 480),
+        ] {
+            let mut essai = base();
+            essai.ajouter("minerai_brut", 1000.0);
+            jouer(&mut essai, &vendre(compagnie), T0).unwrap();
+            let c = &essai.commandes[0];
+            assert_eq!((c.brut_tx, c.course_tx), (brut, course));
+            assert_eq!(c.arrivee - c.depart, trajet);
+        }
+        assert_eq!(
+            jouer(&mut etat, &vendre("total"), T0 + 3600),
+            Err(Refus::PasRachete)
+        );
+        // Et une seule s'ouvre d'un clic.
+        let favorite = |ville: &str| Action::ChoisirMetropole {
+            ville: ville.into(),
+        };
+        jouer(&mut etat, &favorite("hautbourg"), T0 + 3600).unwrap();
+        assert_eq!(etat.metropole, "hautbourg");
+        assert_eq!(
+            jouer(&mut etat, &favorite("paris"), T0 + 3600),
+            Err(Refus::DemandeInvalide)
         );
     }
 
@@ -1534,6 +1601,7 @@ mod tests {
             &mut etat,
             &Action::Vendre {
                 objet: "ferrite".into(),
+                compagnie: "sellr".into(),
                 quantite: 1e6,
             },
             T0 + 500,
@@ -1563,8 +1631,9 @@ mod tests {
         let mut etat = EtatBase::arrivee(0);
         let visiter = |lieu| Action::Visiter { lieu };
         let relancer = |batiment| Action::Relancer { batiment };
-        let vendre = |quantite| Action::Vendre {
+        let vendre = |compagnie: &str, quantite| Action::Vendre {
             objet: "minerai_brut".into(),
+            compagnie: compagnie.into(),
             quantite,
         };
         let retaper = Action::Ameliorer {
@@ -1575,7 +1644,7 @@ mod tests {
         };
         // Rien n'est permis avant l'heure ; ouvrir une page au mauvais moment ne change rien.
         assert_eq!(
-            jouer(&mut etat, &vendre(300.0), 1),
+            jouer(&mut etat, &vendre("cashcaillou", 300.0), 1),
             Err(Refus::DemandeInvalide)
         );
         assert_eq!(
@@ -1587,7 +1656,8 @@ mod tests {
 
         jouer(&mut etat, &Action::TransfererIa, 2).unwrap();
         assert_eq!(etat.stock("hexatag"), 0.0);
-        assert_eq!(etat.commandement.personnel, vec![0]);
+        assert!(etat.commandement.ia);
+        assert_eq!(bilan::cpu_total(donnees(), &etat), 9);
         jouer(&mut etat, &visiter(LieuVisite::Centrale), 3).unwrap();
         jouer(&mut etat, &Action::AllumerCentrale, 4).unwrap();
         assert!(!etat.centrale_eteinte());
@@ -1600,7 +1670,13 @@ mod tests {
         jouer(&mut etat, &relancer(IdBatiment::Quai), 5).unwrap();
         jouer(&mut etat, &visiter(LieuVisite::Entrepot), 6).unwrap();
         jouer(&mut etat, &visiter(LieuVisite::Metropole), 7).unwrap();
-        jouer(&mut etat, &vendre(300.0), 10).unwrap();
+        // L'IA ne connaît que la Métropole la plus éloignée.
+        assert_eq!(etat.metropole, "val_nadir");
+        assert_eq!(
+            jouer(&mut etat, &vendre("sellr", 300.0), 10),
+            Err(Refus::DemandeInvalide)
+        );
+        jouer(&mut etat, &vendre("cashcaillou", 300.0), 10).unwrap();
         assert_eq!(etat.tutoriel, TUTO_OUVRIR_RADIO);
         jouer(&mut etat, &visiter(LieuVisite::Radio), 11).unwrap();
         assert_eq!(etat.tutoriel, TUTO_FERMER_RADIO);
@@ -1609,7 +1685,7 @@ mod tests {
         crate::temps::avancer(&mut etat, 5000);
         assert_eq!(etat.tx, 0);
         assert_eq!(etat.commandes.len(), 1);
-        // 150 annoncés, 22 rabotés par le pilote (qualité, cours), 25 de taxe, 20 de course.
+        // 165 annoncés, 24 rabotés par le pilote (qualité, cours), 28 de taxe, 30 de course.
         jouer(&mut etat, &visiter(LieuVisite::RadioFermee), 5001).unwrap();
         assert_eq!(etat.tx, 83);
         assert_eq!(etat.tutoriel, TUTO_COMMANDER_REPAIR);
@@ -1660,16 +1736,22 @@ mod tests {
         jouer(&mut etat, &Action::ReparerBase, 5010).unwrap();
         assert_eq!(etat.tutoriel, TUTO_REVENDRE);
         assert!(etat.stock("minerai_brut") >= 200.0);
-        jouer(&mut etat, &vendre(200.0), 5011).unwrap();
+        // Une Métropole plus proche s'est construite : elle devient la favorite (D539).
+        let favorite = Action::ChoisirMetropole {
+            ville: "port_selene".into(),
+        };
+        jouer(&mut etat, &favorite, 5011).unwrap();
+        assert_eq!(etat.metropole, "port_selene");
+        jouer(&mut etat, &vendre("sellr", 200.0), 5011).unwrap();
         assert_eq!(etat.tutoriel, TUTO_RETAPER);
 
         // Retaper : le premier niveau ne coûte rien ; le deuxième cargo paie à ce moment-là
-        // (100 annoncés, 20 de taxe, 20 de course).
+        // (100 annoncés, 20 de taxe, course offerte).
         jouer(&mut etat, &retaper, 5012).unwrap();
         assert_eq!(etat.niveau(IdBatiment::Foreuse), 1);
         // Pas de recharge : elle se termine à l'instant même.
         assert_eq!(etat.batiments[&IdBatiment::Foreuse].fin_recharge, 5012);
-        assert_eq!(etat.tx, 60);
+        assert_eq!(etat.tx, 80);
         assert_eq!(etat.tutoriel, TUTO_REGLER_CHARGE);
         let charge = Action::ReglerPuissance {
             mode: Mode::Manuel,
@@ -1698,8 +1780,13 @@ mod tests {
             TUTO_ACTIVER_QUAI => relancer(IdBatiment::Quai),
             TUTO_OUVRIR_ENTREPOT | TUTO_VOIR_ROBOTS => visiter(LieuVisite::Entrepot),
             TUTO_OUVRIR_METROPOLE => visiter(LieuVisite::Metropole),
-            TUTO_VENDRE_MINERAI | TUTO_REVENDRE => Action::Vendre {
+            etape @ (TUTO_VENDRE_MINERAI | TUTO_REVENDRE) => Action::Vendre {
                 objet: "minerai_brut".into(),
+                compagnie: if etape == TUTO_REVENDRE {
+                    "sellr".into()
+                } else {
+                    "cashcaillou".into()
+                },
                 quantite: etat.stock("minerai_brut").floor(),
             },
             TUTO_OUVRIR_RADIO => visiter(LieuVisite::Radio),
@@ -1750,12 +1837,20 @@ mod tests {
         for objet in ["minerai_brut", "robx_0", "charbon"] {
             for quantite in [1.0, 50.0, 200.0] {
                 let objet = objet.to_string();
-                clics.push(Action::Vendre {
-                    objet: objet.clone(),
-                    quantite,
-                });
+                for compagnie in ["sellr", "cashcaillou"] {
+                    clics.push(Action::Vendre {
+                        objet: objet.clone(),
+                        compagnie: compagnie.into(),
+                        quantite,
+                    });
+                }
                 clics.push(Action::Acheter { objet, quantite });
             }
+        }
+        for ville in ["port_selene", "val_nadir"] {
+            clics.push(Action::ChoisirMetropole {
+                ville: ville.into(),
+            });
         }
         for charge_pct in [0, 50, 100, 150] {
             clics.push(Action::ReglerPuissance {

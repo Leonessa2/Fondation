@@ -1,7 +1,7 @@
 # Scénario du début de partie (prise en main)
 
 **Version en vigueur : la troisième révision du 04/12/2026 (D531), ses finitions (D532) et la quatrième série de retouches de
-Jonathan (D533), codées et jouées en entier en local, sur PC et sur téléphone.** Les répliques sont provisoires : chacune porte un **numéro affiché dans le visiophone** (« E8M3 » = étape 8, message 3) ;
+Jonathan (D533), codées et jouées en entier en local, sur PC et sur téléphone ; complétées par D538 et D539 (trois Métropoles).** Là où les règles plus bas disent « Sellr » pour la première vente, lire **CashCaillou**, à Val-Nadir. Les répliques sont provisoires : chacune porte un **numéro affiché dans le visiophone** (« E8M3 » = étape 8, message 3) ;
 pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr.json`, section `jeu.tutoriel.scenes`.
 
 ## Règles de mise en scène (D531)
@@ -52,24 +52,24 @@ pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr
 |---|---|---|---|
 | 1 | Clique sur son **Hexatag**, puis **Transférer** (visiophone) | Écran gris ; seul le Commandement est visible, marqué « Éteint » | E1M1 |
 | 2 | Lit, puis ouvre la **Centrale** (elle apparaît à E2M1) et clique sur **Allumer** | L'écran passe du gris au bleu | E1M2 à E1M4, E2M1, E2M2 |
-| 3 | Ouvre le **Commandement**, clique sur **Rebrancher** | Le Commandement est opérationnel | E2M3, E2M4 |
-| 4 | Ouvre le **Quai** (il apparaît à E3M4), clique sur **Réactiver** | Constat : 99 % de dégâts ; 1 Quai = 1 commande à la fois | E3M1 à E3M4 |
-| 5 | Ouvre l'**Entrepôt** (il apparaît à E3M7) | Minerai brut seul, cases « Non répertorié » | E3M5 à E3M7 |
-| 6 | Clique sur **MÉTRO** (apparaît à E4M3) | L'IA présente Sellr (« des voleurs ») | E4M1 à E4M3 |
-| 7 | Entre chez **Sellr**, ouvre l'offre, clique sur **Vendre** | Chaque geste fait passer la réplique ; offre détaillée dans le visiophone | E5M1 à E5M3 |
-| 8 | Lit, puis ouvre le **Canal Radio** | La ligne « Sellr · en cours… » clignote sous le visiophone ; la barre du Canal Radio s'allume en jaune | E6M1, E6M2, E7M1 |
+| 3 | Ouvre le **Commandement**, clique sur **Rebrancher** | Le **Watt** est encadré en haut de l'écran ; le Commandement est opérationnel | E2M3, E2M4 |
+| 4 | Ouvre le **Quai** (il apparaît à E3M4), clique sur **Réactiver** | L'IA montre sa zone **Opérateur** (9 CPU) ; constat : 99 % de dégâts ; 1 Quai = 1 commande à la fois | E3M1 à E3M4 |
+| 5 | Ouvre l'**Entrepôt** (il apparaît à E3M7) | Minerai brut seul, cases « Non répertorié » (image de bruit) | E3M5 à E3M7 |
+| 6 | Clique sur **MÉTRO** (apparaît à E4M3) | L'IA ne connaît que Val-Nadir, la Métropole la plus éloignée, et CashCaillou (« des voleurs ») | E4M1 à E4M3 |
+| 7 | Entre chez **CashCaillou**, ouvre l'offre, clique sur **Vendre** | Chaque geste fait passer la réplique ; offre détaillée dans le visiophone | E5M1 à E5M3 |
+| 8 | Lit, puis ouvre le **Canal Radio** | La ligne « CashCaillou · en cours… » clignote sous le visiophone ; la barre du Canal Radio s'allume en jaune | E6M1, E6M2, E7M1 |
 | 9 | **Referme** le Canal Radio (la flèche clignote) | La ligne de la commande pulse | E7M2, E7M3 |
-| 10 | Va chez **Repair**, ouvre **Remise en état**, clique sur **Valider** | Le pilote de Sellr rabote le prix (83 TX reçus) ; offre de Repair dans le visiophone : points réparés, dégâts après passage, trajet, somme | E8M1 à E8M7 |
+| 10 | Va chez **Repair**, ouvre **Remise en état**, clique sur **Valider** | Le pilote de CashCaillou rabote le prix (83 TX reçus) ; offre de Repair dans le visiophone : points réparés, dégâts après passage, trajet, somme | E8M1 à E8M7 |
 | 11 | Clique sur **BASE**, ouvre la **Foreuse** (elle apparaît à E9M4), clique sur **Relancer** | Repair est en route | E9M1 à E9M5 |
 | 12 | Va à l'**Entrepôt** | Les robots d'entretien y apparaissent | E10M1 |
 | 13 | Lit (le robot clignote), retourne à la **Foreuse**, clique sur l'objet « ×3 » de la barre rapide puis une fois sur « Mettre dans : Foreuse » (visiophone, quantité au choix : D538) | La page montre les emplacements ; les 3 robots sont à la Foreuse | E11M1 à E11M3 |
-| 14 | Lit l'IA puis Repair ; clique sur **Vider vers l'Entrepôt** dans la Foreuse | Repair a ramené les dégâts à 25 % ; le stockage de la Foreuse (200) passe à l'Entrepôt | E12M1, E13M1, E13M2 |
+| 14 | Lit l'IA puis Repair ; clique sur **Vider vers l'Entrepôt** dans la Foreuse | Repair a ramené les dégâts à 25 % ; le stockage de la Foreuse se remplit pendant qu'ils parlent, n'est plein (200) qu'à E13M2, puis passe à l'Entrepôt | E12M1, E13M1, E13M2 |
 | 15 | Clique sur les robots en place, puis « Ranger dans l'Entrepôt » (quantité au choix) | Les robots retournent dans l'Entrepôt | E13M3 |
 | 16 | Ouvre le **Commandement**, prend les robots dans la barre rapide, « Affecter à la maintenance » (quantité au choix ; impossible de les remettre à la Foreuse : D538) | Le temps estimé des réparations s'affiche | E13M4 |
 | 17 | Clique sur **Réparer la base** | Les dégâts baissent peu à peu | E13M5 |
-| 18 | Retourne chez **Sellr** et vend | — | E14M1, E14M2 |
-| 19 | Clique sur **BASE**, ouvre la **Foreuse**, clique sur **Retaper** puis valide | Sellr confirme la commande ; la Foreuse passe au niveau 1 | E15M1 à E15M5 |
-| 20 | Ouvre la **Centrale**, découvre la **Salle des machines**, clique sur **Réglages généraux**, monte la charge dans le visiophone puis **Valider** (D538) | L'IA signale que Sellr a payé 60 TX (plus de pilote : D534) ; charge de 50 % à ce que le joueur choisit, 100 % au plus | E16M1 à E16M4 |
+| 18 | Laisse la souris sur **MÉTRO** (flèche sur téléphone), clique sur le **cœur** de Port-Sélène, puis MÉTRO, **Sellr**, et vend | L'IA a découvert une Métropole plus proche ; Port-Sélène devient la favorite | E14M1 à E14M5 |
+| 19 | Clique sur **BASE**, ouvre la **Foreuse**, clique sur **Retaper** puis valide | Sellr, très amical, offre la course et invite à prendre un contrat ; la Foreuse passe au niveau 1 | E15M1 à E15M6 |
+| 20 | Ouvre la **Centrale**, découvre la **Salle des machines**, clique sur **Réglages généraux**, monte la charge dans le visiophone puis **Valider** (D538) | L'IA signale que Sellr a payé 80 TX, course offerte (plus de pilote : D534) ; charge de 50 % à ce que le joueur choisit, 100 % au plus | E16M1 à E16M4 |
 | 21 | Ouvre le **Spatioport** (il apparaît à E17M2), clique sur **Activer** | — | E17M1, E17M2 |
 | 22 | — | Fin du chapitre (suite à écrire) | E18M1 |
 

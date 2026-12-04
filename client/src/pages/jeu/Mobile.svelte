@@ -10,7 +10,9 @@
   import { BATIMENTS, SIGNES } from '../../lib/icones';
   import { BANNIERES, IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
-  import { batimentCache, batimentVise, metropoleVisee, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
+  import { ui } from '../../lib/interface.svelte';
+  import { villesConnues } from '../../lib/villes';
+  import { batimentCache, batimentVise, choixVille, metropoleVisee, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
@@ -24,7 +26,9 @@
   import PremiersPas from './PremiersPas.svelte';
   import Reglage from './Reglage.svelte';
   import Resume from './Resume.svelte';
+  import Operateur from './Operateur.svelte';
   import Travaux from './Travaux.svelte';
+  import Villes from './Villes.svelte';
 
   let { vue, batiment }: { vue: VueBase; batiment: IdBatiment | null } = $props();
 
@@ -51,6 +55,13 @@
     if (ouvert) choisie = ouvert.famille;
   });
 
+  // L'IA envoie le joueur à la Métropole : on ramène les lieux sous ses yeux s'il a fait défiler la page.
+  let lieux = $state<HTMLElement | null>(null);
+  const viseMetropole = $derived(metropoleVisee(etape) && !parle);
+  $effect(() => {
+    if (viseMetropole) lieux?.scrollIntoView({ block: 'center' });
+  });
+
   function choisir(nom: string | null) {
     choisie = nom;
     // Pendant la prise en main il n'y a pas de résumé : on ouvre le premier bâtiment de la famille.
@@ -61,17 +72,29 @@
 </script>
 
 <div class="mobile">
-  <nav class="lieux" aria-label={cadre.lieux}>
+  <nav class="lieux" bind:this={lieux} aria-label={cadre.lieux}>
     <span class="lieu actif"><img src={IMAGES.base} alt="" />{cadre.base}</span>
     {#if etape > TUTO.OUVRIR_METROPOLE || (etape === TUTO.OUVRIR_METROPOLE && !parle)}
-      <Lien vers={CHEMIN_METROPOLE} classe={metropoleVisee(etape) && !parle ? 'lieu clignote' : 'lieu'}>
+      <Lien vers={CHEMIN_METROPOLE} classe={viseMetropole && !choixVille() ? 'lieu clignote' : 'lieu'}>
         <img src={IMAGES.metropole} alt="" />{cadre.metro}
       </Lien>
+      {#if villesConnues(vue).length > 1}
+        <button
+          class="deplier"
+          class:clignote={choixVille() && !ui.villes}
+          aria-label={textes.jeu.villes_liste.ouvrir}
+          aria-expanded={ui.villes}
+          onclick={() => (ui.villes = !ui.villes)}
+        >
+          <Icone trace={ui.villes ? SIGNES.haut : SIGNES.bas} taille={18} />
+        </button>
+      {/if}
     {/if}
     {#if !debut}
       <Lien vers={CHEMIN_CAPITALE} classe="lieu or"><img src={IMAGES.capitale} alt="" />{cadre.capitale}</Lien>
     {/if}
   </nav>
+  {#if ui.villes}<div class="villes"><Villes {vue} /></div>{/if}
 
   <nav class="onglets" aria-label={t.batiments}>
     {#if !debut}
@@ -140,6 +163,7 @@
               {#if p.id === 'centrale'}
                 <Centrale {vue} compact />
               {:else}
+                {#if p.id === 'commandement'}<Operateur {vue} />{/if}
                 <Cases {vue} batiment={p.id} />
                 {#if p.id === 'commandement'}<Maintenance {vue} />{/if}
                 {#if p.id === 'spatioport'}<Hangar {vue} />{/if}
@@ -202,6 +226,21 @@
   }
   .lieux :global(.lieu.or) {
     color: #f0b429;
+  }
+
+  .deplier {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgba(120, 190, 255, 0.2);
+    background: rgba(4, 10, 22, 0.7);
+    color: #e8f3ff;
+    cursor: pointer;
+  }
+  .villes {
+    padding: 0 10px 8px;
   }
 
   /* Onglets de famille. */

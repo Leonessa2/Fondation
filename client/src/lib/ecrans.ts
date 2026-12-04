@@ -22,8 +22,8 @@ export const TOUS_BATIMENTS: IdBatiment[] = [
 export type Lieu =
   /** Vue Composant de la base : le résumé (aucun bâtiment) ou un bâtiment ouvert. */
   | { vue: 'composant'; batiment: IdBatiment | null }
-  /** La Métropole : la rue des enseignes (aucune compagnie) ou une compagnie ouverte. */
-  | { vue: 'metropole'; compagnie: string | null }
+  /** Une Métropole (aucune : la favorite) : la rue des enseignes, ou une compagnie ouverte. */
+  | { vue: 'metropole'; ville: string | null; compagnie: string | null }
   /** La Capitale impériale : le classement des colons. */
   | { vue: 'capitale' };
 
@@ -35,9 +35,17 @@ export function cheminBatiment(batiment: IdBatiment | null): string {
   return batiment === null ? CHEMIN_RESUME : `/b/${batiment}`;
 }
 
-export function cheminCompagnie(compagnie: string): string {
-  return `${CHEMIN_METROPOLE}/${compagnie}`;
+export function cheminVille(ville: string): string {
+  return `${CHEMIN_METROPOLE}/${ville}`;
 }
+
+/** Sans Métropole précisée : celle de la compagnie, ou la favorite. */
+export function cheminCompagnie(compagnie: string, ville?: string): string {
+  return `${ville ? cheminVille(ville) : CHEMIN_METROPOLE}/${compagnie}`;
+}
+
+/** Les trois Métropoles de Teide (`donnees/metropole.toml`). */
+const VILLES = ['port_selene', 'hautbourg', 'val_nadir'];
 
 /** Anciennes adresses (première version des écrans) : elles mènent au bon endroit. */
 const ANCIENNES: Record<string, Lieu> = {
@@ -51,10 +59,13 @@ const ANCIENNES: Record<string, Lieu> = {
 export function lieuDe(chemin: string): Lieu | null {
   if (chemin === CHEMIN_RESUME) return { vue: 'composant', batiment: null };
   if (chemin === CHEMIN_CAPITALE) return { vue: 'capitale' };
-  if (chemin === CHEMIN_METROPOLE) return { vue: 'metropole', compagnie: null };
+  if (chemin === CHEMIN_METROPOLE) return { vue: 'metropole', ville: null, compagnie: null };
   if (chemin.startsWith(`${CHEMIN_METROPOLE}/`)) {
-    const compagnie = chemin.slice(CHEMIN_METROPOLE.length + 1);
-    return /^[a-z_]+$/.test(compagnie) ? { vue: 'metropole', compagnie } : null;
+    const morceaux = chemin.slice(CHEMIN_METROPOLE.length + 1).split('/');
+    const ville = VILLES.includes(morceaux[0]) ? morceaux.shift()! : null;
+    const compagnie = morceaux.shift() ?? null;
+    if (morceaux.length > 0 || (compagnie !== null && !/^[a-z_]+$/.test(compagnie))) return null;
+    return { vue: 'metropole', ville, compagnie };
   }
   if (chemin.startsWith('/b/')) {
     const batiment = TOUS_BATIMENTS.find((id) => id === chemin.slice(3));

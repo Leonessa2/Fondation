@@ -25,6 +25,7 @@ pub fn avancer(etat: &mut EtatBase, maintenant: i64) {
 }
 
 pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
+    etat.mettre_a_jour();
     // On s'arrête à chaque arrivée de cargo : le paiement tombe à cet instant-là (D529).
     loop {
         let prochaine = etat

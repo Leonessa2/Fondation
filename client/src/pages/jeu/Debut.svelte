@@ -7,7 +7,7 @@
   import { COMBUSTIBLES, SIGNES } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
-  import { pret, TUTO } from '../../lib/visio.svelte';
+  import { pret, remplissageForeuse, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Combustible } from '../../types/Combustible';
   import type { IdBatiment } from '../../types/IdBatiment';
@@ -15,6 +15,7 @@
   import Cases from './Cases.svelte';
   import Inventaire from './Inventaire.svelte';
   import Maintenance from './Maintenance.svelte';
+  import Operateur from './Operateur.svelte';
   import Salle from './Salle.svelte';
 
   let { vue, batiment, compact = false }: { vue: VueBase; batiment: IdBatiment; compact?: boolean } = $props();
@@ -26,7 +27,19 @@
   );
   const allumee = $derived(etape > TUTO.ALLUMER_CENTRALE);
   const quais = $derived(jeu.catalogue!.metropole.regles.quais_base + (vue.etat.batiments.quai?.niveau ?? 0));
-  const stockForeuse = $derived(vue.etat.foreuse.stock);
+
+  // Le stockage de la Foreuse se remplit sous les yeux du joueur, jusqu'à l'alerte de l'IA (D539).
+  let part = $state(0);
+  const plein = $derived(etape === TUTO.VIDER_FOREUSE && pret());
+  $effect(() => {
+    const suivre = () => (part = remplissageForeuse(etape));
+    suivre();
+    if (etape !== TUTO.VIDER_FOREUSE || plein) return;
+    const minuterie = setInterval(suivre, 250);
+    return () => clearInterval(minuterie);
+  });
+  const stockForeuse = $derived(Math.floor(vue.etat.foreuse.stock * part));
+  const capacite = jeu.catalogue!.depart.arrivee.revente_minerai;
 </script>
 
 <div class="debut">
@@ -49,7 +62,7 @@
       <p class="etat"><span class="point"></span>{t.commandement.debranche}</p>
     {:else}
       <p class="etat ok"><span class="point"></span>{t.commandement.allume}</p>
-      <p class="note">{t.commandement.ia}</p>
+      <Operateur {vue} />
       {#if etape >= TUTO.AFFECTER_MAINTENANCE}
         <Maintenance {vue} />
         {#if compact}<Inventaire {vue} {batiment} />{/if}
@@ -98,21 +111,22 @@
     {:else}
       <!-- Les emplacements de la Foreuse : on y voit les places libres et les robots en place (D533). -->
       <Cases {vue} {batiment} />
-      {#if etape >= TUTO.VIDER_FOREUSE}
+      {#if etape >= TUTO.POSER_ROBOTS}
         <section class="zone">
           <h3>{t.foreuse.stockage}</h3>
           <div class="charge">
             <b>{nombre(stockForeuse)}</b>
+            <span class="jauge" class:plein><span style:width="{(stockForeuse / capacite) * 100}%"></span></span>
             <button
               class="btn plein"
-              class:clignote={etape === TUTO.VIDER_FOREUSE && pret()}
-              disabled={jeu.occupe || stockForeuse <= 0}
+              class:clignote={plein}
+              disabled={jeu.occupe || !plein}
               onclick={() => void agir({ type: 'vider_foreuse' })}
             >
               {t.foreuse.vider}
             </button>
           </div>
-          <p class="note">{stockForeuse > 0 ? t.foreuse.plein : t.foreuse.vide}</p>
+          <p class="note">{plein ? t.foreuse.plein : etape === TUTO.VIDER_FOREUSE ? t.foreuse.remplit : t.foreuse.vide}</p>
         </section>
       {/if}
       {#if compact && etape >= TUTO.POSER_ROBOTS}
@@ -221,9 +235,25 @@
   }
   .charge {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 14px;
     margin-bottom: 10px;
+  }
+  .jauge {
+    flex: 1 1 140px;
+    height: 10px;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    background: rgba(2, 6, 14, 0.7);
+  }
+  .jauge span {
+    display: block;
+    height: 100%;
+    background: #43d1ff;
+    transition: width 0.4s linear;
+  }
+  .jauge.plein span {
+    background: #ffb547;
   }
   .charge b {
     min-width: 70px;

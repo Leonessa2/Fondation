@@ -260,6 +260,8 @@ pub struct ReglesCommandement {
     pub baies_base: u32,
     pub baies_tous_les: u32,
     pub humain_cpu: u32,
+    /// CPU apporté par l'IA du joueur, l'Opérateur de la base (D539).
+    pub ia_cpu: u32,
     pub androide_cpu: Vec<u32>,
     pub baie_gpu: Vec<u32>,
     pub baie_mw: f64,
@@ -460,9 +462,27 @@ impl FicheObjet {
 #[serde(deny_unknown_fields)]
 pub struct FichierMetropole {
     pub regles: ReglesMetropole,
+    #[serde(rename = "ville")]
+    pub villes: Vec<Ville>,
     pub repair: ReglesRepair,
     #[serde(rename = "article")]
     pub articles: Vec<Article>,
+}
+
+/// Une Métropole de Teide : sa compagnie d'achat de minerai, son trajet, le prix de la course (D539).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct Ville {
+    pub id: String,
+    pub acheteur: String,
+    /// Temps de trajet du cargo (secondes) : en jeu, et pendant la prise en main.
+    #[ts(type = "number")]
+    pub delai_s: i64,
+    #[ts(type = "number")]
+    pub delai_tutoriel_s: i64,
+    #[ts(type = "number")]
+    pub course_tx: i64,
 }
 
 /// Règles des commandes par cargo (D524, D529).
@@ -470,12 +490,6 @@ pub struct FichierMetropole {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesMetropole {
-    #[ts(type = "number")]
-    pub delai_s: i64,
-    #[ts(type = "number")]
-    pub delai_tutoriel_s: i64,
-    #[ts(type = "number")]
-    pub course_tx: i64,
     #[ts(type = "number")]
     pub taxe_pct: i64,
     pub quais_base: u32,
@@ -568,6 +582,36 @@ impl Donnees {
 
     pub fn article(&self, objet: &str) -> Option<&Article> {
         self.metropole.articles.iter().find(|a| a.objet == objet)
+    }
+
+    /// Ce que cette compagnie-là donne de cet objet.
+    pub fn rachat(&self, objet: &str, compagnie: &str) -> Option<f64> {
+        self.metropole
+            .articles
+            .iter()
+            .find(|a| a.objet == objet && a.compagnie == compagnie)
+            .and_then(|a| a.vente)
+    }
+
+    pub fn ville(&self, id: &str) -> Option<&Ville> {
+        self.metropole.villes.iter().find(|v| v.id == id)
+    }
+
+    /// La Métropole d'où vient le cargo de cette compagnie ; la plus proche si elle est partout.
+    pub fn ville_de(&self, compagnie: &str) -> &Ville {
+        self.metropole
+            .villes
+            .iter()
+            .find(|v| v.acheteur == compagnie)
+            .unwrap_or_else(|| self.ville_proche())
+    }
+
+    pub fn ville_proche(&self) -> &Ville {
+        &self.metropole.villes[0]
+    }
+
+    pub fn ville_eloignee(&self) -> &Ville {
+        &self.metropole.villes[self.metropole.villes.len() - 1]
     }
 }
 
@@ -681,6 +725,25 @@ mod tests {
         for nom in cites {
             assert!(d.objet(&nom).is_some(), "objet inconnu : {nom}");
         }
+    }
+
+    /// D539 : trois Métropoles, de la plus proche à la plus éloignée ; un acheteur, un cours et un
+    /// trajet différents à chacune.
+    #[test]
+    fn trois_metropoles_differentes() {
+        let d = donnees();
+        let villes = &d.metropole.villes;
+        assert_eq!(villes.len(), 3);
+        for deux in villes.windows(2) {
+            assert!(deux[0].delai_s < deux[1].delai_s);
+        }
+        let mut cours: Vec<f64> = villes
+            .iter()
+            .map(|v| d.rachat("minerai_brut", &v.acheteur).expect("un cours"))
+            .collect();
+        cours.sort_by(f64::total_cmp);
+        cours.dedup();
+        assert_eq!(cours.len(), 3);
     }
 
     #[test]
