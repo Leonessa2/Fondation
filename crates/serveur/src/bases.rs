@@ -6,11 +6,11 @@
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::Json;
 use moteur::actions::{self, Action};
 use moteur::etat::EtatBase;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
 
@@ -157,18 +157,31 @@ pub async fn agir(
     }))
 }
 
+/// D'où recommencer : de l'arrivée, ou de la moitié de la prise en main.
+#[derive(Deserialize)]
+pub struct Depuis {
+    #[serde(default)]
+    mi_parcours: bool,
+}
+
 /// `POST /api/base/recommencer` — remet la base du joueur à l'arrivée (D528). Outil de
 /// développement : il n'existe pas en production, où l'adresse répond « introuvable ».
+/// Avec `?mi_parcours=true`, la base reprend à la moitié de la prise en main (D541).
 pub async fn recommencer(
     State(etat): State<Etat>,
     connecte: Connecte,
+    Query(depuis): Query<Depuis>,
 ) -> Resultat<Json<ReponseBase>> {
     if etat.config.environnement == Environnement::Prod {
         return Err(ErreurApi::Introuvable);
     }
     let instant = maintenant();
     creer_si_absente(&etat, &connecte, instant).await?;
-    let neuve = EtatBase::arrivee(instant);
+    let neuve = if depuis.mi_parcours {
+        actions::mi_parcours(instant).map_err(|refus| ErreurApi::Regle(refus.code()))?
+    } else {
+        EtatBase::arrivee(instant)
+    };
     let ligne: Option<(String, String)> = sqlx::query_as(
         "update bases set etat = $2::jsonb, points = $3, modifie_le = now() \n         where compte_id = $1 returning nom, planete",
     )

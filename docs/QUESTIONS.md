@@ -263,6 +263,7 @@ toutes différentes (D268). Q-C17 : la piste corail de Naesepe est abandonnée.
 | Q-K12 · Noms, cours et trajets des trois acheteurs de minerai ? | Sellr à Port-Sélène (0,50 TX/kg, 1 min 30, course 20 TX), OreBay à Hautbourg (0,52, 5 min, 25 TX), CashCaillou à Val-Nadir (0,55, 8 min, 30 TX) (D539) : plus c'est loin, mieux c'est payé |
 | Q-K13 · Que contient le contrat proposé par Sellr ? | rien de codé : l'IA dit qu'on l'étudiera plus tard (D539) |
 | Q-K14 · Que montre le dossier militaire tant que le combat, les badges et les grades n'existent pas ? | seulement du vrai : compteurs de combat à 0, aucun badge, « Recrue », « Sans ligue », initiale à la place du portrait (D540) |
+| Q-K15 · Annonces de missions et carte : nom, primes, emplacements ? | compagnie « Preum's », à Port-Sélène et Hautbourg ; 6 missions de 45 à 5 000 TX ; première mission : 60 TX et 500 kg de charbon ; la base de chaque joueur est dessinée au même endroit (emplacement 15) ; une seule saison affichée (été, sans marée) (D541) |
 
 ## Q-C18 · Naesepe : 65 départs par Métropole au lieu de 68 (03/12/2026) — choix provisoire
 Avec sa nouvelle structure (petits lacs, D268), la graine 5201 donne 65 départs par Métropole (195 en tout, toujours le même nombre pour les
@@ -297,3 +298,5 @@ tient aux 204 partout.
   c'est sa seconde raison d'être. *Provisoire, à chiffrer par le Gameplay.*
 
 - **Q-LIG12 (choix provisoire, 04/12)** — Seuils communs des lignes planétaires : ligne ≤ 2 000 u, Métropole–Métropole ≤ 1,20 ×, détour Superviseur ≤ 1,6 ×. Réglables dans lignes_equil.py (LMAX, MMX, DET).
+- **Q-LIG13 (choix provisoire, 04/12)** — Un lieu coupé par l'eau certaines saisons : la longueur d'une ligne est la moyenne des saisons où la route existe (le train a ses ponts). Cas : un Superviseur de Naesepe et un de Veyra.
+- **Q-LIG14 (choix provisoire, 04/12)** — Un Superviseur au fond d'un cul-de-sac (une seule sortie : toute seconde ligne passerait sur la même voie) peut être un terminus, seule exception à « pas de branche morte ». Cas : Naesepe 28.

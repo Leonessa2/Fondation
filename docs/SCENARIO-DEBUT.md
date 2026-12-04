@@ -71,7 +71,10 @@ pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr
 | 19 | Clique sur **BASE**, ouvre la **Foreuse**, clique sur **Retaper** puis valide | Sellr, très amical, offre la course et invite à prendre un contrat ; la Foreuse passe au niveau 1 | E15M1 à E15M6 |
 | 20 | Ouvre la **Centrale**, découvre la **Salle des machines**, clique sur **Réglages généraux**, monte la charge dans le visiophone puis **Valider** (D538) | L'IA signale que Sellr a payé 80 TX, course offerte (plus de pilote : D534) ; charge de 50 % à ce que le joueur choisit, 100 % au plus | E16M1 à E16M4 |
 | 21 | Ouvre le **Spatioport** (il apparaît à E17M2), clique sur **Activer** | — | E17M1, E17M2 |
-| 22 | — | Fin du chapitre (suite à écrire) | E18M1 |
+| 22 | Va à la **Métropole**, entre chez **Preum's**, ouvre la mission « Caisses perdues » | L'IA fouille les hangars et propose des contrats : au premier qui accomplit la mission (D541) | E18M1 à E18M5 |
+| 23 | Ouvre la vue **Planète** | « Celle-ci est parfaite, à deux pas de chez nous » ; la mission est marquée sur la carte | E19M1, E19M2 |
+| 24 | Passe en **K4**, puis en **K42**, découvre les coordonnées et la légende, clique sur la **mission** | Base, Métropoles, Capitale, Superviseurs, Essaim et mission apparaissent un à un | E20M1 à E20M11 |
+| 25 | — | Jeu libre ; il manque un véhicule pour partir (suite à écrire) | E21M1 |
 
 **Choix provisoires du Code (à valider par Jonathan)** :
 - **Hexatag** : dessiné par un hexagone en attendant l'image de Jonathan. « Zerg » est écrit **« l'Essaim »** (E1M3).

@@ -19,6 +19,8 @@ const PRODUCTION_TOML: &str = include_str!("../../../donnees/production.toml");
 const OBJETS_TOML: &str = include_str!("../../../donnees/objets.toml");
 const METROPOLE_TOML: &str = include_str!("../../../donnees/metropole.toml");
 const DEPART_TOML: &str = include_str!("../../../donnees/depart.toml");
+const CARTE_TOML: &str = include_str!("../../../donnees/carte.toml");
+const MISSIONS_TOML: &str = include_str!("../../../donnees/missions.toml");
 
 // ---------------------------------------------------------------------------------------
 // Bâtiments
@@ -557,6 +559,58 @@ pub struct Arrivee {
 // L'ensemble
 // ---------------------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------------------
+// Carte et missions (D541)
+// ---------------------------------------------------------------------------------------
+
+/// Un point de la carte : [x, y].
+pub type Point = [f64; 2];
+
+/// Contenu de `donnees/carte.toml` : les lieux de Teide.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FichierCarte {
+    pub largeur: f64,
+    pub hauteur: f64,
+    pub capitale: Point,
+    pub base: Point,
+    pub superviseurs: Vec<Point>,
+    pub ruches: Vec<Point>,
+    /// Les Métropoles, par identifiant de ville.
+    pub villes: BTreeMap<String, Point>,
+}
+
+/// Contenu de `donnees/missions.toml`.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FichierMissions {
+    /// Les Métropoles où les annonces sont affichées.
+    pub villes: Vec<String>,
+    /// La mission que l'IA choisit pendant la prise en main.
+    pub tutoriel: String,
+    #[serde(rename = "mission")]
+    pub missions: Vec<Mission>,
+}
+
+/// Une annonce : aller chercher, livrer, empocher la prime. Au premier qui l'accomplit.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct Mission {
+    pub id: String,
+    pub niveau: u32,
+    #[ts(type = "number")]
+    pub prime_tx: i64,
+    /// Charbon gagné en plus de la prime.
+    #[serde(default)]
+    pub charbon_kg: f64,
+    pub poids_kg: f64,
+    pub retrait: Point,
+    pub livraison: Point,
+}
+
 /// Tous les chiffres du jeu. C'est aussi le « catalogue » envoyé à l'interface.
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
@@ -567,9 +621,16 @@ pub struct Donnees {
     pub objets: FichierObjets,
     pub metropole: FichierMetropole,
     pub depart: FichierDepart,
+    pub carte: FichierCarte,
+    pub missions: FichierMissions,
 }
 
 impl Donnees {
+    /// Une annonce de mission.
+    pub fn mission(&self, id: &str) -> Option<&Mission> {
+        self.missions.missions.iter().find(|m| m.id == id)
+    }
+
     /// La fiche d'un objet de l'Entrepôt.
     pub fn objet(&self, id: &str) -> Option<&FicheObjet> {
         self.objets.objets.iter().find(|o| o.id == id)
@@ -620,7 +681,7 @@ pub fn objet_equipement(piece: Piece, generation: u8) -> String {
     format!("{}_{}", piece.nom(), generation)
 }
 
-/// Lit et assemble les six fichiers (utile aux tests ; le jeu passe par [`donnees`]).
+/// Lit et assemble les fichiers (utile aux tests ; le jeu passe par [`donnees`]).
 pub fn lire() -> Result<Donnees, toml::de::Error> {
     Ok(Donnees {
         batiments: toml::from_str(BATIMENTS_TOML)?,
@@ -629,6 +690,8 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         objets: toml::from_str(OBJETS_TOML)?,
         metropole: toml::from_str(METROPOLE_TOML)?,
         depart: toml::from_str(DEPART_TOML)?,
+        carte: toml::from_str(CARTE_TOML)?,
+        missions: toml::from_str(MISSIONS_TOML)?,
     })
 }
 
@@ -744,6 +807,27 @@ mod tests {
         cours.sort_by(f64::total_cmp);
         cours.dedup();
         assert_eq!(cours.len(), 3);
+    }
+
+    /// D541 : chaque Métropole est sur la carte, et tout tombe dans la planète.
+    #[test]
+    fn la_carte_et_les_missions_se_tiennent() {
+        let d = donnees();
+        let dedans = |p: &Point| {
+            (0.0..d.carte.largeur).contains(&p[0]) && (0.0..d.carte.hauteur).contains(&p[1])
+        };
+        for ville in &d.metropole.villes {
+            assert!(d.carte.villes.contains_key(&ville.id), "{}", ville.id);
+        }
+        assert!(d.carte.villes.values().all(dedans));
+        assert!(d.carte.superviseurs.iter().all(dedans) && d.carte.ruches.iter().all(dedans));
+        assert!(dedans(&d.carte.base) && dedans(&d.carte.capitale));
+        assert!(d.missions.villes.iter().all(|v| d.ville(v).is_some()));
+        assert!(d.missions.villes.contains(&d.ville_proche().id));
+        assert!(d.mission(&d.missions.tutoriel).is_some());
+        for m in &d.missions.missions {
+            assert!(dedans(&m.retrait) && dedans(&m.livraison), "{}", m.id);
+        }
     }
 
     #[test]

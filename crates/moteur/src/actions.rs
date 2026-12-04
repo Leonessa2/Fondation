@@ -127,6 +127,11 @@ pub enum Action {
         ville: String,
     },
 
+    /// Marquer une mission sur la carte (D541). Elle reste ouverte à tous.
+    SuivreMission {
+        mission: String,
+    },
+
     /// Passer la prise en main (D525) : tous les bâtiments sont connectés d'un coup.
     PasserTutoriel,
     /// Prise en main : transférer l'IA de l'Hexatag dans le Commandement (D529).
@@ -170,6 +175,9 @@ pub enum LieuVisite {
     Radio,
     /// Le Canal Radio refermé.
     RadioFermee,
+    /// La vue Planète, puis le lieu de la mission sur la carte (D541).
+    Planete,
+    RepereMission,
 }
 
 /// Pourquoi une action est refusée. L'interface traduit ces codes (`client/src/textes/fr.json`).
@@ -429,6 +437,9 @@ fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
         Action::ChoisirMetropole { ville } => {
             etape >= TUTO_REVENDRE && *ville == d.ville_proche().id
         }
+        Action::SuivreMission { mission } => {
+            etape >= TUTO_OUVRIR_ANNONCES && *mission == d.missions.tutoriel
+        }
         Action::PoserRobot { generation } => etape == TUTO_POSER_ROBOTS && *generation == 0,
         Action::ViderForeuse => etape == TUTO_VIDER_FOREUSE,
         Action::RetirerRobot { .. } => etape >= TUTO_RETIRER_ROBOTS,
@@ -502,6 +513,8 @@ fn appliquer(
                     Some(TUTO_COMMANDER_REPAIR)
                 }
                 (TUTO_VOIR_ROBOTS, LieuVisite::Entrepot) => Some(TUTO_POSER_ROBOTS),
+                (TUTO_OUVRIR_PLANETE, LieuVisite::Planete) => Some(TUTO_DECOUVRIR_CARTE),
+                (TUTO_DECOUVRIR_CARTE, LieuVisite::RepereMission) => Some(TUTO_LIBRE),
                 _ => None,
             };
             if let Some(etape) = suite {
@@ -521,7 +534,7 @@ fn appliquer(
                 (TUTO_REBRANCHER_COMMANDEMENT, IdBatiment::Commandement) => TUTO_ACTIVER_QUAI,
                 (TUTO_ACTIVER_QUAI, IdBatiment::Quai) => TUTO_OUVRIR_ENTREPOT,
                 (TUTO_RELANCER_FOREUSE, IdBatiment::Foreuse) => TUTO_VOIR_ROBOTS,
-                (TUTO_ACTIVER_SPATIOPORT, IdBatiment::Spatioport) => TUTO_LIBRE,
+                (TUTO_ACTIVER_SPATIOPORT, IdBatiment::Spatioport) => TUTO_OUVRIR_ANNONCES,
                 _ => return Err(Refus::DemandeInvalide),
             };
             etat.tutoriel = suite;
@@ -960,6 +973,14 @@ fn appliquer(
             etat.metropole = ville.id.clone();
             Ok(())
         }
+        Action::SuivreMission { mission } => {
+            let mission = d.mission(mission).ok_or(Refus::DemandeInvalide)?;
+            etat.mission = Some(mission.id.clone());
+            if etat.tutoriel == TUTO_OUVRIR_ANNONCES {
+                etat.tutoriel = TUTO_OUVRIR_PLANETE;
+            }
+            Ok(())
+        }
         Action::Vendre {
             objet,
             quantite,
@@ -1107,6 +1128,70 @@ fn verifier_retrogradation(
         _ => {}
     }
     Ok(())
+}
+
+/// Le geste attendu à l'étape en cours de la prise en main.
+fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
+    let visiter = |lieu| Action::Visiter { lieu };
+    let relancer = |batiment| Action::Relancer { batiment };
+    match etat.tutoriel {
+        TUTO_TRANSFERER_IA => Action::TransfererIa,
+        TUTO_OUVRIR_CENTRALE => visiter(LieuVisite::Centrale),
+        TUTO_ALLUMER_CENTRALE => Action::AllumerCentrale,
+        TUTO_REBRANCHER_COMMANDEMENT => relancer(IdBatiment::Commandement),
+        TUTO_ACTIVER_QUAI => relancer(IdBatiment::Quai),
+        TUTO_OUVRIR_ENTREPOT | TUTO_VOIR_ROBOTS => visiter(LieuVisite::Entrepot),
+        TUTO_OUVRIR_METROPOLE => visiter(LieuVisite::Metropole),
+        etape @ (TUTO_VENDRE_MINERAI | TUTO_REVENDRE) => Action::Vendre {
+            objet: "minerai_brut".into(),
+            compagnie: if etape == TUTO_REVENDRE {
+                d.ville_proche().acheteur.clone()
+            } else {
+                d.ville_eloignee().acheteur.clone()
+            },
+            quantite: etat.stock("minerai_brut").floor(),
+        },
+        TUTO_OUVRIR_RADIO => visiter(LieuVisite::Radio),
+        TUTO_FERMER_RADIO => visiter(LieuVisite::RadioFermee),
+        TUTO_COMMANDER_REPAIR => Action::CommanderRepair {
+            points: (1..=99)
+                .rev()
+                .find(|&p| prix_repair(d, p) <= etat.tx)
+                .unwrap_or(1),
+        },
+        TUTO_RELANCER_FOREUSE => relancer(IdBatiment::Foreuse),
+        TUTO_POSER_ROBOTS => Action::PoserRobot { generation: 0 },
+        TUTO_VIDER_FOREUSE => Action::ViderForeuse,
+        TUTO_RETIRER_ROBOTS => Action::RetirerRobot { position: 0 },
+        TUTO_AFFECTER_MAINTENANCE => Action::AffecterMaintenance,
+        TUTO_REPARER_BASE => Action::ReparerBase,
+        TUTO_RETAPER => Action::Ameliorer {
+            batiment: IdBatiment::Foreuse,
+        },
+        TUTO_REGLER_CHARGE => Action::ReglerPuissance {
+            mode: Mode::Manuel,
+            charge_pct: 75,
+        },
+        TUTO_ACTIVER_SPATIOPORT => relancer(IdBatiment::Spatioport),
+        TUTO_OUVRIR_ANNONCES => Action::SuivreMission {
+            mission: d.missions.tutoriel.clone(),
+        },
+        TUTO_OUVRIR_PLANETE => visiter(LieuVisite::Planete),
+        _ => visiter(LieuVisite::RepereMission),
+    }
+}
+
+/// Une partie jouée d'une traite jusqu'à la moitié de la prise en main (D541) : la base est
+/// retapée, il reste la Centrale à pousser. Outil de test, pour ne pas tout rejouer.
+pub fn mi_parcours(maintenant: i64) -> Result<EtatBase, Refus> {
+    let d = donnees();
+    let mut etat = EtatBase::arrivee_avec(d, maintenant);
+    while etat.tutoriel < TUTO_REGLER_CHARGE {
+        let geste = geste_attendu(d, &etat);
+        jouer(&mut etat, &geste, maintenant)?;
+    }
+    etat.metropole = d.ville_proche().id.clone();
+    Ok(etat)
 }
 
 #[cfg(test)]
@@ -1782,57 +1867,43 @@ mod tests {
         assert_eq!(etat.tutoriel, TUTO_ACTIVER_SPATIOPORT);
         assert!(etat.connecte(IdBatiment::Spatioport));
         jouer(&mut etat, &relancer(IdBatiment::Spatioport), 5014).unwrap();
+        assert_eq!(etat.tutoriel, TUTO_OUVRIR_ANNONCES);
+
+        // Les annonces de missions, puis la carte (D541).
+        let suivre = |mission: &str| Action::SuivreMission {
+            mission: mission.into(),
+        };
+        assert_eq!(
+            jouer(&mut etat, &suivre("courrier_urgent"), 5015),
+            Err(Refus::DemandeInvalide)
+        );
+        jouer(&mut etat, &suivre("caisses_perdues"), 5015).unwrap();
+        assert_eq!(etat.tutoriel, TUTO_OUVRIR_PLANETE);
+        jouer(&mut etat, &visiter(LieuVisite::Planete), 5016).unwrap();
+        jouer(&mut etat, &visiter(LieuVisite::RepereMission), 5017).unwrap();
         assert_eq!(etat.tutoriel, TUTO_LIBRE);
+        // Ensuite on marque celle qu'on veut.
+        jouer(&mut etat, &suivre("courrier_urgent"), 5018).unwrap();
+        assert_eq!(etat.mission.as_deref(), Some("courrier_urgent"));
 
         // L'équipe de maintenance répare : 3 robots × 2 points par heure.
         crate::temps::avancer(&mut etat, 5010 + 3600);
         assert!((etat.degats_pct - 19.0).abs() < 0.05, "{}", etat.degats_pct);
     }
 
-    /// Le geste attendu à l'étape en cours de la prise en main.
-    fn geste_attendu(etat: &EtatBase) -> Action {
-        let visiter = |lieu| Action::Visiter { lieu };
-        let relancer = |batiment| Action::Relancer { batiment };
-        match etat.tutoriel {
-            TUTO_TRANSFERER_IA => Action::TransfererIa,
-            TUTO_OUVRIR_CENTRALE => visiter(LieuVisite::Centrale),
-            TUTO_ALLUMER_CENTRALE => Action::AllumerCentrale,
-            TUTO_REBRANCHER_COMMANDEMENT => relancer(IdBatiment::Commandement),
-            TUTO_ACTIVER_QUAI => relancer(IdBatiment::Quai),
-            TUTO_OUVRIR_ENTREPOT | TUTO_VOIR_ROBOTS => visiter(LieuVisite::Entrepot),
-            TUTO_OUVRIR_METROPOLE => visiter(LieuVisite::Metropole),
-            etape @ (TUTO_VENDRE_MINERAI | TUTO_REVENDRE) => Action::Vendre {
-                objet: "minerai_brut".into(),
-                compagnie: if etape == TUTO_REVENDRE {
-                    "sellr".into()
-                } else {
-                    "cashcaillou".into()
-                },
-                quantite: etat.stock("minerai_brut").floor(),
-            },
-            TUTO_OUVRIR_RADIO => visiter(LieuVisite::Radio),
-            TUTO_FERMER_RADIO => visiter(LieuVisite::RadioFermee),
-            TUTO_COMMANDER_REPAIR => Action::CommanderRepair {
-                points: (1..=99)
-                    .rev()
-                    .find(|&p| prix_repair(donnees(), p) <= etat.tx)
-                    .unwrap_or(1),
-            },
-            TUTO_RELANCER_FOREUSE => relancer(IdBatiment::Foreuse),
-            TUTO_POSER_ROBOTS => Action::PoserRobot { generation: 0 },
-            TUTO_VIDER_FOREUSE => Action::ViderForeuse,
-            TUTO_RETIRER_ROBOTS => Action::RetirerRobot { position: 0 },
-            TUTO_AFFECTER_MAINTENANCE => Action::AffecterMaintenance,
-            TUTO_REPARER_BASE => Action::ReparerBase,
-            TUTO_RETAPER => Action::Ameliorer {
-                batiment: IdBatiment::Foreuse,
-            },
-            TUTO_REGLER_CHARGE => Action::ReglerPuissance {
-                mode: Mode::Manuel,
-                charge_pct: 75,
-            },
-            _ => relancer(IdBatiment::Spatioport),
-        }
+    /// D541 : la reprise à mi-parcours rend la base qu'on aurait en jouant.
+    #[test]
+    fn la_reprise_a_mi_parcours() {
+        let etat = mi_parcours(T0).unwrap();
+        assert_eq!(etat.tutoriel, TUTO_REGLER_CHARGE);
+        assert_eq!(etat.tx, 80);
+        assert_eq!(etat.degats_pct, 25.0);
+        assert_eq!(etat.niveau(IdBatiment::Foreuse), 1);
+        assert_eq!(etat.commandement.maintenance.len(), 3);
+        assert!(etat.commandement.ia && etat.commandement.reparation);
+        assert_eq!(etat.metropole, "port_selene");
+        assert_eq!(etat.centrale.charge_pct, 50);
+        assert!(etat.commandes.is_empty());
     }
 
     /// D538 : quoi que le joueur clique, et quel que soit le temps qu'il prend, la prise en main
@@ -1845,6 +1916,8 @@ mod tests {
             LieuVisite::Metropole,
             LieuVisite::Radio,
             LieuVisite::RadioFermee,
+            LieuVisite::Planete,
+            LieuVisite::RepereMission,
         ];
         let mut clics: Vec<Action> = visites.map(|lieu| Action::Visiter { lieu }).to_vec();
         for &batiment in IdBatiment::TOUS.iter() {
@@ -1871,6 +1944,11 @@ mod tests {
         for ville in ["port_selene", "val_nadir"] {
             clics.push(Action::ChoisirMetropole {
                 ville: ville.into(),
+            });
+        }
+        for mission in &donnees().missions.missions {
+            clics.push(Action::SuivreMission {
+                mission: mission.id.clone(),
             });
         }
         for charge_pct in [0, 50, 100, 150] {
@@ -1913,7 +1991,7 @@ mod tests {
                 }
                 if etat.tutoriel < TUTO_LIBRE {
                     let etape = etat.tutoriel;
-                    let geste = geste_attendu(&etat);
+                    let geste = geste_attendu(donnees(), &etat);
                     let fait = jouer(&mut etat, &geste, quand);
                     assert!(fait.is_ok(), "partie {partie}, étape {etape} : {fait:?}");
                 }

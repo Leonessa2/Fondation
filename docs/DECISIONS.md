@@ -1428,6 +1428,8 @@ lignes_vitesse.py.
 **Version équilibrée (04/12, 16 h 40, demande de Jonathan « que tout soit équilibré »)** — outil lignes_equil.py, mêmes seuils sur toutes les planètes : aucune ligne > 2 000 u ; trajet Métropole–Métropole ≤ 1,20 × la route ; détour de chaque Superviseur ≤ 1,6 × ; ni branche morte ni ligne dont la coupure isole une partie ; réseau le plus court possible avec ça (l'arbre « au plus proche » est gardé). 1,20 est le plus bas seuil tenable partout avec des lignes ≤ 2 000 u (Teide bloque à 1,19). Résultats : Teide 38 lignes 32 700 u (1 360 u par Superviseur, 65 % des bases gagnantes à ×2) ; Aliare 38 lignes 32 900 u (1 320 u, 65 %) ; Celean 33 lignes 26 000 u (1 180 u, 75 %). La variante A de Teide (29 300 u) ne tient pas ces seuils (ligne de 2 640 u, M1–M3 ×1,23, détour max ×1,79). Aperçus lignes_<planète>_equilibre. En attente du choix de Jonathan.
 
 **Règle ajoutée par Jonathan (04/12, 16 h 42) : deux lignes ne se croisent jamais.** Elles ne se chevauchent pas non plus et ne passent pas sur un lieu où elles ne s'arrêtent pas ; seules deux lignes qui partent du même lieu peuvent partager la voie juste au départ (fourche). Outil lignes_sanscroisement.py (mêmes seuils que la version équilibrée, plusieurs essais, on garde le plus court). Résultats, zéro croisement vérifié : Teide 37 lignes 32 100 u (65 % des bases gagnantes à ×2) ; Aliare 38 lignes 33 100 u (65 %) ; Celean 32 lignes 26 400 u (77 %). La variante A de Teide a un croisement (22↔21 et 23↔1) : elle ne respecte plus la règle. Aperçus lignes_<planète>_sanscroisement, en attente de validation.
+
+**Validé par Jonathan (04/12, 16 h 49)** : tracé sans croisement pour Teide, Aliare et Celean (Teide remplace la variante A) → cartes-jeu/<planète>/lignes.json et carte.json (section « lignes »). Puis, à sa demande, même outil sur les six autres planètes (aperçus lignes_<planète>_sanscroisement, zéro croisement vérifié) : Jademe 35 lignes 30 400 u ; Méride 38 / 30 800 ; Naesepe 40 / 32 800 ; Ossane 43 / 36 300 ; Thalys 40 / 34 400 ; Veyra 35 / 30 700 (bases gagnantes à ×2 : 66 à 81 %). Deux cas réglés provisoirement : un Superviseur coupé par l'eau au printemps ou à l'automne (Naesepe, Veyra) → longueur = moyenne des saisons où la route existe (Q-LIG13) ; Naesepe 28 est au fond d'un cul-de-sac (une seule sortie) → terminus permis (Q-LIG14). Ces six réseaux iront dans cartes-jeu quand leurs cartes auront leur paquet de jeu.
 d'y aller soi-même pour environ 6 bases sur 10). Réseau de Teide ajouté au paquet du jeu : cartes-jeu/teide/lignes.json (+ section « lignes »
 dans carte.json). Ensuite : même travail pour Aliare et Celean.
 
@@ -1919,6 +1921,16 @@ Chiffres : `donnees/metropole.toml` `[[ville]]`, `donnees/production.toml` `ia_c
 **Dossier militaire** (D84 à D91) — codé, ouvert par l'avatar → « Mon dossier », dès la fin du premier chapitre : identité, 01 Parcours,
 02 Faits d'armes, 03 Badges, **04 Classement des colons**. Matricule = ordre d'arrivée. Provisoire (Q-K14) : capacités, ordres,
 affectations, ligue, grade et portrait attendent leurs règles ; la page d'arrivée reste la Base.
+
+**D541 · 04/12/2026 · Suite de la prise en main : annonces de missions, vue Planète, point de reprise** (demande de Jonathan) :
+**Puissance** — l'IA demande « beaucoup, beaucoup plus de puissance » ; le stock de combustible ne tiendra que quelques jours.
+**Missions** — certaines Métropoles publient des annonces, de tout niveau, **au premier qui accomplit la mission**, chez **Preum's** (nom
+provisoire). Le détail s'ouvre dans le visiophone ; une mission suivie est marquée sur la carte. L'accomplir n'est pas encore codé.
+**Vue Planète** — codée avec la carte v3 de Teide (été, sans marée) : bords reliés, zooms K / K4 / K42, coordonnées, filtres, légende, fiche
+du lieu cliqué. L'IA présente l'interface puis fait apparaître les éléments un à un : base, Métropoles, Capitale, Superviseurs, Essaim,
+mission. Le chapitre libre passe de l'étape 22 à l'étape **25** ; les parties arrêtées à 22 continuent d'elles-mêmes.
+**Point de reprise** — menu du compte, « Reprendre à la moitié du tuto » (outil de test, absent en production) : juste avant la Centrale.
+Provisoire (Q-K15). Chiffres : `donnees/missions.toml`, `donnees/carte.toml`.
 
 **D274 · 04/12/2026 · Six planches d'atelier publiées au fur et à mesure (go de Jonathan, 8 h 05 puis 9 h 50)** : « Carte de Jademe v3 »,
 Naesepe, Méride, Thalys, Veyra, Ossane, dans l'atelier « Vue Planète », sous Celean (x = 6 080 ; y = 3 240 à 8 640). Zoom K42 net sans la marée

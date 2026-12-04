@@ -1,14 +1,17 @@
 <script lang="ts">
-  // La barre du bas sur téléphone (maquette MobileBas) : les cinq vues. Seule la vue Composant
-  // existe pour l'instant ; les autres arrivent avec la carte.
-  import { CHEMIN_METROPOLE, CHEMIN_RESUME, type Lieu } from '../../lib/ecrans';
+  // La barre du bas sur téléphone (maquette MobileBas) : les cinq vues. Les vues Composant et
+  // Planète existent ; les autres viendront.
+  import { CHEMIN_METROPOLE, CHEMIN_PLANETE, CHEMIN_RESUME, type Lieu } from '../../lib/ecrans';
   import Icone from '../../lib/Icone.svelte';
   import { VUES } from '../../lib/icones';
   import Lien from '../../lib/Lien.svelte';
+  import { planeteOuverte, planeteVisee } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
+  import type { VueBase } from '../../types/VueBase';
 
   // Les vues sont celles du lieu ouvert (Base, Métropole) : D534.
-  let { lieu }: { lieu: Lieu } = $props();
+  let { lieu, vue: base }: { lieu: Lieu; vue: VueBase } = $props();
+  const etape = $derived(base.etat.tutoriel);
 
   const t = textes.jeu.cadre;
   const AVANT = ['espace', 'planete', 'lieu'] as const;
@@ -16,14 +19,24 @@
 
 <nav class="bas" aria-label={t.vues_titre}>
   {#each AVANT as vue (vue)}
-    <span class="onglet ferme" title={t.bientot}>
-      <Icone trace={VUES[vue]} taille={22} />
-      {t.vues[vue]}
-    </span>
+    {#if vue === 'planete' && planeteOuverte(etape)}
+      <Lien
+        vers={CHEMIN_PLANETE}
+        classe={`onglet${lieu.vue === 'planete' ? ' actif' : planeteVisee(etape) ? ' clignote' : ''}`}
+      >
+        <Icone trace={VUES.planete} taille={22} />
+        {t.vues.planete}
+      </Lien>
+    {:else}
+      <span class="onglet ferme" title={t.bientot}>
+        <Icone trace={VUES[vue]} taille={22} />
+        {t.vues[vue]}
+      </span>
+    {/if}
   {/each}
   <Lien
     vers={lieu.vue === 'metropole' ? CHEMIN_METROPOLE : CHEMIN_RESUME}
-    classe="onglet actif"
+    classe={lieu.vue === 'planete' ? 'onglet' : 'onglet actif'}
   >
     <Icone trace={VUES.composant} taille={22} />
     {t.vues.composant}

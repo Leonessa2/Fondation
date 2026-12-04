@@ -24,11 +24,14 @@ export type Lieu =
   | { vue: 'composant'; batiment: IdBatiment | null }
   /** Une Métropole (aucune : la favorite) : la rue des enseignes, ou une compagnie ouverte. */
   | { vue: 'metropole'; ville: string | null; compagnie: string | null }
+  /** La carte de la planète (D541). */
+  | { vue: 'planete' }
   /** Le dossier militaire du joueur, avec le classement des colons (D84, D540). */
   | { vue: 'dossier' };
 
 export const CHEMIN_RESUME = '/';
 export const CHEMIN_METROPOLE = '/metropole';
+export const CHEMIN_PLANETE = '/planete';
 export const CHEMIN_DOSSIER = '/dossier';
 
 export function cheminBatiment(batiment: IdBatiment | null): string {
@@ -60,6 +63,7 @@ const ANCIENNES: Record<string, Lieu> = {
 export function lieuDe(chemin: string): Lieu | null {
   if (chemin === CHEMIN_RESUME) return { vue: 'composant', batiment: null };
   if (chemin === CHEMIN_DOSSIER) return { vue: 'dossier' };
+  if (chemin === CHEMIN_PLANETE) return { vue: 'planete' };
   if (chemin === CHEMIN_METROPOLE) return { vue: 'metropole', ville: null, compagnie: null };
   if (chemin.startsWith(`${CHEMIN_METROPOLE}/`)) {
     const morceaux = chemin.slice(CHEMIN_METROPOLE.length + 1).split('/');

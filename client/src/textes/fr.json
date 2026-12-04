@@ -125,7 +125,9 @@
       "recommencer_sur": "Confirmer : tout effacer",
       "recommencer_note": "Outil de test : ta base repart du début.",
       "degats": "Dégâts",
-      "mon_dossier": "Mon dossier"
+      "mon_dossier": "Mon dossier",
+      "milieu": "Reprendre à la moitié du tuto",
+      "milieu_note": "Outil de test : la base est déjà réparée, l’IA t’apprend à pousser la Centrale."
     },
     "radio": {
       "titre": "Canal radio",
@@ -362,6 +364,11 @@
         "nom": "Repair",
         "metier": "Remet ta base en état.",
         "slogan": "On répare ce que vous avez payé. Pas plus."
+      },
+      "preums": {
+        "nom": "Preum’s",
+        "metier": "Publie les annonces de missions.",
+        "slogan": "Le premier qui livre empoche tout."
       }
     },
     "outils": {
@@ -920,7 +927,7 @@
         "remplit": "Les robots la remplissent…"
       },
       "objectifs": {
-        "22": "Chapitre terminé : la suite du scénario arrive. En attendant, joue librement, ou reconnecte toute la base."
+        "25": "Chapitre terminé : la suite du scénario arrive. En attendant, joue librement, ou reconnecte toute la base."
       },
       "scenes": {
         "0": [
@@ -1293,7 +1300,7 @@
           {
             "code": "E16M1",
             "voix": "ia",
-            "texte": "Sellr a chargé le minerai sans discuter : {net2} TX crédités, course offerte. J’ai calculé : nous allons avoir besoin d’allouer plus de puissance à nos infrastructures.",
+            "texte": "Sellr a chargé le minerai sans discuter : {net2} TX crédités, course offerte. J’ai calculé : pour poursuivre la restauration de la base, nous allons devoir allouer beaucoup, beaucoup plus de puissance à nos infrastructures.",
             "montre": "tx"
           },
           {
@@ -1318,7 +1325,7 @@
           {
             "code": "E17M1",
             "voix": "ia",
-            "texte": "Regarde le Watt, en haut de l’écran : la Centrale produit davantage. Mais qui dit plus de puissance dit plus grosse consommation. Notre stock de combustible ne devrait nous faire tenir que quelques jours : on doit sortir trouver de quoi s’alimenter, rapidement.",
+            "texte": "Regarde le Watt, en haut de l’écran : la Centrale produit davantage. Mais qui dit plus de puissance dit plus grosse consommation. Notre stock de combustible ne devrait nous faire tenir que quelques jours : on va devoir trouver de quoi s’alimenter, rapidement.",
             "montre": "watt"
           },
           {
@@ -1331,12 +1338,121 @@
           {
             "code": "E18M1",
             "voix": "ia",
-            "texte": "Le Spatioport répond. Laisse-moi fouiller ses hangars, {pseudo} : la suite arrive bientôt."
+            "texte": "Le Spatioport répond. Je fouille ses hangars, il y a bien un véhicule là-dessous. En attendant, cherchons notre combustible."
+          },
+          {
+            "code": "E18M2",
+            "voix": "ia",
+            "texte": "Pourquoi ne pas réaliser des contrats ? Certaines Métropoles publient des annonces de missions : c’est au premier qui l’accomplit. Il y en a de tout niveau."
+          },
+          {
+            "code": "E18M3",
+            "voix": "ia",
+            "texte": "Les offres du coin sont affichées chez Preum’s, à Port-Sélène. Va à la Métropole.",
+            "attend": "metropole"
+          },
+          {
+            "code": "E18M4",
+            "voix": "ia",
+            "texte": "Entre chez Preum’s.",
+            "attend": "compagnie:preums"
+          },
+          {
+            "code": "E18M5",
+            "voix": "ia",
+            "texte": "Parcours les annonces, puis ouvre « Caisses perdues » pour voir les détails."
+          }
+        ],
+        "23": [
+          {
+            "code": "E19M1",
+            "voix": "ia",
+            "texte": "Celle-ci est parfaite, à deux pas de chez nous : on récupère et on livre. Et le charbon est pour nous."
+          },
+          {
+            "code": "E19M2",
+            "voix": "ia",
+            "texte": "J’ai indiqué l’emplacement sur la carte, c’est l’occasion de la découvrir ! Ouvre la vue Planète, en bas à gauche de l’écran.",
+            "tel": "J’ai indiqué l’emplacement sur la carte, c’est l’occasion de la découvrir ! Ouvre la vue Planète, en bas de l’écran."
+          }
+        ],
+        "24": [
+          {
+            "code": "E20M1",
+            "voix": "ia",
+            "texte": "Voilà Teide, notre planète. Fais glisser la carte : elle n’a pas de bord. Sors d’un côté, tu rentres de l’autre."
+          },
+          {
+            "code": "E20M2",
+            "voix": "ia",
+            "texte": "Elle a trois niveaux de zoom. Tu es en K, la vue d’ensemble. Passe en K4.",
+            "attend": "zoom:1"
+          },
+          {
+            "code": "E20M3",
+            "voix": "ia",
+            "texte": "K4 montre une région. Continue : passe en K42.",
+            "attend": "zoom:2"
+          },
+          {
+            "code": "E20M4",
+            "voix": "ia",
+            "texte": "K42, au plus près du terrain. Pour passer d’un niveau à l’autre, la molette marche aussi.",
+            "tel": "K42, au plus près du terrain. Pour passer d’un niveau à l’autre, tu peux aussi pincer la carte à deux doigts."
+          },
+          {
+            "code": "E20M5",
+            "voix": "ia",
+            "texte": "Ici, les coordonnées : la colonne, puis la ligne. Plus tu zoomes, plus elles sont précises.",
+            "montre": "carte:coordonnees"
+          },
+          {
+            "code": "E20M6",
+            "voix": "ia",
+            "texte": "Passons à la légende. Le rond bleu, c’est nous : notre base.",
+            "montre": "carte:base"
+          },
+          {
+            "code": "E20M7",
+            "voix": "ia",
+            "texte": "Les carrés blancs sont les Métropoles. Il y en a trois : la nôtre, Port-Sélène, est tout près.",
+            "montre": "carte:metropole"
+          },
+          {
+            "code": "E20M8",
+            "voix": "ia",
+            "texte": "Le losange doré, c’est la Capitale, le siège de l’Imperium. Il n’y en a qu’une par planète.",
+            "montre": "carte:capitale"
+          },
+          {
+            "code": "E20M9",
+            "voix": "ia",
+            "texte": "Les hexagones noirs sont les Superviseurs. Chacun surveille sa région et repère les vaisseaux qui passent.",
+            "montre": "carte:superviseur"
+          },
+          {
+            "code": "E20M10",
+            "voix": "ia",
+            "texte": "Et les losanges violets… l’Essaim. Ce sont ses ruches, la biomasse s’étend autour. On garde nos distances, {pseudo}.",
+            "montre": "carte:essaim"
+          },
+          {
+            "code": "E20M11",
+            "voix": "ia",
+            "texte": "Le triangle orange, c’est notre mission, juste à côté de la base. Clique dessus.",
+            "montre": "carte:mission"
+          }
+        ],
+        "25": [
+          {
+            "code": "E21M1",
+            "voix": "ia",
+            "texte": "Voilà où attendent les caisses ; la ligne en pointillés mène à Port-Sélène, où les livrer. Il ne nous manque que le véhicule : je continue de fouiller les hangars, {pseudo}. La suite arrive bientôt."
           }
         ],
         "100": [
           {
-            "code": "E19M1",
+            "code": "E22M1",
             "voix": "ia",
             "texte": "J’ai reconnecté le reste des bâtiments retrouvés sur les plans. À toi de jouer, {pseudo} : retape-les à ton rythme."
           }
@@ -1418,6 +1534,83 @@
       "titre": "Opérateur",
       "ia": "IA",
       "gestion": "{pris} occupés · {libres} libres"
+    },
+    "missions": {
+      "caisses_perdues": {
+        "titre": "Caisses perdues",
+        "texte": "Un cargo pressé a semé sa cargaison en route vers Port-Sélène. Récupère les caisses, livre-les, garde le charbon."
+      },
+      "courrier_urgent": {
+        "titre": "Courrier urgent",
+        "texte": "Un pli scellé à remettre en main propre à la Capitale. Ne pas ouvrir, ne pas plier."
+      },
+      "pieces_superviseur": {
+        "titre": "Pièces de rechange",
+        "texte": "Un Superviseur tousse depuis trois jours. Apporte-lui son lot de pièces avant qu’il ne s’arrête."
+      },
+      "epave_cargo": {
+        "titre": "L’épave du désert",
+        "texte": "Six tonnes de matériel dorment dans une épave. L’assurance les veut à Hautbourg, entières."
+      },
+      "escorte_convoi": {
+        "titre": "Escorte de convoi",
+        "texte": "Un convoi traverse la planète de Val-Nadir à Hautbourg. Il préférerait arriver. Flotte armée conseillée."
+      },
+      "echantillon_essaim": {
+        "titre": "Échantillon vivant",
+        "texte": "Un laboratoire de la Capitale veut un morceau de ruche. Vivant, le morceau. Toi, si possible aussi."
+      }
+    },
+    "annonces": {
+      "niveau": "Niveau {n}",
+      "prime": "Prime",
+      "voir": "Voir les détails",
+      "marquee": "Sur ta carte",
+      "intro": "Au premier qui accomplit la mission : une annonce n’est réservée à personne.",
+      "titre": "Mission · niveau {n}",
+      "retrait": "À récupérer",
+      "livraison": "À livrer",
+      "poids": "Poids",
+      "charbon": "En plus",
+      "charbon_kg": "{n} kg de charbon",
+      "marquer": "Marquer sur la carte",
+      "carte": "Voir la carte",
+      "fermer": "Fermer"
+    },
+    "planete": {
+      "carte": "Carte de la planète : glisser pour se déplacer, molette ou deux doigts pour zoomer",
+      "curseur": "Coordonnées",
+      "zoomer": "Zoomer",
+      "dezoomer": "Dézoomer",
+      "ma_base": "Recentrer sur ma base",
+      "filtres": "Filtres",
+      "legende": "Légende",
+      "aide": "Glisser pour se déplacer · molette pour zoomer · bords reliés",
+      "fermer": "Fermer",
+      "position": "Coordonnées",
+      "livraison": "À livrer",
+      "prime": "Prime",
+      "entrer": "Entrer",
+      "flotte_requise": "Nécessite une flotte",
+      "aucune_flotte": "Aucune flotte sur Teide",
+      "ruche": "Ruche",
+      "superviseur": "Superviseur {n}",
+      "couches": {
+        "base": "Ta base",
+        "metropole": "Métropole",
+        "capitale": "Capitale",
+        "superviseur": "Superviseur",
+        "essaim": "Essaim",
+        "mission": "Mission"
+      },
+      "details": {
+        "base": "Ton avant-poste.",
+        "metropole": "",
+        "capitale": "Le siège de l’Imperium sur Teide. Il n’y en a qu’une par planète.",
+        "superviseur": "Il surveille sa région et repère les vaisseaux qui passent. Personne ne s’installe à côté.",
+        "essaim": "Une ruche. La biomasse s’étend tout autour. Ne pas approcher sans flotte armée.",
+        "mission": ""
+      }
     }
   },
   "introuvable": {

@@ -5,12 +5,13 @@
   import { agir, enStock, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { effetObjet } from '../../lib/batiments';
   import { CHEMIN_RESUME, cheminCompagnie, cheminVille } from '../../lib/ecrans';
-  import { ENSEIGNES } from '../../lib/enseignes';
+  import { ANNONCES, ENSEIGNES } from '../../lib/enseignes';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
+  import Repere from '../../lib/Repere.svelte';
   import { ui } from '../../lib/interface.svelte';
   import { nomVille, sousVille, trajet, villeProche } from '../../lib/villes';
   import { attente, batimentVise, choixVille, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
@@ -39,6 +40,7 @@
     ENSEIGNES.filter(
       (enseigne) =>
         enseigne.id === 'repair' ||
+        (enseigne.id === ANNONCES && vue.etat.tutoriel >= TUTO.OUVRIR_ANNONCES && catalogue.missions.villes.includes(ville.id)) ||
         (articles.some((article) => article.compagnie === enseigne.id) &&
           (enseigne.id === ville.acheteur || !catalogue.metropole.ville.some((v) => v.acheteur === enseigne.id))),
     ),
@@ -46,12 +48,14 @@
   // Pendant la prise en main, seul l'acheteur de minerai répond (D524), puis Repair ; et pour la
   // deuxième vente, seulement celui de la Métropole la plus proche.
   const acheteurOuvert = $derived(
-    vue.etat.tutoriel < TUTO.REVENDRE || vue.etat.tutoriel >= TUTO.LIBRE || ville.id === villeProche().id,
+    vue.etat.tutoriel < TUTO.REVENDRE ||
+      vue.etat.tutoriel >= TUTO.LIBRE ||
+      (vue.etat.tutoriel < TUTO.OUVRIR_ANNONCES && ville.id === villeProche().id),
   );
   const debut = $derived(vue.etat.tutoriel < TUTO_FINI);
   const ouvertes = $derived(
     debut
-      ? toutes.filter((e) => (e.id === ville.acheteur && acheteurOuvert) || (e.id === 'repair' && vue.etat.tutoriel >= TUTO.COMMANDER_REPAIR))
+      ? toutes.filter((e) => e.id === ANNONCES || (e.id === ville.acheteur && acheteurOuvert) || (e.id === 'repair' && vue.etat.tutoriel >= TUTO.COMMANDER_REPAIR))
       : toutes,
   );
   const enseigne = $derived(ouvertes.find((e) => e.id === compagnie) ?? null);
@@ -65,6 +69,12 @@
         (pret() && batimentVise(etape) !== null) ||
         choixVille() || (etape === TUTO.REVENDRE && pret() && ville.id !== vue.etat.metropole)),
   );
+  // Les annonces de missions (D541) : le détail s'ouvre dans le visiophone.
+  const viserAnnonces = $derived(
+    etape === TUTO.OUVRIR_ANNONCES && pret() && compagnie !== ANNONCES,
+  );
+  const annonces: Record<string, { titre: string; texte: string }> = textes.jeu.missions;
+  const a = textes.jeu.annonces;
   const viserRepair = $derived(etape === TUTO.COMMANDER_REPAIR && pret());
   // Repair : répare les dégâts généraux de la base ; le détail s'ouvre dans le visiophone (D531).
   const repair = catalogue.metropole.repair;
@@ -162,7 +172,7 @@
           </header>
           <div class="boutiques">
             {#each boutiques as e (e.id)}
-              <Lien vers={cheminCompagnie(e.id, ville.id)} classe={(e.id === ville.acheteur ? viser : e.id === 'repair' && viserRepair) ? 'boutique clignote' : 'boutique'}>
+              <Lien vers={cheminCompagnie(e.id, ville.id)} classe={(e.id === ville.acheteur ? viser : e.id === ANNONCES ? viserAnnonces : e.id === 'repair' && viserRepair) ? 'boutique clignote' : 'boutique'}>
                 <span class="vitrine" style:background={e.fond} style:color={e.encre}>
                   <span class="mot">{compagnies[e.id]?.nom}</span>
                 </span>
@@ -187,7 +197,7 @@
 {:else}
   <div class="compagnie" style:--vif={enseigne.vif} style:--fond={enseigne.fond} style:--encre={enseigne.encre}>
     <header class="bandeau">
-      <Lien vers={cheminVille(ville.id)} classe={(viserRepair && enseigne.id !== 'repair') || retourBase ? 'retour clignote' : 'retour'}>
+      <Lien vers={cheminVille(ville.id)} classe={(viserRepair && enseigne.id !== 'repair') || viserAnnonces || retourBase ? 'retour clignote' : 'retour'}>
         <Icone trace={SIGNES.gauche} taille={14} />
         {nomVille(ville.id)}
       </Lien>
@@ -224,6 +234,35 @@
           </button>
           {#if dejaBon}<p class="manque">{t.repair.rien}</p>{/if}
         </li>
+      </ul>
+    {/if}
+    {#if enseigne.id === ANNONCES}
+      <p class="regle">{a.intro}</p>
+      <ul class="catalogue">
+        {#each catalogue.missions.mission as m, rang (m.id)}
+          <li>
+            <p class="ref">
+              <span>{enseigne.sigle}-{String(rang + 1).padStart(3, '0')}</span>
+              <span>{remplir(a.niveau, { n: m.niveau })}</span>
+            </p>
+            <div class="produit">
+              <span class="picto"><Repere couche="mission" /></span>
+              <div>
+                <h3>{annonces[m.id].titre}</h3>
+                <p class="effet">{annonces[m.id].texte}</p>
+              </div>
+            </div>
+            <div class="prix"><p>{a.prime} <b>{nombre(m.prime_tx)}</b> TX</p></div>
+            <button
+              class="cta"
+              class:clignote={etape === TUTO.OUVRIR_ANNONCES && pret() && m.id === catalogue.missions.tutoriel && ui.mission !== m.id}
+              onclick={() => (ui.mission = m.id)}
+            >
+              {a.voir}
+            </button>
+            {#if vue.etat.mission === m.id}<p class="meta">{a.marquee}</p>{/if}
+          </li>
+        {/each}
       </ul>
     {/if}
     <ul class="catalogue">
@@ -319,6 +358,10 @@
 {/if}
 
 <style>
+  .regle {
+    margin: 0 20px;
+    color: #e8f3ff;
+  }
   .rue,
   .compagnie {
     min-height: 100%;

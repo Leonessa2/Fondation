@@ -4,12 +4,15 @@
   // réplique s'affiche dessous, avec son numéro (« E1M3 »). Il montre aussi le détail de ce que
   // le joueur examine (son Hexatag, une offre de rachat) et, dessous, les cargos en route (D529).
   import { agir, enStock, fiche, jeu, nomObjet } from '../../lib/base.svelte';
+  import { nomPoint } from '../../lib/carte';
+  import { CHEMIN_PLANETE } from '../../lib/ecrans';
   import { enseigneDe } from '../../lib/enseignes';
   import { nombre, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
   import { selectionner, ui } from '../../lib/interface.svelte';
+  import Lien from '../../lib/Lien.svelte';
   import type { Snippet } from 'svelte';
   import { aBouton, montre, objectif, pret, repliqueSuivante, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
@@ -33,6 +36,10 @@
   const hexatag = $derived(
     ui.selection?.genre === 'objet' && ui.selection.objet === 'hexatag' && etape === TUTO.TRANSFERER_IA,
   );
+  /** L'annonce de mission ouverte (D541). */
+  const mission = $derived(jeu.catalogue!.missions.mission.find((m) => m.id === ui.mission) ?? null);
+  const annonces: Record<string, { titre: string; texte: string }> = textes.jeu.missions;
+  const a = textes.jeu.annonces;
   const reparation = $derived(ui.offre === 'reparation');
   const article = $derived(
     ui.offre === null
@@ -113,12 +120,12 @@
   }
 </script>
 
-{#if !compact || replique || but || hexatag || article || reparation || children || cargos.length > 0}
+{#if !compact || replique || but || hexatag || article || reparation || mission || children || cargos.length > 0}
   <section
     class="visio"
     class:compact
     class:devant={ui.radio && etape === TUTO.FERMER_RADIO}
-    class:large={hexatag || article !== null || reparation || children !== undefined}
+    class:large={hexatag || article !== null || reparation || mission !== null || children !== undefined}
     class:appel={replique !== null}
     aria-label={t.titre}
   >
@@ -179,7 +186,7 @@
             </button>
           {/if}
         </div>
-      {:else if but && !hexatag && article === null && !reparation}
+      {:else if but && !hexatag && article === null && !reparation && mission === null}
         <div class="but">
           <p class="lab">{t.objectif}</p>
           <p class="texte">{but}</p>
@@ -301,6 +308,50 @@
             {t.repair.valider}
           </button>
         </div>
+      </div>
+    {:else if mission}
+      <div class="panneau">
+        <p class="lab">{remplir(a.titre, { n: mission.niveau })}</p>
+        <p class="objet">{annonces[mission.id].titre}</p>
+        <p class="petit">{annonces[mission.id].texte}</p>
+        <dl class="compte">
+          <div>
+            <dt>{a.retrait}</dt>
+            <dd>{nomPoint(mission.retrait)}</dd>
+          </div>
+          <div>
+            <dt>{a.livraison}</dt>
+            <dd>{nomPoint(mission.livraison)}</dd>
+          </div>
+          {#if mission.poids_kg > 0}
+            <div>
+              <dt>{a.poids}</dt>
+              <dd>{nombre(mission.poids_kg)} kg</dd>
+            </div>
+          {/if}
+          {#if mission.charbon_kg > 0}
+            <div>
+              <dt>{a.charbon}</dt>
+              <dd>{remplir(a.charbon_kg, { n: nombre(mission.charbon_kg) })}</dd>
+            </div>
+          {/if}
+          <div class="total">
+            <dt>{a.prime}</dt>
+            <dd>{nombre(mission.prime_tx)} TX</dd>
+          </div>
+        </dl>
+        {#if !verrou}
+          <div class="boutons">
+            <button class="btn ghost sm" onclick={() => (ui.mission = null)}>{a.fermer}</button>
+            {#if vue.etat.mission === mission.id}
+              <Lien vers={CHEMIN_PLANETE} classe="btn plein">{a.carte}</Lien>
+            {:else}
+              <button class="btn plein" disabled={jeu.occupe} onclick={() => void agir({ type: 'suivre_mission', mission: mission.id })}>
+                {a.marquer}
+              </button>
+            {/if}
+          </div>
+        {/if}
       </div>
     {:else if children}
       <div class="dedans">{@render children()}</div>

@@ -524,6 +524,20 @@ async fn la_base_du_joueur(base: PgPool) {
     assert_eq!(neuf.corps["etat"]["tutoriel"], 0);
     assert_eq!(neuf.corps["etat"]["entrepot"]["minerai_brut"], 300.0);
 
+    // Ou reprendre à la moitié de la prise en main (D541).
+    let milieu = banc
+        .appel(
+            Method::POST,
+            "/api/base/recommencer?mi_parcours=true",
+            None,
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(milieu.corps["etat"]["tutoriel"], 20);
+    assert_eq!(milieu.corps["etat"]["tx"], 80);
+    banc.appel(Method::POST, "/api/base/recommencer", None, Some(&helia))
+        .await;
+
     // Passer la prise en main : l'IA s'installe d'office, tout est connecté, on peut vendre.
     let passe = agir(helia.clone(), json!({ "type": "passer_tutoriel" })).await;
     assert_eq!(passe.corps["etat"]["tutoriel"], 100);

@@ -1,14 +1,14 @@
 <script lang="ts">
   // Le rail de gauche (maquette NavRail) : les lieux du joueur, puis les quatre vues.
   import { jeu } from '../../lib/base.svelte';
-  import { CHEMIN_METROPOLE, CHEMIN_RESUME, type Lieu } from '../../lib/ecrans';
+  import { CHEMIN_METROPOLE, CHEMIN_PLANETE, CHEMIN_RESUME, type Lieu } from '../../lib/ecrans';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES, VUES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import { ui } from '../../lib/interface.svelte';
   import { nomVille, villesConnues } from '../../lib/villes';
-  import { attente, batimentVise, choixVille, metropoleVisee, montre, pret, TUTO } from '../../lib/visio.svelte';
+  import { attente, batimentVise, choixVille, metropoleVisee, montre, planeteOuverte, planeteVisee, pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Villes from './Villes.svelte';
@@ -46,7 +46,7 @@
   $effect(() => () => clearTimeout(minuterie));
 
   const t = textes.jeu.cadre;
-  const A_VENIR = ['espace', 'planete', 'lieu'] as const;
+  const VUES_AVANT = ['espace', 'planete', 'lieu'] as const;
 </script>
 
 <nav class="rail" aria-label={t.lieux}>
@@ -96,16 +96,26 @@
   </div>
 
   <div class="vues">
-    {#each A_VENIR as vue (vue)}
-      <span class="vue fermee" title="{t.vues[vue]} · {t.bientot}">
-        <Icone trace={VUES[vue]} taille={20} />
-        <span class="hors-ecran">{t.vues[vue]} ({t.bientot})</span>
-      </span>
+    {#each VUES_AVANT as vue (vue)}
+      {#if vue === 'planete' && planeteOuverte(etape)}
+        <Lien
+          vers={CHEMIN_PLANETE}
+          classe={`vue${lieu.vue === 'planete' ? ' active' : planeteVisee(etape) ? ' clignote' : ''}`}
+        >
+          <Icone trace={VUES.planete} taille={20} />
+          <span class="hors-ecran">{t.vues.planete}</span>
+        </Lien>
+      {:else}
+        <span class="vue fermee" title="{t.vues[vue]} · {t.bientot}">
+          <Icone trace={VUES[vue]} taille={20} />
+          <span class="hors-ecran">{t.vues[vue]} ({t.bientot})</span>
+        </span>
+      {/if}
     {/each}
     <!-- Les vues sont celles du lieu choisi au-dessus : la Métropole a aussi sa vue Composant. -->
     <Lien
       vers={lieu.vue === 'metropole' ? CHEMIN_METROPOLE : CHEMIN_RESUME}
-      classe="vue active"
+      classe={lieu.vue === 'planete' ? 'vue' : 'vue active'}
     >
       <Icone trace={VUES.composant} taille={20} />
       <span class="hors-ecran">{t.vues.composant}</span>

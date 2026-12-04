@@ -42,6 +42,12 @@ export const ui = $state<{
   offre: string | null;
   /** La compagnie qui fait cette offre. */
   acheteur: string | null;
+  /** L'annonce de mission ouverte dans le visiophone (D541). */
+  mission: string | null;
+  /** Carte : niveau de zoom (0 = K, 1 = K4, 2 = K42), couches masquées, mission cliquée. */
+  zoom: number;
+  couchesCachees: string[];
+  repereMission: boolean;
   /** Liste des Métropoles dépliée. */
   villes: boolean;
   /** Lignes de la Centrale rabattues par le joueur. */
@@ -53,6 +59,10 @@ export const ui = $state<{
   radio: window.innerWidth >= 1600,
   offre: null,
   acheteur: null,
+  mission: null,
+  zoom: 0,
+  couchesCachees: [],
+  repereMission: false,
   villes: false,
   lignesRabattues: [],
 });

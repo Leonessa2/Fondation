@@ -1,0 +1,59 @@
+# Les annonces de missions (D541), publiées chez Preum's, dans certaines Métropoles seulement.
+# C'est au premier qui accomplit la mission : elle n'est réservée à personne.
+# retrait, livraison = points de la carte (unités de donnees/carte.toml).
+# charbon_kg = ce que la mission rapporte en plus de la prime, pour la Centrale.
+# PROVISOIRE (Q-K15) : toutes les missions, leurs primes et leurs lieux. Les accomplir n'est pas encore codé.
+
+# Les Métropoles où les annonces sont affichées.
+villes = ["port_selene", "hautbourg"]
+# La mission que l'IA choisit pendant la prise en main.
+tutoriel = "caisses_perdues"
+
+[[mission]]
+id = "caisses_perdues"
+niveau = 1
+prime_tx = 60
+charbon_kg = 500.0
+poids_kg = 400.0
+retrait = [2570.0, 2380.0]
+livraison = [2298.0, 2236.4]
+
+[[mission]]
+id = "courrier_urgent"
+niveau = 1
+prime_tx = 45
+poids_kg = 20.0
+retrait = [2298.0, 2236.4]
+livraison = [2397.5, 1503.5]
+
+[[mission]]
+id = "pieces_superviseur"
+niveau = 2
+prime_tx = 180
+poids_kg = 1500.0
+retrait = [2298.0, 2236.4]
+livraison = [2118.0, 2434.8]
+
+[[mission]]
+id = "epave_cargo"
+niveau = 3
+prime_tx = 520
+poids_kg = 6000.0
+retrait = [4276.4, 2274.8]
+livraison = [3892.8, 202.8]
+
+[[mission]]
+id = "escorte_convoi"
+niveau = 4
+prime_tx = 1400
+poids_kg = 0.0
+retrait = [634.5, 1206.3]
+livraison = [3892.8, 202.8]
+
+[[mission]]
+id = "echantillon_essaim"
+niveau = 5
+prime_tx = 5000
+poids_kg = 50.0
+retrait = [1366.1, 954.6]
+livraison = [2397.5, 1503.5]

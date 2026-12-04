@@ -14,9 +14,9 @@ Décisions : D260 à D269 (plage D260–D299). Rien n'est publié.
 | Jademe | **planète verte : prairies et oasis** (D271) | brun chocolat | grand continent, mers intérieures, humide | 5103 | **aperçus faits** (cartes_concepts/v3/jademe_v3_*) |
 | Naesepe | soufre et acide | vert-jaune | plateau criblé de petits lacs, sec | 5202 (5205 et 5201 donnaient 57 et 65 départs par Métropole) | **aperçus faits** (naesepe_v3_*) |
 | Méride | magma, mers de lave | rouge sang | failles nord-sud, chaînes fortes, très sec | 5305 (201 départs : 67 par Métropole) | **aperçus faits** (meride_v3_*) |
-| Thalys | cristaux irisés, mers d'encre | lilas | hauts plateaux, peu de mers | 5401 (détour max ×3,4) | **aperçus faits** |
-| Veyra | sel / crépuscule / nuit (dégradé est-ouest) | cuivre | bandes de mer est-ouest | 5505 | **aperçus faits** |
-| Ossane | lune grise, mers noires | noir | terre dominante, mers rondes | 5601 (détour max ×3,9 : à surveiller) | **aperçus faits** |
+| Thalys | cristaux irisés, mers d'encre | lilas | hauts plateaux, peu de mers | 5401 (détour max ×3,4) | **planche publiée** |
+| Veyra | sel / crépuscule / nuit (dégradé est-ouest) | cuivre | bandes de mer est-ouest | 5505 | **planche publiée** |
+| Ossane | lune grise, mers noires | noir | terre dominante, mers rondes | 5601 (détour max ×3,9 : à surveiller) | **planche publiée** |
 Anciens aperçus de Jademe : cartes_concepts/v3/_corbeille/jademe_v1 (jungle sombre) et jademe_v2_jungle_claire. Essais de décor : jademe_prairie_essai2.jpg (retenu), _corbeille/jademe_fleurs_essai.jpg.
 
 ## Marche à suivre pour une planète (espace en ligne de Claude)
@@ -47,11 +47,17 @@ images de base dans tuiles/). **Prochaine étape** : avis de Jonathan planète p
 
 ## Le 04/12/2026 (après-midi) — planches d'atelier (D274)
 Publiées dans l'atelier (https://claude.ai/artifact/9WTvV1yBPJkXZjSCKeQRRT), sous Celean : Jademe (8 h 45), Naesepe (12 h 07), Méride (13 h 17),
-Thalys (14 h 36), Veyra (15 h 46) ; Ossane en cours. Copies : maquettes/atelier/project/Carte<Planète>V3.dc.html ; tuiles K42 sur le PC :
+Thalys (14 h 36), Veyra (15 h 46), Ossane (16 h 55) : **les six sont en ligne**. Copies : maquettes/atelier/project/Carte<Planète>V3.dc.html ; tuiles K42 sur le PC :
 cartes_concepts/v3/tuiles/<planète>_k42_<saison>_0.zip ; adresses : outils/carte/v3/atelier/assets_<planète>_v3.json et ids_<planète>.txt.
 **Marche à suivre pour une planète** (espace en ligne) : `PLANET=<p> python3 tiles5.py 0,1 …` et `… 2,3 …` (ou `sh tuiles6.sh _0`), puis
 `sh prep_up.sh <p>` (regroupe et prépare l'envoi), upload_asset par 10, noter « adresse empreinte » dans atelier/up_<p>.txt, `python3 assets6.py <p>
 atelier/up_<p>.txt`, `PLANET=<p> python3 build7.py`, `python3 canevas6.py <canvas.json en ligne> <sortie> <p>`, publish_files (mode patch,
 la planche + canvas.json), puis `python3 pc_atelier.py <p>` pour la copie sur le PC.
 **À vérifier à l'écran par Jonathan** : les six planches (saisons, marée, départs, zoom K42), PC et mobile.
-**Reste** : tuiles K42 avec marée (×6, ~1 h 30 chacune) ; Vue Planète sur les cartes v3 (autre chantier).
+**Reste** : paquets cartes-jeu/ des six planètes avec `export_jeu.py` (D221, format Teide / Aliare / Celean) ; tuiles K42 avec marée (×6, ~1 h 30 chacune, utiles seulement si l'atelier les montre encore).
+
+## Le 04/12/2026 (16 h 55) — lignes planétaires (D222), par la conversation Cartes v3
+Les lignes des six planètes sont tracées (maquettes/cartes_concepts/v3/lignes_<planète>_sanscroisement.jpg et .json ; outil
+outils/carte/v3/lignes_sanscroisement.py ; pour Naesepe : `CULS=28`). Quand une planète a son paquet cartes-jeu (export_jeu.py), y copier
+le .json en lignes.json et ajouter la section « lignes » de carte.json (modèle : cartes-jeu/teide/carte.json). Si les Superviseurs ou les
+ruches d'une planète bougent, relancer l'outil : `PLANET=<p> python3 lignes_sanscroisement.py`.

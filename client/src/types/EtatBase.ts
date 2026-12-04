@@ -33,6 +33,10 @@ commandes: Array<Commande>,
  */
 metropole: string, 
 /**
+ * La mission marquée sur la carte (D541).
+ */
+mission: string | null, 
+/**
  * Dégâts généraux de la base, en % (D531) : végétation, corrosion, passage de l'Essaim.
  * Repair et l'équipe de maintenance les réparent ; à part de l'état de chaque bâtiment.
  */

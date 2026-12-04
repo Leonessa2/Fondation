@@ -10,7 +10,7 @@
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { nomVille } from '../../lib/villes';
-  import { montre, pret, TUTO, visio } from '../../lib/visio.svelte';
+  import { montre, oublierLecture, pret, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Moi } from '../../types/Moi';
   import type { VueBase } from '../../types/VueBase';
@@ -68,7 +68,7 @@
   const degats = $derived(vue.etat.tutoriel >= TUTO.ACTIVER_QUAI ? vue.etat.degats_pct : 0);
 
   const titre = $derived(
-    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : jeu.nom,
+    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : lieu.vue === 'planete' ? t.vues.planete : jeu.nom,
   );
   // Sur téléphone la bande défile : on amène sous les yeux ce que l'IA encadre.
   let bande = $state<HTMLElement | null>(null);
@@ -77,26 +77,28 @@
     bande?.querySelector('.encadre')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   });
 
-  let sur = $state(false);
+  let sur = $state<'debut' | 'milieu' | null>(null);
   let remise = $state(false);
-  async function recommencer() {
-    if (!sur) {
-      sur = true;
+  /** Au premier clic, on demande confirmation ; au second, la base repart du début ou du milieu. */
+  async function recommencer(depuis: 'debut' | 'milieu') {
+    if (sur !== depuis) {
+      sur = depuis;
       return;
     }
     remise = true;
     try {
-      await api.recommencer();
+      await api.recommencer(depuis === 'milieu');
+      oublierLecture();
       // On repart d'une page neuve : base, visiophone et sélection sont relus.
       window.location.assign('/');
     } catch (erreur) {
       console.error('Remise à zéro impossible', erreur);
       remise = false;
-      sur = false;
+      sur = null;
     }
   }
   $effect(() => {
-    if (!menu) sur = false;
+    if (!menu) sur = null;
   });
   // Changer de page referme le menu.
   $effect(() => {
@@ -128,10 +130,14 @@
       {/if}
       {#if session.infos && session.infos.environnement !== 'prod'}
         <!-- Outil de développement (D528) : deux clics, pour ne pas tout effacer par erreur. -->
-        <button class="btn warn bloc" disabled={remise} onclick={recommencer}>
-          {sur ? t.recommencer_sur : t.recommencer}
+        <button class="btn warn bloc" disabled={remise} onclick={() => recommencer('debut')}>
+          {sur === 'debut' ? t.recommencer_sur : t.recommencer}
         </button>
         <p class="note">{t.recommencer_note}</p>
+        <button class="btn bloc" disabled={remise} onclick={() => recommencer('milieu')}>
+          {sur === 'milieu' ? t.recommencer_sur : t.milieu}
+        </button>
+        <p class="note">{t.milieu_note}</p>
       {/if}
       <button class="btn ghost bloc" onclick={quitter}>{t.quitter}</button>
       {#if session.infos}<p class="version">v {session.infos.version}</p>{/if}

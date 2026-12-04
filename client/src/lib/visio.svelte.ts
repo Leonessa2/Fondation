@@ -42,8 +42,11 @@ export const TUTO = {
   RETAPER: 19,
   REGLER_CHARGE: 20,
   ACTIVER_SPATIOPORT: 21,
+  OUVRIR_ANNONCES: 22,
+  OUVRIR_PLANETE: 23,
+  DECOUVRIR_CARTE: 24,
   /** Fin du premier chapitre : le joueur joue librement, le reste de la base attend la suite. */
-  LIBRE: 22,
+  LIBRE: 25,
   FINI: 100,
 } as const;
 export const TUTO_FINI = TUTO.FINI;
@@ -194,8 +197,24 @@ export function metropoleVisee(etape: number): boolean {
     etape === TUTO.OUVRIR_METROPOLE ||
     etape === TUTO.VENDRE_MINERAI ||
     etape === TUTO.COMMANDER_REPAIR ||
-    etape === TUTO.REVENDRE
+    etape === TUTO.REVENDRE ||
+    etape === TUTO.OUVRIR_ANNONCES
   );
+}
+
+/** La vue Planète n'apparaît qu'au message où l'IA y envoie le joueur (D541). */
+export function planeteOuverte(etape: number): boolean {
+  return etape > TUTO.OUVRIR_PLANETE || (etape === TUTO.OUVRIR_PLANETE && pret());
+}
+
+/** Vrai quand l'IA envoie le joueur à la vue Planète, et tant qu'elle la lui présente. */
+export function planeteVisee(etape: number): boolean {
+  return planeteOuverte(etape) && etape < TUTO.LIBRE;
+}
+
+/** Après une remise à zéro de la base, la scène reprend à son premier message. */
+export function oublierLecture(): void {
+  sessionStorage.removeItem(CLE_LECTURE);
 }
 
 /** Le bouton de remise en route d'un bâtiment à cette étape : il prend la place de « Retaper ». */

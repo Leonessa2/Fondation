@@ -438,6 +438,7 @@ les types. Toutes les compagnies existent sur chaque planète (sous des noms dif
 | Linoi Repair | réparation de colonie |
 | Ligue (Chambre de Commerce) | adhésion Raider / Trader / Worker / Support |
 | Total | vente de carburant + abonnement (plein automatique) |
+| Preum's (Port-Sélène et Hautbourg) | annonces de missions de tout niveau, au premier qui les accomplit (D541, nom PROVISOIRE) |
 | Coop Minière | robots miniers (ROBX) |
 | Sellr (Port-Sélène, la Métropole la plus proche) | rachat du minerai, des lingots et des pièces des joueurs · 0,50 TX/kg de minerai brut · trajet 1 min 30 (D539, PROVISOIRE) |
 | OreBay (Hautbourg) | rachat du minerai · 0,52 TX/kg · trajet 5 min (D539, PROVISOIRE) |

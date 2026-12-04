@@ -84,6 +84,7 @@ Ligues : Raider #e5484d · Trader #3d8bff · Worker #f0b429 · Support #3fbf6f.
 - **Cases d'items** : fond **coloré selon le type** (Armes rouge, Plans violet-rose, Robots orange, Androïdes vert,
   Bâtiments bleu, Composants gris), image à gauche, nom, quantité en cyan.
 - **Vue Planète** : légende repliée par défaut en un petit bouton discret.
+  **Codée (D541)** pour Teide : zooms, coordonnées, filtres, légende, fiche d'un lieu. Restent : flottes, bases des autres joueurs, saisons.
 
 ## Retours du 28/11 soir (v3.2 / v3.3)
 - **En-tête du panneau radio** : le titre « Canal Radio » est remplacé par **la fréquence elle-même** (ex. « 44.7 FM · RIVERDALE »),

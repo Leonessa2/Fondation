@@ -13,7 +13,7 @@ use crate::donnees::{donnees, Donnees};
 use crate::types::{Combustible, IdBatiment, Mode, Outil};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 2;
+pub const VERSION_ETAT: u32 = 3;
 
 /// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
 pub const EPSILON: f64 = 1e-9;
@@ -43,9 +43,14 @@ pub const TUTO_REVENDRE: u8 = 18;
 pub const TUTO_RETAPER: u8 = 19;
 pub const TUTO_REGLER_CHARGE: u8 = 20;
 pub const TUTO_ACTIVER_SPATIOPORT: u8 = 21;
+/// Les annonces de missions, en Métropole : choisir celle que l'IA a repérée (D541).
+pub const TUTO_OUVRIR_ANNONCES: u8 = 22;
+pub const TUTO_OUVRIR_PLANETE: u8 = 23;
+/// L'IA présente la carte ; le joueur finit par cliquer sur le lieu de la mission.
+pub const TUTO_DECOUVRIR_CARTE: u8 = 24;
 /// Fin du premier chapitre : le joueur joue librement avec ce qui est rebranché. Les autres
 /// bâtiments attendent la suite du scénario (sinon la Raffinerie avalerait le minerai).
-pub const TUTO_LIBRE: u8 = 22;
+pub const TUTO_LIBRE: u8 = 25;
 pub const TUTO_FINI: u8 = 100;
 
 fn tuto_fini() -> u8 {
@@ -85,6 +90,9 @@ pub struct EtatBase {
     /// La Métropole favorite : celle qui s'ouvre d'un clic (D539).
     #[serde(default = "ville_proche")]
     pub metropole: String,
+    /// La mission marquée sur la carte (D541).
+    #[serde(default)]
+    pub mission: Option<String>,
     /// Dégâts généraux de la base, en % (D531) : végétation, corrosion, passage de l'Essaim.
     /// Repair et l'équipe de maintenance les réparent ; à part de l'état de chaque bâtiment.
     #[serde(default)]
@@ -275,6 +283,7 @@ impl EtatBase {
             tutoriel: TUTO_FINI,
             commandes: Vec::new(),
             metropole: d.ville_proche().id.clone(),
+            mission: None,
             degats_pct: 0.0,
         }
     }
@@ -312,6 +321,10 @@ impl EtatBase {
                     self.commandement.personnel.remove(place);
                 }
             }
+        }
+        if self.version < 3 && self.tutoriel == TUTO_OUVRIR_ANNONCES {
+            // L'ancienne fin du chapitre : la suite (D541) reprend à la Métropole la plus proche.
+            self.metropole = ville_proche();
         }
         self.version = VERSION_ETAT;
     }

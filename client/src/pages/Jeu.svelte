@@ -13,6 +13,7 @@
     attente,
     batimentCache,
     oublierVisio,
+    planeteOuverte,
     pret,
     repliqueSuivante,
     suivreTutoriel,
@@ -20,6 +21,7 @@
     TUTO_FINI,
     visio,
   } from '../lib/visio.svelte';
+  import type { Action } from '../types/Action';
   import type { LieuVisite } from '../types/LieuVisite';
   import textes from '../textes/fr.json';
   import type { Moi } from '../types/Moi';
@@ -30,6 +32,7 @@
   import Fiche from './jeu/Fiche.svelte';
   import Metropole from './jeu/Metropole.svelte';
   import Mobile from './jeu/Mobile.svelte';
+  import Planete from './jeu/Planete.svelte';
   import PremiersPas from './jeu/PremiersPas.svelte';
   import Radio from './jeu/Radio.svelte';
   import Rail from './jeu/Rail.svelte';
@@ -99,7 +102,7 @@
     if (demande.vue === 'metropole' && etape >= TUTO.OUVRIR_METROPOLE) {
       return { ...demande, ville: villeOuverte(vue, demande.ville, demande.compagnie).id };
     }
-    if (etape >= TUTO.LIBRE) return demande;
+    if (etape >= TUTO.LIBRE || (demande.vue === 'planete' && planeteOuverte(etape))) return demande;
     const repli: Lieu = { vue: 'composant', batiment: 'commandement' };
     if (demande.vue !== 'composant') return repli;
     const connu = vue.batiments.some((b) => b.id === demande.batiment && b.connecte);
@@ -122,13 +125,19 @@
     if (etape === TUTO.OUVRIR_METROPOLE && lieu.vue === 'metropole') visite = 'metropole';
     if (etape === TUTO.OUVRIR_RADIO && ui.radio) visite = 'radio';
     if (etape === TUTO.FERMER_RADIO && !ui.radio) visite = 'radio_fermee';
-    if (visite === null || jeu.occupe) return;
-    const essai = `${etape}:${visite}`;
+    if (etape === TUTO.OUVRIR_PLANETE && lieu.vue === 'planete') visite = 'planete';
+    if (etape === TUTO.DECOUVRIR_CARTE && ui.repereMission) visite = 'repere_mission';
+    let geste: Action | null = visite === null ? null : { type: 'visiter', lieu: visite };
+    // Lire la mission que l'IA a repérée la marque sur la carte (D541).
+    const mission = jeu.catalogue!.missions.tutoriel;
+    if (etape === TUTO.OUVRIR_ANNONCES && ui.mission === mission) geste = { type: 'suivre_mission', mission };
+    if (geste === null || jeu.occupe) return;
+    const essai = `${etape}:${geste.type}`;
     if (essai === dernierEssai) return;
     dernierEssai = essai;
-    const cible = visite;
+    const action = geste;
     untrack(async () => {
-      if (await agir({ type: 'visiter', lieu: cible })) return;
+      if (await agir(action)) return;
       // Coupure de réseau : on retente un peu plus tard, sinon la suite ne viendrait jamais.
       setTimeout(() => {
         dernierEssai = '';
@@ -146,6 +155,7 @@
       (geste === 'base' && lieu.vue === 'composant') ||
       (geste === 'metropole' && lieu.vue === 'metropole') ||
       (geste === 'offre' && ui.offre !== null) ||
+      (lieu.vue === 'planete' && geste === `zoom:${ui.zoom}`) ||
       (geste === 'villes' && ui.villes) ||
       (geste === 'favori' && jeu.vue?.etat.metropole === villeProche().id) ||
       (geste === 'puissance' && selection?.genre === 'puissance') ||
@@ -174,6 +184,7 @@
     untrack(() => {
       if (ui.selection !== null && ui.selection.genre !== 'objet') selectionner(null);
       ui.offre = null;
+      ui.mission = null;
       ui.villes = false;
     });
   });
@@ -206,7 +217,7 @@
         <Rail {lieu} {vue} />
       {/if}
 
-      <main class:page={lieu.vue !== 'composant' || ui.etroit}>
+      <main class:page={lieu.vue !== 'planete' && (lieu.vue !== 'composant' || ui.etroit)} class:carte={lieu.vue === 'planete'}>
         {#if lieu.vue === 'composant'}
           {#if ui.etroit}
             <Mobile {vue} batiment={lieu.batiment} />
@@ -215,6 +226,8 @@
           {/if}
         {:else if lieu.vue === 'metropole'}
           <Metropole {vue} ville={villeOuverte(vue, lieu.ville, lieu.compagnie)} compagnie={lieu.compagnie} />
+        {:else if lieu.vue === 'planete'}
+          <Planete {vue} />
         {:else}
           <Dossier {vue} {moi} />
         {/if}
@@ -240,7 +253,7 @@
       {:else}
         <Visio {vue} compact />
       {/if}
-      <BarreBas {lieu} />
+      <BarreBas {lieu} {vue} />
       {#if radioOuverte}<Radio {vue} />{/if}
     {/if}
 
@@ -336,6 +349,15 @@
     padding: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+  /* La carte prend toute la place. */
+  main.carte {
+    position: relative;
+    margin-right: 14px;
+    padding: 0;
+  }
+  .etroit main.carte {
+    margin: 0;
   }
   .droite {
     width: 284px;
