@@ -117,6 +117,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/mot-de-passe/nouveau", post(comptes::nouveau_mot_de_passe))
         .route("/base", get(bases::lire))
         .route("/base/action", post(bases::agir))
+        .route("/base/recommencer", post(bases::recommencer))
         .route("/classement", get(bases::classement))
         .fallback(api_inconnue)
         .layer(DefaultBodyLimit::max(16 * 1024))

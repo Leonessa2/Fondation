@@ -1740,6 +1740,11 @@ cargo, course, taxe de 20 %, Quais, Repair, équipe de maintenance et la suite d
 Centrale tourne sans brûler le charbon versé (règle D317 inchangée) ; d) les comptes créés avant gardent leur base et sont « prise en main
 finie » ; e) la vitesse du temps ×1 / ×5 / ×10 n'est pas codée.
 
+**D528 · 04/12/2026 · Bouton « Recommencer à zéro » pendant le développement** (demande de Jonathan, pour tester toujours avec le même
+compte). Dans le menu du compte (l'avatar en haut à droite), en deux clics : la base repart de l'arrivée scénarisée, le compte et le pseudo
+sont gardés. Le bouton et l'adresse du serveur (`/api/base/recommencer`) n'existent **pas en production** (`ENVIRONNEMENT=prod`) : à
+retirer ou à garder pour les seuls administrateurs à l'ouverture.
+
 **D270 · 03/12/2026 · Jademe : la jungle est abandonnée** (« toujours aussi laide », Jonathan, 17 h 11) ; essai d'une planète de fleurs
 avec Essaim **brun** (planche maquettes/cartes_concepts/v3/biomes/…, non retenue : « pas convaincu »).
 

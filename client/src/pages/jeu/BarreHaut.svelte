@@ -1,5 +1,6 @@
 <script lang="ts">
   // La barre du haut (maquette TopBar / MobileHaut) : marque, ressources de la base, compte.
+  import { api } from '../../lib/api';
   import { enStock, jeu } from '../../lib/base.svelte';
   import { CHEMIN_METROPOLE, cheminBatiment, type Lieu } from '../../lib/ecrans';
   import { session } from '../../lib/etat.svelte';
@@ -60,6 +61,28 @@
   const titre = $derived(
     lieu.vue === 'metropole' ? t.metropole_nom : lieu.vue === 'capitale' ? t.capitale_nom : jeu.nom,
   );
+  let sur = $state(false);
+  let remise = $state(false);
+  async function recommencer() {
+    if (!sur) {
+      sur = true;
+      return;
+    }
+    remise = true;
+    try {
+      await api.recommencer();
+      // On repart d'une page neuve : base, visiophone et sélection sont relus.
+      window.location.assign('/');
+    } catch (erreur) {
+      console.error('Remise à zéro impossible', erreur);
+      remise = false;
+      sur = false;
+    }
+  }
+  $effect(() => {
+    if (!menu) sur = false;
+  });
+
   const initiale = $derived(moi.pseudo.slice(0, 1).toUpperCase());
 </script>
 
@@ -78,6 +101,13 @@
       <p class="pseudo">{moi.pseudo}</p>
       <p class="lab">{jeu.nom} · {planete}</p>
       {#if pastille}<p class="pastille">{pastille}</p>{/if}
+      {#if session.infos && session.infos.environnement !== 'prod'}
+        <!-- Outil de développement (D528) : deux clics, pour ne pas tout effacer par erreur. -->
+        <button class="btn warn bloc" disabled={remise} onclick={recommencer}>
+          {sur ? t.recommencer_sur : t.recommencer}
+        </button>
+        <p class="note">{t.recommencer_note}</p>
+      {/if}
       <button class="btn ghost bloc" onclick={quitter}>{t.quitter}</button>
       {#if session.infos}<p class="version">v {session.infos.version}</p>{/if}
     </div>

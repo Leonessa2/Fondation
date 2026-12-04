@@ -123,7 +123,10 @@
         "composant": "Composant",
         "telephone": "Téléphone"
       },
-      "bientot": "bientôt"
+      "bientot": "bientôt",
+      "recommencer": "Recommencer à zéro",
+      "recommencer_sur": "Confirmer : tout effacer",
+      "recommencer_note": "Outil de test : ta base repart du début."
     },
     "radio": {
       "titre": "Canal radio",

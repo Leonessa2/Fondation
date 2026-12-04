@@ -517,6 +517,22 @@ async fn la_base_du_joueur(base: PgPool) {
     assert!(agir(helia.clone(), tricher).await.statut.is_client_error());
     assert_eq!(lire(helia.clone()).await.corps["etat"]["tx"], 0);
 
+    // Outil de développement (D528) : recommencer remet la base à l'arrivée.
+    let neuf = banc
+        .appel(Method::POST, "/api/base/recommencer", None, Some(&helia))
+        .await;
+    assert_eq!(neuf.statut, StatusCode::OK);
+    assert_eq!(neuf.corps["etat"]["tutoriel"], 0);
+    assert_eq!(neuf.corps["etat"]["entrepot"]["minerai_brut"], 300.0);
+    let ameliorer = json!({ "type": "ameliorer", "batiment": "entrepot" });
+    let _ = agir(helia.clone(), json!({ "type": "passer_tutoriel" })).await;
+    let _ = agir(
+        helia.clone(),
+        json!({ "type": "vendre", "objet": "minerai_brut", "quantite": 300 }),
+    )
+    .await;
+    assert_eq!(agir(helia.clone(), ameliorer).await.statut, StatusCode::OK);
+
     // Un autre joueur a sa propre base, intacte.
     let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
     let autre = lire(varek.clone()).await;

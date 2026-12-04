@@ -15,6 +15,7 @@ use ts_rs::TS;
 use uuid::Uuid;
 
 use crate::comptes::Connecte;
+use crate::config::Environnement;
 use crate::erreurs::{ErreurApi, Resultat};
 use crate::etat::Etat;
 
@@ -144,6 +145,35 @@ pub async fn agir(
         nom,
         planete,
         etat: base,
+        maintenant: instant,
+    }))
+}
+
+/// `POST /api/base/recommencer` — remet la base du joueur à l'arrivée (D528). Outil de
+/// développement : il n'existe pas en production, où l'adresse répond « introuvable ».
+pub async fn recommencer(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+) -> Resultat<Json<ReponseBase>> {
+    if etat.config.environnement == Environnement::Prod {
+        return Err(ErreurApi::Introuvable);
+    }
+    let instant = maintenant();
+    creer_si_absente(&etat, &connecte, instant).await?;
+    let neuve = EtatBase::arrivee(instant);
+    let ligne: Option<(String, String)> = sqlx::query_as(
+        "update bases set etat = $2::jsonb, points = $3, modifie_le = now() \n         where compte_id = $1 returning nom, planete",
+    )
+    .bind(connecte.compte_id)
+    .bind(ecrire_etat(&neuve)?)
+    .bind(moteur::vue::points(&neuve))
+    .fetch_optional(&etat.base)
+    .await?;
+    let (nom, planete) = ligne.ok_or(ErreurApi::Introuvable)?;
+    Ok(Json(ReponseBase {
+        nom,
+        planete,
+        etat: neuve,
         maintenant: instant,
     }))
 }

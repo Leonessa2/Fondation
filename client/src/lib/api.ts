@@ -72,5 +72,7 @@ export const api = {
   base: () => appel<ReponseBase>('GET', '/base'),
   /** Une action sur la base : le serveur décide, puis renvoie le nouvel état. */
   action: (action: Action) => appel<ReponseBase>('POST', '/base/action', action),
+  /** Outil de développement : remet la base à l'arrivée (absent en production). */
+  recommencer: () => appel<ReponseBase>('POST', '/base/recommencer'),
   classement: () => appel<Classement>('GET', '/classement'),
 };
