@@ -172,7 +172,7 @@ jobs:
             echo "::notice::Secrets COOLIFY_WEBHOOK_TEST / COOLIFY_TOKEN absents : pas de redéploiement automatique."
             exit 0
           fi
-          curl --fail --silent --show-error --max-time 60 \
+          curl --request POST --fail --silent --show-error --max-time 60 \
             -H "Authorization: Bearer ${COOLIFY_TOKEN}" \
             "${COOLIFY_WEBHOOK_TEST}" > /dev/null
           echo "Redéploiement de l'adresse de test demandé à Coolify."
