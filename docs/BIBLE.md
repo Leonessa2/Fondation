@@ -375,7 +375,7 @@ docs/_corbeille/avant_centrale_v2_0312/BIBLE.md.
 
 | Génération | Pompe (eau) | Conso pompe | Chaudière (vapeur) | Turbine (vapeur max) | MW par t/h | Ligne pleine | Centrale requise |
 |---|---|---|---|---|---|---|---|
-| d'origine (0) | 20 m³/h | 1 MW | 20 t/h, **sans combustible** | 20 t/h | 2,0 | 40 MW | niv 0 |
+| d'origine (0) | 20 m³/h | 1 MW | 20 t/h, combustible ÷ 10, **tourne aussi sans** (D535) | 20 t/h | 2,0 | 40 MW | niv 0 |
 | Gen I | 40 m³/h | 2 MW | 40 t/h | 40 t/h | 2,0 | 80 MW | niv 1 |
 | Gen II | 64 m³/h | 3 MW | 64 t/h | 64 t/h | 2,2 | 141 MW | niv 8 |
 | Gen III | 100 m³/h | 4 MW | 100 t/h | 100 t/h | 2,4 | 240 MW | niv 18 |
@@ -383,7 +383,8 @@ docs/_corbeille/avant_centrale_v2_0312/BIBLE.md.
 | Gen V | 256 m³/h | 8 MW | 256 t/h | 256 t/h | 2,8 | 717 MW | niv 38 |
 
 - **Niveau 0 (D317)** : la base arrive avec tous ses bâtiments communs au niveau 0 (28 MW de consommation en tout) et une Centrale niv 0
-  dont la ligne d'origine donne 40 MW sans combustible (39 MW nets). La base tourne tout de suite ; le combustible arrive avec la Gen I.
+  dont la ligne d'origine donne 40 MW même sans combustible (39 MW nets) ; elle en brûle un peu quand il y en a (D535). La base tourne
+  tout de suite ; le combustible devient indispensable avec la Gen I.
 - **Eau** : 1 m³ → 1 t de vapeur ; pas de stockage, la pompe puise dans la nappe. Nappe (provisoire) : Teide 100 %, Celean 85 %, Aliare 70 %.
 - **Vapeur d'une ligne** = la plus petite de : charge × chaudière · eau pompée · turbine · ce que le combustible permet.
 - **Combustible par heure** d'une ligne = chaudière × combustible par tonne × charge effective^1,3 (formule de Jonathan) : le combustible

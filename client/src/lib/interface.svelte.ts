@@ -21,6 +21,8 @@ export type Selection =
   | { genre: 'outil'; emplacement: number }
   /** Un combustible du stock de la Centrale. */
   | { genre: 'combustible'; combustible: Combustible }
+  /** Une nouvelle charge de la Centrale, à confirmer. */
+  | { genre: 'charge'; charge_pct: number }
   /** Une amélioration (+1) ou une rétrogradation (−1) à confirmer. */
   | { genre: 'travaux'; batiment: IdBatiment; sens: 1 | -1 };
 

@@ -1153,7 +1153,7 @@
           {
             "code": "E16M1",
             "voix": "ia",
-            "texte": "Sellr a chargé le minerai : {net2} TX crédités ce coup-ci. J’ai calculé : nous allons avoir besoin d’allouer plus de puissance à nos infrastructures. Va à la Centrale et monte sa charge.",
+            "texte": "Sellr a chargé le minerai : {net2} TX crédités ce coup-ci. J’ai calculé : nous allons avoir besoin d’allouer plus de puissance à nos infrastructures. Va à la Centrale, monte sa charge avec +, regarde ce que ça va consommer, puis valide.",
             "montre": "tx"
           }
         ],

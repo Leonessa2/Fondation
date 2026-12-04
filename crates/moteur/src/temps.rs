@@ -206,8 +206,12 @@ mod tests {
         assert!(proche(etat.stock("cuprite"), 12.5, 1e-6));
         assert_eq!(etat.stock("minerai_brut"), 0.0);
         assert_eq!(etat.stock("scories"), 0.0);
-        // La ligne d'origine ne brûle rien.
-        assert_eq!(etat.centrale.stock_de(Combustible::Charbon), 1000.0);
+        // La ligne d'origine brûle un peu de charbon : 8 kg/h à pleine charge (D535).
+        assert!(proche(
+            etat.centrale.stock_de(Combustible::Charbon),
+            992.0,
+            1e-6
+        ));
     }
 
     #[test]
@@ -283,7 +287,7 @@ mod tests {
         assert!(proche(fin.stock("cuprite"), 6.25 * 132.0 * 0.25, 1e-3));
     }
 
-    /// Même épreuve avec la ligne d'origine (sans combustible, en déficit : la base tourne au
+    /// Même épreuve avec la ligne d'origine (qui se passe de combustible, en déficit : la base tourne au
     /// prorata, sans fin) : l'Entrepôt finit plein à 130 % et la Foreuse s'arrête.
     #[test]
     fn trente_jours_jusqu_a_l_entrepot_plein() {

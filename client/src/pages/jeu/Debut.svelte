@@ -6,7 +6,7 @@
   import Icone from '../../lib/Icone.svelte';
   import { COMBUSTIBLES, SIGNES } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
-  import { basculer, estSelection } from '../../lib/interface.svelte';
+  import { basculer, estSelection, ui } from '../../lib/interface.svelte';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Combustible } from '../../types/Combustible';
@@ -82,13 +82,14 @@
         <h3>{t.charge.titre}</h3>
         <div class="charge">
           <b>{remplir(t.charge.valeur, { pct: charge })}</b>
-          <!-- Pendant la prise en main : un seul cran, de 50 à 75 %. -->
+          <!-- Pendant la prise en main : un seul cran, de 50 à 75 %. Le clic ouvre l'avant / après
+               dans le visiophone ; rien ne change avant la validation (D535). -->
           <button
             class="btn"
-            class:clignote={pret() && etape === TUTO.REGLER_CHARGE}
+            class:clignote={pret() && etape === TUTO.REGLER_CHARGE && ui.selection?.genre !== 'charge'}
             aria-label={t.charge.plus}
             disabled={jeu.occupe || etape !== TUTO.REGLER_CHARGE}
-            onclick={() => void agir({ type: 'regler_puissance', mode: 'manuel', charge_pct: charge + 25 })}
+            onclick={() => basculer({ genre: 'charge', charge_pct: charge + 25 })}
           >
             <Icone trace={SIGNES.plus} taille={16} />
           </button>

@@ -5,4 +5,8 @@ import type { Generation } from "./Generation";
 /**
  * Contenu de `donnees/centrale.toml` (BIBLE §8.7).
  */
-export type FichierCentrale = { verrou_s: number, exposant_combustible: number, charge_max_pct: number, usure_coef: number, usure_exposant: number, etat_min_surcadence_pct: number, stock_kg_par_niveau: number, lignes_tous_les: number, outils_tous_les: number, reparation_tx_par_pct: number, economiseur_facteur: number, refroidisseur_facteur: number, generation: Array<Generation>, combustible: Array<FicheCombustible>, };
+export type FichierCentrale = { verrou_s: number, exposant_combustible: number, 
+/**
+ * Part du combustible normal que brûle la chaudière d'origine, quand il y en a (D535).
+ */
+origine_combustible_facteur: number, charge_max_pct: number, usure_coef: number, usure_exposant: number, etat_min_surcadence_pct: number, stock_kg_par_niveau: number, lignes_tous_les: number, outils_tous_les: number, reparation_tx_par_pct: number, economiseur_facteur: number, refroidisseur_facteur: number, generation: Array<Generation>, combustible: Array<FicheCombustible>, };

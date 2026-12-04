@@ -6,7 +6,7 @@ import type { Combustible } from "./Combustible";
  */
 export type CalculLigne = { 
 /**
- * Combustible brûlé par la chaudière (aucun pour la chaudière d'origine ou si le stock est vide).
+ * Combustible brûlé par la chaudière (aucun si le stock est vide).
  */
 combustible: Combustible | null, 
 /**

@@ -16,7 +16,7 @@ use crate::types::{Combustible, Mode, Outil};
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct CalculLigne {
-    /// Combustible brûlé par la chaudière (aucun pour la chaudière d'origine ou si le stock est vide).
+    /// Combustible brûlé par la chaudière (aucun si le stock est vide).
     pub combustible: Option<Combustible>,
     /// Vrai si la chaudière a besoin de combustible (toutes sauf celle d'origine).
     pub besoin_combustible: bool,
@@ -103,9 +103,14 @@ pub fn calculer(
 
     for ligne in &centrale.lignes {
         let besoin = matches!(ligne.chaudiere, Some(g) if g > 0);
-        let combustible = match ligne.chaudiere {
-            Some(g) if g > 0 => combustible_pour(regles, centrale, g),
-            _ => None,
+        // La chaudière d'origine accepte les mêmes combustibles que la Gen I, mais s'en passe (D535).
+        let combustible = ligne
+            .chaudiere
+            .and_then(|g| combustible_pour(regles, centrale, g.max(1)));
+        let part = if besoin {
+            1.0
+        } else {
+            regles.origine_combustible_facteur
         };
         let capacite_chaudiere = ligne
             .chaudiere
@@ -130,13 +135,14 @@ pub fn calculer(
             0.0
         };
         let combustible_kg_h = match combustible {
-            Some(c) if besoin => {
+            Some(c) => {
                 capacite_chaudiere
                     * regles.combustible(c).kg_par_t
                     * libm::pow(charge_effective, regles.exposant_combustible)
                     * economie
+                    * part
             }
-            _ => 0.0,
+            None => 0.0,
         };
         let mw = turbine
             .map(|g| vapeur_th * g.mw_par_th * etat)
@@ -243,7 +249,7 @@ mod tests {
         centrale
     }
 
-    /// PLAN-RUST §8 : Centrale niv 0, base neuve : 39 MW nets, aucun combustible.
+    /// PLAN-RUST §8 : Centrale niv 0, base neuve : 39 MW nets. D535 : un peu de charbon brûlé.
     #[test]
     fn ligne_d_origine() {
         let regles = &donnees().centrale;
@@ -251,8 +257,9 @@ mod tests {
         let calcul = calculer(regles, &centrale, 100.0, 1.0);
         assert_eq!(calcul.brut_mw, 40.0);
         assert_eq!(calcul.net_mw, 39.0);
-        assert_eq!(calcul.combustible_kg_h, 0.0);
-        assert_eq!(calcul.lignes[0].combustible, None);
+        assert!((calcul.combustible_kg_h - 8.0).abs() < 1e-9);
+        assert_eq!(calcul.lignes[0].combustible, Some(Combustible::Charbon));
+        assert!(!calcul.lignes[0].besoin_combustible);
     }
 
     /// PLAN-RUST §8 et BIBLE §8.7 : niv 6, lignes (II, II, II) + (I, II, I), charbon, 100 % :
@@ -346,6 +353,23 @@ mod tests {
         assert!((calcul.net_mw - 100.0).abs() < 0.001, "{}", calcul.net_mw);
         // Demande plus forte que la Centrale : plein régime, jamais de surcadençage en AUTO.
         assert_eq!(charge_appliquee(regles, &centrale, 100.0, 9_999.0), 1.0);
+    }
+
+    /// D535 : la chaudière d'origine brûle un peu de charbon, de plus en plus avec la charge, et
+    /// continue de produire autant sans combustible.
+    #[test]
+    fn la_chaudiere_d_origine_brule_un_peu_de_combustible() {
+        let regles = &donnees().centrale;
+        let mut centrale = crate::etat::EtatBase::arrivee(0).centrale;
+        centrale.stock.insert(Combustible::Charbon, 400.0);
+        let a = |centrale: &EtatCentrale, charge| calculer(regles, centrale, 100.0, charge);
+        let (moitie, trois_quarts) = (a(&centrale, 0.5), a(&centrale, 0.75));
+        assert!((moitie.combustible_kg_h - 3.25).abs() < 0.01);
+        assert!((trois_quarts.combustible_kg_h - 5.50).abs() < 0.01);
+        centrale.stock.clear();
+        let vide = a(&centrale, 0.75);
+        assert_eq!(vide.combustible_kg_h, 0.0);
+        assert_eq!(vide.net_mw, trois_quarts.net_mw);
     }
 
     #[test]

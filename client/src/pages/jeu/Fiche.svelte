@@ -4,6 +4,7 @@
   // combustible, ou une amélioration à confirmer. C'est ici que se font poser, ranger, valider.
   import {
     agir,
+    apercu,
     enStock,
     fiche,
     generationsEnStock,
@@ -33,6 +34,7 @@
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
+  import type { Bilan } from '../../types/Bilan';
   import type { Combustible } from '../../types/Combustible';
   import type { Outil } from '../../types/Outil';
   import type { Piece } from '../../types/Piece';
@@ -155,6 +157,28 @@
     await agir({ type: 'retirer_outil', emplacement }, textes.jeu.centrale.retire);
   }
 
+  // --- Charge de la Centrale : ce qui change avant de valider (D535) ----------------------------
+
+  const tc = textes.jeu.centrale;
+  const prevu = $derived.by((): Bilan | null => {
+    if (s?.genre !== 'charge') return null;
+    const charge = s.charge_pct;
+    return apercu((etat) => {
+      etat.centrale.mode = 'manuel';
+      etat.centrale.charge_pct = charge;
+    });
+  });
+  function autonomie(b: Bilan): string {
+    return b.autonomie_h === undefined ? tc.autonomie_infinie : duree(b.autonomie_h * 3600);
+  }
+  function combustibleH(b: Bilan): string {
+    const kg = b.centrale.combustible_kg_h;
+    return `${nombre(kg, kg < 10 ? 1 : 0)} kg/h`;
+  }
+  async function reglerCharge(charge_pct: number) {
+    if (await agir({ type: 'regler_puissance', mode: 'manuel', charge_pct })) fermer();
+  }
+
   // --- Travaux ---------------------------------------------------------------------------------
 
   const chantier = $derived(s?.genre === 'travaux' ? (vue.batiments.find((x) => x.id === s.batiment) ?? null) : null);
@@ -191,7 +215,9 @@
           ? t.titre_libre
           : s.genre === 'objet'
             ? t.titre_objet
-            : t.titre_place,
+            : s.genre === 'charge'
+              ? textes.jeu.tutoriel.charge.titre
+              : t.titre_place,
   );
 </script>
 
@@ -455,6 +481,50 @@
           </button>
         {/if}
         {@render boutique('total')}
+      {:else if s.genre === 'charge'}
+        {#if prevu}
+          <table class="avant-apres">
+            <caption class="lab">{tc.si_valide}</caption>
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="col">{tc.maintenant}</th>
+                <th scope="col">{tc.apres}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">{tc.charge}</th>
+                <td>{centrale.charge_pct} %</td>
+                <td>{s.charge_pct} %</td>
+              </tr>
+              <tr>
+                <th scope="row">{tc.net}</th>
+                <td>{mw(vue.bilan.centrale.net_mw)}</td>
+                <td class="ok">{mw(prevu.centrale.net_mw)}</td>
+              </tr>
+              <tr>
+                <th scope="row">{tc.combustible_h}</th>
+                <td>{combustibleH(vue.bilan)}</td>
+                <td class="wa">{combustibleH(prevu)}</td>
+              </tr>
+              <tr>
+                <th scope="row">{tc.autonomie}</th>
+                <td>{autonomie(vue.bilan)}</td>
+                <td class="wa">{autonomie(prevu)}</td>
+              </tr>
+            </tbody>
+          </table>
+        {/if}
+        <button
+          class="btn plein bloc"
+          class:clignote={etape === TUTO.REGLER_CHARGE && pret()}
+          disabled={jeu.occupe || prevu === null}
+          onclick={() => reglerCharge(s.charge_pct)}
+        >
+          {tc.valider}
+        </button>
+        <button class="btn sm ghost bloc" onclick={fermer}>{t.annuler}</button>
       {:else if chantier}
         {@render tete(
           BATIMENTS[chantier.id],
@@ -588,6 +658,41 @@
   .effet {
     font: 12px var(--mono);
     color: #7fe8ff;
+  }
+
+  .avant-apres {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .avant-apres caption {
+    padding-bottom: 6px;
+    text-align: left;
+  }
+  .avant-apres th,
+  .avant-apres td {
+    padding: 5px 0 5px 8px;
+    text-align: right;
+    font-weight: 400;
+    color: #8fb0d3;
+  }
+  .avant-apres td {
+    font-family: var(--mono);
+    color: #e8f3ff;
+    white-space: nowrap;
+  }
+  .avant-apres td.ok {
+    color: #5fe0a0;
+  }
+  .avant-apres td.wa {
+    color: #ffb547;
+  }
+  .avant-apres tbody th {
+    padding-left: 0;
+    text-align: left;
+  }
+  .avant-apres tbody tr {
+    border-top: 1px solid rgba(120, 190, 255, 0.12);
   }
 
   .choix {

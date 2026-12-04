@@ -1815,3 +1815,10 @@ réplique dans le visiophone du téléphone (elle écrasait le texte) ; à la de
 vues : en cliquant sur MÉTRO on est dans la vue Composant de la Métropole). À faire (prochaine session) : la charge de la Centrale doit
 **montrer la consommation qui augmente et demander une validation** ; le Spatioport doit avoir un **stockage réservé aux vaisseaux**,
 dont les emplacements augmentent **tous les 10 niveaux**.
+
+**D535 · 04/12/2026 · Charge de la Centrale : avant / après, puis validation** : dans la prise en main (étape 20), **+** ouvre dans le
+visiophone un tableau avant / après (charge, énergie, combustible brûlé, autonomie) ; rien ne change avant **Valider**.
+**Règle modifiée (PROVISOIRE, précise D317)** : la chaudière d'origine ne brûlait rien, la consommation affichée restait donc à 0. Elle
+brûle maintenant **un dixième du combustible normal quand il y en a** (400 kg de charbon : 5 jours à 50 %, 3 jours à 75 %). **Sans
+combustible elle continue de tourner** comme avant : la base n'est jamais bloquée. Chiffre : `donnees/centrale.toml`,
+`origine_combustible_facteur`. Reste à décider : ce qui se passe quand le stock est vide (Q-K8).

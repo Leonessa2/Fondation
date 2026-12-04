@@ -113,6 +113,8 @@ pub struct FichierCentrale {
     #[ts(type = "number")]
     pub verrou_s: i64,
     pub exposant_combustible: f64,
+    /// Part du combustible normal que brûle la chaudière d'origine, quand il y en a (D535).
+    pub origine_combustible_facteur: f64,
     pub charge_max_pct: u32,
     pub usure_coef: f64,
     pub usure_exposant: f64,

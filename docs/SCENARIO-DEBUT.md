@@ -69,7 +69,7 @@ pour en retoucher une, donner son numéro. Elles sont dans `client/src/textes/fr
 | 17 | Clique sur **Réparer la base** | Les dégâts baissent peu à peu | E13M5 |
 | 18 | Retourne chez **Sellr** et vend | — | E14M1, E14M2 |
 | 19 | Clique sur **BASE**, ouvre la **Foreuse**, clique sur **Retaper** puis valide | Sellr confirme la commande ; la Foreuse passe au niveau 1 | E15M1 à E15M5 |
-| 20 | Ouvre la **Centrale**, clique une fois sur **+** | L'IA signale que Sellr a payé 60 TX (plus de pilote : D534) ; charge de 50 % à 75 % | E16M1 |
+| 20 | Ouvre la **Centrale**, clique sur **+** puis **Valider** (visiophone : avant / après, D535) | L'IA signale que Sellr a payé 60 TX (plus de pilote : D534) ; charge de 50 % à 75 % | E16M1 |
 | 21 | Ouvre le **Spatioport** (il apparaît à E17M2), clique sur **Activer** | — | E17M1, E17M2 |
 | 22 | — | Fin du chapitre (suite à écrire) | E18M1 |
 
