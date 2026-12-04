@@ -280,6 +280,8 @@
   }
   .quantite {
     z-index: 1;
+    padding: 0 3px;
+    background: rgba(2, 6, 14, 0.75);
     position: absolute;
     top: 2px;
     right: 3px;

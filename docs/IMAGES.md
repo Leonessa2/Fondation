@@ -34,3 +34,26 @@ Les planètes (vue Espace) et le terrain (vue Planète) ne sont pas des images :
 - cen_turbine.webp : Peter Herrmann, « a very large machine in a very dirty building » — https://unsplash.com/photos/a-very-large-machine-in-a-very-dirty-building-B1iKeYH9oH0
 Recadrées en 480 × 360 ; copies dans maquettes/images_provisoires/ ; sur le canevas : /_blob/43f729dfb83830a49d298cf81dea77e2 (pompe),
 /_blob/6a6fdee862d56c0f847fca40aa03fd25 (chaudière), /_blob/3a1b36794a9ad61b5faeaaf0a6ecf01a (turbine). À remplacer par les images de Jonathan (IMAGES-A-PRODUIRE.md).
+
+## Icônes provisoires du jeu (04/12/2026, D526) — Wikimedia Commons
+Photos libres de droits téléchargées avec l'accord de Jonathan, réduites à 320 px, dans `code/client/src/images/` (`obj_*.jpg`, `bat_fusionneur.jpg`,
+`bat_recycleur.jpg`). Provisoires : Jonathan les remplacera par ses images à la fin du développement.
+
+| Objet | Fichier d'origine | Auteur | Licence | Page |
+|---|---|---|---|---|
+| minerai_brut | File:Waste rock pile (Continental Mine, Butte, Montana, USA) 3.jpg | James St. John | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Waste_rock_pile_(Continental_Mine,_Butte,_Montana,_USA)_3.jpg |
+| ferrite | File:Goethite filling the fissures in iron ore (GeoDIL number - 153).jpg | Darla Sondrol | CC0 | https://commons.wikimedia.org/wiki/File:Goethite_filling_the_fissures_in_iron_ore_(GeoDIL_number_-_153).jpg |
+| cuprite | File:Cuprite - USGS Mineral Specimens 456.jpg | Andrew Silver | Public domain | https://commons.wikimedia.org/wiki/File:Cuprite_-_USGS_Mineral_Specimens_456.jpg |
+| lingot_fer | File:Pig iron.jpg | Mfields1 at en.wikipedia | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Pig_iron.jpg |
+| lingot_cuivre | File:Copper ingot MET DT261186.jpg | ? | CC0 | https://commons.wikimedia.org/wiki/File:Copper_ingot_MET_DT261186.jpg |
+| plaque | File:Industrial steel plates stacked near Thurcroft - geograph.org.uk - 3226350.jpg | Neil Theasby | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Industrial_steel_plates_stacked_near_Thurcroft_-_geograph.org.uk_-_3226350.jpg |
+| fil | File:ProfiCook PC-EKI 1016 - copper coil-2587(crop).jpg | Raimond Spekking | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:ProfiCook_PC-EKI_1016_-_copper_coil-2587(crop).jpg |
+| biomasse | File:Pile of wood chips Namibia.jpg | Deutsche Gesellschaft für Internationale Zusammenarbeit (GIZ | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Pile_of_wood_chips_Namibia.jpg |
+| charbon | File:Lumps of coal.jpg | Duncan Harris | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Lumps_of_coal.jpg |
+| gaz | File:Gas regulator.jpg | Rifleman 82 | Public domain | https://commons.wikimedia.org/wiki/File:Gas_regulator.jpg |
+| nucleaire | File:Nuclear fuel pellets at the Greifswald Nuclear Power Plant information center.jpg | Siarhei Besarab | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Nuclear_fuel_pellets_at_the_Greifswald_Nuclear_Power_Plant_information_center.jpg |
+| baie | File:Rear of rack at NERSC data center - closeup.jpg | Derrick Coetzee from Berkeley, CA, USA | CC0 | https://commons.wikimedia.org/wiki/File:Rear_of_rack_at_NERSC_data_center_-_closeup.jpg |
+| androide | File:Ameca Generation 1.jpg | Willy Jackson | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Ameca_Generation_1.jpg |
+| economiseur | File:Disassembled chiller heat exchanger.jpg | Rsparks3 | CC0 | https://commons.wikimedia.org/wiki/File:Disassembled_chiller_heat_exchanger.jpg |
+| bat_fusionneur | File:Intérieur Tokamak WEST.jpg | Christophe Roux / IRFM | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Int%C3%A9rieur_Tokamak_WEST.jpg |
+| bat_recycleur | File:Steel recycling bales.jpg | blahedo | CC BY-SA 2.5 | https://commons.wikimedia.org/wiki/File:Steel_recycling_bales.jpg |

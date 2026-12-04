@@ -18,6 +18,23 @@ import chaudiere from '../images/cen_chaudiere.webp';
 import pompe from '../images/cen_pompe.webp';
 import turbine from '../images/cen_turbine.webp';
 import fond from '../images/fond_volcan.webp';
+// Photos libres de droits (Wikimedia Commons), provisoires : sources dans docs/IMAGES.md.
+import obj_minerai_brut from '../images/obj_minerai_brut.jpg';
+import obj_ferrite from '../images/obj_ferrite.jpg';
+import obj_cuprite from '../images/obj_cuprite.jpg';
+import obj_lingot_fer from '../images/obj_lingot_fer.jpg';
+import obj_lingot_cuivre from '../images/obj_lingot_cuivre.jpg';
+import obj_plaque from '../images/obj_plaque.jpg';
+import obj_fil from '../images/obj_fil.jpg';
+import obj_biomasse from '../images/obj_biomasse.jpg';
+import obj_charbon from '../images/obj_charbon.jpg';
+import obj_gaz from '../images/obj_gaz.jpg';
+import obj_nucleaire from '../images/obj_nucleaire.jpg';
+import obj_baie from '../images/obj_baie.jpg';
+import obj_androide from '../images/obj_androide.jpg';
+import obj_economiseur from '../images/obj_economiseur.jpg';
+import banFusionneur from '../images/bat_fusionneur.jpg';
+import banRecycleur from '../images/bat_recycleur.jpg';
 import robx from '../images/obj_robx.webp';
 import metropole from '../images/metropole.webp';
 import type { IdBatiment } from '../types/IdBatiment';
@@ -39,6 +56,8 @@ export const BANNIERES: Partial<Record<IdBatiment, string>> = {
   faconneuse: banFaconneuse,
   atelier: banAtelier,
   perimetre: banPerimetre,
+  fusionneur: banFusionneur,
+  recycleur: banRecycleur,
 };
 
 /** Photo d'un équipement de la Centrale (salle des machines). */
@@ -46,7 +65,26 @@ export const PHOTOS_PIECES: Record<Piece, string> = { pompe, chaudiere, turbine 
 
 /** Image provisoire d'un objet (tuiles de l'inventaire), d'après le début de son identifiant.
  * Sans image : son dessin au trait. Jonathan remplacera ces images par les siennes (D526). */
-const PHOTOS_OBJETS: Record<string, string> = { pompe, chaudiere, turbine, robx };
+const PHOTOS_OBJETS: Record<string, string> = {
+  pompe,
+  chaudiere,
+  turbine,
+  robx,
+  minerai_brut: obj_minerai_brut,
+  ferrite: obj_ferrite,
+  cuprite: obj_cuprite,
+  lingot_fer: obj_lingot_fer,
+  lingot_cuivre: obj_lingot_cuivre,
+  plaque: obj_plaque,
+  fil: obj_fil,
+  biomasse: obj_biomasse,
+  charbon: obj_charbon,
+  gaz: obj_gaz,
+  nucleaire: obj_nucleaire,
+  baie: obj_baie,
+  androide: obj_androide,
+  economiseur: obj_economiseur,
+};
 export function photoObjet(objet: string): string | undefined {
   return PHOTOS_OBJETS[objet.replace(/_\d$/, '')];
 }

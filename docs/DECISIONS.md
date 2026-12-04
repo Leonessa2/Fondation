@@ -1722,7 +1722,7 @@ au poids » de D313). Il **peut déborder**, ce qui **fait chuter fortement son 
 pénalité doit être nette, et dure quand l'état descend très bas. *À chiffrer avec le Gameplay puis à coder.*
 3) Dans un bâtiment, la **barre d'état passe au-dessus** de la barre de remplissage ; dans l'Entrepôt, le **remplissage se lit sous le
 titre « Inventaire »** ; la page Entrepôt garde ses filtres. *Fait le 04/12, avec des tuiles plus grandes.*
-4) **Icônes** pour les bâtiments et les objets utilisés : Jonathan veut des **images d'illustration provisoires dès maintenant** ; il mettra les siennes à la toute fin du développement (04/12). Fait le 04/12 avec les images déjà dans le projet : 12 bâtiments sur 14 (vignette dans le sélecteur), et pompes, chaudières, turbines, ROBX dans l'inventaire. Les autres gardent leur dessin au trait faute d'image (liste dans docs/IMAGES-A-PRODUIRE.md).
+4) **Icônes** pour les bâtiments et les objets utilisés : Jonathan veut des **images d'illustration provisoires dès maintenant** ; il mettra les siennes à la toute fin du développement (04/12). Fait le 04/12 avec les images déjà dans le projet : 12 bâtiments sur 14 (vignette dans le sélecteur), et pompes, chaudières, turbines, ROBX dans l'inventaire. Puis, avec son accord, 16 photos libres de droits téléchargées sur Wikimedia Commons (sources et licences dans docs/IMAGES.md) : Fusionneur, Recycleur et 14 objets. Restent au trait : scories, carburant, Régulateur, Refroidisseur (pas de photo convenable trouvée).
 
 **D270 · 03/12/2026 · Jademe : la jungle est abandonnée** (« toujours aussi laide », Jonathan, 17 h 11) ; essai d'une planète de fleurs
 avec Essaim **brun** (planche maquettes/cartes_concepts/v3/biomes/…, non retenue : « pas convaincu »).
