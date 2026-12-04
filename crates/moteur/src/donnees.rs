@@ -577,6 +577,8 @@ pub struct FichierCarte {
     pub base: Point,
     pub superviseurs: Vec<Point>,
     pub ruches: Vec<Point>,
+    /// Le centre du plus grand nid de l'Essaim.
+    pub nid: Point,
     /// Les Métropoles, par identifiant de ville.
     pub villes: BTreeMap<String, Point>,
 }
@@ -821,7 +823,7 @@ mod tests {
         }
         assert!(d.carte.villes.values().all(dedans));
         assert!(d.carte.superviseurs.iter().all(dedans) && d.carte.ruches.iter().all(dedans));
-        assert!(dedans(&d.carte.base) && dedans(&d.carte.capitale));
+        assert!(dedans(&d.carte.nid) && dedans(&d.carte.base) && dedans(&d.carte.capitale));
         assert!(d.missions.villes.iter().all(|v| d.ville(v).is_some()));
         assert!(d.missions.villes.contains(&d.ville_proche().id));
         assert!(d.mission(&d.missions.tutoriel).is_some());

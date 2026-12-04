@@ -1928,7 +1928,8 @@ affectations, ligue, grade et portrait attendent leurs règles ; la page d'arriv
 provisoire). Le détail s'ouvre dans le visiophone ; une mission suivie est marquée sur la carte. L'accomplir n'est pas encore codé.
 **Vue Planète** — codée avec la carte v3 de Teide (été, sans marée) : bords reliés, zooms K / K4 / K42, coordonnées, filtres, légende, fiche
 du lieu cliqué. L'IA présente l'interface puis fait apparaître les éléments un à un : base, Métropoles, Capitale, Superviseurs, Essaim,
-mission. Le chapitre libre passe de l'étape 22 à l'étape **25** ; les parties arrêtées à 22 continuent d'elles-mêmes.
+mission. Retouches de Jonathan (04/12, soir) : la carte prend **toute la largeur**, le visiophone est posé dessus ; elle reste **bloquée en K**
+jusqu'à ce que l'IA parle du zoom ; pour l'Essaim, la carte zoome sur son **plus grand nid**. Le chapitre libre passe de l'étape 22 à l'étape **25** ; les parties arrêtées à 22 continuent d'elles-mêmes.
 **Point de reprise** — menu du compte, « Reprendre à la moitié du tuto » (outil de test, absent en production) : juste avant la Centrale.
 Provisoire (Q-K15). Chiffres : `donnees/missions.toml`, `donnees/carte.toml`.
 

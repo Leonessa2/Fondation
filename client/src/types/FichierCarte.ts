@@ -5,6 +5,10 @@
  */
 export type FichierCarte = { largeur: number, hauteur: number, capitale: [number, number], base: [number, number], superviseurs: Array<[number, number]>, ruches: Array<[number, number]>, 
 /**
+ * Le centre du plus grand nid de l'Essaim.
+ */
+nid: [number, number], 
+/**
  * Les Métropoles, par identifiant de ville.
  */
 villes: { [key in string]: [number, number] }, };

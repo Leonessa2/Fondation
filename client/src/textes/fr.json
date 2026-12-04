@@ -1385,7 +1385,7 @@
           {
             "code": "E20M2",
             "voix": "ia",
-            "texte": "Elle a trois niveaux de zoom. Tu es en K, la vue d’ensemble. Passe en K4.",
+            "texte": "On peut aussi zoomer, sur trois niveaux. Tu es en K, la vue d’ensemble. Passe en K4.",
             "attend": "zoom:1"
           },
           {
@@ -1433,7 +1433,7 @@
           {
             "code": "E20M10",
             "voix": "ia",
-            "texte": "Et les losanges violets… l’Essaim. Ce sont ses ruches, la biomasse s’étend autour. On garde nos distances, {pseudo}.",
+            "texte": "Et les losanges violets… l’Essaim. Chacun est une ruche, et voilà leur plus grand nid : la biomasse a tout recouvert. On garde nos distances, {pseudo}.",
             "montre": "carte:essaim"
           },
           {

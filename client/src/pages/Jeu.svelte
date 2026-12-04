@@ -235,7 +235,7 @@
 
       {#if !ui.etroit}
         <!-- Le visiophone reste en place d'une page à l'autre (D524). -->
-        <aside class="droite">
+        <aside class="droite" class:dessus={lieu.vue === 'planete'}>
           <!-- Ce que le joueur examine s'ouvre dans le visiophone, jamais ailleurs (D531). -->
           {#if lieu.vue === 'composant' && ui.selection && !(ui.selection.genre === 'objet' && ui.selection.objet === 'hexatag')}
             <Visio {vue}><Fiche {vue} batiment={lieu.batiment} /></Visio>
@@ -350,14 +350,10 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  /* La carte prend toute la place. */
+  /* La carte prend toute la largeur : le visiophone est posé dessus (maquette Planete). */
   main.carte {
     position: relative;
-    margin-right: 14px;
     padding: 0;
-  }
-  .etroit main.carte {
-    margin: 0;
   }
   .droite {
     width: 284px;
@@ -367,6 +363,18 @@
     gap: 12px;
     padding: 16px 14px 14px 0;
     overflow-y: auto;
+  }
+
+  .droite.dessus {
+    position: absolute;
+    right: 0;
+    top: 0;
+    max-height: 100%;
+    z-index: 4;
+    pointer-events: none;
+  }
+  .droite.dessus > :global(*) {
+    pointer-events: auto;
   }
 
   /* Compte rendu d'une action, sous la barre du haut. */

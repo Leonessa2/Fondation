@@ -95,12 +95,21 @@
     ui.zoom = niveau;
   });
 
+  /** L'IA n'a pas encore parlé du zoom : la carte reste en K (demande de Jonathan). */
+  const bloque = $derived(
+    guide &&
+      (etape < TUTO.DECOUVRIR_CARTE || visio.etape !== etape || visio.file.slice(1).some((r) => r.attend === 'zoom:1')),
+  );
+  /** Sur PC, le visiophone est posé sur la droite de la carte. */
+  const libre = $derived(ui.etroit ? largeur : largeur - 298);
+
   function boucler([x, y]: Point): Point {
     const dans = (v: number, taille: number) => ((v % taille) + taille) % taille;
     return [dans(x, carte.largeur), dans(y, carte.hauteur)];
   }
   /** Change de zoom en gardant sous le curseur le même endroit de la carte. */
   function zoomer(vers: number, sx = largeur / 2, sy = hauteur / 2) {
+    if (bloque) return;
     arreter();
     const avant = echelle;
     const x = centre[0] + (sx - largeur / 2) / avant;
@@ -142,6 +151,8 @@
       legende = true;
       if (presente === 'base') return voyager(carte.base, NIVEAUX[1].z);
       if (presente === 'mission' && mission) return voyager(milieu(carte.base, mission.retrait), NIVEAUX[2].z);
+      // L'Essaim : droit sur son plus grand nid.
+      if (presente === 'essaim') return voyager(carte.nid, NIVEAUX[1].z);
       // Les autres éléments sont partout : on regarde la planète entière, autour du plus proche.
       const memes = lieux.filter((l) => l.couche === presente);
       const loin = (l: Lieu) => Math.hypot(...ecart(carte.base, l.point));
@@ -305,10 +316,10 @@
   );
   const viserMission = $derived(etape === TUTO.DECOUVRIR_CARTE && presente === 'mission');
   /** Le joueur a perdu de vue ce que l'IA lui montre : le bouton de recentrage clignote. */
-  const perdu = $derived(viserMission && !reperes.some((l) => l.couche === 'mission'));
+  const perdu = $derived(viserMission && !reperes.some((l) => l.couche === 'mission' && l.place[0] < libre));
   function recentrer() {
     if (viserMission && mission) voyager(milieu(carte.base, mission.retrait), NIVEAUX[2].z);
-    else voyager(carte.base, Math.max(z, NIVEAUX[1].z));
+    else voyager(carte.base, bloque ? z : Math.max(z, NIVEAUX[1].z));
   }
   function choisir(lieu: Lieu) {
     choisi = lieu.id;
@@ -319,7 +330,7 @@
   const ancre = $derived.by(() => {
     if (fiche === null || ui.etroit) return '';
     const [x, y] = ecran(fiche.point);
-    const gauche = x + 24 + 280 < largeur ? x + 24 : x - 304;
+    const gauche = x + 24 + 280 < libre ? x + 24 : x - 304;
     return `left:${Math.max(8, gauche)}px;top:${Math.max(60, Math.min(hauteur - 300, y - 40))}px`;
   });
 
@@ -365,19 +376,20 @@
       <span class="ici" class:encadre={montre('carte:coordonnees')} title={t.curseur}>
         {coordonnees(curseur ?? centre, niveau)}
       </span>
-      <button aria-label={t.dezoomer} onclick={() => zoomer(z / 1.6)}><Icone trace={SIGNES.moins} taille={14} /></button>
+      <button aria-label={t.dezoomer} disabled={bloque} onclick={() => zoomer(z / 1.6)}><Icone trace={SIGNES.moins} taille={14} /></button>
       {#each NIVEAUX as n, i (n.nom)}
         <button
           class="niveau"
           class:actif={i === niveau}
           class:clignote={attente() === `zoom:${i}`}
           aria-pressed={i === niveau}
+          disabled={bloque && i > 0}
           onclick={() => zoomer(n.z)}
         >
           {n.nom}
         </button>
       {/each}
-      <button aria-label={t.zoomer} onclick={() => zoomer(z * 1.6)}><Icone trace={SIGNES.plus} taille={14} /></button>
+      <button aria-label={t.zoomer} disabled={bloque} onclick={() => zoomer(z * 1.6)}><Icone trace={SIGNES.plus} taille={14} /></button>
       <button class="chezmoi" class:clignote={perdu} aria-label={t.ma_base} title={t.ma_base} onclick={recentrer}>
         <Icone trace="M12 3v4 M12 17v4 M3 12h4 M17 12h4 M12 9a3 3 0 100 6 3 3 0 000-6z" taille={16} />
       </button>
@@ -560,6 +572,11 @@
   .barre button.actif {
     background: rgba(67, 209, 255, 0.18);
     color: #fff;
+  }
+  .barre button:disabled {
+    opacity: 0.35;
+    background: none;
+    cursor: default;
   }
   .barre .chezmoi {
     color: #43d1ff;
