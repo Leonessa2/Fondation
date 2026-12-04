@@ -18,6 +18,7 @@
   import Centrale from './Centrale.svelte';
   import ActionDebut from './ActionDebut.svelte';
   import Debut from './Debut.svelte';
+  import Hangar from './Hangar.svelte';
   import Inventaire from './Inventaire.svelte';
   import Maintenance from './Maintenance.svelte';
   import PremiersPas from './PremiersPas.svelte';
@@ -141,6 +142,7 @@
               {:else}
                 <Cases {vue} batiment={p.id} />
                 {#if p.id === 'commandement'}<Maintenance {vue} />{/if}
+                {#if p.id === 'spatioport'}<Hangar {vue} />{/if}
                 {#if p.id === 'entrepot'}
                   <Inventaire {vue} batiment={p.id} grand />
                 {/if}

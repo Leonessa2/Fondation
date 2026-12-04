@@ -68,6 +68,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [ ] Cartes v3 : Vue Planète PC et mobile sur Teide v3 (4 800 × 3 000 u)
 - [~] Cartes v3 : Aliare et Celean (un biome très marqué chacune)
 - [x] Cartes v3 : tuiles K42 avec marée — les trois planètes publiées le 04/12 (D220)
+- [x] Cartes v3 : paquet de données pour le jeu (cartes-jeu/, Teide, Aliare, Celean) remis au Code pour J3 (D221)
 - [x] Cartes v3 : outil commun à toutes les planètes, Teide figée telle que publiée (D212, D213)
 - [x] Cartes v3, six autres planètes : couleurs comparées, un Essaim par race, une structure par planète (D260 à D271)
 - [x] Cartes v3 : Jademe (planète verte, prairies et oasis) et Naesepe (soufre et acide), aperçus complets

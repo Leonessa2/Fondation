@@ -19,7 +19,7 @@
   const t = textes.jeu.inventaire;
   const filtres: Record<string, string> = t.filtres;
   const catalogue = jeu.catalogue!;
-  const ORDRE = ['ressource', 'piece', 'combustible', 'equipement', 'robot', 'baie', 'personnel', 'outil'];
+  const ORDRE = ['ressource', 'piece', 'combustible', 'equipement', 'robot', 'baie', 'personnel', 'outil', 'vaisseau'];
 
   let filtre = $state<string | null>(null);
 

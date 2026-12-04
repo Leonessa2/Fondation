@@ -13,7 +13,7 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 | Base et vue Lieu | D18, D22, D26, D27, D30, D33, D36, D38, D46, D62, D64, D65, D69 |
 | Combat, raids, interception | D14, D25, D31, D32, D35, D37, D40, D43, D52, D60, D61 |
 | Flottes, déplacements, saut | D18, D28, D29, D40, D51 à D59, D67, D117, D123 à D126, D150, D153 |
-| Cartes des planètes (conversation Cartes) | D117 à D122, D124, D125, D150 à D220 |
+| Cartes des planètes (conversation Cartes) | D117 à D122, D124, D125, D150 à D221 |
 | Politique (Capitale, Ligues) | D23, D24 |
 | Interface (PC et mobile) | D17, D20, D46, D48 (en pause), D50, D51, D57, D65 à D68, D70, D71, D83 à D122, D128 à D149, D400 et suivantes |
 | Joueurs, bots, inactifs | D15, D41, D42, D44 |
@@ -1380,6 +1380,11 @@ adresses dans `atelier/assets_<planète>_v3.json`. Validées par Jonathan le 03/
 pour Teide, Aliare et Celean ; 384 tuiles de plus, publiées le 04/12 à 6 h 31 (go de Jonathan, version 1796362265-6d80). Les planches ne changent pas
 autrement : elles prenaient déjà la tuile de l'état affiché quand elle existe.
 
+**D221 · 04/12/2026 · Pas de Vue Planète en maquette sur les cartes v3 : un paquet de données pour le code à la place** (accord de Jonathan, 14 h 08) :
+la vraie carte se fait dans le jeu (Claude Code, J3) ; refaire la maquette aurait fait doublon. Les Cartes livrent `cartes-jeu/` (Teide, Aliare, Celean) :
+grilles de passage des 8 états (PNG), lieux, passages, règle de déplacement, 100 trajets de référence par planète, chemins des images. Outil :
+`maquettes/outils/carte/v3/export_jeu.py`. Mot déposé dans LaPoste pour le Code. Les six autres planètes suivront au même format.
+
 **D300 · 03/12/2026 · Cahier des charges des bâtiments de Jonathan transformé en fiches chiffrées** (docs/GAMEPLAY-BATIMENTS.md →
 BIBLE §5.4 et §8.7). Toutes les valeurs sont des **premières propositions** : on les règle au banc d'essai, puis en jeu.
 
@@ -1822,3 +1827,19 @@ visiophone un tableau avant / après (charge, énergie, combustible brûlé, aut
 brûle maintenant **un dixième du combustible normal quand il y en a** (400 kg de charbon : 5 jours à 50 %, 3 jours à 75 %). **Sans
 combustible elle continue de tourner** comme avant : la base n'est jamais bloquée. Chiffre : `donnees/centrale.toml`,
 `origine_combustible_facteur`. Reste à décider : ce qui se passe quand le stock est vide (Q-K8).
+
+**D536 · 04/12/2026 · Spatioport : un hangar réservé aux vaisseaux** (demande de Jonathan, D534) : **2 emplacements au départ, +1 tous les
+10 niveaux** (remplace « +1 tous les 5 niveaux » de la BIBLE §5.4). Un vaisseau va toujours au hangar, jamais à l'Entrepôt ; hangar
+plein = achat refusé ; on ne rétrograde pas le Spatioport si ses emplacements sont occupés. Premier vaisseau du catalogue : le **Buggy**.
+Aucun moyen d'en obtenir un pour l'instant : le hangar reste vide jusqu'à la suite du scénario (Q-K9).
+Chiffres : `donnees/production.toml`, `[spatioport]`.
+
+**D537 · 04/12/2026 · Vaisseaux actifs, flottes, lignes de la Centrale** (demande de Jonathan, corrige D536) :
+**Spatioport** — une flotte ne se forme qu'avec des unités **actives** ; un vaisseau est actif quand il est rangé au Spatioport,
+**désactivé** quand il est à l'Entrepôt (il y occupe son poids). Le Spatioport fixe aussi le **nombre de flottes** : 2, +1 tous les
+10 niveaux. Un vaisseau acheté arrive à l'Entrepôt. **Avant-poste** (résumé de la base) : plus d'accès rapide à l'inventaire.
+**Centrale** — chaque ligne est **rabattable** et affiche sa **performance** (capacité du plus faible ÷ capacité du plus fort) et ce qui
+la bride ; chaque case se sélectionne pour poser, remplacer ou retirer, avec une **comparaison avant / après** ; chaque changement
+occupe la ligne pendant un **délai d'installation** (60 s, PROVISOIRE, Q-K10 ; la ligne continue de tourner). **Combustibles** : ordre de
+priorité **par ligne**, ou **réglages généraux** pour les lignes qui n'ont pas le leur ; tout se règle dans le visiophone.
+Chiffres : `donnees/production.toml` `[spatioport]`, `donnees/centrale.toml` `installation_s`.

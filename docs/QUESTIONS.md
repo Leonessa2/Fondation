@@ -257,6 +257,9 @@ toutes différentes (D268). Q-C17 : la piste corail de Naesepe est abandonnée.
 | Q-K6 · Dépôt GitHub et image : public ou privé ? | **TRANCHÉ le 03/12 : public** (D515). Pas de jeton pour le VPS, minutes GitHub gratuites ; en échange, rien de sensible dans le dépôt, jamais |
 | Q-K7 · Chiffres provisoires posés par le Code pour que la base soit jouable (J2) — à régler par le Gameplay | dans `code/donnees/*.toml`, marqués PROVISOIRE : **départ** (5 000 TX, 2 humains, 1 baie Gen I, 2 ROBX Gen I, 1 t de charbon, une ligne Gen I offerte dans l’Entrepôt) · **tous les prix de la Métropole** sauf charbon et carburant · **matériaux des améliorations** (lingots dès le niv 2, plaques dès le niv 5, fils dès le niv 10) · **poids** des équipements · noms des minerais et les deux premières recettes · Recycleur automatique · achats immédiats (D520). Un changement de chiffre = modifier le fichier, rien d’autre |
 | Q-K8 · Que se passe-t-il quand la chaudière d'origine n'a plus de combustible ? | rien : elle continue de produire autant (D317, D535). L'IA annonce pourtant une urgence : une baisse de puissance serait plus logique, sans jamais éteindre la base |
+| Q-K9 · Quel véhicule l'IA trouve-t-elle dans les hangars du Spatioport ? | aucun pour l'instant : le hangar est vide (D536). Le Buggy est prêt dans le catalogue |
+| Q-K10 · Combien de temps dure une installation sur une ligne de la Centrale ? | 60 s par changement, la ligne continue de tourner (D537) |
+| Q-K11 · Combien de vaisseaux actifs le Spatioport accueille-t-il ? | 2, +1 tous les 10 niveaux (D534) : autant que de flottes, donc un seul vaisseau par flotte. Il en faudrait sans doute plus |
 
 ## Q-C18 · Naesepe : 65 départs par Métropole au lieu de 68 (03/12/2026) — choix provisoire
 Avec sa nouvelle structure (petits lacs, D268), la graine 5201 donne 65 départs par Métropole (195 en tout, toujours le même nombre pour les

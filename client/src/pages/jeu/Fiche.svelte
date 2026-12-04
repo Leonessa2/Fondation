@@ -12,9 +12,19 @@
     nomObjet,
     quantiteCourte,
   } from '../../lib/base.svelte';
-  import { apport, capacitePiece, destination, effetObjet, nomPose, RACINE, sorteDe } from '../../lib/batiments';
+  import {
+    apport,
+    capacitePiece,
+    destination,
+    effetObjet,
+    forcePiece,
+    nomPose,
+    performance,
+    RACINE,
+    sorteDe,
+  } from '../../lib/batiments';
   import { CHEMIN_METROPOLE, cheminBatiment, cheminCompagnie } from '../../lib/ecrans';
-  import { debit, duree, mw, nombre, poids, remplir } from '../../lib/format';
+  import { debit, duree, mw, nombre, poids, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import {
     BATIMENTS,
@@ -145,7 +155,90 @@
   );
 
   async function poserPiece(ligne: number, piece: Piece, generation: number) {
-    await agir({ type: 'poser_equipement', ligne, piece, generation }, textes.jeu.centrale.pose);
+    if (await agir({ type: 'poser_equipement', ligne, piece, generation }, textes.jeu.centrale.pose)) essai = null;
+  }
+
+  /** L'équipement que le joueur compare à celui en place, avant de l'installer (D537). */
+  let essai = $state<number | null>(null);
+  $effect(() => {
+    void JSON.stringify(ui.selection);
+    essai = null;
+  });
+
+  /** La ligne à pleine charge avec cet équipement : c'est la mesure qui permet de comparer. */
+  function pleineCharge(ligne: number, piece: Piece, generation: number | null) {
+    const bilan = apercu((etat) => {
+      const c = etat.centrale;
+      c.mode = 'manuel';
+      c.charge_pct = 100;
+      c.lignes[ligne][piece] = generation;
+      // Sans combustible, tout vaudrait zéro : on compare comme s'il y avait du charbon.
+      if (Object.values(c.stock).every((kg) => (kg ?? 0) <= 0)) c.stock.charbon = 100;
+    });
+    const calcul = bilan?.centrale.lignes[ligne];
+    return { mw: (calcul?.mw ?? 0) - (calcul?.pompe_mw ?? 0), kg: calcul?.combustible_kg_h ?? 0 };
+  }
+
+  type Comparaison = { nom: string; avant: string; apres: string; ecart: string; ton: string };
+  const comparaison = $derived.by((): Comparaison[] => {
+    if (s?.genre !== 'piece' || essai === null) return [];
+    const { ligne, piece } = s;
+    const actuelle = centrale.lignes[ligne];
+    if (!actuelle) return [];
+    const avant = pleineCharge(ligne, piece, actuelle[piece]);
+    const apres = pleineCharge(ligne, piece, essai);
+    const rang = (nom: string, unite: string, x: number, y: number, plusEstMieux = true): Comparaison => {
+      const d = y - x;
+      const egal = Math.abs(d) < 0.05;
+      const ecrire = (n: number) => `${nombre(n, Math.abs(n) < 10 && Math.abs(n % 1) >= 0.05 ? 1 : 0)} ${unite}`;
+      return {
+        nom,
+        avant: ecrire(x),
+        apres: ecrire(y),
+        ecart: egal ? '=' : `${d > 0 ? '+' : '−'}${ecrire(Math.abs(d))}`,
+        ton: egal ? '' : d > 0 === plusEstMieux ? 'ok' : 'wa',
+      };
+    };
+    const force = (generation: number | null) =>
+      generation === null ? 0 : forcePiece(catalogue, piece, generation);
+    const perf = (generation: number | null) =>
+      performance(catalogue, { ...actuelle, [piece]: generation })?.pct ?? 0;
+    return [
+      rang(t.c_capacite, piece === 'pompe' ? 'm³/h' : 't/h', force(actuelle[piece]), force(essai)),
+      rang(t.c_performance, '%', perf(actuelle[piece]), perf(essai)),
+      rang(t.c_energie, 'MW', avant.mw, apres.mw),
+      rang(t.c_combustible, 'kg/h', avant.kg, apres.kg, false),
+    ];
+  });
+
+  // --- Ordre des combustibles : une ligne, ou les réglages généraux (D537) -----------------------
+
+  function reglerCombustibles(ligne: number | null, ordre: Combustible[] | null) {
+    if (ligne === null) {
+      if (ordre) void agir({ type: 'ordre_combustibles', ordre });
+    } else {
+      void agir({ type: 'combustibles_ligne', ligne, ...(ordre ? { ordre } : {}) });
+    }
+  }
+  function deplacer(ligne: number | null, actuel: Combustible[], position: number, sens: -1 | 1) {
+    const ordre = [...actuel];
+    [ordre[position], ordre[position + sens]] = [ordre[position + sens], ordre[position]];
+    reglerCombustibles(ligne, ordre);
+  }
+
+  // --- Vaisseaux : actifs au Spatioport, désactivés à l'Entrepôt (D537) --------------------------
+
+  const th = textes.jeu.hangar;
+  const vaisseauxRanges = $derived(
+    catalogue.objets.objet.filter((o) => o.categorie === 'vaisseau' && enStock(o.id) >= 1 - 1e-9),
+  );
+  async function activer(objet: string) {
+    const fait = await agir({ type: 'activer_vaisseau', objet }, remplir(th.active, { nom: nomObjet(objet) }));
+    if (fait) fermer();
+  }
+  async function desactiver(position: number, objet: string) {
+    const fait = await agir({ type: 'desactiver_vaisseau', position }, remplir(th.desactive, { nom: nomObjet(objet) }));
+    if (fait) fermer();
   }
   async function retirerPiece(ligne: number, piece: Piece) {
     await agir({ type: 'retirer_equipement', ligne, piece }, textes.jeu.centrale.retire);
@@ -217,7 +310,9 @@
             ? t.titre_objet
             : s.genre === 'charge'
               ? textes.jeu.tutoriel.charge.titre
-              : t.titre_place,
+              : s.genre === 'combustibles'
+                ? t.titre_combustibles
+                : t.titre_place,
   );
 </script>
 
@@ -304,6 +399,12 @@
             {remplir(t.mettre_dans, { nom: cible ? noms[cible].nom : '' })}
           </button>
           {#if libres <= 0}<p class="note wa">{t.plus_de_place}</p>{/if}
+        {:else if categorie === 'vaisseau'}
+          {@const libres = vue.places.vaisseaux - vue.etat.hangar.length}
+          <button class="btn plein bloc" disabled={jeu.occupe || libres <= 0} onclick={() => activer(s.objet)}>
+            {remplir(t.mettre_dans, { nom: noms.spatioport.nom })}
+          </button>
+          {#if libres <= 0}<p class="note wa">{t.plus_de_place}</p>{/if}
         {:else if categorie === 'combustible'}
           <button class="btn plein bloc" disabled={jeu.occupe} onclick={() => chargerCombustible(s.objet as Combustible)}>
             {t.charger_centrale}
@@ -369,6 +470,7 @@
         {@const ligne = centrale.lignes[s.ligne]}
         {@const actuelle = ligne ? ligne[s.piece] : null}
         {@const choix = generationsEnStock(s.piece)}
+        {@const attente = (ligne?.fin_installation ?? 0) - vue.maintenant}
         {@render tete(
           PIECES[s.piece],
           nomObjet(s.piece),
@@ -384,9 +486,52 @@
             <dt>{t.capacite}</dt>
             <dd>{capacite(s.piece, actuelle)}</dd>
           </dl>
-          <button class="btn sm ghost bloc" disabled={jeu.occupe} onclick={() => retirerPiece(s.ligne, s.piece)}>
+          <button
+            class="btn sm ghost bloc"
+            disabled={jeu.occupe || attente > 0}
+            onclick={() => retirerPiece(s.ligne, s.piece)}
+          >
             {t.retirer}
           </button>
+        {/if}
+        <p class="note" class:wa={attente > 0}>
+          {attente > 0
+            ? remplir(t.installation, { rebours: rebours(attente) })
+            : remplir(t.installation_aide, { duree: duree(regles.installation_s) })}
+        </p>
+        {#if essai !== null}
+          <table class="avant-apres serre">
+            <caption class="lab">
+              {remplir(t.comparaison, { nom: nomObjet(s.piece), gen: generations[essai] ?? '' })}
+            </caption>
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="col">{t.maintenant}</th>
+                <th scope="col">{t.apres}</th>
+                <th scope="col">{t.ecart}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each comparaison as rang (rang.nom)}
+                <tr>
+                  <th scope="row">{rang.nom}</th>
+                  <td>{rang.avant}</td>
+                  <td>{rang.apres}</td>
+                  <td class={rang.ton}>{rang.ecart}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+          <p class="note">{t.pleine_charge}</p>
+          <button
+            class="btn plein bloc"
+            disabled={jeu.occupe || attente > 0}
+            onclick={() => essai !== null && poserPiece(s.ligne, s.piece, essai)}
+          >
+            {t.installer}
+          </button>
+          <button class="btn sm ghost bloc" onclick={() => (essai = null)}>{t.annuler}</button>
         {/if}
         <p class="lab">{actuelle === null ? t.poser_titre : t.remplacer_titre}</p>
         <ul class="choix">
@@ -406,10 +551,11 @@
               </span>
               <button
                 class="btn sm"
+                aria-pressed={essai === generation}
                 disabled={jeu.occupe || ferme || generation === actuelle}
-                onclick={() => poserPiece(s.ligne, s.piece, generation)}
+                onclick={() => (essai = generation)}
               >
-                {t.poser}
+                {t.comparer}
               </button>
             </li>
           {:else}
@@ -481,6 +627,83 @@
           </button>
         {/if}
         {@render boutique('total')}
+      {:else if s.genre === 'combustibles'}
+        {@const propre = s.ligne === null ? null : (centrale.lignes[s.ligne]?.priorites ?? null)}
+        {@const ordre = propre ?? centrale.priorites}
+        {@const fige = s.ligne !== null && propre === null}
+        {@const aPart = centrale.lignes.flatMap((ligne, i) => (ligne.priorites === null ? [] : [i + 1]))}
+        <p class="nom-reglage">{s.ligne === null ? tc.reglages_generaux : remplir(t.ligne_n, { n: s.ligne + 1 })}</p>
+        {#if s.ligne === null}
+          <p class="note">{tc.generaux_aide}</p>
+          {#if aPart.length > 0}<p class="note">{remplir(tc.lignes_a_part, { lignes: aPart.join(', ') })}</p>{/if}
+        {:else}
+          <label class="suivre">
+            <input
+              type="checkbox"
+              checked={propre === null}
+              disabled={jeu.occupe}
+              onchange={(e) => reglerCombustibles(s.ligne, e.currentTarget.checked ? null : [...centrale.priorites])}
+            />
+            {tc.suivre_generaux}
+          </label>
+        {/if}
+        <p class="lab">{tc.priorite}</p>
+        <ol class="pr" class:fige>
+          {#each ordre as combustible, position (combustible)}
+            {@const enCours =
+              s.ligne === null
+                ? (vue.bilan.centrale.combustibles_kg_h[combustible] ?? 0) > 0
+                : vue.bilan.centrale.lignes[s.ligne]?.combustible === combustible}
+            <li>
+              <span class="rang">{position + 1}</span>
+              <span class="nom">{nomObjet(combustible)}</span>
+              {#if enCours}<span class="en-cours">{tc.en_cours}</span>{/if}
+              {#if !fige}
+                <button
+                  class="fleche"
+                  disabled={position === 0 || jeu.occupe}
+                  aria-label={remplir(tc.monter, { nom: nomObjet(combustible) })}
+                  onclick={() => deplacer(s.ligne, ordre, position, -1)}
+                >
+                  <Icone trace={SIGNES.haut} taille={16} />
+                </button>
+                <button
+                  class="fleche"
+                  disabled={position === ordre.length - 1 || jeu.occupe}
+                  aria-label={remplir(tc.descendre, { nom: nomObjet(combustible) })}
+                  onclick={() => deplacer(s.ligne, ordre, position, 1)}
+                >
+                  <Icone trace={SIGNES.bas} taille={16} />
+                </button>
+              {/if}
+            </li>
+          {/each}
+        </ol>
+        <p class="note">{tc.priorite_aide}</p>
+      {:else if s.genre === 'vaisseau'}
+        {@const objet = s.position === null ? null : (vue.etat.hangar[s.position] ?? null)}
+        {#if s.position !== null && objet !== null}
+          {@const position = s.position}
+          {@render tete(dessinObjet(objet, 'vaisseau'), nomObjet(objet), th.actif)}
+          <button class="btn bloc" disabled={jeu.occupe} onclick={() => desactiver(position, objet)}>
+            {th.desactiver}
+          </button>
+        {:else}
+          <p class="note">{th.choisir}</p>
+          <ul class="choix">
+            {#each vaisseauxRanges as vaisseau (vaisseau.id)}
+              <li>
+                <span class="quoi">
+                  <span class="nom">{nomObjet(vaisseau.id)}</span>
+                  <span class="stock">{remplir(t.dispo, { n: quantiteCourte(vaisseau.id, enStock(vaisseau.id)) })}</span>
+                </span>
+                <button class="btn sm" disabled={jeu.occupe} onclick={() => activer(vaisseau.id)}>{th.activer}</button>
+              </li>
+            {:else}
+              <li class="rien">{th.aucun}</li>
+            {/each}
+          </ul>
+        {/if}
       {:else if s.genre === 'charge'}
         {#if prevu}
           <table class="avant-apres">
@@ -693,6 +916,83 @@
   }
   .avant-apres tbody tr {
     border-top: 1px solid rgba(120, 190, 255, 0.12);
+  }
+
+  /* Quatre colonnes : de quoi tenir dans le visiophone. */
+  .serre {
+    font-size: 11px;
+  }
+  .serre th,
+  .serre td {
+    padding-left: 5px;
+  }
+  .nom-reglage {
+    font: 700 16px var(--titre);
+    letter-spacing: 2px;
+    color: #e8f3ff;
+    text-transform: uppercase;
+  }
+  .suivre {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    font-size: 13px;
+    color: #e8f3ff;
+    cursor: pointer;
+  }
+  .suivre input {
+    width: 18px;
+    height: 18px;
+    accent-color: #43d1ff;
+  }
+  .pr.fige {
+    opacity: 0.6;
+  }
+  .pr {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .pr li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding-left: 8px;
+    background: rgba(0, 0, 0, 0.25);
+    font-size: 12px;
+  }
+  .rang {
+    font: 12px var(--mono);
+    color: #6f88ad;
+  }
+  .pr .nom {
+    flex: 1;
+    min-width: 0;
+    color: #e8f3ff;
+  }
+  .en-cours {
+    font: 700 10px var(--titre);
+    letter-spacing: 1px;
+    color: #5fe0a0;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .fleche {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-left: 1px solid rgba(120, 190, 255, 0.12);
+    background: transparent;
+    color: #9fdcff;
+    cursor: pointer;
+  }
+  .fleche:disabled {
+    opacity: 0.25;
+    cursor: not-allowed;
   }
 
   .choix {

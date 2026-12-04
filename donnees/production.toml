@@ -23,6 +23,14 @@ baie_mw = 5.0
 # en points par heure, une fois la réparation lancée. PROVISOIRE.
 maintenance_pct_h = 2.0
 
+[spatioport]
+# Hangar : il ne prend que des vaisseaux, qui y sont actifs. Emplacements : 2 + n/10 (D534, D536).
+places_base = 2
+places_tous_les = 10
+# Flottes : 2 + n/10 (D18, D537).
+flottes_base = 2
+flottes_tous_les = 10
+
 [foreuse]
 # Cases de robots : 1 + n/3, chacune reçoit robots_par_case ROBX.
 cases_base = 1

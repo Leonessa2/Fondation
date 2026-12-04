@@ -21,6 +21,10 @@ export type Selection =
   | { genre: 'outil'; emplacement: number }
   /** Un combustible du stock de la Centrale. */
   | { genre: 'combustible'; combustible: Combustible }
+  /** L'ordre des combustibles d'une ligne de la Centrale (aucune = réglages généraux). */
+  | { genre: 'combustibles'; ligne: number | null }
+  /** Un emplacement du hangar du Spatioport : un vaisseau actif, ou libre (aucune position). */
+  | { genre: 'vaisseau'; position: number | null }
   /** Une nouvelle charge de la Centrale, à confirmer. */
   | { genre: 'charge'; charge_pct: number }
   /** Une amélioration (+1) ou une rétrogradation (−1) à confirmer. */
@@ -36,12 +40,15 @@ export const ui = $state<{
   radio: boolean;
   /** Objet dont l'offre de rachat est ouverte dans le visiophone (Métropole). */
   offre: string | null;
+  /** Lignes de la Centrale rabattues par le joueur. */
+  lignesRabattues: number[];
 }>({
   etroit: etroit.matches,
   selection: null,
   // Déplié d'office sur un grand écran, comme dans la maquette.
   radio: window.innerWidth >= 1600,
   offre: null,
+  lignesRabattues: [],
 });
 
 etroit.addEventListener('change', (evenement) => {

@@ -311,3 +311,10 @@ id = "refroidisseur"
 categorie = "outil"
 vrac = false
 poids_kg = 30.0
+
+# Les vaisseaux (categorie "vaisseau") sont actifs au hangar du Spatioport, inactifs à l'Entrepôt (D537).
+[[objet]]
+id = "buggy"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 1200.0

@@ -4,6 +4,13 @@ _Écrit le 03/12/2026 à 13 h 30, à la demande de Jonathan (« on va faire ça 
 À lire après REPRISE.md et docs/ORGANISATION.md. Décisions : DECISIONS.md, D150 à D218 (cette conversation continue à D219, jusqu'à D259 ; la plage D300–D399
 appartient à la conversation Gameplay). Mode d'emploi détaillé de l'outil : maquettes/outils/carte/v3/LISEZMOI.md.
 
+## 0000. Mise à jour du 04/12/2026, 14 h 25 (D221) — paquet « carte » pour le jeu
+- Décision avec Jonathan : **plus de Vue Planète en maquette** sur les cartes v3 (Claude Code fera la vraie au jalon J3). À la place : `cartes-jeu/`
+  (un dossier par planète : carte.json, grilles PNG des 8 états, rattachement.png, lieux.json, passages.json, essais.json) + `cartes-jeu/LISEZMOI.md`.
+  Outil : `maquettes/outils/carte/v3/export_jeu.py` (`PLANET=… python3 export_jeu.py` → `jeu_<planète>/`). Mot pour le Code dans LaPoste (14 h 25).
+- La conversation « six autres planètes » doit produire le même paquet pour ses planètes (même script).
+- Reste ouvert pour les Cartes : dangers sur la grande carte, vitesse réelle des véhicules (Gameplay), Q-C10, Q-C13, Q-C16, D216.
+
 ## 000. Mise à jour du 04/12/2026, 6 h 31 (D220) — tuiles K42 avec marée PUBLIÉES
 - Les trois planches (Teide, Aliare, Celean) ont maintenant le zoom K42 net **aussi avec la marée** : 384 tuiles envoyées (128 par planète),
   adresses vérifiées une à une par empreinte (`atelier/ids_maree_k42.txt`), ajoutées dans `k42` de `atelier/assets_<planète>_v3.json`.

@@ -69,6 +69,9 @@ pub struct EtatBase {
     pub faconneuse: EtatRecette,
     /// L'Entrepôt : quantité de chaque objet (kg si vrac, sinon unités).
     pub entrepot: BTreeMap<String, f64>,
+    /// Le hangar du Spatioport : les vaisseaux actifs, un par emplacement (D536, D537).
+    #[serde(default)]
+    pub hangar: Vec<String>,
     /// Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
     #[serde(default = "tuto_fini")]
     pub tutoriel: u8,
@@ -129,6 +132,13 @@ pub struct Ligne {
     pub pompe: Option<u8>,
     pub chaudiere: Option<u8>,
     pub turbine: Option<u8>,
+    /// Ordre des combustibles propre à cette ligne ; aucun = les réglages généraux (D537).
+    #[serde(default)]
+    pub priorites: Option<Vec<Combustible>>,
+    /// Fin de l'installation en cours (0 = aucune) : pas d'autre changement avant.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub fin_installation: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -221,6 +231,7 @@ impl EtatBase {
             pompe: Some(0),
             chaudiere: Some(0),
             turbine: Some(0),
+            ..Ligne::default()
         };
         EtatBase {
             version: VERSION_ETAT,
@@ -249,6 +260,7 @@ impl EtatBase {
             fonderie: EtatRecette::default(),
             faconneuse: EtatRecette::default(),
             entrepot: d.depart.entrepot.clone(),
+            hangar: Vec::new(),
             tutoriel: TUTO_FINI,
             commandes: Vec::new(),
             degats_pct: 0.0,

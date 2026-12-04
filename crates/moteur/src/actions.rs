@@ -37,6 +37,13 @@ pub enum Action {
         ligne: usize,
         piece: Piece,
     },
+    /// Ordre des combustibles d'une seule ligne (aucun = elle suit les réglages généraux).
+    CombustiblesLigne {
+        ligne: usize,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        ordre: Option<Vec<Combustible>>,
+    },
     PoserOutil {
         emplacement: usize,
         outil: Outil,
@@ -53,6 +60,7 @@ pub enum Action {
     RetirerCombustible {
         combustible: Combustible,
     },
+    /// Réglages généraux : l'ordre des combustibles des lignes qui n'ont pas le leur.
     OrdreCombustibles {
         ordre: Vec<Combustible>,
     },
@@ -83,6 +91,15 @@ pub enum Action {
         generation: u8,
     },
     RetirerAndroide {
+        position: usize,
+    },
+
+    /// Activer un vaisseau : il passe de l'Entrepôt au hangar du Spatioport (D537).
+    ActiverVaisseau {
+        objet: String,
+    },
+    /// Désactiver un vaisseau : il quitte le Spatioport pour l'Entrepôt.
+    DesactiverVaisseau {
         position: usize,
     },
 
@@ -168,6 +185,7 @@ pub enum Refus {
     OutilDejaPose,
     RegulateurRequis,
     ReglageVerrouille,
+    InstallationEnCours,
     StockPlein,
     EntrepotPlein,
     RienAReparer,
@@ -319,12 +337,37 @@ fn prendre(etat: &mut EtatBase, objet: &str, quantite: f64) -> Result<(), Refus>
     Ok(())
 }
 
+/// Places du hangar du Spatioport au niveau actuel.
+fn places_hangar(d: &Donnees, etat: &EtatBase) -> usize {
+    d.production
+        .spatioport
+        .places(etat.niveau(IdBatiment::Spatioport))
+}
+
 fn case_de(ligne: &mut Ligne, piece: Piece) -> &mut Option<u8> {
     match piece {
         Piece::Pompe => &mut ligne.pompe,
         Piece::Chaudiere => &mut ligne.chaudiere,
         Piece::Turbine => &mut ligne.turbine,
     }
+}
+
+/// La ligne de la Centrale à modifier, si elle existe et n'a pas d'installation en cours.
+fn ligne_libre(etat: &mut EtatBase, ligne: usize, maintenant: i64) -> Result<&mut Ligne, Refus> {
+    let ligne = etat
+        .centrale
+        .lignes
+        .get_mut(ligne)
+        .ok_or(Refus::EmplacementInconnu)?;
+    if maintenant < ligne.fin_installation {
+        return Err(Refus::InstallationEnCours);
+    }
+    Ok(ligne)
+}
+
+/// Un ordre de combustibles les contient tous, une fois chacun.
+fn ordre_complet(ordre: &[Combustible]) -> bool {
+    ordre.len() == Combustible::TOUS.len() && Combustible::TOUS.iter().all(|c| ordre.contains(c))
 }
 
 fn limite_entrepot_kg(d: &Donnees, etat: &EtatBase) -> f64 {
@@ -539,26 +582,22 @@ fn appliquer(
             if *generation > d.centrale.generation_max(niveau) {
                 return Err(Refus::GenerationTropHaute);
             }
-            if *ligne >= etat.centrale.lignes.len() {
-                return Err(Refus::EmplacementInconnu);
-            }
+            ligne_libre(etat, *ligne, maintenant)?;
             prendre(etat, &objet_equipement(*piece, *generation), 1.0)?;
-            let case = case_de(&mut etat.centrale.lignes[*ligne], *piece);
-            let ancien = case.replace(*generation);
+            let ligne = ligne_libre(etat, *ligne, maintenant)?;
+            ligne.fin_installation = maintenant + d.centrale.installation_s;
+            let ancien = case_de(ligne, *piece).replace(*generation);
             if let Some(ancien) = ancien {
                 etat.ajouter(&objet_equipement(*piece, ancien), 1.0);
             }
             Ok(())
         }
         Action::RetirerEquipement { ligne, piece } => {
-            let ligne = etat
-                .centrale
-                .lignes
-                .get_mut(*ligne)
-                .ok_or(Refus::EmplacementInconnu)?;
+            let ligne = ligne_libre(etat, *ligne, maintenant)?;
             let ancien = case_de(ligne, *piece)
                 .take()
                 .ok_or(Refus::EmplacementVide)?;
+            ligne.fin_installation = maintenant + d.centrale.installation_s;
             etat.ajouter(&objet_equipement(*piece, ancien), 1.0);
             Ok(())
         }
@@ -624,12 +663,21 @@ fn appliquer(
             Ok(())
         }
         Action::OrdreCombustibles { ordre } => {
-            let complet = ordre.len() == Combustible::TOUS.len()
-                && Combustible::TOUS.iter().all(|c| ordre.contains(c));
-            if !complet {
+            if !ordre_complet(ordre) {
                 return Err(Refus::DemandeInvalide);
             }
             etat.centrale.priorites = ordre.clone();
+            Ok(())
+        }
+        Action::CombustiblesLigne { ligne, ordre } => {
+            if matches!(ordre, Some(o) if !ordre_complet(o)) {
+                return Err(Refus::DemandeInvalide);
+            }
+            etat.centrale
+                .lignes
+                .get_mut(*ligne)
+                .ok_or(Refus::EmplacementInconnu)?
+                .priorites = ordre.clone();
             Ok(())
         }
         Action::ReglerPuissance { mode, charge_pct } => {
@@ -753,6 +801,32 @@ fn appliquer(
             }
             etat.commandement.personnel.remove(*position);
             etat.ajouter(&format!("androide_{generation}"), 1.0);
+            Ok(())
+        }
+
+        Action::ActiverVaisseau { objet } => {
+            if !d.objet(objet).is_some_and(|fiche| fiche.est_vaisseau()) {
+                return Err(Refus::DemandeInvalide);
+            }
+            if etat.hangar.len() >= places_hangar(d, etat) {
+                return Err(Refus::PlusDePlace);
+            }
+            prendre(etat, objet, 1.0)?;
+            etat.hangar.push(objet.clone());
+            Ok(())
+        }
+        Action::DesactiverVaisseau { position } => {
+            let objet = etat
+                .hangar
+                .get(*position)
+                .cloned()
+                .ok_or(Refus::EmplacementInconnu)?;
+            let poids = d.objet(&objet).map_or(0.0, |fiche| fiche.poids_kg);
+            if etat.poids_entrepot_kg(d) + poids > limite_entrepot_kg(d, etat) + 1e-6 {
+                return Err(Refus::EntrepotPlein);
+            }
+            etat.hangar.remove(*position);
+            etat.ajouter(&objet, 1.0);
             Ok(())
         }
 
@@ -923,6 +997,11 @@ fn verifier_retrogradation(
                 return occupe;
             }
         }
+        IdBatiment::Spatioport => {
+            if etat.hangar.len() > d.production.spatioport.places(nouveau) {
+                return occupe;
+            }
+        }
         IdBatiment::Commandement => {
             let regles = &d.production.commandement;
             if etat.commandement.personnel.len() > regles.places_personnel(nouveau)
@@ -1030,8 +1109,12 @@ mod tests {
             T0,
         )
         .unwrap();
+        // Un équipement à la fois : la ligne attend entre deux installations (D537).
+        let delai = donnees().centrale.installation_s;
+        let mut quand = T0;
         for piece in Piece::TOUTES {
-            jouer(&mut etat, &poser(piece), T0).unwrap();
+            jouer(&mut etat, &poser(piece), quand).unwrap();
+            quand += delai;
         }
         // L'équipement d'origine est rangé à l'Entrepôt (D317).
         assert_eq!(etat.stock("pompe_0"), 1.0);
@@ -1040,7 +1123,7 @@ mod tests {
         assert!((bilan.centrale.net_mw - 78.0).abs() < 1e-9);
         // Plus de pompe Gen I à l'Entrepôt.
         assert_eq!(
-            jouer(&mut etat, &poser(Piece::Pompe), T0),
+            jouer(&mut etat, &poser(Piece::Pompe), quand),
             Err(Refus::ObjetAbsent)
         );
     }
@@ -1225,6 +1308,113 @@ mod tests {
         jouer(&mut etat, &Action::RetirerRobot { position: 0 }, T0).unwrap();
         assert_eq!(etat.foreuse.robots.len(), 5);
         assert_eq!(etat.stock("robx_1"), 7.0);
+    }
+
+    /// D536, D537 : un vaisseau est actif au Spatioport (2 places, +1 tous les 10 niveaux), inactif à l'Entrepôt.
+    #[test]
+    fn le_hangar_du_spatioport() {
+        let d = donnees();
+        let activer = |objet: &str| Action::ActiverVaisseau {
+            objet: objet.into(),
+        };
+        let mut etat = base();
+        etat.ajouter("buggy", 3.0);
+        jouer(&mut etat, &activer("buggy"), T0).unwrap();
+        jouer(&mut etat, &activer("buggy"), T0).unwrap();
+        assert_eq!(etat.hangar, vec!["buggy", "buggy"]);
+        assert_eq!(etat.stock("buggy"), 1.0);
+        // Plein : le troisième reste à l'Entrepôt. Et seul un vaisseau entre au hangar.
+        assert_eq!(
+            jouer(&mut etat, &activer("buggy"), T0),
+            Err(Refus::PlusDePlace)
+        );
+        assert_eq!(
+            jouer(&mut etat, &activer("charbon"), T0),
+            Err(Refus::DemandeInvalide)
+        );
+        // Désactiver : retour à l'Entrepôt, si son poids y tient.
+        let desactiver = Action::DesactiverVaisseau { position: 0 };
+        jouer(&mut etat, &desactiver, T0).unwrap();
+        assert_eq!((etat.hangar.len(), etat.stock("buggy")), (1, 2.0));
+        let mut plein = etat.clone();
+        plein.ajouter("minerai_brut", 1e6);
+        assert_eq!(
+            jouer(&mut plein, &desactiver, T0),
+            Err(Refus::EntrepotPlein)
+        );
+        jouer(&mut etat, &activer("buggy"), T0).unwrap();
+
+        let niveau = |etat: &mut EtatBase, n| {
+            etat.batiments
+                .get_mut(&IdBatiment::Spatioport)
+                .unwrap()
+                .niveau = n;
+        };
+        niveau(&mut etat, 9);
+        assert_eq!(places_hangar(d, &etat), 2);
+        assert_eq!(d.production.spatioport.flottes(9), 2);
+        niveau(&mut etat, 10);
+        assert_eq!(places_hangar(d, &etat), 3);
+        assert_eq!(d.production.spatioport.flottes(10), 3);
+        jouer(&mut etat, &activer("buggy"), T0).unwrap();
+        // Trois vaisseaux : impossible de redescendre au niveau 9.
+        let retrograder = Action::Retrograder {
+            batiment: IdBatiment::Spatioport,
+        };
+        assert_eq!(
+            jouer(&mut etat, &retrograder, T0),
+            Err(Refus::EmplacementsOccupes)
+        );
+        // Une base enregistrée avant le hangar se relit sans erreur.
+        let mut ancien = serde_json::to_value(base()).unwrap();
+        ancien.as_object_mut().unwrap().remove("hangar");
+        assert_eq!(serde_json::from_value::<EtatBase>(ancien).unwrap(), base());
+    }
+
+    /// D537 : après un changement d'équipement, la ligne attend avant le suivant ; pas les autres lignes.
+    #[test]
+    fn delai_d_installation() {
+        let delai = donnees().centrale.installation_s;
+        let mut etat = base();
+        etat.batiments
+            .get_mut(&IdBatiment::Centrale)
+            .unwrap()
+            .niveau = 5;
+        ajuster_emplacements(donnees(), &mut etat);
+        etat.ajouter("pompe_1", 2.0);
+        let poser = |ligne| Action::PoserEquipement {
+            ligne,
+            piece: Piece::Pompe,
+            generation: 1,
+        };
+        jouer(&mut etat, &poser(0), T0).unwrap();
+        let retirer = Action::RetirerEquipement {
+            ligne: 0,
+            piece: Piece::Turbine,
+        };
+        assert_eq!(
+            jouer(&mut etat, &retirer, T0 + delai - 1),
+            Err(Refus::InstallationEnCours)
+        );
+        jouer(&mut etat, &poser(1), T0).unwrap();
+        jouer(&mut etat, &retirer, T0 + delai).unwrap();
+    }
+
+    /// D537 : une ligne peut avoir son propre ordre de combustibles, ou suivre les réglages généraux.
+    #[test]
+    fn combustibles_par_ligne() {
+        let mut etat = base();
+        let regler = |ordre| Action::CombustiblesLigne { ligne: 0, ordre };
+        let mut ordre = Combustible::TOUS.to_vec();
+        ordre.reverse();
+        jouer(&mut etat, &regler(Some(ordre.clone())), T0).unwrap();
+        assert_eq!(etat.centrale.lignes[0].priorites, Some(ordre));
+        assert_eq!(
+            jouer(&mut etat, &regler(Some(vec![Combustible::Charbon])), T0),
+            Err(Refus::DemandeInvalide)
+        );
+        jouer(&mut etat, &regler(None), T0).unwrap();
+        assert_eq!(etat.centrale.lignes[0].priorites, None);
     }
 
     #[test]

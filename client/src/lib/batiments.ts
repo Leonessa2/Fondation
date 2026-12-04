@@ -4,6 +4,7 @@
 import textes from '../textes/fr.json';
 import type { Donnees } from '../types/Donnees';
 import type { IdBatiment } from '../types/IdBatiment';
+import type { Ligne } from '../types/Ligne';
 import type { Piece } from '../types/Piece';
 import type { VueBase } from '../types/VueBase';
 import type { VueBatiment } from '../types/VueBatiment';
@@ -130,6 +131,20 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
       usage: part * 100,
       libelleUsage: c.remplissage,
       pied: trop > 0 ? remplir(c.entrepot_pied_trop, { trop: tonnes(trop) }) : c.entrepot_pied,
+    };
+  }
+
+  if (id === 'spatioport') {
+    const places = `${vue.etat.hangar.length}/${vue.places.vaisseaux}`;
+    return {
+      ...commun,
+      statut: 'ok',
+      texte: remplir(c.spatioport_etat, { places: `${vue.etat.hangar.length} / ${vue.places.vaisseaux}` }),
+      chiffre: places,
+      unite: c.unite_vaisseaux,
+      usage: null,
+      libelleUsage: '',
+      pied: c.spatioport_pied,
     };
   }
 
@@ -419,6 +434,7 @@ export function destination(categorie: string): IdBatiment | null {
   if (categorie === 'robot') return 'foreuse';
   if (categorie === 'baie' || categorie === 'personnel' || categorie === 'ia') return 'commandement';
   if (categorie === 'combustible' || categorie === 'equipement' || categorie === 'outil') return 'centrale';
+  if (categorie === 'vaisseau') return 'spatioport';
   return null;
 }
 
@@ -439,6 +455,29 @@ export function capacitePiece(catalogue: Donnees, piece: Piece, generation: numb
   if (piece === 'pompe') return `${nombre(g.pompe_m3h)} m³/h · ${mw(g.pompe_mw)}`;
   if (piece === 'chaudiere') return `${nombre(g.chaudiere_th)} t/h`;
   return `${nombre(g.turbine_th)} t/h · ${nombre(g.mw_par_th, 1)} MW/t`;
+}
+
+/** Ce qu'un équipement de Centrale laisse passer par heure : c'est ce qui se compare dans une ligne. */
+export function forcePiece(catalogue: Donnees, piece: Piece, generation: number): number {
+  const g = catalogue.centrale.generation[generation];
+  if (!g) return 0;
+  return piece === 'pompe' ? g.pompe_m3h : piece === 'chaudiere' ? g.chaudiere_th : g.turbine_th;
+}
+
+/**
+ * Performance d'une ligne (D537) : la capacité du plus faible des trois équipements par rapport au
+ * plus fort, et les équipements qui la brident. Aucune si la ligne est incomplète.
+ */
+export function performance(catalogue: Donnees, ligne: Ligne): { pct: number; freins: Piece[] } | null {
+  const pieces: Piece[] = ['pompe', 'chaudiere', 'turbine'];
+  if (pieces.some((piece) => ligne[piece] === null)) return null;
+  const forces = pieces.map((piece) => forcePiece(catalogue, piece, ligne[piece] ?? 0));
+  const mini = Math.min(...forces);
+  const maxi = Math.max(...forces);
+  return {
+    pct: maxi > 0 ? (mini / maxi) * 100 : 0,
+    freins: mini < maxi ? pieces.filter((_, i) => forces[i] === mini) : [],
+  };
 }
 
 /** Ce que fait un objet, en une ligne chiffrée (vide s'il n'y a rien de chiffré à dire). */

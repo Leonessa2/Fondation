@@ -17,6 +17,10 @@ calcule_le: number, tx: number, batiments: { [key in IdBatiment]?: EtatBatiment 
  */
 entrepot: { [key in string]: number }, 
 /**
+ * Le hangar du Spatioport : les vaisseaux actifs, un par emplacement (D536, D537).
+ */
+hangar: Array<string>, 
+/**
  * Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
  */
 tutoriel: number, 

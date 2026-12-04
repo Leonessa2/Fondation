@@ -6,8 +6,9 @@ import type { ReglesFonderie } from "./ReglesFonderie";
 import type { ReglesForeuse } from "./ReglesForeuse";
 import type { ReglesRaffinerie } from "./ReglesRaffinerie";
 import type { ReglesRecycleur } from "./ReglesRecycleur";
+import type { ReglesSpatioport } from "./ReglesSpatioport";
 
 /**
  * Contenu de `donnees/production.toml` (BIBLE §5.4.3).
  */
-export type FichierProduction = { entrepot: ReglesEntrepot, commandement: ReglesCommandement, foreuse: ReglesForeuse, raffinerie: ReglesRaffinerie, fonderie: ReglesFonderie, faconneuse: ReglesFaconneuse, recycleur: ReglesRecycleur, };
+export type FichierProduction = { entrepot: ReglesEntrepot, commandement: ReglesCommandement, spatioport: ReglesSpatioport, foreuse: ReglesForeuse, raffinerie: ReglesRaffinerie, fonderie: ReglesFonderie, faconneuse: ReglesFaconneuse, recycleur: ReglesRecycleur, };

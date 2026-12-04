@@ -67,6 +67,8 @@ pub struct Places {
     pub robots: u32,
     pub personnel: u32,
     pub baies: u32,
+    pub vaisseaux: u32,
+    pub flottes: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -171,6 +173,14 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
             .places_robots(etat.niveau(IdBatiment::Foreuse)) as u32,
         personnel: d.production.commandement.places_personnel(commandement) as u32,
         baies: d.production.commandement.places_baies(commandement) as u32,
+        vaisseaux: d
+            .production
+            .spatioport
+            .places(etat.niveau(IdBatiment::Spatioport)) as u32,
+        flottes: d
+            .production
+            .spatioport
+            .flottes(etat.niveau(IdBatiment::Spatioport)),
     };
 
     VueBase {
@@ -209,6 +219,7 @@ mod tests {
         assert_eq!(vue.places.robots, 6);
         assert_eq!(vue.places.personnel, 2);
         assert_eq!(vue.places.baies, 1);
+        assert_eq!(vue.places.vaisseaux, 2);
         assert_eq!(points(&etat), 0);
         // La vue voyage en JSON vers l'interface.
         let texte = serde_json::to_string(&vue).unwrap();

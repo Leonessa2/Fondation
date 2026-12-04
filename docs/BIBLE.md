@@ -176,7 +176,7 @@ La cadence est retirée (D137, D138), **sauf la charge et le surcadençage de la
 | Tour de drones | Essentiel | 6 | 250 | ×1 | drones : 1 + ⌊n/4⌋ · outils : 1 + ⌊n/15⌋ | — |
 | Entrepôt | Logistique | 4 | 150 | ×0,8 | — (c'est l'inventaire) | 10 t × 1,12^(n−1) |
 | Quai | Logistique | 6 | 250 | ×1 | robots : 1 + ⌊n/5⌋ | tampon 2 t × n |
-| Spatioport | Flottes | 12 | 500 | ×1,5 | modules : 1 + ⌊n/10⌋ | hangar : 2 + ⌊n/5⌋ vaisseaux |
+| Spatioport | Flottes | 12 | 500 | ×1,5 | modules : 1 + ⌊n/10⌋ | hangar : 2 + ⌊n/10⌋ vaisseaux (D536) |
 | Foreuse | Production | 6 | 200 | ×1 | cases de robots : 1 + ⌊n/3⌋ (6 ROBX par case) | — (dépose à l'Entrepôt) |
 | Raffinerie | Production | 10 | 250 | ×1 | outils de tri : ⌊n/10⌋ (1er au niv 10) | 500 kg × n |
 | Fonderie | Industrie | 14 | 300 | ×1 | outils : ⌊n/10⌋ | 400 kg × n |
@@ -216,7 +216,8 @@ rien ne passe de la base au vaisseau. Débit de chargement : 1 t/min + 0,1 t/min
 vaisseaux à quai : 2 %/h chacun.
 
 **Spatioport** (D311) — **flottes : 2 + ⌊n/10⌋** (2 au départ, 3 au niv 10, 4 au 20… 7 au 50). Produit les vaisseaux (file : 1 + ⌊n/15⌋
-chantiers en même temps) et les **stocke** au hangar (2 + ⌊n/5⌋ vaisseaux hors flotte).
+chantiers en même temps) et les **stocke** au hangar (2 + ⌊n/10⌋ vaisseaux **actifs**, D536). Une flotte ne se forme qu'avec des vaisseaux actifs ; rangé à
+l'Entrepôt, un vaisseau est désactivé (D537).
 
 **Foreuse** — reçoit des **ROBX** (6 par case). ROBX Gen I : 25 kg/h de minerai brut, 1 GPU, 3 MW · Gen II : 40 kg/h, 2 GPU, 4 MW · Gen III :
 65 kg/h, 3 GPU, 5 MW · Gen IV : 100 kg/h, 5 GPU, 7 MW · Gen V : 160 kg/h, 8 GPU, 9 MW. Pas assez de GPU → les derniers robots posés restent à
@@ -389,6 +390,8 @@ docs/_corbeille/avant_centrale_v2_0312/BIBLE.md.
 - **Vapeur d'une ligne** = la plus petite de : charge × chaudière · eau pompée · turbine · ce que le combustible permet.
 - **Combustible par heure** d'une ligne = chaudière × combustible par tonne × charge effective^1,3 (formule de Jonathan) : le combustible
   par MW vaut charge^0,3 (−10 % à 70 %, −14 % à 60 %).
+- **Lignes (D537)** : performance = capacité du plus faible équipement ÷ capacité du plus fort ; délai d'installation de 60 s (PROVISOIRE)
+  entre deux changements sur une même ligne ; ordre des combustibles par ligne, ou réglages généraux.
 - **Puissance (D323, remplace D319)** : **MANUEL** de base (100 % au départ), curseur 0–150 %. Tout nouveau réglage s'applique avec
   **VALIDER**, puis il est **verrouillé 5 min**. **AUTO** (charge qui suit la consommation, ≤ 100 %, sans verrou) demande l'outil
   **Régulateur automatique**. Au-delà de 100 % : **surcadençage**, l'intégrité baisse de 10 × (charge effective − 1)^1,5 %/h (110 % → 0,3 %/h ·

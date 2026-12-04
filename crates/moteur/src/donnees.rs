@@ -112,6 +112,9 @@ impl FichierBatiments {
 pub struct FichierCentrale {
     #[ts(type = "number")]
     pub verrou_s: i64,
+    /// Attente entre deux changements d'équipement sur une même ligne (D537).
+    #[ts(type = "number")]
+    pub installation_s: i64,
     pub exposant_combustible: f64,
     /// Part du combustible normal que brûle la chaudière d'origine, quand il y en a (D535).
     pub origine_combustible_facteur: f64,
@@ -200,11 +203,33 @@ impl FichierCentrale {
 pub struct FichierProduction {
     pub entrepot: ReglesEntrepot,
     pub commandement: ReglesCommandement,
+    pub spatioport: ReglesSpatioport,
     pub foreuse: ReglesForeuse,
     pub raffinerie: ReglesRaffinerie,
     pub fonderie: ReglesFonderie,
     pub faconneuse: ReglesFaconneuse,
     pub recycleur: ReglesRecycleur,
+}
+
+/// Le Spatioport : places des vaisseaux actifs et nombre de flottes (D536, D537).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesSpatioport {
+    pub places_base: u32,
+    pub places_tous_les: u32,
+    pub flottes_base: u32,
+    pub flottes_tous_les: u32,
+}
+
+impl ReglesSpatioport {
+    pub fn flottes(&self, niveau: u32) -> u32 {
+        self.flottes_base + niveau / self.flottes_tous_les
+    }
+
+    pub fn places(&self, niveau: u32) -> usize {
+        (self.places_base + niveau / self.places_tous_les) as usize
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -416,6 +441,13 @@ pub struct FicheObjet {
     /// Vrai : la quantité est en kg. Faux : en unités entières de `poids_kg`.
     pub vrac: bool,
     pub poids_kg: f64,
+}
+
+impl FicheObjet {
+    /// Un vaisseau est actif au Spatioport, inactif à l'Entrepôt (D537).
+    pub fn est_vaisseau(&self) -> bool {
+        self.categorie == "vaisseau"
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

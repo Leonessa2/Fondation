@@ -3,6 +3,8 @@
 
 # Après un réglage de puissance validé, le suivant est verrouillé pendant ce temps.
 verrou_s = 300
+# PROVISOIRE (D537) : après un changement d'équipement, la ligne attend ce temps avant le suivant.
+installation_s = 60
 # Combustible brûlé = chaudière × kg par tonne × charge effective ^ exposant_combustible.
 exposant_combustible = 1.3
 # PROVISOIRE (D535) : la chaudière d'origine brûle cette part du combustible normal quand il y en a.

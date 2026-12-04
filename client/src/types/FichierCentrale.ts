@@ -5,7 +5,11 @@ import type { Generation } from "./Generation";
 /**
  * Contenu de `donnees/centrale.toml` (BIBLE §8.7).
  */
-export type FichierCentrale = { verrou_s: number, exposant_combustible: number, 
+export type FichierCentrale = { verrou_s: number, 
+/**
+ * Attente entre deux changements d'équipement sur une même ligne (D537).
+ */
+installation_s: number, exposant_combustible: number, 
 /**
  * Part du combustible normal que brûle la chaudière d'origine, quand il y en a (D535).
  */

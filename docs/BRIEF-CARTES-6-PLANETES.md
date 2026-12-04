@@ -39,3 +39,9 @@ Veyra, Ossane.
 - Ne pas toucher au canevas de l'atelier ; rien n'est publié sans le go de Jonathan.
 - Fin de session : tenir à jour docs/REPRISE-CARTES-6-PLANETES.md (à créer : où on en est, planète par planète), REPRISE.md (une ligne),
   FEUILLE-DE-ROUTE.md, DECISIONS.md.
+
+## Ajout du 04/12/2026, 14 h 25 (conversation Cartes, D221) — à faire pour chaque planète finie
+Le jeu (Claude Code, jalon J3) ne lit pas les planches d'atelier : il lit un **paquet de données** par planète dans `cartes-jeu/<planète>/`
+(grilles de passage des 8 états en PNG, lieux, passages, règle de déplacement, trajets de référence). Quand une planète est validée par Jonathan,
+lancer `PLANET=<planète> python3 export_jeu.py` (dans `maquettes/outils/carte/v3/`) et recopier `jeu_<planète>/` dans `cartes-jeu/<planète>/`.
+Modèle et notice : `cartes-jeu/LISEZMOI.md` (Teide, Aliare, Celean déjà faites). Le script lit `<planète>3_net.npz` et `<planète>3_sites.json`.

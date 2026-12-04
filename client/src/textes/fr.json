@@ -184,6 +184,9 @@
       "autre_etat": "Niveau {n} · consomme {mw}",
       "consommation": "Consommation",
       "role_a_venir": "Rôle à venir",
+      "spatioport_etat": "Hangar : {places} vaisseaux",
+      "spatioport_pied": "Au hangar",
+      "unite_vaisseaux": "VAISSEAUX",
       "cpu_pied": "Le CPU fait tourner les bâtiments et les robots"
     },
     "alertes": {
@@ -298,6 +301,7 @@
       "economiseur": "Économiseur",
       "refroidisseur": "Refroidisseur",
       "hexatag": "Hexatag",
+      "buggy": "Buggy",
       "robx_0": "Robot d’entretien"
     },
     "generations": [
@@ -317,7 +321,8 @@
       "baie": "Baies de calcul",
       "personnel": "Androïdes",
       "outil": "Outils",
-      "ia": "Intelligence artificielle"
+      "ia": "Intelligence artificielle",
+      "vaisseau": "Vaisseaux"
     },
     "compagnies": {
       "sellr": {
@@ -373,6 +378,7 @@
       "generation_trop_haute": "Le niveau de la Centrale est trop bas pour cette génération.",
       "outil_deja_pose": "Cet outil est déjà posé.",
       "regulateur_requis": "Le mode AUTO demande un Régulateur.",
+      "installation_en_cours": "Une installation est en cours sur cette ligne : patiente un instant.",
       "reglage_verrouille": "Réglage verrouillé : patiente quelques minutes.",
       "stock_plein": "Le stock de combustible est plein.",
       "entrepot_plein": "L'Entrepôt est plein.",
@@ -411,6 +417,20 @@
       "gpu_aide": "Les baies donnent le GPU, qui fait tourner les ROBX.",
       "donne_cpu": "+{n} CPU",
       "donne_gpu": "+{n} GPU"
+    },
+    "hangar": {
+      "titre": "Hangar",
+      "aide": "Les vaisseaux rangés ici sont actifs : eux seuls peuvent former une flotte. À l’Entrepôt, ils sont désactivés.",
+      "flottes": "Flottes possibles : {n}",
+      "libre": "Emplacement libre",
+      "actif": "Actif · prêt pour une flotte",
+      "desactiver": "Désactiver : ranger dans l’Entrepôt",
+      "desactive": "{nom} : désactivé, rangé dans l’Entrepôt.",
+      "activer": "Activer",
+      "active": "{nom} : actif au Spatioport.",
+      "choisir": "Choisis un vaisseau de l’Entrepôt à activer.",
+      "aucun": "Aucun vaisseau dans l’Entrepôt.",
+      "prochain": "Spatioport niveau {n}"
     },
     "cases": {
       "libre_une": "1 place libre",
@@ -460,7 +480,8 @@
         "robot": "Robots",
         "baie": "Baies",
         "personnel": "Andr.",
-        "outil": "Outils"
+        "outil": "Outils",
+        "vaisseau": "Vaiss."
       }
     },
     "reglage": {
@@ -512,9 +533,13 @@
       "qui_consomme": "Qui consomme ?",
       "priorite_energie": "Si l’énergie manque, le Commandement et la défense sont servis d’abord.",
       "salle": "Salle des machines",
-      "generation_max": "équipements jusqu’à {gen}",
-      "generation_origine": "équipements d’origine",
-      "ligne_aide": "Une ligne = pompe → chaudière → turbine. Le plus faible des trois freine les deux autres.",
+      "reglages_generaux": "Réglages généraux",
+      "reglages_ligne": "Combustibles : réglages de la ligne",
+      "reglages_suivis": "Combustibles : réglages généraux",
+      "performance": "Performance {pct} %",
+      "bridee": "bridée par : {noms}",
+      "installation": "Installation · {rebours}",
+      "ligne_aide": "Une ligne = pompe → chaudière → turbine. Le plus faible des trois bride les deux autres.",
       "ligne": "Ligne {n}",
       "en_marche": "En marche",
       "a_l_arret": "À l’arrêt",
@@ -525,7 +550,7 @@
       "brule": "{kg} kg/h de {nom}",
       "case_vide": "Case vide",
       "poser_ici": "Poser un équipement",
-      "freine": "Freine la ligne",
+      "freine": "Bride la ligne",
       "prochaine_ligne": "Ligne {n} : Centrale niveau {niveau} requis",
       "outils": "Outils",
       "outil_vide": "Emplacement libre",
@@ -533,7 +558,10 @@
       "combustible": "Combustible",
       "stock_jauge": "Remplissage du stock de combustible",
       "priorite": "Ordre de priorité",
-      "priorite_aide": "Les chaudières brûlent le premier combustible de la liste qu’elles acceptent.",
+      "priorite_aide": "La chaudière brûle le premier combustible de la liste qu’elle accepte.",
+      "generaux_aide": "Valables pour toutes les lignes, sauf celles qui ont leurs propres réglages.",
+      "lignes_a_part": "Lignes avec leurs propres réglages : {lignes}.",
+      "suivre_generaux": "Suivre les réglages généraux",
       "en_cours": "En cours",
       "monter": "Brûler {nom} plus tôt",
       "descendre": "Brûler {nom} plus tard",
@@ -589,7 +617,8 @@
         "robot": "Se pose dans la Foreuse.",
         "baie": "Se pose au Commandement.",
         "personnel": "Se poste au Commandement.",
-        "outil": "Se pose dans un emplacement d’outil de la Centrale."
+        "outil": "Se pose dans un emplacement d’outil de la Centrale.",
+      "vaisseau": "Désactivé tant qu’il est à l’Entrepôt. Au Spatioport, il peut former une flotte."
       },
       "en_stock": "En stock",
       "poids": "Poids",
@@ -627,6 +656,20 @@
       "retirer": "Retirer",
       "poser_titre": "Poser",
       "remplacer_titre": "Remplacer par",
+      "comparer": "Comparer",
+      "comparaison": "{nom} {gen} · ce qui change",
+      "maintenant": "Avant",
+      "apres": "Après",
+      "ecart": "Écart",
+      "c_capacite": "Capacité",
+      "c_performance": "Perf. ligne",
+      "c_energie": "Énergie",
+      "c_combustible": "Combust.",
+      "pleine_charge": "Énergie et combustible de la ligne, à 100 % de charge.",
+      "installer": "Installer",
+      "installation": "Installation en cours : {rebours}",
+      "installation_aide": "Chaque changement occupe la ligne pendant {duree}.",
+      "titre_combustibles": "Combustibles",
       "niveau_requis": "Centrale niveau {n} requis",
       "dans_centrale": "Dans la Centrale",
       "dans_entrepot": "Dans l’Entrepôt",

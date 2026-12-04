@@ -78,6 +78,7 @@ export const CATEGORIES: Record<string, Dessin> = {
   baie: { trace: 'M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h8', couleur: '#43d1ff' },
   personnel: { trace: 'M12 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6 M5 21c0-4 3-7 7-7s7 3 7 7', couleur: '#5fe0a0' },
   outil: { trace: OUTIL_VIDE, couleur: '#7fc8ff' },
+  vaisseau: { trace: BATIMENTS.spatioport.trace, couleur: BATIMENTS.spatioport.couleur },
 };
 
 /** Le pictogramme d'un objet de l'Entrepôt : le sien s'il en a un, sinon celui de sa catégorie. */

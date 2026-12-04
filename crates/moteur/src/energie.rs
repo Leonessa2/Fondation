@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::donnees::FichierCentrale;
-use crate::etat::{EtatCentrale, EPSILON};
+use crate::etat::{EtatCentrale, Ligne, EPSILON};
 use crate::types::{Combustible, Mode, Outil};
 
 /// Ce que fait une ligne à un instant donné.
@@ -59,13 +59,15 @@ pub fn surcharge_pct(stock_kg: f64, capacite_kg: f64, tranche: f64, malus_pct: f
     malus_pct * ((stock_kg / capacite_kg - 1.0) / tranche - 1e-9).ceil()
 }
 
-/// Premier combustible de la liste de priorité qui est en stock et que cette chaudière accepte.
+/// Premier combustible de la liste de la ligne (à défaut, des réglages généraux) qui est en stock et que cette chaudière accepte.
 fn combustible_pour(
     regles: &FichierCentrale,
     centrale: &EtatCentrale,
+    ligne: &Ligne,
     chaudiere: u8,
 ) -> Option<Combustible> {
-    centrale.priorites.iter().copied().find(|&c| {
+    let ordre = ligne.priorites.as_ref().unwrap_or(&centrale.priorites);
+    ordre.iter().copied().find(|&c| {
         centrale.stock_de(c) > EPSILON && chaudiere >= regles.combustible(c).chaudiere_min
     })
 }
@@ -106,7 +108,7 @@ pub fn calculer(
         // La chaudière d'origine accepte les mêmes combustibles que la Gen I, mais s'en passe (D535).
         let combustible = ligne
             .chaudiere
-            .and_then(|g| combustible_pour(regles, centrale, g.max(1)));
+            .and_then(|g| combustible_pour(regles, centrale, ligne, g.max(1)));
         let part = if besoin {
             1.0
         } else {
@@ -229,7 +231,7 @@ pub fn usure_pct_h(
 mod tests {
     use super::*;
     use crate::donnees::donnees;
-    use crate::etat::{EtatBase, Ligne};
+    use crate::etat::EtatBase;
 
     fn centrale_niv6() -> EtatCentrale {
         let mut centrale = EtatBase::neuve(0).centrale;
@@ -238,11 +240,13 @@ mod tests {
                 pompe: Some(2),
                 chaudiere: Some(2),
                 turbine: Some(2),
+                ..Ligne::default()
             },
             Ligne {
                 pompe: Some(1),
                 chaudiere: Some(2),
                 turbine: Some(1),
+                ..Ligne::default()
             },
         ];
         centrale.stock.insert(Combustible::Charbon, 6000.0);

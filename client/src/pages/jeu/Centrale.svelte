@@ -3,16 +3,15 @@
   // pompe → chaudière → turbine), outils, combustible et réglage de la puissance.
   // Un clic sur une case ouvre sa fiche (poser, retirer) ; rien ne se règle ici à l'aveugle.
   import { agir, apercu, enStock, jeu, nomObjet } from '../../lib/base.svelte';
-  import { couleurEtat } from '../../lib/batiments';
+  import { couleurEtat, performance } from '../../lib/batiments';
   import { duree, mw, nombre, poids, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { BATIMENTS, COMBUSTIBLES, COULEURS_GENERATION, OUTIL_VIDE, OUTILS, SIGNES } from '../../lib/icones';
   import { PHOTOS_PIECES } from '../../lib/images';
-  import { basculer, estSelection } from '../../lib/interface.svelte';
+  import { basculer, estSelection, ui } from '../../lib/interface.svelte';
   import textes from '../../textes/fr.json';
   import type { Bilan } from '../../types/Bilan';
   import type { CalculLigne } from '../../types/CalculLigne';
-  import type { Combustible } from '../../types/Combustible';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { Mode } from '../../types/Mode';
   import type { Piece } from '../../types/Piece';
@@ -65,18 +64,10 @@
     return { puce: t.en_marche, ton: 'ok', detail };
   }
 
-  /** L'équipement le plus faible d'une ligne en marche : c'est lui qui freine les deux autres. */
-  function maillonFaible(calcul: CalculLigne | undefined): Piece | null {
-    if (!calcul) return null;
-    const forces: [Piece, number][] = [
-      ['pompe', calcul.pompe_m3h],
-      ['chaudiere', calcul.chaudiere_th],
-      ['turbine', calcul.turbine_th],
-    ];
-    if (forces.some(([, force]) => force <= 0)) return null;
-    const mini = Math.min(...forces.map(([, force]) => force));
-    const faibles = forces.filter(([, force]) => force <= mini + 1e-9);
-    return faibles.length === 1 ? faibles[0][0] : null;
+  function rabattre(ligne: number) {
+    ui.lignesRabattues = ui.lignesRabattues.includes(ligne)
+      ? ui.lignesRabattues.filter((autre) => autre !== ligne)
+      : [...ui.lignesRabattues, ligne];
   }
 
   // --- Combustible -----------------------------------------------------------------------------
@@ -84,14 +75,6 @@
   const partStock = $derived(
     bilan.capacite_combustible_kg > 0 ? bilan.stock_combustible_kg / bilan.capacite_combustible_kg : 0,
   );
-
-  function deplacer(position: number, sens: -1 | 1) {
-    const ordre: Combustible[] = [...centrale.priorites];
-    const autre = position + sens;
-    if (autre < 0 || autre >= ordre.length) return;
-    [ordre[position], ordre[autre]] = [ordre[autre], ordre[position]];
-    void agir({ type: 'ordre_combustibles', ordre });
-  }
 
   // --- Puissance -------------------------------------------------------------------------------
 
@@ -205,25 +188,50 @@
   <section class="panel">
     <div class="ph">
       <h3>{t.salle}</h3>
-      <span class="suite">
-        {vue.centrale.generation_max >= 1
-          ? remplir(t.generation_max, { gen: generations[vue.centrale.generation_max] ?? '' })
-          : t.generation_origine}
-      </span>
+      <button
+        class="btn sm ghost"
+        aria-pressed={estSelection({ genre: 'combustibles', ligne: null })}
+        onclick={() => basculer({ genre: 'combustibles', ligne: null })}
+      >
+        {t.reglages_generaux}
+      </button>
     </div>
     <div class="pb">
       <p class="note">{t.ligne_aide}</p>
       {#each centrale.lignes as ligne, i (i)}
         {@const calcul = bilan.centrale.lignes[i]}
         {@const etat = etatLigne(calcul)}
-        {@const faible = maillonFaible(calcul)}
+        {@const perf = performance(jeu.catalogue!, ligne)}
+        {@const ouverte = !ui.lignesRabattues.includes(i)}
+        {@const attente = ligne.fin_installation - vue.maintenant}
         <article class="ligne">
           <header class="lh2">
-            <h4>{remplir(t.ligne, { n: i + 1 })}</h4>
+            <h4>
+              <button class="rabat" aria-expanded={ouverte} onclick={() => rabattre(i)}>
+                <Icone trace={ouverte ? SIGNES.haut : SIGNES.bas} taille={14} />
+                {remplir(t.ligne, { n: i + 1 })}
+              </button>
+            </h4>
             <span class="puce {etat.ton}">{etat.puce}</span>
             <span class="mwl">{nombre((calcul?.mw ?? 0) - (calcul?.pompe_mw ?? 0), 1)}<small> MW</small></span>
           </header>
-          <p class="lsub">{etat.detail}</p>
+          <p class="lsub">
+            {#if perf}
+              <span class={perf.freins.length > 0 ? 'wa' : 'ok'}>
+                {remplir(t.performance, { pct: nombre(perf.pct) })}{#if perf.freins.length > 0}, {remplir(t.bridee, {
+                    noms: perf.freins.map((piece) => nomObjet(piece)).join(' + '),
+                  })}{/if}
+              </span> ·
+            {/if}
+            {etat.detail}
+          </p>
+          {#if attente > 0}
+            <p class="verrou">
+              <Icone trace={SIGNES.cadenas} taille={14} />
+              {remplir(t.installation, { rebours: rebours(attente) })}
+            </p>
+          {/if}
+          {#if ouverte}
           <div class="cards">
             {#each ORDRE_PIECES as piece (piece)}
               {@const generation = ligne[piece]}
@@ -241,11 +249,19 @@
                 {:else}
                   <span class="gen" style:color={COULEURS_GENERATION[generation]}>{generations[generation]}</span>
                   <span class="cap">{capacite(piece, generation)}</span>
-                  {#if faible === piece}<span class="frein">{t.freine}</span>{/if}
+                  {#if perf?.freins.includes(piece)}<span class="frein">{t.freine}</span>{/if}
                 {/if}
               </button>
             {/each}
           </div>
+          <button
+            class="btn sm ghost"
+            aria-pressed={estSelection({ genre: 'combustibles', ligne: i })}
+            onclick={() => basculer({ genre: 'combustibles', ligne: i })}
+          >
+            {ligne.priorites === null ? t.reglages_suivis : t.reglages_ligne}
+          </button>
+          {/if}
         </article>
       {/each}
       {#if vue.centrale.prochaine_ligne_niveau !== undefined}
@@ -317,34 +333,6 @@
           {/each}
         </div>
 
-        <p class="lab">{t.priorite}</p>
-        <ol class="pr">
-          {#each centrale.priorites as combustible, position (combustible)}
-            {@const brule = bilan.centrale.combustibles_kg_h[combustible] ?? 0}
-            <li>
-              <span class="rang">{position + 1}</span>
-              <span class="nom">{nomObjet(combustible)}</span>
-              {#if brule > 0}<span class="en-cours">{t.en_cours} · {nombre(brule)} kg/h</span>{/if}
-              <button
-                class="fleche"
-                disabled={position === 0 || jeu.occupe}
-                aria-label={remplir(t.monter, { nom: nomObjet(combustible) })}
-                onclick={() => deplacer(position, -1)}
-              >
-                <Icone trace={SIGNES.haut} taille={16} />
-              </button>
-              <button
-                class="fleche"
-                disabled={position === centrale.priorites.length - 1 || jeu.occupe}
-                aria-label={remplir(t.descendre, { nom: nomObjet(combustible) })}
-                onclick={() => deplacer(position, 1)}
-              >
-                <Icone trace={SIGNES.bas} taille={16} />
-              </button>
-            </li>
-          {/each}
-        </ol>
-        <p class="note">{t.priorite_aide}</p>
       </div>
     </section>
 
@@ -613,7 +601,38 @@
     padding-top: 10px;
     border-top: 1px solid rgba(120, 190, 255, 0.1);
   }
+  .ligne > .btn {
+    align-self: flex-start;
+  }
+  .ph > .btn {
+    margin-left: auto;
+  }
+  .btn[aria-pressed='true'] {
+    border-color: #43d1ff;
+    color: #e8f3ff;
+  }
+  /* Toute la largeur de l'en-tête rabat la ligne. */
+  .rabat {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+  }
+  .rabat::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
   .lh2 {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -822,51 +841,6 @@
     font: 10px var(--mono);
     color: #5fe0a0;
   }
-  .pr {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .pr li {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 32px;
-    padding-left: 8px;
-    background: rgba(0, 0, 0, 0.25);
-    font-size: 12px;
-  }
-  .rang {
-    font: 12px var(--mono);
-    color: #6f88ad;
-  }
-  .pr .nom {
-    flex: 1;
-    min-width: 0;
-    color: #e8f3ff;
-  }
-  .en-cours {
-    font: 700 10px var(--titre);
-    letter-spacing: 1px;
-    color: #5fe0a0;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .fleche {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border: 0;
-    border-left: 1px solid rgba(120, 190, 255, 0.12);
-    background: transparent;
-    color: #9fdcff;
-    cursor: pointer;
-  }
-  .fleche:disabled {
-    opacity: 0.25;
-    cursor: not-allowed;
-  }
 
   .seg {
     display: flex;
@@ -1043,6 +1017,7 @@
     .card {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto;
+      align-content: start;
       justify-items: center;
       padding: 6px 4px 8px;
       text-align: center;
@@ -1056,10 +1031,6 @@
     .cons-box li:not(.note) {
       grid-template-columns: 16px minmax(0, 1fr) 50px auto;
     }
-  }
-  .m .fleche {
-    width: 40px;
-    height: 40px;
   }
   .m .seg button {
     height: 40px;

@@ -17,6 +17,7 @@
   import Centrale from './Centrale.svelte';
   import ActionDebut from './ActionDebut.svelte';
   import Debut from './Debut.svelte';
+  import Hangar from './Hangar.svelte';
   import Inventaire from './Inventaire.svelte';
   import Maintenance from './Maintenance.svelte';
   import Reglage from './Reglage.svelte';
@@ -190,6 +191,7 @@
         {/if}
         <Cases {vue} batiment={ouvert.id} />
         {#if ouvert.id === 'commandement'}<Maintenance {vue} />{/if}
+        {#if ouvert.id === 'spatioport'}<Hangar {vue} />{/if}
         {#if ouvert.id === 'entrepot'}
           <Inventaire {vue} batiment={ouvert.id} grand />
         {/if}
@@ -198,7 +200,7 @@
     </div>
   </div>
 
-  {#if debut ? (batiment === 'foreuse' && etape >= TUTO.POSER_ROBOTS) || (batiment === 'commandement' && etape >= TUTO.AFFECTER_MAINTENANCE) : batiment !== 'entrepot'}
+  {#if debut ? (batiment === 'foreuse' && etape >= TUTO.POSER_ROBOTS) || (batiment === 'commandement' && etape >= TUTO.AFFECTER_MAINTENANCE) : batiment !== null && batiment !== 'entrepot'}
     <Inventaire {vue} {batiment} />
   {/if}
 </section>

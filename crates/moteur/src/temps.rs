@@ -233,6 +233,7 @@ mod tests {
             pompe: Some(1),
             chaudiere: Some(1),
             turbine: Some(1),
+            ..Ligne::default()
         };
         // Six ROBX au travail occupent 6 CPU (D524), la Centrale niveau 1 en demande 1 : il faut
         // un troisième membre du personnel.
@@ -296,6 +297,7 @@ mod tests {
             pompe: Some(0),
             chaudiere: Some(0),
             turbine: Some(0),
+            ..Ligne::default()
         };
         let fin = trente_jours(&depart);
         let d = donnees();
