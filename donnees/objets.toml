@@ -343,13 +343,45 @@ poids_kg = 120.0
 id = "veh_generateur"
 categorie = "vehicule"
 vrac = false
-poids_kg = 180.0
+poids_kg = 120.0
 
 [[objet]]
-id = "veh_propulsion"
+id = "veh_turbine"
 categorie = "vehicule"
 vrac = false
-poids_kg = 240.0
+poids_kg = 160.0
+
+[[objet]]
+id = "veh_combat"
+categorie = "vehicule"
+vrac = false
+poids_kg = 200.0
+
+# Ce qui se range dans les équipements d'un véhicule (D546).
+[[objet]]
+id = "ia_bord"
+categorie = "vehicule"
+vrac = false
+poids_kg = 5.0
+
+[[objet]]
+id = "cellule_energie"
+categorie = "vehicule"
+vrac = false
+poids_kg = 30.0
+
+[[objet]]
+id = "moteur_z8"
+categorie = "vehicule"
+vrac = false
+poids_kg = 120.0
+
+# Le personnel humain du Commandement : il ne se range pas à l'Entrepôt, mais il pèse (D546).
+[[objet]]
+id = "humain"
+categorie = "personnel"
+vrac = false
+poids_kg = 80.0
 
 # Les vaisseaux (categorie "vaisseau") sont actifs au hangar du Spatioport, inactifs à l'Entrepôt (D537).
 [[objet]]

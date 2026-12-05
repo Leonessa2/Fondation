@@ -259,9 +259,9 @@
         "nom": "Façonneuse",
         "role": "Transforme les lingots en pièces."
       },
-      "atelier": {
-        "nom": "Atelier",
-        "role": "Fabrique les plans."
+      "chantier": {
+        "nom": "Chantier",
+        "role": "Raccourcit les travaux de la base. Bientôt : fabrique, avec ses outils."
       },
       "fusionneur": {
         "nom": "Fusionneur",
@@ -308,7 +308,11 @@
       "tourelle": "Tourelle",
       "veh_poste": "Poste de commandement",
       "veh_generateur": "Générateur",
-      "veh_propulsion": "Propulsion"
+      "veh_turbine": "Turbine",
+      "veh_combat": "Poste de combat",
+      "ia_bord": "IA de bord",
+      "cellule_energie": "Cellule d’énergie",
+      "moteur_z8": "Moteur Z8"
     },
     "generations": [
       "d'origine",
@@ -419,7 +423,10 @@
       "mission_deja_faite": "Mission déjà accomplie.",
       "flotte_mixte": "Une flotte roule ou vole, pas les deux. Un véhicule terrestre ne suit des appareils aériens que dans la soute d’un transporteur.",
       "vehicule_incomplet": "Il manque un équipement à un véhicule : il ne peut pas partir.",
-      "deja_monte": "Cet équipement est déjà monté."
+      "deja_monte": "Cet équipement est déjà monté.",
+      "stockage_plein": "Plus de place dans ce stockage.",
+      "energie_insuffisante": "Pas assez d'énergie : il faut des cellules d'énergie dans le générateur.",
+      "trop_lourd": "Trop lourd : la turbine ne soulève pas tout ça. Allège la soute, ou ajoute un moteur."
     },
     "blocages": {
       "niveau_max": "Niveau maximal",
@@ -1528,7 +1535,7 @@
           {
             "code": "E22M2",
             "voix": "ia",
-            "texte": "Il n’a plus ni générateur, ni propulsion. Mais j’ai vu ces pièces dans l’Entrepôt : on va le remonter."
+            "texte": "Il n’a plus ni générateur, ni turbine. Mais j’ai vu ces pièces dans l’Entrepôt : on va le remonter."
           },
           {
             "code": "E22M3",
@@ -1557,6 +1564,12 @@
             "montre": "vehicule:equipements"
           },
           {
+            "code": "E22M6B",
+            "voix": "ia",
+            "montre": "vehicule:stockage",
+            "texte": "Chaque équipement a son stockage, comme nos bâtiments, et n’y prend que ce qui lui sert. Dans le poste de commandement, l’IA de bord fournit les CPU."
+          },
+          {
             "code": "E22M7",
             "voix": "ia",
             "texte": "Pour lui apporter des pièces, on passe par le Quai. Reviens à la base.",
@@ -1571,7 +1584,7 @@
           {
             "code": "E22M9",
             "voix": "ia",
-            "texte": "Le Buggy est à quai. Charge le générateur et la propulsion dans sa soute."
+            "texte": "Le Buggy est à quai. Charge tout ce qui lui manque : le générateur, la turbine, deux cellules d’énergie et un moteur Z8."
           }
         ],
         "27": [
@@ -1584,7 +1597,7 @@
           {
             "code": "E22M11",
             "voix": "ia",
-            "texte": "Clique sur chaque pièce de la soute pour l’installer."
+            "texte": "Clique sur chaque pièce de la soute. Les équipements s’installent ; les cellules d’énergie vont dans le générateur, le moteur Z8 dans la turbine."
           }
         ],
         "28": [
@@ -1597,14 +1610,20 @@
           {
             "code": "E23M1B",
             "voix": "ia",
-            "texte": "La puissance, c’est ce qu’il inflige au combat : zéro, il n’a pas d’arme. Le blindage, c’est ce qu’il encaisse.",
+            "texte": "La puissance, c’est ce qu’il inflige au combat : elle vient des tourelles d’un poste de combat. Il n’en a pas, donc zéro. Le blindage, c’est ce qu’il encaisse.",
             "montre": "vehicule:combat"
           },
           {
             "code": "E23M1C",
             "voix": "ia",
-            "texte": "Usage : ses équipements consomment des MW et du CPU, comme nos bâtiments. Le générateur fournit les uns, le poste de commandement les autres.",
+            "texte": "Usage : ses équipements consomment des MW et du CPU, comme nos bâtiments. Les cellules d’énergie du générateur fournissent les MW ; l’IA de bord, les CPU.",
             "montre": "vehicule:usage"
+          },
+          {
+            "code": "E23M1E",
+            "voix": "ia",
+            "montre": "vehicule:masse",
+            "texte": "Et la masse : la carcasse, ses équipements, ce qu’ils contiennent et la soute. Le moteur Z8 de la turbine soulève 3 t ; au-delà, le Buggy ne bouge plus."
           },
           {
             "code": "E23M1D",
@@ -2098,7 +2117,14 @@
       "demonte": "{nom} : dans la soute.",
       "fournit": "fournit {v}",
       "prend": "consomme {v}",
-      "bientot": "Bientôt : poste de combat, atelier, quai mobile."
+      "bientot": "Bientôt : atelier, quai mobile.",
+      "masse": "Masse",
+      "stockage": "Stockage",
+      "range": "Rangé dans le stockage ({dans}) : {nom}.",
+      "sortir": "Sortir vers la soute : {nom}",
+      "attend": "Vide. Y ranger : {liste}…",
+      "souleve": "soulève {v}",
+      "puissance_de": "puissance {v}"
     },
     "chargement": {
       "titre": "Flottes à quai",
@@ -2111,6 +2137,24 @@
       "vider": "Tout décharger",
       "rien": "Rien à charger.",
       "quantite": "Quantité à charger"
+    },
+    "stockage": {
+      "titre": "Stockage",
+      "contient": "Contient : {liste}.",
+      "chantier": "Les améliorations de la base sont {n} % plus rapides.",
+      "accepte": {
+        "commandement": "Accueille l'IA, le personnel, les baies de calcul et l'équipe de maintenance.",
+        "centrale": "Reçoit les combustibles.",
+        "tour_drones": "Reçoit les drones (bientôt).",
+        "foreuse": "Reçoit les robots de forage ; garde le minerai sorti.",
+        "raffinerie": "Reçoit le minerai brut à raffiner.",
+        "fonderie": "Reçoit les minerais à fondre (bientôt).",
+        "faconneuse": "Reçoit les lingots à façonner (bientôt).",
+        "chantier": "Reçoit les outils de fabrication (bientôt).",
+        "fusionneur": "Reçoit les équipements à fusionner (bientôt).",
+        "recycleur": "Reçoit les scories à évacuer (bientôt).",
+        "perimetre": "Reçoit les tourelles."
+      }
     }
   },
   "introuvable": {

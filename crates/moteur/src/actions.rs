@@ -11,6 +11,7 @@ use crate::bilan;
 use crate::donnees::{donnees, objet_equipement, Donnees, Point};
 use crate::etat::*;
 use crate::flottes::{self, Flotte, Vaisseau};
+use crate::stockage;
 use crate::temps;
 use crate::trajets;
 use crate::types::{Combustible, IdBatiment, Mode, Outil, Piece};
@@ -125,6 +126,13 @@ pub enum Action {
     MonterEquipement {
         flotte: usize,
         position: usize,
+        objet: String,
+    },
+    /// Sortir un objet du stockage d'un équipement, vers la soute (D546).
+    RetirerContenu {
+        flotte: usize,
+        position: usize,
+        equipement: String,
         objet: String,
     },
     DemonterEquipement {
@@ -288,6 +296,9 @@ pub enum Refus {
     FlotteMixte,
     VehiculeIncomplet,
     DejaMonte,
+    StockagePlein,
+    EnergieInsuffisante,
+    TropLourd,
 }
 
 impl Refus {
@@ -371,6 +382,12 @@ pub fn peut_ameliorer(
         cout.tx = 0;
         cout.recharge_s = 0;
     }
+    // Le Chantier raccourcit les recharges (D546).
+    let regles = &d.batiments.regles;
+    let reduction = (f64::from(etat.niveau(IdBatiment::Chantier))
+        * regles.chantier_reduction_par_niveau)
+        .min(regles.chantier_reduction_max);
+    cout.recharge_s = (cout.recharge_s as f64 * (1.0 - reduction)).round() as i64;
     if maintenant < actuel.fin_recharge {
         return Err(Refus::RechargeEnCours);
     }
@@ -523,13 +540,25 @@ fn donner_buggy(d: &Donnees, etat: &mut EtatBase) {
     if vaisseaux_actifs(etat) < places_hangar(d, etat) {
         let mut buggy = Vaisseau::carcasse(&fiche.id);
         buggy.equipements = fiche.trouve_avec.clone();
+        buggy.contenus = fiche.trouve_contenu.clone();
         etat.hangar.push(buggy);
     } else {
         etat.ajouter(&fiche.id, 1.0);
         for piece in &fiche.trouve_avec {
             etat.ajouter(piece, 1.0);
         }
+        for (objet, quantite) in fiche.trouve_contenu.values().flatten() {
+            etat.ajouter(objet, *quantite);
+        }
     }
+}
+
+/// Les pièces du Buggy à remonter pendant la prise en main (D545, D546).
+fn pieces_du_buggy(d: &Donnees) -> Vec<String> {
+    d.flottes
+        .vaisseau("buggy")
+        .map(|f| f.pieces.clone())
+        .unwrap_or_default()
 }
 
 /// Un équipement de la soute, retiré de là. Aucun si la flotte n'en a pas.
@@ -627,7 +656,7 @@ fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
         Action::RetirerMaintenance => etape == TUTO_REPRENDRE_ROBOTS,
         Action::FormerFlotte { flotte, .. } => etape == TUTO_FORMER_FLOTTE && *flotte == 0,
         Action::ChargerSoute { objet, .. } => {
-            etape == TUTO_CHARGER_PIECES && d.flottes.equipement(objet).is_some()
+            etape == TUTO_CHARGER_PIECES && pieces_du_buggy(d).contains(objet)
         }
         Action::MonterEquipement { .. } => etape == TUTO_MONTER,
         Action::Deplacer { x, y, .. } => destination_attendue(d, etape)
@@ -808,7 +837,7 @@ fn appliquer(
             }
             prendre(etat, "robx_0", 1.0)?;
             etat.commandement.maintenance.push(0);
-            Ok(())
+            stockage::verifier(d, etat, IdBatiment::Commandement)
         }
         Action::ReparerBase => {
             if etat.tutoriel < TUTO_REPARER_BASE || etat.commandement.maintenance.is_empty() {
@@ -1045,7 +1074,7 @@ fn appliquer(
             }
             prendre(etat, &format!("robx_{generation}"), 1.0)?;
             etat.foreuse.robots.push(*generation);
-            Ok(())
+            stockage::verifier(d, etat, IdBatiment::Foreuse)
         }
         Action::RetirerRobot { position } => {
             if *position >= etat.foreuse.robots.len() {
@@ -1068,7 +1097,7 @@ fn appliquer(
             }
             prendre(etat, &format!("baie_{generation}"), 1.0)?;
             etat.commandement.baies.push(*generation);
-            Ok(())
+            stockage::verifier(d, etat, IdBatiment::Commandement)
         }
         Action::RetirerBaie { position } => {
             if *position >= etat.commandement.baies.len() {
@@ -1091,7 +1120,7 @@ fn appliquer(
             }
             prendre(etat, &format!("androide_{generation}"), 1.0)?;
             etat.commandement.personnel.push(*generation);
-            Ok(())
+            stockage::verifier(d, etat, IdBatiment::Commandement)
         }
         Action::RetirerAndroide { position } => {
             let generation = *etat
@@ -1131,6 +1160,9 @@ fn appliquer(
             let vaisseau = etat.hangar.remove(*position);
             for objet in std::iter::once(&vaisseau.modele).chain(&vaisseau.equipements) {
                 etat.ajouter(objet, 1.0);
+            }
+            for (objet, quantite) in vaisseau.contenus.values().flatten() {
+                etat.ajouter(objet, *quantite);
             }
             if etat.poids_entrepot_kg(d) > limite_entrepot_kg(d, etat) + 1e-6 {
                 return Err(Refus::EntrepotPlein);
@@ -1206,14 +1238,12 @@ fn appliquer(
             if choisie.soute_kg(d) > choisie.soute_max_kg(d) + EPSILON {
                 return Err(Refus::SoutePleine);
             }
-            if etat.tutoriel == TUTO_CHARGER_PIECES {
-                let reste = d.flottes.equipements.iter();
-                if !reste
-                    .into_iter()
-                    .any(|e| etat.stock(&e.id) >= 1.0 - EPSILON)
-                {
-                    etat.tutoriel = TUTO_MONTER;
-                }
+            if etat.tutoriel == TUTO_CHARGER_PIECES
+                && !pieces_du_buggy(d)
+                    .iter()
+                    .any(|p| etat.stock(p) >= 1.0 - EPSILON)
+            {
+                etat.tutoriel = TUTO_MONTER;
             }
             Ok(())
         }
@@ -1223,18 +1253,21 @@ fn appliquer(
             objet,
         } => {
             let choisie = flotte_arretee(etat, *flotte)?;
-            if d.flottes.equipement(objet).is_none() {
-                return Err(Refus::DemandeInvalide);
-            }
             let vaisseau = choisie
                 .vaisseaux
                 .get(*position)
                 .ok_or(Refus::EmplacementInconnu)?;
-            if vaisseau.equipements.contains(objet) {
-                return Err(Refus::DejaMonte);
+            if d.flottes.equipement(objet).is_some() {
+                if vaisseau.equipements.contains(objet) {
+                    return Err(Refus::DejaMonte);
+                }
+                prendre_en_soute(choisie, objet)?;
+                choisie.vaisseaux[*position].equipements.push(objet.clone());
+            } else {
+                // Ce qui fait marcher un équipement se range dans son stockage (D546).
+                prendre_en_soute(choisie, objet)?;
+                choisie.vaisseaux[*position].ranger(d, objet)?;
             }
-            prendre_en_soute(choisie, objet)?;
-            choisie.vaisseaux[*position].equipements.push(objet.clone());
             if etat.tutoriel == TUTO_MONTER && etat.flottes[*flotte].prete(d) {
                 etat.tutoriel = TUTO_ALLER_MISSION;
             }
@@ -1252,6 +1285,29 @@ fn appliquer(
                 .ok_or(Refus::EmplacementInconnu)?;
             let rang = vaisseau.equipements.iter().position(|e| e == objet);
             vaisseau.equipements.remove(rang.ok_or(Refus::ObjetAbsent)?);
+            // Ce qu'il contenait part avec lui dans la soute.
+            let contenu = vaisseau.vider(objet);
+            for (o, q) in contenu {
+                *choisie.soute.entry(o).or_insert(0.0) += q;
+            }
+            *choisie.soute.entry(objet.clone()).or_insert(0.0) += 1.0;
+            if choisie.soute_kg(d) > choisie.soute_max_kg(d) + EPSILON {
+                return Err(Refus::SoutePleine);
+            }
+            Ok(())
+        }
+        Action::RetirerContenu {
+            flotte,
+            position,
+            equipement,
+            objet,
+        } => {
+            let choisie = flotte_arretee(etat, *flotte)?;
+            let vaisseau = choisie
+                .vaisseaux
+                .get_mut(*position)
+                .ok_or(Refus::EmplacementInconnu)?;
+            vaisseau.sortir(equipement, objet)?;
             *choisie.soute.entry(objet.clone()).or_insert(0.0) += 1.0;
             if choisie.soute_kg(d) > choisie.soute_max_kg(d) + EPSILON {
                 return Err(Refus::SoutePleine);
@@ -1262,9 +1318,7 @@ fn appliquer(
             if flotte_arretee(etat, *flotte).is_err_and(|refus| refus != Refus::FlotteEnRoute) {
                 return Err(Refus::EmplacementVide);
             }
-            if !etat.flottes[*flotte].prete(d) {
-                return Err(Refus::VehiculeIncomplet);
-            }
+            etat.flottes[*flotte].depart_possible(d)?;
             let mut trajet = flottes::preparer(d, etat, *flotte, [*x, *y], maintenant)
                 .ok_or(Refus::LieuInaccessible)?;
             match etat.tutoriel {
@@ -1408,7 +1462,7 @@ fn appliquer(
             }
             prendre(etat, &format!("tourelle_{generation}"), 1.0)?;
             etat.tourelles.push(*generation);
-            Ok(())
+            stockage::verifier(d, etat, IdBatiment::Perimetre)
         }
         Action::RetirerTourelle { position } => {
             if *position >= etat.tourelles.len() {
@@ -1426,9 +1480,14 @@ fn appliquer(
             if !quantite_valide(*kg) {
                 return Err(Refus::QuantiteInvalide);
             }
-            let quantite = kg.min(etat.stock(&regles.entree));
-            if quantite <= EPSILON {
+            if etat.stock(&regles.entree) <= EPSILON {
                 return Err(Refus::ObjetAbsent);
+            }
+            // Pas plus que ce que son stockage accepte (D546).
+            let place = stockage::place_kg(d, etat, IdBatiment::Raffinerie);
+            let quantite = kg.min(etat.stock(&regles.entree)).min(place);
+            if quantite <= EPSILON {
+                return Err(Refus::StockagePlein);
             }
             etat.ajouter(&regles.entree, -quantite);
             if etat.tutoriel == TUTO_RAFFINER {
@@ -1721,13 +1780,13 @@ fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
             position: 0,
         },
         etape @ (TUTO_CHARGER_PIECES | TUTO_MONTER) => {
-            let monte = |objet: &String| etat.flottes[0].vaisseaux[0].equipements.contains(objet);
+            // Dans l'ordre : les équipements, puis ce qui va dedans.
             let manque = |objet: &&String| match etape {
-                TUTO_MONTER => !monte(objet),
+                TUTO_MONTER => etat.flottes[0].soute.contains_key(*objet),
                 _ => etat.stock(objet) >= 1.0,
             };
-            let fiche = d.flottes.vaisseau("buggy").expect("le Buggy existe");
-            let objet = fiche.pieces.iter().find(manque).cloned();
+            let pieces = pieces_du_buggy(d);
+            let objet = pieces.iter().find(manque).cloned();
             let objet = objet.unwrap_or_default();
             if etape == TUTO_MONTER {
                 Action::MonterEquipement {
@@ -2490,26 +2549,39 @@ mod tests {
         assert_eq!(etat.tutoriel, TUTO_CHARGER_PIECES);
         let d = donnees();
         assert!(flottes::preparer(d, &etat, 0, d.carte.base, t).is_none());
-        let objets = ["veh_generateur", "veh_propulsion"].map(String::from);
-        for objet in objets.clone() {
-            let charger = Action::ChargerSoute {
-                flotte: 0,
-                objet,
-                quantite: 1.0,
-            };
-            jouer(&mut etat, &charger, t).unwrap();
+        // Générateur, turbine, deux cellules d'énergie, un moteur Z8 (D546).
+        while etat.tutoriel == TUTO_CHARGER_PIECES {
+            let geste = geste_attendu(d, &etat);
+            jouer(&mut etat, &geste, t).unwrap();
         }
         assert_eq!(etat.tutoriel, TUTO_MONTER);
-        assert_eq!(etat.flottes[0].soute_kg(d), 420.0);
-        for objet in objets {
-            let monter = Action::MonterEquipement {
-                flotte: 0,
-                position: 0,
-                objet,
-            };
-            jouer(&mut etat, &monter, t).unwrap();
-            assert!(jouer(&mut etat, &monter, t).is_err());
-        }
+        assert_eq!(etat.flottes[0].soute_kg(d), 460.0);
+        // Le générateur sans ses cellules ne donne rien.
+        let monter = |objet: &str| Action::MonterEquipement {
+            flotte: 0,
+            position: 0,
+            objet: objet.into(),
+        };
+        assert_eq!(
+            jouer(&mut etat, &monter("cellule_energie"), t),
+            Err(Refus::DemandeInvalide)
+        );
+        jouer(&mut etat, &monter("veh_generateur"), t).unwrap();
+        assert!(jouer(&mut etat, &monter("veh_generateur"), t).is_err());
+        jouer(&mut etat, &monter("veh_turbine"), t).unwrap();
+        assert_eq!(
+            etat.flottes[0].depart_possible(d),
+            Err(Refus::EnergieInsuffisante)
+        );
+        jouer(&mut etat, &monter("cellule_energie"), t).unwrap();
+        jouer(&mut etat, &monter("cellule_energie"), t).unwrap();
+        assert_eq!(etat.flottes[0].depart_possible(d), Err(Refus::TropLourd));
+        assert_eq!(etat.tutoriel, TUTO_MONTER);
+        jouer(&mut etat, &monter("moteur_z8"), t).unwrap();
+        let buggy = &etat.flottes[0].vaisseaux[0];
+        assert_eq!(buggy.apports(d).cpu, 6);
+        assert!((buggy.apports(d).mw - 12.0).abs() < 1e-9);
+        assert!((buggy.masse_kg(d) - 1785.0).abs() < 1e-9);
         assert!(etat.flottes[0].soute.is_empty());
         assert_eq!(etat.tutoriel, TUTO_ALLER_MISSION);
         let aller = |[x, y]: Point| Action::Deplacer { flotte: 0, x, y };
@@ -2593,7 +2665,7 @@ mod tests {
         let demonter = Action::DemonterEquipement {
             flotte: 0,
             position: 0,
-            objet: "veh_propulsion".into(),
+            objet: "veh_turbine".into(),
         };
         jouer(&mut etat, &demonter, t).unwrap();
         assert_eq!(
@@ -2601,7 +2673,7 @@ mod tests {
             Err(Refus::VehiculeIncomplet)
         );
         jouer(&mut etat, &decharger, t).unwrap();
-        assert_eq!(etat.stock("veh_propulsion"), 1.0);
+        assert_eq!(etat.stock("veh_turbine"), 1.0);
         // La Raffinerie ne prend que ce qu'on lui donne.
         assert_eq!(
             bilan::calculer(&etat).machines[&IdBatiment::Raffinerie].debit_h,
@@ -2717,7 +2789,7 @@ mod tests {
             },
             Action::ChargerSoute {
                 flotte: 0,
-                objet: "veh_propulsion".into(),
+                objet: "veh_turbine".into(),
                 quantite: 1.0,
             },
             Action::MonterEquipement {

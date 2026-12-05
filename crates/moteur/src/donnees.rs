@@ -59,6 +59,9 @@ pub struct ReglesBatiments {
     pub poids_commandement: f64,
     pub poids_defense: f64,
     pub poids_surcharge: f64,
+    pub croissance_stockage: f64,
+    pub chantier_reduction_par_niveau: f64,
+    pub chantier_reduction_max: f64,
     pub etat_min_ameliorations_pct: f64,
 }
 
@@ -93,6 +96,15 @@ pub struct FicheBatiment {
     pub c0_mw: f64,
     pub base_tx: f64,
     pub recharge: f64,
+    /// Stockage au niveau 0 (D546) ; 0 = aucun.
+    pub stockage_kg: f64,
+}
+
+impl FicheBatiment {
+    /// Capacité du stockage au niveau donné.
+    pub fn stockage_kg(&self, regles: &ReglesBatiments, niveau: u32) -> f64 {
+        self.stockage_kg * regles.croissance_stockage.powi(niveau as i32)
+    }
 }
 
 impl FichierBatiments {
@@ -651,6 +663,8 @@ pub struct FichierFlottes {
     pub vaisseaux: Vec<FicheVaisseau>,
     #[serde(rename = "equipement")]
     pub equipements: Vec<FicheEquipement>,
+    #[serde(rename = "apport")]
+    pub apports: Vec<Apport>,
 }
 
 impl FichierFlottes {
@@ -660,6 +674,10 @@ impl FichierFlottes {
 
     pub fn equipement(&self, id: &str) -> Option<&FicheEquipement> {
         self.equipements.iter().find(|e| e.id == id)
+    }
+
+    pub fn apport(&self, objet: &str) -> Option<&Apport> {
+        self.apports.iter().find(|a| a.objet == objet)
     }
 }
 
@@ -685,6 +703,8 @@ pub struct FicheVaisseau {
     pub transporte: usize,
     /// Équipements encore montés sur la carcasse retrouvée, et pièces qui attendent à l'Entrepôt.
     pub trouve_avec: Vec<String>,
+    /// Ce que contiennent encore ces équipements (D546).
+    pub trouve_contenu: BTreeMap<String, BTreeMap<String, f64>>,
     pub pieces: Vec<String>,
 }
 
@@ -705,12 +725,25 @@ pub struct FicheEquipement {
     /// Sans lui, le véhicule ne part pas.
     pub requis: bool,
     pub niveau: u32,
-    pub cpu_fourni: u32,
     pub cpu: u32,
-    pub mw_fourni: f64,
     pub mw: f64,
     pub vitesse_kmh: f64,
     pub blindage: f64,
+    /// Son stockage (D546) : ce qu'il accepte, et son contenu d'usine.
+    pub stockage_kg: f64,
+    pub accepte: Vec<String>,
+    pub origine: BTreeMap<String, f64>,
+}
+
+/// Ce que donne un objet rangé dans un équipement de véhicule (D546).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct Apport {
+    pub objet: String,
+    pub cpu: u32,
+    pub mw: f64,
+    pub portance_kg: f64,
     pub puissance: f64,
 }
 
@@ -880,13 +913,18 @@ mod tests {
         cites.push(d.production.raffinerie.charge.clone());
         cites.extend(d.flottes.vaisseaux.iter().map(|v| v.id.clone()));
         cites.extend(d.flottes.equipements.iter().map(|e| e.id.clone()));
+        for e in &d.flottes.equipements {
+            cites.extend(e.accepte.iter().chain(e.origine.keys()).cloned());
+        }
+        cites.extend(d.flottes.apports.iter().map(|a| a.objet.clone()));
         for v in &d.flottes.vaisseaux {
             for id in v.trouve_avec.iter().chain(&v.pieces) {
                 assert!(
-                    d.flottes.equipement(id).is_some(),
-                    "équipement inconnu : {id}"
+                    d.flottes.equipement(id).is_some() || d.flottes.apport(id).is_some(),
+                    "pièce inconnue : {id}"
                 );
             }
+            cites.extend(v.trouve_contenu.values().flat_map(|c| c.keys().cloned()));
         }
         cites.push("tourelle_0".to_string());
         for piece in Piece::TOUTES {

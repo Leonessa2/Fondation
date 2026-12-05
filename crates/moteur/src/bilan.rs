@@ -639,7 +639,7 @@ mod tests {
             (IdBatiment::Raffinerie, 4),
             (IdBatiment::Fonderie, 4),
             (IdBatiment::Faconneuse, 3),
-            (IdBatiment::Atelier, 3),
+            (IdBatiment::Chantier, 3),
             (IdBatiment::Fusionneur, 1),
             (IdBatiment::Recycleur, 2),
             (IdBatiment::Perimetre, 6),

@@ -60,3 +60,9 @@ Photos libres de droits téléchargées avec l'accord de Jonathan, réduites à 
 | veh_buggy, veh_propulsion | Lunar Electric Rover, essais dans le désert, 2008 (logos retirés, lumière changée) | NASA | Public domain | https://commons.wikimedia.org/wiki/Category:Lunar_Electric_Rover |
 | veh_generateur | MMRTG for the MSL | NASA | Public domain | https://commons.wikimedia.org/wiki/Category:Multi-Mission_Radioisotope_Thermoelectric_Generator |
 | veh_poste, veh_soute | module_nav et module_soute de la maquette | Pixabay | Licence Pixabay | — |
+
+## Pubs in-game (05/12/2026, D407)
+Aucune nouvelle image : le canevas « Fondation — Pubs in-game » réutilise des images déjà listées ci-dessus (capitale, metropole, fond_volcan,
+tex_miasme_teide, ban_foreuse, base, tikibar, wobx, nef_buggy, nef_cargo, photo_alveoles, crew_tess, crew_okoro, crew_ilsa, crew_graham,
+crew_charly), réduites et envoyées comme ressources de ce canevas. Copies réduites : non gardées (refaites depuis images_provisoires/).
+

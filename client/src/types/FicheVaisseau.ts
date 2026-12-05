@@ -9,4 +9,8 @@ transporte: number,
 /**
  * Équipements encore montés sur la carcasse retrouvée, et pièces qui attendent à l'Entrepôt.
  */
-trouve_avec: Array<string>, pieces: Array<string>, };
+trouve_avec: Array<string>, 
+/**
+ * Ce que contiennent encore ces équipements (D546).
+ */
+trouve_contenu: { [key in string]: { [key in string]: number } }, pieces: Array<string>, };

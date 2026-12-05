@@ -33,7 +33,7 @@
     if (!debut) return true;
     if (objet === 'robx_0') return etape >= TUTO.VOIR_ROBOTS;
     if (objet === 'tourelle_0') return etape >= TUTO.POSER_TOURELLES;
-    return objet === 'minerai_brut' || objet.startsWith('veh_');
+    return objet === 'minerai_brut' || jeu.catalogue!.objets.objet.find((o) => o.id === objet)?.categorie === 'vehicule';
   }
   /** Pendant la prise en main, seul ce qui se pose s'examine (sa fiche s'ouvre dans le visiophone). */
   function choisir(objet: string) {

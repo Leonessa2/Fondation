@@ -26,6 +26,13 @@ surcharge_blocage = 0.30
 poids_commandement = 3.0
 poids_defense = 2.0
 poids_surcharge = 6.0
+# Stockage d'un bâtiment (D546) : stockage_kg × croissance_stockage^n au niveau n. Il reçoit les objets
+# destinés au bâtiment (robots, personnel, tourelles, minerai…). stockage_kg = 0 : pas de stockage (Quai,
+# Spatioport). L'Entrepôt et la Centrale gardent leurs propres capacités. PROVISOIRE (Q-K19).
+croissance_stockage = 1.12
+# Le Chantier raccourcit la recharge des améliorations : −reduction par niveau, au plus reduction_max.
+chantier_reduction_par_niveau = 0.01
+chantier_reduction_max = 0.5
 # Sous cet état de la base, les améliorations sont bloquées.
 etat_min_ameliorations_pct = 50.0
 
@@ -56,6 +63,7 @@ role = "commandement"
 c0_mw = 10.0
 base_tx = 400.0
 recharge = 1.5
+stockage_kg = 500.0
 
 [[batiment]]
 id = "centrale"
@@ -64,6 +72,7 @@ role = "autre"
 c0_mw = 0.0
 base_tx = 300.0
 recharge = 1.0
+stockage_kg = 0.0
 
 [[batiment]]
 id = "tour_drones"
@@ -72,6 +81,7 @@ role = "autre"
 c0_mw = 6.0
 base_tx = 250.0
 recharge = 1.0
+stockage_kg = 300.0
 
 [[batiment]]
 id = "entrepot"
@@ -80,6 +90,7 @@ role = "autre"
 c0_mw = 4.0
 base_tx = 150.0
 recharge = 0.8
+stockage_kg = 0.0
 
 [[batiment]]
 id = "quai"
@@ -88,6 +99,7 @@ role = "autre"
 c0_mw = 6.0
 base_tx = 250.0
 recharge = 1.0
+stockage_kg = 0.0
 
 [[batiment]]
 id = "spatioport"
@@ -96,6 +108,7 @@ role = "autre"
 c0_mw = 12.0
 base_tx = 500.0
 recharge = 1.5
+stockage_kg = 0.0
 
 [[batiment]]
 id = "foreuse"
@@ -104,6 +117,7 @@ role = "autre"
 c0_mw = 6.0
 base_tx = 200.0
 recharge = 1.0
+stockage_kg = 800.0
 
 [[batiment]]
 id = "raffinerie"
@@ -112,6 +126,7 @@ role = "autre"
 c0_mw = 10.0
 base_tx = 250.0
 recharge = 1.0
+stockage_kg = 1000.0
 
 [[batiment]]
 id = "fonderie"
@@ -120,6 +135,7 @@ role = "autre"
 c0_mw = 14.0
 base_tx = 300.0
 recharge = 1.0
+stockage_kg = 1000.0
 
 [[batiment]]
 id = "faconneuse"
@@ -128,14 +144,16 @@ role = "autre"
 c0_mw = 12.0
 base_tx = 350.0
 recharge = 1.0
+stockage_kg = 800.0
 
 [[batiment]]
-id = "atelier"
+id = "chantier"
 famille = "craft"
 role = "autre"
 c0_mw = 6.0
 base_tx = 300.0
 recharge = 1.0
+stockage_kg = 300.0
 
 [[batiment]]
 id = "fusionneur"
@@ -144,6 +162,7 @@ role = "autre"
 c0_mw = 10.0
 base_tx = 400.0
 recharge = 1.2
+stockage_kg = 500.0
 
 [[batiment]]
 id = "recycleur"
@@ -152,6 +171,7 @@ role = "autre"
 c0_mw = 8.0
 base_tx = 200.0
 recharge = 0.8
+stockage_kg = 2000.0
 
 [[batiment]]
 id = "perimetre"
@@ -160,3 +180,4 @@ role = "defense"
 c0_mw = 8.0
 base_tx = 350.0
 recharge = 1.2
+stockage_kg = 600.0

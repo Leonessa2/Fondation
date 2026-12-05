@@ -267,3 +267,25 @@ l'interface. À déposer dans `maquettes/images_provisoires/` sous les noms ci-d
   Biomasse, Charbon, Gaz, Carburant, Combustible nucléaire, Pompe, Chaudière, Turbine, ROBX, Baie de calcul (à retirer si le GPU
   disparaît, D524), Androïde, Humain, Régulateur, Économiseur, Refroidisseur.
 - **À venir avec le scénario du début** : Robot d'entretien ; logos des compagnies Sellr et Repair pour le visiophone.
+
+## Pubs in-game (D406, D407 — 05/12/2026)
+Remplacent les images provisoires du canevas « Fondation — Pubs in-game ». Format : **portraits 800 × 1000 px** (personnage seul, fond uni
+sombre ou transparent PNG, cadré de la taille à la tête) ; **décors 1600 × 900 px**. Aucun nom, logo ou costume d'un autre jeu.
+1. **L'Impératrice Preda (icône)** — portrait 800 × 1000, PNG transparent : « figure impériale hiératique, masque d'or lisse sans visage avec
+   deux fentes lumineuses à la place des yeux, haute couronne à pointes dorées, immense col en éventail doré, robe pourpre sombre à bandes d'or,
+   sceptre surmonté d'un orbe, auréole de rayons dorés derrière la tête, éclairage de cathédrale, style peinture religieuse sombre, science-fiction gothique ».
+2. **Inquisitrice Vell (Saint-Office)** — portrait : « femme sévère d'une cinquantaine d'années, cheveux tirés, manteau noir à haut col rouge,
+   chapelet de sceaux de cire, regard qui soupçonne, lumière de bougie, science-fiction gothique ».
+3. **Légionnaire Dobrak (Légions de Preda)** — portrait : « jeune soldat au casque impérial ouvert, armure lourde patinée d'or et de rouge,
+   rubans de prières collés sur la cuirasse, sourire forcé, fond de fumée ».
+4. **Sœur-Ouvrière Maëva (Effort de Guerre)** — portrait : « ouvrière en combinaison de mine renforcée, visage poussiéreux, brassard impérial,
+   pioche-foreuse sur l'épaule, fière, éclairage chaud de forge ».
+5. **Kaz (Preum's)** — portrait : « mercenaire souriante, veste néon rose, trophée cabossé à la main, pose de vainqueur, style publicité cyberpunk ».
+6. **« Personne » (Ghost·Net)** — portrait : « homme au visage caché par une capuche et un masque à bande noire, lunettes à reflets verts, fond noir ».
+7. **Purificateur** — portrait PNG : « être ancien très grand et mince, tête allongée lisse, fente lumineuse cyan à la place du visage, épaulières
+   effilées, longue lance surmontée d'un orbe de lumière, silhouette froide et sacrée ».
+8. **Poupée maudite (Tiki Bar)** — PNG : « poupée de chiffon cousue, yeux-boutons cousus en croix, bouche cousue, robe rose, nœud rose,
+   fissure sur la joue de porcelaine, mignonne et inquiétante ».
+9. **Décor Basilique impériale** — 1600 × 900 : « nef immense de cathédrale industrielle, bannières pourpres et or, statues de l'Impératrice
+   masquée, encensoirs, rayons de lumière dans la fumée ».
+

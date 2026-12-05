@@ -267,6 +267,7 @@ toutes différentes (D268). Q-C17 : la piste corail de Naesepe est abandonnée.
 | Q-K16 · Histoire du début | **CLOSE (D545)** : abandonnée, Jonathan veut une autre direction |
 | Q-K17 · Première flotte, horde, carburant, raffinage : chiffres et règles ? | Buggy 131 km/h et 500 kg ; trajets de quelques secondes pendant la prise en main, réels ensuite (12 min jusqu'à Port-Sélène) ; pas de carburant consommé par les véhicules ; la marée est seulement montrée ; livraison des combustibles 15 TX ; 3 tourelles à 1 MW qui ne tirent pas encore ; « téidite » vendue 4 TX/kg chez Sellr ; missions de niveau 2 et plus fermées ; le client des caisses est un Fixer sans visage (D544) |
 | Q-K18 · Véhicules : équipements et chiffres ? | poste de commandement (6 CPU), générateur (12 MW), propulsion (131 km/h) ; Buggy complet : niveau 4, blindage 78 ; la carcasse garde son poste de commandement ; la soute ne se démonte pas |
+| Q-K19 · Stockages et apports : chiffres ? | stockage +12 % par niveau ; Commandement 500 kg, Foreuse 800, Raffinerie et Fonderie 1 000, Recycleur 2 000, Chantier 300… ; Centrale et Entrepôt gardent leur capacité ; équipements : poste 100 kg, générateur 100, turbine 200, poste de combat 300 ; IA de bord 6 CPU, androïdes 2 à 12 CPU, cellule 6 MW (30 kg), moteur Z8 3 t (120 kg), tourelle 15 de puissance ; Chantier −1 % par niveau (50 % au plus) ; les cases restent en plus des kg ; la soute ne s'améliore pas encore (D546) |
 
 ## Q-C18 · Naesepe : 65 départs par Métropole au lieu de 68 (03/12/2026) — choix provisoire
 Avec sa nouvelle structure (petits lacs, D268), la graine 5201 donne 65 départs par Métropole (195 en tout, toujours le même nombre pour les
@@ -307,3 +308,8 @@ tient aux 204 partout.
 - **Q-CAR1 (choix provisoire, 04/12)** — Baptême (D223) : un nom de 3 à 24 caractères, liste de mots interdits, signalement par les joueurs ; un nom signalé 3 fois est masqué jusqu'à décision d'un modérateur.
 - **Q-CAR2 (choix provisoire, 04/12)** — Équipements des Superviseurs (D224) : radar d'abord (portée = sa région), puis relais, défense, entrepôt de gare. Coûts et durées : fiche Gameplay à faire.
 - **Q-CAR3 (choix provisoire, 04/12)** — Mucus vivant (D225), chiffres de la démo : force de départ 1, +0,015 par jour sans attaque (pause de 3 jours après une attaque), maximum 3,2 ; une attaque retire 0,4 (démo) ; ruche morte à 0, repousse 45 jours plus tard à 0,3. Le « jour » de la démo vaudra sans doute quelques heures en jeu : à régler avec le Gameplay.
+
+## Q-PUB1 · Nom de la compagnie de carburant (05/12/2026) — choix provisoire
+« Total » (BIBLE §9.2) est le nom d'une vraie entreprise. Dans les pubs (D406), elle s'appelle **« Le Plein »**. À trancher par Jonathan :
+garder « Le Plein » partout (BIBLE, Métropole, code) ou choisir un autre nom.
+

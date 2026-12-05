@@ -16,6 +16,7 @@
   import Cases from './Cases.svelte';
   import Centrale from './Centrale.svelte';
   import Chargement from './Chargement.svelte';
+  import Stockage from './Stockage.svelte';
   import ActionDebut from './ActionDebut.svelte';
   import Debut from './Debut.svelte';
   import Defense from './Defense.svelte';
@@ -193,6 +194,7 @@
             <span class="mono">{nombre(ouvert.usage)} %</span>
           </p>
         {/if}
+        {#if ouvert.id !== 'entrepot'}<Stockage {vue} batiment={ouvert.id} />{/if}
         {#if ouvert.id === 'commandement'}<Operateur {vue} />{/if}
         <Cases {vue} batiment={ouvert.id} />
         {#if ouvert.id === 'commandement'}<Maintenance {vue} />{/if}

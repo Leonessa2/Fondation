@@ -1995,8 +1995,52 @@ Provisoire (Q-K17). Chiffres : `donnees/flottes.toml`, `metropole.toml`, `produc
 - **Carte** : l'IA emmène le joueur sur les trois Métropoles, montre le grand nid en K4 puis en K42, et fait aller et venir la marée.
 - L'icône de la vue à ouvrir devient jaune, avec son nom en grand à côté.
 
+**D546 · 05/12/2026 · Chaque bâtiment et chaque équipement a son stockage** (demande de Jonathan ; chiffres provisoires du Code, Q-K19) :
+- **Stockage** dans chaque bâtiment de la base et chaque équipement de véhicule, avec une barre de remplissage (en %, et en kg). Sans
+  stockage : le Quai et le Spatioport. On n'y range que ce qui sert au bâtiment ou à l'équipement ; l'Entrepôt (et plus tard la soute)
+  prend tout. Ce qu'on y range « rapporte » : il fait marcher le bâtiment ou l'équipement.
+- **Poste de commandement** (base et véhicule) : humains, androïdes, IA → CPU. Le Buggy a une **IA de bord** (6 CPU).
+- **Générateur** du véhicule : **cellules d'énergie** (6 MW chacune). **Turbine** (ex-propulsion) : **moteur Z8**, qui soulève 3 t.
+  **Poste de combat** : tourelles → puissance (il ne s'obtient pas encore).
+- **Masse** : carcasse + équipements + leur contenu + soute. Une flotte plus lourde que ce que ses turbines soulèvent ne part pas.
+  Buggy complet : 1,8 t pour 3 t.
+- **Atelier → Chantier** : chaque niveau raccourcit de 1 % les améliorations de la base (50 % au plus). Ses outils de fabrication
+  viendront plus tard. Entrepôt : sa capacité grandit déjà avec son niveau.
+- Prise en main : le joueur charge au Quai le générateur, la turbine, deux cellules et un moteur Z8, puis les installe d'un clic.
+
 **D274 · 04/12/2026 · Six planches d'atelier publiées au fur et à mesure (go de Jonathan, 8 h 05 puis 9 h 50)** : « Carte de Jademe v3 »,
 Naesepe, Méride, Thalys, Veyra, Ossane, dans l'atelier « Vue Planète », sous Celean (x = 6 080 ; y = 3 240 à 8 640). Zoom K42 net sans la marée
 (4 saisons). Pour ces six planètes, les tuiles K42 sont **regroupées par 4** (grille 4 × 2, 2 400 × 3 000 px) : 40 images envoyées par planète
 au lieu de 136, même rendu à l'écran. Modèle : atelier/CartePlanete6.tpl.dc.html (CartePlaneteV3 avec la grille lue dans les adresses),
 build7.py, assets6.py (adresses retrouvées par empreinte), canevas6.py, tuiles_42.py. Les tuiles K42 avec marée restent à faire.
+
+**D275 · 05/12/2026 · Paquets « cartes-jeu » des six autres planètes (demande de Jonathan, 3 h 51)** : `cartes-jeu/jademe/`, `naesepe/`,
+`meride/`, `thalys/`, `veyra/`, `ossane/`, au format D221 (export_jeu.py inchangé). Contrôle : toutes les bases, Métropoles et la Capitale
+reliées dans les 8 états sur les six ; 100 trajets de référence chacune ; départs 204 (Méride 201, D273). Lignes planétaires (D222) : les tracés
+« sans croisement » du 04/12 sont mis tels quels dans `lignes.json` avec le statut « proposition, à valider par Jonathan » (bouts vérifiés : chaque
+ligne relie bien deux Superviseurs / Métropoles / la Capitale ; les passages sur l'eau sont les ponts du train, comme sur les trois planètes validées,
+Q-LIG13). Zoom K42 : sans marée seulement pour ces six planètes ; en grande marée le jeu reprend les tuiles sans marée (noté dans carte.json).
+Outil d'ajout : maquettes/outils/carte/v3/ajout_lignes.py. Mot à Claude Code dans LaPoste.
+
+**D406 · 05/12/2026 · Pubs in-game : 14 spots en trois familles** (demande de Jonathan, esprit Cyberpunk 2077 / Helldivers 2, rien n'en
+est repris). **Propagande impériale** (L'Impératrice vous regarde, Signalez le mucus, Effort de Guerre avec compteur, Frappe purificatrice :
+pas de panique), **compagnies de la Métropole** (Linoi Repair, Coop Minière / ROBX, Le Plein, Preum's, Tiki Bar, Latter Electronics, NNN),
+**signal piraté** (Ghost·Net, Convoi Zéro, Résistants coupés par un tampon « CENSURÉ »). Chaque spot : 10 s en trois temps (accroche →
+slogan → logo et appel), mentions légales cyniques qui défilent, tout dessiné en code (aucune image à produire). Deux formats : carré
+(écran de bord, remplace la liste de D127) et panneau 16:9 (Métropole, écran de chargement) ; plus une image fixe par spot (affiche).
+Canevas à part « Fondation — Pubs in-game » : https://claude.ai/artifact/4128559tEB3ryUov837nAf (brique Spot.dc.html réutilisable,
+lecteur, planche des affiches) ; copie : maquettes/pubs/project/. La pub de carburant dit « Le Plein » et non « Total » (Q-PUB1).
+Raison : faire sentir l'univers (Empire, compagnies, BlackMarket) sans écran de plus, avec un contenu prêt à reprendre dans le code.
+
+**D407 · 05/12/2026 · Pubs v2 : images, personnages et culte impérial fanatique** (suite de D406, demande de Jonathan). 17 spots au lieu de 14.
+Le côté impérial devient un **culte** à la Warhammer (référence seulement, rien n'en est repris) : bandeau de litanies en lettres gothiques
+(« Ave Preda ✠ Pureté ✠ Obéissance ✠ Sacrifice »), sceaux de pureté en cire avec rubans, braises, rayons dorés, l'**Impératrice en icône
+sacrée** (masque d'or sans visage, couronne à pointes, auréole, sceptre, crâne en pendentif). Trois spots impériaux ajoutés : **Saint-Office
+de la Vigilance** (« Le doute est une porte », dénonciation contre indulgence), **Légions de Preda** (« Chaque famille doit un martyr »),
+**Ordre des Bénédicteurs de machines** (« Votre foreuse tousse ? Elle manque de foi »). Le spot des Résistants montre l'icône de
+l'Impératrice barrée à la bombe rouge, puis le tampon « CENSURÉ ✠ AVE PREDA ».
+Images : photos provisoires déjà libres de droits du projet (Capitale, Métropole, base, foreuse, volcan, mucus, Tiki Bar, ROBX, Buggy, cargo,
+labo) et portraits provisoires de l'équipage **utilisés comme figurants** sous d'autres noms (Inquisitrice Vell, Légionnaire Dobrak,
+Sœur-Ouvrière Maëva, Kaz, « Personne »). L'Impératrice, le Purificateur et la poupée maudite sont dessinés en code. Tout est provisoire :
+images définitives à produire par Jonathan (IMAGES-A-PRODUIRE.md, section « Pubs in-game »).
+

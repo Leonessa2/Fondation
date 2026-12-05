@@ -194,6 +194,22 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
     };
   }
 
+  // Le Chantier raccourcit les améliorations de toute la base (D546).
+  if (id === 'chantier') {
+    const r = catalogue.batiments.regles;
+    const n = Math.min(r.chantier_reduction_max, fiche.niveau * r.chantier_reduction_par_niveau) * 100;
+    return {
+      ...commun,
+      statut: 'ok',
+      texte: remplir(c.autre_etat, { n: fiche.niveau, mw: mw(fiche.consommation_mw) }),
+      chiffre: nombre(fiche.consommation_mw, fiche.consommation_mw % 1 === 0 ? 0 : 1),
+      unite: 'MW',
+      usage: null,
+      libelleUsage: c.consommation,
+      pied: remplir(t.stockage.chantier, { n: nombre(n) }),
+    };
+  }
+
   // Bâtiments dont le rôle arrive avec les prochains jalons (carte, flottes, craft, combat).
   return {
     ...commun,

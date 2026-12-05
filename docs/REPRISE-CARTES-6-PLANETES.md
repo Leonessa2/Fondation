@@ -54,7 +54,7 @@ cartes_concepts/v3/tuiles/<planète>_k42_<saison>_0.zip ; adresses : outils/cart
 atelier/up_<p>.txt`, `PLANET=<p> python3 build7.py`, `python3 canevas6.py <canvas.json en ligne> <sortie> <p>`, publish_files (mode patch,
 la planche + canvas.json), puis `python3 pc_atelier.py <p>` pour la copie sur le PC.
 **À vérifier à l'écran par Jonathan** : les six planches (saisons, marée, départs, zoom K42), PC et mobile.
-**Reste** : paquets cartes-jeu/ des six planètes avec `export_jeu.py` (D221, format Teide / Aliare / Celean) ; tuiles K42 avec marée (×6, ~1 h 30 chacune, utiles seulement si l'atelier les montre encore).
+**Fait le 05/12 (D275)** : paquets cartes-jeu/ des six planètes (export_jeu.py puis ajout_lignes.py). **Reste** : validation des lignes par Jonathan ; tuiles K42 avec marée (×6, ~1 h 30 chacune, utiles seulement si l'atelier les montre encore).
 
 ## Le 04/12/2026 (16 h 55) — lignes planétaires (D222), par la conversation Cartes v3
 Les lignes des six planètes sont tracées (maquettes/cartes_concepts/v3/lignes_<planète>_sanscroisement.jpg et .json ; outil

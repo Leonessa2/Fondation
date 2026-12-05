@@ -76,7 +76,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [x] Cartes v3 : Jademe (planète verte, prairies et oasis) et Naesepe (soufre et acide), aperçus complets
 - [x] Cartes v3 : Méride (magma), Thalys (cristaux), Veyra (sel / crépuscule / nuit), Ossane (lune grise), aperçus complets
 - [x] Cartes v3 des six planètes : tuiles K42 (sans marée) et planches d'atelier publiées (D274)
-- [ ] Cartes v3 des six planètes : paquets cartes-jeu/ (export_jeu.py, D221)
+- [x] Cartes v3 des six planètes : paquets cartes-jeu/ (D275 ; lignes en proposition)
 - [ ] Cartes v3 des six planètes : tuiles K42 avec marée (si encore utiles)
 - [~] Celean v3 : aperçu complet fait (D214, D217) ; tuiles K42 et planche d'atelier publiées et validées le 03/12 (D219)
 - [~] Aliare v3 : nouvelle planète (graine 4112) et aperçu complet faits (D215, D216) ; tuiles K42 et planche d'atelier publiées et validées le 03/12 (D219)
@@ -98,6 +98,9 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [x] Vue Espace : secteur Hélia à 3 systèmes (Orvande, Kessir), 6 nouvelles planètes, portes de saut (v3.58, D145, 03/12)
 - [x] Page de la Centrale dans la vue Composant, MW, Entrepôt au poids, améliorer + recharge, base neuve au niveau 0 (D140, v3.53 publiée le 03/12 à 10 h 49)
 - [x] Améliorer / rétrograder dans l’écran de bord, réglages épurés, en-tête fixe des compagnies, écran brouillé + pubs en vue Composant (D139, v3.52, publiée le 02/12)
+- [x] Pubs in-game : 14 spots animés (impériaux, compagnies, piratés), carré et 16:9, canevas à part (D406, 05/12)
+- [x] Pubs v2 : images, personnages, culte impérial fanatique, 17 spots (D407, 05/12)
+- [ ] Pubs in-game dans la maquette principale (écran de bord) puis dans le code
 - [x] Vue Composant mobile (MobileGestion) remise à jour : mêmes bâtiments, recharges, Centrale mobile (D140, v3.53 publiée le 03/12)
 - [x] Minimap / visiophone / suivi sur mobile (écran de bord mobile sans minimap, v3.60, D147)
 - [ ] Com rapide des équipiers sur mobile (avec la minimap mobile)

@@ -21,6 +21,7 @@ pub mod donnees;
 pub mod energie;
 pub mod etat;
 pub mod flottes;
+pub mod stockage;
 pub mod temps;
 pub mod trajets;
 pub mod types;

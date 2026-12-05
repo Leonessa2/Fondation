@@ -5,4 +5,8 @@ import type { RoleBatiment } from "./RoleBatiment";
 /**
  * La fiche d'un bâtiment (BIBLE §5.4.2).
  */
-export type FicheBatiment = { id: IdBatiment, famille: string, role: RoleBatiment, c0_mw: number, base_tx: number, recharge: number, };
+export type FicheBatiment = { id: IdBatiment, famille: string, role: RoleBatiment, c0_mw: number, base_tx: number, recharge: number, 
+/**
+ * Stockage au niveau 0 (D546) ; 0 = aucun.
+ */
+stockage_kg: number, };

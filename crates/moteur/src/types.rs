@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 /// Les 14 bâtiments communs d'une base (BIBLE §5.4.2).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, TS)]
 #[ts(export)]
 #[serde(rename_all = "snake_case")]
 pub enum IdBatiment {
@@ -18,7 +18,8 @@ pub enum IdBatiment {
     Raffinerie,
     Fonderie,
     Faconneuse,
-    Atelier,
+    /// L'ancien Atelier (D546).
+    Chantier,
     Fusionneur,
     Recycleur,
     Perimetre,
@@ -36,11 +37,52 @@ impl IdBatiment {
         IdBatiment::Raffinerie,
         IdBatiment::Fonderie,
         IdBatiment::Faconneuse,
-        IdBatiment::Atelier,
+        IdBatiment::Chantier,
         IdBatiment::Fusionneur,
         IdBatiment::Recycleur,
         IdBatiment::Perimetre,
     ];
+}
+
+/// Lecture d'un nom de bâtiment : « atelier » est l'ancien nom du Chantier (D546).
+impl<'de> Deserialize<'de> for IdBatiment {
+    fn deserialize<D: serde::Deserializer<'de>>(lecteur: D) -> Result<IdBatiment, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "snake_case")]
+        enum Lu {
+            Commandement,
+            Centrale,
+            TourDrones,
+            Entrepot,
+            Quai,
+            Spatioport,
+            Foreuse,
+            Raffinerie,
+            Fonderie,
+            Faconneuse,
+            #[serde(alias = "atelier")]
+            Chantier,
+            Fusionneur,
+            Recycleur,
+            Perimetre,
+        }
+        Ok(match Lu::deserialize(lecteur)? {
+            Lu::Commandement => IdBatiment::Commandement,
+            Lu::Centrale => IdBatiment::Centrale,
+            Lu::TourDrones => IdBatiment::TourDrones,
+            Lu::Entrepot => IdBatiment::Entrepot,
+            Lu::Quai => IdBatiment::Quai,
+            Lu::Spatioport => IdBatiment::Spatioport,
+            Lu::Foreuse => IdBatiment::Foreuse,
+            Lu::Raffinerie => IdBatiment::Raffinerie,
+            Lu::Fonderie => IdBatiment::Fonderie,
+            Lu::Faconneuse => IdBatiment::Faconneuse,
+            Lu::Chantier => IdBatiment::Chantier,
+            Lu::Fusionneur => IdBatiment::Fusionneur,
+            Lu::Recycleur => IdBatiment::Recycleur,
+            Lu::Perimetre => IdBatiment::Perimetre,
+        })
+    }
 }
 
 /// Les combustibles de la Centrale (BIBLE §8.7).

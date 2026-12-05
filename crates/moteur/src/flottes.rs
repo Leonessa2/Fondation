@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Deserializer, Serialize};
 use ts_rs::TS;
 
+use crate::actions::Refus;
 use crate::donnees::{Domaine, Donnees, Point};
 use crate::etat::{EtatBase, TUTO_LIBRE};
 use crate::trajets::{self, Chemin};
@@ -36,7 +37,8 @@ impl Trajet {
     }
 }
 
-/// Un véhicule : une carcasse, sa soute, et les équipements qu'on y a montés (D545).
+/// Un véhicule : une carcasse, sa soute, et les équipements qu'on y a montés (D545). Chaque
+/// équipement a son stockage, où l'on range ce qui le fait marcher (D546).
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[ts(export)]
 pub struct Vaisseau {
@@ -44,6 +46,17 @@ pub struct Vaisseau {
     pub equipements: Vec<String>,
     /// Dégâts reçus. PROVISOIRE : rien n'en inflige tant qu'il n'y a pas de combats.
     pub degats_pct: f64,
+    /// Équipement → objet → quantité.
+    pub contenus: BTreeMap<String, BTreeMap<String, f64>>,
+}
+
+/// Ce que fournit le contenu des équipements d'un véhicule.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Apports {
+    pub cpu: u32,
+    pub mw: f64,
+    pub portance_kg: f64,
+    pub puissance: f64,
 }
 
 /// Les bases d'avant D545 n'enregistraient que le nom du véhicule : il est alors complet.
@@ -57,25 +70,22 @@ impl<'de> Deserialize<'de> for Vaisseau {
                 modele: String,
                 equipements: Vec<String>,
                 degats_pct: f64,
+                #[serde(default)]
+                contenus: BTreeMap<String, BTreeMap<String, f64>>,
             },
         }
         Ok(match Lu::deserialize(lecteur)? {
-            Lu::Nom(modele) => {
-                let requis = crate::donnees::donnees().flottes.equipements.iter();
-                Vaisseau {
-                    modele,
-                    equipements: requis.filter(|e| e.requis).map(|e| e.id.clone()).collect(),
-                    degats_pct: 0.0,
-                }
-            }
+            Lu::Nom(modele) => Vaisseau::d_usine(crate::donnees::donnees(), &modele),
             Lu::Vaisseau {
                 modele,
                 equipements,
                 degats_pct,
+                contenus,
             } => Vaisseau {
                 modele,
                 equipements,
                 degats_pct,
+                contenus,
             },
         })
     }
@@ -88,15 +98,129 @@ impl Vaisseau {
             modele: modele.to_string(),
             equipements: Vec::new(),
             degats_pct: 0.0,
+            contenus: BTreeMap::new(),
         }
     }
 
-    /// Vrai si rien d'indispensable ne manque : il peut partir.
+    /// Un véhicule complet, avec le contenu d'usine de ses équipements.
+    pub fn d_usine(d: &Donnees, modele: &str) -> Vaisseau {
+        let mut v = Vaisseau::carcasse(modele);
+        for e in d.flottes.equipements.iter().filter(|e| e.requis) {
+            v.equipements.push(e.id.clone());
+            v.contenus.insert(e.id.clone(), e.origine.clone());
+        }
+        v
+    }
+
+    /// Vrai si aucun équipement indispensable ne manque.
     pub fn complet(&self, d: &Donnees) -> bool {
         d.flottes
             .equipements
             .iter()
             .all(|e| !e.requis || self.equipements.contains(&e.id))
+    }
+
+    /// Poids de ce que contient un équipement.
+    pub fn contenu_kg(&self, d: &Donnees, equipement: &str) -> f64 {
+        self.contenus
+            .get(equipement)
+            .map_or(0.0, |c| c.iter().map(|(o, q)| q * d.poids_kg(o)).sum())
+    }
+
+    /// Ce que fournit le contenu de ses équipements.
+    pub fn apports(&self, d: &Donnees) -> Apports {
+        let mut total = Apports::default();
+        for (objet, quantite) in self
+            .equipements
+            .iter()
+            .filter_map(|e| self.contenus.get(e))
+            .flatten()
+        {
+            if let Some(a) = d.flottes.apport(objet) {
+                total.cpu += a.cpu * quantite.round() as u32;
+                total.mw += a.mw * quantite;
+                total.portance_kg += a.portance_kg * quantite;
+                total.puissance += a.puissance * quantite;
+            }
+        }
+        total
+    }
+
+    /// CPU et MW pris par ses équipements.
+    pub fn besoins(&self, d: &Donnees) -> (u32, f64) {
+        let fiches = || {
+            self.equipements
+                .iter()
+                .filter_map(|e| d.flottes.equipement(e))
+        };
+        (fiches().map(|e| e.cpu).sum(), fiches().map(|e| e.mw).sum())
+    }
+
+    /// Masse du véhicule : carcasse, équipements et ce qu'ils contiennent (sans la soute).
+    pub fn masse_kg(&self, d: &Donnees) -> f64 {
+        let equipements: f64 = self.equipements.iter().map(|e| d.poids_kg(e)).sum();
+        let contenus: f64 = self.contenus.keys().map(|e| self.contenu_kg(d, e)).sum();
+        d.poids_kg(&self.modele) + equipements + contenus
+    }
+
+    /// Dit pourquoi le véhicule ne peut pas partir (rien : il peut).
+    pub fn fonctionne(&self, d: &Donnees) -> Result<(), Refus> {
+        if !self.complet(d) {
+            return Err(Refus::VehiculeIncomplet);
+        }
+        let (cpu, mw) = self.besoins(d);
+        let apports = self.apports(d);
+        if apports.mw + 1e-9 < mw {
+            return Err(Refus::EnergieInsuffisante);
+        }
+        if apports.cpu < cpu {
+            return Err(Refus::CpuInsuffisant);
+        }
+        Ok(())
+    }
+
+    /// Range un objet dans le premier équipement monté qui l'accepte et a la place.
+    pub fn ranger(&mut self, d: &Donnees, objet: &str) -> Result<(), Refus> {
+        let poids = d.poids_kg(objet);
+        let mut accepte = false;
+        for id in self.equipements.clone() {
+            let Some(fiche) = d.flottes.equipement(&id) else {
+                continue;
+            };
+            if !fiche.accepte.iter().any(|a| a == objet) {
+                continue;
+            }
+            accepte = true;
+            if self.contenu_kg(d, &id) + poids <= fiche.stockage_kg + 1e-9 {
+                let contenu = self.contenus.entry(id).or_default();
+                *contenu.entry(objet.to_string()).or_insert(0.0) += 1.0;
+                return Ok(());
+            }
+        }
+        Err(if accepte {
+            Refus::StockagePlein
+        } else {
+            Refus::DemandeInvalide
+        })
+    }
+
+    /// Retire une unité d'un objet du stockage d'un équipement.
+    pub fn sortir(&mut self, equipement: &str, objet: &str) -> Result<(), Refus> {
+        let contenu = self
+            .contenus
+            .get_mut(equipement)
+            .ok_or(Refus::ObjetAbsent)?;
+        let quantite = contenu.get_mut(objet).ok_or(Refus::ObjetAbsent)?;
+        *quantite -= 1.0;
+        if *quantite <= 1e-9 {
+            contenu.remove(objet);
+        }
+        Ok(())
+    }
+
+    /// Vide le stockage d'un équipement.
+    pub fn vider(&mut self, equipement: &str) -> BTreeMap<String, f64> {
+        self.contenus.remove(equipement).unwrap_or_default()
     }
 
     fn vitesse_kmh(&self, d: &Donnees) -> f64 {
@@ -169,9 +293,33 @@ impl Flotte {
         objets + mission.map_or(0.0, |m| m.poids_kg)
     }
 
+    /// Masse de la flotte, soute comprise.
+    pub fn masse_kg(&self, d: &Donnees) -> f64 {
+        self.vaisseaux.iter().map(|v| v.masse_kg(d)).sum::<f64>() + self.soute_kg(d)
+    }
+
+    /// Ce que ses turbines soulèvent (D546).
+    pub fn portance_kg(&self, d: &Donnees) -> f64 {
+        self.vaisseaux
+            .iter()
+            .map(|v| v.apports(d).portance_kg)
+            .sum()
+    }
+
+    /// Dit pourquoi la flotte ne peut pas partir (rien : elle peut).
+    pub fn depart_possible(&self, d: &Donnees) -> Result<(), Refus> {
+        for v in &self.vaisseaux {
+            v.fonctionne(d)?;
+        }
+        if self.masse_kg(d) > self.portance_kg(d) + 1e-6 {
+            return Err(Refus::TropLourd);
+        }
+        Ok(())
+    }
+
     /// Vrai si tous ses véhicules peuvent partir.
     pub fn prete(&self, d: &Donnees) -> bool {
-        self.vaisseaux.iter().all(|v| v.complet(d))
+        self.depart_possible(d).is_ok()
     }
 
     /// Vitesse sur terrain normal (unités par seconde) : celle du plus lent. Ceux qui voyagent en

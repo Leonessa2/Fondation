@@ -14,6 +14,7 @@
   import type { VueBase } from '../../types/VueBase';
   import Cases from './Cases.svelte';
   import Chargement from './Chargement.svelte';
+  import Stockage from './Stockage.svelte';
   import Defense from './Defense.svelte';
   import Hangar from './Hangar.svelte';
   import Inventaire from './Inventaire.svelte';
@@ -47,6 +48,9 @@
 </script>
 
 <div class="debut">
+  {#if ['commandement', 'foreuse', 'perimetre', 'raffinerie'].includes(batiment) && vue.batiments.find((b) => b.id === batiment)?.connecte && etape >= TUTO.POSER_ROBOTS}
+    <Stockage {vue} {batiment} />
+  {/if}
   {#if batiment === 'commandement'}
     {#if etape === TUTO.TRANSFERER_IA}
       <p class="etat"><span class="point"></span>{t.hexatag.inserer}</p>

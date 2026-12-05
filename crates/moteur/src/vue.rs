@@ -11,6 +11,7 @@ use crate::actions::{self, Cout, Refus};
 use crate::bilan::{self, Bilan};
 use crate::donnees::{donnees, Donnees};
 use crate::etat::EtatBase;
+use crate::stockage::{self, Stockage};
 use crate::temps;
 use crate::types::IdBatiment;
 
@@ -42,6 +43,10 @@ pub struct VueBatiment {
     pub refus: Option<Refus>,
     /// Faux tant que le bâtiment n'est pas reconnecté (prise en main, D524) : l'interface le cache.
     pub connecte: bool,
+    /// Son stockage (D546) ; absent pour le Quai et le Spatioport.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub stockage: Option<Stockage>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -151,6 +156,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
                 amelioration,
                 refus,
                 connecte: etat.connecte(fiche.id),
+                stockage: stockage::stockage(d, &etat, fiche.id),
             }
         })
         .collect();

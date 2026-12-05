@@ -107,8 +107,8 @@ Numéros en vigueur : le Spatioport vient maintenant **après** la carte.
 | 21 à 23 | lit l'annonce, ouvre la vue Planète, découvre la carte | E17M1 à E20M11 |
 | 24 | quitte la carte, active le Spatioport | E21 |
 | 25 | clique sur la carcasse du Buggy au Spatioport, ouvre FLOTTE 1, forme la flotte | E22M1 à M4 |
-| 26 | découvre la vue du Buggy, va au Quai, charge le générateur et la propulsion dans sa soute | E22M5 à M9 |
-| 27 | revient au Buggy, installe les deux pièces | E22M10, M11 |
+| 26 | découvre la vue du Buggy et le stockage de ses équipements, va au Quai, charge le générateur, la turbine, deux cellules d'énergie et un moteur Z8 | E22M5 à M9 |
+| 27 | revient au Buggy, installe les équipements puis range les cellules et le moteur ; découvre la masse | E22M10 à E23M1E |
 | 28, 29 | découvre les chiffres du véhicule, les trajets et la marée, envoie le Buggy | E23, E24 |
 | 30, 31 | charge les caisses, part vers Port-Sélène | E25, E26 |
 | 32 à 34 | une horde barre la route : s'arrête, la contourne | E27 à E29 |

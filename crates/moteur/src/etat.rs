@@ -14,7 +14,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Mode, Outil};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 5;
+pub const VERSION_ETAT: u32 = 6;
 
 /// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
 pub const EPSILON: f64 = 1e-9;
@@ -383,7 +383,55 @@ impl EtatBase {
             // Deux étapes de plus pour remonter le Buggy (D545).
             self.tutoriel += 2;
         }
+        if self.version < 6 {
+            self.equiper_d546(donnees());
+        }
         self.version = VERSION_ETAT;
+    }
+
+    /// D546 : la propulsion devient la turbine, et les équipements ont un contenu.
+    fn equiper_d546(&mut self, d: &Donnees) {
+        let ancien = "veh_propulsion";
+        let nouveau = "veh_turbine";
+        let renommer = |stock: &mut BTreeMap<String, f64>| {
+            if let Some(q) = stock.remove(ancien) {
+                *stock.entry(nouveau.to_string()).or_insert(0.0) += q;
+            }
+        };
+        renommer(&mut self.entrepot);
+        let mut vaisseaux: Vec<&mut Vaisseau> = self.hangar.iter_mut().collect();
+        for flotte in &mut self.flottes {
+            renommer(&mut flotte.soute);
+            vaisseaux.extend(flotte.vaisseaux.iter_mut());
+        }
+        for v in vaisseaux {
+            for e in &mut v.equipements {
+                if e == ancien {
+                    *e = nouveau.to_string();
+                }
+            }
+            if !v.contenus.is_empty() {
+                continue;
+            }
+            let complet = v.complet(d);
+            let fiche = d.flottes.vaisseau(&v.modele);
+            for e in v.equipements.clone() {
+                let contenu = if complet {
+                    d.flottes.equipement(&e).map(|f| f.origine.clone())
+                } else {
+                    fiche.and_then(|f| f.trouve_contenu.get(&e).cloned())
+                };
+                if let Some(contenu) = contenu {
+                    v.contenus.insert(e, contenu);
+                }
+            }
+        }
+        // En train de remonter le Buggy : il lui faut aussi ses cellules et son moteur.
+        if (TUTO_FORMER_FLOTTE..=TUTO_MONTER).contains(&self.tutoriel) {
+            for (objet, quantite) in [("cellule_energie", 2.0), ("moteur_z8", 1.0)] {
+                self.ajouter(objet, quantite);
+            }
+        }
     }
 
     /// L'IA du joueur s'installe au Commandement et devient l'Opérateur de la base.
@@ -554,8 +602,10 @@ impl EtatBase {
 
     /// Poids total de l'Entrepôt, en kg.
     pub fn poids_entrepot_kg(&self, d: &Donnees) -> f64 {
+        // Ce qui est déjà chargé dans une machine ne prend pas de place à l'Entrepôt (D546).
         self.entrepot
             .iter()
+            .filter(|(objet, _)| d.objet(objet).is_none_or(|o| o.categorie != "machine"))
             .map(|(objet, quantite)| quantite * d.poids_kg(objet))
             .sum()
     }

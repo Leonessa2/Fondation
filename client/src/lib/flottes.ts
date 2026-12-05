@@ -107,6 +107,69 @@ export function manquants(v: Vaisseau): string[] {
   return jeu.catalogue!.flottes.equipement.filter((e) => e.requis && !v.equipements.includes(e.id)).map((e) => e.id);
 }
 
+function poidsKg(objet: string): number {
+  return fiche(objet)?.poids_kg ?? 0;
+}
+
+/** Poids de ce que contient un équipement (D546). */
+export function contenuKg(v: Vaisseau, equipement: string): number {
+  return Object.entries(v.contenus[equipement] ?? {}).reduce((t, [o, q]) => t + (q ?? 0) * poidsKg(o), 0);
+}
+
+/** Ce que fournit le contenu d'un équipement (ou de tous). */
+export function apports(v: Vaisseau, equipement?: string) {
+  const total = { cpu: 0, mw: 0, portance: 0, puissance: 0 };
+  for (const e of v.equipements) {
+    if (equipement !== undefined && e !== equipement) continue;
+    for (const [objet, q] of Object.entries(v.contenus[e] ?? {})) {
+      const a = jeu.catalogue!.flottes.apport.find((x) => x.objet === objet);
+      if (!a) continue;
+      total.cpu += a.cpu * (q ?? 0);
+      total.mw += a.mw * (q ?? 0);
+      total.portance += a.portance_kg * (q ?? 0);
+      total.puissance += a.puissance * (q ?? 0);
+    }
+  }
+  return total;
+}
+
+/** Masse d'un véhicule : carcasse, équipements et leur contenu, sans la soute. */
+export function masseVehicule(v: Vaisseau): number {
+  return (
+    poidsKg(v.modele) +
+    v.equipements.reduce((t, e) => t + poidsKg(e) + contenuKg(v, e), 0)
+  );
+}
+
+/** Masse de la flotte (soute comprise) et ce que ses turbines soulèvent. */
+export function masseFlotte(flotte: Flotte): { masse: number; portance: number } {
+  return {
+    masse: flotte.vaisseaux.reduce((t, v) => t + masseVehicule(v), 0) + soute(flotte),
+    portance: flotte.vaisseaux.reduce((t, v) => t + apports(v).portance, 0),
+  };
+}
+
+/** L'équipement monté où cet objet irait (aucun : il ne s'y range pas, ou plus de place). */
+export function rangementDe(v: Vaisseau, objet: string): string | null {
+  for (const e of v.equipements) {
+    const f = ficheEquipement(e);
+    if (f?.accepte.includes(objet) && contenuKg(v, e) + poidsKg(objet) <= f.stockage_kg + 1e-9) return e;
+  }
+  return null;
+}
+
+/** Pourquoi la flotte ne peut pas partir (la même règle que dans le moteur) ; null : elle peut. */
+export function refusDepart(flotte: Flotte): string | null {
+  for (const v of flotte.vaisseaux) {
+    if (manquants(v).length > 0) return 'vehicule_incomplet';
+    const c = caracteristiques(v);
+    if (c.mwFourni + 1e-9 < c.mw) return 'energie_insuffisante';
+    if (c.cpuFourni < c.cpu) return 'cpu_insuffisant';
+  }
+  const { masse, portance } = masseFlotte(flotte);
+  return masse > portance + 1e-6 ? 'trop_lourd' : null;
+}
+
 /** Les chiffres d'un véhicule : la somme de ses équipements, et sa soute pour un niveau (D545). */
 export function caracteristiques(v: Vaisseau) {
   const modele = ficheVaisseau(v.modele);
@@ -124,14 +187,16 @@ export function caracteristiques(v: Vaisseau) {
   for (const e of v.equipements.map(ficheEquipement)) {
     if (!e) continue;
     total.niveau += e.niveau;
-    total.puissance += e.puissance;
     total.blindage += e.blindage;
     total.vitesse += e.vitesse_kmh;
     total.mw += e.mw;
-    total.mwFourni += e.mw_fourni;
     total.cpu += e.cpu;
-    total.cpuFourni += e.cpu_fourni;
   }
+  // Ce que fournissent les objets rangés dans les équipements (D546).
+  const a = apports(v);
+  total.puissance = a.puissance;
+  total.mwFourni = a.mw;
+  total.cpuFourni = a.cpu;
   // La soute compte : elle est toujours là.
   const requis = jeu.catalogue!.flottes.equipement.filter((e) => e.requis).length + 1;
   total.capacite = ((requis - manquants(v).length) / requis) * 100;

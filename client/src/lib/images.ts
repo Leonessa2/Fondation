@@ -58,7 +58,7 @@ export const BANNIERES: Partial<Record<IdBatiment, string>> = {
   raffinerie: banRaffinerie,
   fonderie: banFonderie,
   faconneuse: banFaconneuse,
-  atelier: banAtelier,
+  chantier: banAtelier,
   perimetre: banPerimetre,
   fusionneur: banFusionneur,
   recycleur: banRecycleur,
@@ -91,7 +91,7 @@ const PHOTOS_OBJETS: Record<string, string> = {
   buggy: vehBuggy,
   veh_poste: vehPoste,
   veh_generateur: vehGenerateur,
-  veh_propulsion: vehPropulsion,
+  veh_turbine: vehPropulsion,
 };
 export function photoObjet(objet: string): string | undefined {
   return PHOTOS_OBJETS[objet.replace(/_\d$/, '')];

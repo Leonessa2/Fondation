@@ -16,7 +16,7 @@
     type Point,
   } from '../../lib/carte';
   import { CHEMIN_RESUME, cheminVille } from '../../lib/ecrans';
-  import { destination, estA, flottesFormees, kilometres, manquants, nomFlotte, nomLieu, placeDe } from '../../lib/flottes';
+  import { destination, estA, flottesFormees, kilometres, nomFlotte, refusDepart, nomLieu, placeDe } from '../../lib/flottes';
   import { nombre, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
@@ -34,6 +34,7 @@
   let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.planete;
+  const refusTextes: Record<string, string> = textes.jeu.refus;
   const tf = textes.jeu.flotte;
   const missions: Record<string, { titre: string; texte: string }> = textes.jeu.missions;
   const couches: Record<Couche, string> = t.couches;
@@ -644,7 +645,8 @@
           {remplir(tf.envoyer, { nom: nomFlotte(vue, menee.numero) })}
         </button>
       {:else if menee && demande}
-        <span class="flotte">{menee.flotte.vaisseaux.some((v) => manquants(v).length > 0) ? tf.attente : tf.inaccessible}</span>
+        {@const refus = refusDepart(menee.flotte)}
+        <span class="flotte">{refus ? refusTextes[refus] : tf.inaccessible}</span>
       {/if}
       {#if guide && !(etape === TUTO.ACHETER_CARBURANT && fiche.id === 'port_selene')}
         <!-- Pendant la prise en main, les portes s'ouvrent quand l'IA y envoie le joueur. -->

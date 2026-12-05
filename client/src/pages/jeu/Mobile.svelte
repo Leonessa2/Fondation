@@ -20,6 +20,7 @@
   import Cases from './Cases.svelte';
   import Centrale from './Centrale.svelte';
   import Chargement from './Chargement.svelte';
+  import Stockage from './Stockage.svelte';
   import ActionDebut from './ActionDebut.svelte';
   import Debut from './Debut.svelte';
   import Defense from './Defense.svelte';
@@ -169,6 +170,7 @@
               {#if p.id === 'centrale'}
                 <Centrale {vue} compact />
               {:else}
+                {#if p.id !== 'entrepot'}<Stockage {vue} batiment={p.id} />{/if}
                 {#if p.id === 'commandement'}<Operateur {vue} />{/if}
                 <Cases {vue} batiment={p.id} />
                 {#if p.id === 'commandement'}<Maintenance {vue} />{/if}

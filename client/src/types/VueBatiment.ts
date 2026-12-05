@@ -2,6 +2,7 @@
 import type { Cout } from "./Cout";
 import type { IdBatiment } from "./IdBatiment";
 import type { Refus } from "./Refus";
+import type { Stockage } from "./Stockage";
 
 export type VueBatiment = { id: IdBatiment, famille: string, niveau: number, 
 /**
@@ -27,4 +28,8 @@ refus?: Refus,
 /**
  * Faux tant que le bâtiment n'est pas reconnecté (prise en main, D524) : l'interface le cache.
  */
-connecte: boolean, };
+connecte: boolean, 
+/**
+ * Son stockage (D546) ; absent pour le Quai et le Spatioport.
+ */
+stockage?: Stockage, };

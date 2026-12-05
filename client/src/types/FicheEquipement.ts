@@ -7,4 +7,8 @@ export type FicheEquipement = { id: string,
 /**
  * Sans lui, le véhicule ne part pas.
  */
-requis: boolean, niveau: number, cpu_fourni: number, cpu: number, mw_fourni: number, mw: number, vitesse_kmh: number, blindage: number, puissance: number, };
+requis: boolean, niveau: number, cpu: number, mw: number, vitesse_kmh: number, blindage: number, 
+/**
+ * Son stockage (D546) : ce qu'il accepte, et son contenu d'usine.
+ */
+stockage_kg: number, accepte: Array<string>, origine: { [key in string]: number }, };

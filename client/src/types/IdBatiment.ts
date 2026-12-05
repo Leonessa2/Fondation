@@ -3,4 +3,4 @@
 /**
  * Les 14 bâtiments communs d'une base (BIBLE §5.4.2).
  */
-export type IdBatiment = "commandement" | "centrale" | "tour_drones" | "entrepot" | "quai" | "spatioport" | "foreuse" | "raffinerie" | "fonderie" | "faconneuse" | "atelier" | "fusionneur" | "recycleur" | "perimetre";
+export type IdBatiment = "commandement" | "centrale" | "tour_drones" | "entrepot" | "quai" | "spatioport" | "foreuse" | "raffinerie" | "fonderie" | "faconneuse" | "chantier" | "fusionneur" | "recycleur" | "perimetre";

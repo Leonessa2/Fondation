@@ -15,7 +15,8 @@ rayon_horde_u = 45.0
 # Un véhicule est une carcasse (avec sa soute) où l'on monte des équipements (D545).
 # domaine = "terre" ou "air" : une flotte ne mélange pas les deux, sauf si les véhicules terrestres
 # tiennent dans les soutes des transporteurs aériens (transporte = nombre de véhicules embarqués).
-# trouve_avec = équipement encore monté sur la carcasse retrouvée ; pieces = ce qui attend à l'Entrepôt.
+# trouve_avec = équipements encore montés sur la carcasse retrouvée, et ce qu'ils contiennent ;
+# pieces = ce qui attend à l'Entrepôt (une ligne par unité).
 [[vaisseau]]
 id = "buggy"
 domaine = "terre"
@@ -23,42 +24,122 @@ soute_kg = 500.0
 blindage = 50.0
 transporte = 0
 trouve_avec = ["veh_poste"]
-pieces = ["veh_generateur", "veh_propulsion"]
+trouve_contenu = { veh_poste = { ia_bord = 1.0 } }
+pieces = ["veh_generateur", "veh_turbine", "cellule_energie", "cellule_energie", "moteur_z8"]
 
-# Les équipements. Le niveau d'un véhicule = la somme de ceux de ses équipements, soute comprise.
-# requis = sans lui, le véhicule ne part pas. vitesse_kmh : sur terrain normal (2,5 fois moins en montagne).
+# Les équipements (D545, D546). Le niveau d'un véhicule = la somme de ceux de ses équipements, soute
+# comprise. requis = sans lui, le véhicule ne part pas. Chacun a son stockage (stockage_kg) et n'y
+# accepte que ce qui lui est destiné ; c'est ce contenu qui fournit CPU, MW, portance et puissance
+# (voir [[apport]]). origine = son contenu d'usine (bases d'avant D546).
+# vitesse_kmh : sur terrain normal (2,5 fois moins en montagne).
 [[equipement]]
 id = "veh_poste"
 requis = true
 niveau = 1
-cpu_fourni = 6
 cpu = 0
-mw_fourni = 0.0
 mw = 1.2
 vitesse_kmh = 0.0
 blindage = 12.0
-puissance = 0.0
+stockage_kg = 100.0
+accepte = ["ia_bord", "androide_1", "androide_2", "androide_3", "androide_4", "androide_5"]
+origine = { ia_bord = 1.0 }
 
 [[equipement]]
 id = "veh_generateur"
 requis = true
 niveau = 1
-cpu_fourni = 0
 cpu = 2
-mw_fourni = 12.0
 mw = 0.0
 vitesse_kmh = 0.0
 blindage = 10.0
-puissance = 0.0
+stockage_kg = 100.0
+accepte = ["cellule_energie"]
+origine = { cellule_energie = 2.0 }
 
 [[equipement]]
-id = "veh_propulsion"
+id = "veh_turbine"
 requis = true
 niveau = 1
-cpu_fourni = 0
 cpu = 3
-mw_fourni = 0.0
 mw = 9.0
 vitesse_kmh = 131.0
 blindage = 6.0
+stockage_kg = 200.0
+accepte = ["moteur_z8"]
+origine = { moteur_z8 = 1.0 }
+
+[[equipement]]
+id = "veh_combat"
+requis = false
+niveau = 1
+cpu = 1
+mw = 2.0
+vitesse_kmh = 0.0
+blindage = 8.0
+stockage_kg = 300.0
+accepte = ["tourelle_0"]
+origine = {}
+
+# Ce que donne chaque objet rangé dans un équipement. PROVISOIRE (Q-K19).
+[[apport]]
+objet = "ia_bord"
+cpu = 6
+mw = 0.0
+portance_kg = 0.0
 puissance = 0.0
+
+[[apport]]
+objet = "androide_1"
+cpu = 2
+mw = 0.0
+portance_kg = 0.0
+puissance = 0.0
+
+[[apport]]
+objet = "androide_2"
+cpu = 4
+mw = 0.0
+portance_kg = 0.0
+puissance = 0.0
+
+[[apport]]
+objet = "androide_3"
+cpu = 6
+mw = 0.0
+portance_kg = 0.0
+puissance = 0.0
+
+[[apport]]
+objet = "androide_4"
+cpu = 9
+mw = 0.0
+portance_kg = 0.0
+puissance = 0.0
+
+[[apport]]
+objet = "androide_5"
+cpu = 12
+mw = 0.0
+portance_kg = 0.0
+puissance = 0.0
+
+[[apport]]
+objet = "cellule_energie"
+cpu = 0
+mw = 6.0
+portance_kg = 0.0
+puissance = 0.0
+
+[[apport]]
+objet = "moteur_z8"
+cpu = 0
+mw = 0.0
+portance_kg = 3000.0
+puissance = 0.0
+
+[[apport]]
+objet = "tourelle_0"
+cpu = 0
+mw = 0.0
+portance_kg = 0.0
+puissance = 15.0

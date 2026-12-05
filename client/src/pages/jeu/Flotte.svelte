@@ -6,17 +6,21 @@
   import { coordonnees } from '../../lib/carte';
   import { CHEMIN_PLANETE, CHEMIN_RESUME, cheminFlotte } from '../../lib/ecrans';
   import {
+    apports,
     avancee,
     caracteristiques,
+    contenuKg,
     destination,
     estA,
     ficheEquipement,
     ficheVaisseau,
     manquants,
+    masseFlotte,
     melangePossible,
     nomFlotte,
     nomLieu,
     placeDe,
+    rangementDe,
     soute,
     souteMax,
   } from '../../lib/flottes';
@@ -73,13 +77,27 @@
   const etat = $derived(vehicule && c ? Math.max(0, c.capacite - vehicule.degats_pct) : 0);
   const place = $derived(flotte ? (soute(flotte) / Math.max(1, souteMax(flotte))) * 100 : 0);
   const ratio = (a: number, b: number) => (b > 0 ? (a / b) * 100 : a > 0 ? 100 : 0);
+  const masse = $derived(flotte ? masseFlotte(flotte) : { masse: 0, portance: 0 });
 
   function monter(objet: string) {
-    void agir({ type: 'monter_equipement', flotte: numero, position: rang, objet }, remplir(tv.monte, { nom: nomObjet(objet) }));
+    const dans = vehicule && !ficheEquipement(objet) ? rangementDe(vehicule, objet) : null;
+    const message = dans
+      ? remplir(tv.range, { nom: nomObjet(objet), dans: nomObjet(dans) })
+      : remplir(tv.monte, { nom: nomObjet(objet) });
+    void agir({ type: 'monter_equipement', flotte: numero, position: rang, objet }, message);
   }
-  /** Vrai si cette pièce de la soute peut s'installer dans le véhicule ouvert. */
+  /** Vrai si cette pièce de la soute s'installe dans le véhicule ouvert : un équipement qu'il n'a
+   *  pas, ou ce qui se range dans l'un de ses équipements (D546). */
   function installable(objet: string): boolean {
-    return ficheEquipement(objet) !== undefined && vehicule !== null && !vehicule.equipements.includes(objet) && flotte?.trajet === null;
+    if (vehicule === null || flotte?.trajet !== null) return false;
+    if (ficheEquipement(objet)) return !vehicule.equipements.includes(objet);
+    return rangementDe(vehicule, objet) !== null;
+  }
+  function sortir(equipement: string, objet: string) {
+    void agir(
+      { type: 'retirer_contenu', flotte: numero, position: rang, equipement, objet },
+      remplir(tv.demonte, { nom: nomObjet(objet) }),
+    );
   }
 
   // --- La composition ----------------------------------------------------------------------------
@@ -205,6 +223,14 @@
           {@render jauge(tv.energie, `${nombre(c.mw, 1)} / ${mw(c.mwFourni)}`, ratio(c.mw, c.mwFourni))}
           {@render jauge(tv.taches, `${c.cpu} / ${c.cpuFourni}`, ratio(c.cpu, c.cpuFourni))}
           {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place)}
+          <div class:encadre={montre('vehicule:masse')}>
+            {@render jauge(
+              tv.masse,
+              `${poids(masse.masse)} / ${poids(masse.portance)}`,
+              ratio(masse.masse, masse.portance),
+              masse.masse > masse.portance ? '#ff6b6b' : '#43d1ff',
+            )}
+          </div>
         </div>
         <div class:encadre={montre('vehicule:etat')}>
           <h3>{tv.etat} <b class="global" class:bas={etat < 100}>{nombre(etat)} %</b></h3>
@@ -296,15 +322,38 @@
       {#each vehicule.equipements as id (id)}
         {@const e = ficheEquipement(id)}
         {#if e}
+          {@const a = apports(vehicule, id)}
+          {@const kg = contenuKg(vehicule, id)}
           <article>
             <span class="vue">{@render image(id, 40)}</span>
             <div class="nom"><b>{nomObjet(id)}</b><span>{tv.niveau} {e.niveau}</span></div>
             <div class="apports">
-              {#if e.mw_fourni > 0}<span class="ok">{remplir(tv.fournit, { v: mw(e.mw_fourni) })}</span>{/if}
-              {#if e.cpu_fourni > 0}<span class="ok">{remplir(tv.fournit, { v: `${e.cpu_fourni} CPU` })}</span>{/if}
+              {#if a.mw > 0}<span class="ok">{remplir(tv.fournit, { v: mw(a.mw) })}</span>{/if}
+              {#if a.cpu > 0}<span class="ok">{remplir(tv.fournit, { v: `${a.cpu} CPU` })}</span>{/if}
+              {#if a.portance > 0}<span class="ok">{remplir(tv.souleve, { v: poids(a.portance) })}</span>{/if}
+              {#if a.puissance > 0}<span class="ok">{remplir(tv.puissance_de, { v: nombre(a.puissance) })}</span>{/if}
               {#if e.vitesse_kmh > 0}<span class="ok">{remplir(t.kmh, { n: nombre(e.vitesse_kmh) })}</span>{/if}
               {#if e.mw > 0}<span>{remplir(tv.prend, { v: mw(e.mw) })}</span>{/if}
               {#if e.cpu > 0}<span>{remplir(tv.prend, { v: `${e.cpu} CPU` })}</span>{/if}
+            </div>
+            <!-- Son stockage : ce qui le fait marcher (D546). -->
+            <div class="stock" class:encadre={montre('vehicule:stockage') && id === 'veh_poste'}>
+              {@render jauge(tv.stockage, `${nombre(kg)} / ${poids(e.stockage_kg)}`, ratio(kg, e.stockage_kg))}
+              <div class="dedans">
+                {#each Object.entries(vehicule.contenus[id] ?? {}) as [objet, q] (objet)}
+                  <button
+                    class="tuile petite"
+                    disabled={!libre || flotte.trajet !== null || jeu.occupe}
+                    title={libre ? remplir(tv.sortir, { nom: nomObjet(objet) }) : nomObjet(objet)}
+                    onclick={() => sortir(id, objet)}
+                  >
+                    <span class="mini">{@render image(objet, 22)}</span>
+                    <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, q ?? 0)}</small></span>
+                  </button>
+                {:else}
+                  <span class="note">{remplir(tv.attend, { liste: e.accepte.slice(0, 2).map(nomObjet).join(', ').toLowerCase() })}</span>
+                {/each}
+              </div>
             </div>
             {#if libre && flotte.trajet === null}
               <button
@@ -692,6 +741,25 @@
   .etroit .apports,
   .etroit .contenu {
     padding-left: 10px;
+  }
+  .stock {
+    flex: 1 1 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 0;
+  }
+  .dedans {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tuile.petite {
+    min-height: 38px;
+  }
+  .tuile.petite .mini {
+    width: 36px;
+    height: 30px;
   }
   .contenu {
     flex: 1 1 200px;
