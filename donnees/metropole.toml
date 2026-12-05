@@ -6,7 +6,8 @@
 # Première version : achats et ventes immédiats (les délais de livraison viendront avec la carte, J3).
 
 # Les ventes partent par cargo (D524, D529) : la compagnie envoie un vaisseau, qui paie à son arrivée.
-# PROVISOIRE : tous ces chiffres. Les achats restent immédiats pour l'instant.
+# PROVISOIRE : tous ces chiffres. Les achats arrivent aussi par cargo (D553) : même délai qu'une vente, depuis la
+# Métropole favorite, un Quai occupé ; ils sont payés à la commande.
 [regles]
 # Taxe de l'Imperium sur toute vente (%).
 taxe_pct = 20
@@ -25,12 +26,16 @@ baisse_cours_pct = 5
 # prix de sa course. Les autres enseignes sont les mêmes partout pour l'instant.
 # La première vente de la prise en main se fait à la plus éloignée, la deuxième à la plus proche.
 # PROVISOIRE (Q-K12) : noms, cours, trajets et courses.
+# Contrat (D554, PROVISOIRE Q-K13) : un abonnement à l'acheteur, contrat_tx pour contrat_jours ; pendant ce temps
+# ses cargos ne font pas payer la course. La taxe de l'Imperium reste due.
 [[ville]]
 id = "port_selene"
 acheteur = "sellr"
 delai_s = 90
 delai_tutoriel_s = 30
 course_tx = 20
+contrat_tx = 150
+contrat_jours = 7
 
 [[ville]]
 id = "hautbourg"
@@ -38,6 +43,8 @@ acheteur = "orebay"
 delai_s = 300
 delai_tutoriel_s = 60
 course_tx = 25
+contrat_tx = 190
+contrat_jours = 7
 
 [[ville]]
 id = "val_nadir"
@@ -45,6 +52,8 @@ acheteur = "cashcaillou"
 delai_s = 480
 delai_tutoriel_s = 90
 course_tx = 30
+contrat_tx = 225
+contrat_jours = 7
 
 # Repair répare les dégâts généraux de la base (D531) : le joueur choisit combien de points,
 # à tx_par_point TX le point. PROVISOIRE (réglé pour que la première vente paie 74 points).
@@ -94,6 +103,12 @@ objet = "teidite"
 compagnie = "sellr"
 vente = 4.0
 
+# La ferraille du Recycleur (D552). PROVISOIRE (Q-K24).
+[[article]]
+objet = "ferraille"
+compagnie = "sellr"
+vente = 0.6
+
 # OreBay (Hautbourg) et CashCaillou (Val-Nadir) n'achètent que le minerai, un peu plus cher : il
 # faut bien payer le voyage.
 [[article]]
@@ -125,6 +140,154 @@ vente = 1.05
 objet = "cuprite"
 compagnie = "cashcaillou"
 vente = 1.8
+
+# Minerais raffinés et roches brutes (D549). PROVISOIRE (Q-K22) : une roche se rachète 35 % de ce
+# qu'elle rapporte une fois raffinée.
+
+[[article]]
+objet = "uranium"
+compagnie = "sellr"
+vente = 12
+
+[[article]]
+objet = "or"
+compagnie = "sellr"
+vente = 40
+
+[[article]]
+objet = "platine"
+compagnie = "sellr"
+vente = 50
+
+[[article]]
+objet = "aluminium"
+compagnie = "sellr"
+vente = 1.2
+
+[[article]]
+objet = "titane"
+compagnie = "sellr"
+vente = 3
+
+[[article]]
+objet = "lithium"
+compagnie = "sellr"
+vente = 4
+
+[[article]]
+objet = "terres_rares"
+compagnie = "sellr"
+vente = 6
+
+[[article]]
+objet = "diamants"
+compagnie = "sellr"
+vente = 80
+
+[[article]]
+objet = "hematite"
+compagnie = "sellr"
+vente = 0.23
+
+[[article]]
+objet = "chalcopyrite"
+compagnie = "sellr"
+vente = 0.25
+
+[[article]]
+objet = "charbon_brut"
+compagnie = "sellr"
+vente = 0.02
+
+[[article]]
+objet = "uraninite"
+compagnie = "sellr"
+vente = 0.42
+
+[[article]]
+objet = "minerai_aurifere"
+compagnie = "sellr"
+vente = 0.7
+
+[[article]]
+objet = "minerai_platinifere"
+compagnie = "sellr"
+vente = 0.88
+
+[[article]]
+objet = "bauxite"
+compagnie = "sellr"
+vente = 0.21
+
+[[article]]
+objet = "ilmenite"
+compagnie = "sellr"
+vente = 0.37
+
+[[article]]
+objet = "spodumene"
+compagnie = "sellr"
+vente = 0.42
+
+[[article]]
+objet = "monazite"
+compagnie = "sellr"
+vente = 0.63
+
+[[article]]
+objet = "kimberlite"
+compagnie = "sellr"
+vente = 1.12
+
+[[article]]
+objet = "sulfure_polymetallique"
+compagnie = "sellr"
+vente = 0.52
+
+[[article]]
+objet = "quartz_aurifere"
+compagnie = "sellr"
+vente = 0.4
+
+[[article]]
+objet = "pegmatite_complexe"
+compagnie = "sellr"
+vente = 0.31
+
+[[article]]
+objet = "roche_titanifere"
+compagnie = "sellr"
+vente = 0.32
+
+[[article]]
+objet = "roche_uranifere"
+compagnie = "sellr"
+vente = 0.35
+
+[[article]]
+objet = "polymetallique_argentifere"
+compagnie = "sellr"
+vente = 0.55
+
+[[article]]
+objet = "terres_rares_complexe"
+compagnie = "sellr"
+vente = 0.4
+
+[[article]]
+objet = "roche_carbonee"
+compagnie = "sellr"
+vente = 0.22
+
+[[article]]
+objet = "minerai_diamantifere"
+compagnie = "sellr"
+vente = 0.67
+
+[[article]]
+objet = "sulfure_aurifere"
+compagnie = "sellr"
+vente = 0.53
 
 # Total vend les combustibles.
 [[article]]

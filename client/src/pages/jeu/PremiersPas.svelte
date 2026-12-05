@@ -15,14 +15,37 @@
   const pas = $derived(premiersPas(vue));
   const prochain = $derived(pas.findIndex((etape) => !etape.fait));
   const faits = $derived(pas.filter((etape) => etape.fait).length);
+
+  // Repliable (D565) : replié, il ne garde que son titre et son compte, pour laisser la place à la page.
+  // Le choix est gardé sur cet appareil.
+  const CLE = 'fondation.premiers-pas.replie';
+  let replie = $state(lireReplie());
+  function lireReplie(): boolean {
+    try {
+      return localStorage.getItem(CLE) === '1';
+    } catch {
+      return false;
+    }
+  }
+  function basculerReplie() {
+    replie = !replie;
+    try {
+      localStorage.setItem(CLE, replie ? '1' : '0');
+    } catch {
+      // Stockage refusé : le choix vaut pour la session.
+    }
+  }
 </script>
 
-<section class="suivi">
-  <header>
+<section class="suivi" class:replie>
+  <button class="tete" aria-expanded={!replie} onclick={basculerReplie} title={replie ? t.deplier : t.replier}>
     <h3>{t.titre}</h3>
     <span class="compte">{faits} / {pas.length}</span>
-  </header>
-  {#if prochain < 0}
+    <span class="fleche"><Icone trace={replie ? SIGNES.bas : SIGNES.haut} taille={14} /></span>
+  </button>
+  {#if replie}
+    <!-- Replié : rien d'autre. -->
+  {:else if prochain < 0}
     <p class="note">{t.suite}</p>
   {:else}
     <ol>
@@ -51,10 +74,30 @@
     border: 1px solid rgba(120, 190, 255, 0.16);
     backdrop-filter: blur(12px);
   }
-  header {
+  .suivi.replie {
+    padding-bottom: 12px;
+  }
+  .tete {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .tete h3 {
+    flex: 1;
+  }
+  .fleche {
+    display: flex;
+    color: #8fb0d3;
+  }
+  .tete:hover .fleche {
+    color: #e8f3ff;
   }
   h3 {
     font-size: 12px;

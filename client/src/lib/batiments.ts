@@ -164,7 +164,7 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
       const recette = regles[id].recette.find((r) => r.id === choisie);
       quoi = recette ? nomObjet(recette.sortie) : c.sans_recette;
     } else if (id === 'recycleur') {
-      quoi = remplir(c.recycleur_marche, { nom: nomObjet(regles.recycleur.objet) });
+      quoi = remplir(c.recycleur_marche, { nom: nomObjet(regles.recycleur.objet).toLowerCase() });
     }
     const frein = machine.frein;
     const discret = frein === 'sans_recette' || frein === 'sans_robot';
@@ -182,7 +182,7 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
               : 'attention',
       texte:
         frein === null
-          ? `${quoi} · ${debit} ${unite.toLowerCase()}`
+          ? quoi
           : machine.debit_h > 0
             ? `${quoi} · ${freins[frein] ?? frein}`
             : (freins[frein] ?? frein),
@@ -190,7 +190,8 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
       unite,
       usage: machine.capacite_h > 0 ? (machine.debit_h / machine.capacite_h) * 100 : 0,
       libelleUsage: id === 'foreuse' ? c.extraction : c.utilisation,
-      pied: frein === null ? c.en_marche : (freins[frein] ?? frein),
+      // Sous le grand chiffre : ce qu'il mesure (l'état est déjà dans la phrase du statut, D548).
+      pied: id === 'foreuse' ? c.extraction : c.production,
     };
   }
 

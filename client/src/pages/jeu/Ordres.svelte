@@ -1,7 +1,7 @@
 <script lang="ts">
-  // Ce qu'une flotte arrêtée peut faire là où elle est : charger, livrer, décharger (D544). Les mêmes
-  // boutons sur la carte et sur la page de la flotte.
-  import { agir, jeu } from '../../lib/base.svelte';
+  // Ce qu'une flotte arrêtée peut faire là où elle est : charger, livrer, décharger (D544), prospecter
+  // un gisement (D555). Les mêmes boutons sur la carte et sur la page de la flotte.
+  import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { estA } from '../../lib/flottes';
   import { remplir } from '../../lib/format';
   import { pret, TUTO } from '../../lib/visio.svelte';
@@ -45,6 +45,15 @@
         libelle: t.decharger,
         succes: t.decharge,
         etape: TUTO.DECHARGER,
+      });
+    }
+    const gisement = jeu.catalogue!.carte.gisement.find((g) => estA(flotte, g.point));
+    if (gisement && !vue.etat.foreuse.gisements.includes(gisement.roche)) {
+      liste.push({
+        action: { type: 'prospecter', flotte: numero },
+        libelle: t.prospecter,
+        succes: remplir(t.prospecte, { roche: nomObjet(gisement.roche).toLowerCase() }),
+        etape: TUTO.LIBRE,
       });
     }
     // Pendant la prise en main, un ordre n'est proposé qu'au moment où l'IA le demande.

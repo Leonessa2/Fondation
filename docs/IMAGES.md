@@ -21,7 +21,7 @@ Règle : aucune image de Nyne, SpaceOrigin, OGame ou d'un autre jeu. Deux images
 | fond_station | Fond Flotte | Pixabay — 7801845 |
 | module_nav, module_soute | Modules du véhicule | Pixabay — 7839420, 3334826 |
 | nef_buggy, nef_cargo, nef_sentinelle, nef_mule, nef_ville | Vaisseaux | Pixabay — 7779682, 441708, 7722045, 5570682, 8741636 |
-| crew_graham, crew_charly, crew_okoro, crew_ilsa, crew_tess | Équipage, avatar | Pixabay — 9114421, 8131119, 8241803, 7946261, 8008949 |
+| crew_graham, crew_charly, crew_okoro, crew_ilsa, crew_tess | Équipage, avatar (copiés en `client/src/images/avatar_*.webp`, D550) | Pixabay — 9114421, 8131119, 8241803, 7946261, 8008949 |
 | wobx | Robot minier | Pixabay — 1615195 |
 | tikibar | Tiki Bar | Pixabay — 8397004 |
 | ban_* (15 bannières de bâtiments, vue Composant) | Bannières provisoires | Unsplash (licence Unsplash) — commandement 1676405034160-a389faf8331d · centrale 1671814616882-4fa3f38c3cb3 · quai 1593113616591-8baf0374ad42 · entrepôt 1652047567284-66229598070d · foreuse 1651672397008-01d088f4a9f6 · raffinerie 1566221857770-508d35ee6220 · fonderie 1697281679290-ad7be1b10682 · façonneuse 1764114902604-2b291087fe26 · assembleur 1647427060118-4911c9821b82 · atelier 1758387933125-5ac945b4e2cd · spatioport 1778034499048-2723ed47a30b · espionnage 1610457642191-05328cdf34ff · périmètre 1591394197887-b27e1ba3b2f9 · tourelles 1673026002361-64b5b15032ee · caserne 1677659143415-fed24d4e1fc8 (identifiants images.unsplash.com) |

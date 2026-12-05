@@ -48,7 +48,13 @@ pub struct Vaisseau {
     pub degats_pct: f64,
     /// Équipement → objet → quantité.
     pub contenus: BTreeMap<String, BTreeMap<String, f64>>,
+    /// Niveau de chaque emplacement amélioré (équipement, ou « soute ») ; absent : le niveau
+    /// d'usine. Le niveau reste à l'emplacement quand on démonte l'équipement (D547).
+    pub niveaux: BTreeMap<String, u32>,
 }
+
+/// L'emplacement de la soute, pour les niveaux.
+pub const SOUTE: &str = "soute";
 
 /// Ce que fournit le contenu des équipements d'un véhicule.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -72,6 +78,8 @@ impl<'de> Deserialize<'de> for Vaisseau {
                 degats_pct: f64,
                 #[serde(default)]
                 contenus: BTreeMap<String, BTreeMap<String, f64>>,
+                #[serde(default)]
+                niveaux: BTreeMap<String, u32>,
             },
         }
         Ok(match Lu::deserialize(lecteur)? {
@@ -81,11 +89,13 @@ impl<'de> Deserialize<'de> for Vaisseau {
                 equipements,
                 degats_pct,
                 contenus,
+                niveaux,
             } => Vaisseau {
                 modele,
                 equipements,
                 degats_pct,
                 contenus,
+                niveaux,
             },
         })
     }
@@ -99,7 +109,39 @@ impl Vaisseau {
             equipements: Vec::new(),
             degats_pct: 0.0,
             contenus: BTreeMap::new(),
+            niveaux: BTreeMap::new(),
         }
+    }
+
+    /// Niveau d'un emplacement : un équipement, ou la soute.
+    pub fn niveau(&self, d: &Donnees, id: &str) -> u32 {
+        self.niveaux
+            .get(id)
+            .copied()
+            .unwrap_or_else(|| d.flottes.equipement(id).map_or(1, |e| e.niveau))
+    }
+
+    /// Ce que l'amélioration au niveau suivant coûte, en TX.
+    pub fn cout_amelioration(&self, d: &Donnees, id: &str) -> i64 {
+        let r = &d.flottes.regles;
+        let niveau = self.niveau(d, id).max(1);
+        (r.amelioration_tx * r.croissance_cout.powi(niveau as i32 - 1)).round() as i64
+    }
+
+    /// Capacité du stockage d'un équipement à son niveau.
+    pub fn stockage_kg(&self, d: &Donnees, equipement: &str) -> f64 {
+        let Some(fiche) = d.flottes.equipement(equipement) else {
+            return 0.0;
+        };
+        let niveau = self.niveau(d, equipement).max(1);
+        fiche.stockage_kg * d.flottes.regles.croissance_stockage.powi(niveau as i32 - 1)
+    }
+
+    /// Capacité de sa soute à son niveau.
+    pub fn soute_max_kg(&self, d: &Donnees) -> f64 {
+        let base = d.flottes.vaisseau(&self.modele).map_or(0.0, |v| v.soute_kg);
+        let niveau = self.niveau(d, SOUTE).max(1);
+        base * d.flottes.regles.croissance_stockage.powi(niveau as i32 - 1)
     }
 
     /// Un véhicule complet, avec le contenu d'usine de ses équipements.
@@ -191,7 +233,7 @@ impl Vaisseau {
                 continue;
             }
             accepte = true;
-            if self.contenu_kg(d, &id) + poids <= fiche.stockage_kg + 1e-9 {
+            if self.contenu_kg(d, &id) + poids <= self.stockage_kg(d, &id) + 1e-9 {
                 let contenu = self.contenus.entry(id).or_default();
                 *contenu.entry(objet.to_string()).or_insert(0.0) += 1.0;
                 return Ok(());
@@ -276,11 +318,7 @@ impl Flotte {
     }
 
     pub fn soute_max_kg(&self, d: &Donnees) -> f64 {
-        self.vaisseaux
-            .iter()
-            .filter_map(|v| d.flottes.vaisseau(&v.modele))
-            .map(|v| v.soute_kg)
-            .sum()
+        self.vaisseaux.iter().map(|v| v.soute_max_kg(d)).sum()
     }
 
     pub fn soute_kg(&self, d: &Donnees) -> f64 {

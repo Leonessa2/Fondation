@@ -4,7 +4,9 @@ import type { EtatBatiment } from "./EtatBatiment";
 import type { EtatCentrale } from "./EtatCentrale";
 import type { EtatCommandement } from "./EtatCommandement";
 import type { EtatForeuse } from "./EtatForeuse";
+import type { EtatRaffinerie } from "./EtatRaffinerie";
 import type { EtatRecette } from "./EtatRecette";
+import type { EtatRecycleur } from "./EtatRecycleur";
 import type { Flotte } from "./Flotte";
 import type { IdBatiment } from "./IdBatiment";
 import type { Vaisseau } from "./Vaisseau";
@@ -13,7 +15,11 @@ export type EtatBase = { version: number,
 /**
  * Instant (secondes depuis 1970) jusqu'où l'état a été calculé.
  */
-calcule_le: number, tx: number, batiments: { [key in IdBatiment]?: EtatBatiment }, centrale: EtatCentrale, commandement: EtatCommandement, foreuse: EtatForeuse, fonderie: EtatRecette, faconneuse: EtatRecette, 
+calcule_le: number, tx: number, batiments: { [key in IdBatiment]?: EtatBatiment }, centrale: EtatCentrale, commandement: EtatCommandement, foreuse: EtatForeuse, raffinerie: EtatRaffinerie, 
+/**
+ * Le Recycleur (D552) : automatique ou non.
+ */
+recycleur: EtatRecycleur, fonderie: EtatRecette, faconneuse: EtatRecette, 
 /**
  * L'Entrepôt : quantité de chaque objet (kg si vrac, sinon unités).
  */
@@ -39,9 +45,14 @@ tourelles: Array<number>,
  */
 tutoriel: number, 
 /**
- * Ventes parties par cargo : payées à l'arrivée du vaisseau (D529).
+ * Ventes parties par cargo : payées à l'arrivée du vaisseau (D529). Les achats aussi
+ * arrivent par cargo (D553).
  */
 commandes: Array<Commande>, 
+/**
+ * Contrats en cours avec les acheteurs (D554) : compagnie → fin (secondes).
+ */
+contrats: Record<string, number>, 
 /**
  * La Métropole favorite : celle qui s'ouvre d'un clic (D539).
  */

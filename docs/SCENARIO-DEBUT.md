@@ -97,19 +97,20 @@ ci-dessous reste juste pour les étapes et les gestes ; l'IA s'appelle désormai
 - **Quais** : 1 commande à la fois au niveau 0, une de plus par niveau du bâtiment Quai. Repair occupe un Quai pendant son trajet.
 - **Téléphone** : la fiche (Retaper, objets) s'ouvre dans la bande du visiophone, au-dessus de la barre du bas.
 - À la fin du chapitre, les autres bâtiments **restent débranchés** ; un lien « Reconnecter toute la base » ouvre tout.
-- Les achats à la Métropole restent immédiats ; seules les ventes et Repair passent par un vaisseau.
+- Les achats à la Métropole étaient immédiats ; depuis D553 ils arrivent eux aussi par cargo (même délai qu'une vente, un Quai occupé).
 
-## Suite : la première flotte (D544 et D545, étapes 21 à 44)
+## Suite : la première flotte, puis les déchets (D544, D545, D552 ; étapes 21 à 47)
 Numéros en vigueur : le Spatioport vient maintenant **après** la carte.
+Noms en vigueur (D548) : la Foreuse s'appelle **Centre d'exploitation minière**, Total s'appelle **LePlein**.
 
 | Étape | Ce que le joueur fait | Messages |
 |---|---|---|
 | 21 à 23 | lit l'annonce, ouvre la vue Planète, découvre la carte | E17M1 à E20M11 |
 | 24 | quitte la carte, active le Spatioport | E21 |
-| 25 | clique sur la carcasse du Buggy au Spatioport, ouvre FLOTTE 1, forme la flotte | E22M1 à M4 |
-| 26 | découvre la vue du Buggy et le stockage de ses équipements, va au Quai, charge le générateur, la turbine, deux cellules d'énergie et un moteur Z8 | E22M5 à M9 |
+| 25 | clique sur la carcasse du Buggy au Spatioport, ouvre FLOTTE 1 (résumé de la flotte), forme la flotte, entre dans le Buggy | E22M1 à M4B |
+| 26 | découvre la vue du Buggy, sa Navigation et le stockage de ses équipements, va au Quai, charge le générateur, la turbine, deux cellules d'énergie et un moteur Z8 | E22M5 à M9 |
 | 27 | revient au Buggy, installe les équipements puis range les cellules et le moteur ; découvre la masse | E22M10 à E23M1E |
-| 28, 29 | découvre les chiffres du véhicule, les trajets et la marée, envoie le Buggy | E23, E24 |
+| 28, 29 | découvre les chiffres du véhicule, revient au résumé de la flotte (seule la flotte va sur la carte), les trajets et la marée, envoie le Buggy | E23, E24 |
 | 30, 31 | charge les caisses, part vers Port-Sélène | E25, E26 |
 | 32 à 34 | une horde barre la route : s'arrête, la contourne | E27 à E29 |
 | 35 | décharge les caisses ; le Fixer paie | E30, E31 |
@@ -118,9 +119,15 @@ Numéros en vigueur : le Spatioport vient maintenant **après** la carte.
 | 40 | décharge le carburant | E35 |
 | 41, 42 | rebranche le Périmètre, prend les 3 tourelles dans l'Entrepôt et les y met | E36, E37 |
 | 43 | prend du minerai brut dans l'Entrepôt et le met dans la Raffinerie | E38 |
-| 44 | jeu libre ; l'IA annonce le problème des déchets | E39 |
+| 44 | l'IA montre les minerais raffinés et annonce le problème des déchets ; le joueur relance le Recycleur | E39 |
+| 45 | prend les scories dans la barre rapide et les met dans le Recycleur | E40 |
+| 46 | voit sortir la ferraille, passe le Recycleur en automatique | E41 |
+| 47 | jeu libre : l'IA lui laisse la main | E42 |
 
-**La suite à écrire** : stocker et faire traiter les déchets (scories).
+**Fait (D552)** : les déchets (scories) se donnent au Recycleur, qui en tire un peu de ferraille (E39M3 et E40 à E42 écrites par le
+Code, à relire par Jonathan).
+**La suite à écrire** : la Fonderie, la Façonneuse, le Chantier et les autres bâtiments restent débranchés (lien « Reconnecter toute
+la base ») ; puis les combats (tourelles, hordes, missions de niveau 2 et plus).
 
 ## Premier jet (D524) — la suite reste à coder à partir de son point 6
 

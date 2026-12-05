@@ -1,20 +1,20 @@
 <script lang="ts">
   // La Métropole (maquettes Metropole et Compagnie) : la rue des enseignes, puis le « site » de
-  // chaque compagnie à ses couleurs, avec son catalogue. Achats et ventes sont immédiats dans
-  // cette première version ; le trajet en Buggy arrivera avec la carte.
+  // chaque compagnie à ses couleurs, avec son catalogue. Ventes et achats partent par cargo (D529,
+  // D553) ; une flotte en ville emporte ses achats tout de suite (D544).
   import { agir, enStock, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { effetObjet } from '../../lib/batiments';
   import { CHEMIN_RESUME, cheminCompagnie, cheminVille } from '../../lib/ecrans';
-  import { ANNONCES, ENSEIGNES } from '../../lib/enseignes';
-  import { nombre, remplir } from '../../lib/format';
+  import { ANNONCES, enseigneDe, ENSEIGNES } from '../../lib/enseignes';
+  import { duree, nombre, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
-  import { IMAGES } from '../../lib/images';
+  import { BANNIERES, IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
   import { flottesFormees, nomFlotte, soute, souteMax, villeDe } from '../../lib/flottes';
   import { ui } from '../../lib/interface.svelte';
-  import { nomVille, sousVille, trajet, villeProche } from '../../lib/villes';
+  import { nomVille, trajet, villeProche } from '../../lib/villes';
   import { attente, batimentVise, choixVille, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Article } from '../../types/Article';
@@ -30,11 +30,14 @@
   const catalogue = jeu.catalogue!;
   const articles = catalogue.metropole.article;
 
+  // Les quartiers (D73), chacun avec sa couleur et une image provisoire (bannières des bâtiments).
   const QUARTIERS = [
-    { id: 'marchand', numero: '01', couleur: '#43d1ff' },
-    { id: 'industrie', numero: '02', couleur: '#f0b429' },
-    { id: 'promenade', numero: '03', couleur: '#b48cff' },
+    { id: 'marchand', couleur: '#43d1ff', image: BANNIERES.quai },
+    { id: 'industrie', couleur: '#f0b429', image: BANNIERES.fonderie },
+    { id: 'promenade', couleur: '#b48cff', image: BANNIERES.spatioport },
   ];
+  const planetes: Record<string, string> = textes.jeu.planetes;
+  const planete = $derived(planetes[jeu.planete] ?? jeu.planete);
 
   // Chaque Métropole a sa propre compagnie d'achat de minerai ; les autres enseignes sont partout (D539).
   const toutes = $derived(
@@ -68,6 +71,39 @@
       : toutes,
   );
   const enseigne = $derived(ouvertes.find((e) => e.id === compagnie) ?? null);
+
+  // --- La rue (D557, sur l'exemple de Jonathan) ------------------------------------------------
+  /** « de Teide », « d'Aliare ». */
+  const de = $derived(/^[aeiouyâéèêîôû]/i.test(planete) ? 'd’' : 'de ');
+  /** Les cargos en route vers la base, le plus proche d'abord. */
+  const enRoute = $derived([...vue.etat.commandes].sort((x, y) => x.arrivee - y.arrivee));
+  function libelleRoute(c: (typeof vue.etat.commandes)[number]): string {
+    if (c.compagnie === 'repair') return remplir(t.route_repair, { points: nombre(c.quantite) });
+    const quoi = libelleQuantite(c.objet, c.quantite);
+    return c.achat ? quoi : remplir(t.route_vente, { quoi });
+  }
+  /** Un conseil par quartier quand il répond à la situation du joueur (D72), sinon rien. */
+  function conseil(quartier: string): string | null {
+    const ouverte = (id: string) => ouvertes.some((e) => e.id === id);
+    const nom = (id: string) => compagnies[id]?.nom ?? id;
+    if (quartier === 'marchand' && ouverte(ville.acheteur)) {
+      return contratActif
+        ? remplir(t.conseils.contrat, { nom: nom(ville.acheteur), temps: duree(finContrat - vue.maintenant) })
+        : remplir(t.conseils.acheteur, { nom: nom(ville.acheteur) });
+    }
+    if (quartier === 'industrie' && etape >= TUTO.LIBRE) return remplir(t.conseils.cargo, { temps: trajet(delaiAchat) });
+    if (quartier === 'promenade') {
+      const combustible = Object.values(vue.etat.centrale.stock as Record<string, number>).reduce((n, q) => n + q, 0);
+      if (ouverte('total') && combustible < 200) return t.conseils.combustible;
+      const restent = catalogue.missions.mission.filter((m) => !vue.etat.missions_faites.includes(m.id)).length;
+      if (ouverte(ANNONCES) && restent > 0) return remplir(t.conseils.missions, { n: restent });
+    }
+    return null;
+  }
+  /** Le lien d'une enseigne clignote quand la prise en main y envoie le joueur. */
+  function visee(id: string): boolean {
+    return Boolean(id === ville.acheteur ? viser : id === ANNONCES ? viserAnnonces : id === 'total' ? viserTotal : id === 'repair' && viserRepair);
+  }
   // Tant que le premier chapitre n'est pas fini, l'acheteur n'a qu'une offre : le minerai brut (D529).
   const etape = $derived(vue.etat.tutoriel);
   const viser = $derived((etape === TUTO.VENDRE_MINERAI || etape === TUTO.REVENDRE) && pret() && !choixVille());
@@ -147,79 +183,104 @@
     );
   }
 
+  /** D553 : un achat arrive par cargo, depuis cette Métropole ; il occupe un Quai. */
+  const delaiAchat = $derived(etape < TUTO_FINI ? ville.delai_tutoriel_s : ville.delai_s);
   function acheter(article: Article) {
     const q = quantite(article);
     void agir(
-      { type: 'acheter', objet: article.objet, quantite: q },
-      remplir(t.achete, { quoi: libelleQuantite(article.objet, q) }),
+      { type: 'acheter', objet: article.objet, quantite: q, ville: ville.id },
+      remplir(t.commande_achat, { quoi: libelleQuantite(article.objet, q), temps: trajet(delaiAchat) }),
+    );
+  }
+  /** D554 : le contrat de transport de l'acheteur de cette Métropole. */
+  const finContrat = $derived(vue.etat.contrats?.[ville.acheteur] ?? 0);
+  const contratActif = $derived(finContrat > vue.maintenant);
+  function souscrire() {
+    void agir(
+      { type: 'souscrire_contrat', compagnie: ville.acheteur },
+      remplir(t.contrat.fait, { nom: compagnies[ville.acheteur]?.nom ?? ville.acheteur }),
     );
   }
 </script>
 
 {#if enseigne === null}
   <div class="rue">
-    <header class="hero">
-      <img src={IMAGES.metropole} alt="" />
-      <div class="ombre"></div>
-      <div class="dessus">
-        <!-- Sur PC, pas de retour vers l'avant-poste pendant la prise en main : on y revient par BASE. -->
-        {#if etape >= TUTO.LIBRE || ui.etroit}
-          <Lien vers={CHEMIN_RESUME} classe={retourBase ? 'retour clignote' : 'retour'}>
-            <Icone trace={SIGNES.gauche} taille={14} />
-            {t.retour_base}
-          </Lien>
-        {/if}
-        <p class="surtitre"><span class="point"></span>{t.surtitre} · {sousVille(ville.id)}</p>
-        <h1>{nomVille(ville.id)}</h1>
-        <dl class="chiffres">
-          <div>
-            <dt>{t.solde}</dt>
-            <dd>{nombre(vue.etat.tx)} <small>TX</small></dd>
-          </div>
-          <div>
-            <dt>{t.enseignes}</dt>
-            <dd>{ouvertes.length}</dd>
-          </div>
-          <div>
-            <dt>{t.trajet}</dt>
-            <dd class="petit">{trajet(ville.delai_s)}</dd>
-          </div>
-        </dl>
-      </div>
-    </header>
-
-    {#each QUARTIERS as quartier (quartier.id)}
-      {@const boutiques = ouvertes.filter((e) => e.quartier === quartier.id)}
-      {#if boutiques.length > 0}
-        <section class="quartier" style:--q={quartier.couleur}>
-          <header>
-            <span class="numero">{quartier.numero}</span>
-            <h2>{quartiers[quartier.id]?.nom}</h2>
-            <p>{quartiers[quartier.id]?.devise}</p>
-          </header>
-          <div class="boutiques">
-            {#each boutiques as e (e.id)}
-              <Lien vers={cheminCompagnie(e.id, ville.id)} classe={(e.id === ville.acheteur ? viser : e.id === ANNONCES ? viserAnnonces : e.id === 'total' ? viserTotal : e.id === 'repair' && viserRepair) ? 'boutique clignote' : 'boutique'}>
-                <span class="vitrine" style:background={e.fond} style:color={e.encre}>
-                  <span class="mot">{compagnies[e.id]?.nom}</span>
-                </span>
-                <span class="barre" style:background={e.vif}></span>
-                <span class="texte">
-                  <span class="sigle" style:color={e.vif}>
-                    <Icone trace={SIGNES.hexagone} taille={40} />
-                    <b>{e.sigle}</b>
-                  </span>
-                  <span class="nom">{compagnies[e.id]?.nom}</span>
-                  <span class="slogan">{compagnies[e.id]?.slogan}</span>
-                  <span class="entrer">{t.entrer} →</span>
-                </span>
-              </Lien>
+    <!-- L'image de la ville fait le décor de toute la page (D557). -->
+    <img class="decor" src={IMAGES.metropole} alt="" />
+    <div class="voile"></div>
+    <header class="tete">
+      <!-- Pas de bouton vers la base, sauf sur téléphone quand la prise en main y renvoie. -->
+      {#if ui.etroit && retourBase}
+        <Lien vers={CHEMIN_RESUME} classe="retour clignote">
+          <Icone trace={SIGNES.gauche} taille={14} />
+          {t.retour_base}
+        </Lien>
+      {/if}
+      <p class="surtitre">{remplir(t.surtitre_planete, { de, planete })}</p>
+      <h1>{nomVille(ville.id)}</h1>
+      <p class="resume">
+        {remplir(t.resume, {
+          n: ouvertes.length,
+          trajet: trajet(delaiAchat),
+          taxe: catalogue.metropole.regles.taxe_pct,
+        })}
+      </p>
+      <!-- Sur téléphone, le visiophone du bas les montre déjà. -->
+      {#if enRoute.length > 0 && !ui.etroit}
+        <section class="route" aria-label={t.en_route}>
+          <h2>{t.en_route}</h2>
+          <ul>
+            {#each enRoute as c (c.depart + c.objet)}
+              {@const e = enseigneDe(c.compagnie)}
+              <li style:--vif={e.vif}>
+                <span class="qui">{compagnies[c.compagnie]?.nom ?? c.compagnie}</span>
+                <span class="quoi">{libelleRoute(c)}</span>
+                <span class="quand">{c.scripte ? t.route_scripte : rebours(c.arrivee - vue.maintenant)}</span>
+              </li>
             {/each}
-          </div>
+          </ul>
         </section>
       {/if}
-    {/each}
-    <p class="note pied">{t.provisoire}</p>
+    </header>
+
+    <div class="quartiers">
+      {#each QUARTIERS as quartier (quartier.id)}
+        {@const boutiques = toutes.filter((e) => e.quartier === quartier.id)}
+        {@const aide = conseil(quartier.id)}
+        {#if boutiques.length > 0}
+          <section class="quartier" style:--q={quartier.couleur}>
+            <div class="vue">
+              {#if quartier.image}<img src={quartier.image} alt="" />{/if}
+              {#if aide}<p class="conseil"><span class="point"></span>{aide}</p>{/if}
+            </div>
+            <div class="corps">
+              <header>
+                <h2>{quartiers[quartier.id]?.nom}</h2>
+                <span class="nombre">{boutiques.length}</span>
+              </header>
+              <p class="devise">{quartiers[quartier.id]?.devise}</p>
+              <ul class="enseignes">
+                {#each boutiques as e (e.id)}
+                  <li>
+                    {#if ouvertes.includes(e)}
+                      <Lien vers={cheminCompagnie(e.id, ville.id)} classe={visee(e.id) ? 'enseigne clignote' : 'enseigne'}>
+                        {compagnies[e.id]?.nom}
+                      </Lien>
+                    {:else}
+                      <span class="enseigne fermee" title={`${compagnies[e.id]?.nom} · ${t.ferme}`}>
+                        <Icone trace={SIGNES.cadenas} taille={12} />
+                        {compagnies[e.id]?.nom}
+                      </span>
+                    {/if}
+                  </li>
+                {/each}
+              </ul>
+            </div>
+          </section>
+        {/if}
+      {/each}
+    </div>
+    <p class="note pied">{t.note}</p>
   </div>
 {:else}
   <div class="compagnie" style:--vif={enseigne.vif} style:--fond={enseigne.fond} style:--encre={enseigne.encre}>
@@ -239,6 +300,35 @@
       {#each [0, 1, 2, 3] as fois (fois)}<span>{compagnies[enseigne.id]?.metier} ///</span>{/each}
     </p>
 
+    {#if enseigne.id === ville.acheteur && etape >= TUTO.LIBRE}
+      <!-- Le contrat de transport (D554) : plus de course à payer sur les ventes, pendant quelques jours. -->
+      <ul class="catalogue">
+        <li class="contrat">
+          <p class="ref"><span>{enseigne.sigle}-PRO</span></p>
+          <div class="produit">
+            <span class="picto"><Icone trace={SIGNES.hexagone} couleur={enseigne.vif} taille={28} /></span>
+            <div>
+              <h3>{t.contrat.titre}</h3>
+              <p class="effet">
+                {remplir(t.contrat.texte, { jours: ville.contrat_jours, course: nombre(ville.course_tx) })}
+              </p>
+            </div>
+          </div>
+          <div class="prix"><p><b>{nombre(ville.contrat_tx)}</b> TX</p></div>
+          <button class="cta" disabled={jeu.occupe || vue.etat.tx < ville.contrat_tx} onclick={souscrire}>
+            {remplir(contratActif ? t.contrat.prolonger : t.contrat.souscrire, {
+              tx: nombre(ville.contrat_tx),
+              jours: ville.contrat_jours,
+            })}
+          </button>
+          {#if contratActif}
+            <p class="meta">{remplir(t.contrat.en_cours, { temps: duree(finContrat - vue.maintenant) })}</p>
+          {:else if vue.etat.tx < ville.contrat_tx}
+            <p class="manque">{t.trop_cher}</p>
+          {/if}
+        </li>
+      </ul>
+    {/if}
     {#if enseigne.id === 'repair'}
       <ul class="catalogue">
         <li>
@@ -301,6 +391,8 @@
         {@const f = fiche(article.objet)}
         {@const dessin = dessinObjet(article.objet, f?.categorie ?? '')}
         {@const stock = enStock(article.objet)}
+        <!-- Un combustible acheté va d'abord dans la Centrale (D553) : on le compte aussi. -->
+        {@const centrale = (vue.etat.centrale.stock as Record<string, number | undefined>)[article.objet] ?? 0}
         {@const q = quantite(article)}
         {@const unite = vrac(article.objet) ? t.par_kg : t.par_unite}
         {@const effet = effetObjet(catalogue, article.objet)}
@@ -328,7 +420,14 @@
               </p>
             {/if}
           </div>
-          <p class="meta">{remplir(t.possede, { n: quantiteCourte(article.objet, stock) })}</p>
+          <p class="meta">
+            {centrale >= 1
+              ? remplir(t.possede_centrale, {
+                  n: quantiteCourte(article.objet, stock),
+                  centrale: quantiteCourte(article.objet, centrale),
+                })
+              : remplir(t.possede, { n: quantiteCourte(article.objet, stock) })}
+          </p>
 
           {#if article.achat !== undefined}
           <div class="comptoir">
@@ -375,13 +474,17 @@
             <button
               class="cta"
               class:second={flotte !== null}
-              disabled={jeu.occupe || q === 0 || cout > vue.etat.tx || etape < TUTO.LIBRE}
+              disabled={jeu.occupe || q === 0 || cout > vue.etat.tx || etape < TUTO.LIBRE || quaiOccupe}
               onclick={() => acheter(article)}
             >
-              {camion > 0 ? remplir(t.livraison, { tx: nombre(cout) }) : `${t.acheter} · ${nombre(cout)} TX`}
+              {camion > 0 ? remplir(t.livraison, { tx: nombre(cout) }) : remplir(t.commander, { tx: nombre(cout) })}
             </button>
-            {#if camion > 0}<p class="meta">{remplir(t.livraison_note, { tx: nombre(camion) })}</p>{/if}
+            <p class="meta">
+              {remplir(t.cargo_note, { temps: trajet(delaiAchat) })}{#if camion > 0}
+                · {remplir(t.livraison_note, { tx: nombre(camion) })}{/if}
+            </p>
             {#if q > 0 && cout > vue.etat.tx}<p class="manque">{t.trop_cher}</p>{/if}
+            {#if quaiOccupe && etape >= TUTO.LIBRE}<p class="manque">{t.quais_occupes}</p>{/if}
           {/if}
           {#if article.vente !== undefined}
             <!-- La vente se règle dans le visiophone : quantité, taxe et course du cargo (D529). -->
@@ -432,133 +535,210 @@
     text-transform: uppercase;
   }
 
-  /* --- La rue -------------------------------------------------------------------------------- */
-  .hero {
+  /* --- La rue (D557) ------------------------------------------------------------------------- */
+  .rue {
     position: relative;
-    min-height: 300px;
-    display: flex;
-    overflow: hidden;
-    clip-path: polygon(0 0, calc(100% - 36px) 0, 100% 36px, 100% 100%, 36px 100%, 0 calc(100% - 36px));
-    border: 1px solid rgba(120, 190, 255, 0.16);
+    isolation: isolate;
+    gap: 0;
+    padding: 0 0 28px;
   }
-  .hero img {
+  .decor,
+  .voile {
     position: absolute;
     inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+  }
+  .decor {
+    object-fit: cover;
+    object-position: center top;
+  }
+  .voile {
+    background:
+      linear-gradient(90deg, rgba(2, 6, 14, 0.8), rgba(2, 6, 14, 0.25) 50%, rgba(2, 6, 14, 0.05)),
+      linear-gradient(0deg, rgba(2, 6, 14, 0.9), rgba(2, 6, 14, 0.3) 45%, transparent 70%);
+  }
+  /* Le haut de page laisse la place du visiophone, posé à droite (comme sur l'exemple de Jonathan). */
+  .tete {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-height: 440px;
+    /* 46 px de plus à gauche : la colonne des vues est posée sur le décor. */
+    padding: 26px 314px 28px 72px;
+  }
+  .tete :global(.retour) {
+    margin-bottom: 10px;
+  }
+  .surtitre {
+    font: 600 11px var(--titre);
+    letter-spacing: 3px;
+    color: #c9dbef;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-size: clamp(38px, 6vw, 64px);
+    line-height: 1;
+    letter-spacing: clamp(5px, 0.9vw, 10px);
+    color: #f4f8ff;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
+  }
+  .resume {
+    font-size: 14px;
+    color: #c9dbef;
+  }
+  .route {
+    width: min(100%, 426px);
+    margin-top: auto;
+    padding-top: 28px;
+  }
+  .route h2 {
+    margin-bottom: 8px;
+    font: 600 11px var(--titre);
+    letter-spacing: 2.5px;
+    color: #c9dbef;
+  }
+  .route ul {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .route li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 38px;
+    padding: 0 14px 0 12px;
+    background: rgba(2, 6, 14, 0.72);
+    border-left: 2px solid var(--vif);
+  }
+  .qui {
+    flex: none;
+    font: 700 10px var(--titre);
+    letter-spacing: 1.5px;
+    color: var(--vif);
+    text-transform: uppercase;
+  }
+  .quoi {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    color: #e8f3ff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .quand {
+    flex: none;
+    font: 13px var(--mono);
+    letter-spacing: 1px;
+    color: #e8f3ff;
+  }
+
+  .quartiers {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 12px;
+    padding: 0 22px 0 68px;
+  }
+  .quartier {
+    display: flex;
+    flex-direction: column;
+    background: #0a1322;
+    border: 1px solid rgba(120, 190, 255, 0.14);
+    border-top: 3px solid var(--q);
+  }
+  .vue {
+    position: relative;
+    height: 150px;
+    overflow: hidden;
+  }
+  .vue img {
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
-  .ombre {
+  .vue::after {
+    content: '';
     position: absolute;
     inset: 0;
-    background:
-      linear-gradient(90deg, rgba(2, 6, 14, 0.92), rgba(2, 6, 14, 0.5) 55%, rgba(2, 6, 14, 0.2)),
-      linear-gradient(0deg, rgba(2, 6, 14, 0.9), transparent 55%);
+    background: linear-gradient(0deg, #0a1322, rgba(10, 19, 34, 0.25) 60%, rgba(10, 19, 34, 0.1));
   }
-  .dessus {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-end;
-    gap: 8px;
-    width: 100%;
-    padding: 18px 28px 24px 44px;
-  }
-  .dessus :global(.retour) {
-    margin-bottom: auto;
-    margin-left: -26px;
-  }
-  .surtitre {
+  .conseil {
+    position: absolute;
+    z-index: 1;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    width: fit-content;
     display: flex;
     align-items: center;
     gap: 8px;
-    font: 600 12px var(--titre);
-    letter-spacing: 4px;
-    color: #5fe0a0;
-    text-transform: uppercase;
-  }
-  .point {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #5fe0a0;
-  }
-  h1 {
-    font-size: clamp(34px, 6.2vw, 68px);
-    line-height: 1;
-    letter-spacing: clamp(5px, 1vw, 12px);
-  }
-  .chiffres {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 32px;
-    margin: 8px 0 0;
-  }
-  .chiffres dt {
-    font: 600 10px var(--titre);
-    letter-spacing: 2.5px;
-    color: #8fb0d3;
-    text-transform: uppercase;
-  }
-  .chiffres dd {
-    margin: 0;
-    font: 20px var(--mono);
+    padding: 6px 10px;
+    background: rgba(2, 6, 14, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 12px;
     color: #e8f3ff;
   }
-  .chiffres dd.petit {
-    font: 13px/1.6 var(--corps);
-    color: #c9dbef;
+  .point {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--q);
   }
-  .chiffres small {
-    font-size: 12px;
-    color: #8fb0d3;
-  }
-
-  .quartier {
+  .corps {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 6px;
+    margin-top: -40px;
+    padding: 0 16px 16px;
   }
-  .quartier header {
+  .corps header {
     display: flex;
     align-items: baseline;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid color-mix(in srgb, var(--q) 40%, transparent);
+    justify-content: space-between;
+    gap: 10px;
   }
-  .numero {
-    font: 14px var(--mono);
-    color: var(--q);
+  .corps h2 {
+    font-size: 19px;
+    letter-spacing: 2.5px;
+    color: #f4f8ff;
   }
-  h2 {
-    font-size: 18px;
-    letter-spacing: 4px;
-  }
-  .quartier header p {
-    font-size: 12px;
+  .nombre {
+    font: 12px var(--mono);
     color: #8fb0d3;
   }
-  .boutiques {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-    gap: 12px;
-  }
-  .boutiques :global(.boutique) {
-    display: flex;
-    flex-direction: column;
-    min-height: 248px;
-    background: rgba(4, 10, 22, 0.82);
-    border: 1px solid rgba(120, 190, 255, 0.16);
-    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+  .devise {
+    font-size: 14px;
     color: #c9dbef;
-    transition:
-      border-color 0.15s,
-      transform 0.15s;
   }
-  .boutiques :global(.boutique.clignote) {
-    outline: none;
+  .enseignes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 4px;
+    margin: 4px 0 0 -6px;
+  }
+  .enseignes :global(.enseigne) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 30px;
+    padding: 0 6px;
+    font-size: 13px;
+    color: #8fc4ff;
+    border: 1px solid transparent;
+  }
+  .enseignes :global(a.enseigne:hover) {
+    color: #e8f3ff;
+    border-color: color-mix(in srgb, var(--q) 60%, transparent);
+  }
+  .enseignes :global(.enseigne.clignote) {
+    color: #ffd58a;
     animation: enseigne 0.9s ease-in-out infinite;
   }
   @keyframes enseigne {
@@ -568,86 +748,23 @@
       background: rgba(255, 181, 71, 0.28);
     }
     50% {
-      border-color: rgba(120, 190, 255, 0.16);
-      background: rgba(4, 10, 22, 0.82);
+      border-color: transparent;
+      background: transparent;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .boutiques :global(.boutique.clignote) {
+    .enseignes :global(.enseigne.clignote) {
       animation: none;
       border-color: #ffb547;
       background: rgba(255, 181, 71, 0.2);
     }
   }
-  .boutiques :global(.boutique:hover) {
-    border-color: var(--q);
-    transform: translateY(-2px);
-  }
-  .vitrine {
-    position: relative;
-    height: 96px;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-  }
-  .vitrine::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 9px);
-  }
-  .vitrine .mot {
-    font: 700 26px var(--titre);
-    letter-spacing: 4px;
-    text-transform: uppercase;
-    text-align: center;
-    line-height: 1;
-  }
-  .barre {
-    height: 2px;
-  }
-  .texte {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 12px 14px 14px;
-  }
-  .sigle {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    margin-top: -32px;
-    background: rgba(4, 10, 22, 0.95);
-    border-radius: 50%;
-  }
-  .sigle b {
-    position: absolute;
-    font: 700 12px var(--titre);
-    letter-spacing: 1px;
-  }
-  .texte .nom {
-    font: 700 16px var(--titre);
-    letter-spacing: 3px;
-    color: #e8f3ff;
-    text-transform: uppercase;
-  }
-  .texte .slogan {
-    font-size: 12px;
-    color: #9fb6d1;
-  }
-  .entrer {
-    margin-top: auto;
-    padding-top: 8px;
-    font: 700 11px var(--titre);
-    letter-spacing: 3px;
-    color: var(--q);
-    text-transform: uppercase;
+  .fermee {
+    color: #5d7393;
   }
   .pied {
     max-width: 640px;
+    margin: 18px 24px 0 72px;
   }
 
   /* --- Le site d'une compagnie ---------------------------------------------------------------- */
@@ -869,18 +986,18 @@
   }
 
   @media (max-width: 900px) {
-    .rue {
-      padding: 10px 10px 24px;
-      gap: 18px;
+    .tete {
+      min-height: 0;
+      padding: 14px 12px 22px;
     }
-    .hero {
-      min-height: 220px;
+    .quartiers {
+      padding: 0 10px;
     }
-    .dessus {
-      padding: 12px 16px 18px 22px;
+    .vue {
+      height: 120px;
     }
-    .dessus :global(.retour) {
-      margin-left: -10px;
+    .pied {
+      margin: 16px 12px 0;
     }
     .catalogue {
       padding: 14px 10px 0;

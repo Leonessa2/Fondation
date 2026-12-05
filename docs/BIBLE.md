@@ -58,7 +58,9 @@ les autres joueurs peuvent t'aider (commerce, couverture, ligues) ou t'embêter 
 - **Secteur Hélia = 3 systèmes** (D145, D400), planètes rangées de la plus chaude à la plus froide : Hélia (Aliare, Teide, Celean), Orvande (naine rouge :
   Veyra sel/crépuscule, Jademe jungle, Ossane géante gazeuse), Kessir (géante bleue : Méride soufre et acide, Naesepe océan, Thalys cristaux). Portes de saut inactives pour l'instant.
 - **1 seul monde**, **50 joueurs réels maximum**, complété par des **bots** qui jouent comme des colons (voir §18).
-- Chaque planète a ses propres ressources minières (dont un **minerai exotique** propre, recherché ailleurs).
+- Toutes les planètes produisent les mêmes minerais en mêmes quantités, plus un **minerai exotique** propre (Téidite, Aliarium,
+  Céléanium, Jadémium, Naesépium, Méridium, Thalysium, Veyrium, Ossanium) : 40 % de chaque roche, fait pour être vendu, bien plus cher
+  sur une autre planète (D281 à D284, docs/GISEMENTS.md).
 - Les planètes **orbitent** : la distance entre deux planètes varie dans le temps, donc la durée d'un
   voyage interplanétaire dépend du moment du départ.
 
@@ -225,9 +227,14 @@ l'Entrepôt, un vaisseau est désactivé (D537).
 65 kg/h, 3 GPU, 5 MW · Gen IV : 100 kg/h, 5 GPU, 7 MW · Gen V : 160 kg/h, 8 GPU, 9 MW. Pas assez de GPU → les derniers robots posés restent à
 l'arrêt. Exemple démo : niv 5 → 2 cases, 12 ROBX Gen I = 300 kg/h, 12 GPU.
 
-**Raffinerie** — traite **150 kg/h × (1 + 0,12 × (n−1))** de minerai brut. Chaque planète a **un minerai propre** et **deux minerais communs**.
+**Raffinerie** — traite **150 kg/h × (1 + 0,12 × (n−1))** de roche brute et sort sa composition (exotique, minerais habituels, scories, pertes : D282). Ancienne règle (D314, remplacée) :
 Tri **large** (de base) : 45 % commun A, 25 % commun B, 30 % déchets. Tri **fin** (outil) : 40 % A, 25 % B, 10 % minerai propre, 25 % déchets.
 Tri **sélectif** (outil avancé) : on choisit un minerai cible, sa part ×1,5, déchets 20 %.
+
+**Gisements** (D276 à D285, détail docs/GISEMENTS.md) — chaque emplacement de base a **2 gisements**, liés à l'emplacement et inépuisables :
+un **de volume** (métal de base, par régions géologiques) et un **rare** (dispersé : aucun des 6 voisins les plus proches n'a le même).
+Une ligne du Centre d'exploitation minière puise dans le sous-sol ou dans un de ses gisements. Chaque roche donne **40 % de minerai
+exotique** de la planète et ses minerais habituels en petite quantité. Mêmes quantités sur toutes les planètes.
 
 **Fonderie** — fond **100 kg/h × (1 + 0,12 × (n−1))** de minerai : 2 kg de minerai → 1 kg de lingot + 0,1 kg de déchets. Recettes : 1 au niv 1,
 +1 aux niv 10, 20, 30 (alliages) ; une recette active à la fois par outil posé + 1.
@@ -439,7 +446,7 @@ les types. Toutes les compagnies existent sur chaque planète (sous des noms dif
 | Avis de Recherche | liste les vaisseaux de la planète qui rapportent une cargaison étrangère, s'ils ont été détectés par un Superviseur |
 | Linoi Repair | réparation de colonie |
 | Ligue (Chambre de Commerce) | adhésion Raider / Trader / Worker / Support |
-| Total | vente de carburant + abonnement (plein automatique) |
+| LePlein (ex-Total, D548) | vente de carburant + abonnement (plein automatique) |
 | Preum's (Port-Sélène et Hautbourg) | annonces de missions de tout niveau, au premier qui les accomplit (D541, nom PROVISOIRE) |
 | Coop Minière | robots miniers (ROBX) |
 | Sellr (Port-Sélène, la Métropole la plus proche) | rachat du minerai, des lingots et des pièces des joueurs · 0,50 TX/kg de minerai brut · trajet 1 min 30 (D539, PROVISOIRE) |
@@ -455,6 +462,9 @@ les types. Toutes les compagnies existent sur chaque planète (sous des noms dif
 | CoyoTech | drones d'exploration et d'espionnage |
 | ~~Airtight Construction~~ | **mise de côté** (on ne paie pas pour construire) |
 | AG | pas une compagnie : accès au club de soutien (Patreon) avec droit de vote sur les futures fonctionnalités — « Ne vous inquiétez pas, l'argent ne sera pour aucune association. » |
+
+**Commandes des Métropoles (D289)** — chaque lundi, chaque Métropole publie 3 commandes de minerais habituels (dont un rare), valables
+7 jours, payées × 2 (volume) ou × 3 (rare) le prix de Sellr, remplies à plusieurs par tous les joueurs. Détail : docs/GISEMENTS.md §11.
 
 ### 9.3 Bourse des compagnies 🟡
 Les compagnies sont **cotées**. Le cours n'est **visible que par la ligue Trader** (D73). Le cours varie légèrement selon l'utilisation de leurs services et selon
@@ -539,6 +549,9 @@ Chaque ligue a des objets **offerts** et des objets **utilisables uniquement par
 ### 11.4 Contrebande ✅
 Rapporter une cargaison d'une autre planète peut être **détecté par les Superviseurs** et figurer à
 l'**Avis de Recherche**. La Capitale peut améliorer les radars pour augmenter la détection.
+**Minerai exotique (D284)** : venir vendre son exotique sur une autre planète déclenche une **alerte pour tous ses habitants** ; l'étranger
+se pose sur l'une des 3 zones des étrangers, à 30 min de vol au moins de la Métropole (D288), et qui le met à 0 % récupère sa soute. Les raids, eux, pillent l'exotique pour le
+revendre chez soi, où il est bien payé (cours selon le stock de la Métropole, D287).
 
 ---
 
@@ -577,7 +590,9 @@ Détail (chiffres, ordre de construction, ce qui abîme un Superviseur, réparat
 ### 12.3 Parlement ✅
 - Les citoyens proposent et votent des **lois** aux effets réels sur l'économie. Premiers sujets :
   les Traders étrangers peuvent-ils acheter auprès des compagnies de la planète ? Taxe sur ces achats, et combien ?
-- Pistes : droits de douane, primes Raider et Support.
+- **Taxe sur l'exotique étranger (D290)** : 0 à 30 %, votée ; sur toute vente d'exotique étranger dans les Métropoles de la planète,
+  pillards de la planète compris ; recette au Trésor public (docs/GISEMENTS.md §12).
+- Pistes : primes Raider et Support.
 - Calendrier : une élection et une session de lois par cycle ; période de propositions et débat,
   puis quelques jours de vote ; vote modifiable jusqu'à la clôture ; **quorum** sinon règle actuelle conservée.
 - **Ambassadeur + suppléant** élus (binôme présenté avec un programme). Ils règlent les **aides publiques**

@@ -7,4 +7,8 @@ export type Ville = { id: string, acheteur: string,
 /**
  * Temps de trajet du cargo (secondes) : en jeu, et pendant la prise en main.
  */
-delai_s: number, delai_tutoriel_s: number, course_tx: number, };
+delai_s: number, delai_tutoriel_s: number, course_tx: number, 
+/**
+ * Contrat avec l'acheteur (D554) : son prix, sa durée ; pendant ce temps, pas de course.
+ */
+contrat_tx: number, contrat_jours: number, };

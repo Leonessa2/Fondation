@@ -61,3 +61,16 @@ Les lignes des six planètes sont tracées (maquettes/cartes_concepts/v3/lignes_
 outils/carte/v3/lignes_sanscroisement.py ; pour Naesepe : `CULS=28`). Quand une planète a son paquet cartes-jeu (export_jeu.py), y copier
 le .json en lignes.json et ajouter la section « lignes » de carte.json (modèle : cartes-jeu/teide/carte.json). Si les Superviseurs ou les
 ruches d'une planète bougent, relancer l'outil : `PLANET=<p> python3 lignes_sanscroisement.py`.
+
+## Le 05/12/2026 — paquets cartes-jeu, gisements, minerai exotique (D275 à D291)
+- Paquets `cartes-jeu/` des six planètes faits (D275).
+- Gisements et minerai exotique : règles et équilibrage dans **docs/GISEMENTS.md** (référence), décisions D276 à D291.
+  Mêmes quantités sur toutes les planètes ; un minerai exotique par planète (40 % de chaque roche) ; 2 gisements par base (volume + rare) ;
+  12 minerais habituels (argent) ; cours de l'exotique selon le stock de chaque Métropole ; raids, alerte et interception ; commandes des
+  Métropoles ; taxe sur l'exotique étranger ; 80 emplacements du lancement équilibrés par planète.
+- Carte interactive : `maquettes/cartes_concepts/v3/gisements/carte_gisements.html` ; outils : `maquettes/outils/carte/v3/gisements/`
+  (gisements.py → gisements_<p>.json, depart80.py, verif80.py, exotique.py, carte_gis.py, planche_eq.py ; modèle de la carte :
+  carte_gisements_modele.html, données à recoller avec les lieux et les fonds).
+- Mots au Code dans LaPoste (05/12 : 11 h 45, 12 h 30, 13 h, 13 h 30). **Prochaine étape : go de Jonathan au Code.**
+- Plus tard, si utile : tuiles K42 avec marée des six planètes ; vue souterraine (essai d'Ossane, maquettes/cartes_concepts/v3/sous_sol/).
+

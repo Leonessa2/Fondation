@@ -1,15 +1,32 @@
 <script lang="ts">
-  // La barre du haut (maquette TopBar / MobileHaut) : marque, ressources de la base, compte.
+  // La barre du haut (maquette TopBar / MobileHaut) : marque, ressources de la base, compte. Sur PC,
+  // l'en-tête a l'identité d'un navigateur (D101 à D107, D547) : un bouton bascule entre les
+  // ressources et la barre d'adresse, et les Favoris sont sous le nom du joueur. Pas pendant la
+  // prise en main.
   import { api } from '../../lib/api';
-  import { enStock, jeu } from '../../lib/base.svelte';
-  import { CHEMIN_DOSSIER, CHEMIN_METROPOLE, cheminBatiment, type Lieu } from '../../lib/ecrans';
-  import { session } from '../../lib/etat.svelte';
+  import { enStock, jeu, reglerVitesse } from '../../lib/base.svelte';
+  import {
+    CHEMIN_DOSSIER,
+    CHEMIN_WIKI,
+    CHEMIN_METROPOLE,
+    CHEMIN_PLANETE,
+    CHEMIN_RESUME,
+    cheminBatiment,
+    cheminCompagnie,
+    cheminFlotte,
+    cheminVille,
+    lieuDe,
+    TOUS_BATIMENTS,
+    type Lieu,
+  } from '../../lib/ecrans';
+  import { aller, route, session } from '../../lib/etat.svelte';
   import { nomFlotte } from '../../lib/flottes';
-  import { nombre, poids } from '../../lib/format';
+  import { nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { RESSOURCES, SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
+  import { avatarDe } from '../../lib/avatar';
   import { nomVille } from '../../lib/villes';
   import { montre, oublierLecture, pret, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
@@ -24,7 +41,10 @@
   let menu = $state(false);
 
   const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  const horloge = $derived(heure.format(new Date(vue.maintenant * 1000)));
+  /** L'heure du jeu ; « ×10 » à côté quand le temps de la base est accéléré (D556). */
+  const horloge = $derived(
+    heure.format(new Date(vue.maintenant * 1000)) + (jeu.vitesse > 1 ? ` · ${remplir(t.vitesse_courte, { n: jeu.vitesse })}` : ''),
+  );
   const planete = $derived(planetes[jeu.planete] ?? jeu.planete);
   const pastille = $derived(
     session.infos?.environnement === 'test'
@@ -107,18 +127,158 @@
     menu = false;
   });
 
-  const initiale = $derived(moi.pseudo.slice(0, 1).toUpperCase());
+
+  // --- Le navigateur (PC) ------------------------------------------------------------------------
+  const tn = textes.jeu.navigateur;
+  const WEB = 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18';
+  const EXTENSION = 'M10 4a2 2 0 114 0v2h4v4h-2a2 2 0 100 4h2v4h-4v-2a2 2 0 10-4 0v2H6v-4h2a2 2 0 100-4H6V6h4z';
+  const batiments: Record<string, { nom: string }> = textes.jeu.batiments;
+  const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
+  const navigateur = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
+  let adresse = $state(false);
+  let saisie = $state<string | null>(null);
+  let favOuvert = $state(false);
+  let extOuvert = $state(false);
+  let annonce = $state('');
+  let minuterie: ReturnType<typeof setTimeout> | undefined;
+  function dire(texte: string) {
+    clearTimeout(minuterie);
+    annonce = texte;
+    minuterie = setTimeout(() => (annonce = ''), 2600);
+  }
+  const tiret = (s: string) => s.replaceAll('_', '-');
+  /** L'adresse « web » d'un lieu du jeu : schéma, hôte, chemin. */
+  function url(l: Lieu): [string, string, string] {
+    switch (l.vue) {
+      case 'composant':
+        return ['fondation://', 'teide', l.batiment ? `/avant-poste/${tiret(l.batiment)}` : '/avant-poste'];
+      case 'metropole': {
+        const ville = tiret(l.ville ?? jeu.vue?.etat.metropole ?? 'port_selene');
+        return ['https://', `${ville}.tei`, l.compagnie ? `/${tiret(l.compagnie)}` : '/'];
+      }
+      case 'planete':
+        return ['fondation://', 'teide', '/carte'];
+      case 'flotte':
+        return ['fondation://', `flotte-${l.numero + 1}`, l.vehicule === null ? '/' : `/vehicule-${l.vehicule + 1}`];
+      case 'dossier':
+        return ['fondation://', 'dossier', `/${moi.pseudo.toLowerCase()}`];
+      case 'wiki':
+        return ['fondation://', 'admin', '/wiki'];
+    }
+  }
+  /** Le nom d'une page, pour les Favoris. */
+  function nomDe(l: Lieu): string {
+    switch (l.vue) {
+      case 'composant':
+        return l.batiment ? batiments[l.batiment].nom : textes.jeu.composant.type_base;
+      case 'metropole':
+        return l.compagnie ? (compagnies[l.compagnie]?.nom ?? l.compagnie) : nomVille(l.ville ?? jeu.vue?.etat.metropole ?? '');
+      case 'planete':
+        return t.vues.planete;
+      case 'flotte':
+        return l.vehicule === null ? nomFlotte(vue, l.numero) : `${nomFlotte(vue, l.numero)} · ${l.vehicule + 1}`;
+      case 'dossier':
+        return textes.jeu.dossier.titre;
+      case 'wiki':
+        return textes.jeu.wiki.titre;
+    }
+  }
+  const ici = $derived(url(lieu));
+  const sombre = $derived(ici[0] === 'https://');
+  type Favori = { chemin: string; nom: string };
+  const CLE_FAVORIS = 'fondation-favoris';
+  function lireFavoris(): Favori[] {
+    try {
+      const lus: unknown = JSON.parse(localStorage.getItem(CLE_FAVORIS) ?? '[]');
+      return Array.isArray(lus) ? lus.filter((f): f is Favori => typeof f?.chemin === 'string' && typeof f?.nom === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+  let favoris = $state<Favori[]>(lireFavoris());
+  function garderFavoris(liste: Favori[]) {
+    favoris = liste;
+    try {
+      localStorage.setItem(CLE_FAVORIS, JSON.stringify(liste));
+    } catch {
+      // Navigation privée : les favoris restent le temps de la session.
+    }
+  }
+  const etoile = $derived(favoris.some((f) => f.chemin === route.chemin));
+  function basculerEtoile() {
+    if (etoile) {
+      garderFavoris(favoris.filter((f) => f.chemin !== route.chemin));
+      dire(tn.retire);
+    } else {
+      garderFavoris([...favoris, { chemin: route.chemin, nom: nomDe(lieu) }]);
+      dire(tn.ajoute);
+    }
+  }
+  /** Une adresse ou un mot tapé : la page du jeu qui y répond (aucune : introuvable). */
+  function trouver(texte: string): string | null {
+    const q = texte
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/^[a-z]+:\/\//, '')
+      .trim();
+    if (!q) return null;
+    const exact = lieuDe(q.startsWith('/') ? q : `/${q}`);
+    if (exact) return q.startsWith('/') ? q : `/${q}`;
+    const simple = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const flotte = /flotte[- ]?([1-9])(?:\/vehicule-([1-9]))?/.exec(q);
+    if (flotte) return cheminFlotte(Number(flotte[1]) - 1, flotte[2] ? Number(flotte[2]) - 1 : null);
+    const batiment = TOUS_BATIMENTS.find((id) => q.includes(tiret(id)) || q.includes(simple(batiments[id].nom)));
+    if (batiment) return cheminBatiment(batiment);
+    const compagnie = Object.keys(compagnies).find((id) => q.includes(tiret(id)) || q.includes(simple(compagnies[id].nom)));
+    if (compagnie) return cheminCompagnie(compagnie);
+    const ville = Object.keys(jeu.catalogue!.carte.villes).find((id) => q.includes(tiret(id)) || q.includes(simple(nomVille(id))));
+    if (ville) return cheminVille(ville);
+    if (/(carte|planete)/.test(q)) return CHEMIN_PLANETE;
+    if (/(metropole|\.tei)/.test(q)) return CHEMIN_METROPOLE;
+    if (/dossier/.test(q)) return CHEMIN_DOSSIER;
+    if (/wiki/.test(q)) return CHEMIN_WIKI;
+    if (/(avant-poste|base|composant|teide)/.test(q)) return CHEMIN_RESUME;
+    return null;
+  }
+  function valider(texte: string) {
+    saisie = null;
+    const chemin = trouver(texte);
+    if (chemin === null) {
+      dire(tn.introuvable);
+      return;
+    }
+    aller(chemin);
+  }
+  /** Le champ s'ouvre avec l'adresse entière sélectionnée : taper la remplace. */
+  function commencerSaisie(champ: HTMLInputElement) {
+    setTimeout(() => {
+      champ.focus();
+      champ.select();
+    });
+  }
+  // Changer de page referme les menus du navigateur.
+  $effect(() => {
+    void lieu;
+    favOuvert = false;
+    extOuvert = false;
+  });
 </script>
 
 {#snippet compte()}
-  <button
-    class="avatar"
-    aria-expanded={menu}
-    aria-label={t.menu}
-    onclick={() => (menu = !menu)}
-  >
-    {initiale}
-  </button>
+  <!-- L'avatar du colon (D550) : un portrait illustré qui mène à son dossier ; la flèche ouvre le menu. -->
+  <div class="compte">
+    {#if vue.etat.tutoriel >= TUTO.LIBRE}
+      <Lien vers={CHEMIN_DOSSIER} classe="vers-dossier">
+        <span class="avatar" title={t.mon_dossier}><img class="portrait" src={avatarDe(moi.pseudo)} alt={t.mon_dossier} /></span>
+      </Lien>
+    {:else}
+      <span class="avatar"><img class="portrait" src={avatarDe(moi.pseudo)} alt="" /></span>
+    {/if}
+    <button class="ouvrir" aria-expanded={menu} aria-label={t.menu} title={t.menu} onclick={() => (menu = !menu)}>
+      <Icone trace={menu ? SIGNES.haut : SIGNES.bas} taille={14} />
+    </button>
+  </div>
   {#if menu}
     <button class="dehors" aria-label={t.fermer_menu} tabindex="-1" onclick={() => (menu = false)}></button>
     <div class="menu">
@@ -130,6 +290,10 @@
         <Lien vers={CHEMIN_DOSSIER} classe="btn plein bloc">{t.mon_dossier}</Lien>
       {/if}
       {#if session.infos && session.infos.environnement !== 'prod'}
+        <!-- Le wiki technique de l'administration (D549), hors production. -->
+        <Lien vers={CHEMIN_WIKI} classe="btn bloc">{textes.jeu.wiki.ouvrir}</Lien>
+      {/if}
+      {#if session.infos && session.infos.environnement !== 'prod'}
         <!-- Outil de développement (D528) : deux clics, pour ne pas tout effacer par erreur. -->
         <button class="btn warn bloc" disabled={remise} onclick={() => recommencer('debut')}>
           {sur === 'debut' ? t.recommencer_sur : t.recommencer}
@@ -139,6 +303,24 @@
           {sur === 'milieu' ? t.recommencer_sur : t.milieu}
         </button>
         <p class="note">{t.milieu_note}</p>
+      {/if}
+      {#if jeu.tempsReglable}
+        <!-- Outil d'essai (D556) : la vitesse du temps de cette base seulement. -->
+        <div class="vitesses" role="radiogroup" aria-label={t.vitesse}>
+          <span class="lab">{t.vitesse}</span>
+          {#each [1, 5, 10] as n (n)}
+            <button
+              class="btn sm"
+              role="radio"
+              aria-checked={jeu.vitesse === n}
+              disabled={jeu.occupe}
+              onclick={() => jeu.vitesse !== n && void reglerVitesse(n)}
+            >
+              {remplir(t.vitesse_courte, { n })}
+            </button>
+          {/each}
+        </div>
+        <p class="note">{t.vitesse_note}</p>
       {/if}
       <button class="btn ghost bloc" onclick={quitter}>{t.quitter}</button>
       {#if session.infos}<p class="version">v {session.infos.version}</p>{/if}
@@ -191,7 +373,8 @@
     </div>
     <span class="hachures" aria-hidden="true"></span>
 
-    <ul class="ressources" aria-label={t.ressources_titre}>
+    <div class="centre">
+    <ul class="ressources" class:cache={navigateur && adresse} aria-hidden={navigateur && adresse} aria-label={t.ressources_titre}>
       {#each ressources as r (r.cle)}
         <!-- Le cadre est sur la case : le bouton biseauté le couperait. -->
         <li class:encadre={montre(r.cle)}>
@@ -211,11 +394,107 @@
         </li>
       {/if}
     </ul>
+    {#if navigateur && adresse}
+      <!-- La barre d'adresse : on y tape une adresse ou un mot (« sellr », « carte »…). -->
+      <label class="url" class:web={sombre}>
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="10" rx="1" />
+          <path d="M8 11V7a4 4 0 018 0v4" />
+        </svg>
+        <span class="hors-ecran">{tn.adresse}</span>
+        {#if saisie !== null}
+          <!-- svelte-ignore a11y_autofocus -->
+          <input
+            use:commencerSaisie
+            bind:value={saisie}
+            spellcheck="false"
+            autofocus
+            aria-label={tn.adresse}
+            onkeydown={(e) => {
+              if (e.key === 'Enter') valider(saisie ?? '');
+              if (e.key === 'Escape') saisie = null;
+            }}
+            onblur={() => (saisie = null)}
+          />
+        {:else}
+          <button class="lien" title={tn.taper} onclick={() => (saisie = ici.join(''))}>
+            <span class="schema">{ici[0]}</span><span class="hote">{ici[1]}</span><span class="chemin">{ici[2]}</span>
+          </button>
+        {/if}
+        <button
+          class="etoile"
+          class:pleine={etoile}
+          aria-pressed={etoile}
+          aria-label={etoile ? tn.retirer : tn.ajouter}
+          title={etoile ? tn.retirer : tn.ajouter}
+          onclick={basculerEtoile}
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill={etoile ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
+          </svg>
+        </button>
+      </label>
+    {/if}
+    </div>
+    {#if navigateur}
+      <button
+        class="bascule"
+        aria-label={adresse ? tn.voir_ressources : tn.voir_adresse}
+        title={adresse ? tn.voir_ressources : tn.voir_adresse}
+        onclick={() => {
+          adresse = !adresse;
+          saisie = null;
+        }}
+      >
+        <Icone trace={adresse ? RESSOURCES.minerai.trace : WEB} taille={15} />
+      </button>
+    {/if}
 
     <span class="hachures droite" aria-hidden="true"></span>
-    {#if pastille}<span class="pastille">{pastille}</span>{/if}
-    <span class="joueur">{moi.pseudo}</span>
+    {#if navigateur}
+      <div class="tiroir">
+        <button class="icone-ext" aria-label={tn.extensions} aria-expanded={extOuvert} title={tn.extensions} onclick={() => { extOuvert = !extOuvert; favOuvert = false; }}>
+          <Icone trace={EXTENSION} taille={16} />
+        </button>
+        {#if extOuvert}
+          <button class="dehors" aria-label={t.fermer_menu} tabindex="-1" onclick={() => (extOuvert = false)}></button>
+          <div class="volet ext" role="menu" aria-label={tn.extensions}>
+            <p class="titre-volet">{tn.extensions}</p>
+            <p class="note">{tn.aucune_extension}</p>
+            {#each tn.extensions_bientot as nomExt (nomExt)}
+              <p class="ext-ligne"><Icone trace={EXTENSION} taille={14} /><span>{nomExt}</span><small>{t.bientot}</small></p>
+            {/each}
+          </div>
+        {/if}
+      </div>
+    {/if}
+    <div class="joueur-bloc">
+      <span class="joueur">{moi.pseudo}</span>
+      {#if navigateur}
+        <button class="fav" aria-expanded={favOuvert} onclick={() => { favOuvert = !favOuvert; extOuvert = false; }}>
+          {tn.favoris} {favOuvert ? '▴' : '▾'}
+        </button>
+        {#if favOuvert}
+          <button class="dehors" aria-label={t.fermer_menu} tabindex="-1" onclick={() => (favOuvert = false)}></button>
+          <div class="volet favoris" role="menu" aria-label={tn.favoris}>
+            {#each favoris as f (f.chemin)}
+              <div class="favori">
+                <button class="aller" role="menuitem" onclick={() => { favOuvert = false; aller(f.chemin); }}>
+                  <span class="pastille-fav"><Icone trace={WEB} taille={14} /></span>
+                  <span class="txt"><b>{f.nom}</b><small>{(() => { const l = lieuDe(f.chemin); return l ? url(l).slice(1).join('') : f.chemin; })()}</small></span>
+                </button>
+                <button class="retirer" aria-label={remplir(tn.retirer_nom, { nom: f.nom })} title={tn.retirer} onclick={() => garderFavoris(favoris.filter((x) => x.chemin !== f.chemin))}>✕</button>
+              </div>
+            {:else}
+              <p class="note">{tn.aucun_favori}</p>
+            {/each}
+            <p class="aide">{tn.aide_favoris}</p>
+          </div>
+        {/if}
+      {/if}
+    </div>
     {@render compte()}
+    {#if annonce}<p class="annonce" role="status">{annonce}</p>{/if}
   </header>
 {/if}
 
@@ -304,21 +583,22 @@
   }
   .joueur {
     flex: none;
-    max-width: 180px;
+    max-width: 160px;
     overflow: hidden;
     text-overflow: ellipsis;
-    font: 700 17px var(--titre);
+    white-space: nowrap;
+    font: 700 14px var(--titre);
     letter-spacing: 3px;
     color: #e8f3ff;
     text-transform: uppercase;
   }
   @media (max-width: 1340px) {
-    .pc .lab,
-    .joueur {
+    /* Les chiffres de la barre perdent leur nom (pas les lignes du menu du compte). */
+    .pc .ressources .lab {
       display: none;
     }
     /* Le chiffre dont parle l'IA garde son nom. */
-    .pc .encadre .lab {
+    .pc .ressources .encadre .lab {
       display: inline;
     }
   }
@@ -334,20 +614,306 @@
     }
   }
 
+  /* --- Navigateur (D547) ---------------------------------------------------------------------- */
+  .centre {
+    display: grid;
+    min-width: 0;
+  }
+  .centre > * {
+    grid-area: 1 / 1;
+  }
+  .ressources.cache {
+    visibility: hidden;
+  }
+  .url {
+    align-self: center;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    min-width: 0;
+    padding: 0 12px;
+    background: rgba(2, 6, 14, 0.55);
+    border: 1px solid rgba(120, 190, 255, 0.1);
+    border-radius: 15px;
+    color: #43d1ff;
+    cursor: text;
+  }
+  .url.web {
+    color: #5fe0a0;
+  }
+  .url:focus-within {
+    border-color: rgba(67, 209, 255, 0.6);
+  }
+  .url input,
+  .url .lien {
+    flex: 1;
+    min-width: 0;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #c9dbef;
+    font: 12px var(--mono);
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: text;
+  }
+  .schema {
+    color: #6f88ad;
+  }
+  .web .schema {
+    color: #5fe0a0;
+  }
+  .chemin {
+    color: #6f88ad;
+  }
+  .etoile {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #6f88ad;
+    cursor: pointer;
+  }
+  .etoile.pleine {
+    color: #f0b429;
+  }
+  .bascule {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid rgba(120, 190, 255, 0.14);
+    background: rgba(120, 190, 255, 0.06);
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    color: #8fb0d3;
+    cursor: pointer;
+  }
+  .bascule:hover,
+  .icone-ext:hover {
+    background: rgba(120, 190, 255, 0.14);
+    color: #fff;
+  }
+  .tiroir,
+  .joueur-bloc {
+    position: relative;
+    flex: none;
+  }
+  .icone-ext {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    color: #8fb0d3;
+    opacity: 0.75;
+    cursor: pointer;
+  }
+  .joueur-bloc {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1;
+  }
+  .fav {
+    position: relative;
+    z-index: 2;
+    margin-top: 3px;
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
+    color: #8fb0d3;
+    font: 11px var(--mono);
+    letter-spacing: 2px;
+    cursor: pointer;
+  }
+  .fav:hover,
+  .fav[aria-expanded='true'] {
+    color: #fff;
+  }
+  .volet {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: -58px;
+    z-index: 3;
+    width: 290px;
+    padding: 6px;
+    background: rgba(4, 10, 22, 0.96);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(120, 190, 255, 0.14);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+    line-height: 1.3;
+  }
+  .volet.ext {
+    right: -50px;
+    width: 270px;
+    padding: 8px;
+  }
+  .titre-volet {
+    padding: 2px 4px 6px;
+    font: 700 11px var(--titre);
+    letter-spacing: 2px;
+    color: #6f88ad;
+    text-transform: uppercase;
+  }
+  .volet .note {
+    padding: 4px 6px;
+  }
+  .ext-ligne {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 4px;
+    border-top: 1px solid rgba(120, 190, 255, 0.08);
+    font-size: 12px;
+    color: #c9dbef;
+    opacity: 0.6;
+  }
+  .ext-ligne span {
+    flex: 1;
+  }
+  .ext-ligne small,
+  .favori small {
+    font: 10px var(--mono);
+    color: #6f88ad;
+  }
+  .favori {
+    display: flex;
+    align-items: center;
+  }
+  .favori:hover {
+    background: rgba(120, 190, 255, 0.08);
+  }
+  .aller {
+    flex: 1;
+    min-width: 0;
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 6px;
+    border: 0;
+    background: transparent;
+    color: #e8f3ff;
+    text-align: left;
+    cursor: pointer;
+  }
+  .pastille-fav {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    background: rgba(67, 209, 255, 0.16);
+    color: #7fe8ff;
+  }
+  .txt {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .txt b {
+    font: 700 13px var(--titre);
+    letter-spacing: 1px;
+  }
+  .txt small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .retirer {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    background: transparent;
+    color: #6f88ad;
+    cursor: pointer;
+  }
+  .aide {
+    margin-top: 4px;
+    padding: 6px 6px 2px;
+    border-top: 1px solid rgba(120, 190, 255, 0.1);
+    font-size: 11px;
+    color: #6f88ad;
+  }
+  .annonce {
+    position: absolute;
+    left: 50%;
+    top: 66px;
+    z-index: 41;
+    transform: translateX(-50%);
+    padding: 6px 12px;
+    background: rgba(4, 10, 22, 0.95);
+    border: 1px solid rgba(255, 181, 71, 0.5);
+    color: #ffd28a;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .hors-ecran {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   /* --- Compte -------------------------------------------------------------------------------- */
-  .avatar {
+  .compte {
     position: relative;
     z-index: 2;
     flex: none;
+    display: flex;
+    align-items: flex-end;
+  }
+  .avatar {
+    display: block;
     width: 48px;
     height: 48px;
     border: 2px solid #43d1ff;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 35%, #12314d, #050d1a);
+    background: #050d1a;
     box-shadow: 0 0 14px rgba(67, 209, 255, 0.35);
-    color: #e8f3ff;
-    font: 700 20px var(--titre);
+    overflow: hidden;
+    transition: box-shadow 0.15s;
+  }
+  .compte:has(:global(.vers-dossier:hover)) .avatar {
+    box-shadow: 0 0 20px rgba(67, 209, 255, 0.7);
+  }
+  .portrait {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .ouvrir {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin-left: -12px;
+    border: 1px solid #43d1ff;
+    border-radius: 50%;
+    background: #07111f;
+    color: #9fdcff;
     cursor: pointer;
+  }
+  .ouvrir:hover,
+  .ouvrir[aria-expanded='true'] {
+    background: #43d1ff;
+    color: #03101c;
   }
   .dehors {
     position: fixed;
@@ -380,6 +946,22 @@
     color: #e8f3ff;
     text-transform: uppercase;
     overflow-wrap: anywhere;
+  }
+  .vitesses {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .vitesses .lab {
+    flex: 1 1 100%;
+  }
+  .vitesses .btn {
+    flex: 1;
+  }
+  .vitesses .btn[aria-checked='true'] {
+    border-color: #5fe0a0;
+    color: #5fe0a0;
   }
   .version {
     font: 10px var(--mono);
@@ -440,7 +1022,6 @@
   .mobile .avatar {
     width: 40px;
     height: 40px;
-    font-size: 17px;
   }
   .bande {
     display: flex;

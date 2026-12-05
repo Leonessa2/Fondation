@@ -6,7 +6,7 @@
   import type { Lieu } from '../lib/ecrans';
   import { fermerSession } from '../lib/etat.svelte';
   import { IMAGES } from '../lib/images';
-  import { selectionner, ui } from '../lib/interface.svelte';
+  import { replierColonne, selectionner, ui } from '../lib/interface.svelte';
   import { nombre } from '../lib/format';
   import { villeOuverte, villeProche } from '../lib/villes';
   import {
@@ -39,6 +39,7 @@
   import Radio from './jeu/Radio.svelte';
   import Rail from './jeu/Rail.svelte';
   import Visio from './jeu/Visio.svelte';
+  import Wiki from './jeu/Wiki.svelte';
 
   let { moi, lieu: demande }: { moi: Moi; lieu: Lieu } = $props();
 
@@ -162,6 +163,7 @@
     const fait =
       (geste === 'base' && lieu.vue === 'composant') ||
       (geste === lieu.vue && ['metropole', 'planete', 'flotte'].includes(geste)) ||
+      (geste === 'vehicule' && lieu.vue === 'flotte' && lieu.vehicule !== null) ||
       (lieu.vue === 'planete' && geste === `lieu:${ui.lieuCarte}`) ||
       (geste === 'offre' && ui.offre !== null) ||
       (lieu.vue === 'planete' && geste === `zoom:${ui.zoom}`) ||
@@ -217,6 +219,23 @@
       ui.lieuCarte = null;
     });
   });
+  // La page d'un bâtiment en jeu libre (D558, D560) : le décor prend toute la largeur, le visiophone est posé dessus (D561).
+  // D565 : la hauteur occupée par le visiophone posé sur la page ; la page ne lui réserve que cette hauteur.
+  let hautVisio = $state(0);
+  const pageBatiment = $derived(
+    lieu.vue === 'composant' && (jeu.vue?.etat.tutoriel ?? 0) >= TUTO.LIBRE,
+  );
+  // D566 : la colonne du visiophone se replie sur le bord droit, une fois la prise en main finie (c'est elle qui la guide).
+  // Elle se rouvre d'elle-même quand quelque chose doit s'y afficher : une fiche, une offre, une annonce, un appel.
+  const repliable = $derived(!guide);
+  const colonneCachee = $derived(repliable && ui.colonneRepliee);
+  const demandeVisio = $derived(
+    ui.selection !== null || ui.offre !== null || ui.mission !== null || visio.file.length > 0,
+  );
+  const replier = $derived(repliable ? () => replierColonne(true) : undefined);
+  $effect(() => {
+    if (demandeVisio) untrack(() => replierColonne(false));
+  });
 </script>
 
 <div
@@ -240,13 +259,15 @@
     {@const vue = jeu.vue}
     <BarreHaut {moi} {vue} {lieu} {quitter} />
 
-    <div class="corps">
+    <div class="corps" style:--haut-visio="{hautVisio}px" style:--place-visio={colonneCachee ? '66px' : null}>
       {#if !ui.etroit}
         {#if radioOuverte}<Radio {vue} />{/if}
         <Rail {lieu} {vue} />
       {/if}
 
-      <main class:page={lieu.vue !== 'planete' && (lieu.vue !== 'composant' || ui.etroit)} class:carte={lieu.vue === 'planete'}>
+      <main class:page={lieu.vue !== 'planete' && (lieu.vue !== 'composant' || ui.etroit)} class:carte={lieu.vue === 'planete'}
+        class:rue={!ui.etroit && ((lieu.vue === 'metropole' && !lieu.compagnie) || pageBatiment)}
+      >
         {#if lieu.vue === 'composant'}
           {#if ui.etroit}
             <Mobile {vue} batiment={lieu.batiment} />
@@ -258,7 +279,9 @@
         {:else if lieu.vue === 'planete'}
           <Planete {vue} />
         {:else if lieu.vue === 'flotte'}
-          <Flotte {vue} numero={lieu.numero} />
+          <Flotte {vue} numero={lieu.numero} vehicule={lieu.vehicule} />
+        {:else if lieu.vue === 'wiki'}
+          <Wiki />
         {:else}
           <Dossier {vue} {moi} />
         {/if}
@@ -266,12 +289,26 @@
 
       {#if !ui.etroit}
         <!-- Le visiophone reste en place d'une page à l'autre (D524). -->
-        <aside class="droite" class:dessus={lieu.vue === 'planete'}>
+        <!-- Sur la carte, dans la rue d'une Métropole (D557) et sur les pages bâtiment (D561), il est posé sur
+             la page, qui prend toute la largeur. -->
+        <aside
+          class="droite"
+          class:dessus={lieu.vue === 'planete' || (lieu.vue === 'metropole' && !lieu.compagnie) || pageBatiment}
+          class:cachee={colonneCachee}
+          class:repliable
+          bind:offsetHeight={hautVisio}
+        >
+          {#if colonneCachee}
+            <!-- Repliée, la bande qui dépasse rouvre la colonne d'un clic. -->
+            <button class="rouvrir" onclick={() => replierColonne(false)} title={t.colonne.deplier} aria-label={t.colonne.deplier}></button>
+          {/if}
           <!-- Ce que le joueur examine s'ouvre dans le visiophone, jamais ailleurs (D531). -->
           {#if lieu.vue === 'composant' && ui.selection && !(ui.selection.genre === 'objet' && ui.selection.objet === 'hexatag')}
-            <Visio {vue}><Fiche {vue} batiment={lieu.batiment} /></Visio>
+            <Visio {vue} replier={replier}><Fiche {vue} batiment={lieu.batiment} /></Visio>
+          {:else if lieu.vue === 'flotte' && ui.selection?.genre === 'equipement'}
+            <Visio {vue} replier={replier}><Fiche {vue} /></Visio>
           {:else}
-            <Visio {vue} />
+            <Visio {vue} replier={replier} />
             {#if lieu.vue === 'composant' && vue.etat.tutoriel >= TUTO_FINI}<PremiersPas {vue} />{/if}
           {/if}
         </aside>
@@ -362,6 +399,7 @@
 
   .corps {
     position: relative;
+    overflow-x: clip;
     flex: 1;
     min-height: 0;
     display: flex;
@@ -388,6 +426,11 @@
     margin-left: -46px;
     padding: 0;
   }
+  /* La rue d'une Métropole aussi : son image passe sous la colonne des vues (D557). */
+  main.rue {
+    margin-left: -46px;
+    padding: 0;
+  }
   .etroit main.carte {
     margin-left: 0;
   }
@@ -401,6 +444,11 @@
     overflow-y: auto;
   }
 
+  /* D566 : la colonne repliable glisse vers la droite ; le bouton « Replier » est dans l'en-tête du visiophone (Visio). */
+  .droite.repliable {
+    position: relative;
+    transition: margin-right 0.25s ease;
+  }
   .droite.dessus {
     position: absolute;
     right: 0;
@@ -412,7 +460,26 @@
   .droite.dessus > :global(*) {
     pointer-events: auto;
   }
-
+  /* Repliée, elle ne dépasse plus que de 60 px ; un clic sur cette bande la rouvre. */
+  .droite.cachee {
+    margin-right: -224px;
+  }
+  .droite.cachee > :global(:not(.rouvrir)) {
+    opacity: 0.5;
+    pointer-events: none;
+    transition: opacity 0.15s;
+  }
+  .droite.cachee:hover > :global(:not(.rouvrir)) {
+    opacity: 0.85;
+  }
+  .rouvrir {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
   /* Compte rendu d'une action, sous la barre du haut. */
   .avis {
     position: absolute;

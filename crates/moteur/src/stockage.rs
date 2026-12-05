@@ -56,40 +56,19 @@ pub fn contenu(d: &Donnees, etat: &EtatBase, id: IdBatiment) -> BTreeMap<String,
                 mettre(combustible.nom().to_string(), *kg);
             }
         }
-        IdBatiment::Commandement => {
-            let c = &etat.commandement;
-            if c.ia {
-                mettre("hexatag".into(), 1.0);
-            }
-            for &g in &c.personnel {
-                let objet = if g == 0 {
-                    "humain".into()
-                } else {
-                    format!("androide_{g}")
-                };
-                mettre(objet, 1.0);
-            }
-            for &g in &c.baies {
-                mettre(format!("baie_{g}"), 1.0);
-            }
-            for &g in &c.maintenance {
-                mettre(format!("robx_{g}"), 1.0);
-            }
-        }
+        // Les unités au travail (personnel, IA, baies, robots, tourelles) ne comptent pas dans le
+        // stockage (D548) : elles occupent leurs places, pas les kg.
         IdBatiment::Foreuse => {
-            for &g in &etat.foreuse.robots {
-                mettre(format!("robx_{g}"), 1.0);
-            }
             mettre(d.production.foreuse.objet.clone(), etat.foreuse.stock);
         }
         IdBatiment::Raffinerie => {
             let r = &d.production.raffinerie;
             mettre(r.entree.clone(), etat.stock(&r.charge));
         }
-        IdBatiment::Perimetre => {
-            for &g in &etat.tourelles {
-                mettre(format!("tourelle_{g}"), 1.0);
-            }
+        // Les scories qu'on lui a données (D552).
+        IdBatiment::Recycleur => {
+            let r = &d.production.recycleur;
+            mettre(r.objet.clone(), etat.stock(&r.charge));
         }
         _ => {}
     }
@@ -137,9 +116,9 @@ mod tests {
             let attendu = !matches!(id, IdBatiment::Quai | IdBatiment::Spatioport);
             assert_eq!(stockage(d, &etat, id).is_some(), attendu, "{id:?}");
         }
-        // Base neuve : 2 humains (160 kg) et une baie (100 kg) au Commandement.
+        // Base neuve : les 2 humains et la baie du Commandement sont au travail, pas stockés (D548).
         let c = stockage(d, &etat, IdBatiment::Commandement).unwrap();
-        assert!((c.poids_kg - 260.0).abs() < 1e-9);
+        assert!(c.poids_kg.abs() < 1e-9);
         assert!(c.capacite_kg >= 500.0);
     }
 

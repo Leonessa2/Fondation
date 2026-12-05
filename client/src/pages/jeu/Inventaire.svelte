@@ -30,7 +30,8 @@
   const INCONNUS = Array.from({ length: 11 }, (_, rang) => rang);
   function repertorie(objet: string): boolean {
     if (objet === 'hexatag') return false;
-    if (!debut) return true;
+    // Après la Raffinerie, l'Entrepôt est répertorié en entier (chapitre des déchets, D552).
+    if (!debut || etape >= TUTO.RELANCER_RECYCLEUR) return true;
     if (objet === 'robx_0') return etape >= TUTO.VOIR_ROBOTS;
     if (objet === 'tourelle_0') return etape >= TUTO.POSER_TOURELLES;
     return objet === 'minerai_brut' || jeu.catalogue!.objets.objet.find((o) => o.id === objet)?.categorie === 'vehicule';
@@ -40,7 +41,8 @@
     const utile =
       (objet === 'robx_0' && etape >= TUTO.POSER_ROBOTS) ||
       objet === 'tourelle_0' ||
-      (objet === 'minerai_brut' && etape === TUTO.RAFFINER);
+      (objet === 'minerai_brut' && etape === TUTO.RAFFINER) ||
+      (objet === catalogue.production.recycleur.objet && etape === TUTO.CHARGER_SCORIES);
     if (!debut || utile) basculer({ genre: 'objet', objet });
   }
   /** Vrai si la prise en main désigne cette tuile. */
@@ -48,6 +50,7 @@
     if (!pret() || estSelection({ genre: 'objet', objet })) return false;
     if (objet === 'tourelle_0') return etape === TUTO.POSER_TOURELLES && batiment === 'perimetre';
     if (objet === 'minerai_brut') return etape === TUTO.RAFFINER && batiment === 'raffinerie';
+    if (objet === catalogue.production.recycleur.objet) return etape === TUTO.CHARGER_SCORIES && batiment === 'recycleur';
     if (objet !== 'robx_0') return false;
     return (
       ((etape === TUTO.POSER_ROBOTS || etape === TUTO.REMETTRE_FOREUSE) && batiment === 'foreuse') ||
@@ -72,6 +75,7 @@
     // Les robots d'entretien servent aussi au Commandement : équipe de maintenance (D533).
     if (objet === 'robx_0' && batiment === 'commandement') return true;
     if (batiment === 'raffinerie') return objet === catalogue.production.raffinerie.entree;
+    if (batiment === 'recycleur') return objet === catalogue.production.recycleur.objet;
     return batiment !== null && destination(categorie) === batiment;
   }
   // La barre du bas ne propose que ce qui sert dans le bâtiment ouvert (D524) ; sur le résumé de
@@ -157,7 +161,7 @@
           {#if photoObjet(fiche.id)}
             <img class="photo" src={photoObjet(fiche.id)} alt="" />
           {:else}
-            <Icone trace={dessin.trace} couleur={dessin.couleur} taille={grand ? 42 : 30} />
+            <Icone trace={dessin.trace} couleur={dessin.couleur} taille={34} />
           {/if}
           <span class="quantite">{court(fiche.id, fiche.vrac, quantite)}</span>
           <span class="nom" style:color={gen === null ? undefined : COULEURS_GENERATION[gen]}>{nomObjet(fiche.id)}</span>
@@ -342,8 +346,8 @@
     min-width: 0;
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: 62px;
-    grid-template-rows: 62px;
+    grid-auto-columns: var(--item);
+    grid-template-rows: var(--item);
     gap: 4px;
     overflow-x: auto;
     padding-bottom: 2px;
@@ -351,12 +355,12 @@
     scrollbar-color: rgba(120, 190, 255, 0.3) transparent;
   }
   .grille.deux {
-    grid-template-rows: repeat(2, 62px);
+    grid-template-rows: repeat(2, var(--item));
   }
   .grand .grille {
     grid-auto-flow: row;
-    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-    grid-auto-rows: 92px;
+    grid-template-columns: repeat(auto-fill, var(--item));
+    grid-auto-rows: var(--item);
     gap: 6px;
     grid-template-rows: none;
     overflow: visible;
@@ -365,7 +369,7 @@
     position: relative;
     display: grid;
     place-items: center;
-    padding: 0 0 12px;
+    padding: 0 0 14px;
     border: 1px solid rgba(120, 190, 255, 0.14);
     background: radial-gradient(circle at 50% 38%, rgba(120, 190, 255, 0.12), rgba(2, 6, 14, 0.6) 75%);
     cursor: pointer;
@@ -389,19 +393,6 @@
     box-shadow: inset 0 0 0 1px #43d1ff;
     filter: none;
   }
-  .grand .quantite {
-    top: 4px;
-    right: 6px;
-    font-size: 12px;
-  }
-  .grand .nom {
-    height: 18px;
-    font-size: 11px;
-    line-height: 18px;
-  }
-  .grand .tuile {
-    padding-bottom: 18px;
-  }
   .photo {
     position: absolute;
     inset: 0;
@@ -416,7 +407,7 @@
     position: absolute;
     top: 2px;
     right: 3px;
-    font: 10px var(--mono);
+    font: 11px var(--mono);
     color: #e8f3ff;
     text-shadow: 0 0 4px #000;
   }
@@ -425,11 +416,11 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 13px;
+    height: 15px;
     padding: 0 2px;
     background: rgba(2, 6, 14, 0.85);
     color: #c9dbef;
-    font: 600 9.5px/13px var(--titre);
+    font: 600 10px/15px var(--titre);
     letter-spacing: 0.2px;
     text-align: center;
     white-space: nowrap;

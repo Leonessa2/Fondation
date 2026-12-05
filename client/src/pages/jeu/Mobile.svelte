@@ -17,21 +17,12 @@
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
-  import Cases from './Cases.svelte';
   import Centrale from './Centrale.svelte';
-  import Chargement from './Chargement.svelte';
-  import Stockage from './Stockage.svelte';
+  import PageBatiment from './PageBatiment.svelte';
   import ActionDebut from './ActionDebut.svelte';
   import Debut from './Debut.svelte';
-  import Defense from './Defense.svelte';
-  import Hangar from './Hangar.svelte';
-  import Inventaire from './Inventaire.svelte';
-  import Maintenance from './Maintenance.svelte';
   import PremiersPas from './PremiersPas.svelte';
-  import Raffinage from './Raffinage.svelte';
-  import Reglage from './Reglage.svelte';
   import Resume from './Resume.svelte';
-  import Operateur from './Operateur.svelte';
   import Travaux from './Travaux.svelte';
   import Villes from './Villes.svelte';
 
@@ -170,19 +161,7 @@
               {#if p.id === 'centrale'}
                 <Centrale {vue} compact />
               {:else}
-                {#if p.id !== 'entrepot'}<Stockage {vue} batiment={p.id} />{/if}
-                {#if p.id === 'commandement'}<Operateur {vue} />{/if}
-                <Cases {vue} batiment={p.id} />
-                {#if p.id === 'commandement'}<Maintenance {vue} />{/if}
-                {#if p.id === 'spatioport'}<Hangar {vue} />{/if}
-                {#if p.id === 'quai'}<Chargement {vue} />{/if}
-                {#if p.id === 'perimetre'}<Defense {vue} />{/if}
-                {#if p.id === 'raffinerie'}<Raffinage />{/if}
-                {#if p.id === 'perimetre' || p.id === 'raffinerie'}<Inventaire {vue} batiment={p.id} />{/if}
-                {#if p.id === 'entrepot'}
-                  <Inventaire {vue} batiment={p.id} grand />
-                {/if}
-                <Reglage {vue} portrait={p} compact />
+                <PageBatiment {vue} portrait={p} compact />
               {/if}
               {/if}
             </div>

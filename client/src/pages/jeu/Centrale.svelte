@@ -14,7 +14,9 @@
   import type { VueBase } from '../../types/VueBase';
   import Salle from './Salle.svelte';
 
-  let { vue, compact = false }: { vue: VueBase; compact?: boolean } = $props();
+  // `onglet` (D558, PC) : machines, combustible, puissance ou outils ; sinon tout.
+  let { vue, compact = false, onglet = null }: { vue: VueBase; compact?: boolean; onglet?: string | null } = $props();
+  const voir = (partie: string) => onglet === null || onglet === partie;
 
   const t = textes.jeu.centrale;
   const regles = jeu.catalogue!.centrale;
@@ -61,6 +63,7 @@
 
 <div class="cjx" class:m={compact}>
   <!-- Énergie de la base -->
+  {#if voir('puissance')}
   <section class="panel">
     <div class="ph">
       <h3>{t.energie_base}</h3>
@@ -114,10 +117,12 @@
       {/if}
     </div>
   </section>
+  {/if}
 
-  <Salle {vue} />
+  {#if voir('machines')}<Salle {vue} />{/if}
 
   <!-- Outils -->
+  {#if voir('outils')}
   <section class="panel">
     <div class="ph">
       <h3>{t.outils}</h3>
@@ -147,9 +152,11 @@
       {/each}
     </div>
   </section>
+  {/if}
 
-  <div class="duo">
+  <div class="duo" class:seul={onglet !== null}>
     <!-- Combustible -->
+    {#if voir('combustible')}
     <section class="panel">
       <div class="ph">
         <h3>{t.combustible}</h3>
@@ -186,8 +193,10 @@
 
       </div>
     </section>
+    {/if}
 
     <!-- Puissance -->
+    {#if voir('puissance')}
     <section class="panel">
       <div class="ph">
         <h3>{t.puissance}</h3>
@@ -228,6 +237,7 @@
         {/if}
       </div>
     </section>
+    {/if}
   </div>
 </div>
 
@@ -415,6 +425,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     align-items: start;
+  }
+  .duo.seul {
+    grid-template-columns: minmax(0, 1fr);
   }
   .jauge {
     height: 10px;

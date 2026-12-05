@@ -42,6 +42,10 @@ robots_par_case = 6
 places_niveau_0 = 3
 objet = "minerai_brut"
 
+# Les lignes du Centre d'exploitation minière (D548, D549) : une par case de robots. Chaque ligne puise
+# dans le sous-sol (tout le monde l'a : un mélange de roches, donnees/roches.toml) ou dans un gisement
+# que la base possède (une seule roche).
+
 # Robot d'entretien reprogrammé (prise en main) : il gratte un peu de minerai, sans plus.
 [foreuse.entretien]
 kg_h = 8.0
@@ -80,6 +84,9 @@ base_kg_h = 150.0
 par_niveau = 0.12
 entree = "minerai_brut"
 charge = "minerai_charge"
+# Lignes (D549) : 1 + niveau / lignes_tous_les ; chacune traite base_kg_h au niveau du bâtiment.
+# PROVISOIRE (Q-K22).
+lignes_tous_les = 3
 
 # Parts du minerai brut : les deux minerais communs, celui de la planète et les déchets (D544 : le
 # tri fin de la BIBLE §8.3 d'office). PROVISOIRE : noms des minerais.
@@ -142,7 +149,15 @@ quantite = 1.0
 entrees = [{ objet = "lingot_cuivre", quantite = 2.0 }]
 
 [recycleur]
-# Évacue les déchets de l'Entrepôt : base_kg_h × (1 + par_niveau × (n−1)).
+# Broie les déchets : base_kg_h × (1 + par_niveau × (n−1)) (D552). Il traite d'abord les scories qu'on
+# lui a données (« charge », dans son stockage), puis, en automatique, celles de l'Entrepôt.
 base_kg_h = 500.0
 par_niveau = 0.20
 objet = "scories"
+charge = "scories_chargees"
+
+# Ce qu'il récupère de chaque kg broyé ; le reste part en poussière. PROVISOIRE (Q-K24).
+# Rien que ne consomme une autre machine : le calcul des débits passe une seule fois, dans l'ordre.
+[[recycleur.sortie]]
+objet = "ferraille"
+part = 0.10

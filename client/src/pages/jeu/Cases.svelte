@@ -105,7 +105,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    height: 60px;
+    height: calc(var(--vignette) + 10px);
     min-width: 200px;
     padding: 0 12px 0 4px;
     border: 1px solid rgba(120, 190, 255, 0.16);
@@ -123,8 +123,11 @@
     background: rgba(67, 209, 255, 0.1);
   }
   .picto {
-    width: 52px;
-    height: 52px;
+    flex: none;
+    width: var(--vignette);
+    height: var(--vignette);
+    display: grid;
+    place-items: center;
     overflow: hidden;
   }
   .picto img {

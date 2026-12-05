@@ -21,6 +21,7 @@
   import Maintenance from './Maintenance.svelte';
   import Operateur from './Operateur.svelte';
   import Raffinage from './Raffinage.svelte';
+  import Recyclage from './Recyclage.svelte';
   import Salle from './Salle.svelte';
 
   let { vue, batiment, compact = false }: { vue: VueBase; batiment: IdBatiment; compact?: boolean } = $props();
@@ -48,7 +49,7 @@
 </script>
 
 <div class="debut">
-  {#if ['commandement', 'foreuse', 'perimetre', 'raffinerie'].includes(batiment) && vue.batiments.find((b) => b.id === batiment)?.connecte && etape >= TUTO.POSER_ROBOTS}
+  {#if batiment !== 'entrepot' && vue.batiments.find((b) => b.id === batiment)?.connecte}
     <Stockage {vue} {batiment} />
   {/if}
   {#if batiment === 'commandement'}
@@ -123,8 +124,14 @@
       <p class="etat"><span class="point"></span>{t.perimetre.arret}</p>
     {/if}
   {:else if batiment === 'raffinerie'}
-    <Raffinage />
+    <Raffinage {vue} />
     {#if compact}<Inventaire {vue} {batiment} />{/if}
+  {:else if batiment === 'recycleur'}
+    <!-- D552 : relancé, il montre ce qu'il broie ; les scories se donnent depuis la barre rapide. -->
+    {#if etape > TUTO.RELANCER_RECYCLEUR}
+      <Recyclage {vue} />
+      {#if compact}<Inventaire {vue} {batiment} />{/if}
+    {/if}
   {:else if batiment === 'foreuse'}
     {#if etape === TUTO.RELANCER_FOREUSE}
       <p class="etat"><span class="point"></span>{t.foreuse.arret}</p>
@@ -215,9 +222,9 @@
     align-items: center;
     justify-content: flex-end;
     gap: 4px;
-    width: 92px;
-    height: 92px;
-    padding: 6px;
+    width: var(--item);
+    height: var(--item);
+    padding: 4px;
     overflow: hidden;
     background: rgba(2, 6, 14, 0.7);
     border: 1px solid rgba(120, 190, 255, 0.22);

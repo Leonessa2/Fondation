@@ -255,19 +255,26 @@ toutes différentes (D268). Q-C17 : la piste corail de Naesepe est abandonnée.
 | Q-K4 · Offre GitHub du compte Leonessa2 (minutes de construction par mois) | sans objet tant que le dépôt est public : les minutes y sont gratuites (D515). À rouvrir seulement si le dépôt passe un jour en privé (D506) |
 | Q-K5 · Mentions légales / RGPD (le jeu garde des adresses email) | rien avant l'ouverture au public (phase 9) ; pour la période entre amis : aucune autre donnée que email + pseudo, pas de traceur |
 | Q-K6 · Dépôt GitHub et image : public ou privé ? | **TRANCHÉ le 03/12 : public** (D515). Pas de jeton pour le VPS, minutes GitHub gratuites ; en échange, rien de sensible dans le dépôt, jamais |
-| Q-K7 · Chiffres provisoires posés par le Code pour que la base soit jouable (J2) — à régler par le Gameplay | dans `code/donnees/*.toml`, marqués PROVISOIRE : **départ** (5 000 TX, 2 humains, 1 baie Gen I, 2 ROBX Gen I, 1 t de charbon, une ligne Gen I offerte dans l’Entrepôt) · **tous les prix de la Métropole** sauf charbon et carburant · **matériaux des améliorations** (lingots dès le niv 2, plaques dès le niv 5, fils dès le niv 10) · **poids** des équipements · noms des minerais et les deux premières recettes · Recycleur automatique · achats immédiats (D520). Un changement de chiffre = modifier le fichier, rien d’autre |
+| Q-K7 · Chiffres provisoires posés par le Code pour que la base soit jouable (J2) — à régler par le Gameplay | dans `code/donnees/*.toml`, marqués PROVISOIRE : **départ** (5 000 TX, 2 humains, 1 baie Gen I, 2 ROBX Gen I, 1 t de charbon, une ligne Gen I offerte dans l’Entrepôt) · **tous les prix de la Métropole** sauf charbon et carburant · **matériaux des améliorations** (lingots dès le niv 2, plaques dès le niv 5, fils dès le niv 10) · **poids** des équipements · noms des minerais et les deux premières recettes · Recycleur automatique (réglable depuis D552) · achats immédiats (D520 ; par cargo depuis D553). Un changement de chiffre = modifier le fichier, rien d’autre |
 | Q-K8 · Que se passe-t-il quand la chaudière d'origine n'a plus de combustible ? | rien : elle continue de produire autant (D317, D535). L'IA annonce pourtant une urgence : une baisse de puissance serait plus logique, sans jamais éteindre la base |
 | Q-K9 · Quel véhicule l'IA trouve-t-elle dans les hangars du Spatioport ? | aucun pour l'instant : le hangar est vide (D536). Le Buggy est prêt dans le catalogue |
 | Q-K10 · Combien de temps dure une installation sur une ligne de la Centrale ? | 60 s par changement, la ligne continue de tourner (D537) |
 | Q-K11 · Combien de vaisseaux actifs le Spatioport accueille-t-il ? | 2, +1 tous les 10 niveaux (D534) : autant que de flottes, donc un seul vaisseau par flotte. Il en faudrait sans doute plus |
 | Q-K12 · Noms, cours et trajets des trois acheteurs de minerai ? | Sellr à Port-Sélène (0,50 TX/kg, 1 min 30, course 20 TX), OreBay à Hautbourg (0,52, 5 min, 25 TX), CashCaillou à Val-Nadir (0,55, 8 min, 30 TX) (D539) : plus c'est loin, mieux c'est payé |
-| Q-K13 · Que contient le contrat proposé par Sellr ? | rien de codé : l'IA dit qu'on l'étudiera plus tard (D539) |
+| Q-K13 · Que contient le contrat proposé par Sellr ? | ~~rien de codé (D539)~~ **codé par D554** : chaque acheteur propose un contrat (Sellr 150 TX, OreBay 190, CashCaillou 225) de 7 jours, prolongeable ; pendant ce temps ses cargos ne font pas payer la course (la taxe reste) ; rentable dès 8 ventes par semaine |
 | Q-K14 · Que montre le dossier militaire tant que le combat, les badges et les grades n'existent pas ? | seulement du vrai : compteurs de combat à 0, aucun badge, « Recrue », « Sans ligue », initiale à la place du portrait (D540) |
 | Q-K15 · Annonces de missions et carte : nom, primes, emplacements ? | compagnie « Preum's », à Port-Sélène et Hautbourg ; 6 missions de 45 à 5 000 TX ; première mission : 60 TX et 500 kg de charbon ; la base de chaque joueur est dessinée au même endroit (emplacement 15) ; une seule saison affichée (été, sans marée) (D541) |
 | Q-K16 · Histoire du début | **CLOSE (D545)** : abandonnée, Jonathan veut une autre direction |
 | Q-K17 · Première flotte, horde, carburant, raffinage : chiffres et règles ? | Buggy 131 km/h et 500 kg ; trajets de quelques secondes pendant la prise en main, réels ensuite (12 min jusqu'à Port-Sélène) ; pas de carburant consommé par les véhicules ; la marée est seulement montrée ; livraison des combustibles 15 TX ; 3 tourelles à 1 MW qui ne tirent pas encore ; « téidite » vendue 4 TX/kg chez Sellr ; missions de niveau 2 et plus fermées ; le client des caisses est un Fixer sans visage (D544) |
 | Q-K18 · Véhicules : équipements et chiffres ? | poste de commandement (6 CPU), générateur (12 MW), propulsion (131 km/h) ; Buggy complet : niveau 4, blindage 78 ; la carcasse garde son poste de commandement ; la soute ne se démonte pas |
 | Q-K19 · Stockages et apports : chiffres ? | stockage +12 % par niveau ; Commandement 500 kg, Foreuse 800, Raffinerie et Fonderie 1 000, Recycleur 2 000, Chantier 300… ; Centrale et Entrepôt gardent leur capacité ; équipements : poste 100 kg, générateur 100, turbine 200, poste de combat 300 ; IA de bord 6 CPU, androïdes 2 à 12 CPU, cellule 6 MW (30 kg), moteur Z8 3 t (120 kg), tourelle 15 de puissance ; Chantier −1 % par niveau (50 % au plus) ; les cases restent en plus des kg ; la soute ne s'améliore pas encore (D546) |
+| Q-K26 · Vitesse du temps : réglages ? | ×1, ×5 et ×10 seulement ; une horloge par base, les autres joueurs ne sont pas touchés ; l'avance reste quand on revient à ×1 ; jamais en production ; comptes autorisés dans la variable `COMPTES_TEMPS`, à poser dans Coolify pour l'adresse de test, **avec le go de Jonathan** (son adresse email ne doit pas entrer dans le dépôt public) (D556) |
+| Q-K25 · Gisements : quel modèle ? | **TRANCHÉ le 05/12 (D279) : modèle de la conversation Cartes, 2 gisements par emplacement.** Ancien texte : Le Code a posé (D555) 12 gisements à ciel ouvert sur Teide, un par roche, que toute flotte peut prospecter, gratuits, inépuisables, placés à la main, pour que « trouver puis exploiter » existe déjà. La conversation Cartes propose autre chose (D276 à D278, docs/GISEMENTS.md) : 2 gisements par emplacement de base (1 de volume, 1 rare), liés à la base, les autres seulement repérés ; pour l'emplacement 15 de Teide : bauxite (RB07) et roche uranifère cuprifère (RM05). Les deux s'opposent : avec D555 chacun peut tout exploiter, ce qui retire le commerce entre régions et entre voisins voulu par D277. Pistes : (a) garder D555 ; (b) passer à D277–D278 ; (c) mélanger : les 2 gisements de la base dès le départ, plus quelques affleurements lointains, petits ou épuisables, à prospecter |
+| Q-K24 · Recycleur et ferraille : chiffres ? | chaque kg de scories broyé rend 10 % de ferraille, le reste part en poussière ; Sellr seul rachète la ferraille, 0,6 TX/kg ; débit inchangé (500 kg/h, +20 % par niveau ; la BIBLE disait 500 kg × niveau) ; réglé à la main pendant la prise en main, automatique ensuite au choix du joueur ; les débris de vaisseaux de la BIBLE (60 % en ferraille et lingots) viendront avec les combats (D552) |
+| Q-K23 · Avatar, appels du visiophone, pages bâtiment ? | avatar choisi d'après le pseudo parmi 5 portraits d'équipage provisoires, en attendant un choix du joueur ; avant le jeu libre le portrait ne mène nulle part (dossier fermé) ; un appel du tutoriel garde la priorité sur l'écran ; tuile 72 px / vignette 48 px (64 / 44 sur téléphone) ; − et + de 100 en 100 pour ce qui se compte en kg ; couleurs des parties (D551) : État couleur de la santé (vert, orange, rouge), Fonctionnement bleu, Stockage violet, Fiche technique grise et repliée ; la Centrale garde sa page à part (D550) |
+| Q-K22 · Roches brutes, Raffinerie, wiki : chiffres ? | parts de chaque roche dans le sous-sol (hématite 20 %, chalcopyrite 15 %, bauxite et ilménite 7 %…, kimberlite 1 %), parts de minerai et de scories de chaque roche, prix de rachat des nouveaux minerais chez Sellr (or 40, platine 50, diamants 80…) et des roches (35 % de leur valeur raffinée) ; hasard du sous-sol représenté par une moyenne fixe ; RM06 a les mêmes minerais que RM01 (rendu plus riche en cuivre pour les distinguer) ; aucun gisement ne s'obtient encore (à relier à la carte : fait, provisoirement, par D555, Q-K25) ; le charbon brut ne rapporte rien tant que le charbon n'a pas de rachat ; Raffinerie : 1 ligne + 1 tous les 3 niveaux ; wiki visible hors production en attendant des rôles admin ; l'économie baisse un peu (0,98 TX/kg contre 1,2) (D549) |
+| Q-K21 · Visiophone, lignes minières : règles ? | sources des lignes : sous-sol (minerai brut) ouvert, mines de fer (ferrite), de cuivre (cuprite) et gisement de téidite fermés, à ouvrir quand on trouvera leurs gisements sur la carte ; lignes = cases de robots (1 + niveau/3), 6 robots par ligne, posés dans l'ordre ; les unités au travail sortent du stockage ; avatar unique pour tous les colons en attendant un choix ; « À faire » replié gardé dans le navigateur ; Centrale pas encore en trois zones (D548) |
+| Q-K20 · Flottes, améliorations des véhicules, barre du navigateur ? | amélioration d'un équipement ou de la soute : 120 TX × 1,6^(niveau − 1), stockage +12 % par niveau, niveau 10 au plus, seulement à la base, flotte arrêtée, en jeu libre ; le niveau reste à l'emplacement quand on démonte ; 6 cases par zone de stockage ; barre du navigateur sur PC seulement, cachée pendant la prise en main, favoris gardés dans le navigateur, Extensions vides ; « La Capitale est une base » compris comme : la Capitale est la base de l'Imperium (un type de base) (D547) |
 
 ## Q-C18 · Naesepe : 65 départs par Métropole au lieu de 68 (03/12/2026) — choix provisoire
 Avec sa nouvelle structure (petits lacs, D268), la graine 5201 donne 65 départs par Métropole (195 en tout, toujours le même nombre pour les
@@ -313,3 +320,57 @@ tient aux 204 partout.
 « Total » (BIBLE §9.2) est le nom d'une vraie entreprise. Dans les pubs (D406), elle s'appelle **« Le Plein »**. À trancher par Jonathan :
 garder « Le Plein » partout (BIBLE, Métropole, code) ou choisir un autre nom.
 
+## Q-PUB2 · Effets des saisons annoncés dans les bulletins (05/12/2026, D408) — choix provisoire
+Les bulletins disent : printemps = gués fermés par les crues, végétation où se cachent les hordes, ruches qui se réveillent ; été = fonds
+marins découverts (routes sur le sel) empruntés aussi par les hordes, machines à surveiller ; automne = plaines inondées (trajets plus
+longs), brume et embuscades ; hiver = lacs et rivières gelés franchissables, cols enneigés, mucus qui ralentit. Les effets sur les trajets
+existent déjà dans les cartes (D174) ; les autres (hordes cachées, ruches plus actives au printemps, mucus plus lent l'hiver, chaleur
+sur les machines) sont **des propositions** : à valider par Jonathan avant d'être codés, sinon les bulletins seront ajustés.
+
+## Q-PUB3 · Messages cachés des pubs (05/12/2026, D410) — choix provisoire
+Proposition : les indices cachés mènent à de vraies choses : émission des Résistants sur 12.9 FM à 3 h, adresse de La Veuve (accès au
+BlackMarket hors scénario), repère K42 · 17 · 03 (cache ou lieu à baptiser), CALOS-92 qui annonce la fin de serveur. Provisoire : on les
+garde comme ambiance tant que Jonathan n'a pas choisi lesquels deviennent des quêtes. Il faudra un bouton pause sur l'écran de bord.
+
+## Q-PUB4 · Nouveautés proposées par les pubs (05/12/2026, D410) — choix provisoire
+« Jour de la Couronne » (fête annuelle de l'Impératrice), compagnie « Seconde Peau » (prothèses des Augmentés) : inventés pour les pubs,
+à valider. Provisoire : gardés dans le canevas, pas dans la BIBLE.
+
+## Q-PUB5 · Pub du Club AG (05/12/2026, D410) — choix provisoire
+Le club de soutien réel (BIBLE §9.2) a sa pub dans le ton du jeu, au plus une fois par jour. À décider par Jonathan : la garder ou non.
+
+## Q-PUB6 · L'Impératrice n'est jamais montrée (05/12/2026, D411) — choix provisoire
+Dans les pubs, l'Impératrice Preda n'a ni visage ni portrait : seulement sa parole et son sceau (couronne + fleur de lys). Raison : plus
+mystérieux et plus crédible qu'un personnage dessiné. À valider par Jonathan ; s'il veut un portrait, l'ajouter à IMAGES-A-PRODUIRE.md.
+
+## Q-PUB7 · Éléments proposés par les nouvelles pubs (05/12/2026, D412) — choix provisoire
+Ces pubs montrent des choses qui ne sont pas encore décidées dans la Bible ; elles restent des propositions tant que Jonathan ne valide pas :
+- **Éternité** : compagnie des Synthétiques (consciences dans des corps de synthèse).
+- **Contrebandiers** et la **troisième porte de saut d'Hélia** (vers d'autres secteurs), annoncée par une image cachée.
+- **Bourse de Teide** : compagnies cotées avec des cours en direct.
+- **Celean** annoncée comme « ouverture prochaine » (objectif à long terme).
+- **Le Grand Registre** : les meilleurs gravés à la fin de chaque cycle de serveur.
+Si un élément ne convient pas, la pub correspondante est retirée ou réécrite.
+
+### Gisements (05/12/2026, D276 à D280)
+| Question | Choix / réponse |
+|---|---|
+| Q-GIS1 · RM06 « Minerai polymétallique argentifère » sans argent dans le jeu | **à trancher par Jonathan** ; provisoire : cuivre + platine, sans or, nom affiché « Minerai cupro-platinifère » (ou ajouter l'argent comme 12e minerai) |
+| Q-GIS2 · Combien de gisements par base ? | **validé** : 2 (un de volume, un rare) |
+| Q-GIS3 · Le charbon ne vaut rien en TX (0,1 TX/kg) | **réglé (D279)** : le charbon brut n'est pas donné en gisement ; la roche carbonée RM08 (charbon + uranium) le remplace ; le prix du charbon ne bouge pas (sinon la Centrale coûterait 8 fois plus) |
+| Q-GIS4 · Un gisement s'épuise-t-il ? | **validé** : non |
+| Q-GIS5 · Le joueur peut-il changer de gisement ? | **validé** : non, il va avec l'emplacement |
+| Q-GIS6 · Le « minerai propre » de chaque planète (D314, ex. téidite) | **réglé (D282)** : c'est le minerai exotique, 40 % de chaque roche ; la Raffinerie sort la composition de la roche ; le tri sélectif peut rester comme outil |
+
+### Minerai exotique (05/12/2026, D282 à D284 — choix provisoires)
+| Question | Choix provisoire |
+|---|---|
+| Q-EXO1 · Nom de l'exotique de Teide | garder « Téidite » (déjà dans le jeu) ; les autres en « -ium » (Aliarium, Céléanium, Jadémium, Naesépium, Méridium, Thalysium, Veyrium, Ossanium) |
+| Q-EXO2 · L'exotique sert-il à fabriquer ? | non pour l'instant : il se vend ; plus tard peut-être des objets propres à une planète |
+| Q-EXO3 · Chiffres du cours | 40 % de chaque roche ; chez soi 1,5 TX/kg ; ailleurs 7,5 × 10 t / (10 t + stock de la Métropole), stock écoulé de 5 %/h, plancher 1,5 (D287) ; argent 8 TX/kg |
+| Q-EXO4 · Qui reçoit l'alerte d'une cargaison étrangère ? | tous les habitants de la planète d'arrivée (sauf vaisseau Furtif : seulement les radars) |
+| Q-EXO5 · Fenêtre d'interception | 3 zones d'atterrissage pour les étrangers par Métropole, à 30 min de vol au moins, révélées à l'atterrissage (D288) |
+| Q-EXO6 · Que gagne l'intercepteur ? | la soute du vendeur, dans la limite de la place de la sienne ; le reste est perdu |
+| Q-EXO7 · Idées proposées | **tranché par Jonathan** : commandes des Métropoles OUI (D289), taxe sur l'exotique étranger OUI (D290), filon riche NON, droit d'extraction NON |
+| Q-CMD1 · Chiffres des commandes | provisoire : 3 par Métropole et par semaine (lundi 12 h, 7 jours), quantité = 4 bases × 3 jours, × 2 volume / × 3 rare, ouvertes à tous (D289) |
+| Q-CMD2 · Taxe : qui la paie ? | provisoire : toute vente d'exotique étranger, pillards de la planète compris ; 0–30 % par paliers de 5 % (D290) |

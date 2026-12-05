@@ -18,8 +18,11 @@
 
   // Les lieux s'ouvrent un à un pendant la prise en main (D529).
   const etape = $derived(vue.etat.tutoriel);
+  /** La page aérée d'un bâtiment, en jeu libre (D558) : son décor passe sous la colonne des vues. */
+  const pageAeree = $derived(lieu.vue === 'composant' && lieu.batiment !== null && etape >= TUTO.LIBRE);
   // Depuis la Métropole, c'est le bouton de la base qui clignote quand l'IA y attend le joueur.
   const viseBase = $derived(lieu.vue !== 'composant' && (baseVisee(etape) || montre('base')));
+  const dansVehicule = $derived(lieu.vue === 'flotte' && lieu.vehicule !== null);
   const flottes = $derived(flottesOuvertes(etape) ? Math.max(1, vue.places.flottes) : 0);
   const ailleurs = $derived(
     lieu.vue !== 'metropole' || (etape === TUTO.REVENDRE && lieu.ville !== vue.etat.metropole),
@@ -49,7 +52,8 @@
   const VUES_AVANT = ['espace', 'planete', 'lieu'] as const;
 </script>
 
-<nav class="rail" class:sur-carte={lieu.vue === 'planete'} aria-label={t.lieux}>
+<!-- Sur la carte, dans la rue d'une Métropole (D557), le décor passe sous la colonne des vues. -->
+<nav class="rail" class:sur-carte={lieu.vue === 'planete' || (lieu.vue === 'metropole' && !lieu.compagnie) || pageAeree} aria-label={t.lieux}>
   <div class="lieux">
     <Lien
       vers={CHEMIN_RESUME}
@@ -110,11 +114,17 @@
     {/if}
   </div>
 
-  <div class="vues" class:dessus={lieu.vue === 'planete'}>
+  <div class="vues" class:dessus={lieu.vue === 'planete' || (lieu.vue === 'metropole' && !lieu.compagnie) || pageAeree}>
     <!-- L'IA demande de changer de vue : une étiquette la nomme, à côté de son icône (D545). -->
     {#snippet etiquette(nom: string)}<span class="etiquette" aria-hidden="true">{nom}</span>{/snippet}
     {#each VUES_AVANT as vue (vue)}
-      {#if vue === 'planete' && planeteOuverte(etape)}
+      {#if vue === 'planete' && dansVehicule}
+        <!-- Un véhicule ne quitte pas sa flotte : c'est elle qui va sur la carte (D547). -->
+        <span class="vue fermee" title={t.carte_flotte}>
+          <Icone trace={VUES.planete} taille={20} />
+          <span class="hors-ecran">{t.vues.planete} ({t.carte_flotte})</span>
+        </span>
+      {:else if vue === 'planete' && planeteOuverte(etape)}
         <Lien
           vers={CHEMIN_PLANETE}
           classe={`vue${lieu.vue === 'planete' ? ' active' : planeteVisee(etape) ? ' clignote' : ''}`}
@@ -132,7 +142,7 @@
     {/each}
     <!-- Les vues sont celles du lieu choisi au-dessus : la Métropole a aussi sa vue Composant. -->
     <Lien
-      vers={lieu.vue === 'metropole' ? CHEMIN_METROPOLE : lieu.vue === 'flotte' ? cheminFlotte(lieu.numero) : CHEMIN_RESUME}
+      vers={lieu.vue === 'metropole' ? CHEMIN_METROPOLE : lieu.vue === 'flotte' ? cheminFlotte(lieu.numero, lieu.vehicule) : CHEMIN_RESUME}
       classe={lieu.vue !== 'planete' ? 'vue active' : viseBase ? 'vue clignote' : 'vue'}
     >
       <Icone trace={VUES.composant} taille={20} />

@@ -37,6 +37,10 @@ export const jeu = $state<{
   journal: Message[];
   /** Messages du journal pas encore lus (Canal Radio replié). */
   non_lus: number;
+  /** La vitesse du temps de la base (D556) : 1 en temps normal. */
+  vitesse: number;
+  /** Vrai si ce compte peut la régler (serveur d'essai seulement). */
+  tempsReglable: boolean;
 }>({
   phase: 'charge',
   nom: '',
@@ -47,27 +51,36 @@ export const jeu = $state<{
   avis: null,
   journal: [],
   non_lus: 0,
+  vitesse: 1,
+  tempsReglable: false,
 });
 
 let moteur: Moteur | null = null;
 let etatJson = '';
-/** Écart entre l'horloge du serveur et celle de cet appareil, en secondes. */
-let decalage = 0;
+/**
+ * Repère de l'horloge : l'heure du jeu donnée par le serveur, et l'heure de cet appareil au même
+ * moment. Entre deux réponses, le temps du jeu avance à sa vitesse (D556).
+ */
+let repereJeu = 0;
+let repereAppareil = 0;
 let minuteur: ReturnType<typeof setInterval> | undefined;
 let avisMinuteur: ReturnType<typeof setTimeout> | undefined;
 /** Cargos en route au dernier battement : ceux qui disparaissent viennent de payer. */
 let enRoute: Commande[] = [];
 
-/** L'heure du serveur, à la fraction de seconde : pour ce qui bouge à l'écran. */
+/** L'heure du jeu, à la fraction de seconde : pour ce qui bouge à l'écran. */
 export function heure(): number {
-  return Date.now() / 1000 + decalage;
+  return repereJeu + jeu.vitesse * (Date.now() / 1000 - repereAppareil);
 }
 function maintenant(): number {
   return Math.floor(heure());
 }
 
 function recevoir(reponse: ReponseBase): void {
-  decalage = reponse.maintenant - Date.now() / 1000;
+  repereJeu = reponse.maintenant;
+  repereAppareil = Date.now() / 1000;
+  jeu.vitesse = reponse.vitesse;
+  jeu.tempsReglable = reponse.temps_reglable;
   etatJson = JSON.stringify(reponse.etat);
   jeu.nom = reponse.nom;
   jeu.planete = reponse.planete;
@@ -86,6 +99,17 @@ function battre(): void {
     const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
     if (c.compagnie === 'repair') {
       annoncer({ genre: 'succes', texte: remplir(textes.jeu.radio.repare, { points: nombre(c.quantite) }) });
+      continue;
+    }
+    if (c.achat) {
+      annoncer({
+        genre: 'succes',
+        texte: remplir(textes.jeu.radio.livre, {
+          compagnie: compagnies[c.compagnie]?.nom ?? c.compagnie,
+          quantite: quantiteCourte(c.objet, c.quantite),
+          objet: nomObjet(c.objet).toLowerCase(),
+        }),
+      });
       continue;
     }
     annoncer({
@@ -164,6 +188,20 @@ export async function agir(action: Action, succes?: string): Promise<boolean> {
     const code = erreur instanceof ErreurApi ? erreur.code : '';
     annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
     return false;
+  } finally {
+    jeu.occupe = false;
+  }
+}
+
+/** Outil d'essai (D556) : change la vitesse du temps de la base. */
+export async function reglerVitesse(vitesse: number): Promise<void> {
+  if (jeu.occupe) return;
+  jeu.occupe = true;
+  try {
+    recevoir(await api.vitesse({ vitesse }));
+    annoncer({ genre: 'succes', texte: remplir(textes.jeu.cadre.vitesse_faite, { n: vitesse }) });
+  } catch (erreur) {
+    annoncer({ genre: 'erreur', texte: texteErreur(erreur) });
   } finally {
     jeu.occupe = false;
   }

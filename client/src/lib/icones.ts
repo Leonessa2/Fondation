@@ -71,6 +71,7 @@ export const COULEURS_GENERATION = ['#c9dbef', '#9fdcff', '#5fe0a0', '#ffd25e', 
 /** Petit pictogramme d'une catégorie d'objet de l'Entrepôt. */
 export const CATEGORIES: Record<string, Dessin> = {
   ressource: { trace: 'M4 15l4-8 7-2 5 6-3 8-9 1z M8 7l3 6 9-2', couleur: '#c9a0ff' },
+  roche: { trace: 'M3 17l3-7 5-3 4 2 5-1 1 6-3 4-9 1z M6 10l5 3 4-4 M11 13l1 6', couleur: '#c8915a' },
   piece: { trace: 'M4 6h16v4H4z M6 10v8h12v-8 M10 14h4', couleur: '#b6c3d2' },
   combustible: { trace: 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 0 3 2 4 3 4 0-3-1-6 0-9z', couleur: '#ffb547' },
   equipement: { trace: 'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M12 2v4 M12 18v4 M2 12h4 M18 12h4', couleur: '#4aa8ff' },

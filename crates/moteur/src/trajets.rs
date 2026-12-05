@@ -301,6 +301,17 @@ mod tests {
         assert_eq!(chercher(donnees().carte.base, mer, &[], 0.0), None);
     }
 
+    /// D555 : chaque gisement s'atteint par la terre depuis la base.
+    #[test]
+    fn les_gisements_s_atteignent_depuis_la_base() {
+        let d = donnees();
+        for g in &d.carte.gisements {
+            assert!(praticable(g.point), "{}", g.roche);
+            let chemin = chercher(d.carte.base, g.point, &[], 0.0);
+            assert!(chemin.is_some(), "{}", g.roche);
+        }
+    }
+
     #[test]
     fn un_danger_se_contourne() {
         let d = donnees();

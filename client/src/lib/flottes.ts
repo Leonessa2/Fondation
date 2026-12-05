@@ -76,9 +76,35 @@ export function ficheVaisseau(id: string) {
   return jeu.catalogue!.flottes.vaisseau.find((v) => v.id === id);
 }
 
+/** Le niveau d'un emplacement du véhicule : un équipement, ou la soute (D547). */
+export function niveauDe(v: Vaisseau, id: string): number {
+  return v.niveaux[id] ?? ficheEquipement(id)?.niveau ?? 1;
+}
+
+function croissance(niveau: number): number {
+  return jeu.catalogue!.flottes.regles.croissance_stockage ** (Math.max(1, niveau) - 1);
+}
+
+/** Capacité du stockage d'un équipement, à son niveau. */
+export function stockageKg(v: Vaisseau, equipement: string): number {
+  return (ficheEquipement(equipement)?.stockage_kg ?? 0) * croissance(niveauDe(v, equipement));
+}
+
+/** Capacité de la soute d'un véhicule, à son niveau. */
+export function souteVehicule(v: Vaisseau): number {
+  return (ficheVaisseau(v.modele)?.soute_kg ?? 0) * croissance(niveauDe(v, 'soute'));
+}
+
+/** Prix de l'amélioration au niveau suivant (null : niveau maximal). */
+export function coutAmelioration(v: Vaisseau, id: string): number | null {
+  const r = jeu.catalogue!.flottes.regles;
+  const niveau = Math.max(1, niveauDe(v, id));
+  return niveau >= r.niveau_max ? null : Math.round(r.amelioration_tx * r.croissance_cout ** (niveau - 1));
+}
+
 /** Ce que la flotte peut porter, en kg. */
 export function souteMax(flotte: Flotte): number {
-  return flotte.vaisseaux.reduce((total, v) => total + (ficheVaisseau(v.modele)?.soute_kg ?? 0), 0);
+  return flotte.vaisseaux.reduce((total, v) => total + souteVehicule(v), 0);
 }
 
 /** Ce qu'elle porte, en kg. */
@@ -153,7 +179,7 @@ export function masseFlotte(flotte: Flotte): { masse: number; portance: number }
 export function rangementDe(v: Vaisseau, objet: string): string | null {
   for (const e of v.equipements) {
     const f = ficheEquipement(e);
-    if (f?.accepte.includes(objet) && contenuKg(v, e) + poidsKg(objet) <= f.stockage_kg + 1e-9) return e;
+    if (f?.accepte.includes(objet) && contenuKg(v, e) + poidsKg(objet) <= stockageKg(v, e) + 1e-9) return e;
   }
   return null;
 }
@@ -174,7 +200,7 @@ export function refusDepart(flotte: Flotte): string | null {
 export function caracteristiques(v: Vaisseau) {
   const modele = ficheVaisseau(v.modele);
   const total = {
-    niveau: 1,
+    niveau: niveauDe(v, 'soute'),
     puissance: 0,
     blindage: modele?.blindage ?? 0,
     vitesse: 0,
@@ -186,7 +212,7 @@ export function caracteristiques(v: Vaisseau) {
   };
   for (const e of v.equipements.map(ficheEquipement)) {
     if (!e) continue;
-    total.niveau += e.niveau;
+    total.niveau += niveauDe(v, e.id);
     total.blindage += e.blindage;
     total.vitesse += e.vitesse_kmh;
     total.mw += e.mw;
@@ -217,6 +243,8 @@ export function nomLieu(vue: VueBase, point: Point): string {
   const mission = jeu.catalogue!.missions.mission.find((m) => m.id === vue.etat.mission);
   if (mission && surPlace(point, mission.retrait)) return missions[mission.id].titre;
   const ville = Object.values(jeu.catalogue!.carte.villes).find((p) => surPlace(point, p!));
+  const gisement = jeu.catalogue!.carte.gisement.find((g) => surPlace(point, g.point));
+  if (!ville && gisement) return remplir(textes.jeu.planete.gisement, { roche: nomObjet(gisement.roche) });
   return nomPoint(ville ?? point);
 }
 

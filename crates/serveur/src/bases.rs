@@ -3,6 +3,9 @@
 //! Le serveur est l'arbitre. Chaque action est une transaction : on verrouille la base du joueur,
 //! le moteur la fait avancer jusqu'à « maintenant » et applique l'action, on enregistre.
 //! Une lecture ne réécrit rien : la production se calcule à la demande (PLAN-RUST §0.4).
+//!
+//! Chaque base a son horloge (D556) : l'heure réelle, sauf sur un serveur d'essai où un compte
+//! autorisé a accéléré le temps de sa base.
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -27,9 +30,54 @@ pub struct ReponseBase {
     pub planete: String,
     /// L'état enregistré ; l'interface le fait avancer elle-même avec le moteur (WebAssembly).
     pub etat: EtatBase,
-    /// L'heure du serveur (secondes), pour que l'interface cale son horloge dessus.
+    /// L'heure du jeu pour cette base (secondes), pour que l'interface cale son horloge dessus.
     #[ts(type = "number")]
     pub maintenant: i64,
+    /// La vitesse du temps de cette base (D556) : 1 en temps normal.
+    pub vitesse: u8,
+    /// Vrai si le joueur peut la régler (serveur d'essai, compte autorisé).
+    pub temps_reglable: bool,
+}
+
+/// Ce que demande le réglage de la vitesse du temps (D556).
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeVitesse {
+    pub vitesse: u8,
+}
+
+/// Les vitesses possibles du temps (D556).
+pub const VITESSES: [u8; 3] = [1, 5, 10];
+
+/// L'horloge d'une base (D556), telle qu'elle est enregistrée.
+#[derive(Clone, Copy)]
+struct Horloge {
+    decalage_s: i64,
+    vitesse: i16,
+    vitesse_depuis: i64,
+}
+
+impl Horloge {
+    /// L'heure du jeu (secondes) quand l'heure réelle vaut `reel_ms` (millisecondes) : compter en
+    /// millisecondes évite qu'un arrondi d'une seconde devienne dix secondes de jeu à la vitesse 10.
+    fn heure(self, reel_ms: i64) -> i64 {
+        let ecoule_ms = (reel_ms - self.vitesse_depuis * 1000).max(0);
+        let avance_ms = self.decalage_s * 1000 + (i64::from(self.vitesse) - 1) * ecoule_ms;
+        (reel_ms + avance_ms).div_euclid(1000)
+    }
+
+    fn vitesse(self) -> u8 {
+        u8::try_from(self.vitesse).unwrap_or(1)
+    }
+}
+
+/// Vrai si ce joueur peut régler la vitesse du temps de sa base : jamais en prod (D556).
+fn temps_reglable(etat: &Etat, connecte: &Connecte) -> bool {
+    etat.config.environnement != Environnement::Prod
+        && etat
+            .config
+            .comptes_temps
+            .contains(&connecte.email.to_lowercase())
 }
 
 #[derive(Serialize, TS)]
@@ -57,9 +105,13 @@ pub struct Classement {
 }
 
 fn maintenant() -> i64 {
+    maintenant_ms().div_euclid(1000)
+}
+
+fn maintenant_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
+        .map(|d| d.as_millis() as i64)
         .unwrap_or(0)
 }
 
@@ -77,6 +129,19 @@ fn ecrire_etat(etat: &EtatBase) -> Resultat<String> {
     })
 }
 
+/// Le nom de la base : « Avant-poste de Varek », mais « Avant-poste d’Essai » devant une voyelle.
+fn nom_de_base(pseudo: &str) -> String {
+    let voyelle = pseudo
+        .chars()
+        .next()
+        .is_some_and(|c| "AEIOUYÀÂÄÉÈÊËÎÏÔÖÙÛÜaeiouyàâäéèêëîïôöùûü".contains(c));
+    if voyelle {
+        format!("Avant-poste d’{pseudo}")
+    } else {
+        format!("Avant-poste de {pseudo}")
+    }
+}
+
 /// Crée la base du joueur s'il n'en a pas encore (D317 : tout au niveau 0, prêt à tourner).
 async fn creer_si_absente(etat: &Etat, connecte: &Connecte, instant: i64) -> Resultat<()> {
     let neuve = EtatBase::arrivee(instant);
@@ -85,7 +150,7 @@ async fn creer_si_absente(etat: &Etat, connecte: &Connecte, instant: i64) -> Res
          on conflict (compte_id) do nothing",
     )
     .bind(connecte.compte_id)
-    .bind(format!("Avant-poste de {}", connecte.pseudo))
+    .bind(nom_de_base(&connecte.pseudo))
     .bind(ecrire_etat(&neuve)?)
     .bind(moteur::vue::points(&neuve))
     .execute(&etat.base)
@@ -95,25 +160,34 @@ async fn creer_si_absente(etat: &Etat, connecte: &Connecte, instant: i64) -> Res
 
 /// `GET /api/base` — la base du joueur connecté (créée à la première visite).
 pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<ReponseBase>> {
-    let instant = maintenant();
-    let requete = "select nom, planete, etat::text from bases where compte_id = $1";
-    let mut ligne: Option<(String, String, String)> = sqlx::query_as(requete)
+    let reel_ms = maintenant_ms();
+    let requete = "select nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+                   from bases where compte_id = $1";
+    let mut ligne: Option<(String, String, String, i64, i16, i64)> = sqlx::query_as(requete)
         .bind(connecte.compte_id)
         .fetch_optional(&etat.base)
         .await?;
     if ligne.is_none() {
-        creer_si_absente(&etat, &connecte, instant).await?;
+        creer_si_absente(&etat, &connecte, reel_ms.div_euclid(1000)).await?;
         ligne = sqlx::query_as(requete)
             .bind(connecte.compte_id)
             .fetch_optional(&etat.base)
             .await?;
     }
-    let (nom, planete, texte) = ligne.ok_or(ErreurApi::Interne)?;
+    let (nom, planete, texte, decalage_s, vitesse, vitesse_depuis) =
+        ligne.ok_or(ErreurApi::Interne)?;
+    let horloge = Horloge {
+        decalage_s,
+        vitesse,
+        vitesse_depuis,
+    };
     Ok(Json(ReponseBase {
         nom,
         planete,
         etat: lire_etat(&texte)?,
-        maintenant: instant,
+        maintenant: horloge.heure(reel_ms),
+        vitesse: horloge.vitesse(),
+        temps_reglable: temps_reglable(&etat, &connecte),
     }))
 }
 
@@ -128,15 +202,22 @@ pub async fn agir(
     if !etat.limites.autoriser(&cle, 240, Duration::from_secs(60)) {
         return Err(ErreurApi::TropDeDemandes);
     }
-    let instant = maintenant();
     let mut transaction = etat.base.begin().await?;
-    let ligne: Option<(Uuid, String, String, String)> = sqlx::query_as(
-        "select id, nom, planete, etat::text from bases where compte_id = $1 for update",
+    let ligne: Option<(Uuid, String, String, String, i64, i16, i64)> = sqlx::query_as(
+        "select id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 for update",
     )
     .bind(connecte.compte_id)
     .fetch_optional(&mut *transaction)
     .await?;
-    let (id, nom, planete, texte) = ligne.ok_or(ErreurApi::Introuvable)?;
+    let (id, nom, planete, texte, decalage_s, vitesse, vitesse_depuis) =
+        ligne.ok_or(ErreurApi::Introuvable)?;
+    let horloge = Horloge {
+        decalage_s,
+        vitesse,
+        vitesse_depuis,
+    };
+    let instant = horloge.heure(maintenant_ms());
     let mut base = lire_etat(&texte)?;
 
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
@@ -154,6 +235,8 @@ pub async fn agir(
         planete,
         etat: base,
         maintenant: instant,
+        vitesse: horloge.vitesse(),
+        temps_reglable: temps_reglable(&etat, &connecte),
     }))
 }
 
@@ -175,8 +258,20 @@ pub async fn recommencer(
     if etat.config.environnement == Environnement::Prod {
         return Err(ErreurApi::Introuvable);
     }
-    let instant = maintenant();
-    creer_si_absente(&etat, &connecte, instant).await?;
+    creer_si_absente(&etat, &connecte, maintenant()).await?;
+    // La base repart à l'heure de son horloge, qui garde sa vitesse (D556).
+    let (decalage_s, vitesse, vitesse_depuis): (i64, i16, i64) = sqlx::query_as(
+        "select decalage_s, vitesse, vitesse_depuis from bases where compte_id = $1",
+    )
+    .bind(connecte.compte_id)
+    .fetch_one(&etat.base)
+    .await?;
+    let horloge = Horloge {
+        decalage_s,
+        vitesse,
+        vitesse_depuis,
+    };
+    let instant = horloge.heure(maintenant_ms());
     let neuve = if depuis.mi_parcours {
         actions::mi_parcours(instant).map_err(|refus| ErreurApi::Regle(refus.code()))?
     } else {
@@ -196,6 +291,60 @@ pub async fn recommencer(
         planete,
         etat: neuve,
         maintenant: instant,
+        vitesse: horloge.vitesse(),
+        temps_reglable: temps_reglable(&etat, &connecte),
+    }))
+}
+
+/// `POST /api/base/vitesse` — accélère (ou ralentit) le temps de la base du joueur (D556). Outil
+/// d'essai : en production, et pour un compte absent de `COMPTES_TEMPS`, l'adresse répond
+/// « introuvable ». L'heure du jeu continue d'où elle en est : elle ne recule jamais.
+pub async fn vitesse(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeVitesse>,
+) -> Resultat<Json<ReponseBase>> {
+    if !temps_reglable(&etat, &connecte) {
+        return Err(ErreurApi::Introuvable);
+    }
+    if !VITESSES.contains(&demande.vitesse) {
+        return Err(ErreurApi::Invalide("vitesse"));
+    }
+    let reel_ms = maintenant_ms();
+    let mut transaction = etat.base.begin().await?;
+    let ligne: Option<(Uuid, String, String, String, i64, i16, i64)> = sqlx::query_as(
+        "select id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 for update",
+    )
+    .bind(connecte.compte_id)
+    .fetch_optional(&mut *transaction)
+    .await?;
+    let (id, nom, planete, texte, decalage_s, vitesse, vitesse_depuis) =
+        ligne.ok_or(ErreurApi::Introuvable)?;
+    let avant = Horloge {
+        decalage_s,
+        vitesse,
+        vitesse_depuis,
+    };
+    let instant = avant.heure(reel_ms);
+    let reel = reel_ms.div_euclid(1000);
+    sqlx::query(
+        "update bases set decalage_s = $2, vitesse = $3, vitesse_depuis = $4 where id = $1",
+    )
+    .bind(id)
+    .bind(instant - reel)
+    .bind(i16::from(demande.vitesse))
+    .bind(reel)
+    .execute(&mut *transaction)
+    .await?;
+    transaction.commit().await?;
+    Ok(Json(ReponseBase {
+        nom,
+        planete,
+        etat: lire_etat(&texte)?,
+        maintenant: instant,
+        vitesse: demande.vitesse,
+        temps_reglable: true,
     }))
 }
 
@@ -236,4 +385,17 @@ pub async fn classement(
             })
             .collect(),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::nom_de_base;
+
+    #[test]
+    fn le_nom_de_la_base_s_elide_devant_une_voyelle() {
+        assert_eq!(nom_de_base("Varek"), "Avant-poste de Varek");
+        assert_eq!(nom_de_base("Helia"), "Avant-poste de Helia");
+        assert_eq!(nom_de_base("Essai"), "Avant-poste d’Essai");
+        assert_eq!(nom_de_base("élodie"), "Avant-poste d’élodie");
+    }
 }

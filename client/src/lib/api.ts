@@ -9,6 +9,7 @@ import type { DemandeEmail } from '../types/DemandeEmail';
 import type { DemandeInscription } from '../types/DemandeInscription';
 import type { DemandeJeton } from '../types/DemandeJeton';
 import type { DemandeNouveauMotDePasse } from '../types/DemandeNouveauMotDePasse';
+import type { DemandeVitesse } from '../types/DemandeVitesse';
 import type { Fait } from '../types/Fait';
 import type { Moi } from '../types/Moi';
 import type { ReponseBase } from '../types/ReponseBase';
@@ -75,5 +76,7 @@ export const api = {
   /** Outil de développement : remet la base à l'arrivée (absent en production). */
   recommencer: (miParcours = false) =>
     appel<ReponseBase>('POST', `/base/recommencer${miParcours ? '?mi_parcours=true' : ''}`),
+  /** Outil d'essai (D556) : la vitesse du temps de la base (comptes autorisés, jamais en production). */
+  vitesse: (demande: DemandeVitesse) => appel<ReponseBase>('POST', '/base/vitesse', demande),
   classement: () => appel<Classement>('GET', '/classement'),
 };

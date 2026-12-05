@@ -22,6 +22,7 @@ const DEPART_TOML: &str = include_str!("../../../donnees/depart.toml");
 const CARTE_TOML: &str = include_str!("../../../donnees/carte.toml");
 const MISSIONS_TOML: &str = include_str!("../../../donnees/missions.toml");
 const FLOTTES_TOML: &str = include_str!("../../../donnees/flottes.toml");
+const ROCHES_TOML: &str = include_str!("../../../donnees/roches.toml");
 
 // ---------------------------------------------------------------------------------------
 // Bâtiments
@@ -332,7 +333,34 @@ pub struct ReglesForeuse {
     pub robx: Vec<FicheRobx>,
 }
 
+impl ReglesRaffinerie {
+    /// Nombre de lignes au niveau `n` (D549).
+    pub fn lignes(&self, niveau: u32) -> usize {
+        (1 + niveau / self.lignes_tous_les.max(1)) as usize
+    }
+}
+
+/// La source de toute ligne du Centre d'exploitation minière qui n'a pas de gisement (D549).
+pub const SOUS_SOL: &str = "sous_sol";
+
 impl ReglesForeuse {
+    /// Robots par ligne au niveau `n`.
+    pub fn par_ligne(&self, niveau: u32) -> usize {
+        if niveau == 0 {
+            self.places_niveau_0 as usize
+        } else {
+            self.robots_par_case as usize
+        }
+    }
+
+    /// Nombre de lignes au niveau `n` : une par case de robots (D548).
+    pub fn lignes(&self, niveau: u32) -> usize {
+        if niveau == 0 {
+            return 1;
+        }
+        (self.cases_base + niveau / self.cases_tous_les) as usize
+    }
+
     /// Nombre de ROBX que la Foreuse peut recevoir au niveau `n`.
     pub fn places_robots(&self, niveau: u32) -> usize {
         if niveau == 0 {
@@ -385,6 +413,8 @@ pub struct ReglesRaffinerie {
     pub entree: String,
     /// Le minerai que le joueur a chargé dans la machine (D544).
     pub charge: String,
+    /// Une ligne de plus tous les `lignes_tous_les` niveaux (D549).
+    pub lignes_tous_les: u32,
     #[serde(rename = "sortie")]
     pub sorties: Vec<PartSortie>,
 }
@@ -453,7 +483,13 @@ pub struct Ingredient {
 pub struct ReglesRecycleur {
     pub base_kg_h: f64,
     pub par_niveau: f64,
+    /// Les déchets qu'il broie.
     pub objet: String,
+    /// Les déchets que le joueur lui a donnés : dans son stockage (D552).
+    pub charge: String,
+    /// Ce qu'il récupère de chaque kg broyé ; le reste part en poussière.
+    #[serde(rename = "sortie")]
+    pub sorties: Vec<PartSortie>,
 }
 
 /// Débit d'une machine au niveau `n` : base × (1 + par_niveau × (n−1)).
@@ -518,6 +554,10 @@ pub struct Ville {
     pub delai_tutoriel_s: i64,
     #[ts(type = "number")]
     pub course_tx: i64,
+    /// Contrat avec l'acheteur (D554) : son prix, sa durée ; pendant ce temps, pas de course.
+    #[ts(type = "number")]
+    pub contrat_tx: i64,
+    pub contrat_jours: u32,
 }
 
 /// Règles des commandes par cargo (D524, D529).
@@ -621,6 +661,19 @@ pub struct FichierCarte {
     pub nid: Point,
     /// Les Métropoles, par identifiant de ville.
     pub villes: BTreeMap<String, Point>,
+    /// Les gisements à prospecter (D555).
+    #[serde(default, rename = "gisement")]
+    pub gisements: Vec<Gisement>,
+}
+
+/// Un gisement (D555) : une roche à ciel ouvert. Une flotte arrêtée dessus le prospecte ; le Centre
+/// d'exploitation minière peut ensuite y puiser cette roche.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct Gisement {
+    pub roche: String,
+    pub point: Point,
 }
 
 /// Contenu de `donnees/missions.toml`.
@@ -689,6 +742,11 @@ pub struct ReglesFlottes {
     pub vitesse_tutoriel_u_s: f64,
     pub portee_u: f64,
     pub rayon_horde_u: f64,
+    /// Amélioration des équipements de véhicule (D547).
+    pub amelioration_tx: f64,
+    pub croissance_cout: f64,
+    pub croissance_stockage: f64,
+    pub niveau_max: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -760,9 +818,60 @@ pub struct Donnees {
     pub carte: FichierCarte,
     pub missions: FichierMissions,
     pub flottes: FichierFlottes,
+    pub roches: FichierRoches,
+}
+
+/// Les roches brutes (D549, `donnees/roches.toml`).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FichierRoches {
+    #[serde(rename = "roche")]
+    pub roches: Vec<Roche>,
+}
+
+/// Une roche brute : ce que la Raffinerie en tire (le reste se perd).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct Roche {
+    pub id: String,
+    /// RB01… (simples), RM01… (mixtes).
+    pub code: String,
+    /// « mono » ou « poly ».
+    pub sorte: String,
+    /// Poids de la roche dans le mélange du sous-sol.
+    pub sous_sol: f64,
+    #[serde(rename = "sortie")]
+    pub sorties: Vec<PartSortie>,
+}
+
+impl FichierRoches {
+    pub fn roche(&self, id: &str) -> Option<&Roche> {
+        self.roches.iter().find(|r| r.id == id)
+    }
+
+    /// Le mélange du sous-sol : chaque roche et sa part (la somme vaut 1).
+    pub fn melange_sous_sol(&self) -> Vec<(&str, f64)> {
+        let total: f64 = self.roches.iter().map(|r| r.sous_sol).sum();
+        self.roches
+            .iter()
+            .filter(|r| r.sous_sol > 0.0)
+            .map(|r| (r.id.as_str(), r.sous_sol / total))
+            .collect()
+    }
 }
 
 impl Donnees {
+    /// Le gisement qui se trouve là, à la portée d'une flotte (D555).
+    pub fn gisement_a(&self, position: Point) -> Option<&Gisement> {
+        let portee = self.flottes.regles.portee_u;
+        self.carte
+            .gisements
+            .iter()
+            .find(|g| crate::trajets::distance(position, g.point) <= portee)
+    }
+
     /// Une annonce de mission.
     pub fn mission(&self, id: &str) -> Option<&Mission> {
         self.missions.missions.iter().find(|m| m.id == id)
@@ -830,6 +939,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         carte: toml::from_str(CARTE_TOML)?,
         missions: toml::from_str(MISSIONS_TOML)?,
         flottes: toml::from_str(FLOTTES_TOML)?,
+        roches: toml::from_str(ROCHES_TOML)?,
     })
 }
 
@@ -907,6 +1017,14 @@ mod tests {
             cites.extend(r.entrees.iter().map(|e| e.objet.clone()));
         }
         cites.push(d.production.recycleur.objet.clone());
+        cites.push(d.production.recycleur.charge.clone());
+        cites.extend(
+            d.production
+                .recycleur
+                .sorties
+                .iter()
+                .map(|s| s.objet.clone()),
+        );
         cites.extend(d.metropole.articles.iter().map(|a| a.objet.clone()));
         cites.extend(d.depart.entrepot.keys().cloned());
         cites.extend(d.depart.arrivee.entrepot.keys().cloned());
@@ -983,6 +1101,26 @@ mod tests {
         for m in &d.missions.missions {
             assert!(dedans(&m.retrait) && dedans(&m.livraison), "{}", m.id);
         }
+        // D555 : un gisement par roche connue, loin des autres lieux de la carte.
+        assert!(d.carte.gisements.len() >= 10);
+        let mut roches = std::collections::BTreeSet::new();
+        for g in &d.carte.gisements {
+            assert!(
+                d.roches.roche(&g.roche).is_some() && roches.insert(&g.roche),
+                "{}",
+                g.roche
+            );
+            assert!(dedans(&g.point), "{}", g.roche);
+            let autres = d
+                .carte
+                .villes
+                .values()
+                .chain(&d.carte.superviseurs)
+                .chain(&d.carte.ruches);
+            for p in autres.chain([&d.carte.base, &d.carte.capitale]) {
+                assert!(crate::trajets::distance(g.point, *p) > 60.0, "{}", g.roche);
+            }
+        }
     }
 
     #[test]
@@ -1012,5 +1150,90 @@ mod tests {
         assert!((e.capacite_kg(10) / 1000.0 - 27.7).abs() < 0.1);
         assert!((e.capacite_kg(20) / 1000.0 - 86.1).abs() < 0.1);
         assert!(e.capacite_kg(0) < e.capacite_kg(1));
+    }
+
+    /// D549 : ce que vaut 1 kg d'une roche une fois raffinée, au prix de rachat de Sellr.
+    fn valeur_raffinee(d: &Donnees, roche: &Roche) -> f64 {
+        roche
+            .sorties
+            .iter()
+            .map(|s| {
+                let prix = d
+                    .metropole
+                    .articles
+                    .iter()
+                    .find(|a| a.objet == s.objet && a.compagnie == "sellr")
+                    .and_then(|a| a.vente)
+                    .unwrap_or(0.0);
+                s.part * prix
+            })
+            .sum()
+    }
+
+    /// D549 : l'équilibre des roches brutes. Chaque roche existe comme objet, ne rend pas plus que
+    /// son poids, et une roche mixte vaut entre 0,8 et 1,15 fois la moyenne des roches simples de ses
+    /// minerais (plusieurs minerais d'un coup, mais plus de déchets). Le mélange du sous-sol vaut à
+    /// peu près ce que valait le minerai brut.  affiche le tableau.
+    #[test]
+    fn les_roches_mixtes_sont_equilibrees() {
+        let d = donnees();
+        let simples: Vec<&Roche> = d
+            .roches
+            .roches
+            .iter()
+            .filter(|r| r.sorte == "mono")
+            .collect();
+        for r in &d.roches.roches {
+            assert!(
+                d.objet(&r.id).is_some_and(|o| o.categorie == "roche"),
+                "{}",
+                r.id
+            );
+            let total: f64 = r.sorties.iter().map(|s| s.part).sum();
+            assert!(total <= 1.0 + 1e-9, "{} rend {total}", r.id);
+            for s in &r.sorties {
+                assert!(d.objet(&s.objet).is_some(), "{} → {}", r.id, s.objet);
+            }
+            let valeur = valeur_raffinee(d, r);
+            if r.sorte == "mono" {
+                eprintln!("{} {:<28} {:>6.2} TX/kg", r.code, r.id, valeur);
+                continue;
+            }
+            let minerais: Vec<&str> = r
+                .sorties
+                .iter()
+                .map(|s| s.objet.as_str())
+                .filter(|o| *o != "scories")
+                .collect();
+            let pairs: Vec<f64> = simples
+                .iter()
+                .filter(|m| {
+                    m.sorties
+                        .iter()
+                        .any(|s| minerais.contains(&s.objet.as_str()))
+                })
+                .map(|m| valeur_raffinee(d, m))
+                .collect();
+            assert_eq!(pairs.len(), minerais.len(), "{}", r.id);
+            let moyenne = pairs.iter().sum::<f64>() / pairs.len() as f64;
+            let ratio = valeur / moyenne;
+            eprintln!(
+                "{} {:<28} {:>6.2} TX/kg · moyenne des simples {:.2} · rapport {:.2}",
+                r.code, r.id, valeur, moyenne, ratio
+            );
+            assert!(
+                (0.8..=1.15).contains(&ratio),
+                "{} : rapport {ratio:.2}",
+                r.id
+            );
+        }
+        let sous_sol: f64 = d
+            .roches
+            .melange_sous_sol()
+            .iter()
+            .map(|(id, part)| part * valeur_raffinee(d, d.roches.roche(id).unwrap()))
+            .sum();
+        eprintln!("Sous-sol : {sous_sol:.2} TX/kg une fois raffiné");
+        assert!((0.8..=1.6).contains(&sous_sol), "sous-sol {sous_sol:.2}");
     }
 }

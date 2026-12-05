@@ -10,6 +10,14 @@ export type ReponseBase = { nom: string, planete: string,
  */
 etat: EtatBase, 
 /**
- * L'heure du serveur (secondes), pour que l'interface cale son horloge dessus.
+ * L'heure du jeu pour cette base (secondes), pour que l'interface cale son horloge dessus.
  */
-maintenant: number, };
+maintenant: number, 
+/**
+ * La vitesse du temps de cette base (D556) : 1 en temps normal.
+ */
+vitesse: number, 
+/**
+ * Vrai si le joueur peut la régler (serveur d'essai, compte autorisé).
+ */
+temps_reglable: boolean, };

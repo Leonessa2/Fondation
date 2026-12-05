@@ -10,7 +10,8 @@
   import { nombre, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
-  import { IMAGES } from '../../lib/images';
+  import { IMAGES, photoObjet } from '../../lib/images';
+  import { dessinObjet } from '../../lib/icones';
   import { selectionner, ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import type { Snippet } from 'svelte';
@@ -19,7 +20,13 @@
   import type { VueBase } from '../../types/VueBase';
 
   // `children` : la fiche de ce que le joueur a sélectionné. Tout s'ouvre ici, jamais ailleurs (D531).
-  let { vue, compact = false, children }: { vue: VueBase; compact?: boolean; children?: Snippet } = $props();
+  // D566 : `replier` donné, l'en-tête porte le bouton qui replie la colonne, à la place de « En veille ».
+  let {
+    vue,
+    compact = false,
+    replier,
+    children,
+  }: { vue: VueBase; compact?: boolean; replier?: () => void; children?: Snippet } = $props();
 
   const t = textes.jeu.tutoriel;
   const voix: Record<string, { nom: string; role: string }> = t.voix;
@@ -41,6 +48,12 @@
   const but = $derived(objectif(etape));
   const reste = $derived(visio.file.length - 1);
   const cargos = $derived(vue.etat.commandes);
+  /** Téléphone : « À faire » se replie en une ligne, pour laisser voir la page (D548). */
+  let replie = $state(localStorage.getItem('fondation-afaire-replie') === '1');
+  function plier() {
+    replie = !replie;
+    localStorage.setItem('fondation-afaire-replie', replie ? '1' : '0');
+  }
 
   // --- Ce que le joueur examine ---------------------------------------------------------------
   const hexatag = $derived(
@@ -76,7 +89,9 @@
   const quantite = $derived(verrou || saisie === null ? stock : Math.max(0, Math.min(stock, Math.floor(saisie))));
   const brut = $derived(Math.floor(quantite * (article?.vente ?? 0) + 1e-9));
   const taxe = $derived(Math.floor((brut * regles.taxe_pct) / 100));
-  const course = $derived(Math.min(ville.course_tx, brut - taxe));
+  /** Sous contrat (D554), l'acheteur ne fait pas payer la course. */
+  const contrat = $derived((vue.etat.contrats?.[ville.acheteur] ?? 0) > vue.maintenant);
+  const course = $derived(contrat ? 0 : Math.min(ville.course_tx, brut - taxe));
   const net = $derived(brut - taxe - course);
   const delai = $derived(etape < TUTO.FINI ? ville.delai_tutoriel_s : ville.delai_s);
 
@@ -128,6 +143,24 @@
   function nomCompagnie(id: string): string {
     return compagnies[id]?.nom ?? id;
   }
+  /** Ce qui appelle (D550) : la fiche ouverte, ou l'objet d'une offre de rachat. Son illustration
+   * prend l'écran, comme une communication entrante. */
+  const appelant = $derived(
+    ui.appel ??
+      (article
+        ? {
+            cle: 'offre:' + article.objet,
+            photo: photoObjet(article.objet),
+            trace: dessinObjet(article.objet, fiche(article.objet)?.categorie ?? '').trace,
+            couleur: dessinObjet(article.objet, fiche(article.objet)?.categorie ?? '').couleur,
+            nom: nomObjet(article.objet),
+            sous: nomCompagnie(article.compagnie),
+          }
+        : null),
+  );
+  const seulBut = $derived(
+    compact && replique === null && appelant === null && but !== null && !hexatag && article === null && !reparation && mission === null && !children,
+  );
 </script>
 
 {#if !compact || replique || but || hexatag || article || reparation || mission || children || cargos.length > 0}
@@ -136,13 +169,20 @@
     class:compact
     class:devant={ui.radio && etape === TUTO.FERMER_RADIO}
     class:large={hexatag || article !== null || reparation || mission !== null || children !== undefined}
-    class:appel={replique !== null}
+    class:appel={replique !== null || appelant !== null}
+    class:replie={seulBut && replie}
     aria-label={t.titre}
   >
     {#if !compact}
       <header>
         <span class="lab">{t.titre}</span>
-        <span class="etat" class:actif={replique !== null}>{replique ? t.en_ligne : t.veille}</span>
+        {#if replier}
+          <button class="replier" onclick={replier} title={textes.jeu.colonne.replier}>
+            {textes.jeu.colonne.court}<Icone trace={SIGNES.droite} taille={12} />
+          </button>
+        {:else}
+          <span class="etat" class:actif={replique !== null || appelant !== null}>{replique || appelant ? t.en_ligne : t.veille}</span>
+        {/if}
       </header>
     {/if}
 
@@ -186,6 +226,24 @@
             <strong>{t.hexatag.nom}</strong>
             <span>{t.hexatag.role}</span>
           </p>
+        {:else if appelant}
+          <!-- L'item ou le bouton cliqué « appelle » : son illustration prend l'écran (D550). -->
+          {#key appelant.cle}
+            <div class="appelant glitch">
+              {#if appelant.photo}
+                <img class="illustration" src={appelant.photo} alt="" />
+              {:else}
+                <span class="dessin" style:--teinte={appelant.couleur ?? '#43d1ff'}>
+                  <Icone trace={appelant.trace} couleur={appelant.couleur} taille={compact ? 30 : 64} />
+                </span>
+              {/if}
+            </div>
+          {/key}
+          <span class="parasites" aria-hidden="true"></span>
+          <p class="qui">
+            <strong>{appelant.nom}</strong>
+            <span>{appelant.sous}</span>
+          </p>
         {:else}
           <img src={IMAGES.base} alt="" />
           <p class="qui">
@@ -219,13 +277,29 @@
               {/if}
           </div>
         </div>
+      {:else if appelant && compact}
+        <!-- Téléphone : l'écran est petit, le nom de ce qui appelle s'écrit à côté (D550). -->
+        <div class="parole appel-nom">
+          <strong>{appelant.nom}</strong>
+          <span>{appelant.sous}</span>
+        </div>
       {:else if but && !hexatag && article === null && !reparation && mission === null}
         <div class="but">
-          <p class="lab">{t.objectif}</p>
+          {#if compact}
+            <button class="plier" aria-expanded={!replie} title={replie ? t.objectif_deplier : t.objectif_plier} onclick={plier}>
+              <span class="lab">{t.objectif}</span>
+              {#if replie}<span class="resume">{but}</span>{/if}
+              <span class="chevron" aria-hidden="true">{replie ? '▴' : '▾'}</span>
+            </button>
+          {:else}
+            <p class="lab">{t.objectif}</p>
+          {/if}
+          {#if !(compact && replie)}
           <p class="texte">{but}</p>
           <button class="passer" disabled={jeu.occupe} onclick={() => void agir({ type: 'passer_tutoriel' }, t.passe)}>
             {etape === TUTO.LIBRE ? t.reconnecter : t.passer}
           </button>
+          {/if}
         </div>
       {/if}
     </div>
@@ -275,7 +349,7 @@
             <dd>− {nombre(taxe)} TX</dd>
           </div>
           <div class="moins">
-            <dt>{t.offre.course}</dt>
+            <dt>{contrat ? t.offre.course_contrat : t.offre.course}</dt>
             <dd>− {nombre(course)} TX</dd>
           </div>
           <div class="total">
@@ -434,6 +508,25 @@
     padding: 8px 12px;
     border-bottom: 1px solid rgba(120, 190, 255, 0.12);
   }
+  .replier {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin: -3px -6px -3px 0;
+    padding: 3px 4px 3px 8px;
+    border: 1px solid rgba(120, 190, 255, 0.2);
+    background: none;
+    color: #8fb0d3;
+    font: 700 9.5px var(--titre);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .replier:hover {
+    color: #e8f3ff;
+    border-color: rgba(120, 190, 255, 0.45);
+    background: rgba(67, 209, 255, 0.08);
+  }
   .etat {
     font: 700 9.5px var(--titre);
     letter-spacing: 2px;
@@ -468,6 +561,43 @@
     height: 100%;
     object-fit: cover;
     filter: saturate(0.5) brightness(0.55);
+  }
+  .appel-nom {
+    justify-content: center;
+  }
+  .appel-nom strong {
+    font: 700 14px var(--titre);
+    letter-spacing: 2px;
+    color: #e8f3ff;
+    text-transform: uppercase;
+  }
+  .appel-nom span {
+    font: 11px var(--mono);
+    color: #8fb0d3;
+  }
+  .appelant {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+  .ecran .illustration {
+    filter: none;
+  }
+  .dessin {
+    display: grid;
+    place-items: center;
+    width: 104px;
+    height: 104px;
+    margin-bottom: 22px;
+    border: 1px solid color-mix(in srgb, var(--teinte) 60%, transparent);
+    background: radial-gradient(circle, color-mix(in srgb, var(--teinte) 22%, transparent), transparent 70%);
+    box-shadow: 0 0 30px color-mix(in srgb, var(--teinte) 30%, transparent);
+  }
+  .compact .dessin {
+    width: 48px;
+    height: 48px;
+    margin: 0;
   }
   .qui {
     position: absolute;
@@ -725,6 +855,40 @@
   }
   .but .lab {
     color: #ffb547;
+  }
+  .plier {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #8fb0d3;
+    text-align: left;
+    cursor: pointer;
+  }
+  .plier .resume {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: #c9dbef;
+  }
+  .plier .chevron {
+    margin-left: auto;
+    font-size: 14px;
+    color: #9fdcff;
+  }
+  /* Replié : une seule ligne, sans le portrait. */
+  .compact.replie .ecran {
+    display: none;
+  }
+  .compact.replie .but {
+    padding: 4px 12px;
   }
   .passer {
     align-self: flex-start;

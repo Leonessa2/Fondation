@@ -10,4 +10,13 @@ robots: Array<number>,
  * Minerai en attente dans le stockage de la Foreuse, à vider vers l'Entrepôt. Pour l'instant
  * seule la prise en main le remplit (D533) ; en jeu libre le minerai va droit à l'Entrepôt.
  */
-stock: number, };
+stock: number, 
+/**
+ * La source de chaque ligne (D548) : « sous_sol » ou une roche dont la base a le gisement ; une
+ * ligne absente puise dans le sous-sol.
+ */
+sources: Array<string>, 
+/**
+ * Les gisements que la base possède (D549) : des roches. Une flotte les prospecte sur la carte (D555).
+ */
+gisements: Array<string>, };

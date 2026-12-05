@@ -2,7 +2,7 @@
   // La vue Planète (maquette Planete, D78 à D90, D541) : la carte de Teide, ses repères, les trois
   // niveaux de zoom, les coordonnées, les filtres et la légende. Les bords de la carte sont reliés.
   import { untrack } from 'svelte';
-  import { agir, apercuTrajet, heure, jeu } from '../../lib/base.svelte';
+  import { agir, apercuTrajet, heure, jeu, nomObjet } from '../../lib/base.svelte';
   import {
     coordonnees,
     COUCHES,
@@ -17,7 +17,7 @@
   } from '../../lib/carte';
   import { CHEMIN_RESUME, cheminVille } from '../../lib/ecrans';
   import { destination, estA, flottesFormees, kilometres, nomFlotte, refusDepart, nomLieu, placeDe } from '../../lib/flottes';
-  import { nombre, rebours, remplir } from '../../lib/format';
+  import { nombre, pourcent, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
   import { FOND_TEIDE, MAREE_TEIDE, TUILES_TEIDE } from '../../lib/images-carte';
@@ -43,7 +43,8 @@
   const etape = $derived(vue.etat.tutoriel);
   const guide = $derived(etape < TUTO.LIBRE);
 
-  type Lieu = { id: string; couche: Couche; nom: string; point: Point; texte: string };
+  /** `acquis` : un gisement déjà prospecté (D555). */
+  type Lieu = { id: string; couche: Couche; nom: string; point: Point; texte: string; acquis?: boolean };
   const mission = $derived(jeu.catalogue!.missions.mission.find((m) => m.id === vue.etat.mission) ?? null);
   // --- Les flottes (D544) ------------------------------------------------------------------------
   const flottes = $derived(flottesFormees(vue));
@@ -82,6 +83,17 @@
         point: point!,
         texte: sousVille(id),
       })),
+      ...carte.gisement.map((g) => {
+        const acquis = vue.etat.foreuse.gisements.includes(g.roche);
+        return {
+          id: `gisement_${g.roche}`,
+          couche: 'gisement' as const,
+          nom: remplir(t.gisement, { roche: nomObjet(g.roche) }),
+          point: g.point,
+          texte: acquis ? t.gisement_acquis : details.gisement,
+          acquis,
+        };
+      }),
       { id: 'base', couche: 'base', nom: jeu.nom, point: carte.base, texte: details.base },
     ];
     if (vue.etat.horde !== null) {
@@ -476,6 +488,14 @@
     const [x, y] = fiche.point;
     if (await agir({ type: 'deplacer', flotte: menee.numero, x, y })) ui.lieuCarte = null;
   }
+  /** Ce que la Raffinerie tire d'une roche, sans les déchets (D555). */
+  function donne(roche: string): string {
+    const sorties = jeu.catalogue!.roches.roche.find((r) => r.id === roche)?.sortie ?? [];
+    return sorties
+      .filter((s) => s.objet !== 'scories')
+      .map((s) => `${nomObjet(s.objet)} ${pourcent(s.part * 100)}`)
+      .join(' · ');
+  }
   /** La fiche s'ouvre à côté du point, sans sortir de la carte. */
   const ancre = $derived.by(() => {
     if (fiche === null || ui.etroit) return '';
@@ -520,7 +540,7 @@
       title={l.nom}
       onclick={() => choisir(l)}
     >
-      <Repere couche={l.couche} />
+      <Repere couche={l.couche} horde={l.id === 'horde'} acquis={l.acquis} />
       {#if l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission'].includes(l.couche)}<span class="nom">{l.nom}</span>{/if}
     </button>
   {/each}
@@ -627,6 +647,16 @@
           <div>
             <dt>{t.prime}</dt>
             <dd>{nombre(mission.prime_tx)} TX</dd>
+          </div>
+        {/if}
+        {#if fiche.couche === 'gisement'}
+          <div>
+            <dt>{t.donne}</dt>
+            <dd>{donne(fiche.id.slice('gisement_'.length))}</dd>
+          </div>
+          <div>
+            <dt>{t.etat_gisement}</dt>
+            <dd>{fiche.acquis ? t.acquis : t.a_prospecter}</dd>
           </div>
         {/if}
         {#if apercu}

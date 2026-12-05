@@ -78,6 +78,9 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [x] Cartes v3 des six planètes : tuiles K42 (sans marée) et planches d'atelier publiées (D274)
 - [x] Cartes v3 des six planètes : paquets cartes-jeu/ (D275 ; lignes en proposition)
 - [ ] Cartes v3 des six planètes : tuiles K42 avec marée (si encore utiles)
+- [x] Gisements des 9 planètes et minerai exotique : règles, équilibrage, commandes, taxe, 80 emplacements du lancement et ordre d'installation (D276 à D292, docs/GISEMENTS.md)
+- [ ] Gisements et exotique dans le jeu : roches.toml (40 % d'exotique, argent), gisements des bases, cours selon le stock, alerte et interception, commandes des Métropoles, taxe votée (Code)
+- [ ] Recettes Gen II à V selon les règles D285 (Gameplay puis Code)
 - [~] Celean v3 : aperçu complet fait (D214, D217) ; tuiles K42 et planche d'atelier publiées et validées le 03/12 (D219)
 - [~] Aliare v3 : nouvelle planète (graine 4112) et aperçu complet faits (D215, D216) ; tuiles K42 et planche d'atelier publiées et validées le 03/12 (D219)
 - [x] En-tête façon navigateur, Favoris, notifications minimalistes, BlackMarket en annuaire (D101 à D105, v3.27–3.29)
@@ -100,6 +103,16 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [x] Améliorer / rétrograder dans l’écran de bord, réglages épurés, en-tête fixe des compagnies, écran brouillé + pubs en vue Composant (D139, v3.52, publiée le 02/12)
 - [x] Pubs in-game : 14 spots animés (impériaux, compagnies, piratés), carré et 16:9, canevas à part (D406, 05/12)
 - [x] Pubs v2 : images, personnages, culte impérial fanatique, 17 spots (D407, 05/12)
+- [x] Pubs v3 : Empire glorifié, gothique français, Essaim, bulletins des saisons, 22 spots (D408, 05/12)
+- [x] Pubs v4 : Empire en affiches de recrutement façon Helldivers (D409, 05/12)
+- [x] 46 pubs avec rôles et messages cachés, docs/PUBS.md (D410, 05/12)
+- [x] Pubs refaites en photo, ton adulte (D411, 05/12)
+- [x] Pubs : autocritique appliquée + 15 nouveaux spots, 61 au total (D412, 05/12)
+- [x] Pubs : spots ralentis à 15 s + radio, enseignes, visiophone, petites annonces (D413, 05/12)
+- [x] Pubs : Impératrice jamais nommée, prière de 18 h, emblème refait, 28 nouveaux spots (D414–D417, 05/12)
+- [x] Pubs : transitions variées entre les spots et dans chaque spot (D418, 05/12)
+- [x] Pubs : audit des 89 spots, corrections (D419, 05/12)
+- [ ] Pubs : bible visuelle + images phares, montage en plans, son (PUBS.md § 8)
 - [ ] Pubs in-game dans la maquette principale (écran de bord) puis dans le code
 - [x] Vue Composant mobile (MobileGestion) remise à jour : mêmes bâtiments, recharges, Centrale mobile (D140, v3.53 publiée le 03/12)
 - [x] Minimap / visiophone / suivi sur mobile (écran de bord mobile sans minimap, v3.60, D147)
@@ -138,8 +151,8 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [~] Mise en ligne automatique (GitHub Actions → Coolify) sur un sous-domaine de test — demandée au projet « Serveur & domaines » (MESSAGE LaPoste du 03/12, 16 h 45)
 - [ ] **J1 fini quand** : l'adresse de test affiche l'accueil et on peut s'inscrire, recevoir le mail, confirmer, se connecter, se déconnecter
 - [~] J2 — la base (bâtiments au niv 0, Centrale, production, Entrepôt, Métropole) — **codée et jouée en local le 03/12** (D517 à D521) : 14 bâtiments, Centrale complète (lignes, outils, combustible, réglage, usure, réparation), Foreuse → Raffinerie → Fonderie → Façonneuse, Recycleur, Entrepôt au poids, Métropole (achats et ventes immédiats), classement, « Premiers pas », PC et téléphone. **Écrans refaits sur la maquette le 03/12 au soir (D522, D523)**, à voir par Jonathan. Reste : la voir en ligne (adresse de test) ; chiffres provisoires à régler par le Gameplay (Q-K7)
-- [~] J2 bis — début de partie scénarisé — **04/12 : visiophone, fin du GPU (D527), puis prise en main refaite en 10 étapes — Hexatag, Centrale, Entrepôt, vente à Sellr par cargo (taxe, course, décompte), Canal Radio, Foreuse, robots d'entretien — codée et jouée en local (D529), puis deuxième version en 18 étapes avec Quais, pilote de Sellr, Repair, équipe de maintenance, retaper, charge et Spatioport (D530), puis troisième révision de mise en scène en 21 étapes — répliques qui suivent les gestes, apparitions au bon message, tout dans le visiophone, dégâts généraux de la base (D531), et finitions — textes pour téléphone, chiffres expliqués, deuxième vente accompagnée, confirmation pour passer (D532), puis quatrième série de retouches — cadres, glitch, fiche des robots dans le visiophone, stockage de la Foreuse à vider (D533)** ; reste : suite du scénario (Quais, Repair, maintenance), achats par cargo, vitesse du temps — (retour de Jonathan du 03/12, D524, docs/SCENARIO-DEBUT.md) : départ à 3 bâtiments, plus de GPU, minimap / visiophone avec l'IA, ventes livrées par cargo et Quais, Repair, « retaper » au lieu d'« améliorer », boutons des vues en haut
-- [ ] J3 — carte de Teide v3, Buggy, déplacements, Essaim
+- [~] J2 bis — début de partie scénarisé — **04/12 : visiophone, fin du GPU (D527), puis prise en main refaite en 10 étapes — Hexatag, Centrale, Entrepôt, vente à Sellr par cargo (taxe, course, décompte), Canal Radio, Foreuse, robots d'entretien — codée et jouée en local (D529), puis deuxième version en 18 étapes avec Quais, pilote de Sellr, Repair, équipe de maintenance, retaper, charge et Spatioport (D530), puis troisième révision de mise en scène en 21 étapes — répliques qui suivent les gestes, apparitions au bon message, tout dans le visiophone, dégâts généraux de la base (D531), et finitions — textes pour téléphone, chiffres expliqués, deuxième vente accompagnée, confirmation pour passer (D532), puis quatrième série de retouches — cadres, glitch, fiche des robots dans le visiophone, stockage de la Foreuse à vider (D533)** ; reste : suite du scénario après l'étape 47 (déchets faits, D552) ; achats par cargo (D553) et vitesse du temps (D556) faits le 05/12 — (retour de Jonathan du 03/12, D524, docs/SCENARIO-DEBUT.md) : départ à 3 bâtiments, plus de GPU, minimap / visiophone avec l'IA, ventes livrées par cargo et Quais, Repair, « retaper » au lieu d'« améliorer », boutons des vues en haut
+- [~] J3 — carte de Teide v3, Buggy, déplacements, Essaim — **en partie** : carte et missions (D541), flottes, Buggy, trajets et horde (D544 à D547), gisements à prospecter (D555, provisoire) ; reste : combats, marées, autres planètes
 - [ ] J4 — ouverture aux amis (adresse définitive, sauvegardes, classement, page d'état)
 - [ ] Sauvegarde automatique de la base
 - [ ] Wiki admin généré automatiquement depuis les données du jeu

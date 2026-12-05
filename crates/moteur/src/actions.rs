@@ -8,7 +8,7 @@ use ts_rs::TS;
 
 use crate::batiments;
 use crate::bilan;
-use crate::donnees::{donnees, objet_equipement, Donnees, Point};
+use crate::donnees::{donnees, objet_equipement, Donnees, Point, SOUS_SOL};
 use crate::etat::*;
 use crate::flottes::{self, Flotte, Vaisseau};
 use crate::stockage;
@@ -140,6 +140,12 @@ pub enum Action {
         position: usize,
         objet: String,
     },
+    /// Améliorer un équipement monté, ou la soute (« soute »), d'un véhicule à la base (D547).
+    AmeliorerEquipement {
+        flotte: usize,
+        position: usize,
+        equipement: String,
+    },
     /// Envoyer une flotte vers un point de la carte, par le meilleur chemin.
     Deplacer {
         flotte: usize,
@@ -166,6 +172,10 @@ pub enum Action {
     Decharger {
         flotte: usize,
     },
+    /// Prospecter le gisement où la flotte est arrêtée (D555) : la mine pourra y puiser sa roche.
+    Prospecter {
+        flotte: usize,
+    },
 
     /// Poser une tourelle de l'Entrepôt au Périmètre.
     PoserTourelle {
@@ -178,6 +188,15 @@ pub enum Action {
     ChargerRaffinerie {
         kg: f64,
     },
+    /// Donner des scories de l'Entrepôt au Recycleur (au plus `kg`) : elles vont dans son stockage
+    /// (D552).
+    ChargerRecycleur {
+        kg: f64,
+    },
+    /// Le Recycleur se sert lui-même dans les scories de l'Entrepôt, ou non (D552).
+    RecyclageAuto {
+        actif: bool,
+    },
 
     /// Choisir la recette de la Fonderie ou de la Façonneuse (aucune = arrêt).
     ChoisirRecette {
@@ -187,10 +206,14 @@ pub enum Action {
         recette: Option<String>,
     },
 
-    /// Acheter à la Métropole (kg si vrac, sinon unités entières).
+    /// Acheter à la Métropole (kg si vrac, sinon unités entières). Le cargo part de `ville`, ou de la
+    /// Métropole favorite (D553).
     Acheter {
         objet: String,
         quantite: f64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        ville: Option<String>,
     },
     /// Vendre à une compagnie d'une Métropole.
     Vendre {
@@ -201,6 +224,10 @@ pub enum Action {
     /// Choisir la Métropole favorite : celle qui s'ouvre d'un clic (D539).
     ChoisirMetropole {
         ville: String,
+    },
+    /// Prendre (ou prolonger) un contrat avec l'acheteur d'une Métropole : plus de course (D554).
+    SouscrireContrat {
+        compagnie: String,
     },
 
     /// Marquer une mission sur la carte (D541). Elle reste ouverte à tous.
@@ -234,6 +261,19 @@ pub enum Action {
     RetirerMaintenance,
     /// Vider le stockage de la Foreuse vers l'Entrepôt (D533).
     ViderForeuse,
+    /// Changer la source d'une ligne du Centre d'exploitation minière (D548).
+    ChoisirSource {
+        ligne: usize,
+        source: String,
+    },
+    /// Choisir ce que traite une ligne de la Raffinerie : le minerai brut chargé ou une roche
+    /// (aucune : à l'arrêt) (D549).
+    ChoisirEntreeRaffinerie {
+        ligne: usize,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        entree: Option<String>,
+    },
     /// Plusieurs actions d'un coup (« poser les 3 robots ») : toutes passent, ou aucune (D538).
     Lot {
         actions: Vec<Action>,
@@ -299,6 +339,9 @@ pub enum Refus {
     StockagePlein,
     EnergieInsuffisante,
     TropLourd,
+    SourceFermee,
+    /// D555 : ce gisement est déjà à la base.
+    GisementConnu,
 }
 
 impl Refus {
@@ -500,24 +543,6 @@ fn flotte_sur_place<'a>(
     Ok(flotte)
 }
 
-/// Verse un combustible dans la Centrale ; ce qui n'y tient pas va à l'Entrepôt.
-fn ranger_a_la_base(d: &Donnees, etat: &mut EtatBase, objet: &str, quantite: f64) {
-    let mut reste = quantite;
-    if let Some(combustible) = Combustible::TOUS.into_iter().find(|c| c.nom() == objet) {
-        let capacite = d
-            .centrale
-            .capacite_stock_kg(etat.niveau(IdBatiment::Centrale));
-        let verse = (capacite - etat.centrale.stock_total_kg()).clamp(0.0, reste);
-        if verse > 0.0 {
-            *etat.centrale.stock.entry(combustible).or_insert(0.0) += verse;
-            reste -= verse;
-        }
-    }
-    if reste > EPSILON {
-        etat.ajouter(objet, reste);
-    }
-}
-
 /// Prise en main : où la flotte doit aller à cette étape.
 fn destination_attendue(d: &Donnees, etape: u8) -> Option<Point> {
     let mission = d.mission(&d.missions.tutoriel)?;
@@ -670,6 +695,8 @@ fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
         Action::Decharger { .. } => etape == TUTO_DECHARGER,
         Action::PoserTourelle { .. } => etape == TUTO_POSER_TOURELLES,
         Action::ChargerRaffinerie { .. } => etape == TUTO_RAFFINER,
+        Action::ChargerRecycleur { .. } => etape == TUTO_CHARGER_SCORIES,
+        Action::RecyclageAuto { actif } => etape == TUTO_RECYCLAGE_AUTO && *actif,
         Action::ReparerBase => etape == TUTO_REPARER_BASE,
         Action::Ameliorer { batiment } => etape == TUTO_RETAPER && *batiment == IdBatiment::Foreuse,
         Action::ReglerPuissance { mode, charge_pct } => {
@@ -713,7 +740,7 @@ fn appliquer(
             }
             // Et Repair est réputé passé : la base est jouable.
             etat.degats_pct = etat.degats_pct.min(d.metropole.repair.degats_passe_pct);
-            etat.livrer_scriptes();
+            etat.livrer_scriptes(d);
             // Et le joueur a ce que la suite lui aurait donné (D544).
             if etat.tutoriel <= TUTO_ACTIVER_SPATIOPORT {
                 donner_buggy(d, etat);
@@ -725,6 +752,7 @@ fn appliquer(
             for trajet in etat.flottes.iter_mut().filter_map(|f| f.trajet.as_mut()) {
                 trajet.barrage = None;
             }
+            etat.recycleur.auto = true;
             etat.tutoriel = TUTO_FINI;
             Ok(())
         }
@@ -746,7 +774,7 @@ fn appliquer(
                 (TUTO_OUVRIR_RADIO, LieuVisite::Radio) => Some(TUTO_FERMER_RADIO),
                 (TUTO_FERMER_RADIO, LieuVisite::RadioFermee) => {
                     // Le cargo de l'acheteur se pose à ce moment-là.
-                    etat.livrer_scriptes();
+                    etat.livrer_scriptes(d);
                     Some(TUTO_COMMANDER_REPAIR)
                 }
                 (TUTO_VOIR_ROBOTS, LieuVisite::Entrepot) => Some(TUTO_POSER_ROBOTS),
@@ -778,6 +806,26 @@ fn appliquer(
                 (TUTO_RELANCER_PERIMETRE, IdBatiment::Perimetre) => {
                     etat.ajouter("tourelle_0", d.depart.arrivee.tourelles);
                     TUTO_POSER_TOURELLES
+                }
+                (TUTO_RELANCER_RECYCLEUR, IdBatiment::Recycleur) => {
+                    // Il faut des scories à lui donner. Si celles du premier lot ont quitté
+                    // l'Entrepôt (dans une soute…), le fond des cuves de la Raffinerie en a gardé.
+                    let scories = &d.production.recycleur.objet;
+                    if etat.stock(scories) < 1.0 {
+                        let part: f64 = d
+                            .production
+                            .raffinerie
+                            .sorties
+                            .iter()
+                            .filter(|s| &s.objet == scories)
+                            .map(|s| s.part)
+                            .sum();
+                        etat.ajouter(
+                            scories,
+                            (d.depart.arrivee.raffinage_minerai * part).max(1.0),
+                        );
+                    }
+                    TUTO_CHARGER_SCORIES
                 }
                 _ => return Err(Refus::DemandeInvalide),
             };
@@ -816,6 +864,7 @@ fn appliquer(
                 depart: maintenant,
                 arrivee: maintenant + delai,
                 scripte: etat.tutoriel < TUTO_LIBRE,
+                achat: false,
             });
             if etat.tutoriel == TUTO_COMMANDER_REPAIR {
                 etat.tutoriel = TUTO_RELANCER_FOREUSE;
@@ -837,7 +886,7 @@ fn appliquer(
             }
             prendre(etat, "robx_0", 1.0)?;
             etat.commandement.maintenance.push(0);
-            stockage::verifier(d, etat, IdBatiment::Commandement)
+            Ok(())
         }
         Action::ReparerBase => {
             if etat.tutoriel < TUTO_REPARER_BASE || etat.commandement.maintenance.is_empty() {
@@ -1074,7 +1123,50 @@ fn appliquer(
             }
             prendre(etat, &format!("robx_{generation}"), 1.0)?;
             etat.foreuse.robots.push(*generation);
-            stockage::verifier(d, etat, IdBatiment::Foreuse)
+            Ok(())
+        }
+        Action::ChoisirSource { ligne, source } => {
+            let regles = &d.production.foreuse;
+            if *ligne >= regles.lignes(etat.niveau(IdBatiment::Foreuse)) {
+                return Err(Refus::EmplacementInconnu);
+            }
+            if source != SOUS_SOL {
+                if d.roches.roche(source).is_none() {
+                    return Err(Refus::DemandeInvalide);
+                }
+                if !etat.foreuse.gisements.contains(source) {
+                    return Err(Refus::SourceFermee);
+                }
+            }
+            let defaut = SOUS_SOL.to_string();
+            let sources = &mut etat.foreuse.sources;
+            if sources.len() <= *ligne {
+                sources.resize(*ligne + 1, defaut);
+            }
+            sources[*ligne] = source.clone();
+            Ok(())
+        }
+        Action::ChoisirEntreeRaffinerie { ligne, entree } => {
+            let r = &d.production.raffinerie;
+            if *ligne >= r.lignes(etat.niveau(IdBatiment::Raffinerie)) {
+                return Err(Refus::EmplacementInconnu);
+            }
+            if let Some(objet) = entree {
+                if *objet != r.entree && d.roches.roche(objet).is_none() {
+                    return Err(Refus::RecetteInconnue);
+                }
+            }
+            let lignes = &mut etat.raffinerie.lignes;
+            while lignes.len() <= *ligne {
+                // Les lignes encore jamais réglées gardent leur choix par défaut.
+                lignes.push(if lignes.is_empty() {
+                    Some(r.entree.clone())
+                } else {
+                    None
+                });
+            }
+            lignes[*ligne] = entree.clone();
+            Ok(())
         }
         Action::RetirerRobot { position } => {
             if *position >= etat.foreuse.robots.len() {
@@ -1097,7 +1189,7 @@ fn appliquer(
             }
             prendre(etat, &format!("baie_{generation}"), 1.0)?;
             etat.commandement.baies.push(*generation);
-            stockage::verifier(d, etat, IdBatiment::Commandement)
+            Ok(())
         }
         Action::RetirerBaie { position } => {
             if *position >= etat.commandement.baies.len() {
@@ -1120,7 +1212,7 @@ fn appliquer(
             }
             prendre(etat, &format!("androide_{generation}"), 1.0)?;
             etat.commandement.personnel.push(*generation);
-            stockage::verifier(d, etat, IdBatiment::Commandement)
+            Ok(())
         }
         Action::RetirerAndroide { position } => {
             let generation = *etat
@@ -1296,6 +1388,32 @@ fn appliquer(
             }
             Ok(())
         }
+        Action::AmeliorerEquipement {
+            flotte,
+            position,
+            equipement,
+        } => {
+            let tx = etat.tx;
+            let choisie = flotte_sur_place(d, etat, *flotte, d.carte.base)?;
+            let vaisseau = choisie
+                .vaisseaux
+                .get_mut(*position)
+                .ok_or(Refus::EmplacementInconnu)?;
+            if equipement != flottes::SOUTE && !vaisseau.equipements.contains(equipement) {
+                return Err(Refus::ObjetAbsent);
+            }
+            let niveau = vaisseau.niveau(d, equipement);
+            if niveau >= d.flottes.regles.niveau_max {
+                return Err(Refus::NiveauMax);
+            }
+            let cout = vaisseau.cout_amelioration(d, equipement);
+            if tx < cout {
+                return Err(Refus::TxInsuffisants);
+            }
+            vaisseau.niveaux.insert(equipement.clone(), niveau + 1);
+            etat.tx -= cout;
+            Ok(())
+        }
         Action::RetirerContenu {
             flotte,
             position,
@@ -1385,7 +1503,7 @@ fn appliquer(
                 .ok_or(Refus::DemandeInvalide)?;
             flotte_sur_place(d, etat, *flotte, mission.livraison)?.mission = None;
             etat.tx += mission.prime_tx;
-            ranger_a_la_base(d, etat, "charbon", mission.charbon_kg);
+            etat.ranger(d, "charbon", mission.charbon_kg);
             etat.missions_faites.push(mission.id.clone());
             if etat.mission.as_ref() == Some(&mission.id) {
                 etat.mission = None;
@@ -1438,7 +1556,7 @@ fn appliquer(
                 return Err(Refus::EmplacementVide);
             }
             for (objet, quantite) in std::mem::take(&mut choisie.soute) {
-                ranger_a_la_base(d, etat, &objet, quantite);
+                etat.ranger(d, &objet, quantite);
             }
             if etat.poids_entrepot_kg(d) > limite_entrepot_kg(d, etat) + 1e-6 {
                 return Err(Refus::EntrepotPlein);
@@ -1446,6 +1564,15 @@ fn appliquer(
             if etat.tutoriel == TUTO_DECHARGER {
                 etat.tutoriel = TUTO_RELANCER_PERIMETRE;
             }
+            Ok(())
+        }
+        Action::Prospecter { flotte } => {
+            let position = flotte_arretee(etat, *flotte)?.position;
+            let gisement = d.gisement_a(position).ok_or(Refus::PasSurPlace)?;
+            if etat.foreuse.gisements.contains(&gisement.roche) {
+                return Err(Refus::GisementConnu);
+            }
+            etat.foreuse.gisements.push(gisement.roche.clone());
             Ok(())
         }
 
@@ -1462,7 +1589,7 @@ fn appliquer(
             }
             prendre(etat, &format!("tourelle_{generation}"), 1.0)?;
             etat.tourelles.push(*generation);
-            stockage::verifier(d, etat, IdBatiment::Perimetre)
+            Ok(())
         }
         Action::RetirerTourelle { position } => {
             if *position >= etat.tourelles.len() {
@@ -1495,9 +1622,49 @@ fn appliquer(
                 for sortie in &regles.sorties {
                     etat.ajouter(&sortie.objet, quantite * sortie.part);
                 }
-                etat.tutoriel = TUTO_LIBRE;
+                etat.tutoriel = TUTO_RELANCER_RECYCLEUR;
             } else {
                 etat.ajouter(&regles.charge, quantite);
+            }
+            Ok(())
+        }
+        Action::ChargerRecycleur { kg } => {
+            let regles = &d.production.recycleur;
+            if !etat.connecte(IdBatiment::Recycleur) {
+                return Err(Refus::DemandeInvalide);
+            }
+            if !quantite_valide(*kg) {
+                return Err(Refus::QuantiteInvalide);
+            }
+            if etat.stock(&regles.objet) <= EPSILON {
+                return Err(Refus::ObjetAbsent);
+            }
+            // Pas plus que ce que son stockage accepte (D546) : c'est autant de place rendue à
+            // l'Entrepôt.
+            let place = stockage::place_kg(d, etat, IdBatiment::Recycleur);
+            let quantite = kg.min(etat.stock(&regles.objet)).min(place);
+            if quantite <= EPSILON {
+                return Err(Refus::StockagePlein);
+            }
+            etat.ajouter(&regles.objet, -quantite);
+            if etat.tutoriel == TUTO_CHARGER_SCORIES {
+                // Le premier lot est broyé tout de suite : le joueur voit ce qui en sort.
+                for sortie in &regles.sorties {
+                    etat.ajouter(&sortie.objet, quantite * sortie.part);
+                }
+                etat.tutoriel = TUTO_RECYCLAGE_AUTO;
+            } else {
+                etat.ajouter(&regles.charge, quantite);
+            }
+            Ok(())
+        }
+        Action::RecyclageAuto { actif } => {
+            if !etat.connecte(IdBatiment::Recycleur) {
+                return Err(Refus::DemandeInvalide);
+            }
+            etat.recycleur.auto = *actif;
+            if etat.tutoriel == TUTO_RECYCLAGE_AUTO {
+                etat.tutoriel = TUTO_LIBRE;
             }
             Ok(())
         }
@@ -1526,12 +1693,14 @@ fn appliquer(
             Ok(())
         }
 
-        Action::Acheter { objet, quantite } => {
+        Action::Acheter {
+            objet,
+            quantite,
+            ville,
+        } => {
             let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
-            let prix = d
-                .article(objet)
-                .and_then(|a| a.achat)
-                .ok_or(Refus::PasEnVente)?;
+            let article = d.article(objet).ok_or(Refus::PasEnVente)?;
+            let prix = article.achat.ok_or(Refus::PasEnVente)?;
             if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
                 return Err(Refus::QuantiteInvalide);
             }
@@ -1545,12 +1714,66 @@ fn appliquer(
             if etat.tx < cout {
                 return Err(Refus::TxInsuffisants);
             }
-            let poids_apres = etat.poids_entrepot_kg(d) + quantite * fiche.poids_kg;
+            // D553 : la marchandise arrive par cargo, un Quai occupé ; on lui garde sa place.
+            if etat.commandes.len() >= etat.quais(d) {
+                return Err(Refus::QuaisOccupes);
+            }
+            let poids_apres =
+                etat.poids_entrepot_kg(d) + etat.poids_attendu_kg(d) + quantite * fiche.poids_kg;
             if poids_apres > limite_entrepot_kg(d, etat) + 1e-6 {
                 return Err(Refus::EntrepotPlein);
             }
             etat.tx -= cout;
-            etat.ajouter(objet, *quantite);
+            // Le cargo part de la Métropole où l'on achète (la favorite par défaut) : les enseignes
+            // sont les mêmes partout.
+            let ville = ville
+                .as_deref()
+                .or(Some(etat.metropole.as_str()))
+                .and_then(|v| d.ville(v))
+                .unwrap_or_else(|| d.ville_proche());
+            let delai = if etat.tutoriel < TUTO_FINI {
+                ville.delai_tutoriel_s
+            } else {
+                ville.delai_s
+            };
+            etat.commandes.push(Commande {
+                compagnie: article.compagnie.clone(),
+                objet: objet.clone(),
+                quantite: *quantite,
+                brut_tx: cout - livraison,
+                course_tx: livraison,
+                taxe_tx: 0,
+                net_tx: 0,
+                decote_tx: 0,
+                scripte: false,
+                depart: maintenant,
+                arrivee: maintenant + delai,
+                achat: true,
+            });
+            Ok(())
+        }
+        Action::SouscrireContrat { compagnie } => {
+            let ville = d
+                .metropole
+                .villes
+                .iter()
+                .find(|v| &v.acheteur == compagnie)
+                .ok_or(Refus::DemandeInvalide)?;
+            if etat.tx < ville.contrat_tx {
+                return Err(Refus::TxInsuffisants);
+            }
+            etat.tx -= ville.contrat_tx;
+            // Prolonger ajoute la durée à la fin du contrat en cours.
+            let fin = etat
+                .contrats
+                .get(compagnie)
+                .copied()
+                .unwrap_or(0)
+                .max(maintenant);
+            etat.contrats.insert(
+                compagnie.clone(),
+                fin + i64::from(ville.contrat_jours) * 86_400,
+            );
             Ok(())
         }
         Action::ChoisirMetropole { ville } => {
@@ -1600,8 +1823,9 @@ fn appliquer(
             };
             let paye_tx = brut_tx - decote_tx;
             let taxe_tx = paye_tx * regles.taxe_pct / 100;
-            // Deuxième vente : la nouvelle compagnie offre la course (D539).
-            let course_tx = if deuxieme {
+            // Deuxième vente : la nouvelle compagnie offre la course (D539). Sous contrat, pas de
+            // course non plus (D554).
+            let course_tx = if deuxieme || etat.contrat_actif(compagnie, maintenant) {
                 0
             } else {
                 d.ville_de(compagnie).course_tx.min(paye_tx - taxe_tx)
@@ -1619,6 +1843,7 @@ fn appliquer(
                 depart: maintenant,
                 arrivee: maintenant + delai,
                 scripte: etat.tutoriel < TUTO_LIBRE,
+                achat: false,
             });
             if premiere {
                 etat.tutoriel = TUTO_OUVRIR_RADIO;
@@ -1818,6 +2043,11 @@ fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
         TUTO_RAFFINER => Action::ChargerRaffinerie {
             kg: etat.stock("minerai_brut"),
         },
+        TUTO_RELANCER_RECYCLEUR => relancer(IdBatiment::Recycleur),
+        TUTO_CHARGER_SCORIES => Action::ChargerRecycleur {
+            kg: etat.stock(&d.production.recycleur.objet),
+        },
+        TUTO_RECYCLAGE_AUTO => Action::RecyclageAuto { actif: true },
         etape => {
             let [x, y] = destination_attendue(d, etape).unwrap_or(d.carte.base);
             Action::Deplacer { flotte: 0, x, y }
@@ -2077,19 +2307,34 @@ mod tests {
             &Action::Acheter {
                 objet: "robx_1".into(),
                 quantite: 2.0,
+                ville: None,
             },
             T0,
         )
         .unwrap();
         assert_eq!(etat.tx, 5000 - 800);
-        etat.ajouter("minerai_charge", 50.0);
+        // D553 : l'achat arrive par cargo, depuis la Métropole favorite ; il occupe un Quai.
+        assert_eq!(etat.stock("robx_1"), 0.0);
+        assert!(etat.commandes[0].achat);
+        assert_eq!(etat.commandes[0].compagnie, "coop_miniere");
+        assert_eq!(etat.commandes[0].arrivee - T0, 90);
+        let encore = Action::Acheter {
+            objet: "robx_1".into(),
+            quantite: 1.0,
+            ville: None,
+        };
+        assert_eq!(jouer(&mut etat, &encore, T0 + 10), Err(Refus::QuaisOccupes));
+        temps::avancer(&mut etat, T0 + 90);
         assert_eq!(etat.stock("robx_1"), 2.0);
+        assert!(etat.commandes.is_empty());
+        etat.ajouter("minerai_charge", 50.0);
         assert_eq!(
             jouer(
                 &mut etat,
                 &Action::Acheter {
                     objet: "robx_1".into(),
-                    quantite: 1.5
+                    quantite: 1.5,
+                    ville: None,
                 },
                 T0
             ),
@@ -2100,7 +2345,8 @@ mod tests {
                 &mut etat,
                 &Action::Acheter {
                     objet: "ferrite".into(),
-                    quantite: 10.0
+                    quantite: 10.0,
+                    ville: None,
                 },
                 T0
             ),
@@ -2166,6 +2412,89 @@ mod tests {
         assert_eq!(
             jouer(&mut etat, &favorite("paris"), T0 + 3600),
             Err(Refus::DemandeInvalide)
+        );
+    }
+
+    /// D553 : un combustible acheté arrive par cargo, avec sa livraison ; il va droit dans la Centrale
+    /// tant qu'elle a de la place, le reste à l'Entrepôt.
+    #[test]
+    fn un_combustible_achete_arrive_dans_la_centrale() {
+        let mut etat = base();
+        etat.centrale.stock.insert(Combustible::Charbon, 200.0);
+        let acheter = |quantite| Action::Acheter {
+            objet: "charbon".into(),
+            quantite,
+            ville: None,
+        };
+        jouer(&mut etat, &acheter(1000.0), T0).unwrap();
+        // 100 TX de charbon, 15 de livraison.
+        assert_eq!(etat.tx, 5000 - 115);
+        assert_eq!(
+            (etat.commandes[0].brut_tx, etat.commandes[0].course_tx),
+            (100, 15)
+        );
+        assert_eq!(etat.stock("charbon"), 0.0);
+        temps::avancer(&mut etat, T0 + 90);
+        let d = donnees();
+        let capacite = d.centrale.capacite_stock_kg(0);
+        assert!((etat.centrale.stock_total_kg() - capacite).abs() < 1e-6);
+        assert!(etat.stock("charbon") > 150.0 && etat.stock("charbon") < 200.0);
+        // Acheté à Val-Nadir : le cargo en vient, il met 8 minutes.
+        let mut loin = base();
+        let achat = Action::Acheter {
+            objet: "charbon".into(),
+            quantite: 100.0,
+            ville: Some("val_nadir".into()),
+        };
+        jouer(&mut loin, &achat, T0).unwrap();
+        assert_eq!(loin.commandes[0].arrivee - T0, 480);
+        // La place des achats en route est gardée à l'Entrepôt.
+        let mut plein = base();
+        let limite = d.production.entrepot.capacite_kg(0) * 1.3;
+        plein.ajouter("minerai_brut", limite - plein.poids_entrepot_kg(d) - 500.0);
+        plein.batiments.get_mut(&IdBatiment::Quai).unwrap().niveau = 1;
+        jouer(&mut plein, &acheter(400.0), T0).unwrap();
+        assert_eq!(
+            jouer(&mut plein, &acheter(400.0), T0),
+            Err(Refus::EntrepotPlein)
+        );
+    }
+
+    /// D554 : un contrat avec un acheteur supprime la course de ses cargos pendant 7 jours ;
+    /// le prolonger ajoute 7 jours à la fin.
+    #[test]
+    fn un_contrat_supprime_la_course() {
+        let mut etat = base();
+        etat.ajouter("minerai_brut", 3000.0);
+        let vendre = |quantite| Action::Vendre {
+            objet: "minerai_brut".into(),
+            compagnie: "sellr".into(),
+            quantite,
+        };
+        let contrat = |compagnie: &str| Action::SouscrireContrat {
+            compagnie: compagnie.into(),
+        };
+        assert_eq!(
+            jouer(&mut etat, &contrat("total"), T0),
+            Err(Refus::DemandeInvalide)
+        );
+        jouer(&mut etat, &contrat("sellr"), T0).unwrap();
+        assert_eq!(etat.tx, 5000 - 150);
+        assert!(etat.contrat_actif("sellr", T0));
+        jouer(&mut etat, &vendre(1000.0), T0).unwrap();
+        assert_eq!(etat.commandes[0].course_tx, 0);
+        assert_eq!(etat.commandes[0].net_tx, 400);
+        jouer(&mut etat, &contrat("sellr"), T0 + 100).unwrap();
+        assert_eq!(etat.contrats["sellr"], T0 + 14 * 86_400);
+        // À la fin du contrat, la course revient.
+        let apres = T0 + 14 * 86_400;
+        jouer(&mut etat, &vendre(1000.0), apres).unwrap();
+        assert_eq!(etat.commandes.last().unwrap().course_tx, 20);
+        let mut pauvre = base();
+        pauvre.tx = 100;
+        assert_eq!(
+            jouer(&mut pauvre, &contrat("cashcaillou"), T0),
+            Err(Refus::TxInsuffisants)
         );
     }
 
@@ -2653,6 +2982,26 @@ mod tests {
         jouer(&mut etat, &charger, t).unwrap();
         assert_eq!(etat.stock("teidite"), 15.0);
         assert_eq!(etat.stock("scories"), 37.5);
+        assert_eq!(etat.tutoriel, TUTO_RELANCER_RECYCLEUR);
+
+        // D552 : les déchets. Le Recycleur se rebranche, on lui donne les scories, il les broie.
+        assert_eq!(
+            jouer(&mut etat, &Action::ChargerRecycleur { kg: 10.0 }, t),
+            Err(Refus::DemandeInvalide)
+        );
+        jouer(&mut etat, &relancer(IdBatiment::Recycleur), t).unwrap();
+        assert_eq!(etat.tutoriel, TUTO_CHARGER_SCORIES);
+        jouer(&mut etat, &Action::ChargerRecycleur { kg: 1000.0 }, t).unwrap();
+        assert_eq!(etat.stock("scories"), 0.0);
+        assert!((etat.stock("ferraille") - 37.5 * 0.1).abs() < 1e-9);
+        assert_eq!(etat.tutoriel, TUTO_RECYCLAGE_AUTO);
+        assert_eq!(
+            jouer(&mut etat, &Action::RecyclageAuto { actif: false }, t),
+            Err(Refus::DemandeInvalide)
+        );
+        assert!(!etat.recycleur.auto);
+        jouer(&mut etat, &Action::RecyclageAuto { actif: true }, t).unwrap();
+        assert!(etat.recycleur.auto);
         assert_eq!(etat.tutoriel, TUTO_LIBRE);
 
         // Ensuite on marque la mission qu'on veut, sauf celle déjà faite.
@@ -2678,6 +3027,154 @@ mod tests {
         assert_eq!(
             bilan::calculer(&etat).machines[&IdBatiment::Raffinerie].debit_h,
             0.0
+        );
+    }
+
+    /// D547 : les équipements d'un véhicule et sa soute s'améliorent, à la base, en TX.
+    /// D548 : chaque ligne du Centre d'exploitation minière choisit sa source ; seule celle du
+    /// sous-sol est ouverte pour l'instant.
+    #[test]
+    fn une_ligne_de_la_mine_change_de_source() {
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        let choisir = |ligne, source: &str| Action::ChoisirSource {
+            ligne,
+            source: source.into(),
+        };
+        assert_eq!(
+            jouer(&mut etat, &choisir(0, "hematite"), T0),
+            Err(Refus::SourceFermee)
+        );
+        assert_eq!(
+            jouer(&mut etat, &choisir(5, "sous_sol"), T0),
+            Err(Refus::EmplacementInconnu)
+        );
+        jouer(&mut etat, &choisir(0, "sous_sol"), T0).unwrap();
+        assert_eq!(etat.foreuse.sources, vec!["sous_sol".to_string()]);
+        // D549 : avec son gisement, la ligne puise une seule roche.
+        etat.foreuse.gisements.push("hematite".into());
+        jouer(&mut etat, &choisir(0, "hematite"), T0).unwrap();
+        assert_eq!(etat.foreuse.sources, vec!["hematite".to_string()]);
+        assert_eq!(
+            jouer(&mut etat, &choisir(0, "mine_fer"), T0),
+            Err(Refus::DemandeInvalide)
+        );
+    }
+
+    /// D555 : une flotte arrêtée sur un gisement le prospecte ; la mine peut alors y puiser.
+    #[test]
+    fn un_gisement_se_prospecte() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_FINI;
+        if etat.flottes.is_empty() {
+            etat.flottes.push(Flotte::vide(d));
+        }
+        etat.flottes[0]
+            .vaisseaux
+            .push(Vaisseau::d_usine(d, "buggy"));
+        let prospecter = Action::Prospecter { flotte: 0 };
+        assert_eq!(jouer(&mut etat, &prospecter, T0), Err(Refus::PasSurPlace));
+        let charbon = d.carte.gisements.iter().find(|g| g.roche == "charbon_brut");
+        let [x, y] = charbon.unwrap().point;
+        jouer(&mut etat, &Action::Deplacer { flotte: 0, x, y }, T0).unwrap();
+        assert_eq!(
+            jouer(&mut etat, &prospecter, T0 + 1),
+            Err(Refus::FlotteEnRoute)
+        );
+        let arrivee = etat.flottes[0].trajet.as_ref().unwrap().arrivee;
+        assert!(arrivee - T0 < 3600, "{} s", arrivee - T0);
+        jouer(&mut etat, &prospecter, arrivee).unwrap();
+        assert_eq!(etat.foreuse.gisements, vec!["charbon_brut".to_string()]);
+        assert_eq!(
+            jouer(&mut etat, &prospecter, arrivee),
+            Err(Refus::GisementConnu)
+        );
+        let choisir = Action::ChoisirSource {
+            ligne: 0,
+            source: "charbon_brut".into(),
+        };
+        jouer(&mut etat, &choisir, arrivee).unwrap();
+        assert_eq!(etat.foreuse.sources[0], "charbon_brut");
+    }
+
+    /// D552 : le Recycleur broie d'abord ce qu'on lui donne (son stockage, pas l'Entrepôt), puis, en
+    /// automatique, les scories de l'Entrepôt. Il en récupère 10 % en ferraille.
+    #[test]
+    fn le_recycleur_broie_ce_qu_on_lui_donne_puis_l_entrepot() {
+        let d = donnees();
+        let mut etat = base();
+        etat.recycleur.auto = false;
+        etat.ajouter("scories", 1000.0);
+        let poids = etat.poids_entrepot_kg(d);
+        jouer(&mut etat, &Action::ChargerRecycleur { kg: 300.0 }, T0).unwrap();
+        assert_eq!(etat.stock("scories"), 700.0);
+        assert_eq!(etat.stock("scories_chargees"), 300.0);
+        assert!((etat.poids_entrepot_kg(d) - (poids - 300.0)).abs() < 1e-6);
+        let r = stockage::stockage(d, &etat, IdBatiment::Recycleur).unwrap();
+        assert!((r.poids_kg - 300.0).abs() < 1e-9);
+        // Pas plus que la place du stockage (2 t au niveau 0).
+        etat.ajouter("scories", 5000.0);
+        jouer(&mut etat, &Action::ChargerRecycleur { kg: 5000.0 }, T0).unwrap();
+        assert!((etat.stock("scories_chargees") - 2000.0).abs() < 1e-9);
+        assert_eq!(
+            jouer(&mut etat, &Action::ChargerRecycleur { kg: 10.0 }, T0),
+            Err(Refus::StockagePlein)
+        );
+        let scories = etat.stock("scories");
+        // À la main : seules les scories données sont broyées.
+        temps::avancer(&mut etat, T0 + 100 * 3600);
+        assert!(etat.stock("scories_chargees") < 1e-6);
+        assert!((etat.stock("scories") - scories).abs() < 1e-6);
+        assert!((etat.stock("ferraille") - 2000.0 * 0.1).abs() < 1e-6);
+        // En automatique, il se sert dans l'Entrepôt.
+        jouer(
+            &mut etat,
+            &Action::RecyclageAuto { actif: true },
+            T0 + 100 * 3600,
+        )
+        .unwrap();
+        assert!(bilan::calculer(&etat).machines[&IdBatiment::Recycleur].debit_h > 0.0);
+        temps::avancer(&mut etat, T0 + 300 * 3600);
+        assert!(etat.stock("scories") < 1e-6);
+        assert!((etat.stock("ferraille") - (2000.0 + scories) * 0.1).abs() < 1e-6);
+    }
+
+    #[test]
+    fn un_equipement_de_vehicule_s_ameliore() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_FINI;
+        if etat.flottes.is_empty() {
+            etat.flottes.push(Flotte::vide(d));
+        }
+        etat.flottes[0]
+            .vaisseaux
+            .push(Vaisseau::d_usine(d, "buggy"));
+        etat.tx = 1000;
+        let up = |e: &str| Action::AmeliorerEquipement {
+            flotte: 0,
+            position: 0,
+            equipement: e.into(),
+        };
+        let soute = etat.flottes[0].soute_max_kg(d);
+        jouer(&mut etat, &up("soute"), T0).unwrap();
+        assert_eq!(etat.tx, 880);
+        assert!((etat.flottes[0].soute_max_kg(d) - soute * 1.12).abs() < 1e-6);
+        let stockage = etat.flottes[0].vaisseaux[0].stockage_kg(d, "veh_generateur");
+        jouer(&mut etat, &up("veh_generateur"), T0).unwrap();
+        let buggy = &etat.flottes[0].vaisseaux[0];
+        assert_eq!(buggy.niveau(d, "veh_generateur"), 2);
+        assert!((buggy.stockage_kg(d, "veh_generateur") - stockage * 1.12).abs() < 1e-6);
+        assert_eq!(buggy.cout_amelioration(d, "veh_generateur"), 192);
+        assert_eq!(
+            jouer(&mut etat, &up("veh_combat"), T0),
+            Err(Refus::ObjetAbsent)
+        );
+        etat.tx = 10;
+        assert_eq!(
+            jouer(&mut etat, &up("soute"), T0),
+            Err(Refus::TxInsuffisants)
         );
     }
 
@@ -2746,7 +3243,11 @@ mod tests {
                         quantite,
                     });
                 }
-                clics.push(Action::Acheter { objet, quantite });
+                clics.push(Action::Acheter {
+                    objet,
+                    quantite,
+                    ville: None,
+                });
             }
         }
         for ville in ["port_selene", "val_nadir"] {
@@ -2806,6 +3307,7 @@ mod tests {
             Action::Recuperer { flotte: 0 },
             Action::Livrer { flotte: 0 },
             Action::Decharger { flotte: 0 },
+            Action::Prospecter { flotte: 0 },
             Action::AcheterSurPlace {
                 flotte: 0,
                 objet: "carburant".into(),
@@ -2814,6 +3316,9 @@ mod tests {
             Action::PoserTourelle { generation: 0 },
             Action::RetirerTourelle { position: 0 },
             Action::ChargerRaffinerie { kg: 1.0 },
+            Action::ChargerRecycleur { kg: 1.0 },
+            Action::RecyclageAuto { actif: false },
+            Action::RecyclageAuto { actif: true },
         ]);
         let m = donnees().mission("caisses_perdues").unwrap();
         for [x, y] in [m.retrait, m.livraison, donnees().carte.base, [0.0, 0.0]] {

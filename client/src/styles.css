@@ -13,6 +13,10 @@
   --attention: #ffb547;
   --danger: #ff5f5f;
   --planete: #b998ff;
+  /* Tailles uniques des items (D550) : la tuile (image + nom + quantité) et la vignette (image seule,
+     à côté d'un texte). Les mêmes sur toutes les pages. */
+  --item: 72px;
+  --vignette: 48px;
 
   --titre: 'Rajdhani', 'Segoe UI', sans-serif;
   --corps: 'Exo 2', 'Segoe UI', sans-serif;
@@ -436,5 +440,12 @@ a:hover {
   }
   .clignote {
     animation: none;
+  }
+}
+
+@media (max-width: 900px) {
+  :root {
+    --item: 64px;
+    --vignette: 44px;
   }
 }

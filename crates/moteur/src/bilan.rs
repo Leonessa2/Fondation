@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::donnees::{debit_au_niveau, donnees, Donnees, RoleBatiment};
+use crate::donnees::{debit_au_niveau, donnees, Donnees, PartSortie, RoleBatiment, SOUS_SOL};
 use crate::energie::{self, CalculCentrale};
 use crate::etat::{EtatBase, EPSILON};
 use crate::types::IdBatiment;
@@ -145,6 +145,8 @@ pub fn cpu_utilise(d: &Donnees, etat: &EtatBase) -> u32 {
 
 struct Robots {
     actifs: u32,
+    /// kg/h de chaque robot au travail, dans l'ordre de pose (sa ligne : position / robots par ligne).
+    par_robot: Vec<f64>,
     kg_h: f64,
     kg_h_poses: f64,
     mw: f64,
@@ -155,6 +157,7 @@ struct Robots {
 fn robots(d: &Donnees, etat: &EtatBase, cpu_libre: u32) -> Robots {
     let mut r = Robots {
         actifs: 0,
+        par_robot: Vec::new(),
         kg_h: 0.0,
         kg_h_poses: 0.0,
         mw: 0.0,
@@ -168,6 +171,7 @@ fn robots(d: &Donnees, etat: &EtatBase, cpu_libre: u32) -> Robots {
         if !bloque && r.actifs < cpu_libre {
             r.actifs += 1;
             r.kg_h += fiche.kg_h;
+            r.par_robot.push(fiche.kg_h);
             r.mw += fiche.mw;
         } else {
             bloque = true;
@@ -233,9 +237,30 @@ fn flux(
     let mut debits = BTreeMap::new();
     let mut machines = BTreeMap::new();
 
-    // Foreuse : minerai brut.
-    let brut = robots.kg_h * facteur * part_foreuse;
-    ajouter(&mut debits, &p.foreuse.objet, brut);
+    // Centre d'exploitation minière (D549) : chaque ligne puise dans sa source. Le sous-sol donne le
+    // mélange des roches brutes (pendant la prise en main : le minerai brut), un gisement sa roche.
+    let part = facteur * part_foreuse;
+    let brut = robots.kg_h * part;
+    let par_ligne = p.foreuse.par_ligne(etat.niveau(IdBatiment::Foreuse)).max(1);
+    let melange = d.roches.melange_sous_sol();
+    let libre = etat.tutoriel >= crate::etat::TUTO_LIBRE;
+    for (position, kg_h) in robots.par_robot.iter().enumerate() {
+        let kg = kg_h * part;
+        let source = etat
+            .foreuse
+            .sources
+            .get(position / par_ligne)
+            .map_or(SOUS_SOL, String::as_str);
+        if source != SOUS_SOL {
+            ajouter(&mut debits, source, kg);
+        } else if libre {
+            for (roche, q) in &melange {
+                ajouter(&mut debits, roche, kg * q);
+            }
+        } else {
+            ajouter(&mut debits, &p.foreuse.objet, kg);
+        }
+    }
     let frein = if etat.foreuse.robots.is_empty() {
         Some(Frein::SansRobot)
     } else if part_foreuse < 1.0 - 1e-9 {
@@ -258,26 +283,42 @@ fn flux(
         },
     );
 
-    // Raffinerie : minerai brut → minerais + déchets.
-    let nominal = debit_au_niveau(
-        p.raffinerie.base_kg_h,
-        p.raffinerie.par_niveau,
-        etat.niveau(IdBatiment::Raffinerie),
-    );
+    // Raffinerie (D549) : chaque ligne traite le minerai brut chargé (D545) ou une roche de
+    // l'Entrepôt → minerais raffinés + scories ; le reste se perd.
+    let niveau = etat.niveau(IdBatiment::Raffinerie);
+    let nominal = debit_au_niveau(p.raffinerie.base_kg_h, p.raffinerie.par_niveau, niveau);
     let capacite = nominal * facteur * branche(IdBatiment::Raffinerie);
-    // Elle ne traite que le minerai que le joueur y a chargé (D545).
-    let source = &p.raffinerie.charge;
-    let entree = limiter(capacite, disponible(etat, &debits, source));
-    ajouter(&mut debits, source, -entree);
-    for sortie in &p.raffinerie.sorties {
-        ajouter(&mut debits, &sortie.objet, entree * sortie.part);
+    let mut traite = 0.0;
+    let mut actives = 0.0;
+    for i in 0..p.raffinerie.lignes(niveau) {
+        let Some(objet) = etat.raffinerie.entree(i, &p.raffinerie.entree) else {
+            continue;
+        };
+        let (source, sorties): (&str, &[PartSortie]) = if objet == p.raffinerie.entree {
+            (&p.raffinerie.charge, &p.raffinerie.sorties)
+        } else if let Some(roche) = d.roches.roche(objet) {
+            (objet, &roche.sorties)
+        } else {
+            continue;
+        };
+        actives += 1.0;
+        let entree = limiter(capacite, disponible(etat, &debits, source));
+        ajouter(&mut debits, source, -entree);
+        for sortie in sorties {
+            ajouter(&mut debits, &sortie.objet, entree * sortie.part);
+        }
+        traite += entree;
     }
     machines.insert(
         IdBatiment::Raffinerie,
         Machine {
-            capacite_h: nominal,
-            debit_h: entree,
-            frein: frein_machine(capacite, nominal, entree, alimentation),
+            capacite_h: nominal * f64::max(actives, 1.0),
+            debit_h: traite,
+            frein: if actives == 0.0 {
+                Some(Frein::SansRecette)
+            } else {
+                frein_machine(capacite * actives, nominal * actives, traite, alimentation)
+            },
         },
     );
 
@@ -360,15 +401,30 @@ fn flux(
     };
     machines.insert(IdBatiment::Faconneuse, machine);
 
-    // Recycleur : évacue les déchets.
+    // Recycleur (D552) : broie d'abord les scories qu'on lui a données, puis, en automatique, celles
+    // de l'Entrepôt. Il en récupère un peu de minerai ; le reste part en poussière.
+    let r = &p.recycleur;
     let nominal = debit_au_niveau(
-        p.recycleur.base_kg_h,
-        p.recycleur.par_niveau,
+        r.base_kg_h,
+        r.par_niveau,
         etat.niveau(IdBatiment::Recycleur),
     );
     let capacite = nominal * facteur * branche(IdBatiment::Recycleur);
-    let entree = limiter(capacite, disponible(etat, &debits, &p.recycleur.objet));
-    ajouter(&mut debits, &p.recycleur.objet, -entree);
+    let donnees_au_recycleur = limiter(capacite, disponible(etat, &debits, &r.charge));
+    ajouter(&mut debits, &r.charge, -donnees_au_recycleur);
+    let prises = if etat.recycleur.auto {
+        limiter(
+            capacite - donnees_au_recycleur,
+            disponible(etat, &debits, &r.objet),
+        )
+    } else {
+        0.0
+    };
+    ajouter(&mut debits, &r.objet, -prises);
+    let broye = donnees_au_recycleur + prises;
+    for sortie in &r.sorties {
+        ajouter(&mut debits, &sortie.objet, broye * sortie.part);
+    }
     let frein = if alimentation < 1.0 - 1e-9 {
         Some(Frein::SansEnergie)
     } else {
@@ -378,7 +434,7 @@ fn flux(
         IdBatiment::Recycleur,
         Machine {
             capacite_h: nominal,
-            debit_h: entree,
+            debit_h: broye,
             frein,
         },
     );
@@ -660,6 +716,10 @@ mod tests {
         assert_eq!(cpu_du_niveau(50, 5), 10);
     }
 
+    fn d_roches() -> Vec<crate::donnees::Roche> {
+        donnees().roches.roches.clone()
+    }
+
     #[test]
     fn la_chaine_de_production_tourne() {
         let mut etat = EtatBase::neuve(0);
@@ -669,11 +729,16 @@ mod tests {
         assert_eq!(bilan.machines[&IdBatiment::Raffinerie].debit_h, 0.0);
         etat.ajouter("minerai_charge", 500.0);
         let bilan = calculer(&etat);
-        // 2 ROBX Gen I : 50 kg/h de minerai brut, pour l'Entrepôt. La Raffinerie traite 132 kg/h de
-        // sa charge, aussitôt fondus au fil de l'eau.
+        // 2 ROBX Gen I : 50 kg/h de roches brutes mêlées du sous-sol (D549), pour l'Entrepôt. La
+        // Raffinerie traite 132 kg/h de sa charge, aussitôt fondus au fil de l'eau.
         assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 50.0).abs() < 1e-9);
         assert!((bilan.machines[&IdBatiment::Raffinerie].debit_h - 132.0).abs() < 1e-9);
-        assert!((bilan.debits["minerai_brut"] - 50.0).abs() < 1e-9);
+        assert!(!bilan.debits.contains_key("minerai_brut"));
+        let roches: f64 = d_roches()
+            .iter()
+            .map(|r| bilan.debits.get(&r.id).copied().unwrap_or(0.0))
+            .sum();
+        assert!((roches - 50.0).abs() < 1e-9, "{roches}");
         assert!(!bilan.debits.contains_key("ferrite"));
         assert!((bilan.debits["cuprite"] - 33.0).abs() < 1e-9);
         assert!((bilan.debits["lingot_fer"] - 26.4).abs() < 1e-9);

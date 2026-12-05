@@ -8,24 +8,18 @@
   import Icone from '../../lib/Icone.svelte';
   import { BATIMENTS, SIGNES } from '../../lib/icones';
   import { BANNIERES, IMAGES } from '../../lib/images';
+  import { aller } from '../../lib/etat.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { batimentCache, batimentVise, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
-  import Cases from './Cases.svelte';
   import Centrale from './Centrale.svelte';
-  import Chargement from './Chargement.svelte';
-  import Stockage from './Stockage.svelte';
   import ActionDebut from './ActionDebut.svelte';
+  import Batiment from './Batiment.svelte';
   import Debut from './Debut.svelte';
-  import Defense from './Defense.svelte';
-  import Hangar from './Hangar.svelte';
   import Inventaire from './Inventaire.svelte';
-  import Maintenance from './Maintenance.svelte';
-  import Operateur from './Operateur.svelte';
-  import Raffinage from './Raffinage.svelte';
-  import Reglage from './Reglage.svelte';
+  import PageBatiment from './PageBatiment.svelte';
   import Resume from './Resume.svelte';
   import Travaux from './Travaux.svelte';
 
@@ -47,6 +41,20 @@
   const aFaire = $derived(alertes(vue));
   const image = $derived(ouvert === null ? IMAGES.base : BANNIERES[ouvert.id]);
   const etatBase = $derived(vue.bilan.etat_base_pct);
+  // En jeu libre, la page d'un bâtiment est aérée et prend toute la largeur (D558).
+  // D567 : la page de l'avant-poste prend la même mise en page que celles des bâtiments.
+  const aeree = $derived(!debut);
+  // Touches [ et ] : le bâtiment voisin (maquette v3, D560).
+  const ordre = $derived(groupes.flatMap((g) => g.batiments.map((b) => b.id)));
+  function voisin(evenement: KeyboardEvent) {
+    if (!aeree || ouvert === null || (evenement.key !== '[' && evenement.key !== ']')) return;
+    const cible = evenement.target as HTMLElement | null;
+    if (cible && (cible.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(cible.tagName))) return;
+    const i = ordre.indexOf(ouvert.id);
+    const n = ordre.length;
+    aller(cheminBatiment(ordre[(i + (evenement.key === ']' ? 1 : n - 1)) % n]));
+    evenement.preventDefault();
+  }
   const teinte = $derived(
     ouvert !== null
       ? TEINTES[ouvert.statut]
@@ -54,8 +62,21 @@
   );
 </script>
 
-<section class="detail">
+<svelte:window onkeydown={voisin} />
+
+<section class="detail" class:aeree>
+  {#if aeree && image}
+    <!-- Le bâtiment fait le décor de toute la page, jusque sous la colonne des vues (D558). -->
+    <img class="decor" src={image} alt="" />
+    <div class="voile"></div>
+  {/if}
   <div class="defile">
+    {#if aeree}
+      <!-- D565 : la place du visiophone, seulement sur sa hauteur ; plus bas, la page prend toute la largeur. -->
+      <div class="place-visio" aria-hidden="true"></div>
+    {/if}
+    {#if aeree}{@render barreNoms()}{/if}
+    {#if !aeree}
     <div class="hero" class:sans-image={image === undefined}>
       {#if image}
         <img src={image} alt="" />
@@ -70,12 +91,8 @@
         {#if ouvert && !debut}
           <Lien vers={CHEMIN_RESUME} classe="jeton">
             <Icone trace={SIGNES.gauche} taille={14} />
-            {jeu.nom}
-            <span class="pct" style:color={couleurEtat(etatBase)}>
-              {remplir(t.etat_pct, { n: nombre(etatBase) })}
-            </span>
+            {t.type_base}
           </Lien>
-          <span class="jeton mono">{remplir(t.batiment_pct, { n: nombre(ouvert.etat) })}</span>
         {/if}
       </div>
 
@@ -83,10 +100,10 @@
         <div class="identite">
           {#if ouvert}
             <p class="famille">{nomFamille(ouvert.famille)}</p>
-            <h2>
-              <Icone trace={BATIMENTS[ouvert.id].trace} couleur={BATIMENTS[ouvert.id].couleur} taille={30} />
-              {ouvert.nom}
-              <span class="niv">{remplir(t.niv, { n: ouvert.niveau })}</span>
+            <!-- L'en-tête (D548) : famille, puis l'icône et le nom avec son niveau, puis une seule phrase d'état. -->
+            <h2 class:long={ouvert.nom.length > 18}>
+              <span class="picto-titre"><Icone trace={BATIMENTS[ouvert.id].trace} couleur={BATIMENTS[ouvert.id].couleur} taille={30} /></span>
+              <span class="nom-bat">{ouvert.nom} <span class="niv">{remplir(t.niv, { n: ouvert.niveau })}</span></span>
             </h2>
             <p class="statut" style:color={eteint ? (eteint.ok ? '#5fe0a0' : TEINTES.attention.texte) : teinte.texte}>
               <span class="point" style:background={eteint ? (eteint.ok ? '#5fe0a0' : TEINTES.attention.point) : teinte.point}></span>
@@ -132,7 +149,32 @@
         {/if}
       </div>
     </div>
+    {@render familles()}
+    {/if}
 
+    <!-- D563–D565 : en haut des pages bâtiment, une barre sur UNE ligne : le symbole au-dessus du nom de
+         chaque bâtiment (raccourci s'il manque de place), un trait entre les familles. Rien ne se déplie. -->
+    {#snippet barreNoms()}
+    <nav class="barre-noms" aria-label={t.batiments}>
+      {#each groupes as groupe (groupe.famille)}
+        <div class="fam-noms" role="group" aria-label={groupe.nom} title={groupe.nom} style:--n={groupe.batiments.length}>
+          {#each groupe.batiments as p (p.id)}
+            <Lien vers={cheminBatiment(p.id)} classe={`nom${p.id === batiment ? ' ici' : ''}`}>
+              <span class="symbole">
+                <Icone trace={BATIMENTS[p.id].trace} couleur={BATIMENTS[p.id].couleur} taille={16} />
+                {#if p.statut === 'attention' || p.statut === 'danger'}
+                  <span class="nom-point" style:background={TEINTES[p.statut].point}></span>
+                {/if}
+              </span>
+              <span class="nom-texte" title={p.nom}>{p.nom}</span>
+            </Lien>
+          {/each}
+        </div>
+      {/each}
+    </nav>
+    {/snippet}
+
+    {#snippet familles()}
     <nav class="familles" aria-label={t.batiments}>
       {#each groupes as groupe (groupe.famille)}
         <div class="groupe">
@@ -155,6 +197,7 @@
                     taille={24}
                   />
                 {/if}
+                {#if aeree}<span class="niveau">{p.niveau}</span>{/if}
                 {#if p.statut === 'attention' || p.statut === 'danger'}
                   <span class="alerte" style:background={TEINTES[p.statut].point}></span>
                 {/if}
@@ -165,57 +208,72 @@
         </div>
       {/each}
     </nav>
+    {/snippet}
 
     <div class="contenu">
-      {#if ouvert === null}
+      {#if aeree && ouvert}
+        <Batiment {vue} portrait={ouvert} />
+      {:else if ouvert === null}
+        {#if aeree}
+          <header class="tete-base">
+            <p class="sur">{remplir(t.base_sur, { planete: planetes[jeu.planete] ?? jeu.planete })}</p>
+            <h2>{jeu.nom}</h2>
+            <p class="etat-base" style:color={teinte.texte}>
+              <span class="pastille" style:background={teinte.point}></span>
+              {aFaire.length === 0
+                ? t.rien_a_signaler
+                : aFaire.length === 1
+                  ? t.une_alerte
+                  : remplir(t.alertes, { n: aFaire.length })}
+            </p>
+          </header>
+        {/if}
         <Resume {vue} />
       {:else if debut}
         <Debut {vue} batiment={ouvert.id} />
       {:else if ouvert.id === 'centrale'}
         <Centrale {vue} />
       {:else}
-        <!-- L'état du bâtiment d'abord : c'est l'information la plus importante (D526). -->
-        <p class="usage">
-          <span class="lab">{textes.jeu.reglage.etat_batiment}</span>
-          <span class="fil">
-            <span style:width="{Math.min(100, ouvert.etat)}%" style:background={couleurEtat(ouvert.etat)}></span>
-          </span>
-          <span class="mono" style:color={couleurEtat(ouvert.etat)}>{nombre(ouvert.etat)} %</span>
-        </p>
-        {#if ouvert.usage !== null && ouvert.id !== 'entrepot'}
-          <p class="usage">
-            <span class="lab">{ouvert.libelleUsage}</span>
-            <span class="fil">
-              <span
-                style:width="{Math.min(100, ouvert.usage)}%"
-                style:background={ouvert.usage > 100 ? '#ff6b6b' : TEINTES[ouvert.statut === 'ok' ? 'travail' : ouvert.statut].point}
-              ></span>
-            </span>
-            <span class="mono">{nombre(ouvert.usage)} %</span>
-          </p>
-        {/if}
-        {#if ouvert.id !== 'entrepot'}<Stockage {vue} batiment={ouvert.id} />{/if}
-        {#if ouvert.id === 'commandement'}<Operateur {vue} />{/if}
-        <Cases {vue} batiment={ouvert.id} />
-        {#if ouvert.id === 'commandement'}<Maintenance {vue} />{/if}
-        {#if ouvert.id === 'spatioport'}<Hangar {vue} />{/if}
-        {#if ouvert.id === 'quai'}<Chargement {vue} />{/if}
-        {#if ouvert.id === 'perimetre'}<Defense {vue} />{/if}
-        {#if ouvert.id === 'raffinerie'}<Raffinage />{/if}
-        {#if ouvert.id === 'entrepot'}
-          <Inventaire {vue} batiment={ouvert.id} grand />
-        {/if}
-        <Reglage {vue} portrait={ouvert} />
+        <!-- La page du bâtiment, en parties séparées et colorées (D550). -->
+        <PageBatiment {vue} portrait={ouvert} />
       {/if}
     </div>
   </div>
 
-  {#if debut ? (batiment === 'foreuse' && etape >= TUTO.POSER_ROBOTS) || (batiment === 'commandement' && etape >= TUTO.AFFECTER_MAINTENANCE) || (batiment === 'perimetre' && etape >= TUTO.POSER_TOURELLES) || batiment === 'raffinerie' : batiment !== null && batiment !== 'entrepot'}
+  {#if debut ? (batiment === 'foreuse' && etape >= TUTO.POSER_ROBOTS) || (batiment === 'commandement' && etape >= TUTO.AFFECTER_MAINTENANCE) || (batiment === 'perimetre' && etape >= TUTO.POSER_TOURELLES) || batiment === 'raffinerie' || (batiment === 'recycleur' && etape > TUTO.RELANCER_RECYCLEUR) : batiment !== null && batiment !== 'entrepot'}
     <Inventaire {vue} {batiment} />
   {/if}
 </section>
 
 <style>
+  .tete-base {
+    margin-bottom: 18px;
+    line-height: 1.15;
+  }
+  .tete-base .sur {
+    font: 700 12px var(--titre);
+    letter-spacing: 0.14em;
+    color: #8fb0d3;
+    text-transform: uppercase;
+  }
+  .tete-base h2 {
+    margin: 2px 0 4px;
+    font: 700 26px var(--titre);
+    letter-spacing: 0.1em;
+    color: #e8f3ff;
+    text-transform: uppercase;
+  }
+  .etat-base {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+  }
+  .pastille {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
   .detail {
     flex: 1;
     min-height: 0;
@@ -225,6 +283,136 @@
     backdrop-filter: blur(12px);
     border: 1px solid rgba(120, 190, 255, 0.16);
     border-bottom: 0;
+  }
+  /* --- Page aérée (D558) : pas de cadre, le décor derrière, toute la largeur ---------------- */
+  .detail.aeree {
+    position: relative;
+    isolation: isolate;
+    background: radial-gradient(ellipse at 75% 40%, #0b1d38, #040b18 70%);
+    backdrop-filter: none;
+    border: 0;
+  }
+  .decor,
+  .voile {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+  }
+  .decor {
+    left: auto;
+    right: 0;
+    width: 80%;
+    object-fit: cover;
+    object-position: 70% center;
+    opacity: 0.5;
+    filter: grayscale(1) contrast(1.1) brightness(0.8);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 50%);
+  }
+  .voile {
+    background:
+      linear-gradient(90deg, rgba(2, 6, 14, 0.94) 0%, rgba(2, 6, 14, 0.7) 38%, rgba(2, 6, 14, 0.42) 100%),
+      linear-gradient(180deg, rgba(2, 6, 14, 0.75) 0%, transparent 22%, transparent 68%, rgba(2, 6, 14, 0.92) 100%);
+  }
+  /* --- Barre des noms (D563–D565) : une seule ligne, symbole au-dessus du nom -------------------- */
+  .barre-noms {
+    position: relative;
+    z-index: 6;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    padding: 8px 6px 6px 64px;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.12);
+  }
+  /* Chaque famille rétrécit avec ses noms ; un trait la sépare de la suivante. */
+  /* D566 : des cases de même largeur, qui peuvent toujours rétrécir (Radio ouverte, petit écran) sans se chevaucher. */
+  .fam-noms {
+    flex: var(--n) 1 0;
+    min-width: 0;
+    max-width: calc(var(--n) * 116px + 12px);
+    display: flex;
+    gap: 2px;
+    padding: 0 clamp(3px, 0.3vw, 6px);
+  }
+  .fam-noms + .fam-noms {
+    border-left: 1px solid rgba(120, 190, 255, 0.16);
+  }
+  .fam-noms :global(.nom) {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 0 clamp(1px, 0.2vw, 4px) 3px;
+    border-bottom: 2px solid transparent;
+    color: #9fc0e3;
+  }
+  .fam-noms :global(.nom:hover),
+  .fam-noms :global(.nom:focus-visible) {
+    color: #f4f8ff;
+  }
+  .fam-noms :global(.nom.ici) {
+    color: #f4f8ff;
+    font-weight: 600;
+    border-bottom-color: #e8f3ff;
+  }
+  .symbole {
+    position: relative;
+    display: flex;
+    height: 16px;
+  }
+  .nom-texte {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    /* Le texte rapetisse avec l'écran (13 px en 1920, 11 px en 1280) avant d'être coupé. */
+    font-size: clamp(11px, 0.68vw, 13px);
+    line-height: 16px;
+  }
+  .nom-point {
+    position: absolute;
+    right: -6px;
+    top: -2px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .aeree .familles {
+    position: static;
+    gap: 6px 22px;
+    padding: 14px 18px 10px 64px;
+    background: none;
+    border: 0;
+  }
+  .aeree .tuiles :global(.tuile) {
+    width: 62px;
+    height: 56px;
+  }
+  .niveau {
+    position: absolute;
+    right: 3px;
+    bottom: 1px;
+    z-index: 1;
+    font: 700 11px var(--mono);
+    color: #e8f3ff;
+    text-shadow: 0 1px 3px #000;
+  }
+  /* Le visiophone est posé sur la page (D561) : le contenu lui laisse sa place, le décor passe dessous. */
+  .place-visio {
+    float: right;
+    width: var(--place-visio, 286px);
+    height: calc(var(--haut-visio, 0px) + 8px);
+  }
+  .aeree > :global(.inventaire) {
+    padding-right: var(--place-visio, 286px);
+  }
+  /* Des blocs simples (pas de flex) : chaque partie qui commence sous le visiophone prend toute la largeur. */
+  .aeree .contenu {
+    display: block;
+    padding: 18px 24px 28px 64px;
   }
   .defile {
     flex: 1;
@@ -292,8 +480,7 @@
     min-height: 28px;
     padding: 12px 14px 0;
   }
-  .haut :global(.jeton),
-  .jeton {
+  .haut :global(.jeton) {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -309,11 +496,6 @@
   }
   .haut :global(a.jeton:hover) {
     border-color: #43d1ff;
-  }
-  .jeton.mono {
-    background: rgba(0, 0, 0, 0.7);
-    font: 12px var(--mono);
-    letter-spacing: 1px;
   }
   .milieu {
     position: relative;
@@ -336,12 +518,25 @@
   h2 {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 6px 12px;
+    gap: 12px;
     margin-top: 4px;
     font-size: 34px;
-    line-height: 1;
+    line-height: 1.05;
     letter-spacing: 5px;
+  }
+  h2.long {
+    font-size: 26px;
+    letter-spacing: 3px;
+  }
+  .picto-titre {
+    flex: none;
+    display: flex;
+  }
+  .nom-bat {
+    min-width: 0;
+  }
+  .niv {
+    white-space: nowrap;
   }
   .niv {
     font-size: 15px;
@@ -466,24 +661,5 @@
     flex-direction: column;
     gap: 16px;
     padding: 16px 18px 20px;
-  }
-  .usage {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .usage .lab {
-    width: 150px;
-    flex: none;
-    white-space: nowrap;
-  }
-  .usage .fil {
-    flex: 1;
-  }
-  .usage .mono {
-    width: 52px;
-    font: 13px var(--mono);
-    color: #e8f3ff;
-    text-align: right;
   }
 </style>

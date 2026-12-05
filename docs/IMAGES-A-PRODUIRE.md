@@ -157,6 +157,7 @@ _Pas de tapis entre les machines (D63) : ne pas dessiner de convoyeur reliant de
 | ☐ | item_ferrite | Cristaux métalliques gris-bleu. |
 | ☐ | item_cuprite | Pépites cuivrées rougeâtres. |
 | ☐ | item_scories | Tas de déchets noirs vitreux. |
+| ☐ | item_ferraille | Tas de copeaux et de morceaux de métal tordus, un peu rouillés : ce que le Recycleur tire des scories (D552). |
 | ☐ | item_lingot_fer | Lingot de fer brossé. |
 | ☐ | item_lingot_cuivre | Lingot de cuivre brillant. |
 | ☐ | item_plaque | Plaque métallique perforée. |
@@ -175,6 +176,11 @@ _Pas de tapis entre les machines (D63) : ne pas dessiner de convoyeur reliant de
 | ☐ | item_laser_perimetre | Tourelle laser de défense. |
 | ☐ | item_missile_sam | Missile sol-air sur support. |
 | ☐ | item_plan | Rouleau de plan holographique rose (sert de base pour tous les plans). |
+
+## 9 bis. Quartiers des Métropoles (D557) — format B (paysage), sujet au centre, bas sombre pour le texte
+| ☐ | quartier_marchand | Rue commerçante couverte d'une Métropole, enseignes lumineuses, cargos en approche au-dessus des toits. |
+| ☐ | quartier_industrie | Zone industrielle : hangars, grues, robots de chantier, lueur orange des fonderies. |
+| ☐ | quartier_promenade | Promenade animée : bar à ciel ouvert, station de carburant, vaisseaux posés, néons. |
 
 ## 10. Monde vivant (optionnel pour la bêta)
 | ✓ | Fichier | Format | Description |
@@ -288,4 +294,92 @@ sombre ou transparent PNG, cadré de la taille à la tête) ; **décors 1600 × 
    fissure sur la joue de porcelaine, mignonne et inquiétante ».
 9. **Décor Basilique impériale** — 1600 × 900 : « nef immense de cathédrale industrielle, bannières pourpres et or, statues de l'Impératrice
    masquée, encensoirs, rayons de lumière dans la fumée ».
+10. **Grouillant de l'Essaim** (D408) — PNG transparent 1200 × 800 : « créature insectoïde massive, carapace sombre luisante à reflets roses,
+    deux bras en faux, mandibules, grappe d'yeux roses lumineux, pattes griffues, posture d'attaque, mucus rose sous les pattes ».
+11. **Rosace impériale** (D408) — PNG 1000 × 1000 : « grande rosace de cathédrale gothique en vitrail, verre pourpre, or et bleu nuit,
+    fleur de lys au centre, éclairée par derrière ».
 
+### Pubs — images photoréalistes (D411, 05/12/2026) — remplacent les photos provisoires
+Format : **1600 × 900 px**, photo réaliste, lumière de cinéma, grain léger, **sans texte ni logo** (le texte est posé par le jeu), le sujet
+principal **dans la moitié droite** (la gauche reçoit le texte). Nom du fichier : `pub_<id>.webp`. Ces descriptions remplacent les points
+1 à 9 ci-dessus pour les pubs (l'Impératrice n'est plus montrée, Q-PUB6).
+- `pub_fondation` : « photo réaliste, colonie minière préfabriquée isolée dans un désert ocre volcanique au crépuscule, projecteurs, poussière en suspension, bannière pourpre et or à fleur de lys sur un mât, science-fiction réaliste »
+- `pub_essaim` : « vue orbitale réaliste d'une zone infestée : nappe organique rose et violacée qui couvre des collines, veines luisantes, quelques bases humaines en bordure, lumière rasante »
+- `pub_legions` : « portrait réaliste d'un soldat en armure lourde patinée rouge et or, casque ouvert, rubans de prière fixés à la cuirasse, regard fixe, couloir de bunker en béton derrière lui, éclairage latéral dur »
+- `pub_effort` : « fonderie industrielle réaliste, coulée d'acier en fusion, étincelles, ouvriers en combinaison sombre de dos, bannières impériales pourpres accrochées aux poutres »
+- `pub_parole` : « architecture brutaliste monumentale vue en contre-plongée, tours de béton sous un ciel blanc, un immense sceau doré (couronne et fleur de lys) gravé au sommet, foule minuscule en bas »
+- `pub_famille` : « nuit sur une colonie, lune rouge sur une mer sombre, silhouette d'une tourelle défensive au premier plan, fenêtres éclairées d'habitations derrière »
+- `pub_rail` : « train de marchandises lourd sur une voie surélevée à travers un paysage volcanique, wagons-citernes, lumières de signalisation, poussière »
+- `pub_visa` : « bureau administratif sombre, rangées de terminaux rouges, tampons et dossiers, fonctionnaire de dos, atmosphère bureaucratique oppressante »
+- `pub_ruche` : « gros plan réaliste d'une ruche organique alien détruite et fumante, chair rose calcinée, soldats en armure au loin »
+- `pub_interception` : « chasseur spatial anguleux gris acier poursuivant un cargo dans un champ d'astéroïdes, traînées de moteurs, réaliste »
+- `pub_linoi` : « mécaniciens réparant une énorme turbine rouillée dans un hangar, étincelles de soudure, lumière orange »
+- `pub_coop` : « robot minier à huit pattes dans une galerie de mine éclairée par des projecteurs, poussière, réaliste »
+- `pub_plein` : « véhicule d'exploration lunaire au coucher de soleil dans un désert, pompe à carburant futuriste à côté »
+- `pub_nnndoc` : « silhouette d'un être immense et mince à la tête allongée, sans visage, avec une fente lumineuse cyan, se découpant devant un incendie dans la nuit, réaliste, inquiétant »
+- `pub_calos` : « tête d'androïde gris acier, un seul œil rouge circulaire, câbles apparents, fond noir, éclairage froid »
+- `pub_resistants` : « mur de béton tagué d'une croix rouge à la bombe sur une affiche impériale déchirée, nuit, pluie »
+
+Ajouts D412 (même format, sujet à droite, sans texte) :
+- `pub_angie` : « vaste salle de contrôle planétaire dans la pénombre, murs d'écrans montrant une planète désertique, une seule console allumée, lumière ambrée, réaliste, calme »
+- `pub_frappe` : « ciel nocturne au-dessus d'un désert, un trait de lumière blanche tombe de l'orbite et frappe l'horizon, onde de choc, silhouettes de bâtiments au premier plan, réaliste »
+- `pub_celean` : « planète bleu-vert vue depuis l'orbite, nuages épais, un croissant de lumière, station en construction au premier plan, réaliste »
+- `pub_eternite` : « visage d'androïde féminin très réaliste en porcelaine blanche, yeux fermés, fines coutures dorées, fond blanc doux, lumière de studio luxueuse »
+- `pub_pavillon` : « vieux cargo spatial rafistolé dans un hangar sombre, pavillon noir peint à la main sur la coque, fumée, néons verts, réaliste »
+- `pub_portselene` : « ville spatiale verticale vue de nuit, tours, rails suspendus, néons bleus et roses, un cargo qui accoste, réaliste, ambiance de carte postale »
+
+### Pubs — emblème impérial et images phares (D416–D417, 05/12/2026)
+- `embleme_imperial.png` (2048 × 2048, fond transparent) : « emblème héraldique impérial en or ciselé : sceau rond à double anneau
+  orné de perles, au centre une fleur de lys héraldique ailée (ailes d'aigle stylisées, plumes nettes), surmontée d'une couronne fermée
+  à cinq fleurons et d'une petite croix, rayons de gloire derrière, branches de laurier en bas, style gothique français et science-fiction
+  impériale, métal or vieilli avec reflets, très détaillé, symétrique, sans texte » (le texte de l'anneau est ajouté par le jeu).
+  Modèle à suivre : maquettes/pubs/embleme_imperial.png.
+- `pub_priere.webp` : « grande place de la Capitale au crépuscule, foule de colons immobiles tête baissée, immense bannière pourpre
+  et or à fleur de lys, lumière dorée rasante, fumée d'encens, cinématographique »
+- `pub_drapeau.webp` : « soldat en armure plantant un drapeau pourpre à fleur de lys sur un toit de base minière, vent, poussière, contre-jour »
+- `pub_ruche.webp` : « ruche organique géante vue au sol, dôme à orifice lumineux, pustules, nappe de mucus rose et violette qui
+  recouvre des ruines, lumière froide, photo réaliste »
+- `pub_grouillants.webp` : « horde de créatures insectoïdes qui dévale une dune la nuit, éclairée par des projecteurs, réaliste »
+- `pub_rampants.webp` : « vague de créatures rampantes contre un mur de béton hérissé de tourelles, tirs laser orange, nuit »
+- `pub_teide_orbite.webp` : « planète vue d'orbite basse, mers turquoise, plateaux de cendre, marais, aube, photo satellite réaliste »
+- `pub_aliare_dunes.webp` : « dunes d'ambre à perte de vue au coucher du soleil, deux soleils, mer de sable figée, majestueux »
+- `pub_buggy.webp` : « véhicule tout-terrain blindé de science-fiction lancé à pleine vitesse dans un désert ocre, poussière, photo de pub automobile »
+- `pub_cargo.webp` : « gros cargo spatial carré, usé, qui décolle d'un spatioport poussiéreux, réacteurs, lumière de fin de journée »
+- `pub_hymne.webp` (carré 1200 × 1200) : « pochette de disque : chœur en robes pourpres dans une cathédrale gothique illuminée, orgue, fleur de lys dorée »
+- `pub_foreurs.webp` (carré) : « pochette de disque rock : quatre mineurs en combinaison poussiéreuse devant une foreuse, lumière dure »
+Même format que les autres pubs : 1600 × 900 sauf mention, sujet dans la moitié droite, sans texte.
+- `pub_rail.webp` : « train de marchandises blindé qui traverse un plateau de cendre au crépuscule, wagons de minerai, caténaires, réaliste » (le spot « Le rail porte l'Empire » montre une grue faute de mieux)
+- `pub_visa.webp` : « guichet impérial d'une administration gothique et futuriste, tampons, files de colons en combinaison, lumière froide » (le spot du visa montre un poste de commande)
+
+## 13. Replays de combat — silhouettes holographiques (05/12/2026, maquette maquettes/combat/)
+Le replay montre tout en **hologramme** : le jeu teinte lui-même chaque image en bleu (assaillant), rouge (défenseur) ou couleur du mucus (Essaim).
+Il faut donc des images **monochromes claires** : objet en blanc/gris clair légèrement lumineux sur **fond transparent**, détails en lignes fines,
+pas de couleur. Format **B** réduit : **512 × 512**, PNG transparent. Unités au sol : **vue de profil, tournées vers la droite**, pieds en bas
+de l'image. Appareils et vaisseaux : **vue de dessus légèrement inclinée, nez vers la droite**.
+
+Bloc à coller avant chaque description (remplace le style commun pour cette section) :
+> Silhouette d'hologramme de science-fiction, objet seul, blanc et gris clair légèrement lumineux, contours fins et nets, détails mécaniques
+> en lignes fines, aucune couleur, fond transparent, aucun texte, aucun logo, design original.
+
+| ✓ | Fichier | Vue | Description |
+|---|---|---|---|
+| ☐ | holo_infanterie | profil | Fantassin colonial en armure légère, casque à visière, sac à dos, fusil tenu vers l'avant, en marche. |
+| ☐ | holo_blinde | profil | Blindé à chenilles bas et large, tourelle centrale à canon long, plaques de blindage anguleuses. |
+| ☐ | holo_drone_sol | profil | Drone terrestre à quatre pattes articulées, corps ovale, une optique ronde à l'avant, petite antenne. |
+| ☐ | holo_intercepteur | dessus | Petit appareil en flèche très effilé, un réacteur, ailes en delta courtes. |
+| ☐ | holo_chasseur | dessus | Chasseur à ailes en flèche et double dérive, cockpit à l'avant, deux réacteurs. |
+| ☐ | holo_bombardier | dessus | Aile volante large, soute centrale, quatre réacteurs à l'arrière. |
+| ☐ | holo_porte_vaisseaux | dessus | Grand vaisseau long en forme de coque de navire, pont d'envol, rangée de feux, gros moteurs à l'arrière. |
+| ☐ | holo_grouillant | profil | Créature de l'Essaim petite et basse, six pattes, mandibules, carapace segmentée (organique, aucune ressemblance avec un monstre connu). |
+| ☐ | holo_cracheur | profil | Créature de l'Essaim à long cou courbé, poche à acide sur la tête, quatre pattes. |
+| ☐ | holo_behemoth | profil | Énorme créature de l'Essaim, dos couvert de plaques, défenses vers l'avant, pattes épaisses. |
+| ☐ | holo_ruche | 3/4 | Ruche de l'Essaim : amas de bulbes organiques translucides, racines qui s'étalent au sol, petites lueurs. |
+| ☐ | holo_dome_habitat | 3/4 | Dôme d'habitat géodésique d'une colonie, hublots en anneau à la base. |
+| ☐ | holo_module | 3/4 | Module cylindrique vertical de colonie, anneaux de renfort, petites fenêtres. |
+| ☐ | holo_hangar | 3/4 | Hangar demi-cylindrique à arceaux, grande porte frontale. |
+| ☐ | holo_mat_radio | 3/4 | Mât radio en treillis avec parabole et feu au sommet. |
+| ☐ | holo_panneaux | 3/4 | Rangée de panneaux solaires inclinés sur pieds. |
+| ☐ | holo_piste | dessus | Piste d'atterrissage circulaire, cercles de balisage. |
+| ☐ | holo_tourelle | 3/4 | Tourelle défensive sur pylône, tête ronde, canon double. |
+| ☐ | holo_sol_air | 3/4 | Batterie sol-air : coupole basse, deux tubes inclinés vers le ciel. |
+| ☐ | holo_mur | 3/4 | Segment de mur d'enceinte bas entre deux poteaux, ligne d'énergie entre les poteaux. |

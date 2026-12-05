@@ -38,7 +38,7 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         match prochaine {
             Some(arrivee) => {
                 avancer_sans_cargo(d, etat, arrivee);
-                etat.livrer(arrivee);
+                etat.livrer(d, arrivee);
             }
             None => break,
         }
@@ -204,10 +204,17 @@ mod tests {
         etat.ajouter("minerai_charge", 50.0);
         avancer(&mut etat, HEURE);
         assert_eq!(etat.calcule_le, HEURE);
-        // 2 ROBX Gen I : 50 kg de minerai brut ; les 50 kg chargés dans la Raffinerie sont traités.
+        // 2 ROBX Gen I : 50 kg de roches du sous-sol (D549) ; les 50 kg chargés dans la Raffinerie
+        // sont traités.
         assert!(proche(etat.stock("ferrite"), 20.0, 1e-6));
         assert!(proche(etat.stock("cuprite"), 12.5, 1e-6));
-        assert!(proche(etat.stock("minerai_brut"), 50.0, 1e-6));
+        let roches: f64 = crate::donnees::donnees()
+            .roches
+            .roches
+            .iter()
+            .map(|r| etat.stock(&r.id))
+            .sum();
+        assert!(proche(roches, 50.0, 1e-6));
         assert!(proche(etat.stock("scories"), 0.0, 1e-6));
         // La ligne d'origine brûle un peu de charbon : 8 kg/h à pleine charge (D535).
         assert!(proche(

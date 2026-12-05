@@ -1,0 +1,348 @@
+# Les roches brutes (D549) : ce que le Centre d'exploitation minière extrait, et ce que la Raffinerie en
+# tire. « mono » : un seul minerai raffiné ; « poly » : plusieurs. Le reste de chaque kg part en scories
+# (déchets) ou se perd. sous_sol : poids de la roche dans le mélange que donne le sous-sol (tout le monde
+# l'a) ; le mélange est réparti en moyenne, comme un tirage au hasard sur la durée.
+# PROVISOIRE (Q-K22) : parts, poids et prix. L'équilibre est vérifié par un test (donnees.rs) : une roche
+# mixte vaut entre 0,8 et 1,15 fois la moyenne des roches simples de ses minerais.
+
+[[roche]]
+id = "hematite"
+code = "RB01"
+sorte = "mono"
+sous_sol = 20.0
+
+[[roche.sortie]]
+objet = "ferrite"
+part = 0.65
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.3
+
+[[roche]]
+id = "chalcopyrite"
+code = "RB02"
+sorte = "mono"
+sous_sol = 15.0
+
+[[roche.sortie]]
+objet = "cuprite"
+part = 0.45
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.5
+
+[[roche]]
+id = "charbon_brut"
+code = "RB03"
+sorte = "mono"
+sous_sol = 5.0
+
+[[roche.sortie]]
+objet = "charbon"
+part = 0.8
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.15
+
+[[roche]]
+id = "uraninite"
+code = "RB04"
+sorte = "mono"
+sous_sol = 4.0
+
+[[roche.sortie]]
+objet = "uranium"
+part = 0.1
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.85
+
+[[roche]]
+id = "minerai_aurifere"
+code = "RB05"
+sorte = "mono"
+sous_sol = 3.0
+
+[[roche.sortie]]
+objet = "or"
+part = 0.05
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.9
+
+[[roche]]
+id = "minerai_platinifere"
+code = "RB06"
+sorte = "mono"
+sous_sol = 2.0
+
+[[roche.sortie]]
+objet = "platine"
+part = 0.05
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.9
+
+[[roche]]
+id = "bauxite"
+code = "RB07"
+sorte = "mono"
+sous_sol = 7.0
+
+[[roche.sortie]]
+objet = "aluminium"
+part = 0.5
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.45
+
+[[roche]]
+id = "ilmenite"
+code = "RB08"
+sorte = "mono"
+sous_sol = 7.0
+
+[[roche.sortie]]
+objet = "titane"
+part = 0.35
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.6
+
+[[roche]]
+id = "spodumene"
+code = "RB09"
+sorte = "mono"
+sous_sol = 6.0
+
+[[roche.sortie]]
+objet = "lithium"
+part = 0.3
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.65
+
+[[roche]]
+id = "monazite"
+code = "RB10"
+sorte = "mono"
+sous_sol = 4.0
+
+[[roche.sortie]]
+objet = "terres_rares"
+part = 0.3
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.65
+
+[[roche]]
+id = "kimberlite"
+code = "RB11"
+sorte = "mono"
+sous_sol = 1.0
+
+[[roche.sortie]]
+objet = "diamants"
+part = 0.04
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.93
+
+[[roche]]
+id = "sulfure_polymetallique"
+code = "RM01"
+sorte = "poly"
+sous_sol = 3.0
+
+[[roche.sortie]]
+objet = "cuprite"
+part = 0.25
+
+[[roche.sortie]]
+objet = "or"
+part = 0.015
+
+[[roche.sortie]]
+objet = "platine"
+part = 0.01
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.7
+
+[[roche]]
+id = "quartz_aurifere"
+code = "RM02"
+sorte = "poly"
+sous_sol = 4.0
+
+[[roche.sortie]]
+objet = "ferrite"
+part = 0.35
+
+[[roche.sortie]]
+objet = "or"
+part = 0.02
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.6
+
+[[roche]]
+id = "pegmatite_complexe"
+code = "RM03"
+sorte = "poly"
+sous_sol = 3.0
+
+[[roche.sortie]]
+objet = "lithium"
+part = 0.15
+
+[[roche.sortie]]
+objet = "aluminium"
+part = 0.25
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.55
+
+[[roche]]
+id = "roche_titanifere"
+code = "RM04"
+sorte = "poly"
+sous_sol = 4.0
+
+[[roche.sortie]]
+objet = "titane"
+part = 0.2
+
+[[roche.sortie]]
+objet = "ferrite"
+part = 0.3
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.45
+
+[[roche]]
+id = "roche_uranifere"
+code = "RM05"
+sorte = "poly"
+sous_sol = 2.0
+
+[[roche.sortie]]
+objet = "uranium"
+part = 0.05
+
+[[roche.sortie]]
+objet = "cuprite"
+part = 0.25
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.65
+
+[[roche]]
+id = "polymetallique_argentifere"
+code = "RM06"
+sorte = "poly"
+sous_sol = 2.0
+
+[[roche.sortie]]
+objet = "cuprite"
+part = 0.35
+
+[[roche.sortie]]
+objet = "or"
+part = 0.015
+
+[[roche.sortie]]
+objet = "platine"
+part = 0.008
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.6
+
+[[roche]]
+id = "terres_rares_complexe"
+code = "RM07"
+sorte = "poly"
+sous_sol = 2.0
+
+[[roche.sortie]]
+objet = "terres_rares"
+part = 0.15
+
+[[roche.sortie]]
+objet = "aluminium"
+part = 0.2
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.6
+
+[[roche]]
+id = "roche_carbonee"
+code = "RM08"
+sorte = "poly"
+sous_sol = 3.0
+
+[[roche.sortie]]
+objet = "charbon"
+part = 0.5
+
+[[roche.sortie]]
+objet = "uranium"
+part = 0.05
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.4
+
+[[roche]]
+id = "minerai_diamantifere"
+code = "RM09"
+sorte = "poly"
+sous_sol = 0.5
+
+[[roche.sortie]]
+objet = "diamants"
+part = 0.02
+
+[[roche.sortie]]
+objet = "ferrite"
+part = 0.3
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.63
+
+[[roche]]
+id = "sulfure_aurifere"
+code = "RM10"
+sorte = "poly"
+sous_sol = 1.5
+
+[[roche.sortie]]
+objet = "or"
+part = 0.03
+
+[[roche.sortie]]
+objet = "cuprite"
+part = 0.2
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.72

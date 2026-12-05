@@ -28,14 +28,31 @@ export type Selection =
   /** La puissance générale de la Centrale (mode et charge). */
   | { genre: 'puissance' }
   /** Une amélioration (+1) ou une rétrogradation (−1) à confirmer. */
-  | { genre: 'travaux'; batiment: IdBatiment; sens: 1 | -1 };
+  | { genre: 'travaux'; batiment: IdBatiment; sens: 1 | -1 }
+  /** Un équipement (ou la soute) d'un véhicule d'une flotte : l'améliorer, le démonter (D548). */
+  | { genre: 'equipement'; flotte: number; position: number; equipement: string };
+
+/** Ce qui « appelle » dans le visiophone (D550) : l'item ou le bouton cliqué y montre son illustration,
+ * comme une communication entrante. Mis à jour par la fiche ouverte. */
+export type Appel = {
+  /** Change à chaque nouvel appel : relance l'effet de parasites. */
+  cle: string;
+  photo?: string;
+  trace: string;
+  couleur?: string;
+  nom: string;
+  sous: string;
+};
 
 const etroit = window.matchMedia('(max-width: 900px)');
+const CLE_COLONNE = 'fondation.colonne.repliee';
 
 export const ui = $state<{
   /** Vrai sur un écran étroit (téléphone) : mise en page mobile de la maquette. */
   etroit: boolean;
   selection: Selection | null;
+  /** L'illustration de la fiche ouverte, montrée sur l'écran du visiophone. */
+  appel: Appel | null;
   /** Canal Radio déplié. */
   radio: boolean;
   /** Objet dont l'offre de rachat est ouverte dans le visiophone (Métropole). */
@@ -55,9 +72,12 @@ export const ui = $state<{
   villes: boolean;
   /** Lignes de la Centrale rabattues par le joueur. */
   lignesRabattues: number[];
+  /** D566 : la colonne du visiophone repliée sur le bord droit (choix gardé d'une visite à l'autre). */
+  colonneRepliee: boolean;
 }>({
   etroit: etroit.matches,
   selection: null,
+  appel: null,
   // Déplié d'office sur un grand écran, comme dans la maquette.
   radio: window.innerWidth >= 1600,
   offre: null,
@@ -70,7 +90,26 @@ export const ui = $state<{
   flotte: 0,
   villes: false,
   lignesRabattues: [],
+  colonneRepliee: lireColonne(),
 });
+
+function lireColonne(): boolean {
+  try {
+    return localStorage.getItem(CLE_COLONNE) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Replie (ou rouvre) la colonne du visiophone, et retient ce choix. */
+export function replierColonne(repliee: boolean): void {
+  ui.colonneRepliee = repliee;
+  try {
+    localStorage.setItem(CLE_COLONNE, repliee ? '1' : '0');
+  } catch {
+    // Stockage refusé : le choix vaut pour la session.
+  }
+}
 
 etroit.addEventListener('change', (evenement) => {
   ui.etroit = evenement.matches;

@@ -65,8 +65,12 @@ export const TUTO = {
   RELANCER_PERIMETRE: 41,
   POSER_TOURELLES: 42,
   RAFFINER: 43,
-  /** Fin du premier chapitre : le joueur joue librement, le reste de la base attend la suite. */
-  LIBRE: 44,
+  /** Les déchets (D552) : le Recycleur. */
+  RELANCER_RECYCLEUR: 44,
+  CHARGER_SCORIES: 45,
+  RECYCLAGE_AUTO: 46,
+  /** Fin de ce qui est écrit : le joueur joue librement, le reste de la base attend la suite. */
+  LIBRE: 47,
   FINI: 100,
 } as const;
 export const TUTO_FINI = TUTO.FINI;
@@ -95,6 +99,7 @@ const CHAPITRES = [
   TUTO.ACTIVER_SPATIOPORT,
   TUTO.PARTIR_LIVRER,
   TUTO.REPRENDRE_ROBOTS,
+  TUTO.RELANCER_RECYCLEUR,
 ];
 
 /** Où en est la prise en main : le chapitre en cours, et la part faite de chacun (de 0 à 1). */
@@ -225,6 +230,10 @@ export function batimentVise(etape: number): IdBatiment | null {
       return 'perimetre';
     case TUTO.RAFFINER:
       return 'raffinerie';
+    case TUTO.RELANCER_RECYCLEUR:
+    case TUTO.CHARGER_SCORIES:
+    case TUTO.RECYCLAGE_AUTO:
+      return 'recycleur';
     default:
       return null;
   }
@@ -240,6 +249,7 @@ export function batimentCache(etape: number): IdBatiment | null {
   if (etape === TUTO.ACTIVER_SPATIOPORT) return 'spatioport';
   if (etape === TUTO.RELANCER_PERIMETRE) return 'perimetre';
   if (etape === TUTO.RAFFINER) return 'raffinerie';
+  if (etape === TUTO.RELANCER_RECYCLEUR) return 'recycleur';
   return null;
 }
 
@@ -254,6 +264,10 @@ export function statutDebut(etape: number, batiment: IdBatiment): { texte: strin
   if (batiment === 'perimetre') {
     const marche = etape > TUTO.RELANCER_PERIMETRE;
     return { texte: marche ? t.perimetre.marche : t.perimetre.arret, ok: marche };
+  }
+  if (batiment === 'recycleur' && etape >= TUTO.RELANCER_RECYCLEUR && etape < TUTO.LIBRE) {
+    const marche = etape > TUTO.RELANCER_RECYCLEUR;
+    return { texte: marche ? t.recycleur.marche : t.recycleur.arret, ok: marche };
   }
   if (batiment === 'foreuse' && etape === TUTO.VIDER_FOREUSE && pret()) return { texte: t.foreuse.statut_plein, ok: false };
   return null;
@@ -342,6 +356,7 @@ export function actionDebut(etape: number, batiment: IdBatiment): { action: Acti
     [TUTO.RELANCER_FOREUSE, 'foreuse', a.relancer],
     [TUTO.ACTIVER_SPATIOPORT, 'spatioport', a.activer],
     [TUTO.RELANCER_PERIMETRE, 'perimetre', a.rebrancher],
+    [TUTO.RELANCER_RECYCLEUR, 'recycleur', a.relancer],
   ];
   const trouve = relances.find(([e, b]) => e === etape && b === batiment);
   return trouve ? { action: { type: 'relancer', batiment }, libelle: trouve[2] } : null;

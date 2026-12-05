@@ -12,4 +12,9 @@ degats_pct: number,
 /**
  * Équipement → objet → quantité.
  */
-contenus: { [key in string]: { [key in string]: number } }, };
+contenus: { [key in string]: { [key in string]: number } }, 
+/**
+ * Niveau de chaque emplacement amélioré (équipement, ou « soute ») ; absent : le niveau
+ * d'usine. Le niveau reste à l'emplacement quand on démonte l'équipement (D547).
+ */
+niveaux: { [key in string]: number }, };

@@ -28,6 +28,13 @@ categorie = "ressource"
 vrac = true
 poids_kg = 1.0
 
+# Ce que le Recycleur récupère en broyant les déchets (D552) ; Sellr la rachète.
+[[objet]]
+id = "ferraille"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
 [[objet]]
 id = "lingot_fer"
 categorie = "ressource"
@@ -326,6 +333,13 @@ categorie = "machine"
 vrac = true
 poids_kg = 1.0
 
+# Les scories données au Recycleur (D552) : elles sont dans son stockage, plus dans l'Entrepôt.
+[[objet]]
+id = "scories_chargees"
+categorie = "machine"
+vrac = true
+poids_kg = 1.0
+
 [[objet]]
 id = "tourelle_0"
 categorie = "defense"
@@ -389,3 +403,181 @@ id = "buggy"
 categorie = "vaisseau"
 vrac = false
 poids_kg = 1200.0
+
+# Les roches brutes (D549, donnees/roches.toml) : extraites, non transformées.
+
+[[objet]]
+id = "hematite"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "chalcopyrite"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "charbon_brut"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "uraninite"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "minerai_aurifere"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "minerai_platinifere"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "bauxite"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "ilmenite"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "spodumene"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "monazite"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "kimberlite"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "sulfure_polymetallique"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "quartz_aurifere"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "pegmatite_complexe"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "roche_titanifere"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "roche_uranifere"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "polymetallique_argentifere"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "terres_rares_complexe"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "roche_carbonee"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "minerai_diamantifere"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "sulfure_aurifere"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
+
+# Les minerais raffinés tirés des roches (D549). Fer = ferrite, cuivre = cuprite, charbon : déjà là.
+
+[[objet]]
+id = "uranium"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "or"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "platine"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "aluminium"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "titane"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "lithium"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "terres_rares"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "diamants"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0

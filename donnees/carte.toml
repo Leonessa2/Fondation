@@ -30,3 +30,56 @@ ruches = [
 port_selene = [2298.0, 2236.4]
 hautbourg = [3892.8, 202.8]
 val_nadir = [634.5, 1206.3]
+
+# Les gisements à prospecter (D555) : une roche à ciel ouvert. Une flotte arrêtée dessus le prospecte ;
+# le Centre d'exploitation minière peut ensuite y puiser cette roche, et rien qu'elle.
+# PROVISOIRE (Q-K25) : placés à la main, sur du terrain normal qu'on atteint par la terre depuis la base
+# (un test de trajets.rs le vérifie). Les roches courantes près, les rares loin (de 11 à 82 minutes de
+# route en Buggy). Ils ne s'épuisent pas. À reprendre quand la conversation Cartes les dessinera.
+[[gisement]]
+roche = "charbon_brut"
+point = [2705.0, 2055.0]
+
+[[gisement]]
+roche = "chalcopyrite"
+point = [2305.0, 2655.0]
+
+[[gisement]]
+roche = "hematite"
+point = [2955.0, 2625.0]
+
+[[gisement]]
+roche = "bauxite"
+point = [1895.0, 2265.0]
+
+[[gisement]]
+roche = "ilmenite"
+point = [2055.0, 1805.0]
+
+[[gisement]]
+roche = "spodumene"
+point = [3135.0, 1595.0]
+
+[[gisement]]
+roche = "minerai_aurifere"
+point = [2685.0, 1195.0]
+
+[[gisement]]
+roche = "monazite"
+point = [1285.0, 1955.0]
+
+[[gisement]]
+roche = "terres_rares_complexe"
+point = [2175.0, 705.0]
+
+[[gisement]]
+roche = "kimberlite"
+point = [3555.0, 905.0]
+
+[[gisement]]
+roche = "minerai_platinifere"
+point = [805.0, 1555.0]
+
+[[gisement]]
+roche = "uraninite"
+point = [3945.0, 2045.0]

@@ -431,6 +431,85 @@ async fn session_a_l_ouverture(base: PgPool) {
     assert!(inconnu.corps["moi"].is_null());
 }
 
+/// D556 : la vitesse du temps, pour les comptes d'essai seulement ; l'heure du jeu ne recule jamais.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn la_vitesse_du_temps(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.comptes_temps = vec!["helia@exemple.fr".into()];
+    let banc = banc_avec(base.clone(), config);
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    let lire = |cookie: String| {
+        let banc = &banc;
+        async move {
+            banc.appel(Method::GET, "/api/base", None, Some(&cookie))
+                .await
+        }
+    };
+    let regler = |cookie: String, vitesse: u8| {
+        let banc = &banc;
+        async move {
+            banc.appel(
+                Method::POST,
+                "/api/base/vitesse",
+                Some(json!({ "vitesse": vitesse })),
+                Some(&cookie),
+            )
+            .await
+        }
+    };
+
+    let depart = lire(helia.clone()).await;
+    assert_eq!(depart.corps["vitesse"], 1);
+    assert_eq!(depart.corps["temps_reglable"], true);
+    assert_eq!(lire(varek.clone()).await.corps["temps_reglable"], false);
+    assert_eq!(
+        regler(varek.clone(), 10).await.statut,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        regler(helia.clone(), 7).await.statut,
+        StatusCode::BAD_REQUEST
+    );
+
+    let vite = regler(helia.clone(), 10).await;
+    assert_eq!(vite.statut, StatusCode::OK);
+    assert_eq!(vite.corps["vitesse"], 10);
+    // Comme si la vitesse 10 durait depuis 100 s : l'heure du jeu a pris 900 s d'avance.
+    sqlx::query("update bases set vitesse_depuis = vitesse_depuis - 100")
+        .execute(&base)
+        .await
+        .unwrap();
+    let avant = vite.corps["maintenant"].as_i64().unwrap();
+    let apres = lire(helia.clone()).await.corps["maintenant"]
+        .as_i64()
+        .unwrap();
+    assert!((900..1000).contains(&(apres - avant)), "{}", apres - avant);
+    // Les actions se jouent à l'heure du jeu.
+    let geste = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(json!({ "type": "transferer_ia" })),
+            Some(&helia),
+        )
+        .await;
+    assert!(geste.corps["maintenant"].as_i64().unwrap() >= apres);
+    // Retour à la vitesse 1 : l'avance reste.
+    let normal = regler(helia.clone(), 1).await;
+    assert_eq!(normal.corps["vitesse"], 1);
+    assert!(normal.corps["maintenant"].as_i64().unwrap() >= apres);
+    let relue = lire(helia.clone()).await.corps["maintenant"]
+        .as_i64()
+        .unwrap();
+    assert!(relue - avant >= 900);
+    // L'autre joueur garde l'heure réelle.
+    let autre = lire(varek.clone()).await.corps["maintenant"]
+        .as_i64()
+        .unwrap();
+    assert!((autre - avant).abs() < 60);
+}
+
 /// Jalon J2 : la base du joueur — créée à la première visite, modifiée seulement par des
 /// actions que le moteur accepte, et propre à chaque joueur.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]

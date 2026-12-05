@@ -127,7 +127,12 @@
       "mon_dossier": "Mon dossier",
       "milieu": "Reprendre à la moitié du tuto",
       "milieu_note": "Outil de test : la base est déjà réparée, l’IA t’apprend à pousser la Centrale.",
-      "flotte_libre": "libre"
+      "flotte_libre": "libre",
+      "carte_flotte": "Un véhicule ne va sur la carte qu’avec sa flotte : ouvre la flotte.",
+      "vitesse": "Vitesse du temps",
+      "vitesse_note": "Outil d’essai : tout va plus vite pour ta base seulement (production, trajets, cargos). L’avance prise reste.",
+      "vitesse_faite": "Le temps de ta base va à ×{n}.",
+      "vitesse_courte": "×{n}"
     },
     "radio": {
       "titre": "Canal radio",
@@ -141,7 +146,9 @@
       "paye": "{compagnie} a chargé {quantite} {objet} et payé {tx} TX.",
       "commande_repair": "Commande passée à Repair : {points} points de dégâts à réparer.",
       "repare": "Repair a réparé {points} points de dégâts.",
-      "en_cours": "Cargo en route · en cours…"
+      "en_cours": "Cargo en route · en cours…",
+      "commande_achat": "Achat passé à {compagnie} : {quantite} {objet} pour {tx} TX.",
+      "livre": "{compagnie} a livré {quantite} {objet}."
     },
     "composant": {
       "batiments": "Bâtiments de la base",
@@ -175,8 +182,8 @@
       "entrepot_pied_trop": "{trop} t en trop",
       "unite_pieces": "pièces/h",
       "foreuse_marche": "{n} ROBX au travail",
-      "raffinerie_marche": "Trie le {nom}",
-      "recycleur_marche": "Évacue les {nom}",
+      "raffinerie_marche": "Raffine les roches brutes",
+      "recycleur_marche": "Broie les {nom}",
       "sans_recette": "Aucune recette",
       "extraction": "Extraction",
       "utilisation": "Utilisation",
@@ -187,7 +194,8 @@
       "spatioport_etat": "Hangar : {places} vaisseaux",
       "spatioport_pied": "Au hangar",
       "unite_vaisseaux": "VAISSEAUX",
-      "cpu_pied": "Le CPU fait tourner les bâtiments et les robots"
+      "cpu_pied": "Le CPU fait tourner les bâtiments et les robots",
+      "type_base": "Avant-poste"
     },
     "alertes": {
       "combustible_vide": "La Centrale n’a plus de combustible : charge-la.",
@@ -205,9 +213,16 @@
       "centrale": "Retape la Centrale au niveau 1.",
       "ligne": "Achète une pompe, une chaudière et une turbine Gen I à la Métropole et pose-les dans la Centrale.",
       "recette": "Choisis une recette à la Fonderie.",
-      "robot": "Achète un ROBX à la Coop Minière et pose-le dans la Foreuse.",
+      "robot": "Achète un ROBX à la Coop Minière et pose-le dans le Centre d’exploitation minière.",
       "suite": "Ta base tourne. Ensuite : vends ta production à Sellr, surveille le combustible et fais monter tes bâtiments.",
-      "metropole": "Métropole"
+      "metropole": "Métropole",
+      "replier": "Replier les premiers pas",
+      "deplier": "Déplier les premiers pas"
+    },
+    "colonne": {
+      "court": "Replier",
+      "replier": "Replier le visiophone et les premiers pas sur le bord droit",
+      "deplier": "Rouvrir le visiophone"
     },
     "familles": {
       "essentiel": "Essentiel",
@@ -244,12 +259,12 @@
         "role": "Accueille les vaisseaux et fixe le nombre de flottes."
       },
       "foreuse": {
-        "nom": "Foreuse",
-        "role": "Ses ROBX extraient le minerai brut."
+        "nom": "Centre d’exploitation minière",
+        "role": "Ses robots extraient des roches brutes, du sous-sol de la planète ou d’un gisement de la base."
       },
       "raffinerie": {
         "nom": "Raffinerie",
-        "role": "Trie le minerai brut en minerais utiles."
+        "role": "Traite les roches brutes : il en sort des minerais, des scories (déchets) et des pertes."
       },
       "fonderie": {
         "nom": "Fonderie",
@@ -269,7 +284,7 @@
       },
       "recycleur": {
         "nom": "Recycleur",
-        "role": "Évacue les scories de l'Entrepôt."
+        "role": "Broie les scories (déchets) : il en récupère un peu de ferraille, le reste part en poussière."
       },
       "perimetre": {
         "nom": "Périmètre",
@@ -306,13 +321,43 @@
       "teidite": "Téidite",
       "minerai_charge": "Minerai chargé",
       "tourelle": "Tourelle",
-      "veh_poste": "Poste de commandement",
+      "veh_poste": "Navigation",
       "veh_generateur": "Générateur",
       "veh_turbine": "Turbine",
       "veh_combat": "Poste de combat",
       "ia_bord": "IA de bord",
       "cellule_energie": "Cellule d’énergie",
-      "moteur_z8": "Moteur Z8"
+      "moteur_z8": "Moteur Z8",
+      "hematite": "Hématite",
+      "chalcopyrite": "Chalcopyrite",
+      "charbon_brut": "Charbon brut",
+      "uraninite": "Uraninite",
+      "minerai_aurifere": "Minerai aurifère",
+      "minerai_platinifere": "Minerai platinifère",
+      "bauxite": "Bauxite",
+      "ilmenite": "Ilménite",
+      "spodumene": "Spodumène",
+      "monazite": "Monazite",
+      "kimberlite": "Kimberlite",
+      "sulfure_polymetallique": "Minerai sulfuré polymétallique",
+      "quartz_aurifere": "Quartz ferrugineux aurifère",
+      "pegmatite_complexe": "Pegmatite complexe",
+      "roche_titanifere": "Roche titanifère ferrugineuse",
+      "roche_uranifere": "Roche uranifère cuprifère",
+      "polymetallique_argentifere": "Minerai polymétallique argentifère",
+      "terres_rares_complexe": "Minerai de terres rares complexe",
+      "roche_carbonee": "Roche carbonée minéralisée",
+      "minerai_diamantifere": "Minerai diamantifère",
+      "sulfure_aurifere": "Minerai sulfuré aurifère",
+      "uranium": "Uranium",
+      "or": "Or",
+      "platine": "Platine",
+      "aluminium": "Aluminium",
+      "titane": "Titane",
+      "lithium": "Lithium",
+      "terres_rares": "Terres rares",
+      "diamants": "Diamants",
+      "ferraille": "Ferraille"
     },
     "generations": [
       "d'origine",
@@ -334,7 +379,8 @@
       "ia": "Intelligence artificielle",
       "vaisseau": "Vaisseaux",
       "defense": "Défense",
-      "vehicule": "Équipement de véhicule"
+      "vehicule": "Équipement de véhicule",
+      "roche": "Roches brutes"
     },
     "compagnies": {
       "sellr": {
@@ -353,13 +399,13 @@
         "slogan": "Nous payons ce que notre cargo parvient à ramener."
       },
       "total": {
-        "nom": "Total",
+        "nom": "LePlein",
         "metier": "Vend le combustible de la Centrale.",
         "slogan": "Le plein, toujours. Le prix, souvent."
       },
       "coop_miniere": {
         "nom": "Coop Minière",
-        "metier": "Robots miniers ROBX pour la Foreuse.",
+        "metier": "Robots miniers ROBX pour le Centre d’exploitation minière.",
         "slogan": "Robots miniers garantis jusqu’à la première panne."
       },
       "latter_electronics": {
@@ -426,7 +472,9 @@
       "deja_monte": "Cet équipement est déjà monté.",
       "stockage_plein": "Plus de place dans ce stockage.",
       "energie_insuffisante": "Pas assez d'énergie : il faut des cellules d'énergie dans le générateur.",
-      "trop_lourd": "Trop lourd : la turbine ne soulève pas tout ça. Allège la soute, ou ajoute un moteur."
+      "trop_lourd": "Trop lourd : la turbine ne soulève pas tout ça. Allège la soute, ou ajoute un moteur.",
+      "source_fermee": "Cette source est fermée : son gisement reste à trouver.",
+      "gisement_connu": "Ce gisement est déjà à ta base."
     },
     "blocages": {
       "niveau_max": "Niveau maximal",
@@ -434,7 +482,8 @@
       "tx_insuffisants": "TX insuffisants",
       "materiaux_insuffisants": "Matériaux manquants",
       "cpu_insuffisant": "CPU insuffisant",
-      "etat_trop_bas": "État de la base sous 50 %"
+      "etat_trop_bas": "État de la base sous 50 %",
+      "source_fermee": "Cette source est fermée : son gisement reste à trouver."
     },
     "freins": {
       "sans_recette": "Aucune recette choisie",
@@ -528,6 +577,7 @@
       }
     },
     "reglage": {
+      "statut": "Statut",
       "statuts": {
         "ok": "En service",
         "travail": "En production",
@@ -659,13 +709,14 @@
         "piece": "Sert à retaper les bâtiments. Se vend aussi.",
         "combustible": "Se charge dans la Centrale pour ses chaudières.",
         "equipement": "Se pose dans une ligne de la Centrale.",
-        "robot": "Se pose dans la Foreuse.",
+        "robot": "Se pose dans le Centre d’exploitation minière.",
         "baie": "Se pose au Commandement.",
         "personnel": "Se poste au Commandement.",
         "outil": "Se pose dans un emplacement d’outil de la Centrale.",
         "vaisseau": "Désactivé tant qu’il est à l’Entrepôt. Au Spatioport, il peut former une flotte.",
         "defense": "Se pose au Périmètre.",
-        "vehicule": "Se monte dans un véhicule : charge-le dans sa soute, au Quai, puis installe-le."
+        "vehicule": "Se monte dans un véhicule : charge-le dans sa soute, au Quai, puis installe-le.",
+        "roche": "Roche brute, non transformée. La Raffinerie en tire des minerais, avec des déchets et des pertes."
       },
       "en_stock": "En stock",
       "poids": "Poids",
@@ -741,25 +792,48 @@
       "energie_seul": "Énergie du bâtiment seul",
       "affecter_maintenance": "Affecter à la maintenance",
       "affecte": "{nom} : à la maintenance.",
-      "robot_foreuse": "À la Foreuse",
+      "robot_foreuse": "Au Centre d’exploitation minière",
       "robot_foreuse_valeur": "{kg} kg/h · {mw}",
       "robot_maintenance": "À la maintenance",
       "robot_maintenance_valeur": "−{n} % de dégâts / h",
       "titre_puissance": "Puissance générale",
       "va_commandement": "Ils sont attendus à la maintenance : va au Commandement.",
       "place_attend": "Rien à y mettre pour l’instant.",
-      "mettre_kg": "Mettre {kg} dans : {nom}",
       "charge_fait": "{kg} de minerai dans la Raffinerie.",
-      "combien": "Quantité"
+      "zone_description": "Description",
+      "zone_information": "Informations",
+      "zone_actions": "Actions",
+      "titre_equipement": "Équipement",
+      "equipement_role": "Équipement du véhicule {vehicule}.",
+      "niveau": "Niveau",
+      "stockage": "Stockage",
+      "passer_retrograder": "Rétrograder · Niv {n}",
+      "demonter_aide": "Démonté, il part dans la soute avec ce qu’il contient.",
+      "donne_recycleur": "{kg} de scories données au Recycleur.",
+      "usages_objet": {
+        "scories": "Déchets du raffinage. Personne ne les rachète : le Recycleur les broie.",
+        "ferraille": "Ce que le Recycleur récupère des scories. Sellr la rachète."
+      }
     },
     "metropole": {
       "retour_base": "Base",
       "surtitre": "Métropole",
+      "surtitre_planete": "Métropole {de}{planete}",
+      "resume": "{n} enseignes · livraison ~ {trajet} · taxe {taxe} %",
+      "en_route": "En route vers ta base",
+      "route_vente": "Vente · {quoi}",
+      "route_repair": "Remise en état · {points} points",
+      "route_scripte": "en cours…",
+      "ferme": "Fermée pour l’instant",
+      "conseils": {
+        "acheteur": "Ton acheteur : {nom}",
+        "contrat": "Contrat {nom} · encore {temps}",
+        "cargo": "Livré par cargo en {temps}",
+        "combustible": "Charbon pour la Centrale",
+        "missions": "{n} missions affichées"
+      },
+      "note": "Ventes et achats voyagent par cargo ; une flotte arrêtée en ville emporte ses achats tout de suite.",
       "solde": "Ton solde",
-      "enseignes": "Enseignes",
-      "trajet": "Trajet",
-      "entrer": "Entrer",
-      "provisoire": "Les achats sont immédiats pour l’instant ; les ventes partent avec le cargo de la compagnie.",
       "quartiers": {
         "marchand": {
           "nom": "Quartier marchand",
@@ -787,7 +861,6 @@
       "acheter": "Acheter",
       "vendre": "Vendre",
       "trop_cher": "Pas assez de TX.",
-      "achete": "Acheté : {quoi}.",
       "vendu": "Commande passée : {quoi}. Le cargo est en route.",
       "voir_offre": "Voir l’offre",
       "repair": {
@@ -800,7 +873,20 @@
       "livraison_note": "dont {tx} TX de livraison",
       "emporter": "Charger dans {nom} · {tx} TX",
       "emporte": "Chargé dans {nom} : {quoi}.",
-      "soute_note": "Soute : {a} kg libres"
+      "soute_note": "Soute : {a} kg libres",
+      "commander": "Commander · {tx} TX",
+      "commande_achat": "Commandé : {quoi}. Livraison dans {temps}.",
+      "cargo_note": "Livré par cargo en {temps} · un Quai occupé",
+      "quais_occupes": "Tous les Quais sont pris : attends l’arrivée d’un cargo.",
+      "contrat": {
+        "titre": "Contrat de transport",
+        "texte": "Pendant {jours} jours, ses cargos viennent chercher tes ventes sans faire payer la course (d’habitude {course} TX). La taxe de l’Imperium reste due.",
+        "souscrire": "Souscrire · {tx} TX",
+        "prolonger": "Prolonger de {jours} jours · {tx} TX",
+        "en_cours": "Contrat en cours · encore {temps}",
+        "fait": "Contrat signé avec {nom}."
+      },
+      "possede_centrale": "Tu en as {n} · {centrale} dans la Centrale"
     },
     "dossier": {
       "titre": "Dossier militaire",
@@ -836,7 +922,7 @@
           "texte": "Le Commandement répond de nouveau."
         },
         "foreuse": {
-          "titre": "Foreuse retapée",
+          "titre": "Centre d’exploitation minière retapé",
           "texte": "Le premier bâtiment remis en état, niveau {niveau} aujourd’hui."
         },
         "spatioport": {
@@ -912,7 +998,7 @@
           "role": "client discret"
         },
         "total": {
-          "nom": "Total",
+          "nom": "LePlein",
           "role": "ravitaillement"
         }
       },
@@ -938,7 +1024,8 @@
         "moins": "Moins",
         "plus": "Plus",
         "tout": "Tout",
-        "cours": "Cours du jour : {taux} TX l’unité"
+        "cours": "Cours du jour : {taux} TX l’unité",
+        "course_contrat": "Course · offerte (contrat)"
       },
       "cargos": "Cargos en route",
       "cargo": "{compagnie} · {objet}",
@@ -961,11 +1048,11 @@
         "note": "Le reste de l’Entrepôt n’est pas encore répertorié."
       },
       "foreuse": {
-        "arret": "La Foreuse est à l’arrêt depuis des années.",
-        "sans_robot": "La Foreuse attend ses robots.",
+        "arret": "Le Centre d’exploitation minière est à l’arrêt depuis des années.",
+        "sans_robot": "Le Centre d’exploitation minière attend ses robots.",
         "au_travail": "Robots au travail",
-        "stockage": "Stockage de la Foreuse",
-        "plein": "Plein : la Foreuse est à l’arrêt.",
+        "stockage": "Stockage du Centre d’exploitation minière",
+        "plein": "Plein : le Centre d’exploitation minière est à l’arrêt.",
         "vide": "Vide.",
         "vider": "Vider vers l’Entrepôt",
         "statut_plein": "Stockage plein",
@@ -973,7 +1060,7 @@
         "remplit": "Les robots la remplissent…"
       },
       "objectifs": {
-        "44": "Suite du scénario à venir : le traitement des déchets. En attendant, raffine, vends, accepte des missions… ou reconnecte toute la base."
+        "47": "Suite du scénario à venir. En attendant : raffine, vends, accepte des missions, explore la carte… ou reconnecte toute la base."
       },
       "scenes": {
         "0": [
@@ -1180,7 +1267,7 @@
           {
             "code": "E9M2",
             "voix": "ia",
-            "texte": "Le temps que Repair arrive, profitons-en : mes instruments ont retrouvé d’autres bâtiments à reconnecter. Dont la Foreuse."
+            "texte": "Le temps que Repair arrive, profitons-en : mes instruments ont retrouvé d’autres bâtiments à reconnecter. Dont le Centre d’exploitation minière."
           },
           {
             "code": "E9M3",
@@ -1192,7 +1279,7 @@
           {
             "code": "E9M4",
             "voix": "ia",
-            "texte": "La Foreuse est apparue dans la liste des bâtiments : ouvre-la.",
+            "texte": "Le Centre d’exploitation minière est apparue dans la liste des bâtiments : ouvre-la.",
             "attend": "batiment:foreuse"
           },
           {
@@ -1205,7 +1292,7 @@
           {
             "code": "E10M1",
             "voix": "ia",
-            "texte": "La Foreuse répond. L’indexation de l’Entrepôt avance, et j’y vois des robots d’entretien qu’on pourrait reprogrammer et affecter à la Foreuse. Va voir dans l’Entrepôt."
+            "texte": "Le Centre d’exploitation minière répond. L’indexation de l’Entrepôt avance, et j’y vois des robots d’entretien qu’on pourrait reprogrammer et affecter au Centre d’exploitation minière. Va voir dans l’Entrepôt."
           }
         ],
         "13": [
@@ -1218,21 +1305,21 @@
           {
             "code": "E11M2",
             "voix": "ia",
-            "texte": "Retourne à la Foreuse.",
+            "texte": "Retourne au Centre d’exploitation minière.",
             "attend": "batiment:foreuse"
           },
           {
             "code": "E11M3",
             "voix": "ia",
-            "texte": "Voici les emplacements libres de la Foreuse. Les robots sont dans la barre rapide de l’Entrepôt, en bas : clique dessus, puis sur « Mettre dans : Foreuse ». Le − et le + choisissent combien.",
-            "tel": "Voici les emplacements libres de la Foreuse. Les robots sont dans la barre rapide, juste dessous : touche-les, puis « Mettre dans : Foreuse ». Le − et le + choisissent combien."
+            "texte": "Voici les emplacements libres du Centre d’exploitation minière. Les robots sont dans la barre rapide de l’Entrepôt, en bas : clique dessus, puis sur « Mettre dans : Centre d’exploitation minière ». Le − et le + choisissent combien.",
+            "tel": "Voici les emplacements libres du Centre d’exploitation minière. Les robots sont dans la barre rapide, juste dessous : touche-les, puis « Mettre dans : Centre d’exploitation minière ». Le − et le + choisissent combien."
           }
         ],
         "14": [
           {
             "code": "E12M1",
             "voix": "ia",
-            "texte": "La Foreuse tourne, on va pouvoir vendre de nouveau."
+            "texte": "Le Centre d’exploitation minière tourne, on va pouvoir vendre de nouveau."
           },
           {
             "code": "E13M1",
@@ -1243,7 +1330,7 @@
           {
             "code": "E13M2",
             "voix": "ia",
-            "texte": "Alerte : le stockage de la Foreuse est déjà plein, elle s’est arrêtée. Vide-le vers l’Entrepôt : ouvre la Foreuse et clique sur Vider."
+            "texte": "Alerte : le stockage du Centre d’exploitation minière est déjà plein, elle s’est arrêtée. Vide-le vers l’Entrepôt : ouvre le Centre d’exploitation minière et clique sur Vider."
           }
         ],
         "15": [
@@ -1255,7 +1342,7 @@
           {
             "code": "E13M3B",
             "voix": "ia",
-            "texte": "Retire-les de la Foreuse : clique sur les robots en place, puis sur « Ranger dans l’Entrepôt »."
+            "texte": "Retire-les du Centre d’exploitation minière : clique sur les robots en place, puis sur « Ranger dans l’Entrepôt »."
           }
         ],
         "16": [
@@ -1320,7 +1407,7 @@
           {
             "code": "E15M3",
             "voix": "ia",
-            "texte": "Voilà des gens bien élevés ! Leur contrat, on l’étudiera quand la base tiendra debout. En attendant leur cargo, il faut réhabiliter petit à petit chaque partie des bâtiments. Commençons par la Foreuse."
+            "texte": "Voilà des gens bien élevés ! Leur contrat, on l’étudiera quand la base tiendra debout. En attendant leur cargo, il faut réhabiliter petit à petit chaque partie des bâtiments. Commençons par le Centre d’exploitation minière."
           },
           {
             "code": "E15M4",
@@ -1332,7 +1419,7 @@
           {
             "code": "E15M5",
             "voix": "ia",
-            "texte": "Ouvre la Foreuse.",
+            "texte": "Ouvre le Centre d’exploitation minière.",
             "attend": "batiment:foreuse"
           },
           {
@@ -1473,7 +1560,7 @@
           {
             "code": "E20M8",
             "voix": "ia",
-            "texte": "Le losange doré, c’est la Capitale, le siège de l’Imperium. Il n’y en a qu’une par planète.",
+            "texte": "Le losange doré, c’est la Capitale : une base, celle de l’Imperium. Il n’y en a qu’une par planète.",
             "montre": "carte:capitale"
           },
           {
@@ -1552,22 +1639,28 @@
         ],
         "26": [
           {
+            "code": "E22M4B",
+            "voix": "ia",
+            "attend": "vehicule",
+            "texte": "Voici le résumé de la flotte : il réunit tous ses véhicules. C’est la flotte qui voyage. Clique sur le Buggy pour ouvrir sa vue Composant."
+          },
+          {
             "code": "E22M5",
             "voix": "ia",
-            "texte": "La flotte prend le nom de son véhicule : Buggy. Voici sa vue Composant.",
+            "texte": "La flotte prend le nom de son véhicule : Buggy. Voici sa vue Composant : ses équipements, ce qu’ils consomment, ce qu’ils donnent.",
             "montre": "vehicule:nom"
           },
           {
             "code": "E22M6",
             "voix": "ia",
-            "texte": "Un véhicule est fait d’équipements, comme une base est faite de bâtiments. Il ne lui reste que son poste de commandement et sa soute.",
+            "texte": "Un véhicule est fait d’équipements, comme une base est faite de bâtiments. Il ne lui reste que sa Navigation et sa soute.",
             "montre": "vehicule:equipements"
           },
           {
             "code": "E22M6B",
             "voix": "ia",
             "montre": "vehicule:stockage",
-            "texte": "Chaque équipement a son stockage, comme nos bâtiments, et n’y prend que ce qui lui sert. Dans le poste de commandement, l’IA de bord fournit les CPU."
+            "texte": "Chaque équipement a sa zone de stockage, comme nos bâtiments, et n’y prend que ce qui lui sert. Dans la Navigation, l’IA de bord fournit les CPU ; vide, une Navigation ne fournit rien."
           },
           {
             "code": "E22M7",
@@ -1591,8 +1684,8 @@
           {
             "code": "E22M10",
             "voix": "ia",
-            "texte": "Les pièces sont à bord. Retourne voir le Buggy.",
-            "attend": "flotte"
+            "texte": "Les pièces sont à bord. Retourne voir le Buggy : ouvre sa flotte, puis clique sur lui.",
+            "attend": "vehicule"
           },
           {
             "code": "E22M11",
@@ -1616,7 +1709,7 @@
           {
             "code": "E23M1C",
             "voix": "ia",
-            "texte": "Usage : ses équipements consomment des MW et du CPU, comme nos bâtiments. Les cellules d’énergie du générateur fournissent les MW ; l’IA de bord, les CPU.",
+            "texte": "Usage : ses équipements consomment des MW et du CPU, comme nos bâtiments. Les cellules d’énergie du générateur fournissent les MW ; l’IA de bord, dans la Navigation, les CPU.",
             "montre": "vehicule:usage"
           },
           {
@@ -1634,7 +1727,7 @@
           {
             "code": "E23M2",
             "voix": "ia",
-            "texte": "Les déplacements se donnent sur la carte : ouvre la vue Planète, à gauche.",
+            "texte": "Les déplacements se donnent à la flotte, jamais à un véhicule seul. Reviens au résumé de la flotte, puis ouvre la vue Planète, à gauche.",
             "attend": "planete",
             "tel": "Les déplacements se donnent sur la carte : touche Planète, en bas de l’écran."
           },
@@ -1746,14 +1839,14 @@
           {
             "code": "E31M4",
             "voix": "ia",
-            "texte": "Profitons-en pour acheter du carburant chez Total. La livraison coûte {livraison} TX ; nous, on le transporte nous-mêmes. Ce sera toujours ça d’économisé ! Clique sur MÉTRO.",
+            "texte": "Profitons-en pour acheter du carburant chez LePlein. La livraison coûte {livraison} TX ; nous, on le transporte nous-mêmes. Ce sera toujours ça d’économisé ! Clique sur MÉTRO.",
             "attend": "metropole",
-            "tel": "Profitons-en pour acheter du carburant chez Total. La livraison coûte {livraison} TX ; nous, on le transporte nous-mêmes. Ce sera toujours ça d’économisé ! Touche Entrer dans la fiche de Port-Sélène."
+            "tel": "Profitons-en pour acheter du carburant chez LePlein. La livraison coûte {livraison} TX ; nous, on le transporte nous-mêmes. Ce sera toujours ça d’économisé ! Touche Entrer dans la fiche de Port-Sélène."
           },
           {
             "code": "E31M5",
             "voix": "ia",
-            "texte": "Entre chez Total.",
+            "texte": "Entre chez LePlein.",
             "attend": "compagnie:total"
           },
           {
@@ -1784,7 +1877,7 @@
           {
             "code": "E33M2",
             "voix": "ia",
-            "texte": "Pendant ce temps, bonne nouvelle : les robots ont fini de réparer la colonie. 0 % de dégâts ! Ils seront plus utiles à la Foreuse."
+            "texte": "Pendant ce temps, bonne nouvelle : les robots ont fini de réparer la colonie. 0 % de dégâts ! Ils seront plus utiles au Centre d’exploitation minière."
           },
           {
             "code": "E33M3",
@@ -1802,7 +1895,7 @@
           {
             "code": "E34M1",
             "voix": "ia",
-            "texte": "Réattribue-les à la Foreuse. Tu connais le chemin."
+            "texte": "Réattribue-les au Centre d’exploitation minière. Tu connais le chemin."
           }
         ],
         "40": [
@@ -1854,7 +1947,39 @@
           {
             "code": "E39M2",
             "voix": "ia",
-            "texte": "Petit problème : le raffinage laisse des déchets, les scories. On doit les stocker, puis les faire traiter. Surveille la place dans l’Entrepôt : on s’en occupera bientôt."
+            "texte": "Petit problème : le raffinage laisse des déchets, les scories. Personne ne les rachète, et à la longue elles rempliront l’Entrepôt."
+          },
+          {
+            "code": "E39M3",
+            "voix": "ia",
+            "texte": "Le dernier occupant avait un Recycleur : je l’ai retrouvé sur les plans et rebranché à ton terminal. Va le relancer."
+          }
+        ],
+        "45": [
+          {
+            "code": "E40M1",
+            "voix": "ia",
+            "texte": "Il démarre ! Le Recycleur broie les déchets qu’on lui donne. Prends les scories dans la barre rapide, en bas, et mets-les dedans.",
+            "tel": "Il démarre ! Le Recycleur broie les déchets qu’on lui donne. Touche les scories dans la barre rapide, puis « Mettre dans : Recycleur »."
+          }
+        ],
+        "46": [
+          {
+            "code": "E41M1",
+            "voix": "ia",
+            "texte": "Regarde : presque tout part en poussière, mais il en ressort un peu de ferraille, que Sellr rachète. Rien ne se perd !"
+          },
+          {
+            "code": "E41M2",
+            "voix": "ia",
+            "texte": "La Raffinerie en refera à chaque lot. Pour ne plus y penser, passe le Recycleur en automatique : il se servira tout seul dans l’Entrepôt."
+          }
+        ],
+        "47": [
+          {
+            "code": "E42M1",
+            "voix": "ia",
+            "texte": "Et voilà une base qui tourne toute seule ! Je te laisse la main : raffine, vends, accepte des missions… Je te préviens dès que j’ai du nouveau."
           }
         ]
       },
@@ -1912,7 +2037,8 @@
         "Première mission",
         "Première flotte",
         "La horde",
-        "À l’abri"
+        "À l’abri",
+        "Les déchets"
       ],
       "chapitre": "Chapitre {n} sur {total}",
       "relire": "Revoir le message précédent",
@@ -1920,12 +2046,89 @@
       "perimetre": {
         "arret": "Le Périmètre n’a plus de courant.",
         "marche": "Le Périmètre est alimenté."
+      },
+      "objectif_plier": "Replier « À faire »",
+      "objectif_deplier": "Déplier « À faire »",
+      "recycleur": {
+        "arret": "Le Recycleur est à l’arrêt depuis des années.",
+        "marche": "Le Recycleur est alimenté."
+      }
+    },
+    "page_batiment": {
+      "etat": "État",
+      "fonctionnement": "Fonctionnement",
+      "stockage": "Stockage",
+      "contenu": "Contenu de l’Entrepôt",
+      "technique": "Fiche technique",
+      "arret": "À l’arrêt",
+      "onglets_aide": "Parties du bâtiment",
+      "onglets": {
+        "apercu": "Aperçu",
+        "fonction": "Fonctionnement",
+        "contenu": "Contenu",
+        "stockage": "Stockage",
+        "niveau": "Niveau",
+        "machines": "Machines",
+        "combustible": "Combustible",
+        "puissance": "Puissance",
+        "outils": "Outils"
+      },
+      "energie_legende": "énergie {mw}",
+      "consomme": "consommé par la base",
+      "marge": "marge {mw}",
+      "manque": "manque {mw}",
+      "conseil_titre": "Prochaine action conseillée",
+      "conseils": {
+        "frein_texte": "Ouvre son fonctionnement pour voir ce qui le bloque et y remédier.",
+        "frein_bouton": "Voir le fonctionnement",
+        "manque_titre": "Le courant manque",
+        "manque_texte": "La base consomme plus que la Centrale ne produit : les bâtiments ralentissent. Pousse la charge ou ajoute une ligne.",
+        "marge_titre": "Marge faible",
+        "marge_texte": "Il reste {mw} : le prochain bâtiment amélioré risque de manquer de courant.",
+        "puissance_bouton": "Régler la puissance",
+        "retaper_titre": "Retaper au niveau {n}",
+        "retaper_texte": "Plus de capacité et de débit. Le prix et la durée s’affichent dans le visiophone avant de valider.",
+        "retaper_bouton": "Voir les travaux",
+        "frein_titre": "Débloquer le bâtiment"
+      },
+      "technique_aide": "Les chiffres de détail du bâtiment.",
+      "retour": "· état {n} %",
+      "sous_titre": "Niveau {n} · {famille}",
+      "etat_court": "{statut} · état {n} %",
+      "point_conseil": "Action conseillée ici",
+      "point_probleme": "Un problème ici",
+      "plus_loin": "Pour aller plus loin : retaper au niveau {n} · {tx} TX",
+      "verdicts": {
+        "machines": "{n} lignes en marche · {mw} nets.",
+        "machines_une": "Une ligne en marche · {mw} nets.",
+        "machines_texte": "Une ligne produit au rythme de sa pièce la plus faible : c’est elle qu’il faut changer d’abord.",
+        "combustible": "{duree} d’autonomie.",
+        "combustible_texte": "La Centrale brûle ses combustibles dans l’ordre choisi ; le suivant prend le relais.",
+        "combustible_aucun": "Rien à brûler pour l’instant.",
+        "combustible_aucun_texte": "Sans combustible, seules les lignes qui n’en ont pas besoin tournent.",
+        "puissance": "Charge à {n} %, en manuel.",
+        "puissance_auto": "Charge en automatique.",
+        "puissance_marge": "Il reste {mw} de marge. Au-delà de 100 %, les turbines s’usent.",
+        "puissance_manque": "Il manque {mw} : les bâtiments ralentissent. Monte la charge ou ajoute une ligne.",
+        "outils": "{n} emplacements libres.",
+        "outils_un": "Un emplacement libre.",
+        "outils_plein": "Tous les emplacements sont pris.",
+        "outils_texte": "Un outil posé change la façon dont la Centrale travaille.",
+        "niveau": "Niveau {n}.",
+        "niveau_suivant": "Retaper au niveau {n} : le prix et la durée s’affichent dans le visiophone avant de valider.",
+        "niveau_max": "Le bâtiment est au niveau maximum.",
+        "fonction_frein": "Voici ce qui le bloque, et comment y remédier.",
+        "fonction_texte": "Ce qu’il fait, ce qu’il consomme et ce qu’il produit.",
+        "stockage": "Plein à {n} %.",
+        "stockage_texte": "Ce qu’il garde en réserve avant de l’envoyer à l’Entrepôt.",
+        "stockage_plein": "Presque plein : vide-le avant qu’il ne s’arrête."
       }
     },
     "lot": {
       "quantite": "Quantité",
       "moins": "Un de moins",
-      "plus": "Un de plus"
+      "plus": "Un de plus",
+      "tout": "Tout"
     },
     "villes": {
       "port_selene": {
@@ -2019,6 +2222,7 @@
         "base": "Ta base",
         "metropole": "Métropole",
         "capitale": "Capitale",
+        "gisement": "Gisement",
         "superviseur": "Superviseur",
         "essaim": "Essaim",
         "mission": "Mission"
@@ -2026,7 +2230,8 @@
       "details": {
         "base": "Ton avant-poste.",
         "metropole": "",
-        "capitale": "Le siège de l’Imperium sur Teide. Il n’y en a qu’une par planète.",
+        "capitale": "Une base : celle de l’Imperium sur Teide. Il n’y en a qu’une par planète.",
+        "gisement": "Une roche à ciel ouvert. Une flotte arrêtée ici peut la prospecter : le Centre d’exploitation minière pourra ensuite y puiser.",
         "superviseur": "Il surveille sa région et repère les vaisseaux qui passent. Personne ne s’installe à côté.",
         "essaim": "Une ruche. La biomasse s’étend tout autour. Ne pas approcher sans flotte armée.",
         "mission": ""
@@ -2034,7 +2239,13 @@
       "horde": "Horde sauvage",
       "horde_texte": "Des centaines de bêtes en maraude. Sans arme, la rencontre est fatale : flotte à 0 %, cargaison perdue.",
       "maree_calme": "Mer calme",
-      "maree_haute": "Grande marée"
+      "maree_haute": "Grande marée",
+      "gisement": "Gisement · {roche}",
+      "gisement_acquis": "Prospecté : une ligne du Centre d’exploitation minière peut y puiser (bouton Entrée de la ligne).",
+      "donne": "Donne",
+      "etat_gisement": "Gisement",
+      "acquis": "À ta base",
+      "a_prospecter": "À prospecter"
     },
     "flotte": {
       "titre": "Flotte {n}",
@@ -2071,7 +2282,14 @@
       "rendu": "{nom} est rentré au hangar.",
       "ici": "{nom} est sur place.",
       "envoyer": "Envoyer : {nom}",
-      "attente": "Il manque un équipement : ce véhicule ne peut pas partir."
+      "attente": "Il manque un équipement : ce véhicule ne peut pas partir.",
+      "resume": "Résumé de la flotte",
+      "vehicule_1": "1 véhicule",
+      "vehicules_n": "{n} véhicules",
+      "vehicule_sur": "Véhicule {n} sur {total}",
+      "installer_dans": "Pour installer une pièce, ouvre le véhicule qui la reçoit.",
+      "prospecter": "Prospecter le gisement",
+      "prospecte": "Gisement prospecté : {roche}. Choisis-le comme entrée d’une ligne du Centre d’exploitation minière."
     },
     "defense": {
       "titre": "Tourelles",
@@ -2080,10 +2298,22 @@
       "retirer": "Retirer"
     },
     "raffinage": {
-      "titre": "Ce qui en sort",
+      "titre": "Lignes de raffinage",
+      "aide": "Chaque ligne choisit ce qu’elle traite : une roche de l’Entrepôt ou le minerai brut chargé.",
+      "ligne": "Ligne {n}",
+      "entree": "Entrée",
+      "arret": "À l’arrêt",
+      "minerai_charge": "Minerai brut (chargé)",
+      "simples": "Roches simples",
+      "mixtes": "Roches mixtes",
+      "en_stock": "{q} en stock",
+      "pertes": "Pertes",
       "charge": "Dans la machine",
-      "vide": "Pas de minerai brut : la Foreuse en produit.",
-      "aide": "Prends du minerai brut dans l’Entrepôt pour la charger."
+      "vide": "Pas de minerai brut : le Centre d’exploitation minière en produit.",
+      "vide_libre": "Pas de minerai brut chargé. En jeu libre, le Centre d’exploitation minière donne des roches brutes : choisis-en une dans le menu.",
+      "aide_charge": "Prends du minerai brut dans l’Entrepôt pour la charger.",
+      "choisie": "Ligne {n} : {nom}.",
+      "verrou": "S’ouvre au niveau {n} du bâtiment."
     },
     "vehicule": {
       "carcasse": "Carcasse",
@@ -2124,7 +2354,12 @@
       "sortir": "Sortir vers la soute : {nom}",
       "attend": "Vide. Y ranger : {liste}…",
       "souleve": "soulève {v}",
-      "puissance_de": "puissance {v}"
+      "puissance_de": "puissance {v}",
+      "ameliorer": "Améliorer · Niv {n}",
+      "ameliore": "{nom} : niveau {n}.",
+      "niveau_max": "Niveau maximal",
+      "ameliorer_fiche": "Améliorer maintenant",
+      "ouvrir": "Améliorer · Niv {n}"
     },
     "chargement": {
       "titre": "Flottes à quai",
@@ -2143,18 +2378,86 @@
       "contient": "Contient : {liste}.",
       "chantier": "Les améliorations de la base sont {n} % plus rapides.",
       "accepte": {
-        "commandement": "Accueille l'IA, le personnel, les baies de calcul et l'équipe de maintenance.",
+        "commandement": "Le personnel, l’IA et les baies sont au travail : ils ne prennent pas de place ici.",
         "centrale": "Reçoit les combustibles.",
         "tour_drones": "Reçoit les drones (bientôt).",
-        "foreuse": "Reçoit les robots de forage ; garde le minerai sorti.",
-        "raffinerie": "Reçoit le minerai brut à raffiner.",
+        "foreuse": "Garde les roches sorties de la mine.",
+        "raffinerie": "Reçoit le minerai brut chargé à raffiner.",
         "fonderie": "Reçoit les minerais à fondre (bientôt).",
         "faconneuse": "Reçoit les lingots à façonner (bientôt).",
         "chantier": "Reçoit les outils de fabrication (bientôt).",
         "fusionneur": "Reçoit les équipements à fusionner (bientôt).",
-        "recycleur": "Reçoit les scories à évacuer (bientôt).",
-        "perimetre": "Reçoit les tourelles."
-      }
+        "recycleur": "Reçoit les scories à broyer.",
+        "perimetre": "Les tourelles posées sont au travail : elles ne prennent pas de place ici."
+      },
+      "libre": "Case libre",
+      "sortir": "Sortir vers la soute"
+    },
+    "navigateur": {
+      "adresse": "Adresse",
+      "taper": "Cliquer pour taper une adresse",
+      "voir_adresse": "Afficher la barre d’adresse",
+      "voir_ressources": "Afficher les ressources",
+      "ajouter": "Ajouter aux Favoris",
+      "retirer": "Retirer des Favoris",
+      "retirer_nom": "Retirer {nom} des Favoris",
+      "ajoute": "Ajouté aux Favoris.",
+      "retire": "Retiré des Favoris.",
+      "introuvable": "Adresse introuvable sur le réseau de Teide.",
+      "favoris": "FAVORIS",
+      "aucun_favori": "Aucun favori.",
+      "aide_favoris": "L’étoile ☆ de la barre d’adresse ajoute la page ouverte.",
+      "extensions": "Extensions",
+      "aucune_extension": "Aucune extension installée.",
+      "extensions_bientot": [
+        "Calculateur de saut",
+        "Traducteur aliarien",
+        "Bloqueur de pubs NNN"
+      ]
+    },
+    "mine": {
+      "lignes": "Lignes d’exploitation",
+      "aide": "Chaque ligne choisit sa source. Les robots se posent dans l’ordre des lignes.",
+      "ligne": "Ligne {n}",
+      "entree": "Entrée",
+      "sortie": "Sortie",
+      "equipements": "Équipements",
+      "robots": "{n} / {total} robots",
+      "ajouter": "Ajouter des robots",
+      "verrou": "S’ouvre au niveau {n} du bâtiment.",
+      "fermee": "Gisement à prospecter sur la carte, avec une flotte",
+      "choisie": "Ligne {n} : {nom}.",
+      "sources": {
+        "sous_sol": "Sous-sol de Teide"
+      },
+      "melange": "Roches brutes au hasard",
+      "melange_detail": "Simples ou mixtes : surtout hématite, chalcopyrite et bauxite ; rarement or, platine, diamants.",
+      "gisements": "Gisements",
+      "aucun_gisement": "Aucun pour l’instant : prospecte-les sur la carte avec une flotte (filtre Gisement)."
+    },
+    "wiki": {
+      "titre": "Wiki technique",
+      "sous_titre": "Tout ce qui est dans le jeu, lu directement dans ses données : la page suit le jeu à chaque version.",
+      "admin": "Réservé à l’administration (hors production).",
+      "ouvrir": "Wiki technique",
+      "sommaire": "Sommaire",
+      "chercher": "Chercher dans le wiki"
+    },
+    "recyclage": {
+      "titre": "Broyage",
+      "aide": "Il broie d’abord les scories qu’on lui donne (dans son stockage), puis, en automatique, celles de l’Entrepôt.",
+      "auto": "Automatique",
+      "auto_oui": "Se sert tout seul dans les scories de l’Entrepôt.",
+      "auto_non": "Ne broie que les scories qu’on lui donne.",
+      "auto_fait": "Recycleur en automatique.",
+      "manuel_fait": "Recycleur à la main.",
+      "dedans": "À broyer",
+      "entrepot": "Dans l’Entrepôt",
+      "rien": "Rien à broyer : donne-lui des scories (barre rapide), ou passe-le en automatique.",
+      "poussiere": "Poussière",
+      "rythme": "Rythme",
+      "rien_main": "Rien à broyer : donne-lui des scories (barre rapide).",
+      "rien_auto": "Rien à broyer : il attend les prochaines scories de la Raffinerie."
     }
   },
   "introuvable": {

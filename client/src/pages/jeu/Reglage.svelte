@@ -2,17 +2,22 @@
   // La fenêtre de réglage d'un bâtiment (maquette Reglage) : état, recette, ce qui entre et ce
   // qui sort, chiffres du bâtiment. Tout est lu dans le bilan calculé par le moteur.
   import { agir, enStock, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
-  import { couleurEtat, type Portrait, TEINTES } from '../../lib/batiments';
+  import { type Portrait, TEINTES } from '../../lib/batiments';
   import { debit, duree, mw, nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue, portrait, compact = false }: { vue: VueBase; portrait: Portrait; compact?: boolean } = $props();
+  // `partie` (D550) : « fonction » = recette et ce qui entre et sort ; « details » = la fiche technique.
+  let {
+    vue,
+    portrait,
+    partie,
+    compact = false,
+  }: { vue: VueBase; portrait: Portrait; partie: 'fonction' | 'details'; compact?: boolean } = $props();
 
   const t = textes.jeu.reglage;
-  const freins: Record<string, string> = textes.jeu.freins;
   const catalogue = jeu.catalogue!;
   const regles = catalogue.production;
 
@@ -99,7 +104,12 @@
         sorties: [{ objet: r.sortie, parHeure: r.quantite * d }],
       };
     }
-    if (id === 'recycleur') return { entrees: [{ objet: regles.recycleur.objet, parHeure: d }], sorties: [] };
+    if (id === 'recycleur') {
+      return {
+        entrees: [{ objet: regles.recycleur.objet, parHeure: d }],
+        sorties: regles.recycleur.sortie.map((s) => ({ objet: s.objet, parHeure: d * s.part })),
+      };
+    }
     return null;
   });
 
@@ -150,8 +160,6 @@
   });
 
   const teinte = $derived(TEINTES[portrait.statut]);
-  const frein = $derived(machine?.frein ?? null);
-  const seuil = catalogue.batiments.regles.etat_min_ameliorations_pct;
 </script>
 
 {#snippet objets(liste: Flux[])}
@@ -169,18 +177,7 @@
 {/snippet}
 
 <div class="reglage" class:compact>
-  <div class="tete">
-    <span class="etat" style:color={teinte.texte} style:border-color={teinte.bord}>
-      <span class="point" style:background={teinte.point}></span>
-      {t.statuts[portrait.statut]}
-    </span>
-    {#if machine && portrait.usage !== null}
-      <span class="chiffre"><span class="lab">{t.productivite}</span> {nombre(portrait.usage)} %</span>
-    {/if}
-    <span class="chiffre energie"><span class="lab">{t.energie}</span> {mw(portrait.fiche.consommation_mw)}</span>
-  </div>
-  <p class="description">{textes.jeu.batiments[id].role}</p>
-
+{#if partie === 'fonction'}
   {#if recettes !== null}
     <div class="panel">
       <div class="ph">
@@ -216,7 +213,7 @@
     </div>
   {/if}
 
-  {#if flux !== null}
+  {#if flux !== null && id !== 'foreuse' && id !== 'raffinerie'}
     <div class="panel flux">
       <div class="cote">
         <p class="lab">{t.entrees}</p>
@@ -241,13 +238,7 @@
     </div>
   {/if}
 
-  {#if frein !== null && frein !== 'sans_recette'}
-    <p class="avertissement">
-      <Icone trace={SIGNES.alerte} taille={16} couleur="#ffb547" />
-      {freins[frein] ?? frein}
-    </p>
-  {/if}
-
+{:else}
   <dl class="kvl lignes">
     {#each lignes as ligne (ligne.cle)}
       <dt>{ligne.cle}</dt>
@@ -255,16 +246,7 @@
     {/each}
   </dl>
 
-  <div class="integrite">
-    {#if compact}
-      <p>
-        <span class="lab">{t.etat_batiment}</span>
-        <span class="mono">{nombre(portrait.etat)} %</span>
-      </p>
-      <span class="fil"><span style:width="{Math.min(100, portrait.etat)}%" style:background={couleurEtat(portrait.etat)}></span></span>
-    {/if}
-    <p class="note">{remplir(t.etat_note, { n: seuil })}</p>
-  </div>
+{/if}
 </div>
 
 <style>
@@ -273,40 +255,6 @@
     flex-direction: column;
     gap: 12px;
     max-width: 860px;
-  }
-  .tete {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px 18px;
-  }
-  .etat {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    height: 26px;
-    padding: 0 10px;
-    border: 1px solid;
-    background: rgba(0, 0, 0, 0.3);
-    font: 700 11px var(--titre);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-  }
-  .point {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-  }
-  .chiffre {
-    font: 14px var(--mono);
-    color: #e8f3ff;
-  }
-  .chiffre.energie {
-    color: #ffd28a;
-  }
-  .description {
-    font-size: 12px;
-    color: #9fb6d1;
   }
 
   /* Recette. */
@@ -419,31 +367,10 @@
     width: 100%;
   }
 
-  .avertissement {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    border: 1px solid rgba(255, 181, 71, 0.45);
-    background: rgba(255, 181, 71, 0.06);
-    font-size: 12px;
-    color: #ffcf7a;
-  }
   .lignes {
     padding: 10px 14px;
     background: rgba(255, 255, 255, 0.025);
     border: 1px solid rgba(120, 190, 255, 0.14);
-  }
-  .integrite {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .integrite p:first-child {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    color: #e8f3ff;
   }
 
   /* Étroit (téléphone, accordéon) : entrées et sorties l'une sous l'autre. */

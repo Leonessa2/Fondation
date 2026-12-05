@@ -2008,6 +2008,294 @@ Provisoire (Q-K17). Chiffres : `donnees/flottes.toml`, `metropole.toml`, `produc
   viendront plus tard. Entrepôt : sa capacité grandit déjà avec son niveau.
 - Prise en main : le joueur charge au Quai le générateur, la turbine, deux cellules et un moteur Z8, puis les installe d'un clic.
 
+**D547 · 05/12/2026 · La flotte d'abord, puis ses véhicules ; barre du navigateur** (demande de Jonathan ; choix provisoires du Code, Q-K20) :
+- **Page Flotte = résumé** : tous les véhicules de la flotte (masse, soute, vitesse du plus lent, route, fiches). Un clic sur un véhicule
+  ouvre **sa vue Composant** (adresse `/flotte/N/V`) pour changer ses équipements ; un bandeau ramène à la flotte.
+- **Un véhicule seul n'a pas de vue Planète** : c'est la flotte qui va sur la carte, se déplace et agit.
+- **Poste de commandement → Navigation** (dans le véhicule). Une Navigation vide fournit 0 CPU, et le dit.
+- **Zone de stockage visible dans chaque bâtiment** (sauf l'Entrepôt) et chaque équipement : petite, toujours de la même taille,
+  6 cases ; une case vide montre qu'on peut encore y ranger quelque chose.
+- **Équipements et soute des véhicules améliorables** : 120 TX × 1,6 par niveau ; stockage et soute +12 % par niveau ; niveau 10 au
+  plus. À la base, flotte arrêtée, en jeu libre. Le niveau reste à l'emplacement si on démonte l'équipement.
+- Plus de « TX insuffisants » sous les boutons Retaper (le prix reste, en couleur d'avertissement).
+- Lien de retour du bâtiment : « Avant-poste » (sans le nom ni l'état).
+- **Barre du navigateur dans le haut** (maquette TopBar) : adresse du lieu (cliquer pour en taper une : « sellr », « flotte 1 »…),
+  étoile des favoris, bascule adresse / ressources, Extensions (bientôt), menu Favoris. Sur PC seulement (la maquette téléphone n'en a
+  pas), et **pas pendant la prise en main**. Les favoris restent dans le navigateur du joueur.
+- **La Capitale est une base** : celle de l'Imperium (compris comme un type de base, comme l'Avant-poste pour le joueur).
+- Prise en main : FLOTTE 1 ouvre le résumé, puis le joueur entre dans le Buggy ; il revient au résumé de la flotte avant la carte.
+
+**D548 · 05/12/2026 · Visiophone en trois zones, Centre d'exploitation minière et ses lignes** (demande de Jonathan ; choix provisoires du Code, Q-K21) :
+- **Horde sauvage** : sur la carte, une icône de bête de l'Essaim (carapace, pattes, mandibules), plus le losange des ruches.
+- **Téléphone** : « À faire » se replie en une ligne (le choix est gardé dans le navigateur).
+- **Total → LePlein** (nom affiché ; l'identifiant interne reste `total`).
+- **Haut de l'écran** : plus de pastille « Essai local » (elle reste dans le menu du compte) ; le pseudo est au-dessus de Favoris ; un
+  avatar de colon (casque à visière, dessiné pour le jeu) remplace l'initiale.
+- **Tous les boutons ouvrent leur fiche dans le visiophone**, en trois zones : **Description**, **Informations**, **Actions**. Le prix
+  et la durée ne sont plus sous le bouton Retaper ; Rétrograder passe dans la fiche. Même logique pour « Améliorer » des véhicules :
+  la fiche montre niveau, stockage avant → après, prix, et les boutons Améliorer / Démonter. Fiches en trois zones : objet, place
+  libre, objets posés, outil, combustible, vaisseau, travaux, équipement de véhicule. Restent à passer au même modèle : les cases et
+  les réglages de la Centrale.
+- **En-tête des bâtiments** : plus de jeton « Bâtiment 100 % » (l'état est dans la barre juste dessous), une seule phrase d'état,
+  sous le grand chiffre ce qu'il mesure (Extraction, Production) ; un seul bouton (Retaper).
+- **Les unités au travail ne comptent pas dans le stockage** : robots du Centre minier, personnel, IA et baies du Commandement,
+  tourelles du Périmètre. Le stockage garde seulement ce qui est entreposé (minerai sorti, minerai à raffiner, combustibles).
+- **Foreuse → Centre d'exploitation minière** (nom affiché ; l'identifiant reste `foreuse`).
+- **Lignes d'exploitation** : une ligne par case de robots (1 au départ, une de plus aux niveaux 3, 6, 9…). Chaque ligne choisit son
+  **entrée** (sous-sol de Teide ; mine de fer, de cuivre, gisement de téidite : fermées tant que leur gisement n'est pas trouvé sur la
+  carte) et reçoit ses **équipements** (les robots, 6 par ligne, posés dans l'ordre des lignes). Sortie : l'objet de la source.
+
+**D549 · 05/12/2026 · Roches brutes, sous-sol, Raffinerie à lignes, wiki technique** (demande de Jonathan ; choix provisoires du Code, Q-K22) :
+- **21 roches brutes** (matières non transformées) : 11 **monominérales** (RB01 Hématite → fer … RB11 Kimberlite → diamants) et 10
+  **polymétalliques** (RM01 Minerai sulfuré polymétallique → cuivre, or, platine … RM10 Minerai sulfuré aurifère → or, cuivre), selon
+  le tableau de Jonathan. Nouveaux minerais : uranium, or, platine, aluminium, titane, lithium, terres rares, diamants. Fer = ferrite,
+  cuivre = cuprite (noms déjà en jeu). Données dans `donnees/roches.toml`.
+- **Centre d'exploitation minière** : chaque ligne puise dans le **sous-sol** (tout le monde l'a) ou dans un **gisement** que la base
+  possède (une roche précise). Le sous-sol donne au hasard un mélange de roches mono et polymétalliques ; comme la production se
+  calcule en débits, ce hasard est représenté par des parts fixes (hématite 20 %, chalcopyrite 15 %…, kimberlite 1 %). Pendant la
+  prise en main, le sous-sol donne encore le minerai brut du tuto.
+- **Raffinerie** : plusieurs lignes (1, puis une de plus tous les 3 niveaux). Chaque ligne choisit son entrée (une roche de l'Entrepôt,
+  le minerai brut chargé, ou à l'arrêt) et sort des minerais, des **scories** (déchets) et des **pertes**.
+- **Équilibrage** : une roche mixte vaut entre 0,8 et 1,15 fois la moyenne des roches simples de ses minerais (vérifié par un test du
+  moteur ; aujourd'hui de 0,86 à 1,12). Le sous-sol vaut 0,98 TX par kg une fois raffiné (1,2 avec l'ancien minerai brut).
+- **Wiki technique (admin)** : page `/wiki` (lien dans le menu du compte), générée depuis les données du jeu : bâtiments, objets,
+  roches, mine, transformations, véhicules, métropoles, missions, refus. Elle suit le jeu toute seule ; cachée en production.
+- **Retaper** passe à droite de l'en-tête des bâtiments.
+
+**D550 · 05/12/2026 · Avatar illustré, items qui « appellent » dans le visiophone, tailles d'items, Quai, pages bâtiment** (demande de Jonathan ; choix provisoires du Code, Q-K23) :
+- **Avatar** : un portrait illustré (portraits d'équipage provisoires, docs/IMAGES.md), le même dans le haut de l'écran et dans le
+  dossier. Cliquer le portrait ouvre le dossier ; la petite flèche à côté ouvre le menu du compte.
+- **Visiophone** : cliquer un item ou un bouton (objet, robot, case, Retaper, équipement de véhicule, offre de rachat…) fait
+  « appeler » cet item : son illustration remplace le plan de la base sur l'écran, avec l'effet de parasites, son nom et ce qu'il
+  est ; le visiophone passe « En ligne ». La fiche, dessous, garde Description, Informations et Actions (l'image n'y est plus en
+  double). Sur téléphone, le nom s'écrit à côté de l'image.
+- **Une seule taille d'item** : la tuile (image, nom, quantité) fait 72 px sur PC et 64 px sur téléphone, partout (barre
+  d'inventaire et Entrepôt) ; la vignette (image à côté d'un texte) fait 48 px (44 sur téléphone) : cases des bâtiments, lignes de
+  la mine, Raffinerie, Quai, stockage, soute des véhicules.
+- **Quai** : le chargement utilise le même réglage que « Ranger dans l'Entrepôt » : − quantité + et **Tout** (de 100 en 100 pour ce
+  qui se compte en kg). « Tout » est ajouté partout où ce réglage sert (ranger, poser).
+- **Pages bâtiment, après audit** (constat : tout à plat, même couleur, des doublons, des phrases fausses en jeu libre) : la même page
+  sur PC et téléphone, en quatre parties encadrées, chacune à sa couleur : **État** (bleu : état, activité, énergie, statut, ce qui
+  freine), **Fonctionnement** (couleur du bâtiment : son rôle et tout ce qu'on y règle), **Stockage** (violet), **Fiche technique**
+  (gris, repliée comme un menu : capacité, énergie au niveau suivant, CPU). Retirés : le second schéma entrées → sorties de la mine
+  et de la Raffinerie (les lignes le montrent déjà), le titre « Stockage » en double, le frein répété sous la bannière ; rôles de la
+  mine et de la Raffinerie corrigés (roches brutes).
+
+**D551 · 05/12/2026 · Pages bâtiment : audit et autocritique de D550** (demande de Jonathan ; choix provisoires du Code, Q-K23) :
+- **Couleurs fixes par partie** (avant : Fonctionnement prenait la couleur du bâtiment, si bien qu'au Commandement État et
+  Fonctionnement étaient du même bleu, et au Spatioport du même vert) : **État** prend la couleur de la santé (vert, orange, rouge),
+  **Fonctionnement** est toujours bleu, **Stockage** violet, **Fiche technique** gris.
+- **Statut juste** : une machine qui ne produit rien affiche « À l'arrêt » (avant : « En service » pour une mine sans robot). Le
+  statut passe dans le titre de la partie État ; la tuile Statut disparaît (3 jauges au lieu de 4, moins haut sur téléphone).
+- **Moins de doublons** : le poids du stockage passe dans le titre de la partie (plus de jauge et de poids répétés dessous) ; les
+  intros des lignes de la mine et de la Raffinerie ne répètent plus le rôle du bâtiment ; la phrase de la Raffinerie dit « Raffine
+  les roches brutes » (avant : « Trie le minerai brut ») ; le message de blocage n'est plus répété sous la bannière.
+- **Sous-parties au même style** : Opérateur, Personnel, Équipe de maintenance, Lignes, Hangar, Chargement… ont le même titre,
+  sans cadre en plus, séparées par un trait (avant : certaines encadrées, d'autres non, titres de tailles et couleurs différentes).
+- **Entrepôt** : plus de partie Fonctionnement vide (une seule phrase) ; son rôle passe en tête du Contenu.
+- **Corrigés** : un trou de 200 px sous le stockage ; intitulés des jauges coupés sur téléphone.
+
+**D552 · 05/12/2026 · Les déchets : Recycleur, ferraille, étapes 44 à 47 de la prise en main** (« poursuis le gameplay » ;
+choix provisoires du Code, Q-K24) :
+- **Recycleur** : il broie les **scories** (déchets de la Raffinerie). Il traite d'abord celles qu'on lui donne (elles passent dans
+  son stockage), puis, s'il est **en automatique**, il se sert lui-même dans l'Entrepôt. Chaque kg broyé rend **10 % de ferraille**
+  (nouvel objet, en vrac) ; le reste part en poussière. Sellr rachète la ferraille **0,6 TX/kg**. Débit inchangé : 500 kg/h au
+  niveau 1, +20 % par niveau.
+- **Prise en main, chapitre des déchets** (à la place de l'ancien jeu libre de l'étape 44) : l'IA montre les minerais raffinés et
+  annonce le problème des scories (E39) ; le joueur relance le Recycleur (44), y met les scories depuis la barre rapide (45, E40), le
+  passe en automatique (46, E41) ; l'IA lui laisse la main (47, E42). E39M2 retouchée, E39M3 et E40 à E42 écrites par le Code : **à
+  relire par Jonathan**.
+- Le Recycleur se règle donc à la main pendant la prise en main ; les bases d'avant gardent leur Recycleur automatique (c'était son
+  seul mode). Sauvegardes migrées (version 7).
+- **Corrigés après l'essai** : page du Recycleur vide pendant la prise en main (ni réglage, ni barre rapide) ; sorties affichées
+  « Évacué hors de la base » ; « passe-le en automatique » écrit alors qu'il l'était déjà ; scories décrites « Se vend ».
+
+**D553 · 05/12/2026 · Les achats arrivent par cargo** (en attente depuis D520 ; choix provisoires du Code, Q-K7) :
+- Un achat à la Métropole est **payé à la commande** et arrive par **cargo**, avec le même délai qu'une vente (Port-Sélène 1 min 30,
+  Hautbourg 5 min, Val-Nadir 8 min), depuis la Métropole favorite (ou celle où l'on achète). Il occupe un **Quai** pendant le
+  trajet (sinon « Quais occupés ») et sa place est gardée à l'Entrepôt (sinon « Entrepôt plein »). Le Canal Radio annonce la livraison.
+- Les **combustibles** achetés (charbon…) vont droit dans la **Centrale** tant qu'elle a de la place, le reste à l'Entrepôt ; la
+  livraison (15 TX, D544) reste due. Une flotte arrêtée à la Métropole achète toujours sur place, sans cargo.
+- La Métropole compte aussi ce que la Centrale contient (« Tu en as … dans la Centrale ») : avant, on lisait « 0 kg » juste après
+  avoir acheté du charbon.
+
+**D554 · 05/12/2026 · Contrat avec un acheteur** (Q-K13 laissait le contrat de Sellr « pour plus tard » ; choix provisoires du Code) :
+- Chaque acheteur propose un **contrat** : Sellr 150 TX, OreBay 190 TX, CashCaillou 225 TX, pour **7 jours**. Pendant le contrat, ses
+  cargos **ne font pas payer la course** (20 à 30 TX par vente) ; la taxe de l'Imperium reste due. **Prolonger** ajoute 7 jours à la
+  fin du contrat en cours.
+- Dans la Métropole : bouton **Souscrire**, puis « encore 7 j 0 h » et **Prolonger** ; la vente indique « course offerte ».
+- Rentable à partir de 8 ventes par semaine chez le même acheteur.
+
+**D555 · 05/12/2026 · Gisements à prospecter sur la carte** (relier à la carte les gisements de D549 ; **provisoire, Q-K25** : la
+conversation Cartes propose un autre modèle, D276 à D278 et docs/GISEMENTS.md, pas encore validé) :
+- **12 gisements** à ciel ouvert sur la carte de Teide, un par roche : charbon brut, chalcopyrite, hématite, bauxite, ilménite,
+  spodumène, minerai aurifère, monazite, minerai de terres rares complexe, kimberlite, minerai platinifère, uraninite. Placés à la
+  main, sur un terrain praticable que la route atteint depuis la base (vérifié par un test) : roches courantes près, rares loin, de
+  11 à 82 min de Buggy. Données dans `donnees/carte.toml`.
+- **Prospecter** (nouvel ordre de flotte) : une flotte arrêtée sur un gisement le prospecte ; la roche devient un gisement de la
+  base, et une ligne du Centre d'exploitation minière peut y puiser. Gratuit, inépuisable, une fois pour toutes ; chaque joueur
+  peut prospecter le même.
+- **Carte** : filtre « Gisement » (après la prise en main) ; repère en forme de pierre, creuse tant qu'il est à prospecter, pleine
+  quand la base l'a ; la fiche dit ce que la roche donne (minerais et parts) et « À ta base » ou « À prospecter ».
+- Le wiki technique et la page de la mine le disent (« prospecte-les sur la carte avec une flotte »).
+
+**D556 · 05/12/2026 · Vitesse du temps, pour les essais** (en attente depuis le 03/12 ; choix provisoires du Code, Q-K26) :
+- Un compte autorisé fait aller le temps de **sa base** à **×1, ×5 ou ×10** (menu du compte, « Vitesse du temps ») : production,
+  cargos, flottes, contrats, tout avance d'autant. L'heure du haut de l'écran l'indique (« · ×10 »).
+- **Jamais en production** : en local ou sur l'adresse de test seulement, et pour les seules adresses email listées dans la variable
+  `COMPTES_TEMPS` (posée dans Coolify, hors du dépôt, qui est public). Les autres bases restent à l'heure réelle.
+- L'heure du jeu ne recule jamais : revenir à ×1 garde l'avance prise ; « Recommencer » garde l'horloge de la base. Chaque base a
+  son horloge (migration `0003_vitesse.sql`).
+- **Au passage** : sur un PC de moins de 1 340 px de large, les intitulés du menu du compte étaient cachés (corrigé) ; une nouvelle
+  base s'appelle « Avant-poste d'Essai » et non plus « Avant-poste de Essai » (les bases existantes gardent leur nom).
+
+**D557 · 05/12/2026 · Page de la Métropole refaite sur l'exemple de Jonathan** (capture envoyée le 05/12) :
+- **Toute la largeur** (deuxième retour de Jonathan) : l'image de la ville fait le **fond de toute la page**, sans cadre ; le
+  visiophone est posé dessus en haut à droite et l'image passe sous la colonne des vues (comme sur la carte) ; les quartiers occupent toute la largeur en dessous. **Plus de
+  bouton « Base »** (sauf sur téléphone, quand la prise en main y renvoie).
+- **Haut de page** : « Métropole de Teide », le nom de la ville en très grand, puis une ligne : nombre d'enseignes · livraison ~
+  délai du cargo · taxe de l'Imperium. Le solde n'y est plus (il est déjà dans la barre du haut).
+- **En route vers ta base** : les cargos en route (ventes, achats, Repair), le plus proche d'abord, avec la compagnie à sa couleur
+  et le compte à rebours. Sur téléphone, cette liste est cachée : le visiophone du bas la montre déjà.
+- **Une carte par quartier** (Quartier marchand, Zone industrielle, Promenade ; pas encore d'Arsenal, aucune enseigne n'y est) :
+  image, bordure à la couleur du quartier, nom, nombre d'enseignes, devise, puis les enseignes en liens. Une enseigne pas encore
+  ouverte (prise en main) est grisée avec un cadenas. Celle où l'IA envoie le joueur clignote, comme avant.
+- **Conseil du quartier** (pastille en haut de l'image, D72) : « Ton acheteur : Sellr » (ou le contrat en cours), « Livré par
+  cargo en 1 min 30 », « Charbon pour la Centrale » quand elle en manque, sinon le nombre de missions affichées.
+- Images des quartiers **provisoires** (bannières du Quai, de la Fonderie et du Spatioport) : trois images à produire
+  (IMAGES-A-PRODUIRE). La note du bas disait encore « les achats sont immédiats » : corrigée (D553).
+
+**D558 · 05/12/2026 · Pages bâtiment aérées, sur toute la largeur (PC, jeu libre)** (capture de Jonathan, page Centrale) :
+- **Décor** : l'image du bâtiment fait le fond de toute la page, assombrie, jusque sous la colonne des vues ; plus de cadre ni de
+  bannière. Le visiophone reste à droite.
+- **En haut** : les bâtiments rangés par famille, chaque vignette avec son niveau ; puis « ‹ Avant-poste · état de la base », le
+  nom du bâtiment en grand, « Niveau n · famille », et à droite des **onglets** avec un petit chiffre chacun.
+- **Onglets** : Aperçu, Fonctionnement, Stockage (rempli à x %), Niveau. L'Entrepôt : Aperçu, Contenu, Niveau. La Centrale :
+  Aperçu, Machines (n lignes), Combustible (autonomie), Puissance (charge), Outils (x / y), Niveau. Chaque onglet montre une seule
+  partie (celles de D550–D551), sans cadre ; l'onglet ouvert est gardé par bâtiment le temps de la session.
+- **Aperçu** : le bâtiment en grand (image fondue dans le décor, sans cadre) avec « statut · état n % » dessous ; à droite sa phrase
+  d'état en gros, son grand chiffre, une jauge (activité et énergie ; pour la Centrale : consommé par la base / produit, et la
+  marge), puis la **prochaine action conseillée** avec un grand bouton : débloquer ce qui le freine, régler la puissance si la marge
+  de la Centrale est sous 10 %, sinon le retaper au niveau suivant (le prix s'affiche dans le visiophone avant de valider).
+- **Niveau** : le bouton Retaper et la fiche technique.
+- Inchangés : la prise en main (ses pages gardent leur bannière, pour ne pas toucher au scénario), le résumé de la base et le
+  téléphone (les parties restent les unes sous les autres).
+
+**D559 · 05/12/2026 · Pages bâtiment : barre des noms et cartes en bas (remplace les onglets de D558) — REMPLACÉE par D560** (Jonathan : « ce n'est pas
+ce que j'avais en tête », nouvelle capture de la Centrale) :
+- **Barre de navigation** en haut de chaque page bâtiment (PC, jeu libre) : le **nom** de chaque bâtiment, rangé par famille (petit
+  titre de famille devant). Le bâtiment ouvert est souligné ; un point orange ou rouge signale un souci. **Au survol** (ou au clavier),
+  l'illustration du bâtiment apparaît sous son nom, avec sa phrase d'état. Elle remplace la rangée de vignettes.
+- **Plus d'onglets ni de lien de retour** : le nom en grand, puis « Niveau n · statut · état n % ».
+- **Au milieu** : le bâtiment à gauche ; à droite sa phrase d'état, une phrase d'explication, le grand chiffre et sa jauge, puis **une
+  seule action** dans un cadre lumineux (débloquer, régler la puissance ou retaper, comme D558). Dessous, un lien discret « Ou retaper
+  … au niveau n · prix TX » quand l'action conseillée est autre chose.
+- **En bas, des cartes** avec une flèche, une par partie, chacune résumée en une ligne : Centrale — Machines (n lignes · MW),
+  Combustible (autonomie), Puissance (charge · marge), Outils (x / y · places libres), Niveau ; Entrepôt — Contenu, Niveau ; les
+  autres — Fonctionnement (ce qui le freine, sinon son statut), Stockage (plein à x %), Niveau (« Retaper au niveau n » ou
+  « Niveau maximum »). Un clic ouvre la partie à la place du milieu, avec « ‹ Aperçu » pour revenir ; la carte ouverte s'allume, un
+  second clic la referme.
+- Inchangés : la prise en main et le téléphone.
+
+**D560 · 05/12/2026 · Pages bâtiment PC = maquette v3 « Pages bâtiment PC — la Centrale et ses onglets » (remplace D559)**
+(Jonathan : « ça ne va toujours pas, ce n'est pas fonctionnel ; applique le design de la maquette v3 à valider ») :
+- **Barre des bâtiments** en haut, toujours visible : une case de 52 px par bâtiment (son image), rangée par famille avec le
+  nom de la famille au-dessus ; le niveau dans le coin, un point orange ou rouge sur un problème ; le bâtiment ouvert encadré
+  de blanc et souligné. **Survol** (ou clavier) : une bulle avec l'image, le NOM, « Niveau n · famille », ce qui ne va pas, et
+  « Clic : ouvre l'Aperçu · Touches [ ] : voisins ». Les touches **[** et **]** passent au bâtiment voisin.
+- **Dessous** : « ‹ AVANT-POSTE · état n % », le nom, « Niveau n · famille », et à droite les **onglets** avec leur petit
+  chiffre ; point cyan = action conseillée là, orange = problème.
+- **Chaque onglet commence par un verdict en une phrase** (règle v3), puis son contenu (les parties de D550–D551).
+- **Aperçu** : le bâtiment à gauche avec « statut · état n % » ; colonne de 450 px à droite : verdict, une seule jauge (Centrale :
+  consommé / produit, marge en orange quand elle est faible), **une seule action conseillée** (la seule zone cyan, grand bouton),
+  puis « Pour aller plus loin : retaper au niveau n · prix TX ».
+- **Décor** : l'image du bâtiment à droite, en gris, fondue vers la gauche, sur fond bleu nuit (comme la maquette).
+- Écarts provisoires avec la maquette : ~~le visiophone reste dans sa colonne~~ (posé sur le décor depuis D561) ; pas de « gain » chiffré
+  dans l'action conseillée ni de barre de travaux sous les cases (le moteur ne les donne pas encore) ; les cases montrent les
+  photos actuelles des bâtiments, pas des rendus détourés. Inchangés : prise en main et téléphone.
+
+**D561 · 05/12/2026 · Pages bâtiment : visiophone posé sur la page, cases à la taille de l'écran** (Jonathan : « le
+visiophone doit venir par-dessus le design, sinon sa colonne prend trop de place » ; « ajuste la taille des icônes selon l'écran
+pour tout faire tenir en une ligne ») :
+- Comme sur la carte et dans la Métropole, le visiophone (et Premiers pas) est **posé sur la page bâtiment** : le décor passe
+  dessous jusqu'au bord droit ; le contenu lui laisse sa place à droite (286 px) pour ne pas être caché.
+- Les **cases de la barre des bâtiments** se partagent la largeur disponible : 52 px sur grand écran, jusqu'à 30 px au minimum,
+  pour tenir sur **une ligne** (vérifié à 1440, 1280 et 1024 px). Le nom de famille trop long pour ses cases est raccourci
+  (« Flot… »), le nom entier au survol. Les bulles des trois dernières familles s'ouvrent vers la gauche.
+- Les **onglets** passent sous le nom quand ils ne tiennent pas à côté ; sous 1180 px ils se resserrent.
+
+**D562 · 05/12/2026 · Pages bâtiment : un menu qui se déplie à la place de la barre d'images (remplace la barre de D560–D561) — REMPLACÉE par D563**
+(Jonathan : « ne donne pas d'aperçu quand je passe la souris sur les illustrations ; fais un menu qui se déplie avec les
+illustrations ; en temps normal ne mets que le nom du bâtiment avec son symbole ») :
+- En temps normal, en haut de la page : « ‹ Avant-poste · état », puis **le symbole et le nom du bâtiment ouvert** avec une flèche ▾.
+- **Un clic le déplie** : un panneau avec l'illustration de chaque bâtiment, rangés par famille (une colonne par famille), avec
+  son symbole, son nom, son niveau et un point orange ou rouge sur un problème ; le bâtiment ouvert est encadré. Un clic sur un
+  bâtiment l'ouvre et referme le menu ; un clic ailleurs ou Échap le referme. Plus de bulle au survol.
+- Les touches **[** et **]** passent toujours au bâtiment voisin.
+- Vérifié en **1920 × 1080** (la résolution la plus répandue sur ordinateur ; ~1920 × 960 de page dans le navigateur) : les sept
+  familles tiennent sur une ligne dans le menu.
+
+**D563 · 05/12/2026 · Pages bâtiment : barre des noms repliée, dépliée au survol (remplace D562)** (Jonathan : « je voulais
+une barre qui se replie en haut pour ne voir que le nom et pas les icônes, et ce menu s'ouvre dès que je mets la souris dessus ») :
+- En haut de chaque page bâtiment (PC, jeu libre), une **barre repliée** : le symbole et le nom de chaque bâtiment, rangés par
+  famille (petit titre de famille au-dessus) ; le bâtiment ouvert souligné, un point orange ou rouge sur un problème.
+- **Dès que la souris passe dessus** (ou au clavier), elle **se déplie par-dessus la page** : l'illustration de chaque bâtiment
+  apparaît sous son nom, avec son niveau. Elle se replie quand la souris sort. Un clic sur un nom ou une image ouvre le bâtiment.
+  La page ne bouge pas (la place de la barre repliée est gardée).
+- Le titre de la page redevient simple : symbole + nom (plus de menu ▾). Les touches [ et ] restent.
+- En 1920 × 1080 : une ligne quand le Canal Radio est fermé, deux lignes quand il est ouvert à gauche.
+
+**D564 · 05/12/2026 · Barre des noms : toujours sur une ligne, symbole au-dessus du nom (complète D563)** (Jonathan : « je
+veux que ça tienne sur une ligne, quitte à réduire le nom ; l'icône au-dessus du nom, sans faire varier la hauteur de la ligne ») :
+- La barre repliée tient **toujours sur une ligne** : le texte rapetisse avec l'écran (13 px en 1920, 11 px en 1280), puis les
+  noms trop longs sont coupés (« Centre d'exploitati… », nom entier au survol). Chaque nom garde au moins 54 px : ce sont les noms
+  longs qui rétrécissent d'abord.
+- Le **symbole est au-dessus du nom** ; le point orange ou rouge est collé au symbole.
+- Les **titres de famille** disparaissent de la barre repliée (un trait fin sépare les familles) : ils apparaissent sous les
+  illustrations quand la barre se déplie. La hauteur de la barre repliée est fixe (~52 px) ; dépliée, elle passe par-dessus la page.
+- Vérifié : 1920 × 1080 (Canal Radio ouvert ou fermé) sur une ligne sans nom coupé ; 1280 × 800 sur une ligne, quelques noms
+  raccourcis.
+
+**D565 · 05/12/2026 · Barre des noms sans dépliage ; Premiers pas repliable ; la page n'évite le visiophone que sur sa hauteur**
+(Jonathan : « le menu qui s'ouvre rend mal, supprime-le » ; « Premiers pas doit pouvoir être rétréci afin d'exploiter tout cet
+espace de page ») :
+- La barre des bâtiments (D564) **ne se déplie plus** : symbole au-dessus du nom, une ligne, rien au survol (sauf la couleur).
+- **Premiers pas** se replie d'un clic sur son titre (flèche ▴/▾) : il ne garde que « PREMIERS PAS · n / 4 ». Le choix est gardé
+  sur l'appareil (stockage local du navigateur).
+- La page bâtiment ne réserve plus une colonne entière au visiophone : une cale invisible, **aussi haute que le visiophone et
+  Premiers pas** (mesurée en direct), occupe sa place à droite ; tout bloc qui commence plus bas prend **toute la largeur**.
+  Replier Premiers pas libère donc la place sous le visiophone ; ouvrir une fiche dans le visiophone la reprend.
+- Limite : l'Aperçu et le haut des onglets commencent à côté du visiophone et gardent leur largeur ; ce sont les parties plus
+  bas (lignes de la Raffinerie, etc.) qui s'élargissent. Les largeurs maximales des onglets (1 000 / 1 100 px) sont retirées.
+
+**D566 · 05/12/2026 · Onglets sans chiffres ; colonne du visiophone repliable à droite ; barre des noms en cases égales**
+(Jonathan : « marque juste Machines et pas Machines 1 ligne » ; « donne-moi la possibilité de la replier à droite » ; « quand
+j'ouvre la radio, cela casse le menu de navigation entre les bâtiments » ; puis « le bouton replier doit être vertical sur le côté
+gauche du visiophone », « très fine » ; puis « mets la languette à l'intérieur de la largeur du visiophone, ne la fais pas
+descendre jusqu'en bas, ne cache pas totalement la colonne, fais-la juste dépasser de 30 px ; le bouton pour rouvrir ne doit pas
+être trop gros » ; enfin « ça rend toujours mal, mets plutôt un bouton à la place de “en veille” du visiophone, et laisse
+dépasser la colonne de 60 plutôt que 30 ») :
+- Les onglets d'une page bâtiment ne portent que leur **nom** ; les points cyan (action conseillée) et orange (problème) restent.
+- La colonne de droite (visiophone + Premiers pas) se **replie** par un bouton **« REPLIER › » dans l'en-tête du visiophone, à
+  la place de « En veille »** (les languettes essayées avant ont été jugées laides). Repliée, la colonne glisse vers la droite et
+  **n'en dépasse que 60 px**, estompée ; un clic sur cette bande la rouvre (pas d'autre bouton). La page prend le reste de la
+  largeur. Le choix est gardé sur l'appareil. Seulement après la prise en main (c'est le
+  visiophone qui la guide). Elle se **rouvre d'elle-même** quand quelque chose doit s'y montrer : fiche, offre, annonce, appel de l'IA.
+- Barre des noms : la Radio ouverte rétrécissait la page et les familles se **chevauchaient** (cases d'au moins 54 px). Désormais
+  **toutes les cases ont la même largeur** (116 px au plus) et peuvent rétrécir sans limite : une ligne, jamais de chevauchement ;
+  les noms longs sont coupés « … » (nom complet au survol).
+- Vérifié en 1536 × 730 (écran 1920 à 125 %) et 1920 × 960, Radio ouverte, colonne ouverte puis repliée.
+
+**D567 · 05/12/2026 · La page Avant-poste prend la mise en page des pages bâtiment** (Jonathan : « c'est mieux, mets à jour la
+page avant-poste ») :
+- Après la prise en main, la page Avant-poste (résumé de la base) quitte l'ancienne bannière et ses vignettes : **image de la base
+  en décor sur toute la page**, **barre des noms** des bâtiments en haut (D564–D566), visiophone **posé sur la page** et
+  **repliable** (D566), page sur toute la largeur.
+- En-tête : « BASE · TEIDE », le nom de l'avant-poste en grand, puis l'état en une phrase (« Rien à signaler », « 1 alerte »…).
+  Le reste (anneau d'état, À faire, chiffres clés, recharges) est le résumé existant, inchangé.
+- Choix provisoire : la maquette v3 « Main » dessine une autre page de base (bâtiments dessinés, raid, action conseillée) ;
+  elle n'est pas reprise ici, seulement l'habillage commun aux pages bâtiment. Pendant la prise en main, rien ne change.
+
 **D274 · 04/12/2026 · Six planches d'atelier publiées au fur et à mesure (go de Jonathan, 8 h 05 puis 9 h 50)** : « Carte de Jademe v3 »,
 Naesepe, Méride, Thalys, Veyra, Ossane, dans l'atelier « Vue Planète », sous Celean (x = 6 080 ; y = 3 240 à 8 640). Zoom K42 net sans la marée
 (4 saisons). Pour ces six planètes, les tuiles K42 sont **regroupées par 4** (grille 4 × 2, 2 400 × 3 000 px) : 40 images envoyées par planète
@@ -2044,3 +2332,245 @@ labo) et portraits provisoires de l'équipage **utilisés comme figurants** sous
 Sœur-Ouvrière Maëva, Kaz, « Personne »). L'Impératrice, le Purificateur et la poupée maudite sont dessinés en code. Tout est provisoire :
 images définitives à produire par Jonathan (IMAGES-A-PRODUIRE.md, section « Pubs in-game »).
 
+**D408 · 05/12/2026 · Pubs v3 : l'Empire glorifié, ton français gothique, menace de l'Essaim, saisons** (corrige D407, demande de Jonathan).
+- **L'Empire se glorifie sincèrement** (plus de moquerie ; l'ironie reste aux compagnies, au BlackMarket et, rarement, dans une petite
+  ligne) : « Une Impératrice. Un Empire. Une Foi. », « Les Prédaciens ont allumé les étoiles », « Tu es la frontière », « Ils ont tenu
+  Celean. Tiendrez-vous Teide ? », « Le minerai de Teide arme les Légions ». 8 spots impériaux.
+- **Image française et gothique** : devise **« Foi · Fer · Feu »**, cri **« Montjoie ! Preda ! »**, **fleur de lys** (emblème, sceaux de cire),
+  **rosace de cathédrale** en vitrail derrière chaque message impérial, lettres gothiques et capitales romaines, braises, litanies qui défilent.
+- **Cyberpunk** : cadre d'interface sur tous les spots (coins, ligne de balayage, trames, relevé « TEIDE · K42 · saison · heure »),
+  aberrations de couleur sur les titres, glitchs.
+- **Menace de l'Essaim** : spot « L'Essaim vient » en alerte écarlate, sur la vraie image du coin infesté de Teide, avec des **Grouillants**
+  dessinés (carapaces, faux, yeux roses) ; rappelle les vraies règles (ruches qui grandissent, mucus qui avance, nids dans les bases
+  abandonnées, Superviseurs abîmés, train ralenti).
+- **4 bulletins de l'Office impérial des Saisons** sur les vraies cartes de Teide, au même endroit dans les 4 saisons (D190, D193) :
+  Printemps (Mois du Dégel), Été (Grande Sécheresse), Automne (Mois des Eaux), Hiver (Grand Gel), chacun avec 3 effets annoncés.
+  Les effets reprennent BRIEF-CARTES-V3 §5 ; ceux qui toucheraient aux règles sont **provisoires** (Q-PUB2).
+22 spots en tout (8 Empire, 4 saisons, 7 compagnies, 3 piratés). Canevas : https://claude.ai/artifact/4128559tEB3ryUov837nAf.
+
+**D409 · 05/12/2026 · Pubs de l'Empire à la manière des affiches de recrutement** (corrige D408 pour la famille impériale, demande de
+Jonathan : « plutôt à la Helldivers », référence seulement, rien n'en est repris). Gardés : « Tu es la frontière » et « L'Essaim vient ».
+Retirés : Ave Preda (icône seule), Saint-Office, Sceau de pureté, Ciel de feu. Ajoutés : **« Engagez-vous dans les Légions ! »**
+(« Devenez un héros. Devenez une légende. »), **« Chaque kilo est une balle ! »**, **« Teide a besoin de toi »** (l'Impératrice),
+**« Une planète qui respire ! »** (un nid détruit, le mucus recule), **« Parce que tu veilles »** (un légionnaire veille sur une famille).
+Style : affiche de propagande à plat, rayons en deux tons, trame d'impression, silhouette gothique de la Capitale en bas, héros en
+contre-plongée (légionnaire dessiné avec cape, fusil ou drapeau à fleur de lys ; portraits passés en deux tons), Grouillants abattus,
+slogan qui tombe mot par mot, bandeau d'accroche jaune, devise « Foi · Fer · Feu ». Ton sincère et enthousiaste ; l'ironie reste rare
+(petites lignes). Les rosaces, sceaux et litanies gothiques de D407–D408 sont retirés des pubs de l'Empire. 21 spots en tout
+(7 Empire, 4 saisons, 7 compagnies, 3 piratés).
+  Retouche du 05/12, 6 h 35 (« améliore ») : le légionnaire devient une **silhouette noire à contour lumineux** (plus lisible, moins
+  « robot »), cape au vent, faisceaux de lumière et halo derrière lui, grande fleur de lys en filigrane ; Grouillants plus gros et
+  visibles dans « L'Essaim vient » ; trait de couleur sous le slogan ; écrans du lecteur agrandis (736 × 414 et 340 × 340).
+
+**D410 · 05/12/2026 · 46 pubs, chacune avec un rôle** (demande de Jonathan : en faire beaucoup d'autres, de qualité, en se demandant ce
+qu'elles apportent). Chaque spot a un ou plusieurs rôles : INFO (apprendre une règle au bon moment), GLOIRE, HUMOUR, LORE, ÉVÉNEMENT,
+SECRET. 25 spots ajoutés : visa, lignes de train, baptême des lieux, Jour de la Couronne, Opération Recyclage, interception, face-à-face,
+grande marée, NNN Découverte (Purificateurs), Seconde Peau (Augmentés), Agency, Club AG, Open Security, CoyoTech, Defense Steel, OreBay,
+CashCaillou, Centre de recyclage, Comptoir, Chambre de Commerce, La Veuve, Les Rats de K12, Doc Suture, Station 7.7, CALOS-92.
+**Messages cachés** : images subliminales de 0,2 s, binaire, station de nombres, qui mènent à une fréquence, une adresse du BlackMarket
+ou un repère de carte. Le lecteur affiche, pour chaque spot, ce qu'il apporte, quand le diffuser et son message caché. Référence : docs/PUBS.md.
+Les règles de jeu citées sont celles déjà décidées (D43, D44, D112, D222, D223, D225) ; ce qui est nouveau est une proposition (Q-PUB3 à Q-PUB5).
+
+**D411 · 05/12/2026 · Pubs refaites en photo, ton adulte** (retour de Jonathan : « un peu enfantin, pas assez réaliste ni recherché »).
+- **Plus aucun personnage dessiné en code** (légionnaire, poupée, train, robot, Purificateur) : chaque spot repose sur une **photo plein
+  cadre** étalonnée (photos libres de droits déjà dans le projet : fonderie, bunker, salle de contrôle, centrale, radar, raffinerie, androïde…,
+  et les vraies cartes de Teide). Les portraits de l'équipage restent des figurants provisoires.
+- **Mise en page d'agence** : en-tête de l'émetteur, filet, accroche en petites capitales, gros chiffre-clé, titre en capitales condensées,
+  texte de lecture, sceau ou logo, appel encadré, référence administrative (« DÉCRET COL-001 »), mentions qui défilent ; réticules de visée
+  sur les cartes (ruches, lac sans nom). Animations sobres : balayage, fondu, lent zoom ; plus de rebonds.
+- **Textes réécrits** : plus précis, chiffrés, sans points d'exclamation ; l'humour reste sec, dans les petites lignes et chez les compagnies.
+- **L'Impératrice n'est jamais montrée** : seulement sa parole et son sceau (couronne et fleur de lys) — proposition Q-PUB6.
+Les chiffres affichés (823 emplacements, 21 ruches, 29 300 unités de voie, 0,50 / 0,52 / 0,55 TX) viennent des décisions existantes ;
+dans le jeu ils seront lus en direct. Images définitives : IMAGES-A-PRODUIRE.md § Pubs (photoréalistes).
+  Finitions du 05/12, 8 h 30 (« continue à peaufiner »), vérifiées à l'écran en 16:9 et en carré sur une vingtaine de spots :
+  grain de pellicule, accents des grands titres qui étaient coupés (ÉTÉ, FACE-À-FACE), « −18 % » qui passait à la ligne, réticules
+  qui sortaient du cadre en carré, légende du portrait qui gênait le texte en carré, tampon « CENSURÉ » raccourci en carré, sceau en
+  double retiré quand l'Impératrice est déjà à l'écran, signature « — Preda, Impératrice des Prédaciens » sur sa ligne, onde de la
+  station 7.7 réparée, titre qui ne se rejoue plus entre le 1er et le 2e temps.
+
+**D412 · 05/12/2026 · Autocritique appliquée + 15 nouvelles pubs (61 au total)** (demande de Jonathan : « vois si tu peux encore
+améliorer, fais une autocritique, applique, puis poursuis avec le même niveau »).
+Autocritique de la version D411 et corrections :
+- **Mise en page trop répétitive** (toujours texte à gauche, sujet à droite) → les proclamations solennelles sont **centrées**, sceau au-dessus
+  (Teide a besoin de toi, Jour de la Couronne, Bonjour Teide, Le Grand Registre).
+- **Les compagnies n'avaient pas d'identité** (même police que l'Empire) → chaque marque a sa **police** : pochoir militaire (Linoi, Defense
+  Steel), technique large (CoyoTech, Latter, Coop, Hexatag), luxe espacé (Seconde Peau, Agency, Open Security, Éternité), gras commercial
+  (Le Plein, OreBay, Sellr, Bourse…), romaine gravée (Port-Sélène).
+- **Les signaux pirates étaient trop propres** → texte dans un **panneau de terminal**, titres en **double image décalée rouge/cyan**
+  (signal qui décroche), ligne « CONNEXION FORCÉE ».
+- **L'onde radio n'existait que pour la 7.7** → réutilisable avec son propre libellé (Angie, IA planétaire).
+- Petits défauts revus à l'écran : relevé vertical qui chevauchait l'en-tête, réticules des vers qui sortaient du cadre en carré.
+15 nouveaux spots, chacun avec un rôle (voir PUBS.md) :
+- **Empire (8)** : Bonjour, Teide (bilan du matin d'Angie, l'IA planétaire) · Ciel de feu (frappe des Purificateurs) · Le Superviseur voit
+  (radar) · Une région, une Alliance · Le sable bouge (vers des sables d'Aliare) · Alerte horde · Le Grand Registre (fin du cycle) · Celean.
+- **Compagnies (6)** : Sellr (rachat express) · Avis de Recherche (cargaisons volées) · Bourse de Teide (cours en direct) · Hexatag (l'appareil
+  de l'IA du joueur) · Port-Sélène (la Métropole comme destination) · Éternité (Synthétiques).
+- **Signal piraté (1)** : Pavillon noir (Contrebandiers) — image subliminale « HÉLIA · PORTE 3 ».
+Ce qui n'existe pas encore dans le jeu est une **proposition** (Q-PUB7).
+
+**D276 · 05/12/2026 · Équilibrage des roches pour les gisements (proposition, demande de Jonathan, 8 h 46)** : avec les chiffres du Code
+(D549), une roche vaut de 0,08 à 3,20 TX/kg une fois raffinée (×40) : intenable pour des gisements. Proposé : parts de minerai précieux
+baissées (or, platine, terres rares, diamants) pour qu'aucune roche ne dépasse 1,3 TX/kg ; RM06 sans or (cuivre + platine) pour ne plus
+doubler RM01 ; les gisements de roches pauvres s'extraient plus vite (× 1/valeur, plafond × 1,6). Résultat : la meilleure ligne de mine de
+chaque base vaut 1,00 à 1,25 TX/kg sur les 9 planètes. Détail : docs/GISEMENTS.md §2. À reporter dans roches.toml par le Code après validation.
+
+**D277 · 05/12/2026 · Carte des gisements (proposition)** : chaque emplacement de base et chaque endormi a 2 gisements, un de volume (8 roches
+de métaux de base, par régions géologiques d'une douzaine de bases) et un rare (13 roches, dispersées : jamais le même que les 8 voisins les
+plus proches). Même nombre de chaque roche rare dans les 3 territoires ; les 8 roches de volume dans chaque territoire. Chaque planète a ses
+roches de volume favorites (identité géologique → commerce entre planètes). But : coopération entre voisins (rares), commerce entre régions
+(volume) et entre planètes. 9 planètes : maquettes/cartes_concepts/v3/gisements/ (images + JSON). Outil : maquettes/outils/carte/v3/gisements/.
+
+**D278 · 05/12/2026 · Gisements dans le jeu (proposition)** : sources des lignes du Centre d'exploitation minière, à côté du sous-sol ; on voit
+d'abord les siens, les autres se découvrent par la cartographie (D111) ; ceux des emplacements endormis ne s'exploitent pas tant que
+l'emplacement dort ; aucun gisement aux Superviseurs, Métropoles, Capitale.
+
+**D413 · 05/12/2026 · Spots plus lents + quatre nouveaux supports de pub** (retour de Jonathan : « certains textes sont un peu
+rapides » ; demande : « des concepts radio, des pubs et d'autres grandes catégories »).
+- **Spots de 15 s au lieu de 10** : accroche 3,75 s, titre et texte 5,5 s, signature 5,75 s. Le texte de lecture reste plus de 5 s à l'écran.
+- **Radio de Teide** (14 émissions, 4 stations) : Radio Couronne 101.1 (officielle : top horaire avec les vrais chiffres, bulletin de
+  l'Essaim, émission des familles, météo des saisons) · Teide FM 94.7 (pubs en dialogue : Preum's, Tiki Bar, Agency, Sellr, Éternité) ·
+  Fond-de-Puits 88.3 (libre antenne des mineurs : appels, conseils d'un ancien, avis de disparition) · Fréquences libres 12.9 et 7.7
+  (Résistants, station de nombres). Sous-titres qui défilent au rythme de lecture ; voix de synthèse du navigateur et bruitages générés
+  en attendant de vrais comédiens.
+- **Enseignes de la Métropole** (12 néons et un hologramme impérial) : lettres qui grésillent, lettres mortes qui cachent un mot (CALOS),
+  prix à diodes lus en direct, bandeau d'infos NNN.
+- **Messages du visiophone** (12) : alertes, bilan d'Angie, pubs ciblées selon la situation (cargo plein, position), arnaque des pirates
+  signalée par Angie (apprend à se méfier), message des Résistants qui s'efface.
+- **Petites annonces du « Courrier de Teide »** (22) : emploi, ventes, rencontres, perdu-trouvé, messages codés, avis officiels, censure noircie.
+- **Les médias se répondent** : une même piste traverse plusieurs supports (convoi Hélène-Sept : radio → petites annonces → balise K42 ;
+  Mireille et le minerai tiède ; la 12.9 démentie par l'Empire). C'est ce qui rend le monde crédible.
+Ce qui n'existe pas encore dans le jeu reste une proposition (Q-PUB8). Référence : docs/PUBS.md § 7.
+
+**D414 · 05/12/2026 · L'Impératrice : jamais nommée, jamais en direct ; les joueurs sont des Prédaciens** (demande de Jonathan).
+- Dans toutes les pubs, la radio, les enseignes et les messages, on dit **« l'Impératrice »**, jamais son nom. Devise : « Ave Imperatrix ».
+- Elle **ne parle jamais en direct** : ce qu'elle veut est toujours transmis par un Ministère (Parole impériale, Foi impériale,
+  Information…) ou un Héraut. Elle n'est jamais montrée (Q-PUB6 confirmée dans ce sens).
+- Les joueurs **sont des Prédaciens** : les messages s'adressent à eux comme tels (« Prédaciens, arrêtez vos machines »).
+- Corrigé partout : « Légions de Preda » → « Légions impériales », signature directe retirée, néon « Gloire à l'Impératrice ».
+
+**D415 · 05/12/2026 · Prière pour l'Impératrice, chaque jour à 18 h 00** (heure du serveur, choix provisoire de l'heure, Q-PUB9).
+Tous les écrans passent le spot « Prière pour l'Impératrice », les stations officielles coupent leur programme pour la prière (litanie
+du Chapelain et réponses « Nous tenons, pour toi »), et le visiophone propose « Se recueillir ». Proposition : se recueillir donne des
+points de civisme (le civisme existe déjà : badge et classement).
+
+**D416 · 05/12/2026 · Emblème impérial refait** (retour de Jonathan : « pas assez beau ni travaillé ») : sceau rond à double anneau,
+devise qui tourne, couronne de perles, rayons de gloire, fleur de lys héraldique ailée, couronne fermée surmontée d'une croix, laurier.
+Utilisé partout (grand sceau, petit sceau, icône d'en-tête, hologramme). Fichiers : maquettes/pubs/embleme_imperial.svg et .png.
+Version définitive à faire produire (IMAGES-A-PRODUIRE.md).
+
+**D417 · 05/12/2026 · 28 nouvelles pubs (89 au total) et nouveaux thèmes** (demande de Jonathan) :
+- Effort de Guerre et rivalités : course aux drapeaux, drapeau volé (avec minuteur), classement en barres, compte à rebours du
+  face-à-face, comparatif Teide–Aliare, « Celean dort », propagande d'Aliare captée et tamponnée « contre-vérité ».
+- Études et reportages sur l'Essaim : Institut impérial d'étude de l'Essaim (ruche, mucus, Grouillants, biomasse) et documentaires NNN
+  Découverte (base devenue nid, Rampants). Tout repose sur les règles déjà décidées (D125, D163, D225, BIBLE §14 bis).
+- Beauté des planètes : Teide vue d'en haut, Aliare « la dorée » (saut express du face-à-face).
+- Arsenal et véhicules : Buggy B-7, Cargo C-40, porte-vaisseaux, furtif ; mise en scène « 02 h 14, elle arrive » (une nuit du Périmètre),
+  Lance-missiles (SAM), piège à mines, drone de réparation.
+- Musique de la playlist : Hymne à l'Impératrice, Les Foreurs, Néons de Port-Sélène, Signal faible (message caché).
+- Radio : prière de 18 h, l'Effort de Guerre commenté comme un match, hit-parade du colon, Radio Aliare captée (18 émissions).
+- Rendu : coupe de montage entre les temps (plan large → plan serré → plan large), barres de score, pochettes de disque.
+Les chiffres des rivalités (taxes, drapeaux) sont des exemples : dans le jeu, ils sont lus en direct.
+
+**D418 · 05/12/2026 · Transitions variées** (retour de Jonathan : « les transitions sont souvent identiques »).
+- **Entre deux spots**, la transition dépend de la famille du spot qui arrive (avant : toujours le brouillage « SIGNAL PIRATÉ ») :
+  Empire = voile pourpre et rai de lumière dorée « AVE IMPERATRIX » · Bulletins = balayage lumineux de haut en bas · Compagnies =
+  rideau de couleur qui traverse « PUBLICITÉ » · Signal piraté = brouillage · Effort de Guerre = alarme rouge et bande de danger ·
+  Études = quadrillage qui se referme puis s'ouvre · Arsenal = diaphragme en diagonale · Musique = iris et anneaux « PLAYLIST DU COLON ».
+- **Dans chaque spot**, une « réalisation » propre : transition entre les trois temps (fondu au noir, rai d'or, iris, volets, rideau,
+  flash, diaphragme, quadrillage, balayage, alarme, brouillage, coupure, iris à anneaux pour les disques), entrée du titre (balayage,
+  montée, resserrement des lettres, flou, tampon, machine à écrire, glissé, chute) et mouvement de caméra (plan serré, recul, panoramique,
+  plongée). Le choix dépend de la famille et varie d'un spot à l'autre ; les spots « beauté » ont des mouvements lents et fondus.
+
+**D279 · 05/12/2026 · Gisements : principe validé par Jonathan (9 h 57) et réglages finaux** : D276 (correction des roches), D277 et D278
+validés : 2 gisements par base (volume + rare), liés à l'emplacement, inépuisables ; tous les minerais présents sur chaque planète, avec des
+spécialités. Remplace le modèle provisoire du Code (D555, 12 gisements communs à prospecter ; Q-K25 tranchée). Réglages après une étude
+complète (docs/GISEMENTS.md §2 à §5) : **le charbon brut n'est plus un gisement** (0,08 TX/kg : une base qui l'aurait gagnerait 35 % de moins) ;
+la roche carbonée RM08 (charbon + uranium, extraite ×1,54) le remplace parmi les gisements de volume ; 12 roches rares ; **règle des voisins :
+aucun des 6 plus proches** n'a le même gisement rare (avec 8, impossible dès qu'une planète a une spécialité rare) ; **spécialités** : chaque
+minerai est la spécialité de 2 planètes (tableau §4). Résultat : revenu de 282 à 331 TX/h par base (×1,17), territoires et planètes à ±1 %,
+chaque minerai à au moins 0,71 × la moyenne sur chaque planète, spécialités 1,3 à 1,9 ×. Pertes de raffinage : 5 % partout.
+
+**D280 · 05/12/2026 · Les recettes tiennent compte des gisements** (demande de Jonathan : « il faut le prendre en compte dans les crafts ») :
+budget de minerais des recettes calé sur la production de l'univers (fer 385, cuivre 249, aluminium 161, titane 75, lithium 58, terres rares
+35, uranium 24, or 8, platine 4, diamants 2 kg pour 1 000 kg, ± 30 %) ; minerais introduits par génération (Gen I fer et cuivre → Gen V
+diamants) ; dès la Gen III, au moins 3 minerais venant des spécialités d'au moins 2 planètes ; familles d'objets par minerai. Détail :
+docs/GISEMENTS.md §6. À appliquer par le Gameplay et le Code quand les recettes au-delà du fer et du cuivre seront écrites.
+
+**D419 · 05/12/2026 · Audit des 89 spots** (demande de Jonathan). Chaque spot vérifié à l'écran à ses trois temps, en 16:9 et en carré
+(534 images), plus un contrôle automatique des textes. Corrigé :
+- **Débordements** : grands titres des bulletins trop longs (FACE-À-FACE coupé, LES GROUILLANTS qui sortait du carré) → taille qui
+  s'adapte à la longueur ; accroches des signaux pirates qui dépassaient de leur cadre ; tampon « CENSURÉ / CONTRE-VÉRITÉ » sur deux
+  lignes → une seule ligne ; repères de carte qui chevauchaient les titres (vers, alliances) ou sortaient de l'écran (drapeau volé).
+- **Images en double** : le même androïde servait à Seconde Peau et à Éternité (Éternité prend un visage humain : « esprit de 212 ans ») ;
+  Hexatag, Éternité, le drone et le face-à-face partageaient la même image ; Aliare apparaissait quatre fois → images réparties.
+- **Cartons produit bon marché** retirés (cailloux de OreBay et CashCaillou, robot pixelisé de la Coop, lingot de Sellr) : l'image de fond suffit.
+- **Pochette de l'Hymne** : la photo floue est remplacée par une vraie pochette à l'emblème impérial.
+- **Cohérence avec la Bible** : Agency livre des bâtiments (§9.2) ; l'assureur de la radio et du visiophone devient la « Mutuelle des
+  Colons » ; le drone de réparation est vendu par CoyoTech (drones), plus par Latter (pièces).
+- **Ton** : l'Institut vouvoie (« Apprenez leur ronde ») ; titre du piège à mines raccourci.
+Reste (hors code) : images définitives ; quelques images de fond ne montrent pas leur sujet (le rail montre une grue, le visa un poste
+de commande) → IMAGES-A-PRODUIRE.md.
+
+**D281 · 05/12/2026 · Même production sur toutes les planètes** (Jonathan, 10 h 29 : « je préfère que chaque planète produise en même
+quantité que les autres ») : les spécialités de D279 sont abandonnées ; mêmes proportions de gisements partout. Le reste de D279 tient
+(2 gisements par base, RM08 à la place du charbon brut, règle des 6 voisins). Contrôle : chaque minerai à ±3 % sur les 9 planètes.
+
+**D282 · 05/12/2026 · Un minerai exotique par planète, 40 % de chaque roche** (Jonathan) : Téidite (Teide), Aliarium, Céléanium, Jadémium,
+Naesépium, Méridium, Thalysium, Veyrium, Ossanium. Chaque roche de la planète, sous-sol compris, donne 40 % d'exotique ; les minerais
+habituels tombent à ¼ des parts de D276 (« petite quantité ») ; pertes 5 % ; plus de vitesse bonus en gisement. L'exotique sert à être
+vendu (pas de recette pour l'instant, Q-EXO2). Remplace le « minerai propre » de D314 et le tri large / fin (Q-GIS6). Tableau : GISEMENTS.md §3.
+
+**D283 · 05/12/2026 · Cours de l'exotique selon le volume** : chez soi 1,5 TX/kg (plancher) ; sur une autre planète, à chaque Métropole :
+7,5 × 50 t / (50 t + V), V = kg vendus là en 24 h glissantes, jamais sous 1,5. Une base : ≈ 250 TX/h en vendant tout chez elle, ≈ 520 à
+970 TX/h si son exotique part ailleurs. Effort de Guerre : +20 % pour la planète gagnante. Chiffres provisoires (Q-EXO3).
+
+**D284 · 05/12/2026 · Voler l'exotique, intercepter les vendeurs** (Jonathan) : les raids pillent l'exotique (règles de pillage actuelles)
+et le pillard le vend chez lui ; un vendeur qui arrive sur une autre planète déclenche une alerte pour tous ses habitants (minerai, tonnage,
+Métropole visée), se pose sur la zone des étrangers à 30 min de vol au moins de la Métropole, et qui le met à 0 % récupère sa soute.
+Parades : escorte, Furtif (pas d'alerte générale), Trader local. Détail : GISEMENTS.md §6 ; choix provisoires Q-EXO4 à Q-EXO6.
+
+**D285 · 05/12/2026 · Recettes : D280 revu** : plus de « spécialités de 2 planètes » ; dès la Gen III, au moins 3 minerais dont 2 venant de
+gisements rares différents (coopération entre voisins) ; budget de minerais recalculé (GISEMENTS.md §8).
+
+**D420 · 05/12/2026 · Transitions : retour en arrière partiel** (retour de Jonathan : « les transitions étaient mieux avant »).
+D418 est annulée, sauf trois transitions entre les spots que Jonathan garde : **Publicité** (rideau de couleur), **Arsenal** (diaphragme
+en diagonale) et **Études et reportages** (quadrillage), puis aussi **Musique** (iris et anneaux) et **Signal piraté** (brouillage). Toutes les autres familles reprennent le brouillage d'origine, et l'intérieur
+des spots reprend ses animations d'avant (balayage du titre). La « coupe de montage » de D417 (saut de zoom de l'image entre
+les temps d'un même spot) est retirée aussi : c'était elle qui gênait ; l'image garde seulement son lent zoom continu.
+
+**D286 · 05/12/2026 · L'argent, 12e minerai** (Jonathan, 10 h 38, Q-GIS1) : rachat Sellr 8 TX/kg (provisoire) ; la roche RM06 « Minerai
+polymétallique argentifère » donne argent + cuivre (0,10 et 0,25 avant le ¼ de D282, soit 0,025 et 0,0625 à côté des 40 % d'exotique).
+Le platine ne vient plus que de RB06 et RM01. Production d'une base : argent ≈ 0,26 kg/h.
+
+**D287 · 05/12/2026 · Cours de l'exotique recalé (autocritique)** : la formule de D283 (prix divisé par 2 à 50 t vendues en 24 h) ne se
+serait jamais fait sentir avec 50 joueurs réels au plus. Désormais chaque Métropole a un stock de chaque exotique étranger, augmenté par
+les ventes, écoulé de 5 %/h ; cours = 7,5 × 10 t / (10 t + stock), plancher 1,5 TX/kg. 1 vendeur continu : 6,0 ; 5 : 3,4 ; 20 : 1,5.
+
+**D288 · 05/12/2026 · Trois zones d'atterrissage pour les étrangers (autocritique)** : chaque Métropole en a 3, à 30 min de vol au moins ;
+le vendeur choisit, la zone n'est révélée qu'à son atterrissage (l'alerte donne tout de suite la Métropole visée et le tonnage). Les bots
+de la planète interceptent comme des joueurs. Évite qu'une poignée de joueurs postés sur une seule zone bloque tout export.
+
+Autocritique complète et 4 idées proposées (commandes des Métropoles, filon riche, port franc ou douane, droit d'extraction) :
+docs/GISEMENTS.md §9 et §10. Carte interactive des gisements : maquettes/cartes_concepts/v3/gisements/carte_gisements.html.
+
+**D289 · 05/12/2026 · Commandes des Métropoles** (Jonathan, 10 h 52) : chaque lundi à 12 h, chaque Métropole publie 3 commandes de minerais
+habituels (dont au moins un rare), valables 7 jours, remplies à plusieurs ; quantité = production de 4 bases ayant le gisement pendant 3 jours ;
+payées × 2 (volume) ou × 3 (rare) le prix de Sellr ; livraison comme une vente Sellr, ouverte à tous. But : donner de la valeur aux gisements
+tout de suite et faire coopérer les voisins. Détail : GISEMENTS.md §11.
+
+**D290 · 05/12/2026 · Taxe sur l'exotique étranger** (Jonathan, 10 h 52) : loi du Parlement de chaque planète, 0 à 30 % par paliers de 5 %
+(0 % par défaut), sur toute vente d'exotique étranger dans ses Métropoles, pillards de la planète compris ; recette au Trésor public ;
+cours affiché après taxe. Détail : GISEMENTS.md §12.
+Refusées par Jonathan : filon riche, droit d'extraction, port franc avec escorte.
+
+**D291 · 05/12/2026 · Les 80 emplacements du lancement équilibrés** (demande de Jonathan, 10 h 52 : « c'est avec ceux-là qu'on va débuter
+sur chaque planète ») : 27/27/26 par Métropole parmi les 204 de départ, profil D200 au plus près du milieu, à 250 u au moins d'une ruche,
+même distance moyenne à sa Métropole dans les 3 territoires ; dans chaque territoire, les 12 gisements rares (2 ou 3 de chaque) et les 8 de
+volume (mosaïque de départ) : tous les minerais présents dès le premier jour ; voisins occupés : pas le même gisement rare. Contrôle chiffré :
+GISEMENTS.md §13. Marqués « lancement » dans cartes-jeu/<planète>/gisements.json.
+
+**D292 · 05/12/2026 · Les premiers colons d'une planète s'installent du même côté** (question de Jonathan, 11 h 56) : dans un même territoire,
+tous les minerais et les 12 roches rares sont présents entre joueurs, le voisin est à 77 u et le minerai manquant à 138 u, contre 108 u et
+394 u en répartissant 9 joueurs par territoire. Ordre d'installation 1 à 80 (champ « ordre » de cartes-jeu/<planète>/gisements.json) :
+Métropole 1, puis 2, puis 3 ; dans un territoire, chaque nouveau colon près des autres avec une roche rare encore absente (12 roches dès
+12 colons). Les bots complètent les autres territoires. Détail : GISEMENTS.md §14.

@@ -5,4 +5,8 @@ export type ReglesRaffinerie = { base_kg_h: number, par_niveau: number, entree: 
 /**
  * Le minerai que le joueur a chargé dans la machine (D544).
  */
-charge: string, sortie: Array<PartSortie>, };
+charge: string, 
+/**
+ * Une ligne de plus tous les `lignes_tous_les` niveaux (D549).
+ */
+lignes_tous_les: number, sortie: Array<PartSortie>, };

@@ -11,6 +11,13 @@ vitesse_tutoriel_u_s = 12.0
 portee_u = 12.0
 # Un trajet passe au moins à cette distance d'une horde de l'Essaim.
 rayon_horde_u = 45.0
+# Améliorer un équipement de véhicule, ou sa soute (D547) : à la base, flotte arrêtée, en TX.
+# PROVISOIRE : coût = amelioration_tx × croissance_cout^(niveau - 1) ; chaque niveau multiplie le
+# stockage (ou la soute) par croissance_stockage.
+amelioration_tx = 120.0
+croissance_cout = 1.6
+croissance_stockage = 1.12
+niveau_max = 10
 
 # Un véhicule est une carcasse (avec sa soute) où l'on monte des équipements (D545).
 # domaine = "terre" ou "air" : une flotte ne mélange pas les deux, sauf si les véhicules terrestres

@@ -1,7 +1,7 @@
 <script lang="ts">
   // La barre du bas sur téléphone (maquette MobileBas) : les cinq vues. Les vues Composant et
   // Planète existent ; les autres viendront.
-  import { CHEMIN_METROPOLE, CHEMIN_PLANETE, CHEMIN_RESUME, type Lieu } from '../../lib/ecrans';
+  import { CHEMIN_METROPOLE, CHEMIN_PLANETE, CHEMIN_RESUME, cheminFlotte, type Lieu } from '../../lib/ecrans';
   import Icone from '../../lib/Icone.svelte';
   import { VUES } from '../../lib/icones';
   import Lien from '../../lib/Lien.svelte';
@@ -19,7 +19,12 @@
 
 <nav class="bas" aria-label={t.vues_titre}>
   {#each AVANT as vue (vue)}
-    {#if vue === 'planete' && planeteOuverte(etape)}
+    {#if vue === 'planete' && lieu.vue === 'flotte' && lieu.vehicule !== null}
+      <span class="onglet ferme" title={t.carte_flotte}>
+        <Icone trace={VUES.planete} taille={22} />
+        {t.vues.planete}
+      </span>
+    {:else if vue === 'planete' && planeteOuverte(etape)}
       <Lien
         vers={CHEMIN_PLANETE}
         classe={`onglet${lieu.vue === 'planete' ? ' actif' : planeteVisee(etape) ? ' clignote' : ''}`}
@@ -35,8 +40,8 @@
     {/if}
   {/each}
   <Lien
-    vers={lieu.vue === 'metropole' ? CHEMIN_METROPOLE : CHEMIN_RESUME}
-    classe={lieu.vue !== 'planete' && lieu.vue !== 'flotte' ? 'onglet actif' : baseVisee(etape) ? 'onglet clignote' : 'onglet'}
+    vers={lieu.vue === 'metropole' ? CHEMIN_METROPOLE : lieu.vue === 'flotte' ? cheminFlotte(lieu.numero, lieu.vehicule) : CHEMIN_RESUME}
+    classe={lieu.vue !== 'planete' ? 'onglet actif' : baseVisee(etape) ? 'onglet clignote' : 'onglet'}
   >
     <Icone trace={VUES.composant} taille={22} />
     {t.vues.composant}

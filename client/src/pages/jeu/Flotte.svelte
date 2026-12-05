@@ -1,7 +1,8 @@
 <script lang="ts">
-  // La page d'une flotte (maquettes Vehicule et MobileVehicule, D545) : le véhicule ouvert et ses
-  // équipements, ce que fait la flotte, sa composition. Emplacement libre : on y choisit un ou
-  // plusieurs véhicules actifs du Spatioport.
+  // La page d'une flotte (D545, D547). D'abord son résumé : ses véhicules, sa route, sa soute ; c'est
+  // la flotte qui va sur la carte. Un clic sur un véhicule ouvre sa vue Composant (maquettes Vehicule
+  // et MobileVehicule) : ses équipements, leur stockage, leurs niveaux. Emplacement libre : on y
+  // choisit un ou plusieurs véhicules actifs du Spatioport.
   import { agir, fiche as ficheObjet, jeu, lot, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { coordonnees } from '../../lib/carte';
   import { CHEMIN_PLANETE, CHEMIN_RESUME, cheminFlotte } from '../../lib/ecrans';
@@ -10,6 +11,7 @@
     avancee,
     caracteristiques,
     contenuKg,
+    coutAmelioration,
     destination,
     estA,
     ficheEquipement,
@@ -17,26 +19,33 @@
     manquants,
     masseFlotte,
     melangePossible,
+    niveauDe,
     nomFlotte,
     nomLieu,
     placeDe,
     rangementDe,
     soute,
     souteMax,
+    souteVehicule,
+    stockageKg,
   } from '../../lib/flottes';
+  import { aller } from '../../lib/etat.svelte';
   import { mw, nombre, poids, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
   import { IMAGES, photoObjet } from '../../lib/images';
-  import { ui } from '../../lib/interface.svelte';
+  import { basculer as ouvrirFiche, estSelection, ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
-  import { montre, pret, TUTO, visio } from '../../lib/visio.svelte';
+  import { attente, montre, planeteVisee, pret, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Ordres from './Ordres.svelte';
+  import ZoneStockage from './ZoneStockage.svelte';
+  import type { Vaisseau } from '../../types/Vaisseau';
 
-  let { vue, numero }: { vue: VueBase; numero: number } = $props();
+  // `vehicule` : le véhicule ouvert (aucun : le résumé de la flotte).
+  let { vue, numero, vehicule: choix }: { vue: VueBase; numero: number; vehicule: number | null } = $props();
 
   const t = textes.jeu.flotte;
   const tv = textes.jeu.vehicule;
@@ -65,33 +74,50 @@
   $effect(() => {
     const geste = pret() && (etape === TUTO.MONTER || (etape === TUTO.DECHARGER && aLaBase));
     if (visio.file[0]?.montre === undefined && !geste) return;
-    page?.querySelector(geste ? '.equipements .clignote' : '.encadre')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    page?.querySelector(geste ? '.clignote' : '.encadre')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   });
 
   // --- Le véhicule ouvert ------------------------------------------------------------------------
-  let ouvert = $state(0);
-  const rang = $derived(Math.min(ouvert, Math.max(0, (flotte?.vaisseaux.length ?? 1) - 1)));
-  const vehicule = $derived(flotte?.vaisseaux[rang] ?? null);
+  const rang = $derived(choix ?? 0);
+  const vehicule = $derived(choix === null ? null : (flotte?.vaisseaux[choix] ?? null));
   const c = $derived(vehicule ? caracteristiques(vehicule) : null);
   const manque = $derived(vehicule ? manquants(vehicule) : []);
   const etat = $derived(vehicule && c ? Math.max(0, c.capacite - vehicule.degats_pct) : 0);
   const place = $derived(flotte ? (soute(flotte) / Math.max(1, souteMax(flotte))) * 100 : 0);
   const ratio = (a: number, b: number) => (b > 0 ? (a / b) * 100 : a > 0 ? 100 : 0);
   const masse = $derived(flotte ? masseFlotte(flotte) : { masse: 0, portance: 0 });
-
+  /** La flotte va à la vitesse de son véhicule le plus lent. */
+  const vitesseFlotte = $derived(flotte ? Math.min(...flotte.vaisseaux.map((v) => caracteristiques(v).vitesse)) : 0);
+  // Prise en main : sur le résumé, le véhicule à ouvrir clignote ; dans le véhicule, le retour à la
+  // flotte clignote quand l'IA demande la carte ou le déchargement.
+  const viserVehicule = $derived(attente() === 'vehicule' || (etape === TUTO.MONTER && pret()));
+  const viserFlotte = $derived(
+    attente() === 'planete' || planeteVisee(etape) || (etape === TUTO.DECHARGER && pret() && aLaBase),
+  );
+  /** Ce que donnent les objets qu'un équipement accepte : CPU, MW, portance, puissance. */
+  function donne(equipement: string) {
+    const liste = jeu.catalogue!.flottes.apport.filter((a) => ficheEquipement(equipement)?.accepte.includes(a.objet));
+    return {
+      cpu: liste.some((a) => a.cpu > 0),
+      mw: liste.some((a) => a.mw > 0),
+      portance: liste.some((a) => a.portance_kg > 0),
+      puissance: liste.some((a) => a.puissance > 0),
+    };
+  }
   function monter(objet: string) {
+    if (!vehicule) return;
     const dans = vehicule && !ficheEquipement(objet) ? rangementDe(vehicule, objet) : null;
     const message = dans
       ? remplir(tv.range, { nom: nomObjet(objet), dans: nomObjet(dans) })
       : remplir(tv.monte, { nom: nomObjet(objet) });
     void agir({ type: 'monter_equipement', flotte: numero, position: rang, objet }, message);
   }
-  /** Vrai si cette pièce de la soute s'installe dans le véhicule ouvert : un équipement qu'il n'a
-   *  pas, ou ce qui se range dans l'un de ses équipements (D546). */
-  function installable(objet: string): boolean {
-    if (vehicule === null || flotte?.trajet !== null) return false;
-    if (ficheEquipement(objet)) return !vehicule.equipements.includes(objet);
-    return rangementDe(vehicule, objet) !== null;
+  /** Vrai si cette pièce de la soute s'installe dans ce véhicule : un équipement qu'il n'a pas,
+   *  ou ce qui se range dans l'un de ses équipements (D546). */
+  function installable(v: Vaisseau, objet: string): boolean {
+    if (flotte?.trajet !== null) return false;
+    if (ficheEquipement(objet)) return !v.equipements.includes(objet);
+    return rangementDe(v, objet) !== null;
   }
   function sortir(equipement: string, objet: string) {
     void agir(
@@ -139,6 +165,24 @@
     <p><span>{libelle}</span><b>{valeur}</b></p>
     <span class="fil"><span style:width="{Math.min(100, pct)}%" style:background={couleur}></span></span>
   </div>
+{/snippet}
+
+{#snippet actionsEquipement(id: string)}
+  {#if libre && flotte !== null && vehicule !== null && flotte.trajet === null}
+    {@const cout = coutAmelioration(vehicule, id)}
+    {@const sel = { genre: 'equipement' as const, flotte: numero, position: rang, equipement: id }}
+    <!-- Les boutons ouvrent la fiche dans le visiophone : prix, effet, confirmation (D548). -->
+    <div class="actions">
+      {#if aLaBase}
+        <button class="btn sm" class:plein={estSelection(sel)} onclick={() => ouvrirFiche(sel)}>
+          {cout === null ? tv.niveau_max : remplir(tv.ameliorer, { n: niveauDe(vehicule, id) + 1 })}
+        </button>
+      {/if}
+      {#if id !== 'soute'}
+        <button class="btn sm ghost" onclick={() => ouvrirFiche(sel)}>{tv.demonter}</button>
+      {/if}
+    </div>
+  {/if}
 {/snippet}
 
 {#snippet hangar()}
@@ -193,50 +237,24 @@
     </nav>
   {/if}
 
-  {#if flotte === null || vehicule === null || c === null}
+  {#if flotte === null}
     <section class="carte vide">
       <h1>{nom}</h1>
       <p class="note">{t.libre} · {t.libre_aide}</p>
     </section>
     {@render hangar()}
-  {:else}
-    <!-- La fiche du véhicule : ses chiffres, ce qu'il consomme, son état. -->
-    <section class="hero">
-      <div class="photo" class:carcasse={manque.length > 0}>
-        {@render image(vehicule.modele, 180)}
-        {#if manque.length > 0}<span class="etiquette">{tv.carcasse}</span>{/if}
+  {:else if vehicule === null}
+    <!-- Le résumé de la flotte (D547) : ses véhicules, sa route, sa soute. C'est elle qui voyage. -->
+    <section class="carte tete">
+      <div class="titre-flotte">
+        <p class="famille">{t.resume}</p>
+        <h1>{nom}</h1>
+        <p class="note">{remplir(flotte.vaisseaux.length > 1 ? t.vehicules_n : t.vehicule_1, { n: flotte.vaisseaux.length })}</p>
       </div>
-      <div class="identite">
-        <h1 class:encadre={montre('vehicule:nom')}>{nom}</h1>
-        <dl>
-          <div class:encadre={montre('vehicule:niveau')}><dt>{tv.niveau}</dt><dd>{c.niveau}</dd></div>
-          <div class="vert" class:encadre={montre('vehicule:combat')}><dt>{tv.puissance}</dt><dd>{nombre(c.puissance)}</dd></div>
-          <div class="vert" class:encadre={montre('vehicule:combat')}><dt>{tv.blindage}</dt><dd>{nombre(c.blindage)}</dd></div>
-          <div class="vert"><dt>{tv.vitesse}</dt><dd>{remplir(t.kmh, { n: nombre(c.vitesse) })}</dd></div>
-          <div><dt>{tv.type}</dt><dd>{types[ficheVaisseau(vehicule.modele)?.domaine ?? 'terre']}</dd></div>
-          <div><dt>{tv.position}</dt><dd>{coordonnees(placeDe(flotte, vue.maintenant), 1)}</dd></div>
-        </dl>
-      </div>
-      <div class="mesures">
-        <div class:encadre={montre('vehicule:usage')}>
-          <h3>{tv.usage}</h3>
-          {@render jauge(tv.energie, `${nombre(c.mw, 1)} / ${mw(c.mwFourni)}`, ratio(c.mw, c.mwFourni))}
-          {@render jauge(tv.taches, `${c.cpu} / ${c.cpuFourni}`, ratio(c.cpu, c.cpuFourni))}
-          {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place)}
-          <div class:encadre={montre('vehicule:masse')}>
-            {@render jauge(
-              tv.masse,
-              `${poids(masse.masse)} / ${poids(masse.portance)}`,
-              ratio(masse.masse, masse.portance),
-              masse.masse > masse.portance ? '#ff6b6b' : '#43d1ff',
-            )}
-          </div>
-        </div>
-        <div class:encadre={montre('vehicule:etat')}>
-          <h3>{tv.etat} <b class="global" class:bas={etat < 100}>{nombre(etat)} %</b></h3>
-          {@render jauge(tv.capacite, `${nombre(c.capacite)} %`, c.capacite, etat < 100 ? '#ffb547' : '#5fe0a0')}
-          {@render jauge(tv.degats, `${nombre(vehicule.degats_pct)} %`, vehicule.degats_pct, '#ff6b6b')}
-        </div>
+      <div class="mesures-flotte">
+        {@render jauge(tv.masse, `${poids(masse.masse)} / ${poids(masse.portance)}`, ratio(masse.masse, masse.portance), masse.masse > masse.portance ? '#ff6b6b' : '#43d1ff')}
+        {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place)}
+        <p class="vitesse"><span>{tv.vitesse}</span><b>{remplir(t.kmh, { n: nombre(vitesseFlotte) })}</b></p>
       </div>
     </section>
 
@@ -277,44 +295,113 @@
       </div>
     </section>
 
-    <!-- La composition : un clic ouvre un véhicule ; on en ajoute quand la flotte est à la base. -->
-    {#if libre || flotte.vaisseaux.length > 1}
-      <section class="carte">
-        <h3>{t.composition} · {flotte.vaisseaux.length}</h3>
-        <ul class="parc">
-          {#each flotte.vaisseaux as v, position (position)}
-            <li>
-              <button class="appareil" class:pris={position === rang} class:carcasse={manquants(v).length > 0} aria-pressed={position === rang} onclick={() => (ouvert = position)}>
-                {@render image(v.modele, 60)}
-                <span class="pied"><b>{nomObjet(v.modele)}</b><span>{tv.niveau} {caracteristiques(v).niveau}</span></span>
-              </button>
-            </li>
-          {/each}
-          {#if aLaBase && libre}
-            <li>
-              <button class="appareil ajout" aria-expanded={ajout} onclick={() => (ajout = !ajout)}>
-                <Icone trace={SIGNES.plus} taille={26} />
-                {t.place}
-              </button>
-            </li>
-          {/if}
-        </ul>
+    <!-- Les véhicules : un clic ouvre la vue Composant de l'un d'eux. -->
+    <section class="carte">
+      <h3>{t.composition} · {flotte.vaisseaux.length}</h3>
+      <ul class="parc vehicules">
+        {#each flotte.vaisseaux as v, position (position)}
+          {@const cv = caracteristiques(v)}
+          {@const ev = Math.max(0, cv.capacite - v.degats_pct)}
+          <li>
+            <Lien vers={cheminFlotte(numero, position)} classe={`fiche-vehicule${manquants(v).length > 0 ? ' carcasse' : ''}${viserVehicule && position === 0 ? ' clignote' : ''}`}>
+              <span class="photo-v">{@render image(v.modele, 60)}</span>
+              <span class="ligne-v"><b>{nomObjet(v.modele)}</b><span>{tv.niveau} {cv.niveau}</span></span>
+              <span class="ligne-v petite">
+                <span class:bas={ev < 100}>{tv.etat} {nombre(ev)} %</span>
+                <span>{remplir(t.kmh, { n: nombre(cv.vitesse) })}</span>
+                <span>{tv.puissance} {nombre(cv.puissance)}</span>
+              </span>
+              {#if manquants(v).length > 0}<span class="ligne-v petite manque">{tv.carcasse}</span>{/if}
+            </Lien>
+          </li>
+        {/each}
         {#if aLaBase && libre}
-          <button
-            class="btn sm ghost"
-            disabled={jeu.occupe}
-            onclick={() =>
-              void agir(
-                { type: 'rendre_vaisseau', flotte: numero, position: rang },
-                remplir(t.rendu, { nom: nomObjet(vehicule.modele) }),
-              )}
-          >
-            {t.rendre} · {nomObjet(vehicule.modele)}
-          </button>
+          <li>
+            <button class="appareil ajout" aria-expanded={ajout} onclick={() => (ajout = !ajout)}>
+              <Icone trace={SIGNES.plus} taille={26} />
+              {t.place}
+            </button>
+          </li>
         {/if}
-      </section>
-      {#if ajout && aLaBase}{@render hangar()}{/if}
-    {/if}
+      </ul>
+    </section>
+    {#if ajout && aLaBase}{@render hangar()}{/if}
+
+    <!-- La soute est celle de la flotte : chaque véhicule y ajoute la sienne. -->
+    <section class="carte soute-flotte">
+      <h3>{tv.soute} · {nombre(soute(flotte))} / {poids(souteMax(flotte))}</h3>
+      <div class="contenu">
+        {#if flotte.mission}
+          <span class="tuile">
+            <span class="mini"><Repere couche="mission" /></span>
+            <span><b>{annonces[flotte.mission].titre}</b></span>
+          </span>
+        {/if}
+        {#each Object.entries(flotte.soute) as [objet, quantite] (objet)}
+          <span class="tuile">
+            <span class="mini">{@render image(objet, 28)}</span>
+            <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, quantite ?? 0)}</small></span>
+          </span>
+        {/each}
+        {#if !flotte.mission && Object.keys(flotte.soute).length === 0}<span class="note">{tv.vide}</span>{/if}
+      </div>
+      {#if Object.keys(flotte.soute).some((o) => flotte.vaisseaux.some((v) => installable(v, o)))}
+        <p class="note">{t.installer_dans}</p>
+      {/if}
+      {#if attendRetour}<p class="note">{remplir(t.attend_retour, { temps: rebours(reste) })}</p>{/if}
+      <div class="ordres"><Ordres {vue} {numero} /></div>
+    </section>
+  {:else}
+    <!-- La vue Composant d'un véhicule (D547) : il ne voyage qu'avec sa flotte. -->
+    <nav class="retour">
+      <Lien vers={cheminFlotte(numero)} classe={`jeton${viserFlotte ? ' clignote' : ''}`}>
+        <Icone trace={SIGNES.gauche} taille={14} />
+        {nom}
+      </Lien>
+      {#if flotte.vaisseaux.length > 1}
+        <span class="jeton mono">{remplir(t.vehicule_sur, { n: rang + 1, total: flotte.vaisseaux.length })}</span>
+      {/if}
+      {#if flotte.trajet}<span class="jeton mono roule">{remplir(t.en_route, { lieu: nomLieu(vue, but ?? flotte.position) })}</span>{/if}
+    </nav>
+
+    <section class="hero">
+      <div class="photo" class:carcasse={manque.length > 0}>
+        {@render image(vehicule.modele, 180)}
+        {#if manque.length > 0}<span class="etiquette">{tv.carcasse}</span>{/if}
+      </div>
+      <div class="identite">
+        <h1 class:encadre={montre('vehicule:nom')}>{nomObjet(vehicule.modele)}</h1>
+        <dl>
+          <div class:encadre={montre('vehicule:niveau')}><dt>{tv.niveau}</dt><dd>{c!.niveau}</dd></div>
+          <div class="vert" class:encadre={montre('vehicule:combat')}><dt>{tv.puissance}</dt><dd>{nombre(c!.puissance)}</dd></div>
+          <div class="vert" class:encadre={montre('vehicule:combat')}><dt>{tv.blindage}</dt><dd>{nombre(c!.blindage)}</dd></div>
+          <div class="vert"><dt>{tv.vitesse}</dt><dd>{remplir(t.kmh, { n: nombre(c!.vitesse) })}</dd></div>
+          <div><dt>{tv.type}</dt><dd>{types[ficheVaisseau(vehicule.modele)?.domaine ?? 'terre']}</dd></div>
+          <div><dt>{tv.position}</dt><dd>{coordonnees(placeDe(flotte, vue.maintenant), 1)}</dd></div>
+        </dl>
+      </div>
+      <div class="mesures">
+        <div class:encadre={montre('vehicule:usage')}>
+          <h3>{tv.usage}</h3>
+          {@render jauge(tv.energie, `${nombre(c!.mw, 1)} / ${mw(c!.mwFourni)}`, ratio(c!.mw, c!.mwFourni), c!.mw > c!.mwFourni + 1e-9 ? '#ff6b6b' : '#43d1ff')}
+          {@render jauge(tv.taches, `${c!.cpu} / ${c!.cpuFourni}`, ratio(c!.cpu, c!.cpuFourni), c!.cpu > c!.cpuFourni ? '#ff6b6b' : '#43d1ff')}
+          {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place)}
+          <div class:encadre={montre('vehicule:masse')}>
+            {@render jauge(
+              tv.masse,
+              `${poids(masse.masse)} / ${poids(masse.portance)}`,
+              ratio(masse.masse, masse.portance),
+              masse.masse > masse.portance ? '#ff6b6b' : '#43d1ff',
+            )}
+          </div>
+        </div>
+        <div class:encadre={montre('vehicule:etat')}>
+          <h3>{tv.etat} <b class="global" class:bas={etat < 100}>{nombre(etat)} %</b></h3>
+          {@render jauge(tv.capacite, `${nombre(c!.capacite)} %`, c!.capacite, etat < 100 ? '#ffb547' : '#5fe0a0')}
+          {@render jauge(tv.degats, `${nombre(vehicule.degats_pct)} %`, vehicule.degats_pct, '#ff6b6b')}
+        </div>
+      </div>
+    </section>
 
     <!-- Les équipements : un véhicule en est fait comme une base est faite de bâtiments. -->
     <section class="equipements" class:encadre={montre('vehicule:equipements')}>
@@ -323,51 +410,32 @@
         {@const e = ficheEquipement(id)}
         {#if e}
           {@const a = apports(vehicule, id)}
-          {@const kg = contenuKg(vehicule, id)}
+          {@const sorte = donne(id)}
           <article>
-            <span class="vue">{@render image(id, 40)}</span>
-            <div class="nom"><b>{nomObjet(id)}</b><span>{tv.niveau} {e.niveau}</span></div>
+            <span class="vue">{@render image(id, 34)}</span>
+            <div class="nom"><b>{nomObjet(id)}</b><span>{tv.niveau} {niveauDe(vehicule, id)}</span></div>
             <div class="apports">
-              {#if a.mw > 0}<span class="ok">{remplir(tv.fournit, { v: mw(a.mw) })}</span>{/if}
-              {#if a.cpu > 0}<span class="ok">{remplir(tv.fournit, { v: `${a.cpu} CPU` })}</span>{/if}
-              {#if a.portance > 0}<span class="ok">{remplir(tv.souleve, { v: poids(a.portance) })}</span>{/if}
-              {#if a.puissance > 0}<span class="ok">{remplir(tv.puissance_de, { v: nombre(a.puissance) })}</span>{/if}
+              <!-- Vide, un équipement ne donne rien : une Navigation sans personne, 0 CPU (D547). -->
+              {#if sorte.cpu}<span class:ok={a.cpu > 0} class:wa={a.cpu === 0}>{remplir(tv.fournit, { v: `${a.cpu} CPU` })}</span>{/if}
+              {#if sorte.mw}<span class:ok={a.mw > 0} class:wa={a.mw === 0}>{remplir(tv.fournit, { v: mw(a.mw) })}</span>{/if}
+              {#if sorte.portance}<span class:ok={a.portance > 0} class:wa={a.portance === 0}>{remplir(tv.souleve, { v: poids(a.portance) })}</span>{/if}
+              {#if sorte.puissance}<span class:ok={a.puissance > 0}>{remplir(tv.puissance_de, { v: nombre(a.puissance) })}</span>{/if}
               {#if e.vitesse_kmh > 0}<span class="ok">{remplir(t.kmh, { n: nombre(e.vitesse_kmh) })}</span>{/if}
               {#if e.mw > 0}<span>{remplir(tv.prend, { v: mw(e.mw) })}</span>{/if}
               {#if e.cpu > 0}<span>{remplir(tv.prend, { v: `${e.cpu} CPU` })}</span>{/if}
             </div>
             <!-- Son stockage : ce qui le fait marcher (D546). -->
-            <div class="stock" class:encadre={montre('vehicule:stockage') && id === 'veh_poste'}>
-              {@render jauge(tv.stockage, `${nombre(kg)} / ${poids(e.stockage_kg)}`, ratio(kg, e.stockage_kg))}
-              <div class="dedans">
-                {#each Object.entries(vehicule.contenus[id] ?? {}) as [objet, q] (objet)}
-                  <button
-                    class="tuile petite"
-                    disabled={!libre || flotte.trajet !== null || jeu.occupe}
-                    title={libre ? remplir(tv.sortir, { nom: nomObjet(objet) }) : nomObjet(objet)}
-                    onclick={() => sortir(id, objet)}
-                  >
-                    <span class="mini">{@render image(objet, 22)}</span>
-                    <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, q ?? 0)}</small></span>
-                  </button>
-                {:else}
-                  <span class="note">{remplir(tv.attend, { liste: e.accepte.slice(0, 2).map(nomObjet).join(', ').toLowerCase() })}</span>
-                {/each}
-              </div>
+            <div class="stock">
+              <ZoneStockage
+                contenu={Object.entries(vehicule.contenus[id] ?? {}).map(([o, q]): [string, number] => [o, q ?? 0])}
+                charge={contenuKg(vehicule, id)}
+                capacite={stockageKg(vehicule, id)}
+                aide={e.accepte.slice(0, 3).map(nomObjet).join(', ')}
+                encadre={montre('vehicule:stockage') && id === 'veh_poste'}
+                sortir={libre && flotte.trajet === null && !jeu.occupe ? (objet) => sortir(id, objet) : null}
+              />
             </div>
-            {#if libre && flotte.trajet === null}
-              <button
-                class="btn sm ghost"
-                disabled={jeu.occupe}
-                onclick={() =>
-                  void agir(
-                    { type: 'demonter_equipement', flotte: numero, position: rang, objet: id },
-                    remplir(tv.demonte, { nom: nomObjet(id) }),
-                  )}
-              >
-                {tv.demonter}
-              </button>
-            {/if}
+            {@render actionsEquipement(id)}
           </article>
         {/if}
       {/each}
@@ -376,7 +444,7 @@
         <span class="vue"><img src={IMAGES.soute} alt="" /></span>
         <div class="nom">
           <b>{tv.soute}</b>
-          <span>{tv.niveau} 1 · {nombre(soute(flotte))} / {poids(souteMax(flotte))}</span>
+          <span>{tv.niveau} {niveauDe(vehicule, 'soute')} · {poids(souteVehicule(vehicule))}</span>
         </div>
         <div class="contenu">
           {#if flotte.mission}
@@ -388,27 +456,26 @@
           {#each Object.entries(flotte.soute) as [objet, quantite] (objet)}
             <button
               class="tuile"
-              class:clignote={etape === TUTO.MONTER && pret() && installable(objet)}
-              disabled={!installable(objet) || jeu.occupe}
-              title={installable(objet) ? remplir(tv.installer, { nom: nomObjet(objet) }) : nomObjet(objet)}
+              class:clignote={etape === TUTO.MONTER && pret() && installable(vehicule, objet)}
+              disabled={!installable(vehicule, objet) || jeu.occupe}
+              title={installable(vehicule, objet) ? remplir(tv.installer, { nom: nomObjet(objet) }) : nomObjet(objet)}
               onclick={() => monter(objet)}
             >
-              <span class="mini">{@render image(objet, 26)}</span>
+              <span class="mini">{@render image(objet, 28)}</span>
               <span><b>{nomObjet(objet)}</b><small>{quantiteCourte(objet, quantite ?? 0)}</small></span>
             </button>
           {/each}
           {#if !flotte.mission && Object.keys(flotte.soute).length === 0}<span class="note">{tv.vide}</span>{/if}
           {#if flotte.vaisseaux.length > 1}<span class="note">{tv.soute_flotte}</span>{/if}
         </div>
-        {#if attendRetour}<p class="note">{remplir(t.attend_retour, { temps: rebours(reste) })}</p>{/if}
-        <div class="ordres"><Ordres {vue} {numero} /></div>
+        {@render actionsEquipement('soute')}
       </article>
 
       {#each manque as id (id)}
         <article class="absent">
-          <span class="vue">{@render image(id, 40)}</span>
+          <span class="vue">{@render image(id, 34)}</span>
           <div class="nom"><b>{nomObjet(id)}</b><span>{tv.manque}</span></div>
-          {#if installable(id) && flotte.soute[id]}
+          {#if installable(vehicule, id) && flotte.soute[id]}
             <button class="btn sm" disabled={jeu.occupe} onclick={() => monter(id)}>{textes.jeu.fiche.installer}</button>
           {:else}
             <p class="note">{tv.manque_quai}</p>
@@ -417,6 +484,22 @@
       {/each}
       <p class="note">{tv.bientot}</p>
     </section>
+
+    {#if aLaBase && libre}
+      <section class="carte">
+        <button
+          class="btn sm ghost"
+          disabled={jeu.occupe}
+          onclick={async () => {
+            if (await agir({ type: 'rendre_vaisseau', flotte: numero, position: rang }, remplir(t.rendu, { nom: nomObjet(vehicule.modele) }))) {
+              aller(cheminFlotte(numero));
+            }
+          }}
+        >
+          {t.rendre} · {nomObjet(vehicule.modele)}
+        </button>
+      </section>
+    {/if}
   {/if}
 </div>
 
@@ -699,14 +782,10 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: 132px;
-    height: 78px;
+    width: var(--item);
+    height: var(--item);
     overflow: hidden;
     background: #02060e;
-  }
-  .etroit .vue {
-    width: 88px;
-    height: 64px;
   }
   .vue img,
   .mini img {
@@ -749,17 +828,16 @@
     gap: 4px;
     padding: 6px 0;
   }
-  .dedans {
+  .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    align-items: center;
+    gap: 6px 8px;
+    margin-left: auto;
+    padding: 6px 0;
   }
-  .tuile.petite {
-    min-height: 38px;
-  }
-  .tuile.petite .mini {
-    width: 36px;
-    height: 30px;
+  .wa {
+    color: #ffb547;
   }
   .contenu {
     flex: 1 1 200px;
@@ -794,8 +872,8 @@
   .mini {
     display: grid;
     place-items: center;
-    width: 50px;
-    height: 40px;
+    width: var(--vignette);
+    height: var(--vignette);
     overflow: hidden;
   }
   .ordres:empty {
@@ -818,6 +896,132 @@
   .onglets {
     display: flex;
     gap: 8px;
+  }
+
+  /* --- Le résumé de la flotte (D547) --- */
+  .tete {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 14px 28px;
+  }
+  .titre-flotte {
+    flex: 1 1 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .famille {
+    font: 700 11px var(--titre);
+    letter-spacing: 3px;
+    color: #7fe8ff;
+    text-transform: uppercase;
+  }
+  .mesures-flotte {
+    flex: 1 1 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .vitesse {
+    display: flex;
+    justify-content: space-between;
+    font: 12px var(--mono);
+    color: #9db6d8;
+  }
+  .vitesse b {
+    font-weight: 400;
+    color: #e8f3ff;
+  }
+  .vehicules {
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  }
+  .vehicules :global(.fiche-vehicule) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    background: rgba(2, 6, 14, 0.8);
+    color: #c9dbef;
+    text-decoration: none;
+  }
+  .vehicules :global(.fiche-vehicule:hover) {
+    border-color: #43d1ff;
+    box-shadow: inset 0 0 0 1px #43d1ff;
+  }
+  .photo-v {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 112px;
+    overflow: hidden;
+    background: #02060e;
+  }
+  .photo-v img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .vehicules :global(.carcasse .photo-v img) {
+    filter: grayscale(0.85) brightness(0.6);
+  }
+  .ligne-v {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 10px;
+    padding: 6px 10px 0;
+    font: 12px var(--mono);
+    color: #7fe8ff;
+  }
+  .ligne-v b {
+    font: 700 16px var(--titre);
+    letter-spacing: 1px;
+    color: #e8f3ff;
+  }
+  .ligne-v.petite {
+    padding-bottom: 8px;
+    color: #c9dbef;
+  }
+  .ligne-v .bas,
+  .manque {
+    color: #ffb547;
+  }
+  .soute-flotte .contenu {
+    align-self: stretch;
+  }
+
+  /* --- La vue d'un véhicule --- */
+  .retour {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .retour :global(.jeton),
+  .retour .jeton {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    background: rgba(4, 10, 22, 0.8);
+    color: #e8f3ff;
+    font: 700 13px var(--titre);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .retour .mono {
+    font: 12px var(--mono);
+    letter-spacing: 0;
+    text-transform: none;
+    color: #9db6d8;
+  }
+  .retour .roule {
+    color: #43d1ff;
   }
   .onglets :global(.onglet) {
     flex: 1;

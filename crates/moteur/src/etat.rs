@@ -14,7 +14,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Mode, Outil};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 6;
+pub const VERSION_ETAT: u32 = 7;
 
 /// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
 pub const EPSILON: f64 = 1e-9;
@@ -73,9 +73,13 @@ pub const TUTO_DECHARGER: u8 = 40;
 pub const TUTO_RELANCER_PERIMETRE: u8 = 41;
 pub const TUTO_POSER_TOURELLES: u8 = 42;
 pub const TUTO_RAFFINER: u8 = 43;
+/// Les déchets (D552) : rebrancher le Recycleur, lui donner les scories, le passer en automatique.
+pub const TUTO_RELANCER_RECYCLEUR: u8 = 44;
+pub const TUTO_CHARGER_SCORIES: u8 = 45;
+pub const TUTO_RECYCLAGE_AUTO: u8 = 46;
 /// Fin de ce qui est écrit : le joueur joue librement avec ce qui est rebranché. Les autres
 /// bâtiments attendent la suite du scénario.
-pub const TUTO_LIBRE: u8 = 44;
+pub const TUTO_LIBRE: u8 = 47;
 pub const TUTO_FINI: u8 = 100;
 
 fn tuto_fini() -> u8 {
@@ -99,6 +103,11 @@ pub struct EtatBase {
     pub centrale: EtatCentrale,
     pub commandement: EtatCommandement,
     pub foreuse: EtatForeuse,
+    #[serde(default)]
+    pub raffinerie: EtatRaffinerie,
+    /// Le Recycleur (D552) : automatique ou non.
+    #[serde(default)]
+    pub recycleur: EtatRecycleur,
     pub fonderie: EtatRecette,
     pub faconneuse: EtatRecette,
     /// L'Entrepôt : quantité de chaque objet (kg si vrac, sinon unités).
@@ -118,9 +127,14 @@ pub struct EtatBase {
     /// Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
     #[serde(default = "tuto_fini")]
     pub tutoriel: u8,
-    /// Ventes parties par cargo : payées à l'arrivée du vaisseau (D529).
+    /// Ventes parties par cargo : payées à l'arrivée du vaisseau (D529). Les achats aussi
+    /// arrivent par cargo (D553).
     #[serde(default)]
     pub commandes: Vec<Commande>,
+    /// Contrats en cours avec les acheteurs (D554) : compagnie → fin (secondes).
+    #[serde(default)]
+    #[ts(type = "Record<string, number>")]
+    pub contrats: BTreeMap<String, i64>,
     /// La Métropole favorite : celle qui s'ouvre d'un clic (D539).
     #[serde(default = "ville_proche")]
     pub metropole: String,
@@ -136,7 +150,8 @@ pub struct EtatBase {
     pub degats_pct: f64,
 }
 
-/// Une vente en route : la compagnie envoie un cargo, qui paie en arrivant.
+/// Une vente en route : la compagnie envoie un cargo, qui paie en arrivant. Ou un achat (D553) : payé
+/// à la commande, la marchandise arrive avec le cargo.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Commande {
@@ -163,6 +178,9 @@ pub struct Commande {
     pub depart: i64,
     #[ts(type = "number")]
     pub arrivee: i64,
+    /// Vrai pour un achat (D553) : à l'arrivée, la marchandise est rangée à la base.
+    #[serde(default)]
+    pub achat: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -252,6 +270,46 @@ pub struct EtatForeuse {
     /// seule la prise en main le remplit (D533) ; en jeu libre le minerai va droit à l'Entrepôt.
     #[serde(default)]
     pub stock: f64,
+    /// La source de chaque ligne (D548) : « sous_sol » ou une roche dont la base a le gisement ; une
+    /// ligne absente puise dans le sous-sol.
+    #[serde(default)]
+    pub sources: Vec<String>,
+    /// Les gisements que la base possède (D549) : des roches. Une flotte les prospecte sur la carte (D555).
+    #[serde(default)]
+    pub gisements: Vec<String>,
+}
+
+/// Les lignes de la Raffinerie (D549) : la roche que traite chacune (aucune : à l'arrêt). Une ligne
+/// absente : la première traite le minerai brut chargé, les autres sont à l'arrêt.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EtatRaffinerie {
+    pub lignes: Vec<Option<String>>,
+}
+
+impl EtatRaffinerie {
+    /// Ce que traite la ligne `i`.
+    pub fn entree<'a>(&'a self, i: usize, minerai_brut: &'a str) -> Option<&'a str> {
+        match self.lignes.get(i) {
+            Some(choix) => choix.as_deref(),
+            None if i == 0 => Some(minerai_brut),
+            None => None,
+        }
+    }
+}
+
+/// Le Recycleur (D552). En automatique, il se sert lui-même dans les scories de l'Entrepôt, une fois
+/// broyées celles qu'on lui a données. Les bases d'avant D552 l'étaient (c'était son seul mode).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EtatRecycleur {
+    pub auto: bool,
+}
+
+impl Default for EtatRecycleur {
+    fn default() -> Self {
+        EtatRecycleur { auto: true }
+    }
 }
 
 /// La recette choisie d'une machine (aucune = à l'arrêt).
@@ -312,7 +370,11 @@ impl EtatBase {
             foreuse: EtatForeuse {
                 robots: d.depart.robots.clone(),
                 stock: 0.0,
+                sources: Vec::new(),
+                gisements: Vec::new(),
             },
+            raffinerie: EtatRaffinerie::default(),
+            recycleur: EtatRecycleur::default(),
             fonderie: EtatRecette::default(),
             faconneuse: EtatRecette::default(),
             entrepot: d.depart.entrepot.clone(),
@@ -322,6 +384,7 @@ impl EtatBase {
             tourelles: Vec::new(),
             tutoriel: TUTO_FINI,
             commandes: Vec::new(),
+            contrats: BTreeMap::new(),
             metropole: d.ville_proche().id.clone(),
             mission: None,
             missions_faites: Vec::new(),
@@ -349,6 +412,8 @@ impl EtatBase {
         base.metropole = d.ville_eloignee().id.clone();
         base.centrale.charge_pct = a.charge_pct;
         base.tutoriel = TUTO_TRANSFERER_IA;
+        // Le Recycleur se règle pendant la prise en main (D552).
+        base.recycleur.auto = false;
         base
     }
 
@@ -385,6 +450,11 @@ impl EtatBase {
         }
         if self.version < 6 {
             self.equiper_d546(donnees());
+        }
+        if self.version < 7 && self.tutoriel < TUTO_LIBRE {
+            // D552 : le chapitre des déchets prend la place de l'ancien jeu libre (44) ; le Recycleur
+            // y est réglé par le joueur.
+            self.recycleur.auto = false;
         }
         self.version = VERSION_ETAT;
     }
@@ -452,6 +522,7 @@ impl EtatBase {
             IdBatiment::Spatioport => TUTO_ACTIVER_SPATIOPORT,
             IdBatiment::Perimetre => TUTO_RELANCER_PERIMETRE,
             IdBatiment::Raffinerie => TUTO_RAFFINER,
+            IdBatiment::Recycleur => TUTO_RELANCER_RECYCLEUR,
             _ => TUTO_FINI,
         };
         self.tutoriel >= depuis
@@ -469,7 +540,7 @@ impl EtatBase {
         {
             // Tous les robots sont à la Foreuse : c'est le moment où Repair arrive. Pendant ce
             // temps les robots ont rempli le stockage de la Foreuse : de quoi faire une deuxième vente.
-            self.livrer_scriptes();
+            self.livrer_scriptes(d);
             self.foreuse.stock = d.depart.arrivee.revente_minerai;
             self.tutoriel = TUTO_VIDER_FOREUSE;
         }
@@ -490,7 +561,7 @@ impl EtatBase {
         }
         if self.tutoriel == TUTO_RETAPER && self.batiments.values().any(|b| b.niveau >= 1) {
             // Le cargo de la deuxième vente est passé entre-temps.
-            self.livrer_scriptes();
+            self.livrer_scriptes(d);
             self.tutoriel = TUTO_REGLER_CHARGE;
         }
         // Les robots passent de l'équipe de maintenance à la Foreuse (D544).
@@ -526,35 +597,72 @@ impl EtatBase {
         self.degats_pct = (self.degats_pct - points).max(0.0);
     }
 
-    fn recevoir(&mut self, commande: Commande) {
+    fn recevoir(&mut self, d: &Donnees, commande: Commande) {
         self.tx += commande.net_tx;
-        if commande.compagnie == "repair" {
+        if commande.achat {
+            self.ranger(d, &commande.objet, commande.quantite);
+        } else if commande.compagnie == "repair" {
             self.reparer(commande.quantite);
         }
     }
 
-    /// Fait arriver les vaisseaux dont l'heure est passée : un cargo paie, Repair répare.
-    pub fn livrer(&mut self, maintenant: i64) {
+    /// Fait arriver les vaisseaux dont l'heure est passée : un cargo paie ou livre, Repair répare.
+    pub fn livrer(&mut self, d: &Donnees, maintenant: i64) {
         let (arrivees, en_route): (Vec<Commande>, Vec<Commande>) =
             std::mem::take(&mut self.commandes)
                 .into_iter()
                 .partition(|c| !c.scripte && c.arrivee <= maintenant);
         self.commandes = en_route;
         for commande in arrivees {
-            self.recevoir(commande);
+            self.recevoir(d, commande);
         }
     }
 
     /// Fait arriver les vaisseaux de la prise en main, au moment voulu par le scénario.
-    pub fn livrer_scriptes(&mut self) {
+    pub fn livrer_scriptes(&mut self, d: &Donnees) {
         let (arrivees, en_route): (Vec<Commande>, Vec<Commande>) =
             std::mem::take(&mut self.commandes)
                 .into_iter()
                 .partition(|c| c.scripte);
         self.commandes = en_route;
         for commande in arrivees {
-            self.recevoir(commande);
+            self.recevoir(d, commande);
         }
+    }
+
+    /// Range ce qui arrive à la base : un combustible va d'abord dans la Centrale, tant qu'elle a de
+    /// la place ; le reste à l'Entrepôt.
+    pub fn ranger(&mut self, d: &Donnees, objet: &str, quantite: f64) {
+        let mut reste = quantite;
+        if let Some(combustible) = Combustible::TOUS.into_iter().find(|c| c.nom() == objet) {
+            let capacite = d
+                .centrale
+                .capacite_stock_kg(self.niveau(IdBatiment::Centrale));
+            let verse = (capacite - self.centrale.stock_total_kg()).clamp(0.0, reste);
+            if verse > 0.0 {
+                *self.centrale.stock.entry(combustible).or_insert(0.0) += verse;
+                reste -= verse;
+            }
+        }
+        if reste > EPSILON {
+            self.ajouter(objet, reste);
+        }
+    }
+
+    /// Poids des achats en route vers la base (D553), en kg.
+    pub fn poids_attendu_kg(&self, d: &Donnees) -> f64 {
+        self.commandes
+            .iter()
+            .filter(|c| c.achat)
+            .map(|c| c.quantite * d.poids_kg(&c.objet))
+            .sum()
+    }
+
+    /// Vrai si un contrat avec cette compagnie court encore (D554).
+    pub fn contrat_actif(&self, compagnie: &str, maintenant: i64) -> bool {
+        self.contrats
+            .get(compagnie)
+            .is_some_and(|&fin| fin > maintenant)
     }
 
     /// Fait arriver les flottes dont le trajet est fini.

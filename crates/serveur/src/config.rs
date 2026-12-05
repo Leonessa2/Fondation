@@ -48,6 +48,9 @@ pub struct Config {
     pub mail_expediteur_nom: String,
     /// Code d'invitation demandé à l'inscription (`CODE_INVITATION`). Absent : inscription libre.
     pub code_invitation: Option<String>,
+    /// Les comptes (adresses mail, séparées par des virgules) qui peuvent régler la vitesse du temps
+    /// de leur base (`COMPTES_TEMPS`, D556). Ignorée en prod.
+    pub comptes_temps: Vec<String>,
 }
 
 /// Version du programme, gravée à la construction de l'image (`FONDATION_VERSION`).
@@ -100,6 +103,15 @@ impl Config {
                 return Err("en prod, PUBLIC_URL doit être en https://".into());
             }
         }
+        // D556 : la vitesse du temps est un outil d'essai ; en prod, personne n'y a droit.
+        let comptes_temps = match variable("COMPTES_TEMPS") {
+            Some(liste) if environnement != Environnement::Prod => liste
+                .split(',')
+                .map(|adresse| adresse.trim().to_lowercase())
+                .filter(|adresse| !adresse.is_empty())
+                .collect(),
+            _ => Vec::new(),
+        };
         let mail_expediteur = variable("MAIL_EXPEDITEUR");
         if brevo_cle.is_some() && mail_expediteur.is_none() {
             return Err("MAIL_EXPEDITEUR est obligatoire quand BREVO_API_KEY est posée".into());
@@ -115,6 +127,7 @@ impl Config {
             mail_expediteur_nom: variable("MAIL_EXPEDITEUR_NOM")
                 .unwrap_or_else(|| "Fondation".into()),
             code_invitation: variable("CODE_INVITATION"),
+            comptes_temps,
         })
     }
 
@@ -135,6 +148,7 @@ impl Config {
             mail_expediteur: "fondation@localhost".into(),
             mail_expediteur_nom: "Fondation".into(),
             code_invitation: None,
+            comptes_temps: Vec::new(),
         }
     }
 }

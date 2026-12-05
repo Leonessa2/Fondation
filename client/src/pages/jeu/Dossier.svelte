@@ -4,6 +4,7 @@
   // affectations viendront avec leurs règles.
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
+  import { avatarDe } from '../../lib/avatar';
   import { jeu } from '../../lib/base.svelte';
   import { CHEMIN_RESUME } from '../../lib/ecrans';
   import { nombre, remplir } from '../../lib/format';
@@ -110,7 +111,8 @@
         <span><i>{t.titre}</i><i class="court">{t.titre_court}</i> · {planete} · {t.confidentiel}</span>
         {#if classement}<span>{remplir(t.matricule, { n: String(classement.matricule).padStart(4, '0') })}</span>{/if}
       </p>
-      <div class="portrait" aria-hidden="true">{moi.pseudo.slice(0, 1).toUpperCase()}</div>
+      <!-- Le même portrait que l'avatar du haut de l'écran (D550). -->
+      <div class="portrait"><img src={avatarDe(moi.pseudo)} alt="" /></div>
       <div class="nom">
         <h1>{moi.pseudo}</h1>
         <span class="ligue">{t.sans_ligue}</span>
@@ -278,8 +280,13 @@
     background:
       repeating-linear-gradient(0deg, rgba(120, 190, 255, 0.05) 0 1px, transparent 1px 4px),
       radial-gradient(circle at 50% 35%, #12314d, #050c19);
-    color: #9fdcff;
-    font: 700 84px/1 var(--titre);
+    overflow: hidden;
+  }
+  .portrait img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(0.85);
   }
   .nom {
     grid-area: nom;

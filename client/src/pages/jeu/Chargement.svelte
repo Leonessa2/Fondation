@@ -11,6 +11,7 @@
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import Lot from './Lot.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
@@ -31,8 +32,6 @@
         (vue.etat.entrepot[o.id] ?? 0) >= 1 - 1e-9,
     ),
   );
-  /** Les quantités choisies par le joueur (par défaut : tout ce qui tient). */
-  let choix = $state<Record<string, number>>({});
   function possible(objet: string, poidsUnite: number): number {
     return Math.max(0, Math.min(enStock(objet), Math.floor(place / poidsUnite + 1e-6)));
   }
@@ -71,32 +70,26 @@
         <ul>
           {#each objets as o (o.id)}
             {@const max = possible(o.id, o.poids_kg)}
-            {@const combien = Math.max(1, Math.min(max, choix[o.id] ?? max))}
             <li>
               {@render vignette(o.id, o.categorie)}
               <span class="quoi">
                 <b>{nomObjet(o.id)}</b>
                 <span class="mono">{quantiteCourte(o.id, enStock(o.id))}{o.vrac ? '' : ` · ${poids(o.poids_kg)}`}</span>
-                {#if max > 1}
-                  <input
-                    type="range"
-                    min="1"
-                    {max}
-                    value={combien}
-                    aria-label={t.quantite}
-                    oninput={(e) => (choix[o.id] = e.currentTarget.valueAsNumber)}
-                  />
-                {/if}
               </span>
-              <button
-                class="btn sm"
-                class:plein={etape === TUTO.CHARGER_PIECES}
-                class:clignote={etape === TUTO.CHARGER_PIECES && pret() && o.id === objets[0].id}
-                disabled={jeu.occupe || max < 1}
-                onclick={() => charger(o.id, combien)}
-              >
-                {t.charger}{max > 1 ? ` ${quantiteCourte(o.id, combien)}` : ''}
-              </button>
+              <!-- Le même réglage que pour ranger dans l'Entrepôt : − n +, et Tout (D550). -->
+              <div class="regler">
+              {#key o.id + choisie.numero}
+                <Lot
+                  {max}
+                  classe={etape === TUTO.CHARGER_PIECES ? 'sm plein' : 'sm'}
+                  libelle={t.charger}
+                  pas={o.vrac ? 100 : 1}
+                  format={(n) => quantiteCourte(o.id, n)}
+                  clignote={etape === TUTO.CHARGER_PIECES && pret() && o.id === objets[0].id}
+                  onvalide={(n) => charger(o.id, n)}
+                />
+              {/key}
+              </div>
             </li>
           {:else}
             <li class="note">{t.rien}</li>
@@ -170,8 +163,9 @@
   }
   li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 8px 10px;
     min-height: 56px;
     padding: 4px 8px 4px 4px;
     border: 1px solid rgba(120, 190, 255, 0.16);
@@ -183,8 +177,8 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: 62px;
-    height: 46px;
+    width: var(--vignette);
+    height: var(--vignette);
     overflow: hidden;
     background: rgba(2, 6, 14, 0.8);
   }
@@ -193,15 +187,16 @@
     height: 100%;
     object-fit: cover;
   }
+  .regler {
+    flex: 1 1 100%;
+    padding-left: calc(var(--vignette) + 10px);
+  }
   .quoi {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
     font-size: 14px;
-  }
-  .quoi input {
-    width: 100%;
   }
   .mono {
     font: 12px var(--mono);
