@@ -444,6 +444,17 @@ impl Flotte {
     }
 
     /// Vrai si tous ses vaisseaux volent, ou tiennent dans les soutes de ceux qui volent.
+    /// Elle passe par les airs, en ligne droite (D637) : une flotte qui vole, ou dont tous les
+    /// véhicules survolent la carte comme des drones.
+    pub fn survole(&self, d: &Donnees) -> bool {
+        let drones = !self.vaisseaux.is_empty()
+            && self
+                .vaisseaux
+                .iter()
+                .all(|v| d.flottes.vaisseau(&v.modele).is_some_and(|f| f.survol));
+        drones || self.vole(d)
+    }
+
     pub fn vole(&self, d: &Donnees) -> bool {
         let air = self.vaisseaux.iter().any(|v| {
             d.flottes
@@ -575,12 +586,19 @@ pub fn preparer(
     } else {
         Vec::new()
     };
-    let mut obstacles = crate::dangers::obstacles(d, &actifs);
+    let air = flotte.survole(d);
+    let mut obstacles = crate::dangers::obstacles(d, &actifs, air);
     obstacles.extend(etat.horde.map(|h| (h, d.flottes.regles.rayon_horde_u)));
-    // La carte du départ : sa saison (D632) et sa marée (D633), sauf pendant la prise en main.
-    let mut terrain = crate::marees::Terrain::a(maintenant);
-    terrain.maree &= etat.tutoriel >= TUTO_LIBRE;
-    let points = trajets::chercher_autour(flotte.position_a(maintenant), but, &obstacles, terrain)?;
+    let depart = flotte.position_a(maintenant);
+    let points = if air {
+        // Par les airs, tout droit (D637) : l'eau, le relief, la saison et la marée ne gênent pas.
+        trajets::voler(depart, but, &obstacles)
+    } else {
+        // La carte du départ : sa saison (D632) et sa marée (D633), sauf pendant la prise en main.
+        let mut terrain = crate::marees::Terrain::a(maintenant);
+        terrain.maree &= etat.tutoriel >= TUTO_LIBRE;
+        trajets::chercher_autour(depart, but, &obstacles, terrain)?
+    };
     // L'équipage (D609) : avec un navigateur, toute la flotte roule plus vite tant qu'il tient.
     let r = &d.flottes.equipage;
     let mut equipe = crate::equipage::equipe_au_depart(d, etat, numero, maintenant);
@@ -603,7 +621,7 @@ pub fn preparer(
         }
         None => longueur / normale,
     };
-    let traverses = crate::dangers::traverser(d, &actifs, &points, normale, flotte.vole(d));
+    let traverses = crate::dangers::traverser(d, &actifs, &points, normale, air);
     let retard: i64 = traverses.iter().map(|t| t.retard_s).sum();
     let arrivee = maintenant + (duree.ceil() as i64).max(1) + retard;
     for e in &mut equipe {

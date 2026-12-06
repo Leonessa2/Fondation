@@ -36,6 +36,18 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         let debut = crate::saisons::fin_saison(maintenant) - crate::saisons::SEMAINE_S;
         crate::journal::noter(etat, debut, crate::journal::Evenement::Saison { saison });
     }
+    // Les événements publics (D636) : le Canal Radio annonce ceux qui ont commencé et durent encore.
+    if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
+        for b in crate::evenements::actifs(d, maintenant) {
+            if b.debut > depuis && b.id.ends_with("-0") {
+                let note = crate::journal::Evenement::Annonce {
+                    sorte: b.sorte,
+                    point: b.centre,
+                };
+                crate::journal::noter(etat, b.debut, note);
+            }
+        }
+    }
     // La marée change (D633) : le Canal Radio annonce la dernière, pas toutes celles d'une longue absence.
     if maintenant > depuis
         && etat.tutoriel >= crate::etat::TUTO_LIBRE

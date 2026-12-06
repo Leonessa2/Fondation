@@ -98,6 +98,18 @@ export function lire(vue: VueBase, m: Message): Ligne {
         libelle: tj.carte,
       });
     }
+    case 'survivants':
+      // Des survivants ramenés dans une Métropole (D636).
+      return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_survivants, { n: q.nombre, prime: q.prime_tx }));
+    case 'annonce': {
+      // Un événement public (D636), annoncé par NNN avec ses coordonnées.
+      const radio: Record<string, string> = textes.jeu.planete.radio_butins;
+      const texte = remplir(radio[q.sorte] ?? radio.crash, { position: coordonnees(q.point, 2) });
+      return ligne(tj.saison, q.sorte === 'attaque' ? 'alerte' : 'info', texte, {
+        chemin: cheminVue('planete', { genre: 'base' }),
+        libelle: tj.carte,
+      });
+    }
     case 'maree':
       // La mer monte ou descend sur Teide (D633).
       return ligne(tj.saison, 'info', q.haute ? textes.jeu.planete.radio_maree_haute : textes.jeu.planete.radio_maree_basse, {

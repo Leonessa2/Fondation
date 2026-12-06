@@ -120,6 +120,16 @@ pub fn contenu_adapte(d: &Donnees, sorte: &SorteInteret, niveau: u32) -> BTreeMa
         .collect()
 }
 
+/// Vrai si `p` est à plus de `marge` unités de tout le chemin.
+fn loin_du_chemin(chemin: &trajets::Chemin, p: crate::donnees::Point, marge: f64) -> bool {
+    let longueur = trajets::longueur(chemin);
+    let pas = (longueur / 4.0).ceil().max(1.0) as u32;
+    (0..=pas).all(|i| {
+        let le_long = longueur * f64::from(i) / f64::from(pas);
+        trajets::distance(trajets::point_a(chemin, le_long), p) > marge
+    })
+}
+
 /// Les points de contrôle franchis entre `avant` et `apres` unités de chemin (flotte `flotte`) : à chacun, un tirage
 /// (toujours le même pour un même trajet) décide si l'équipier repère quelque chose. Chaque trouvaille lui
 /// coûte de la forme (D631) : il s'arrête quand il n'en a plus. Rend le nombre de trouvailles.
@@ -155,7 +165,8 @@ pub fn reperer(
         let le_long = k as f64 * r.pas_u;
         let repere = (trajet.instant_a(le_long).ceil() as i64).min(t);
         // D633 : autour d'elle, dans son rayon de détection (de 40 à 100 % du rayon), jamais sur
-        // elle ; sur l'eau ou la roche, on essaie six directions, sinon rien n'est trouvé.
+        // elle ni sur le reste de son chemin (un drone file tout droit, D637) ; sur l'eau ou la
+        // roche, on essaie six directions, sinon rien n'est trouvé.
         let ici = trajets::point_a(&trajet.points, le_long);
         let rayon = d.flottes.equipage.rayon_cartographie_u;
         let loin = rayon * (0.4 + tirage(trajet.depart, &graine, 3 * k + 2) / 166.0);
@@ -166,7 +177,10 @@ pub fn reperer(
                 let a = angle + f64::from(i) * std::f64::consts::TAU / 6.0;
                 trajets::ramener([ici[0] + loin * a.cos(), ici[1] + loin * a.sin()])
             })
-            .find(|p| trajets::praticable(*p, terrain))
+            .find(|p| {
+                trajets::praticable(*p, terrain)
+                    && loin_du_chemin(&trajet.points, *p, d.flottes.regles.portee_u + 2.0)
+            })
         else {
             continue;
         };

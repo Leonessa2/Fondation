@@ -56,10 +56,15 @@ import dessinRavitailleur from '../images/nef_ravitailleur.webp';
 import dessinLogistique from '../images/nef_logistique.webp';
 // La tête de la horde sauvage, fournie par Jonathan (D720).
 import hordeTete from '../images/horde_tete.webp';
+// Fournies par Jonathan (D635) : la station de sa base, la planche de vol de la flotte F1 (16 directions,
+// la ligne du bas est l'ombre) et les cristaux des ressources (6 sortes × 3 tailles).
+import station from '../images/carte/base_station.png';
+import f1Vol from '../images/carte/f1_vol.png';
+import cristaux from '../images/carte/cristaux.webp';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { Piece } from '../types/Piece';
 
-export const IMAGES = { fond, base, metropole, capitale, soute: vehSoute, hordeTete };
+export const IMAGES = { fond, base, metropole, capitale, soute: vehSoute, hordeTete, station, f1Vol, cristaux };
 
 /** Bannière d'un bâtiment (vue Composant). Sans bannière : son pictogramme en grand. */
 export const BANNIERES: Partial<Record<IdBatiment, string>> = {

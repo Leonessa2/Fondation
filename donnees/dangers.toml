@@ -16,6 +16,7 @@ degats_max_pct = 90.0
 
 # Effets possibles, tous facultatifs :
 # - infranchissable : la route le contourne (comme une horde) ;
+# - infranchissable_air : ce qui vole le contourne aussi (D637) ;
 # - vitesse_sol_pct / vitesse_air_pct : la vitesse perdue dedans (flotte au sol / flotte qui vole) ;
 # - degats_sol_pct / degats_air_pct : l'état perdu par chaque véhicule qui le traverse ;
 # - cache : ce qui est dedans n'est pas visible sur la carte (sauf ta base, tes flottes, la horde) ;
@@ -41,6 +42,7 @@ duree_s = 18000
 poids = 4.0
 saisons = { ete = 2.0, automne = 1.5, hiver = 0.3 }
 infranchissable = true
+infranchissable_air = true
 
 [[sorte]]
 id = "nuage_magnetique"

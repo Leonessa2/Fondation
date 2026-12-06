@@ -25,6 +25,7 @@ const FLOTTES_TOML: &str = include_str!("../../../donnees/flottes.toml");
 const ROCHES_TOML: &str = include_str!("../../../donnees/roches.toml");
 const LIGUES_TOML: &str = include_str!("../../../donnees/ligues.toml");
 const DANGERS_TOML: &str = include_str!("../../../donnees/dangers.toml");
+const EVENEMENTS_TOML: &str = include_str!("../../../donnees/evenements.toml");
 
 // ---------------------------------------------------------------------------------------
 // Bâtiments
@@ -1030,6 +1031,10 @@ pub struct ReglesFlottes {
 pub struct FicheVaisseau {
     pub id: String,
     pub domaine: Domaine,
+    /// Il se déplace comme un drone (D637) : en ligne droite, par-dessus l'eau et le relief, sans
+    /// compter pour autant comme un vaisseau (pas de saut, pas de combat aérien).
+    #[serde(default)]
+    pub survol: bool,
     pub soute_kg: f64,
     pub blindage: f64,
     /// Véhicules terrestres embarqués par un transporteur aérien.
@@ -1115,6 +1120,8 @@ pub struct Donnees {
     pub roches: FichierRoches,
     pub ligues: FichierLigues,
     pub dangers: crate::dangers::FichierDangers,
+    /// Les événements publics de la planète (D636).
+    pub evenements: crate::evenements::FichierEvenements,
 }
 
 /// Les ligues (D24, D584, `donnees/ligues.toml`).
@@ -1358,6 +1365,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         roches: toml::from_str(ROCHES_TOML)?,
         ligues: toml::from_str(LIGUES_TOML)?,
         dangers: toml::from_str(DANGERS_TOML)?,
+        evenements: toml::from_str(EVENEMENTS_TOML)?,
     })
 }
 

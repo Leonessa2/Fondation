@@ -8,6 +8,7 @@ import type { DemandeConnexion } from '../types/DemandeConnexion';
 import type { DemandeEmail } from '../types/DemandeEmail';
 import type { DemandeInscription } from '../types/DemandeInscription';
 import type { DemandeInteret } from '../types/DemandeInteret';
+import type { DemandeButin } from '../types/DemandeButin';
 import type { DemandeJeton } from '../types/DemandeJeton';
 import type { DemandeNouveauMotDePasse } from '../types/DemandeNouveauMotDePasse';
 import type { DemandeVitesse } from '../types/DemandeVitesse';
@@ -85,4 +86,5 @@ export const api = {
   voisins: () => appel<Voisins>('GET', '/voisins'),
   /** Récupérer un point d'intérêt qu'un autre colon a repéré, devenu public (D631). */
   recupererInteret: (demande: DemandeInteret) => appel<ReponseBase>('POST', '/interet/recuperer', demande),
+  recupererButin: (demande: DemandeButin) => appel<ReponseBase>('POST', '/butin/recuperer', demande),
 };

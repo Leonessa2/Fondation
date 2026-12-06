@@ -425,6 +425,14 @@ categorie = "personnel"
 vrac = false
 poids_kg = 80.0
 
+# Des survivants recueillis en détresse (D636) : ils voyagent en soute jusqu'à une Métropole, jamais à
+# l'Entrepôt.
+[[objet]]
+id = "survivant"
+categorie = "personnel"
+vrac = false
+poids_kg = 80.0
+
 # Les vaisseaux (categorie "vaisseau") sont actifs au hangar du Spatioport, inactifs à l'Entrepôt (D537).
 [[objet]]
 id = "buggy"

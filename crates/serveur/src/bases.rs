@@ -120,6 +120,8 @@ pub struct Voisins {
     pub voisins: Vec<Voisin>,
     /// Les points d'intérêt des autres colons de la planète, devenus publics (D631).
     pub interets: Vec<InteretPublic>,
+    /// Les butins des événements publics déjà ramassés sur la planète (D636).
+    pub butins_pris: Vec<String>,
 }
 
 /// Un point d'intérêt repéré par un autre colon, que tout le monde voit maintenant (D631).
@@ -139,6 +141,14 @@ pub struct InteretPublic {
 pub struct DemandeInteret {
     pub base: String,
     pub numero: u32,
+    pub flotte: u32,
+}
+
+/// Ramasser un butin d'un événement public (D636).
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeButin {
+    pub id: String,
     pub flotte: u32,
 }
 
@@ -504,7 +514,95 @@ pub async fn voisins(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
             });
         }
     }
-    Ok(Json(Voisins { voisins, interets }))
+    let butins_pris: Vec<String> = sqlx::query_scalar(
+        "select id from butins_pris          where planete = coalesce((select planete from bases where compte_id = $1), 'teide')            and pris_le > now() - interval '1 day'",
+    )
+    .bind(connecte.compte_id)
+    .fetch_all(&etat.base)
+    .await?;
+    Ok(Json(Voisins {
+        voisins,
+        interets,
+        butins_pris,
+    }))
+}
+
+/// `POST /api/butin/recuperer` — ramasser avec sa flotte le butin d'un événement public (D636) : le
+/// premier arrivé l'emporte (une ligne dans `butins_pris`, dans la même transaction que la base).
+pub async fn recuperer_butin(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeButin>,
+) -> Resultat<Json<ReponseBase>> {
+    let cle = format!("action:{}", connecte.compte_id);
+    if !etat.limites.autoriser(&cle, 240, Duration::from_secs(60)) {
+        return Err(ErreurApi::TropDeDemandes);
+    }
+    let mut transaction = etat.base.begin().await?;
+    let (id, nom, planete, texte, decalage_s, vitesse, vitesse_depuis): (
+        Uuid,
+        String,
+        String,
+        String,
+        i64,
+        i16,
+        i64,
+    ) = sqlx::query_as(
+        "select id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis          from bases where compte_id = $1 for update",
+    )
+    .bind(connecte.compte_id)
+    .fetch_optional(&mut *transaction)
+    .await?
+    .ok_or(ErreurApi::Introuvable)?;
+    let d = moteur::donnees::donnees();
+    let horloge = Horloge {
+        decalage_s,
+        vitesse,
+        vitesse_depuis,
+    };
+    let instant = horloge.heure(maintenant_ms());
+    let perdu = || ErreurApi::Regle(actions::Refus::InteretPerdu.code());
+    let butin = moteur::evenements::actifs(d, instant)
+        .into_iter()
+        .find(|b| b.id == demande.id)
+        .ok_or_else(perdu)?;
+    let mut base = lire_etat(&texte)?;
+    moteur::temps::avancer_avec(d, &mut base, instant);
+    if base.tutoriel < moteur::etat::TUTO_LIBRE {
+        return Err(ErreurApi::Regle(actions::Refus::DemandeInvalide.code()));
+    }
+    let flotte = usize::try_from(demande.flotte).map_err(|_| ErreurApi::Invalide("flotte"))?;
+    moteur::evenements::ramasser(d, &mut base, flotte, &butin)
+        .map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    let pris = sqlx::query(
+        "insert into butins_pris (planete, id, base_id) values ($1, $2, $3)          on conflict do nothing",
+    )
+    .bind(&planete)
+    .bind(&butin.id)
+    .bind(id)
+    .execute(&mut *transaction)
+    .await?;
+    if pris.rows_affected() == 0 {
+        return Err(perdu());
+    }
+    sqlx::query("delete from butins_pris where pris_le < now() - interval '2 days'")
+        .execute(&mut *transaction)
+        .await?;
+    sqlx::query("update bases set etat = $2::jsonb, points = $3, modifie_le = now() where id = $1")
+        .bind(id)
+        .bind(ecrire_etat(&base)?)
+        .bind(moteur::vue::points(&base))
+        .execute(&mut *transaction)
+        .await?;
+    transaction.commit().await?;
+    Ok(Json(ReponseBase {
+        nom,
+        planete,
+        etat: base,
+        maintenant: instant,
+        vitesse: horloge.vitesse(),
+        temps_reglable: temps_reglable(&etat, &connecte),
+    }))
 }
 
 /// Vrai si une base a des points d'intérêt, ou un équipier qui cartographie en route (D631).

@@ -111,6 +111,8 @@ pub struct VueBase {
     pub base: crate::donnees::Point,
     /// Les dangers de la carte à cet instant (D615) ; aucun pendant la prise en main.
     pub dangers: Vec<crate::dangers::Danger>,
+    /// Les butins des événements publics (D636), même ceux déjà pris (le serveur dit lesquels).
+    pub butins: Vec<crate::evenements::Butin>,
     /// La saison de la planète (D632), et l'instant où commence la suivante.
     pub saison: crate::saisons::Saison,
     #[ts(type = "number")]
@@ -232,10 +234,13 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
 
     let cours = cours_du_jour(d, &etat, maintenant);
     let base = etat.position(d);
-    let dangers = if etat.tutoriel >= crate::etat::TUTO_LIBRE {
-        crate::dangers::actifs(d, maintenant)
+    let (dangers, butins) = if etat.tutoriel >= crate::etat::TUTO_LIBRE {
+        (
+            crate::dangers::actifs(d, maintenant),
+            crate::evenements::actifs(d, maintenant),
+        )
     } else {
-        Vec::new()
+        (Vec::new(), Vec::new())
     };
     VueBase {
         maintenant,
@@ -247,6 +252,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         cours,
         base,
         dangers,
+        butins,
         saison: crate::saisons::saison(maintenant),
         fin_saison: crate::saisons::fin_saison(maintenant),
         maree: crate::marees::haute(maintenant),

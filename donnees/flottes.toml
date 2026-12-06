@@ -189,6 +189,8 @@ tour = { gru = 1.1, beh = 1.2 }
 [[vaisseau]]
 id = "buggy"
 domaine = "terre"
+# Dessiné en drone sur la carte par Jonathan, il se déplace comme un drone (D637). PROVISOIRE (Q-K51).
+survol = true
 soute_kg = 500.0
 blindage = 50.0
 transporte = 0

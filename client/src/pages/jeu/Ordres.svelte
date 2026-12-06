@@ -1,7 +1,7 @@
 <script lang="ts">
   // Ce qu'une flotte arrêtée peut faire là où elle est : charger, livrer, décharger (D544), prospecter
   // un gisement (D555). Les mêmes boutons sur la carte et sur la page de la flotte.
-  import { agir, jeu, nomObjet, publics, recupererPublic } from '../../lib/base.svelte';
+  import { agir, jeu, nomObjet, publics, recupererButin, recupererPublic } from '../../lib/base.svelte';
   import { estA } from '../../lib/flottes';
   import { remplir } from '../../lib/format';
   import { pret, TUTO } from '../../lib/visio.svelte';
@@ -13,6 +13,7 @@
 
   const t = textes.jeu.flotte;
   const interets: Record<string, string> = textes.jeu.planete.interets;
+  const butins: Record<string, string> = textes.jeu.planete.butins;
   const annonces: Record<string, { titre: string }> = textes.jeu.missions;
   const missions = jeu.catalogue!.missions.mission;
   const etape = $derived(vue.etat.tutoriel);
@@ -41,12 +42,23 @@
         etape: TUTO.LIVRER,
       });
     }
-    if (Object.keys(flotte.soute).length > 0 && estA(flotte, vue.base)) {
+    // Les survivants (D636) restent à bord à la base : on les dépose dans une Métropole.
+    if (Object.keys(flotte.soute).some((o) => o !== 'survivant') && estA(flotte, vue.base)) {
       liste.push({
         action: { type: 'decharger', flotte: numero },
         libelle: t.decharger,
         succes: t.decharge,
         etape: TUTO.DECHARGER,
+      });
+    }
+    const survivants = flotte.soute.survivant ?? 0;
+    if (survivants > 0 && Object.values(jeu.catalogue!.carte.villes).some((lieu) => estA(flotte, lieu))) {
+      const prime = survivants * jeu.catalogue!.evenements.regles.prime_survivant_tx;
+      liste.push({
+        action: { type: 'deposer_survivants', flotte: numero },
+        libelle: remplir(t.deposer_survivants, { n: survivants, prime }),
+        succes: remplir(t.survivants_deposes, { n: survivants, prime }),
+        etape: TUTO.LIBRE,
       });
     }
     const gisement = jeu.catalogue!.carte.gisement.find((g) => estA(flotte, g.point));
@@ -75,6 +87,18 @@
         faire: () =>
           recupererPublic({ base: p.base, numero: p.point.numero, flotte: numero }, remplir(t.recupere_interet, { nom })),
         libelle: remplir(t.recuperer_public, { nom: p.repere_par }),
+        etape: TUTO.LIBRE,
+      });
+    }
+    // Le butin d'un événement public (D636) : le premier arrivé le prend.
+    for (const b of (vue.butins ?? []).filter((b) => !publics.pris.includes(b.id) && estA(flotte, b.point))) {
+      const nom = butins[b.sorte] ?? b.sorte;
+      const prime = jeu.catalogue!.evenements.sorte.find((s) => s.id === b.sorte)?.prime_tx ?? 0;
+      const nid = b.sorte === 'nid';
+      liste.push({
+        faire: () =>
+          recupererButin({ id: b.id, flotte: numero }, nid ? remplir(t.nid_detruit, { prime }) : remplir(t.recupere_interet, { nom })),
+        libelle: nid ? remplir(t.detruire_nid, { prime }) : t.ramasser_butin,
         etape: TUTO.LIBRE,
       });
     }

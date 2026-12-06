@@ -84,6 +84,46 @@ pub fn praticable(p: Point, terrain: Terrain) -> bool {
     grille(terrain)[numero(x, y)] > 0
 }
 
+/// Les terres d'un seul tenant sur cette carte : chaque case praticable porte le numéro de son
+/// morceau (de proche en proche, sans diagonale), 0 pour l'eau et la roche. Calculé une fois.
+fn morceaux(terrain: Terrain) -> &'static Vec<u32> {
+    static MORCEAUX: [OnceLock<Vec<u32>>; 8] = [const { OnceLock::new() }; 8];
+    MORCEAUX[terrain.rang()].get_or_init(|| {
+        let grille = grille(terrain);
+        let mut numeros = vec![0u32; grille.len()];
+        let mut suivant = 0;
+        let mut pile = Vec::new();
+        for depart in 0..grille.len() {
+            if grille[depart] == 0 || numeros[depart] != 0 {
+                continue;
+            }
+            suivant += 1;
+            numeros[depart] = suivant;
+            pile.push(depart);
+            while let Some(i) = pile.pop() {
+                let (x, y) = ((i as i32) % LARGEUR, (i as i32) / LARGEUR);
+                for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                    let j = numero(x + dx, y + dy);
+                    if grille[j] > 0 && numeros[j] == 0 {
+                        numeros[j] = suivant;
+                        pile.push(j);
+                    }
+                }
+            }
+        }
+        numeros
+    })
+}
+
+/// Vrai si un véhicule au sol peut aller de `a` à `b` sur cette carte (même morceau de terre).
+pub fn relies(a: Point, b: Point, terrain: Terrain) -> bool {
+    let m = morceaux(terrain);
+    let (ax, ay) = case_de(a);
+    let (bx, by) = case_de(b);
+    let (i, j) = (m[numero(ax, ay)], m[numero(bx, by)]);
+    i != 0 && i == j
+}
+
 /// Le centre de la case praticable la plus proche (à 30 cases au plus) : une flotte que la saison a
 /// laissée sur une case devenue infranchissable (l'eau a monté) en repart (D632).
 fn plus_proche_praticable(p: Point, terrain: Terrain) -> Option<Point> {
@@ -164,6 +204,87 @@ pub fn chercher_autour(
     }
     let brut = case_par_case(depart, arrivee, &dangers, terrain)?;
     Some(lisser(&brut, &dangers, terrain))
+}
+
+/// Le chemin par les airs (D637) : tout droit, au plus court (la planète fait le tour), en
+/// contournant seulement les obstacles donnés (la horde, le cyclone) par un point de passage à
+/// côté de chacun. Toujours possible : l'eau et le relief ne comptent pas.
+pub fn voler(depart: Point, arrivee: Point, obstacles: &[(Point, f64)]) -> Chemin {
+    let (l, h) = taille();
+    // L'arrivée déroulée du côté le plus proche du départ.
+    let proche = |a: f64, b: f64, taille: f64| {
+        let e = (b - a).rem_euclid(taille);
+        if e > taille / 2.0 {
+            a + e - taille
+        } else {
+            a + e
+        }
+    };
+    let bout = [
+        proche(depart[0], arrivee[0], l),
+        proche(depart[1], arrivee[1], h),
+    ];
+    let genants: Vec<(Point, f64)> = obstacles
+        .iter()
+        .copied()
+        .filter(|&(c, r)| distance(c, depart) > r && distance(c, arrivee) > r)
+        .collect();
+    let mut points = vec![depart];
+    contourner(depart, bout, &genants, 4, &mut points);
+    let mut chemin: Chemin = Vec::with_capacity(points.len());
+    let mut cout = 0.0;
+    for (rang, p) in points.iter().enumerate() {
+        if rang > 0 {
+            let a = points[rang - 1];
+            cout += ((p[0] - a[0]).powi(2) + (p[1] - a[1]).powi(2)).sqrt();
+        }
+        chemin.push([p[0], p[1], cout]);
+    }
+    if chemin.len() == 1 {
+        chemin.push([bout[0], bout[1], 0.0]);
+    }
+    chemin
+}
+
+/// Ajoute les points de `a` (exclu) à `b` (inclus), en passant à côté du premier obstacle coupé.
+fn contourner(a: Point, b: Point, obstacles: &[(Point, f64)], reste: u8, points: &mut Vec<Point>) {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let long2 = dx * dx + dy * dy;
+    // Le premier obstacle que coupe le segment, avec le point du segment le plus proche de lui.
+    let coupe = obstacles
+        .iter()
+        .filter_map(|&(c, r)| {
+            // Le centre, ramené au tour de la planète le plus proche du segment.
+            let (l, h) = taille();
+            let centre = [
+                a[0] + dx / 2.0 + ((c[0] - a[0] - dx / 2.0 + l / 2.0).rem_euclid(l) - l / 2.0),
+                a[1] + dy / 2.0 + ((c[1] - a[1] - dy / 2.0 + h / 2.0).rem_euclid(h) - h / 2.0),
+            ];
+            let t = if long2 > 0.0 {
+                (((centre[0] - a[0]) * dx + (centre[1] - a[1]) * dy) / long2).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            let p = [a[0] + dx * t, a[1] + dy * t];
+            let ecart = ((p[0] - centre[0]).powi(2) + (p[1] - centre[1]).powi(2)).sqrt();
+            (ecart < r).then_some((t, centre, r, p, ecart))
+        })
+        .min_by(|x, y| x.0.total_cmp(&y.0));
+    let Some((_, centre, r, p, ecart)) = coupe.filter(|_| reste > 0) else {
+        points.push(b);
+        return;
+    };
+    // Le côté de l'obstacle où passe déjà la ligne (ou la gauche, si elle passe en plein centre).
+    let (ux, uy) = if ecart > 1e-6 {
+        ((p[0] - centre[0]) / ecart, (p[1] - centre[1]) / ecart)
+    } else {
+        let n = long2.sqrt().max(1e-6);
+        (-dy / n, dx / n)
+    };
+    let marge = r * 1.25 + 5.0;
+    let passage = [centre[0] + ux * marge, centre[1] + uy * marge];
+    contourner(a, passage, obstacles, reste - 1, points);
+    contourner(passage, b, obstacles, reste - 1, points);
 }
 
 /// La taille de la carte, en unités.
@@ -331,6 +452,35 @@ pub fn point_a(chemin: &Chemin, cout: f64) -> Point {
         }
     }
     ramener([dernier[0], dernier[1]])
+}
+
+#[cfg(test)]
+mod tests_vol {
+    use super::*;
+
+    #[test]
+    fn un_drone_vole_tout_droit_et_contourne_le_cyclone() {
+        let (l, _) = taille();
+        // Tout droit, même au-dessus de la mer.
+        let droit = voler([100.0, 100.0], [400.0, 500.0], &[]);
+        assert_eq!(droit.len(), 2);
+        assert!((longueur(&droit) - 500.0).abs() < 1e-6);
+        // Au plus court, par le bord de la carte.
+        let tour = voler([10.0, 100.0], [l - 10.0, 100.0], &[]);
+        assert!((longueur(&tour) - 20.0).abs() < 1e-6);
+        // Un obstacle sur la ligne : on passe à côté, sans y entrer.
+        let cyclone = ([250.0, 300.0], 40.0);
+        let detour = voler([100.0, 100.0], [400.0, 500.0], &[cyclone]);
+        assert!(detour.len() > 2);
+        assert!(longueur(&detour) > 500.0);
+        for k in 0..=200 {
+            let p = point_a(&detour, longueur(&detour) * f64::from(k) / 200.0);
+            assert!(
+                distance(p, cyclone.0) >= cyclone.1 - 1e-6,
+                "dans le cyclone en {p:?}"
+            );
+        }
+    }
 }
 
 #[cfg(test)]

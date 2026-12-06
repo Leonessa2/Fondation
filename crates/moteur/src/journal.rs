@@ -34,6 +34,17 @@ pub enum Evenement {
     Equipage,
     /// La saison a changé sur la planète (D632).
     Saison { saison: crate::saisons::Saison },
+    /// Des survivants déposés dans une Métropole (D636), et la prime payée.
+    Survivants {
+        nombre: u32,
+        #[ts(type = "number")]
+        prime_tx: i64,
+    },
+    /// Un événement public commence (D636) : crash, attaque de l'Essaim, pluie de météorites.
+    Annonce {
+        sorte: String,
+        point: crate::donnees::Point,
+    },
     /// La mer monte (`haute`) ou descend sur la planète (D633).
     Maree { haute: bool },
     /// Un gisement repéré en route par la cartographie (D609).
@@ -103,11 +114,11 @@ mod tests {
         crate::temps::avancer_avec(d, &mut etat, 1010);
         etat.tutoriel = TUTO_LIBRE;
         crate::temps::avancer_avec(d, &mut etat, 90_000);
-        // La marée (D633) a pu changer entre-temps : seul compte l'équipage.
+        // La marée (D633) et les événements publics (D636) ont pu venir entre-temps : seul compte l'équipage.
         let equipage: Vec<_> = etat
             .journal
             .iter()
-            .filter(|m| !matches!(m.quoi, Evenement::Maree { .. }))
+            .filter(|m| !matches!(m.quoi, Evenement::Maree { .. } | Evenement::Annonce { .. }))
             .cloned()
             .collect();
         assert_eq!(

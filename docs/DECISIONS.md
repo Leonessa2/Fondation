@@ -9,7 +9,7 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 | Univers, noms, serveurs | D10, D11, D12, D15, D16, D19, D45, D114, D115 |
 | Économie | D3, D13, D21, D28, D63, D64, D300 à D323, D571 (vente en lot), D574 et D579 (panier par enseigne), D582 (cours du jour), D585 (Métropoles de chaque planète) |
 | Histoire, progression, rythme | D16, D34, D39, D47, D49 |
-| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche), D603 (combat contre l'Essaim et replay), D604 (réparation des véhicules), D605 (alerte du Superviseur), D606 (attaquer une ruche depuis la carte), D607 (vagues de l'Essaim contre la base), D608 (rapport détaillé, ruche plus solide), D609 (équipage : Graham et Charly, fatigue, repos), D610 (historique du Canal Radio), D611 (points d'intérêt), D612 (repères de la carte v4 dans le jeu), D613 (nouvelle horde dans le jeu), D614 (couleur de l'Essaim, tailles logiques, ligues à mi-jeu), D615 (dangers de la carte et leurs effets), D616 (retour aux tailles de repères d'avant), D617 (flotte en « F1 », plus petite que la base), D618 (« Base » sur la carte), D619 (pages bâtiment lues de gauche à droite), D620 (circuits sur une ligne sur un écran plus étroit), D621 (barre des bâtiments en symboles seuls sur petit écran), D622 (onglet Niveau lisible sur écran plus étroit), D623 (barre des bâtiments qui reste en haut), D624 (Centrale : Combustible, Puissance, Outils à la maquette), D625 (plan de la Base à la maquette), D626 (pas de vente directe, Chambre de Commerce à la Capitale, Entrepôt en cartes, Quai à sélection, flèches sans texte), D627 (lignes d'équipement : Chantier, Fusionneur, Recycleur ; deux hangars au Spatioport ; bouclier dôme ; cases d'objets d'une seule taille), D628 (plan du Fusionneur gardé par le jeu, la Capitale, fil des quartiers qui reste en haut), D629 (fil des quartiers sur toute la largeur, Capitale au dessin de la Métropole), D630 (vendre la soute d'une flotte arrêtée dans une Métropole), D631 (Cartographie de Charly : fatigue par trouvaille, privé 5 min puis public, 1 h), D632 (saisons qui changent chaque semaine), D633 (barre rapide des flottes, trajets de 2 minutes, rayon de Charly), D634 (marées, dangers selon la saison) |
+| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche), D603 (combat contre l'Essaim et replay), D604 (réparation des véhicules), D605 (alerte du Superviseur), D606 (attaquer une ruche depuis la carte), D607 (vagues de l'Essaim contre la base), D608 (rapport détaillé, ruche plus solide), D609 (équipage : Graham et Charly, fatigue, repos), D610 (historique du Canal Radio), D611 (points d'intérêt), D612 (repères de la carte v4 dans le jeu), D613 (nouvelle horde dans le jeu), D614 (couleur de l'Essaim, tailles logiques, ligues à mi-jeu), D615 (dangers de la carte et leurs effets), D616 (retour aux tailles de repères d'avant), D617 (flotte en « F1 », plus petite que la base), D618 (« Base » sur la carte), D619 (pages bâtiment lues de gauche à droite), D620 (circuits sur une ligne sur un écran plus étroit), D621 (barre des bâtiments en symboles seuls sur petit écran), D622 (onglet Niveau lisible sur écran plus étroit), D623 (barre des bâtiments qui reste en haut), D624 (Centrale : Combustible, Puissance, Outils à la maquette), D625 (plan de la Base à la maquette), D626 (pas de vente directe, Chambre de Commerce à la Capitale, Entrepôt en cartes, Quai à sélection, flèches sans texte), D627 (lignes d'équipement : Chantier, Fusionneur, Recycleur ; deux hangars au Spatioport ; bouclier dôme ; cases d'objets d'une seule taille), D628 (plan du Fusionneur gardé par le jeu, la Capitale, fil des quartiers qui reste en haut), D629 (fil des quartiers sur toute la largeur, Capitale au dessin de la Métropole), D630 (vendre la soute d'une flotte arrêtée dans une Métropole), D631 (Cartographie de Charly : fatigue par trouvaille, privé 5 min puis public, 1 h), D632 (saisons qui changent chaque semaine), D633 (barre rapide des flottes, trajets de 2 minutes, rayon de Charly), D634 (marées, dangers selon la saison), D635 (images de la base, de F1 et des cristaux sur la carte), D636 (événements publics : épaves, météorites, détresse, nid), D637 (F1 vole comme un drone, rond de détection incliné) |
 | Base et vue Lieu | D18, D22, D26, D27, D30, D33, D36, D38, D46, D62, D64, D65, D69 |
 | Combat, raids, interception | D14, D25, D31, D32, D35, D37, D40, D43, D52, D60, D61 |
 | Flottes, déplacements, saut | D18, D28, D29, D40, D51 à D59, D67, D117, D123 à D126, D150, D153 |
@@ -3137,6 +3137,57 @@ sur la planche K42 de la maquette v4 PC) :
   D83, grille des cases K, échelle, filtres qui servent de légende, cours du jour dans la fiche d'un gisement, visite de Méride) restent
   des propositions ; la planche « épave » aussi (D53, D59, D581).
 
+**D637 · 06/12/2026 · F1 se déplace comme un drone ; le rond de détection est vu incliné** (Jonathan : « l'image que je t'ai
+donnée pour représenter la flotte 1 est un sprite de drone, fais-le se comporter comme il devrait, car là il ne se déplace pas
+comme un drone » ; « le rond de détection ne doit pas être un cercle droit, il doit être légèrement incliné à 45° pour être
+plus cohérent ») :
+- **Le vol** : F1 file **tout droit** vers sa destination, au plus court (la planète fait le tour), **par-dessus l'eau, le
+  relief, la saison et la marée**. Elle ne contourne que la horde et ce qui arrête aussi ce qui vole (le **cyclone**, seul
+  danger « infranchissable aussi en vol » pour l'instant). Les dangers qu'elle traverse lui font leurs effets « en vol » (D615).
+  Une flotte de vaisseaux qui volent fait de même.
+- **Comment** (PROVISOIRE, Q-K51) : le véhicule de F1 reste le Buggy de la prise en main, avec la mention « survole » ; il
+  n'en devient pas un vaisseau pour autant (pas de saut vers une autre planète, pas de combat aérien). Les marées et les routes
+  (D634) ne gênent plus F1 ; elles gêneront les véhicules qui roulent (Maraudeur…).
+- **Sur la carte** : le drone pivote en douceur vers son nouveau cap (un demi-tour par seconde) ; en route il **prend de la
+  hauteur** (le corps monte, l'ombre s'écarte, pâlit et se floute) et oscille plus vite ; à l'arrêt il se pose presque.
+- **Le rond de détection** de Charly (D633) est dessiné **vu à 45°**, comme la station et le drone : une ellipse aplatie
+  (hauteur = largeur × 0,71). Ce qu'elle repère reste dans un vrai cercle autour d'elle, jamais sur son chemin (même tout droit).
+
+**D636 · 06/12/2026 · Les événements publics de la planète : épaves, pluie de météorites, détresse, nid de l'Essaim** (Jonathan :
+« des épaves publiques de temps en temps, annoncées comme un crash ou une attaque de l'Essaim, avec les coordonnées » ; « pluie de
+météorites : du minerai raffiné éparpillé sur une grande zone » ; « un nid à détruire avant l'éclosion » ; « détresse : ramener les
+survivants à la Métropole ») :
+- **Les mêmes pour tous** : les événements naissent tout seuls, par périodes de **3 h** ; chaque sorte a sa chance d'arriver à
+  chaque période (tirage fixe, donc identique pour tous les colons de la planète). Ils ne tombent que sur une **terre reliée aux
+  Métropoles** par la route, à marée haute comme à marée basse et sur les deux saisons qu'ils traversent.
+- **Le Canal Radio les annonce** (NNN) avec leurs coordonnées ; sur la carte, chacun est un repère avec sa fiche (contenu,
+  « Visible : public », « Expire dans … » ou « Éclosion dans … »). Rien pendant la prise en main.
+- **Premier arrivé, premier servi** : une flotte arrêtée dessus reçoit l'ordre « Ramasser » ; le serveur note qui l'a pris
+  (table `butins_pris`) et le repère disparaît pour tous les autres.
+- **Les sortes** (PROVISOIRE, Q-K50) :
+  - **crash** d'un cargo (55 %, 2 h) : ferraille, plaques, fil de cuivre ;
+  - **attaque de l'Essaim** contre un convoi (30 %, 2 h) : ferraille, plaques, carburant ; annonce en rouge ;
+  - **pluie de météorites** (15 %, 3 h) : 12 morceaux sur 5 km autour du point d'impact, chacun 30 kg d'un minerai raffiné
+    (ferrite, cuprite ou téidite) ;
+  - **détresse** (20 %, 4 h) : 4 survivants à embarquer (80 kg chacun) ; une flotte arrêtée dans une Métropole reçoit
+    « Déposer les survivants » et la ville paie **120 TX par survivant** ; « Décharger » à la base les laisse à bord ;
+  - **nid de l'Essaim** (20 %, 6 h avant l'éclosion) : seule une **flotte armée** le détruit (« Détruire le nid · +200 TX ») ;
+    sa biomasse se ramasse. Ce qui se passe à l'éclosion reste à décider (Q-K50).
+
+**D635 · 06/12/2026 · Les images de la base, de F1 et des cristaux sur la carte** (Jonathan : « remplace ma base cercle compris,
+par cette image, et utilise ce spritesheet pour animer la flotte F1, et utilise l'autre image pour les ressources sur la carte » ;
+« grossis-la et mets le nom avec un contour noir et sans fond » ; « la bonne taille en K42, mais elle grossit trop en K4 et elle
+est énorme en K ») :
+- **La base** : l'image de la station de Jonathan remplace le repère rond (anneau compris). Sa largeur suit le zoom :
+  **33 px en K, 68 px en K4, 144 px en K42**. Le nom « Base » est posé dessous, en blanc **cerné de noir, sans fond**.
+- **F1** : la flotte F1 est dessinée avec la planche d'images de Jonathan (16 directions, ombre à part) ; elle se tourne vers
+  sa destination, plane doucement, et la flotte menée porte une ellipse cyan. Les autres flottes gardent leur repère rond.
+- **Les gisements** : un cristal de l'image de Jonathan (6 couleurs × 3 tailles) remplace leur symbole ; la taille suit le zoom,
+  un gisement pas encore acquis est terne. Couleur par roche (PROVISOIRE, Q-K50) : blanc pour le platine, la bauxite, la
+  pegmatite et l'argent ; or pour l'or et les sulfures ; rouge pour l'hématite, la chalcopyrite, la cuprite, la téidite et les
+  cristaux ; noir pour le charbon, le titane, le carbone et la ferrite ; glace pour le lithium et les diamants ; vert pour
+  l'uranium et les terres rares.
+
 **D634 · 06/12/2026 · Les marées de Teide ; les saisons favorisent des catastrophes et des temps** (Jonathan : « ajoute les
 marées ; elles doivent redessiner les déplacements possibles avec les buggys, afin d'ouvrir des routes et d'en fermer d'autres ;
 elles changent aussi le comportement des hordes ; une marée dure plusieurs heures » ; « les saisons favorisent des catastrophes et
@@ -4087,3 +4138,14 @@ Ce qui a changé :
 - En mode affiche (planche), plus aucune animation ni minuterie ; la liste des 102 pubs et l'emblème ne sont plus reconstruits à chaque fois.
 Pour le vrai jeu (à faire à l'intégration) : images en plusieurs tailles (320, 640, 1280 px), une seule pub animée à la fois dans
 l'écran de bord, pause quand l'onglet est caché.
+
+**D423 · 06/12/2026 · « Atlas impérial des mondes » : les nouvelles surfaces en pub** (demande de Jonathan). 9 spots (111 au total),
+un par planète hors d'Hélia, sur le gros plan d'été de sa carte v3 (maquettes/cartes_concepts/v3/<planète>_v3_saisons_de_pres.jpg) :
+- Orvande : **Veyra** (sel face à l'étoile, glace derrière, vie au crépuscule), **Jademe** (jungle et marais), **Ossane** (sa grande lune
+  grise sous la géante violette).
+- Kessir : **Méride** (mers de lave, la croûte fige l'hiver), **Naesepe** (lacs d'acide turquoise, soufre), **Thalys** (cristaux irisés).
+- Ysmar, système tout juste validé (D227) : **Aurèle** (basalte noir et forêts d'or), **Lazuria** (forêts cobalt, mers d'ambre),
+  **Opaline** (pastels, lagons d'opale, 40 ruches), avec « EN DIRECT · NOUVEAU MONDE ».
+Chaque pub cite les faits des décisions : biome, couleur de l'Essaim, minerai exotique (D282), noms des Métropoles, chiffres de la carte.
+Les dépêches « Jademe ne répond plus » et « Ruée sur Thalys » prennent aussi ces surfaces. Correction : Kessir n'a qu'une étoile, une
+géante bleue (D400) ; la dépêche de Thalys disait « deux soleils bleus ». Dans le lecteur : groupe « ATLAS DES MONDES ».

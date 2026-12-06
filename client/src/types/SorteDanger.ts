@@ -8,7 +8,11 @@ export type SorteDanger = { id: string,
 /**
  * ciel, feu, eau, sol.
  */
-famille: string, rayon_u: number, duree_s: number, poids: number, infranchissable: boolean, vitesse_sol_pct: number, vitesse_air_pct: number, degats_sol_pct: number, degats_air_pct: number, cache: boolean, 
+famille: string, rayon_u: number, duree_s: number, poids: number, infranchissable: boolean, 
+/**
+ * Même ce qui vole le contourne (D637) : le cyclone.
+ */
+infranchissable_air: boolean, vitesse_sol_pct: number, vitesse_air_pct: number, degats_sol_pct: number, degats_air_pct: number, cache: boolean, 
 /**
  * Son poids est multiplié selon la saison (D633) : la neige en hiver, le feu en été.
  */

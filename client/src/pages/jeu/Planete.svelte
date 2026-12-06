@@ -11,6 +11,7 @@
     NIVEAUX,
     RANG,
     TAILLES,
+    STATION,
     TAILLE_FLOTTE,
     TAILLE_HORDE,
     niveauDe,
@@ -23,6 +24,9 @@
   import AUTRES from '../../lib/planetes-carte.json';
   import { rayonCartographe } from '../../lib/equipage';
   import { destination, estA, flottesFormees, kilometres, nomFlotte, refusDepart, nomLieu, placeDe, surPlace } from '../../lib/flottes';
+  import { IMAGES } from '../../lib/images';
+  import type { Butin } from '../../types/Butin';
+  import type { Flotte } from '../../types/Flotte';
   import { duree, nombre, pourcent, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -82,6 +86,7 @@
       .then((r) => {
         voisins = r.voisins;
         publics.liste = r.interets;
+        publics.pris = r.butins_pris;
       })
       .catch(() => (voisins = []));
   });
@@ -91,7 +96,10 @@
     const minuteur = setInterval(() => {
       void api
         .voisins()
-        .then((r) => (publics.liste = r.interets))
+        .then((r) => {
+          publics.liste = r.interets;
+          publics.pris = r.butins_pris;
+        })
         .catch(() => {});
     }, 60_000);
     return () => clearInterval(minuteur);
@@ -117,6 +125,10 @@
     danger?: Danger;
     /** Un point quelconque de la carte, choisi avec « Se déplacer » (D633). */
     libre?: boolean;
+    /** La roche d'un gisement ou la sorte d'un point d'intérêt : son cristal (D635). */
+    roche?: string;
+    /** Le butin d'un événement public (D636). */
+    butin?: Butin;
   };
   type TexteDanger = { nom: string; famille: string; effet: string };
   const textesDangers: Record<string, TexteDanger> = t.dangers;
@@ -128,6 +140,8 @@
   const ORDRE_SAISONS: Saison[] = ['printemps', 'ete', 'automne', 'hiver'];
   const suivante = (s: Saison): Saison => ORDRE_SAISONS[(ORDRE_SAISONS.indexOf(s) + 1) % 4];
   const nomInteret = (sorte: string) => sortesInteret[sorte] ?? sorte;
+  const textesButins: Record<string, string> = t.butins;
+  const textesButinsDetails: Record<string, string> = t.butins_details;
   /** Ce qu'on récupère sur un point d'intérêt (D611, D631) : « Ferraille 60 kg, Plaque 10 ». */
   function contenuInteret(p: PointInteret): string {
     const fiche = jeu.catalogue!.flottes.point_interet.find((s) => s.id === p.sorte);
@@ -204,6 +218,7 @@
           point: g.point,
           texte: acquis ? t.gisement_acquis : details.gisement,
           acquis,
+          roche: g.roche,
         };
       }),
       // Les bases de ta ligue ont l'anneau de sa couleur ; on ne sait rien des autres (D700).
@@ -234,6 +249,19 @@
         interet: p.point,
         autre: p.repere_par,
       })),
+      // Les butins des événements publics (D636) : crash, attaque de l'Essaim, pluie de météorites.
+      ...(vue.butins ?? [])
+        .filter((b) => !publics.pris.includes(b.id))
+        .map((b) => ({
+          id: `butin-${b.id}`,
+          couche: 'interet' as const,
+          nom: textesButins[b.sorte] ?? b.sorte,
+          point: b.point,
+          texte: textesButinsDetails[b.sorte] ?? '',
+          butin: b,
+          // Un morceau de météorite est du minerai raffiné : son cristal (D635).
+          roche: b.sorte === 'meteorites' ? Object.keys(b.contenu)[0] : b.sorte === 'nid' ? 'nid' : undefined,
+        })),
       // Sur la carte, ta base s'appelle simplement « Base » (Jonathan, D618).
       { id: 'base', couche: 'base', nom: t.base_nom, point: vue.base, texte: details.base },
     ];
@@ -694,6 +722,32 @@
     ].filter(Boolean);
     return `${texteDanger(g.sorte).nom} : ${effets.join(', ')}`;
   }
+  /** Le cristal d'un gisement ou d'un point d'intérêt « cristaux » (D635). */
+  const rocheDe = (l: Lieu) => l.roche ?? (l.interet?.sorte === 'cristaux' ? 'cristaux' : '');
+  /**
+   * L'image de la planche de vol de F1 (D635) : 16 directions, la première vers le haut, dans le sens des
+   * aiguilles d'une montre. En route, elle regarde où elle va ; arrêtée, elle garde sa dernière direction.
+   * C'est un drone (D637) : il pivote sur place vers son nouveau cap (un demi-tour par seconde), sans à-coup.
+   */
+  const caps = new Map<number, number>();
+  const vus = new Map<number, { cap: number; t: number }>();
+  function imageVol(numero: number, flotte: Flotte): number {
+    if (flotte.trajet !== null) {
+      const [dx, dy] = ecart(placeDe(flotte, instant), placeDe(flotte, instant + 3));
+      if (Math.hypot(dx, dy) > 0.05) caps.set(numero, Math.atan2(dx, -dy));
+    }
+    const voulu = caps.get(numero) ?? Math.PI / 2;
+    const maintenant = performance.now();
+    const vu = vus.get(numero);
+    let cap = voulu;
+    if (vu) {
+      const reste = ((((voulu - vu.cap + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+      const pas = ((maintenant - vu.t) / 1000) * Math.PI;
+      cap = vu.cap + Math.max(-pas, Math.min(pas, reste));
+    }
+    vus.set(numero, { cap, t: maintenant });
+    return (Math.round(cap / (Math.PI / 8)) + 16) % 16;
+  }
   const pictoDe = (l: Lieu) => (l.danger ? (dessins?.[l.danger.sorte]?.picto ?? '') : '');
 
   type Place = Lieu & { place: Point; vraie: Point; taille: number; pile: Lieu[] };
@@ -935,7 +989,7 @@
         title={l.pile.map((p) => p.nom).join(' · ')}
         onclick={() => (pileOuverte = pileOuverte === l.id ? null : l.id)}
       >
-        <Repere couche={l.couche} {niveau} acquis={l.acquis} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} />
+        <Repere couche={l.couche} {niveau} acquis={l.acquis} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} roche={rocheDe(l)} />
         <span class="nombre">{l.pile.length}</span>
       </button>
       {#if pileOuverte === l.id}
@@ -948,7 +1002,7 @@
                   choisir(p);
                 }}
               >
-                <span class="mini"><Repere couche={p.couche} petit acquis={p.acquis} livraison={p.livraison} ligue={vue.etat.ligue ?? null} {planete} /></span>
+                <span class="mini"><Repere couche={p.couche} petit acquis={p.acquis} livraison={p.livraison} ligue={vue.etat.ligue ?? null} {planete} roche={rocheDe(p)} /></span>
                 {p.nom}
               </button>
             </li>
@@ -967,13 +1021,14 @@
       title={l.nom}
       onclick={() => choisir(l)}
     >
-      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} acquis={l.acquis} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} picto={pictoDe(l)} />
-      {#if l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)}<span class="nom">{l.nom}</span>{/if}
+      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} acquis={l.acquis} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} picto={pictoDe(l)} roche={rocheDe(l)} />
+      {#if l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)}<span class="nom" class:contour={l.couche === 'base'} style:top={l.couche === 'base' ? `${Math.round(l.taille * (0.5 + STATION[niveau] * 0.43))}px` : null}>{l.nom}</span>{/if}
     </button>
     {/if}
   {/each}
 
-  <!-- Le rayon de détection du cartographe (D633) : plein quand il cartographie, en pointillé à l'arrêt. -->
+  <!-- Le rayon de détection du cartographe (D633) : plein quand il cartographie, en pointillé à l'arrêt.
+       Il est vu incliné à 45°, comme la station et F1 (D637) : une ellipse aplatie de cos 45°. -->
   {#each flottes as f (f.numero)}
     {@const r = rayonCartographe(jeu.catalogue!, vue, f.numero, instant)}
     {#if r}
@@ -983,13 +1038,46 @@
         class:travail={r.travail}
         aria-hidden="true"
         style:width="{2 * r.rayon * echelle}px"
-        style:height="{2 * r.rayon * echelle}px"
+        style:height="{2 * r.rayon * echelle * Math.SQRT1_2}px"
         style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
       ></span>
     {/if}
   {/each}
   {#each flottes as f (f.numero)}
     {@const place = ecran(placeDe(f.flotte, instant))}
+    {#if f.numero === 0}
+      <!-- F1 en vol, animée avec la planche de Jonathan (D635) : elle tourne vers où elle va, son ombre
+           suit en dessous, elle plane doucement. Un drone (D637) : il prend de la hauteur en route et se pose
+           presque à l'arrêt ; son ombre s'éloigne et pâlit quand il monte. -->
+      {@const k = imageVol(f.numero, f.flotte)}
+      {@const w = Math.round(TAILLE_FLOTTE[niveau] * 2.2)}
+      {@const h = Math.round((w * 52) / 64)}
+      <button
+        class="vol"
+        class:menee={f.numero === menee?.numero}
+        class:roule={f.flotte.trajet !== null}
+        style:width="{w}px"
+        style:height="{h}px"
+        style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
+        aria-label={nomFlotte(vue, f.numero)}
+        title={nomFlotte(vue, f.numero)}
+        onclick={() => (ui.flotte = f.numero)}
+      >
+        <span
+          class="ombre-vol"
+          style:background-image="url({IMAGES.f1Vol})"
+          style:background-size="{w * 16}px {h * 2}px"
+          style:background-position="{-k * w}px {-h}px"
+        ></span>
+        <span
+          class="corps-vol"
+          style:background-image="url({IMAGES.f1Vol})"
+          style:background-size="{w * 16}px {h * 2}px"
+          style:background-position="{-k * w}px 0"
+        ></span>
+        <span class="numero-vol">F{f.numero + 1}</span>
+      </button>
+    {:else}
     <!-- Elle garde sa place ; le lieu où elle est arrêtée glisse de côté (D702). -->
     <button
       class="vehicule"
@@ -1004,6 +1092,7 @@
       <!-- « F1 » pour la flotte 1 plutôt qu'une image (Jonathan, D617). -->
       <span class="numero" style:font-size="{Math.round(TAILLE_FLOTTE[niveau] * 0.42)}px">F{f.numero + 1}</span>
     </button>
+    {/if}
   {/each}
 
   {#if fiche?.libre}
@@ -1137,6 +1226,21 @@
             <dd class="alerte">{rebours(p.expire - instant)}</dd>
           </div>
         {/if}
+        {#if fiche.butin}
+          {@const b = fiche.butin}
+          <div>
+            <dt>{t.contenu_estime}</dt>
+            <dd>{Object.entries(b.contenu).map(([o, q]) => `${nomObjet(o)} ${quantiteCourte(o, q ?? 0)}`).join(', ')}</dd>
+          </div>
+          <div>
+            <dt>{t.visibilite}</dt>
+            <dd>{t.public}</dd>
+          </div>
+          <div>
+            <dt>{b.sorte === 'nid' ? t.eclosion : t.expire}</dt>
+            <dd class="alerte">{rebours(b.fin - instant)}</dd>
+          </div>
+        {/if}
         {#if fiche.danger}
           {@const g = fiche.danger}
           <div>
@@ -1246,7 +1350,7 @@
             onclick={() => choisirFlotte(f.numero)}
           >
             <span class="num">F{f.numero + 1}</span>
-            {#if !ui.etroit || flottes.length === 1}<span class="nom">{nomFlotte(vue, f.numero)}</span>{/if}
+            {#if !ui.etroit || flottes.length === 1}<span class="intitule">{nomFlotte(vue, f.numero)}</span>{/if}
             {#if f.flotte.trajet && f.flotte.trajet.barrage === null}<b>{rebours(f.flotte.trajet.arrivee - instant)}</b>{/if}
           </button>
         {/each}
@@ -1551,6 +1655,20 @@
     letter-spacing: 1px;
     white-space: nowrap;
     pointer-events: none;
+  }
+
+  /* Le nom de ta base : contour noir, sans fond, sous la station (D635). */
+  .nom.contour {
+    padding: 0;
+    background: none;
+    border: 0;
+    font-size: 14px;
+    text-shadow:
+      -1px -1px 0 #000,
+      1px -1px 0 #000,
+      -1px 1px 0 #000,
+      1px 1px 0 #000,
+      0 0 3px #000;
   }
 
   .main {
@@ -1902,6 +2020,82 @@
   }
   .repere.horde {
     z-index: 1;
+  }
+  /* F1 en vol (D635). */
+  .vol {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .vol > span {
+    position: absolute;
+    inset: 0;
+    background-repeat: no-repeat;
+  }
+  .ombre-vol {
+    opacity: 0.4;
+    transform: translate(18%, 34%) scale(0.85);
+    animation: ombre-plane 2.6s ease-in-out infinite;
+    transition:
+      inset 0.9s ease-in-out,
+      filter 0.9s ease-in-out;
+  }
+  .corps-vol {
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 3px rgba(0, 0, 0, 0.6)) brightness(1.12);
+    animation: plane 2.6s ease-in-out infinite;
+    transition: inset 0.9s ease-in-out;
+  }
+  /* En route, le drone monte (D637) : le corps s'élève, l'ombre s'écarte et s'estompe ; il oscille plus vite. */
+  .vol.roule .corps-vol {
+    inset: -7px 0 7px 0;
+    animation-duration: 1.4s;
+  }
+  .vol.roule .ombre-vol {
+    inset: 4px -4px -4px 4px;
+    filter: blur(1px);
+    animation-duration: 1.4s;
+  }
+  .vol.menee::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 62%;
+    width: 70%;
+    height: 34%;
+    transform: translate(-50%, -50%);
+    border: 2px solid #43d1ff;
+    border-radius: 50%;
+  }
+  .vol .numero-vol {
+    inset: auto auto -12px 50%;
+    transform: translateX(-50%);
+    padding: 0 4px;
+    background: rgba(6, 40, 66, 0.94);
+    border: 1px solid #43d1ff;
+    color: #e8f3ff;
+    font: 700 10px/13px Rajdhani, sans-serif;
+  }
+  @keyframes plane {
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+  @keyframes ombre-plane {
+    50% {
+      transform: translate(18%, 34%) scale(0.8);
+      opacity: 0.32;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .corps-vol,
+    .ombre-vol {
+      animation: none;
+    }
   }
 
   .etroit .outils {

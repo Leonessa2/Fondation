@@ -36,6 +36,9 @@ pub struct SorteDanger {
     pub poids: f64,
     #[serde(default)]
     pub infranchissable: bool,
+    /// Même ce qui vole le contourne (D637) : le cyclone.
+    #[serde(default)]
+    pub infranchissable_air: bool,
     #[serde(default)]
     pub vitesse_sol_pct: f64,
     #[serde(default)]
@@ -216,12 +219,17 @@ pub fn actifs(d: &Donnees, t: i64) -> Vec<Danger> {
 }
 
 /// Ce qu'on ne franchit pas : (centre, rayon).
-pub fn obstacles(d: &Donnees, dangers: &[Danger]) -> Vec<(Point, f64)> {
+pub fn obstacles(d: &Donnees, dangers: &[Danger], air: bool) -> Vec<(Point, f64)> {
     dangers
         .iter()
         .filter_map(|g| {
             let s = d.dangers.sorte(&g.sorte)?;
-            s.infranchissable.then_some((g.point, s.rayon_u))
+            let bloque = if air {
+                s.infranchissable_air
+            } else {
+                s.infranchissable
+            };
+            bloque.then_some((g.point, s.rayon_u))
         })
         .collect()
 }
@@ -405,7 +413,7 @@ mod tests {
         assert!(traverser(d, &[sur("vers")], &chemin, 1.0, true).is_empty());
         // L'aurore ne fait rien ; un incendie se contourne.
         assert!(traverser(d, &[sur("aurore")], &chemin, 1.0, false).is_empty());
-        let feu = obstacles(d, &[sur("incendie")]);
+        let feu = obstacles(d, &[sur("incendie")], false);
         let detour = trajets::chercher_autour(
             depart,
             arrivee,

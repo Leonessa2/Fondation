@@ -197,6 +197,11 @@ pub enum Action {
     VendreEscale {
         flotte: usize,
     },
+    /// Déposer les survivants de la soute dans la Métropole où la flotte est arrêtée (D636) : la
+    /// Métropole paie une prime par survivant.
+    DeposerSurvivants {
+        flotte: usize,
+    },
     /// En escale, rentrer à la base par un nouveau saut (D598).
     RentrerSaut {
         flotte: usize,
@@ -1805,6 +1810,24 @@ fn appliquer(
             });
             Ok(())
         }
+        Action::DeposerSurvivants { flotte } => {
+            let choisie = flotte_arretee(etat, *flotte)?;
+            if !d.carte.villes.values().any(|lieu| choisie.est_a(d, *lieu)) {
+                return Err(Refus::PasSurPlace);
+            }
+            let n = choisie.soute.remove("survivant").unwrap_or(0.0).round() as i64;
+            if n <= 0 {
+                return Err(Refus::EmplacementVide);
+            }
+            let prime = n * d.evenements.regles.prime_survivant_tx;
+            etat.tx += prime;
+            let note = crate::journal::Evenement::Survivants {
+                nombre: n as u32,
+                prime_tx: prime,
+            };
+            crate::journal::noter(etat, maintenant, note);
+            Ok(())
+        }
         Action::VendreEscale { flotte } => {
             // D630 : une flotte arrêtée dans une Métropole de Teide vend sa soute à l'acheteur de la
             // ville, au cours du jour (D582) ; pas de cargo, donc pas de course ni de Quai.
@@ -2101,7 +2124,16 @@ fn appliquer(
             if choisie.soute.is_empty() {
                 return Err(Refus::EmplacementVide);
             }
-            for (objet, quantite) in std::mem::take(&mut choisie.soute) {
+            // Les survivants (D636) restent à bord : on les ramène dans une Métropole.
+            let survivants = choisie.soute.remove("survivant");
+            let soute = std::mem::take(&mut choisie.soute);
+            if let Some(n) = survivants {
+                choisie.soute.insert("survivant".into(), n);
+            }
+            if soute.is_empty() {
+                return Err(Refus::EmplacementVide);
+            }
+            for (objet, quantite) in soute {
                 etat.ranger(d, &objet, quantite);
             }
             if etat.poids_entrepot_kg(d) > limite_entrepot_kg(d, etat) + 1e-6 {
@@ -3253,6 +3285,32 @@ mod tests {
         assert!(!etat.flottes[n].soute.contains_key("teidite"));
         assert_eq!(etat.flottes[n].soute["carburant"], 20.0);
         assert_eq!(jouer(&mut etat, &vendre, T0), Err(Refus::PasRachete));
+    }
+
+    /// D636 : les survivants d'un appel de détresse restent à bord à la base, et la Métropole paie
+    /// une prime pour chacun.
+    #[test]
+    fn les_survivants_se_deposent_en_metropole() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        let mut flotte = Flotte::vide(etat.position(d));
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        flotte.soute.insert("survivant".into(), 4.0);
+        flotte.soute.insert("ferraille".into(), 10.0);
+        etat.flottes.push(flotte);
+        let n = etat.flottes.len() - 1;
+        let deposer = Action::DeposerSurvivants { flotte: n };
+        assert_eq!(jouer(&mut etat, &deposer, T0), Err(Refus::PasSurPlace));
+        jouer(&mut etat, &Action::Decharger { flotte: n }, T0).unwrap();
+        assert_eq!(etat.flottes[n].soute.get("survivant"), Some(&4.0));
+        assert!(!etat.flottes[n].soute.contains_key("ferraille"));
+        etat.flottes[n].position = d.carte.villes["port_selene"];
+        let avant = etat.tx;
+        jouer(&mut etat, &deposer, T0).unwrap();
+        assert_eq!(etat.tx - avant, 4 * d.evenements.regles.prime_survivant_tx);
+        assert!(etat.flottes[n].soute.is_empty());
+        assert_eq!(jouer(&mut etat, &deposer, T0), Err(Refus::EmplacementVide));
     }
 
     #[test]

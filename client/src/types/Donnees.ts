@@ -4,6 +4,7 @@ import type { FichierCarte } from "./FichierCarte";
 import type { FichierCentrale } from "./FichierCentrale";
 import type { FichierDangers } from "./FichierDangers";
 import type { FichierDepart } from "./FichierDepart";
+import type { FichierEvenements } from "./FichierEvenements";
 import type { FichierFlottes } from "./FichierFlottes";
 import type { FichierLigues } from "./FichierLigues";
 import type { FichierMetropole } from "./FichierMetropole";
@@ -15,4 +16,8 @@ import type { FichierRoches } from "./FichierRoches";
 /**
  * Tous les chiffres du jeu. C'est aussi le « catalogue » envoyé à l'interface.
  */
-export type Donnees = { batiments: FichierBatiments, centrale: FichierCentrale, production: FichierProduction, objets: FichierObjets, metropole: FichierMetropole, depart: FichierDepart, carte: FichierCarte, missions: FichierMissions, flottes: FichierFlottes, roches: FichierRoches, ligues: FichierLigues, dangers: FichierDangers, };
+export type Donnees = { batiments: FichierBatiments, centrale: FichierCentrale, production: FichierProduction, objets: FichierObjets, metropole: FichierMetropole, depart: FichierDepart, carte: FichierCarte, missions: FichierMissions, flottes: FichierFlottes, roches: FichierRoches, ligues: FichierLigues, dangers: FichierDangers, 
+/**
+ * Les événements publics de la planète (D636).
+ */
+evenements: FichierEvenements, };

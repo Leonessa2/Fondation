@@ -3,7 +3,7 @@
   // carte » et « Couleurs et tailles des repères »). Une couleur, un rôle (D701) : cyan = toi, gris = les
   // autres colons, blanc, or et noir = les lieux du monde, orange = ce qui se ramasse, vert = où livrer,
   // rose = l'Essaim, rouge = le danger. La taille suit le zoom (D702).
-  import { COULEURS_ESSAIM, COULEURS_LIGUE, TAILLES, TAILLE_HORDE, type Couche } from './carte';
+  import { COULEURS_ESSAIM, COULEURS_LIGUE, CRISTAUX, STATION, TAILLES, TAILLE_HORDE, type Couche } from './carte';
   import { IMAGES } from './images';
 
   // `horde` : une horde sauvage de l'Essaim en marche (D548), une bête et non un lieu.
@@ -22,6 +22,7 @@
     cap = null,
     planete = 'teide',
     picto = '',
+    roche = '',
   }: {
     couche: Couche;
     niveau?: number;
@@ -34,7 +35,11 @@
     planete?: string;
     /** Le pictogramme blanc d'un danger (tracé SVG 24 × 24, D596). */
     picto?: string;
+    /** La roche d'un gisement, ou la sorte d'un point d'intérêt : un cristal la montre (D635). */
+    roche?: string;
   } = $props();
+  /** Le cristal (D635) : sa sorte, et sa taille dans la planche (grand de près, petit de loin). */
+  const cristal = $derived(roche in CRISTAUX ? CRISTAUX[roche] * 3 + (petit ? 1 : 2 - Math.max(0, Math.min(2, niveau))) : null);
   /** Les ruches et nids prennent la couleur de l'Essaim de leur planète ; la horde reste rouge, c'est un danger (D614). */
   const essaim = $derived(COULEURS_ESSAIM[planete] ?? COULEURS_ESSAIM.teide);
 
@@ -98,8 +103,8 @@
       </svg>
     {/if}
   {:else if couche === 'base'}
-    <!-- Ta base : son image dans un rond cyan (cyan = toi). -->
-    <span class="rond photo"><img src={IMAGES.base} alt="" /></span>
+    <!-- Ta base : la station fournie par Jonathan, anneaux compris (D635). -->
+    <img class="station" src={IMAGES.station} alt="" style:width="{Math.round(taille * (petit ? 1.4 : STATION[Math.max(0, Math.min(2, niveau))]))}px" />
   {:else if couche === 'colon' || couche === 'ligue'}
     <!-- Une autre base : le rond gris ; l'anneau prend la couleur de ta ligue si elle en est (D700). -->
     <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre">
@@ -123,6 +128,18 @@
     <svg width={taille * 0.68} height={taille * 0.68} viewBox="0 0 24 24" class="dessus" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 4.2l1.7 2.3h-3.4z M10.8 7.4h2.4l1.3 9.4h-5z M8.4 19h7.2 M9.3 12.2h5.4" />
     </svg>
+  {:else if cristal !== null}
+    <!-- Une ressource : son cristal (D635). Pas encore prospecté, il reste terne (D555). -->
+    {@const cote = Math.round(taille * (petit ? 1.2 : 1.35))}
+    <span
+      class="cristal"
+      class:terne={couche === 'gisement' && !acquis}
+      style:width="{cote}px"
+      style:height="{cote}px"
+      style:background-image="url({IMAGES.cristaux})"
+      style:background-size="{cote * 18}px {cote}px"
+      style:background-position="{-cristal * cote}px 0"
+    ></span>
   {:else if couche === 'gisement'}
     <!-- Ce qui se ramasse : orange. Prospecté, la pierre est pleine (D555). -->
     <span class="rond gisement" class:acquis>
@@ -134,7 +151,7 @@
         </svg>
       {/if}
     </span>
-  {:else if couche === 'essaim'}
+  {:else if couche === 'essaim' || roche === 'nid'}
     <!-- Une ruche de l'Essaim : losange aux couleurs de l'Essaim de la planète (D569, D161, D614). -->
     <span
       class="ruche"
@@ -191,15 +208,22 @@
     border-radius: 50%;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
   }
-  .photo {
-    overflow: hidden;
-    border: 2px solid #43d1ff;
-    box-shadow: 0 0 0 2px rgba(2, 6, 14, 0.7);
+  .station {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    max-width: none;
+    height: auto;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.7));
   }
-  .photo img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  .cristal {
+    background-repeat: no-repeat;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
+  }
+  .cristal.terne {
+    filter: grayscale(0.75) brightness(0.8) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
+    opacity: 0.8;
   }
   .metropole {
     display: grid;

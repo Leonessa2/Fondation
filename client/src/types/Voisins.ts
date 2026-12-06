@@ -6,4 +6,8 @@ export type Voisins = { voisins: Array<Voisin>,
 /**
  * Les points d'intérêt des autres colons de la planète, devenus publics (D631).
  */
-interets: Array<InteretPublic>, };
+interets: Array<InteretPublic>, 
+/**
+ * Les butins des événements publics déjà ramassés sur la planète (D636).
+ */
+butins_pris: Array<string>, };

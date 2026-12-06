@@ -786,3 +786,85 @@ async fn un_point_d_interet_public_se_recupere(base: PgPool) {
         .await;
     assert_eq!(encore.corps["erreur"], "interet_perdu");
 }
+
+/// D636 : le butin d'un événement public se ramasse une seule fois, par le premier colon arrivé.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn le_butin_d_un_evenement_public_va_au_premier(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+    use moteur::flottes::{Flotte, Vaisseau};
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    let d = moteur::donnees::donnees();
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    // Un crash en cours un peu plus tard : les deux bases sont avancées jusque-là (horloge d'essai).
+    let (heure, butin) = (0..400)
+        .map(|h| maintenant + h * 1800)
+        .find_map(|t| {
+            moteur::evenements::actifs(d, t)
+                .into_iter()
+                .find(|b| b.sorte == "crash" && b.fin > t + 600)
+                .map(|b| (t, b))
+        })
+        .expect("un crash dans les jours qui viennent");
+    for nom in ["Avant-poste de Helia", "Avant-poste de Varek"] {
+        let (id, texte): (uuid::Uuid, String) =
+            sqlx::query_as("select id, etat::text from bases where nom = $1")
+                .bind(nom)
+                .fetch_one(&base)
+                .await
+                .unwrap();
+        let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+        etat.tutoriel = TUTO_LIBRE;
+        etat.calcule_le = heure;
+        let mut flotte = Flotte::vide(butin.point);
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        etat.flottes = vec![flotte];
+        sqlx::query("update bases set etat = $2::jsonb, decalage_s = $3 where id = $1")
+            .bind(id)
+            .bind(serde_json::to_string(&etat).unwrap())
+            .bind(heure - maintenant)
+            .execute(&base)
+            .await
+            .unwrap();
+    }
+    let demande = json!({ "id": butin.id, "flotte": 0 });
+    let prise = banc
+        .appel(
+            Method::POST,
+            "/api/butin/recuperer",
+            Some(demande.clone()),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(prise.statut, StatusCode::OK, "{:?}", prise.corps);
+    assert_eq!(
+        prise.corps["etat"]["flottes"][0]["soute"]["ferraille"],
+        butin.contenu["ferraille"]
+    );
+    // Varek voit qu'il est pris, et arrive trop tard.
+    let voisins = banc
+        .appel(Method::GET, "/api/voisins", None, Some(&varek))
+        .await;
+    assert_eq!(voisins.corps["butins_pris"], json!([butin.id]));
+    let tard = banc
+        .appel(
+            Method::POST,
+            "/api/butin/recuperer",
+            Some(demande),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(tard.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(tard.corps["erreur"], "interet_perdu");
+}

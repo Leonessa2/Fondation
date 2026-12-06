@@ -326,6 +326,7 @@
       "baie": "Baie de calcul",
       "androide": "Androïde",
       "humain": "Humain",
+      "survivant": "Survivants",
       "regulateur": "Régulateur",
       "economiseur": "Économiseur",
       "refroidisseur": "Refroidisseur",
@@ -2739,7 +2740,7 @@
       "deplacement_aide": "Clique sur la carte : c’est là que la flotte ira.",
       "point_libre": "Point choisi",
       "point_libre_sorte": "Destination libre",
-      "point_libre_texte": "Un endroit choisi sur la carte. La flotte y va par le meilleur chemin praticable.",
+      "point_libre_texte": "Un endroit choisi sur la carte. Une flotte au sol y va par le meilleur chemin praticable ; un drone y vole tout droit.",
       "ruche": "Ruche",
       "superviseur": "Superviseur {n}",
       "couches": {
@@ -2780,6 +2781,29 @@
       "etat_gisement": "Gisement",
       "acquis": "À ta base",
       "a_prospecter": "À prospecter",
+      "butins": {
+        "crash": "Épave d’un cargo",
+        "attaque": "Convoi détruit par l’Essaim",
+        "meteorites": "Fragment de météorite",
+        "detresse": "Appel de détresse",
+        "nid": "Nid de l’Essaim"
+      },
+      "butins_details": {
+        "crash": "Un cargo s’est écrasé ici. Son épave est à tout le monde : le premier qui arrête une flotte dessus la ramasse.",
+        "attaque": "Ce qu’il reste d’un convoi attaqué par l’Essaim. Les bêtes ne sont peut-être pas loin. Le premier qui arrête une flotte dessus ramasse ce qui traîne.",
+        "meteorites": "Un fragment tombé pendant la pluie de météorites : du minerai déjà raffiné. Il y en a d’autres tout autour ; chacun va au premier qui arrête une flotte dessus.",
+        "detresse": "Des survivants attendent du secours. Recueille-les avec une flotte qui a de la place en soute, puis ramène-les dans une Métropole : elle paie une prime pour chacun.",
+        "nid": "Un nid de l’Essaim, sur le point d’éclore. Seule une flotte armée (des tourelles) peut le détruire avant : la Métropole paie une prime, et la biomasse se ramasse."
+      },
+      "radio_butins": {
+        "crash": "NNN : un cargo s’est écrasé en {position}. Son épave est à qui la ramasse en premier.",
+        "attaque": "NNN : l’Essaim a attaqué un convoi en {position}. Restes à ramasser, prudence aux abords.",
+        "meteorites": "NNN : pluie de météorites autour de {position}. Des fragments de minerai raffiné sont tombés sur plusieurs kilomètres.",
+        "detresse": "NNN : appel de détresse en {position}. Des survivants attendent qu’on les ramène dans une Métropole.",
+        "nid": "NNN : un nid de l’Essaim a été repéré en {position}. Il faut le détruire avant qu’il éclose : prime de la Métropole."
+      },
+      "eclosion": "Éclosion dans",
+      "radio_survivants": "{n} survivants déposés en Métropole : prime de {prime} TX.",
       "interets": {
         "epave": "Épave",
         "conteneur": "Conteneur perdu",
@@ -2890,6 +2914,11 @@
       "vehicule_sur": "Véhicule {n} sur {total}",
       "installer_dans": "Pour installer une pièce, ouvre le véhicule qui la reçoit.",
       "recuperer_interet": "Récupérer en soute",
+      "ramasser_butin": "Ramasser en soute",
+      "detruire_nid": "Détruire le nid · {prime} TX",
+      "nid_detruit": "Nid détruit : {prime} TX de prime, biomasse en soute.",
+      "deposer_survivants": "Déposer les {n} survivants · {prime} TX",
+      "survivants_deposes": "{n} survivants déposés : {prime} TX de prime.",
       "recuperer_public": "Récupérer en soute (repéré par {nom})",
       "recupere_interet": "{nom} : contenu chargé en soute.",
       "prospecter": "Prospecter le gisement",

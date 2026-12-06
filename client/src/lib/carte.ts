@@ -32,6 +32,10 @@ export const TAILLES: Record<Couche, [number, number, number]> = {
 };
 /** La horde (D702) ; une flotte n'est jamais plus grosse que ta base (Jonathan, D617). */
 export const TAILLE_HORDE: [number, number, number] = [30, 40, 48];
+/** La station de ta base (D635) : sa largeur en multiple de la taille du repère, en K, K4 et K42. Elle garde
+ *  sa taille en K42 (Jonathan) et rapetisse quand on s'éloigne, pour ne pas couvrir la carte. */
+export const STATION: [number, number, number] = [1.1, 1.7, 3];
+
 export const TAILLE_FLOTTE: [number, number, number] = [26, 34, 40];
 
 /** Qui reste à sa place quand deux repères se touchent : le plus petit rang (D702). */
@@ -114,6 +118,39 @@ export const COULEURS_ESSAIM: Record<string, { fond: string; bord: string }> = {
   teide: { fond: '#4a0a3a', bord: '#ff5fb4' },
   aliare: { fond: '#3d2410', bord: '#d98a52' },
   celean: { fond: '#1a2a44', bord: '#b8ccff' },
+};
+
+/**
+ * Le cristal d'une ressource sur la carte (D635) : son rang dans la planche des cristaux (0 blanc, 1 or,
+ * 2 rouge, 3 noir, 4 bleu glace, 5 vert), choisi d'après la couleur de la roche ou de ce qu'elle donne.
+ * PROVISOIRE (Q-K50).
+ */
+export const CRISTAUX: Record<string, number> = {
+  minerai_platinifere: 0,
+  bauxite: 0,
+  pegmatite_complexe: 0,
+  polymetallique_argentifere: 0,
+  minerai_aurifere: 1,
+  quartz_aurifere: 1,
+  sulfure_aurifere: 1,
+  sulfure_polymetallique: 1,
+  hematite: 2,
+  chalcopyrite: 2,
+  cristaux: 2,
+  cuprite: 2,
+  teidite: 2,
+  ferrite: 3,
+  charbon_brut: 3,
+  ilmenite: 3,
+  roche_titanifere: 3,
+  roche_carbonee: 3,
+  spodumene: 4,
+  kimberlite: 4,
+  minerai_diamantifere: 4,
+  uraninite: 5,
+  monazite: 5,
+  roche_uranifere: 5,
+  terres_rares_complexe: 5,
 };
 
 export function coucheVisible(couche: Couche): boolean {
