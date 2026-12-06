@@ -1332,3 +1332,68 @@ pub async fn acheter_recyclage(
     transaction.commit().await?;
     Ok(moi.reponse(&etat, &connecte))
 }
+
+/// Envoyer un drone d'espionnage de CoyoTech sur un autre colon (D648).
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeEspionnage {
+    /// Le nom de la base visée.
+    pub base: String,
+}
+
+/// `POST /api/espionnage` — un drone d'espionnage sur la base d'un autre colon de la planète (D648) :
+/// les deux bases sont verrouillées dans l'ordre de leur identifiant ; la cible n'est réécrite que si
+/// elle repère le drone.
+pub async fn espionner(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeEspionnage>,
+) -> Resultat<Json<ReponseBase>> {
+    limite_comptoir(&etat, &connecte)?;
+    let mut transaction = etat.base.begin().await?;
+    type Ligne = (Uuid, Uuid, String, String, String, i64, i16, i64);
+    let lignes: Vec<Ligne> = sqlx::query_as(
+        "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 or nom = $2 order by id for update",
+    )
+    .bind(connecte.compte_id)
+    .bind(&demande.base)
+    .fetch_all(&mut *transaction)
+    .await?;
+    let moi = lignes
+        .iter()
+        .find(|l| l.1 == connecte.compte_id)
+        .ok_or(ErreurApi::Introuvable)?;
+    let cible = lignes
+        .iter()
+        .find(|l| l.2 == demande.base && l.1 != connecte.compte_id && l.3 == moi.3)
+        .ok_or(ErreurApi::Invalide("base"))?;
+    let d = moteur::donnees::donnees();
+    let reel = maintenant_ms();
+    let horloge = |l: &Ligne| Horloge {
+        decalage_s: l.5,
+        vitesse: l.6,
+        vitesse_depuis: l.7,
+    };
+    let (instant, instant_cible) = (horloge(moi).heure(reel), horloge(cible).heure(reel));
+    let mut base = lire_etat(&moi.4)?;
+    moteur::temps::avancer_avec(d, &mut base, instant);
+    let mut base_cible = lire_etat(&cible.4)?;
+    moteur::temps::avancer_avec(d, &mut base_cible, instant_cible);
+    let rapport =
+        moteur::coyotech::espionner(d, &mut base, &base_cible, &cible.2, instant).map_err(regle)?;
+    enregistrer(&mut transaction, moi.0, &base).await?;
+    if rapport.repere {
+        moteur::coyotech::reperer(&mut base_cible, &moi.2, instant_cible);
+        enregistrer(&mut transaction, cible.0, &base_cible).await?;
+    }
+    transaction.commit().await?;
+    Ok(Json(ReponseBase {
+        nom: moi.2.clone(),
+        planete: moi.3.clone(),
+        etat: base,
+        maintenant: instant,
+        vitesse: horloge(moi).vitesse(),
+        temps_reglable: temps_reglable(&etat, &connecte),
+    }))
+}

@@ -551,3 +551,16 @@ objet = "tourelle_5"
 compagnie = "defense_steel"
 achat = 12800.0
 vente = 5120.0
+
+# CoyoTech (BIBLE §9.2 et §11.1, D648) : drones d'espionnage et d'exploration. PROVISOIRE (Q-K60).
+[[article]]
+objet = "drone_espion"
+compagnie = "coyotech"
+achat = 250.0
+vente = 100.0
+
+[[article]]
+objet = "drone_explo"
+compagnie = "coyotech"
+achat = 200.0
+vente = 80.0

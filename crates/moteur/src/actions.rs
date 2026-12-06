@@ -354,6 +354,8 @@ pub enum Action {
     SouscrireContrat {
         compagnie: String,
     },
+    /// Lancer un drone d'exploration de CoyoTech : il trouve le gisement inconnu le plus proche (D648).
+    LancerDroneExploration,
     /// Signer un contrat de défense temporaire avec Open Security (D647).
     ContratSecurite {
         contrat: String,
@@ -508,6 +510,8 @@ pub enum Refus {
     TropDAnnonces,
     /// D646 : le Centre de recyclage n'en a plus autant d'occasion.
     PlusEnStock,
+    /// D648 : le drone d'exploration ne trouve plus de gisement inconnu.
+    RienAExplorer,
 }
 
 impl Refus {
@@ -2601,6 +2605,7 @@ fn appliquer(
         Action::SouscrireContrat { compagnie } if compagnie == crate::leplein::COMPAGNIE => {
             crate::leplein::souscrire(d, etat, maintenant)
         }
+        Action::LancerDroneExploration => crate::coyotech::explorer(d, etat, maintenant),
         Action::ContratSecurite { contrat } => {
             crate::securite::signer(d, etat, contrat, maintenant)
         }

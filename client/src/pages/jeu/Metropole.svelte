@@ -23,6 +23,7 @@
   import ComptoirPage from './Comptoir.svelte';
   import CentreRecyclage from './CentreRecyclage.svelte';
   import OpenSecurity from './OpenSecurity.svelte';
+  import CoyoTech from './CoyoTech.svelte';
   import Ligues from './Ligues.svelte';
   import Quartiers from './Quartiers.svelte';
   import Rachat from './Rachat.svelte';
@@ -359,6 +360,9 @@
       {#each [0, 1, 2, 3] as fois (fois)}<span>{compagnies[enseigne.id]?.metier} ///</span>{/each}
     </p>
 
+    {#if enseigne.id === 'coyotech' && etape >= TUTO.LIBRE}
+      <CoyoTech {vue} />
+    {/if}
     {#if enseigne.id === 'total' && etape >= TUTO.LIBRE}
       <!-- L'abonnement de LePlein (D644) : le plein automatique de la Centrale. -->
       <ul class="catalogue abonnement">

@@ -344,6 +344,8 @@
       "ossanium": "Ossanium",
       "minerai_charge": "Minerai chargé",
       "tourelle": "Tourelle",
+      "drone_espion": "Drone d’espionnage",
+      "drone_explo": "Drone d’exploration",
       "veh_poste": "Navigation",
       "veh_generateur": "Générateur",
       "veh_turbine": "Turbine",
@@ -415,9 +417,39 @@
       "vaisseau": "Vaisseaux",
       "defense": "Défense",
       "vehicule": "Équipement de véhicule",
+      "drone": "Drones",
       "roche": "Roches brutes",
       "module": "Module",
       "equipage": "Équipage"
+    },
+    "coyotech": {
+      "titre": "Lancer un drone",
+      "en_stock": "{n} en stock",
+      "charge": "On cherche les colons de la planète…",
+      "personne": "Aucun autre colon sur la planète pour l’instant.",
+      "cible": "Colon à survoler",
+      "espion_texte": "Survole la base d’un colon et rapporte ses défenses, à peu près. Il peut être repéré : la Tour de drones de la cible aide à le voir.",
+      "espionner": "Espionner",
+      "espion_fait": "Drone envoyé sur {colon} : le rapport est arrivé.",
+      "explo_texte": "Trouve le gisement inconnu le plus proche de la base. La Foreuse pourra le viser.",
+      "explorer": "Explorer",
+      "explo_fait": "Le drone d’exploration est parti.",
+      "sans_drone": "Pas de drone dans l’Entrepôt : CoyoTech les vend juste en dessous, livrés par cargo.",
+      "rapports": "Rapports d’espionnage",
+      "il_y_a": "il y a {temps}",
+      "repere": "Repéré par la cible",
+      "tourelles": "Tourelles",
+      "aucune_tourelle": "aucune",
+      "gardes": "Gardes Open Security",
+      "bouclier": "Bouclier dôme",
+      "oui": "allumé",
+      "non": "éteint",
+      "flottes": "Flottes",
+      "puissance": "Puissance de défense",
+      "environ": "environ {n}",
+      "radio_rapport": "CoyoTech : le drone est revenu de chez {colon}. Rapport à l’enseigne.",
+      "radio_repere": "Un drone d’espionnage a survolé la base. Il venait de chez {colon}.",
+      "radio_exploration": "Le drone d’exploration a trouvé un gisement : {roche}, à {km} km. La Foreuse peut le viser."
     },
     "open_security": {
       "titre": "Contrats de défense temporaire",
@@ -549,6 +581,11 @@
         "nom": "AstroCasse",
         "metier": "Coques de vaisseaux, toutes classes. Équipements non fournis.",
         "slogan": "Des coques solides. Le reste, c’est votre affaire."
+      },
+      "coyotech": {
+        "nom": "CoyoTech",
+        "metier": "Drones d’exploration et d’espionnage.",
+        "slogan": "On voit tout. On ne dit rien. Sauf à vous."
       },
       "open_security": {
         "nom": "Open Security",
@@ -760,6 +797,7 @@
         "vaisseau": "Vaiss.",
         "vehicule": "Véh.",
         "defense": "Déf.",
+        "drone": "Drones",
         "module": "Modules"
       }
     },
@@ -933,6 +971,7 @@
         "outil": "Se pose dans un emplacement d’outil de la Centrale.",
         "vaisseau": "Désactivé tant qu’il est à l’Entrepôt. Au Spatioport, il peut former une flotte.",
         "defense": "Se pose au Périmètre.",
+        "drone": "Se lance depuis l’enseigne CoyoTech, à la Métropole.",
         "vehicule": "Se monte dans un véhicule : charge-le dans sa soute, au Quai, puis installe-le.",
         "roche": "Roche brute, non transformée. La Raffinerie en tire des minerais, avec des déchets et des pertes.",
         "module": "Se pose dans un emplacement de module : la presse au Chantier, le bras chargeur au Recycleur.",

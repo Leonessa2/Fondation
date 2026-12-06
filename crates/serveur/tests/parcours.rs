@@ -1254,3 +1254,70 @@ async fn le_centre_de_recyclage_revend_ce_qu_on_lui_cede(base: PgPool) {
         .await;
     assert_eq!(trop.statut, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+/// D648 : Helia envoie un drone d'espionnage sur Varek ; le rapport compte ses tourelles ; sans drone,
+/// refusé ; pas sur soi-même.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_drone_d_espionnage_rapporte_les_defenses_d_un_voisin(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    for (nom, drones) in [("Avant-poste de Helia", 1.0), ("Avant-poste de Varek", 0.0)] {
+        let (id, texte): (uuid::Uuid, String) =
+            sqlx::query_as("select id, etat::text from bases where nom = $1")
+                .bind(nom)
+                .fetch_one(&base)
+                .await
+                .unwrap();
+        let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+        etat.tutoriel = TUTO_LIBRE;
+        etat.tourelles = vec![1, 2];
+        if drones > 0.0 {
+            etat.ajouter("drone_espion", drones);
+        }
+        sqlx::query("update bases set etat = $2::jsonb where id = $1")
+            .bind(id)
+            .bind(serde_json::to_string(&etat).unwrap())
+            .execute(&base)
+            .await
+            .unwrap();
+    }
+    let soi = banc
+        .appel(
+            Method::POST,
+            "/api/espionnage",
+            Some(json!({ "base": "Avant-poste de Helia" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(soi.statut, StatusCode::BAD_REQUEST);
+    let vu = banc
+        .appel(
+            Method::POST,
+            "/api/espionnage",
+            Some(json!({ "base": "Avant-poste de Varek" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(vu.statut, StatusCode::OK, "{:?}", vu.corps);
+    let rapport = &vu.corps["etat"]["espionnages"][0];
+    assert_eq!(rapport["cible"], "Avant-poste de Varek");
+    assert_eq!(rapport["tourelles"], json!([1, 2]));
+    let encore = banc
+        .appel(
+            Method::POST,
+            "/api/espionnage",
+            Some(json!({ "base": "Avant-poste de Varek" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(encore.statut, StatusCode::UNPROCESSABLE_ENTITY);
+}

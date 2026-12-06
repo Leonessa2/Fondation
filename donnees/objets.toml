@@ -713,3 +713,16 @@ id = "bras_chargeur"
 categorie = "module"
 vrac = false
 poids_kg = 120.0
+
+# Les drones de CoyoTech (D648) : ils s'utilisent depuis son enseigne, un par envoi.
+[[objet]]
+id = "drone_espion"
+categorie = "drone"
+vrac = false
+poids_kg = 15.0
+
+[[objet]]
+id = "drone_explo"
+categorie = "drone"
+vrac = false
+poids_kg = 20.0

@@ -20,6 +20,7 @@ pub mod calcul;
 pub mod capitale;
 pub mod combat;
 pub mod comptoir;
+pub mod coyotech;
 pub mod dangers;
 pub mod donnees;
 pub mod energie;

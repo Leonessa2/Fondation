@@ -145,6 +145,9 @@ pub struct EtatBase {
     /// Les gardes d'Open Security en poste (D647), jusqu'à la fin de leur contrat.
     #[serde(default)]
     pub securite: Option<crate::securite::Gardes>,
+    /// Les rapports des drones d'espionnage de CoyoTech (D648), les 10 derniers.
+    #[serde(default)]
+    pub espionnages: Vec<crate::coyotech::RapportEspion>,
     /// L'équipage du joueur (D609), par identifiant.
     #[serde(default)]
     pub equipage: BTreeMap<String, crate::equipage::Equipier>,
@@ -596,6 +599,7 @@ impl EtatBase {
             combats: Vec::new(),
             vague: None,
             securite: None,
+            espionnages: Vec::new(),
             equipage: BTreeMap::new(),
             journal: Vec::new(),
             points_interet: Vec::new(),

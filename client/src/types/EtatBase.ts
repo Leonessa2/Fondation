@@ -17,6 +17,7 @@ import type { IdBatiment } from "./IdBatiment";
 import type { Ligue } from "./Ligue";
 import type { Message } from "./Message";
 import type { PointInteret } from "./PointInteret";
+import type { RapportEspion } from "./RapportEspion";
 import type { Vague } from "./Vague";
 import type { Vaisseau } from "./Vaisseau";
 
@@ -74,6 +75,10 @@ vague: Vague | null,
  * Les gardes d'Open Security en poste (D647), jusqu'à la fin de leur contrat.
  */
 securite: Gardes | null, 
+/**
+ * Les rapports des drones d'espionnage de CoyoTech (D648), les 10 derniers.
+ */
+espionnages: Array<RapportEspion>, 
 /**
  * L'équipage du joueur (D609), par identifiant.
  */

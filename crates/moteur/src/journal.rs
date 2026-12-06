@@ -67,6 +67,12 @@ pub enum Evenement {
         net_tx: i64,
         acheteur: String,
     },
+    /// Le drone d'espionnage est revenu avec son rapport (D648).
+    Espionnage { cible: String },
+    /// Un drone d'espionnage repéré au-dessus de la base, et d'où il venait (D648).
+    DroneRepere { de: String },
+    /// Le drone d'exploration a trouvé un gisement (D648).
+    Exploration { roche: String, distance_km: f64 },
     /// LePlein a fait le plein de la Centrale (D644).
     PleinAutomatique { objet: String, quantite: f64 },
     /// Un cadeau offert au Tiki Bar à un autre colon (D642).

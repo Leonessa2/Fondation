@@ -132,6 +132,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/recyclage", get(bases::recyclage))
         .route("/recyclage/ceder", post(bases::ceder_recyclage))
         .route("/recyclage/acheter", post(bases::acheter_recyclage))
+        .route("/espionnage", post(bases::espionner))
         .fallback(api_inconnue)
         .layer(DefaultBodyLimit::max(16 * 1024))
         .layer(middleware::from_fn_with_state(

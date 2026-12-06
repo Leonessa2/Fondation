@@ -89,6 +89,17 @@ export function lire(vue: VueBase, m: Message): Ligne {
         chemin: cheminBatiment('foreuse'),
         libelle: tj.mine,
       });
+    case 'espionnage':
+      // Le drone d'espionnage de CoyoTech est revenu (D648).
+      return ligne(tj.saison, 'info', remplir(textes.jeu.coyotech.radio_rapport, { colon: q.cible }));
+    case 'drone_repere':
+      return ligne(tj.perimetre, 'alerte', remplir(textes.jeu.coyotech.radio_repere, { colon: q.de }));
+    case 'exploration':
+      return ligne(
+        tj.carte,
+        'ok',
+        remplir(textes.jeu.coyotech.radio_exploration, { roche: nomObjet(q.roche), km: nombre(q.distance_km) }),
+      );
     case 'plein_automatique':
       // LePlein fait le plein de la Centrale (D644).
       return ligne(
