@@ -148,6 +148,14 @@ pub struct EtatBase {
     /// Les rapports des drones d'espionnage de CoyoTech (D648), les 10 derniers.
     #[serde(default)]
     pub espionnages: Vec<crate::coyotech::RapportEspion>,
+    /// Les lois en vigueur sur chaque planète (D649) : le serveur les écrit avant chaque action.
+    #[serde(default)]
+    pub lois: BTreeMap<String, crate::parlement::Lois>,
+    /// Les taxes votées par le Parlement, payées et pas encore versées au Trésor public de leur
+    /// planète (D649) : le serveur les verse après chaque action.
+    #[serde(default)]
+    #[ts(type = "Record<string, number>")]
+    pub taxes_tresor: BTreeMap<String, i64>,
     /// L'équipage du joueur (D609), par identifiant.
     #[serde(default)]
     pub equipage: BTreeMap<String, crate::equipage::Equipier>,
@@ -600,6 +608,8 @@ impl EtatBase {
             vague: None,
             securite: None,
             espionnages: Vec::new(),
+            lois: BTreeMap::new(),
+            taxes_tresor: BTreeMap::new(),
             equipage: BTreeMap::new(),
             journal: Vec::new(),
             points_interet: Vec::new(),

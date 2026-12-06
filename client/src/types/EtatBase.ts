@@ -15,6 +15,7 @@ import type { Gardes } from "./Gardes";
 import type { HautFait } from "./HautFait";
 import type { IdBatiment } from "./IdBatiment";
 import type { Ligue } from "./Ligue";
+import type { Lois } from "./Lois";
 import type { Message } from "./Message";
 import type { PointInteret } from "./PointInteret";
 import type { RapportEspion } from "./RapportEspion";
@@ -79,6 +80,15 @@ securite: Gardes | null,
  * Les rapports des drones d'espionnage de CoyoTech (D648), les 10 derniers.
  */
 espionnages: Array<RapportEspion>, 
+/**
+ * Les lois en vigueur sur chaque planète (D649) : le serveur les écrit avant chaque action.
+ */
+lois: { [key in string]: Lois }, 
+/**
+ * Les taxes votées par le Parlement, payées et pas encore versées au Trésor public de leur
+ * planète (D649) : le serveur les verse après chaque action.
+ */
+taxes_tresor: Record<string, number>, 
 /**
  * L'équipage du joueur (D609), par identifiant.
  */

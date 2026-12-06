@@ -13,6 +13,7 @@
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Ligues from './Ligues.svelte';
+  import Parlement from './Parlement.svelte';
 
   let { vue, service }: { vue: VueBase; service: string | null } = $props();
 
@@ -23,7 +24,7 @@
   /** Les institutions, dans l'ordre de la maquette ; `vers` : celles qui s'ouvrent déjà. */
   const INSTITUTIONS: { id: string; image: string | undefined; vers?: string }[] = [
     { id: 'chambre', image: IMAGES.metropole, vers: '/capitale/chambre' },
-    { id: 'parlement', image: IMAGES.capitale },
+    { id: 'parlement', image: IMAGES.capitale, vers: '/capitale/parlement' },
     { id: 'decrets', image: BANNIERES.commandement },
     { id: 'chantiers', image: BANNIERES.chantier },
     { id: 'effort', image: BANNIERES.perimetre },
@@ -43,6 +44,18 @@
       <span class="solde">{nombre(vue.etat.tx)} TX</span>
     </header>
     <Ligues {vue} />
+  </div>
+{:else if service === 'parlement' && libre}
+  <div class="service">
+    <header class="bandeau-service">
+      <Lien vers="/capitale" classe="retour">
+        <Icone trace={SIGNES.gauche} taille={14} />
+        {t.retour}
+      </Lien>
+      <span class="nom-service">{s.parlement.nom}</span>
+      <span class="solde">{nombre(vue.etat.tx)} TX</span>
+    </header>
+    <Parlement />
   </div>
 {:else}
   <div class="ville" style:--q={OR}>

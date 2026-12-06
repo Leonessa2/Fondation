@@ -1,0 +1,357 @@
+<script lang="ts">
+  // Le Parlement de la planète (BIBLE §12.3, D23, D649), à la Capitale, au dessin de la maquette
+  // « Capitale · Parlement » : à gauche la session (cycle de 7 jours) et les lois avec leurs options,
+  // les voix et le quorum ; à droite le Trésor public. Pas encore : propositions libres, ambassade,
+  // aides publiques.
+  import { onMount } from 'svelte';
+  import { api, ErreurApi } from '../../lib/api';
+  import { annoncer, jeu } from '../../lib/base.svelte';
+  import { duree, nombre, remplir } from '../../lib/format';
+  import textes from '../../textes/fr.json';
+  import type { Parlement } from '../../types/Parlement';
+  import type { LoiSession } from '../../types/LoiSession';
+
+  const t = textes.jeu.parlement;
+  const noms: Record<string, { titre: string; texte: string }> = t.lois;
+  const planetes: Record<string, string> = textes.jeu.planetes;
+
+  let session = $state<Parlement | null>(null);
+  let erreur = $state(false);
+  let envoi = $state(false);
+  onMount(() => {
+    api
+      .parlement()
+      .then((p) => (session = p))
+      .catch(() => (erreur = true));
+  });
+
+  const PHASES = [0, 0, 0, 1, 1, 1, 2];
+  const phase = $derived(session ? PHASES[session.jour] : 0);
+
+  function libelle(loi: LoiSession, i: number): string {
+    const v = loi.options[i];
+    if (loi.id === 'traders_etrangers') return v ? t.ouvertes : t.fermees;
+    return `${v} %`;
+  }
+  const total = (loi: LoiSession) => loi.voix.reduce((a, b) => a + b, 0);
+  const pct = (loi: LoiSession, i: number) => (total(loi) ? Math.round((loi.voix[i] * 100) / total(loi)) : 0);
+
+  async function voter(loi: LoiSession, choix: number) {
+    if (!session?.vote_ouvert || envoi) return;
+    envoi = true;
+    try {
+      session = await api.voter({ loi: loi.id, choix });
+      annoncer({ genre: 'succes', texte: remplir(t.vote_fait, { option: libelle(loi, choix) }) });
+    } catch (e) {
+      const refus: Record<string, string> = textes.jeu.refus;
+      annoncer({ genre: 'erreur', texte: (e instanceof ErreurApi && refus[e.code]) || t.vote_rate });
+    } finally {
+      envoi = false;
+    }
+  }
+</script>
+
+{#if erreur}
+  <p class="charge">{t.erreur}</p>
+{:else if session === null}
+  <p class="charge" role="status">{t.charge}</p>
+{:else}
+  {@const s = session}
+  <div class="cols">
+    <div class="gauche">
+      <section class="glass cycle">
+        <div class="tete">
+          <span class="lbl">{remplir(t.session, { n: s.session })}</span>
+          <strong>{t.phases[phase]}</strong>
+          <span class="mono">
+            {#if phase === 1}
+              {remplir(t.cloture_dans, { temps: duree(Math.max(0, s.cloture - s.maintenant)) })}
+            {:else if phase === 0}
+              {remplir(t.vote_dans, { temps: duree(Math.max(0, s.cloture - 3 * 86400 - s.maintenant)) })}
+            {:else}
+              {remplir(t.prochaine_dans, { temps: duree(Math.max(0, s.fin - s.maintenant)) })}
+            {/if}
+          </span>
+        </div>
+        <div class="jours">
+          {#each [0, 1, 2, 3, 4, 5, 6] as j (j)}
+            <div class="jour" class:passe={j < s.jour} class:aujourdhui={j === s.jour}>
+              <span class="barre"></span>
+              <span class="mono">J{j + 1} · {t.etapes[PHASES[j]]}</span>
+            </div>
+          {/each}
+        </div>
+        <div class="legende">
+          <span><b>J1–J3</b> {t.legende[0]}</span>
+          <span><b>J4–J6</b> {t.legende[1]}</span>
+          <span><b>J7</b> {t.legende[2]}</span>
+        </div>
+      </section>
+
+      {#each s.lois as loi (loi.id)}
+        {@const atteint = total(loi) >= s.quorum}
+        <article class="glass loi">
+          <div class="entete">
+            <div>
+              <h3>{remplir(noms[loi.id]?.titre ?? loi.id, { planete: planetes[s.planete] ?? s.planete })}</h3>
+              <span class="texte">{remplir(noms[loi.id]?.texte ?? '', { planete: planetes[s.planete] ?? s.planete })}</span>
+              <span class="vigueur">{remplir(t.en_vigueur, { option: libelle(loi, loi.en_vigueur) })}</span>
+            </div>
+            <span class="quorum">
+              <span class="lbl">{remplir(t.quorum, { n: s.quorum })}</span>
+              <b class="mono" class:ok={atteint}>{remplir(t.voix, { n: total(loi) })} {atteint ? '✓' : '✗'}</b>
+            </span>
+          </div>
+          <div class="options">
+            {#each loi.options as _, i (i)}
+              {@const mien = loi.mon_vote === i}
+              <button
+                class="option"
+                class:mien
+                aria-pressed={mien}
+                disabled={!s.vote_ouvert || envoi || jeu.occupe}
+                onclick={() => void voter(loi, i)}
+              >
+                <span class="anneau" aria-hidden="true"><span></span></span>
+                <span class="jauge"><span style:width="{pct(loi, i)}%"></span></span>
+                <span class="nom">{libelle(loi, i)}{mien ? t.mon_vote : ''}</span>
+                <span class="mono">{pct(loi, i)} %</span>
+              </button>
+            {/each}
+          </div>
+          <span class="statut" class:ok={atteint && loi.mon_vote != null}>
+            {#if !s.vote_ouvert}
+              {phase === 0 ? t.statut_debat : t.statut_clos}
+            {:else if !atteint}
+              {t.statut_quorum}
+            {:else if loi.mon_vote == null}
+              {t.statut_pas_vote}
+            {:else}
+              {t.statut_vote}
+            {/if}
+          </span>
+        </article>
+      {/each}
+    </div>
+
+    <div class="droite">
+      <section class="glass tresor">
+        <div class="tete"><span class="lbl">{t.tresor}</span><b class="mono">{nombre(s.tresor_tx)} TX</b></div>
+        <span class="texte">{t.tresor_texte}</span>
+      </section>
+      <section class="glass">
+        <span class="lbl">{t.citoyens}</span>
+        <p class="texte">{remplir(t.citoyens_texte, { n: s.actifs, quorum: s.quorum })}</p>
+      </section>
+    </div>
+  </div>
+{/if}
+
+<style>
+  .charge {
+    padding: 18px;
+    color: #c9d8ea;
+  }
+  .cols {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 0 18px 18px;
+    color: #e8f3ff;
+  }
+  .gauche {
+    flex: 2 1 460px;
+  }
+  .droite {
+    flex: 1 1 260px;
+  }
+  .gauche,
+  .droite {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .glass {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    background: rgba(6, 13, 26, 0.78);
+    border: 1px solid rgba(120, 190, 255, 0.16);
+  }
+  .lbl {
+    font: 600 11px var(--titre);
+    letter-spacing: 0.16em;
+    color: #8fb0d3;
+    text-transform: uppercase;
+  }
+  .mono {
+    font: 12px var(--mono);
+    color: #8fb0d3;
+  }
+  .tete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+  }
+  .tete strong {
+    font: 700 18px var(--titre);
+    letter-spacing: 0.08em;
+    color: #ffe2a0;
+    text-transform: uppercase;
+  }
+  .tete .mono {
+    margin-left: auto;
+  }
+  .jours {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .jour {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .barre {
+    height: 4px;
+    background: rgba(120, 190, 255, 0.14);
+  }
+  .jour.passe .barre {
+    background: #f0b429;
+  }
+  .jour.aujourdhui .barre {
+    background: rgba(240, 180, 41, 0.5);
+    box-shadow: 0 0 10px rgba(240, 180, 41, 0.7);
+  }
+  .jour.aujourdhui .mono {
+    color: #ffe2a0;
+  }
+  .jour .mono {
+    font-size: 10px;
+    color: #6f88ad;
+  }
+  .legende {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    font-size: 12px;
+    color: #8fb0d3;
+  }
+  .legende b {
+    color: #e8f3ff;
+  }
+  .entete {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .entete > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  h3 {
+    margin: 0;
+    font: 700 16px var(--titre);
+    letter-spacing: 0.04em;
+    color: #fff6e0;
+  }
+  .texte {
+    margin: 0;
+    font-size: 13px;
+    color: #c9d8ea;
+  }
+  .vigueur {
+    font-size: 12px;
+    color: #8fb0d3;
+  }
+  .quorum {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+  .quorum b {
+    color: #ffb547;
+  }
+  .quorum b.ok {
+    color: #5fe0a0;
+  }
+  .options {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  .option {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    overflow: hidden;
+    background: rgba(120, 190, 255, 0.04);
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    color: #8fb0d3;
+    font: 600 13px var(--titre);
+    text-align: left;
+    cursor: pointer;
+  }
+  .option:disabled {
+    cursor: default;
+  }
+  .option.mien {
+    border-color: #f0b429;
+    color: #ffe2a0;
+  }
+  .anneau {
+    display: grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    border: 2px solid #6f88ad;
+    border-radius: 50%;
+  }
+  .option.mien .anneau {
+    border-color: #f0b429;
+  }
+  .option.mien .anneau span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #f0b429;
+  }
+  .jauge {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  .jauge span {
+    display: block;
+    height: 100%;
+    background: rgba(120, 190, 255, 0.1);
+  }
+  .option.mien .jauge span {
+    background: rgba(240, 180, 41, 0.22);
+  }
+  .option {
+    isolation: isolate;
+  }
+  .statut {
+    font-size: 12px;
+    color: #ffb547;
+  }
+  .statut.ok {
+    color: #5fe0a0;
+  }
+  .tresor .tete b {
+    margin-left: auto;
+    font: 700 18px var(--mono);
+    color: #ffe2a0;
+  }
+</style>

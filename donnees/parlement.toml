@@ -1,0 +1,25 @@
+# Le Parlement de chaque planète (BIBLE §12.3, D23, D649). Une session par semaine, du lundi au dimanche
+# (temps universel, comme les saisons) : J1–J3 débat, J4–J6 vote (modifiable jusqu'à la clôture), J7
+# promulgation. Une loi change si assez de colons ont voté (quorum : ce pourcentage des colons actifs de la
+# planète, ceux qui ont joué dans les 7 derniers jours) ; sinon la règle en vigueur reste. À égalité aussi.
+# Pas encore : propositions libres des colons, ambassade, aides publiques. PROVISOIRE (Q-K61).
+quorum_pct = 30
+
+# Taxe sur l'exotique étranger vendu dans les Métropoles de la planète, en % (D290). Recette au Trésor public.
+[[loi]]
+id = "taxe_exotique"
+options = [0, 5, 10, 15, 20, 25, 30]
+defaut = 0
+
+# Les Traders étrangers (flottes d'une autre planète, en escale) peuvent-ils acheter aux compagnies de la
+# planète ? 1 = oui, 0 = non.
+[[loi]]
+id = "traders_etrangers"
+options = [1, 0]
+defaut = 0
+
+# Taxe sur ces achats, en %. Recette au Trésor public.
+[[loi]]
+id = "taxe_traders"
+options = [0, 4, 8, 12]
+defaut = 0

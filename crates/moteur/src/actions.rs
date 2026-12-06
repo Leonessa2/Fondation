@@ -512,6 +512,8 @@ pub enum Refus {
     PlusEnStock,
     /// D648 : le drone d'exploration ne trouve plus de gisement inconnu.
     RienAExplorer,
+    /// D649 : le Parlement de cette planète interdit aux Traders étrangers d'acheter à ses compagnies.
+    TradersInterdits,
 }
 
 impl Refus {
@@ -2136,7 +2138,20 @@ fn appliquer(
                 None => return Err(Refus::PasEnVente),
             };
             let montant = prix_achat(*quantite, unitaire);
+            // D649 : une flotte d'une autre planète, aux compagnies de celle-ci : la loi de son Parlement.
+            let planete_ici = d.planete_de_ville(&ici).map(|p| p.id.clone());
+            let taxe_parlement = match (&planete_ici, prix.is_some() && en_escale) {
+                (Some(p), true) => {
+                    let lois = crate::parlement::lois_de(etat, p);
+                    if !lois.traders_ouverts {
+                        return Err(Refus::TradersInterdits);
+                    }
+                    montant * i64::from(lois.taxe_traders_pct) / 100
+                }
+                _ => 0,
+            };
             let cout = montant
+                + taxe_parlement
                 + if fiche.categorie == "combustible" {
                     taxe_combustible(d, etat, montant)
                 } else {
@@ -2155,6 +2170,9 @@ fn appliquer(
             }
             *choisie.soute.entry(objet.clone()).or_insert(0.0) += quantite;
             etat.tx -= cout;
+            if let Some(p) = planete_ici {
+                crate::parlement::verser(etat, &p, taxe_parlement);
+            }
             if etat.tutoriel == TUTO_ACHETER_CARBURANT {
                 etat.tutoriel = TUTO_RENTRER;
             }
@@ -2718,15 +2736,26 @@ fn vendre(
     }
     // Le cours du jour de la Métropole de l'acheteur (D582).
     let ville = &d.ville_de(compagnie).id;
+    let planete_ville = d.planete_de_ville(ville).map(|p| p.id.clone());
+    let taxe_exotique = planete_ville
+        .as_deref()
+        .map_or(0, |p| crate::parlement::lois_de(etat, p).taxe_exotique_pct);
     let mut valeur = 0.0;
+    let mut taxe_parlement = 0.0;
     for a in articles {
         let fiche = d.objet(&a.objet).ok_or(Refus::PasRachete)?;
         // L'exotique d'une autre planète : son prix ne suit que le stock, pas le cours (D287, D601).
         let prix = match d.rachat(&a.objet, compagnie) {
             Some(prix) => prix * cours_du_jour(d, etat, ville, &a.objet, maintenant),
-            None => d
-                .rachat_etranger(compagnie, &a.objet)
-                .ok_or(Refus::PasRachete)?,
+            None => {
+                // D290 : la taxe du Parlement se retire du cours ; elle va au Trésor public.
+                let prix = d
+                    .rachat_etranger(compagnie, &a.objet)
+                    .ok_or(Refus::PasRachete)?;
+                let taxe = prix * f64::from(taxe_exotique) / 100.0;
+                taxe_parlement += a.quantite * taxe;
+                prix - taxe
+            }
         };
         if !quantite_valide(a.quantite) || (!fiche.vrac && a.quantite.fract() != 0.0) {
             return Err(Refus::QuantiteInvalide);
@@ -2736,6 +2765,9 @@ fn vendre(
     }
     if etat.commandes.len() >= etat.quais(d) {
         return Err(Refus::QuaisOccupes);
+    }
+    if let Some(p) = &planete_ville {
+        crate::parlement::verser(etat, p, (taxe_parlement + 1e-9).floor() as i64);
     }
     let regles = &d.metropole.regles;
     // Un seul arrondi pour tout le lot, au TX du dessous.

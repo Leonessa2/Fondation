@@ -1321,3 +1321,31 @@ async fn un_drone_d_espionnage_rapporte_les_defenses_d_un_voisin(base: PgPool) {
         .await;
     assert_eq!(encore.statut, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+/// D649 : la page du Parlement montre les lois de la session, le quorum et le Trésor.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    let parlement = banc
+        .appel(Method::GET, "/api/parlement", None, Some(&helia))
+        .await;
+    assert_eq!(parlement.statut, StatusCode::OK, "{:?}", parlement.corps);
+    assert_eq!(parlement.corps["planete"], "teide");
+    assert_eq!(parlement.corps["lois"].as_array().unwrap().len(), 3);
+    assert_eq!(parlement.corps["quorum"], 1);
+    assert_eq!(parlement.corps["tresor_tx"], 0);
+    let mauvais = banc
+        .appel(
+            Method::POST,
+            "/api/parlement/voter",
+            Some(json!({ "loi": "taxe_exotique", "choix": 99 })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(mauvais.statut, StatusCode::BAD_REQUEST);
+}

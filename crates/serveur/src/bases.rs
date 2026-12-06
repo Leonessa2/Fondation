@@ -357,7 +357,20 @@ pub async fn agir(
         return Err(ErreurApi::Regle(actions::Refus::CampDenonce.code()));
     }
 
+    // D649 : les lois en vigueur sur chaque planète, avant l'action ; les taxes votées, au Trésor après.
+    promulguer(&mut transaction, &planete).await?;
+    base.lois = lois_en_vigueur(&mut transaction).await?;
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    for (planete_taxe, tx) in std::mem::take(&mut base.taxes_tresor) {
+        sqlx::query(
+            "insert into tresor (planete, tx) values ($1, $2) \
+             on conflict (planete) do update set tx = tresor.tx + excluded.tx",
+        )
+        .bind(planete_taxe)
+        .bind(tx)
+        .execute(&mut *transaction)
+        .await?;
+    }
 
     if let Some(camp) = denonce(&action) {
         let ajoute = sqlx::query(
@@ -1396,4 +1409,290 @@ pub async fn espionner(
         vitesse: horloge(moi).vitesse(),
         temps_reglable: temps_reglable(&etat, &connecte),
     }))
+}
+
+/// Les colons actifs d'une planète : ceux qui ont joué dans les 7 derniers jours (D649).
+async fn actifs(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<u32> {
+    let n: i64 = sqlx::query_scalar(
+        "select count(*) from bases where planete = $1 and modifie_le > now() - interval '7 days'",
+    )
+    .bind(planete)
+    .fetch_one(&mut *connexion)
+    .await?;
+    Ok(u32::try_from(n).unwrap_or(u32::MAX))
+}
+
+/// Promulgue les sessions closes et pas encore promulguées de cette planète (D649) : pour chaque loi,
+/// l'option adoptée (quorum, sinon la règle reste) devient celle en vigueur.
+async fn promulguer(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<()> {
+    let d = moteur::donnees::donnees();
+    let heure = maintenant();
+    let courante = moteur::parlement::session(heure);
+    let close = if heure >= moteur::parlement::cloture(heure) {
+        courante
+    } else {
+        courante - 1
+    };
+    let sessions: Vec<i64> = sqlx::query_scalar(
+        "select distinct v.session from parlement_votes v \
+         where v.planete = $1 and v.session <= $2 \
+           and not exists (select 1 from parlement_sessions s \
+                           where s.planete = v.planete and s.session = v.session) \
+         order by v.session",
+    )
+    .bind(planete)
+    .bind(close)
+    .fetch_all(&mut *connexion)
+    .await?;
+    for session in sessions {
+        let n = actifs(connexion, planete).await?;
+        let inseree = sqlx::query(
+            "insert into parlement_sessions (planete, session, actifs) values ($1, $2, $3) \
+             on conflict do nothing",
+        )
+        .bind(planete)
+        .bind(session)
+        .bind(i32::try_from(n).unwrap_or(i32::MAX))
+        .execute(&mut *connexion)
+        .await?;
+        if inseree.rows_affected() == 0 {
+            continue;
+        }
+        for loi in &d.parlement.lois {
+            let comptes: Vec<(i32, i64)> = sqlx::query_as(
+                "select choix, count(*) from parlement_votes \
+                 where planete = $1 and session = $2 and loi = $3 group by choix",
+            )
+            .bind(planete)
+            .bind(session)
+            .bind(&loi.id)
+            .fetch_all(&mut *connexion)
+            .await?;
+            let mut voix = vec![0u32; loi.options.len()];
+            for (choix, n) in comptes {
+                if let Some(v) = usize::try_from(choix).ok().and_then(|c| voix.get_mut(c)) {
+                    *v = u32::try_from(n).unwrap_or(u32::MAX);
+                }
+            }
+            let actuel: Option<i32> = sqlx::query_scalar(
+                "select choix from parlement_lois where planete = $1 and loi = $2",
+            )
+            .bind(planete)
+            .bind(&loi.id)
+            .fetch_optional(&mut *connexion)
+            .await?;
+            let en_vigueur = actuel
+                .and_then(|c| usize::try_from(c).ok())
+                .unwrap_or(loi.defaut);
+            let adoptee = moteur::parlement::adoptee(d, &voix, en_vigueur, n);
+            if adoptee != en_vigueur {
+                sqlx::query(
+                    "insert into parlement_lois (planete, loi, choix, session) values ($1, $2, $3, $4) \
+                     on conflict (planete, loi) do update set choix = excluded.choix, session = excluded.session",
+                )
+                .bind(planete)
+                .bind(&loi.id)
+                .bind(adoptee as i32)
+                .bind(session)
+                .execute(&mut *connexion)
+                .await?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Les options en vigueur, par planète et par loi.
+async fn choix_en_vigueur(
+    connexion: &mut sqlx::PgConnection,
+) -> Resultat<std::collections::BTreeMap<String, std::collections::BTreeMap<String, usize>>> {
+    let lignes: Vec<(String, String, i32)> =
+        sqlx::query_as("select planete, loi, choix from parlement_lois")
+            .fetch_all(&mut *connexion)
+            .await?;
+    let mut choix: std::collections::BTreeMap<String, std::collections::BTreeMap<String, usize>> =
+        Default::default();
+    for (planete, loi, c) in lignes {
+        if let Ok(c) = usize::try_from(c) {
+            choix.entry(planete).or_default().insert(loi, c);
+        }
+    }
+    Ok(choix)
+}
+
+/// Les lois en vigueur sur chaque planète (D649), pour le moteur.
+async fn lois_en_vigueur(
+    connexion: &mut sqlx::PgConnection,
+) -> Resultat<std::collections::BTreeMap<String, moteur::parlement::Lois>> {
+    let d = moteur::donnees::donnees();
+    Ok(choix_en_vigueur(connexion)
+        .await?
+        .into_iter()
+        .map(|(planete, choix)| (planete, moteur::parlement::lois(d, &choix)))
+        .collect())
+}
+
+/// Une loi de la session, pour la page du Parlement (D649).
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct LoiSession {
+    pub id: String,
+    pub options: Vec<u32>,
+    /// Le rang de l'option en vigueur.
+    pub en_vigueur: usize,
+    /// Les voix de chaque option, dans l'ordre.
+    pub voix: Vec<u32>,
+    /// Le vote du joueur, s'il a voté.
+    #[ts(optional)]
+    pub mon_vote: Option<usize>,
+}
+
+/// La session du Parlement de la planète du joueur (D649).
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct Parlement {
+    pub planete: String,
+    #[ts(type = "number")]
+    pub session: i64,
+    /// Le jour de la session, de 0 (J1) à 6 (J7).
+    pub jour: u32,
+    pub vote_ouvert: bool,
+    /// La clôture du vote (secondes, temps réel).
+    #[ts(type = "number")]
+    pub cloture: i64,
+    /// La fin de la session (secondes, temps réel).
+    #[ts(type = "number")]
+    pub fin: i64,
+    #[ts(type = "number")]
+    pub maintenant: i64,
+    pub actifs: u32,
+    pub quorum: u32,
+    pub lois: Vec<LoiSession>,
+    #[ts(type = "number")]
+    pub tresor_tx: i64,
+}
+
+/// Un vote au Parlement (D649).
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeVote {
+    pub loi: String,
+    pub choix: usize,
+}
+
+/// `GET /api/parlement` — la session de la planète du joueur : lois, voix, quorum, Trésor (D649).
+pub async fn parlement(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<Parlement>> {
+    let d = moteur::donnees::donnees();
+    let mut transaction = etat.base.begin().await?;
+    let moi: Option<(Uuid, String)> =
+        sqlx::query_as("select id, planete from bases where compte_id = $1")
+            .bind(connecte.compte_id)
+            .fetch_optional(&mut *transaction)
+            .await?;
+    let (base_id, planete) = moi.ok_or(ErreurApi::Introuvable)?;
+    promulguer(&mut transaction, &planete).await?;
+    let heure = maintenant();
+    let session = moteur::parlement::session(heure);
+    let choix = choix_en_vigueur(&mut transaction)
+        .await?
+        .remove(&planete)
+        .unwrap_or_default();
+    let mut lois = Vec::new();
+    for loi in &d.parlement.lois {
+        let comptes: Vec<(i32, i64)> = sqlx::query_as(
+            "select choix, count(*) from parlement_votes \
+             where planete = $1 and session = $2 and loi = $3 group by choix",
+        )
+        .bind(&planete)
+        .bind(session)
+        .bind(&loi.id)
+        .fetch_all(&mut *transaction)
+        .await?;
+        let mut voix = vec![0u32; loi.options.len()];
+        for (c, n) in comptes {
+            if let Some(v) = usize::try_from(c).ok().and_then(|c| voix.get_mut(c)) {
+                *v = u32::try_from(n).unwrap_or(u32::MAX);
+            }
+        }
+        let mon_vote: Option<i32> = sqlx::query_scalar(
+            "select choix from parlement_votes \
+             where planete = $1 and session = $2 and loi = $3 and base_id = $4",
+        )
+        .bind(&planete)
+        .bind(session)
+        .bind(&loi.id)
+        .bind(base_id)
+        .fetch_optional(&mut *transaction)
+        .await?;
+        lois.push(LoiSession {
+            id: loi.id.clone(),
+            options: loi.options.clone(),
+            en_vigueur: choix.get(&loi.id).copied().unwrap_or(loi.defaut),
+            voix,
+            mon_vote: mon_vote.and_then(|c| usize::try_from(c).ok()),
+        });
+    }
+    let n = actifs(&mut transaction, &planete).await?;
+    let tresor_tx: Option<i64> = sqlx::query_scalar("select tx from tresor where planete = $1")
+        .bind(&planete)
+        .fetch_optional(&mut *transaction)
+        .await?;
+    transaction.commit().await?;
+    Ok(Json(Parlement {
+        planete,
+        session,
+        jour: moteur::parlement::jour(heure),
+        vote_ouvert: moteur::parlement::vote_ouvert(heure),
+        cloture: moteur::parlement::cloture(heure),
+        fin: moteur::parlement::debut_session(heure) + moteur::saisons::SEMAINE_S,
+        maintenant: heure,
+        actifs: n,
+        quorum: moteur::parlement::quorum(d, n),
+        lois,
+        tresor_tx: tresor_tx.unwrap_or(0),
+    }))
+}
+
+/// `POST /api/parlement/voter` — voter (ou changer son vote) pendant les jours de vote (D649).
+pub async fn voter(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeVote>,
+) -> Resultat<Json<Parlement>> {
+    limite_comptoir(&etat, &connecte)?;
+    let d = moteur::donnees::donnees();
+    let loi = d
+        .parlement
+        .lois
+        .iter()
+        .find(|l| l.id == demande.loi)
+        .ok_or(ErreurApi::Invalide("loi"))?;
+    if demande.choix >= loi.options.len() {
+        return Err(ErreurApi::Invalide("choix"));
+    }
+    let heure = maintenant();
+    if !moteur::parlement::vote_ouvert(heure) {
+        return Err(ErreurApi::Regle("vote_ferme".into()));
+    }
+    let moi: Option<(Uuid, String, String)> =
+        sqlx::query_as("select id, planete, etat::text from bases where compte_id = $1")
+            .bind(connecte.compte_id)
+            .fetch_optional(&etat.base)
+            .await?;
+    let (base_id, planete, texte) = moi.ok_or(ErreurApi::Introuvable)?;
+    if lire_etat(&texte)?.tutoriel < moteur::etat::TUTO_LIBRE {
+        return Err(ErreurApi::Regle("demande_invalide".into()));
+    }
+    sqlx::query(
+        "insert into parlement_votes (planete, session, loi, base_id, choix) values ($1, $2, $3, $4, $5) \
+         on conflict (planete, session, loi, base_id) do update set choix = excluded.choix, modifie_le = now()",
+    )
+    .bind(&planete)
+    .bind(moteur::parlement::session(heure))
+    .bind(&loi.id)
+    .bind(base_id)
+    .bind(demande.choix as i32)
+    .execute(&etat.base)
+    .await?;
+    parlement(State(etat), connecte).await
 }

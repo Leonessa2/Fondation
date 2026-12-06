@@ -422,6 +422,48 @@
       "module": "Module",
       "equipage": "Équipage"
     },
+    "parlement": {
+      "charge": "On ouvre la session…",
+      "erreur": "Le Parlement ne répond pas. Réessaie dans un moment.",
+      "session": "Session {n} · cycle de 7 jours",
+      "phases": ["Débat", "Phase de vote", "Promulgation"],
+      "etapes": ["débat", "vote", "loi"],
+      "legende": ["débat : les lois de la session sont affichées", "vote, modifiable jusqu’à la clôture", "promulgation par Angie"],
+      "cloture_dans": "clôture dans {temps}",
+      "vote_dans": "vote dans {temps}",
+      "prochaine_dans": "prochaine session dans {temps}",
+      "en_vigueur": "En vigueur : {option}",
+      "quorum": "Quorum {n} voix",
+      "voix": "{n} voix",
+      "ouvertes": "Oui, ouvertes",
+      "fermees": "Non, fermées",
+      "mon_vote": " · mon vote",
+      "vote_fait": "Vote enregistré : {option}. Modifiable jusqu’à la clôture.",
+      "vote_rate": "Le vote n’est pas passé.",
+      "statut_debat": "Le vote ouvre au J4.",
+      "statut_clos": "Vote clos : la loi adoptée s’applique dès la promulgation.",
+      "statut_quorum": "Quorum non atteint pour l’instant : sans quorum, la règle actuelle est conservée.",
+      "statut_pas_vote": "Tu n’as pas encore voté.",
+      "statut_vote": "Vote enregistré, modifiable jusqu’à la clôture.",
+      "tresor": "Trésor public",
+      "tresor_texte": "Les taxes votées par le Parlement, réellement encaissées. Budget public.",
+      "citoyens": "Citoyens actifs",
+      "citoyens_texte": "{n} colons ont joué cette semaine. Il faut {quorum} voix pour qu’une loi change.",
+      "lois": {
+        "taxe_exotique": {
+          "titre": "Taxe sur l’exotique étranger",
+          "texte": "Sur toute vente d’exotique d’une autre planète dans les Métropoles de {planete}, pillards de {planete} compris. Versée au Trésor public."
+        },
+        "traders_etrangers": {
+          "titre": "Ouvrir les compagnies de {planete} aux Traders étrangers",
+          "texte": "Les flottes d’une autre planète, en escale, peuvent-elles acheter chez les compagnies de {planete} ? Plus de clients, plus de concurrence pour les nôtres."
+        },
+        "taxe_traders": {
+          "titre": "Taxe sur les achats des Traders étrangers",
+          "texte": "S’applique seulement si les compagnies leur sont ouvertes. Versée au Trésor public."
+        }
+      }
+    },
     "coyotech": {
       "titre": "Lancer un drone",
       "en_stock": "{n} en stock",
@@ -623,6 +665,8 @@
       "annonce_partie": "Cette annonce n’est plus là : quelqu’un l’a achetée, ou son vendeur l’a retirée.",
       "trop_d_annonces": "Vingt annonces au Comptoir, c’est le maximum : retires-en une d’abord.",
       "plus_en_stock": "Le Centre de recyclage n’en a plus : quelqu’un est passé avant toi.",
+      "vote_ferme": "Le vote n’est ouvert que du J4 au J6 de la session.",
+      "traders_interdits": "Le Parlement de cette planète interdit aux Traders étrangers d’acheter à ses compagnies.",
       "camp_denonce": "Ce camp est déjà dénoncé : les forces de l’ordre sont en route ou déjà passées.",
       "demande_invalide": "Cette action n'est pas possible.",
       "niveau_max": "Niveau maximal atteint.",
@@ -3456,7 +3500,7 @@
       "retour": "Capitale",
       "services": {
         "chambre": { "nom": "Chambre de Commerce", "desc": "Les ligues : adhésion, avantages, cadeaux." },
-        "parlement": { "nom": "Parlement", "desc": "Les colons proposent et votent les lois, sur un cycle de 7 jours." },
+        "parlement": { "nom": "Parlement", "desc": "Les colons votent les lois de la planète, sur un cycle de 7 jours." },
         "decrets": { "nom": "Décrets et registre", "desc": "Les ordres de l’Impératrice et d’Angie, et le registre des lois." },
         "chantiers": { "nom": "Chantiers planétaires", "desc": "Financés par le Trésor et les dons des colons ; ils rapportent du civisme." },
         "effort": { "nom": "Effort de guerre", "desc": "Les demandes de l’Empire pour toute la planète." },

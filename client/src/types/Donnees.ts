@@ -12,6 +12,7 @@ import type { FichierMarcheNoir } from "./FichierMarcheNoir";
 import type { FichierMetropole } from "./FichierMetropole";
 import type { FichierMissions } from "./FichierMissions";
 import type { FichierObjets } from "./FichierObjets";
+import type { FichierParlement } from "./FichierParlement";
 import type { FichierProduction } from "./FichierProduction";
 import type { FichierRecyclage } from "./FichierRecyclage";
 import type { FichierRoches } from "./FichierRoches";
@@ -45,4 +46,8 @@ recyclage: FichierRecyclage,
 /**
  * Les contrats d'Open Security (D647).
  */
-securite: FichierSecurite, };
+securite: FichierSecurite, 
+/**
+ * Les lois que le Parlement de chaque planète vote (D649).
+ */
+parlement: FichierParlement, };

@@ -22,6 +22,8 @@ import type { DemandeAnnonce } from '../types/DemandeAnnonce';
 import type { DemandeComptoir } from '../types/DemandeComptoir';
 import type { DemandeRecyclage } from '../types/DemandeRecyclage';
 import type { DemandeEspionnage } from '../types/DemandeEspionnage';
+import type { DemandeVote } from '../types/DemandeVote';
+import type { Parlement } from '../types/Parlement';
 import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
 
@@ -101,6 +103,8 @@ export const api = {
   retirerComptoir: (demande: DemandeComptoir) => appel<ReponseBase>('POST', '/comptoir/retirer', demande),
   recyclage: () => appel<Recyclage>('GET', '/recyclage'),
   espionner: (demande: DemandeEspionnage) => appel<ReponseBase>('POST', '/espionnage', demande),
+  parlement: () => appel<Parlement>('GET', '/parlement'),
+  voter: (demande: DemandeVote) => appel<Parlement>('POST', '/parlement/voter', demande),
   cederRecyclage: (demande: DemandeRecyclage) => appel<ReponseBase>('POST', '/recyclage/ceder', demande),
   acheterRecyclage: (demande: DemandeRecyclage) => appel<ReponseBase>('POST', '/recyclage/acheter', demande),
 };

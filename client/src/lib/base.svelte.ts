@@ -165,7 +165,7 @@ export function fermerBase(): void {
   minuteur = undefined;
 }
 
-function annoncer(avis: Avis): void {
+export function annoncer(avis: Avis): void {
   jeu.journal = [{ instant: maintenant(), ...avis }, ...jeu.journal].slice(0, 60);
   jeu.non_lus += 1;
   afficher(avis);

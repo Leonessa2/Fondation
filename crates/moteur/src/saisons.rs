@@ -46,6 +46,11 @@ pub fn saison(t: i64) -> Saison {
 }
 
 /// L'instant où commence la saison suivante.
+/// Le numéro de la semaine de `t` : 1 pour celle du premier printemps (D649, sessions du Parlement).
+pub fn numero_semaine(t: i64) -> i64 {
+    (t - PRINTEMPS_0).div_euclid(SEMAINE_S) + 1
+}
+
 pub fn fin_saison(t: i64) -> i64 {
     PRINTEMPS_0 + ((t - PRINTEMPS_0).div_euclid(SEMAINE_S) + 1) * SEMAINE_S
 }
