@@ -27,6 +27,7 @@ pub mod evenements;
 pub mod flottes;
 pub mod interet;
 pub mod journal;
+pub mod marche_noir;
 pub mod marees;
 pub mod saisons;
 pub mod stockage;

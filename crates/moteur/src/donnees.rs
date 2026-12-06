@@ -26,6 +26,7 @@ const ROCHES_TOML: &str = include_str!("../../../donnees/roches.toml");
 const LIGUES_TOML: &str = include_str!("../../../donnees/ligues.toml");
 const DANGERS_TOML: &str = include_str!("../../../donnees/dangers.toml");
 const EVENEMENTS_TOML: &str = include_str!("../../../donnees/evenements.toml");
+const MARCHE_NOIR_TOML: &str = include_str!("../../../donnees/marche_noir.toml");
 
 // ---------------------------------------------------------------------------------------
 // Bâtiments
@@ -1122,6 +1123,8 @@ pub struct Donnees {
     pub dangers: crate::dangers::FichierDangers,
     /// Les événements publics de la planète (D636).
     pub evenements: crate::evenements::FichierEvenements,
+    /// Le camp de marché noir (D638).
+    pub marche_noir: crate::marche_noir::FichierMarcheNoir,
 }
 
 /// Les ligues (D24, D584, `donnees/ligues.toml`).
@@ -1366,6 +1369,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         ligues: toml::from_str(LIGUES_TOML)?,
         dangers: toml::from_str(DANGERS_TOML)?,
         evenements: toml::from_str(EVENEMENTS_TOML)?,
+        marche_noir: toml::from_str(MARCHE_NOIR_TOML)?,
     })
 }
 

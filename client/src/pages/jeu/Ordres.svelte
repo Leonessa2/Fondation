@@ -102,6 +102,20 @@
         etape: TUTO.LIBRE,
       });
     }
+    // Le camp de marché noir (D638) : on n'y achète qu'arrêté dessus, sans taxe ; un lot à la fois.
+    for (const c of (vue.camps ?? []).filter((c) => estA(flotte, c.point) && !publics.raids.some((r) => r.camp === c.id && r.arrivee <= vue.maintenant))) {
+      for (const a of jeu.catalogue!.marche_noir.article) {
+        const vrac = jeu.catalogue!.objets.objet.find((o) => o.id === a.objet)?.vrac ?? false;
+        const quantite = vrac ? 100 : 1;
+        const nom = nomObjet(a.objet);
+        liste.push({
+          action: { type: 'acheter_camp', flotte: numero, camp: c.id, objet: a.objet, quantite },
+          libelle: remplir(t.acheter_camp, { nom, quantite: vrac ? `${quantite} kg` : `${quantite}`, prix: Math.ceil(quantite * a.prix_tx) }),
+          succes: remplir(t.achete_camp, { nom }),
+          etape: TUTO.LIBRE,
+        });
+      }
+    }
     // Pendant la prise en main, un ordre n'est proposé qu'au moment où l'IA le demande.
     return etape >= TUTO.LIBRE ? liste : liste.filter((o) => o.etape === etape);
   });

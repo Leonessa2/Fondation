@@ -26,6 +26,7 @@
   import { destination, estA, flottesFormees, kilometres, nomFlotte, refusDepart, nomLieu, placeDe, surPlace } from '../../lib/flottes';
   import { IMAGES } from '../../lib/images';
   import type { Butin } from '../../types/Butin';
+  import type { CampNoir } from '../../types/CampNoir';
   import type { Flotte } from '../../types/Flotte';
   import { duree, nombre, pourcent, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -87,6 +88,7 @@
         voisins = r.voisins;
         publics.liste = r.interets;
         publics.pris = r.butins_pris;
+        publics.raids = r.raids;
       })
       .catch(() => (voisins = []));
   });
@@ -99,6 +101,7 @@
         .then((r) => {
           publics.liste = r.interets;
           publics.pris = r.butins_pris;
+          publics.raids = r.raids;
         })
         .catch(() => {});
     }, 60_000);
@@ -129,6 +132,8 @@
     roche?: string;
     /** Le butin d'un événement public (D636). */
     butin?: Butin;
+    /** Un camp de marché noir que tu as découvert (D638). */
+    camp?: CampNoir;
   };
   type TexteDanger = { nom: string; famille: string; effet: string };
   const textesDangers: Record<string, TexteDanger> = t.dangers;
@@ -141,6 +146,18 @@
   const suivante = (s: Saison): Saison => ORDRE_SAISONS[(ORDRE_SAISONS.indexOf(s) + 1) % 4];
   const nomInteret = (sorte: string) => sortesInteret[sorte] ?? sorte;
   const textesButins: Record<string, string> = t.butins;
+  /** Le camp de marché noir (D638) : ce qu'il vend, la prime, l'amende. */
+  const regles = jeu.catalogue!.marche_noir;
+  /** La flotte de la Capitale en route vers un camp dénoncé : de la Capitale au camp, en ligne droite. */
+  const raidsEnRoute = $derived(
+    publics.raids
+      .filter((r) => r.depart <= instant && instant < r.arrivee)
+      .map((r) => {
+        const part = (instant - r.depart) / Math.max(1, r.arrivee - r.depart);
+        const [dx, dy] = ecart(carte.capitale, r.point);
+        return { camp: r.camp, point: [carte.capitale[0] + dx * part, carte.capitale[1] + dy * part] as Point };
+      }),
+  );
   const textesButinsDetails: Record<string, string> = t.butins_details;
   /** Ce qu'on récupère sur un point d'intérêt (D611, D631) : « Ferraille 60 kg, Plaque 10 ». */
   function contenuInteret(p: PointInteret): string {
@@ -262,6 +279,15 @@
           // Un morceau de météorite est du minerai raffiné : son cristal (D635).
           roche: b.sorte === 'meteorites' ? Object.keys(b.contenu)[0] : b.sorte === 'nid' ? 'nid' : undefined,
         })),
+      // Les camps de marché noir que tu as découverts (D638) : toi seul les vois.
+      ...(vue.camps ?? []).map((c) => ({
+        id: c.id,
+        couche: 'interet' as const,
+        nom: t.camp,
+        point: c.point,
+        texte: t.camp_texte,
+        camp: c,
+      })),
       // Sur la carte, ta base s'appelle simplement « Base » (Jonathan, D618).
       { id: 'base', couche: 'base', nom: t.base_nom, point: vue.base, texte: details.base },
     ];
@@ -1027,6 +1053,14 @@
     {/if}
   {/each}
 
+  <!-- La flotte de la Capitale envoyée contre un camp dénoncé (D638) : visible de tous. -->
+  {#each raidsEnRoute as raid (raid.camp)}
+    {@const place = ecran(raid.point)}
+    <span class="raid" aria-label={t.raid} title={t.raid} style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)">
+      <span class="nom-raid">{t.raid}</span>
+    </span>
+  {/each}
+
   <!-- Le rayon de détection du cartographe (D633) : plein quand il cartographie, en pointillé à l'arrêt.
        Il est vu incliné à 45°, comme la station et F1 (D637) : une ellipse aplatie de cos 45°. -->
   {#each flottes as f (f.numero)}
@@ -1241,6 +1275,38 @@
             <dd class="alerte">{rebours(b.fin - instant)}</dd>
           </div>
         {/if}
+        {#if fiche.camp}
+          {@const c = fiche.camp}
+          {@const raid = publics.raids.find((r) => r.camp === c.id)}
+          <div>
+            <dt>{t.camp_vend}</dt>
+            <dd>
+              {regles.article
+                .map((a) => `${nomObjet(a.objet)}${a.prohibe ? ` (${t.interdit})` : ''}`)
+                .join(', ')}
+            </dd>
+          </div>
+          <div>
+            <dt>{t.visibilite}</dt>
+            <dd>{t.camp_secret}</dd>
+          </div>
+          {#if raid && raid.arrivee > instant}
+            <div>
+              <dt>{t.raid_arrive}</dt>
+              <dd class="alerte">{rebours(raid.arrivee - instant)}</dd>
+            </div>
+          {:else if raid}
+            <div>
+              <dt>{t.camp_etat}</dt>
+              <dd class="alerte">{t.camp_ferme_raid}</dd>
+            </div>
+          {:else}
+            <div>
+              <dt>{t.camp_part}</dt>
+              <dd class="alerte">{rebours(c.fin - instant)}</dd>
+            </div>
+          {/if}
+        {/if}
         {#if fiche.danger}
           {@const g = fiche.danger}
           <div>
@@ -1276,6 +1342,23 @@
         {/if}
       </dl>
       {#if !ui.etroit || apercu === null}<p>{fiche.texte}</p>{/if}
+      {#if fiche.camp}
+        {@const c = fiche.camp}
+        {@const raid = publics.raids.find((r) => r.camp === c.id)}
+        {#if raid}
+          <p class="aide alerte">{remplir(t.raid_texte, { amende: regles.regles.amende_tx })}</p>
+        {:else if !vue.etat.camps_denonces.includes(c.id)}
+          <!-- Garder le secret, ou le dénoncer à la Capitale contre une prime (D638). -->
+          <button
+            class="btn ghost"
+            disabled={jeu.occupe}
+            onclick={() =>
+              void agir({ type: 'denoncer_camp', camp: c.id }, remplir(t.camp_denonce, { prime: regles.regles.prime_tx }))}
+          >
+            {remplir(t.denoncer_camp, { prime: regles.regles.prime_tx })}
+          </button>
+        {/if}
+      {/if}
       {#if fiche.couche === 'metropole' && libreCarte && (!ui.etroit || apercu === null)}
         <MarcheVille {vue} ville={fiche.id} />
       {/if}
@@ -2020,6 +2103,40 @@
   }
   .repere.horde {
     z-index: 1;
+  }
+  /* La flotte de la Capitale (D638) : un losange or et rouge qui file vers le camp. */
+  .raid {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+  }
+  .raid::before {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    transform: rotate(45deg);
+    background: #e8b84a;
+    border: 2px solid #c8322d;
+    box-shadow: 0 0 6px rgba(232, 184, 74, 0.8);
+  }
+  .nom-raid {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    margin-top: 3px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    color: #ffe3a0;
+    font: 700 11px/13px Rajdhani, sans-serif;
+    text-shadow:
+      1px 0 #000,
+      -1px 0 #000,
+      0 1px #000,
+      0 -1px #000;
   }
   /* F1 en vol (D635). */
   .vol {

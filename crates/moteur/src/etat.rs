@@ -153,6 +153,14 @@ pub struct EtatBase {
     pub points_interet: Vec<crate::interet::PointInteret>,
     #[serde(default)]
     pub points_interet_vus: u32,
+    /// Les camps de marché noir découverts, ceux que ce colon a dénoncés, et ceux où les forces de
+    /// l'ordre sont déjà passées pour lui (D638).
+    #[serde(default)]
+    pub camps_connus: Vec<String>,
+    #[serde(default)]
+    pub camps_denonces: Vec<String>,
+    #[serde(default)]
+    pub camps_amendes: Vec<String>,
     /// Les tourelles posées au Périmètre (générations).
     #[serde(default)]
     pub tourelles: Vec<u8>,
@@ -576,6 +584,9 @@ impl EtatBase {
             journal: Vec::new(),
             points_interet: Vec::new(),
             points_interet_vus: 0,
+            camps_connus: Vec::new(),
+            camps_denonces: Vec::new(),
+            camps_amendes: Vec::new(),
             tourelles: Vec::new(),
             bouclier: false,
             tutoriel: TUTO_FINI,

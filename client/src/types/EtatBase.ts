@@ -80,6 +80,11 @@ journal: Array<Message>,
  */
 points_interet: Array<PointInteret>, points_interet_vus: number, 
 /**
+ * Les camps de marché noir découverts, ceux que ce colon a dénoncés, et ceux où les forces de
+ * l'ordre sont déjà passées pour lui (D638).
+ */
+camps_connus: Array<string>, camps_denonces: Array<string>, camps_amendes: Array<string>, 
+/**
  * Les tourelles posées au Périmètre (générations).
  */
 tourelles: Array<number>, 

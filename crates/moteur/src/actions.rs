@@ -202,6 +202,17 @@ pub enum Action {
     DeposerSurvivants {
         flotte: usize,
     },
+    /// Acheter au camp de marché noir où la flotte est arrêtée (D638).
+    AcheterCamp {
+        flotte: usize,
+        camp: String,
+        objet: String,
+        quantite: f64,
+    },
+    /// Dénoncer un camp de marché noir à la Capitale, contre une prime (D638).
+    DenoncerCamp {
+        camp: String,
+    },
     /// En escale, rentrer à la base par un nouveau saut (D598).
     RentrerSaut {
         flotte: usize,
@@ -477,6 +488,8 @@ pub enum Refus {
     CarburantInsuffisant,
     /// D631 : ce point d'intérêt a déjà été récupéré, ou il a disparu.
     InteretPerdu,
+    /// D638 : ce camp est déjà dénoncé ; les forces de l'ordre y sont passées.
+    CampDenonce,
 }
 
 impl Refus {
@@ -809,7 +822,7 @@ fn bruler_carburant(d: &Donnees, flotte: &mut Flotte, duree_s: i64) -> Result<()
 }
 
 /// Une flotte arrêtée à cet endroit précis.
-fn flotte_sur_place<'a>(
+pub(crate) fn flotte_sur_place<'a>(
     d: &Donnees,
     etat: &'a mut EtatBase,
     flotte: usize,
@@ -1810,6 +1823,13 @@ fn appliquer(
             });
             Ok(())
         }
+        Action::AcheterCamp {
+            flotte,
+            camp,
+            objet,
+            quantite,
+        } => crate::marche_noir::acheter(d, etat, *flotte, camp, objet, *quantite, maintenant),
+        Action::DenoncerCamp { camp } => crate::marche_noir::denoncer(d, etat, camp, maintenant),
         Action::DeposerSurvivants { flotte } => {
             let choisie = flotte_arretee(etat, *flotte)?;
             if !d.carte.villes.values().any(|lieu| choisie.est_a(d, *lieu)) {

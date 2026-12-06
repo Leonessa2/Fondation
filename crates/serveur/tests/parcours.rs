@@ -868,3 +868,116 @@ async fn le_butin_d_un_evenement_public_va_au_premier(base: PgPool) {
     assert_eq!(tard.statut, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(tard.corps["erreur"], "interet_perdu");
 }
+
+/// D638 : le camp de marché noir. Deux colons arrêtés au camp le découvrent ; Helia le dénonce et
+/// touche la prime, Varek ne peut plus le dénoncer ; quand la flotte de la Capitale arrive, Varek,
+/// resté sur place, paie l'amende et ne peut plus y acheter.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn le_camp_de_marche_noir_se_denonce_une_fois(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+    use moteur::flottes::{Flotte, Vaisseau};
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    let d = moteur::donnees::donnees();
+    let r = &d.marche_noir.regles;
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    // Un camp installé un peu plus tard, assez longtemps pour le raid.
+    let (heure, camp) = (0..400)
+        .map(|h| maintenant + h * 1800)
+        .find_map(|t| {
+            moteur::marche_noir::actifs(d, t)
+                .into_iter()
+                .find(|c| c.fin > t + 2 * r.raid_s)
+                .map(|c| (t, c))
+        })
+        .expect("un camp dans les jours qui viennent");
+    let mut ids = Vec::new();
+    for nom in ["Avant-poste de Helia", "Avant-poste de Varek"] {
+        let (id, texte): (uuid::Uuid, String) =
+            sqlx::query_as("select id, etat::text from bases where nom = $1")
+                .bind(nom)
+                .fetch_one(&base)
+                .await
+                .unwrap();
+        let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+        etat.tutoriel = TUTO_LIBRE;
+        etat.calcule_le = heure;
+        etat.tx = 5_000;
+        let mut flotte = Flotte::vide(camp.point);
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        etat.flottes = vec![flotte];
+        moteur::marche_noir::reperer(d, &mut etat, heure, heure + 1);
+        assert!(etat.camps_connus.contains(&camp.id));
+        sqlx::query("update bases set etat = $2::jsonb, decalage_s = $3 where id = $1")
+            .bind(id)
+            .bind(serde_json::to_string(&etat).unwrap())
+            .bind(heure + 1 - maintenant)
+            .execute(&base)
+            .await
+            .unwrap();
+        ids.push(id);
+    }
+    let denoncer = json!({ "type": "denoncer_camp", "camp": camp.id });
+    let prime = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(denoncer.clone()),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(prime.statut, StatusCode::OK, "{:?}", prime.corps);
+    assert_eq!(prime.corps["etat"]["tx"], 5_000 + r.prime_tx);
+    let tard = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(denoncer),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(tard.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(tard.corps["erreur"], "camp_denonce");
+    let voisins = banc
+        .appel(Method::GET, "/api/voisins", None, Some(&varek))
+        .await;
+    assert_eq!(voisins.corps["raids"][0]["camp"], json!(camp.id));
+    // Les forces de l'ordre arrivent : Varek, encore au camp, paie l'amende et n'y achète plus.
+    sqlx::query("update bases set decalage_s = decalage_s + $2 where id = $1")
+        .bind(ids[1])
+        .bind(r.raid_s + 60)
+        .execute(&base)
+        .await
+        .unwrap();
+    let acheter = json!({ "type": "acheter_camp", "flotte": 0, "camp": camp.id, "objet": "carburant", "quantite": 10.0 });
+    let ferme = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(acheter),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(ferme.corps["erreur"], "camp_denonce");
+    let lue = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(json!({ "type": "deplacer", "flotte": 0, "x": d.carte.base[0], "y": d.carte.base[1] })),
+            Some(&varek),
+        )
+        .await;
+    let tx = lue.corps["etat"]["tx"].as_i64().unwrap_or(-1);
+    assert_eq!(tx, 5_000 - r.amende_tx, "{:?}", lue.corps);
+}

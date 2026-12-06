@@ -113,6 +113,8 @@ pub struct VueBase {
     pub dangers: Vec<crate::dangers::Danger>,
     /// Les butins des événements publics (D636), même ceux déjà pris (le serveur dit lesquels).
     pub butins: Vec<crate::evenements::Butin>,
+    /// Les camps de marché noir que ce colon connaît et qui sont encore là (D638).
+    pub camps: Vec<crate::marche_noir::CampNoir>,
     /// La saison de la planète (D632), et l'instant où commence la suivante.
     pub saison: crate::saisons::Saison,
     #[ts(type = "number")]
@@ -242,6 +244,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
     } else {
         (Vec::new(), Vec::new())
     };
+    let camps = crate::marche_noir::connus(d, &etat, maintenant);
     VueBase {
         maintenant,
         etat,
@@ -253,6 +256,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         base,
         dangers,
         butins,
+        camps,
         saison: crate::saisons::saison(maintenant),
         fin_saison: crate::saisons::fin_saison(maintenant),
         maree: crate::marees::haute(maintenant),

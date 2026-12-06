@@ -122,6 +122,46 @@ pub struct Voisins {
     pub interets: Vec<InteretPublic>,
     /// Les butins des événements publics déjà ramassés sur la planète (D636).
     pub butins_pris: Vec<String>,
+    /// Les flottes de la Capitale envoyées contre des camps de marché noir dénoncés (D638).
+    pub raids: Vec<moteur::marche_noir::Raid>,
+}
+
+/// Les flottes de la Capitale envoyées contre les camps dénoncés de cette planète (D638), depuis un jour.
+async fn raids<'e, E: sqlx::PgExecutor<'e>>(
+    executeur: E,
+    planete: &str,
+) -> Resultat<Vec<moteur::marche_noir::Raid>> {
+    let lignes: Vec<(String, i64)> = sqlx::query_as(
+        "select id, depart from camps_denonces where planete = $1 and cree_le > now() - interval '1 day'",
+    )
+    .bind(planete)
+    .fetch_all(executeur)
+    .await?;
+    let d = moteur::donnees::donnees();
+    let r = &d.marche_noir.regles;
+    Ok(lignes
+        .into_iter()
+        .filter_map(|(id, depart)| {
+            let camp = moteur::marche_noir::entre(d, depart, depart)
+                .into_iter()
+                .find(|c| c.id == id)?;
+            Some(moteur::marche_noir::Raid {
+                camp: id,
+                point: camp.point,
+                depart,
+                arrivee: depart + r.raid_s,
+            })
+        })
+        .collect())
+}
+
+/// Vrai si l'action dénonce un camp, seule ou dans un lot.
+fn denonce(action: &Action) -> Option<&str> {
+    match action {
+        Action::DenoncerCamp { camp } => Some(camp),
+        Action::Lot { actions } => actions.iter().find_map(denonce),
+        _ => None,
+    }
 }
 
 /// Un point d'intérêt repéré par un autre colon, que tout le monde voit maintenant (D631).
@@ -288,7 +328,42 @@ pub async fn agir(
     let instant = horloge.heure(maintenant_ms());
     let mut base = lire_etat(&texte)?;
 
+    // Les forces de l'ordre arrivées à un camp dénoncé (D638) : l'amende, pour qui y est resté ;
+    // le camp est fermé, et on ne dénonce pas deux fois.
+    let d = moteur::donnees::donnees();
+    let arrives = raids(&mut *transaction, &planete).await?;
+    for raid in arrives.iter().filter(|r| r.arrivee <= instant) {
+        moteur::marche_noir::subir(d, &mut base, raid);
+    }
+    let ferme =
+        |camp: &str, avant: i64| arrives.iter().any(|r| r.camp == camp && r.arrivee <= avant);
+    let refuse = match &action {
+        Action::AcheterCamp { camp, .. } => ferme(camp, instant),
+        _ => denonce(&action).is_some_and(|camp| ferme(camp, i64::MAX)),
+    };
+    if refuse {
+        return Err(ErreurApi::Regle(actions::Refus::CampDenonce.code()));
+    }
+
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
+
+    if let Some(camp) = denonce(&action) {
+        let ajoute = sqlx::query(
+            "insert into camps_denonces (planete, id, base_id, depart) values ($1, $2, $3, $4)              on conflict do nothing",
+        )
+        .bind(&planete)
+        .bind(camp)
+        .bind(id)
+        .bind(instant)
+        .execute(&mut *transaction)
+        .await?;
+        if ajoute.rows_affected() == 0 {
+            return Err(ErreurApi::Regle(actions::Refus::CampDenonce.code()));
+        }
+        sqlx::query("delete from camps_denonces where cree_le < now() - interval '2 days'")
+            .execute(&mut *transaction)
+            .await?;
+    }
 
     sqlx::query("update bases set etat = $2::jsonb, points = $3, modifie_le = now() where id = $1")
         .bind(id)
@@ -520,10 +595,17 @@ pub async fn voisins(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
     .bind(connecte.compte_id)
     .fetch_all(&etat.base)
     .await?;
+    let planete: Option<String> =
+        sqlx::query_scalar("select planete from bases where compte_id = $1")
+            .bind(connecte.compte_id)
+            .fetch_optional(&etat.base)
+            .await?;
+    let raids = raids(&etat.base, planete.as_deref().unwrap_or("teide")).await?;
     Ok(Json(Voisins {
         voisins,
         interets,
         butins_pris,
+        raids,
     }))
 }
 

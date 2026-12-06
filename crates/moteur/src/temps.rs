@@ -36,6 +36,10 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         let debut = crate::saisons::fin_saison(maintenant) - crate::saisons::SEMAINE_S;
         crate::journal::noter(etat, debut, crate::journal::Evenement::Saison { saison });
     }
+    // Les camps de marché noir (D638) : découverts en passant, le long des chemins pas encore effacés.
+    if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
+        crate::marche_noir::reperer(d, etat, depuis, maintenant);
+    }
     // Les événements publics (D636) : le Canal Radio annonce ceux qui ont commencé et durent encore.
     if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
         for b in crate::evenements::actifs(d, maintenant) {

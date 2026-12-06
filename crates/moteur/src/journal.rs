@@ -45,6 +45,21 @@ pub enum Evenement {
         sorte: String,
         point: crate::donnees::Point,
     },
+    /// Une flotte a découvert un camp de marché noir en passant (D638).
+    CampDecouvert {
+        flotte: usize,
+        point: crate::donnees::Point,
+    },
+    /// Le camp dénoncé à la Capitale, et la prime reçue (D638).
+    CampDenonce {
+        #[ts(type = "number")]
+        prime_tx: i64,
+    },
+    /// Les forces de l'ordre ont trouvé une flotte au camp : l'amende (D638).
+    Amende {
+        #[ts(type = "number")]
+        amende_tx: i64,
+    },
     /// La mer monte (`haute`) ou descend sur la planète (D633).
     Maree { haute: bool },
     /// Un gisement repéré en route par la cartographie (D609).

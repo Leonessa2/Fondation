@@ -11,6 +11,7 @@ import type { Donnees } from '../types/Donnees';
 import type { EtatBase } from '../types/EtatBase';
 import type { DemandeInteret } from '../types/DemandeInteret';
 import type { DemandeButin } from '../types/DemandeButin';
+import type { Raid } from '../types/Raid';
 import type { FicheObjet } from '../types/FicheObjet';
 import type { InteretPublic } from '../types/InteretPublic';
 import type { PrixMarche } from '../types/PrixMarche';
@@ -211,7 +212,8 @@ export async function agir(action: Action, succes?: string): Promise<boolean> {
 }
 
 /** Les points d'intérêt des autres colons de la planète, devenus publics (D631) : la carte les demande. */
-export const publics = $state<{ liste: InteretPublic[]; pris: string[] }>({ liste: [], pris: [] });
+/** Les points publics des autres colons (D631), les butins déjà pris (D636), les raids de la Capitale (D638). */
+export const publics = $state<{ liste: InteretPublic[]; pris: string[]; raids: Raid[] }>({ liste: [], pris: [], raids: [] });
 
 /** Ramasse avec une flotte le butin d'un événement public (D636). Le premier arrivé le prend. */
 export async function recupererButin(demande: DemandeButin, succes: string): Promise<boolean> {

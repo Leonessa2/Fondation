@@ -7,6 +7,7 @@ import type { FichierDepart } from "./FichierDepart";
 import type { FichierEvenements } from "./FichierEvenements";
 import type { FichierFlottes } from "./FichierFlottes";
 import type { FichierLigues } from "./FichierLigues";
+import type { FichierMarcheNoir } from "./FichierMarcheNoir";
 import type { FichierMetropole } from "./FichierMetropole";
 import type { FichierMissions } from "./FichierMissions";
 import type { FichierObjets } from "./FichierObjets";
@@ -20,4 +21,8 @@ export type Donnees = { batiments: FichierBatiments, centrale: FichierCentrale, 
 /**
  * Les événements publics de la planète (D636).
  */
-evenements: FichierEvenements, };
+evenements: FichierEvenements, 
+/**
+ * Le camp de marché noir (D638).
+ */
+marche_noir: FichierMarcheNoir, };

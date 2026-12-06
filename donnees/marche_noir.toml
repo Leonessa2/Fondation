@@ -1,0 +1,45 @@
+# Le camp de marché noir (D638, concept de Jonathan) : un camp temporaire s'installe quelque part sur la
+# carte, le même pour tous les colons de la planète. On ne le voit qu'en passant à moins de rayon_u avec une
+# flotte (90 unités = 1 km) ; on n'y commerce qu'avec une flotte arrêtée dessus, sans taxe. Le dénoncer à la
+# Capitale rapporte prime_tx ; la Capitale envoie alors une flotte, qui arrive en raid_s : chaque flotte
+# encore au camp paie amende_tx, et le camp ferme.
+# PROVISOIRE (Q-K52) : tous ces chiffres, et ce que vend le camp.
+
+[regles]
+periode_s = 43200
+chance_pct = 70.0
+duree_s = 21600
+rayon_u = 180.0
+prime_tx = 150
+amende_tx = 400
+raid_s = 1200
+
+# Interdits par le régime : le poste de combat (aucune enseigne ne le vend) et les minerais des autres
+# planètes (contrebande, D601).
+[[article]]
+objet = "veh_combat"
+prix_tx = 900.0
+prohibe = true
+
+[[article]]
+objet = "aliarium"
+prix_tx = 5.0
+prohibe = true
+
+[[article]]
+objet = "celeanium"
+prix_tx = 5.0
+prohibe = true
+
+# Les bonnes affaires : environ un tiers moins cher qu'aux enseignes, et sans taxe.
+[[article]]
+objet = "carburant"
+prix_tx = 0.2
+
+[[article]]
+objet = "androide_1"
+prix_tx = 350.0
+
+[[article]]
+objet = "robx_2"
+prix_tx = 850.0

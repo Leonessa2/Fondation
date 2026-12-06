@@ -98,6 +98,16 @@ export function lire(vue: VueBase, m: Message): Ligne {
         libelle: tj.carte,
       });
     }
+    case 'camp_decouvert':
+      // Un camp de marché noir découvert en passant (D638).
+      return ligne(tj.saison, 'info', remplir(textes.jeu.planete.radio_camp, { n: q.flotte + 1, position: coordonnees(q.point, 2) }), {
+        chemin: cheminVue('planete', { genre: 'base' }),
+        libelle: tj.carte,
+      });
+    case 'camp_denonce':
+      return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_camp_denonce, { prime: q.prime_tx }));
+    case 'amende':
+      return ligne(tj.saison, 'alerte', remplir(textes.jeu.planete.radio_amende, { amende: q.amende_tx }));
     case 'survivants':
       // Des survivants ramenés dans une Métropole (D636).
       return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_survivants, { n: q.nombre, prime: q.prime_tx }));
