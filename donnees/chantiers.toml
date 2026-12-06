@@ -1,0 +1,33 @@
+# Les chantiers planétaires de la Capitale (BIBLE §12.1, D23, D224, D651). Les colons d'une planète les financent
+# ensemble, en TX et en pièces de leur Entrepôt ; chaque niveau atteint améliore toute la planète. Chaque don rapporte
+# des points de civisme (une pièce compte pour son prix de rachat chez Sellr). Chiffres PROVISOIRES (Q-K63).
+points_par_100_tx = 1
+
+# Radars des Superviseurs (D224, maquette « Capitale · Chantiers ») : la chance que les Superviseurs repèrent
+# l'exotique d'une autre planète au retour d'une flotte (D601), en %. La maquette demande des « Circuits », qui
+# n'existent pas dans le jeu : du fil de cuivre en attendant.
+[[chantier]]
+id = "radar"
+objet = "fil"
+effet_base = 40.0
+effet_par_niveau = 6.0
+
+[[chantier.niveau]]
+tx = 20000
+quantite = 200.0
+
+[[chantier.niveau]]
+tx = 50000
+quantite = 400.0
+
+[[chantier.niveau]]
+tx = 100000
+quantite = 700.0
+
+[[chantier.niveau]]
+tx = 200000
+quantite = 1000.0
+
+[[chantier.niveau]]
+tx = 400000
+quantite = 1500.0

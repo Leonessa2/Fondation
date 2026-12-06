@@ -19,6 +19,7 @@ pub mod batiments;
 pub mod bilan;
 pub mod calcul;
 pub mod capitale;
+pub mod chantiers;
 pub mod combat;
 pub mod comptoir;
 pub mod coyotech;

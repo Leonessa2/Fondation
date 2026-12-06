@@ -422,6 +422,30 @@
       "module": "Module",
       "equipage": "Équipage"
     },
+    "chantiers_planetaires": {
+      "charge": "On ouvre les chantiers…",
+      "erreur": "Les chantiers ne répondent pas. Réessaie dans un moment.",
+      "mon_civisme": "Mon civisme",
+      "points": "{n} pts",
+      "rang": "Rang sur {planete}",
+      "rang_n": "{n}e",
+      "intro": "Chaque contribution (TX ou pièces de ton Entrepôt) fait avancer un chantier pour toute la planète et rapporte des points de civisme : badge, classement, et la reconnaissance éternelle d’Angie (non transférable).",
+      "niveau": "NIV {n} → {suivant}",
+      "niveau_max": "NIV {n} · MAX",
+      "contributeurs": "{n} contributeurs à ce niveau",
+      "donner_tx": "TX à donner (tu en as {n})",
+      "donner_objet": "{objet} (en stock : {n})",
+      "contribuer": "Contribuer",
+      "merci": "Merci pour ta contribution : {nom}. Angie l’a notée.",
+      "fiches": {
+        "radar": {
+          "nom": "Radars des Superviseurs",
+          "tag": "Sécurité",
+          "texte": "Détecte mieux les cargaisons étrangères au retour des flottes : plus de contrebandiers à l’Avis de Recherche.",
+          "effet": "détection {n} %"
+        }
+      }
+    },
     "parlement": {
       "charge": "On ouvre la session…",
       "erreur": "Le Parlement ne répond pas. Réessaie dans un moment.",
@@ -3546,7 +3570,7 @@
         "chambre": { "nom": "Chambre de Commerce", "desc": "Les ligues : adhésion, avantages, cadeaux." },
         "parlement": { "nom": "Parlement", "desc": "Les colons votent les lois de la planète, sur un cycle de 7 jours." },
         "decrets": { "nom": "Décrets et registre", "desc": "Les ordres de l’Impératrice et d’Angie, et le registre des lois." },
-        "chantiers": { "nom": "Chantiers planétaires", "desc": "Financés par le Trésor et les dons des colons ; ils rapportent du civisme." },
+        "chantiers": { "nom": "Chantiers planétaires", "desc": "Financés par les dons des colons, pour toute la planète ; ils rapportent du civisme." },
         "effort": { "nom": "Effort de guerre", "desc": "Les demandes de l’Empire pour toute la planète." },
         "classements": { "nom": "Classements", "desc": "Les colons, chaque ligue, le civisme, les drapeaux." }
       }

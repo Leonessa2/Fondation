@@ -32,6 +32,7 @@ const TIKI_TOML: &str = include_str!("../../../donnees/tiki_bar.toml");
 const RECYCLAGE_TOML: &str = include_str!("../../../donnees/recyclage.toml");
 const SECURITE_TOML: &str = include_str!("../../../donnees/open_security.toml");
 const PARLEMENT_TOML: &str = include_str!("../../../donnees/parlement.toml");
+const CHANTIERS_TOML: &str = include_str!("../../../donnees/chantiers.toml");
 
 // ---------------------------------------------------------------------------------------
 // Bâtiments
@@ -1142,6 +1143,7 @@ pub struct Donnees {
     pub securite: crate::securite::FichierSecurite,
     /// Les lois que le Parlement de chaque planète vote (D649).
     pub parlement: crate::parlement::FichierParlement,
+    pub chantiers: crate::chantiers::FichierChantiers,
 }
 
 /// Les ligues (D24, D584, `donnees/ligues.toml`).
@@ -1400,6 +1402,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         recyclage: toml::from_str(RECYCLAGE_TOML)?,
         securite: toml::from_str(SECURITE_TOML)?,
         parlement: toml::from_str(PARLEMENT_TOML)?,
+        chantiers: toml::from_str(CHANTIERS_TOML)?,
     })
 }
 

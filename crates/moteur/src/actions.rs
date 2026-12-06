@@ -356,6 +356,13 @@ pub enum Action {
     },
     /// Lancer un drone d'exploration de CoyoTech : il trouve le gisement inconnu le plus proche (D648).
     LancerDroneExploration,
+    /// Contribuer à un chantier planétaire de la Capitale, en TX et en pièces de l'Entrepôt (D651).
+    ContribuerChantier {
+        chantier: String,
+        #[ts(type = "number")]
+        tx: i64,
+        quantite: f64,
+    },
     /// Signer un contrat de défense temporaire avec Open Security (D647).
     ContratSecurite {
         contrat: String,
@@ -2628,6 +2635,11 @@ fn appliquer(
             crate::leplein::souscrire(d, etat, maintenant)
         }
         Action::LancerDroneExploration => crate::coyotech::explorer(d, etat, maintenant),
+        Action::ContribuerChantier {
+            chantier,
+            tx,
+            quantite,
+        } => crate::chantiers::contribuer(d, etat, chantier, *tx, *quantite),
         Action::ContratSecurite { contrat } => {
             crate::securite::signer(d, etat, contrat, maintenant)
         }

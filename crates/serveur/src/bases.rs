@@ -364,7 +364,42 @@ pub async fn agir(
     elire(&mut transaction, &planete).await?;
     base.lois = lois_en_vigueur(&mut transaction).await?;
     base.aides = aides_planete(&mut transaction, &planete).await?;
+    // D651 : l'avancement des chantiers de la planète, verrouillé si le joueur y contribue.
+    let don = matches!(action, Action::ContribuerChantier { .. });
+    base.chantiers = avancement_chantiers(&mut transaction, &planete, don).await?;
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    for don in std::mem::take(&mut base.dons_chantiers) {
+        let a = base
+            .chantiers
+            .get(&don.chantier)
+            .copied()
+            .unwrap_or_default();
+        sqlx::query(
+            "insert into chantiers (planete, id, niveau, tx, quantite) values ($1, $2, $3, $4, $5) \
+             on conflict (planete, id) do update set niveau = excluded.niveau, tx = excluded.tx, \
+             quantite = excluded.quantite",
+        )
+        .bind(&planete)
+        .bind(&don.chantier)
+        .bind(i32::try_from(a.niveau).unwrap_or(i32::MAX))
+        .bind(a.tx)
+        .bind(a.quantite)
+        .execute(&mut *transaction)
+        .await?;
+        sqlx::query(
+            "insert into chantier_dons (planete, chantier, base_id, niveau, tx, quantite, points) \
+             values ($1, $2, $3, $4, $5, $6, $7)",
+        )
+        .bind(&planete)
+        .bind(&don.chantier)
+        .bind(id)
+        .bind(i32::try_from(don.niveau).unwrap_or(i32::MAX))
+        .bind(don.tx)
+        .bind(don.quantite)
+        .bind(don.points)
+        .execute(&mut *transaction)
+        .await?;
+    }
     let mut mouvements: Vec<(String, i64)> =
         std::mem::take(&mut base.taxes_tresor).into_iter().collect();
     let verse = std::mem::take(&mut base.aides).verse_tx;
@@ -2151,4 +2186,132 @@ pub async fn regler_aide(
     .await?;
     transaction.commit().await?;
     parlement(State(etat), connecte).await
+}
+
+/// L'avancement des chantiers planétaires d'une planète (D651), verrouillé pour un don.
+async fn avancement_chantiers(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    verrou: bool,
+) -> Resultat<std::collections::BTreeMap<String, moteur::chantiers::Avancement>> {
+    let requete = if verrou {
+        "select id, niveau, tx, quantite from chantiers where planete = $1 for update"
+    } else {
+        "select id, niveau, tx, quantite from chantiers where planete = $1"
+    };
+    let lignes: Vec<(String, i32, i64, f64)> = sqlx::query_as(requete)
+        .bind(planete)
+        .fetch_all(&mut *connexion)
+        .await?;
+    Ok(lignes
+        .into_iter()
+        .map(|(id, niveau, tx, quantite)| {
+            let niveau = u32::try_from(niveau).unwrap_or(0);
+            (
+                id,
+                moteur::chantiers::Avancement {
+                    niveau,
+                    tx,
+                    quantite,
+                },
+            )
+        })
+        .collect())
+}
+
+/// Un chantier planétaire, pour la page des Chantiers (D651).
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct ChantierVue {
+    pub id: String,
+    pub objet: String,
+    pub niveau: u32,
+    pub niveau_max: u32,
+    /// Ce qui est réuni pour le niveau suivant, et ce qu'il faut (rien au niveau maximal).
+    #[ts(type = "number")]
+    pub tx: i64,
+    pub quantite: f64,
+    #[ts(type = "number")]
+    pub besoin_tx: i64,
+    pub besoin_quantite: f64,
+    pub effet: f64,
+    pub effet_suivant: f64,
+    /// Les colons qui ont donné pour le niveau en cours.
+    pub contributeurs: u32,
+}
+
+/// Les chantiers planétaires de la planète du joueur et son civisme (D651).
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct Chantiers {
+    #[ts(type = "number")]
+    pub civisme: i64,
+    /// Le rang du joueur sur sa planète au civisme (0 : pas encore classé).
+    pub rang: u32,
+    pub chantiers: Vec<ChantierVue>,
+}
+
+/// `GET /api/chantiers` — les chantiers de la planète, leur avancement, le civisme du joueur (D651).
+pub async fn chantiers(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<Chantiers>> {
+    let d = moteur::donnees::donnees();
+    let mut connexion = etat.base.acquire().await?;
+    let moi: Option<(Uuid, String)> =
+        sqlx::query_as("select id, planete from bases where compte_id = $1")
+            .bind(connecte.compte_id)
+            .fetch_optional(&mut *connexion)
+            .await?;
+    let (base_id, planete) = moi.ok_or(ErreurApi::Introuvable)?;
+    let avancement = avancement_chantiers(&mut connexion, &planete, false).await?;
+    let civisme: i64 = sqlx::query_scalar(
+        "select coalesce(sum(points), 0)::bigint from chantier_dons where planete = $1 and base_id = $2",
+    )
+    .bind(&planete)
+    .bind(base_id)
+    .fetch_one(&mut *connexion)
+    .await?;
+    let devant: i64 = sqlx::query_scalar(
+        "select count(*) from (select base_id from chantier_dons where planete = $1 \
+         group by base_id having sum(points) > $2) d",
+    )
+    .bind(&planete)
+    .bind(civisme)
+    .fetch_one(&mut *connexion)
+    .await?;
+    let mut vues = Vec::new();
+    for fiche in &d.chantiers.chantiers {
+        let a = avancement.get(&fiche.id).copied().unwrap_or_default();
+        let besoin = fiche.niveaux.get(a.niveau as usize);
+        let contributeurs: i64 = sqlx::query_scalar(
+            "select count(distinct base_id) from chantier_dons \
+             where planete = $1 and chantier = $2 and niveau = $3",
+        )
+        .bind(&planete)
+        .bind(&fiche.id)
+        .bind(i32::try_from(a.niveau).unwrap_or(i32::MAX))
+        .fetch_one(&mut *connexion)
+        .await?;
+        let niveau_max = u32::try_from(fiche.niveaux.len()).unwrap_or(u32::MAX);
+        vues.push(ChantierVue {
+            id: fiche.id.clone(),
+            objet: fiche.objet.clone(),
+            niveau: a.niveau,
+            niveau_max,
+            tx: a.tx,
+            quantite: a.quantite,
+            besoin_tx: besoin.map_or(0, |b| b.tx),
+            besoin_quantite: besoin.map_or(0.0, |b| b.quantite),
+            effet: fiche.effet(a.niveau),
+            effet_suivant: fiche.effet((a.niveau + 1).min(niveau_max)),
+            contributeurs: u32::try_from(contributeurs).unwrap_or(u32::MAX),
+        });
+    }
+    Ok(Json(Chantiers {
+        civisme,
+        rang: if civisme > 0 {
+            u32::try_from(devant + 1).unwrap_or(u32::MAX)
+        } else {
+            0
+        },
+        chantiers: vues,
+    }))
 }

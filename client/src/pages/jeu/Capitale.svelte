@@ -14,6 +14,7 @@
   import type { VueBase } from '../../types/VueBase';
   import Ligues from './Ligues.svelte';
   import Parlement from './Parlement.svelte';
+  import Chantiers from './Chantiers.svelte';
 
   let { vue, service }: { vue: VueBase; service: string | null } = $props();
 
@@ -26,7 +27,7 @@
     { id: 'chambre', image: IMAGES.metropole, vers: '/capitale/chambre' },
     { id: 'parlement', image: IMAGES.capitale, vers: '/capitale/parlement' },
     { id: 'decrets', image: BANNIERES.commandement },
-    { id: 'chantiers', image: BANNIERES.chantier },
+    { id: 'chantiers', image: BANNIERES.chantier, vers: '/capitale/chantiers' },
     { id: 'effort', image: BANNIERES.perimetre },
     { id: 'classements', image: BANNIERES.spatioport, vers: '/dossier' },
   ];
@@ -56,6 +57,18 @@
       <span class="solde">{nombre(vue.etat.tx)} TX</span>
     </header>
     <Parlement />
+  </div>
+{:else if service === 'chantiers' && libre}
+  <div class="service">
+    <header class="bandeau-service">
+      <Lien vers="/capitale" classe="retour">
+        <Icone trace={SIGNES.gauche} taille={14} />
+        {t.retour}
+      </Lien>
+      <span class="nom-service">{s.chantiers.nom}</span>
+      <span class="solde">{nombre(vue.etat.tx)} TX</span>
+    </header>
+    <Chantiers {vue} />
   </div>
 {:else}
   <div class="ville" style:--q={OR}>

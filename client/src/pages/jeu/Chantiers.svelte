@@ -1,0 +1,331 @@
+<script lang="ts">
+  // Les chantiers planétaires de la Capitale (BIBLE §12.1, D23, D224, D651), au dessin de la maquette
+  // « Capitale · Chantiers » : en haut mon civisme et mon rang sur la planète, puis une carte par
+  // chantier (niveau, effet actuel → suivant, jauges des TX et des pièces réunies, contributeurs, don).
+  // Premier chantier : les radars des Superviseurs.
+  import { onMount } from 'svelte';
+  import { api } from '../../lib/api';
+  import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { nombre, remplir } from '../../lib/format';
+  import { BANNIERES } from '../../lib/images';
+  import textes from '../../textes/fr.json';
+  import type { Chantiers } from '../../types/Chantiers';
+  import type { ChantierVue } from '../../types/ChantierVue';
+  import type { VueBase } from '../../types/VueBase';
+
+  let { vue }: { vue: VueBase } = $props();
+
+  const t = textes.jeu.chantiers_planetaires;
+  const fiches: Record<string, { nom: string; tag: string; texte: string; effet: string }> = t.fiches;
+  const IMAGES: Record<string, string | undefined> = { radar: BANNIERES.perimetre };
+  const planete = $derived((textes.jeu.planetes as Record<string, string>)[jeu.planete] ?? jeu.planete);
+
+  let donnees = $state<Chantiers | null>(null);
+  let erreur = $state(false);
+  // Le don en cours de saisie, par chantier.
+  let dons = $state<Record<string, { tx: number; quantite: number }>>({});
+
+  async function charger() {
+    try {
+      donnees = await api.chantiers();
+      for (const c of donnees.chantiers) dons[c.id] ??= { tx: 0, quantite: 0 };
+    } catch {
+      erreur = true;
+    }
+  }
+  onMount(() => void charger());
+
+  const pct = (a: number, b: number) => (b > 0 ? Math.min(100, Math.round((a * 100) / b)) : 100);
+  const fini = (c: ChantierVue) => c.niveau >= c.niveau_max;
+  const effet = (c: ChantierVue, v: number) => remplir(fiches[c.id]?.effet ?? '{n}', { n: nombre(v) });
+
+  async function contribuer(c: ChantierVue) {
+    const don = dons[c.id];
+    if (!don) return;
+    const tx = Math.max(0, Math.floor(don.tx || 0));
+    const quantite = Math.max(0, Math.floor(don.quantite || 0));
+    const fait = await agir(
+      { type: 'contribuer_chantier', chantier: c.id, tx, quantite },
+      remplir(t.merci, { nom: fiches[c.id]?.nom ?? c.id }),
+    );
+    if (fait) {
+      dons[c.id] = { tx: 0, quantite: 0 };
+      await charger();
+    }
+  }
+</script>
+
+{#if erreur}
+  <p class="charge">{t.erreur}</p>
+{:else if donnees === null}
+  <p class="charge" role="status">{t.charge}</p>
+{:else}
+  <div class="chantiers">
+    <section class="glass civisme">
+      <span class="chiffre"><span class="lbl">{t.mon_civisme}</span><b class="mono or">{remplir(t.points, { n: nombre(donnees.civisme) })}</b></span>
+      <span class="chiffre">
+        <span class="lbl">{remplir(t.rang, { planete })}</span>
+        <b class="mono">{donnees.rang ? remplir(t.rang_n, { n: donnees.rang }) : '—'}</b>
+      </span>
+      <span class="intro">{t.intro}</span>
+    </section>
+
+    <div class="grille">
+      {#each donnees.chantiers as c (c.id)}
+        {@const don = dons[c.id]}
+        {@const stock = vue.etat.entrepot[c.objet] ?? 0}
+        <article class="glass carte">
+          <div class="visuel">
+            {#if IMAGES[c.id]}<img src={IMAGES[c.id]} alt="" />{/if}
+            <span class="voile" aria-hidden="true"></span>
+            <span class="tag">{fiches[c.id]?.tag ?? ''}</span>
+            <span class="mono niveau">
+              {fini(c) ? remplir(t.niveau_max, { n: c.niveau }) : remplir(t.niveau, { n: c.niveau, suivant: c.niveau + 1 })}
+            </span>
+            <h3>{fiches[c.id]?.nom ?? c.id}</h3>
+          </div>
+          <div class="corps">
+            <span class="texte">{fiches[c.id]?.texte ?? ''}</span>
+            <div class="mono effets">
+              <span>{effet(c, c.effet)}</span>
+              {#if !fini(c)}<span class="vert">→ {effet(c, c.effet_suivant)}</span>{/if}
+            </div>
+            {#if !fini(c)}
+              {#each [{ nom: 'TX', a: c.tx, b: c.besoin_tx, or: true }, { nom: nomObjet(c.objet), a: c.quantite, b: c.besoin_quantite, or: false }] as j (j.nom)}
+                <div class="besoin">
+                  <div class="mono ligne"><span>{j.nom}</span><span class="clair">{nombre(j.a)} / {nombre(j.b)}</span></div>
+                  <div class="jauge"><span class:or={j.or} style:width="{pct(j.a, j.b)}%"></span></div>
+                </div>
+              {/each}
+              {#if don}
+                <form
+                  class="don"
+                  onsubmit={(e) => {
+                    e.preventDefault();
+                    void contribuer(c);
+                  }}
+                >
+                  <label>
+                    <span class="mono">{remplir(t.donner_tx, { n: nombre(vue.etat.tx) })}</span>
+                    <input type="number" min="0" max={Math.min(vue.etat.tx, c.besoin_tx - c.tx)} step="100" bind:value={don.tx} />
+                  </label>
+                  <label>
+                    <span class="mono">{remplir(t.donner_objet, { objet: nomObjet(c.objet), n: nombre(stock) })}</span>
+                    <input type="number" min="0" max={Math.min(stock, c.besoin_quantite - c.quantite)} step="1" bind:value={don.quantite} />
+                  </label>
+                </form>
+              {/if}
+            {/if}
+            <div class="pied">
+              <span class="note">{remplir(t.contributeurs, { n: c.contributeurs })}</span>
+              {#if !fini(c)}
+                <button
+                  class="donner"
+                  disabled={jeu.occupe || !don || (!(don.tx > 0) && !(don.quantite > 0))}
+                  onclick={() => void contribuer(c)}
+                >
+                  {t.contribuer}
+                </button>
+              {/if}
+            </div>
+          </div>
+        </article>
+      {/each}
+    </div>
+  </div>
+{/if}
+
+<style>
+  .charge {
+    padding: 18px;
+    color: #c9d8ea;
+  }
+  .chantiers {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 0 18px 18px;
+    color: #e8f3ff;
+  }
+  .glass {
+    background: rgba(6, 13, 26, 0.78);
+    border: 1px solid rgba(120, 190, 255, 0.16);
+  }
+  .lbl {
+    font: 600 11px var(--titre);
+    letter-spacing: 0.16em;
+    color: #8fb0d3;
+    text-transform: uppercase;
+  }
+  .mono {
+    font: 12px var(--mono);
+    color: #8fb0d3;
+  }
+  .civisme {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    padding: 12px 16px;
+  }
+  .chiffre {
+    display: flex;
+    flex-direction: column;
+  }
+  .chiffre b {
+    font-size: 20px;
+    color: #e8f3ff;
+  }
+  .chiffre b.or {
+    color: #f0b429;
+  }
+  .intro {
+    flex: 1;
+    min-width: 240px;
+    font-size: 13px;
+    color: #c9dbef;
+  }
+  .grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 14px;
+  }
+  .carte {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .visuel {
+    position: relative;
+    height: 120px;
+    background: radial-gradient(ellipse at 50% 70%, rgba(240, 180, 41, 0.18), #02060e 70%);
+  }
+  .visuel img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .voile {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 50%, rgba(4, 10, 22, 0.95));
+  }
+  .tag {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 3px 8px;
+    background: rgba(2, 6, 14, 0.85);
+    color: #f0b429;
+    font: 700 10px var(--titre);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .niveau {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    color: #f0b429;
+  }
+  h3 {
+    position: absolute;
+    left: 12px;
+    bottom: 8px;
+    margin: 0;
+    font: 700 20px var(--titre);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .corps {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px 12px;
+  }
+  .texte {
+    font-size: 13px;
+    line-height: 1.45;
+    color: #c9dbef;
+  }
+  .effets {
+    display: flex;
+    justify-content: space-between;
+  }
+  .vert {
+    color: #5fe0a0;
+  }
+  .besoin {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .ligne {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+  }
+  .clair {
+    color: #e8f3ff;
+  }
+  .jauge {
+    height: 6px;
+    overflow: hidden;
+    background: rgba(120, 190, 255, 0.12);
+  }
+  .jauge span {
+    display: block;
+    height: 100%;
+    background: #43d1ff;
+    transition: width 0.4s;
+  }
+  .jauge span.or {
+    background: #f0b429;
+  }
+  .don {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  label .mono {
+    font-size: 11px;
+  }
+  input {
+    padding: 6px 8px;
+    background: rgba(120, 190, 255, 0.05);
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    color: #e8f3ff;
+    font: 13px var(--mono);
+  }
+  .pied {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+  }
+  .note {
+    flex: 1;
+    font-size: 12px;
+    color: #6f88ad;
+  }
+  .donner {
+    height: 36px;
+    padding: 0 14px;
+    background: #f0b429;
+    border: 1px solid #f0b429;
+    color: #1a1203;
+    font: 700 12px var(--titre);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .donner:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+</style>

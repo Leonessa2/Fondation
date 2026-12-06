@@ -161,6 +161,13 @@ pub struct EtatBase {
     #[serde(skip)]
     #[ts(skip)]
     pub aides: crate::ambassade::AidesPlanete,
+    /// L'avancement des chantiers planétaires de la planète (D651) : le serveur l'écrit avant chaque
+    /// action.
+    #[serde(default)]
+    pub chantiers: BTreeMap<String, crate::chantiers::Avancement>,
+    /// Les dons aux chantiers faits pendant l'action (D651) : le serveur les compte après.
+    #[serde(default)]
+    pub dons_chantiers: Vec<crate::chantiers::Don>,
     /// Les aides publiques déjà reçues (D650).
     #[serde(default)]
     pub aides_recues: crate::ambassade::AidesRecues,
@@ -620,6 +627,8 @@ impl EtatBase {
             taxes_tresor: BTreeMap::new(),
             aides: Default::default(),
             aides_recues: Default::default(),
+            chantiers: BTreeMap::new(),
+            dons_chantiers: Vec::new(),
             equipage: BTreeMap::new(),
             journal: Vec::new(),
             points_interet: Vec::new(),
@@ -996,6 +1005,8 @@ impl EtatBase {
                 crate::journal::noter(self, arrivee, rentree);
             }
         }
+        // D651 : les radars des Superviseurs de la planète repèrent mieux.
+        let detection = crate::chantiers::detection_pct(d, self);
         for (rang, flotte) in self.flottes.iter_mut().enumerate() {
             if let Some(arrivee) = flotte
                 .saut
@@ -1007,7 +1018,7 @@ impl EtatBase {
                 let r = &d.flottes.saut;
                 if kg > 1e-6
                     && !flotte.furtive()
-                    && crate::flottes::tirage(arrivee, "superviseurs", rang) < r.detection_pct
+                    && crate::flottes::tirage(arrivee, "superviseurs", rang) < detection
                 {
                     flotte.recherchee = Some(crate::flottes::AvisRecherche {
                         instant: arrivee,

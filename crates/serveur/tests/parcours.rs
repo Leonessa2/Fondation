@@ -1359,6 +1359,15 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
         "{:?}",
         pas_elu.corps
     );
+    // D651 : les chantiers planétaires, au niveau 0, sans civisme.
+    let chantiers = banc
+        .appel(Method::GET, "/api/chantiers", None, Some(&helia))
+        .await;
+    assert_eq!(chantiers.statut, StatusCode::OK, "{:?}", chantiers.corps);
+    assert_eq!(chantiers.corps["civisme"], 0);
+    assert_eq!(chantiers.corps["rang"], 0);
+    assert_eq!(chantiers.corps["chantiers"][0]["id"], "radar");
+    assert_eq!(chantiers.corps["chantiers"][0]["niveau"], 0);
     let mauvais = banc
         .appel(
             Method::POST,

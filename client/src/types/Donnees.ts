@@ -3,6 +3,7 @@ import type { FichierBatiments } from "./FichierBatiments";
 import type { FichierCapitale } from "./FichierCapitale";
 import type { FichierCarte } from "./FichierCarte";
 import type { FichierCentrale } from "./FichierCentrale";
+import type { FichierChantiers } from "./FichierChantiers";
 import type { FichierDangers } from "./FichierDangers";
 import type { FichierDepart } from "./FichierDepart";
 import type { FichierEvenements } from "./FichierEvenements";
@@ -50,4 +51,4 @@ securite: FichierSecurite,
 /**
  * Les lois que le Parlement de chaque planète vote (D649).
  */
-parlement: FichierParlement, };
+parlement: FichierParlement, chantiers: FichierChantiers, };
