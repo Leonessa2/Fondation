@@ -9,13 +9,13 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 | Univers, noms, serveurs | D10, D11, D12, D15, D16, D19, D45, D114, D115 |
 | Économie | D3, D13, D21, D28, D63, D64, D300 à D323, D571 (vente en lot), D574 et D579 (panier par enseigne), D582 (cours du jour), D585 (Métropoles de chaque planète) |
 | Histoire, progression, rythme | D16, D34, D39, D47, D49 |
-| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche) |
+| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche), D603 (combat contre l'Essaim et replay), D604 (réparation des véhicules), D605 (alerte du Superviseur), D606 (attaquer une ruche depuis la carte), D607 (vagues de l'Essaim contre la base), D608 (rapport détaillé, ruche plus solide), D609 (équipage : Graham et Charly, fatigue, repos), D610 (historique du Canal Radio), D611 (points d'intérêt), D612 (repères de la carte v4 dans le jeu), D613 (nouvelle horde dans le jeu), D614 (couleur de l'Essaim, tailles logiques, ligues à mi-jeu), D615 (dangers de la carte et leurs effets), D616 (retour aux tailles de repères d'avant), D617 (flotte en « F1 », plus petite que la base), D618 (« Base » sur la carte), D619 (pages bâtiment lues de gauche à droite), D620 (circuits sur une ligne sur un écran plus étroit), D621 (barre des bâtiments en symboles seuls sur petit écran), D622 (onglet Niveau lisible sur écran plus étroit), D623 (barre des bâtiments qui reste en haut), D624 (Centrale : Combustible, Puissance, Outils à la maquette), D625 (plan de la Base à la maquette), D626 (pas de vente directe, Chambre de Commerce à la Capitale, Entrepôt en cartes, Quai à sélection, flèches sans texte), D627 (lignes d'équipement : Chantier, Fusionneur, Recycleur ; deux hangars au Spatioport ; bouclier dôme ; cases d'objets d'une seule taille), D628 (plan du Fusionneur gardé par le jeu, la Capitale, fil des quartiers qui reste en haut), D629 (fil des quartiers sur toute la largeur, Capitale au dessin de la Métropole) |
 | Base et vue Lieu | D18, D22, D26, D27, D30, D33, D36, D38, D46, D62, D64, D65, D69 |
 | Combat, raids, interception | D14, D25, D31, D32, D35, D37, D40, D43, D52, D60, D61 |
 | Flottes, déplacements, saut | D18, D28, D29, D40, D51 à D59, D67, D117, D123 à D126, D150, D153 |
 | Cartes des planètes (conversation Cartes) | D117 à D122, D124, D125, D150 à D227 |
 | Politique (Capitale, Ligues) | D23, D24 |
-| Interface (PC et mobile) | D577 (présentation v4 PC validée), D597 (ruche : Envoyer en secondaire), D595 (repères en symboles, même choisis), D596 (symboles de la horde et des dangers), D700 (bases des colons : ligue visible seulement pour la tienne), D17, D20, D46, D48 (en pause), D50, D51, D57, D65 à D68, D70, D71, D83 à D122, D128 à D149, D400 et suivantes |
+| Interface (PC et mobile) | D577 (présentation v4 PC validée), D597 (ruche : Envoyer en secondaire), D595 (repères en symboles, même choisis), D596 (symboles de la horde et des dangers), D700 (bases des colons : ligue visible seulement pour la tienne), D701 (une couleur, un rôle ; un seul rouge pour les dangers), D702 (taille des repères selon le zoom, aucun n'en cache un autre), D703 (horde qui fait peur, aurore boréale), D704 (zones de danger animées, pas de photos), D705 (toutes les zones de danger animées), D706 (retouches des zones, horde qui respire), D707 (liseré toujours rouge, point d’impact), D708 (radiation, pluie, neige, vent fort, balise de détresse, mucus animé), D709 (mucus qui grouille, météo vaste et estompée), D711 (mucus : seuls les boyaux ondulent ; météo retravaillée), D712 (mucus qui ondule nettement, radiation en zone verte, pluie irrégulière), D713 (on n'anime pas le mucus ; radiation plus transparente et plus lente), D714 (corrections de l'audit des animations), D715 (cyclone d'avant, séisme en continu, neige refaite), D718 (séisme refait autour d'une faille, cyclone de D714), D720 (horde en tête de bête de profil, faille du séisme ouverte une seule fois), D721 (animations des dangers validées, sauf le séisme refait en ondes), D722 (toutes les animations validées ; essai du nid qui s’éveille), D723 (nid qui s’éveille : des milliers de petits yeux roses), D724 (idée du nid qui s’éveille abandonnée, essai retiré), D17, D20, D46, D48 (en pause), D50, D51, D57, D65 à D68, D70, D71, D83 à D122, D128 à D149, D400 et suivantes |
 | Joueurs, bots, inactifs | D15, D41, D42, D44 |
 
 **D1 · 28/11/2026 · Technologie : Svelte + TypeScript (interface), Rust (serveur), PostgreSQL (base).**
@@ -1490,7 +1490,11 @@ confond avec Thalys, lilas) ; garder **B1 Cobalt**, **B3 Pastel** (v2 plus contr
 cartes-jeu/aurele|lazuria|opaline (export_jeu.py, tout relié dans les 8 états) avec leurs lignes (D222, sans croisement) : Aurèle 37 lignes
 30 600 u ; Lazuria 31 lignes 29 300 u (Superviseur 20 en terminus) ; Opaline 39 lignes 36 700 u (Superviseur 26 en terminus, 3 lignes uniques vers
 des îles à un seul passage, trajet Métropole 1–2 à ×1,88 car l'archipel ne permet pas mieux avec des lignes ≤ 2 000 u : Q-LIG16). Aperçus
-lignes_<planète>_sanscroisement.jpg. Restent : planches d'atelier + tuiles K42 (publication sur go), avis de Jonathan sur les lignes.
+lignes_<planète>_sanscroisement.jpg. Restent : planches d'atelier + tuiles K42 (publication sur go), avis de Jonathan sur les lignes. **Publié le 06/12 (go de Jonathan, 7 h 48)** : planches d'atelier d'Aurèle, Lazuria et Opaline dans le canevas des cartes, sous Ossane, avec zoom K42 (sans marée). Le même jour (12 h 10, go de Jonathan), les lignes de train sont dessinées sur les 12 planches de l'atelier (voie ferrée à 60 %, bouton LIGNES). **Équilibrage sans recalcul (06/12, 12 h 10, Jonathan : « recalculer prendrait trop de temps, trouve une alternative »)** :
+Lazuria passe à **68 départs par Métropole (204)** en élargissant de 7 % les fourchettes de délais vers les Métropoles qui définissent une zone
+de départ (outil roles4_tol.py, TOL=0.07 ; relief, emplacements, Superviseurs et ruches inchangés). Opaline reçoit un **viaduc** M2–11 de
+2 795 u, seule ligne au-delà de 2 000 u : le pire trajet entre Métropoles passe de ×1,88 à ×1,40, réseau de 37 lignes (35 500 u), toujours
+sans croisement (Q-LIG17). Fichiers cartes-jeu mis à jour ; anciennes versions dans les _corbeille. Planches d'atelier refaites et publiées (go de Jonathan, 12 h 57). **Validé par Jonathan (06/12, 12 h 59)** : Aurèle, Lazuria et Opaline, cartes et lignes.
 
 **D300 · 03/12/2026 · Cahier des charges des bâtiments de Jonathan transformé en fiches chiffrées** (docs/GAMEPLAY-BATIMENTS.md →
 BIBLE §5.4 et §8.7). Toutes les valeurs sont des **premières propositions** : on les règle au banc d'essai, puis en jeu.
@@ -2662,6 +2666,408 @@ autonomie ; applique D577, D574, D579 et la maquette v4 PC, planches Métropole,
   Commandement pour la Chambre de Commerce) ; un clic de plus pour aller à une enseigne depuis la ville (la maquette le veut ;
   les paniers du visiophone et le fil des quartiers y mènent aussi en un clic).
 
+**D717 · 06/12/2026 · Vue Galaxie : brume aux couleurs des races, l’Empire s’appelle « Prédaciens », systèmes avec planètes (planètes VALIDÉES par Jonathan le 06/12 : « Oui, valide »)**
+(demande de Jonathan, sur D710) :
+- La brume prend la **couleur de la race** du territoire qu’elle couvre (dorée chez les Purificateurs, bleue chez les Prédaciens, violette
+  sur l’Essaim) ; un secteur hors des cartes prend la couleur de la faction qu’il cache. Les secteurs sans maître et les limites inconnues
+  gardent la brume neutre.
+- Le nom du territoire **EMPIRE** devient **PRÉDACIENS** sur la carte ; la fiche au survol dit « PRÉDACIENS · EMPIRE DE L’IMPÉRATRICE PREDA »
+  (D404, D414).
+- Validé après une planche de test (retirée) : à l’arrivée, les trois systèmes montrent leurs planètes sur leurs orbites,
+  éclairées par leur étoile, de la plus chaude à la plus froide (D400). Hélia, étoile jaune : Aliare (orange), Teide, Celean (glace),
+  ceinture d’astéroïdes. Orvande, naine rouge : orbites serrées, disque de poussière rouge, Veyra (sel face à l’étoile, glace de nuit),
+  Jademe (jungle), Ossane (géante violette à tempête rouge). Kessir, géante bleue : orbites larges, Méride (soufre), Naesepe (océan),
+  Thalys (cristaux irisés) (D145). La caméra part plus près (31 au lieu de 44 sur PC ; 56 sur mobile pour que les trois systèmes tiennent dans l’écran étroit). Pas de nom de planète
+  affiché.
+- Les couleurs des étoiles ne sont plus provisoires : D145 les donne (Hélia jaune, Orvande rouge, Kessir bleue).
+- Sources : maquettes/audit-ui/v4/sources/galaxie_moteur.js (planètes si data-planetes="1", mis sur les planches PC et mobile) et gen_galaxie.js.
+
+**D728 · 06/12/2026 · Espace ↔ Galaxie enchaînées, soleils sans taches, plus de voies entre les portes (À VALIDER)** (demande de Jonathan :
+« marie la transition entre la vue galactique et Espace », en partant de la dernière version de la Galaxie ; suite de D727) :
+- **Sortie de l'Espace** (bouton GALAXIE ou molette au-delà du dézoom maximal) : la caméra recule depuis le système regardé, se relève,
+  le noir se fait, et la vue Galaxie s'ouvre **sur ce même système** (Orvande, Hélia ou Kessir), au même cadrage : les deux vues
+  partagent la disposition des trois systèmes (même triangle, tournée et mise à l'échelle). La Galaxie continue de reculer jusqu'à la vue
+  d'ensemble, comme son arrivée habituelle. 2,6 s. Sans animation si « moins de mouvement » ou appareil très limité.
+- **Retour vers l'Espace** (« ↩ HÉLIA ») : la vue Espace reprend exactement le dernier plan de la Galaxie (les trois systèmes vus de
+  loin) avant de plonger sur Teide.
+- Le point de vue passe d'une planche à l'autre par la mémoire de la page, le stockage de la session ou le nom de la fenêtre ; s'il
+  n'arrive pas, chaque vue garde son arrivée habituelle (Galaxie : depuis Hélia).
+- **Soleils** : plus de taches sombres ni de réseau de cellules marqué ; les petits arcs détachés au bord (protubérances de D727) sont
+  retirés. Le carré blanc qui apparaissait parfois venait du disque de l'étoile coupé net quand la caméra passait près (le carré qui le
+  porte ne grandissait pas) ; il grandit maintenant comme celui des planètes. Par prudence aussi : reflets adoucis sur les faces plates
+  des portes, grains de poussière et étoiles dessinés ronds, et une valeur hors norme ne peut plus s'étaler dans l'éclat.
+- **Portes de saut** : plus de voies en pointillé entre elles (demande de Jonathan, comme D402 : plus de traits).
+- **Villes de nuit** sur Teide et Aliare : VALIDÉES (« ok pour que les villes s'allument la nuit »).
+- Sources : maquettes/audit-ui/v4/sources/espace_moteur.js, galaxie_moteur.js (régénérés par gen_espace.js et gen_galaxie.js, qui donnaient
+  exactement la Galaxie en ligne avant ce changement). Captures : #sortie=0.6 fige la sortie ; dans la Galaxie, #de=kessir part de Kessir.
+
+**D727 · 06/12/2026 · Vue Espace : atmosphères, soleils vivants, gros plan, plongée dans la planète (À VALIDER)** (demande de Jonathan :
+« fais toutes ces améliorations », et une animation sur « VUE SURFACE » qui fait entrer dans la planète ; suite de D726) :
+- **Atmosphères** : la lumière traverse l'air (diffusion calculée le long du regard) : liseré bleuté côté étoile, surface un peu voilée,
+  lumière rougie au ras du crépuscule. Épaisseur de l'air propre à chaque monde (Ossane et Méride les plus épaisses, Celean presque nue).
+- **Étoiles vivantes** : la granulation bouillonne (deux tailles de cellules qui naissent et meurent), facules claires près du bord,
+  protubérances en arcs posées sur le bord qui tournent avec l'étoile (taches, cellules marquées et arcs retirés : D728) ; la couronne de Kessir (géante bleue) est plus vaste, avec de
+  grands jets irréguliers.
+- **Gros plan** : de près, le relief accroche la lumière rasante, les nuages font leur ombre au sol, la mer a une houle fine et des
+  reflets (soleil et ciel). Les planètes d'un même système se font de l'ombre (éclipses). L'ombre des anneaux de Celean existait déjà.
+- **Villes de nuit** (ajout de la maquette, VALIDÉ le 06/12, D728) : sur Teide et Aliare, mondes colonisés,
+  trois foyers de lumière et leurs environs, sur la terre seulement, côté nuit.
+- **Portes de saut** en vraie structure : anneau blindé à panneaux, anneau intérieur et rayons, deux anneaux de renfort, huit mâchoires,
+  quatre antennes ; feux de position éteints (porte inactive, D401).
+- **Ceinture** : de près, les cailloux deviennent de vrais rochers à facettes éclairés par l'étoile (700 au plus, les plus gros) ;
+  au loin ils restent des points.
+- **Vol entre deux systèmes** : on accélère, on file, puis on freine longuement ; flou de vitesse vers la destination (les étoiles
+  s'étirent). Plus de flou ni de vol si « moins de mouvement » ou appareil très limité.
+- **Arrivée depuis la Galaxie** : la vue Espace s'ouvre sur les trois systèmes du secteur, vus comme à la fin de la Galaxie, puis
+  plonge sur Hélia et Teide. Dans la vue Galaxie, « ↩ HÉLIA » (ou clic sur Hélia, Échap) ouvre maintenant la vue Espace au bout de sa
+  plongée (avant : elle rejouait sa propre arrivée ; elle le fait encore si la vue Espace ne s'ouvre pas).
+- **Plongée dans la planète** sur « VUE SURFACE » (Teide → vue Planète, Méride → visite) : la caméra se place du côté éclairé et
+  descend en accélérant jusqu'à ce que la planète remplisse l'écran, entre dans l'air, traverse les nuages, voile clair, puis noir, et la
+  vue surface s'ouvre (3,6 s). Sans animation si « moins de mouvement » ou appareil très limité.
+- **Chargement** (mesuré sur la vraie carte, RTX 2080 SUPER, navigateur intégré) : un programme par planète au lieu d'un seul gros
+  (3,9 s de compilation à froid → 1,2 s), et l'image démarre sans attendre les planètes. Première image 0,17 s quand les programmes
+  sont déjà en cache, 1,0 s à la toute première visite (planètes à 1,2 s).
+- La bande d'en-tête répétée en bas de certaines captures vient de l'outil de capture, pas de la page (vérifié : une seule barre,
+  page de 1080 px).
+- Sources : maquettes/audit-ui/v4/sources/espace_moteur.js, gen_espace.js ; galaxie_moteur.js et gen_galaxie.js (lien vers l'Espace).
+  Captures : #plonge=0.6 fige la plongée, #vol=0.45 fige le vol vers Kessir.
+
+**D726 · 06/12/2026 · Vue Espace : plan cinématique en relief (À VALIDER)** (demande de Jonathan : « refais la vue Espace en rendu
+cinématique, qualité triple A », même niveau que la vue Galaxie D710, D717, D719, D725) :
+- **Même contenu** que la vue Espace du jeu (D145, D148, D149, D400, D401, D569, D570 ; textes des fiches repris de
+  code/client/src/lib/espace/systeme.js) : secteur Hélia en triangle, onglets **ORVANDE · HÉLIA · KESSIR**, planètes de la plus chaude
+  à la plus froide (Hélia : Aliare, Teide, Celean et la ceinture ; Orvande, naine rouge : Veyra, Jademe, Ossane et le disque de poussière
+  rouge ; Kessir, géante bleue : Méride, Naesepe, Thalys), **deux portes de saut inactives par système** et les **voies pointillées** entre
+  les portes (D401 ; voies retirées par D728), brume au-delà des portes et nuage d'astéroïdes juste avant (D148). Seule la mise en scène change.
+- **Disposition du jeu** (Espace.svelte) : barre « SECTEUR HÉLIA · horloge · lecture · RECADRER · GALAXIE », onglets dessous, fiche de
+  250 px qui suit l'astre choisi (nom, statut, « Avant-poste de Leonessa est ici » sur Teide, texte, lignes, SUIVRE et VUE SURFACE ;
+  INACTIVE sur une porte), coins, nom et statut à côté des planètes, étiquette « SYSTÈME · 3 PLANÈTES » sur les systèmes lointains.
+  Cadre du jeu inchangé (en-tête, colonne de gauche, vue Espace active). Rien d'ajouté.
+- **Rendu WebGL2** repris du moteur Galaxie (fond nébuleux teinté selon le système, étoiles en relief, éclat, grain, chargement des
+  shaders en parallèle) ; en plus : planètes et soleils calculés au pixel en vraie sphère (bord lissé, éclairage par leur étoile, jour et
+  nuit, lueur du crépuscule, atmosphère, nuages et leur ombre, reflets sur l'eau, l'acide et les cristaux), soleils granuleux avec taches,
+  couronne qui respire et trait d'objectif caché quand une planète passe devant ; anneaux de glace de Celean avec l'ombre de la planète ;
+  portes en anneau de métal éclairé, feux éteints et halo qui pulse ; ceintures en vrais cailloux éclairés ; orbites lissées avec une
+  traînée derrière la planète.
+- **Mise en scène** : à l'ouverture, la caméra plonge sur Hélia et se pose sur Teide éclairée de trois quarts, le soleil dans le champ
+  (un clic passe l'arrivée) ; un onglet = un voyage de la caméra jusqu'à l'autre système ; glisser = tourner, molette = zoom, au-delà
+  du dézoom maximal = vue Galaxie (D400), double-clic = suivre.
+- **Appareil très limité** (comme D725) : animations coupées, orbites à l'arrêt (le bouton lecture les relance), arrivée et voyages
+  sans travelling, image redessinée seulement quand elle change, résolution 0,75. « Moins de mouvement » coupe aussi les travellings.
+- **Mobile** (390 × 844) : vue plein écran, barre et onglets en haut, fiche sous les onglets, caméra plus haute pour garder Teide et
+  le soleil dans l'écran étroit.
+- Choix provisoires : deux portes par système et voies pointillées comme le demande Jonathan (D401), alors que D402 avait ajouté une
+  troisième porte « hors secteur » et retiré les traits (le jeu affiche aujourd'hui trois portes) — à trancher ; les orbites gardent les
+  petites inclinaisons du jeu ; la ceinture d'Hélia reste entre Teide et Celean (comme le jeu) ; le nord de Teide est teinté de violet
+  (l'Essaim, d'après sa fiche) ; glisser pour tourner reste possible ici (la caméra fixe de D719 ne vaut que pour la Galaxie).
+- Maquette v4, planches « Espace.dc.html » et « EspaceMobile.dc.html » (sources : maquettes/audit-ui/v4/sources/espace_moteur.js et
+  gen_espace.js ; captures dans v4/captures/espace).
+
+**D725 · 06/12/2026 · Vue Galaxie : moins de calcul à image identique, mode « appareil très limité »** (Jonathan : « fais les mesures,
+pas de compromis sur la qualité ; pour les PC et mobiles très limités, couper les animations et autres mesures ») :
+- Mesures : sur le PC de Jonathan (RTX 2080 Super), la vue coûte presque rien ; les mesures automatiques (navigateur sans fenêtre) ne
+  savent pas chiffrer finement le coût d’une image, on a donc vérifié l’image et compté le travail.
+- Sans perte : la brume et les bruits du disque ne sont plus calculés là où ils ne se voient pas (hors brume, hors disque). Environ
+  27 → 16 bruits calculés par point de la carte (≈ 40 % de calcul en moins) ; image identique, vérifiée au pixel près (écart maximal 1/255).
+- Appareil très limité (peu de mémoire ou de cœurs annoncés, ou images trop lentes au démarrage) : animations coupées (dérive, brume,
+  scintillement, échos, planètes immobiles), arrivée en simple fondu, image redessinée seulement quand elle change (survol, zoom),
+  résolution un peu plus basse (0,75). Les autres appareils gardent tout.
+
+**D724 · 06/12/2026 · Carte Planète : l'idée du nid qui s'éveille est abandonnée** (Jonathan : « laisse tomber, je ne veux pas poursuivre
+cette idée » ; maquette v4 PC) :
+- L'essai de D722 et D723 (les petits yeux qui s'ouvrent sur la biomasse autour d'un nid) est retiré de la planche « Dangers de la
+  carte · suite ». La planche revient à ses six cartes : radiation, pluie, neige, vent fort et les deux balises de détresse.
+- D722 et D723 ne sont plus suivies. La validation de toutes les animations des dangers (D722, premier point) reste valable.
+- Pour mémoire, le générateur de l'essai est gardé dans `v4/sources/part_dangers2.nid723.js` et `fix722.js`. La planche ne l'utilise pas.
+
+**D723 · 06/12/2026 · Carte Planète : le nid qui s'éveille refait, des milliers de tout petits yeux roses** (Jonathan, sur l'essai de
+D722 : « beaucoup plus petit, il faut de la couleur du mucus, pas d'yeux fermés, juste des milliers de petits yeux sur l'ensemble du
+nid » ; maquette v4 PC, planche « Dangers de la carte · suite ») :
+- Environ 1 850 yeux par nid, répartis au hasard sur toute la biomasse de la carte (pas sur la mer ni sur le sable). Ils remplacent
+  les 85 yeux de D722.
+- Les yeux sont très petits : de 1 à 2,5 px de large à l'échelle du jeu. On les voit comme une poussière rose qui scintille ; de près,
+  ce sont des yeux en amande avec une pupille fendue.
+- Ils ont la couleur de la biomasse : un iris rose, clair au centre et magenta au bord. Il n'y a plus d'iris jaune-orangé.
+- Pas d'yeux fermés : rien ne se voit avant l'éveil. Chaque œil naît en s'ouvrant d'un coup, se plisse, puis se rouvre.
+- L'éveil va du nid vers le bord de la biomasse, en 6 s environ. Ensuite, environ un œil sur sept cligne à son rythme ; il n'y a plus de
+  regards à gauche et à droite.
+- Le reste ne change pas depuis D722 : le losange rose de l'Essaim au centre, l'éveil joué une fois et rejoué au survol, l'affichage à
+  l'échelle du jeu et agrandi 2,5 fois.
+- PROPOSITION à valider. Rien n'est encore codé. Près de 1 850 éléments animés par nid, c'est lourd : dans le jeu, il faudra plutôt une
+  texture précalculée (point 6 de l'audit des animations).
+
+**D722 · 06/12/2026 · Carte Planète : toutes les animations VALIDÉES, séisme compris ; essai d'un nid qui s'éveille** (Jonathan :
+« je valide toutes les animations », puis la demande d'un essai : un nid qui se réveille, représenté par une multitude de petits yeux qui
+s'éveillent sur la zone du nid ; maquette v4 PC, planche « Dangers de la carte · suite ») :
+- VALIDÉ : le séisme en ondes de D721. Toutes les animations des zones de danger publiées en D703 à D721 sont donc validées.
+  - Seul le dessin est validé. Les effets en jeu (« Effet à décider »), le coût dans le jeu et l'échelle de durées commune restent à
+    décider.
+- ESSAI (sous les cartes de la planche) : un nid de l'Essaim qui s'éveille, sur la biomasse rose de K42 (la tuile du jeu). Il est montré
+  deux fois : à l'échelle du jeu, et agrandi 2,5 fois.
+  - Au centre, le repère rose de l'Essaim en losange (D569), et non un triangle de danger.
+  - Autour, environ 85 petits yeux, groupés par bêtes de un à trois yeux. Ils sont fermés au départ : on ne voit qu'une fente sombre.
+  - Ils s'ouvrent de 1 à 6 s environ, d'abord près du nid puis vers le bord de la biomasse. L'œil s'ouvre d'un coup, se plisse, puis se
+    rouvre, et une lueur ambrée s'allume autour.
+  - L'iris est jaune-orangé, avec une pupille fendue.
+  - Ensuite, en continu, chaque bête cligne à son rythme, et un peu moins de la moitié regardent à gauche et à droite.
+  - Une lueur douce monte sous le nid pendant l'éveil.
+  - L'éveil est joué une fois, puis le nid reste éveillé. Survoler la carte le rejoue.
+  - PROPOSITION à valider. Restent à décider : quand un nid s'éveille dans le jeu, et ce que ça change. Rien n'est encore codé.
+
+**D721 · 06/12/2026 · Carte Planète : animations des dangers VALIDÉES, sauf le séisme, refait en ondes qui se répandent** (Jonathan :
+« tu peux valider toutes les animations sauf séisme, je ne veux pas que ça sursaute, fais plutôt des ondes qui se répandent » ; maquette
+v4 PC) :
+- VALIDÉ : les animations des zones de danger telles que publiées en D703 à D720, sur les planches « Dangers de la carte », « Dangers de la
+  carte · suite », « Dangers en K4 » et « Couleurs et tailles des repères ».
+  - Elles portent sur : horde (tête de bête de profil, D720), tempête, cyclone, nuage magnétique, brouillard de guerre, fumées de
+    pollution, incendie, explosion, coulée, inondation, éboulement, vers, aurore boréale, point d'impact, radiation, pluie, neige, vent
+    fort, balise de détresse.
+  - L'explosion et le point d'impact sont joués une fois, puis la trace reste (D714).
+  - Seul le dessin est validé. Les effets en jeu marqués « Effet à décider » sur les planches restent à décider. Le coût dans le jeu et
+    l'échelle de durées commune (point 6 de l'audit, docs/AUDIT-ANIMATIONS-CARTE.md) aussi.
+- Séisme (remplace les répliques de D718 et D720) : plus rien ne sursaute. Le sol ne secoue plus et les cailloux ne sautent plus ; la
+  poussière par à-coups est retirée.
+  - La faille s'ouvre lentement une fois (6 s), puis reste immobile. Elle n'est jamais rejouée.
+  - Ensuite, en continu : des ondes douces se répandent depuis l'épicentre, quatre à la fois, décalées de 1,3 s.
+  - Chaque onde est une bande claire suivie d'une bande sombre, floue ; elle grandit et s'efface en allant vers le bord de la zone.
+  - La fumée légère le long de la faille reste.
+  - PROVISOIRE : à valider. Rien n'est encore codé.
+
+**D720 · 06/12/2026 · Carte Planète : la horde prend une tête de bête de profil ; la faille du séisme s'ouvre lentement, une seule fois**
+(Jonathan, image à l'appui : « pour l'icône de hordes sauvages je veux quelque chose comme ça » ; « pour le séisme déploie lentement la
+fissure, puis ne la rejoue pas et laisse une fumée légère et des tremblements autour se répéter, mais la fissure ne doit pas bouger ni
+trembler » ; maquette v4 PC) :
+- Horde : le pictogramme de tête vue de face est remplacé par la tête de bête de profil que Jonathan a fournie (image détourée,
+  `v4/sources/horde_tete.png`). Le disque à pointes, le liseré rouge et la pointe qui donne le sens de marche restent.
+  - La tête reste droite et regarde vers où va la horde (retournée quand la horde part vers la droite).
+  - Le fond du disque passe de rouge sombre à presque noir et la tête est un peu éclaircie, sinon la tête rouge se perd dans le disque.
+- Séisme (précise D718) :
+  - La faille s'ouvre lentement (6 s) depuis l'épicentre, une seule fois. Elle n'est jamais rejouée, même au survol de la planche.
+  - Elle ne bouge plus et ne tremble plus : seul ce qui l'entoure secoue.
+  - Autour, en continu : une fumée légère monte le long de la faille, décalée bouffée par bouffée ; toutes les 3,6 s une réplique fait
+    secouer le sol, sauter les cailloux et jaillir un peu de poussière, avec une onde douce plus discrète qu'avant.
+  - Les lèvres qui frottaient sont retirées.
+- PROVISOIRE : à valider. Rien n'est encore codé. (Numérotée D720 : D719 a été prise par la conversation « Vue Galaxie ».)
+
+**D719 · 06/12/2026 · Vue Galaxie : caméra fixe, pas de dézoom au-delà de la vue d’ensemble, quatre secteurs de plus aux Prédaciens**
+(demande de Jonathan, sur D710 et D717) :
+- Le joueur ne change plus l’angle de la caméra (plus de glisser pour tourner, plus de léger décalage qui suit la souris) ; seule la lente
+  dérive automatique reste (sauf « moins de mouvement »).
+- La molette ne recule plus au-delà de la vue d’ensemble ; elle sert seulement à s’approcher (et, tout près, à revenir à Hélia comme avant).
+- L’Empire prédacien gagne **quatre secteurs côté Purificateurs**, au niveau de son nom (BRAOS-33, OROS-92, BRAOS-62, CALUNE-77, qui
+  étaient sous la brume) : 25 secteurs prédaciens au lieu de 21 (corrige le compte de D404 sur cette vue). Le nom PRÉDACIENS garde sa place.
+
+**D718 · 06/12/2026 · Carte Planète : le séisme refait autour d'une faille ; le cyclone de D714 revient** (Jonathan : « tu peux
+mettre la nouvelle version du cyclone finalement », « tout est presque parfait sauf le séisme, repense-le complètement » ; maquette v4 PC,
+planche « Dangers de la carte ») :
+- Cyclone : retour à la version de D714 (grand œil vide où l'on voit la mer, mur blanc, bandes fines et serrées). Remplace le retour en
+  arrière de D715. (Numérotée D718 : D716 et D717 ont été prises en même temps par la conversation « Vue Galaxie ».)
+- Séisme : il n'y a plus d'étoile de fissures autour du repère. Le dessin est refait autour d'une faille.
+  - Une longue faille traverse la zone en passant par l'épicentre, avec une lèvre éclairée, une lèvre dans l'ombre et quelques fissures
+    secondaires. Elle s'ouvre une fois depuis le centre, puis reste.
+  - Puis des répliques en continu, toutes les 3,6 s :
+    - le sol secoue ;
+    - une onde de soulèvement douce part de l'épicentre (une bande de relief floue, pas un cercle en pointillés) ;
+    - de la poussière claire jaillit le long de la faille ;
+    - des cailloux sautent ;
+    - les lèvres de la faille frottent.
+  - Survoler la carte de la planche rejoue l'ouverture de la faille.
+- PROVISOIRE : à valider. Rien n'est encore codé.
+
+**D715 · 06/12/2026 · Carte Planète : retour du cyclone d'avant, séisme qui secoue en continu, neige refaite** (avis de Jonathan
+sur D714 : « je préférais le cyclone d'avant », « le séisme, tu peux laisser la fissure fixe une fois qu'elle a terminé, mais je veux
+l'animation en continu pour le reste », « la neige a un problème d'animation » ; maquette v4 PC) :
+- Cyclone : retour à la version d'avant D714 (bandes et petit œil blanc). Il ressemble de nouveau à la tempête.
+- Séisme : le sol secoue et la poussière monte en continu ; les fissures s'ouvrent une fois puis restent, fixes. Survoler la carte de la
+  planche rejoue leur ouverture. Il n'est plus « joué une fois » comme l'explosion et le point d'impact.
+- Neige : le défaut venait d'un motif répété, avec les flocons rangés en lignes régulières qui tombaient tous d'un bloc. Elle est refaite
+  flocon par flocon, comme la pluie (D712) : 280 flocons sur trois plans, chacun avec sa place, sa taille, sa vitesse, sa petite dérive et
+  son moment.
+- PROVISOIRE : à valider. Rien n'est encore codé.
+
+**D714 · 06/12/2026 · Carte Planète : corrections issues de l'audit des animations** (Jonathan : « oui, corrige », sur les points 1 à 5
+de docs/AUDIT-ANIMATIONS-CARTE.md ; maquette v4 PC, planches « Dangers de la carte » et « suite ») :
+- Cyclone : un grand œil vide, où l'on voit la mer sous un voile, entouré d'un mur blanc ; des bandes plus fines et plus serrées. Il ne
+  ressemble plus à la tempête.
+- Moins de cercles : plus d'ellipses en pointillés au nuage magnétique ni au séisme, plus d'anneau de choc à l'explosion. Le cercle reste
+  au choix (halo) et à la mire du point d'impact.
+- Explosion, point d'impact, séisme : joués une seule fois, puis la trace reste calme (brûlure ou cratère qui rougeoit lentement, fumée qui
+  monte, fissures ouvertes). Sur la planche, survoler la carte rejoue l'événement.
+- L'incendie et la tête de la coulée sont plus grands que le repère, qui ne les cache plus.
+- Fumées de pollution grises (et non plus brunes sur une terre brune), plus opaques ; neige en flocons plus gros, avec moins de plaques
+  blanches ; vent sans les bandes de sable marron.
+- PROVISOIRE : à valider. Rien n'est encore codé. Points 6 de l'audit (coût et échelle de durées) : pour le code, pas encore décidés.
+
+**D713 · 06/12/2026 · Carte Planète : on n'anime pas le mucus ; radiation plus transparente et plus lente** (avis de Jonathan sur
+D712 : « je ne valide pas l'ondulation, laissons tomber, ça rend mal », « radiation doit être un peu plus transparente et animée plus
+lentement » ; maquette v4 PC, planche « Dangers de la carte · suite ») :
+- Mucus : l'essai d'ondulation (D708, D709, D711, D712) est abandonné et retiré de la planche. Le mucus reste l'image fixe de la carte.
+- Radiation : la nappe verte laisse voir le terrain (opacité baissée d'environ un tiers) ; tout est plus lent : les ondes partent du
+  centre toutes les 2,3 s et mettent 7 s à atteindre le bord (au lieu de 4,2 s), la surface ondule sur 16 s (au lieu de 9 s), le cœur
+  pulse sur 3 s.
+- Même jour, audit autocritique des animations (docs/AUDIT-ANIMATIONS-CARTE.md) : quand le système demande moins de mouvement,
+  les animations SVG (radiation, nuage magnétique) s'arrêtent aussi, plus seulement les animations CSS. Les autres points de l'audit
+  attendent l'avis de Jonathan.
+- PROVISOIRE : à valider. Rien n'est encore codé.
+
+**D712 · 06/12/2026 · Carte Planète : mucus qui ondule nettement, radiation en zone verte qui ondule, pluie irrégulière** (avis de Jonathan
+sur D711 : « les ondulations sont tellement fines et lentes que je ne les remarque pas », « radiation : il faut que ce soit une zone verte
+avec ondulation, pas un nuage avec des étoiles », « pluie est trop régulière » ; maquette v4 PC, planche « Dangers de la carte · suite ») :
+- Mucus : l'ondulation est plus ample (déformation 3 à 10 fois plus forte qu'en D711) et plus rapide (cycle de 4,5 s au lieu de 8 s) ;
+  les boyaux se tordent nettement. Le reste de D711 tient : tout l'intérieur ondule, seuls les boyaux se voient bouger ; bord, sable et mer fixes.
+- Radiation : une nappe verte au bord net mais irrégulier, dont la surface ondule lentement ; des ondes claires partent du centre et
+  s'élargissent jusqu'au bord ; un cœur un peu plus clair qui pulse. Plus de brume, d'émissions ni d'étincelles (remplace la radiation de D711).
+- Pluie : chaque goutte a sa place, sa longueur, sa vitesse et son moment (plus de motif qui se répète) ; plus dense, sol moins assombri.
+- Même jour, après le relevé de défauts de la planche (DEFAUTS-PlaneteDangers2.md) : le badge « Proposition » passe de 10 à 11 px sur toutes
+  les planches qui l'utilisent (Dangers, Dangers · suite, Épave). Restent tels quels, car copiés du jeu (Rail.svelte) : les étiquettes de la
+  colonne de gauche en 9 px, le halo cyan de la case ouverte, la colonne sans marge sur les côtés. Le point lumineux de la balise de détresse
+  garde son halo : c'est le signal.
+- PROVISOIRE : à valider. Rien n'est encore codé.
+
+**D711 · 06/12/2026 · Carte Planète : le mucus ondule seulement dans ses boyaux ; radiation, pluie, neige et vent retravaillés** (avis de
+Jonathan sur D709 : « grouille tu peux retirer c'est nul », « les ondulations doivent être plus concentrées et ciblées, les boyaux sont fins »,
+« améliore radiation, pluie, neige et vent » ; maquette v4 PC, planche « Dangers de la carte · suite ») :
+- Mucus : « il grouille » est retiré. Une ondulation fine et lente (8 s), à l'échelle des boyaux, remplace tout l'intérieur du mucus :
+  le fond sombre, uni, ne se voit pas bouger, seuls les boyaux se tordent ; le bord du mucus, le sable et la mer restent fixes. Montré à
+  l'échelle exacte du jeu : en K42 (2,6 px par unité) et au zoom le plus fort (z 8, 3,2 px par unité) ; K42 est le dernier niveau et sa
+  tuile la plus fine du jeu. Corrigé le même jour (Jonathan : « la qualité du mucus est étrange ») : un premier essai agrandissait la tuile
+  2× avec renforcement des contours (halos) et posait une copie déformée sur l'image fixe (boyaux en double).
+- Radiation : un cœur qui luit et crépite, des émissions douces qui s'en échappent (sans trait de bord), une brume verte qui monte, un sol
+  assombri qui s'estompe, de brèves étincelles.
+- Pluie, neige, vent : ils passent par rafales (densité qui varie et se déplace). Pluie en traits fins à traîne sur trois plans, gouttes
+  qui éclatent au sol ; neige en flocons doux sur trois plans (les proches plus gros et plus rapides), sol qui blanchit par plaques ; vent en
+  fines lignes de vitesse à traîne, quelques longs filets d'air, sable fin.
+- PROVISOIRE : à valider. Rien n'est encore codé.
+
+**D710 · 06/12/2026 · Vue Galaxie : plan cinématique en perspective (VALIDÉ par Jonathan le 06/12 : « c'est bon on reste sur ça »)** (demande de Jonathan : « retravaille la vue
+intergalactique […] une vue cinématique, triple A », deux images d'inspiration : disque incliné en grille, territoires lumineux) :
+- **Même carte** que D114, D115, D401, D404, D405 (même graine, mêmes noms, mêmes territoires, Hélia au carrefour, brume, textures des factions,
+  secteurs perdus, Essaim probable) ; seule la façon de la montrer change.
+- **Caméra en perspective** au-dessus du disque incliné (environ 30°), Hélia au premier plan à droite, noyau et Essaim derrière ; dérive lente
+  façon plan-séquence. Glisser = tourner autour ; molette = zoom, molette avant au plus près = retour au système (comme D114).
+- **Arrivée** : la caméra recule depuis Hélia jusqu'à la galaxie entière, la carte s'allume depuis Hélia ; **retour** (clic sur Hélia,
+  ↩ HÉLIA, Échap) : on replonge dans Hélia.
+- Rendu WebGL2 : nébuleuses de fond, bras spiraux, 50 000 étoiles en relief, carte holographique tracée au calcul (nette à tout zoom), noms des
+  territoires posés sur le disque, brume animée en trois couches, faisceau de repère et échos sur Hélia. « Moins de mouvement » coupe dérive
+  et travelling.
+- Cadre du jeu inchangé (en-tête, colonne de gauche, vue Espace active) ; pas de légende ni de texte ajouté (D115) ; survol = nom + territoire.
+- Retouches du même jour (demande de Jonathan) : vrai éclat lumineux sur tout ce qui brille (halo diffusé en six niveaux, courbe douce qui garde
+  les couleurs) ; bras de la galaxie plus présents, remplissage des secteurs plus discret ; le noyau se fond dans le premier anneau ;
+  **frontières lumineuses** là où l'Essaim, les Purificateurs et l'Empire se touchent (Hélia est à leur point de rencontre).
+- 2e série (Jonathan : « le centre est un peu trop lumineux », « poursuis tous tes points ») : centre adouci ; brume en quatre couches à des
+  hauteurs différentes ; noms des territoires nets (texture fine) avec une ombre sombre qui les détache des traits ; secteurs perdus plus
+  discrets ; l'arrivée part des **trois systèmes du secteur** (Orvande, Hélia, Kessir, D145, D401), nommés, avant de reculer ; planche
+  **mobile** (390 × 844, carte plein écran avec GALAXIE et ↩ HÉLIA comme l'ancienne vue mobile ; toucher = nom du secteur).
+- Couleurs des étoiles : Hélia jaune, Orvande rouge, Kessir bleue (D145 ; d’abord notées provisoires, voir D717).
+- Chargement (Jonathan : « regarde si tu peux améliorer les performances de chargement ») : les shaders se compilent pendant que
+  les étoiles et la brume se fabriquent, les noms des territoires sont dessinés une seule fois (après le chargement des polices) et
+  hors du démarrage, tampons d’étoiles et masque de brume allégés. Première image vers 170 à 200 ms au lieu de 260 à 330 ms, noms vers
+  250 à 320 ms au lieu de 340 à 500 ms (mesures navigateur, cache chaud). Le moteur garde ses repères de temps dans window.__gxPerf.
+- Maquette v4, planches « Galaxie.dc.html » et « GalaxieMobile.dc.html » (sources : maquettes/audit-ui/v4/sources/galaxie_moteur.js et gen_galaxie.js).
+
+**D709 · 06/12/2026 · Carte Planète : mucus qui grouille, radiation sans bord, pluie, neige et vent vastes** (avis de Jonathan sur
+D708, maquette v4 PC) :
+- Mucus : l'ondulation est retenue comme base (« le meilleur choix ») ; proposé : il grouille. Deux mouvements l'un sur l'autre, une
+  ondulation lente qui a des spasmes brusques et un fourmillement fin et rapide ; le bord du mucus bouge avec ; il s'éclaire à chaque
+  spasme. Montré à côté de l'ancienne ondulation et au zoom suivant. Les variantes « il luit » et « il bulle » sont retirées.
+  Revu le même jour (Jonathan : « bcp trop intense et rapide », « ondulation doit être un peu plus lente ») : ondulation ralentie
+  (cycle de 7,5 s) ; « il grouille » calmé (deux légers spasmes toutes les 9 s, frémissement fin et lent, éclat à peine visible).
+- Radiation refaite : plus de bulles ni de zone délimitée. Un sol empoisonné en taches, une lueur vert-jaune en nappes qui dérivent et
+  crépitent, qui s'estompe vers l'extérieur ; de brèves étincelles en croix.
+- Pluie et neige : vastes, elles s'estompent sur les bords.
+- Vent fort : vaste et estompé de même ; des filets d'air fins (plus de traits grossiers), du sable fin.
+- PROVISOIRE : à valider. Rien n'est encore codé.
+
+**D708 · 06/12/2026 · Carte Planète : radiation, pluie, neige, vent fort, balise de détresse ; fissures qui tremblent ; essai du mucus
+animé** (demandes de Jonathan, maquette v4 PC, nouvelle planche « Dangers de la carte · suite ») :
+- Séisme : les fissures tremblent elles-mêmes (vibration continue, bords qui frémissent) ; secousses du sol plus fortes. Elles s'ouvrent
+  toujours lentement (D707).
+- Nouveaux dangers proposés, même grammaire (triangle au liseré rouge, la zone garde ses couleurs) :
+  - Radiation (famille Sol) : sol empoisonné vert-jaune, lueur qui crépite comme un compteur, périmètre en tirets qui tourne, particules.
+  - Pluie (Ciel) : ombre du nuage, rideaux de pluie à deux vitesses, ronds qui éclatent au sol, sol mouillé qui luit.
+  - Neige (Ciel) : flocons qui tombent en se balançant, le sol qui blanchit.
+  - Vent fort (Ciel) : filets d'air qui filent dans un sens, poussière emportée, voile de sable ; le cap est affiché.
+- Balise de détresse : un signal, pas un danger. Une gélule (forme qu'aucun autre repère n'a), à la couleur de qui appelle (cyan pour
+  ta flotte, gris pour un autre colon, D701), un feu qui clignote et des ondes.
+- Essai : animer le mucus déjà dessiné sur la tuile du jeu, sans nouvelle image. Il est repéré à sa couleur (beaucoup de rouge et de bleu,
+  peu de vert) et seul lui est animé. Quatre variantes : il ondule, il luit (respire, reflet humide, points brillants), il bulle, tout ensemble.
+- PROVISOIRE : à valider, effets à décider. Rien n'est encore codé. Le choix de la variante du mucus revient à Jonathan.
+
+**D707 · 06/12/2026 · Carte Planète : liseré toujours rouge, zones resserrées, point d'impact** (2e avis de Jonathan sur D706,
+maquette v4 PC) :
+- Le liseré d'un danger reste rouge même quand il est choisi : l'anneau de la horde et le contour des triangles ne passent plus au cyan ;
+  le choix se voit à un halo cyan autour du liseré. Remplace « Choisi : liseré cyan ».
+- Incendie : la zone ne dépasse que légèrement de son triangle.
+- Inondation : elle s'étend moins (zone plus petite, montée plus faible).
+- Séisme : les fissures s'ouvrent très lentement (16 s), à part des secousses.
+- Éboulement : fondu dans la carte (éboulis aux bords flous qui teintent le sol, roches aux couleurs du terrain, contours et ombres adoucis).
+- Tempête : de vrais éclairs ramifiés (tracé déchiqueté, branches, halo bleuté, double éclat) qui illuminent la cellule.
+- Nuage magnétique refait en entier : un nuage de brouillage. Voile violet aux bords effilochés, neige d'écran qui grésille, bandes de
+  parasites qui défilent, ondes dédoublées cyan et magenta, petits arcs sur le bord, clignotements.
+- Nouveau danger proposé, « Point d'impact » (famille Ciel) : une mire marque l'endroit exact, un cercle se resserre dessus, un bolide
+  arrive sur sa trajectoire en pointillés, puis éclair, onde de choc, éclats et cratère qui rougeoie ; la mire reste. Effet à décider.
+- PROVISOIRE : à valider. Rien n'est encore codé. Le point d'impact est une lecture de « il faut un point d'impact qui soit juste ».
+
+**D706 · 06/12/2026 · Carte Planète : retouches des zones animées et horde qui respire** (avis de Jonathan sur D705, maquette v4 PC) :
+- Nuage magnétique refait : nuage ionisé violet et turquoise, deux pôles qui brillent, boucles d'un champ magnétique où courent des
+  particules, éclairs ramifiés qui illuminent le nuage.
+- Séisme : de vraies fissures (fentes sombres plus larges vers l'épicentre, lèvres claires, ramifications) qui s'ouvrent depuis l'épicentre.
+- Éboulement : rochers taillés et ombrés qui dévalent en rebondissant, tas de blocs au pied.
+- Incendie plus petit (0,72) et plein : le foyer brûle partout, plus de centre vide.
+- Vers : on ne voit plus le ver, seulement son tracé qui avance, et le sol qui se soulève sur son passage.
+- Inondation : l'eau monte et se retire sur place ; plus rien ne glisse de gauche à droite (les reflets miroitent).
+- Horde sauvage : un léger zoom-dézoom en continu (elle « respire »), arrêté si le système demande moins de mouvement.
+- PROVISOIRE : à valider. Rien n'est encore codé.
+
+**D705 · 06/12/2026 · Carte Planète : toutes les zones de danger sont animées** (Jonathan : « oui anime tout et améliore la qualité » ;
+maquette v4 PC ; complète D704) :
+- Brouillard de guerre : deux nappes de brume qui glissent l'une sur l'autre, bords effilochés ; il cache toujours ce qu'il couvre.
+- Fumées de pollution : un cœur brun-noir opaque, une texture qui roule, des volutes qui partent avec le vent.
+- Explosion (en boucle) : éclair blanc, onde de choc, boule de feu qui gonfle puis noircit en fumée, débris projetés, cratère qui rougeoie.
+- Inondation : l'eau monte puis se retire, reflets qui coulent, frange d'écume, ronds dans l'eau.
+- Éboulement : cône d'éboulis en deux tons, blocs qui roulent vers le bas de la pente avec leur ombre, poussière qui monte.
+- Séisme : le sol tremble par secousses, des failles s'ouvrent depuis l'épicentre en rougeoyant, ondes en anneaux, poussière.
+- Qualité : nuage magnétique enrichi (texture qui roule, lignes de champ qui luisent) ; lave en croûte noire et fentes incandescentes.
+- PROVISOIRE : à valider. Rien n'est encore codé.
+
+**D704 · 06/12/2026 · Carte Planète : les zones de danger sont des animations, jamais des photos** (Jonathan : « non je ne veux pas
+d'image réelle pour ces marqueurs de carte, je veux une animation travaillée » ; maquette v4 PC) :
+- Dessin et mouvement en SVG/CSS, sous le triangle rouge : tempête et cyclone = nuages enroulés qui tournent (le cœur plus vite que les
+  bras), éclairs dans la tempête, œil qui pulse dans le cyclone ; incendie = front déchiqueté qui rampe, flammes qui dansent et penchent
+  avec le vent, braises et panache ; coulée = langue de lave qui s'élargit, plaques de croûte qui glissent, fentes qui brillent, front qui
+  fume ; vers = voile rouge (D167), une bosse court sous le sol avec son sillage, le sol se soulève sur son passage ; nuage magnétique =
+  masse violette et turquoise qui dérive, lignes de champ qui courent, arcs qui claquent ; aurore boréale = rideaux qui ondulent et scintillent.
+- Tout s'arrête si le système demande moins de mouvement. Remplace les photos NASA/USGS proposées (refusées).
+- PROVISOIRE : à valider ; les autres zones (brouillard, fumées, explosion, inondation, éboulement, séisme) restent fixes. Rien n'est encore codé.
+
+**D703 · 06/12/2026 · Carte Planète : une horde qui fait peur, et l'aurore boréale** (Jonathan : « l'icône choisie pour la horde
+sauvage ne fait pas assez peur » ; « il manque l'aurore boréale » ; maquette v4 PC) :
+- Horde : tête de bête de face (cornes, yeux jaunes en biais, gueule à crocs, mandibules) dans un anneau rouge hérissé ; la tête reste
+  toujours droite, une pointe sur l'anneau donne le sens de marche (au lieu de tourner l'icône, D596). Écart à l'icône du jeu (D548).
+- Aurore boréale : nouveau danger de la famille Ciel (rideaux verts à franges violettes qui ondulent) ; effet à décider (Q-K40).
+- PROVISOIRE : à valider sur la maquette. Les zones jugées pas au niveau (incendie, coulée, vers, cyclone, tempête, nuage magnétique)
+  attendent l'accord de Jonathan pour des photos libres NASA/USGS. Rien n'est encore codé.
+
+**D702 · 06/12/2026 · Carte Planète : la taille des repères suit le zoom, et aucun n'en cache un autre** (Jonathan : « quand on change de
+niveau de zoom il faut que la taille des icônes s'adapte aussi pour qu'on ne masque pas une icône trésor avec une flotte » ; maquette v4 PC) :
+- Une taille par zoom (K, K4, K42) pour chaque repère : en K tout est plus petit (gisement et colon = un point de 12 px), les caisses
+  sont cachées en K, les ruches n'apparaissent qu'en K42 (D569). Le jeu garde aujourd'hui une seule taille par repère (lib/Repere.svelte).
+- Quand deux repères se touchent, le plus important reste à sa place ; l'autre glisse de côté, relié à sa vraie place par un fil et un
+  point. Ordre : ce que tu as choisi, tes flottes, la horde puis les dangers, ta base, Capitale et Métropoles, caisses et missions,
+  Superviseurs, gisements et ruches, colons. Trois repères ou plus au même point = une pile avec le nombre ; un clic ouvre la liste.
+- Les zones de danger passent toujours sous les repères ; un nom qui en couvre un autre attend le zoom suivant.
+- PROVISOIRE : les tailles en px (planche « Couleurs et tailles des repères »). Rien n'est encore codé.
+
+**D701 · 06/12/2026 · Carte Planète : une couleur, un rôle ; un seul rouge pour les dangers** (Jonathan : « il faut aussi une cohérence de
+couleur sur les dangers, sur la propriété » ; maquette v4 PC) :
+- Cyan = toi (ta base, tes flottes, leur route) et ce que tu choisis ; couleur de ta ligue = les bases de ta ligue, en anneau (D700) ; gris =
+  les autres colons ; blanc, or, noir = les lieux du monde (Métropole, Capitale, Superviseur) ; orange = ce qui se ramasse (gisements,
+  caisses, épaves) ; vert = les missions ; rose = l'Essaim (nids, ruches) ; rouge = le danger.
+- **Tous les dangers ont le même liseré rouge**, celui de la horde (#ff4d5e) : la couleur par famille de D596 est abandonnée ; la famille
+  se lit dans le pictogramme et la fiche ; les zones gardent leurs couleurs naturelles.
+- Le rouge des colons Raider n'apparaît qu'en anneau, et seulement si c'est ta ligue : un rond n'est jamais un danger.
+- À revoir en codant : le jeu dessine la mission en triangle orangé (lib/Repere.svelte), alors que le triangle est réservé au danger.
+
 **D700 · 06/12/2026 · Carte Planète : les bases des autres colons, la ligue seulement pour la tienne** (demande de Jonathan :
 « prendre en compte les bases des autres joueurs et un filtre pour indiquer leur ligue ; pas d'illustration pour les bases des autres
 joueurs ; on ne doit pas connaître les ligues des bases ennemies » ; maquette v4 PC) :
@@ -2705,6 +3111,378 @@ sur la planche K42 de la maquette v4 PC) :
 - Les autres planches « Vue Planète » de la maquette v4 (fiche du repère dans le visiophone, barre des flottes D88, fiche de la flotte
   D83, grille des cases K, échelle, filtres qui servent de légende, cours du jour dans la fiche d'un gisement, visite de Méride) restent
   des propositions ; la planche « épave » aussi (D53, D59, D581).
+
+**D629 · 06/12/2026 · Le fil des quartiers sur toute la largeur ; la Capitale au dessin de la Métropole** (Jonathan : « il y a un
+problème avec la barre qui reste collée en haut dans la Métropole, elle ne prend pas toute la page » ; « la Capitale doit être aussi
+jolie que la Métropole ») :
+- **Fil des quartiers** : il va d'un bord à l'autre de la page (jusqu'au visiophone), sur une seule ligne. Dans un quartier, la page ne
+  garde plus de place vide à droite pour le visiophone, qui n'y est pas posé dessus : les vitrines s'élargissent.
+- **Capitale** : même dessin que la rue d'une Métropole : la photo de la Capitale en grand décor, le titre géant (« Capitale », carré
+  doré), sa phrase, ses chiffres (Institutions 6, Ouvertes 2), puis les six institutions en grandes cartes illustrées, liseré doré,
+  « Entrer › » ou « Bientôt » (carte grisée). Images provisoires : celles déjà dans le jeu (Métropole, Capitale, Commandement,
+  Atelier, Périmètre, Spatioport), à remplacer.
+
+**D628 · 06/12/2026 · Le plan du Fusionneur gardé par le jeu ; la Capitale ; le fil des quartiers reste en haut** (Jonathan : « non, le
+plan utilisé est gardé par le jeu », « peux-tu ajouter la Capitale », « quand je suis dans un quartier de la Métropole, que l'en-tête de
+navigation descende avec moi pour pouvoir repartir facilement en arrière ») :
+- **Fusionneur** : le plan choisi est gardé par le jeu (moteur : action « choisir_plan_fusion », état « plan_fusion », testé), plus par
+  le navigateur. Il est le même sur tous les appareils. Un plan impossible (génération trop haute, objet sans génération) est refusé.
+  Remplace le choix provisoire de D627 (Q-PROD8 close).
+- **Capitale** : une vignette « Capitale » sous « Métro » dans la colonne de gauche (après la prise en main) et l'adresse /capitale.
+  La page suit D77 : un bandeau (« Capitale impériale · siège du gouvernement », photo de la Capitale), puis les **institutions** en
+  vitrines : Chambre de Commerce (ouverte : les ligues, D626), Parlement, Décrets et registre, Chantiers planétaires, Effort de guerre
+  (« Bientôt » : pas encore faits), Classements (ouvre le dossier, où est le classement, D540). Dans un service, un bandeau
+  « ‹ Capitale » reste en haut. Sur la carte de la Planète, la fiche de la Capitale a le bouton « Entrer ».
+- **Quartiers de la Métropole** : le fil « ‹ Port-Sélène · Quartier marchand · Zone industrielle · Promenade » reste collé en haut
+  quand la page défile, avec un fond noir et un dégradé dessous (comme la barre des bâtiments, D623).
+
+**D627 · 06/12/2026 · Les bâtiments travaillent en lignes ; deux hangars ; le bouclier dôme ; une seule taille de case** (Jonathan :
+« le chantier ne crafte pas directement, le chantier permet d'installer une ligne d'un équipement, et cet équipement, par exemple une
+presse, peut crafter ; il existe différents équipements qui peuvent faire autre chose. Le fusionneur fonctionne comme la façonneuse :
+tu choisis le plan pour ta ligne, puis tu as ton entrée de matière, le plan, puis ce qui sort dans le stockage. Le recycleur a
+plusieurs lignes possibles aussi. Le Spatioport va contenir aussi les véhicules, donc un hangar pour les véhicules air, un pour les
+véhicules sol. Le Périmètre a une ligne pour les tourelles et une ligne pour activer le bouclier dôme, qui peut être activé ou
+désactivé, il consomme énormément. » et « toutes les items de stockage doivent avoir la même taille et forme ») :
+- **Cases d'objets** : une seule taille (124 × 128 px, photo de 70 px) pour l'Entrepôt, le Quai, le Stockage des bâtiments, les
+  robots du Centre minier, les tourelles, les hangars et les équipements du Chantier. Les robots n'ont plus une case plus large.
+- **Chantier** : il ne fabrique plus lui-même. Chaque emplacement d'équipement (1, +1 tous les 5 niveaux, D572) est une **ligne**
+  (« Ligne 1 · Presse »). Une ligne vide montre « Installer un équipement » (il se pose depuis l'inventaire, en bas). Une ligne qui a
+  une presse montre le circuit de fabrication (ce qui est chargé → le plan → son stockage). La ligne suivante est annoncée avec son
+  niveau. PROVISOIRE : le moteur ne garde qu'un plan pour le Chantier, donc une seule presse travaille (Q-PROD7).
+- **Fusionneur** : la ligne a un **plan** choisi : une famille (Pompe, Chaudière, Turbine, ROBX, Baie de calcul, Androïde) et une
+  génération de départ (ex. « Gen I → Gen III »). Elle se lit : les 10 cases à remplir → le plan (« Fusionner ») → son stockage
+  (« Vider vers l'Entrepôt »). PROVISOIRE : le plan choisi est gardé par le navigateur, pas par le moteur (Q-PROD8).
+- **Recycleur** : « Ligne 1 · Scories » avec son état, et « Ligne 2 · s'ouvre au niveau 5 ». PROVISOIRE : une ligne de plus tous les
+  5 niveaux ; le moteur ne fait tourner qu'une ligne (Q-PROD9).
+- **Spatioport** : deux hangars côte à côte, **aérien** et **terrestre** ; chaque véhicule va dans le sien. PROVISOIRE : les deux se
+  partagent les places du Spatioport (Q-PROD10).
+- **Périmètre** : « Ligne 1 · Tourelles » et « Ligne 2 · Bouclier dôme », avec un interrupteur Allumer / Éteindre. Allumé, il
+  consomme **30 MW** (une tourelle : 1 à 3 MW) et la base ne prend plus que **25 %** des dégâts d'une vague de l'Essaim. Si
+  l'allumer dépasse ce que fournit la Centrale, la page le dit avant. Codé dans le moteur (action « bouclier », testé). PROVISOIRE
+  (Q-PROD11). Visible après la prise en main.
+
+**D626 · 06/12/2026 · Pas de vente directe ; la Chambre de Commerce à la Capitale ; l'Entrepôt en cartes ; le Quai à sélection**
+(Jonathan : « la chambre du commerce sera à la Capitale. Tu peux enlever les informations au-dessus et en dessous des flèches. On ne
+peut pas vendre directement à Sellr, il faut soit passer commande à la Métropole, soit charger son minerai ou ce qu'on veut vendre
+dans la soute d'une flotte et aller à la Métropole vendre. Fais les modifs dans l'Entrepôt, et présente ça en items, pas en tableau.
+Dans le Quai, des boutons dépassent de leur cadre ; ajoute des filtres et un système pour sélectionner ce qu'on veut transférer. Il
+faut que le véhicule soit à la base pour transférer des choses dedans, et que son niveau le permette. ») :
+- **Vente** : plus aucun bouton de vente dans la base. Vendre se fait à la Métropole : par commande, ou en y amenant la marchandise
+  dans la soute d'une flotte.
+- **Chambre de Commerce** (les ligues) : elle n'est plus dans les rues des Métropoles ; on l'ouvre depuis la fiche de la **Capitale**,
+  sur la carte de la Planète (bouton « Chambre de Commerce »).
+- **Flèches des circuits** : plus rien écrit au-dessus ni au-dessous (ex. « +9 CPU » et « calcul » au Commandement).
+- **Entrepôt** : les objets en **cartes** (photo, nom, quantité, valeur chez l'acheteur), avec les filtres ; un clic ouvre la fiche.
+  Le tableau, les cases à cocher et « Vendre la sélection » sont retirés.
+- **Quai** : à gauche, les filtres et les objets en cartes ; un clic coche ou décoche (par défaut, ce qui tient dans la place
+  restante). À droite, la soute : ce qu'elle contient, puis « À transférer » avec − / + pour chaque objet, le poids choisi et la place
+  restante, et « Transférer dans la soute ». Seules les flottes **à la base** sont proposées, et la place vient du niveau de la soute.
+  Les boutons restent dans leur cadre.
+
+**D625 · 06/12/2026 · Plan de la Base : deux rangées de deux cadres, comme la maquette v4** (suite de « poursuis les adaptations
+de la maquette ») : la page de la base passe de blocs empilés à deux rangées lues de gauche à droite : l'anneau d'état et ses trois
+jauges | les chiffres clés (Énergie, CPU, Robots au travail, Entrepôt, Minerai brut, 3 par ligne) ; puis « À faire » | « Recharges en
+cours ». Chaque partie a son cadre. Sous 700 px de large, les cadres passent l'un sous l'autre. Le titre de la page ne change pas.
+
+**D624 · 06/12/2026 · Centrale : les onglets Combustible, Puissance et Outils au dessin de la maquette v4** (suite de « poursuis les
+adaptations de la maquette ») :
+- **Combustible** : en-tête « Combustible » avec le stock en badge (ex. 758 kg / 1,0 t) et « Réglages généraux › » à droite ; une
+  jauge « Rempli » à une couleur par combustible, avec sa légende ; l'**ordre de priorité** en cartes numérotées 1 à 5, reliées par
+  « puis », de gauche à droite (photo du combustible quand il y en a dans la Centrale) ; l'aide « La chaudière brûle le premier
+  combustible de la liste qu'elle accepte. » au pied. Le stock de l'Entrepôt reste noté en vert (+… kg) à côté (en plus de la maquette).
+- **Puissance** : « Énergie de la base » met la jauge à gauche (graduée : 0, la demande, la capacité, le maximum) et les quatre chiffres
+  à droite (Produit, Consommé, Capacité, Réserve) ; dessous, côte à côte, « Qui consomme ? » toujours ouvert, en deux colonnes, et
+  « Puissance » (turbines, pompes, combustible brûlé, autonomie, usure, état). Le bouton « Régler la puissance » reste (en plus de la
+  maquette, qui règle depuis le visiophone) sous les chiffres.
+- **Outils** : une carte par emplacement (« + Poser un outil · emplacement 1 »), au lieu d'une ligne.
+- Sous 640–700 px de large, ces parties passent l'une sous l'autre.
+
+**D623 · 06/12/2026 · Barre des bâtiments : elle reste en haut quand la page défile** (Jonathan : « que cette barre d'icônes
+puisse descendre quand je défile vers le bas, afin de changer rapidement de page sans devoir remonter ; mets un effet de noir dégradé
+à partir d'en dessous de la barre aussi ») :
+- Sur les pages bâtiment, la barre des bâtiments reste collée en haut de la page quand on défile : un clic suffit pour changer de
+  bâtiment, où qu'on soit dans la page.
+- Elle a un fond noir (presque opaque), et sous elle un dégradé noir de 40 px : la page passe dessous en s'assombrissant.
+- Valable sur grand et petit écran (avec ou sans les noms, D621).
+
+**D622 · 06/12/2026 · Onglet Niveau : les cartes restent lisibles sur un écran plus étroit** (suite de D620, « poursuis les
+adaptations de la maquette ») : entre 620 et 900 px, les trois cartes « Aujourd'hui → Au niveau suivant → Sur la base » restent
+côte à côte, mais chaque ligne met le libellé au-dessus et le chiffre dessous, à droite : plus de mots coupés un par un
+(« Énergie / de / la / base »). Au-dessus de 900 px, la ligne reste comme la maquette (libellé à gauche, chiffre à droite).
+
+**D621 · 06/12/2026 · Barre des bâtiments : les symboles seuls sur un petit écran** (Jonathan : « en petite résolution d'écran,
+qu'on ne voie que les icônes de la barre de navigation des bâtiments, et qu'elles aient toutes la même largeur, ça ferait plus beau ;
+sans le texte dessous ») :
+- Quand la barre fait moins de 1 300 px de large (ex. écran 1280 × 800, ou 1536 px avec le Canal Radio ouvert), le nom sous chaque
+  symbole disparaît ; les cases ont toutes la même largeur et remplissent la barre d'un bout à l'autre (53 px chacune en 1280).
+- Le nom reste en info-bulle au survol et pour les lecteurs d'écran. Le trait entre les familles et le point d'alerte restent.
+- Au-dessus de 1 300 px, rien ne change (symbole au-dessus du nom, D563–D566).
+
+**D620 · 06/12/2026 · Pages bâtiment : les colonnes restent sur une ligne, même sur un écran plus étroit** (Jonathan : « en
+1920 × 1080 les colonnes sont verticales alors que j'aimerais qu'elles soient horizontales ; essaie de gagner un peu de place pour tout
+faire tenir sur une ligne, c'est plus facile à comprendre pour le joueur ») :
+- La cause : les circuits (entrée → machine → sortie) passaient l'un sous l'autre dès que leur cadre faisait moins de 900 px. Avec le
+  Canal Radio ouvert, ou l'affichage Windows agrandi (125 % : un écran 1920 × 1080 donne 1536 px de large), le centre fait ~770 px.
+- Maintenant, ils ne passent l'un sous l'autre que sous **620 px** (téléphone, très petite fenêtre). Entre 620 et 900 px, on gagne de
+  la place pour garder une seule ligne : flèches de 88 à 52 px, colonnes d'entrée et de sortie resserrées (140–170 px et 160–190 px),
+  au Quai deux cartes d'objets par rangée et une soute de 200–240 px.
+- Vérifié dans le jeu local en 1536 × 864 avec le Canal Radio ouvert : Fonderie, Raffinerie, Centre d'exploitation, Recycleur, Quai,
+  Commandement, Fusionneur, Centrale. Au-dessus de 900 px, rien ne change.
+
+**D619 · 06/12/2026 · Pages bâtiment : la mise en page de la maquette v4, lue de gauche à droite** (Jonathan : « fais les
+mêmes mises en page que la maquette pour les pages des bâtiments de la base ; la lecture se fait de gauche à droite, au pire de haut
+en bas ») :
+- Comparées une à une aux planches v4 (1920 × 1080) : Fonderie, Centrale, Foreuse, Raffinerie, Façonneuse, Chantier, Fusionneur,
+  Recycleur, Spatioport, Périmètre, Tour de drones et Entrepôt suivaient déjà la maquette (circuit entrée → machine → sortie).
+- **Commandement** : les opérateurs deviennent des cartes côte à côte, comme la maquette : l'IA (« IA +9 CPU · opératrice »), puis
+  une carte en pointillés « Place libre · humain ou androïde » par place, → « calcul » → le CPU de la base.
+- **Quai** : la longue liste du haut vers le bas devient un circuit : à gauche, les objets de l'Entrepôt en cartes (3 par rangée,
+  chacune avec son bouton Charger, − n + et Tout) → « charger » → à droite, la soute de la flotte (poids / maximum, Vider).
+  La maquette ne montre que le cas « aucune flotte à quai » : le reste est PROVISOIRE, dans le même dessin que les autres circuits.
+- Laissé tel quel (non demandé) : la colonne « Chargé » de l'Atelier du Chantier (la maquette met les modules à gauche, le jeu les
+  garde en dessous) ; le bandeau « Prochaine action conseillée » et la ligne d'état de l'Entrepôt.
+
+**D618 · 06/12/2026 · Carte Planète : ta base s'appelle « Base »** (Jonathan : « mets seulement Base comme nom sur la carte pour ma
+base plutôt que Avant-poste de Leonessa ») : le repère de ta base et sa fiche sur la carte disent « Base ». Le nom complet reste
+ailleurs (page de la base, visiophone).
+
+**D617 · 06/12/2026 · Carte Planète : la flotte en « F1 », jamais plus grosse que ta base** (Jonathan : « le buggy et toute autre flotte
+ne doivent pas être plus gros que la base du joueur, et plutôt que mettre une illustration, la mention F1 pour flotte 1 serait plus adaptée ») :
+- Sur la carte, une flotte est un rond cyan marqué « F1 », « F2 »… (son numéro), sans photo ni dessin du véhicule.
+- Sa taille passe de 30 / 44 / 52 à 26 / 34 / 40 px en K / K4 / K42 : toujours plus petite que ta base (30 / 40 / 48).
+- La colonne de gauche garde ses vignettes de flottes (non demandé).
+
+**D616 · 06/12/2026 · Carte Planète : retour aux tailles de repères d'avant** (Jonathan : « reviens à la taille qu'on avait avant car
+les réglages que je t'ai fait faire ne sont pas bons, gère les tailles toi-même ») :
+- Les tailles de D614 (Métropole et Capitale plus grandes que la base, colons à la taille d'un Superviseur, flottes plus petites)
+  sont abandonnées. On revient aux tailles de la maquette v4 (D702, déjà codées en D612), en px pour K / K4 / K42 : flotte 30 / 44 / 52 ;
+  horde et base 30 / 40 / 48 ; Capitale 26 / 32 / 40 ; Métropole 20 / 28 / 34 ; Superviseur 16 / 24 / 30 ; gisement 12 / 24 / 30 ;
+  colon 12 / 22 / 28 ; danger 22 / 34 / 40.
+- Les tailles reviennent à la conversation Code : elle les retouche au besoin, en les notant ici.
+- Le reste de D614 (couleur de l'Essaim par planète, ligues au Commandement 25) tient.
+
+**D615 · 06/12/2026 · Les dangers de la carte passent dans le jeu, avec leurs effets** (Jonathan : « je te laisse décider des
+effets, tu me feras un compte rendu » ; « séisme est validé » ; dessins validés en D721 et D722) :
+- **Dans le moteur** (`crates/moteur/src/dangers.rs`, `donnees/dangers.toml`) : 18 sortes de dangers. Ils naissent et s'éteignent
+  tout seuls, tirés au sort toutes les 6 h (10 places, 60 % de chance chacune), à un endroit praticable. Ils sont les mêmes pour
+  tous les colons de la planète, et rien n'est gardé dans l'état d'une base. Aucun pendant la prise en main.
+- **Effets** (PROVISOIRE, Q-K40), calculés au départ du trajet avec les dangers présents à ce moment-là :
+  - **infranchissables** (la route les contourne, comme la horde) : cyclone, incendie, coulée, inondation, éboulement ;
+  - **ralentissent** (vitesse perdue dedans, au sol / en vol) : tempête 30 / 50 %, pluie 15 / 10 %, neige 30 / 20 %,
+    vent fort 10 / 30 %, nuage magnétique 10 / 20 %, séisme 20 % au sol, vers 20 % au sol ;
+  - **abîment** (état perdu par chaque véhicule, appliqué à l'arrivée) : point d'impact 30 %, explosion 25 %,
+    radiation 20 % au sol et 10 % en vol, vers 15 % au sol, séisme 10 % au sol ;
+  - les vers et le séisme ne gênent pas ceux qui volent ;
+  - **cachent** ce qu'ils couvrent sur la carte (sauf ta base, tes flottes, la horde, les dangers) : brouillard de guerre, fumées,
+    nuage magnétique ;
+  - **aurore boréale** : sans danger, un spectacle ;
+  - un véhicule ne perd jamais plus de 90 % d'état à cause des dangers ; le Canal Radio raconte chaque danger traversé.
+- **Sur la carte** : triangle au liseré rouge et pictogramme blanc (22, 34, 40 px en K, K4, K42, D702), zone animée dessous.
+  - Les zones sont celles de la maquette, copiées telles quelles par `outils/dangers-dessins.mjs` (rien n'est redessiné,
+    séisme en ondes compris).
+  - Elles suivent le zoom (2 px par unité sur la planche) et ne se chargent que s'il y a un danger (317 Ko, 52 Ko compressés).
+  - « Moins de mouvement » arrête aussi les animations SVG (D713).
+  - Nouvelle couche « Dangers » dans les filtres.
+  - Fiche du danger : famille, « Se dissipe dans », effet.
+  - Le trajet proposé dit ce qu'il traverse (« Tempête : +12 min », « Vers : +4 min, −15 % d'état »).
+- Pas fait : la balise de détresse (un signal, pas un danger : il faut d'abord les appels à l'aide) ; un danger qui apparaît en cours
+  de route n'est pas pris en compte ; la flotte avance d'un pas régulier même quand une partie du trajet est ralentie (l'heure
+  d'arrivée, elle, est juste) ; dangers seulement sur Teide (pas sur les planètes qu'on visite).
+- Vérifié : tests du moteur (les mêmes dangers pour tous et qui passent, contournement, ralentissement, dégâts à l'arrivée et
+  message radio) ; dans le jeu local, dangers en K, fiche, triangle et zone de fumées animée en K42.
+
+**D614 · 06/12/2026 · Carte Planète : couleur de l'Essaim, tailles logiques ; ligues à la moitié du jeu** (Jonathan) :
+- **Essaim** (« adapter sa couleur à la couleur de son nid ou rester sur du rouge ») : les deux. Les **ruches et nids** prennent la
+  couleur de l'Essaim de leur planète (D161, D192) : Teide violet-framboise, Aliare sable et rouille, Celean glace bleutée. La
+  **horde** reste rouge : c'est un danger (D701).
+- **Tailles** (« une Métropole est beaucoup plus grosse que notre base, donc c'est notre point de référence ; une flotte et un
+  Superviseur sont plus petits que notre base ; une horde est massive et peut avoir la taille d'une base ») — en px, K / K4 / K42 :
+  ta base 30 / 40 / 48 (la référence) ; Métropole 40 / 46 / 64 ; Capitale 44 / 50 / 72 ; flotte 24 / 32 / 38 ; Superviseur
+  18 / 26 / 32 ; horde 30 / 40 / 48 ; base d'un autre colon de la taille d'un Superviseur, 18 / 26 / 32. Remplace les tailles de D702
+  pour ces repères. Retouche du même jour (Jonathan : « en K4 Capitale et Métropole sont beaucoup trop grosses, une colonie d'un
+  autre joueur doit être de la taille d'un Superviseur ») : Métropole et Capitale ramenées de 54 et 60 à 46 et 50 px en K4.
+  PROVISOIRE : les chiffres exacts.
+- **Ligues** (« les joueurs commencent toujours sans ligue, c'est à la moitié du jeu qu'on choisit sa ligue ») : la Chambre de
+  Commerce n'accepte une adhésion qu'avec le **Commandement au niveau 25** (la moitié du niveau 50). Avant, sa page le dit et le
+  bouton reste éteint ; le moteur refuse (« Les ligues s'ouvrent plus tard »). PROVISOIRE (Q-K48) : le niveau 25 comme repère
+  de la moitié du jeu.
+- Séisme : validé (D722) ; il passe dans le jeu avec les autres dangers (D615).
+
+**D613 · 06/12/2026 · Carte Planète : la nouvelle horde de la maquette v4 passe dans le jeu** (Jonathan : « tu peux poursuivre en
+faisant les adaptations de la maquette » ; conversation Code ; applique D703, D706, D707, D720, validés en D721) :
+- **Horde sauvage** : la tête de bête de profil fournie par Jonathan (`client/src/images/horde_tete.webp`, réduite à 96 px de large,
+  5 Ko) dans le disque presque noir à pointes, liseré rouge et anneau fin, comme la planche « Dangers de la carte ». La tête reste droite
+  et regarde vers où va la horde (retournée vers la droite). Elle « respire » (zoom léger en 1,9 s), arrêté si le système demande
+  moins de mouvement. Tailles de D612 (30, 40, 48 px), tête à 92 % du disque. L'ancien anneau rouge autour de l'icône est retiré.
+- **Choisie** : le liseré reste rouge, un halo cyan l'entoure (D707).
+- **Sens de marche** : la pointe de l'anneau le donne. PROVISOIRE (Q-K47) : la horde du jeu ne bouge pas (elle est posée sur le
+  chemin pendant la prise en main) ; sa pointe et sa tête visent ta base, qu'elle menace.
+- Pas repris, faute de quoi le montrer dans le jeu :
+  - les chevrons du trajet prévu (+10, +20, +30 min) : aucune horde du jeu ne se déplace ;
+  - les zones de danger animées (tempête, cyclone, nuage magnétique, brouillard, fumées, incendie, explosion, coulée, inondation,
+    éboulement, vers, aurore, point d'impact, radiation, pluie, neige, vent, séisme, balise de détresse) : le jeu n'a aucun de ces
+    dangers, et leurs effets restent à décider (Q-K40, D721). Le séisme en ondes (D721) attend d'ailleurs sa validation.
+- Vérifié dans le jeu local : horde posée près de Leonessa, vue en K4 et K42, tête tournée vers la base, pointe juste, halo cyan quand
+  elle est choisie ; Leonessa remise comme avant.
+
+**D612 · 06/12/2026 · Carte Planète : les repères de la maquette v4 passent dans le jeu** (Jonathan : « ajoute les nouveautés
+de la maquette » ; conversation Code ; applique D595, D700, D701, D702) :
+- **Formes et couleurs (D701)** : ta base = son image dans un rond cyan ; ta flotte = la photo du véhicule dans un rond cyan ;
+  Métropole = carré blanc « M » ; Capitale = losange doré à étoile ; Superviseur = hexagone noir à tour blanche ; gisement = rond
+  orange à pierre (plein une fois prospecté) ; caisses d'une mission, épave, conteneur, cristaux = rond orange en pointillés avec une
+  caisse ; ruche = losange rose. Le triangle orangé de la mission et des points d'intérêt (D611) disparaît : le triangle est réservé au danger.
+- **Où livrer** : une fois la marchandise en soute, la carte montre le lieu de livraison en rond vert coché (pas pendant la prise en main).
+- **Taille selon le zoom (D702)**, en px pour K, K4, K42 : flotte 30, 44, 52 ; horde et base 30, 40, 48 ; Capitale 26, 32, 40 ;
+  Métropole 20, 28, 34 ; caisses et points d'intérêt cachés en K, puis 24, 30 ; Superviseur 16, 24, 30 ; gisement 12 (un point), 24, 30 ;
+  ruche seulement en K42, 26 ; colon 12, 22, 28.
+- **Aucun repère n'en cache un autre (D702)** : les flottes gardent leur place, puis dans l'ordre ce que tu as choisi (ou ce que l'IA
+  montre), la horde, ta base, Capitale et Métropoles, caisses et points d'intérêt, Superviseurs, gisements et ruches, colons. Celui qui
+  en toucherait un plus important glisse de côté, relié à sa vraie place par un fil et un point. Une flotte arrêtée sur un lieu ne se
+  pousse plus de côté : c'est le lieu qui glisse. Trois repères ou plus au même point font une **pile** avec leur nombre ; un clic
+  ouvre la liste, on y choisit le repère.
+- **Bases des autres colons (D700)** : rond gris ; l'anneau prend la couleur de ta ligue seulement pour les bases de ta ligue (le
+  serveur ne dit que « de ta ligue » ou non). Filtres : « Ta ligue · <nom> » (si tu en as une) et « Autres colons · ligue inconnue » ;
+  la fiche dit « Ligue : inconnue ».
+- **Choisi (D595, D707)** : le symbole grandit un peu, liseré et halo cyan ; la horde garde un liseré rouge.
+- Pas encore repris : les zones de danger animées et la nouvelle horde (D703 à D714, à valider), les chevrons de trajet prévu.
+- PROVISOIRE : l'ordre de glissement (huit directions, jusqu'à trois écarts) et le seuil de la pile (4 px à l'écran).
+
+**D611 · 06/12/2026 · Les points d'intérêt : épaves, conteneurs perdus, cristaux repérés par la cartographie**
+(conversation Code, en autonomie ; feuille de route « cartographie et points d'intérêt », maquette Planète) :
+- En route, l'équipier qui cartographie (Charly, D609) **repère des points d'intérêt** près du chemin : tous les 20 km de chemin
+  cartographié, 35 chances sur 100 d'en trouver un, à moins de 4,7 km du chemin (sur le chemin si l'endroit n'est pas praticable).
+  Le tirage est fixé par le trajet : il ne se rejoue pas. Au plus 8 sur la carte.
+- Trois sortes, avec ce qu'on y récupère : **épave** (60 kg de ferraille, 10 plaques), **conteneur perdu** (1 pompe de 1re
+  génération, 40 kg de carburant), **gisement de cristaux** (25 kg de teidite).
+- Sur la carte : le triangle orange de la maquette (remplacé par le rond orange en pointillés, D612), avec son nom, dans une nouvelle couche « Points d'intérêt » (cachée pendant la
+  prise en main). Sa fiche donne, comme la maquette : repéré par, contenu estimé, expire dans (compte à rebours orange).
+- **Récupérable par n'importe quel équipage**, même sans compétence : une flotte arrêtée dessus a le bouton « Récupérer en soute » ;
+  le contenu va dans sa soute (refusé si la soute déborde), le point disparaît.
+- Il disparaît aussi **3 jours** après la fin du trajet où on l'a repéré.
+- Le Canal Radio l'annonce comme la maquette : « CHARLY · Repéré : épave en G53 / I66. Récupérable par n'importe quel équipage. »,
+  avec le bouton CARTE.
+- PROVISOIRE (Q-K46) : tous les chiffres, les trois sortes et leur contenu.
+
+**D610 · 06/12/2026 · Le Canal Radio garde son historique, même hors connexion** (conversation Code, en autonomie ; feuille
+de route « Canal Radio : notifications et historique réels », maquette CanalRadio) :
+- Le moteur tient un **journal** des 50 derniers événements de la base, chacun noté à l'heure où il arrive, même quand le joueur
+  n'est pas connecté : cargo arrivé (vente payée, achat livré, Repair), flotte arrivée (hors attaque et prise en main) ou rentrée
+  d'un saut, combat contre une ruche, vague de l'Essaim (repoussée ou dégâts), vague arrêtée par la chute de sa ruche,
+  interception à l'approche d'une planète, arrivée de l'équipage, gisement repéré par la cartographie.
+- Le Canal Radio affiche ce journal comme la maquette : heure (avec la date si ce n'est pas aujourd'hui), **source** en capitales
+  (PÉRIMÈTRE, LEPLEIN, nom de la flotte, CHARLY…), le message, et un bouton qui mène où agir (RAPPORT, ENTREPÔT, CARTE, QUAI, MINE,
+  FLOTTE). Liseré vert : bonne nouvelle ; orange : alerte ; bleu : information. Les messages de la session (ce que le joueur vient
+  de faire) s'y mêlent, du plus récent au plus ancien.
+- **Non lus** : à l'ouverture du jeu, ce qui est arrivé depuis la dernière lecture du Canal Radio compte au badge (retenu par le
+  navigateur). En jeu, chaque nouvel événement s'affiche un instant et s'ajoute au badge.
+- Remplace les annonces que l'interface déduisait elle-même pendant la session (cargos payés, issue des vagues, équipage,
+  gisements), qui se perdaient au rechargement. L'annonce d'une vague repérée reste celle du Superviseur (D607).
+- PROVISOIRE : 50 messages ; pas encore de filtres TOUS / TCHAT / BASE / PLANÈTE de la maquette (il n'y a pas encore de tchat ni de
+  messages de la planète).
+
+**D609 · 06/12/2026 · L'équipage : Graham et Charly au poste de navigation, compétences qui fatiguent, repos à la base**
+(conversation Code, en autonomie ; applique BIBLE §7, D54, la maquette « Véhicule » et la fenêtre Équipage de la maquette Planète) :
+- **Arrivée** : à la fin de la prise en main, Graham (pilote) et Charly (cartographe) rejoignent la colonie. Le Canal Radio
+  l'annonce ; ils attendent à l'Entrepôt (catégorie « Équipage »). On les charge en soute au Quai, puis on les range au poste de
+  navigation d'un véhicule depuis la page de la flotte (clic sur la soute), comme un androïde. Ils font aussi son travail (2 CPU).
+- **Compétences** (une chacun, allumée au départ) :
+  - Navigation (Graham) : toute la flotte roule 10,7 % plus vite, 131 → 145 km/h pour un Buggy (la page de la flotte affiche
+    « 145 km/h +14 »).
+  - Cartographie (Charly) : les gisements à moins de 6 km du chemin parcouru sont prospectés au passage (D555), sans s'arrêter
+    dessus. Le Canal Radio annonce chaque gisement repéré.
+- **Fatigue** : allumée, la compétence use la forme pendant les trajets (Graham 10 points par heure de route, Charly 12). À 0 %
+  elle s'éteint : un Graham épuisé en route laisse la flotte finir à sa vitesse normale. **Repos** : 25 points par heure, flotte
+  arrêtée à la base (ou équipier rangé à la base) ; rien loin de la base.
+- **Où on les règle** : un clic sur Graham ou Charly au poste ouvre sa fiche (D575) : ce que fait sa compétence, allumée ou coupée,
+  sa forme (jauge verte, orange, rouge), « Couper la navigation » / « Allumer la navigation », « Sortir vers la soute ». Sur la
+  case, la forme remplace la quantité (« 88 % », liseré vert de la maquette Véhicule). En route, couper ou allumer fait repartir la
+  flotte du point où elle est, à sa nouvelle vitesse. La maquette Planète actuelle n'a plus le bouton « Équipage » de la barre de
+  flotte (allègement) : la fiche du poste le remplace.
+- PROVISOIRE (Q-K45) : les chiffres, l'arrivée à la fin de la prise en main (en attendant les chapitres de l'histoire), l'équipage
+  sans poids, la Navigation qui vaut pour toute la flotte ; pas encore Okoro (Piraterie) ni Ilsa, ni les points d'intérêt autres que
+  les gisements (épaves, trésors).
+
+**D608 · 06/12/2026 · Le rapport détaillé d'un combat, salve par salve ; la ruche devient plus solide** (conversation Code, en
+autonomie ; suite de D603 et D607, maquette « Rapport de combat » de Combat.dc.html) :
+- **Où** : une page à part, adresse /rapport/<heure du combat>. On y arrive par « Rapport détaillé » à côté de « Revoir le combat »
+  (page de la flotte, panneau « Essaim » du Périmètre) et par le bouton « Rapport détaillé » du replay, qui se ferme et l'ouvre.
+- **Ce qu'elle montre**, comme la maquette : le titre (« Ruche de l'Essaim · niveau 2 » ou « Défense de la base »), la date, le lieu,
+  le badge Victoire / Défaite / Repli ; la scène avec les deux camps (photo des véhicules et des tourelles), la santé et le nombre
+  debout de chaque modèle, le compteur de salves, les tirs de la salve ; lecture, pas à pas, retour au début, une case par salve ;
+  une phrase par salve (« Salve 4 : 9 tirs, 8 au but. Cracheurs : 1 hors de combat. ») ; le bilan par modèle (engagés, neutralisés,
+  restants, dégâts infligés en points) ; « Après le combat » (ruche détruite et sa repousse, réparations et leur prix, dégâts de la
+  base) et « Revoir le combat ». Tout vient du compte rendu enregistré du combat : rien n'est recalculé.
+- **Correction de D603** : le rapport a montré que la ruche tombait d'un seul tir à la première salve. Son blindage passe de 20 % à
+  75 %. Nouvel équilibre (20 essais par cas, victoires) : contre le niveau 1, 1 Buggy à 2 tourelles gagne 2 fois, 2 Buggy à
+  2 tourelles toujours ; contre le niveau 2, 3 Buggy à 2 tourelles gagnent 14 fois ; le niveau 3 en demande plus. Exemple joué dans
+  le jeu local : 3 Buggy contre une ruche de niveau 2, victoire en 11 salves, 2 Buggy à 0 %. Les vagues (D607) ne changent pas : la
+  ruche ne part pas avec elles.
+- PROVISOIRE (Q-K43) : le blindage de la ruche ; le rapport ne garde que le dernier combat de chaque sorte (celui qu'on peut revoir).
+
+**D607 · 06/12/2026 · Les vagues de l'Essaim attaquent la base ; les tourelles du Périmètre la défendent** (conversation Code,
+en autonomie ; applique BIBLE §5.4.3 (tourelles), §11.2 (échanges simultanés), D531 (dégâts généraux de la base), D605 (le
+Superviseur repère) et la maquette du replay, onglet « Sol contre base ») :
+- **Quand** : après la prise en main, une vague tous les 3 jours. Elle part de la ruche debout la plus proche de la base et emporte
+  60 % de sa horde (grouillants, cracheurs, béhémoths ; la ruche reste chez elle).
+- **Alerte** : le Superviseur le plus proche de la ruche la repère 6 h avant. Le Canal Radio l'annonce. « À faire » affiche
+  « Une vague de l'Essaim arrive sur la base dans … ». Le Périmètre a un panneau « Essaim » : la horde, l'heure d'arrivée, le niveau de
+  la ruche, les tourelles posées, et « Voir la ruche sur la carte ». La carte s'ouvre sur la fiche de la ruche, avec « Attaquer la
+  ruche » (D606). **Détruire la ruche avant l'arrivée arrête la vague.**
+- **Le combat** : celui de D603 (12 salves, échanges simultanés, même hasard fixé). Défendent : une unité par tourelle posée au
+  Périmètre (force = puissance de feu de la tourelle × 0,045 ; blindage 30 %) et la base elle-même (blindage 88 %, ne tire pas, mal
+  visée tant qu'une tourelle tient).
+- **Issue** : les dégâts généraux de la base montent de (1 − santé de la base au combat) × 15 % ; ils baissent l'état de la base
+  (D531) et se réparent comme d'habitude (Repair, équipe de maintenance). Les tourelles ne sont jamais détruites. Le Canal Radio donne
+  l'issue. Si le joueur regarde, le replay s'ouvre (colonie de la maquette, chaque tourelle à la place d'une tour). Sinon, « Revoir la
+  dernière vague » au Périmètre.
+- **Équilibre** (20 essais, dégâts moyens par vague) : 3 tourelles repoussent toujours une ruche de niveau 1 ; contre le niveau 2,
+  elles perdent (12 %). Avec 4 tourelles (Périmètre niveau 4) : 12 vagues sur 20 repoussées (2,5 %) ; avec 6 : toujours. Contre le
+  niveau 3 : 6 tourelles, 13 sur 20 (2 %) ; 9 tourelles, toujours. Sans tourelle : 10 à 15 %.
+- PROVISOIRE (Q-K44) : la fréquence, la part de horde, les chiffres, le plafond de 15 %, pas de murs ni de pièges (le plan de la base,
+  BIBLE §11.2 bis) ; les bâtiments ne passent pas un par un hors service.
+
+**D606 · 06/12/2026 · Attaquer une ruche depuis la carte : la flotte y va et combat en arrivant** (conversation Code, en
+autonomie ; suite de D603, demande de Jonathan « poursuit sur les combats ») :
+- Sur la carte (zoom K42), la fiche d'une ruche propose « Attaquer la ruche : <flotte> » (bouton rouge) à côté de « Envoyer », qui
+  devient le bouton secondaire (D597). La flotte part par le meilleur chemin ; sa page dit « En route pour attaquer la ruche ».
+- À l'arrivée, le combat a lieu tout seul, à l'heure d'arrivée (même calcul que D603). Si le joueur regarde le jeu à ce moment, le
+  replay s'ouvre ; sinon « Revoir le dernier combat » sur la page de la flotte. La ruche détruite entre-temps ou plus aucun véhicule en
+  état de se battre : la flotte s'arrête simplement sur place, sans combat.
+- Changer d'ordre (S'arrêter, Rentrer, Envoyer ailleurs) annule l'attaque. Flotte déjà sur la ruche : la fiche montre le bloc Combat
+  de la flotte (« Attaquer la ruche » tout de suite).
+- PROVISOIRE : pas d'avis de combat dans le Canal Radio ni de notification (à voir avec les alertes).
+
+**D605 · 06/12/2026 · Une flotte étrangère repérée : le Superviseur donne l'alerte** (décision de Jonathan, 06/12) : quand une flotte
+d'un joueur d'une autre planète est repérée sur notre planète, **le Superviseur qui la détecte donne l'alerte**. Cela répond en partie à
+Q-K42 (effet de l'Avis de Recherche). À coder avec les autres joueurs sur la carte : aujourd'hui, aucune flotte étrangère ne vient sur
+Teide (notre propre flotte déclenche déjà l'alerte quand elle arrive sur Aliare ou Celean avec de l'exotique, D284, D599).
+
+**D604 · 06/12/2026 · Réparer les véhicules à la base** (conversation Code, en autonomie ; applique BIBLE §11) : les dégâts d'un
+combat restent sur les véhicules (« Aucun appareil n'est détruit », maquette du replay). Flotte arrêtée à la base : « Réparer les
+véhicules · <prix> TX », **3 TX par point de dégâts**, tout d'un coup. PROVISOIRE (Q-K43) : le prix, réparation instantanée, pas de
+Chantier ni de pièces ; un véhicule à 0 % ne se bat plus mais roule encore.
+
+**D603 · 06/12/2026 · Premier combat : attaquer une ruche de l'Essaim, avec le replay de la maquette** (conversation Code, demande de
+Jonathan ; applique BIBLE §11, D40 et la maquette du replay validée le 05/12, maquettes/combat/combat_replay.html) :
+- **Où** : une flotte arrêtée sur une ruche de l'Essaim (les ruches de la carte de Teide) voit, sur sa page, la ruche et sa horde
+  (grouillants, cracheurs, béhémoths) et « Attaquer la ruche ». Les ruches ont 3 niveaux (PROVISOIRE : selon leur rang sur la carte) ;
+  la horde grandit avec le niveau.
+- **Qui se bat** : les véhicules **terrestres armés** de la flotte (tourelles dans l'équipement de combat), pas encore les aériens.
+  Force = puissance de feu ; blindage = carcasse + équipements.
+- **Le combat** : échanges simultanés, **12 salves au plus** ; chaque unité tire une fois par salve sur l'ennemi qu'elle frappe le mieux
+  (la table de la maquette), 80 % de chances de toucher ; la ruche est mal visée tant que ses gardes tiennent. Tout est tiré d'un
+  hasard fixé par l'heure, la ruche et la flotte : le replay montre exactement le combat joué. Fini quand la ruche tombe ou que tous
+  les véhicules sont à 0 %.
+- **Après** : les véhicules gardent leurs dégâts (D604) ; tous à 0 % → soute perdue, flotte rapatriée à la base (D40) ; ruche
+  détruite → elle **repousse au bout de 3 jours**. Les 5 derniers combats sont gardés ; « Revoir le dernier combat ».
+- **Le replay** : la maquette elle-même (terrain holographique de Teide « lisière de l'Essaim », barres de santé, salves, carte de
+  résultat), fabriquée par code/outils/replay-combat.mjs et nourrie par le moteur. Sans onglets de démonstration, sans tactiques ni
+  choix du lieu, sans « Rapport détaillé » (pas encore dans le jeu) ; bouton ✕ pour revenir au jeu.
+- Équilibre vérifié par un test : 1 Buggy à 2 tourelles bat une ruche de niveau 1 trois fois sur quatre ; 3 Buggy armés battent
+  le niveau 2 neuf fois sur dix ; le niveau 3 en demande plus. (Revu par D608 : la ruche tombait d'un tir ; blindage 75 %.)
+- PROVISOIRE (Q-K43) : tous les chiffres ; pas de butin ; la horde se reforme entière après un combat perdu ; pas de déplacement
+  « Attaquer » depuis la carte (il faut d'abord y emmener la flotte) ; pas encore de combats contre les joueurs, de défense de la base
+  ni de combats aériens (les autres onglets de la maquette).
 
 **D602 · 06/12/2026 · La compagnie Avis de Recherche ouvre dans la Métropole** (conversation Code, en autonomie ; applique BIBLE
 §9.2, D99 et la maquette « Compagnie » ; suite de D601) :
@@ -3178,3 +3956,17 @@ de la vraie carte galactique du jeu (Galaxie.dc.html, D114, D115, D145, D404, D4
   « classé inaccessible ».
 - Radio Couronne : « Le journal des secteurs » (19 émissions). Pistes proposées (Q-PUB10) : épave du Sainte-Ostie, balise d'Autora
   cachée sur Hélia, signal de Vigie-7, ouverture future des portes d'Orvande et de Kessir.
+
+**D422 · 06/12/2026 · Optimisation de l'affichage des pubs** (question de Jonathan). Même rendu, beaucoup moins de calcul.
+Mesures dans le navigateur de test (sans carte graphique, donc pire qu'un vrai PC) :
+- planche des 102 affiches : **11 → 60 images/seconde** ; 9 spots qui tournent en même temps : **27 → 56 images/seconde** ;
+  fichier de la brique Spot : 154 → 130 Ko.
+Ce qui a changé :
+- Un spot ne se redessine plus 7 fois par seconde : seulement quand il change de temps (environ 4 fois en 15 s) ; la barre de
+  progression avance toute seule (animation), le temps est compté à l'horloge (plus de décalage).
+- La teinte et le grain de pellicule sont calculés avec la photo, une seule fois, au lieu d'être recomposés à chaque image ; le grain
+  est une petite image de bruit au lieu d'un filtre calculé.
+- Le texte qui tourne autour des sceaux n'est plus sous l'effet de halo (le halo était recalculé à chaque image).
+- En mode affiche (planche), plus aucune animation ni minuterie ; la liste des 102 pubs et l'emblème ne sont plus reconstruits à chaque fois.
+Pour le vrai jeu (à faire à l'intégration) : images en plusieurs tailles (320, 640, 1280 px), une seule pub animée à la fois dans
+l'écran de bord, pause quand l'onglet est caché.

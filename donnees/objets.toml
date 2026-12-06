@@ -271,6 +271,20 @@ categorie = "baie"
 vrac = false
 poids_kg = 140.0
 
+# L'équipage (D609) : des personnes, pas des objets à vendre ; elles se placent au poste de navigation.
+# Sans poids (PROVISOIRE, Q-K45) : elles ne prennent pas la place des androïdes ni de l'Entrepôt.
+[[objet]]
+id = "graham"
+categorie = "equipage"
+vrac = false
+poids_kg = 0.0
+
+[[objet]]
+id = "charly"
+categorie = "equipage"
+vrac = false
+poids_kg = 0.0
+
 [[objet]]
 id = "androide_1"
 categorie = "personnel"

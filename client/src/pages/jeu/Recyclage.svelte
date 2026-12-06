@@ -2,12 +2,14 @@
   // Le Recycleur (D552, D572) : il broie ce qu'on a chargé dans son stockage, puis, avec le bras
   // chargeur et en automatique, les scories de l'Entrepôt. Ce qu'il récupère sort dans son stockage ;
   // le reste part en poussière. Dessin de la maquette v4 (D590) : le circuit Entrée → Broyeur → Ce
-  // qu'il récupère, puis le panneau des modules avec l'automatique.
+  // qu'il récupère, puis le panneau des modules avec l'automatique. D627 : le Recycleur a des lignes,
+  // comme le Centre minier ; la ligne suivante s'ouvre avec le niveau (PROVISOIRE : une ligne de
+  // plus tous les 5 niveaux, comme les emplacements du Chantier, Q-K à trancher).
   import { agir, enStock, jeu, nomObjet } from '../../lib/base.svelte';
   import { placesModules } from '../../lib/batiments';
-  import { nombre, poids, pourcent } from '../../lib/format';
+  import { nombre, poids, pourcent, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
-  import { dessinObjet } from '../../lib/icones';
+  import { dessinObjet, SIGNES } from '../../lib/icones';
   import { BANNIERES, photoObjet } from '../../lib/images';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
@@ -45,14 +47,26 @@
     [...regles.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`), `${t.poussiere.toLowerCase()} ${pourcent(poussiere * 100)}`].join(' · '),
   );
   const dessin = $derived(dessinObjet(regles.objet, 'ressource'));
+  const niveau = $derived(vue.etat.batiments.recycleur?.niveau ?? 0);
+  const LIGNES_TOUS_LES = 5;
+  /** Le moteur ne fait tourner qu’une ligne pour l’instant : la deuxième reste annoncée. */
+  const prochainNiveau = $derived(Math.max(LIGNES_TOUS_LES, niveau + 1));
 
   function basculer() {
     void agir({ type: 'recyclage_auto', actif: !auto }, auto ? t.manuel_fait : t.auto_fait);
   }
 </script>
 
-<Panneau titre={t.titre} droite={t.aide_court}>
-  <Circuit colonnes="minmax(200px, 260px) 88px minmax(0, 1fr) 88px minmax(220px, 300px)">
+<Panneau
+  titre={remplir(t.ligne_de, { n: 1, nom: nomObjet(regles.objet) })}
+  badge={debit > 1e-6 ? t.en_marche : t.a_l_arret}
+  ton={debit > 1e-6 ? 'vert' : 'orange'}
+  droite={t.aide_court}
+>
+  <Circuit
+    colonnes="minmax(200px, 260px) var(--fleche, 88px) minmax(0, 1fr) var(--fleche, 88px) minmax(220px, 300px)"
+    serre="minmax(140px, 170px) var(--fleche) minmax(0, 1fr) var(--fleche) minmax(160px, 190px)"
+  >
     <ColonneTete titre={t.entree} col={1} />
     <div class="mini" style:--col={1}>
       <span class="img">
@@ -68,7 +82,7 @@
       </span>
       <span class="q">{poids(dedans)}</span>
     </div>
-    <FlecheFlux texte={t.flux[0]} col={2} />
+    <FlecheFlux col={2} />
 
     <ColonneTete
       titre={t.broyeur}
@@ -87,7 +101,7 @@
         hauteur={90}
       />
     </div>
-    <FlecheFlux texte={t.flux[1]} col={4} />
+    <FlecheFlux col={4} />
 
     <ColonneTete titre={t.recupere} valeur={stockage ? poids(stockage.poids_kg) : ''} couleur="#b48cff" col={5} />
     <BoiteStockage {vue} batiment="recycleur" col={5} />
@@ -96,6 +110,7 @@
     <p class="note">{auto && bras ? t.rien_auto : reglable ? t.rien : t.rien_main}</p>
   {/if}
 </Panneau>
+<p class="fermee"><Icone trace={SIGNES.cadenas} taille={14} />{remplir(t.ligne_fermee, { n: 2, niveau: prochainNiveau })}</p>
 
 {#if places > 0}
   <Panneau titre={tm.titre} badge="{(vue.etat.modules?.recycleur ?? []).length} / {places}" droite={tm.aides.recycleur}>
@@ -120,6 +135,15 @@
 {/if}
 
 <style>
+  .fermee {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border: 1px dashed rgba(120, 190, 255, 0.2);
+    font-size: 14px;
+    color: #8fb0d3;
+  }
   .mini {
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr) auto;
@@ -174,7 +198,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
-  @container (min-width: 900px) {
+  @container (min-width: 620px) {
     .modules {
       grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
       gap: 20px;

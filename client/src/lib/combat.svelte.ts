@@ -1,0 +1,140 @@
+// Le combat contre l'Essaim (D603) : la ruche où se trouve une flotte, sa horde, et le replay.
+// Le replay est la maquette validée (maquettes/combat), fabriquée par outils/replay-combat.mjs :
+// public/combat/replay.html, ouvert dans un cadre avec le combat calculé par le moteur.
+
+import textes from '../textes/fr.json';
+import type { Combat } from '../types/Combat';
+import type { Defense } from '../types/Defense';
+import type { Vague } from '../types/Vague';
+import type { Flotte } from '../types/Flotte';
+import type { VueBase } from '../types/VueBase';
+import { jeu, nomObjet } from './base.svelte';
+import { apports, estA, ficheVaisseau, nomFlotte } from './flottes';
+import { duree, nombre, remplir } from './format';
+
+/** Le replay ouvert : l'adresse du cadre. */
+export const replay = $state<{ adresse: string | null; instant: number | null }>({ adresse: null, instant: null });
+
+/** La ruche où la flotte est arrêtée, s'il y en a une. */
+export function rucheIci(flotte: Flotte): number | null {
+  const i = jeu.catalogue!.carte.ruches.findIndex((p) => estA(flotte, p));
+  return i < 0 ? null : i;
+}
+
+/** Le nombre de véhicules qui combattraient : terrestres, en état, armés (comme le moteur). */
+export function combattants(flotte: Flotte): number {
+  return flotte.vaisseaux.filter(
+    (v) => v.degats_pct < 100 && ficheVaisseau(v.modele)?.domaine === 'terre' && apports(v).puissance > 0,
+  ).length;
+}
+
+/** Le niveau d'une ruche (comme le moteur, PROVISOIRE : selon son rang sur la carte). */
+export function niveauRuche(ruche: number): number {
+  return 1 + (ruche % Math.max(1, jeu.catalogue!.flottes.combat.niveaux));
+}
+
+/** La horde d'une ruche : genre → nombre (la ruche elle-même comprise). */
+export function horde(ruche: number): [string, number][] {
+  const n = niveauRuche(ruche);
+  return jeu.catalogue!.flottes.combat.essaim.map((g): [string, number] => [g.genre, g.nombre + g.par_niveau * (n - 1)]).filter(([, q]) => q > 0);
+}
+
+/** Vrai si la ruche est détruite et pas encore repoussée ; sinon null. Le temps qui reste avant qu'elle repousse. */
+export function repousse(vue: VueBase, ruche: number): number | null {
+  const t = vue.etat.ruches_detruites?.[ruche];
+  if (t === undefined) return null;
+  const fin = t + jeu.catalogue!.flottes.combat.repousse_s;
+  return fin > vue.maintenant ? fin - vue.maintenant : null;
+}
+
+/** La vague de l'Essaim que le Superviseur a repérée (D607) : seulement dans les dernières heures. */
+export function vagueReperee(vue: VueBase): Vague | null {
+  const v = vue.etat.vague;
+  if (!v) return null;
+  const reste = v.arrivee - vue.maintenant;
+  return reste > 0 && reste <= jeu.catalogue!.flottes.combat.defense.annonce_s ? v : null;
+}
+
+/** Le Superviseur le plus proche d'une ruche : c'est lui qui repère sa vague (D605, D607). */
+export function superviseurDe(ruche: number): string {
+  const carte = jeu.catalogue!.carte;
+  const [x, y] = carte.ruches[ruche];
+  let meilleur = 0;
+  carte.superviseurs.forEach(([a, b], i) => {
+    const [c, d] = carte.superviseurs[meilleur];
+    if ((a - x) ** 2 + (b - y) ** 2 < (c - x) ** 2 + (d - y) ** 2) meilleur = i;
+  });
+  return remplir(textes.jeu.planete.superviseur, { n: meilleur + 1 });
+}
+
+/** La horde d'une vague : une part de celle de sa ruche, sans la ruche (comme le moteur, D607). */
+export function hordeVague(ruche: number): [string, number][] {
+  const part = jeu.catalogue!.flottes.combat.defense.part_horde;
+  return horde(ruche)
+    .filter(([g]) => g !== 'ruche')
+    .map(([g, n]): [string, number] => [g, Math.ceil(n * part - 1e-9)])
+    .filter(([, n]) => n > 0);
+}
+
+/** La horde d'une vague, en mots. */
+export function hordeEnMots(ruche: number): string {
+  return hordeVague(ruche)
+    .map(([g, n]) => `${n} ${nomGenre(g, n)}`)
+    .join(', ');
+}
+
+/** Ouvre le replay d'un combat. */
+export function ouvrirReplay(vue: VueBase, combat: Combat): void {
+  if (combat.defense) {
+    ouvrirDefense(vue, combat, combat.defense);
+    return;
+  }
+  const t = textes.jeu.combat;
+  const issue = combat.ruche_detruite
+    ? { k: t.issue.detruite_k, h: t.issue.detruite_h, txt: remplir(t.issue.detruite, { duree: duree(jeu.catalogue!.flottes.combat.repousse_s) }) }
+    : combat.flotte_detruite
+      ? { k: t.issue.repoussee_k, h: t.issue.tient_h, txt: t.issue.repoussee }
+      : { k: t.issue.debout_k, h: t.issue.tient_h, txt: t.issue.debout };
+  const donnees = {
+    titre: t.titre_replay,
+    noms: [nomFlotte(vue, combat.flotte), remplir(t.ruche_niveau, { n: niveauRuche(combat.ruche) })],
+    position: jeu.catalogue!.carte.ruches[combat.ruche],
+    unites: combat.unites.map((u) => ({ camp: u.camp === 'assaillant' ? 'A' : 'D', type: u.genre })),
+    sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
+    salves: combat.salves.map((s) =>
+      s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),
+    ),
+    issue,
+  };
+  replay.adresse = `/combat/replay.html#reel=${encodeURIComponent(JSON.stringify(donnees))}`;
+  replay.instant = combat.instant;
+}
+
+/** Le replay d'une vague contre la base (D607). */
+function ouvrirDefense(vue: VueBase, combat: Combat, defense: Defense): void {
+  const t = textes.jeu.combat.vague;
+  const pct = nombre(defense.degats_pct, 1);
+  const issue = defense.repoussee
+    ? { k: t.repoussee_k, h: t.repoussee_h, txt: remplir(t.repoussee, { pct }) }
+    : { k: t.passee_k, h: t.passee_h, txt: remplir(t.passee, { pct }) };
+  const donnees = {
+    base: true,
+    titre: t.titre_replay,
+    noms: [remplir(textes.jeu.combat.ruche_niveau, { n: niveauRuche(combat.ruche) }), jeu.nom],
+    position: vue.base,
+    unites: combat.unites.map((u) => ({ camp: u.camp === 'assaillant' ? 'A' : 'D', type: u.genre })),
+    sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
+    salves: combat.salves.map((s) =>
+      s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),
+    ),
+    issue,
+  };
+  replay.adresse = `/combat/replay.html#reel=${encodeURIComponent(JSON.stringify(donnees))}`;
+  replay.instant = combat.instant;
+}
+
+/** Le nom d'un genre de l'Essaim, au pluriel si besoin. */
+export function nomGenre(genre: string, n: number): string {
+  const noms: Record<string, string[]> = textes.jeu.combat.genres;
+  return noms[genre]?.[n > 1 ? 1 : 0] ?? nomObjet(genre);
+}

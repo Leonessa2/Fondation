@@ -57,6 +57,7 @@
   import type { Outil } from '../../types/Outil';
   import type { Piece } from '../../types/Piece';
   import type { VueBase } from '../../types/VueBase';
+  import { actif, auTravail, couleurForme, ficheEquipier, formeDe } from '../../lib/equipage';
   import Lot from './Lot.svelte';
   import Puissance from './Puissance.svelte';
 
@@ -68,6 +69,7 @@
   const poseRobots = $derived(etape === TUTO.POSER_ROBOTS || etape === TUTO.REMETTRE_FOREUSE);
 
   const t = textes.jeu.fiche;
+  const te = textes.jeu.equipage;
   const noms = textes.jeu.batiments;
   const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
   const categories: Record<string, string> = textes.jeu.categories;
@@ -187,6 +189,16 @@
   }
   const tm = textes.jeu.tutoriel.maintenance;
   /** D546, D575 : ce qui est rangé dans un équipement de véhicule repart dans la soute de sa flotte. */
+  /** Allumer ou couper la compétence d'un équipier (D609). */
+  async function basculerEquipier(equipier: string, allume: boolean) {
+    const f = ficheEquipier(catalogue, equipier);
+    const nom = f ? textes.jeu.equipage.competences[f.competence] : '';
+    await agir(
+      { type: 'equipage', equipier, actif: allume },
+      remplir(allume ? te.allumer : te.couper, { competence: nom.toLowerCase() }),
+    );
+  }
+
   async function sortirContenu(flotte: number, position: number, id: string, objet: string) {
     const fait = await agir(
       { type: 'retirer_contenu', flotte, position, equipement: id, objet },
@@ -1141,13 +1153,46 @@
           {#if effet(s.objet)}
             <div class="zone" data-titre={t.zone_description}><p class="effet">{effet(s.objet)}</p></div>
           {/if}
-          <div class="zone" data-titre={t.zone_information}>
-            <dl class="kvl">
-              <dt>{t.en_place}</dt>
-              <dd>{quantiteCourte(s.objet, quantite)}</dd>
-            </dl>
-          </div>
+          {@const equipier = ficheEquipier(catalogue, s.objet)}
+          {#if equipier}
+            {@const forme = formeDe(vue, s.objet)}
+            {@const allume = actif(vue, s.objet)}
+            {@const nom = te.competences[equipier.competence]}
+            <div class="zone" data-titre={t.zone_information}>
+              <dl class="kvl">
+                <dt>{te.competence}</dt>
+                <dd>{nom} · {forme <= 0 ? te.epuise : allume ? te.active : te.coupee}</dd>
+                <dt>{te.forme}</dt>
+                <dd class="forme">
+                  <span class="jauge"><span style:width="{forme}%" style:background={couleurForme(forme)}></span></span>
+                  <span style:color={couleurForme(forme)}>{nombre(forme)} %</span>
+                </dd>
+              </dl>
+              <p class="note">{auTravail(vue, s.objet) ? te.au_travail : te.regle}</p>
+            </div>
+          {:else}
+            <div class="zone" data-titre={t.zone_information}>
+              <dl class="kvl">
+                <dt>{t.en_place}</dt>
+                <dd>{quantiteCourte(s.objet, quantite)}</dd>
+              </dl>
+            </div>
+          {/if}
           <div class="zone actions" data-titre={t.zone_actions}>
+            {#if equipier}
+              {@const allume = actif(vue, s.objet)}
+              {@const nom = te.competences[equipier.competence].toLowerCase()}
+              <button
+                class="btn bloc"
+                class:plein={!allume}
+                disabled={jeu.occupe}
+                aria-pressed={allume}
+                onclick={() => basculerEquipier(sel.objet, !allume)}
+              >
+                {remplir(allume ? te.couper : te.allumer, { competence: nom })}
+              </button>
+              <p class="note">{te.aide_couper}</p>
+            {/if}
             <button
               class="btn bloc"
               disabled={jeu.occupe || vue.etat.flottes[s.flotte]?.trajet !== null}
@@ -1435,5 +1480,21 @@
     font: 700 10px var(--titre);
     letter-spacing: 2px;
     text-transform: uppercase;
+  }
+  /* La forme d'un équipier (D609), comme la jauge de la maquette. */
+  .forme {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .forme .jauge {
+    flex: 1;
+    min-width: 60px;
+    height: 4px;
+    background: rgba(120, 190, 255, 0.12);
+  }
+  .forme .jauge span {
+    display: block;
+    height: 100%;
   }
 </style>

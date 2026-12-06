@@ -6,7 +6,8 @@
   import { couleurEtat } from '../../lib/batiments';
   import { duree, mw, nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
-  import { BATIMENTS, COMBUSTIBLES, OUTIL_VIDE, OUTILS, SIGNES } from '../../lib/icones';
+  import { COMBUSTIBLES, OUTILS, SIGNES } from '../../lib/icones';
+  import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
   import textes from '../../textes/fr.json';
   import type { Bilan } from '../../types/Bilan';
@@ -31,7 +32,6 @@
   const deficit = $derived(bilan.alimentation < 0.999);
   const echelle = $derived(Math.max(net, demande, bilan.capacite_mw, 1) * 1.1);
 
-  let qui = $state(false);
   const consommateurs = $derived(
     (Object.entries(bilan.consommation_mw) as [IdBatiment, number][])
       .filter(([, valeur]) => valeur > 0)
@@ -41,8 +41,12 @@
 
   // --- Combustible -----------------------------------------------------------------------------
 
-  const partStock = $derived(
-    bilan.capacite_combustible_kg > 0 ? bilan.stock_combustible_kg / bilan.capacite_combustible_kg : 0,
+  // Le stock de chaque combustible, dans l'ordre de priorité, pour la jauge à plusieurs couleurs.
+  const capacite = $derived(Math.max(bilan.capacite_combustible_kg, bilan.stock_combustible_kg, 1));
+  const presents = $derived(
+    centrale.priorites
+      .map((c) => [c, centrale.stock[c] ?? 0] as const)
+      .filter(([, kg]) => kg > 0),
   );
 
   // --- Puissance -------------------------------------------------------------------------------
@@ -61,22 +65,43 @@
   );
 </script>
 
+<!-- D624 : les onglets Combustible, Puissance et Outils au dessin de la maquette v4, lus de gauche à droite. -->
 <div class="cjx" class:m={compact}>
-  <!-- Énergie de la base -->
+  <!-- Énergie de la base : la jauge à gauche, les chiffres à droite. -->
   {#if voir('puissance')}
   <section class="panel">
     <div class="ph">
       <h3>{t.energie_base}</h3>
-      <span class="suite" class:ba={deficit}>{nombre(net)} / {mw(demande)}</span>
+      <span class="badge-c" class:ba={deficit}>{nombre(net)} / {mw(demande)}</span>
     </div>
-    <div class="pb">
+    <div class="pb energie">
+      <div class="barre-e">
+        <div class="en-bar" role="img" aria-label={t.jauge}>
+          <span class="plein" class:rouge={deficit} style:width="{(net / echelle) * 100}%"></span>
+          <span class="zone" style:left="{(bilan.capacite_mw / echelle) * 100}%"></span>
+          <span class="repere" style:left="{(demande / echelle) * 100}%"></span>
+        </div>
+        <div class="graduation" aria-hidden="true">
+          <span style:left="0%">0</span>
+          <span style:left="{(demande / echelle) * 100}%">{nombre(demande)}</span>
+          {#if Math.abs(bilan.capacite_mw - demande) / echelle > 0.06 && 1 - bilan.capacite_mw / echelle > 0.12}
+            <span style:left="{(bilan.capacite_mw / echelle) * 100}%">{nombre(bilan.capacite_mw)}</span>
+          {/if}
+          <span class="fin">{mw(echelle)}</span>
+        </div>
+        <p class="legende">
+          <span><i class="l-plein"></i>{t.legende_produit}</span>
+          <span><i class="l-repere"></i>{t.legende_demande}</span>
+          <span><i class="l-zone"></i>{t.legende_capacite}</span>
+        </p>
+      </div>
       <dl class="nombres">
         <div>
           <dt class="lab">{t.produit}</dt>
           <dd class:ba={deficit}>{nombre(net)}<small> MW</small></dd>
         </div>
         <div>
-          <dt class="lab">{t.consomme}</dt>
+          <dt class="lab">{t.consomme_court}</dt>
           <dd>{nombre(demande)}<small> MW</small></dd>
         </div>
         <div>
@@ -88,47 +113,18 @@
           <dd class={deficit ? 'ba' : 'ok'}>{nombre(Math.abs(net - demande))}<small> MW</small></dd>
         </div>
       </dl>
-      <div class="en-bar" role="img" aria-label={t.jauge}>
-        <span class="plein" class:rouge={deficit} style:width="{(net / echelle) * 100}%"></span>
-        <span class="zone" style:left="{(bilan.capacite_mw / echelle) * 100}%"></span>
-        <span class="repere" style:left="{(demande / echelle) * 100}%"></span>
-      </div>
-      <p class="legende">
-        <span><i class="l-plein"></i>{t.legende_produit}</span>
-        <span><i class="l-repere"></i>{t.legende_demande}</span>
-        <span><i class="l-zone"></i>{t.legende_capacite}</span>
-      </p>
-      <button class="lien" aria-expanded={qui} onclick={() => (qui = !qui)}>
-        {t.qui_consomme}
-        <Icone trace={qui ? SIGNES.haut : SIGNES.bas} taille={14} />
-      </button>
-      {#if qui}
-        <ul class="cons-box">
-          {#each consommateurs as [id, valeur] (id)}
-            <li>
-              <Icone trace={BATIMENTS[id].trace} couleur={BATIMENTS[id].couleur} taille={16} />
-              <span class="nom">{textes.jeu.batiments[id].nom}</span>
-              <span class="fil"><span style:width="{(valeur / plusGros) * 100}%" style:background="#ffb547"></span></span>
-              <span class="mono">{mw(valeur)}</span>
-            </li>
-          {/each}
-          <li class="note">{t.priorite_energie}</li>
-        </ul>
-      {/if}
     </div>
   </section>
   {/if}
 
   {#if voir('machines')}<Salle {vue} />{/if}
 
-  <!-- Outils -->
+  <!-- Outils : une carte par emplacement. -->
   {#if voir('outils')}
   <section class="panel">
     <div class="ph">
       <h3>{t.outils}</h3>
-      <span class="suite">
-        {centrale.outils.filter((outil) => outil !== null).length} / {centrale.outils.length}
-      </span>
+      <span class="badge-c">{centrale.outils.filter((outil) => outil !== null).length} / {centrale.outils.length}</span>
     </div>
     <div class="pb outils">
       {#each centrale.outils as outil, emplacement (emplacement)}
@@ -139,77 +135,103 @@
           onclick={() => basculer({ genre: 'outil', emplacement })}
         >
           {#if outil === null}
-            <span class="picto"><Icone trace={OUTIL_VIDE} couleur="#5c7a9c" /></span>
-            <span class="corps"><span class="nom">{t.outil_vide}</span><span class="desc">{t.outil_vide_aide}</span></span>
+            <Icone trace={SIGNES.plus} couleur="#8fb0d3" taille={16} />
+            <span class="nom">{t.outil_vide_aide}</span>
           {:else}
-            <span class="picto"><Icone trace={OUTILS[outil].trace} couleur={OUTILS[outil].couleur} /></span>
-            <span class="corps">
-              <span class="nom">{nomObjet(outil)}</span>
-              <span class="desc">{textes.jeu.outils[outil]}</span>
-            </span>
+            <Icone trace={OUTILS[outil].trace} couleur={OUTILS[outil].couleur} taille={26} />
+            <span class="nom">{nomObjet(outil)}</span>
           {/if}
+          <span class="desc">{remplir(t.emplacement_outil, { n: emplacement + 1 })}</span>
         </button>
       {/each}
     </div>
   </section>
   {/if}
 
-  <div class="duo" class:seul={onglet !== null}>
-    <!-- Combustible -->
-    {#if voir('combustible')}
-    <section class="panel">
-      <div class="ph">
-        <h3>{t.combustible}</h3>
-        <button
-          class="btn sm ghost"
-          aria-pressed={estSelection({ genre: 'combustibles', ligne: null })}
-          onclick={() => basculer({ genre: 'combustibles', ligne: null })}
-        >
-          {t.reglages_generaux}
-        </button>
-      </div>
-      <div class="pb">
-        <p class="note mono">{poids(bilan.stock_combustible_kg)} / {poids(bilan.capacite_combustible_kg)}</p>
-        <div class="jauge" role="img" aria-label={t.stock_jauge}>
-          <span style:width="{Math.min(100, partStock * 100)}%" class:trop={partStock > 1 + 1e-6}></span>
-        </div>
-        <div class="cases">
-          {#each centrale.priorites as combustible (combustible)}
-            {@const enCentrale = centrale.stock[combustible] ?? 0}
-            {@const reserve = enStock(combustible)}
-            <button
-              class="case"
-              class:absent={enCentrale <= 0 && reserve <= 0}
-              class:choisie={estSelection({ genre: 'combustible', combustible })}
-              onclick={() => basculer({ genre: 'combustible', combustible })}
-            >
-              <Icone trace={COMBUSTIBLES[combustible].trace} couleur={COMBUSTIBLES[combustible].couleur} taille={24} />
-              <span class="nom">{nomObjet(combustible)}</span>
-              <span class="kg">{poids(enCentrale)}</span>
-              {#if reserve > 0}<span class="reserve">+{poids(reserve)}</span>{/if}
-            </button>
+  <!-- Combustible : le stock, puis l'ordre de priorité de gauche à droite. -->
+  {#if voir('combustible')}
+  <section class="panel">
+    <div class="ph">
+      <h3>{t.combustible}</h3>
+      <span class="badge-c">{poids(bilan.stock_combustible_kg)} / {poids(bilan.capacite_combustible_kg)}</span>
+      <button
+        class="lien-d"
+        aria-pressed={estSelection({ genre: 'combustibles', ligne: null })}
+        onclick={() => basculer({ genre: 'combustibles', ligne: null })}
+      >
+        {t.reglages_generaux} ›
+      </button>
+    </div>
+    <div class="pb">
+      <div class="rempli">
+        <span class="lab">{t.rempli}</span>
+        <span class="leg">
+          {#each presents as [combustible, kg] (combustible)}
+            <span><i style:background={COMBUSTIBLES[combustible].couleur}></i>{nomObjet(combustible)} {poids(kg)}</span>
           {/each}
-        </div>
+        </span>
+      </div>
+      <div class="jauge" role="img" aria-label={t.stock_jauge}>
+        {#each presents as [combustible, kg] (combustible)}
+          <span style:width="{(kg / capacite) * 100}%" style:background={COMBUSTIBLES[combustible].couleur}></span>
+        {/each}
+      </div>
+      <p class="lab">{t.priorite}</p>
+      <div class="ordre">
+        {#each centrale.priorites as combustible, rang (combustible)}
+          {@const enCentrale = centrale.stock[combustible] ?? 0}
+          {@const reserve = enStock(combustible)}
+          {@const photo = photoObjet(combustible)}
+          {#if rang > 0}<span class="puis" aria-hidden="true">{t.puis}</span>{/if}
+          <button
+            class="carte-c"
+            class:absent={enCentrale <= 0 && reserve <= 0}
+            class:choisie={estSelection({ genre: 'combustible', combustible })}
+            onclick={() => basculer({ genre: 'combustible', combustible })}
+          >
+            <span class="rang">{rang + 1}</span>
+            <span class="vue">
+              {#if photo && enCentrale > 0}
+                <img src={photo} alt="" />
+              {:else}
+                <Icone trace={COMBUSTIBLES[combustible].trace} couleur={COMBUSTIBLES[combustible].couleur} taille={24} />
+              {/if}
+            </span>
+            <span class="nom">{nomObjet(combustible)}</span>
+            <span class="kg">{poids(enCentrale)}{#if reserve > 0}<span class="reserve"> +{poids(reserve)}</span>{/if}</span>
+          </button>
+        {/each}
+      </div>
+      <p class="aide-c"><Icone trace={SIGNES.info} taille={14} />{t.priorite_aide}</p>
+    </div>
+  </section>
+  {/if}
 
+  <!-- Qui consomme ? et Puissance, côte à côte. -->
+  {#if voir('puissance')}
+  <div class="duo">
+    <section class="panel">
+      <div class="ph"><h3>{t.qui_consomme}</h3></div>
+      <div class="pb">
+        <ul class="cons-box">
+          {#each consommateurs as [id, valeur] (id)}
+            <li>
+              <span class="nom" title={textes.jeu.batiments[id].nom}>{textes.jeu.batiments[id].nom}</span>
+              <span class="fil"><span style:width="{(valeur / plusGros) * 100}%"></span></span>
+              <span class="mono">{mw(valeur)}</span>
+            </li>
+          {/each}
+        </ul>
+        <p class="aide-c"><Icone trace={SIGNES.info} taille={14} />{t.priorite_energie}</p>
       </div>
     </section>
-    {/if}
 
-    <!-- Puissance -->
-    {#if voir('puissance')}
     <section class="panel">
       <div class="ph">
         <h3>{t.puissance}</h3>
-        <span class="suite">{t.applique} : {reglageApplique}</span>
+        <span class="suite">{reglageApplique}</span>
       </div>
       <div class="pb">
-        <button
-          class="btn sm ghost"
-          aria-pressed={estSelection({ genre: 'puissance' })}
-          onclick={() => basculer({ genre: 'puissance' })}
-        >
-          {t.regler}
-        </button>
         <dl class="kvl">
           <dt>{t.brut}</dt>
           <dd>{mw(bilan.centrale.brut_mw)}</dd>
@@ -224,7 +246,13 @@
           <dt>{t.etat}</dt>
           <dd style:color={couleurEtat(bilan.etat_centrale_pct)}>{nombre(bilan.etat_centrale_pct)} %</dd>
         </dl>
-        <p class="note">{remplir(t.etat_aide, { n: regles.etat_min_surcadence_pct })}</p>
+        <button
+          class="btn sm ghost"
+          aria-pressed={estSelection({ genre: 'puissance' })}
+          onclick={() => basculer({ genre: 'puissance' })}
+        >
+          {t.regler}
+        </button>
         {#if vue.centrale.reparation_tx > 0}
           <button
             class="btn warn"
@@ -235,10 +263,11 @@
           </button>
           <p class="note">{t.reparer_par}</p>
         {/if}
+        <p class="aide-c"><Icone trace={SIGNES.info} taille={14} />{remplir(t.etat_aide, { n: regles.etat_min_surcadence_pct })}</p>
       </div>
     </section>
-    {/if}
   </div>
+  {/if}
 </div>
 
 <style>
@@ -252,22 +281,71 @@
     font-size: 0.6em;
     color: #8fb0d3;
   }
+  .badge-c {
+    padding: 2px 8px;
+    border: 1px solid rgba(143, 176, 211, 0.5);
+    font: 700 10px var(--mono);
+    letter-spacing: 0.12em;
+    color: #c9dbef;
+    text-transform: uppercase;
+  }
+  .badge-c.ba {
+    border-color: rgba(255, 107, 107, 0.6);
+    color: #ff6b6b;
+  }
+  .lien-d {
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #43d1ff;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .lien-d:hover,
+  .lien-d[aria-pressed='true'] {
+    color: #e8f3ff;
+  }
+  .aide-c {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(120, 190, 255, 0.12);
+    font-size: 13px;
+    color: #c9dbef;
+  }
 
-  /* --- Énergie ------------------------------------------------------------------------------- */
+  /* --- Énergie : la jauge à gauche, les chiffres à droite -------------------------------------- */
+  .pb.energie {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 14px 24px;
+  }
+  .barre-e {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
   .nombres {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(4, auto);
     margin: 0;
   }
+  .nombres > div {
+    padding: 0 14px;
+    border-left: 1px solid rgba(120, 190, 255, 0.14);
+  }
   .nombres dd {
-    margin: 2px 0 0;
-    font: 19px/1.1 var(--mono);
+    margin: 4px 0 0;
+    font: 22px/1.1 var(--mono);
     color: #e8f3ff;
   }
   .en-bar {
     position: relative;
-    height: 12px;
+    height: 16px;
     background: rgba(120, 190, 255, 0.1);
     overflow: hidden;
   }
@@ -301,11 +379,30 @@
     background: #fff;
     box-shadow: 0 0 4px #000;
   }
+  .graduation {
+    position: relative;
+    height: 14px;
+    font: 11px var(--mono);
+    color: #8fb0d3;
+  }
+  .graduation span {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  .graduation span:first-child {
+    transform: none;
+  }
+  .graduation .fin {
+    right: 0;
+    transform: none;
+  }
   .legende {
     display: flex;
     flex-wrap: wrap;
     gap: 4px 16px;
-    font-size: 11px;
+    font-size: 12px;
     color: #8fb0d3;
   }
   .legende span {
@@ -326,69 +423,64 @@
     height: 10px;
     background: #fff;
   }
-  .lien {
-    align-self: flex-start;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 28px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: #43d1ff;
-    font: 700 11px var(--titre);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
+
+  /* --- Qui consomme ? : deux colonnes ------------------------------------------------------- */
   .cons-box {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 10px 12px;
-    background: rgba(0, 0, 0, 0.25);
-    border: 1px solid rgba(120, 190, 255, 0.1);
-  }
-  .cons-box li:not(.note) {
     display: grid;
-    grid-template-columns: 16px minmax(0, 130px) minmax(30px, 1fr) auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 18px;
+  }
+  .cons-box li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 36px auto;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     font-size: 12px;
+    color: #c9dbef;
   }
   .cons-box .nom {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .cons-box .mono {
-    color: #e8f3ff;
+  .fil {
+    height: 4px;
+    background: rgba(120, 190, 255, 0.12);
   }
-
-  .ph > .btn {
-    margin-left: auto;
+  .fil span {
+    display: block;
+    height: 100%;
+    background: #8fb0d3;
+  }
+  .cons-box .mono {
+    min-width: 40px;
+    text-align: right;
+    color: #e8f3ff;
   }
   .btn[aria-pressed='true'] {
     border-color: #43d1ff;
     color: #e8f3ff;
   }
 
-  /* --- Outils -------------------------------------------------------------------------------- */
+  /* --- Outils : une carte par emplacement ---------------------------------------------------- */
   .pb.outils {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    flex-direction: row;
+    flex-wrap: wrap;
     gap: 8px;
   }
   .slot {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 10px;
-    min-height: 56px;
-    padding: 4px 10px 4px 4px;
+    justify-content: center;
+    gap: 4px;
+    width: 124px;
+    min-height: 84px;
+    padding: 8px;
     border: 1px solid rgba(120, 190, 255, 0.16);
     background: rgba(255, 255, 255, 0.03);
     color: #c9dbef;
-    text-align: left;
+    text-align: center;
     cursor: pointer;
   }
   .slot:hover,
@@ -399,37 +491,47 @@
   .slot.vide {
     border-style: dashed;
   }
-  .slot .picto {
-    width: 46px;
-    height: 46px;
-  }
-  .corps {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-  .corps .nom {
-    font: 700 12px var(--titre);
-    letter-spacing: 2px;
+  .slot .nom {
+    font-size: 13px;
     color: #e8f3ff;
-    text-transform: uppercase;
   }
   .desc {
     font-size: 11px;
     color: #8fb0d3;
   }
 
-  /* --- Combustible et puissance --------------------------------------------------------------- */
+  /* --- Combustible : jauge à plusieurs couleurs, ordre de priorité ------------------------------ */
   .duo {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
-    align-items: start;
+    align-items: stretch;
   }
-  .duo.seul {
-    grid-template-columns: minmax(0, 1fr);
+  .rempli {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .leg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 12px;
+    color: #c9dbef;
+  }
+  .leg span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .leg i {
+    display: block;
+    width: 8px;
+    height: 8px;
   }
   .jauge {
+    display: flex;
     height: 10px;
     background: rgba(120, 190, 255, 0.1);
     overflow: hidden;
@@ -437,43 +539,75 @@
   .jauge span {
     display: block;
     height: 100%;
-    background: #ffb547;
     transition: width 0.4s;
   }
-  .jauge span.trop {
-    background: #ff6b6b;
+  .ordre {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
   }
-  .cases {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 6px;
+  .puis {
+    flex: none;
+    font-size: 11px;
+    color: #6f88ad;
   }
-  .case {
+  .carte-c {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 150px;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     gap: 2px;
-    min-height: 84px;
-    padding: 8px 2px 6px;
+    padding: 6px;
     border: 1px solid rgba(120, 190, 255, 0.16);
     background: rgba(255, 255, 255, 0.03);
     color: #c9dbef;
+    text-align: left;
     cursor: pointer;
-    min-width: 0;
   }
-  .case:hover,
-  .case.choisie {
+  .carte-c:hover,
+  .carte-c.choisie {
     border-color: #43d1ff;
     background: rgba(67, 209, 255, 0.1);
   }
-  .case.absent {
-    opacity: 0.5;
+  .carte-c.absent {
+    opacity: 0.55;
   }
-  .case .nom {
+  .rang {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 1px solid rgba(143, 176, 211, 0.5);
+    background: rgba(2, 6, 14, 0.85);
+    font: 11px var(--mono);
+    color: #e8f3ff;
+  }
+  .vue {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    height: 46px;
+    overflow: hidden;
+    background: radial-gradient(circle, rgba(67, 209, 255, 0.1), transparent 70%);
+  }
+  .vue img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .carte-c .nom {
     max-width: 100%;
-    font: 600 10px var(--titre);
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
+    margin-top: 4px;
+    font-size: 13px;
+    color: #e8f3ff;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -483,23 +617,39 @@
     color: #e8f3ff;
   }
   .reserve {
-    font: 10px var(--mono);
+    font-size: 11px;
     color: #5fe0a0;
   }
 
-
   /* --- Étroit -------------------------------------------------------------------------------- */
+  @container (max-width: 700px) {
+    .cons-box {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @container (max-width: 640px) {
+    .pb.energie {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   @container (max-width: 760px) {
     .duo {
       grid-template-columns: minmax(0, 1fr);
     }
   }
-  @container (max-width: 520px) {
-    .nombres {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+  @container (max-width: 560px) {
+    .ordre {
+      flex-wrap: wrap;
     }
-    .cons-box li:not(.note) {
-      grid-template-columns: 16px minmax(0, 1fr) 50px auto;
+    .puis {
+      display: none;
+    }
+    .carte-c {
+      flex-basis: 30%;
+    }
+    .nombres {
+      grid-template-columns: repeat(2, auto);
+      row-gap: 10px;
     }
   }
 </style>

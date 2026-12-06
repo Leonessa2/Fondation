@@ -25,15 +25,39 @@ pub struct Trajet {
     /// Prise en main : le véhicule n'ira pas plus loin sur ce chemin (une horde approche).
     #[serde(default)]
     pub barrage: Option<f64>,
+    /// La ruche de l'Essaim que la flotte attaque en arrivant (D606).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub attaque: Option<usize>,
+    /// L'équipage qui travaille pendant ce trajet (D609).
+    #[serde(default)]
+    pub equipe: Vec<crate::equipage::Effort>,
+    /// Le pilote s'épuise en route (D609) : [heure, distance parcourue] où la flotte reprend sa
+    /// vitesse normale. Aucun : même vitesse tout du long.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub elan: Option<[f64; 2]>,
+    /// Les dangers traversés (D615) : temps perdu, dégâts reçus à l'arrivée.
+    #[serde(default)]
+    pub dangers: Vec<crate::dangers::Traversee>,
 }
 
 impl Trajet {
     /// Distance parcourue à cet instant.
     pub fn parcouru(&self, instant: f64) -> f64 {
         let total = trajets::longueur(&self.points);
-        let duree = (self.arrivee - self.depart) as f64;
-        let part = ((instant - self.depart as f64) / duree.max(1.0)).clamp(0.0, 1.0);
-        (total * part).min(self.barrage.unwrap_or(f64::INFINITY))
+        let (depart, arrivee) = (self.depart as f64, self.arrivee as f64);
+        let fait = match self.elan {
+            Some([heure, distance]) if instant <= heure => {
+                distance * ((instant - depart) / (heure - depart).max(1.0)).clamp(0.0, 1.0)
+            }
+            Some([heure, distance]) => {
+                let part = ((instant - heure) / (arrivee - heure).max(1.0)).clamp(0.0, 1.0);
+                distance + (total - distance) * part
+            }
+            None => total * ((instant - depart) / (arrivee - depart).max(1.0)).clamp(0.0, 1.0),
+        };
+        fait.min(self.barrage.unwrap_or(f64::INFINITY))
     }
 }
 
@@ -526,23 +550,58 @@ pub fn preparer(
     but: Point,
     maintenant: i64,
 ) -> Option<Trajet> {
+    let numero = flotte;
     let flotte = etat.flottes.get(flotte)?;
     if flotte.vaisseaux.is_empty() || !flotte.prete(d) || !but.iter().all(|c| c.is_finite()) {
         return None;
     }
-    let dangers: Vec<Point> = etat.horde.into_iter().collect();
-    let points = trajets::chercher(
-        flotte.position_a(maintenant),
-        but,
-        &dangers,
-        d.flottes.regles.rayon_horde_u,
-    )?;
-    let duree = trajets::longueur(&points) / flotte.vitesse_u_s(d, etat.tutoriel);
+    // La horde et les dangers qu'on ne franchit pas se contournent (D615) ; pas de danger pendant la prise en main.
+    let actifs = if etat.tutoriel >= TUTO_LIBRE {
+        crate::dangers::actifs(d, maintenant)
+    } else {
+        Vec::new()
+    };
+    let mut obstacles = crate::dangers::obstacles(d, &actifs);
+    obstacles.extend(etat.horde.map(|h| (h, d.flottes.regles.rayon_horde_u)));
+    let points = trajets::chercher_autour(flotte.position_a(maintenant), but, &obstacles)?;
+    // L'équipage (D609) : avec un navigateur, toute la flotte roule plus vite tant qu'il tient.
+    let r = &d.flottes.equipage;
+    let mut equipe = crate::equipage::equipe_au_depart(d, etat, numero, maintenant);
+    let longueur = trajets::longueur(&points);
+    let normale = flotte.vitesse_u_s(d, etat.tutoriel);
+    let navigateur = equipe
+        .iter()
+        .find(|e| e.competence == crate::equipage::Competence::Navigation);
+    let mut elan = None;
+    let duree = match navigateur {
+        Some(n) => {
+            let rapide = normale * (1.0 + r.vitesse_pct / 100.0);
+            let tient = n.forme / r.fatigue_s(n.competence);
+            if longueur / rapide <= tient {
+                longueur / rapide
+            } else {
+                elan = Some([maintenant as f64 + tient, rapide * tient]);
+                tient + (longueur - rapide * tient) / normale
+            }
+        }
+        None => longueur / normale,
+    };
+    let traverses = crate::dangers::traverser(d, &actifs, &points, normale, flotte.vole(d));
+    let retard: i64 = traverses.iter().map(|t| t.retard_s).sum();
+    let arrivee = maintenant + (duree.ceil() as i64).max(1) + retard;
+    for e in &mut equipe {
+        let tient = (e.forme / r.fatigue_s(e.competence)).ceil() as i64;
+        e.fin = (maintenant + tient).min(arrivee);
+    }
     Some(Trajet {
         points,
         depart: maintenant,
-        arrivee: maintenant + (duree.ceil() as i64).max(1),
+        arrivee,
         barrage: None,
+        attaque: None,
+        equipe,
+        elan,
+        dangers: traverses,
     })
 }
 

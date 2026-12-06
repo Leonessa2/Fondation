@@ -1,6 +1,8 @@
 // Images provisoires de la maquette (docs/IMAGES.md : toutes libres de droits, à remplacer par
 // les images du jeu). Vite leur donne un nom à empreinte : le navigateur les garde en cache.
 
+import avatarCharly from '../images/avatar_charly.webp';
+import avatarGraham from '../images/avatar_graham.webp';
 import banAtelier from '../images/ban_atelier.webp';
 import banCentrale from '../images/ban_centrale.webp';
 import banCommandement from '../images/ban_commandement.webp';
@@ -41,6 +43,7 @@ import vehPoste from '../images/veh_poste.webp';
 import vehPropulsion from '../images/veh_propulsion.webp';
 import vehSoute from '../images/veh_soute.webp';
 import metropole from '../images/metropole.webp';
+import capitale from '../images/capitale.webp';
 // Tourelle et classes de vaisseaux (D573) : images Pixabay, provisoires (sources dans docs/IMAGES.md).
 import dessinTourelle from '../images/obj_tourelle.webp';
 import dessinMaraudeur from '../images/nef_maraudeur.webp';
@@ -51,10 +54,12 @@ import dessinPorte from '../images/nef_porte_vaisseaux.webp';
 import dessinCargo from '../images/nef_cargo.webp';
 import dessinRavitailleur from '../images/nef_ravitailleur.webp';
 import dessinLogistique from '../images/nef_logistique.webp';
+// La tête de la horde sauvage, fournie par Jonathan (D720).
+import hordeTete from '../images/horde_tete.webp';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { Piece } from '../types/Piece';
 
-export const IMAGES = { fond, base, metropole, soute: vehSoute };
+export const IMAGES = { fond, base, metropole, capitale, soute: vehSoute, hordeTete };
 
 /** Bannière d'un bâtiment (vue Composant). Sans bannière : son pictogramme en grand. */
 export const BANNIERES: Partial<Record<IdBatiment, string>> = {
@@ -80,6 +85,9 @@ export const PHOTOS_PIECES: Record<Piece, string> = { pompe, chaudiere, turbine 
 /** Image provisoire d'un objet (tuiles de l'inventaire), d'après le début de son identifiant.
  * Sans image : son dessin au trait. Jonathan remplacera ces images par les siennes (D526). */
 const PHOTOS_OBJETS: Record<string, string> = {
+  // L'équipage (D609) : ses portraits.
+  graham: avatarGraham,
+  charly: avatarCharly,
   pompe,
   chaudiere,
   turbine,

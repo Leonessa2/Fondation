@@ -548,7 +548,10 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
                     .tourelles
                     .iter()
                     .filter_map(|&g| d.production.perimetre.tourelle_mw.get(g as usize))
-                    .sum::<f64>()
+                    .sum::<f64>();
+                if etat.bouclier {
+                    mw += d.production.perimetre.bouclier_mw;
+                }
             }
             IdBatiment::Commandement => {
                 mw += etat.commandement.baies.len() as f64 * d.production.commandement.baie_mw

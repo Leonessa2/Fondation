@@ -66,12 +66,10 @@
         {/each}
       </dl>
       <div class="fleche" style:--col={2} aria-hidden="true">
-        <span class="v">{nombre(fiche.amelioration?.tx ?? 0)} TX</span>
         <svg width="72" height="12" viewBox="0 0 72 12">
           <path d="M2 6h64" stroke="rgba(143,176,211,.55)" stroke-width="1.5" stroke-dasharray="4 4" />
           <path d="M62 1l6 5-6 5" fill="none" stroke="rgba(143,176,211,.8)" stroke-width="1.5" />
         </svg>
-        <span class="n">{t.retaper}</span>
       </div>
       <dl class="carte bleu" style:--col={3}>
         <dt>{t.energie_seul}</dt>
@@ -80,12 +78,10 @@
         <dd>{fleche(String(fiche.cpu), String(fiche.cpu_suivant))}</dd>
       </dl>
       <div class="fleche" style:--col={4} aria-hidden="true">
-        <span class="v"></span>
         <svg width="72" height="12" viewBox="0 0 72 12">
           <path d="M2 6h64" stroke="rgba(143,176,211,.55)" stroke-width="1.5" stroke-dasharray="4 4" />
           <path d="M62 1l6 5-6 5" fill="none" stroke="rgba(143,176,211,.8)" stroke-width="1.5" />
         </svg>
-        <span class="n">{t.ensuite}</span>
       </div>
       <div class="carte orange" style:--col={5}>
         <dl>
@@ -198,9 +194,31 @@
     display: flex;
     justify-content: flex-end;
   }
-  @container (min-width: 900px) {
+  /* Entre 620 et 900 px, les flèches se resserrent : tout reste sur une ligne (D620). */
+  @container (max-width: 899.98px) {
     .grille {
-      grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr) 88px minmax(0, 1fr);
+      --fleche: 52px;
+    }
+    /* Cartes étroites : le libellé au-dessus, le chiffre dessous à droite, sans couper les mots. */
+    .carte {
+      padding: 6px 12px;
+    }
+    .carte,
+    .carte dl {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    dt {
+      padding-bottom: 2px;
+      border-bottom: 0;
+    }
+    dd {
+      padding: 0 0 9px;
+      white-space: normal;
+    }
+  }
+  @container (min-width: 620px) {
+    .grille {
+      grid-template-columns: minmax(0, 1fr) var(--fleche, 88px) minmax(0, 1fr) var(--fleche, 88px) minmax(0, 1fr);
       grid-template-rows: auto auto;
       column-gap: 0;
       row-gap: 14px;
@@ -221,15 +239,6 @@
       align-self: start;
       gap: 6px;
       margin-top: 34px;
-    }
-    .fleche .v {
-      min-height: 18px;
-      font: 14px var(--mono);
-      color: #c9dbef;
-    }
-    .fleche .n {
-      font-size: 12px;
-      color: #6f88ad;
     }
   }
 </style>

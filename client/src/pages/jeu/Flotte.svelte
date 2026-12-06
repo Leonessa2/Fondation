@@ -36,6 +36,7 @@
   import { dessinObjet, SIGNES } from '../../lib/icones';
   import { IMAGES, photoObjet } from '../../lib/images';
   import { basculer as ouvrirFiche, estSelection, ui } from '../../lib/interface.svelte';
+  import { ficheEquipier, formeDe, gainNavigation } from '../../lib/equipage';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
   import { nomVille } from '../../lib/villes';
@@ -43,6 +44,7 @@
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Ordres from './Ordres.svelte';
+  import Attaque from './Attaque.svelte';
   import Saut from './Saut.svelte';
   import ZoneStockage from './ZoneStockage.svelte';
   import type { Vaisseau } from '../../types/Vaisseau';
@@ -93,6 +95,8 @@
   const masse = $derived(flotte ? masseFlotte(flotte) : { masse: 0, portance: 0 });
   /** La flotte va à la vitesse de son véhicule le plus lent. */
   const vitesseFlotte = $derived(flotte ? Math.min(...flotte.vaisseaux.map((v) => caracteristiques(v).vitesse)) : 0);
+  /** Le navigateur au poste (D609) : toute la flotte roule plus vite. */
+  const gain = $derived(flotte ? gainNavigation(jeu.catalogue!, vue, numero) : 0);
   // Prise en main : sur le résumé, le véhicule à ouvrir clignote ; dans le véhicule, le retour à la
   // flotte clignote quand l'IA demande la carte ou le déchargement.
   const viserVehicule = $derived(attente() === 'vehicule' || (etape === TUTO.MONTER && pret()));
@@ -253,7 +257,7 @@
       <div class="mesures-flotte">
         {@render jauge(tv.masse, `${poids(masse.masse)} / ${poids(masse.portance)}`, ratio(masse.masse, masse.portance), masse.masse > masse.portance ? '#ff6b6b' : '#43d1ff')}
         {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place)}
-        <p class="vitesse"><span>{tv.vitesse}</span><b>{remplir(t.kmh, { n: nombre(vitesseFlotte) })}</b></p>
+        <p class="vitesse"><span>{tv.vitesse}</span><b>{remplir(t.kmh, { n: nombre(vitesseFlotte * (1 + gain / 100)) })}</b>{#if gain > 0}<em class="gain" title={textes.jeu.equipage.effets.navigation.replace('{pct}', nombre(gain, 1))}>+{nombre((vitesseFlotte * gain) / 100)}</em>{/if}</p>
       </div>
     </section>
 
@@ -363,7 +367,7 @@
       <div class="ordres"><Ordres {vue} {numero} /></div>
     </section>
     <!-- Le saut vers une autre planète (D598), en jeu libre. -->
-    {#if libre}<Saut {vue} {numero} />{/if}
+    {#if libre}<Attaque {vue} {numero} /><Saut {vue} {numero} />{/if}
   {:else}
     <!-- La vue Composant d'un véhicule (D547) : il ne voyage qu'avec sa flotte. -->
     <nav class="retour">
@@ -445,7 +449,8 @@
                 capacite={stockageKg(vehicule, id)}
                 aide={e.accepte.slice(0, 3).map(nomObjet).join(', ')}
                 encadre={montre('vehicule:stockage') && id === 'veh_poste'}
-                sortir={libre && flotte.trajet === null ? (objet) => ouvrirFiche({ genre: 'contenu', flotte: numero, position: rang, equipement: id, objet }) : null}
+                sortir={libre ? (objet) => ouvrirFiche({ genre: 'contenu', flotte: numero, position: rang, equipement: id, objet }) : null}
+                etiquette={(objet) => (ficheEquipier(jeu.catalogue!, objet) ? `${nombre(formeDe(vue, objet))} %` : null)}
                 choisi={ui.selection?.genre === 'contenu' && ui.selection.flotte === numero && ui.selection.position === rang && ui.selection.equipement === id ? ui.selection.objet : null}
               />
             </div>
@@ -1052,5 +1057,11 @@
   .onglets :global(.onglet.actif) {
     border-color: #43d1ff;
     color: #e8f3ff;
+  }
+  .gain {
+    margin-left: 6px;
+    font: 700 11px var(--mono);
+    font-style: normal;
+    color: #5fe0a0;
   }
 </style>

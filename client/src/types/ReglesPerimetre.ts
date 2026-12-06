@@ -7,4 +7,12 @@ export type ReglesPerimetre = { places_base: number, places_tous_les: number,
 /**
  * Consommation d'une tourelle, par génération (0 = d'origine).
  */
-tourelle_mw: Array<number>, };
+tourelle_mw: Array<number>, 
+/**
+ * Consommation du bouclier dôme allumé (D627).
+ */
+bouclier_mw: number, 
+/**
+ * Part des dégâts d'une vague que la base prend encore, bouclier allumé (D627).
+ */
+bouclier_degats: number, };

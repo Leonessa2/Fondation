@@ -84,8 +84,11 @@
   });
 </script>
 
+<!-- D625 : au dessin de la maquette v4 : deux rangées de deux cadres, lues de gauche à droite :
+     l'état | les chiffres clés, puis « À faire » | les recharges. -->
 <div class="resume">
-  <div class="etat">
+  <div class="rangee">
+  <div class="etat cadre">
     <div class="anneau">
       <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
         <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(120,190,255,.12)" stroke-width="9" />
@@ -116,8 +119,20 @@
       <p class="note">{t.etat_note}</p>
     </div>
   </div>
+  <ul class="cles cadre">
+    {#each cles as cle (cle.nom)}
+      <li>
+        <span class="lab">{cle.nom}</span>
+        <span class="valeur" class:ba={cle.alerte}>{cle.valeur}<small> {cle.unite}</small></span>
+        <span class="sous">{cle.sous}</span>
+      </li>
+    {/each}
+  </ul>
+  </div>
 
-  <section>
+  <div class="rangee">
+
+  <section class="cadre">
     <h3 class="lab">{t.a_faire}</h3>
     <ul class="taches">
       {#each aFaire as alerte (alerte.texte)}
@@ -131,17 +146,8 @@
     </ul>
   </section>
 
-  <ul class="cles">
-    {#each cles as cle (cle.nom)}
-      <li>
-        <span class="lab">{cle.nom}</span>
-        <span class="valeur" class:ba={cle.alerte}>{cle.valeur}<small> {cle.unite}</small></span>
-        <span class="sous">{cle.sous}</span>
-      </li>
-    {/each}
-  </ul>
 
-  <section>
+  <section class="cadre">
     <h3 class="lab">{t.recharges}</h3>
     {#if recharges.length === 0}
       <p class="note">{t.aucune_recharge}</p>
@@ -160,13 +166,31 @@
       </ul>
     {/if}
   </section>
+  </div>
 </div>
 
 <style>
   .resume {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 14px;
+  }
+  .rangee {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: stretch;
+  }
+  .cadre {
+    padding: 14px 16px;
+    background: rgba(4, 10, 22, 0.55);
+    border: 1px solid rgba(120, 190, 255, 0.14);
+  }
+  @container (max-width: 700px) {
+    .rangee {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   section {
     display: flex;
@@ -204,7 +228,7 @@
     color: #8fb0d3;
   }
   .mesures {
-    flex: 1 1 320px;
+    flex: 1 1 200px;
     display: flex;
     flex-direction: column;
     gap: 9px;
@@ -259,16 +283,14 @@
 
   .cles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: start;
+    gap: 16px 12px;
   }
   .cles li {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 10px 12px;
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px solid rgba(120, 190, 255, 0.14);
     min-width: 0;
   }
   .cles .lab {

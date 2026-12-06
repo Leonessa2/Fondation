@@ -86,17 +86,32 @@ const PAS: [(i32, i32); 8] = [
 /// Le meilleur chemin au sol, en passant à plus de `rayon` unités de chaque danger (sauf ceux qui
 /// couvrent déjà le départ ou l'arrivée). Aucun si l'endroit est inaccessible.
 pub fn chercher(depart: Point, arrivee: Point, dangers: &[Point], rayon: f64) -> Option<Chemin> {
-    let dangers: Vec<Point> = dangers
+    let obstacles: Vec<(Point, f64)> = dangers.iter().map(|&p| (p, rayon)).collect();
+    chercher_autour(depart, arrivee, &obstacles)
+}
+
+/// Comme [`chercher`], chaque obstacle avec son rayon (la horde, les dangers infranchissables, D615).
+pub fn chercher_autour(
+    depart: Point,
+    arrivee: Point,
+    obstacles: &[(Point, f64)],
+) -> Option<Chemin> {
+    let dangers: Vec<(Point, f64)> = obstacles
         .iter()
         .copied()
-        .filter(|&d| distance(d, depart) > rayon && distance(d, arrivee) > rayon)
+        .filter(|&(d, r)| distance(d, depart) > r && distance(d, arrivee) > r)
         .collect();
-    let brut = case_par_case(depart, arrivee, &dangers, rayon)?;
-    Some(lisser(&brut, &dangers, rayon))
+    let brut = case_par_case(depart, arrivee, &dangers)?;
+    Some(lisser(&brut, &dangers))
+}
+
+/// La taille de la carte, en unités.
+pub fn taille() -> (f64, f64) {
+    (f64::from(LARGEUR) * CASE_U, f64::from(HAUTEUR) * CASE_U)
 }
 
 /// Remplace les zigzags d'une case à l'autre par des lignes droites, là où le terrain est normal.
-fn lisser(brut: &Chemin, dangers: &[Point], rayon: f64) -> Chemin {
+fn lisser(brut: &Chemin, dangers: &[(Point, f64)]) -> Chemin {
     let droite = |a: [f64; 3], b: [f64; 3]| {
         let (x, y) = (b[0] - a[0], b[1] - a[1]);
         let longueur = (x * x + y * y).sqrt();
@@ -105,7 +120,7 @@ fn lisser(brut: &Chemin, dangers: &[Point], rayon: f64) -> Chemin {
             let part = f64::from(k) / f64::from(pas.max(1));
             let p = [a[0] + x * part, a[1] + y * part];
             let (cx, cy) = case_de(p);
-            grille()[numero(cx, cy)] == 2 && dangers.iter().all(|&d| distance(d, p) > rayon)
+            grille()[numero(cx, cy)] == 2 && dangers.iter().all(|&(d, r)| distance(d, p) > r)
         });
         libre.then_some(longueur)
     };
@@ -123,7 +138,7 @@ fn lisser(brut: &Chemin, dangers: &[Point], rayon: f64) -> Chemin {
     lisse
 }
 
-fn case_par_case(depart: Point, arrivee: Point, dangers: &[Point], rayon: f64) -> Option<Chemin> {
+fn case_par_case(depart: Point, arrivee: Point, dangers: &[(Point, f64)]) -> Option<Chemin> {
     let grille = grille();
     if !praticable(depart) || !praticable(arrivee) {
         return None;
@@ -133,7 +148,7 @@ fn case_par_case(depart: Point, arrivee: Point, dangers: &[Point], rayon: f64) -
             (f64::from(x.rem_euclid(LARGEUR)) + 0.5) * CASE_U,
             (f64::from(y.rem_euclid(HAUTEUR)) + 0.5) * CASE_U,
         ];
-        grille[numero(x, y)] > 0 && dangers.iter().all(|&d| distance(d, centre) > rayon)
+        grille[numero(x, y)] > 0 && dangers.iter().all(|&(d, r)| distance(d, centre) > r)
     };
     let (dx, dy) = case_de(depart);
     let (ax, ay) = case_de(arrivee);
@@ -280,7 +295,7 @@ mod tests {
             ([1455.1, 876.2], [1953.6, 2026.1], 1472.7),
         ];
         for &(de, vers, attendu) in ESSAIS {
-            let chemin = case_par_case(de, vers, &[], 0.0).expect("accessible");
+            let chemin = case_par_case(de, vers, &[]).expect("accessible");
             let trouve = longueur(&chemin);
             assert!(
                 (trouve - attendu).abs() < 0.5,

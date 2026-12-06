@@ -57,6 +57,120 @@ max_h = 4.5
 periode_h = 240.0
 phase = 0.35
 
+# Le combat contre l'Essaim (D603) : une flotte terrestre armée attaque une ruche, en salves
+# d'échanges simultanés (au plus salves_max). Un véhicule tire selon sa puissance de feu
+# (puissance × puissance_par_point) ; son blindage (carcasse + équipements) arrête
+# b / (b + blindage_moitie) des dégâts, au plus blindage_max. Les genres et leurs chiffres viennent
+# du replay de la maquette (maquettes/combat). PROVISOIRE (Q-K43) : tous ces chiffres.
+# L'équipage (BIBLE §7, D54, D609) : au poste de navigation d'un véhicule de la flotte, chacun a
+# une compétence qu'on allume ou coupe. Allumée, elle fatigue pendant les trajets (fatigue_*_pct_h
+# points de forme par heure de route) ; à 0 % elle s'éteint jusqu'au repos à la base
+# (repos_pct_h par heure, flotte arrêtée à la base ou équipier rangé). Navigation : toute la flotte
+# roule vitesse_pct plus vite (131 → 145 km/h pour un Buggy). Cartographie : les gisements à moins
+# de rayon_cartographie_u du chemin parcouru sont prospectés au passage (D555).
+# Les équipiers arrivent à la fin de la prise en main (arrivee).
+# PROVISOIRE (Q-K45) : tous ces chiffres, et cette arrivée en attendant les chapitres de l'histoire.
+[equipage]
+vitesse_pct = 10.7
+fatigue_navigation_pct_h = 10.0
+fatigue_cartographie_pct_h = 12.0
+repos_pct_h = 25.0
+rayon_cartographie_u = 90.0
+arrivee = ["graham", "charly"]
+
+[[equipier]]
+id = "graham"
+competence = "navigation"
+
+[[equipier]]
+id = "charly"
+competence = "cartographie"
+
+# Les points d'intérêt (D611) : en cartographiant, l'équipier a chance_pct chances sur 100 d'en
+# repérer un tous les pas_u de chemin, à ecart_u du chemin au plus. Il reste duree_s secondes ; au-delà
+# de max sur la carte, on n'en repère plus. Toute flotte arrêtée dessus récupère son contenu en soute.
+# PROVISOIRE (Q-K46) : tous ces chiffres, les sortes et leur contenu.
+[interet]
+pas_u = 300.0
+chance_pct = 35.0
+ecart_u = 70.0
+duree_s = 259200
+max = 8
+
+[[point_interet]]
+id = "epave"
+contenu = { ferraille = 60.0, plaque = 10.0 }
+
+[[point_interet]]
+id = "conteneur"
+contenu = { pompe_1 = 1.0, carburant = 40.0 }
+
+[[point_interet]]
+id = "cristaux"
+contenu = { teidite = 25.0 }
+
+[combat]
+salves_max = 12
+precision = 0.8
+facteur_degats = 0.62
+puissance_par_point = 0.045
+blindage_moitie = 100.0
+blindage_max = 0.6
+niveaux = 3
+gardes = ["gru", "beh"]
+gardes_max = 2
+ruche_gardee = 0.04
+repousse_s = 259200
+reparation_tx_par_point = 3.0
+
+# Les vagues de l'Essaim contre la base (D607). PROVISOIRE (Q-K44) : une vague tous les 3 jours, partie
+# de la ruche debout la plus proche ; le Superviseur la repère 6 h avant. Les tourelles du Périmètre se
+# battent ; si la horde atteint la base, ses dégâts généraux montent (D531), au plus de degats_max_pct.
+[combat.defense]
+periode_s = 259200
+annonce_s = 21600
+# La part de la horde de la ruche qui part en vague (arrondi au-dessus).
+part_horde = 0.6
+blindage_tourelle = 0.3
+blindage_base = 0.88
+degats_max_pct = 15.0
+
+[[combat.essaim]]
+genre = "gru"
+nombre = 3
+par_niveau = 2
+puissance = 0.27
+blindage = 0.05
+
+[[combat.essaim]]
+genre = "cra"
+nombre = 1
+par_niveau = 1
+puissance = 0.36
+blindage = 0.12
+
+[[combat.essaim]]
+genre = "beh"
+nombre = 0
+par_niveau = 1
+puissance = 0.6
+blindage = 0.4
+
+[[combat.essaim]]
+genre = "ruche"
+nombre = 1
+par_niveau = 0
+puissance = 0.0
+blindage = 0.75
+
+[combat.multiplicateurs]
+tank = { gru = 0.9, cra = 1.2, beh = 1.3, ruche = 2.2 }
+gru = { tank = 0.6, tour = 0.6 }
+cra = { tank = 1.2, tour = 1.2 }
+beh = { tank = 1.3, tour = 1.3, bat = 1.5 }
+# Les tourelles du Périmètre (D607).
+tour = { gru = 1.1, beh = 1.2 }
+
 # Un véhicule est une carcasse (avec sa soute) où l'on monte des équipements (D545).
 # domaine = "terre" ou "air" : une flotte ne mélange pas les deux, sauf si les véhicules terrestres
 # tiennent dans les soutes des transporteurs aériens (transporte = nombre de véhicules embarqués).
@@ -168,7 +282,7 @@ mw = 1.2
 vitesse_kmh = 0.0
 blindage = 12.0
 stockage_kg = 100.0
-accepte = ["ia_bord", "androide_1", "androide_2", "androide_3", "androide_4", "androide_5"]
+accepte = ["ia_bord", "androide_1", "androide_2", "androide_3", "androide_4", "androide_5", "graham", "charly"]
 origine = { ia_bord = 1.0 }
 
 [[equipement]]
@@ -211,6 +325,21 @@ origine = {}
 [[apport]]
 objet = "ia_bord"
 cpu = 6
+mw = 0.0
+portance_kg = 0.0
+puissance = 0.0
+
+# L'équipage (D609) : un humain au poste fait le travail d'un androïde de première génération.
+[[apport]]
+objet = "graham"
+cpu = 2
+mw = 0.0
+portance_kg = 0.0
+puissance = 0.0
+
+[[apport]]
+objet = "charly"
+cpu = 2
 mw = 0.0
 portance_kg = 0.0
 puissance = 0.0

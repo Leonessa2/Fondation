@@ -8,4 +8,8 @@ export type FichierLigues = {
 /**
  * On ne change de ligue qu'une fois tous ces jours.
  */
-changement_jours: number, ligue: Array<FicheLigue>, };
+changement_jours: number, 
+/**
+ * On ne choisit sa ligue qu'avec le Commandement à ce niveau, à la moitié du jeu (D614).
+ */
+niveau_commandement: number, ligue: Array<FicheLigue>, };

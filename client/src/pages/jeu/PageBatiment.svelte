@@ -18,6 +18,7 @@
   import Chargement from './Chargement.svelte';
   import ContenuEntrepot from './ContenuEntrepot.svelte';
   import Defense from './Defense.svelte';
+  import Vague from './Vague.svelte';
   import Drones from './Drones.svelte';
   import EtatBatiment from './EtatBatiment.svelte';
   import Fusion from './Fusion.svelte';
@@ -25,7 +26,7 @@
   import Inventaire from './Inventaire.svelte';
   import Lignes from './Lignes.svelte';
   import Maintenance from './Maintenance.svelte';
-  import Modules from './Modules.svelte';
+  import LignesChantier from './LignesChantier.svelte';
   import Operateurs from './Operateurs.svelte';
   import Raffinage from './Raffinage.svelte';
   import Recyclage from './Recyclage.svelte';
@@ -82,8 +83,8 @@
 {#snippet etat()}<EtatBatiment {vue} {portrait} />{/snippet}
 {#snippet contenu()}
   {#if onglet === null}<p class="role">{roles[id].role}</p>{/if}
-  <!-- En jeu libre, un tableau à cocher pour vendre en un lot (D571, maquette v4) ; pendant la prise en
-       main, l'inventaire en tuiles, qui ne montre que ce que l'IA a répertorié. -->
+  <!-- En jeu libre, les objets en cartes, sans vente directe (D626) ; pendant la prise en main,
+       l'inventaire en tuiles, qui ne montre que ce que l'IA a répertorié. -->
   {#if vue.etat.tutoriel >= TUTO.LIBRE}<ContenuEntrepot {vue} />{:else}<Inventaire {vue} batiment={id} grand />{/if}
 {/snippet}
 {#snippet stock()}<Stockage {vue} batiment={id} />{/snippet}
@@ -92,12 +93,12 @@
       {#if onglet === null}<p class="role">{roles[id].role}</p>{/if}
       <div class="sous-parties">
         {#if id === 'foreuse'}<Lignes {vue} />{:else if id === 'commandement'}<Operateurs {vue} />{:else}<Cases {vue} batiment={id} />{/if}
-        {#if id === 'fonderie' || id === 'faconneuse' || id === 'chantier'}<Atelier {vue} batiment={id} />{/if}
-        {#if id === 'chantier'}<Modules {vue} batiment="chantier" /><Maintenance {vue} />{/if}
+        {#if id === 'fonderie' || id === 'faconneuse'}<Atelier {vue} batiment={id} />{/if}
+        {#if id === 'chantier'}<LignesChantier {vue} /><Maintenance {vue} />{/if}
         {#if id === 'fusionneur'}<Fusion {vue} />{/if}
         {#if id === 'spatioport'}<Hangar {vue} />{/if}
         {#if id === 'quai'}<Chargement {vue} />{/if}
-        {#if id === 'perimetre'}<Defense {vue} />{/if}
+        {#if id === 'perimetre'}<Defense {vue} /><Vague {vue} />{/if}
         {#if id === 'tour_drones'}<Drones />{/if}
         {#if id === 'raffinerie'}<Raffinage {vue} />{/if}
         {#if id === 'recycleur'}<Recyclage {vue} />{/if}

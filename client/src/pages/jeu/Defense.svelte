@@ -2,8 +2,11 @@
   // Les tourelles du Périmètre (BIBLE §5.4.3, D544) : posées depuis l'Entrepôt, elles gardent la base.
   // D575 : une tourelle se clique ; c'est la fiche (panneau d'interaction) qui propose de la retirer.
   // Dessin de la maquette v4 (D591) : un panneau « Tourelles · n / m », une carte par emplacement.
-  import { jeu, nomObjet } from '../../lib/base.svelte';
-  import { nombre } from '../../lib/format';
+  // D627 : deux lignes, les tourelles puis le bouclier dôme, qui s'allume et s'éteint et consomme
+  // énormément ; allumé, la base ne prend plus qu'une part des dégâts d'une vague (PROVISOIRE).
+  import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { mw, nombre, pourcent, remplir } from '../../lib/format';
+  import { TUTO } from '../../lib/visio.svelte';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
@@ -18,14 +21,28 @@
   const consommation = jeu.catalogue!.production.perimetre.tourelle_mw;
   const posees = $derived(vue.etat.tourelles);
   const libres = $derived(Math.max(0, vue.places.tourelles - posees.length));
+
+  const regles = jeu.catalogue!.production.perimetre;
+  const allume = $derived(vue.etat.bouclier ?? false);
+  const b = $derived(vue.bilan);
+  /** Allumer le bouclier ferait dépasser ce que la Centrale fournit. */
+  const tropMw = $derived(!allume && b.demande_mw + regles.bouclier_mw > b.centrale.net_mw + 1e-9);
+  function basculerBouclier() {
+    void agir({ type: 'bouclier', actif: !allume }, allume ? t.bouclier_eteint : t.bouclier_allume);
+  }
 </script>
 
-<Panneau titre={t.titre} badge="{posees.length} / {vue.places.tourelles}" droite={t.poser} aide={t.protege}>
+<Panneau
+  titre={remplir(t.ligne, { n: 1, nom: t.titre })}
+  badge="{posees.length} / {vue.places.tourelles}"
+  droite={t.poser}
+  aide={t.protege}
+>
   <ul>
     {#each posees as generation, position (position)}
       {@const choisie = estSelection({ genre: 'tourelle', position })}
       <li>
-        <button class="place" class:choisie aria-pressed={choisie} onclick={() => basculer({ genre: 'tourelle', position })}>
+        <button class="place" class:choisie aria-pressed={choisie} title={nomObjet(`tourelle_${generation}`)} onclick={() => basculer({ genre: 'tourelle', position })}>
           <span class="photo"><img src={photoObjet('tourelle_0')} alt="" /></span>
           <span class="nom">
             <b>{nomObjet(`tourelle_${generation}`)}</b>
@@ -45,19 +62,40 @@
   </ul>
 </Panneau>
 
+{#if vue.etat.tutoriel >= TUTO.LIBRE}
+  <Panneau
+    titre={remplir(t.ligne, { n: 2, nom: t.bouclier })}
+    badge={allume ? t.allume : t.eteint}
+    ton={allume ? 'vert' : 'neutre'}
+    aide={t.bouclier_aide}
+  >
+    <div class="bouclier" class:allume>
+      <button class="interrupteur-btn" aria-pressed={allume} disabled={jeu.occupe} onclick={basculerBouclier}>
+        <span class="interrupteur"><span></span></span>
+        <b>{allume ? t.eteindre : t.allumer}</b>
+      </button>
+      <div class="conso">
+        <span class="gros">{mw(regles.bouclier_mw)}</span>
+        <span class="k">{t.bouclier_conso}</span>
+      </div>
+      <p class="effet">{remplir(t.bouclier_effet, { part: pourcent(regles.bouclier_degats * 100) })}</p>
+      {#if tropMw}<p class="wa">{remplir(t.bouclier_trop, { mw: nombre(b.centrale.net_mw) })}</p>{/if}
+    </div>
+  </Panneau>
+{/if}
+
 <style>
   ul {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(128px, 138px));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fill, var(--item-largeur));
+    gap: 8px;
   }
   .place {
     display: flex;
     flex-direction: column;
-    width: 100%;
-    height: 100%;
-    min-height: 120px;
-    padding: 0;
+    width: var(--item-largeur);
+    height: var(--item-hauteur);
+    padding: 6px;
     border: 1px solid rgba(120, 190, 255, 0.22);
     background: rgba(4, 10, 22, 0.9);
     color: #e8f3ff;
@@ -73,7 +111,8 @@
   }
   .photo {
     display: block;
-    height: 64px;
+    flex: none;
+    height: var(--item-photo);
     overflow: hidden;
   }
   .photo img {
@@ -86,13 +125,17 @@
     justify-content: space-between;
     align-items: baseline;
     gap: 6px;
-    padding: 8px 10px 0;
+    min-width: 0;
+    padding: 4px 0 0;
   }
   .nom b {
-    font: 600 13px var(--corps);
+    overflow: hidden;
+    font: 400 13px var(--corps);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .v {
-    font: 14px var(--mono);
+    font: 12px var(--mono);
     white-space: nowrap;
   }
   .v small {
@@ -100,7 +143,7 @@
     color: #6f88ad;
   }
   .sous {
-    padding: 2px 10px 8px;
+    padding: 0;
     font-size: 12px;
     color: #6f88ad;
   }
@@ -118,5 +161,91 @@
   .place.libre small {
     font-size: 12px;
     color: #6f88ad;
+  }
+  .bouclier {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px 28px;
+    padding: 16px;
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    background: rgba(4, 10, 22, 0.7);
+  }
+  .bouclier.allume {
+    border-color: rgba(95, 224, 160, 0.5);
+    background: radial-gradient(ellipse at 20% 0%, rgba(95, 224, 160, 0.12), rgba(4, 10, 22, 0.8) 70%);
+  }
+  .interrupteur-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #e8f3ff;
+    cursor: pointer;
+  }
+  .interrupteur-btn:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+  .interrupteur-btn b {
+    font: 700 12px var(--titre);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .interrupteur {
+    flex: none;
+    position: relative;
+    width: 40px;
+    height: 22px;
+    border-radius: 11px;
+    background: rgba(120, 190, 255, 0.15);
+  }
+  .interrupteur span {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #6f88ad;
+    transition: left 0.15s;
+  }
+  [aria-pressed='true'] .interrupteur {
+    background: rgba(95, 224, 160, 0.3);
+  }
+  [aria-pressed='true'] .interrupteur span {
+    left: 21px;
+    background: #5fe0a0;
+  }
+  .conso {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .gros {
+    font: 28px/1 var(--mono);
+    color: #ffb547;
+  }
+  .k {
+    font: 600 11px var(--titre);
+    letter-spacing: 0.12em;
+    color: #ffb547;
+    text-transform: uppercase;
+  }
+  .effet {
+    font-size: 14px;
+    color: #c9dbef;
+  }
+  .wa {
+    grid-column: 1 / -1;
+    font-size: 14px;
+    color: #ffcf7a;
+  }
+  @container (max-width: 619.98px) {
+    .bouclier {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

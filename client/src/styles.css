@@ -1,6 +1,10 @@
 /* Charte de Fondation (docs/INTERFACE.md, direction « verre » v3). */
 :root {
   --fond: #02060e;
+  /* Une seule taille pour toutes les cases d'objets : Entrepôt, Quai, stockages, robots (D627). */
+  --item-largeur: 124px;
+  --item-hauteur: 128px;
+  --item-photo: 70px;
   --verre: rgba(4, 10, 22, 0.78);
   --lisere: rgba(120, 190, 255, 0.2);
   --lisere-fort: rgba(120, 190, 255, 0.38);

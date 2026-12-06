@@ -7,7 +7,6 @@
 import textes from '../textes/fr.json';
 import type { Action } from '../types/Action';
 import type { Bilan } from '../types/Bilan';
-import type { Commande } from '../types/Commande';
 import type { Donnees } from '../types/Donnees';
 import type { EtatBase } from '../types/EtatBase';
 import type { FicheObjet } from '../types/FicheObjet';
@@ -16,7 +15,9 @@ import type { ReponseBase } from '../types/ReponseBase';
 import type { Trajet } from '../types/Trajet';
 import type { VueBase } from '../types/VueBase';
 import { api, ErreurApi, texteErreur } from './api';
-import { nombre, poids, remplir } from './format';
+import { hordeEnMots, superviseurDe, vagueReperee } from './combat.svelte';
+import { duree, nombre, poids, remplir } from './format';
+import { lire } from './journal';
 import { chargerMoteur, type Moteur } from './moteur';
 import { attente, TUTO, visio } from './visio.svelte';
 
@@ -60,8 +61,6 @@ let repereJeu = 0;
 let repereAppareil = 0;
 let minuteur: ReturnType<typeof setInterval> | undefined;
 let avisMinuteur: ReturnType<typeof setTimeout> | undefined;
-/** Cargos en route au dernier battement : ceux qui disparaissent viennent de payer. */
-let enRoute: Commande[] = [];
 
 /** L'heure du jeu, à la fraction de seconde : pour ce qui bouge à l'écran. */
 export function heure(): number {
@@ -89,48 +88,54 @@ function battre(): void {
   const vue = moteur.vue(etatJson, maintenant());
   if (vue === null) return;
   jeu.vue = vue;
-  const restent = new Set(vue.etat.commandes.map((c) => `${c.depart}:${c.objet}`));
-  for (const c of enRoute) {
-    if (restent.has(`${c.depart}:${c.objet}`)) continue;
-    const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
-    if (c.compagnie === 'repair') {
-      annoncer({ genre: 'succes', texte: remplir(textes.jeu.radio.repare, { points: nombre(c.quantite) }) });
-      continue;
+  suivreJournal(vue);
+  annoncerEssaim(vue);
+}
+
+// Le journal du moteur (D610) : chaque nouveau message s'affiche un instant et compte comme non lu.
+// À l'ouverture du jeu, ce qui est arrivé depuis la dernière lecture du Canal Radio est non lu.
+let journalVu: number | undefined = undefined;
+function cleLu(): string {
+  return `fondation.radio.lu.${jeu.nom}`;
+}
+function suivreJournal(vue: VueBase): void {
+  const messages = vue.etat.journal ?? [];
+  if (journalVu === undefined) {
+    const lu = Number(localStorage.getItem(cleLu()) ?? 0);
+    jeu.non_lus += messages.filter((m) => m.instant > lu).length;
+  } else {
+    for (const m of messages.filter((m) => m.instant > journalVu!)) {
+      const l = lire(vue, m);
+      jeu.non_lus += 1;
+      afficher({ genre: l.ton === 'alerte' ? 'erreur' : 'succes', texte: l.texte });
     }
-    if (c.lignes.length > 1) {
-      // Un lot (D571) ou un panier (D574) : un seul message pour tout le cargo.
-      annoncer({
-        genre: 'succes',
-        texte: remplir(c.achat ? textes.jeu.radio.livre_panier : textes.jeu.radio.paye_lot, {
-          compagnie: compagnies[c.compagnie]?.nom ?? c.compagnie,
-          contenu: contenuCargo(c.lignes),
-          tx: nombre(c.net_tx),
-        }),
-      });
-      continue;
-    }
-    if (c.achat) {
-      annoncer({
-        genre: 'succes',
-        texte: remplir(textes.jeu.radio.livre, {
-          compagnie: compagnies[c.compagnie]?.nom ?? c.compagnie,
-          quantite: quantiteCourte(c.objet, c.quantite),
-          objet: nomObjet(c.objet).toLowerCase(),
-        }),
-      });
-      continue;
-    }
+  }
+  journalVu = Math.max(journalVu ?? 0, messages.at(-1)?.instant ?? 0);
+}
+
+/** Le Canal Radio est ouvert : tout ce qui est arrivé jusqu'ici est lu. */
+export function marquerLu(): void {
+  jeu.non_lus = 0;
+  localStorage.setItem(cleLu(), String(maintenant()));
+}
+
+// Les vagues de l'Essaim (D607) : le Superviseur annonce celle qu'il repère, une fois. Leur issue est
+// au journal du moteur (D610).
+let vagueAnnoncee: string | null = null;
+function annoncerEssaim(vue: VueBase): void {
+  const t = textes.jeu.combat.vague;
+  const v = vagueReperee(vue);
+  if (v && vagueAnnoncee !== `${v.arrivee}`) {
+    vagueAnnoncee = `${v.arrivee}`;
     annoncer({
-      genre: 'succes',
-      texte: remplir(textes.jeu.radio.paye, {
-        compagnie: compagnies[c.compagnie]?.nom ?? c.compagnie,
-        quantite: nombre(c.quantite),
-        objet: nomObjet(c.objet).toLowerCase(),
-        tx: nombre(c.net_tx),
+      genre: 'erreur',
+      texte: remplir(t.radio_reperee, {
+        superviseur: superviseurDe(v.ruche),
+        horde: hordeEnMots(v.ruche),
+        temps: duree(v.arrivee - vue.maintenant),
       }),
     });
   }
-  enRoute = vue.etat.commandes;
 }
 
 export async function ouvrirBase(): Promise<void> {

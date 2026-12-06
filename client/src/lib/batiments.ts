@@ -9,7 +9,9 @@ import type { Piece } from '../types/Piece';
 import type { VueBase } from '../types/VueBase';
 import type { VueBatiment } from '../types/VueBatiment';
 import { nomObjet } from './base.svelte';
+import { vagueReperee } from './combat.svelte';
 import { cheminBatiment, CHEMIN_METROPOLE } from './ecrans';
+import { effetEquipier, ficheEquipier } from './equipage';
 import { duree, mw, nombre, remplir } from './format';
 import type { Sorte } from './interface.svelte';
 
@@ -293,6 +295,15 @@ export function alertes(vue: VueBase): Alerte[] {
       action: t.batiments.commandement.nom,
     });
   }
+  const vague = vagueReperee(vue);
+  if (vague) {
+    liste.push({
+      texte: remplir(a.vague, { temps: duree(vague.arrivee - vue.maintenant) }),
+      grave: true,
+      vers: cheminBatiment('perimetre'),
+      action: t.batiments.perimetre.nom,
+    });
+  }
   if (b.etat_base_pct < 60) {
     liste.push({
       texte: remplir(a.etat_bas, { pct: nombre(b.etat_base_pct) }),
@@ -524,6 +535,7 @@ export function performance(catalogue: Donnees, ligne: Ligne): { pct: number; fr
 
 /** Ce que fait un objet, en une ligne chiffrée (vide s'il n'y a rien de chiffré à dire). */
 export function effetObjet(catalogue: Donnees, objet: string): string {
+  if (ficheEquipier(catalogue, objet)) return effetEquipier(catalogue, objet);
   const place = sorteDe(objet);
   if (place) return apport(catalogue, place.sorte, place.generation);
   const piece = /^(pompe|chaudiere|turbine)_(\d)$/.exec(objet);

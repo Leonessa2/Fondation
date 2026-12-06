@@ -1,7 +1,9 @@
 <script lang="ts">
-  // Le Canal Radio (maquette CanalRadio) : pour l'instant le journal de ce que fait la base
-  // pendant la session. Le tchat entre colons arrivera plus tard.
-  import { contenuCargo, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  // Le Canal Radio (maquette CanalRadio) : le journal de la base, noté par le moteur même hors
+  // connexion (D610), et ce que le joueur a fait pendant la session. Le tchat entre colons arrivera plus tard.
+  import { contenuCargo, jeu, marquerLu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { lire, type Ligne } from '../../lib/journal';
+  import Lien from '../../lib/Lien.svelte';
   import { nombre, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -19,6 +21,13 @@
 
   const t = textes.jeu.radio;
   const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const jour = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit' });
+  /** L'heure d'un message ; un autre jour qu'aujourd'hui, la date avant (D610). */
+  function quand(instant: number): string {
+    const d = new Date(instant * 1000);
+    const memeJour = jour.format(d) === jour.format(new Date(vue.maintenant * 1000));
+    return memeJour ? heure.format(d) : `${jour.format(d)} ${heure.format(d)}`;
+  }
 
   // L'IA montre d'abord la ligne de la commande : le canal ne se referme qu'ensuite (D538).
   const retenu = $derived(etape === TUTO.FERMER_RADIO && !pret());
@@ -28,7 +37,19 @@
 
   // Ce qui est affiché est lu.
   $effect(() => {
-    if (ui.radio && jeu.non_lus > 0) jeu.non_lus = 0;
+    if (ui.radio && jeu.non_lus > 0) marquerLu();
+  });
+
+  /** Le journal du moteur et celui de la session, du plus récent au plus ancien. */
+  const fil = $derived.by((): Ligne[] => {
+    const base = (vue.etat.journal ?? []).map((m) => lire(vue, m));
+    const session = jeu.journal.map((m): Ligne => ({
+      instant: m.instant,
+      source: '',
+      ton: m.genre === 'erreur' ? 'alerte' : 'ok',
+      texte: m.texte,
+    }));
+    return [...base, ...session].sort((a, b) => b.instant - a.instant).slice(0, 80);
   });
 </script>
 
@@ -56,7 +77,7 @@
       <!-- Les commandes en cours : chaque communication avec une compagnie est consignée ici. -->
       {#each vue.etat.commandes as c (c.depart + c.objet)}
         <li class="commande" class:pulse={etape === TUTO.OUVRIR_RADIO || (etape === TUTO.FERMER_RADIO && !pret())}>
-          <span class="quand">{heure.format(new Date(c.depart * 1000))}</span>
+          <span class="quand">{quand(c.depart)}</span>
           {c.compagnie === 'repair' ? remplir(t.commande_repair, { points: nombre(c.quantite) }) : c.lignes.length > 1 ? remplir(c.achat ? t.commande_panier : t.commande_lot, {
             compagnie: compagnies[c.compagnie]?.nom ?? c.compagnie,
             contenu: contenuCargo(c.lignes),
@@ -77,10 +98,12 @@
           </span>
         </li>
       {/each}
-      {#each jeu.journal as message (message.instant + message.texte)}
-        <li class:erreur={message.genre === 'erreur'}>
-          <span class="quand">{heure.format(new Date(message.instant * 1000))}</span>
+      {#each fil as message, i (i)}
+        <li class:erreur={message.ton === 'alerte'} class:info={message.ton === 'info'}>
+          <span class="quand">{quand(message.instant)}</span>
+          {#if message.source}<b class="source">{message.source}</b>{/if}
           {message.texte}
+          {#if message.lien}<Lien vers={message.lien.chemin} classe="aller">{message.lien.libelle} ›</Lien>{/if}
         </li>
       {:else}
         {#if vue.etat.commandes.length === 0}<li class="silence">{t.vide}</li>{/if}
@@ -216,6 +239,25 @@
   .quand {
     margin-right: 6px;
     color: #6f88ad;
+  }
+  /* La source et le bouton qui mène où agir (maquette CanalRadio, D610). */
+  .source {
+    margin-right: 6px;
+    font: 700 12px var(--titre);
+    letter-spacing: 1px;
+    color: #e8f3ff;
+  }
+  .messages li.info {
+    border-left-color: #43d1ff;
+  }
+  .messages :global(.aller) {
+    display: inline-block;
+    margin-left: 6px;
+    font: 700 11px var(--titre);
+    letter-spacing: 1px;
+    color: #43d1ff;
+    text-transform: uppercase;
+    white-space: nowrap;
   }
 
   /* Replié : une languette sur le bord gauche. */

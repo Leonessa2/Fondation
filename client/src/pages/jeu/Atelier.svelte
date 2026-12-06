@@ -17,7 +17,12 @@
   import ColonneTete from './circuit/ColonneTete.svelte';
   import FlecheFlux from './circuit/FlecheFlux.svelte';
 
-  let { vue, batiment }: { vue: VueBase; batiment: 'fonderie' | 'faconneuse' | 'chantier' } = $props();
+  // `entete` : sans lui, la ligne qui l'accueille donne déjà le titre (Chantier, D627).
+  let {
+    vue,
+    batiment,
+    entete = true,
+  }: { vue: VueBase; batiment: 'fonderie' | 'faconneuse' | 'chantier'; entete?: boolean } = $props();
 
   const t = textes.jeu.atelier;
   const freins: Record<string, string> = textes.jeu.freins;
@@ -59,7 +64,6 @@
   const enCours = $derived(choisi !== null && (!machine.quantite || reste > 1e-9));
   const frein = $derived(vue.bilan.machines[batiment]?.frein ?? null);
   const stockage = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage ?? null);
-  const fl = $derived((t.flux as Record<string, string[]>)[batiment]);
 
   function lancer() {
     if (!plan) return;
@@ -84,10 +88,12 @@
 {/snippet}
 
 <section class="atelier">
+  {#if entete}
   <header>
     <h3>{t.plans}</h3>
     {#if LIGUE_WORKER.includes(batiment)}<span class="ligue">{t.ligue_worker}</span>{/if}
   </header>
+  {/if}
 
   {#if enCours && choisi}
     <div class="en-cours">
@@ -115,7 +121,7 @@
           </div>
         {/each}
       </div>
-      <FlecheFlux texte={fl[0]} col={2} />
+      <FlecheFlux col={2} />
 
       <ColonneTete titre={t.plan} col={3} />
       <div class="cellule" style:--col={3}>
@@ -173,7 +179,7 @@
           </div>
         {/if}
       </div>
-      <FlecheFlux texte={fl[1]} col={4} />
+      <FlecheFlux col={4} />
 
       <ColonneTete titre={t.son_stockage} valeur={stockage ? poids(stockage.poids_kg) : ''} couleur="#b48cff" col={5} />
       <BoiteStockage {vue} {batiment} col={5} />
@@ -413,9 +419,15 @@
     font-size: 14px;
     color: #c9dbef;
   }
-  @container (min-width: 900px) {
+  /* Entre 620 et 900 px, les flèches se resserrent : tout reste sur une ligne (D620). */
+  @container (max-width: 899.98px) {
     .circuit {
-      grid-template-columns: minmax(200px, 250px) 88px minmax(0, 1fr) 88px minmax(220px, 260px);
+      --fleche: 52px;
+    }
+  }
+  @container (min-width: 620px) {
+    .circuit {
+      grid-template-columns: minmax(200px, 250px) var(--fleche, 88px) minmax(0, 1fr) var(--fleche, 88px) minmax(220px, 260px);
       grid-template-rows: auto auto;
       column-gap: 0;
       row-gap: 14px;
@@ -432,6 +444,12 @@
     }
     .circuit > :global(.fl) {
       display: flex;
+    }
+  }
+  /* Écran plus étroit (Canal Radio ouvert, affichage agrandi) : colonnes resserrées, une seule ligne (D620). */
+  @container (min-width: 620px) and (max-width: 899.98px) {
+    .circuit {
+      grid-template-columns: minmax(140px, 170px) var(--fleche) minmax(0, 1fr) var(--fleche) minmax(160px, 190px);
     }
   }
 </style>

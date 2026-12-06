@@ -80,6 +80,7 @@ export const CATEGORIES: Record<string, Dessin> = {
   robot: { trace: 'M7 8h10v9H7z M12 4v4 M9 12h.01 M15 12h.01 M5 12H3 M21 12h-2 M9 17v3 M15 17v3', couleur: '#e0803a' },
   baie: { trace: 'M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h8', couleur: '#43d1ff' },
   personnel: { trace: 'M12 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6 M5 21c0-4 3-7 7-7s7 3 7 7', couleur: '#5fe0a0' },
+  equipage: { trace: 'M12 4a3 3 0 1 0 0 6 3 3 0 1 0 0-6 M5 21c0-4 3-7 7-7s7 3 7 7', couleur: '#5fe0a0' },
   defense: { trace: 'M4 20h12 M6 20l2-7h4l2 7 M6 13a4 4 0 018-1l7-4 M10 9V6', couleur: '#ff4d5e' },
   outil: { trace: OUTIL_VIDE, couleur: '#7fc8ff' },
   vehicule: { trace: 'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M12 2v4 M12 18v4 M2 12h4 M18 12h4', couleur: '#b998ff' },

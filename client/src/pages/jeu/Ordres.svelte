@@ -12,6 +12,7 @@
   let { vue, numero }: { vue: VueBase; numero: number } = $props();
 
   const t = textes.jeu.flotte;
+  const interets: Record<string, string> = textes.jeu.planete.interets;
   const annonces: Record<string, { titre: string }> = textes.jeu.missions;
   const missions = jeu.catalogue!.missions.mission;
   const etape = $derived(vue.etat.tutoriel);
@@ -53,6 +54,16 @@
         action: { type: 'prospecter', flotte: numero },
         libelle: t.prospecter,
         succes: remplir(t.prospecte, { roche: nomObjet(gisement.roche).toLowerCase() }),
+        etape: TUTO.LIBRE,
+      });
+    }
+    // Un point d'intérêt repéré par la cartographie (D611) : n'importe quelle flotte le récupère.
+    for (const p of vue.etat.points_interet.filter((p) => estA(flotte, p.point))) {
+      const nom = interets[p.sorte] ?? p.sorte;
+      liste.push({
+        action: { type: 'recuperer_interet', flotte: numero, numero: p.numero },
+        libelle: t.recuperer_interet,
+        succes: remplir(t.recupere_interet, { nom }),
         etape: TUTO.LIBRE,
       });
     }

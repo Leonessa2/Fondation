@@ -1,0 +1,111 @@
+// Le journal du Canal Radio (D610) : ce que le moteur a noté, même hors connexion, mis en phrases
+// comme la maquette CanalRadio (heure, source, message, bouton qui mène où agir).
+
+import textes from '../textes/fr.json';
+import type { Commande } from '../types/Commande';
+import type { Message } from '../types/Message';
+import type { VueBase } from '../types/VueBase';
+import { contenuCargo, nomObjet, quantiteCourte } from './base.svelte';
+import { cheminBatiment, cheminFlotte, cheminRapport, cheminVue } from './ecrans';
+import { coordonnees } from './carte';
+import { nomFlotte } from './flottes';
+import { duree, nombre, remplir } from './format';
+import { nomVille } from './villes';
+
+const t = textes.jeu.radio;
+const tj = textes.jeu.journal;
+const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
+
+/** Un message prêt à afficher. `ton` : vert (bien), orange (alerte), bleu (information). */
+export type Ligne = {
+  instant: number;
+  source: string;
+  ton: 'ok' | 'alerte' | 'info';
+  texte: string;
+  lien?: { chemin: string; libelle: string };
+};
+
+function nomCompagnie(id: string): string {
+  return compagnies[id]?.nom ?? id;
+}
+
+/** Ce qu'un cargo arrivé a fait : vente payée, achat livré, réparation (D529, D553, D571, D574). */
+export function texteCargo(c: Commande): string {
+  const compagnie = nomCompagnie(c.compagnie);
+  if (c.compagnie === 'repair') return remplir(t.repare, { points: nombre(c.quantite) });
+  if (c.lignes.length > 1) {
+    return remplir(c.achat ? t.livre_panier : t.paye_lot, { compagnie, contenu: contenuCargo(c.lignes), tx: nombre(c.net_tx) });
+  }
+  if (c.achat) {
+    return remplir(t.livre, { compagnie, quantite: quantiteCourte(c.objet, c.quantite), objet: nomObjet(c.objet).toLowerCase() });
+  }
+  return remplir(t.paye, { compagnie, quantite: nombre(c.quantite), objet: nomObjet(c.objet).toLowerCase(), tx: nombre(c.net_tx) });
+}
+
+export function lire(vue: VueBase, m: Message): Ligne {
+  const q = m.quoi;
+  const ligne = (source: string, ton: Ligne['ton'], texte: string, lien?: Ligne['lien']): Ligne => ({
+    instant: m.instant,
+    source: source.toUpperCase(),
+    ton,
+    texte,
+    lien,
+  });
+  const carte = (flotte: number) => ({ chemin: cheminVue('planete', { genre: 'flotte', numero: flotte }), libelle: tj.carte });
+  const rapport = { chemin: cheminRapport(m.instant), libelle: tj.rapport };
+  switch (q.type) {
+    case 'cargo':
+      return ligne(nomCompagnie(q.commande.compagnie), 'ok', texteCargo(q.commande), {
+        chemin: cheminBatiment('entrepot'),
+        libelle: tj.entrepot,
+      });
+    case 'flotte_arrivee':
+      return ligne(nomFlotte(vue, q.flotte), 'info', tj.arrivee, carte(q.flotte));
+    case 'combat':
+      return ligne(
+        nomFlotte(vue, q.flotte),
+        q.ruche_detruite ? 'ok' : 'alerte',
+        q.ruche_detruite ? tj.ruche_detruite : q.flotte_detruite ? tj.flotte_detruite : tj.repli,
+        rapport,
+      );
+    case 'vague':
+      return ligne(
+        tj.perimetre,
+        q.repoussee ? 'ok' : 'alerte',
+        q.repoussee ? tj.vague_repoussee : remplir(tj.vague_passee, { pct: nombre(q.degats_pct, 1) }),
+        rapport,
+      );
+    case 'vague_arretee':
+      return ligne(tj.perimetre, 'ok', tj.vague_arretee);
+    case 'interception':
+      return ligne(nomFlotte(vue, q.flotte), 'alerte', remplir(tj.interception, { ville: nomVille(q.ville) }), {
+        chemin: cheminFlotte(q.flotte),
+        libelle: tj.flotte,
+      });
+    case 'equipage':
+      return ligne(tj.equipage, 'ok', textes.jeu.equipage.radio_arrivee, { chemin: cheminBatiment('quai'), libelle: tj.quai });
+    case 'gisement':
+      return ligne(nomObjet(q.equipier), 'info', remplir(textes.jeu.equipage.radio_gisement, { roche: nomObjet(q.roche) }), {
+        chemin: cheminBatiment('foreuse'),
+        libelle: tj.mine,
+      });
+    case 'point_interet': {
+      const interets: Record<string, string> = textes.jeu.planete.interets;
+      const texte = remplir(textes.jeu.equipage.radio_interet, {
+        nom: (interets[q.sorte] ?? q.sorte).toLowerCase(),
+        position: coordonnees(q.point, 2),
+      });
+      return ligne(nomObjet(q.equipier), 'info', texte, carte(q.flotte));
+    }
+    case 'danger_traverse': {
+      // Une flotte arrivée après un danger (D615) : le temps perdu, l'état perdu par véhicule.
+      const tp = textes.jeu.planete;
+      const nom = (tp.dangers as Record<string, { nom: string }>)[q.sorte]?.nom ?? q.sorte;
+      const effets = [
+        q.retard_s > 0 ? remplir(tp.danger_retard, { temps: duree(q.retard_s) }) : '',
+        q.degats_pct > 0 ? remplir(tp.danger_degats, { pct: nombre(q.degats_pct) }) : '',
+      ].filter(Boolean);
+      return ligne(nomFlotte(vue, q.flotte), q.degats_pct > 0 ? 'alerte' : 'info', remplir(tp.radio_danger, { danger: nom, effets: effets.join(', ') }), carte(q.flotte));
+    }
+  }
+}

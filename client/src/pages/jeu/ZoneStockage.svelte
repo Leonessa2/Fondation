@@ -17,7 +17,10 @@
     sortir = null,
     choisi = null,
     titre = true,
+    etiquette = null,
   }: {
+    /** Ce qu'une case affiche au lieu de la quantité (la forme d'un équipier, D609). */
+    etiquette?: ((objet: string) => string | null) | null;
     /** Objet → quantité. */
     contenu: [string, number][];
     charge: number;
@@ -59,6 +62,7 @@
           <button
             class="case pleine"
             class:choisie={choisi === objet[0]}
+            class:humain={fiche(objet[0])?.categorie === 'equipage'}
             aria-pressed={sortir ? choisi === objet[0] : undefined}
             disabled={sortir === null}
             title={nomObjet(objet[0])}
@@ -70,7 +74,7 @@
             {:else}
               <Icone trace={dessin.trace} couleur={dessin.couleur} taille={26} />
             {/if}
-            <small>{quantiteCourte(objet[0], objet[1])}</small>
+            <small>{etiquette?.(objet[0]) ?? quantiteCourte(objet[0], objet[1])}</small>
           </button>
         {:else if surplus > 0 && i === CASES - 1}
           <span class="case plus" title={contenu.slice(CASES - 1).map(([o]) => nomObjet(o)).join(', ')}>+{surplus + 1}</span>
@@ -176,5 +180,12 @@
   }
   .poids {
     color: #7fe8ff;
+  }
+  /* L'équipage : liseré vert, comme dans la maquette Véhicule (D609). */
+  .case.humain {
+    border-left: 3px solid #5fe0a0;
+  }
+  .case.humain img {
+    object-position: 50% 20%;
   }
 </style>

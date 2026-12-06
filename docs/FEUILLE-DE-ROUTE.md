@@ -77,7 +77,9 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [x] Cartes v3 : Méride (magma), Thalys (cristaux), Veyra (sel / crépuscule / nuit), Ossane (lune grise), aperçus complets
 - [x] Cartes v3 des six planètes : tuiles K42 (sans marée) et planches d'atelier publiées (D274)
 - [x] Cartes v3 des six planètes : paquets cartes-jeu/ (D275 ; lignes en proposition)
-- [ ] Cartes v3 des six planètes : tuiles K42 avec marée (si encore utiles)
+- [ ] Cartes v3 des six planètes : tuiles K42 avec marée
+- [x] 4e système Ysmar (D227) : Aurèle, Lazuria, Opaline — cartes validées, paquets cartes-jeu avec lignes, planches d'atelier publiées (06/12)
+- [ ] Ysmar : tuiles K42 avec marée (si encore utiles)
 - [x] Gisements des 9 planètes et minerai exotique : règles, équilibrage, commandes, taxe, 80 emplacements du lancement et ordre d'installation (D276 à D292, docs/GISEMENTS.md)
 - [ ] Gisements et exotique dans le jeu : roches.toml (40 % d'exotique, argent), gisements des bases, cours selon le stock, alerte et interception, commandes des Métropoles, taxe votée (Code)
 - [ ] Recettes Gen II à V selon les règles D285 (Gameplay puis Code)
@@ -113,6 +115,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [x] Pubs : transitions variées entre les spots et dans chaque spot (D418, 05/12)
 - [x] Pubs : audit des 89 spots, corrections (D419, 05/12)
 - [x] Pubs : actualités des secteurs hors d'Hélia, carte des secteurs (D421, 05/12)
+- [x] Pubs : affichage optimisé, même rendu (D422, 06/12)
 - [ ] Pubs : bible visuelle + images phares, montage en plans, son (PUBS.md § 8)
 - [ ] Pubs in-game dans la maquette principale (écran de bord) puis dans le code
 - [x] Vue Composant mobile (MobileGestion) remise à jour : mêmes bâtiments, recharges, Centrale mobile (D140, v3.53 publiée le 03/12)
@@ -165,15 +168,15 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [ ] Amélioration immédiate + temps de recharge, rétrogradation (80 %) (D301)
 - [ ] Robots miniers → minerai dans l'Entrepôt (même hors connexion)
 - [ ] Vente à Sellr avec cargo et délai ; TX ; achats chez Coop Minière
-- [ ] Canal Radio : notifications et historique réels
+- [x] Canal Radio : notifications et historique réels — journal du moteur, même hors connexion (D610) ; reste le tchat et les filtres
 - [ ] Prologue (tutoriel) et Chapitre 1
 **Terminé quand** : un joueur peut jouer une semaine seul et progresser.
 
 ## Phase 4 — Véhicules, équipage, carte
-- [ ] Carte d'une planète (régions, Métropoles, Superviseurs, bords reliés, coordonnées progressives)
+- [ ] Carte d'une planète (régions, Métropoles, Superviseurs, bords reliés, coordonnées progressives) — repères de la maquette v4 : formes, couleurs, taille selon le zoom, piles, ligue (D612) ; nouvelle horde (D613) ; Essaim par planète (D614), tailles de la maquette (D616) ; dangers animés avec effets provisoires (D615) ; reste la balise de détresse et les hordes qui marchent
 - [ ] Véhicules à modules, Spatioport et emplacements de flottes, porte-vaisseaux
 - [ ] Déplacements en surface (vitesse du plus lent, arrêts, changement de cap)
-- [ ] Équipage : compétences, fatigue, repos ; cartographie et points d'intérêt
+- [~] Équipage : compétences, fatigue, repos ; cartographie et points d'intérêt — Graham (Navigation) et Charly (Cartographie des gisements) codés (D609) ; points d'intérêt repérés en route et récupérés en soute (D611) ; reste Okoro, Ilsa
 - [ ] Fenêtre unique de cargaison
 - [ ] Découpage éventuel en plusieurs projets Claude (voir ORGANISATION)
 
@@ -185,13 +188,13 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 
 ## Phase 6 — Conflit
 - [ ] Espionnage (drones, fréquences protégées)
-- [ ] Combat par échanges simultanés + rapport détaillé ; état 0 % et rapatriement ; réparation
+- [ ] Combat par échanges simultanés + rapport détaillé ; état 0 % et rapatriement ; réparation — premier combat codé (D603, D604, D606, D607, D608) : une flotte terrestre armée contre une ruche de l'Essaim, envoyée depuis la carte, replay de la maquette, réparation à la base ; le rapport détaillé salve par salve ; les vagues de l'Essaim contre la base, défendue par les tourelles du Périmètre ; reste les combats entre joueurs et aériens
   - Maquette des replays de combat prête et validée (05/12/2026) : maquettes/combat/combat_replay.html (6 écrans, décor du vrai lieu) — à utiliser ici
 - [ ] Défenses, missiles, couverture Support, météo
 - [ ] Protection débutant, grades, délais entre raids, raids coordonnés d’1 minute et sécurisation de la base (D35)
 - [ ] Attaques au sol : Caserne, unités au sol, plan de base et replay (D31, D32)
 - [ ] Interception des flottes en vol, détection par radars et ligue Support, soute perdue à 0 % (D40)
-- [ ] Superviseurs, contrebande, Avis de Recherche
+- [ ] Superviseurs, contrebande, Avis de Recherche — contrebande et Avis de Recherche codés (D601, D602) ; alerte du Superviseur décidée (D605), à coder avec les autres joueurs
 
 ## Phase 7 — Les trois planètes
 - [ ] Orbites et sauts interplanétaires, carte 3D du système — premier saut codé (D598) : Aliare et Celean, durée selon les orbites, carburant ; reste la carte 3D et les autres systèmes

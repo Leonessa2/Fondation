@@ -72,6 +72,9 @@
       : toutes,
   );
   const enseigne = $derived(ouvertes.find((e) => e.id === compagnie) ?? null);
+  // D626 : la Chambre de Commerce est à la Capitale (on y entre depuis la carte), plus dans les quartiers.
+  const enVille = $derived(toutes.filter((e) => e.id !== 'chambre'));
+  const ouvertesEnVille = $derived(ouvertes.filter((e) => e.id !== 'chambre'));
   // En jeu libre, la ville ne montre que ses quartiers, et chaque quartier a sa page (maquette v4, D577,
   // D586). Pendant la prise en main, la rue d'avant reste : l'IA y fait clignoter l'enseigne visée.
   const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
@@ -233,7 +236,7 @@
 </script>
 
 {#if enseigne === null && libre}
-  <Quartiers {vue} {ville} {quartier} {toutes} {ouvertes} {conseil} delai={delaiAchat} />
+  <Quartiers {vue} {ville} {quartier} toutes={enVille} ouvertes={ouvertesEnVille} {conseil} delai={delaiAchat} />
 {:else if enseigne === null}
   <div class="rue">
     <!-- L'image de la ville fait le décor de toute la page (D557). -->
@@ -276,7 +279,7 @@
 
     <div class="quartiers">
       {#each QUARTIERS as quartier (quartier.id)}
-        {@const boutiques = toutes.filter((e) => e.quartier === quartier.id)}
+        {@const boutiques = enVille.filter((e) => e.quartier === quartier.id)}
         {@const aide = conseil(quartier.id)}
         {#if boutiques.length > 0}
           <section class="quartier" style:--q={quartier.couleur}>

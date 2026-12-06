@@ -44,6 +44,12 @@
     flex-direction: column;
     gap: 16px;
   }
+  /* Entre 620 et 900 px, les flèches des circuits se resserrent : tout reste sur une ligne (D620). */
+  @container (max-width: 899.98px) {
+    .panneau > :global(*) {
+      --fleche: 52px;
+    }
+  }
   header {
     display: flex;
     align-items: center;

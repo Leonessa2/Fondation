@@ -26,25 +26,44 @@ pub fn avancer(etat: &mut EtatBase, maintenant: i64) {
 
 pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     etat.mettre_a_jour();
-    // On s'arrête à chaque arrivée de cargo : le paiement tombe à cet instant-là (D529).
+    if maintenant > etat.calcule_le {
+        crate::combat::prevoir_vague(d, etat, etat.calcule_le);
+        // L'équipage arrive à la fin de la prise en main (D609).
+        crate::equipage::accueillir(d, etat, etat.calcule_le);
+    }
+    // On s'arrête à chaque arrivée de cargo : le paiement tombe à cet instant-là (D529). Et à
+    // l'arrivée d'une vague de l'Essaim : ses dégâts comptent dès cet instant (D607).
     loop {
-        let prochaine = etat
+        let cargo = etat
             .commandes
             .iter()
             .filter(|c| !c.scripte)
             .map(|c| c.arrivee)
             .filter(|&arrivee| arrivee <= maintenant)
             .min();
-        match prochaine {
-            Some(arrivee) => {
-                avancer_sans_cargo(d, etat, arrivee);
-                etat.livrer(d, arrivee);
+        let vague = etat
+            .vague
+            .as_ref()
+            .map(|v| v.arrivee)
+            .filter(|&arrivee| arrivee <= maintenant);
+        match (cargo, vague) {
+            (Some(c), v) if v.is_none_or(|v| c <= v) => {
+                avancer_sans_cargo(d, etat, c);
+                etat.livrer(d, c);
             }
-            None => break,
+            (_, Some(v)) => {
+                avancer_sans_cargo(d, etat, v);
+                etat.arriver(d, v);
+                crate::combat::arrivee_vague(d, etat);
+            }
+            _ => break,
         }
     }
     avancer_sans_cargo(d, etat, maintenant);
     etat.arriver(d, maintenant);
+    // La forme de l'équipage est écrite à cette heure (D609).
+    crate::equipage::regler_tous(d, etat, maintenant);
+    crate::interet::expirer(etat, maintenant);
 }
 
 fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
@@ -281,6 +300,13 @@ mod tests {
     /// Compare trois façons de parcourir 30 jours : d'un coup, heure par heure, et par pas de
     /// 7 secondes pendant une heure puis d'un coup. Tolérance : un gramme.
     fn trente_jours(depart: &EtatBase) -> EtatBase {
+        // La production seule : pas de vague de l'Essaim pendant l'épreuve (D607).
+        let mut depart = depart.clone();
+        depart.vague = Some(crate::combat::Vague {
+            ruche: 0,
+            arrivee: i64::MAX,
+        });
+        let depart = &depart;
         let mut d_un_coup = depart.clone();
         avancer(&mut d_un_coup, 30 * JOUR);
 

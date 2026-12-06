@@ -2,25 +2,29 @@
   // La vue Planète (maquette Planete, D78 à D90, D541) : la carte de Teide, ses repères, les trois
   // niveaux de zoom, les coordonnées, les filtres et la légende. Les bords de la carte sont reliés.
   import { untrack } from 'svelte';
-  import { agir, apercuTrajet, heure, jeu, nomObjet } from '../../lib/base.svelte';
+  import { agir, apercuTrajet, heure, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import {
     coordonnees,
     COUCHES,
     coucheVisible,
     ecart,
     NIVEAUX,
+    RANG,
+    TAILLES,
+    TAILLE_FLOTTE,
+    TAILLE_HORDE,
     niveauDe,
     nomPoint,
     Z_MAX,
     type Couche,
     type Point,
   } from '../../lib/carte';
-  import { CHEMIN_RESUME, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
+  import { CHEMIN_CAPITALE, CHEMIN_RESUME, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
   import AUTRES from '../../lib/planetes-carte.json';
   import { destination, estA, flottesFormees, kilometres, nomFlotte, refusDepart, nomLieu, placeDe } from '../../lib/flottes';
-  import { nombre, pourcent, rebours, remplir } from '../../lib/format';
+  import { duree, nombre, pourcent, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
-  import { dessinObjet, SIGNES } from '../../lib/icones';
+  import { SIGNES } from '../../lib/icones';
   import { fondDe, MAREE_TEIDE, tuilesDe } from '../../lib/images-carte';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
@@ -29,11 +33,16 @@
   import { attente, lieuVise, montre, pret, repliqueSuivante, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import { api } from '../../lib/api';
+  import type { Danger } from '../../types/Danger';
+  import type { PointInteret } from '../../types/PointInteret';
+  import '../../lib/dangers-dessins.css';
   import type { Trajet } from '../../types/Trajet';
   import type { Voisin } from '../../types/Voisin';
   import type { VueBase } from '../../types/VueBase';
   import MarcheVille from './MarcheVille.svelte';
   import Ordres from './Ordres.svelte';
+  import Attaque from './Attaque.svelte';
+  import { combattants, repousse } from '../../lib/combat.svelte';
 
   // `sujet` : la possession choisie dans la colonne ; la carte se centre sur elle (D569).
   // `planete` : une autre planète que Teide se visite depuis la vue Espace (D570) : on la regarde,
@@ -50,7 +59,15 @@
   const refusTextes: Record<string, string> = textes.jeu.refus;
   const tf = textes.jeu.flotte;
   const missions: Record<string, { titre: string; texte: string }> = textes.jeu.missions;
-  const couches: Record<Couche, string> = t.couches;
+  const couchesTextes: Record<Couche, string> = t.couches;
+  /** Le nom d'une couche ; « Ta ligue · Trader » pour les bases de ta ligue (D700). */
+  const couches = $derived.by((): Record<Couche, string> => {
+    const ligue = vue.etat.ligue;
+    const nom = ligue ? (textes.jeu.ligues.liste as Record<string, { nom: string }>)[ligue]?.nom ?? ligue : '';
+    return { ...couchesTextes, ligue: remplir(couchesTextes.ligue, { nom }) };
+  });
+  /** Les couches de la légende : « Ta ligue » seulement si le joueur en a une. */
+  const couchesListees = $derived(COUCHES.filter((c) => c !== 'ligue' || vue.etat.ligue));
   const details: Record<Couche, string> = t.details;
   const carte = jeu.catalogue!.carte;
   /** Les bases des autres colons (D583), demandées une fois en jeu libre. */
@@ -67,7 +84,33 @@
   const guide = $derived(etape < TUTO.LIBRE);
 
   /** `acquis` : un gisement déjà prospecté (D555). */
-  type Lieu = { id: string; couche: Couche; nom: string; point: Point; texte: string; acquis?: boolean };
+  /** `interet` : le point d'intérêt (D611) que ce lieu montre. */
+  type Lieu = {
+    id: string;
+    couche: Couche;
+    nom: string;
+    point: Point;
+    texte: string;
+    acquis?: boolean;
+    interet?: PointInteret;
+    /** Où livrer la marchandise de la mission (vert, D701). */
+    livraison?: boolean;
+    /** Un danger de la carte (D615). */
+    danger?: Danger;
+  };
+  type TexteDanger = { nom: string; famille: string; effet: string };
+  const textesDangers: Record<string, TexteDanger> = t.dangers;
+  const texteDanger = (sorte: string): TexteDanger => textesDangers[sorte] ?? { nom: sorte, famille: '', effet: '' };
+  const sorteDanger = (sorte: string) => jeu.catalogue!.dangers.sorte.find((s) => s.id === sorte);
+  const sortesInteret: Record<string, string> = t.interets;
+  const nomInteret = (sorte: string) => sortesInteret[sorte] ?? sorte;
+  /** Ce qu'on récupère sur un point d'intérêt (D611) : « Ferraille 60 kg, Plaque 10 ». */
+  function contenuInteret(sorte: string): string {
+    const fiche = jeu.catalogue!.flottes.point_interet.find((s) => s.id === sorte);
+    return Object.entries(fiche?.contenu ?? {})
+      .map(([objet, q]) => `${nomObjet(objet)} ${quantiteCourte(objet, q ?? 0)}`)
+      .join(', ');
+  }
   const mission = $derived(visite ? null : (jeu.catalogue!.missions.mission.find((m) => m.id === vue.etat.mission) ?? null));
   // --- Les flottes (D544) ------------------------------------------------------------------------
   // Une flotte en saut ou en escale n'est sur aucune carte de surface (D598).
@@ -138,11 +181,35 @@
           acquis,
         };
       }),
-      ...voisins.map((v, i) => ({ id: `colon${i}`, couche: 'colon' as const, nom: v.nom, point: v.point, texte: details.colon })),
-      { id: 'base', couche: 'base', nom: jeu.nom, point: vue.base, texte: details.base },
+      // Les bases de ta ligue ont l'anneau de sa couleur ; on ne sait rien des autres (D700).
+      ...voisins.map((v, i) => {
+        const allie = v.allie && vue.etat.ligue !== undefined && vue.etat.ligue !== null;
+        return {
+          id: `colon${i}`,
+          couche: allie ? ('ligue' as const) : ('colon' as const),
+          nom: v.nom,
+          point: v.point,
+          texte: allie ? details.ligue : details.colon,
+        };
+      }),
+      ...vue.etat.points_interet.map((p) => ({
+        id: `interet${p.numero}`,
+        couche: 'interet' as const,
+        nom: nomInteret(p.sorte),
+        point: p.point,
+        texte: details.interet,
+        interet: p,
+      })),
+      // Sur la carte, ta base s'appelle simplement « Base » (Jonathan, D618).
+      { id: 'base', couche: 'base', nom: t.base_nom, point: vue.base, texte: details.base },
     ];
     if (vue.etat.horde !== null) {
       liste.push({ id: 'horde', couche: 'essaim', nom: t.horde, point: vue.etat.horde, texte: t.horde_texte });
+    }
+    // Les dangers de la carte (D615) : les mêmes pour tous les colons de Teide.
+    for (const g of vue.dangers ?? []) {
+      const td = texteDanger(g.sorte);
+      liste.push({ id: `danger-${g.id}`, couche: 'danger', nom: td.nom, point: g.point, texte: td.effet, danger: g });
     }
     if (mission !== null && !chargee) {
       liste.push({
@@ -151,6 +218,17 @@
         nom: missions[mission.id].titre,
         point: mission.retrait,
         texte: missions[mission.id].texte,
+      });
+    }
+    // La marchandise est en soute : la carte montre où la livrer (vert, D701). Pas pendant la prise en main.
+    if (mission !== null && chargee && !guide) {
+      liste.push({
+        id: 'livraison',
+        couche: 'mission',
+        nom: missions[mission.id].titre,
+        point: mission.livraison,
+        texte: missions[mission.id].texte,
+        livraison: true,
       });
     }
     return liste;
@@ -363,6 +441,15 @@
     return im.complete && im.naturalWidth > 0 ? im : null;
   }
 
+  /** Le sens de marche de la horde, en degrés (0 = vers le haut) : la horde du jeu ne bouge pas encore, elle
+   *  menace ta base ; sa pointe la vise (PROVISOIRE, Q-K47). */
+  const capHorde = $derived.by(() => {
+    if (!vue.etat.horde) return null;
+    const [dx, dy] = ecart(vue.etat.horde, vue.base);
+    if (Math.hypot(dx, dy) < 1) return null;
+    return Math.round((Math.atan2(dx, -dy) * 180) / Math.PI);
+  });
+
   /** L'endroit de l'écran où se dessine le point le plus proche du centre. */
   function ecran(point: Point): Point {
     const [dx, dy] = ecart(centre, point);
@@ -517,14 +604,134 @@
   });
 
   // --- Les repères et la fiche -------------------------------------------------------------------
-  const reperes = $derived(
-    lieux
-      .filter((l) => coucheVisible(l.couche))
-      // Les ruches de l'Essaim ne se voient qu'en K42 (D569), sauf quand l'IA les présente.
-      .filter((l) => !l.id.startsWith('essaim') || niveau === 2 || presente === 'essaim' || presente === 'nid')
-      .map((l) => ({ ...l, place: ecran(l.point) }))
-      .filter(({ place: [x, y] }) => x > -30 && y > -30 && x < largeur + 30 && y < hauteur + 30),
+  /** Un repère à l'écran : `vraie` est sa place, `place` celle où il se montre (D702) ; `pile` : ceux qu'il regroupe. */
+  // Les dessins des zones (329 Ko) ne se chargent que s'il y a un danger sur la carte (D615).
+  let dessins = $state<Record<string, { zone: string; picto: string }> | null>(null);
+  $effect(() => {
+    if (dessins === null && (vue.dangers ?? []).length > 0) {
+      void import('../../lib/dangers-dessins').then((m) => (dessins = m.DESSINS_DANGERS));
+    }
+  });
+  /** Chaque zone a ses propres noms de filtres et de dégradés : plusieurs peuvent être à l'écran. */
+  function propre(html: string, prefixe: string): string {
+    return html
+      .replace(/id="([^"]+)"/g, `id="${prefixe}$1"`)
+      .replace(/url\(#([^)]+)\)/g, `url(#${prefixe}$1)`)
+      .replace(/href="#([^"]+)"/g, `href="#${prefixe}$1"`);
+  }
+  const zonesHtml = $derived.by(() => {
+    const d = dessins;
+    if (d === null) return new Map<string, string>();
+    return new Map((vue.dangers ?? []).map((g) => [g.id, propre(d[g.sorte]?.zone ?? '', `dg${g.id.replace(/\W/g, '')}-`)]));
+  });
+  const zones = $derived(
+    (vue.dangers ?? [])
+      .map((g) => {
+        const [x, y] = ecran(g.point);
+        return { id: g.id, x, y, html: zonesHtml.get(g.id) ?? '' };
+      })
+      .filter(({ x, y }) => {
+        const marge = 170 * (echelle / 2);
+        return x > -marge && y > -marge && x < largeur + marge && y < hauteur + marge;
+      }),
   );
+  /** Si le système demande moins de mouvement, les animations SVG s'arrêtent aussi (D713). */
+  function immobile(noeud: HTMLElement) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      noeud.querySelectorAll('svg').forEach((svg) => svg.pauseAnimations());
+    }
+  }
+  /** « Tempête : +12 min » ou « Vers : +4 min, −15 % d'état » (D615). */
+  function effetsTraversee(g: { sorte: string; retard_s: number; degats_pct: number }): string {
+    const effets = [
+      g.retard_s > 0 ? remplir(t.danger_retard, { temps: duree(g.retard_s) }) : '',
+      g.degats_pct > 0 ? remplir(t.danger_degats, { pct: nombre(g.degats_pct) }) : '',
+    ].filter(Boolean);
+    return `${texteDanger(g.sorte).nom} : ${effets.join(', ')}`;
+  }
+  const pictoDe = (l: Lieu) => (l.danger ? (dessins?.[l.danger.sorte]?.picto ?? '') : '');
+
+  type Place = Lieu & { place: Point; vraie: Point; taille: number; pile: Lieu[] };
+  /** Ce qui garde sa place quand deux repères se touchent (D702) : ce que tu as choisi, ce que l'IA montre, la horde… */
+  function rangDe(l: Lieu): number {
+    if (l.id === choisi || l.id === vise) return 0;
+    if (l.id === 'horde') return 2;
+    return RANG[l.couche];
+  }
+  function tailleDe(l: Lieu): number {
+    const t = (l.id === 'horde' ? TAILLE_HORDE : TAILLES[l.couche])[niveau];
+    return t > 0 ? t : 22;
+  }
+  /** Montré à ce zoom : les caisses et points d'intérêt à partir de K4, les ruches en K42 (D569, D702). */
+  function montreA(l: Lieu): boolean {
+    if (l.id === choisi || l.id === vise || l.id === 'horde' || presente === l.couche || presente === l.id) return true;
+    if (l.couche === 'essaim' && (presente === 'essaim' || presente === 'nid')) return true;
+    return TAILLES[l.couche][niveau] > 0;
+  }
+  /** Les dangers qui cachent ce qu'ils couvrent : brouillard, fumées, nuage magnétique (D615). */
+  const caches = $derived(
+    (vue.dangers ?? []).flatMap((g) => {
+      const s = sorteDanger(g.sorte);
+      return s?.cache ? [{ point: g.point, rayon: s.rayon_u }] : [];
+    }),
+  );
+  function cache(l: Lieu): boolean {
+    if (l.couche === 'base' || l.couche === 'danger' || l.id === 'horde' || l.id === choisi) return false;
+    return caches.some((c) => Math.hypot(...ecart(c.point, l.point)) < c.rayon);
+  }
+  const reperes = $derived.by((): Place[] => {
+    const visibles = lieux
+      .filter((l) => coucheVisible(l.couche) && montreA(l) && !cache(l))
+      .map((l) => ({ ...l, place: ecran(l.point), taille: tailleDe(l) }))
+      .filter(({ place: [x, y] }) => x > -30 && y > -30 && x < largeur + 30 && y < hauteur + 30)
+      .sort((a, b) => rangDe(a) - rangDe(b));
+    // Les flottes gardent leur place : on range les repères autour (D702).
+    const rayonFlotte = TAILLE_FLOTTE[niveau] / 2;
+    const pris = flottes.map((f) => ({ c: ecran(placeDe(f.flotte, instant)), r: rayonFlotte }));
+    const libre = (c: Point, r: number) => pris.every((o) => Math.hypot(c[0] - o.c[0], c[1] - o.c[1]) >= r + o.r + 3);
+    const ranges: Place[] = [];
+    const absorbes = new Set<string>();
+    for (const l of visibles) {
+      if (absorbes.has(l.id)) continue;
+      // Trois repères ou plus au même point : une pile avec le nombre (D702).
+      const memes =
+        rangDe(l) === 0 ? [] : visibles.filter((o) => o !== l && !absorbes.has(o.id) && rangDe(o) > 0 && Math.hypot(o.place[0] - l.place[0], o.place[1] - l.place[1]) < 4);
+      const pile = memes.length >= 2 ? [l, ...memes] : [];
+      for (const o of memes) if (pile.length > 0) absorbes.add(o.id);
+      const r = l.taille / 2 + 2;
+      let place = l.place;
+      if (!libre(place, r)) {
+        let trouve: Point | null = null;
+        for (let k = 1; k <= 3 && trouve === null; k++) {
+          for (let a = 0; a < 8 && trouve === null; a++) {
+            const angle = -Math.PI / 4 + (a * Math.PI) / 4;
+            const ecartPx = k * (r + rayonFlotte + 4);
+            const essai: Point = [l.place[0] + Math.cos(angle) * ecartPx, l.place[1] + Math.sin(angle) * ecartPx];
+            if (libre(essai, r)) trouve = essai;
+          }
+        }
+        place = trouve ?? place;
+      }
+      pris.push({ c: place, r });
+      ranges.push({ ...l, place, vraie: l.place, pile });
+    }
+    return ranges;
+  });
+  /** La pile dont la liste est ouverte (D702). */
+  let pileOuverte = $state<string | null>(null);
+  // Un lieu ouvert depuis une autre page (la ruche d'une vague, D607) : la carte le montre avec la base.
+  $effect(() => {
+    if (ui.ouvrirLieu === null || largeur === 0) return;
+    const lieu = lieux.find((l) => l.id === ui.ouvrirLieu);
+    untrack(() => {
+      ui.ouvrirLieu = null;
+      if (lieu) {
+        cadrer([vue.base, lieu.point]);
+        // Après la remise à zéro du changement de page (Jeu.svelte), qui passe dans le même tour.
+        setTimeout(() => (ui.lieuCarte = lieu.id), 0);
+      }
+    });
+  });
   /** Le lieu que l'IA demande de cliquer. */
   const vise = $derived.by(() => {
     if (etape === TUTO.DECOUVRIR_CARTE) return presente === 'mission' ? 'mission' : null;
@@ -585,6 +792,12 @@
     const [x, y] = fiche.point;
     if (await agir({ type: 'deplacer', flotte: menee.numero, x, y })) ui.lieuCarte = null;
   }
+  /** La ruche de la fiche ouverte, et l'ordre d'aller l'attaquer (D606). */
+  const ruche = $derived(fiche?.couche === 'essaim' && fiche.id.startsWith('essaim') ? Number(fiche.id.slice(6)) : null);
+  async function allerAttaquer() {
+    if (ruche === null || menee === null) return;
+    if (await agir({ type: 'aller_attaquer', flotte: menee.numero, ruche })) ui.lieuCarte = null;
+  }
   /** Ce que la Raffinerie tire d'une roche, sans les déchets (D555). */
   function donne(roche: string): string {
     const sorties = jeu.catalogue!.roches.roche.find((r) => r.id === roche)?.sortie ?? [];
@@ -625,7 +838,56 @@
     onpointerleave={() => (curseur = null)}
   ></canvas>
 
+  <!-- Les zones de danger, animées, toujours sous les repères (D702, D704 à D722) ; le dessin de la maquette, à
+       2 px par unité, suit le zoom. -->
+  {#if dessins && coucheVisible('danger')}
+    <div class="zones" aria-hidden="true">
+      {#each zones as z (z.id)}
+        <div class="zone" style:transform="translate({z.x}px, {z.y}px) scale({echelle / 2})" use:immobile>{@html z.html}</div>
+      {/each}
+    </div>
+  {/if}
+
+  <!-- Un repère déplacé : un fil et un point marquent sa vraie place (D702). -->
+  <svg class="fils" aria-hidden="true">
+    {#each reperes.filter((l) => l.place !== l.vraie) as l (l.id)}
+      <line x1={l.vraie[0]} y1={l.vraie[1]} x2={l.place[0]} y2={l.place[1]} />
+      <circle cx={l.vraie[0]} cy={l.vraie[1]} r="2.5" />
+    {/each}
+  </svg>
+
   {#each reperes as l (l.id)}
+    {#if l.pile.length > 0}
+      <button
+        class="repere pile"
+        class:ouverte={pileOuverte === l.id}
+        style:transform="translate({l.place[0]}px, {l.place[1]}px) translate(-50%, -50%)"
+        aria-label={remplir(t.pile, { n: l.pile.length })}
+        aria-expanded={pileOuverte === l.id}
+        title={l.pile.map((p) => p.nom).join(' · ')}
+        onclick={() => (pileOuverte = pileOuverte === l.id ? null : l.id)}
+      >
+        <Repere couche={l.couche} {niveau} acquis={l.acquis} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} />
+        <span class="nombre">{l.pile.length}</span>
+      </button>
+      {#if pileOuverte === l.id}
+        <ul class="liste-pile" style:transform="translate({l.place[0] + l.taille / 2 + 10}px, {l.place[1] - 14}px)">
+          {#each l.pile as p (p.id)}
+            <li>
+              <button
+                onclick={() => {
+                  pileOuverte = null;
+                  choisir(p);
+                }}
+              >
+                <span class="mini"><Repere couche={p.couche} petit acquis={p.acquis} livraison={p.livraison} ligue={vue.etat.ligue ?? null} {planete} /></span>
+                {p.nom}
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    {:else}
     <button
       class="repere"
       class:clignote={l.id === vise && l.id !== choisi}
@@ -637,25 +899,27 @@
       title={l.nom}
       onclick={() => choisir(l)}
     >
-      <Repere couche={l.couche} horde={l.id === 'horde'} acquis={l.acquis} />
-      {#if l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission'].includes(l.couche)}<span class="nom">{l.nom}</span>{/if}
+      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} acquis={l.acquis} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} picto={pictoDe(l)} />
+      {#if l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)}<span class="nom">{l.nom}</span>{/if}
     </button>
+    {/if}
   {/each}
 
   {#each flottes as f (f.numero)}
     {@const place = ecran(placeDe(f.flotte, instant))}
-    {@const dessin = dessinObjet(f.flotte.vaisseaux[0].modele, 'vaisseau')}
-    <!-- Arrivée, elle se range à côté du lieu pour qu'on puisse encore cliquer dessus. -->
+    <!-- Elle garde sa place ; le lieu où elle est arrêtée glisse de côté (D702). -->
     <button
       class="vehicule"
       class:menee={f.numero === menee?.numero}
-      class:garee={lieux.some((l) => estA(f.flotte, l.point))}
+      style:width="{TAILLE_FLOTTE[niveau]}px"
+      style:height="{TAILLE_FLOTTE[niveau]}px"
       style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
       aria-label={nomFlotte(vue, f.numero)}
       title={nomFlotte(vue, f.numero)}
       onclick={() => (ui.flotte = f.numero)}
     >
-      <Icone trace={dessin.trace} couleur="#e8f3ff" taille={26} />
+      <!-- « F1 » pour la flotte 1 plutôt qu'une image (Jonathan, D617). -->
+      <span class="numero" style:font-size="{Math.round(TAILLE_FLOTTE[niveau] * 0.42)}px">F{f.numero + 1}</span>
     </button>
   {/each}
 
@@ -697,7 +961,7 @@
     {#if filtres}
       {#if !guide}
         <div class="couches">
-          {#each COUCHES as couche (couche)}
+          {#each couchesListees as couche (couche)}
             <button
               class:actif={coucheVisible(couche)}
               aria-pressed={coucheVisible(couche)}
@@ -712,9 +976,9 @@
       {#if legende}
         <div class="legende">
           <p class="lab">{t.legende}</p>
-          {#each COUCHES.filter(coucheVisible) as couche (couche)}
+          {#each couchesListees.filter(coucheVisible) as couche (couche)}
             <p class="ligne" class:neuf={guide && (presente === couche || coucheDe(presente) === couche)}>
-              <span class="signe"><Repere {couche} petit /></span>
+              <span class="signe"><Repere {couche} petit ligue={vue.etat.ligue ?? null} {planete} /></span>
               {couches[couche]}
             </p>
           {/each}
@@ -746,6 +1010,38 @@
             <dd>{nombre(mission.prime_tx)} TX</dd>
           </div>
         {/if}
+        {#if fiche.couche === 'colon' || fiche.couche === 'ligue'}
+          <div>
+            <dt>{t.ligue}</dt>
+            <dd>{fiche.couche === 'ligue' ? couches.ligue.split(' · ').pop() : t.ligue_inconnue}</dd>
+          </div>
+        {/if}
+        {#if fiche.interet}
+          {@const p = fiche.interet}
+          <div>
+            <dt>{t.repere_par}</dt>
+            <dd>{nomObjet(p.equipier)}</dd>
+          </div>
+          <div>
+            <dt>{t.contenu_estime}</dt>
+            <dd>{contenuInteret(p.sorte)}</dd>
+          </div>
+          <div>
+            <dt>{t.expire}</dt>
+            <dd class="alerte">{rebours(p.expire - instant)}</dd>
+          </div>
+        {/if}
+        {#if fiche.danger}
+          {@const g = fiche.danger}
+          <div>
+            <dt>{t.famille}</dt>
+            <dd>{texteDanger(g.sorte).famille}</dd>
+          </div>
+          <div>
+            <dt>{t.se_dissipe}</dt>
+            <dd class="alerte">{rebours(g.fin - instant)}</dd>
+          </div>
+        {/if}
         {#if fiche.couche === 'gisement'}
           <div>
             <dt>{t.donne}</dt>
@@ -761,6 +1057,12 @@
             <dt>{tf.trajet}</dt>
             <dd>{remplir(tf.trajet_valeur, { km: nombre(kilometres(apercu)), temps: temps(apercu.arrivee - apercu.depart) })}</dd>
           </div>
+          {#each apercu.dangers ?? [] as g (g.sorte)}
+            <div class="trajet">
+              <dt>{t.traverse}</dt>
+              <dd class="alerte">{effetsTraversee(g)}</dd>
+            </div>
+          {/each}
         {/if}
       </dl>
       {#if !ui.etroit || apercu === null}<p>{fiche.texte}</p>{/if}
@@ -770,10 +1072,31 @@
       {#if menee && ici}
         {#if !guide}<p class="aide">{remplir(tf.ici, { nom: nomFlotte(vue, menee.numero) })}</p>{/if}
         <Ordres {vue} numero={menee.numero} />
+        {#if ruche !== null && !guide}<Attaque {vue} numero={menee.numero} />{/if}
       {:else if menee && apercu}
-        <button class="btn plein" class:clignote={fiche.id === vise} disabled={jeu.occupe} onclick={envoyer}>
+        <!-- Sur une ruche, « Envoyer » n'est qu'un bouton secondaire (D597). -->
+        <button
+          class="btn"
+          class:plein={ruche === null || guide}
+          class:ghost={ruche !== null && !guide}
+          class:clignote={fiche.id === vise}
+          disabled={jeu.occupe}
+          onclick={envoyer}
+        >
           {remplir(tf.envoyer, { nom: nomFlotte(vue, menee.numero) })}
         </button>
+        {#if ruche !== null && !guide}
+          {@const reste = repousse(vue, ruche)}
+          {#if reste !== null}
+            <span class="flotte">{remplir(textes.jeu.combat.detruite_ici, { duree: duree(reste) })}</span>
+          {:else if combattants(menee.flotte) === 0}
+            <span class="flotte">{textes.jeu.combat.sans_arme}</span>
+          {:else}
+            <button class="btn plein rouge" disabled={jeu.occupe} onclick={allerAttaquer}>
+              {remplir(textes.jeu.combat.aller_attaquer, { nom: nomFlotte(vue, menee.numero) })}
+            </button>
+          {/if}
+        {/if}
       {:else if menee && demande}
         {@const refus = refusDepart(menee.flotte)}
         <span class="flotte">{refus ? refusTextes[refus] : tf.inaccessible}</span>
@@ -784,6 +1107,9 @@
         <!-- Pendant la prise en main, les portes s'ouvrent quand l'IA y envoie le joueur. -->
       {:else if fiche.couche === 'base'}
         <Lien vers={CHEMIN_RESUME} classe="btn">{t.entrer}</Lien>
+      {:else if fiche.couche === 'capitale' && libreCarte}
+        <!-- D626, D628 : la Capitale s'ouvre ; la Chambre de Commerce (les ligues) y est. -->
+        <Lien vers={CHEMIN_CAPITALE} classe="btn">{t.entrer}</Lien>
       {:else if fiche.couche === 'metropole'}
         <Lien vers={cheminVille(fiche.id)} classe={fiche.id === vise ? 'btn plein clignote' : 'btn'}>{t.entrer}</Lien>
       {:else if menee === null}
@@ -915,10 +1241,112 @@
     border: 0;
     cursor: pointer;
   }
-  .repere:hover,
-  .repere.choisi {
+  .repere:hover {
     z-index: 2;
-    filter: brightness(1.35) drop-shadow(0 0 6px rgba(255, 255, 255, 0.7));
+    filter: brightness(1.25);
+  }
+  /* Choisi : le symbole grandit un peu, liseré et halo cyan (D595) ; le liseré d'un danger reste rouge (D707). */
+  .repere.choisi {
+    z-index: 3;
+  }
+  .repere.choisi :global(.signe) {
+    transform: scale(1.15);
+  }
+  .repere.choisi::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border: 2px solid #43d1ff;
+    border-radius: 50%;
+    box-shadow: 0 0 10px rgba(67, 209, 255, 0.55);
+    pointer-events: none;
+  }
+  /* La horde choisie : son liseré reste rouge, un halo cyan l'entoure (D707). */
+  .repere.horde.choisi::after {
+    inset: -5px;
+    border-width: 1.5px;
+    box-shadow:
+      0 0 12px rgba(67, 209, 255, 0.7),
+      inset 0 0 6px rgba(67, 209, 255, 0.35);
+  }
+  .zones {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .zone {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 262px;
+    height: 150px;
+    margin: -75px 0 0 -131px;
+    transform-origin: 131px 75px;
+  }
+  .fils {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .fils line {
+    stroke: rgba(232, 243, 255, 0.55);
+    stroke-width: 1;
+  }
+  .fils circle {
+    fill: #e8f3ff;
+  }
+  /* Trois repères ou plus au même point (D702). */
+  .pile .nombre {
+    position: absolute;
+    right: -4px;
+    top: -4px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: #02060e;
+    border: 1px solid #e8f3ff;
+    color: #e8f3ff;
+    font: 600 11px/15px var(--mono);
+    text-align: center;
+  }
+  .liste-pile {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    min-width: 180px;
+    padding: 4px;
+    background: rgba(4, 10, 22, 0.96);
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+  }
+  .liste-pile button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 8px;
+    background: none;
+    border: 0;
+    color: #e8f3ff;
+    font: 13px var(--texte, inherit);
+    text-align: left;
+    cursor: pointer;
+  }
+  .liste-pile button:hover {
+    background: rgba(67, 209, 255, 0.12);
+  }
+  .liste-pile .mini {
+    display: grid;
+    place-items: center;
+    width: 20px;
   }
   .repere.neuf :global(svg) {
     animation: surgir 0.7s ease-out;
@@ -1142,6 +1570,10 @@
   .fiche dd {
     margin: 0;
   }
+  /* Le temps qui reste avant qu'un point d'intérêt disparaisse (D611). */
+  .fiche dd.alerte {
+    color: #ffb547;
+  }
   .fiche p {
     color: #c9dbef;
     line-height: 1.5;
@@ -1189,6 +1621,11 @@
     font: 600 13px var(--titre);
     letter-spacing: 1px;
   }
+  /* « Attaquer la ruche » (D606), comme sur la page de la flotte. */
+  .fiche .rouge {
+    background: #c42a3a;
+    border-color: #ff5263;
+  }
   .ordre.menee {
     border-color: #43d1ff;
   }
@@ -1227,23 +1664,19 @@
     background: rgba(6, 40, 66, 0.94);
     cursor: pointer;
   }
-  .vehicule.garee {
-    margin: -34px 0 0 -34px;
+  .vehicule {
+    overflow: hidden;
+    box-shadow: 0 0 0 2px rgba(2, 6, 14, 0.7);
+  }
+  .vehicule .numero {
+    font-family: Rajdhani, sans-serif;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    color: #e8f3ff;
   }
   .repere.horde {
     z-index: 1;
-  }
-  .repere.horde::before {
-    content: '';
-    position: absolute;
-    width: 60px;
-    height: 60px;
-    border: 2px solid #ff4d5e;
-    border-radius: 50%;
-    background: rgba(255, 77, 94, 0.2);
-  }
-  .repere.horde :global(svg) {
-    position: relative;
   }
 
   .etroit .outils {

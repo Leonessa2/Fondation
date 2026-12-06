@@ -40,13 +40,18 @@ export type Lieu =
   /** Un emplacement de flotte (D544) ; le premier porte le numéro 0 et l'adresse /flotte/1. Sans
    *  véhicule : le résumé de la flotte ; avec : la vue Composant de ce véhicule (D547). */
   | { vue: 'flotte'; numero: number; vehicule: number | null }
+  /** La Capitale (D77, D628) : ses institutions, ou un service ouvert (la Chambre de Commerce, D626). */
+  | { vue: 'capitale'; service: string | null }
   /** Le dossier militaire du joueur, avec le classement des colons (D84, D540). */
   | { vue: 'dossier' }
   /** Le wiki technique de l'administration (D549). */
-  | { vue: 'wiki' };
+  | { vue: 'wiki' }
+  /** Le rapport d'un combat, désigné par son heure (D608). */
+  | { vue: 'rapport'; instant: number };
 
 export const CHEMIN_RESUME = '/';
 export const CHEMIN_METROPOLE = '/metropole';
+export const CHEMIN_CAPITALE = '/capitale';
 export const CHEMIN_PLANETE = '/planete';
 export const CHEMIN_ESPACE = '/espace';
 
@@ -110,6 +115,11 @@ function sujetEcrit(reste: string): Sujet | null {
 export const CHEMIN_DOSSIER = '/dossier';
 export const CHEMIN_WIKI = '/wiki';
 
+/** Le rapport d'un combat (D608). */
+export function cheminRapport(instant: number): string {
+  return `/rapport/${instant}`;
+}
+
 export function cheminBatiment(batiment: IdBatiment | null): string {
   return batiment === null ? CHEMIN_RESUME : `/b/${batiment}`;
 }
@@ -136,7 +146,6 @@ const ANCIENNES: Record<string, Lieu> = {
   '/production': { vue: 'composant', batiment: 'foreuse' },
   '/entrepot': { vue: 'composant', batiment: 'entrepot' },
   '/classement': { vue: 'dossier' },
-  '/capitale': { vue: 'dossier' },
 };
 
 /** Le lieu qui correspond à une adresse (aucun si ce n'est pas une adresse du jeu). */
@@ -144,6 +153,8 @@ export function lieuDe(chemin: string): Lieu | null {
   if (chemin === CHEMIN_RESUME) return { vue: 'composant', batiment: null };
   if (chemin === CHEMIN_DOSSIER) return { vue: 'dossier' };
   if (chemin === CHEMIN_WIKI) return { vue: 'wiki' };
+  const rapport = /^\/rapport\/([0-9]{1,15})$/.exec(chemin);
+  if (rapport) return { vue: 'rapport', instant: Number(rapport[1]) };
   const surface = /^\/surface\/([a-z]+)$/.exec(chemin);
   if (surface) {
     if (surface[1] === 'teide') return { vue: 'planete', sujet: SUJET_BASE };
@@ -155,6 +166,9 @@ export function lieuDe(chemin: string): Lieu | null {
       return sujet ? { vue, sujet } : null;
     }
   }
+  if (chemin === CHEMIN_CAPITALE) return { vue: 'capitale', service: null };
+  const service = /^\/capitale\/([a-z_]+)$/.exec(chemin);
+  if (service) return { vue: 'capitale', service: service[1] };
   if (chemin === CHEMIN_METROPOLE) return { vue: 'metropole', ville: null, compagnie: null };
   if (chemin.startsWith(`${CHEMIN_METROPOLE}/`)) {
     const morceaux = chemin.slice(CHEMIN_METROPOLE.length + 1).split('/');

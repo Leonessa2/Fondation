@@ -20,6 +20,10 @@ const CSP: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; sty
                    img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; \
                    base-uri 'self'; form-action 'self'; object-src 'none'";
 
+/// Le replay de combat (D603) s'affiche dans un cadre du jeu : même règle, mais le cadre est permis
+/// depuis notre propre site.
+const CSP_CADRE: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';                    img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'self';                    base-uri 'self'; form-action 'self'; object-src 'none'";
+
 /// Ajoute les en-têtes de sécurité et de cache à chaque réponse.
 pub async fn en_tetes(State(etat): State<Etat>, requete: Request, suite: Next) -> Response {
     let chemin = requete.uri().path().to_owned();
@@ -44,9 +48,16 @@ pub async fn en_tetes(State(etat): State<Etat>, requete: Request, suite: Next) -
         en_tetes.insert(nom, HeaderValue::from_static(valeur));
     };
     poser(header::CACHE_CONTROL, cache);
-    poser(header::CONTENT_SECURITY_POLICY, CSP);
+    let cadre = chemin.starts_with("/combat/");
+    poser(
+        header::CONTENT_SECURITY_POLICY,
+        if cadre { CSP_CADRE } else { CSP },
+    );
     poser(header::X_CONTENT_TYPE_OPTIONS, "nosniff");
-    poser(header::X_FRAME_OPTIONS, "DENY");
+    poser(
+        header::X_FRAME_OPTIONS,
+        if cadre { "SAMEORIGIN" } else { "DENY" },
+    );
     // Les liens reçus par mail contiennent un jeton : ne jamais le laisser fuir vers un autre site.
     poser(header::REFERRER_POLICY, "no-referrer");
     poser(

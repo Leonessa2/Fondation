@@ -24,6 +24,7 @@ const MISSIONS_TOML: &str = include_str!("../../../donnees/missions.toml");
 const FLOTTES_TOML: &str = include_str!("../../../donnees/flottes.toml");
 const ROCHES_TOML: &str = include_str!("../../../donnees/roches.toml");
 const LIGUES_TOML: &str = include_str!("../../../donnees/ligues.toml");
+const DANGERS_TOML: &str = include_str!("../../../donnees/dangers.toml");
 
 // ---------------------------------------------------------------------------------------
 // Bâtiments
@@ -415,6 +416,10 @@ pub struct ReglesPerimetre {
     pub places_tous_les: u32,
     /// Consommation d'une tourelle, par génération (0 = d'origine).
     pub tourelle_mw: Vec<f64>,
+    /// Consommation du bouclier dôme allumé (D627).
+    pub bouclier_mw: f64,
+    /// Part des dégâts d'une vague que la base prend encore, bouclier allumé (D627).
+    pub bouclier_degats: f64,
 }
 
 impl ReglesPerimetre {
@@ -850,6 +855,87 @@ pub struct FichierFlottes {
     #[serde(rename = "apport")]
     pub apports: Vec<Apport>,
     pub saut: ReglesSaut,
+    pub combat: ReglesCombat,
+    pub equipage: crate::equipage::ReglesEquipage,
+    #[serde(rename = "equipier")]
+    pub equipiers: Vec<crate::equipage::FicheEquipier>,
+    pub interet: crate::interet::ReglesInteret,
+    #[serde(rename = "point_interet")]
+    pub sortes_interet: Vec<crate::interet::SorteInteret>,
+}
+
+/// Le combat contre l'Essaim (D603). PROVISOIRE (Q-K43) : tous les chiffres.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesCombat {
+    pub salves_max: usize,
+    /// Chance qu'un tir touche.
+    pub precision: f64,
+    pub facteur_degats: f64,
+    /// La puissance de feu d'un véhicule (tourelles) donne sa force au combat.
+    pub puissance_par_point: f64,
+    /// Blindage du véhicule et de ses équipements : part des dégâts arrêtée = b / (b + moitie).
+    pub blindage_moitie: f64,
+    pub blindage_max: f64,
+    /// Les ruches ont 1 à `niveaux` niveaux.
+    pub niveaux: usize,
+    /// Tant que plus de `gardes_max` gardes tiennent, la ruche est `ruche_gardee` fois moins visée.
+    pub gardes: Vec<String>,
+    pub gardes_max: usize,
+    pub ruche_gardee: f64,
+    /// Une ruche détruite repousse au bout de ce temps.
+    #[ts(type = "number")]
+    pub repousse_s: i64,
+    /// Réparer un véhicule à la base : TX par point de dégâts.
+    pub reparation_tx_par_point: f64,
+    /// Les vagues de l'Essaim contre la base (D607).
+    pub defense: ReglesDefense,
+    #[serde(rename = "essaim")]
+    pub essaim: Vec<GenreEssaim>,
+    /// Ce qu'un genre fait à un autre (1 par défaut).
+    pub multiplicateurs: BTreeMap<String, BTreeMap<String, f64>>,
+}
+
+impl ReglesCombat {
+    pub fn multiplicateur(&self, de: &str, vers: &str) -> f64 {
+        self.multiplicateurs
+            .get(de)
+            .and_then(|m| m.get(vers))
+            .copied()
+            .unwrap_or(1.0)
+    }
+}
+
+/// Les vagues de l'Essaim contre la base (D607). PROVISOIRE (Q-K44).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesDefense {
+    /// Une vague tous les `periode_s`.
+    #[ts(type = "number")]
+    pub periode_s: i64,
+    /// Le Superviseur la repère tant de secondes avant qu'elle arrive.
+    #[ts(type = "number")]
+    pub annonce_s: i64,
+    /// La part de la horde de la ruche qui part en vague (arrondi au-dessus).
+    pub part_horde: f64,
+    pub blindage_tourelle: f64,
+    pub blindage_base: f64,
+    /// La base à bout au combat : ses dégâts généraux montent de tant de %.
+    pub degats_max_pct: f64,
+}
+
+/// Un genre de l'Essaim : combien par ruche (plus par niveau), sa puissance, son blindage.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct GenreEssaim {
+    pub genre: String,
+    pub nombre: usize,
+    pub par_niveau: usize,
+    pub puissance: f64,
+    pub blindage: f64,
 }
 
 /// Le saut vers une autre planète (BIBLE §3.3, D55, D598).
@@ -1028,6 +1114,7 @@ pub struct Donnees {
     pub flottes: FichierFlottes,
     pub roches: FichierRoches,
     pub ligues: FichierLigues,
+    pub dangers: crate::dangers::FichierDangers,
 }
 
 /// Les ligues (D24, D584, `donnees/ligues.toml`).
@@ -1037,6 +1124,8 @@ pub struct Donnees {
 pub struct FichierLigues {
     /// On ne change de ligue qu'une fois tous ces jours.
     pub changement_jours: u32,
+    /// On ne choisit sa ligue qu'avec le Commandement à ce niveau, à la moitié du jeu (D614).
+    pub niveau_commandement: u32,
     #[serde(rename = "ligue")]
     pub ligues: Vec<FicheLigue>,
 }
@@ -1268,6 +1357,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         flottes: toml::from_str(FLOTTES_TOML)?,
         roches: toml::from_str(ROCHES_TOML)?,
         ligues: toml::from_str(LIGUES_TOML)?,
+        dangers: toml::from_str(DANGERS_TOML)?,
     })
 }
 
@@ -1373,6 +1463,9 @@ mod tests {
             cites.extend(v.trouve_contenu.values().flat_map(|c| c.keys().cloned()));
         }
         cites.push("tourelle_0".to_string());
+        for s in &d.flottes.sortes_interet {
+            cites.extend(s.contenu.keys().cloned());
+        }
         for piece in Piece::TOUTES {
             for g in 0..d.centrale.generations.len() as u8 {
                 cites.push(objet_equipement(piece, g));

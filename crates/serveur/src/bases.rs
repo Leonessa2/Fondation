@@ -110,6 +110,8 @@ pub struct Classement {
 pub struct Voisin {
     pub nom: String,
     pub point: [f64; 2],
+    /// Vrai si elle est de la ligue du joueur ; on ne sait rien de la ligue des autres (D700).
+    pub allie: bool,
 }
 
 #[derive(Serialize, TS)]
@@ -430,8 +432,8 @@ pub async fn classement(
 /// `GET /api/voisins` — les autres bases de la planète du joueur, à leur emplacement (D583). Celles
 /// de l'ancien point commun ne sont pas montrées : elles seraient toutes l'une sur l'autre.
 pub async fn voisins(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<Voisins>> {
-    let lignes: Vec<(String, i64)> = sqlx::query_as(
-        "select b.nom, coalesce((b.etat->>'emplacement')::bigint, 0) from bases b          where b.compte_id <> $1            and b.planete = coalesce((select planete from bases where compte_id = $1), 'teide')          order by b.cree_le",
+    let lignes: Vec<(String, i64, bool)> = sqlx::query_as(
+        "select b.nom, coalesce((b.etat->>'emplacement')::bigint, 0),          coalesce(b.etat->>'ligue' = (select etat->>'ligue' from bases where compte_id = $1), false)          from bases b          where b.compte_id <> $1            and b.planete = coalesce((select planete from bases where compte_id = $1), 'teide')          order by b.cree_le",
     )
     .bind(connecte.compte_id)
     .fetch_all(&etat.base)
@@ -439,11 +441,12 @@ pub async fn voisins(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
     let d = moteur::donnees::donnees();
     let voisins = lignes
         .into_iter()
-        .filter_map(|(nom, lieu)| {
+        .filter_map(|(nom, lieu, allie)| {
             let e = d.emplacement(u32::try_from(lieu).ok()?)?;
             Some(Voisin {
                 nom,
                 point: e.point,
+                allie,
             })
         })
         .collect();

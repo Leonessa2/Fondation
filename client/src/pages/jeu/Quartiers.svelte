@@ -64,7 +64,8 @@
   }
 </script>
 
-<div class="ville" style:--q={ici?.couleur ?? '#43d1ff'}>
+<!-- Dans un quartier, le visiophone n’est pas posé sur la page : pas de place à lui garder (D629). -->
+<div class="ville" style:--q={ici?.couleur ?? '#43d1ff'} style:--droite={ici ? '28px' : null}>
   <img class="decor" src={ici?.image ?? IMAGES.metropole} alt="" />
   <div class="voile" class:fort={ici !== null}></div>
 
@@ -186,7 +187,10 @@
     flex-direction: column;
     gap: 18px;
     /* La colonne des vues passe sur le décor ; le visiophone est posé à droite (D561). */
-    padding: 22px calc(var(--place-visio, 286px) + 20px) 22px 80px;
+    --haut: 22px;
+    --droite: calc(var(--place-visio, 286px) + 20px);
+    --gauche: 80px;
+    padding: var(--haut) var(--droite) 22px var(--gauche);
     color: #e8f3ff;
   }
   .decor,
@@ -284,12 +288,31 @@
   }
 
   /* --- Fil des quartiers ------------------------------------------------------------------ */
+  /* D628 : le fil des quartiers reste en haut quand la page défile, comme la barre des bâtiments
+     (D623) : on repart vers la ville ou un autre quartier sans remonter. */
   .quartiers-fil {
+    position: sticky;
+    top: 0;
+    z-index: 6;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 6px;
+    /* Sur toute la largeur de la page, bord à bord, malgré les marges de la ville. */
+    margin: calc(-1 * var(--haut)) calc(-1 * var(--droite)) 0 calc(-1 * var(--gauche));
+    padding: 8px var(--droite) 0 var(--gauche);
     border-bottom: 1px solid rgba(120, 190, 255, 0.14);
+    background: rgba(2, 6, 14, 0.97);
+  }
+  .quartiers-fil::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: 40px;
+    background: linear-gradient(rgba(2, 6, 14, 0.85), transparent);
+    pointer-events: none;
   }
   .quartiers-fil :global(.vers-ville) {
     display: inline-flex;
@@ -528,7 +551,10 @@
     }
   }
   :global(.etroit) .ville {
-    padding: 14px 12px 20px;
+    --haut: 14px;
+    --droite: 12px;
+    --gauche: 12px;
+    padding: var(--haut) var(--droite) 20px var(--gauche);
   }
   :global(.etroit) .tete {
     min-height: 0;

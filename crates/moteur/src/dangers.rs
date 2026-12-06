@@ -1,0 +1,326 @@
+//! Les dangers de la carte (D615) : tempêtes, incendies, séismes… Ils naissent et s'éteignent tout seuls,
+//! tirés au sort période par période : les mêmes pour tous les colons d'une planète, sans rien garder dans
+//! l'état d'une base. Un trajet les prend en compte au départ : il contourne ceux qu'on ne franchit pas,
+//! ralentit dans les autres, et ses véhicules prennent des dégâts dans certains.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::donnees::{Donnees, Point};
+use crate::flottes::tirage;
+use crate::trajets::{self, Chemin};
+
+/// PROVISOIRE (Q-K40) : tous les chiffres.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesDangers {
+    #[ts(type = "number")]
+    pub periode_s: i64,
+    pub places: u32,
+    pub chance_pct: f64,
+    pub degats_max_pct: f64,
+}
+
+/// Une sorte de danger et ses effets.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct SorteDanger {
+    pub id: String,
+    /// ciel, feu, eau, sol.
+    pub famille: String,
+    pub rayon_u: f64,
+    #[ts(type = "number")]
+    pub duree_s: i64,
+    pub poids: f64,
+    #[serde(default)]
+    pub infranchissable: bool,
+    #[serde(default)]
+    pub vitesse_sol_pct: f64,
+    #[serde(default)]
+    pub vitesse_air_pct: f64,
+    #[serde(default)]
+    pub degats_sol_pct: f64,
+    #[serde(default)]
+    pub degats_air_pct: f64,
+    #[serde(default)]
+    pub cache: bool,
+}
+
+impl SorteDanger {
+    pub fn vitesse_pct(&self, air: bool) -> f64 {
+        if air {
+            self.vitesse_air_pct
+        } else {
+            self.vitesse_sol_pct
+        }
+    }
+    pub fn degats_pct(&self, air: bool) -> f64 {
+        if air {
+            self.degats_air_pct
+        } else {
+            self.degats_sol_pct
+        }
+    }
+}
+
+/// `donnees/dangers.toml`.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FichierDangers {
+    pub regles: ReglesDangers,
+    #[serde(rename = "sorte")]
+    pub sortes: Vec<SorteDanger>,
+}
+
+impl FichierDangers {
+    pub fn sorte(&self, id: &str) -> Option<&SorteDanger> {
+        self.sortes.iter().find(|s| s.id == id)
+    }
+}
+
+/// Un danger sur la carte.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Danger {
+    /// « période-place » : le même d'une vue à l'autre.
+    pub id: String,
+    pub sorte: String,
+    pub point: Point,
+    #[ts(type = "number")]
+    pub debut: i64,
+    #[ts(type = "number")]
+    pub fin: i64,
+}
+
+/// Ce qu'un trajet subit en traversant un danger.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Traversee {
+    pub sorte: String,
+    /// Le temps perdu dedans, en secondes.
+    #[ts(type = "number")]
+    pub retard_s: i64,
+    /// L'état perdu par chaque véhicule.
+    pub degats_pct: f64,
+}
+
+/// Les dangers présents à l'instant `t`.
+pub fn actifs(d: &Donnees, t: i64) -> Vec<Danger> {
+    let r = &d.dangers.regles;
+    let total: f64 = d.dangers.sortes.iter().map(|s| s.poids).sum();
+    if r.periode_s <= 0 || total <= 0.0 {
+        return Vec::new();
+    }
+    let plus_long = d
+        .dangers
+        .sortes
+        .iter()
+        .map(|s| s.duree_s)
+        .max()
+        .unwrap_or(0);
+    let k = t.div_euclid(r.periode_s);
+    let premiere = k - plus_long.div_euclid(r.periode_s) - 1;
+    let mut liste = Vec::new();
+    for periode in premiere..=k {
+        for place in 0..r.places {
+            let tire = |n: u32| tirage(periode, "danger", (place * 16 + n) as usize) / 100.0;
+            if tire(0) * 100.0 >= r.chance_pct {
+                continue;
+            }
+            let mut cumul = tire(1) * total;
+            let Some(sorte) = d.dangers.sortes.iter().find(|s| {
+                cumul -= s.poids;
+                cumul < 0.0
+            }) else {
+                continue;
+            };
+            let debut = periode * r.periode_s + (tire(2) * r.periode_s as f64) as i64;
+            let fin = debut + sorte.duree_s;
+            if t < debut || t >= fin {
+                continue;
+            }
+            let (largeur, hauteur) = trajets::taille();
+            let point = (0..6)
+                .map(|essai| [tire(3 + 2 * essai) * largeur, tire(4 + 2 * essai) * hauteur])
+                .find(|&p| trajets::praticable(p));
+            if let Some(point) = point {
+                liste.push(Danger {
+                    id: format!("{periode}-{place}"),
+                    sorte: sorte.id.clone(),
+                    point,
+                    debut,
+                    fin,
+                });
+            }
+        }
+    }
+    liste
+}
+
+/// Ce qu'on ne franchit pas : (centre, rayon).
+pub fn obstacles(d: &Donnees, dangers: &[Danger]) -> Vec<(Point, f64)> {
+    dangers
+        .iter()
+        .filter_map(|g| {
+            let s = d.dangers.sorte(&g.sorte)?;
+            s.infranchissable.then_some((g.point, s.rayon_u))
+        })
+        .collect()
+}
+
+/// Ce que subit un chemin parcouru à `vitesse` (unités par seconde) : retard et dégâts, danger par danger.
+pub fn traverser(
+    d: &Donnees,
+    dangers: &[Danger],
+    chemin: &Chemin,
+    vitesse: f64,
+    air: bool,
+) -> Vec<Traversee> {
+    const PAS: f64 = 4.0;
+    let longueur = trajets::longueur(chemin);
+    let mut liste = Vec::new();
+    for g in dangers {
+        let Some(s) = d.dangers.sorte(&g.sorte) else {
+            continue;
+        };
+        let (lent, degats) = (s.vitesse_pct(air), s.degats_pct(air));
+        if lent <= 0.0 && degats <= 0.0 {
+            continue;
+        }
+        let pas = (longueur / PAS).ceil().max(1.0) as usize;
+        let dedans = (0..pas)
+            .filter(|&k| {
+                let p = trajets::point_a(chemin, (k as f64 + 0.5) * longueur / pas as f64);
+                trajets::distance(p, g.point) <= s.rayon_u
+            })
+            .count() as f64
+            * longueur
+            / pas as f64;
+        if dedans <= 0.0 {
+            continue;
+        }
+        let retard = if lent > 0.0 && vitesse > 0.0 {
+            dedans / (vitesse * (1.0 - lent.min(90.0) / 100.0)) - dedans / vitesse
+        } else {
+            0.0
+        };
+        liste.push(Traversee {
+            sorte: s.id.clone(),
+            retard_s: retard.round() as i64,
+            degats_pct: degats,
+        });
+    }
+    liste
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::donnees::donnees;
+
+    #[test]
+    fn les_dangers_sont_les_memes_pour_tous_et_passent() {
+        let d = donnees();
+        let t = 1_800_000_000;
+        let ici = actifs(d, t);
+        assert_eq!(ici, actifs(d, t));
+        // Sur une journée, il y en a toujours quelques-uns, et ils changent.
+        let mut vus = std::collections::BTreeSet::new();
+        for h in 0..24 {
+            let la = actifs(d, t + h * 3600);
+            assert!(!la.is_empty(), "aucun danger à {h} h");
+            for g in &la {
+                assert!(g.debut <= t + h * 3600 && t + h * 3600 < g.fin);
+                assert!(trajets::praticable(g.point));
+                vus.insert(g.id.clone());
+            }
+        }
+        assert!(vus.len() > 8, "{}", vus.len());
+        assert!(d
+            .dangers
+            .sortes
+            .iter()
+            .all(|s| s.duree_s > 0 && s.rayon_u > 0.0));
+    }
+
+    #[test]
+    fn la_flotte_arrive_abimee_et_la_radio_le_dit() {
+        use crate::actions::{jouer, Action};
+        use crate::etat::{EtatBase, TUTO_LIBRE};
+        use crate::flottes::{Flotte, Vaisseau};
+        let d = donnees();
+        let t0 = 1_000_000;
+        let mut etat = EtatBase::neuve(t0);
+        etat.tutoriel = TUTO_LIBRE;
+        let mut flotte = Flotte::vide(etat.position(d));
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        etat.flottes.push(flotte);
+        let base = etat.position(d);
+        let action = Action::Deplacer {
+            flotte: 0,
+            x: base[0] + 150.0,
+            y: base[1],
+        };
+        if jouer(&mut etat, &action, t0).is_err() {
+            let action = Action::Deplacer {
+                flotte: 0,
+                x: base[0],
+                y: base[1] + 150.0,
+            };
+            jouer(&mut etat, &action, t0).unwrap();
+        }
+        let trajet = etat.flottes[0].trajet.as_mut().unwrap();
+        trajet.dangers = vec![Traversee {
+            sorte: "vers".into(),
+            retard_s: 60,
+            degats_pct: 15.0,
+        }];
+        let arrivee = trajet.arrivee;
+        crate::temps::avancer_avec(d, &mut etat, arrivee + 1);
+        assert!(etat.flottes[0].trajet.is_none());
+        assert_eq!(etat.flottes[0].vaisseaux[0].degats_pct, 15.0);
+        assert!(etat.journal.iter().any(|m| matches!(
+            &m.quoi,
+            crate::journal::Evenement::DangerTraverse { sorte, .. } if sorte == "vers"
+        )));
+    }
+
+    #[test]
+    fn un_chemin_qui_traverse_ralentit_et_abime() {
+        let d = donnees();
+        let depart = d.carte.base;
+        let arrivee = d
+            .carte
+            .gisements
+            .iter()
+            .map(|g| g.point)
+            .max_by(|a, b| trajets::distance(depart, *a).total_cmp(&trajets::distance(depart, *b)))
+            .unwrap();
+        let chemin = trajets::chercher(depart, arrivee, &[], 0.0).unwrap();
+        let milieu = trajets::point_a(&chemin, trajets::longueur(&chemin) / 2.0);
+        let sur = |sorte: &str| Danger {
+            id: "0-0".into(),
+            sorte: sorte.into(),
+            point: milieu,
+            debut: 0,
+            fin: 1,
+        };
+        let vers = traverser(d, &[sur("vers")], &chemin, 1.0, false);
+        assert_eq!(vers.len(), 1);
+        assert!(vers[0].retard_s > 0 && vers[0].degats_pct > 0.0);
+        // Les vers ne gênent que ceux qui roulent.
+        assert!(traverser(d, &[sur("vers")], &chemin, 1.0, true).is_empty());
+        // L'aurore ne fait rien ; un incendie se contourne.
+        assert!(traverser(d, &[sur("aurore")], &chemin, 1.0, false).is_empty());
+        let feu = obstacles(d, &[sur("incendie")]);
+        let detour = trajets::chercher_autour(depart, arrivee, &feu).unwrap();
+        let rayon = d.dangers.sorte("incendie").unwrap().rayon_u;
+        for pas in 0..=200 {
+            let p = trajets::point_a(&detour, trajets::longueur(&detour) * f64::from(pas) / 200.0);
+            assert!(trajets::distance(p, milieu) > rayon - 10.0);
+        }
+    }
+}

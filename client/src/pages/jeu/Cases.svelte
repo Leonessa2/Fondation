@@ -14,7 +14,13 @@
   import type { VueBase } from '../../types/VueBase';
 
   // `titre` : sans lui, le panneau qui l'accueille donne déjà le titre (D591).
-  let { vue, batiment, titre = true }: { vue: VueBase; batiment: IdBatiment; titre?: boolean } = $props();
+  // `cartes` : des cartes côte à côte, une par place libre, comme les opérateurs de la maquette v4 (D619).
+  let {
+    vue,
+    batiment,
+    titre = true,
+    cartes = false,
+  }: { vue: VueBase; batiment: IdBatiment; titre?: boolean; cartes?: boolean } = $props();
 
   const t = textes.jeu.cases;
   const DESSINS: Record<Sorte, string> = {
@@ -39,8 +45,14 @@
       <span class="note">{rangee.aide}</span>
     </p>
     {/if}
-    <div class="cases">
-      {#if ia && rangee.sorte === 'personnel'}
+    <div class="cases" class:cartes>
+      {#if ia && rangee.sorte === 'personnel' && cartes}
+        <div class="case ia" class:encadre={montre('operateur')}>
+          <span class="picto coeur"><Icone trace={SIGNES.hexagone} couleur="#43d1ff" taille={26} /></span>
+          <span class="ligne"><span class="nom">{t.ia_court}</span><span class="sub">+{iaCpu} CPU</span></span>
+          <span class="role">{t.operatrice}</span>
+        </div>
+      {:else if ia && rangee.sorte === 'personnel'}
         <div class="case ia" class:encadre={montre('operateur')}>
           <span class="picto coeur"><Icone trace={SIGNES.hexagone} couleur="#43d1ff" taille={30} /></span>
           <span class="corps">
@@ -75,7 +87,19 @@
           </span>
         </button>
       {/each}
-      {#if libres > 0}
+      {#if libres > 0 && cartes}
+        {#each { length: libres }, n (n)}
+          <button
+            class="case libre"
+            class:choisie={estSelection({ genre: 'libre', sorte: rangee.sorte })}
+            onclick={() => basculer({ genre: 'libre', sorte: rangee.sorte })}
+          >
+            <Icone trace={SIGNES.plus} taille={16} />
+            <span class="nom">{t.place_libre}</span>
+            <span class="role">{rangee.sorte === 'personnel' ? t.humain_androide : rangee.aide}</span>
+          </button>
+        {/each}
+      {:else if libres > 0}
         <button
           class="case libre"
           class:choisie={estSelection({ genre: 'libre', sorte: rangee.sorte })}
@@ -197,6 +221,40 @@
   }
   .case.libre .sub {
     color: #8fb0d3;
+  }
+  /* Cartes côte à côte (D619) : la lecture va de gauche à droite. */
+  .cartes .case {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    width: 116px;
+    min-width: 0;
+    height: 98px;
+    padding: 8px;
+    text-align: center;
+  }
+  .cartes .case.ia {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .cartes .case.ia .picto {
+    align-self: center;
+    width: 32px;
+    height: 32px;
+  }
+  .ligne {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .role {
+    font: 12px var(--corps);
+    color: #8fb0d3;
+  }
+  .cartes .case.libre .nom {
+    font-size: 13px;
+    color: #c9dbef;
   }
   :global(.fd.etroit) .case:not(.libre) {
     flex: 1 1 100%;

@@ -9,8 +9,53 @@ import { TUTO, visio } from './visio.svelte';
 export type Point = [number, number];
 
 /** Ce qui se montre et se cache sur la carte. L'ordre est celui de la légende. */
-export const COUCHES = ['base', 'colon', 'metropole', 'capitale', 'gisement', 'superviseur', 'essaim', 'mission'] as const;
+export const COUCHES = ['base', 'ligue', 'colon', 'metropole', 'capitale', 'gisement', 'interet', 'superviseur', 'essaim', 'mission', 'danger'] as const;
 export type Couche = (typeof COUCHES)[number];
+
+/**
+ * La taille d'un repère à l'écran, en px, en K, K4 et K42 (maquette v4, planche « Couleurs et tailles des repères », D702) ;
+ * 0 : caché à ce zoom. Les caisses et les points d'intérêt n'apparaissent qu'à partir de K4, les ruches qu'en K42 (D569).
+ * Les tailles « logiques » essayées en D614 sont abandonnées (Jonathan : retour aux tailles d'avant, D616).
+ */
+export const TAILLES: Record<Couche, [number, number, number]> = {
+  base: [30, 40, 48],
+  ligue: [12, 22, 28],
+  colon: [12, 22, 28],
+  metropole: [20, 28, 34],
+  capitale: [26, 32, 40],
+  gisement: [12, 24, 30],
+  interet: [0, 24, 30],
+  superviseur: [16, 24, 30],
+  essaim: [0, 0, 26],
+  mission: [0, 24, 30],
+  danger: [22, 34, 40],
+};
+/** La horde (D702) ; une flotte n'est jamais plus grosse que ta base (Jonathan, D617). */
+export const TAILLE_HORDE: [number, number, number] = [30, 40, 48];
+export const TAILLE_FLOTTE: [number, number, number] = [26, 34, 40];
+
+/** Qui reste à sa place quand deux repères se touchent : le plus petit rang (D702). */
+export const RANG: Record<Couche, number> = {
+  danger: 2,
+  base: 3,
+  capitale: 4,
+  metropole: 4,
+  mission: 5,
+  interet: 5,
+  superviseur: 6,
+  gisement: 7,
+  essaim: 7,
+  ligue: 8,
+  colon: 8,
+};
+
+/** L'anneau d'une base de ta ligue (D700). */
+export const COULEURS_LIGUE: Record<string, string> = {
+  raider: '#e5484d',
+  trader: '#3d8bff',
+  worker: '#f0b429',
+  support: '#3fbf6f',
+};
 
 /** Les trois niveaux de zoom (maquette) : la planète, une région, le terrain. */
 export const NIVEAUX = [
@@ -63,11 +108,20 @@ export function nomPoint(point: Point): string {
  * Vrai si cette couche se voit. Pendant la prise en main, chacune n'apparaît qu'au message où l'IA
  * la présente ; ensuite le joueur choisit avec les filtres.
  */
+/** L'Essaim de chaque planète a sa couleur (D161, D192) : Teide violet-framboise, Aliare sable et rouille,
+ *  Celean glace bleutée. Elle sert aux ruches et aux nids ; la horde reste rouge, c'est un danger (D614). */
+export const COULEURS_ESSAIM: Record<string, { fond: string; bord: string }> = {
+  teide: { fond: '#4a0a3a', bord: '#ff5fb4' },
+  aliare: { fond: '#3d2410', bord: '#d98a52' },
+  celean: { fond: '#1a2a44', bord: '#b8ccff' },
+};
+
 export function coucheVisible(couche: Couche): boolean {
   const etape = jeu.vue?.etat.tutoriel ?? 0;
   if (etape >= TUTO.LIBRE) return !ui.couchesCachees.includes(couche);
   // Les gisements (D555) et les bases des autres colons (D583) attendent la fin de la prise en main.
-  if (couche === 'gisement' || couche === 'colon') return false;
+  // Les points d'intérêt (D611) aussi : seule la cartographie de l'équipage en trouve.
+  if (couche === 'gisement' || couche === 'colon' || couche === 'ligue' || couche === 'interet') return false;
   if (etape > TUTO.DECOUVRIR_CARTE) return true;
   if (etape < TUTO.DECOUVRIR_CARTE || visio.etape !== etape) return false;
   return !visio.file.slice(1).some((r) => r.montre === `carte:${couche}`);

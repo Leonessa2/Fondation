@@ -1,0 +1,126 @@
+<script lang="ts">
+  // Le combat sur la page d'une flotte (D603, D604) : arrêtée sur une ruche de l'Essaim, sa horde et
+  // « Attaquer la ruche » (le replay s'ouvre aussitôt) ; les véhicules abîmés, à réparer à la base ;
+  // le dernier combat de la flotte, à revoir.
+  import { agir, jeu } from '../../lib/base.svelte';
+  import { combattants as armes, horde, niveauRuche, nomGenre, ouvrirReplay, repousse, rucheIci } from '../../lib/combat.svelte';
+  import { cheminRapport } from '../../lib/ecrans';
+  import { estA } from '../../lib/flottes';
+  import Lien from '../../lib/Lien.svelte';
+  import { duree, nombre, remplir } from '../../lib/format';
+  import textes from '../../textes/fr.json';
+  import type { VueBase } from '../../types/VueBase';
+
+  let { vue, numero }: { vue: VueBase; numero: number } = $props();
+
+  const t = textes.jeu.combat;
+  const regles = jeu.catalogue!.flottes.combat;
+  const flotte = $derived(vue.etat.flottes[numero]);
+  const ruche = $derived(flotte && !flotte.trajet && !flotte.saut ? rucheIci(flotte) : null);
+  const enRoute = $derived(flotte?.trajet?.attaque !== undefined && flotte?.trajet?.attaque !== null);
+  const reste = $derived(ruche === null ? null : repousse(vue, ruche));
+  const combattants = $derived(flotte ? armes(flotte) : 0);
+  const degats = $derived(flotte?.vaisseaux.reduce((s, v) => s + v.degats_pct, 0) ?? 0);
+  const aLaBase = $derived(flotte ? estA(flotte, vue.base) : false);
+  const cout = $derived(Math.ceil(degats * regles.reparation_tx_par_point - 1e-9));
+  const dernier = $derived([...(vue.etat.combats ?? [])].reverse().find((c) => !c.defense && c.flotte === numero) ?? null);
+
+  async function attaquer(): Promise<void> {
+    if (ruche === null) return;
+    if (await agir({ type: 'attaquer', flotte: numero, ruche })) {
+      const c = jeu.vue?.etat.combats?.at(-1);
+      if (c) ouvrirReplay(jeu.vue!, c);
+    }
+  }
+</script>
+
+{#if flotte && (ruche !== null || degats > 0 || dernier || enRoute)}
+  <section class="attaque">
+    <h3>{t.titre}</h3>
+    {#if enRoute}<p class="note">{t.en_route}</p>{/if}
+    {#if ruche !== null}
+      {#if reste !== null}
+        <p class="note">{remplir(t.detruite_ici, { duree: duree(reste) })}</p>
+      {:else}
+        <p>
+          <b>{remplir(t.ruche_niveau, { n: niveauRuche(ruche) })}</b> ·
+          {horde(ruche)
+            .map(([g, n]) => (g === 'ruche' ? nomGenre(g, 1) : `${n} ${nomGenre(g, n)}`))
+            .join(' · ')}
+        </p>
+        {#if combattants === 0}
+          <p class="note manque">{t.sans_arme}</p>
+        {:else}
+          <p class="note">{remplir(t.combattants, { n: combattants })}</p>
+        {/if}
+        <div class="boutons">
+          <button class="btn plein rouge" disabled={jeu.occupe || combattants === 0} onclick={() => void attaquer()}>
+            {t.attaquer}
+          </button>
+        </div>
+      {/if}
+    {/if}
+    {#if degats > 0}
+      <p class="note manque">{remplir(t.abimes, { points: nombre(degats) })}</p>
+      {#if aLaBase}
+        <div class="boutons">
+          <button
+            class="btn ghost"
+            disabled={jeu.occupe || vue.etat.tx < cout}
+            onclick={() => void agir({ type: 'reparer_vehicules', flotte: numero }, t.repares)}
+          >
+            {remplir(t.reparer, { tx: nombre(cout) })}
+          </button>
+        </div>
+      {:else}
+        <p class="note">{t.reparer_base}</p>
+      {/if}
+    {/if}
+    {#if dernier}
+      <div class="boutons">
+        <button class="btn sm ghost" onclick={() => ouvrirReplay(vue, dernier)}>{t.revoir}</button>
+        <Lien vers={cheminRapport(dernier.instant)} classe="btn sm ghost">{t.rapport}</Lien>
+      </div>
+    {/if}
+  </section>
+{/if}
+
+<style>
+  .attaque {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid rgba(255, 82, 99, 0.3);
+    background: rgba(4, 10, 22, 0.8);
+  }
+  h3 {
+    font: 700 12px var(--titre);
+    letter-spacing: 3px;
+    color: #e8f3ff;
+    text-transform: uppercase;
+  }
+  p {
+    font-size: 14px;
+    color: #c9dbef;
+  }
+  p b {
+    color: #ff8a95;
+  }
+  .note {
+    font-size: 13px;
+    color: #8fb0d3;
+  }
+  .manque {
+    color: #ffb547;
+  }
+  .boutons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .rouge {
+    background: #c42a3a;
+    border-color: #ff5263;
+  }
+</style>

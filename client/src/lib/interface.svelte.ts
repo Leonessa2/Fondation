@@ -80,6 +80,8 @@ export const ui = $state<{
   repereMission: boolean;
   /** Le lieu ouvert sur la carte, et la flotte à qui l'on donne des ordres (D544). */
   lieuCarte: string | null;
+  /** Le lieu à ouvrir depuis une autre page : la carte l'ouvre et le cadre avec la base en arrivant (D607). */
+  ouvrirLieu: string | null;
   flotte: number;
   /** La possession choisie dans la colonne de gauche : les vues sont les siennes (D569). */
   sujet: Sujet;
@@ -104,6 +106,7 @@ export const ui = $state<{
   couchesCachees: [],
   repereMission: false,
   lieuCarte: null,
+  ouvrirLieu: null,
   flotte: 0,
   sujet: SUJET_BASE,
   villes: false,

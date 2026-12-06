@@ -90,7 +90,7 @@
   const degats = $derived(vue.etat.tutoriel >= TUTO.ACTIVER_QUAI ? vue.etat.degats_pct : 0);
 
   const titre = $derived(
-    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : lieu.vue === 'planete' ? t.vues.planete : lieu.vue === 'espace' ? t.vues.espace : lieu.vue === 'surface' ? planetes[lieu.planete] : lieu.vue === 'flotte' ? nomFlotte(vue, lieu.numero) : jeu.nom,
+    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'rapport' ? textes.jeu.rapport.titre : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : lieu.vue === 'capitale' ? textes.jeu.capitale.titre : lieu.vue === 'planete' ? t.vues.planete : lieu.vue === 'espace' ? t.vues.espace : lieu.vue === 'surface' ? planetes[lieu.planete] : lieu.vue === 'flotte' ? nomFlotte(vue, lieu.numero) : jeu.nom,
   );
   // Sur téléphone la bande défile : on amène sous les yeux ce que l'IA encadre.
   let bande = $state<HTMLElement | null>(null);
@@ -171,10 +171,14 @@
         return ['fondation://', l.planete, '/carte'];
       case 'flotte':
         return ['fondation://', `flotte-${l.numero + 1}`, l.vehicule === null ? '/' : `/vehicule-${l.vehicule + 1}`];
+      case 'capitale':
+        return ['https://', 'capitale.teide.gov', l.service ? `/${tiret(l.service)}` : '/'];
       case 'dossier':
         return ['fondation://', 'dossier', `/${moi.pseudo.toLowerCase()}`];
       case 'wiki':
         return ['fondation://', 'admin', '/wiki'];
+      case 'rapport':
+        return ['fondation://', 'rapports', `/${l.instant}`];
     }
   }
   /** Le nom d'une page, pour les Favoris. */
@@ -192,10 +196,14 @@
         return planetes[l.planete] ?? l.planete;
       case 'flotte':
         return l.vehicule === null ? nomFlotte(vue, l.numero) : `${nomFlotte(vue, l.numero)} · ${l.vehicule + 1}`;
+      case 'capitale':
+        return l.service ? (textes.jeu.capitale.services as Record<string, { nom: string }>)[l.service]?.nom ?? textes.jeu.capitale.titre : textes.jeu.capitale.titre;
       case 'dossier':
         return textes.jeu.dossier.titre;
       case 'wiki':
         return textes.jeu.wiki.titre;
+      case 'rapport':
+        return textes.jeu.rapport.titre;
     }
   }
   /** Le sujet dans l'adresse « web » : rien pour la base. */

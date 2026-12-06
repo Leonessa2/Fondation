@@ -111,6 +111,10 @@ part = 0.25
 places_base = 3
 places_tous_les = 4
 tourelle_mw = [1.0, 3.0, 3.0, 3.0, 3.0, 3.0]
+# Le bouclier dôme (D627) : il s'allume et s'éteint ; allumé, il consomme énormément et la base ne
+# prend plus qu'une part des dégâts d'une vague. PROVISOIRE (Q-K à trancher).
+bouclier_mw = 30.0
+bouclier_degats = 0.25
 
 [fonderie]
 # Minerai fondu : base_kg_h × (1 + par_niveau × (n−1)) ; 2 kg de minerai → 1 kg de lingot + 0,1 kg de déchets.

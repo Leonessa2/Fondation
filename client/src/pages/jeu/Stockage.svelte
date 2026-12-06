@@ -52,7 +52,7 @@
       droite={accepte[batiment] ?? ''}
       aide={batiment === 'chantier' ? remplir(t.chantier, { n: nombre(reduction) }) : ''}
     >
-      <Circuit colonnes="minmax(0, 860px) 88px minmax(220px, 260px) minmax(0, 1fr)">
+      <Circuit colonnes="minmax(0, 860px) var(--fleche, 88px) minmax(220px, 260px) minmax(0, 1fr)">
         <ColonneTete
           titre={t.garde}
           valeur={String(contenu.length)}
@@ -78,7 +78,7 @@
             <li class="case vide" title={accepte[batiment] ?? ''}></li>
           {/each}
         </ul>
-        <FlecheFlux texte={t.vider_fleche} haut={34} col={2} />
+        <FlecheFlux haut={34} col={2} />
 
         <ColonneTete titre={t.rempli} valeur={nombre(part)} unite="%" couleur="#b48cff" col={3} />
         <div class="boite" style:--col={3}>
@@ -104,13 +104,15 @@
 <style>
   .cases {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(88px, 98px));
+    grid-template-columns: repeat(auto-fill, var(--item-largeur));
     gap: 8px;
   }
   .case {
     display: flex;
     flex-direction: column;
-    min-height: 100px;
+    width: var(--item-largeur);
+    height: var(--item-hauteur);
+    padding: 6px;
     border: 1px solid rgba(120, 190, 255, 0.22);
     background: rgba(4, 10, 22, 0.9);
   }
@@ -122,7 +124,8 @@
   .photo {
     display: grid;
     place-items: center;
-    height: 56px;
+    flex: none;
+    height: var(--item-photo);
     overflow: hidden;
     background: radial-gradient(circle at 50% 45%, rgba(67, 209, 255, 0.12), rgba(4, 10, 22, 0.95) 70%);
   }
@@ -132,15 +135,14 @@
     object-fit: cover;
   }
   .nom {
-    padding: 6px 8px 0;
-    font-size: 12px;
+    padding: 4px 0 0;
+    font-size: 13px;
     color: #c9dbef;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .q {
-    padding: 0 8px 6px;
     font: 12px var(--mono);
     color: #e8f3ff;
   }

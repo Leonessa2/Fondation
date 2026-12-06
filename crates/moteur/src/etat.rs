@@ -109,6 +109,9 @@ pub struct EtatBase {
     /// Le Recycleur (D552) : automatique ou non.
     #[serde(default)]
     pub recycleur: EtatRecycleur,
+    /// Le plan choisi pour la ligne du Fusionneur (D628) : l'équipement de départ (ex. « pompe_1 »).
+    #[serde(default)]
+    pub plan_fusion: Option<String>,
     pub fonderie: EtatRecette,
     pub faconneuse: EtatRecette,
     /// Ce que fabrique le Chantier avec sa presse (D572).
@@ -129,9 +132,33 @@ pub struct EtatBase {
     /// La horde de l'Essaim repérée sur la carte.
     #[serde(default)]
     pub horde: Option<Point>,
+    /// Les ruches détruites (rang sur la carte → instant) : elles repoussent (D603).
+    #[serde(default)]
+    #[ts(type = "Record<number, number>")]
+    pub ruches_detruites: BTreeMap<usize, i64>,
+    /// Les derniers combats, de quoi les rejouer (D603).
+    #[serde(default)]
+    pub combats: Vec<crate::combat::Combat>,
+    /// La prochaine vague de l'Essaim contre la base (D607).
+    #[serde(default)]
+    pub vague: Option<crate::combat::Vague>,
+    /// L'équipage du joueur (D609), par identifiant.
+    #[serde(default)]
+    pub equipage: BTreeMap<String, crate::equipage::Equipier>,
+    /// Le journal du Canal Radio (D610), du plus ancien au plus récent.
+    #[serde(default)]
+    pub journal: Vec<crate::journal::Message>,
+    /// Les points d'intérêt repérés sur la carte (D611), et combien en tout.
+    #[serde(default)]
+    pub points_interet: Vec<crate::interet::PointInteret>,
+    #[serde(default)]
+    pub points_interet_vus: u32,
     /// Les tourelles posées au Périmètre (générations).
     #[serde(default)]
     pub tourelles: Vec<u8>,
+    /// Le bouclier dôme du Périmètre est allumé (D627).
+    #[serde(default)]
+    pub bouclier: bool,
     /// Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
     #[serde(default = "tuto_fini")]
     pub tutoriel: u8,
@@ -533,6 +560,7 @@ impl EtatBase {
             },
             raffinerie: EtatRaffinerie::default(),
             recycleur: EtatRecycleur::default(),
+            plan_fusion: None,
             fonderie: EtatRecette::default(),
             faconneuse: EtatRecette::default(),
             chantier: EtatRecette::default(),
@@ -541,7 +569,15 @@ impl EtatBase {
             hangar: Vec::new(),
             flottes: Vec::new(),
             horde: None,
+            ruches_detruites: BTreeMap::new(),
+            combats: Vec::new(),
+            vague: None,
+            equipage: BTreeMap::new(),
+            journal: Vec::new(),
+            points_interet: Vec::new(),
+            points_interet_vus: 0,
             tourelles: Vec::new(),
+            bouclier: false,
             tutoriel: TUTO_FINI,
             commandes: Vec::new(),
             contrats: BTreeMap::new(),
@@ -782,6 +818,11 @@ impl EtatBase {
                 .partition(|c| !c.scripte && c.arrivee <= maintenant);
         self.commandes = en_route;
         for commande in arrivees {
+            let instant = commande.arrivee;
+            let cargo = crate::journal::Evenement::Cargo {
+                commande: commande.clone(),
+            };
+            crate::journal::noter(self, instant, cargo);
             self.recevoir(d, commande);
         }
     }
@@ -838,6 +879,7 @@ impl EtatBase {
     pub fn arriver(&mut self, d: &Donnees, maintenant: i64) {
         // L'approche d'un saut (D599) : les bots de la planète interceptent peut-être la flotte ;
         // elle perd sa soute et elle est rapatriée.
+        let mut interceptions = Vec::new();
         for (rang, flotte) in self.flottes.iter_mut().enumerate() {
             let Some(saut) = flotte.saut.as_mut() else {
                 continue;
@@ -855,6 +897,7 @@ impl EtatBase {
                 .planete_de_ville(&ville)
                 .and_then(|p| d.flottes.saut.destination(&p.id))
                 .map_or(0, |p| p.duree_s(instant));
+            interceptions.push((instant, rang, ville.clone()));
             flotte.interception = Some(crate::flottes::Interception {
                 ville: ville.clone(),
                 instant,
@@ -878,6 +921,26 @@ impl EtatBase {
             .planete_de_ville(&self.metropole)
             .map(|p| p.id.clone())
             .unwrap_or_default();
+        for (instant, flotte, ville) in interceptions {
+            crate::journal::noter(
+                self,
+                instant,
+                crate::journal::Evenement::Interception { flotte, ville },
+            );
+        }
+        // L'équipage se repose dès que la flotte est posée (D609).
+        for rang in 0..self.flottes.len() {
+            if let Some(s) = self.flottes[rang]
+                .saut
+                .as_ref()
+                .filter(|s| s.retour && s.arrivee <= maintenant)
+            {
+                let arrivee = s.arrivee;
+                crate::equipage::regler_flotte(d, self, rang, arrivee);
+                let rentree = crate::journal::Evenement::FlotteArrivee { flotte: rang };
+                crate::journal::noter(self, arrivee, rentree);
+            }
+        }
         for (rang, flotte) in self.flottes.iter_mut().enumerate() {
             if let Some(arrivee) = flotte
                 .saut
@@ -902,10 +965,49 @@ impl EtatBase {
                 flotte.position = base;
             }
         }
-        for flotte in &mut self.flottes {
+        // L'équipage finit sa route à l'heure d'arrivée (D609).
+        for rang in 0..self.flottes.len() {
+            if let Some(t) = self.flottes[rang]
+                .trajet
+                .as_ref()
+                .filter(|t| t.barrage.is_none() && t.arrivee <= maintenant)
+            {
+                let (arrivee, attaque) = (t.arrivee, t.attaque);
+                let traverses = t.dangers.clone();
+                crate::equipage::regler_flotte(d, self, rang, arrivee);
+                // Les dangers traversés (D615) : les véhicules arrivent abîmés, jamais détruits.
+                let plafond = d.dangers.regles.degats_max_pct;
+                for g in &traverses {
+                    for v in &mut self.flottes[rang].vaisseaux {
+                        if g.degats_pct > 0.0 && v.degats_pct < plafond {
+                            v.degats_pct = (v.degats_pct + g.degats_pct).min(plafond);
+                        }
+                    }
+                    let ev = crate::journal::Evenement::DangerTraverse {
+                        flotte: rang,
+                        sorte: g.sorte.clone(),
+                        retard_s: g.retard_s,
+                        degats_pct: g.degats_pct,
+                    };
+                    crate::journal::noter(self, arrivee, ev);
+                }
+                // Une attaque se raconte par son combat ; la prise en main a ses propres messages.
+                if attaque.is_none() && self.tutoriel >= TUTO_LIBRE {
+                    let arrivee_ev = crate::journal::Evenement::FlotteArrivee { flotte: rang };
+                    crate::journal::noter(self, arrivee, arrivee_ev);
+                }
+            }
+        }
+        let mut attaques = Vec::new();
+        for (rang, flotte) in self.flottes.iter_mut().enumerate() {
             let fini = matches!(&flotte.trajet,
                 Some(t) if t.barrage.is_none() && t.arrivee <= maintenant);
             if fini {
+                if let Some(t) = &flotte.trajet {
+                    if let Some(ruche) = t.attaque {
+                        attaques.push((t.arrivee, rang, ruche));
+                    }
+                }
                 flotte.position = flotte.position_a(maintenant);
                 flotte.trajet = None;
                 self.tutoriel = match self.tutoriel {
@@ -913,6 +1015,17 @@ impl EtatBase {
                     TUTO_EN_ROUTE_VILLE => TUTO_LIVRER,
                     etape => etape,
                 };
+            }
+        }
+        // Arrivée sur une ruche avec l'ordre de l'attaquer (D606) : le combat, à l'heure d'arrivée.
+        // Si elle a été détruite entre-temps, ou si plus personne ne peut se battre, la flotte
+        // s'arrête simplement là.
+        attaques.sort();
+        for (instant, rang, ruche) in attaques {
+            if !crate::combat::repousse(d, self, ruche, instant)
+                && !crate::combat::combattants(d, &self.flottes[rang]).is_empty()
+            {
+                crate::combat::livrer(d, self, rang, ruche, instant);
             }
         }
     }

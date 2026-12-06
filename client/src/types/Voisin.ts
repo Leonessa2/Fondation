@@ -3,4 +3,8 @@
 /**
  * Une base voisine sur la carte de la planète (D583) : son nom et sa place.
  */
-export type Voisin = { nom: string, point: [number, number], };
+export type Voisin = { nom: string, point: [number, number], 
+/**
+ * Vrai si elle est de la ligue du joueur ; on ne sait rien de la ligue des autres (D700).
+ */
+allie: boolean, };

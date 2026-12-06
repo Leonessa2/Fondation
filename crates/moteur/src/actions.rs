@@ -181,6 +181,11 @@ pub enum Action {
     Prospecter {
         flotte: usize,
     },
+    /// Récupérer le point d'intérêt où la flotte est arrêtée (D611) : son contenu va en soute.
+    RecupererInteret {
+        flotte: usize,
+        numero: u32,
+    },
     /// Sauter vers une Métropole d'une autre planète (D598) : la flotte vole, le carburant est
     /// pris dans sa soute ; arrivée, elle y est en escale.
     Sauter {
@@ -195,6 +200,26 @@ pub enum Action {
     RentrerSaut {
         flotte: usize,
     },
+    /// Attaquer la ruche de l'Essaim où la flotte est arrêtée (D603).
+    Attaquer {
+        flotte: usize,
+        ruche: usize,
+    },
+    /// Envoyer une flotte attaquer une ruche : elle s'y rend et combat en arrivant (D606).
+    AllerAttaquer {
+        flotte: usize,
+        ruche: usize,
+    },
+    /// Allumer ou couper la compétence d'un équipier (D609). En route, la flotte repart du point où
+    /// elle est, à sa nouvelle vitesse.
+    Equipage {
+        equipier: String,
+        actif: bool,
+    },
+    /// Réparer les véhicules d'une flotte, à la base (D604).
+    ReparerVehicules {
+        flotte: usize,
+    },
 
     /// Poser une tourelle de l'Entrepôt au Périmètre.
     PoserTourelle {
@@ -202,6 +227,10 @@ pub enum Action {
     },
     RetirerTourelle {
         position: usize,
+    },
+    /// Allumer ou éteindre le bouclier dôme du Périmètre (D627).
+    Bouclier {
+        actif: bool,
     },
     /// Charger du minerai brut dans la Raffinerie (au plus `kg`).
     ChargerRaffinerie {
@@ -244,6 +273,10 @@ pub enum Action {
     Fusionner {
         objet: String,
         fois: u32,
+    },
+    /// Choisir le plan de la ligne du Fusionneur (D628) : l'équipement de départ.
+    ChoisirPlanFusion {
+        objet: String,
     },
 
     /// Choisir le plan de la Fonderie, de la Façonneuse ou du Chantier (aucun = arrêt) et le nombre
@@ -383,6 +416,8 @@ pub enum Refus {
     RechargeEnCours,
     /// On ne change de ligue qu'une fois tous les 7 jours (D584).
     LigueTropTot,
+    /// Les ligues s'ouvrent à la moitié du jeu : Commandement au niveau voulu (D614).
+    LiguePasEncore,
     TxInsuffisants,
     MateriauxInsuffisants,
     CpuInsuffisant,
@@ -407,6 +442,10 @@ pub enum Refus {
     QuaisOccupes,
     FlotteEnRoute,
     PasSurPlace,
+    /// Aucun véhicule terrestre armé et debout dans la flotte (D603).
+    SansArme,
+    /// Cette ruche est détruite ; elle repoussera (D603).
+    RucheDetruite,
     SoutePleine,
     LieuInaccessible,
     MissionTropDure,
@@ -1768,6 +1807,94 @@ fn appliquer(
             etat.tx += brut_tx - brut_tx * d.metropole.regles.taxe_pct / 100;
             Ok(())
         }
+        Action::Attaquer { flotte, ruche } => {
+            let lieu = *d.carte.ruches.get(*ruche).ok_or(Refus::DemandeInvalide)?;
+            if crate::combat::repousse(d, etat, *ruche, maintenant) {
+                return Err(Refus::RucheDetruite);
+            }
+            let choisie = flotte_arretee(etat, *flotte)?;
+            if !choisie.est_a(d, lieu) {
+                return Err(Refus::PasSurPlace);
+            }
+            if crate::combat::combattants(d, choisie).is_empty() {
+                return Err(Refus::SansArme);
+            }
+            crate::combat::livrer(d, etat, *flotte, *ruche, maintenant);
+            Ok(())
+        }
+        Action::Equipage { equipier, actif } => {
+            let e = etat
+                .equipage
+                .get_mut(equipier)
+                .ok_or(Refus::DemandeInvalide)?;
+            e.actif = *actif;
+            let en_route = crate::equipage::flotte_de(etat, equipier)
+                .map(|(rang, _)| rang)
+                .filter(|&rang| {
+                    let f = &etat.flottes[rang];
+                    f.saut.is_none()
+                        && f.trajet
+                            .as_ref()
+                            .is_some_and(|t| t.barrage.is_none() && t.arrivee > maintenant)
+                });
+            if let Some(rang) = en_route {
+                let ancien = etat.flottes[rang]
+                    .trajet
+                    .clone()
+                    .unwrap_or_else(|| unreachable!());
+                let but = ancien.points.last().map_or([0.0, 0.0], |p| [p[0], p[1]]);
+                if let Some(mut trajet) = flottes::preparer(d, etat, rang, but, maintenant) {
+                    trajet.attaque = ancien.attaque;
+                    let flotte = &mut etat.flottes[rang];
+                    flotte.position = flotte.position_a(maintenant);
+                    flotte.trajet = Some(trajet);
+                }
+            }
+            Ok(())
+        }
+        Action::AllerAttaquer { flotte, ruche } => {
+            let lieu = *d.carte.ruches.get(*ruche).ok_or(Refus::DemandeInvalide)?;
+            if crate::combat::repousse(d, etat, *ruche, maintenant) {
+                return Err(Refus::RucheDetruite);
+            }
+            let choisie = etat.flottes.get(*flotte).ok_or(Refus::DemandeInvalide)?;
+            if choisie.saut.is_some() {
+                return Err(Refus::FlotteEnRoute);
+            }
+            if crate::combat::combattants(d, choisie).is_empty() {
+                return Err(Refus::SansArme);
+            }
+            choisie.depart_possible(d)?;
+            let mut trajet = flottes::preparer(d, etat, *flotte, lieu, maintenant)
+                .ok_or(Refus::LieuInaccessible)?;
+            trajet.attaque = Some(*ruche);
+            let flotte = &mut etat.flottes[*flotte];
+            flotte.position = flotte.position_a(maintenant);
+            flotte.trajet = Some(trajet);
+            Ok(())
+        }
+        Action::ReparerVehicules { flotte } => {
+            let base = etat.position(d);
+            let points: f64 = {
+                let choisie = flotte_arretee(etat, *flotte)?;
+                if !choisie.est_a(d, base) {
+                    return Err(Refus::PasSurPlace);
+                }
+                choisie.vaisseaux.iter().map(|v| v.degats_pct).sum()
+            };
+            if points <= 0.0 {
+                return Err(Refus::RienAReparer);
+            }
+            let cout = (points * d.flottes.combat.reparation_tx_par_point - 1e-9).ceil() as i64;
+            if etat.tx < cout {
+                return Err(Refus::TxInsuffisants);
+            }
+            etat.tx -= cout;
+            for v in &mut etat.flottes[*flotte].vaisseaux {
+                v.degats_pct = 0.0;
+            }
+            Ok(())
+        }
         Action::RentrerSaut { flotte } => {
             let (choisie, ville) = flotte_en_escale(etat, *flotte, maintenant)?;
             let planete = d.planete_de_ville(&ville).ok_or(Refus::DemandeInvalide)?;
@@ -1934,6 +2061,31 @@ fn appliquer(
             etat.foreuse.gisements.push(gisement.roche.clone());
             Ok(())
         }
+        Action::RecupererInteret { flotte, numero } => {
+            let rang = etat
+                .points_interet
+                .iter()
+                .position(|p| p.numero == *numero)
+                .ok_or(Refus::DemandeInvalide)?;
+            let point = etat.points_interet.remove(rang);
+            let sorte = d
+                .flottes
+                .sortes_interet
+                .iter()
+                .find(|s| s.id == point.sorte)
+                .ok_or(Refus::DemandeInvalide)?;
+            let choisie = flotte_arretee(etat, *flotte)?;
+            if trajets::distance(choisie.position, point.point) > d.flottes.regles.portee_u {
+                return Err(Refus::PasSurPlace);
+            }
+            for (objet, quantite) in &sorte.contenu {
+                *choisie.soute.entry(objet.clone()).or_insert(0.0) += quantite;
+            }
+            if choisie.soute_kg(d) > choisie.soute_max_kg(d) + EPSILON {
+                return Err(Refus::SoutePleine);
+            }
+            Ok(())
+        }
 
         Action::PoserTourelle { generation } => {
             let places = d
@@ -1956,6 +2108,13 @@ fn appliquer(
             }
             let generation = etat.tourelles.remove(*position);
             etat.ajouter(&format!("tourelle_{generation}"), 1.0);
+            Ok(())
+        }
+        Action::Bouclier { actif } => {
+            if !etat.connecte(IdBatiment::Perimetre) {
+                return Err(Refus::DemandeInvalide);
+            }
+            etat.bouclier = *actif;
             Ok(())
         }
         Action::ChargerRaffinerie { kg } => {
@@ -2168,6 +2327,22 @@ fn appliquer(
             etat.ajouter(&cle_dans(fb, &resultat), f64::from(*fois));
             Ok(())
         }
+        Action::ChoisirPlanFusion { objet } => {
+            let regles = &d.production.fusionneur;
+            if !etat.connecte(IdBatiment::Fusionneur) {
+                return Err(Refus::DemandeInvalide);
+            }
+            let (racine, generation) = generation_de(objet).ok_or(Refus::ObjetRefuse)?;
+            let vers = generation + regles.saut;
+            if vers > regles.generation_max {
+                return Err(Refus::GenerationTropHaute);
+            }
+            if d.objet(objet).is_none() || d.objet(&format!("{racine}_{vers}")).is_none() {
+                return Err(Refus::ObjetRefuse);
+            }
+            etat.plan_fusion = Some(objet.clone());
+            Ok(())
+        }
         Action::ChoisirRecette {
             batiment,
             recette,
@@ -2288,6 +2463,9 @@ fn appliquer(
             let fiche = d.ligue(*ligue).ok_or(Refus::DemandeInvalide)?;
             if etat.ligue == Some(*ligue) {
                 return Err(Refus::DemandeInvalide);
+            }
+            if etat.niveau(IdBatiment::Commandement) < d.ligues.niveau_commandement {
+                return Err(Refus::LiguePasEncore);
             }
             let delai = i64::from(d.ligues.changement_jours) * 86_400;
             if etat.ligue.is_some() && maintenant < etat.ligue_depuis + delai {
@@ -3148,6 +3326,137 @@ mod tests {
         assert!(etat.flottes[n].interception.is_some());
     }
 
+    /// D603, D604 : attaquer une ruche, puis réparer les véhicules à la base.
+    #[test]
+    fn attaquer_une_ruche_puis_reparer() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        etat.tx = 10_000;
+        let ruche = d.carte.ruches[0];
+        let mut flotte = Flotte::vide(ruche);
+        for _ in 0..3 {
+            let mut v = Vaisseau::d_usine(d, "buggy");
+            v.equipements.push("veh_combat".into());
+            v.contenus.insert(
+                "veh_combat".into(),
+                [("tourelle_0".to_string(), 2.0)].into(),
+            );
+            flotte.vaisseaux.push(v);
+        }
+        etat.flottes.push(flotte);
+        let n = etat.flottes.len() - 1;
+        let attaquer = |ruche| Action::Attaquer { flotte: n, ruche };
+        // Pas à la bonne ruche.
+        assert_eq!(jouer(&mut etat, &attaquer(1), T0), Err(Refus::PasSurPlace));
+        jouer(&mut etat, &attaquer(0), T0).unwrap();
+        let combat = etat.combats.last().unwrap().clone();
+        assert!(
+            combat.ruche_detruite,
+            "3 véhicules armés battent une ruche de niveau 1"
+        );
+        assert_eq!(etat.ruches_detruites.get(&0), Some(&T0));
+        assert_eq!(
+            jouer(&mut etat, &attaquer(0), T0 + 60),
+            Err(Refus::RucheDetruite)
+        );
+        let degats: f64 = etat.flottes[n].vaisseaux.iter().map(|v| v.degats_pct).sum();
+        assert!(degats > 0.0);
+        // Réparer : seulement à la base, 3 TX par point.
+        let reparer = Action::ReparerVehicules { flotte: n };
+        assert_eq!(jouer(&mut etat, &reparer, T0), Err(Refus::PasSurPlace));
+        etat.flottes[n].position = etat.position(d);
+        let avant = etat.tx;
+        jouer(&mut etat, &reparer, T0).unwrap();
+        assert_eq!(avant - etat.tx, (degats * 3.0 - 1e-9).ceil() as i64);
+        assert!(etat.flottes[n]
+            .vaisseaux
+            .iter()
+            .all(|v| v.degats_pct == 0.0));
+        assert_eq!(jouer(&mut etat, &reparer, T0), Err(Refus::RienAReparer));
+        // Une flotte sans arme ne se bat pas.
+        etat.flottes.push(Flotte::vide(d.carte.ruches[1]));
+        let m = etat.flottes.len() - 1;
+        etat.flottes[m]
+            .vaisseaux
+            .push(Vaisseau::d_usine(d, "buggy"));
+        assert_eq!(
+            jouer(
+                &mut etat,
+                &Action::Attaquer {
+                    flotte: m,
+                    ruche: 1
+                },
+                T0
+            ),
+            Err(Refus::SansArme)
+        );
+    }
+
+    /// D606 : envoyer une flotte attaquer une ruche ; le combat a lieu à l'arrivée.
+    #[test]
+    fn aller_attaquer_une_ruche() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        let mut flotte = Flotte::vide(etat.position(d));
+        for _ in 0..3 {
+            let mut v = Vaisseau::d_usine(d, "buggy");
+            // Un androïde de plus au poste de bord : de quoi piloter les tourelles.
+            v.contenus
+                .get_mut("veh_poste")
+                .unwrap()
+                .insert("androide_1".into(), 1.0);
+            // Et une cellule d'énergie de plus pour les alimenter.
+            v.contenus
+                .get_mut("veh_generateur")
+                .unwrap()
+                .insert("cellule_energie".into(), 3.0);
+            v.equipements.push("veh_combat".into());
+            v.contenus.insert(
+                "veh_combat".into(),
+                [("tourelle_0".to_string(), 2.0)].into(),
+            );
+            flotte.vaisseaux.push(v);
+        }
+        etat.flottes.push(flotte);
+        let n = etat.flottes.len() - 1;
+        let aller = Action::AllerAttaquer {
+            flotte: n,
+            ruche: 0,
+        };
+        jouer(&mut etat, &aller, T0).unwrap();
+        let arrivee = etat.flottes[n].trajet.as_ref().unwrap().arrivee;
+        assert_eq!(etat.flottes[n].trajet.as_ref().unwrap().attaque, Some(0));
+        // En route : pas encore de combat.
+        etat.arriver(d, arrivee - 1);
+        assert!(etat.combats.is_empty());
+        etat.arriver(d, arrivee + 30);
+        let combat = etat
+            .combats
+            .last()
+            .expect("le combat a eu lieu à l'arrivée");
+        assert_eq!(
+            (combat.instant, combat.ruche, combat.flotte),
+            (arrivee, 0, n)
+        );
+        // Le Canal Radio le raconte, à l'heure du combat (D610).
+        let raconte = etat.journal.last().unwrap();
+        assert_eq!(raconte.instant, arrivee);
+        assert!(matches!(
+            raconte.quoi,
+            crate::journal::Evenement::Combat { ruche: 0, .. }
+        ));
+        assert!(etat.flottes[n].trajet.is_none());
+        // Ruche détruite : on ne peut plus y aller l'attaquer avant qu'elle repousse.
+        if combat.ruche_detruite {
+            assert_eq!(
+                jouer(&mut etat, &aller, arrivee + 60),
+                Err(Refus::RucheDetruite)
+            );
+        }
+    }
+
     /// D601 : acheter l'aliarium en escale, le rapporter, peut-être repéré par les Superviseurs.
     #[test]
     fn la_contrebande_au_retour() {
@@ -3517,6 +3826,18 @@ mod tests {
         let d = donnees();
         let rejoindre = |ligue| Action::RejoindreLigue { ligue };
         let mut etat = base();
+        // D614 : pas avant la moitié du jeu.
+        assert_eq!(
+            jouer(&mut etat, &rejoindre(Ligue::Trader), T0),
+            Err(Refus::LiguePasEncore)
+        );
+        let mi_jeu = |e: &mut EtatBase| {
+            e.batiments
+                .get_mut(&IdBatiment::Commandement)
+                .unwrap()
+                .niveau = d.ligues.niveau_commandement
+        };
+        mi_jeu(&mut etat);
         let cargos = etat.stock("cargo");
         jouer(&mut etat, &rejoindre(Ligue::Trader), T0).unwrap();
         assert_eq!(etat.ligue, Some(Ligue::Trader));
@@ -3560,6 +3881,7 @@ mod tests {
         assert_eq!(debut.ligue, None);
         // D593 : un Raider reçoit un Chasseur, un Support un Ravitailleur, une seule fois.
         let mut raider = base();
+        mi_jeu(&mut raider);
         let chasseurs = raider.stock("chasseur");
         jouer(&mut raider, &rejoindre(Ligue::Raider), T0).unwrap();
         assert_eq!(raider.stock("chasseur"), chasseurs + 1.0);
@@ -4500,6 +4822,25 @@ mod tests {
             .entrepot
             .keys()
             .all(|cle| objet_dans(IdBatiment::Raffinerie, cle).is_none()));
+    }
+
+    /// D628 : le plan du Fusionneur est gardé par le jeu ; un plan impossible est refusé.
+    #[test]
+    fn le_plan_du_fusionneur_est_garde() {
+        let mut etat = base();
+        etat.tutoriel = TUTO_FINI;
+        let plan = |o: &str| Action::ChoisirPlanFusion { objet: o.into() };
+        jouer(&mut etat, &plan("pompe_1"), T0).unwrap();
+        assert_eq!(etat.plan_fusion.as_deref(), Some("pompe_1"));
+        assert_eq!(
+            jouer(&mut etat, &plan("pompe_4"), T0),
+            Err(Refus::GenerationTropHaute)
+        );
+        assert_eq!(
+            jouer(&mut etat, &plan("plaque"), T0),
+            Err(Refus::ObjetRefuse)
+        );
+        assert_eq!(etat.plan_fusion.as_deref(), Some("pompe_1"));
     }
 
     /// D572 : dix pompes Gen I donnent une pompe Gen III.

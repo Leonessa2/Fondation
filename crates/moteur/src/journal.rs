@@ -1,0 +1,110 @@
+//! Le journal du Canal Radio (D610) : ce qui arrive à la base, noté à l'heure où ça arrive, même
+//! quand le joueur n'est pas là. Le Canal Radio le relit à chaque ouverture du jeu.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::etat::{Commande, EtatBase};
+
+/// Les derniers messages gardés.
+pub const MESSAGES_MAX: usize = 50;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Evenement {
+    /// Un cargo est arrivé : vente payée, achat livré, ou réparation de Repair.
+    Cargo { commande: Commande },
+    /// Une flotte est arrivée là où on l'envoyait (rentrée d'un saut : à la base).
+    FlotteArrivee { flotte: usize },
+    /// Un combat contre une ruche (D603, D606).
+    Combat {
+        flotte: usize,
+        ruche: usize,
+        ruche_detruite: bool,
+        flotte_detruite: bool,
+    },
+    /// Une vague de l'Essaim est arrivée sur la base (D607).
+    Vague { repoussee: bool, degats_pct: f64 },
+    /// La ruche d'une vague est tombée avant son arrivée : la vague n'a pas eu lieu.
+    VagueArretee { ruche: usize },
+    /// Les bots d'une autre planète ont intercepté la flotte à l'approche (D599).
+    Interception { flotte: usize, ville: String },
+    /// L'équipage a rejoint la colonie (D609).
+    Equipage,
+    /// Un gisement repéré en route par la cartographie (D609).
+    Gisement { roche: String, equipier: String },
+    /// Un point d'intérêt repéré en route (D611).
+    PointInteret {
+        sorte: String,
+        equipier: String,
+        flotte: usize,
+        point: crate::donnees::Point,
+    },
+    /// Une flotte arrivée après avoir traversé un danger (D615) : le temps perdu, l'état perdu par véhicule.
+    DangerTraverse {
+        flotte: usize,
+        sorte: String,
+        #[ts(type = "number")]
+        retard_s: i64,
+        degats_pct: f64,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Message {
+    #[ts(type = "number")]
+    pub instant: i64,
+    pub quoi: Evenement,
+}
+
+/// Note un événement au journal, à son heure ; les plus anciens s'effacent.
+pub fn noter(etat: &mut EtatBase, instant: i64, quoi: Evenement) {
+    let rang = etat.journal.partition_point(|m| m.instant <= instant);
+    etat.journal.insert(rang, Message { instant, quoi });
+    let trop = etat.journal.len().saturating_sub(MESSAGES_MAX);
+    etat.journal.drain(..trop);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::donnees::donnees;
+    use crate::etat::TUTO_LIBRE;
+
+    #[test]
+    fn le_journal_reste_dans_l_ordre_et_garde_les_derniers() {
+        let mut etat = EtatBase::neuve(0);
+        for i in (0..MESSAGES_MAX as i64 + 10).rev() {
+            noter(&mut etat, i * 10, Evenement::Equipage);
+        }
+        noter(&mut etat, 105, Evenement::VagueArretee { ruche: 3 });
+        assert_eq!(etat.journal.len(), MESSAGES_MAX);
+        assert!(etat
+            .journal
+            .windows(2)
+            .all(|m| m[0].instant <= m[1].instant));
+        assert_eq!(
+            etat.journal.last().unwrap().instant,
+            (MESSAGES_MAX as i64 + 9) * 10
+        );
+    }
+
+    #[test]
+    fn l_arrivee_de_l_equipage_est_notee_meme_hors_connexion() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(1000);
+        etat.tutoriel = 0;
+        crate::temps::avancer_avec(d, &mut etat, 1010);
+        etat.tutoriel = TUTO_LIBRE;
+        crate::temps::avancer_avec(d, &mut etat, 90_000);
+        assert_eq!(
+            etat.journal,
+            vec![Message {
+                instant: 1010,
+                quoi: Evenement::Equipage
+            }]
+        );
+    }
+}

@@ -84,7 +84,6 @@
 
 {#each lignes as ligne (ligne.i)}
   {@const libres = parLigne - ligne.robots.length}
-  {@const sortie = ligne.source !== SOUS_SOL ? nomObjet(ligne.source).toLowerCase() : libre ? t.roche : nomObjet(r.objet).toLowerCase()}
   <Panneau
     titre={remplir(t.ligne, { n: ligne.i + 1 })}
     badge={ligne.kg > 1e-6 ? t.en_production : ligne.robots.length > 0 ? t.a_l_arret : t.en_attente}
@@ -92,7 +91,10 @@
     droite={remplir(t.resume, { n: ligne.robots.length, total: parLigne, kg: court(ligne.kg), quoi: produit })}
     aide={ligne.i === lignes.length - 1 ? (libre ? t.aide_roches : t.aide_minerai) : ''}
   >
-    <Circuit colonnes="minmax(200px, 230px) 88px minmax(0, 1fr) 88px minmax(220px, 260px)">
+    <Circuit
+      colonnes="minmax(200px, 230px) var(--fleche, 88px) minmax(0, 1fr) var(--fleche, 88px) minmax(220px, 260px)"
+      serre="minmax(140px, 170px) var(--fleche) minmax(0, 1fr) var(--fleche) minmax(160px, 190px)"
+    >
       <ColonneTete titre={t.entree} col={1} />
       <div class="entree" style:--col={1}>
         <CarteMachine
@@ -123,7 +125,7 @@
           </div>
         {/if}
       </div>
-      <FlecheFlux texte={sortie} haut={40} col={2} />
+      <FlecheFlux haut={40} col={2} />
 
       <ColonneTete
         titre={remplir(t.robots_titre, { n: ligne.robots.length })}
@@ -137,6 +139,7 @@
           {@const arret = k >= ligne.robots.length - ligne.arretes}
           <button
             class="robot"
+            title={nomObjet(`robx_${g}`)}
             class:arret
             class:choisie={estSelection({ genre: 'pose', sorte: 'robots', generation: g })}
             onclick={() => basculer({ genre: 'pose', sorte: 'robots', generation: g })}
@@ -163,7 +166,7 @@
           {/if}
         {/each}
       </div>
-      <FlecheFlux texte={produit} haut={40} col={4} />
+      <FlecheFlux haut={40} col={4} />
 
       <ColonneTete titre={t.reserve} couleur={ORANGE} col={5} />
       <div class="reserve" style:--col={5}>
@@ -224,13 +227,15 @@
   }
   .robots {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    grid-template-columns: repeat(auto-fill, var(--item-largeur));
     gap: 8px;
   }
   .robot {
     display: flex;
     flex-direction: column;
-    padding: 0;
+    width: var(--item-largeur);
+    height: var(--item-hauteur);
+    padding: 6px;
     border: 1px solid rgba(120, 190, 255, 0.22);
     background: rgba(4, 10, 22, 0.9);
     color: #e8f3ff;
@@ -248,7 +253,8 @@
     position: relative;
     display: grid;
     place-items: center;
-    height: 58px;
+    flex: none;
+    height: var(--item-photo);
     overflow: hidden;
     background: radial-gradient(circle at 50% 45%, rgba(67, 209, 255, 0.12), rgba(4, 10, 22, 0.95) 70%);
   }
@@ -271,16 +277,19 @@
   }
   .nom {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 6px;
-    padding: 8px 10px;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 4px 0 0;
   }
   .nom b {
-    font: 600 13px var(--corps);
+    overflow: hidden;
+    font: 400 13px var(--corps);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .v {
-    font: 14px var(--mono);
+    font: 12px var(--mono);
     white-space: nowrap;
   }
   .v small {
@@ -291,7 +300,6 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 92px;
     border: 1px dashed rgba(120, 190, 255, 0.35);
     background: rgba(4, 10, 22, 0.4);
     color: #c9dbef;

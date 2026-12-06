@@ -109,6 +109,8 @@ pub struct VueBase {
     pub cours: Vec<CoursObjet>,
     /// Où est la base sur la carte (D292).
     pub base: crate::donnees::Point,
+    /// Les dangers de la carte à cet instant (D615) ; aucun pendant la prise en main.
+    pub dangers: Vec<crate::dangers::Danger>,
 }
 
 /// Points du classement : un point par tranche de 10 TX investis dans les niveaux des bâtiments
@@ -222,6 +224,11 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
 
     let cours = cours_du_jour(d, &etat, maintenant);
     let base = etat.position(d);
+    let dangers = if etat.tutoriel >= crate::etat::TUTO_LIBRE {
+        crate::dangers::actifs(d, maintenant)
+    } else {
+        Vec::new()
+    };
     VueBase {
         maintenant,
         etat,
@@ -231,6 +238,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         places,
         cours,
         base,
+        dangers,
     }
 }
 

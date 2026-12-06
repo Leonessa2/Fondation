@@ -19,14 +19,14 @@
   // Les lieux s'ouvrent un à un pendant la prise en main (D529).
   const etape = $derived(vue.etat.tutoriel);
   /** La page aérée d'un bâtiment, en jeu libre (D558) : son décor passe sous la colonne des vues. */
-  const pageAeree = $derived(lieu.vue === 'composant' && lieu.batiment !== null && etape >= TUTO.LIBRE);
+  const pageAeree = $derived((lieu.vue === 'composant' && lieu.batiment !== null && etape >= TUTO.LIBRE) || (lieu.vue === 'capitale' && lieu.service === null));
   // Depuis la Métropole, c'est le bouton de la base qui clignote quand l'IA y attend le joueur.
   const viseBase = $derived(lieu.vue !== 'composant' && (baseVisee(etape) || montre('base')));
   // D569 : la colonne choisit le sujet. D576 : un clic sur un sujet ouvre toujours d'abord sa vue Composant
   // (la base, la flotte, la Métropole) ; les vues Espace et Planète se choisissent ensuite, plus bas.
   const sujet = $derived(ui.sujet);
   const vers = (s: Sujet) => cheminVue('composant', s);
-  const choisi = (s: Sujet) => memeSujet(sujet, s) && lieu.vue !== 'dossier' && lieu.vue !== 'wiki';
+  const choisi = (s: Sujet) => memeSujet(sujet, s) && lieu.vue !== 'dossier' && lieu.vue !== 'wiki' && lieu.vue !== 'rapport';
   const surCarte = $derived(lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'surface');
   const flottes = $derived(flottesOuvertes(etape) ? Math.max(1, vue.places.flottes) : 0);
   const ailleurs = $derived(
@@ -116,6 +116,13 @@
           {#if ui.villes}<div class="liste"><Villes {vue} /></div>{/if}
         {/if}
       </div>
+    {/if}
+    <!-- La Capitale (D628) : ses institutions, dont la Chambre de Commerce. Après la prise en main. -->
+    {#if etape >= TUTO.LIBRE}
+      <Lien vers="/capitale" classe={`vignette${lieu.vue === 'capitale' ? ' actif' : ''}`}>
+        <img src={IMAGES.capitale} alt="" />
+        <span class="bandeau">{t.capitale}</span>
+      </Lien>
     {/if}
   </div>
 

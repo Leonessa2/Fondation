@@ -119,6 +119,7 @@
       "lieux": "Lieux",
       "base": "Base",
       "metro": "Métro",
+      "capitale": "Capitale",
       "vues_titre": "Vues du jeu",
       "vues": {
         "espace": "Espace",
@@ -218,7 +219,8 @@
       "etat_bas": "État de la base à {pct} % : sous 50 %, les remises en état sont bloquées.",
       "vendre": "Vendre",
       "ranger": "Entrepôt",
-      "cpu_robots": "CPU insuffisant : des robots sont à l’arrêt."
+      "cpu_robots": "CPU insuffisant : des robots sont à l’arrêt.",
+      "vague": "Une vague de l’Essaim arrive sur la base dans {temps}."
     },
     "pas": {
       "titre": "Premiers pas",
@@ -387,7 +389,9 @@
       "porte_vaisseaux": "Porte-vaisseaux",
       "cargo": "Cargo",
       "ravitailleur": "Ravitailleur",
-      "logistique": "Logistique"
+      "logistique": "Logistique",
+      "graham": "Graham",
+      "charly": "Charly"
     },
     "generations": [
       "d'origine",
@@ -411,7 +415,8 @@
       "defense": "Défense",
       "vehicule": "Équipement de véhicule",
       "roche": "Roches brutes",
-      "module": "Module"
+      "module": "Module",
+      "equipage": "Équipage"
     },
     "compagnies": {
       "sellr": {
@@ -486,6 +491,7 @@
       "niveau_min": "Ce bâtiment est déjà au niveau 0.",
       "recharge_en_cours": "Ce bâtiment est encore en recharge.",
       "ligue_trop_tot": "On ne change de ligue qu’une fois tous les 7 jours.",
+      "ligue_pas_encore": "Les ligues s’ouvrent plus tard : il faut un Commandement plus haut.",
       "tx_insuffisants": "Pas assez de TX.",
       "materiaux_insuffisants": "Il manque des matériaux dans l'Entrepôt.",
       "cpu_insuffisant": "Pas assez de CPU : ajoute un opérateur au Commandement.",
@@ -526,7 +532,9 @@
       "objet_refuse": "Ce bâtiment ne prend pas cet objet.",
       "ne_vole_pas": "Pour sauter, la flotte doit voler : un véhicule terrestre ne voyage que dans la soute d’un transporteur.",
       "hors_de_portee": "Cette planète n’est pas à portée de saut : les portes vers les autres systèmes sont fermées.",
-      "carburant_insuffisant": "Pas assez de carburant dans la soute pour ce saut (l’aller et le retour)."
+      "carburant_insuffisant": "Pas assez de carburant dans la soute pour ce saut (l’aller et le retour).",
+      "sans_arme": "Aucun véhicule terrestre armé et en état dans cette flotte : il faut des tourelles.",
+      "ruche_detruite": "Cette ruche est détruite. Elle repoussera."
     },
     "blocages": {
       "niveau_max": "Niveau maximal",
@@ -582,13 +590,23 @@
       "choisir": "Choisis un vaisseau de l’Entrepôt à activer.",
       "aucun": "Aucun vaisseau dans l’Entrepôt.",
       "prochain": "Spatioport niveau {n}",
+      "air": "Hangar aérien",
+      "sol": "Hangar terrestre",
+      "libre_air": "un appareil qui vole",
+      "libre_sol": "un véhicule qui roule",
+      "partage": "Places libres : {n}, partagées entre les deux hangars.",
+      "prochain_plus": "Une place de plus au Spatioport niveau {n}.",
       "carcasse": "Carcasse",
       "incomplet": "Il manque : {liste}. Mets-le dans une flotte, charge les pièces au Quai, puis installe-les."
     },
     "cases": {
       "libre_une": "1 place libre",
       "libres": "{n} places libres",
-      "ia": "IA · Opératrice"
+      "ia": "IA · Opératrice",
+      "ia_court": "IA",
+      "operatrice": "opératrice",
+      "place_libre": "Place libre",
+      "humain_androide": "humain ou androïde"
     },
     "travaux": {
       "ameliorer": "Retaper",
@@ -743,6 +761,10 @@
       "outils": "Outils",
       "outil_vide": "Emplacement libre",
       "outil_vide_aide": "Poser un outil",
+      "emplacement_outil": "emplacement {n}",
+      "puis": "puis",
+      "rempli": "Rempli",
+      "consomme_court": "Consommé",
       "combustible": "Combustible",
       "stock_jauge": "Remplissage du stock de combustible",
       "priorite": "Ordre de priorité",
@@ -812,7 +834,8 @@
         "defense": "Se pose au Périmètre.",
         "vehicule": "Se monte dans un véhicule : charge-le dans sa soute, au Quai, puis installe-le.",
         "roche": "Roche brute, non transformée. La Raffinerie en tire des minerais, avec des déchets et des pertes.",
-        "module": "Se pose dans un emplacement de module : la presse au Chantier, le bras chargeur au Recycleur."
+        "module": "Se pose dans un emplacement de module : la presse au Chantier, le bras chargeur au Recycleur.",
+        "equipage": "Se place au poste de navigation d’un véhicule : chargez-le en soute au Quai, puis montez-le dans le véhicule depuis la page de la flotte."
       },
       "en_stock": "En stock",
       "poids": "Poids",
@@ -2317,6 +2340,8 @@
       "adherer_texte": "Les cadeaux d’adhésion arrivent à l’Entrepôt. Vous pourrez changer de ligue dans 7 jours.",
       "quitter_texte": "Vous quitterez la ligue {ancienne}. Changement possible une fois tous les 7 jours.",
       "attendre": "Changement possible dans {temps}",
+      "mi_jeu": "La Chambre n’accepte que les colons confirmés : revenez quand votre Commandement aura atteint le niveau {n}.",
+      "mi_jeu_bouton": "Commandement niveau {n} requis",
       "votre": "Votre ligue",
       "votre_texte": "Vous êtes membre : ses avantages actifs comptent pour vous.",
       "membre": "Membre",
@@ -2701,29 +2726,37 @@
       "prime": "Prime",
       "entrer": "Entrer",
       "flotte_requise": "Nécessite une flotte",
+      "chambre": "Chambre de Commerce",
       "aucune_flotte": "Aucune flotte sur Teide",
       "ruche": "Ruche",
       "superviseur": "Superviseur {n}",
       "couches": {
         "base": "Ta base",
-        "colon": "Autres colons",
+        "ligue": "Ta ligue · {nom}",
+        "colon": "Autres colons · ligue inconnue",
         "metropole": "Métropole",
         "capitale": "Capitale",
         "gisement": "Gisement",
+        "interet": "Points d’intérêt",
         "superviseur": "Superviseur",
         "essaim": "Essaim",
-        "mission": "Mission"
+        "mission": "Mission",
+        "danger": "Dangers"
       },
       "details": {
         "base": "Ton avant-poste.",
-        "colon": "La base d’un autre colon de Teide.",
+        "ligue": "La base d’un colon de ta ligue.",
+        "colon": "La base d’un autre colon de Teide. Sa ligue ne se voit pas : seules les bases de ta ligue montrent sa couleur.",
         "metropole": "",
         "capitale": "Une base : celle de l’Imperium sur Teide. Il n’y en a qu’une par planète.",
         "gisement": "Une roche à ciel ouvert. Une flotte arrêtée ici peut la prospecter : le Centre d’exploitation minière pourra ensuite y puiser.",
+        "interet": "Récupérable par n’importe quel équipage, même sans compétence : envoie une flotte, arrête-la dessus, puis Récupérer en soute.",
         "superviseur": "Il surveille sa région et repère les vaisseaux qui passent. Personne ne s’installe à côté.",
         "essaim": "Une ruche. La biomasse s’étend tout autour. Ne pas approcher sans flotte armée.",
-        "mission": ""
+        "mission": "",
+        "danger": ""
       },
+      "base_nom": "Base",
       "horde": "Horde sauvage",
       "horde_texte": "Des centaines de bêtes en maraude. Sans arme, la rencontre est fatale : flotte à 0 %, cargaison perdue.",
       "maree_calme": "Mer calme",
@@ -2734,6 +2767,44 @@
       "etat_gisement": "Gisement",
       "acquis": "À ta base",
       "a_prospecter": "À prospecter",
+      "interets": {
+        "epave": "Épave",
+        "conteneur": "Conteneur perdu",
+        "cristaux": "Gisement de cristaux"
+      },
+      "dangers": {
+        "tempete": { "nom": "Tempête", "famille": "Ciel", "effet": "Les véhicules au sol y perdent 30 % de vitesse, ceux qui volent 50 %." },
+        "cyclone": { "nom": "Cyclone", "famille": "Ciel", "effet": "Infranchissable : les routes le contournent." },
+        "nuage_magnetique": { "nom": "Nuage magnétique", "famille": "Ciel", "effet": "Radars brouillés : on ne voit rien dedans ; 10 % de vitesse en moins au sol, 20 % en vol." },
+        "brouillard": { "nom": "Brouillard de guerre", "famille": "Ciel", "effet": "Rien n’y est visible ; on peut y passer." },
+        "fumees": { "nom": "Fumées de pollution", "famille": "Ciel", "effet": "Personne n’y voit ; on peut y passer." },
+        "incendie": { "nom": "Incendie", "famille": "Feu", "effet": "Infranchissable : les routes le contournent." },
+        "explosion": { "nom": "Explosion", "famille": "Feu", "effet": "Chaque véhicule qui traverse perd 25 % d’état." },
+        "coulee": { "nom": "Coulée", "famille": "Feu", "effet": "Infranchissable : les routes la contournent." },
+        "inondation": { "nom": "Inondation", "famille": "Eau", "effet": "Infranchissable : les routes la contournent." },
+        "eboulement": { "nom": "Éboulement", "famille": "Sol", "effet": "Infranchissable : les routes le contournent." },
+        "seisme": { "nom": "Séisme", "famille": "Sol", "effet": "Au sol : 20 % de vitesse en moins et 10 % d’état perdu par véhicule." },
+        "vers": { "nom": "Vers", "famille": "Sol", "effet": "Au sol : 20 % de vitesse en moins et 15 % d’état perdu par véhicule. Ceux qui volent passent." },
+        "aurore": { "nom": "Aurore boréale", "famille": "Ciel", "effet": "Sans danger : un spectacle." },
+        "impact": { "nom": "Point d’impact", "famille": "Ciel", "effet": "Chaque véhicule qui traverse perd 30 % d’état." },
+        "radiation": { "nom": "Radiation", "famille": "Sol", "effet": "Chaque véhicule perd 20 % d’état au sol, 10 % en vol." },
+        "pluie": { "nom": "Pluie", "famille": "Ciel", "effet": "15 % de vitesse en moins au sol, 10 % en vol." },
+        "neige": { "nom": "Neige", "famille": "Ciel", "effet": "30 % de vitesse en moins au sol, 20 % en vol." },
+        "vent": { "nom": "Vent fort", "famille": "Ciel", "effet": "10 % de vitesse en moins au sol, 30 % en vol." }
+      },
+      "famille": "Famille",
+      "effet": "Effet",
+      "se_dissipe": "Se dissipe dans",
+      "traverse": "Traverse",
+      "danger_retard": "+{temps}",
+      "danger_degats": "−{pct} % d’état",
+      "radio_danger": "{danger} traversé : {effets}.",
+      "repere_par": "Repéré par",
+      "ligue": "Ligue",
+      "ligue_inconnue": "inconnue",
+      "pile": "{n} repères au même endroit",
+      "contenu_estime": "Contenu estimé",
+      "expire": "Expire dans",
       "visite": "Visite · {planete}",
       "visite_aide": "Tu regardes sa surface ; tes flottes ne peuvent pas encore y aller.",
       "visite_retour": "Retour à ma planète",
@@ -2790,6 +2861,8 @@
       "vehicules_n": "{n} véhicules",
       "vehicule_sur": "Véhicule {n} sur {total}",
       "installer_dans": "Pour installer une pièce, ouvre le véhicule qui la reçoit.",
+      "recuperer_interet": "Récupérer en soute",
+      "recupere_interet": "{nom} : contenu chargé en soute.",
       "prospecter": "Prospecter le gisement",
       "prospecte": "Gisement prospecté : {roche}. Choisis-le comme entrée d’une ligne du Centre d’exploitation minière."
     },
@@ -2800,7 +2873,19 @@
       "posee": "posée",
       "libre_sous": "prends-la dans l’Entrepôt",
       "aide": "Elles protègent la base de l’Essaim et des pilleurs. Pour en poser : prends-les dans l’Entrepôt.",
-      "libre": "Emplacement libre"
+      "libre": "Emplacement libre",
+      "ligne": "Ligne {n} · {nom}",
+      "bouclier": "Bouclier dôme",
+      "allume": "Allumé",
+      "eteint": "Éteint",
+      "allumer": "Allumer le bouclier",
+      "eteindre": "Éteindre le bouclier",
+      "bouclier_conso": "consommés une fois allumé",
+      "bouclier_effet": "Allumé, il couvre toute la base : elle ne prend plus que {part} des dégâts d’une vague.",
+      "bouclier_aide": "Le bouclier coûte très cher en énergie : allume-le quand une vague arrive, éteins-le ensuite.",
+      "bouclier_trop": "La Centrale ne fournit que {mw} MW : allumé, le bouclier ferait manquer d’énergie au reste de la base.",
+      "bouclier_allume": "Bouclier dôme allumé.",
+      "bouclier_eteint": "Bouclier dôme éteint."
     },
     "raffinage": {
       "titre": "Lignes de raffinage",
@@ -2892,7 +2977,11 @@
       "charge": "{nom} : dans la soute.",
       "vider": "Tout décharger",
       "rien": "Rien à charger.",
-      "quantite": "Quantité à charger"
+      "quantite": "Quantité à charger",
+      "a_transferer": "À transférer",
+      "poids_choisi": "{kg} choisis · {place} de place",
+      "transferer": "Transférer dans la soute",
+      "choisir": "Coche à gauche ce que tu veux transférer."
     },
     "stockage": {
       "son_stockage": "Son stockage",
@@ -3014,7 +3103,9 @@
       ],
       "aide_court": "Il broie ce que tu lui charges (barre rapide).",
       "sans_bras_court": "Pas de bras chargeur : il ne broie que ce que tu lui charges.",
-      "sans_bras": "Pas de bras chargeur : il ne broie que ce que tu lui charges. Pose-le depuis la barre rapide pour l’automatique."
+      "sans_bras": "Pas de bras chargeur : il ne broie que ce que tu lui charges. Pose-le depuis la barre rapide pour l’automatique.",
+      "ligne_de": "Ligne {n} · {nom}",
+      "ligne_fermee": "Ligne {n} · s’ouvre au niveau {niveau} du bâtiment."
     },
     "espace": {
       "secteur": "Secteur Hélia",
@@ -3091,6 +3182,40 @@
       "retire": "{nom} : rangé dans l’Entrepôt.",
       "libre": "Emplacement libre"
     },
+    "lignes_chantier": {
+      "ligne": "Ligne {n}",
+      "ligne_de": "Ligne {n} · {nom}",
+      "en_production": "En production",
+      "a_l_arret": "À l’arrêt",
+      "vide": "Vide",
+      "equipement": "Équipement",
+      "installer": "Installer un équipement",
+      "installer_aide": "Pose un équipement depuis l’inventaire, en bas de l’écran. Chaque équipement fait autre chose : la presse fabrique les pièces de la Centrale.",
+      "presse_aide": "La presse fabrique avec ce qui est chargé, selon le plan choisi.",
+      "une_presse": "Une seule presse travaille à la fois pour l’instant : celle de la ligne {n}.",
+      "fermee": "Ligne {n} · s’ouvre au niveau {niveau} du bâtiment.",
+      "aide": "Le Chantier ne fabrique pas lui-même : chaque ligne reçoit un équipement, et c’est l’équipement qui travaille."
+    },
+    "capitale": {
+      "titre": "Capitale",
+      "sur": "Capitale impériale · siège du gouvernement",
+      "texte": "Ici, les colons votent les lois, Angie publie les décrets et chacun finance les chantiers de la planète.",
+      "institutions": "Institutions",
+      "institutions_sous": "Entre dans un service pour voter, financer ou consulter.",
+      "entrer": "Entrer",
+      "bientot": "Bientôt",
+      "bientot_long": "Pas encore ouvert.",
+      "ouvertes": "Ouvertes",
+      "retour": "Capitale",
+      "services": {
+        "chambre": { "nom": "Chambre de Commerce", "desc": "Les ligues : adhésion, avantages, cadeaux." },
+        "parlement": { "nom": "Parlement", "desc": "Les colons proposent et votent les lois, sur un cycle de 7 jours." },
+        "decrets": { "nom": "Décrets et registre", "desc": "Les ordres de l’Impératrice et d’Angie, et le registre des lois." },
+        "chantiers": { "nom": "Chantiers planétaires", "desc": "Financés par le Trésor et les dons des colons ; ils rapportent du civisme." },
+        "effort": { "nom": "Effort de guerre", "desc": "Les demandes de l’Empire pour toute la planète." },
+        "classements": { "nom": "Classements", "desc": "Les colons, chaque ligue, le civisme, les drapeaux." }
+      }
+    },
     "fusion": {
       "titre": "Fusion",
       "aide": "{n} équipements identiques donnent un équipement {saut} générations au-dessus, sans le monter petit à petit. Charge-les depuis la barre rapide.",
@@ -3103,7 +3228,15 @@
       "sort": "Ce qui en sort",
       "gen_plus": "Gen + {n}",
       "gen_desc": "Un équipement {n} générations au-dessus, sans le monter petit à petit.",
-      "vide": "Rien de chargé : prends des équipements à génération (pompes, ROBX, baies…) dans la barre rapide."
+      "vide": "Rien de chargé : prends des équipements à génération (pompes, ROBX, baies…) dans la barre rapide.",
+      "ligne_de": "Ligne 1 · {nom}",
+      "pret": "Prête",
+      "a_charger": "À charger",
+      "plan": "Plan",
+      "famille": "Famille",
+      "generation": "Génération",
+      "manque_nom": "Charge encore {n} × {nom} depuis la barre rapide.",
+      "plan_choisi": "Plan du Fusionneur : {nom}."
     },
     "classes_vaisseaux": {
       "buggy": "Intercepteur",
@@ -3162,6 +3295,175 @@
       "voir": "Voir la flotte",
       "vide": "Aucun avis en cours : aucune de vos flottes n’a été repérée.",
       "note": "Pour l’instant, seules vos flottes figurent ici. Un avis tombe {heures} h après le repérage."
+    },
+    "combat": {
+      "titre": "Combat",
+      "ruche_niveau": "Ruche de l’Essaim · niveau {n}",
+      "combattants": "{n} véhicule(s) armé(s) prêt(s) à combattre. Échanges simultanés, 12 salves au plus.",
+      "sans_arme": "Aucun véhicule terrestre armé et en état : montez un équipement de combat avec des tourelles.",
+      "attaquer": "Attaquer la ruche",
+      "aller_attaquer": "Attaquer la ruche : {nom}",
+      "en_route": "En route pour attaquer la ruche : le combat aura lieu à l’arrivée.",
+      "detruite_ici": "Ruche détruite : elle repoussera dans {duree}.",
+      "abimes": "Véhicules abîmés : {points} points de dégâts.",
+      "reparer": "Réparer les véhicules · {tx} TX",
+      "reparer_base": "Ils se réparent à la base.",
+      "repares": "Véhicules réparés.",
+      "revoir": "Revoir le dernier combat",
+      "titre_replay": "Contre l’Essaim",
+      "genres": {
+        "gru": [
+          "grouillant",
+          "grouillants"
+        ],
+        "cra": [
+          "cracheur",
+          "cracheurs"
+        ],
+        "beh": [
+          "béhémoth",
+          "béhémoths"
+        ],
+        "ruche": [
+          "la ruche",
+          "la ruche"
+        ]
+      },
+      "issue": {
+        "detruite_k": "Ruche détruite",
+        "detruite_h": "Victoire sur l’Essaim",
+        "detruite": "La ruche repoussera dans {duree}. Les véhicules touchés gardent leurs dégâts : ils se réparent à la base.",
+        "repoussee_k": "Flotte repoussée",
+        "tient_h": "L’Essaim tient",
+        "repoussee": "Tous vos véhicules sont à 0 % : la soute est perdue et la flotte est rapatriée à la base.",
+        "debout_k": "Ruche encore debout",
+        "debout": "Vos véhicules se replient avec leurs dégâts. La horde se reforme : il faudra revenir plus fort."
+      },
+      "vague": {
+        "titre": "Essaim",
+        "calme": "Le Superviseur surveille l’Essaim : aucune vague en vue.",
+        "reperee": "{superviseur} a repéré une vague de l’Essaim : {horde}. Arrivée sur la base dans {temps}.",
+        "depart": "Elle part de la ruche la plus proche (niveau {n}). La détruire avant l’arrivée arrête la vague.",
+        "tourelles": "Tourelles posées au Périmètre : {n}.",
+        "carte": "Voir la ruche sur la carte",
+        "derniere": "Dernière vague : {issue}.",
+        "repoussee_court": "repoussée",
+        "passee_court": "la horde a atteint la base, +{pct} % de dégâts",
+        "revoir": "Revoir la dernière vague",
+        "alerte": "Une vague de l’Essaim arrive sur la base dans {temps}.",
+        "radio_reperee": "{superviseur} : une vague de l’Essaim approche ({horde}). Arrivée sur la base dans {temps}.",
+        "radio_repoussee": "Vague de l’Essaim repoussée par les tourelles du Périmètre.",
+        "radio_passee": "La horde de l’Essaim a atteint la base : dégâts généraux +{pct} %.",
+        "titre_replay": "Défense de la base",
+        "repoussee_k": "Vague repoussée",
+        "repoussee_h": "Défense tenue",
+        "repoussee": "Les tourelles du Périmètre ont arrêté la horde. Dégâts généraux de la base : +{pct} %.",
+        "passee_k": "La horde a atteint la base",
+        "passee_h": "L’Essaim passe",
+        "passee": "Dégâts généraux de la base : +{pct} % (Repair, à la Métropole, ou l’équipe de maintenance les réparent). Plus de tourelles au Périmètre arrêtent mieux les vagues."
+      },
+      "rapport": "Rapport détaillé"
+    },
+    "rapport": {
+      "titre": "Rapport de combat",
+      "retour": "‹ Retour · rapport de combat",
+      "titre_ruche": "Ruche de l’Essaim · niveau {n}",
+      "titre_vague": "Défense de la base",
+      "ligne_ruche": "{date} · {flotte} contre la ruche en {lieu} · Teide · combat au sol",
+      "ligne_vague": "{date} · une vague de l’Essaim (ruche de niveau {n}) contre {base} · Teide · combat au sol",
+      "victoire": "Victoire",
+      "defaite": "Défaite",
+      "repli": "Repli",
+      "detail": "Détail du combat · {n} salve(s)",
+      "salve": "Salve",
+      "vous": "Vous · {nom}",
+      "essaim": "L’Essaim",
+      "neutralise": "Neutralisé",
+      "sante": "{pct} % · {restants} / {total} debout",
+      "debut": "Revoir depuis le début",
+      "lecture": "Lecture",
+      "pause": "Pause",
+      "suivante": "Salve suivante",
+      "aller": "Aller à la salve {n}",
+      "bilan": "Bilan par modèle",
+      "modele": "Modèle",
+      "camp": "Camp",
+      "engages": "Engagés",
+      "neutralises": "Neutralisés",
+      "restants": "Restants",
+      "infliges": "Dégâts infligés",
+      "camp_vous": "Vous",
+      "camp_essaim": "Essaim",
+      "vehicule": "Véhicule",
+      "tourelles": "Tourelles",
+      "base": "Base",
+      "apres": "Après le combat",
+      "reparations": "Réparations",
+      "reparations_d": "Les véhicules gardent leurs dégâts ({points} points) : réparation à la base.",
+      "aucun_degat": "Aucun dégât sur vos véhicules.",
+      "ruche_detruite": "Ruche détruite",
+      "ruche_detruite_d": "Elle repousse au bout de {duree}.",
+      "ruche_debout": "Ruche encore debout",
+      "ruche_debout_d": "La horde se reforme : il faudra revenir plus fort.",
+      "rapatriee": "Flotte rapatriée",
+      "rapatriee_d": "Tous les véhicules à 0 % : la soute est perdue, la flotte est rentrée à la base.",
+      "base_touchee": "Dégâts de la base",
+      "base_touchee_d": "La horde a atteint la base. Repair (à la Métropole) ou l’équipe de maintenance les réparent.",
+      "base_tenue": "Base intacte",
+      "base_tenue_d": "Les tourelles du Périmètre ont arrêté la vague.",
+      "revoir": "Revoir le combat",
+      "introuvable": "Ce rapport n’est plus disponible : le jeu garde les 5 derniers combats.",
+      "journal": {
+        "depart_ruche": "Les véhicules se mettent en position face à la horde.",
+        "depart_vague": "La vague de l’Essaim arrive sur le Périmètre.",
+        "salve": "Salve {n} :",
+        "tirs": "{n} tirs, {touches} au but.",
+        "neutralise": "{nom} : {n} hors de combat.",
+        "perdu": "{nom} (vous) : {n} hors de combat.",
+        "aucun": "Personne ne tombe."
+      },
+      "ruche": "Ruche"
+    },
+    "equipage": {
+      "competences": {
+        "navigation": "Navigation",
+        "cartographie": "Cartographie"
+      },
+      "effets": {
+        "navigation": "Pilote : toute la flotte roule {pct} % plus vite (131 → 145 km/h pour un Buggy).",
+        "cartographie": "Cartographie le trajet : les gisements à moins de {km} km du chemin sont prospectés au passage."
+      },
+      "regle": "Placé au poste de navigation, la compétence agit pendant les trajets et fatigue ; à 0 % elle s’éteint jusqu’au repos à la base.",
+      "forme": "Forme",
+      "competence": "Compétence",
+      "active": "Allumée",
+      "coupee": "Coupée",
+      "epuise": "Épuisé : repos à la base",
+      "au_travail": "Au travail sur ce trajet",
+      "allumer": "Allumer la {competence}",
+      "couper": "Couper la {competence}",
+      "aide_couper": "Couper ménage sa forme. En route, la flotte repart à sa nouvelle vitesse.",
+      "radio_interet": "Repéré : {nom} en {position}. Récupérable par n’importe quel équipage.",
+      "radio_arrivee": "Graham (pilote) et Charly (cartographe) rejoignent la colonie. Ils attendent à l’Entrepôt : placez-les au poste de navigation d’un véhicule.",
+      "radio_gisement": "Gisement repéré : {roche}. La mine peut maintenant y puiser."
+    },
+    "journal": {
+      "carte": "Carte",
+      "rapport": "Rapport",
+      "entrepot": "Entrepôt",
+      "flotte": "Flotte",
+      "quai": "Quai",
+      "mine": "Mine",
+      "perimetre": "Périmètre",
+      "equipage": "Équipage",
+      "arrivee": "Arrivée à destination.",
+      "ruche_detruite": "Ruche de l’Essaim détruite.",
+      "repli": "La ruche tient encore : la flotte s’est repliée.",
+      "flotte_detruite": "Flotte à 0 % : soute perdue, rapatriement à la base.",
+      "vague_repoussee": "Vague de l’Essaim repoussée par les tourelles.",
+      "vague_passee": "La vague de l’Essaim a atteint la base : +{pct} % de dégâts.",
+      "vague_arretee": "La ruche est tombée : sa vague n’aura pas lieu.",
+      "interception": "Interceptée à l’approche de {ville} : soute perdue, retour à la base."
     }
   },
   "introuvable": {

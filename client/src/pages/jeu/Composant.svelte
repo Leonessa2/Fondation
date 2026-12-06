@@ -155,12 +155,14 @@
     <!-- D563–D565 : en haut des pages bâtiment, une barre sur UNE ligne : le symbole au-dessus du nom de
          chaque bâtiment (raccourci s'il manque de place), un trait entre les familles. Rien ne se déplie. -->
     {#snippet barreNoms()}
+    <!-- D621 : sur un petit écran, les symboles seuls, dans des cases toutes de la même largeur. -->
+    <div class="barre-cadre">
     <nav class="barre-noms" aria-label={t.batiments}>
       {#each groupes as groupe (groupe.famille)}
         <div class="fam-noms" role="group" aria-label={groupe.nom} title={groupe.nom} style:--n={groupe.batiments.length}>
           {#each groupe.batiments as p (p.id)}
             <Lien vers={cheminBatiment(p.id)} classe={`nom${p.id === batiment ? ' ici' : ''}`}>
-              <span class="symbole">
+              <span class="symbole" title={p.nom}>
                 <Icone trace={BATIMENTS[p.id].trace} couleur={BATIMENTS[p.id].couleur} taille={16} />
                 {#if p.statut === 'attention' || p.statut === 'danger'}
                   <span class="nom-point" style:background={TEINTES[p.statut].point}></span>
@@ -172,6 +174,7 @@
         </div>
       {/each}
     </nav>
+    </div>
     {/snippet}
 
     {#snippet familles()}
@@ -316,6 +319,25 @@
       linear-gradient(180deg, rgba(2, 6, 14, 0.75) 0%, transparent 22%, transparent 68%, rgba(2, 6, 14, 0.92) 100%);
   }
   /* --- Barre des noms (D563–D565) : une seule ligne, symbole au-dessus du nom -------------------- */
+  /* D623 : la barre reste en haut quand la page défile, pour changer de bâtiment sans remonter ;
+     un fond sombre derrière elle, et un dégradé noir sous elle pour que la page passe dessous. */
+  .barre-cadre {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    container-type: inline-size;
+    background: rgba(2, 6, 14, 0.97);
+  }
+  .barre-cadre::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 40px;
+    background: linear-gradient(180deg, rgba(2, 6, 14, 0.95), rgba(2, 6, 14, 0.6) 45%, rgba(2, 6, 14, 0));
+    pointer-events: none;
+  }
   .barre-noms {
     position: relative;
     z-index: 6;
@@ -661,5 +683,28 @@
     flex-direction: column;
     gap: 16px;
     padding: 16px 18px 20px;
+  }
+  /* D621 : petit écran : plus de nom sous le symbole (il reste lu par les lecteurs d'écran et en
+     info-bulle), et toutes les cases de la même largeur, d'un bout à l'autre de la barre. */
+  @container (max-width: 1299.98px) {
+    .fam-noms {
+      flex: var(--n) 1 0;
+      max-width: none;
+    }
+    .fam-noms :global(.nom) {
+      padding: 4px 0 6px;
+    }
+    .symbole {
+      height: 20px;
+      align-items: center;
+    }
+    .nom-texte {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
 </style>

@@ -1,8 +1,9 @@
 <script lang="ts">
-  // Le Fusionneur (D572) : on charge des équipements identiques depuis la barre rapide ; « nombre »
-  // objets de génération n en donnent un de génération n + « saut », sans les monter à la main petit à
-  // petit. Le résultat reste dans son stockage jusqu'à ce qu'on le vide. Dessin de la maquette v4
-  // (D590) : les cases à remplir → « fusion » → ce qui en sort.
+  // Le Fusionneur (D572), comme la Façonneuse (D627) : on choisit le plan de la ligne (une famille
+  // d'équipements et sa génération de départ), puis la ligne se lit de gauche à droite : ce qui est
+  // chargé → le plan → son stockage. « nombre » objets de génération n en donnent un de génération
+  // n + « saut ». Les objets se chargent depuis la barre rapide ; le résultat reste dans le stockage
+  // jusqu'à ce qu'on le vide. Le plan choisi est gardé par le jeu (D628).
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { generationDe, LIGUE_WORKER } from '../../lib/batiments';
   import { remplir } from '../../lib/format';
@@ -11,38 +12,53 @@
   import { photoObjet } from '../../lib/images';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import BoiteStockage from './circuit/BoiteStockage.svelte';
   import Circuit from './circuit/Circuit.svelte';
   import ColonneTete from './circuit/ColonneTete.svelte';
   import FlecheFlux from './circuit/FlecheFlux.svelte';
   import Panneau from './circuit/Panneau.svelte';
   import Lot from './Lot.svelte';
-  import Vider from './Vider.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.fusion;
+  const noms: Record<string, string> = textes.jeu.objets;
+  const generations: string[] = textes.jeu.generations;
   const catalogue = jeu.catalogue!;
   const r = catalogue.production.fusionneur;
 
-  type Charge = { objet: string; quantite: number; generation: number; resultat: string | null };
-  /** Ce qui est chargé, avec ce que donnerait sa fusion. */
-  const charges = $derived(
-    Object.entries(vue.etat.entrepot)
-      .filter(([cle, q]) => cle.startsWith('fusionneur:') && (q ?? 0) >= 1 - 1e-9)
-      .map(([cle, q]): Charge => {
-        const objet = cle.slice('fusionneur:'.length);
-        const g = generationDe(objet);
-        const vers = g ? g.generation + r.saut : null;
-        const resultat = g && vers !== null && vers <= r.generation_max ? `${g.racine}_${vers}` : null;
-        const existe = resultat !== null && catalogue.objets.objet.some((o) => o.id === resultat);
-        return { objet, quantite: Math.floor((q ?? 0) + 1e-9), generation: g?.generation ?? 0, resultat: existe ? resultat : null };
-      }),
-  );
-  /** Sans rien de chargé, une rangée vide montre les cases à remplir. */
-  const rangees = $derived<(Charge | null)[]>(charges.length > 0 ? charges : [null]);
+  type Plan = { entree: string; sortie: string; racine: string; generation: number };
+  /** Tous les plans possibles : chaque génération qui a une génération « saut » crans au-dessus. */
+  const plans: Plan[] = catalogue.objets.objet.flatMap((o): Plan[] => {
+    const g = generationDe(o.id);
+    if (!g) return [];
+    const vers = g.generation + r.saut;
+    const sortie = `${g.racine}_${vers}`;
+    if (vers > r.generation_max || !catalogue.objets.objet.some((x) => x.id === sortie)) return [];
+    return [{ entree: o.id, sortie, racine: g.racine, generation: g.generation }];
+  });
+  const familles = [...new Set(plans.map((p) => p.racine))];
 
-  function fusionner(objet: string, fois: number) {
-    void agir({ type: 'fusionner', objet, fois }, remplir(t.fait, { n: fois, nom: nomObjet(objet) }));
+  const charge = (objet: string) => Math.floor((vue.etat.entrepot[`fusionneur:${objet}`] ?? 0) + 1e-9);
+  /** Le plan de la ligne : celui gardé par le jeu ; sans plan, celui dont on a chargé le plus. */
+  const plan = $derived(
+    plans.find((p) => p.entree === vue.etat.plan_fusion) ??
+      [...plans].sort((a, b) => charge(b.entree) - charge(a.entree))[0],
+  );
+  const dedans = $derived(plan ? charge(plan.entree) : 0);
+  const fois = $derived(Math.floor(dedans / r.nombre));
+
+  function choisir(entree: string) {
+    if (entree === vue.etat.plan_fusion) return;
+    void agir({ type: 'choisir_plan_fusion', objet: entree }, remplir(t.plan_choisi, { nom: nomObjet(entree) }));
+  }
+  function famille(racine: string) {
+    const meme = plans.filter((p) => p.racine === racine);
+    choisir((meme.find((p) => charge(p.entree) > 0) ?? meme[0]).entree);
+  }
+  function fusionner(n: number) {
+    if (!plan) return;
+    void agir({ type: 'fusionner', objet: plan.entree, fois: n }, remplir(t.fait, { n, nom: nomObjet(plan.sortie) }));
   }
 </script>
 
@@ -52,61 +68,81 @@
 {/snippet}
 
 <Panneau
-  titre={t.titre}
+  titre={plan ? remplir(t.ligne_de, { nom: nomObjet(plan.sortie) }) : t.titre}
+  badge={fois >= 1 ? t.pret : t.a_charger}
+  ton={fois >= 1 ? 'vert' : 'orange'}
   ligue={LIGUE_WORKER.includes('fusionneur') ? textes.jeu.atelier.ligue_worker : ''}
   aide={remplir(t.aide, { n: r.nombre, saut: r.saut })}
 >
-  {#each rangees as c, i (c?.objet ?? i)}
-    {@const fois = c ? Math.floor(c.quantite / r.nombre) : 0}
-    <Circuit colonnes="minmax(300px, 420px) 88px minmax(240px, 280px) minmax(0, 1fr)">
-      <ColonneTete titre={c ? nomObjet(c.objet) : t.a_fusionner} valeur="{c?.quantite ?? 0} / {r.nombre}" col={1} />
+  {#if plan}
+    <Circuit
+      colonnes="minmax(260px, 340px) var(--fleche, 88px) minmax(0, 1fr) var(--fleche, 88px) minmax(220px, 300px)"
+      serre="minmax(170px, 210px) var(--fleche) minmax(0, 1fr) var(--fleche) minmax(160px, 190px)"
+    >
+      <ColonneTete titre={nomObjet(plan.entree)} valeur="{dedans} / {r.nombre}" col={1} />
       <div class="cases" style:--col={1}>
-        {#each Array(r.nombre) as _, k (k)}
-          <span class="case" class:pleine={c !== null && k < c.quantite}>
-            {#if c !== null && k < c.quantite}
-              {@render image(c.objet, c.generation, 26)}
+        {#each { length: r.nombre }, k (k)}
+          <span class="case" class:pleine={k < dedans}>
+            {#if k < dedans}
+              {@render image(plan.entree, plan.generation, 22)}
             {:else}
-              <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
+              <Icone trace={SIGNES.plus} taille={14} couleur="#6f88ad" />
             {/if}
           </span>
         {/each}
+        {#if dedans > r.nombre}<span class="plus">+{dedans - r.nombre}</span>{/if}
       </div>
-      <div class="fleche" style:--col={2}>
-        <span class="fois">×{r.nombre}</span>
-        <FlecheFlux texte={t.fusion} haut={0} col={2} />
-      </div>
+      <FlecheFlux col={2} />
 
-      <ColonneTete titre={t.sort} couleur="#5fe0a0" col={3} />
-      <div class="sort" style:--col={3}>
-        {#if c === null}
-          <b class="gen">{remplir(t.gen_plus, { n: r.saut })}</b>
-          <p>{remplir(t.gen_desc, { n: r.saut })}</p>
-        {:else if c.resultat}
-          <span class="resultat">
-            <span class="img">{@render image(c.resultat, c.generation + r.saut, 30)}</span>
-            <b style:color={COULEURS_GENERATION[c.generation + r.saut]}>{nomObjet(c.resultat)}</b>
+      <ColonneTete titre={t.plan} col={3} />
+      <div class="plan" style:--col={3}>
+        <div class="familles" role="radiogroup" aria-label={t.famille}>
+          {#each familles as f (f)}
+            <button role="radio" aria-checked={plan.racine === f} disabled={jeu.occupe} onclick={() => famille(f)}>{noms[f] ?? f}</button>
+          {/each}
+        </div>
+        <div class="gens" role="radiogroup" aria-label={t.generation}>
+          {#each plans.filter((p) => p.racine === plan.racine) as p (p.entree)}
+            <button role="radio" aria-checked={p.entree === plan.entree} disabled={jeu.occupe} onclick={() => choisir(p.entree)}>
+              <span style:color={COULEURS_GENERATION[p.generation]}>{generations[p.generation] ?? p.generation}</span>
+              <Icone trace={SIGNES.fleche} taille={12} />
+              <span style:color={COULEURS_GENERATION[p.generation + r.saut]}>{generations[p.generation + r.saut]}</span>
+              {#if charge(p.entree) > 0}<small>{charge(p.entree)}</small>{/if}
+            </button>
+          {/each}
+        </div>
+        <div class="recette">
+          <span class="bout">
+            <span class="img">{@render image(plan.entree, plan.generation, 28)}</span>
+            <small>×{r.nombre}</small>
+          </span>
+          <Icone trace={SIGNES.fleche} taille={18} />
+          <span class="bout">
+            <span class="img">{@render image(plan.sortie, plan.generation + r.saut, 28)}</span>
             <small>×1</small>
           </span>
-          {#if fois >= 1}
-            <Lot max={fois} depart={1} libelle={t.fusionner} onvalide={(n) => fusionner(c.objet, n)} />
-          {:else}
-            <p>{remplir(t.manque, { n: r.nombre - c.quantite })}</p>
-          {/if}
+          <b style:color={COULEURS_GENERATION[plan.generation + r.saut]}>{nomObjet(plan.sortie)}</b>
+        </div>
+        {#if fois >= 1}
+          <Lot max={fois} depart={1} libelle={t.fusionner} onvalide={fusionner} />
         {:else}
-          <p class="wa">{t.trop_haut}</p>
+          <p class="note">{remplir(t.manque_nom, { n: r.nombre - dedans, nom: nomObjet(plan.entree) })}</p>
         {/if}
       </div>
+      <FlecheFlux col={4} />
+
+      <ColonneTete titre={t.sort} couleur="#b48cff" col={5} />
+      <BoiteStockage {vue} batiment="fusionneur" col={5} />
     </Circuit>
-  {/each}
-  <Vider {vue} batiment="fusionneur" />
+  {/if}
 </Panneau>
 
 <style>
   .cases {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 8px;
-    max-width: 420px;
+    align-content: start;
+    gap: 6px;
   }
   .case {
     display: grid;
@@ -125,68 +161,85 @@
     height: 100%;
     object-fit: cover;
   }
-  .fleche {
-    display: none;
+  .plus {
+    grid-column: 1 / -1;
+    font: 12px var(--mono);
+    color: #8fb0d3;
   }
-  .fois {
-    font: 13px var(--mono);
-    color: #c9dbef;
-  }
-  @container (min-width: 900px) {
-    .fleche {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      align-self: center;
-      gap: 4px;
-    }
-  }
-  .sort {
+  .plan {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
     gap: 10px;
-    min-height: 140px;
-    padding: 16px;
-    border: 1px solid rgba(95, 224, 160, 0.4);
-    background: rgba(95, 224, 160, 0.05);
-    text-align: center;
+    padding: 12px;
+    border: 1px solid rgba(67, 209, 255, 0.35);
+    background: rgba(4, 10, 22, 0.7);
   }
-  .gen {
-    font: 26px var(--mono);
+  .familles,
+  .gens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .familles button,
+  .gens button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border: 1px solid rgba(120, 190, 255, 0.2);
+    background: rgba(4, 10, 22, 0.7);
+    color: #c9dbef;
+    font: 13px var(--corps);
+    cursor: pointer;
+  }
+  .gens button {
+    font: 12px var(--mono);
+  }
+  .familles button[aria-checked='true'],
+  .gens button[aria-checked='true'] {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.1);
     color: #e8f3ff;
   }
-  .sort p {
-    font-size: 14px;
-    color: #c9dbef;
+  .gens small {
+    padding: 0 5px;
+    background: rgba(67, 209, 255, 0.2);
+    color: #e8f3ff;
   }
-  .sort p.wa {
-    color: #ffcf7a;
-  }
-  .resultat {
+  .recette {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 4px;
+    color: #8fb0d3;
+  }
+  .bout {
+    display: inline-flex;
     align-items: center;
     gap: 4px;
   }
-  .resultat .img {
+  .img {
     display: grid;
     place-items: center;
-    width: 56px;
-    height: 56px;
+    width: 40px;
+    height: 40px;
     overflow: hidden;
   }
-  .resultat .img :global(img) {
+  .img :global(img) {
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
-  .resultat b {
-    font: 600 15px var(--corps);
-  }
-  .resultat small {
+  .bout small {
     font: 12px var(--mono);
+    color: #e8f3ff;
+  }
+  .recette b {
+    font: 600 14px var(--corps);
+  }
+  .note {
+    font-size: 14px;
     color: #c9dbef;
   }
 </style>

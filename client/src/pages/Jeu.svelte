@@ -32,6 +32,7 @@
   import BarreHaut from './jeu/BarreHaut.svelte';
   import Composant from './jeu/Composant.svelte';
   import Dossier from './jeu/Dossier.svelte';
+  import Rapport from './jeu/Rapport.svelte';
   import Fiche from './jeu/Fiche.svelte';
   import Flotte from './jeu/Flotte.svelte';
   import Metropole from './jeu/Metropole.svelte';
@@ -41,7 +42,9 @@
   import PremiersPas from './jeu/PremiersPas.svelte';
   import Radio from './jeu/Radio.svelte';
   import Rail from './jeu/Rail.svelte';
+  import Replay from './jeu/Replay.svelte';
   import Visio from './jeu/Visio.svelte';
+  import Capitale from './jeu/Capitale.svelte';
   import Wiki from './jeu/Wiki.svelte';
 
   let { moi, lieu: demande }: { moi: Moi; lieu: Lieu } = $props();
@@ -278,7 +281,7 @@
       {/if}
 
       <main class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'surface' && (lieu.vue !== 'composant' || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'surface'}
-        class:rue={!ui.etroit && ((lieu.vue === 'metropole' && (!lieu.compagnie || estQuartier(lieu.compagnie))) || pageBatiment)}
+        class:rue={!ui.etroit && ((lieu.vue === 'metropole' && (!lieu.compagnie || estQuartier(lieu.compagnie))) || (lieu.vue === 'capitale' && !lieu.service) || pageBatiment)}
       >
         {#if lieu.vue === 'composant'}
           {#if ui.etroit}
@@ -296,8 +299,12 @@
           <Espace {vue} sujet={lieu.sujet} />
         {:else if lieu.vue === 'flotte'}
           <Flotte {vue} numero={lieu.numero} vehicule={lieu.vehicule} />
+        {:else if lieu.vue === 'capitale'}
+          <Capitale {vue} service={lieu.service} />
         {:else if lieu.vue === 'wiki'}
           <Wiki />
+        {:else if lieu.vue === 'rapport'}
+          <Rapport {vue} instant={lieu.instant} />
         {:else}
           <Dossier {vue} {moi} />
         {/if}
@@ -309,7 +316,7 @@
              la page, qui prend toute la largeur. -->
         <aside
           class="droite"
-          class:dessus={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'surface' || (lieu.vue === 'metropole' && !lieu.compagnie) || pageBatiment}
+          class:dessus={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'surface' || (lieu.vue === 'metropole' && !lieu.compagnie) || (lieu.vue === 'capitale' && !lieu.service) || pageBatiment}
           class:cachee={colonneCachee}
           class:repliable
           bind:offsetHeight={hautVisio}
@@ -340,6 +347,8 @@
       <BarreBas {lieu} {vue} />
       {#if radioOuverte}<Radio {vue} />{/if}
     {/if}
+
+    <Replay />
 
     {#if jeu.avis}
       <p class="avis" class:erreur={jeu.avis.genre === 'erreur'} role="status">{jeu.avis.texte}</p>

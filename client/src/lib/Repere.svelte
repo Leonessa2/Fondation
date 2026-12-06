@@ -1,72 +1,293 @@
 <script lang="ts">
-  // Le signe d'un lieu sur la carte, le même dans la légende (planche de la carte de Teide v3).
-  import type { Couche } from './carte';
+  // Le signe d'un lieu sur la carte, le même dans la légende (maquette v4 PC, planches « Repères de la
+  // carte » et « Couleurs et tailles des repères »). Une couleur, un rôle (D701) : cyan = toi, gris = les
+  // autres colons, blanc, or et noir = les lieux du monde, orange = ce qui se ramasse, vert = où livrer,
+  // rose = l'Essaim, rouge = le danger. La taille suit le zoom (D702).
+  import { COULEURS_ESSAIM, COULEURS_LIGUE, TAILLES, TAILLE_HORDE, type Couche } from './carte';
+  import { IMAGES } from './images';
 
   // `horde` : une horde sauvage de l'Essaim en marche (D548), une bête et non un lieu.
   // `acquis` : un gisement déjà prospecté (D555), la pierre pleine.
+  // `livraison` : là où livrer la marchandise d'une mission (vert, D701).
+  // `ligue` : la ligue du joueur, pour l'anneau d'une base de sa ligue (D700).
+  // `cap` : vers où va la horde, en degrés (0 = vers le haut) ; la pointe de l'anneau le montre (D703).
   let {
     couche,
+    niveau = 1,
     petit = false,
     horde = false,
     acquis = false,
-  }: { couche: Couche; petit?: boolean; horde?: boolean; acquis?: boolean } = $props();
+    livraison = false,
+    ligue = null,
+    cap = null,
+    planete = 'teide',
+    picto = '',
+  }: {
+    couche: Couche;
+    niveau?: number;
+    petit?: boolean;
+    horde?: boolean;
+    acquis?: boolean;
+    livraison?: boolean;
+    ligue?: string | null;
+    cap?: number | null;
+    planete?: string;
+    /** Le pictogramme blanc d'un danger (tracé SVG 24 × 24, D596). */
+    picto?: string;
+  } = $props();
+  /** Les ruches et nids prennent la couleur de l'Essaim de leur planète ; la horde reste rouge, c'est un danger (D614). */
+  const essaim = $derived(COULEURS_ESSAIM[planete] ?? COULEURS_ESSAIM.teide);
 
-  const TAILLES: Record<Couche, number> = {
-    base: 26,
-    colon: 20,
-    metropole: 26,
-    capitale: 34,
-    gisement: 24,
-    superviseur: 19,
-    essaim: 19,
-    mission: 28,
-  };
-  const taille = $derived(petit ? 18 : horde ? 32 : TAILLES[couche]);
+  // Le disque à pointes de la horde, tel que la maquette (planche « Dangers de la carte », D720).
+  const POINTES =
+    '0,-49 7.3,-41.4 16.8,-46 21,-36.4 31.5,-37.5 32.2,-27 42.4,-24.5 39.5,-14.4 48.3,-8.5 42,0 48.3,8.5 39.5,14.4 ' +
+    '42.4,24.5 32.2,27 31.5,37.5 21,36.4 16.8,46 7.3,41.4 0,49 -7.3,41.4 -16.8,46 -21,36.4 -31.5,37.5 -32.2,27 ' +
+    '-42.4,24.5 -39.5,14.4 -48.3,8.5 -42,0 -48.3,-8.5 -39.5,-14.4 -42.4,-24.5 -32.2,-27 -31.5,-37.5 -21,-36.4 -16.8,-46 -7.3,-41.4';
+  /** La tête regarde à gauche ; retournée quand la horde part vers la droite (D720). */
+  const versDroite = $derived(cap !== null && Math.sin((cap * Math.PI) / 180) > 0.01);
+
+  const taille = $derived.by(() => {
+    if (petit) return 18;
+    const t = (horde ? TAILLE_HORDE : TAILLES[couche])[niveau] ?? 24;
+    // Montré quand même (choisi, présenté par l'IA) à un zoom où il serait caché.
+    return t > 0 ? t : 22;
+  });
+  /** Assez grand pour un pictogramme ; sinon un simple point (gisement en K). */
+  const point = $derived(taille < 16);
+  const anneau = $derived(couche === 'ligue' ? (COULEURS_LIGUE[ligue ?? ''] ?? '#8b9bb0') : '#8b9bb0');
 </script>
 
-<svg width={taille} height={taille} viewBox="0 0 24 24" stroke-linejoin="round" aria-hidden="true">
+<span class="signe" style:width="{taille}px" style:height="{taille}px" aria-hidden="true">
   {#if horde}
-    <g fill="none" stroke="#ff4d5e" stroke-width="1.6" stroke-linecap="round">
-      <path d="M7.6 10.5L3 8 M7.2 13.5H2.4 M7.8 16.5l-4 3 M16.4 10.5L21 8 M16.8 13.5h4.8 M16.2 16.5l4 3" />
-      <path d="M10 6.6L7.4 2.4 M14 6.6l2.6-4.2" stroke-width="1.9" />
-    </g>
-    <ellipse cx="12" cy="14" rx="5.2" ry="7" fill="#3a0b26" stroke="#ff4d5e" stroke-width="1.8" />
-    <path d="M8 10.2Q12 5.4 16 10.2" fill="#5c1238" stroke="#ff4d5e" stroke-width="1.4" />
-    <path d="M12 11.5v8 M9 15h6" stroke="#ff8a94" stroke-width="1" opacity="0.7" />
-    <circle cx="10.4" cy="9.4" r="0.9" fill="#ffd166" />
-    <circle cx="13.6" cy="9.4" r="0.9" fill="#ffd166" />
+    <!-- Tête de bête de profil, toujours droite, dans un disque presque noir à pointes et liseré rouge ;
+         la pointe de l'anneau donne le sens de marche ; elle « respire » (D703, D706, D720). -->
+    <span class="horde-signe">
+      <svg width={taille} height={taille} viewBox="-56 -56 112 112" class="disque">
+        <polygon points={POINTES} fill="rgba(8,5,7,.96)" stroke="#ff4d5e" stroke-width="3.2" />
+        <circle r="36" fill="none" stroke="#ff4d5e" stroke-opacity=".35" stroke-width="1.2" />
+        {#if cap !== null}
+          <path d="M0 -64l10 15H-10z" transform="rotate({cap})" fill="#ff4d5e" stroke="#1a0005" stroke-width="1.5" />
+        {/if}
+      </svg>
+      <img src={IMAGES.hordeTete} alt="" class="tete" class:droite={versDroite} style:width="{Math.round(taille * 0.92)}px" />
+    </span>
+  {:else if couche === 'danger'}
+    <!-- Triangle = danger ; un seul liseré rouge pour tous, la famille se lit dans le pictogramme (D596, D701). -->
+    <svg width={taille} height={taille} viewBox="0 0 24 24" class="triangle">
+      <path
+        d="M12 1.8c.7 0 1.3.4 1.6.9l9.2 16c.7 1.2-.2 2.7-1.6 2.7H2.8c-1.4 0-2.3-1.5-1.6-2.7l9.2-16c.3-.5.9-.9 1.6-.9z"
+        fill="#1a0509"
+        stroke="#ff4d5e"
+        stroke-width="2"
+      />
+    </svg>
+    {#if picto && !point}
+      <svg
+        width={Math.round(taille * 0.46)}
+        height={Math.round(taille * 0.46)}
+        viewBox="0 0 24 24"
+        class="dessus"
+        style:margin-top="{Math.round(taille * 0.19)}px"
+        fill="none"
+        stroke="#fff"
+        stroke-width="2.1"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d={picto} />
+      </svg>
+    {/if}
   {:else if couche === 'base'}
-    <circle cx="12" cy="12" r="10.5" fill="#1677d2" stroke="#fff" stroke-width="2" />
-    <path d="M12 5l2 4.6 5 .4-3.8 3.3 1.2 4.9L12 15.6l-4.4 2.6 1.2-4.9L5 10l5-.4z" fill="#fff" />
-  {:else if couche === 'colon'}
-    <circle cx="12" cy="12" r="10" fill="#1b2a40" stroke="#c9dbef" stroke-width="2" />
-    <path d="M7 16.5v-5l5-3.5 5 3.5v5z" fill="#c9dbef" />
+    <!-- Ta base : son image dans un rond cyan (cyan = toi). -->
+    <span class="rond photo"><img src={IMAGES.base} alt="" /></span>
+  {:else if couche === 'colon' || couche === 'ligue'}
+    <!-- Une autre base : le rond gris ; l'anneau prend la couleur de ta ligue si elle en est (D700). -->
+    <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre">
+      <circle cx="12" cy="12" r="10" fill="#1b2a40" stroke={anneau} stroke-width={couche === 'ligue' ? 2.8 : 2} />
+      <path d="M7 16.5v-5l5-3.5 5 3.5v5z" fill="#c9dbef" />
+    </svg>
   {:else if couche === 'metropole'}
-    <rect x="2" y="2" width="20" height="20" fill="#f4f8fc" stroke="#0a1428" stroke-width="2" />
-    <path d="M6.5 17.5V6.5l5.5 6 5.5-6v11" fill="none" stroke="#0c162c" stroke-width="2.6" />
+    <!-- Carré blanc « M » (D118). -->
+    <span class="metropole" style:font-size="{Math.round(taille * 0.7)}px">M</span>
   {:else if couche === 'capitale'}
-    <path d="M12 1l11 11-11 11L1 12z" fill="#f0b429" stroke="#fff" stroke-width="1.6" />
-    <path d="M12 6l1.7 4.3L18 12l-4.3 1.7L12 18l-1.7-4.3L6 12l4.3-1.7z" fill="#221a08" />
-  {:else if couche === 'gisement'}
-    <path d="M12 2l9.5 6.6L18 21.5H6L2.5 8.6z" fill="none" stroke="#0b0603" stroke-width="4.2" />
-    <path d="M12 2l9.5 6.6L18 21.5H6L2.5 8.6z" fill={acquis ? '#ff9f5a' : '#2a1606'} stroke={acquis ? '#fff' : '#ffb36b'} stroke-width="1.8" />
-    <path d="M2.5 8.6h19 M8 8.6L12 21.5 16 8.6 M8 8.6L12 2l4 6.6" fill="none" stroke={acquis ? '#3a1c06' : '#ffc48a'} stroke-width="1.1" />
+    <!-- Losange doré à étoile (D194). -->
+    <span class="losange" style:width="{taille * 0.65}px" style:height="{taille * 0.65}px"></span>
+    <svg width={taille * 0.46} height={taille * 0.46} viewBox="0 0 24 24" class="dessus">
+      <path d="M12 1.5l2.4 8.1 8.1 2.4-8.1 2.4-2.4 8.1-2.4-8.1L1.5 12l8.1-2.4z" fill="#4a2a00" />
+    </svg>
   {:else if couche === 'superviseur'}
-    <path d="M12 1.5l9 5.2v10.6l-9 5.2-9-5.2V6.7z" fill="#0e1016" stroke="#fafafc" stroke-width="2" />
-    <path d="M9 18l1.4-8h3.2L15 18z" fill="#fff" />
-    <circle cx="12" cy="7.5" r="2.2" fill="#fff" />
+    <!-- Hexagone noir, petite tour blanche, liseré blanc (D198). -->
+    <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre fond">
+      <polygon points="12,1 21.6,6.5 21.6,17.5 12,23 2.4,17.5 2.4,6.5" fill="#0b0f16" stroke="#f4f8fc" stroke-width="1.5" />
+    </svg>
+    <svg width={taille * 0.68} height={taille * 0.68} viewBox="0 0 24 24" class="dessus" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 4.2l1.7 2.3h-3.4z M10.8 7.4h2.4l1.3 9.4h-5z M8.4 19h7.2 M9.3 12.2h5.4" />
+    </svg>
+  {:else if couche === 'gisement'}
+    <!-- Ce qui se ramasse : orange. Prospecté, la pierre est pleine (D555). -->
+    <span class="rond gisement" class:acquis>
+      {#if point}
+        <span class="grain"></span>
+      {:else}
+        <svg width={taille / 2} height={taille / 2} viewBox="0 0 24 24" fill={acquis ? '#f0a060' : 'none'} stroke={acquis ? '#3a1c06' : '#f0a060'} stroke-width="1.7" stroke-linejoin="round">
+          <path d="M4 15l4-8 7-2 5 6-3 8-9 1z" />
+        </svg>
+      {/if}
+    </span>
   {:else if couche === 'essaim'}
-    <path d="M12 1l9 11-9 11L3 12z" fill="#2c0a34" stroke="#ec6edc" stroke-width="2.2" />
-    <circle cx="12" cy="12" r="3.2" fill="#ff78e6" />
+    <!-- Une ruche de l'Essaim : losange aux couleurs de l'Essaim de la planète (D569, D161, D614). -->
+    <span
+      class="ruche"
+      style:width="{taille * 0.54}px"
+      style:height="{taille * 0.54}px"
+      style:background={essaim.fond}
+      style:border-color={essaim.bord}
+    ></span>
+  {:else if livraison}
+    <!-- Où livrer une mission : vert (D701). -->
+    <span class="rond livraison">
+      <svg width={taille / 2} height={taille / 2} viewBox="0 0 24 24" fill="none" stroke="#5fe0a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 12l5 5L20 6" />
+      </svg>
+    </span>
   {:else}
-    <path d="M12 2l11 19H1z" fill="#ffb547" stroke="#201402" stroke-width="1.8" />
-    <path d="M12 9v5.5 M12 17.6v.2" stroke="#201402" stroke-width="2.6" stroke-linecap="round" />
+    <!-- Caisses d'une mission, épave, conteneur… : ce qui se ramasse, en pointillés orange (D701). -->
+    <span class="rond caisses">
+      <svg width={taille / 2} height={taille / 2} viewBox="0 0 24 24" fill="none" stroke="#ffb547" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10" />
+      </svg>
+    </span>
   {/if}
-</svg>
+</span>
 
 <style>
+  .signe {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+  .signe > :global(*) {
+    grid-area: 1 / 1;
+  }
   svg {
     display: block;
     overflow: visible;
+  }
+  .triangle {
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+  }
+  .ombre {
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
+  }
+  .dessus {
+    position: relative;
+  }
+  .rond {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    border-radius: 50%;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+  }
+  .photo {
+    overflow: hidden;
+    border: 2px solid #43d1ff;
+    box-shadow: 0 0 0 2px rgba(2, 6, 14, 0.7);
+  }
+  .photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .metropole {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    background: linear-gradient(180deg, #fff, #d9e3ee);
+    border: 1.5px solid #fff;
+    box-shadow:
+      0 0 0 2px rgba(2, 6, 14, 0.85),
+      0 3px 10px rgba(0, 0, 0, 0.6);
+    color: #0a1626;
+    font-family: Rajdhani, sans-serif;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .losange {
+    transform: rotate(45deg);
+    background: linear-gradient(135deg, #fff0bf, #f3be4a 50%, #b7780f);
+    border: 1.5px solid #fff6dc;
+    box-shadow:
+      0 0 0 2px rgba(40, 24, 0, 0.7),
+      0 3px 10px rgba(0, 0, 0, 0.6);
+  }
+  .gisement {
+    border: 1.5px solid #e0803a;
+    background: rgba(24, 12, 4, 0.85);
+  }
+  .gisement.acquis {
+    border-color: #ffb36b;
+    background: rgba(70, 34, 8, 0.92);
+  }
+  .grain {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #f0a060;
+  }
+  .caisses {
+    border: 2px dashed #ffb547;
+    background: rgba(30, 18, 4, 0.85);
+  }
+  .livraison {
+    border: 1.5px solid #5fe0a0;
+    background: rgba(4, 30, 18, 0.88);
+  }
+  .horde-signe {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    animation: respire 1.9s ease-in-out infinite;
+  }
+  .horde-signe > * {
+    grid-area: 1 / 1;
+  }
+  .disque {
+    filter: drop-shadow(0 0 7px rgba(255, 77, 94, 0.7)) drop-shadow(0 2px 3px #000);
+  }
+  .tete {
+    position: relative;
+    height: auto;
+    filter: brightness(1.3) saturate(1.1) drop-shadow(0 0 1px rgba(255, 214, 196, 0.95))
+      drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9));
+  }
+  .tete.droite {
+    transform: scaleX(-1);
+  }
+  @keyframes respire {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.09);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .horde-signe {
+      animation: none;
+    }
+  }
+  .ruche {
+    transform: rotate(45deg);
+    box-sizing: border-box;
+    border: 2px solid;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
   }
 </style>

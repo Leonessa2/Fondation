@@ -81,13 +81,6 @@
     return { puce: t.en_marche, ton: 'ok', detail };
   }
 
-  /** Ce qui passe d'un étage au suivant : l'eau, la vapeur, puis l'électricité. */
-  function flux(calcul: CalculLigne | undefined, piece: Piece): string {
-    if (piece === 'turbine') return mw(calcul?.mw ?? 0);
-    const debit = Math.round((calcul?.vapeur_th ?? 0) * 10) / 10;
-    return `${nombre(debit, debit % 1 === 0 ? 0 : 1)} ${UNITES[piece]}`;
-  }
-
   function rabattre(ligne: number) {
     ui.lignesRabattues = ui.lignesRabattues.includes(ligne)
       ? ui.lignesRabattues.filter((autre) => autre !== ligne)
@@ -201,12 +194,10 @@
                 {/if}
               </div>
               <div class="fleche" style:--col={2 * e + 2} aria-hidden="true">
-                <span class="v">{flux(calcul, piece)}</span>
                 <svg width="72" height="12" viewBox="0 0 72 12">
                   <path d="M2 6h64" stroke="rgba(143,176,211,.55)" stroke-width="1.5" stroke-dasharray="4 4" />
                   <path d="M62 1l6 5-6 5" fill="none" stroke="rgba(143,176,211,.8)" stroke-width="1.5" />
                 </svg>
-                <span class="n">{t.flux[piece]}</span>
               </div>
             {/each}
             <div class="etage-tete prod" style:--col={7} style:--etage="1 / -1">
@@ -406,15 +397,6 @@
   .fleche svg {
     transform: rotate(90deg);
     width: 36px;
-  }
-  .fleche .v {
-    font: 14px var(--mono);
-    color: #c9dbef;
-    white-space: nowrap;
-  }
-  .fleche .n {
-    font-size: 12px;
-    color: #6f88ad;
   }
 
   /* Une pièce posée : grande carte quand l'étage n'a qu'un emplacement, compacte sinon. */

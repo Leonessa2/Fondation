@@ -23,10 +23,10 @@
 </script>
 
 <Panneau titre={p.personnel} badge="{occupes} / {places}" droite={p.cpu_aide}>
-  <Circuit colonnes="minmax(0, 460px) 88px minmax(240px, 280px) minmax(0, 1fr)">
+  <Circuit colonnes="minmax(0, 460px) var(--fleche, 88px) minmax(240px, 280px) minmax(0, 1fr)">
     <ColonneTete titre="{p.personnel} · {occupes}" valeur={String(b.cpu_total)} unite="CPU" col={1} />
-    <div style:--col={1}><Cases {vue} batiment="commandement" titre={false} /></div>
-    <FlecheFlux valeur="+{b.cpu_total} CPU" texte={t.calcul} haut={40} col={2} />
+    <div style:--col={1}><Cases {vue} batiment="commandement" titre={false} cartes /></div>
+    <FlecheFlux haut={40} col={2} />
 
     <ColonneTete titre={t.cpu_base} couleur="#43d1ff" col={3} />
     <div class="boite" class:trop={b.cpu_utilise > b.cpu_total} style:--col={3}>

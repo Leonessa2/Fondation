@@ -1,12 +1,13 @@
 <script lang="ts">
   // Le hangar du Spatioport (D536, D537) : les vaisseaux actifs, les seuls à pouvoir former une
   // flotte. Un clic sur un emplacement ouvre sa fiche dans le visiophone (activer, désactiver).
-  // Les emplacements et les flottes viennent avec le niveau du bâtiment.
+  // Les emplacements et les flottes viennent avec le niveau du bâtiment. D627 : deux hangars, un pour
+  // les véhicules qui volent, un pour ceux qui roulent. PROVISOIRE : ils se partagent les places.
   import { jeu, nomObjet } from '../../lib/base.svelte';
   import { remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
-  import { manquants } from '../../lib/flottes';
+  import { ficheVaisseau, manquants } from '../../lib/flottes';
   import { attente } from '../../lib/visio.svelte';
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
@@ -20,6 +21,15 @@
   const vaisseaux = $derived(vue.etat.hangar);
   const libres = $derived(Math.max(0, vue.places.vaisseaux - vaisseaux.length));
   const pas = jeu.catalogue!.production.spatioport.places_tous_les;
+  /** Les vaisseaux de chaque hangar, avec leur rang dans le Spatioport (pour la fiche). */
+  const groupes = $derived(
+    (['air', 'terre'] as const).map((domaine) => ({
+      domaine,
+      liste: vaisseaux
+        .map((v, i) => ({ v, i }))
+        .filter(({ v }) => (ficheVaisseau(v.modele)?.domaine === 'terre' ? 'terre' : 'air') === domaine),
+    })),
+  );
   const prochain = $derived((Math.floor((vue.etat.batiments.spatioport?.niveau ?? 0) / pas) + 1) * pas);
 </script>
 
@@ -29,55 +39,95 @@
   droite={remplir(t.flottes, { n: vue.places.flottes })}
   aide={t.aide}
 >
-  <ul>
-    {#each vaisseaux as vaisseau, i (i)}
-      <li>
-        <button
-          class="place"
-          class:carcasse={manquants(vaisseau).length > 0}
-          class:clignote={attente() === 'carcasse'}
-          class:choisie={estSelection({ genre: 'vaisseau', position: i })}
-          onclick={() => basculer({ genre: 'vaisseau', position: i })}
-        >
-          {#if photoObjet(vaisseau.modele)}
-            <img src={photoObjet(vaisseau.modele)} alt="" />
-          {:else}
-            {@const dessin = dessinObjet(vaisseau.modele, 'vaisseau')}
-            <Icone trace={dessin.trace} couleur={dessin.couleur} taille={46} />
+  <div class="hangars">
+    {#each groupes as g (g.domaine)}
+      <section class="hangar">
+        <h4>{g.domaine === 'air' ? t.air : t.sol} <span>{g.liste.length}</span></h4>
+        <ul>
+          {#each g.liste as { v: vaisseau, i } (i)}
+            <li>
+              <button
+                class="place"
+                class:carcasse={manquants(vaisseau).length > 0}
+                class:clignote={attente() === 'carcasse'}
+                class:choisie={estSelection({ genre: 'vaisseau', position: i })}
+                onclick={() => basculer({ genre: 'vaisseau', position: i })}
+              >
+                {#if photoObjet(vaisseau.modele)}
+                  <img src={photoObjet(vaisseau.modele)} alt="" />
+                {:else}
+                  {@const dessin = dessinObjet(vaisseau.modele, 'vaisseau')}
+                  <Icone trace={dessin.trace} couleur={dessin.couleur} taille={46} />
+                {/if}
+                <span class="nom">{nomObjet(vaisseau.modele)}</span>
+                {#if manquants(vaisseau).length > 0}<span class="nom petit">{t.carcasse}</span>{/if}
+              </button>
+            </li>
+          {/each}
+          {#if libres > 0}
+            <li>
+              <button
+                class="place libre"
+                class:choisie={estSelection({ genre: 'vaisseau', position: null })}
+                onclick={() => basculer({ genre: 'vaisseau', position: null })}
+              >
+                <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
+                <span>{t.libre}</span>
+                <small>{g.domaine === 'air' ? t.libre_air : t.libre_sol}</small>
+              </button>
+            </li>
           {/if}
-          <span class="nom">{nomObjet(vaisseau.modele)}</span>
-          {#if manquants(vaisseau).length > 0}<span class="nom petit">{t.carcasse}</span>{/if}
-        </button>
-      </li>
+        </ul>
+      </section>
     {/each}
-    {#each { length: libres }, i (i)}
-      <li>
-        <button
-          class="place libre"
-          class:choisie={i === 0 && estSelection({ genre: 'vaisseau', position: null })}
-          onclick={() => basculer({ genre: 'vaisseau', position: null })}
-        >
-          <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
-          <span>{t.libre}</span>
-          <small>{t.libre_sous}</small>
-        </button>
-      </li>
-    {/each}
+  </div>
+  <p class="partage">
+    {remplir(t.partage, { n: libres })}
     {#if prochain <= jeu.catalogue!.batiments.regles.niveau_max}
-      <li class="place ferme">
-        <Icone trace={SIGNES.cadenas} taille={20} />
-        {remplir(t.prochain, { n: prochain })}
-      </li>
+      <span class="ferme"><Icone trace={SIGNES.cadenas} taille={14} />{remplir(t.prochain_plus, { n: prochain })}</span>
     {/if}
-  </ul>
+  </p>
 </Panneau>
 
 <style>
+  .hangars {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 12px;
+  }
+  .hangar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: rgba(4, 10, 22, 0.5);
+  }
+  h4 {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font: 700 12px var(--titre);
+    letter-spacing: 0.14em;
+    color: #e8f3ff;
+    text-transform: uppercase;
+  }
+  h4 span {
+    font: 13px var(--mono);
+    color: #9fdcff;
+  }
   ul {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 140px));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fill, var(--item-largeur));
     gap: 8px;
+  }
+  .partage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 18px;
+    font-size: 14px;
+    color: #c9dbef;
   }
   .place {
     position: relative;
@@ -87,7 +137,7 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    height: 100px;
+    height: var(--item-hauteur);
     padding: 8px;
     overflow: hidden;
     border: 1px solid rgba(95, 224, 160, 0.4);
@@ -141,8 +191,9 @@
     background: rgba(67, 209, 255, 0.1);
   }
   .ferme {
-    border-color: rgba(120, 190, 255, 0.12);
-    background: rgba(0, 0, 0, 0.25);
-    color: #6f88ad;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #8fb0d3;
   }
 </style>

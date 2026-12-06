@@ -1,0 +1,176 @@
+# Les dangers de la carte (D596, D704 à D722 pour le dessin ; D615 pour les effets).
+# Ils naissent et s'éteignent tout seuls, les mêmes pour tous les colons d'une planète : chaque période,
+# quelques places sont tirées au sort ; chacune peut recevoir un danger (sorte au poids, endroit praticable).
+# Un trajet est calculé au départ avec les dangers présents à ce moment-là.
+# PROVISOIRE (Q-K40) : tous les chiffres et tous les effets (Jonathan : « je te laisse décider des effets »).
+# Pas de danger pendant la prise en main.
+
+[regles]
+# Une période, en secondes, et combien de places on tire au sort à chacune.
+periode_s = 21600
+places = 10
+# La chance qu'une place reçoive un danger, en %.
+chance_pct = 60.0
+# Ce qu'un véhicule perd au plus à cause des dangers d'un trajet (jamais détruit par le temps qu'il fait).
+degats_max_pct = 90.0
+
+# Effets possibles, tous facultatifs :
+# - infranchissable : la route le contourne (comme une horde) ;
+# - vitesse_sol_pct / vitesse_air_pct : la vitesse perdue dedans (flotte au sol / flotte qui vole) ;
+# - degats_sol_pct / degats_air_pct : l'état perdu par chaque véhicule qui le traverse ;
+# - cache : ce qui est dedans n'est pas visible sur la carte (sauf ta base, tes flottes, la horde).
+# rayon_u : la taille de la zone dessinée (maquette : 2 px par unité en K42) ; 15 unités = 1 km.
+
+[[sorte]]
+id = "tempete"
+famille = "ciel"
+rayon_u = 40.0
+duree_s = 14400
+poids = 10.0
+vitesse_sol_pct = 30.0
+vitesse_air_pct = 50.0
+
+[[sorte]]
+id = "cyclone"
+famille = "ciel"
+rayon_u = 37.0
+duree_s = 18000
+poids = 4.0
+infranchissable = true
+
+[[sorte]]
+id = "nuage_magnetique"
+famille = "ciel"
+rayon_u = 34.0
+duree_s = 18000
+poids = 5.0
+vitesse_sol_pct = 10.0
+vitesse_air_pct = 20.0
+cache = true
+
+[[sorte]]
+id = "brouillard"
+famille = "ciel"
+rayon_u = 35.0
+duree_s = 21600
+poids = 6.0
+cache = true
+
+[[sorte]]
+id = "fumees"
+famille = "ciel"
+rayon_u = 34.0
+duree_s = 21600
+poids = 5.0
+cache = true
+
+[[sorte]]
+id = "incendie"
+famille = "feu"
+rayon_u = 30.0
+duree_s = 18000
+poids = 6.0
+infranchissable = true
+
+[[sorte]]
+id = "explosion"
+famille = "feu"
+rayon_u = 28.0
+duree_s = 7200
+poids = 3.0
+degats_sol_pct = 25.0
+degats_air_pct = 25.0
+
+[[sorte]]
+id = "coulee"
+famille = "feu"
+rayon_u = 34.0
+duree_s = 21600
+poids = 3.0
+infranchissable = true
+
+[[sorte]]
+id = "inondation"
+famille = "eau"
+rayon_u = 25.0
+duree_s = 21600
+poids = 5.0
+infranchissable = true
+
+[[sorte]]
+id = "eboulement"
+famille = "sol"
+rayon_u = 29.0
+duree_s = 21600
+poids = 5.0
+infranchissable = true
+
+[[sorte]]
+id = "seisme"
+famille = "sol"
+rayon_u = 37.0
+duree_s = 10800
+poids = 3.0
+vitesse_sol_pct = 20.0
+degats_sol_pct = 10.0
+
+[[sorte]]
+id = "vers"
+famille = "sol"
+rayon_u = 31.0
+duree_s = 14400
+poids = 4.0
+vitesse_sol_pct = 20.0
+degats_sol_pct = 15.0
+
+[[sorte]]
+id = "aurore"
+famille = "ciel"
+rayon_u = 45.0
+duree_s = 14400
+poids = 4.0
+
+[[sorte]]
+id = "impact"
+famille = "ciel"
+rayon_u = 28.0
+duree_s = 7200
+poids = 2.0
+degats_sol_pct = 30.0
+degats_air_pct = 30.0
+
+[[sorte]]
+id = "radiation"
+famille = "sol"
+rayon_u = 34.0
+duree_s = 21600
+poids = 3.0
+degats_sol_pct = 20.0
+degats_air_pct = 10.0
+
+[[sorte]]
+id = "pluie"
+famille = "ciel"
+rayon_u = 52.0
+duree_s = 14400
+poids = 10.0
+vitesse_sol_pct = 15.0
+vitesse_air_pct = 10.0
+
+[[sorte]]
+id = "neige"
+famille = "ciel"
+rayon_u = 52.0
+duree_s = 18000
+poids = 6.0
+vitesse_sol_pct = 30.0
+vitesse_air_pct = 20.0
+
+[[sorte]]
+id = "vent"
+famille = "ciel"
+rayon_u = 57.0
+duree_s = 14400
+poids = 7.0
+vitesse_sol_pct = 10.0
+vitesse_air_pct = 30.0

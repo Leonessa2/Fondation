@@ -31,8 +31,17 @@ function longueur(trajet: Trajet): number {
 
 /** La part du trajet déjà faite, de 0 à 1. */
 export function avancee(trajet: Trajet, instant: number): number {
-  const part = Math.max(0, Math.min(1, (instant - trajet.depart) / Math.max(1, trajet.arrivee - trajet.depart)));
   const total = longueur(trajet);
+  const entre = (x: number, a: number, b: number) => Math.max(0, Math.min(1, (x - a) / Math.max(1, b - a)));
+  let part = entre(instant, trajet.depart, trajet.arrivee);
+  // Le pilote s'épuise en route (D609) : plus vite jusqu'à `elan`, puis la vitesse normale.
+  if (trajet.elan && total > 0) {
+    const [heure, distance] = trajet.elan;
+    part =
+      instant <= heure
+        ? (distance * entre(instant, trajet.depart, heure)) / total
+        : (distance + (total - distance) * entre(instant, heure, trajet.arrivee)) / total;
+  }
   return trajet.barrage === null || total <= 0 ? part : Math.min(part, trajet.barrage / total);
 }
 

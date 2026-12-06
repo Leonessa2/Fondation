@@ -5,6 +5,9 @@
 # (raids, couverture, Boutiques, Bourse, objets réservés, contrat de la semaine) viendront avec leurs règles.
 # Les cadeaux de la maquette qui n'existent pas encore dans le catalogue ne sont pas donnés.
 changement_jours = 7
+# On ne choisit sa ligue qu'à la moitié du jeu (Jonathan, 06/12 ; D614) : le Commandement doit avoir ce niveau
+# (la moitié du niveau le plus haut). PROVISOIRE (Q-K48).
+niveau_commandement = 25
 
 # L'attaquant : un Chasseur offert (BIBLE §10 : « un pilote + un chasseur »). PROVISOIRE (D593) : le pilote
 # n'existe pas encore ; les avantages de raid viendront avec les raids.

@@ -94,7 +94,7 @@
         {/if}
       {/each}
     </div>
-    <FlecheFlux texte={t.flux[0]} haut={40} col={2} />
+    <FlecheFlux haut={40} col={2} />
 
     <ColonneTete titre={t.raffinage} valeur="{court(debit)} / {court(machine?.capacite_h ?? 0)}" unite="kg/h" col={3} />
     <div class="cellule" style:--col={3}>
@@ -112,7 +112,7 @@
         </article>
       {/each}
     </div>
-    <FlecheFlux texte={t.flux[1]} haut={40} col={4} />
+    <FlecheFlux haut={40} col={4} />
 
     <ColonneTete titre={textes.jeu.atelier.son_stockage} valeur={stockage ? poids(stockage.poids_kg) : ''} couleur="#b48cff" col={5} />
     <BoiteStockage {vue} batiment="raffinerie" col={5} />
@@ -317,9 +317,15 @@
     font-size: 14px;
     color: #8fb0d3;
   }
-  @container (min-width: 900px) {
+  /* Entre 620 et 900 px, les flèches se resserrent : tout reste sur une ligne (D620). */
+  @container (max-width: 899.98px) {
     .circuit {
-      grid-template-columns: minmax(200px, 260px) 88px minmax(0, 1fr) 88px minmax(220px, 300px);
+      --fleche: 52px;
+    }
+  }
+  @container (min-width: 620px) {
+    .circuit {
+      grid-template-columns: minmax(200px, 260px) var(--fleche, 88px) minmax(0, 1fr) var(--fleche, 88px) minmax(220px, 300px);
       grid-template-rows: auto auto;
       column-gap: 0;
       row-gap: 14px;
@@ -336,6 +342,12 @@
     }
     .circuit > :global(.fl) {
       display: flex;
+    }
+  }
+  /* Écran plus étroit (Canal Radio ouvert, affichage agrandi) : colonnes resserrées, une seule ligne (D620). */
+  @container (min-width: 620px) and (max-width: 899.98px) {
+    .circuit {
+      grid-template-columns: minmax(140px, 170px) var(--fleche) minmax(0, 1fr) var(--fleche) minmax(160px, 190px);
     }
   }
 </style>

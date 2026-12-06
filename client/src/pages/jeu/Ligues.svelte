@@ -45,6 +45,8 @@
   const attente = $derived(
     mienne === null ? 0 : Math.max(0, vue.etat.ligue_depuis + regles.changement_jours * 86_400 - vue.maintenant),
   );
+  /** Les ligues s'ouvrent à la moitié du jeu : Commandement au niveau voulu (D614). */
+  const tropTot = $derived((vue.etat.batiments.commandement?.niveau ?? 0) < regles.niveau_commandement);
   function adherer() {
     void agir({ type: 'rejoindre_ligue', ligue: choisie }, remplir(t.fait, { nom: texte.nom }));
   }
@@ -121,6 +123,9 @@
       {#if mienne === choisie}
         <p><b>{t.votre}</b> · {t.votre_texte}</p>
         <button class="btn ghost" disabled>{t.membre}</button>
+      {:else if tropTot}
+        <p><b>{remplir(t.adherer, { nom: texte.nom })}</b> · {remplir(t.mi_jeu, { n: regles.niveau_commandement })}</p>
+        <button class="btn plein" disabled>{remplir(t.mi_jeu_bouton, { n: regles.niveau_commandement })}</button>
       {:else}
         <p>
           <b>{remplir(t.adherer, { nom: texte.nom })}</b> ·
