@@ -1,9 +1,10 @@
 <script lang="ts">
-  // La page d'un bâtiment sur PC, en jeu libre (D560, maquette v3 « Pages bâtiment PC — la Centrale
-  // et ses onglets ») : à gauche le retour à la base, le nom et le niveau ; à droite les onglets. Chaque
-  // onglet commence par un verdict en une phrase. L'Aperçu montre le bâtiment, une seule jauge et une
-  // seule action conseillée (la seule zone cyan) ; les fiches et réglages s'ouvrent dans le visiophone.
+  // La page d'un bâtiment sur PC, en jeu libre, comme la maquette v4 (D577) : la bannière du bâtiment
+  // fondue derrière le titre, son rôle en une phrase, ses deux chiffres en haut à droite, les onglets
+  // dessous ; puis l'état en une ligne, et le contenu de l'onglet. Plus d'onglet Aperçu (D568) : la
+  // page s'ouvre sur l'onglet de travail, et l'action conseillée tient dans un bandeau, sur tous les onglets.
   import { jeu } from '../../lib/base.svelte';
+  import { chiffresTete } from '../../lib/chiffres';
   import { couleurEtat, nomFamille, type Portrait, TEINTES } from '../../lib/batiments';
   import { CHEMIN_RESUME } from '../../lib/ecrans';
   import { duree, mw, nombre, remplir } from '../../lib/format';
@@ -16,8 +17,8 @@
   import type { VueBase } from '../../types/VueBase';
   import Centrale from './Centrale.svelte';
   import EtatBatiment from './EtatBatiment.svelte';
+  import NiveauBatiment from './NiveauBatiment.svelte';
   import PageBatiment from './PageBatiment.svelte';
-  import Travaux from './Travaux.svelte';
 
   let { vue, portrait }: { vue: VueBase; portrait: Portrait } = $props();
 
@@ -27,7 +28,6 @@
   const statuts = textes.jeu.reglage.statuts as Record<string, string>;
 
   const id = $derived(portrait.id);
-  const image = $derived(BANNIERES[id]);
   const machine = $derived(vue.bilan.machines[id]);
   const stockage = $derived(vue.batiments.find((b) => b.id === id)?.stockage ?? null);
   const frein = $derived(machine?.frein && machine.frein !== 'sans_recette' ? machine.frein : null);
@@ -39,6 +39,8 @@
   );
   const fiche = $derived(portrait.fiche);
   const peutRetaper = $derived(!!fiche.amelioration && fiche.refus === undefined && fiche.recharge_restante_s <= 0);
+  const roles: Record<string, { role?: string }> = textes.jeu.batiments;
+  const chiffres = $derived(chiffresTete(vue, jeu.catalogue!, portrait));
 
   // --- La Centrale : ce que la base consomme sur ce qu'elle produit -----------------------------
   const net = $derived(vue.bilan.centrale.net_mw);
@@ -90,7 +92,7 @@
   type Onglet = { id: string; nom: string; probleme?: boolean };
   const onglets = $derived.by((): Onglet[] => {
     const o = t.onglets;
-    const liste: Onglet[] = [{ id: 'apercu', nom: o.apercu }];
+    const liste: Onglet[] = [];
     if (id === 'centrale') {
       liste.push(
         { id: 'machines', nom: o.machines },
@@ -118,7 +120,7 @@
 
   // L'onglet ouvert, gardé par bâtiment le temps de la session.
   const ouverts = $state<Record<string, string>>({});
-  const onglet = $derived(onglets.some((o) => o.id === ouverts[id]) ? ouverts[id] : 'apercu');
+  const onglet = $derived(onglets.some((o) => o.id === ouverts[id]) ? ouverts[id] : onglets[0].id);
   function ouvrir(o: string) {
     ouverts[id] = o;
   }
@@ -175,6 +177,28 @@
     }
   });
 
+  // La couleur de la ligne d'état (v4) : vert en service, orange à surveiller, rouge en danger, gris sinon.
+  const ton = $derived.by((): 'vert' | 'orange' | 'rouge' | 'neutre' => {
+    switch (onglet) {
+      case 'niveau':
+      case 'outils':
+        return 'neutre';
+      case 'stockage':
+        return pctStock >= 90 ? 'orange' : 'neutre';
+      case 'combustible':
+        return vue.bilan.autonomie_h === undefined ? 'neutre' : vue.bilan.autonomie_h < 1 ? 'orange' : 'vert';
+      case 'puissance':
+        return marge < 0 ? 'rouge' : marge < net * 0.1 ? 'orange' : 'vert';
+      default:
+        if (portrait.statut === 'danger') return 'rouge';
+        if (portrait.statut === 'attention' || frein !== null) return 'orange';
+        return machine && machine.debit_h <= 0 ? 'neutre' : 'vert';
+    }
+  });
+
+  // Déjà sur l'onglet que l'action ouvre : le verdict suffit, pas de bandeau (sauf Retaper, qui agit).
+  const bandeau = $derived(conseil && (conseil.onglet !== onglet || conseil.onglet === 'niveau') ? conseil : null);
+
   // Le lien discret sous l'action : retaper, quand l'action conseillée est autre chose.
   const plusLoin = $derived(
     conseil?.onglet !== 'niveau' && peutRetaper && fiche.amelioration
@@ -184,7 +208,11 @@
 </script>
 
 <div class="batiment">
+  {#if BANNIERES[id]}
+    <div class="banniere" aria-hidden="true"><img src={BANNIERES[id]} alt="" /></div>
+  {/if}
   <header class="tete">
+    <div class="haut">
     <div class="identite">
       <Lien vers={CHEMIN_RESUME} classe="retour">
         <Icone trace={SIGNES.gauche} taille={13} />
@@ -194,16 +222,32 @@
         </span>
       </Lien>
       <div class="titre">
-        <Icone trace={BATIMENTS[id].trace} couleur={BATIMENTS[id].couleur} taille={24} />
+        <Icone trace={BATIMENTS[id].trace} couleur={BATIMENTS[id].couleur} taille={34} />
         <h2>{portrait.nom}</h2>
       </div>
-      <p class="sous">{remplir(t.sous_titre, { n: portrait.niveau, famille: nomFamille(portrait.famille) })}</p>
+      {#if roles[id]?.role}<p class="role">{roles[id].role}</p>{/if}
+      <p class="sous">
+        {remplir(t.sous_titre, { n: portrait.niveau, famille: nomFamille(portrait.famille) })}
+        <span class="sante"><span class="point" style:background={sante}></span>{remplir(t.etat_court, { statut, n: nombre(portrait.etat) })}</span>
+      </p>
+    </div>
+    {#if chiffres.length > 0}
+      <div class="chiffres">
+        {#each chiffres as c (c.libelle)}
+          <div class="chiffre">
+            <span class="lib">{c.libelle}</span>
+            <span class="val {c.ton ?? ''}">{c.valeur}{#if c.unite}<small> {c.unite}</small>{/if}</span>
+            {#if c.sous}<span class="pied {c.ton ?? ''}">{c.sous}</span>{/if}
+          </div>
+        {/each}
+      </div>
+    {/if}
     </div>
     <div class="onglets" role="tablist" aria-label={t.onglets_aide}>
       {#each onglets as o (o.id)}
         <button role="tab" aria-selected={onglet === o.id} class:choisi={onglet === o.id} onclick={() => ouvrir(o.id)}>
           {o.nom}
-          {#if conseil?.onglet === o.id && o.id !== 'apercu'}
+          {#if conseil?.onglet === o.id}
             <span class="point cyan" title={t.point_conseil} aria-label={t.point_conseil}></span>
           {:else if o.probleme}
             <span class="point orange" title={t.point_probleme} aria-label={t.point_probleme}></span>
@@ -213,95 +257,45 @@
     </div>
   </header>
 
-  {#if onglet === 'apercu'}
-    <section class="apercu">
-      <figure class="illustration">
-        <div class="halo" aria-hidden="true"></div>
-        {#if image}
-          <img src={image} alt={portrait.nom} />
-        {:else}
-          <span class="picto"><Icone trace={BATIMENTS[id].trace} couleur={BATIMENTS[id].couleur} taille={180} /></span>
-        {/if}
-        <figcaption>
-          <span class="point" style:background={sante}></span>
-          {remplir(t.etat_court, { statut, n: nombre(portrait.etat) })}
-        </figcaption>
-      </figure>
-
-      <div class="resume">
-        <div class="verdict">
-          <h3 style:color={portrait.statut === 'ok' ? null : TEINTES[portrait.statut].texte}>{verdict.titre}</h3>
-          {#if verdict.texte}<p>{verdict.texte}</p>{/if}
+  {#if bandeau || plusLoin}
+    <!-- La prochaine action conseillée, sur tous les onglets : un seul clic pour agir (D568). -->
+    <div class="conseil" class:sobre={!bandeau}>
+      {#if bandeau}
+        <div class="mots">
+          <span class="sur">{t.conseil_titre}</span>
+          <span class="titre">{bandeau.titre}</span>
+          {#if bandeau.texte !== verdict.texte}<span class="texte">{bandeau.texte}</span>{/if}
         </div>
+        <button class="cta" onclick={bandeau.agir}>{bandeau.bouton}</button>
+      {/if}
+      {#if plusLoin}
+        <button class="plus-loin" onclick={() => basculer({ genre: 'travaux', batiment: id, sens: 1 })}>
+          <span>{plusLoin}</span>
+          <Icone trace={SIGNES.droite} taille={16} />
+        </button>
+      {/if}
+    </div>
+  {/if}
+  <!-- Les avertissements de l'état (frein, état de la base trop bas), sans les jauges. -->
+  {#if onglet !== 'niveau' || id !== 'centrale'}<div class="avertis"><EtatBatiment {vue} {portrait} avertissements /></div>{/if}
 
-        <div class="jauge">
-          {#if id === 'centrale'}
-            <p class="grand"><b>{nombre(demande)}</b> <span>/ {mw(net)}</span></p>
-            <div class="barre" role="img" aria-label={t.consomme}>
-              <span class="plein" style:flex={Math.max(0, Math.min(demande, net))} class:rouge={marge < 0}></span>
-              {#if marge > 0}<span class="reste" class:calme={marge >= net * 0.1} style:flex={marge}></span>{/if}
-            </div>
-            <p class="legende">
-              <span>{t.consomme}</span>
-              <span class:alerte={marge < net * 0.1}>
-                {remplir(marge < 0 ? t.manque : t.marge, { mw: mw(Math.abs(marge)) })}
-              </span>
-            </p>
-          {:else}
-            <p class="grand"><b>{portrait.chiffre}</b> <span>{portrait.unite}</span></p>
-            {#if portrait.usage !== null && id !== 'entrepot'}
-              <div class="barre" role="img" aria-label={portrait.libelleUsage}>
-                <span class="plein" class:rouge={portrait.usage > 100} style:width="{Math.min(100, portrait.usage)}%"></span>
-              </div>
-              <p class="legende">
-                <span>{portrait.libelleUsage} · {nombre(portrait.usage)} %</span>
-                <span>{remplir(t.energie_legende, { mw: mw(fiche.consommation_mw) })}</span>
-              </p>
-            {:else}
-              <p class="legende"><span>{portrait.pied}</span></p>
-            {/if}
-          {/if}
-        </div>
-
-        {#if conseil}
-          <div class="conseil">
-            <span class="sur">{t.conseil_titre}</span>
-            <span class="titre">{conseil.titre}</span>
-            {#if conseil.texte !== verdict.texte}<span class="texte">{conseil.texte}</span>{/if}
-            <button class="cta" onclick={conseil.agir}>{conseil.bouton}</button>
-          </div>
-        {/if}
-        {#if plusLoin}
-          <button class="plus-loin" onclick={() => basculer({ genre: 'travaux', batiment: id, sens: 1 })}>
-            <span>{plusLoin}</span>
-            <Icone trace={SIGNES.droite} taille={16} />
-          </button>
-        {/if}
-
-        <!-- Les avertissements de l'état (frein, état de la base trop bas), sans les jauges. -->
-        <div class="avertis"><EtatBatiment {vue} {portrait} avertissements /></div>
-      </div>
-    </section>
-  {:else}
     <section class="partie">
-      <div class="verdict">
-        <h3>{verdict.titre}</h3>
-        <p>{verdict.texte}</p>
-      </div>
+      <!-- L'état en une ligne (v4) ; la Salle des machines dit déjà tout de ses lignes. -->
+      {#if !(id === 'centrale' && onglet === 'machines')}
+        <div class="etat-ligne {ton}" role="status">
+          <span class="pt"></span>
+          <b>{verdict.titre}</b>
+          {#if verdict.texte}<span>{verdict.texte}</span>{/if}
+        </div>
+      {/if}
       {#if onglet === 'niveau'}
-        <Travaux {fiche} />
-        {#if id === 'centrale'}
-          <EtatBatiment {vue} {portrait} />
-        {:else}
-          <PageBatiment {vue} {portrait} onglet="niveau" />
-        {/if}
+        <NiveauBatiment {vue} {portrait} />
       {:else if id === 'centrale'}
         <Centrale {vue} {onglet} />
       {:else}
         <PageBatiment {vue} {portrait} {onglet} />
       {/if}
     </section>
-  {/if}
 </div>
 
 <style>
@@ -310,18 +304,57 @@
     margin-top: 16px;
   }
 
-  /* --- En-tête : nom à gauche, onglets à droite (maquette v3) ------------------------------ */
+  /* --- La bannière du bâtiment, fondue derrière le titre (v4) ------------------------------ */
+  .batiment {
+    position: relative;
+    isolation: isolate;
+  }
+  .banniere {
+    position: absolute;
+    z-index: -1;
+    top: -40px;
+    left: -32px;
+    right: calc(-1 * var(--place-visio, 286px) - 40px);
+    height: 420px;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 52%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 52%, transparent 100%);
+  }
+  .banniere img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 40%;
+    filter: saturate(0.95) brightness(0.9);
+  }
+  .banniere::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(2, 6, 14, 0.94) 0%, rgba(2, 6, 14, 0.62) 32%, rgba(2, 6, 14, 0.18) 62%, rgba(2, 6, 14, 0.5) 100%);
+  }
+
+  /* --- En-tête : nom, rôle et état à gauche, chiffres à droite, onglets dessous (v4) -------- */
   .tete {
     display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-top: 14px;
+  }
+  .haut {
+    display: flex;
     align-items: flex-end;
-    gap: 10px 22px;
+    justify-content: space-between;
     flex-wrap: wrap;
+    gap: 16px 32px;
   }
   .identite {
     display: flex;
     flex-direction: column;
+    gap: 8px;
+    min-width: 0;
     line-height: 1.1;
-    padding-bottom: 7px;
   }
   .identite :global(.retour) {
     display: flex;
@@ -343,43 +376,102 @@
     color: #e8f3ff;
   }
   h2 {
-    font: 700 26px var(--titre);
-    letter-spacing: 0.1em;
+    font: 700 48px/1 var(--titre);
+    letter-spacing: 0.08em;
     color: #e8f3ff;
     text-transform: uppercase;
+    text-shadow: 0 2px 18px rgba(2, 6, 14, 0.8);
   }
   .titre {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 14px;
+  }
+  .role {
+    max-width: 820px;
+    font-size: 17px;
+    line-height: 1.4;
+    color: #dbe8f6;
+    text-shadow: 0 1px 10px rgba(2, 6, 14, 0.9);
   }
   .sous {
-    font-size: 13px;
+    font-size: 14px;
+    color: #c9dbef;
+  }
+  /* Les deux chiffres du bâtiment, sur un fond sombre. */
+  .chiffres {
+    display: flex;
+    gap: 24px;
+    padding: 12px 22px 12px 0;
+    background: rgba(2, 6, 14, 0.72);
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    backdrop-filter: blur(10px);
+  }
+  .chiffre {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-left: 24px;
+    border-left: 1px solid rgba(120, 190, 255, 0.2);
+  }
+  .chiffre:first-child {
+    border-left: 0;
+  }
+  .lib {
+    font: 600 12px/1.2 var(--titre);
+    letter-spacing: 0.12em;
+    color: #8fb0d3;
+    text-transform: uppercase;
+  }
+  .val {
+    font: 30px/1 var(--mono);
+    color: #e8f3ff;
+    white-space: nowrap;
+  }
+  .val small {
+    font-size: 14px;
     color: #8fb0d3;
   }
-  /* Les onglets restent entiers : faute de place à côté du nom, ils passent dessous. */
+  .chiffre .pied {
+    font-size: 13px;
+    color: #c9dbef;
+  }
+  .vert {
+    color: #5fe0a0;
+  }
+  .val.orange,
+  .pied.orange {
+    color: #ffb547;
+  }
+  .val.rouge,
+  .pied.rouge {
+    color: #ff6b6b;
+  }
+  .val.vert {
+    color: #e8f3ff;
+  }
+  /* Les onglets, sous l'en-tête, sur toute la largeur. */
   .onglets {
-    flex: 1 0 auto;
-    max-width: 100%;
     display: flex;
-    gap: 2px;
-    border-bottom: 1px solid rgba(120, 190, 255, 0.14);
+    gap: 4px;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.2);
+    background: rgba(2, 6, 14, 0.66);
     overflow-x: auto;
     scrollbar-width: none;
   }
   .onglets button {
     flex: none;
-    height: 44px;
+    height: 46px;
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 0 14px;
+    padding: 0 18px;
     margin-bottom: -1px;
     border: 0;
     border-bottom: 2px solid transparent;
     background: none;
     color: #8fb0d3;
-    font: 400 15px var(--corps);
+    font: 500 16px var(--corps);
     white-space: nowrap;
     cursor: pointer;
   }
@@ -406,140 +498,92 @@
     background: #ffb547;
   }
 
-  /* --- Verdict en une phrase, en tête de chaque onglet --------------------------------------- */
-  .verdict {
+  /* --- L'état en une ligne, en tête de chaque onglet (v4) ----------------------------------- */
+  .etat-ligne {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-    max-width: 760px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 46px;
+    padding: 8px 18px;
+    background: rgba(4, 10, 22, 0.7);
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    backdrop-filter: blur(10px);
+    font-size: 15px;
+    color: #c9dbef;
   }
-  .verdict h3 {
-    font: 600 28px/1.15 var(--corps);
-    letter-spacing: 0;
+  .etat-ligne .pt {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #c9dbef;
+  }
+  .etat-ligne b {
+    font: 600 15px var(--corps);
     color: #e8f3ff;
-    text-transform: none;
   }
-  .verdict p {
-    font-size: 16px;
-    line-height: 1.5;
+  .etat-ligne.vert {
+    background: rgba(95, 224, 160, 0.06);
+    border-color: rgba(95, 224, 160, 0.3);
+  }
+  .etat-ligne.vert .pt {
+    background: #5fe0a0;
+  }
+  .etat-ligne.vert b {
+    color: #5fe0a0;
+  }
+  .etat-ligne.orange {
+    background: rgba(255, 181, 71, 0.08);
+    border-color: rgba(255, 181, 71, 0.45);
+  }
+  .etat-ligne.orange .pt {
+    background: #ffb547;
+  }
+  .etat-ligne.orange b {
+    color: #ffb547;
+  }
+  .etat-ligne.rouge {
+    background: rgba(255, 107, 107, 0.08);
+    border-color: rgba(255, 107, 107, 0.5);
+  }
+  .etat-ligne.rouge .pt {
+    background: #ff6b6b;
+  }
+  .etat-ligne.rouge b {
+    color: #ff6b6b;
+  }
+
+  /* --- L'état, sous le nom ----------------------------------------------------------------- */
+  .sante {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 10px;
     color: #c9dbef;
   }
 
-  /* --- Aperçu : le bâtiment à gauche, une colonne de 450 px à droite ------------------------- */
-  .apercu {
-    flex: 1;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 450px;
-    gap: 20px;
-    align-items: center;
-    min-height: 480px;
-    padding-top: 6px;
-  }
-  .illustration {
-    position: relative;
-    margin: 0;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-  }
-  .halo {
-    position: absolute;
-    inset: 10% 4%;
-    background: radial-gradient(ellipse at 50% 62%, rgba(67, 209, 255, 0.14), transparent 62%);
-  }
-  .illustration img {
-    position: relative;
-    width: 100%;
-    max-width: 520px;
-    height: 340px;
-    object-fit: cover;
-    filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.65));
-    mask-image: radial-gradient(ellipse 72% 68% at 50% 50%, #000 55%, transparent 100%);
-  }
-  .illustration .picto {
-    position: relative;
-    display: grid;
-    place-items: center;
-    height: 340px;
-    opacity: 0.8;
-  }
-  figcaption {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 5px 12px;
-    background: rgba(2, 6, 14, 0.45);
-    border: 1px solid rgba(120, 190, 255, 0.16);
-    font-size: 14px;
-    color: #c9dbef;
-  }
-  .resume {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-  .jauge {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .grand {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    font-family: var(--mono);
-  }
-  .grand b {
-    font-size: 44px;
-    font-weight: 400;
-    line-height: 1;
-    color: #e8f3ff;
-  }
-  .grand span {
-    font-size: 22px;
-    color: #8fb0d3;
-  }
-  .barre {
-    display: flex;
-    gap: 2px;
-    height: 14px;
-    background: rgba(120, 190, 255, 0.08);
-  }
-  .barre .plein {
-    background: #8fb0d3;
-  }
-  .barre .plein.rouge {
-    background: #ff6b6b;
-  }
-  .barre .reste {
-    background: #ffb547;
-  }
-  .barre .reste.calme {
-    background: rgba(120, 190, 255, 0.25);
-  }
-  .legende {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    font-size: 13px;
-    color: #8fb0d3;
-  }
-  .legende .alerte {
-    color: #ffb547;
-  }
-  /* La seule zone cyan de la page : l'action conseillée. */
+  /* --- La prochaine action conseillée : un bandeau, la seule zone cyan de la page (D568) ---- */
   .conseil {
     display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 20px 22px;
-    background: linear-gradient(180deg, rgba(67, 209, 255, 0.1), rgba(4, 10, 22, 0.85));
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+    max-width: 1100px;
+    padding: 12px 16px;
+    background: linear-gradient(90deg, rgba(67, 209, 255, 0.1), rgba(4, 10, 22, 0.85));
     border: 1px solid #43d1ff;
-    box-shadow: 0 0 0 4px rgba(67, 209, 255, 0.08);
+  }
+  .conseil.sobre {
+    padding: 4px 12px;
+    background: rgba(4, 10, 22, 0.6);
+    border-color: rgba(120, 190, 255, 0.16);
+  }
+  .mots {
+    flex: 1 1 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
   .conseil .sur {
     font: 600 12px var(--titre);
@@ -548,22 +592,24 @@
     text-transform: uppercase;
   }
   .conseil .titre {
-    font: 600 22px/1.25 var(--corps);
+    font: 600 18px/1.25 var(--corps);
     letter-spacing: 0;
     text-transform: none;
     color: #e8f3ff;
   }
   .conseil .texte {
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 1.45;
     color: #c9dbef;
   }
   .cta {
-    height: 52px;
+    flex: none;
+    height: 44px;
+    padding: 0 22px;
     border: 0;
     background: #43d1ff;
     color: #03101c;
-    font: 700 16px var(--titre);
+    font: 700 15px var(--titre);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     cursor: pointer;
@@ -572,6 +618,7 @@
     filter: brightness(1.1);
   }
   .plus-loin {
+    flex: 1 1 100%;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -593,7 +640,7 @@
 
   /* --- Les autres onglets -------------------------------------------------------------------- */
   .partie {
-    padding-top: 6px;
+    container-type: inline-size;
   }
   .partie > :global(* + *) {
     margin-top: 16px;
@@ -604,14 +651,6 @@
       padding: 0 9px;
       font-size: 14px;
       gap: 6px;
-    }
-    .apercu {
-      grid-template-columns: minmax(0, 1fr);
-      min-height: 0;
-    }
-    .illustration img,
-    .illustration .picto {
-      height: 240px;
     }
   }
 </style>

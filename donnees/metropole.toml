@@ -16,6 +16,10 @@ taxe_pct = 20
 quais_base = 1
 # Livraison des combustibles à la base (D544) ; gratuit quand une flotte vient les charger sur place.
 livraison_tx = 15
+# Taxe de l'Imperium sur les combustibles achetés aux enseignes (D582, PROVISOIRE Q-K27), en %. Elle est
+# due aussi quand une flotte vient les charger : seule la livraison s'évite. Le marché entre joueurs, à
+# venir, en paiera moins. Pas de taxe pendant la prise en main.
+taxe_combustible_pct = 10
 # Première vente de la prise en main : le pilote de l'acheteur rabote le prix (minerai de mauvaise
 # qualité, puis cours qui a baissé pendant le trajet), en % du prix annoncé.
 decote_qualite_pct = 10
@@ -54,6 +58,79 @@ delai_tutoriel_s = 90
 course_tx = 30
 contrat_tx = 225
 contrat_jours = 7
+
+# Le cours du jour (D582, PROVISOIRE Q-K27) : dans chaque Métropole, le prix des combustibles et des
+# matières premières (achat comme rachat) s'écarte du prix de base d'au plus amplitude_pct, en glissant
+# vers un nouveau cap toutes les periode_s secondes. Chaque ville a sa courbe : acheter dans l'une et
+# revendre dans l'autre rapporte quelques %. Le même cours pour tous les joueurs ; prix de base pendant
+# la prise en main.
+[cours]
+amplitude_pct = 10.0
+periode_s = 21600
+categories = ["combustible", "ressource", "roche"]
+
+# Les minerais exotiques (BIBLE §3.1, D282, D283 recalé par D287) : chaque planète a le sien, bon marché
+# chez elle, cher ailleurs. Sur une autre planète, chaque Métropole en a un stock S qui fait baisser son
+# prix : ailleurs_tx × stock_moitie_kg / (stock_moitie_kg + S), jamais sous plancher_tx. Les vols entre
+# planètes ne sont pas encore ouverts : S reste à 0 (D585). Chez soi, le Sellr de la Métropole donne
+# chez_soi_tx, sauf s'il a déjà un prix (la téidite garde 4 TX/kg pendant la mise au point, Q-K30).
+[exotique]
+chez_soi_tx = 1.5
+ailleurs_tx = 7.5
+stock_moitie_kg = 10000.0
+plancher_tx = 1.5
+# Une flotte venue d'ailleurs, en escale, achète l'exotique de la planète à ce prix (D601), pour le
+# rapporter chez elle en contrebande. PROVISOIRE (Q-K42).
+achat_chez_soi_tx = 2.5
+
+# Les trois Métropoles de chaque planète (D585, PROVISOIRE Q-K30), dans l'ordre des cartes
+# (cartes-jeu/<planète>/lieux.json, numéro 1, 2, 3). Teide en premier, avec ses villes ci-dessus.
+# Noms d'Aliare : D29 ; les autres sont provisoires. Les enseignes sont les mêmes partout ; le Sellr de
+# chaque Métropole rachète le minerai (D283).
+[[planete]]
+id = "teide"
+exotique = "teidite"
+villes = ["port_selene", "hautbourg", "val_nadir"]
+
+[[planete]]
+id = "aliare"
+exotique = "aliarium"
+villes = ["cendrelune", "ferrocq", "haute_rouille"]
+
+[[planete]]
+id = "celean"
+exotique = "celeanium"
+villes = ["givremont", "port_boreal", "clairfrimas"]
+
+[[planete]]
+id = "veyra"
+exotique = "veyrium"
+villes = ["salinor", "port_couchant", "brunesel"]
+
+[[planete]]
+id = "jademe"
+exotique = "jademium"
+villes = ["verdelance", "port_liane", "hautefeuille"]
+
+[[planete]]
+id = "ossane"
+exotique = "ossanium"
+villes = ["aerolis", "port_zephyr", "hautenue"]
+
+[[planete]]
+id = "meride"
+exotique = "meridium"
+villes = ["soufrebourg", "fumeroles", "ocrevale"]
+
+[[planete]]
+id = "naesepe"
+exotique = "naesepium"
+villes = ["corallis", "port_lagon", "hautrecif"]
+
+[[planete]]
+id = "thalys"
+exotique = "thalysium"
+villes = ["prismaure", "irisgarde", "port_quartz"]
 
 # Repair répare les dégâts généraux de la base (D531) : le joueur choisit combien de points,
 # à tx_par_point TX le point. PROVISOIRE (réglé pour que la première vente paie 74 points).
@@ -377,3 +454,61 @@ achat = 1500.0
 objet = "refroidisseur"
 compagnie = "agency"
 achat = 1500.0
+
+# Les modules de bâtiment (D572). PROVISOIRE : prix.
+[[article]]
+objet = "presse"
+compagnie = "agency"
+achat = 2500.0
+
+[[article]]
+objet = "bras_chargeur"
+compagnie = "agency"
+achat = 1200.0
+
+# AstroCasse vend des coques de vaisseaux de toutes les classes, sans équipement (D573).
+# PROVISOIRE (Q-NEF2) : prix. Pas de rachat.
+[[article]]
+objet = "buggy"
+compagnie = "astrocasse"
+achat = 1500.0
+
+[[article]]
+objet = "maraudeur"
+compagnie = "astrocasse"
+achat = 3500.0
+
+[[article]]
+objet = "chasseur"
+compagnie = "astrocasse"
+achat = 3000.0
+
+[[article]]
+objet = "bombardier"
+compagnie = "astrocasse"
+achat = 5000.0
+
+[[article]]
+objet = "furtif"
+compagnie = "astrocasse"
+achat = 6000.0
+
+[[article]]
+objet = "porte_vaisseaux"
+compagnie = "astrocasse"
+achat = 12000.0
+
+[[article]]
+objet = "cargo"
+compagnie = "astrocasse"
+achat = 4000.0
+
+[[article]]
+objet = "ravitailleur"
+compagnie = "astrocasse"
+achat = 4500.0
+
+[[article]]
+objet = "logistique"
+compagnie = "astrocasse"
+achat = 5500.0

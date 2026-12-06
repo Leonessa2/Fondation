@@ -11,6 +11,7 @@
   import { nomVille, sousVille, trajet, villeProche, villesConnues } from '../../lib/villes';
   import { attente, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
+  import { rachatDuJour } from '../../lib/ventes.svelte';
   import type { VueBase } from '../../types/VueBase';
 
   let { vue }: { vue: VueBase } = $props();
@@ -20,11 +21,10 @@
   const prix = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const debut = $derived(vue.etat.tutoriel < TUTO.LIBRE);
 
+  /** Le minerai brut au cours du jour de la Métropole (D582). */
   function cours(compagnie: string): string {
-    const article = jeu.catalogue!.metropole.article.find(
-      (a) => a.objet === 'minerai_brut' && a.compagnie === compagnie,
-    );
-    return remplir(t.cours, { compagnie: compagnies[compagnie]?.nom ?? compagnie, prix: prix.format(article?.vente ?? 0) });
+    const taux = rachatDuJour(vue, jeu.catalogue!, 'minerai_brut', compagnie) ?? 0;
+    return remplir(t.cours, { compagnie: compagnies[compagnie]?.nom ?? compagnie, prix: prix.format(taux) });
   }
 </script>
 

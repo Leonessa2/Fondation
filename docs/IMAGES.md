@@ -17,6 +17,7 @@ Règle : aucune image de Nyne, SpaceOrigin, OGame ou d'un autre jeu. Deux images
 | base | Base, Résumé | Pixabay — 7942457 |
 | capitale | Capitale | Pixabay — 7226043 |
 | metropole | Métropole | Pixabay — 8791184 |
+| superviseur | Superviseur (vue Planète, maquette v4, 06/12) ; WebP 960 px | Pixabay — 7216478 (groffchris1980, « outpost »), https://pixabay.com/illustrations/outpost-beach-mountains-coast-7216478/ |
 | cabine | Fond Métropole | Pixabay — 7839421 |
 | fond_station | Fond Flotte | Pixabay — 7801845 |
 | module_nav, module_soute | Modules du véhicule | Pixabay — 7839420, 3334826 |
@@ -60,6 +61,8 @@ Photos libres de droits téléchargées avec l'accord de Jonathan, réduites à 
 | veh_buggy, veh_propulsion | Lunar Electric Rover, essais dans le désert, 2008 (logos retirés, lumière changée) | NASA | Public domain | https://commons.wikimedia.org/wiki/Category:Lunar_Electric_Rover |
 | veh_generateur | MMRTG for the MSL | NASA | Public domain | https://commons.wikimedia.org/wiki/Category:Multi-Mission_Radioisotope_Thermoelectric_Generator |
 | veh_poste, veh_soute | module_nav et module_soute de la maquette | Pixabay | Licence Pixabay | — |
+| nef_bombardier, nef_furtif, nef_maraudeur, obj_tourelle (D573) | Pixabay 7102944 (spaceship), 8843872 (spaceship), 8352675 (véhicule blindé), 3984626 (turret) ; convertis en WebP 960 px, fond sombre sous les PNG transparents | Pixabay | Licence Pixabay | https://pixabay.com/illustrations/spaceship-space-sf-future-7102944/ · https://pixabay.com/illustrations/spaceship-8843872/ · https://pixabay.com/illustrations/colorful-8352675/ · https://pixabay.com/illustrations/turret-3984626/ |
+| nef_cargo, nef_chasseur (= nef_sentinelle), nef_ravitailleur (= nef_mule), nef_porte_vaisseaux (= nef_ville), nef_logistique (= nef_buggy) (D573) | images de la maquette, ligne « Vaisseaux » ci-dessus | Pixabay | Licence Pixabay | — |
 
 ## Pubs in-game (05/12/2026, D407)
 Aucune nouvelle image : le canevas « Fondation — Pubs in-game » réutilise des images déjà listées ci-dessus (capitale, metropole, fond_volcan,

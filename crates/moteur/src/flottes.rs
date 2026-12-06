@@ -299,22 +299,160 @@ pub struct Flotte {
     pub soute: BTreeMap<String, f64>,
     /// La mission dont elle transporte la marchandise.
     pub mission: Option<String>,
+    /// Un saut vers une autre planète, ou le retour (D598). Pendant le saut, la flotte n'est sur
+    /// aucune carte de surface ; arrivée, elle est en escale dans la Métropole visée.
+    #[serde(default)]
+    pub saut: Option<Saut>,
+    /// La dernière interception subie (D599) : gardée jusqu'au saut suivant, pour la montrer.
+    #[serde(default)]
+    pub interception: Option<Interception>,
+    /// À l'Avis de Recherche (D601) : repérée au retour avec de l'exotique d'ailleurs.
+    #[serde(default)]
+    pub recherchee: Option<AvisRecherche>,
+}
+
+/// Une flotte repérée par les Superviseurs de sa planète avec une cargaison d'ailleurs (BIBLE §11.4,
+/// D601) : elle figure à l'Avis de Recherche jusqu'à `fin`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AvisRecherche {
+    #[ts(type = "number")]
+    pub instant: i64,
+    #[ts(type = "number")]
+    pub fin: i64,
+    /// L'exotique d'ailleurs repéré, en kg.
+    pub kg: f64,
+}
+
+/// Une flotte interceptée par les bots d'une autre planète (D599) : sa soute est perdue, elle est
+/// rapatriée à la base.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Interception {
+    /// La Métropole qu'elle visait.
+    pub ville: String,
+    #[ts(type = "number")]
+    pub instant: i64,
+    /// Ce qu'elle a perdu.
+    pub perte: BTreeMap<String, f64>,
+}
+
+/// Un saut entre deux planètes (D598).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Saut {
+    /// La Métropole visée sur l'autre planète (ou quittée, au retour).
+    pub ville: String,
+    #[ts(type = "number")]
+    pub depart: i64,
+    #[ts(type = "number")]
+    pub arrivee: i64,
+    /// Vrai : la flotte rentre chez elle.
+    pub retour: bool,
+    /// Vrai : elle apporte l'exotique d'une autre planète sans être toute en Furtif, et les
+    /// habitants de la planète visée sont prévenus (D284).
+    pub alerte: bool,
+    /// Le risque d'être interceptée à l'approche (D599), fixé au départ.
+    #[serde(default)]
+    pub risque_pct: f64,
+    /// Vrai une fois l'approche jouée (interceptée ou non).
+    #[serde(default)]
+    pub resolu: bool,
+}
+
+/// Un nombre de 0 à 100, toujours le même pour un même saut : l'issue de l'approche ne se
+/// rejoue pas en recommençant (D599).
+pub fn tirage(depart: i64, ville: &str, rang: usize) -> f64 {
+    let mut x = depart as u64 ^ ((rang as u64) << 48);
+    for octet in ville.bytes() {
+        x = (x ^ u64::from(octet)).wrapping_mul(0x0100_0000_01b3);
+    }
+    // splitmix64
+    x = x.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    x ^= x >> 31;
+    (x >> 11) as f64 / (1u64 << 53) as f64 * 100.0
 }
 
 impl Flotte {
-    pub fn vide(d: &Donnees) -> Flotte {
+    /// Une flotte sans vaisseau, à la base.
+    pub fn vide(base: Point) -> Flotte {
         Flotte {
             vaisseaux: Vec::new(),
-            position: d.carte.base,
+            position: base,
             trajet: None,
             soute: BTreeMap::new(),
             mission: None,
+            saut: None,
+            interception: None,
+            recherchee: None,
         }
     }
 
     /// Vrai si la flotte est arrêtée à cet endroit.
     pub fn est_a(&self, d: &Donnees, lieu: Point) -> bool {
-        self.trajet.is_none() && trajets::distance(self.position, lieu) <= d.flottes.regles.portee_u
+        self.trajet.is_none()
+            && self.saut.is_none()
+            && trajets::distance(self.position, lieu) <= d.flottes.regles.portee_u
+    }
+
+    /// La Métropole d'une autre planète où la flotte est en escale à cet instant.
+    pub fn escale(&self, instant: i64) -> Option<&str> {
+        self.saut
+            .as_ref()
+            .filter(|s| !s.retour && s.arrivee <= instant)
+            .map(|s| s.ville.as_str())
+    }
+
+    /// Vrai si tous ses vaisseaux volent, ou tiennent dans les soutes de ceux qui volent.
+    pub fn vole(&self, d: &Donnees) -> bool {
+        let air = self.vaisseaux.iter().any(|v| {
+            d.flottes
+                .vaisseau(&v.modele)
+                .is_some_and(|f| f.domaine == Domaine::Air)
+        });
+        air && melange_possible(d, &self.vaisseaux)
+    }
+
+    /// L'exotique d'une autre planète que `planete` dans sa soute, en kg (D284).
+    pub fn exotique_etranger_kg(&self, d: &Donnees, planete: &str) -> f64 {
+        d.metropole
+            .planetes
+            .iter()
+            .filter(|p| p.id != planete)
+            .filter_map(|p| self.soute.get(&p.exotique))
+            .sum()
+    }
+
+    /// Vrai si elle n'a que des Furtifs : pas d'alerte générale (D284).
+    pub fn furtive(&self) -> bool {
+        self.vaisseaux.iter().all(|v| v.modele == "furtif")
+    }
+
+    /// Vrai si son arrivée sur `planete` y déclenche l'alerte (D284).
+    pub fn donne_l_alerte(&self, d: &Donnees, planete: &str) -> bool {
+        !self.furtive() && self.exotique_etranger_kg(d, planete) > 1e-6
+    }
+
+    /// Le risque (%) que les bots de `planete` l'interceptent à l'approche (D599).
+    pub fn risque_interception(&self, d: &Donnees, planete: &str) -> f64 {
+        if !self.donne_l_alerte(d, planete) {
+            return 0.0;
+        }
+        let r = &d.flottes.saut;
+        let tonnes = self.exotique_etranger_kg(d, planete) / 1000.0;
+        let brut = (r.interception_base_pct + r.interception_par_tonne_pct * tonnes)
+            .min(r.interception_max_pct);
+        let puissance: f64 = self.vaisseaux.iter().map(|v| v.apports(d).puissance).sum();
+        brut * r.puissance_moitie / (r.puissance_moitie + puissance.max(0.0))
+    }
+
+    /// Le carburant (kg) qu'un saut de cette durée lui fait brûler.
+    pub fn carburant_saut_kg(&self, d: &Donnees, duree_s: i64) -> f64 {
+        let kg =
+            self.vaisseaux.len() as f64 * d.flottes.saut.carburant_kg_h * duree_s as f64 / 3600.0;
+        kg.ceil()
     }
 
     pub fn soute_max_kg(&self, d: &Donnees) -> f64 {

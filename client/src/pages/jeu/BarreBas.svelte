@@ -1,11 +1,12 @@
 <script lang="ts">
   // La barre du bas sur téléphone (maquette MobileBas) : les cinq vues. Les vues Composant et
   // Planète existent ; les autres viendront.
-  import { CHEMIN_METROPOLE, CHEMIN_PLANETE, CHEMIN_RESUME, cheminFlotte, type Lieu } from '../../lib/ecrans';
+  import { cheminVue, type Lieu } from '../../lib/ecrans';
+  import { ui } from '../../lib/interface.svelte';
   import Icone from '../../lib/Icone.svelte';
   import { VUES } from '../../lib/icones';
   import Lien from '../../lib/Lien.svelte';
-  import { baseVisee, planeteOuverte, planeteVisee } from '../../lib/visio.svelte';
+  import { baseVisee, planeteOuverte, planeteVisee, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -15,19 +16,21 @@
 
   const t = textes.jeu.cadre;
   const AVANT = ['espace', 'planete', 'lieu'] as const;
+  // D569 : les vues sont celles de la possession choisie (base, flotte, Métropole).
+  const surCarte = $derived(lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'surface');
 </script>
 
 <nav class="bas" aria-label={t.vues_titre}>
   {#each AVANT as vue (vue)}
-    {#if vue === 'planete' && lieu.vue === 'flotte' && lieu.vehicule !== null}
-      <span class="onglet ferme" title={t.carte_flotte}>
-        <Icone trace={VUES.planete} taille={22} />
-        {t.vues.planete}
-      </span>
+    {#if vue === 'espace' && etape >= TUTO.LIBRE}
+      <Lien vers={cheminVue('espace', ui.sujet)} classe={`onglet${lieu.vue === 'espace' ? ' actif' : ''}`}>
+        <Icone trace={VUES.espace} taille={22} />
+        {t.vues.espace}
+      </Lien>
     {:else if vue === 'planete' && planeteOuverte(etape)}
       <Lien
-        vers={CHEMIN_PLANETE}
-        classe={`onglet${lieu.vue === 'planete' ? ' actif' : planeteVisee(etape) ? ' clignote' : ''}`}
+        vers={cheminVue('planete', ui.sujet)}
+        classe={`onglet${lieu.vue === 'planete' || lieu.vue === 'surface' ? ' actif' : planeteVisee(etape) ? ' clignote' : ''}`}
       >
         <Icone trace={VUES.planete} taille={22} />
         {t.vues.planete}
@@ -40,8 +43,8 @@
     {/if}
   {/each}
   <Lien
-    vers={lieu.vue === 'metropole' ? CHEMIN_METROPOLE : lieu.vue === 'flotte' ? cheminFlotte(lieu.numero, lieu.vehicule) : CHEMIN_RESUME}
-    classe={lieu.vue !== 'planete' ? 'onglet actif' : baseVisee(etape) ? 'onglet clignote' : 'onglet'}
+    vers={cheminVue('composant', ui.sujet) + (lieu.vue === 'flotte' && lieu.vehicule !== null ? `/${lieu.vehicule + 1}` : '')}
+    classe={!surCarte ? 'onglet actif' : baseVisee(etape) ? 'onglet clignote' : 'onglet'}
   >
     <Icone trace={VUES.composant} taille={22} />
     {t.vues.composant}

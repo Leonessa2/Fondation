@@ -104,6 +104,20 @@ pub struct Classement {
     pub arrivee: i64,
 }
 
+/// Une base voisine sur la carte de la planète (D583) : son nom et sa place.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct Voisin {
+    pub nom: String,
+    pub point: [f64; 2],
+}
+
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct Voisins {
+    pub voisins: Vec<Voisin>,
+}
+
 fn maintenant() -> i64 {
     maintenant_ms().div_euclid(1000)
 }
@@ -142,9 +156,29 @@ fn nom_de_base(pseudo: &str) -> String {
     }
 }
 
-/// Crée la base du joueur s'il n'en a pas encore (D317 : tout au niveau 0, prêt à tourner).
+/// Le premier emplacement libre de la planète (D292), dans l'ordre d'arrivée. Quand les 80 du lancement
+/// sont pris : l'emplacement d'essai commun (0), en attendant d'ouvrir d'autres places (PROVISOIRE, D583).
+async fn emplacement_libre(etat: &Etat, planete: &str) -> Resultat<u32> {
+    let pris: Vec<i64> = sqlx::query_scalar(
+        "select coalesce((etat->>'emplacement')::bigint, 0) from bases where planete = $1",
+    )
+    .bind(planete)
+    .fetch_all(&etat.base)
+    .await?;
+    let pris: Vec<u32> = pris
+        .into_iter()
+        .filter_map(|l| u32::try_from(l).ok())
+        .collect();
+    Ok(moteur::donnees::donnees()
+        .premier_emplacement_libre(&pris)
+        .unwrap_or(0))
+}
+
+/// Crée la base du joueur s'il n'en a pas encore (D317 : tout au niveau 0, prêt à tourner), à son
+/// emplacement (D292). Les départs se font sur Teide pour l'instant.
 async fn creer_si_absente(etat: &Etat, connecte: &Connecte, instant: i64) -> Resultat<()> {
-    let neuve = EtatBase::arrivee(instant);
+    let mut neuve = EtatBase::arrivee(instant);
+    neuve.emplacement = emplacement_libre(etat, "teide").await?;
     sqlx::query(
         "insert into bases (compte_id, nom, etat, points) values ($1, $2, $3::jsonb, $4) \
          on conflict (compte_id) do nothing",
@@ -260,9 +294,10 @@ pub async fn recommencer(
     }
     creer_si_absente(&etat, &connecte, maintenant()).await?;
     // La base repart à l'heure de son horloge, qui garde sa vitesse (D556).
-    let (decalage_s, vitesse, vitesse_depuis): (i64, i16, i64) = sqlx::query_as(
-        "select decalage_s, vitesse, vitesse_depuis from bases where compte_id = $1",
-    )
+    let (decalage_s, vitesse, vitesse_depuis, emplacement, planete): (i64, i16, i64, i64, String) =
+        sqlx::query_as(
+            "select decalage_s, vitesse, vitesse_depuis, coalesce((etat->>'emplacement')::bigint, 0), planete from bases where compte_id = $1",
+        )
     .bind(connecte.compte_id)
     .fetch_one(&etat.base)
     .await?;
@@ -272,10 +307,15 @@ pub async fn recommencer(
         vitesse_depuis,
     };
     let instant = horloge.heure(maintenant_ms());
-    let neuve = if depuis.mi_parcours {
+    let mut neuve = if depuis.mi_parcours {
         actions::mi_parcours(instant).map_err(|refus| ErreurApi::Regle(refus.code()))?
     } else {
         EtatBase::arrivee(instant)
+    };
+    // La base reste à sa place ; une base de l'emplacement d'essai commun en reçoit une (D292).
+    neuve.emplacement = match u32::try_from(emplacement) {
+        Ok(lieu) if lieu > 0 => lieu,
+        _ => emplacement_libre(&etat, &planete).await?,
     };
     let ligne: Option<(String, String)> = sqlx::query_as(
         "update bases set etat = $2::jsonb, points = $3, modifie_le = now() \n         where compte_id = $1 returning nom, planete",
@@ -385,6 +425,29 @@ pub async fn classement(
             })
             .collect(),
     }))
+}
+
+/// `GET /api/voisins` — les autres bases de la planète du joueur, à leur emplacement (D583). Celles
+/// de l'ancien point commun ne sont pas montrées : elles seraient toutes l'une sur l'autre.
+pub async fn voisins(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<Voisins>> {
+    let lignes: Vec<(String, i64)> = sqlx::query_as(
+        "select b.nom, coalesce((b.etat->>'emplacement')::bigint, 0) from bases b          where b.compte_id <> $1            and b.planete = coalesce((select planete from bases where compte_id = $1), 'teide')          order by b.cree_le",
+    )
+    .bind(connecte.compte_id)
+    .fetch_all(&etat.base)
+    .await?;
+    let d = moteur::donnees::donnees();
+    let voisins = lignes
+        .into_iter()
+        .filter_map(|(nom, lieu)| {
+            let e = d.emplacement(u32::try_from(lieu).ok()?)?;
+            Some(Voisin {
+                nom,
+                point: e.point,
+            })
+        })
+        .collect();
+    Ok(Json(Voisins { voisins }))
 }
 
 #[cfg(test)]

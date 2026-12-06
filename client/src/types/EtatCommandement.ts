@@ -14,7 +14,8 @@ personnel: Array<number>,
  */
 baies: Array<number>, 
 /**
- * Équipe de maintenance : les robots qui remontent peu à peu l'état de la base (D530).
+ * Équipe de maintenance : les robots qui remontent peu à peu l'état de la base (D530). Elle
+ * travaille au Chantier depuis D572 ; le champ reste ici pour les bases déjà enregistrées.
  */
 maintenance: Array<number>, 
 /**

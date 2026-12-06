@@ -8,6 +8,8 @@ _Ce qui est ici est la volonté de Jonathan : à transformer en règles chiffré
   l'up suivant tout de suite. (Remplace l'idée « chantier qui dure » des maquettes.)
 - **Chaque bâtiment consomme des Watts.**
 - La plupart des bâtiments ont des **emplacements** pour des objets / outils / équipements (D129).
+- **Un objet posé ne se retire pas depuis son emplacement (D575)** : on clique l'emplacement, et le panneau d'interaction (visiophone)
+  propose « Retirer vers l'Entrepôt ».
 - **Trop stocker abîme** : si le joueur met plus que la capacité d'un bâtiment, son état baisse (comme l'Entrepôt, D130).
 - Fonctionnement en **débits horaires** (`/h`) entre équipements ; la production réelle est limitée par le **maillon le plus faible**.
 

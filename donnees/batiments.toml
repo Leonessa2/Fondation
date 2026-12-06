@@ -33,6 +33,9 @@ croissance_stockage = 1.12
 # Le Chantier raccourcit la recharge des améliorations : −reduction par niveau, au plus reduction_max.
 chantier_reduction_par_niveau = 0.01
 chantier_reduction_max = 0.5
+# Le Chantier fait aussi baisser le coût en TX des améliorations (D572). PROVISOIRE.
+chantier_remise_tx_par_niveau = 0.005
+chantier_remise_tx_max = 0.25
 # Sous cet état de la base, les améliorations sont bloquées.
 etat_min_ameliorations_pct = 50.0
 
@@ -153,7 +156,8 @@ role = "autre"
 c0_mw = 6.0
 base_tx = 300.0
 recharge = 1.0
-stockage_kg = 300.0
+# D572 : la presse y range ses pièces. PROVISOIRE.
+stockage_kg = 1000.0
 
 [[batiment]]
 id = "fusionneur"
@@ -162,7 +166,8 @@ role = "autre"
 c0_mw = 10.0
 base_tx = 400.0
 recharge = 1.2
-stockage_kg = 500.0
+# D572 : de quoi charger dix équipements lourds (10 chaudières = 1,2 t). PROVISOIRE.
+stockage_kg = 2500.0
 
 [[batiment]]
 id = "recycleur"

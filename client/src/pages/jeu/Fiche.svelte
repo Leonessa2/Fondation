@@ -14,13 +14,19 @@
     quantiteCourte,
   } from '../../lib/base.svelte';
   import {
+    accepte,
     apport,
+    batimentDuModule,
+    avecPiece,
     capacitePiece,
     destination,
     effetObjet,
-    forcePiece,
+    etageDe,
+    forceEtage,
     nomPose,
     performance,
+    placesModules,
+    PRODUCTION,
     RACINE,
     sorteDe,
   } from '../../lib/batiments';
@@ -128,9 +134,10 @@
     await poser(sorte, generation, combien);
     if (enStock(objet) < 1 - 1e-9) fermer();
   }
-  /** Depuis le Commandement, des robots d'entretien rejoignent l'équipe de maintenance (D533). */
+  /** Depuis le Chantier, des robots rejoignent l'équipe de maintenance (D533, D572). */
   async function affecterMaintenance(objet: string, combien: number) {
-    const actions: Action[] = Array(combien).fill({ type: 'affecter_maintenance' });
+    const generation = Number(objet.slice(-1));
+    const actions: Action[] = Array(combien).fill({ type: 'affecter_maintenance', generation });
     await agir(lot(actions), remplir(t.affecte, { nom: fois(nomObjet(objet), combien) }));
     if (enStock(objet) < 1 - 1e-9) fermer();
   }
@@ -148,6 +155,46 @@
   async function chargerRecycleur(kg: number) {
     if (await agir({ type: 'charger_recycleur', kg }, remplir(t.donne_recycleur, { kg: poids(kg) }))) fermer();
   }
+  /** D572 : charger un objet dans le stockage d'un bâtiment de production. */
+  async function chargerDans(id: IdBatiment, objet: string, quantite: number) {
+    const fait = await agir(
+      { type: 'charger', batiment: id, objet, quantite },
+      remplir(t.charge_dans_fait, { nom: fois(nomObjet(objet), quantite), batiment: noms[id].nom }),
+    );
+    if (fait && enStock(objet) < 1 - 1e-9) fermer();
+  }
+  /** D572 : poser un module dans son bâtiment. */
+  async function poserModule(id: IdBatiment, objet: string) {
+    if (await agir({ type: 'poser_module', batiment: id, objet }, remplir(t.pose, { nom: nomObjet(objet) }))) fermer();
+  }
+  // --- Ce qui est posé dans un emplacement (D575) -------------------------------------------------
+  // Un objet en place ne se retire jamais d'un bouton dans son emplacement : on clique l'emplacement,
+  // et c'est ici, dans la fiche, que se trouve « Retirer vers l'Entrepôt ».
+  async function retirerTourelle(position: number, generation: number) {
+    const fait = await agir({ type: 'retirer_tourelle', position }, remplir(t.range, { nom: nomObjet('tourelle_' + generation) }));
+    if (fait) fermer();
+  }
+  async function retirerModule(id: IdBatiment, objet: string) {
+    const fait = await agir({ type: 'retirer_module', batiment: id, objet }, remplir(t.range, { nom: nomObjet(objet) }));
+    if (fait) fermer();
+  }
+  async function retirerMaintenance(combien: number) {
+    const fait = await agir(
+      lot(Array(combien).fill({ type: 'retirer_maintenance' })),
+      remplir(t.range, { nom: fois(nomObjet('robx_0'), combien) }),
+    );
+    if (fait && vue.etat.commandement.maintenance.length === 0) fermer();
+  }
+  const tm = textes.jeu.tutoriel.maintenance;
+  /** D546, D575 : ce qui est rangé dans un équipement de véhicule repart dans la soute de sa flotte. */
+  async function sortirContenu(flotte: number, position: number, id: string, objet: string) {
+    const fait = await agir(
+      { type: 'retirer_contenu', flotte, position, equipement: id, objet },
+      remplir(textes.jeu.vehicule.demonte, { nom: nomObjet(objet) }),
+    );
+    if (fait) fermer();
+  }
+
   /** La place libre dans le stockage d'un bâtiment, en kg. */
   function placeDans(id: IdBatiment): number {
     const s = vue.batiments.find((b) => b.id === id)?.stockage;
@@ -200,8 +247,8 @@
     TOUS_OUTILS.filter((outil) => enStock(outil) >= 1 && !centrale.outils.includes(outil)),
   );
 
-  async function poserPiece(ligne: number, piece: Piece, generation: number) {
-    if (await agir({ type: 'poser_equipement', ligne, piece, generation }, textes.jeu.centrale.pose)) essai = null;
+  async function poserPiece(ligne: number, piece: Piece, place: number, generation: number) {
+    if (await agir({ type: 'poser_equipement', ligne, piece, place, generation }, textes.jeu.centrale.pose)) essai = null;
   }
 
   /** L'équipement que le joueur compare à celui en place, avant de l'installer (D537). */
@@ -212,12 +259,12 @@
   });
 
   /** La ligne à pleine charge avec cet équipement : c'est la mesure qui permet de comparer. */
-  function pleineCharge(ligne: number, piece: Piece, generation: number | null) {
+  function pleineCharge(ligne: number, piece: Piece, place: number, generation: number | null) {
     const bilan = apercu((etat) => {
       const c = etat.centrale;
       c.mode = 'manuel';
       c.charge_pct = 100;
-      c.lignes[ligne][piece] = generation;
+      c.lignes[ligne] = avecPiece(c.lignes[ligne], piece, place, generation);
       // Sans combustible, tout vaudrait zéro : on compare comme s'il y avait du charbon.
       if (Object.values(c.stock).every((kg) => (kg ?? 0) <= 0)) c.stock.charbon = 100;
     });
@@ -228,11 +275,12 @@
   type Comparaison = { nom: string; avant: string; apres: string; ecart: string; ton: string };
   const comparaison = $derived.by((): Comparaison[] => {
     if (s?.genre !== 'piece' || essai === null) return [];
-    const { ligne, piece } = s;
+    const { ligne, piece, place } = s;
     const actuelle = centrale.lignes[ligne];
     if (!actuelle) return [];
-    const avant = pleineCharge(ligne, piece, actuelle[piece]);
-    const apres = pleineCharge(ligne, piece, essai);
+    const enPlace = etageDe(actuelle, piece)[place] ?? null;
+    const avant = pleineCharge(ligne, piece, place, enPlace);
+    const apres = pleineCharge(ligne, piece, place, essai);
     const rang = (nom: string, unite: string, x: number, y: number, plusEstMieux = true): Comparaison => {
       const d = y - x;
       const egal = Math.abs(d) < 0.05;
@@ -245,13 +293,14 @@
         ton: egal ? '' : d > 0 === plusEstMieux ? 'ok' : 'wa',
       };
     };
+    // L'étage entier, puis la ligne : les pièces d'un étage s'additionnent (D578).
     const force = (generation: number | null) =>
-      generation === null ? 0 : forcePiece(catalogue, piece, generation);
+      forceEtage(catalogue, avecPiece(actuelle, piece, place, generation), piece);
     const perf = (generation: number | null) =>
-      performance(catalogue, { ...actuelle, [piece]: generation })?.pct ?? 0;
+      performance(catalogue, avecPiece(actuelle, piece, place, generation))?.pct ?? 0;
     return [
-      rang(t.c_capacite, piece === 'pompe' ? 'm³/h' : 't/h', force(actuelle[piece]), force(essai)),
-      rang(t.c_performance, '%', perf(actuelle[piece]), perf(essai)),
+      rang(t.c_capacite, piece === 'pompe' ? 'm³/h' : 't/h', force(enPlace), force(essai)),
+      rang(t.c_performance, '%', perf(enPlace), perf(essai)),
       rang(t.c_energie, 'MW', avant.mw, apres.mw),
       rang(t.c_combustible, 'kg/h', avant.kg, apres.kg, false),
     ];
@@ -286,8 +335,8 @@
     const fait = await agir({ type: 'desactiver_vaisseau', position }, remplir(th.desactive, { nom: nomObjet(objet) }));
     if (fait) fermer();
   }
-  async function retirerPiece(ligne: number, piece: Piece) {
-    await agir({ type: 'retirer_equipement', ligne, piece }, textes.jeu.centrale.retire);
+  async function retirerPiece(ligne: number, piece: Piece, place: number) {
+    await agir({ type: 'retirer_equipement', ligne, piece, place }, textes.jeu.centrale.retire);
   }
   async function poserOutil(emplacement: number, outil: Outil) {
     await agir({ type: 'poser_outil', emplacement, outil }, textes.jeu.centrale.pose);
@@ -394,8 +443,13 @@
         );
       }
       case 'piece': {
-        const actuelle = centrale.lignes[s.ligne]?.[s.piece] ?? null;
-        return a(PIECES[s.piece], nomObjet(s.piece), remplir(t.ligne_n, { n: s.ligne + 1 }), actuelle === null ? '#5c7a9c' : undefined, PHOTOS_PIECES[s.piece]);
+        const ligne = centrale.lignes[s.ligne];
+        const actuelle = ligne ? (etageDe(ligne, s.piece)[s.place] ?? null) : null;
+        const ou =
+          vue.centrale.emplacements_etage > 1
+            ? remplir(t.ligne_place, { n: s.ligne + 1, k: s.place + 1 })
+            : remplir(t.ligne_n, { n: s.ligne + 1 });
+        return a(PIECES[s.piece], nomObjet(s.piece), ou, actuelle === null ? '#5c7a9c' : undefined, PHOTOS_PIECES[s.piece]);
       }
       case 'outil': {
         const actuel = centrale.outils[s.emplacement] ?? null;
@@ -423,6 +477,27 @@
           undefined,
           BANNIERES[s.batiment],
         );
+      case 'tourelle': {
+        const generation = vue.etat.tourelles[s.position] ?? 0;
+        const objet = 'tourelle_' + generation;
+        return a(dessinObjet(objet, 'defense'), nomObjet(objet), remplir(t.emplacement_n, { n: s.position + 1 }), COULEURS_GENERATION[generation], photoObjet(objet));
+      }
+      case 'module':
+        return a(dessinObjet(s.objet, 'module'), nomObjet(s.objet), noms[s.batiment].nom, undefined, photoObjet(s.objet));
+      case 'maintenance': {
+        const n = vue.etat.commandement.maintenance.length;
+        return a(CATEGORIES.robot, tm.titre, remplir(tm.robots, { n }), undefined, photoObjet('robx_0'));
+      }
+      case 'contenu': {
+        const v = vue.etat.flottes[s.flotte]?.vaisseaux[s.position];
+        return a(
+          dessinObjet(s.objet, fiche(s.objet)?.categorie ?? ''),
+          nomObjet(s.objet),
+          v ? remplir(t.contenu_de, { equipement: nomObjet(s.equipement), vehicule: nomObjet(v.modele) }) : '',
+          undefined,
+          photoObjet(s.objet),
+        );
+      }
       case 'equipement': {
         const id = s.equipement;
         const v = equipement;
@@ -504,7 +579,7 @@
         <div class="zone actions" data-titre={t.zone_actions}>
         {#if stock < 1}
           <p class="note wa">{t.plus_en_stock}</p>
-        {:else if s.objet === 'robx_0' && batiment === 'commandement'}
+        {:else if s.objet.startsWith('robx_') && batiment === 'chantier'}
           <Lot
             max={Math.floor(stock)}
             libelle={t.affecter_maintenance}
@@ -512,6 +587,33 @@
             disabled={etape < TUTO.AFFECTER_MAINTENANCE}
             onvalide={(n) => void affecterMaintenance(s.objet, n)}
           />
+        {:else if !debut && batiment !== null && PRODUCTION.includes(batiment) && accepte(catalogue, batiment, s.objet)}
+          <!-- D572 : la barre rapide charge le bâtiment ouvert ; ses lignes s'y servent. -->
+          {@const vrac = fiche(s.objet)?.vrac ?? false}
+          {@const unite = Math.max(1e-9, catalogue.objets.objet.find((o) => o.id === s.objet)?.poids_kg ?? 1)}
+          {@const max = Math.floor(Math.min(stock, placeDans(batiment) / unite) + 1e-9)}
+          {@const cibleCharge = batiment}
+          <Lot
+            {max}
+            libelle={remplir(t.charger_dans, { nom: noms[cibleCharge].nom })}
+            pas={vrac ? 100 : 1}
+            format={vrac ? poids : String}
+            onvalide={(n) => void chargerDans(cibleCharge, s.objet, n)}
+          />
+          {#if max < 1}<p class="note wa">{t.plus_de_place}</p>{/if}
+        {:else if !debut && categorie === 'module'}
+          {@const ou = batimentDuModule(catalogue, s.objet)}
+          {#if ou}
+            {@const libres = placesModules(catalogue, vue, ou) - (vue.etat.modules?.[ou]?.length ?? 0)}
+            <button class="btn plein bloc" disabled={jeu.occupe || libres <= 0} onclick={() => poserModule(ou, s.objet)}>
+              {remplir(t.mettre_dans, { nom: noms[ou].nom })}
+            </button>
+            {#if libres <= 0}<p class="note wa">{t.plus_de_place}</p>{/if}
+          {/if}
+        {:else if debut && categorie === 'module' && etape === TUTO.RECYCLAGE_AUTO}
+          <button class="btn plein bloc" class:clignote={pret()} disabled={jeu.occupe} onclick={() => poserModule('recycleur', s.objet)}>
+            {remplir(t.mettre_dans, { nom: noms.recycleur.nom })}
+          </button>
         {:else if categorie === 'defense'}
           {@const libres = vue.places.tourelles - vue.etat.tourelles.length}
           <Lot
@@ -636,7 +738,7 @@
         </div>
       {:else if s.genre === 'piece'}
         {@const ligne = centrale.lignes[s.ligne]}
-        {@const actuelle = ligne ? ligne[s.piece] : null}
+        {@const actuelle = ligne ? (etageDe(ligne, s.piece)[s.place] ?? null) : null}
         {@const choix = generationsEnStock(s.piece)}
         {@const attente = (ligne?.fin_installation ?? 0) - vue.maintenant}
         {#if actuelle === null}
@@ -651,9 +753,9 @@
           <button
             class="btn sm ghost bloc"
             disabled={jeu.occupe || attente > 0}
-            onclick={() => retirerPiece(s.ligne, s.piece)}
+            onclick={() => retirerPiece(s.ligne, s.piece, s.place)}
           >
-            {t.retirer}
+            {t.ranger}
           </button>
         {/if}
         <p class="note" class:wa={attente > 0}>
@@ -689,7 +791,7 @@
           <button
             class="btn plein bloc"
             disabled={jeu.occupe || attente > 0}
-            onclick={() => essai !== null && poserPiece(s.ligne, s.piece, essai)}
+            onclick={() => essai !== null && poserPiece(s.ligne, s.piece, s.place, essai)}
           >
             {t.installer}
           </button>
@@ -737,7 +839,7 @@
         <div class="zone actions" data-titre={t.zone_actions}>
         {#if actuel !== null}
           <button class="btn sm ghost bloc" disabled={jeu.occupe} onclick={() => retirerOutil(s.emplacement)}>
-            {t.retirer}
+            {t.ranger}
           </button>
         {/if}
         <p class="lab">{actuel === null ? t.poser_titre : t.remplacer_titre}</p>
@@ -953,6 +1055,108 @@
             <button class="btn sm ghost bloc" onclick={fermer}>{t.annuler}</button>
           </div>
         {/if}
+      {:else if s.genre === 'tourelle'}
+        {@const generation = vue.etat.tourelles[s.position]}
+        {#if generation === undefined}
+          <p class="note">{blocages.emplacement_vide}</p>
+        {:else}
+          {@const position = s.position}
+          {#if effet('tourelle_' + generation)}
+            <div class="zone" data-titre={t.zone_description}>
+              <p class="effet">{effet('tourelle_' + generation)}</p>
+            </div>
+          {/if}
+          <div class="zone" data-titre={t.zone_information}>
+            <dl class="kvl">
+              <dt>{t.generation}</dt>
+              <dd style:color={COULEURS_GENERATION[generation]}>{generations[generation]}</dd>
+              <dt>{t.consomme}</dt>
+              <dd>{mw(catalogue.production.perimetre.tourelle_mw[generation] ?? 0)}</dd>
+            </dl>
+          </div>
+          <div class="zone actions" data-titre={t.zone_actions}>
+            {#if debut}
+              <p class="note">{t.place_attend}</p>
+            {:else}
+              <button class="btn bloc" disabled={jeu.occupe} onclick={() => retirerTourelle(position, generation)}>{t.ranger}</button>
+              <p class="note">{t.ranger_aide}</p>
+            {/if}
+          </div>
+        {/if}
+      {:else if s.genre === 'module'}
+        {@const id = s.batiment}
+        {@const objet = s.objet}
+        {#if !(vue.etat.modules?.[id] ?? []).includes(objet)}
+          <p class="note">{blocages.emplacement_vide}</p>
+        {:else}
+          <div class="zone" data-titre={t.zone_description}>
+            {#if effet(objet)}<p class="effet">{effet(objet)}</p>{/if}
+            <p class="note">{usagesObjet[objet] ?? usages.module}</p>
+          </div>
+          <div class="zone actions" data-titre={t.zone_actions}>
+            {#if debut}
+              <p class="note">{t.place_attend}</p>
+            {:else}
+              <button class="btn bloc" disabled={jeu.occupe} onclick={() => retirerModule(id, objet)}>{t.ranger}</button>
+              <p class="note">{t.ranger_aide}</p>
+            {/if}
+          </div>
+        {/if}
+      {:else if s.genre === 'maintenance'}
+        {@const equipe = vue.etat.commandement.maintenance.length}
+        {@const ouvert = etape >= TUTO.LIBRE || etape === TUTO.REPRENDRE_ROBOTS}
+        <div class="zone" data-titre={t.zone_description}>
+          <p class="note">{tm.aide}</p>
+        </div>
+        <div class="zone" data-titre={t.zone_information}>
+          <dl class="kvl">
+            <dt>{t.en_place}</dt>
+            <dd>{equipe}</dd>
+          </dl>
+        </div>
+        <div class="zone actions" data-titre={t.zone_actions}>
+          {#if equipe === 0}
+            <p class="note">{tm.vide}</p>
+          {:else if !ouvert}
+            <p class="note">{t.place_attend}</p>
+          {:else}
+            <Lot
+              max={equipe}
+              depart={etape === TUTO.REPRENDRE_ROBOTS ? undefined : 1}
+              classe=""
+              libelle={t.ranger}
+              clignote={etape === TUTO.REPRENDRE_ROBOTS && pret()}
+              onvalide={(n) => void retirerMaintenance(n)}
+            />
+            <p class="note">{t.ranger_aide}</p>
+          {/if}
+        </div>
+      {:else if s.genre === 'contenu'}
+        {@const v = vue.etat.flottes[s.flotte]?.vaisseaux[s.position]}
+        {@const quantite = v?.contenus[s.equipement]?.[s.objet] ?? 0}
+        {@const sel = s}
+        {#if quantite <= 0}
+          <p class="note">{blocages.emplacement_vide}</p>
+        {:else}
+          {#if effet(s.objet)}
+            <div class="zone" data-titre={t.zone_description}><p class="effet">{effet(s.objet)}</p></div>
+          {/if}
+          <div class="zone" data-titre={t.zone_information}>
+            <dl class="kvl">
+              <dt>{t.en_place}</dt>
+              <dd>{quantiteCourte(s.objet, quantite)}</dd>
+            </dl>
+          </div>
+          <div class="zone actions" data-titre={t.zone_actions}>
+            <button
+              class="btn bloc"
+              disabled={jeu.occupe || vue.etat.flottes[s.flotte]?.trajet !== null}
+              onclick={() => sortirContenu(sel.flotte, sel.position, sel.equipement, sel.objet)}
+            >
+              {textes.jeu.stockage.sortir}
+            </button>
+          </div>
+        {/if}
       {:else if equipement && s.genre === 'equipement'}
         {@const v = equipement}
         {@const id = s.equipement}
@@ -995,7 +1199,7 @@
       {/if}
     </div>
 
-    {#if !['travaux', 'objet', 'combustibles', 'puissance', 'equipement'].includes(s.genre) && !debut}
+    {#if !['travaux', 'objet', 'combustibles', 'puissance', 'equipement', 'contenu'].includes(s.genre) && !debut}
       <p class="pied"><Lien vers={CHEMIN_METROPOLE}>{t.metropole}</Lien></p>
     {/if}
   </section>

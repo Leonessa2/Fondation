@@ -95,7 +95,15 @@
     "reessayer": "Réessayer",
     "quitter": "Quitter",
     "planetes": {
-      "teide": "Teide"
+      "teide": "Teide",
+      "aliare": "Aliare",
+      "celean": "Celean",
+      "jademe": "Jademe",
+      "veyra": "Veyra",
+      "ossane": "Ossane",
+      "meride": "Méride",
+      "naesepe": "Naesepe",
+      "thalys": "Thalys"
     },
     "cadre": {
       "menu": "Ouvrir le menu du compte",
@@ -148,7 +156,11 @@
       "repare": "Repair a réparé {points} points de dégâts.",
       "en_cours": "Cargo en route · en cours…",
       "commande_achat": "Achat passé à {compagnie} : {quantite} {objet} pour {tx} TX.",
-      "livre": "{compagnie} a livré {quantite} {objet}."
+      "livre": "{compagnie} a livré {quantite} {objet}.",
+      "livre_panier": "{compagnie} a livré ton panier : {contenu}.",
+      "paye_lot": "{compagnie} a chargé ton lot ({contenu}) et payé {tx} TX.",
+      "commande_lot": "Lot vendu à {compagnie} : {contenu}, {tx} TX au cours du jour.",
+      "commande_panier": "Panier commandé à {compagnie} : {contenu} pour {tx} TX."
     },
     "composant": {
       "batiments": "Bâtiments de la base",
@@ -162,7 +174,7 @@
       "rien_a_signaler": "Rien à signaler",
       "une_alerte": "1 point à regarder",
       "alertes": "{n} points à regarder",
-      "commandement_etat": "CPU {cpu} · personnel {personnel}",
+      "commandement_etat": "CPU {cpu} · opérateurs {personnel}",
       "cpu_utilise": "CPU utilisé",
       "mode_auto": "Auto",
       "mode_manuel": "Manuel {n} %",
@@ -236,7 +248,7 @@
     "batiments": {
       "commandement": {
         "nom": "Commandement",
-        "role": "Le cerveau de la base : son personnel donne le CPU, qui fait tourner les bâtiments et les robots."
+        "role": "Le cerveau de la base : ses opérateurs donnent le CPU, qui fait tourner les bâtiments et les robots."
       },
       "centrale": {
         "nom": "Centrale",
@@ -276,7 +288,7 @@
       },
       "chantier": {
         "nom": "Chantier",
-        "role": "Raccourcit les travaux de la base. Bientôt : fabrique, avec ses outils."
+        "role": "Fait baisser le temps et le coût des améliorations de la base ; son équipe de maintenance la répare ; ses modules lui ouvrent des fonctions (la presse fabrique des pièces)."
       },
       "fusionneur": {
         "nom": "Fusionneur",
@@ -319,6 +331,14 @@
       "buggy": "Buggy",
       "robx_0": "Robot d’entretien",
       "teidite": "Téidite",
+      "aliarium": "Aliarium",
+      "celeanium": "Céleanium",
+      "jademium": "Jadémium",
+      "naesepium": "Naesépium",
+      "meridium": "Méridium",
+      "thalysium": "Thalysium",
+      "veyrium": "Veyrium",
+      "ossanium": "Ossanium",
       "minerai_charge": "Minerai chargé",
       "tourelle": "Tourelle",
       "veh_poste": "Navigation",
@@ -357,7 +377,17 @@
       "lithium": "Lithium",
       "terres_rares": "Terres rares",
       "diamants": "Diamants",
-      "ferraille": "Ferraille"
+      "ferraille": "Ferraille",
+      "presse": "Presse",
+      "bras_chargeur": "Bras chargeur",
+      "maraudeur": "Maraudeur",
+      "chasseur": "Chasseur",
+      "bombardier": "Bombardier",
+      "furtif": "Furtif",
+      "porte_vaisseaux": "Porte-vaisseaux",
+      "cargo": "Cargo",
+      "ravitailleur": "Ravitailleur",
+      "logistique": "Logistique"
     },
     "generations": [
       "d'origine",
@@ -380,7 +410,8 @@
       "vaisseau": "Vaisseaux",
       "defense": "Défense",
       "vehicule": "Équipement de véhicule",
-      "roche": "Roches brutes"
+      "roche": "Roches brutes",
+      "module": "Module"
     },
     "compagnies": {
       "sellr": {
@@ -408,6 +439,11 @@
         "metier": "Robots miniers ROBX pour le Centre d’exploitation minière.",
         "slogan": "Robots miniers garantis jusqu’à la première panne."
       },
+      "chambre": {
+        "nom": "Chambre de Commerce",
+        "metier": "Les ligues : adhésion, avantages, cadeaux.",
+        "slogan": "La Chambre adore les formulaires : vous pouvez changer d’avis, mais pas tous les jours."
+      },
       "latter_electronics": {
         "nom": "Latter Electronics",
         "metier": "Baies de calcul et androïdes pour le Commandement.",
@@ -427,6 +463,16 @@
         "nom": "Preum’s",
         "metier": "Publie les annonces de missions.",
         "slogan": "Le premier qui livre empoche tout."
+      },
+      "astrocasse": {
+        "nom": "AstroCasse",
+        "metier": "Coques de vaisseaux, toutes classes. Équipements non fournis.",
+        "slogan": "Des coques solides. Le reste, c’est votre affaire."
+      },
+      "avis": {
+        "nom": "Avis de Recherche",
+        "metier": "Cargaisons étrangères repérées par les Superviseurs.",
+        "slogan": "Vaisseaux de Teide surpris avec une cargaison étrangère par un Superviseur."
       }
     },
     "outils": {
@@ -439,9 +485,10 @@
       "niveau_max": "Niveau maximal atteint.",
       "niveau_min": "Ce bâtiment est déjà au niveau 0.",
       "recharge_en_cours": "Ce bâtiment est encore en recharge.",
+      "ligue_trop_tot": "On ne change de ligue qu’une fois tous les 7 jours.",
       "tx_insuffisants": "Pas assez de TX.",
       "materiaux_insuffisants": "Il manque des matériaux dans l'Entrepôt.",
-      "cpu_insuffisant": "Pas assez de CPU : ajoute du personnel au Commandement.",
+      "cpu_insuffisant": "Pas assez de CPU : ajoute un opérateur au Commandement.",
       "etat_trop_bas": "État de la base sous 50 % : répare d'abord.",
       "emplacements_occupes": "Vide d'abord les emplacements que ce niveau ferait perdre.",
       "emplacement_inconnu": "Cet emplacement n'existe pas.",
@@ -474,7 +521,12 @@
       "energie_insuffisante": "Pas assez d'énergie : il faut des cellules d'énergie dans le générateur.",
       "trop_lourd": "Trop lourd : la turbine ne soulève pas tout ça. Allège la soute, ou ajoute un moteur.",
       "source_fermee": "Cette source est fermée : son gisement reste à trouver.",
-      "gisement_connu": "Ce gisement est déjà à ta base."
+      "gisement_connu": "Ce gisement est déjà à ta base.",
+      "module_requis": "Il faut d’abord poser le module qui ouvre cette fonction.",
+      "objet_refuse": "Ce bâtiment ne prend pas cet objet.",
+      "ne_vole_pas": "Pour sauter, la flotte doit voler : un véhicule terrestre ne voyage que dans la soute d’un transporteur.",
+      "hors_de_portee": "Cette planète n’est pas à portée de saut : les portes vers les autres systèmes sont fermées.",
+      "carburant_insuffisant": "Pas assez de carburant dans la soute pour ce saut (l’aller et le retour)."
     },
     "blocages": {
       "niveau_max": "Niveau maximal",
@@ -492,25 +544,36 @@
       "entrepot_plein": "Entrepôt saturé",
       "sans_energie": "Manque d'énergie",
       "etat_degrade": "Ralentie par l'état de la base",
-      "sans_cpu": "CPU insuffisant"
+      "sans_cpu": "CPU insuffisant",
+      "commande_finie": "Commande terminée",
+      "rien_a_charger": "Rien de chargé : remplis-le depuis la barre rapide",
+      "stockage_plein": "Stockage plein : vide-le vers l’Entrepôt",
+      "module_manquant": "Il manque le module pour ce plan"
     },
     "production": {
       "robots": "ROBX",
       "robots_aide": "Chaque ROBX extrait du minerai brut et occupe 1 CPU.",
       "robots_arretes": "{n} à l’arrêt : CPU insuffisant",
       "robot_fiche": "{kg} kg/h · 1 CPU · {mw} MW",
-      "personnel": "Personnel",
-      "cpu_aide": "Le personnel donne le CPU, qui limite le niveau des bâtiments.",
+      "personnel": "Opérateurs",
+      "cpu_aide": "Ton IA et les opérateurs (humains, androïdes) donnent le CPU, qui limite le niveau des bâtiments.",
       "baies": "Baies de calcul",
       "gpu_aide": "Les baies donnent le GPU, qui fait tourner les ROBX.",
       "donne_cpu": "+{n} CPU",
-      "donne_gpu": "+{n} GPU"
+      "donne_gpu": "+{n} GPU",
+      "vider": "Vider vers l’Entrepôt",
+      "dans_stockage": "Dans son stockage : {kg} / {max}.",
+      "presque_plein": "Presque plein.",
+      "vide_fait": "{nom} : vidé vers l’Entrepôt.",
+      "sur_plein": "sur {max} · plein à {n} %",
+      "stockage_vide": "Rien dans son stockage."
     },
     "hangar": {
       "titre": "Hangar",
       "aide": "Les vaisseaux rangés ici sont actifs : eux seuls peuvent former une flotte. À l’Entrepôt, ils sont désactivés.",
       "flottes": "Flottes possibles : {n}",
       "libre": "Emplacement libre",
+      "libre_sous": "un vaisseau de l’Entrepôt",
       "actif": "Actif · prêt pour une flotte",
       "desactiver": "Désactiver : ranger dans l’Entrepôt",
       "desactive": "{nom} : désactivé, rangé dans l’Entrepôt.",
@@ -524,7 +587,8 @@
     },
     "cases": {
       "libre_une": "1 place libre",
-      "libres": "{n} places libres"
+      "libres": "{n} places libres",
+      "ia": "IA · Opératrice"
     },
     "travaux": {
       "ameliorer": "Retaper",
@@ -545,7 +609,7 @@
       "autonomie": "Autonomie {duree}",
       "sans_combustible": "Aucun combustible brûlé",
       "cpu": "CPU",
-      "personnel": "Personnel {n} / {max}",
+      "personnel": "Opérateurs {n} / {max}",
       "robots": "ROBX actifs {n} / {max}",
       "stock": "Entrepôt",
       "minerai": "Minerai brut",
@@ -560,10 +624,13 @@
       "objets": "{n} objets",
       "filtrer": "Filtrer l’inventaire",
       "tout": "Tout",
+      "sans_combustible": "Plus de combustible dans l’Entrepôt.",
+      "acheter_combustible": "En acheter à la Métropole",
       "rien_ici": "Rien dans l’Entrepôt ne sert dans ce bâtiment.",
       "vide": "L’Entrepôt est vide.",
       "filtres": {
         "ressource": "Ress.",
+        "roche": "Roches",
         "piece": "Pièces",
         "combustible": "Comb.",
         "equipement": "Équip.",
@@ -573,7 +640,8 @@
         "outil": "Outils",
         "vaisseau": "Vaiss.",
         "vehicule": "Véh.",
-        "defense": "Déf."
+        "defense": "Déf.",
+        "module": "Modules"
       }
     },
     "reglage": {
@@ -615,7 +683,7 @@
     "centrale": {
       "energie_base": "Énergie de la base",
       "produit": "Produit",
-      "consomme": "Consommé",
+      "consomme": "consomme {mw}",
       "capacite": "Capacité",
       "reserve": "Réserve",
       "manque": "Manque",
@@ -632,7 +700,34 @@
       "performance": "Performance {pct} %",
       "bridee": "bridée par : {noms}",
       "installation": "Installation · {rebours}",
-      "ligne_aide": "Une ligne = pompe → chaudière → turbine. Le plus faible des trois bride les deux autres.",
+      "ligne_aide": "Chaque étage additionne ses pièces ; la ligne tourne au rythme de l’étage le plus faible.",
+      "etages": {
+        "pompe": "Pompes",
+        "chaudiere": "Chaudières",
+        "turbine": "Turbines"
+      },
+      "flux": {
+        "pompe": "eau",
+        "chaudiere": "vapeur",
+        "turbine": "électricité"
+      },
+      "bride": "bride la ligne",
+      "production": "Production",
+      "mw_nets": "MW nets",
+      "poser_piece": "Poser une {nom}",
+      "emplacement_ferme": "{n}e emplacement · niveau {niveau}",
+      "par_vapeur": "{n} MW par t/h de vapeur",
+      "au_combustible": {
+        "biomasse": "à la biomasse",
+        "charbon": "au charbon",
+        "gaz": "au gaz",
+        "carburant": "au carburant",
+        "nucleaire": "au nucléaire"
+      },
+      "a_sec": "à sec : aucun combustible accepté",
+      "sans_combustible_origine": "sans combustible",
+      "a_sec_1": "1 chaudière à sec",
+      "a_sec_n": "{n} chaudières à sec",
       "ligne": "Ligne {n}",
       "en_marche": "En marche",
       "a_l_arret": "À l’arrêt",
@@ -716,7 +811,8 @@
         "vaisseau": "Désactivé tant qu’il est à l’Entrepôt. Au Spatioport, il peut former une flotte.",
         "defense": "Se pose au Périmètre.",
         "vehicule": "Se monte dans un véhicule : charge-le dans sa soute, au Quai, puis installe-le.",
-        "roche": "Roche brute, non transformée. La Raffinerie en tire des minerais, avec des déchets et des pertes."
+        "roche": "Roche brute, non transformée. La Raffinerie en tire des minerais, avec des déchets et des pertes.",
+        "module": "Se pose dans un emplacement de module : la presse au Chantier, le bras chargeur au Recycleur."
       },
       "en_stock": "En stock",
       "poids": "Poids",
@@ -742,9 +838,10 @@
       "en_place": "En place",
       "en_place_n": "{n} en place",
       "humain_fixe": "Les humains restent en poste : ils ne se rangent pas.",
-      "ranger": "Ranger dans l’Entrepôt",
+      "ranger": "Retirer vers l’Entrepôt",
       "ranger_aide": "Retour dans l’inventaire.",
       "ligne_n": "Ligne {n}",
+      "ligne_place": "Ligne {n} · emplacement {k}",
       "emplacement_n": "Emplacement {n}",
       "outil_libre": "Emplacement libre",
       "case_vide": "Cette case est vide : la ligne ne tourne pas sans elle.",
@@ -758,7 +855,7 @@
       "maintenant": "Avant",
       "apres": "Après",
       "ecart": "Écart",
-      "c_capacite": "Capacité",
+      "c_capacite": "Étage",
       "c_performance": "Perf. ligne",
       "c_energie": "Énergie",
       "c_combustible": "Combust.",
@@ -790,6 +887,8 @@
       "annuler": "Annuler",
       "metropole": "Aller à la Métropole",
       "energie_seul": "Énergie du bâtiment seul",
+      "consomme": "Consomme",
+      "contenu_de": "Dans : {equipement} · {vehicule}",
       "affecter_maintenance": "Affecter à la maintenance",
       "affecte": "{nom} : à la maintenance.",
       "robot_foreuse": "Au Centre d’exploitation minière",
@@ -797,7 +896,7 @@
       "robot_maintenance": "À la maintenance",
       "robot_maintenance_valeur": "−{n} % de dégâts / h",
       "titre_puissance": "Puissance générale",
-      "va_commandement": "Ils sont attendus à la maintenance : va au Commandement.",
+      "va_commandement": "Ils sont attendus à la maintenance : va au Chantier.",
       "place_attend": "Rien à y mettre pour l’instant.",
       "charge_fait": "{kg} de minerai dans la Raffinerie.",
       "zone_description": "Description",
@@ -813,7 +912,9 @@
       "usages_objet": {
         "scories": "Déchets du raffinage. Personne ne les rachète : le Recycleur les broie.",
         "ferraille": "Ce que le Recycleur récupère des scories. Sellr la rachète."
-      }
+      },
+      "charger_dans": "Charger dans {nom}",
+      "charge_dans_fait": "{nom} : chargé dans {batiment}."
     },
     "metropole": {
       "retour_base": "Base",
@@ -833,6 +934,21 @@
         "missions": "{n} missions affichées"
       },
       "note": "Ventes et achats voyagent par cargo ; une flotte arrêtée en ville emporte ses achats tout de suite.",
+      "v4": {
+        "enseignes": "Enseignes",
+        "livraison": "Livraison",
+        "taxe": "Taxe de l’Imperium",
+        "ici": "Ici",
+        "enseigne_1": "1 enseigne",
+        "enseignes_n": "{n} enseignes",
+        "panier_1": "1 panier en cours",
+        "paniers_n": "{n} paniers en cours",
+        "entrer_quartier": "Entrer dans le quartier",
+        "entrer": "Entrer",
+        "quartiers": "Quartiers de la ville",
+        "ton_acheteur": "Ton acheteur",
+        "panier": "Panier · {n} · {tx} TX"
+      },
       "solde": "Ton solde",
       "quartiers": {
         "marchand": {
@@ -896,6 +1012,7 @@
       "matricule": "Matricule {n}",
       "actif": "Actif",
       "sans_ligue": "Sans ligue",
+      "ligue": "Ligue {nom}",
       "faits": {
         "grade": "Grade",
         "service": "En service",
@@ -1342,15 +1459,15 @@
           {
             "code": "E13M3B",
             "voix": "ia",
-            "texte": "Retire-les du Centre d’exploitation minière : clique sur les robots en place, puis sur « Ranger dans l’Entrepôt »."
+            "texte": "Retire-les du Centre d’exploitation minière : clique sur les robots en place, puis sur « Retirer vers l’Entrepôt »."
           }
         ],
         "16": [
           {
             "code": "E13M4",
             "voix": "ia",
-            "texte": "Ils sont retournés dans l’Entrepôt. Va au Commandement : dans la barre rapide de l’Entrepôt, en bas, clique sur les robots, puis sur « Affecter à la maintenance ».",
-            "tel": "Ils sont retournés dans l’Entrepôt. Va au Commandement : dans la barre rapide, touche les robots, puis « Affecter à la maintenance »."
+            "texte": "Ils sont retournés dans l’Entrepôt. J’ai rebranché le Chantier : c’est là que travaille l’équipe de maintenance. Va au Chantier : dans la barre rapide de l’Entrepôt, en bas, clique sur les robots, puis sur « Affecter à la maintenance ».",
+            "tel": "Ils sont retournés dans l’Entrepôt. J’ai rebranché le Chantier : c’est là que travaille l’équipe de maintenance. Va au Chantier : dans la barre rapide, touche les robots, puis « Affecter à la maintenance »."
           }
         ],
         "17": [
@@ -1888,7 +2005,7 @@
           {
             "code": "E33M4",
             "voix": "ia",
-            "texte": "Va au Commandement et retire les robots de l’équipe de maintenance."
+            "texte": "Va au Chantier, clique sur l’équipe de maintenance, puis sur « Retirer vers l’Entrepôt »."
           }
         ],
         "39": [
@@ -1972,7 +2089,7 @@
           {
             "code": "E41M2",
             "voix": "ia",
-            "texte": "La Raffinerie en refera à chaque lot. Pour ne plus y penser, passe le Recycleur en automatique : il se servira tout seul dans l’Entrepôt."
+            "texte": "La Raffinerie en refera à chaque lot. Pour ne plus y penser, j’ai retrouvé un bras chargeur : pose-le dans le Recycleur (barre rapide), puis passe-le en automatique. Il se servira tout seul dans l’Entrepôt."
           }
         ],
         "47": [
@@ -1997,12 +2114,11 @@
         "titre": "Équipe de maintenance",
         "vide": "Aucun robot affecté.",
         "robots": "{n} robot(s) dans l’équipe.",
-        "aide": "Pour affecter un robot d’entretien, sélectionne-le dans la barre rapide de l’Entrepôt.",
+        "aide": "Pour affecter un robot (d’entretien ou ROBX), sélectionne-le dans la barre rapide de l’Entrepôt.",
         "estime": "Temps estimé des réparations : {temps} ({degats} % de dégâts).",
         "reparer": "Réparer la base",
         "en_cours": "Réparation en cours · reste {temps}",
-        "fini": "La base n’a plus de dégâts.",
-        "retirer": "Retirer"
+        "fini": "La base n’a plus de dégâts."
       },
       "en_cours": "en cours…",
       "actions": {
@@ -2055,6 +2171,59 @@
       }
     },
     "page_batiment": {
+      "chiffres": {
+        "energie": "Énergie",
+        "consommee": "consommée",
+        "base": "Base",
+        "marge": "marge {mw} MW",
+        "manque": "manque {mw} MW",
+        "combustible": "Combustible",
+        "autonomie": "d’autonomie",
+        "rien_ne_brule": "rien ne brûle",
+        "cpu_base": "CPU de la base",
+        "utilise": "{n} % utilisé",
+        "rempli": "Rempli",
+        "plein_dans": "Plein dans",
+        "au_rythme": "au rythme actuel",
+        "rien_n_entre": "rien n’entre",
+        "production": "Production",
+        "robot_1": "1 ROBX au travail",
+        "robots_n": "{n} ROBX au travail",
+        "places_libres": "Places libres",
+        "capacite": "Capacité",
+        "utilisation": "utilisation {n} %",
+        "ameliorations": "Améliorations",
+        "plus_rapides": "plus rapides",
+        "regle": "Règle",
+        "generation_1": "1 génération au-dessus",
+        "generations_n": "{n} générations au-dessus",
+        "flottes": "Flottes possibles",
+        "possibles": "au Spatioport",
+        "tourelles": "Tourelles",
+        "posees": "posées",
+        "au_niveau": "Au niveau {n}",
+        "cpu": "CPU {avant} → {apres}"
+      },
+      "niveau": {
+        "titre": "Niveau {a} → {b}",
+        "aujourd_hui": "Aujourd’hui · niveau {n}",
+        "au_niveau": "Au niveau {n}",
+        "sur_la_base": "Sur la base",
+        "etat": "État du bâtiment",
+        "utilisation": "Utilisation",
+        "capacite": "Capacité",
+        "production": "Production nette",
+        "energie": "Énergie consommée",
+        "energie_seul": "Énergie du bâtiment seul",
+        "cpu": "CPU demandé",
+        "energie_base": "Énergie de la base",
+        "cpu_base": "CPU de la base",
+        "retaper": "retaper",
+        "ensuite": "ensuite",
+        "trop_energie": "Au-delà de {mw} MW, la Centrale ne suit plus.",
+        "trop_cpu": "Au-delà de {n} CPU, le Commandement ne suit plus.",
+        "max": "Le bâtiment est au niveau maximum."
+      },
       "etat": "État",
       "fonctionnement": "Fonctionnement",
       "stockage": "Stockage",
@@ -2101,7 +2270,7 @@
       "verdicts": {
         "machines": "{n} lignes en marche · {mw} nets.",
         "machines_une": "Une ligne en marche · {mw} nets.",
-        "machines_texte": "Une ligne produit au rythme de sa pièce la plus faible : c’est elle qu’il faut changer d’abord.",
+        "machines_texte": "Une ligne produit au rythme de son étage le plus faible : c’est lui qu’il faut renforcer d’abord.",
         "combustible": "{duree} d’autonomie.",
         "combustible_texte": "La Centrale brûle ses combustibles dans l’ordre choisi ; le suivant prend le relais.",
         "combustible_aucun": "Rien à brûler pour l’instant.",
@@ -2130,6 +2299,227 @@
       "plus": "Un de plus",
       "tout": "Tout"
     },
+    "ligues": {
+      "titre": "Les ligues",
+      "intro": "Quatre façons de servir l’Impératrice. Chaque ligue offre des objets à l’adhésion, réserve certains équipements à ses membres et propose un contrat chaque semaine.",
+      "ma_ligue": "Ma ligue",
+      "membre_depuis": "Membre depuis {temps}",
+      "avantages": "Avantages des membres",
+      "provisoire": "valeurs provisoires, à équilibrer",
+      "actif": "actif",
+      "bientot": "bientôt",
+      "offert": "Offert à l’adhésion",
+      "offert_note": "Les objets offerts restent à vous si vous quittez la ligue. Une seule fois par compte : la Chambre a de la mémoire.",
+      "deja_recu": "déjà reçu",
+      "rien_offert": "Rien encore : les cadeaux de cette ligue arrivent avec ses règles.",
+      "compagnie": "Compagnie réservée",
+      "adherer": "Adhérer à la ligue {nom}",
+      "adherer_texte": "Les cadeaux d’adhésion arrivent à l’Entrepôt. Vous pourrez changer de ligue dans 7 jours.",
+      "quitter_texte": "Vous quitterez la ligue {ancienne}. Changement possible une fois tous les 7 jours.",
+      "attendre": "Changement possible dans {temps}",
+      "votre": "Votre ligue",
+      "votre_texte": "Vous êtes membre : ses avantages actifs comptent pour vous.",
+      "membre": "Membre",
+      "fait": "Bienvenue dans la ligue {nom}.",
+      "regle": "Changer de ligue : une fois tous les 7 jours. En partant, les objets réservés de l’ancienne ligue deviennent inutilisables jusqu’à votre retour.",
+      "liste": {
+        "raider": {
+          "nom": "Raider",
+          "devise": "« Le colon sympa, mais un peu bourrin. »",
+          "compagnie": "Defense Steel",
+          "compagnie_note": "lasers et canons de Périmètre",
+          "avantages": [
+            [
+              "Soute de pillage",
+              "Butin emporté par raid",
+              "+15 %"
+            ],
+            [
+              "Délai entre deux raids",
+              "Repartir plus vite à l’assaut",
+              "−20 %"
+            ],
+            [
+              "Prime de meute",
+              "Quand un allié prend un drapeau sur la même cible",
+              "+300 TX"
+            ],
+            [
+              "Défenses de base",
+              "Catalogue Defense Steel pour le Périmètre",
+              "ACCÈS"
+            ]
+          ]
+        },
+        "trader": {
+          "nom": "Trader",
+          "devise": "« Le businessman : il achète, transporte et revend. »",
+          "compagnie": "Leviathan Logistics",
+          "compagnie_note": "contrats de livraison en gros (proposition)",
+          "avantages": [
+            [
+              "Frais de port",
+              "Course des ventes et livraison des achats",
+              "−15 %"
+            ],
+            [
+              "Boutique Trader",
+              "Revendez aux colons ce que vous avez acheté",
+              "ACCÈS"
+            ],
+            [
+              "Cargo affecté",
+              "Livraisons automatiques, client par client",
+              "1 CARGO"
+            ],
+            [
+              "Bourse des compagnies",
+              "Frais sur l’achat d’actions",
+              "−50 %"
+            ]
+          ]
+        },
+        "worker": {
+          "nom": "Worker",
+          "devise": "« L’industriel : il fabrique, et il vend ce qu’il fabrique. »",
+          "compagnie": "Latter Electronics",
+          "compagnie_note": "pièces électroniques de fabrication",
+          "avantages": [
+            [
+              "Débit des machines",
+              "Raffinerie, Fonderie, Façonneuse, Chantier",
+              "+10 %"
+            ],
+            [
+              "File de production",
+              "Une commande de plus en attente par machine",
+              "+1"
+            ],
+            [
+              "Boutique Worker",
+              "Mettez vos lots en vente aux Traders et colons",
+              "ACCÈS"
+            ],
+            [
+              "Pièces électroniques",
+              "Catalogue Latter Electronics",
+              "ACCÈS"
+            ]
+          ]
+        },
+        "support": {
+          "nom": "Support",
+          "devise": "« Le chef d’orchestre : radar, couverture, réparation, ravitaillement. »",
+          "compagnie": "CoyoTech",
+          "compagnie_note": "drones d’exploration et d’espionnage",
+          "avantages": [
+            [
+              "Couverture",
+              "Laissez une flotte en défense chez un colon de Teide",
+              "ACCÈS"
+            ],
+            [
+              "Réparation sur place",
+              "Remettre une flotte à 0 % en état sans rapatriement",
+              "−20 %"
+            ],
+            [
+              "Ravitaillement en orbite",
+              "Carburant pour les flottes alliées en route",
+              "ACCÈS"
+            ],
+            [
+              "Drones et radar",
+              "Catalogue CoyoTech",
+              "ACCÈS"
+            ]
+          ]
+        }
+      }
+    },
+    "ventes": {
+      "offre_de": "Offre de {compagnie}",
+      "lot_pour": "Lot pour {compagnie}",
+      "lot_un": "ton lot d’un objet",
+      "lot_n": "ton lot de {n} objets",
+      "cours": "Cours du jour",
+      "taxe": "Taxe de l’Imperium ({pct} %)",
+      "course": "Course du cargo (une pour tout le lot)",
+      "taxe_combustible": "Taxe de l’Imperium sur les combustibles ({pct} %)",
+      "tendance": "Cours du jour : {pct} % en une heure",
+      "stable": "stable",
+      "frais_combustible": "+ taxe {pct} % et livraison {tx} TX · sans livraison si ta flotte vient le chercher",
+      "course_contrat": "Course · offerte (contrat)",
+      "net": "Tu recevras",
+      "delai": "Paiement à l’arrivée du cargo ({temps}). Ton solde passera à {tx} TX.",
+      "vendre": "Vendre le lot",
+      "fermer": "Fermer",
+      "fait": "Lot vendu à {compagnie} : {tx} TX à l’arrivée du cargo ({temps}).",
+      "cargo_lot": "lot de {n} objets",
+      "cargo_panier": "panier de {n} articles",
+      "panier_un": "Ton panier · 1 article",
+      "panier_n": "Ton panier · {n} articles",
+      "moins": "Moins",
+      "plus": "Plus",
+      "retirer": "Retirer",
+      "livraison": "Livraison du combustible",
+      "total": "Total",
+      "paye": "Payé à la commande. Ton solde passera à {tx} TX.",
+      "manque": "Il te manque {tx} TX.",
+      "commander": "Commander le panier · {tx} TX",
+      "un_cargo": "Un cargo pour tout le panier · arrive en {temps}",
+      "autres": "Tes autres paniers",
+      "tes_paniers": "Tes paniers · {n}",
+      "les_paniers": "Les {n} paniers",
+      "le_panier": "Le panier",
+      "chacun_son_cargo": "Chaque panier part en un cargo, depuis son enseigne.",
+      "commande_faite": "Panier commandé chez {compagnie} : un cargo arrive dans {temps}.",
+      "au_panier": "Au panier",
+      "dans_panier": "Dans le panier · {n}",
+      "vendre_selection": "Vendre la sélection",
+      "choisis_un": "1 objet choisi",
+      "choisis_n": "{n} objets choisis",
+      "estimation": "≈ {tx} TX nets chez {compagnie}, en un cargo (taxe et course déduites)",
+      "valeur_chez": "Valeur chez {compagnie}, au cours du jour",
+      "pas_rachete": "{compagnie} ne rachète pas cet objet.",
+      "tout_cocher": "Tout cocher",
+      "tout_decocher": "Tout décocher",
+      "autres_objets": "+ {n} autres objets",
+      "a_vendre": "Ce que tu peux vendre",
+      "en_stock_un": "1 objet en stock",
+      "en_stock_n": "{n} objets en stock",
+      "rien_a_vendre": "Rien à vendre ici pour l’instant.",
+      "catalogue": "Tout le catalogue de {compagnie} · {n} offres",
+      "colonnes": {
+        "choix": "Choix",
+        "lot": "Lot",
+        "objet": "Objet",
+        "categorie": "Catégorie",
+        "quantite": "Quantité",
+        "cours": "Cours du jour",
+        "possede": "Tu en as",
+        "valeur": "Valeur"
+      },
+      "tout": "Tout",
+      "tu_en_as": "Tu en as : {n}",
+      "rachat": "rachat {tx} TX",
+      "revendre": "Revendre",
+      "emporter": "Dans la soute de {nom} · {tx} TX",
+      "titres_groupes": {
+        "module": "Modules"
+      },
+      "groupes": {
+        "outil": "se posent dans l’onglet Outils de la Centrale",
+        "module": "modules de bâtiment",
+        "robot": "se posent dans le Centre d’exploitation minière",
+        "baie": "se posent au Commandement",
+        "personnel": "se posent au Commandement",
+        "combustible": "au kilo · livrés à la Centrale tant qu’elle a de la place",
+        "vaisseau": "coques nues",
+        "terre": "Terrestres",
+        "air": "Aériennes"
+      }
+    },
     "villes": {
       "port_selene": {
         "nom": "Port-Sélène",
@@ -2142,6 +2532,102 @@
       "val_nadir": {
         "nom": "Val-Nadir",
         "sous": "La plus éloignée"
+      },
+      "cendrelune": {
+        "nom": "Cendrelune",
+        "sous": ""
+      },
+      "ferrocq": {
+        "nom": "Ferrocq",
+        "sous": ""
+      },
+      "haute_rouille": {
+        "nom": "Haute-Rouille",
+        "sous": ""
+      },
+      "givremont": {
+        "nom": "Givremont",
+        "sous": ""
+      },
+      "port_boreal": {
+        "nom": "Port-Boréal",
+        "sous": ""
+      },
+      "clairfrimas": {
+        "nom": "Clairfrimas",
+        "sous": ""
+      },
+      "salinor": {
+        "nom": "Salinor",
+        "sous": ""
+      },
+      "port_couchant": {
+        "nom": "Port-Couchant",
+        "sous": ""
+      },
+      "brunesel": {
+        "nom": "Brunesel",
+        "sous": ""
+      },
+      "verdelance": {
+        "nom": "Verdelance",
+        "sous": ""
+      },
+      "port_liane": {
+        "nom": "Port-Liane",
+        "sous": ""
+      },
+      "hautefeuille": {
+        "nom": "Hautefeuille",
+        "sous": ""
+      },
+      "aerolis": {
+        "nom": "Aérolis",
+        "sous": ""
+      },
+      "port_zephyr": {
+        "nom": "Port-Zéphyr",
+        "sous": ""
+      },
+      "hautenue": {
+        "nom": "Hautenue",
+        "sous": ""
+      },
+      "soufrebourg": {
+        "nom": "Soufrebourg",
+        "sous": ""
+      },
+      "fumeroles": {
+        "nom": "Fumeroles",
+        "sous": ""
+      },
+      "ocrevale": {
+        "nom": "Ocrevale",
+        "sous": ""
+      },
+      "corallis": {
+        "nom": "Corallis",
+        "sous": ""
+      },
+      "port_lagon": {
+        "nom": "Port-Lagon",
+        "sous": ""
+      },
+      "hautrecif": {
+        "nom": "Hautrécif",
+        "sous": ""
+      },
+      "prismaure": {
+        "nom": "Prismaure",
+        "sous": ""
+      },
+      "irisgarde": {
+        "nom": "Irisgarde",
+        "sous": ""
+      },
+      "port_quartz": {
+        "nom": "Port-Quartz",
+        "sous": ""
       }
     },
     "villes_liste": {
@@ -2220,6 +2706,7 @@
       "superviseur": "Superviseur {n}",
       "couches": {
         "base": "Ta base",
+        "colon": "Autres colons",
         "metropole": "Métropole",
         "capitale": "Capitale",
         "gisement": "Gisement",
@@ -2229,6 +2716,7 @@
       },
       "details": {
         "base": "Ton avant-poste.",
+        "colon": "La base d’un autre colon de Teide.",
         "metropole": "",
         "capitale": "Une base : celle de l’Imperium sur Teide. Il n’y en a qu’une par planète.",
         "gisement": "Une roche à ciel ouvert. Une flotte arrêtée ici peut la prospecter : le Centre d’exploitation minière pourra ensuite y puiser.",
@@ -2245,7 +2733,21 @@
       "donne": "Donne",
       "etat_gisement": "Gisement",
       "acquis": "À ta base",
-      "a_prospecter": "À prospecter"
+      "a_prospecter": "À prospecter",
+      "visite": "Visite · {planete}",
+      "visite_aide": "Tu regardes sa surface ; tes flottes ne peuvent pas encore y aller.",
+      "visite_retour": "Retour à ma planète",
+      "visite_metropole": "Métropole {n}",
+      "visite_texte": "Une des trois Métropoles de cette planète.",
+      "marche": {
+        "titre": "Cours du jour",
+        "unite": "TX/kg",
+        "ici": "Ici",
+        "achat": "achat",
+        "rachat": "rachat",
+        "favorable": "plus avantageux qu'à {ville}",
+        "defavorable": "moins avantageux qu'à {ville}"
+      }
     },
     "flotte": {
       "titre": "Flotte {n}",
@@ -2293,9 +2795,12 @@
     },
     "defense": {
       "titre": "Tourelles",
+      "poser": "Pour en poser : prends-les dans l’Entrepôt.",
+      "protege": "Elles protègent la base de l’Essaim et des pilleurs.",
+      "posee": "posée",
+      "libre_sous": "prends-la dans l’Entrepôt",
       "aide": "Elles protègent la base de l’Essaim et des pilleurs. Pour en poser : prends-les dans l’Entrepôt.",
-      "libre": "Emplacement libre",
-      "retirer": "Retirer"
+      "libre": "Emplacement libre"
     },
     "raffinage": {
       "titre": "Lignes de raffinage",
@@ -2313,7 +2818,23 @@
       "vide_libre": "Pas de minerai brut chargé. En jeu libre, le Centre d’exploitation minière donne des roches brutes : choisis-en une dans le menu.",
       "aide_charge": "Prends du minerai brut dans l’Entrepôt pour la charger.",
       "choisie": "Ligne {n} : {nom}.",
-      "verrou": "S’ouvre au niveau {n} du bâtiment."
+      "verrou": "S’ouvre au niveau {n} du bâtiment.",
+      "aide_stockage": "Charge le minerai brut ou des roches depuis la barre rapide : chaque ligne tire sa matière du stockage, et ce qui en sort y reste jusqu’à ce que tu le vides.",
+      "tire": "Tire du stockage",
+      "attend": "En attente",
+      "vide_stockage": "Rien de chargé : prends du minerai brut ou une roche dans la barre rapide, en bas.",
+      "raffinage": "Raffinage",
+      "en_marche": "En marche",
+      "compte": "Lignes de raffinage · {n}",
+      "charge_court": "chargé",
+      "rien": "Rien de chargé",
+      "rien_sous": "minerai brut ou roches, depuis la barre rapide",
+      "sortie_generique": "Il en sort des minerais, des scories (déchets) et des pertes.",
+      "aide_court": "Chaque ligne tire sa matière du stockage, et ce qui en sort y reste jusqu’à ce que tu le vides.",
+      "flux": [
+        "roches",
+        "minerais, scories"
+      ]
     },
     "vehicule": {
       "carcasse": "Carcasse",
@@ -2374,20 +2895,26 @@
       "quantite": "Quantité à charger"
     },
     "stockage": {
+      "son_stockage": "Son stockage",
+      "garde": "Ce qu’il garde",
+      "matiere": "matière",
+      "matieres": "matières",
+      "vider_fleche": "vider",
+      "rempli": "Rempli",
       "titre": "Stockage",
       "contient": "Contient : {liste}.",
       "chantier": "Les améliorations de la base sont {n} % plus rapides.",
       "accepte": {
-        "commandement": "Le personnel, l’IA et les baies sont au travail : ils ne prennent pas de place ici.",
+        "commandement": "Les opérateurs (ton IA comprise) et les baies sont au travail : ils ne prennent pas de place ici.",
         "centrale": "Reçoit les combustibles.",
         "tour_drones": "Reçoit les drones (bientôt).",
         "foreuse": "Garde les roches sorties de la mine.",
-        "raffinerie": "Reçoit le minerai brut chargé à raffiner.",
-        "fonderie": "Reçoit les minerais à fondre (bientôt).",
-        "faconneuse": "Reçoit les lingots à façonner (bientôt).",
-        "chantier": "Reçoit les outils de fabrication (bientôt).",
-        "fusionneur": "Reçoit les équipements à fusionner (bientôt).",
-        "recycleur": "Reçoit les scories à broyer.",
+        "raffinerie": "Garde ce qu’on lui charge (minerai brut, roches) et ce qui en sort (minerais, scories).",
+        "fonderie": "Garde les minerais à fondre et les lingots fondus.",
+        "faconneuse": "Garde les lingots à façonner et ce qui en sort.",
+        "chantier": "Garde les matières de la presse et les pièces fabriquées.",
+        "fusionneur": "Garde les équipements à fusionner et ceux qui en sortent.",
+        "recycleur": "Garde ce qu’on lui donne à broyer et la ferraille récupérée.",
         "perimetre": "Les tourelles posées sont au travail : elles ne prennent pas de place ici."
       },
       "libre": "Case libre",
@@ -2433,7 +2960,25 @@
       "melange": "Roches brutes au hasard",
       "melange_detail": "Simples ou mixtes : surtout hématite, chalcopyrite et bauxite ; rarement or, platine, diamants.",
       "gisements": "Gisements",
-      "aucun_gisement": "Aucun pour l’instant : prospecte-les sur la carte avec une flotte (filtre Gisement)."
+      "aucun_gisement": "Aucun pour l’instant : prospecte-les sur la carte avec une flotte (filtre Gisement).",
+      "aucun_gisement_court": "aucun pour l’instant (prospecte-en un sur la carte avec une flotte).",
+      "gisement": "Gisement",
+      "gisement_mine": "Un gisement de la base.",
+      "roche": "roche",
+      "roches_brutes": "roches brutes",
+      "en_production": "En production",
+      "a_l_arret": "À l’arrêt",
+      "en_attente": "En attente",
+      "resume": "{n} / {total} robots · +{kg} kg/h de {quoi}",
+      "robots_titre": "Robots · {n}",
+      "arret_cpu": "Arrêté · CPU",
+      "poser": "Poser un ROBX",
+      "reserve": "Réserve",
+      "kg_de": "kg de {quoi}",
+      "autres": "{n} autres",
+      "voir_entrepot": "Voir l’Entrepôt",
+      "aide_roches": "Les robots extraient des roches brutes au hasard ; la Raffinerie les trie.",
+      "aide_minerai": "Les robots extraient du minerai brut ; la Raffinerie le trie."
     },
     "wiki": {
       "titre": "Wiki technique",
@@ -2445,7 +2990,7 @@
     },
     "recyclage": {
       "titre": "Broyage",
-      "aide": "Il broie d’abord les scories qu’on lui donne (dans son stockage), puis, en automatique, celles de l’Entrepôt.",
+      "aide": "Il broie ce que tu lui charges (barre rapide) ; avec le bras chargeur, il peut aussi se servir seul dans l’Entrepôt. Ce qu’il récupère sort dans son stockage.",
       "auto": "Automatique",
       "auto_oui": "Se sert tout seul dans les scories de l’Entrepôt.",
       "auto_non": "Ne broie que les scories qu’on lui donne.",
@@ -2457,7 +3002,166 @@
       "poussiere": "Poussière",
       "rythme": "Rythme",
       "rien_main": "Rien à broyer : donne-lui des scories (barre rapide).",
-      "rien_auto": "Rien à broyer : il attend les prochaines scories de la Raffinerie."
+      "rien_auto": "Rien à broyer : il attend les prochaines scories de la Raffinerie.",
+      "entree": "Entrée",
+      "broyeur": "Broyeur",
+      "en_marche": "En marche",
+      "a_l_arret": "À l’arrêt",
+      "recupere": "Ce qu’il récupère",
+      "flux": [
+        "scories",
+        "broyé"
+      ],
+      "aide_court": "Il broie ce que tu lui charges (barre rapide).",
+      "sans_bras_court": "Pas de bras chargeur : il ne broie que ce que tu lui charges.",
+      "sans_bras": "Pas de bras chargeur : il ne broie que ce que tu lui charges. Pose-le depuis la barre rapide pour l’automatique."
+    },
+    "espace": {
+      "secteur": "Secteur Hélia",
+      "aide": "Glisser pour tourner autour du système · molette pour zoomer · double-clic sur une planète pour la suivre",
+      "pause": "Mettre en pause",
+      "reprendre": "Reprendre",
+      "recadrer": "Recadrer",
+      "systemes": "Systèmes du secteur Hélia",
+      "fiche": "Planète sélectionnée",
+      "suivre": "Suivre",
+      "vue_surface": "Vue surface",
+      "bientot": "Bientôt",
+      "ici": "{nom} est ici",
+      "sujet_base": "ton avant-poste",
+      "sujet_flotte": "{nom}",
+      "sujet_metropole": "{nom}",
+      "saut_vers": "{nom} → {ville}",
+      "saut_retour": "{nom} → base"
+    },
+    "drones": {
+      "titre": "Drones",
+      "bientot": "Bientôt",
+      "arrivent": "Les drones arrivent bientôt.",
+      "stockage": "Son stockage reçoit les drones (bientôt)."
+    },
+    "operateurs": {
+      "calcul": "calcul",
+      "cpu_base": "CPU de la base",
+      "cpu_utilise": "CPU utilisé",
+      "utilise": "Utilisé",
+      "robots_actifs": "ROBX actifs"
+    },
+    "atelier": {
+      "charge_titre": "Chargé",
+      "plan": "Plan",
+      "son_stockage": "Son stockage",
+      "moins": "Un de moins",
+      "plus": "Un de plus",
+      "flux": {
+        "fonderie": [
+          "minerai",
+          "lingots, scories"
+        ],
+        "faconneuse": [
+          "lingots",
+          "pièces"
+        ],
+        "chantier": [
+          "matières",
+          "équipements"
+        ]
+      },
+      "ligue_worker": "Bâtiment de la ligue Worker",
+      "plans": "Plans",
+      "plans_aide": "Choisis le plan, puis le nombre voulu. Les matières se chargent depuis la barre rapide.",
+      "charge": "chargé",
+      "nombre": "Nombre voulu",
+      "lancer": "Fabriquer {n} × {nom}",
+      "lance": "Commande lancée : {n} × {nom}.",
+      "arreter": "Arrêter",
+      "arrete": "Machine à l’arrêt.",
+      "au_repos": "À l’arrêt : choisis un plan et un nombre.",
+      "reste": "reste {n} sur {total}",
+      "sans_fin": "sans limite",
+      "possible": "De quoi en faire {n} avec ce qui est chargé.",
+      "module_requis": "Pose d’abord : {nom}"
+    },
+    "modules": {
+      "titre": "Modules",
+      "aides": {
+        "chantier": "Chaque module ouvre une fonction : la presse fabrique des pièces de la Centrale. Un emplacement de plus tous les 5 niveaux.",
+        "recycleur": "Le bras chargeur le laisse se servir seul dans l’Entrepôt."
+      },
+      "retire": "{nom} : rangé dans l’Entrepôt.",
+      "libre": "Emplacement libre"
+    },
+    "fusion": {
+      "titre": "Fusion",
+      "aide": "{n} équipements identiques donnent un équipement {saut} générations au-dessus, sans le monter petit à petit. Charge-les depuis la barre rapide.",
+      "fusionner": "Fusionner",
+      "fait": "{n} fusion(s) : {nom}.",
+      "manque": "Encore {n} pour une fusion.",
+      "trop_haut": "Déjà trop haut pour fusionner.",
+      "a_fusionner": "À fusionner",
+      "fusion": "fusion",
+      "sort": "Ce qui en sort",
+      "gen_plus": "Gen + {n}",
+      "gen_desc": "Un équipement {n} générations au-dessus, sans le monter petit à petit.",
+      "vide": "Rien de chargé : prends des équipements à génération (pompes, ROBX, baies…) dans la barre rapide."
+    },
+    "classes_vaisseaux": {
+      "buggy": "Intercepteur",
+      "maraudeur": "Pillard blindé",
+      "chasseur": "Combat aérien",
+      "bombardier": "Frappe au sol",
+      "furtif": "Invisible aux radars ordinaires",
+      "porte_vaisseaux": "Embarque d’autres appareils",
+      "cargo": "Stockeur : grande soute",
+      "ravitailleur": "Carburant et vivres pour les flottes",
+      "logistique": "Transport et grue de chantier"
+    },
+    "vaisseau_fiche": "{classe} · {domaine} · soute {soute} · blindage {blindage}",
+    "vaisseau_embarque": " · embarque {n} véhicules",
+    "domaines": {
+      "terre": "terrestre",
+      "air": "aérien"
+    },
+    "saut": {
+      "titre": "Saut",
+      "en_vol": "En vol",
+      "en_escale": "En escale",
+      "vers": "Vers {ville} · {planete} : arrivée dans {temps}.",
+      "retour": "Retour vers la base : arrivée dans {temps}.",
+      "alerte": "Alerte donnée sur {planete} : ses colons savent que tu apportes de l’exotique. Risque d’être intercepté à l’approche : {risque} %.",
+      "escale": "En escale à {ville} · {planete}.",
+      "prix_ici": "{nom} : {prix} TX/kg ici",
+      "vendre": "Vendre la soute au Sellr de {ville}",
+      "vendu": "Soute vendue au Sellr de {ville}.",
+      "rentrer": "Rentrer à la base · {temps} · {kg} kg de carburant",
+      "parti_retour": "Saut lancé : retour vers la base.",
+      "intro": "Sauter vers une Métropole d’Aliare ou de Celean. Les portes vers les autres systèmes sont fermées.",
+      "ne_vole_pas": "Pour sauter vers une autre planète, il faut une flotte qui vole.",
+      "duree": "{temps} de saut",
+      "carburant": "{kg} kg de carburant aller-retour · à bord : {bord} kg",
+      "rachat": "{nom} rachetée {prix} TX/kg",
+      "manque": "Pas assez de carburant à bord pour l’aller et le retour.",
+      "parti": "Saut lancé vers {ville}.",
+      "statut_vol": "En saut vers {ville} · {planete}",
+      "statut_retour": "En saut : retour vers la base",
+      "risque": "Risque d’interception à l’approche : {risque} %",
+      "furtif": "Tout en Furtif : pas d’alerte, pas d’interception",
+      "interceptee": "Interceptée en approche de {ville} · {planete} par les bots de la planète : soute perdue ({perte}). La flotte est rapatriée.",
+      "interceptee_rien": "Interceptée en approche de {ville} · {planete} par les bots de la planète. La flotte est rapatriée.",
+      "approche": "Le saut, puis 30 min de vol depuis la zone des étrangers jusqu’à la Métropole : c’est là que les bots de la planète interceptent.",
+      "acheter": "+{kg} kg de {nom} · {tx} TX",
+      "achete": "{kg} kg de {nom} chargés dans la soute.",
+      "acheter_exotique": "+{kg} kg d’{nom} · {tx} TX",
+      "contrebande": "Au retour sur {planete}, les Superviseurs repèrent l’exotique d’ailleurs {pct} fois sur 100 : la flotte irait à l’Avis de Recherche pendant {duree}. Tout en Furtif, personne ne la voit.",
+      "recherchee": "À l’Avis de Recherche, encore {temps} : les Superviseurs l’ont repérée au retour avec {kg} d’exotique d’ailleurs."
+    },
+    "avis_recherche": {
+      "titre": "Avis en cours",
+      "carte": "{kg} d’exotique d’une autre planète, repérée au retour à la base.",
+      "reste": "Encore {temps}",
+      "voir": "Voir la flotte",
+      "vide": "Aucun avis en cours : aucune de vos flottes n’a été repérée.",
+      "note": "Pour l’instant, seules vos flottes figurent ici. Un avis tombe {heures} h après le repérage."
     }
   },
   "introuvable": {

@@ -72,11 +72,11 @@
     {:else}
       <p class="etat ok"><span class="point"></span>{t.commandement.allume}</p>
       <Operateur {vue} />
-      {#if etape >= TUTO.AFFECTER_MAINTENANCE}
-        <Maintenance {vue} />
-        {#if compact}<Inventaire {vue} {batiment} />{/if}
-      {/if}
     {/if}
+  {:else if batiment === 'chantier'}
+    <!-- L'équipe de maintenance travaille au Chantier (D572). -->
+    <Maintenance {vue} />
+    {#if compact}<Inventaire {vue} {batiment} />{/if}
   {:else if batiment === 'centrale'}
     <p class="etat" class:ok={allumee}>
       <span class="point"></span>

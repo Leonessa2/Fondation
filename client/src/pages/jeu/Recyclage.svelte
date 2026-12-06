@@ -1,167 +1,199 @@
 <script lang="ts">
-  // Le Recycleur (D552) : il broie d'abord les scories qu'on lui a données (son stockage), puis, en
-  // automatique, celles de l'Entrepôt. Il en récupère un peu de ferraille ; le reste part en poussière.
+  // Le Recycleur (D552, D572) : il broie ce qu'on a chargé dans son stockage, puis, avec le bras
+  // chargeur et en automatique, les scories de l'Entrepôt. Ce qu'il récupère sort dans son stockage ;
+  // le reste part en poussière. Dessin de la maquette v4 (D590) : le circuit Entrée → Broyeur → Ce
+  // qu'il récupère, puis le panneau des modules avec l'automatique.
   import { agir, enStock, jeu, nomObjet } from '../../lib/base.svelte';
+  import { placesModules } from '../../lib/batiments';
   import { nombre, poids, pourcent } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
-  import { dessinObjet, SIGNES } from '../../lib/icones';
-  import { photoObjet } from '../../lib/images';
+  import { dessinObjet } from '../../lib/icones';
+  import { BANNIERES, photoObjet } from '../../lib/images';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import BoiteStockage from './circuit/BoiteStockage.svelte';
+  import CarteMachine from './circuit/CarteMachine.svelte';
+  import Circuit from './circuit/Circuit.svelte';
+  import ColonneTete from './circuit/ColonneTete.svelte';
+  import FlecheFlux from './circuit/FlecheFlux.svelte';
+  import Panneau from './circuit/Panneau.svelte';
+  import Modules from './Modules.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.recyclage;
+  const tm = textes.jeu.modules;
   const regles = jeu.catalogue!.production.recycleur;
 
   const etape = $derived(vue.etat.tutoriel);
   const auto = $derived(vue.etat.recycleur?.auto ?? true);
-  const dedans = $derived(enStock(regles.charge));
+  const dedans = $derived(
+    enStock(regles.charge) + regles.broyables.reduce((n, o) => n + (vue.etat.entrepot[`recycleur:${o}`] ?? 0), 0),
+  );
+  /** Le bras chargeur posé : sans lui, pas d'automatique (D572). */
+  const bras = $derived((vue.etat.modules?.recycleur ?? []).includes(regles.module_auto));
   const entrepot = $derived(enStock(regles.objet));
   const machine = $derived(vue.bilan.machines.recycleur);
+  const debit = $derived(machine?.debit_h ?? 0);
   const poussiere = $derived(Math.max(0, 1 - regles.sortie.reduce((s, p) => s + p.part, 0)));
   /** Pendant la prise en main, l'automatique ne se règle qu'au moment voulu, et seulement pour l'allumer. */
-  const reglable = $derived(etape >= TUTO.LIBRE || (etape === TUTO.RECYCLAGE_AUTO && !auto));
+  const reglable = $derived(bras && (etape >= TUTO.LIBRE || (etape === TUTO.RECYCLAGE_AUTO && !auto)));
+  const places = $derived(placesModules(jeu.catalogue!, vue, 'recycleur'));
+  const stockage = $derived(vue.batiments.find((b) => b.id === 'recycleur')?.stockage ?? null);
+  const parts = $derived(
+    [...regles.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`), `${t.poussiere.toLowerCase()} ${pourcent(poussiere * 100)}`].join(' · '),
+  );
+  const dessin = $derived(dessinObjet(regles.objet, 'ressource'));
 
   function basculer() {
     void agir({ type: 'recyclage_auto', actif: !auto }, auto ? t.manuel_fait : t.auto_fait);
   }
 </script>
 
-{#snippet objet(id: string, detail: string)}
-  {@const dessin = dessinObjet(id, 'ressource')}
-  <span class="objet">
-    {#if photoObjet(id)}<img src={photoObjet(id)} alt="" />{:else}<Icone trace={dessin.trace} couleur={dessin.couleur} taille={28} />{/if}
-    <b>{nomObjet(id)}</b>
-    <span>{detail}</span>
-  </span>
-{/snippet}
+<Panneau titre={t.titre} droite={t.aide_court}>
+  <Circuit colonnes="minmax(200px, 260px) 88px minmax(0, 1fr) 88px minmax(220px, 300px)">
+    <ColonneTete titre={t.entree} col={1} />
+    <div class="mini" style:--col={1}>
+      <span class="img">
+        {#if photoObjet(regles.objet)}<img src={photoObjet(regles.objet)} alt="" />{:else}<Icone
+            trace={dessin.trace}
+            couleur={dessin.couleur}
+            taille={24}
+          />{/if}
+      </span>
+      <span class="txt">
+        <b>{nomObjet(regles.objet)}</b>
+        <small>{t.dedans.toLowerCase()} · {t.entrepot.toLowerCase()} <em>{poids(entrepot)}</em></small>
+      </span>
+      <span class="q">{poids(dedans)}</span>
+    </div>
+    <FlecheFlux texte={t.flux[0]} col={2} />
 
-<section class="recyclage">
-  <p class="tete">
-    <span class="titre">{t.titre}</span>
-    <span class="note">{t.aide}</span>
-  </p>
+    <ColonneTete
+      titre={t.broyeur}
+      valeur="{nombre(debit)} / {nombre(machine?.capacite_h ?? 0)}"
+      unite="kg/h"
+      col={3}
+    />
+    <div style:--col={3}>
+      <CarteMachine
+        image={BANNIERES.recycleur}
+        tag={debit > 1e-6 ? t.en_marche : t.a_l_arret}
+        titre={t.broyeur}
+        valeur={nombre(debit)}
+        unite="kg/h"
+        sous={parts}
+        hauteur={90}
+      />
+    </div>
+    <FlecheFlux texte={t.flux[1]} col={4} />
 
-  <div class="flux">
-    {@render objet(regles.objet, `${t.dedans} · ${poids(dedans)}`)}
-    <Icone trace={SIGNES.fleche} taille={20} />
-    {#each regles.sortie as sortie (sortie.objet)}
-      {@render objet(sortie.objet, pourcent(sortie.part * 100))}
-    {/each}
-    <span class="pertes">{t.poussiere} · {pourcent(poussiere * 100)}</span>
-  </div>
-
-  <dl class="chiffres">
-    <dt>{t.entrepot}</dt>
-    <dd>{poids(entrepot)}</dd>
-    {#if machine}
-      <dt>{t.rythme}</dt>
-      <dd>{nombre(machine.debit_h)} / {nombre(machine.capacite_h)} kg/h</dd>
-    {/if}
-  </dl>
-  {#if dedans < 1 && !(auto && entrepot >= 1)}
-    <p class="note">{auto ? t.rien_auto : reglable ? t.rien : t.rien_main}</p>
+    <ColonneTete titre={t.recupere} valeur={stockage ? poids(stockage.poids_kg) : ''} couleur="#b48cff" col={5} />
+    <BoiteStockage {vue} batiment="recycleur" col={5} />
+  </Circuit>
+  {#if dedans < 1 && !(auto && bras && entrepot >= 1)}
+    <p class="note">{auto && bras ? t.rien_auto : reglable ? t.rien : t.rien_main}</p>
   {/if}
+</Panneau>
 
-  <button
-    class="auto"
-    class:clignote={etape === TUTO.RECYCLAGE_AUTO && pret() && !auto}
-    aria-pressed={auto}
-    disabled={jeu.occupe || !reglable}
-    onclick={basculer}
-  >
-    <span class="interrupteur"><span></span></span>
-    <span class="texte">
-      <b>{t.auto}</b>
-      <small>{auto ? t.auto_oui : t.auto_non}</small>
-    </span>
-  </button>
-</section>
+{#if places > 0}
+  <Panneau titre={tm.titre} badge="{(vue.etat.modules?.recycleur ?? []).length} / {places}" droite={tm.aides.recycleur}>
+    <div class="modules">
+      <Modules {vue} batiment="recycleur" titre={false} />
+      <div class="auto-bloc">
+        <button
+          class="auto"
+          class:clignote={etape === TUTO.RECYCLAGE_AUTO && pret() && !auto && bras}
+          aria-pressed={auto && bras}
+          disabled={jeu.occupe || !reglable}
+          onclick={basculer}
+        >
+          <span class="interrupteur"><span></span></span>
+          <b>{t.auto}</b>
+        </button>
+        <p class="etat-auto">{auto && bras ? t.auto_oui : t.auto_non}</p>
+        {#if !bras}<p class="note">{t.sans_bras_court}</p>{/if}
+      </div>
+    </div>
+  </Panneau>
+{/if}
 
 <style>
-  .recyclage {
-    align-self: stretch;
+  .mini {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 12px 6px 6px;
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    background: rgba(4, 10, 22, 0.9);
+  }
+  .img {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    background: rgba(120, 190, 255, 0.08);
+  }
+  .img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .txt {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    min-width: 0;
+    line-height: 1.3;
   }
-  .tete {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-  }
-  .titre {
-    font: 700 12px var(--titre);
-    letter-spacing: 3px;
+  .txt b {
+    font: 600 14px var(--corps);
     color: #e8f3ff;
-    text-transform: uppercase;
+  }
+  .txt small {
+    font-size: 12px;
+    color: #6f88ad;
+  }
+  .txt em {
+    font: normal 12px var(--mono);
+    color: #c9dbef;
+  }
+  .q {
+    font: 17px var(--mono);
+    color: #e8f3ff;
+    white-space: nowrap;
   }
   .note {
     font-size: 13px;
     color: #8fb0d3;
   }
-  .flux {
+  .modules {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  @container (min-width: 900px) {
+    .modules {
+      grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: center;
+    }
+  }
+  .auto-bloc {
     display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px 10px;
-    color: #6f88ad;
-  }
-  .objet {
-    display: grid;
-    grid-template-columns: var(--vignette) auto;
-    grid-template-rows: auto auto;
-    column-gap: 8px;
-    align-items: center;
-    padding: 4px 10px 4px 4px;
-    border: 1px solid rgba(120, 190, 255, 0.16);
-    background: rgba(2, 6, 14, 0.6);
-  }
-  .objet > :global(:first-child) {
-    grid-row: span 2;
-    width: var(--vignette);
-    height: var(--vignette);
-    object-fit: cover;
-    place-self: center;
-  }
-  .objet b {
-    font-size: 13px;
-    color: #e8f3ff;
-  }
-  .objet span {
-    font: 12px var(--mono);
-    color: #7fe8ff;
-  }
-  .pertes {
-    font: 12px var(--mono);
-    color: #8fa3bf;
-  }
-  .chiffres {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 4px 14px;
-    font-size: 13px;
-  }
-  .chiffres dt {
-    color: #8fb0d3;
-  }
-  .chiffres dd {
-    margin: 0;
-    font-family: var(--mono);
-    color: #e8f3ff;
+    flex-direction: column;
+    gap: 8px;
   }
   .auto {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 10px 12px;
-    border: 1px solid rgba(120, 190, 255, 0.25);
-    background: rgba(2, 6, 14, 0.6);
+    padding: 0;
+    border: 0;
+    background: none;
     color: #e8f3ff;
-    text-align: left;
     cursor: pointer;
   }
   .auto:disabled {
@@ -171,43 +203,38 @@
   .auto.clignote {
     opacity: 1;
   }
+  .auto b {
+    font: 700 12px var(--titre);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
   .interrupteur {
     flex: none;
     position: relative;
-    width: 38px;
-    height: 20px;
-    border: 1px solid rgba(120, 190, 255, 0.4);
-    background: rgba(120, 190, 255, 0.08);
+    width: 40px;
+    height: 22px;
+    border-radius: 11px;
+    background: rgba(120, 190, 255, 0.15);
   }
   .interrupteur span {
     position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 14px;
-    height: 14px;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
     background: #6f88ad;
     transition: left 0.15s;
   }
   .auto[aria-pressed='true'] .interrupteur {
-    border-color: #5fe0a0;
-    background: rgba(95, 224, 160, 0.15);
+    background: rgba(95, 224, 160, 0.3);
   }
   .auto[aria-pressed='true'] .interrupteur span {
-    left: 20px;
+    left: 21px;
     background: #5fe0a0;
   }
-  .texte {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .texte b {
-    font: 700 12px var(--titre);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-  }
-  .texte small {
-    font-size: 12px;
-    color: #8fb0d3;
+  .etat-auto {
+    font-size: 14px;
+    color: #c9dbef;
   }
 </style>

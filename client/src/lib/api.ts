@@ -13,6 +13,7 @@ import type { DemandeVitesse } from '../types/DemandeVitesse';
 import type { Fait } from '../types/Fait';
 import type { Moi } from '../types/Moi';
 import type { ReponseBase } from '../types/ReponseBase';
+import type { Voisins } from '../types/Voisins';
 import type { Session } from '../types/Session';
 
 export class ErreurApi extends Error {
@@ -79,4 +80,6 @@ export const api = {
   /** Outil d'essai (D556) : la vitesse du temps de la base (comptes autorisés, jamais en production). */
   vitesse: (demande: DemandeVitesse) => appel<ReponseBase>('POST', '/base/vitesse', demande),
   classement: () => appel<Classement>('GET', '/classement'),
+  /** Les autres bases de la planète, à leur emplacement (D583). */
+  voisins: () => appel<Voisins>('GET', '/voisins'),
 };

@@ -5,11 +5,11 @@
   import { agir, enStock, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { effetObjet } from '../../lib/batiments';
   import { CHEMIN_RESUME, cheminCompagnie, cheminVille } from '../../lib/ecrans';
-  import { ANNONCES, enseigneDe, ENSEIGNES } from '../../lib/enseignes';
+  import { ANNONCES, enseigneDe, ENSEIGNES, estQuartier, QUARTIERS } from '../../lib/enseignes';
   import { duree, nombre, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
-  import { BANNIERES, IMAGES } from '../../lib/images';
+  import { IMAGES, photoObjet } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
   import { flottesFormees, nomFlotte, soute, souteMax, villeDe } from '../../lib/flottes';
@@ -18,6 +18,11 @@
   import { attente, batimentVise, choixVille, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Article } from '../../types/Article';
+  import AvisRecherche from './AvisRecherche.svelte';
+  import Ligues from './Ligues.svelte';
+  import Quartiers from './Quartiers.svelte';
+  import Rachat from './Rachat.svelte';
+  import Vitrine from './Vitrine.svelte';
   import type { Ville } from '../../types/Ville';
   import type { VueBase } from '../../types/VueBase';
 
@@ -30,12 +35,6 @@
   const catalogue = jeu.catalogue!;
   const articles = catalogue.metropole.article;
 
-  // Les quartiers (D73), chacun avec sa couleur et une image provisoire (bannières des bâtiments).
-  const QUARTIERS = [
-    { id: 'marchand', couleur: '#43d1ff', image: BANNIERES.quai },
-    { id: 'industrie', couleur: '#f0b429', image: BANNIERES.fonderie },
-    { id: 'promenade', couleur: '#b48cff', image: BANNIERES.spatioport },
-  ];
   const planetes: Record<string, string> = textes.jeu.planetes;
   const planete = $derived(planetes[jeu.planete] ?? jeu.planete);
 
@@ -44,6 +43,7 @@
     ENSEIGNES.filter(
       (enseigne) =>
         enseigne.id === 'repair' ||
+        ((enseigne.id === 'chambre' || enseigne.id === 'avis') && vue.etat.tutoriel >= TUTO.LIBRE) ||
         (enseigne.id === ANNONCES && vue.etat.tutoriel >= TUTO.OUVRIR_ANNONCES && catalogue.missions.villes.includes(ville.id)) ||
         (articles.some((article) => article.compagnie === enseigne.id) &&
           (enseigne.id === ville.acheteur || !catalogue.metropole.ville.some((v) => v.acheteur === enseigne.id))),
@@ -66,11 +66,23 @@
             (e.id === 'repair' && vue.etat.tutoriel >= TUTO.COMMANDER_REPAIR) ||
             // Total ouvre quand on vient chercher du carburant, Sellr pour vendre les minerais raffinés (D544).
             (e.id === 'total' && vue.etat.tutoriel >= TUTO.ACHETER_CARBURANT) ||
-            (e.id === 'sellr' && vue.etat.tutoriel >= TUTO.LIBRE),
+            (e.id === 'sellr' && vue.etat.tutoriel >= TUTO.LIBRE) ||
+            ((e.id === 'chambre' || e.id === 'avis') && vue.etat.tutoriel >= TUTO.LIBRE),
         )
       : toutes,
   );
   const enseigne = $derived(ouvertes.find((e) => e.id === compagnie) ?? null);
+  // En jeu libre, la ville ne montre que ses quartiers, et chaque quartier a sa page (maquette v4, D577,
+  // D586). Pendant la prise en main, la rue d'avant reste : l'IA y fait clignoter l'enseigne visée.
+  const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
+  const quartier = $derived(libre && enseigne === null && estQuartier(compagnie) ? compagnie : null);
+  // Le visiophone y montre tous les paniers en cours.
+  $effect(() => {
+    ui.paniersVille = libre && enseigne === null ? ville.id : null;
+    return () => {
+      ui.paniersVille = null;
+    };
+  });
 
   // --- La rue (D557, sur l'exemple de Jonathan) ------------------------------------------------
   /** « de Teide », « d'Aliare ». */
@@ -144,6 +156,23 @@
 
   const prixFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 
+  // --- Jeu libre : la maquette v4 (D577). Les enseignes qui vendent montrent leurs cartes et leur
+  // panier (D574) ; les acheteurs, ce que le joueur peut leur vendre en un lot (D571). Pendant la
+  // prise en main, le catalogue d'avant reste, avec ses boutons guidés.
+  const vitrine = $derived.by((): 'vente' | 'rachat' | null => {
+    if (enseigne === null || etape < TUTO.LIBRE || enseigne.id === 'repair' || enseigne.id === ANNONCES) return null;
+    const siens = articles.filter((a) => a.compagnie === enseigne.id);
+    if (siens.some((a) => a.achat != null)) return 'vente';
+    return siens.some((a) => a.vente != null) ? 'rachat' : null;
+  });
+  // Le visiophone montre le panier de l'enseigne ouverte.
+  $effect(() => {
+    ui.panier = vitrine === 'vente' && enseigne !== null ? { enseigne: enseigne.id, ville: ville.id } : null;
+    return () => {
+      ui.panier = null;
+    };
+  });
+
   // --- Quantités -------------------------------------------------------------------------------
 
   /** Quantité saisie pour chaque article (par défaut : 100 kg de vrac, ou 1 unité). */
@@ -203,7 +232,9 @@
   }
 </script>
 
-{#if enseigne === null}
+{#if enseigne === null && libre}
+  <Quartiers {vue} {ville} {quartier} {toutes} {ouvertes} {conseil} delai={delaiAchat} />
+{:else if enseigne === null}
   <div class="rue">
     <!-- L'image de la ville fait le décor de toute la page (D557). -->
     <img class="decor" src={IMAGES.metropole} alt="" />
@@ -285,9 +316,12 @@
 {:else}
   <div class="compagnie" style:--vif={enseigne.vif} style:--fond={enseigne.fond} style:--encre={enseigne.encre}>
     <header class="bandeau">
-      <Lien vers={cheminVille(ville.id)} classe={(viserRepair && enseigne.id !== 'repair') || viserAnnonces || viserTotal || retourBase ? 'retour clignote' : 'retour'}>
+      <Lien
+        vers={libre ? cheminCompagnie(enseigne.quartier, ville.id) : cheminVille(ville.id)}
+        classe={(viserRepair && enseigne.id !== 'repair') || viserAnnonces || viserTotal || retourBase ? 'retour clignote' : 'retour'}
+      >
         <Icone trace={SIGNES.gauche} taille={14} />
-        {nomVille(ville.id)}
+        {nomVille(ville.id)}{#if libre}&nbsp;· {quartiers[enseigne.quartier]?.nom}{/if}
       </Lien>
       <span class="solde">{t.solde} <b>{nombre(vue.etat.tx)} TX</b></span>
     </header>
@@ -299,6 +333,16 @@
     <p class="defilant" aria-hidden="true">
       {#each [0, 1, 2, 3] as fois (fois)}<span>{compagnies[enseigne.id]?.metier} ///</span>{/each}
     </p>
+
+    {#if enseigne.id === 'chambre'}
+      <Ligues {vue} />
+    {:else if enseigne.id === 'avis'}
+      <AvisRecherche {vue} />
+    {:else if vitrine === 'vente'}
+      <Vitrine {vue} {ville} {enseigne} />
+    {:else if vitrine === 'rachat'}
+      <Rachat {vue} {ville} {enseigne} />
+    {:else}
 
     {#if enseigne.id === ville.acheteur && etape >= TUTO.LIBRE}
       <!-- Le contrat de transport (D554) : plus de course à payer sur les ventes, pendant quelques jours. -->
@@ -391,6 +435,7 @@
         {@const f = fiche(article.objet)}
         {@const dessin = dessinObjet(article.objet, f?.categorie ?? '')}
         {@const stock = enStock(article.objet)}
+        {@const photo = photoObjet(article.objet)}
         <!-- Un combustible acheté va d'abord dans la Centrale (D553) : on le compte aussi. -->
         {@const centrale = (vue.etat.centrale.stock as Record<string, number | undefined>)[article.objet] ?? 0}
         {@const q = quantite(article)}
@@ -401,8 +446,12 @@
             <span>{enseigne.sigle}-{String(rang + 1).padStart(3, '0')}</span>
             <span>{categories[f?.categorie ?? ''] ?? ''}</span>
           </p>
-          <div class="produit">
-            <span class="picto"><Icone trace={dessin.trace} couleur={dessin.couleur} taille={28} /></span>
+          <div class="produit" class:illustre={photo !== undefined}>
+            {#if photo}
+              <img class="illu" src={photo} alt="" loading="lazy" />
+            {:else}
+              <span class="picto"><Icone trace={dessin.trace} couleur={dessin.couleur} taille={28} /></span>
+            {/if}
             <div>
               <h3>{nomObjet(article.objet)}</h3>
               {#if effet}<p class="effet">{effet}</p>{/if}
@@ -504,6 +553,7 @@
         </li>
       {/each}
     </ul>
+    {/if}
   </div>
 {/if}
 
@@ -867,6 +917,14 @@
   .picto {
     width: 46px;
     height: 46px;
+  }
+  /* Un objet qui a son image la montre en grand (vaisseaux, pièces, robots : D573). */
+  .illu {
+    flex: none;
+    width: 96px;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border: 1px solid color-mix(in srgb, var(--vif) 35%, transparent);
   }
   h3 {
     font-size: 18px;

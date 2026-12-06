@@ -9,7 +9,7 @@ use ts_rs::TS;
 
 use crate::actions::Refus;
 use crate::donnees::Donnees;
-use crate::etat::{EtatBase, EPSILON};
+use crate::etat::{objet_dans, EtatBase, EPSILON};
 use crate::types::IdBatiment;
 
 /// Ce qu'un bâtiment contient, et combien il peut en contenir.
@@ -71,6 +71,14 @@ pub fn contenu(d: &Donnees, etat: &EtatBase, id: IdBatiment) -> BTreeMap<String,
             mettre(r.objet.clone(), etat.stock(&r.charge));
         }
         _ => {}
+    }
+    // Ce qu'on a chargé dans le bâtiment et ce qu'il a fabriqué (D572).
+    if !matches!(id, IdBatiment::Entrepot | IdBatiment::Centrale) {
+        for (cle, quantite) in &etat.entrepot {
+            if let Some(objet) = objet_dans(id, cle) {
+                mettre(objet.to_string(), *quantite);
+            }
+        }
     }
     contenu
 }

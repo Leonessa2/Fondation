@@ -60,6 +60,23 @@ export function debit(parHeure: number, unite: string): string {
 }
 
 /** Remplit les trous d'une phrase de textes/fr.json : « Niveau {n} » + { n: 3 } → « Niveau 3 ». */
+const tauxFin = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
+const tauxGros = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+
+/** Un prix unitaire (TX par kg ou par unité) : 3 décimales sous 1 TX, pour qu'un cours du jour se voie
+ * même sur le charbon (D582), 2 au-dessus. */
+export function taux(valeur: number): string {
+  return (Math.abs(valeur) < 1 ? tauxFin : tauxGros).format(valeur);
+}
+
+const tauxFinFixe = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const tauxGrosFixe = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Comme `taux`, mais avec toutes ses décimales (« 7,50 ») : pour aligner une colonne de prix. */
+export function tauxFixe(valeur: number): string {
+  return (Math.abs(valeur) < 1 ? tauxFinFixe : tauxGrosFixe).format(valeur);
+}
+
 export function remplir(phrase: string, valeurs: Record<string, string | number>): string {
   return phrase.replace(/\{(\w+)\}/g, (trou, cle: string) => (cle in valeurs ? String(valeurs[cle]) : trou));
 }

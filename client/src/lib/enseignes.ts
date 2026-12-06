@@ -1,5 +1,19 @@
 // Les enseignes des compagnies (maquettes Metropole et Compagnie) : sigle et couleurs.
 
+import { BANNIERES, IMAGES, photoObjet } from './images';
+
+/** Les quartiers d'une Métropole (D73, maquette v4 D577), chacun avec sa couleur et son image provisoire. */
+export const QUARTIERS: { id: string; couleur: string; image: string | undefined }[] = [
+  { id: 'marchand', couleur: '#43d1ff', image: BANNIERES.quai },
+  { id: 'industrie', couleur: '#f0b429', image: BANNIERES.fonderie },
+  { id: 'promenade', couleur: '#b48cff', image: BANNIERES.spatioport },
+];
+
+/** Une adresse /metropole/<ville>/<id> qui mène à un quartier plutôt qu'à une enseigne. */
+export function estQuartier(id: string | null): boolean {
+  return id !== null && QUARTIERS.some((q) => q.id === id);
+}
+
 /** Fond de l'enseigne, encre, couleur vive. */
 export type Enseigne = { id: string; sigle: string; fond: string; encre: string; vif: string; quartier: string };
 
@@ -14,9 +28,30 @@ export const ENSEIGNES: Enseigne[] = [
   { id: 'coop_miniere', sigle: 'CM', fond: '#0a0d07', encre: '#c8ff00', vif: '#c8ff00', quartier: 'industrie' },
   { id: 'agency', sigle: 'AG', fond: '#1d1b22', encre: '#ff4f8b', vif: '#ff4f8b', quartier: 'industrie' },
   { id: 'latter_electronics', sigle: 'LE', fond: '#d4ff2a', encre: '#0b0d05', vif: '#d4ff2a', quartier: 'industrie' },
+  { id: 'astrocasse', sigle: 'AC', fond: '#0e2a3d', encre: '#9ef0ff', vif: '#5fd8ff', quartier: 'industrie' },
   { id: 'total', sigle: 'LP', fond: '#e3221b', encre: '#0a0a0a', vif: '#ff5a52', quartier: 'promenade' },
   { id: ANNONCES, sigle: 'PR', fond: '#6a2cff', encre: '#f6f1ff', vif: '#b48cff', quartier: 'promenade' },
+  // La Chambre de Commerce : les ligues (D584). Pas de catalogue : elle ouvre en jeu libre.
+  { id: 'chambre', sigle: 'CH', fond: '#0c1a33', encre: '#f0b429', vif: '#f0b429', quartier: 'marchand' },
+  // L'Avis de Recherche (D602) : affiche papier, encre rouge (D99, maquette « Compagnie »). Pas de catalogue.
+  { id: 'avis', sigle: 'AR', fond: '#e9e2d0', encre: '#1a1210', vif: '#c4161c', quartier: 'promenade' },
 ];
+
+/** L'image de la vitrine d'une enseigne (maquette v4) : des images déjà dans le jeu, provisoires. */
+export const IMAGES_ENSEIGNES: Record<string, string | undefined> = {
+  sellr: photoObjet('minerai_brut'),
+  repair: IMAGES.metropole,
+  orebay: photoObjet('ferrite'),
+  cashcaillou: photoObjet('cuprite'),
+  chambre: BANNIERES.commandement,
+  avis: BANNIERES.perimetre,
+  coop_miniere: photoObjet('robx'),
+  agency: photoObjet('turbine'),
+  latter_electronics: photoObjet('baie'),
+  astrocasse: photoObjet('cargo'),
+  total: photoObjet('charbon'),
+  [ANNONCES]: photoObjet('buggy'),
+};
 
 /** L'enseigne d'une compagnie ; Sellr par défaut (une ancienne commande, par exemple). */
 export function enseigneDe(compagnie: string): Enseigne {

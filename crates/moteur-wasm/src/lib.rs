@@ -53,3 +53,11 @@ pub fn bilan_base(etat_json: &str) -> String {
     };
     serde_json::to_string(&moteur::bilan::calculer(&etat)).unwrap_or_default()
 }
+
+/// Les prix du jour d'une Métropole, de n'importe quelle planète (`PrixMarche[]`, D585).
+/// Liste vide pour une ville inconnue.
+#[wasm_bindgen]
+pub fn marche_ville(ville: &str, maintenant: f64) -> String {
+    let d = moteur::donnees::donnees();
+    serde_json::to_string(&moteur::vue::marche(d, ville, maintenant as i64)).unwrap_or_default()
+}

@@ -22,11 +22,17 @@ stock_kg_par_niveau = 1000.0
 # Lignes : 1 + niveau / lignes_tous_les ; outils : 1 + niveau / outils_tous_les.
 lignes_tous_les = 5
 outils_tous_les = 10
+# PROVISOIRE (D578, à régler au banc d'essai) : chaque étage d'une ligne (pompes, chaudières, turbines)
+# a 1 + niveau / etage_tous_les emplacements ; les pièces d'un étage s'additionnent.
+etage_tous_les = 3
 # Réparation par Linoi Repair : TX par point d'intégrité manquant.
 reparation_tx_par_pct = 100
 # Outils (D322).
 economiseur_facteur = 0.90
 refroidisseur_facteur = 0.50
+# PROVISOIRE (D580, confort contre marge) : en AUTO, le Régulateur garde cette réserve au-dessus de la
+# demande ; un réglage à la main au plus juste brûle moins de combustible, au risque d'en manquer.
+auto_reserve_pct = 10.0
 
 # Générations des équipements, dans l'ordre : d'origine (0), Gen I à Gen V.
 [[generation]]

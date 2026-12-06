@@ -1,10 +1,13 @@
 <script lang="ts">
-  // La Salle des machines de la Centrale : les lignes pompe → chaudière → turbine. Ses « Réglages
-  // généraux » ouvrent la puissance dans le visiophone (D538). Pendant la prise en main, c'est la
-  // seule partie de la Centrale que l'IA montre, et seul ce bouton répond.
+  // La Salle des machines de la Centrale, comme la maquette v4 (D578) : chaque ligne en trois étages,
+  // pompes → chaudières → turbines, l'eau, la vapeur et l'électricité entre eux, la production au bout.
+  // Un étage additionne ses pièces ; la ligne tourne au rythme du plus faible. Une pièce par étage :
+  // grandes cartes ; plusieurs emplacements : cartes compactes. Ses « Réglages généraux » ouvrent la
+  // puissance dans le visiophone (D538). Pendant la prise en main, c'est la seule partie de la
+  // Centrale que l'IA montre, et seul ce bouton répond.
   import { jeu, nomObjet } from '../../lib/base.svelte';
-  import { performance } from '../../lib/batiments';
-  import { nombre, rebours, remplir } from '../../lib/format';
+  import { etageDe, forceEtage, forcePiece, performance, PIECES_LIGNE } from '../../lib/batiments';
+  import { mw, nombre, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { COULEURS_GENERATION, SIGNES } from '../../lib/icones';
   import { PHOTOS_PIECES } from '../../lib/images';
@@ -12,6 +15,8 @@
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { CalculLigne } from '../../types/CalculLigne';
+  import type { Combustible } from '../../types/Combustible';
+  import type { Ligne } from '../../types/Ligne';
   import type { Piece } from '../../types/Piece';
   import type { VueBase } from '../../types/VueBase';
 
@@ -19,23 +24,50 @@
 
   const t = textes.jeu.centrale;
   const generations = textes.jeu.generations;
-  const regles = jeu.catalogue!.centrale;
-  const ORDRE_PIECES: Piece[] = ['pompe', 'chaudiere', 'turbine'];
+  const catalogue = jeu.catalogue!;
+  const regles = catalogue.centrale;
+  const UNITES: Record<Piece, string> = { pompe: 'm³/h', chaudiere: 't/h', turbine: 't/h' };
+  const INFO = 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M12 11v5 M12 7.5v.5';
 
   const centrale = $derived(vue.etat.centrale);
   const bilan = $derived(vue.bilan);
   const debut = $derived(vue.etat.tutoriel < TUTO.LIBRE);
+  const places = $derived(vue.centrale.emplacements_etage);
+  const compact = $derived(places > 1);
 
-  function capacite(piece: Piece, generation: number): string {
+  /** Le combustible que brûle une chaudière : le premier de l'ordre en stock qu'elle accepte. */
+  function combustibleDe(ligne: Ligne, generation: number): Combustible | null {
+    const ordre = ligne.priorites ?? centrale.priorites;
+    return (
+      ordre.find((c) => {
+        const fiche = regles.combustible.find((f) => f.id === c);
+        return (centrale.stock[c] ?? 0) > 1e-9 && fiche !== undefined && Math.max(generation, 1) >= fiche.chaudiere_min;
+      }) ?? null
+    );
+  }
+
+  /** La ligne sous le nom de la pièce : sa consommation, son combustible, son rendement ou sa part. */
+  function sousTitre(ligne: Ligne, calcul: CalculLigne | undefined, piece: Piece, generation: number): string {
     const g = regles.generation[generation];
     if (!g) return '';
-    if (piece === 'pompe') return `${nombre(g.pompe_m3h)} m³/h`;
-    if (piece === 'chaudiere') return `${nombre(g.chaudiere_th)} t/h`;
-    return `${nombre(g.turbine_th)} t/h`;
+    if (piece === 'pompe') return remplir(t.consomme, { mw: mw(g.pompe_mw) });
+    if (piece === 'chaudiere') {
+      const c = combustibleDe(ligne, generation);
+      if (c !== null) return t.au_combustible[c];
+      return generation > 0 ? t.a_sec : t.sans_combustible_origine;
+    }
+    if (!compact || !calcul) return remplir(t.par_vapeur, { n: nombre(g.mw_par_th, 1) });
+    // Les turbines se partagent la vapeur selon leur capacité, chacune à son rendement (D578).
+    const poids = (n: number | null) => {
+      const autre = n === null ? undefined : regles.generation[n];
+      return autre ? autre.turbine_th * autre.mw_par_th : 0;
+    };
+    const total = ligne.turbines.reduce((somme: number, n) => somme + poids(n), 0);
+    return mw(total > 0 ? (calcul.mw * poids(generation)) / total : 0);
   }
 
   function etatLigne(calcul: CalculLigne | undefined): { puce: string; ton: 'ok' | 'wa' | 'ba'; detail: string } {
-    if (calcul && calcul.besoin_combustible && calcul.combustible === null) {
+    if (calcul && calcul.chaudieres_a_sec > 0 && calcul.vapeur_th <= 0) {
       return { puce: t.sans_combustible, ton: 'ba', detail: t.sans_combustible_aide };
     }
     if (!calcul || calcul.vapeur_th <= 0) return { puce: t.a_l_arret, ton: 'wa', detail: t.ligne_incomplete };
@@ -43,7 +75,17 @@
     if (calcul.combustible !== null) {
       detail += ` · ${remplir(t.brule, { kg: nombre(calcul.combustible_kg_h), nom: nomObjet(calcul.combustible) })}`;
     }
+    if (calcul.chaudieres_a_sec > 0) {
+      detail += ` · ${calcul.chaudieres_a_sec === 1 ? t.a_sec_1 : remplir(t.a_sec_n, { n: calcul.chaudieres_a_sec })}`;
+    }
     return { puce: t.en_marche, ton: 'ok', detail };
+  }
+
+  /** Ce qui passe d'un étage au suivant : l'eau, la vapeur, puis l'électricité. */
+  function flux(calcul: CalculLigne | undefined, piece: Piece): string {
+    if (piece === 'turbine') return mw(calcul?.mw ?? 0);
+    const debit = Math.round((calcul?.vapeur_th ?? 0) * 10) / 10;
+    return `${nombre(debit, debit % 1 === 0 ? 0 : 1)} ${UNITES[piece]}`;
   }
 
   function rabattre(ligne: number) {
@@ -66,11 +108,12 @@
     </button>
   </div>
   <div class="pb">
-    <p class="note">{t.ligne_aide}</p>
     {#each centrale.lignes as ligne, i (i)}
       {@const calcul = bilan.centrale.lignes[i]}
       {@const etat = etatLigne(calcul)}
-      {@const perf = performance(jeu.catalogue!, ligne)}
+      {@const perf = performance(catalogue, ligne)}
+      {@const forces = PIECES_LIGNE.map((piece) => forceEtage(catalogue, ligne, piece))}
+      {@const plusFort = Math.max(...forces, 1)}
       {@const ouverte = !ui.lignesRabattues.includes(i)}
       {@const attente = ligne.fin_installation - vue.maintenant}
       <article class="ligne">
@@ -82,18 +125,18 @@
             </button>
           </h4>
           <span class="puce {etat.ton}">{etat.puce}</span>
-          <span class="mwl">{nombre((calcul?.mw ?? 0) - (calcul?.pompe_mw ?? 0), 1)}<small> MW</small></span>
+          <p class="lsub">
+            {#if perf}
+              <span class={perf.freins.length > 0 ? 'wa' : ''}>
+                {remplir(t.performance, { pct: nombre(perf.pct) })}{#if perf.freins.length > 0}, {remplir(t.bridee, {
+                    noms: perf.freins.map((piece) => t.etages[piece].toLowerCase()).join(' + '),
+                  })}{/if}
+              </span> ·
+            {/if}
+            {etat.detail}
+          </p>
+          {#if !ouverte}<span class="mwl">{mw((calcul?.mw ?? 0) - (calcul?.pompe_mw ?? 0))}</span>{/if}
         </header>
-        <p class="lsub">
-          {#if perf}
-            <span class={perf.freins.length > 0 ? 'wa' : 'ok'}>
-              {remplir(t.performance, { pct: nombre(perf.pct) })}{#if perf.freins.length > 0}, {remplir(t.bridee, {
-                  noms: perf.freins.map((piece) => nomObjet(piece)).join(' + '),
-                })}{/if}
-            </span> ·
-          {/if}
-          {etat.detail}
-        </p>
         {#if attente > 0}
           <p class="verrou">
             <Icone trace={SIGNES.cadenas} taille={14} />
@@ -101,37 +144,101 @@
           </p>
         {/if}
         {#if ouverte}
-        <div class="cards">
-          {#each ORDRE_PIECES as piece (piece)}
-            {@const generation = ligne[piece]}
+          <div class="etages" class:compact>
+            {#each PIECES_LIGNE as piece, e (piece)}
+              {@const etage = etageDe(ligne, piece)}
+              {@const frein = perf?.freins.includes(piece) ?? false}
+              <div class="etage-tete" class:frein style:--col={2 * e + 1} style:--etage={e + 1}>
+                <p>
+                  <span class="k">
+                    {t.etages[piece]} <span class="nb">· {etage.filter((g) => g !== null).length}</span>{#if frein}
+                      · {t.bride}{/if}
+                  </span>
+                  <span class="somme">{nombre(forces[e])}<small> {UNITES[piece]}</small></span>
+                </p>
+                <span class="barre"><span style:width="{(forces[e] / plusFort) * 100}%"></span></span>
+              </div>
+              <div class="corps" style:--col={2 * e + 1} style:--etage={e + 1}>
+                {#each { length: places } as _, place (place)}
+                  {@const generation = etage[place] ?? null}
+                  {@const choisie = estSelection({ genre: 'piece', ligne: i, piece, place })}
+                  {#if generation === null}
+                    <button
+                      class="vide"
+                      class:choisie
+                      disabled={debut}
+                      onclick={() => basculer({ genre: 'piece', ligne: i, piece, place })}
+                    >
+                      <Icone trace={SIGNES.plus} taille={16} />
+                      {remplir(t.poser_piece, { nom: nomObjet(piece).toLowerCase() })}
+                    </button>
+                  {:else}
+                    <button
+                      class="piece"
+                      class:choisie
+                      disabled={debut}
+                      onclick={() => basculer({ genre: 'piece', ligne: i, piece, place })}
+                    >
+                      <span class="photo">
+                        <img src={PHOTOS_PIECES[piece]} alt="" />
+                        <span class="gen" style:color={COULEURS_GENERATION[generation]}>{generations[generation]}</span>
+                      </span>
+                      <span class="texte">
+                        <span class="nom">
+                          <b>{nomObjet(piece)}</b>
+                          <span class="v">{nombre(forcePiece(catalogue, piece, generation))}<small> {UNITES[piece]}</small></span>
+                        </span>
+                        <span class="sous">{sousTitre(ligne, calcul, piece, generation)}</span>
+                      </span>
+                    </button>
+                  {/if}
+                {/each}
+                {#if vue.centrale.prochain_emplacement_niveau !== undefined}
+                  <p class="ferme">
+                    <Icone trace={SIGNES.cadenas} taille={14} />
+                    {remplir(t.emplacement_ferme, { n: places + 1, niveau: vue.centrale.prochain_emplacement_niveau })}
+                  </p>
+                {/if}
+              </div>
+              <div class="fleche" style:--col={2 * e + 2} aria-hidden="true">
+                <span class="v">{flux(calcul, piece)}</span>
+                <svg width="72" height="12" viewBox="0 0 72 12">
+                  <path d="M2 6h64" stroke="rgba(143,176,211,.55)" stroke-width="1.5" stroke-dasharray="4 4" />
+                  <path d="M62 1l6 5-6 5" fill="none" stroke="rgba(143,176,211,.8)" stroke-width="1.5" />
+                </svg>
+                <span class="n">{t.flux[piece]}</span>
+              </div>
+            {/each}
+            <div class="etage-tete prod" style:--col={7} style:--etage="1 / -1">
+              <p><span class="k">{t.production}</span></p>
+              <span class="barre"><span style:width="100%"></span></span>
+            </div>
+            <div class="corps prod" style:--col={7} style:--etage="1 / -1">
+              <div class="sortie">
+                <p class="total">
+                  <span class="net">{nombre((calcul?.mw ?? 0) - (calcul?.pompe_mw ?? 0), 1)}</span>
+                  <span class="k">{t.mw_nets}</span>
+                </p>
+                <dl>
+                  <dt>{t.brut}</dt>
+                  <dd>{mw(calcul?.mw ?? 0)}</dd>
+                  <dt>{ligne.pompes.filter((g) => g !== null).length > 1 ? t.pompes : nomObjet('pompe')}</dt>
+                  <dd>− {mw(calcul?.pompe_mw ?? 0)}</dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+          <footer class="pied">
+            <p><Icone trace={INFO} taille={16} /> {t.ligne_aide}</p>
             <button
-              class="card"
-              class:vide={generation === null}
-              class:choisie={estSelection({ genre: 'piece', ligne: i, piece })}
+              class="btn sm ghost"
+              aria-pressed={estSelection({ genre: 'combustibles', ligne: i })}
               disabled={debut}
-                onclick={() => basculer({ genre: 'piece', ligne: i, piece })}
+              onclick={() => basculer({ genre: 'combustibles', ligne: i })}
             >
-              <img src={PHOTOS_PIECES[piece]} alt="" />
-              <span class="type">{nomObjet(piece)}</span>
-              {#if generation === null}
-                <span class="gen">{t.case_vide}</span>
-                <span class="cap">{t.poser_ici}</span>
-              {:else}
-                <span class="gen" style:color={COULEURS_GENERATION[generation]}>{generations[generation]}</span>
-                <span class="cap">{capacite(piece, generation)}</span>
-                {#if perf?.freins.includes(piece)}<span class="frein">{t.freine}</span>{/if}
-              {/if}
+              {ligne.priorites === null ? t.reglages_suivis : t.reglages_ligne}
             </button>
-          {/each}
-        </div>
-        <button
-          class="btn sm ghost"
-          aria-pressed={estSelection({ genre: 'combustibles', ligne: i })}
-          disabled={debut}
-            onclick={() => basculer({ genre: 'combustibles', ligne: i })}
-        >
-          {ligne.priorites === null ? t.reglages_suivis : t.reglages_ligne}
-        </button>
+          </footer>
         {/if}
       </article>
     {/each}
@@ -149,18 +256,14 @@
     container-type: inline-size;
   }
   small {
-    font-size: 0.6em;
+    font-size: 0.62em;
     color: #8fb0d3;
   }
-  .ligne {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding-top: 10px;
-    border-top: 1px solid rgba(120, 190, 255, 0.1);
-  }
-  .ligne > .btn {
-    align-self: flex-start;
+  .k {
+    font: 600 12px/1.2 var(--titre);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #8fb0d3;
   }
   .ph > .btn {
     margin-left: auto;
@@ -168,6 +271,20 @@
   .btn[aria-pressed='true'] {
     border-color: #43d1ff;
     color: #e8f3ff;
+  }
+
+  /* Chaque ligne est une carte, avec la couleur de la Centrale sur le côté (D572). */
+  .ligne {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 12px 16px 14px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    border-left: 2px solid rgba(255, 181, 71, 0.75);
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .ligne + .ligne {
+    margin-top: 10px;
   }
   /* Toute la largeur de l'en-tête rabat la ligne. */
   .rabat {
@@ -192,11 +309,13 @@
   .lh2 {
     position: relative;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    column-gap: 12px;
+    row-gap: 2px;
   }
   h4 {
-    font-size: 13px;
+    font-size: 15px;
     letter-spacing: 3px;
   }
   .puce {
@@ -206,78 +325,296 @@
     letter-spacing: 1.5px;
     text-transform: uppercase;
   }
-  .mwl {
+  .lsub {
     margin-left: auto;
+    font-size: 13px;
+    color: #8fb0d3;
+  }
+  .lsub .wa {
+    color: #ffb547;
+  }
+  .mwl {
+    font: 18px/1 var(--mono);
+    color: #e8f3ff;
+  }
+  .verrou {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font: 12px var(--mono);
+    color: #ffcf7a;
+  }
+
+  /* Les étages. Étroit : l'un sous l'autre, l'eau qui descend ; large : côte à côte comme la
+     maquette v4, les têtes sur une rangée, les pièces et les flux sur la suivante. */
+  .etages {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .etage-tete p {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .etage-tete .nb {
+    color: #7d95b8;
+    letter-spacing: 0;
+  }
+  .etage-tete.frein .k,
+  .etage-tete.frein .somme {
+    color: #ffb547;
+  }
+  .somme {
     font: 20px/1 var(--mono);
     color: #e8f3ff;
   }
-  .lsub {
-    font: 12px var(--mono);
-    color: #8fb0d3;
+  .barre {
+    display: block;
+    height: 3px;
+    margin-top: 8px;
+    background: rgba(120, 190, 255, 0.12);
   }
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .barre > span {
+    display: block;
+    height: 3px;
+    background: rgba(143, 176, 211, 0.7);
+  }
+  .etage-tete.frein .barre > span {
+    background: #ffb547;
+  }
+  .etage-tete.prod .k {
+    color: #5fe0a0;
+  }
+  .etage-tete.prod .barre > span {
+    background: rgba(95, 224, 160, 0.6);
+  }
+  .corps {
+    display: flex;
+    flex-direction: column;
     gap: 8px;
+    min-width: 0;
   }
-  .card {
-    position: relative;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr;
-    column-gap: 10px;
-    align-items: start;
-    min-height: 76px;
-    padding: 6px 10px 6px 6px;
-    border: 1px solid rgba(120, 190, 255, 0.16);
-    background: rgba(255, 255, 255, 0.03);
+  .fleche {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 2px 0 6px;
+  }
+  .fleche svg {
+    transform: rotate(90deg);
+    width: 36px;
+  }
+  .fleche .v {
+    font: 14px var(--mono);
     color: #c9dbef;
+    white-space: nowrap;
+  }
+  .fleche .n {
+    font-size: 12px;
+    color: #6f88ad;
+  }
+
+  /* Une pièce posée : grande carte quand l'étage n'a qu'un emplacement, compacte sinon. */
+  .piece {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    background: rgba(4, 10, 22, 0.9);
+    color: #e8f3ff;
     text-align: left;
     cursor: pointer;
     transition:
       border-color 0.15s,
-      background 0.15s;
+      box-shadow 0.15s;
   }
-  .card:hover,
-  .card.choisie {
+  .piece:hover,
+  .piece.choisie,
+  .vide:hover,
+  .vide.choisie {
     border-color: #43d1ff;
-    background: rgba(67, 209, 255, 0.1);
+    box-shadow: 0 10px 28px rgba(67, 209, 255, 0.18);
   }
-  .card img {
-    grid-row: 1 / -1;
-    width: clamp(64px, 11cqw, 104px);
-    aspect-ratio: 1;
+  .photo {
+    position: relative;
+    display: block;
+    aspect-ratio: 2 / 1;
+    overflow: hidden;
+  }
+  .photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
   }
-  .card.vide {
-    border-style: dashed;
-  }
-  .card.vide img {
-    filter: grayscale(1) brightness(0.4);
-  }
-  .type {
-    font: 700 12px var(--titre);
-    letter-spacing: 2px;
-    color: #e8f3ff;
-    text-transform: uppercase;
+  .photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 55%, rgba(4, 10, 22, 0.9));
   }
   .gen {
-    font-size: 13px;
+    position: absolute;
+    z-index: 1;
+    left: 8px;
+    bottom: 6px;
+    padding: 1px 6px;
+    background: rgba(2, 6, 14, 0.78);
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    font: 700 10px var(--titre);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
   }
-  .cap {
-    font: 12px var(--mono);
-    color: #7fe8ff;
+  .texte {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px 12px;
+    min-width: 0;
   }
-  .card.vide .gen,
-  .card.vide .cap {
+  .nom {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .nom b {
+    font: 600 15px var(--corps);
+  }
+  .v {
+    font: 19px/1 var(--mono);
+    white-space: nowrap;
+  }
+  .sous {
+    font-size: 12.5px;
     color: #8fb0d3;
   }
-  .frein {
-    align-self: end;
-    font: 700 9.5px var(--titre);
-    letter-spacing: 1.5px;
-    color: #ffcf7a;
-    text-transform: uppercase;
+  .compact .piece {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    min-height: 66px;
+  }
+  .compact .photo {
+    aspect-ratio: auto;
+    height: 100%;
+  }
+  .compact .gen {
+    left: 3px;
+    bottom: 3px;
+    padding: 0 4px;
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+  .compact .texte {
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 10px;
+  }
+  .compact .nom {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .compact .nom b {
+    font-size: 14px;
+  }
+  .compact .v {
+    font-size: 15px;
+  }
+  .vide {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 66px;
+    padding: 8px;
+    border: 1px dashed rgba(120, 190, 255, 0.4);
+    background: rgba(4, 10, 22, 0.4);
+    color: #9fb6d3;
+    font: 14px var(--corps);
+    cursor: pointer;
+  }
+  .etages:not(.compact) .vide {
+    min-height: 120px;
+  }
+  .vide.choisie {
+    border-style: solid;
+    background: rgba(67, 209, 255, 0.09);
+    color: #e8f3ff;
+  }
+  .piece:disabled,
+  .vide:disabled {
+    cursor: default;
+    box-shadow: none;
+  }
+  .piece:disabled {
+    border-color: rgba(120, 190, 255, 0.22);
+  }
+  .ferme {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 4px 12px;
+    border: 1px dashed rgba(120, 190, 255, 0.18);
+    font-size: 12.5px;
+    color: #6f88ad;
+  }
+
+  /* La production de la ligne, au bout. */
+  .sortie {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px 16px 12px;
+    border: 1px solid rgba(95, 224, 160, 0.35);
+    background: linear-gradient(180deg, rgba(95, 224, 160, 0.1), rgba(4, 10, 22, 0.75) 70%);
+  }
+  .total {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .net {
+    font: 44px/0.95 var(--mono);
+    color: #f4fff9;
+  }
+  .sortie .k {
+    color: #5fe0a0;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    margin-top: 10px;
+    font-size: 13px;
+    color: #c9dbef;
+  }
+  dt,
+  dd {
+    padding: 6px 0;
+    border-top: 1px solid rgba(120, 190, 255, 0.14);
+  }
+  dd {
+    font-family: var(--mono);
+    text-align: right;
+  }
+  .pied {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(120, 190, 255, 0.14);
+  }
+  .pied p {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #c9dbef;
   }
   .ligne-fermee {
     display: flex;
@@ -288,32 +625,83 @@
     font-size: 12px;
     color: #6f88ad;
   }
-  .card:disabled {
-    cursor: default;
-    border-color: rgba(120, 190, 255, 0.16);
-    background: rgba(255, 255, 255, 0.03);
-  }
-  .verrou {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font: 12px var(--mono);
-    color: #ffcf7a;
-  }
-  @container (max-width: 520px) {
-    .card {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto;
-      align-content: start;
-      justify-items: center;
-      padding: 6px 4px 8px;
-      text-align: center;
+
+  /* Entre les deux : les trois étages côte à côte, sans les flux, et la production dessous. */
+  @container (min-width: 520px) and (max-width: 859.98px) {
+    .etages {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 12px;
+      row-gap: 10px;
     }
-    .card img {
-      grid-row: auto;
-      width: 100%;
-      max-width: 96px;
-      margin-bottom: 4px;
+    .etage-tete {
+      grid-row: 1;
+      grid-column: var(--etage);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .corps {
+      grid-row: 2;
+      grid-column: var(--etage);
+    }
+    .fleche {
+      display: none;
+    }
+    .etage-tete.prod {
+      grid-row: 3;
+      margin-top: 6px;
+    }
+    .corps.prod {
+      grid-row: 4;
+    }
+    .sortie {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: 28px;
+    }
+    .sortie dl {
+      margin-top: 0;
+    }
+    .compact .piece {
+      grid-template-columns: 56px minmax(0, 1fr);
+    }
+  }
+
+  @container (min-width: 860px) {
+    .etages {
+      grid-template-columns:
+        minmax(0, 1fr) 84px minmax(0, 1fr) 84px minmax(0, 1fr) 84px
+        minmax(170px, 220px);
+      row-gap: 14px;
+    }
+    /* Une tête qui passe sur deux lignes (« bride la ligne ») garde sa barre alignée sur les autres. */
+    .etage-tete {
+      grid-row: 1;
+      grid-column: var(--col);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .corps {
+      grid-row: 2;
+      grid-column: var(--col);
+    }
+    .fleche {
+      grid-row: 2;
+      grid-column: var(--col);
+      flex-direction: column;
+      align-self: start;
+      gap: 6px;
+      margin-top: 52px;
+      padding: 0;
+    }
+    .compact .fleche {
+      margin-top: 18px;
+    }
+    .fleche svg {
+      transform: none;
+      width: 72px;
     }
   }
 </style>

@@ -67,7 +67,7 @@ ci-dessous reste juste pour les étapes et les gestes ; l'IA s'appelle désormai
 | 12 | Va à l'**Entrepôt** | Les robots d'entretien y apparaissent | E10M1 |
 | 13 | Lit (le robot clignote), retourne à la **Foreuse**, clique sur l'objet « ×3 » de la barre rapide puis une fois sur « Mettre dans : Foreuse » (visiophone, quantité au choix : D538) | La page montre les emplacements ; les 3 robots sont à la Foreuse | E11M1 à E11M3 |
 | 14 | Lit l'IA puis Repair ; clique sur **Vider vers l'Entrepôt** dans la Foreuse | Repair a ramené les dégâts à 25 % ; le stockage de la Foreuse se remplit pendant qu'ils parlent, n'est plein (200) qu'à E13M2, puis passe à l'Entrepôt | E12M1, E13M1, E13M2 |
-| 15 | Clique sur les robots en place, puis « Ranger dans l'Entrepôt » (quantité au choix) | Les robots retournent dans l'Entrepôt | E13M3, E13M3B |
+| 15 | Clique sur les robots en place, puis « Retirer vers l'Entrepôt » (quantité au choix) | Les robots retournent dans l'Entrepôt | E13M3, E13M3B |
 | 16 | Ouvre le **Commandement**, prend les robots dans la barre rapide, « Affecter à la maintenance » (quantité au choix ; impossible de les remettre à la Foreuse : D538) | Le temps estimé des réparations s'affiche | E13M4 |
 | 17 | Clique sur **Réparer la base** | Les dégâts baissent peu à peu | E13M5 |
 | 18 | Laisse la souris sur **MÉTRO** (flèche sur téléphone), clique sur le **cœur** de Port-Sélène, puis MÉTRO, **Sellr**, et vend | L'IA a découvert une Métropole plus proche ; Port-Sélène devient la favorite | E14M1 à E14M5 |

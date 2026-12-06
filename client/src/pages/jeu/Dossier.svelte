@@ -115,7 +115,9 @@
       <div class="portrait"><img src={avatarDe(moi.pseudo)} alt="" /></div>
       <div class="nom">
         <h1>{moi.pseudo}</h1>
-        <span class="ligue">{t.sans_ligue}</span>
+        <span class="ligue">
+          {vue.etat.ligue ? remplir(t.ligue, { nom: textes.jeu.ligues.liste[vue.etat.ligue].nom }) : t.sans_ligue}
+        </span>
       </div>
       <dl>
         {#each faits as fait (fait.nom)}

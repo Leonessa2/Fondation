@@ -1,7 +1,7 @@
 <script lang="ts">
   // Le Canal Radio (maquette CanalRadio) : pour l'instant le journal de ce que fait la base
   // pendant la session. Le tchat entre colons arrivera plus tard.
-  import { jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { contenuCargo, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { nombre, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -57,11 +57,15 @@
       {#each vue.etat.commandes as c (c.depart + c.objet)}
         <li class="commande" class:pulse={etape === TUTO.OUVRIR_RADIO || (etape === TUTO.FERMER_RADIO && !pret())}>
           <span class="quand">{heure.format(new Date(c.depart * 1000))}</span>
-          {c.compagnie === 'repair' ? remplir(t.commande_repair, { points: nombre(c.quantite) }) : c.achat ? remplir(t.commande_achat, {
+          {c.compagnie === 'repair' ? remplir(t.commande_repair, { points: nombre(c.quantite) }) : c.lignes.length > 1 ? remplir(c.achat ? t.commande_panier : t.commande_lot, {
+            compagnie: compagnies[c.compagnie]?.nom ?? c.compagnie,
+            contenu: contenuCargo(c.lignes),
+            tx: nombre(c.achat ? c.brut_tx + c.taxe_tx + c.course_tx : c.brut_tx),
+          }) : c.achat ? remplir(t.commande_achat, {
             compagnie: compagnies[c.compagnie]?.nom ?? c.compagnie,
             quantite: quantiteCourte(c.objet, c.quantite),
             objet: nomObjet(c.objet).toLowerCase(),
-            tx: nombre(c.brut_tx + c.course_tx),
+            tx: nombre(c.brut_tx + c.taxe_tx + c.course_tx),
           }) : remplir(t.commande, {
             compagnie: compagnies[c.compagnie]?.nom ?? c.compagnie,
             quantite: nombre(c.quantite),

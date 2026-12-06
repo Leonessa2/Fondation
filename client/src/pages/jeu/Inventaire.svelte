@@ -3,7 +3,9 @@
   // en tuiles. Un clic ouvre la fiche de l'objet. Les objets qui vont dans le bâtiment ouvert
   // sont mis en avant, les autres grisés.
   import { jeu, nomObjet, unites } from '../../lib/base.svelte';
-  import { destination } from '../../lib/batiments';
+  import { accepte, batimentDuModule, destination, PRODUCTION } from '../../lib/batiments';
+  import { CHEMIN_METROPOLE } from '../../lib/ecrans';
+  import Lien from '../../lib/Lien.svelte';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { COULEURS_GENERATION, dessinObjet } from '../../lib/icones';
@@ -19,7 +21,7 @@
   const t = textes.jeu.inventaire;
   const filtres: Record<string, string> = t.filtres;
   const catalogue = jeu.catalogue!;
-  const ORDRE = ['ressource', 'piece', 'combustible', 'equipement', 'robot', 'baie', 'personnel', 'outil', 'defense', 'vehicule', 'vaisseau'];
+  const ORDRE = ['ressource', 'piece', 'combustible', 'equipement', 'robot', 'baie', 'personnel', 'outil', 'module', 'defense', 'vehicule', 'vaisseau'];
 
   let filtre = $state<string | null>(null);
 
@@ -42,7 +44,8 @@
       (objet === 'robx_0' && etape >= TUTO.POSER_ROBOTS) ||
       objet === 'tourelle_0' ||
       (objet === 'minerai_brut' && etape === TUTO.RAFFINER) ||
-      (objet === catalogue.production.recycleur.objet && etape === TUTO.CHARGER_SCORIES);
+      (objet === catalogue.production.recycleur.objet && etape === TUTO.CHARGER_SCORIES) ||
+      (objet === catalogue.production.recycleur.module_auto && etape === TUTO.RECYCLAGE_AUTO);
     if (!debut || utile) basculer({ genre: 'objet', objet });
   }
   /** Vrai si la prise en main désigne cette tuile. */
@@ -51,10 +54,11 @@
     if (objet === 'tourelle_0') return etape === TUTO.POSER_TOURELLES && batiment === 'perimetre';
     if (objet === 'minerai_brut') return etape === TUTO.RAFFINER && batiment === 'raffinerie';
     if (objet === catalogue.production.recycleur.objet) return etape === TUTO.CHARGER_SCORIES && batiment === 'recycleur';
+    if (objet === catalogue.production.recycleur.module_auto) return etape === TUTO.RECYCLAGE_AUTO && batiment === 'recycleur' && !(vue.etat.modules?.recycleur ?? []).includes(objet);
     if (objet !== 'robx_0') return false;
     return (
       ((etape === TUTO.POSER_ROBOTS || etape === TUTO.REMETTRE_FOREUSE) && batiment === 'foreuse') ||
-      (etape === TUTO.AFFECTER_MAINTENANCE && batiment === 'commandement')
+      (etape === TUTO.AFFECTER_MAINTENANCE && batiment === 'chantier')
     );
   }
 
@@ -72,10 +76,14 @@
   const actif = $derived(filtre !== null && categories.includes(filtre) ? filtre : null);
   /** Vrai si l'objet se pose dans le bâtiment ouvert. */
   function compatible(categorie: string, objet?: string): boolean {
-    // Les robots d'entretien servent aussi au Commandement : équipe de maintenance (D533).
-    if (objet === 'robx_0' && batiment === 'commandement') return true;
-    if (batiment === 'raffinerie') return objet === catalogue.production.raffinerie.entree;
-    if (batiment === 'recycleur') return objet === catalogue.production.recycleur.objet;
+    // Les robots (d'entretien et ROBX) servent aussi au Chantier : équipe de maintenance (D533, D572).
+    if (objet !== undefined && /^robx_\d$/.test(objet) && batiment === 'chantier') return true;
+    // D572 : chaque bâtiment de production prend ce que ses lignes traitent, et ses modules.
+    if (objet !== undefined && batiment !== null && PRODUCTION.includes(batiment)) {
+      if (!debut) return accepte(catalogue, batiment, objet) || batimentDuModule(catalogue, objet) === batiment;
+      if (batiment === 'raffinerie') return objet === catalogue.production.raffinerie.entree;
+      if (batiment === 'recycleur') return objet === catalogue.production.recycleur.objet || objet === catalogue.production.recycleur.module_auto;
+    }
     return batiment !== null && destination(categorie) === batiment;
   }
   // La barre du bas ne propose que ce qui sert dans le bâtiment ouvert (D524) ; sur le résumé de
@@ -142,7 +150,15 @@
   </div>
 
   {#if visibles.length === 0 && !(grand && debut)}
-    <p class="note vide">{limiter && objets.length > 0 ? t.rien_ici : t.vide}</p>
+    <p class="note vide">
+      {#if batiment === 'centrale' && !debut}
+        <!-- La Centrale se recharge depuis cette barre (D572) : sans combustible, on file en acheter. -->
+        {t.sans_combustible}
+        <Lien vers={CHEMIN_METROPOLE} classe="btn sm">{t.acheter_combustible}</Lien>
+      {:else}
+        {limiter && objets.length > 0 ? t.rien_ici : t.vide}
+      {/if}
+    </p>
   {:else}
     <div class="grille" class:deux={!grand && visibles.length > 14}>
       {#each visibles as { fiche, quantite } (fiche.id)}
@@ -339,6 +355,10 @@
   }
   .vide {
     align-self: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
   }
 
   .grille {

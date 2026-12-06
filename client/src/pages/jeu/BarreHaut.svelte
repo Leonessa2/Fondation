@@ -18,6 +18,7 @@
     lieuDe,
     TOUS_BATIMENTS,
     type Lieu,
+    type Sujet,
   } from '../../lib/ecrans';
   import { aller, route, session } from '../../lib/etat.svelte';
   import { nomFlotte } from '../../lib/flottes';
@@ -89,7 +90,7 @@
   const degats = $derived(vue.etat.tutoriel >= TUTO.ACTIVER_QUAI ? vue.etat.degats_pct : 0);
 
   const titre = $derived(
-    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : lieu.vue === 'planete' ? t.vues.planete : lieu.vue === 'flotte' ? nomFlotte(vue, lieu.numero) : jeu.nom,
+    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : lieu.vue === 'planete' ? t.vues.planete : lieu.vue === 'espace' ? t.vues.espace : lieu.vue === 'surface' ? planetes[lieu.planete] : lieu.vue === 'flotte' ? nomFlotte(vue, lieu.numero) : jeu.nom,
   );
   // Sur téléphone la bande défile : on amène sous les yeux ce que l'IA encadre.
   let bande = $state<HTMLElement | null>(null);
@@ -121,6 +122,12 @@
   $effect(() => {
     if (!menu) sur = null;
   });
+  function echap(e: KeyboardEvent) {
+    if (e.key !== 'Escape') return;
+    menu = false;
+    favOuvert = false;
+    extOuvert = false;
+  }
   // Changer de page referme le menu.
   $effect(() => {
     void lieu.vue;
@@ -157,7 +164,11 @@
         return ['https://', `${ville}.tei`, l.compagnie ? `/${tiret(l.compagnie)}` : '/'];
       }
       case 'planete':
-        return ['fondation://', 'teide', '/carte'];
+        return ['fondation://', 'teide', `/carte${suite(l.sujet)}`];
+      case 'espace':
+        return ['fondation://', 'helia', `/espace${suite(l.sujet)}`];
+      case 'surface':
+        return ['fondation://', l.planete, '/carte'];
       case 'flotte':
         return ['fondation://', `flotte-${l.numero + 1}`, l.vehicule === null ? '/' : `/vehicule-${l.vehicule + 1}`];
       case 'dossier':
@@ -175,6 +186,10 @@
         return l.compagnie ? (compagnies[l.compagnie]?.nom ?? l.compagnie) : nomVille(l.ville ?? jeu.vue?.etat.metropole ?? '');
       case 'planete':
         return t.vues.planete;
+      case 'espace':
+        return t.vues.espace;
+      case 'surface':
+        return planetes[l.planete] ?? l.planete;
       case 'flotte':
         return l.vehicule === null ? nomFlotte(vue, l.numero) : `${nomFlotte(vue, l.numero)} · ${l.vehicule + 1}`;
       case 'dossier':
@@ -182,6 +197,10 @@
       case 'wiki':
         return textes.jeu.wiki.titre;
     }
+  }
+  /** Le sujet dans l'adresse « web » : rien pour la base. */
+  function suite(s: Sujet): string {
+    return s.genre === 'flotte' ? `/flotte-${s.numero + 1}` : s.genre === 'metropole' ? `/${tiret(s.ville ?? 'metropole')}` : '';
   }
   const ici = $derived(url(lieu));
   const sombre = $derived(ici[0] === 'https://');
@@ -265,6 +284,8 @@
   });
 </script>
 
+<svelte:window onkeydown={echap} />
+
 {#snippet compte()}
   <!-- L'avatar du colon (D550) : un portrait illustré qui mène à son dossier ; la flèche ouvre le menu. -->
   <div class="compte">
@@ -276,7 +297,7 @@
       <span class="avatar"><img class="portrait" src={avatarDe(moi.pseudo)} alt="" /></span>
     {/if}
     <button class="ouvrir" aria-expanded={menu} aria-label={t.menu} title={t.menu} onclick={() => (menu = !menu)}>
-      <Icone trace={menu ? SIGNES.haut : SIGNES.bas} taille={14} />
+      <Icone trace={menu ? SIGNES.haut : SIGNES.bas} taille={12} />
     </button>
   </div>
   {#if menu}
@@ -346,11 +367,11 @@
     <ul class="bande" bind:this={bande} aria-label={t.ressources_titre}>
       {#each ressources as r (r.cle)}
         <li class:ba={r.alerte} class:encadre={montre(r.cle)}>
-          <span style:color={RESSOURCES[r.cle].couleur}>{t.ressources[r.cle]}</span>
-          {r.valeur}
+          <span class="lab" style:color={RESSOURCES[r.cle].couleur}>{t.ressources[r.cle]}</span>
+          <span class="valeur">{r.valeur}</span>
         </li>
       {/each}
-      {#if degats > 0}<li class="ba" class:encadre={montre('degats')}><span>{t.degats}</span> {nombre(degats)} %</li>{/if}
+      {#if degats > 0}<li class="ba" class:encadre={montre('degats')}><span class="lab">{t.degats}</span> <span class="valeur">{nombre(degats)} %</span></li>{/if}
     </ul>
   </header>
 {:else}
@@ -380,16 +401,14 @@
         <li class:encadre={montre(r.cle)}>
           <Lien vers={r.vers} classe={`jeton${r.alerte ? ' alerte' : ''}`}>
             <Icone trace={RESSOURCES[r.cle].trace} couleur={RESSOURCES[r.cle].couleur} taille={16} />
-            <span class="lab">{t.ressources[r.cle]}</span>
-            <span class="valeur">{r.valeur}</span>
+            <span class="deux"><span class="lab">{t.ressources[r.cle]}</span><span class="valeur">{r.valeur}</span></span>
           </Lien>
         </li>
       {/each}
       {#if degats > 0}
         <li class:encadre={montre('degats')}>
           <Lien vers={cheminBatiment('commandement')} classe="jeton alerte">
-            <span class="lab">{t.degats}</span>
-            <span class="valeur">{nombre(degats)} %</span>
+            <span class="deux"><span class="lab">{t.degats}</span><span class="valeur">{nombre(degats)} %</span></span>
           </Lien>
         </li>
       {/if}
@@ -503,9 +522,17 @@
     position: relative;
     z-index: 40;
     flex: none;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.12);
+  }
+  /* Le flou est sur un calque à part : posé sur l'en-tête, il enfermerait dans ses 64 px le voile
+     qui referme les menus quand on clique ailleurs dans la page (D568). */
+  .haut::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background: linear-gradient(180deg, rgba(2, 6, 14, 0.94), rgba(4, 10, 22, 0.8));
     backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(120, 190, 255, 0.12);
   }
 
   /* --- PC ------------------------------------------------------------------------------------ */
@@ -565,6 +592,17 @@
   .ressources :global(.jeton:hover) {
     background: rgba(67, 209, 255, 0.14);
   }
+  .deux {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+  .deux .lab {
+    font: 600 10px var(--titre);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #8fb0d3;
+  }
   .valeur {
     font: 14px var(--mono);
   }
@@ -592,25 +630,23 @@
     color: #e8f3ff;
     text-transform: uppercase;
   }
-  @media (max-width: 1340px) {
-    /* Les chiffres de la barre perdent leur nom (pas les lignes du menu du compte). */
-    .pc .ressources .lab {
-      display: none;
+  /* Quand la place manque, les hachures et le nom du jeu partent ; les chiffres restent au centre
+     et le joueur reste collé à droite (D568). */
+  @media (max-width: 1180px) {
+    .pc {
+      gap: 10px;
     }
-    /* Le chiffre dont parle l'IA garde son nom. */
-    .pc .ressources .encadre .lab {
-      display: inline;
-    }
-  }
-  @media (max-width: 1080px) {
-    .nom {
-      display: none;
-    }
+    .nom,
     .hachures {
       display: none;
     }
-    .ressources {
-      margin: 0 auto;
+    .centre {
+      flex: 1 1 auto;
+      justify-items: center;
+    }
+    .ressources :global(.jeton) {
+      padding: 0 10px 0 8px;
+      gap: 6px;
     }
   }
 
@@ -875,8 +911,7 @@
     position: relative;
     z-index: 2;
     flex: none;
-    display: flex;
-    align-items: flex-end;
+    display: block;
   }
   .avatar {
     display: block;
@@ -898,13 +933,18 @@
     height: 100%;
     object-fit: cover;
   }
+  /* Le bouton du menu, posé sur le coin de l'avatar ; sa zone de clic déborde un peu autour. */
   .ouvrir {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
     display: grid;
     place-items: center;
-    width: 20px;
-    height: 20px;
-    margin-left: -12px;
-    border: 1px solid #43d1ff;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 2px solid #43d1ff;
+    box-shadow: 0 0 0 2px #02060e;
     border-radius: 50%;
     background: #07111f;
     color: #9fdcff;
@@ -1026,8 +1066,8 @@
   .bande {
     display: flex;
     align-items: center;
-    gap: 14px;
-    height: 26px;
+    gap: 18px;
+    height: 36px;
     padding: 0 12px;
     overflow-x: auto;
     scrollbar-width: none;
@@ -1035,6 +1075,20 @@
     font: 11px var(--mono);
     color: #e8f3ff;
     white-space: nowrap;
+  }
+  .bande li {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+  .bande .lab {
+    font: 600 10px var(--titre);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #8fb0d3;
+  }
+  .bande .valeur {
+    font: 12px var(--mono);
   }
   /* La bande coupe ce qui dépasse : le cadre reste à l'intérieur. */
   .bande .encadre {

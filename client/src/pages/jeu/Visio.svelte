@@ -3,11 +3,11 @@
   // quand quelqu'un appelle (l'IA du joueur, une compagnie), son visage prend l'écran et sa
   // réplique s'affiche dessous, avec son numéro (« E1M3 »). Il montre aussi le détail de ce que
   // le joueur examine (son Hexatag, une offre de rachat) et, dessous, les cargos en route (D529).
-  import { agir, enStock, fiche, jeu, nomObjet } from '../../lib/base.svelte';
+  import { agir, contenuCargo, enStock, fiche, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
   import { nomPoint } from '../../lib/carte';
-  import { CHEMIN_PLANETE } from '../../lib/ecrans';
+  import { CHEMIN_PLANETE, cheminCompagnie } from '../../lib/ecrans';
   import { enseigneDe } from '../../lib/enseignes';
-  import { nombre, rebours, remplir } from '../../lib/format';
+  import { nombre, rebours, remplir, taux } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { IMAGES, photoObjet } from '../../lib/images';
@@ -18,6 +18,19 @@
   import { aBouton, montre, objectif, pret, progression, repliqueSuivante, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import {
+    compteLot,
+    comptePanier,
+    fraisPort,
+    rachatDuJour,
+    enseignesAvecPanier,
+    lot,
+    pasPanier,
+    reglerPanier,
+    viderLot,
+    viderPanier,
+  } from '../../lib/ventes.svelte';
+  import { trajet } from '../../lib/villes';
 
   // `children` : la fiche de ce que le joueur a sélectionné. Tout s'ouvre ici, jamais ailleurs (D531).
   // D566 : `replier` donné, l'en-tête porte le bouton qui replie la colonne, à la place de « En veille ».
@@ -33,7 +46,7 @@
   const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
   /** Le Fixer ne montre pas son visage (D544). */
   const ANONYME = { sigle: '?', fond: '#15171d', encre: '#b48cff' };
-  const prixFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+  const prixFormat = { format: taux };
 
   const etape = $derived(vue.etat.tutoriel);
   /** Combien de messages en arrière le joueur relit (0 : le message du moment). */
@@ -87,11 +100,14 @@
     saisie = null;
   });
   const quantite = $derived(verrou || saisie === null ? stock : Math.max(0, Math.min(stock, Math.floor(saisie))));
-  const brut = $derived(Math.floor(quantite * (article?.vente ?? 0) + 1e-9));
+  /** Au cours du jour de la Métropole de l'acheteur (D582). */
+  const brut = $derived(
+    article === null ? 0 : Math.floor(quantite * (rachatDuJour(vue, jeu.catalogue!, article.objet, article.compagnie) ?? 0) + 1e-9),
+  );
   const taxe = $derived(Math.floor((brut * regles.taxe_pct) / 100));
   /** Sous contrat (D554), l'acheteur ne fait pas payer la course. */
   const contrat = $derived((vue.etat.contrats?.[ville.acheteur] ?? 0) > vue.maintenant);
-  const course = $derived(contrat ? 0 : Math.min(ville.course_tx, brut - taxe));
+  const course = $derived(contrat ? 0 : Math.min(fraisPort(vue, jeu.catalogue!, ville.course_tx), brut - taxe));
   const net = $derived(brut - taxe - course);
   const delai = $derived(etape < TUTO.FINI ? ville.delai_tutoriel_s : ville.delai_s);
 
@@ -113,6 +129,74 @@
     const ok = await agir({ type: 'commander_repair', points });
     if (ok) ui.offre = null;
   }
+
+  // --- Le lot de vente (D571) : les objets cochés, vendus en un seul cargo ---------------------
+  const tv = textes.jeu.ventes;
+  const lotOuvert = $derived(lot.ouvert && lot.compagnie !== null && lot.objets.length > 0 && etape >= TUTO.LIBRE);
+  const compte = $derived(lotOuvert && lot.compagnie !== null ? compteLot(vue, jeu.catalogue!, lot.compagnie, lot.objets) : null);
+  async function vendreLot() {
+    if (compte === null || lot.compagnie === null || compte.articles.length === 0) return;
+    const compagnie = lot.compagnie;
+    const ok = await agir(
+      { type: 'vendre_lot', compagnie, articles: compte.articles },
+      remplir(tv.fait, { compagnie: nomCompagnie(compagnie), tx: nombre(compte.net), temps: trajet(compte.delai) }),
+    );
+    if (ok) viderLot();
+  }
+
+  // --- Le panier de l'enseigne ouverte (D574) : un cargo pour tout le panier -----------------
+  const panier = $derived(ui.panier !== null && etape >= TUTO.LIBRE ? ui.panier : null);
+  const villePanier = $derived(
+    jeu.catalogue!.metropole.ville.find((v) => v.id === panier?.ville) ?? jeu.catalogue!.metropole.ville[0],
+  );
+  /** Au cours du jour de la ville où l'on est (D582). */
+  const comptePan = $derived(panier === null ? null : comptePanier(vue, jeu.catalogue!, panier.enseigne, villePanier.id));
+  const autresPaniers = $derived(panier === null ? [] : enseignesAvecPanier().filter((e) => e !== panier.enseigne));
+  const voirPanier = $derived(panier !== null && ((comptePan?.lignes.length ?? 0) > 0 || autresPaniers.length > 0));
+  /** Sur la page de la ville ou d'un quartier : tous les paniers, chacun avec son total (maquette v4). */
+  const villePaniers = $derived(ui.paniersVille !== null && etape >= TUTO.LIBRE ? ui.paniersVille : null);
+  const tousPaniers = $derived(
+    villePaniers === null
+      ? []
+      : enseignesAvecPanier().map((id) => ({ id, compte: comptePanier(vue, jeu.catalogue!, id, villePaniers) })),
+  );
+  /** Un panier occupe un Quai le temps du trajet (D530, D574). */
+  const quaisPris = $derived(
+    vue.etat.commandes.length >= jeu.catalogue!.metropole.regles.quais_base + (vue.etat.batiments.quai?.niveau ?? 0),
+  );
+  async function commanderPanier() {
+    if (panier === null || comptePan === null || comptePan.lignes.length === 0) return;
+    const enseigne = panier.enseigne;
+    const ok = await agir(
+      {
+        type: 'commander_panier',
+        compagnie: enseigne,
+        articles: comptePan.lignes.map(({ objet, quantite }) => ({ objet, quantite })),
+        ville: villePanier.id,
+      },
+      remplir(tv.commande_faite, { compagnie: nomCompagnie(enseigne), temps: trajet(villePanier.delai_s) }),
+    );
+    if (ok) viderPanier(enseigne);
+  }
+  /** Le bandeau de l'enseigne sur l'écran du visiophone : elle « appelle » avec son offre. */
+  const bandeau = $derived(
+    article !== null || ui.appel !== null
+      ? null
+      : lotOuvert && lot.compagnie !== null
+        ? {
+            compagnie: lot.compagnie,
+            sous: lot.objets.length === 1 ? tv.lot_un : remplir(tv.lot_n, { n: lot.objets.length }),
+          }
+        : voirPanier && panier !== null
+          ? {
+              compagnie: panier.enseigne,
+              sous:
+                (comptePan?.lignes.length ?? 0) === 1
+                  ? tv.panier_un
+                  : remplir(tv.panier_n, { n: comptePan?.lignes.length ?? 0 }),
+            }
+          : null,
+  );
 
   // « Passer la prise en main » saute tout le chapitre : on demande confirmation (D532).
   let passerSur = $state(false);
@@ -159,17 +243,17 @@
         : null),
   );
   const seulBut = $derived(
-    compact && replique === null && appelant === null && but !== null && !hexatag && article === null && !reparation && mission === null && !children,
+    compact && replique === null && appelant === null && but !== null && !hexatag && article === null && !reparation && mission === null && !lotOuvert && !voirPanier && !children,
   );
 </script>
 
-{#if !compact || replique || but || hexatag || article || reparation || mission || children || cargos.length > 0}
+{#if !compact || replique || but || hexatag || article || lotOuvert || voirPanier || reparation || mission || children || cargos.length > 0}
   <section
     class="visio"
     class:compact
     class:devant={ui.radio && etape === TUTO.FERMER_RADIO}
-    class:large={hexatag || article !== null || reparation || mission !== null || children !== undefined}
-    class:appel={replique !== null || appelant !== null}
+    class:large={hexatag || article !== null || lotOuvert || voirPanier || reparation || mission !== null || children !== undefined}
+    class:appel={replique !== null || appelant !== null || bandeau !== null}
     class:replie={seulBut && replie}
     aria-label={t.titre}
   >
@@ -181,7 +265,7 @@
             {textes.jeu.colonne.court}<Icone trace={SIGNES.droite} taille={12} />
           </button>
         {:else}
-          <span class="etat" class:actif={replique !== null || appelant !== null}>{replique || appelant ? t.en_ligne : t.veille}</span>
+          <span class="etat" class:actif={replique !== null || appelant !== null || bandeau !== null}>{replique || appelant || bandeau ? t.en_ligne : t.veille}</span>
         {/if}
       </header>
     {/if}
@@ -225,6 +309,18 @@
           <p class="qui">
             <strong>{t.hexatag.nom}</strong>
             <span>{t.hexatag.role}</span>
+          </p>
+        {:else if bandeau}
+          {@const e = enseigneDe(bandeau.compagnie)}
+          {#key bandeau.compagnie}
+            <div class="enseigne glitch" style:--fond={e.fond} style:--encre={e.encre}>
+              <span class="nom">{nomCompagnie(bandeau.compagnie)}</span>
+            </div>
+          {/key}
+          <span class="parasites" aria-hidden="true"></span>
+          <p class="qui">
+            <strong>{remplir(tv.offre_de, { compagnie: nomCompagnie(bandeau.compagnie) })}</strong>
+            <span>{bandeau.sous}</span>
           </p>
         {:else if appelant}
           <!-- L'item ou le bouton cliqué « appelle » : son illustration prend l'écran (D550). -->
@@ -283,7 +379,7 @@
           <strong>{appelant.nom}</strong>
           <span>{appelant.sous}</span>
         </div>
-      {:else if but && !hexatag && article === null && !reparation && mission === null}
+      {:else if but && !hexatag && article === null && !lotOuvert && !voirPanier && !reparation && mission === null}
         <div class="but">
           {#if compact}
             <button class="plier" aria-expanded={!replie} title={replie ? t.objectif_deplier : t.objectif_plier} onclick={plier}>
@@ -341,7 +437,7 @@
         {#if verrou}<p class="petit">{t.offre.verrou}</p>{/if}
         <dl class="compte">
           <div>
-            <dt>{remplir(t.offre.cours, { taux: prixFormat.format(article.vente ?? 0) })}</dt>
+            <dt>{remplir(t.offre.cours, { taux: prixFormat.format(rachatDuJour(vue, jeu.catalogue!, article.objet, article.compagnie) ?? 0) })}</dt>
             <dd>{nombre(brut)} TX</dd>
           </div>
           <div class="moins">
@@ -367,6 +463,38 @@
             onclick={vendre}
           >
             {t.offre.vendre}
+          </button>
+        </div>
+      </div>
+    {:else if lotOuvert && compte !== null && lot.compagnie !== null}
+      <div class="panneau">
+        <p class="lab">{remplir(tv.lot_pour, { compagnie: nomCompagnie(lot.compagnie) })}</p>
+        <p class="petit contenu">{contenuCargo(compte.articles, true)}</p>
+        <dl class="compte">
+          <div>
+            <dt>{tv.cours}</dt>
+            <dd>{nombre(compte.brut)} TX</dd>
+          </div>
+          <div class="moins">
+            <dt>{remplir(tv.taxe, { pct: regles.taxe_pct })}</dt>
+            <dd>− {nombre(compte.taxe)} TX</dd>
+          </div>
+          <div class="moins">
+            <dt>{compte.contrat ? tv.course_contrat : tv.course}</dt>
+            <dd>− {nombre(compte.course)} TX</dd>
+          </div>
+          <div class="total">
+            <dt>{tv.net}</dt>
+            <dd>{nombre(compte.net)} TX</dd>
+          </div>
+        </dl>
+        <p class="petit">
+          {remplir(tv.delai, { temps: trajet(compte.delai), tx: nombre(vue.etat.tx + compte.net) })}
+        </p>
+        <div class="boutons">
+          <button class="btn ghost sm" onclick={viderLot}>{tv.fermer}</button>
+          <button class="btn plein" disabled={jeu.occupe || compte.articles.length === 0} onclick={vendreLot}>
+            {tv.vendre}
           </button>
         </div>
       </div>
@@ -462,6 +590,116 @@
           </div>
         {/if}
       </div>
+    {:else if voirPanier && panier !== null && comptePan !== null}
+      <div class="panneau panier">
+        {#if comptePan.lignes.length > 0}
+          <ul class="lignes">
+            {#each comptePan.lignes as l (l.objet)}
+              {@const photo = photoObjet(l.objet)}
+              {@const pas = pasPanier(l.objet)}
+              <li>
+                <span class="vignette">
+                  {#if photo}<img src={photo} alt="" />{:else}<Icone trace={dessinObjet(l.objet, fiche(l.objet)?.categorie ?? '').trace} taille={20} />{/if}
+                </span>
+                <span class="nom">{nomObjet(l.objet)}</span>
+                <span class="prix">{nombre(l.prix)} TX</span>
+                <span class="pas">
+                  <button aria-label={tv.moins} onclick={() => reglerPanier(panier.enseigne, l.objet, l.quantite - pas)}>
+                    <Icone trace={SIGNES.moins} taille={12} />
+                  </button>
+                  <b>{fiche(l.objet)?.vrac ? libelleQuantite(l.objet, l.quantite).split(' · ')[0] : nombre(l.quantite)}</b>
+                  <button aria-label={tv.plus} onclick={() => reglerPanier(panier.enseigne, l.objet, l.quantite + pas)}>
+                    <Icone trace={SIGNES.plus} taille={12} />
+                  </button>
+                </span>
+                <button class="retirer" onclick={() => reglerPanier(panier.enseigne, l.objet, 0)}>{tv.retirer}</button>
+              </li>
+            {/each}
+          </ul>
+          <dl class="compte">
+            {#if comptePan.taxe > 0}
+              <div>
+                <dt>{remplir(tv.taxe_combustible, { pct: jeu.catalogue!.metropole.regles.taxe_combustible_pct })}</dt>
+                <dd>{nombre(comptePan.taxe)} TX</dd>
+              </div>
+            {/if}
+            {#if comptePan.livraison > 0}
+              <div>
+                <dt>{tv.livraison}</dt>
+                <dd>{nombre(comptePan.livraison)} TX</dd>
+              </div>
+            {/if}
+            <div class="total">
+              <dt>{tv.total}</dt>
+              <dd>{nombre(comptePan.total)} TX</dd>
+            </div>
+          </dl>
+          <p class="petit">
+            {#if comptePan.total > vue.etat.tx}
+              <span class="manque">{remplir(tv.manque, { tx: nombre(comptePan.total - vue.etat.tx) })}</span>
+            {:else if quaisPris}
+              <span class="manque">{textes.jeu.metropole.quais_occupes}</span>
+            {:else}
+              {remplir(tv.paye, { tx: nombre(vue.etat.tx - comptePan.total) })}
+            {/if}
+          </p>
+          <button
+            class="btn plein"
+            disabled={jeu.occupe || comptePan.total > vue.etat.tx || quaisPris}
+            onclick={commanderPanier}
+          >
+            {remplir(tv.commander, { tx: nombre(comptePan.total) })}
+          </button>
+          <p class="petit">{remplir(tv.un_cargo, { temps: trajet(villePanier.delai_s) })}</p>
+        {/if}
+        {#if autresPaniers.length > 0}
+          <p class="lab">{tv.autres}</p>
+          <ul class="autres">
+            {#each autresPaniers as id (id)}
+              {@const e = enseigneDe(id)}
+              {@const c = comptePanier(vue, jeu.catalogue!, id, villePanier.id)}
+              <li>
+                <Lien vers={cheminCompagnie(id, panier.ville)} classe="autre">
+                  <span class="sigle" style:background={e.fond} style:color={e.encre}>{e.sigle.charAt(0)}</span>
+                  <span class="quoi">
+                    <b>{nomCompagnie(id)}</b>
+                    <span>{contenuCargo(c.lignes, true)}</span>
+                  </span>
+                  <span class="prix">{nombre(c.total)} TX</span>
+                  <Icone trace={SIGNES.droite} taille={12} />
+                </Lien>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
+    {:else if villePaniers !== null && tousPaniers.length > 0}
+      <div class="panneau panier">
+        <p class="lab">{remplir(tv.tes_paniers, { n: tousPaniers.length })}</p>
+        <ul class="autres">
+          {#each tousPaniers as p (p.id)}
+            {@const e = enseigneDe(p.id)}
+            <li>
+              <Lien vers={cheminCompagnie(p.id, villePaniers)} classe="autre">
+                <span class="sigle" style:background={e.fond} style:color={e.encre}>{e.sigle.charAt(0)}</span>
+                <span class="quoi">
+                  <b>{nomCompagnie(p.id)}</b>
+                  <span>{contenuCargo(p.compte.lignes, true)}</span>
+                </span>
+                <span class="prix">{nombre(p.compte.total)} TX</span>
+                <Icone trace={SIGNES.droite} taille={12} />
+              </Lien>
+            </li>
+          {/each}
+        </ul>
+        <dl class="compte">
+          <div class="total">
+            <dt>{tousPaniers.length > 1 ? remplir(tv.les_paniers, { n: tousPaniers.length }) : tv.le_panier}</dt>
+            <dd>{nombre(tousPaniers.reduce((s, p) => s + p.compte.total, 0))} TX</dd>
+          </div>
+        </dl>
+        <p class="petit">{tv.chacun_son_cargo}</p>
+      </div>
     {:else if children}
       <div class="dedans">{@render children()}</div>
     {/if}
@@ -477,7 +715,10 @@
               <span class="quoi">{t.cargo_repair}</span>
             {:else}
               <span class="quoi">
-                {remplir(t.cargo, { compagnie: nomCompagnie(c.compagnie), objet: nomObjet(c.objet) })}
+                {remplir(t.cargo, {
+                  compagnie: nomCompagnie(c.compagnie),
+                  objet: c.lignes.length > 1 ? remplir(c.achat ? tv.cargo_panier : tv.cargo_lot, { n: c.lignes.length }) : nomObjet(c.objet),
+                })}
               </span>
             {/if}
             <span class="temps">{c.scripte ? t.en_cours : rebours(Math.max(0, c.arrivee - vue.maintenant))}</span>
@@ -1083,6 +1324,152 @@
   }
   .dedans {
     border-top: 1px solid rgba(120, 190, 255, 0.12);
+  }
+  /* L'enseigne qui fait l'offre (D571, D574) : son nom sur ses couleurs, comme sur sa page. */
+  .enseigne {
+    position: absolute;
+    inset: 0 0 26px;
+    display: flex;
+    align-items: center;
+    padding: 0 18px;
+    background: var(--fond);
+    color: var(--encre);
+  }
+  .enseigne .nom {
+    font: 800 34px var(--titre);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .compact .enseigne .nom {
+    font-size: 18px;
+  }
+  .contenu {
+    color: #c9dbef;
+  }
+  .manque {
+    color: #ffb547;
+  }
+  .panier .lignes,
+  .panier .autres {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .panier .lignes li {
+    display: grid;
+    grid-template-columns: 40px 1fr auto;
+    grid-template-areas: 'v nom prix' 'v pas retirer';
+    align-items: center;
+    gap: 4px 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.1);
+  }
+  .panier .vignette {
+    grid-area: v;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    overflow: hidden;
+    background: rgba(2, 6, 14, 0.7);
+    color: #8fb0d3;
+  }
+  .panier .vignette img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .panier .nom {
+    grid-area: nom;
+    font: 600 13px var(--corps);
+    color: #e8f3ff;
+  }
+  .panier .lignes .prix {
+    grid-area: prix;
+    font: 13px var(--mono);
+    color: #e8f3ff;
+    text-align: right;
+  }
+  .panier .pas {
+    grid-area: pas;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .panier .pas b {
+    min-width: 22px;
+    font: 600 12.5px var(--mono);
+    color: #e8f3ff;
+    text-align: center;
+  }
+  .panier .pas button {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    background: none;
+    color: #c9dbef;
+    cursor: pointer;
+  }
+  .panier .retirer {
+    grid-area: retirer;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #8fb0d3;
+    font: 11.5px var(--corps);
+    text-align: right;
+    cursor: pointer;
+  }
+  .panier .retirer:hover {
+    color: #e8f3ff;
+  }
+  .panier > .btn {
+    width: 100%;
+  }
+  .panier .autres :global(.autre) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.1);
+    color: #c9dbef;
+  }
+  .panier .sigle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    font: 800 13px var(--titre);
+  }
+  .panier .quoi {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+  .panier .quoi b {
+    font: 600 13px var(--corps);
+    color: #e8f3ff;
+  }
+  .panier .quoi span {
+    font-size: 11.5px;
+    color: #8fb0d3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .panier .autres .prix {
+    font: 12.5px var(--mono);
+    color: #e8f3ff;
   }
   .compact .dedans {
     max-height: 52vh;

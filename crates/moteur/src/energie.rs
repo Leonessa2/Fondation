@@ -8,25 +8,27 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::donnees::FichierCentrale;
+use crate::donnees::{FichierCentrale, Generation};
 use crate::etat::{EtatCentrale, Ligne, EPSILON};
-use crate::types::{Combustible, Mode, Outil};
+use crate::types::{Combustible, Mode, Outil, Piece};
 
-/// Ce que fait une ligne à un instant donné.
+/// Ce que fait une ligne à un instant donné. Chaque étage additionne ses pièces (D578).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct CalculLigne {
-    /// Combustible brûlé par la chaudière (aucun si le stock est vide).
+    /// Combustible brûlé par la première chaudière qui en a (aucun si le stock est vide).
     pub combustible: Option<Combustible>,
-    /// Vrai si la chaudière a besoin de combustible (toutes sauf celle d'origine).
+    /// Vrai si une chaudière de la ligne a besoin de combustible (toutes sauf celle d'origine).
     pub besoin_combustible: bool,
-    /// Capacités des trois équipements (0 si la case est vide ou la chaudière sans combustible).
+    /// Chaudières arrêtées faute d'un combustible qu'elles acceptent.
+    pub chaudieres_a_sec: u32,
+    /// Capacités des trois étages (0 si l'étage est vide ; les chaudières à sec ne comptent pas).
     pub pompe_m3h: f64,
     pub chaudiere_th: f64,
     pub turbine_th: f64,
-    /// Vapeur réellement produite (t/h) = eau pompée (m³/h).
+    /// Vapeur réellement produite (t/h) = eau pompée (m³/h) : le rythme de l'étage le plus faible.
     pub vapeur_th: f64,
-    /// Charge effective de la chaudière (vapeur / capacité).
+    /// Charge effective des chaudières (vapeur / capacité de l'étage).
     pub charge_effective: f64,
     pub combustible_kg_h: f64,
     pub mw: f64,
@@ -104,67 +106,91 @@ pub fn calculer(
     let generation = |g: u8| regles.generations.get(g as usize);
 
     for ligne in &centrale.lignes {
-        let besoin = matches!(ligne.chaudiere, Some(g) if g > 0);
-        // La chaudière d'origine accepte les mêmes combustibles que la Gen I, mais s'en passe (D535).
-        let combustible = ligne
-            .chaudiere
-            .and_then(|g| combustible_pour(regles, centrale, ligne, g.max(1)));
-        let part = if besoin {
-            1.0
-        } else {
-            regles.origine_combustible_facteur
-        };
-        let capacite_chaudiere = ligne
-            .chaudiere
-            .and_then(generation)
-            .map(|g| g.chaudiere_th)
-            .unwrap_or(0.0);
-        // Une chaudière qui a besoin de combustible et n'en a pas ne produit rien.
-        let chaudiere_th = if besoin && combustible.is_none() {
-            0.0
-        } else {
-            capacite_chaudiere
-        };
-        let pompe = ligne.pompe.and_then(generation);
-        let pompe_m3h = pompe.map(|g| g.pompe_m3h).unwrap_or(0.0);
-        let turbine = ligne.turbine.and_then(generation);
-        let turbine_th = turbine.map(|g| g.turbine_th).unwrap_or(0.0);
+        let etage =
+            |piece| -> Vec<&Generation> { ligne.pieces(piece).filter_map(generation).collect() };
+        // Chaque chaudière prend son combustible. Celle d'origine accepte les mêmes que la Gen I, mais
+        // s'en passe et n'en brûle qu'une part (D535) ; les autres s'arrêtent sans (D317).
+        struct Chaudiere {
+            capacite: f64,
+            combustible: Option<Combustible>,
+            part: f64,
+        }
+        let mut chaudieres = Vec::new();
+        let (mut besoin, mut a_sec, mut chaudiere_th) = (false, 0, 0.0);
+        for g in ligne.pieces(Piece::Chaudiere) {
+            let Some(fiche) = generation(g) else { continue };
+            let combustible = combustible_pour(regles, centrale, ligne, g.max(1));
+            if g > 0 {
+                besoin = true;
+                if combustible.is_none() {
+                    a_sec += 1;
+                    continue;
+                }
+            }
+            chaudiere_th += fiche.chaudiere_th;
+            chaudieres.push(Chaudiere {
+                capacite: fiche.chaudiere_th,
+                combustible,
+                part: if g > 0 {
+                    1.0
+                } else {
+                    regles.origine_combustible_facteur
+                },
+            });
+        }
+        let combustible = chaudieres.iter().find_map(|c| c.combustible);
+        let pompes = etage(Piece::Pompe);
+        let turbines = etage(Piece::Turbine);
+        let pompe_m3h: f64 = pompes.iter().map(|g| g.pompe_m3h).sum();
+        let turbine_th: f64 = turbines.iter().map(|g| g.turbine_th).sum();
 
+        // La ligne tourne au rythme de son étage le plus faible (D578).
         let vapeur_th = (charge * chaudiere_th).min(pompe_m3h).min(turbine_th);
         let charge_effective = if chaudiere_th > 0.0 {
             vapeur_th / chaudiere_th
         } else {
             0.0
         };
-        let combustible_kg_h = match combustible {
-            Some(c) => {
-                capacite_chaudiere
-                    * regles.combustible(c).kg_par_t
-                    * libm::pow(charge_effective, regles.exposant_combustible)
-                    * economie
-                    * part
+        let mut combustible_kg_h = 0.0;
+        for chaudiere in &chaudieres {
+            let Some(c) = chaudiere.combustible else {
+                continue;
+            };
+            let kg_h = chaudiere.capacite
+                * regles.combustible(c).kg_par_t
+                * libm::pow(charge_effective, regles.exposant_combustible)
+                * economie
+                * chaudiere.part;
+            if kg_h > 0.0 {
+                *resultat.combustibles_kg_h.entry(c).or_insert(0.0) += kg_h;
             }
-            None => 0.0,
+            combustible_kg_h += kg_h;
+        }
+        // Les turbines se partagent la vapeur selon leur capacité ; chaque pompe consomme ses MW (D578).
+        let mw = if turbine_th > 0.0 {
+            turbines
+                .iter()
+                .map(|g| vapeur_th * g.turbine_th / turbine_th * g.mw_par_th * etat)
+                .sum()
+        } else {
+            0.0
         };
-        let mw = turbine
-            .map(|g| vapeur_th * g.mw_par_th * etat)
-            .unwrap_or(0.0);
-        let pompe_mw = match pompe {
-            Some(g) if pompe_m3h > 0.0 => g.pompe_mw * vapeur_th / pompe_m3h,
-            _ => 0.0,
+        let pompe_mw = if pompe_m3h > 0.0 {
+            pompes
+                .iter()
+                .map(|g| g.pompe_mw * vapeur_th / pompe_m3h)
+                .sum()
+        } else {
+            0.0
         };
 
-        if let Some(c) = combustible {
-            if combustible_kg_h > 0.0 {
-                *resultat.combustibles_kg_h.entry(c).or_insert(0.0) += combustible_kg_h;
-            }
-        }
         resultat.brut_mw += mw;
         resultat.pompes_mw += pompe_mw;
         resultat.charge_effective_max = resultat.charge_effective_max.max(charge_effective);
         resultat.lignes.push(CalculLigne {
             combustible,
             besoin_combustible: besoin,
+            chaudieres_a_sec: a_sec,
             pompe_m3h,
             chaudiere_th,
             turbine_th,
@@ -183,7 +209,7 @@ pub fn calculer(
 /// La charge réellement appliquée (1.0 = 100 %).
 ///
 /// MANUEL : la charge réglée. AUTO (avec le Régulateur posé) : la plus petite charge, au plus
-/// 100 %, qui couvre la demande de la base.
+/// 100 %, qui couvre la demande de la base et sa réserve de sécurité (D580).
 pub fn charge_appliquee(
     regles: &FichierCentrale,
     centrale: &EtatCentrale,
@@ -193,6 +219,7 @@ pub fn charge_appliquee(
     if centrale.mode != Mode::Auto || !centrale.a_outil(Outil::Regulateur) {
         return centrale.charge_pct as f64 / 100.0;
     }
+    let demande_mw = demande_mw * (1.0 + regles.auto_reserve_pct / 100.0);
     if calculer(regles, centrale, etat_pct, 1.0).net_mw <= demande_mw {
         return 1.0;
     }
@@ -235,20 +262,7 @@ mod tests {
 
     fn centrale_niv6() -> EtatCentrale {
         let mut centrale = EtatBase::neuve(0).centrale;
-        centrale.lignes = vec![
-            Ligne {
-                pompe: Some(2),
-                chaudiere: Some(2),
-                turbine: Some(2),
-                ..Ligne::default()
-            },
-            Ligne {
-                pompe: Some(1),
-                chaudiere: Some(2),
-                turbine: Some(1),
-                ..Ligne::default()
-            },
-        ];
+        centrale.lignes = vec![Ligne::simple(2, 2, 2), Ligne::simple(1, 2, 1)];
         centrale.stock.insert(Combustible::Charbon, 6000.0);
         centrale
     }
@@ -306,7 +320,70 @@ mod tests {
         assert!(calcul
             .lignes
             .iter()
-            .all(|l| l.besoin_combustible && l.combustible.is_none()));
+            .all(|l| l.besoin_combustible && l.combustible.is_none() && l.chaudieres_a_sec == 1));
+    }
+
+    /// D578 : 1 pompe Gen I (40 m³/h), 2 chaudières et 2 turbines d'origine (2 × 20 t/h) :
+    /// 80 MW de turbines, 78 MW nets.
+    #[test]
+    fn une_ligne_en_etages() {
+        let regles = &donnees().centrale;
+        let mut centrale = EtatBase::neuve(0).centrale;
+        centrale.lignes = vec![Ligne {
+            pompes: vec![Some(1)],
+            chaudieres: vec![Some(0), Some(0)],
+            turbines: vec![Some(0), Some(0)],
+            ..Ligne::default()
+        }];
+        let calcul = calculer(regles, &centrale, 100.0, 1.0);
+        let ligne = &calcul.lignes[0];
+        assert_eq!(
+            (ligne.pompe_m3h, ligne.chaudiere_th, ligne.turbine_th),
+            (40.0, 40.0, 40.0)
+        );
+        assert_eq!(calcul.brut_mw, 80.0);
+        assert_eq!(calcul.net_mw, 78.0);
+        // Deux chaudières d'origine : deux fois la part de charbon de la ligne de départ (D535).
+        assert!((calcul.combustible_kg_h - 16.0).abs() < 1e-9);
+    }
+
+    /// D578 : un étage peut mêler les générations ; les turbines se partagent la vapeur selon leur
+    /// capacité, chacune à son rendement ; une chaudière sans combustible s'arrête seule.
+    #[test]
+    fn des_etages_de_generations_melees() {
+        let regles = &donnees().centrale;
+        let g = |n: usize| &regles.generations[n];
+        let mut centrale = centrale_niv6();
+        centrale.lignes = vec![Ligne {
+            pompes: vec![Some(1), Some(1)],
+            chaudieres: vec![Some(0), Some(0), Some(1)],
+            turbines: vec![Some(2), None, Some(0)],
+            ..Ligne::default()
+        }];
+        let calcul = calculer(regles, &centrale, 100.0, 1.0);
+        let ligne = &calcul.lignes[0];
+        let turbines = g(2).turbine_th + g(0).turbine_th;
+        let vapeur = (2.0 * g(0).chaudiere_th + g(1).chaudiere_th)
+            .min(2.0 * g(1).pompe_m3h)
+            .min(turbines);
+        assert_eq!(ligne.vapeur_th, vapeur);
+        let attendu = vapeur / turbines
+            * (g(2).turbine_th * g(2).mw_par_th + g(0).turbine_th * g(0).mw_par_th);
+        assert!(
+            (ligne.mw - attendu).abs() < 1e-9,
+            "{} ≠ {attendu}",
+            ligne.mw
+        );
+        assert!(
+            (ligne.pompe_mw - 2.0 * g(1).pompe_mw * vapeur / (2.0 * g(1).pompe_m3h)).abs() < 1e-9
+        );
+        // Sans charbon, la chaudière Gen I s'arrête ; celles d'origine tournent encore.
+        centrale.stock.clear();
+        let calcul = calculer(regles, &centrale, 100.0, 1.0);
+        let ligne = &calcul.lignes[0];
+        assert_eq!(ligne.chaudieres_a_sec, 1);
+        assert_eq!(ligne.chaudiere_th, 2.0 * g(0).chaudiere_th);
+        assert_eq!(ligne.vapeur_th, 2.0 * g(0).chaudiere_th);
     }
 
     #[test]
@@ -316,7 +393,7 @@ mod tests {
         centrale.stock.clear();
         centrale.stock.insert(Combustible::Nucleaire, 5.0);
         assert_eq!(calculer(regles, &centrale, 100.0, 1.0).net_mw, 0.0);
-        centrale.lignes[0].chaudiere = Some(4);
+        centrale.lignes[0].chaudieres = vec![Some(4)];
         let calcul = calculer(regles, &centrale, 100.0, 1.0);
         assert_eq!(calcul.lignes[0].combustible, Some(Combustible::Nucleaire));
     }
@@ -329,7 +406,7 @@ mod tests {
         centrale.lignes.truncate(1);
         // La pompe et la turbine Gen II plafonnent la ligne : il faut une chaudière plus petite
         // qu'elles pour surcadencer. Ici chaudière Gen I (40 t/h) entre pompe et turbine Gen II (64).
-        centrale.lignes[0].chaudiere = Some(1);
+        centrale.lignes[0].chaudieres = vec![Some(1)];
         for (charge, attendu) in [(1.1, 0.316), (1.25, 1.25), (1.5, 3.536)] {
             let calcul = calculer(regles, &centrale, 100.0, charge);
             assert!((calcul.charge_effective_max - charge).abs() < 1e-9);
@@ -354,7 +431,15 @@ mod tests {
         let charge = charge_appliquee(regles, &centrale, 100.0, 100.0);
         let calcul = calculer(regles, &centrale, 100.0, charge);
         assert!(charge < 1.0);
-        assert!((calcul.net_mw - 100.0).abs() < 0.001, "{}", calcul.net_mw);
+        // D580 : AUTO garde sa réserve au-dessus de la demande (10 %).
+        let reserve = 100.0 * (1.0 + regles.auto_reserve_pct / 100.0);
+        assert!((calcul.net_mw - reserve).abs() < 0.001, "{}", calcul.net_mw);
+        // À la main, la même demande se couvre avec une charge plus basse : moins de combustible.
+        let mut main = centrale.clone();
+        main.mode = Mode::Manuel;
+        main.charge_pct = (charge * 100.0).floor() as u32 - 5;
+        let a_la_main = calculer(regles, &main, 100.0, main.charge_pct as f64 / 100.0);
+        assert!(a_la_main.combustible_kg_h < calcul.combustible_kg_h);
         // Demande plus forte que la Centrale : plein régime, jamais de surcadençage en AUTO.
         assert_eq!(charge_appliquee(regles, &centrale, 100.0, 9_999.0), 1.0);
     }

@@ -41,6 +41,16 @@ import vehPoste from '../images/veh_poste.webp';
 import vehPropulsion from '../images/veh_propulsion.webp';
 import vehSoute from '../images/veh_soute.webp';
 import metropole from '../images/metropole.webp';
+// Tourelle et classes de vaisseaux (D573) : images Pixabay, provisoires (sources dans docs/IMAGES.md).
+import dessinTourelle from '../images/obj_tourelle.webp';
+import dessinMaraudeur from '../images/nef_maraudeur.webp';
+import dessinChasseur from '../images/nef_chasseur.webp';
+import dessinBombardier from '../images/nef_bombardier.webp';
+import dessinFurtif from '../images/nef_furtif.webp';
+import dessinPorte from '../images/nef_porte_vaisseaux.webp';
+import dessinCargo from '../images/nef_cargo.webp';
+import dessinRavitailleur from '../images/nef_ravitailleur.webp';
+import dessinLogistique from '../images/nef_logistique.webp';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { Piece } from '../types/Piece';
 
@@ -92,6 +102,15 @@ const PHOTOS_OBJETS: Record<string, string> = {
   veh_poste: vehPoste,
   veh_generateur: vehGenerateur,
   veh_turbine: vehPropulsion,
+  tourelle: dessinTourelle,
+  maraudeur: dessinMaraudeur,
+  chasseur: dessinChasseur,
+  bombardier: dessinBombardier,
+  furtif: dessinFurtif,
+  porte_vaisseaux: dessinPorte,
+  cargo: dessinCargo,
+  ravitailleur: dessinRavitailleur,
+  logistique: dessinLogistique,
 };
 export function photoObjet(objet: string): string | undefined {
   return PHOTOS_OBJETS[objet.replace(/_\d$/, '')];

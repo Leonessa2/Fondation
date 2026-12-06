@@ -6,6 +6,14 @@ export type VueCentrale = { generation_max: number,
  */
 prochaine_ligne_niveau?: number, 
 /**
+ * Emplacements de chaque étage d'une ligne, au niveau actuel (D578).
+ */
+emplacements_etage: number, 
+/**
+ * Niveau auquel chaque étage gagne un emplacement (absent au maximum).
+ */
+prochain_emplacement_niveau?: number, 
+/**
  * Secondes avant de pouvoir régler à nouveau la puissance (0 = libre).
  */
 verrou_restant_s: number, 

@@ -11,6 +11,7 @@ import type { Commande } from '../types/Commande';
 import type { Donnees } from '../types/Donnees';
 import type { EtatBase } from '../types/EtatBase';
 import type { FicheObjet } from '../types/FicheObjet';
+import type { PrixMarche } from '../types/PrixMarche';
 import type { ReponseBase } from '../types/ReponseBase';
 import type { Trajet } from '../types/Trajet';
 import type { VueBase } from '../types/VueBase';
@@ -23,37 +24,31 @@ export type Avis = { genre: 'erreur' | 'succes'; texte: string };
 /** Une ligne du journal de la session (Canal Radio, filtre Base). */
 export type Message = { instant: number; genre: Avis['genre']; texte: string };
 
-export const jeu = $state<{
+/**
+ * L'état de la page. La vue et le catalogue sont remplacés en bloc (la vue chaque seconde) et jamais
+ * modifiés sur place : on les garde « bruts », sans le suivi profond de Svelte, qui coûtait à chaque
+ * battement de reconstruire un proxy pour chaque objet lu (D573).
+ */
+class EtatJeu {
   /** `charge` = en cours, `pret` = jouable, `panne` = impossible d'ouvrir la base. */
-  phase: 'charge' | 'pret' | 'panne';
-  nom: string;
-  planete: string;
-  vue: VueBase | null;
-  catalogue: Donnees | null;
+  phase = $state<'charge' | 'pret' | 'panne'>('charge');
+  nom = $state('');
+  planete = $state('');
+  vue = $state.raw<VueBase | null>(null);
+  catalogue = $state.raw<Donnees | null>(null);
   /** Vrai pendant qu'une action attend la réponse du serveur. */
-  occupe: boolean;
-  avis: Avis | null;
+  occupe = $state(false);
+  avis = $state<Avis | null>(null);
   /** Ce qui s'est passé depuis l'ouverture de la page, du plus récent au plus ancien. */
-  journal: Message[];
+  journal = $state<Message[]>([]);
   /** Messages du journal pas encore lus (Canal Radio replié). */
-  non_lus: number;
+  non_lus = $state(0);
   /** La vitesse du temps de la base (D556) : 1 en temps normal. */
-  vitesse: number;
+  vitesse = $state(1);
   /** Vrai si ce compte peut la régler (serveur d'essai seulement). */
-  tempsReglable: boolean;
-}>({
-  phase: 'charge',
-  nom: '',
-  planete: '',
-  vue: null,
-  catalogue: null,
-  occupe: false,
-  avis: null,
-  journal: [],
-  non_lus: 0,
-  vitesse: 1,
-  tempsReglable: false,
-});
+  tempsReglable = $state(false);
+}
+export const jeu = new EtatJeu();
 
 let moteur: Moteur | null = null;
 let etatJson = '';
@@ -90,6 +85,7 @@ function recevoir(reponse: ReponseBase): void {
 /** Recalcule la vue à l'heure courante (appelé chaque seconde). */
 function battre(): void {
   if (moteur === null || etatJson === '') return;
+  if (document.hidden && jeu.vue !== null) return;
   const vue = moteur.vue(etatJson, maintenant());
   if (vue === null) return;
   jeu.vue = vue;
@@ -99,6 +95,18 @@ function battre(): void {
     const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
     if (c.compagnie === 'repair') {
       annoncer({ genre: 'succes', texte: remplir(textes.jeu.radio.repare, { points: nombre(c.quantite) }) });
+      continue;
+    }
+    if (c.lignes.length > 1) {
+      // Un lot (D571) ou un panier (D574) : un seul message pour tout le cargo.
+      annoncer({
+        genre: 'succes',
+        texte: remplir(c.achat ? textes.jeu.radio.livre_panier : textes.jeu.radio.paye_lot, {
+          compagnie: compagnies[c.compagnie]?.nom ?? c.compagnie,
+          contenu: contenuCargo(c.lignes),
+          tx: nombre(c.net_tx),
+        }),
+      });
       continue;
     }
     if (c.achat) {
@@ -220,6 +228,11 @@ export function apercuTrajet(flotte: number, point: [number, number]): Trajet | 
   return moteur === null ? null : moteur.trajet(etatJson, flotte, point[0], point[1], maintenant());
 }
 
+/** Les prix du jour d'une Métropole de n'importe quelle planète, à l'heure du jeu (D585). */
+export function marcheVille(ville: string): PrixMarche[] {
+  return moteur === null ? [] : moteur.marche(ville, maintenant());
+}
+
 // --- Petits accès au catalogue ---------------------------------------------------------------
 
 export function fiche(objet: string): FicheObjet | undefined {
@@ -260,6 +273,21 @@ export function unites(objet: string, quantite: number): number {
 /** « 12 kg · Lingot de fer » pour le vrac, « 3 × Plaque » pour les objets comptés à l'unité. */
 export function libelleQuantite(objet: string, quantite: number): string {
   return fiche(objet)?.vrac ? `${poids(quantite)} · ${nomObjet(objet)}` : `${nombre(quantite)} × ${nomObjet(objet)}`;
+}
+
+/** Le contenu d'un cargo à plusieurs articles (D571, D574) : « ferrite 60 kg, cuprite 38 kg et 2 × Pompe Gen I ».
+ * `liste` : séparés par « · », avec une majuscule (en-tête du visiophone). */
+export function contenuCargo(articles: { objet: string; quantite: number }[], liste = false): string {
+  const parts = articles.map((a) =>
+    fiche(a.objet)?.vrac
+      ? `${liste ? nomObjet(a.objet) : nomObjet(a.objet).toLowerCase()} ${poids(a.quantite)}`
+      : `${nombre(unites(a.objet, a.quantite))} × ${nomObjet(a.objet)}`,
+  );
+  if (liste) {
+    const texte = parts.join(' · ');
+    return texte.charAt(0).toUpperCase() + texte.slice(1);
+  }
+  return parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} et ${parts.at(-1)}`;
 }
 
 /** Quantité seule : « 350 kg » ou « 3 ». */

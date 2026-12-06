@@ -2,26 +2,30 @@
 import type { Combustible } from "./Combustible";
 
 /**
- * Ce que fait une ligne à un instant donné.
+ * Ce que fait une ligne à un instant donné. Chaque étage additionne ses pièces (D578).
  */
 export type CalculLigne = { 
 /**
- * Combustible brûlé par la chaudière (aucun si le stock est vide).
+ * Combustible brûlé par la première chaudière qui en a (aucun si le stock est vide).
  */
 combustible: Combustible | null, 
 /**
- * Vrai si la chaudière a besoin de combustible (toutes sauf celle d'origine).
+ * Vrai si une chaudière de la ligne a besoin de combustible (toutes sauf celle d'origine).
  */
 besoin_combustible: boolean, 
 /**
- * Capacités des trois équipements (0 si la case est vide ou la chaudière sans combustible).
+ * Chaudières arrêtées faute d'un combustible qu'elles acceptent.
+ */
+chaudieres_a_sec: number, 
+/**
+ * Capacités des trois étages (0 si l'étage est vide ; les chaudières à sec ne comptent pas).
  */
 pompe_m3h: number, chaudiere_th: number, turbine_th: number, 
 /**
- * Vapeur réellement produite (t/h) = eau pompée (m³/h).
+ * Vapeur réellement produite (t/h) = eau pompée (m³/h) : le rythme de l'étage le plus faible.
  */
 vapeur_th: number, 
 /**
- * Charge effective de la chaudière (vapeur / capacité).
+ * Charge effective des chaudières (vapeur / capacité de l'étage).
  */
 charge_effective: number, combustible_kg_h: number, mw: number, pompe_mw: number, };

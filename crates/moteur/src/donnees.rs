@@ -23,6 +23,7 @@ const CARTE_TOML: &str = include_str!("../../../donnees/carte.toml");
 const MISSIONS_TOML: &str = include_str!("../../../donnees/missions.toml");
 const FLOTTES_TOML: &str = include_str!("../../../donnees/flottes.toml");
 const ROCHES_TOML: &str = include_str!("../../../donnees/roches.toml");
+const LIGUES_TOML: &str = include_str!("../../../donnees/ligues.toml");
 
 // ---------------------------------------------------------------------------------------
 // Bâtiments
@@ -63,6 +64,11 @@ pub struct ReglesBatiments {
     pub croissance_stockage: f64,
     pub chantier_reduction_par_niveau: f64,
     pub chantier_reduction_max: f64,
+    /// Remise sur le coût en TX des améliorations, par niveau du Chantier, et son plafond (D572).
+    #[serde(default)]
+    pub chantier_remise_tx_par_niveau: f64,
+    #[serde(default)]
+    pub chantier_remise_tx_max: f64,
     pub etat_min_ameliorations_pct: f64,
 }
 
@@ -140,11 +146,17 @@ pub struct FichierCentrale {
     pub etat_min_surcadence_pct: f64,
     pub stock_kg_par_niveau: f64,
     pub lignes_tous_les: u32,
+    /// Un emplacement de plus sur chaque étage d'une ligne tous les `etage_tous_les` niveaux (D578).
+    pub etage_tous_les: u32,
     pub outils_tous_les: u32,
     #[ts(type = "number")]
     pub reparation_tx_par_pct: i64,
     pub economiseur_facteur: f64,
     pub refroidisseur_facteur: f64,
+    /// Réserve que garde le mode AUTO au-dessus de la demande, en % (D580) : le confort du
+    /// Régulateur brûle un peu plus qu'un réglage à la main au plus juste.
+    #[serde(default)]
+    pub auto_reserve_pct: f64,
     #[serde(rename = "generation")]
     pub generations: Vec<Generation>,
     #[serde(rename = "combustible")]
@@ -177,6 +189,11 @@ impl FichierCentrale {
     /// Nombre de lignes au niveau `n` : 1 + n/5.
     pub fn lignes(&self, niveau: u32) -> usize {
         (1 + niveau / self.lignes_tous_les) as usize
+    }
+
+    /// Emplacements de chaque étage d'une ligne au niveau `n` : 1 + n/3 (D578).
+    pub fn emplacements_etage(&self, niveau: u32) -> usize {
+        (1 + niveau / self.etage_tous_les) as usize
     }
 
     /// Nombre d'emplacements d'outils au niveau `n` : 1 + n/10.
@@ -226,6 +243,8 @@ pub struct FichierProduction {
     pub fonderie: ReglesFonderie,
     pub faconneuse: ReglesFaconneuse,
     pub recycleur: ReglesRecycleur,
+    pub chantier: ReglesChantier,
+    pub fusionneur: ReglesFusionneur,
 }
 
 /// Le Spatioport : places des vaisseaux actifs et nombre de flottes (D536, D537).
@@ -467,6 +486,10 @@ pub struct RecetteFaconneuse {
     pub sortie: String,
     pub quantite: f64,
     pub entrees: Vec<Ingredient>,
+    /// Le module qu'il faut avoir posé dans le bâtiment (Chantier : la presse, D572).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub module: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -490,6 +513,40 @@ pub struct ReglesRecycleur {
     /// Ce qu'il récupère de chaque kg broyé ; le reste part en poussière.
     #[serde(rename = "sortie")]
     pub sorties: Vec<PartSortie>,
+    /// Ce qu'on peut lui donner à broyer (D572).
+    pub broyables: Vec<String>,
+    /// Le module qui le laisse se servir lui-même dans l'Entrepôt (D572).
+    pub module_auto: String,
+}
+
+/// Le Chantier (D572) : des emplacements de modules ; avec la presse, il fabrique des pièces.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesChantier {
+    pub places_base: u32,
+    pub places_tous_les: u32,
+    pub base_par_h: f64,
+    pub par_niveau: f64,
+    #[serde(rename = "recette")]
+    pub recettes: Vec<RecetteFaconneuse>,
+}
+
+impl ReglesChantier {
+    /// Emplacements de modules au niveau  : 1 + n/5.
+    pub fn places(&self, niveau: u32) -> usize {
+        (self.places_base + niveau / self.places_tous_les.max(1)) as usize
+    }
+}
+
+/// Le Fusionneur (D572) : « nombre » objets identiques de génération n → 1 de génération n + « saut ».
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesFusionneur {
+    pub nombre: u32,
+    pub saut: u8,
+    pub generation_max: u8,
 }
 
 /// Débit d'une machine au niveau `n` : base × (1 + par_niveau × (n−1)).
@@ -536,8 +593,60 @@ pub struct FichierMetropole {
     #[serde(rename = "ville")]
     pub villes: Vec<Ville>,
     pub repair: ReglesRepair,
+    pub cours: ReglesCours,
+    pub exotique: ReglesExotique,
+    /// Les trois Métropoles de chaque planète, Teide en premier (D585).
+    #[serde(rename = "planete")]
+    pub planetes: Vec<PlaneteMarche>,
     #[serde(rename = "article")]
     pub articles: Vec<Article>,
+}
+
+/// Le cours des minerais exotiques (D283, recalé par D287) : bas chez soi, cher ailleurs tant que
+/// la Métropole n'en a pas trop en stock.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesExotique {
+    /// Rachat sur sa propre planète (TX/kg), quand le Sellr n'a pas déjà un prix.
+    pub chez_soi_tx: f64,
+    /// Rachat sur une autre planète, stock vide (TX/kg).
+    pub ailleurs_tx: f64,
+    /// Le stock (kg) qui divise le prix d'ailleurs par deux.
+    pub stock_moitie_kg: f64,
+    /// Jamais moins (TX/kg).
+    pub plancher_tx: f64,
+    /// Ce que coûte son propre exotique dans une Métropole de sa planète, pour une flotte venue
+    /// d'ailleurs en escale (D601).
+    pub achat_chez_soi_tx: f64,
+}
+
+/// Une planète du secteur côté commerce (D585) : son minerai exotique et ses trois Métropoles.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct PlaneteMarche {
+    pub id: String,
+    /// Son minerai exotique (D282).
+    pub exotique: String,
+    /// Ses Métropoles, dans l'ordre de sa carte (numéro 1, 2, 3).
+    pub villes: Vec<String>,
+}
+
+/// Le cours du jour (D582) : le prix des combustibles et des matières premières bouge dans chaque
+/// Métropole. Pas de hasard caché : une courbe fixée par la ville, l'objet et l'heure, la même pour
+/// tous les joueurs, qui glisse d'un cap à l'autre.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesCours {
+    /// Écart maximal au prix de base, en %, vers le haut comme vers le bas.
+    pub amplitude_pct: f64,
+    /// Le cours change de cap toutes les `periode_s` secondes.
+    #[ts(type = "number")]
+    pub periode_s: i64,
+    /// Les catégories d'objets dont le cours bouge ; les autres gardent leur prix.
+    pub categories: Vec<String>,
 }
 
 /// Une Métropole de Teide : sa compagnie d'achat de minerai, son trajet, le prix de la course (D539).
@@ -571,6 +680,9 @@ pub struct ReglesMetropole {
     /// Prix de la livraison des combustibles à la base ; gratuit si une flotte vient les chercher.
     #[ts(type = "number")]
     pub livraison_tx: i64,
+    /// Taxe de l'Imperium sur les combustibles achetés aux enseignes, en % (D582).
+    #[ts(type = "number")]
+    pub taxe_combustible_pct: i64,
     #[ts(type = "number")]
     pub decote_qualite_pct: i64,
     #[ts(type = "number")]
@@ -664,6 +776,25 @@ pub struct FichierCarte {
     /// Les gisements à prospecter (D555).
     #[serde(default, rename = "gisement")]
     pub gisements: Vec<Gisement>,
+    /// Les emplacements du lancement (D291, D292), dans l'ordre où les colons s'y installent.
+    #[serde(default, rename = "emplacement")]
+    pub emplacements: Vec<Emplacement>,
+}
+
+/// Un emplacement de base du lancement (D291, D292), tiré de `cartes-jeu/<planète>/`.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct Emplacement {
+    /// Numéro du lieu dans `lieux.json`.
+    pub lieu: u32,
+    /// Rang d'installation : le serveur donne le premier libre.
+    pub ordre: u32,
+    pub point: Point,
+    /// La Métropole de rattachement (1 à 3).
+    pub metropole: u8,
+    /// Le code de la roche rare du coin.
+    pub roche: String,
 }
 
 /// Un gisement (D555) : une roche à ciel ouvert. Une flotte arrêtée dessus le prospecte ; le Centre
@@ -718,6 +849,64 @@ pub struct FichierFlottes {
     pub equipements: Vec<FicheEquipement>,
     #[serde(rename = "apport")]
     pub apports: Vec<Apport>,
+    pub saut: ReglesSaut,
+}
+
+/// Le saut vers une autre planète (BIBLE §3.3, D55, D598).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesSaut {
+    /// Le temps de charger le moteur de saut, sur place, avant de partir.
+    #[ts(type = "number")]
+    pub charge_s: i64,
+    /// Carburant brûlé par vaisseau et par heure de saut, pris dans la soute au départ.
+    pub carburant_kg_h: f64,
+    /// Le vol de la zone des étrangers à la Métropole, à l'arrivée (D288, D599).
+    #[ts(type = "number")]
+    pub approche_s: i64,
+    /// Risque d'interception par les bots (D599) : base, par tonne d'exotique, plafond, en %.
+    pub interception_base_pct: f64,
+    pub interception_par_tonne_pct: f64,
+    pub interception_max_pct: f64,
+    /// La puissance de feu qui divise le risque par deux.
+    pub puissance_moitie: f64,
+    /// Au retour, la chance (%) que les Superviseurs repèrent l'exotique d'ailleurs (D601).
+    pub detection_pct: f64,
+    /// Combien de temps la flotte reste à l'Avis de Recherche.
+    #[ts(type = "number")]
+    pub avis_recherche_s: i64,
+    #[serde(rename = "destination")]
+    pub destinations: Vec<DestinationSaut>,
+}
+
+/// Une planète à portée de saut : la durée suit son orbite.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct DestinationSaut {
+    pub planete: String,
+    pub min_h: f64,
+    pub max_h: f64,
+    pub periode_h: f64,
+    pub phase: f64,
+}
+
+impl ReglesSaut {
+    /// La destination d'une planète, si elle est à portée.
+    pub fn destination(&self, planete: &str) -> Option<&DestinationSaut> {
+        self.destinations.iter().find(|p| p.planete == planete)
+    }
+}
+
+impl DestinationSaut {
+    /// Durée du saut (secondes) pour un départ à cet instant : courte quand les planètes sont
+    /// proches, longue quand elles s'éloignent, sans hasard.
+    pub fn duree_s(&self, instant: i64) -> i64 {
+        let tour = instant as f64 / 3600.0 / self.periode_h + self.phase;
+        let ecart = (1.0 - libm::cos(2.0 * std::f64::consts::PI * tour)) / 2.0;
+        ((self.min_h + (self.max_h - self.min_h) * ecart) * 3600.0).round() as i64
+    }
 }
 
 impl FichierFlottes {
@@ -805,6 +994,25 @@ pub struct Apport {
     pub puissance: f64,
 }
 
+/// Un nombre entre -1 et 1, toujours le même pour une ville, un objet et une période (D582).
+fn bruit_cours(ville: &str, objet: &str, periode: u64) -> f64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    let octets = ville
+        .bytes()
+        .chain(*b"/")
+        .chain(objet.bytes())
+        .chain(*b"/")
+        .chain(periode.to_le_bytes());
+    for octet in octets {
+        h ^= u64::from(octet);
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    h ^= h >> 33;
+    h = h.wrapping_mul(0xff51_afd7_ed55_8ccd);
+    h ^= h >> 33;
+    (h >> 11) as f64 / (1_u64 << 53) as f64 * 2.0 - 1.0
+}
+
 /// Tous les chiffres du jeu. C'est aussi le « catalogue » envoyé à l'interface.
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
@@ -819,6 +1027,44 @@ pub struct Donnees {
     pub missions: FichierMissions,
     pub flottes: FichierFlottes,
     pub roches: FichierRoches,
+    pub ligues: FichierLigues,
+}
+
+/// Les ligues (D24, D584, `donnees/ligues.toml`).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FichierLigues {
+    /// On ne change de ligue qu'une fois tous ces jours.
+    pub changement_jours: u32,
+    #[serde(rename = "ligue")]
+    pub ligues: Vec<FicheLigue>,
+}
+
+/// Ce qu'une ligue apporte aujourd'hui (les avantages déjà applicables).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FicheLigue {
+    pub id: crate::types::Ligue,
+    /// Course des ventes et livraison des achats en moins, en %.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub frais_port_pct: i64,
+    /// Débit des machines de fabrication en plus, en %.
+    #[serde(default)]
+    pub debit_pct: f64,
+    /// Offert à l'adhésion, une fois par compte.
+    #[serde(default)]
+    pub cadeaux: Vec<Cadeau>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct Cadeau {
+    pub objet: String,
+    pub quantite: f64,
 }
 
 /// Les roches brutes (D549, `donnees/roches.toml`).
@@ -900,6 +1146,87 @@ impl Donnees {
             .and_then(|a| a.vente)
     }
 
+    /// Le cours du jour d'un objet dans une Métropole (D582) : un facteur autour de 1, arrondi au
+    /// millième pour que le prix ne frémisse pas à chaque seconde. 1 si son cours ne bouge pas.
+    pub fn cours(&self, ville: &str, objet: &str, maintenant: i64) -> f64 {
+        let c = &self.metropole.cours;
+        let bouge = self
+            .objet(objet)
+            .is_some_and(|f| c.categories.contains(&f.categorie));
+        if !bouge || c.periode_s <= 0 || c.amplitude_pct <= 0.0 {
+            return 1.0;
+        }
+        let t = maintenant.max(0) as f64 / c.periode_s as f64;
+        let periode = t.floor();
+        let f = t - periode;
+        let a = bruit_cours(ville, objet, periode as u64);
+        let b = bruit_cours(ville, objet, periode as u64 + 1);
+        // Un glissement doux d'un cap au suivant.
+        let x = a + (b - a) * f * f * (3.0 - 2.0 * f);
+        ((1.0 + c.amplitude_pct / 100.0 * x) * 1000.0).round() / 1000.0
+    }
+
+    pub fn ligue(&self, ligue: crate::types::Ligue) -> Option<&FicheLigue> {
+        self.ligues.ligues.iter().find(|l| l.id == ligue)
+    }
+
+    pub fn emplacement(&self, lieu: u32) -> Option<&Emplacement> {
+        self.carte.emplacements.iter().find(|e| e.lieu == lieu)
+    }
+
+    /// Le premier emplacement du lancement qui n'est pas déjà pris (D292), dans l'ordre d'arrivée.
+    pub fn premier_emplacement_libre(&self, pris: &[u32]) -> Option<u32> {
+        let mut libres: Vec<&Emplacement> = self
+            .carte
+            .emplacements
+            .iter()
+            .filter(|e| !pris.contains(&e.lieu))
+            .collect();
+        libres.sort_by_key(|e| e.ordre);
+        libres.first().map(|e| e.lieu)
+    }
+
+    /// La planète d'une Métropole, de n'importe où dans le secteur (D585).
+    pub fn planete_de_ville(&self, ville: &str) -> Option<&PlaneteMarche> {
+        self.metropole
+            .planetes
+            .iter()
+            .find(|p| p.villes.iter().any(|v| v == ville))
+    }
+
+    /// Ce que le Sellr de cette Métropole donne d'un minerai exotique (D283, D287), avec `stock_kg`
+    /// déjà en stock chez lui. Aucun : ce n'est pas un exotique, ou la ville est inconnue.
+    pub fn rachat_exotique(&self, ville: &str, exotique: &str, stock_kg: f64) -> Option<f64> {
+        let ici = self.planete_de_ville(ville)?;
+        let origine = self
+            .metropole
+            .planetes
+            .iter()
+            .find(|p| p.exotique == exotique)?;
+        let r = &self.metropole.exotique;
+        if origine.id == ici.id {
+            return Some(self.rachat(exotique, "sellr").unwrap_or(r.chez_soi_tx));
+        }
+        let prix = r.ailleurs_tx * r.stock_moitie_kg / (r.stock_moitie_kg + stock_kg.max(0.0));
+        Some(prix.max(r.plancher_tx))
+    }
+
+    /// Ce que l'acheteur d'une Métropole donne de l'exotique d'une autre planète (D287), stock vide
+    /// (PROVISOIRE : pas de stock partagé). Aucun : ce n'est pas un acheteur, ou l'exotique est
+    /// celui de sa planète (son prix est alors un article, D283).
+    pub fn rachat_etranger(&self, compagnie: &str, objet: &str) -> Option<f64> {
+        let ville = self
+            .metropole
+            .villes
+            .iter()
+            .find(|v| v.acheteur == compagnie)?;
+        let ici = self.planete_de_ville(&ville.id)?;
+        if ici.exotique == objet {
+            return None;
+        }
+        self.rachat_exotique(&ville.id, objet, 0.0)
+    }
+
     pub fn ville(&self, id: &str) -> Option<&Ville> {
         self.metropole.villes.iter().find(|v| v.id == id)
     }
@@ -940,6 +1267,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         missions: toml::from_str(MISSIONS_TOML)?,
         flottes: toml::from_str(FLOTTES_TOML)?,
         roches: toml::from_str(ROCHES_TOML)?,
+        ligues: toml::from_str(LIGUES_TOML)?,
     })
 }
 

@@ -4,6 +4,7 @@ import type { FichierCarte } from "./FichierCarte";
 import type { FichierCentrale } from "./FichierCentrale";
 import type { FichierDepart } from "./FichierDepart";
 import type { FichierFlottes } from "./FichierFlottes";
+import type { FichierLigues } from "./FichierLigues";
 import type { FichierMetropole } from "./FichierMetropole";
 import type { FichierMissions } from "./FichierMissions";
 import type { FichierObjets } from "./FichierObjets";
@@ -13,4 +14,4 @@ import type { FichierRoches } from "./FichierRoches";
 /**
  * Tous les chiffres du jeu. C'est aussi le « catalogue » envoyé à l'interface.
  */
-export type Donnees = { batiments: FichierBatiments, centrale: FichierCentrale, production: FichierProduction, objets: FichierObjets, metropole: FichierMetropole, depart: FichierDepart, carte: FichierCarte, missions: FichierMissions, flottes: FichierFlottes, roches: FichierRoches, };
+export type Donnees = { batiments: FichierBatiments, centrale: FichierCentrale, production: FichierProduction, objets: FichierObjets, metropole: FichierMetropole, depart: FichierDepart, carte: FichierCarte, missions: FichierMissions, flottes: FichierFlottes, roches: FichierRoches, ligues: FichierLigues, };

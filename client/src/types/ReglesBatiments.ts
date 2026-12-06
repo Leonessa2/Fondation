@@ -3,4 +3,8 @@
 /**
  * Règles communes à tous les bâtiments (BIBLE §5.4.1, D130).
  */
-export type ReglesBatiments = { niveau_max: number, croissance_cout: number, recharge_base_s: number, croissance_recharge: number, part_retrogradation: number, part_recharge_retrogradation: number, conso_par_niveau: number, part_conso_niveau_0: number, cpu_tranche_niveaux: number, surcharge_tranche: number, surcharge_malus_pct: number, surcharge_blocage: number, poids_commandement: number, poids_defense: number, poids_surcharge: number, croissance_stockage: number, chantier_reduction_par_niveau: number, chantier_reduction_max: number, etat_min_ameliorations_pct: number, };
+export type ReglesBatiments = { niveau_max: number, croissance_cout: number, recharge_base_s: number, croissance_recharge: number, part_retrogradation: number, part_recharge_retrogradation: number, conso_par_niveau: number, part_conso_niveau_0: number, cpu_tranche_niveaux: number, surcharge_tranche: number, surcharge_malus_pct: number, surcharge_blocage: number, poids_commandement: number, poids_defense: number, poids_surcharge: number, croissance_stockage: number, chantier_reduction_par_niveau: number, chantier_reduction_max: number, 
+/**
+ * Remise sur le coût en TX des améliorations, par niveau du Chantier, et son plafond (D572).
+ */
+chantier_remise_tx_par_niveau: number, chantier_remise_tx_max: number, etat_min_ameliorations_pct: number, };

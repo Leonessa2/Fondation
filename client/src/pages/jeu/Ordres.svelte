@@ -39,7 +39,7 @@
         etape: TUTO.LIVRER,
       });
     }
-    if (Object.keys(flotte.soute).length > 0 && estA(flotte, jeu.catalogue!.carte.base)) {
+    if (Object.keys(flotte.soute).length > 0 && estA(flotte, vue.base)) {
       liste.push({
         action: { type: 'decharger', flotte: numero },
         libelle: t.decharger,

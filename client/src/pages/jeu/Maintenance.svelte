@@ -1,19 +1,21 @@
 <script lang="ts">
-  // L'équipe de maintenance du Commandement (D531) : des robots d'entretien pris dans l'Entrepôt
+  // L'équipe de maintenance du Chantier (D531, D572) : des robots pris dans l'Entrepôt
   // qui, une fois l'ordre donné, réparent peu à peu les dégâts généraux de la base.
-  import { agir, enStock, jeu, lot } from '../../lib/base.svelte';
+  // D575 : l'équipe se clique ; c'est la fiche (panneau d'interaction) qui renvoie ses robots à l'Entrepôt.
+  import { agir, enStock, jeu } from '../../lib/base.svelte';
   import { duree, nombre, remplir } from '../../lib/format';
+  import { photoObjet } from '../../lib/images';
+  import { basculer, estSelection } from '../../lib/interface.svelte';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
-  import Lot from './Lot.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.tutoriel.maintenance;
   const etape = $derived(vue.etat.tutoriel);
   const equipe = $derived(vue.etat.commandement.maintenance.length);
-  const dispo = $derived(Math.floor(enStock('robx_0') + 1e-9));
+  const dispo = $derived([0, 1, 2, 3, 4, 5].reduce((n, g) => n + Math.floor(enStock(`robx_${g}`) + 1e-9), 0));
   const degats = $derived(vue.etat.degats_pct);
   const enCours = $derived(vue.etat.commandement.reparation);
   const vitesse = $derived(equipe * jeu.catalogue!.production.commandement.maintenance_pct_h);
@@ -22,7 +24,21 @@
 
 <section class="maintenance">
   <h3>{t.titre}</h3>
-  <p class="note">{equipe === 0 ? t.vide : remplir(t.robots, { n: equipe })}</p>
+  {#if equipe === 0}
+    <p class="note">{t.vide}</p>
+  {:else}
+    {@const choisie = estSelection({ genre: 'maintenance' })}
+    <button
+      class="equipe"
+      class:choisie
+      class:clignote={etape === TUTO.REPRENDRE_ROBOTS && pret() && !choisie}
+      aria-pressed={choisie}
+      onclick={() => basculer({ genre: 'maintenance' })}
+    >
+      <img src={photoObjet('robx_0')} alt="" />
+      <span>{remplir(t.robots, { n: equipe })}</span>
+    </button>
+  {/if}
 
   {#if dispo > 0 && degats > 0}<p class="note">{t.aide}</p>{/if}
 
@@ -42,16 +58,6 @@
         {t.reparer}
       </button>
     {/if}
-    {#if etape >= TUTO.LIBRE || etape === TUTO.REPRENDRE_ROBOTS}
-      <Lot
-        max={equipe}
-        depart={etape === TUTO.REPRENDRE_ROBOTS ? undefined : 1}
-        clignote={etape === TUTO.REPRENDRE_ROBOTS && pret()}
-        classe="ghost"
-        libelle={t.retirer}
-        onvalide={(n) => void agir(lot(Array(n).fill({ type: 'retirer_maintenance' })))}
-      />
-    {/if}
   {/if}
 </section>
 
@@ -65,6 +71,29 @@
     padding: 12px;
     background: rgba(4, 10, 22, 0.6);
     border: 1px solid rgba(120, 190, 255, 0.14);
+  }
+  .equipe {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 12px 4px 4px;
+    border: 1px solid rgba(67, 209, 255, 0.45);
+    background: rgba(67, 209, 255, 0.06);
+    color: #e8f3ff;
+    font: 500 14px var(--corps);
+    cursor: pointer;
+  }
+  .equipe:hover {
+    border-color: rgba(67, 209, 255, 0.8);
+  }
+  .equipe.choisie {
+    border-color: #43d1ff;
+    box-shadow: 0 0 16px rgba(67, 209, 255, 0.4);
+  }
+  .equipe img {
+    width: 44px;
+    height: 44px;
+    object-fit: cover;
   }
   h3 {
     font-size: 12px;

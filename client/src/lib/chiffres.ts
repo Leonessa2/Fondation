@@ -1,0 +1,154 @@
+// Les deux chiffres d'un bâtiment, en haut à droite de sa page (maquette v4, D577) : ce qu'il fait,
+// puis ce qu'il consomme (ou, pour la Centrale, la base et le combustible ; pour le Quai et la Tour
+// de drones, sans chiffre de travail, ce que donnera le niveau suivant).
+import { nomObjet } from './base.svelte';
+import { type Portrait } from './batiments';
+import { duree, nombre, remplir } from './format';
+import textes from '../textes/fr.json';
+import type { Donnees } from '../types/Donnees';
+import type { VueBase } from '../types/VueBase';
+
+export type Chiffre = { libelle: string; valeur: string; unite: string; sous: string; ton?: 'vert' | 'orange' | 'rouge' };
+
+const t = textes.jeu.page_batiment.chiffres;
+
+/** Un nombre de MW ou de kg/h, avec une décimale seulement quand elle compte. */
+function court(n: number): string {
+  return nombre(n, Math.abs(n) < 10 && Math.abs(n % 1) >= 0.05 ? 1 : 0);
+}
+
+function tonnes(kg: number): string {
+  return nombre(kg / 1000, 1);
+}
+
+export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chiffre[] {
+  const b = vue.bilan;
+  const id = p.id;
+  const fiche = p.fiche;
+  const energie: Chiffre = {
+    libelle: t.energie,
+    valeur: court(b.consommation_mw[id] ?? fiche.consommation_mw),
+    unite: 'MW',
+    sous: t.consommee,
+  };
+
+  if (id === 'centrale') {
+    const net = b.centrale.net_mw;
+    const marge = net - b.demande_mw;
+    const centrale = vue.etat.centrale;
+    const brule = centrale.priorites.find((c) => (centrale.stock[c] ?? 0) > 1e-9) ?? null;
+    return [
+      {
+        libelle: t.base,
+        valeur: `${court(b.demande_mw)} / ${court(net)}`,
+        unite: 'MW',
+        sous: remplir(marge >= 0 ? t.marge : t.manque, { mw: court(Math.abs(marge)) }),
+        ton: marge < 0 ? 'rouge' : marge < net * 0.1 ? 'orange' : 'vert',
+      },
+      {
+        libelle: brule === null ? t.combustible : nomObjet(brule),
+        valeur: b.autonomie_h === undefined ? '—' : duree(b.autonomie_h * 3600),
+        unite: '',
+        sous: b.autonomie_h === undefined ? t.rien_ne_brule : t.autonomie,
+        ton: b.autonomie_h !== undefined && b.autonomie_h < 2 ? 'orange' : undefined,
+      },
+    ];
+  }
+
+  if (id === 'commandement') {
+    return [
+      {
+        libelle: t.cpu_base,
+        valeur: `${b.cpu_utilise} / ${b.cpu_total}`,
+        unite: '',
+        sous: remplir(t.utilise, { n: nombre(b.cpu_total > 0 ? (b.cpu_utilise / b.cpu_total) * 100 : 0) }),
+        ton: b.cpu_utilise > b.cpu_total ? 'rouge' : undefined,
+      },
+      energie,
+    ];
+  }
+
+  if (id === 'entrepot') {
+    const part = b.entrepot_capacite_kg > 0 ? (b.entrepot_kg / b.entrepot_capacite_kg) * 100 : 0;
+    const reste = b.entrepot_capacite_kg - b.entrepot_kg;
+    const signe = b.entrepot_kg_h >= 0 ? '+' : '−';
+    return [
+      {
+        libelle: t.rempli,
+        valeur: `${tonnes(b.entrepot_kg)} / ${tonnes(b.entrepot_capacite_kg)}`,
+        unite: 't',
+        sous: `${nombre(part)} % · ${signe}${court(Math.abs(b.entrepot_kg_h))} kg/h`,
+        ton: part >= 100 ? 'rouge' : part >= 90 ? 'orange' : undefined,
+      },
+      b.entrepot_kg_h > 0.01 && reste > 0
+        ? { libelle: t.plein_dans, valeur: duree((reste / b.entrepot_kg_h) * 3600), unite: '', sous: t.au_rythme }
+        : { libelle: t.plein_dans, valeur: '—', unite: '', sous: t.rien_n_entre },
+    ];
+  }
+
+  const machine = b.machines[id];
+  if (id === 'foreuse' && machine) {
+    const robots = vue.etat.foreuse.robots.length;
+    return [
+      {
+        libelle: t.production,
+        valeur: `+${court(machine.debit_h)}`,
+        unite: 'kg/h',
+        sous: remplir(robots === 1 ? t.robot_1 : t.robots_n, { n: robots }),
+      },
+      { libelle: t.places_libres, valeur: String(Math.max(0, vue.places.robots - robots)), unite: `/ ${vue.places.robots}`, sous: '' },
+    ];
+  }
+  if (machine) {
+    return [
+      {
+        libelle: t.capacite,
+        valeur: court(machine.capacite_h),
+        unite: id === 'faconneuse' ? textes.jeu.reglage.unite_pieces : 'kg/h',
+        sous: remplir(t.utilisation, {
+          n: nombre(machine.capacite_h > 0 ? (machine.debit_h / machine.capacite_h) * 100 : 0),
+        }),
+      },
+      energie,
+    ];
+  }
+
+  if (id === 'chantier') {
+    const r = catalogue.batiments.regles;
+    const n = Math.min(r.chantier_reduction_max, fiche.niveau * r.chantier_reduction_par_niveau) * 100;
+    return [{ libelle: t.ameliorations, valeur: nombre(n), unite: '%', sous: t.plus_rapides }, energie];
+  }
+  if (id === 'fusionneur') {
+    const f = catalogue.production.fusionneur;
+    return [
+      {
+        libelle: t.regle,
+        valeur: `${f.nombre} → 1`,
+        unite: '',
+        sous: remplir(f.saut === 1 ? t.generation_1 : t.generations_n, { n: f.saut }),
+      },
+      energie,
+    ];
+  }
+  if (id === 'spatioport') {
+    return [{ libelle: t.flottes, valeur: String(vue.places.flottes), unite: '', sous: t.possibles }, energie];
+  }
+  if (id === 'perimetre') {
+    return [
+      { libelle: t.tourelles, valeur: `${vue.etat.tourelles.length} / ${vue.places.tourelles}`, unite: '', sous: t.posees },
+      energie,
+    ];
+  }
+
+  // Le Quai et la Tour de drones : leur consommation, puis ce que donnera le niveau suivant.
+  if (fiche.consommation_suivante_mw === undefined) return [energie];
+  return [
+    energie,
+    {
+      libelle: remplir(t.au_niveau, { n: fiche.niveau + 1 }),
+      valeur: court(fiche.consommation_suivante_mw),
+      unite: 'MW',
+      sous: remplir(t.cpu, { avant: fiche.cpu, apres: fiche.cpu_suivant }),
+    },
+  ];
+}

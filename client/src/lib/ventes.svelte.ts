@@ -1,0 +1,254 @@
+// Ventes en lot (D571) et paniers par enseigne (D574) : ce que le joueur a coché ou mis au panier,
+// et les comptes qui vont avec. Le moteur refait les mêmes calculs au moment de l'action
+// (crates/moteur/src/actions.rs : `vendre`, `commander_panier`).
+
+import { enStock, fiche } from './base.svelte';
+import { TUTO } from './visio.svelte';
+import type { Article } from '../types/Article';
+import type { Donnees } from '../types/Donnees';
+import type { Materiau } from '../types/Materiau';
+import type { Ville } from '../types/Ville';
+import type { VueBase } from '../types/VueBase';
+
+// --- Cours du jour et taxe sur les combustibles (D582) --------------------------------------------
+
+/** Le cours du jour d'un objet dans une Métropole : un facteur sur le prix de base (1 s'il ne bouge pas). */
+export function cours(vue: VueBase, ville: string, objet: string): number {
+  return vue.cours.find((c) => c.ville === ville && c.objet === objet)?.facteur ?? 1;
+}
+
+/** La tendance du cours sur la dernière heure, en % (positive : le prix monte) ; null s'il ne bouge pas. */
+export function tendance(vue: VueBase, ville: string, objet: string): number | null {
+  const c = vue.cours.find((x) => x.ville === ville && x.objet === objet);
+  return c === undefined || c.avant <= 0 ? null : (c.facteur / c.avant - 1) * 100;
+}
+
+/** Le prix d'un article d'enseigne aujourd'hui dans cette Métropole (TX par kg ou par unité). */
+export function achatDuJour(vue: VueBase, article: Article, ville: string): number {
+  return (article.achat ?? 0) * cours(vue, ville, article.objet);
+}
+
+/** La taxe de l'Imperium sur des combustibles achetés aux enseignes ; aucune pendant la prise en main. */
+export function taxeCombustible(vue: VueBase, catalogue: Donnees, montant: number): number {
+  if (vue.etat.tutoriel < TUTO.LIBRE) return 0;
+  return Math.floor((montant * catalogue.metropole.regles.taxe_combustible_pct) / 100);
+}
+
+/** Une course ou une livraison, moins les frais de port de la ligue du joueur (Trader, D584). */
+export function fraisPort(vue: VueBase, catalogue: Donnees, tx: number): number {
+  const pct = catalogue.ligues.ligue.find((l) => l.id === vue.etat.ligue)?.frais_port_pct ?? 0;
+  return Math.trunc((tx * (100 - pct)) / 100);
+}
+
+/** Ce que coûte un achat d'un coup (sans livraison) : le prix du jour, plus la taxe si c'est un combustible. */
+export function coutAchat(vue: VueBase, catalogue: Donnees, article: Article, ville: string, quantite: number): number {
+  const montant = prixAchat(quantite, achatDuJour(vue, article, ville));
+  return montant + (fiche(article.objet)?.categorie === 'combustible' ? taxeCombustible(vue, catalogue, montant) : 0);
+}
+
+// --- Lot de vente (D571) ------------------------------------------------------------------------
+
+/** Le lot en préparation : la compagnie qui rachète et les objets cochés (tout leur stock). */
+export const lot = $state<{ compagnie: string | null; objets: string[]; ouvert: boolean }>({
+  compagnie: null,
+  objets: [],
+  ouvert: false,
+});
+
+/** Ce qu'une compagnie donne d'un objet (TX par kg ou par unité), si elle le rachète. */
+export function rachat(catalogue: Donnees, objet: string, compagnie: string): number | undefined {
+  const article = catalogue.metropole.article.find((a) => a.objet === objet && a.compagnie === compagnie)?.vente;
+  return article ?? rachatEtranger(catalogue, objet, compagnie);
+}
+
+/** L'exotique d'une autre planète chez l'acheteur d'une Métropole : le prix d'ailleurs, stock vide (D287, D601). */
+function rachatEtranger(catalogue: Donnees, objet: string, compagnie: string): number | undefined {
+  const m = catalogue.metropole;
+  const ville = m.ville.find((v) => v.acheteur === compagnie);
+  const ici = ville ? m.planete.find((p) => p.villes.includes(ville.id)) : undefined;
+  if (!ici || ici.exotique === objet || !m.planete.some((p) => p.exotique === objet)) return undefined;
+  return Math.max(m.exotique.plancher_tx, m.exotique.ailleurs_tx);
+}
+
+/** La quantité vendue d'un objet coché : tout son stock, en unités entières (kg entiers pour le vrac). */
+export function quantiteVendue(objet: string): number {
+  return Math.floor(enStock(objet) + 1e-9);
+}
+
+/** Coche ou décoche un objet pour un lot chez cette compagnie (un lot ne va qu'à une compagnie). */
+export function cocher(compagnie: string, objet: string): void {
+  if (lot.compagnie !== compagnie) {
+    lot.compagnie = compagnie;
+    lot.objets = [];
+  }
+  lot.objets = lot.objets.includes(objet) ? lot.objets.filter((o) => o !== objet) : [...lot.objets, objet];
+  if (lot.objets.length === 0) lot.ouvert = false;
+}
+
+/** Remplace la sélection d'un coup (« Tout cocher »). */
+export function cocherTout(compagnie: string, objets: string[]): void {
+  lot.compagnie = compagnie;
+  lot.objets = objets;
+  if (objets.length === 0) lot.ouvert = false;
+}
+
+export function viderLot(): void {
+  lot.compagnie = null;
+  lot.objets = [];
+  lot.ouvert = false;
+}
+
+/** Les objets cochés pour cette compagnie (aucun si le lot en prépare une autre). */
+export function coches(compagnie: string): string[] {
+  return lot.compagnie === compagnie ? lot.objets : [];
+}
+
+/** Ce qu'une compagnie donne d'un objet aujourd'hui : au cours de sa Métropole (D582). */
+export function rachatDuJour(vue: VueBase, catalogue: Donnees, objet: string, compagnie: string): number | undefined {
+  const prix = rachat(catalogue, objet, compagnie);
+  return prix === undefined ? undefined : prix * cours(vue, villeDe(catalogue, compagnie).id, objet);
+}
+
+/** La Métropole d'une compagnie (celle dont elle est l'acheteur), sinon la plus proche. */
+export function villeDe(catalogue: Donnees, compagnie: string): Ville {
+  return catalogue.metropole.ville.find((v) => v.acheteur === compagnie) ?? catalogue.metropole.ville[0];
+}
+
+export type CompteLot = {
+  articles: Materiau[];
+  brut: number;
+  taxe: number;
+  course: number;
+  net: number;
+  /** Trajet du cargo, en secondes. */
+  delai: number;
+  contrat: boolean;
+};
+
+/** Le compte d'un lot, comme le moteur le fera : un seul arrondi, la taxe sur le total, une course. */
+export function compteLot(vue: VueBase, catalogue: Donnees, compagnie: string, objets: string[]): CompteLot {
+  const articles = objets
+    .map((objet) => ({ objet, quantite: quantiteVendue(objet) }))
+    .filter((a) => a.quantite >= 1);
+  const valeur = articles.reduce((s, a) => s + a.quantite * (rachatDuJour(vue, catalogue, a.objet, compagnie) ?? 0), 0);
+  const brut = Math.floor(valeur + 1e-9);
+  const taxe = Math.floor((brut * catalogue.metropole.regles.taxe_pct) / 100);
+  const ville = villeDe(catalogue, compagnie);
+  const contrat = (vue.etat.contrats?.[compagnie] ?? 0) > vue.maintenant;
+  const course = contrat || articles.length === 0 ? 0 : Math.min(fraisPort(vue, catalogue, ville.course_tx), brut - taxe);
+  return { articles, brut, taxe, course, net: brut - taxe - course, delai: ville.delai_s, contrat };
+}
+
+/** Valeur d'un objet au cours du jour chez cette compagnie, pour tout le stock (arrondie). */
+export function valeur(
+  vue: VueBase,
+  catalogue: Donnees,
+  objet: string,
+  compagnie: string,
+  quantite: number,
+): number | undefined {
+  const prix = rachatDuJour(vue, catalogue, objet, compagnie);
+  return prix === undefined ? undefined : Math.round(quantite * prix);
+}
+
+// --- Paniers par enseigne (D574) ----------------------------------------------------------------
+
+/** Les paniers ouverts : enseigne → objet → quantité. Gardés sur cet appareil (PROVISOIRE, D580). */
+export const paniers = $state<Record<string, Record<string, number>>>({});
+let cleCompte = '';
+
+function cle(): string {
+  return `fondation.paniers.${cleCompte}`;
+}
+
+/** Relit les paniers du compte ouvert (au chargement de la base). */
+export function lirePaniers(compte: string): void {
+  cleCompte = compte;
+  for (const id of Object.keys(paniers)) delete paniers[id];
+  try {
+    const lus = JSON.parse(localStorage.getItem(cle()) ?? '{}') as Record<string, Record<string, number>>;
+    for (const [enseigne, contenu] of Object.entries(lus)) {
+      const propre = Object.fromEntries(
+        Object.entries(contenu).filter(([, q]) => typeof q === 'number' && Number.isFinite(q) && q > 0),
+      );
+      if (Object.keys(propre).length > 0) paniers[enseigne] = propre;
+    }
+  } catch {
+    // Paniers illisibles : on repart à vide.
+  }
+}
+
+function garder(): void {
+  try {
+    localStorage.setItem(cle(), JSON.stringify(paniers));
+  } catch {
+    // Stockage refusé : les paniers valent pour la session.
+  }
+}
+
+/** Pas d'ajout au panier : 100 kg pour le vrac, une unité sinon. */
+export function pasPanier(objet: string): number {
+  return fiche(objet)?.vrac ? 100 : 1;
+}
+
+export function dansPanier(enseigne: string, objet: string): number {
+  return paniers[enseigne]?.[objet] ?? 0;
+}
+
+/** Règle la quantité d'un article (0 : le retire du panier). */
+export function reglerPanier(enseigne: string, objet: string, quantite: number): void {
+  const contenu = { ...(paniers[enseigne] ?? {}) };
+  if (quantite > 0) contenu[objet] = Math.floor(quantite);
+  else delete contenu[objet];
+  if (Object.keys(contenu).length > 0) paniers[enseigne] = contenu;
+  else delete paniers[enseigne];
+  garder();
+}
+
+export function ajouterPanier(enseigne: string, objet: string): void {
+  reglerPanier(enseigne, objet, dansPanier(enseigne, objet) + pasPanier(objet));
+}
+
+export function viderPanier(enseigne: string): void {
+  delete paniers[enseigne];
+  garder();
+}
+
+/** Les articles d'un panier, dans l'ordre du catalogue de l'enseigne. */
+export function articlesPanier(catalogue: Donnees, enseigne: string): Materiau[] {
+  const contenu = paniers[enseigne] ?? {};
+  return catalogue.metropole.article
+    .filter((a) => a.compagnie === enseigne && a.achat != null && (contenu[a.objet] ?? 0) > 0)
+    .map((a) => ({ objet: a.objet, quantite: contenu[a.objet] }));
+}
+
+/** Prix d'un achat, arrondi au TX du dessus (comme le moteur). */
+export function prixAchat(quantite: number, prix: number): number {
+  return Math.max(1, Math.ceil(quantite * prix - 1e-9));
+}
+
+export type ComptePanier = {
+  lignes: { objet: string; quantite: number; prix: number }[];
+  taxe: number;
+  livraison: number;
+  total: number;
+};
+
+/** Le compte d'un panier, comme le moteur : chaque ligne au cours du jour de la ville, arrondie ; s'il y
+ * a des combustibles, la taxe sur leur montant et une livraison pour tout le panier (D544, D582). */
+export function comptePanier(vue: VueBase, catalogue: Donnees, enseigne: string, ville: string): ComptePanier {
+  const lignes = articlesPanier(catalogue, enseigne).map((a) => {
+    const article = catalogue.metropole.article.find((x) => x.objet === a.objet && x.compagnie === enseigne);
+    return { ...a, prix: article === undefined ? 0 : prixAchat(a.quantite, achatDuJour(vue, article, ville)) };
+  });
+  const combustibles = lignes.filter((l) => fiche(l.objet)?.categorie === 'combustible').reduce((s, l) => s + l.prix, 0);
+  const taxe = combustibles > 0 ? taxeCombustible(vue, catalogue, combustibles) : 0;
+  const livraison = combustibles > 0 ? fraisPort(vue, catalogue, catalogue.metropole.regles.livraison_tx) : 0;
+  return { lignes, taxe, livraison, total: lignes.reduce((s, l) => s + l.prix, 0) + taxe + livraison };
+}
+
+/** Les enseignes qui ont un panier en cours. */
+export function enseignesAvecPanier(): string[] {
+  return Object.keys(paniers).filter((id) => Object.keys(paniers[id]).length > 0);
+}
+

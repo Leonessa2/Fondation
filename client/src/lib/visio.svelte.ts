@@ -204,10 +204,11 @@ export function batimentVise(etape: number): IdBatiment | null {
     case TUTO.REGLER_CHARGE:
       return 'centrale';
     case TUTO.REBRANCHER_COMMANDEMENT:
+      return 'commandement';
     case TUTO.AFFECTER_MAINTENANCE:
     case TUTO.REPARER_BASE:
     case TUTO.REPRENDRE_ROBOTS:
-      return 'commandement';
+      return 'chantier';
     case TUTO.ACTIVER_QUAI:
     case TUTO.CHARGER_PIECES:
       return 'quai';

@@ -19,7 +19,7 @@ l'interface (maquette principale : canevas « Fondation — Maquette interface �
 5. **D306** : Entrepôt compté **au poids** (t / kg), surcharge au poids (D305).
 6. **D317 + D321** : à l'arrivée, tous les bâtiments sont posés au **niveau 0** ; la Centrale a son stock plein de charbon (1 t).
 7. **D320 à D323** : la page de la **Centrale** suit le modèle publié sur le canevas des bancs (planches « La Centrale en jeu » PC et mobile) :
-   Énergie de la base, Salle des machines (lignes pompe → chaudière → turbine), emplacements d'outils, Combustible (cases + priorités ▲▼),
+   Énergie de la base, Salle des machines (lignes en étages pompes → chaudières → turbines, D578, D587), emplacements d'outils, Combustible (cases + priorités ▲▼),
    Puissance (MANUEL à valider + verrou 5 min ; AUTO avec l'outil Régulateur), écran de bord à droite, Entrepôt en bas.
    Sources réutilisables : maquettes/centrale-en-jeu/source/ (centrale.css, body.html, logic.js).
 

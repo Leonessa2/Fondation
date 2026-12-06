@@ -73,6 +73,8 @@ export const CATEGORIES: Record<string, Dessin> = {
   ressource: { trace: 'M4 15l4-8 7-2 5 6-3 8-9 1z M8 7l3 6 9-2', couleur: '#c9a0ff' },
   roche: { trace: 'M3 17l3-7 5-3 4 2 5-1 1 6-3 4-9 1z M6 10l5 3 4-4 M11 13l1 6', couleur: '#c8915a' },
   piece: { trace: 'M4 6h16v4H4z M6 10v8h12v-8 M10 14h4', couleur: '#b6c3d2' },
+  /** Les modules de bâtiment (D572) : une carte qu'on enfiche. */
+  module: { trace: 'M5 3h14v18H5z M8 7h8 M8 11h8 M9 21v-3 M12 21v-3 M15 21v-3', couleur: '#43d1ff' },
   combustible: { trace: 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 0 3 2 4 3 4 0-3-1-6 0-9z', couleur: '#ffb547' },
   equipement: { trace: 'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M12 2v4 M12 18v4 M2 12h4 M18 12h4', couleur: '#4aa8ff' },
   robot: { trace: 'M7 8h10v9H7z M12 4v4 M9 12h.01 M15 12h.01 M5 12H3 M21 12h-2 M9 17v3 M15 17v3', couleur: '#e0803a' },
@@ -134,4 +136,5 @@ export const SIGNES = {
   moins: 'M5 12h14',
   coeur: 'M12 20C7 16.5 3 13 3 8.8A4.8 4.8 0 0112 6.5a4.8 4.8 0 019 2.3C21 13 17 16.5 12 20z',
   hexagone: 'M12 2l9 5v10l-9 5-9-5V7z',
+  info: 'M12 3a9 9 0 100 18 9 9 0 000-18z M12 11v5 M12 8h.01',
 };

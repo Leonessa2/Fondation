@@ -9,6 +9,7 @@ import type { EtatRecette } from "./EtatRecette";
 import type { EtatRecycleur } from "./EtatRecycleur";
 import type { Flotte } from "./Flotte";
 import type { IdBatiment } from "./IdBatiment";
+import type { Ligue } from "./Ligue";
 import type { Vaisseau } from "./Vaisseau";
 
 export type EtatBase = { version: number, 
@@ -20,6 +21,15 @@ calcule_le: number, tx: number, batiments: { [key in IdBatiment]?: EtatBatiment 
  * Le Recycleur (D552) : automatique ou non.
  */
 recycleur: EtatRecycleur, fonderie: EtatRecette, faconneuse: EtatRecette, 
+/**
+ * Ce que fabrique le Chantier avec sa presse (D572).
+ */
+chantier: EtatRecette, 
+/**
+ * Les modules posés dans les bâtiments (D572) : la presse au Chantier, le bras chargeur au
+ * Recycleur…
+ */
+modules: { [key in IdBatiment]?: Array<string> }, 
 /**
  * L'Entrepôt : quantité de chaque objet (kg si vrac, sinon unités).
  */
@@ -57,6 +67,23 @@ contrats: Record<string, number>,
  * La Métropole favorite : celle qui s'ouvre d'un clic (D539).
  */
 metropole: string, 
+/**
+ * L'emplacement de la base sur la carte (D292) : un lieu de `carte.emplacements`, donné par le
+ * serveur à la création. 0 : l'emplacement d'essai commun (`carte.base`, Q-K15).
+ */
+emplacement: number, 
+/**
+ * La ligue du joueur (D584) ; aucune au départ (D171).
+ */
+ligue?: Ligue, 
+/**
+ * Depuis quand (secondes) : on ne change qu'une fois tous les 7 jours.
+ */
+ligue_depuis: number, 
+/**
+ * Les ligues dont le joueur a déjà reçu les cadeaux d'adhésion (une fois par compte).
+ */
+cadeaux_ligue: Array<Ligue>, 
 /**
  * La mission marquée sur la carte (D541).
  */

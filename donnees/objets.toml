@@ -326,6 +326,20 @@ categorie = "ressource"
 vrac = true
 poids_kg = 1.0
 
+# Les minerais d'Aliare et de Celean (BIBLE §3.1, D282) : achetés en escale et rapportés en
+# contrebande (D601). PROVISOIRE : leurs noms.
+[[objet]]
+id = "aliarium"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "celeanium"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
 # Le minerai déjà chargé dans la Raffinerie : il n'est plus disponible pour autre chose (D544).
 [[objet]]
 id = "minerai_charge"
@@ -403,6 +417,55 @@ id = "buggy"
 categorie = "vaisseau"
 vrac = false
 poids_kg = 1200.0
+
+# Coques des autres classes (D573). PROVISOIRE (Q-NEF1) : poids.
+[[objet]]
+id = "maraudeur"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 1800.0
+
+[[objet]]
+id = "chasseur"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 900.0
+
+[[objet]]
+id = "bombardier"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 2500.0
+
+[[objet]]
+id = "furtif"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 1100.0
+
+[[objet]]
+id = "porte_vaisseaux"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 6000.0
+
+[[objet]]
+id = "cargo"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 3000.0
+
+[[objet]]
+id = "ravitailleur"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 2600.0
+
+[[objet]]
+id = "logistique"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 2200.0
 
 # Les roches brutes (D549, donnees/roches.toml) : extraites, non transformées.
 
@@ -581,3 +644,19 @@ id = "diamants"
 categorie = "ressource"
 vrac = true
 poids_kg = 1.0
+
+# Les modules de bâtiment (D572) : ils se posent dans un emplacement d'un bâtiment et lui ouvrent
+# une fonction. PROVISOIRE : poids et prix.
+# La presse : posée au Chantier, elle lui permet de fabriquer des pièces de la Centrale.
+[[objet]]
+id = "presse"
+categorie = "module"
+vrac = false
+poids_kg = 250.0
+
+# Le bras chargeur : posé au Recycleur, il le laisse se servir lui-même dans l'Entrepôt.
+[[objet]]
+id = "bras_chargeur"
+categorie = "module"
+vrac = false
+poids_kg = 120.0

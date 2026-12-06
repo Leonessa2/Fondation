@@ -5,12 +5,13 @@
   import { estA, flottesFormees, nomFlotte, soute, souteMax } from '../../lib/flottes';
   import { nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
-  import { dessinObjet } from '../../lib/icones';
+  import { BATIMENTS, dessinObjet } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
   import { ui } from '../../lib/interface.svelte';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import Panneau from './circuit/Panneau.svelte';
   import Lot from './Lot.svelte';
 
   let { vue }: { vue: VueBase } = $props();
@@ -19,7 +20,7 @@
   const tf = textes.jeu.flotte;
   const etape = $derived(vue.etat.tutoriel);
   const debut = $derived(etape < TUTO.LIBRE);
-  const flottes = $derived(flottesFormees(vue).filter((f) => estA(f.flotte, jeu.catalogue!.carte.base)));
+  const flottes = $derived(flottesFormees(vue).filter((f) => estA(f.flotte, vue.base)));
   const choisie = $derived(flottes.find((f) => f.numero === ui.flotte) ?? flottes[0] ?? null);
   const place = $derived(choisie ? souteMax(choisie.flotte) - soute(choisie.flotte) : 0);
 
@@ -50,10 +51,12 @@
   </span>
 {/snippet}
 
-<section class="chargement">
-  <h3>{t.titre}</h3>
+<Panneau titre={t.titre} badge={String(flottes.length)}>
   {#if choisie === null}
-    <p class="note">{t.aucune}</p>
+    <div class="aucune">
+      <Icone trace={BATIMENTS.quai.trace} couleur="#8fb0d3" taille={34} />
+      <b>{t.aucune}</b>
+    </div>
   {:else}
     {#if flottes.length > 1}
       <div class="flottes">
@@ -123,21 +126,23 @@
       </div>
     </div>
   {/if}
-</section>
+</Panneau>
 
 <style>
-  .chargement {
+  .aucune {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 12px;
-    background: rgba(4, 10, 22, 0.6);
-    border: 1px solid rgba(120, 190, 255, 0.14);
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 200px;
+    border: 1px dashed rgba(120, 190, 255, 0.25);
+    background: rgba(4, 10, 22, 0.4);
+    text-align: center;
   }
-  h3 {
-    font-size: 12px;
-    letter-spacing: 3px;
-    color: #8fb0d3;
+  .aucune b {
+    font: 600 20px var(--corps);
+    color: #e8f3ff;
   }
   .flottes {
     display: flex;

@@ -1,0 +1,437 @@
+<script lang="ts">
+  // Fonderie, Façonneuse, Chantier (D572) : on choisit le plan, puis le nombre voulu. La machine
+  // prend ses matières dans son stockage (chargé depuis la barre rapide de l'Entrepôt) et y range ce
+  // qu'elle fabrique, jusqu'au nombre commandé. Dessin de la maquette v4 (D589) : un circuit de
+  // gauche à droite, ce qui est chargé → le plan → son stockage ; sur un écran étroit, l'un sous
+  // l'autre.
+  import { agir, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { dansBatiment, LIGUE_WORKER, resteCommande } from '../../lib/batiments';
+  import { nombre, poids, remplir } from '../../lib/format';
+  import Icone from '../../lib/Icone.svelte';
+  import { dessinObjet, SIGNES } from '../../lib/icones';
+  import { photoObjet } from '../../lib/images';
+  import textes from '../../textes/fr.json';
+  import type { IdBatiment } from '../../types/IdBatiment';
+  import type { VueBase } from '../../types/VueBase';
+  import BoiteStockage from './circuit/BoiteStockage.svelte';
+  import ColonneTete from './circuit/ColonneTete.svelte';
+  import FlecheFlux from './circuit/FlecheFlux.svelte';
+
+  let { vue, batiment }: { vue: VueBase; batiment: 'fonderie' | 'faconneuse' | 'chantier' } = $props();
+
+  const t = textes.jeu.atelier;
+  const freins: Record<string, string> = textes.jeu.freins;
+  const catalogue = jeu.catalogue!;
+  const p = catalogue.production;
+
+  type Plan = { id: string; sortie: string; parUnite: number; entrees: { objet: string; quantite: number }[]; module?: string };
+  /** Les plans du bâtiment, tous au même format : ce qu'il faut pour une unité fabriquée. */
+  const plans = $derived.by((): Plan[] => {
+    if (batiment === 'fonderie') {
+      return p.fonderie.recette.map((r) => ({
+        id: r.id,
+        sortie: r.sortie,
+        parUnite: 1,
+        entrees: [{ objet: r.entree, quantite: p.fonderie.minerai_par_lingot }],
+      }));
+    }
+    const liste = batiment === 'faconneuse' ? p.faconneuse.recette : p.chantier.recette;
+    return liste.map((r) => ({ id: r.id, sortie: r.sortie, parUnite: r.quantite, entrees: r.entrees, module: r.module }));
+  });
+  const machine = $derived(vue.etat[batiment] ?? { recette: null });
+  const choisi = $derived(plans.find((x) => x.id === machine.recette) ?? null);
+  let vise = $state<string | null>(null);
+  const plan = $derived(plans.find((x) => x.id === (vise ?? machine.recette)) ?? plans[0] ?? null);
+  const modules = $derived(vue.etat.modules?.[batiment as IdBatiment] ?? []);
+  const ouvert = (x: Plan) => !x.module || modules.includes(x.module);
+
+  /** Ce qu’on peut charger ici : les matières de ses plans, chacune une fois. */
+  const matieres = $derived([...new Set(plans.flatMap((x) => x.entrees.map((e) => e.objet)))]);
+
+  /** Combien on peut en faire avec ce qui est chargé. */
+  function possible(x: Plan): number {
+    const parEntree = x.entrees.map((e) => dansBatiment(vue, batiment, e.objet) / e.quantite);
+    return Math.floor(Math.min(...parEntree) * x.parUnite + 1e-9);
+  }
+  let voulu = $state(10);
+  const reste = $derived(resteCommande(vue, batiment));
+  /** Une commande en cours (une commande finie se lit dans la ligne d'état, sous les onglets). */
+  const enCours = $derived(choisi !== null && (!machine.quantite || reste > 1e-9));
+  const frein = $derived(vue.bilan.machines[batiment]?.frein ?? null);
+  const stockage = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage ?? null);
+  const fl = $derived((t.flux as Record<string, string[]>)[batiment]);
+
+  function lancer() {
+    if (!plan) return;
+    const n = Math.max(1, Math.min(1_000_000, Math.floor(voulu)));
+    void agir(
+      { type: 'choisir_recette', batiment, recette: plan.id, quantite: n },
+      remplir(t.lance, { n, nom: nomObjet(plan.sortie) }),
+    );
+    vise = null;
+  }
+  function arreter() {
+    void agir({ type: 'choisir_recette', batiment }, t.arrete);
+  }
+  const pas = (d: number) => (voulu = Math.max(1, Math.min(1_000_000, Math.floor(voulu || 0) + d)));
+</script>
+
+{#snippet image(id: string, taille: number)}
+  {@const dessin = dessinObjet(id, catalogue.objets.objet.find((o) => o.id === id)?.categorie ?? 'ressource')}
+  <span class="img" style:width="{taille}px" style:height="{taille}px">
+    {#if photoObjet(id)}<img src={photoObjet(id)} alt="" />{:else}<Icone trace={dessin.trace} couleur={dessin.couleur} taille={Math.round(taille * 0.6)} />{/if}
+  </span>
+{/snippet}
+
+<section class="atelier">
+  <header>
+    <h3>{t.plans}</h3>
+    {#if LIGUE_WORKER.includes(batiment)}<span class="ligue">{t.ligue_worker}</span>{/if}
+  </header>
+
+  {#if enCours && choisi}
+    <div class="en-cours">
+      <p>
+        <b>{nomObjet(choisi.sortie)}</b>
+        · {machine.quantite ? remplir(t.reste, { n: nombre(Math.ceil(reste - 1e-9)), total: machine.quantite }) : t.sans_fin}
+      </p>
+      {#if machine.quantite}
+        <span class="fil"><span style:width="{Math.min(100, (1 - reste / machine.quantite) * 100)}%"></span></span>
+      {/if}
+      {#if frein}<p class="wa">{freins[frein] ?? frein}</p>{/if}
+      <button class="btn sm ghost" disabled={jeu.occupe} onclick={arreter}>{t.arreter}</button>
+    </div>
+  {/if}
+
+  <div class="cadre">
+    <div class="circuit">
+      <ColonneTete titre={t.charge_titre} col={1} />
+      <div class="cellule" style:--col={1}>
+        {#each matieres as objet (objet)}
+          <div class="mini">
+            {@render image(objet, 44)}
+            <span class="txt"><b>{nomObjet(objet)}</b><small>{t.charge}</small></span>
+            <span class="q">{quantiteCourte(objet, dansBatiment(vue, batiment, objet))}</span>
+          </div>
+        {/each}
+      </div>
+      <FlecheFlux texte={fl[0]} col={2} />
+
+      <ColonneTete titre={t.plan} col={3} />
+      <div class="cellule" style:--col={3}>
+        <div class="plans" role="radiogroup" aria-label={t.plans}>
+          {#each plans as x (x.id)}
+            <button
+              class="plan"
+              role="radio"
+              aria-checked={plan?.id === x.id}
+              class:en-marche={choisi?.id === x.id && enCours}
+              disabled={!ouvert(x)}
+              onclick={() => (vise = x.id)}
+            >
+              <span class="entrees" class:serre={x.entrees.length > 1}>
+                {#each x.entrees as e (e.objet)}
+                  <span class="ligne">
+                    {@render image(e.objet, x.entrees.length > 1 ? 30 : 40)}
+                    <span class="txt">
+                      <b>{nomObjet(e.objet)}</b>
+                      <small>
+                        <em>{quantiteCourte(e.objet, e.quantite)}</em> · {t.charge}
+                        <em>{quantiteCourte(e.objet, dansBatiment(vue, batiment, e.objet))}</em>
+                      </small>
+                    </span>
+                  </span>
+                {/each}
+              </span>
+              <span class="vers"><Icone trace={SIGNES.fleche} taille={18} /></span>
+              <span class="ligne">
+                {@render image(x.sortie, 44)}
+                <span class="txt">
+                  <b>{nomObjet(x.sortie)}</b>
+                  <small><em>×{nombre(x.parUnite)}</em></small>
+                  {#if !ouvert(x)}<small class="verrou">{remplir(t.module_requis, { nom: nomObjet(x.module ?? '') })}</small>{/if}
+                </span>
+              </span>
+            </button>
+          {/each}
+        </div>
+
+        {#if plan && ouvert(plan)}
+          <div class="commande">
+            <span class="nb">
+              <span class="lab">{t.nombre}</span>
+              <span class="pas">
+                <button aria-label={t.moins} onclick={() => pas(-1)}>−</button>
+                <input type="number" min="1" max="1000000" step="1" bind:value={voulu} aria-label={t.nombre} />
+                <button aria-label={t.plus} onclick={() => pas(1)}>+</button>
+              </span>
+            </span>
+            <button class="btn plein" disabled={jeu.occupe || !(voulu >= 1)} onclick={lancer}>
+              {remplir(t.lancer, { n: Math.max(1, Math.floor(voulu || 1)), nom: nomObjet(plan.sortie) })}
+            </button>
+            <p class="note" class:wa={possible(plan) === 0}>{remplir(t.possible, { n: possible(plan) })}</p>
+          </div>
+        {/if}
+      </div>
+      <FlecheFlux texte={fl[1]} col={4} />
+
+      <ColonneTete titre={t.son_stockage} valeur={stockage ? poids(stockage.poids_kg) : ''} couleur="#b48cff" col={5} />
+      <BoiteStockage {vue} {batiment} col={5} />
+    </div>
+
+    <p class="aide">
+      <Icone trace={SIGNES.info} taille={14} />
+      {t.plans_aide}
+    </p>
+  </div>
+</section>
+
+<style>
+  .atelier {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    container-type: inline-size;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+  h3 {
+    font: 700 14px var(--titre);
+    letter-spacing: 0.16em;
+    color: #e8f3ff;
+    text-transform: uppercase;
+  }
+  .ligue {
+    padding: 3px 9px;
+    border: 1px solid rgba(255, 181, 71, 0.55);
+    color: #ffcf7a;
+    font: 600 11px var(--titre);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .en-cours {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    border-left: 2px solid #43d1ff;
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .en-cours b {
+    color: #e8f3ff;
+  }
+  .wa {
+    color: #ffcf7a;
+  }
+  .fil {
+    align-self: stretch;
+    height: 4px;
+    background: rgba(120, 190, 255, 0.12);
+  }
+  .fil span {
+    display: block;
+    height: 100%;
+    background: #43d1ff;
+  }
+  .cadre {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .circuit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .cellule {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .circuit > :global(.fl) {
+    display: none;
+  }
+  .mini {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 12px 6px 6px;
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    background: rgba(4, 10, 22, 0.9);
+  }
+  .img {
+    display: grid;
+    flex: none;
+    place-items: center;
+    overflow: hidden;
+    background: rgba(120, 190, 255, 0.08);
+  }
+  .img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .txt {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+  }
+  .txt b {
+    font: 600 14px var(--corps);
+    color: #e8f3ff;
+  }
+  .txt small {
+    font-size: 12px;
+    color: #6f88ad;
+  }
+  .txt em {
+    font: normal 12px var(--mono);
+    color: #c9dbef;
+  }
+  .q {
+    font: 17px var(--mono);
+    color: #e8f3ff;
+    white-space: nowrap;
+  }
+  .plans {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .plan {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 28px minmax(0, 0.8fr);
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid rgba(120, 190, 255, 0.2);
+    background: rgba(4, 10, 22, 0.7);
+    color: #e8f3ff;
+    cursor: pointer;
+    text-align: left;
+  }
+  .plan[aria-checked='true'] {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.08);
+  }
+  .plan.en-marche {
+    box-shadow: inset 2px 0 0 #5fe0a0;
+  }
+  .plan:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  .entrees {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .entrees.serre {
+    gap: 3px;
+  }
+  .ligne {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .vers {
+    color: #6f88ad;
+  }
+  .verrou {
+    color: #ffcf7a !important;
+  }
+  .commande {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 4px;
+  }
+  .nb {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .lab {
+    font: 600 12px var(--titre);
+    letter-spacing: 0.12em;
+    color: #8fb0d3;
+    text-transform: uppercase;
+  }
+  .pas {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid rgba(120, 190, 255, 0.22);
+  }
+  .pas button {
+    width: 34px;
+    height: 34px;
+    border: 0;
+    background: none;
+    color: #8fb0d3;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .pas input {
+    width: 64px;
+    height: 34px;
+    border: 0;
+    background: transparent;
+    color: #e8f3ff;
+    font: 16px var(--mono);
+    text-align: center;
+    appearance: textfield;
+  }
+  .pas input::-webkit-inner-spin-button {
+    appearance: none;
+  }
+  .commande .btn.plein {
+    width: 100%;
+  }
+  .commande .note {
+    margin: 0;
+    font-size: 13px;
+  }
+  .aide {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(120, 190, 255, 0.12);
+    font-size: 14px;
+    color: #c9dbef;
+  }
+  @container (min-width: 900px) {
+    .circuit {
+      grid-template-columns: minmax(200px, 250px) 88px minmax(0, 1fr) 88px minmax(220px, 260px);
+      grid-template-rows: auto auto;
+      column-gap: 0;
+      row-gap: 14px;
+    }
+    .circuit > :global(.ct) {
+      grid-row: 1;
+      grid-column: var(--col);
+    }
+    .circuit > :global(.cellule),
+    .circuit > :global(.boite),
+    .circuit > :global(.fl) {
+      grid-row: 2;
+      grid-column: var(--col);
+    }
+    .circuit > :global(.fl) {
+      display: flex;
+    }
+  }
+</style>

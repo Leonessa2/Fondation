@@ -3,6 +3,17 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+/// Les quatre ligues (BIBLE §10, D24).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum Ligue {
+    Raider,
+    Trader,
+    Worker,
+    Support,
+}
+
 /// Les 14 bâtiments communs d'une base (BIBLE §5.4.2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, TS)]
 #[ts(export)]
@@ -26,6 +37,26 @@ pub enum IdBatiment {
 }
 
 impl IdBatiment {
+    /// Le nom court du bâtiment, celui des adresses et des fichiers : « raffinerie », « tour_drones ».
+    pub fn cle(self) -> &'static str {
+        match self {
+            IdBatiment::Commandement => "commandement",
+            IdBatiment::Centrale => "centrale",
+            IdBatiment::TourDrones => "tour_drones",
+            IdBatiment::Entrepot => "entrepot",
+            IdBatiment::Quai => "quai",
+            IdBatiment::Spatioport => "spatioport",
+            IdBatiment::Foreuse => "foreuse",
+            IdBatiment::Raffinerie => "raffinerie",
+            IdBatiment::Fonderie => "fonderie",
+            IdBatiment::Faconneuse => "faconneuse",
+            IdBatiment::Chantier => "chantier",
+            IdBatiment::Fusionneur => "fusionneur",
+            IdBatiment::Recycleur => "recycleur",
+            IdBatiment::Perimetre => "perimetre",
+        }
+    }
+
     pub const TOUS: [IdBatiment; 14] = [
         IdBatiment::Commandement,
         IdBatiment::Centrale,

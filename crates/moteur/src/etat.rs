@@ -9,9 +9,10 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::actions::Materiau;
 use crate::donnees::{donnees, Donnees, Point};
 use crate::flottes::{Flotte, Vaisseau};
-use crate::types::{Combustible, IdBatiment, Mode, Outil};
+use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
 pub const VERSION_ETAT: u32 = 7;
@@ -110,6 +111,13 @@ pub struct EtatBase {
     pub recycleur: EtatRecycleur,
     pub fonderie: EtatRecette,
     pub faconneuse: EtatRecette,
+    /// Ce que fabrique le Chantier avec sa presse (D572).
+    #[serde(default)]
+    pub chantier: EtatRecette,
+    /// Les modules posés dans les bâtiments (D572) : la presse au Chantier, le bras chargeur au
+    /// Recycleur…
+    #[serde(default)]
+    pub modules: BTreeMap<IdBatiment, Vec<String>>,
     /// L'Entrepôt : quantité de chaque objet (kg si vrac, sinon unités).
     pub entrepot: BTreeMap<String, f64>,
     /// Le hangar du Spatioport : les vaisseaux actifs, un par emplacement (D536, D537).
@@ -138,6 +146,21 @@ pub struct EtatBase {
     /// La Métropole favorite : celle qui s'ouvre d'un clic (D539).
     #[serde(default = "ville_proche")]
     pub metropole: String,
+    /// L'emplacement de la base sur la carte (D292) : un lieu de `carte.emplacements`, donné par le
+    /// serveur à la création. 0 : l'emplacement d'essai commun (`carte.base`, Q-K15).
+    #[serde(default)]
+    pub emplacement: u32,
+    /// La ligue du joueur (D584) ; aucune au départ (D171).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub ligue: Option<Ligue>,
+    /// Depuis quand (secondes) : on ne change qu'une fois tous les 7 jours.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub ligue_depuis: i64,
+    /// Les ligues dont le joueur a déjà reçu les cadeaux d'adhésion (une fois par compte).
+    #[serde(default)]
+    pub cadeaux_ligue: Vec<Ligue>,
     /// La mission marquée sur la carte (D541).
     #[serde(default)]
     pub mission: Option<String>,
@@ -181,6 +204,24 @@ pub struct Commande {
     /// Vrai pour un achat (D553) : à l'arrivée, la marchandise est rangée à la base.
     #[serde(default)]
     pub achat: bool,
+    /// Tous les articles du cargo quand il en porte plusieurs : un lot de vente (D571) ou un
+    /// panier (D574). Vide pour un seul article ; `objet` et `quantite` disent alors le premier.
+    #[serde(default)]
+    pub lignes: Vec<Materiau>,
+}
+
+impl Commande {
+    /// Les articles que porte le cargo, un ou plusieurs.
+    pub fn articles(&self) -> Vec<(&str, f64)> {
+        if self.lignes.is_empty() {
+            vec![(self.objet.as_str(), self.quantite)]
+        } else {
+            self.lignes
+                .iter()
+                .map(|l| (l.objet.as_str(), l.quantite))
+                .collect()
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -194,14 +235,16 @@ pub struct EtatBatiment {
     pub fin_recharge: i64,
 }
 
-/// Une ligne de la Centrale : pompe → chaudière → turbine. Chaque case porte une génération
-/// (0 = d'origine, 1 à 5 = Gen I à V) ou reste vide.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+/// Une ligne de la Centrale en trois étages : pompes → chaudières → turbines (D578). Chaque étage a
+/// ses emplacements (voir `FichierCentrale::emplacements_etage`) ; chacun porte une génération
+/// (0 = d'origine, 1 à 5 = Gen I à V) ou reste vide. Les sauvegardes d'avant D578 (une pièce par
+/// étage, champs `pompe`, `chaudiere`, `turbine`) se lisent comme des étages d'un emplacement.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, TS)]
 #[ts(export)]
 pub struct Ligne {
-    pub pompe: Option<u8>,
-    pub chaudiere: Option<u8>,
-    pub turbine: Option<u8>,
+    pub pompes: Vec<Option<u8>>,
+    pub chaudieres: Vec<Option<u8>>,
+    pub turbines: Vec<Option<u8>>,
     /// Ordre des combustibles propre à cette ligne ; aucun = les réglages généraux (D537).
     #[serde(default)]
     pub priorites: Option<Vec<Combustible>>,
@@ -209,6 +252,90 @@ pub struct Ligne {
     #[serde(default)]
     #[ts(type = "number")]
     pub fin_installation: i64,
+}
+
+impl Ligne {
+    /// Une ligne d'une pièce par étage (la ligne de D316).
+    pub fn simple(pompe: u8, chaudiere: u8, turbine: u8) -> Ligne {
+        Ligne {
+            pompes: vec![Some(pompe)],
+            chaudieres: vec![Some(chaudiere)],
+            turbines: vec![Some(turbine)],
+            ..Ligne::default()
+        }
+    }
+
+    /// Les emplacements d'un étage, dans l'ordre (les derniers, vides, peuvent manquer).
+    pub fn etage(&self, piece: Piece) -> &[Option<u8>] {
+        match piece {
+            Piece::Pompe => &self.pompes,
+            Piece::Chaudiere => &self.chaudieres,
+            Piece::Turbine => &self.turbines,
+        }
+    }
+
+    pub fn etage_mut(&mut self, piece: Piece) -> &mut Vec<Option<u8>> {
+        match piece {
+            Piece::Pompe => &mut self.pompes,
+            Piece::Chaudiere => &mut self.chaudieres,
+            Piece::Turbine => &mut self.turbines,
+        }
+    }
+
+    /// Les générations posées sur un étage.
+    pub fn pieces(&self, piece: Piece) -> impl Iterator<Item = u8> + '_ {
+        self.etage(piece).iter().flatten().copied()
+    }
+
+    /// Aucune pièce sur aucun étage.
+    pub fn est_vide(&self) -> bool {
+        Piece::TOUTES
+            .iter()
+            .all(|&piece| self.pieces(piece).next().is_none())
+    }
+}
+
+/// Une ligne telle qu'enregistrée, d'avant ou d'après D578 (lue à part : ts-rs ne connaît pas
+/// `alias` ni `deserialize_with`).
+#[derive(Deserialize)]
+struct LigneLue {
+    #[serde(default, alias = "pompe", deserialize_with = "lire_etage")]
+    pompes: Vec<Option<u8>>,
+    #[serde(default, alias = "chaudiere", deserialize_with = "lire_etage")]
+    chaudieres: Vec<Option<u8>>,
+    #[serde(default, alias = "turbine", deserialize_with = "lire_etage")]
+    turbines: Vec<Option<u8>>,
+    #[serde(default)]
+    priorites: Option<Vec<Combustible>>,
+    #[serde(default)]
+    fin_installation: i64,
+}
+
+impl<'de> Deserialize<'de> for Ligne {
+    fn deserialize<D: serde::Deserializer<'de>>(lecteur: D) -> Result<Self, D::Error> {
+        let lue = LigneLue::deserialize(lecteur)?;
+        Ok(Ligne {
+            pompes: lue.pompes,
+            chaudieres: lue.chaudieres,
+            turbines: lue.turbines,
+            priorites: lue.priorites,
+            fin_installation: lue.fin_installation,
+        })
+    }
+}
+
+/// Un étage tel qu'enregistré : une liste d'emplacements, ou une seule case avant D578.
+fn lire_etage<'de, D: serde::Deserializer<'de>>(lecteur: D) -> Result<Vec<Option<u8>>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Etage {
+        Plusieurs(Vec<Option<u8>>),
+        Une(Option<u8>),
+    }
+    Ok(match Etage::deserialize(lecteur)? {
+        Etage::Plusieurs(emplacements) => emplacements,
+        Etage::Une(case) => vec![case],
+    })
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -252,7 +379,8 @@ pub struct EtatCommandement {
     pub personnel: Vec<u8>,
     /// Baies de calcul posées (générations 1 à 5).
     pub baies: Vec<u8>,
-    /// Équipe de maintenance : les robots qui remontent peu à peu l'état de la base (D530).
+    /// Équipe de maintenance : les robots qui remontent peu à peu l'état de la base (D530). Elle
+    /// travaille au Chantier depuis D572 ; le champ reste ici pour les bases déjà enregistrées.
     #[serde(default)]
     pub maintenance: Vec<u8>,
     /// Vrai quand l'équipe de maintenance a reçu l'ordre de réparer la base.
@@ -317,9 +445,44 @@ impl Default for EtatRecycleur {
 #[ts(export)]
 pub struct EtatRecette {
     pub recette: Option<String>,
+    /// Le nombre commandé (D572) : la machine s'arrête une fois ce nombre fabriqué. Aucun (bases
+    /// d'avant D572) : elle tourne sans fin. Ce qui reste à faire est dans les stocks, à la clé
+    /// [`cle_commande`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub quantite: Option<u32>,
+}
+
+/// La clé d'un objet rangé dans le stockage d'un bâtiment (D572), parmi les stocks de la base :
+/// « raffinerie:ferrite ». Ces stocks ne pèsent rien dans l'Entrepôt (objet inconnu du catalogue).
+pub fn cle_dans(batiment: IdBatiment, objet: &str) -> String {
+    format!("{}:{objet}", batiment.cle())
+}
+
+/// La clé de ce qui reste à fabriquer d'une commande (D572).
+pub fn cle_commande(batiment: IdBatiment) -> String {
+    format!("{}:#commande", batiment.cle())
+}
+
+/// L'objet d'une clé de stockage de bâtiment, s'il en est une de ce bâtiment (pas un compteur).
+pub fn objet_dans(batiment: IdBatiment, cle: &str) -> Option<&str> {
+    cle.strip_prefix(batiment.cle())
+        .and_then(|reste| reste.strip_prefix(':'))
+        .filter(|objet| !objet.starts_with('#'))
 }
 
 impl EtatBase {
+    /// L'avantage de la ligue du joueur (D584), s'il en a une.
+    pub fn fiche_ligue<'a>(&self, d: &'a Donnees) -> Option<&'a crate::donnees::FicheLigue> {
+        self.ligue.and_then(|l| d.ligue(l))
+    }
+
+    /// Où est la base sur la carte (D292) : son emplacement, sinon l'emplacement d'essai commun.
+    pub fn position(&self, d: &Donnees) -> Point {
+        d.emplacement(self.emplacement)
+            .map_or(d.carte.base, |e| e.point)
+    }
+
     /// La base offerte à l'arrivée (D317, D321, `donnees/depart.toml`).
     pub fn neuve(maintenant: i64) -> EtatBase {
         Self::neuve_avec(donnees(), maintenant)
@@ -340,12 +503,7 @@ impl EtatBase {
             })
             .collect();
         let mut lignes = vec![Ligne::default(); d.centrale.lignes(0)];
-        lignes[0] = Ligne {
-            pompe: Some(0),
-            chaudiere: Some(0),
-            turbine: Some(0),
-            ..Ligne::default()
-        };
+        lignes[0] = Ligne::simple(0, 0, 0);
         EtatBase {
             version: VERSION_ETAT,
             calcule_le: maintenant,
@@ -377,6 +535,8 @@ impl EtatBase {
             recycleur: EtatRecycleur::default(),
             fonderie: EtatRecette::default(),
             faconneuse: EtatRecette::default(),
+            chantier: EtatRecette::default(),
+            modules: BTreeMap::new(),
             entrepot: d.depart.entrepot.clone(),
             hangar: Vec::new(),
             flottes: Vec::new(),
@@ -386,6 +546,10 @@ impl EtatBase {
             commandes: Vec::new(),
             contrats: BTreeMap::new(),
             metropole: d.ville_proche().id.clone(),
+            emplacement: 0,
+            ligue: None,
+            ligue_depuis: 0,
+            cadeaux_ligue: Vec::new(),
             mission: None,
             missions_faites: Vec::new(),
             degats_pct: 0.0,
@@ -523,6 +687,8 @@ impl EtatBase {
             IdBatiment::Perimetre => TUTO_RELANCER_PERIMETRE,
             IdBatiment::Raffinerie => TUTO_RAFFINER,
             IdBatiment::Recycleur => TUTO_RELANCER_RECYCLEUR,
+            // L'équipe de maintenance est au Chantier (D572) : il revient avec elle.
+            IdBatiment::Chantier => TUTO_AFFECTER_MAINTENANCE,
             _ => TUTO_FINI,
         };
         self.tutoriel >= depuis
@@ -600,7 +766,9 @@ impl EtatBase {
     fn recevoir(&mut self, d: &Donnees, commande: Commande) {
         self.tx += commande.net_tx;
         if commande.achat {
-            self.ranger(d, &commande.objet, commande.quantite);
+            for (objet, quantite) in commande.articles() {
+                self.ranger(d, objet, quantite);
+            }
         } else if commande.compagnie == "repair" {
             self.reparer(commande.quantite);
         }
@@ -654,7 +822,8 @@ impl EtatBase {
         self.commandes
             .iter()
             .filter(|c| c.achat)
-            .map(|c| c.quantite * d.poids_kg(&c.objet))
+            .flat_map(|c| c.articles())
+            .map(|(objet, quantite)| quantite * d.poids_kg(objet))
             .sum()
     }
 
@@ -666,7 +835,73 @@ impl EtatBase {
     }
 
     /// Fait arriver les flottes dont le trajet est fini.
-    pub fn arriver(&mut self, maintenant: i64) {
+    pub fn arriver(&mut self, d: &Donnees, maintenant: i64) {
+        // L'approche d'un saut (D599) : les bots de la planète interceptent peut-être la flotte ;
+        // elle perd sa soute et elle est rapatriée.
+        for (rang, flotte) in self.flottes.iter_mut().enumerate() {
+            let Some(saut) = flotte.saut.as_mut() else {
+                continue;
+            };
+            if saut.retour || saut.resolu || saut.arrivee > maintenant {
+                continue;
+            }
+            saut.resolu = true;
+            if crate::flottes::tirage(saut.depart, &saut.ville, rang) >= saut.risque_pct {
+                continue;
+            }
+            let ville = saut.ville.clone();
+            let instant = saut.arrivee;
+            let duree = d
+                .planete_de_ville(&ville)
+                .and_then(|p| d.flottes.saut.destination(&p.id))
+                .map_or(0, |p| p.duree_s(instant));
+            flotte.interception = Some(crate::flottes::Interception {
+                ville: ville.clone(),
+                instant,
+                perte: std::mem::take(&mut flotte.soute),
+            });
+            flotte.mission = None;
+            flotte.saut = Some(crate::flottes::Saut {
+                ville,
+                depart: instant,
+                arrivee: instant + d.flottes.saut.charge_s + duree,
+                retour: true,
+                alerte: false,
+                risque_pct: 0.0,
+                resolu: true,
+            });
+        }
+        // Le retour d'un saut (D598) : la flotte se pose à la base. Avec de l'exotique d'ailleurs à
+        // bord, les Superviseurs la repèrent peut-être : Avis de Recherche (D601).
+        let base = self.position(d);
+        let chez_soi = d
+            .planete_de_ville(&self.metropole)
+            .map(|p| p.id.clone())
+            .unwrap_or_default();
+        for (rang, flotte) in self.flottes.iter_mut().enumerate() {
+            if let Some(arrivee) = flotte
+                .saut
+                .as_ref()
+                .filter(|s| s.retour && s.arrivee <= maintenant)
+                .map(|s| s.arrivee)
+            {
+                let kg = flotte.exotique_etranger_kg(d, &chez_soi);
+                let r = &d.flottes.saut;
+                if kg > 1e-6
+                    && !flotte.furtive()
+                    && crate::flottes::tirage(arrivee, "superviseurs", rang) < r.detection_pct
+                {
+                    flotte.recherchee = Some(crate::flottes::AvisRecherche {
+                        instant: arrivee,
+                        fin: arrivee + r.avis_recherche_s,
+                        kg,
+                    });
+                }
+                flotte.saut = None;
+                flotte.trajet = None;
+                flotte.position = base;
+            }
+        }
         for flotte in &mut self.flottes {
             let fini = matches!(&flotte.trajet,
                 Some(t) if t.barrage.is_none() && t.arrivee <= maintenant);
@@ -691,6 +926,13 @@ impl EtatBase {
             .get(&id)
             .map(|b| b.integrite)
             .unwrap_or(100.0)
+    }
+
+    /// Vrai si ce module est posé dans ce bâtiment (D572).
+    pub fn module_pose(&self, batiment: IdBatiment, module: &str) -> bool {
+        self.modules
+            .get(&batiment)
+            .is_some_and(|liste| liste.iter().any(|m| m == module))
     }
 
     /// Quantité d'un objet dans l'Entrepôt.
@@ -729,7 +971,7 @@ mod tests {
         assert_eq!(base.batiments.len(), 14);
         assert!(base.batiments.values().all(|b| b.niveau == 0));
         assert_eq!(base.centrale.lignes.len(), 1);
-        assert_eq!(base.centrale.lignes[0].chaudiere, Some(0));
+        assert_eq!(base.centrale.lignes[0].chaudieres, vec![Some(0)]);
         assert_eq!(base.centrale.stock_de(Combustible::Charbon), 1000.0);
         assert_eq!(base.calcule_le, 1_000);
     }

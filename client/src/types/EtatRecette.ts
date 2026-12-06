@@ -3,4 +3,10 @@
 /**
  * La recette choisie d'une machine (aucune = à l'arrêt).
  */
-export type EtatRecette = { recette: string | null, };
+export type EtatRecette = { recette: string | null, 
+/**
+ * Le nombre commandé (D572) : la machine s'arrête une fois ce nombre fabriqué. Aucun (bases
+ * d'avant D572) : elle tourne sans fin. Ce qui reste à faire est dans les stocks, à la clé
+ * [`cle_commande`].
+ */
+quantite?: number, };

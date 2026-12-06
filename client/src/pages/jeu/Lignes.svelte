@@ -1,25 +1,33 @@
 <script lang="ts">
   // Les lignes du Centre d'exploitation minière (D548) : chaque ligne puise dans une source (le
   // sous-sol de la planète, une mine…) et reçoit ses équipements, les robots. Les robots remplissent
-  // les lignes dans l'ordre ; un clic ouvre leur fiche dans le visiophone.
-  import { agir, fiche, jeu, nomObjet } from '../../lib/base.svelte';
-  import { apport } from '../../lib/batiments';
-  import { remplir } from '../../lib/format';
+  // les lignes dans l'ordre ; un clic ouvre leur fiche dans le visiophone. Dessin de la maquette v4
+  // (D590) : par ligne, l'entrée → les robots → la réserve de l'Entrepôt.
+  import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { cheminBatiment } from '../../lib/ecrans';
+  import { aller } from '../../lib/etat.svelte';
+  import { nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
-  import { CATEGORIES, COULEURS_GENERATION, dessinObjet, SIGNES } from '../../lib/icones';
-  import { photoObjet } from '../../lib/images';
+  import { CATEGORIES, COULEURS_GENERATION, SIGNES } from '../../lib/icones';
+  import { BANNIERES, photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
   import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import CarteMachine from './circuit/CarteMachine.svelte';
+  import Circuit from './circuit/Circuit.svelte';
+  import ColonneTete from './circuit/ColonneTete.svelte';
+  import FlecheFlux from './circuit/FlecheFlux.svelte';
+  import Panneau from './circuit/Panneau.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.mine;
-  const tc = textes.jeu.cases;
   const catalogue = jeu.catalogue!;
   const r = catalogue.production.foreuse;
   const SOUS_SOL = 'sous_sol';
+  const ROMAINS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+  const ORANGE = '#e0803a';
   /** Les sources possibles : le sous-sol (tout le monde l'a), puis les gisements de la base (D549). */
   const choixSources = $derived([SOUS_SOL, ...(vue.etat.foreuse.gisements ?? [])]);
   const nomSource = (id: string) => (id === SOUS_SOL ? t.sources.sous_sol : nomObjet(id));
@@ -31,46 +39,75 @@
   const parLigne = $derived(niveau === 0 ? r.places_niveau_0 : r.robots_par_case);
   /** Niveau du bâtiment qui ouvre la ligne suivante. */
   const prochainNiveau = $derived((nombreLignes + 1 - r.cases_base) * r.cases_tous_les);
+  const kgRobot = (g: number) => (g === 0 ? r.entretien.kg_h : (r.robx[g - 1]?.kg_h ?? 0));
+  /** Les robots en marche : les premiers, autant que le CPU en laisse. */
+  const actifs = $derived(vue.bilan.robots_actifs);
+  const nominal = $derived(vue.etat.foreuse.robots.slice(0, actifs).reduce((s, g) => s + kgRobot(g), 0));
+  const debit = $derived(vue.bilan.machines.foreuse?.debit_h ?? 0);
   const lignes = $derived(
     Array.from({ length: nombreLignes }, (_, i) => {
-      const robots = vue.etat.foreuse.robots.slice(i * parLigne, (i + 1) * parLigne);
-      const groupes = new Map<number, number>();
-      for (const g of robots) groupes.set(g, (groupes.get(g) ?? 0) + 1);
+      const debut = i * parLigne;
+      const robots = vue.etat.foreuse.robots.slice(debut, debut + parLigne);
+      const enMarche = robots.slice(0, Math.max(0, actifs - debut));
+      const kg = enMarche.reduce((s, g) => s + kgRobot(g), 0);
       return {
         i,
         source: vue.etat.foreuse.sources[i] ?? SOUS_SOL,
-        robots: robots.length,
-        groupes: [...groupes.entries()],
+        robots,
+        arretes: robots.length - enMarche.length,
+        // Le débit réel de la ligne : sa part du débit de la machine.
+        kg: nominal > 0 ? (debit * kg) / nominal : 0,
       };
     }),
   );
   /** Les robots se posent dans la première ligne qui a de la place. */
-  const premiereLibre = $derived(lignes.findIndex((l) => l.robots < parLigne));
+  const premiereLibre = $derived(lignes.findIndex((l) => l.robots.length < parLigne));
+
+  /** La réserve : ce que la mine a déjà rangé dans l'Entrepôt. */
+  const reserve = $derived.by(() => {
+    const ids = libre ? catalogue.roches.roche.map((x) => x.id) : [r.objet];
+    const liste = ids
+      .map((id) => ({ id, kg: vue.etat.entrepot[id] ?? 0 }))
+      .filter((x) => x.kg > 1e-6)
+      .sort((a, b) => b.kg - a.kg);
+    const total = liste.reduce((s, x) => s + x.kg, 0);
+    const autres = liste.slice(4);
+    return { total, premiers: liste.slice(0, 4), autres: autres.length, autresKg: autres.reduce((s, x) => s + x.kg, 0) };
+  });
+  const produit = $derived(libre ? t.roches_brutes : nomObjet(r.objet).toLowerCase());
 
   function choisir(ligne: number, source: string) {
     void agir({ type: 'choisir_source', ligne, source }, remplir(t.choisie, { n: ligne + 1, nom: nomSource(source) }));
   }
+  const court = (n: number) => nombre(n, Math.abs(n) < 10 && Math.abs(n % 1) >= 0.05 ? 1 : 0);
 </script>
 
-<section class="lignes">
-  <p class="tete">
-    <span class="titre">{t.lignes}</span>
-    <span class="compte">{nombreLignes}</span>
-    <span class="note">{t.aide}</span>
-  </p>
-
-  {#each lignes as ligne (ligne.i)}
-    {@const sortie = ligne.source !== SOUS_SOL ? ligne.source : libre ? null : r.objet}
-    {@const libres = parLigne - ligne.robots}
-    <article class="ligne">
-      <header>
-        <span class="nom-ligne">{remplir(t.ligne, { n: ligne.i + 1 })}</span>
-        <span class="compte">{remplir(t.robots, { n: ligne.robots, total: parLigne })}</span>
-      </header>
-
-      <div class="flux">
-        <div class="bloc">
-          <p class="lab">{t.entree}</p>
+{#each lignes as ligne (ligne.i)}
+  {@const libres = parLigne - ligne.robots.length}
+  {@const sortie = ligne.source !== SOUS_SOL ? nomObjet(ligne.source).toLowerCase() : libre ? t.roche : nomObjet(r.objet).toLowerCase()}
+  <Panneau
+    titre={remplir(t.ligne, { n: ligne.i + 1 })}
+    badge={ligne.kg > 1e-6 ? t.en_production : ligne.robots.length > 0 ? t.a_l_arret : t.en_attente}
+    ton={ligne.kg > 1e-6 ? 'vert' : 'orange'}
+    droite={remplir(t.resume, { n: ligne.robots.length, total: parLigne, kg: court(ligne.kg), quoi: produit })}
+    aide={ligne.i === lignes.length - 1 ? (libre ? t.aide_roches : t.aide_minerai) : ''}
+  >
+    <Circuit colonnes="minmax(200px, 230px) 88px minmax(0, 1fr) 88px minmax(220px, 260px)">
+      <ColonneTete titre={t.entree} col={1} />
+      <div class="entree" style:--col={1}>
+        <CarteMachine
+          image={ligne.source === SOUS_SOL ? BANNIERES.foreuse : photoObjet(ligne.source)}
+          titre={nomSource(ligne.source)}
+          sous={ligne.source === SOUS_SOL
+            ? choixSources.length === 1
+              ? `${t.gisement} : ${t.aucun_gisement_court}`
+              : libre
+                ? t.melange
+                : nomObjet(r.objet)
+            : t.gisement_mine}
+          hauteur={100}
+        />
+        {#if choixSources.length > 1}
           <div class="sources" role="radiogroup" aria-label={t.entree}>
             {#each choixSources as id (id)}
               <button
@@ -84,139 +121,86 @@
               </button>
             {/each}
           </div>
-          {#if choixSources.length === 1}<small class="gisements">{t.gisements} · {t.aucun_gisement}</small>{/if}
-        </div>
-        <Icone trace={SIGNES.droite} taille={16} />
-        <div class="bloc sortie">
-          <p class="lab">{t.sortie}</p>
-          {#if sortie === null}
-            <p class="objet" title={t.melange_detail}>
-              <Icone trace={dessinObjet('', 'roche').trace} taille={18} />
-              {t.melange}
-            </p>
-            <small class="gisements">{t.melange_detail}</small>
-          {:else}
-            <p class="objet">
-              {#if photoObjet(sortie)}
-                <img src={photoObjet(sortie)} alt="" />
-              {:else}
-                <Icone trace={dessinObjet(sortie, fiche(sortie)?.categorie ?? '').trace} taille={18} />
-              {/if}
-              {nomObjet(sortie)}
-            </p>
-          {/if}
-        </div>
+        {/if}
       </div>
+      <FlecheFlux texte={sortie} haut={40} col={2} />
 
-      <p class="lab">{t.equipements}</p>
-      <div class="cases">
-        {#each ligne.groupes as [generation, nombre] (generation)}
-          {@const photo = photoObjet(`robx_${generation}`)}
+      <ColonneTete
+        titre={remplir(t.robots_titre, { n: ligne.robots.length })}
+        valeur={court(ligne.kg)}
+        unite="kg/h"
+        col={3}
+      />
+      <div class="robots" style:--col={3}>
+        {#each ligne.robots as g, k (k)}
+          {@const photo = photoObjet(`robx_${g}`)}
+          {@const arret = k >= ligne.robots.length - ligne.arretes}
           <button
-            class="case"
-            class:choisie={estSelection({ genre: 'pose', sorte: 'robots', generation })}
-            onclick={() => basculer({ genre: 'pose', sorte: 'robots', generation })}
+            class="robot"
+            class:arret
+            class:choisie={estSelection({ genre: 'pose', sorte: 'robots', generation: g })}
+            onclick={() => basculer({ genre: 'pose', sorte: 'robots', generation: g })}
           >
-            <span class="picto">
-              {#if photo}
-                <img src={photo} alt="" />
-              {:else}
-                <Icone trace={CATEGORIES.robot.trace} couleur={COULEURS_GENERATION[generation]} taille={28} />
-              {/if}
+            <span class="photo">
+              {#if photo}<img src={photo} alt="" />{:else}<Icone trace={CATEGORIES.robot.trace} couleur={COULEURS_GENERATION[g]} taille={30} />{/if}
+              {#if arret || g > 0}<span class="tag">{arret ? t.arret_cpu : `Gen ${ROMAINS[g] ?? g}`}</span>{/if}
             </span>
-            <span class="corps">
-              <span class="nom">{nomObjet(`robx_${generation}`)}{#if nombre > 1}<span class="fois">×{nombre}</span>{/if}</span>
-              <span class="sub">{apport(catalogue, 'robots', generation)}</span>
-            </span>
+            <span class="nom"><b>{nomObjet(`robx_${g}`)}</b><span class="v">{nombre(kgRobot(g))}<small> kg/h</small></span></span>
           </button>
         {/each}
-        {#if libres > 0}
+        {#each Array(Math.max(0, libres)) as _, k (k)}
           {#if ligne.i === premiereLibre}
             <button
-              class="case libre"
+              class="robot libre"
               class:choisie={estSelection({ genre: 'libre', sorte: 'robots' })}
               onclick={() => basculer({ genre: 'libre', sorte: 'robots' })}
             >
-              <Icone trace={SIGNES.plus} taille={18} />
-              <span class="sub">{libres === 1 ? tc.libre_une : remplir(tc.libres, { n: libres })}</span>
+              <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
+              <span>{t.poser}</span>
             </button>
           {:else}
-            <span class="case libre attend">
-              <span class="sub">{libres === 1 ? tc.libre_une : remplir(tc.libres, { n: libres })}</span>
-            </span>
+            <span class="robot libre attend"><span>{t.poser}</span></span>
           {/if}
-        {/if}
+        {/each}
       </div>
-    </article>
-  {/each}
+      <FlecheFlux texte={produit} haut={40} col={4} />
 
-  <p class="verrou">
-    <Icone trace={SIGNES.cadenas} taille={14} />
-    {remplir(t.ligne, { n: nombreLignes + 1 })} · {remplir(t.verrou, { n: prochainNiveau })}
-  </p>
-</section>
+      <ColonneTete titre={t.reserve} couleur={ORANGE} col={5} />
+      <div class="reserve" style:--col={5}>
+        <span class="gros">{nombre(reserve.total)}</span>
+        <span class="k">{remplir(t.kg_de, { quoi: produit })}</span>
+        {#if reserve.total > 0}
+          <span class="barre" aria-hidden="true">
+            {#each reserve.premiers as x, k (x.id)}
+              <span style:flex-grow={x.kg} style:opacity={1 - k * 0.15}></span>
+            {/each}
+            {#if reserve.autresKg > 0}<span class="reste" style:flex-grow={reserve.autresKg}></span>{/if}
+          </span>
+          <ul>
+            {#each reserve.premiers as x (x.id)}
+              <li><span><i></i>{nomObjet(x.id)}</span><span class="m">{poids(x.kg)}</span></li>
+            {/each}
+            {#if reserve.autres > 0}
+              <li class="autres"><span>{remplir(t.autres, { n: reserve.autres })}</span><span class="m">{poids(reserve.autresKg)}</span></li>
+            {/if}
+          </ul>
+        {/if}
+        <button class="lien" onclick={() => aller(cheminBatiment('entrepot'))}>{t.voir_entrepot} ›</button>
+      </div>
+    </Circuit>
+  </Panneau>
+{/each}
+
+<p class="verrou">
+  <Icone trace={SIGNES.cadenas} taille={14} />
+  {remplir(t.ligne, { n: nombreLignes + 1 })} · {remplir(t.verrou, { n: prochainNiveau })}
+</p>
 
 <style>
-  .lignes {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .tete {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-  }
-  .titre {
-    font: 700 12px var(--titre);
-    letter-spacing: 3px;
-    color: #e8f3ff;
-    text-transform: uppercase;
-  }
-  .compte {
-    font: 13px var(--mono);
-    color: #9fdcff;
-  }
-  .ligne {
+  .entree {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 10px 12px 12px;
-    border: 1px solid rgba(120, 190, 255, 0.16);
-    border-left: 2px solid rgba(224, 128, 58, 0.7);
-    background: rgba(255, 255, 255, 0.02);
-  }
-  header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .nom-ligne {
-    font: 700 13px var(--titre);
-    letter-spacing: 2px;
-    color: #e8f3ff;
-    text-transform: uppercase;
-  }
-  .lab {
-    font: 700 10px var(--titre);
-    letter-spacing: 2px;
-    color: #6f88ad;
-    text-transform: uppercase;
-  }
-  .flux {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    color: #6f88ad;
-  }
-  .bloc {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
   }
   .sources {
     display: flex;
@@ -224,118 +208,173 @@
     gap: 4px;
   }
   .source {
-    min-height: 30px;
-    padding: 0 10px;
-    border: 1px solid rgba(120, 190, 255, 0.2);
-    background: transparent;
+    padding: 4px 8px;
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    background: rgba(4, 10, 22, 0.7);
     color: #c9dbef;
-    font: 12px var(--corps);
+    font-size: 12px;
     cursor: pointer;
   }
   .source[aria-checked='true'] {
     border-color: #43d1ff;
-    background: rgba(67, 209, 255, 0.12);
     color: #e8f3ff;
   }
   .source:disabled {
-    cursor: not-allowed;
-    opacity: 0.45;
+    cursor: default;
   }
-  .gisements {
-    max-width: 340px;
-    font: 11px var(--corps);
-    color: #6f88ad;
-  }
-  .objet {
-    display: flex;
-    align-items: center;
+  .robots {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
     gap: 8px;
-    min-height: 30px;
-    font: 500 13px var(--corps);
+  }
+  .robot {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    background: rgba(4, 10, 22, 0.9);
     color: #e8f3ff;
-  }
-  .objet img {
-    width: var(--vignette);
-    height: var(--vignette);
-    object-fit: cover;
-  }
-  .cases {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .case {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: calc(var(--vignette) + 10px);
-    min-width: 200px;
-    padding: 0 12px 0 4px;
-    border: 1px solid rgba(120, 190, 255, 0.16);
-    background: rgba(255, 255, 255, 0.03);
-    color: #c9dbef;
     text-align: left;
     cursor: pointer;
   }
-  .case:hover,
-  .case.choisie {
+  .robot:hover,
+  .robot.choisie {
     border-color: #43d1ff;
-    background: rgba(67, 209, 255, 0.1);
   }
-  .picto {
-    flex: none;
-    width: var(--vignette);
-    height: var(--vignette);
+  .robot.arret {
+    opacity: 0.6;
+  }
+  .photo {
+    position: relative;
     display: grid;
     place-items: center;
+    height: 58px;
     overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, rgba(67, 209, 255, 0.12), rgba(4, 10, 22, 0.95) 70%);
   }
-  .picto img {
+  .photo img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
   }
-  .corps {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
+  .tag {
+    position: absolute;
+    left: 8px;
+    bottom: 6px;
+    padding: 0 6px;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    background: rgba(2, 6, 14, 0.85);
+    font: 700 9px var(--titre);
+    letter-spacing: 0.12em;
+    color: #c9dbef;
+    text-transform: uppercase;
   }
   .nom {
-    font: 500 14px var(--corps);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .nom b {
+    font: 600 13px var(--corps);
+  }
+  .v {
+    font: 14px var(--mono);
+    white-space: nowrap;
+  }
+  .v small {
+    font-size: 11px;
+    color: #6f88ad;
+  }
+  .robot.libre {
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 92px;
+    border: 1px dashed rgba(120, 190, 255, 0.35);
+    background: rgba(4, 10, 22, 0.4);
+    color: #c9dbef;
+    font-size: 13px;
+    text-align: center;
+  }
+  .robot.libre.attend {
+    cursor: default;
+    opacity: 0.55;
+  }
+  .reserve {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 14px 12px;
+    border: 1px solid rgba(224, 128, 58, 0.45);
+    background: linear-gradient(180deg, rgba(224, 128, 58, 0.1), rgba(4, 10, 22, 0.8) 60%);
+  }
+  .gros {
+    font: 32px/0.95 var(--mono);
     color: #e8f3ff;
   }
-  .fois {
-    margin-left: 6px;
+  .k {
+    font: 600 11px var(--titre);
+    letter-spacing: 0.12em;
+    color: #e0803a;
+    text-transform: uppercase;
+  }
+  .barre {
+    display: flex;
+    gap: 3px;
+    height: 6px;
+  }
+  .barre span {
+    flex-basis: 0;
+    background: #e0803a;
+  }
+  .barre .reste {
+    background: rgba(224, 128, 58, 0.25);
+  }
+  ul {
+    display: flex;
+    flex-direction: column;
+  }
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 0;
+    border-top: 1px solid rgba(120, 190, 255, 0.08);
+    font-size: 13px;
+    color: #c9dbef;
+  }
+  li i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    background: #e0803a;
+  }
+  li.autres {
+    color: #8fb0d3;
+  }
+  .m {
     font-family: var(--mono);
-    color: #9fdcff;
+    white-space: nowrap;
   }
-  .sub {
-    font: 12px var(--mono);
-    color: #7fe8ff;
-  }
-  .case.libre {
-    min-width: 60px;
-    justify-content: center;
-    padding: 0 14px;
-    border-style: dashed;
-    border-color: rgba(120, 190, 255, 0.3);
-    background: transparent;
-    color: #8fb0d3;
-  }
-  .case.libre .sub {
-    color: #8fb0d3;
-  }
-  .case.attend {
-    cursor: default;
-    opacity: 0.6;
+  .lien {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #43d1ff;
+    font-size: 13px;
+    cursor: pointer;
   }
   .verrou {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 12px;
+    padding: 12px 24px;
     border: 1px dashed rgba(120, 190, 255, 0.2);
-    font: 12px var(--mono);
-    color: #6f88ad;
+    font-size: 14px;
+    color: #8fb0d3;
   }
 </style>

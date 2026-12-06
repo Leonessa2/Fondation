@@ -9,9 +9,12 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::donnees::{debit_au_niveau, donnees, Donnees, PartSortie, RoleBatiment, SOUS_SOL};
+use crate::donnees::{
+    debit_au_niveau, donnees, Donnees, PartSortie, RecetteFaconneuse, RoleBatiment, SOUS_SOL,
+};
 use crate::energie::{self, CalculCentrale};
-use crate::etat::{EtatBase, EPSILON};
+use crate::etat::{cle_commande, cle_dans, objet_dans, EtatBase, EtatRecette, EPSILON};
+use crate::stockage;
 use crate::types::IdBatiment;
 
 /// Pourquoi une machine ne tourne pas à plein régime.
@@ -33,6 +36,14 @@ pub enum Frein {
     SansEnergie,
     /// L'état de la base est dégradé : le rendement baisse.
     EtatDegrade,
+    /// Le nombre commandé est fabriqué : la machine attend une autre commande (D572).
+    CommandeFinie,
+    /// Rien de chargé dans le bâtiment (D572).
+    RienACharger,
+    /// Le stockage du bâtiment est plein : videz-le vers l'Entrepôt (D572).
+    StockagePlein,
+    /// Il manque le module qui ouvre cette fonction (D572).
+    ModuleManquant,
 }
 
 /// Ce que fait une machine de production.
@@ -232,6 +243,8 @@ fn flux(
 ) -> Flux {
     let p = &d.production;
     let facteur = alimentation * rendement;
+    // Les machines de fabrication d'un Worker tournent plus vite (D584) : leur débit nominal monte.
+    let atelier = 1.0 + etat.fiche_ligue(d).map_or(0.0, |l| l.debit_pct) / 100.0;
     // Une machine pas encore reconnectée (prise en main, D524) ne tourne pas.
     let branche = |id: IdBatiment| if etat.connecte(id) { 1.0 } else { 0.0 };
     let mut debits = BTreeMap::new();
@@ -283,51 +296,68 @@ fn flux(
         },
     );
 
-    // Raffinerie (D549) : chaque ligne traite le minerai brut chargé (D545) ou une roche de
-    // l'Entrepôt → minerais raffinés + scories ; le reste se perd.
-    let niveau = etat.niveau(IdBatiment::Raffinerie);
-    let nominal = debit_au_niveau(p.raffinerie.base_kg_h, p.raffinerie.par_niveau, niveau);
-    let capacite = nominal * facteur * branche(IdBatiment::Raffinerie);
-    let mut traite = 0.0;
-    let mut actives = 0.0;
-    for i in 0..p.raffinerie.lignes(niveau) {
-        let Some(objet) = etat.raffinerie.entree(i, &p.raffinerie.entree) else {
+    // Raffinerie (D549, D572) : ses lignes traitent ce qu'on a chargé dans son stockage (minerai brut,
+    // roches), sans menu : la ligne i prend la i-ième matière chargée. Il en sort des minerais et des
+    // scories, rangés dans son stockage ; le reste se perd.
+    let rb = IdBatiment::Raffinerie;
+    let niveau = etat.niveau(rb);
+    let nominal =
+        debit_au_niveau(p.raffinerie.base_kg_h, p.raffinerie.par_niveau, niveau) * atelier;
+    let capacite = nominal * facteur * branche(rb);
+    let mut chargees: Vec<(String, &[PartSortie])> = Vec::new();
+    if etat.stock(&p.raffinerie.charge) > EPSILON {
+        chargees.push((p.raffinerie.charge.clone(), &p.raffinerie.sorties));
+    }
+    for cle in etat.entrepot.keys() {
+        let Some(objet) = objet_dans(rb, cle) else {
             continue;
         };
-        let (source, sorties): (&str, &[PartSortie]) = if objet == p.raffinerie.entree {
-            (&p.raffinerie.charge, &p.raffinerie.sorties)
+        if objet == p.raffinerie.entree {
+            chargees.push((cle.clone(), &p.raffinerie.sorties));
         } else if let Some(roche) = d.roches.roche(objet) {
-            (objet, &roche.sorties)
-        } else {
-            continue;
-        };
-        actives += 1.0;
-        let entree = limiter(capacite, disponible(etat, &debits, source));
-        ajouter(&mut debits, source, -entree);
-        for sortie in sorties {
-            ajouter(&mut debits, &sortie.objet, entree * sortie.part);
+            chargees.push((cle.clone(), &roche.sorties));
         }
-        traite += entree;
+    }
+    let lignes = p.raffinerie.lignes(niveau);
+    let mut traite = 0.0;
+    let actives = if chargees.is_empty() {
+        0.0
+    } else {
+        lignes as f64
+    };
+    if !chargees.is_empty() {
+        for i in 0..lignes {
+            let (source, sorties) = &chargees[i % chargees.len()];
+            let entree = limiter(capacite, disponible(etat, &debits, source));
+            ajouter(&mut debits, source, -entree);
+            for sortie in *sorties {
+                ajouter(
+                    &mut debits,
+                    &cle_dans(rb, &sortie.objet),
+                    entree * sortie.part,
+                );
+            }
+            traite += entree;
+        }
     }
     machines.insert(
-        IdBatiment::Raffinerie,
+        rb,
         Machine {
             capacite_h: nominal * f64::max(actives, 1.0),
             debit_h: traite,
-            frein: if actives == 0.0 {
-                Some(Frein::SansRecette)
+            frein: if chargees.is_empty() {
+                Some(Frein::RienACharger)
             } else {
                 frein_machine(capacite * actives, nominal * actives, traite, alimentation)
             },
         },
     );
 
-    // Fonderie : un minerai → lingots + un peu de déchets.
-    let nominal = debit_au_niveau(
-        p.fonderie.base_kg_h,
-        p.fonderie.par_niveau,
-        etat.niveau(IdBatiment::Fonderie),
-    );
+    // Fonderie (D572) : le minerai chargé dans son stockage → lingots + un peu de déchets, rangés dans
+    // son stockage, jusqu'au nombre commandé.
+    let fb = IdBatiment::Fonderie;
+    let nominal =
+        debit_au_niveau(p.fonderie.base_kg_h, p.fonderie.par_niveau, etat.niveau(fb)) * atelier;
     let recette = etat
         .fonderie
         .recette
@@ -340,98 +370,134 @@ fn flux(
             frein: Some(Frein::SansRecette),
         },
         Some(recette) => {
-            let capacite = nominal * facteur * branche(IdBatiment::Fonderie);
-            let entree = limiter(capacite, disponible(etat, &debits, &recette.entree));
+            let capacite = nominal * facteur * branche(fb);
+            let source = cle_dans(fb, &recette.entree);
+            let mut entree = limiter(capacite, disponible(etat, &debits, &source));
+            let reste = reste_commande(etat, &debits, fb, &etat.fonderie);
+            if let Some(reste) = reste {
+                entree = entree.min(reste * p.fonderie.minerai_par_lingot);
+            }
             let lingots = entree / p.fonderie.minerai_par_lingot;
-            ajouter(&mut debits, &recette.entree, -entree);
-            ajouter(&mut debits, &recette.sortie, lingots);
+            ajouter(&mut debits, &source, -entree);
+            ajouter(&mut debits, &cle_dans(fb, &recette.sortie), lingots);
             ajouter(
                 &mut debits,
-                &p.fonderie.dechets,
+                &cle_dans(fb, &p.fonderie.dechets),
                 lingots * p.fonderie.dechets_par_lingot,
             );
+            if reste.is_some() {
+                ajouter(&mut debits, &cle_commande(fb), -lingots);
+            }
             Machine {
                 capacite_h: nominal,
                 debit_h: entree,
-                frein: frein_machine(capacite, nominal, entree, alimentation),
+                frein: if reste.is_some_and(|r| r <= EPSILON) {
+                    Some(Frein::CommandeFinie)
+                } else {
+                    frein_machine(capacite, nominal, entree, alimentation)
+                },
             }
         }
     };
-    machines.insert(IdBatiment::Fonderie, machine);
+    machines.insert(fb, machine);
 
-    // Façonneuse : 2 à 4 objets → un objet.
+    // Façonneuse (D572) : 2 à 4 objets chargés → un objet, jusqu'au nombre commandé.
     let nominal = debit_au_niveau(
         p.faconneuse.base_par_h,
         p.faconneuse.par_niveau,
         etat.niveau(IdBatiment::Faconneuse),
-    );
+    ) * atelier;
     let recette = etat
         .faconneuse
         .recette
         .as_ref()
         .and_then(|id| p.faconneuse.recettes.iter().find(|r| &r.id == id));
-    let machine = match recette {
-        None => Machine {
-            capacite_h: nominal,
-            debit_h: 0.0,
-            frein: Some(Frein::SansRecette),
-        },
-        Some(recette) => {
-            let capacite = nominal * facteur * branche(IdBatiment::Faconneuse);
-            let mut assemblages = capacite;
-            for ingredient in &recette.entrees {
-                if let Some(max) = disponible(etat, &debits, &ingredient.objet) {
-                    assemblages = assemblages.min(max / ingredient.quantite);
-                }
-            }
-            for ingredient in &recette.entrees {
-                ajouter(
-                    &mut debits,
-                    &ingredient.objet,
-                    -assemblages * ingredient.quantite,
-                );
-            }
-            ajouter(&mut debits, &recette.sortie, assemblages * recette.quantite);
-            Machine {
-                capacite_h: nominal,
-                debit_h: assemblages,
-                frein: frein_machine(capacite, nominal, assemblages, alimentation),
-            }
-        }
-    };
+    let capacite = nominal * facteur * branche(IdBatiment::Faconneuse);
+    let machine = assembler(
+        etat,
+        &mut debits,
+        IdBatiment::Faconneuse,
+        &etat.faconneuse,
+        recette,
+        (nominal, capacite, alimentation),
+    );
     machines.insert(IdBatiment::Faconneuse, machine);
 
-    // Recycleur (D552) : broie d'abord les scories qu'on lui a données, puis, en automatique, celles
-    // de l'Entrepôt. Il en récupère un peu de minerai ; le reste part en poussière.
-    let r = &p.recycleur;
+    // Chantier (D572) : avec la presse, il fabrique des pièces de la Centrale, comme la Façonneuse.
+    let cb = IdBatiment::Chantier;
     let nominal = debit_au_niveau(
-        r.base_kg_h,
-        r.par_niveau,
-        etat.niveau(IdBatiment::Recycleur),
-    );
-    let capacite = nominal * facteur * branche(IdBatiment::Recycleur);
-    let donnees_au_recycleur = limiter(capacite, disponible(etat, &debits, &r.charge));
-    ajouter(&mut debits, &r.charge, -donnees_au_recycleur);
-    let prises = if etat.recycleur.auto {
-        limiter(
-            capacite - donnees_au_recycleur,
-            disponible(etat, &debits, &r.objet),
-        )
+        p.chantier.base_par_h,
+        p.chantier.par_niveau,
+        etat.niveau(cb),
+    ) * atelier;
+    let recette = etat
+        .chantier
+        .recette
+        .as_ref()
+        .and_then(|id| p.chantier.recettes.iter().find(|r| &r.id == id));
+    let capacite = nominal * facteur * branche(cb);
+    let machine = match recette {
+        Some(r) if r.module.as_ref().is_some_and(|m| !etat.module_pose(cb, m)) => Machine {
+            capacite_h: nominal,
+            debit_h: 0.0,
+            frein: Some(Frein::ModuleManquant),
+        },
+        _ => assembler(
+            etat,
+            &mut debits,
+            cb,
+            &etat.chantier,
+            recette,
+            (nominal, capacite, alimentation),
+        ),
+    };
+    machines.insert(cb, machine);
+
+    // Recycleur (D552, D572) : broie ce qu'on lui a chargé, puis, avec le bras chargeur et en
+    // automatique, les scories de l'Entrepôt. Ce qu'il récupère sort dans son stockage ; le reste part
+    // en poussière. Stockage plein : il ne se sert plus dans l'Entrepôt.
+    let r = &p.recycleur;
+    let yb = IdBatiment::Recycleur;
+    let nominal = debit_au_niveau(r.base_kg_h, r.par_niveau, etat.niveau(yb));
+    let capacite = nominal * facteur * branche(yb);
+    let mut sources = vec![r.charge.clone()];
+    sources.extend(r.broyables.iter().map(|o| cle_dans(yb, o)));
+    let mut broye = 0.0;
+    for source in &sources {
+        if etat.stock(source) <= EPSILON {
+            continue;
+        }
+        let prise = limiter(capacite - broye, disponible(etat, &debits, source));
+        ajouter(&mut debits, source, -prise);
+        broye += prise;
+    }
+    let bras = etat.module_pose(yb, &r.module_auto);
+    let plein = stockage::place_kg(d, etat, yb) <= 1e-6;
+    let prises = if etat.recycleur.auto && bras && !plein {
+        limiter(capacite - broye, disponible(etat, &debits, &r.objet))
     } else {
         0.0
     };
     ajouter(&mut debits, &r.objet, -prises);
-    let broye = donnees_au_recycleur + prises;
+    broye += prises;
     for sortie in &r.sorties {
-        ajouter(&mut debits, &sortie.objet, broye * sortie.part);
+        ajouter(
+            &mut debits,
+            &cle_dans(yb, &sortie.objet),
+            broye * sortie.part,
+        );
     }
     let frein = if alimentation < 1.0 - 1e-9 {
         Some(Frein::SansEnergie)
+    } else if etat.recycleur.auto && bras && plein {
+        Some(Frein::StockagePlein)
+    } else if broye <= EPSILON {
+        Some(Frein::RienACharger)
     } else {
         None
     };
     machines.insert(
-        IdBatiment::Recycleur,
+        yb,
         Machine {
             capacite_h: nominal,
             debit_h: broye,
@@ -656,6 +722,79 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
     }
 }
 
+/// La limite que pose la commande d'une machine : l'infini tant qu'il reste à fabriquer, 0 une fois
+/// le nombre atteint ; aucune : elle tourne sans fin (D572).
+fn reste_commande(
+    etat: &EtatBase,
+    debits: &BTreeMap<String, f64>,
+    batiment: IdBatiment,
+    machine: &EtatRecette,
+) -> Option<f64> {
+    machine.quantite?;
+    let cle = cle_commande(batiment);
+    // Tant qu'il en reste, la machine tourne à plein régime : le temps s'arrête au moment où le
+    // compteur tombe à zéro (un stock qui se vide), et elle s'arrête alors.
+    Some(disponible(etat, debits, &cle).unwrap_or(f64::INFINITY))
+}
+
+/// Une machine qui assemble des objets chargés dans son stockage selon une recette, jusqu'au nombre
+/// commandé (Façonneuse, Chantier : D572). `regime` : (nominal, capacité, alimentation).
+fn assembler(
+    etat: &EtatBase,
+    debits: &mut BTreeMap<String, f64>,
+    batiment: IdBatiment,
+    machine: &EtatRecette,
+    recette: Option<&RecetteFaconneuse>,
+    regime: (f64, f64, f64),
+) -> Machine {
+    let (nominal, capacite, alimentation) = regime;
+    let Some(recette) = recette else {
+        return Machine {
+            capacite_h: nominal,
+            debit_h: 0.0,
+            frein: Some(Frein::SansRecette),
+        };
+    };
+    let mut assemblages = capacite;
+    for ingredient in &recette.entrees {
+        if let Some(max) = disponible(etat, debits, &cle_dans(batiment, &ingredient.objet)) {
+            assemblages = assemblages.min(max / ingredient.quantite);
+        }
+    }
+    let reste = reste_commande(etat, debits, batiment, machine);
+    if let Some(reste) = reste {
+        assemblages = assemblages.min(reste / recette.quantite);
+    }
+    for ingredient in &recette.entrees {
+        ajouter(
+            debits,
+            &cle_dans(batiment, &ingredient.objet),
+            -assemblages * ingredient.quantite,
+        );
+    }
+    ajouter(
+        debits,
+        &cle_dans(batiment, &recette.sortie),
+        assemblages * recette.quantite,
+    );
+    if reste.is_some() {
+        ajouter(
+            debits,
+            &cle_commande(batiment),
+            -assemblages * recette.quantite,
+        );
+    }
+    Machine {
+        capacite_h: nominal,
+        debit_h: assemblages,
+        frein: if reste.is_some_and(|r| r <= EPSILON) {
+            Some(Frein::CommandeFinie)
+        } else {
+            frein_machine(capacite, nominal, assemblages, alimentation)
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -730,7 +869,7 @@ mod tests {
         etat.ajouter("minerai_charge", 500.0);
         let bilan = calculer(&etat);
         // 2 ROBX Gen I : 50 kg/h de roches brutes mêlées du sous-sol (D549), pour l'Entrepôt. La
-        // Raffinerie traite 132 kg/h de sa charge, aussitôt fondus au fil de l'eau.
+        // Raffinerie traite 132 kg/h de sa charge ; ce qui en sort reste dans son stockage (D572).
         assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 50.0).abs() < 1e-9);
         assert!((bilan.machines[&IdBatiment::Raffinerie].debit_h - 132.0).abs() < 1e-9);
         assert!(!bilan.debits.contains_key("minerai_brut"));
@@ -739,11 +878,17 @@ mod tests {
             .map(|r| bilan.debits.get(&r.id).copied().unwrap_or(0.0))
             .sum();
         assert!((roches - 50.0).abs() < 1e-9, "{roches}");
+        let raffine = |objet: &str| cle_dans(IdBatiment::Raffinerie, objet);
         assert!(!bilan.debits.contains_key("ferrite"));
-        assert!((bilan.debits["cuprite"] - 33.0).abs() < 1e-9);
-        assert!((bilan.debits["lingot_fer"] - 26.4).abs() < 1e-9);
-        // Les déchets sont évacués par le Recycleur au fur et à mesure.
-        assert!(!bilan.debits.contains_key("scories"));
+        assert!((bilan.debits[&raffine("ferrite")] - 52.8).abs() < 1e-9);
+        assert!((bilan.debits[&raffine("cuprite")] - 33.0).abs() < 1e-9);
+        assert!((bilan.debits[&raffine("scories")] - 33.0).abs() < 1e-9);
+        // La Fonderie n'a rien de chargé : elle attend (D572).
+        assert!(!bilan.debits.contains_key("lingot_fer"));
+        assert_eq!(
+            bilan.machines[&IdBatiment::Fonderie].frein,
+            Some(Frein::EntreeManquante)
+        );
         assert_eq!(
             bilan.machines[&IdBatiment::Faconneuse].frein,
             Some(Frein::SansRecette)

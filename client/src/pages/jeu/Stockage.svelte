@@ -1,18 +1,30 @@
 <script lang="ts">
-  // Le stockage d'un bâtiment (D546, D547) : sa zone de cases, et ce qu'on peut y ranger. On n'y
-  // range que ce qui lui est destiné ; l'Entrepôt prend tout.
-  import { jeu } from '../../lib/base.svelte';
-  import { nombre, remplir } from '../../lib/format';
+  // Le stockage d'un bâtiment (D546, D547) : ce qu'il garde, et ce qu'on peut y ranger. On n'y range
+  // que ce qui lui est destiné ; l'Entrepôt prend tout. Dessin de la maquette v4 (D592) : « Son
+  // stockage » : ce qu'il garde (une case par matière) → « vider » → rempli, avec « Vider vers
+  // l'Entrepôt ».
+  import { agir, fiche, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { nombre, poids, remplir } from '../../lib/format';
+  import Icone from '../../lib/Icone.svelte';
+  import { dessinObjet } from '../../lib/icones';
+  import { photoObjet } from '../../lib/images';
   import { montre } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
-  import ZoneStockage from './ZoneStockage.svelte';
+  import Circuit from './circuit/Circuit.svelte';
+  import ColonneTete from './circuit/ColonneTete.svelte';
+  import FlecheFlux from './circuit/FlecheFlux.svelte';
+  import Panneau from './circuit/Panneau.svelte';
 
   let { vue, batiment }: { vue: VueBase; batiment: IdBatiment } = $props();
 
   const t = textes.jeu.stockage;
+  const tp = textes.jeu.production;
+  const noms: Record<string, { nom: string }> = textes.jeu.batiments;
   const accepte: Record<string, string> = t.accepte;
+  /** Toujours au moins autant de cases, pour qu'on voie la place qui reste. */
+  const CASES = 8;
   const s = $derived(vue.batiments.find((b) => b.id === batiment)?.stockage ?? null);
   /** Le Chantier raccourcit les améliorations de toute la base. */
   const reduction = $derived.by(() => {
@@ -20,34 +32,144 @@
     const niveau = vue.etat.batiments.chantier?.niveau ?? 0;
     return Math.min(r.chantier_reduction_max, niveau * r.chantier_reduction_par_niveau) * 100;
   });
-  const contenu = $derived(s ? Object.entries(s.contenu).map(([o, q]): [string, number] => [o, q ?? 0]) : []);
+  const contenu = $derived(
+    s
+      ? Object.entries(s.contenu)
+          .map(([o, q]): [string, number] => [o, q ?? 0])
+          .filter(([, q]) => q > 1e-6)
+          .sort((a, b) => b[1] - a[1])
+      : [],
+  );
+  const part = $derived(s && s.capacite_kg > 0 ? (s.poids_kg / s.capacite_kg) * 100 : 0);
+  const couleur = $derived(part > 100 ? '#ff6b6b' : part > 90 ? '#ffb547' : '#b48cff');
 </script>
 
 {#if s}
-  <div class="stockage">
-    <ZoneStockage
-      {contenu}
-      charge={s.poids_kg}
-      capacite={s.capacite_kg}
-      aide={accepte[batiment] ?? ''}
-      encadre={montre('batiment:stockage')}
-      titre={false}
-    />
-    <p class="note">
-      {accepte[batiment] ?? ''}
-      {#if batiment === 'chantier'}<br />{remplir(t.chantier, { n: nombre(reduction) })}{/if}
-    </p>
+  <div class="stockage" class:encadre={montre('batiment:stockage')}>
+    <Panneau
+      titre={t.son_stockage}
+      badge="{poids(s.poids_kg)} / {poids(s.capacite_kg)}"
+      droite={accepte[batiment] ?? ''}
+      aide={batiment === 'chantier' ? remplir(t.chantier, { n: nombre(reduction) }) : ''}
+    >
+      <Circuit colonnes="minmax(0, 860px) 88px minmax(220px, 260px) minmax(0, 1fr)">
+        <ColonneTete
+          titre={t.garde}
+          valeur={String(contenu.length)}
+          unite={contenu.length === 1 ? t.matiere : t.matieres}
+          col={1}
+        />
+        <ul class="cases" style:--col={1}>
+          {#each contenu as [objet, q] (objet)}
+            {@const dessin = dessinObjet(objet, fiche(objet)?.categorie ?? '')}
+            <li class="case">
+              <span class="photo">
+                {#if photoObjet(objet)}<img src={photoObjet(objet)} alt="" />{:else}<Icone
+                    trace={dessin.trace}
+                    couleur={dessin.couleur}
+                    taille={24}
+                  />{/if}
+              </span>
+              <span class="nom">{nomObjet(objet)}</span>
+              <span class="q">{quantiteCourte(objet, q)}</span>
+            </li>
+          {/each}
+          {#each { length: Math.max(0, CASES - contenu.length) }, i (i)}
+            <li class="case vide" title={accepte[batiment] ?? ''}></li>
+          {/each}
+        </ul>
+        <FlecheFlux texte={t.vider_fleche} haut={34} col={2} />
+
+        <ColonneTete titre={t.rempli} valeur={nombre(part)} unite="%" couleur="#b48cff" col={3} />
+        <div class="boite" style:--col={3}>
+          <span class="gros">{nombre(s.poids_kg, s.poids_kg < 10 && s.poids_kg % 1 !== 0 ? 1 : 0)}<small>
+              kg / {poids(s.capacite_kg)}</small
+            ></span>
+          <span class="fil"><span style:width="{Math.min(100, part)}%" style:background={couleur}></span></span>
+          {#if contenu.length > 0}
+            <button
+              class="btn sm ghost"
+              disabled={jeu.occupe}
+              onclick={() => void agir({ type: 'vider', batiment }, remplir(tp.vide_fait, { nom: noms[batiment].nom }))}
+            >
+              {tp.vider}
+            </button>
+          {/if}
+        </div>
+      </Circuit>
+    </Panneau>
   </div>
 {/if}
 
 <style>
-  .stockage {
-    display: flex;
-    flex-direction: column;
+  .cases {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(88px, 98px));
     gap: 8px;
   }
-  .note {
-    flex: none;
-    margin: 0;
+  .case {
+    display: flex;
+    flex-direction: column;
+    min-height: 100px;
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    background: rgba(4, 10, 22, 0.9);
+  }
+  .case.vide {
+    border-style: dashed;
+    border-color: rgba(120, 190, 255, 0.28);
+    background: rgba(4, 10, 22, 0.35);
+  }
+  .photo {
+    display: grid;
+    place-items: center;
+    height: 56px;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, rgba(67, 209, 255, 0.12), rgba(4, 10, 22, 0.95) 70%);
+  }
+  .photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .nom {
+    padding: 6px 8px 0;
+    font-size: 12px;
+    color: #c9dbef;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .q {
+    padding: 0 8px 6px;
+    font: 12px var(--mono);
+    color: #e8f3ff;
+  }
+  .boite {
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid rgba(180, 140, 255, 0.4);
+    background: linear-gradient(180deg, rgba(180, 140, 255, 0.1), rgba(4, 10, 22, 0.8) 60%);
+  }
+  .gros {
+    font: 30px var(--mono);
+    color: #e8f3ff;
+  }
+  .gros small {
+    font-size: 13px;
+    color: #8fb0d3;
+  }
+  .fil {
+    height: 6px;
+    background: rgba(120, 190, 255, 0.12);
+  }
+  .fil span {
+    display: block;
+    height: 100%;
+  }
+  .boite button {
+    width: 100%;
   }
 </style>

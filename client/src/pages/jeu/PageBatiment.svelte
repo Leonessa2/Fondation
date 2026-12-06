@@ -7,20 +7,26 @@
   //                           au même style, séparées par un trait ;
   //   Stockage (violet)     : ce qu'il garde, le poids dans le titre ;
   //   Fiche technique (gris): les chiffres de détail, repliés comme un menu.
-  import { type Portrait, TEINTES } from '../../lib/batiments';
+  import { type Portrait, PRODUCTION, TEINTES } from '../../lib/batiments';
   import { nombre, poids } from '../../lib/format';
+  import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import Atelier from './Atelier.svelte';
   import Bloc from './Bloc.svelte';
   import Cases from './Cases.svelte';
   import Chargement from './Chargement.svelte';
+  import ContenuEntrepot from './ContenuEntrepot.svelte';
   import Defense from './Defense.svelte';
+  import Drones from './Drones.svelte';
   import EtatBatiment from './EtatBatiment.svelte';
+  import Fusion from './Fusion.svelte';
   import Hangar from './Hangar.svelte';
   import Inventaire from './Inventaire.svelte';
   import Lignes from './Lignes.svelte';
   import Maintenance from './Maintenance.svelte';
-  import Operateur from './Operateur.svelte';
+  import Modules from './Modules.svelte';
+  import Operateurs from './Operateurs.svelte';
   import Raffinage from './Raffinage.svelte';
   import Recyclage from './Recyclage.svelte';
   import Reglage from './Reglage.svelte';
@@ -75,30 +81,34 @@
 {/snippet}
 {#snippet etat()}<EtatBatiment {vue} {portrait} />{/snippet}
 {#snippet contenu()}
-  <p class="role">{roles[id].role}</p>
-  <Inventaire {vue} batiment={id} grand />
+  {#if onglet === null}<p class="role">{roles[id].role}</p>{/if}
+  <!-- En jeu libre, un tableau à cocher pour vendre en un lot (D571, maquette v4) ; pendant la prise en
+       main, l'inventaire en tuiles, qui ne montre que ce que l'IA a répertorié. -->
+  {#if vue.etat.tutoriel >= TUTO.LIBRE}<ContenuEntrepot {vue} />{:else}<Inventaire {vue} batiment={id} grand />{/if}
 {/snippet}
 {#snippet stock()}<Stockage {vue} batiment={id} />{/snippet}
 {#snippet technique()}<Reglage {vue} {portrait} partie="details" {compact} />{/snippet}
 {#snippet fonction()}
-      <p class="role">{roles[id].role}</p>
+      {#if onglet === null}<p class="role">{roles[id].role}</p>{/if}
       <div class="sous-parties">
-        {#if id === 'commandement'}<Operateur {vue} />{/if}
-        {#if id === 'foreuse'}<Lignes {vue} />{:else}<Cases {vue} batiment={id} />{/if}
-        {#if id === 'commandement'}<Maintenance {vue} />{/if}
+        {#if id === 'foreuse'}<Lignes {vue} />{:else if id === 'commandement'}<Operateurs {vue} />{:else}<Cases {vue} batiment={id} />{/if}
+        {#if id === 'fonderie' || id === 'faconneuse' || id === 'chantier'}<Atelier {vue} batiment={id} />{/if}
+        {#if id === 'chantier'}<Modules {vue} batiment="chantier" /><Maintenance {vue} />{/if}
+        {#if id === 'fusionneur'}<Fusion {vue} />{/if}
         {#if id === 'spatioport'}<Hangar {vue} />{/if}
         {#if id === 'quai'}<Chargement {vue} />{/if}
         {#if id === 'perimetre'}<Defense {vue} />{/if}
+        {#if id === 'tour_drones'}<Drones />{/if}
         {#if id === 'raffinerie'}<Raffinage {vue} />{/if}
         {#if id === 'recycleur'}<Recyclage {vue} />{/if}
         <Reglage {vue} {portrait} partie="fonction" {compact} />
-        {#if compact && (id === 'perimetre' || id === 'raffinerie' || id === 'recycleur')}<Inventaire {vue} batiment={id} />{/if}
+        {#if compact && (id === 'perimetre' || PRODUCTION.includes(id))}<Inventaire {vue} batiment={id} />{/if}
       </div>
 {/snippet}
 
 <div class="page" class:onglet={onglet !== null}>
-  <!-- Avec des onglets, l'état est dans l'Aperçu (Batiment.svelte). -->
-  {#if onglet === null}{@render partie(t.etat, sante, etat, motStatut)}{/if}
+  <!-- Avec des onglets (D568), l'état complet est dans l'onglet Niveau ; le résumé est sous le nom. -->
+  {#if onglet === null || onglet === 'niveau'}{@render partie(t.etat, sante, etat, motStatut)}{/if}
 
   {#if id === 'entrepot'}
     <!-- L'Entrepôt n'a rien à régler : son contenu est son fonctionnement. -->
@@ -131,6 +141,21 @@
   }
   .page.onglet .seule > :global(* + *) {
     margin-top: 12px;
+  }
+  /* Sur PC, les circuits (D589) sont des panneaux comme sur la maquette v4. */
+  .page.onglet .sous-parties > :global(:is(.atelier, .raffinage)),
+  .page.onglet :global(.panneau) {
+    padding: 20px 28px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: rgba(4, 10, 22, 0.8);
+    backdrop-filter: blur(12px);
+  }
+  .page.onglet .sous-parties > :global(* + *) {
+    margin-top: 14px;
+  }
+  .page.onglet .sous-parties > :global(.verrou) {
+    padding: 12px 24px;
+    border: 1px dashed rgba(120, 190, 255, 0.2);
   }
   .seule {
     display: flex;

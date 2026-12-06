@@ -1,0 +1,33 @@
+# Les ligues (BIBLE §10, D24, D171 ; maquette « Ligues », Chambre de Commerce de la Métropole).
+# On adhère en jeu libre, à la Chambre de Commerce ; on peut en changer une fois tous les changement_jours.
+# Les cadeaux d'adhésion ne se donnent qu'une fois par compte et par ligue, et restent si l'on part.
+# PROVISOIRE (Q-K29) : seuls les avantages qui ont déjà un sens dans le jeu sont appliqués ; les autres
+# (raids, couverture, Boutiques, Bourse, objets réservés, contrat de la semaine) viendront avec leurs règles.
+# Les cadeaux de la maquette qui n'existent pas encore dans le catalogue ne sont pas donnés.
+changement_jours = 7
+
+# L'attaquant : un Chasseur offert (BIBLE §10 : « un pilote + un chasseur »). PROVISOIRE (D593) : le pilote
+# n'existe pas encore ; les avantages de raid viendront avec les raids.
+[[ligue]]
+id = "raider"
+cadeaux = [{ objet = "chasseur", quantite = 1.0 }]
+
+# Le transporteur : moins de frais de port, un Cargo offert.
+[[ligue]]
+id = "trader"
+# Course des cargos de vente et livraison des achats : en moins, en %.
+frais_port_pct = 15
+cadeaux = [{ objet = "cargo", quantite = 1.0 }]
+
+# L'industriel : ses machines tournent plus vite, deux ROBX v2 offerts.
+[[ligue]]
+id = "worker"
+# Débit de la Raffinerie, de la Fonderie, de la Façonneuse et du Chantier : en plus, en %.
+debit_pct = 10.0
+cadeaux = [{ objet = "robx_2", quantite = 2.0 }]
+
+# Le chef d'orchestre : un Ravitailleur offert (BIBLE §10 : « un pilote + un vaisseau »). PROVISOIRE (D593) :
+# ni pilote ni radar pour l'instant ; couverture, réparation et ravitaillement viendront avec les flottes en vol.
+[[ligue]]
+id = "support"
+cadeaux = [{ objet = "ravitailleur", quantite = 1.0 }]

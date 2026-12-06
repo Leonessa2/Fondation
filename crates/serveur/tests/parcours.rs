@@ -551,6 +551,17 @@ async fn la_base_du_joueur(base: PgPool) {
     assert_eq!(premiere.corps["etat"]["batiments"]["centrale"]["niveau"], 0);
     assert_eq!(premiere.corps["etat"]["entrepot"]["hexatag"], 1.0);
     assert_eq!(premiere.corps["etat"]["entrepot"]["minerai_brut"], 300.0);
+    // D292 : le premier colon prend le premier emplacement du lancement (Varek, plus bas, le deuxième).
+    let ordre = |n: u32| {
+        moteur::donnees::donnees()
+            .carte
+            .emplacements
+            .iter()
+            .find(|e| e.ordre == n)
+            .map(|e| e.lieu)
+            .unwrap()
+    };
+    assert_eq!(premiere.corps["etat"]["emplacement"], ordre(1));
 
     // Une seconde lecture ne recrée ni ne réécrit rien.
     let seconde = lire(helia.clone()).await;
@@ -602,6 +613,8 @@ async fn la_base_du_joueur(base: PgPool) {
     assert_eq!(neuf.statut, StatusCode::OK);
     assert_eq!(neuf.corps["etat"]["tutoriel"], 0);
     assert_eq!(neuf.corps["etat"]["entrepot"]["minerai_brut"], 300.0);
+    // La base reste à sa place.
+    assert_eq!(neuf.corps["etat"]["emplacement"], ordre(1));
 
     // Ou reprendre à la moitié de la prise en main (D541).
     let milieu = banc
@@ -631,6 +644,14 @@ async fn la_base_du_joueur(base: PgPool) {
     let autre = lire(varek.clone()).await;
     assert_eq!(autre.corps["etat"]["tutoriel"], 0);
     assert_eq!(autre.corps["nom"], "Avant-poste de Varek");
+    assert_eq!(autre.corps["etat"]["emplacement"], ordre(2));
+    // Chacun voit l'autre sur la carte, à sa place (D583).
+    let voisins = banc
+        .appel(Method::GET, "/api/voisins", None, Some(&varek))
+        .await;
+    assert_eq!(voisins.statut, StatusCode::OK);
+    assert_eq!(voisins.corps["voisins"][0]["nom"], "Avant-poste de Helia");
+    assert_eq!(voisins.corps["voisins"].as_array().unwrap().len(), 1);
 
     // Classement : personne n'a encore rien investi, les deux joueurs y figurent.
     let classement = banc

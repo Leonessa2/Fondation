@@ -44,7 +44,7 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         }
     }
     avancer_sans_cargo(d, etat, maintenant);
-    etat.arriver(maintenant);
+    etat.arriver(d, maintenant);
 }
 
 fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
@@ -105,6 +105,26 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
         let stock = etat.stock(objet);
         if debit < 0.0 && stock > EPSILON {
             plus_tot(stock / -debit);
+        }
+    }
+    // Le stockage d'un bâtiment de production se remplit (D572) : le Recycleur, qui se sert dans
+    // l'Entrepôt, s'arrête à ce moment-là.
+    for id in [IdBatiment::Recycleur] {
+        let mut kg_h = 0.0;
+        for (cle, &debit) in &bilan.debits {
+            let objet = crate::etat::objet_dans(id, cle)
+                .map(str::to_string)
+                .or_else(|| {
+                    (cle == &d.production.recycleur.charge)
+                        .then(|| d.production.recycleur.objet.clone())
+                });
+            if let Some(objet) = objet {
+                kg_h += debit * d.poids_kg(&objet);
+            }
+        }
+        let place = crate::stockage::place_kg(d, etat, id);
+        if kg_h > 1e-12 && place > 1e-6 {
+            plus_tot(place / kg_h);
         }
     }
     // L'Entrepôt franchit un seuil de surcharge.
@@ -188,11 +208,15 @@ fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::etat::Ligne;
+    use crate::etat::{cle_dans, Ligne};
     use crate::types::Combustible;
 
     const HEURE: i64 = 3600;
     const JOUR: i64 = 24 * HEURE;
+
+    fn raffine(objet: &str) -> String {
+        cle_dans(IdBatiment::Raffinerie, objet)
+    }
 
     fn proche(a: f64, b: f64, tolerance: f64) -> bool {
         (a - b).abs() <= tolerance
@@ -205,9 +229,11 @@ mod tests {
         avancer(&mut etat, HEURE);
         assert_eq!(etat.calcule_le, HEURE);
         // 2 ROBX Gen I : 50 kg de roches du sous-sol (D549) ; les 50 kg chargés dans la Raffinerie
-        // sont traités.
-        assert!(proche(etat.stock("ferrite"), 20.0, 1e-6));
-        assert!(proche(etat.stock("cuprite"), 12.5, 1e-6));
+        // sont traités ; minerais et scories restent dans son stockage (D572).
+        assert!(proche(etat.stock(&raffine("ferrite")), 20.0, 1e-6));
+        assert!(proche(etat.stock(&raffine("cuprite")), 12.5, 1e-6));
+        assert!(proche(etat.stock(&raffine("scories")), 12.5, 1e-6));
+        assert_eq!(etat.stock("ferrite"), 0.0);
         let roches: f64 = crate::donnees::donnees()
             .roches
             .roches
@@ -239,19 +265,15 @@ mod tests {
             .get_mut(&IdBatiment::Centrale)
             .unwrap()
             .niveau = 1;
-        etat.centrale.lignes[0] = Ligne {
-            pompe: Some(1),
-            chaudiere: Some(1),
-            turbine: Some(1),
-            ..Ligne::default()
-        };
+        etat.centrale.lignes[0] = Ligne::simple(1, 1, 1);
         // Six ROBX au travail occupent 6 CPU (D524), la Centrale niveau 1 en demande 1 : il faut
         // un troisième membre du personnel.
         etat.commandement.personnel.push(0);
         etat.foreuse.robots = vec![1, 1, 1, 1, 1, 1];
         etat.fonderie.recette = Some("lingot_fer".into());
         etat.faconneuse.recette = Some("plaque".into());
-        etat.ajouter("ferrite", 40.0);
+        // La Fonderie fond ce qu'on a chargé dans son stockage (D572).
+        etat.ajouter(&cle_dans(IdBatiment::Fonderie, "ferrite"), 40.0);
         etat.ajouter("minerai_charge", 1_000.0);
         etat
     }
@@ -296,7 +318,11 @@ mod tests {
     fn trente_jours_avec_panne_de_combustible() {
         let fin = trente_jours(&base_active());
         assert!(fin.centrale.stock.is_empty());
-        assert!(proche(fin.stock("cuprite"), 6.25 * 132.0 * 0.25, 1e-3));
+        assert!(proche(
+            fin.stock(&raffine("cuprite")),
+            6.25 * 132.0 * 0.25,
+            1e-3
+        ));
     }
 
     /// Même épreuve avec la ligne d'origine (qui se passe de combustible, en déficit : la base tourne au
@@ -304,12 +330,7 @@ mod tests {
     #[test]
     fn trente_jours_jusqu_a_l_entrepot_plein() {
         let mut depart = base_active();
-        depart.centrale.lignes[0] = Ligne {
-            pompe: Some(0),
-            chaudiere: Some(0),
-            turbine: Some(0),
-            ..Ligne::default()
-        };
+        depart.centrale.lignes[0] = Ligne::simple(0, 0, 0);
         let fin = trente_jours(&depart);
         let d = donnees();
         let limite = d.production.entrepot.capacite_kg(0) * 1.3;
@@ -341,7 +362,7 @@ mod tests {
             40.0,
             1e-6
         ));
-        let production_6h = etat.stock("cuprite");
+        let production_6h = etat.stock(&raffine("cuprite"));
         // La Raffinerie de niveau 0 traite 132 kg/h : un quart en cuprite.
         assert!(proche(production_6h, 6.0 * 132.0 * 0.25, 1e-6));
 
@@ -351,32 +372,64 @@ mod tests {
         assert_eq!(bilan.centrale.net_mw, 0.0);
         assert_eq!(bilan.alimentation, 0.0);
         // Un quart d'heure de production en plus, pas davantage.
-        assert!(proche(etat.stock("cuprite"), 6.25 * 132.0 * 0.25, 1e-6));
+        assert!(proche(
+            etat.stock(&raffine("cuprite")),
+            6.25 * 132.0 * 0.25,
+            1e-6
+        ));
         avancer(&mut etat, 100 * HEURE);
-        assert!(proche(etat.stock("cuprite"), 6.25 * 132.0 * 0.25, 1e-6));
+        assert!(proche(
+            etat.stock(&raffine("cuprite")),
+            6.25 * 132.0 * 0.25,
+            1e-6
+        ));
     }
 
     #[test]
     fn une_entree_qui_manque_freine_la_machine() {
         let mut etat = base_active();
-        // 40 kg de ferrite d'avance ; la Fonderie (88 kg/h au niveau 0) en reçoit 52,8 kg/h
-        // (40 % des 132 kg/h de la Raffinerie) : elle vide l'avance, puis suit ce rythme.
+        // 40 kg de ferrite chargés dans la Fonderie (88 kg/h au niveau 0) ; la Raffinerie garde ses
+        // minerais dans son stockage (D572) : une fois les 40 kg fondus, la Fonderie attend.
         etat.faconneuse.recette = None;
         avancer(&mut etat, 4 * HEURE);
-        assert_eq!(etat.stock("ferrite"), 0.0);
-        let attendu = (40.0 + 4.0 * 52.8) / 2.0;
-        assert!(
-            proche(etat.stock("lingot_fer"), attendu, 1e-6),
-            "{}",
-            etat.stock("lingot_fer")
+        let fonderie = |objet: &str| cle_dans(IdBatiment::Fonderie, objet);
+        assert_eq!(etat.stock(&fonderie("ferrite")), 0.0);
+        assert!(proche(etat.stock(&fonderie("lingot_fer")), 20.0, 1e-6));
+        assert_eq!(
+            bilan::calculer(&etat).machines[&IdBatiment::Fonderie].frein,
+            Some(crate::bilan::Frein::EntreeManquante)
+        );
+    }
+
+    #[test]
+    fn la_fonderie_s_arrete_au_nombre_commande() {
+        let mut etat = base_active();
+        etat.faconneuse.recette = None;
+        etat.ajouter(&cle_dans(IdBatiment::Fonderie, "ferrite"), 1_000.0);
+        crate::actions::jouer(
+            &mut etat,
+            &crate::actions::Action::ChoisirRecette {
+                batiment: IdBatiment::Fonderie,
+                recette: Some("lingot_fer".into()),
+                quantite: Some(15),
+            },
+            0,
+        )
+        .unwrap();
+        avancer(&mut etat, 10 * HEURE);
+        let lingots = etat.stock(&cle_dans(IdBatiment::Fonderie, "lingot_fer"));
+        assert!(proche(lingots, 15.0, 1e-6), "{lingots}");
+        assert_eq!(
+            bilan::calculer(&etat).machines[&IdBatiment::Fonderie].frein,
+            Some(crate::bilan::Frein::CommandeFinie)
         );
     }
 
     #[test]
     fn le_surcadencage_use_la_centrale_jusqu_a_50_pour_cent() {
         let mut etat = base_active();
-        etat.centrale.lignes[0].pompe = Some(2);
-        etat.centrale.lignes[0].turbine = Some(2);
+        etat.centrale.lignes[0].pompes = vec![Some(2)];
+        etat.centrale.lignes[0].turbines = vec![Some(2)];
         etat.centrale.charge_pct = 150;
         etat.centrale.stock.insert(Combustible::Charbon, 50_000.0);
         etat.batiments

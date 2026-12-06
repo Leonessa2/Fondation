@@ -3,8 +3,9 @@ import type { Apport } from "./Apport";
 import type { FicheEquipement } from "./FicheEquipement";
 import type { FicheVaisseau } from "./FicheVaisseau";
 import type { ReglesFlottes } from "./ReglesFlottes";
+import type { ReglesSaut } from "./ReglesSaut";
 
 /**
  * Contenu de `donnees/flottes.toml` (D544).
  */
-export type FichierFlottes = { regles: ReglesFlottes, vaisseau: Array<FicheVaisseau>, equipement: Array<FicheEquipement>, apport: Array<Apport>, };
+export type FichierFlottes = { regles: ReglesFlottes, vaisseau: Array<FicheVaisseau>, equipement: Array<FicheEquipement>, apport: Array<Apport>, saut: ReglesSaut, };

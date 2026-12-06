@@ -19,6 +19,44 @@ croissance_cout = 1.6
 croissance_stockage = 1.12
 niveau_max = 10
 
+# Le saut vers une autre planète (BIBLE §3.3, D55, D598). Seules Aliare et Celean, dans le système
+# d'Hélia, sont à portée : les portes de saut vers Orvande et Kessir sont fermées. Les planètes
+# orbitent : la durée d'un saut va de min_h à max_h et revient au bout de periode_h (phase : où en
+# est le cycle au temps 0). Il faut une flotte qui vole (les terrestres en soute), et du carburant
+# dans sa soute : carburant_kg_h par vaisseau et par heure de saut, payé au départ.
+# PROVISOIRE (Q-K39) : tous ces chiffres.
+[saut]
+charge_s = 120
+carburant_kg_h = 20.0
+# Arrivé en orbite, l'étranger se pose sur une zone des étrangers et vole encore jusqu'à la
+# Métropole (D288) : c'est là que les bots de la planète peuvent l'intercepter (D284, D599).
+approche_s = 1800
+# Risque d'interception quand l'alerte est donnée (pas tout en Furtif, exotique d'ailleurs à bord) :
+# base_pct + par_tonne_pct par tonne d'exotique, au plus max_pct ; la puissance de feu de la flotte le
+# divise : risque × puissance_moitie / (puissance_moitie + puissance). PROVISOIRE (Q-K41).
+interception_base_pct = 20.0
+interception_par_tonne_pct = 10.0
+interception_max_pct = 80.0
+puissance_moitie = 100.0
+# Au retour, les Superviseurs repèrent l'exotique d'une autre planète à bord (pas tout en Furtif) :
+# la flotte va à l'Avis de Recherche (BIBLE §11.4, D601). PROVISOIRE (Q-K42).
+detection_pct = 40.0
+avis_recherche_s = 172800
+
+[[saut.destination]]
+planete = "aliare"
+min_h = 1.0
+max_h = 3.0
+periode_h = 168.0
+phase = 0.0
+
+[[saut.destination]]
+planete = "celean"
+min_h = 1.5
+max_h = 4.5
+periode_h = 240.0
+phase = 0.35
+
 # Un véhicule est une carcasse (avec sa soute) où l'on monte des équipements (D545).
 # domaine = "terre" ou "air" : une flotte ne mélange pas les deux, sauf si les véhicules terrestres
 # tiennent dans les soutes des transporteurs aériens (transporte = nombre de véhicules embarqués).
@@ -33,6 +71,88 @@ transporte = 0
 trouve_avec = ["veh_poste"]
 trouve_contenu = { veh_poste = { ia_bord = 1.0 } }
 pieces = ["veh_generateur", "veh_turbine", "cellule_energie", "cellule_energie", "moteur_z8"]
+
+# Les autres classes (BIBLE §6.2), vendues en coque nue par AstroCasse dans chaque Métropole (D573).
+# PROVISOIRE (Q-NEF1) : domaine, soute, blindage, places embarquées.
+[[vaisseau]]
+id = "maraudeur"
+domaine = "terre"
+soute_kg = 800.0
+blindage = 90.0
+transporte = 0
+trouve_avec = []
+trouve_contenu = {}
+pieces = []
+
+[[vaisseau]]
+id = "chasseur"
+domaine = "air"
+soute_kg = 200.0
+blindage = 40.0
+transporte = 0
+trouve_avec = []
+trouve_contenu = {}
+pieces = []
+
+[[vaisseau]]
+id = "bombardier"
+domaine = "air"
+soute_kg = 600.0
+blindage = 80.0
+transporte = 0
+trouve_avec = []
+trouve_contenu = {}
+pieces = []
+
+[[vaisseau]]
+id = "furtif"
+domaine = "air"
+soute_kg = 150.0
+blindage = 30.0
+transporte = 0
+trouve_avec = []
+trouve_contenu = {}
+pieces = []
+
+[[vaisseau]]
+id = "porte_vaisseaux"
+domaine = "air"
+soute_kg = 1500.0
+blindage = 150.0
+transporte = 4
+trouve_avec = []
+trouve_contenu = {}
+pieces = []
+
+[[vaisseau]]
+id = "cargo"
+domaine = "air"
+soute_kg = 5000.0
+blindage = 60.0
+transporte = 1
+trouve_avec = []
+trouve_contenu = {}
+pieces = []
+
+[[vaisseau]]
+id = "ravitailleur"
+domaine = "air"
+soute_kg = 3000.0
+blindage = 50.0
+transporte = 0
+trouve_avec = []
+trouve_contenu = {}
+pieces = []
+
+[[vaisseau]]
+id = "logistique"
+domaine = "air"
+soute_kg = 2500.0
+blindage = 70.0
+transporte = 2
+trouve_avec = []
+trouve_contenu = {}
+pieces = []
 
 # Les équipements (D545, D546). Le niveau d'un véhicule = la somme de ceux de ses équipements, soute
 # comprise. requis = sans lui, le véhicule ne part pas. Chacun a son stockage (stockage_kg) et n'y

@@ -112,6 +112,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [x] Pubs : Impératrice jamais nommée, prière de 18 h, emblème refait, 28 nouveaux spots (D414–D417, 05/12)
 - [x] Pubs : transitions variées entre les spots et dans chaque spot (D418, 05/12)
 - [x] Pubs : audit des 89 spots, corrections (D419, 05/12)
+- [x] Pubs : actualités des secteurs hors d'Hélia, carte des secteurs (D421, 05/12)
 - [ ] Pubs : bible visuelle + images phares, montage en plans, son (PUBS.md § 8)
 - [ ] Pubs in-game dans la maquette principale (écran de bord) puis dans le code
 - [x] Vue Composant mobile (MobileGestion) remise à jour : mêmes bâtiments, recharges, Centrale mobile (D140, v3.53 publiée le 03/12)
@@ -185,6 +186,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 ## Phase 6 — Conflit
 - [ ] Espionnage (drones, fréquences protégées)
 - [ ] Combat par échanges simultanés + rapport détaillé ; état 0 % et rapatriement ; réparation
+  - Maquette des replays de combat prête et validée (05/12/2026) : maquettes/combat/combat_replay.html (6 écrans, décor du vrai lieu) — à utiliser ici
 - [ ] Défenses, missiles, couverture Support, météo
 - [ ] Protection débutant, grades, délais entre raids, raids coordonnés d’1 minute et sécurisation de la base (D35)
 - [ ] Attaques au sol : Caserne, unités au sol, plan de base et replay (D31, D32)
@@ -192,8 +194,8 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [ ] Superviseurs, contrebande, Avis de Recherche
 
 ## Phase 7 — Les trois planètes
-- [ ] Orbites et sauts interplanétaires, carte 3D du système
-- [ ] Minerai exotique, commerce entre planètes
+- [ ] Orbites et sauts interplanétaires, carte 3D du système — premier saut codé (D598) : Aliare et Celean, durée selon les orbites, carburant ; reste la carte 3D et les autres systèmes
+- [ ] Minerai exotique, commerce entre planètes — vente de l'exotique en escale codée (D598) ; reste le stock partagé, la taxe du Parlement, l'interception
 - [ ] Effort de Guerre hebdomadaire (drapeaux, Flag Points, bonus)
 - [ ] Parlement, lois, trésor, ambassadeur, aides publiques
 

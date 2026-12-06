@@ -3,6 +3,14 @@
 D'après les captures de `Inspiration/` (Nyne, SpaceOrigin, maquette « structure interface »).
 On reprend l'**esprit** et l'ergonomie, pas les images ni les textes.
 
+## Règles permanentes (à respecter sur tout nouvel écran)
+- **Ce qui est posé se retire depuis le panneau d'interaction, jamais depuis sa place (D575)** : une case occupée (tourelle, module,
+  robot, androïde, baie, pièce ou outil de la Centrale, vaisseau du hangar, équipe, contenu d'un équipement de véhicule) n'a aucun
+  bouton d'action. Un clic la sélectionne et ouvre sa fiche dans le visiophone, qui porte « Retirer vers l'Entrepôt ». Les boutons qui
+  restent dans un bâtiment sont ceux du bâtiment lui-même (Vider, Réparer, recette, réglages).
+- **Un clic dans la colonne de gauche ouvre d'abord la vue Composant du sujet (D576)** : Base, flottes, Métropole (plus tard Capitale,
+  BlackMarket). Espace et Planète se choisissent ensuite avec les boutons de vues.
+
 ## Ambiance
 - Fond **bleu nuit profond**, panneaux **bleu roi** légèrement translucides sur une image de fond floutée
   (paysage, vaisseau).
@@ -66,7 +74,9 @@ Ligues : Raider #e5484d · Trader #3d8bff · Worker #f0b429 · Support #3fbf6f.
 2. **Résumé** : identité, chapitre et progression, Métropole, Ligue, équipage, unités, médailles
 3. **Station** : liste des bâtiments ; bandeau d'info (caractéristiques, équipage, travaux)
 4. **Fiche véhicule** : en-tête stats + usage/état, puis modules
-5. **Métropole / Capitale** : grande carte d'en-tête puis liste des compagnies
+5. **Métropole / Capitale** : grande carte d'en-tête puis liste des compagnies. **Depuis D586 (maquette v4, jeu libre)** : la ville ne
+   montre que ses trois quartiers en grandes cartes ; chaque quartier a sa page (fil des quartiers, vitrines illustrées des enseignes) ;
+   le visiophone y liste « Tes paniers ». Pendant la prise en main, la rue d'avant reste.
 6. **Unités** : liste avec niveau, zone, déplacement en cours (compte à rebours), état
 7. **Comptoir** : mes TX, offres en cours, mettre en vente
 8. **Rapport de combat**, **Historique**, **Plan de fabrication**, **Rétrograder un bâtiment**, **Offre d'échange**
@@ -84,7 +94,7 @@ Ligues : Raider #e5484d · Trader #3d8bff · Worker #f0b429 · Support #3fbf6f.
 - **Cases d'items** : fond **coloré selon le type** (Armes rouge, Plans violet-rose, Robots orange, Androïdes vert,
   Bâtiments bleu, Composants gris), image à gauche, nom, quantité en cyan.
 - **Vue Planète** : légende repliée par défaut en un petit bouton discret.
-  **Codée (D541)** pour Teide : zooms, coordonnées, filtres, légende, fiche d'un lieu. Restent : flottes, bases des autres joueurs, saisons.
+  **Codée (D541)** pour Teide : zooms, coordonnées, filtres, légende, fiche d'un lieu. Bases des autres joueurs à leur emplacement : codé (D583). Restent : flottes des autres, saisons.
   **Lignes planétaires (D222, validé 04/12)** : tracé lissé en courbes, dessin « voie ferrée » (de loin un fil clair cerné d'ombre, de près ballast,
   traverses et deux rails) à **60 % d'opacité** ; **100 %** quand on survole la ligne ou qu'un envoi y circule ; ligne en projet en pointillé.
   **Un filtre « Lignes » de la Vue Planète les affiche ou les cache.** Modèle : maquettes/cartes_concepts/v3/lignes_teide_design_essai2.jpg (case 60 %) ;
@@ -132,6 +142,8 @@ Ligues : Raider #e5484d · Trader #3d8bff · Worker #f0b429 · Support #3fbf6f.
   **plus fin (2 px au lieu de 4)**, sur PC et sur mobile.
 - **Vue Espace** : sélectionner une autre planète → bouton **Vue surface** → carte de surface de cette planète (Aliare : désert orange,
   bandeau « planète rivale »). Dans la vue Planète, un petit lien permet aussi de passer d'une planète à l'autre.
+  Les Métropoles y portent leur nom ; leur fiche montre le **cours du jour** (téidite, exotique de la planète, charbon, carburant)
+  comparé à la Métropole favorite, écart vert quand il joue pour le joueur. Même tableau sur les Métropoles de Teide (D585).
 - **Quai** : nouvelle fenêtre (Base › Quai) : postes de chargement, sens Charger / Décharger, vaisseau ou flotte à quai,
   répartition automatique ou au détail, quantités par objet (−, +, MAX, préréglages), jauges de place avant / après, durée, lancement.
 - **4e vue immersive** (Base, Métropole, Capitale, Superviseur sur une grille, tower defense) : en discussion (Q14), rien n'est développé.

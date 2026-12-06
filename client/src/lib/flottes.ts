@@ -64,7 +64,69 @@ export function surPlace(a: Point, b: Point): boolean {
 
 /** Vrai si la flotte est arrêtée à cet endroit. */
 export function estA(flotte: Flotte, lieu: Point): boolean {
-  return flotte.vaisseaux.length > 0 && flotte.trajet === null && surPlace(flotte.position, lieu);
+  return flotte.vaisseaux.length > 0 && flotte.trajet === null && !flotte.saut && surPlace(flotte.position, lieu);
+}
+
+// --- Le saut vers une autre planète (D598) -----------------------------------------------------
+
+/** Durée d'un saut vers cette planète (secondes) pour un départ à cet instant : elle suit les
+ *  orbites (même calcul que le moteur). Aucune : la planète n'est pas à portée. */
+export function dureeSaut(planete: string, instant: number): number | null {
+  const p = jeu.catalogue!.flottes.saut.destination.find((x) => x.planete === planete);
+  if (!p) return null;
+  const tour = instant / 3600 / p.periode_h + p.phase;
+  const ecart = (1 - Math.cos(2 * Math.PI * tour)) / 2;
+  return Math.round((p.min_h + (p.max_h - p.min_h) * ecart) * 3600);
+}
+
+/** Carburant (kg) que la flotte brûle pendant un saut de cette durée. */
+export function carburantSaut(flotte: Flotte, duree: number): number {
+  return Math.ceil(flotte.vaisseaux.length * jeu.catalogue!.flottes.saut.carburant_kg_h * (duree / 3600));
+}
+
+/** Ce qu'il faut à bord pour partir : l'aller, et le retour s'il repartait dès l'arrivée. */
+export function carburantAllerRetour(flotte: Flotte, planete: string, instant: number): number {
+  const aller = dureeSaut(planete, instant) ?? 0;
+  const { charge_s, approche_s } = jeu.catalogue!.flottes.saut;
+  const retour = dureeSaut(planete, instant + charge_s + aller + approche_s) ?? 0;
+  return carburantSaut(flotte, aller) + carburantSaut(flotte, retour);
+}
+
+/** L'exotique d'une autre planète que `planete` dans la soute, en kg (D284). */
+export function exotiqueEtrangerKg(flotte: Flotte, planete: string): number {
+  return jeu
+    .catalogue!.metropole.planete.filter((p) => p.id !== planete)
+    .reduce((kg, p) => kg + (flotte.soute[p.exotique] ?? 0), 0);
+}
+
+/** Vrai si l'arrivée sur `planete` y déclenche l'alerte : exotique d'ailleurs, pas tout en Furtif. */
+export function donneLAlerte(flotte: Flotte, planete: string): boolean {
+  return !flotte.vaisseaux.every((v) => v.modele === 'furtif') && exotiqueEtrangerKg(flotte, planete) > 1e-6;
+}
+
+/** Le risque (%) d'être interceptée par les bots de `planete` à l'approche (D599, même calcul
+ *  que le moteur). */
+export function risqueInterception(flotte: Flotte, planete: string): number {
+  if (!donneLAlerte(flotte, planete)) return 0;
+  const r = jeu.catalogue!.flottes.saut;
+  const brut = Math.min(
+    r.interception_max_pct,
+    r.interception_base_pct + r.interception_par_tonne_pct * (exotiqueEtrangerKg(flotte, planete) / 1000),
+  );
+  const puissance = flotte.vaisseaux.reduce((p, v) => p + apports(v).puissance, 0);
+  return (brut * r.puissance_moitie) / (r.puissance_moitie + Math.max(0, puissance));
+}
+
+/** Vrai si la flotte peut sauter : elle vole, ses terrestres tiennent dans les soutes. */
+export function vole(flotte: Flotte): boolean {
+  const air = flotte.vaisseaux.some((v) => ficheVaisseau(v.modele)?.domaine === 'air');
+  return air && melangePossible(flotte.vaisseaux.map((v) => v.modele));
+}
+
+/** La Métropole d'une autre planète où la flotte est en escale à cet instant. */
+export function escale(flotte: Flotte, instant: number): string | null {
+  const s = flotte.saut;
+  return s && !s.retour && s.arrivee <= instant ? s.ville : null;
 }
 
 /** La Métropole où la flotte est arrêtée (aucune : elle est ailleurs). */
@@ -238,7 +300,7 @@ export function melangePossible(modeles: string[]): boolean {
 
 /** Le nom d'un endroit de la carte : notre base, la mission en cours, une ville ou des coordonnées. */
 export function nomLieu(vue: VueBase, point: Point): string {
-  if (surPlace(point, jeu.catalogue!.carte.base)) return jeu.nom;
+  if (surPlace(point, vue.base)) return jeu.nom;
   const missions: Record<string, { titre: string }> = textes.jeu.missions;
   const mission = jeu.catalogue!.missions.mission.find((m) => m.id === vue.etat.mission);
   if (mission && surPlace(point, mission.retrait)) return missions[mission.id].titre;

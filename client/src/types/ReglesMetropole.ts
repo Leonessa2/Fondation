@@ -7,4 +7,8 @@ export type ReglesMetropole = { taxe_pct: number, quais_base: number,
 /**
  * Prix de la livraison des combustibles à la base ; gratuit si une flotte vient les chercher.
  */
-livraison_tx: number, decote_qualite_pct: number, baisse_cours_pct: number, };
+livraison_tx: number, 
+/**
+ * Taxe de l'Imperium sur les combustibles achetés aux enseignes, en % (D582).
+ */
+taxe_combustible_pct: number, decote_qualite_pct: number, baisse_cours_pct: number, };

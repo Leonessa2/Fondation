@@ -1,6 +1,7 @@
 // État de l'interface de jeu : largeur de l'écran, et ce que le joueur a sélectionné.
 // La sélection s'affiche dans la fiche (colonne de droite sur PC, tiroir du bas sur téléphone).
 
+import { SUJET_BASE, type Sujet } from './ecrans';
 import type { Combustible } from '../types/Combustible';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { Piece } from '../types/Piece';
@@ -16,7 +17,7 @@ export type Selection =
   /** Des objets en place dans un bâtiment (une génération de ROBX, d'androïdes, de baies). */
   | { genre: 'pose'; sorte: Sorte; generation: number }
   /** Une case d'une ligne de la Centrale (vide ou non). */
-  | { genre: 'piece'; ligne: number; piece: Piece }
+  | { genre: 'piece'; ligne: number; piece: Piece; place: number }
   /** Un emplacement d'outil de la Centrale. */
   | { genre: 'outil'; emplacement: number }
   /** Un combustible du stock de la Centrale. */
@@ -30,7 +31,15 @@ export type Selection =
   /** Une amélioration (+1) ou une rétrogradation (−1) à confirmer. */
   | { genre: 'travaux'; batiment: IdBatiment; sens: 1 | -1 }
   /** Un équipement (ou la soute) d'un véhicule d'une flotte : l'améliorer, le démonter (D548). */
-  | { genre: 'equipement'; flotte: number; position: number; equipement: string };
+  | { genre: 'equipement'; flotte: number; position: number; equipement: string }
+  /** Une tourelle posée au Périmètre (D575 : elle se retire depuis la fiche, jamais de sa place). */
+  | { genre: 'tourelle'; position: number }
+  /** Un module posé dans un bâtiment (D572, D575). */
+  | { genre: 'module'; batiment: IdBatiment; objet: string }
+  /** L'équipe de maintenance du Chantier (D572, D575). */
+  | { genre: 'maintenance' }
+  /** Un objet rangé dans le stockage d'un équipement de véhicule (D546, D575). */
+  | { genre: 'contenu'; flotte: number; position: number; equipement: string; objet: string };
 
 /** Ce qui « appelle » dans le visiophone (D550) : l'item ou le bouton cliqué y montre son illustration,
  * comme une communication entrante. Mis à jour par la fiche ouverte. */
@@ -61,6 +70,10 @@ export const ui = $state<{
   acheteur: string | null;
   /** L'annonce de mission ouverte dans le visiophone (D541). */
   mission: string | null;
+  /** L'enseigne dont le panier s'affiche dans le visiophone, et la Métropole d'où part le cargo (D574). */
+  panier: { enseigne: string; ville: string } | null;
+  /** Sur la page de la ville ou d'un quartier : le visiophone liste tous les paniers (maquette v4, D586). */
+  paniersVille: string | null;
   /** Carte : niveau de zoom (0 = K, 1 = K4, 2 = K42), couches masquées, mission cliquée. */
   zoom: number;
   couchesCachees: string[];
@@ -68,6 +81,8 @@ export const ui = $state<{
   /** Le lieu ouvert sur la carte, et la flotte à qui l'on donne des ordres (D544). */
   lieuCarte: string | null;
   flotte: number;
+  /** La possession choisie dans la colonne de gauche : les vues sont les siennes (D569). */
+  sujet: Sujet;
   /** Liste des Métropoles dépliée. */
   villes: boolean;
   /** Lignes de la Centrale rabattues par le joueur. */
@@ -83,11 +98,14 @@ export const ui = $state<{
   offre: null,
   acheteur: null,
   mission: null,
+  panier: null,
+  paniersVille: null,
   zoom: 0,
   couchesCachees: [],
   repereMission: false,
   lieuCarte: null,
   flotte: 0,
+  sujet: SUJET_BASE,
   villes: false,
   lignesRabattues: [],
   colonneRepliee: lireColonne(),

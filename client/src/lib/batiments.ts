@@ -90,7 +90,7 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
   if (id === 'centrale') {
     const centrale = vue.etat.centrale;
     const deficit = b.alimentation < 0.999;
-    const aSec = b.centrale.lignes.some((ligne) => ligne.besoin_combustible && ligne.combustible === null);
+    const aSec = b.centrale.lignes.some((ligne) => ligne.chaudieres_a_sec > 0);
     const reglage = centrale.mode === 'auto' ? c.mode_auto : remplir(c.mode_manuel, { n: centrale.charge_pct });
     let texte = c.centrale_arret;
     if (deficit) {
@@ -257,7 +257,7 @@ export function alertes(vue: VueBase): Alerte[] {
   const a = t.alertes;
   const liste: Alerte[] = [];
   const centrale = cheminBatiment('centrale');
-  const aSec = b.centrale.lignes.some((ligne) => ligne.besoin_combustible && ligne.combustible === null);
+  const aSec = b.centrale.lignes.some((ligne) => ligne.chaudieres_a_sec > 0);
   if (aSec) {
     liste.push({ texte: a.combustible_vide, grave: true, vers: centrale, action: t.batiments.centrale.nom });
   } else if (b.autonomie_h !== undefined && b.autonomie_h < 2) {
@@ -321,8 +321,8 @@ export function premiersPas(vue: VueBase): Pas[] {
     },
     {
       texte: p.ligne,
-      fait: etat.centrale.lignes.some(
-        (ligne) => (ligne.pompe ?? 0) >= 1 && (ligne.chaudiere ?? 0) >= 1 && (ligne.turbine ?? 0) >= 1,
+      fait: etat.centrale.lignes.some((ligne) =>
+        PIECES_LIGNE.every((piece) => etageDe(ligne, piece).some((generation) => (generation ?? 0) >= 1)),
       ),
       vers: cheminBatiment('centrale'),
       action: t.batiments.centrale.nom,
@@ -482,19 +482,43 @@ export function forcePiece(catalogue: Donnees, piece: Piece, generation: number)
   return piece === 'pompe' ? g.pompe_m3h : piece === 'chaudiere' ? g.chaudiere_th : g.turbine_th;
 }
 
+/** Les trois étages d'une ligne de Centrale, dans l'ordre de l'eau (D578). */
+export const PIECES_LIGNE: Piece[] = ['pompe', 'chaudiere', 'turbine'];
+
+/** Les emplacements d'un étage d'une ligne (les derniers, vides, peuvent manquer). */
+export function etageDe(ligne: Ligne, piece: Piece): (number | null)[] {
+  return piece === 'pompe' ? ligne.pompes : piece === 'chaudiere' ? ligne.chaudieres : ligne.turbines;
+}
+
+/** Une copie de la ligne où l'emplacement `place` de l'étage porte `generation` (pour comparer). */
+export function avecPiece(ligne: Ligne, piece: Piece, place: number, generation: number | null): Ligne {
+  const etage = [...etageDe(ligne, piece)];
+  while (etage.length <= place) etage.push(null);
+  etage[place] = generation;
+  const champ = piece === 'pompe' ? 'pompes' : piece === 'chaudiere' ? 'chaudieres' : 'turbines';
+  return { ...ligne, [champ]: etage };
+}
+
+/** Ce que laisse passer un étage : la somme de ses pièces (D578). */
+export function forceEtage(catalogue: Donnees, ligne: Ligne, piece: Piece): number {
+  return etageDe(ligne, piece).reduce(
+    (total: number, generation) => total + (generation === null ? 0 : forcePiece(catalogue, piece, generation)),
+    0,
+  );
+}
+
 /**
- * Performance d'une ligne (D537) : la capacité du plus faible des trois équipements par rapport au
- * plus fort, et les équipements qui la brident. Aucune si la ligne est incomplète.
+ * Performance d'une ligne (D537, D578) : la capacité de l'étage le plus faible par rapport au plus
+ * fort, et les étages qui la brident. Aucune si un étage est vide.
  */
 export function performance(catalogue: Donnees, ligne: Ligne): { pct: number; freins: Piece[] } | null {
-  const pieces: Piece[] = ['pompe', 'chaudiere', 'turbine'];
-  if (pieces.some((piece) => ligne[piece] === null)) return null;
-  const forces = pieces.map((piece) => forcePiece(catalogue, piece, ligne[piece] ?? 0));
+  const forces = PIECES_LIGNE.map((piece) => forceEtage(catalogue, ligne, piece));
+  if (forces.some((force) => force <= 0)) return null;
   const mini = Math.min(...forces);
   const maxi = Math.max(...forces);
   return {
     pct: maxi > 0 ? (mini / maxi) * 100 : 0,
-    freins: mini < maxi ? pieces.filter((_, i) => forces[i] === mini) : [],
+    freins: mini < maxi ? PIECES_LIGNE.filter((_, i) => forces[i] === mini) : [],
   };
 }
 
@@ -504,6 +528,81 @@ export function effetObjet(catalogue: Donnees, objet: string): string {
   if (place) return apport(catalogue, place.sorte, place.generation);
   const piece = /^(pompe|chaudiere|turbine)_(\d)$/.exec(objet);
   if (piece) return capacitePiece(catalogue, piece[1] as Piece, Number(piece[2]));
+  const nef = catalogue.flottes.vaisseau.find((v) => v.id === objet);
+  if (nef) {
+    const j = textes.jeu;
+    const classes: Record<string, string> = j.classes_vaisseaux;
+    return (
+      remplir(j.vaisseau_fiche, {
+        classe: classes[objet] ?? '',
+        domaine: j.domaines[nef.domaine],
+        soute: `${nombre(nef.soute_kg)} kg`,
+        blindage: nombre(nef.blindage),
+      }) + (nef.transporte > 0 ? remplir(j.vaisseau_embarque, { n: nef.transporte }) : '')
+    );
+  }
   const outils: Record<string, string> = t.outils;
   return outils[objet] ?? '';
+}
+
+// --- Les bâtiments de production et leur stockage (D572) -------------------------------------
+
+/** Les bâtiments qu'on charge depuis l'Entrepôt, et qu'on vide vers lui. */
+export const PRODUCTION: IdBatiment[] = ['raffinerie', 'fonderie', 'faconneuse', 'chantier', 'recycleur', 'fusionneur'];
+
+/** Les bâtiments réservés à la ligue Worker (D572), quand les ligues existeront. */
+export const LIGUE_WORKER: IdBatiment[] = ['fonderie', 'faconneuse', 'fusionneur'];
+
+/** Ce qu'il y a de cet objet dans le stockage du bâtiment. */
+export function dansBatiment(vue: VueBase, batiment: IdBatiment, objet: string): number {
+  return vue.etat.entrepot[`${batiment}:${objet}`] ?? 0;
+}
+
+/** Ce qui reste à fabriquer de la commande d'une machine. */
+export function resteCommande(vue: VueBase, batiment: IdBatiment): number {
+  return vue.etat.entrepot[`${batiment}:#commande`] ?? 0;
+}
+
+/** La génération d'un objet « pompe_3 » (aucune s'il n'en a pas). */
+export function generationDe(objet: string): { racine: string; generation: number } | null {
+  const coupe = objet.lastIndexOf('_');
+  const chiffre = objet.slice(coupe + 1);
+  if (coupe < 0 || !/^[0-9]$/.test(chiffre)) return null;
+  return { racine: objet.slice(0, coupe), generation: Number(chiffre) };
+}
+
+/** Vrai si ce bâtiment prend cet objet dans son stockage, pour ses lignes (comme le moteur). */
+export function accepte(catalogue: Donnees, batiment: IdBatiment, objet: string): boolean {
+  const p = catalogue.production;
+  switch (batiment) {
+    case 'raffinerie':
+      return objet === p.raffinerie.entree || catalogue.roches.roche.some((r) => r.id === objet);
+    case 'fonderie':
+      return p.fonderie.recette.some((r) => r.entree === objet);
+    case 'faconneuse':
+      return p.faconneuse.recette.some((r) => r.entrees.some((i) => i.objet === objet));
+    case 'chantier':
+      return p.chantier.recette.some((r) => r.entrees.some((i) => i.objet === objet));
+    case 'recycleur':
+      return p.recycleur.broyables.includes(objet);
+    case 'fusionneur':
+      return generationDe(objet) !== null && catalogue.objets.objet.some((o) => o.id === objet && !o.vrac);
+    default:
+      return false;
+  }
+}
+
+/** Le bâtiment où se pose un module (aucun s'il n'en est pas un). */
+export function batimentDuModule(catalogue: Donnees, objet: string): IdBatiment | null {
+  if (objet === catalogue.production.recycleur.module_auto) return 'recycleur';
+  if (catalogue.production.chantier.recette.some((r) => r.module === objet)) return 'chantier';
+  return null;
+}
+
+/** Emplacements de modules d'un bâtiment à son niveau (0 : il n'en prend pas). */
+export function placesModules(catalogue: Donnees, vue: VueBase, batiment: IdBatiment): number {
+  if (batiment === 'recycleur') return 1;
+  if (batiment !== 'chantier') return 0;
+  const c = catalogue.production.chantier;
+  return c.places_base + Math.floor((vue.etat.batiments.chantier?.niveau ?? 0) / Math.max(1, c.places_tous_les));
 }

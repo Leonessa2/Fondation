@@ -13,4 +13,13 @@ installation_s: number, exposant_combustible: number,
 /**
  * Part du combustible normal que brûle la chaudière d'origine, quand il y en a (D535).
  */
-origine_combustible_facteur: number, charge_max_pct: number, usure_coef: number, usure_exposant: number, etat_min_surcadence_pct: number, stock_kg_par_niveau: number, lignes_tous_les: number, outils_tous_les: number, reparation_tx_par_pct: number, economiseur_facteur: number, refroidisseur_facteur: number, generation: Array<Generation>, combustible: Array<FicheCombustible>, };
+origine_combustible_facteur: number, charge_max_pct: number, usure_coef: number, usure_exposant: number, etat_min_surcadence_pct: number, stock_kg_par_niveau: number, lignes_tous_les: number, 
+/**
+ * Un emplacement de plus sur chaque étage d'une ligne tous les `etage_tous_les` niveaux (D578).
+ */
+etage_tous_les: number, outils_tous_les: number, reparation_tx_par_pct: number, economiseur_facteur: number, refroidisseur_facteur: number, 
+/**
+ * Réserve que garde le mode AUTO au-dessus de la demande, en % (D580) : le confort du
+ * Régulateur brûle un peu plus qu'un réglage à la main au plus juste.
+ */
+auto_reserve_pct: number, generation: Array<Generation>, combustible: Array<FicheCombustible>, };

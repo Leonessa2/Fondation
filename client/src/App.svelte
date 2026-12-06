@@ -8,10 +8,15 @@
   import Connexion from './pages/Connexion.svelte';
   import Inscription from './pages/Inscription.svelte';
   import Introuvable from './pages/Introuvable.svelte';
-  import Jeu from './pages/Jeu.svelte';
   import MotDePasseOublie from './pages/MotDePasseOublie.svelte';
   import NouveauMotDePasse from './pages/NouveauMotDePasse.svelte';
   import textes from './textes/fr.json';
+
+  // Le jeu (et ses images) ne se télécharge qu'une fois le joueur connecté : l'accueil s'ouvre plus vite (D573).
+  let moduleJeu: Promise<typeof import('./pages/Jeu.svelte')> | null = null;
+  function chargerJeu() {
+    return (moduleJeu ??= import('./pages/Jeu.svelte'));
+  }
 
   onMount(() => {
     void ouvrirSession();
@@ -30,7 +35,9 @@
 </script>
 
 {#if session.prete && session.moi && lieu !== null}
-  <Jeu moi={session.moi} {lieu} />
+  {#await chargerJeu() then module}
+    <module.default moi={session.moi} {lieu} />
+  {/await}
 {:else}
   <div class="ciel" aria-hidden="true">
     <div class="etoiles"></div>

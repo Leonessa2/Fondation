@@ -3,11 +3,13 @@
   // lieux, puis le lieu ouvert. Sur téléphone : en-tête, contenu, barre du bas.
   import { onMount, untrack } from 'svelte';
   import { agir, fermerBase, jeu, ouvrirBase } from '../lib/base.svelte';
-  import type { Lieu } from '../lib/ecrans';
+  import { sujetDe, type Lieu } from '../lib/ecrans';
+  import { estQuartier } from '../lib/enseignes';
   import { fermerSession } from '../lib/etat.svelte';
   import { IMAGES } from '../lib/images';
   import { replierColonne, selectionner, ui } from '../lib/interface.svelte';
   import { nombre } from '../lib/format';
+  import { lirePaniers, viderLot } from '../lib/ventes.svelte';
   import { villeOuverte, villeProche } from '../lib/villes';
   import {
     attente,
@@ -35,6 +37,7 @@
   import Metropole from './jeu/Metropole.svelte';
   import Mobile from './jeu/Mobile.svelte';
   import Planete from './jeu/Planete.svelte';
+  import Espace from './jeu/Espace.svelte';
   import PremiersPas from './jeu/PremiersPas.svelte';
   import Radio from './jeu/Radio.svelte';
   import Rail from './jeu/Rail.svelte';
@@ -48,6 +51,7 @@
   let sortie = $state(false);
 
   onMount(() => {
+    lirePaniers(moi.pseudo);
     void ouvrirBase();
     return () => {
       fermerBase();
@@ -116,6 +120,12 @@
     if (demande.vue !== 'composant') return repli;
     const connu = vue.batiments.some((b) => b.id === demande.batiment && b.connecte);
     return connu && demande.batiment !== batimentCache(etape) ? demande : repli;
+  });
+
+  // La possession choisie dans la colonne : les vues Espace, Planète et Composant sont les siennes (D569).
+  $effect(() => {
+    const sujet = sujetDe(lieu);
+    if (sujet !== null) ui.sujet = sujet;
   });
 
   // Ouvrir la page que l'IA vient de montrer fait avancer la prise en main.
@@ -216,6 +226,8 @@
       ui.offre = null;
       ui.mission = null;
       ui.villes = false;
+      // Le lot coché ne suit pas le joueur d'une page à l'autre (D571).
+      viderLot();
       ui.lieuCarte = null;
     });
   });
@@ -265,8 +277,8 @@
         <Rail {lieu} {vue} />
       {/if}
 
-      <main class:page={lieu.vue !== 'planete' && (lieu.vue !== 'composant' || ui.etroit)} class:carte={lieu.vue === 'planete'}
-        class:rue={!ui.etroit && ((lieu.vue === 'metropole' && !lieu.compagnie) || pageBatiment)}
+      <main class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'surface' && (lieu.vue !== 'composant' || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'surface'}
+        class:rue={!ui.etroit && ((lieu.vue === 'metropole' && (!lieu.compagnie || estQuartier(lieu.compagnie))) || pageBatiment)}
       >
         {#if lieu.vue === 'composant'}
           {#if ui.etroit}
@@ -277,7 +289,11 @@
         {:else if lieu.vue === 'metropole'}
           <Metropole {vue} ville={villeOuverte(vue, lieu.ville, lieu.compagnie)} compagnie={lieu.compagnie} />
         {:else if lieu.vue === 'planete'}
-          <Planete {vue} />
+          <Planete {vue} sujet={lieu.sujet} />
+        {:else if lieu.vue === 'surface'}
+          <Planete {vue} sujet={ui.sujet} planete={lieu.planete} />
+        {:else if lieu.vue === 'espace'}
+          <Espace {vue} sujet={lieu.sujet} />
         {:else if lieu.vue === 'flotte'}
           <Flotte {vue} numero={lieu.numero} vehicule={lieu.vehicule} />
         {:else if lieu.vue === 'wiki'}
@@ -293,7 +309,7 @@
              la page, qui prend toute la largeur. -->
         <aside
           class="droite"
-          class:dessus={lieu.vue === 'planete' || (lieu.vue === 'metropole' && !lieu.compagnie) || pageBatiment}
+          class:dessus={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'surface' || (lieu.vue === 'metropole' && !lieu.compagnie) || pageBatiment}
           class:cachee={colonneCachee}
           class:repliable
           bind:offsetHeight={hautVisio}
@@ -305,7 +321,7 @@
           <!-- Ce que le joueur examine s'ouvre dans le visiophone, jamais ailleurs (D531). -->
           {#if lieu.vue === 'composant' && ui.selection && !(ui.selection.genre === 'objet' && ui.selection.objet === 'hexatag')}
             <Visio {vue} replier={replier}><Fiche {vue} batiment={lieu.batiment} /></Visio>
-          {:else if lieu.vue === 'flotte' && ui.selection?.genre === 'equipement'}
+          {:else if lieu.vue === 'flotte' && (ui.selection?.genre === 'equipement' || ui.selection?.genre === 'contenu')}
             <Visio {vue} replier={replier}><Fiche {vue} /></Visio>
           {:else}
             <Visio {vue} replier={replier} />

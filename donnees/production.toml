@@ -155,9 +155,50 @@ base_kg_h = 500.0
 par_niveau = 0.20
 objet = "scories"
 charge = "scories_chargees"
+# Ce qu'on peut lui donner à broyer (D572), et le module qui le laisse se servir seul dans l'Entrepôt.
+broyables = ["scories"]
+module_auto = "bras_chargeur"
 
 # Ce qu'il récupère de chaque kg broyé ; le reste part en poussière. PROVISOIRE (Q-K24).
 # Rien que ne consomme une autre machine : le calcul des débits passe une seule fois, dans l'ordre.
 [[recycleur.sortie]]
 objet = "ferraille"
 part = 0.10
+
+[chantier]
+# Emplacements de modules (D572) : 1 + n/5. Un module ouvre une fonction (la presse : fabriquer des
+# pièces). PROVISOIRE.
+places_base = 1
+places_tous_les = 5
+# Pièces fabriquées par heure avec la presse : base_par_h × (1 + par_niveau × (n−1)).
+base_par_h = 2.0
+par_niveau = 0.10
+
+[[chantier.recette]]
+id = "pompe_1"
+sortie = "pompe_1"
+quantite = 1.0
+module = "presse"
+entrees = [{ objet = "plaque", quantite = 4.0 }, { objet = "fil", quantite = 2.0 }]
+
+[[chantier.recette]]
+id = "chaudiere_1"
+sortie = "chaudiere_1"
+quantite = 1.0
+module = "presse"
+entrees = [{ objet = "plaque", quantite = 6.0 }, { objet = "fil", quantite = 2.0 }]
+
+[[chantier.recette]]
+id = "turbine_1"
+sortie = "turbine_1"
+quantite = 1.0
+module = "presse"
+entrees = [{ objet = "plaque", quantite = 5.0 }, { objet = "fil", quantite = 4.0 }]
+
+[fusionneur]
+# Combiner des équipements identiques (D572) : « nombre » objets de génération n → 1 de génération
+# n + saut, jusqu'à la génération 5. Exemple de Jonathan : 10 objets → 1 objet deux crans au-dessus.
+# PROVISOIRE.
+nombre = 10
+saut = 2
+generation_max = 5

@@ -5,17 +5,17 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 ## Index par thème (à relire avant de toucher un écran)
 | Thème | Décisions |
 |---|---|
-| Technique, organisation | D1, D2, D4 à D9, D324, D500 à D523 (plage D500–D599 : conversation Code) |
+| Technique, organisation | D1, D2, D4 à D9, D324, D500 à D523 (plage D500–D599 : conversation Code ; pleine le 06/12/2026, la conversation Code continue en **D600–D699** ; la conversation « Audit graphique et UX » a pris D595 à D597 et continue en **D700–D799**) |
 | Univers, noms, serveurs | D10, D11, D12, D15, D16, D19, D45, D114, D115 |
-| Économie | D3, D13, D21, D28, D63, D64, D300 à D323 |
+| Économie | D3, D13, D21, D28, D63, D64, D300 à D323, D571 (vente en lot), D574 et D579 (panier par enseigne), D582 (cours du jour), D585 (Métropoles de chaque planète) |
 | Histoire, progression, rythme | D16, D34, D39, D47, D49 |
-| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399) |
+| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche) |
 | Base et vue Lieu | D18, D22, D26, D27, D30, D33, D36, D38, D46, D62, D64, D65, D69 |
 | Combat, raids, interception | D14, D25, D31, D32, D35, D37, D40, D43, D52, D60, D61 |
 | Flottes, déplacements, saut | D18, D28, D29, D40, D51 à D59, D67, D117, D123 à D126, D150, D153 |
-| Cartes des planètes (conversation Cartes) | D117 à D122, D124, D125, D150 à D226 |
+| Cartes des planètes (conversation Cartes) | D117 à D122, D124, D125, D150 à D227 |
 | Politique (Capitale, Ligues) | D23, D24 |
-| Interface (PC et mobile) | D17, D20, D46, D48 (en pause), D50, D51, D57, D65 à D68, D70, D71, D83 à D122, D128 à D149, D400 et suivantes |
+| Interface (PC et mobile) | D577 (présentation v4 PC validée), D597 (ruche : Envoyer en secondaire), D595 (repères en symboles, même choisis), D596 (symboles de la horde et des dangers), D700 (bases des colons : ligue visible seulement pour la tienne), D17, D20, D46, D48 (en pause), D50, D51, D57, D65 à D68, D70, D71, D83 à D122, D128 à D149, D400 et suivantes |
 | Joueurs, bots, inactifs | D15, D41, D42, D44 |
 
 **D1 · 28/11/2026 · Technologie : Svelte + TypeScript (interface), Rust (serveur), PostgreSQL (base).**
@@ -1455,6 +1455,43 @@ couleur de l'Alliance qui le contrôle (neutre = gouvernement de la planète) ; 
 Les régions existent déjà dans les données (rattachement des cases au Superviseur). BIBLE §12.2.
 
 
+**D227 · 05/12/2026 · Quatrième système : Ysmar (proposition, à valider par Jonathan)** (demande de Jonathan, 17 h 44 : « créer 3 nouvelles
+cartes » → 4e système de 3 planètes ; biomes proposés par Claude) : étoile **Ysmar, naine blanche** (lumière crue et froide, nébuleuse
+autour ; les autres étoiles sont jaune, naine rouge, double bleue). Planètes de la plus chaude à la plus froide :
+- **Ondaline** : archipel tropical (lagons turquoise, sable blanc, récifs de corail rose, palmeraies) ; relief en archipel (mer 58 %, nombreuses
+  petites îles) ; Essaim **indigo**. Reprend l'habillage « corail » essayé puis abandonné pour Naesepe (D269).
+- **Ambrel** : forêt d'automne éternelle (canopées rouges, orange et ambre, rivières sombres) ; grand continent humide ; Essaim **sarcelle**.
+- **Quésil** : plaines d'acier, lacs de vif-argent, veines de rouille, givre ; plateaux découpés ; Essaim **émeraude**.
+Minerais exotiques proposés : Ondalinium, Ambrélium, Quésilium. Planche : maquettes/cartes_concepts/v3/ysmar_biomes_planche_v1.jpg (biomes posés
+sur le terrain d'essai de Teide : le relief propre à chaque planète vient au calcul). Réglages ajoutés dans outils/carte/v3/planet.py et render3.py.
+Ensuite, après le go : calcul planète par planète (relief, emplacements, rendus, ~1 h 30 chacune), comme les six autres (REPRISE-CARTES-6-PLANETES.md).
+**Revu le 05/12 (18 h 05, Jonathan : « des couleurs qu'on n'a pas faites, très différentes des précédentes, plusieurs planches »)** : la première
+proposition (vert-turquoise, rouge-orange, gris) est écartée car trop proche de Jademe, Méride/Veyra et Ossane. Neuf palettes inédites sur trois
+planches (maquettes/cartes_concepts/v3/ysmar_planche_A/B/C.jpg ; clés ysmar_a1 … ysmar_c3 dans render3.py) : A1 rose (lichens roses, mers vin),
+A2 or (savanes or vif, eaux émeraude), A3 pourpre (forêts aubergine, mers turquoise vif), B1 cobalt (forêts bleues, mers ambre), B2 turquoise
+(mousse cyan sur craie, mers indigo), B3 pastel (menthe, rose, lilas, mers opale), C1 noir et or, C2 émeraude et cuivre (mers bleu nuit),
+C3 prisme (bandes orange, jaune, vert autour de bassins bleu vif). Jonathan en choisit trois ; noms des planètes ensuite.
+**Choix de Jonathan (18 h 24)** : A3, B1, B3, C1, « il faut en éliminer un ». Recommandation de Claude : **éliminer A3 Pourpre** (le violet se
+confond avec Thalys, lilas) ; garder **B1 Cobalt**, **B3 Pastel** (v2 plus contrastée, sinon lignes et Essaim peu lisibles) et **C1 Noir et or**
+(v2 : sol noir, seules les forêts sont dorées). Planche : ysmar_planche_finale.jpg. Noms proposés (de la plus chaude à la plus froide) :
+**Aurèle** (C1), **Lazuria** (B1), **Opaline** (B3). En attente de la confirmation de Jonathan.
+**Validé par Jonathan (18 h 47)** : A3 éliminée ; « go pour la structure, fais-m'en des bien travaillées ». Fait le 05/12 au soir :
+- Reliefs propres (planet.py) : **Aurèle** graine 6401, continents découpés par des mers rondes et fortes chaînes (mer 36 %) ; **Lazuria**
+  graine 6503, un grand continent percé de vastes mers intérieures d'ambre et de hauts-fonds (mer 35 %, 3 × 3 plaques, bassins) ; **Opaline**
+  graine 6604, archipel de grandes îles reliées par des hauts-fonds (mer 46 %, 16 × 10 plaques). Graines choisies au crible (détours, départs).
+- Touches propres au rendu (render3.py) : Aurèle = basalte en orgues, fissures et éclats d'or ; Lazuria = mers d'ambre en volutes, reflets et
+  bulles ; Opaline = lagons d'opale aux reflets changeants (rose, vert d'eau, bleu, lilas).
+- Chiffres : Aurèle 944 emplacements, 204 de départ, 24 Superviseurs, 34 ruches ; Lazuria 741, **159 de départ (53 par Métropole, moins que les
+  68 habituels, à cause des mers d'ambre)**, 19 Superviseurs, 25 ruches ; Opaline 770, 204 de départ, 25 Superviseurs, 40 ruches (archipel :
+  quelques trajets entre voisins très longs, comme Ossane).
+- Aperçus : maquettes/cartes_concepts/v3/<planète>_v3_planche.jpg, _saisons.html, etc. ; images de base dans tuiles/. Restent : avis de Jonathan,
+  planches d'atelier et tuiles K42, lignes planétaires, paquet cartes-jeu. Minerais exotiques proposés : Aurélium, Lazurium, Opalinium. Opaline rendue le 06/12 (7 h 45) : les trois aperçus sont complets.
+**Validé par Jonathan (06/12, 7 h 37 : « je valide »)** : les trois cartes ; Lazuria gardée à 53 départs par Métropole. Fait ensuite : paquets
+cartes-jeu/aurele|lazuria|opaline (export_jeu.py, tout relié dans les 8 états) avec leurs lignes (D222, sans croisement) : Aurèle 37 lignes
+30 600 u ; Lazuria 31 lignes 29 300 u (Superviseur 20 en terminus) ; Opaline 39 lignes 36 700 u (Superviseur 26 en terminus, 3 lignes uniques vers
+des îles à un seul passage, trajet Métropole 1–2 à ×1,88 car l'archipel ne permet pas mieux avec des lignes ≤ 2 000 u : Q-LIG16). Aperçus
+lignes_<planète>_sanscroisement.jpg. Restent : planches d'atelier + tuiles K42 (publication sur go), avis de Jonathan sur les lignes.
+
 **D300 · 03/12/2026 · Cahier des charges des bâtiments de Jonathan transformé en fiches chiffrées** (docs/GAMEPLAY-BATIMENTS.md →
 BIBLE §5.4 et §8.7). Toutes les valeurs sont des **premières propositions** : on les règle au banc d'essai, puis en jeu.
 
@@ -2296,6 +2333,556 @@ page avant-poste ») :
 - Choix provisoire : la maquette v3 « Main » dessine une autre page de base (bâtiments dessinés, raid, action conseillée) ;
   elle n'est pas reprise ici, seulement l'habillage commun aux pages bâtiment. Pendant la prise en main, rien ne change.
 
+**D568 · 05/12/2026 · Plus d'onglet Aperçu dans les pages bâtiment ; barre du haut retouchée** (Jonathan : « la page aperçu […]
+au quotidien elle est chiante et oblige le joueur à faire plusieurs clics, il faut minimiser les clics ») :
+- Pages bâtiment PC : l'onglet **Aperçu est retiré** (il remplace en partie D558 et D560). La page s'ouvre directement sur l'onglet de
+  travail (Machines pour la Centrale, Contenu pour l'Entrepôt, Fonctionnement pour les autres). L'état tient sur la ligne sous le nom
+  (« Niveau 0 · Production · ● En service · état 100 % ») ; l'état complet (jauges) passe dans l'onglet **Niveau**.
+- L'**action conseillée** devient un bandeau cyan au-dessus des onglets, sur tous les onglets, avec son bouton : un clic pour agir.
+  Il disparaît quand on est déjà sur l'onglet qu'il ouvrirait (le verdict le dit déjà) ; Retaper reste toujours proposé.
+- Barre du haut : le **nom de chaque chiffre est au-dessus de sa valeur** (TX / 110, Minerai / 16 kg…), sur PC à toutes les
+  largeurs et sur téléphone ; sous 1 180 px, le nom du jeu et les hachures partent, les chiffres restent au centre et **le joueur
+  (nom, Favoris, avatar) reste collé à droite** (il ne l'était plus sous 1 080 px).
+- Bouton du menu du compte : rond de 24 px posé sur le coin de l'avatar (il était de 20 px, à moitié sous le portrait). Les menus
+  du haut (compte, Favoris, Extensions) se referment maintenant **en cliquant n'importe où dans la page** (avant : seulement dans
+  la bande du haut, le flou de l'en-tête enfermait le voile) et avec Échap.
+- Vérifié à 910, 1 000, 1 200 et 1 920 px de large et sur téléphone 375 px (Centrale, Raffinerie, Entrepôt).
+
+**D569 · 05/12/2026 · La colonne choisit le sujet, les vues sont les siennes ; vue Espace intégrée** (Jonathan : « la colonne base,
+buggy, toutes les flottes + Métropole + Capitale + BlackMarket, ce sont des bâtiments (fixes ou mobiles) et la colonne des vues doit
+être raccordée logiquement à eux ») — précise D534 :
+- Chaque case de la colonne de gauche (Base, chaque flotte, Métropole) est un **sujet**. Les vues Espace, Planète et Composant sont
+  toujours celles du sujet choisi. Cliquer une autre possession **garde la vue ouverte** : sur la carte, cliquer Buggy recentre la
+  carte sur le Buggy ; dans la vue Composant, il ouvre la page de la flotte. Adresses : /planete, /planete/flotte/N,
+  /planete/metropole ; /espace, /espace/flotte/N, /espace/metropole. La case du sujet reste allumée dans la colonne.
+- **Vue Planète (« vue surface »)** : en jeu libre, elle s'ouvre **centrée sur le sujet au zoom de référence K4** (K* : un
+  chiffre), dans la partie de la carte que le visiophone ne couvre pas ; la flotte choisie reçoit les ordres. Le bouton de
+  recentrage ramène au sujet. Pendant la prise en main, rien ne change.
+- **Les ruches de l'Essaim ne se voient qu'en K42** (K** : deux chiffres), sauf quand l'IA les présente pendant la prise en main.
+  La horde en mouvement reste visible à tous les zooms.
+- **Vue Espace** : le moteur 3D de la maquette « Vue Espace » (D145 à D149, D400 à D402) est repris tel quel (secteur Hélia, trois
+  systèmes, planètes, portes de saut, ceintures, brume). Elle s'ouvre en suivant Teide, la planète du sujet, avec sa fiche
+  (« Buggy est ici ») et le bouton **Vue surface** qui mène à la carte du sujet. Ouverte en jeu libre, PC et téléphone.
+- Choix provisoires : retirés de la maquette les flottes et routes d'exemple (Mule, signature Raider), la vue Galaxie (pas encore dans
+  le jeu), la minimap et le suivi, les chiffres inventés des fiches (colons, drapeaux) ; l'horloge de la vue Espace est celle de la
+  maquette (orbites simulées), pas encore l'heure du jeu ; tous les sujets sont sur Teide tant qu'aucun vaisseau ne voyage dans
+  l'espace. **Capitale et BlackMarket** n'ont pas encore de case dans la colonne (pas de page dans le jeu) : le modèle les accueille.
+  Sur téléphone, la vue Composant garde sa rangée Base / Buggy / Métro ; les vues Espace et Planète suivent le dernier sujet choisi.
+- Vérifié sur PC (1 280 px) et téléphone (375 px) : Espace → Buggy → Planète du Buggy en K4 → Métropole → K42 (ruche visible).
+
+**D570 · 05/12/2026 · Les surfaces des autres planètes se visitent depuis la vue Espace** (Jonathan : « intègre les surfaces de
+chaque planète que je puisse les visiter depuis la vue spatiale ») :
+- Dans la vue Espace, la fiche de chacune des huit autres planètes du secteur (Aliare, Celean, Jademe, Veyra, Ossane, Meride,
+  Naesepe, Thalys) a son bouton « Vue surface », qui ouvre `/surface/<planète>`. Teide garde la carte du sujet (D569) ;
+  `/surface/teide` y mène aussi.
+- La visite est **en lecture seule** : on regarde la carte (fond, Capitale, Métropoles, superviseurs, ruches tirés de
+  `cartes-jeu/<planète>/lieux.json`), sans flottes, sans mission, sans bouton « Entrer ». Un bandeau « Visite · <planète> » le dit
+  et ramène à la carte de sa planète en un clic.
+- Le fond est l'image été sans marée de la maquette v3 (environ 14 Mo pour les huit) ; les tuiles K42 des autres planètes ne sont
+  pas dans le client (environ 85 Mo chacune) : le zoom K42 y est donc flou. Les ruches suivent la règle de D569 (visibles en K42
+  seulement). Les Métropoles des autres planètes s'appellent provisoirement « Métropole 1, 2, 3 » (pas de nom écrit).
+- Vérifié sur PC (les huit surfaces) et téléphone (375 px, bandeau lisible).
+
+**D571 · 05/12/2026 · Un lot de vente = une seule course de cargo** (Jonathan : « Oui, un lot », sur la proposition de la maquette
+v4 PC) — précise D525 et D554 :
+- Le joueur coche plusieurs objets (Entrepôt, ou « Ce que tu peux vendre » chez l'acheteur de la ville) et les vend **en un lot** :
+  un seul cargo, **une seule course** (`course_tx` de la ville : 20 TX à Port-Sélène), la taxe de l'Imperium (20 %) sur le total.
+  Exemple (compte Leonessa) : ferrite 60 kg + cuprite 38 kg + téidite 15 kg = 181 TX − 36 TX de taxe − 20 TX de course = **125 TX**,
+  au lieu de 85 TX avec une course par objet.
+- Vendre un seul objet reste un lot d'un objet. Le contrat de transport (D554) supprime toujours la course ; la taxe reste due.
+- Paiement à l'arrivée du cargo, un seul message radio pour le lot ; on n'est payé que pour ce qui est emporté (BIBLE §8.2).
+- À coder : moteur (vente de plusieurs objets en une course), Entrepôt (cases à cocher, « Vendre la sélection »), page de
+  l'acheteur et offre du visiophone (détail du lot). Écrans : maquette v4 PC, planches Entrepôt et Sellr.
+
+**D572 · 05/12/2026 · Bâtiments de production : on charge leur stockage, ils y rangent ce qu'ils fabriquent** (Jonathan, liste de
+retours du 05/12 sur les pages des bâtiments) — revoit en partie D570 (tuiles) ; chiffres marqués PROVISOIRE dans `donnees/*.toml` :
+- **Surface** : entrer sur une planète depuis la vue Espace ouvre la carte en **K4**, centrée sur la Capitale. Les **tuiles K42** des
+  huit autres planètes sont maintenant dans le client (`client/src/images/carte/k42/<planète>/`, 32 tuiles chacune, environ 101 Mo en
+  tout) : le zoom K42 est net partout.
+- **Commandement** : les places du personnel **sont** les Opérateurs (un seul type). L'IA est la première case de la rangée
+  « Opérateurs ». La barre rapide de l'Entrepôt était déjà là.
+- **Équipe de maintenance → Chantier** : affecter des robots et réparer la base se font au Chantier ; n'importe quel ROBX convient
+  (plus seulement le ROBX 1). Le tutoriel envoie au Chantier (l'IA « rebranche » le Chantier à cette étape).
+- **Centrale** : chaque ligne est une carte avec un liseré orange sur le côté, comme les lignes du Centre d'exploitation minière.
+  Sans combustible, la barre rapide le dit et propose « En acheter à la Métropole ».
+- **Centre d'exploitation minière** : chaque source a son illustration (strates pour le sous-sol, photo ou icône pour un gisement).
+- **Raffinerie** : plus de menu ; on **charge** le minerai brut dans son stockage depuis la barre rapide (« Charger dans
+  Raffinerie ») ; chaque ligne tire de ce stockage et y range ce qu'elle sort. « Vider vers l'Entrepôt » rapatrie tout en un clic.
+- **Fonderie et Façonneuse** : même principe, avec un **plan** à choisir et un **nombre** à fabriquer ; la machine s'arrête au
+  nombre atteint. Badge « Bâtiment de la ligue Worker » sur Fonderie, Façonneuse et Fusionneur (**affichage seulement** : les ligues
+  n'existent pas encore dans le jeu).
+- **Fusionneur** : 10 équipements identiques d'une génération → 1 du même équipement, **2 générations au-dessus** (max 5), dans
+  son stockage. PROVISOIRE : il s'applique aux objets qui ont des générations (pompes, ROBX…) ; les équipements de véhicules n'ont
+  pas encore de niveaux.
+- **Chantier** : chaque niveau baisse le prix en TX des améliorations de 0,5 % (25 % au plus). Il a des **emplacements
+  d'équipement** (1, +1 tous les 5 niveaux) : la **Presse** (2 500 TX à l'agence) ouvre ses plans (pompe, chaudière, turbine
+  d'origine, à partir de plaques et de fils). Le temps des améliorations ne baisse pas encore.
+- **Recycleur** : on charge ce qu'on veut broyer (scories) dans son stockage, le produit y sort. Il ne se sert plus seul dans
+  l'Entrepôt : il faut poser un **Bras chargeur** (1 200 TX) pour le mode automatique ; le tutoriel en donne un à l'étape du mode
+  automatique.
+- Moteur : stocks des bâtiments rangés dans l'Entrepôt sous la clé `<bâtiment>:<objet>` (`#commande` pour le compteur) ; nouvelles
+  actions `charger`, `vider`, `poser_module`, `retirer_module`, `fusionner` ; `choisir_recette` prend un nombre. Tests du
+  moteur passés, vérifié sur PC (Raffinerie, Fonderie, Chantier, Recycleur, Fusionneur, Centrale, Commandement, surface Méride).
+
+**D573 · 05/12/2026 · Tourelles illustrées, AstroCasse vend les vaisseaux, vue Espace allégée** (Jonathan : « mettre une
+illustration aux tourelles », « un vendeur pour les différents types de vaisseau », « optimiser la vue spatiale… tour général
+d'optimisation ») :
+- **Tourelles** : une illustration (image Pixabay, `images/obj_tourelle.webp`) dans chaque emplacement du Périmètre (liseré à
+  la couleur de la génération), dans l'inventaire et dans la fiche. Jonathan : « je ne veux pas de svg, je veux toujours des
+  illustrations », puis « je voulais que tu les prennes en ligne comme les autres, pas que tu les fasses » : dessins au trait et
+  rendus 3D faits maison abandonnés ; images libres de droits prises en ligne (sources dans docs/IMAGES.md).
+- **AstroCasse** (zone industrielle de chaque Métropole) vend les **coques nues** des neuf classes de la BIBLE §6.2 : Buggy
+  (intercepteur), Maraudeur, Chasseur, Bombardier, Furtif, Porte-vaisseaux, Cargo (stockeur), Ravitailleur, Logistique, chacune illustrée par une image Pixabay (cinq déjà dans les images provisoires de la
+  maquette, quatre téléchargées : bombardier, furtif, maraudeur, tourelle). Livrées par
+  cargo à l'Entrepôt, puis activées au hangar comme le Buggy ; les équipements s'achètent et se montent à part. PROVISOIRE (Q-NEF1,
+  Q-NEF2) : domaine (Maraudeur et Buggy terrestres, les autres aériens), soute, blindage, places embarquées, poids, prix
+  (1 500 à 12 000 TX). La fiche du catalogue dit classe, domaine, soute et blindage. Les classes n'ont
+  pas encore de règles propres en combat.
+- Les boutiques montrent l'image d'un article quand il en a une (vaisseaux, pièces, robots…), au lieu du pictogramme.
+- **Vue Espace** : les planètes et les soleils se redessinent dans un budget de 7 ms par image (une planète attend l'image suivante
+  plutôt que de bloquer), en définition réduite pendant qu'on tourne la vue ; orbites et anneaux tracés d'un seul trait par teinte ;
+  trigonométrie de la caméra calculée une fois par image. Mesure (même machine, 60 images) : rotation 15 ms d'image médiane et des
+  pics de 3,7 s avant, 5 à 9 ms et plus de pic au-delà de quelques centaines de ms (ramasse-miettes) après.
+- **Tour général** : la vue de la base n'est plus suivie en profondeur par Svelte (remplacée en bloc chaque seconde) ; elle n'est plus
+  recalculée quand l'onglet est caché ; le jeu se télécharge après la connexion (page d'accueil : 593 Ko de JavaScript → 161 Ko).
+
+**D574 · 05/12/2026 · Un panier par enseigne** (Jonathan, sur la maquette v4 PC : « elles doivent avoir des paniers pour pouvoir
+acheter groupé par entreprise ») — précise D553 :
+- Chaque enseigne qui vend (Agency, Coop Minière, Latter Electronics, AstroCasse, LePlein) a **son panier**. « Au panier » sur une
+  carte du catalogue ; quantité et « Retirer » dans le panier, ouvert dans le visiophone de l'enseigne.
+- **Un panier commandé = une commande, un cargo** : payé à la commande, livré en une fois (1 min 30 depuis Port-Sélène), un seul
+  Quai occupé, un seul message radio. LePlein compte sa livraison de combustible (15 TX, D544) une fois par panier.
+- Les paniers restent ouverts quand on change d'enseigne : le visiophone de la Métropole les liste, groupés par enseigne, avec leur
+  total ; chaque enseigne montre aussi « Tes autres paniers ». La Métropole marque les enseignes qui ont un panier (« Panier · 3 »).
+- PROVISOIRE (maquette, à valider par Jonathan) : les paniers ne réservent ni TX ni stock ; ils se commandent un par un (un Quai
+  libre par commande, D530) ; ils sont gardés d'une session à l'autre.
+- À coder : panier par enseigne (moteur : commande de plusieurs articles en un cargo), pages d'enseigne en cartes, liste des
+  paniers dans le visiophone de la Métropole.
+
+**D575 · 05/12/2026 · Règle permanente : ce qui est posé se retire depuis le panneau d'interaction, jamais depuis sa place**
+(Jonathan : « je ne devrais pas pouvoir retirer la tourelle directement de son emplacement dans Périmètre, elle devrait ouvrir un
+bouton dans le panneau interaction pour la retirer vers l'Entrepôt. Fais un checkup général, et mets-y une règle une fois pour toutes »).
+- **La règle** : un objet posé dans un emplacement (bâtiment, Centrale, hangar, équipe, équipement de véhicule) n'a **jamais de bouton
+  d'action dans sa case**. Cliquer la case la **sélectionne** (cadre cyan) et ouvre sa fiche dans le **panneau d'interaction**
+  (visiophone) ; c'est là, et seulement là, que se trouve **« Retirer vers l'Entrepôt »** (même libellé partout), avec la description
+  et les chiffres. Un second clic sur la case referme la fiche.
+- Restent dans la page les actions **du bâtiment lui-même** (Vider, Réparer la base, choisir une recette, réglages, Décharger une flotte,
+  Fusionner), qui ne retirent pas un objet d'un emplacement.
+- **Tour fait le 05/12** : Périmètre (tourelles : bouton « Retirer » enlevé), modules du Chantier et du Recycleur (bouton « Retirer »
+  enlevé), équipe de maintenance du Chantier (compteur « Retirer » enlevé ; la prise en main fait cliquer l'équipe puis le bouton du
+  panneau), contenu des équipements d'un véhicule (un clic sortait l'objet tout de suite : il ouvre maintenant la fiche, « Sortir vers
+  la soute »). Déjà conformes : robots de la Foreuse, personnel et baies du Commandement, pièces et outils de la Centrale (leur bouton
+  s'appelle maintenant aussi « Retirer vers l'Entrepôt »), vaisseaux du hangar, équipements d'un véhicule.
+- Pas concerné : « Rendre » sur la page d'un véhicule (la page est déjà la fiche du véhicule) ; « Retirer » dans un panier (D574).
+- Règle écrite aussi dans INTERFACE.md (« Règles permanentes ») et GAMEPLAY-BATIMENTS.md (« Règles communes »).
+
+**D576 · 05/12/2026 · Un clic dans la colonne ouvre d'abord la vue Composant du sujet** (Jonathan : « quand je clique sur un des
+éléments base, buggy, flottes 1/2, etc., Capitale, Métro, etc., la première vue que je dois voir est leur vue Composant ») — précise D569 :
+- La Base, chaque flotte (Buggy, Flotte 2…) et la Métropole ouvrent toujours leur **vue Composant** (la base, la page de la flotte, la
+  rue de la Métropole), même si l'on regardait la vue Espace ou Planète d'un autre sujet. On passe ensuite à Espace ou Planète avec les
+  boutons de vues, qui restent ceux du sujet choisi.
+- Avant (D569), la colonne gardait la vue en cours (Espace ou Planète) en changeant de sujet.
+- La Capitale et le BlackMarket suivront la même règle quand ils seront dans la colonne.
+
+**D577 · 05/12/2026 · La présentation des pages de la maquette v4 PC est validée** (Jonathan : « tu peux valider cette
+présentation », sur la maquette v4 PC, version 1796492982-d166, sources maquettes/audit-ui/v4) — précise D560 et D568 :
+- **Validé : la mise en page des 34 planches, en 1920 × 1080.** Elle devient la référence pour coder les écrans PC, à la place de la
+  maquette v3 (D560). La barre du haut, la colonne de gauche (Rail), la barre des noms et le visiophone restent ceux du jeu.
+- **Pages bâtiment, même ordre partout** : bannière du bâtiment fondue derrière le titre ; son rôle en une phrase (texte du jeu) ;
+  ses chiffres en haut à droite, sur un fond sombre ; les onglets dessous. Puis l'état en une ligne (vert en service, orange à
+  surveiller, gris à l'arrêt, avec la phrase du jeu). Puis le fonctionnement de gauche à droite : ce qui entre → la machine ou le plan
+  → ce qui sort ou ce qu'il garde, reliés par des flèches qui portent le débit. En bas, la barre rapide avec seulement ce qui sert ici.
+- **Cases de taille fixe**, petites : objets et emplacements en vignettes de 128 à 180 px de large ; places libres en pointillé,
+  places fermées avec un cadenas ; ce qui est chargé en lignes compactes ; un clic ouvre la fiche dans le visiophone (D575).
+- **Onglets dessinés** : Fonctionnement des 14 bâtiments ; Niveau (aujourd'hui → niveau suivant, prix et durée dans le visiophone) et
+  Stockage (matières en petites cases, jauge, « Vider vers l'Entrepôt ») communs à tous ; Combustible, Puissance et Outils de la Centrale.
+- **Métropole** : Port-Sélène ne montre que ses trois quartiers ; chaque quartier a sa page, ses enseignes en vitrines ; chaque
+  enseigne en cartes illustrées, avec son panier (D574).
+- PROVISOIRE (lecture de la validation, à corriger si besoin) : la validation porte sur la présentation. La colonne « Sur la base »
+  de l'onglet Niveau (effet du niveau suivant sur l'énergie et le CPU de la base, calculé ; le jeu ne l'affiche pas) en fait partie.
+  Les règles de jeu que proposent les planches restent à valider à part : ligne de Centrale en étages (remplacerait D316), détails
+  provisoires des paniers (D574).
+- À coder : reprendre cette présentation page par page (pages bâtiment et leurs onglets, Métropole, quartiers, enseignes).
+
+**D578 · 05/12/2026 · Centrale : une ligne en étages, plusieurs pièces par étage** (Jonathan : « Oui, je valide », sur la
+proposition de la maquette v4 PC, planche « Centrale · 1 pompe, 2 chaudières, 2 turbines ») — remplace dans D316 la règle « une ligne =
+1 pompe → 1 chaudière → 1 turbine » ; le reste de D316 tient (nombre de lignes, générations, génération maximale selon le niveau) :
+- Une ligne a **trois étages** : pompes, chaudières, turbines. Un étage peut recevoir **plusieurs pièces**, de générations différentes.
+  Exemple : 1 pompe Gen I (40 m³/h), 2 chaudières et 2 turbines d'origine (2 × 20 t/h) : 80 MW de turbines, 78 MW nets.
+- **Chaque étage additionne ses pièces** (m³/h, t/h) ; la ligne tourne au rythme de l'**étage le plus faible**. Performance = étage le plus
+  faible ÷ étage le plus fort (la règle de D537, appliquée aux étages).
+- Les turbines se partagent la vapeur selon leur capacité ; chaque pompe consomme ses MW.
+- Le nombre de lignes ne change pas : 1 + ⌊n/5⌋.
+- PROVISOIRE (à régler au banc d'essai) : emplacements par étage = 1 + ⌊niveau ÷ 3⌋ (1 au niv 0, 2 au niv 3, 3 au niv 6).
+- À coder : moteur (étages additionnés, partage de la vapeur), page Machines de la Centrale (une pièce seule = grande carte, plusieurs =
+  cartes compactes, comme la maquette v4), banc d'essai.
+
+**D579 · 05/12/2026 · Paniers : les détails provisoires de D574 deviennent la règle ; la colonne « Sur la base » reste** (Jonathan :
+« Oui, je valide ») — précise D574 et D577 :
+- Un panier **ne réserve ni TX ni stock** : le solde et le stock de l'enseigne se vérifient au moment de commander.
+- Les paniers **se commandent un par un** : chaque commande demande un Quai libre (D530).
+- Les paniers sont **gardés d'une session à l'autre**.
+- Onglet Niveau des pages bâtiment : la colonne « Sur la base » (effet du niveau suivant sur l'énergie et le CPU de la base) est gardée.
+
+**D580 · 05/12/2026 · Vente en lot et paniers codés ; le Régulateur garde une réserve** (conversation Code, en autonomie ; applique
+D571, D574, D577 et D579, et l'idée « le confort coûte de la marge » donnée par Jonathan le 05/12 au soir, voir D581) :
+- **Moteur** : actions `vendre_lot` (plusieurs objets à un acheteur : un cargo, une course, la taxe sur le total, **un seul arrondi au
+  TX du dessous** pour tout le lot) et `commander_panier` (articles d'une même enseigne, payés à la commande, un cargo, un Quai, la
+  livraison d'un combustible comptée une fois). Un cargo garde la liste de ses articles (`lignes`). Pendant la prise en main : pas de
+  lot ni de panier (la vente guidée reste « un objet à la fois »). Tests du moteur : 163 passés.
+  Exemple de D571 refait dans le jeu : 60 + 60,8 + 60 = 180,8 → **180 TX** (D571 disait 181 en arrondissant) − 36 − 20 = **124 TX**.
+- **Entrepôt, onglet Contenu** (jeu libre) : tableau trié par valeur chez l'acheteur de la Métropole favorite, filtres par famille,
+  une case par objet qu'il rachète (les autres sont grisées), « + n autres objets » qui déplie, pied « n objets choisis · ≈ x TX nets »
+  et « Vendre la sélection », qui ouvre le lot dans le visiophone. Pendant la prise en main, l'inventaire en tuiles reste.
+- **Acheteurs** (Sellr, Orebay, Cashcaillou) : « Ce que tu peux vendre » en tableau à cocher (Tout cocher), catalogue complet
+  repliable, contrat de transport à droite ; dès qu'un objet est coché, le visiophone montre « Lot pour … » (cours, taxe, une course,
+  Tu recevras, solde après) et « Vendre le lot ».
+- **Enseignes qui vendent** (Agency, Coop Minière, Latter, AstroCasse, LePlein) : cartes illustrées par famille (générations pour les
+  équipements de Centrale, Terrestres / Aériennes pour les vaisseaux), « Au panier » / « Dans le panier · n », « Revendre » quand
+  l'enseigne rachète et qu'on en a ; une flotte arrêtée en ville peut emporter un article dans sa soute. Le visiophone montre le panier
+  (− n +, Retirer, total, « Commander le panier », « Un cargo pour tout le panier », « Tes autres paniers »). Bouton grisé si le solde ou
+  les Quais manquent.
+- PROVISOIRE : les paniers sont gardés **sur l'appareil** (navigateur), pas encore sur le serveur ; la partie « À la livraison » de la
+  maquette (effet sur la Centrale) n'est pas faite.
+- **Régulateur (confort contre marge)** : en mode AUTO, la Centrale garde une **réserve de 10 %** au-dessus de la demande
+  (`auto_reserve_pct`, PROVISOIRE). Le confort brûle un peu plus ; un réglage à la main au plus juste économise du combustible, au risque
+  d'en manquer quand la demande monte.
+
+**D581 · 05/12/2026 · Idée principale du jeu : le confort coûte de la marge** (Jonathan, 05/12 au soir : « c'est vraiment l'idée
+principale qui doit guider le développement du jeu ») :
+- Le joueur prend le jeu en main avec tous les conforts proposés (livraisons, services des entreprises, réglage AUTO). Il comprend au
+  bout d'un moment qu'il ne dégagera de vraie marge qu'en **se passant de ces conforts**.
+- Exemple du carburant : il y a des taxes, un prix de livraison et un **cours qui fluctue**. En payant les services, la marge est trop
+  faible pour se développer vite. Pour aller vite : d'abord **aller chercher soi-même** son carburant, puis **l'acheter à d'autres
+  joueurs** (moins de taxes), puis **le produire soi-même** (si le joueur prend cette voie).
+- Il faut toujours offrir **un mode facile, au développement lent**, et **un mode plus exigeant** (gestion, implication) qui rapporte
+  plus. Exemples : la Centrale en AUTO ou réglée à la main pour gagner quelques MW et brûler moins (D580).
+- Voies de développement citées : des **cargos qui fouillent la surface** (épaves, caisses oubliées, ressources à exploiter ou
+  revendre) ; la voie du **contrebandier** (vaisseaux à camouflage, la classe Furtif, qui font passer du minerai d'autres planètes
+  pour profiter d'un cours très intéressant ; « Banshee » est le mot de Jonathan, nom pris à StarCraft donc provisoire
+  selon D10) ; le joueur qui **achète dans une Métropole et revend dans une autre** pour quelques % d'écart.
+- Règle pour la suite : chaque bâtiment, service ou entreprise prévoit la voie confortable (payante, lente) et la voie impliquée
+  (moins chère, plus de gestes). La voie confortable n'est jamais bloquante ; la voie impliquée n'est jamais obligatoire.
+
+**D582 · 05/12/2026 · Cours du jour et taxe sur les combustibles : première marche de « confort contre marge »** (conversation Code, en
+autonomie ; applique D581) :
+- Dans chaque Métropole, le prix des **combustibles et des matières premières** (catégories combustible, ressource, roche) bouge, à
+  l'achat aux enseignes comme au rachat par l'acheteur. Écart d'au plus **10 %** autour du prix de base ; un nouveau cap toutes les
+  **6 heures**, atteint en glissant (pas de saut). Pas de hasard caché : la courbe est fixée par la ville, l'objet et l'heure, la même
+  pour tous les joueurs. Chaque ville a la sienne : acheter dans l'une et revendre dans l'autre rapporte quelques %. Les prix fixes du
+  charbon et du carburant (BIBLE §8.7, Q-G3) deviennent des prix de base.
+- **Taxe de l'Imperium de 10 %** sur les combustibles achetés aux enseignes, livrés ou emportés par sa flotte. La **livraison** (15 TX)
+  ne se paie que si l'on se fait livrer (D544). Le marché entre joueurs, à venir, paiera moins de taxe ; le carburant produit soi-même
+  n'en paiera pas.
+- Pendant la prise en main : prix de base et pas de taxe (les chiffres du scénario ne bougent pas).
+- À l'écran : vitrines, page de l'acheteur, contenu de l'Entrepôt et liste des Métropoles montrent le prix du jour, avec la tendance sur
+  une heure (flèche et %). Sous chaque combustible : « + taxe 10 % et livraison 15 TX · sans livraison si ta flotte vient le
+  chercher ». Le panier détaille taxe et livraison ; la Radio compte la taxe dans le prix d'un achat.
+- Les cours de Bourse réservés aux Traders (D73) restent autre chose (les actions des compagnies) : non touchés.
+- PROVISOIRE (Q-K27) : amplitude, période, taux de la taxe et catégories concernées.
+
+**D583 · 05/12/2026 · Chaque base à sa place : le serveur donne les emplacements du lancement dans l'ordre** (conversation Code, en
+autonomie ; applique D291 et D292, remplace le point commun de Q-K15 pour les nouvelles bases) :
+- Les 80 emplacements du lancement de Teide sont dans `code/donnees/carte.toml`, tirés de `cartes-jeu/teide/` par
+  `outils/emplacements.mjs` (lieu, ordre, point, Métropole de rattachement, roche rare). Le joueur ne choisit pas : à la création de
+  sa base, le serveur lui donne **le premier emplacement libre dans l'ordre** (territoire de la Métropole 1, puis 2, puis 3). Les
+  départs se font sur Teide pour l'instant (Aliare plus tard, D19).
+- La base est dessinée à sa place, les flottes y partent et y rentrent. « Recommencer » (outil de développement) garde la place ; une
+  base de l'ancien point commun en reçoit une à ce moment-là. Les bases déjà créées restent au point commun tant qu'elles ne
+  recommencent pas.
+- Les lieux du monde (gisements, missions de Preum's, caisses de la prise en main) restent les mêmes pour tout le monde. Les 27
+  premiers emplacements, autour de Port-Sélène, atteignent tous les caisses par la terre (vérifié par un test) : la prise en main
+  dure un peu plus pour qui est loin.
+- PROVISOIRE (Q-K28) : pour les colons des territoires 2 et 3 (à partir du 28e), la prise en main nomme encore Sellr comme Métropole
+  proche et CashCaillou comme éloignée, et les temps de trajet des cargos restent ceux de Port-Sélène ; à reprendre quand on y
+  arrivera (temps tirés des `delais` de chaque emplacement, Métropole proche selon le territoire). Les 80 pris : nouvelles bases au
+  point commun.
+- **Les autres colons se voient sur la carte** (BIBLE, vue Planète) : couche « Autres colons » en jeu libre, un repère rond gris-bleu
+  à chaque base voisine, sa fiche donne son nom et le trajet. Les bases restées au point commun ne sont pas montrées (elles seraient
+  l'une sur l'autre).
+
+**D584 · 05/12/2026 · Les ligues s'ouvrent à la Chambre de Commerce** (conversation Code, en autonomie ; applique D24, D171 et la
+maquette « Ligues ») :
+- Une enseigne **Chambre de Commerce** dans le quartier marchand de chaque Métropole, en jeu libre. Sa page suit la maquette : les
+  quatre ligues à gauche (nom, devise), à droite celle qu'on regarde : avantages (valeurs provisoires), cadeaux d'adhésion,
+  compagnie réservée, bouton « Adhérer ». Le Dossier militaire affiche la ligue du joueur (« Sans ligue » au départ, D171).
+- Règles codées : on adhère en jeu libre ; on ne change de ligue qu'**une fois tous les 7 jours** ; les cadeaux d'adhésion se donnent
+  **une fois par compte et par ligue** et restent si l'on part.
+- Avantages **actifs** dès maintenant (les autres sont marqués « bientôt ») : **Trader** −15 % sur la course des ventes et la
+  livraison des achats (la voie du transport, D581) ; **Worker** +10 % de débit pour la Raffinerie, la Fonderie, la Façonneuse et
+  le Chantier. Cadeaux donnés : Trader un **Cargo**, Worker **2 ROBX v2**.
+- Pas encore : avantages des Raiders et des Supports (raids, couverture), Boutiques, Bourse, objets réservés, contrat de la semaine,
+  nombre de membres, bâtiments de ligue (D309), cadeaux de la maquette absents du catalogue (Remorque, Plan Rotor, Sentinelle, Mule,
+  Radar, pilotes). Latter Electronics reste ouverte à tous (D572, affichage seulement).
+- PROVISOIRE (Q-K29) : tout ce qui précède.
+
+**D585 · 05/12/2026 · Les trois Métropoles de chaque planète, avec leurs prix du jour** (conversation Code, en autonomie ; demande
+de Jonathan du 05/12 au soir « installer les métropoles sur chaque planète » ; applique D29, D282, D283 recalé par D287, D570, D581
+et D582) :
+- Les neuf planètes ont chacune **trois Métropoles nommées**, dans l'ordre de leur carte (`code/donnees/metropole.toml`,
+  `[[planete]]`) : Teide garde Port-Sélène, Hautbourg et Val-Nadir ; Aliare reçoit les noms de D29 (Cendrelune, Ferrocq,
+  Haute-Rouille) ; les autres ont des noms provisoires tirés de leur décor (Celean : Givremont, Port-Boréal, Clairfrimas ;
+  Veyra : Salinor, Port-Couchant, Brunesel ; Jademe : Verdelance, Port-Liane, Hautefeuille ; Ossane : Aérolis, Port-Zéphyr,
+  Hautenue ; Méride : Soufrebourg, Fumeroles, Ocrevale ; Naesepe : Corallis, Port-Lagon, Hautrécif ; Thalys : Prismaure,
+  Irisgarde, Port-Quartz). En visite (D570), la carte écrit leur nom au lieu de « Métropole 1, 2, 3 ».
+- **Le moteur sait le prix du jour de n'importe quelle Métropole** : chacune a son propre cours (D582, même courbe pour tous) ; les
+  enseignes sont les mêmes partout ; le Sellr de chaque Métropole rachète les **minerais exotiques** selon D283 et D287 : 1,5 TX/kg
+  pour le minerai de sa planète, 7,5 TX/kg pour celui d'une autre planète tant que la Métropole n'en a pas en stock (le prix est
+  divisé par deux à 10 t de stock, jamais sous 1,5). Les vols entre planètes ne sont pas encore ouverts : le stock reste vide.
+- **La fiche d'une Métropole sur la carte** (Teide ou visite, en jeu libre) montre un petit tableau « Cours du jour » à côté de la
+  Métropole favorite du joueur : rachat de la téidite (et de l'exotique de la planète visitée), achat du charbon et du carburant ;
+  l'écart en % est vert quand il joue pour le joueur. Exemple : à Cendrelune, la téidite se rachète 7,50 TX/kg contre 3,75 à
+  Port-Sélène (+100 %), l'aliarium 1,50 contre 7,50 sur Teide. C'est la vitrine de la voie du contrebandier et de celle du
+  marchand qui passe d'une Métropole à l'autre (D581), en attendant les vols. Sur Teide, la fiche suit les vraies ventes : seul
+  Sellr (Port-Sélène) prend la téidite.
+- Pas encore : vols entre planètes, ventes et achats dans une Métropole d'une autre planète, stock d'exotique partagé entre les
+  joueurs, pages de ces Métropoles (on regarde leur fiche sur la carte), objets « aliarium » et suivants dans l'Entrepôt.
+- PROVISOIRE (Q-K30) : les noms (sauf Aliare), le choix des lignes du tableau ; la téidite garde 4 TX/kg chez Sellr (et non 1,5 comme
+  D283) tant que ses roches n'ont pas 40 % d'exotique (D282 pas encore reporté dans `roches.toml`).
+
+**D586 · 05/12/2026 · La Métropole sur la maquette v4 : la ville, ses trois quartiers, leurs vitrines** (conversation Code, en
+autonomie ; applique D577, D574, D579 et la maquette v4 PC, planches Métropole, Quartier marchand, Zone industrielle et Promenade) :
+- **Page de la ville** (jeu libre) : grand titre, « Métropole de Teide · La plus proche », chiffres à droite (Enseignes, Livraison,
+  Taxe de l'Imperium) ; dessous, **seulement les trois quartiers**, en grandes cartes illustrées : étiquettes en haut (ton acheteur,
+  livraison par cargo, missions affichées, paniers en cours), en bas le nombre d'enseignes, le nom, la devise, « Entrer dans le
+  quartier ». Toute la carte est cliquable. La liste « En route vers ta base » quitte cette page : le visiophone montre déjà les
+  cargos en route.
+- **Page de chaque quartier** (`/metropole/<ville>/marchand`, `industrie`, `promenade`) : fil « ‹ Port-Sélène · Quartier marchand ·
+  Zone industrielle · Promenade » (avec le nombre de paniers en cours), titre et devise, chiffres (Enseignes, Ici), puis **une
+  vitrine par enseigne** : bandeau à sa couleur (sigle et nom), image, marque « Ton acheteur » ou « Panier · n · x TX », son métier,
+  son slogan, « Entrer ». Une enseigne fermée garde sa vitrine, grisée, avec le cadenas.
+- **Page d'une enseigne** : le lien du haut ramène à son quartier (« ‹ Port-Sélène · Zone industrielle »).
+- **Visiophone** : sur la ville et les quartiers, « Tes paniers · n » (chaque panier, son contenu, son total, un clic ouvre
+  l'enseigne), le total de tous les paniers et « Chaque panier part en un cargo, depuis son enseigne. »
+- Ordre des enseignes de la Zone industrielle comme la maquette : Coop Minière, Agency, Latter Electronics, AstroCasse.
+- **Pendant la prise en main, la rue d'avant reste** (enseignes en liens dans chaque quartier) : l'IA y fait clignoter l'enseigne
+  où elle envoie le joueur, en un clic.
+- PROVISOIRE (Q-K31) : les images des vitrines sont des images déjà dans le jeu (minerai pour Sellr, ville pour Repair, robot pour
+  Coop Minière, turbine pour Agency, baie de calcul pour Latter, cargo pour AstroCasse, charbon pour LePlein, Buggy pour Preum's,
+  Commandement pour la Chambre de Commerce) ; un clic de plus pour aller à une enseigne depuis la ville (la maquette le veut ;
+  les paniers du visiophone et le fil des quartiers y mènent aussi en un clic).
+
+**D700 · 06/12/2026 · Carte Planète : les bases des autres colons, la ligue seulement pour la tienne** (demande de Jonathan :
+« prendre en compte les bases des autres joueurs et un filtre pour indiquer leur ligue ; pas d'illustration pour les bases des autres
+joueurs ; on ne doit pas connaître les ligues des bases ennemies » ; maquette v4 PC) :
+- Une base de colon = le rond du jeu (cœur sombre, petite maison claire, lib/Repere.svelte), jamais une image ; pas de nom sur la carte
+  (il vient au survol) ; choisie : liseré et halo cyan (D595), fiche dans le visiophone (« La base d'un autre colon de Teide. »).
+- L'anneau prend la couleur de la ligue (couleurs du jeu : Raider #e5484d, Trader #3d8bff, Worker #f0b429, Support #3fbf6f)
+  **seulement pour les bases de ta ligue**. Toutes les autres sont grises : leur fiche dit « Ligue : inconnue ». Précise D118 (« anneau à
+  la couleur de sa ligue ») : la couleur ne se voit que pour ta ligue.
+- Filtres (la légende) : « Ta ligue · <nom> » et « Autres colons · ligue inconnue » remplacent « Autres colons ».
+- Retouches du même jour (avis de Jonathan sur D596) : horde moins grosse ; tempête et cyclone en bras de nuages enroulés avec ombre ;
+  incendie en front de feu déchiqueté, sol brûlé et panache de fumée.
+- PROVISOIRE : un joueur sans ligue voit toutes les bases en gris. Rien n'est encore codé. Planche « Bases des autres colons ».
+
+**D596 · 06/12/2026 · Carte Planète : la horde et les dangers ont leurs symboles** (demande de Jonathan : « des symboles pour les hordes
+qui se déplacent, les tempêtes, les incendies, les cyclones, les inondations, les éboulements, un énorme brouillard de guerre, les explosions » ;
+validé : « oui, ça me va », sur la maquette v4 PC) :
+- **Triangle = danger** : aucun autre repère de la carte n'a cette forme. Couleur du liseré = famille : Essaim (rouge #ff4d5e), Ciel,
+  Feu, Eau, Sol ; pictogramme blanc dedans. La zone du danger est dessinée sous le symbole. Choisi : liseré cyan (comme D595).
+- **Horde sauvage** : garde l'icône du jeu (bête rouge aux yeux jaunes dans un cercle rouge, lib/Repere.svelte, D548), fond plus sombre
+  dans l'anneau pour qu'elle se détache du terrain ; tournée dans son sens de marche, trajet prévu en chevrons +10, +20, +30 min (D162).
+- Ce qui bouge montre son trajet prévu en chevrons qui s'estompent, avec l'heure ; les noms viennent à partir de K4 (D171) ; la horde
+  se voit à tous les zooms.
+- Dangers : tempête, nuage magnétique, fumées de pollution, coulée, vers (déjà D151, D152, D167) ; **nouveaux** : cyclone, brouillard de
+  guerre (grande brume grise qui cache tout ce qu'elle couvre), incendie, explosion, inondation, éboulement, séisme.
+- Filtres de la carte (qui servent de légende) : deux cases de plus, Horde et Dangers.
+- PROVISOIRE (Q-K40) : les **effets** des nouveaux dangers restent à décider ; « croise ta route » et « Contourner » de la fiche de la
+  horde sont des propositions de la maquette. Planches « Dangers de la carte » et « Dangers en situation ». Rien n'est encore codé.
+
+**D595 · 06/12/2026 · Carte Planète : Métropole, Capitale et Superviseur restent des symboles, même choisis** (Jonathan :
+« je préfère que la Capitale soit un symbole plutôt qu'une image, même chose pour Métropole, et les Superviseurs », sur la maquette v4 PC) :
+- Sur la carte, ces trois repères gardent leur forme (D118, D194, D198) à tous les zooms et dans tous les états ; jamais une image à leur place.
+- Choisi : le symbole grandit un peu et prend un liseré et un halo cyan (le cyan ne sert qu'à la sélection). L'illustration n'apparaît
+  que dans la fiche, dans le visiophone.
+- PROVISOIRE : illustration de la fiche du Superviseur = Pixabay 7216478 (docs/IMAGES.md), en attendant les images de Jonathan (D526).
+- Planches : « Repères de la carte » et « Teide entière en K » de la maquette v4 PC. Rien n'est encore codé.
+
+**D597 · 06/12/2026 · Vue Planète v4 : sur une ruche, « Envoyer » n'est qu'un bouton secondaire** (Jonathan : « oui secondaire »,
+sur la planche K42 de la maquette v4 PC) :
+- La fiche d'une ruche (zoom K42) garde son texte (« Ne pas approcher sans flotte armée ») ; « Envoyer : Buggy » y passe en bouton
+  secondaire, jamais en bouton principal cyan. Le jeu le montre aujourd'hui en bouton principal : à reprendre en codant la vue.
+- Les autres planches « Vue Planète » de la maquette v4 (fiche du repère dans le visiophone, barre des flottes D88, fiche de la flotte
+  D83, grille des cases K, échelle, filtres qui servent de légende, cours du jour dans la fiche d'un gisement, visite de Méride) restent
+  des propositions ; la planche « épave » aussi (D53, D59, D581).
+
+**D602 · 06/12/2026 · La compagnie Avis de Recherche ouvre dans la Métropole** (conversation Code, en autonomie ; applique BIBLE
+§9.2, D99 et la maquette « Compagnie » ; suite de D601) :
+- Dans le quartier **Promenade** de chaque Métropole de Teide, en jeu libre : l'enseigne **Avis de Recherche** (affiche papier, encre
+  rouge, D99). Sa page : « Avis en cours », une carte par flotte repérée par les Superviseurs (nom, exotique repéré, temps qui reste,
+  « Voir la flotte »), ou « Aucun avis en cours ».
+- PROVISOIRE (Q-K42) : on n'y voit que **ses propres flottes** (pas encore d'autres joueurs) ; **pas de prime** ni de « Voir sur la
+  carte » (la maquette les propose ; ils attendent la chasse entre joueurs) ; image de vitrine provisoire (bannière du Périmètre).
+
+**D601 · 06/12/2026 · Contrebande au retour : rapporter l'exotique d'Aliare ou de Celean** (conversation Code, en autonomie ;
+applique BIBLE §11.4, D283, D287 ; suite de D598 à D600) :
+- **En escale**, la page de la flotte propose l'exotique de la planète : « +100 kg d'aliarium · 250 TX » (ou de céleanium), à
+  **2,50 TX/kg**, pour ce qui rentre dans la soute (le lot se réduit à la place libre ; les achats de carburant aussi). On ne
+  l'achète qu'en escale, jamais sur sa propre planète.
+- **De retour sur Teide**, on décharge et on vend à l'acheteur de la Métropole (Sellr…) au prix d'ailleurs : **7,50 TX/kg**, sans
+  cours du jour (le prix de l'exotique ne suit que le stock, D287). Exemple vérifié : 50 kg achetés 125 TX à Cendrelune, vendus
+  375 TX bruts, 280 TX nets à Port-Sélène.
+- **Les Superviseurs** (BIBLE §11.4) : à l'arrivée du retour, avec de l'exotique d'une autre planète à bord et pas tout en Furtif,
+  ils la repèrent **4 fois sur 10** (tirage fixé par le retour). La flotte est alors **à l'Avis de Recherche pendant 48 h** ; sa
+  page le dit, avec le temps qui reste. En escale, avant de rentrer, un avertissement donne ce risque.
+- PROVISOIRE (Q-K42) : prix d'achat, chance de repérage, durée de l'avis ; l'Avis de Recherche n'a encore **aucun effet** (pas
+  d'autres joueurs pour chasser ; la page de la compagnie : D602) ; pas de radar de la Capitale
+  (D224) ; pas de stock partagé (le prix d'ailleurs reste au maximum) ; noms « aliarium » et « céleanium ».
+
+**D600 · 06/12/2026 · Les flottes en saut dans la vue Espace ; acheter du carburant en escale** (conversation Code, en autonomie ;
+suite de D598 et D599) :
+- **Vue Espace** : une flotte en saut est tracée entre Teide et sa planète (« <flotte> → <ville> »), puis au retour (« <flotte> →
+  base ») ; la ligne « <flotte> est ici » de Teide ne la compte plus. En escale, elle n'est plus tracée (elle est posée).
+- **En escale**, sur la page de la flotte : « +100 kg de carburant · <prix> TX » et « +100 kg de charbon · <prix> TX », au cours du
+  jour de la ville (le même calcul que les achats sur Teide). Le prix de la ville est connu même si elle n'est pas sur Teide.
+- Le bouton « Vendre la soute » disparaît quand il ne reste que du carburant à bord (le carburant n'est pas vendu).
+- PROVISOIRE : lots fixes de 100 kg ; seuls carburant et charbon s'achètent en escale (pas encore d'exotique d'Aliare ou de Celean à
+  ramener : ce sera la contrebande au retour).
+
+**D599 · 06/12/2026 · Interception par les bots à l'approche d'une Métropole étrangère** (conversation Code, en autonomie ; suite
+de D598, applique D40, D284, D288, Q-EXO4 à Q-EXO6 ; pas encore de système de combat) :
+- **L'approche** : après le saut, toute flotte venue d'ailleurs se pose sur une zone des étrangers et vole encore **30 min** jusqu'à
+  la Métropole (D288). L'arrivée affichée la compte.
+- **Le risque** : seulement si l'alerte est donnée (exotique d'une autre planète à bord, pas tout en Furtif). 20 % + 10 % par tonne
+  d'exotique, au plus 80 % ; la puissance de feu de la flotte le divise (× 100 / (100 + puissance)). Affiché avant le départ pour
+  chaque planète, puis pendant le vol. Exemple : 1 t de téidite, aucun canon : 30 %.
+- **L'issue** : un tirage fixé par le saut (heure de départ, ville, flotte), le même à chaque lecture : on ne peut pas le rejouer.
+  Interceptée : la flotte **perd toute sa soute** (carburant compris) et elle est **rapatriée** à la base (D40), sans carburant à
+  payer. La page de la flotte le dit (« Interceptée en approche de Ferrocq · Aliare par les bots de la planète : soute perdue (…) »)
+  jusqu'au saut suivant.
+- PROVISOIRE (Q-K41) : les chiffres ; pas de dégâts aux vaisseaux (la réparation des vaisseaux n'existe pas encore) ; un seul tirage,
+  pas de combat ni de replay ; le butin ne va à personne (les bots ne sont pas des bases) ; pas de choix de la zone d'atterrissage ;
+  l'escorte compte par sa puissance de feu (équipement de combat), pas encore par la couverture Support.
+
+**D598 · 06/12/2026 · Premier saut entre planètes : vendre son exotique sur Aliare ou Celean** (conversation Code, en autonomie ;
+applique BIBLE §3.3, D55, D283, D284, D287 et D585 ; première marche de la voie du contrebandier, D581) :
+- **Où** : seules **Aliare et Celean** (système d'Hélia) sont à portée ; les portes de saut vers Orvande et Kessir restent fermées
+  (BIBLE §3.1). On vise l'une de leurs trois Métropoles.
+- **Qui** : une flotte **qui vole** (ses véhicules terrestres dans la soute d'un transporteur), à l'arrêt n'importe où sur Teide, en jeu
+  libre. **Durée** : elle suit les orbites (Aliare 1 à 3 h, Celean 1 h 30 à 4 h 30, sans hasard) ; 2 min de charge en plus.
+  **Carburant** : 20 kg par vaisseau et par heure de saut, pris dans la soute. On ne part qu'avec de quoi faire l'aller **et** le
+  retour : personne ne reste coincé sur l'autre planète.
+- **Pendant le saut** la flotte n'est sur aucune carte de surface ; on ne peut ni la déplacer ni la décharger.
+- **En escale**, sur la page de la flotte : « Vendre la soute au Sellr de <ville> » vend tout ce qu'il rachète, sans cargo ni course,
+  avec la taxe de l'Imperium (20 %) ; l'exotique d'une autre planète se paie 7,50 TX/kg (D287, stock encore vide). Exemple vérifié :
+  100 kg de téidite à Cendrelune = 750 TX − 150 TX de taxe = **600 TX**. Le carburant reste à bord. Puis « Rentrer à la base » :
+  un nouveau saut, la flotte se pose à la base.
+- **Alerte (D284)** : une flotte qui apporte l'exotique d'une autre planète déclenche une alerte chez les habitants de la planète
+  visée, sauf si elle n'a que des **Furtifs**. La page de la flotte le dit.
+- PROVISOIRE (Q-K39) : durées, période des orbites, carburant ; personne n'intercepte encore (pas de bots ni de joueurs sur Aliare) ;
+  pas de zone des étrangers à 30 min de la Métropole (D288) ; stock d'exotique de la Métropole toujours vide (pas de stock partagé
+  entre joueurs) ; pas d'achat en escale à l'écran (le moteur le permet) ; pas de taxe du Parlement (D290) ; la vue Espace ne montre
+  pas encore les flottes en saut ; contrebande au retour (Superviseurs, Avis de Recherche, §11.4) pas encore.
+
+**D593 · 06/12/2026 · Cadeaux d'adhésion des Raiders et des Supports** (conversation Code, en autonomie ; suite de D584, BIBLE §10) :
+- **Raider** : un **Chasseur** offert à l'adhésion (BIBLE : « un pilote + un chasseur »). **Support** : un **Ravitailleur** offert
+  (BIBLE : « un pilote + un vaisseau » ; le Ravitailleur va avec le ravitaillement). Une fois par compte et par ligue, comme les autres.
+- Les avantages actifs des deux ligues restent « Bientôt » à la Chambre de Commerce : ils parlent de raids, de couverture, de
+  réparation et de ravitaillement de flottes en vol, de Defense Steel et de CoyoTech, rien de tout cela n'existe encore dans le jeu.
+- PROVISOIRE (Q-K38) : le choix du Ravitailleur ; pas de pilote ni de radar (ils n'existent pas encore au catalogue).
+
+**D592 · 06/12/2026 · Onglet Stockage et Tour de drones au dessin v4** (conversation Code, en autonomie ; maquette v4 PC,
+planches « Raffinerie · Stockage » et « Tour de drones ») :
+- **Stockage** (tous les bâtiments qui en ont un) : panneau « Son stockage · poids / capacité », ce qu'il accepte à droite ; Ce qu'il
+  garde (« n matières » ; une case par matière, photo, nom, quantité ; des cases vides en pointillés jusqu'à 8) → « vider » →
+  Rempli (« n % » ; le poids sur la capacité, une barre, « Vider vers l'Entrepôt »). Au Chantier, l'aide rappelle ce qu'il fait
+  gagner aux améliorations. Sur téléphone, l'un sous l'autre.
+- **Tour de drones** : panneau « Drones · Bientôt » avec un grand cadre pointillé « Les drones arrivent bientôt. Son stockage reçoit
+  les drones (bientôt). »
+- PROVISOIRE (Q-K37) : 8 cases au moins (la maquette en montre 8) ; les cases ne s'ouvrent pas au clic ; « Vider vers l'Entrepôt »
+  n'apparaît que s'il y a quelque chose. Toutes les pages bâtiment et leurs onglets ont maintenant le dessin v4.
+
+**D591 · 06/12/2026 · Spatioport, Quai, Périmètre et Commandement en panneaux v4** (conversation Code, en autonomie ; suite de
+D589 et D590, maquette v4 PC) :
+- **Spatioport** : panneau « Hangar · n / m », « Flottes possibles : n » à droite ; une carte par emplacement (« Emplacement libre ·
+  un vaisseau de l'Entrepôt » en pointillés), puis l'emplacement fermé (« Spatioport niveau 10 ») ; l'aide au pied.
+- **Quai** : panneau « Flottes à quai · n » ; sans flotte posée, un grand cadre pointillé « Aucune flotte posée à la base. » ;
+  avec une flotte, le chargement d'avant (Entrepôt → soute) dans le panneau.
+- **Périmètre** : panneau « Tourelles · n / m », « Pour en poser : prends-les dans l'Entrepôt. » à droite ; une carte par tourelle
+  (photo, nom, MW, « posée ») et les emplacements libres en pointillés ; l'aide au pied.
+- **Commandement** : panneau « Opérateurs · n / m » : les opérateurs (l'IA d'abord, les places libres) → « +n CPU · calcul » → CPU
+  de la base (utilisé / total, part utilisée, ROBX actifs). Le même sur téléphone, l'un sous l'autre.
+- PROVISOIRE (Q-K36) : la tête « Opérateurs » montre le CPU total de la base (IA comprise) ; les cartes d'opérateurs gardent leur
+  forme d'avant (une ligne, pas une carte haute comme sur la maquette). Toutes les pages bâtiment ont maintenant le dessin v4 ; restent
+  à reprendre de près : la Tour de drones (« bientôt ») et le Stockage de chaque bâtiment.
+
+**D590 · 06/12/2026 · Recycleur, Fusionneur et Centre d'exploitation minière en circuit** (conversation Code, en autonomie ;
+suite de D589, maquette v4 PC, planches « Recycleur », « Fusionneur », « Foreuse ») :
+- **Recycleur** : panneau « Broyage » : Entrée (scories à broyer, et ce qu'il y en a dans l'Entrepôt) → « scories » → Broyeur
+  (débit / capacité ; carte illustrée, ce qu'il en sort en %) → « broyé » → Ce qu'il récupère (son stockage, « Vider »). Puis le
+  panneau « Modules · n / m » : l'emplacement du bras chargeur à gauche, l'interrupteur « Automatique » à droite.
+- **Fusionneur** : panneau « Fusion » (badge ligue Worker) : les 10 cases à remplir, pleines selon ce qui est chargé (« q / 10 »)
+  → « ×10 fusion » → Ce qui en sort (« Gen + 2 » quand rien n'est chargé ; sinon l'équipement obtenu et le bouton « Fusionner »).
+  Une rangée par équipement chargé.
+- **Centre d'exploitation minière** : un panneau par ligne (« Ligne 1 » et son badge en production / à l'arrêt / en attente ; « 3 / 6
+  robots · +24 kg/h de roches brutes ») : Entrée (la source illustrée ; le choix des gisements dessous quand il y en a) → « roche »
+  → Robots (une carte par robot, son débit ; les places libres « Poser un ROBX ») → « roches brutes » → Réserve (le poids des roches
+  brutes dans l'Entrepôt, une barre, les quatre premières, « n autres », « Voir l'Entrepôt »).
+- Pièces communes du circuit (client/src/pages/jeu/circuit) : Panneau, Circuit, ColonneTete, FlecheFlux, CarteMachine,
+  BoiteStockage. La fiche technique (Reglage) ne garde que les chiffres.
+- PROVISOIRE (Q-K35) : le débit d'une ligne de la mine = sa part du débit de la machine ; les robots arrêtés faute de CPU sont les
+  derniers posés (« Arrêté · CPU ») ; la Réserve compte les roches brutes de l'Entrepôt (le minerai brut pendant la prise en main) ;
+  « Gen + 2 » vient de la règle du Fusionneur. Restent au dessin d'avant : Spatioport, Quai, Périmètre, Commandement.
+
+**D589 · 06/12/2026 · Fonctionnement en circuit de gauche à droite** (conversation Code, en autonomie ; applique D577 et la
+maquette v4 PC, planches « Fonderie » et « Raffinerie ») :
+- **Fonderie, Façonneuse, Chantier** : un panneau « Plans » (badge de la ligue Worker à droite) en cinq colonnes : Chargé (chaque
+  matière des plans, avec ce qui est chargé) → flèche (« minerai », « lingots », « matières ») → Plan (les plans, ce qu'ils prennent
+  → ce qu'ils donnent ; puis « Nombre voulu » avec − et +, le grand bouton « Fabriquer », « De quoi en faire n ») → flèche
+  (« lingots, scories », « pièces », « équipements ») → Son stockage (poids en grand, « sur … · plein à n % », son contenu, « Vider
+  vers l'Entrepôt »). Au pied, l'aide. Une commande en cours garde son cadre (reste, barre, « Arrêter ») ; une commande finie se lit
+  dans la ligne d'état.
+- **Raffinerie** : « Ligne 1 » avec son badge (en marche / en attente) et « Lignes de raffinage · n » ; Entrée (ce qui est chargé,
+  ou un cadre pointillé « Rien de chargé ») → « roches » → Raffinage (débit / capacité ; une carte illustrée par ligne, son débit, ce
+  qui en sort en %) → « minerais, scories » → Son stockage. La ligne suivante, fermée, dessous.
+- Sous 900 px de large (écran moyen, téléphone), les colonnes passent l'une sous l'autre, sans les flèches. Le cadre « Entrées /
+  Sorties » d'avant ne reste qu'au Recycleur.
+- PROVISOIRE (Q-K34) : les mots des flèches ; le débit d'une ligne de raffinage = celui de la machine partagé entre ses lignes
+  chargées ; la colonne Chargé montre toutes les matières des plans, même verrouillés. Restent au dessin d'avant : Recycleur,
+  Fusionneur, Foreuse, Spatioport, Quai, Périmètre, Commandement.
+
+**D588 · 06/12/2026 · Pages bâtiment au dessin v4 : la tête et l'onglet Niveau** (conversation Code, en autonomie ; applique D577 et
+la maquette v4 PC) :
+- **Tête** : l'image du bâtiment en bandeau derrière le haut de la page, fondue vers le bas ; à gauche le retour à l'Avant-poste, le
+  nom en grand avec son symbole, une phrase de rôle, puis « Niveau · famille · état » ; à droite deux chiffres encadrés ; les onglets
+  dessous, sur toute la largeur. Le grand verdict d'avant devient une ligne d'état colorée sous les onglets (cachée sur Centrale ·
+  Machines, qui a déjà l'en-tête de ligne). La phrase de rôle n'est plus répétée dans les onglets.
+- **Les deux chiffres** : Centrale : demande / MW nets de la base (marge) et autonomie du combustible qui brûle ; Commandement : CPU de
+  la base et énergie ; Entrepôt : rempli (t) et « Plein dans » ; Foreuse : production et places libres ; machines (Raffinerie,
+  Fonderie, Façonneuse, Recycleur) : capacité (utilisation) et énergie ; Chantier : réduction des améliorations ; Fusionneur : la règle
+  « n → 1 » ; Spatioport : flottes possibles ; Périmètre : tourelles posées ; Quai et Tour de drones : énergie, puis ce que donne le
+  niveau suivant (MW et CPU).
+- **Onglet Niveau** : « Niveau n → n+1 » en trois colonnes : Aujourd'hui (état, production ou utilisation et capacité, énergie) →
+  le prix en TX, « retaper » → Au niveau n+1 (énergie du bâtiment seul, CPU demandé) → « ensuite » → Sur la base (énergie et CPU de
+  toute la base avant → après, en rouge avec une alerte s'ils dépassent). Le bouton des travaux en bas à droite ; le prix et la durée
+  restent dans le visiophone avant de valider (D548). Sur un panneau de moins de 900 px, les colonnes passent l'une sous l'autre.
+- PROVISOIRE (Q-K33) : le choix des deux chiffres pour chaque bâtiment ; les couleurs de la ligne d'état (vert, orange, rouge, neutre
+  selon l'onglet et la santé) ; « Sur la base » suppose que le reste de la base ne change pas. Le Fonctionnement garde sa présentation
+  actuelle ; le flux de gauche à droite de la maquette (entrées → machine → sortie) reste à faire.
+
+**D587 · 05/12/2026 · La Centrale en étages, codée** (conversation Code, en autonomie ; applique D578 et la maquette v4 PC,
+planches « Centrale » et « Centrale · 1 pompe, 2 chaudières, 2 turbines ») :
+- **Moteur** : une ligne a trois listes d'emplacements (pompes, chaudières, turbines). Chaque étage additionne ses pièces ; la vapeur
+  est la plus petite de : charge × chaudières, pompes, turbines. Chaque chaudière brûle le premier combustible de l'ordre qu'elle
+  accepte ; une chaudière Gen I ou plus sans combustible s'arrête seule (les autres tournent) ; celle d'origine tourne toujours et
+  brûle sa part quand il y en a (D535). Les turbines se partagent la vapeur selon leur capacité, chacune à son rendement (MW par t/h) ;
+  chaque pompe consomme ses MW au prorata de l'eau. L'exemple de D578 donne 80 MW de turbines et 78 MW nets (test du moteur).
+- **Emplacements** : 1 + ⌊niveau ÷ 3⌋ par étage (`etage_tous_les = 3` dans centrale.toml, toujours PROVISOIRE comme dans D578).
+  Poser et retirer visent un emplacement de l'étage ; rétrograder est refusé tant qu'une pièce occupe un emplacement que le niveau
+  visé n'a pas, ou dépasse sa génération.
+- **Sauvegardes** : les lignes d'avant (une case par étage) se relisent comme des étages d'un emplacement ; rien à migrer.
+- **Page Machines** (comme la maquette v4) : par ligne, l'en-tête (état, performance, vapeur, combustible) ; les trois étages côte à
+  côte avec leur total et une barre (l'étage le plus faible en orange, « bride la ligne ») ; entre eux l'eau, la vapeur puis
+  l'électricité ; au bout la production (MW nets, turbines, pompes). Une pièce par étage : grandes cartes ; plusieurs emplacements :
+  cartes compactes ; un emplacement libre : « + Poser une pompe » ; le suivant, fermé : « 3e emplacement · niveau 6 ». Au pied, la
+  règle des étages et le bouton des combustibles de la ligne.
+- **Visiophone d'une pièce** : « Ligne 1 · emplacement 2 » quand l'étage en a plusieurs ; la comparaison avant / après montre l'étage
+  entier, la performance de la ligne, l'énergie et le combustible.
+- PROVISOIRE (Q-K32) : sur un écran moyen (panneau de 520 à 860 px), les étages restent côte à côte sans les flux, la production
+  dessous ; sur téléphone, l'un sous l'autre avec l'eau qui descend. Sous une turbine compacte : sa part des MW ; sous une
+  chaudière : son combustible (« au charbon ») ou « à sec ». La tâche des Premiers pas « une ligne Gen I » demande une pièce Gen I ou
+  plus à chaque étage.
+
 **D274 · 04/12/2026 · Six planches d'atelier publiées au fur et à mesure (go de Jonathan, 8 h 05 puis 9 h 50)** : « Carte de Jademe v3 »,
 Naesepe, Méride, Thalys, Veyra, Ossane, dans l'atelier « Vue Planète », sous Celean (x = 6 080 ; y = 3 240 à 8 640). Zoom K42 net sans la marée
 (4 saisons). Pour ces six planètes, les tuiles K42 sont **regroupées par 4** (grille 4 × 2, 2 400 × 3 000 px) : 40 images envoyées par planète
@@ -2574,3 +3161,20 @@ tous les minerais et les 12 roches rares sont présents entre joueurs, le voisin
 394 u en répartissant 9 joueurs par territoire. Ordre d'installation 1 à 80 (champ « ordre » de cartes-jeu/<planète>/gisements.json) :
 Métropole 1, puis 2, puis 3 ; dans un territoire, chaque nouveau colon près des autres avec une roche rare encore absente (12 roches dès
 12 colons). Les bots complètent les autres territoires. Détail : GISEMENTS.md §14.
+
+**D421 · 05/12/2026 · Actualités des secteurs : ce qui se passe hors d'Hélia** (demande de Jonathan : plus de background).
+13 spots « dépêches » (102 au total), avec une **petite carte des secteurs** qui situe l'événement par rapport à Hélia. Les noms viennent
+de la vraie carte galactique du jeu (Galaxie.dc.html, D114, D115, D145, D404, D405) :
+- **Systèmes voisins du secteur Hélia** (portes fermées) : Orvande — « Jademe ne répond plus » (colonie perdue dans la jungle) ; Kessir —
+  « Ruée sur Thalys » (cristaux irisés).
+- **Front de l'Essaim** : NERAX-88, 812e jour de siège, la 9e Légion tient ; le minerai d'Hélia part au front.
+- **Purificateurs** : KORON-74, un système entier effacé (« ni l'Essaim, ni personne »).
+- **Secteurs perdus** : CALOS-92 (un cargo rendu sans pilotes par les Omniaques), AUTORA-10 (Résistants : « nous sommes toujours là »,
+  en signal piraté), THALIA-68 (Contrebandiers : avis de prime de 50 000 TX).
+- **Minorités de l'Empire** : ULUNE-37 (grève des dockers augmentés), MORIS-10 (les 300 ans du Conseil des Synthétiques).
+- **Cœur de l'Empire** : ORAX-51 (Procession de la Couronne, reliée à la prière de 18 h) ; KAIETH-81 (Bourse impériale : Hélia fournit
+  un tiers des forges).
+- **Limites et noyau** : la sonde Vigie-7 revenue de la brume après 40 ans (image cachée « IL Y A QUELQU'UN ») ; le noyau galactique
+  « classé inaccessible ».
+- Radio Couronne : « Le journal des secteurs » (19 émissions). Pistes proposées (Q-PUB10) : épave du Sainte-Ostie, balise d'Autora
+  cachée sur Hélia, signal de Vigie-7, ouverture future des portes d'Orvande et de Kessir.

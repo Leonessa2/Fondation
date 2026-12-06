@@ -383,3 +383,18 @@ Bloc à coller avant chaque description (remplace le style commun pour cette sec
 | ☐ | holo_tourelle | 3/4 | Tourelle défensive sur pylône, tête ronde, canon double. |
 | ☐ | holo_sol_air | 3/4 | Batterie sol-air : coupole basse, deux tubes inclinés vers le ciel. |
 | ☐ | holo_mur | 3/4 | Segment de mur d'enceinte bas entre deux poteaux, ligne d'énergie entre les poteaux. |
+
+### Pubs — actualités des secteurs (D421)
+- `pub_jademe.webp` : « jungle géante et marécageuse qui engloutit une colonie préfabriquée, brume verte, lumière rouge d'une naine rouge, photo réaliste »
+- `pub_thalys.webp` : « plaine couverte de cristaux irisés géants sous deux soleils bleus, mineurs minuscules au premier plan, réaliste »
+- `pub_nerax.webp` : « tranchées sur un col enneigé, soldats en armure lourde face à une marée de créatures, fusées éclairantes, nuit, réaliste »
+- `pub_koron.webp` : « planète entièrement vitrifiée, surface lisse et brillante comme du verre, vue d'orbite, lumière dorée froide »
+- `pub_sainte_ostie.webp` : « cargo spatial dérivant, intact et propre, hublots éteints, robots visibles derrière une vitre, ambiance inquiétante »
+- `pub_ulune.webp` : « port spatial bloqué, dockers aux bras mécaniques assis sur des caisses, banderoles, grues immobiles, néons »
+- `pub_moris.webp` : « immense salle de conseil blanche et dorée, rangées d'êtres de synthèse immobiles, élégants, debout »
+- `pub_orax.webp` : « procession nocturne de millions de cierges dans une ville-cathédrale gothique et futuriste, bannières pourpres à fleur de lys »
+- `pub_kaieth.webp` : « forges impériales géantes, coulée de métal en fusion, coques de vaisseaux en construction, échelle colossale »
+- `pub_vigie.webp` : « vieille sonde spatiale couverte de givre sortant d'une brume cosmique lumineuse, une seule diode qui clignote »
+- `pub_noyau.webp` : « centre d'une galaxie, amas d'étoiles éblouissant et dense, gaz brûlants, minuscule vaisseau en silhouette »
+- `pub_autora.webp` : « station abandonnée dans un champ d'astéroïdes, une antenne réparée à la main, lumière rouge de secours »
+- `pub_thalia.webp` : « vaisseau de contrebandiers rapiécé franchissant un nuage de gaz entre deux frontières, balises impériales au loin »

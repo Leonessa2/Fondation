@@ -1,15 +1,20 @@
 <script lang="ts">
-  // La Raffinerie (D544, D549) : plusieurs lignes ; chacune traite une roche brute de l'Entrepôt, ou
-  // le minerai brut que le joueur a chargé (D545). Il en sort des minerais, des scories et des pertes.
-  import { agir, enStock, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
-  import { poids, pourcent, remplir } from '../../lib/format';
+  // La Raffinerie (D544, D549, D572) : ses lignes traitent ce qu'on a chargé dans son stockage depuis
+  // la barre rapide de l'Entrepôt (minerai brut, roches) ; pas de menu : la ligne 1 prend la première
+  // matière chargée, la ligne 2 la deuxième… Ce qui en sort (minerais, scories) reste dans son
+  // stockage jusqu'à ce qu'on la vide vers l'Entrepôt. Dessin de la maquette v4 (D589) : un circuit
+  // de gauche à droite, l'entrée → la ligne → son stockage ; sur un écran étroit, l'un sous l'autre.
+  import { jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { nombre as chiffre, poids, pourcent, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
-  import { photoObjet } from '../../lib/images';
-  import { TUTO } from '../../lib/visio.svelte';
+  import { BANNIERES, photoObjet } from '../../lib/images';
   import textes from '../../textes/fr.json';
   import type { PartSortie } from '../../types/PartSortie';
   import type { VueBase } from '../../types/VueBase';
+  import BoiteStockage from './circuit/BoiteStockage.svelte';
+  import ColonneTete from './circuit/ColonneTete.svelte';
+  import FlecheFlux from './circuit/FlecheFlux.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
@@ -17,208 +22,320 @@
   const catalogue = jeu.catalogue!;
   const regles = catalogue.production.raffinerie;
   const roches = catalogue.roches.roche;
-  const simples = roches.filter((r) => r.sorte === 'mono');
-  const mixtes = roches.filter((r) => r.sorte === 'poly');
 
-  const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
   const niveau = $derived(vue.etat.batiments.raffinerie?.niveau ?? 0);
   const nombre = $derived(1 + Math.floor(niveau / Math.max(1, regles.lignes_tous_les)));
-  const charge = $derived(enStock(regles.charge));
-  const brut = $derived(Math.floor(enStock(regles.entree) + 1e-9));
-  /** Ce que traite chaque ligne : une ligne jamais réglée garde son choix par défaut. */
+  /** Ce qui est chargé, dans l'ordre où le moteur le donne aux lignes. */
+  const chargees = $derived.by(() => {
+    const liste: { objet: string; quantite: number }[] = [];
+    const ancienne = vue.etat.entrepot[regles.charge] ?? 0;
+    if (ancienne > 1e-9) liste.push({ objet: regles.entree, quantite: ancienne });
+    for (const [cle, quantite] of Object.entries(vue.etat.entrepot)) {
+      if (!cle.startsWith('raffinerie:') || quantite === undefined || quantite <= 1e-9) continue;
+      const objet = cle.slice('raffinerie:'.length);
+      if (objet === regles.entree || roches.some((r) => r.id === objet)) liste.push({ objet, quantite });
+    }
+    return liste;
+  });
   const lignes = $derived(
-    Array.from({ length: nombre }, (_, i) => {
-      const choix = vue.etat.raffinerie?.lignes ?? [];
-      return i < choix.length ? (choix[i] ?? null) : i === 0 ? regles.entree : null;
-    }),
+    Array.from({ length: nombre }, (_, i) => (chargees.length > 0 ? chargees[i % chargees.length] : null)),
   );
+  const machine = $derived(vue.bilan.machines.raffinerie);
+  const debit = $derived(machine?.debit_h ?? 0);
+  const enMarche = $derived(debit > 1e-6);
+  /** Le débit d'une ligne qui tourne : celui de la machine partagé entre ses lignes chargées. */
+  const parLigne = $derived(debit / Math.max(1, lignes.filter((l) => l !== null).length));
+  const stockage = $derived(vue.batiments.find((b) => b.id === 'raffinerie')?.stockage ?? null);
+  const court = (n: number) => chiffre(n, Math.abs(n) < 10 && Math.abs(n % 1) >= 0.05 ? 1 : 0);
 
   function sorties(entree: string): PartSortie[] {
     if (entree === regles.entree) return regles.sortie;
     return roches.find((r) => r.id === entree)?.sortie ?? [];
   }
-  function choisir(ligne: number, valeur: string) {
-    const entree = valeur === '' ? undefined : valeur;
-    const nom = entree === undefined ? t.arret : entree === regles.entree ? t.minerai_charge : nomObjet(entree);
-    void agir({ type: 'choisir_entree_raffinerie', ligne, entree }, remplir(t.choisie, { n: ligne + 1, nom }));
+  function detail(entree: string): string {
+    const parts = sorties(entree);
+    const pertes = Math.max(0, 1 - parts.reduce((s, p) => s + p.part, 0));
+    const mots = parts.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`);
+    if (pertes > 0.001) mots.push(`${t.pertes.toLowerCase()} ${pourcent(pertes * 100)}`);
+    return mots.join(' · ');
   }
 </script>
 
-{#snippet objet(id: string, detail: string)}
-  {@const dessin = dessinObjet(id, 'ressource')}
-  <span class="objet">
-    {#if photoObjet(id)}<img src={photoObjet(id)} alt="" />{:else}<Icone trace={dessin.trace} couleur={dessin.couleur} taille={28} />{/if}
-    <b>{nomObjet(id)}</b>
-    <span>{detail}</span>
-  </span>
-{/snippet}
-
 <section class="raffinage">
-  <p class="tete">
-    <span class="titre">{t.titre}</span>
-    <span class="compte">{nombre}</span>
-    <span class="note">{t.aide}</span>
-  </p>
+  <header>
+    <h3>{nombre === 1 ? remplir(t.ligne, { n: 1 }) : t.titre}</h3>
+    <span class="badge" class:marche={enMarche}>{enMarche ? t.en_marche : t.attend}</span>
+    <span class="compte">{remplir(t.compte, { n: nombre })}</span>
+  </header>
 
-  {#each lignes as entree, i (i)}
-    <article class="ligne">
-      <header>
-        <span class="nom-ligne">{remplir(t.ligne, { n: i + 1 })}</span>
-        <label class="choix">
-          <span class="lab">{t.entree}</span>
-          <select value={entree ?? ''} disabled={!libre || jeu.occupe} onchange={(e) => choisir(i, e.currentTarget.value)}>
-            <option value="">{t.arret}</option>
-            <option value={regles.entree}>{t.minerai_charge}</option>
-            <optgroup label={t.simples}>
-              {#each simples as r (r.id)}
-                <option value={r.id}>{r.code} · {nomObjet(r.id)} ({quantiteCourte(r.id, enStock(r.id))})</option>
-              {/each}
-            </optgroup>
-            <optgroup label={t.mixtes}>
-              {#each mixtes as r (r.id)}
-                <option value={r.id}>{r.code} · {nomObjet(r.id)} ({quantiteCourte(r.id, enStock(r.id))})</option>
-              {/each}
-            </optgroup>
-          </select>
-        </label>
-      </header>
-      {#if entree}
-        {@const parts = sorties(entree)}
-        {@const pertes = Math.max(0, 1 - parts.reduce((s, p) => s + p.part, 0))}
-        <div class="flux">
-          {@render objet(entree, entree === regles.entree ? poids(brut) : quantiteCourte(entree, enStock(entree)))}
-          <Icone trace={SIGNES.fleche} taille={20} />
-          {#each parts as sortie (sortie.objet)}
-            {@render objet(sortie.objet, pourcent(sortie.part * 100))}
-          {/each}
-          {#if pertes > 0.001}<span class="pertes">{t.pertes} · {pourcent(pertes * 100)}</span>{/if}
-        </div>
-        {#if entree === regles.entree}
-          {#if charge > 0.05}<p class="note"><b>{t.charge} · {poids(charge)}</b></p>{/if}
-          <p class="note">{brut >= 1 ? t.aide_charge : libre ? t.vide_libre : t.vide}</p>
+  <div class="circuit">
+    <ColonneTete titre={t.entree} col={1} />
+    <div class="cellule" style:--col={1}>
+      {#each lignes as charge, i (i)}
+        {#if charge}
+          {@const dessin = dessinObjet(charge.objet, 'ressource')}
+          <div class="mini">
+            <span class="img">
+              {#if photoObjet(charge.objet)}<img src={photoObjet(charge.objet)} alt="" />{:else}<Icone
+                  trace={dessin.trace}
+                  couleur={dessin.couleur}
+                  taille={26}
+                />{/if}
+            </span>
+            <span class="txt"><b>{nomObjet(charge.objet)}</b><small>{t.charge_court}</small></span>
+            <span class="q">{quantiteCourte(charge.objet, charge.quantite)}</span>
+          </div>
+        {:else}
+          <div class="libre">
+            <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
+            <span>{t.rien}</span>
+            <small>{t.rien_sous}</small>
+          </div>
         {/if}
-      {/if}
-    </article>
-  {/each}
+      {/each}
+    </div>
+    <FlecheFlux texte={t.flux[0]} haut={40} col={2} />
 
-  <p class="verrou">
-    <Icone trace={SIGNES.cadenas} taille={14} />
-    {remplir(t.ligne, { n: nombre + 1 })} · {remplir(t.verrou, { n: nombre * Math.max(1, regles.lignes_tous_les) })}
+    <ColonneTete titre={t.raffinage} valeur="{court(debit)} / {court(machine?.capacite_h ?? 0)}" unite="kg/h" col={3} />
+    <div class="cellule" style:--col={3}>
+      {#each lignes as charge, i (i)}
+        <article class="carte">
+          <span class="photo">
+            {#if BANNIERES.raffinerie}<img src={BANNIERES.raffinerie} alt="" />{/if}
+            <span class="tag">{charge && enMarche ? t.en_marche : t.attend}</span>
+          </span>
+          <span class="nom">
+            <b>{remplir(t.ligne, { n: i + 1 })}</b>
+            <span class="v">{court(charge && enMarche ? parLigne : 0)}<small> kg/h</small></span>
+          </span>
+          <span class="sous">{charge ? detail(charge.objet) : t.sortie_generique}</span>
+        </article>
+      {/each}
+    </div>
+    <FlecheFlux texte={t.flux[1]} haut={40} col={4} />
+
+    <ColonneTete titre={textes.jeu.atelier.son_stockage} valeur={stockage ? poids(stockage.poids_kg) : ''} couleur="#b48cff" col={5} />
+    <BoiteStockage {vue} batiment="raffinerie" col={5} />
+  </div>
+
+  <p class="aide">
+    <Icone trace={SIGNES.info} taille={14} />
+    {t.aide_court}
   </p>
 </section>
 
+<p class="verrou">
+  <Icone trace={SIGNES.cadenas} taille={14} />
+  {remplir(t.ligne, { n: nombre + 1 })} · {remplir(t.verrou, { n: nombre * Math.max(1, regles.lignes_tous_les) })}
+</p>
+
 <style>
   .raffinage {
-    align-self: stretch;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-  }
-  .tete {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-  }
-  .titre {
-    font: 700 12px var(--titre);
-    letter-spacing: 3px;
-    color: #e8f3ff;
-    text-transform: uppercase;
-  }
-  .compte {
-    font: 13px var(--mono);
-    color: #9fdcff;
-  }
-  .ligne {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 10px 12px 12px;
-    border: 1px solid rgba(120, 190, 255, 0.16);
-    border-left: 2px solid rgba(67, 209, 255, 0.6);
-    background: rgba(4, 10, 22, 0.6);
+    gap: 16px;
+    container-type: inline-size;
   }
   header {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    justify-content: space-between;
     gap: 8px 14px;
   }
-  .nom-ligne {
-    font: 700 13px var(--titre);
-    letter-spacing: 2px;
+  h3 {
+    font: 700 14px var(--titre);
+    letter-spacing: 0.16em;
     color: #e8f3ff;
     text-transform: uppercase;
   }
-  .choix {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex: 1 1 220px;
-    justify-content: flex-end;
-    min-width: 0;
-  }
-  .lab {
+  .badge {
+    padding: 2px 8px;
+    border: 1px solid rgba(255, 181, 71, 0.6);
     font: 700 10px var(--titre);
-    letter-spacing: 2px;
-    color: #6f88ad;
+    letter-spacing: 0.12em;
+    color: #ffb547;
     text-transform: uppercase;
   }
-  select {
-    flex: 0 1 auto;
-    min-width: 0;
-    min-height: 32px;
-    max-width: 100%;
-    padding: 0 8px;
-    border: 1px solid rgba(120, 190, 255, 0.3);
-    background: #07111f;
-    color: #e8f3ff;
-    font: 13px var(--corps);
+  .badge.marche {
+    border-color: rgba(95, 224, 160, 0.6);
+    color: #5fe0a0;
   }
-  .flux {
+  .compte {
+    margin-left: auto;
+    font-size: 14px;
+    color: #8fb0d3;
+  }
+  .circuit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .circuit > :global(.fl) {
+    display: none;
+  }
+  .cellule {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    color: #43d1ff;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
   }
-  .objet {
+  .mini {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 12px 6px 6px;
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    background: rgba(4, 10, 22, 0.9);
+  }
+  .img {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    background: rgba(120, 190, 255, 0.08);
+  }
+  .img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .txt {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+  }
+  .txt b {
+    font: 600 14px var(--corps);
+    color: #e8f3ff;
+  }
+  .txt small {
+    font-size: 12px;
+    color: #6f88ad;
+  }
+  .q {
+    font: 17px var(--mono);
+    color: #e8f3ff;
+    white-space: nowrap;
+  }
+  .libre {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-end;
-    gap: 3px;
-    min-width: 80px;
-    padding: 6px;
-    border: 1px solid rgba(120, 190, 255, 0.2);
+    justify-content: center;
+    gap: 5px;
+    min-height: 120px;
+    padding: 10px;
+    border: 1px dashed rgba(120, 190, 255, 0.35);
+    background: rgba(4, 10, 22, 0.4);
+    font-size: 13px;
     color: #c9dbef;
-    font: 12px var(--mono);
     text-align: center;
   }
-  .objet img {
-    width: var(--vignette);
-    height: var(--vignette);
+  .libre small {
+    font-size: 12px;
+    color: #6f88ad;
+  }
+  .carte {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    background: rgba(4, 10, 22, 0.9);
+  }
+  .photo {
+    position: relative;
+    display: block;
+    height: 100px;
+    overflow: hidden;
+    background: rgba(120, 190, 255, 0.08);
+  }
+  .photo img {
+    width: 100%;
+    height: 100%;
     object-fit: cover;
   }
-  .objet b {
-    font: 600 12px var(--corps);
+  .photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 55%, rgba(4, 10, 22, 0.9));
+  }
+  .tag {
+    position: absolute;
+    left: 10px;
+    bottom: 8px;
+    z-index: 1;
+    padding: 1px 7px;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    background: rgba(2, 6, 14, 0.8);
+    font: 700 10px var(--titre);
+    letter-spacing: 0.12em;
+    color: #c9dbef;
+    text-transform: uppercase;
+  }
+  .nom {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    padding: 9px 12px 1px;
+  }
+  .nom b {
+    font: 600 14px var(--corps);
     color: #e8f3ff;
   }
-  .pertes {
-    padding: 6px 8px;
-    border: 1px dashed rgba(255, 181, 71, 0.4);
-    color: #ffcf7a;
-    font: 12px var(--mono);
+  .v {
+    font: 17px var(--mono);
+    color: #e8f3ff;
+  }
+  .v small {
+    font-size: 12px;
+    color: #6f88ad;
+  }
+  .sous {
+    padding: 0 12px 9px;
+    font-size: 12px;
+    color: #6f88ad;
+  }
+  .aide {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(120, 190, 255, 0.12);
+    font-size: 14px;
+    color: #c9dbef;
   }
   .verrou {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 12px;
+    padding: 12px 24px;
     border: 1px dashed rgba(120, 190, 255, 0.2);
-    font: 12px var(--mono);
-    color: #6f88ad;
+    font-size: 14px;
+    color: #8fb0d3;
+  }
+  @container (min-width: 900px) {
+    .circuit {
+      grid-template-columns: minmax(200px, 260px) 88px minmax(0, 1fr) 88px minmax(220px, 300px);
+      grid-template-rows: auto auto;
+      column-gap: 0;
+      row-gap: 14px;
+    }
+    .circuit > :global(.ct) {
+      grid-row: 1;
+      grid-column: var(--col);
+    }
+    .circuit > :global(.cellule),
+    .circuit > :global(.boite),
+    .circuit > :global(.fl) {
+      grid-row: 2;
+      grid-column: var(--col);
+    }
+    .circuit > :global(.fl) {
+      display: flex;
+    }
   }
 </style>

@@ -15,6 +15,7 @@
     aide = '',
     encadre = false,
     sortir = null,
+    choisi = null,
     titre = true,
   }: {
     /** Objet → quantité. */
@@ -26,8 +27,10 @@
     /** Ce qu'on peut y ranger (bulle des cases vides). */
     aide?: string;
     encadre?: boolean;
-    /** Un clic sur une case pleine sort l'objet (aucun : les cases ne se cliquent pas). */
+    /** Un clic sur une case pleine ouvre sa fiche (D575 ; aucun : les cases ne se cliquent pas). */
     sortir?: ((objet: string) => void) | null;
+    /** L'objet dont la fiche est ouverte (cadre cyan). */
+    choisi?: string | null;
   } = $props();
 
   const t = textes.jeu.stockage;
@@ -55,8 +58,10 @@
           {@const dessin = dessinObjet(objet[0], fiche(objet[0])?.categorie ?? '')}
           <button
             class="case pleine"
+            class:choisie={choisi === objet[0]}
+            aria-pressed={sortir ? choisi === objet[0] : undefined}
             disabled={sortir === null}
-            title={sortir ? `${t.sortir} : ${nomObjet(objet[0])}` : nomObjet(objet[0])}
+            title={nomObjet(objet[0])}
             aria-label="{nomObjet(objet[0])} · {quantiteCourte(objet[0], objet[1])}"
             onclick={() => sortir?.(objet[0])}
           >
@@ -135,6 +140,10 @@
   }
   .pleine {
     border-color: rgba(67, 209, 255, 0.5);
+  }
+  .pleine.choisie {
+    border-color: #43d1ff;
+    box-shadow: 0 0 12px rgba(67, 209, 255, 0.45);
   }
   button.pleine:not(:disabled) {
     cursor: pointer;

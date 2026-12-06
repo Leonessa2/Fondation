@@ -15,23 +15,36 @@
     type Couche,
     type Point,
   } from '../../lib/carte';
-  import { CHEMIN_RESUME, cheminVille } from '../../lib/ecrans';
+  import { CHEMIN_RESUME, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
+  import AUTRES from '../../lib/planetes-carte.json';
   import { destination, estA, flottesFormees, kilometres, nomFlotte, refusDepart, nomLieu, placeDe } from '../../lib/flottes';
   import { nombre, pourcent, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
-  import { FOND_TEIDE, MAREE_TEIDE, TUILES_TEIDE } from '../../lib/images-carte';
+  import { fondDe, MAREE_TEIDE, tuilesDe } from '../../lib/images-carte';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
   import { nomVille, sousVille, trajet as temps } from '../../lib/villes';
   import { attente, lieuVise, montre, pret, repliqueSuivante, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
+  import { api } from '../../lib/api';
   import type { Trajet } from '../../types/Trajet';
+  import type { Voisin } from '../../types/Voisin';
   import type { VueBase } from '../../types/VueBase';
+  import MarcheVille from './MarcheVille.svelte';
   import Ordres from './Ordres.svelte';
 
-  let { vue }: { vue: VueBase } = $props();
+  // `sujet` : la possession choisie dans la colonne ; la carte se centre sur elle (D569).
+  // `planete` : une autre planète que Teide se visite depuis la vue Espace (D570) : on la regarde,
+  // sans flotte ni ordre ; ses ruches suivent la même règle (visibles en K42).
+  let { vue, sujet = SUJET_BASE, planete = 'teide' }: { vue: VueBase; sujet?: Sujet; planete?: string } = $props();
+  const visite = $derived(planete !== 'teide');
+  type Autre = { capitale: Point; metropoles: Point[]; superviseurs: Point[]; ruches: Point[] };
+  const autre = $derived(visite ? ((AUTRES as unknown as Record<string, Autre>)[planete] ?? null) : null);
+  const nomPlanete = $derived((textes.jeu.planetes as Record<string, string>)[planete] ?? planete);
+  /** Les noms des Métropoles de la planète visitée, dans l'ordre de sa carte (D585). */
+  const villesAutre = $derived(jeu.catalogue!.metropole.planete.find((p) => p.id === planete)?.villes ?? []);
 
   const t = textes.jeu.planete;
   const refusTextes: Record<string, string> = textes.jeu.refus;
@@ -40,20 +53,51 @@
   const couches: Record<Couche, string> = t.couches;
   const details: Record<Couche, string> = t.details;
   const carte = jeu.catalogue!.carte;
+  /** Les bases des autres colons (D583), demandées une fois en jeu libre. */
+  let voisins = $state<Voisin[]>([]);
+  const libreCarte = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
+  $effect(() => {
+    if (visite || !libreCarte) return;
+    void api
+      .voisins()
+      .then((r) => (voisins = r.voisins))
+      .catch(() => (voisins = []));
+  });
   const etape = $derived(vue.etat.tutoriel);
   const guide = $derived(etape < TUTO.LIBRE);
 
   /** `acquis` : un gisement déjà prospecté (D555). */
   type Lieu = { id: string; couche: Couche; nom: string; point: Point; texte: string; acquis?: boolean };
-  const mission = $derived(jeu.catalogue!.missions.mission.find((m) => m.id === vue.etat.mission) ?? null);
+  const mission = $derived(visite ? null : (jeu.catalogue!.missions.mission.find((m) => m.id === vue.etat.mission) ?? null));
   // --- Les flottes (D544) ------------------------------------------------------------------------
-  const flottes = $derived(flottesFormees(vue));
+  // Une flotte en saut ou en escale n'est sur aucune carte de surface (D598).
+  const flottes = $derived(visite ? [] : flottesFormees(vue).filter((f) => !f.flotte.saut));
   /** Celle à qui l'on donne des ordres. */
   const menee = $derived(flottes.find((f) => f.numero === ui.flotte) ?? flottes[0] ?? null);
   /** La marchandise de la mission est déjà dans une soute : il n'y a plus rien à aller chercher. */
   const chargee = $derived(flottes.some((f) => f.flotte.mission !== null && f.flotte.mission === vue.etat.mission));
 
   const lieux = $derived.by((): Lieu[] => {
+    if (autre !== null) {
+      return [
+        ...autre.ruches.map((point, i) => ({ id: `essaim${i}`, couche: 'essaim' as const, nom: t.ruche, point, texte: details.essaim })),
+        ...autre.superviseurs.map((point, i) => ({
+          id: `superviseur${i}`,
+          couche: 'superviseur' as const,
+          nom: remplir(t.superviseur, { n: i + 1 }),
+          point,
+          texte: details.superviseur,
+        })),
+        { id: 'capitale', couche: 'capitale', nom: couches.capitale, point: autre.capitale, texte: details.capitale },
+        ...autre.metropoles.map((point, i) => ({
+          id: villesAutre[i] ?? `metropole${i}`,
+          couche: 'metropole' as const,
+          nom: villesAutre[i] === undefined ? remplir(t.visite_metropole, { n: i + 1 }) : nomVille(villesAutre[i]),
+          point,
+          texte: t.visite_texte,
+        })),
+      ];
+    }
     const liste: Lieu[] = [
       ...carte.ruches.map((point, i) => ({
         id: `essaim${i}`,
@@ -94,7 +138,8 @@
           acquis,
         };
       }),
-      { id: 'base', couche: 'base', nom: jeu.nom, point: carte.base, texte: details.base },
+      ...voisins.map((v, i) => ({ id: `colon${i}`, couche: 'colon' as const, nom: v.nom, point: v.point, texte: details.colon })),
+      { id: 'base', couche: 'base', nom: jeu.nom, point: vue.base, texte: details.base },
     ];
     if (vue.etat.horde !== null) {
       liste.push({ id: 'horde', couche: 'essaim', nom: t.horde, point: vue.etat.horde, texte: t.horde_texte });
@@ -188,19 +233,62 @@
     voyager([points[0][0] + (x0 + x1) / 2 + decale, points[0][1] + (y0 + y1) / 2 + bas / 2 / (plein * zoom)], zoom);
   }
 
+  // --- Le sujet (D569) : la base, une flotte ou une Métropole ; en jeu libre, la carte s'ouvre sur lui,
+  // au zoom de référence K4, et y retourne quand on choisit une autre possession dans la colonne.
+  function pointDu(s: Sujet): Point {
+    if (s.genre === 'flotte') {
+      const flotte = vue.etat.flottes[s.numero];
+      return flotte ? placeDe(flotte, heure()) : vue.base;
+    }
+    if (s.genre === 'metropole') return carte.villes[s.ville ?? vue.etat.metropole] ?? vue.base;
+    return vue.base;
+  }
+  const cleSujet = $derived(JSON.stringify(sujet));
+  let sujetVu: string | null = null;
+  $effect(() => {
+    const cle = cleSujet;
+    if (largeur === 0) return;
+    if (autre !== null) {
+      // Une planète visitée s'ouvre en K4 (zoom de référence), sur sa Capitale.
+      if (sujetVu === planete) return;
+      untrack(() => {
+        arreter();
+        const point = autre!.capitale;
+        z = NIVEAUX[1].z;
+        centre = boucler([point[0] + (largeur - libre) / 2 / (Math.max(largeur / carte.largeur, hauteur / carte.hauteur) * z), point[1]]);
+      });
+      sujetVu = planete;
+      return;
+    }
+    if (guide || cle === sujetVu) return;
+    untrack(() => {
+      // La flotte choisie est celle qui reçoit les ordres.
+      if (sujet.genre === 'flotte' && flottes.some((f) => f.numero === sujet.numero)) ui.flotte = sujet.numero;
+      // Le visiophone couvre la droite de la carte sur PC : le sujet se place au milieu de la partie libre.
+      const point = pointDu(sujet);
+      const vers: Point = [point[0] + (largeur - libre) / 2 / (Math.max(largeur / carte.largeur, hauteur / carte.hauteur) * NIVEAUX[1].z), point[1]];
+      if (sujetVu === null) {
+        arreter();
+        z = NIVEAUX[1].z;
+        centre = boucler(vers);
+      } else voyager(vers, NIVEAUX[1].z);
+      sujetVu = cle;
+    });
+  });
+
   // L'IA présente un élément : la carte s'arrange pour qu'on le voie.
   const presente = $derived(visio.file[0]?.montre?.startsWith('carte:') ? visio.file[0].montre.slice(6) : null);
   $effect(() => {
     if (presente === null) return;
     untrack(() => {
       if (presente === 'coordonnees') return;
-      if (presente === 'maree') return voyager(carte.base, 1.8);
+      if (presente === 'maree') return voyager(vue.base, 1.8);
       if (presente === 'horde') return viser();
       filtres = true;
       // La légende se replie pour ne pas recouvrir la mission à cliquer.
       legende = presente !== 'mission';
-      if (presente === 'base') return voyager(carte.base, NIVEAUX[1].z);
-      if (presente === 'mission' && mission) return voyager(milieu(carte.base, mission.retrait), NIVEAUX[2].z);
+      if (presente === 'base') return voyager(vue.base, NIVEAUX[1].z);
+      if (presente === 'mission' && mission) return voyager(milieu(vue.base, mission.retrait), NIVEAUX[2].z);
       // L'Essaim : son plus grand nid vu de loin, puis de tout près (D545).
       if (presente === 'essaim') return voyager(carte.nid, NIVEAUX[1].z);
       if (presente === 'nid') return voyager(carte.nid, NIVEAUX[2].z);
@@ -209,7 +297,7 @@
       if (ville) return voyager(ville, 2.2);
       // Les autres éléments sont partout : on regarde la planète entière, autour du plus proche.
       const memes = lieux.filter((l) => l.couche === presente);
-      const loin = (l: Lieu) => Math.hypot(...ecart(carte.base, l.point));
+      const loin = (l: Lieu) => Math.hypot(...ecart(vue.base, l.point));
       const proche = memes.sort((a, b) => loin(a) - loin(b))[0];
       if (proche) voyager(proche.point, presente === 'capitale' ? 1 : 1.3);
     });
@@ -301,14 +389,16 @@
     const th = carte.hauteur * echelle;
     const x0 = largeur / 2 - centre[0] * echelle;
     const y0 = hauteur / 2 - centre[1] * echelle;
-    const fond = image(FOND_TEIDE);
+    const adresse = fondDe(planete);
+    const fond = adresse ? image(adresse) : null;
+    const tuiles = tuilesDe(planete);
     // Les bords sont reliés : la planète se répète autant de fois qu'il faut pour remplir l'écran.
     for (let ix = Math.floor(-x0 / tw); ix < Math.ceil((largeur - x0) / tw); ix++) {
       for (let iy = Math.floor(-y0 / th); iy < Math.ceil((hauteur - y0) / th); iy++) {
         const x = x0 + ix * tw;
         const y = y0 + iy * th;
         if (fond) ctx.drawImage(fond, x, y, tw + 0.5, th + 0.5);
-        if (presente === 'maree') {
+        if (!visite && presente === 'maree') {
           const haute = image(MAREE_TEIDE);
           ctx.globalAlpha = maree;
           if (haute) ctx.drawImage(haute, x, y, tw + 0.5, th + 0.5);
@@ -324,7 +414,7 @@
             const tx = x + c * cw;
             const ty = y + r * ch;
             if (tx > largeur || ty > hauteur || tx + cw < 0 || ty + ch < 0) continue;
-            const tuile = image(TUILES_TEIDE[r][c]);
+            const tuile = image(tuiles[r][c]);
             if (tuile) ctx.drawImage(tuile, tx, ty, cw + 0.5, ch + 0.5);
           }
         }
@@ -430,6 +520,8 @@
   const reperes = $derived(
     lieux
       .filter((l) => coucheVisible(l.couche))
+      // Les ruches de l'Essaim ne se voient qu'en K42 (D569), sauf quand l'IA les présente.
+      .filter((l) => !l.id.startsWith('essaim') || niveau === 2 || presente === 'essaim' || presente === 'nid')
       .map((l) => ({ ...l, place: ecran(l.point) }))
       .filter(({ place: [x, y] }) => x > -30 && y > -30 && x < largeur + 30 && y < hauteur + 30),
   );
@@ -458,8 +550,13 @@
   const perdu = $derived(vise !== null && !enVoyage && !reperes.some((l) => l.id === vise && l.place[0] < libre));
   function recentrer() {
     if (aMontrer !== null) viser();
-    else if (vise === 'mission' && mission) voyager(milieu(carte.base, mission.retrait), NIVEAUX[2].z);
-    else voyager(carte.base, bloque ? z : Math.max(z, NIVEAUX[1].z));
+    else if (vise === 'mission' && mission) voyager(milieu(vue.base, mission.retrait), NIVEAUX[2].z);
+    else if (autre !== null) voyager(autre.capitale, 1);
+    else if (!guide) {
+      sujetVu = JSON.stringify(sujet);
+      const point = pointDu(sujet);
+      voyager([point[0] + (largeur - libre) / 2 / (Math.max(largeur / carte.largeur, hauteur / carte.hauteur) * NIVEAUX[1].z), point[1]], NIVEAUX[1].z);
+    } else voyager(vue.base, bloque ? z : Math.max(z, NIVEAUX[1].z));
   }
   function choisir(lieu: Lieu) {
     ui.lieuCarte = lieu.id;
@@ -667,6 +764,9 @@
         {/if}
       </dl>
       {#if !ui.etroit || apercu === null}<p>{fiche.texte}</p>{/if}
+      {#if fiche.couche === 'metropole' && libreCarte && (!ui.etroit || apercu === null)}
+        <MarcheVille {vue} ville={fiche.id} />
+      {/if}
       {#if menee && ici}
         {#if !guide}<p class="aide">{remplir(tf.ici, { nom: nomFlotte(vue, menee.numero) })}</p>{/if}
         <Ordres {vue} numero={menee.numero} />
@@ -678,7 +778,9 @@
         {@const refus = refusDepart(menee.flotte)}
         <span class="flotte">{refus ? refusTextes[refus] : tf.inaccessible}</span>
       {/if}
-      {#if guide && !(etape === TUTO.ACHETER_CARBURANT && fiche.id === 'port_selene')}
+      {#if visite}
+        <!-- Visite (D570) : on regarde seulement. -->
+      {:else if guide && !(etape === TUTO.ACHETER_CARBURANT && fiche.id === 'port_selene')}
         <!-- Pendant la prise en main, les portes s'ouvrent quand l'IA y envoie le joueur. -->
       {:else if fiche.couche === 'base'}
         <Lien vers={CHEMIN_RESUME} classe="btn">{t.entrer}</Lien>
@@ -690,7 +792,14 @@
     </aside>
   {/if}
 
-  <div class="flottes" aria-label={tf.mes_flottes}>
+  {#if visite}
+    <div class="visite">
+      <span class="mots"><b>{remplir(t.visite, { planete: nomPlanete })}</b>{t.visite_aide}</span>
+      <Lien vers={cheminVue('planete', sujet)} classe="btn sm">{t.visite_retour}</Lien>
+    </div>
+  {/if}
+
+  <div class="flottes" aria-label={tf.mes_flottes} hidden={visite}>
     {#each flottes as f (f.numero)}
       {@const but = destination(f.flotte)}
       <div class="ordre" class:menee={flottes.length > 1 && f.numero === menee?.numero}>
@@ -719,6 +828,44 @@
 </div>
 
 <style>
+  .flottes[hidden] {
+    display: none;
+  }
+  .visite {
+    position: absolute;
+    left: 50%;
+    bottom: 16px;
+    z-index: 3;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: calc(100% - 24px);
+    padding: 8px 10px 8px 14px;
+    background: rgba(4, 10, 22, 0.86);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(120, 190, 255, 0.2);
+    border-left: 2px solid #b998ff;
+    font-size: 13px;
+    color: #c9dbef;
+  }
+  .visite .mots {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .etroit .visite {
+    width: calc(100% - 24px);
+    flex-wrap: wrap;
+  }
+  .visite b {
+    font: 700 14px var(--titre);
+    letter-spacing: 2px;
+    color: #e8f3ff;
+    text-transform: uppercase;
+  }
   .planete {
     position: absolute;
     inset: 0;

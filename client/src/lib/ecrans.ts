@@ -19,13 +19,24 @@ export const TOUS_BATIMENTS: IdBatiment[] = [
   'perimetre',
 ];
 
+/** Ce que le joueur possède dans la colonne de gauche (D569) : la base (bâtiment fixe), une flotte
+ *  (bâtiment mobile), une Métropole. Les vues Espace, Planète et Composant sont toujours celles de ce sujet :
+ *  la carte se centre sur lui, la vue Composant l'ouvre. (Capitale et BlackMarket viendront s'y ajouter.) */
+export type Sujet = { genre: 'base' } | { genre: 'flotte'; numero: number } | { genre: 'metropole'; ville: string | null };
+
+export const SUJET_BASE: Sujet = { genre: 'base' };
+
 export type Lieu =
   /** Vue Composant de la base : le résumé (aucun bâtiment) ou un bâtiment ouvert. */
   | { vue: 'composant'; batiment: IdBatiment | null }
   /** Une Métropole (aucune : la favorite) : la rue des enseignes, ou une compagnie ouverte. */
   | { vue: 'metropole'; ville: string | null; compagnie: string | null }
-  /** La carte de la planète (D541). */
-  | { vue: 'planete' }
+  /** La carte de la planète (D541), centrée sur le sujet (D569). */
+  | { vue: 'planete'; sujet: Sujet }
+  /** La surface d'une autre planète, visitée depuis la vue Espace (D570) : on regarde, on n'y agit pas. */
+  | { vue: 'surface'; planete: string }
+  /** Le secteur Hélia vu de l'espace, centré sur la planète du sujet (D569). */
+  | { vue: 'espace'; sujet: Sujet }
   /** Un emplacement de flotte (D544) ; le premier porte le numéro 0 et l'adresse /flotte/1. Sans
    *  véhicule : le résumé de la flotte ; avec : la vue Composant de ce véhicule (D547). */
   | { vue: 'flotte'; numero: number; vehicule: number | null }
@@ -37,6 +48,65 @@ export type Lieu =
 export const CHEMIN_RESUME = '/';
 export const CHEMIN_METROPOLE = '/metropole';
 export const CHEMIN_PLANETE = '/planete';
+export const CHEMIN_ESPACE = '/espace';
+
+/** Les neuf planètes du secteur Hélia ; Teide est celle du joueur (D145, D400). */
+export const PLANETES = ['teide', 'aliare', 'celean', 'jademe', 'veyra', 'ossane', 'meride', 'naesepe', 'thalys'];
+
+/** La surface d'une planète visitée (Teide : la carte du sujet). */
+export function cheminSurface(planete: string): string {
+  return `/surface/${planete}`;
+}
+
+/** Le morceau d'adresse d'un sujet, après /planete ou /espace : rien pour la base. */
+function suffixe(sujet: Sujet): string {
+  if (sujet.genre === 'flotte') return `/flotte/${sujet.numero + 1}`;
+  if (sujet.genre === 'metropole') return sujet.ville ? `/metropole/${sujet.ville}` : '/metropole';
+  return '';
+}
+
+/** L'adresse d'une vue (Espace, Planète, Composant) pour un sujet de la colonne. */
+export function cheminVue(vue: 'espace' | 'planete' | 'composant', sujet: Sujet): string {
+  if (vue === 'planete') return CHEMIN_PLANETE + suffixe(sujet);
+  if (vue === 'espace') return CHEMIN_ESPACE + suffixe(sujet);
+  if (sujet.genre === 'flotte') return cheminFlotte(sujet.numero);
+  if (sujet.genre === 'metropole') return sujet.ville ? cheminVille(sujet.ville) : CHEMIN_METROPOLE;
+  return CHEMIN_RESUME;
+}
+
+/** Le sujet d'un lieu ; aucun pour le dossier et le wiki (on garde alors le précédent). */
+export function sujetDe(lieu: Lieu): Sujet | null {
+  switch (lieu.vue) {
+    case 'composant':
+      return SUJET_BASE;
+    case 'flotte':
+      return { genre: 'flotte', numero: lieu.numero };
+    case 'metropole':
+      return { genre: 'metropole', ville: lieu.ville };
+    case 'planete':
+    case 'espace':
+      return lieu.sujet;
+    default:
+      return null;
+  }
+}
+
+/** Deux sujets désignent la même possession (la Métropole sans ville = la favorite, toutes confondues). */
+export function memeSujet(a: Sujet | null, b: Sujet | null): boolean {
+  if (a === null || b === null || a.genre !== b.genre) return false;
+  return a.genre !== 'flotte' || a.numero === (b as { numero: number }).numero;
+}
+
+/** Le sujet écrit après /planete ou /espace (aucun : la base) ; null si l'adresse n'en est pas un. */
+function sujetEcrit(reste: string): Sujet | null {
+  if (reste === '' || reste === '/') return SUJET_BASE;
+  const flotte = /^\/flotte\/([1-9])$/.exec(reste);
+  if (flotte) return { genre: 'flotte', numero: Number(flotte[1]) - 1 };
+  if (reste === '/metropole') return { genre: 'metropole', ville: null };
+  const ville = /^\/metropole\/([a-z_]+)$/.exec(reste);
+  if (ville && VILLES.includes(ville[1])) return { genre: 'metropole', ville: ville[1] };
+  return null;
+}
 export const CHEMIN_DOSSIER = '/dossier';
 export const CHEMIN_WIKI = '/wiki';
 
@@ -74,7 +144,17 @@ export function lieuDe(chemin: string): Lieu | null {
   if (chemin === CHEMIN_RESUME) return { vue: 'composant', batiment: null };
   if (chemin === CHEMIN_DOSSIER) return { vue: 'dossier' };
   if (chemin === CHEMIN_WIKI) return { vue: 'wiki' };
-  if (chemin === CHEMIN_PLANETE) return { vue: 'planete' };
+  const surface = /^\/surface\/([a-z]+)$/.exec(chemin);
+  if (surface) {
+    if (surface[1] === 'teide') return { vue: 'planete', sujet: SUJET_BASE };
+    return PLANETES.includes(surface[1]) ? { vue: 'surface', planete: surface[1] } : null;
+  }
+  for (const [vue, racine] of [['planete', CHEMIN_PLANETE], ['espace', CHEMIN_ESPACE]] as const) {
+    if (chemin === racine || chemin.startsWith(`${racine}/`)) {
+      const sujet = sujetEcrit(chemin.slice(racine.length));
+      return sujet ? { vue, sujet } : null;
+    }
+  }
   if (chemin === CHEMIN_METROPOLE) return { vue: 'metropole', ville: null, compagnie: null };
   if (chemin.startsWith(`${CHEMIN_METROPOLE}/`)) {
     const morceaux = chemin.slice(CHEMIN_METROPOLE.length + 1).split('/');

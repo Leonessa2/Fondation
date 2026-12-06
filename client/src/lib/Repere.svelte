@@ -13,6 +13,7 @@
 
   const TAILLES: Record<Couche, number> = {
     base: 26,
+    colon: 20,
     metropole: 26,
     capitale: 34,
     gisement: 24,
@@ -37,6 +38,9 @@
   {:else if couche === 'base'}
     <circle cx="12" cy="12" r="10.5" fill="#1677d2" stroke="#fff" stroke-width="2" />
     <path d="M12 5l2 4.6 5 .4-3.8 3.3 1.2 4.9L12 15.6l-4.4 2.6 1.2-4.9L5 10l5-.4z" fill="#fff" />
+  {:else if couche === 'colon'}
+    <circle cx="12" cy="12" r="10" fill="#1b2a40" stroke="#c9dbef" stroke-width="2" />
+    <path d="M7 16.5v-5l5-3.5 5 3.5v5z" fill="#c9dbef" />
   {:else if couche === 'metropole'}
     <rect x="2" y="2" width="20" height="20" fill="#f4f8fc" stroke="#0a1428" stroke-width="2" />
     <path d="M6.5 17.5V6.5l5.5 6 5.5-6v11" fill="none" stroke="#0c162c" stroke-width="2.6" />

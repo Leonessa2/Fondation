@@ -5,7 +5,7 @@
   // choisit un ou plusieurs véhicules actifs du Spatioport.
   import { agir, fiche as ficheObjet, jeu, lot, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { coordonnees } from '../../lib/carte';
-  import { CHEMIN_PLANETE, CHEMIN_RESUME, cheminFlotte } from '../../lib/ecrans';
+  import { CHEMIN_RESUME, cheminFlotte, cheminVue } from '../../lib/ecrans';
   import {
     apports,
     avancee,
@@ -13,6 +13,7 @@
     contenuKg,
     coutAmelioration,
     destination,
+    escale,
     estA,
     ficheEquipement,
     ficheVaisseau,
@@ -37,10 +38,12 @@
   import { basculer as ouvrirFiche, estSelection, ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
+  import { nomVille } from '../../lib/villes';
   import { attente, montre, planeteVisee, pret, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Ordres from './Ordres.svelte';
+  import Saut from './Saut.svelte';
   import ZoneStockage from './ZoneStockage.svelte';
   import type { Vaisseau } from '../../types/Vaisseau';
 
@@ -48,10 +51,12 @@
   let { vue, numero, vehicule: choix }: { vue: VueBase; numero: number; vehicule: number | null } = $props();
 
   const t = textes.jeu.flotte;
+  const ts = textes.jeu.saut;
+  const planetes: Record<string, string> = textes.jeu.planetes;
   const tv = textes.jeu.vehicule;
   const types: Record<string, string> = tv.types;
   const annonces: Record<string, { titre: string }> = textes.jeu.missions;
-  const base = jeu.catalogue!.carte.base;
+  const base = $derived(vue.base);
   const etape = $derived(vue.etat.tutoriel);
   const libre = $derived(etape >= TUTO.LIBRE);
 
@@ -118,12 +123,6 @@
     if (flotte?.trajet !== null) return false;
     if (ficheEquipement(objet)) return !v.equipements.includes(objet);
     return rangementDe(v, objet) !== null;
-  }
-  function sortir(equipement: string, objet: string) {
-    void agir(
-      { type: 'retirer_contenu', flotte: numero, position: rang, equipement, objet },
-      remplir(tv.demonte, { nom: nomObjet(objet) }),
-    );
   }
 
   // --- La composition ----------------------------------------------------------------------------
@@ -261,7 +260,17 @@
     <section class="carte route" class:roule={but !== null}>
       <p class="ordre">
         <span class="point"></span>
-        {#if but && flotte.trajet}
+        {#if flotte.saut}
+          <!-- Le saut (D598) : la flotte n'est plus sur la carte de Teide. -->
+          {@const ville = flotte.saut.ville}
+          {@const planete = planetes[jeu.catalogue!.metropole.planete.find((p) => p.villes.includes(ville))?.id ?? ''] ?? ''}
+          {#if escale(flotte, vue.maintenant)}
+            {remplir(ts.escale, { ville: nomVille(ville), planete })}
+          {:else}
+            {flotte.saut.retour ? ts.statut_retour : remplir(ts.statut_vol, { ville: nomVille(ville), planete })}
+            <b>{rebours(Math.max(0, flotte.saut.arrivee - vue.maintenant))}</b>
+          {/if}
+        {:else if but && flotte.trajet}
           {remplir(t.en_route, { lieu: nomLieu(vue, but) })}
           {#if flotte.trajet.barrage === null}<b>{rebours(reste)}</b>{/if}
         {:else}
@@ -271,8 +280,9 @@
       {#if flotte.trajet}
         <span class="fil"><span style:width="{avancee(flotte.trajet, vue.maintenant) * 100}%"></span></span>
       {/if}
+      {#if !flotte.saut}
       <div class="boutons">
-        <Lien vers={CHEMIN_PLANETE} classe="btn sm">{t.carte}</Lien>
+        <Lien vers={cheminVue('planete', { genre: 'flotte', numero })} classe="btn sm">{t.carte}</Lien>
         {#if flotte.trajet && (libre || etape === TUTO.ARRETER)}
           <button
             class="btn sm"
@@ -293,6 +303,7 @@
           </button>
         {/if}
       </div>
+      {/if}
     </section>
 
     <!-- Les véhicules : un clic ouvre la vue Composant de l'un d'eux. -->
@@ -351,6 +362,8 @@
       {#if attendRetour}<p class="note">{remplir(t.attend_retour, { temps: rebours(reste) })}</p>{/if}
       <div class="ordres"><Ordres {vue} {numero} /></div>
     </section>
+    <!-- Le saut vers une autre planète (D598), en jeu libre. -->
+    {#if libre}<Saut {vue} {numero} />{/if}
   {:else}
     <!-- La vue Composant d'un véhicule (D547) : il ne voyage qu'avec sa flotte. -->
     <nav class="retour">
@@ -432,7 +445,8 @@
                 capacite={stockageKg(vehicule, id)}
                 aide={e.accepte.slice(0, 3).map(nomObjet).join(', ')}
                 encadre={montre('vehicule:stockage') && id === 'veh_poste'}
-                sortir={libre && flotte.trajet === null && !jeu.occupe ? (objet) => sortir(id, objet) : null}
+                sortir={libre && flotte.trajet === null ? (objet) => ouvrirFiche({ genre: 'contenu', flotte: numero, position: rang, equipement: id, objet }) : null}
+                choisi={ui.selection?.genre === 'contenu' && ui.selection.flotte === numero && ui.selection.position === rang && ui.selection.equipement === id ? ui.selection.objet : null}
               />
             </div>
             {@render actionsEquipement(id)}

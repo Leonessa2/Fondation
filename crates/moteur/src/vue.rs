@@ -57,6 +57,12 @@ pub struct VueCentrale {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub prochaine_ligne_niveau: Option<u32>,
+    /// Emplacements de chaque étage d'une ligne, au niveau actuel (D578).
+    pub emplacements_etage: u32,
+    /// Niveau auquel chaque étage gagne un emplacement (absent au maximum).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub prochain_emplacement_niveau: Option<u32>,
     /// Secondes avant de pouvoir régler à nouveau la puissance (0 = libre).
     #[ts(type = "number")]
     pub verrou_restant_s: i64,
@@ -77,6 +83,17 @@ pub struct Places {
     pub tourelles: u32,
 }
 
+/// Le cours du jour d'un objet dans une Métropole (D582) : un facteur sur le prix de base, et
+/// celui d'il y a une heure pour la tendance.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CoursObjet {
+    pub ville: String,
+    pub objet: String,
+    pub facteur: f64,
+    pub avant: f64,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct VueBase {
@@ -88,6 +105,10 @@ pub struct VueBase {
     pub batiments: Vec<VueBatiment>,
     pub centrale: VueCentrale,
     pub places: Places,
+    /// Les cours qui bougent, ville par ville (vide pendant la prise en main : prix de base).
+    pub cours: Vec<CoursObjet>,
+    /// Où est la base sur la carte (D292).
+    pub base: crate::donnees::Point,
 }
 
 /// Points du classement : un point par tranche de 10 TX investis dans les niveaux des bâtiments
@@ -163,12 +184,17 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
 
     let niveau_centrale = etat.niveau(IdBatiment::Centrale);
     let prochaine = (niveau_centrale / d.centrale.lignes_tous_les + 1) * d.centrale.lignes_tous_les;
+    let pas = d.centrale.etage_tous_les;
+    let prochain_emplacement = (niveau_centrale / pas + 1) * pas;
     let manque = (100.0 - etat.integrite(IdBatiment::Centrale))
         .ceil()
         .max(0.0) as i64;
     let centrale = VueCentrale {
         generation_max: d.centrale.generation_max(niveau_centrale),
         prochaine_ligne_niveau: (prochaine <= regles.niveau_max).then_some(prochaine),
+        emplacements_etage: d.centrale.emplacements_etage(niveau_centrale) as u32,
+        prochain_emplacement_niveau: (prochain_emplacement <= regles.niveau_max)
+            .then_some(prochain_emplacement),
         verrou_restant_s: (etat.centrale.fin_verrou - maintenant).max(0),
         reparation_tx: manque * d.centrale.reparation_tx_par_pct,
     };
@@ -194,6 +220,8 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
             .places(etat.niveau(IdBatiment::Perimetre)) as u32,
     };
 
+    let cours = cours_du_jour(d, &etat, maintenant);
+    let base = etat.position(d);
     VueBase {
         maintenant,
         etat,
@@ -201,12 +229,199 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         batiments,
         centrale,
         places,
+        cours,
+        base,
     }
+}
+
+/// Les cours du jour de chaque Métropole pour les objets dont le prix bouge (D582).
+fn cours_du_jour(d: &Donnees, etat: &EtatBase, maintenant: i64) -> Vec<CoursObjet> {
+    if etat.tutoriel < crate::etat::TUTO_LIBRE {
+        return Vec::new();
+    }
+    let mut objets: Vec<&str> = d
+        .metropole
+        .articles
+        .iter()
+        .map(|a| a.objet.as_str())
+        .filter(|o| {
+            d.objet(o)
+                .is_some_and(|f| d.metropole.cours.categories.contains(&f.categorie))
+        })
+        .collect();
+    objets.sort_unstable();
+    objets.dedup();
+    // Les Métropoles de Teide, et celles d'ailleurs où une flotte est en escale (D600).
+    let mut villes: Vec<&str> = d.metropole.villes.iter().map(|v| v.id.as_str()).collect();
+    for flotte in &etat.flottes {
+        if let Some(ville) = flotte.escale(maintenant) {
+            if !villes.contains(&ville) {
+                villes.push(ville);
+            }
+        }
+    }
+    let mut cours = Vec::new();
+    for ville in villes {
+        for objet in &objets {
+            cours.push(CoursObjet {
+                ville: ville.to_string(),
+                objet: (*objet).to_string(),
+                facteur: d.cours(ville, objet, maintenant),
+                avant: d.cours(ville, objet, maintenant - 3600),
+            });
+        }
+    }
+    cours
+}
+
+/// Un prix du jour dans une Métropole, de n'importe quelle planète (D585).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PrixMarche {
+    pub objet: String,
+    /// Ce que le joueur paie (par kg en vrac, sinon par unité). Aucun : ne s'achète pas ici.
+    pub achat: Option<f64>,
+    /// Ce que l'acheteur de la ville en donne. Aucun : ne se revend pas ici.
+    pub rachat: Option<f64>,
+}
+
+/// Les prix du jour d'une Métropole (D585) : les minerais exotiques des neuf planètes (D283, stock
+/// vide tant que les vols entre planètes ne sont pas ouverts), puis les combustibles et matières
+/// premières, au cours du jour de la ville (D582). Les enseignes sont les mêmes partout ; le
+/// minerai se revend à l'acheteur de la ville sur Teide, au Sellr ailleurs. Vide pour une ville
+/// inconnue.
+pub fn marche(d: &Donnees, ville: &str, maintenant: i64) -> Vec<PrixMarche> {
+    let Some(planete) = d.planete_de_ville(ville) else {
+        return Vec::new();
+    };
+    let acheteur = d.ville(ville).map_or("sellr", |v| v.acheteur.as_str());
+    let cours = |objet: &str| d.cours(ville, objet, maintenant);
+    let mut prix: Vec<PrixMarche> = Vec::new();
+    for p in &d.metropole.planetes {
+        // Sur Teide, la téidite suit les vraies ventes : l'acheteur de la ville, au cours du jour
+        // (seul Sellr en prend). Ailleurs, la règle de l'exotique (D283) : seul le stock compte.
+        let rachat = if p.id == planete.id && d.ville(ville).is_some() {
+            d.rachat(&p.exotique, acheteur)
+                .map(|r| r * cours(&p.exotique))
+        } else {
+            d.rachat_exotique(ville, &p.exotique, 0.0)
+        };
+        prix.push(PrixMarche {
+            objet: p.exotique.clone(),
+            achat: None,
+            rachat,
+        });
+    }
+    let exotique = |objet: &str| d.metropole.planetes.iter().any(|p| p.exotique == objet);
+    let mut objets: Vec<&str> = d
+        .metropole
+        .articles
+        .iter()
+        .map(|a| a.objet.as_str())
+        .filter(|o| !exotique(o))
+        .filter(|o| {
+            d.objet(o)
+                .is_some_and(|f| d.metropole.cours.categories.contains(&f.categorie))
+        })
+        .collect();
+    objets.sort_unstable();
+    objets.dedup();
+    for objet in objets {
+        let achat = d
+            .metropole
+            .articles
+            .iter()
+            .filter(|a| a.objet == objet)
+            .filter_map(|a| a.achat)
+            .reduce(f64::min)
+            .map(|a| a * cours(objet));
+        let rachat = d.rachat(objet, acheteur).map(|r| r * cours(objet));
+        prix.push(PrixMarche {
+            objet: objet.to_string(),
+            achat,
+            rachat,
+        });
+    }
+    prix
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn les_metropoles_des_autres_planetes() {
+        let d = donnees();
+        // Neuf planètes, trois Métropoles chacune, toutes différentes ; Teide garde les siennes.
+        assert_eq!(d.metropole.planetes.len(), 9);
+        let mut toutes: Vec<&str> = Vec::new();
+        for p in &d.metropole.planetes {
+            assert_eq!(p.villes.len(), 3, "{}", p.id);
+            toutes.extend(p.villes.iter().map(String::as_str));
+        }
+        let nombre = toutes.len();
+        toutes.sort_unstable();
+        toutes.dedup();
+        assert_eq!(toutes.len(), nombre, "deux Métropoles du même nom");
+        let teide: Vec<&str> = d.metropole.villes.iter().map(|v| v.id.as_str()).collect();
+        assert_eq!(d.metropole.planetes[0].id, "teide");
+        assert_eq!(d.metropole.planetes[0].villes, teide);
+
+        // L'exotique : bas chez soi, 7,5 TX/kg ailleurs, divisé par deux à 10 t de stock (D287).
+        assert_eq!(d.rachat_exotique("cendrelune", "aliarium", 0.0), Some(1.5));
+        assert_eq!(d.rachat_exotique("cendrelune", "teidite", 0.0), Some(7.5));
+        assert_eq!(d.rachat_exotique("port_selene", "aliarium", 0.0), Some(7.5));
+        assert_eq!(
+            d.rachat_exotique("port_selene", "aliarium", 10_000.0),
+            Some(3.75)
+        );
+        assert_eq!(d.rachat_exotique("port_selene", "aliarium", 1e9), Some(1.5));
+        // La téidite garde le prix de Sellr chez elle (mise au point, Q-K30).
+        assert_eq!(
+            d.rachat_exotique("port_selene", "teidite", 0.0),
+            d.rachat("teidite", "sellr")
+        );
+        assert_eq!(d.rachat_exotique("cendrelune", "fer", 0.0), None);
+        assert_eq!(d.rachat_exotique("nulle_part", "teidite", 0.0), None);
+
+        // La fiche d'une Métropole d'Aliare : sa téidite rachetée cher, son charbon au cours du jour.
+        let t = 1_000_000;
+        let ici = marche(d, "cendrelune", t);
+        let ligne = |objet: &str| ici.iter().find(|p| p.objet == objet).cloned();
+        assert_eq!(ligne("teidite").and_then(|p| p.rachat), Some(7.5));
+        assert_eq!(ligne("aliarium").and_then(|p| p.rachat), Some(1.5));
+        let charbon = ligne("charbon")
+            .and_then(|p| p.achat)
+            .expect("le charbon s'achète partout");
+        let base = d
+            .metropole
+            .articles
+            .iter()
+            .filter(|a| a.objet == "charbon")
+            .filter_map(|a| a.achat)
+            .reduce(f64::min)
+            .unwrap();
+        assert!((charbon - base * d.cours("cendrelune", "charbon", t)).abs() < 1e-9);
+        // Deux Métropoles n'ont pas le même cours (D582) : de quoi faire quelques %.
+        assert_ne!(
+            d.cours("cendrelune", "charbon", t),
+            d.cours("port_selene", "charbon", t)
+        );
+        assert!(marche(d, "nulle_part", t).is_empty());
+        // Sur Teide, la fiche suit les vraies ventes : seul Sellr (Port-Sélène) prend la téidite.
+        let teidite = |ville: &str| {
+            marche(d, ville, t)
+                .into_iter()
+                .find(|p| p.objet == "teidite")
+                .and_then(|p| p.rachat)
+        };
+        let sellr = d.rachat("teidite", "sellr").unwrap();
+        assert_eq!(
+            teidite("port_selene"),
+            Some(sellr * d.cours("port_selene", "teidite", t))
+        );
+        assert_eq!(teidite("hautbourg"), None);
+    }
 
     #[test]
     fn vue_d_une_base_neuve() {
@@ -227,6 +442,8 @@ mod tests {
         assert_eq!(centrale.amelioration.as_ref().unwrap().recharge_s, 60);
         assert_eq!(vue.centrale.generation_max, 0);
         assert_eq!(vue.centrale.prochaine_ligne_niveau, Some(5));
+        assert_eq!(vue.centrale.emplacements_etage, 1);
+        assert_eq!(vue.centrale.prochain_emplacement_niveau, Some(3));
         assert_eq!(vue.places.robots, 3);
         assert_eq!(vue.places.personnel, 2);
         assert_eq!(vue.places.baies, 1);

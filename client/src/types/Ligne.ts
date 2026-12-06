@@ -2,10 +2,12 @@
 import type { Combustible } from "./Combustible";
 
 /**
- * Une ligne de la Centrale : pompe → chaudière → turbine. Chaque case porte une génération
- * (0 = d'origine, 1 à 5 = Gen I à V) ou reste vide.
+ * Une ligne de la Centrale en trois étages : pompes → chaudières → turbines (D578). Chaque étage a
+ * ses emplacements (voir `FichierCentrale::emplacements_etage`) ; chacun porte une génération
+ * (0 = d'origine, 1 à 5 = Gen I à V) ou reste vide. Les sauvegardes d'avant D578 (une pièce par
+ * étage, champs `pompe`, `chaudiere`, `turbine`) se lisent comme des étages d'un emplacement.
  */
-export type Ligne = { pompe: number | null, chaudiere: number | null, turbine: number | null, 
+export type Ligne = { pompes: Array<number | null>, chaudieres: Array<number | null>, turbines: Array<number | null>, 
 /**
  * Ordre des combustibles propre à cette ligne ; aucun = les réglages généraux (D537).
  */

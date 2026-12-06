@@ -312,6 +312,37 @@ mod tests {
         }
     }
 
+    /// D292 : chaque emplacement du lancement est sur la terre ferme et rejoint par la terre sa
+    /// Métropole de rattachement ; ceux du premier territoire atteignent aussi les caisses de la
+    /// prise en main, qui sont au même endroit pour tout le monde (D583, PROVISOIRE).
+    #[test]
+    fn les_emplacements_du_lancement_sont_habitables() {
+        let d = donnees();
+        assert_eq!(d.carte.emplacements.len(), 80);
+        let caisses = d.mission(&d.missions.tutoriel).unwrap().retrait;
+        let villes: Vec<Point> = d
+            .metropole
+            .villes
+            .iter()
+            .map(|v| d.carte.villes[&v.id])
+            .collect();
+        for e in &d.carte.emplacements {
+            assert!(praticable(e.point), "{}", e.lieu);
+            let ville = villes[usize::from(e.metropole) - 1];
+            assert!(chercher(e.point, ville, &[], 0.0).is_some(), "{}", e.lieu);
+            if e.metropole == 1 {
+                assert!(chercher(e.point, caisses, &[], 0.0).is_some(), "{}", e.lieu);
+            }
+        }
+        // Les premiers arrivés s'installent dans le territoire de la Métropole 1.
+        assert_eq!(
+            d.emplacement(d.premier_emplacement_libre(&[]).unwrap())
+                .unwrap()
+                .metropole,
+            1
+        );
+    }
+
     #[test]
     fn un_danger_se_contourne() {
         let d = donnees();

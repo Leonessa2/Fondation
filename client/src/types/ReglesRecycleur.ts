@@ -13,4 +13,12 @@ charge: string,
 /**
  * Ce qu'il récupère de chaque kg broyé ; le reste part en poussière.
  */
-sortie: Array<PartSortie>, };
+sortie: Array<PartSortie>, 
+/**
+ * Ce qu'on peut lui donner à broyer (D572).
+ */
+broyables: Array<string>, 
+/**
+ * Le module qui le laisse se servir lui-même dans l'Entrepôt (D572).
+ */
+module_auto: string, };

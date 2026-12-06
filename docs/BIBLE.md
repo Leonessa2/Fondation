@@ -57,6 +57,7 @@ les autres joueurs peuvent t'aider (commerce, couverture, ligues) ou t'embêter 
 - En réserve pour plus tard : Celean, Dasihaul.
 - **Secteur Hélia = 3 systèmes** (D145, D400), planètes rangées de la plus chaude à la plus froide : Hélia (Aliare, Teide, Celean), Orvande (naine rouge :
   Veyra sel/crépuscule, Jademe jungle, Ossane géante gazeuse), Kessir (géante bleue : Méride soufre et acide, Naesepe océan, Thalys cristaux). Portes de saut inactives pour l'instant.
+- **Quatrième système, Ysmar** (D227, naine blanche) : **Aurèle** (basalte noir et forêts d'or), **Lazuria** (forêts bleu cobalt, mers d'ambre), **Opaline** (pastels menthe, rose et lilas, lagons d'opale).
 - **1 seul monde**, **50 joueurs réels maximum**, complété par des **bots** qui jouent comme des colons (voir §18).
 - Toutes les planètes produisent les mêmes minerais en mêmes quantités, plus un **minerai exotique** propre (Téidite, Aliarium,
   Céléanium, Jadémium, Naesépium, Méridium, Thalysium, Veyrium, Ossanium) : 40 % de chaque roche, fait pour être vendu, bien plus cher
@@ -176,7 +177,7 @@ La cadence est retirée (D137, D138), **sauf la charge et le surcadençage de la
 | Bâtiment | Famille | c0 (MW) | B (TX) | Recharge | Emplacements (au niveau n) | Stockage |
 |---|---|---|---|---|---|---|
 | Commandement | Essentiel | 10 | 400 | ×1,5 | personnel : 2 + ⌊n/3⌋ · baies de calcul : 1 + ⌊n/10⌋ | — |
-| Centrale | Essentiel | 0 (+ pompes) | 300 | ×1 | lignes : 1 + ⌊n/5⌋, chacune = 1 pompe + 1 chaudière + 1 turbine (D316) · outils : 1 + ⌊n/10⌋ (D322) | combustible : 1 t × n (1 t au niv 0) |
+| Centrale | Essentiel | 0 (+ pompes) | 300 | ×1 | lignes : 1 + ⌊n/5⌋, chacune en 3 étages pompes → chaudières → turbines, 1 + ⌊n/3⌋ pièces par étage (D316, D578) · outils : 1 + ⌊n/10⌋ (D322) | combustible : 1 t × n (1 t au niv 0) |
 | Tour de drones | Essentiel | 6 | 250 | ×1 | drones : 1 + ⌊n/4⌋ · outils : 1 + ⌊n/15⌋ | — |
 | Entrepôt | Logistique | 4 | 150 | ×0,8 | — (c'est l'inventaire) | 10 t × 1,12^(n−1) |
 | Quai | Logistique | 6 | 250 | ×1 | robots : 1 + ⌊n/5⌋ | tampon 2 t × n |
@@ -337,7 +338,10 @@ Stockeur (ex. Cargo) · Ravitailleur · Logistique. Chaque classe a ses caracté
    même hors connexion, tant qu'il reste de la place.
 2. Vente à **Sellr** : un cargo vient chercher la marchandise ; on n'est payé **que pour ce qui est
    réellement emporté** (en cas de vol entre-temps, tant pis).
-3. Les TX servent à acheter, construire, améliorer.
+   Plusieurs objets vendus ensemble forment **un lot** : un seul cargo, une seule course (D571).
+3. Les TX servent à acheter, construire, améliorer. À la Métropole, chaque enseigne a **son panier** : un panier commandé
+   part en un seul cargo (D574). Un panier ne réserve ni TX ni stock, se commande seul (un Quai libre) et reste
+   d’une session à l’autre (D579).
 
 ### 8.3 Industrie (Workers surtout) ✅
 Chaîne inspirée de Satisfactory (corrigée le 28/11 par Jonathan) :
@@ -380,8 +384,9 @@ Deux joueurs qui achètent la dernière unité au même instant : un seul l'obti
 La Centrale n'est pas un simple niveau : le joueur y **pose et règle des équipements**. Ancienne version (v1, pompes en vrac) :
 docs/_corbeille/avant_centrale_v2_0312/BIBLE.md.
 
-**Les lignes (D316).** La Centrale a **1 + ⌊n/5⌋ lignes** (1 au niv 0 à 4, 2 au niv 5… 11 au niv 50). Une ligne = **3 emplacements** :
-**pompe → chaudière → turbine**. Chaque équipement a une génération. La ligne produit autant que son **équipement le plus faible**.
+**Les lignes (D316, D578).** La Centrale a **1 + ⌊n/5⌋ lignes** (1 au niv 0 à 4, 2 au niv 5… 11 au niv 50). Une ligne = **3 étages** :
+**pompes → chaudières → turbines**. Un étage peut recevoir plusieurs pièces (1 + ⌊n/3⌋ emplacements par étage, PROVISOIRE) ; il additionne
+leurs débits. Chaque équipement a une génération. La ligne produit au rythme de son **étage le plus faible** ; les turbines se partagent la vapeur.
 
 | Génération | Pompe (eau) | Conso pompe | Chaudière (vapeur) | Turbine (vapeur max) | MW par t/h | Ligne pleine | Centrale requise |
 |---|---|---|---|---|---|---|---|
@@ -396,10 +401,13 @@ docs/_corbeille/avant_centrale_v2_0312/BIBLE.md.
   dont la ligne d'origine donne 40 MW même sans combustible (39 MW nets) ; elle en brûle un peu quand il y en a (D535). La base tourne
   tout de suite ; le combustible devient indispensable avec la Gen I.
 - **Eau** : 1 m³ → 1 t de vapeur ; pas de stockage, la pompe puise dans la nappe. Nappe (provisoire) : Teide 100 %, Celean 85 %, Aliare 70 %.
-- **Vapeur d'une ligne** = la plus petite de : charge × chaudière · eau pompée · turbine · ce que le combustible permet.
-- **Combustible par heure** d'une ligne = chaudière × combustible par tonne × charge effective^1,3 (formule de Jonathan) : le combustible
+- **Vapeur d'une ligne** = la plus petite de : charge × chaudières · eau pompée · turbines (chaque étage additionne ses pièces, D578).
+  Chaque chaudière brûle le premier combustible de l'ordre qu'elle accepte ; sans lui, une chaudière Gen I ou plus s'arrête seule,
+  celle d'origine tourne toujours (D587). Les turbines se partagent la vapeur selon leur capacité, chacune à son rendement ; chaque
+  pompe consomme ses MW au prorata de l'eau.
+- **Combustible par heure** d'une chaudière = sa capacité × combustible par tonne × charge effective^1,3 (formule de Jonathan) : le combustible
   par MW vaut charge^0,3 (−10 % à 70 %, −14 % à 60 %).
-- **Lignes (D537)** : performance = capacité du plus faible équipement ÷ capacité du plus fort ; délai d'installation de 60 s (PROVISOIRE)
+- **Lignes (D537, D578)** : performance = capacité de l'étage le plus faible ÷ celle du plus fort ; délai d'installation de 60 s (PROVISOIRE)
   entre deux changements sur une même ligne ; ordre des combustibles par ligne, ou réglages généraux.
 - **Puissance (D323, remplace D319)** : **MANUEL** de base (100 % au départ), curseur 0–150 %. Tout nouveau réglage s'applique avec
   **VALIDER**, puis il est **verrouillé 5 min**. **AUTO** (charge qui suit la consommation, ≤ 100 %, sans verrou) demande l'outil
@@ -422,7 +430,8 @@ docs/_corbeille/avant_centrale_v2_0312/BIBLE.md.
 | Nucléaire | 0,002 kg (une barre de 5 kg ≈ 2 500 t de vapeur) | missions, événements | — | chaudière Gen IV ou V seulement |
 
 **Présentation en jeu (D320)** : page de la Centrale dans la vue Composant — en-tête (niveau, état, MW, AMÉLIORER), bandeau Énergie de la base,
-Salle des machines (une rangée par ligne + outils), Combustible (cases), Puissance (état). Les **réglages généraux** de la Salle des machines ouvrent la puissance dans le visiophone, ceux du Combustible l'ordre de priorité (D538) ; un clic sur un emplacement ouvre
+Salle des machines (une rangée par ligne + outils ; depuis D587, chaque ligne comme la maquette v4 : trois étages côte à côte, l'eau,
+la vapeur et l'électricité entre eux, la production au bout), Combustible (cases), Puissance (état). Les **réglages généraux** de la Salle des machines ouvrent la puissance dans le visiophone, ceux du Combustible l'ordre de priorité (D538) ; un clic sur un emplacement ouvre
 l'écran de bord (équipement posé, remplacer, retirer). Planche « La Centrale en jeu » du canevas des bancs d'essai.
 
 Exemple (Centrale niv 6, 2 lignes) : ligne 1 = pompe Gen II, chaudière Gen II, turbine Gen II → 64 t/h, 141 MW ; ligne 2 = pompe Gen I,

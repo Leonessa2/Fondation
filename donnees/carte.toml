@@ -4,8 +4,8 @@
 largeur = 4800.0
 hauteur = 3000.0
 capitale = [2397.5, 1503.5]
-# PROVISOIRE (Q-K15) : la base de chaque joueur est dessinée au même endroit (l'emplacement 15, le plus
-# proche de Port-Sélène) tant que les emplacements ne sont pas distribués.
+# Le point commun (l'emplacement 15, le plus proche de Port-Sélène) : les bases créées avant D583, et les
+# nouvelles quand les 80 emplacements du lancement (en fin de fichier) sont pris (PROVISOIRE, Q-K15, Q-K28).
 base = [2666.0, 2405.2]
 superviseurs = [
   [2118.0, 2434.8], [3374.6, 1305.6], [4143.8, 1816.5], [1338.4, 1266.0], [1803.8, 2966.4],
@@ -83,3 +83,569 @@ point = [805.0, 1555.0]
 [[gisement]]
 roche = "uraninite"
 point = [3945.0, 2045.0]
+
+# --- emplacements (outils/emplacements.mjs) ---
+# Les emplacements du lancement (D291, D292) : le serveur donne à chaque nouveau colon le premier libre,
+# dans cet ordre (territoire de la Métropole 1, puis 2, puis 3). lieu = numéro dans cartes-jeu/<planète>/lieux.json ;
+# metropole = la Métropole de rattachement (1 à 3) ; roche = le code de la roche rare du coin. Ne pas retoucher à la main.
+
+[[emplacement]]
+lieu = 783
+ordre = 1
+point = [2534.9, 1747.6]
+metropole = 1
+roche = "RM09"
+
+[[emplacement]]
+lieu = 611
+ordre = 2
+point = [2665.4, 1742.0]
+metropole = 1
+roche = "RB04"
+
+[[emplacement]]
+lieu = 176
+ordre = 3
+point = [2535.5, 1667.7]
+metropole = 1
+roche = "RB10"
+
+[[emplacement]]
+lieu = 419
+ordre = 4
+point = [2676.4, 1662.7]
+metropole = 1
+roche = "RM06"
+
+[[emplacement]]
+lieu = 277
+ordre = 5
+point = [2452.1, 1727.0]
+metropole = 1
+roche = "RB06"
+
+[[emplacement]]
+lieu = 581
+ordre = 6
+point = [2605.6, 1585.9]
+metropole = 1
+roche = "RM05"
+
+[[emplacement]]
+lieu = 619
+ordre = 7
+point = [2777.0, 1627.6]
+metropole = 1
+roche = "RB11"
+
+[[emplacement]]
+lieu = 274
+ordre = 8
+point = [2774.9, 1716.9]
+metropole = 1
+roche = "RB05"
+
+[[emplacement]]
+lieu = 702
+ordre = 9
+point = [2846.3, 1767.4]
+metropole = 1
+roche = "RM01"
+
+[[emplacement]]
+lieu = 114
+ordre = 10
+point = [2821.9, 1537.6]
+metropole = 1
+roche = "RM10"
+
+[[emplacement]]
+lieu = 184
+ordre = 11
+point = [2562.0, 1305.7]
+metropole = 1
+roche = "RM02"
+
+[[emplacement]]
+lieu = 776
+ordre = 12
+point = [1953.4, 2393.5]
+metropole = 1
+roche = "RM07"
+
+[[emplacement]]
+lieu = 623
+ordre = 13
+point = [2045.8, 2478.1]
+metropole = 1
+roche = "RB06"
+
+[[emplacement]]
+lieu = 38
+ordre = 14
+point = [2105.0, 2504.3]
+metropole = 1
+roche = "RB10"
+
+[[emplacement]]
+lieu = 644
+ordre = 15
+point = [2874.1, 1686.0]
+metropole = 1
+roche = "RM09"
+
+[[emplacement]]
+lieu = 186
+ordre = 16
+point = [2044.9, 2384.4]
+metropole = 1
+roche = "RB05"
+
+[[emplacement]]
+lieu = 20
+ordre = 17
+point = [2082.9, 2234.7]
+metropole = 1
+roche = "RM05"
+
+[[emplacement]]
+lieu = 93
+ordre = 18
+point = [2263.9, 2577.1]
+metropole = 1
+roche = "RB04"
+
+[[emplacement]]
+lieu = 544
+ordre = 19
+point = [2408.1, 2626.9]
+metropole = 1
+roche = "RM10"
+
+[[emplacement]]
+lieu = 522
+ordre = 20
+point = [2404.1, 2701.7]
+metropole = 1
+roche = "RB11"
+
+[[emplacement]]
+lieu = 788
+ordre = 21
+point = [2378.2, 2765.7]
+metropole = 1
+roche = "RB06"
+
+[[emplacement]]
+lieu = 825
+ordre = 22
+point = [2468.4, 2672.1]
+metropole = 1
+roche = "RM07"
+
+[[emplacement]]
+lieu = 79
+ordre = 23
+point = [2374.5, 2838.5]
+metropole = 1
+roche = "RM06"
+
+[[emplacement]]
+lieu = 511
+ordre = 24
+point = [2335.4, 2633.7]
+metropole = 1
+roche = "RM02"
+
+[[emplacement]]
+lieu = 625
+ordre = 25
+point = [2535.1, 2603.7]
+metropole = 1
+roche = "RB04"
+
+[[emplacement]]
+lieu = 813
+ordre = 26
+point = [2677.0, 2483.2]
+metropole = 1
+roche = "RB05"
+
+[[emplacement]]
+lieu = 800
+ordre = 27
+point = [2715.9, 2345.0]
+metropole = 1
+roche = "RM01"
+
+[[emplacement]]
+lieu = 849
+ordre = 28
+point = [3595.7, 601.7]
+metropole = 2
+roche = "RM05"
+
+[[emplacement]]
+lieu = 683
+ordre = 29
+point = [3425.8, 497.7]
+metropole = 2
+roche = "RM06"
+
+[[emplacement]]
+lieu = 742
+ordre = 30
+point = [3337.4, 433.3]
+metropole = 2
+roche = "RB11"
+
+[[emplacement]]
+lieu = 210
+ordre = 31
+point = [3534.5, 583.4]
+metropole = 2
+roche = "RB05"
+
+[[emplacement]]
+lieu = 467
+ordre = 32
+point = [3303.2, 376.0]
+metropole = 2
+roche = "RB06"
+
+[[emplacement]]
+lieu = 312
+ordre = 33
+point = [3256.1, 421.5]
+metropole = 2
+roche = "RM09"
+
+[[emplacement]]
+lieu = 651
+ordre = 34
+point = [3295.7, 508.3]
+metropole = 2
+roche = "RB04"
+
+[[emplacement]]
+lieu = 791
+ordre = 35
+point = [3298.3, 575.4]
+metropole = 2
+roche = "RB10"
+
+[[emplacement]]
+lieu = 404
+ordre = 36
+point = [3356.7, 592.2]
+metropole = 2
+roche = "RM07"
+
+[[emplacement]]
+lieu = 591
+ordre = 37
+point = [3702.9, 684.0]
+metropole = 2
+roche = "RM10"
+
+[[emplacement]]
+lieu = 655
+ordre = 38
+point = [3745.3, 752.0]
+metropole = 2
+roche = "RM01"
+
+[[emplacement]]
+lieu = 624
+ordre = 39
+point = [3947.8, 918.1]
+metropole = 2
+roche = "RM02"
+
+[[emplacement]]
+lieu = 97
+ordre = 40
+point = [3812.1, 793.4]
+metropole = 2
+roche = "RB11"
+
+[[emplacement]]
+lieu = 393
+ordre = 41
+point = [3644.1, 653.6]
+metropole = 2
+roche = "RM06"
+
+[[emplacement]]
+lieu = 796
+ordre = 42
+point = [3886.4, 767.0]
+metropole = 2
+roche = "RB05"
+
+[[emplacement]]
+lieu = 144
+ordre = 43
+point = [3906.1, 694.7]
+metropole = 2
+roche = "RM07"
+
+[[emplacement]]
+lieu = 251
+ordre = 44
+point = [3897.8, 845.9]
+metropole = 2
+roche = "RB06"
+
+[[emplacement]]
+lieu = 407
+ordre = 45
+point = [3353.7, 74.2]
+metropole = 2
+roche = "RM10"
+
+[[emplacement]]
+lieu = 503
+ordre = 46
+point = [3368.5, 3.7]
+metropole = 2
+roche = "RB06"
+
+[[emplacement]]
+lieu = 692
+ordre = 47
+point = [3352.8, 2934.0]
+metropole = 2
+roche = "RB04"
+
+[[emplacement]]
+lieu = 832
+ordre = 48
+point = [3282.4, 2927.3]
+metropole = 2
+roche = "RM05"
+
+[[emplacement]]
+lieu = 349
+ordre = 49
+point = [4322.4, 227.7]
+metropole = 2
+roche = "RB10"
+
+[[emplacement]]
+lieu = 685
+ordre = 50
+point = [4395.5, 287.9]
+metropole = 2
+roche = "RM02"
+
+[[emplacement]]
+lieu = 34
+ordre = 51
+point = [4437.4, 212.0]
+metropole = 2
+roche = "RM09"
+
+[[emplacement]]
+lieu = 561
+ordre = 52
+point = [4476.2, 11.8]
+metropole = 2
+roche = "RB04"
+
+[[emplacement]]
+lieu = 185
+ordre = 53
+point = [4396.3, 2991.8]
+metropole = 2
+roche = "RB05"
+
+[[emplacement]]
+lieu = 814
+ordre = 54
+point = [4528.0, 88.3]
+metropole = 2
+roche = "RM01"
+
+[[emplacement]]
+lieu = 476
+ordre = 55
+point = [314.0, 1614.4]
+metropole = 3
+roche = "RB05"
+
+[[emplacement]]
+lieu = 757
+ordre = 56
+point = [377.8, 1796.2]
+metropole = 3
+roche = "RM06"
+
+[[emplacement]]
+lieu = 263
+ordre = 57
+point = [284.0, 1677.1]
+metropole = 3
+roche = "RM05"
+
+[[emplacement]]
+lieu = 357
+ordre = 58
+point = [376.9, 1654.6]
+metropole = 3
+roche = "RM10"
+
+[[emplacement]]
+lieu = 584
+ordre = 59
+point = [445.9, 1652.8]
+metropole = 3
+roche = "RM09"
+
+[[emplacement]]
+lieu = 536
+ordre = 60
+point = [407.5, 1721.6]
+metropole = 3
+roche = "RB04"
+
+[[emplacement]]
+lieu = 107
+ordre = 61
+point = [234.7, 1586.6]
+metropole = 3
+roche = "RM07"
+
+[[emplacement]]
+lieu = 523
+ordre = 62
+point = [64.5, 1556.3]
+metropole = 3
+roche = "RB06"
+
+[[emplacement]]
+lieu = 344
+ordre = 63
+point = [4777.6, 1282.0]
+metropole = 3
+roche = "RB11"
+
+[[emplacement]]
+lieu = 333
+ordre = 64
+point = [4763.2, 1211.7]
+metropole = 3
+roche = "RM02"
+
+[[emplacement]]
+lieu = 700
+ordre = 65
+point = [78.3, 1371.9]
+metropole = 3
+roche = "RB10"
+
+[[emplacement]]
+lieu = 735
+ordre = 66
+point = [1052.4, 857.0]
+metropole = 3
+roche = "RM01"
+
+[[emplacement]]
+lieu = 39
+ordre = 67
+point = [991.8, 872.8]
+metropole = 3
+roche = "RM05"
+
+[[emplacement]]
+lieu = 45
+ordre = 68
+point = [1117.6, 733.2]
+metropole = 3
+roche = "RM02"
+
+[[emplacement]]
+lieu = 433
+ordre = 69
+point = [82.4, 1314.1]
+metropole = 3
+roche = "RM07"
+
+[[emplacement]]
+lieu = 734
+ordre = 70
+point = [25.6, 1336.3]
+metropole = 3
+roche = "RB04"
+
+[[emplacement]]
+lieu = 23
+ordre = 71
+point = [1114.6, 857.2]
+metropole = 3
+roche = "RB04"
+
+[[emplacement]]
+lieu = 580
+ordre = 72
+point = [1056.8, 787.3]
+metropole = 3
+roche = "RB10"
+
+[[emplacement]]
+lieu = 714
+ordre = 73
+point = [1155.8, 674.0]
+metropole = 3
+roche = "RM09"
+
+[[emplacement]]
+lieu = 192
+ordre = 74
+point = [1225.5, 682.8]
+metropole = 3
+roche = "RM01"
+
+[[emplacement]]
+lieu = 519
+ordre = 75
+point = [1186.7, 753.1]
+metropole = 3
+roche = "RB11"
+
+[[emplacement]]
+lieu = 348
+ordre = 76
+point = [52.2, 1443.2]
+metropole = 3
+roche = "RB05"
+
+[[emplacement]]
+lieu = 466
+ordre = 77
+point = [1106.2, 616.1]
+metropole = 3
+roche = "RM10"
+
+[[emplacement]]
+lieu = 485
+ordre = 78
+point = [417.6, 1874.9]
+metropole = 3
+roche = "RB05"
+
+[[emplacement]]
+lieu = 29
+ordre = 79
+point = [895.9, 861.7]
+metropole = 3
+roche = "RB06"
+
+[[emplacement]]
+lieu = 620
+ordre = 80
+point = [585.8, 453.5]
+metropole = 3
+roche = "RM06"
+# --- fin des emplacements ---

@@ -9,7 +9,7 @@ import { TUTO, visio } from './visio.svelte';
 export type Point = [number, number];
 
 /** Ce qui se montre et se cache sur la carte. L'ordre est celui de la légende. */
-export const COUCHES = ['base', 'metropole', 'capitale', 'gisement', 'superviseur', 'essaim', 'mission'] as const;
+export const COUCHES = ['base', 'colon', 'metropole', 'capitale', 'gisement', 'superviseur', 'essaim', 'mission'] as const;
 export type Couche = (typeof COUCHES)[number];
 
 /** Les trois niveaux de zoom (maquette) : la planète, une région, le terrain. */
@@ -66,8 +66,8 @@ export function nomPoint(point: Point): string {
 export function coucheVisible(couche: Couche): boolean {
   const etape = jeu.vue?.etat.tutoriel ?? 0;
   if (etape >= TUTO.LIBRE) return !ui.couchesCachees.includes(couche);
-  // Les gisements (D555) attendent la fin de la prise en main.
-  if (couche === 'gisement') return false;
+  // Les gisements (D555) et les bases des autres colons (D583) attendent la fin de la prise en main.
+  if (couche === 'gisement' || couche === 'colon') return false;
   if (etape > TUTO.DECOUVRIR_CARTE) return true;
   if (etape < TUTO.DECOUVRIR_CARTE || visio.etape !== etape) return false;
   return !visio.file.slice(1).some((r) => r.montre === `carte:${couche}`);
