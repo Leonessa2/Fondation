@@ -1095,3 +1095,92 @@ async fn un_cadeau_du_tiki_bar_passe_d_une_base_a_l_autre(base: PgPool) {
         .await;
     assert_eq!(soi.statut, StatusCode::BAD_REQUEST);
 }
+
+/// D645 : au Comptoir, Helia met 40 plaques en vente ; Varek les achète, Helia touche le prix moins la
+/// taxe ; l'annonce disparaît ; on ne retire pas l'annonce d'un autre.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn le_comptoir_passe_un_objet_d_un_colon_a_l_autre(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    for (nom, tx) in [
+        ("Avant-poste de Helia", 100),
+        ("Avant-poste de Varek", 1_000),
+    ] {
+        let (id, texte): (uuid::Uuid, String) =
+            sqlx::query_as("select id, etat::text from bases where nom = $1")
+                .bind(nom)
+                .fetch_one(&base)
+                .await
+                .unwrap();
+        let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+        etat.tutoriel = TUTO_LIBRE;
+        etat.tx = tx;
+        etat.commandes.clear();
+        etat.ajouter("plaque", 40.0);
+        sqlx::query("update bases set etat = $2::jsonb where id = $1")
+            .bind(id)
+            .bind(serde_json::to_string(&etat).unwrap())
+            .execute(&base)
+            .await
+            .unwrap();
+    }
+    let vendu = banc
+        .appel(
+            Method::POST,
+            "/api/comptoir/vendre",
+            Some(json!({ "objet": "plaque", "quantite": 40.0, "prix_tx": 200 })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(vendu.statut, StatusCode::OK, "{:?}", vendu.corps);
+    assert!(vendu.corps["etat"]["entrepot"]["plaque"].is_null());
+    let liste = banc
+        .appel(Method::GET, "/api/comptoir", None, Some(&varek))
+        .await;
+    let annonce = liste.corps["annonces"][0].clone();
+    assert_eq!(annonce["vendeur"], "Avant-poste de Helia");
+    assert_eq!(annonce["a_moi"], false);
+    let id = annonce["id"].as_str().unwrap().to_string();
+    let vole = banc
+        .appel(
+            Method::POST,
+            "/api/comptoir/retirer",
+            Some(json!({ "annonce": id })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(vole.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let achat = banc
+        .appel(
+            Method::POST,
+            "/api/comptoir/acheter",
+            Some(json!({ "annonce": id })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(achat.statut, StatusCode::OK, "{:?}", achat.corps);
+    assert_eq!(achat.corps["etat"]["tx"], 800);
+    let encore = banc
+        .appel(
+            Method::POST,
+            "/api/comptoir/acheter",
+            Some(json!({ "annonce": id })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(encore.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let vendeur = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    let taxe = moteur::donnees::donnees().metropole.regles.taxe_pct;
+    assert_eq!(vendeur.corps["etat"]["tx"], 100 + 200 - 200 * taxe / 100);
+}

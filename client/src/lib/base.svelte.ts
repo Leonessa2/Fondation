@@ -216,6 +216,24 @@ export async function agir(action: Action, succes?: string): Promise<boolean> {
 /** Les points publics des autres colons (D631), les butins déjà pris (D636), les raids de la Capitale (D638). */
 export const publics = $state<{ liste: InteretPublic[]; pris: string[]; raids: Raid[] }>({ liste: [], pris: [], raids: [] });
 
+/** Une demande au serveur qui renvoie la base (Comptoir, D645) : message de réussite ou de refus. */
+export async function demander(appel: () => Promise<ReponseBase>, succes: string): Promise<boolean> {
+  if (jeu.occupe) return false;
+  jeu.occupe = true;
+  try {
+    recevoir(await appel());
+    annoncer({ genre: 'succes', texte: succes });
+    return true;
+  } catch (erreur) {
+    const refus: Record<string, string> = textes.jeu.refus;
+    const code = erreur instanceof ErreurApi ? erreur.code : '';
+    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    return false;
+  } finally {
+    jeu.occupe = false;
+  }
+}
+
 /** Offre un cadeau du Tiki Bar à un autre colon de la planète (D642). */
 export async function offrirCadeau(demande: DemandeCadeau, succes: string): Promise<boolean> {
   if (jeu.occupe) return false;

@@ -419,6 +419,27 @@
       "module": "Module",
       "equipage": "Équipage"
     },
+    "comptoir": {
+      "titre": "Annonces de la planète",
+      "charge": "On affiche les annonces…",
+      "aucune": "Aucune annonce pour l’instant.",
+      "par": "par {colon}",
+      "a_moi": "Ton annonce",
+      "acheter": "Acheter · {tx} TX",
+      "retirer": "Retirer",
+      "achete": "Acheté : {quoi}. Livraison dans {temps}.",
+      "retire": "Annonce retirée : {quoi} revient à l’Entrepôt.",
+      "vendre_titre": "Mettre en vente",
+      "vendre_texte": "L’objet quitte l’Entrepôt dès la mise en vente. Le premier colon qui achète l’emporte ; tu touches le prix moins la taxe de l’Imperium ({pct} %).",
+      "objet": "Objet",
+      "quantite": "Quantité",
+      "prix": "Prix total (TX)",
+      "net": "Tu toucheras {tx} TX.",
+      "vendre": "Mettre en vente",
+      "mis_en_vente": "En vente au Comptoir : {quoi}.",
+      "entrepot_vide": "L’Entrepôt est vide : rien à mettre en vente.",
+      "radio_vendu": "Comptoir : {colon} a acheté {quoi}. +{tx} TX, taxe payée."
+    },
     "tiki_bar": {
       "titre": "Offrir un cadeau",
       "charge": "On cherche les colons de la planète…",
@@ -496,6 +517,11 @@
         "metier": "Coques de vaisseaux, toutes classes. Équipements non fournis.",
         "slogan": "Des coques solides. Le reste, c’est votre affaire."
       },
+      "comptoir": {
+        "nom": "Comptoir",
+        "metier": "Équipements à prix fixe entre colons.",
+        "slogan": "Ton prix, ton annonce. Le premier qui paie l’emporte."
+      },
       "tiki_bar": {
         "nom": "Tiki Bar",
         "metier": "Cadeaux pour les colons de la planète.",
@@ -514,6 +540,8 @@
     },
     "refus": {
       "interet_perdu": "Trop tard : quelqu’un l’a déjà récupéré, ou il a disparu.",
+      "annonce_partie": "Cette annonce n’est plus là : quelqu’un l’a achetée, ou son vendeur l’a retirée.",
+      "trop_d_annonces": "Vingt annonces au Comptoir, c’est le maximum : retires-en une d’abord.",
       "camp_denonce": "Ce camp est déjà dénoncé : les forces de l’ordre sont en route ou déjà passées.",
       "demande_invalide": "Cette action n'est pas possible.",
       "niveau_max": "Niveau maximal atteint.",

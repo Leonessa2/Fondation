@@ -33,6 +33,8 @@ export const ENSEIGNES: Enseigne[] = [
   { id: 'astrocasse', sigle: 'AC', fond: '#0e2a3d', encre: '#9ef0ff', vif: '#5fd8ff', quartier: 'industrie' },
   { id: 'total', sigle: 'LP', fond: '#e3221b', encre: '#0a0a0a', vif: '#ff5a52', quartier: 'promenade' },
   { id: ANNONCES, sigle: 'PR', fond: '#6a2cff', encre: '#f6f1ff', vif: '#b48cff', quartier: 'promenade' },
+  // Le Comptoir (D645) : objets à prix fixe entre colons. Pas de catalogue : il ouvre en jeu libre.
+  { id: 'comptoir', sigle: 'CO', fond: '#0b1a2b', encre: '#e8f3ff', vif: '#43d1ff', quartier: 'marchand' },
   // La Chambre de Commerce : les ligues (D584). Pas de catalogue : elle ouvre en jeu libre.
   { id: 'chambre', sigle: 'CH', fond: '#0c1a33', encre: '#f0b429', vif: '#f0b429', quartier: 'marchand' },
   // Le Tiki Bar (D642) : cadeaux à un autre colon. Pas de catalogue : il ouvre en jeu libre.
@@ -53,6 +55,7 @@ export const IMAGES_ENSEIGNES: Record<string, string | undefined> = {
   agency: photoObjet('turbine'),
   latter_electronics: photoObjet('baie'),
   astrocasse: photoObjet('cargo'),
+  comptoir: photoObjet('plaque'),
   defense_steel: photoObjet('tourelle'),
   total: photoObjet('charbon'),
   [ANNONCES]: photoObjet('buggy'),

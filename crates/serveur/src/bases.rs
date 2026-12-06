@@ -447,6 +447,13 @@ pub async fn recommencer(
     .fetch_optional(&etat.base)
     .await?;
     let (nom, planete) = ligne.ok_or(ErreurApi::Introuvable)?;
+    // Ses annonces du Comptoir partent avec l'ancienne base (D645).
+    sqlx::query(
+        "delete from comptoir_annonces where base_id = (select id from bases where compte_id = $1)",
+    )
+    .bind(connecte.compte_id)
+    .execute(&etat.base)
+    .await?;
     Ok(Json(ReponseBase {
         nom,
         planete,
@@ -936,4 +943,288 @@ mod tests {
         assert_eq!(nom_de_base("Essai"), "Avant-poste d’Essai");
         assert_eq!(nom_de_base("élodie"), "Avant-poste d’élodie");
     }
+}
+
+/// Une annonce du Comptoir (D645).
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct AnnonceComptoir {
+    pub id: String,
+    pub vendeur: String,
+    pub objet: String,
+    pub quantite: f64,
+    #[ts(type = "number")]
+    pub prix_tx: i64,
+    /// Vrai pour les annonces du joueur : il peut les retirer, pas les acheter.
+    pub a_moi: bool,
+}
+
+/// Les annonces du Comptoir de la planète du joueur, les plus récentes d'abord.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct Comptoir {
+    pub annonces: Vec<AnnonceComptoir>,
+}
+
+/// Mettre en vente au Comptoir (D645).
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeAnnonce {
+    pub objet: String,
+    pub quantite: f64,
+    #[ts(type = "number")]
+    pub prix_tx: i64,
+}
+
+/// Acheter ou retirer une annonce du Comptoir (D645).
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeComptoir {
+    pub annonce: String,
+}
+
+/// La base du joueur, verrouillée et avancée jusqu'à son heure.
+struct MaBase {
+    id: Uuid,
+    nom: String,
+    planete: String,
+    horloge: Horloge,
+    instant: i64,
+    etat: EtatBase,
+}
+
+impl MaBase {
+    fn reponse(self, etat: &Etat, connecte: &Connecte) -> Json<ReponseBase> {
+        Json(ReponseBase {
+            nom: self.nom,
+            planete: self.planete,
+            etat: self.etat,
+            maintenant: self.instant,
+            vitesse: self.horloge.vitesse(),
+            temps_reglable: temps_reglable(etat, connecte),
+        })
+    }
+}
+
+async fn ma_base(connexion: &mut sqlx::PgConnection, compte_id: Uuid) -> Resultat<MaBase> {
+    let ligne: Option<(Uuid, String, String, String, i64, i16, i64)> = sqlx::query_as(
+        "select id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 for update",
+    )
+    .bind(compte_id)
+    .fetch_optional(&mut *connexion)
+    .await?;
+    let (id, nom, planete, texte, decalage_s, vitesse, vitesse_depuis) =
+        ligne.ok_or(ErreurApi::Introuvable)?;
+    let horloge = Horloge {
+        decalage_s,
+        vitesse,
+        vitesse_depuis,
+    };
+    let instant = horloge.heure(maintenant_ms());
+    let mut etat = lire_etat(&texte)?;
+    moteur::temps::avancer_avec(moteur::donnees::donnees(), &mut etat, instant);
+    Ok(MaBase {
+        id,
+        nom,
+        planete,
+        horloge,
+        instant,
+        etat,
+    })
+}
+
+async fn enregistrer(
+    connexion: &mut sqlx::PgConnection,
+    id: Uuid,
+    base: &EtatBase,
+) -> Resultat<()> {
+    sqlx::query("update bases set etat = $2::jsonb, points = $3, modifie_le = now() where id = $1")
+        .bind(id)
+        .bind(ecrire_etat(base)?)
+        .bind(moteur::vue::points(base))
+        .execute(&mut *connexion)
+        .await?;
+    Ok(())
+}
+
+fn limite_comptoir(etat: &Etat, connecte: &Connecte) -> Resultat<()> {
+    let cle = format!("comptoir:{}", connecte.compte_id);
+    if etat.limites.autoriser(&cle, 30, Duration::from_secs(60)) {
+        Ok(())
+    } else {
+        Err(ErreurApi::TropDeDemandes)
+    }
+}
+
+fn regle(refus: actions::Refus) -> ErreurApi {
+    ErreurApi::Regle(refus.code())
+}
+
+/// `GET /api/comptoir` — les annonces du Comptoir de la planète (D645).
+pub async fn comptoir(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<Comptoir>> {
+    type Ligne = (Uuid, String, String, f64, i64, bool);
+    let lignes: Vec<Ligne> = sqlx::query_as(
+        "select a.id, b.nom, a.objet, a.quantite, a.prix_tx, b.compte_id = $1 \
+         from comptoir_annonces a join bases b on b.id = a.base_id \
+         where a.planete = coalesce((select planete from bases where compte_id = $1), 'teide') \
+         order by a.cree_le desc limit 200",
+    )
+    .bind(connecte.compte_id)
+    .fetch_all(&etat.base)
+    .await?;
+    let annonces = lignes
+        .into_iter()
+        .map(
+            |(id, vendeur, objet, quantite, prix_tx, a_moi)| AnnonceComptoir {
+                id: id.to_string(),
+                vendeur,
+                objet,
+                quantite,
+                prix_tx,
+                a_moi,
+            },
+        )
+        .collect();
+    Ok(Json(Comptoir { annonces }))
+}
+
+/// `POST /api/comptoir/vendre` — mettre en vente : l'objet quitte l'Entrepôt (D645).
+pub async fn vendre_comptoir(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeAnnonce>,
+) -> Resultat<Json<ReponseBase>> {
+    limite_comptoir(&etat, &connecte)?;
+    let mut transaction = etat.base.begin().await?;
+    let mut moi = ma_base(&mut transaction, connecte.compte_id).await?;
+    let deja: i64 = sqlx::query_scalar("select count(*) from comptoir_annonces where base_id = $1")
+        .bind(moi.id)
+        .fetch_one(&mut *transaction)
+        .await?;
+    if deja >= moteur::comptoir::ANNONCES_MAX as i64 {
+        return Err(regle(actions::Refus::TropDAnnonces));
+    }
+    let d = moteur::donnees::donnees();
+    moteur::comptoir::mettre_en_vente(
+        d,
+        &mut moi.etat,
+        &demande.objet,
+        demande.quantite,
+        demande.prix_tx,
+    )
+    .map_err(regle)?;
+    sqlx::query(
+        "insert into comptoir_annonces (planete, base_id, objet, quantite, prix_tx) \
+         values ($1, $2, $3, $4, $5)",
+    )
+    .bind(&moi.planete)
+    .bind(moi.id)
+    .bind(&demande.objet)
+    .bind(demande.quantite)
+    .bind(demande.prix_tx)
+    .execute(&mut *transaction)
+    .await?;
+    enregistrer(&mut transaction, moi.id, &moi.etat).await?;
+    transaction.commit().await?;
+    Ok(moi.reponse(&etat, &connecte))
+}
+
+/// `POST /api/comptoir/retirer` — retirer son annonce : l'objet revient à l'Entrepôt (D645).
+pub async fn retirer_comptoir(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeComptoir>,
+) -> Resultat<Json<ReponseBase>> {
+    limite_comptoir(&etat, &connecte)?;
+    let annonce = Uuid::parse_str(&demande.annonce).map_err(|_| ErreurApi::Invalide("annonce"))?;
+    let mut transaction = etat.base.begin().await?;
+    let mut moi = ma_base(&mut transaction, connecte.compte_id).await?;
+    let retiree: Option<(String, f64)> = sqlx::query_as(
+        "delete from comptoir_annonces where id = $1 and base_id = $2 returning objet, quantite",
+    )
+    .bind(annonce)
+    .bind(moi.id)
+    .fetch_optional(&mut *transaction)
+    .await?;
+    let (objet, quantite) = retiree.ok_or_else(|| regle(actions::Refus::AnnoncePartie))?;
+    moteur::comptoir::reprendre(&mut moi.etat, &objet, quantite);
+    enregistrer(&mut transaction, moi.id, &moi.etat).await?;
+    transaction.commit().await?;
+    Ok(moi.reponse(&etat, &connecte))
+}
+
+/// `POST /api/comptoir/acheter` — acheter une annonce (D645) : les deux bases sont verrouillées
+/// dans l'ordre de leur identifiant ; l'annonce est supprimée, le premier qui achète l'emporte.
+pub async fn acheter_comptoir(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeComptoir>,
+) -> Resultat<Json<ReponseBase>> {
+    limite_comptoir(&etat, &connecte)?;
+    let annonce = Uuid::parse_str(&demande.annonce).map_err(|_| ErreurApi::Invalide("annonce"))?;
+    let mut transaction = etat.base.begin().await?;
+    let vendeur_id: Option<Uuid> =
+        sqlx::query_scalar("select base_id from comptoir_annonces where id = $1")
+            .bind(annonce)
+            .fetch_optional(&mut *transaction)
+            .await?;
+    let vendeur_id = vendeur_id.ok_or_else(|| regle(actions::Refus::AnnoncePartie))?;
+    type Ligne = (Uuid, Uuid, String, String, String, i64, i16, i64);
+    let lignes: Vec<Ligne> = sqlx::query_as(
+        "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 or id = $2 order by id for update",
+    )
+    .bind(connecte.compte_id)
+    .bind(vendeur_id)
+    .fetch_all(&mut *transaction)
+    .await?;
+    let moi = lignes
+        .iter()
+        .find(|l| l.1 == connecte.compte_id)
+        .ok_or(ErreurApi::Introuvable)?;
+    let vendeur = lignes
+        .iter()
+        .find(|l| l.0 == vendeur_id && l.1 != connecte.compte_id && l.3 == moi.3)
+        .ok_or(ErreurApi::Invalide("annonce"))?;
+    let prise: Option<(String, f64, i64)> = sqlx::query_as(
+        "delete from comptoir_annonces where id = $1 returning objet, quantite, prix_tx",
+    )
+    .bind(annonce)
+    .fetch_optional(&mut *transaction)
+    .await?;
+    let (objet, quantite, prix_tx) = prise.ok_or_else(|| regle(actions::Refus::AnnoncePartie))?;
+    let d = moteur::donnees::donnees();
+    let reel = maintenant_ms();
+    let horloge = |l: &Ligne| Horloge {
+        decalage_s: l.5,
+        vitesse: l.6,
+        vitesse_depuis: l.7,
+    };
+    let (instant, instant_vendeur) = (horloge(moi).heure(reel), horloge(vendeur).heure(reel));
+    let mut base = lire_etat(&moi.4)?;
+    moteur::temps::avancer_avec(d, &mut base, instant);
+    moteur::comptoir::acheter(d, &mut base, &objet, quantite, prix_tx, instant).map_err(regle)?;
+    let mut base_vendeur = lire_etat(&vendeur.4)?;
+    moteur::temps::avancer_avec(d, &mut base_vendeur, instant_vendeur);
+    moteur::comptoir::encaisser(
+        d,
+        &mut base_vendeur,
+        &objet,
+        quantite,
+        prix_tx,
+        &moi.2,
+        instant_vendeur,
+    );
+    enregistrer(&mut transaction, moi.0, &base).await?;
+    enregistrer(&mut transaction, vendeur.0, &base_vendeur).await?;
+    transaction.commit().await?;
+    Ok(Json(ReponseBase {
+        nom: moi.2.clone(),
+        planete: moi.3.clone(),
+        etat: base,
+        maintenant: instant,
+        vitesse: horloge(moi).vitesse(),
+        temps_reglable: temps_reglable(&etat, &connecte),
+    }))
 }

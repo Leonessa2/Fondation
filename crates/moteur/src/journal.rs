@@ -59,6 +59,14 @@ pub enum Evenement {
         #[ts(type = "number")]
         amende_tx: i64,
     },
+    /// Une annonce du Comptoir achetée par un autre colon : ce qu'il reste, taxe payée (D645).
+    VenteComptoir {
+        objet: String,
+        quantite: f64,
+        #[ts(type = "number")]
+        net_tx: i64,
+        acheteur: String,
+    },
     /// LePlein a fait le plein de la Centrale (D644).
     PleinAutomatique { objet: String, quantite: f64 },
     /// Un cadeau offert au Tiki Bar à un autre colon (D642).

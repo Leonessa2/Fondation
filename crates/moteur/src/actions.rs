@@ -498,6 +498,10 @@ pub enum Refus {
     InteretPerdu,
     /// D638 : ce camp est déjà dénoncé ; les forces de l'ordre y sont passées.
     CampDenonce,
+    /// D645 : cette annonce du Comptoir n'est plus là (achetée ou retirée).
+    AnnoncePartie,
+    /// D645 : trop d'annonces au Comptoir en même temps.
+    TropDAnnonces,
 }
 
 impl Refus {
@@ -678,7 +682,7 @@ pub(crate) fn prix_achat(quantite: f64, prix: f64) -> i64 {
     (quantite * prix - 1e-9).ceil().max(1.0) as i64
 }
 
-fn quantite_valide(q: f64) -> bool {
+pub(crate) fn quantite_valide(q: f64) -> bool {
     q.is_finite() && q > 0.0 && q <= 1e9
 }
 
@@ -737,7 +741,7 @@ fn module_pour(d: &Donnees, batiment: IdBatiment, objet: &str) -> bool {
 }
 
 /// Retire `quantite` d'un objet de l'Entrepôt, ou refuse s'il n'y en a pas assez.
-fn prendre(etat: &mut EtatBase, objet: &str, quantite: f64) -> Result<(), Refus> {
+pub(crate) fn prendre(etat: &mut EtatBase, objet: &str, quantite: f64) -> Result<(), Refus> {
     if etat.stock(objet) + EPSILON < quantite {
         return Err(Refus::ObjetAbsent);
     }
@@ -914,7 +918,7 @@ fn ordre_complet(ordre: &[Combustible]) -> bool {
     ordre.len() == Combustible::TOUS.len() && Combustible::TOUS.iter().all(|c| ordre.contains(c))
 }
 
-fn limite_entrepot_kg(d: &Donnees, etat: &EtatBase) -> f64 {
+pub(crate) fn limite_entrepot_kg(d: &Donnees, etat: &EtatBase) -> f64 {
     d.production
         .entrepot
         .capacite_kg(etat.niveau(IdBatiment::Entrepot))

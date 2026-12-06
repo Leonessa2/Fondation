@@ -19,6 +19,7 @@ pub mod bilan;
 pub mod calcul;
 pub mod capitale;
 pub mod combat;
+pub mod comptoir;
 pub mod dangers;
 pub mod donnees;
 pub mod energie;

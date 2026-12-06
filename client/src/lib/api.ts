@@ -17,6 +17,9 @@ import type { Fait } from '../types/Fait';
 import type { Moi } from '../types/Moi';
 import type { ReponseBase } from '../types/ReponseBase';
 import type { Voisins } from '../types/Voisins';
+import type { Comptoir } from '../types/Comptoir';
+import type { DemandeAnnonce } from '../types/DemandeAnnonce';
+import type { DemandeComptoir } from '../types/DemandeComptoir';
 import type { Session } from '../types/Session';
 
 export class ErreurApi extends Error {
@@ -89,4 +92,8 @@ export const api = {
   recupererInteret: (demande: DemandeInteret) => appel<ReponseBase>('POST', '/interet/recuperer', demande),
   recupererButin: (demande: DemandeButin) => appel<ReponseBase>('POST', '/butin/recuperer', demande),
   offrirCadeau: (demande: DemandeCadeau) => appel<ReponseBase>('POST', '/cadeau/offrir', demande),
+  comptoir: () => appel<Comptoir>('GET', '/comptoir'),
+  vendreComptoir: (demande: DemandeAnnonce) => appel<ReponseBase>('POST', '/comptoir/vendre', demande),
+  acheterComptoir: (demande: DemandeComptoir) => appel<ReponseBase>('POST', '/comptoir/acheter', demande),
+  retirerComptoir: (demande: DemandeComptoir) => appel<ReponseBase>('POST', '/comptoir/retirer', demande),
 };
