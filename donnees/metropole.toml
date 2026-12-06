@@ -134,6 +134,14 @@ villes = ["prismaure", "irisgarde", "port_quartz"]
 
 # Repair répare les dégâts généraux de la base (D531) : le joueur choisit combien de points,
 # à tx_par_point TX le point. PROVISOIRE (réglé pour que la première vente paie 74 points).
+# LePlein : l'abonnement « plein automatique » (BIBLE §9.2, D644). Tant qu'il court, quand le stock de la
+# Centrale passe sous seuil_pct de sa capacité, LePlein livre de quoi la remplir, sans frais de livraison
+# (la taxe de l'Imperium reste due). PROVISOIRE (Q-K56).
+[leplein]
+contrat_tx = 120
+contrat_jours = 7
+seuil_pct = 25
+
 [repair]
 tx_par_point = 1.12
 # Dégâts restants si le joueur passe la prise en main (Repair est réputé passé).
@@ -512,3 +520,34 @@ achat = 4500.0
 objet = "logistique"
 compagnie = "astrocasse"
 achat = 5500.0
+
+# Defense Steel (BIBLE §9.2, D643) : les lasers du Périmètre, Gen I à V. PROVISOIRE (Q-K55).
+[[article]]
+objet = "tourelle_1"
+compagnie = "defense_steel"
+achat = 800.0
+vente = 320.0
+
+[[article]]
+objet = "tourelle_2"
+compagnie = "defense_steel"
+achat = 1600.0
+vente = 640.0
+
+[[article]]
+objet = "tourelle_3"
+compagnie = "defense_steel"
+achat = 3200.0
+vente = 1280.0
+
+[[article]]
+objet = "tourelle_4"
+compagnie = "defense_steel"
+achat = 6400.0
+vente = 2560.0
+
+[[article]]
+objet = "tourelle_5"
+compagnie = "defense_steel"
+achat = 12800.0
+vente = 5120.0

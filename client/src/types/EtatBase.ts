@@ -99,6 +99,10 @@ hauts_faits: Array<HautFait>,
  */
 cadeaux: Array<CadeauRecu>, 
 /**
+ * Le combustible du plein automatique de LePlein (D644) ; aucun = pas de plein.
+ */
+plein: string | null, 
+/**
  * Les tourelles posées au Périmètre (générations).
  */
 tourelles: Array<number>, 

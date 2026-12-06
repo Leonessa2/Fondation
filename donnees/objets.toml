@@ -374,6 +374,37 @@ categorie = "defense"
 vrac = false
 poids_kg = 150.0
 
+# Les lasers de Defense Steel, Gen I à V (D643) : au Périmètre, puissance 15 × (1 + génération).
+[[objet]]
+id = "tourelle_1"
+categorie = "defense"
+vrac = false
+poids_kg = 180.0
+
+[[objet]]
+id = "tourelle_2"
+categorie = "defense"
+vrac = false
+poids_kg = 210.0
+
+[[objet]]
+id = "tourelle_3"
+categorie = "defense"
+vrac = false
+poids_kg = 240.0
+
+[[objet]]
+id = "tourelle_4"
+categorie = "defense"
+vrac = false
+poids_kg = 270.0
+
+[[objet]]
+id = "tourelle_5"
+categorie = "defense"
+vrac = false
+poids_kg = 300.0
+
 # Les équipements des véhicules (D545) : montés dans un véhicule, depuis sa soute.
 [[objet]]
 id = "veh_poste"

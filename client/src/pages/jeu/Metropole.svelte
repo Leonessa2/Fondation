@@ -69,7 +69,7 @@
             // Total ouvre quand on vient chercher du carburant, Sellr pour vendre les minerais raffinés (D544).
             (e.id === 'total' && vue.etat.tutoriel >= TUTO.ACHETER_CARBURANT) ||
             (e.id === 'sellr' && vue.etat.tutoriel >= TUTO.LIBRE) ||
-            ((e.id === 'chambre' || e.id === 'avis') && vue.etat.tutoriel >= TUTO.LIBRE),
+            ((e.id === 'chambre' || e.id === 'avis' || e.id === 'tiki_bar') && vue.etat.tutoriel >= TUTO.LIBRE),
         )
       : toutes,
   );
@@ -235,6 +235,22 @@
       remplir(t.contrat.fait, { nom: compagnies[ville.acheteur]?.nom ?? ville.acheteur }),
     );
   }
+  /** D644 : l'abonnement de LePlein, le plein automatique de la Centrale. */
+  const reglesPlein = catalogue.metropole.leplein;
+  const combustiblesPlein = catalogue.metropole.article
+    .filter((a) => a.compagnie === 'total' && a.achat != null)
+    .map((a) => a.objet);
+  const finPlein = $derived(vue.etat.contrats?.total ?? 0);
+  const pleinActif = $derived(finPlein > vue.maintenant);
+  function souscrirePlein() {
+    void agir({ type: 'souscrire_contrat', compagnie: 'total' }, t.plein.fait);
+  }
+  function choisirPlein(combustible: string) {
+    void agir(
+      { type: 'plein_automatique', combustible: combustible === '' ? null : combustible },
+      combustible === '' ? t.plein.arrete : remplir(t.plein.choisi, { nom: nomObjet(combustible) }),
+    );
+  }
 </script>
 
 {#if enseigne === null && libre}
@@ -339,6 +355,44 @@
       {#each [0, 1, 2, 3] as fois (fois)}<span>{compagnies[enseigne.id]?.metier} ///</span>{/each}
     </p>
 
+    {#if enseigne.id === 'total' && etape >= TUTO.LIBRE}
+      <!-- L'abonnement de LePlein (D644) : le plein automatique de la Centrale. -->
+      <ul class="catalogue abonnement">
+        <li class="contrat">
+          <p class="ref"><span>{enseigne.sigle}-ABO</span></p>
+          <div class="produit">
+            <span class="picto"><Icone trace={SIGNES.hexagone} couleur={enseigne.vif} taille={28} /></span>
+            <div>
+              <h3>{t.plein.titre}</h3>
+              <p class="effet">{remplir(t.plein.texte, { jours: reglesPlein.contrat_jours, seuil: reglesPlein.seuil_pct })}</p>
+            </div>
+          </div>
+          <div class="prix"><p><b>{nombre(reglesPlein.contrat_tx)}</b> TX</p></div>
+          <button class="cta" disabled={jeu.occupe || vue.etat.tx < reglesPlein.contrat_tx} onclick={souscrirePlein}>
+            {remplir(pleinActif ? t.contrat.prolonger : t.contrat.souscrire, {
+              tx: nombre(reglesPlein.contrat_tx),
+              jours: reglesPlein.contrat_jours,
+            })}
+          </button>
+          <label class="meta choix-plein">
+            <span>{t.plein.combustible}</span>
+            <select
+              value={vue.etat.plein ?? ''}
+              disabled={jeu.occupe}
+              onchange={(e) => choisirPlein(e.currentTarget.value)}
+            >
+              <option value="">{t.plein.aucun}</option>
+              {#each combustiblesPlein as c (c)}<option value={c}>{nomObjet(c)}</option>{/each}
+            </select>
+          </label>
+          {#if pleinActif}
+            <p class="meta">{remplir(t.contrat.en_cours, { temps: duree(finPlein - vue.maintenant) })}</p>
+          {:else if vue.etat.tx < reglesPlein.contrat_tx}
+            <p class="manque">{t.trop_cher}</p>
+          {/if}
+        </li>
+      </ul>
+    {/if}
     {#if enseigne.id === 'chambre'}
       <Ligues {vue} />
     {:else if enseigne.id === 'avis'}
@@ -1070,5 +1124,20 @@
     .bandeau {
       padding: 8px 10px;
     }
+  }
+  .abonnement {
+    margin-bottom: 14px;
+  }
+  .choix-plein {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .choix-plein select {
+    padding: 4px 6px;
+    background: rgba(6, 13, 26, 0.85);
+    border: 1px solid currentColor;
+    color: inherit;
+    font: inherit;
   }
 </style>

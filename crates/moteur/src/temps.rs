@@ -86,21 +86,33 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             .as_ref()
             .map(|v| v.arrivee)
             .filter(|&arrivee| arrivee <= maintenant);
+        // D644 : avec le plein automatique de LePlein, on regarde la Centrale toutes les heures.
+        let plein = crate::leplein::actif(etat, etat.calcule_le)
+            .then(|| (etat.calcule_le.div_euclid(3600) + 1) * 3600)
+            .filter(|&h| h <= maintenant);
         match (cargo, vague) {
-            (Some(c), v) if v.is_none_or(|v| c <= v) => {
+            (Some(c), v) if v.is_none_or(|v| c <= v) && plein.is_none_or(|p| c <= p) => {
                 avancer_sans_cargo(d, etat, c);
                 etat.livrer(d, c);
             }
-            (_, Some(v)) => {
+            (_, Some(v)) if plein.is_none_or(|p| v <= p) => {
                 avancer_sans_cargo(d, etat, v);
                 etat.arriver(d, v);
                 crate::combat::arrivee_vague(d, etat);
             }
-            _ => break,
+            _ => match plein {
+                Some(p) => {
+                    avancer_sans_cargo(d, etat, p);
+                    etat.arriver(d, p);
+                    crate::leplein::verifier(d, etat, p);
+                }
+                None => break,
+            },
         }
     }
     avancer_sans_cargo(d, etat, maintenant);
     etat.arriver(d, maintenant);
+    crate::leplein::verifier(d, etat, maintenant);
     // La forme de l'équipage est écrite à cette heure (D609).
     crate::equipage::regler_tous(d, etat, maintenant);
     crate::interet::expirer(etat, maintenant);

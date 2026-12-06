@@ -4,10 +4,15 @@ import type { PlaneteMarche } from "./PlaneteMarche";
 import type { ReglesCours } from "./ReglesCours";
 import type { ReglesExotique } from "./ReglesExotique";
 import type { ReglesMetropole } from "./ReglesMetropole";
+import type { ReglesPlein } from "./ReglesPlein";
 import type { ReglesRepair } from "./ReglesRepair";
 import type { Ville } from "./Ville";
 
-export type FichierMetropole = { regles: ReglesMetropole, ville: Array<Ville>, repair: ReglesRepair, cours: ReglesCours, exotique: ReglesExotique, 
+export type FichierMetropole = { regles: ReglesMetropole, ville: Array<Ville>, repair: ReglesRepair, 
+/**
+ * L'abonnement de LePlein (D644).
+ */
+leplein: ReglesPlein, cours: ReglesCours, exotique: ReglesExotique, 
 /**
  * Les trois Métropoles de chaque planète, Teide en premier (D585).
  */

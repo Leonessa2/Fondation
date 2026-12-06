@@ -602,6 +602,8 @@ pub struct FichierMetropole {
     #[serde(rename = "ville")]
     pub villes: Vec<Ville>,
     pub repair: ReglesRepair,
+    /// L'abonnement de LePlein (D644).
+    pub leplein: crate::leplein::ReglesPlein,
     pub cours: ReglesCours,
     pub exotique: ReglesExotique,
     /// Les trois Métropoles de chaque planète, Teide en premier (D585).
@@ -1238,6 +1240,14 @@ impl Donnees {
         self.objet(id).map(|o| o.poids_kg).unwrap_or(0.0)
     }
 
+    /// Les articles d'une compagnie.
+    pub fn articles_de<'a>(&'a self, compagnie: &'a str) -> impl Iterator<Item = &'a Article> + 'a {
+        self.metropole
+            .articles
+            .iter()
+            .filter(move |a| a.compagnie == compagnie)
+    }
+
     pub fn article(&self, objet: &str) -> Option<&Article> {
         self.metropole.articles.iter().find(|a| a.objet == objet)
     }
@@ -1495,6 +1505,7 @@ mod tests {
             cites.push(format!("robx_{g}"));
             cites.push(format!("baie_{g}"));
             cites.push(format!("androide_{g}"));
+            cites.push(format!("tourelle_{g}"));
         }
         for outil in crate::types::Outil::TOUS {
             cites.push(outil.nom().to_string());

@@ -354,6 +354,10 @@ pub enum Action {
     SouscrireContrat {
         compagnie: String,
     },
+    /// Choisir le combustible du plein automatique de LePlein, ou l'arrêter (D644).
+    PleinAutomatique {
+        combustible: Option<String>,
+    },
 
     /// Marquer une mission sur la carte (D541). Elle reste ouverte à tous.
     SuivreMission {
@@ -670,7 +674,7 @@ pub fn frais_port(d: &Donnees, etat: &EtatBase, tx: i64) -> i64 {
 }
 
 /// Prix d'un achat, arrondi au TX du dessus.
-fn prix_achat(quantite: f64, prix: f64) -> i64 {
+pub(crate) fn prix_achat(quantite: f64, prix: f64) -> i64 {
     (quantite * prix - 1e-9).ceil().max(1.0) as i64
 }
 
@@ -2584,6 +2588,12 @@ fn appliquer(
             }
             Ok(())
         }
+        Action::SouscrireContrat { compagnie } if compagnie == crate::leplein::COMPAGNIE => {
+            crate::leplein::souscrire(d, etat, maintenant)
+        }
+        Action::PleinAutomatique { combustible } => {
+            crate::leplein::choisir(d, etat, combustible.as_deref(), maintenant)
+        }
         Action::SouscrireContrat { compagnie } => {
             let ville = d
                 .metropole
@@ -3954,7 +3964,7 @@ mod tests {
             compagnie: compagnie.into(),
         };
         assert_eq!(
-            jouer(&mut etat, &contrat("total"), T0),
+            jouer(&mut etat, &contrat("agency"), T0),
             Err(Refus::DemandeInvalide)
         );
         jouer(&mut etat, &contrat("sellr"), T0).unwrap();

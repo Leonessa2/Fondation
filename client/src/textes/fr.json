@@ -486,6 +486,11 @@
         "metier": "Publie les annonces de missions.",
         "slogan": "Le premier qui livre empoche tout."
       },
+      "defense_steel": {
+        "nom": "Defense Steel",
+        "metier": "Lasers pour le Périmètre, de la Gen I à la Gen V.",
+        "slogan": "La nuit, l’Essaim compte nos tourelles."
+      },
       "astrocasse": {
         "nom": "AstroCasse",
         "metier": "Coques de vaisseaux, toutes classes. Équipements non fournis.",
@@ -1048,6 +1053,16 @@
         "prolonger": "Prolonger de {jours} jours · {tx} TX",
         "en_cours": "Contrat en cours · encore {temps}",
         "fait": "Contrat signé avec {nom}."
+      },
+      "plein": {
+        "titre": "Abonnement · plein automatique",
+        "texte": "Pendant {jours} jours, LePlein surveille ta Centrale : quand son stock passe sous {seuil} %, un cargo vient la remplir, sans frais de livraison. Le combustible et la taxe de l’Imperium sont payés à chaque plein.",
+        "combustible": "Combustible du plein",
+        "aucun": "Aucun (pas de plein)",
+        "fait": "Abonnement LePlein en cours.",
+        "choisi": "Plein automatique : {nom}.",
+        "arrete": "Plein automatique arrêté.",
+        "radio": "LePlein : la Centrale passait sous le seuil, un cargo apporte {quoi}."
       },
       "possede_centrale": "Tu en as {n} · {centrale} dans la Centrale"
     },

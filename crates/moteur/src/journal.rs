@@ -59,6 +59,8 @@ pub enum Evenement {
         #[ts(type = "number")]
         amende_tx: i64,
     },
+    /// LePlein a fait le plein de la Centrale (D644).
+    PleinAutomatique { objet: String, quantite: f64 },
     /// Un cadeau offert au Tiki Bar à un autre colon (D642).
     CadeauOffert { cadeau: String, a: String },
     /// Un cadeau reçu d'un autre colon (D642).
