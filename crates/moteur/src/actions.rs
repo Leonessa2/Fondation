@@ -502,6 +502,8 @@ pub enum Refus {
     AnnoncePartie,
     /// D645 : trop d'annonces au Comptoir en même temps.
     TropDAnnonces,
+    /// D646 : le Centre de recyclage n'en a plus autant d'occasion.
+    PlusEnStock,
 }
 
 impl Refus {

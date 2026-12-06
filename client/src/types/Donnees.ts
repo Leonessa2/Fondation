@@ -13,6 +13,7 @@ import type { FichierMetropole } from "./FichierMetropole";
 import type { FichierMissions } from "./FichierMissions";
 import type { FichierObjets } from "./FichierObjets";
 import type { FichierProduction } from "./FichierProduction";
+import type { FichierRecyclage } from "./FichierRecyclage";
 import type { FichierRoches } from "./FichierRoches";
 import type { FichierTiki } from "./FichierTiki";
 
@@ -35,4 +36,8 @@ capitale: FichierCapitale,
 /**
  * Les cadeaux du Tiki Bar (D642).
  */
-tiki: FichierTiki, };
+tiki: FichierTiki, 
+/**
+ * Le Centre de recyclage (D646).
+ */
+recyclage: FichierRecyclage, };

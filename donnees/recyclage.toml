@@ -1,0 +1,10 @@
+# Le Centre de recyclage (BIBLE §8.4 et §9.2, D646) : il rachète l'occasion — vaisseaux, véhicules, robots,
+# équipements — payée tout de suite, collecte gratuite ; ce que les colons lui ont cédé, il le revend
+# d'occasion à toute la planète. Les prix suivent le prix neuf le plus haut des enseignes.
+# PROVISOIRE (Q-K58) : tous ces chiffres.
+# Rachat : ce pourcentage du prix neuf (la taxe de l'Imperium s'en déduit).
+rachat_pct = 30
+# Revente d'occasion : ce pourcentage du prix neuf, livré par cargo.
+revente_pct = 60
+# Ce qu'il prend (catégories de donnees/objets.toml).
+categories = ["vaisseau", "vehicule", "robot", "equipement", "baie", "defense", "machine", "module"]

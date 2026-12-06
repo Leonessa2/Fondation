@@ -419,6 +419,21 @@
       "module": "Module",
       "equipage": "Équipage"
     },
+    "centre_recyclage": {
+      "occasion_titre": "D’occasion",
+      "occasion_texte": "Ce que les colons de la planète ont cédé au Centre, revendu à {pct} % du prix neuf. Livré par cargo.",
+      "charge": "On fait l’inventaire…",
+      "vide": "Rien d’occasion pour l’instant.",
+      "en_stock": "{n} en stock",
+      "acheter": "Acheter · {tx} TX",
+      "achete": "Acheté d’occasion : {nom}. Livraison dans {temps}.",
+      "ceder_titre": "Céder au Centre",
+      "ceder_texte": "Vaisseaux, véhicules, robots et équipements rachetés à {pct} % du prix neuf, moins la taxe de l’Imperium ({taxe} %). Payé tout de suite, collecte gratuite.",
+      "rien": "Rien dans l’Entrepôt que le Centre reprenne.",
+      "dans_entrepot": "Dans l’Entrepôt",
+      "ceder": "Céder 1 · +{tx} TX",
+      "cede": "{nom} cédé au Centre : +{tx} TX."
+    },
     "comptoir": {
       "titre": "Annonces de la planète",
       "charge": "On affiche les annonces…",
@@ -517,6 +532,11 @@
         "metier": "Coques de vaisseaux, toutes classes. Équipements non fournis.",
         "slogan": "Des coques solides. Le reste, c’est votre affaire."
       },
+      "recyclage": {
+        "nom": "Centre de recyclage",
+        "metier": "Rachète l’occasion, revend l’occasion.",
+        "slogan": "Rien ne se perd. Tout se revend."
+      },
       "comptoir": {
         "nom": "Comptoir",
         "metier": "Équipements à prix fixe entre colons.",
@@ -542,6 +562,7 @@
       "interet_perdu": "Trop tard : quelqu’un l’a déjà récupéré, ou il a disparu.",
       "annonce_partie": "Cette annonce n’est plus là : quelqu’un l’a achetée, ou son vendeur l’a retirée.",
       "trop_d_annonces": "Vingt annonces au Comptoir, c’est le maximum : retires-en une d’abord.",
+      "plus_en_stock": "Le Centre de recyclage n’en a plus : quelqu’un est passé avant toi.",
       "camp_denonce": "Ce camp est déjà dénoncé : les forces de l’ordre sont en route ou déjà passées.",
       "demande_invalide": "Cette action n'est pas possible.",
       "niveau_max": "Niveau maximal atteint.",

@@ -1228,3 +1228,107 @@ pub async fn acheter_comptoir(
         temps_reglable: temps_reglable(&etat, &connecte),
     }))
 }
+
+/// Un objet d'occasion du Centre de recyclage (D646).
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct Occasion {
+    pub objet: String,
+    pub quantite: f64,
+}
+
+/// Le stock d'occasion du Centre de recyclage de la planète du joueur (D646).
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct Recyclage {
+    pub stock: Vec<Occasion>,
+}
+
+/// Céder au Centre de recyclage, ou lui acheter d'occasion (D646).
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeRecyclage {
+    pub objet: String,
+    pub quantite: f64,
+}
+
+/// `GET /api/recyclage` — le stock d'occasion de la planète (D646).
+pub async fn recyclage(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<Recyclage>> {
+    let lignes: Vec<(String, f64)> = sqlx::query_as(
+        "select objet, quantite from recyclage_stock \
+         where planete = coalesce((select planete from bases where compte_id = $1), 'teide') \
+           and quantite >= 1 order by objet",
+    )
+    .bind(connecte.compte_id)
+    .fetch_all(&etat.base)
+    .await?;
+    let stock = lignes
+        .into_iter()
+        .map(|(objet, quantite)| Occasion { objet, quantite })
+        .collect();
+    Ok(Json(Recyclage { stock }))
+}
+
+/// `POST /api/recyclage/ceder` — céder au Centre : payé tout de suite, l'objet rejoint l'occasion (D646).
+pub async fn ceder_recyclage(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeRecyclage>,
+) -> Resultat<Json<ReponseBase>> {
+    limite_comptoir(&etat, &connecte)?;
+    let mut transaction = etat.base.begin().await?;
+    let mut moi = ma_base(&mut transaction, connecte.compte_id).await?;
+    let d = moteur::donnees::donnees();
+    moteur::recyclage::ceder(d, &mut moi.etat, &demande.objet, demande.quantite).map_err(regle)?;
+    sqlx::query(
+        "insert into recyclage_stock (planete, objet, quantite) values ($1, $2, $3) \
+         on conflict (planete, objet) do update set quantite = recyclage_stock.quantite + excluded.quantite",
+    )
+    .bind(&moi.planete)
+    .bind(&demande.objet)
+    .bind(demande.quantite)
+    .execute(&mut *transaction)
+    .await?;
+    enregistrer(&mut transaction, moi.id, &moi.etat).await?;
+    transaction.commit().await?;
+    Ok(moi.reponse(&etat, &connecte))
+}
+
+/// `POST /api/recyclage/acheter` — acheter d'occasion, livré par cargo (D646).
+pub async fn acheter_recyclage(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeRecyclage>,
+) -> Resultat<Json<ReponseBase>> {
+    limite_comptoir(&etat, &connecte)?;
+    let mut transaction = etat.base.begin().await?;
+    let mut moi = ma_base(&mut transaction, connecte.compte_id).await?;
+    let pris: Option<f64> = sqlx::query_scalar(
+        "update recyclage_stock set quantite = quantite - $3 \
+         where planete = $1 and objet = $2 and quantite >= $3 returning quantite",
+    )
+    .bind(&moi.planete)
+    .bind(&demande.objet)
+    .bind(demande.quantite)
+    .fetch_optional(&mut *transaction)
+    .await?;
+    if pris.is_none() {
+        return Err(regle(actions::Refus::PlusEnStock));
+    }
+    let d = moteur::donnees::donnees();
+    moteur::recyclage::acheter(
+        d,
+        &mut moi.etat,
+        &demande.objet,
+        demande.quantite,
+        moi.instant,
+    )
+    .map_err(regle)?;
+    sqlx::query("delete from recyclage_stock where planete = $1 and quantite < 1")
+        .bind(&moi.planete)
+        .execute(&mut *transaction)
+        .await?;
+    enregistrer(&mut transaction, moi.id, &moi.etat).await?;
+    transaction.commit().await?;
+    Ok(moi.reponse(&etat, &connecte))
+}

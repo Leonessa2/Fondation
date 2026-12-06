@@ -1184,3 +1184,73 @@ async fn le_comptoir_passe_un_objet_d_un_colon_a_l_autre(base: PgPool) {
     let taxe = moteur::donnees::donnees().metropole.regles.taxe_pct;
     assert_eq!(vendeur.corps["etat"]["tx"], 100 + 200 - 200 * taxe / 100);
 }
+
+/// D646 : Helia cède deux ROBX au Centre de recyclage ; Varek en rachète un d'occasion ; le second
+/// reste en stock, pas un troisième.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn le_centre_de_recyclage_revend_ce_qu_on_lui_cede(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    for nom in ["Avant-poste de Helia", "Avant-poste de Varek"] {
+        let (id, texte): (uuid::Uuid, String) =
+            sqlx::query_as("select id, etat::text from bases where nom = $1")
+                .bind(nom)
+                .fetch_one(&base)
+                .await
+                .unwrap();
+        let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+        etat.tutoriel = TUTO_LIBRE;
+        etat.tx = 10_000;
+        etat.commandes.clear();
+        etat.ajouter("robx_1", 2.0);
+        sqlx::query("update bases set etat = $2::jsonb where id = $1")
+            .bind(id)
+            .bind(serde_json::to_string(&etat).unwrap())
+            .execute(&base)
+            .await
+            .unwrap();
+    }
+    let cede = banc
+        .appel(
+            Method::POST,
+            "/api/recyclage/ceder",
+            Some(json!({ "objet": "robx_1", "quantite": 2.0 })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(cede.statut, StatusCode::OK, "{:?}", cede.corps);
+    assert!(cede.corps["etat"]["tx"].as_i64().unwrap() > 10_000);
+    let stock = banc
+        .appel(Method::GET, "/api/recyclage", None, Some(&varek))
+        .await;
+    assert_eq!(stock.corps["stock"][0]["objet"], "robx_1");
+    assert_eq!(stock.corps["stock"][0]["quantite"], 2.0);
+    let achat = banc
+        .appel(
+            Method::POST,
+            "/api/recyclage/acheter",
+            Some(json!({ "objet": "robx_1", "quantite": 1.0 })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(achat.statut, StatusCode::OK, "{:?}", achat.corps);
+    assert!(achat.corps["etat"]["tx"].as_i64().unwrap() < 10_000);
+    let trop = banc
+        .appel(
+            Method::POST,
+            "/api/recyclage/acheter",
+            Some(json!({ "objet": "robx_1", "quantite": 2.0 })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(trop.statut, StatusCode::UNPROCESSABLE_ENTITY);
+}

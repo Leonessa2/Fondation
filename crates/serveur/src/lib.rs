@@ -129,6 +129,9 @@ pub fn application(etat: Etat) -> Router {
         .route("/comptoir/vendre", post(bases::vendre_comptoir))
         .route("/comptoir/acheter", post(bases::acheter_comptoir))
         .route("/comptoir/retirer", post(bases::retirer_comptoir))
+        .route("/recyclage", get(bases::recyclage))
+        .route("/recyclage/ceder", post(bases::ceder_recyclage))
+        .route("/recyclage/acheter", post(bases::acheter_recyclage))
         .fallback(api_inconnue)
         .layer(DefaultBodyLimit::max(16 * 1024))
         .layer(middleware::from_fn_with_state(

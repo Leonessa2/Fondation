@@ -21,6 +21,7 @@
   import AvisRecherche from './AvisRecherche.svelte';
   import TikiBar from './TikiBar.svelte';
   import ComptoirPage from './Comptoir.svelte';
+  import CentreRecyclage from './CentreRecyclage.svelte';
   import Ligues from './Ligues.svelte';
   import Quartiers from './Quartiers.svelte';
   import Rachat from './Rachat.svelte';
@@ -45,7 +46,7 @@
     ENSEIGNES.filter(
       (enseigne) =>
         enseigne.id === 'repair' ||
-        ((enseigne.id === 'chambre' || enseigne.id === 'avis' || enseigne.id === 'tiki_bar' || enseigne.id === 'comptoir') &&
+        (['chambre', 'avis', 'tiki_bar', 'comptoir', 'recyclage'].includes(enseigne.id) &&
           vue.etat.tutoriel >= TUTO.LIBRE) ||
         (enseigne.id === ANNONCES && vue.etat.tutoriel >= TUTO.OUVRIR_ANNONCES && catalogue.missions.villes.includes(ville.id)) ||
         (articles.some((article) => article.compagnie === enseigne.id) &&
@@ -70,8 +71,7 @@
             // Total ouvre quand on vient chercher du carburant, Sellr pour vendre les minerais raffinés (D544).
             (e.id === 'total' && vue.etat.tutoriel >= TUTO.ACHETER_CARBURANT) ||
             (e.id === 'sellr' && vue.etat.tutoriel >= TUTO.LIBRE) ||
-            ((e.id === 'chambre' || e.id === 'avis' || e.id === 'tiki_bar' || e.id === 'comptoir') &&
-              vue.etat.tutoriel >= TUTO.LIBRE),
+            (['chambre', 'avis', 'tiki_bar', 'comptoir', 'recyclage'].includes(e.id) && vue.etat.tutoriel >= TUTO.LIBRE),
         )
       : toutes,
   );
@@ -403,6 +403,8 @@
       <TikiBar {vue} />
     {:else if enseigne.id === 'comptoir'}
       <ComptoirPage {vue} />
+    {:else if enseigne.id === 'recyclage'}
+      <CentreRecyclage {vue} />
     {:else if vitrine === 'vente'}
       <Vitrine {vue} {ville} {enseigne} />
     {:else if vitrine === 'rachat'}

@@ -29,6 +29,7 @@ const EVENEMENTS_TOML: &str = include_str!("../../../donnees/evenements.toml");
 const MARCHE_NOIR_TOML: &str = include_str!("../../../donnees/marche_noir.toml");
 const CAPITALE_TOML: &str = include_str!("../../../donnees/capitale.toml");
 const TIKI_TOML: &str = include_str!("../../../donnees/tiki_bar.toml");
+const RECYCLAGE_TOML: &str = include_str!("../../../donnees/recyclage.toml");
 
 // ---------------------------------------------------------------------------------------
 // Bâtiments
@@ -1133,6 +1134,8 @@ pub struct Donnees {
     pub capitale: crate::capitale::FichierCapitale,
     /// Les cadeaux du Tiki Bar (D642).
     pub tiki: crate::tiki::FichierTiki,
+    /// Le Centre de recyclage (D646).
+    pub recyclage: crate::recyclage::FichierRecyclage,
 }
 
 /// Les ligues (D24, D584, `donnees/ligues.toml`).
@@ -1388,6 +1391,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         marche_noir: toml::from_str(MARCHE_NOIR_TOML)?,
         capitale: toml::from_str(CAPITALE_TOML)?,
         tiki: toml::from_str(TIKI_TOML)?,
+        recyclage: toml::from_str(RECYCLAGE_TOML)?,
     })
 }
 

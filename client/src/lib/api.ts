@@ -20,6 +20,8 @@ import type { Voisins } from '../types/Voisins';
 import type { Comptoir } from '../types/Comptoir';
 import type { DemandeAnnonce } from '../types/DemandeAnnonce';
 import type { DemandeComptoir } from '../types/DemandeComptoir';
+import type { DemandeRecyclage } from '../types/DemandeRecyclage';
+import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
 
 export class ErreurApi extends Error {
@@ -96,4 +98,7 @@ export const api = {
   vendreComptoir: (demande: DemandeAnnonce) => appel<ReponseBase>('POST', '/comptoir/vendre', demande),
   acheterComptoir: (demande: DemandeComptoir) => appel<ReponseBase>('POST', '/comptoir/acheter', demande),
   retirerComptoir: (demande: DemandeComptoir) => appel<ReponseBase>('POST', '/comptoir/retirer', demande),
+  recyclage: () => appel<Recyclage>('GET', '/recyclage'),
+  cederRecyclage: (demande: DemandeRecyclage) => appel<ReponseBase>('POST', '/recyclage/ceder', demande),
+  acheterRecyclage: (demande: DemandeRecyclage) => appel<ReponseBase>('POST', '/recyclage/acheter', demande),
 };

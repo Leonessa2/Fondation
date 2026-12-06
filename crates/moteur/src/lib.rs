@@ -32,6 +32,7 @@ pub mod journal;
 pub mod leplein;
 pub mod marche_noir;
 pub mod marees;
+pub mod recyclage;
 pub mod saisons;
 pub mod stockage;
 pub mod temps;
