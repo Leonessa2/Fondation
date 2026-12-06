@@ -423,6 +423,19 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
             blindage: r.defense.blindage_tourelle,
         });
     }
+    // Les gardes d'Open Security en poste (D647).
+    let garde = &d.securite.garde;
+    for _ in 0..crate::securite::en_poste(etat, instant) {
+        unites.push(UniteCombat {
+            camp: Camp::Defenseur,
+            genre: "garde".into(),
+            vaisseau: None,
+        });
+        profils.push(Profil {
+            puissance: garde.puissance * r.puissance_par_point,
+            blindage: garde.blindage,
+        });
+    }
     unites.push(UniteCombat {
         camp: Camp::Defenseur,
         genre: "bat".into(),
@@ -432,7 +445,7 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
         puissance: 0.0,
         blindage: r.defense.blindage_base,
     });
-    let gardes = ["tour".to_string()];
+    let gardes = ["tour".to_string(), "garde".to_string()];
     let regle = Cible {
         genre: "bat",
         gardes: &gardes,

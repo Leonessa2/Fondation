@@ -28,6 +28,7 @@ function nomUnite(vue: VueBase, combat: Combat, i: number): string {
     return modele ? nomObjet(modele) : t.vehicule;
   }
   if (u.genre === 'tour') return t.tourelles;
+  if (u.genre === 'garde') return t.gardes;
   if (u.genre === 'bat') return t.base;
   if (u.genre === 'ruche') return t.ruche;
   return nomGenre(u.genre, 2).replace(/^./, (c) => c.toUpperCase());

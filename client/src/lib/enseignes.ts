@@ -30,6 +30,8 @@ export const ENSEIGNES: Enseigne[] = [
   { id: 'latter_electronics', sigle: 'LE', fond: '#d4ff2a', encre: '#0b0d05', vif: '#d4ff2a', quartier: 'industrie' },
   // Le Centre de recyclage (D646) : rachat d'occasion et revente. Pas de catalogue : il ouvre en jeu libre.
   { id: 'recyclage', sigle: 'RC', fond: '#13201a', encre: '#b8f5c8', vif: '#5fe08a', quartier: 'industrie' },
+  // Open Security (D647) : contrats de défense temporaire. Cyan sur marine (D72). Pas de catalogue.
+  { id: 'open_security', sigle: 'OS', fond: '#0a1a33', encre: '#5fe6ff', vif: '#5fe6ff', quartier: 'industrie' },
   // Defense Steel (D643) : les lasers du Périmètre. Orange militaire (D72).
   { id: 'defense_steel', sigle: 'DS', fond: '#1c1d16', encre: '#ff8a1f', vif: '#ff8a1f', quartier: 'industrie' },
   { id: 'astrocasse', sigle: 'AC', fond: '#0e2a3d', encre: '#9ef0ff', vif: '#5fd8ff', quartier: 'industrie' },
@@ -59,6 +61,7 @@ export const IMAGES_ENSEIGNES: Record<string, string | undefined> = {
   astrocasse: photoObjet('cargo'),
   comptoir: photoObjet('plaque'),
   recyclage: photoObjet('robx'),
+  open_security: BANNIERES.perimetre,
   defense_steel: photoObjet('tourelle'),
   total: photoObjet('charbon'),
   [ANNONCES]: photoObjet('buggy'),

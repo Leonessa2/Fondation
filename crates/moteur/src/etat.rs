@@ -142,6 +142,9 @@ pub struct EtatBase {
     /// La prochaine vague de l'Essaim contre la base (D607).
     #[serde(default)]
     pub vague: Option<crate::combat::Vague>,
+    /// Les gardes d'Open Security en poste (D647), jusqu'à la fin de leur contrat.
+    #[serde(default)]
+    pub securite: Option<crate::securite::Gardes>,
     /// L'équipage du joueur (D609), par identifiant.
     #[serde(default)]
     pub equipage: BTreeMap<String, crate::equipage::Equipier>,
@@ -592,6 +595,7 @@ impl EtatBase {
             ruches_detruites: BTreeMap::new(),
             combats: Vec::new(),
             vague: None,
+            securite: None,
             equipage: BTreeMap::new(),
             journal: Vec::new(),
             points_interet: Vec::new(),

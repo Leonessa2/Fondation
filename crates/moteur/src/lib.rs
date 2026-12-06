@@ -34,6 +34,7 @@ pub mod marche_noir;
 pub mod marees;
 pub mod recyclage;
 pub mod saisons;
+pub mod securite;
 pub mod stockage;
 pub mod temps;
 pub mod tiki;

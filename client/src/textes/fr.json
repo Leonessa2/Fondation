@@ -419,6 +419,24 @@
       "module": "Module",
       "equipage": "Équipage"
     },
+    "open_security": {
+      "titre": "Contrats de défense temporaire",
+      "en_poste": "{n} gardes au Périmètre",
+      "reste": "encore {temps}",
+      "aucun": "Aucun garde en poste.",
+      "vague": "Prochaine vague de l’Essaim dans {temps}",
+      "gardes": "Gardes",
+      "duree": "Durée",
+      "signer": "Signer · {tx} TX",
+      "prolonger": "Prolonger · {tx} TX",
+      "signe": "Contrat signé : {nom}.",
+      "note": "Les gardes tiennent le Périmètre avec les tourelles quand une vague arrive. Signer pendant un contrat en cours prolonge sa fin et garde le plus grand nombre de gardes.",
+      "contrats": {
+        "patrouille": { "nom": "Patrouille", "texte": "Deux gardes font le tour du Périmètre pendant une journée." },
+        "escouade": { "nom": "Escouade", "texte": "Trois gardes en poste pendant trois jours. Ils apportent leur café." },
+        "garnison": { "nom": "Garnison", "texte": "Cinq gardes pour la semaine. L’Essaim y regardera à deux fois." }
+      }
+    },
     "centre_recyclage": {
       "occasion_titre": "D’occasion",
       "occasion_texte": "Ce que les colons de la planète ont cédé au Centre, revendu à {pct} % du prix neuf. Livré par cargo.",
@@ -531,6 +549,11 @@
         "nom": "AstroCasse",
         "metier": "Coques de vaisseaux, toutes classes. Équipements non fournis.",
         "slogan": "Des coques solides. Le reste, c’est votre affaire."
+      },
+      "open_security": {
+        "nom": "Open Security",
+        "metier": "Contrats de défense temporaire.",
+        "slogan": "Vous dormez. Nous veillons."
       },
       "recyclage": {
         "nom": "Centre de recyclage",
@@ -3581,6 +3604,7 @@
       "camp_essaim": "Essaim",
       "vehicule": "Véhicule",
       "tourelles": "Tourelles",
+      "gardes": "Gardes Open Security",
       "base": "Base",
       "apres": "Après le combat",
       "reparations": "Réparations",

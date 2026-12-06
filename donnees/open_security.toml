@@ -1,0 +1,25 @@
+# Open Security (BIBLE §9.2, D647) : des contrats de défense temporaire. Pendant le contrat, des gardes
+# tiennent le Périmètre avec les tourelles quand une vague de l'Essaim arrive. Signer pendant un contrat
+# en cours prolonge sa fin, et garde le plus grand nombre de gardes des deux. PROVISOIRE (Q-K59).
+[garde]
+# Ce qu'un garde inflige (comme la puissance d'une tourelle) et ce qu'il encaisse.
+puissance = 45.0
+blindage = 0.3
+
+[[contrat]]
+id = "patrouille"
+prix_tx = 300
+duree_h = 24
+gardes = 2
+
+[[contrat]]
+id = "escouade"
+prix_tx = 750
+duree_h = 72
+gardes = 3
+
+[[contrat]]
+id = "garnison"
+prix_tx = 2000
+duree_h = 168
+gardes = 5

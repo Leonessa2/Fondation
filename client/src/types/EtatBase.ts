@@ -11,6 +11,7 @@ import type { EtatRaffinerie } from "./EtatRaffinerie";
 import type { EtatRecette } from "./EtatRecette";
 import type { EtatRecycleur } from "./EtatRecycleur";
 import type { Flotte } from "./Flotte";
+import type { Gardes } from "./Gardes";
 import type { HautFait } from "./HautFait";
 import type { IdBatiment } from "./IdBatiment";
 import type { Ligue } from "./Ligue";
@@ -69,6 +70,10 @@ combats: Array<Combat>,
  * La prochaine vague de l'Essaim contre la base (D607).
  */
 vague: Vague | null, 
+/**
+ * Les gardes d'Open Security en poste (D647), jusqu'à la fin de leur contrat.
+ */
+securite: Gardes | null, 
 /**
  * L'équipage du joueur (D609), par identifiant.
  */

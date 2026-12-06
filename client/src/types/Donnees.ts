@@ -15,6 +15,7 @@ import type { FichierObjets } from "./FichierObjets";
 import type { FichierProduction } from "./FichierProduction";
 import type { FichierRecyclage } from "./FichierRecyclage";
 import type { FichierRoches } from "./FichierRoches";
+import type { FichierSecurite } from "./FichierSecurite";
 import type { FichierTiki } from "./FichierTiki";
 
 /**
@@ -40,4 +41,8 @@ tiki: FichierTiki,
 /**
  * Le Centre de recyclage (D646).
  */
-recyclage: FichierRecyclage, };
+recyclage: FichierRecyclage, 
+/**
+ * Les contrats d'Open Security (D647).
+ */
+securite: FichierSecurite, };

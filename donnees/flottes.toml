@@ -175,11 +175,12 @@ blindage = 0.75
 
 [combat.multiplicateurs]
 tank = { gru = 0.9, cra = 1.2, beh = 1.3, ruche = 2.2 }
-gru = { tank = 0.6, tour = 0.6 }
-cra = { tank = 1.2, tour = 1.2 }
-beh = { tank = 1.3, tour = 1.3, bat = 1.5 }
-# Les tourelles du Périmètre (D607).
+gru = { tank = 0.6, tour = 0.6, garde = 0.6 }
+cra = { tank = 1.2, tour = 1.2, garde = 1.2 }
+beh = { tank = 1.3, tour = 1.3, garde = 1.3, bat = 1.5 }
+# Les tourelles du Périmètre (D607), et les gardes d'Open Security (D647).
 tour = { gru = 1.1, beh = 1.2 }
+garde = { gru = 1.1, beh = 1.2 }
 
 # Un véhicule est une carcasse (avec sa soute) où l'on monte des équipements (D545).
 # domaine = "terre" ou "air" : une flotte ne mélange pas les deux, sauf si les véhicules terrestres

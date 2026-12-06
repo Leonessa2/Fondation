@@ -354,6 +354,10 @@ pub enum Action {
     SouscrireContrat {
         compagnie: String,
     },
+    /// Signer un contrat de défense temporaire avec Open Security (D647).
+    ContratSecurite {
+        contrat: String,
+    },
     /// Choisir le combustible du plein automatique de LePlein, ou l'arrêter (D644).
     PleinAutomatique {
         combustible: Option<String>,
@@ -2596,6 +2600,9 @@ fn appliquer(
         }
         Action::SouscrireContrat { compagnie } if compagnie == crate::leplein::COMPAGNIE => {
             crate::leplein::souscrire(d, etat, maintenant)
+        }
+        Action::ContratSecurite { contrat } => {
+            crate::securite::signer(d, etat, contrat, maintenant)
         }
         Action::PleinAutomatique { combustible } => {
             crate::leplein::choisir(d, etat, combustible.as_deref(), maintenant)
