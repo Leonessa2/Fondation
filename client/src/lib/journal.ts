@@ -89,6 +89,15 @@ export function lire(vue: VueBase, m: Message): Ligne {
         chemin: cheminBatiment('foreuse'),
         libelle: tj.mine,
       });
+    case 'saison': {
+      // La saison change sur Teide (D632).
+      const tp = textes.jeu.planete;
+      const nom = (tp.saisons as Record<string, string>)[q.saison] ?? q.saison;
+      return ligne(tj.saison, 'info', remplir(tp.radio_saison, { saison: nom }), {
+        chemin: cheminVue('planete', { genre: 'base' }),
+        libelle: tj.carte,
+      });
+    }
     case 'point_interet': {
       const interets: Record<string, string> = textes.jeu.planete.interets;
       const texte = remplir(textes.jeu.equipage.radio_interet, {

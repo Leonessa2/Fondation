@@ -9,7 +9,7 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 | Univers, noms, serveurs | D10, D11, D12, D15, D16, D19, D45, D114, D115 |
 | Économie | D3, D13, D21, D28, D63, D64, D300 à D323, D571 (vente en lot), D574 et D579 (panier par enseigne), D582 (cours du jour), D585 (Métropoles de chaque planète) |
 | Histoire, progression, rythme | D16, D34, D39, D47, D49 |
-| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche), D603 (combat contre l'Essaim et replay), D604 (réparation des véhicules), D605 (alerte du Superviseur), D606 (attaquer une ruche depuis la carte), D607 (vagues de l'Essaim contre la base), D608 (rapport détaillé, ruche plus solide), D609 (équipage : Graham et Charly, fatigue, repos), D610 (historique du Canal Radio), D611 (points d'intérêt), D612 (repères de la carte v4 dans le jeu), D613 (nouvelle horde dans le jeu), D614 (couleur de l'Essaim, tailles logiques, ligues à mi-jeu), D615 (dangers de la carte et leurs effets), D616 (retour aux tailles de repères d'avant), D617 (flotte en « F1 », plus petite que la base), D618 (« Base » sur la carte), D619 (pages bâtiment lues de gauche à droite), D620 (circuits sur une ligne sur un écran plus étroit), D621 (barre des bâtiments en symboles seuls sur petit écran), D622 (onglet Niveau lisible sur écran plus étroit), D623 (barre des bâtiments qui reste en haut), D624 (Centrale : Combustible, Puissance, Outils à la maquette), D625 (plan de la Base à la maquette), D626 (pas de vente directe, Chambre de Commerce à la Capitale, Entrepôt en cartes, Quai à sélection, flèches sans texte), D627 (lignes d'équipement : Chantier, Fusionneur, Recycleur ; deux hangars au Spatioport ; bouclier dôme ; cases d'objets d'une seule taille), D628 (plan du Fusionneur gardé par le jeu, la Capitale, fil des quartiers qui reste en haut), D629 (fil des quartiers sur toute la largeur, Capitale au dessin de la Métropole), D630 (vendre la soute d'une flotte arrêtée dans une Métropole) |
+| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche), D603 (combat contre l'Essaim et replay), D604 (réparation des véhicules), D605 (alerte du Superviseur), D606 (attaquer une ruche depuis la carte), D607 (vagues de l'Essaim contre la base), D608 (rapport détaillé, ruche plus solide), D609 (équipage : Graham et Charly, fatigue, repos), D610 (historique du Canal Radio), D611 (points d'intérêt), D612 (repères de la carte v4 dans le jeu), D613 (nouvelle horde dans le jeu), D614 (couleur de l'Essaim, tailles logiques, ligues à mi-jeu), D615 (dangers de la carte et leurs effets), D616 (retour aux tailles de repères d'avant), D617 (flotte en « F1 », plus petite que la base), D618 (« Base » sur la carte), D619 (pages bâtiment lues de gauche à droite), D620 (circuits sur une ligne sur un écran plus étroit), D621 (barre des bâtiments en symboles seuls sur petit écran), D622 (onglet Niveau lisible sur écran plus étroit), D623 (barre des bâtiments qui reste en haut), D624 (Centrale : Combustible, Puissance, Outils à la maquette), D625 (plan de la Base à la maquette), D626 (pas de vente directe, Chambre de Commerce à la Capitale, Entrepôt en cartes, Quai à sélection, flèches sans texte), D627 (lignes d'équipement : Chantier, Fusionneur, Recycleur ; deux hangars au Spatioport ; bouclier dôme ; cases d'objets d'une seule taille), D628 (plan du Fusionneur gardé par le jeu, la Capitale, fil des quartiers qui reste en haut), D629 (fil des quartiers sur toute la largeur, Capitale au dessin de la Métropole), D630 (vendre la soute d'une flotte arrêtée dans une Métropole), D631 (Cartographie de Charly : fatigue par trouvaille, privé 5 min puis public, 1 h), D632 (saisons qui changent chaque semaine) |
 | Base et vue Lieu | D18, D22, D26, D27, D30, D33, D36, D38, D46, D62, D64, D65, D69 |
 | Combat, raids, interception | D14, D25, D31, D32, D35, D37, D40, D43, D52, D60, D61 |
 | Flottes, déplacements, saut | D18, D28, D29, D40, D51 à D59, D67, D117, D123 à D126, D150, D153 |
@@ -2699,6 +2699,9 @@ scène change) :
 - Retouches suivantes (Jonathan : « poursuis ») : le trait de lumière horizontal de l'étoile s'efface quand l'étoile est grande à
   l'écran (il barrait le disque de près) ; reflet du soleil sur les océans plus large et plus doux (ce n'est plus une tache blanche) ;
   de près, nuages de Teide et des mondes océans plus détaillés sur les bords, et plus clairs là où ils sont épais.
+- **Surface des soleils VALIDÉE** le 06/12 (Jonathan : « la surface du soleil est parfaite, il me plaît bien comme ça ») : ne plus y toucher.
+  Le reste de D729 attend encore sa validation. Clic sur une planète : il ouvre la fiche, et c'est SUIVRE qui amène la caméra (Jonathan
+  l'a confirmé : rien à changer).
 - Sources : maquettes/audit-ui/v4/sources/espace_moteur.js et galaxie_moteur.js (régénérés). Captures : v4/captures/espace/v6_*.png, v7_*.png.
 
 **D728 · 06/12/2026 · Espace ↔ Galaxie enchaînées, soleils sans taches, plus de voies entre les portes (À VALIDER)** (demande de Jonathan :
@@ -3133,6 +3136,47 @@ sur la planche K42 de la maquette v4 PC) :
 - Les autres planches « Vue Planète » de la maquette v4 (fiche du repère dans le visiophone, barre des flottes D88, fiche de la flotte
   D83, grille des cases K, échelle, filtres qui servent de légende, cours du jour dans la fiche d'un gisement, visite de Méride) restent
   des propositions ; la planche « épave » aussi (D53, D59, D581).
+
+**D632 · 06/12/2026 · Les saisons de Teide changent chaque semaine** (Jonathan : « les saisons des planètes doivent changer
+toutes les semaines ») :
+- **Rythme** : printemps, été, automne, hiver, une semaine chacune ; la saison change le **lundi à 0 h (temps universel)**.
+  Repère PROVISOIRE (Q-K47) : la semaine du 30 novembre 2026 est l'été, celle du 7 décembre l'automne.
+- **La carte change** : le fond, les tuiles fines K42 et la **grille de passage** sont ceux de la saison (cartes v3 de la
+  conversation Cartes, sans marée). L'eau monte ou gèle, des marais et des fourrés s'ouvrent ou se ferment : un trajet au sol
+  ne prend pas le même chemin d'une semaine à l'autre. Les bases, les Métropoles et la Capitale restent reliées en toute saison
+  (garanti par la conversation Cartes). Au printemps et en automne, l'eau recouvre quelques gisements (9 cas sur Teide) : on ne
+  peut pas s'y arrêter cette semaine-là.
+- **Trajets** : un trajet garde le chemin choisi au départ ; le suivant suit la carte de la nouvelle saison. Une flotte restée
+  sur une case que la saison a noyée repart de la terre la plus proche, sans perte (PROVISOIRE, Q-K47).
+- **Interface** : la barre de la carte affiche la saison et le temps avant la suivante (« Été · automne dans 7:22:36 ») ; le
+  Canal Radio annonce chaque changement (NNN). Les autres planètes, visitées depuis l'Espace, restent en été pour l'instant.
+
+**D631 · 06/12/2026 · La Cartographie de Charly : une trouvaille fatigue, privée 5 minutes, publique ensuite, 1 heure en
+tout** (Jonathan : « elle a un rayon de détection et quand elle se déplace d'un point A à un point B, elle a des chances de faire
+apparaître des choses ; on n'a plus qu'à envoyer une flotte rapide pour récupérer. À chaque fois qu'elle détecte un gisement sa
+fatigue augmente ; les gisements doivent être adaptés selon son niveau de développement ; un gisement qu'elle fait apparaître est
+privé, seul le joueur le voit, au bout de 5 minutes il tombe dans le domaine public, après une heure il disparaît ») ; remplace
+une partie de D609 et D611 :
+- **Comment** : Charly au poste de navigation d'un véhicule (terrestre ou aérien), cartographie allumée. En route, tous les
+  20 km, 35 chances sur 100 de repérer quelque chose à moins de 4,7 km du chemin (son rayon). Rien de changé pour les gisements de
+  la Foreuse qu'elle prospecte au passage (D555).
+- **Fatigue** : elle ne s'use plus en roulant ; **chaque trouvaille lui coûte 20 points de forme** (5 trouvailles au plus en
+  pleine forme). À 0 %, elle ne trouve plus rien ; elle se repose à la base (25 points par heure, D609).
+- **Contenu adapté au niveau** : la quantité grossit avec le niveau du Commandement (× 1 + 0,5 × niveau), et les objets à
+  génération montent d'un cran tous les 5 niveaux (pompe 1 → pompe 2 au niveau 5). Le contenu est fixé quand elle le repère.
+- **Privé, puis public** : pendant **5 minutes**, seul le joueur le voit ; ensuite **tous les colons de la planète** le voient
+  sur leur carte (« Repéré par Charly · Avant-poste de … »), et le premier qui arrête une flotte dessus le récupère (« Récupérer
+  en soute (repéré par …) »). Il disparaît **1 heure** après avoir été repéré. La fiche le dit : « Visible : par toi seul,
+  encore 3:12 » puis « par tous les colons de Teide », et « Expire dans ».
+- **Le bon duo** : Charly repère, une flotte rapide récupère ; au sol, le Buggy avec Graham (+10,7 % de vitesse) va plus vite
+  qu'un véhicule aérien, mais il subit la carte (détours, eau, Essaim).
+- **Serveur** : la carte demande chaque minute les points publics des autres colons ; une récupération verrouille les deux
+  bases ensemble, le premier arrivé l'emporte (« Trop tard : quelqu'un l'a déjà récupéré »).
+- **Rappel (Jonathan)** : la Fonderie, la Façonneuse et le Fusionneur sont des bâtiments de la ligue Worker (déjà le cas dans le
+  jeu). Le Chantier n'est pas la suite de la Façonneuse : il baisse le coût et l'attente des améliorations, mobilise les robots
+  de la mine pour réparer la colonie après une attaque (équipe de maintenance), et installe des équipements de chantier qui
+  fabriquent des plans précis (D572, D627 : déjà le cas dans le jeu).
+- PROVISOIRE (Q-K46) : tous les chiffres.
 
 **D630 · 06/12/2026 · Vendre la soute d'une flotte arrêtée dans une Métropole** (essai de la vente demandé par Jonathan ; suit D626) :
 - Une flotte arrêtée dans une Métropole de Teide peut vendre sa soute à l'acheteur de cette ville (à Port-Sélène : Sellr), sans

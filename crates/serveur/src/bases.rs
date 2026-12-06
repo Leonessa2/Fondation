@@ -118,6 +118,28 @@ pub struct Voisin {
 #[ts(export)]
 pub struct Voisins {
     pub voisins: Vec<Voisin>,
+    /// Les points d'intérêt des autres colons de la planète, devenus publics (D631).
+    pub interets: Vec<InteretPublic>,
+}
+
+/// Un point d'intérêt repéré par un autre colon, que tout le monde voit maintenant (D631).
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct InteretPublic {
+    /// La base qui l'a repéré : on la donne pour le récupérer.
+    pub base: String,
+    /// Le nom de cette base.
+    pub repere_par: String,
+    pub point: moteur::interet::PointInteret,
+}
+
+/// Ce que demande la récupération d'un point d'intérêt d'un autre colon (D631).
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeInteret {
+    pub base: String,
+    pub numero: u32,
+    pub flotte: u32,
 }
 
 fn maintenant() -> i64 {
@@ -432,25 +454,145 @@ pub async fn classement(
 /// `GET /api/voisins` — les autres bases de la planète du joueur, à leur emplacement (D583). Celles
 /// de l'ancien point commun ne sont pas montrées : elles seraient toutes l'une sur l'autre.
 pub async fn voisins(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<Voisins>> {
-    let lignes: Vec<(String, i64, bool)> = sqlx::query_as(
-        "select b.nom, coalesce((b.etat->>'emplacement')::bigint, 0),          coalesce(b.etat->>'ligue' = (select etat->>'ligue' from bases where compte_id = $1), false)          from bases b          where b.compte_id <> $1            and b.planete = coalesce((select planete from bases where compte_id = $1), 'teide')          order by b.cree_le",
+    type Ligne = (Uuid, String, i64, bool, String, i64, i16, i64);
+    let lignes: Vec<Ligne> = sqlx::query_as(
+        "select b.id, b.nom, coalesce((b.etat->>'emplacement')::bigint, 0), \
+         coalesce(b.etat->>'ligue' = (select etat->>'ligue' from bases where compte_id = $1), false), \
+         b.etat::text, b.decalage_s, b.vitesse, b.vitesse_depuis \
+         from bases b \
+         where b.compte_id <> $1 \
+           and b.planete = coalesce((select planete from bases where compte_id = $1), 'teide') \
+         order by b.cree_le",
     )
     .bind(connecte.compte_id)
     .fetch_all(&etat.base)
     .await?;
     let d = moteur::donnees::donnees();
-    let voisins = lignes
-        .into_iter()
-        .filter_map(|(nom, lieu, allie)| {
-            let e = d.emplacement(u32::try_from(lieu).ok()?)?;
-            Some(Voisin {
+    let reel = maintenant_ms();
+    let mut voisins = Vec::new();
+    let mut interets = Vec::new();
+    for (id, nom, lieu, allie, texte, decalage_s, vitesse, vitesse_depuis) in lignes {
+        // Les points devenus publics (D631) : la base est avancée jusqu'à son heure, sans rien
+        // enregistrer, seulement si elle a un point ou un équipier qui cartographie en route.
+        if let Ok(mut base) = serde_json::from_str::<EtatBase>(&texte) {
+            if cartographie_en_cours(&base) {
+                let heure = Horloge {
+                    decalage_s,
+                    vitesse,
+                    vitesse_depuis,
+                }
+                .heure(reel);
+                moteur::temps::avancer_avec(d, &mut base, heure);
+                for p in base
+                    .points_interet
+                    .into_iter()
+                    .filter(|p| p.public(d, heure))
+                {
+                    interets.push(InteretPublic {
+                        base: id.to_string(),
+                        repere_par: nom.clone(),
+                        point: p,
+                    });
+                }
+            }
+        }
+        if let Some(e) = u32::try_from(lieu).ok().and_then(|l| d.emplacement(l)) {
+            voisins.push(Voisin {
                 nom,
                 point: e.point,
                 allie,
+            });
+        }
+    }
+    Ok(Json(Voisins { voisins, interets }))
+}
+
+/// Vrai si une base a des points d'intérêt, ou un équipier qui cartographie en route (D631).
+fn cartographie_en_cours(base: &EtatBase) -> bool {
+    !base.points_interet.is_empty()
+        || base.flottes.iter().any(|f| {
+            f.trajet.as_ref().is_some_and(|t| {
+                t.equipe
+                    .iter()
+                    .any(|e| e.competence == moteur::equipage::Competence::Cartographie)
             })
         })
-        .collect();
-    Ok(Json(Voisins { voisins }))
+}
+
+/// `POST /api/interet/recuperer` — récupérer avec sa flotte un point d'intérêt qu'un autre colon a
+/// repéré et qui est devenu public (D631). Le premier arrivé le prend : les deux bases sont
+/// verrouillées ensemble, dans l'ordre de leur identifiant.
+pub async fn recuperer_interet(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeInteret>,
+) -> Resultat<Json<ReponseBase>> {
+    let cle = format!("action:{}", connecte.compte_id);
+    if !etat.limites.autoriser(&cle, 240, Duration::from_secs(60)) {
+        return Err(ErreurApi::TropDeDemandes);
+    }
+    let autre = Uuid::parse_str(&demande.base).map_err(|_| ErreurApi::Invalide("base"))?;
+    let mut transaction = etat.base.begin().await?;
+    type Ligne = (Uuid, Uuid, String, String, String, i64, i16, i64);
+    let lignes: Vec<Ligne> = sqlx::query_as(
+        "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 or id = $2 order by id for update",
+    )
+    .bind(connecte.compte_id)
+    .bind(autre)
+    .fetch_all(&mut *transaction)
+    .await?;
+    let moi = lignes
+        .iter()
+        .find(|l| l.1 == connecte.compte_id)
+        .ok_or(ErreurApi::Introuvable)?;
+    let proprio = lignes
+        .iter()
+        .find(|l| l.0 == autre && l.1 != connecte.compte_id && l.3 == moi.3)
+        .ok_or(ErreurApi::Regle(actions::Refus::InteretPerdu.code()))?;
+    let d = moteur::donnees::donnees();
+    let reel = maintenant_ms();
+    let horloge = |l: &Ligne| Horloge {
+        decalage_s: l.5,
+        vitesse: l.6,
+        vitesse_depuis: l.7,
+    };
+    let (instant, instant_proprio) = (horloge(moi).heure(reel), horloge(proprio).heure(reel));
+    let mut base_proprio = lire_etat(&proprio.4)?;
+    moteur::temps::avancer_avec(d, &mut base_proprio, instant_proprio);
+    let rang = base_proprio
+        .points_interet
+        .iter()
+        .position(|p| p.numero == demande.numero && p.public(d, instant_proprio))
+        .ok_or(ErreurApi::Regle(actions::Refus::InteretPerdu.code()))?;
+    let point = base_proprio.points_interet.remove(rang);
+    let mut base = lire_etat(&moi.4)?;
+    moteur::temps::avancer_avec(d, &mut base, instant);
+    if base.tutoriel < moteur::etat::TUTO_LIBRE {
+        return Err(ErreurApi::Regle(actions::Refus::DemandeInvalide.code()));
+    }
+    let flotte = usize::try_from(demande.flotte).map_err(|_| ErreurApi::Invalide("flotte"))?;
+    actions::recuperer_dans(d, &mut base, flotte, &point)
+        .map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    for (id, b) in [(moi.0, &base), (proprio.0, &base_proprio)] {
+        sqlx::query(
+            "update bases set etat = $2::jsonb, points = $3, modifie_le = now() where id = $1",
+        )
+        .bind(id)
+        .bind(ecrire_etat(b)?)
+        .bind(moteur::vue::points(b))
+        .execute(&mut *transaction)
+        .await?;
+    }
+    transaction.commit().await?;
+    Ok(Json(ReponseBase {
+        nom: moi.2.clone(),
+        planete: moi.3.clone(),
+        etat: base,
+        maintenant: instant,
+        vitesse: horloge(moi).vitesse(),
+        temps_reglable: temps_reglable(&etat, &connecte),
+    }))
 }
 
 #[cfg(test)]

@@ -59,6 +59,20 @@ impl Trajet {
         };
         fait.min(self.barrage.unwrap_or(f64::INFINITY))
     }
+
+    /// L'heure où la flotte a parcouru `distance` unités de son chemin (D631).
+    pub fn instant_a(&self, distance: f64) -> f64 {
+        let (mut bas, mut haut) = (self.depart as f64, self.arrivee as f64);
+        for _ in 0..48 {
+            let milieu = (bas + haut) / 2.0;
+            if self.parcouru(milieu) < distance {
+                bas = milieu;
+            } else {
+                haut = milieu;
+            }
+        }
+        haut
+    }
 }
 
 /// Un véhicule : une carcasse, sa soute, et les équipements qu'on y a montés (D545). Chaque
@@ -563,7 +577,9 @@ pub fn preparer(
     };
     let mut obstacles = crate::dangers::obstacles(d, &actifs);
     obstacles.extend(etat.horde.map(|h| (h, d.flottes.regles.rayon_horde_u)));
-    let points = trajets::chercher_autour(flotte.position_a(maintenant), but, &obstacles)?;
+    // La carte de la saison du départ (D632).
+    let saison = crate::saisons::saison(maintenant);
+    let points = trajets::chercher_autour(flotte.position_a(maintenant), but, &obstacles, saison)?;
     // L'équipage (D609) : avec un navigateur, toute la flotte roule plus vite tant qu'il tient.
     let r = &d.flottes.equipage;
     let mut equipe = crate::equipage::equipe_au_depart(d, etat, numero, maintenant);
@@ -590,8 +606,13 @@ pub fn preparer(
     let retard: i64 = traverses.iter().map(|t| t.retard_s).sum();
     let arrivee = maintenant + (duree.ceil() as i64).max(1) + retard;
     for e in &mut equipe {
-        let tient = (e.forme / r.fatigue_s(e.competence)).ceil() as i64;
-        e.fin = (maintenant + tient).min(arrivee);
+        // Une compétence qui ne s'use pas en route (la cartographie, D631) tient jusqu'à l'arrivée.
+        let usure = r.fatigue_s(e.competence);
+        e.fin = if usure > 0.0 {
+            (maintenant + (e.forme / usure).ceil() as i64).min(arrivee)
+        } else {
+            arrivee
+        };
     }
     Some(Trajet {
         points,

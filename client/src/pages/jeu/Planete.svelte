@@ -2,7 +2,7 @@
   // La vue Planète (maquette Planete, D78 à D90, D541) : la carte de Teide, ses repères, les trois
   // niveaux de zoom, les coordonnées, les filtres et la légende. Les bords de la carte sont reliés.
   import { untrack } from 'svelte';
-  import { agir, apercuTrajet, heure, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { agir, apercuTrajet, heure, jeu, nomObjet, publics, quantiteCourte } from '../../lib/base.svelte';
   import {
     coordonnees,
     COUCHES,
@@ -35,6 +35,7 @@
   import { api } from '../../lib/api';
   import type { Danger } from '../../types/Danger';
   import type { PointInteret } from '../../types/PointInteret';
+  import type { Saison } from '../../types/Saison';
   import '../../lib/dangers-dessins.css';
   import type { Trajet } from '../../types/Trajet';
   import type { Voisin } from '../../types/Voisin';
@@ -77,8 +78,22 @@
     if (visite || !libreCarte) return;
     void api
       .voisins()
-      .then((r) => (voisins = r.voisins))
+      .then((r) => {
+        voisins = r.voisins;
+        publics.liste = r.interets;
+      })
       .catch(() => (voisins = []));
+  });
+  // Les points devenus publics (D631) changent vite : la carte les redemande chaque minute.
+  $effect(() => {
+    if (visite || !libreCarte) return;
+    const minuteur = setInterval(() => {
+      void api
+        .voisins()
+        .then((r) => (publics.liste = r.interets))
+        .catch(() => {});
+    }, 60_000);
+    return () => clearInterval(minuteur);
   });
   const etape = $derived(vue.etat.tutoriel);
   const guide = $derived(etape < TUTO.LIBRE);
@@ -93,6 +108,8 @@
     texte: string;
     acquis?: boolean;
     interet?: PointInteret;
+    /** Pour le point d'un autre colon (D631) : le nom de sa base. */
+    autre?: string;
     /** Où livrer la marchandise de la mission (vert, D701). */
     livraison?: boolean;
     /** Un danger de la carte (D615). */
@@ -103,11 +120,16 @@
   const texteDanger = (sorte: string): TexteDanger => textesDangers[sorte] ?? { nom: sorte, famille: '', effet: '' };
   const sorteDanger = (sorte: string) => jeu.catalogue!.dangers.sorte.find((s) => s.id === sorte);
   const sortesInteret: Record<string, string> = t.interets;
+  /** Les saisons de Teide (D632), dans l'ordre. */
+  const saisons: Record<Saison, string> = t.saisons;
+  const ORDRE_SAISONS: Saison[] = ['printemps', 'ete', 'automne', 'hiver'];
+  const suivante = (s: Saison): Saison => ORDRE_SAISONS[(ORDRE_SAISONS.indexOf(s) + 1) % 4];
   const nomInteret = (sorte: string) => sortesInteret[sorte] ?? sorte;
-  /** Ce qu'on récupère sur un point d'intérêt (D611) : « Ferraille 60 kg, Plaque 10 ». */
-  function contenuInteret(sorte: string): string {
-    const fiche = jeu.catalogue!.flottes.point_interet.find((s) => s.id === sorte);
-    return Object.entries(fiche?.contenu ?? {})
+  /** Ce qu'on récupère sur un point d'intérêt (D611, D631) : « Ferraille 60 kg, Plaque 10 ». */
+  function contenuInteret(p: PointInteret): string {
+    const fiche = jeu.catalogue!.flottes.point_interet.find((s) => s.id === p.sorte);
+    const contenu = Object.keys(p.contenu ?? {}).length > 0 ? p.contenu : (fiche?.contenu ?? {});
+    return Object.entries(contenu)
       .map(([objet, q]) => `${nomObjet(objet)} ${quantiteCourte(objet, q ?? 0)}`)
       .join(', ');
   }
@@ -199,6 +221,15 @@
         point: p.point,
         texte: details.interet,
         interet: p,
+      })),
+      ...publics.liste.map((p) => ({
+        id: `public-${p.base}-${p.point.numero}`,
+        couche: 'interet' as const,
+        nom: nomInteret(p.point.sorte),
+        point: p.point.point,
+        texte: t.details.interet_public,
+        interet: p.point,
+        autre: p.repere_par,
       })),
       // Sur la carte, ta base s'appelle simplement « Base » (Jonathan, D618).
       { id: 'base', couche: 'base', nom: t.base_nom, point: vue.base, texte: details.base },
@@ -476,9 +507,11 @@
     const th = carte.hauteur * echelle;
     const x0 = largeur / 2 - centre[0] * echelle;
     const y0 = hauteur / 2 - centre[1] * echelle;
-    const adresse = fondDe(planete);
+    // Teide change de visage chaque semaine (D632) ; une planète visitée reste en été.
+    const saison = visite ? 'ete' : vue.saison;
+    const adresse = fondDe(planete, saison);
     const fond = adresse ? image(adresse) : null;
-    const tuiles = tuilesDe(planete);
+    const tuiles = tuilesDe(planete, saison);
     // Les bords sont reliés : la planète se répète autant de fois qu'il faut pour remplir l'écran.
     for (let ix = Math.floor(-x0 / tw); ix < Math.ceil((largeur - x0) / tw); ix++) {
       for (let iy = Math.floor(-y0 / th); iy < Math.ceil((hauteur - y0) / th); iy++) {
@@ -956,6 +989,12 @@
         <Icone trace="M4 5h16l-6 7v6l-4 2v-8z" taille={14} />
         {#if !ui.etroit}{t.filtres}{/if}
       </button>
+      {#if !visite && !guide}
+        <!-- La saison de Teide (D632) : elle change chaque lundi. -->
+        <span class="saison" title={remplir(t.saison_suivante, { saison: saisons[suivante(vue.saison)], temps: rebours(vue.fin_saison - instant) })}>
+          {saisons[vue.saison]}{#if !ui.etroit}<small>{remplir(t.saison_dans, { saison: saisons[suivante(vue.saison)].toLowerCase(), temps: rebours(vue.fin_saison - instant) })}</small>{/if}
+        </span>
+      {/if}
     </div>
 
     {#if filtres}
@@ -1020,11 +1059,19 @@
           {@const p = fiche.interet}
           <div>
             <dt>{t.repere_par}</dt>
-            <dd>{nomObjet(p.equipier)}</dd>
+            <dd>{fiche.autre ? `${nomObjet(p.equipier)} · ${fiche.autre}` : nomObjet(p.equipier)}</dd>
           </div>
           <div>
             <dt>{t.contenu_estime}</dt>
-            <dd>{contenuInteret(p.sorte)}</dd>
+            <dd>{contenuInteret(p)}</dd>
+          </div>
+          <div>
+            <dt>{t.visibilite}</dt>
+            {#if !fiche.autre && instant < p.repere + jeu.catalogue!.flottes.interet.prive_s}
+              <dd>{remplir(t.prive_encore, { temps: rebours(p.repere + jeu.catalogue!.flottes.interet.prive_s - instant) })}</dd>
+            {:else}
+              <dd>{t.public}</dd>
+            {/if}
           </div>
           <div>
             <dt>{t.expire}</dt>
@@ -1460,6 +1507,24 @@
     font: 600 11px var(--titre);
     letter-spacing: 1.5px;
     text-transform: uppercase;
+  }
+  .saison {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 0 10px;
+    border-left: 1px solid rgba(120, 190, 255, 0.2);
+    color: #e8f3ff;
+    font: 600 11px var(--titre);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .saison small {
+    color: #8fb0d3;
+    font: 12px var(--corps);
+    letter-spacing: 0;
+    text-transform: none;
   }
   .ici {
     min-width: 96px;

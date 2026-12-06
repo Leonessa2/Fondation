@@ -486,6 +486,7 @@
       "refroidisseur": "Divise par deux l'usure en surcadence."
     },
     "refus": {
+      "interet_perdu": "Trop tard : quelqu’un l’a déjà récupéré, ou il a disparu.",
       "demande_invalide": "Cette action n'est pas possible.",
       "niveau_max": "Niveau maximal atteint.",
       "niveau_min": "Ce bâtiment est déjà au niveau 0.",
@@ -2755,7 +2756,8 @@
         "metropole": "",
         "capitale": "Une base : celle de l’Imperium sur Teide. Il n’y en a qu’une par planète.",
         "gisement": "Une roche à ciel ouvert. Une flotte arrêtée ici peut la prospecter : le Centre d’exploitation minière pourra ensuite y puiser.",
-        "interet": "Récupérable par n’importe quel équipage, même sans compétence : envoie une flotte, arrête-la dessus, puis Récupérer en soute.",
+        "interet": "Repéré par ta cartographe : toi seul le vois pendant 5 minutes, puis tous les colons de Teide ; il disparaît 1 heure après. N’importe quel équipage le récupère : arrête une flotte dessus, puis Récupérer en soute.",
+        "interet_public": "Repéré par un autre colon, et maintenant visible par tous : le premier qui arrête une flotte dessus le récupère.",
         "superviseur": "Il surveille sa région et repère les vaisseaux qui passent. Personne ne s’installe à côté.",
         "essaim": "Une ruche. La biomasse s’étend tout autour. Ne pas approcher sans flotte armée.",
         "mission": "",
@@ -2805,6 +2807,13 @@
       "danger_degats": "−{pct} % d’état",
       "radio_danger": "{danger} traversé : {effets}.",
       "repere_par": "Repéré par",
+      "saisons": { "printemps": "Printemps", "ete": "Été", "automne": "Automne", "hiver": "Hiver" },
+      "saison_dans": "{saison} dans {temps}",
+      "saison_suivante": "La saison change chaque lundi : {saison} dans {temps}. L’eau monte ou gèle, des chemins s’ouvrent ou se ferment.",
+      "radio_saison": "Nouvelle saison sur Teide : {saison}. L’eau monte ou gèle, des chemins s’ouvrent ou se ferment.",
+      "visibilite": "Visible",
+      "prive_encore": "Par toi seul, encore {temps}",
+      "public": "Par tous les colons de Teide",
       "ligue": "Ligue",
       "ligue_inconnue": "inconnue",
       "pile": "{n} repères au même endroit",
@@ -2867,6 +2876,7 @@
       "vehicule_sur": "Véhicule {n} sur {total}",
       "installer_dans": "Pour installer une pièce, ouvre le véhicule qui la reçoit.",
       "recuperer_interet": "Récupérer en soute",
+      "recuperer_public": "Récupérer en soute (repéré par {nom})",
       "recupere_interet": "{nom} : contenu chargé en soute.",
       "prospecter": "Prospecter le gisement",
       "prospecte": "Gisement prospecté : {roche}. Choisis-le comme entrée d’une ligne du Centre d’exploitation minière."
@@ -3448,11 +3458,12 @@
       "allumer": "Allumer la {competence}",
       "couper": "Couper la {competence}",
       "aide_couper": "Couper ménage sa forme. En route, la flotte repart à sa nouvelle vitesse.",
-      "radio_interet": "Repéré : {nom} en {position}. Récupérable par n’importe quel équipage.",
+      "radio_interet": "Repéré : {nom} en {position}. À toi seul pendant 5 min, puis visible par tous ; il disparaît dans 1 h.",
       "radio_arrivee": "Graham (pilote) et Charly (cartographe) rejoignent la colonie. Ils attendent à l’Entrepôt : placez-les au poste de navigation d’un véhicule.",
       "radio_gisement": "Gisement repéré : {roche}. La mine peut maintenant y puiser."
     },
     "journal": {
+      "saison": "NNN",
       "carte": "Carte",
       "rapport": "Rapport",
       "entrepot": "Entrepôt",

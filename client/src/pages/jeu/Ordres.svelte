@@ -1,7 +1,7 @@
 <script lang="ts">
   // Ce qu'une flotte arrêtée peut faire là où elle est : charger, livrer, décharger (D544), prospecter
   // un gisement (D555). Les mêmes boutons sur la carte et sur la page de la flotte.
-  import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { agir, jeu, nomObjet, publics, recupererPublic } from '../../lib/base.svelte';
   import { estA } from '../../lib/flottes';
   import { remplir } from '../../lib/format';
   import { pret, TUTO } from '../../lib/visio.svelte';
@@ -17,7 +17,8 @@
   const missions = jeu.catalogue!.missions.mission;
   const etape = $derived(vue.etat.tutoriel);
 
-  type Ordre = { action: Action; libelle: string; succes?: string; etape: number };
+  /** `faire` : un ordre qui ne passe pas par une action de la base (un point d'un autre colon, D631). */
+  type Ordre = { action?: Action; faire?: () => Promise<boolean>; libelle: string; succes?: string; etape: number };
   const ordres = $derived.by((): Ordre[] => {
     const flotte = vue.etat.flottes[numero];
     if (!flotte) return [];
@@ -67,6 +68,16 @@
         etape: TUTO.LIBRE,
       });
     }
+    // Le point d'un autre colon, devenu public (D631) : le premier arrivé le prend.
+    for (const p of publics.liste.filter((p) => estA(flotte, p.point.point))) {
+      const nom = interets[p.point.sorte] ?? p.point.sorte;
+      liste.push({
+        faire: () =>
+          recupererPublic({ base: p.base, numero: p.point.numero, flotte: numero }, remplir(t.recupere_interet, { nom })),
+        libelle: remplir(t.recuperer_public, { nom: p.repere_par }),
+        etape: TUTO.LIBRE,
+      });
+    }
     // Pendant la prise en main, un ordre n'est proposé qu'au moment où l'IA le demande.
     return etape >= TUTO.LIBRE ? liste : liste.filter((o) => o.etape === etape);
   });
@@ -77,7 +88,7 @@
     class="btn plein bloc"
     class:clignote={ordre.etape === etape && pret()}
     disabled={jeu.occupe}
-    onclick={() => void agir(ordre.action, ordre.succes)}
+    onclick={() => void (ordre.faire ? ordre.faire() : ordre.action && agir(ordre.action, ordre.succes))}
   >
     {ordre.libelle}
   </button>

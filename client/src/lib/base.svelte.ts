@@ -9,7 +9,9 @@ import type { Action } from '../types/Action';
 import type { Bilan } from '../types/Bilan';
 import type { Donnees } from '../types/Donnees';
 import type { EtatBase } from '../types/EtatBase';
+import type { DemandeInteret } from '../types/DemandeInteret';
 import type { FicheObjet } from '../types/FicheObjet';
+import type { InteretPublic } from '../types/InteretPublic';
 import type { PrixMarche } from '../types/PrixMarche';
 import type { ReponseBase } from '../types/ReponseBase';
 import type { Trajet } from '../types/Trajet';
@@ -200,6 +202,31 @@ export async function agir(action: Action, succes?: string): Promise<boolean> {
   } catch (erreur) {
     const refus: Record<string, string> = textes.jeu.refus;
     const code = erreur instanceof ErreurApi ? erreur.code : '';
+    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    return false;
+  } finally {
+    jeu.occupe = false;
+  }
+}
+
+/** Les points d'intérêt des autres colons de la planète, devenus publics (D631) : la carte les demande. */
+export const publics = $state<{ liste: InteretPublic[] }>({ liste: [] });
+
+/** Récupère avec une flotte le point d'intérêt public d'un autre colon (D631). Le premier arrivé le prend. */
+export async function recupererPublic(demande: DemandeInteret, succes: string): Promise<boolean> {
+  if (jeu.occupe) return false;
+  jeu.occupe = true;
+  try {
+    recevoir(await api.recupererInteret(demande));
+    publics.liste = publics.liste.filter((p) => p.base !== demande.base || p.point.numero !== demande.numero);
+    annoncer({ genre: 'succes', texte: succes });
+    return true;
+  } catch (erreur) {
+    const refus: Record<string, string> = textes.jeu.refus;
+    const code = erreur instanceof ErreurApi ? erreur.code : '';
+    if (code === 'interet_perdu') {
+      publics.liste = publics.liste.filter((p) => p.base !== demande.base || p.point.numero !== demande.numero);
+    }
     annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
     return false;
   } finally {

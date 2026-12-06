@@ -32,6 +32,8 @@ pub enum Evenement {
     Interception { flotte: usize, ville: String },
     /// L'équipage a rejoint la colonie (D609).
     Equipage,
+    /// La saison a changé sur la planète (D632).
+    Saison { saison: crate::saisons::Saison },
     /// Un gisement repéré en route par la cartographie (D609).
     Gisement { roche: String, equipier: String },
     /// Un point d'intérêt repéré en route (D611).

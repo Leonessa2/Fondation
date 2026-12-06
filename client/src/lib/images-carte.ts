@@ -1,7 +1,9 @@
-// Le terrain de Teide (cartes v3, été sans marée) : la planète entière, puis 4 × 8 tuiles fines pour
-// le zoom K42. Les images ne se chargent que si la vue Planète les demande.
+// Le terrain de Teide (cartes v3, sans marée) : la planète entière, puis 4 × 8 tuiles fines pour
+// le zoom K42, pour chacune des quatre saisons (D632 ; l'été dans teide.webp et k42/, les autres dans
+// teide_<saison>.webp et k42/teide_<saison>/). Les images ne se chargent que si la vue Planète les demande.
 
 import fond from '../images/carte/teide.webp';
+import type { Saison } from '../types/Saison';
 import maree from '../images/carte/teide_maree.webp';
 
 export const FOND_TEIDE: string = fond;
@@ -28,15 +30,17 @@ const tuilesAutres = import.meta.glob<string>('../images/carte/k42/*/*.webp', {
   import: 'default',
 });
 
-/** Le fond d'une planète (Teide comprise). */
-export function fondDe(planete: string): string | undefined {
-  return planete === 'teide' ? fond : fonds[`../images/carte/${planete}.webp`];
+/** Le fond d'une planète (Teide comprise), à cette saison (D632 : Teide seulement, les autres restent en été). */
+export function fondDe(planete: string, saison: Saison = 'ete'): string | undefined {
+  if (planete !== 'teide') return fonds[`../images/carte/${planete}.webp`];
+  return saison === 'ete' ? fond : (fonds[`../images/carte/teide_${saison}.webp`] ?? fond);
 }
 
-/** Les tuiles K42 d'une planète, [ligne][colonne] (Teide comprise). */
-export function tuilesDe(planete: string): string[][] {
-  if (planete === 'teide') return TUILES_TEIDE;
+/** Les tuiles K42 d'une planète, [ligne][colonne] (Teide comprise), à cette saison (D632). */
+export function tuilesDe(planete: string, saison: Saison = 'ete'): string[][] {
+  if (planete === 'teide' && saison === 'ete') return TUILES_TEIDE;
+  const dossier = planete === 'teide' ? `teide_${saison}` : planete;
   return [0, 1, 2, 3].map((r) =>
-    [0, 1, 2, 3, 4, 5, 6, 7].map((c) => tuilesAutres[`../images/carte/k42/${planete}/${r}_${c}.webp`]),
+    [0, 1, 2, 3, 4, 5, 6, 7].map((c) => tuilesAutres[`../images/carte/k42/${dossier}/${r}_${c}.webp`]),
   );
 }

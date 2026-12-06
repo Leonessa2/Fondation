@@ -1,6 +1,7 @@
 // Convertit la grille de déplacement d'une carte officielle (cartes-jeu/<planète>/grille_*.png,
 // image en gris, une case = 10 unités) en données compactes pour le moteur :
-//   node outils/grille-carte.mjs ../cartes-jeu/teide/grille_ete_0.png donnees/grille_teide.bin
+//   node outils/grille-carte.mjs ../cartes-jeu/teide/grille_<saison>_0.png donnees/grille_teide_<saison>.bin
+// (une grille par saison, D632 : printemps, ete, automne, hiver)
 // Chaque octet = une suite de cases identiques, de gauche à droite puis de haut en bas :
 // les 2 bits de gauche disent quoi (0 = infranchissable, 1 = normal, 2 = lent), les 6 autres combien.
 import { readFileSync, writeFileSync } from 'node:fs';

@@ -4,6 +4,7 @@ import type { CoursObjet } from "./CoursObjet";
 import type { Danger } from "./Danger";
 import type { EtatBase } from "./EtatBase";
 import type { Places } from "./Places";
+import type { Saison } from "./Saison";
 import type { VueBatiment } from "./VueBatiment";
 import type { VueCentrale } from "./VueCentrale";
 
@@ -23,4 +24,8 @@ base: [number, number],
 /**
  * Les dangers de la carte à cet instant (D615) ; aucun pendant la prise en main.
  */
-dangers: Array<Danger>, };
+dangers: Array<Danger>, 
+/**
+ * La saison de la planète (D632), et l'instant où commence la suivante.
+ */
+saison: Saison, fin_saison: number, };

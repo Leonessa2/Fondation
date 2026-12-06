@@ -13,9 +13,25 @@ pas_u: number, chance_pct: number,
  */
 ecart_u: number, 
 /**
- * Combien de temps il reste là, compté de la fin du trajet où on le repère.
+ * Combien de temps il reste là, compté du moment où on le repère (D631).
  */
 duree_s: number, 
+/**
+ * Pendant ce temps, seul le colon qui l'a repéré le voit ; ensuite, tous ceux de la planète (D631).
+ */
+prive_s: number, 
+/**
+ * Points de forme que l'équipier perd à chaque trouvaille (D631).
+ */
+fatigue_pct: number, 
+/**
+ * Le contenu grossit avec le niveau du Commandement : × (1 + par_niveau × niveau) (D631).
+ */
+par_niveau: number, 
+/**
+ * Tous les `generation_tous` niveaux du Commandement, les objets à génération montent d'un cran.
+ */
+generation_tous: number, 
 /**
  * Au-delà, on n'en repère plus.
  */

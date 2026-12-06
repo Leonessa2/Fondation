@@ -80,6 +80,9 @@ pub struct Effort {
     /// Le chemin déjà cartographié, en unités (D611).
     #[serde(default)]
     pub fait_u: f64,
+    /// Ce qu'il a trouvé pendant ce trajet : chaque trouvaille use sa forme (D631).
+    #[serde(default)]
+    pub trouvailles: u32,
 }
 
 /// Où se trouve un équipier : dans une flotte (au poste d'un véhicule, ou en soute), sinon à la base.
@@ -144,7 +147,8 @@ pub fn forme_a(d: &Donnees, etat: &EtatBase, id: &str, t: i64) -> f64 {
     match situation(d, etat, id) {
         Situation::Route(effort, depart) => {
             let duree = (t.min(effort.fin) - depart).max(0) as f64;
-            (effort.forme - r.fatigue_s(effort.competence) * duree).max(0.0)
+            let trouvailles = d.flottes.interet.fatigue_pct * f64::from(effort.trouvailles);
+            (effort.forme - r.fatigue_s(effort.competence) * duree - trouvailles).max(0.0)
         }
         Situation::Repos => {
             (e.forme + r.repos_pct_h / 3600.0 * (t - e.le).max(0) as f64).min(100.0)
@@ -158,23 +162,27 @@ pub fn regler(d: &Donnees, etat: &mut EtatBase, id: &str, t: i64) {
     if !etat.equipage.contains_key(id) {
         return;
     }
-    let forme = forme_a(d, etat, id, t);
     if let Situation::Route(effort, _) = situation(d, etat, id) {
         if effort.competence == Competence::Cartographie {
             let rang = flotte_de(etat, id).map(|(r, _)| r);
             let trajet = rang.and_then(|r| etat.flottes[r].trajet.clone());
+            let dispo = forme_a(d, etat, id, t);
             if let (Some(rang), Some(trajet)) = (rang, trajet) {
                 let jusqu_a = trajet.parcouru(t.min(effort.fin) as f64);
-                cartographier(d, etat, &trajet, jusqu_a, id, t);
+                // Épuisée, Charly ne prospecte plus (D631).
+                if dispo > 0.0 {
+                    cartographier(d, etat, &trajet, jusqu_a, id, t);
+                }
                 // Les points d'intérêt (D611) : seulement sur le chemin pas encore cartographié.
                 if jusqu_a > effort.fait_u {
-                    crate::interet::reperer(
+                    let n = crate::interet::reperer(
                         d,
                         etat,
                         &trajet,
                         (effort.fait_u, jusqu_a),
                         rang,
                         id,
+                        dispo,
                         t,
                     );
                     let suivi = etat.flottes[rang].trajet.as_mut();
@@ -182,11 +190,13 @@ pub fn regler(d: &Donnees, etat: &mut EtatBase, id: &str, t: i64) {
                         suivi.and_then(|t| t.equipe.iter_mut().find(|e| e.equipier == id))
                     {
                         e.fait_u = jusqu_a;
+                        e.trouvailles += n;
                     }
                 }
             }
         }
     }
+    let forme = forme_a(d, etat, id, t);
     if let Some(e) = etat.equipage.get_mut(id) {
         if t >= e.le {
             e.forme = forme;
@@ -268,6 +278,7 @@ pub fn equipe_au_depart(d: &Donnees, etat: &EtatBase, flotte: usize, t: i64) -> 
                 forme,
                 fin: t,
                 fait_u: 0.0,
+                trouvailles: 0,
             })
         })
         .collect()

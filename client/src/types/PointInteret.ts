@@ -7,4 +7,13 @@ export type PointInteret = { numero: number, sorte: string, point: [number, numb
 /**
  * L'équipier qui l'a repéré.
  */
-equipier: string, expire: number, };
+equipier: string, expire: number, 
+/**
+ * L'heure où il a été repéré (D631) ; il devient public `prive_s` plus tard.
+ */
+repere: number, 
+/**
+ * Ce qu'on y récupère, adapté au niveau de la base de celui qui l'a repéré (D631). Vide : le
+ * contenu de sa sorte (points repérés avant D631).
+ */
+contenu: { [key in string]: number }, };

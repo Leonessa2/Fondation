@@ -111,6 +111,10 @@ pub struct VueBase {
     pub base: crate::donnees::Point,
     /// Les dangers de la carte à cet instant (D615) ; aucun pendant la prise en main.
     pub dangers: Vec<crate::dangers::Danger>,
+    /// La saison de la planète (D632), et l'instant où commence la suivante.
+    pub saison: crate::saisons::Saison,
+    #[ts(type = "number")]
+    pub fin_saison: i64,
 }
 
 /// Points du classement : un point par tranche de 10 TX investis dans les niveaux des bâtiments
@@ -239,6 +243,8 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         cours,
         base,
         dangers,
+        saison: crate::saisons::saison(maintenant),
+        fin_saison: crate::saisons::fin_saison(maintenant),
     }
 }
 

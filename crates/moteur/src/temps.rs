@@ -26,6 +26,16 @@ pub fn avancer(etat: &mut EtatBase, maintenant: i64) {
 
 pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     etat.mettre_a_jour();
+    // La saison change le lundi (D632) : le Canal Radio annonce celle qui commence.
+    let depuis = etat.calcule_le;
+    let saison = crate::saisons::saison(maintenant);
+    if maintenant > depuis
+        && etat.tutoriel >= crate::etat::TUTO_LIBRE
+        && crate::saisons::saison(depuis) != saison
+    {
+        let debut = crate::saisons::fin_saison(maintenant) - crate::saisons::SEMAINE_S;
+        crate::journal::noter(etat, debut, crate::journal::Evenement::Saison { saison });
+    }
     if maintenant > etat.calcule_le {
         crate::combat::prevoir_vague(d, etat, etat.calcule_le);
         // L'équipage arrive à la fin de la prise en main (D609).

@@ -73,7 +73,8 @@ phase = 0.35
 [equipage]
 vitesse_pct = 10.7
 fatigue_navigation_pct_h = 10.0
-fatigue_cartographie_pct_h = 12.0
+# La cartographie ne s'use plus en roulant : chaque trouvaille coûte de la forme (D631, [interet]).
+fatigue_cartographie_pct_h = 0.0
 repos_pct_h = 25.0
 rayon_cartographie_u = 90.0
 arrivee = ["graham", "charly"]
@@ -94,7 +95,14 @@ competence = "cartographie"
 pas_u = 300.0
 chance_pct = 35.0
 ecart_u = 70.0
-duree_s = 259200
+# D631 : un point reste 1 h après avoir été repéré ; privé les 5 premières minutes, puis visible
+# par tous les colons de la planète. Chaque trouvaille coûte 20 points de forme à l'équipier. Le
+# contenu suit le niveau du Commandement : × (1 + 0,5 × niveau), génération + 1 tous les 5 niveaux.
+duree_s = 3600
+prive_s = 300
+fatigue_pct = 20.0
+par_niveau = 0.5
+generation_tous = 5
 max = 8
 
 [[point_interet]]

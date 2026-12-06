@@ -667,3 +667,122 @@ async fn la_base_du_joueur(base: PgPool) {
     assert_eq!(varek_ligne["moi"], true);
     assert_eq!(varek_ligne["points"], 0);
 }
+
+/// D631 : un point d'intérêt repéré par un colon devient public au bout de 5 minutes ; un autre
+/// colon le voit sur sa carte et le récupère avec sa flotte. Le premier arrivé l'emporte.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_point_d_interet_public_se_recupere(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+    use moteur::flottes::{Flotte, Vaisseau};
+    use moteur::interet::PointInteret;
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    let d = moteur::donnees::donnees();
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let lire = |nom: &'static str| {
+        let base = base.clone();
+        async move {
+            let (id, texte): (uuid::Uuid, String) =
+                sqlx::query_as("select id, etat::text from bases where nom = $1")
+                    .bind(nom)
+                    .fetch_one(&base)
+                    .await
+                    .unwrap();
+            (id, serde_json::from_str::<EtatBase>(&texte).unwrap())
+        }
+    };
+    let ecrire = |id: uuid::Uuid, etat: EtatBase| {
+        let base = base.clone();
+        async move {
+            sqlx::query("update bases set etat = $2::jsonb where id = $1")
+                .bind(id)
+                .bind(serde_json::to_string(&etat).unwrap())
+                .execute(&base)
+                .await
+                .unwrap();
+        }
+    };
+    // Varek a repéré une épave il y a 10 minutes (publique), et une autre à l'instant (privée).
+    let ici = [2000.0, 1500.0];
+    let (id_varek, mut etat_varek) = lire("Avant-poste de Varek").await;
+    etat_varek.tutoriel = TUTO_LIBRE;
+    for (numero, repere) in [(1, maintenant - 600), (2, maintenant)] {
+        etat_varek.points_interet.push(PointInteret {
+            numero,
+            sorte: "epave".into(),
+            point: ici,
+            equipier: "charly".into(),
+            expire: repere + d.flottes.interet.duree_s,
+            repere,
+            contenu: [("ferraille".to_string(), 90.0)].into(),
+        });
+    }
+    ecrire(id_varek, etat_varek).await;
+    // Helia a un Buggy arrêté dessus.
+    let (id_helia, mut etat_helia) = lire("Avant-poste de Helia").await;
+    etat_helia.tutoriel = TUTO_LIBRE;
+    let mut flotte = Flotte::vide(ici);
+    flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+    etat_helia.flottes = vec![flotte];
+    ecrire(id_helia, etat_helia).await;
+
+    // Helia ne voit que l'épave publique.
+    let voisins = banc
+        .appel(Method::GET, "/api/voisins", None, Some(&helia))
+        .await;
+    assert_eq!(voisins.statut, StatusCode::OK);
+    let publics = voisins.corps["interets"].as_array().unwrap().clone();
+    assert_eq!(publics.len(), 1, "{publics:?}");
+    assert_eq!(publics[0]["point"]["numero"], 1);
+    assert_eq!(publics[0]["repere_par"], "Avant-poste de Varek");
+    let demande =
+        |numero: u32| json!({ "base": id_varek.to_string(), "numero": numero, "flotte": 0 });
+    // La privée ne se prend pas.
+    let privee = banc
+        .appel(
+            Method::POST,
+            "/api/interet/recuperer",
+            Some(demande(2)),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(privee.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(privee.corps["erreur"], "interet_perdu");
+    // La publique, si : son contenu passe dans la soute de Helia, le point quitte la base de Varek.
+    let prise = banc
+        .appel(
+            Method::POST,
+            "/api/interet/recuperer",
+            Some(demande(1)),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(prise.statut, StatusCode::OK, "{:?}", prise.corps);
+    assert_eq!(
+        prise.corps["etat"]["flottes"][0]["soute"]["ferraille"],
+        90.0
+    );
+    let (_, apres) = lire("Avant-poste de Varek").await;
+    assert!(apres.points_interet.iter().all(|p| p.numero != 1));
+    // Une seconde fois : trop tard.
+    let encore = banc
+        .appel(
+            Method::POST,
+            "/api/interet/recuperer",
+            Some(demande(1)),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(encore.corps["erreur"], "interet_perdu");
+}

@@ -26,6 +26,7 @@ pub mod etat;
 pub mod flottes;
 pub mod interet;
 pub mod journal;
+pub mod saisons;
 pub mod stockage;
 pub mod temps;
 pub mod trajets;

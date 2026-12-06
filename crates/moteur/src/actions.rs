@@ -470,6 +470,8 @@ pub enum Refus {
     HorsDePortee,
     /// D598 : pas assez de carburant dans la soute pour ce saut.
     CarburantInsuffisant,
+    /// D631 : ce point d'intérêt a déjà été récupéré, ou il a disparu.
+    InteretPerdu,
 }
 
 impl Refus {
@@ -735,6 +737,27 @@ fn vaisseaux_actifs(etat: &EtatBase) -> usize {
 }
 
 /// Une flotte formée et à l'arrêt.
+/// Charge dans la soute d'une flotte arrêtée dessus le contenu d'un point d'intérêt : le sien, ou
+/// celui qu'un autre colon a repéré et qui est devenu public (D611, D631).
+pub fn recuperer_dans(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    flotte: usize,
+    point: &crate::interet::PointInteret,
+) -> Result<(), Refus> {
+    let choisie = flotte_arretee(etat, flotte)?;
+    if trajets::distance(choisie.position, point.point) > d.flottes.regles.portee_u {
+        return Err(Refus::PasSurPlace);
+    }
+    for (objet, quantite) in point.contenu(d) {
+        *choisie.soute.entry(objet).or_insert(0.0) += quantite;
+    }
+    if choisie.soute_kg(d) > choisie.soute_max_kg(d) + EPSILON {
+        return Err(Refus::SoutePleine);
+    }
+    Ok(())
+}
+
 fn flotte_arretee(etat: &mut EtatBase, flotte: usize) -> Result<&mut Flotte, Refus> {
     let flotte = etat
         .flottes
@@ -2105,23 +2128,7 @@ fn appliquer(
                 .position(|p| p.numero == *numero)
                 .ok_or(Refus::DemandeInvalide)?;
             let point = etat.points_interet.remove(rang);
-            let sorte = d
-                .flottes
-                .sortes_interet
-                .iter()
-                .find(|s| s.id == point.sorte)
-                .ok_or(Refus::DemandeInvalide)?;
-            let choisie = flotte_arretee(etat, *flotte)?;
-            if trajets::distance(choisie.position, point.point) > d.flottes.regles.portee_u {
-                return Err(Refus::PasSurPlace);
-            }
-            for (objet, quantite) in &sorte.contenu {
-                *choisie.soute.entry(objet.clone()).or_insert(0.0) += quantite;
-            }
-            if choisie.soute_kg(d) > choisie.soute_max_kg(d) + EPSILON {
-                return Err(Refus::SoutePleine);
-            }
-            Ok(())
+            recuperer_dans(d, etat, *flotte, &point)
         }
 
         Action::PoserTourelle { generation } => {

@@ -9,4 +9,8 @@ export type Effort = { equipier: string, competence: Competence, forme: number, 
 /**
  * Le chemin déjà cartographié, en unités (D611).
  */
-fait_u: number, };
+fait_u: number, 
+/**
+ * Ce qu'il a trouvé pendant ce trajet : chaque trouvaille use sa forme (D631).
+ */
+trouvailles: number, };

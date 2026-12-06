@@ -121,6 +121,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/base/vitesse", post(bases::vitesse))
         .route("/classement", get(bases::classement))
         .route("/voisins", get(bases::voisins))
+        .route("/interet/recuperer", post(bases::recuperer_interet))
         .fallback(api_inconnue)
         .layer(DefaultBodyLimit::max(16 * 1024))
         .layer(middleware::from_fn_with_state(

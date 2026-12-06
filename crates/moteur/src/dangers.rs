@@ -145,7 +145,7 @@ pub fn actifs(d: &Donnees, t: i64) -> Vec<Danger> {
             let (largeur, hauteur) = trajets::taille();
             let point = (0..6)
                 .map(|essai| [tire(3 + 2 * essai) * largeur, tire(4 + 2 * essai) * hauteur])
-                .find(|&p| trajets::praticable(p));
+                .find(|&p| trajets::praticable(p, crate::saisons::saison(debut)));
             if let Some(point) = point {
                 liste.push(Danger {
                     id: format!("{periode}-{place}"),
@@ -234,7 +234,10 @@ mod tests {
             assert!(!la.is_empty(), "aucun danger à {h} h");
             for g in &la {
                 assert!(g.debut <= t + h * 3600 && t + h * 3600 < g.fin);
-                assert!(trajets::praticable(g.point));
+                assert!(trajets::praticable(
+                    g.point,
+                    crate::saisons::saison(g.debut)
+                ));
                 vus.insert(g.id.clone());
             }
         }
@@ -299,7 +302,8 @@ mod tests {
             .map(|g| g.point)
             .max_by(|a, b| trajets::distance(depart, *a).total_cmp(&trajets::distance(depart, *b)))
             .unwrap();
-        let chemin = trajets::chercher(depart, arrivee, &[], 0.0).unwrap();
+        let chemin =
+            trajets::chercher(depart, arrivee, &[], 0.0, crate::saisons::Saison::Ete).unwrap();
         let milieu = trajets::point_a(&chemin, trajets::longueur(&chemin) / 2.0);
         let sur = |sorte: &str| Danger {
             id: "0-0".into(),
@@ -316,7 +320,8 @@ mod tests {
         // L'aurore ne fait rien ; un incendie se contourne.
         assert!(traverser(d, &[sur("aurore")], &chemin, 1.0, false).is_empty());
         let feu = obstacles(d, &[sur("incendie")]);
-        let detour = trajets::chercher_autour(depart, arrivee, &feu).unwrap();
+        let detour =
+            trajets::chercher_autour(depart, arrivee, &feu, crate::saisons::Saison::Ete).unwrap();
         let rayon = d.dangers.sorte("incendie").unwrap().rayon_u;
         for pas in 0..=200 {
             let p = trajets::point_a(&detour, trajets::longueur(&detour) * f64::from(pas) / 200.0);

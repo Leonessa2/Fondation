@@ -1,6 +1,8 @@
-//! Les points d'intérêt (D611) : épaves, conteneurs perdus, cristaux, repérés en route par la
+//! Les points d'intérêt (D611, D631) : épaves, conteneurs perdus, cristaux, repérés en route par la
 //! cartographie de Charly. N'importe quelle flotte arrêtée dessus peut les récupérer : leur contenu
-//! va dans sa soute. Ils disparaissent au bout de quelques jours.
+//! va dans sa soute. Chaque trouvaille fatigue l'équipier ; son contenu suit le niveau de la base.
+//! Seul celui qui l'a repéré le voit pendant 5 minutes, puis tous les colons de la planète ; il
+//! disparaît une heure après avoir été repéré.
 
 use std::collections::BTreeMap;
 
@@ -22,9 +24,18 @@ pub struct ReglesInteret {
     pub chance_pct: f64,
     /// À cette distance du chemin, au plus.
     pub ecart_u: f64,
-    /// Combien de temps il reste là, compté de la fin du trajet où on le repère.
+    /// Combien de temps il reste là, compté du moment où on le repère (D631).
     #[ts(type = "number")]
     pub duree_s: i64,
+    /// Pendant ce temps, seul le colon qui l'a repéré le voit ; ensuite, tous ceux de la planète (D631).
+    #[ts(type = "number")]
+    pub prive_s: i64,
+    /// Points de forme que l'équipier perd à chaque trouvaille (D631).
+    pub fatigue_pct: f64,
+    /// Le contenu grossit avec le niveau du Commandement : × (1 + par_niveau × niveau) (D631).
+    pub par_niveau: f64,
+    /// Tous les `generation_tous` niveaux du Commandement, les objets à génération montent d'un cran.
+    pub generation_tous: u32,
     /// Au-delà, on n'en repère plus.
     pub max: usize,
 }
@@ -49,10 +60,72 @@ pub struct PointInteret {
     pub equipier: String,
     #[ts(type = "number")]
     pub expire: i64,
+    /// L'heure où il a été repéré (D631) ; il devient public `prive_s` plus tard.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub repere: i64,
+    /// Ce qu'on y récupère, adapté au niveau de la base de celui qui l'a repéré (D631). Vide : le
+    /// contenu de sa sorte (points repérés avant D631).
+    #[serde(default)]
+    pub contenu: BTreeMap<String, f64>,
+}
+
+impl PointInteret {
+    /// Vrai si tous les colons de la planète le voient (D631).
+    pub fn public(&self, d: &Donnees, maintenant: i64) -> bool {
+        self.repere + d.flottes.interet.prive_s <= maintenant && maintenant < self.expire
+    }
+
+    /// Ce qu'on y récupère.
+    pub fn contenu(&self, d: &Donnees) -> BTreeMap<String, f64> {
+        if !self.contenu.is_empty() {
+            return self.contenu.clone();
+        }
+        d.flottes
+            .sortes_interet
+            .iter()
+            .find(|s| s.id == self.sorte)
+            .map(|s| s.contenu.clone())
+            .unwrap_or_default()
+    }
+}
+
+/// Le contenu d'une sorte de point d'intérêt pour une base dont le Commandement est à ce niveau
+/// (D631) : plus de quantité, et des objets de génération plus haute. PROVISOIRE (Q-K46).
+pub fn contenu_adapte(d: &Donnees, sorte: &SorteInteret, niveau: u32) -> BTreeMap<String, f64> {
+    let r = &d.flottes.interet;
+    let facteur = 1.0 + r.par_niveau * f64::from(niveau);
+    let saut = niveau.checked_div(r.generation_tous).unwrap_or(0);
+    sorte
+        .contenu
+        .iter()
+        .map(|(objet, quantite)| {
+            let objet = match crate::actions::generation_de(objet) {
+                Some((racine, g)) => {
+                    let mut vise = u32::from(g) + saut;
+                    while vise > u32::from(g) && d.objet(&format!("{racine}_{vise}")).is_none() {
+                        vise -= 1;
+                    }
+                    format!("{racine}_{vise}")
+                }
+                None => objet.clone(),
+            };
+            let brut = quantite * facteur;
+            let vrac = d.objet(&objet).is_none_or(|f| f.vrac);
+            let q = if vrac {
+                (brut * 10.0).round() / 10.0
+            } else {
+                brut.floor().max(1.0)
+            };
+            (objet, q)
+        })
+        .collect()
 }
 
 /// Les points de contrôle franchis entre `avant` et `apres` unités de chemin (flotte `flotte`) : à chacun, un tirage
-/// (toujours le même pour un même trajet) décide si l'équipier repère quelque chose.
+/// (toujours le même pour un même trajet) décide si l'équipier repère quelque chose. Chaque trouvaille lui
+/// coûte de la forme (D631) : il s'arrête quand il n'en a plus. Rend le nombre de trouvailles.
+#[allow(clippy::too_many_arguments)]
 pub fn reperer(
     d: &Donnees,
     etat: &mut EtatBase,
@@ -60,23 +133,29 @@ pub fn reperer(
     (avant, apres): (f64, f64),
     flotte: usize,
     equipier: &str,
+    forme: f64,
     t: i64,
-) {
+) -> u32 {
     let r = &d.flottes.interet;
+    let mut trouvailles = 0;
     if d.flottes.sortes_interet.is_empty() || r.pas_u <= 0.0 {
-        return;
+        return trouvailles;
     }
+    let niveau = etat.niveau(crate::types::IdBatiment::Commandement);
     let premier = (avant / r.pas_u).floor() as usize + 1;
     let dernier = (apres / r.pas_u).floor() as usize;
     for k in premier..=dernier {
-        if etat.points_interet.len() >= r.max {
-            return;
+        if etat.points_interet.len() >= r.max
+            || forme - r.fatigue_pct * f64::from(trouvailles) <= 0.0
+        {
+            return trouvailles;
         }
         let graine = format!("{equipier}:interet");
         if tirage(trajet.depart, &graine, 3 * k) >= r.chance_pct {
             continue;
         }
         let le_long = k as f64 * r.pas_u;
+        let repere = (trajet.instant_a(le_long).ceil() as i64).min(t);
         let ici = trajets::point_a(&trajet.points, le_long);
         let plus_loin = trajets::point_a(&trajet.points, le_long + 1.0);
         let (dx, dy) = (plus_loin[0] - ici[0], plus_loin[1] - ici[1]);
@@ -88,7 +167,7 @@ pub fn reperer(
         };
         let ecart = r.ecart_u * (0.4 + tirage(trajet.depart, &graine, 3 * k + 2) / 166.0) * cote;
         let a_cote = trajets::ramener([ici[0] - dy / norme * ecart, ici[1] + dx / norme * ecart]);
-        let point = if trajets::praticable(a_cote) {
+        let point = if trajets::praticable(a_cote, crate::saisons::saison(repere)) {
             a_cote
         } else {
             ici
@@ -98,22 +177,27 @@ pub fn reperer(
             * sortes.len() as f64) as usize;
         let rang = rang.min(sortes.len() - 1);
         let sorte = sortes[rang].id.clone();
+        let contenu = contenu_adapte(d, &sortes[rang], niveau);
         etat.points_interet_vus += 1;
+        trouvailles += 1;
         etat.points_interet.push(PointInteret {
             numero: etat.points_interet_vus,
             sorte: sorte.clone(),
             point,
             equipier: equipier.to_string(),
-            expire: trajet.arrivee + r.duree_s,
+            expire: repere + r.duree_s,
+            repere,
+            contenu,
         });
-        let repere = crate::journal::Evenement::PointInteret {
+        let note = crate::journal::Evenement::PointInteret {
             sorte,
             equipier: equipier.to_string(),
             flotte,
             point,
         };
-        crate::journal::noter(etat, t, repere);
+        crate::journal::noter(etat, t, note);
     }
+    trouvailles
 }
 
 /// Les points d'intérêt dont le temps est passé disparaissent.
@@ -181,7 +265,7 @@ mod tests {
         let mut une_fois = avec_charly();
         let arrivee = long_trajet(&mut une_fois);
         crate::temps::avancer_avec(d, &mut une_fois, arrivee + 1);
-        assert!(!une_fois.points_interet.is_empty());
+        assert!(une_fois.points_interet_vus > 0);
         assert!(une_fois.points_interet.len() <= d.flottes.interet.max);
         // Réglé en plusieurs fois, le même trajet donne les mêmes points.
         let mut par_morceaux = avec_charly();
@@ -196,10 +280,51 @@ mod tests {
             .iter()
             .filter(|m| matches!(m.quoi, crate::journal::Evenement::PointInteret { .. }))
             .count();
-        assert_eq!(notes, une_fois.points_interet.len());
-        // Ils disparaissent avec le temps.
+        assert_eq!(notes, une_fois.points_interet_vus as usize);
+        // Chaque trouvaille fatigue Charly (D631) : 100 points de forme, 20 par trouvaille.
+        assert!(une_fois.points_interet_vus <= 5);
+        let forme = crate::equipage::forme_a(d, &une_fois, "charly", arrivee + 1);
+        let attendue =
+            100.0 - d.flottes.interet.fatigue_pct * f64::from(une_fois.points_interet_vus);
+        assert!(
+            (forme - attendue.max(0.0)).abs() < 1e-6,
+            "{forme} {attendue}"
+        );
+        // Ils disparaissent une heure après avoir été repérés.
         crate::temps::avancer_avec(d, &mut une_fois, arrivee + d.flottes.interet.duree_s + 1);
         assert!(une_fois.points_interet.is_empty());
+    }
+
+    #[test]
+    fn le_contenu_suit_le_niveau_de_la_base() {
+        let d = donnees();
+        let conteneur = d
+            .flottes
+            .sortes_interet
+            .iter()
+            .find(|s| s.id == "conteneur")
+            .unwrap();
+        assert_eq!(contenu_adapte(d, conteneur, 0), conteneur.contenu);
+        let plus = contenu_adapte(d, conteneur, 5);
+        assert_eq!(plus.get("carburant"), Some(&140.0));
+        assert_eq!(plus.get("pompe_2"), Some(&3.0));
+    }
+
+    #[test]
+    fn un_point_devient_public_au_bout_de_cinq_minutes() {
+        let d = donnees();
+        let p = PointInteret {
+            numero: 1,
+            sorte: "epave".into(),
+            point: [0.0, 0.0],
+            equipier: "charly".into(),
+            expire: T0 + d.flottes.interet.duree_s,
+            repere: T0,
+            contenu: BTreeMap::new(),
+        };
+        assert!(!p.public(d, T0 + d.flottes.interet.prive_s - 1));
+        assert!(p.public(d, T0 + d.flottes.interet.prive_s));
+        assert!(!p.public(d, T0 + d.flottes.interet.duree_s));
     }
 
     #[test]
@@ -224,6 +349,8 @@ mod tests {
             point,
             equipier: "charly".into(),
             expire: T0 + 1000,
+            repere: T0,
+            contenu: BTreeMap::new(),
         });
         let recuperer = Action::RecupererInteret {
             flotte: 0,
