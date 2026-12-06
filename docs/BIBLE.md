@@ -566,11 +566,13 @@ revendre chez soi, où il est bien payé (cours selon le stock de la Métropole,
 
 ## 12. Politique planétaire
 
-### 12.1 Capitale ⬜
+### 12.1 Capitale 🟡
 Bâtiment spécial permettant d'entreprendre des **infrastructures pour la planète** et d'augmenter la
 capacité de ses services (ex. radars). Composition et fonctions à inventer.
 Premiers chantiers retenus : **lignes planétaires** (§12.2 bis, D222) et **équipements des Superviseurs** (D224), d'abord le **radar**
 (voit les flottes et les ruches de la région), puis relais, défense, entrepôt de gare… (liste et chiffres : Q-CAR2).
+**Dans le jeu (D651)** : onglet **Chantiers planétaires**, financés ensemble par les colons (TX et pièces), civisme et rang ; premier chantier les
+**radars des Superviseurs** (détection des cargaisons étrangères de 40 % à 70 % en 5 niveaux, Q-K63). Pas encore : lignes, autres équipements.
 
 ### 12.2 Superviseurs ✅
 Collectent automatiquement une petite part des **taxes** sur les transactions. Appartiennent au
@@ -610,6 +612,9 @@ Détail (chiffres, ordre de construction, ce qui abîme un Superviseur, réparat
 - **Trésor public** alimenté par les taxes réellement encaissées ; caisse vide = aides arrêtées ;
   budget (recettes, versements, historique des taux) **public**.
 - Plus tard : diplomatie interplanétaire (assistance militaire, cessez-le-feu, déclaration de guerre).
+- **Dans le jeu** : session hebdomadaire et trois lois votées (D649, Q-K61) ; ambassade élue (mandat de 4 sessions) et aides à
+  l'implantation et au transport payées par le Trésor, historique du Trésor sur 7 jours (D650, Q-K62). Pas encore : propositions libres,
+  primes Raider et Support, modération locale.
 
 ---
 
