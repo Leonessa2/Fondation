@@ -161,6 +161,15 @@ pub struct EtatBase {
     pub camps_denonces: Vec<String>,
     #[serde(default)]
     pub camps_amendes: Vec<String>,
+    /// Les nids de l'Essaim éclos déjà pris en compte (D639).
+    #[serde(default)]
+    pub nids_eclos: Vec<String>,
+    /// Les hauts faits obtenus (D641).
+    #[serde(default)]
+    pub hauts_faits: Vec<crate::capitale::HautFait>,
+    /// Les cadeaux reçus d'autres colons, au Tiki Bar (D642).
+    #[serde(default)]
+    pub cadeaux: Vec<crate::tiki::CadeauRecu>,
     /// Les tourelles posées au Périmètre (générations).
     #[serde(default)]
     pub tourelles: Vec<u8>,
@@ -587,6 +596,9 @@ impl EtatBase {
             camps_connus: Vec::new(),
             camps_denonces: Vec::new(),
             camps_amendes: Vec::new(),
+            nids_eclos: Vec::new(),
+            hauts_faits: Vec::new(),
+            cadeaux: Vec::new(),
             tourelles: Vec::new(),
             bouclier: false,
             tutoriel: TUTO_FINI,
@@ -1010,10 +1022,14 @@ impl EtatBase {
             }
         }
         let mut attaques = Vec::new();
+        let mut arrivees = Vec::new();
         for (rang, flotte) in self.flottes.iter_mut().enumerate() {
             let fini = matches!(&flotte.trajet,
                 Some(t) if t.barrage.is_none() && t.arrivee <= maintenant);
             if fini {
+                if let Some(t) = &flotte.trajet {
+                    arrivees.push((t.arrivee, rang));
+                }
                 if let Some(t) = &flotte.trajet {
                     if let Some(ruche) = t.attaque {
                         attaques.push((t.arrivee, rang, ruche));
@@ -1027,6 +1043,10 @@ impl EtatBase {
                     etape => etape,
                 };
             }
+        }
+        // Arrivée dans une ville : peut-être une inspection de la Capitale (D640).
+        for (instant, rang) in arrivees {
+            crate::capitale::inspecter(d, self, rang, instant);
         }
         // Arrivée sur une ruche avec l'ordre de l'attaquer (D606) : le combat, à l'heure d'arrivée.
         // Si elle a été détruite entre-temps, ou si plus personne ne peut se battre, la flotte

@@ -27,4 +27,9 @@ arme: boolean,
 /**
  * Ce que la Métropole paie à qui s'en charge.
  */
-prime_tx: number, };
+prime_tx: number, 
+/**
+ * Un nid qui éclot (D639) : les bases à moins de `eclosion_rayon_u` voient la vague de
+ * l'Essaim arriver `eclosion_delai_s` après l'éclosion, au plus tard.
+ */
+eclosion_rayon_u: number, eclosion_delai_s: number, };

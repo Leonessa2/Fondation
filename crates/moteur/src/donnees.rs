@@ -27,6 +27,8 @@ const LIGUES_TOML: &str = include_str!("../../../donnees/ligues.toml");
 const DANGERS_TOML: &str = include_str!("../../../donnees/dangers.toml");
 const EVENEMENTS_TOML: &str = include_str!("../../../donnees/evenements.toml");
 const MARCHE_NOIR_TOML: &str = include_str!("../../../donnees/marche_noir.toml");
+const CAPITALE_TOML: &str = include_str!("../../../donnees/capitale.toml");
+const TIKI_TOML: &str = include_str!("../../../donnees/tiki_bar.toml");
 
 // ---------------------------------------------------------------------------------------
 // Bâtiments
@@ -1125,6 +1127,10 @@ pub struct Donnees {
     pub evenements: crate::evenements::FichierEvenements,
     /// Le camp de marché noir (D638).
     pub marche_noir: crate::marche_noir::FichierMarcheNoir,
+    /// Les inspections et les hauts faits de la Capitale (D640, D641).
+    pub capitale: crate::capitale::FichierCapitale,
+    /// Les cadeaux du Tiki Bar (D642).
+    pub tiki: crate::tiki::FichierTiki,
 }
 
 /// Les ligues (D24, D584, `donnees/ligues.toml`).
@@ -1370,6 +1376,8 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         dangers: toml::from_str(DANGERS_TOML)?,
         evenements: toml::from_str(EVENEMENTS_TOML)?,
         marche_noir: toml::from_str(MARCHE_NOIR_TOML)?,
+        capitale: toml::from_str(CAPITALE_TOML)?,
+        tiki: toml::from_str(TIKI_TOML)?,
     })
 }
 

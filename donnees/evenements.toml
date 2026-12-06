@@ -49,4 +49,7 @@ chance_pct = 20.0
 duree_s = 21600
 arme = true
 prime_tx = 200
+# S'il éclot (D639) : les bases à moins de 15 km voient la vague de l'Essaim arriver 30 min après, au plus tard.
+eclosion_rayon_u = 1350.0
+eclosion_delai_s = 1800
 contenu = { biomasse = 60.0 }

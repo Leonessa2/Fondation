@@ -335,6 +335,18 @@ pub async fn agir(
     for raid in arrives.iter().filter(|r| r.arrivee <= instant) {
         moteur::marche_noir::subir(d, &mut base, raid);
     }
+    // Les nids éclos sans être détruits (D639), depuis un jour.
+    let detruits: Vec<String> = sqlx::query_scalar(
+        "select id from butins_pris where planete = $1 and pris_le > now() - interval '2 days'",
+    )
+    .bind(&planete)
+    .fetch_all(&mut *transaction)
+    .await?;
+    for nid in moteur::evenements::eclos(d, instant - 86_400, instant) {
+        if !detruits.contains(&nid.id) {
+            moteur::evenements::eclore(d, &mut base, &nid);
+        }
+    }
     let ferme =
         |camp: &str, avant: i64| arrives.iter().any(|r| r.camp == camp && r.arrivee <= avant);
     let refuse = match &action {
@@ -607,6 +619,144 @@ pub async fn voisins(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
         butins_pris,
         raids,
     }))
+}
+
+/// Un cadeau du Tiki Bar pour un autre colon de la planète (D642).
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeCadeau {
+    /// Le nom de la base du destinataire.
+    pub base: String,
+    pub cadeau: String,
+}
+
+/// `POST /api/cadeau/offrir` — offrir un cadeau du Tiki Bar à un autre colon (D642) : les deux bases
+/// sont verrouillées ensemble, dans l'ordre de leur identifiant.
+pub async fn offrir_cadeau(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeCadeau>,
+) -> Resultat<Json<ReponseBase>> {
+    let cle = format!("cadeau:{}", connecte.compte_id);
+    if !etat.limites.autoriser(&cle, 20, Duration::from_secs(60)) {
+        return Err(ErreurApi::TropDeDemandes);
+    }
+    let mut transaction = etat.base.begin().await?;
+    type Ligne = (Uuid, Uuid, String, String, String, i64, i16, i64);
+    let lignes: Vec<Ligne> = sqlx::query_as(
+        "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 or nom = $2 order by id for update",
+    )
+    .bind(connecte.compte_id)
+    .bind(&demande.base)
+    .fetch_all(&mut *transaction)
+    .await?;
+    let moi = lignes
+        .iter()
+        .find(|l| l.1 == connecte.compte_id)
+        .ok_or(ErreurApi::Introuvable)?;
+    let autre = lignes
+        .iter()
+        .find(|l| l.2 == demande.base && l.1 != connecte.compte_id && l.3 == moi.3)
+        .ok_or(ErreurApi::Invalide("base"))?;
+    let d = moteur::donnees::donnees();
+    let reel = maintenant_ms();
+    let horloge = |l: &Ligne| Horloge {
+        decalage_s: l.5,
+        vitesse: l.6,
+        vitesse_depuis: l.7,
+    };
+    let (instant, instant_autre) = (horloge(moi).heure(reel), horloge(autre).heure(reel));
+    let mut base = lire_etat(&moi.4)?;
+    moteur::temps::avancer_avec(d, &mut base, instant);
+    moteur::tiki::offrir(d, &mut base, &demande.cadeau, &autre.2, instant)
+        .map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    let mut base_autre = lire_etat(&autre.4)?;
+    moteur::temps::avancer_avec(d, &mut base_autre, instant_autre);
+    moteur::tiki::recevoir(&mut base_autre, &demande.cadeau, &moi.2, instant_autre);
+    for (id, b) in [(moi.0, &base), (autre.0, &base_autre)] {
+        sqlx::query(
+            "update bases set etat = $2::jsonb, points = $3, modifie_le = now() where id = $1",
+        )
+        .bind(id)
+        .bind(ecrire_etat(b)?)
+        .bind(moteur::vue::points(b))
+        .execute(&mut *transaction)
+        .await?;
+    }
+    transaction.commit().await?;
+    Ok(Json(ReponseBase {
+        nom: moi.2.clone(),
+        planete: moi.3.clone(),
+        etat: base,
+        maintenant: instant,
+        vitesse: horloge(moi).vitesse(),
+        temps_reglable: temps_reglable(&etat, &connecte),
+    }))
+}
+
+/// Ce que l'équipe d'animation envoie pour décerner un haut fait (D641).
+#[derive(Deserialize)]
+pub struct Decernement {
+    /// La clé `ANIMATION_CLE` du serveur.
+    pub cle: String,
+    /// Le nom de la base du colon.
+    pub base: String,
+    pub haut_fait: String,
+}
+
+/// `POST /api/animation/haut-fait` — l'équipe d'animation décerne un haut fait à un colon (D641).
+/// Sans clé configurée sur le serveur, l'adresse n'existe pas.
+pub async fn decerner(
+    State(etat): State<Etat>,
+    Json(demande): Json<Decernement>,
+) -> Resultat<Json<serde_json::Value>> {
+    let Some(cle) = etat.config.animation_cle.as_deref() else {
+        return Err(ErreurApi::Introuvable);
+    };
+    if !etat
+        .limites
+        .autoriser("animation", 30, Duration::from_secs(60))
+    {
+        return Err(ErreurApi::TropDeDemandes);
+    }
+    // Comparaison sans court-circuit : le temps de réponse ne dit rien de la clé.
+    let egale = cle.len() == demande.cle.len()
+        && cle
+            .bytes()
+            .zip(demande.cle.bytes())
+            .fold(0u8, |acc, (a, b)| acc | (a ^ b))
+            == 0;
+    if !egale {
+        return Err(ErreurApi::Refuse("cle_animation"));
+    }
+    let d = moteur::donnees::donnees();
+    let mut transaction = etat.base.begin().await?;
+    let ligne: Option<(Uuid, String, i64, i16, i64)> = sqlx::query_as(
+        "select id, etat::text, decalage_s, vitesse, vitesse_depuis from bases where nom = $1 for update",
+    )
+    .bind(&demande.base)
+    .fetch_optional(&mut *transaction)
+    .await?;
+    let (id, texte, decalage_s, vitesse, vitesse_depuis) = ligne.ok_or(ErreurApi::Introuvable)?;
+    let instant = Horloge {
+        decalage_s,
+        vitesse,
+        vitesse_depuis,
+    }
+    .heure(maintenant_ms());
+    let mut base = lire_etat(&texte)?;
+    moteur::temps::avancer_avec(d, &mut base, instant);
+    let nouveau = moteur::capitale::accorder(d, &mut base, &demande.haut_fait, instant);
+    if nouveau {
+        sqlx::query("update bases set etat = $2::jsonb, modifie_le = now() where id = $1")
+            .bind(id)
+            .bind(ecrire_etat(&base)?)
+            .execute(&mut *transaction)
+            .await?;
+    }
+    transaction.commit().await?;
+    Ok(Json(serde_json::json!({ "nouveau": nouveau })))
 }
 
 /// `POST /api/butin/recuperer` — ramasser avec sa flotte le butin d'un événement public (D636) : le

@@ -12,6 +12,7 @@ import type { EtatBase } from '../types/EtatBase';
 import type { DemandeInteret } from '../types/DemandeInteret';
 import type { DemandeButin } from '../types/DemandeButin';
 import type { Raid } from '../types/Raid';
+import type { DemandeCadeau } from '../types/DemandeCadeau';
 import type { FicheObjet } from '../types/FicheObjet';
 import type { InteretPublic } from '../types/InteretPublic';
 import type { PrixMarche } from '../types/PrixMarche';
@@ -214,6 +215,24 @@ export async function agir(action: Action, succes?: string): Promise<boolean> {
 /** Les points d'intérêt des autres colons de la planète, devenus publics (D631) : la carte les demande. */
 /** Les points publics des autres colons (D631), les butins déjà pris (D636), les raids de la Capitale (D638). */
 export const publics = $state<{ liste: InteretPublic[]; pris: string[]; raids: Raid[] }>({ liste: [], pris: [], raids: [] });
+
+/** Offre un cadeau du Tiki Bar à un autre colon de la planète (D642). */
+export async function offrirCadeau(demande: DemandeCadeau, succes: string): Promise<boolean> {
+  if (jeu.occupe) return false;
+  jeu.occupe = true;
+  try {
+    recevoir(await api.offrirCadeau(demande));
+    annoncer({ genre: 'succes', texte: succes });
+    return true;
+  } catch (erreur) {
+    const refus: Record<string, string> = textes.jeu.refus;
+    const code = erreur instanceof ErreurApi ? erreur.code : '';
+    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    return false;
+  } finally {
+    jeu.occupe = false;
+  }
+}
 
 /** Ramasse avec une flotte le butin d'un événement public (D636). Le premier arrivé le prend. */
 export async function recupererButin(demande: DemandeButin, succes: string): Promise<boolean> {

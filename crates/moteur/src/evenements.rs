@@ -67,6 +67,13 @@ pub struct SorteEvenement {
     #[serde(default)]
     #[ts(type = "number")]
     pub prime_tx: i64,
+    /// Un nid qui éclot (D639) : les bases à moins de `eclosion_rayon_u` voient la vague de
+    /// l'Essaim arriver `eclosion_delai_s` après l'éclosion, au plus tard.
+    #[serde(default)]
+    pub eclosion_rayon_u: f64,
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub eclosion_delai_s: i64,
 }
 
 fn un() -> u32 {
@@ -90,8 +97,13 @@ pub struct Butin {
     pub contenu: BTreeMap<String, f64>,
 }
 
-/// Les butins présents à l.instant `t` (tous, même ceux déjà pris : le serveur le sait).
+/// Les butins présents à l'instant `t` (tous, même ceux déjà pris : le serveur le sait).
 pub fn actifs(d: &Donnees, t: i64) -> Vec<Butin> {
+    entre(d, t, t)
+}
+
+/// Les butins présents à un moment entre `de` et `a` (inclus).
+pub fn entre(d: &Donnees, de: i64, a: i64) -> Vec<Butin> {
     let r = &d.evenements.regles;
     if r.periode_s <= 0 {
         return Vec::new();
@@ -103,8 +115,8 @@ pub fn actifs(d: &Donnees, t: i64) -> Vec<Butin> {
         .map(|s| s.duree_s)
         .max()
         .unwrap_or(0);
-    let k = t.div_euclid(r.periode_s);
-    let premiere = k - plus_long.div_euclid(r.periode_s) - 1;
+    let k = a.div_euclid(r.periode_s);
+    let premiere = de.div_euclid(r.periode_s) - plus_long.div_euclid(r.periode_s) - 1;
     let (largeur, hauteur) = trajets::taille();
     let Some(&ville) = d.carte.villes.values().next() else {
         return Vec::new();
@@ -118,7 +130,7 @@ pub fn actifs(d: &Donnees, t: i64) -> Vec<Butin> {
             }
             let debut = periode * r.periode_s + (tire(1) * r.periode_s as f64) as i64;
             let fin = debut + sorte.duree_s;
-            if t < debut || t >= fin {
+            if a < debut || de >= fin {
                 continue;
             }
             // Là où un véhicule au sol peut aller depuis les Métropoles, à marée basse comme à marée
@@ -200,7 +212,55 @@ pub fn ramasser(
     }
     crate::actions::recuperer_dans(d, etat, flotte, &comme_point(butin))?;
     etat.tx += sorte.map_or(0, |s| s.prime_tx);
+    let id = if butin.sorte == "nid" {
+        "exterminateur"
+    } else {
+        "ferrailleur"
+    };
+    crate::capitale::accorder(d, etat, id, etat.calcule_le);
     Ok(())
+}
+
+/// Les nids éclos entre `de` (exclu) et `a` (inclus) : ceux que personne n'a détruits à temps
+/// (le serveur le sait), D639.
+pub fn eclos(d: &Donnees, de: i64, a: i64) -> Vec<Butin> {
+    entre(d, de, a)
+        .into_iter()
+        .filter(|b| b.sorte == "nid" && b.fin > de && b.fin <= a)
+        .collect()
+}
+
+/// Un nid a éclos sans être détruit (D639) : le Canal Radio l'annonce ; si la base est assez près, la
+/// nuée rejoint la ruche la plus proche et la vague de l'Essaim arrive plus tôt. Une seule fois par
+/// nid. Rend vrai si l'état a changé.
+pub fn eclore(d: &Donnees, etat: &mut crate::etat::EtatBase, nid: &Butin) -> bool {
+    if etat.nids_eclos.contains(&nid.id) || etat.tutoriel < crate::etat::TUTO_LIBRE {
+        return false;
+    }
+    let Some(sorte) = d.evenements.sortes.iter().find(|s| s.id == nid.sorte) else {
+        return false;
+    };
+    etat.nids_eclos.push(nid.id.clone());
+    let trop = etat.nids_eclos.len().saturating_sub(20);
+    etat.nids_eclos.drain(..trop);
+    let menace = trajets::distance(etat.position(d), nid.point) <= sorte.eclosion_rayon_u;
+    if menace {
+        let arrivee = crate::combat::apres_maree(nid.fin + sorte.eclosion_delai_s);
+        match etat.vague.as_mut() {
+            Some(v) => v.arrivee = v.arrivee.min(arrivee),
+            None => {
+                if let Some(ruche) = crate::combat::ruche_proche(d, etat, nid.fin) {
+                    etat.vague = Some(crate::combat::Vague { ruche, arrivee });
+                }
+            }
+        }
+    }
+    let note = crate::journal::Evenement::Eclosion {
+        point: nid.point,
+        menace,
+    };
+    crate::journal::noter(etat, nid.fin, note);
+    true
 }
 
 /// Le butin, vu comme un point d'intérêt : on le récupère de la même façon (D611).
@@ -275,6 +335,40 @@ mod tests {
     }
 
     /// Une pluie de météorites éparpille plusieurs morceaux de minerai raffiné autour de son centre.
+    #[test]
+    fn un_nid_qui_eclot_avance_la_vague_des_bases_proches() {
+        let d = donnees();
+        let nid = (0..2000)
+            .find_map(|h| {
+                actifs(d, 1_800_000_000 + h * 3600)
+                    .into_iter()
+                    .find(|b| b.sorte == "nid")
+            })
+            .expect("un nid finit par venir");
+        assert!(eclos(d, nid.fin - 1, nid.fin)
+            .iter()
+            .any(|b| b.id == nid.id));
+        assert!(eclos(d, nid.fin, nid.fin + 10)
+            .iter()
+            .all(|b| b.id != nid.id));
+        let mut etat = crate::etat::EtatBase::neuve(nid.debut);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        let sorte = d.evenements.sortes.iter().find(|s| s.id == "nid").unwrap();
+        // Loin : seulement l'annonce.
+        etat.vague = None;
+        let proche = trajets::distance(etat.position(d), nid.point) <= sorte.eclosion_rayon_u;
+        assert!(eclore(d, &mut etat, &nid));
+        assert!(!eclore(d, &mut etat, &nid));
+        assert_eq!(etat.vague.is_some(), proche);
+        if let Some(v) = &etat.vague {
+            assert!(v.arrivee <= crate::combat::apres_maree(nid.fin + sorte.eclosion_delai_s));
+        }
+        assert!(etat
+            .journal
+            .iter()
+            .any(|m| matches!(m.quoi, crate::journal::Evenement::Eclosion { .. })));
+    }
+
     #[test]
     fn la_pluie_de_meteorites_s_eparpille() {
         let d = donnees();

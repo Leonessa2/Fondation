@@ -209,6 +209,10 @@ pub enum Action {
         objet: String,
         quantite: f64,
     },
+    /// Jeter les déchets de la soute dans la nature, loin de la base et des villes (D640).
+    Jeter {
+        flotte: usize,
+    },
     /// Dénoncer un camp de marché noir à la Capitale, contre une prime (D638).
     DenoncerCamp {
         camp: String,
@@ -1830,6 +1834,7 @@ fn appliquer(
             quantite,
         } => crate::marche_noir::acheter(d, etat, *flotte, camp, objet, *quantite, maintenant),
         Action::DenoncerCamp { camp } => crate::marche_noir::denoncer(d, etat, camp, maintenant),
+        Action::Jeter { flotte } => crate::capitale::jeter(d, etat, *flotte, maintenant),
         Action::DeposerSurvivants { flotte } => {
             let choisie = flotte_arretee(etat, *flotte)?;
             if !d.carte.villes.values().any(|lieu| choisie.est_a(d, *lieu)) {
@@ -1841,6 +1846,7 @@ fn appliquer(
             }
             let prime = n * d.evenements.regles.prime_survivant_tx;
             etat.tx += prime;
+            crate::capitale::accorder(d, etat, "bon_samaritain", maintenant);
             let note = crate::journal::Evenement::Survivants {
                 nombre: n as u32,
                 prime_tx: prime,

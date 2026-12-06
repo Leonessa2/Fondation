@@ -19,6 +19,7 @@
   import textes from '../../textes/fr.json';
   import type { Article } from '../../types/Article';
   import AvisRecherche from './AvisRecherche.svelte';
+  import TikiBar from './TikiBar.svelte';
   import Ligues from './Ligues.svelte';
   import Quartiers from './Quartiers.svelte';
   import Rachat from './Rachat.svelte';
@@ -43,7 +44,8 @@
     ENSEIGNES.filter(
       (enseigne) =>
         enseigne.id === 'repair' ||
-        ((enseigne.id === 'chambre' || enseigne.id === 'avis') && vue.etat.tutoriel >= TUTO.LIBRE) ||
+        ((enseigne.id === 'chambre' || enseigne.id === 'avis' || enseigne.id === 'tiki_bar') &&
+          vue.etat.tutoriel >= TUTO.LIBRE) ||
         (enseigne.id === ANNONCES && vue.etat.tutoriel >= TUTO.OUVRIR_ANNONCES && catalogue.missions.villes.includes(ville.id)) ||
         (articles.some((article) => article.compagnie === enseigne.id) &&
           (enseigne.id === ville.acheteur || !catalogue.metropole.ville.some((v) => v.acheteur === enseigne.id))),
@@ -341,6 +343,8 @@
       <Ligues {vue} />
     {:else if enseigne.id === 'avis'}
       <AvisRecherche {vue} />
+    {:else if enseigne.id === 'tiki_bar'}
+      <TikiBar {vue} />
     {:else if vitrine === 'vente'}
       <Vitrine {vue} {ville} {enseigne} />
     {:else if vitrine === 'rachat'}

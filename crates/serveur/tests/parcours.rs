@@ -981,3 +981,117 @@ async fn le_camp_de_marche_noir_se_denonce_une_fois(base: PgPool) {
     let tx = lue.corps["etat"]["tx"].as_i64().unwrap_or(-1);
     assert_eq!(tx, 5_000 - r.amende_tx, "{:?}", lue.corps);
 }
+
+/// D641 : l'équipe d'animation décerne un haut fait avec sa clé ; sans la clé, rien.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn l_equipe_d_animation_decerne_un_haut_fait(base: PgPool) {
+    let sans = banc(base.clone());
+    let refus = sans
+        .appel(
+            Method::POST,
+            "/api/animation/haut-fait",
+            Some(
+                json!({ "cle": "x", "base": "Avant-poste de Helia", "haut_fait": "coup_de_coeur" }),
+            ),
+            None,
+        )
+        .await;
+    assert_eq!(refus.statut, StatusCode::NOT_FOUND);
+
+    let mut config = Config::pour_tests();
+    config.animation_cle = Some("une-cle-d-essai-assez-longue".into());
+    let banc = banc_avec(base.clone(), config);
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    let demande = |cle: &str| json!({ "cle": cle, "base": "Avant-poste de Helia", "haut_fait": "coup_de_coeur" });
+    let mauvaise = banc
+        .appel(
+            Method::POST,
+            "/api/animation/haut-fait",
+            Some(demande("mauvaise")),
+            None,
+        )
+        .await;
+    assert_eq!(mauvaise.statut, StatusCode::FORBIDDEN);
+    let bonne = banc
+        .appel(
+            Method::POST,
+            "/api/animation/haut-fait",
+            Some(demande("une-cle-d-essai-assez-longue")),
+            None,
+        )
+        .await;
+    assert_eq!(bonne.statut, StatusCode::OK, "{:?}", bonne.corps);
+    assert_eq!(bonne.corps["nouveau"], true);
+    let apres = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(apres.corps["etat"]["hauts_faits"][0]["id"], "coup_de_coeur");
+}
+
+/// D642 : au Tiki Bar, Helia offre un chaton à Varek : elle paie, il le reçoit ; pas à soi-même.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_cadeau_du_tiki_bar_passe_d_une_base_a_l_autre(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    let (id, texte): (uuid::Uuid, String) =
+        sqlx::query_as("select id, etat::text from bases where nom = 'Avant-poste de Helia'")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+    etat.tutoriel = TUTO_LIBRE;
+    etat.tx = 1_000;
+    sqlx::query("update bases set etat = $2::jsonb where id = $1")
+        .bind(id)
+        .bind(serde_json::to_string(&etat).unwrap())
+        .execute(&base)
+        .await
+        .unwrap();
+    let prix = moteur::donnees::donnees()
+        .tiki
+        .cadeaux
+        .iter()
+        .find(|c| c.id == "chaton")
+        .unwrap()
+        .prix_tx;
+    let offert = banc
+        .appel(
+            Method::POST,
+            "/api/cadeau/offrir",
+            Some(json!({ "base": "Avant-poste de Varek", "cadeau": "chaton" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(offert.statut, StatusCode::OK, "{:?}", offert.corps);
+    assert_eq!(offert.corps["etat"]["tx"], 1_000 - prix);
+    let recu = banc
+        .appel(Method::GET, "/api/base", None, Some(&varek))
+        .await;
+    assert_eq!(recu.corps["etat"]["cadeaux"][0]["id"], "chaton");
+    assert_eq!(
+        recu.corps["etat"]["cadeaux"][0]["de"],
+        "Avant-poste de Helia"
+    );
+    let soi = banc
+        .appel(
+            Method::POST,
+            "/api/cadeau/offrir",
+            Some(json!({ "base": "Avant-poste de Helia", "cadeau": "chaton" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(soi.statut, StatusCode::BAD_REQUEST);
+}

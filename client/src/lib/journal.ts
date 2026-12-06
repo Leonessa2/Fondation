@@ -98,6 +98,34 @@ export function lire(vue: VueBase, m: Message): Ligne {
         libelle: tj.carte,
       });
     }
+    case 'eclosion':
+      // Un nid de l'Essaim a éclos (D639).
+      return ligne(
+        tj.saison,
+        q.menace ? 'alerte' : 'info',
+        remplir(q.menace ? textes.jeu.planete.radio_eclosion_proche : textes.jeu.planete.radio_eclosion, {
+          position: coordonnees(q.point, 2),
+        }),
+        { chemin: cheminVue('planete', { genre: 'base' }), libelle: tj.carte },
+      );
+    case 'inspection': {
+      // Une inspection de la Capitale à l'arrivée en ville (D640).
+      const saisi = Object.entries(q.saisi)
+        .map(([o, n]) => `${nomObjet(o)} ${quantiteCourte(o, n ?? 0)}`)
+        .join(', ');
+      return saisi
+        ? ligne(tj.saison, 'alerte', remplir(textes.jeu.planete.radio_inspection, { n: q.flotte + 1, saisi, amende: q.amende_tx }))
+        : ligne(tj.saison, 'info', remplir(textes.jeu.planete.radio_inspection_ok, { n: q.flotte + 1 }));
+    }
+    case 'cadeau_offert':
+      return ligne(tj.saison, 'ok', remplir(textes.jeu.tiki_bar.radio_offert, { nom: textes.jeu.tiki_bar.cadeaux[q.cadeau as 'fleurs']?.nom ?? q.cadeau, colon: q.a }));
+    case 'cadeau_recu':
+      return ligne(tj.saison, 'ok', remplir(textes.jeu.tiki_bar.radio_recu, { nom: textes.jeu.tiki_bar.cadeaux[q.cadeau as 'fleurs']?.nom ?? q.cadeau, colon: q.de }));
+    case 'haut_fait': {
+      // Un haut fait (D641).
+      const fiches: Record<string, { nom: string }> = textes.jeu.dossier.hauts_faits;
+      return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_haut_fait, { nom: fiches[q.id]?.nom ?? q.id }));
+    }
     case 'camp_decouvert':
       // Un camp de marché noir découvert en passant (D638).
       return ligne(tj.saison, 'info', remplir(textes.jeu.planete.radio_camp, { n: q.flotte + 1, position: coordonnees(q.point, 2) }), {

@@ -51,6 +51,9 @@ pub struct Config {
     /// Les comptes (adresses mail, séparées par des virgules) qui peuvent régler la vitesse du temps
     /// de leur base (`COMPTES_TEMPS`, D556). Ignorée en prod.
     pub comptes_temps: Vec<String>,
+    /// La clé de l'équipe d'animation (`ANIMATION_CLE`, D641) : elle décerne des hauts faits.
+    /// Absente : personne ne le peut.
+    pub animation_cle: Option<String>,
 }
 
 /// Version du programme, gravée à la construction de l'image (`FONDATION_VERSION`).
@@ -128,6 +131,7 @@ impl Config {
                 .unwrap_or_else(|| "Fondation".into()),
             code_invitation: variable("CODE_INVITATION"),
             comptes_temps,
+            animation_cle: variable("ANIMATION_CLE").filter(|cle| cle.len() >= 16),
         })
     }
 
@@ -149,6 +153,7 @@ impl Config {
             mail_expediteur_nom: "Fondation".into(),
             code_invitation: None,
             comptes_temps: Vec::new(),
+            animation_cle: None,
         }
     }
 }

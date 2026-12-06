@@ -196,6 +196,7 @@ pub fn reperer(d: &Donnees, etat: &mut EtatBase, depuis: i64, maintenant: i64) {
                 point: c.point,
             };
             crate::journal::noter(etat, instant, note);
+            crate::capitale::accorder(d, etat, "fouineur", instant);
         }
     }
     // On n'en garde que les derniers.
@@ -240,6 +241,7 @@ pub fn acheter(
     }
     *choisie.soute.entry(objet.to_string()).or_insert(0.0) += quantite;
     etat.tx -= cout;
+    crate::capitale::accorder(d, etat, "flibustier", maintenant);
     Ok(())
 }
 
@@ -265,6 +267,7 @@ pub fn denoncer(
     etat.tx += prime_tx;
     let note = crate::journal::Evenement::CampDenonce { prime_tx };
     crate::journal::noter(etat, maintenant, note);
+    crate::capitale::accorder(d, etat, "balance", maintenant);
     Ok(())
 }
 
@@ -289,6 +292,7 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, raid: &Raid) -> bool {
         etat.tx -= amende_tx;
         let note = crate::journal::Evenement::Amende { amende_tx };
         crate::journal::noter(etat, raid.arrivee, note);
+        crate::capitale::accorder(d, etat, "main_dans_le_sac", raid.arrivee);
     }
     true
 }

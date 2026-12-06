@@ -419,6 +419,22 @@
       "module": "Module",
       "equipage": "Équipage"
     },
+    "tiki_bar": {
+      "titre": "Offrir un cadeau",
+      "charge": "On cherche les colons de la planète…",
+      "personne": "Aucun autre colon sur la planète pour l’instant.",
+      "pour": "Pour",
+      "offrir": "Offrir · {tx} TX",
+      "offert": "{nom} offert à {colon}.",
+      "radio_offert": "Tiki Bar : {nom} offert à {colon}.",
+      "radio_recu": "Tiki Bar : {colon} t’a offert {nom}. C’est dans ton dossier.",
+      "cadeaux": {
+        "fleurs": { "nom": "Badge rose « fleurs »", "texte": "Un badge rose pour dire merci, ou désolé." },
+        "chaton": { "nom": "Chaton", "texte": "Il ronronne dans le sas. Il ne paie pas de loyer." },
+        "alcool": { "nom": "Alcool", "texte": "Distillé quelque part sur Teide. On ne pose pas de questions." },
+        "poupee_maudite": { "nom": "Poupée maudite", "texte": "Elle regarde. Toujours. Bonne chance." }
+      }
+    },
     "compagnies": {
       "sellr": {
         "nom": "Sellr",
@@ -474,6 +490,11 @@
         "nom": "AstroCasse",
         "metier": "Coques de vaisseaux, toutes classes. Équipements non fournis.",
         "slogan": "Des coques solides. Le reste, c’est votre affaire."
+      },
+      "tiki_bar": {
+        "nom": "Tiki Bar",
+        "metier": "Cadeaux pour les colons de la planète.",
+        "slogan": "Un petit geste, et toute la planète en parle."
       },
       "avis": {
         "nom": "Avis de Recherche",
@@ -1094,6 +1115,22 @@
       "badges": "Badges",
       "badges_nombre": "{n} obtenu",
       "aucun_badge": "Aucun badge pour l’instant. L’Imperium cherche encore quoi récompenser.",
+      "obtenu_le": "Obtenu le {date}",
+      "cadeaux_recus": "Cadeaux reçus",
+      "cadeau_dernier": "Le dernier vient de {de}.",
+      "hauts_faits": {
+        "pollueur": { "nom": "Pollueur", "texte": "A vidé ses déchets en pleine nature. La planète s’en souviendra." },
+        "contrebandier": { "nom": "Contrebandier malchanceux", "texte": "Fouillé par la Capitale, la soute pleine d’interdits." },
+        "balance": { "nom": "La Balance", "texte": "A dénoncé un camp de marché noir. La Capitale remercie, les autres moins." },
+        "flibustier": { "nom": "Flibustier", "texte": "A fait ses courses au marché noir." },
+        "fouineur": { "nom": "Fouineur", "texte": "A trouvé un camp de marché noir caché." },
+        "main_dans_le_sac": { "nom": "Pris la main dans le sac", "texte": "Encore au camp quand les forces de l’ordre sont arrivées." },
+        "ferrailleur": { "nom": "Ferrailleur", "texte": "Premier arrivé sur une épave publique." },
+        "exterminateur": { "nom": "Exterminateur", "texte": "A détruit un nid de l’Essaim avant l’éclosion." },
+        "bon_samaritain": { "nom": "Bon Samaritain", "texte": "A ramené des survivants en Métropole." },
+        "coup_de_coeur": { "nom": "Coup de cœur", "texte": "Décerné par l’équipe d’animation." },
+        "legende_locale": { "nom": "Légende locale", "texte": "Décerné par l’équipe d’animation à un colon dont on parle." }
+      },
       "classement": "Classement des colons",
       "intro": "Les points comptent ce que tu as construit : un point par tranche de 10 TX investis dans les niveaux.",
       "colon": "Colon",
@@ -2805,6 +2842,11 @@
       },
       "eclosion": "Éclosion dans",
       "radio_survivants": "{n} survivants déposés en Métropole : prime de {prime} TX.",
+      "radio_eclosion": "NNN : le nid de l’Essaim en {position} a éclos. La nuée a rejoint sa ruche.",
+      "radio_eclosion_proche": "NNN : le nid de l’Essaim en {position} a éclos, tout près de ta base. La nuée renforce la ruche voisine : vague imminente, prépare tes défenses.",
+      "radio_inspection": "Inspection de la Capitale à l’arrivée de F{n} : {saisi} saisi, amende de {amende} TX.",
+      "radio_inspection_ok": "Inspection de la Capitale à l’arrivée de F{n} : rien à signaler.",
+      "radio_haut_fait": "Haut fait obtenu : {nom}.",
       "radio_camp": "F{n} a repéré un camp de marché noir en {position}. Toi seul le sais : profites-en, ou dénonce-le à la Capitale.",
       "radio_camp_denonce": "Camp dénoncé à la Capitale : prime de {prime} TX. Ses forces de l’ordre sont en route.",
       "radio_amende": "Les forces de l’ordre de la Capitale ont trouvé ta flotte au camp de marché noir : amende de {amende} TX.",
@@ -2932,6 +2974,8 @@
       "installer_dans": "Pour installer une pièce, ouvre le véhicule qui la reçoit.",
       "recuperer_interet": "Récupérer en soute",
       "ramasser_butin": "Ramasser en soute",
+      "jeter_dechets": "Jeter les déchets dans la nature",
+      "dechets_jetes": "Déchets jetés. La soute respire, la planète un peu moins.",
       "acheter_camp": "Acheter {nom} ({quantite}) · {prix} TX",
       "achete_camp": "{nom} acheté au camp, en soute.",
       "detruire_nid": "Détruire le nid · {prime} TX",

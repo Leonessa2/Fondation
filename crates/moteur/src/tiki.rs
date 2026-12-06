@@ -1,0 +1,118 @@
+//! Le Tiki Bar (BIBLE §9.2, D642) : on y offre un cadeau à un autre colon de la planète — badge rose
+//! « fleurs », chaton, alcool, poupée maudite. L'expéditeur paie ; le destinataire le reçoit dans son
+//! dossier, et le Canal Radio prévient l'un et l'autre.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::actions::Refus;
+use crate::donnees::Donnees;
+use crate::etat::EtatBase;
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FichierTiki {
+    #[serde(rename = "cadeau")]
+    pub cadeaux: Vec<FicheCadeau>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FicheCadeau {
+    pub id: String,
+    #[ts(type = "number")]
+    pub prix_tx: i64,
+}
+
+/// Un cadeau reçu : de qui (le nom de sa base), et quand.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CadeauRecu {
+    pub id: String,
+    pub de: String,
+    #[ts(type = "number")]
+    pub instant: i64,
+}
+
+/// L'expéditeur paie le cadeau ; le Canal Radio le note.
+pub fn offrir(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    cadeau: &str,
+    a: &str,
+    instant: i64,
+) -> Result<(), Refus> {
+    if etat.tutoriel < crate::etat::TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    let fiche = d
+        .tiki
+        .cadeaux
+        .iter()
+        .find(|c| c.id == cadeau)
+        .ok_or(Refus::PasEnVente)?;
+    if etat.tx < fiche.prix_tx {
+        return Err(Refus::TxInsuffisants);
+    }
+    etat.tx -= fiche.prix_tx;
+    let note = crate::journal::Evenement::CadeauOffert {
+        cadeau: cadeau.to_string(),
+        a: a.to_string(),
+    };
+    crate::journal::noter(etat, instant, note);
+    Ok(())
+}
+
+/// Le destinataire reçoit le cadeau (les 50 derniers sont gardés).
+pub fn recevoir(etat: &mut EtatBase, cadeau: &str, de: &str, instant: i64) {
+    etat.cadeaux.push(CadeauRecu {
+        id: cadeau.to_string(),
+        de: de.to_string(),
+        instant,
+    });
+    let trop = etat.cadeaux.len().saturating_sub(50);
+    etat.cadeaux.drain(..trop);
+    let note = crate::journal::Evenement::CadeauRecu {
+        cadeau: cadeau.to_string(),
+        de: de.to_string(),
+    };
+    crate::journal::noter(etat, instant, note);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::donnees::donnees;
+
+    #[test]
+    fn un_cadeau_se_paie_et_se_recoit() {
+        let d = donnees();
+        let mut moi = EtatBase::neuve(0);
+        let mut autre = EtatBase::neuve(0);
+        moi.tutoriel = 0;
+        assert_eq!(
+            offrir(d, &mut moi, "chaton", "Avant-poste de Varek", 10),
+            Err(Refus::DemandeInvalide)
+        );
+        moi.tutoriel = crate::etat::TUTO_LIBRE;
+        moi.tx = 1_000;
+        let prix = d
+            .tiki
+            .cadeaux
+            .iter()
+            .find(|c| c.id == "chaton")
+            .unwrap()
+            .prix_tx;
+        offrir(d, &mut moi, "chaton", "Avant-poste de Varek", 10).unwrap();
+        assert_eq!(moi.tx, 1_000 - prix);
+        assert_eq!(
+            offrir(d, &mut moi, "licorne", "Avant-poste de Varek", 10),
+            Err(Refus::PasEnVente)
+        );
+        recevoir(&mut autre, "chaton", "Avant-poste de Helia", 10);
+        assert_eq!(autre.cadeaux.len(), 1);
+        assert_eq!(autre.cadeaux[0].de, "Avant-poste de Helia");
+    }
+}

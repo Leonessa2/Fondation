@@ -102,6 +102,13 @@
         etape: TUTO.LIBRE,
       });
     }
+    // Les déchets se jettent dans la nature, loin de la base et des villes (D640).
+    const dechets = jeu.catalogue!.capitale.inspection.dechets;
+    const carte = jeu.catalogue!.carte;
+    const enVille = Object.values(carte.villes).some((p) => p && estA(flotte, p)) || estA(flotte, carte.capitale);
+    if (!enVille && !estA(flotte, vue.base) && dechets.some((o) => (flotte.soute[o] ?? 0) > 0)) {
+      liste.push({ action: { type: 'jeter', flotte: numero }, libelle: t.jeter_dechets, succes: t.dechets_jetes, etape: TUTO.LIBRE });
+    }
     // Le camp de marché noir (D638) : on n'y achète qu'arrêté dessus, sans taxe ; un lot à la fois.
     for (const c of (vue.camps ?? []).filter((c) => estA(flotte, c.point) && !publics.raids.some((r) => r.camp === c.id && r.arrivee <= vue.maintenant))) {
       for (const a of jeu.catalogue!.marche_noir.article) {

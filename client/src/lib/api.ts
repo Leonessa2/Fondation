@@ -9,6 +9,7 @@ import type { DemandeEmail } from '../types/DemandeEmail';
 import type { DemandeInscription } from '../types/DemandeInscription';
 import type { DemandeInteret } from '../types/DemandeInteret';
 import type { DemandeButin } from '../types/DemandeButin';
+import type { DemandeCadeau } from '../types/DemandeCadeau';
 import type { DemandeJeton } from '../types/DemandeJeton';
 import type { DemandeNouveauMotDePasse } from '../types/DemandeNouveauMotDePasse';
 import type { DemandeVitesse } from '../types/DemandeVitesse';
@@ -87,4 +88,5 @@ export const api = {
   /** Récupérer un point d'intérêt qu'un autre colon a repéré, devenu public (D631). */
   recupererInteret: (demande: DemandeInteret) => appel<ReponseBase>('POST', '/interet/recuperer', demande),
   recupererButin: (demande: DemandeButin) => appel<ReponseBase>('POST', '/butin/recuperer', demande),
+  offrirCadeau: (demande: DemandeCadeau) => appel<ReponseBase>('POST', '/cadeau/offrir', demande),
 };

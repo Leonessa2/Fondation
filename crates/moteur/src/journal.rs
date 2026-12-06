@@ -45,6 +45,26 @@ pub enum Evenement {
         sorte: String,
         point: crate::donnees::Point,
     },
+    /// Un nid de l'Essaim a éclos sans être détruit (D639) ; `menace` : près de la base, la vague
+    /// arrive plus tôt.
+    Eclosion {
+        point: crate::donnees::Point,
+        menace: bool,
+    },
+    /// Une inspection de la Capitale à l'arrivée d'une flotte en ville (D640) : ce qui a été saisi,
+    /// et l'amende (rien si la soute était en règle).
+    Inspection {
+        flotte: usize,
+        saisi: std::collections::BTreeMap<String, f64>,
+        #[ts(type = "number")]
+        amende_tx: i64,
+    },
+    /// Un cadeau offert au Tiki Bar à un autre colon (D642).
+    CadeauOffert { cadeau: String, a: String },
+    /// Un cadeau reçu d'un autre colon (D642).
+    CadeauRecu { cadeau: String, de: String },
+    /// Un haut fait obtenu (D641).
+    HautFait { id: String },
     /// Une flotte a découvert un camp de marché noir en passant (D638).
     CampDecouvert {
         flotte: usize,

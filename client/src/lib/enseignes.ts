@@ -33,6 +33,8 @@ export const ENSEIGNES: Enseigne[] = [
   { id: ANNONCES, sigle: 'PR', fond: '#6a2cff', encre: '#f6f1ff', vif: '#b48cff', quartier: 'promenade' },
   // La Chambre de Commerce : les ligues (D584). Pas de catalogue : elle ouvre en jeu libre.
   { id: 'chambre', sigle: 'CH', fond: '#0c1a33', encre: '#f0b429', vif: '#f0b429', quartier: 'marchand' },
+  // Le Tiki Bar (D642) : cadeaux à un autre colon. Pas de catalogue : il ouvre en jeu libre.
+  { id: 'tiki_bar', sigle: 'TB', fond: '#2b0f1e', encre: '#ffb03d', vif: '#ff7a59', quartier: 'promenade' },
   // L'Avis de Recherche (D602) : affiche papier, encre rouge (D99, maquette « Compagnie »). Pas de catalogue.
   { id: 'avis', sigle: 'AR', fond: '#e9e2d0', encre: '#1a1210', vif: '#c4161c', quartier: 'promenade' },
 ];

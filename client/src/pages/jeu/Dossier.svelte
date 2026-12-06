@@ -21,6 +21,17 @@
   let { vue, moi }: { vue: VueBase; moi: Moi } = $props();
 
   const t = textes.jeu.dossier;
+  const hautsFaits: Record<string, { nom: string; texte: string }> = t.hauts_faits;
+  const nomsCadeaux: Record<string, { nom: string }> = textes.jeu.tiki_bar.cadeaux;
+  /** Les cadeaux reçus, par sorte : combien, et le dernier à en avoir offert un. */
+  const cadeauxRecus = $derived.by(() => {
+    const parSorte = new Map<string, { id: string; nombre: number; de: string }>();
+    for (const c of vue.etat.cadeaux) {
+      const deja = parSorte.get(c.id);
+      parSorte.set(c.id, { id: c.id, nombre: (deja?.nombre ?? 0) + 1, de: c.de });
+    }
+    return [...parSorte.values()];
+  });
   const planetes: Record<string, string> = textes.jeu.planetes;
 
   let classement = $state<Classement | null>(null);
@@ -168,8 +179,34 @@
         </section>
 
         <section class="or">
-          {@render titre('03', t.badges, remplir(t.badges_nombre, { n: 0 }))}
-          <p class="vide">{t.aucun_badge}</p>
+          {@render titre('03', t.badges, remplir(t.badges_nombre, { n: vue.etat.hauts_faits.length }))}
+          {#if vue.etat.hauts_faits.length === 0}
+            <p class="vide">{t.aucun_badge}</p>
+          {:else}
+            <!-- Les hauts faits (D641) : leurs images viendront de Jonathan ; en attendant, leur nom et leur texte. -->
+            <ul class="hauts-faits">
+              {#each [...vue.etat.hauts_faits].reverse() as h (h.id)}
+                {@const fiche = hautsFaits[h.id] ?? { nom: h.id, texte: '' }}
+                <li>
+                  <b>{fiche.nom}</b>
+                  <span>{fiche.texte}</span>
+                  <small>{remplir(t.obtenu_le, { date: new Date(h.instant * 1000).toLocaleDateString('fr-FR') })}</small>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+          {#if cadeauxRecus.length > 0}
+            <!-- Les cadeaux reçus au Tiki Bar (D642). -->
+            <p class="cadeaux-titre">{t.cadeaux_recus}</p>
+            <ul class="hauts-faits">
+              {#each cadeauxRecus as c (c.id)}
+                <li>
+                  <b>{nomsCadeaux[c.id]?.nom ?? c.id} × {c.nombre}</b>
+                  <span>{remplir(t.cadeau_dernier, { de: c.de })}</span>
+                </li>
+              {/each}
+            </ul>
+          {/if}
         </section>
       </div>
 
@@ -429,6 +466,42 @@
   }
   .or .vide {
     border-color: rgba(240, 180, 41, 0.18);
+  }
+  .cadeaux-titre {
+    margin: 10px 0 6px;
+    color: #ffb03d;
+    font: 700 13px/1 Rajdhani, sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .hauts-faits {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hauts-faits li {
+    display: grid;
+    gap: 2px;
+    padding: 8px 12px;
+    background: rgba(6, 13, 26, 0.6);
+    border: 1px solid rgba(240, 180, 41, 0.28);
+    border-left: 3px solid #f0b429;
+  }
+  .hauts-faits b {
+    color: #ffd98a;
+    font: 700 14px/1.2 Rajdhani, sans-serif;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .hauts-faits span {
+    color: #c9d8ea;
+    font-size: 13px;
+  }
+  .hauts-faits small {
+    color: #7f95ad;
+    font-size: 11px;
   }
 
   ol {

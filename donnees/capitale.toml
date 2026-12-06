@@ -1,0 +1,46 @@
+# L'autorité de la Capitale (D640, D641). PROVISOIRE (Q-K53) : tous ces chiffres et la liste des hauts faits.
+
+# Une flotte qui arrive dans une Métropole ou à la Capitale est fouillée chance_pct fois sur 100 : ce qui est
+# interdit (articles « prohibe » du marché noir, D638) est saisi, et le colon paie amende_tx. Les furtifs
+# passent toujours. Les déchets se jettent dans la nature, loin de la base et des villes.
+[inspection]
+chance_pct = 35.0
+amende_tx = 250
+dechets = ["scories", "ferraille"]
+
+# Les hauts faits (badges), une fois chacun. Leurs noms et leurs textes sont dans textes/fr.json ; leurs
+# images viendront de Jonathan (drôles ou troll). equipe = décerné seulement par l'équipe d'animation.
+[[haut_fait]]
+id = "pollueur"
+
+[[haut_fait]]
+id = "contrebandier"
+
+[[haut_fait]]
+id = "balance"
+
+[[haut_fait]]
+id = "flibustier"
+
+[[haut_fait]]
+id = "fouineur"
+
+[[haut_fait]]
+id = "main_dans_le_sac"
+
+[[haut_fait]]
+id = "ferrailleur"
+
+[[haut_fait]]
+id = "exterminateur"
+
+[[haut_fait]]
+id = "bon_samaritain"
+
+[[haut_fait]]
+id = "coup_de_coeur"
+equipe = true
+
+[[haut_fait]]
+id = "legende_locale"
+equipe = true

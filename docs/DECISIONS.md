@@ -9,7 +9,7 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 | Univers, noms, serveurs | D10, D11, D12, D15, D16, D19, D45, D114, D115 |
 | Économie | D3, D13, D21, D28, D63, D64, D300 à D323, D571 (vente en lot), D574 et D579 (panier par enseigne), D582 (cours du jour), D585 (Métropoles de chaque planète) |
 | Histoire, progression, rythme | D16, D34, D39, D47, D49 |
-| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche), D603 (combat contre l'Essaim et replay), D604 (réparation des véhicules), D605 (alerte du Superviseur), D606 (attaquer une ruche depuis la carte), D607 (vagues de l'Essaim contre la base), D608 (rapport détaillé, ruche plus solide), D609 (équipage : Graham et Charly, fatigue, repos), D610 (historique du Canal Radio), D611 (points d'intérêt), D612 (repères de la carte v4 dans le jeu), D613 (nouvelle horde dans le jeu), D614 (couleur de l'Essaim, tailles logiques, ligues à mi-jeu), D615 (dangers de la carte et leurs effets), D616 (retour aux tailles de repères d'avant), D617 (flotte en « F1 », plus petite que la base), D618 (« Base » sur la carte), D619 (pages bâtiment lues de gauche à droite), D620 (circuits sur une ligne sur un écran plus étroit), D621 (barre des bâtiments en symboles seuls sur petit écran), D622 (onglet Niveau lisible sur écran plus étroit), D623 (barre des bâtiments qui reste en haut), D624 (Centrale : Combustible, Puissance, Outils à la maquette), D625 (plan de la Base à la maquette), D626 (pas de vente directe, Chambre de Commerce à la Capitale, Entrepôt en cartes, Quai à sélection, flèches sans texte), D627 (lignes d'équipement : Chantier, Fusionneur, Recycleur ; deux hangars au Spatioport ; bouclier dôme ; cases d'objets d'une seule taille), D628 (plan du Fusionneur gardé par le jeu, la Capitale, fil des quartiers qui reste en haut), D629 (fil des quartiers sur toute la largeur, Capitale au dessin de la Métropole), D630 (vendre la soute d'une flotte arrêtée dans une Métropole), D631 (Cartographie de Charly : fatigue par trouvaille, privé 5 min puis public, 1 h), D632 (saisons qui changent chaque semaine), D633 (barre rapide des flottes, trajets de 2 minutes, rayon de Charly), D634 (marées, dangers selon la saison), D635 (images de la base, de F1 et des cristaux sur la carte), D636 (événements publics : épaves, météorites, détresse, nid), D637 (F1 vole comme un drone, rond de détection incliné), D638 (camp de marché noir) |
+| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche), D603 (combat contre l'Essaim et replay), D604 (réparation des véhicules), D605 (alerte du Superviseur), D606 (attaquer une ruche depuis la carte), D607 (vagues de l'Essaim contre la base), D608 (rapport détaillé, ruche plus solide), D609 (équipage : Graham et Charly, fatigue, repos), D610 (historique du Canal Radio), D611 (points d'intérêt), D612 (repères de la carte v4 dans le jeu), D613 (nouvelle horde dans le jeu), D614 (couleur de l'Essaim, tailles logiques, ligues à mi-jeu), D615 (dangers de la carte et leurs effets), D616 (retour aux tailles de repères d'avant), D617 (flotte en « F1 », plus petite que la base), D618 (« Base » sur la carte), D619 (pages bâtiment lues de gauche à droite), D620 (circuits sur une ligne sur un écran plus étroit), D621 (barre des bâtiments en symboles seuls sur petit écran), D622 (onglet Niveau lisible sur écran plus étroit), D623 (barre des bâtiments qui reste en haut), D624 (Centrale : Combustible, Puissance, Outils à la maquette), D625 (plan de la Base à la maquette), D626 (pas de vente directe, Chambre de Commerce à la Capitale, Entrepôt en cartes, Quai à sélection, flèches sans texte), D627 (lignes d'équipement : Chantier, Fusionneur, Recycleur ; deux hangars au Spatioport ; bouclier dôme ; cases d'objets d'une seule taille), D628 (plan du Fusionneur gardé par le jeu, la Capitale, fil des quartiers qui reste en haut), D629 (fil des quartiers sur toute la largeur, Capitale au dessin de la Métropole), D630 (vendre la soute d'une flotte arrêtée dans une Métropole), D631 (Cartographie de Charly : fatigue par trouvaille, privé 5 min puis public, 1 h), D632 (saisons qui changent chaque semaine), D633 (barre rapide des flottes, trajets de 2 minutes, rayon de Charly), D634 (marées, dangers selon la saison), D635 (images de la base, de F1 et des cristaux sur la carte), D636 (événements publics : épaves, météorites, détresse, nid), D637 (F1 vole comme un drone, rond de détection incliné), D638 (camp de marché noir), D639 (nid qui éclot), D640 (inspections de la Capitale, déchets jetés), D641 (hauts faits), D642 (Tiki Bar : cadeaux entre colons) |
 | Base et vue Lieu | D18, D22, D26, D27, D30, D33, D36, D38, D46, D62, D64, D65, D69 |
 | Combat, raids, interception | D14, D25, D31, D32, D35, D37, D40, D43, D52, D60, D61 |
 | Flottes, déplacements, saut | D18, D28, D29, D40, D51 à D59, D67, D117, D123 à D126, D150, D153 |
@@ -3136,6 +3136,43 @@ sur la planche K42 de la maquette v4 PC) :
 - Les autres planches « Vue Planète » de la maquette v4 (fiche du repère dans le visiophone, barre des flottes D88, fiche de la flotte
   D83, grille des cases K, échelle, filtres qui servent de légende, cours du jour dans la fiche d'un gisement, visite de Méride) restent
   des propositions ; la planche « épave » aussi (D53, D59, D581).
+
+**D642 · 06/12/2026 · Le Tiki Bar : des cadeaux entre colons** (Jonathan : « les compagnies petit à petit » ; BIBLE §9.2 :
+« Tiki Bar : divertissement, cadeaux à un autre joueur (badge rose « fleurs », chaton, alcool, poupée maudite) ») :
+- Première compagnie ajoutée de la liste de la BIBLE : une enseigne de la **Promenade**, dans chaque Métropole, ouverte en jeu
+  libre. On y choisit un **colon de la planète** puis un cadeau : **badge rose « fleurs »** (40 TX), **chaton** (120 TX),
+  **alcool** (80 TX), **poupée maudite** (200 TX) — prix PROVISOIRES (Q-K54).
+- L'expéditeur paie ; le destinataire le reçoit dans son **dossier** (section Badges, « Cadeaux reçus » : combien de chaque,
+  et le dernier à en avoir offert) ; le Canal Radio prévient l'un et l'autre. Pas de cadeau à soi-même.
+- Images des cadeaux à fournir par Jonathan. Compagnies suivantes de la BIBLE, une à une : LePlein (abonnement), Comptoir,
+  Centre de recyclage, Defense Steel, Open Security, CoyoTech.
+
+**D641 · 06/12/2026 · Les hauts faits (badges)** (Jonathan : « badges = hauts faits illustrés par des images drôles ou
+troll, aussi donnés par l'équipe d'animation ») :
+- Un haut fait s'obtient **une fois** ; le Canal Radio l'annonce ; le **dossier** (section Badges) les liste, du plus récent
+  au plus ancien, avec leur nom, leur texte et la date. Leurs **images viendront de Jonathan** : en attendant, nom et texte.
+- Pour l'instant (PROVISOIRE, Q-K53) : Pollueur (déchets jetés dans la nature), Contrebandier malchanceux (saisie à une
+  inspection), La Balance (camp dénoncé), Flibustier (achat au marché noir), Fouineur (camp découvert), Pris la main dans le
+  sac (amende au camp), Ferrailleur (épave publique ramassée), Exterminateur (nid détruit), Bon Samaritain (survivants
+  ramenés) ; et deux que seule l'**équipe d'animation** décerne : Coup de cœur, Légende locale.
+- **L'équipe d'animation** décerne un haut fait à un colon (par le nom de sa base) avec la clé `ANIMATION_CLE` du serveur
+  (adresse `POST /api/animation/haut-fait`). Sans clé configurée, l'adresse n'existe pas.
+
+**D640 · 06/12/2026 · Les inspections de la Capitale ; les déchets jetés dans la nature** (Jonathan : « inspections de la
+Capitale (contrebande, déchets jetés dans la nature = haut fait / badge) ») :
+- **Inspection** : une flotte qui arrive dans une Métropole ou à la Capitale est fouillée **35 fois sur 100** (même tirage à
+  chaque calcul). Les articles **interdits** (ceux du marché noir, D638 : poste de combat, aliarium, céléanium) sont **saisis**
+  dans la soute et le colon paie **250 TX d'amende** ; sinon « rien à signaler ». Le Canal Radio le raconte. Une flotte de
+  furtifs passe toujours. Pas d'inspection pendant la prise en main.
+- **Déchets** : une flotte arrêtée **loin de la base et des villes** peut « Jeter les déchets dans la nature » (scories,
+  ferraille) : la soute se libère, et le colon obtient le haut fait **Pollueur** (D641).
+- Chiffres PROVISOIRES (Q-K53).
+
+**D639 · 06/12/2026 · Un nid de l'Essaim qui éclot** (suite de D636 : « un nid à détruire avant l'éclosion ») :
+- Si personne ne le détruit à temps, le nid **éclot** : le Canal Radio l'annonce à tous. Les bases à moins de **15 km**
+  voient la **vague de l'Essaim** (D607) arriver **30 min après l'éclosion** au plus tard (après la marée basse, D634) ;
+  l'annonce les prévient (« vague imminente, prépare tes défenses »). PROVISOIRE (Q-K50).
+- Le serveur sait quels nids ont été détruits ; il applique l'éclosion à la prochaine action du colon.
 
 **D638 · 06/12/2026 · Le camp de marché noir** (concept de Jonathan du 06/12 : « un marché noir temporaire s'installe
 quelque part sur la carte ; on ne le détecte qu'en passant près de lui avec un vaisseau ; on ne commerce avec lui qu'avec le
