@@ -14,6 +14,7 @@
 //! applique la demande du joueur, [`vue`] calcule ce que l'écran affiche.
 
 pub mod actions;
+pub mod ambassade;
 pub mod batiments;
 pub mod bilan;
 pub mod calcul;

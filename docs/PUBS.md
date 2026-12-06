@@ -89,3 +89,10 @@ rachat, jours de face-à-face). Images provisoires du projet et dessins en code 
 - **Emblème** : refait (D416), correct en vectoriel ; une version finale par un graphiste ou une IA d'image le rendra plus riche.
 **Ordre proposé** : 1) bible visuelle + 30 images phares ; 2) montage en plans des 20 meilleurs spots ; 3) son ; 4) versions par planète ;
 5) intégration dans l'écran de bord avec les vraies données.
+
+## 9. Nouvelles pistes (06/12/2026, D424, D425)
+- **Formats** : bulletin météo (4 cartes), avant / après (marée), médailles (hauts faits), pub détournée (piratage en direct),
+  réclame rétro « l'âge d'or » (papier crème, soleil rayonnant, macaron, dessin animé, ruban de mentions légales).
+- **Groupes du lecteur** : « Faits divers et événements » et « L'âge d'or · réclames rétro » s'ajoutent. 136 spots.
+- **Pistes suivantes possibles** : vrais indices de jeu dans les pubs (Q-PUB11) ; Boulon en quête (le retrouver dans les dunes) ;
+  bouchons dorés PrédaCola comme objet à collectionner ; enseigne néon PrédaCola dans la Métropole.

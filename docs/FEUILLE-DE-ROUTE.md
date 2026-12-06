@@ -117,6 +117,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [x] Pubs : actualités des secteurs hors d'Hélia, carte des secteurs (D421, 05/12)
 - [x] Pubs : affichage optimisé, même rendu (D422, 06/12)
 - [x] Pubs : Atlas impérial des mondes, les 9 nouvelles surfaces (D423, 06/12)
+- [x] Pubs : nouvelles pistes (faits divers, médailles, pub détournée, avant/après) et réclames rétro PrédaCola (D424, D425, 06/12)
 - [ ] Pubs : bible visuelle + images phares, montage en plans, son (PUBS.md § 8)
 - [ ] Pubs in-game dans la maquette principale (écran de bord) puis dans le code
 - [x] Vue Composant mobile (MobileGestion) remise à jour : mêmes bâtiments, recharges, Centrale mobile (D140, v3.53 publiée le 03/12)

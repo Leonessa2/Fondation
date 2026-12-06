@@ -9,7 +9,7 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 | Univers, noms, serveurs | D10, D11, D12, D15, D16, D19, D45, D114, D115 |
 | Économie | D3, D13, D21, D28, D63, D64, D300 à D323, D571 (vente en lot), D574 et D579 (panier par enseigne), D582 (cours du jour), D585 (Métropoles de chaque planète) |
 | Histoire, progression, rythme | D16, D34, D39, D47, D49 |
-| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche), D603 (combat contre l'Essaim et replay), D604 (réparation des véhicules), D605 (alerte du Superviseur), D606 (attaquer une ruche depuis la carte), D607 (vagues de l'Essaim contre la base), D608 (rapport détaillé, ruche plus solide), D609 (équipage : Graham et Charly, fatigue, repos), D610 (historique du Canal Radio), D611 (points d'intérêt), D612 (repères de la carte v4 dans le jeu), D613 (nouvelle horde dans le jeu), D614 (couleur de l'Essaim, tailles logiques, ligues à mi-jeu), D615 (dangers de la carte et leurs effets), D616 (retour aux tailles de repères d'avant), D617 (flotte en « F1 », plus petite que la base), D618 (« Base » sur la carte), D619 (pages bâtiment lues de gauche à droite), D620 (circuits sur une ligne sur un écran plus étroit), D621 (barre des bâtiments en symboles seuls sur petit écran), D622 (onglet Niveau lisible sur écran plus étroit), D623 (barre des bâtiments qui reste en haut), D624 (Centrale : Combustible, Puissance, Outils à la maquette), D625 (plan de la Base à la maquette), D626 (pas de vente directe, Chambre de Commerce à la Capitale, Entrepôt en cartes, Quai à sélection, flèches sans texte), D627 (lignes d'équipement : Chantier, Fusionneur, Recycleur ; deux hangars au Spatioport ; bouclier dôme ; cases d'objets d'une seule taille), D628 (plan du Fusionneur gardé par le jeu, la Capitale, fil des quartiers qui reste en haut), D629 (fil des quartiers sur toute la largeur, Capitale au dessin de la Métropole), D630 (vendre la soute d'une flotte arrêtée dans une Métropole), D631 (Cartographie de Charly : fatigue par trouvaille, privé 5 min puis public, 1 h), D632 (saisons qui changent chaque semaine), D633 (barre rapide des flottes, trajets de 2 minutes, rayon de Charly), D634 (marées, dangers selon la saison), D635 (images de la base, de F1 et des cristaux sur la carte), D636 (événements publics : épaves, météorites, détresse, nid), D637 (F1 vole comme un drone, rond de détection incliné), D638 (camp de marché noir), D639 (nid qui éclot), D640 (inspections de la Capitale, déchets jetés), D641 (hauts faits), D642 (Tiki Bar : cadeaux entre colons), D643 (Defense Steel : lasers Gen I à V), D644 (LePlein : plein automatique), D645 (Comptoir entre colons), D646 (Centre de recyclage), D647 (Open Security : gardes temporaires), D648 (CoyoTech : drones d'espionnage et d'exploration), D649 (Parlement, première version) |
+| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche), D603 (combat contre l'Essaim et replay), D604 (réparation des véhicules), D605 (alerte du Superviseur), D606 (attaquer une ruche depuis la carte), D607 (vagues de l'Essaim contre la base), D608 (rapport détaillé, ruche plus solide), D609 (équipage : Graham et Charly, fatigue, repos), D610 (historique du Canal Radio), D611 (points d'intérêt), D612 (repères de la carte v4 dans le jeu), D613 (nouvelle horde dans le jeu), D614 (couleur de l'Essaim, tailles logiques, ligues à mi-jeu), D615 (dangers de la carte et leurs effets), D616 (retour aux tailles de repères d'avant), D617 (flotte en « F1 », plus petite que la base), D618 (« Base » sur la carte), D619 (pages bâtiment lues de gauche à droite), D620 (circuits sur une ligne sur un écran plus étroit), D621 (barre des bâtiments en symboles seuls sur petit écran), D622 (onglet Niveau lisible sur écran plus étroit), D623 (barre des bâtiments qui reste en haut), D624 (Centrale : Combustible, Puissance, Outils à la maquette), D625 (plan de la Base à la maquette), D626 (pas de vente directe, Chambre de Commerce à la Capitale, Entrepôt en cartes, Quai à sélection, flèches sans texte), D627 (lignes d'équipement : Chantier, Fusionneur, Recycleur ; deux hangars au Spatioport ; bouclier dôme ; cases d'objets d'une seule taille), D628 (plan du Fusionneur gardé par le jeu, la Capitale, fil des quartiers qui reste en haut), D629 (fil des quartiers sur toute la largeur, Capitale au dessin de la Métropole), D630 (vendre la soute d'une flotte arrêtée dans une Métropole), D631 (Cartographie de Charly : fatigue par trouvaille, privé 5 min puis public, 1 h), D632 (saisons qui changent chaque semaine), D633 (barre rapide des flottes, trajets de 2 minutes, rayon de Charly), D634 (marées, dangers selon la saison), D635 (images de la base, de F1 et des cristaux sur la carte), D636 (événements publics : épaves, météorites, détresse, nid), D637 (F1 vole comme un drone, rond de détection incliné), D638 (camp de marché noir), D639 (nid qui éclot), D640 (inspections de la Capitale, déchets jetés), D641 (hauts faits), D642 (Tiki Bar : cadeaux entre colons), D643 (Defense Steel : lasers Gen I à V), D644 (LePlein : plein automatique), D645 (Comptoir entre colons), D646 (Centre de recyclage), D647 (Open Security : gardes temporaires), D648 (CoyoTech : drones d'espionnage et d'exploration), D649 (Parlement, première version), D650 (Ambassade élue et aides publiques) |
 | Base et vue Lieu | D18, D22, D26, D27, D30, D33, D36, D38, D46, D62, D64, D65, D69 |
 | Combat, raids, interception | D14, D25, D31, D32, D35, D37, D40, D43, D52, D60, D61 |
 | Flottes, déplacements, saut | D18, D28, D29, D40, D51 à D59, D67, D117, D123 à D126, D150, D153 |
@@ -3141,6 +3141,28 @@ sur la planche K42 de la maquette v4 PC) :
   D83, grille des cases K, échelle, filtres qui servent de légende, cours du jour dans la fiche d'un gisement, visite de Méride) restent
   des propositions ; la planche « épave » aussi (D53, D59, D581).
 
+**D650 · 06/12/2026 · L'Ambassade élue et les aides publiques** (conversation Code, en autonomie ; BIBLE §12.3, D23 ; maquette
+« Capitale · Parlement », colonne de droite) :
+- La colonne de droite du **Parlement** montre l'**Ambassade de la planète** (les deux portraits, nom et rôle, le programme entre
+  guillemets, la fin du mandat et la prochaine élection), les **aides publiques** (nom, ACTIVE / INACTIVE / SUSPENDUE, taux, plafond,
+  à quoi elle sert) et le **Trésor public** (solde, barres des recettes et des versements des 7 derniers jours, totaux).
+- **Élection** : un **binôme** se présente (le colon comme ambassadeur, un autre colon de la planète comme suppléant, choisi dans une
+  liste, et un **programme** de 160 caractères au plus, sans retour à la ligne). **Mandat de 4 sessions** (4 semaines) ; l'élection a
+  lieu pendant la **dernière session du mandat** : candidatures du J1 au J3 (modifiables), **vote du J4 au J6** (une voix par colon,
+  modifiable), prise de fonction à la clôture. Le binôme **le plus voté** l'emporte ; à égalité, le premier inscrit ; sans aucune voix,
+  personne n'est élu pour ce mandat et les aides restent comme elles étaient.
+- **Aides publiques**, réglées par l'ambassadeur **ou** son suppléant en fonction (activation, taux, plafond, dans des bornes) :
+  **aide à l'implantation** (une part du prix des améliorations de bâtiments, remboursée jusqu'au plafond **par colon, une fois pour
+  toutes** : ce sont donc les premiers bâtiments ; taux 30 % au plus, plafond 5 000 TX au plus) ; **aide au transport local** (une part
+  des **frais de livraison** des achats, plafond **par colon et par semaine** ; 50 % et 1 000 TX au plus). Le versement arrive tout de
+  suite dans les TX du colon, avec un message au Canal Radio.
+- Les aides sont **payées par le Trésor public** de la planète : il est débité de ce qui est versé ; **caisse vide = aides suspendues**
+  (le versement s'arrête à ce que le Trésor a ; deux colons ne dépensent pas la même caisse). Une aide jamais réglée est inactive.
+- Le serveur garde les candidatures, les votes, les élus par mandat, les réglages et les mouvements du Trésor ; il élit à la première
+  lecture ou action qui suit la clôture. Les portraits sont provisoires (ceux de l'avatar, choisis d'après le nom, D550).
+- Pas encore : la **Prime Raider** de la maquette (elle attend une loi et le métier de Raider), la modération locale de l'ambassadeur,
+  le registre des anciens mandats. PROVISOIRE (Q-K62).
+
 **D649 · 06/12/2026 · Le Parlement, première version** (conversation Code, en autonomie ; BIBLE §12.3, D23, D290 ; maquette
 « Capitale · Parlement » ; Jonathan : « la politique en dernier ») :
 - La carte **Parlement** de la Capitale s'ouvre en jeu libre, au dessin de la maquette : à gauche la **session** (cycle de 7 jours en
@@ -4293,3 +4315,29 @@ un par planète hors d'Hélia, sur le gros plan d'été de sa carte v3 (maquette
 Chaque pub cite les faits des décisions : biome, couleur de l'Essaim, minerai exotique (D282), noms des Métropoles, chiffres de la carte.
 Les dépêches « Jademe ne répond plus » et « Ruée sur Thalys » prennent aussi ces surfaces. Correction : Kessir n'a qu'une étoile, une
 géante bleue (D400) ; la dépêche de Thalys disait « deux soleils bleus ». Dans le lecteur : groupe « ATLAS DES MONDES ».
+
+**D424 · 06/12/2026 · Pubs : nouvelles pistes tirées des nouveautés du jeu (carte blanche de Jonathan)** — 19 spots (130), et 4 nouveaux formats.
+- **Faits divers et événements** (nouveau groupe) : météo de la semaine (saison du lundi 0 h, marée, dangers favorisés, D632, D634),
+  pluie de météorites, crash d'un cargo, balise de détresse (120 TX par survivant), nid de l'Essaim qui éclot, aurore (D615, D636, D639).
+- **Empire** : Douanes impériales (35 % de fouilles, D640), prime pour dénoncer un camp (D638), tableau d'honneur (hauts faits, D641).
+- **Signal piraté** : le camp de marché noir, et « Coque noire » (une flotte toute en furtifs n'est jamais fouillée). **Compagnie** : Le
+  Mouchard, presse à scandale des hauts faits honteux. **Guerre** : les vagues tous les 3 jours (D607). **Études** : rapport de combat
+  salve par salve (D608), guide des 18 dangers (D615), portrait de Charly et Graham (D609, D631, D633). **Arsenal** : bouclier dôme
+  (D627), Defense Steel Gen I à V (D643), AstroCasse vol bas (D637).
+- **Nouveaux formats** : (1) **bulletin météo** en quatre cartes ; (2) **avant / après** : la vraie carte de Teide à marée basse et
+  à marée haute, séparées par un trait qui balaie l'image (le spot « Marées » est refait ainsi) ; (3) **médailles** (hauts faits) ;
+  (4) **pub détournée** : un message de la Capitale se fait pirater en direct par le camp de marché noir (« SIGNAL DÉTOURNÉ »).
+  Aussi : aurore et météores animés dans le ciel, images du **replay holographique** comme images d'actualité.
+- **Mises à jour** : Sellr (on amène sa soute, plus de vente depuis la base, D626, D630), Le Plein (120 TX la semaine, sous 25 %,
+  D644), Tiki Bar (prix des cadeaux, D642), Chambre de Commerce (à la Capitale, ligues au Commandement 25, D614, D626).
+- Radio : « Avis à la population » (événements publics avec coordonnées), « Le Mouchard à l'antenne », « Le camp émet » (captée
+  seulement près du camp) ; météo et Sellr mis à jour. Visiophone : vague repérée, inspection, plein automatique, cadeau reçu ; message
+  Sellr corrigé. Petites annonces : rubrique « Le Comptoir · prix fixes » (D645).
+
+**D425 · 06/12/2026 · Pubs : « L'âge d'or », réclames rétro inspirées des pubs de Fallout** (demande de Jonathan : « inspire-toi des
+pubs de Fallout, avec le PrédaCola »). Rien n'est repris de Fallout : ni nom, ni personnage, ni image. Style à nous : papier crème,
+soleil rayonnant qui tourne, trame, cadre double, macaron étoilé, titre en écriture cursive, dessins faits pour le jeu. 6 spots (136) :
+**PrédaCola** (le soda des Prédaciens, bouchons dorés), **PrédaCola Aurore** (édition d'hiver qui brille dans le noir), **Ragoût Bonne
+Mine** (conserve qui se garde trois hivers), **ROBX Majordome** (Coop Minière), **Boulon vous explique** (film de la Défense civile :
+que faire quand la vague arrive ; Boulon est le chien perdu de la petite annonce n° 14), **Buggy Familial** (Forges de Hautbourg).
+Jingle PrédaCola sur Teide FM. Le nom « PrédaCola » vient de « Prédacien », pas du nom de l'Impératrice (Q-PUB12).

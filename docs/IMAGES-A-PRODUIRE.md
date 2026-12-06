@@ -398,3 +398,21 @@ Bloc à coller avant chaque description (remplace le style commun pour cette sec
 - `pub_noyau.webp` : « centre d'une galaxie, amas d'étoiles éblouissant et dense, gaz brûlants, minuscule vaisseau en silhouette »
 - `pub_autora.webp` : « station abandonnée dans un champ d'astéroïdes, une antenne réparée à la main, lumière rouge de secours »
 - `pub_thalia.webp` : « vaisseau de contrebandiers rapiécé franchissant un nuage de gaz entre deux frontières, balises impériales au loin »
+
+## 14. Pubs : nouvelles pistes et réclames rétro (06/12/2026, D424, D425) — à produire par Jonathan quand tu veux
+Format : 1600 × 1000 px (16:9 un peu haut), JPG ou WebP. Les spots marchent déjà sans ces images.
+- **pub_medailles_hauts_faits** (×12, carré 512 px, fond transparent) : une médaille illustrée par haut fait (D641), drôle ou troll :
+  Pollueur (un colon qui jette un sac de scories derrière un rocher, l'air innocent), La Balance (balance dorée avec une prime qui
+  dépasse), Contrebandier malchanceux (caisse ouverte par un douanier impassible), Flibustier, Fouineur, Pris la main dans le sac,
+  Ferrailleur, Exterminateur (nid de l'Essaim en flammes), Bon Samaritain (quatre survivants serrés dans une soute), Coup de cœur,
+  Légende locale, et un modèle de médaille vierge. Style : émail et métal, ruban coloré.
+- **pub_crash_cargo** : « Épave d'un cargo écrasé sur une plaine rocailleuse d'une planète extraterrestre, fumée noire, morceaux de
+  coque éparpillés, lumière de fin d'après-midi, style photo de reportage, sans texte. »
+- **pub_camp_marche_noir** : « Campement nomade de contrebandiers de science-fiction, tentes en bâche et conteneurs, lampes rouges,
+  véhicules couverts de poussière, à la tombée de la nuit sur une plaine désertique, ambiance clandestine, sans texte. »
+- **pub_aurore_teide** : « Aurore boréale verte et violette au-dessus d'une mer grise et de collines sombres d'une planète
+  extraterrestre, nuit d'hiver, un petit véhicule arrêté au premier plan, photo réaliste, sans texte. »
+- **Réclames rétro (facultatif)** : les dessins actuels (bouteille, conserve, robot, chien Boulon) sont faits en code et suffisent.
+  Si tu veux des illustrations : « Illustration publicitaire des années 1950, peinture gouache, couleurs crème, rouge et turquoise,
+  [une bouteille de soda rouge à étiquette crème / une conserve de ragoût fumante / un robot domestique souriant qui porte un plateau /
+  un petit chien robot de chantier], fond uni, sans texte. » (aucun personnage ni logo d'un jeu existant).

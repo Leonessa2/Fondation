@@ -156,6 +156,14 @@ pub struct EtatBase {
     #[serde(default)]
     #[ts(type = "Record<string, number>")]
     pub taxes_tresor: BTreeMap<String, i64>,
+    /// Les aides publiques de la planète et ce que le Trésor peut payer (D650) : le serveur les écrit
+    /// avant chaque action et débite le Trésor de ce qui a été versé. Jamais enregistré.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub aides: crate::ambassade::AidesPlanete,
+    /// Les aides publiques déjà reçues (D650).
+    #[serde(default)]
+    pub aides_recues: crate::ambassade::AidesRecues,
     /// L'équipage du joueur (D609), par identifiant.
     #[serde(default)]
     pub equipage: BTreeMap<String, crate::equipage::Equipier>,
@@ -610,6 +618,8 @@ impl EtatBase {
             espionnages: Vec::new(),
             lois: BTreeMap::new(),
             taxes_tresor: BTreeMap::new(),
+            aides: Default::default(),
+            aides_recues: Default::default(),
             equipage: BTreeMap::new(),
             journal: Vec::new(),
             points_interet: Vec::new(),

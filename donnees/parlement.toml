@@ -2,7 +2,7 @@
 # (temps universel, comme les saisons) : J1–J3 débat, J4–J6 vote (modifiable jusqu'à la clôture), J7
 # promulgation. Une loi change si assez de colons ont voté (quorum : ce pourcentage des colons actifs de la
 # planète, ceux qui ont joué dans les 7 derniers jours) ; sinon la règle en vigueur reste. À égalité aussi.
-# Pas encore : propositions libres des colons, ambassade, aides publiques. PROVISOIRE (Q-K61).
+# Pas encore : propositions libres des colons. PROVISOIRE (Q-K61).
 quorum_pct = 30
 
 # Taxe sur l'exotique étranger vendu dans les Métropoles de la planète, en % (D290). Recette au Trésor public.
@@ -23,3 +23,26 @@ defaut = 0
 id = "taxe_traders"
 options = [0, 4, 8, 12]
 defaut = 0
+
+# L'Ambassade (BIBLE §12.3, D650) : un binôme ambassadeur + suppléant élu avec un programme, pour un mandat
+# de `mandat_sessions` sessions. L'élection a lieu pendant la dernière session du mandat : candidatures
+# J1–J3, vote J4–J6, prise de fonction à la clôture. PROVISOIRE (Q-K62).
+[ambassade]
+mandat_sessions = 4
+programme_max = 160
+
+# Les aides publiques que le binôme règle (activation, taux, plafond), dans ces bornes. Payées par le
+# Trésor public : caisse vide, aides arrêtées.
+# Aide à l'implantation : une part du prix des premiers bâtiments, plafond par colon.
+[[aide]]
+id = "implantation"
+taux_max_pct = 30
+plafond_max_tx = 5000
+par_semaine = false
+
+# Aide au transport local : une part des frais de livraison, plafond par colon et par semaine.
+[[aide]]
+id = "transport"
+taux_max_pct = 50
+plafond_max_tx = 1000
+par_semaine = true

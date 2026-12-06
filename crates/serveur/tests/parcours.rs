@@ -1339,6 +1339,26 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
     assert_eq!(parlement.corps["lois"].as_array().unwrap().len(), 3);
     assert_eq!(parlement.corps["quorum"], 1);
     assert_eq!(parlement.corps["tresor_tx"], 0);
+    // D650 : l'Ambassade, ses aides (arrêtées tant que personne ne les règle) et le Trésor des 7 jours.
+    let ambassade = &parlement.corps["ambassade"];
+    assert_eq!(ambassade["aides"].as_array().unwrap().len(), 2);
+    assert_eq!(ambassade["aides"][0]["active"], false);
+    assert_eq!(ambassade["tresor_jours"].as_array().unwrap().len(), 7);
+    assert_eq!(ambassade["au_pouvoir"], false);
+    let pas_elu = banc
+        .appel(
+            Method::POST,
+            "/api/parlement/aide",
+            Some(json!({ "aide": "implantation", "active": true, "taux_pct": 10, "plafond_tx": 100 })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(
+        pas_elu.statut,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{:?}",
+        pas_elu.corps
+    );
     let mauvais = banc
         .appel(
             Method::POST,
