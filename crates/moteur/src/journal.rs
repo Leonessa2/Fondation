@@ -34,6 +34,8 @@ pub enum Evenement {
     Equipage,
     /// La saison a changé sur la planète (D632).
     Saison { saison: crate::saisons::Saison },
+    /// La mer monte (`haute`) ou descend sur la planète (D633).
+    Maree { haute: bool },
     /// Un gisement repéré en route par la cartographie (D609).
     Gisement { roche: String, equipier: String },
     /// Un point d'intérêt repéré en route (D611).
@@ -101,8 +103,15 @@ mod tests {
         crate::temps::avancer_avec(d, &mut etat, 1010);
         etat.tutoriel = TUTO_LIBRE;
         crate::temps::avancer_avec(d, &mut etat, 90_000);
+        // La marée (D633) a pu changer entre-temps : seul compte l'équipage.
+        let equipage: Vec<_> = etat
+            .journal
+            .iter()
+            .filter(|m| !matches!(m.quoi, Evenement::Maree { .. }))
+            .cloned()
+            .collect();
         assert_eq!(
-            etat.journal,
+            equipage,
             vec![Message {
                 instant: 1010,
                 quoi: Evenement::Equipage

@@ -36,6 +36,20 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         let debut = crate::saisons::fin_saison(maintenant) - crate::saisons::SEMAINE_S;
         crate::journal::noter(etat, debut, crate::journal::Evenement::Saison { saison });
     }
+    // La marée change (D633) : le Canal Radio annonce la dernière, pas toutes celles d'une longue absence.
+    if maintenant > depuis
+        && etat.tutoriel >= crate::etat::TUTO_LIBRE
+        && crate::marees::fin_maree(depuis) <= maintenant
+    {
+        let haute = crate::marees::haute(maintenant);
+        let debut = crate::marees::fin_maree(maintenant)
+            - if haute {
+                crate::marees::HAUTE_S
+            } else {
+                crate::marees::CYCLE_S - crate::marees::HAUTE_S
+            };
+        crate::journal::noter(etat, debut, crate::journal::Evenement::Maree { haute });
+    }
     if maintenant > etat.calcule_le {
         crate::combat::prevoir_vague(d, etat, etat.calcule_le);
         // L'équipage arrive à la fin de la prise en main (D609).

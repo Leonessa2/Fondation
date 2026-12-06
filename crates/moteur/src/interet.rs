@@ -22,8 +22,6 @@ pub struct ReglesInteret {
     /// Tous les `pas_u` de chemin cartographié, une chance sur `chance_pct` d'en repérer un.
     pub pas_u: f64,
     pub chance_pct: f64,
-    /// À cette distance du chemin, au plus.
-    pub ecart_u: f64,
     /// Combien de temps il reste là, compté du moment où on le repère (D631).
     #[ts(type = "number")]
     pub duree_s: i64,
@@ -156,21 +154,21 @@ pub fn reperer(
         }
         let le_long = k as f64 * r.pas_u;
         let repere = (trajet.instant_a(le_long).ceil() as i64).min(t);
+        // D633 : autour d'elle, dans son rayon de détection (de 40 à 100 % du rayon), jamais sur
+        // elle ; sur l'eau ou la roche, on essaie six directions, sinon rien n'est trouvé.
         let ici = trajets::point_a(&trajet.points, le_long);
-        let plus_loin = trajets::point_a(&trajet.points, le_long + 1.0);
-        let (dx, dy) = (plus_loin[0] - ici[0], plus_loin[1] - ici[1]);
-        let norme = (dx * dx + dy * dy).sqrt().max(1e-9);
-        let cote = if tirage(trajet.depart, &graine, 3 * k + 1) < 50.0 {
-            1.0
-        } else {
-            -1.0
-        };
-        let ecart = r.ecart_u * (0.4 + tirage(trajet.depart, &graine, 3 * k + 2) / 166.0) * cote;
-        let a_cote = trajets::ramener([ici[0] - dy / norme * ecart, ici[1] + dx / norme * ecart]);
-        let point = if trajets::praticable(a_cote, crate::saisons::saison(repere)) {
-            a_cote
-        } else {
-            ici
+        let rayon = d.flottes.equipage.rayon_cartographie_u;
+        let loin = rayon * (0.4 + tirage(trajet.depart, &graine, 3 * k + 2) / 166.0);
+        let angle = tirage(trajet.depart, &graine, 3 * k + 1) / 100.0 * std::f64::consts::TAU;
+        let terrain = crate::marees::Terrain::a(repere);
+        let Some(point) = (0..6)
+            .map(|i| {
+                let a = angle + f64::from(i) * std::f64::consts::TAU / 6.0;
+                trajets::ramener([ici[0] + loin * a.cos(), ici[1] + loin * a.sin()])
+            })
+            .find(|p| trajets::praticable(*p, terrain))
+        else {
+            continue;
         };
         let sortes = &d.flottes.sortes_interet;
         let rang = (tirage(trajet.depart, &format!("{equipier}:sorte"), k) / 100.0
@@ -264,8 +262,23 @@ mod tests {
         let d = donnees();
         let mut une_fois = avec_charly();
         let arrivee = long_trajet(&mut une_fois);
+        let chemin = une_fois.flottes[0].trajet.as_ref().unwrap().points.clone();
         crate::temps::avancer_avec(d, &mut une_fois, arrivee + 1);
         assert!(une_fois.points_interet_vus > 0);
+        // D633 : autour d'elle, dans son rayon de détection, jamais sur son chemin.
+        let rayon = d.flottes.equipage.rayon_cartographie_u;
+        for p in &une_fois.points_interet {
+            let pres = (0..=400)
+                .map(|i| {
+                    let le_long = trajets::longueur(&chemin) * f64::from(i) / 400.0;
+                    trajets::distance(trajets::point_a(&chemin, le_long), p.point)
+                })
+                .fold(f64::INFINITY, f64::min);
+            assert!(
+                pres > d.flottes.regles.portee_u && pres <= rayon + 1.0,
+                "{pres}"
+            );
+        }
         assert!(une_fois.points_interet.len() <= d.flottes.interet.max);
         // Réglé en plusieurs fois, le même trajet donne les mêmes points.
         let mut par_morceaux = avec_charly();

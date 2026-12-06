@@ -21,7 +21,8 @@
   } from '../../lib/carte';
   import { CHEMIN_CAPITALE, CHEMIN_RESUME, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
   import AUTRES from '../../lib/planetes-carte.json';
-  import { destination, estA, flottesFormees, kilometres, nomFlotte, refusDepart, nomLieu, placeDe } from '../../lib/flottes';
+  import { rayonCartographe } from '../../lib/equipage';
+  import { destination, estA, flottesFormees, kilometres, nomFlotte, refusDepart, nomLieu, placeDe, surPlace } from '../../lib/flottes';
   import { duree, nombre, pourcent, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -114,6 +115,8 @@
     livraison?: boolean;
     /** Un danger de la carte (D615). */
     danger?: Danger;
+    /** Un point quelconque de la carte, choisi avec « Se déplacer » (D633). */
+    libre?: boolean;
   };
   type TexteDanger = { nom: string; famille: string; effet: string };
   const textesDangers: Record<string, TexteDanger> = t.dangers;
@@ -507,11 +510,13 @@
     const th = carte.hauteur * echelle;
     const x0 = largeur / 2 - centre[0] * echelle;
     const y0 = hauteur / 2 - centre[1] * echelle;
-    // Teide change de visage chaque semaine (D632) ; une planète visitée reste en été.
+    // Teide change de visage chaque semaine (D632) et à chaque marée (D633) ; une planète visitée reste
+    // en été, sans marée. Pendant la prise en main, la mer reste basse (la démonstration de l'IA à part).
     const saison = visite ? 'ete' : vue.saison;
-    const adresse = fondDe(planete, saison);
+    const haute = !visite && !guide && vue.maree;
+    const adresse = fondDe(planete, saison, haute);
     const fond = adresse ? image(adresse) : null;
-    const tuiles = tuilesDe(planete, saison);
+    const tuiles = tuilesDe(planete, saison, haute);
     // Les bords sont reliés : la planète se répète autant de fois qu'il faut pour remplir l'écran.
     for (let ix = Math.floor(-x0 / tw); ix < Math.ceil((largeur - x0) / tw); ix++) {
       for (let iy = Math.floor(-y0 / th); iy < Math.ceil((hauteur - y0) / th); iy++) {
@@ -519,9 +524,9 @@
         const y = y0 + iy * th;
         if (fond) ctx.drawImage(fond, x, y, tw + 0.5, th + 0.5);
         if (!visite && presente === 'maree') {
-          const haute = image(MAREE_TEIDE);
+          const montee = image(MAREE_TEIDE);
           ctx.globalAlpha = maree;
-          if (haute) ctx.drawImage(haute, x, y, tw + 0.5, th + 0.5);
+          if (montee) ctx.drawImage(montee, x, y, tw + 0.5, th + 0.5);
           ctx.globalAlpha = 1;
           continue;
         }
@@ -617,8 +622,15 @@
     centre = boucler([centre[0] - (ici[0] - avant[0]) / echelle, centre[1] - (ici[1] - avant[1]) / echelle]);
   }
   function lacher(e: PointerEvent) {
-    // Un clic dans le vide ferme la fiche.
-    if (e.type === 'pointerup' && parcouru < 6) ui.lieuCarte = null;
+    // Un clic dans le vide ferme la fiche ; en mode « Se déplacer » (D633), il choisit la destination.
+    if (e.type === 'pointerup' && parcouru < 6) {
+      if (deplacement && menee !== null) {
+        const ici = position(e);
+        pointLibre = boucler([centre[0] + (ici[0] - largeur / 2) / echelle, centre[1] + (ici[1] - hauteur / 2) / echelle]);
+        deplacement = false;
+        ui.lieuCarte = 'libre';
+      } else ui.lieuCarte = null;
+    }
     if (parcouru > 60 && attente() === 'glisser') repliqueSuivante();
     delete doigts[e.pointerId];
     ecartement = 0;
@@ -799,10 +811,33 @@
     } else voyager(vue.base, bloque ? z : Math.max(z, NIVEAUX[1].z));
   }
   function choisir(lieu: Lieu) {
+    deplacement = false;
     ui.lieuCarte = lieu.id;
     if (lieu.couche === 'mission') ui.repereMission = true;
   }
-  const fiche = $derived(lieux.find((l) => l.id === choisi && coucheVisible(l.couche)) ?? null);
+  /** « Se déplacer » (D633) : le prochain clic sur la carte choisit où envoyer la flotte menée. */
+  let deplacement = $state(false);
+  let pointLibre = $state<Point | null>(null);
+  const lieuLibre = $derived<Lieu | null>(
+    pointLibre === null ? null : { id: 'libre', couche: 'mission', nom: t.point_libre, point: pointLibre, texte: t.point_libre_texte, libre: true },
+  );
+  const fiche = $derived(
+    choisi === 'libre' ? lieuLibre : (lieux.find((l) => l.id === choisi && coucheVisible(l.couche)) ?? null),
+  );
+  /** Un clic sur une flotte de la barre la choisit ; un second clic montre où elle est. */
+  function choisirFlotte(numero: number) {
+    if (ui.flotte === numero || flottes.length === 1) {
+      const f = flottes.find((x) => x.numero === numero);
+      if (f) voyager(placeDe(f.flotte, heure()), Math.max(z, NIVEAUX[1].z));
+    }
+    ui.flotte = numero;
+  }
+  async function rentrer() {
+    if (menee === null) return;
+    deplacement = false;
+    const [x, y] = vue.base;
+    await agir({ type: 'deplacer', flotte: menee.numero, x, y });
+  }
   /** Le meilleur trajet vers le lieu ouvert : recalculé quand le lieu ou la flotte change, pas chaque seconde. */
   const ordonnable = $derived(!guide || (fiche !== null && fiche.id === vise));
   const ici = $derived(fiche !== null && menee !== null && estA(menee.flotte, fiche.point));
@@ -859,7 +894,7 @@
   }
 </script>
 
-<div class="planete" class:etroit={ui.etroit} bind:clientWidth={largeur} bind:clientHeight={hauteur}>
+<div class="planete" class:etroit={ui.etroit} class:vise={deplacement} bind:clientWidth={largeur} bind:clientHeight={hauteur}>
   <canvas
     bind:this={toile}
     class:glisse
@@ -938,6 +973,21 @@
     {/if}
   {/each}
 
+  <!-- Le rayon de détection du cartographe (D633) : plein quand il cartographie, en pointillé à l'arrêt. -->
+  {#each flottes as f (f.numero)}
+    {@const r = rayonCartographe(jeu.catalogue!, vue, f.numero, instant)}
+    {#if r}
+      {@const place = ecran(placeDe(f.flotte, instant))}
+      <span
+        class="detection"
+        class:travail={r.travail}
+        aria-hidden="true"
+        style:width="{2 * r.rayon * echelle}px"
+        style:height="{2 * r.rayon * echelle}px"
+        style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
+      ></span>
+    {/if}
+  {/each}
   {#each flottes as f (f.numero)}
     {@const place = ecran(placeDe(f.flotte, instant))}
     <!-- Elle garde sa place ; le lieu où elle est arrêtée glisse de côté (D702). -->
@@ -955,6 +1005,11 @@
       <span class="numero" style:font-size="{Math.round(TAILLE_FLOTTE[niveau] * 0.42)}px">F{f.numero + 1}</span>
     </button>
   {/each}
+
+  {#if fiche?.libre}
+    {@const place = ecran(fiche.point)}
+    <span class="cible" aria-hidden="true" style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"></span>
+  {/if}
 
   {#if presente === 'maree'}
     <p class="maree" class:haute={maree > 0.5}>{maree > 0.5 ? t.maree_haute : t.maree_calme}</p>
@@ -994,6 +1049,10 @@
         <span class="saison" title={remplir(t.saison_suivante, { saison: saisons[suivante(vue.saison)], temps: rebours(vue.fin_saison - instant) })}>
           {saisons[vue.saison]}{#if !ui.etroit}<small>{remplir(t.saison_dans, { saison: saisons[suivante(vue.saison)].toLowerCase(), temps: rebours(vue.fin_saison - instant) })}</small>{/if}
         </span>
+        <!-- La marée (D633) : elle redessine les routes et retient l'Essaim. -->
+        <span class="saison" class:haute={vue.maree} title={vue.maree ? t.maree_haute_aide : t.maree_basse_aide}>
+          {vue.maree ? t.maree_haute_courte : t.maree_basse}{#if !ui.etroit}<small>{remplir(vue.maree ? t.maree_descend : t.maree_monte, { temps: rebours(vue.fin_maree - instant) })}</small>{/if}
+        </span>
       {/if}
     </div>
 
@@ -1031,7 +1090,7 @@
     <aside class="fiche" class:haute={flottes.length > 0} style={ancre}>
       <header>
         <strong>{fiche.nom}</strong>
-        <span>{couches[fiche.couche]}</span>
+        <span>{fiche.libre ? t.point_libre_sorte : couches[fiche.couche]}</span>
         <button aria-label={t.fermer} onclick={() => (ui.lieuCarte = null)}><Icone trace={SIGNES.croix} taille={14} /></button>
       </header>
       <dl>
@@ -1039,7 +1098,7 @@
           <dt>{t.position}</dt>
           <dd>{coordonnees(fiche.point, 2)}</dd>
         </div>
-        {#if fiche.couche === 'mission' && mission}
+        {#if fiche.couche === 'mission' && mission && !fiche.libre}
           <div>
             <dt>{t.livraison}</dt>
             <dd>{nomPoint(mission.livraison)}</dd>
@@ -1172,31 +1231,53 @@
     </div>
   {/if}
 
+  <!-- La barre rapide des flottes (D633) : on choisit une flotte, puis ce qu'elle fait. -->
   <div class="flottes" aria-label={tf.mes_flottes} hidden={visite}>
-    {#each flottes as f (f.numero)}
-      {@const but = destination(f.flotte)}
-      <div class="ordre" class:menee={flottes.length > 1 && f.numero === menee?.numero}>
-        <button class="qui" onclick={() => (ui.flotte = f.numero)}>{nomFlotte(vue, f.numero)}</button>
+    {#if menee !== null}
+      {@const but = destination(menee.flotte)}
+      <div class="choix">
+        {#each flottes as f (f.numero)}
+          <button
+            class="puce"
+            class:menee={f.numero === menee.numero}
+            class:roule={f.flotte.trajet !== null}
+            aria-pressed={f.numero === menee.numero}
+            title={nomFlotte(vue, f.numero)}
+            onclick={() => choisirFlotte(f.numero)}
+          >
+            <span class="num">F{f.numero + 1}</span>
+            {#if !ui.etroit || flottes.length === 1}<span class="nom">{nomFlotte(vue, f.numero)}</span>{/if}
+            {#if f.flotte.trajet && f.flotte.trajet.barrage === null}<b>{rebours(f.flotte.trajet.arrivee - instant)}</b>{/if}
+          </button>
+        {/each}
+      </div>
+      <div class="ordre">
         <span class="quoi">
-          {but ? remplir(tf.en_route, { lieu: nomLieu(vue, but) }) : remplir(tf.a_larret, { lieu: nomLieu(vue, f.flotte.position) })}
+          {#if deplacement}{t.deplacement_aide}
+          {:else}{but ? remplir(tf.en_route, { lieu: nomLieu(vue, but) }) : remplir(tf.a_larret, { lieu: nomLieu(vue, menee.flotte.position) })}{/if}
         </span>
-        {#if f.flotte.trajet}
-          {#if f.flotte.trajet.barrage === null}<b>{rebours(f.flotte.trajet.arrivee - instant)}</b>{/if}
-          {#if !guide || etape === TUTO.ARRETER}
-            <button
-              class="btn sm"
-              class:clignote={etape === TUTO.ARRETER && pret()}
-              disabled={jeu.occupe}
-              onclick={() => void agir({ type: 'arreter', flotte: f.numero })}
-            >
-              {tf.arreter}
-            </button>
+        {#if !guide}
+          <button class="btn sm" class:plein={deplacement} aria-pressed={deplacement} disabled={jeu.occupe} onclick={() => (deplacement = !deplacement)}>
+            {deplacement ? t.annuler : t.se_deplacer}
+          </button>
+          {#if !estA(menee.flotte, vue.base) && (but === null || !surPlace(but, vue.base))}
+            <button class="btn sm" disabled={jeu.occupe} onclick={rentrer}>{tf.rentrer}</button>
           {/if}
         {/if}
+        {#if menee.flotte.trajet && (!guide || etape === TUTO.ARRETER)}
+          <button
+            class="btn sm"
+            class:clignote={etape === TUTO.ARRETER && pret()}
+            disabled={jeu.occupe}
+            onclick={() => void agir({ type: 'arreter', flotte: menee!.numero })}
+          >
+            {tf.arreter}
+          </button>
+        {/if}
       </div>
-    {:else}
-      {#if !guide}<p class="ordre">{t.aucune_flotte}</p>{/if}
-    {/each}
+    {:else if !guide}
+      <p class="ordre">{t.aucune_flotte}</p>
+    {/if}
   </div>
 </div>
 
@@ -1256,6 +1337,61 @@
   }
   canvas.glisse {
     cursor: grabbing;
+  }
+  .detection {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border: 1px dashed rgba(95, 224, 160, 0.55);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .detection.travail {
+    border: 1px solid rgba(95, 224, 160, 0.8);
+    background: radial-gradient(circle, rgba(95, 224, 160, 0) 55%, rgba(95, 224, 160, 0.14) 100%);
+    animation: balayage 2.4s ease-in-out infinite;
+  }
+  @keyframes balayage {
+    50% {
+      box-shadow: 0 0 0 3px rgba(95, 224, 160, 0.12);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .detection.travail {
+      animation: none;
+    }
+  }
+  /* La destination choisie avec « Se déplacer » (D633). */
+  .cible {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 22px;
+    height: 22px;
+    border: 2px solid #43d1ff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px rgba(67, 209, 255, 0.18);
+    pointer-events: none;
+  }
+  .cible::before,
+  .cible::after {
+    content: '';
+    position: absolute;
+    background: #43d1ff;
+  }
+  .cible::before {
+    left: 50%;
+    top: -8px;
+    bottom: -8px;
+    width: 2px;
+    transform: translateX(-50%);
+  }
+  .cible::after {
+    top: 50%;
+    left: -8px;
+    right: -8px;
+    height: 2px;
+    transform: translateY(-50%);
   }
 
   .maree {
@@ -1520,6 +1656,9 @@
     text-transform: uppercase;
     white-space: nowrap;
   }
+  .saison.haute {
+    color: #6fd0ff;
+  }
   .saison small {
     color: #8fb0d3;
     font: 12px var(--corps);
@@ -1670,9 +1809,48 @@
     transform: translateX(-50%);
     z-index: 3;
     display: flex;
-    flex-direction: column;
+    align-items: stretch;
     gap: 4px;
     max-width: calc(100% - 16px);
+  }
+  .choix {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    background: rgba(4, 10, 22, 0.88);
+    border: 1px solid rgba(120, 190, 255, 0.2);
+  }
+  .puce {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    background: none;
+    border: 1px solid transparent;
+    color: #8fa9c4;
+    font: 700 12px var(--titre);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .puce:hover {
+    color: #e8f3ff;
+  }
+  .puce.menee {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.12);
+    color: #e8f3ff;
+  }
+  .puce .num {
+    color: #43d1ff;
+  }
+  .puce.roule .num::after {
+    content: ' ▸';
+  }
+  .puce b {
+    font: 13px var(--mono);
+    letter-spacing: 0;
   }
   .ordre {
     display: flex;
@@ -1691,27 +1869,9 @@
     background: #c42a3a;
     border-color: #ff5263;
   }
-  .ordre.menee {
-    border-color: #43d1ff;
-  }
-  .ordre .qui {
-    padding: 0;
-    background: none;
-    border: 0;
-    color: #43d1ff;
-    font: 700 13px var(--titre);
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    white-space: nowrap;
-    cursor: pointer;
-  }
   .ordre .quoi {
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-  .ordre b {
-    font: 14px var(--mono);
-    color: #e8f3ff;
   }
 
   .vehicule {
@@ -1781,7 +1941,14 @@
     font-size: 12px;
     letter-spacing: 0;
   }
+  .etroit .ordre {
+    flex: 1;
+    min-width: 0;
+  }
   .etroit .ordre .quoi {
     flex: 1;
+  }
+  .planete.vise canvas {
+    cursor: crosshair;
   }
 </style>

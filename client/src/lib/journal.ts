@@ -98,6 +98,12 @@ export function lire(vue: VueBase, m: Message): Ligne {
         libelle: tj.carte,
       });
     }
+    case 'maree':
+      // La mer monte ou descend sur Teide (D633).
+      return ligne(tj.saison, 'info', q.haute ? textes.jeu.planete.radio_maree_haute : textes.jeu.planete.radio_maree_basse, {
+        chemin: cheminVue('planete', { genre: 'base' }),
+        libelle: tj.carte,
+      });
     case 'point_interet': {
       const interets: Record<string, string> = textes.jeu.planete.interets;
       const texte = remplir(textes.jeu.equipage.radio_interet, {

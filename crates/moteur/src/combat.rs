@@ -472,7 +472,8 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
 }
 
 /// Prévoit la prochaine vague, si aucune ne vient : partie de la ruche debout la plus proche, elle
-/// arrive `periode_s` après `depuis`. Seulement après la prise en main (D607).
+/// arrive `periode_s` après `depuis`, ou à la fin de la marée haute si la mer est haute à ce
+/// moment-là : l'Essaim ne traverse pas l'eau (D633). Seulement après la prise en main (D607).
 pub fn prevoir_vague(d: &Donnees, etat: &mut EtatBase, depuis: i64) {
     if etat.vague.is_some() || etat.tutoriel < crate::etat::TUTO_LIBRE {
         return;
@@ -480,8 +481,17 @@ pub fn prevoir_vague(d: &Donnees, etat: &mut EtatBase, depuis: i64) {
     if let Some(ruche) = ruche_proche(d, etat, depuis) {
         etat.vague = Some(Vague {
             ruche,
-            arrivee: depuis + d.flottes.combat.defense.periode_s,
+            arrivee: apres_maree(depuis + d.flottes.combat.defense.periode_s),
         });
+    }
+}
+
+/// L'instant `t`, ou la fin de la marée haute si la mer est haute à cet instant (D633).
+pub fn apres_maree(t: i64) -> i64 {
+    if crate::marees::haute(t) {
+        crate::marees::fin_maree(t)
+    } else {
+        t
     }
 }
 
@@ -613,7 +623,11 @@ mod tests {
         crate::temps::avancer_avec(d, &mut etat, 10);
         let vague = etat.vague.clone().expect("une vague est prévue");
         assert_eq!(Some(vague.ruche), ruche_proche(d, &etat, 0));
-        assert_eq!(vague.arrivee, d.flottes.combat.defense.periode_s);
+        assert_eq!(
+            vague.arrivee,
+            apres_maree(d.flottes.combat.defense.periode_s)
+        );
+        assert!(!crate::marees::haute(vague.arrivee));
         // Sans tourelle, la horde atteint la base.
         crate::temps::avancer_avec(d, &mut etat, vague.arrivee + 60);
         let c = etat.combats.last().expect("la vague a frappé");
@@ -625,7 +639,7 @@ mod tests {
         let suivante = etat.vague.clone().expect("la suivante est prévue");
         assert_eq!(
             suivante.arrivee,
-            vague.arrivee + d.flottes.combat.defense.periode_s
+            apres_maree(vague.arrivee + d.flottes.combat.defense.periode_s)
         );
         // Sa ruche détruite avant qu'elle arrive : pas de combat.
         etat.ruches_detruites
@@ -638,6 +652,23 @@ mod tests {
         neuve.tutoriel = 0;
         crate::temps::avancer_avec(d, &mut neuve, 10);
         assert!(neuve.vague.is_none());
+    }
+
+    /// D633 : une vague qui tomberait à marée haute arrive quand la mer redescend.
+    #[test]
+    fn la_vague_attend_la_maree_basse() {
+        let d = donnees();
+        let periode = d.flottes.combat.defense.periode_s;
+        // Un départ calculé pour que l'arrivée tombe au début d'une marée haute.
+        let haute = (0..crate::marees::CYCLE_S)
+            .map(|k| 1_800_000_000 + k)
+            .find(|&t| crate::marees::haute(t) && !crate::marees::haute(t - 1))
+            .unwrap();
+        let mut etat = EtatBase::neuve(haute - periode);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        crate::temps::avancer_avec(d, &mut etat, haute - periode + 10);
+        let vague = etat.vague.clone().expect("une vague est prévue");
+        assert_eq!(vague.arrivee, haute + crate::marees::HAUTE_S);
     }
 
     #[test]

@@ -10,14 +10,19 @@ use std::collections::BinaryHeap;
 use std::sync::OnceLock;
 
 use crate::donnees::Point;
-use crate::saisons::Saison;
+use crate::marees::Terrain;
 
-/// Les grilles de Teide (sans marée), une par saison (D632), écrites par `outils/grille-carte.mjs`.
-const GRILLES: [&[u8]; 4] = [
+/// Les grilles de Teide, une par saison (D632), à marée basse puis haute (D633), écrites par
+/// `outils/grille-carte.mjs`.
+const GRILLES: [&[u8]; 8] = [
     include_bytes!("../../../donnees/grille_teide_printemps.bin"),
+    include_bytes!("../../../donnees/grille_teide_printemps_maree.bin"),
     include_bytes!("../../../donnees/grille_teide_ete.bin"),
+    include_bytes!("../../../donnees/grille_teide_ete_maree.bin"),
     include_bytes!("../../../donnees/grille_teide_automne.bin"),
+    include_bytes!("../../../donnees/grille_teide_automne_maree.bin"),
     include_bytes!("../../../donnees/grille_teide_hiver.bin"),
+    include_bytes!("../../../donnees/grille_teide_hiver_maree.bin"),
 ];
 const LARGEUR: i32 = 480;
 const HAUTEUR: i32 = 300;
@@ -31,15 +36,10 @@ const COUT_PAR_U: f64 = 10_000.0;
 /// terrain normal. Les points peuvent dépasser les bords de la carte (elle fait le tour).
 pub type Chemin = Vec<[f64; 3]>;
 
-/// Le poids de chaque case à cette saison : 0 = infranchissable, 2 = normale, 5 = lente.
-fn grille(saison: Saison) -> &'static Vec<u8> {
-    static CASES: [OnceLock<Vec<u8>>; 4] = [
-        OnceLock::new(),
-        OnceLock::new(),
-        OnceLock::new(),
-        OnceLock::new(),
-    ];
-    let rang = saison.rang();
+/// Le poids de chaque case sur cette carte : 0 = infranchissable, 2 = normale, 5 = lente.
+fn grille(terrain: Terrain) -> &'static Vec<u8> {
+    static CASES: [OnceLock<Vec<u8>>; 8] = [const { OnceLock::new() }; 8];
+    let rang = terrain.rang();
     CASES[rang].get_or_init(|| {
         let mut cases = Vec::with_capacity((LARGEUR * HAUTEUR) as usize);
         for octet in GRILLES[rang] {
@@ -78,17 +78,17 @@ pub fn distance(a: Point, b: Point) -> f64 {
     (x * x + y * y).sqrt()
 }
 
-/// Vrai si un véhicule terrestre peut se trouver là, à cette saison.
-pub fn praticable(p: Point, saison: Saison) -> bool {
+/// Vrai si un véhicule terrestre peut se trouver là, sur cette carte (saison et marée).
+pub fn praticable(p: Point, terrain: Terrain) -> bool {
     let (x, y) = case_de(p);
-    grille(saison)[numero(x, y)] > 0
+    grille(terrain)[numero(x, y)] > 0
 }
 
 /// Le centre de la case praticable la plus proche (à 30 cases au plus) : une flotte que la saison a
 /// laissée sur une case devenue infranchissable (l'eau a monté) en repart (D632).
-fn plus_proche_praticable(p: Point, saison: Saison) -> Option<Point> {
+fn plus_proche_praticable(p: Point, terrain: Terrain) -> Option<Point> {
     let (cx, cy) = case_de(p);
-    let grille = grille(saison);
+    let grille = grille(terrain);
     (1..=30).find_map(|r: i32| {
         let mut meilleure: Option<(f64, Point)> = None;
         for dy in -r..=r {
@@ -131,10 +131,10 @@ pub fn chercher(
     arrivee: Point,
     dangers: &[Point],
     rayon: f64,
-    saison: Saison,
+    terrain: Terrain,
 ) -> Option<Chemin> {
     let obstacles: Vec<(Point, f64)> = dangers.iter().map(|&p| (p, rayon)).collect();
-    chercher_autour(depart, arrivee, &obstacles, saison)
+    chercher_autour(depart, arrivee, &obstacles, terrain)
 }
 
 /// Comme [`chercher`], chaque obstacle avec son rayon (la horde, les dangers infranchissables, D615).
@@ -142,28 +142,28 @@ pub fn chercher_autour(
     depart: Point,
     arrivee: Point,
     obstacles: &[(Point, f64)],
-    saison: Saison,
+    terrain: Terrain,
 ) -> Option<Chemin> {
     let dangers: Vec<(Point, f64)> = obstacles
         .iter()
         .copied()
         .filter(|&(d, r)| distance(d, depart) > r && distance(d, arrivee) > r)
         .collect();
-    // Partie d'une case que la saison a fermée : on rejoint d'abord la terre la plus proche.
-    if !praticable(depart, saison) {
-        let terre = plus_proche_praticable(depart, saison)?;
+    // Partie d'une case que la saison ou la marée a fermée : on rejoint d'abord la terre la plus proche.
+    if !praticable(depart, terrain) {
+        let terre = plus_proche_praticable(depart, terrain)?;
         let saut = distance(depart, terre);
-        let brut = case_par_case(terre, arrivee, &dangers, saison)?;
+        let brut = case_par_case(terre, arrivee, &dangers, terrain)?;
         let mut chemin = vec![[depart[0], depart[1], 0.0]];
         chemin.extend(
-            lisser(&brut, &dangers, saison)
+            lisser(&brut, &dangers, terrain)
                 .into_iter()
                 .map(|[x, y, c]| [x, y, c + saut]),
         );
         return Some(chemin);
     }
-    let brut = case_par_case(depart, arrivee, &dangers, saison)?;
-    Some(lisser(&brut, &dangers, saison))
+    let brut = case_par_case(depart, arrivee, &dangers, terrain)?;
+    Some(lisser(&brut, &dangers, terrain))
 }
 
 /// La taille de la carte, en unités.
@@ -172,7 +172,7 @@ pub fn taille() -> (f64, f64) {
 }
 
 /// Remplace les zigzags d'une case à l'autre par des lignes droites, là où le terrain est normal.
-fn lisser(brut: &Chemin, dangers: &[(Point, f64)], saison: Saison) -> Chemin {
+fn lisser(brut: &Chemin, dangers: &[(Point, f64)], terrain: Terrain) -> Chemin {
     let droite = |a: [f64; 3], b: [f64; 3]| {
         let (x, y) = (b[0] - a[0], b[1] - a[1]);
         let longueur = (x * x + y * y).sqrt();
@@ -181,7 +181,7 @@ fn lisser(brut: &Chemin, dangers: &[(Point, f64)], saison: Saison) -> Chemin {
             let part = f64::from(k) / f64::from(pas.max(1));
             let p = [a[0] + x * part, a[1] + y * part];
             let (cx, cy) = case_de(p);
-            grille(saison)[numero(cx, cy)] == 2 && dangers.iter().all(|&(d, r)| distance(d, p) > r)
+            grille(terrain)[numero(cx, cy)] == 2 && dangers.iter().all(|&(d, r)| distance(d, p) > r)
         });
         libre.then_some(longueur)
     };
@@ -203,10 +203,10 @@ fn case_par_case(
     depart: Point,
     arrivee: Point,
     dangers: &[(Point, f64)],
-    saison: Saison,
+    terrain: Terrain,
 ) -> Option<Chemin> {
-    let grille = grille(saison);
-    if !praticable(depart, saison) || !praticable(arrivee, saison) {
+    let grille = grille(terrain);
+    if !praticable(depart, terrain) || !praticable(arrivee, terrain) {
         return None;
     }
     let passe = |x: i32, y: i32| {
@@ -337,13 +337,32 @@ pub fn point_a(chemin: &Chemin, cout: f64) -> Point {
 mod tests {
     use super::*;
     use crate::donnees::donnees;
-    use crate::saisons::Saison::{self, Ete};
+    use crate::saisons::Saison;
 
-    const ORDRE: [Saison; 4] = [Saison::Printemps, Ete, Saison::Automne, Saison::Hiver];
+    const ETE: Terrain = Terrain {
+        saison: Saison::Ete,
+        maree: false,
+    };
+    const PRINTEMPS: Terrain = Terrain {
+        saison: Saison::Printemps,
+        maree: false,
+    };
+    /// Les huit cartes : chaque saison (D632), à marée basse et haute (D633).
+    fn toutes() -> Vec<Terrain> {
+        [
+            Saison::Printemps,
+            Saison::Ete,
+            Saison::Automne,
+            Saison::Hiver,
+        ]
+        .into_iter()
+        .flat_map(|saison| [false, true].map(|maree| Terrain { saison, maree }))
+        .collect()
+    }
 
     #[test]
     fn la_grille_est_complete() {
-        for s in ORDRE {
+        for s in toutes() {
             assert_eq!(grille(s).len(), (LARGEUR * HAUTEUR) as usize);
         }
     }
@@ -366,7 +385,7 @@ mod tests {
             ([1455.1, 876.2], [1953.6, 2026.1], 1472.7),
         ];
         for &(de, vers, attendu) in ESSAIS {
-            let chemin = case_par_case(de, vers, &[], Ete).expect("accessible");
+            let chemin = case_par_case(de, vers, &[], ETE).expect("accessible");
             let trouve = longueur(&chemin);
             assert!(
                 (trouve - attendu).abs() < 0.5,
@@ -379,28 +398,47 @@ mod tests {
     #[test]
     fn une_flotte_noyee_par_la_saison_repart() {
         let noyee = (0..LARGEUR * HAUTEUR)
-            .find(|&i| grille(Ete)[i as usize] > 0 && grille(Saison::Printemps)[i as usize] == 0)
+            .find(|&i| grille(ETE)[i as usize] > 0 && grille(PRINTEMPS)[i as usize] == 0)
             .expect("une case que le printemps noie");
         let ici = [
             f64::from(noyee % LARGEUR) * CASE_U + 5.0,
             f64::from(noyee / LARGEUR) * CASE_U + 5.0,
         ];
         let base = donnees().carte.base;
-        let chemin = chercher(ici, base, &[], 0.0, Saison::Printemps).expect("elle repart");
+        let chemin = chercher(ici, base, &[], 0.0, PRINTEMPS).expect("elle repart");
         assert_eq!([chemin[0][0], chemin[0][1]], ici);
         assert!(chemin[1][2] > 0.0);
+    }
+
+    /// D633 : la marée haute ferme des cases et en ouvre d'autres, à chaque saison.
+    #[test]
+    fn la_maree_ouvre_et_ferme_des_routes() {
+        for t in toutes().into_iter().filter(|t| !t.maree) {
+            let basse = grille(t);
+            let haute = grille(Terrain { maree: true, ..t });
+            let fermees = (0..basse.len())
+                .filter(|&i| basse[i] > 0 && haute[i] == 0)
+                .count();
+            let ouvertes = (0..basse.len())
+                .filter(|&i| basse[i] == 0 && haute[i] > 0)
+                .count();
+            assert!(
+                fermees > 1000 && ouvertes > 1000,
+                "{t:?} {fermees} {ouvertes}"
+            );
+        }
     }
 
     #[test]
     fn l_eau_profonde_est_inaccessible() {
         let mer = (0..LARGEUR * HAUTEUR)
-            .find(|&i| grille(Ete)[i as usize] == 0)
+            .find(|&i| grille(ETE)[i as usize] == 0)
             .unwrap();
         let mer = [
             f64::from(mer % LARGEUR) * CASE_U + 5.0,
             f64::from(mer / LARGEUR) * CASE_U + 5.0,
         ];
-        assert_eq!(chercher(donnees().carte.base, mer, &[], 0.0, Ete), None);
+        assert_eq!(chercher(donnees().carte.base, mer, &[], 0.0, ETE), None);
     }
 
     /// D555 : chaque gisement s'atteint par la terre depuis la base.
@@ -410,7 +448,7 @@ mod tests {
         // D632 : au printemps et en automne, l'eau en recouvre quelques-uns (9 cas sur la carte de
         // Teide) ; on y revient une autre semaine. En été et en hiver, tous s'atteignent.
         let mut fermes = Vec::new();
-        for s in [Ete, Saison::Hiver] {
+        for s in [ETE, Terrain::basse(Saison::Hiver)] {
             for g in &d.carte.gisements {
                 if chercher(d.carte.base, g.point, &[], 0.0, s).is_none() {
                     fermes.push(format!("{} {s:?}", g.roche));
@@ -434,8 +472,8 @@ mod tests {
             .iter()
             .map(|v| d.carte.villes[&v.id])
             .collect();
-        // D632 : dans les quatre saisons.
-        for s in ORDRE {
+        // D632, D633 : dans les quatre saisons, à marée basse et haute.
+        for s in toutes() {
             for e in &d.carte.emplacements {
                 assert!(praticable(e.point, s), "{} {s:?}", e.lieu);
                 let ville = villes[usize::from(e.metropole) - 1];
@@ -463,10 +501,10 @@ mod tests {
     fn un_danger_se_contourne() {
         let d = donnees();
         let m = d.mission(&d.missions.tutoriel).unwrap();
-        let direct = chercher(m.retrait, m.livraison, &[], 0.0, Ete).unwrap();
+        let direct = chercher(m.retrait, m.livraison, &[], 0.0, ETE).unwrap();
         let horde = point_a(&direct, longueur(&direct) * 0.5);
         let rayon = d.flottes.regles.rayon_horde_u;
-        let detour = chercher(m.retrait, m.livraison, &[horde], rayon, Ete).unwrap();
+        let detour = chercher(m.retrait, m.livraison, &[horde], rayon, ETE).unwrap();
         assert!(longueur(&detour) > longueur(&direct));
         for pas in 0..=200 {
             let p = point_a(&detour, longueur(&detour) * f64::from(pas) / 200.0);

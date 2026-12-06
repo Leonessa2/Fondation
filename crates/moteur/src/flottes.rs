@@ -577,9 +577,10 @@ pub fn preparer(
     };
     let mut obstacles = crate::dangers::obstacles(d, &actifs);
     obstacles.extend(etat.horde.map(|h| (h, d.flottes.regles.rayon_horde_u)));
-    // La carte de la saison du départ (D632).
-    let saison = crate::saisons::saison(maintenant);
-    let points = trajets::chercher_autour(flotte.position_a(maintenant), but, &obstacles, saison)?;
+    // La carte du départ : sa saison (D632) et sa marée (D633), sauf pendant la prise en main.
+    let mut terrain = crate::marees::Terrain::a(maintenant);
+    terrain.maree &= etat.tutoriel >= TUTO_LIBRE;
+    let points = trajets::chercher_autour(flotte.position_a(maintenant), but, &obstacles, terrain)?;
     // L'équipage (D609) : avec un navigateur, toute la flotte roule plus vite tant qu'il tient.
     let r = &d.flottes.equipage;
     let mut equipe = crate::equipage::equipe_au_depart(d, etat, numero, maintenant);

@@ -115,6 +115,10 @@ pub struct VueBase {
     pub saison: crate::saisons::Saison,
     #[ts(type = "number")]
     pub fin_saison: i64,
+    /// La mer est haute (D633), et l'instant où elle change.
+    pub maree: bool,
+    #[ts(type = "number")]
+    pub fin_maree: i64,
 }
 
 /// Points du classement : un point par tranche de 10 TX investis dans les niveaux des bâtiments
@@ -245,6 +249,8 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         dangers,
         saison: crate::saisons::saison(maintenant),
         fin_saison: crate::saisons::fin_saison(maintenant),
+        maree: crate::marees::haute(maintenant),
+        fin_maree: crate::marees::fin_maree(maintenant),
     }
 }
 

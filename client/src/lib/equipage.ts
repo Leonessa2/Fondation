@@ -58,3 +58,30 @@ export function gainNavigation(catalogue: Donnees, vue: VueBase, numero: number)
   );
   return navigateur ? catalogue.flottes.equipage.vitesse_pct : 0;
 }
+
+/**
+ * Le rayon de détection (en unités) du cartographe de cette flotte (D633) : `travail` vrai s'il
+ * cartographie le trajet en cours, faux s'il attend à bord, compétence allumée. Aucun sans lui.
+ */
+export function rayonCartographe(
+  catalogue: Donnees,
+  vue: VueBase,
+  numero: number,
+  instant: number,
+): { rayon: number; travail: boolean } | null {
+  const flotte = vue.etat.flottes[numero];
+  if (!flotte) return null;
+  const rayon = catalogue.flottes.equipage.rayon_cartographie_u;
+  const cartographes = catalogue.flottes.equipier.filter((e) => e.competence === 'cartographie');
+  if (flotte.trajet !== null) {
+    const travail = flotte.trajet.equipe.some((e) => e.fin > instant && cartographes.some((c) => c.id === e.equipier));
+    return travail ? { rayon, travail } : null;
+  }
+  const abord = cartographes.some(
+    (c) =>
+      actif(vue, c.id) &&
+      formeDe(vue, c.id) > 0 &&
+      flotte.vaisseaux.some((v) => v.equipements.some((id) => (v.contenus[id]?.[c.id] ?? 0) > 0.5)),
+  );
+  return abord ? { rayon, travail: false } : null;
+}

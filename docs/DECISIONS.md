@@ -9,7 +9,7 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 | Univers, noms, serveurs | D10, D11, D12, D15, D16, D19, D45, D114, D115 |
 | Économie | D3, D13, D21, D28, D63, D64, D300 à D323, D571 (vente en lot), D574 et D579 (panier par enseigne), D582 (cours du jour), D585 (Métropoles de chaque planète) |
 | Histoire, progression, rythme | D16, D34, D39, D47, D49 |
-| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche), D603 (combat contre l'Essaim et replay), D604 (réparation des véhicules), D605 (alerte du Superviseur), D606 (attaquer une ruche depuis la carte), D607 (vagues de l'Essaim contre la base), D608 (rapport détaillé, ruche plus solide), D609 (équipage : Graham et Charly, fatigue, repos), D610 (historique du Canal Radio), D611 (points d'intérêt), D612 (repères de la carte v4 dans le jeu), D613 (nouvelle horde dans le jeu), D614 (couleur de l'Essaim, tailles logiques, ligues à mi-jeu), D615 (dangers de la carte et leurs effets), D616 (retour aux tailles de repères d'avant), D617 (flotte en « F1 », plus petite que la base), D618 (« Base » sur la carte), D619 (pages bâtiment lues de gauche à droite), D620 (circuits sur une ligne sur un écran plus étroit), D621 (barre des bâtiments en symboles seuls sur petit écran), D622 (onglet Niveau lisible sur écran plus étroit), D623 (barre des bâtiments qui reste en haut), D624 (Centrale : Combustible, Puissance, Outils à la maquette), D625 (plan de la Base à la maquette), D626 (pas de vente directe, Chambre de Commerce à la Capitale, Entrepôt en cartes, Quai à sélection, flèches sans texte), D627 (lignes d'équipement : Chantier, Fusionneur, Recycleur ; deux hangars au Spatioport ; bouclier dôme ; cases d'objets d'une seule taille), D628 (plan du Fusionneur gardé par le jeu, la Capitale, fil des quartiers qui reste en haut), D629 (fil des quartiers sur toute la largeur, Capitale au dessin de la Métropole), D630 (vendre la soute d'une flotte arrêtée dans une Métropole), D631 (Cartographie de Charly : fatigue par trouvaille, privé 5 min puis public, 1 h), D632 (saisons qui changent chaque semaine) |
+| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche), D603 (combat contre l'Essaim et replay), D604 (réparation des véhicules), D605 (alerte du Superviseur), D606 (attaquer une ruche depuis la carte), D607 (vagues de l'Essaim contre la base), D608 (rapport détaillé, ruche plus solide), D609 (équipage : Graham et Charly, fatigue, repos), D610 (historique du Canal Radio), D611 (points d'intérêt), D612 (repères de la carte v4 dans le jeu), D613 (nouvelle horde dans le jeu), D614 (couleur de l'Essaim, tailles logiques, ligues à mi-jeu), D615 (dangers de la carte et leurs effets), D616 (retour aux tailles de repères d'avant), D617 (flotte en « F1 », plus petite que la base), D618 (« Base » sur la carte), D619 (pages bâtiment lues de gauche à droite), D620 (circuits sur une ligne sur un écran plus étroit), D621 (barre des bâtiments en symboles seuls sur petit écran), D622 (onglet Niveau lisible sur écran plus étroit), D623 (barre des bâtiments qui reste en haut), D624 (Centrale : Combustible, Puissance, Outils à la maquette), D625 (plan de la Base à la maquette), D626 (pas de vente directe, Chambre de Commerce à la Capitale, Entrepôt en cartes, Quai à sélection, flèches sans texte), D627 (lignes d'équipement : Chantier, Fusionneur, Recycleur ; deux hangars au Spatioport ; bouclier dôme ; cases d'objets d'une seule taille), D628 (plan du Fusionneur gardé par le jeu, la Capitale, fil des quartiers qui reste en haut), D629 (fil des quartiers sur toute la largeur, Capitale au dessin de la Métropole), D630 (vendre la soute d'une flotte arrêtée dans une Métropole), D631 (Cartographie de Charly : fatigue par trouvaille, privé 5 min puis public, 1 h), D632 (saisons qui changent chaque semaine), D633 (barre rapide des flottes, trajets de 2 minutes, rayon de Charly), D634 (marées, dangers selon la saison) |
 | Base et vue Lieu | D18, D22, D26, D27, D30, D33, D36, D38, D46, D62, D64, D65, D69 |
 | Combat, raids, interception | D14, D25, D31, D32, D35, D37, D40, D43, D52, D60, D61 |
 | Flottes, déplacements, saut | D18, D28, D29, D40, D51 à D59, D67, D117, D123 à D126, D150, D153 |
@@ -3136,6 +3136,45 @@ sur la planche K42 de la maquette v4 PC) :
 - Les autres planches « Vue Planète » de la maquette v4 (fiche du repère dans le visiophone, barre des flottes D88, fiche de la flotte
   D83, grille des cases K, échelle, filtres qui servent de légende, cours du jour dans la fiche d'un gisement, visite de Méride) restent
   des propositions ; la planche « épave » aussi (D53, D59, D581).
+
+**D634 · 06/12/2026 · Les marées de Teide ; les saisons favorisent des catastrophes et des temps** (Jonathan : « ajoute les
+marées ; elles doivent redessiner les déplacements possibles avec les buggys, afin d'ouvrir des routes et d'en fermer d'autres ;
+elles changent aussi le comportement des hordes ; une marée dure plusieurs heures » ; « les saisons favorisent des catastrophes et
+des météos ») :
+- **Rythme** (PROVISOIRE, Q-K49) : un cycle de **12 h 25**, dont **6 h 12 de marée haute** ; il glisse d'environ une heure par
+  jour, la mer n'est donc pas haute à la même heure d'un jour à l'autre. Repère : une marée haute commence le lundi 23/11/2026 à
+  0 h (temps universel).
+- **Les routes changent** : à marée haute, la carte, les tuiles fines K42 et la **grille de passage** sont celles « avec marée »
+  de la conversation Cartes (une par saison). Des gués sont noyés, des bancs se découvrent ailleurs : sur Teide en été, environ
+  4 500 cases se ferment et 4 200 s'ouvrent. Les bases, les Métropoles et la Capitale restent reliées à toute marée (vérifié par
+  un test). Comme pour la saison, un trajet garde le chemin choisi au départ ; une flotte noyée repart de la terre la plus proche.
+  Pendant la prise en main, la mer reste basse.
+- **Les hordes** : l'Essaim ne traverse pas l'eau. Une vague contre la base (D607) qui arriverait à marée haute **attend la
+  marée basse** : elle tombe au moment où la mer redescend.
+- **Interface** : à côté de la saison, la barre de la carte affiche « Marée haute · descend dans 3:12:40 » ou « Marée basse ·
+  monte dans … » ; le Canal Radio (NNN) annonce chaque changement (une seule annonce après une longue absence).
+- **Saisons et dangers** (PROVISOIRE, Q-K49) : le poids de chaque danger de la carte (D615) est multiplié selon la saison du
+  moment : la **neige** ×5 en hiver et jamais en été, l'**incendie** ×3 en été, l'**inondation** ×3 et la **pluie** ×2,5 au
+  printemps, le **brouillard** ×2,5 et le **vent** ×2,5 en automne, l'**aurore** ×3 en hiver, etc. (`donnees/dangers.toml`,
+  ligne `saisons` de chaque sorte).
+
+**D633 · 06/12/2026 · La barre rapide des flottes, des trajets de deux minutes, le rayon de Charly** (Jonathan : « en bas, à la
+place de "Buggy à l'arrêt", une barre rapide de sélection pour sélectionner mes flottes et pouvoir lancer des actions comme se
+déplacer librement » ; « un joueur doit mettre en gros deux minutes pour rallier la Métropole d'où il est » ; « ajoute son
+rayon de détection, ça doit apparaître autour d'elle, pas sur elle ») :
+- **Barre rapide** (vue Surface) : une puce par flotte (« F1 Buggy », le compte à rebours si elle roule) ; un clic la choisit,
+  un second clic centre la carte sur elle. À droite, ce que fait la flotte choisie et ses ordres : **Se déplacer** (le clic
+  suivant sur la carte choisit la destination : une fiche « Point choisi » s'ouvre avec le trajet et « Envoyer »), **Rentrer**
+  (vers la base, un clic) et **S'arrêter** en route. Pendant la prise en main, seul « S'arrêter » reste, comme avant.
+- **Vitesse** : la carte de Teide fait désormais **53 km de large** (90 unités = 1 km, six fois moins qu'avant) ; le Buggy
+  roule toujours à 131 km/h et rejoint Port-Sélène depuis la base en **2 minutes environ** (12 min 22 avant). La fatigue de
+  pilotage de Graham passe à 60 points par heure de route (même fatigue par trajet qu'avant). Le rayon de Charly devient 1 km.
+- **Rayon de Charly** : la carte dessine son **rayon de détection** autour de la flotte (cercle vert plein et qui pulse quand
+  elle cartographie le trajet, pointillé quand elle attend à bord, compétence allumée). Ses trouvailles apparaissent **autour
+  d'elle**, à une distance de 40 à 100 % de son rayon, dans une direction tirée au sort, **jamais sur elle ni sur son chemin** ;
+  sur l'eau ou la roche, on essaie six directions, sinon rien n'est trouvé.
+- **Repos de Charly** (rappel de Jonathan : « si Charly n'est pas complètement épuisée, elle doit pouvoir récupérer quand
+  même ») : c'est déjà le cas, elle reprend 25 points par heure à la base quelle que soit sa forme (D609).
 
 **D632 · 06/12/2026 · Les saisons de Teide changent chaque semaine** (Jonathan : « les saisons des planètes doivent changer
 toutes les semaines ») :

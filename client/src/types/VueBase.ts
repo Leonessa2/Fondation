@@ -28,4 +28,8 @@ dangers: Array<Danger>,
 /**
  * La saison de la planète (D632), et l'instant où commence la suivante.
  */
-saison: Saison, fin_saison: number, };
+saison: Saison, fin_saison: number, 
+/**
+ * La mer est haute (D633), et l'instant où elle change.
+ */
+maree: boolean, fin_maree: number, };

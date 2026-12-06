@@ -46,9 +46,59 @@ pub struct SorteDanger {
     pub degats_air_pct: f64,
     #[serde(default)]
     pub cache: bool,
+    /// Son poids est multiplié selon la saison (D633) : la neige en hiver, le feu en été.
+    #[serde(default)]
+    pub saisons: PoidsSaisons,
+}
+
+/// Le multiplicateur du poids d'un danger, saison par saison ; 1 si rien n'est dit.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct PoidsSaisons {
+    #[serde(default = "un")]
+    pub printemps: f64,
+    #[serde(default = "un")]
+    pub ete: f64,
+    #[serde(default = "un")]
+    pub automne: f64,
+    #[serde(default = "un")]
+    pub hiver: f64,
+}
+
+fn un() -> f64 {
+    1.0
+}
+
+impl Default for PoidsSaisons {
+    fn default() -> Self {
+        PoidsSaisons {
+            printemps: 1.0,
+            ete: 1.0,
+            automne: 1.0,
+            hiver: 1.0,
+        }
+    }
+}
+
+impl PoidsSaisons {
+    pub fn de(&self, saison: crate::saisons::Saison) -> f64 {
+        use crate::saisons::Saison;
+        match saison {
+            Saison::Printemps => self.printemps,
+            Saison::Ete => self.ete,
+            Saison::Automne => self.automne,
+            Saison::Hiver => self.hiver,
+        }
+    }
 }
 
 impl SorteDanger {
+    /// Son poids à cette saison (D633).
+    pub fn poids_a(&self, saison: crate::saisons::Saison) -> f64 {
+        self.poids * self.saisons.de(saison)
+    }
+
     pub fn vitesse_pct(&self, air: bool) -> f64 {
         if air {
             self.vitesse_air_pct
@@ -110,8 +160,7 @@ pub struct Traversee {
 /// Les dangers présents à l'instant `t`.
 pub fn actifs(d: &Donnees, t: i64) -> Vec<Danger> {
     let r = &d.dangers.regles;
-    let total: f64 = d.dangers.sortes.iter().map(|s| s.poids).sum();
-    if r.periode_s <= 0 || total <= 0.0 {
+    if r.periode_s <= 0 {
         return Vec::new();
     }
     let plus_long = d
@@ -125,6 +174,12 @@ pub fn actifs(d: &Donnees, t: i64) -> Vec<Danger> {
     let premiere = k - plus_long.div_euclid(r.periode_s) - 1;
     let mut liste = Vec::new();
     for periode in premiere..=k {
+        // La saison du début de la période choisit les sortes (D633).
+        let saison = crate::saisons::saison(periode * r.periode_s);
+        let total: f64 = d.dangers.sortes.iter().map(|s| s.poids_a(saison)).sum();
+        if total <= 0.0 {
+            continue;
+        }
         for place in 0..r.places {
             let tire = |n: u32| tirage(periode, "danger", (place * 16 + n) as usize) / 100.0;
             if tire(0) * 100.0 >= r.chance_pct {
@@ -132,7 +187,7 @@ pub fn actifs(d: &Donnees, t: i64) -> Vec<Danger> {
             }
             let mut cumul = tire(1) * total;
             let Some(sorte) = d.dangers.sortes.iter().find(|s| {
-                cumul -= s.poids;
+                cumul -= s.poids_a(saison);
                 cumul < 0.0
             }) else {
                 continue;
@@ -145,7 +200,7 @@ pub fn actifs(d: &Donnees, t: i64) -> Vec<Danger> {
             let (largeur, hauteur) = trajets::taille();
             let point = (0..6)
                 .map(|essai| [tire(3 + 2 * essai) * largeur, tire(4 + 2 * essai) * hauteur])
-                .find(|&p| trajets::praticable(p, crate::saisons::saison(debut)));
+                .find(|&p| trajets::praticable(p, crate::marees::Terrain::a(debut)));
             if let Some(point) = point {
                 liste.push(Danger {
                     id: format!("{periode}-{place}"),
@@ -222,6 +277,31 @@ mod tests {
     use crate::donnees::donnees;
 
     #[test]
+    fn la_saison_choisit_les_dangers() {
+        use crate::saisons::Saison;
+        let d = donnees();
+        let neige = d.dangers.sorte("neige").unwrap();
+        assert_eq!(neige.poids_a(Saison::Ete), 0.0);
+        assert!(neige.poids_a(Saison::Hiver) > neige.poids);
+        // Sur une semaine d'été, jamais de neige.
+        let ete = (0..400)
+            .map(|k| 1_800_000_000 + k * 3600)
+            .find(|&t| {
+                crate::saisons::saison(t) == Saison::Ete
+                    && crate::saisons::saison(t - 86_400) == Saison::Ete
+            })
+            .unwrap();
+        for h in 0..120 {
+            let t = ete + h * 3600;
+            if crate::saisons::saison(t) == Saison::Ete {
+                assert!(actifs(d, t)
+                    .iter()
+                    .all(|g| g.sorte != "neige" || crate::saisons::saison(g.debut) != Saison::Ete));
+            }
+        }
+    }
+
+    #[test]
     fn les_dangers_sont_les_memes_pour_tous_et_passent() {
         let d = donnees();
         let t = 1_800_000_000;
@@ -236,7 +316,7 @@ mod tests {
                 assert!(g.debut <= t + h * 3600 && t + h * 3600 < g.fin);
                 assert!(trajets::praticable(
                     g.point,
-                    crate::saisons::saison(g.debut)
+                    crate::marees::Terrain::a(g.debut)
                 ));
                 vus.insert(g.id.clone());
             }
@@ -302,8 +382,14 @@ mod tests {
             .map(|g| g.point)
             .max_by(|a, b| trajets::distance(depart, *a).total_cmp(&trajets::distance(depart, *b)))
             .unwrap();
-        let chemin =
-            trajets::chercher(depart, arrivee, &[], 0.0, crate::saisons::Saison::Ete).unwrap();
+        let chemin = trajets::chercher(
+            depart,
+            arrivee,
+            &[],
+            0.0,
+            crate::marees::Terrain::basse(crate::saisons::Saison::Ete),
+        )
+        .unwrap();
         let milieu = trajets::point_a(&chemin, trajets::longueur(&chemin) / 2.0);
         let sur = |sorte: &str| Danger {
             id: "0-0".into(),
@@ -320,8 +406,13 @@ mod tests {
         // L'aurore ne fait rien ; un incendie se contourne.
         assert!(traverser(d, &[sur("aurore")], &chemin, 1.0, false).is_empty());
         let feu = obstacles(d, &[sur("incendie")]);
-        let detour =
-            trajets::chercher_autour(depart, arrivee, &feu, crate::saisons::Saison::Ete).unwrap();
+        let detour = trajets::chercher_autour(
+            depart,
+            arrivee,
+            &feu,
+            crate::marees::Terrain::basse(crate::saisons::Saison::Ete),
+        )
+        .unwrap();
         let rayon = d.dangers.sorte("incendie").unwrap().rayon_u;
         for pas in 0..=200 {
             let p = trajets::point_a(&detour, trajets::longueur(&detour) * f64::from(pas) / 200.0);

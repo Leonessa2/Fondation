@@ -358,11 +358,11 @@ mod tests {
         let lent = aller(&mut sans, PRES_CHALCOPYRITE, T0) - T0;
         let rapport = lent as f64 / vite as f64;
         assert!((rapport - 1.107).abs() < 0.01, "{vite} s contre {lent} s");
-        // Arrivé : il a perdu 10 points par heure de route ; coupé, il n'a rien perdu.
+        // Arrivé : il a perdu ses points par heure de route (60, D633) ; coupé, il n'a rien perdu.
         let t = T0 + lent + 10;
         crate::temps::avancer_avec(d, &mut avec_graham, t);
         crate::temps::avancer_avec(d, &mut sans, t);
-        let perdu = 10.0 * vite as f64 / 3600.0;
+        let perdu = d.flottes.equipage.fatigue_navigation_pct_h * vite as f64 / 3600.0;
         let forme = avec_graham.equipage["graham"].forme;
         assert!((forme - (100.0 - perdu)).abs() < 0.01, "{forme}");
         assert_eq!(sans.equipage["graham"].forme, 100.0);
@@ -380,13 +380,13 @@ mod tests {
         let d = donnees();
         let mut etat = avec("graham", true);
         let mut sans = avec("graham", false);
-        // 1 point de forme : 6 minutes de pilotage, moins que le trajet (11 minutes).
+        // 1 point de forme : 1 minute de pilotage (60 points par heure, D633), moins que le trajet.
         etat.equipage.get_mut("graham").unwrap().forme = 1.0;
         let arrivee = aller(&mut etat, PRES_CHALCOPYRITE, T0);
         let lent = aller(&mut sans, PRES_CHALCOPYRITE, T0);
         let trajet = etat.flottes[0].trajet.clone().unwrap();
         let [heure, distance] = trajet.elan.expect("il s'épuise en route");
-        assert_eq!(heure, (T0 + 360) as f64);
+        assert_eq!(heure, (T0 + 60) as f64);
         assert!(arrivee < lent);
         // La position suit : plus vite d'abord, puis la vitesse normale.
         assert!((trajet.parcouru(heure) - distance).abs() < 1e-6);

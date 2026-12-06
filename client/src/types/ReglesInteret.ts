@@ -9,10 +9,6 @@ export type ReglesInteret = {
  */
 pas_u: number, chance_pct: number, 
 /**
- * À cette distance du chemin, au plus.
- */
-ecart_u: number, 
-/**
  * Combien de temps il reste là, compté du moment où on le repère (D631).
  */
 duree_s: number, 
