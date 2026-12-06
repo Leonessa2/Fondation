@@ -192,7 +192,8 @@ pub enum Action {
         flotte: usize,
         ville: String,
     },
-    /// En escale, vendre au Sellr de la ville tout ce qu'il rachète dans la soute (D598).
+    /// En escale, vendre au Sellr de la ville tout ce qu'il rachète dans la soute (D598). D630 : aussi
+    /// pour une flotte arrêtée dans une Métropole de sa planète, chez l'acheteur de cette ville.
     VendreEscale {
         flotte: usize,
     },
@@ -1782,6 +1783,42 @@ fn appliquer(
             Ok(())
         }
         Action::VendreEscale { flotte } => {
+            // D630 : une flotte arrêtée dans une Métropole de Teide vend sa soute à l'acheteur de la
+            // ville, au cours du jour (D582) ; pas de cargo, donc pas de course ni de Quai.
+            let ici = etat.flottes.get(*flotte).and_then(|f| {
+                if f.vaisseaux.is_empty() || f.escale(maintenant).is_some() {
+                    return None;
+                }
+                d.carte
+                    .villes
+                    .iter()
+                    .find(|(_, lieu)| f.est_a(d, **lieu))
+                    .map(|(id, _)| id.clone())
+            });
+            if let Some(ville) = ici {
+                let acheteur = d.ville(&ville).ok_or(Refus::PasSurPlace)?.acheteur.clone();
+                let mut prix_du_jour = std::collections::BTreeMap::new();
+                for objet in etat.flottes[*flotte].soute.keys() {
+                    if let Some(prix) = d.rachat(objet, &acheteur).filter(|_| objet != "carburant")
+                    {
+                        prix_du_jour.insert(
+                            objet.clone(),
+                            prix * cours_du_jour(d, etat, &ville, objet, maintenant),
+                        );
+                    }
+                }
+                if prix_du_jour.is_empty() {
+                    return Err(Refus::PasRachete);
+                }
+                let soute = &mut etat.flottes[*flotte].soute;
+                let mut valeur = 0.0;
+                for (objet, prix) in &prix_du_jour {
+                    valeur += soute.remove(objet).unwrap_or(0.0) * prix;
+                }
+                let brut_tx = (valeur + 1e-9).floor() as i64;
+                etat.tx += brut_tx - brut_tx * d.metropole.regles.taxe_pct / 100;
+                return Ok(());
+            }
             let (choisie, ville) = flotte_en_escale(etat, *flotte, maintenant)?;
             // L'exotique au cours de D287 (PROVISOIRE : stock de la Métropole encore vide), le reste
             // à son prix chez Sellr, au cours du jour de la ville. Pas de cargo : pas de course.
@@ -3181,6 +3218,36 @@ mod tests {
 
     /// D598 : une flotte qui vole saute vers Aliare avec son carburant, vend sa téidite au cours
     /// étranger en escale, puis rentre se poser à la base. Orvande est hors de portée.
+    /// D630 : une flotte arrêtée à Port-Sélène vend sa soute à Sellr, au cours du jour, taxe déduite ;
+    /// le carburant reste, et une flotte loin de toute Métropole ne vend rien.
+    #[test]
+    fn la_soute_se_vend_en_metropole() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        let mut flotte = Flotte::vide(etat.position(d));
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        flotte.soute.insert("teidite".into(), 100.0);
+        flotte.soute.insert("carburant".into(), 20.0);
+        etat.flottes.push(flotte);
+        let n = etat.flottes.len() - 1;
+        let vendre = Action::VendreEscale { flotte: n };
+        assert_eq!(jouer(&mut etat, &vendre, T0), Err(Refus::PasSurPlace));
+        etat.flottes[n].position = d.carte.villes["port_selene"];
+        let avant = etat.tx;
+        let prix = d.rachat("teidite", "sellr").unwrap()
+            * cours_du_jour(d, &etat, "port_selene", "teidite", T0);
+        let brut = (100.0 * prix + 1e-9).floor() as i64;
+        jouer(&mut etat, &vendre, T0).unwrap();
+        assert_eq!(
+            etat.tx - avant,
+            brut - brut * d.metropole.regles.taxe_pct / 100
+        );
+        assert!(!etat.flottes[n].soute.contains_key("teidite"));
+        assert_eq!(etat.flottes[n].soute["carburant"], 20.0);
+        assert_eq!(jouer(&mut etat, &vendre, T0), Err(Refus::PasRachete));
+    }
+
     #[test]
     fn le_saut_vers_aliare() {
         let d = donnees();

@@ -2463,6 +2463,11 @@
       }
     },
     "ventes": {
+      "soute_ici": "{nom} est ici · sa soute",
+      "vendre_soute": "Vendre la soute · {tx} TX",
+      "soute_vendue": "{nom} : soute vendue, {tx} TX.",
+      "soute_rien": "Rien dans la soute que {nom} rachète.",
+      "soute_note": "Vendu sur place, au cours du jour : pas de cargo ni de course ; la taxe de {taxe} % est déduite. Le carburant reste à bord.",
       "offre_de": "Offre de {compagnie}",
       "lot_pour": "Lot pour {compagnie}",
       "lot_un": "ton lot d’un objet",

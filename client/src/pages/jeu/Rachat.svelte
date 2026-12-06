@@ -2,7 +2,8 @@
   // L'acheteur d'une Métropole en jeu libre (maquette v4, planche « Sellr · vendre en un lot » ; D571,
   // D577) : ce que le joueur a en stock et que la compagnie rachète, trié par valeur, une case à
   // cocher par objet. Le lot coché se règle dans le visiophone et part en un seul cargo. À droite,
-  // le contrat de transport (D554).
+  // le contrat de transport (D554). D630 : une flotte arrêtée dans la ville vend sa soute ici, sans
+  // cargo ni Quai.
   import { agir, jeu, nomObjet, quantiteCourte, unites } from '../../lib/base.svelte';
   import { duree, nombre, remplir, taux } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -10,7 +11,8 @@
   import { photoObjet } from '../../lib/images';
   import type { Enseigne } from '../../lib/enseignes';
   import { basculer } from '../../lib/interface.svelte';
-  import { cocher, cocherTout, coches, lot, rachatDuJour, tendance } from '../../lib/ventes.svelte';
+  import { cocher, cocherTout, coches, lot, rachatDuJour, tendance, valeur } from '../../lib/ventes.svelte';
+  import { flottesFormees, nomFlotte, villeDe } from '../../lib/flottes';
   import Tendance from './Tendance.svelte';
   import textes from '../../textes/fr.json';
   import type { Ville } from '../../types/Ville';
@@ -58,12 +60,56 @@
   /** D554 : le contrat de transport de cet acheteur. */
   const finContrat = $derived(vue.etat.contrats?.[enseigne.id] ?? 0);
   const contratActif = $derived(finContrat > vue.maintenant);
+  /** Les flottes arrêtées dans cette ville, avec ce que l'acheteur rachète dans leur soute. */
+  const flottesIci = $derived(
+    enseigne.id === ville.acheteur
+      ? flottesFormees(vue)
+          .filter((f) => villeDe(f.flotte) === ville.id)
+          .map((f) => {
+            const objets = Object.entries(f.flotte.soute)
+              .filter(([o, q]) => o !== 'carburant' && (q ?? 0) > 1e-9)
+              .map(([o, q]) => ({ objet: o, quantite: q ?? 0, valeur: valeur(vue, catalogue, o, enseigne.id, q ?? 0) }))
+              .filter((x) => x.valeur !== undefined);
+            const brut = Math.floor(objets.reduce((s, x) => s + (x.valeur ?? 0), 0));
+            return { ...f, objets, net: brut - Math.floor((brut * catalogue.metropole.regles.taxe_pct) / 100) };
+          })
+      : [],
+  );
+  function vendreSoute(numero: number, net: number) {
+    void agir({ type: 'vendre_escale', flotte: numero }, remplir(t.soute_vendue, { nom: nomFlotte(vue, numero), tx: nombre(net) }));
+  }
   function souscrire() {
     void agir({ type: 'souscrire_contrat', compagnie: enseigne.id }, remplir(tm.contrat.fait, { nom }));
   }
 </script>
 
 <div class="rachat">
+  {#each flottesIci as f (f.numero)}
+    <section class="soute" style:--vif={enseigne.vif}>
+      <div class="soute-tete">
+        <h2>{remplir(t.soute_ici, { nom: nomFlotte(vue, f.numero) })}</h2>
+        {#if f.objets.length > 0}
+          <button class="btn plein" disabled={jeu.occupe} onclick={() => vendreSoute(f.numero, f.net)}>
+            {remplir(t.vendre_soute, { tx: nombre(f.net) })}
+          </button>
+        {/if}
+      </div>
+      {#if f.objets.length === 0}
+        <p class="vide">{remplir(t.soute_rien, { nom })}</p>
+      {:else}
+        <ul class="soute-objets">
+          {#each f.objets as o (o.objet)}
+            <li>
+              <span>{nomObjet(o.objet)}</span>
+              <span class="mono">{quantiteCourte(o.objet, o.quantite)}</span>
+              <span class="mono doux">{nombre(((o.valeur ?? 0) * (100 - catalogue.metropole.regles.taxe_pct)) / 100)} TX</span>
+            </li>
+          {/each}
+        </ul>
+        <p class="note-soute">{remplir(t.soute_note, { taxe: catalogue.metropole.regles.taxe_pct })}</p>
+      {/if}
+    </section>
+  {/each}
   <section class="vendre" aria-label={t.a_vendre}>
     <div class="tete">
       <h2>
@@ -162,6 +208,48 @@
 </div>
 
 <style>
+  .soute {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 18px;
+    border: 1px solid color-mix(in srgb, var(--vif) 60%, transparent);
+    background: color-mix(in srgb, var(--vif) 8%, rgba(4, 10, 22, 0.9));
+  }
+  .soute-tete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 18px;
+  }
+  .soute-tete h2 {
+    font: 700 15px var(--titre);
+    letter-spacing: 0.1em;
+    color: #f4f8ff;
+    text-transform: uppercase;
+  }
+  .soute-objets {
+    display: flex;
+    flex-direction: column;
+  }
+  .soute-objets li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 90px;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.1);
+    font-size: 14px;
+    color: #c9dbef;
+  }
+  .soute-objets .mono {
+    text-align: right;
+  }
+  .note-soute {
+    font-size: 13px;
+    color: #8fb0d3;
+  }
   .rachat {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 300px;

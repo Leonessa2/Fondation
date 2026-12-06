@@ -9,7 +9,7 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 | Univers, noms, serveurs | D10, D11, D12, D15, D16, D19, D45, D114, D115 |
 | Économie | D3, D13, D21, D28, D63, D64, D300 à D323, D571 (vente en lot), D574 et D579 (panier par enseigne), D582 (cours du jour), D585 (Métropoles de chaque planète) |
 | Histoire, progression, rythme | D16, D34, D39, D47, D49 |
-| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche), D603 (combat contre l'Essaim et replay), D604 (réparation des véhicules), D605 (alerte du Superviseur), D606 (attaquer une ruche depuis la carte), D607 (vagues de l'Essaim contre la base), D608 (rapport détaillé, ruche plus solide), D609 (équipage : Graham et Charly, fatigue, repos), D610 (historique du Canal Radio), D611 (points d'intérêt), D612 (repères de la carte v4 dans le jeu), D613 (nouvelle horde dans le jeu), D614 (couleur de l'Essaim, tailles logiques, ligues à mi-jeu), D615 (dangers de la carte et leurs effets), D616 (retour aux tailles de repères d'avant), D617 (flotte en « F1 », plus petite que la base), D618 (« Base » sur la carte), D619 (pages bâtiment lues de gauche à droite), D620 (circuits sur une ligne sur un écran plus étroit), D621 (barre des bâtiments en symboles seuls sur petit écran), D622 (onglet Niveau lisible sur écran plus étroit), D623 (barre des bâtiments qui reste en haut), D624 (Centrale : Combustible, Puissance, Outils à la maquette), D625 (plan de la Base à la maquette), D626 (pas de vente directe, Chambre de Commerce à la Capitale, Entrepôt en cartes, Quai à sélection, flèches sans texte), D627 (lignes d'équipement : Chantier, Fusionneur, Recycleur ; deux hangars au Spatioport ; bouclier dôme ; cases d'objets d'une seule taille), D628 (plan du Fusionneur gardé par le jeu, la Capitale, fil des quartiers qui reste en haut), D629 (fil des quartiers sur toute la largeur, Capitale au dessin de la Métropole) |
+| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche), D603 (combat contre l'Essaim et replay), D604 (réparation des véhicules), D605 (alerte du Superviseur), D606 (attaquer une ruche depuis la carte), D607 (vagues de l'Essaim contre la base), D608 (rapport détaillé, ruche plus solide), D609 (équipage : Graham et Charly, fatigue, repos), D610 (historique du Canal Radio), D611 (points d'intérêt), D612 (repères de la carte v4 dans le jeu), D613 (nouvelle horde dans le jeu), D614 (couleur de l'Essaim, tailles logiques, ligues à mi-jeu), D615 (dangers de la carte et leurs effets), D616 (retour aux tailles de repères d'avant), D617 (flotte en « F1 », plus petite que la base), D618 (« Base » sur la carte), D619 (pages bâtiment lues de gauche à droite), D620 (circuits sur une ligne sur un écran plus étroit), D621 (barre des bâtiments en symboles seuls sur petit écran), D622 (onglet Niveau lisible sur écran plus étroit), D623 (barre des bâtiments qui reste en haut), D624 (Centrale : Combustible, Puissance, Outils à la maquette), D625 (plan de la Base à la maquette), D626 (pas de vente directe, Chambre de Commerce à la Capitale, Entrepôt en cartes, Quai à sélection, flèches sans texte), D627 (lignes d'équipement : Chantier, Fusionneur, Recycleur ; deux hangars au Spatioport ; bouclier dôme ; cases d'objets d'une seule taille), D628 (plan du Fusionneur gardé par le jeu, la Capitale, fil des quartiers qui reste en haut), D629 (fil des quartiers sur toute la largeur, Capitale au dessin de la Métropole), D630 (vendre la soute d'une flotte arrêtée dans une Métropole) |
 | Base et vue Lieu | D18, D22, D26, D27, D30, D33, D36, D38, D46, D62, D64, D65, D69 |
 | Combat, raids, interception | D14, D25, D31, D32, D35, D37, D40, D43, D52, D60, D61 |
 | Flottes, déplacements, saut | D18, D28, D29, D40, D51 à D59, D67, D117, D123 à D126, D150, D153 |
@@ -2682,6 +2682,25 @@ autonomie ; applique D577, D574, D579 et la maquette v4 PC, planches Métropole,
 - Les couleurs des étoiles ne sont plus provisoires : D145 les donne (Hélia jaune, Orvande rouge, Kessir bleue).
 - Sources : maquettes/audit-ui/v4/sources/galaxie_moteur.js (planètes si data-planetes="1", mis sur les planches PC et mobile) et gen_galaxie.js.
 
+**D729 · 06/12/2026 · Vue Espace : six finitions d'image (À VALIDER)** (Jonathan : « oui, les six » ; suite de D728, seule la mise en
+scène change) :
+- **Passage Espace ↔ Galaxie plus fondu** : en sortant de l'Espace, l'image prend d'abord les teintes violettes de la Galaxie, et le noir
+  arrive plus tard et dure moins (0,36 s au lieu de 0,7 s) ; la Galaxie s'ouvre plus vite quand on vient de l'Espace (0,22 s). Même chose
+  dans l'autre sens : noir raccourci au départ de la Galaxie, et l'Espace s'ouvre en 0,32 s au lieu de 1 s.
+- **Brume autour des systèmes** : une nappe douce au lieu d'un coton marbré ; plus claire côté étoile, elle s'éclaire quand on regarde
+  vers l'étoile à travers elle ; le grain fin n'apparaît que de près.
+- **Surface des soleils** : grands courants lents qui déforment la surface et grandes plages plus claires ; le bord fonce dans la couleur
+  de l'étoile ; toujours aucune tache ni réseau de cellules marqué. De très près, le disque est un peu moins éblouissant pour qu'on voie ce relief.
+- **Profondeur** : quelques grains de poussière tout près de la caméra, dans la lumière du système ; ils défilent au premier plan quand
+  on tourne autour d'un système ou qu'on vole.
+- **Couleur propre à chaque système** : teinte d'ensemble légère, chaude à Hélia, rouge à Orvande, froide à Kessir ; elle passe de
+  l'une à l'autre en douceur pendant les vols.
+- **Face nuit des planètes** : un très léger reflet de lumière, renvoyé par les autres planètes du système, venu de leur direction.
+- Retouches suivantes (Jonathan : « poursuis ») : le trait de lumière horizontal de l'étoile s'efface quand l'étoile est grande à
+  l'écran (il barrait le disque de près) ; reflet du soleil sur les océans plus large et plus doux (ce n'est plus une tache blanche) ;
+  de près, nuages de Teide et des mondes océans plus détaillés sur les bords, et plus clairs là où ils sont épais.
+- Sources : maquettes/audit-ui/v4/sources/espace_moteur.js et galaxie_moteur.js (régénérés). Captures : v4/captures/espace/v6_*.png, v7_*.png.
+
 **D728 · 06/12/2026 · Espace ↔ Galaxie enchaînées, soleils sans taches, plus de voies entre les portes (À VALIDER)** (demande de Jonathan :
 « marie la transition entre la vue galactique et Espace », en partant de la dernière version de la Galaxie ; suite de D727) :
 - **Sortie de l'Espace** (bouton GALAXIE ou molette au-delà du dézoom maximal) : la caméra recule depuis le système regardé, se relève,
@@ -2693,10 +2712,13 @@ autonomie ; applique D577, D574, D579 et la maquette v4 PC, planches Métropole,
 - Le point de vue passe d'une planche à l'autre par la mémoire de la page, le stockage de la session ou le nom de la fenêtre ; s'il
   n'arrive pas, chaque vue garde son arrivée habituelle (Galaxie : depuis Hélia).
 - **Soleils** : plus de taches sombres ni de réseau de cellules marqué ; les petits arcs détachés au bord (protubérances de D727) sont
-  retirés. Le carré blanc qui apparaissait parfois venait du disque de l'étoile coupé net quand la caméra passait près (le carré qui le
-  porte ne grandissait pas) ; il grandit maintenant comme celui des planètes. Par prudence aussi : reflets adoucis sur les faces plates
+  retirés. Le carré blanc qui apparaissait une fraction de seconde sur le soleil : au centre exact du disque, un calcul d'angle
+  dépassait 1 d'un cheveu, et la formule des facules (D727) donnait alors une valeur impossible sur un pixel, que l'éclat étalait en carré
+  (reproduit sur la RTX 2080 SUPER, corrigé le 06/12 : valeurs bornées partout, et toute valeur impossible est effacée avant l'éclat).
+  Corrigé aussi : le disque de l'étoile était coupé net quand la caméra passait très près ; il grandit maintenant comme celui des planètes. Par prudence aussi : reflets adoucis sur les faces plates
   des portes, grains de poussière et étoiles dessinés ronds, et une valeur hors norme ne peut plus s'étaler dans l'éclat.
 - **Portes de saut** : plus de voies en pointillé entre elles (demande de Jonathan, comme D402 : plus de traits).
+- **Vol d'un système à l'autre** (D727) : apprécié par Jonathan (« j'aime beaucoup l'effet »).
 - **Villes de nuit** sur Teide et Aliare : VALIDÉES (« ok pour que les villes s'allument la nuit »).
 - Sources : maquettes/audit-ui/v4/sources/espace_moteur.js, galaxie_moteur.js (régénérés par gen_espace.js et gen_galaxie.js, qui donnaient
   exactement la Galaxie en ligne avant ce changement). Captures : #sortie=0.6 fige la sortie ; dans la Galaxie, #de=kessir part de Kessir.
@@ -3111,6 +3133,18 @@ sur la planche K42 de la maquette v4 PC) :
 - Les autres planches « Vue Planète » de la maquette v4 (fiche du repère dans le visiophone, barre des flottes D88, fiche de la flotte
   D83, grille des cases K, échelle, filtres qui servent de légende, cours du jour dans la fiche d'un gisement, visite de Méride) restent
   des propositions ; la planche « épave » aussi (D53, D59, D581).
+
+**D630 · 06/12/2026 · Vendre la soute d'une flotte arrêtée dans une Métropole** (essai de la vente demandé par Jonathan ; suit D626) :
+- Une flotte arrêtée dans une Métropole de Teide peut vendre sa soute à l'acheteur de cette ville (à Port-Sélène : Sellr), sans
+  passer par le Quai ni attendre un cargo. Avant, seule une flotte en escale sur une autre planète pouvait vendre (D600).
+- Le prix est celui du rachat de l'acheteur, multiplié par le cours du jour de la ville ; la taxe de la ville est retirée. Le
+  carburant reste dans la soute (il sert au retour). Ce que l'acheteur ne rachète pas reste aussi dans la soute.
+- Dans la boutique de l'acheteur, un bloc « {flotte} est ici · sa soute » liste ce qui sera vendu et le gain net, avec un bouton
+  « Vendre la soute ». Moteur : action « vendre_escale » élargie, testée (`la_soute_se_vend_en_metropole`).
+- Essai dans le jeu local : Buggy chargé de 210 kg d'hématite au Quai, envoyé à Port-Sélène (12 min), soute vendue à Sellr :
+  50 TX brut, 40 TX net, solde 161 → 201 TX ; le Buggy est rentré. Corrigé au passage : une page cachée (onglet en arrière-plan)
+  ne montrait le résultat d'une action qu'au rechargement ; la réponse du serveur s'affiche maintenant tout de suite.
+- Chaque ligne de la soute montre le gain net (taxe déduite), comme le bouton.
 
 **D629 · 06/12/2026 · Le fil des quartiers sur toute la largeur ; la Capitale au dessin de la Métropole** (Jonathan : « il y a un
 problème avec la barre qui reste collée en haut dans la Métropole, elle ne prend pas toute la page » ; « la Capitale doit être aussi

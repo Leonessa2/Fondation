@@ -78,13 +78,14 @@ function recevoir(reponse: ReponseBase): void {
   etatJson = JSON.stringify(reponse.etat);
   jeu.nom = reponse.nom;
   jeu.planete = reponse.planete;
-  battre();
+  // Une réponse du serveur se montre tout de suite, même si la page est cachée.
+  battre(true);
 }
 
-/** Recalcule la vue à l'heure courante (appelé chaque seconde). */
-function battre(): void {
+/** Recalcule la vue à l'heure courante (appelé chaque seconde ; une page cachée attend, sauf `force`). */
+function battre(force = false): void {
   if (moteur === null || etatJson === '') return;
-  if (document.hidden && jeu.vue !== null) return;
+  if (document.hidden && jeu.vue !== null && !force) return;
   const vue = moteur.vue(etatJson, maintenant());
   if (vue === null) return;
   jeu.vue = vue;
