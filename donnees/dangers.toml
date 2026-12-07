@@ -14,6 +14,18 @@ chance_pct = 60.0
 # Ce qu'un véhicule perd au plus à cause des dangers d'un trajet (jamais détruit par le temps qu'il fait).
 degats_max_pct = 90.0
 
+# La Tempête solaire (BIBLE §14 « des feux partout ; les joueurs vont chercher de l'eau aux Métropoles pour les
+# éteindre ; fin sur une pluie », D815) : certains jours (chance_pct chances sur 100, temps universel), à une heure
+# tirée au sort, pendant duree_s, `feux` dangers « feu » s'allument sur la planète, l'un après l'autre pendant la
+# première moitié de la tempête ; à la fin ils s'éteignent tous sous un danger « pluie », au même endroit. La même
+# pour tous les colons d'une planète. PROVISOIRE (Q-K90).
+[tempete_solaire]
+chance_pct = 8.0
+duree_s = 21600
+feux = 20
+feu = "incendie"
+pluie = "pluie"
+
 # Effets possibles, tous facultatifs :
 # - infranchissable : la route le contourne (comme une horde) ;
 # - infranchissable_air : ce qui vole le contourne aussi (D637) ;

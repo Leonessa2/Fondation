@@ -48,6 +48,11 @@ pub enum Evenement {
     Equipage,
     /// La saison a changé sur la planète (D632).
     Saison { saison: crate::saisons::Saison },
+    /// Tempête solaire sur la planète (D815) : des feux partout jusqu'à `fin`, puis une pluie.
+    TempeteSolaire {
+        #[ts(type = "number")]
+        fin: i64,
+    },
     /// Mortier Mucus (D814) : un ver crache sur le dôme de la base jusqu'à `fin` ; la production perd `perte_pct`.
     MortierMucus {
         #[ts(type = "number")]

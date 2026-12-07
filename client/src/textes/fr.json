@@ -4249,6 +4249,7 @@
       "raid_mene_detruite": "{nom} repoussée par {cible} : flotte à 0 %, soute perdue, rapatriement à la base.",
       "raid_prime": "{texte} Prime touchée : +{tx} TX.",
       "effort": "Effort de Guerre",
+      "solaire": "Tempête solaire sur {planete} pendant {duree} : des feux s’allument partout, les routes les contournent. Une pluie les éteindra à la fin.",
       "mucus_source": "Mortier Mucus",
       "mucus": "Un ver crache du mucus sur le dôme de la base : toute la production perd {pct} % pendant {duree}. Les Dômes anti-mucus de la Capitale réduisent la perte.",
       "blackout_source": "Régie des réseaux",

@@ -36,6 +36,20 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         let debut = crate::saisons::fin_saison(maintenant) - crate::saisons::SEMAINE_S;
         crate::journal::noter(etat, debut, crate::journal::Evenement::Saison { saison });
     }
+    // La Tempête solaire (D815) : le Canal Radio annonce la dernière qui a commencé.
+    if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
+        if let Some(&(debut, fin)) = crate::dangers::solaires_entre(d, depuis, maintenant)
+            .iter()
+            .filter(|&&(debut, _)| debut > depuis && debut <= maintenant)
+            .max_by_key(|&&(debut, _)| debut)
+        {
+            crate::journal::noter(
+                etat,
+                debut,
+                crate::journal::Evenement::TempeteSolaire { fin },
+            );
+        }
+    }
     // Le Mortier Mucus (D814) : le journal annonce le dernier crachat qui a commencé.
     if maintenant > depuis {
         if let Some(&(debut, fin)) = crate::mucus::mortiers_entre(d, etat, depuis, maintenant)

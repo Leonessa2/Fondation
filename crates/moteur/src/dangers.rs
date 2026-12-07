@@ -22,6 +22,20 @@ pub struct ReglesDangers {
     pub degats_max_pct: f64,
 }
 
+/// La Tempête solaire (BIBLE §14, D815). PROVISOIRE (Q-K90).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesSolaire {
+    pub chance_pct: f64,
+    #[ts(type = "number")]
+    pub duree_s: i64,
+    /// Combien de feux elle allume, et les sortes de danger du feu et de la pluie qui les éteint.
+    pub feux: u32,
+    pub feu: String,
+    pub pluie: String,
+}
+
 /// Une sorte de danger et ses effets.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -134,6 +148,8 @@ impl SorteDanger {
 #[serde(deny_unknown_fields)]
 pub struct FichierDangers {
     pub regles: ReglesDangers,
+    #[serde(default)]
+    pub tempete_solaire: Option<ReglesSolaire>,
     #[serde(rename = "sorte")]
     pub sortes: Vec<SorteDanger>,
 }
@@ -203,9 +219,101 @@ pub fn deblayes(d: &Donnees, de: i64, a: i64) -> Vec<Danger> {
         .collect()
 }
 
+/// La Tempête solaire du jour `jour` (jours depuis l'origine, temps universel) sur la planète : (début, fin).
+fn solaire_du_jour(d: &Donnees, jour: i64) -> Option<(i64, i64)> {
+    let r = d.dangers.tempete_solaire.as_ref()?;
+    let cle = format!("solaire-{}", d.planete);
+    if tirage(jour, &cle, 0) >= r.chance_pct {
+        return None;
+    }
+    let debut = jour * 86_400 + (tirage(jour, &cle, 1) / 100.0 * 86_400.0) as i64;
+    Some((debut, debut + r.duree_s))
+}
+
+/// La Tempête solaire en cours à l'instant `t` : (début, fin).
+pub fn tempete_solaire(d: &Donnees, t: i64) -> Option<(i64, i64)> {
+    solaires_entre(d, t, t)
+        .into_iter()
+        .find(|&(debut, fin)| debut <= t && t < fin)
+}
+
+/// Les Tempêtes solaires qui durent à un moment de [`de`, `a`].
+pub fn solaires_entre(d: &Donnees, de: i64, a: i64) -> Vec<(i64, i64)> {
+    let Some(r) = d.dangers.tempete_solaire.as_ref() else {
+        return Vec::new();
+    };
+    let premier = (de - r.duree_s).div_euclid(86_400);
+    (premier..=a.div_euclid(86_400))
+        .filter_map(|j| solaire_du_jour(d, j))
+        .filter(|&(debut, fin)| debut <= a && fin > de)
+        .collect()
+}
+
+/// Les feux d'une Tempête solaire, puis la pluie qui les éteint (D815).
+fn feux_solaires(d: &Donnees, (debut, fin): (i64, i64)) -> Vec<Danger> {
+    let Some(r) = d.dangers.tempete_solaire.as_ref() else {
+        return Vec::new();
+    };
+    let (Some(_), Some(pluie)) = (d.dangers.sorte(&r.feu), d.dangers.sorte(&r.pluie)) else {
+        return Vec::new();
+    };
+    let cle = format!("feu-{}", d.planete);
+    let (largeur, hauteur) = trajets::taille();
+    let mut liste = Vec::new();
+    for i in 0..r.feux {
+        let tire = |n: u32| tirage(debut, &cle, (i * 16 + n) as usize) / 100.0;
+        let allume = debut + (tire(0) * (fin - debut) as f64 / 2.0) as i64;
+        let point = (0..6)
+            .map(|essai| [tire(1 + 2 * essai) * largeur, tire(2 + 2 * essai) * hauteur])
+            .find(|&p| trajets::praticable(p, d.terrain(allume)));
+        let Some(point) = point else {
+            continue;
+        };
+        liste.push(Danger {
+            id: format!("solaire-{debut}-{i}"),
+            sorte: r.feu.clone(),
+            point,
+            debut: allume,
+            fin,
+        });
+        liste.push(Danger {
+            id: format!("pluie-{debut}-{i}"),
+            sorte: r.pluie.clone(),
+            point,
+            debut: fin,
+            fin: fin + pluie.duree_s,
+        });
+    }
+    liste
+}
+
 /// Les dangers tirés au sort qui commencent au plus tôt vers `de` et au plus tard à `a`, et que `garder`
-/// (début, fin) retient.
+/// (début, fin) retient ; avec les feux des Tempêtes solaires (D815).
 fn tires(d: &Donnees, de: i64, a: i64, garder: impl Fn(i64, i64) -> bool) -> Vec<Danger> {
+    let mut liste = tires_par_periode(d, de, a, &garder);
+    let pluie = d
+        .dangers
+        .tempete_solaire
+        .as_ref()
+        .and_then(|r| d.dangers.sorte(&r.pluie))
+        .map_or(0, |s| s.duree_s);
+    for tempete in solaires_entre(d, de - pluie, a) {
+        liste.extend(
+            feux_solaires(d, tempete)
+                .into_iter()
+                .filter(|g| garder(g.debut, g.fin)),
+        );
+    }
+    liste
+}
+
+/// Les dangers ordinaires, tirés période par période.
+fn tires_par_periode(
+    d: &Donnees,
+    de: i64,
+    a: i64,
+    garder: &impl Fn(i64, i64) -> bool,
+) -> Vec<Danger> {
     let r = &d.dangers.regles;
     if r.periode_s <= 0 {
         return Vec::new();
@@ -350,6 +458,39 @@ pub fn traverser(
 mod tests {
     use super::*;
     use crate::donnees::donnees;
+
+    /// D815 : une Tempête solaire allume des feux partout, puis une pluie les éteint au même endroit.
+    #[test]
+    fn la_tempete_solaire_allume_des_feux() {
+        let d = donnees();
+        let r = d.dangers.tempete_solaire.as_ref().unwrap();
+        let (debut, fin) = (0..2000)
+            .find_map(|j| solaire_du_jour(d, j))
+            .expect("une tempête solaire");
+        assert_eq!(fin - debut, r.duree_s);
+        assert_eq!(tempete_solaire(d, debut), Some((debut, fin)));
+        assert_eq!(tempete_solaire(d, fin), None);
+        let au_milieu = actifs(d, debut + r.duree_s / 2 + 1);
+        let feux: Vec<_> = au_milieu
+            .iter()
+            .filter(|g| g.id.starts_with("solaire-"))
+            .collect();
+        assert!(feux.len() as u32 > r.feux / 2, "{}", feux.len());
+        assert!(feux.iter().all(|g| g.sorte == r.feu && g.fin == fin));
+        let apres = actifs(d, fin + 1);
+        assert!(apres.iter().all(|g| !g.id.starts_with("solaire-")));
+        let pluies: Vec<_> = apres
+            .iter()
+            .filter(|g| g.id.starts_with("pluie-"))
+            .collect();
+        assert_eq!(pluies.len(), feux.len());
+        assert!(pluies
+            .iter()
+            .all(|p| feux.iter().any(|f| f.point == p.point)));
+        // Environ chance_pct jours sur 100.
+        let n = (0..1000).filter_map(|j| solaire_du_jour(d, j)).count();
+        assert!((40..=140).contains(&n), "{n}");
+    }
 
     #[test]
     fn la_tempete_gene_les_tirs() {
