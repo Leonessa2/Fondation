@@ -3243,7 +3243,8 @@ l'effet du Mortier Mucus sur les bases de la planète, −60 % de production →
 - Image de la carte : les dômes de l'Eden Project (Wikimedia Commons, CC BY 2.0, créditée dans IMAGES.md).
 - Pas encore (Q-K89) : nettoyer le dôme soi-même (robots d'entretien, eau), un dessin du mucus sur la base.
 
-**D813 · 07/12/2026 · La tempête déterre des trésors** (codé ; applique BIBLE §14 « Tempête de sable localisée : déblaye
+**D813 · 07/12/2026 · La tempête déterre des trésors** (Jonathan, 07/12 : « à voir si ce n'est pas trop déséquilibré : pour tous les
+joueurs, ou une seule fois ? » ; proposé : une seule fois par tempête pour la planète, le premier qui le cartographie, Q-K88 ; codé ; applique BIBLE §14 « Tempête de sable localisée : déblaye
 la terre et révèle des trésors à cartographier et récupérer » ; suite de D611, D615, D631) :
 - Une **tempête** de la carte (D615), une fois passée, laisse sa zone balayée **6 heures**. L'équipier qui cartographie
   (Charly, D631) et passe à portée (la zone dans son rayon de détection) y repère un **trésor déterré**, au cœur de la zone.
@@ -3317,7 +3318,9 @@ suite de D685, D688) :
 - Pas encore (Q-K84) : l'alerte aux autres colons de la planète (ils voient le pillard sur la carte, sans message), une flotte
   étrangère qui arrive en escale sans raider.
 
-**D807 · 07/12/2026 · La taxe des Superviseurs, votée au Parlement** (codé ; BIBLE §12.3, suite de D649 ; maquette
+**D807 · 07/12/2026 · La taxe des Superviseurs, votée au Parlement** (règle de Jonathan du 07/12, PAS ENCORE CODÉE : la taxe va aux
+caisses de la Capitale, sauf si le Superviseur est revendiqué par une Alliance, de la planète ou non ; elle va alors à cette Alliance.
+À coder avec les Alliances, Q-K69 ; codé ; BIBLE §12.3, suite de D649 ; maquette
 « Capitale », registre des lois, L-12 « Taxe des Superviseurs à 0,5 % — sur les transactions entre colons ») :
 - Une cinquième loi au Parlement : **taxe des Superviseurs** sur les transactions entre colons, **0 %, 0,5 % ou 1 %**.
   Elle porte sur chaque vente au **Comptoir** de la planète ; le **vendeur** la paie, en plus de la taxe de l'Imperium, et
