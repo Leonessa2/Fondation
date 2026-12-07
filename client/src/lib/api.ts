@@ -36,6 +36,8 @@ import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
 import type { Colonies } from '../types/Colonies';
 import type { DemandeRaid } from '../types/DemandeRaid';
+import type { DemandeSabotage } from '../types/DemandeSabotage';
+import type { Superviseurs } from '../types/Superviseurs';
 import type { Pillards } from '../types/Pillards';
 import type { Menaces } from '../types/Menaces';
 import type { DemandeInterception } from '../types/DemandeInterception';
@@ -141,6 +143,10 @@ export const api = {
   pillards: () => appel<Pillards>('GET', '/pillards'),
   /** Envoyer une flotte en escale raider une colonie de cette planète (D685). */
   raid: (demande: DemandeRaid) => appel<ReponseBase>('POST', '/raid', demande),
+  /** L'état des Superviseurs d'une planète (D817). */
+  superviseurs: (planete: string) => appel<Superviseurs>('GET', `/superviseurs/${encodeURIComponent(planete)}`),
+  /** Envoyer une flotte en escale saboter un Superviseur de cette planète (D817). */
+  saboter: (demande: DemandeSabotage) => appel<ReponseBase>('POST', '/saboter', demande),
   /** Les pillards en route vers une base de la planète du joueur (D688). */
   menaces: () => appel<Menaces>('GET', '/menaces'),
   /** Une flotte armée part couper la route d'un pillard (D688). */

@@ -1385,7 +1385,7 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
     assert_eq!(chantiers.corps["rang"], 0);
     assert_eq!(chantiers.corps["chantiers"][0]["id"], "radar");
     assert_eq!(chantiers.corps["chantiers"][0]["niveau"], 0);
-    assert_eq!(chantiers.corps["chantiers"][1]["id"], "relais");
+    assert_eq!(chantiers.corps["chantiers"][1]["id"], "dome");
     assert_eq!(chantiers.corps["chantiers"][1]["niveau_max"], 1);
     let mauvais = banc
         .appel(
@@ -2685,14 +2685,6 @@ async fn le_tchat_de_la_planete(base: PgPool) {
     .execute(&base)
     .await
     .unwrap();
-    // D812 : sans Relais NNN blindé, un Blackout couperait la fréquence ; le test parle à l'heure réelle,
-    // le Relais est donc bâti d'abord, puis retiré pour comparer avec le moteur.
-    sqlx::query(
-        "insert into chantiers (planete, id, niveau, tx, quantite) values ('teide', 'relais', 1, 0, 0)",
-    )
-    .execute(&base)
-    .await
-    .unwrap();
     let dit = banc
         .appel(
             Method::POST,
@@ -2728,27 +2720,64 @@ async fn le_tchat_de_la_planete(base: PgPool) {
     assert_eq!(lu.corps["messages"][0]["pseudo"], "Helia");
     assert_eq!(lu.corps["messages"][0]["moi"], false);
     assert_eq!(lu.corps["moderateur"], false);
-    assert!(lu.corps.get("coupee_jusqu_a").is_none());
-    sqlx::query("delete from chantiers where planete = 'teide' and id = 'relais'")
+    assert!(lu.corps.get("hors_service").is_none());
+    // D817 : tous les Superviseurs de Teide sabotés à 0 % il y a une minute : la base de Vera, si l'un d'eux
+    // la couvre, n'a plus ni tchat ni infos, et ne peut plus parler.
+    let (id_vera, texte_vera): (uuid::Uuid, String) =
+        sqlx::query_as("select b.id, b.etat::text from bases b join comptes c on c.id = b.compte_id where c.pseudo = 'Vera'")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    let teide = moteur::donnees::donnees_de("teide");
+    let point_vera = serde_json::from_str::<moteur::etat::EtatBase>(&texte_vera)
+        .unwrap()
+        .position(teide);
+    let couverte = !moteur::superviseurs::couvrent(
+        teide,
+        &moteur::donnees::donnees().flottes.combat.sabotage,
+        point_vera,
+    )
+    .is_empty();
+    for rang in 0..teide.carte.superviseurs.len() as i32 {
+        sqlx::query(
+            "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le,              degats, resolu) values ($1, 0, 'teide', $2, 0, now() - interval '1 minute', 100, true)",
+        )
+        .bind(id_vera)
+        .bind(rang)
         .execute(&base)
         .await
         .unwrap();
-    let sans_relais = banc
+    }
+    let coupe = banc
         .appel(Method::GET, "/api/tchat", None, Some(&vera))
         .await;
-    let maintenant = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs() as i64;
-    let attendu =
-        moteur::chantiers::radio_coupee(moteur::donnees::donnees_de("teide"), 0, maintenant);
-    assert_eq!(sans_relais.corps["coupee_jusqu_a"].as_i64(), attendu);
-    sqlx::query(
-        "insert into chantiers (planete, id, niveau, tx, quantite) values ('teide', 'relais', 1, 0, 0)",
-    )
-    .execute(&base)
-    .await
-    .unwrap();
+    assert_eq!(
+        coupe.corps.get("hors_service").is_some(),
+        couverte,
+        "{:?}",
+        coupe.corps
+    );
+    if couverte {
+        assert_eq!(coupe.corps["messages"].as_array().unwrap().len(), 0);
+        let muet = banc
+            .appel(
+                Method::POST,
+                "/api/tchat",
+                Some(json!({ "texte": "allô ?" })),
+                Some(&vera),
+            )
+            .await;
+        assert_eq!(muet.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    let etats = banc
+        .appel(Method::GET, "/api/superviseurs/teide", None, Some(&vera))
+        .await;
+    assert_eq!(etats.statut, StatusCode::OK);
+    assert_eq!(etats.corps["etats"][0]["pct"], 0.0);
+    sqlx::query("delete from sabotages")
+        .execute(&base)
+        .await
+        .unwrap();
     let id_helia = lu.corps["messages"][0]["base"]
         .as_str()
         .unwrap()

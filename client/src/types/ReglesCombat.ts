@@ -2,6 +2,7 @@
 import type { GenreEssaim } from "./GenreEssaim";
 import type { ReglesDefense } from "./ReglesDefense";
 import type { ReglesRaid } from "./ReglesRaid";
+import type { ReglesSuperviseurs } from "./ReglesSuperviseurs";
 
 /**
  * Le combat contre l'Essaim (D603). PROVISOIRE (Q-K43) : tous les chiffres.
@@ -38,7 +39,11 @@ reparation_tx_par_point: number,
 /**
  * Les vagues de l'Essaim contre la base (D607).
  */
-defense: ReglesDefense, raid: ReglesRaid, essaim: Array<GenreEssaim>, 
+defense: ReglesDefense, raid: ReglesRaid, 
+/**
+ * Saboter un Superviseur d'une autre planète, et ce qu'il en coûte à ses colons (D817).
+ */
+sabotage: ReglesSuperviseurs, essaim: Array<GenreEssaim>, 
 /**
  * Ce qu'un genre fait à un autre (1 par défaut).
  */

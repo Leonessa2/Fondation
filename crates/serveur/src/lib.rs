@@ -14,6 +14,7 @@ pub mod etat;
 pub mod limite;
 pub mod raids;
 pub mod securite;
+pub mod superviseurs;
 pub mod tchat;
 
 use std::time::Duration;
@@ -128,6 +129,8 @@ pub fn application(etat: Etat) -> Router {
         .route("/colonies/{planete}", get(raids::colonies))
         .route("/pillards", get(raids::pillards))
         .route("/raid", post(raids::raider))
+        .route("/saboter", post(superviseurs::saboter))
+        .route("/superviseurs/{planete}", get(superviseurs::superviseurs))
         .route("/menaces", get(raids::menaces))
         .route("/intercepter", post(raids::intercepter))
         .route("/couvrir", post(raids::couvrir))

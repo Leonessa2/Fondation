@@ -147,7 +147,19 @@
         lien: { chemin: cheminVue('planete', { genre: 'base' }), libelle: tj.carte },
         groupe: 'planete',
       }));
-    return [...base, ...session, ...paroles, ...alertes]
+    // D817 : les nouvelles de PNN (Preda Network News) : les attaques venues d'une autre planète.
+    const nouvelles = (tchat?.nouvelles ?? []).map((n): LigneRadio => ({
+      instant: n.instant,
+      source: t.pnn,
+      ton: 'alerte',
+      texte:
+        n.genre === 'sabotage'
+          ? remplir(t.pnn_sabotage, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, n: (n.superviseur ?? 0) + 1, pct: n.etat_pct ?? 0 })
+          : remplir(t.pnn_raid, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, cible: n.cible ?? '' }),
+      lien: { chemin: cheminVue('planete', { genre: 'base' }), libelle: tj.carte },
+      groupe: 'planete',
+    }));
+    return [...base, ...session, ...paroles, ...alertes, ...nouvelles]
       .filter((l) => filtre === 'tous' || l.groupe === filtre)
       .sort((a, b) => b.instant - a.instant)
       .slice(0, 80);
@@ -237,9 +249,14 @@
       <form class="parler" onsubmit={parler}>
         {#if tchat?.muet_jusqu_a}
           <p class="muet">{remplir(t.muet, { heure: heure.format(new Date(tchat.muet_jusqu_a * 1000)) })}</p>
-        {:else if tchat?.coupee_jusqu_a}
-          <!-- D812 : Blackout sans Relais NNN blindé. -->
-          <p class="muet">{remplir(t.coupee, { heure: heure.format(new Date(tchat.coupee_jusqu_a * 1000)) })}</p>
+        {:else if tchat?.hors_service}
+          <!-- D817 : le Superviseur de la région est à 0 %. -->
+          {@const hs = tchat.hors_service}
+          <p class="muet">
+            {hs.jusqu_a
+              ? remplir(t.hors_service, { n: hs.superviseur + 1, heure: heure.format(new Date(hs.jusqu_a * 1000)) })
+              : remplir(t.hors_service_court, { n: hs.superviseur + 1 })}
+          </p>
         {:else}
           <input
             type="text"

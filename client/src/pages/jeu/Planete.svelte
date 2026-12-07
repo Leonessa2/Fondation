@@ -39,6 +39,7 @@
     surPlace,
   } from '../../lib/flottes';
   import type { Colonie } from '../../types/Colonie';
+  import type { EtatSuperviseur } from '../../types/EtatSuperviseur';
   import type { Menace } from '../../types/Menace';
   import { IMAGES } from '../../lib/images';
   import type { Butin } from '../../types/Butin';
@@ -149,6 +150,38 @@
         })
       : [],
   );
+  // L'état des Superviseurs de la planète montrée (D817) : l'autre planète peut les saboter.
+  let etatsSup = $state<EtatSuperviseur[]>([]);
+  $effect(() => {
+    if (!libreCarte) return;
+    const montree = planete;
+    const lireSup = () =>
+      void api
+        .superviseurs(montree)
+        .then((r) => {
+          if (montree === planete) etatsSup = r.etats;
+        })
+        .catch(() => {});
+    lireSup();
+    const minuteur = setInterval(lireSup, 60_000);
+    return () => clearInterval(minuteur);
+  });
+  const heureSup = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  /** Le texte de la fiche d'un Superviseur, avec son état. */
+  function texteSup(i: number): string {
+    const e = etatsSup[i];
+    if (!e || e.pct >= 100) return details.superviseur;
+    const etat = e.panne_jusqu_a
+      ? remplir(tr.superviseur_hs, { heure: heureSup.format(new Date(e.panne_jusqu_a * 1000)) })
+      : remplir(tr.etat_superviseur, { pct: Math.round(e.pct) });
+    return `${details.superviseur} ${etat}`;
+  }
+  async function saboter(numero: number, rang: number): Promise<void> {
+    await demander(
+      () => api.saboter({ flotte: numero, planete, superviseur: rang }),
+      remplir(tr.sabote, { nom: nomFlotte(vue, numero), n: rang + 1 }),
+    );
+  }
   /** Mes flottes parties raider une colonie de cette planète. */
   const enRaid = $derived(visite ? flottesFormees(vue).filter((f) => f.flotte.saut?.raid && villesIci.includes(f.flotte.saut.ville)) : []);
   async function raider(numero: number, c: Colonie): Promise<void> {
@@ -273,7 +306,7 @@
           couche: 'superviseur' as const,
           nom: remplir(t.superviseur, { n: i + 1 }),
           point,
-          texte: details.superviseur,
+          texte: texteSup(i),
         })),
         { id: 'capitale', couche: 'capitale', nom: couches.capitale, point: autre.capitale, texte: details.capitale },
         ...autre.metropoles.map((point, i) => ({
@@ -313,7 +346,7 @@
         couche: 'superviseur' as const,
         nom: remplir(t.superviseur, { n: i + 1 }),
         point,
-        texte: details.superviseur,
+        texte: texteSup(i),
       })),
       {
         id: 'capitale',
@@ -1692,6 +1725,23 @@
             <DemiTour {vue} numero={f.numero} {instant} />
           {/each}
           <p class="aide">{remplir(tr.aide, { seuil: nombre(rr.seuil_pillage_pct), plafond: nombre(rr.plafond_pillage_pct) })}</p>
+        {/if}
+        <!-- D817 : un Superviseur se sabote depuis une escale, comme un raid. -->
+        {#if fiche.couche === 'superviseur' && libreCarte}
+          {@const rang = Number(fiche.id.slice('superviseur'.length))}
+          {@const rs = jeu.catalogue!.flottes.combat.sabotage}
+          {#if vue.grade !== 'major'}
+            <span class="flotte">{remplir(tr.pas_major, { points: nombre(jeu.catalogue!.flottes.combat.raid.points_major) })}</span>
+          {:else}
+            {#each raideuses as f (f.numero)}
+              <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void saboter(f.numero, rang)}>
+                {remplir(tr.saboter, { nom: nomFlotte(vue, f.numero) })}
+              </button>
+            {:else}
+              <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
+            {/each}
+          {/if}
+          <p class="aide">{remplir(tr.saboter_aide, { pct: nombre(rs.degats_par_arme_pct), max: nombre(rs.degats_max_pct) })}</p>
         {/if}
       {:else if guide && !(etape === TUTO.ACHETER_CARBURANT && fiche.id === jeu.catalogue!.metropole.ville[0].id)}
         <!-- Pendant la prise en main, les portes s'ouvrent quand l'IA y envoie le joueur. -->

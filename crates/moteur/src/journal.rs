@@ -201,6 +201,13 @@ pub enum Evenement {
         cible: String,
         flotte_detruite: bool,
     },
+    /// La flotte a saboté un Superviseur d'une autre planète (D817), laissé à `etat_pct` % : elle rentre à
+    /// son escale.
+    Sabotage {
+        flotte: usize,
+        superviseur: usize,
+        etat_pct: u32,
+    },
     /// La flotte a fait demi-tour sur la route de son raid (D693) : de retour à son escale à `retour`.
     DemiTour {
         flotte: usize,

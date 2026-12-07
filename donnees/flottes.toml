@@ -218,6 +218,19 @@ prime_interception_pct = 100.0
 # (90 u ≈ 1 km). PROVISOIRE.
 rayon_embuscade_u = 90.0
 
+# Saboter un Superviseur (BIBLE §12.2, D817 ; Jonathan, 07/12 : « il faudrait une infrastructure sur la carte pour
+# que la planète ennemie puisse s'en prendre : ce seront les Superviseurs ; quand son état tombe à 0 %, les
+# personnes dans son rayon ne reçoivent plus les infos des Métropoles ni ne parlent dans le tchat ») : une flotte
+# armée en escale sur une autre planète va en saboter un, comme un raid ; elle lui ôte degats_par_arme_pct points
+# par véhicule armé (au plus degats_max_pct). Il se répare de reparation_pct_h points par heure ; tombé à 0 %, il
+# reste en panne panne_s secondes d'abord. Son rayon : les bases qu'il couvre (≈ 600 u, 7 km). PROVISOIRE (Q-K92).
+[combat.sabotage]
+rayon_u = 600.0
+degats_par_arme_pct = 10.0
+degats_max_pct = 50.0
+reparation_pct_h = 4.0
+panne_s = 21600
+
 [[combat.essaim]]
 genre = "gru"
 nombre = 3

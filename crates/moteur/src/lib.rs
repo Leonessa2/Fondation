@@ -46,6 +46,7 @@ pub mod reseaux;
 pub mod saisons;
 pub mod securite;
 pub mod stockage;
+pub mod superviseurs;
 pub mod temps;
 pub mod tiki;
 pub mod trajets;

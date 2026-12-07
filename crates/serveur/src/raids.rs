@@ -576,6 +576,8 @@ pub async fn couvrir(
 /// est l'un des trois (D688). Une panne ne bloque pas le jeu :
 /// elle est notée, le raid attendra la visite suivante.
 pub(crate) async fn resoudre(etat: &Etat, compte_id: Uuid) {
+    // Les sabotages de Superviseurs arrivés (D817) : la flotte rentre à son escale.
+    crate::superviseurs::resoudre(etat, compte_id).await;
     let dus: Result<Vec<i64>, sqlx::Error> = sqlx::query_scalar(
         "select r.id from raids r \
          join bases a on a.id = r.attaquant join bases c on c.id = r.cible \

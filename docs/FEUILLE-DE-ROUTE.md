@@ -205,7 +205,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [ ] Superviseurs, contrebande, Avis de Recherche — contrebande et Avis de Recherche codés (D601, D602) ; alerte du Superviseur à la colonie visée par un pillard et à toute la planète (D605, codée D808, D809)
 
 ## Phase 7 — Les trois planètes
-- [ ] Orbites et sauts interplanétaires, carte 3D du système — premier saut codé (D598) : Aliare et Celean, durée selon les orbites, carburant ; vue Espace cinématique en 3D et vue Galaxie de la maquette v4 dans le jeu (D816) ; reste les autres systèmes
+- [ ] Orbites et sauts interplanétaires, carte 3D du système — premier saut codé (D598) : Aliare et Celean, durée selon les orbites, carburant ; vue Espace cinématique en 3D et vue Galaxie de la maquette v4 dans le jeu (D816) ; sabotage des Superviseurs d'une planète rivale, PNN (D817) ; reste les autres systèmes
 - [ ] Minerai exotique, commerce entre planètes — vente de l'exotique en escale codée (D598) ; reste le stock partagé, la taxe du Parlement, l'interception
 - [ ] Effort de Guerre hebdomadaire (drapeaux, Flag Points, bonus)
 - [ ] Parlement, lois, trésor, ambassadeur, aides publiques

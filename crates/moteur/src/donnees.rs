@@ -922,6 +922,8 @@ pub struct ReglesCombat {
     /// Les vagues de l'Essaim contre la base (D607).
     pub defense: ReglesDefense,
     pub raid: ReglesRaid,
+    /// Saboter un Superviseur d'une autre planète, et ce qu'il en coûte à ses colons (D817).
+    pub sabotage: crate::superviseurs::ReglesSuperviseurs,
     #[serde(rename = "essaim")]
     pub essaim: Vec<GenreEssaim>,
     /// Ce qu'un genre fait à un autre (1 par défaut).

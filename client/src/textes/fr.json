@@ -183,6 +183,12 @@
       "aucune_flotte": "Pour raider cette colonie, il faut une flotte armée en escale dans une Métropole {de_planete}.",
       "pas_major": "Tu raideras les colonies une fois Major : finis la prise en main et atteins {points} points de classement. D’ici là, on ne te raide pas non plus.",
       "aide": "Sous {seuil} % d’état, la colonie se fait piller : au plus {plafond} % de son minerai par série de raids. Chaque raid qui la touche met une prime sur ta tête.",
+      "saboter": "Saboter avec {nom}",
+      "sabote": "{nom} part saboter le Superviseur {n}.",
+      "saboter_aide": "Chaque véhicule armé lui ôte {pct} % d’état (au plus {max} %). À 0 %, les colons de sa région n’ont plus ni tchat ni infos de la planète, le temps qu’il soit réparé. PNN annoncera l’attaque.",
+      "saboter_aucune": "Pour saboter ce Superviseur, il faut une flotte armée en escale dans une Métropole {de_planete}.",
+      "etat_superviseur": "État {pct} %",
+      "superviseur_hs": "Hors service jusqu’à {heure} : sa région n’a plus ni tchat ni infos.",
       "titre_replay": "Raid entre planètes",
       "replay": {
         "ton_raid": "Ton raid",
@@ -288,10 +294,14 @@
       "sourdine_h": "{h} h",
       "lever": "Lever",
       "muet": "L’Ambassade t’a rendu muet sur la fréquence jusqu’à {heure}.",
-      "coupee": "Blackout : la fréquence de la planète est coupée jusqu’à {heure}. Le Relais NNN blindé la garderait en ligne.",
+      "hors_service": "Superviseur {n} hors service : plus de tchat ni d’infos de la planète ici. Réparation à partir de {heure}.",
+      "hors_service_court": "Superviseur {n} hors service : plus de tchat ni d’infos de la planète ici.",
+      "pnn": "PNN",
+      "pnn_sabotage": "Un pillard {de_planete}, {pillard}, a saboté le Superviseur {n} : état {pct} %.",
+      "pnn_raid": "Un pillard {de_planete}, {pillard}, a attaqué {cible}.",
       "erreurs": {
         "muet": "L’Ambassade t’a rendu muet sur la fréquence pour l’instant.",
-        "coupee": "Blackout : la fréquence de la planète est coupée.",
+        "hors_service": "Le Superviseur de ta région est hors service : la fréquence est coupée.",
         "trop_vite": "Une seconde : laisse respirer la fréquence.",
         "texte": "Message vide ou trop long.",
         "pas_ambassadeur": "Seuls l’ambassadeur et son suppléant en fonction peuvent rendre un colon muet."
@@ -592,13 +602,6 @@
           "tag": "Essaim",
           "texte": "Réduit l’effet du Mortier Mucus sur les bases de la planète.",
           "effet": "−{n} % de production"
-        },
-        "relais": {
-          "nom": "Relais NNN blindé",
-          "tag": "Information",
-          "texte": "Le Canal Radio et NNN restent en ligne pendant un Blackout.",
-          "effet": "{n}",
-          "effets": ["blackout total", "radio maintenue"]
         }
       }
     },
@@ -4270,6 +4273,7 @@
       "raid_intercepte_detruit": "{intercepteur} a coupé la route du pillard de {pillard} qui venait raider la base : il rentre chez lui.",
       "radar": "Radar de bord",
       "demi_tour": "{nom} fait demi-tour sur la route de {cible} : de retour à l’escale dans {temps}.",
+      "sabotage": "{nom} a saboté le Superviseur {n} : état {pct} %. De retour à l’escale.",
       "pillard_echappe": "Le pillard de {pillard} a fait demi-tour à temps : {nom} ne le rattrapera pas.",
       "poursuivie": "Radar de {nom} : {intercepteur} te prend en chasse, rencontre dans {temps}.",
       "poursuivie_embuscade": "Radar de {nom} : {intercepteur} t’attend en embuscade sur ta route, rencontre dans {temps}.",

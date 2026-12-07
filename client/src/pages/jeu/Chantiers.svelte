@@ -9,7 +9,6 @@
   import { nombre, remplir } from '../../lib/format';
   import { BANNIERES } from '../../lib/images';
   import banDome from '../../images/ban_dome.webp';
-  import banRelais from '../../images/ban_relais.webp';
   import textes from '../../textes/fr.json';
   import type { Chantiers } from '../../types/Chantiers';
   import type { ChantierVue } from '../../types/ChantierVue';
@@ -19,7 +18,7 @@
 
   const t = textes.jeu.chantiers_planetaires;
   const fiches: Record<string, { nom: string; tag: string; texte: string; effet: string; effets?: string[] }> = t.fiches;
-  const IMAGES: Record<string, string | undefined> = { radar: BANNIERES.perimetre, relais: banRelais, dome: banDome };
+  const IMAGES: Record<string, string | undefined> = { radar: BANNIERES.perimetre, dome: banDome };
   const planete = $derived((textes.jeu.planetes as Record<string, string>)[jeu.planete] ?? jeu.planete);
 
   let donnees = $state<Chantiers | null>(null);

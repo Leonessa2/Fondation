@@ -61,6 +61,41 @@ pub struct AlertePlanete {
     pub chez_moi: bool,
 }
 
+/// Une nouvelle de PNN (Preda Network News, D817) : une attaque venue d'une autre planète.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct NouvellePnn {
+    #[ts(type = "number")]
+    pub id: i64,
+    #[ts(type = "number")]
+    pub instant: i64,
+    /// « sabotage » (un Superviseur) ou « raid » (une colonie).
+    pub genre: String,
+    pub pillard: String,
+    pub origine: String,
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub superviseur: Option<u32>,
+    /// Pour un sabotage : l'état où il a laissé le Superviseur, en %.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub etat_pct: Option<u32>,
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cible: Option<String>,
+}
+
+/// Le Superviseur hors service qui coupe le joueur de la fréquence de la planète (D817).
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct HorsService {
+    pub superviseur: u32,
+    /// La fin de sa panne : il se répare ensuite (secondes).
+    #[ts(optional, type = "number")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub jusqu_a: Option<i64>,
+}
+
 /// Le tchat de la planète du joueur.
 #[derive(Serialize, TS)]
 #[ts(export)]
@@ -78,11 +113,12 @@ pub struct TchatPlanete {
     pub sourdines_h: Vec<u32>,
     /// Les alertes des Superviseurs du dernier jour, de la plus ancienne à la plus récente (D809).
     pub alertes: Vec<AlertePlanete>,
-    /// La fréquence est coupée par un Blackout jusqu'à cette heure (secondes) : la planète n'a pas de
-    /// Relais NNN blindé (D811, D812).
-    #[ts(optional, type = "number")]
+    /// Les nouvelles de PNN du dernier jour, de la plus ancienne à la plus récente (D817).
+    pub nouvelles: Vec<NouvellePnn>,
+    /// Un Superviseur à 0 % couvre la base : plus d'infos ni de tchat (D817).
+    #[ts(optional)]
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub coupee_jusqu_a: Option<i64>,
+    pub hors_service: Option<HorsService>,
 }
 
 #[derive(Deserialize, TS)]
@@ -129,15 +165,49 @@ async fn au_pouvoir(
     .await?)
 }
 
-/// La fréquence de la planète est-elle coupée par un Blackout (D812) ? Sa fin.
-async fn coupee(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<Option<i64>> {
-    let chantiers = crate::bases::avancement_chantiers(connexion, planete, false).await?;
-    let relais = chantiers.get("relais").map_or(0, |a| a.niveau);
-    Ok(moteur::chantiers::radio_coupee(
-        moteur::donnees::donnees_de(planete),
-        relais,
-        crate::bases::maintenant_ms().div_euclid(1000),
-    ))
+/// Les nouvelles de PNN parues le dernier jour sur cette planète (D817), avec l'état où un sabotage a
+/// laissé son Superviseur.
+async fn nouvelles(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+) -> Resultat<Vec<NouvellePnn>> {
+    type Ligne = (
+        i64,
+        i64,
+        String,
+        String,
+        String,
+        Option<i32>,
+        Option<String>,
+    );
+    let lignes: Vec<Ligne> = sqlx::query_as(
+        "select id, extract(epoch from paru_le)::bigint, genre, pillard, origine, superviseur, cible          from nouvelles where planete = $1 and paru_le <= now() and paru_le > now() - interval '1 day'          order by paru_le desc limit 20",
+    )
+    .bind(planete)
+    .fetch_all(&mut *connexion)
+    .await?;
+    let mut liste = Vec::new();
+    for (id, instant, genre, pillard, origine, superviseur, cible) in lignes.into_iter().rev() {
+        let superviseur = superviseur.and_then(|s| u32::try_from(s).ok());
+        let etat_pct = match superviseur {
+            Some(rang) => crate::superviseurs::etats(connexion, planete, instant)
+                .await?
+                .get(rang as usize)
+                .map(|e| e.pct.round() as u32),
+            None => None,
+        };
+        liste.push(NouvellePnn {
+            id,
+            instant,
+            genre,
+            pillard,
+            origine,
+            superviseur,
+            etat_pct,
+            cible,
+        });
+    }
+    Ok(liste)
 }
 
 /// Le tchat de la planète, vu par le joueur.
@@ -160,7 +230,19 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
     .fetch_optional(&mut *connexion)
     .await?;
     let moderateur = au_pouvoir(&mut connexion, planete, base_id).await?;
-    let coupee_jusqu_a = coupee(&mut connexion, planete).await?;
+    // D817 : un Superviseur à 0 % couvre la base : ni tchat ni infos de la planète.
+    let hors_service = crate::superviseurs::coupure(&mut connexion, base_id)
+        .await?
+        .map(|(rang, jusqu_a)| HorsService {
+            superviseur: u32::try_from(rang).unwrap_or(0),
+            jusqu_a,
+        });
+    let coupe = hors_service.is_some();
+    let nouvelles = if coupe {
+        Vec::new()
+    } else {
+        nouvelles(&mut connexion, planete).await?
+    };
     type LigneAlerte = (i64, i64, i64, i32, String, String, i32, String, bool);
     let alertes: Vec<LigneAlerte> = sqlx::query_as(
         "select id, extract(epoch from envoye_le)::bigint, extract(epoch from arrivee_le)::bigint, \
@@ -176,6 +258,7 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
         planete: planete.to_string(),
         messages: lignes
             .into_iter()
+            .filter(|_| !coupe)
             .rev()
             .map(|(id, base, pseudo, instant, texte)| MessageTchat {
                 id,
@@ -192,6 +275,7 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
         sourdines_h: SOURDINES_H.to_vec(),
         alertes: alertes
             .into_iter()
+            .filter(|_| !coupe)
             .rev()
             .map(
                 |(
@@ -219,7 +303,8 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
                 },
             )
             .collect(),
-        coupee_jusqu_a,
+        nouvelles,
+        hors_service,
     })
 }
 
@@ -249,9 +334,12 @@ pub async fn parler(
     if muet {
         return Err(ErreurApi::Regle("muet".into()));
     }
-    // D812 : pendant un Blackout, sans Relais NNN blindé, la fréquence est coupée.
-    if coupee(&mut transaction, &planete).await?.is_some() {
-        return Err(ErreurApi::Regle("coupee".into()));
+    // D817 : un Superviseur à 0 % couvre la base : la fréquence est coupée.
+    if crate::superviseurs::coupure(&mut transaction, base_id)
+        .await?
+        .is_some()
+    {
+        return Err(ErreurApi::Regle("hors_service".into()));
     }
     let depuis: Option<f64> = sqlx::query_scalar(
         "select extract(epoch from now() - max(envoye_le))::float8 from tchat where base_id = $1",
@@ -366,6 +454,12 @@ pub async fn menage(base: &sqlx::PgPool) -> Result<(), sqlx::Error> {
         .execute(base)
         .await?;
     sqlx::query("delete from alertes_planete where envoye_le < now() - interval '7 days'")
+        .execute(base)
+        .await?;
+    sqlx::query("delete from nouvelles where paru_le < now() - interval '7 days'")
+        .execute(base)
+        .await?;
+    sqlx::query("delete from sabotages where resolu and arrivee_le < now() - interval '30 days'")
         .execute(base)
         .await?;
     Ok(())

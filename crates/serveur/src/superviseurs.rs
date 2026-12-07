@@ -1,0 +1,299 @@
+//! L'état des Superviseurs (BIBLE §12.2, D817) : l'infrastructure de la carte que l'autre planète peut
+//! attaquer. Une flotte armée en escale dans une Métropole d'une autre planète part saboter un de ses
+//! Superviseurs ; PNN (Preda Network News) l'annonce à toute la planète à l'heure de l'attaque. Tombé à 0 %,
+//! le Superviseur coupe les colons de son rayon des infos de la planète et du tchat (Canal Radio). Le moteur
+//! calcule l'état à partir des coups ; le serveur les garde.
+
+use std::time::Duration;
+
+use axum::extract::{Path, State};
+use axum::Json;
+use moteur::donnees::donnees_de;
+use moteur::superviseurs::{Coup, EtatSuperviseur, ReglesSuperviseurs};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+use uuid::Uuid;
+
+use crate::bases::{
+    enregistrer, lire_etat, maintenant_ms, regle, temps_reglable, Horloge, ReponseBase,
+};
+use crate::comptes::Connecte;
+use crate::erreurs::{ErreurApi, Resultat};
+use crate::etat::Etat;
+
+/// Les chiffres des Superviseurs (les mêmes sur toutes les planètes).
+pub fn regles() -> &'static ReglesSuperviseurs {
+    &moteur::donnees::donnees().flottes.combat.sabotage
+}
+
+/// Les Superviseurs d'une planète : leur état, par rang.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct Superviseurs {
+    pub etats: Vec<EtatSuperviseur>,
+    /// Leur rayon, en unités de carte.
+    pub rayon_u: f64,
+}
+
+/// Envoyer une flotte en escale saboter un Superviseur de cette planète (D817).
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeSabotage {
+    pub flotte: usize,
+    pub planete: String,
+    pub superviseur: usize,
+}
+
+/// L'heure réelle, en secondes.
+fn maintenant_s() -> i64 {
+    maintenant_ms().div_euclid(1000)
+}
+
+/// Les coups reçus par les Superviseurs d'une planète, par rang (les 30 derniers jours suffisent : il
+/// se répare bien avant).
+async fn coups(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<Vec<Vec<Coup>>> {
+    let n = donnees_de(planete).carte.superviseurs.len();
+    let lignes: Vec<(i32, i64, f64)> = sqlx::query_as(
+        "select superviseur, extract(epoch from arrivee_le)::bigint, degats from sabotages \
+         where planete = $1 and arrivee_le > now() - interval '30 days'",
+    )
+    .bind(planete)
+    .fetch_all(&mut *connexion)
+    .await?;
+    let mut par_rang = vec![Vec::new(); n];
+    for (rang, instant, degats_pct) in lignes {
+        if let Some(liste) = usize::try_from(rang).ok().and_then(|r| par_rang.get_mut(r)) {
+            liste.push(Coup {
+                instant,
+                degats_pct,
+            });
+        }
+    }
+    Ok(par_rang)
+}
+
+/// L'état des Superviseurs d'une planète à l'instant `t` (secondes, temps réel).
+pub async fn etats(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    t: i64,
+) -> Resultat<Vec<EtatSuperviseur>> {
+    let r = regles();
+    Ok(coups(connexion, planete)
+        .await?
+        .iter()
+        .map(|c| moteur::superviseurs::etat(r, c, t))
+        .collect())
+}
+
+/// Le Superviseur hors service qui coupe cette base des infos et du tchat de sa planète, et la fin de sa
+/// panne.
+pub async fn coupure(
+    connexion: &mut sqlx::PgConnection,
+    base_id: Uuid,
+) -> Resultat<Option<(usize, Option<i64>)>> {
+    let (planete, texte): (String, String) =
+        sqlx::query_as("select planete, etat::text from bases where id = $1")
+            .bind(base_id)
+            .fetch_one(&mut *connexion)
+            .await?;
+    let ici = donnees_de(&planete);
+    let point = lire_etat(&texte)?.position(ici);
+    let etats = etats(connexion, &planete, maintenant_s()).await?;
+    Ok(moteur::superviseurs::coupe(ici, regles(), point, &etats)
+        .map(|rang| (rang, etats[rang].panne_jusqu_a)))
+}
+
+/// `GET /api/superviseurs/{planete}` — l'état des Superviseurs d'une planète (la sienne ou une autre).
+pub async fn superviseurs(
+    State(etat): State<Etat>,
+    _connecte: Connecte,
+    Path(planete): Path<String>,
+) -> Resultat<Json<Superviseurs>> {
+    if !moteur::donnees::PLANETES_OUVERTES.contains(&planete.as_str()) {
+        return Err(ErreurApi::Invalide("planete"));
+    }
+    let mut connexion = etat.base.acquire().await?;
+    Ok(Json(Superviseurs {
+        etats: etats(&mut connexion, &planete, maintenant_s()).await?,
+        rayon_u: regles().rayon_u,
+    }))
+}
+
+/// `POST /api/saboter` — une flotte armée en escale part saboter un Superviseur de cette planète (D817).
+/// PNN l'annoncera à toute la planète à l'heure de l'attaque.
+pub async fn saboter(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeSabotage>,
+) -> Resultat<Json<ReponseBase>> {
+    let cle = format!("raid:{}", connecte.compte_id);
+    if !etat.limites.autoriser(&cle, 30, Duration::from_secs(60)) {
+        return Err(ErreurApi::TropDeDemandes);
+    }
+    if !moteur::donnees::PLANETES_OUVERTES.contains(&demande.planete.as_str()) {
+        return Err(ErreurApi::Invalide("planete"));
+    }
+    crate::raids::resoudre(&etat, connecte.compte_id).await;
+    let mut transaction = etat.base.begin().await?;
+    type Ligne = (Uuid, String, String, String, i64, i16, i64);
+    let (id, nom, planete, texte, decalage_s, vitesse, vitesse_depuis): Ligne = sqlx::query_as(
+        "select id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 for update",
+    )
+    .bind(connecte.compte_id)
+    .fetch_optional(&mut *transaction)
+    .await?
+    .ok_or(ErreurApi::Introuvable)?;
+    if planete == demande.planete {
+        return Err(ErreurApi::Invalide("planete"));
+    }
+    let horloge = Horloge {
+        decalage_s,
+        vitesse,
+        vitesse_depuis,
+    };
+    let instant = horloge.heure(maintenant_ms());
+    let mut base = lire_etat(&texte)?;
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
+    // Comme pour raider (D687) : il faut être Major.
+    if moteur::vue::grade(&base) != moteur::vue::Grade::Major {
+        return Err(ErreurApi::Regle("raid_grade".into()));
+    }
+    let ici = donnees_de(&demande.planete);
+    let d = base.donnees();
+    let (arrivee, degats) = moteur::superviseurs::partir(
+        d,
+        ici,
+        &mut base,
+        demande.flotte,
+        demande.superviseur,
+        instant,
+    )
+    .map_err(regle)?;
+    let dans_s = (arrivee - instant).max(0) as f64;
+    sqlx::query(
+        "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le, degats) \
+         values ($1, $2, $3, $4, $5, now() + make_interval(secs => $6), $7)",
+    )
+    .bind(id)
+    .bind(i32::try_from(demande.flotte).unwrap_or(0))
+    .bind(&demande.planete)
+    .bind(i32::try_from(demande.superviseur).unwrap_or(0))
+    .bind(arrivee)
+    .bind(dans_s)
+    .bind(degats)
+    .execute(&mut *transaction)
+    .await?;
+    annoncer(
+        &mut transaction,
+        &Nouvelle {
+            planete: &demande.planete,
+            genre: "sabotage",
+            pillard: &nom,
+            origine: &planete,
+            superviseur: Some(demande.superviseur),
+            cible: None,
+            dans_s,
+        },
+    )
+    .await?;
+    enregistrer(&mut transaction, id, &base).await?;
+    transaction.commit().await?;
+    Ok(Json(ReponseBase {
+        nom,
+        planete,
+        etat: base,
+        maintenant: instant,
+        vitesse: horloge.vitesse(),
+        temps_reglable: temps_reglable(&etat, &connecte),
+    }))
+}
+
+/// Une nouvelle de PNN pour une planète (D817).
+pub struct Nouvelle<'a> {
+    pub planete: &'a str,
+    /// « sabotage » ou « raid ».
+    pub genre: &'a str,
+    pub pillard: &'a str,
+    /// La planète du pillard.
+    pub origine: &'a str,
+    pub superviseur: Option<usize>,
+    pub cible: Option<&'a str>,
+    /// Elle paraît dans tant de secondes (l'heure de l'attaque).
+    pub dans_s: f64,
+}
+
+/// PNN annonce une attaque à toute la planète, à son heure.
+pub async fn annoncer(connexion: &mut sqlx::PgConnection, n: &Nouvelle<'_>) -> Resultat<()> {
+    sqlx::query(
+        "insert into nouvelles (planete, genre, pillard, origine, superviseur, cible, paru_le) \
+         values ($1, $2, $3, $4, $5, $6, now() + make_interval(secs => $7))",
+    )
+    .bind(n.planete)
+    .bind(n.genre)
+    .bind(n.pillard)
+    .bind(n.origine)
+    .bind(n.superviseur.and_then(|s| i32::try_from(s).ok()))
+    .bind(n.cible)
+    .bind(n.dans_s.max(0.0))
+    .execute(&mut *connexion)
+    .await?;
+    Ok(())
+}
+
+/// Les sabotages arrivés de ce colon : sa flotte rentre à son escale, et son journal dit dans quel état
+/// elle a laissé le Superviseur. Une panne ne bloque pas le jeu : elle est notée.
+pub(crate) async fn resoudre(etat: &Etat, compte_id: Uuid) {
+    if let Err(erreur) = resoudre_dus(etat, compte_id).await {
+        tracing::error!("sabotages non réglés : {erreur}");
+    }
+}
+
+async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
+    let mut transaction = etat.base.begin().await?;
+    type Du = (i64, Uuid, i32, String, i32, i64, i64);
+    let dus: Vec<Du> = sqlx::query_as(
+        "select s.id, s.attaquant, s.flotte, s.planete, s.superviseur, s.arrivee, \
+                extract(epoch from s.arrivee_le)::bigint \
+         from sabotages s join bases b on b.id = s.attaquant \
+         where b.compte_id = $1 and not s.resolu and s.arrivee_le <= now() \
+         order by s.arrivee_le for update of s",
+    )
+    .bind(compte_id)
+    .fetch_all(&mut *transaction)
+    .await?;
+    let Some(base_id) = dus.first().map(|d| d.1) else {
+        return Ok(());
+    };
+    let texte: String = sqlx::query_scalar("select etat::text from bases where id = $1 for update")
+        .bind(base_id)
+        .fetch_one(&mut *transaction)
+        .await?;
+    let mut base = lire_etat(&texte)?;
+    for (id, _, flotte, planete, rang, arrivee, arrivee_le) in dus {
+        let numero = usize::try_from(flotte).unwrap_or(0);
+        let rang = usize::try_from(rang).unwrap_or(0);
+        let pct = etats(&mut transaction, &planete, arrivee_le)
+            .await?
+            .get(rang)
+            .map_or(100.0, |e| e.pct);
+        // La flotte est-elle toujours sur ce sabotage ?
+        let vise = base
+            .flottes
+            .get(numero)
+            .and_then(|f| f.saut.as_ref())
+            .and_then(|s| s.raid.as_ref())
+            .and_then(|r| moteur::superviseurs::rang_vise(&r.base));
+        if vise == Some(rang) {
+            moteur::superviseurs::rentrer(&mut base, numero, rang, pct, arrivee);
+        }
+        sqlx::query("update sabotages set resolu = true where id = $1")
+            .bind(id)
+            .execute(&mut *transaction)
+            .await?;
+    }
+    enregistrer(&mut transaction, base_id, &base).await?;
+    transaction.commit().await?;
+    Ok(())
+}
