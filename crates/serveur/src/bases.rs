@@ -2149,7 +2149,7 @@ pub async fn voter(
 
 /// Élit le binôme des élections closes de cette planète (D650) : la candidature la plus votée, à
 /// égalité la première déposée. Sans aucune voix, personne n'est élu pour ce mandat.
-async fn elire(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<()> {
+pub(crate) async fn elire(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<()> {
     let d = moteur::donnees::donnees_de(planete);
     let en_cours = moteur::ambassade::mandat(d, maintenant());
     let elections: Vec<i64> = sqlx::query_scalar(
@@ -2421,7 +2421,7 @@ async fn ambassade(
 }
 
 /// Le colon qui fait une démarche à l'Ambassade : sa base, sa planète, le tutoriel fini (D650).
-async fn citoyen(etat: &Etat, connecte: &Connecte) -> Resultat<(Uuid, String)> {
+pub(crate) async fn citoyen(etat: &Etat, connecte: &Connecte) -> Resultat<(Uuid, String)> {
     let moi: Option<(Uuid, String, String)> =
         sqlx::query_as("select id, planete, etat::text from bases where compte_id = $1")
             .bind(connecte.compte_id)

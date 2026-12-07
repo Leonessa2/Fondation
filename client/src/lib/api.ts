@@ -30,6 +30,7 @@ import type { Parlement } from '../types/Parlement';
 import type { Decrets } from '../types/Decrets';
 import type { EffortGuerre } from '../types/EffortGuerre';
 import type { ClassementsCapitale } from '../types/ClassementsCapitale';
+import type { TchatPlanete } from '../types/TchatPlanete';
 import type { Chantiers } from '../types/Chantiers';
 import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
@@ -124,6 +125,10 @@ export const api = {
   classements: (sorte: string, portee: string) =>
     appel<ClassementsCapitale>('GET', `/classements?sorte=${encodeURIComponent(sorte)}&portee=${encodeURIComponent(portee)}`),
   chantiers: () => appel<Chantiers>('GET', '/chantiers'),
+  /** Le tchat de la planète (D806). */
+  tchat: () => appel<TchatPlanete>('GET', '/tchat'),
+  parler: (texte: string) => appel<TchatPlanete>('POST', '/tchat', { texte }),
+  sourdine: (base: string, heures: number) => appel<TchatPlanete>('POST', '/tchat/sourdine', { base, heures }),
   voter: (demande: DemandeVote) => appel<Parlement>('POST', '/parlement/voter', demande),
   candidater: (demande: DemandeCandidature) => appel<Parlement>('POST', '/parlement/candidater', demande),
   elire: (demande: DemandeElection) => appel<Parlement>('POST', '/parlement/elire', demande),

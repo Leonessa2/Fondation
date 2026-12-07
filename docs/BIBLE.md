@@ -638,7 +638,8 @@ Détail (chiffres, ordre de construction, ce qui abîme un Superviseur, réparat
   puis quelques jours de vote ; vote modifiable jusqu'à la clôture ; **quorum** sinon règle actuelle conservée.
 - **Ambassadeur + suppléant** élus (binôme présenté avec un programme). Ils règlent les **aides publiques**
   (aide à l'implantation, aide au transport local : activation, taux, plafond) et disposent d'une modération
-  locale (mute temporaire en écriture sur le canal public de la planète ; les bannissements restent à l'admin).
+  locale (mute temporaire en écriture sur le canal public de la planète ; les bannissements restent à l'admin ;
+  codée D806 : sourdine de 1 h, 6 h ou 24 h).
 - **Trésor public** alimenté par les taxes réellement encaissées ; caisse vide = aides arrêtées ;
   budget (recettes, versements, historique des taux) **public**.
 - Plus tard : diplomatie interplanétaire (assistance militaire, cessez-le-feu, déclaration de guerre).

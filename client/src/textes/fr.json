@@ -274,7 +274,23 @@
       "livre_panier": "{compagnie} a livré ton panier : {contenu}.",
       "paye_lot": "{compagnie} a chargé ton lot ({contenu}) et payé {tx} TX.",
       "commande_lot": "Lot vendu à {compagnie} : {contenu}, {tx} TX au cours du jour.",
-      "commande_panier": "Panier commandé à {compagnie} : {contenu} pour {tx} TX."
+      "commande_panier": "Panier commandé à {compagnie} : {contenu} pour {tx} TX.",
+      "frequence_planete": "Fréquence de {planete} · tchat et journal de bord",
+      "filtres": { "tous": "Tous", "tchat": "Tchat", "base": "Base", "planete": "Planète" },
+      "placeholder": "Message sur la fréquence de {planete}…",
+      "parler": "Message sur la fréquence",
+      "envoyer": "Parler",
+      "sourdine": "Sourdine",
+      "sourdine_titre": "Sourdine : rendre ce colon muet sur la fréquence (Ambassade)",
+      "sourdine_h": "{h} h",
+      "lever": "Lever",
+      "muet": "L’Ambassade t’a rendu muet sur la fréquence jusqu’à {heure}.",
+      "erreurs": {
+        "muet": "L’Ambassade t’a rendu muet sur la fréquence pour l’instant.",
+        "trop_vite": "Une seconde : laisse respirer la fréquence.",
+        "texte": "Message vide ou trop long.",
+        "pas_ambassadeur": "Seuls l’ambassadeur et son suppléant en fonction peuvent rendre un colon muet."
+      }
     },
     "composant": {
       "batiments": "Bâtiments de la base",

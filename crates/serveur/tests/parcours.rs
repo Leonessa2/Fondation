@@ -2622,3 +2622,120 @@ async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
         .unwrap();
     assert_eq!(restants, 0);
 }
+
+/// D806 : le tchat de la planète ; un message nettoyé, une pause entre deux, la sourdine de l'Ambassade.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn le_tchat_de_la_planete(base: PgPool) {
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let vera = banc.joueur_confirme("vera@exemple.fr", "Vera", MDP).await;
+    for joueur in [&helia, &vera] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(joueur))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    // Pendant la prise en main, pas de tchat.
+    let tot = banc
+        .appel(Method::GET, "/api/tchat", None, Some(&helia))
+        .await;
+    assert_eq!(tot.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    sqlx::query(
+        "update bases set planete = 'teide', etat = jsonb_set(jsonb_set(etat, '{tutoriel}', '100'), \
+         '{planete}', '\"teide\"')",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    let dit = banc
+        .appel(
+            Method::POST,
+            "/api/tchat",
+            Some(json!({ "texte": "  salut\nVera " })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(dit.statut, StatusCode::OK, "{:?}", dit.corps);
+    assert_eq!(dit.corps["messages"][0]["texte"], "salut Vera");
+    assert_eq!(dit.corps["messages"][0]["moi"], true);
+    let vite = banc
+        .appel(
+            Method::POST,
+            "/api/tchat",
+            Some(json!({ "texte": "encore" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(vite.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let vide = banc
+        .appel(
+            Method::POST,
+            "/api/tchat",
+            Some(json!({ "texte": "   " })),
+            Some(&vera),
+        )
+        .await;
+    assert_eq!(vide.statut, StatusCode::BAD_REQUEST);
+    let lu = banc
+        .appel(Method::GET, "/api/tchat", None, Some(&vera))
+        .await;
+    assert_eq!(lu.corps["messages"][0]["pseudo"], "Helia");
+    assert_eq!(lu.corps["messages"][0]["moi"], false);
+    assert_eq!(lu.corps["moderateur"], false);
+    let id_helia = lu.corps["messages"][0]["base"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    // Seule l'Ambassade rend muet.
+    let sourdine = json!({ "base": id_helia, "heures": 6 });
+    let refus = banc
+        .appel(
+            Method::POST,
+            "/api/tchat/sourdine",
+            Some(sourdine.clone()),
+            Some(&vera),
+        )
+        .await;
+    assert_eq!(refus.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let mandat = moteur::ambassade::mandat(moteur::donnees::donnees(), maintenant);
+    sqlx::query(
+        "insert into ambassade_mandats (planete, mandat, ambassadeur_id) \
+         select 'teide', $1, b.id from bases b join comptes c on c.id = b.compte_id \
+         where c.pseudo = 'Vera'",
+    )
+    .bind(mandat)
+    .execute(&base)
+    .await
+    .unwrap();
+    let muette = banc
+        .appel(
+            Method::POST,
+            "/api/tchat/sourdine",
+            Some(sourdine),
+            Some(&vera),
+        )
+        .await;
+    assert_eq!(muette.statut, StatusCode::OK, "{:?}", muette.corps);
+    assert_eq!(muette.corps["moderateur"], true);
+    sqlx::query("update tchat set envoye_le = now() - interval '1 minute'")
+        .execute(&base)
+        .await
+        .unwrap();
+    let tue = banc
+        .appel(
+            Method::POST,
+            "/api/tchat",
+            Some(json!({ "texte": "je peux parler ?" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(tue.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let lu = banc
+        .appel(Method::GET, "/api/tchat", None, Some(&helia))
+        .await;
+    assert!(lu.corps["muet_jusqu_a"].as_i64().unwrap() > maintenant);
+}

@@ -175,7 +175,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [ ] Amélioration immédiate + temps de recharge, rétrogradation (80 %) (D301)
 - [ ] Robots miniers → minerai dans l'Entrepôt (même hors connexion)
 - [ ] Vente à Sellr avec cargo et délai ; TX ; achats chez Coop Minière
-- [x] Canal Radio : notifications et historique réels — journal du moteur, même hors connexion (D610) ; reste le tchat et les filtres
+- [x] Canal Radio : notifications et historique réels — journal du moteur, même hors connexion (D610) ; tchat planétaire, filtres et sourdine de l'Ambassade (D806) ; restent les autres fréquences
 - [ ] Prologue (tutoriel) et Chapitre 1
 **Terminé quand** : un joueur peut jouer une semaine seul et progresser.
 
@@ -213,7 +213,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [ ] Événements (tempêtes, biomasse, purificateurs, révolution, blackout…)
 - [ ] Bourse des compagnies et règles cachées
 - [ ] Personnages RP, publicités, IA planétaire, NNN
-- [~] Capitale et infrastructures planétaires — bâtiments de la Capitale en vue Composant, Régie des réseaux (électricité, eau, gaz) branchée à la Centrale (D697), Décrets et registre des lois (D698), Effort de Guerre première version (D699) et bonus de la gagnante (D800), Classements (D801, Workers et Supports comptés D802, colonne « 7 J » D803), prime Support votée au Parlement (D804), chemin des drapeaux en transit (D805)
+- [~] Capitale et infrastructures planétaires — bâtiments de la Capitale en vue Composant, Régie des réseaux (électricité, eau, gaz) branchée à la Centrale (D697), Décrets et registre des lois (D698), Effort de Guerre première version (D699) et bonus de la gagnante (D800), Classements (D801, Workers et Supports comptés D802, colonne « 7 J » D803), prime Support votée au Parlement (D804), chemin des drapeaux en transit (D805), tchat planétaire (D806)
 
 ## Phase 9 — Sortie
 - [ ] Bêta fermée puis ouverte, équilibrage

@@ -1,8 +1,13 @@
 <script lang="ts">
   // Le Canal Radio (maquette CanalRadio) : le journal de la base, noté par le moteur même hors
-  // connexion (D610), et ce que le joueur a fait pendant la session. Le tchat entre colons arrivera plus tard.
+  // connexion (D610), ce que le joueur a fait pendant la session, et le tchat des colons de la planète
+  // (D806), relu toutes les 10 s tant que le canal est ouvert. Filtres Tous / Tchat / Base / Planète de
+  // la maquette ; l'Ambassade peut rendre un colon muet un temps.
   import { contenuCargo, jeu, marquerLu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { lire, type Ligne } from '../../lib/journal';
+  import { api, ErreurApi, texteErreur } from '../../lib/api';
+  import type { MessageTchat } from '../../types/MessageTchat';
+  import type { TchatPlanete } from '../../types/TchatPlanete';
   import Lien from '../../lib/Lien.svelte';
   import { nombre, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -40,16 +45,94 @@
     if (ui.radio && jeu.non_lus > 0) marquerLu();
   });
 
-  /** Le journal du moteur et celui de la session, du plus récent au plus ancien. */
-  const fil = $derived.by((): Ligne[] => {
-    const base = (vue.etat.journal ?? []).map((m) => lire(vue, m));
-    const session = jeu.journal.map((m): Ligne => ({
+  // Le tchat de la planète (D806), pour les citoyens (prise en main finie, comme le Parlement).
+  const citoyen = $derived(etape >= TUTO.LIBRE);
+  let tchat = $state<TchatPlanete | null>(null);
+  let saisie = $state('');
+  let envoi = $state(false);
+  let refus = $state('');
+  let cible = $state<number | null>(null);
+  $effect(() => {
+    if (!ui.radio || !citoyen) return;
+    let fini = false;
+    const relire = () =>
+      api
+        .tchat()
+        .then((c) => {
+          if (!fini) tchat = c;
+        })
+        .catch(() => {});
+    relire();
+    const tic = setInterval(relire, 10_000);
+    return () => {
+      fini = true;
+      clearInterval(tic);
+    };
+  });
+  const planetes: Record<string, string> = textes.jeu.planetes;
+  const nomPlanete = $derived(planetes[vue.etat.planete] ?? vue.etat.planete);
+  const erreurs: Record<string, string> = t.erreurs;
+  const erreurTchat = (e: unknown) => (e instanceof ErreurApi ? erreurs[e.code] : undefined) ?? texteErreur(e);
+  async function parler(e: SubmitEvent) {
+    e.preventDefault();
+    const texte = saisie.trim();
+    if (!texte || envoi) return;
+    envoi = true;
+    refus = '';
+    try {
+      tchat = await api.parler(texte);
+      saisie = '';
+    } catch (err) {
+      refus = erreurTchat(err);
+    } finally {
+      envoi = false;
+    }
+  }
+  async function sourdine(base: string, heures: number) {
+    refus = '';
+    try {
+      tchat = await api.sourdine(base, heures);
+      cible = null;
+    } catch (err) {
+      refus = erreurTchat(err);
+    }
+  }
+
+  // Les filtres de la maquette : les nouvelles de la planète (NNN, Effort de Guerre, Trésor public) d'un
+  // côté, la base de l'autre, le tchat à part.
+  type Groupe = 'tchat' | 'base' | 'planete';
+  const FILTRES = ['tous', 'tchat', 'base', 'planete'] as const;
+  const nomsFiltres: Record<string, string> = t.filtres;
+  let filtre = $state<string>('tous');
+  const tj = textes.jeu.journal;
+  const PLANETE = new Set([tj.saison, tj.effort, textes.jeu.parlement.tresor]);
+  type LigneRadio = Ligne & { groupe: Groupe; message?: MessageTchat };
+
+  /** Le journal du moteur, celui de la session et le tchat, du plus récent au plus ancien. */
+  const fil = $derived.by((): LigneRadio[] => {
+    const base = (vue.etat.journal ?? []).map((m): LigneRadio => {
+      const l = lire(vue, m);
+      return { ...l, groupe: PLANETE.has(l.source) ? 'planete' : 'base' };
+    });
+    const session = jeu.journal.map((m): LigneRadio => ({
       instant: m.instant,
       source: '',
       ton: m.genre === 'erreur' ? 'alerte' : 'ok',
       texte: m.texte,
+      groupe: 'base',
     }));
-    return [...base, ...session].sort((a, b) => b.instant - a.instant).slice(0, 80);
+    const paroles = (tchat?.messages ?? []).map((m): LigneRadio => ({
+      instant: m.instant,
+      source: m.pseudo,
+      ton: 'ok',
+      texte: m.texte,
+      groupe: 'tchat',
+      message: m,
+    }));
+    return [...base, ...session, ...paroles]
+      .filter((l) => filtre === 'tous' || l.groupe === filtre)
+      .sort((a, b) => b.instant - a.instant)
+      .slice(0, 80);
   });
 </script>
 
@@ -71,11 +154,16 @@
         <Icone trace={ui.etroit ? SIGNES.croix : SIGNES.gauche} taille={18} />
       </button>
     </header>
-    <p class="frequence">{t.frequence}</p>
+    <p class="frequence">{citoyen ? remplir(t.frequence_planete, { planete: nomPlanete }) : t.frequence}</p>
+    <div class="filtres">
+      {#each FILTRES as f (f)}
+        <button class:choisi={filtre === f} aria-pressed={filtre === f} onclick={() => (filtre = f)}>{nomsFiltres[f]}</button>
+      {/each}
+    </div>
 
     <ol class="messages">
       <!-- Les commandes en cours : chaque communication avec une compagnie est consignée ici. -->
-      {#each vue.etat.commandes as c (c.depart + c.objet)}
+      {#each filtre === 'tous' || filtre === 'base' ? vue.etat.commandes : [] as c (c.depart + c.objet)}
         <li class="commande" class:pulse={etape === TUTO.OUVRIR_RADIO || (etape === TUTO.FERMER_RADIO && !pret())}>
           <span class="quand">{quand(c.depart)}</span>
           {c.compagnie === 'repair' ? remplir(t.commande_repair, { points: nombre(c.quantite) }) : c.lignes.length > 1 ? remplir(c.achat ? t.commande_panier : t.commande_lot, {
@@ -99,16 +187,52 @@
         </li>
       {/each}
       {#each fil as message, i (i)}
-        <li class:erreur={message.ton === 'alerte'} class:info={message.ton === 'info'}>
+        <li
+          class:erreur={message.ton === 'alerte'}
+          class:info={message.ton === 'info'}
+          class:tchat={message.groupe === 'tchat'}
+          class:planete={message.groupe === 'planete'}
+        >
           <span class="quand">{quand(message.instant)}</span>
-          {#if message.source}<b class="source">{message.source}</b>{/if}
+          {#if message.source}<b class="source" class:moi={message.message?.moi}>{message.source}</b>{/if}
           {message.texte}
           {#if message.lien}<Lien vers={message.lien.chemin} classe="aller">{message.lien.libelle} ›</Lien>{/if}
+          {#if message.message && tchat?.moderateur && !message.message.moi}
+            {@const m = message.message}
+            {#if cible === m.id}
+              <span class="sourdine">
+                {#each tchat.sourdines_h.filter((h) => h > 0) as h (h)}
+                  <button onclick={() => sourdine(m.base, h)}>{remplir(t.sourdine_h, { h: String(h) })}</button>
+                {/each}
+                <button onclick={() => sourdine(m.base, 0)}>{t.lever}</button>
+              </span>
+            {:else}
+              <button class="moderer" title={t.sourdine_titre} onclick={() => (cible = m.id)}>{t.sourdine}</button>
+            {/if}
+          {/if}
         </li>
       {:else}
-        {#if vue.etat.commandes.length === 0}<li class="silence">{t.vide}</li>{/if}
+        {#if vue.etat.commandes.length === 0 || (filtre !== 'tous' && filtre !== 'base')}<li class="silence">{t.vide}</li>{/if}
       {/each}
     </ol>
+    {#if citoyen}
+      <form class="parler" onsubmit={parler}>
+        {#if tchat?.muet_jusqu_a}
+          <p class="muet">{remplir(t.muet, { heure: heure.format(new Date(tchat.muet_jusqu_a * 1000)) })}</p>
+        {:else}
+          <input
+            type="text"
+            bind:value={saisie}
+            maxlength={tchat?.longueur_max ?? 200}
+            placeholder={remplir(t.placeholder, { planete: nomPlanete })}
+            aria-label={t.parler}
+            disabled={envoi}
+          />
+          <button type="submit" disabled={envoi || !saisie.trim()}>{t.envoyer}</button>
+        {/if}
+        {#if refus}<p class="refus" role="alert">{refus}</p>{/if}
+      </form>
+    {/if}
   </section>
 {:else if !ui.etroit}
   <button class="languette" class:jaune={viser} aria-label={t.ouvrir} onclick={() => (ui.radio = true)}>
@@ -249,6 +373,91 @@
   }
   .messages li.info {
     border-left-color: #43d1ff;
+  }
+  /* Les couleurs de la maquette CanalRadio : le tchat en gris bleu, la planète en violet. */
+  .messages li.tchat {
+    border-left-color: #6f8fb3;
+    background: rgba(111, 143, 179, 0.06);
+    color: #e8f3ff;
+  }
+  .messages li.planete {
+    border-left-color: #b998ff;
+    background: rgba(185, 152, 255, 0.07);
+  }
+  .source.moi {
+    color: #43d1ff;
+  }
+  .filtres {
+    display: flex;
+    gap: 2px;
+    padding: 6px 10px 0;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.1);
+  }
+  .filtres button {
+    flex: 1;
+    padding: 6px 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    font: 700 11px var(--titre);
+    letter-spacing: 2px;
+    color: #6f88ad;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .filtres button.choisi {
+    border-bottom-color: #43d1ff;
+    color: #e8f3ff;
+  }
+  .moderer,
+  .sourdine button {
+    margin-left: 6px;
+    padding: 0 4px;
+    border: 1px solid rgba(255, 181, 71, 0.4);
+    background: none;
+    font: 700 10px var(--titre);
+    letter-spacing: 1px;
+    color: #ffb547;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .parler {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 12px 12px 14px;
+    border-top: 1px solid rgba(120, 190, 255, 0.1);
+  }
+  .parler input {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0 10px;
+    background: rgba(120, 190, 255, 0.06);
+    border: 1px solid rgba(120, 190, 255, 0.12);
+    color: #e8f3ff;
+    font: 14px var(--texte, inherit);
+  }
+  .parler button {
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid #43d1ff;
+    background: rgba(67, 209, 255, 0.14);
+    font: 700 12px var(--titre);
+    letter-spacing: 2px;
+    color: #e8f3ff;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .parler button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .muet,
+  .refus {
+    flex-basis: 100%;
+    font: 12px var(--mono);
+    color: #ffb547;
   }
   .messages :global(.aller) {
     display: inline-block;
