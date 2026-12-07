@@ -137,7 +137,7 @@ async fn raids<'e, E: sqlx::PgExecutor<'e>>(
     .bind(planete)
     .fetch_all(executeur)
     .await?;
-    let d = moteur::donnees::donnees();
+    let d = moteur::donnees::donnees_de(planete);
     let r = &d.marche_noir.regles;
     Ok(lignes
         .into_iter()
@@ -163,7 +163,7 @@ async fn activite(
     planete: &str,
     instant: i64,
 ) -> Resultat<moteur::evenements::Activite> {
-    let d = moteur::donnees::donnees();
+    let d = moteur::donnees::donnees_de(planete);
     let periode = moteur::evenements::periode(d, instant);
     let mut lignes = sqlx::query_as::<_, (i64, i32)>(
         "select periode, nombre from activite_evenements where planete = $1 and periode > $2",
@@ -303,7 +303,7 @@ async fn couvees(
     base: &mut EtatBase,
     instant: i64,
 ) -> Resultat<()> {
-    let d = moteur::donnees::donnees();
+    let d = moteur::donnees::donnees_de(planete);
     let r = &d.flottes.combat;
     let n = r.niveaux.max(1);
     let depuis = if base.couvees_depuis > 0 {
@@ -452,22 +452,51 @@ async fn emplacement_libre(etat: &Etat, planete: &str) -> Resultat<u32> {
         .into_iter()
         .filter_map(|l| u32::try_from(l).ok())
         .collect();
-    Ok(moteur::donnees::donnees()
+    Ok(moteur::donnees::donnees_de(planete)
         .premier_emplacement_libre(&pris)
         .unwrap_or(0))
 }
 
+/// La planète où s'installe un nouveau colon (D684, PROVISOIRE Q-K70) : celle qu'il a choisie à
+/// l'inscription ; sinon celle des planètes ouvertes qui compte le moins de colons (à égalité, Teide,
+/// puis Aliare, puis Celean).
+async fn planete_d_arrivee(etat: &Etat, compte_id: Uuid) -> Resultat<&'static str> {
+    let choisie: Option<String> = sqlx::query_scalar("select planete from comptes where id = $1")
+        .bind(compte_id)
+        .fetch_optional(&etat.base)
+        .await?
+        .flatten();
+    if let Some(p) = choisie.and_then(|c| {
+        moteur::donnees::PLANETES_OUVERTES
+            .into_iter()
+            .find(|p| *p == c)
+    }) {
+        return Ok(p);
+    }
+    let comptes: Vec<(String, i64)> =
+        sqlx::query_as("select planete, count(*) from bases group by planete")
+            .fetch_all(&etat.base)
+            .await?;
+    let colons = |p: &str| comptes.iter().find(|(q, _)| q == p).map_or(0, |(_, n)| *n);
+    Ok(moteur::donnees::PLANETES_OUVERTES
+        .into_iter()
+        .min_by_key(|p| colons(p))
+        .unwrap_or("teide"))
+}
+
 /// Crée la base du joueur s'il n'en a pas encore (D317 : tout au niveau 0, prêt à tourner), à son
-/// emplacement (D292). Les départs se font sur Teide pour l'instant.
+/// emplacement (D292), sur la planète ouverte qui a le moins de colons (D684).
 async fn creer_si_absente(etat: &Etat, connecte: &Connecte, instant: i64) -> Resultat<()> {
-    let mut neuve = EtatBase::arrivee(instant);
-    neuve.emplacement = emplacement_libre(etat, "teide").await?;
+    let planete = planete_d_arrivee(etat, connecte.compte_id).await?;
+    let mut neuve = EtatBase::arrivee_sur(planete, instant);
+    neuve.emplacement = emplacement_libre(etat, planete).await?;
     sqlx::query(
-        "insert into bases (compte_id, nom, etat, points) values ($1, $2, $3::jsonb, $4) \
-         on conflict (compte_id) do nothing",
+        "insert into bases (compte_id, nom, planete, etat, points) \
+         values ($1, $2, $3, $4::jsonb, $5) on conflict (compte_id) do nothing",
     )
     .bind(connecte.compte_id)
     .bind(nom_de_base(&connecte.pseudo))
+    .bind(planete)
     .bind(ecrire_etat(&neuve)?)
     .bind(moteur::vue::points(&neuve))
     .execute(&etat.base)
@@ -561,7 +590,7 @@ pub async fn agir(
 
     // Les forces de l'ordre arrivées à un camp dénoncé (D638) : l'amende, pour qui y est resté ;
     // le camp est fermé, et on ne dénonce pas deux fois.
-    let d = moteur::donnees::donnees();
+    let d = moteur::donnees::donnees_de(&planete);
     let arrives = raids(&mut *transaction, &planete).await?;
     for raid in arrives.iter().filter(|r| r.depart <= instant) {
         // La mobilisation, dite à demi-mot à tous les colons de la planète (D656).
@@ -735,9 +764,9 @@ pub async fn recommencer(
     };
     let instant = horloge.heure(maintenant_ms());
     let mut neuve = if depuis.mi_parcours {
-        actions::mi_parcours(instant).map_err(|refus| ErreurApi::Regle(refus.code()))?
+        actions::mi_parcours(&planete, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?
     } else {
-        EtatBase::arrivee(instant)
+        EtatBase::arrivee_sur(&planete, instant)
     };
     // La base reste à sa place ; une base de l'emplacement d'essai commun en reçoit une (D292).
     neuve.emplacement = match u32::try_from(emplacement) {
@@ -892,7 +921,7 @@ pub async fn voisins(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
                     vitesse_depuis,
                 }
                 .heure(reel);
-                moteur::temps::avancer_avec(d, &mut base, heure);
+                moteur::temps::avancer_avec(base.donnees(), &mut base, heure);
                 for p in base
                     .points_interet
                     .into_iter()
@@ -988,10 +1017,10 @@ pub async fn offrir_cadeau(
             moteur::actions::Refus::CadeauTropTot.code(),
         ));
     }
-    moteur::temps::avancer_avec(d, &mut base, instant);
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
     moteur::tiki::offrir(d, &mut base, &demande.cadeau, &autre.2, instant)
         .map_err(|refus| ErreurApi::Regle(refus.code()))?;
-    moteur::temps::avancer_avec(d, &mut base_autre, instant_autre);
+    moteur::temps::avancer_avec(base_autre.donnees(), &mut base_autre, instant_autre);
     moteur::tiki::recevoir(&mut base_autre, &demande.cadeau, &moi.2, instant_autre);
     for (id, b) in [(moi.0, &base), (autre.0, &base_autre)] {
         sqlx::query(
@@ -1065,7 +1094,7 @@ pub async fn decerner(
     }
     .heure(maintenant_ms());
     let mut base = lire_etat(&texte)?;
-    moteur::temps::avancer_avec(d, &mut base, instant);
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
     let nouveau = moteur::capitale::accorder(d, &mut base, &demande.haut_fait, instant);
     if nouveau {
         sqlx::query("update bases set etat = $2::jsonb, modifie_le = now() where id = $1")
@@ -1105,7 +1134,7 @@ pub async fn recuperer_butin(
     .fetch_optional(&mut *transaction)
     .await?
     .ok_or(ErreurApi::Introuvable)?;
-    let d = moteur::donnees::donnees();
+    let d = moteur::donnees::donnees_de(&planete);
     let horloge = Horloge {
         decalage_s,
         vitesse,
@@ -1127,7 +1156,7 @@ pub async fn recuperer_butin(
         .into_iter()
         .find(|b| b.id == demande.id)
         .ok_or_else(perdu)?;
-    moteur::temps::avancer_avec(d, &mut base, instant);
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
     if base.tutoriel < moteur::etat::TUTO_LIBRE {
         return Err(ErreurApi::Regle(actions::Refus::DemandeInvalide.code()));
     }
@@ -1208,7 +1237,7 @@ pub async fn recuperer_interet(
         .iter()
         .find(|l| l.0 == autre && l.1 != connecte.compte_id && l.3 == moi.3)
         .ok_or(ErreurApi::Regle(actions::Refus::InteretPerdu.code()))?;
-    let d = moteur::donnees::donnees();
+    let d = moteur::donnees::donnees_de(&moi.3);
     let reel = maintenant_ms();
     let horloge = |l: &Ligne| Horloge {
         decalage_s: l.5,
@@ -1217,7 +1246,7 @@ pub async fn recuperer_interet(
     };
     let (instant, instant_proprio) = (horloge(moi).heure(reel), horloge(proprio).heure(reel));
     let mut base_proprio = lire_etat(&proprio.4)?;
-    moteur::temps::avancer_avec(d, &mut base_proprio, instant_proprio);
+    moteur::temps::avancer_avec(base_proprio.donnees(), &mut base_proprio, instant_proprio);
     let rang = base_proprio
         .points_interet
         .iter()
@@ -1225,7 +1254,7 @@ pub async fn recuperer_interet(
         .ok_or(ErreurApi::Regle(actions::Refus::InteretPerdu.code()))?;
     let point = base_proprio.points_interet.remove(rang);
     let mut base = lire_etat(&moi.4)?;
-    moteur::temps::avancer_avec(d, &mut base, instant);
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
     if base.tutoriel < moteur::etat::TUTO_LIBRE {
         return Err(ErreurApi::Regle(actions::Refus::DemandeInvalide.code()));
     }
@@ -1346,7 +1375,7 @@ async fn ma_base(connexion: &mut sqlx::PgConnection, compte_id: Uuid) -> Resulta
     let mut etat = lire_etat(&texte)?;
     etat.activite = activite(&mut *connexion, &planete, instant).await?;
     couvees(&mut *connexion, &planete, compte_id, &mut etat, instant).await?;
-    moteur::temps::avancer_avec(moteur::donnees::donnees(), &mut etat, instant);
+    moteur::temps::avancer_avec(etat.donnees(), &mut etat, instant);
     Ok(MaBase {
         id,
         nom,
@@ -1526,10 +1555,10 @@ pub async fn acheter_comptoir(
     };
     let (instant, instant_vendeur) = (horloge(moi).heure(reel), horloge(vendeur).heure(reel));
     let mut base = lire_etat(&moi.4)?;
-    moteur::temps::avancer_avec(d, &mut base, instant);
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
     moteur::comptoir::acheter(d, &mut base, &objet, quantite, prix_tx, instant).map_err(regle)?;
     let mut base_vendeur = lire_etat(&vendeur.4)?;
-    moteur::temps::avancer_avec(d, &mut base_vendeur, instant_vendeur);
+    moteur::temps::avancer_avec(base_vendeur.donnees(), &mut base_vendeur, instant_vendeur);
     moteur::comptoir::encaisser(
         d,
         &mut base_vendeur,
@@ -1700,9 +1729,9 @@ pub async fn espionner(
     };
     let (instant, instant_cible) = (horloge(moi).heure(reel), horloge(cible).heure(reel));
     let mut base = lire_etat(&moi.4)?;
-    moteur::temps::avancer_avec(d, &mut base, instant);
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
     let mut base_cible = lire_etat(&cible.4)?;
-    moteur::temps::avancer_avec(d, &mut base_cible, instant_cible);
+    moteur::temps::avancer_avec(base_cible.donnees(), &mut base_cible, instant_cible);
     let rapport =
         moteur::coyotech::espionner(d, &mut base, &base_cible, &cible.2, instant).map_err(regle)?;
     enregistrer(&mut transaction, moi.0, &base).await?;
@@ -1735,7 +1764,7 @@ async fn actifs(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<u
 /// Promulgue les sessions closes et pas encore promulguées de cette planète (D649) : pour chaque loi,
 /// l'option adoptée (quorum, sinon la règle reste) devient celle en vigueur.
 async fn promulguer(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<()> {
-    let d = moteur::donnees::donnees();
+    let d = moteur::donnees::donnees_de(planete);
     let heure = maintenant();
     let courante = moteur::parlement::session(heure);
     let close = if heure >= moteur::parlement::cloture(heure) {
@@ -2014,7 +2043,7 @@ pub async fn voter(
 /// Élit le binôme des élections closes de cette planète (D650) : la candidature la plus votée, à
 /// égalité la première déposée. Sans aucune voix, personne n'est élu pour ce mandat.
 async fn elire(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<()> {
-    let d = moteur::donnees::donnees();
+    let d = moteur::donnees::donnees_de(planete);
     let en_cours = moteur::ambassade::mandat(d, maintenant());
     let elections: Vec<i64> = sqlx::query_scalar(
         "select distinct c.mandat from ambassade_candidatures c \
@@ -2169,7 +2198,7 @@ async fn ambassade(
     base_id: Uuid,
     heure: i64,
 ) -> Resultat<Ambassade> {
-    let d = moteur::donnees::donnees();
+    let d = moteur::donnees::donnees_de(planete);
     let en_cours = moteur::ambassade::mandat(d, heure);
     let elus: Option<(String, Option<String>, String, i32)> = sqlx::query_as(
         "select a.nom, s.nom, m.programme, m.voix from ambassade_mandats m \

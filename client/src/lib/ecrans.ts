@@ -55,10 +55,10 @@ export const CHEMIN_CAPITALE = '/capitale';
 export const CHEMIN_PLANETE = '/planete';
 export const CHEMIN_ESPACE = '/espace';
 
-/** Les neuf planètes du secteur Hélia ; Teide est celle du joueur (D145, D400). */
+/** Les neuf planètes du secteur Hélia ; le colon vit sur Teide, Aliare ou Celean (D145, D400, D684). */
 export const PLANETES = ['teide', 'aliare', 'celean', 'jademe', 'veyra', 'ossane', 'meride', 'naesepe', 'thalys'];
 
-/** La surface d'une planète visitée (Teide : la carte du sujet). */
+/** La surface d'une planète (la sienne s'y montre comme sur la vue Planète, D684). */
 export function cheminSurface(planete: string): string {
   return `/surface/${planete}`;
 }
@@ -137,8 +137,13 @@ export function cheminCompagnie(compagnie: string, ville?: string): string {
   return `${ville ? cheminVille(ville) : CHEMIN_METROPOLE}/${compagnie}`;
 }
 
-/** Les trois Métropoles de Teide (`donnees/metropole.toml`). */
-const VILLES = ['port_selene', 'hautbourg', 'val_nadir'];
+/** Les Métropoles de toutes les planètes ouvertes (`donnees/metropole.toml`, D684) : l'adresse est lue avant
+ *  que la base ne dise où vit le colon. */
+const VILLES = [
+  'port_selene', 'hautbourg', 'val_nadir',
+  'cendrelune', 'ferrocq', 'haute_rouille',
+  'givremont', 'port_boreal', 'clairfrimas',
+];
 
 /** Anciennes adresses (première version des écrans) : elles mènent au bon endroit. */
 const ANCIENNES: Record<string, Lieu> = {
@@ -157,7 +162,6 @@ export function lieuDe(chemin: string): Lieu | null {
   if (rapport) return { vue: 'rapport', instant: Number(rapport[1]) };
   const surface = /^\/surface\/([a-z]+)$/.exec(chemin);
   if (surface) {
-    if (surface[1] === 'teide') return { vue: 'planete', sujet: SUJET_BASE };
     return PLANETES.includes(surface[1]) ? { vue: 'surface', planete: surface[1] } : null;
   }
   for (const [vue, racine] of [['planete', CHEMIN_PLANETE], ['espace', CHEMIN_ESPACE]] as const) {

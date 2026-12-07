@@ -119,9 +119,17 @@ pub fn entre(d: &Donnees, de: i64, a: i64) -> Vec<CampNoir> {
         ];
         let terre = |p: Point| {
             saisons.iter().all(|&saison| {
-                [false, true]
-                    .iter()
-                    .all(|&maree| trajets::relies(ville, p, Terrain { saison, maree }))
+                [false, true].iter().all(|&maree| {
+                    trajets::relies(
+                        ville,
+                        p,
+                        Terrain {
+                            planete: d.rang_planete(),
+                            saison,
+                            maree,
+                        },
+                    )
+                })
             })
         };
         // Jamais près d'une ville ; loin des Superviseurs si l'on peut (D656).

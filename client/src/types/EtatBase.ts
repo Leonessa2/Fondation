@@ -30,6 +30,10 @@ import type { Vaisseau } from "./Vaisseau";
 
 export type EtatBase = { version: number, 
 /**
+ * La planète de la base (D684) : Teide, Aliare ou Celean. Ses chiffres : `donnees_de`.
+ */
+planete: string, 
+/**
  * Instant (secondes depuis 1970) jusqu'où l'état a été calculé.
  */
 calcule_le: number, tx: number, batiments: { [key in IdBatiment]?: EtatBatiment }, centrale: EtatCentrale, commandement: EtatCommandement, foreuse: EtatForeuse, raffinerie: EtatRaffinerie, 

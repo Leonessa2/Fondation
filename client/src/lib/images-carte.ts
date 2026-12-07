@@ -32,18 +32,30 @@ const tuilesAutres = import.meta.glob<string>('../images/carte/k42/*/*.webp', {
   import: 'default',
 });
 
-/** Le fond d'une planète (Teide comprise), à cette saison et cette marée (D632, D633 : Teide seulement,
- *  les autres restent en été, sans marée). */
+/** Les planètes où des colons s'installent (D684) : leur fond suit les saisons et la marée. */
+const HABITEES = ['aliare', 'celean'];
+
+/** Le fond d'une planète (Teide comprise), à cette saison et cette marée (D632, D633 : Teide, Aliare et
+ *  Celean ; les autres restent en été, sans marée). */
 export function fondDe(planete: string, saison: Saison = 'ete', haute = false): string | undefined {
-  if (planete !== 'teide') return fonds[`../images/carte/${planete}.webp`];
+  if (planete !== 'teide') {
+    const ete = fonds[`../images/carte/${planete}.webp`];
+    if (!HABITEES.includes(planete)) return ete;
+    const marees = fonds[`../images/carte/${planete}_maree.webp`] ?? ete;
+    if (haute) return saison === 'ete' ? marees : (fonds[`../images/carte/${planete}_${saison}_maree.webp`] ?? marees);
+    return saison === 'ete' ? ete : (fonds[`../images/carte/${planete}_${saison}.webp`] ?? ete);
+  }
   if (haute) return saison === 'ete' ? maree : (fonds[`../images/carte/teide_${saison}_maree.webp`] ?? maree);
   return saison === 'ete' ? fond : (fonds[`../images/carte/teide_${saison}.webp`] ?? fond);
 }
 
-/** Les tuiles K42 d'une planète, [ligne][colonne] (Teide comprise), à cette saison et cette marée (D632, D633). */
+/** Les tuiles K42 d'une planète, [ligne][colonne] (Teide comprise), à cette saison et cette marée (D632, D633).
+ *  Aliare et Celean n'ont que celles de l'été sans marée (D684, PROVISOIRE) : ailleurs, aucune (le fond seul),
+ *  pour ne pas poser de l'été sur l'hiver. */
 export function tuilesDe(planete: string, saison: Saison = 'ete', haute = false): string[][] {
   if (planete === 'teide' && saison === 'ete' && !haute) return TUILES_TEIDE;
-  const dossier = planete === 'teide' ? `teide_${saison}${haute ? '_maree' : ''}` : planete;
+  const tournante = planete === 'teide' || (HABITEES.includes(planete) && (saison !== 'ete' || haute));
+  const dossier = tournante ? `${planete}_${saison}${haute ? '_maree' : ''}` : planete;
   return [0, 1, 2, 3].map((r) =>
     [0, 1, 2, 3, 4, 5, 6, 7].map((c) => tuilesAutres[`../images/carte/k42/${dossier}/${r}_${c}.webp`]),
   );

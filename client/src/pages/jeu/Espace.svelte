@@ -32,19 +32,20 @@
         : jeu.nom,
   );
 
-  /** Une flotte en saut ou en escale n'est plus sur Teide (D600). */
+  /** Une flotte en saut ou en escale n'est plus sur la planète du colon (D600). */
   const enSaut = $derived(sujet.genre === 'flotte' && !!vue.etat.flottes[sujet.numero]?.saut);
 
   /** La planète choisie dans la vue (son identifiant : teide, meride…). */
   const choisie = $derived(v && moteur ? (moteur.state.sel ?? '') : '');
 
-  /** La caméra suit la planète du sujet (Teide : c'est là que tout se trouve pour l'instant). */
+  /** La caméra suit la planète du sujet : celle du colon, où tout se trouve pour l'instant (D684). */
   function centrer() {
     if (moteur === null) return;
-    moteur.follow = 'teide';
+    moteur.chezSoi = jeu.planete;
+    moteur.follow = jeu.planete;
     moteur.focus = 'helia';
     moteur.camT.dist = 420;
-    moteur.setState({ sel: 'teide', sys: 'helia' });
+    moteur.setState({ sel: jeu.planete, sys: 'helia' });
   }
 
   onMount(() => {
@@ -64,7 +65,7 @@
     };
   });
 
-  // Les flottes en saut (D600) : une route animée entre Teide et la planète visée, avec leur nom.
+  // Les flottes en saut (D600) : une route animée entre la planète du colon et celle visée, avec leur nom.
   $effect(() => {
     if (moteur === null) return;
     const decalage = vue.maintenant - Date.now() / 1000;
@@ -75,7 +76,7 @@
       const ailleurs = planetes.find((p) => p.villes.includes(s.ville))?.id;
       if (!ailleurs) return [];
       const label = remplir(s.retour ? t.saut_retour : t.saut_vers, { nom: nomFlotte(vue, numero), ville: nomVille(s.ville) });
-      return [{ de: s.retour ? ailleurs : 'teide', vers: s.retour ? 'teide' : ailleurs, depart: s.depart, arrivee: s.arrivee, decalage, label }];
+      return [{ de: s.retour ? ailleurs : jeu.planete, vers: s.retour ? jeu.planete : ailleurs, depart: s.depart, arrivee: s.arrivee, decalage, label }];
     });
   });
 
@@ -114,7 +115,7 @@
   <aside class="fiche" bind:this={fiche} aria-label={t.fiche} style:display={v?.cardDisp === 'none' ? 'none' : 'flex'} style:border-left-color={v?.pl.color}>
     {#if v}
       <div class="tete"><h2>{v.pl.name}</h2><span style:color={v.pl.color}>{v.pl.tag}</span></div>
-      {#if v.pl.name === 'TEIDE' && !enSaut}<p class="ici">{remplir(t.ici, { nom: nomSujet })}</p>{/if}
+      {#if choisie === jeu.planete && !enSaut}<p class="ici">{remplir(t.ici, { nom: nomSujet })}</p>{/if}
       <p class="info">{v.pl.info}</p>
       <div class="lignes">
         {#each v.pl.rows as r, i (i)}
@@ -123,7 +124,7 @@
       </div>
       <div class="actions">
         <button class="suivre" onclick={v.followSel}>{t.suivre}</button>
-        {#if choisie === 'teide'}
+        {#if choisie === jeu.planete}
           <Lien vers={cheminVue('planete', sujet)} classe="surface">{t.vue_surface}</Lien>
         {:else if PLANETES.includes(choisie)}
           <!-- Les autres planètes se visitent (D570) : leur surface, sans y agir. -->

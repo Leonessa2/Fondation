@@ -184,6 +184,7 @@ pub fn entre(d: &Donnees, activite: &Activite, de: i64, a: i64) -> Vec<Butin> {
         let debut = jour * p + (tire(1) * p as f64) as i64;
         let zone = [0.0, 0.0, largeur, hauteur];
         poser(
+            d.rang_planete(),
             ville,
             sorte,
             &format!("j{jour}"),
@@ -223,6 +224,7 @@ pub fn entre(d: &Donnees, activite: &Activite, de: i64, a: i64) -> Vec<Butin> {
             let (lc, lh) = (largeur / f64::from(colonnes), hauteur / f64::from(lignes));
             let zone = [col * lc, lig * lh, lc, lh];
             poser(
+                d.rang_planete(),
                 ville,
                 sorte,
                 &format!("{periode}.{j}"),
@@ -242,6 +244,7 @@ pub fn entre(d: &Donnees, activite: &Activite, de: i64, a: i64) -> Vec<Butin> {
 /// depuis les Métropoles, à marée basse comme à marée haute (D634), sur ses deux saisons.
 #[allow(clippy::too_many_arguments)]
 fn poser(
+    planete: u8,
     ville: Point,
     sorte: &SorteEvenement,
     cle: &str,
@@ -262,9 +265,17 @@ fn poser(
     ];
     let terre = |p: Point| {
         saisons.iter().all(|&saison| {
-            [false, true]
-                .iter()
-                .all(|&maree| trajets::relies(ville, p, Terrain { saison, maree }))
+            [false, true].iter().all(|&maree| {
+                trajets::relies(
+                    ville,
+                    p,
+                    Terrain {
+                        planete,
+                        saison,
+                        maree,
+                    },
+                )
+            })
         })
     };
     let Some(centre) = (0..12)
@@ -422,7 +433,7 @@ mod tests {
             for b in actifs(d, &activite, t + h * 3600) {
                 assert!(b.debut <= t + h * 3600 && t + h * 3600 < b.fin);
                 // Toujours atteignable par la terre depuis la base de départ.
-                let terrain = Terrain::a(t + h * 3600);
+                let terrain = d.terrain(t + h * 3600);
                 assert!(
                     trajets::chercher(d.carte.base, b.point, &[], 0.0, terrain).is_some(),
                     "{}",

@@ -158,13 +158,13 @@
   function url(l: Lieu): [string, string, string] {
     switch (l.vue) {
       case 'composant':
-        return ['fondation://', 'teide', l.batiment ? `/avant-poste/${tiret(l.batiment)}` : '/avant-poste'];
+        return ['fondation://', jeu.planete, l.batiment ? `/avant-poste/${tiret(l.batiment)}` : '/avant-poste'];
       case 'metropole': {
-        const ville = tiret(l.ville ?? jeu.vue?.etat.metropole ?? 'port_selene');
-        return ['https://', `${ville}.tei`, l.compagnie ? `/${tiret(l.compagnie)}` : '/'];
+        const ville = tiret(l.ville ?? jeu.vue?.etat.metropole ?? jeu.catalogue!.metropole.ville[0].id);
+        return ['https://', `${ville}.${jeu.planete.slice(0, 3)}`, l.compagnie ? `/${tiret(l.compagnie)}` : '/'];
       }
       case 'planete':
-        return ['fondation://', 'teide', `/carte${suite(l.sujet)}`];
+        return ['fondation://', jeu.planete, `/carte${suite(l.sujet)}`];
       case 'espace':
         return ['fondation://', 'helia', `/espace${suite(l.sujet)}`];
       case 'surface':
@@ -172,7 +172,7 @@
       case 'flotte':
         return ['fondation://', `flotte-${l.numero + 1}`, l.vehicule === null ? '/' : `/vehicule-${l.vehicule + 1}`];
       case 'capitale':
-        return ['https://', 'capitale.teide.gov', l.service ? `/${tiret(l.service)}` : '/'];
+        return ['https://', `capitale.${jeu.planete}.gov`, l.service ? `/${tiret(l.service)}` : '/'];
       case 'dossier':
         return ['fondation://', 'dossier', `/${moi.pseudo.toLowerCase()}`];
       case 'wiki':

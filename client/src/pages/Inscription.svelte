@@ -5,8 +5,22 @@
   import Lien from '../lib/Lien.svelte';
   import Panneau from '../lib/Panneau.svelte';
   import textes from '../textes/fr.json';
+  import teide from '../images/planetes/teide.webp';
+  import aliare from '../images/planetes/aliare.webp';
+  import celean from '../images/planetes/celean.webp';
 
   const t = textes.inscription;
+
+  // Les trois planètes où s'installer (D684, PROVISOIRE Q-K70 : pas de maquette). Aucune choisie : la
+  // moins peuplée. Un second clic sur la carte choisie la relâche.
+  const PLANETES = [
+    { id: 'teide', image: teide },
+    { id: 'aliare', image: aliare },
+    { id: 'celean', image: celean },
+  ] as const;
+  const noms = textes.jeu.planetes as Record<string, string>;
+  const descriptions = t.planetes as Record<string, string>;
+  let planete = $state<string | null>(null);
 
   let email = $state('');
   let pseudo = $state('');
@@ -29,6 +43,7 @@
         pseudo,
         mot_de_passe: motDePasse,
         ...(invitation ? { code_invitation: codeInvitation } : {}),
+        ...(planete ? { planete } : {}),
       });
       motDePasse = '';
       fait = true;
@@ -65,7 +80,7 @@
     <Lien vers="/">{textes.commun.retour_accueil}</Lien>
   </Panneau>
 {:else}
-  <Panneau titre={t.titre}>
+  <Panneau titre={t.titre} large>
     <p class="secondaire">{t.intro}</p>
     <form class="pile" onsubmit={valider}>
       <Champ libelle={textes.commun.email} type="email" bind:valeur={email} autocomplete="email" maxlength={254} />
@@ -82,9 +97,131 @@
       {#if invitation}
         <Champ libelle={t.code_invitation} bind:valeur={codeInvitation} aide={t.code_invitation_aide} autocomplete="off" />
       {/if}
+      <fieldset class="planetes">
+        <legend>{t.planete}</legend>
+        <div class="cartes">
+          {#each PLANETES as p (p.id)}
+            <button
+              type="button"
+              class="carte"
+              class:choisie={planete === p.id}
+              aria-pressed={planete === p.id}
+              onclick={() => (planete = planete === p.id ? null : p.id)}
+            >
+              <img src={p.image} alt="" width="480" height="300" loading="lazy" />
+              <span class="nom">{noms[p.id]}</span>
+              <span class="description">{descriptions[p.id]}</span>
+            </button>
+          {/each}
+        </div>
+        <p class="aide">{t.planete_aide}</p>
+      </fieldset>
       {#if erreur}<p class="message erreur" role="alert">{erreur}</p>{/if}
       <button class="bouton large" type="submit" disabled={envoi}>{t.valider}</button>
     </form>
     <p class="secondaire">{t.deja} <Lien vers="/connexion">{t.se_connecter}</Lien></p>
   </Panneau>
 {/if}
+
+<style>
+  .planetes {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  legend {
+    padding: 0;
+    margin-bottom: 0.5rem;
+    font-family: var(--titre);
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--secondaire);
+  }
+  .cartes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  .carte {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0 0 0.6rem;
+    text-align: left;
+    color: var(--texte);
+    background: rgba(4, 10, 22, 0.6);
+    border: 1px solid var(--lisere);
+    cursor: pointer;
+    overflow: hidden;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s,
+      transform 0.15s;
+  }
+  .carte:hover {
+    border-color: var(--lisere-fort);
+    transform: translateY(-2px);
+  }
+  .carte.choisie {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(67, 209, 255, 0.25);
+  }
+  .carte img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 8 / 5;
+    object-fit: cover;
+    display: block;
+    filter: saturate(0.85);
+  }
+  .carte.choisie img {
+    filter: none;
+  }
+  .nom {
+    padding: 0 0.6rem;
+    font-family: var(--titre);
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .carte.choisie .nom {
+    color: var(--accent);
+  }
+  .description {
+    padding: 0 0.6rem;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--secondaire);
+  }
+  .aide {
+    font-size: 0.8rem;
+    color: var(--discret);
+  }
+  @media (max-width: 560px) {
+    .cartes {
+      grid-template-columns: 1fr;
+    }
+    .carte {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 0;
+    }
+    .carte img {
+      width: 38%;
+      aspect-ratio: 8 / 5;
+    }
+    .nom {
+      flex: 1;
+    }
+    .description {
+      flex-basis: 100%;
+      padding-bottom: 0.6rem;
+    }
+  }
+</style>

@@ -203,7 +203,7 @@ pub fn actifs(d: &Donnees, t: i64) -> Vec<Danger> {
             let (largeur, hauteur) = trajets::taille();
             let point = (0..6)
                 .map(|essai| [tire(3 + 2 * essai) * largeur, tire(4 + 2 * essai) * hauteur])
-                .find(|&p| trajets::praticable(p, crate::marees::Terrain::a(debut)));
+                .find(|&p| trajets::praticable(p, d.terrain(debut)));
             if let Some(point) = point {
                 liste.push(Danger {
                     id: format!("{periode}-{place}"),
@@ -322,10 +322,7 @@ mod tests {
             assert!(!la.is_empty(), "aucun danger à {h} h");
             for g in &la {
                 assert!(g.debut <= t + h * 3600 && t + h * 3600 < g.fin);
-                assert!(trajets::praticable(
-                    g.point,
-                    crate::marees::Terrain::a(g.debut)
-                ));
+                assert!(trajets::praticable(g.point, d.terrain(g.debut)));
                 vus.insert(g.id.clone());
             }
         }
@@ -395,7 +392,7 @@ mod tests {
             arrivee,
             &[],
             0.0,
-            crate::marees::Terrain::basse(crate::saisons::Saison::Ete),
+            crate::marees::Terrain::basse(0, crate::saisons::Saison::Ete),
         )
         .unwrap();
         let milieu = trajets::point_a(&chemin, trajets::longueur(&chemin) / 2.0);
@@ -418,7 +415,7 @@ mod tests {
             depart,
             arrivee,
             &feu,
-            crate::marees::Terrain::basse(crate::saisons::Saison::Ete),
+            crate::marees::Terrain::basse(0, crate::saisons::Saison::Ete),
         )
         .unwrap();
         let rayon = d.dangers.sorte("incendie").unwrap().rayon_u;

@@ -52,6 +52,9 @@ pub struct DemandeInscription {
     pub mot_de_passe: String,
     #[ts(optional)]
     pub code_invitation: Option<String>,
+    /// La planète où s'installer (D684) : teide, aliare ou celean ; absente, la moins peuplée.
+    #[ts(optional)]
+    pub planete: Option<String>,
 }
 
 #[derive(Deserialize, TS)]
@@ -365,6 +368,13 @@ pub async fn inscription(
     let email = normaliser_email(&demande.email)?;
     let pseudo = verifier_pseudo(&demande.pseudo)?;
     verifier_mot_de_passe(&demande.mot_de_passe)?;
+    let planete = demande.planete.filter(|p| !p.is_empty());
+    if planete
+        .as_deref()
+        .is_some_and(|p| !moteur::donnees::PLANETES_OUVERTES.contains(&p))
+    {
+        return Err(ErreurApi::Invalide("planete"));
+    }
     if let Some(attendu) = &etat.config.code_invitation {
         if !code_invitation_correct(attendu, demande.code_invitation.as_deref()) {
             return Err(ErreurApi::Refuse("code_invitation_incorrect"));
@@ -396,11 +406,12 @@ pub async fn inscription(
     }
 
     let cree: Result<(Uuid,), sqlx::Error> = sqlx::query_as(
-        "insert into comptes (email, pseudo, mdp_hash) values ($1, $2, $3) returning id",
+        "insert into comptes (email, pseudo, mdp_hash, planete) values ($1, $2, $3, $4) returning id",
     )
     .bind(&email)
     .bind(&pseudo)
     .bind(&empreinte)
+    .bind(&planete)
     .fetch_one(&etat.base)
     .await;
     let compte_id = match cree {

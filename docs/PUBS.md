@@ -98,3 +98,4 @@ rachat, jours de face-à-face). Images provisoires du projet et dessins en code 
   bouchons dorés PrédaCola comme objet à collectionner ; enseigne néon PrédaCola dans la Métropole.
 - **D426** : 9 réclames rétro de plus (145 spots), rendu « film d’instruction » (amorce, sépia, rayures), néons PrédaCola et Abri, réclames rétro à la radio.
 - **D428** : « La Gazette de la Lisière », 6 pubs pixel art de survie en communauté (151 spots).
+- **D429** : DA unifiée : réclames rétro en néon et Gazette en écran ambré, dans le cadre commun des spots.

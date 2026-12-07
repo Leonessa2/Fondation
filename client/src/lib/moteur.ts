@@ -10,8 +10,10 @@ import type { VueBase } from '../types/VueBase';
 
 export interface Moteur {
   version: string;
-  /** Tous les chiffres du jeu (donnees/*.toml). */
+  /** Tous les chiffres du jeu (donnees/*.toml), tels que Teide les voit. */
   catalogue: Donnees;
+  /** Les chiffres vus d'une planète ouverte : sa carte, ses villes, son minerai propre (D684). */
+  catalogueDe(planete: string): Donnees;
   /** La vue complète de la base à l'instant donné (secondes), calculée par les vraies règles. */
   vue(etatJson: string, maintenant: number): VueBase | null;
   /** Le bilan d'un état tel quel : pour les aperçus (« si je règle la charge à 70 %… »). */
@@ -31,11 +33,21 @@ function lire<T>(texte: string): T | null {
 export function chargerMoteur(): Promise<Moteur> {
   chargement ??= import('../moteur-wasm/moteur_wasm.js').then(async (module) => {
     await module.default();
-    const catalogue = lire<Donnees>(module.catalogue());
-    if (catalogue === null) throw new Error('catalogue du moteur illisible');
+    const catalogues = new Map<string, Donnees>();
+    const catalogueDe = (planete: string): Donnees => {
+      let c = catalogues.get(planete);
+      if (c === undefined) {
+        const lu = lire<Donnees>(module.catalogue(planete));
+        if (lu === null) throw new Error('catalogue du moteur illisible');
+        c = lu;
+        catalogues.set(planete, c);
+      }
+      return c;
+    };
     return {
       version: module.version_moteur(),
-      catalogue,
+      catalogue: catalogueDe('teide'),
+      catalogueDe,
       vue: (etatJson, maintenant) => lire<VueBase>(module.vue_base(etatJson, maintenant)),
       bilan: (etat) => lire<Bilan>(module.bilan_base(JSON.stringify(etat))),
       trajet: (etatJson, flotte, x, y, maintenant) =>

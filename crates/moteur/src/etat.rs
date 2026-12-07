@@ -87,6 +87,10 @@ fn tuto_fini() -> u8 {
     TUTO_FINI
 }
 
+fn teide() -> String {
+    "teide".into()
+}
+
 fn ville_proche() -> String {
     donnees().ville_proche().id.clone()
 }
@@ -95,6 +99,9 @@ fn ville_proche() -> String {
 #[ts(export)]
 pub struct EtatBase {
     pub version: u32,
+    /// La planète de la base (D684) : Teide, Aliare ou Celean. Ses chiffres : `donnees_de`.
+    #[serde(default = "teide")]
+    pub planete: String,
     /// Instant (secondes depuis 1970) jusqu'où l'état a été calculé.
     #[ts(type = "number")]
     pub calcule_le: i64,
@@ -609,6 +616,7 @@ impl EtatBase {
         let mut lignes = vec![Ligne::default(); d.centrale.lignes(0)];
         lignes[0] = Ligne::simple(0, 0, 0);
         EtatBase {
+            planete: d.planete.clone(),
             version: VERSION_ETAT,
             calcule_le: maintenant,
             tx: d.depart.tx,
@@ -698,6 +706,16 @@ impl EtatBase {
         Self::arrivee_avec(donnees(), maintenant)
     }
 
+    /// L'arrivée sur une planète ouverte aux colons (D684).
+    pub fn arrivee_sur(planete: &str, maintenant: i64) -> EtatBase {
+        Self::arrivee_avec(crate::donnees::donnees_de(planete), maintenant)
+    }
+
+    /// Les chiffres du jeu vus de la planète de la base (D684).
+    pub fn donnees(&self) -> &'static Donnees {
+        crate::donnees::donnees_de(&self.planete)
+    }
+
     pub fn arrivee_avec(d: &Donnees, maintenant: i64) -> EtatBase {
         let a = &d.depart.arrivee;
         let mut base = Self::neuve_avec(d, maintenant);
@@ -743,7 +761,7 @@ impl EtatBase {
                 23 => TUTO_OUVRIR_PLANETE,
                 24 => TUTO_DECOUVRIR_CARTE,
                 25 => {
-                    self.mission = Some(donnees().missions.tutoriel.clone());
+                    self.mission = Some(self.donnees().missions.tutoriel.clone());
                     TUTO_ACTIVER_SPATIOPORT
                 }
                 etape => etape,
@@ -753,7 +771,7 @@ impl EtatBase {
             self.tutoriel += 2;
         }
         if self.version < 6 {
-            self.equiper_d546(donnees());
+            self.equiper_d546(self.donnees());
         }
         if self.version < 7 && self.tutoriel < TUTO_LIBRE {
             // D552 : le chapitre des déchets prend la place de l'ancien jeu libre (44) ; le Recycleur

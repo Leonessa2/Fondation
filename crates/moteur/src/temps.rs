@@ -7,7 +7,7 @@
 //! coup ou en mille morceaux, joueur connecté ou non.
 
 use crate::bilan::{self, Bilan};
-use crate::donnees::{donnees, Donnees};
+use crate::donnees::Donnees;
 use crate::etat::{EtatBase, EPSILON};
 use crate::types::IdBatiment;
 
@@ -21,7 +21,7 @@ const MORCEAUX_MAX: u32 = 200_000;
 
 /// Fait avancer la base jusqu'à `maintenant` (secondes). Ne fait rien si l'état est déjà plus récent.
 pub fn avancer(etat: &mut EtatBase, maintenant: i64) {
-    avancer_avec(donnees(), etat, maintenant);
+    avancer_avec(etat.donnees(), etat, maintenant);
 }
 
 pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
@@ -281,6 +281,7 @@ fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::donnees::donnees;
     use crate::etat::{cle_dans, Ligne};
     use crate::types::Combustible;
 

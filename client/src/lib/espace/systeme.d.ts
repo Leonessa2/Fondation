@@ -21,6 +21,8 @@ export class Systeme {
   cv: HTMLCanvasElement;
   card: HTMLElement;
   follow: string | null;
+  /** La planète du colon (D684). */
+  chezSoi: string;
   focus: string;
   camT: { yaw: number; pitch: number; dist: number };
   changed: (() => void) | undefined;

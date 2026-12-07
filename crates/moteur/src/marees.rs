@@ -27,22 +27,26 @@ pub fn fin_maree(t: i64) -> i64 {
 /// La carte où l'on roule : celle de la saison (D632), à marée haute ou basse.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Terrain {
+    /// La planète (D684) : son rang parmi `PLANETES_OUVERTES`, 0 pour Teide.
+    pub planete: u8,
     pub saison: Saison,
     pub maree: bool,
 }
 
 impl Terrain {
     /// La carte de l'instant `t`.
-    pub fn a(t: i64) -> Terrain {
+    pub fn a(planete: u8, t: i64) -> Terrain {
         Terrain {
+            planete,
             saison: saison(t),
             maree: haute(t),
         }
     }
 
     /// La carte d'une saison, à marée basse.
-    pub fn basse(saison: Saison) -> Terrain {
+    pub fn basse(planete: u8, saison: Saison) -> Terrain {
         Terrain {
+            planete,
             saison,
             maree: false,
         }
@@ -50,7 +54,7 @@ impl Terrain {
 
     /// Son rang parmi les huit cartes : la saison, puis la marée.
     pub fn rang(self) -> usize {
-        self.saison.rang() * 2 + usize::from(self.maree)
+        usize::from(self.planete) * 8 + self.saison.rang() * 2 + usize::from(self.maree)
     }
 }
 

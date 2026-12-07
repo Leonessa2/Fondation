@@ -98,7 +98,7 @@ impl Banc {
     async fn inscrire(&self, email: &str, pseudo: &str, mdp: &str) -> Reponse {
         self.poster(
             "/api/inscription",
-            json!({ "email": email, "pseudo": pseudo, "mot_de_passe": mdp }),
+            json!({ "email": email, "pseudo": pseudo, "mot_de_passe": mdp, "planete": "teide" }),
         )
         .await
     }
@@ -1393,4 +1393,71 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
         )
         .await;
     assert_eq!(mauvais.statut, StatusCode::BAD_REQUEST);
+}
+
+/// D684 : on choisit sa planète à l'inscription (Teide, Aliare ou Celean) ; sans choix, le serveur prend
+/// celle qui a le moins de colons.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn on_s_installe_sur_aliare_ou_celean(base: PgPool) {
+    let banc = banc(base);
+    let lire = |cookie: String| {
+        let banc = &banc;
+        async move {
+            banc.appel(Method::GET, "/api/base", None, Some(&cookie))
+                .await
+        }
+    };
+    // Une planète fermée est refusée.
+    let refus = banc
+        .poster(
+            "/api/inscription",
+            json!({ "email": "x@exemple.fr", "pseudo": "Xeno", "mot_de_passe": MDP, "planete": "thalys" }),
+        )
+        .await;
+    assert_eq!(refus.statut, StatusCode::BAD_REQUEST);
+
+    // Choisir Aliare : sa base, sa Métropole la plus éloignée pour commencer, son premier emplacement.
+    let reponse = banc
+        .poster(
+            "/api/inscription",
+            json!({ "email": "ilsa@exemple.fr", "pseudo": "Ilsa", "mot_de_passe": MDP, "planete": "aliare" }),
+        )
+        .await;
+    assert_eq!(reponse.statut, StatusCode::OK);
+    let jeton = banc.jeton_du_dernier_mail();
+    let ilsa = banc
+        .poster("/api/confirmation", json!({ "jeton": jeton }))
+        .await
+        .cookie
+        .unwrap();
+    let base_ilsa = lire(ilsa.clone()).await;
+    assert_eq!(base_ilsa.corps["planete"], "aliare");
+    assert_eq!(base_ilsa.corps["etat"]["planete"], "aliare");
+    assert_eq!(base_ilsa.corps["etat"]["metropole"], "haute_rouille");
+    let aliare = moteur::donnees::donnees_de("aliare");
+    let premier = aliare
+        .carte
+        .emplacements
+        .iter()
+        .find(|e| e.ordre == 1)
+        .unwrap();
+    assert_eq!(base_ilsa.corps["etat"]["emplacement"], premier.lieu);
+
+    // Sans choix : Teide et Aliare ont un colon, Celean aucun.
+    let teide = banc.joueur_confirme("tom@exemple.fr", "Tom", MDP).await;
+    assert_eq!(lire(teide).await.corps["planete"], "teide");
+    let reponse = banc
+        .poster(
+            "/api/inscription",
+            json!({ "email": "nora@exemple.fr", "pseudo": "Nora", "mot_de_passe": MDP }),
+        )
+        .await;
+    assert_eq!(reponse.statut, StatusCode::OK);
+    let jeton = banc.jeton_du_dernier_mail();
+    let nora = banc
+        .poster("/api/confirmation", json!({ "jeton": jeton }))
+        .await
+        .cookie
+        .unwrap();
+    assert_eq!(lire(nora).await.corps["planete"], "celean");
 }

@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::donnees::{
-    debit_au_niveau, donnees, Donnees, PartSortie, RecetteFaconneuse, RoleBatiment, SOUS_SOL,
+    debit_au_niveau, Donnees, PartSortie, RecetteFaconneuse, RoleBatiment, SOUS_SOL,
 };
 use crate::energie::{self, CalculCentrale};
 use crate::etat::{cle_commande, cle_dans, objet_dans, EtatBase, EtatRecette, EPSILON};
@@ -518,7 +518,7 @@ fn poids_par_heure(d: &Donnees, debits: &BTreeMap<String, f64>) -> f64 {
 
 /// Le bilan de la base dans son état actuel.
 pub fn calculer(etat: &EtatBase) -> Bilan {
-    calculer_avec(donnees(), etat)
+    calculer_avec(etat.donnees(), etat)
 }
 
 pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
@@ -801,6 +801,7 @@ fn assembler(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::donnees::donnees;
 
     /// D317 : base neuve = 28 MW de bâtiments ; avec le matériel offert, 39 MW pour 39 MW nets.
     #[test]

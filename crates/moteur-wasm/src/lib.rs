@@ -13,10 +13,11 @@ pub fn version_moteur() -> String {
     moteur::VERSION.to_string()
 }
 
-/// Tous les chiffres du jeu (`donnees/*.toml`), au format `Donnees`.
+/// Tous les chiffres du jeu (`donnees/*.toml`) vus d'une planète ouverte aux colons (D684), au
+/// format `Donnees` : sa carte, ses Métropoles, ses missions. Planète inconnue : Teide.
 #[wasm_bindgen]
-pub fn catalogue() -> String {
-    serde_json::to_string(moteur::donnees::donnees()).unwrap_or_default()
+pub fn catalogue(planete: &str) -> String {
+    serde_json::to_string(moteur::donnees::donnees_de(planete)).unwrap_or_default()
 }
 
 /// La vue complète d'une base à l'instant `maintenant` (secondes) : `EtatBase` → `VueBase`.
@@ -37,7 +38,7 @@ pub fn trajet_flotte(etat_json: &str, flotte: u32, x: f64, y: f64, maintenant: f
     let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
         return String::new();
     };
-    let d = moteur::donnees::donnees();
+    let d = etat.donnees();
     let but = [x, y];
     moteur::flottes::preparer(d, &etat, flotte as usize, but, maintenant as i64)
         .and_then(|trajet| serde_json::to_string(&trajet).ok())
@@ -58,6 +59,11 @@ pub fn bilan_base(etat_json: &str) -> String {
 /// Liste vide pour une ville inconnue.
 #[wasm_bindgen]
 pub fn marche_ville(ville: &str, maintenant: f64) -> String {
-    let d = moteur::donnees::donnees();
+    // La planète qui tient cette ville parmi celles ouvertes aux colons (D684), sinon Teide.
+    let d = moteur::donnees::PLANETES_OUVERTES
+        .iter()
+        .map(|p| moteur::donnees::donnees_de(p))
+        .find(|d| d.ville(ville).is_some())
+        .unwrap_or_else(moteur::donnees::donnees);
     serde_json::to_string(&moteur::vue::marche(d, ville, maintenant as i64)).unwrap_or_default()
 }

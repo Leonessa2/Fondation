@@ -12,9 +12,9 @@ use std::sync::OnceLock;
 use crate::donnees::Point;
 use crate::marees::Terrain;
 
-/// Les grilles de Teide, une par saison (D632), à marée basse puis haute (D633), écrites par
-/// `outils/grille-carte.mjs`.
-const GRILLES: [&[u8]; 8] = [
+/// Les grilles des planètes ouvertes (D684 : Teide, Aliare, Celean), une par saison (D632), à marée basse
+/// puis haute (D633), écrites par `outils/grille-carte.mjs`.
+const GRILLES: [&[u8]; 24] = [
     include_bytes!("../../../donnees/grille_teide_printemps.bin"),
     include_bytes!("../../../donnees/grille_teide_printemps_maree.bin"),
     include_bytes!("../../../donnees/grille_teide_ete.bin"),
@@ -23,6 +23,22 @@ const GRILLES: [&[u8]; 8] = [
     include_bytes!("../../../donnees/grille_teide_automne_maree.bin"),
     include_bytes!("../../../donnees/grille_teide_hiver.bin"),
     include_bytes!("../../../donnees/grille_teide_hiver_maree.bin"),
+    include_bytes!("../../../donnees/grille_aliare_printemps.bin"),
+    include_bytes!("../../../donnees/grille_aliare_printemps_maree.bin"),
+    include_bytes!("../../../donnees/grille_aliare_ete.bin"),
+    include_bytes!("../../../donnees/grille_aliare_ete_maree.bin"),
+    include_bytes!("../../../donnees/grille_aliare_automne.bin"),
+    include_bytes!("../../../donnees/grille_aliare_automne_maree.bin"),
+    include_bytes!("../../../donnees/grille_aliare_hiver.bin"),
+    include_bytes!("../../../donnees/grille_aliare_hiver_maree.bin"),
+    include_bytes!("../../../donnees/grille_celean_printemps.bin"),
+    include_bytes!("../../../donnees/grille_celean_printemps_maree.bin"),
+    include_bytes!("../../../donnees/grille_celean_ete.bin"),
+    include_bytes!("../../../donnees/grille_celean_ete_maree.bin"),
+    include_bytes!("../../../donnees/grille_celean_automne.bin"),
+    include_bytes!("../../../donnees/grille_celean_automne_maree.bin"),
+    include_bytes!("../../../donnees/grille_celean_hiver.bin"),
+    include_bytes!("../../../donnees/grille_celean_hiver_maree.bin"),
 ];
 const LARGEUR: i32 = 480;
 const HAUTEUR: i32 = 300;
@@ -38,7 +54,7 @@ pub type Chemin = Vec<[f64; 3]>;
 
 /// Le poids de chaque case sur cette carte : 0 = infranchissable, 2 = normale, 5 = lente.
 fn grille(terrain: Terrain) -> &'static Vec<u8> {
-    static CASES: [OnceLock<Vec<u8>>; 8] = [const { OnceLock::new() }; 8];
+    static CASES: [OnceLock<Vec<u8>>; 24] = [const { OnceLock::new() }; 24];
     let rang = terrain.rang();
     CASES[rang].get_or_init(|| {
         let mut cases = Vec::with_capacity((LARGEUR * HAUTEUR) as usize);
@@ -87,7 +103,7 @@ pub fn praticable(p: Point, terrain: Terrain) -> bool {
 /// Les terres d'un seul tenant sur cette carte : chaque case praticable porte le numéro de son
 /// morceau (de proche en proche, sans diagonale), 0 pour l'eau et la roche. Calculé une fois.
 fn morceaux(terrain: Terrain) -> &'static Vec<u32> {
-    static MORCEAUX: [OnceLock<Vec<u32>>; 8] = [const { OnceLock::new() }; 8];
+    static MORCEAUX: [OnceLock<Vec<u32>>; 24] = [const { OnceLock::new() }; 24];
     MORCEAUX[terrain.rang()].get_or_init(|| {
         let grille = grille(terrain);
         let mut numeros = vec![0u32; grille.len()];
@@ -490,10 +506,12 @@ mod tests {
     use crate::saisons::Saison;
 
     const ETE: Terrain = Terrain {
+        planete: 0,
         saison: Saison::Ete,
         maree: false,
     };
     const PRINTEMPS: Terrain = Terrain {
+        planete: 0,
         saison: Saison::Printemps,
         maree: false,
     };
@@ -506,7 +524,13 @@ mod tests {
             Saison::Hiver,
         ]
         .into_iter()
-        .flat_map(|saison| [false, true].map(|maree| Terrain { saison, maree }))
+        .flat_map(|saison| {
+            [false, true].map(|maree| Terrain {
+                planete: 0,
+                saison,
+                maree,
+            })
+        })
         .collect()
     }
 
@@ -598,7 +622,7 @@ mod tests {
         // D632 : au printemps et en automne, l'eau en recouvre quelques-uns (9 cas sur la carte de
         // Teide) ; on y revient une autre semaine. En été et en hiver, tous s'atteignent.
         let mut fermes = Vec::new();
-        for s in [ETE, Terrain::basse(Saison::Hiver)] {
+        for s in [ETE, Terrain::basse(0, Saison::Hiver)] {
             for g in &d.carte.gisements {
                 if chercher(d.carte.base, g.point, &[], 0.0, s).is_none() {
                     fermes.push(format!("{} {s:?}", g.roche));
@@ -659,6 +683,60 @@ mod tests {
         for pas in 0..=200 {
             let p = point_a(&detour, longueur(&detour) * f64::from(pas) / 200.0);
             assert!(distance(p, horde) > rayon - 10.0);
+        }
+    }
+
+    /// D684 : sur Aliare et Celean aussi, chaque emplacement du lancement rejoint sa Métropole dans
+    /// les huit états de la carte ; ceux du premier territoire atteignent les caisses de la prise en
+    /// main ; les gisements et les lieux des missions s'atteignent depuis la base.
+    #[test]
+    fn les_autres_planetes_sont_habitables() {
+        for planete in ["aliare", "celean"] {
+            let d = crate::donnees::donnees_de(planete);
+            let r = d.rang_planete();
+            assert!(r > 0);
+            assert_eq!(d.carte.emplacements.len(), 80, "{planete}");
+            let caisses = d.mission(&d.missions.tutoriel).unwrap().retrait;
+            let villes: Vec<Point> = d
+                .metropole
+                .villes
+                .iter()
+                .map(|v| d.carte.villes[&v.id])
+                .collect();
+            let terrains: Vec<Terrain> = toutes()
+                .into_iter()
+                .map(|t| Terrain { planete: r, ..t })
+                .collect();
+            for &s in &terrains {
+                for e in &d.carte.emplacements {
+                    assert!(praticable(e.point, s), "{planete} {} {s:?}", e.lieu);
+                    let ville = villes[usize::from(e.metropole) - 1];
+                    assert!(
+                        chercher(e.point, ville, &[], 0.0, s).is_some(),
+                        "{planete} {}",
+                        e.lieu
+                    );
+                    if e.metropole == 1 {
+                        let ok = chercher(e.point, caisses, &[], 0.0, s).is_some();
+                        assert!(ok, "{planete} {} {s:?}", e.lieu);
+                    }
+                }
+            }
+            let ete = Terrain::basse(r, Saison::Ete);
+            for g in &d.carte.gisements {
+                assert!(
+                    chercher(d.carte.base, g.point, &[], 0.0, ete).is_some(),
+                    "{planete} {}",
+                    g.roche
+                );
+            }
+            for m in &d.missions.missions {
+                for p in [m.retrait, m.livraison] {
+                    let ok = d.carte.ruches.contains(&p)
+                        || chercher(d.carte.base, p, &[], 0.0, ete).is_some();
+                    assert!(ok, "{planete} {}", m.id);
+                }
+            }
         }
     }
 }

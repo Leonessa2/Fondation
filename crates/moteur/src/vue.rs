@@ -141,7 +141,7 @@ pub fn points(etat: &EtatBase) -> i64 {
 
 /// Construit la vue de la base à l'instant `maintenant` (l'état donné n'est pas modifié).
 pub fn construire(etat: &EtatBase, maintenant: i64) -> VueBase {
-    construire_avec(donnees(), etat, maintenant)
+    construire_avec(etat.donnees(), etat, maintenant)
 }
 
 pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase {

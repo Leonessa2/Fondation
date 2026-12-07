@@ -8,7 +8,7 @@ use ts_rs::TS;
 
 use crate::batiments;
 use crate::bilan;
-use crate::donnees::{donnees, objet_equipement, Donnees, Point, SOUS_SOL};
+use crate::donnees::{objet_equipement, Donnees, Point, SOUS_SOL};
 use crate::etat::*;
 use crate::flottes::{self, Flotte, Vaisseau};
 use crate::stockage;
@@ -671,7 +671,7 @@ pub fn peut_ameliorer(
 
 /// Fait avancer la base jusqu'à `maintenant`, puis applique l'action.
 pub fn jouer(etat: &mut EtatBase, action: &Action, maintenant: i64) -> Result<(), Refus> {
-    jouer_avec(donnees(), etat, action, maintenant)
+    jouer_avec(etat.donnees(), etat, action, maintenant)
 }
 
 pub fn jouer_avec(
@@ -3193,8 +3193,8 @@ fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
 
 /// Une partie jouée d'une traite jusqu'à la moitié de la prise en main (D541) : la base est
 /// retapée, il reste la Centrale à pousser. Outil de test, pour ne pas tout rejouer.
-pub fn mi_parcours(maintenant: i64) -> Result<EtatBase, Refus> {
-    let d = donnees();
+pub fn mi_parcours(planete: &str, maintenant: i64) -> Result<EtatBase, Refus> {
+    let d = crate::donnees::donnees_de(planete);
     let mut etat = EtatBase::arrivee_avec(d, maintenant);
     while etat.tutoriel < TUTO_REGLER_CHARGE {
         let geste = geste_attendu(d, &etat);
@@ -3207,6 +3207,7 @@ pub fn mi_parcours(maintenant: i64) -> Result<EtatBase, Refus> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::donnees::donnees;
 
     const T0: i64 = 1_000_000;
 
@@ -5332,7 +5333,7 @@ mod tests {
     /// D541 : la reprise à mi-parcours rend la base qu'on aurait en jouant.
     #[test]
     fn la_reprise_a_mi_parcours() {
-        let etat = mi_parcours(T0).unwrap();
+        let etat = mi_parcours("teide", T0).unwrap();
         assert_eq!(etat.tutoriel, TUTO_REGLER_CHARGE);
         assert_eq!(etat.tx, 80);
         assert_eq!(etat.degats_pct, 25.0);
@@ -5496,6 +5497,38 @@ mod tests {
                 assert!(
                     gestes < 100,
                     "partie {partie} bloquée à l'étape {}",
+                    etat.tutoriel
+                );
+            }
+        }
+    }
+
+    /// D684 : la prise en main se joue aussi sur Aliare et sur Celean, avec leurs Métropoles.
+    #[test]
+    fn la_prise_en_main_se_joue_sur_les_autres_planetes() {
+        for planete in ["aliare", "celean"] {
+            let d = crate::donnees::donnees_de(planete);
+            let mut etat = EtatBase::arrivee_sur(planete, 0);
+            assert_eq!(etat.planete, planete);
+            assert_eq!(etat.metropole, d.ville_eloignee().id);
+            let mut quand = 1;
+            let mut gestes = 0;
+            while etat.tutoriel < TUTO_LIBRE {
+                if matches!(
+                    etat.tutoriel,
+                    TUTO_EN_ROUTE_MISSION | TUTO_EN_ROUTE_VILLE | TUTO_DECHARGER
+                ) {
+                    quand += 120;
+                    temps::avancer(&mut etat, quand);
+                }
+                let etape = etat.tutoriel;
+                let geste = geste_attendu(d, &etat);
+                let fait = jouer(&mut etat, &geste, quand);
+                assert!(fait.is_ok(), "{planete}, étape {etape} : {fait:?}");
+                gestes += 1;
+                assert!(
+                    gestes < 200,
+                    "{planete} bloquée à l'étape {}",
                     etat.tutoriel
                 );
             }

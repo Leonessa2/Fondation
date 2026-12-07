@@ -1,7 +1,7 @@
 <script lang="ts">
   // Les prix du jour d'une Métropole, sur sa fiche de la carte (D585), à côté de ceux de la Métropole
-  // favorite du joueur : ce que le Sellr de la ville donne du minerai exotique (la téidite de Teide, et
-  // le sien ailleurs, D283), puis ce que coûtent les combustibles du début (BIBLE §8.7). Calculés par
+  // favorite du joueur : ce que le Sellr de la ville donne du minerai exotique (celui de sa planète, la
+  // téidite pour Teide, et le sien ailleurs, D283, D684), puis ce que coûtent les combustibles du début (BIBLE §8.7). Calculés par
   // le moteur à l'heure du jeu ; l'écart est vert quand il joue pour le joueur.
   import { jeu, marcheVille, nomObjet } from '../../lib/base.svelte';
   import { nombre, remplir, tauxFixe } from '../../lib/format';
@@ -16,12 +16,12 @@
   /** Les combustibles qu'on va chercher soi-même au début (BIBLE §8.7). */
   const COMBUSTIBLES = ['charbon', 'carburant'];
   const planetes = jeu.catalogue!.metropole.planete;
-  const teide = planetes[0];
+  const chezSoi = planetes.find((p) => p.id === jeu.planete) ?? planetes[0];
 
   type Sens = 'achat' | 'rachat';
   type Ligne = { objet: string; sens: Sens; ici: number; chez: number | null };
 
-  const ici = $derived(planetes.find((p) => p.villes.includes(ville)) ?? teide);
+  const ici = $derived(planetes.find((p) => p.villes.includes(ville)) ?? chezSoi);
   const favorite = $derived(vue.etat.metropole);
   const compare = $derived(favorite !== ville);
 
@@ -30,7 +30,7 @@
     const la = marcheVille(ville);
     const chez = compare ? marcheVille(favorite) : [];
     const prix = (liste: PrixMarche[], objet: string, sens: Sens) => liste.find((p) => p.objet === objet)?.[sens] ?? null;
-    const exotiques = ici.id === teide.id ? [teide.exotique] : [teide.exotique, ici.exotique];
+    const exotiques = ici.id === chezSoi.id ? [chezSoi.exotique] : [chezSoi.exotique, ici.exotique];
     const voulues: [string, Sens][] = [
       ...exotiques.map((o): [string, Sens] => [o, 'rachat']),
       ...COMBUSTIBLES.map((o): [string, Sens] => [o, 'achat']),

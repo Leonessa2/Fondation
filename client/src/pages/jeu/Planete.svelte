@@ -31,7 +31,7 @@
   import { duree, nombre, pourcent, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
-  import { fondDe, MAREE_TEIDE, tuilesDe } from '../../lib/images-carte';
+  import { fondDe, tuilesDe } from '../../lib/images-carte';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
@@ -52,10 +52,10 @@
   import { combattants, niveauRuche, repousse, santeRuche, toutesRuches } from '../../lib/combat.svelte';
 
   // `sujet` : la possession choisie dans la colonne ; la carte se centre sur elle (D569).
-  // `planete` : une autre planète que Teide se visite depuis la vue Espace (D570) : on la regarde,
-  // sans flotte ni ordre ; ses ruches suivent la même règle (visibles en K42).
-  let { vue, sujet = SUJET_BASE, planete = 'teide' }: { vue: VueBase; sujet?: Sujet; planete?: string } = $props();
-  const visite = $derived(planete !== 'teide');
+  // `planete` : une autre planète que celle du colon se visite depuis la vue Espace (D570, D684) : on la
+  // regarde, sans flotte ni ordre ; ses ruches suivent la même règle (visibles en K42).
+  let { vue, sujet = SUJET_BASE, planete = jeu.planete }: { vue: VueBase; sujet?: Sujet; planete?: string } = $props();
+  const visite = $derived(planete !== jeu.planete);
   type Autre = { capitale: Point; metropoles: Point[]; superviseurs: Point[]; ruches: Point[] };
   const autre = $derived(visite ? ((AUTRES as unknown as Record<string, Autre>)[planete] ?? null) : null);
   const nomPlanete = $derived((textes.jeu.planetes as Record<string, string>)[planete] ?? planete);
@@ -590,7 +590,8 @@
         const y = y0 + iy * th;
         if (fond) ctx.drawImage(fond, x, y, tw + 0.5, th + 0.5);
         if (!visite && presente === 'maree') {
-          const montee = image(MAREE_TEIDE);
+          const adresseMontee = fondDe(planete, 'ete', true);
+          const montee = adresseMontee ? image(adresseMontee) : null;
           ctx.globalAlpha = maree;
           if (montee) ctx.drawImage(montee, x, y, tw + 0.5, th + 0.5);
           ctx.globalAlpha = 1;
@@ -605,6 +606,7 @@
             const tx = x + c * cw;
             const ty = y + r * ch;
             if (tx > largeur || ty > hauteur || tx + cw < 0 || ty + ch < 0) continue;
+            if (tuiles[r][c] === undefined) continue;
             const tuile = image(tuiles[r][c]);
             if (tuile) ctx.drawImage(tuile, tx, ty, cw + 0.5, ch + 0.5);
           }
@@ -873,7 +875,7 @@
   const vise = $derived.by(() => {
     if (etape === TUTO.DECOUVRIR_CARTE) return presente === 'mission' ? 'mission' : null;
     // Sur téléphone, on entre dans la Métropole depuis sa fiche.
-    if (attente() === 'metropole') return ui.etroit ? 'port_selene' : null;
+    if (attente() === 'metropole') return ui.etroit ? jeu.catalogue!.metropole.ville[0].id : null;
     return pret() ? lieuVise(etape) : null;
   });
   // À chaque nouveau trajet, la carte montre la flotte et l'endroit où l'IA l'envoie.
@@ -1409,7 +1411,7 @@
       {/if}
       {#if visite}
         <!-- Visite (D570) : on regarde seulement. -->
-      {:else if guide && !(etape === TUTO.ACHETER_CARBURANT && fiche.id === 'port_selene')}
+      {:else if guide && !(etape === TUTO.ACHETER_CARBURANT && fiche.id === jeu.catalogue!.metropole.ville[0].id)}
         <!-- Pendant la prise en main, les portes s'ouvrent quand l'IA y envoie le joueur. -->
       {:else if fiche.couche === 'base'}
         <Lien vers={CHEMIN_RESUME} classe="btn">{t.entrer}</Lien>

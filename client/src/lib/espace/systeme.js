@@ -20,6 +20,8 @@ export class Systeme extends DCLogic {
     this.FLEETS = [];
     // Les flottes du joueur en saut (D600) : { de, vers, depart, arrivee, decalage, label }, temps du jeu en secondes.
     this.routes = [];
+    // La planète du colon (D684) : Teide, Aliare ou Celean ; les deux autres sont rivales.
+    this.chezSoi = 'teide';
     this.state = { sys: 'helia', vw: 1000, vh: 760, fsel: null, traf: false, sel: null, offset: 0, playing: true, drag: false, clock: 'LUN · 06 h 00' };
     this.cam = { yaw: -0.5, pitch: 0.95, dist: 760, tx: 0, ty: 0, tz: 0 };
     this.camT = { yaw: -0.5, pitch: 0.95, dist: 760 };
@@ -48,7 +50,7 @@ export class Systeme extends DCLogic {
     this.P = [
       { id: 'teide', sys: 'helia', name: 'TEIDE', a: 248, inc: 0.03, size: 15, color: '#43d1ff', atmo: [90, 180, 255], spin: 0.25 },
       { id: 'aliare', sys: 'helia', name: 'ALIARE', a: 150, inc: 0.07, size: 13, color: '#e0803a', atmo: [255, 150, 90], spin: 0.18 },
-      { id: 'celean', sys: 'helia', name: 'CELEAN', a: 345, inc: 0.05, size: 11, color: '#7f9bb0', atmo: [150, 220, 230], spin: 0.12, locked: true, ring: true },
+      { id: 'celean', sys: 'helia', name: 'CELEAN', a: 345, inc: 0.05, size: 11, color: '#7f9bb0', atmo: [150, 220, 230], spin: 0.12, ring: true },
       { id: 'jademe', sys: 'orvande', name: 'JADEME', a: 150, inc: 0.05, size: 12, color: '#5fbf6a', atmo: [120, 220, 140], spin: 0.22, far: true },
       { id: 'veyra', sys: 'orvande', name: 'VEYRA', a: 92, inc: 0.02, size: 10, color: '#e6d3c0', atmo: [255, 205, 170], spin: 0, tidal: true, far: true },
       { id: 'ossane', sys: 'orvande', name: 'OSSANE', a: 228, inc: 0.09, size: 15, color: '#b48ad6', atmo: [200, 150, 255], spin: 0.55, far: true },
@@ -485,7 +487,7 @@ export class Systeme extends DCLogic {
       if (!sel && (pl.sys === this.focus || p.k > 0.62)) { ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.x + b, p.y - b); ctx.lineTo(p.x + b + 18, p.y - b - 14); ctx.lineTo(p.x + b + 30, p.y - b - 14); ctx.stroke();
         ctx.font = '700 14px Rajdhani, sans-serif'; const tw = ctx.measureText(pl.name).width; ctx.fillStyle = 'rgba(2,8,18,0.72)'; ctx.fillRect(p.x + b + 30, p.y - b - 34, tw + 16, 34); ctx.fillStyle = pl.color; ctx.fillRect(p.x + b + 30, p.y - b - 34, 2, 34);
         ctx.textAlign = 'left'; ctx.fillStyle = col; ctx.fillText(pl.name, p.x + b + 38, p.y - b - 18);
-        ctx.font = '10px "Share Tech Mono", monospace'; ctx.fillStyle = 'rgba(160,190,220,0.85)'; ctx.fillText(pl.far ? 'HORS DE PORTÉE' : (pl.locked ? 'NON COLONISÉE' : (pl.id === 'teide' ? 'MA PLANÈTE' : 'COLONISÉE')), p.x + b + 38, p.y - b - 5); }
+        ctx.font = '10px "Share Tech Mono", monospace'; ctx.fillStyle = 'rgba(160,190,220,0.85)'; ctx.fillText(pl.far ? 'HORS DE PORTÉE' : (pl.locked ? 'NON COLONISÉE' : (pl.id === this.chezSoi ? 'MA PLANÈTE' : 'COLONISÉE')), p.x + b + 38, p.y - b - 5); }
     }
     // Les sauts en cours (D600) : une route animée de la planète de départ à celle d'arrivée.
     for (const r of this.routes) {
@@ -515,10 +517,13 @@ export class Systeme extends DCLogic {
     const nC = nextEv('teide-aliare'); const opts = [[0, 'MAINTENANT'], [6, '+6 H'], [12, '+12 H'], [Math.round(nC * 100) / 100, 'RENCONTRE · ' + fmt(nC)]];
     const durs = opts.map(([o]) => dur(o)); const best = durs.map((d) => { const [h, m] = d.split(' h '); return +h * 60 + +m; }); const minI = best.indexOf(Math.min.apply(null, best));
     const departs = opts.map(([o, label], i) => ({ label, dur: durs[i], dc: i === minI ? '#5fe0a0' : '#43d1ff', bg: (st.offI || 0) === i ? 'rgba(67,209,255,0.18)' : 'transparent', border: (st.offI || 0) === i ? '#43d1ff' : 'rgba(120,190,255,0.2)', pick: () => this.setState({ offset: o, offI: i }) }));
+    // Les trois planètes ouvertes (D684) : la sienne, puis les deux rivales.
+    const tag = (id) => (id === this.chezSoi ? 'MA PLANÈTE' : 'PLANÈTE RIVALE');
+    const siege = (id) => (id === this.chezSoi ? ' Siège de votre Avant-poste.' : '');
     const PLs = {
-      teide: { name: 'TEIDE', tag: 'MA PLANÈTE', color: '#43d1ff', info: 'Monde volcanique, océans peu profonds. Infesté par l’Essaim au nord. Siège de votre Avant-poste.', rows: [['Métropoles', '3']], btn: 'VUE SURFACE', link: 1, href: 'Planete.dc.html' },
-      aliare: { name: 'ALIARE', tag: 'PLANÈTE RIVALE', color: '#e0803a', info: 'Désert ferreux balayé par les tempêtes. Son minerai exotique se revend cher sur Teide.', rows: [['Métropoles', '3']], btn: 'VUE SURFACE', link: 1, href: 'PlaneteAliare.dc.html' },
-      celean: { name: 'CELEAN', tag: 'NON COLONISÉE', color: '#7f9bb0', info: 'Monde glacé, cerclé d’anneaux de glace. Ouverture prévue avec une future mise à jour.', rows: [['Statut', 'Verrouillée', '#7f9bb0'], ['Température', '−142 °C']], btn: 'VERROUILLÉE', link: 0, href: '#' },
+      teide: { name: 'TEIDE', tag: tag('teide'), color: '#43d1ff', info: 'Monde volcanique, océans peu profonds. Infesté par l’Essaim au nord.' + siege('teide'), rows: [['Métropoles', '3']], btn: 'VUE SURFACE', link: 1, href: 'Planete.dc.html' },
+      aliare: { name: 'ALIARE', tag: tag('aliare'), color: '#e0803a', info: 'Désert ferreux balayé par les tempêtes.' + siege('aliare'), rows: [['Métropoles', '3']], btn: 'VUE SURFACE', link: 1, href: 'PlaneteAliare.dc.html' },
+      celean: { name: 'CELEAN', tag: tag('celean'), color: '#7f9bb0', info: 'Monde glacé, cerclé d’anneaux de glace.' + siege('celean'), rows: [['Métropoles', '3'], ['Température', '−142 °C']], btn: 'VUE SURFACE', link: 1, href: '#' },
       jademe: { name: 'JADEME', tag: 'HORS DE PORTÉE', color: '#5fbf6a', info: 'Jungle continentale sous une naine rouge : forêts presque noires, marais tièdes, pluie quasi permanente.', rows: [['Système', 'Orvande'], ['Biome', 'Jungle et marais'], ['Statut', 'Hors de portée', '#7f9bb0']], btn: 'INACCESSIBLE', link: 0, href: '#' },
       veyra: { name: 'VEYRA', tag: 'HORS DE PORTÉE', color: '#e6d3c0', info: 'La plus proche d’Orvande, elle lui montre toujours la même face : un désert de sel brûlant d’un côté, une nuit de glace de l’autre. La vie ne tient que sur la bande du crépuscule.', rows: [['Système', 'Orvande'], ['Biome', 'Sel et crépuscule'], ['Statut', 'Hors de portée', '#7f9bb0']], btn: 'INACCESSIBLE', link: 0, href: '#' },
       ossane: { name: 'OSSANE', tag: 'HORS DE PORTÉE', color: '#b48ad6', info: 'Géante de gaz violette, bandes de nuages et tempête rouge plus large que Teide. Pas de sol : on ne s’y pose pas.', rows: [['Système', 'Orvande'], ['Biome', 'Géante gazeuse'], ['Statut', 'Hors de portée', '#7f9bb0']], btn: 'INACCESSIBLE', link: 0, href: '#' },
@@ -530,8 +535,8 @@ export class Systeme extends DCLogic {
     const nm = (x) => x.charAt(0) + x.slice(1).toLowerCase();
     this.SYS.forEach((S) => S.gates.forEach((Gt) => { if (!Gt.to) { PLs[Gt.id] = { name: 'PORTE DE SAUT', tag: S.name + ' → HORS SECTEUR', color: 'rgb(' + S.gc + ')', info: 'Porte impériale tournée vers l’extérieur du secteur Hélia : elle mène vers d’autres secteurs de la galaxie. ' + GI[S.id] + ' Inactive pour l’instant.', rows: [['Statut', 'inactive', '#7f9bb0'], ['Vers', 'autres secteurs']], btn: 'INACTIVE', link: 0, href: '#' }; return; }
       const T = this.SYSM[Gt.to]; PLs[Gt.id] = { name: 'PORTE DE SAUT', tag: S.name + ' → ' + T.name, color: 'rgb(' + S.gc + ')', info: 'Porte impériale ' + (/^[AEIOUÉH]/.test(S.name) ? 'd’' : 'de ') + S.name.charAt(0) + S.name.slice(1).toLowerCase() + ', tournée vers ' + T.name.charAt(0) + T.name.slice(1).toLowerCase() + '. ' + GI[S.id] + ' Inactive pour l’instant.', rows: [['Statut', 'inactive', '#7f9bb0'], ['Vers', T.name.charAt(0) + T.name.slice(1).toLowerCase()], ['Distance', '2 400 UA']], btn: 'INACTIVE', link: 0, href: '#' }; }));
-    const PL = PLs[st.sel || 'teide'] || { name: '', tag: '', color: '#43d1ff', info: '', rows: [], btn: '', link: 0, href: '#' };
-    const EVR = { teide: [['Face à Aliare', 'teide-aliare'], ['Face à Celean', 'teide-celean']], aliare: [['Face à Teide', 'teide-aliare'], ['Face à Celean', 'aliare-celean']], celean: [['Face à Teide', 'teide-celean'], ['Face à Aliare', 'aliare-celean']] }[st.sel || 'teide'] || [];
+    const PL = PLs[st.sel || this.chezSoi] || { name: '', tag: '', color: '#43d1ff', info: '', rows: [], btn: '', link: 0, href: '#' };
+    const EVR = { teide: [['Face à Aliare', 'teide-aliare'], ['Face à Celean', 'teide-celean']], aliare: [['Face à Teide', 'teide-aliare'], ['Face à Celean', 'aliare-celean']], celean: [['Face à Teide', 'teide-celean'], ['Face à Aliare', 'aliare-celean']] }[st.sel || this.chezSoi] || [];
     PL.rows = PL.rows.concat(EVR.map(([k, e]) => [k, when(e), '#ffd696']));
     const systems = ['orvande', 'helia', 'kessir'].map((k) => this.SYSM[k]).map((S) => { const on = (st.sys || 'helia') === S.id; return { n: S.name, c: S.col, tip: S.tip, on, bg: on ? 'rgba(67,209,255,0.1)' : 'transparent', bd: on ? S.col : 'transparent', fg: on ? '#e8f3ff' : '#9fb6d2', go: () => this.goSys(S.id) }; });
     const pl = { ...PL, rows: PL.rows.map(([k, v, c]) => ({ k, v, c: c || '#e8f3ff' })), btnBg: PL.link ? '#43d1ff' : 'transparent', btnFg: PL.link ? '#03101c' : '#6f88ad', btnBorder: PL.link ? '#43d1ff' : 'rgba(120,190,255,0.2)' };

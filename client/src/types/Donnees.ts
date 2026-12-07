@@ -23,7 +23,11 @@ import type { FichierTiki } from "./FichierTiki";
 /**
  * Tous les chiffres du jeu. C'est aussi le « catalogue » envoyé à l'interface.
  */
-export type Donnees = { batiments: FichierBatiments, centrale: FichierCentrale, production: FichierProduction, objets: FichierObjets, metropole: FichierMetropole, depart: FichierDepart, carte: FichierCarte, missions: FichierMissions, flottes: FichierFlottes, roches: FichierRoches, ligues: FichierLigues, dangers: FichierDangers, 
+export type Donnees = { 
+/**
+ * La planète de ces chiffres (D684) : sa carte, ses Métropoles, ses missions, son exotique.
+ */
+planete: string, batiments: FichierBatiments, centrale: FichierCentrale, production: FichierProduction, objets: FichierObjets, metropole: FichierMetropole, depart: FichierDepart, carte: FichierCarte, missions: FichierMissions, flottes: FichierFlottes, roches: FichierRoches, ligues: FichierLigues, dangers: FichierDangers, 
 /**
  * Les événements publics de la planète (D636).
  */

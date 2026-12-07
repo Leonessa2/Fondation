@@ -8,6 +8,7 @@ import type { Action } from '../types/Action';
 import type { IdBatiment } from '../types/IdBatiment';
 import { remplir } from './format';
 import { ui } from './interface.svelte';
+import { jeu } from './base.svelte';
 
 /** Qui parle : l'IA du joueur, le Fixer, ou une compagnie de la Métropole. */
 export type Voix = 'ia' | 'fixer' | 'cashcaillou' | 'pilote' | 'sellr' | 'repair';
@@ -326,7 +327,7 @@ export function lieuVise(etape: number): string | null {
     case TUTO.PARTIR_LIVRER:
     case TUTO.CONTOURNER:
     case TUTO.LIVRER:
-      return 'port_selene';
+      return jeu.catalogue?.metropole.ville[0].id ?? 'port_selene'; // la plus proche (D684)
     case TUTO.RENTRER:
       return 'base';
     default:

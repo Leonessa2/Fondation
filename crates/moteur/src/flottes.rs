@@ -740,7 +740,7 @@ pub fn preparer(
         trajets::voler(depart, but, &obstacles)
     } else {
         // La carte du départ : sa saison (D632) et sa marée (D633), sauf pendant la prise en main.
-        let mut terrain = crate::marees::Terrain::a(maintenant);
+        let mut terrain = d.terrain(maintenant);
         terrain.maree &= etat.tutoriel >= TUTO_LIBRE;
         trajets::chercher_autour(depart, but, &obstacles, terrain)?
     };

@@ -20,6 +20,11 @@ const OBJETS_TOML: &str = include_str!("../../../donnees/objets.toml");
 const METROPOLE_TOML: &str = include_str!("../../../donnees/metropole.toml");
 const DEPART_TOML: &str = include_str!("../../../donnees/depart.toml");
 const CARTE_TOML: &str = include_str!("../../../donnees/carte.toml");
+const CARTE_ALIARE_TOML: &str = include_str!("../../../donnees/carte_aliare.toml");
+const CARTE_CELEAN_TOML: &str = include_str!("../../../donnees/carte_celean.toml");
+
+/// Les planètes où un colon peut s'installer (D684), dans l'ordre : Teide d'abord.
+pub const PLANETES_OUVERTES: [&str; 3] = ["teide", "aliare", "celean"];
 const MISSIONS_TOML: &str = include_str!("../../../donnees/missions.toml");
 const FLOTTES_TOML: &str = include_str!("../../../donnees/flottes.toml");
 const ROCHES_TOML: &str = include_str!("../../../donnees/roches.toml");
@@ -794,6 +799,18 @@ pub struct FichierCarte {
     /// Les emplacements du lancement (D291, D292), dans l'ordre où les colons s'y installent.
     #[serde(default, rename = "emplacement")]
     pub emplacements: Vec<Emplacement>,
+    /// Les lieux des missions sur cette planète (D684), par mission ; vide : ceux de `missions.toml`.
+    #[serde(default)]
+    pub missions: BTreeMap<String, LieuxMission>,
+}
+
+/// Où l'on prend et où l'on livre une mission sur une autre planète que Teide (D684).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct LieuxMission {
+    pub retrait: Point,
+    pub livraison: Point,
 }
 
 /// Un emplacement de base du lancement (D291, D292), tiré de `cartes-jeu/<planète>/`.
@@ -1120,6 +1137,8 @@ fn bruit_cours(ville: &str, objet: &str, periode: u64) -> f64 {
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
 pub struct Donnees {
+    /// La planète de ces chiffres (D684) : sa carte, ses Métropoles, ses missions, son exotique.
+    pub planete: String,
     pub batiments: FichierBatiments,
     pub centrale: FichierCentrale,
     pub production: FichierProduction,
@@ -1356,6 +1375,19 @@ impl Donnees {
         self.rachat_exotique(&ville.id, objet, 0.0)
     }
 
+    /// Le rang de la planète parmi celles ouvertes (D684) : ses grilles de trajet.
+    pub fn rang_planete(&self) -> u8 {
+        PLANETES_OUVERTES
+            .iter()
+            .position(|&p| p == self.planete)
+            .unwrap_or(0) as u8
+    }
+
+    /// La carte où l'on roule à l'instant `t` sur cette planète : sa saison, sa marée.
+    pub fn terrain(&self, t: i64) -> crate::marees::Terrain {
+        crate::marees::Terrain::a(self.rang_planete(), t)
+    }
+
     pub fn ville(&self, id: &str) -> Option<&Ville> {
         self.metropole.villes.iter().find(|v| v.id == id)
     }
@@ -1386,6 +1418,7 @@ pub fn objet_equipement(piece: Piece, generation: u8) -> String {
 /// Lit et assemble les fichiers (utile aux tests ; le jeu passe par [`donnees`]).
 pub fn lire() -> Result<Donnees, toml::de::Error> {
     Ok(Donnees {
+        planete: "teide".into(),
         batiments: toml::from_str(BATIMENTS_TOML)?,
         centrale: toml::from_str(CENTRALE_TOML)?,
         production: toml::from_str(PRODUCTION_TOML)?,
@@ -1409,10 +1442,84 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
     })
 }
 
-/// Tous les chiffres du jeu, lus une seule fois.
+/// Tous les chiffres du jeu, lus une seule fois : ceux de Teide.
 pub fn donnees() -> &'static Donnees {
     static DONNEES: OnceLock<Donnees> = OnceLock::new();
     DONNEES.get_or_init(|| lire().expect("un fichier de donnees/ est invalide"))
+}
+
+/// Les chiffres du jeu vus d'une planète ouverte aux colons (D684) : sa carte, ses trois Métropoles,
+/// les lieux de ses missions, son exotique. Une planète inconnue : Teide.
+pub fn donnees_de(planete: &str) -> &'static Donnees {
+    static AUTRES: [OnceLock<Donnees>; 2] = [const { OnceLock::new() }; 2];
+    match PLANETES_OUVERTES.iter().position(|&p| p == planete) {
+        Some(rang @ 1..) => AUTRES[rang - 1].get_or_init(|| {
+            let carte = [CARTE_ALIARE_TOML, CARTE_CELEAN_TOML][rang - 1];
+            localiser(donnees(), planete, carte).expect("une carte de donnees/ est invalide")
+        }),
+        _ => donnees(),
+    }
+}
+
+/// Les chiffres de Teide transposés sur une autre planète (D684, PROVISOIRE Q-K70) : ses Métropoles
+/// reprennent, dans l'ordre des cartes, les compagnies, délais et prix de celles de Teide ; les
+/// missions gardent leurs primes ; l'exotique de la planète remplace la téidite ; les sauts mènent
+/// aux deux autres planètes.
+fn localiser(teide: &Donnees, planete: &str, carte: &str) -> Result<Donnees, toml::de::Error> {
+    let mut d = teide.clone();
+    d.planete = planete.to_string();
+    d.carte = toml::from_str(carte)?;
+    let fiche = |p: &str| d.metropole.planetes.iter().find(|x| x.id == p).cloned();
+    let (Some(ici), Some(chez_teide)) = (fiche(planete), fiche("teide")) else {
+        return Ok(d);
+    };
+    // Les villes de Teide, rang pour rang : port_selene → 1re Métropole de la planète, etc.
+    let renommer = |v: &str| {
+        chez_teide
+            .villes
+            .iter()
+            .position(|x| x == v)
+            .and_then(|i| ici.villes.get(i))
+            .cloned()
+            .unwrap_or_else(|| v.to_string())
+    };
+    for ville in &mut d.metropole.villes {
+        ville.id = renommer(&ville.id);
+    }
+    d.missions.villes = d.missions.villes.iter().map(|v| renommer(v)).collect();
+    for m in &mut d.missions.missions {
+        if let Some(l) = d.carte.missions.get(&m.id) {
+            m.retrait = l.retrait;
+            m.livraison = l.livraison;
+        }
+    }
+    let exotique = |o: &mut String| {
+        if *o == chez_teide.exotique {
+            o.clone_from(&ici.exotique);
+        }
+    };
+    for s in &mut d.production.raffinerie.sorties {
+        exotique(&mut s.objet);
+    }
+    for s in &mut d.evenements.sortes {
+        s.au_choix.iter_mut().for_each(exotique);
+    }
+    for s in &mut d.flottes.sortes_interet {
+        if let Some(kg) = s.contenu.remove(&chez_teide.exotique) {
+            s.contenu.insert(ici.exotique.clone(), kg);
+        }
+    }
+    // Les sauts : vers les deux autres planètes ; depuis Teide, les durées vers chacune.
+    let vers = |p: &str| teide.flottes.saut.destination(p).cloned();
+    let autres = PLANETES_OUVERTES.iter().filter(|&&p| p != planete);
+    d.flottes.saut.destinations = autres
+        .filter_map(|&p| {
+            let mut dest = if p == "teide" { vers(planete) } else { vers(p) }?;
+            dest.planete = p.to_string();
+            Some(dest)
+        })
+        .collect();
+    Ok(d)
 }
 
 /// Les règles des bâtiments du jeu.
@@ -1705,5 +1812,61 @@ mod tests {
             .sum();
         eprintln!("Sous-sol : {sous_sol:.2} TX/kg une fois raffiné");
         assert!((0.8..=1.6).contains(&sous_sol), "sous-sol {sous_sol:.2}");
+    }
+
+    /// D684 : les chiffres vus d'Aliare et de Celean : leur carte, leurs Métropoles (avec les compagnies
+    /// de Teide), leur exotique, leurs sauts vers les deux autres planètes.
+    #[test]
+    fn les_planetes_ouvertes_ont_leurs_chiffres() {
+        assert_eq!(donnees_de("teide").planete, "teide");
+        assert_eq!(donnees_de("nulle_part").planete, "teide");
+        for (planete, villes, exotique) in [
+            (
+                "aliare",
+                ["cendrelune", "ferrocq", "haute_rouille"],
+                "aliarium",
+            ),
+            (
+                "celean",
+                ["givremont", "port_boreal", "clairfrimas"],
+                "celeanium",
+            ),
+        ] {
+            let d = donnees_de(planete);
+            assert_eq!(d.planete, planete);
+            let ids: Vec<&str> = d.metropole.villes.iter().map(|v| v.id.as_str()).collect();
+            assert_eq!(ids, villes);
+            assert_eq!(d.ville_proche().acheteur, "sellr");
+            assert!(villes.iter().all(|v| d.carte.villes.contains_key(*v)));
+            assert!(d
+                .missions
+                .villes
+                .iter()
+                .all(|v| villes.contains(&v.as_str())));
+            assert!(d
+                .production
+                .raffinerie
+                .sorties
+                .iter()
+                .any(|s| s.objet == exotique));
+            assert!(!d
+                .production
+                .raffinerie
+                .sorties
+                .iter()
+                .any(|s| s.objet == "teidite"));
+            let sauts: Vec<&str> = d
+                .flottes
+                .saut
+                .destinations
+                .iter()
+                .map(|s| s.planete.as_str())
+                .collect();
+            assert_eq!(sauts.len(), 2);
+            assert!(sauts.contains(&"teide") && !sauts.contains(&planete));
+            assert_ne!(d.carte.capitale, donnees().carte.capitale);
+            let caisses = d.mission("caisses_perdues").unwrap();
+            assert_eq!(caisses.livraison, d.carte.villes[villes[0]]);
+        }
     }
 }

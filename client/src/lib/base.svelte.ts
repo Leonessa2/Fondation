@@ -5,6 +5,7 @@
 // et les chiffres à l'écran sont exactement ceux du serveur.
 
 import textes from '../textes/fr.json';
+import { textesDePlanete } from './planete-textes';
 import type { Action } from '../types/Action';
 import type { Bilan } from '../types/Bilan';
 import type { Donnees } from '../types/Donnees';
@@ -149,7 +150,10 @@ export async function ouvrirBase(): Promise<void> {
   try {
     const [m, reponse] = await Promise.all([chargerMoteur(), api.base()]);
     moteur = m;
-    jeu.catalogue = m.catalogue;
+    // Les chiffres et les textes de la planète du colon (D684) : sa carte, ses villes, son exotique.
+    const catalogue = m.catalogueDe(reponse.planete);
+    textesDePlanete(reponse.planete, catalogue);
+    jeu.catalogue = catalogue;
     recevoir(reponse);
     jeu.phase = 'pret';
     clearInterval(minuteur);

@@ -48,7 +48,14 @@
     "fait_texte": "Un message vient de partir vers {email}. Clique sur le lien qu'il contient pour activer ton compte (valable 48 heures).",
     "fait_spam": "Rien reçu après quelques minutes ? Regarde dans les indésirables, ou renvoie le message.",
     "renvoyer": "Renvoyer le message",
-    "renvoye": "Message renvoyé."
+    "renvoye": "Message renvoyé.",
+    "planete": "Ta planète",
+    "planete_aide": "Sans choix, tu rejoins la moins peuplée. On ne change plus de planète ensuite.",
+    "planetes": {
+      "teide": "Monde volcanique, océans peu profonds. Infesté par l’Essaim au nord.",
+      "aliare": "Désert ferreux balayé par les tempêtes.",
+      "celean": "Monde glacé, cerclé d’anneaux de glace."
+    }
   },
   "connexion": {
     "titre": "Connexion",

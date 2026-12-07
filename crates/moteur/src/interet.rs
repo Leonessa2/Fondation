@@ -171,7 +171,7 @@ pub fn reperer(
         let rayon = d.flottes.equipage.rayon_cartographie_u;
         let loin = rayon * (0.4 + tirage(trajet.depart, &graine, 3 * k + 2) / 166.0);
         let angle = tirage(trajet.depart, &graine, 3 * k + 1) / 100.0 * std::f64::consts::TAU;
-        let terrain = crate::marees::Terrain::a(repere);
+        let terrain = d.terrain(repere);
         let Some(point) = (0..6)
             .map(|i| {
                 let a = angle + f64::from(i) * std::f64::consts::TAU / 6.0;
