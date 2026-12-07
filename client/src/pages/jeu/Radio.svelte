@@ -237,6 +237,9 @@
       <form class="parler" onsubmit={parler}>
         {#if tchat?.muet_jusqu_a}
           <p class="muet">{remplir(t.muet, { heure: heure.format(new Date(tchat.muet_jusqu_a * 1000)) })}</p>
+        {:else if tchat?.coupee_jusqu_a}
+          <!-- D812 : Blackout sans Relais NNN blindé. -->
+          <p class="muet">{remplir(t.coupee, { heure: heure.format(new Date(tchat.coupee_jusqu_a * 1000)) })}</p>
         {:else}
           <input
             type="text"

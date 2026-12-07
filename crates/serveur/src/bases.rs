@@ -2602,7 +2602,7 @@ pub async fn regler_aide(
 }
 
 /// L'avancement des chantiers planétaires d'une planète (D651), verrouillé pour un don.
-async fn avancement_chantiers(
+pub(crate) async fn avancement_chantiers(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
     verrou: bool,

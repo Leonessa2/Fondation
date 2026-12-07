@@ -2,12 +2,13 @@
   // Les chantiers planétaires de la Capitale (BIBLE §12.1, D23, D224, D651), au dessin de la maquette
   // « Capitale · Chantiers » : en haut mon civisme et mon rang sur la planète, puis une carte par
   // chantier (niveau, effet actuel → suivant, jauges des TX et des pièces réunies, contributeurs, don).
-  // Premier chantier : les radars des Superviseurs.
+  // Les radars des Superviseurs, le Relais NNN blindé (D812).
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
   import { BANNIERES } from '../../lib/images';
+  import banRelais from '../../images/ban_relais.webp';
   import textes from '../../textes/fr.json';
   import type { Chantiers } from '../../types/Chantiers';
   import type { ChantierVue } from '../../types/ChantierVue';
@@ -16,8 +17,8 @@
   let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.chantiers_planetaires;
-  const fiches: Record<string, { nom: string; tag: string; texte: string; effet: string }> = t.fiches;
-  const IMAGES: Record<string, string | undefined> = { radar: BANNIERES.perimetre };
+  const fiches: Record<string, { nom: string; tag: string; texte: string; effet: string; effets?: string[] }> = t.fiches;
+  const IMAGES: Record<string, string | undefined> = { radar: BANNIERES.perimetre, relais: banRelais };
   const planete = $derived((textes.jeu.planetes as Record<string, string>)[jeu.planete] ?? jeu.planete);
 
   let donnees = $state<Chantiers | null>(null);
@@ -37,7 +38,8 @@
 
   const pct = (a: number, b: number) => (b > 0 ? Math.min(100, Math.round((a * 100) / b)) : 100);
   const fini = (c: ChantierVue) => c.niveau >= c.niveau_max;
-  const effet = (c: ChantierVue, v: number) => remplir(fiches[c.id]?.effet ?? '{n}', { n: nombre(v) });
+  // Un effet en mots (le Relais : « blackout total », « radio maintenue ») ou en chiffre.
+  const effet = (c: ChantierVue, v: number) => fiches[c.id]?.effets?.[v] ?? remplir(fiches[c.id]?.effet ?? '{n}', { n: nombre(v) });
 
   async function contribuer(c: ChantierVue) {
     const don = dons[c.id];

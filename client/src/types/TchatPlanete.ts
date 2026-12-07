@@ -21,4 +21,9 @@ moderateur: boolean, longueur_max: number, sourdines_h: Array<number>,
 /**
  * Les alertes des Superviseurs du dernier jour, de la plus ancienne à la plus récente (D809).
  */
-alertes: Array<AlertePlanete>, };
+alertes: Array<AlertePlanete>, 
+/**
+ * La fréquence est coupée par un Blackout jusqu'à cette heure (secondes) : la planète n'a pas de
+ * Relais NNN blindé (D811, D812).
+ */
+coupee_jusqu_a?: number, };

@@ -78,6 +78,11 @@ pub struct TchatPlanete {
     pub sourdines_h: Vec<u32>,
     /// Les alertes des Superviseurs du dernier jour, de la plus ancienne à la plus récente (D809).
     pub alertes: Vec<AlertePlanete>,
+    /// La fréquence est coupée par un Blackout jusqu'à cette heure (secondes) : la planète n'a pas de
+    /// Relais NNN blindé (D811, D812).
+    #[ts(optional, type = "number")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub coupee_jusqu_a: Option<i64>,
 }
 
 #[derive(Deserialize, TS)]
@@ -124,6 +129,17 @@ async fn au_pouvoir(
     .await?)
 }
 
+/// La fréquence de la planète est-elle coupée par un Blackout (D812) ? Sa fin.
+async fn coupee(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<Option<i64>> {
+    let chantiers = crate::bases::avancement_chantiers(connexion, planete, false).await?;
+    let relais = chantiers.get("relais").map_or(0, |a| a.niveau);
+    Ok(moteur::chantiers::radio_coupee(
+        moteur::donnees::donnees_de(planete),
+        relais,
+        crate::bases::maintenant_ms().div_euclid(1000),
+    ))
+}
+
 /// Le tchat de la planète, vu par le joueur.
 async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanete> {
     let mut connexion = etat.base.acquire().await?;
@@ -144,6 +160,7 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
     .fetch_optional(&mut *connexion)
     .await?;
     let moderateur = au_pouvoir(&mut connexion, planete, base_id).await?;
+    let coupee_jusqu_a = coupee(&mut connexion, planete).await?;
     type LigneAlerte = (i64, i64, i64, i32, String, String, i32, String, bool);
     let alertes: Vec<LigneAlerte> = sqlx::query_as(
         "select id, extract(epoch from envoye_le)::bigint, extract(epoch from arrivee_le)::bigint, \
@@ -202,6 +219,7 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
                 },
             )
             .collect(),
+        coupee_jusqu_a,
     })
 }
 
@@ -230,6 +248,10 @@ pub async fn parler(
     .await?;
     if muet {
         return Err(ErreurApi::Regle("muet".into()));
+    }
+    // D812 : pendant un Blackout, sans Relais NNN blindé, la fréquence est coupée.
+    if coupee(&mut transaction, &planete).await?.is_some() {
+        return Err(ErreurApi::Regle("coupee".into()));
     }
     let depuis: Option<f64> = sqlx::query_scalar(
         "select extract(epoch from now() - max(envoye_le))::float8 from tchat where base_id = $1",

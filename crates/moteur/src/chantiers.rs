@@ -96,6 +96,21 @@ pub fn detection_pct(d: &Donnees, etat: &EtatBase) -> f64 {
         })
 }
 
+/// La fin de la coupure de la fréquence de la planète à l'instant `t` (D812) : pendant un Blackout (D811),
+/// tant que le Relais NNN blindé n'est pas bâti.
+pub fn radio_coupee(d: &Donnees, niveau_relais: u32, t: i64) -> Option<i64> {
+    let maintenue = d
+        .chantiers
+        .chantiers
+        .iter()
+        .find(|c| c.id == "relais")
+        .is_some_and(|c| c.effet(niveau_relais) >= 1.0);
+    if maintenue {
+        return None;
+    }
+    crate::reseaux::blackout(d, t).map(|(_, fin)| fin)
+}
+
 /// Les points de civisme d'un don.
 pub fn points(d: &Donnees, objet: &str, tx: i64, quantite: f64) -> i64 {
     let prix = d.article(objet).and_then(|a| a.vente).unwrap_or(0.0);
@@ -172,7 +187,12 @@ mod tests {
         let d = donnees();
         let mut etat = EtatBase::neuve(0);
         etat.tutoriel = TUTO_LIBRE;
-        let fiche = &d.chantiers.chantiers[0];
+        let fiche = d
+            .chantiers
+            .chantiers
+            .iter()
+            .find(|c| c.id == "radar")
+            .unwrap();
         let besoin = fiche.niveaux[0].clone();
         etat.tx = besoin.tx + 500;
         etat.ajouter(&fiche.objet, besoin.quantite + 10.0);
@@ -199,5 +219,25 @@ mod tests {
             contribuer(d, &mut etat, "inconnu", 10, 0.0),
             Err(Refus::DemandeInvalide)
         );
+    }
+
+    /// D812 : pendant un Blackout, la fréquence est coupée, sauf avec le Relais NNN blindé.
+    #[test]
+    fn le_relais_garde_la_radio_pendant_le_blackout() {
+        let d = donnees();
+        let (debut, fin) = (0..400 * 86_400)
+            .step_by(3_600)
+            .find_map(|t| crate::reseaux::blackout(d, t))
+            .expect("un blackout en 400 jours");
+        assert_eq!(radio_coupee(d, 0, debut), Some(fin));
+        assert_eq!(radio_coupee(d, 0, fin), None);
+        assert_eq!(radio_coupee(d, 1, debut), None);
+        let relais = d
+            .chantiers
+            .chantiers
+            .iter()
+            .find(|c| c.id == "relais")
+            .unwrap();
+        assert_eq!(relais.niveaux.len(), 1);
     }
 }

@@ -1385,6 +1385,8 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
     assert_eq!(chantiers.corps["rang"], 0);
     assert_eq!(chantiers.corps["chantiers"][0]["id"], "radar");
     assert_eq!(chantiers.corps["chantiers"][0]["niveau"], 0);
+    assert_eq!(chantiers.corps["chantiers"][1]["id"], "relais");
+    assert_eq!(chantiers.corps["chantiers"][1]["niveau_max"], 1);
     let mauvais = banc
         .appel(
             Method::POST,
@@ -2683,6 +2685,14 @@ async fn le_tchat_de_la_planete(base: PgPool) {
     .execute(&base)
     .await
     .unwrap();
+    // D812 : sans Relais NNN blindé, un Blackout couperait la fréquence ; le test parle à l'heure réelle,
+    // le Relais est donc bâti d'abord, puis retiré pour comparer avec le moteur.
+    sqlx::query(
+        "insert into chantiers (planete, id, niveau, tx, quantite) values ('teide', 'relais', 1, 0, 0)",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
     let dit = banc
         .appel(
             Method::POST,
@@ -2718,6 +2728,27 @@ async fn le_tchat_de_la_planete(base: PgPool) {
     assert_eq!(lu.corps["messages"][0]["pseudo"], "Helia");
     assert_eq!(lu.corps["messages"][0]["moi"], false);
     assert_eq!(lu.corps["moderateur"], false);
+    assert!(lu.corps.get("coupee_jusqu_a").is_none());
+    sqlx::query("delete from chantiers where planete = 'teide' and id = 'relais'")
+        .execute(&base)
+        .await
+        .unwrap();
+    let sans_relais = banc
+        .appel(Method::GET, "/api/tchat", None, Some(&vera))
+        .await;
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let attendu =
+        moteur::chantiers::radio_coupee(moteur::donnees::donnees_de("teide"), 0, maintenant);
+    assert_eq!(sans_relais.corps["coupee_jusqu_a"].as_i64(), attendu);
+    sqlx::query(
+        "insert into chantiers (planete, id, niveau, tx, quantite) values ('teide', 'relais', 1, 0, 0)",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
     let id_helia = lu.corps["messages"][0]["base"]
         .as_str()
         .unwrap()

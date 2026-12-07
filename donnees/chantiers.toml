@@ -31,3 +31,16 @@ quantite = 1000.0
 [[chantier.niveau]]
 tx = 400000
 quantite = 1500.0
+
+# Relais NNN blindé (D812, maquette « Capitale · Chantiers ») : bâti, le Canal Radio de la planète reste en ligne
+# pendant un Blackout (D811) ; sinon la fréquence de la planète est coupée jusqu'à la fin de la panne. Un seul
+# niveau (effet 1 = radio maintenue). Le prix est celui que montre la maquette. PROVISOIRE (Q-K87).
+[[chantier]]
+id = "relais"
+objet = "fil"
+effet_base = 0.0
+effet_par_niveau = 1.0
+
+[[chantier.niveau]]
+tx = 250000
+quantite = 2000.0

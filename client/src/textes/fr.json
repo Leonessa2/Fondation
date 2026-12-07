@@ -287,8 +287,10 @@
       "sourdine_h": "{h} h",
       "lever": "Lever",
       "muet": "L’Ambassade t’a rendu muet sur la fréquence jusqu’à {heure}.",
+      "coupee": "Blackout : la fréquence de la planète est coupée jusqu’à {heure}. Le Relais NNN blindé la garderait en ligne.",
       "erreurs": {
         "muet": "L’Ambassade t’a rendu muet sur la fréquence pour l’instant.",
+        "coupee": "Blackout : la fréquence de la planète est coupée.",
         "trop_vite": "Une seconde : laisse respirer la fréquence.",
         "texte": "Message vide ou trop long.",
         "pas_ambassadeur": "Seuls l’ambassadeur et son suppléant en fonction peuvent rendre un colon muet."
@@ -583,6 +585,13 @@
           "tag": "Sécurité",
           "texte": "Détecte mieux les cargaisons étrangères au retour des flottes : plus de contrebandiers à l’Avis de Recherche.",
           "effet": "détection {n} %"
+        },
+        "relais": {
+          "nom": "Relais NNN blindé",
+          "tag": "Information",
+          "texte": "Le Canal Radio et NNN restent en ligne pendant un Blackout.",
+          "effet": "{n}",
+          "effets": ["blackout total", "radio maintenue"]
         }
       }
     },
