@@ -5,7 +5,7 @@
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { demander, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
-  import { nombre, remplir } from '../../lib/format';
+  import { nombre, pourMille, remplir } from '../../lib/format';
   import ImageObjet from './ImageObjet.svelte';
   import { trajet } from '../../lib/villes';
   import { fraisPort } from '../../lib/ventes.svelte';
@@ -18,6 +18,9 @@
   const t = textes.jeu.comptoir;
   const catalogue = jeu.catalogue!;
   const taxe = catalogue.metropole.regles.taxe_pct;
+  // D807 : la taxe des Superviseurs votée au Parlement de la planète, en pour mille, au Trésor public.
+  const superviseurs = $derived(vue.etat.lois[vue.etat.planete]?.taxe_superviseurs_pm ?? 0);
+  const net = (p: number) => p - Math.floor((p * taxe) / 100) - Math.floor((p * superviseurs) / 1000);
   const delai = $derived(
     (catalogue.metropole.ville.find((v) => v.id === vue.etat.metropole) ?? catalogue.metropole.ville[0]).delai_s,
   );
@@ -115,7 +118,10 @@
   {/if}
 
   <h2>{t.vendre_titre}</h2>
-  <p class="vide">{remplir(t.vendre_texte, { pct: taxe })}</p>
+  <p class="vide">
+    {remplir(t.vendre_texte, { pct: taxe })}
+    {#if superviseurs > 0}{remplir(t.taxe_superviseurs, { pct: pourMille(superviseurs) })}{/if}
+  </p>
   {#if enStock.length === 0}
     <p class="vide">{t.entrepot_vide}</p>
   {:else}
@@ -149,7 +155,7 @@
       </button>
     </div>
     {#if prixOk}
-      <p class="net">{remplir(t.net, { tx: nombre(prix - Math.floor((prix * taxe) / 100)) })}</p>
+      <p class="net">{remplir(t.net, { tx: nombre(net(prix)) })}</p>
     {/if}
   {/if}
 </section>

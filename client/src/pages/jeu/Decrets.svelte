@@ -8,7 +8,7 @@
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { jeu } from '../../lib/base.svelte';
-  import { duree, nombre, remplir } from '../../lib/format';
+  import { duree, nombre, pourMille, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { Decrets } from '../../types/Decrets';
   import type { EntreeRegistre } from '../../types/EntreeRegistre';
@@ -34,6 +34,7 @@
     const v = options[i];
     if (loi === 'traders_etrangers') return v ? tp.ouvertes : tp.fermees;
     if (loi === 'prime_support') return v ? remplir(tp.prime_tx_h, { tx: String(v) }) : tp.sans_prime;
+    if (loi === 'taxe_superviseurs') return `${pourMille(v)} %`;
     return `${v} %`;
   }
   const optionsDe = (loi: string) => page?.lois.find((l) => l.id === loi)?.options ?? [];

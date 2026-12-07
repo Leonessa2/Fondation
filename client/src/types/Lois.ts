@@ -7,4 +7,8 @@ export type Lois = { taxe_exotique_pct: number, traders_ouverts: boolean, taxe_t
 /**
  * La prime Support, en TX par heure de couverture (D804) ; 0 : pas de prime.
  */
-prime_support_tx_h: number, };
+prime_support_tx_h: number, 
+/**
+ * La taxe des Superviseurs sur les ventes entre colons au Comptoir, en pour mille (D807).
+ */
+taxe_superviseurs_pm: number, };

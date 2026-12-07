@@ -24,6 +24,11 @@ export function mw(valeur: number): string {
   return `${nombre(valeur, Math.abs(valeur) < 10 && valeur % 1 !== 0 ? 1 : 0)} MW`;
 }
 
+/** Un taux en pour mille, en pour cent : 5 → « 0,5 », 10 → « 1 ». */
+export function pourMille(pm: number): string {
+  return nombre(pm / 10, pm % 10 === 0 ? 0 : 1);
+}
+
 export function pourcent(part: number): string {
   return `${nombre(part)} %`;
 }

@@ -690,19 +690,7 @@ pub async fn agir(
         mouvements.push((planete.clone(), -verse));
     }
     for (planete_tresor, tx) in mouvements {
-        sqlx::query(
-            "insert into tresor (planete, tx) values ($1, $2) \
-             on conflict (planete) do update set tx = tresor.tx + excluded.tx",
-        )
-        .bind(&planete_tresor)
-        .bind(tx)
-        .execute(&mut *transaction)
-        .await?;
-        sqlx::query("insert into tresor_mouvements (planete, tx) values ($1, $2)")
-            .bind(&planete_tresor)
-            .bind(tx)
-            .execute(&mut *transaction)
-            .await?;
+        mouvement_tresor(&mut transaction, &planete_tresor, tx).await?;
     }
 
     if let Some(camp) = denonce(&action) {
@@ -1398,6 +1386,28 @@ async fn ma_base(connexion: &mut sqlx::PgConnection, compte_id: Uuid) -> Resulta
     })
 }
 
+/// Une entrée ou une sortie du Trésor public d'une planète (D649, D650).
+async fn mouvement_tresor(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    tx: i64,
+) -> Resultat<()> {
+    sqlx::query(
+        "insert into tresor (planete, tx) values ($1, $2) \
+         on conflict (planete) do update set tx = tresor.tx + excluded.tx",
+    )
+    .bind(planete)
+    .bind(tx)
+    .execute(&mut *connexion)
+    .await?;
+    sqlx::query("insert into tresor_mouvements (planete, tx) values ($1, $2)")
+        .bind(planete)
+        .bind(tx)
+        .execute(&mut *connexion)
+        .await?;
+    Ok(())
+}
+
 pub(crate) async fn enregistrer(
     connexion: &mut sqlx::PgConnection,
     id: Uuid,
@@ -1571,6 +1581,9 @@ pub async fn acheter_comptoir(
     moteur::comptoir::acheter(d, &mut base, &objet, quantite, prix_tx, instant).map_err(regle)?;
     let mut base_vendeur = lire_etat(&vendeur.4)?;
     moteur::temps::avancer_avec(base_vendeur.donnees(), &mut base_vendeur, instant_vendeur);
+    // D807 : la taxe des Superviseurs en vigueur, versée au Trésor public dès la vente.
+    promulguer(&mut transaction, &moi.3).await?;
+    base_vendeur.lois = lois_en_vigueur(&mut transaction).await?;
     moteur::comptoir::encaisser(
         d,
         &mut base_vendeur,
@@ -1580,6 +1593,9 @@ pub async fn acheter_comptoir(
         &moi.2,
         instant_vendeur,
     );
+    for (planete_tresor, tx) in std::mem::take(&mut base_vendeur.taxes_tresor) {
+        mouvement_tresor(&mut transaction, &planete_tresor, tx).await?;
+    }
     enregistrer(&mut transaction, moi.0, &base).await?;
     enregistrer(&mut transaction, vendeur.0, &base_vendeur).await?;
     transaction.commit().await?;

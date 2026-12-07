@@ -7,7 +7,7 @@
   import { api, ErreurApi } from '../../lib/api';
   import { avatarDe } from '../../lib/avatar';
   import { annoncer, jeu } from '../../lib/base.svelte';
-  import { duree, nombre, remplir } from '../../lib/format';
+  import { duree, nombre, pourMille, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { Parlement } from '../../types/Parlement';
   import type { LoiSession } from '../../types/LoiSession';
@@ -34,6 +34,7 @@
     const v = loi.options[i];
     if (loi.id === 'traders_etrangers') return v ? t.ouvertes : t.fermees;
     if (loi.id === 'prime_support') return v ? remplir(t.prime_tx_h, { tx: String(v) }) : t.sans_prime;
+    if (loi.id === 'taxe_superviseurs') return `${pourMille(v)} %`;
     return `${v} %`;
   }
   const total = (loi: LoiSession) => loi.voix.reduce((a, b) => a + b, 0);

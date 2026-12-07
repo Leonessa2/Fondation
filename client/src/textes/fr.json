@@ -668,6 +668,10 @@
           "titre": "Taxe sur les achats des Traders étrangers",
           "texte": "S’applique seulement si les compagnies leur sont ouvertes. Versée au Trésor public."
         },
+        "taxe_superviseurs": {
+          "titre": "Taxe des Superviseurs",
+          "texte": "Sur les transactions entre colons : chaque vente au Comptoir de {planete}, payée par le vendeur en plus de la taxe de l’Imperium. Versée au Trésor public."
+        },
         "prime_support": {
           "titre": "Prime Support : 40 TX par heure de couverture",
           "texte": "Payée par le Trésor aux colons qui laissent une flotte en couverture chez un colon de {planete}. Prime doublée s’ils combattent. Versée à leur prochaine action ; caisse vide, prime perdue."
@@ -757,6 +761,7 @@
       "quantite": "Quantité",
       "prix": "Prix total (TX)",
       "net": "Tu toucheras {tx} TX.",
+      "taxe_superviseurs": " Taxe des Superviseurs votée au Parlement : {pct} % de plus, versée au Trésor public.",
       "vendre": "Mettre en vente",
       "mis_en_vente": "En vente au Comptoir : {quoi}.",
       "entrepot_vide": "L’Entrepôt est vide : rien à mettre en vente.",

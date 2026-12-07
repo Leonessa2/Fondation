@@ -48,6 +48,9 @@ pub struct Lois {
     /// La prime Support, en TX par heure de couverture (D804) ; 0 : pas de prime.
     #[serde(default)]
     pub prime_support_tx_h: u32,
+    /// La taxe des Superviseurs sur les ventes entre colons au Comptoir, en pour mille (D807).
+    #[serde(default)]
+    pub taxe_superviseurs_pm: u32,
 }
 
 impl Default for Lois {
@@ -57,6 +60,7 @@ impl Default for Lois {
             traders_ouverts: true,
             taxe_traders_pct: 0,
             prime_support_tx_h: 0,
+            taxe_superviseurs_pm: 0,
         }
     }
 }
@@ -84,6 +88,9 @@ pub fn lois(d: &Donnees, choix: &BTreeMap<String, usize>) -> Lois {
     }
     if let Some(v) = valeur("prime_support") {
         lois.prime_support_tx_h = v;
+    }
+    if let Some(v) = valeur("taxe_superviseurs") {
+        lois.taxe_superviseurs_pm = v;
     }
     lois
 }

@@ -1353,7 +1353,7 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
     assert_eq!(parlement.statut, StatusCode::OK, "{:?}", parlement.corps);
     assert_eq!(parlement.corps["planete"], "teide");
     // Les trois lois de D649 et la prime Support (D804).
-    assert_eq!(parlement.corps["lois"].as_array().unwrap().len(), 4);
+    assert_eq!(parlement.corps["lois"].as_array().unwrap().len(), 5);
     assert_eq!(parlement.corps["quorum"], 1);
     assert_eq!(parlement.corps["tresor_tx"], 0);
     // D650 : l'Ambassade, ses aides (arrêtées tant que personne ne les règle) et le Trésor des 7 jours.

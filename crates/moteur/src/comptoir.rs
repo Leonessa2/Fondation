@@ -2,7 +2,8 @@
 //! vendeur met en vente depuis l'Entrepôt (l'objet le quitte aussitôt), à un prix total d'au moins
 //! 1 TX ; il peut retirer son annonce tant que personne ne l'a prise. L'acheteur paie à la commande
 //! et reçoit l'objet par cargo, un Quai occupé, comme un achat aux compagnies ; le vendeur touche le
-//! prix moins la taxe de l'Imperium. Les annonces sont gardées par le serveur.
+//! prix moins la taxe de l'Imperium, et moins la taxe des Superviseurs si le Parlement l'a votée (D807) :
+//! celle-ci va au Trésor public de la planète. Les annonces sont gardées par le serveur.
 
 use crate::actions::{self, Refus};
 use crate::donnees::Donnees;
@@ -107,7 +108,15 @@ pub fn acheter(
     Ok(())
 }
 
-/// Le vendeur touche le prix moins la taxe de l'Imperium ; le Canal Radio le prévient.
+/// La taxe des Superviseurs sur une vente (D807, maquette L-12) : la loi de la planète, en pour mille,
+/// arrondie à la baisse (une petite vente peut n'en rien payer).
+pub fn taxe_superviseurs(etat: &EtatBase, prix_tx: i64) -> i64 {
+    let pm = crate::parlement::lois_de(etat, &etat.planete).taxe_superviseurs_pm;
+    prix_tx * i64::from(pm) / 1000
+}
+
+/// Le vendeur touche le prix moins la taxe de l'Imperium et celle des Superviseurs (au Trésor public) ;
+/// le Canal Radio le prévient.
 pub fn encaisser(
     d: &Donnees,
     etat: &mut EtatBase,
@@ -117,8 +126,11 @@ pub fn encaisser(
     acheteur: &str,
     instant: i64,
 ) -> i64 {
-    let net_tx = prix_tx - prix_tx * d.metropole.regles.taxe_pct / 100;
+    let superviseurs = taxe_superviseurs(etat, prix_tx);
+    let net_tx = prix_tx - prix_tx * d.metropole.regles.taxe_pct / 100 - superviseurs;
     etat.tx += net_tx;
+    let planete = etat.planete.clone();
+    crate::parlement::verser(etat, &planete, superviseurs);
     crate::journal::noter(
         etat,
         instant,
@@ -188,5 +200,26 @@ mod tests {
         );
         assert_eq!(vendeur.stock("aliarium"), 10.0);
         assert!(interdit(d, "graham") && interdit(d, "humain") && !interdit(d, "plaque"));
+    }
+
+    #[test]
+    fn la_taxe_des_superviseurs_va_au_tresor() {
+        let d = donnees();
+        let mut vendeur = EtatBase::neuve(0);
+        let planete = vendeur.planete.clone();
+        vendeur.lois.insert(
+            planete.clone(),
+            crate::parlement::Lois {
+                taxe_superviseurs_pm: 5,
+                ..Default::default()
+            },
+        );
+        let tx = vendeur.tx;
+        let net = encaisser(d, &mut vendeur, "plaque", 40.0, 1_000, "Varek", 10);
+        assert_eq!(net, 1_000 - 10 * d.metropole.regles.taxe_pct - 5);
+        assert_eq!(vendeur.tx, tx + net);
+        assert_eq!(vendeur.taxes_tresor.get(&planete), Some(&5));
+        // Une petite vente n'en paie rien.
+        assert_eq!(taxe_superviseurs(&vendeur, 150), 0);
     }
 }
