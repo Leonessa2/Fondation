@@ -250,6 +250,17 @@ pub struct DrapeauTransit {
     /// Le colon à qui il appartient, et sa planète.
     pub colon: String,
     pub origine: String,
+    /// En route vers sa base (D805) : le départ et l'arrivée de l'étape (saut de retour ou trajet).
+    #[ts(optional, type = "number")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub depart: Option<i64>,
+    #[ts(optional, type = "number")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub arrivee: Option<i64>,
+    /// En escale dans cette Métropole d'une autre planète : elle attend l'ordre de rentrer.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub escale: Option<String>,
 }
 
 /// Un drapeau que détient le joueur, d'un autre colon (D699).
@@ -400,8 +411,8 @@ pub async fn effort(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
         }
     }
     let actuels = scores(&mut transaction, semaine).await?;
-    let transit: Vec<(String, String, String, String)> = sqlx::query_as(
-        "select p.nom, p.planete, c.nom, d.origine from drapeaux d \
+    let transit: Vec<(String, String, String, String, String, Option<i32>)> = sqlx::query_as(
+        "select p.nom, p.planete, c.nom, d.origine, p.etat::text, d.flotte from drapeaux d \
          join bases p on p.id = d.detenteur join bases c on c.id = d.colon \
          where d.semaine = $1 and d.flotte is not null order by d.pris_le",
     )
@@ -459,14 +470,30 @@ pub async fn effort(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
         camps: camps(&actuels, &points_planete),
         transit: transit
             .into_iter()
-            .map(
-                |(porteur, planete_porteur, colon, origine)| DrapeauTransit {
+            .map(|(porteur, planete_porteur, colon, origine, etat, flotte)| {
+                // D805 : où en est la flotte porteuse.
+                let n = flotte.and_then(|n| usize::try_from(n).ok());
+                let retour = match (lire_etat(&etat), n) {
+                    (Ok(e), Some(n)) => effort::retour(&e, n, maintenant),
+                    _ => effort::Retour::Arretee,
+                };
+                let (depart, arrivee, escale) = match retour {
+                    effort::Retour::EnRoute { depart, arrivee } => {
+                        (Some(depart), Some(arrivee), None)
+                    }
+                    effort::Retour::Escale { ville } => (None, None, Some(ville)),
+                    effort::Retour::Arretee => (None, None, None),
+                };
+                DrapeauTransit {
                     porteur,
                     planete_porteur,
                     colon,
                     origine,
-                },
-            )
+                    depart,
+                    arrivee,
+                    escale,
+                }
+            })
             .collect(),
         a_le_grade,
         mon_drapeau: mien.map(|(chez, id, flotte)| MonDrapeau {

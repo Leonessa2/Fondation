@@ -11,4 +11,12 @@ porteur: string, planete_porteur: string,
 /**
  * Le colon à qui il appartient, et sa planète.
  */
-colon: string, origine: string, };
+colon: string, origine: string, 
+/**
+ * En route vers sa base (D805) : le départ et l'arrivée de l'étape (saut de retour ou trajet).
+ */
+depart?: number, arrivee?: number, 
+/**
+ * En escale dans cette Métropole d'une autre planète : elle attend l'ordre de rentrer.
+ */
+escale?: string, };

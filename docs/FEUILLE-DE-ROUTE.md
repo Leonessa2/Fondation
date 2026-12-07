@@ -213,7 +213,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [ ] Événements (tempêtes, biomasse, purificateurs, révolution, blackout…)
 - [ ] Bourse des compagnies et règles cachées
 - [ ] Personnages RP, publicités, IA planétaire, NNN
-- [~] Capitale et infrastructures planétaires — bâtiments de la Capitale en vue Composant, Régie des réseaux (électricité, eau, gaz) branchée à la Centrale (D697), Décrets et registre des lois (D698), Effort de Guerre première version (D699) et bonus de la gagnante (D800), Classements (D801, Workers et Supports comptés D802, colonne « 7 J » D803), prime Support votée au Parlement (D804)
+- [~] Capitale et infrastructures planétaires — bâtiments de la Capitale en vue Composant, Régie des réseaux (électricité, eau, gaz) branchée à la Centrale (D697), Décrets et registre des lois (D698), Effort de Guerre première version (D699) et bonus de la gagnante (D800), Classements (D801, Workers et Supports comptés D802, colonne « 7 J » D803), prime Support votée au Parlement (D804), chemin des drapeaux en transit (D805)
 
 ## Phase 9 — Sortie
 - [ ] Bêta fermée puis ouverte, équilibrage

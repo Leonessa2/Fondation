@@ -148,6 +148,43 @@ pub fn porteuse(d: &Donnees, etat: &EtatBase, n: usize) -> Porteuse {
     }
 }
 
+/// Où en est le retour d'une flotte qui porte un drapeau (D805) : en route (saut de retour ou trajet
+/// jusqu'à la base, avec son départ et son arrivée), en escale dans une Métropole d'une autre planète
+/// (elle attend l'ordre de rentrer), ou arrêtée.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Retour {
+    EnRoute { depart: i64, arrivee: i64 },
+    Escale { ville: String },
+    Arretee,
+}
+
+pub fn retour(etat: &EtatBase, n: usize, t: i64) -> Retour {
+    let Some(f) = etat.flottes.get(n) else {
+        return Retour::Arretee;
+    };
+    if let Some(s) = &f.saut {
+        if s.arrivee > t {
+            return Retour::EnRoute {
+                depart: s.depart,
+                arrivee: s.arrivee,
+            };
+        }
+        if !s.retour {
+            return Retour::Escale {
+                ville: s.ville.clone(),
+            };
+        }
+    }
+    match f
+        .trajet
+        .as_ref()
+        .and_then(|tr| tr.fin().map(|fin| (tr.depart, fin)))
+    {
+        Some((depart, arrivee)) if arrivee > t => Retour::EnRoute { depart, arrivee },
+        _ => Retour::Arretee,
+    }
+}
+
 /// Ce qu'une semaine close donne à chaque planète : ses drapeaux (détenus à la base par ses colons)
 /// et la gagnante (la plus haute, seule en tête ; à égalité, personne).
 pub fn gagnante(scores: &[(String, u32)]) -> Option<String> {
@@ -230,6 +267,41 @@ mod tests {
         assert_eq!(gagnante(&s(14, 11, 3)), Some("teide".into()));
         assert_eq!(gagnante(&s(4, 4, 1)), None);
         assert_eq!(gagnante(&s(0, 0, 0)), None);
+    }
+
+    /// D805 : le retour d'une porteuse, en escale puis en saut de retour.
+    #[test]
+    fn le_retour_de_la_porteuse() {
+        let d = crate::donnees::donnees();
+        let mut etat = EtatBase::neuve(0);
+        let base = etat.position(d);
+        etat.flottes.clear();
+        etat.flottes.push(crate::flottes::Flotte::vide(base));
+        assert_eq!(retour(&etat, 0, 100), Retour::Arretee);
+        assert_eq!(retour(&etat, 4, 100), Retour::Arretee);
+        let ville = d.metropole.villes[0].id.clone();
+        etat.flottes[0].saut = Some(crate::flottes::Saut {
+            ville: ville.clone(),
+            depart: 0,
+            arrivee: 50,
+            retour: false,
+            alerte: false,
+            risque_pct: 0.0,
+            resolu: true,
+            raid: None,
+        });
+        assert_eq!(retour(&etat, 0, 100), Retour::Escale { ville });
+        let s = etat.flottes[0].saut.as_mut().unwrap();
+        s.retour = true;
+        s.depart = 100;
+        s.arrivee = 400;
+        assert_eq!(
+            retour(&etat, 0, 200),
+            Retour::EnRoute {
+                depart: 100,
+                arrivee: 400
+            }
+        );
     }
 
     #[test]

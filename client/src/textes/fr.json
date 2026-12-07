@@ -3839,6 +3839,8 @@
       "cloture": "clôture lundi 23:59",
       "transit": "Drapeaux en transit",
       "transit_note": "Un drapeau volé voyage dans la soute : mets la flotte à 0 % pour qu’il rentre.",
+      "en_escale": "En escale à {ville}, attend l’ordre de rentrer.",
+      "eta": "Temps avant l’arrivée de l’étape en cours",
       "emporte": "{qui} emporte le drapeau de {de} (vers {vers})",
       "aucun_transit": "Aucun drapeau en chemin.",
       "precedentes": "Semaines précédentes",

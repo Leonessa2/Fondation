@@ -3,14 +3,17 @@
   // Guerre » : en haut les planètes face à face (drapeaux détenus, Flag Points) et la semaine avec sa
   // clôture ; à gauche les drapeaux en transit et les semaines précédentes ; à droite mon drapeau, les
   // porte-drapeaux de ma planète et les règles. Les bonus de la gagnante sont dits sous les semaines
-  // précédentes tant qu'ils durent (D800). Pas encore : le temps qui reste aux drapeaux en transit et les
-  // boutons Intercepter / Escorter (Q-K79).
+  // précédentes tant qu'ils durent (D800). Un drapeau en transit montre sa barre et le temps qui reste
+  // quand la flotte rentre, ou l'escale où elle attend (D805). Pas encore : les boutons Intercepter /
+  // Escorter (Q-K79).
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { jeu } from '../../lib/base.svelte';
   import { duree, nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
+  import type { DrapeauTransit } from '../../types/DrapeauTransit';
   import type { EffortGuerre } from '../../types/EffortGuerre';
+  import { nomVille } from '../../lib/villes';
 
   const t = textes.jeu.effort;
   const planetes: Record<string, string> = textes.jeu.planetes;
@@ -35,6 +38,18 @@
   const nomPlanete = (p: string) => planetes[p] ?? p;
   const max = $derived(page ? Math.max(1, ...page.semaines.flatMap((s) => s.camps.map((c) => c.drapeaux))) : 1);
   const derniere = $derived(page?.semaines[0]);
+
+  // Le retour d'une porteuse (D805) : sa part du chemin et le temps qui reste, en hh:mm:ss comme la maquette.
+  const part = (d: DrapeauTransit) =>
+    d.depart !== undefined && d.arrivee !== undefined && d.arrivee > d.depart
+      ? Math.min(100, Math.max(0, ((maintenant - d.depart) / (d.arrivee - d.depart)) * 100))
+      : 0;
+  function reste(d: DrapeauTransit): string {
+    const s = Math.max(0, (d.arrivee ?? 0) - maintenant);
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    return [h, m, s % 60].map((n) => String(n).padStart(2, '0')).join(':');
+  }
 
   // Un texte à trous découpé en morceaux, pour mettre en forme les noms des colons sans jamais les
   // injecter en HTML.
@@ -90,11 +105,24 @@
           {#each page.transit as d, i (i)}
             <div class="transit">
               {@render drapeau(couleur(d.origine), 20)}
-              <span>
-                {#each morceaux(t.emporte) as m, j (j)}
-                  {#if m.cle === 'qui'}<b style:color={couleur(d.planete_porteur)}>{d.porteur}</b>{:else if m.cle === 'de'}<b>{d.colon}</b>{:else if m.cle === 'vers'}{nomPlanete(d.planete_porteur)}{:else}{m.texte}{/if}
-                {/each}
+              <span class="chemin">
+                <span>
+                  {#each morceaux(t.emporte) as m, j (j)}
+                    {#if m.cle === 'qui'}<b style:color={couleur(d.planete_porteur)}>{d.porteur}</b>{:else if m.cle === 'de'}<b>{d.colon}</b>{:else if m.cle === 'vers'}{nomPlanete(d.planete_porteur)}{:else}{m.texte}{/if}
+                  {/each}
+                </span>
+                {#if d.arrivee !== undefined}
+                  <span class="progression" style:--c={couleur(d.planete_porteur)}>
+                    <span style:width="{part(d)}%"></span>
+                    <i style:left="{part(d)}%"></i>
+                  </span>
+                {:else if d.escale}
+                  <small>{remplir(t.en_escale, { ville: nomVille(d.escale) })}</small>
+                {/if}
               </span>
+              {#if d.arrivee !== undefined}
+                <span class="eta" title={t.eta}>{reste(d)}</span>
+              {/if}
             </div>
           {:else}
             <p class="rien">{t.aucun_transit}</p>
@@ -324,6 +352,42 @@
   .rien {
     font-size: 13px;
     color: #8fb0d3;
+  }
+  .chemin {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .chemin small {
+    font-size: 12px;
+    color: #8fb0d3;
+  }
+  .progression {
+    position: relative;
+    height: 4px;
+    background: rgba(120, 190, 255, 0.12);
+  }
+  .progression span {
+    display: block;
+    height: 100%;
+    background: var(--c);
+  }
+  .progression i {
+    position: absolute;
+    top: -3px;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: 0 0 8px var(--c);
+  }
+  .eta {
+    font: 12px var(--mono);
+    color: #8fb0d3;
+    white-space: nowrap;
   }
   .barres {
     display: flex;
