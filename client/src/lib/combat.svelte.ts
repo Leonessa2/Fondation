@@ -213,7 +213,7 @@ function donneesInterception(combat: Combat, i: IssueInterception) {
       : { k: t.replay.blesse_k, h: t.replay.blesse_h, txt: remplir(t.replay.blesse, valeurs) };
   return {
     duel: true,
-    titre: t.titre_replay,
+    titre: i.embuscade ? textes.jeu.embuscade.titre_replay : t.titre_replay,
     lieu: decor(i.planete),
     who: intercepteur ? [t.replay.ta_flotte, t.replay.pillard] : [t.replay.intercepteur, t.replay.ta_flotte],
     noms: [i.intercepteur, i.pillard],

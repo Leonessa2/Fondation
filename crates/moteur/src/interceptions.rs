@@ -34,6 +34,17 @@ pub struct Poursuite {
     pub point: Point,
     #[ts(type = "number")]
     pub rencontre: i64,
+    /// Vrai : c'est une embuscade (D691) qui l'attend, pas une poursuite.
+    #[serde(default)]
+    pub embuscade: bool,
+}
+
+/// Une flotte en embuscade (D691, D52) : là où elle attend.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Embuscade {
+    #[ts(type = "[number, number]")]
+    pub point: Point,
 }
 
 /// L'issue d'une interception (D688), dans le compte rendu que reçoivent les deux colons.
@@ -55,6 +66,9 @@ pub struct IssueInterception {
     /// La prime touchée par l'intercepteur (D673), en TX.
     #[ts(type = "number")]
     pub prime_tx: i64,
+    /// Vrai : le pillard est tombé dans une embuscade (D691).
+    #[serde(default)]
+    pub embuscade: bool,
 }
 
 /// Les points où l'on cherche à rattraper le pillard, le long de sa route.
@@ -117,6 +131,77 @@ pub fn rencontre(
         }
     }
     Ok(None)
+}
+
+/// La flotte `numero` part se mettre en embuscade au point voulu (D691, D52) ; rend son heure
+/// d'arrivée (maintenant si elle y est déjà).
+pub fn embusquer(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    point: Point,
+    maintenant: i64,
+) -> Result<i64, Refus> {
+    if etat.tutoriel < TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    let flotte = etat
+        .flottes
+        .get(numero)
+        .filter(|f| !f.vaisseaux.is_empty())
+        .ok_or(Refus::EmplacementVide)?;
+    if flotte.saut.is_some() {
+        return Err(Refus::PasSurPlace);
+    }
+    if combat::combattants(d, flotte).is_empty() {
+        return Err(Refus::SansArme);
+    }
+    flotte.depart_possible(d)?;
+    let deja = flotte.position_a(maintenant);
+    let arrivee = if trajets::distance(deja, point) <= d.flottes.regles.portee_u {
+        etat.flottes[numero].arreter(maintenant);
+        maintenant
+    } else {
+        let trajet = crate::flottes::preparer(d, etat, numero, point, maintenant)
+            .ok_or(Refus::LieuInaccessible)?;
+        let arrivee = trajet.arrivee;
+        etat.flottes[numero].partir(trajet, maintenant);
+        arrivee
+    };
+    etat.flottes[numero].embuscade = Some(Embuscade { point });
+    Ok(arrivee)
+}
+
+/// Les points de la route du pillard où l'on regarde s'il passe près de l'embuscade.
+const GUET: usize = 48;
+
+/// Si la route du raid passe à portée de la flotte en embuscade, une fois qu'elle y est : où et
+/// quand elle l'engage. Aucune si elle n'est pas en embuscade, déjà sur une autre proie, ou si le
+/// pillard passe trop loin ou trop tôt.
+pub fn guet(
+    d: &Donnees,
+    flotte: &Flotte,
+    depuis: Point,
+    raid: &RaidEnRoute,
+    maintenant: i64,
+) -> Option<(Point, i64)> {
+    let e = flotte.embuscade.as_ref()?;
+    if flotte.saut.is_some()
+        || flotte
+            .poursuite
+            .as_ref()
+            .is_some_and(|p| p.rencontre > maintenant)
+    {
+        return None;
+    }
+    let prete = flotte.trajet.as_ref().map_or(maintenant, |t| t.arrivee);
+    let chemin = route(depuis, raid);
+    let rayon = d.flottes.combat.raid.rayon_embuscade_u;
+    (1..GUET)
+        .map(|k| raid.depart + (raid.arrivee - raid.depart) * k as i64 / GUET as i64)
+        .filter(|&quand| quand > prete.max(maintenant))
+        .find(|&quand| trajets::distance(position(&chemin, raid, quand), e.point) <= rayon)
+        .map(|quand| (e.point, quand))
 }
 
 /// La flotte part couper la route du pillard.
@@ -210,6 +295,7 @@ pub fn jouer(
             planete: d.planete.clone(),
             pillard_detruit,
             prime_tx: 0,
+            embuscade: flotte.poursuite.as_ref().is_some_and(|p| p.embuscade),
         }),
     }
 }
@@ -309,6 +395,91 @@ pub fn prevenir(etat: &mut EtatBase, combat: &Combat) {
 }
 
 #[cfg(test)]
+mod tests_embuscade {
+    use super::*;
+    use crate::donnees::donnees_de;
+    use crate::etat::TUTO_FINI;
+    use crate::flottes::Vaisseau;
+
+    fn armee(d: &Donnees) -> EtatBase {
+        let mut e = EtatBase::neuve_avec(d, 0);
+        e.tutoriel = TUTO_FINI;
+        let mut v = Vaisseau::d_usine(d, "buggy");
+        for (eq, objet, n) in [
+            ("veh_poste", "ia_bord", 1.0),
+            ("veh_generateur", "cellule_energie", 3.0),
+            ("veh_turbine", "moteur_z8", 1.0),
+            ("veh_combat", "tourelle_0", 2.0),
+        ] {
+            if !v.equipements.iter().any(|x| x == eq) {
+                v.equipements.push(eq.into());
+            }
+            v.contenus
+                .insert(eq.into(), [(objet.to_string(), n)].into());
+        }
+        let mut f = Flotte::vide(e.position(d));
+        f.vaisseaux.push(v);
+        e.flottes = vec![f];
+        e
+    }
+
+    fn raid(depuis: Point, vers: Point) -> RaidEnRoute {
+        let _ = depuis;
+        RaidEnRoute {
+            base: "cible".into(),
+            nom: "Avant-poste de Vera".into(),
+            point: vers,
+            depart: 1_000,
+            arrivee: 1_000 + 4_800,
+        }
+    }
+
+    #[test]
+    fn l_embuscade_engage_le_pillard_qui_passe() {
+        let d = donnees_de("teide");
+        let mut e = armee(d);
+        let ici = e.position(d);
+        let depuis = [ici[0] - 400.0, ici[1]];
+        let vers = [ici[0] + 400.0, ici[1]];
+        // Sur place : pas de trajet, en embuscade tout de suite.
+        assert_eq!(embusquer(d, &mut e, 0, ici, 900), Ok(900));
+        let r = raid(depuis, vers);
+        let (point, quand) =
+            guet(d, &e.flottes[0], depuis, &r, 900).expect("le pillard passe à portée");
+        assert_eq!(point, ici);
+        assert!(quand > r.depart && quand < r.arrivee);
+        // Une route loin de là ne passe pas à portée.
+        let loin = raid(
+            [ici[0] - 400.0, ici[1] + 800.0],
+            [ici[0] + 400.0, ici[1] + 800.0],
+        );
+        assert!(guet(
+            d,
+            &e.flottes[0],
+            [ici[0] - 400.0, ici[1] + 800.0],
+            &loin,
+            900
+        )
+        .is_none());
+        // Un autre ordre lève l'embuscade.
+        e.flottes[0].arreter(950);
+        assert!(guet(d, &e.flottes[0], depuis, &r, 950).is_none());
+    }
+
+    #[test]
+    fn sans_arme_pas_d_embuscade() {
+        let d = donnees_de("teide");
+        let mut e = armee(d);
+        e.flottes[0].vaisseaux[0].contenus.remove("veh_combat");
+        e.flottes[0].vaisseaux[0]
+            .equipements
+            .retain(|x| x != "veh_combat");
+        let ici = e.position(d);
+        assert_eq!(embusquer(d, &mut e, 0, ici, 900), Err(Refus::SansArme));
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::donnees::donnees_de;
@@ -373,6 +544,7 @@ mod tests {
             cible: raid.nom.clone(),
             point,
             rencontre: quand,
+            embuscade: false,
         };
         partir(&mut etat, 0, trajet, poursuite, 1_000);
         assert!(au_rendez_vous(d, &etat.flottes[0], 7));
@@ -416,6 +588,7 @@ mod tests {
             cible: raid.nom.clone(),
             point: raid.point,
             rencontre: 1_300,
+            embuscade: false,
         });
         // Le pillard : un seul Buggy, peu armé, en route vers la colonie.
         let teide = crate::donnees::donnees();

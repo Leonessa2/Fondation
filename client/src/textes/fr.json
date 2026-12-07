@@ -96,6 +96,16 @@
     "sans_jeton": "Cette page s'ouvre depuis le lien reçu par mail."
   },
   "jeu": {
+    "embuscade": {
+      "embusquer": "Embuscade avec {nom}",
+      "parti": "{nom} part en embuscade : elle engagera la première flotte hostile qui passe à portée.",
+      "aide": "Aucune cible fixe ici. La flotte s’y rend en posture d’attaque et engage la première flotte hostile qui passe à portée.",
+      "en_route": "Part en embuscade",
+      "en_poste": "En embuscade",
+      "proie": "Embuscade · le pillard de {pillard} passe dans",
+      "proie_court": "Embuscade · {temps}",
+      "titre_replay": "Embuscade"
+    },
     "couverture": {
       "couvrir": "Couvrir avec {nom}",
       "parti": "{nom} part couvrir {base}. Sur place, elle défendra sa base en cas d’attaque.",
@@ -3888,6 +3898,8 @@
       "titre_raid": "Raid · {cible}",
       "titre_interception": "Interception · {pillard}",
       "titre_interceptee": "Interceptée · {intercepteur}",
+      "titre_embuscade": "Embuscade · {pillard}",
+      "titre_embuscade_subie": "Embuscade de {intercepteur}",
       "ligne_interception": "{date} · {intercepteur} coupe la route de {pillard} ({planete_pillard}) qui allait raider {cible} · {planete} · combat au sol",
       "pillard_arrete": "Pillard arrêté",
       "pillard_arrete_d": "Ses véhicules sont à 0 % : il perd sa soute et rentre sans raider {cible}.",

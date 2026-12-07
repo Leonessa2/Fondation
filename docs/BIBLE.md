@@ -555,8 +555,9 @@ Chaque ligue a des objets **offerts** et des objets **utilisables uniquement par
   le Centre d'espionnage brouille la sienne (D42).
 - **Dans le jeu (D688, première version)** : les pillards en route vers une colonie sont sur la carte de la planète, pour tous ses
   colons ; « Intercepter avec F… » envoie une flotte armée au premier point de sa route qu'elle atteint avant lui ; la rencontre
-  est un combat au sol ; qui touche le pillard touche toute la prime sur sa tête. Pas encore : composant de détection, alerte
-  du pillard, embuscade sur un point vide, interception des livraisons et des drapeaux.
+  est un combat au sol ; qui touche le pillard touche toute la prime sur sa tête. **Embuscade (D691)** : « Embuscade avec F… »
+  sur un point libre ; la flotte engage le premier pillard dont la route passe à portée. Pas encore : composant de détection,
+  alerte du pillard, interception des livraisons et des drapeaux.
 
 ### 11.3 Support ✅
 - Peut laisser une flotte **en couverture** chez un autre colon de sa planète.

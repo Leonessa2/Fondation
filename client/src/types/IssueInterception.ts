@@ -27,4 +27,8 @@ pillard_detruit: boolean,
 /**
  * La prime touchée par l'intercepteur (D673), en TX.
  */
-prime_tx: number, };
+prime_tx: number, 
+/**
+ * Vrai : le pillard est tombé dans une embuscade (D691).
+ */
+embuscade: boolean, };

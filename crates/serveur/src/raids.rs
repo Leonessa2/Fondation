@@ -301,16 +301,52 @@ pub async fn raider(
         instant,
     )
     .map_err(regle)?;
-    sqlx::query(
-        "insert into raids (attaquant, flotte, cible, depart, arrivee) values ($1, $2, $3, $4, $5)",
+    let id: i64 = sqlx::query_scalar(
+        "insert into raids (attaquant, flotte, cible, depart, arrivee) values ($1, $2, $3, $4, $5) \
+         returning id",
     )
     .bind(moi.0)
     .bind(i32::try_from(demande.flotte).unwrap_or(0))
     .bind(cible.0)
     .bind(instant)
     .bind(arrivee)
-    .execute(&mut *transaction)
+    .fetch_one(&mut *transaction)
     .await?;
+    // Les flottes en embuscade sur la planète visée guettent sa route (D691).
+    if let Some((raid, ville, _)) = raid_en_route(&base, demande.flotte, cible.0, instant) {
+        let depuis = ici.carte.villes.get(&ville).copied().unwrap_or(raid.point);
+        let guetteurs: Vec<(Uuid, i32, String)> = sqlx::query_as(
+            "select e.base, e.flotte, b.etat::text from embuscades e join bases b on b.id = e.base \
+             where b.planete = $1 and b.id <> $2 order by b.id, e.flotte for update of b",
+        )
+        .bind(&cible.3)
+        .bind(moi.0)
+        .fetch_all(&mut *transaction)
+        .await?;
+        let mut lus: HashMap<Uuid, EtatBase> = HashMap::new();
+        for (guetteur, fl, texte) in guetteurs {
+            let etat_g = match lus.entry(guetteur) {
+                std::collections::hash_map::Entry::Occupied(o) => o.into_mut(),
+                std::collections::hash_map::Entry::Vacant(v) => {
+                    let mut lu = lire_etat(&texte)?;
+                    moteur::temps::avancer_avec(ici, &mut lu, instant);
+                    v.insert(lu)
+                }
+            };
+            let proie = Proie {
+                raid: id,
+                pillard: &moi.2,
+                planete: &moi.3,
+                cible: &cible.2,
+                depuis,
+                route: &raid,
+            };
+            tendre(&mut transaction, guetteur, etat_g, fl, &proie, instant).await?;
+        }
+        for (guetteur, etat_g) in &lus {
+            enregistrer(&mut transaction, *guetteur, etat_g).await?;
+        }
+    }
     enregistrer(&mut transaction, moi.0, &base).await?;
     transaction.commit().await?;
     Ok(Json(ReponseBase {
@@ -1014,6 +1050,178 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
     Ok(Json(Menaces { menaces }))
 }
 
+/// Un raid en route, vu d'une embuscade (D691).
+struct Proie<'a> {
+    raid: i64,
+    pillard: &'a str,
+    planete: &'a str,
+    cible: &'a str,
+    depuis: moteur::donnees::Point,
+    route: &'a moteur::raids::RaidEnRoute,
+}
+
+/// La flotte `fl` de la base `guetteur` est-elle en embuscade sur la route de ce raid ? Si oui, elle
+/// l'attend au point de l'embuscade : une interception (D688) à l'heure où il passe. Une ligne dont la
+/// flotte n'est plus en embuscade s'efface. Rend vrai si l'embuscade est tendue.
+async fn tendre(
+    connexion: &mut sqlx::PgConnection,
+    guetteur: Uuid,
+    etat_g: &mut EtatBase,
+    fl: i32,
+    proie: &Proie<'_>,
+    instant: i64,
+) -> Resultat<bool> {
+    let n = usize::try_from(fl).unwrap_or(usize::MAX);
+    let Some(flotte) = etat_g.flottes.get(n) else {
+        return Ok(false);
+    };
+    if flotte.embuscade.is_none() {
+        sqlx::query("delete from embuscades where base = $1 and flotte = $2")
+            .bind(guetteur)
+            .bind(fl)
+            .execute(&mut *connexion)
+            .await?;
+        return Ok(false);
+    }
+    let d = etat_g.donnees();
+    if moteur::combat::combattants(d, flotte).is_empty() {
+        return Ok(false);
+    }
+    let Some((point, rencontre)) =
+        moteur::interceptions::guet(d, flotte, proie.depuis, proie.route, instant)
+    else {
+        return Ok(false);
+    };
+    etat_g.flottes[n].poursuite = Some(moteur::interceptions::Poursuite {
+        raid: proie.raid,
+        pillard: proie.pillard.to_string(),
+        planete: proie.planete.to_string(),
+        cible: proie.cible.to_string(),
+        point,
+        rencontre,
+        embuscade: true,
+    });
+    sqlx::query("update interceptions set resolu = true where intercepteur = $1 and flotte = $2 and not resolu")
+        .bind(guetteur)
+        .bind(fl)
+        .execute(&mut *connexion)
+        .await?;
+    sqlx::query(
+        "insert into interceptions (raid, intercepteur, flotte, rencontre) values ($1, $2, $3, $4)",
+    )
+    .bind(proie.raid)
+    .bind(guetteur)
+    .bind(fl)
+    .bind(rencontre)
+    .execute(&mut *connexion)
+    .await?;
+    Ok(true)
+}
+
+/// Envoyer une flotte armée en embuscade sur un point de sa planète (D691).
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeEmbuscade {
+    pub flotte: usize,
+    pub x: f64,
+    pub y: f64,
+}
+
+/// `POST /api/embusquer` — une flotte armée part attendre en posture d'attaque (D691, D52) : elle
+/// engagera le premier pillard dont la route passe à portée, raids déjà partis compris.
+pub async fn embusquer(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeEmbuscade>,
+) -> Resultat<Json<ReponseBase>> {
+    let cle = format!("embusquer:{}", connecte.compte_id);
+    if !etat.limites.autoriser(&cle, 30, Duration::from_secs(60)) {
+        return Err(ErreurApi::TropDeDemandes);
+    }
+    resoudre(&etat, connecte.compte_id).await;
+    let mut transaction = etat.base.begin().await?;
+    let moi: LigneBase = sqlx::query_as(
+        "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 for update",
+    )
+    .bind(connecte.compte_id)
+    .fetch_optional(&mut *transaction)
+    .await?
+    .ok_or(ErreurApi::Introuvable)?;
+    let horloge = Horloge {
+        decalage_s: moi.5,
+        vitesse: moi.6,
+        vitesse_depuis: moi.7,
+    };
+    let instant = horloge.heure(maintenant_ms());
+    let mut base = lire_etat(&moi.4)?;
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
+    let d = base.donnees();
+    moteur::interceptions::embusquer(
+        d,
+        &mut base,
+        demande.flotte,
+        [demande.x, demande.y],
+        instant,
+    )
+    .map_err(regle)?;
+    let fl = i32::try_from(demande.flotte).unwrap_or(0);
+    sqlx::query("insert into embuscades (base, flotte) values ($1, $2) on conflict do nothing")
+        .bind(moi.0)
+        .bind(fl)
+        .execute(&mut *transaction)
+        .await?;
+    // Un pillard déjà en route vers la planète passe peut-être par là.
+    type Ligne = (i64, String, String, String, i32, Uuid, String, i64);
+    let raids: Vec<Ligne> = sqlx::query_as(
+        "select r.id, a.nom, a.planete, a.etat::text, r.flotte, r.cible, c.nom, r.depart \
+         from raids r join bases a on a.id = r.attaquant join bases c on c.id = r.cible \
+         where not r.resolu and r.arrivee > $2 and c.planete = $1 and a.id <> $3 order by r.arrivee",
+    )
+    .bind(&moi.3)
+    .bind(instant)
+    .bind(moi.0)
+    .fetch_all(&mut *transaction)
+    .await?;
+    for (id, pillard, planete, texte, flotte, cible, nom_cible, depart) in raids {
+        let Ok(base_p) = lire_etat(&texte) else {
+            continue;
+        };
+        let n = usize::try_from(flotte).unwrap_or(usize::MAX);
+        let Some((raid, ville, _)) = raid_en_route(&base_p, n, cible, depart) else {
+            continue;
+        };
+        let depuis = base
+            .donnees()
+            .carte
+            .villes
+            .get(&ville)
+            .copied()
+            .unwrap_or(raid.point);
+        let proie = Proie {
+            raid: id,
+            pillard: &pillard,
+            planete: &planete,
+            cible: &nom_cible,
+            depuis,
+            route: &raid,
+        };
+        if tendre(&mut transaction, moi.0, &mut base, fl, &proie, instant).await? {
+            break;
+        }
+    }
+    enregistrer(&mut transaction, moi.0, &base).await?;
+    transaction.commit().await?;
+    Ok(Json(ReponseBase {
+        nom: moi.2.clone(),
+        planete: moi.3.clone(),
+        etat: base,
+        maintenant: instant,
+        vitesse: horloge.vitesse(),
+        temps_reglable: temps_reglable(&etat, &connecte),
+    }))
+}
+
 /// `POST /api/intercepter` — une flotte armée part couper la route d'un pillard (D688) : elle va
 /// au premier point de sa route qu'elle atteint avant lui.
 pub async fn intercepter(
@@ -1087,6 +1295,7 @@ pub async fn intercepter(
         cible: cible_ligne.0.clone(),
         point,
         rencontre,
+        embuscade: false,
     };
     moteur::interceptions::partir(&mut base, demande.flotte, trajet, poursuite, instant);
     // Cette flotte abandonne la poursuite qu'elle menait peut-être déjà.

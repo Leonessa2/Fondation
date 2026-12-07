@@ -995,6 +995,8 @@ pub struct ReglesRaid {
     pub prime_raid_pct: f64,
     /// La part de la prime touchée en interceptant le pillard (D688), en %.
     pub prime_interception_pct: f64,
+    /// Une flotte en embuscade engage le pillard qui passe à moins de cette distance (D691).
+    pub rayon_embuscade_u: f64,
 }
 
 /// Un genre de l'Essaim : combien par ruche (plus par niveau), sa puissance, son blindage.

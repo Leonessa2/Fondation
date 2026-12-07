@@ -196,6 +196,9 @@ prime_raid_pct = 50.0
 # Intercepter le pillard en route (D688) rapporte toute la prime qui reste (D673 : raider sa base,
 # « prime moins importante »).
 prime_interception_pct = 100.0
+# Une flotte en embuscade (D691, D52) engage le pillard dont la route passe à moins de cette distance
+# (90 u ≈ 1 km). PROVISOIRE.
+rayon_embuscade_u = 90.0
 
 [[combat.essaim]]
 genre = "gru"

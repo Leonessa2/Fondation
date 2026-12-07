@@ -180,8 +180,10 @@
             ? remplir(t.titre_raid, { cible: combat.raid.cible })
             : combat.interception
               ? campDuJoueur(combat) === 'assaillant'
-                ? remplir(t.titre_interception, { pillard: combat.interception.pillard })
-                : remplir(t.titre_interceptee, { intercepteur: combat.interception.intercepteur })
+                ? remplir(combat.interception.embuscade ? t.titre_embuscade : t.titre_interception, { pillard: combat.interception.pillard })
+                : remplir(combat.interception.embuscade ? t.titre_embuscade_subie : t.titre_interceptee, {
+                    intercepteur: combat.interception.intercepteur,
+                  })
               : combat.defense
               ? t.titre_vague
               : remplir(t.titre_ruche, { n: niveauCombat(combat) })}

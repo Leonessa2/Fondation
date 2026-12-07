@@ -53,4 +53,8 @@ prime_raid_pct: number,
 /**
  * La part de la prime touchée en interceptant le pillard (D688), en %.
  */
-prime_interception_pct: number, };
+prime_interception_pct: number, 
+/**
+ * Une flotte en embuscade engage le pillard qui passe à moins de cette distance (D691).
+ */
+rayon_embuscade_u: number, };

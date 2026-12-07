@@ -176,6 +176,11 @@
   async function couvrir(numero: number, v: Voisin): Promise<void> {
     await demander(() => api.couvrir({ flotte: numero, base: v.nom }), remplir(tc.parti, { nom: nomFlotte(vue, numero), base: v.nom }));
   }
+  // L'embuscade (D691, D52) : sur un point choisi, la flotte attend le premier pillard qui passe.
+  const te = textes.jeu.embuscade;
+  async function embusquer(numero: number, [x, y]: Point): Promise<void> {
+    await demander(() => api.embusquer({ flotte: numero, x, y }), remplir(te.parti, { nom: nomFlotte(vue, numero) }));
+  }
   const etape = $derived(vue.etat.tutoriel);
   const guide = $derived(etape < TUTO.LIBRE);
 
@@ -1568,6 +1573,18 @@
       {#if fiche.couche === 'metropole' && libreCarte && (!ui.etroit || apercu === null)}
         <MarcheVille {vue} ville={fiche.id} />
       {/if}
+      {#if fiche.id === 'libre' && menee && libreCarte && !guide && !visite && combattants(menee.flotte) > 0}
+        <!-- L'embuscade (D691, D52) : aucune cible fixe, la flotte attend en posture d'attaque. -->
+        {@const f = menee}
+        {#if f.flotte.embuscade && estA(f.flotte, fiche.point) && !f.flotte.trajet}
+          <span class="flotte alerte">{te.en_poste}</span>
+        {:else}
+          <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void embusquer(f.numero, fiche!.point)}>
+            {remplir(te.embusquer, { nom: nomFlotte(vue, f.numero) })}
+          </button>
+        {/if}
+        <p class="aide">{te.aide}</p>
+      {/if}
       {#if fiche.voisin && libreCarte && !guide}
         <!-- Couvrir un voisin (D689, D60) : la flotte armée part défendre sa base. -->
         {@const v = fiche.voisin}
@@ -1699,7 +1716,11 @@
         <span class="quoi">
           {#if deplacement}{t.deplacement_aide}
           {:else if menee.flotte.poursuite && menee.flotte.poursuite.rencontre > instant}
-            {remplir(textes.jeu.interception.statut_court, { temps: rebours(menee.flotte.poursuite.rencontre - instant) })}
+            {remplir(menee.flotte.poursuite.embuscade ? te.proie_court : textes.jeu.interception.statut_court, {
+              temps: rebours(menee.flotte.poursuite.rencontre - instant),
+            })}
+          {:else if menee.flotte.embuscade}
+            {menee.flotte.trajet ? te.en_route : te.en_poste}
           {:else if menee.flotte.couverture}
             {remplir(menee.flotte.trajet ? tc.en_route : tc.en_poste, { base: menee.flotte.couverture.nom })}
           {:else}{but ? remplir(tf.en_route, { lieu: nomLieu(vue, but) }) : remplir(tf.a_larret, { lieu: nomLieu(vue, menee.flotte.position) })}{/if}

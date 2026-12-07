@@ -2118,3 +2118,174 @@ async fn une_flotte_en_couverture_defend_la_voisine(base: PgPool) {
         .unwrap();
     assert_eq!(restants, 0);
 }
+
+/// D691 : Tom met sa flotte en embuscade devant sa base ; Ilsa part le raider, sa route passe à
+/// portée : l'embuscade l'engage avant qu'elle n'arrive.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_FINI};
+    use moteur::flottes::{Flotte, Saut, Vaisseau};
+    use moteur::types::IdBatiment;
+
+    let banc = banc(base.clone());
+    let tom = banc.joueur_confirme("tom@exemple.fr", "Tom", MDP).await;
+    let reponse = banc
+        .poster(
+            "/api/inscription",
+            json!({ "email": "ilsa@exemple.fr", "pseudo": "Ilsa", "mot_de_passe": MDP, "planete": "aliare" }),
+        )
+        .await;
+    assert_eq!(reponse.statut, StatusCode::OK);
+    let jeton = banc.jeton_du_dernier_mail();
+    let ilsa = banc
+        .poster("/api/confirmation", json!({ "jeton": jeton }))
+        .await
+        .cookie
+        .unwrap();
+    let lire = |cookie: String| {
+        let banc = &banc;
+        async move {
+            banc.appel(Method::GET, "/api/base", None, Some(&cookie))
+                .await
+        }
+    };
+    lire(ilsa.clone()).await;
+    lire(tom.clone()).await;
+
+    fn buggy(tourelles: f64) -> Vaisseau {
+        let d = moteur::donnees::donnees();
+        let mut v = Vaisseau::d_usine(d, "buggy");
+        for (e, objet, n) in [
+            ("veh_poste", "ia_bord", 1.0),
+            ("veh_generateur", "cellule_energie", 3.0),
+            ("veh_turbine", "moteur_z8", 1.0),
+            ("veh_combat", "tourelle_0", tourelles),
+        ] {
+            if !v.equipements.iter().any(|x| x == e) {
+                v.equipements.push(e.into());
+            }
+            v.contenus.insert(e.into(), [(objet.to_string(), n)].into());
+        }
+        v
+    }
+    fn major(e: &mut EtatBase) {
+        e.tutoriel = TUTO_FINI;
+        for id in [IdBatiment::Fusionneur, IdBatiment::Faconneuse] {
+            e.batiments.get_mut(&id).unwrap().niveau = 10;
+        }
+    }
+    let regler = |nom: &'static str, f: Box<dyn Fn(&mut EtatBase)>| {
+        let base = base.clone();
+        async move {
+            let (id, texte): (uuid::Uuid, String) =
+                sqlx::query_as("select id, etat::text from bases where nom = $1")
+                    .bind(nom)
+                    .fetch_one(&base)
+                    .await
+                    .unwrap();
+            let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+            f(&mut etat);
+            sqlx::query("update bases set etat = $2::jsonb where id = $1")
+                .bind(id)
+                .bind(serde_json::to_string(&etat).unwrap())
+                .execute(&base)
+                .await
+                .unwrap();
+        }
+    };
+    regler(
+        "Avant-poste de Tom",
+        Box::new(|e: &mut EtatBase| {
+            major(e);
+            let chez_lui = e.position(moteur::donnees::donnees());
+            let mut f = Flotte::vide(chez_lui);
+            for _ in 0..3 {
+                f.vaisseaux.push(buggy(3.0));
+            }
+            e.flottes = vec![f];
+        }),
+    )
+    .await;
+    regler(
+        "Avant-poste d’Ilsa",
+        Box::new(|e: &mut EtatBase| {
+            major(e);
+            let mut f = Flotte::vide([0.0, 0.0]);
+            f.vaisseaux.push(buggy(1.0));
+            f.saut = Some(Saut {
+                ville: "port_selene".into(),
+                depart: 0,
+                arrivee: 1,
+                retour: false,
+                alerte: false,
+                risque_pct: 0.0,
+                resolu: true,
+                raid: None,
+            });
+            e.flottes = vec![f];
+        }),
+    )
+    .await;
+
+    // Tom se met en embuscade là où il est : devant sa base, sur la route de tout pillard qui vient.
+    let chez_tom = lire(tom.clone()).await.corps["etat"]["flottes"][0]["position"].clone();
+    let embusque = banc
+        .appel(
+            Method::POST,
+            "/api/embusquer",
+            Some(json!({ "flotte": 0, "x": chez_tom[0], "y": chez_tom[1] })),
+            Some(&tom),
+        )
+        .await;
+    assert_eq!(embusque.statut, StatusCode::OK, "{:?}", embusque.corps);
+    assert!(embusque.corps["etat"]["flottes"][0]["embuscade"].is_object());
+    // Ilsa ne peut pas s'embusquer avec une flotte en escale.
+    let refus = banc
+        .appel(
+            Method::POST,
+            "/api/embusquer",
+            Some(json!({ "flotte": 0, "x": 100.0, "y": 100.0 })),
+            Some(&ilsa),
+        )
+        .await;
+    assert_eq!(
+        refus.statut,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{:?}",
+        refus.corps
+    );
+
+    let parti = banc
+        .appel(
+            Method::POST,
+            "/api/raid",
+            Some(json!({ "flotte": 0, "base": "Avant-poste de Tom" })),
+            Some(&ilsa),
+        )
+        .await;
+    assert_eq!(parti.statut, StatusCode::OK, "{:?}", parti.corps);
+    let tendues: i64 = sqlx::query_scalar("select count(*) from interceptions where not resolu")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(tendues, 1, "l'embuscade attend Ilsa");
+    sqlx::query("update interceptions set rencontre = (select depart from raids limit 1)")
+        .execute(&base)
+        .await
+        .unwrap();
+    let apres = lire(tom.clone()).await;
+    let combat = apres.corps["etat"]["combats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .rev()
+        .find(|c| c.get("interception").is_some())
+        .cloned()
+        .expect("l'embuscade est au rapport de Tom");
+    assert_eq!(combat["interception"]["embuscade"], true);
+    assert_eq!(combat["interception"]["pillard"], "Avant-poste d’Ilsa");
+    // La flotte reste en embuscade pour le pillard suivant.
+    let f0 = &apres.corps["etat"]["flottes"][0];
+    assert!(f0["embuscade"].is_object());
+    assert!(f0.get("poursuite").is_none());
+}

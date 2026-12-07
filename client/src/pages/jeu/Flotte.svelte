@@ -315,8 +315,12 @@
           {/if}
         {:else if flotte.poursuite && flotte.poursuite.rencontre > vue.maintenant}
           <!-- Partie couper la route d'un pillard (D688). -->
-          {remplir(textes.jeu.interception.statut, { pillard: flotte.poursuite.pillard })}
+          {remplir(flotte.poursuite.embuscade ? textes.jeu.embuscade.proie : textes.jeu.interception.statut, { pillard: flotte.poursuite.pillard })}
           <b>{rebours(flotte.poursuite.rencontre - vue.maintenant)}</b>
+        {:else if flotte.embuscade}
+          <!-- En embuscade (D691) : elle attend le premier pillard qui passe. -->
+          {flotte.trajet ? textes.jeu.embuscade.en_route : textes.jeu.embuscade.en_poste}
+          {#if flotte.trajet}<b>{rebours(reste)}</b>{/if}
         {:else if flotte.couverture}
           <!-- Partie couvrir un voisin (D689). -->
           {remplir(flotte.trajet ? textes.jeu.couverture.en_route : textes.jeu.couverture.en_poste, { base: flotte.couverture.nom })}

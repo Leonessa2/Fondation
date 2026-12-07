@@ -19,4 +19,8 @@ cible: string,
 /**
  * Où et quand la flotte le rencontre.
  */
-point: [number, number], rencontre: number, };
+point: [number, number], rencontre: number, 
+/**
+ * Vrai : c'est une embuscade (D691) qui l'attend, pas une poursuite.
+ */
+embuscade: boolean, };

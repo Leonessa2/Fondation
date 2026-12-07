@@ -407,6 +407,10 @@ pub struct Flotte {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub couverture: Option<crate::couvertures::Couverture>,
+    /// En embuscade (D691, D52) : elle attend en posture d'attaque et engage le premier pillard qui passe.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub embuscade: Option<crate::interceptions::Embuscade>,
 }
 
 /// Une flotte repérée par les Superviseurs de sa planète avec une cargaison d'ailleurs (BIBLE §11.4,
@@ -499,6 +503,7 @@ impl Flotte {
             carburant: false,
             poursuite: None,
             couverture: None,
+            embuscade: None,
         }
     }
 
@@ -514,6 +519,7 @@ impl Flotte {
         self.trajet = None;
         self.poursuite = None;
         self.couverture = None;
+        self.embuscade = None;
         self.position = base;
     }
 
@@ -716,6 +722,7 @@ impl Flotte {
         // Un nouvel ordre abandonne la poursuite d'un pillard (D688) ou la couverture d'un allié (D689).
         self.poursuite = None;
         self.couverture = None;
+        self.embuscade = None;
         self.position = self.position_a(maintenant);
         if let Some(t) = self.trajet.take() {
             let fait = t.parcouru(maintenant as f64);
