@@ -1,9 +1,9 @@
 <script lang="ts">
   // Les classements de la Capitale (D801), au dessin de la maquette « Capitale · Classements » : les
   // sept classements en boutons, la portée (une planète ou tout le système) à droite, puis le tableau
-  // (rang, colon, ligue, planète, valeur avec sa barre). Seulement ce que le jeu compte : les pièces
-  // fabriquées et les heures de couverture ne le sont pas encore (Q-K80) ; la colonne « 7 J » de la
-  // maquette attend un historique des rangs.
+  // (rang, colon, ligue, planète, valeur avec sa barre). Seulement ce que le jeu compte ; les pièces
+  // fabriquées et les heures de couverture le sont depuis D802. La colonne « 7 J » de la maquette
+  // attend un historique des rangs.
   import { api } from '../../lib/api';
   import { avatarDe } from '../../lib/avatar';
   import { jeu } from '../../lib/base.svelte';
@@ -36,6 +36,7 @@
   });
 
   const max = $derived(page ? Math.max(1e-9, ...page.lignes.map((l) => l.valeur)) : 1);
+  const notes: Record<string, string> = { traders: t.note_traders, workers: t.note_workers, supports: t.note_supports };
   const valeur = (v: number) => (sorte === 'traders' ? `${nombre(Math.round(v))} TX` : nombre(Math.round(v)));
 </script>
 
@@ -64,8 +65,6 @@
       <p class="vide">{t.erreur}</p>
     {:else if !page}
       <p class="vide">{t.charge}</p>
-    {:else if !page.compte}
-      <p class="vide">{t.pas_compte}</p>
     {:else}
       {#each page.lignes as l, i (i)}
         <div class="ligne" class:moi={l.moi}>
@@ -86,7 +85,7 @@
       {/each}
     {/if}
   </section>
-  <p class="note">{sorte === 'traders' ? t.note_traders : t.note}</p>
+  <p class="note">{notes[sorte] ?? t.note}</p>
 </div>
 
 <style>

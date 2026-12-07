@@ -277,6 +277,20 @@ fn maintenance_au_travail(etat: &EtatBase) -> bool {
         && (etat.degats_pct > 0.0 || etat.a_purger().is_some())
 }
 
+/// Ce qui compte comme fabriqué pour le classement des Workers (D802) : les pièces et les équipements
+/// qui sortent de la Façonneuse et du Chantier.
+fn fabrique(d: &Donnees, cle: &str) -> bool {
+    let Some((batiment, objet)) = cle.split_once(':') else {
+        return false;
+    };
+    let atelier = [IdBatiment::Faconneuse, IdBatiment::Chantier]
+        .iter()
+        .any(|b| b.cle() == batiment);
+    atelier
+        && d.objet(objet)
+            .is_some_and(|f| matches!(f.categorie.as_str(), "piece" | "equipement"))
+}
+
 fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
     if maintenance_au_travail(etat) {
         let gain = etat.commandement.maintenance.len() as f64
@@ -289,7 +303,18 @@ fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
     }
     for (objet, &debit) in &bilan.debits {
         etat.ajouter(objet, debit * pas);
+        // D802 : les pièces et équipements sortis des machines, pour le classement des Workers.
+        if debit > 0.0 && fabrique(d, objet) {
+            etat.pieces_fabriquees += debit * pas;
+        }
     }
+    // D802 : les heures de couverture des flottes en poste chez un voisin (classement des Supports).
+    let en_poste = etat
+        .flottes
+        .iter()
+        .filter(|f| f.couverture.as_ref().is_some_and(|c| f.est_a(d, c.point)))
+        .count();
+    etat.couverture_h += en_poste as f64 * pas;
     for (combustible, &kg_h) in &bilan.centrale.combustibles_kg_h {
         let reste = etat.centrale.stock_de(*combustible) - kg_h * pas;
         if reste <= 1e-6 {

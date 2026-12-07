@@ -3,10 +3,6 @@ import type { LigneCapitale } from "./LigneCapitale";
 
 export type ClassementsCapitale = { sorte: string, portee: string, 
 /**
- * Faux si le jeu ne compte pas encore ce classement.
- */
-compte: boolean, 
-/**
  * Les 50 premiers, et le joueur s'il est plus loin.
  */
 lignes: Array<LigneCapitale>, };

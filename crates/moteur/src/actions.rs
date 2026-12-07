@@ -5482,6 +5482,8 @@ mod tests {
         temps::avancer(&mut etat, T0 + 10 * 3600);
         assert!((etat.stock(&chantier("pompe_1")) - 2.0).abs() < 1e-6);
         assert!((etat.stock(&chantier("plaque")) - 32.0).abs() < 1e-6);
+        // D802 : les deux pompes comptent pour le classement des Workers, pas les plaques consommées.
+        assert!((etat.pieces_fabriquees - 2.0).abs() < 1e-6);
     }
 
     #[test]

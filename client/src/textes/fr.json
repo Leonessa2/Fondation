@@ -3814,9 +3814,10 @@
       "vous": "(vous)",
       "sans_ligue": "Sans ligue",
       "personne": "Personne à classer ici pour l’instant.",
-      "pas_compte": "Ce classement n’est pas encore compté.",
       "note": "Classements en direct, sur tous les colons de la portée choisie.",
-      "note_traders": "Volume des ventes aux compagnies, compté depuis le 7 décembre 2026."
+      "note_traders": "Volume des ventes aux compagnies, compté depuis le 7 décembre 2026.",
+      "note_workers": "Pièces et équipements sortis de la Façonneuse et du Chantier, comptés depuis le 7 décembre 2026.",
+      "note_supports": "Heures passées par tes flottes en couverture chez un voisin, comptées depuis le 7 décembre 2026."
     },
     "effort": {
       "charge": "On compte les drapeaux…",

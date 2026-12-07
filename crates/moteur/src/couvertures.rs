@@ -187,8 +187,12 @@ mod tests {
         crate::temps::avancer_avec(d, &mut e, arrivee + 1);
         assert!(en_poste(d, &e.flottes[0], "voisine"));
         assert!(!en_poste(d, &e.flottes[0], "ailleurs"));
+        // D802 : les heures en poste comptent pour le classement des Supports.
+        let avant = e.couverture_h;
+        crate::temps::avancer_avec(d, &mut e, arrivee + 1 + 7200);
+        assert!((e.couverture_h - avant - 2.0).abs() < 1e-6);
         // Un autre ordre met fin à la couverture.
-        e.flottes[0].arreter(arrivee + 2);
+        e.flottes[0].arreter(arrivee + 7202);
         assert!(e.flottes[0].couverture.is_none());
     }
 

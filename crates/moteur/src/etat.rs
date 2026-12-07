@@ -162,6 +162,14 @@ pub struct EtatBase {
     /// le 07/12/2026.
     #[serde(default)]
     pub ventes_tx: f64,
+    /// Les pièces et équipements sortis de ses machines (D802) : le classement des Workers. Compté
+    /// depuis le 07/12/2026.
+    #[serde(default)]
+    pub pieces_fabriquees: f64,
+    /// Les heures passées par ses flottes en couverture, en poste chez un voisin (D802) : le classement
+    /// des Supports. Compté depuis le 07/12/2026.
+    #[serde(default)]
+    pub couverture_h: f64,
     /// La victoire de la planète à l'Effort de Guerre (D800) : le serveur l'écrit avant chaque action ;
     /// ses bonus durent jusqu'à sa fin.
     #[serde(default)]
@@ -674,6 +682,8 @@ impl EtatBase {
             lois: BTreeMap::new(),
             victoire: None,
             ventes_tx: 0.0,
+            pieces_fabriquees: 0.0,
+            couverture_h: 0.0,
             taxes_tresor: BTreeMap::new(),
             aides: Default::default(),
             aides_recues: Default::default(),

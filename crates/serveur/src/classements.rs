@@ -1,8 +1,8 @@
 //! Les classements de la Capitale (D801, maquette « Capitale · Classements ») : sept classements, par
 //! planète ou pour tout le système. Seulement ce que le jeu compte vraiment : les points des colons, les
-//! raids réussis, le volume des ventes (compté depuis le 07/12/2026), le civisme des chantiers
-//! planétaires et les Flag Points de l'Effort de Guerre. Les pièces fabriquées et les heures de
-//! couverture ne sont pas encore comptées : leurs classements restent vides (Q-K80).
+//! raids réussis, le volume des ventes, les pièces fabriquées et les heures de couverture (comptés
+//! depuis le 07/12/2026, D802), le civisme des chantiers planétaires et les Flag Points de l'Effort de
+//! Guerre.
 
 use std::collections::HashMap;
 
@@ -43,8 +43,6 @@ pub struct LigneCapitale {
 pub struct ClassementsCapitale {
     pub sorte: String,
     pub portee: String,
-    /// Faux si le jeu ne compte pas encore ce classement.
-    pub compte: bool,
     /// Les 50 premiers, et le joueur s'il est plus loin.
     pub lignes: Vec<LigneCapitale>,
 }
@@ -61,8 +59,19 @@ const SORTES: [(&str, Option<&str>); 7] = [
     ("drapeaux", None),
 ];
 
-/// Une base pour les classements : id, compte, pseudo, planète, ligue, points, volume des ventes.
-type LigneBase = (Uuid, Uuid, String, String, Option<String>, i64, Option<f64>);
+/// Une base pour les classements : id, compte, pseudo, planète, ligue, points, volume des ventes,
+/// pièces fabriquées, heures de couverture.
+type LigneBase = (
+    Uuid,
+    Uuid,
+    String,
+    String,
+    Option<String>,
+    i64,
+    Option<f64>,
+    Option<f64>,
+    Option<f64>,
+);
 
 /// `GET /api/classements?sorte=…&portee=…` — un classement de la Capitale (D801).
 pub async fn classements(
@@ -77,11 +86,11 @@ pub async fn classements(
     if portee != "systeme" && !moteur::donnees::PLANETES_OUVERTES.contains(&portee) {
         return Err(ErreurApi::Invalide("portee"));
     }
-    let compte = !matches!(sorte, "workers" | "supports");
     let mut connexion = etat.base.acquire().await?;
     let bases: Vec<LigneBase> = sqlx::query_as(
         "select b.id, b.compte_id, c.pseudo, b.planete, b.etat->>'ligue', b.points, \
-           (b.etat->>'ventes_tx')::float8 \
+           (b.etat->>'ventes_tx')::float8, (b.etat->>'pieces_fabriquees')::float8, \
+           (b.etat->>'couverture_h')::float8 \
          from bases b join comptes c on c.id = b.compte_id",
     )
     .fetch_all(&mut *connexion)
@@ -117,31 +126,31 @@ pub async fn classements(
         _ => HashMap::new(),
     };
     let mut lignes: Vec<(f64, LigneCapitale)> = Vec::new();
-    if compte {
-        for (id, compte_id, pseudo, planete, sa_ligue, points, ventes) in bases {
-            if portee != "systeme" && planete != portee {
-                continue;
-            }
-            if ligue.is_some() && sa_ligue.as_deref() != ligue {
-                continue;
-            }
-            let valeur = match sorte {
-                "colons" => points as f64,
-                "traders" => ventes.unwrap_or(0.0),
-                _ => par_base.get(&id).copied().unwrap_or(0.0),
-            };
-            lignes.push((
-                valeur,
-                LigneCapitale {
-                    rang: 0,
-                    pseudo,
-                    ligue: sa_ligue,
-                    planete,
-                    valeur,
-                    moi: compte_id == connecte.compte_id,
-                },
-            ));
+    for (id, compte_id, pseudo, planete, sa_ligue, points, ventes, pieces, couverture) in bases {
+        if portee != "systeme" && planete != portee {
+            continue;
         }
+        if ligue.is_some() && sa_ligue.as_deref() != ligue {
+            continue;
+        }
+        let valeur = match sorte {
+            "colons" => points as f64,
+            "traders" => ventes.unwrap_or(0.0),
+            "workers" => pieces.unwrap_or(0.0),
+            "supports" => couverture.unwrap_or(0.0),
+            _ => par_base.get(&id).copied().unwrap_or(0.0),
+        };
+        lignes.push((
+            valeur,
+            LigneCapitale {
+                rang: 0,
+                pseudo,
+                ligue: sa_ligue,
+                planete,
+                valeur,
+                moi: compte_id == connecte.compte_id,
+            },
+        ));
     }
     lignes.sort_by(|a, b| {
         b.0.total_cmp(&a.0)
@@ -160,7 +169,6 @@ pub async fn classements(
     Ok(Json(ClassementsCapitale {
         sorte: sorte.to_string(),
         portee: portee.to_string(),
-        compte,
         lignes: lignes
             .into_iter()
             .map(|(_, l)| l)

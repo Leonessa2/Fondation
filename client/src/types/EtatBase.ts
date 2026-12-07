@@ -101,6 +101,16 @@ lois: { [key in string]: Lois },
  */
 ventes_tx: number, 
 /**
+ * Les pièces et équipements sortis de ses machines (D802) : le classement des Workers. Compté
+ * depuis le 07/12/2026.
+ */
+pieces_fabriquees: number, 
+/**
+ * Les heures passées par ses flottes en couverture, en poste chez un voisin (D802) : le classement
+ * des Supports. Compté depuis le 07/12/2026.
+ */
+couverture_h: number, 
+/**
  * La victoire de la planète à l'Effort de Guerre (D800) : le serveur l'écrit avant chaque action ;
  * ses bonus durent jusqu'à sa fin.
  */

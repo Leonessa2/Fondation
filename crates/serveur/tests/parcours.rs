@@ -1427,7 +1427,6 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
         )
         .await;
     assert_eq!(colons.statut, StatusCode::OK, "{:?}", colons.corps);
-    assert_eq!(colons.corps["compte"], true);
     assert_eq!(colons.corps["lignes"][0]["rang"], 1);
     assert_eq!(colons.corps["lignes"][0]["moi"], true);
     let workers = banc
@@ -1438,7 +1437,7 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
             Some(&helia),
         )
         .await;
-    assert_eq!(workers.corps["compte"], false);
+    assert_eq!(workers.statut, StatusCode::OK, "{:?}", workers.corps);
     let mauvaise = banc
         .appel(
             Method::GET,
