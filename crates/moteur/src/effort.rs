@@ -7,9 +7,12 @@
 //! jusqu'au bout rapporte un Flag Point. Le serveur tient les drapeaux (ils lient plusieurs bases) ; le
 //! moteur dit les règles.
 
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
 use crate::donnees::Donnees;
 use crate::etat::EtatBase;
-use crate::saisons::{fin_saison, numero_semaine};
+use crate::saisons::{fin_saison, numero_semaine, SEMAINE_S};
 
 const JOUR_S: i64 = 86_400;
 
@@ -21,6 +24,73 @@ pub fn semaine(t: i64) -> i64 {
 /// La clôture de la semaine de `t` : le lundi soir, à minuit.
 pub fn cloture(t: i64) -> i64 {
     fin_saison(t - JOUR_S) + JOUR_S
+}
+
+/// Les bonus de la planète gagnante (D800, `donnees/capitale.toml`).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesEffort {
+    /// Leur durée, depuis la clôture.
+    #[ts(type = "number")]
+    pub bonus_s: i64,
+    /// Extraction en plus à la Foreuse, en %.
+    pub extraction_pct: f64,
+    /// Rachat du minerai exotique en plus, en %.
+    pub exotique_pct: f64,
+}
+
+/// La victoire de la planète du colon à l'Effort de Guerre (D800) : la semaine gagnée, et quand ses
+/// bonus commencent et finissent. Le serveur l'écrit dans la base avant chaque action.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Victoire {
+    #[ts(type = "number")]
+    pub semaine: i64,
+    #[ts(type = "number")]
+    pub debut: i64,
+    #[ts(type = "number")]
+    pub fin: i64,
+}
+
+/// La victoire de la semaine close juste avant `t`, tant que ses bonus durent.
+pub fn victoire_a(d: &Donnees, t: i64) -> Option<Victoire> {
+    let debut = cloture(t) - SEMAINE_S;
+    let fin = debut + d.capitale.effort.bonus_s;
+    (t < fin).then_some(Victoire {
+        semaine: semaine(t) - 1,
+        debut,
+        fin,
+    })
+}
+
+/// Vrai si les bonus de la victoire s'appliquent à l'instant `t`.
+pub fn bonus_actif(etat: &EtatBase, t: i64) -> bool {
+    etat.victoire.is_some_and(|v| v.debut <= t && t < v.fin)
+}
+
+/// Le facteur d'extraction de la Foreuse, au début du pas de calcul (D800).
+pub fn facteur_extraction(d: &Donnees, etat: &EtatBase) -> f64 {
+    if bonus_actif(etat, etat.calcule_le) {
+        1.0 + d.capitale.effort.extraction_pct / 100.0
+    } else {
+        1.0
+    }
+}
+
+/// Le facteur de rachat d'un objet (D800) : le minerai exotique se vend plus cher pendant la victoire.
+pub fn facteur_rachat(d: &Donnees, etat: &EtatBase, objet: &str, t: i64) -> f64 {
+    let exotique = d.metropole.planetes.iter().any(|p| p.exotique == objet);
+    if exotique && bonus_actif(etat, t) {
+        1.0 + d.capitale.effort.exotique_pct / 100.0
+    } else {
+        1.0
+    }
+}
+
+/// Les instants où la victoire commence et finit, pour que le calcul s'y arrête.
+pub fn bornes(etat: &EtatBase) -> Vec<i64> {
+    etat.victoire.map_or(Vec::new(), |v| vec![v.debut, v.fin])
 }
 
 /// Un drapeau, pour la règle de prise : le colon à qui il appartient et sa planète d'origine.
@@ -127,6 +197,25 @@ mod tests {
         // La colonie n'a plus son drapeau, et celui d'un tiers ne se prend pas.
         let chez = [dr("Vasco", "celean")];
         assert_eq!(a_prendre(&chez, "Korvin", "Hélia", &[]), None);
+    }
+
+    /// D800 : la planète gagnante extrait plus et vend son exotique plus cher, jusqu'au jeudi soir.
+    #[test]
+    fn la_victoire_donne_ses_bonus_jusqu_au_jeudi() {
+        let d = crate::donnees::donnees();
+        let mardi = 1_795_392_000 + 8 * JOUR_S;
+        let v = victoire_a(d, mardi + 3600).unwrap();
+        assert_eq!(v.debut, mardi);
+        assert_eq!(v.fin, mardi + 3 * JOUR_S);
+        assert_eq!(v.semaine, semaine(mardi) - 1);
+        assert_eq!(victoire_a(d, mardi + 3 * JOUR_S), None);
+        let mut etat = EtatBase::neuve(mardi + 3600);
+        assert_eq!(facteur_extraction(d, &etat), 1.0);
+        etat.victoire = Some(v);
+        assert!((facteur_extraction(d, &etat) - 1.1).abs() < 1e-9);
+        assert!((facteur_rachat(d, &etat, "teidite", mardi + 3600) - 1.08).abs() < 1e-9);
+        assert_eq!(facteur_rachat(d, &etat, "ferrite", mardi + 3600), 1.0);
+        assert_eq!(facteur_rachat(d, &etat, "teidite", v.fin), 1.0);
     }
 
     #[test]

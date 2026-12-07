@@ -658,8 +658,9 @@ Course aux **drapeaux** hebdomadaire entre les planètes du système.
   du minerai exotique pendant quelques jours ; **Flag Points** pour les drapeaux gardés jusqu'au bout
   (s'ils venaient d'autres colonies).
 - **Dans le jeu (D699)** : page Effort de Guerre à la Capitale ; drapeau aux colons Major, pris par un raid réussi, compté une fois
-  rentré à la base, rendu si la flotte qui le porte tombe à 0 % ; gagnante et Flag Points à la clôture. Pas encore : bonus,
-  interception au retour, prime Raider (Q-K79).
+  rentré à la base, rendu si la flotte qui le porte tombe à 0 % ; gagnante et Flag Points à la clôture ; bonus de la gagnante
+  jusqu'au jeudi soir : extraction +10 %, exotique racheté +8 %, annoncés par un décret d'Angie (D800). Pas encore : interception
+  au retour, prime Raider (Q-K79).
 
 ---
 

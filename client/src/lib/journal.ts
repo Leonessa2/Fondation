@@ -262,6 +262,9 @@ export function lire(vue: VueBase, m: Message): Ligne {
         chemin: '/capitale/effort',
         libelle: tj.effort,
       });
+    case 'victoire':
+      // D800 : la planète a gagné la semaine ; ses bonus commencent.
+      return ligne(tj.effort, 'ok', remplir(tj.victoire, { n: q.semaine }), { chemin: '/capitale/effort', libelle: tj.effort });
     case 'drapeau_vole':
       return ligne(tj.effort, 'alerte', remplir(tj.drapeau_vole, { par: q.par, colon: q.colon }), {
         chemin: '/capitale/effort',

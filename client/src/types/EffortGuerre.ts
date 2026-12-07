@@ -5,6 +5,7 @@ import type { DrapeauTransit } from "./DrapeauTransit";
 import type { MonDrapeau } from "./MonDrapeau";
 import type { PorteDrapeau } from "./PorteDrapeau";
 import type { SemaineEffort } from "./SemaineEffort";
+import type { Victoire } from "./Victoire";
 
 /**
  * La page de l'Effort de Guerre (D699, maquette « Capitale · Effort de Guerre »).
@@ -29,4 +30,8 @@ tenus: Array<DrapeauTenu>, flag_points: number, porte_drapeaux: Array<PorteDrape
 /**
  * Les semaines closes, la plus récente d'abord (5 au plus).
  */
-semaines: Array<SemaineEffort>, };
+semaines: Array<SemaineEffort>, 
+/**
+ * La victoire de la planète du joueur, tant que ses bonus durent (D800).
+ */
+victoire?: Victoire, };

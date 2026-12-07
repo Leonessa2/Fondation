@@ -261,7 +261,8 @@ fn flux(
     } else {
         1.0
     };
-    let part = facteur * part_foreuse * corrompue;
+    // La victoire à l'Effort de Guerre (D800) : la Foreuse extrait plus.
+    let part = facteur * part_foreuse * corrompue * crate::effort::facteur_extraction(d, etat);
     let brut = robots.kg_h * part;
     let par_ligne = p.foreuse.par_ligne(etat.niveau(IdBatiment::Foreuse)).max(1);
     let melange = d.roches.melange_sous_sol();

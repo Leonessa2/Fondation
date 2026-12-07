@@ -35,6 +35,8 @@ pub struct FichierCapitale {
     /// Les réseaux de la Capitale (D697).
     #[serde(rename = "reseau", default)]
     pub reseaux: Vec<crate::reseaux::FicheReseau>,
+    /// Les bonus de la planète qui gagne l'Effort de Guerre (D800).
+    pub effort: crate::effort::ReglesEffort,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

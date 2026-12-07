@@ -3789,6 +3789,7 @@
       "precedentes": "Semaines précédentes",
       "s": "S{n}",
       "gagnee": "Semaine {n} gagnée par {planete}.",
+      "gagnee_bonus": "Semaine {n} gagnée par {planete} : extraction +{ext} % et minerai exotique racheté +{exo} % jusqu’à jeudi soir.",
       "egalite": "Semaine {n} : égalité en tête, pas de gagnante.",
       "aucune_semaine": "Pas encore de semaine close.",
       "mon_drapeau": "Mon drapeau",
@@ -3814,7 +3815,13 @@
       "devise": "Tout décret est réputé avoir été souhaité par la population.",
       "sources": {
         "imperatrice": "Impératrice",
+        "angie": "Angie",
         "parlement": "Parlement"
+      },
+      "victoire": {
+        "titre": "Bonus de la victoire",
+        "texte": "La Foreuse extrait {ext} % de plus et le minerai exotique se rachète {exo} % plus cher. Angie rappelle que la productivité est une forme de patriotisme.",
+        "pourquoi": "Victoire en semaine {n} de l’Effort de Guerre."
       },
       "permanent": "Permanent",
       "en_vigueur": "En vigueur",
@@ -4141,6 +4148,7 @@
       "raid_mene_detruite": "{nom} repoussée par {cible} : flotte à 0 %, soute perdue, rapatriement à la base.",
       "raid_prime": "{texte} Prime touchée : +{tx} TX.",
       "effort": "Effort de Guerre",
+      "victoire": "Ta planète a gagné la semaine {n} de l’Effort de Guerre : la Foreuse extrait plus et l’exotique se rachète plus cher jusqu’à jeudi soir.",
       "drapeau_pris": "{nom} emporte le drapeau de {colon}, pris à {cible} : il comptera une fois rentré à la base.",
       "drapeau_vole": "{par} a emporté le drapeau de {colon}. Mettre sa flotte à 0 % le fait rentrer.",
       "drapeaux_deposes": "{nom} est rentrée : {n} drapeau(x) à la base, ils comptent pour ta planète.",

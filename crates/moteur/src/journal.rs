@@ -153,6 +153,11 @@ pub enum Evenement {
         colon: String,
         cible: String,
     },
+    /// Effort de Guerre (D800) : la planète du colon a gagné la semaine ; ses bonus commencent.
+    Victoire {
+        #[ts(type = "number")]
+        semaine: i64,
+    },
     /// Effort de Guerre (D699) : un pillard a emporté un drapeau de la base.
     DrapeauVole { par: String, colon: String },
     /// Effort de Guerre (D699) : la flotte est rentrée, ses drapeaux sont à la base.

@@ -191,8 +191,13 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
         }
     };
 
-    // Un abonnement aux réseaux de la Capitale prend fin (D697).
-    for fin in crate::reseaux::fins(d, etat) {
+    // Un abonnement aux réseaux de la Capitale prend fin (D697) ; les bonus d'une victoire à l'Effort
+    // de Guerre commencent ou finissent (D800).
+    for fin in crate::reseaux::fins(d, etat)
+        .into_iter()
+        .chain(crate::effort::bornes(etat))
+        .filter(|&t| t > etat.calcule_le)
+    {
         plus_tot((fin - etat.calcule_le) as f64 / 3600.0);
     }
     // Un stock de l'Entrepôt se vide.

@@ -2866,13 +2866,16 @@ fn vendre(
     for a in articles {
         let fiche = d.objet(&a.objet).ok_or(Refus::PasRachete)?;
         // L'exotique d'une autre planète : son prix ne suit que le stock, pas le cours (D287, D601).
+        // D800 : la victoire à l'Effort de Guerre fait racheter l'exotique plus cher.
+        let bonus = crate::effort::facteur_rachat(d, etat, &a.objet, maintenant);
         let prix = match d.rachat(&a.objet, compagnie) {
-            Some(prix) => prix * cours_du_jour(d, etat, ville, &a.objet, maintenant),
+            Some(prix) => prix * cours_du_jour(d, etat, ville, &a.objet, maintenant) * bonus,
             None => {
                 // D290 : la taxe du Parlement se retire du cours ; elle va au Trésor public.
                 let prix = d
                     .rachat_etranger(compagnie, &a.objet)
-                    .ok_or(Refus::PasRachete)?;
+                    .ok_or(Refus::PasRachete)?
+                    * bonus;
                 let taxe = prix * f64::from(taxe_exotique) / 100.0;
                 taxe_parlement += a.quantite * taxe;
                 prix - taxe

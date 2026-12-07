@@ -190,6 +190,44 @@ pub(crate) async fn deposer(
     Ok(())
 }
 
+/// La victoire de la planète à l'Effort de Guerre (D800), tant que ses bonus durent : la gagnante de la
+/// semaine close juste avant.
+pub(crate) async fn victoire(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+) -> Resultat<Option<effort::Victoire>> {
+    let d = moteur::donnees::donnees();
+    let Some(v) = effort::victoire_a(d, maintenant_ms().div_euclid(1000)) else {
+        return Ok(None);
+    };
+    let sc = scores(connexion, v.semaine).await?;
+    let liste: Vec<(String, u32)> = camps(&sc, &BTreeMap::new())
+        .into_iter()
+        .map(|c| (c.planete, c.drapeaux))
+        .collect();
+    Ok((effort::gagnante(&liste).as_deref() == Some(planete)).then_some(v))
+}
+
+/// Écrit la victoire dans la base avant une action (D800) ; la première fois, le Canal Radio l'annonce.
+pub(crate) async fn ecrire_victoire(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    etat: &mut EtatBase,
+) -> Resultat<()> {
+    let Some(v) = victoire(connexion, planete).await? else {
+        return Ok(());
+    };
+    if etat.victoire.map(|w| w.semaine) != Some(v.semaine) {
+        moteur::journal::noter(
+            etat,
+            v.debut.max(etat.calcule_le),
+            moteur::journal::Evenement::Victoire { semaine: v.semaine },
+        );
+    }
+    etat.victoire = Some(v);
+    Ok(())
+}
+
 /// Le score d'une planète pour une semaine (D699).
 #[derive(Serialize, TS)]
 #[ts(export)]
@@ -283,6 +321,10 @@ pub struct EffortGuerre {
     pub porte_drapeaux: Vec<PorteDrapeau>,
     /// Les semaines closes, la plus récente d'abord (5 au plus).
     pub semaines: Vec<SemaineEffort>,
+    /// La victoire de la planète du joueur, tant que ses bonus durent (D800).
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub victoire: Option<effort::Victoire>,
 }
 
 /// Les drapeaux d'une semaine détenus à la base, par planète du détenteur.
@@ -407,6 +449,7 @@ pub async fn effort(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
             camps: c,
         });
     }
+    let victoire = victoire(&mut transaction, &planete).await?;
     transaction.commit().await?;
     Ok(Json(EffortGuerre {
         planete,
@@ -441,5 +484,6 @@ pub async fn effort(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
             })
             .collect(),
         semaines,
+        victoire,
     }))
 }

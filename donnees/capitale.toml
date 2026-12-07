@@ -88,3 +88,11 @@ m3h_par_ligne = 20.0
 id = "gaz"
 tx_semaine = 200
 tx_par_th = 60.0
+
+# L'Effort de Guerre (D699, D800) : la planète qui gagne la semaine a, de la clôture (mardi 0 h) jusqu'à
+# bonus_s plus tard (jeudi soir), extraction_pct d'extraction en plus à la Foreuse et exotique_pct sur le
+# rachat du minerai exotique. PROVISOIRE (Q-K79) : chiffres de la maquette « Capitale · Effort de Guerre ».
+[effort]
+bonus_s = 259200
+extraction_pct = 10.0
+exotique_pct = 8.0

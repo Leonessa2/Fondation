@@ -158,6 +158,10 @@ pub struct EtatBase {
     /// Les lois en vigueur sur chaque planète (D649) : le serveur les écrit avant chaque action.
     #[serde(default)]
     pub lois: BTreeMap<String, crate::parlement::Lois>,
+    /// La victoire de la planète à l'Effort de Guerre (D800) : le serveur l'écrit avant chaque action ;
+    /// ses bonus durent jusqu'à sa fin.
+    #[serde(default)]
+    pub victoire: Option<crate::effort::Victoire>,
     /// Les taxes votées par le Parlement, payées et pas encore versées au Trésor public de leur
     /// planète (D649) : le serveur les verse après chaque action.
     #[serde(default)]
@@ -664,6 +668,7 @@ impl EtatBase {
             securite: None,
             espionnages: Vec::new(),
             lois: BTreeMap::new(),
+            victoire: None,
             taxes_tresor: BTreeMap::new(),
             aides: Default::default(),
             aides_recues: Default::default(),

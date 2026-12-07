@@ -106,7 +106,15 @@ export function coches(compagnie: string): string[] {
 /** Ce qu'une compagnie donne d'un objet aujourd'hui : au cours de sa Métropole (D582). */
 export function rachatDuJour(vue: VueBase, catalogue: Donnees, objet: string, compagnie: string): number | undefined {
   const prix = rachat(catalogue, objet, compagnie);
-  return prix === undefined ? undefined : prix * cours(vue, villeDe(catalogue, compagnie).id, objet);
+  return prix === undefined ? undefined : prix * cours(vue, villeDe(catalogue, compagnie).id, objet) * bonusVictoire(vue, catalogue, objet);
+}
+
+/** La victoire de la planète à l'Effort de Guerre (D800) : l'exotique se rachète plus cher tant qu'elle dure. */
+export function bonusVictoire(vue: VueBase, catalogue: Donnees, objet: string): number {
+  const v = vue.etat.victoire;
+  const exotique = catalogue.metropole.planete.some((p) => p.exotique === objet);
+  const actif = v != null && v.debut <= vue.maintenant && vue.maintenant < v.fin;
+  return exotique && actif ? 1 + catalogue.capitale.effort.exotique_pct / 100 : 1;
 }
 
 /** La Métropole d'une compagnie (celle dont elle est l'acheteur), sinon la plus proche. */

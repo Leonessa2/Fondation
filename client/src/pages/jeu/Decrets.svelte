@@ -3,10 +3,12 @@
   // Décrets et registre » : les décrets en vigueur en cartes (la source en étiquette : Impératrice ou
   // Parlement, sa durée à droite), puis le registre de toutes les lois mises aux voix, refait par le
   // serveur à partir des sessions closes. Seulement du vrai : les règles de l'Impératrice sont celles que
-  // le jeu applique, les lois sont celles du Parlement. Pas encore : les décrets d'Angie (Q-K78).
+  // le jeu applique, les lois sont celles du Parlement ; Angie annonce les bonus d'une victoire à l'Effort
+  // de Guerre tant qu'ils durent (D800). Pas encore : ses autres décrets (Q-K78).
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
-  import { remplir } from '../../lib/format';
+  import { jeu } from '../../lib/base.svelte';
+  import { duree, nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { Decrets } from '../../types/Decrets';
   import type { EntreeRegistre } from '../../types/EntreeRegistre';
@@ -46,7 +48,7 @@
 
   // Les décrets en vigueur : les règles de l'Impératrice, puis chaque loi du Parlement telle qu'elle
   // s'applique, avec la session qui l'a adoptée (ou la règle de départ).
-  type Carte = { source: 'imperatrice' | 'parlement'; duree: string; titre: string; texte: string; pourquoi: string };
+  type Carte = { source: 'imperatrice' | 'angie' | 'parlement'; duree: string; titre: string; texte: string; pourquoi: string };
   const cartes = $derived.by((): Carte[] => {
     if (!page) return [];
     const p = page;
@@ -78,7 +80,22 @@
           : t.depart,
       };
     });
-    return [...imperiaux, ...lois];
+    // Angie annonce les bonus de la victoire à l'Effort de Guerre, tant qu'ils durent (D800).
+    const v = p.victoire;
+    const bonus = jeu.catalogue?.capitale.effort;
+    const angie: Carte[] =
+      v && bonus
+        ? [
+            {
+              source: 'angie',
+              duree: duree(Math.max(0, v.fin - Math.floor(Date.now() / 1000))),
+              titre: t.victoire.titre,
+              texte: remplir(t.victoire.texte, { ext: nombre(bonus.extraction_pct), exo: nombre(bonus.exotique_pct) }),
+              pourquoi: remplir(t.victoire.pourquoi, { n: String(v.semaine) }),
+            },
+          ]
+        : [];
+    return [...imperiaux, ...angie, ...lois];
   });
 </script>
 
@@ -189,6 +206,9 @@
   .carte.imperatrice {
     border-color: rgba(240, 180, 41, 0.35);
   }
+  .carte.angie {
+    border-color: rgba(185, 152, 255, 0.35);
+  }
   .haut {
     display: flex;
     align-items: center;
@@ -205,6 +225,13 @@
   .imperatrice .source {
     background: #f0b429;
     color: #1a1203;
+  }
+  .angie .source {
+    background: #b998ff;
+    color: #160a2e;
+  }
+  .angie .duree {
+    color: #5fe0a0;
   }
   .duree {
     margin-left: auto;

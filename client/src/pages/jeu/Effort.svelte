@@ -2,10 +2,12 @@
   // L'Effort de Guerre (BIBLE §13, D699), à la Capitale, au dessin de la maquette « Capitale · Effort de
   // Guerre » : en haut les planètes face à face (drapeaux détenus, Flag Points) et la semaine avec sa
   // clôture ; à gauche les drapeaux en transit et les semaines précédentes ; à droite mon drapeau, les
-  // porte-drapeaux de ma planète et les règles. Pas encore : les bonus de la planète gagnante, le temps
-  // qui reste aux drapeaux en transit et les boutons Intercepter / Escorter (Q-K79).
+  // porte-drapeaux de ma planète et les règles. Les bonus de la gagnante sont dits sous les semaines
+  // précédentes tant qu'ils durent (D800). Pas encore : le temps qui reste aux drapeaux en transit et les
+  // boutons Intercepter / Escorter (Q-K79).
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
+  import { jeu } from '../../lib/base.svelte';
   import { duree, nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { EffortGuerre } from '../../types/EffortGuerre';
@@ -118,8 +120,9 @@
               <p class="bilan">
                 {#if derniere.gagnante}
                   {@const g = derniere.gagnante}
-                  {#each morceaux(t.gagnee) as m, j (j)}
-                    {#if m.cle === 'planete'}<b style:color={couleur(g)}>{nomPlanete(g)}</b>{:else if m.cle === 'n'}{derniere.semaine}{:else}{m.texte}{/if}
+                  {@const bonus = page.victoire?.semaine === derniere.semaine ? jeu.catalogue?.capitale.effort : undefined}
+                  {#each morceaux(bonus ? t.gagnee_bonus : t.gagnee) as m, j (j)}
+                    {#if m.cle === 'planete'}<b style:color={couleur(g)}>{nomPlanete(g)}</b>{:else if m.cle === 'n'}{derniere.semaine}{:else if m.cle === 'ext'}{nombre(bonus?.extraction_pct ?? 0)}{:else if m.cle === 'exo'}{nombre(bonus?.exotique_pct ?? 0)}{:else}{m.texte}{/if}
                   {/each}
                 {:else}
                   {remplir(t.egalite, { n: String(derniere.semaine) })}

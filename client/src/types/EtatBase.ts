@@ -27,6 +27,7 @@ import type { PointInteret } from "./PointInteret";
 import type { RapportEspion } from "./RapportEspion";
 import type { Vague } from "./Vague";
 import type { Vaisseau } from "./Vaisseau";
+import type { Victoire } from "./Victoire";
 
 export type EtatBase = { version: number, 
 /**
@@ -94,6 +95,11 @@ espionnages: Array<RapportEspion>,
  * Les lois en vigueur sur chaque planète (D649) : le serveur les écrit avant chaque action.
  */
 lois: { [key in string]: Lois }, 
+/**
+ * La victoire de la planète à l'Effort de Guerre (D800) : le serveur l'écrit avant chaque action ;
+ * ses bonus durent jusqu'à sa fin.
+ */
+victoire: Victoire | null, 
 /**
  * Les taxes votées par le Parlement, payées et pas encore versées au Trésor public de leur
  * planète (D649) : le serveur les verse après chaque action.

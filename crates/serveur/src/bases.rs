@@ -630,6 +630,8 @@ pub async fn agir(
     promulguer(&mut transaction, &planete).await?;
     elire(&mut transaction, &planete).await?;
     base.lois = lois_en_vigueur(&mut transaction).await?;
+    // D800 : la victoire de la planète à l'Effort de Guerre, et ses bonus.
+    crate::effort::ecrire_victoire(&mut transaction, &planete, &mut base).await?;
     base.aides = aides_planete(&mut transaction, &planete).await?;
     // D651 : l'avancement des chantiers de la planète, verrouillé si le joueur y contribue.
     let don = matches!(action, Action::ContribuerChantier { .. });
@@ -2021,6 +2023,10 @@ pub struct Decrets {
     pub plafond_pillage_pct: f64,
     pub lois: Vec<LoiEnVigueur>,
     pub registre: Vec<moteur::parlement::EntreeRegistre>,
+    /// La victoire de la planète à l'Effort de Guerre (D800) : un décret d'Angie tant que ses bonus durent.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub victoire: Option<moteur::effort::Victoire>,
 }
 
 /// `GET /api/decrets` — les Décrets et le registre des lois (D698).
@@ -2072,6 +2078,7 @@ pub async fn decrets(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
         .await?
         .remove(&planete)
         .unwrap_or_default();
+    let victoire = crate::effort::victoire(&mut transaction, &planete).await?;
     transaction.commit().await?;
     let lois = d
         .parlement
@@ -2088,6 +2095,7 @@ pub async fn decrets(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
         plafond_pillage_pct: d.flottes.combat.raid.plafond_pillage_pct,
         lois,
         registre: moteur::parlement::registre(d, &sessions),
+        victoire,
     }))
 }
 
