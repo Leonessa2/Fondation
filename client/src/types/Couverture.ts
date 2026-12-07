@@ -15,4 +15,8 @@ nom: string,
 /**
  * Où elle est.
  */
-point: [number, number], };
+point: [number, number], 
+/**
+ * La flotte a combattu en renfort pendant cette couverture : la prime Support est doublée (D804).
+ */
+combattu: boolean, };

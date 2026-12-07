@@ -45,6 +45,9 @@ pub struct Lois {
     pub taxe_exotique_pct: u32,
     pub traders_ouverts: bool,
     pub taxe_traders_pct: u32,
+    /// La prime Support, en TX par heure de couverture (D804) ; 0 : pas de prime.
+    #[serde(default)]
+    pub prime_support_tx_h: u32,
 }
 
 impl Default for Lois {
@@ -53,6 +56,7 @@ impl Default for Lois {
             taxe_exotique_pct: 0,
             traders_ouverts: true,
             taxe_traders_pct: 0,
+            prime_support_tx_h: 0,
         }
     }
 }
@@ -77,6 +81,9 @@ pub fn lois(d: &Donnees, choix: &BTreeMap<String, usize>) -> Lois {
     }
     if let Some(v) = valeur("taxe_traders") {
         lois.taxe_traders_pct = v;
+    }
+    if let Some(v) = valeur("prime_support") {
+        lois.prime_support_tx_h = v;
     }
     lois
 }
@@ -264,6 +271,9 @@ mod tests {
         assert_eq!(l.taxe_exotique_pct, 10);
         assert!(!l.traders_ouverts);
         assert_eq!(lois(d, &BTreeMap::new()), Lois::default());
+        // D804 : la prime Support, 40 TX par heure si la loi passe.
+        let choix = BTreeMap::from([("prime_support".to_string(), 1)]);
+        assert_eq!(lois(d, &choix).prime_support_tx_h, 40);
     }
 
     #[test]

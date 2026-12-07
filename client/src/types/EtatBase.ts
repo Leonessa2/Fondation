@@ -111,6 +111,11 @@ pieces_fabriquees: number,
  */
 couverture_h: number, 
 /**
+ * Les heures de couverture pas encore payées par la prime Support (D804), doublées pour une flotte
+ * qui a combattu ; versées à la prochaine action.
+ */
+prime_support_h: number, 
+/**
  * La victoire de la planète à l'Effort de Guerre (D800) : le serveur l'écrit avant chaque action ;
  * ses bonus durent jusqu'à sa fin.
  */

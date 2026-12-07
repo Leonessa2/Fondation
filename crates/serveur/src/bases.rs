@@ -632,11 +632,15 @@ pub async fn agir(
     base.lois = lois_en_vigueur(&mut transaction).await?;
     // D800 : la victoire de la planète à l'Effort de Guerre, et ses bonus.
     crate::effort::ecrire_victoire(&mut transaction, &planete, &mut base).await?;
-    base.aides = aides_planete(&mut transaction, &planete).await?;
+    // D804 : la prime Support en attente (ou qui naîtra pendant l'action, une flotte étant en
+    // couverture) se paie aussi sur le Trésor.
+    let prime = base.prime_support_h > 0.0 || base.flottes.iter().any(|f| f.couverture.is_some());
+    base.aides = aides_planete(&mut transaction, &planete, prime).await?;
     // D651 : l'avancement des chantiers de la planète, verrouillé si le joueur y contribue.
     let don = matches!(action, Action::ContribuerChantier { .. });
     base.chantiers = avancement_chantiers(&mut transaction, &planete, don).await?;
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    moteur::ambassade::payer_prime_support(&mut base, instant);
     // D699 : les flottes rentrées déposent leurs drapeaux, celles tombées les perdent.
     crate::effort::deposer(&mut transaction, id, &mut base, instant).await?;
     couvees(
@@ -2217,11 +2221,12 @@ async fn reglages_aides(
 }
 
 /// Les aides de la planète et ce que le Trésor peut payer, pour le moteur (D650). Si une aide est
-/// active, le Trésor est verrouillé jusqu'à la fin de l'action : deux colons ne dépensent pas la même
-/// caisse.
+/// active, ou si une prime Support attend (D804), le Trésor est verrouillé jusqu'à la fin de
+/// l'action : deux colons ne dépensent pas la même caisse.
 async fn aides_planete(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
+    prime: bool,
 ) -> Resultat<moteur::ambassade::AidesPlanete> {
     let reglages = reglages_aides(connexion, planete).await?;
     let aide = |id: &str| reglages.get(id).copied().unwrap_or_default();
@@ -2231,7 +2236,7 @@ async fn aides_planete(
         tresor_tx: 0,
         verse_tx: 0,
     };
-    if aides.implantation.active || aides.transport.active {
+    if aides.implantation.active || aides.transport.active || prime {
         let tresor: Option<i64> =
             sqlx::query_scalar("select tx from tresor where planete = $1 for update")
                 .bind(planete)

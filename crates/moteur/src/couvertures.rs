@@ -25,6 +25,9 @@ pub struct Couverture {
     /// Où elle est.
     #[ts(type = "[number, number]")]
     pub point: Point,
+    /// La flotte a combattu en renfort pendant cette couverture : la prime Support est doublée (D804).
+    #[serde(default)]
+    pub combattu: bool,
 }
 
 /// Une flotte en couverture qui a défendu une base pendant un raid (D689), dans l'issue du raid.
@@ -113,6 +116,9 @@ pub fn defendre(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat
         }
     }
     let detruite = !sante.is_empty() && sante.iter().all(|&h| h <= 1e-9);
+    if let Some(c) = flotte.couverture.as_mut() {
+        c.combattu = true;
+    }
     if detruite {
         flotte.tomber(d, base);
     }
@@ -170,6 +176,7 @@ mod tests {
             base: "voisine".into(),
             nom: "Avant-poste de Vera".into(),
             point: point.unwrap_or(d.carte.base),
+            combattu: false,
         }
     }
 
@@ -187,12 +194,25 @@ mod tests {
         crate::temps::avancer_avec(d, &mut e, arrivee + 1);
         assert!(en_poste(d, &e.flottes[0], "voisine"));
         assert!(!en_poste(d, &e.flottes[0], "ailleurs"));
-        // D802 : les heures en poste comptent pour le classement des Supports.
+        // D802 : les heures en poste comptent pour le classement des Supports ; D804 : sans loi,
+        // pas d'heures de prime.
         let avant = e.couverture_h;
         crate::temps::avancer_avec(d, &mut e, arrivee + 1 + 7200);
         assert!((e.couverture_h - avant - 2.0).abs() < 1e-6);
+        assert_eq!(e.prime_support_h, 0.0);
+        // La prime votée : une heure par heure en poste, deux après un combat.
+        let lois = crate::parlement::Lois {
+            prime_support_tx_h: 40,
+            ..Default::default()
+        };
+        e.lois.insert(e.planete.clone(), lois);
+        crate::temps::avancer_avec(d, &mut e, arrivee + 1 + 3 * 3600);
+        assert!((e.prime_support_h - 1.0).abs() < 1e-6);
+        e.flottes[0].couverture.as_mut().unwrap().combattu = true;
+        crate::temps::avancer_avec(d, &mut e, arrivee + 1 + 4 * 3600);
+        assert!((e.prime_support_h - 3.0).abs() < 1e-6);
         // Un autre ordre met fin à la couverture.
-        e.flottes[0].arreter(arrivee + 7202);
+        e.flottes[0].arreter(arrivee + 4 * 3600 + 2);
         assert!(e.flottes[0].couverture.is_none());
     }
 

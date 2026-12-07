@@ -308,13 +308,19 @@ fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
             etat.pieces_fabriquees += debit * pas;
         }
     }
-    // D802 : les heures de couverture des flottes en poste chez un voisin (classement des Supports).
-    let en_poste = etat
+    // D802 : les heures de couverture des flottes en poste chez un voisin (classement des Supports) ;
+    // D804 : celles de la prime Support, si la loi est en vigueur, doublées après un combat.
+    let postes: Vec<bool> = etat
         .flottes
         .iter()
-        .filter(|f| f.couverture.as_ref().is_some_and(|c| f.est_a(d, c.point)))
-        .count();
-    etat.couverture_h += en_poste as f64 * pas;
+        .filter_map(|f| f.couverture.as_ref().filter(|c| f.est_a(d, c.point)))
+        .map(|c| c.combattu)
+        .collect();
+    etat.couverture_h += postes.len() as f64 * pas;
+    if crate::parlement::lois_de(etat, &etat.planete).prime_support_tx_h > 0 {
+        let poids: f64 = postes.iter().map(|&c| if c { 2.0 } else { 1.0 }).sum();
+        etat.prime_support_h += poids * pas;
+    }
     for (combustible, &kg_h) in &bilan.centrale.combustibles_kg_h {
         let reste = etat.centrale.stock_de(*combustible) - kg_h * pas;
         if reste <= 1e-6 {

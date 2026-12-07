@@ -3,4 +3,8 @@
 /**
  * Les lois en vigueur sur une planète.
  */
-export type Lois = { taxe_exotique_pct: number, traders_ouverts: boolean, taxe_traders_pct: number, };
+export type Lois = { taxe_exotique_pct: number, traders_ouverts: boolean, taxe_traders_pct: number, 
+/**
+ * La prime Support, en TX par heure de couverture (D804) ; 0 : pas de prime.
+ */
+prime_support_tx_h: number, };

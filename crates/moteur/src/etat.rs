@@ -170,6 +170,10 @@ pub struct EtatBase {
     /// des Supports. Compté depuis le 07/12/2026.
     #[serde(default)]
     pub couverture_h: f64,
+    /// Les heures de couverture pas encore payées par la prime Support (D804), doublées pour une flotte
+    /// qui a combattu ; versées à la prochaine action.
+    #[serde(default)]
+    pub prime_support_h: f64,
     /// La victoire de la planète à l'Effort de Guerre (D800) : le serveur l'écrit avant chaque action ;
     /// ses bonus durent jusqu'à sa fin.
     #[serde(default)]
@@ -684,6 +688,7 @@ impl EtatBase {
             ventes_tx: 0.0,
             pieces_fabriquees: 0.0,
             couverture_h: 0.0,
+            prime_support_h: 0.0,
             taxes_tresor: BTreeMap::new(),
             aides: Default::default(),
             aides_recues: Default::default(),

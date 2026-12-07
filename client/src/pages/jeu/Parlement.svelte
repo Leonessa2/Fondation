@@ -33,6 +33,7 @@
   function libelle(loi: LoiSession, i: number): string {
     const v = loi.options[i];
     if (loi.id === 'traders_etrangers') return v ? t.ouvertes : t.fermees;
+    if (loi.id === 'prime_support') return v ? remplir(t.prime_tx_h, { tx: String(v) }) : t.sans_prime;
     return `${v} %`;
   }
   const total = (loi: LoiSession) => loi.voix.reduce((a, b) => a + b, 0);

@@ -503,6 +503,7 @@ pub async fn couvrir(
         base: cible.0.to_string(),
         nom: cible.2.clone(),
         point: base_cible.position(d),
+        combattu: false,
     };
     moteur::couvertures::partir(d, &mut base, demande.flotte, couverture, instant)
         .map_err(regle)?;

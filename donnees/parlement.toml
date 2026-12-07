@@ -24,6 +24,14 @@ id = "taxe_traders"
 options = [0, 4, 8, 12]
 defaut = 0
 
+# Prime Support (D804, maquette L-16) : TX par heure de couverture, payés par le Trésor public aux colons qui
+# laissent une flotte en couverture chez un colon de la planète ; doublée pour une flotte qui a combattu en
+# renfort. 0 = pas de prime. Versée à la prochaine action du colon ; caisse vide, prime perdue.
+[[loi]]
+id = "prime_support"
+options = [0, 40]
+defaut = 0
+
 # L'Ambassade (BIBLE §12.3, D650) : un binôme ambassadeur + suppléant élu avec un programme, pour un mandat
 # de `mandat_sessions` sessions. L'élection a lieu pendant la dernière session du mandat : candidatures
 # J1–J3, vote J4–J6, prise de fonction à la clôture. PROVISOIRE (Q-K62).

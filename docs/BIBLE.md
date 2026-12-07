@@ -644,7 +644,8 @@ Détail (chiffres, ordre de construction, ce qui abîme un Superviseur, réparat
 - Plus tard : diplomatie interplanétaire (assistance militaire, cessez-le-feu, déclaration de guerre).
 - **Dans le jeu** : session hebdomadaire et trois lois votées (D649, Q-K61) ; ambassade élue (mandat de 4 sessions) et aides à
   l'implantation et au transport payées par le Trésor, historique du Trésor sur 7 jours (D650, Q-K62). Pas encore : propositions libres,
-  primes Raider et Support, modération locale.
+  prime Raider, modération locale. **Prime Support** votée (D804) : 40 TX par heure de couverture chez un colon de la planète,
+  doublée après un combat, payée par le Trésor à la prochaine action.
 
 ---
 

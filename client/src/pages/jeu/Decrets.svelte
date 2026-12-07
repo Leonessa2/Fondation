@@ -33,6 +33,7 @@
   function option(loi: string, options: number[], i: number): string {
     const v = options[i];
     if (loi === 'traders_etrangers') return v ? tp.ouvertes : tp.fermees;
+    if (loi === 'prime_support') return v ? remplir(tp.prime_tx_h, { tx: String(v) }) : tp.sans_prime;
     return `${v} %`;
   }
   const optionsDe = (loi: string) => page?.lois.find((l) => l.id === loi)?.options ?? [];

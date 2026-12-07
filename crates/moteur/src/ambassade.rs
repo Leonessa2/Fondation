@@ -156,6 +156,43 @@ fn verser(etat: &mut EtatBase, aide: Aide, montant: i64, reste: i64) -> i64 {
     tx
 }
 
+/// La prime Support (D804) : les heures de couverture en attente, au taux voté, payées par le Trésor
+/// de la planète. Caisse vide ou trop courte : ce qui manque est perdu (« caisse vide, aides
+/// arrêtées »). Appelée par le serveur après l'action, la base à l'heure.
+pub fn payer_prime_support(etat: &mut EtatBase, instant: i64) {
+    let taux = crate::parlement::lois_de(etat, &etat.planete).prime_support_tx_h;
+    if taux == 0 {
+        etat.prime_support_h = 0.0;
+        return;
+    }
+    let du = etat.prime_support_h * f64::from(taux);
+    let entier = du.floor() as i64;
+    if entier <= 0 {
+        return;
+    }
+    let caisse = (etat.aides.tresor_tx - etat.aides.verse_tx).max(0);
+    let tx = entier.min(caisse);
+    // Payée en entier : le reste d'un TX attend ; sinon tout part.
+    etat.prime_support_h = if tx == entier {
+        (du - entier as f64) / f64::from(taux)
+    } else {
+        0.0
+    };
+    if tx <= 0 {
+        return;
+    }
+    etat.tx += tx;
+    etat.aides.verse_tx += tx;
+    noter(
+        etat,
+        instant,
+        Evenement::AidePublique {
+            aide: "prime_support".into(),
+            tx,
+        },
+    );
+}
+
 /// L'aide à l'implantation : une part du prix d'un bâtiment, remboursée jusqu'au plafond par colon.
 pub fn rembourser_implantation(etat: &mut EtatBase, cout_tx: i64, instant: i64) {
     let aide = etat.aides.implantation;
@@ -201,6 +238,37 @@ pub fn rembourser_transport(etat: &mut EtatBase, frais_tx: i64, instant: i64) {
 mod tests {
     use super::*;
     use crate::donnees::donnees;
+
+    /// D804 : la prime Support se paie au taux voté, dans la limite du Trésor ; le reste est perdu.
+    #[test]
+    fn la_prime_support_se_paie_sur_le_tresor() {
+        let mut etat = EtatBase::neuve(0);
+        let planete = etat.planete.clone();
+        etat.prime_support_h = 2.5;
+        // Pas de loi : pas de prime, et les heures partent.
+        payer_prime_support(&mut etat, 10);
+        assert_eq!(etat.prime_support_h, 0.0);
+        let lois = crate::parlement::Lois {
+            prime_support_tx_h: 40,
+            ..Default::default()
+        };
+        etat.lois.insert(planete, lois);
+        etat.prime_support_h = 2.51;
+        etat.aides.tresor_tx = 1000;
+        let avant = etat.tx;
+        payer_prime_support(&mut etat, 10);
+        assert_eq!(etat.tx - avant, 100);
+        assert_eq!(etat.aides.verse_tx, 100);
+        assert!(
+            (etat.prime_support_h - 0.01).abs() < 1e-9,
+            "le reste d'un TX attend"
+        );
+        // Caisse trop courte : elle paie ce qu'elle a, le reste est perdu.
+        etat.prime_support_h = 30.0;
+        payer_prime_support(&mut etat, 20);
+        assert_eq!(etat.tx - avant, 1000);
+        assert_eq!(etat.prime_support_h, 0.0);
+    }
 
     #[test]
     fn le_mandat_change_a_la_cloture_de_la_session_electorale() {

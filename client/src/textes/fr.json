@@ -583,6 +583,8 @@
       "voix": "{n} voix",
       "ouvertes": "Oui, ouvertes",
       "fermees": "Non, fermées",
+      "prime_tx_h": "{tx} TX par heure",
+      "sans_prime": "Pas de prime",
       "mon_vote": " · mon vote",
       "vote_fait": "Vote enregistré : {option}. Modifiable jusqu’à la clôture.",
       "vote_rate": "Le vote n’est pas passé.",
@@ -632,7 +634,8 @@
       "radio_aide": "{aide} : {tx} TX versés par le Trésor public.",
       "aides": {
         "implantation": { "nom": "Aide à l’implantation", "texte": "Remboursée sur les premiers bâtiments des nouveaux colons. Plafond par colon." },
-        "transport": { "nom": "Aide au transport local", "texte": "Sur les frais de livraison des achats. Plafond par colon et par semaine." }
+        "transport": { "nom": "Aide au transport local", "texte": "Sur les frais de livraison des achats. Plafond par colon et par semaine." },
+        "prime_support": { "nom": "Prime Support", "texte": "Votée au Parlement : par heure de couverture chez un colon de la planète, doublée après un combat." }
       },
       "citoyens": "Citoyens actifs",
       "citoyens_texte": "{n} colons ont joué cette semaine. Il faut {quorum} voix pour qu’une loi change.",
@@ -648,6 +651,10 @@
         "taxe_traders": {
           "titre": "Taxe sur les achats des Traders étrangers",
           "texte": "S’applique seulement si les compagnies leur sont ouvertes. Versée au Trésor public."
+        },
+        "prime_support": {
+          "titre": "Prime Support : 40 TX par heure de couverture",
+          "texte": "Payée par le Trésor aux colons qui laissent une flotte en couverture chez un colon de {planete}. Prime doublée s’ils combattent. Versée à leur prochaine action ; caisse vide, prime perdue."
         }
       }
     },
