@@ -606,7 +606,8 @@ Workers = pièces et équipements fabriqués, Supports = heures de couverture ch
 
 ### 12.2 Superviseurs ✅
 **De grandes tours** surmontées d'un **globe** (Jonathan, 07/12, D822) : il tire des **rayons** pour se défendre, ou projette un **tunnel
-hologramme** qui fait transiter les ressources d'une Métropole ou de la Capitale vers les bases, le front ou les joueurs.
+hologramme** qui fait transiter les ressources d'une Métropole ou de la Capitale vers les bases, le front ou les joueurs : c'est le
+« train » des lignes planétaires (§12.2 bis, D824). Le dessin de la tour et du fort est en création par Jonathan (pas encore validé).
 Comme les **forts**, les **Métropoles** et la **Capitale**, ce sont des **structures d'État** très solides : on n'en vient à bout qu'en
 enchaînant **plusieurs flottes de joueurs bien développées** ; on les met hors service, on les **sabote** en les attaquant (D817, D822).
 Collectent automatiquement une petite part des **taxes** sur les transactions. Appartiennent au
@@ -629,7 +630,8 @@ Règles voulues par Jonathan :
 - Le réseau est **d'un seul tenant** (on peut vendre au Sellr de n'importe quelle Métropole), **sans branche morte**, et **aucune ligne dans le mucus**.
 - **Deux lignes ne se croisent jamais** (ni chevauchement, ni passage sur un lieu sans arrêt ; seule une fourche au départ d'un même lieu est permise).
 - Mêmes limites sur toutes les planètes (Q-LIG12) : ligne ≤ 2 000 u, trajet Métropole–Métropole ≤ 1,20 × la route, détour d'un Superviseur ≤ 1,6 ×.
-- Le **train** va **2 fois plus vite** qu'un véhicule terrestre de base.
+- Le **train** va **2 fois plus vite** qu'un véhicule terrestre de base. Ce « train » est un **tunnel hologramme** projeté par les
+  globes des Superviseurs (D824).
 Détail (chiffres, ordre de construction, ce qui abîme un Superviseur, réparation) : choix provisoires Q-LIG1 à Q-LIG12.
 
 ### 12.3 Parlement ✅
