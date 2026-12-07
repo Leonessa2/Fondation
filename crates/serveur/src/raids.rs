@@ -335,6 +335,23 @@ pub async fn raider(
             instant_cible,
         );
         enregistrer(&mut transaction, cible.0, &alertee).await?;
+        // D809 : et à toute la planète, sur sa fréquence du Canal Radio (Q-EXO4).
+        if let Some(superviseur) = moteur::raids::superviseur_qui_repere(ici, depuis) {
+            crate::tchat::alerter(
+                &mut transaction,
+                &crate::tchat::Signalement {
+                    planete: &cible.3,
+                    superviseur,
+                    pillard: &moi.2,
+                    origine: &moi.3,
+                    vehicules,
+                    cible_id: cible.0,
+                    cible: &cible.2,
+                    dans_s: raid.arrivee - instant,
+                },
+            )
+            .await?;
+        }
         let guetteurs: Vec<(Uuid, i32, String)> = sqlx::query_as(
             "select e.base, e.flotte, b.etat::text from embuscades e join bases b on b.id = e.base \
              where b.planete = $1 and b.id <> $2 order by b.id, e.flotte for update of b",

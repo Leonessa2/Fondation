@@ -123,6 +123,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [x] Pubs : La Gazette de la Lisière, pixel art (D428, 07/12)
 - [x] Pubs : DA unifiée des dernières séries (D429, 07/12)
 - [x] Pubs : réclames rétro et Gazette illustrées d’images (D430, 07/12)
+- [x] Pubs : défauts du détecteur de design corrigés (D431, 07/12)
 - [ ] Pubs : bible visuelle + images phares, montage en plans, son (PUBS.md § 8)
 - [ ] Pubs in-game dans la maquette principale (écran de bord) puis dans le code
 - [x] Vue Composant mobile (MobileGestion) remise à jour : mêmes bâtiments, recharges, Centrale mobile (D140, v3.53 publiée le 03/12)
@@ -201,7 +202,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [ ] Protection débutant, grades, délais entre raids, raids coordonnés d’1 minute et sécurisation de la base (D35)
 - [ ] Attaques au sol : Caserne, unités au sol, plan de base et replay (D31, D32)
 - [~] Interception des flottes en vol, détection par radars et ligue Support, soute perdue à 0 % (D40) — pillards interceptés en route (D688), embuscade (D691), radar de bord qui prévient le pillard (D692), demi-tour du pillard (D693) ; reste la portée du radar, les livraisons
-- [ ] Superviseurs, contrebande, Avis de Recherche — contrebande et Avis de Recherche codés (D601, D602) ; alerte du Superviseur à la colonie visée par un pillard (D605, codée D808)
+- [ ] Superviseurs, contrebande, Avis de Recherche — contrebande et Avis de Recherche codés (D601, D602) ; alerte du Superviseur à la colonie visée par un pillard et à toute la planète (D605, codée D808, D809)
 
 ## Phase 7 — Les trois planètes
 - [ ] Orbites et sauts interplanétaires, carte 3D du système — premier saut codé (D598) : Aliare et Celean, durée selon les orbites, carburant ; reste la carte 3D et les autres systèmes

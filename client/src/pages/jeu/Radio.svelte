@@ -9,7 +9,8 @@
   import type { MessageTchat } from '../../types/MessageTchat';
   import type { TchatPlanete } from '../../types/TchatPlanete';
   import Lien from '../../lib/Lien.svelte';
-  import { nombre, rebours, remplir } from '../../lib/format';
+  import { de, duree, nombre, rebours, remplir } from '../../lib/format';
+  import { cheminVue } from '../../lib/ecrans';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
@@ -129,7 +130,24 @@
       groupe: 'tchat',
       message: m,
     }));
-    return [...base, ...session, ...paroles]
+    // D809 : les alertes des Superviseurs à toute la planète (celle qui vise la base est déjà au journal).
+    const alertes = (tchat?.alertes ?? [])
+      .filter((a) => !a.chez_moi)
+      .map((a): LigneRadio => ({
+        instant: a.instant,
+        source: remplir(textes.jeu.planete.superviseur, { n: a.superviseur + 1 }),
+        ton: 'alerte',
+        texte: remplir(a.vehicules > 1 ? t.alerte_planete_n : t.alerte_planete, {
+          pillard: a.pillard,
+          planete: de(planetes[a.origine] ?? a.origine),
+          cible: a.cible,
+          n: a.vehicules,
+          temps: duree(Math.max(0, a.arrivee - a.instant)),
+        }),
+        lien: { chemin: cheminVue('planete', { genre: 'base' }), libelle: tj.carte },
+        groupe: 'planete',
+      }));
+    return [...base, ...session, ...paroles, ...alertes]
       .filter((l) => filtre === 'tous' || l.groupe === filtre)
       .sort((a, b) => b.instant - a.instant)
       .slice(0, 80);
