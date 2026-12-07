@@ -59,7 +59,7 @@ const REEL=(()=>{try{const h=location.hash;if(!h.startsWith('#reel='))return nul
   const salves=(R.salves||[]).slice(0,30).map(s=>(s||[]).filter(t=>num(t.de)<n&&num(t.vers)<n).map(t=>({de:num(t.de)|0,vers:num(t.vers)|0,touche:!!t.touche,degats:num(t.degats)})));
   const sante=Array.from({length:salves.length+1},(_,k)=>ligne((R.sante||[])[k]));
   const is=R.issue||{};
-  return{base:R.base===true,titre:esc(R.titre),noms:[esc((R.noms||[])[0]),esc((R.noms||[])[1])],
+  return{base:R.base===true,duel:R.duel===true,titre:esc(R.titre),noms:[esc((R.noms||[])[0]),esc((R.noms||[])[1])],
     who:Array.isArray(R.who)?[esc(R.who[0]),esc(R.who[1])]:null,meteo:esc(R.meteo),lieu:['aliare','celean'].includes(R.lieu)?R.lieu:null,
     position:Array.isArray(R.position)?[num(R.position[0]),num(R.position[1])]:null,unites,sante,salves,issue:{k:esc(is.k),h:esc(is.h),txt:esc(is.txt)}};
 }catch(e){}return null;})();
@@ -87,7 +87,14 @@ if(REEL){
       else if(ty==='bat')L.push(Object.assign({},bats[0],{type:'bat'}));
       else{const r=rng(7+L.length);L.push({type:ty,x:lerp(.3,.7,r()),z:lerp(.25,1.75,r())});}});
     col.filter(o=>o.type==='mur').concat(bats.slice(1)).forEach(o=>L.push(Object.assign({},o,{deco:1})));return L;};
-  if(REEL.base){T.bat.n='Structure';
+  // Deux flottes face à face (interception d'un pillard, D688) : la scène « Sol contre sol ».
+  const zoneD={tank:[[.95,1.22],[.35,1.55]]};
+  if(REEL.duel){
+    SC.reel={tab:'Replay',title:REEL.titre||'Interception',seed:7,max:Math.max(1,REEL.salves.length),reel:1,lieu:REEL.lieu||'teide-ete',
+      meteo:REEL.meteo||'',who:REEL.who||['Assaillant','Défenseur'],names:REEL.noms||['',''],
+      tacA:['','','',{}],tacD:['','','',{}],cA:['tank'],cD:['tank'],
+      A:placer('A',zone),D:placer('D',zoneD),front:{A:-.2,D:.2}};
+  }else if(REEL.base){T.bat.n='Structure';
     SC.reel={tab:'Replay',title:REEL.titre||'Défense de la base',seed:5,max:Math.max(1,REEL.salves.length),base:1,reel:1,lieu:REEL.lieu||'teide-ete',
       meteo:REEL.meteo||'',who:REEL.who||["L'Essaim",'Votre base'],names:REEL.noms||['',''],
       tacA:['','','',{}],tacD:['','','',{}],cA:['tank'].concat(ordre).filter(t=>dans('A').includes(t)),cD:['tour','inf','tank','bat'].filter(t=>dans('D').includes(t)),

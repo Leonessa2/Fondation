@@ -153,6 +153,10 @@ pub struct Combat {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub raid: Option<crate::raids::IssueRaid>,
+    /// Une flotte d'ici qui coupe la route d'un pillard (D688) : son issue.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub interception: Option<crate::interceptions::IssueInterception>,
 }
 
 /// Les forces d'une couvée de ce niveau : sa horde grandit avec lui (D654).
@@ -387,6 +391,7 @@ pub fn jouer(
         flotte_detruite,
         defense: None,
         raid: None,
+        interception: None,
     }
 }
 
@@ -433,7 +438,7 @@ pub(crate) fn echanger(
         let cible_debout = unites
             .iter()
             .zip(&avant)
-            .any(|(u, &h)| u.genre == cible.genre && h > 0.0);
+            .any(|(u, &h)| u.camp == Camp::Defenseur && u.genre == cible.genre && h > 0.0);
         if !debout(unites, &avant, Camp::Assaillant) || !cible_debout {
             break;
         }
@@ -617,6 +622,7 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
             degats_pct: (1.0 - base) * r.defense.degats_max_pct * part,
         }),
         raid: None,
+        interception: None,
         unites,
         sante,
         salves,

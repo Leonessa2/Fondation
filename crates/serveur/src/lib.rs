@@ -125,6 +125,8 @@ pub fn application(etat: Etat) -> Router {
         .route("/colonies/{planete}", get(raids::colonies))
         .route("/pillards", get(raids::pillards))
         .route("/raid", post(raids::raider))
+        .route("/menaces", get(raids::menaces))
+        .route("/intercepter", post(raids::intercepter))
         .route("/interet/recuperer", post(bases::recuperer_interet))
         .route("/butin/recuperer", post(bases::recuperer_butin))
         .route("/animation/haut-fait", post(bases::decerner))

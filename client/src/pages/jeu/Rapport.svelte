@@ -35,12 +35,22 @@
       const planete = (textes.jeu.planetes as Record<string, string>)[combat.raid.planete] ?? combat.raid.planete;
       return remplir(t.ligne_raid, { date: quand, attaquant: combat.raid.attaquant, cible: combat.raid.cible, planete });
     }
+    if (combat.interception) {
+      const i = combat.interception;
+      const nom = (id: string) => (textes.jeu.planetes as Record<string, string>)[id] ?? id;
+      const valeurs = { date: quand, intercepteur: i.intercepteur, pillard: i.pillard, cible: i.cible };
+      return remplir(t.ligne_interception, { ...valeurs, planete_pillard: nom(i.planete_pillard), planete: nom(i.planete) });
+    }
     if (combat.defense) return remplir(t.ligne_vague, { date: quand, n: niveauCombat(combat), base: jeu.nom });
     const lieu = combat.lieu ?? jeu.catalogue!.carte.ruches[combat.ruche];
     return remplir(t.ligne_ruche, { date: quand, flotte: nomFlotte(vue, combat.flotte), lieu: lieu ? coordonnees(lieu, 2) : '' });
   });
   const retour = $derived(
-    combat && campDuJoueur(combat) === 'defenseur' ? cheminBatiment('perimetre') : cheminFlotte(combat?.flotte ?? 0),
+    combat?.interception && campDuJoueur(combat) === 'defenseur'
+      ? cheminFlotte(combat.interception.flotte_pillard)
+      : combat && campDuJoueur(combat) === 'defenseur'
+        ? cheminBatiment('perimetre')
+        : cheminFlotte(combat?.flotte ?? 0),
   );
   /** L'après-combat, comme les cartes de la maquette : un titre, une phrase, une valeur. */
   const apres = $derived.by(() => {
@@ -90,6 +100,39 @@
       if (assaillant && combat.flotte_detruite) liste.push({ titre: t.rapatriee, texte: t.rapatriee_d, valeur: '', ton: '#ff7a7a' });
       return liste;
     }
+    if (combat.interception) {
+      // L'interception (D688) : le pillard arrêté ou blessé, la prime, les réparations.
+      const i = combat.interception;
+      const intercepteur = campDuJoueur(combat) === 'assaillant';
+      if (intercepteur) {
+        liste.push(
+          i.pillard_detruit
+            ? { titre: t.pillard_arrete, texte: remplir(t.pillard_arrete_d, { cible: i.cible }), valeur: '', ton: '#5fe0a0' }
+            : { titre: t.pillard_passe, texte: remplir(t.pillard_passe_d, { cible: i.cible }), valeur: '', ton: '#ffb547' },
+        );
+        if (i.prime_tx > 0) {
+          const texte = remplir(t.prime_interception_d, { pillard: i.pillard });
+          liste.push({ titre: t.prime_touchee, texte, valeur: `+${nombre(i.prime_tx)} TX`, ton: '#5fe0a0' });
+        }
+      } else {
+        liste.push(
+          i.pillard_detruit
+            ? { titre: t.raid_manque, texte: remplir(t.raid_manque_d, { cible: i.cible }), valeur: '', ton: '#ff7a7a' }
+            : { titre: t.raid_poursuivi, texte: remplir(t.raid_poursuivi_d, { cible: i.cible }), valeur: '', ton: '#ffb547' },
+        );
+      }
+      const points = pointsPerdus(combat);
+      if (points > 0.5) {
+        liste.push({
+          titre: t.reparations,
+          texte: remplir(t.reparations_d, { points: nombre(points) }),
+          valeur: `−${nombre(prixReparation(points))} TX`,
+          ton: '#ffb547',
+        });
+      }
+      if (intercepteur && combat.flotte_detruite) liste.push({ titre: t.rapatriee, texte: t.rapatriee_d, valeur: '', ton: '#ff7a7a' });
+      return liste;
+    }
     if (combat.defense) {
       liste.push(
         combat.defense.degats_pct > 0.05
@@ -130,7 +173,11 @@
         <h1>
           {combat.raid
             ? remplir(t.titre_raid, { cible: combat.raid.cible })
-            : combat.defense
+            : combat.interception
+              ? campDuJoueur(combat) === 'assaillant'
+                ? remplir(t.titre_interception, { pillard: combat.interception.pillard })
+                : remplir(t.titre_interceptee, { intercepteur: combat.interception.intercepteur })
+              : combat.defense
               ? t.titre_vague
               : remplir(t.titre_ruche, { n: niveauCombat(combat) })}
         </h1>
@@ -153,7 +200,7 @@
         {#each lignes as l (l.modele.cle)}
           <div class="rangee" class:joueur={l.modele.joueur}>
             <b>{l.modele.nom}</b>
-            <span class="camp">{l.modele.joueur ? t.camp_vous : combat.raid ? nomAdverse(combat) : t.camp_essaim}</span>
+            <span class="camp">{l.modele.joueur ? t.camp_vous : combat.raid || combat.interception ? nomAdverse(combat) : t.camp_essaim}</span>
             <span class="mono">{l.engages}</span>
             <span class="mono" class:perte={l.neutralises > 0}>{l.neutralises || '—'}</span>
             <span class="mono">{l.restants}</span>

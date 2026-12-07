@@ -49,4 +49,8 @@ prime_duree_s: number,
 /**
  * Aller piller la base du pillard ne rapporte que cette part de la prime, en %.
  */
-prime_raid_pct: number, };
+prime_raid_pct: number, 
+/**
+ * La part de la prime touchée en interceptant le pillard (D688), en %.
+ */
+prime_interception_pct: number, };

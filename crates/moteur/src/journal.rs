@@ -135,6 +135,28 @@ pub enum Evenement {
     },
     /// Arrivée, la flotte a trouvé la base hors d'atteinte (sécurisée, protégée) : pas de combat.
     RaidAnnule { flotte: usize, cible: String },
+    /// Une flotte a coupé la route d'un pillard (D688) : pillard à 0 % ou non, flotte à 0 %, prime.
+    InterceptionMenee {
+        flotte: usize,
+        pillard: String,
+        pillard_detruit: bool,
+        flotte_detruite: bool,
+        #[ts(type = "number")]
+        prime_tx: i64,
+    },
+    /// En route vers sa cible, la flotte s'est fait intercepter par un colon d'ici (D688).
+    Interceptee {
+        flotte: usize,
+        intercepteur: String,
+        cible: String,
+        flotte_detruite: bool,
+    },
+    /// Un colon a coupé la route du pillard qui venait raider la base (D688).
+    RaidIntercepte {
+        intercepteur: String,
+        pillard: String,
+        pillard_detruit: bool,
+    },
     /// L'issue de la poursuite : semée, ou rattrapée (saisie, amende).
     Poursuite {
         flotte: usize,

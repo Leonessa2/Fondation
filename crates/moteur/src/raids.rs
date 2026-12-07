@@ -307,6 +307,7 @@ pub fn jouer(
             defenseurs,
             prime_tx: 0,
         }),
+        interception: None,
     }
 }
 

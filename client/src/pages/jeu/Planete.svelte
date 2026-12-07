@@ -36,6 +36,7 @@
     surPlace,
   } from '../../lib/flottes';
   import type { Colonie } from '../../types/Colonie';
+  import type { Menace } from '../../types/Menace';
   import { IMAGES } from '../../lib/images';
   import type { Butin } from '../../types/Butin';
   import type { CampNoir } from '../../types/CampNoir';
@@ -149,6 +150,27 @@
   async function raider(numero: number, c: Colonie): Promise<void> {
     await demander(() => api.raid({ flotte: numero, base: c.nom }), remplir(tr.parti, { nom: nomFlotte(vue, numero), cible: c.nom }));
   }
+  // Les pillards en route vers une base de la planète (D688) : les radars des Superviseurs les
+  // suivent, et un colon d'ici peut leur couper la route. Ils roulent vite : relus toutes les 10 s.
+  const ti = textes.jeu.interception;
+  let menaces = $state<Menace[]>([]);
+  const lireMenaces = () =>
+    void api
+      .menaces()
+      .then((r) => (menaces = r.menaces))
+      .catch(() => {});
+  $effect(() => {
+    if (visite || !libreCarte) return;
+    lireMenaces();
+    const minuteur = setInterval(lireMenaces, 10_000);
+    return () => clearInterval(minuteur);
+  });
+  /** Mes flottes armées sur la planète : elles peuvent couper la route d'un pillard. */
+  const chasseurs = $derived(visite ? [] : flottesFormees(vue).filter((f) => f.flotte.saut === null && combattants(f.flotte) > 0));
+  async function intercepter(numero: number, m: Menace): Promise<void> {
+    await demander(() => api.intercepter({ raid: m.id, flotte: numero }), remplir(ti.parti, { nom: nomFlotte(vue, numero), pillard: m.pillard }));
+    lireMenaces();
+  }
   const etape = $derived(vue.etat.tutoriel);
   const guide = $derived(etape < TUTO.LIBRE);
 
@@ -182,6 +204,8 @@
     photo?: string;
     /** La colonie d'un colon de la planète visitée (D685). */
     colonie?: Colonie;
+    /** Un pillard en route vers une base d'ici (D688). */
+    menace?: Menace;
   };
   type TexteDanger = { nom: string; famille: string; effet: string };
   const textesDangers: Record<string, TexteDanger> = t.dangers;
@@ -553,7 +577,7 @@
 
   // Les flottes en route avancent en continu, pas une fois par seconde.
   let instant = $state(heure());
-  const roule = $derived(flottes.some((f) => f.flotte.trajet !== null) || enRaid.length > 0);
+  const roule = $derived(flottes.some((f) => f.flotte.trajet !== null) || enRaid.length > 0 || menaces.length > 0);
   /** Mes flottes en raid sur la carte visitée : de leur Métropole à la colonie, en ligne droite. */
   const mesRaids = $derived(
     enRaid.flatMap((f) => {
@@ -564,6 +588,18 @@
       const [dx, dy] = ecart(depuis, r.point);
       return [{ numero: f.numero, nom: nomFlotte(vue, f.numero), point: [depuis[0] + dx * part, depuis[1] + dy * part] as Point }];
     }),
+  );
+  /** Les pillards (D688) : de leur Métropole d'escale à la base visée, en ligne droite. */
+  const pillards = $derived(
+    menaces
+      .filter((m) => m.depart <= instant && instant < m.arrivee)
+      .map((m): Lieu => {
+        const part = (instant - m.depart) / Math.max(1, m.arrivee - m.depart);
+        const [dx, dy] = ecart(m.depuis, m.point);
+        const de_planete = de((textes.jeu.planetes as Record<string, string>)[m.planete] ?? m.planete);
+        const point: Point = [m.depuis[0] + dx * part, m.depuis[1] + dy * part];
+        return { id: `pillard${m.id}`, couche: 'colon', nom: m.pillard, point, texte: remplir(ti.texte, { de_planete }), menace: m };
+      }),
   );
   $effect(() => {
     instant = heure();
@@ -979,7 +1015,9 @@
     pointLibre === null ? null : { id: 'libre', couche: 'mission', nom: t.point_libre, point: pointLibre, texte: t.point_libre_texte, libre: true },
   );
   const fiche = $derived(
-    choisi === 'libre' ? lieuLibre : (lieux.find((l) => l.id === choisi && coucheVisible(l.couche)) ?? null),
+    choisi === 'libre'
+      ? lieuLibre
+      : (lieux.find((l) => l.id === choisi && coucheVisible(l.couche)) ?? pillards.find((l) => l.id === choisi) ?? null),
   );
   /** Un clic sur une flotte de la barre la choisit ; un second clic montre où elle est. */
   function choisirFlotte(numero: number) {
@@ -1136,6 +1174,31 @@
     <span class="raid" aria-label={t.raid} title={t.raid} style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)">
       <span class="nom-raid">{t.raid}</span>
     </span>
+  {/each}
+
+  <!-- Les pillards en route vers une base d'ici (D688) : leur route, et eux qui avancent. -->
+  {#if pillards.length > 0}
+    <svg class="fils routes-pillards" aria-hidden="true">
+      {#each pillards as p (p.id)}
+        {@const a = ecran(p.point)}
+        {@const b = ecran(p.menace!.point)}
+        <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />
+        <circle cx={b[0]} cy={b[1]} r="5" />
+      {/each}
+    </svg>
+  {/if}
+  {#each pillards as p (p.id)}
+    {@const place = ecran(p.point)}
+    <button
+      class="pillard"
+      class:choisi={choisi === p.id}
+      aria-label={p.nom}
+      title={p.nom}
+      style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
+      onclick={() => choisir(p)}
+    >
+      <span class="nom-raid">{p.nom}</span>
+    </button>
   {/each}
 
   <!-- Mes flottes parties raider une colonie de la planète visitée (D685). -->
@@ -1298,7 +1361,13 @@
     <aside class="fiche" class:haute={flottes.length > 0} style={ancre}>
       <header>
         <strong>{fiche.nom}</strong>
-        <span>{fiche.libre ? t.point_libre_sorte : couches[fiche.couche]}</span>
+        <span>
+          {fiche.libre
+            ? t.point_libre_sorte
+            : fiche.menace
+              ? remplir(ti.sorte, { planete: (textes.jeu.planetes as Record<string, string>)[fiche.menace.planete] ?? fiche.menace.planete })
+              : couches[fiche.couche]}
+        </span>
         <button aria-label={t.fermer} onclick={() => (ui.lieuCarte = null)}><Icone trace={SIGNES.croix} taille={14} /></button>
       </header>
       <dl>
@@ -1316,7 +1385,27 @@
             <dd>{nombre(mission.prime_tx)} TX</dd>
           </div>
         {/if}
-        {#if fiche.couche === 'colon' || fiche.couche === 'ligue'}
+        {#if fiche.menace}
+          {@const m = fiche.menace}
+          <div>
+            <dt>{ti.cible}</dt>
+            <dd class:alerte={m.mienne}>{m.mienne ? ti.ta_base : m.cible}</dd>
+          </div>
+          <div>
+            <dt>{ti.arrivee}</dt>
+            <dd class="alerte">{rebours(Math.max(0, m.arrivee - instant))}</dd>
+          </div>
+          <div>
+            <dt>{ti.vehicules}</dt>
+            <dd>{m.vehicules}</dd>
+          </div>
+          {#if m.prime_tx >= 1}
+            <div>
+              <dt>{ti.prime}</dt>
+              <dd>{remplir(ti.prime_valeur, { tx: nombre(Math.round(m.prime_tx)) })}</dd>
+            </div>
+          {/if}
+        {:else if fiche.couche === 'colon' || fiche.couche === 'ligue'}
           <div>
             <dt>{t.ligue}</dt>
             <dd>{fiche.couche === 'ligue' ? couches.ligue.split(' · ').pop() : t.ligue_inconnue}</dd>
@@ -1471,7 +1560,24 @@
       {#if fiche.couche === 'metropole' && libreCarte && (!ui.etroit || apercu === null)}
         <MarcheVille {vue} ville={fiche.id} />
       {/if}
-      {#if menee && ici}
+      {#if fiche.menace}
+        <!-- Couper la route du pillard (D688). -->
+        {@const m = fiche.menace}
+        {#each chasseurs as f (f.numero)}
+          {#if f.flotte.poursuite?.raid === m.id}
+            <span class="flotte alerte">
+              {remplir(ti.poursuite, { nom: nomFlotte(vue, f.numero), temps: rebours(Math.max(0, f.flotte.poursuite.rencontre - instant)) })}
+            </span>
+          {:else}
+            <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void intercepter(f.numero, m)}>
+              {remplir(ti.intercepter, { nom: nomFlotte(vue, f.numero) })}
+            </button>
+          {/if}
+        {:else}
+          <span class="flotte">{ti.aucune_flotte}</span>
+        {/each}
+        <p class="aide">{ti.aide}</p>
+      {:else if menee && ici}
         {#if !guide}<p class="aide">{remplir(tf.ici, { nom: nomFlotte(vue, menee.numero) })}</p>{/if}
         <Ordres {vue} numero={menee.numero} />
         {#if ruche !== null && !guide}<Attaque {vue} numero={menee.numero} />{/if}
@@ -1530,6 +1636,8 @@
         <Lien vers={CHEMIN_CAPITALE} classe="btn">{t.entrer}</Lien>
       {:else if fiche.couche === 'metropole'}
         <Lien vers={cheminVille(fiche.id)} classe={fiche.id === vise ? 'btn plein clignote' : 'btn'}>{t.entrer}</Lien>
+      {:else if fiche.menace}
+        <!-- Les boutons d'interception sont plus haut. -->
       {:else if menee === null}
         <span class="flotte">{t.flotte_requise}</span>
       {/if}
@@ -1566,6 +1674,8 @@
       <div class="ordre">
         <span class="quoi">
           {#if deplacement}{t.deplacement_aide}
+          {:else if menee.flotte.poursuite && menee.flotte.poursuite.rencontre > instant}
+            {remplir(textes.jeu.interception.statut_court, { temps: rebours(menee.flotte.poursuite.rencontre - instant) })}
           {:else}{but ? remplir(tf.en_route, { lieu: nomLieu(vue, but) }) : remplir(tf.a_larret, { lieu: nomLieu(vue, menee.flotte.position) })}{/if}
         </span>
         {#if !guide}
@@ -2247,6 +2357,54 @@
     background: #e8b84a;
     border: 2px solid #c8322d;
     box-shadow: 0 0 6px rgba(232, 184, 74, 0.8);
+  }
+  /* Un pillard d'une autre planète en route vers une base d'ici (D688). */
+  .pillard {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .pillard::before {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    transform: rotate(45deg);
+    background: #c8322d;
+    border: 2px solid #ffd0c8;
+    box-shadow: 0 0 10px rgba(255, 70, 60, 0.9);
+    animation: alerte-pillard 1.2s ease-in-out infinite;
+  }
+  .pillard.choisi::before {
+    border-color: #fff;
+  }
+  @keyframes alerte-pillard {
+    50% {
+      box-shadow:
+        0 0 0 6px rgba(255, 70, 60, 0),
+        0 0 16px rgba(255, 70, 60, 1);
+    }
+  }
+  .routes-pillards line {
+    stroke: rgba(255, 90, 80, 0.85);
+    stroke-width: 2;
+    stroke-dasharray: 6 5;
+  }
+  .routes-pillards circle {
+    fill: none;
+    stroke: #ff5a50;
+    stroke-width: 2;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pillard::before {
+      animation: none;
+    }
   }
   .nom-raid {
     position: absolute;

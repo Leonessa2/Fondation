@@ -30,6 +30,7 @@ pub mod equipage;
 pub mod etat;
 pub mod evenements;
 pub mod flottes;
+pub mod interceptions;
 pub mod interet;
 pub mod journal;
 pub mod leplein;

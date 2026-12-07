@@ -993,6 +993,8 @@ pub struct ReglesRaid {
     pub prime_duree_s: i64,
     /// Aller piller la base du pillard ne rapporte que cette part de la prime, en %.
     pub prime_raid_pct: f64,
+    /// La part de la prime touchée en interceptant le pillard (D688), en %.
+    pub prime_interception_pct: f64,
 }
 
 /// Un genre de l'Essaim : combien par ruche (plus par niveau), sa puissance, son blindage.

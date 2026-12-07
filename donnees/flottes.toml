@@ -193,6 +193,9 @@ prime_tx = 200.0
 prime_par_tonne_tx = 100.0
 prime_duree_s = 604800
 prime_raid_pct = 50.0
+# Intercepter le pillard en route (D688) rapporte toute la prime qui reste (D673 : raider sa base,
+# « prime moins importante »).
+prime_interception_pct = 100.0
 
 [[combat.essaim]]
 genre = "gru"

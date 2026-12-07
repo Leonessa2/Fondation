@@ -33,6 +33,8 @@ import type { Session } from '../types/Session';
 import type { Colonies } from '../types/Colonies';
 import type { DemandeRaid } from '../types/DemandeRaid';
 import type { Pillards } from '../types/Pillards';
+import type { Menaces } from '../types/Menaces';
+import type { DemandeInterception } from '../types/DemandeInterception';
 
 export class ErreurApi extends Error {
   constructor(
@@ -124,4 +126,8 @@ export const api = {
   pillards: () => appel<Pillards>('GET', '/pillards'),
   /** Envoyer une flotte en escale raider une colonie de cette planète (D685). */
   raid: (demande: DemandeRaid) => appel<ReponseBase>('POST', '/raid', demande),
+  /** Les pillards en route vers une base de la planète du joueur (D688). */
+  menaces: () => appel<Menaces>('GET', '/menaces'),
+  /** Une flotte armée part couper la route d'un pillard (D688). */
+  intercepter: (demande: DemandeInterception) => appel<ReponseBase>('POST', '/intercepter', demande),
 };

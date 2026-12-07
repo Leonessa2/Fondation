@@ -6,6 +6,7 @@ import textes from '../textes/fr.json';
 import type { Combat } from '../types/Combat';
 import type { Defense } from '../types/Defense';
 import type { IssueRaid } from '../types/IssueRaid';
+import type { IssueInterception } from '../types/IssueInterception';
 import type { Vague } from '../types/Vague';
 import type { Flotte } from '../types/Flotte';
 import type { VueBase } from '../types/VueBase';
@@ -132,7 +133,9 @@ function unitesReplay(combat: Combat) {
 export function adresseReplay(vue: VueBase, combat: Combat, integre = false): string {
   const donnees = combat.raid
     ? donneesRaid(vue, combat, combat.raid)
-    : combat.defense
+    : combat.interception
+      ? donneesInterception(combat, combat.interception)
+      : combat.defense
       ? donneesDefense(vue, combat, combat.defense)
       : donneesRuche(vue, combat);
   return `/combat/replay.html${integre ? '?integre' : ''}#reel=${encodeURIComponent(JSON.stringify(donnees))}`;
@@ -196,6 +199,32 @@ function donneesRaid(vue: VueBase, combat: Combat, raid: IssueRaid) {
     issue,
   };
   return donnees;
+}
+
+/** Le replay d'une interception (D688) : deux flottes face à face, sur la route du pillard. */
+function donneesInterception(combat: Combat, i: IssueInterception) {
+  const t = textes.jeu.interception;
+  const intercepteur = i.intercepteur === jeu.nom;
+  const valeurs = { cible: i.cible };
+  const issue = i.pillard_detruit
+    ? { k: t.replay.detruit_k, h: intercepteur ? t.replay.detruit_h : t.replay.detruit_subi_h, txt: remplir(t.replay.detruit, valeurs) }
+    : combat.flotte_detruite
+      ? { k: t.replay.perdue_k, h: intercepteur ? t.replay.perdue_h : t.replay.perdue_subi_h, txt: remplir(t.replay.perdue, valeurs) }
+      : { k: t.replay.blesse_k, h: t.replay.blesse_h, txt: remplir(t.replay.blesse, valeurs) };
+  return {
+    duel: true,
+    titre: t.titre_replay,
+    lieu: decor(i.planete),
+    who: intercepteur ? [t.replay.ta_flotte, t.replay.pillard] : [t.replay.intercepteur, t.replay.ta_flotte],
+    noms: [i.intercepteur, i.pillard],
+    position: combat.lieu ?? null,
+    unites: unitesReplay(combat),
+    sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
+    salves: combat.salves.map((s) =>
+      s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),
+    ),
+    issue,
+  };
 }
 
 /** Le replay d'une vague contre la base (D607). */

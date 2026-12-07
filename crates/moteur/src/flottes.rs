@@ -399,6 +399,10 @@ pub struct Flotte {
     /// Le colon veut brûler le carburant de la soute pour aller plus vite (D671).
     #[serde(default)]
     pub carburant: bool,
+    /// Partie couper la route d'un pillard (D688) : où et quand elle doit le rencontrer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub poursuite: Option<crate::interceptions::Poursuite>,
 }
 
 /// Une flotte repérée par les Superviseurs de sa planète avec une cargaison d'ailleurs (BIBLE §11.4,
@@ -489,6 +493,7 @@ impl Flotte {
             interception: None,
             recherchee: None,
             carburant: false,
+            poursuite: None,
         }
     }
 
@@ -502,6 +507,7 @@ impl Flotte {
         self.soute.retain(|objet, _| imperdable(d, objet));
         self.mission = None;
         self.trajet = None;
+        self.poursuite = None;
         self.position = base;
     }
 
@@ -701,6 +707,8 @@ impl Flotte {
 
     /// S'arrête là où elle est ; le carburant pas encore brûlé revient dans la soute (D671).
     pub fn arreter(&mut self, maintenant: i64) {
+        // Un nouvel ordre abandonne la poursuite d'un pillard (D688).
+        self.poursuite = None;
         self.position = self.position_a(maintenant);
         if let Some(t) = self.trajet.take() {
             let fait = t.parcouru(maintenant as f64);

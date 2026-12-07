@@ -1694,3 +1694,225 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
         .await;
     assert_eq!(pillards.corps["pillards"].as_array().unwrap().len(), 0);
 }
+
+/// D688 : un colon d'Aliare part raider Tom ; Tom le voit venir, lui coupe la route avec sa flotte
+/// et touche la prime qui était sur sa tête.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_FINI};
+    use moteur::flottes::{Flotte, Saut, Vaisseau};
+    use moteur::types::IdBatiment;
+
+    let banc = banc(base.clone());
+    let tom = banc.joueur_confirme("tom@exemple.fr", "Tom", MDP).await;
+    let reponse = banc
+        .poster(
+            "/api/inscription",
+            json!({ "email": "ilsa@exemple.fr", "pseudo": "Ilsa", "mot_de_passe": MDP, "planete": "aliare" }),
+        )
+        .await;
+    assert_eq!(reponse.statut, StatusCode::OK);
+    let jeton = banc.jeton_du_dernier_mail();
+    let ilsa = banc
+        .poster("/api/confirmation", json!({ "jeton": jeton }))
+        .await
+        .cookie
+        .unwrap();
+    let lire = |cookie: String| {
+        let banc = &banc;
+        async move {
+            banc.appel(Method::GET, "/api/base", None, Some(&cookie))
+                .await
+        }
+    };
+    lire(ilsa.clone()).await;
+    lire(tom.clone()).await;
+
+    /// Un Buggy complet, armé de `tourelles` tourelles.
+    fn buggy(tourelles: f64) -> Vaisseau {
+        let d = moteur::donnees::donnees();
+        let mut v = Vaisseau::d_usine(d, "buggy");
+        for (e, objet, n) in [
+            ("veh_poste", "ia_bord", 1.0),
+            ("veh_generateur", "cellule_energie", 3.0),
+            ("veh_turbine", "moteur_z8", 1.0),
+            ("veh_combat", "tourelle_0", tourelles),
+        ] {
+            if !v.equipements.iter().any(|x| x == e) {
+                v.equipements.push(e.into());
+            }
+            v.contenus.insert(e.into(), [(objet.to_string(), n)].into());
+        }
+        v
+    }
+    fn major(e: &mut EtatBase) {
+        e.tutoriel = TUTO_FINI;
+        for id in [IdBatiment::Fusionneur, IdBatiment::Faconneuse] {
+            e.batiments.get_mut(&id).unwrap().niveau = 10;
+        }
+    }
+    let regler = |nom: &'static str, f: Box<dyn Fn(&mut EtatBase)>| {
+        let base = base.clone();
+        async move {
+            let (id, texte): (uuid::Uuid, String) =
+                sqlx::query_as("select id, etat::text from bases where nom = $1")
+                    .bind(nom)
+                    .fetch_one(&base)
+                    .await
+                    .unwrap();
+            let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+            f(&mut etat);
+            sqlx::query("update bases set etat = $2::jsonb where id = $1")
+                .bind(id)
+                .bind(serde_json::to_string(&etat).unwrap())
+                .execute(&base)
+                .await
+                .unwrap();
+        }
+    };
+    // Tom : Major, une flotte de trois Buggy bien armés garée chez lui.
+    regler(
+        "Avant-poste de Tom",
+        Box::new(|e: &mut EtatBase| {
+            major(e);
+            let chez_lui = e.position(moteur::donnees::donnees());
+            let mut f = Flotte::vide(chez_lui);
+            for _ in 0..3 {
+                f.vaisseaux.push(buggy(3.0));
+            }
+            e.flottes = vec![f];
+        }),
+    )
+    .await;
+    // Ilsa : Major, un Buggy peu armé en escale à Port-Sélène (Teide).
+    regler(
+        "Avant-poste d’Ilsa",
+        Box::new(|e: &mut EtatBase| {
+            major(e);
+            let mut f = Flotte::vide([0.0, 0.0]);
+            f.vaisseaux.push(buggy(1.0));
+            f.saut = Some(Saut {
+                ville: "port_selene".into(),
+                depart: 0,
+                arrivee: 1,
+                retour: false,
+                alerte: false,
+                risque_pct: 0.0,
+                resolu: true,
+                raid: None,
+            });
+            e.flottes = vec![f];
+        }),
+    )
+    .await;
+    // Ilsa a déjà pillé Teide : une prime est sur sa tête.
+    sqlx::query(
+        "insert into primes (pillard, planete, prime_tx, pose) \
+         select compte_id, 'teide', 500, extract(epoch from now())::bigint from bases where nom = $1",
+    )
+    .bind("Avant-poste d’Ilsa")
+    .execute(&base)
+    .await
+    .unwrap();
+
+    let parti = banc
+        .appel(
+            Method::POST,
+            "/api/raid",
+            Some(json!({ "flotte": 0, "base": "Avant-poste de Tom" })),
+            Some(&ilsa),
+        )
+        .await;
+    assert_eq!(parti.statut, StatusCode::OK, "{:?}", parti.corps);
+
+    // Les radars de Teide la repèrent ; Ilsa, elle, ne voit pas ses propres raids comme menace.
+    let menaces = banc
+        .appel(Method::GET, "/api/menaces", None, Some(&tom))
+        .await;
+    let m = &menaces.corps["menaces"][0];
+    assert_eq!(m["pillard"], "Avant-poste d’Ilsa");
+    assert_eq!(m["mienne"], true);
+    assert!(m["prime_tx"].as_f64().unwrap() > 400.0);
+    let raid = m["id"].as_i64().unwrap();
+    let rien = banc
+        .appel(Method::GET, "/api/menaces", None, Some(&ilsa))
+        .await;
+    assert_eq!(rien.corps["menaces"].as_array().unwrap().len(), 0);
+    // Ilsa ne s'intercepte pas elle-même.
+    let refus = banc
+        .appel(
+            Method::POST,
+            "/api/intercepter",
+            Some(json!({ "raid": raid, "flotte": 0 })),
+            Some(&ilsa),
+        )
+        .await;
+    assert_eq!(refus.statut, StatusCode::BAD_REQUEST);
+
+    let tx_avant = lire(tom.clone()).await.corps["etat"]["tx"]
+        .as_i64()
+        .unwrap();
+    let parti = banc
+        .appel(
+            Method::POST,
+            "/api/intercepter",
+            Some(json!({ "raid": raid, "flotte": 0 })),
+            Some(&tom),
+        )
+        .await;
+    assert_eq!(parti.statut, StatusCode::OK, "{:?}", parti.corps);
+    let poursuite = &parti.corps["etat"]["flottes"][0]["poursuite"];
+    assert_eq!(poursuite["pillard"], "Avant-poste d’Ilsa");
+    let menaces = banc
+        .appel(Method::GET, "/api/menaces", None, Some(&tom))
+        .await;
+    assert_eq!(menaces.corps["menaces"][0]["poursuivants"], json!([0]));
+
+    // On avance la rencontre : elle se joue quand Tom ouvre le jeu, avant le raid.
+    sqlx::query("update interceptions set rencontre = (select depart from raids where id = $1)")
+        .bind(raid)
+        .execute(&base)
+        .await
+        .unwrap();
+    let apres = lire(tom.clone()).await;
+    let combat = apres.corps["etat"]["combats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .rev()
+        .find(|c| c.get("interception").is_some())
+        .cloned()
+        .expect("l'interception est au rapport de Tom");
+    assert_eq!(combat["interception"]["pillard"], "Avant-poste d’Ilsa");
+    assert_eq!(combat["interception"]["cible"], "Avant-poste de Tom");
+    let prime = combat["interception"]["prime_tx"].as_i64().unwrap();
+    assert!(prime > 400, "toute la prime : {prime}");
+    let tx_apres = apres.corps["etat"]["tx"].as_i64().unwrap();
+    assert!(tx_apres >= tx_avant + prime, "{tx_avant} → {tx_apres}");
+    assert!(apres.corps["etat"]["flottes"][0].get("poursuite").is_none());
+    // L'avis est levé ; Ilsa a son rapport, sa flotte blessée.
+    let pillards = banc
+        .appel(Method::GET, "/api/pillards", None, Some(&tom))
+        .await;
+    assert_eq!(pillards.corps["pillards"].as_array().unwrap().len(), 0);
+    let ilsa_apres = lire(ilsa.clone()).await;
+    let f0 = &ilsa_apres.corps["etat"]["flottes"][0];
+    assert!(f0["vaisseaux"][0]["degats_pct"].as_f64().unwrap() > 0.0);
+    assert!(ilsa_apres.corps["etat"]["combats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|c| c.get("interception").is_some()));
+
+    // Le raid arrive ensuite (s'il reste quelque chose de la flotte) : il ne se joue qu'une fois.
+    sqlx::query("update raids set arrivee = depart")
+        .execute(&base)
+        .await
+        .unwrap();
+    lire(tom.clone()).await;
+    let restants: i64 = sqlx::query_scalar("select count(*) from raids where not resolu")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(restants, 0);
+}

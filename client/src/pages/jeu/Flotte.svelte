@@ -313,6 +313,10 @@
             {flotte.saut.retour ? ts.statut_retour : remplir(ts.statut_vol, { ville: nomVille(ville), planete })}
             <b>{rebours(Math.max(0, flotte.saut.arrivee - vue.maintenant))}</b>
           {/if}
+        {:else if flotte.poursuite && flotte.poursuite.rencontre > vue.maintenant}
+          <!-- Partie couper la route d'un pillard (D688). -->
+          {remplir(textes.jeu.interception.statut, { pillard: flotte.poursuite.pillard })}
+          <b>{rebours(flotte.poursuite.rencontre - vue.maintenant)}</b>
         {:else if but && flotte.trajet}
           {remplir(t.en_route, { lieu: nomLieu(vue, but) })}
           {#if flotte.trajet.barrage === null}<b>{rebours(reste)}</b>{/if}

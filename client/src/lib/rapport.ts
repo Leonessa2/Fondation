@@ -16,11 +16,14 @@ const t = textes.jeu.rapport;
  *  (D685), selon que sa base l'a mené ou subi. */
 export function campDuJoueur(combat: Combat): Camp {
   if (combat.raid) return combat.raid.attaquant === jeu.nom ? 'assaillant' : 'defenseur';
+  // L'interception (D688) : l'intercepteur attaque, le pillard se défend.
+  if (combat.interception) return combat.interception.intercepteur === jeu.nom ? 'assaillant' : 'defenseur';
   return combat.defense ? 'defenseur' : 'assaillant';
 }
 
 /** Le nom du camp adverse : l'Essaim, ou la base d'en face dans un raid. */
 export function nomAdverse(combat: Combat): string {
+  if (combat.interception) return campDuJoueur(combat) === 'assaillant' ? combat.interception.pillard : combat.interception.intercepteur;
   if (!combat.raid) return t.essaim;
   return campDuJoueur(combat) === 'assaillant' ? combat.raid.cible : combat.raid.attaquant;
 }
@@ -30,7 +33,11 @@ export function modeleUnite(vue: VueBase, combat: Combat, i: number): string | n
   const u = combat.unites[i];
   const moi = campDuJoueur(combat);
   if (u.camp !== moi) return null;
-  if (u.vaisseau !== undefined) return vue.etat.flottes[combat.flotte]?.vaisseaux[u.vaisseau]?.modele ?? null;
+  if (u.vaisseau !== undefined) {
+    // Dans une interception subie (D688), les véhicules du joueur sont ceux de sa flotte interceptée.
+    const numero = combat.interception && moi === 'defenseur' ? combat.interception.flotte_pillard : combat.flotte;
+    return vue.etat.flottes[numero]?.vaisseaux[u.vaisseau]?.modele ?? null;
+  }
   if (combat.raid && u.genre === 'tank') {
     // Les véhicules du défenseur, dans l'ordre de ses unités « tank » (IssueRaid.defenseurs).
     const rang = combat.unites.slice(0, i).filter((x) => x.camp === u.camp && x.genre === 'tank' && x.vaisseau === undefined).length;
@@ -48,7 +55,9 @@ function nomUnite(vue: VueBase, combat: Combat, i: number): string {
   const u = combat.unites[i];
   const modele = modeleUnite(vue, combat, i);
   if (modele) return nomObjet(modele);
-  if (combat.raid && (u.vaisseau !== undefined || u.genre === 'tank')) return remplir(t.vehicules_de, { nom: nomAdverse(combat) });
+  if ((combat.raid || combat.interception) && (u.vaisseau !== undefined || u.genre === 'tank')) {
+    return remplir(t.vehicules_de, { nom: nomAdverse(combat) });
+  }
   if (u.vaisseau !== undefined) return t.vehicule;
   if (u.genre === 'tour') return t.tourelles;
   if (u.genre === 'garde') return t.gardes;
@@ -102,6 +111,15 @@ export function issue(combat: Combat): { texte: string; ton: 'victoire' | 'defai
     if (combat.flotte_detruite) return assaillant ? { texte: t.defaite, ton: 'defaite' } : { texte: t.victoire, ton: 'victoire' };
     if (pille) return assaillant ? { texte: t.victoire, ton: 'victoire' } : { texte: t.defaite, ton: 'defaite' };
     return assaillant ? { texte: t.repli, ton: 'repli' } : { texte: t.raid_tenu, ton: 'repli' };
+  }
+  if (combat.interception) {
+    // L'interception (D688) : un camp à 0 % perd ; sinon le pillard passe, blessé.
+    const intercepteur = campDuJoueur(combat) === 'assaillant';
+    const gagne = { texte: t.victoire, ton: 'victoire' as const };
+    const perd = { texte: t.defaite, ton: 'defaite' as const };
+    if (combat.interception.pillard_detruit) return intercepteur ? gagne : perd;
+    if (combat.flotte_detruite) return intercepteur ? perd : gagne;
+    return { texte: t.repli, ton: 'repli' };
   }
   if (combat.defense) return combat.defense.repoussee ? { texte: t.victoire, ton: 'victoire' } : { texte: t.defaite, ton: 'defaite' };
   if (combat.ruche_detruite) return { texte: t.victoire, ton: 'victoire' };

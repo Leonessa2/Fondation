@@ -242,6 +242,34 @@ export function lire(vue: VueBase, m: Message): Ligne {
         chemin: cheminFlotte(q.flotte),
         libelle: tj.flotte,
       });
+    case 'interception_menee': {
+      // Une flotte a coupé la route d'un pillard (D688) ; la prime touchée (D673).
+      const valeurs = { nom: nomFlotte(vue, q.flotte), pillard: q.pillard };
+      const texte = remplir(
+        q.flotte_detruite ? tj.interception_menee_perdue : q.pillard_detruit ? tj.interception_menee_detruit : tj.interception_menee,
+        valeurs,
+      );
+      return ligne(
+        tj.interception,
+        q.flotte_detruite ? 'alerte' : 'ok',
+        q.prime_tx > 0 ? remplir(tj.raid_prime, { texte, tx: nombre(q.prime_tx) }) : texte,
+        rapport,
+      );
+    }
+    case 'interceptee':
+      // En route pour raider, la flotte s'est fait couper la route (D688).
+      return ligne(
+        tj.interception,
+        'alerte',
+        remplir(q.flotte_detruite ? tj.interceptee_detruite : tj.interceptee, { nom: nomFlotte(vue, q.flotte), intercepteur: q.intercepteur, cible: q.cible }),
+        rapport,
+      );
+    case 'raid_intercepte':
+      return ligne(
+        tj.interception,
+        'ok',
+        remplir(q.pillard_detruit ? tj.raid_intercepte_detruit : tj.raid_intercepte, { intercepteur: q.intercepteur, pillard: q.pillard }),
+      );
     case 'dechets_enleves':
       // Le Centre de recyclage a enlevé des déchets (D664) : la facture compte pour le contrôleur.
       return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_dechets_enleves, { kg: Math.round(q.kg), tx: q.tx }));

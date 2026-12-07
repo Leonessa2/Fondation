@@ -553,6 +553,10 @@ Chaque ligue a des objets **offerts** et des objets **utilisables uniquement par
 - Ordre « Attaquer » sur la route d'une flotte = interception, refusée si on n'arrive pas avant elle ; sur un point vide = **embuscade** (D52).
 - Pour s'organiser, les joueurs partagent une fréquence (pas de canal de groupe séparé) ; n'importe qui peut l'écouter s'il la trouve,
   le Centre d'espionnage brouille la sienne (D42).
+- **Dans le jeu (D688, première version)** : les pillards en route vers une colonie sont sur la carte de la planète, pour tous ses
+  colons ; « Intercepter avec F… » envoie une flotte armée au premier point de sa route qu'elle atteint avant lui ; la rencontre
+  est un combat au sol ; qui touche le pillard touche toute la prime sur sa tête. Pas encore : composant de détection, alerte
+  du pillard, embuscade sur un point vide, interception des livraisons et des drapeaux.
 
 ### 11.3 Support ✅
 - Peut laisser une flotte **en couverture** chez un autre colon de sa planète.

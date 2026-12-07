@@ -1,0 +1,466 @@
+//! L'interception des pillards (BIBLE §11.2 quater, D40, D43, D673, D688).
+//!
+//! Un colon d'une autre planète part de son escale raider une base de chez nous (D685) : les radars
+//! de la planète le repèrent, et un colon d'ici peut lui couper la route avec une flotte armée. Le
+//! moteur cherche où la rattraper (le premier point de la route du pillard que la flotte atteint
+//! avant lui), joue le combat à la rencontre et en tire les effets sur chacune des deux flottes. Le
+//! serveur tient les interceptions en cours, les primes et l'ordre des combats.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::actions::Refus;
+use crate::combat::{self, Camp, Cible, Combat, Hasard, Profil, UniteCombat};
+use crate::donnees::{Donnees, Point};
+use crate::etat::{EtatBase, TUTO_LIBRE};
+use crate::flottes::{Flotte, Trajet};
+use crate::raids::RaidEnRoute;
+use crate::trajets::{self, Chemin};
+
+/// Une flotte partie couper la route d'un pillard (D688).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Poursuite {
+    /// Le raid visé (tenu par le serveur).
+    #[ts(type = "number")]
+    pub raid: i64,
+    /// La base du pillard, et sa planète.
+    pub pillard: String,
+    pub planete: String,
+    /// La base qu'il va raider.
+    pub cible: String,
+    /// Où et quand la flotte le rencontre.
+    #[ts(type = "[number, number]")]
+    pub point: Point,
+    #[ts(type = "number")]
+    pub rencontre: i64,
+}
+
+/// L'issue d'une interception (D688), dans le compte rendu que reçoivent les deux colons.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct IssueInterception {
+    /// La base du colon qui intercepte.
+    pub intercepteur: String,
+    /// La base du pillard, sa planète, et la flotte interceptée.
+    pub pillard: String,
+    pub planete_pillard: String,
+    pub flotte_pillard: usize,
+    /// La base que le pillard allait raider.
+    pub cible: String,
+    /// La planète où a lieu l'interception.
+    pub planete: String,
+    /// Le pillard est tombé à 0 % : rapatrié, soute perdue, pas de raid (D40).
+    pub pillard_detruit: bool,
+    /// La prime touchée par l'intercepteur (D673), en TX.
+    #[ts(type = "number")]
+    pub prime_tx: i64,
+}
+
+/// Les points où l'on cherche à rattraper le pillard, le long de sa route.
+const ESSAIS: usize = 24;
+
+/// La route d'un raid : tout droit de la Métropole d'escale (`depuis`) à la base visée.
+pub fn route(depuis: Point, raid: &RaidEnRoute) -> Chemin {
+    trajets::voler(depuis, raid.point, &[])
+}
+
+/// Où est le pillard à cet instant.
+pub fn position(chemin: &Chemin, raid: &RaidEnRoute, instant: i64) -> Point {
+    let total = trajets::longueur(chemin);
+    let part = (instant - raid.depart) as f64 / (raid.arrivee - raid.depart).max(1) as f64;
+    trajets::point_a(chemin, total * part.clamp(0.0, 1.0))
+}
+
+/// Cherche où la flotte `numero` peut rattraper le pillard : le premier point de sa route qu'elle
+/// atteint avant lui, avant qu'il n'arrive à la base visée. Rend le trajet, le point et l'heure de
+/// la rencontre ; aucun si elle arrive trop tard partout.
+pub fn rencontre(
+    d: &Donnees,
+    etat: &EtatBase,
+    numero: usize,
+    depuis: Point,
+    raid: &RaidEnRoute,
+    maintenant: i64,
+) -> Result<Option<(Trajet, Point, i64)>, Refus> {
+    if etat.tutoriel < TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    let flotte = etat
+        .flottes
+        .get(numero)
+        .filter(|f| !f.vaisseaux.is_empty())
+        .ok_or(Refus::EmplacementVide)?;
+    if flotte.saut.is_some() {
+        return Err(Refus::PasSurPlace);
+    }
+    if combat::combattants(d, flotte).is_empty() {
+        return Err(Refus::SansArme);
+    }
+    if raid.arrivee <= maintenant {
+        return Ok(None);
+    }
+    let chemin = route(depuis, raid);
+    let debut = maintenant.max(raid.depart);
+    for k in 1..ESSAIS {
+        // L'heure où le pillard passe à ce point : avant son arrivée à la base, jamais à la base.
+        let quand = debut + (raid.arrivee - debut) * k as i64 / ESSAIS as i64;
+        if quand <= maintenant {
+            continue;
+        }
+        let point = position(&chemin, raid, quand);
+        let Some(trajet) = crate::flottes::preparer(d, etat, numero, point, maintenant) else {
+            continue;
+        };
+        if trajet.arrivee <= quand {
+            return Ok(Some((trajet, point, quand)));
+        }
+    }
+    Ok(None)
+}
+
+/// La flotte part couper la route du pillard.
+pub fn partir(
+    etat: &mut EtatBase,
+    numero: usize,
+    trajet: Trajet,
+    poursuite: Poursuite,
+    maintenant: i64,
+) {
+    if let Some(flotte) = etat.flottes.get_mut(numero) {
+        flotte.partir(trajet, maintenant);
+        flotte.poursuite = Some(poursuite);
+    }
+}
+
+/// Vrai si la flotte est au rendez-vous de sa poursuite du raid `raid`.
+pub fn au_rendez_vous(d: &Donnees, flotte: &Flotte, raid: i64) -> bool {
+    flotte.poursuite.as_ref().is_some_and(|p| {
+        p.raid == raid
+            && flotte
+                .trajet
+                .as_ref()
+                .is_none_or(|t| t.arrivee <= p.rencontre)
+            && trajets::distance(flotte.position_a(p.rencontre), p.point)
+                <= d.flottes.regles.portee_u
+    })
+}
+
+/// Joue l'interception : la flotte `numero` de l'intercepteur attaque la flotte `numero_pillard` du
+/// pillard ; ne change rien.
+pub fn jouer(
+    d: &Donnees,
+    flotte: &Flotte,
+    numero: usize,
+    pillard: &Flotte,
+    numero_pillard: usize,
+    instant: i64,
+) -> Combat {
+    let mut unites = Vec::new();
+    let mut profils: Vec<Profil> = Vec::new();
+    let mut sante = Vec::new();
+    for (camp, f) in [(Camp::Assaillant, flotte), (Camp::Defenseur, pillard)] {
+        for i in combat::combattants(d, f) {
+            let v = &f.vaisseaux[i];
+            unites.push(UniteCombat {
+                camp,
+                genre: "tank".into(),
+                vaisseau: Some(i),
+            });
+            profils.push(combat::profil_vehicule(d, v));
+            sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
+        }
+    }
+    let regle = Cible {
+        genre: "tank",
+        gardes: &[],
+        gardes_max: 0,
+    };
+    let (sante, salves) = combat::echanger(
+        d,
+        &unites,
+        &profils,
+        sante,
+        &regle,
+        Hasard::nouveau(instant, 0x1c7 + numero_pillard, numero),
+    );
+    let fin = sante.last().cloned().unwrap_or_default();
+    let flotte_detruite = !combat::debout(&unites, &fin, Camp::Assaillant);
+    let pillard_detruit = !combat::debout(&unites, &fin, Camp::Defenseur);
+    let lieu = flotte.poursuite.as_ref().map(|p| p.point);
+    Combat {
+        instant,
+        ruche: 0,
+        niveau: 0,
+        flotte: numero,
+        unites,
+        sante,
+        salves,
+        ruche_detruite: false,
+        lieu,
+        flotte_detruite,
+        defense: None,
+        raid: None,
+        interception: Some(IssueInterception {
+            intercepteur: String::new(),
+            pillard: String::new(),
+            planete_pillard: String::new(),
+            flotte_pillard: numero_pillard,
+            cible: String::new(),
+            planete: d.planete.clone(),
+            pillard_detruit,
+            prime_tx: 0,
+        }),
+    }
+}
+
+/// Vrai si le pillard a perdu de son état dans ce combat.
+pub fn touche(combat: &Combat) -> bool {
+    let (Some(avant), Some(apres)) = (combat.sante.first(), combat.sante.last()) else {
+        return false;
+    };
+    combat
+        .unites
+        .iter()
+        .enumerate()
+        .any(|(k, u)| u.camp == Camp::Defenseur && apres[k] < avant[k] - 1e-9)
+}
+
+/// Les dégâts du combat sur les véhicules d'un camp.
+fn blesser(flotte: &mut Flotte, combat: &Combat, camp: Camp) {
+    let fin = combat.sante.last().cloned().unwrap_or_default();
+    for (u, h) in combat.unites.iter().zip(&fin) {
+        if let (true, Some(i)) = (u.camp == camp, u.vaisseau) {
+            if let Some(v) = flotte.vaisseaux.get_mut(i) {
+                v.degats_pct = ((1.0 - h) * 100.0).clamp(0.0, 100.0);
+            }
+        }
+    }
+}
+
+fn garder(etat: &mut EtatBase, combat: &Combat) {
+    etat.combats.push(combat.clone());
+    let trop = etat.combats.len().saturating_sub(5);
+    etat.combats.drain(..trop);
+}
+
+/// L'intercepteur après le combat : sa flotte blessée reste au point de rencontre ; à 0 %, elle est
+/// rapatriée (D40). La prime touchée s'ajoute à ses TX.
+pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
+    let Some(issue) = &combat.interception else {
+        return;
+    };
+    let base = etat.position(d);
+    if let Some(flotte) = etat.flottes.get_mut(numero) {
+        blesser(flotte, combat, Camp::Assaillant);
+        flotte.poursuite = None;
+        if combat.flotte_detruite {
+            flotte.tomber(d, base);
+        }
+    }
+    etat.tx += issue.prime_tx;
+    let raconte = crate::journal::Evenement::InterceptionMenee {
+        flotte: numero,
+        pillard: issue.pillard.clone(),
+        pillard_detruit: issue.pillard_detruit,
+        flotte_detruite: combat.flotte_detruite,
+        prime_tx: issue.prime_tx,
+    };
+    crate::journal::noter(etat, combat.instant, raconte);
+    garder(etat, combat);
+}
+
+/// Le pillard après le combat : ses véhicules blessés continuent vers la base visée ; à 0 %, la
+/// flotte perd sa soute et elle est rapatriée, sans raid (D40).
+pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
+    let Some(issue) = &combat.interception else {
+        return;
+    };
+    let base = etat.position(d);
+    let numero = issue.flotte_pillard;
+    if let Some(flotte) = etat.flottes.get_mut(numero) {
+        blesser(flotte, combat, Camp::Defenseur);
+        if issue.pillard_detruit {
+            flotte.tomber(d, base);
+            flotte.saut = None;
+        }
+    }
+    let raconte = crate::journal::Evenement::Interceptee {
+        flotte: numero,
+        intercepteur: issue.intercepteur.clone(),
+        cible: issue.cible.clone(),
+        flotte_detruite: issue.pillard_detruit,
+    };
+    crate::journal::noter(etat, combat.instant, raconte);
+    garder(etat, combat);
+}
+
+/// La base visée apprend qu'un colon a coupé la route du pillard.
+pub fn prevenir(etat: &mut EtatBase, combat: &Combat) {
+    let Some(issue) = &combat.interception else {
+        return;
+    };
+    let raconte = crate::journal::Evenement::RaidIntercepte {
+        intercepteur: issue.intercepteur.clone(),
+        pillard: issue.pillard.clone(),
+        pillard_detruit: issue.pillard_detruit,
+    };
+    crate::journal::noter(etat, combat.instant, raconte);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::donnees::donnees_de;
+    use crate::flottes::Vaisseau;
+
+    /// Un Buggy complet, armé de `tourelles` tourelles.
+    fn buggy(d: &Donnees, tourelles: usize) -> Vaisseau {
+        let mut v = Vaisseau::d_usine(d, "buggy");
+        for (e, objet, n) in [
+            ("veh_poste", "ia_bord", 1.0),
+            ("veh_generateur", "cellule_energie", 3.0),
+            ("veh_turbine", "moteur_z8", 1.0),
+            ("veh_combat", "tourelle_0", tourelles as f64),
+        ] {
+            if !v.equipements.iter().any(|x| x == e) {
+                v.equipements.push(e.into());
+            }
+            v.contenus.insert(e.into(), [(objet.to_string(), n)].into());
+        }
+        v
+    }
+
+    /// Une colonie d'Aliare avec une flotte armée garée chez elle, et le raid qui la vise.
+    fn situation(tourelles: usize) -> (EtatBase, Point, RaidEnRoute) {
+        let d = donnees_de("aliare");
+        let mut etat = EtatBase::arrivee_sur("aliare", 1_000);
+        etat.tutoriel = TUTO_LIBRE;
+        let chez_lui = etat.position(d);
+        let mut f = Flotte::vide(chez_lui);
+        for _ in 0..3 {
+            f.vaisseaux.push(buggy(d, tourelles));
+        }
+        etat.flottes = vec![f];
+        let depuis = d.carte.villes["cendrelune"];
+        let raid = RaidEnRoute {
+            base: "b".into(),
+            nom: "Avant-poste de Cible".into(),
+            point: chez_lui,
+            depart: 1_000,
+            arrivee: 1_000 + 600,
+        };
+        (etat, depuis, raid)
+    }
+
+    #[test]
+    fn on_rattrape_le_pillard_avant_sa_cible() {
+        let d = donnees_de("aliare");
+        let (mut etat, depuis, raid) = situation(2);
+        assert_eq!(etat.flottes[0].depart_possible(d), Ok(()));
+        let (trajet, point, quand) = rencontre(d, &etat, 0, depuis, &raid, 1_000)
+            .unwrap()
+            .expect("garée sur sa route, la flotte le rattrape");
+        assert!(quand > 1_000 && quand < raid.arrivee);
+        assert!(trajet.arrivee <= quand);
+        // Le point est bien sur la route du pillard, là où il passe à cette heure.
+        let chemin = route(depuis, &raid);
+        assert!(trajets::distance(position(&chemin, &raid, quand), point) < 1e-6);
+        let poursuite = Poursuite {
+            raid: 7,
+            pillard: "Avant-poste de Pillard".into(),
+            planete: "teide".into(),
+            cible: raid.nom.clone(),
+            point,
+            rencontre: quand,
+        };
+        partir(&mut etat, 0, trajet, poursuite, 1_000);
+        assert!(au_rendez_vous(d, &etat.flottes[0], 7));
+        assert!(!au_rendez_vous(d, &etat.flottes[0], 8));
+        // Un autre ordre abandonne la poursuite.
+        etat.flottes[0].arreter(1_001);
+        assert!(etat.flottes[0].poursuite.is_none());
+    }
+
+    #[test]
+    fn trop_tard_on_ne_le_rattrape_plus() {
+        let d = donnees_de("aliare");
+        let (etat, depuis, raid) = situation(2);
+        assert_eq!(
+            rencontre(d, &etat, 0, depuis, &raid, raid.arrivee - 1).unwrap(),
+            None
+        );
+        assert_eq!(
+            rencontre(d, &etat, 0, depuis, &raid, raid.arrivee).unwrap(),
+            None
+        );
+        // Une flotte sans arme ne part pas.
+        let (mut sans, depuis, raid) = situation(0);
+        for v in &mut sans.flottes[0].vaisseaux {
+            v.contenus.remove("veh_combat");
+        }
+        assert_eq!(
+            rencontre(d, &sans, 0, depuis, &raid, 1_000),
+            Err(Refus::SansArme)
+        );
+    }
+
+    #[test]
+    fn l_interception_blesse_le_pillard_et_paie_la_prime() {
+        let d = donnees_de("aliare");
+        let (mut ici, _, raid) = situation(3);
+        ici.flottes[0].poursuite = Some(Poursuite {
+            raid: 7,
+            pillard: "Avant-poste de Pillard".into(),
+            planete: "teide".into(),
+            cible: raid.nom.clone(),
+            point: raid.point,
+            rencontre: 1_300,
+        });
+        // Le pillard : un seul Buggy, peu armé, en route vers la colonie.
+        let teide = crate::donnees::donnees();
+        let mut pillard = EtatBase::neuve(1_000);
+        let mut f = Flotte::vide([0.0, 0.0]);
+        f.vaisseaux.push(buggy(teide, 1));
+        f.saut = Some(crate::flottes::Saut {
+            ville: "cendrelune".into(),
+            depart: 0,
+            arrivee: 10,
+            retour: false,
+            alerte: false,
+            risque_pct: 0.0,
+            resolu: true,
+            raid: Some(raid.clone()),
+        });
+        f.soute.insert("ferrite".into(), 50.0);
+        pillard.flottes.push(f);
+        let mut combat = jouer(d, &ici.flottes[0], 0, &pillard.flottes[0], 0, 1_300);
+        assert!(touche(&combat));
+        assert_eq!(combat.lieu, Some(raid.point));
+        // Le même combat se rejoue à l'identique.
+        assert_eq!(
+            jouer(d, &ici.flottes[0], 0, &pillard.flottes[0], 0, 1_300),
+            combat
+        );
+        let issue = combat.interception.as_mut().unwrap();
+        issue.prime_tx = 120;
+        let detruit = issue.pillard_detruit;
+        let tx = ici.tx;
+        mener(d, &mut ici, 0, &combat);
+        assert_eq!(ici.tx, tx + 120);
+        assert!(ici.flottes[0].poursuite.is_none());
+        subir(teide, &mut pillard, &combat);
+        let f = &pillard.flottes[0];
+        assert!(f.vaisseaux[0].degats_pct > 0.0);
+        if detruit {
+            assert!(f.saut.is_none() && f.soute.is_empty());
+        } else {
+            assert!(f.saut.as_ref().unwrap().raid.is_some());
+        }
+        prevenir(&mut ici, &combat);
+        assert!(matches!(
+            ici.journal.last().unwrap().quoi,
+            crate::journal::Evenement::RaidIntercepte { .. }
+        ));
+    }
+}
