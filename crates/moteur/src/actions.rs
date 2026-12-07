@@ -222,6 +222,12 @@ pub enum Action {
     EnleverDechets {
         flotte: Option<usize>,
     },
+    /// Brûler ou non le carburant de la soute pour aller plus vite (D671). En route, la flotte repart
+    /// du point où elle est.
+    Carburant {
+        flotte: usize,
+        actif: bool,
+    },
     /// Effacer son casier au camp de marché noir où la flotte est arrêtée (D656).
     EffacerCasier {
         flotte: usize,
@@ -1832,8 +1838,7 @@ fn appliquer(
                 _ => {}
             }
             let flotte = &mut etat.flottes[*flotte];
-            flotte.position = flotte.position_a(maintenant);
-            flotte.trajet = Some(trajet);
+            flotte.partir(trajet, maintenant);
             Ok(())
         }
         Action::Sauter { flotte, ville } => {
@@ -1881,6 +1886,28 @@ fn appliquer(
             quantite,
         } => crate::marche_noir::acheter(d, etat, *flotte, camp, objet, *quantite, maintenant),
         Action::DenoncerCamp { camp } => crate::marche_noir::denoncer(d, etat, camp, maintenant),
+        Action::Carburant { flotte, actif } => {
+            let rang = *flotte;
+            let f = etat.flottes.get_mut(rang).ok_or(Refus::DemandeInvalide)?;
+            f.carburant = *actif;
+            let en_route = f.saut.is_none()
+                && f.trajet
+                    .as_ref()
+                    .is_some_and(|t| t.barrage.is_none() && t.arrivee > maintenant);
+            if en_route {
+                let ancien = f.trajet.clone().unwrap_or_else(|| unreachable!());
+                let but = ancien.points.last().map_or([0.0, 0.0], |p| [p[0], p[1]]);
+                // Le carburant pas encore brûlé revient d'abord dans la soute.
+                let mut essai = etat.clone();
+                essai.flottes[rang].arreter(maintenant);
+                if let Some(mut trajet) = flottes::preparer(d, &essai, rang, but, maintenant) {
+                    trajet.attaque = ancien.attaque;
+                    essai.flottes[rang].partir(trajet, maintenant);
+                    etat.flottes[rang] = essai.flottes.swap_remove(rang);
+                }
+            }
+            Ok(())
+        }
         Action::EnleverDechets { flotte } => {
             crate::capitale::enlever(d, etat, *flotte, maintenant).map(|_| ())
         }
@@ -2013,8 +2040,7 @@ fn appliquer(
                 if let Some(mut trajet) = flottes::preparer(d, etat, rang, but, maintenant) {
                     trajet.attaque = ancien.attaque;
                     let flotte = &mut etat.flottes[rang];
-                    flotte.position = flotte.position_a(maintenant);
-                    flotte.trajet = Some(trajet);
+                    flotte.partir(trajet, maintenant);
                 }
             }
             Ok(())
@@ -2036,8 +2062,7 @@ fn appliquer(
                 .ok_or(Refus::LieuInaccessible)?;
             trajet.attaque = Some(*ruche);
             let flotte = &mut etat.flottes[*flotte];
-            flotte.position = flotte.position_a(maintenant);
-            flotte.trajet = Some(trajet);
+            flotte.partir(trajet, maintenant);
             Ok(())
         }
         Action::ReparerVehicules { flotte } => {
@@ -2090,8 +2115,7 @@ fn appliquer(
                 .get_mut(*flotte)
                 .filter(|f| f.trajet.is_some())
                 .ok_or(Refus::DemandeInvalide)?;
-            flotte.position = flotte.position_a(maintenant);
-            flotte.trajet = None;
+            flotte.arreter(maintenant);
             if etat.tutoriel == TUTO_ARRETER {
                 etat.tutoriel = TUTO_CONTOURNER;
             }
@@ -3398,6 +3422,69 @@ mod tests {
     /// étranger en escale, puis rentre se poser à la base. Orvande est hors de portée.
     /// D630 : une flotte arrêtée à Port-Sélène vend sa soute à Sellr, au cours du jour, taxe déduite ;
     /// le carburant reste, et une flotte loin de toute Métropole ne vend rien.
+    #[test]
+    fn la_vitesse_suit_l_etat_la_charge_et_le_carburant() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        let mut flotte = Flotte::vide(etat.position(d));
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        etat.flottes.push(flotte);
+        let n = etat.flottes.len() - 1;
+        let but = d.carte.villes["port_selene"];
+        let duree = |etat: &EtatBase| {
+            let t = flottes::preparer(d, etat, n, but, T0).unwrap();
+            (t.arrivee - t.depart) as f64
+        };
+        let normale = duree(&etat);
+        // À 100 % de dégâts, elle tombe au plancher.
+        etat.flottes[n].vaisseaux[0].degats_pct = 100.0;
+        let abimee = duree(&etat);
+        let plancher = d.flottes.vitesse.plancher_pct / 100.0;
+        assert!(
+            (abimee * plancher - normale).abs() <= 2.0,
+            "{abimee} {normale}"
+        );
+        etat.flottes[n].vaisseaux[0].degats_pct = 0.0;
+        // Le carburant ne sert que si le colon le veut ; il va plus vite et se brûle au départ.
+        etat.flottes[n].soute.insert("carburant".into(), 1000.0);
+        let chargee = duree(&etat);
+        assert!(chargee >= normale);
+        jouer(
+            &mut etat,
+            &Action::Carburant {
+                flotte: n,
+                actif: true,
+            },
+            T0,
+        )
+        .unwrap();
+        let rapide = duree(&etat);
+        assert!(rapide < chargee * 0.8, "{rapide} {chargee}");
+        jouer(
+            &mut etat,
+            &Action::Deplacer {
+                flotte: n,
+                x: but[0],
+                y: but[1],
+            },
+            T0,
+        )
+        .unwrap();
+        let brule = 1000.0 - etat.flottes[n].soute["carburant"];
+        assert!(brule > 0.0);
+        // Arrêtée en route, le carburant pas encore brûlé revient dans la soute.
+        let trajet = etat.flottes[n].trajet.clone().unwrap();
+        let milieu = (trajet.depart + trajet.arrivee) / 2;
+        jouer(&mut etat, &Action::Arreter { flotte: n }, milieu).unwrap();
+        let rendu = etat.flottes[n].soute["carburant"] - (1000.0 - brule);
+        assert!((rendu - brule / 2.0).abs() < brule * 0.1, "{rendu} {brule}");
+        // Sans réservoir, la vitesse normale.
+        etat.flottes[n].soute.remove("carburant");
+        etat.flottes[n].position = etat.position(d);
+        assert_eq!(duree(&etat), normale);
+    }
+
     #[test]
     fn la_soute_se_vend_en_metropole() {
         let d = donnees();

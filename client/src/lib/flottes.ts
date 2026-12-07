@@ -328,3 +328,61 @@ export function kilometres(trajet: Trajet): number {
   }
   return total * jeu.catalogue!.flottes.regles.km_par_u;
 }
+
+/** Ceux qui roulent ou volent : les autres voyagent en soute (comme le moteur). */
+function moteurs(flotte: Flotte): Vaisseau[] {
+  const air = flotte.vaisseaux.some((v) => ficheVaisseau(v.modele)?.domaine === 'air');
+  return flotte.vaisseaux.filter((v) => !air || ficheVaisseau(v.modele)?.domaine === 'air');
+}
+
+/** Le niveau d'un véhicule : la somme de ceux de ses équipements, soute comprise (D546). */
+export function niveauVehicule(v: Vaisseau): number {
+  return v.equipements.reduce((s, id) => s + niveauDe(v, id), 0) + Math.max(1, niveauDe(v, 'soute'));
+}
+
+/** Le carburant que la flotte peut brûler (D671) : le plus puissant de sa soute que tous ses
+ * véhicules acceptent, selon leur niveau. */
+export function carburantUtilisable(flotte: Flotte) {
+  const roulent = moteurs(flotte);
+  if (roulent.length === 0) return null;
+  const niveau = Math.min(...roulent.map(niveauVehicule));
+  const possibles = jeu.catalogue!.flottes.vitesse.carburant.filter(
+    (c) => c.niveau_min <= niveau && (flotte.soute[c.objet] ?? 0) > 1e-9,
+  );
+  return possibles.sort((a, b) => b.bonus_pct - a.bonus_pct)[0] ?? null;
+}
+
+/** Le premier carburant qu'aucun véhicule de la flotte n'accepte pas encore (pour l'expliquer). */
+export function carburantTropFort(flotte: Flotte) {
+  const roulent = moteurs(flotte);
+  if (roulent.length === 0) return null;
+  const niveau = Math.min(...roulent.map(niveauVehicule));
+  return jeu.catalogue!.flottes.vitesse.carburant.find((c) => c.niveau_min > niveau && (flotte.soute[c.objet] ?? 0) > 0) ?? null;
+}
+
+/** La vitesse de route de la flotte en km/h (D671) : le plus lent, ralenti par ses dégâts et sa
+ * charge jusqu'au plancher ; poussée par le carburant si demandé et disponible. Sans l'équipage. */
+export function vitesseRoute(flotte: Flotte, carburant: boolean): number {
+  const r = jeu.catalogue!.flottes.vitesse;
+  const plancher = r.plancher_pct / 100;
+  const max = souteMax(flotte);
+  const charge = max > 0 ? Math.min(1, Math.max(0, soute(flotte) / max)) : 0;
+  const facteurCharge = 1 - (charge * r.charge_pct) / 100;
+  const roulent = moteurs(flotte);
+  if (roulent.length === 0) return 0;
+  const lente = Math.min(
+    ...roulent.map((v) => {
+      const etat = 1 - (Math.min(100, Math.max(0, v.degats_pct)) / 100) * (1 - plancher);
+      return caracteristiques(v).vitesse * Math.max(plancher, etat * facteurCharge);
+    }),
+  );
+  const c = carburant ? carburantUtilisable(flotte) : null;
+  return c ? lente * (1 + c.bonus_pct / 100) : lente;
+}
+
+/** Ce que la flotte peut parcourir avec son carburant (D671), en km. */
+export function porteeCarburant(flotte: Flotte): number {
+  const c = carburantUtilisable(flotte);
+  if (!c || c.kg_km <= 0) return 0;
+  return (flotte.soute[c.objet] ?? 0) / (c.kg_km * moteurs(flotte).length);
+}

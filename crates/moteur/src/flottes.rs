@@ -40,6 +40,46 @@ pub struct Trajet {
     /// Les dangers traversés (D615) : temps perdu, dégâts reçus à l'arrivée.
     #[serde(default)]
     pub dangers: Vec<crate::dangers::Traversee>,
+    /// Le carburant brûlé pour aller plus vite (D671), payé au départ.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub carburant: Option<Plein>,
+}
+
+/// Le carburant d'un trajet (D671) : ce qui a été brûlé, et sur quelle distance (unités).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Plein {
+    pub objet: String,
+    pub kg: f64,
+    pub distance_u: f64,
+}
+
+/// La vitesse d'une flotte (D671) : à 100 % d'état, la vitesse de ses équipements ; les dégâts et
+/// la charge la font baisser jusqu'à un plancher ; le carburant, si le colon le veut, la pousse.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesVitesse {
+    /// La vitesse la plus basse, en % de la normale (à 100 % de dégâts et soute pleine).
+    pub plancher_pct: f64,
+    /// Ce que coûte une soute pleine, en % de la vitesse.
+    pub charge_pct: f64,
+    #[serde(rename = "carburant")]
+    pub carburants: Vec<CarburantFlotte>,
+}
+
+/// Un carburant que les flottes peuvent brûler (D671) : à partir d'un niveau de véhicule.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct CarburantFlotte {
+    pub objet: String,
+    pub niveau_min: u32,
+    /// La vitesse gagnée, en %.
+    pub bonus_pct: f64,
+    /// La consommation, par véhicule qui roule ou vole, en kg par km.
+    pub kg_km: f64,
 }
 
 impl Trajet {
@@ -303,6 +343,15 @@ impl Vaisseau {
         self.contenus.remove(equipement).unwrap_or_default()
     }
 
+    /// Le niveau du véhicule : la somme de ceux de ses équipements, soute comprise (D546).
+    pub fn niveau_total(&self, d: &Donnees) -> u32 {
+        self.equipements
+            .iter()
+            .map(|id| self.niveau(d, id))
+            .sum::<u32>()
+            + self.niveau(d, SOUTE).max(1)
+    }
+
     fn vitesse_kmh(&self, d: &Donnees) -> f64 {
         self.equipements
             .iter()
@@ -347,6 +396,9 @@ pub struct Flotte {
     /// À l'Avis de Recherche (D601) : repérée au retour avec de l'exotique d'ailleurs.
     #[serde(default)]
     pub recherchee: Option<AvisRecherche>,
+    /// Le colon veut brûler le carburant de la soute pour aller plus vite (D671).
+    #[serde(default)]
+    pub carburant: bool,
 }
 
 /// Une flotte repérée par les Superviseurs de sa planète avec une cargaison d'ailleurs (BIBLE §11.4,
@@ -432,6 +484,7 @@ impl Flotte {
             saut: None,
             interception: None,
             recherchee: None,
+            carburant: false,
         }
     }
 
@@ -578,11 +631,83 @@ impl Flotte {
             fiche.is_some_and(|f| f.domaine == Domaine::Air)
         };
         let aerienne = self.vaisseaux.iter().any(|v| vole(&v));
+        // D671 : les dégâts et la charge ralentissent, jusqu'au plancher.
+        let r = &d.flottes.vitesse;
+        let plancher = r.plancher_pct / 100.0;
+        let max = self.soute_max_kg(d);
+        let charge = if max > 0.0 {
+            (self.soute_kg(d) / max).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let facteur_charge = 1.0 - charge * r.charge_pct / 100.0;
         self.vaisseaux
             .iter()
             .filter(|v| !aerienne || vole(v))
-            .map(|v| v.vitesse_kmh(d) / d.flottes.regles.km_par_u / 3600.0)
+            .map(|v| {
+                let etat = 1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0 * (1.0 - plancher);
+                let facteur = (etat * facteur_charge).max(plancher);
+                v.vitesse_kmh(d) * facteur / d.flottes.regles.km_par_u / 3600.0
+            })
             .fold(f64::INFINITY, f64::min)
+    }
+
+    /// Ceux qui roulent ou volent (les autres voyagent en soute).
+    fn moteurs(&self, d: &Donnees) -> Vec<&Vaisseau> {
+        let vole = |v: &&Vaisseau| {
+            d.flottes
+                .vaisseau(&v.modele)
+                .is_some_and(|f| f.domaine == Domaine::Air)
+        };
+        let aerienne = self.vaisseaux.iter().any(|v| vole(&v));
+        self.vaisseaux
+            .iter()
+            .filter(|v| !aerienne || vole(v))
+            .collect()
+    }
+
+    /// Le carburant que la flotte peut brûler (D671) : le plus puissant de sa soute que ses
+    /// véhicules acceptent tous (selon leur niveau).
+    pub fn carburant_utilisable<'a>(&self, d: &'a Donnees) -> Option<&'a CarburantFlotte> {
+        let niveau = self.moteurs(d).iter().map(|v| v.niveau_total(d)).min()?;
+        d.flottes
+            .vitesse
+            .carburants
+            .iter()
+            .filter(|c| {
+                c.niveau_min <= niveau && self.soute.get(&c.objet).is_some_and(|q| *q > 1e-9)
+            })
+            .max_by(|a, b| a.bonus_pct.total_cmp(&b.bonus_pct))
+    }
+
+    /// Part sur ce trajet (D671) : rend le carburant pas encore brûlé de l'ancien trajet, brûle
+    /// celui du nouveau.
+    pub fn partir(&mut self, trajet: Trajet, maintenant: i64) {
+        self.arreter(maintenant);
+        if let Some(p) = &trajet.carburant {
+            if let Some(q) = self.soute.get_mut(&p.objet) {
+                *q -= p.kg;
+                if *q <= 1e-9 {
+                    self.soute.remove(&p.objet);
+                }
+            }
+        }
+        self.trajet = Some(trajet);
+    }
+
+    /// S'arrête là où elle est ; le carburant pas encore brûlé revient dans la soute (D671).
+    pub fn arreter(&mut self, maintenant: i64) {
+        self.position = self.position_a(maintenant);
+        if let Some(t) = self.trajet.take() {
+            let fait = t.parcouru(maintenant as f64);
+            if let Some(p) = t.carburant.filter(|p| p.distance_u > 0.0) {
+                let fait = fait.min(p.distance_u);
+                let reste = p.kg * (1.0 - fait / p.distance_u);
+                if reste > 1e-9 {
+                    *self.soute.entry(p.objet).or_insert(0.0) += reste;
+                }
+            }
+        }
     }
 }
 
@@ -627,20 +752,65 @@ pub fn preparer(
     let navigateur = equipe
         .iter()
         .find(|e| e.competence == crate::equipage::Competence::Navigation);
+    // Le carburant (D671) : si le colon le veut, la flotte va plus vite tant qu'il en reste.
+    let km_par_u = d.flottes.regles.km_par_u;
+    let carburant = flotte
+        .carburant
+        .then(|| flotte.carburant_utilisable(d))
+        .flatten()
+        .filter(|_| etat.tutoriel >= TUTO_LIBRE)
+        .map(|c| {
+            let par_u = c.kg_km * km_par_u * flotte.moteurs(d).len() as f64;
+            let stock = flotte.soute.get(&c.objet).copied().unwrap_or(0.0);
+            (
+                c,
+                if par_u > 0.0 {
+                    stock / par_u
+                } else {
+                    f64::INFINITY
+                },
+                par_u,
+            )
+        });
+    // Les morceaux du trajet : le navigateur tient un temps, le carburant une distance.
+    let tient = navigateur.map_or(0.0, |n| n.forme / r.fatigue_s(n.competence));
+    let bonus_nav = 1.0 + r.vitesse_pct / 100.0;
+    let (mut t, mut x) = (0.0_f64, 0.0_f64);
     let mut elan = None;
-    let duree = match navigateur {
-        Some(n) => {
-            let rapide = normale * (1.0 + r.vitesse_pct / 100.0);
-            let tient = n.forme / r.fatigue_s(n.competence);
-            if longueur / rapide <= tient {
-                longueur / rapide
-            } else {
-                elan = Some([maintenant as f64 + tient, rapide * tient]);
-                tient + (longueur - rapide * tient) / normale
-            }
+    for _ in 0..4 {
+        let nav = navigateur.is_some() && t < tient;
+        let plein = carburant.as_ref().is_some_and(|(_, portee, _)| x < *portee);
+        let v = normale
+            * if nav { bonus_nav } else { 1.0 }
+            * carburant
+                .as_ref()
+                .filter(|_| plein)
+                .map_or(1.0, |(c, _, _)| 1.0 + c.bonus_pct / 100.0);
+        let mut pas = (longueur - x) / v;
+        if nav {
+            pas = pas.min(tient - t);
         }
-        None => longueur / normale,
-    };
+        if let Some((_, portee, _)) = carburant.as_ref().filter(|_| plein) {
+            pas = pas.min((portee - x) / v);
+        }
+        t += pas;
+        x += v * pas;
+        if x >= longueur - 1e-6 {
+            break;
+        }
+        if elan.is_none() {
+            elan = Some([maintenant as f64 + t, x]);
+        }
+    }
+    let duree = t;
+    let plein = carburant.map(|(c, portee, par_u)| {
+        let distance_u = portee.min(longueur);
+        Plein {
+            objet: c.objet.clone(),
+            kg: distance_u * par_u,
+            distance_u,
+        }
+    });
     let traverses = crate::dangers::traverser(d, &actifs, &points, normale, air);
     let retard: i64 = traverses.iter().map(|t| t.retard_s).sum();
     let arrivee = maintenant + (duree.ceil() as i64).max(1) + retard;
@@ -662,6 +832,7 @@ pub fn preparer(
         equipe,
         elan,
         dangers: traverses,
+        carburant: plein.filter(|p| p.kg > 0.0),
     })
 }
 

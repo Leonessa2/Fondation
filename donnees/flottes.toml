@@ -63,6 +63,24 @@ phase = 0.35
 # (puissance × puissance_par_point) ; son blindage (carcasse + équipements) arrête
 # b / (b + blindage_moitie) des dégâts, au plus blindage_max. Les genres et leurs chiffres viennent
 # du replay de la maquette (maquettes/combat). PROVISOIRE (Q-K43) : tous ces chiffres.
+# La vitesse d'une flotte (D671). À 100 % d'état, la vitesse de ses équipements (131 km/h pour un Buggy) :
+# elle doit déjà suffire. Les dégâts la font baisser jusqu'à plancher_pct % (à 100 % de dégâts) ; une
+# soute pleine coûte charge_pct %, sans passer sous le plancher. Si le colon le veut, la flotte brûle le
+# carburant de sa soute pour aller bonus_pct % plus vite (kg_km par km et par véhicule qui roule ou vole) ;
+# le réservoir vide, elle reprend sa vitesse. Chaque carburant n'est accepté qu'à partir d'un niveau de
+# véhicule (somme des niveaux de ses équipements, soute comprise).
+# PROVISOIRE (Q-K68) : tous ces chiffres, et la liste des carburants (seul le carburant de LePlein pour
+# l'instant).
+[vitesse]
+plancher_pct = 75.0
+charge_pct = 15.0
+
+[[vitesse.carburant]]
+objet = "carburant"
+niveau_min = 1
+bonus_pct = 33.0
+kg_km = 0.5
+
 # L'équipage (BIBLE §7, D54, D609) : au poste de navigation d'un véhicule de la flotte, chacun a
 # une compétence qu'on allume ou coupe. Allumée, elle fatigue pendant les trajets (fatigue_*_pct_h
 # points de forme par heure de route) ; à 0 % elle s'éteint jusqu'au repos à la base

@@ -865,6 +865,7 @@ pub struct FichierFlottes {
     #[serde(rename = "apport")]
     pub apports: Vec<Apport>,
     pub saut: ReglesSaut,
+    pub vitesse: crate::flottes::ReglesVitesse,
     pub combat: ReglesCombat,
     pub equipage: crate::equipage::ReglesEquipage,
     #[serde(rename = "equipier")]

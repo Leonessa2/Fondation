@@ -33,4 +33,8 @@ interception: Interception | null,
 /**
  * À l'Avis de Recherche (D601) : repérée au retour avec de l'exotique d'ailleurs.
  */
-recherchee: AvisRecherche | null, };
+recherchee: AvisRecherche | null, 
+/**
+ * Le colon veut brûler le carburant de la soute pour aller plus vite (D671).
+ */
+carburant: boolean, };

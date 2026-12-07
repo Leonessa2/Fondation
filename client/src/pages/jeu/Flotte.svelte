@@ -10,6 +10,8 @@
     apports,
     avancee,
     caracteristiques,
+    carburantTropFort,
+    carburantUtilisable,
     contenuKg,
     coutAmelioration,
     destination,
@@ -24,11 +26,13 @@
     nomFlotte,
     nomLieu,
     placeDe,
+    porteeCarburant,
     rangementDe,
     soute,
     souteMax,
     souteVehicule,
     stockageKg,
+    vitesseRoute,
   } from '../../lib/flottes';
   import { aller } from '../../lib/etat.svelte';
   import { mw, nombre, poids, rebours, remplir } from '../../lib/format';
@@ -38,6 +42,7 @@
   import { basculer as ouvrirFiche, estSelection, ui } from '../../lib/interface.svelte';
   import { ficheEquipier, formeDe, gainNavigation } from '../../lib/equipage';
   import Lien from '../../lib/Lien.svelte';
+  import ImageObjet from './ImageObjet.svelte';
   import Repere from '../../lib/Repere.svelte';
   import { nomVille } from '../../lib/villes';
   import { attente, montre, planeteVisee, pret, TUTO, visio } from '../../lib/visio.svelte';
@@ -94,7 +99,11 @@
   const ratio = (a: number, b: number) => (b > 0 ? (a / b) * 100 : a > 0 ? 100 : 0);
   const masse = $derived(flotte ? masseFlotte(flotte) : { masse: 0, portance: 0 });
   /** La flotte va à la vitesse de son véhicule le plus lent. */
-  const vitesseFlotte = $derived(flotte ? Math.min(...flotte.vaisseaux.map((v) => caracteristiques(v).vitesse)) : 0);
+  // D671 : la vitesse de route suit l'état et la charge ; le carburant la pousse si le colon le veut.
+  const vitesseFlotte = $derived(flotte ? vitesseRoute(flotte, flotte.carburant) : 0);
+  const vitesseNeuve = $derived(flotte ? Math.min(...flotte.vaisseaux.map((v) => caracteristiques(v).vitesse)) : 0);
+  const reservoir = $derived(flotte ? carburantUtilisable(flotte) : null);
+  const tropFort = $derived(flotte ? carburantTropFort(flotte) : null);
   /** Le navigateur au poste (D609) : toute la flotte roule plus vite. */
   const gain = $derived(flotte ? gainNavigation(jeu.catalogue!, vue, numero) : 0);
   // Prise en main : sur le résumé, le véhicule à ouvrir clignote ; dans le véhicule, le retour à la
@@ -258,7 +267,34 @@
         {@render jauge(tv.masse, `${poids(masse.masse)} / ${poids(masse.portance)}`, ratio(masse.masse, masse.portance), masse.masse > masse.portance ? '#ff6b6b' : '#43d1ff')}
         {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place)}
         <p class="vitesse"><span>{tv.vitesse}</span><b>{remplir(t.kmh, { n: nombre(vitesseFlotte * (1 + gain / 100)) })}</b>{#if gain > 0}<em class="gain" title={textes.jeu.equipage.effets.navigation.replace('{pct}', nombre(gain, 1))}>+{nombre((vitesseFlotte * gain) / 100)}</em>{/if}</p>
+        {#if libre && !flotte.carburant && vitesseRoute(flotte, false) < vitesseNeuve - 0.5}
+          <p class="note lente">{remplir(t.vitesse_reduite, { n: nombre(vitesseNeuve) })}</p>
+        {/if}
       </div>
+      {#if libre && !flotte.saut}
+        <!-- Le réservoir (D671) : brûler le carburant de la soute pour aller plus vite, si on le veut. -->
+        <div class="reservoir" class:actif={flotte.carburant && reservoir}>
+          <ImageObjet objet={reservoir?.objet ?? 'carburant'} />
+          <div>
+            <b>{t.reservoir}</b>
+            {#if reservoir}
+              <span>{remplir(t.reservoir_plein, { kg: nombre(flotte.soute[reservoir.objet] ?? 0), km: nombre(porteeCarburant(flotte)), pct: nombre(reservoir.bonus_pct) })}</span>
+            {:else if tropFort}
+              <span>{remplir(t.reservoir_niveau, { nom: nomObjet(tropFort.objet), n: tropFort.niveau_min })}</span>
+            {:else}
+              <span>{t.reservoir_vide}</span>
+            {/if}
+          </div>
+          <button
+            class="btn sm"
+            class:plein={flotte.carburant}
+            disabled={jeu.occupe || (!reservoir && !flotte.carburant)}
+            onclick={() => void agir({ type: 'carburant', flotte: numero, actif: !flotte.carburant })}
+          >
+            {flotte.carburant ? t.reservoir_couper : t.reservoir_utiliser}
+          </button>
+        </div>
+      {/if}
     </section>
 
     <section class="carte route" class:roule={but !== null}>
@@ -1007,6 +1043,38 @@
   .ligne-v .bas,
   .manque {
     color: #ffb547;
+  }
+  /* Le réservoir (D671). */
+  .reservoir {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    margin-top: 12px;
+    padding: 8px 10px;
+    background: rgba(6, 13, 26, 0.6);
+    border: 1px solid rgba(120, 190, 255, 0.14);
+  }
+  .reservoir.actif {
+    border-color: rgba(255, 176, 61, 0.55);
+    box-shadow: inset 3px 0 0 #ffb03d;
+  }
+  .reservoir div {
+    display: grid;
+    gap: 2px;
+  }
+  .reservoir b {
+    color: #ffd98a;
+    font: 700 13px/1.1 Rajdhani, sans-serif;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .reservoir span {
+    color: #c9d8ea;
+    font-size: 12px;
+  }
+  .lente {
+    color: #ffb03d;
   }
   .soute-flotte .contenu {
     align-self: stretch;
