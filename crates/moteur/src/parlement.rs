@@ -139,6 +139,109 @@ pub fn adoptee(d: &Donnees, voix: &[u32], en_vigueur: usize, actifs: u32) -> usi
     }
 }
 
+/// Une session close et promulguée : les colons actifs à la clôture, et les voix de chaque loi.
+#[derive(Debug, Clone, Default)]
+pub struct SessionClose {
+    pub session: i64,
+    pub actifs: u32,
+    pub voix: BTreeMap<String, Vec<u32>>,
+}
+
+/// Ce qu'une session a fait d'une loi mise aux voix (D698).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum Issue {
+    /// La plus votée, différente de la règle d'avant : elle la remplace.
+    Adoptee,
+    /// La plus votée est la règle déjà en vigueur : rien ne change.
+    Maintenue,
+    /// Trop peu de voix : la règle reste.
+    SansQuorum,
+    /// Égalité en tête : la règle reste.
+    Egalite,
+}
+
+/// Une ligne du registre des lois (D698, maquette « Capitale · Décrets et registre »).
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[ts(export)]
+pub struct EntreeRegistre {
+    /// Numéro d'ordre, de 1 à la première loi mise aux voix sur la planète.
+    pub numero: u32,
+    #[ts(type = "number")]
+    pub session: i64,
+    pub loi: String,
+    /// Le rang de l'option la plus votée (celle en vigueur en cas d'égalité).
+    pub choix: usize,
+    /// La part des voix pour cette option, en %.
+    pub pour_pct: u32,
+    pub voix: u32,
+    pub issue: Issue,
+    /// Une loi adoptée qui s'applique encore (sinon remplacée depuis).
+    pub en_vigueur: bool,
+}
+
+/// Le registre des lois d'une planète, refait à partir des sessions closes dans l'ordre, comme la
+/// promulgation les a jouées (même quorum, même règle d'égalité). Le plus récent d'abord.
+pub fn registre(d: &Donnees, sessions: &[SessionClose]) -> Vec<EntreeRegistre> {
+    let mut ordre: Vec<&SessionClose> = sessions.iter().collect();
+    ordre.sort_by_key(|s| s.session);
+    let mut actuel: BTreeMap<&str, usize> = d
+        .parlement
+        .lois
+        .iter()
+        .map(|l| (l.id.as_str(), l.defaut))
+        .collect();
+    let mut lignes: Vec<EntreeRegistre> = Vec::new();
+    for s in ordre {
+        for loi in &d.parlement.lois {
+            let Some(voix) = s.voix.get(&loi.id) else {
+                continue;
+            };
+            let total: u32 = voix.iter().sum();
+            if total == 0 {
+                continue;
+            }
+            let avant = actuel[loi.id.as_str()];
+            let apres = adoptee(d, voix, avant, s.actifs);
+            let max = voix.iter().copied().max().unwrap_or(0);
+            let en_tete: Vec<usize> = (0..voix.len()).filter(|&i| voix[i] == max).collect();
+            let (choix, issue) = if total < quorum(d, s.actifs) {
+                (en_tete[0], Issue::SansQuorum)
+            } else if en_tete.len() > 1 {
+                (avant, Issue::Egalite)
+            } else if apres == avant {
+                (apres, Issue::Maintenue)
+            } else {
+                (apres, Issue::Adoptee)
+            };
+            actuel.insert(loi.id.as_str(), apres);
+            lignes.push(EntreeRegistre {
+                numero: lignes.len() as u32 + 1,
+                session: s.session,
+                loi: loi.id.clone(),
+                choix,
+                pour_pct: voix.get(choix).copied().unwrap_or(0) * 100 / total,
+                voix: total,
+                issue,
+                en_vigueur: false,
+            });
+        }
+    }
+    // La dernière adoption de chaque loi s'applique encore.
+    for loi in &d.parlement.lois {
+        if let Some(l) = lignes
+            .iter_mut()
+            .rev()
+            .find(|l| l.loi == loi.id && l.issue == Issue::Adoptee)
+        {
+            l.en_vigueur = l.choix == actuel[loi.id.as_str()];
+        }
+    }
+    lignes.reverse();
+    lignes
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -172,6 +275,48 @@ mod tests {
         assert!(vote_ouvert(lundi + 6 * 86_400 - 1));
         assert!(!vote_ouvert(lundi + 6 * 86_400));
         assert_eq!(session(lundi + 7 * 86_400), session(lundi) + 1);
+    }
+
+    /// D698 : le registre refait la promulgation, session après session.
+    #[test]
+    fn le_registre_suit_les_sessions() {
+        let d = donnees();
+        let s = |session, actifs, voix: Vec<u32>| SessionClose {
+            session,
+            actifs,
+            voix: BTreeMap::from([("taxe_exotique".to_string(), voix)]),
+        };
+        let sessions = vec![
+            // 10 actifs, quorum 3 : 2 voix ne suffisent pas.
+            s(5, 10, vec![0, 2, 0, 0, 0, 0, 0]),
+            // Adoptée : 10 %.
+            s(6, 10, vec![1, 0, 3, 0, 0, 0, 0]),
+            // Égalité en tête : 10 % reste.
+            s(7, 10, vec![2, 0, 0, 2, 0, 0, 0]),
+            // Adoptée : 5 %, la loi de la session 6 est remplacée.
+            s(8, 4, vec![0, 3, 1, 0, 0, 0, 0]),
+            // La majorité garde 5 %.
+            s(9, 4, vec![0, 2, 0, 0, 0, 0, 0]),
+        ];
+        let r = registre(d, &sessions);
+        let issues: Vec<Issue> = r.iter().map(|l| l.issue).collect();
+        assert_eq!(
+            issues,
+            vec![
+                Issue::Maintenue,
+                Issue::Adoptee,
+                Issue::Egalite,
+                Issue::Adoptee,
+                Issue::SansQuorum
+            ]
+        );
+        assert_eq!(r[0].numero, 5);
+        assert_eq!(r[1].choix, 1);
+        assert_eq!(r[1].pour_pct, 75);
+        assert!(r[1].en_vigueur);
+        assert!(!r[3].en_vigueur);
+        assert_eq!(r[2].choix, 2);
+        assert_eq!(r[4].choix, 1);
     }
 
     /// D290 : vendre de l'exotique étranger rapporte moins, la taxe attend le Trésor.

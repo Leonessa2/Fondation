@@ -3773,6 +3773,49 @@
         "reseaux": { "nom": "Régie des réseaux", "desc": "Électricité, eau et gaz de ville : la Capitale branche ta Centrale à son réseau, par abonnement à la semaine." }
       }
     },
+    "decrets": {
+      "charge": "On ouvre le registre…",
+      "erreur": "Le registre ne répond pas. Réessaie dans un moment.",
+      "titre": "Décrets en vigueur",
+      "devise": "Tout décret est réputé avoir été souhaité par la population.",
+      "sources": {
+        "imperatrice": "Impératrice",
+        "parlement": "Parlement"
+      },
+      "permanent": "Permanent",
+      "en_vigueur": "En vigueur",
+      "imperatrice": {
+        "partout": "Permanent · s’applique à toutes les planètes.",
+        "pillage": {
+          "titre": "Plafond de pillage",
+          "texte": "Un raid, même coordonné, ne peut emporter plus de {pct} % du minerai stocké d’une base (brut ou raffiné). Les TX, eux, ne se volent pas : l’Empire y veille."
+        },
+        "abri": {
+          "titre": "Abri des jeunes colonies",
+          "texte": "Une colonie est à l’abri des raids tant que son capitaine n’est pas Major, et il faut être Major pour raider."
+        }
+      },
+      "adoptee": "Loi {numero} adoptée en session {session} avec {pct} % des voix.",
+      "depart": "Règle de départ : aucun vote ne l’a changée.",
+      "registre": "Registre des lois",
+      "colonnes": {
+        "numero": "N°",
+        "loi": "Loi",
+        "session": "Adoptée",
+        "pour": "Pour",
+        "statut": "Statut"
+      },
+      "option": "{option} · {voix} voix",
+      "session": "Session {n}",
+      "statuts": {
+        "en_vigueur": "En vigueur",
+        "remplacee": "Remplacée",
+        "maintenue": "Maintenue",
+        "egalite": "Égalité",
+        "sans_quorum": "Sans quorum"
+      },
+      "aucune": "Aucune loi n’a encore été mise aux voix sur {planete}. Le Parlement vote du J4 au J6 de chaque session."
+    },
     "reseaux": {
       "aide": "Branchée au réseau, ta Centrale a moins à faire. C’est le confort : produire toi-même revient moins cher.",
       "note": "Abonnement à la semaine, prolongeable à tout moment ; le réseau se coupe à la fin de la semaine payée. Le prix du gaz suit les chaudières installées au moment de payer.",

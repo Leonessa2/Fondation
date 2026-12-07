@@ -27,6 +27,7 @@ import type { DemandeAide } from '../types/DemandeAide';
 import type { DemandeCandidature } from '../types/DemandeCandidature';
 import type { DemandeElection } from '../types/DemandeElection';
 import type { Parlement } from '../types/Parlement';
+import type { Decrets } from '../types/Decrets';
 import type { Chantiers } from '../types/Chantiers';
 import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
@@ -116,6 +117,7 @@ export const api = {
   recyclage: () => appel<Recyclage>('GET', '/recyclage'),
   espionner: (demande: DemandeEspionnage) => appel<ReponseBase>('POST', '/espionnage', demande),
   parlement: () => appel<Parlement>('GET', '/parlement'),
+  decrets: () => appel<Decrets>('GET', '/decrets'),
   chantiers: () => appel<Chantiers>('GET', '/chantiers'),
   voter: (demande: DemandeVote) => appel<Parlement>('POST', '/parlement/voter', demande),
   candidater: (demande: DemandeCandidature) => appel<Parlement>('POST', '/parlement/candidater', demande),

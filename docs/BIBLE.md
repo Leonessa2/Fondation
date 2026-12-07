@@ -599,6 +599,8 @@ Premiers chantiers retenus : **lignes planétaires** (§12.2 bis, D222) et **éq
 la page d'un bâtiment de la base, avec une barre pour passer de l'un à l'autre. **Régie des réseaux (D697)** : abonnements à la semaine à
 l'électricité (MW livrés à la base), à l'eau (m³/h à l'étage des pompes) et au gaz de ville (les chaudières brûlent sans stock) ; la Centrale
 montre le réseau branché. Confort payé chaque semaine contre production à soi, moins chère (chiffres : Q-K77).
+**Décrets et registre (D698)** : décrets permanents de l'Impératrice (plafond de pillage, abri jusqu'au grade Major), lois du Parlement en
+vigueur, et registre de toutes les lois mises aux voix (En vigueur, Remplacée, Maintenue, Égalité, Sans quorum). Décrets d'Angie : Q-K78.
 
 ### 12.2 Superviseurs ✅
 Collectent automatiquement une petite part des **taxes** sur les transactions. Appartiennent au

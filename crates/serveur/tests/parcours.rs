@@ -1393,6 +1393,30 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
         )
         .await;
     assert_eq!(mauvais.statut, StatusCode::BAD_REQUEST);
+    // D698 : un vote de la session passée, promulgué en ouvrant les Décrets, entre au registre.
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let passee = moteur::parlement::session(maintenant) - 1;
+    sqlx::query(
+        "insert into parlement_votes (planete, session, loi, base_id, choix)          select 'teide', $1, 'taxe_exotique', id, 2 from bases",
+    )
+    .bind(passee)
+    .execute(&base)
+    .await
+    .unwrap();
+    let decrets = banc
+        .appel(Method::GET, "/api/decrets", None, Some(&helia))
+        .await;
+    assert_eq!(decrets.statut, StatusCode::OK, "{:?}", decrets.corps);
+    assert_eq!(decrets.corps["plafond_pillage_pct"], 25.0);
+    assert_eq!(decrets.corps["lois"][0]["en_vigueur"], 2);
+    let registre = decrets.corps["registre"].as_array().unwrap();
+    assert_eq!(registre.len(), 1);
+    assert_eq!(registre[0]["issue"], "adoptee");
+    assert_eq!(registre[0]["pour_pct"], 100);
+    assert_eq!(registre[0]["en_vigueur"], true);
 }
 
 /// D684 : on choisit sa planète à l'inscription (Teide, Aliare ou Celean) ; sans choix, le serveur prend

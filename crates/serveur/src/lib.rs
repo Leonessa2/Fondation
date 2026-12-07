@@ -143,6 +143,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/recyclage/acheter", post(bases::acheter_recyclage))
         .route("/espionnage", post(bases::espionner))
         .route("/parlement", get(bases::parlement))
+        .route("/decrets", get(bases::decrets))
         .route("/parlement/voter", post(bases::voter))
         .route("/parlement/candidater", post(bases::candidater))
         .route("/parlement/elire", post(bases::voter_ambassade))

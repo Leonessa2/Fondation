@@ -2000,6 +2000,95 @@ pub async fn parlement(State(etat): State<Etat>, connecte: Connecte) -> Resultat
     }))
 }
 
+/// Une loi en vigueur sur la planète, pour la page des Décrets (D698).
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct LoiEnVigueur {
+    pub id: String,
+    pub options: Vec<u32>,
+    pub en_vigueur: usize,
+}
+
+/// Les Décrets et le registre des lois de la planète du joueur (D698, maquette « Capitale · Décrets et
+/// registre ») : les règles de l'Impératrice (chiffres des données), les lois en vigueur, et le registre
+/// refait à partir des sessions closes.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct Decrets {
+    pub planete: String,
+    pub plafond_pillage_pct: f64,
+    pub lois: Vec<LoiEnVigueur>,
+    pub registre: Vec<moteur::parlement::EntreeRegistre>,
+}
+
+/// `GET /api/decrets` — les Décrets et le registre des lois (D698).
+pub async fn decrets(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<Decrets>> {
+    let d = moteur::donnees::donnees();
+    let mut transaction = etat.base.begin().await?;
+    let planete: Option<String> =
+        sqlx::query_scalar("select planete from bases where compte_id = $1")
+            .bind(connecte.compte_id)
+            .fetch_optional(&mut *transaction)
+            .await?;
+    let planete = planete.ok_or(ErreurApi::Introuvable)?;
+    promulguer(&mut transaction, &planete).await?;
+    let closes: Vec<(i64, i32)> = sqlx::query_as(
+        "select session, actifs from parlement_sessions where planete = $1 order by session",
+    )
+    .bind(&planete)
+    .fetch_all(&mut *transaction)
+    .await?;
+    let mut sessions = Vec::new();
+    for (session, actifs) in closes {
+        let comptes: Vec<(String, i32, i64)> = sqlx::query_as(
+            "select loi, choix, count(*) from parlement_votes              where planete = $1 and session = $2 group by loi, choix",
+        )
+        .bind(&planete)
+        .bind(session)
+        .fetch_all(&mut *transaction)
+        .await?;
+        let mut s = moteur::parlement::SessionClose {
+            session,
+            actifs: u32::try_from(actifs).unwrap_or(0),
+            ..Default::default()
+        };
+        for (loi, choix, n) in comptes {
+            let Some(fiche) = d.parlement.lois.iter().find(|l| l.id == loi) else {
+                continue;
+            };
+            let voix = s
+                .voix
+                .entry(loi)
+                .or_insert_with(|| vec![0; fiche.options.len()]);
+            if let Some(v) = usize::try_from(choix).ok().and_then(|c| voix.get_mut(c)) {
+                *v = u32::try_from(n).unwrap_or(u32::MAX);
+            }
+        }
+        sessions.push(s);
+    }
+    let choix = choix_en_vigueur(&mut transaction)
+        .await?
+        .remove(&planete)
+        .unwrap_or_default();
+    transaction.commit().await?;
+    let lois = d
+        .parlement
+        .lois
+        .iter()
+        .map(|l| LoiEnVigueur {
+            id: l.id.clone(),
+            options: l.options.clone(),
+            en_vigueur: choix.get(&l.id).copied().unwrap_or(l.defaut),
+        })
+        .collect();
+    Ok(Json(Decrets {
+        planete,
+        plafond_pillage_pct: d.flottes.combat.raid.plafond_pillage_pct,
+        lois,
+        registre: moteur::parlement::registre(d, &sessions),
+    }))
+}
+
 /// `POST /api/parlement/voter` — voter (ou changer son vote) pendant les jours de vote (D649).
 pub async fn voter(
     State(etat): State<Etat>,
