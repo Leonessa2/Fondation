@@ -431,6 +431,13 @@ categorie = "vehicule"
 vrac = false
 poids_kg = 200.0
 
+# Le radar de bord (D692) : prévient la flotte qu'on la prend en chasse.
+[[objet]]
+id = "veh_radar"
+categorie = "vehicule"
+vrac = false
+poids_kg = 60.0
+
 # Ce qui se range dans les équipements d'un véhicule (D546).
 [[objet]]
 id = "ia_bord"

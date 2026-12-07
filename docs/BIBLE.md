@@ -556,8 +556,9 @@ Chaque ligue a des objets **offerts** et des objets **utilisables uniquement par
 - **Dans le jeu (D688, première version)** : les pillards en route vers une colonie sont sur la carte de la planète, pour tous ses
   colons ; « Intercepter avec F… » envoie une flotte armée au premier point de sa route qu'elle atteint avant lui ; la rencontre
   est un combat au sol ; qui touche le pillard touche toute la prime sur sa tête. **Embuscade (D691)** : « Embuscade avec F… »
-  sur un point libre ; la flotte engage le premier pillard dont la route passe à portée. Pas encore : composant de détection,
-  alerte du pillard, interception des livraisons et des drapeaux.
+  sur un point libre ; la flotte engage le premier pillard dont la route passe à portée. **Radar de bord (D692)** : un équipement
+  de véhicule (CoyoTech, cadeau Support) ; le pillard qui le porte est prévenu au Canal Radio de chaque poursuite (qui, et quand).
+  Pas encore : portée du radar, fuite une fois prévenu, alerte par les Superviseurs, interception des livraisons et des drapeaux.
 
 ### 11.3 Support ✅
 - Peut laisser une flotte **en couverture** chez un autre colon de sa planète.

@@ -151,6 +151,15 @@ pub enum Evenement {
         cible: String,
         flotte_detruite: bool,
     },
+    /// Son radar de bord (D692, D43) prévient la flotte en route qu'un colon la prend en chasse :
+    /// qui, et l'heure de la rencontre ; `embuscade` si on l'attend sur sa route.
+    Poursuivie {
+        flotte: usize,
+        intercepteur: String,
+        #[ts(type = "number")]
+        rencontre: i64,
+        embuscade: bool,
+    },
     /// La flotte en couverture chez un allié a défendu sa base contre un pillard (D689).
     CouvertureCombat {
         flotte: usize,

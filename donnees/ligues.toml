@@ -34,8 +34,9 @@ id = "worker"
 debit_pct = 10.0
 cadeaux = [{ objet = "robx_2", quantite = 2.0 }]
 
-# Le chef d'orchestre : un Ravitailleur offert (BIBLE §10 : « un pilote + un vaisseau »). PROVISOIRE (D593) :
-# ni pilote ni radar pour l'instant ; couverture, réparation et ravitaillement viendront avec les flottes en vol.
+# Le chef d'orchestre : un Ravitailleur offert (BIBLE §10 : « un pilote + un vaisseau ») et le radar de bord (D692,
+# maquette « Ligues » : « Radar · Module »). PROVISOIRE (D593) : pas encore de pilote ; réparation et ravitaillement
+# viendront avec les flottes en vol.
 [[ligue]]
 id = "support"
-cadeaux = [{ objet = "ravitailleur", quantite = 1.0 }]
+cadeaux = [{ objet = "ravitailleur", quantite = 1.0 }, { objet = "veh_radar", quantite = 1.0 }]

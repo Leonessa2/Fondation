@@ -264,6 +264,18 @@ export function lire(vue: VueBase, m: Message): Ligne {
         remplir(q.flotte_detruite ? tj.interceptee_detruite : tj.interceptee, { nom: nomFlotte(vue, q.flotte), intercepteur: q.intercepteur, cible: q.cible }),
         rapport,
       );
+    case 'poursuivie':
+      // Le radar de bord prévient la flotte qu'on la prend en chasse (D43, D692).
+      return ligne(
+        tj.radar,
+        'alerte',
+        remplir(q.embuscade ? tj.poursuivie_embuscade : tj.poursuivie, {
+          nom: nomFlotte(vue, q.flotte),
+          intercepteur: q.intercepteur,
+          temps: duree(Math.max(0, q.rencontre - m.instant)),
+        }),
+        carte(q.flotte),
+      );
     case 'couverture_combat':
       // La flotte en couverture chez un voisin a défendu sa base (D689).
       return ligne(

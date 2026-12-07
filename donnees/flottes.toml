@@ -389,6 +389,21 @@ stockage_kg = 300.0
 accepte = ["tourelle_0"]
 origine = {}
 
+# Le radar de bord (D692, D43) : une flotte qui en porte un sur l'un de ses véhicules est prévenue quand un colon la
+# prend en chasse (interception, embuscade) : qui, et l'heure de la rencontre. Il ne prend pas de CPU, un peu
+# d'énergie, et ne range rien. PROVISOIRE (Q-K73).
+[[equipement]]
+id = "veh_radar"
+requis = false
+niveau = 1
+cpu = 0
+mw = 1.5
+vitesse_kmh = 0.0
+blindage = 2.0
+stockage_kg = 0.0
+accepte = []
+origine = {}
+
 # Ce que donne chaque objet rangé dans un équipement. PROVISOIRE (Q-K19).
 [[apport]]
 objet = "ia_bord"

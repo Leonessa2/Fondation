@@ -133,6 +133,8 @@ pub struct Vaisseau {
 
 /// L'emplacement de la soute, pour les niveaux.
 pub const SOUTE: &str = "soute";
+/// Le radar de bord (D692, D43) : la flotte qui le porte se sait prise en chasse.
+pub const RADAR: &str = "veh_radar";
 
 /// Ce que fournit le contenu des équipements d'un véhicule.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -489,6 +491,13 @@ pub fn imperdable(d: &Donnees, objet: &str) -> bool {
 }
 
 impl Flotte {
+    /// Vrai si l'un de ses véhicules porte un radar de bord (D692) : elle se sait prise en chasse.
+    pub fn detecte(&self) -> bool {
+        self.vaisseaux
+            .iter()
+            .any(|v| v.equipements.iter().any(|e| e == RADAR))
+    }
+
     /// Une flotte sans vaisseau, à la base.
     pub fn vide(base: Point) -> Flotte {
         Flotte {

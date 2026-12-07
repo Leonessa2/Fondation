@@ -381,6 +381,29 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
     garder(etat, combat);
 }
 
+/// L'alerte d'interception (D43, D692) : si la flotte `numero` du pillard porte un radar de bord, le
+/// Canal Radio la prévient qu'`intercepteur` la prend en chasse et de l'heure de la rencontre. Rend
+/// vrai si l'alerte est donnée ; sans radar, le pillard découvre l'interception au rapport de combat.
+pub fn alerter(
+    etat: &mut EtatBase,
+    numero: usize,
+    intercepteur: &str,
+    (rencontre, embuscade): (i64, bool),
+    instant: i64,
+) -> bool {
+    if !etat.flottes.get(numero).is_some_and(Flotte::detecte) {
+        return false;
+    }
+    let alerte = crate::journal::Evenement::Poursuivie {
+        flotte: numero,
+        intercepteur: intercepteur.to_string(),
+        rencontre,
+        embuscade,
+    };
+    crate::journal::noter(etat, instant, alerte);
+    true
+}
+
 /// La base visée apprend qu'un colon a coupé la route du pillard.
 pub fn prevenir(etat: &mut EtatBase, combat: &Combat) {
     let Some(issue) = &combat.interception else {
@@ -464,6 +487,35 @@ mod tests_embuscade {
         // Un autre ordre lève l'embuscade.
         e.flottes[0].arreter(950);
         assert!(guet(d, &e.flottes[0], depuis, &r, 950).is_none());
+    }
+
+    #[test]
+    fn le_radar_previent_le_pillard_pris_en_chasse() {
+        let d = donnees_de("teide");
+        let mut e = armee(d);
+        // Sans radar : rien au journal, il le découvrira au rapport (D43).
+        let avant = e.journal.len();
+        assert!(!alerter(&mut e, 0, "Vera", (5_000, false), 1_200));
+        assert_eq!(e.journal.len(), avant);
+        // Avec le radar de bord : le Canal Radio dit qui, et quand (D692).
+        e.flottes[0].vaisseaux[0]
+            .equipements
+            .push(crate::flottes::RADAR.into());
+        assert!(e.flottes[0].vaisseaux[0].fonctionne(d).is_ok());
+        assert!(alerter(&mut e, 0, "Vera", (5_000, true), 1_200));
+        let dernier = e.journal.last().expect("une alerte");
+        assert_eq!(dernier.instant, 1_200);
+        assert_eq!(
+            dernier.quoi,
+            crate::journal::Evenement::Poursuivie {
+                flotte: 0,
+                intercepteur: "Vera".into(),
+                rencontre: 5_000,
+                embuscade: true,
+            }
+        );
+        // Une flotte qui n'existe pas n'a pas de radar.
+        assert!(!alerter(&mut e, 3, "Vera", (5_000, false), 1_200));
     }
 
     #[test]

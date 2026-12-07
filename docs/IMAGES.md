@@ -119,6 +119,7 @@ bidon au titre militaire (pour « carburant ») : ces deux objets gardent leur d
 | regulateur | File:Depiction of a two-gauge pressure regulator connected to a cylinder.png | Open Critical Care &amp; World Health Organization | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Depiction_of_a_two-gauge_pressure_regulator_connected_to_a_cylinder.png |
 | refroidisseur | File:PC heat sink-topside-aluminium.jpg | Huha | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:PC_heat_sink-topside-aluminium.jpg |
 | veh_combat | File:Kongsberg Protector RWS on M1126.jpg | TSGT MIKE BUYTAS, USAF | Public domain | https://commons.wikimedia.org/wiki/File:Kongsberg_Protector_RWS_on_M1126.jpg |
+| veh_radar (D692) | File:SHORAR.jpg (recadré sur la tête du radar) | KGyST | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:SHORAR.jpg |
 | ia_bord | File:STS-134 Endeavour's aft avionics bay 5.jpg | NASA | Public domain | https://commons.wikimedia.org/wiki/File:STS-134_Endeavour%27s_aft_avionics_bay_5.jpg |
 | cellule_energie | File:Counterfeit Samsung 12V 50000mAh Lithium-ion battery.png | Michael Brooks | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Counterfeit_Samsung_12V_50000mAh_Lithium-ion_battery.png |
 | moteur_z8 | File:Jet engine turbine.JPG | Dtom | Public domain | https://commons.wikimedia.org/wiki/File:Jet_engine_turbine.JPG |

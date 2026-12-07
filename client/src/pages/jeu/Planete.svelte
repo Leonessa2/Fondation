@@ -145,6 +145,12 @@
         })
       : [],
   );
+  /** Ce que le radar de bord de la flotte `numero` a vu venir depuis son départ en raid (D692) : les rencontres à venir. */
+  function poursuivantes(numero: number, depart: number) {
+    return vue.etat.journal.flatMap((m) =>
+      m.quoi.type === 'poursuivie' && m.quoi.flotte === numero && m.instant >= depart && m.quoi.rencontre > instant ? [m.quoi] : [],
+    );
+  }
   /** Mes flottes parties raider une colonie de cette planète. */
   const enRaid = $derived(visite ? flottesFormees(vue).filter((f) => f.flotte.saut?.raid && villesIci.includes(f.flotte.saut.ville)) : []);
   async function raider(numero: number, c: Colonie): Promise<void> {
@@ -1445,6 +1451,17 @@
                 {remplir(tr.en_route, { nom: nomFlotte(vue, f.numero), temps: rebours(Math.max(0, f.flotte.saut!.raid!.arrivee - instant)) })}
               </dd>
             </div>
+            {#each poursuivantes(f.numero, f.flotte.saut!.raid!.depart) as p (p.intercepteur + p.rencontre)}
+              <div>
+                <dt>{tr.radar}</dt>
+                <dd class="alerte">
+                  {remplir(p.embuscade ? tr.poursuivie_embuscade : tr.poursuivie, {
+                    intercepteur: p.intercepteur,
+                    temps: rebours(p.rencontre - instant),
+                  })}
+                </dd>
+              </div>
+            {/each}
           {/each}
         {/if}
         {#if fiche.interet}

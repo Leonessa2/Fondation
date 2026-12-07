@@ -2120,7 +2120,7 @@ async fn une_flotte_en_couverture_defend_la_voisine(base: PgPool) {
 }
 
 /// D691 : Tom met sa flotte en embuscade devant sa base ; Ilsa part le raider, sa route passe à
-/// portée : l'embuscade l'engage avant qu'elle n'arrive.
+/// portée : l'embuscade l'engage avant qu'elle n'arrive. D692 : le radar de bord d'Ilsa la prévient.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
     use moteur::etat::{EtatBase, TUTO_FINI};
@@ -2211,7 +2211,9 @@ async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             major(e);
             let mut f = Flotte::vide([0.0, 0.0]);
-            f.vaisseaux.push(buggy(1.0));
+            let mut radar = buggy(1.0);
+            radar.equipements.push(moteur::flottes::RADAR.into());
+            f.vaisseaux.push(radar);
             f.saut = Some(Saut {
                 ville: "port_selene".into(),
                 depart: 0,
@@ -2269,6 +2271,21 @@ async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
         .await
         .unwrap();
     assert_eq!(tendues, 1, "l'embuscade attend Ilsa");
+    // Son radar de bord la prévient tout de suite (D692), une seule fois.
+    let alertes = |corps: &serde_json::Value| {
+        corps["etat"]["journal"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|m| m["quoi"]["type"] == "poursuivie")
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    let prevenue = alertes(&parti.corps);
+    assert_eq!(prevenue.len(), 1, "{:?}", parti.corps["etat"]["journal"]);
+    assert_eq!(prevenue[0]["quoi"]["intercepteur"], "Avant-poste de Tom");
+    assert_eq!(prevenue[0]["quoi"]["embuscade"], true);
+    assert_eq!(alertes(&lire(ilsa.clone()).await.corps).len(), 1);
     sqlx::query("update interceptions set rencontre = (select depart from raids limit 1)")
         .execute(&base)
         .await

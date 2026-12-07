@@ -564,3 +564,10 @@ objet = "drone_explo"
 compagnie = "coyotech"
 achat = 200.0
 vente = 80.0
+
+# Le radar de bord des véhicules (D692, D43). PROVISOIRE (Q-K73).
+[[article]]
+objet = "veh_radar"
+compagnie = "coyotech"
+achat = 1200.0
+vente = 480.0
