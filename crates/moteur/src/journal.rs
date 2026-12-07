@@ -151,6 +151,15 @@ pub enum Evenement {
         cible: String,
         flotte_detruite: bool,
     },
+    /// La flotte en couverture chez un allié a défendu sa base contre un pillard (D689).
+    CouvertureCombat {
+        flotte: usize,
+        base: String,
+        attaquant: String,
+        /// Le pillard est tombé à 0 %.
+        repousse: bool,
+        flotte_detruite: bool,
+    },
     /// Un colon a coupé la route du pillard qui venait raider la base (D688).
     RaidIntercepte {
         intercepteur: String,

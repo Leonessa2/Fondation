@@ -264,6 +264,17 @@ export function lire(vue: VueBase, m: Message): Ligne {
         remplir(q.flotte_detruite ? tj.interceptee_detruite : tj.interceptee, { nom: nomFlotte(vue, q.flotte), intercepteur: q.intercepteur, cible: q.cible }),
         rapport,
       );
+    case 'couverture_combat':
+      // La flotte en couverture chez un voisin a défendu sa base (D689).
+      return ligne(
+        tj.couverture,
+        q.flotte_detruite ? 'alerte' : 'ok',
+        remplir(q.flotte_detruite ? tj.couverture_perdue : q.repousse ? tj.couverture_repousse : tj.couverture_combat, {
+          nom: nomFlotte(vue, q.flotte),
+          base: q.base,
+          attaquant: q.attaquant,
+        }),
+      );
     case 'raid_intercepte':
       return ligne(
         tj.interception,

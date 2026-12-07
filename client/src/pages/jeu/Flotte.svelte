@@ -317,6 +317,10 @@
           <!-- Partie couper la route d'un pillard (D688). -->
           {remplir(textes.jeu.interception.statut, { pillard: flotte.poursuite.pillard })}
           <b>{rebours(flotte.poursuite.rencontre - vue.maintenant)}</b>
+        {:else if flotte.couverture}
+          <!-- Partie couvrir un voisin (D689). -->
+          {remplir(flotte.trajet ? textes.jeu.couverture.en_route : textes.jeu.couverture.en_poste, { base: flotte.couverture.nom })}
+          {#if flotte.trajet}<b>{rebours(reste)}</b>{/if}
         {:else if but && flotte.trajet}
           {remplir(t.en_route, { lieu: nomLieu(vue, but) })}
           {#if flotte.trajet.barrage === null}<b>{rebours(reste)}</b>{/if}

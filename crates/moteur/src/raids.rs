@@ -55,6 +55,9 @@ pub struct IssueRaid {
     /// Les véhicules du défenseur au combat (flotte, véhicule), dans l'ordre de ses unités « tank ».
     #[serde(default)]
     pub defenseurs: Vec<(usize, usize)>,
+    /// Les flottes d'autres colons en couverture chez lui (D689), après ses propres véhicules.
+    #[serde(default)]
+    pub renforts: Vec<crate::couvertures::Renfort>,
     /// La prime touchée par l'assaillant pour avoir raidé un pillard (D673), en TX.
     #[serde(default)]
     #[ts(type = "number")]
@@ -144,7 +147,8 @@ pub fn partir(
 
 /// Joue le raid de la flotte `numero` de l'assaillant contre la base `cible`, telle qu'elle est à
 /// `instant` ; ne change rien. `ici` : les chiffres de la planète de la cible. `plafond_kg` : ce que
-/// le train laisse encore piller.
+/// le train laisse encore piller. `renforts` : les flottes d'autres colons en couverture à la base
+/// (nom de leur base, numéro, flotte), qui la défendent aussi (D689).
 pub fn jouer(
     ici: &Donnees,
     flotte: &crate::flottes::Flotte,
@@ -152,6 +156,7 @@ pub fn jouer(
     cible: &EtatBase,
     plafond_kg: f64,
     instant: i64,
+    renforts: &[(String, usize, &crate::flottes::Flotte)],
 ) -> Combat {
     let d = ici;
     let r = &d.flottes.combat;
@@ -215,6 +220,27 @@ pub fn jouer(
             profils.push(combat::profil_vehicule(d, v));
             sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
             defenseurs.push((f, i));
+        }
+    }
+    let mut aides = Vec::new();
+    for (base, f, renfort) in renforts {
+        let vaisseaux = combat::combattants(d, renfort);
+        for &i in &vaisseaux {
+            let v = &renfort.vaisseaux[i];
+            unites.push(UniteCombat {
+                camp: Camp::Defenseur,
+                genre: "tank".into(),
+                vaisseau: None,
+            });
+            profils.push(combat::profil_vehicule(d, v));
+            sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
+        }
+        if !vaisseaux.is_empty() {
+            aides.push(crate::couvertures::Renfort {
+                base: base.clone(),
+                flotte: *f,
+                vaisseaux,
+            });
         }
     }
     let avant = etat_base_pct(cible) / 100.0;
@@ -305,6 +331,7 @@ pub fn jouer(
             pille,
             tombee: apres <= 1e-9,
             defenseurs,
+            renforts: aides,
             prime_tx: 0,
         }),
         interception: None,
@@ -473,7 +500,7 @@ mod tests {
         // Une base sans défense, déjà bien abîmée.
         base.degats_pct = 70.0;
         let flotte = raiders(3, 2);
-        let combat = jouer(ici, &flotte, 0, &base, 1_000.0, 5_000);
+        let combat = jouer(ici, &flotte, 0, &base, 1_000.0, 5_000, &[]);
         let issue = combat.raid.clone().unwrap();
         assert!(!combat.flotte_detruite);
         assert!(issue.base_apres_pct < issue.base_avant_pct);
@@ -482,7 +509,7 @@ mod tests {
         assert!(kg > 0.0 && kg <= 1_000.0 + 1e-6);
         assert!(!issue.pille.contains_key("scories"));
         // Le même raid se rejoue à l'identique.
-        assert_eq!(jouer(ici, &flotte, 0, &base, 1_000.0, 5_000), combat);
+        assert_eq!(jouer(ici, &flotte, 0, &base, 1_000.0, 5_000, &[]), combat);
         // La base le subit, l'assaillant l'emporte.
         let ferrite = base.stock("ferrite");
         subir(ici, &mut base, &combat);
@@ -506,7 +533,9 @@ mod tests {
             let mut base = cible();
             base.degats_pct = degats;
             base.ajouter("ferrite", 1_000_000.0);
-            let issue = jouer(ici, &flotte, 0, &base, 1e12, 5_000).raid.unwrap();
+            let issue = jouer(ici, &flotte, 0, &base, 1e12, 5_000, &[])
+                .raid
+                .unwrap();
             (issue.base_apres_pct, kg_pille(ici, &issue.pille))
         };
         // Juste sous le seuil : une petite part de ce que la flotte peut porter.
@@ -527,7 +556,7 @@ mod tests {
     fn une_base_intacte_ne_se_pille_pas_d_un_coup() {
         let ici = donnees_de("aliare");
         let base = cible();
-        let combat = jouer(ici, &raiders(1, 1), 0, &base, 10_000.0, 5_000);
+        let combat = jouer(ici, &raiders(1, 1), 0, &base, 10_000.0, 5_000, &[]);
         let issue = combat.raid.unwrap();
         assert!(issue.base_apres_pct > ici.flottes.combat.raid.seuil_pillage_pct);
         assert!(issue.pille.is_empty());
@@ -537,7 +566,7 @@ mod tests {
     fn les_tourelles_et_les_flottes_a_la_base_defendent() {
         let ici = donnees_de("aliare");
         let mut base = cible();
-        let nue = jouer(ici, &raiders(2, 1), 0, &base, 0.0, 7_000)
+        let nue = jouer(ici, &raiders(2, 1), 0, &base, 0.0, 7_000, &[])
             .raid
             .unwrap();
         base.tourelles = vec![2, 2, 2, 2];
@@ -546,7 +575,7 @@ mod tests {
         garde.saut = None;
         garde.position = point;
         base.flottes.push(garde);
-        let combat = jouer(ici, &raiders(2, 1), 0, &base, 0.0, 7_000);
+        let combat = jouer(ici, &raiders(2, 1), 0, &base, 0.0, 7_000, &[]);
         let defendue = combat.raid.clone().unwrap();
         assert_eq!(defendue.defenseurs.len(), 2);
         assert!(defendue.base_apres_pct > nue.base_apres_pct);
@@ -604,7 +633,7 @@ mod tests {
             let mut moy = 0.0;
             let mut detruites = 0;
             for k in 0..20 {
-                let c = jouer(ici, &raiders(n, t), 0, &base, 0.0, 1_000 + k * 7919);
+                let c = jouer(ici, &raiders(n, t), 0, &base, 0.0, 1_000 + k * 7919, &[]);
                 let i = c.raid.unwrap();
                 moy += i.base_avant_pct - i.base_apres_pct;
                 detruites += usize::from(c.flotte_detruite);

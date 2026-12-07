@@ -22,6 +22,7 @@ pub mod capitale;
 pub mod chantiers;
 pub mod combat;
 pub mod comptoir;
+pub mod couvertures;
 pub mod coyotech;
 pub mod dangers;
 pub mod donnees;

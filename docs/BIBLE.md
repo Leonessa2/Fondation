@@ -564,6 +564,9 @@ Chaque ligue a des objets **offerts** et des objets **utilisables uniquement par
   et racheter du minerai exotique sur une autre planète.
 - La planète peut le **payer** pour le temps de couverture et lui verser une **prime** s'il combat
   (si la caisse commune le permet).
+- **Dans le jeu (D689, première version)** : « Couvrir avec F… » sur la fiche de la base d'un voisin ; en poste, la flotte
+  défend sa base pendant les raids (rapport des deux côtés, Canal Radio). Pas encore : prime Support (loi du Parlement),
+  réparation sur place, relève, ravitaillement.
 
 ### 11.4 Contrebande ✅
 Rapporter une cargaison d'une autre planète peut être **détecté par les Superviseurs** et figurer à

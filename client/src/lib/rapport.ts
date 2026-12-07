@@ -47,14 +47,30 @@ export function modeleUnite(vue: VueBase, combat: Combat, i: number): string | n
   return null;
 }
 
+/** La base qui couvre la cible du raid (D689), si l'unité est un de ses véhicules. */
+function renfortDe(combat: Combat, i: number): string | null {
+  const u = combat.unites[i];
+  if (!combat.raid || u.camp !== 'defenseur' || u.genre !== 'tank' || u.vaisseau !== undefined) return null;
+  let rang = combat.unites.slice(0, i).filter((x) => x.camp === 'defenseur' && x.genre === 'tank' && x.vaisseau === undefined).length;
+  rang -= combat.raid.defenseurs.length;
+  if (rang < 0) return null;
+  for (const r of combat.raid.renforts ?? []) {
+    if (rang < r.vaisseaux.length) return r.base;
+    rang -= r.vaisseaux.length;
+  }
+  return null;
+}
+
 /** Un modèle engagé : ses unités (rangs dans le combat), dans l'ordre du moteur. */
-export type Modele = { cle: string; nom: string; camp: Camp; joueur: boolean; unites: number[] };
+export type Modele = { cle: string; nom: string; camp: Camp; joueur: boolean; unites: number[]; renfort?: string };
 
 /** Le nom d'une unité au rapport : le véhicule (son modèle), ou le genre de l'Essaim, la tourelle, la base. */
 function nomUnite(vue: VueBase, combat: Combat, i: number): string {
   const u = combat.unites[i];
   const modele = modeleUnite(vue, combat, i);
   if (modele) return nomObjet(modele);
+  const renfort = renfortDe(combat, i);
+  if (renfort) return remplir(t.renfort_de, { nom: renfort });
   if ((combat.raid || combat.interception) && (u.vaisseau !== undefined || u.genre === 'tank')) {
     return remplir(t.vehicules_de, { nom: nomAdverse(combat) });
   }
@@ -74,10 +90,14 @@ export function modeles(vue: VueBase, combat: Combat): Modele[] {
     const nom = nomUnite(vue, combat, i);
     const cle = `${u.camp}:${nom}`;
     const deja = liste.find((m) => m.cle === cle);
+    // Les véhicules d'un voisin en couverture (D689) sont à lui, pas au joueur.
+    const renfort = renfortDe(combat, i) ?? undefined;
     if (deja) deja.unites.push(i);
-    else liste.push({ cle, nom, camp: u.camp, joueur: u.camp === moi, unites: [i] });
+    else liste.push({ cle, nom, camp: u.camp, joueur: u.camp === moi && !renfort, unites: [i], renfort });
   });
-  return [...liste.filter((m) => m.joueur), ...liste.filter((m) => !m.joueur)];
+  // Le joueur, puis les voisins qui le couvrent (D689), puis l'adversaire.
+  const aide = (m: Modele) => !m.joueur && m.camp === moi;
+  return [...liste.filter((m) => m.joueur), ...liste.filter(aide), ...liste.filter((m) => !m.joueur && !aide(m))];
 }
 
 /** Combien d'unités d'un modèle sont neutralisées (à 0 %) après `salve` salves. */
@@ -133,9 +153,10 @@ export function pointsPerdus(combat: Combat): number {
   const debut = combat.sante[0] ?? [];
   const moi = campDuJoueur(combat);
   // Les véhicules du joueur : sa flotte, ou (raid subi, D685) les flottes garées à sa base.
-  const vehicule = (u: Combat['unites'][number]) =>
-    u.camp === moi && (u.vaisseau !== undefined || (combat.raid !== undefined && u.genre === 'tank'));
-  return combat.unites.reduce((somme, u, i) => (vehicule(u) ? somme + Math.max(0, (debut[i] ?? 0) - (fin[i] ?? 0)) * 100 : somme), 0);
+  // Pas ceux d'un voisin en couverture (D689) : il les répare chez lui.
+  const vehicule = (u: Combat['unites'][number], i: number) =>
+    u.camp === moi && (u.vaisseau !== undefined || (combat.raid !== undefined && u.genre === 'tank')) && renfortDe(combat, i) === null;
+  return combat.unites.reduce((somme, u, i) => (vehicule(u, i) ? somme + Math.max(0, (debut[i] ?? 0) - (fin[i] ?? 0)) * 100 : somme), 0);
 }
 
 /** Le prix de la réparation à la base pour ces points (D604). */

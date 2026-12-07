@@ -35,6 +35,7 @@ import type { DemandeRaid } from '../types/DemandeRaid';
 import type { Pillards } from '../types/Pillards';
 import type { Menaces } from '../types/Menaces';
 import type { DemandeInterception } from '../types/DemandeInterception';
+import type { DemandeCouverture } from '../types/DemandeCouverture';
 
 export class ErreurApi extends Error {
   constructor(
@@ -130,4 +131,5 @@ export const api = {
   menaces: () => appel<Menaces>('GET', '/menaces'),
   /** Une flotte armée part couper la route d'un pillard (D688). */
   intercepter: (demande: DemandeInterception) => appel<ReponseBase>('POST', '/intercepter', demande),
+  couvrir: (demande: DemandeCouverture) => appel<ReponseBase>('POST', '/couvrir', demande),
 };

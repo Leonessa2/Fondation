@@ -316,6 +316,84 @@ pub async fn raider(
     }))
 }
 
+/// Envoyer une flotte armée couvrir la base d'un autre colon de sa planète (D689).
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeCouverture {
+    pub flotte: usize,
+    /// Le nom de la base à couvrir.
+    pub base: String,
+}
+
+/// `POST /api/couvrir` — une flotte armée part couvrir la base d'un autre colon de la planète
+/// (D689, BIBLE §11.3) : arrivée, elle la défend contre les raids.
+pub async fn couvrir(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeCouverture>,
+) -> Resultat<Json<ReponseBase>> {
+    let cle = format!("couvrir:{}", connecte.compte_id);
+    if !etat.limites.autoriser(&cle, 30, Duration::from_secs(60)) {
+        return Err(ErreurApi::TropDeDemandes);
+    }
+    resoudre(&etat, connecte.compte_id).await;
+    let mut transaction = etat.base.begin().await?;
+    let lignes: Vec<LigneBase> = sqlx::query_as(
+        "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 or nom = $2 order by id for update",
+    )
+    .bind(connecte.compte_id)
+    .bind(&demande.base)
+    .fetch_all(&mut *transaction)
+    .await?;
+    let moi = lignes
+        .iter()
+        .find(|l| l.1 == connecte.compte_id)
+        .ok_or(ErreurApi::Introuvable)?;
+    // Seulement chez un autre colon de sa planète.
+    let cible = lignes
+        .iter()
+        .find(|l| l.2 == demande.base && l.1 != connecte.compte_id && l.3 == moi.3)
+        .ok_or(ErreurApi::Invalide("base"))?;
+    let horloge = Horloge {
+        decalage_s: moi.5,
+        vitesse: moi.6,
+        vitesse_depuis: moi.7,
+    };
+    let instant = horloge.heure(maintenant_ms());
+    let mut base = lire_etat(&moi.4)?;
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
+    let base_cible = lire_etat(&cible.4)?;
+    let d = base.donnees();
+    let couverture = moteur::couvertures::Couverture {
+        base: cible.0.to_string(),
+        nom: cible.2.clone(),
+        point: base_cible.position(d),
+    };
+    moteur::couvertures::partir(d, &mut base, demande.flotte, couverture, instant)
+        .map_err(regle)?;
+    let flotte = i32::try_from(demande.flotte).unwrap_or(0);
+    sqlx::query(
+        "insert into couvertures (couvreur, flotte, cible) values ($1, $2, $3) \
+         on conflict (couvreur, flotte) do update set cible = excluded.cible",
+    )
+    .bind(moi.0)
+    .bind(flotte)
+    .bind(cible.0)
+    .execute(&mut *transaction)
+    .await?;
+    enregistrer(&mut transaction, moi.0, &base).await?;
+    transaction.commit().await?;
+    Ok(Json(ReponseBase {
+        nom: moi.2.clone(),
+        planete: moi.3.clone(),
+        etat: base,
+        maintenant: instant,
+        vitesse: horloge.vitesse(),
+        temps_reglable: temps_reglable(&etat, &connecte),
+    }))
+}
+
 /// Joue les raids arrivés où ce colon est l'assaillant ou la cible, et les interceptions dues où il
 /// est l'un des trois (D688). Une panne ne bloque pas le jeu :
 /// elle est notée, le raid attendra la visite suivante.
@@ -325,7 +403,9 @@ pub(crate) async fn resoudre(etat: &Etat, compte_id: Uuid) {
          join bases a on a.id = r.attaquant join bases c on c.id = r.cible \
          where not r.resolu and (a.compte_id = $1 or c.compte_id = $1 or exists ( \
            select 1 from interceptions i join bases b on b.id = i.intercepteur \
-           where i.raid = r.id and not i.resolu and b.compte_id = $1)) \
+           where i.raid = r.id and not i.resolu and b.compte_id = $1) or exists ( \
+           select 1 from couvertures k join bases b on b.id = k.couvreur \
+           where k.cible = r.cible and b.compte_id = $1)) \
          order by r.arrivee",
     )
     .bind(compte_id)
@@ -500,8 +580,15 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
     .bind(id)
     .fetch_all(&mut *transaction)
     .await?;
+    let couvreurs: Vec<(Uuid, i32)> = sqlx::query_as(
+        "select couvreur, flotte from couvertures where cible = $1 order by couvreur, flotte",
+    )
+    .bind(cible)
+    .fetch_all(&mut *transaction)
+    .await?;
     let mut ids = vec![attaquant, cible];
     ids.extend(pendantes.iter().map(|p| p.1));
+    ids.extend(couvreurs.iter().map(|k| k.0));
     ids.sort_unstable();
     ids.dedup();
     let lignes: Vec<LigneBase> = sqlx::query_as(
@@ -643,8 +730,47 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
             (arrivee, plafond, 0.0)
         }
     };
-    let mut combat =
-        moteur::raids::jouer(ici, &base_a.flottes[n], n, &base_c, plafond - deja, arrivee);
+    // Les flottes en couverture chez la cible la défendent (D689) ; les lignes de celles qui sont
+    // parties ailleurs s'effacent.
+    let mut postes: Vec<(Uuid, usize, String)> = Vec::new();
+    let mut renforts: Vec<(String, usize, moteur::flottes::Flotte)> = Vec::new();
+    for &(couvreur, fl) in &couvreurs {
+        let fl_n = usize::try_from(fl).unwrap_or(usize::MAX);
+        let nom = lignes.iter().find(|l| l.0 == couvreur).map(|l| l.2.clone());
+        let Some((base, nom)) = etats.get_mut(&couvreur).zip(nom) else {
+            continue;
+        };
+        if base.calcule_le < arrivee {
+            moteur::temps::avancer_avec(base.donnees(), base, arrivee);
+        }
+        let flotte = base.flottes.get(fl_n);
+        let la = cible.to_string();
+        if !flotte.is_some_and(|f| f.couverture.as_ref().is_some_and(|k| k.base == la)) {
+            sqlx::query("delete from couvertures where couvreur = $1 and flotte = $2")
+                .bind(couvreur)
+                .bind(fl)
+                .execute(&mut *transaction)
+                .await?;
+            continue;
+        }
+        if let Some(f) = flotte.filter(|f| moteur::couvertures::en_poste(ici, f, &la)) {
+            renforts.push((nom.clone(), fl_n, f.clone()));
+            postes.push((couvreur, fl_n, nom));
+        }
+    }
+    let avec: Vec<(String, usize, &moteur::flottes::Flotte)> = renforts
+        .iter()
+        .map(|(nom, f, flotte)| (nom.clone(), *f, flotte))
+        .collect();
+    let mut combat = moteur::raids::jouer(
+        ici,
+        &base_a.flottes[n],
+        n,
+        &base_c,
+        plafond - deja,
+        arrivee,
+        &avec,
+    );
     let Some(issue) = combat.raid.as_mut() else {
         return Ok(());
     };
@@ -681,6 +807,20 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
     let tombee = issue.tombee;
     moteur::raids::subir(ici, &mut base_c, &combat);
     moteur::raids::mener(base_a.donnees(), &mut base_a, n, &combat);
+    if let Some(issue) = &combat.raid {
+        for (couvreur, fl, nom) in &postes {
+            let rang = issue
+                .renforts
+                .iter()
+                .position(|r| &r.base == nom && r.flotte == *fl);
+            if let (Some(rang), Some(base)) = (rang, etats.get_mut(couvreur)) {
+                moteur::couvertures::defendre(ici, base, *fl, &combat, rang);
+                if !changees.contains(couvreur) {
+                    changees.push(*couvreur);
+                }
+            }
+        }
+    }
     sqlx::query(
         "update trains set pille_kg = pille_kg + $3, \
          securisee_jusqu = case when $4 then $2 + $5 else securisee_jusqu end \

@@ -76,8 +76,13 @@
               valeur: `${assaillant ? '+' : '−'}${poids(total)}`,
               ton: assaillant ? '#5fe0a0' : '#ff7a7a',
             }
-          : { titre: t.pillage, texte: t.pillage_vide, valeur: '', ton: '#ffb547' },
+          : { titre: t.pillage, texte: combat.flotte_detruite ? t.pillage_tombe : t.pillage_vide, valeur: '', ton: '#ffb547' },
       );
+      // Les voisins en couverture qui ont défendu la base (D689).
+      if (r.renforts.length > 0) {
+        const noms = r.renforts.map((x) => x.base).join(', ');
+        liste.push({ titre: t.renforts, texte: remplir(assaillant ? t.renforts_contre : t.renforts_d, { noms }), valeur: '', ton: assaillant ? '#ffb547' : '#5fe0a0' });
+      }
       if (r.tombee) {
         const regles = jeu.catalogue!.flottes.combat.raid;
         liste.push({ titre: t.securisee, texte: remplir(t.securisee_d, { duree: duree(regles.securisee_s) }), valeur: '', ton: '#ffb547' });
@@ -200,7 +205,7 @@
         {#each lignes as l (l.modele.cle)}
           <div class="rangee" class:joueur={l.modele.joueur}>
             <b>{l.modele.nom}</b>
-            <span class="camp">{l.modele.joueur ? t.camp_vous : combat.raid || combat.interception ? nomAdverse(combat) : t.camp_essaim}</span>
+            <span class="camp">{l.modele.renfort ?? (l.modele.joueur ? t.camp_vous : combat.raid || combat.interception ? nomAdverse(combat) : t.camp_essaim)}</span>
             <span class="mono">{l.engages}</span>
             <span class="mono" class:perte={l.neutralises > 0}>{l.neutralises || '—'}</span>
             <span class="mono">{l.restants}</span>

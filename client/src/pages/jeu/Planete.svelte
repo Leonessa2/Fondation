@@ -171,6 +171,11 @@
     await demander(() => api.intercepter({ raid: m.id, flotte: numero }), remplir(ti.parti, { nom: nomFlotte(vue, numero), pillard: m.pillard }));
     lireMenaces();
   }
+  // Couvrir un voisin (D689, D60) : une flotte armée part défendre la base d'un colon d'ici.
+  const tc = textes.jeu.couverture;
+  async function couvrir(numero: number, v: Voisin): Promise<void> {
+    await demander(() => api.couvrir({ flotte: numero, base: v.nom }), remplir(tc.parti, { nom: nomFlotte(vue, numero), base: v.nom }));
+  }
   const etape = $derived(vue.etat.tutoriel);
   const guide = $derived(etape < TUTO.LIBRE);
 
@@ -206,6 +211,8 @@
     colonie?: Colonie;
     /** Un pillard en route vers une base d'ici (D688). */
     menace?: Menace;
+    /** La base d'un autre colon de ta planète, qu'une flotte peut couvrir (D689). */
+    voisin?: Voisin;
   };
   type TexteDanger = { nom: string; famille: string; effet: string };
   const textesDangers: Record<string, TexteDanger> = t.dangers;
@@ -334,6 +341,7 @@
           nom: v.nom,
           point: v.point,
           texte: allie ? details.ligue : details.colon,
+          voisin: v,
         };
       }),
       ...vue.etat.points_interet.map((p) => ({
@@ -1560,6 +1568,22 @@
       {#if fiche.couche === 'metropole' && libreCarte && (!ui.etroit || apercu === null)}
         <MarcheVille {vue} ville={fiche.id} />
       {/if}
+      {#if fiche.voisin && libreCarte && !guide}
+        <!-- Couvrir un voisin (D689, D60) : la flotte armée part défendre sa base. -->
+        {@const v = fiche.voisin}
+        {#each chasseurs as f (f.numero)}
+          {#if f.flotte.couverture?.nom === v.nom}
+            <span class="flotte ok">{remplir(f.flotte.trajet ? tc.vers : tc.ici, { nom: nomFlotte(vue, f.numero) })}</span>
+          {:else}
+            <button class="btn" disabled={jeu.occupe} onclick={() => void couvrir(f.numero, v)}>
+              {remplir(tc.couvrir, { nom: nomFlotte(vue, f.numero) })}
+            </button>
+          {/if}
+        {:else}
+          <span class="flotte">{tc.aucune_flotte}</span>
+        {/each}
+        <p class="aide">{remplir(tc.aide, { de_planete: de(nomPlanete) })}</p>
+      {/if}
       {#if fiche.menace}
         <!-- Couper la route du pillard (D688). -->
         {@const m = fiche.menace}
@@ -1676,6 +1700,8 @@
           {#if deplacement}{t.deplacement_aide}
           {:else if menee.flotte.poursuite && menee.flotte.poursuite.rencontre > instant}
             {remplir(textes.jeu.interception.statut_court, { temps: rebours(menee.flotte.poursuite.rencontre - instant) })}
+          {:else if menee.flotte.couverture}
+            {remplir(menee.flotte.trajet ? tc.en_route : tc.en_poste, { base: menee.flotte.couverture.nom })}
           {:else}{but ? remplir(tf.en_route, { lieu: nomLieu(vue, but) }) : remplir(tf.a_larret, { lieu: nomLieu(vue, menee.flotte.position) })}{/if}
         </span>
         {#if !guide}
@@ -2236,6 +2262,14 @@
     letter-spacing: 1.5px;
     text-align: center;
     text-transform: uppercase;
+  }
+  .flotte.alerte {
+    border-color: rgba(255, 122, 122, 0.5);
+    color: #ff9a9a;
+  }
+  .flotte.ok {
+    border-color: rgba(95, 224, 160, 0.45);
+    color: #5fe0a0;
   }
 
   .flottes {
