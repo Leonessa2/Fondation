@@ -183,11 +183,11 @@ pub struct EtatBase {
     #[serde(default)]
     #[ts(type = "Record<string, number>")]
     pub taxes_tresor: BTreeMap<String, i64>,
-    /// Les aides publiques de la planète et ce que le Trésor peut payer (D650) : le serveur les écrit
-    /// avant chaque action et débite le Trésor de ce qui a été versé. Jamais enregistré.
+    /// Ce que le Trésor de la planète peut payer (prime Support, D804) : le serveur l'écrit avant
+    /// chaque action et débite le Trésor de ce qui a été versé. Jamais enregistré.
     #[serde(skip)]
     #[ts(skip)]
-    pub aides: crate::ambassade::AidesPlanete,
+    pub caisse: crate::tresor::Caisse,
     /// L'avancement des chantiers planétaires de la planète (D651) : le serveur l'écrit avant chaque
     /// action.
     #[serde(default)]
@@ -195,9 +195,6 @@ pub struct EtatBase {
     /// Les dons aux chantiers faits pendant l'action (D651) : le serveur les compte après.
     #[serde(default)]
     pub dons_chantiers: Vec<crate::chantiers::Don>,
-    /// Les aides publiques déjà reçues (D650).
-    #[serde(default)]
-    pub aides_recues: crate::ambassade::AidesRecues,
     /// L'équipage du joueur (D609), par identifiant.
     #[serde(default)]
     pub equipage: BTreeMap<String, crate::equipage::Equipier>,
@@ -693,8 +690,7 @@ impl EtatBase {
             couverture_h: 0.0,
             prime_support_h: 0.0,
             taxes_tresor: BTreeMap::new(),
-            aides: Default::default(),
-            aides_recues: Default::default(),
+            caisse: Default::default(),
             chantiers: BTreeMap::new(),
             dons_chantiers: Vec::new(),
             equipage: BTreeMap::new(),

@@ -14,7 +14,6 @@
 //! applique la demande du joueur, [`vue`] calcule ce que l'écran affiche.
 
 pub mod actions;
-pub mod ambassade;
 pub mod batiments;
 pub mod bilan;
 pub mod calcul;
@@ -49,6 +48,7 @@ pub mod superviseurs;
 pub mod temps;
 pub mod tiki;
 pub mod trajets;
+pub mod tresor;
 pub mod types;
 pub mod vers;
 pub mod vue;

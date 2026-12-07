@@ -1356,13 +1356,10 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
     assert_eq!(parlement.corps["lois"].as_array().unwrap().len(), 5);
     assert_eq!(parlement.corps["quorum"], 1);
     assert_eq!(parlement.corps["tresor_tx"], 0);
-    // D650 : l'Ambassade, ses aides (arrêtées tant que personne ne les règle) et le Trésor des 7 jours.
-    let ambassade = &parlement.corps["ambassade"];
-    assert_eq!(ambassade["aides"].as_array().unwrap().len(), 2);
-    assert_eq!(ambassade["aides"][0]["active"], false);
-    assert_eq!(ambassade["tresor_jours"].as_array().unwrap().len(), 7);
-    assert_eq!(ambassade["au_pouvoir"], false);
-    let pas_elu = banc
+    // D824 : pas d'Ambassade ; le Trésor des 7 jours reste, et les routes de l'élection sont parties.
+    assert!(parlement.corps.get("ambassade").is_none());
+    assert_eq!(parlement.corps["tresor_jours"].as_array().unwrap().len(), 7);
+    let sans_ambassade = banc
         .appel(
             Method::POST,
             "/api/parlement/aide",
@@ -1370,11 +1367,10 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
             Some(&helia),
         )
         .await;
-    assert_eq!(
-        pas_elu.statut,
-        StatusCode::UNPROCESSABLE_ENTITY,
+    assert!(
+        sans_ambassade.statut.is_client_error(),
         "{:?}",
-        pas_elu.corps
+        sans_ambassade.corps
     );
     // D651 : les chantiers planétaires, au niveau 0, sans civisme.
     let chantiers = banc

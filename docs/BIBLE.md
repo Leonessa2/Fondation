@@ -640,18 +640,17 @@ Détail (chiffres, ordre de construction, ce qui abîme un Superviseur, réparat
 - **Taxe sur l'exotique étranger (D290)** : 0 à 30 %, votée ; sur toute vente d'exotique étranger dans les Métropoles de la planète,
   pillards de la planète compris ; recette au Trésor public (docs/GISEMENTS.md §12).
 - Pistes : primes Raider et Support.
-- Calendrier : une élection et une session de lois par cycle ; période de propositions et débat,
+- Calendrier : une session de lois par cycle ; période de propositions et débat,
   puis quelques jours de vote ; vote modifiable jusqu'à la clôture ; **quorum** sinon règle actuelle conservée.
-- **Ambassadeur + suppléant** élus (binôme présenté avec un programme). Ils règlent les **aides publiques**
-  (aide à l'implantation, aide au transport local : activation, taux, plafond) et disposent d'une modération
-  locale (mute temporaire en écriture sur le canal public de la planète ; les bannissements restent à l'admin ;
-  codée D806 : sourdine de 1 h, 6 h ou 24 h).
-- **Trésor public** alimenté par les taxes réellement encaissées ; caisse vide = aides arrêtées ;
+- **Pas d'Ambassade pour l'instant** (D824, retirée du jeu par D825) : **toute la politique passe par les votes** du Parlement.
+  Plus d'élection d'un binôme ambassadeur + suppléant, plus d'aides publiques réglées par eux (implantation, transport),
+  plus de sourdine du tchat ; les bannissements restent à l'admin.
+- **Trésor public** alimenté par les taxes réellement encaissées ; il paie ce que les lois votées lui confient (prime Support) ;
+  caisse vide = prime perdue ;
   budget (recettes, versements, historique des taux) **public**.
 - Plus tard : diplomatie interplanétaire (assistance militaire, cessez-le-feu, déclaration de guerre).
-- **Dans le jeu** : session hebdomadaire et trois lois votées (D649, Q-K61) ; ambassade élue (mandat de 4 sessions) et aides à
-  l'implantation et au transport payées par le Trésor, historique du Trésor sur 7 jours (D650, Q-K62). Pas encore : propositions libres,
-  prime Raider, modération locale. **Prime Support** votée (D804) : 40 TX par heure de couverture chez un colon de la planète,
+- **Dans le jeu** : session hebdomadaire et cinq lois votées (D649, D804, D807, Q-K61) ; historique du Trésor sur 7 jours.
+  L'Ambassade et ses aides (D650) sont retirées (D825). Pas encore : propositions libres, prime Raider. **Prime Support** votée (D804) : 40 TX par heure de couverture chez un colon de la planète,
   doublée après un combat, payée par le Trésor à la prochaine action.
 
 ---

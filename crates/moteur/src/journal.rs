@@ -109,7 +109,8 @@ pub enum Evenement {
     DroneRepere { de: String },
     /// Le drone d'exploration a trouvé un gisement (D648).
     Exploration { roche: String, distance_km: f64 },
-    /// Une aide publique versée par le Trésor de la planète (D650).
+    /// Un versement du Trésor de la planète : la prime Support (D804). Les aides de l'Ambassade
+    /// (D650, retirées par D824) ont laissé ce nom dans les anciens journaux.
     AidePublique {
         aide: String,
         #[ts(type = "number")]

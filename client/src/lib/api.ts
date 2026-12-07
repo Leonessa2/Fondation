@@ -23,9 +23,6 @@ import type { DemandeComptoir } from '../types/DemandeComptoir';
 import type { DemandeRecyclage } from '../types/DemandeRecyclage';
 import type { DemandeEspionnage } from '../types/DemandeEspionnage';
 import type { DemandeVote } from '../types/DemandeVote';
-import type { DemandeAide } from '../types/DemandeAide';
-import type { DemandeCandidature } from '../types/DemandeCandidature';
-import type { DemandeElection } from '../types/DemandeElection';
 import type { Parlement } from '../types/Parlement';
 import type { Decrets } from '../types/Decrets';
 import type { EffortGuerre } from '../types/EffortGuerre';
@@ -131,9 +128,6 @@ export const api = {
   tchat: () => appel<TchatPlanete>('GET', '/tchat'),
   parler: (texte: string) => appel<TchatPlanete>('POST', '/tchat', { texte }),
   voter: (demande: DemandeVote) => appel<Parlement>('POST', '/parlement/voter', demande),
-  candidater: (demande: DemandeCandidature) => appel<Parlement>('POST', '/parlement/candidater', demande),
-  elire: (demande: DemandeElection) => appel<Parlement>('POST', '/parlement/elire', demande),
-  reglerAide: (demande: DemandeAide) => appel<Parlement>('POST', '/parlement/aide', demande),
   cederRecyclage: (demande: DemandeRecyclage) => appel<ReponseBase>('POST', '/recyclage/ceder', demande),
   acheterRecyclage: (demande: DemandeRecyclage) => appel<ReponseBase>('POST', '/recyclage/acheter', demande),
   /** Les colonies d'une autre planète, à raider (D685). */

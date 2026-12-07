@@ -121,7 +121,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
         remplir(textes.jeu.coyotech.radio_exploration, { roche: nomObjet(q.roche), km: nombre(q.distance_km) }),
       );
     case 'aide_publique': {
-      // Une aide publique versée par le Trésor de la planète (D650).
+      // Un versement du Trésor de la planète : la prime Support (D804).
       const ta = textes.jeu.parlement;
       const nom = (ta.aides as Record<string, { nom: string }>)[q.aide]?.nom ?? q.aide;
       return ligne(ta.tresor, 'ok', remplir(ta.radio_aide, { aide: nom, tx: nombre(q.tx) }));

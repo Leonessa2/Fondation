@@ -38,26 +38,3 @@ defaut = 0
 id = "prime_support"
 options = [0, 40]
 defaut = 0
-
-# L'Ambassade (BIBLE §12.3, D650) : un binôme ambassadeur + suppléant élu avec un programme, pour un mandat
-# de `mandat_sessions` sessions. L'élection a lieu pendant la dernière session du mandat : candidatures
-# J1–J3, vote J4–J6, prise de fonction à la clôture. PROVISOIRE (Q-K62).
-[ambassade]
-mandat_sessions = 4
-programme_max = 160
-
-# Les aides publiques que le binôme règle (activation, taux, plafond), dans ces bornes. Payées par le
-# Trésor public : caisse vide, aides arrêtées.
-# Aide à l'implantation : une part du prix des premiers bâtiments, plafond par colon.
-[[aide]]
-id = "implantation"
-taux_max_pct = 30
-plafond_max_tx = 5000
-par_semaine = false
-
-# Aide au transport local : une part des frais de livraison, plafond par colon et par semaine.
-[[aide]]
-id = "transport"
-taux_max_pct = 50
-plafond_max_tx = 1000
-par_semaine = true

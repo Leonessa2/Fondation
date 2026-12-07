@@ -625,22 +625,19 @@ pub async fn agir(
     }
 
     // D649 : les lois en vigueur sur chaque planète, avant l'action ; les taxes votées, au Trésor après.
-    // D650 : les aides publiques de la planète et ce que le Trésor peut payer ; ce qui a été versé en
-    // est débité après.
     promulguer(&mut transaction, &planete).await?;
-    elire(&mut transaction, &planete).await?;
     base.lois = lois_en_vigueur(&mut transaction).await?;
     // D800 : la victoire de la planète à l'Effort de Guerre, et ses bonus.
     crate::effort::ecrire_victoire(&mut transaction, &planete, &mut base).await?;
     // D804 : la prime Support en attente (ou qui naîtra pendant l'action, une flotte étant en
     // couverture) se paie aussi sur le Trésor.
     let prime = base.prime_support_h > 0.0 || base.flottes.iter().any(|f| f.couverture.is_some());
-    base.aides = aides_planete(&mut transaction, &planete, prime).await?;
+    base.caisse = caisse_planete(&mut transaction, &planete, prime).await?;
     // D651 : l'avancement des chantiers de la planète, verrouillé si le joueur y contribue.
     let don = matches!(action, Action::ContribuerChantier { .. });
     base.chantiers = avancement_chantiers(&mut transaction, &planete, don).await?;
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
-    moteur::ambassade::payer_prime_support(&mut base, instant);
+    moteur::tresor::payer_prime_support(&mut base, instant);
     // D699 : les flottes rentrées déposent leurs drapeaux, celles tombées les perdent.
     crate::effort::deposer(&mut transaction, id, &mut base, instant).await?;
     couvees(
@@ -685,7 +682,7 @@ pub async fn agir(
     }
     let mut mouvements: Vec<(String, i64)> =
         std::mem::take(&mut base.taxes_tresor).into_iter().collect();
-    let verse = std::mem::take(&mut base.aides).verse_tx;
+    let verse = std::mem::take(&mut base.caisse).verse_tx;
     if verse > 0 {
         mouvements.push((planete.clone(), -verse));
     }
@@ -1937,7 +1934,9 @@ pub struct Parlement {
     pub lois: Vec<LoiSession>,
     #[ts(type = "number")]
     pub tresor_tx: i64,
-    pub ambassade: Ambassade,
+    /// Le Trésor des 7 derniers jours, du plus ancien au plus récent : [recettes, versements].
+    #[ts(type = "Array<[number, number]>")]
+    pub tresor_jours: Vec<[i64; 2]>,
 }
 
 /// Un vote au Parlement (D649).
@@ -1959,9 +1958,8 @@ pub async fn parlement(State(etat): State<Etat>, connecte: Connecte) -> Resultat
             .await?;
     let (base_id, planete) = moi.ok_or(ErreurApi::Introuvable)?;
     promulguer(&mut transaction, &planete).await?;
-    elire(&mut transaction, &planete).await?;
     let heure = maintenant();
-    let ambassade = ambassade(&mut transaction, &planete, base_id, heure).await?;
+    let tresor_jours = tresor_jours(&mut transaction, &planete).await?;
     let session = moteur::parlement::session(heure);
     let choix = choix_en_vigueur(&mut transaction)
         .await?
@@ -2020,7 +2018,7 @@ pub async fn parlement(State(etat): State<Etat>, connecte: Connecte) -> Resultat
         quorum: moteur::parlement::quorum(d, n),
         lois,
         tresor_tx: tresor_tx.unwrap_or(0),
-        ambassade,
+        tresor_jours,
     }))
 }
 
@@ -2163,237 +2161,34 @@ pub async fn voter(
     parlement(State(etat), connecte).await
 }
 
-/// Élit le binôme des élections closes de cette planète (D650) : la candidature la plus votée, à
-/// égalité la première déposée. Sans aucune voix, personne n'est élu pour ce mandat.
-pub(crate) async fn elire(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<()> {
-    let d = moteur::donnees::donnees_de(planete);
-    let en_cours = moteur::ambassade::mandat(d, maintenant());
-    let elections: Vec<i64> = sqlx::query_scalar(
-        "select distinct c.mandat from ambassade_candidatures c \
-         where c.planete = $1 and c.mandat <= $2 \
-           and not exists (select 1 from ambassade_mandats m \
-                           where m.planete = c.planete and m.mandat = c.mandat) \
-         order by c.mandat",
-    )
-    .bind(planete)
-    .bind(en_cours)
-    .fetch_all(&mut *connexion)
-    .await?;
-    for mandat in elections {
-        let elu: Option<(Uuid, Uuid, String, i64)> = sqlx::query_as(
-            "select c.base_id, c.suppleant_id, c.programme, count(v.base_id) as voix \
-             from ambassade_candidatures c \
-             join ambassade_votes v on v.planete = c.planete and v.mandat = c.mandat \
-                                   and v.candidat = c.base_id \
-             where c.planete = $1 and c.mandat = $2 \
-             group by c.base_id, c.suppleant_id, c.programme, c.cree_le \
-             order by voix desc, c.cree_le limit 1",
-        )
-        .bind(planete)
-        .bind(mandat)
-        .fetch_optional(&mut *connexion)
-        .await?;
-        sqlx::query(
-            "insert into ambassade_mandats \
-             (planete, mandat, ambassadeur_id, suppleant_id, programme, voix) \
-             values ($1, $2, $3, $4, $5, $6) on conflict do nothing",
-        )
-        .bind(planete)
-        .bind(mandat)
-        .bind(elu.as_ref().map(|e| e.0))
-        .bind(elu.as_ref().map(|e| e.1))
-        .bind(elu.as_ref().map(|e| e.2.clone()).unwrap_or_default())
-        .bind(elu.map_or(0, |e| i32::try_from(e.3).unwrap_or(i32::MAX)))
-        .execute(&mut *connexion)
-        .await?;
-    }
-    Ok(())
-}
-
-/// Les réglages des aides publiques d'une planète (D650) ; une aide jamais réglée est arrêtée.
-async fn reglages_aides(
-    connexion: &mut sqlx::PgConnection,
-    planete: &str,
-) -> Resultat<std::collections::BTreeMap<String, moteur::ambassade::Aide>> {
-    let lignes: Vec<(String, bool, i32, i64)> = sqlx::query_as(
-        "select aide, active, taux_pct, plafond_tx from aides_publiques where planete = $1",
-    )
-    .bind(planete)
-    .fetch_all(&mut *connexion)
-    .await?;
-    Ok(lignes
-        .into_iter()
-        .map(|(id, active, taux, plafond_tx)| {
-            (
-                id,
-                moteur::ambassade::Aide {
-                    active,
-                    taux_pct: u32::try_from(taux).unwrap_or(0),
-                    plafond_tx,
-                },
-            )
-        })
-        .collect())
-}
-
-/// Les aides de la planète et ce que le Trésor peut payer, pour le moteur (D650). Si une aide est
-/// active, ou si une prime Support attend (D804), le Trésor est verrouillé jusqu'à la fin de
-/// l'action : deux colons ne dépensent pas la même caisse.
-async fn aides_planete(
+/// Ce que le Trésor de la planète peut payer pendant l'action (D649, D804). Si une prime Support
+/// attend, le Trésor est verrouillé jusqu'à la fin de l'action : deux colons ne dépensent pas la
+/// même caisse.
+async fn caisse_planete(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
     prime: bool,
-) -> Resultat<moteur::ambassade::AidesPlanete> {
-    let reglages = reglages_aides(connexion, planete).await?;
-    let aide = |id: &str| reglages.get(id).copied().unwrap_or_default();
-    let mut aides = moteur::ambassade::AidesPlanete {
-        implantation: aide("implantation"),
-        transport: aide("transport"),
-        tresor_tx: 0,
-        verse_tx: 0,
-    };
-    if aides.implantation.active || aides.transport.active || prime {
+) -> Resultat<moteur::tresor::Caisse> {
+    let mut caisse = moteur::tresor::Caisse::default();
+    if prime {
         let tresor: Option<i64> =
             sqlx::query_scalar("select tx from tresor where planete = $1 for update")
                 .bind(planete)
                 .fetch_optional(&mut *connexion)
                 .await?;
-        aides.tresor_tx = tresor.unwrap_or(0).max(0);
+        caisse.tresor_tx = tresor.unwrap_or(0).max(0);
     }
-    Ok(aides)
+    Ok(caisse)
 }
 
-/// Un binôme candidat, ou élu (D650).
-#[derive(Serialize, TS)]
-#[ts(export)]
-pub struct Binome {
-    pub nom: String,
-    pub suppleant: String,
-    pub programme: String,
-    pub voix: u32,
-}
-
-/// Une aide publique, son réglage et ses bornes (D650).
-#[derive(Serialize, TS)]
-#[ts(export)]
-pub struct AideVue {
-    pub id: String,
-    pub active: bool,
-    pub taux_pct: u32,
-    #[ts(type = "number")]
-    pub plafond_tx: i64,
-    pub taux_max_pct: u32,
-    #[ts(type = "number")]
-    pub plafond_max_tx: i64,
-    pub par_semaine: bool,
-}
-
-/// L'Ambassade de la planète du joueur (D650).
-#[derive(Serialize, TS)]
-#[ts(export)]
-pub struct Ambassade {
-    /// La fin du mandat en cours et l'ouverture des prochaines candidatures (secondes, temps réel).
-    #[ts(type = "number")]
-    pub fin_mandat: i64,
-    #[ts(type = "number")]
-    pub prochaine_election: i64,
-    pub candidatures_ouvertes: bool,
-    pub vote_ouvert: bool,
-    #[ts(optional)]
-    pub elus: Option<Binome>,
-    /// Les binômes candidats à la prochaine élection, par ordre de dépôt.
-    pub candidats: Vec<Binome>,
-    #[ts(optional)]
-    pub mon_vote: Option<String>,
-    /// Le joueur est ambassadeur ou suppléant : il règle les aides.
-    pub au_pouvoir: bool,
-    pub aides: Vec<AideVue>,
-    pub programme_max: usize,
-    /// Les autres colons de la planète, pour choisir un suppléant.
-    pub colons: Vec<String>,
-    /// Le Trésor des 7 derniers jours, du plus ancien au plus récent : [recettes, versements].
-    #[ts(type = "Array<[number, number]>")]
-    pub tresor_jours: Vec<[i64; 2]>,
-}
-
-async fn ambassade(
+/// Le Trésor des 7 derniers jours de la planète, du plus ancien au plus récent : [recettes,
+/// versements] (D649).
+async fn tresor_jours(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
-    base_id: Uuid,
-    heure: i64,
-) -> Resultat<Ambassade> {
-    let d = moteur::donnees::donnees_de(planete);
-    let en_cours = moteur::ambassade::mandat(d, heure);
-    let elus: Option<(String, Option<String>, String, i32)> = sqlx::query_as(
-        "select a.nom, s.nom, m.programme, m.voix from ambassade_mandats m \
-         join bases a on a.id = m.ambassadeur_id \
-         left join bases s on s.id = m.suppleant_id \
-         where m.planete = $1 and m.mandat = $2",
-    )
-    .bind(planete)
-    .bind(en_cours)
-    .fetch_optional(&mut *connexion)
-    .await?;
-    let candidats: Vec<(String, String, String, i64)> = sqlx::query_as(
-        "select b.nom, s.nom, c.programme, count(v.base_id) from ambassade_candidatures c \
-         join bases b on b.id = c.base_id \
-         join bases s on s.id = c.suppleant_id \
-         left join ambassade_votes v on v.planete = c.planete and v.mandat = c.mandat \
-                                    and v.candidat = c.base_id \
-         where c.planete = $1 and c.mandat = $2 \
-         group by b.nom, s.nom, c.programme, c.cree_le order by c.cree_le",
-    )
-    .bind(planete)
-    .bind(en_cours + 1)
-    .fetch_all(&mut *connexion)
-    .await?;
-    let mon_vote: Option<String> = sqlx::query_scalar(
-        "select b.nom from ambassade_votes v join bases b on b.id = v.candidat \
-         where v.planete = $1 and v.mandat = $2 and v.base_id = $3",
-    )
-    .bind(planete)
-    .bind(en_cours + 1)
-    .bind(base_id)
-    .fetch_optional(&mut *connexion)
-    .await?;
-    let au_pouvoir: bool = sqlx::query_scalar(
-        "select exists (select 1 from ambassade_mandats where planete = $1 and mandat = $2 \
-                        and (ambassadeur_id = $3 or suppleant_id = $3))",
-    )
-    .bind(planete)
-    .bind(en_cours)
-    .bind(base_id)
-    .fetch_one(&mut *connexion)
-    .await?;
-    let reglages = reglages_aides(connexion, planete).await?;
-    let aides = d
-        .parlement
-        .aides
-        .iter()
-        .map(|f| {
-            let a = reglages.get(&f.id).copied().unwrap_or_default();
-            AideVue {
-                id: f.id.clone(),
-                active: a.active,
-                taux_pct: a.taux_pct,
-                plafond_tx: a.plafond_tx,
-                taux_max_pct: f.taux_max_pct,
-                plafond_max_tx: f.plafond_max_tx,
-                par_semaine: f.par_semaine,
-            }
-        })
-        .collect();
-    let colons: Vec<String> = sqlx::query_scalar(
-        "select nom from bases where planete = $1 and id <> $2 order by nom limit 200",
-    )
-    .bind(planete)
-    .bind(base_id)
-    .fetch_all(&mut *connexion)
-    .await?;
+) -> Resultat<Vec<[i64; 2]>> {
     let jours: Vec<(i32, i64, i64)> = sqlx::query_as(
-        "select floor(extract(epoch from now() - le) / 86400)::int as j, \
-                coalesce(sum(greatest(tx, 0)), 0)::bigint, coalesce(sum(greatest(-tx, 0)), 0)::bigint \
-         from tresor_mouvements where planete = $1 and le > now() - interval '7 days' group by j",
+        "select floor(extract(epoch from now() - le) / 86400)::int as j,                 coalesce(sum(greatest(tx, 0)), 0)::bigint, coalesce(sum(greatest(-tx, 0)), 0)::bigint          from tresor_mouvements where planete = $1 and le > now() - interval '7 days' group by j",
     )
     .bind(planete)
     .fetch_all(&mut *connexion)
@@ -2407,36 +2202,10 @@ async fn ambassade(
             *case = [recettes, versements];
         }
     }
-    let binome = |(nom, suppleant, programme, voix): (String, String, String, i64)| Binome {
-        nom,
-        suppleant,
-        programme,
-        voix: u32::try_from(voix).unwrap_or(u32::MAX),
-    };
-    Ok(Ambassade {
-        fin_mandat: moteur::ambassade::fin_mandat(d, heure),
-        prochaine_election: moteur::ambassade::prochaine_election(d, heure),
-        candidatures_ouvertes: moteur::ambassade::candidatures_ouvertes(d, heure),
-        vote_ouvert: moteur::ambassade::vote_ouvert(d, heure),
-        elus: elus.map(|(nom, suppleant, programme, voix)| {
-            binome((
-                nom,
-                suppleant.unwrap_or_default(),
-                programme,
-                i64::from(voix),
-            ))
-        }),
-        candidats: candidats.into_iter().map(binome).collect(),
-        mon_vote,
-        au_pouvoir,
-        aides,
-        programme_max: d.parlement.ambassade.programme_max,
-        colons,
-        tresor_jours,
-    })
+    Ok(tresor_jours)
 }
 
-/// Le colon qui fait une démarche à l'Ambassade : sa base, sa planète, le tutoriel fini (D650).
+/// Le citoyen qui parle ou vote : sa base, sa planète, le tutoriel fini (D649, D806).
 pub(crate) async fn citoyen(etat: &Etat, connecte: &Connecte) -> Resultat<(Uuid, String)> {
     let moi: Option<(Uuid, String, String)> =
         sqlx::query_as("select id, planete, etat::text from bases where compte_id = $1")
@@ -2448,157 +2217,6 @@ pub(crate) async fn citoyen(etat: &Etat, connecte: &Connecte) -> Resultat<(Uuid,
         return Err(ErreurApi::Regle("demande_invalide".into()));
     }
     Ok((base_id, planete))
-}
-
-/// Se porter candidat à l'Ambassade, avec un suppléant et un programme (D650).
-#[derive(Deserialize, TS)]
-#[ts(export)]
-pub struct DemandeCandidature {
-    pub suppleant: String,
-    pub programme: String,
-}
-
-/// `POST /api/parlement/candidater` — déposer (ou modifier) sa candidature, du J1 au J3 de la
-/// session électorale (D650).
-pub async fn candidater(
-    State(etat): State<Etat>,
-    connecte: Connecte,
-    Json(demande): Json<DemandeCandidature>,
-) -> Resultat<Json<Parlement>> {
-    limite_comptoir(&etat, &connecte)?;
-    let d = moteur::donnees::donnees();
-    let heure = maintenant();
-    if !moteur::ambassade::candidatures_ouvertes(d, heure) {
-        return Err(ErreurApi::Regle("candidatures_fermees".into()));
-    }
-    let programme = moteur::ambassade::programme(d, &demande.programme)
-        .ok_or(ErreurApi::Invalide("programme"))?;
-    let (base_id, planete) = citoyen(&etat, &connecte).await?;
-    let suppleant: Option<Uuid> =
-        sqlx::query_scalar("select id from bases where planete = $1 and nom = $2 and id <> $3")
-            .bind(&planete)
-            .bind(demande.suppleant.trim())
-            .bind(base_id)
-            .fetch_optional(&etat.base)
-            .await?;
-    let suppleant = suppleant.ok_or(ErreurApi::Regle("suppleant_inconnu".into()))?;
-    sqlx::query(
-        "insert into ambassade_candidatures (planete, mandat, base_id, suppleant_id, programme) \
-         values ($1, $2, $3, $4, $5) \
-         on conflict (planete, mandat, base_id) do update \
-         set suppleant_id = excluded.suppleant_id, programme = excluded.programme",
-    )
-    .bind(&planete)
-    .bind(moteur::ambassade::mandat(d, heure) + 1)
-    .bind(base_id)
-    .bind(suppleant)
-    .bind(programme)
-    .execute(&etat.base)
-    .await?;
-    parlement(State(etat), connecte).await
-}
-
-/// Voter pour un binôme candidat (D650).
-#[derive(Deserialize, TS)]
-#[ts(export)]
-pub struct DemandeElection {
-    pub candidat: String,
-}
-
-/// `POST /api/parlement/elire` — voter (ou changer son vote) du J4 au J6 de la session électorale
-/// (D650).
-pub async fn voter_ambassade(
-    State(etat): State<Etat>,
-    connecte: Connecte,
-    Json(demande): Json<DemandeElection>,
-) -> Resultat<Json<Parlement>> {
-    limite_comptoir(&etat, &connecte)?;
-    let d = moteur::donnees::donnees();
-    let heure = maintenant();
-    if !moteur::ambassade::vote_ouvert(d, heure) {
-        return Err(ErreurApi::Regle("vote_ferme".into()));
-    }
-    let (base_id, planete) = citoyen(&etat, &connecte).await?;
-    let mandat = moteur::ambassade::mandat(d, heure) + 1;
-    let candidat: Option<Uuid> = sqlx::query_scalar(
-        "select c.base_id from ambassade_candidatures c join bases b on b.id = c.base_id \
-         where c.planete = $1 and c.mandat = $2 and b.nom = $3",
-    )
-    .bind(&planete)
-    .bind(mandat)
-    .bind(&demande.candidat)
-    .fetch_optional(&etat.base)
-    .await?;
-    let candidat = candidat.ok_or(ErreurApi::Invalide("candidat"))?;
-    sqlx::query(
-        "insert into ambassade_votes (planete, mandat, base_id, candidat) values ($1, $2, $3, $4) \
-         on conflict (planete, mandat, base_id) do update \
-         set candidat = excluded.candidat, modifie_le = now()",
-    )
-    .bind(&planete)
-    .bind(mandat)
-    .bind(base_id)
-    .bind(candidat)
-    .execute(&etat.base)
-    .await?;
-    parlement(State(etat), connecte).await
-}
-
-/// Régler une aide publique (D650).
-#[derive(Deserialize, TS)]
-#[ts(export)]
-pub struct DemandeAide {
-    pub aide: String,
-    pub active: bool,
-    pub taux_pct: u32,
-    #[ts(type = "number")]
-    pub plafond_tx: i64,
-}
-
-/// `POST /api/parlement/aide` — l'ambassadeur ou son suppléant règle une aide publique (D650).
-pub async fn regler_aide(
-    State(etat): State<Etat>,
-    connecte: Connecte,
-    Json(demande): Json<DemandeAide>,
-) -> Resultat<Json<Parlement>> {
-    limite_comptoir(&etat, &connecte)?;
-    let d = moteur::donnees::donnees();
-    let aide = moteur::ambassade::Aide {
-        active: demande.active,
-        taux_pct: demande.taux_pct,
-        plafond_tx: demande.plafond_tx,
-    };
-    moteur::ambassade::regler(d, &demande.aide, aide).map_err(|_| ErreurApi::Invalide("aide"))?;
-    let (base_id, planete) = citoyen(&etat, &connecte).await?;
-    let mut transaction = etat.base.begin().await?;
-    elire(&mut transaction, &planete).await?;
-    let au_pouvoir: bool = sqlx::query_scalar(
-        "select exists (select 1 from ambassade_mandats where planete = $1 and mandat = $2 \
-                        and (ambassadeur_id = $3 or suppleant_id = $3))",
-    )
-    .bind(&planete)
-    .bind(moteur::ambassade::mandat(d, maintenant()))
-    .bind(base_id)
-    .fetch_one(&mut *transaction)
-    .await?;
-    if !au_pouvoir {
-        return Err(ErreurApi::Regle("pas_ambassadeur".into()));
-    }
-    sqlx::query(
-        "insert into aides_publiques (planete, aide, active, taux_pct, plafond_tx) \
-         values ($1, $2, $3, $4, $5) \
-         on conflict (planete, aide) do update set active = excluded.active, \
-         taux_pct = excluded.taux_pct, plafond_tx = excluded.plafond_tx, modifie_le = now()",
-    )
-    .bind(&planete)
-    .bind(&demande.aide)
-    .bind(aide.active)
-    .bind(i32::try_from(aide.taux_pct).unwrap_or(0))
-    .bind(aide.plafond_tx)
-    .execute(&mut *transaction)
-    .await?;
-    transaction.commit().await?;
-    parlement(State(etat), connecte).await
 }
 
 /// L'avancement des chantiers planétaires d'une planète (D651), verrouillé pour un don.

@@ -22,10 +22,6 @@ pub struct FichierParlement {
     pub quorum_pct: u32,
     #[serde(rename = "loi")]
     pub lois: Vec<FicheLoi>,
-    /// L'Ambassade et les aides publiques qu'elle règle (D650).
-    pub ambassade: crate::ambassade::ReglesAmbassade,
-    #[serde(rename = "aide")]
-    pub aides: Vec<crate::ambassade::FicheAide>,
 }
 
 /// Une loi votée : ses options (des valeurs), et celle qui vaut tant que rien n'a été voté.

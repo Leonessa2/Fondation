@@ -87,8 +87,6 @@ pub fn acheter(
         return Err(Refus::EntrepotPlein);
     }
     etat.tx -= prix_tx + course_tx;
-    // D650 : l'aide au transport local rembourse une part de la livraison.
-    crate::ambassade::rembourser_transport(etat, course_tx, instant);
     let ville = d.ville(&etat.metropole).unwrap_or_else(|| d.ville_proche());
     etat.commandes.push(Commande {
         compagnie: COMPAGNIE.to_string(),

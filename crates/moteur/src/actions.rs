@@ -1275,8 +1275,6 @@ fn appliquer(
             }
             let cout = peut_ameliorer(d, etat, *batiment, maintenant)?;
             etat.tx -= cout.tx;
-            // D650 : l'aide à l'implantation de la planète en rembourse une part.
-            crate::ambassade::rembourser_implantation(etat, cout.tx, maintenant);
             for m in &cout.materiaux {
                 etat.ajouter(&m.objet, -m.quantite);
             }
@@ -2688,8 +2686,6 @@ fn appliquer(
                 return Err(Refus::EntrepotPlein);
             }
             etat.tx -= cout;
-            // D650 : l'aide au transport local rembourse une part de la livraison.
-            crate::ambassade::rembourser_transport(etat, livraison, maintenant);
             let delai = if etat.tutoriel < TUTO_FINI {
                 ville.delai_tutoriel_s
             } else {
@@ -3013,7 +3009,6 @@ fn commander_panier(
         return Err(Refus::EntrepotPlein);
     }
     etat.tx -= cout;
-    crate::ambassade::rembourser_transport(etat, livraison, maintenant);
     let premier = &articles[0];
     etat.commandes.push(Commande {
         compagnie: compagnie.to_string(),

@@ -347,7 +347,6 @@ pub fn enlever(
         }
     }
     etat.tx -= cout;
-    crate::ambassade::rembourser_transport(etat, course, maintenant);
     etat.dechets_factures_kg += kg;
     let note = crate::journal::Evenement::DechetsEnleves { kg, tx: cout };
     crate::journal::noter(etat, maintenant, note);
