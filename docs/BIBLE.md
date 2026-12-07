@@ -527,7 +527,8 @@ Chaque ligue a des objets **offerts** et des objets **utilisables uniquement par
 - Unités au sol = **nouvelle catégorie** (fantassins, blindés, drones terrestres), produites par la **Caserne** (nom provisoire).
 - L'attaquant **pose ses unités** au bord de la base ; elles avancent seules. Le serveur calcule le combat ; le défenseur voit le **replay**.
 - **Bâtiments corrompus (D694)** : une vague de l'Essaim qui atteint la base prend un bâtiment ; il tombe à 0 %, ne fonctionne
-  plus, et se reprend depuis sa page contre des TX (chiffres 🟡 Q-K75). Jamais détruit.
+  plus, et se reprend depuis sa page contre des TX, ou sans frais mais lentement par l'équipe de maintenance (D696 ; chiffres
+  🟡 Q-K75). Jamais détruit.
 - Un bâtiment touché passe **hors service** puis se répare : jamais détruit. Les unités au sol mises hors de combat reviennent **blessées**
   et se soignent à l'infirmerie de la Caserne (D37).
 

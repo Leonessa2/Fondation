@@ -1250,7 +1250,7 @@ fn appliquer(
             if etat.tutoriel < TUTO_REPARER_BASE || etat.commandement.maintenance.is_empty() {
                 return Err(Refus::DemandeInvalide);
             }
-            if etat.degats_pct <= 0.0 {
+            if etat.degats_pct <= 0.0 && etat.a_purger().is_none() {
                 return Err(Refus::RienAReparer);
             }
             etat.commandement.reparation = true;

@@ -265,7 +265,7 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
 fn maintenance_au_travail(etat: &EtatBase) -> bool {
     etat.commandement.reparation
         && !etat.commandement.maintenance.is_empty()
-        && etat.degats_pct > 0.0
+        && (etat.degats_pct > 0.0 || etat.a_purger().is_some())
 }
 
 fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
@@ -273,8 +273,8 @@ fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
         let gain = etat.commandement.maintenance.len() as f64
             * d.production.commandement.maintenance_pct_h
             * pas;
-        etat.reparer(gain);
-        if etat.degats_pct <= 0.0 {
+        etat.entretenir(gain);
+        if etat.degats_pct <= 0.0 && etat.a_purger().is_none() {
             etat.commandement.reparation = false;
         }
     }

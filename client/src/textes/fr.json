@@ -2576,7 +2576,8 @@
         "estime": "Temps estimé des réparations : {temps} ({degats} % de dégâts).",
         "reparer": "Réparer la base",
         "en_cours": "Réparation en cours · reste {temps}",
-        "fini": "La base n’a plus de dégâts."
+        "fini": "La base n’a plus de dégâts.",
+        "purge": "D’abord, elle purge ce que l’Essaim a pris : {noms}. Sans frais, mais lentement."
       },
       "en_cours": "en cours…",
       "actions": {
@@ -2718,7 +2719,7 @@
         "retaper_bouton": "Voir les travaux",
         "frein_titre": "Débloquer le bâtiment",
         "corrompu_titre": "Pris par l’Essaim",
-        "corrompu_texte": "La horde l’a corrompu : il est à 0 % et ne fonctionne plus tant qu’il n’est pas repris.",
+        "corrompu_texte": "La horde l’a corrompu : il ne fonctionne plus tant qu’il n’est pas repris. Tout de suite contre des TX, ou sans frais par l’équipe de maintenance du Chantier, peu à peu.",
         "corrompu_bouton": "Reprendre · {tx} TX",
         "corrompu_repris": "Bâtiment repris."
       },

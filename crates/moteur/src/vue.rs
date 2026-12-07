@@ -229,7 +229,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
                 refus,
                 connecte: etat.relie(fiche.id),
                 corrompu: etat.corrompu(fiche.id),
-                purge_tx: crate::combat::prix_purge(d, b.niveau),
+                purge_tx: crate::combat::prix_purge(d, b.niveau, b.integrite),
                 stockage: stockage::stockage(d, &etat, fiche.id),
             }
         })

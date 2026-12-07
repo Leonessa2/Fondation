@@ -16,10 +16,13 @@
   const etape = $derived(vue.etat.tutoriel);
   const equipe = $derived(vue.etat.commandement.maintenance.length);
   const dispo = $derived([0, 1, 2, 3, 4, 5].reduce((n, g) => n + Math.floor(enStock(`robx_${g}`) + 1e-9), 0));
+  // D696 : l'équipe purge d'abord les bâtiments pris par l'Essaim, puis répare la base.
+  const pris = $derived(vue.batiments.filter((b) => b.corrompu));
   const degats = $derived(vue.etat.degats_pct);
+  const travail = $derived(degats + pris.reduce((n, b) => n + Math.max(0, 100 - b.etat_pct), 0));
   const enCours = $derived(vue.etat.commandement.reparation);
   const vitesse = $derived(equipe * jeu.catalogue!.production.commandement.maintenance_pct_h);
-  const temps = $derived(vitesse > 0 ? duree((degats / vitesse) * 3600) : '');
+  const temps = $derived(vitesse > 0 ? duree((travail / vitesse) * 3600) : '');
 </script>
 
 <section class="maintenance">
@@ -40,10 +43,13 @@
     </button>
   {/if}
 
-  {#if dispo > 0 && degats > 0}<p class="note">{t.aide}</p>{/if}
+  {#if dispo > 0 && travail > 0}<p class="note">{t.aide}</p>{/if}
+  {#if pris.length > 0}
+    <p class="note">{remplir(t.purge, { noms: pris.map((b) => textes.jeu.batiments[b.id].nom).join(', ') })}</p>
+  {/if}
 
   {#if equipe > 0}
-    {#if degats <= 0}
+    {#if travail <= 0}
       <p class="note">{t.fini}</p>
     {:else if enCours}
       <p class="etat">{remplir(t.en_cours, { temps })}</p>

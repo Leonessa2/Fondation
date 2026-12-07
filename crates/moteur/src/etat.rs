@@ -937,6 +937,38 @@ impl EtatBase {
         self.degats_pct = (self.degats_pct - points).max(0.0);
     }
 
+    /// Le premier bâtiment pris par l'Essaim (D694), que l'équipe de maintenance purge d'abord (D696).
+    pub fn a_purger(&self) -> Option<IdBatiment> {
+        self.batiments
+            .iter()
+            .find(|(_, b)| b.corrompu)
+            .map(|(id, _)| *id)
+    }
+
+    /// L'équipe de maintenance travaille (D696) : elle purge d'abord les bâtiments pris par l'Essaim,
+    /// un à un (leur état remonte de 0 à 100 %, et ils repartent), puis répare les dégâts de la base.
+    pub fn entretenir(&mut self, points: f64) {
+        let mut reste = points;
+        while reste > 0.0 {
+            let Some(id) = self.a_purger() else {
+                break;
+            };
+            let Some(b) = self.batiments.get_mut(&id) else {
+                break;
+            };
+            let pris = reste.min(100.0 - b.integrite).max(0.0);
+            b.integrite += pris;
+            reste -= pris;
+            if b.integrite >= 100.0 - 1e-9 {
+                b.integrite = 100.0;
+                b.corrompu = false;
+            } else {
+                break;
+            }
+        }
+        self.reparer(reste);
+    }
+
     fn recevoir(&mut self, d: &Donnees, commande: Commande) {
         self.tx += commande.net_tx;
         if commande.achat {

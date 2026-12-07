@@ -697,8 +697,11 @@ pub fn corrompre(
 }
 
 /// Ce que coûte la reprise d'un bâtiment corrompu de ce niveau (D694).
-pub fn prix_purge(d: &Donnees, niveau: u32) -> i64 {
-    (d.flottes.combat.defense.purge_tx_par_niveau * f64::from(niveau.max(1))).round() as i64
+/// D696 : ce que l'équipe de maintenance a déjà purgé ne se paie plus (`integrite` en %).
+pub fn prix_purge(d: &Donnees, niveau: u32, integrite: f64) -> i64 {
+    let reste = (1.0 - integrite / 100.0).clamp(0.0, 1.0);
+    let plein = d.flottes.combat.defense.purge_tx_par_niveau * f64::from(niveau.max(1));
+    ((plein * reste).round() as i64).max(1)
 }
 
 /// Reprendre un bâtiment corrompu (D694) : il revient à 100 % et fonctionne de nouveau.
@@ -710,7 +713,7 @@ pub fn purger(
     if !etat.corrompu(batiment) {
         return Err(crate::actions::Refus::RienAReparer);
     }
-    let prix = prix_purge(d, etat.niveau(batiment));
+    let prix = prix_purge(d, etat.niveau(batiment), etat.integrite(batiment));
     if etat.tx < prix {
         return Err(crate::actions::Refus::TxInsuffisants);
     }
@@ -922,7 +925,8 @@ mod tests {
         // Jamais le Commandement, la Centrale ni l'Entrepôt.
         assert!(!etat.corrompu(IdBatiment::Commandement));
         // La reprise : pas sans les TX, puis à 100 %.
-        let prix = prix_purge(d, 3);
+        let prix = prix_purge(d, 3, 0.0);
+        assert_eq!(prix_purge(d, 3, 50.0), 225);
         assert_eq!(prix, 450);
         etat.tx = prix - 1;
         assert_eq!(
@@ -938,6 +942,55 @@ mod tests {
             purger(d, &mut etat, IdBatiment::Foreuse),
             Err(crate::actions::Refus::RienAReparer)
         );
+    }
+
+    /// D696 : la voie lente et gratuite — l'équipe de maintenance purge le bâtiment pris, puis
+    /// répare la base ; ce qu'elle a déjà purgé ne se paie plus.
+    #[test]
+    fn l_equipe_de_maintenance_purge_sans_payer() {
+        use crate::types::IdBatiment;
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = crate::etat::TUTO_FINI;
+        etat.batiments.get_mut(&IdBatiment::Foreuse).unwrap().niveau = 2;
+        etat.batiments
+            .get_mut(&IdBatiment::Foreuse)
+            .unwrap()
+            .corrompu = true;
+        etat.batiments
+            .get_mut(&IdBatiment::Foreuse)
+            .unwrap()
+            .integrite = 0.0;
+        etat.degats_pct = 10.0;
+        etat.entretenir(40.0);
+        assert!(etat.corrompu(IdBatiment::Foreuse));
+        assert_eq!(etat.integrite(IdBatiment::Foreuse), 40.0);
+        assert_eq!(etat.degats_pct, 10.0, "la base attend");
+        assert_eq!(prix_purge(d, 2, 40.0), 180);
+        etat.entretenir(65.0);
+        assert!(!etat.corrompu(IdBatiment::Foreuse));
+        assert_eq!(etat.integrite(IdBatiment::Foreuse), 100.0);
+        assert!((etat.degats_pct - 5.0).abs() < 1e-9);
+        // Par le temps : l'ordre de réparer, des robots, et la Foreuse repart sans un TX.
+        let mut etat = EtatBase::neuve_avec(d, 0);
+        etat.tutoriel = crate::etat::TUTO_FINI;
+        etat.degats_pct = 0.0;
+        etat.batiments
+            .get_mut(&IdBatiment::Foreuse)
+            .unwrap()
+            .corrompu = true;
+        etat.batiments
+            .get_mut(&IdBatiment::Foreuse)
+            .unwrap()
+            .integrite = 0.0;
+        etat.commandement.maintenance = vec![0, 0];
+        crate::actions::jouer(&mut etat, &crate::actions::Action::ReparerBase, 0).unwrap();
+        let tx = etat.tx;
+        let heures = 100.0 / (2.0 * d.production.commandement.maintenance_pct_h);
+        crate::temps::avancer_avec(d, &mut etat, (heures * 3600.0) as i64 + 120);
+        assert!(!etat.corrompu(IdBatiment::Foreuse));
+        assert!(!etat.commandement.reparation);
+        assert!(etat.tx >= tx);
     }
 
     /// D694 : une Foreuse corrompue ne fore plus ; un Périmètre corrompu ne tire plus.
