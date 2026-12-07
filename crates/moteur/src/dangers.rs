@@ -52,6 +52,10 @@ pub struct SorteDanger {
     /// La précision perdue par les tirs d'un combat joué dedans (BIBLE §11.2, D810) : l'orage.
     #[serde(default)]
     pub tirs_pct: f64,
+    /// Après son passage, pendant ce temps, la terre balayée laisse voir un trésor (BIBLE §14, D813).
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub deterre_s: i64,
     /// Son poids est multiplié selon la saison (D633) : la neige en hiver, le feu en été.
     #[serde(default)]
     pub saisons: PoidsSaisons,
@@ -165,6 +169,35 @@ pub struct Traversee {
 
 /// Les dangers présents à l'instant `t`.
 pub fn actifs(d: &Donnees, t: i64) -> Vec<Danger> {
+    tires(d, t, t, |debut, fin| debut <= t && t < fin)
+}
+
+/// Les zones qu'un danger a balayées et qui laissent voir un trésor (D813) à un moment de [`de`, `a`] :
+/// le danger est passé, il y a moins de `deterre_s` de sa sorte.
+pub fn deblayes(d: &Donnees, de: i64, a: i64) -> Vec<Danger> {
+    let plus = d
+        .dangers
+        .sortes
+        .iter()
+        .map(|s| s.deterre_s)
+        .max()
+        .unwrap_or(0);
+    if plus <= 0 {
+        return Vec::new();
+    }
+    tires(d, de - plus, a, |_, fin| fin <= a && fin + plus > de)
+        .into_iter()
+        .filter(|g| {
+            d.dangers
+                .sorte(&g.sorte)
+                .is_some_and(|s| s.deterre_s > 0 && g.fin + s.deterre_s > de)
+        })
+        .collect()
+}
+
+/// Les dangers tirés au sort qui commencent au plus tôt vers `de` et au plus tard à `a`, et que `garder`
+/// (début, fin) retient.
+fn tires(d: &Donnees, de: i64, a: i64, garder: impl Fn(i64, i64) -> bool) -> Vec<Danger> {
     let r = &d.dangers.regles;
     if r.periode_s <= 0 {
         return Vec::new();
@@ -176,8 +209,8 @@ pub fn actifs(d: &Donnees, t: i64) -> Vec<Danger> {
         .map(|s| s.duree_s)
         .max()
         .unwrap_or(0);
-    let k = t.div_euclid(r.periode_s);
-    let premiere = k - plus_long.div_euclid(r.periode_s) - 1;
+    let k = a.div_euclid(r.periode_s);
+    let premiere = de.div_euclid(r.periode_s) - plus_long.div_euclid(r.periode_s) - 1;
     let mut liste = Vec::new();
     for periode in premiere..=k {
         // La saison du début de la période choisit les sortes (D633).
@@ -200,7 +233,7 @@ pub fn actifs(d: &Donnees, t: i64) -> Vec<Danger> {
             };
             let debut = periode * r.periode_s + (tire(2) * r.periode_s as f64) as i64;
             let fin = debut + sorte.duree_s;
-            if t < debut || t >= fin {
+            if !garder(debut, fin) {
                 continue;
             }
             let (largeur, hauteur) = trajets::taille();

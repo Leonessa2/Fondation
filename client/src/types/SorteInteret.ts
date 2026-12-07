@@ -3,4 +3,8 @@
 /**
  * Une sorte de point d'intérêt, et ce qu'on y récupère.
  */
-export type SorteInteret = { id: string, contenu: { [key in string]: number }, };
+export type SorteInteret = { id: string, contenu: { [key in string]: number }, 
+/**
+ * Le trésor qu'une tempête déterre (D813) : jamais tiré au hasard en route.
+ */
+tempete: boolean, };

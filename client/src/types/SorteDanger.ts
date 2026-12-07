@@ -18,6 +18,10 @@ infranchissable_air: boolean, vitesse_sol_pct: number, vitesse_air_pct: number, 
  */
 tirs_pct: number, 
 /**
+ * Après son passage, pendant ce temps, la terre balayée laisse voir un trésor (BIBLE §14, D813).
+ */
+deterre_s: number, 
+/**
  * Son poids est multiplié selon la saison (D633) : la neige en hiver, le feu en été.
  */
 saisons: PoidsSaisons, };

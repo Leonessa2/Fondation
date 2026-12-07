@@ -45,6 +45,9 @@ pub struct ReglesInteret {
 pub struct SorteInteret {
     pub id: String,
     pub contenu: BTreeMap<String, f64>,
+    /// Le trésor qu'une tempête déterre (D813) : jamais tiré au hasard en route.
+    #[serde(default)]
+    pub tempete: bool,
 }
 
 /// Un point d'intérêt sur la carte.
@@ -130,9 +133,51 @@ fn loin_du_chemin(chemin: &trajets::Chemin, p: crate::donnees::Point, marge: f64
     })
 }
 
+/// Ce que l'équipier peut trouver le long du chemin : un point de contrôle (D611), ou le trésor d'une
+/// zone balayée par une tempête (D813).
+enum Occasion {
+    Controle(usize),
+    Tresor(crate::dangers::Danger),
+}
+
+/// Le pas, en unités de chemin, auquel on regarde si l'équipier passe à portée d'une zone balayée.
+const PAS_TRESOR_U: f64 = 15.0;
+
+/// Les zones balayées par une tempête (D813) que l'équipier frôle entre `avant` et `apres` : la première
+/// position du chemin (sur une grille fixe, pour qu'un trajet réglé en morceaux donne la même chose) d'où la
+/// zone est dans son rayon de détection, à un moment où elle laisse voir son trésor.
+fn tresors_en_route(d: &Donnees, trajet: &Trajet, avant: f64, apres: f64) -> Vec<(f64, Occasion)> {
+    if !d.flottes.sortes_interet.iter().any(|s| s.tempete) {
+        return Vec::new();
+    }
+    let de = trajet.instant_a(avant).floor() as i64;
+    let a = trajet.instant_a(apres).ceil() as i64;
+    let rayon = d.flottes.equipage.rayon_cartographie_u;
+    let premier = (avant / PAS_TRESOR_U).floor() as usize + 1;
+    let dernier = (apres / PAS_TRESOR_U).floor() as usize;
+    crate::dangers::deblayes(d, de, a)
+        .into_iter()
+        .filter_map(|g| {
+            let s = d.dangers.sorte(&g.sorte)?;
+            (premier..=dernier)
+                .find_map(|j| {
+                    let le_long = j as f64 * PAS_TRESOR_U;
+                    let ici = trajets::point_a(&trajet.points, le_long);
+                    if trajets::distance(ici, g.point) > s.rayon_u + rayon {
+                        return None;
+                    }
+                    let quand = trajet.instant_a(le_long).ceil() as i64;
+                    (g.fin <= quand && quand < g.fin + s.deterre_s).then_some(le_long)
+                })
+                .map(|le_long| (le_long, Occasion::Tresor(g)))
+        })
+        .collect()
+}
+
 /// Les points de contrôle franchis entre `avant` et `apres` unités de chemin (flotte `flotte`) : à chacun, un tirage
-/// (toujours le même pour un même trajet) décide si l'équipier repère quelque chose. Chaque trouvaille lui
-/// coûte de la forme (D631) : il s'arrête quand il n'en a plus. Rend le nombre de trouvailles.
+/// (toujours le même pour un même trajet) décide si l'équipier repère quelque chose ; et les trésors des zones
+/// qu'une tempête a balayées, à portée de son chemin (D813). Chaque trouvaille lui coûte de la forme (D631) :
+/// il s'arrête quand il n'en a plus. Rend le nombre de trouvailles.
 #[allow(clippy::too_many_arguments)]
 pub fn reperer(
     d: &Donnees,
@@ -152,12 +197,26 @@ pub fn reperer(
     let niveau = etat.niveau(crate::types::IdBatiment::Commandement);
     let premier = (avant / r.pas_u).floor() as usize + 1;
     let dernier = (apres / r.pas_u).floor() as usize;
-    for k in premier..=dernier {
+    let mut occasions: Vec<(f64, Occasion)> = (premier..=dernier)
+        .map(|k| (k as f64 * r.pas_u, Occasion::Controle(k)))
+        .collect();
+    occasions.extend(tresors_en_route(d, trajet, avant, apres));
+    occasions.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for (le_long, occasion) in occasions {
         if etat.points_interet.len() >= r.max
             || forme - r.fatigue_pct * f64::from(trouvailles) <= 0.0
         {
             return trouvailles;
         }
+        let k = match occasion {
+            Occasion::Controle(k) => k,
+            Occasion::Tresor(g) => {
+                if deterrer(d, etat, &g, (le_long, trajet), flotte, equipier, niveau, t) {
+                    trouvailles += 1;
+                }
+                continue;
+            }
+        };
         let graine = format!("{equipier}:interet");
         if tirage(trajet.depart, &graine, 3 * k) >= r.chance_pct {
             continue;
@@ -184,12 +243,21 @@ pub fn reperer(
         else {
             continue;
         };
-        let sortes = &d.flottes.sortes_interet;
+        // Le trésor d'une tempête ne se tire pas au hasard (D813).
+        let sortes: Vec<&SorteInteret> = d
+            .flottes
+            .sortes_interet
+            .iter()
+            .filter(|s| !s.tempete)
+            .collect();
+        if sortes.is_empty() {
+            continue;
+        }
         let rang = (tirage(trajet.depart, &format!("{equipier}:sorte"), k) / 100.0
             * sortes.len() as f64) as usize;
         let rang = rang.min(sortes.len() - 1);
         let sorte = sortes[rang].id.clone();
-        let contenu = contenu_adapte(d, &sortes[rang], niveau);
+        let contenu = contenu_adapte(d, sortes[rang], niveau);
         etat.points_interet_vus += 1;
         trouvailles += 1;
         etat.points_interet.push(PointInteret {
@@ -212,6 +280,52 @@ pub fn reperer(
     trouvailles
 }
 
+/// Le trésor qu'une tempête a déterré (D813), au cœur de la zone qu'elle a balayée : une fois par tempête.
+#[allow(clippy::too_many_arguments)]
+fn deterrer(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    g: &crate::dangers::Danger,
+    (le_long, trajet): (f64, &Trajet),
+    flotte: usize,
+    equipier: &str,
+    niveau: u32,
+    t: i64,
+) -> bool {
+    let Some(sorte) = d.flottes.sortes_interet.iter().find(|s| s.tempete) else {
+        return false;
+    };
+    if etat.tresors_vus.contains(&g.id) {
+        return false;
+    }
+    let repere = (trajet.instant_a(le_long).ceil() as i64).min(t);
+    if !trajets::praticable(g.point, d.terrain(repere)) {
+        return false;
+    }
+    etat.tresors_vus.push(g.id.clone());
+    if etat.tresors_vus.len() > 20 {
+        etat.tresors_vus.remove(0);
+    }
+    etat.points_interet_vus += 1;
+    etat.points_interet.push(PointInteret {
+        numero: etat.points_interet_vus,
+        sorte: sorte.id.clone(),
+        point: g.point,
+        equipier: equipier.to_string(),
+        expire: repere + d.flottes.interet.duree_s,
+        repere,
+        contenu: contenu_adapte(d, sorte, niveau),
+    });
+    let note = crate::journal::Evenement::PointInteret {
+        sorte: sorte.id.clone(),
+        equipier: equipier.to_string(),
+        flotte,
+        point: g.point,
+    };
+    crate::journal::noter(etat, t, note);
+    true
+}
+
 /// Les points d'intérêt dont le temps est passé disparaissent.
 pub fn expirer(etat: &mut EtatBase, maintenant: i64) {
     etat.points_interet.retain(|p| p.expire > maintenant);
@@ -229,8 +343,12 @@ mod tests {
     const T0: i64 = 1_000_000;
 
     fn avec_charly() -> EtatBase {
+        avec_charly_a(T0)
+    }
+
+    fn avec_charly_a(t0: i64) -> EtatBase {
         let d = donnees();
-        let mut etat = EtatBase::neuve(T0);
+        let mut etat = EtatBase::neuve(t0);
         etat.tutoriel = TUTO_LIBRE;
         let mut flotte = Flotte::vide(etat.position(d));
         let mut v = Vaisseau::d_usine(d, "buggy");
@@ -244,7 +362,7 @@ mod tests {
             "charly".into(),
             Equipier {
                 forme: 100.0,
-                le: T0,
+                le: t0,
                 actif: true,
             },
         );
@@ -281,7 +399,12 @@ mod tests {
         assert!(une_fois.points_interet_vus > 0);
         // D633 : autour d'elle, dans son rayon de détection, jamais sur son chemin.
         let rayon = d.flottes.equipage.rayon_cartographie_u;
-        for p in &une_fois.points_interet {
+        // (Le trésor d'une tempête, lui, est au cœur de la zone balayée : D813.)
+        for p in une_fois
+            .points_interet
+            .iter()
+            .filter(|p| p.sorte != "tresor")
+        {
             let pres = (0..=400)
                 .map(|i| {
                     let le_long = trajets::longueur(&chemin) * f64::from(i) / 400.0;
@@ -320,6 +443,70 @@ mod tests {
         // Ils disparaissent une heure après avoir été repérés.
         crate::temps::avancer_avec(d, &mut une_fois, arrivee + d.flottes.interet.duree_s + 1);
         assert!(une_fois.points_interet.is_empty());
+    }
+
+    /// D813 : après une tempête, Charly qui passe à portée de la zone balayée y repère un trésor, une fois.
+    #[test]
+    fn la_tempete_deterre_un_tresor() {
+        let d = donnees();
+        let base = avec_charly().position(d);
+        let s = d.dangers.sorte("tempete").unwrap();
+        // Une tempête passée pas trop loin de la base, sur un endroit praticable.
+        let g = (0..2000)
+            .map(|i| T0 + i * 21_600)
+            .flat_map(|t| crate::dangers::deblayes(d, t, t))
+            .find(|g| {
+                g.sorte == "tempete"
+                    && trajets::distance(base, g.point) < 900.0
+                    && trajets::distance(base, g.point) > 200.0
+                    && trajets::praticable(g.point, d.terrain(g.fin))
+            })
+            .expect("une tempête près de la base");
+        let depart = g.fin + 60;
+        let mut etat = avec_charly_a(depart);
+        let action = Action::Deplacer {
+            flotte: 0,
+            x: g.point[0],
+            y: g.point[1],
+        };
+        jouer(&mut etat, &action, depart).unwrap();
+        let arrivee = etat.flottes[0].trajet.as_ref().unwrap().arrivee;
+        assert!(arrivee < g.fin + s.deterre_s, "trajet trop long");
+        crate::temps::avancer_avec(d, &mut etat, arrivee + 1);
+        let tresors: Vec<_> = etat
+            .points_interet
+            .iter()
+            .filter(|p| p.sorte == "tresor")
+            .collect();
+        assert_eq!(tresors.len(), 1, "{:?}", etat.points_interet);
+        assert_eq!(tresors[0].point, g.point);
+        assert!(tresors[0].contenu.contains_key("teidite"));
+        assert_eq!(etat.tresors_vus, vec![g.id.clone()]);
+        // Le même trésor ne se repère qu'une fois.
+        let retour = Action::Deplacer {
+            flotte: 0,
+            x: base[0],
+            y: base[1],
+        };
+        jouer(&mut etat, &retour, arrivee + 1).unwrap();
+        let fin = etat.flottes[0].trajet.as_ref().unwrap().arrivee;
+        crate::temps::avancer_avec(d, &mut etat, fin + 1);
+        assert_eq!(
+            etat.points_interet
+                .iter()
+                .filter(|p| p.sorte == "tresor")
+                .count(),
+            1
+        );
+        // Sans tempête passée, pas de trésor tiré au hasard en route.
+        assert!(
+            d.flottes
+                .sortes_interet
+                .iter()
+                .filter(|s| s.tempete)
+                .count()
+                == 1
+        );
     }
 
     #[test]

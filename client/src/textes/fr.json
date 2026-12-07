@@ -3318,10 +3318,11 @@
       "interets": {
         "epave": "Épave",
         "conteneur": "Conteneur perdu",
-        "cristaux": "Gisement de cristaux"
+        "cristaux": "Gisement de cristaux",
+        "tresor": "Trésor déterré"
       },
       "dangers": {
-        "tempete": { "nom": "Tempête", "famille": "Ciel", "effet": "Les véhicules au sol y perdent 30 % de vitesse, ceux qui volent 50 %. Les tirs d’un combat dedans perdent 30 % de précision." },
+        "tempete": { "nom": "Tempête", "famille": "Ciel", "effet": "Les véhicules au sol y perdent 30 % de vitesse, ceux qui volent 50 %. Les tirs d’un combat dedans perdent 30 % de précision. Après son passage, la terre balayée laisse voir un trésor pendant 6 h : un équipier qui cartographie à portée le repère." },
         "cyclone": { "nom": "Cyclone", "famille": "Ciel", "effet": "Infranchissable : les routes le contournent." },
         "nuage_magnetique": { "nom": "Nuage magnétique", "famille": "Ciel", "effet": "Radars brouillés : on ne voit rien dedans ; 10 % de vitesse en moins au sol, 20 % en vol." },
         "brouillard": { "nom": "Brouillard de guerre", "famille": "Ciel", "effet": "Rien n’y est visible ; on peut y passer." },

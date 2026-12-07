@@ -209,6 +209,9 @@ pub struct EtatBase {
     pub points_interet: Vec<crate::interet::PointInteret>,
     #[serde(default)]
     pub points_interet_vus: u32,
+    /// Les tempêtes dont l'équipage a déjà déterré le trésor (D813), les plus récentes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tresors_vus: Vec<String>,
     /// Les camps de marché noir découverts, ceux que ce colon a dénoncés, et ceux où les forces de
     /// l'ordre sont déjà passées pour lui (D638).
     #[serde(default)]
@@ -698,6 +701,7 @@ impl EtatBase {
             journal: Vec::new(),
             points_interet: Vec::new(),
             points_interet_vus: 0,
+            tresors_vus: Vec::new(),
             camps_connus: Vec::new(),
             camps_denonces: Vec::new(),
             camps_amendes: Vec::new(),

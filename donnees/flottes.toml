@@ -140,6 +140,13 @@ contenu = { pompe_1 = 1.0, carburant = 40.0 }
 id = "cristaux"
 contenu = { teidite = 25.0 }
 
+# D813 : le trésor qu'une tempête a déterré (tempete = true) : jamais tiré au hasard en route ; l'équipier qui
+# cartographie le repère au cœur de la zone balayée, une fois par tempête. PROVISOIRE (Q-K88) : le contenu.
+[[point_interet]]
+id = "tresor"
+tempete = true
+contenu = { plaque = 30.0, fil = 30.0, teidite = 30.0 }
+
 [combat]
 salves_max = 12
 precision = 0.8

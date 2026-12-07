@@ -151,6 +151,10 @@ journal: Array<Message>,
  */
 points_interet: Array<PointInteret>, points_interet_vus: number, 
 /**
+ * Les tempêtes dont l'équipage a déjà déterré le trésor (D813), les plus récentes.
+ */
+tresors_vus?: Array<string>, 
+/**
  * Les camps de marché noir découverts, ceux que ce colon a dénoncés, et ceux où les forces de
  * l'ordre sont déjà passées pour lui (D638).
  */
