@@ -120,6 +120,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [x] Pubs : nouvelles pistes (faits divers, médailles, pub détournée, avant/après) et réclames rétro PrédaCola (D424, D425, 06/12)
 - [x] Pubs : l’âge d’or, suite (9 réclames rétro, films de Défense civile, néons) (D426, 06/12)
 - [x] Pubs : audit des 34 dernières pubs (D427, 07/12)
+- [x] Pubs : La Gazette de la Lisière, pixel art (D428, 07/12)
 - [ ] Pubs : bible visuelle + images phares, montage en plans, son (PUBS.md § 8)
 - [ ] Pubs in-game dans la maquette principale (écran de bord) puis dans le code
 - [x] Vue Composant mobile (MobileGestion) remise à jour : mêmes bâtiments, recharges, Centrale mobile (D140, v3.53 publiée le 03/12)

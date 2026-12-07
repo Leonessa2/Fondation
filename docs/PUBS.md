@@ -97,3 +97,4 @@ rachat, jours de face-à-face). Images provisoires du projet et dessins en code 
 - **Pistes suivantes possibles** : vrais indices de jeu dans les pubs (Q-PUB11) ; Boulon en quête (le retrouver dans les dunes) ;
   bouchons dorés PrédaCola comme objet à collectionner ; enseigne néon PrédaCola dans la Métropole.
 - **D426** : 9 réclames rétro de plus (145 spots), rendu « film d’instruction » (amorce, sépia, rayures), néons PrédaCola et Abri, réclames rétro à la radio.
+- **D428** : « La Gazette de la Lisière », 6 pubs pixel art de survie en communauté (151 spots).
