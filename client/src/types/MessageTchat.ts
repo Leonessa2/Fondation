@@ -5,7 +5,7 @@
  */
 export type MessageTchat = { id: number, 
 /**
- * La base qui parle (pour la sourdine) et le pseudo de son colon.
+ * La base qui parle et le pseudo de son colon.
  */
 base: string, pseudo: string, 
 /**

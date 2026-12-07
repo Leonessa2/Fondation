@@ -123,9 +123,7 @@
     <p class="reseau">
       <span class="lab">{tr.centrale}</span>
       <span class="quoi">
-        {branches.length > 0 && vue.blackout
-          ? remplir(tr.centrale_blackout, { heure: new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(new Date(vue.blackout * 1000)) })
-          : branches.length > 0
+        {branches.length > 0
             ? branches.map((r) => (r.id === 'electricite' ? `${fichesReseau[r.id].nom} ${nombre(r.mw)} MW` : (fichesReseau[r.id]?.nom ?? r.id))).join(' · ')
             : tr.centrale_aucun}
       </span>

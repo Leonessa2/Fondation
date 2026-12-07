@@ -126,13 +126,12 @@ pub fn abonner(d: &Donnees, etat: &mut EtatBase, id: &str, maintenant: i64) -> R
     Ok(())
 }
 
-/// Ce que les réseaux apportent à la Centrale à cet instant. Pendant un Blackout (D811), ni
-/// électricité ni gaz.
+/// Ce que les réseaux apportent à la Centrale à cet instant. Le Blackout (D811) ne coupe pas les abonnés :
+/// l'abonnement garantit une production stable pour sa période (Jonathan, Q-K86).
 pub fn branches(d: &Donnees, etat: &EtatBase, instant: i64) -> Reseaux {
     let mut r = Reseaux::default();
-    let coupe = blackout(d, instant).is_some();
     for fiche in &d.capitale.reseaux {
-        if !actif(etat, &fiche.id, instant) || (coupe && fiche.id != "eau") {
+        if !actif(etat, &fiche.id, instant) {
             continue;
         }
         match fiche.id.as_str() {
@@ -145,28 +144,14 @@ pub fn branches(d: &Donnees, etat: &EtatBase, instant: i64) -> Reseaux {
     r
 }
 
-/// Les fins d'abonnement à venir, et le début ou la fin du Blackout pour un abonné (D811), pour que le
-/// temps s'y arrête.
+/// Les fins d'abonnement à venir, pour que le temps s'y arrête.
 pub fn fins(d: &Donnees, etat: &EtatBase) -> Vec<i64> {
-    let mut fins: Vec<i64> = d
-        .capitale
+    d.capitale
         .reseaux
         .iter()
         .filter_map(|r| etat.contrats.get(&cle(&r.id)).copied())
         .filter(|&fin| fin > etat.calcule_le)
-        .collect();
-    let t = etat.calcule_le;
-    if actif(etat, "electricite", t) || actif(etat, "gaz", t) {
-        if let Some((_, fin)) = blackout(d, t) {
-            fins.push(fin);
-        }
-        fins.extend(
-            blackouts_entre(d, t, t + 86_400)
-                .into_iter()
-                .map(|(debut, _)| debut),
-        );
-    }
-    fins
+        .collect()
 }
 
 #[cfg(test)]
@@ -176,9 +161,9 @@ mod tests {
     use crate::etat::TUTO_FINI;
     use crate::types::Combustible;
 
-    /// D811 : le Blackout coupe l'électricité et le gaz, pas l'eau ; le même pour toute la planète.
+    /// D811 : le Blackout, le même pour toute la planète ; il ne coupe pas les abonnés (Q-K86).
     #[test]
-    fn le_blackout_coupe_le_courant() {
+    fn le_blackout_epargne_les_abonnes() {
         let d = donnees();
         let (debut, fin) = (0..400)
             .find_map(|j| blackout_du_jour(d, j))
@@ -197,10 +182,9 @@ mod tests {
             etat.contrats.insert(cle(id), fin + 1);
         }
         let r = branches(d, &etat, debut);
-        assert_eq!(r.mw, 0.0);
-        assert!(!r.gaz);
+        assert!(r.mw > 0.0);
+        assert!(r.gaz);
         assert!(r.eau_m3h_par_ligne > 0.0);
-        assert!(branches(d, &etat, fin).mw > 0.0);
     }
 
     /// D697 : brancher la base au réseau soulage la Centrale ; produire soi-même reste moins cher.

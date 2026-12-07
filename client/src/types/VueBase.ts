@@ -59,6 +59,6 @@ prises_maree: Array<PriseMaree>,
  */
 reseaux: Array<VueReseau>, 
 /**
- * Un Blackout à la Capitale (D811) : sa fin. Électricité et gaz coupés, radars aveugles.
+ * Un Blackout à la Capitale (D811) : sa fin. Radars aveugles ; les abonnés gardent leurs réseaux (Q-K86).
  */
 blackout?: number, };

@@ -11,15 +11,7 @@ export type TchatPlanete = { planete: string,
 /**
  * Du plus ancien au plus récent.
  */
-messages: Array<MessageTchat>, 
-/**
- * Le joueur est muet jusqu'à cette heure (secondes).
- */
-muet_jusqu_a?: number, 
-/**
- * Le joueur est ambassadeur ou suppléant : il peut rendre un colon muet.
- */
-moderateur: boolean, longueur_max: number, sourdines_h: Array<number>, 
+messages: Array<MessageTchat>, longueur_max: number, 
 /**
  * Les alertes des Superviseurs du dernier jour, de la plus ancienne à la plus récente (D809).
  */

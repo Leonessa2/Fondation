@@ -59,8 +59,8 @@ pub enum Evenement {
         fin: i64,
         perte_pct: f64,
     },
-    /// Blackout à la Capitale (D811) : électricité et gaz de ville coupés, radars aveugles, jusqu'à `fin` ;
-    /// `abonne` si la base était branchée à l'électricité ou au gaz.
+    /// Blackout à la Capitale (D811) : radars aveugles jusqu'à `fin` ; `abonne` si la base était branchée
+    /// à l'électricité ou au gaz (son abonnement continue de la fournir, Q-K86).
     Blackout {
         #[ts(type = "number")]
         fin: i64,

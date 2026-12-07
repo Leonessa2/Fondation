@@ -289,22 +289,15 @@
       "placeholder": "Message sur la fréquence de {planete}…",
       "parler": "Message sur la fréquence",
       "envoyer": "Parler",
-      "sourdine": "Sourdine",
-      "sourdine_titre": "Sourdine : rendre ce colon muet sur la fréquence (Ambassade)",
-      "sourdine_h": "{h} h",
-      "lever": "Lever",
-      "muet": "L’Ambassade t’a rendu muet sur la fréquence jusqu’à {heure}.",
       "hors_service": "Superviseur {n} hors service : plus de tchat ni d’infos de la planète ici. Réparation à partir de {heure}.",
       "hors_service_court": "Superviseur {n} hors service : plus de tchat ni d’infos de la planète ici.",
       "pnn": "PNN",
       "pnn_sabotage": "Un pillard {de_planete}, {pillard}, a saboté le Superviseur {n} : état {pct} %.",
       "pnn_raid": "Un pillard {de_planete}, {pillard}, a attaqué {cible}.",
       "erreurs": {
-        "muet": "L’Ambassade t’a rendu muet sur la fréquence pour l’instant.",
         "hors_service": "Le Superviseur de ta région est hors service : la fréquence est coupée.",
         "trop_vite": "Une seconde : laisse respirer la fréquence.",
-        "texte": "Message vide ou trop long.",
-        "pas_ambassadeur": "Seuls l’ambassadeur et son suppléant en fonction peuvent rendre un colon muet."
+        "texte": "Message vide ou trop long."
       }
     },
     "composant": {
@@ -3965,8 +3958,7 @@
       "centrale": "Réseau de la Capitale",
       "centrale_aucun": "Pas branchée au réseau de la Capitale.",
       "centrale_voir": "Régie des réseaux",
-      "blackout": "Blackout à la Capitale jusqu’à {heure} : électricité et gaz de ville coupés, l’eau coule toujours. Ta Centrale tourne seule.",
-      "centrale_blackout": "Coupé par le Blackout jusqu’à {heure}",
+      "blackout": "Blackout à la Capitale jusqu’à {heure} : les abonnés gardent leur électricité, leur gaz et leur eau, l’abonnement les garantit. Les radars des Superviseurs sont aveugles.",
       "fiches": {
         "electricite": { "nom": "Électricité", "apport": "{mw} MW livrés à la base : la Centrale en produit d’autant moins, et brûle moins." },
         "eau": { "nom": "Eau", "apport": "{m3h} m³/h d’eau ajoutés à l’étage des pompes de chaque ligne : les pompes travaillent et consomment moins." },
@@ -4251,7 +4243,7 @@
       "mucus_source": "Mortier Mucus",
       "mucus": "Un ver crache du mucus sur le dôme de la base : toute la production perd {pct} % pendant {duree}. Les Dômes anti-mucus de la Capitale réduisent la perte.",
       "blackout_source": "Régie des réseaux",
-      "blackout_abonne": "Blackout à la Capitale : électricité et gaz de ville coupés pendant {duree}. Ta Centrale tourne seule ; les radars des Superviseurs sont aveugles.",
+      "blackout_abonne": "Blackout à la Capitale pendant {duree} : ton abonnement te garantit toujours l’électricité et le gaz. Les radars des Superviseurs sont aveugles.",
       "blackout": "Blackout à la Capitale pendant {duree} : les radars des Superviseurs sont aveugles, plus d’alerte ni de pillards suivis sur la carte.",
       "victoire": "Ta planète a gagné la semaine {n} de l’Effort de Guerre : la Foreuse extrait plus et l’exotique se rachète plus cher jusqu’à jeudi soir.",
       "drapeau_pris": "{nom} emporte le drapeau de {colon}, pris à {cible} : il comptera une fois rentré à la base.",

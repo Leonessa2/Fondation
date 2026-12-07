@@ -2661,7 +2661,7 @@ async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
     assert_eq!(restants, 0);
 }
 
-/// D806 : le tchat de la planète ; un message nettoyé, une pause entre deux, la sourdine de l'Ambassade.
+/// D806 : le tchat de la planète ; un message nettoyé, une pause entre deux (pas de sourdine : tout passe par les votes).
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn le_tchat_de_la_planete(base: PgPool) {
     let banc = banc(base.clone());
@@ -2719,7 +2719,7 @@ async fn le_tchat_de_la_planete(base: PgPool) {
         .await;
     assert_eq!(lu.corps["messages"][0]["pseudo"], "Helia");
     assert_eq!(lu.corps["messages"][0]["moi"], false);
-    assert_eq!(lu.corps["moderateur"], false);
+    assert!(lu.corps.get("moderateur").is_none());
     assert!(lu.corps.get("hors_service").is_none());
     // D817 : tous les Superviseurs de Teide sabotés à 0 % il y a une minute : la base de Vera, si l'un d'eux
     // la couvre, n'a plus ni tchat ni infos, et ne peut plus parler.
@@ -2778,60 +2778,4 @@ async fn le_tchat_de_la_planete(base: PgPool) {
         .execute(&base)
         .await
         .unwrap();
-    let id_helia = lu.corps["messages"][0]["base"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    // Seule l'Ambassade rend muet.
-    let sourdine = json!({ "base": id_helia, "heures": 6 });
-    let refus = banc
-        .appel(
-            Method::POST,
-            "/api/tchat/sourdine",
-            Some(sourdine.clone()),
-            Some(&vera),
-        )
-        .await;
-    assert_eq!(refus.statut, StatusCode::UNPROCESSABLE_ENTITY);
-    let maintenant = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs() as i64;
-    let mandat = moteur::ambassade::mandat(moteur::donnees::donnees(), maintenant);
-    sqlx::query(
-        "insert into ambassade_mandats (planete, mandat, ambassadeur_id) \
-         select 'teide', $1, b.id from bases b join comptes c on c.id = b.compte_id \
-         where c.pseudo = 'Vera'",
-    )
-    .bind(mandat)
-    .execute(&base)
-    .await
-    .unwrap();
-    let muette = banc
-        .appel(
-            Method::POST,
-            "/api/tchat/sourdine",
-            Some(sourdine),
-            Some(&vera),
-        )
-        .await;
-    assert_eq!(muette.statut, StatusCode::OK, "{:?}", muette.corps);
-    assert_eq!(muette.corps["moderateur"], true);
-    sqlx::query("update tchat set envoye_le = now() - interval '1 minute'")
-        .execute(&base)
-        .await
-        .unwrap();
-    let tue = banc
-        .appel(
-            Method::POST,
-            "/api/tchat",
-            Some(json!({ "texte": "je peux parler ?" })),
-            Some(&helia),
-        )
-        .await;
-    assert_eq!(tue.statut, StatusCode::UNPROCESSABLE_ENTITY);
-    let lu = banc
-        .appel(Method::GET, "/api/tchat", None, Some(&helia))
-        .await;
-    assert!(lu.corps["muet_jusqu_a"].as_i64().unwrap() > maintenant);
 }

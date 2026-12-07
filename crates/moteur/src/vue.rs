@@ -133,7 +133,7 @@ pub struct VueBase {
     pub prises_maree: Vec<PriseMaree>,
     /// Les réseaux de la Capitale (D697) : prix d'une semaine pour cette base, fin de l'abonnement.
     pub reseaux: Vec<VueReseau>,
-    /// Un Blackout à la Capitale (D811) : sa fin. Électricité et gaz coupés, radars aveugles.
+    /// Un Blackout à la Capitale (D811) : sa fin. Radars aveugles ; les abonnés gardent leurs réseaux (Q-K86).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional, type = "number")]
     pub blackout: Option<i64>,

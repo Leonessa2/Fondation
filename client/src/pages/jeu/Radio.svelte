@@ -2,7 +2,7 @@
   // Le Canal Radio (maquette CanalRadio) : le journal de la base, noté par le moteur même hors
   // connexion (D610), ce que le joueur a fait pendant la session, et le tchat des colons de la planète
   // (D806), relu toutes les 10 s tant que le canal est ouvert. Filtres Tous / Tchat / Base / Planète de
-  // la maquette ; l'Ambassade peut rendre un colon muet un temps.
+  // la maquette. Pas de sourdine de l'Ambassade : la politique passe par les votes (D806).
   import { contenuCargo, jeu, marquerLu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { lire, type Ligne } from '../../lib/journal';
   import { api, ErreurApi, texteErreur } from '../../lib/api';
@@ -52,7 +52,6 @@
   let saisie = $state('');
   let envoi = $state(false);
   let refus = $state('');
-  let cible = $state<number | null>(null);
   $effect(() => {
     if (!ui.radio || !citoyen) return;
     let fini = false;
@@ -87,15 +86,6 @@
       refus = erreurTchat(err);
     } finally {
       envoi = false;
-    }
-  }
-  async function sourdine(base: string, heures: number) {
-    refus = '';
-    try {
-      tchat = await api.sourdine(base, heures);
-      cible = null;
-    } catch (err) {
-      refus = erreurTchat(err);
     }
   }
 
@@ -227,19 +217,6 @@
           {#if message.source}<b class="source" class:moi={message.message?.moi}>{message.source}</b>{/if}
           {message.texte}
           {#if message.lien}<Lien vers={message.lien.chemin} classe="aller">{message.lien.libelle} ›</Lien>{/if}
-          {#if message.message && tchat?.moderateur && !message.message.moi}
-            {@const m = message.message}
-            {#if cible === m.id}
-              <span class="sourdine">
-                {#each tchat.sourdines_h.filter((h) => h > 0) as h (h)}
-                  <button onclick={() => sourdine(m.base, h)}>{remplir(t.sourdine_h, { h: String(h) })}</button>
-                {/each}
-                <button onclick={() => sourdine(m.base, 0)}>{t.lever}</button>
-              </span>
-            {:else}
-              <button class="moderer" title={t.sourdine_titre} onclick={() => (cible = m.id)}>{t.sourdine}</button>
-            {/if}
-          {/if}
         </li>
       {:else}
         {#if vue.etat.commandes.length === 0 || (filtre !== 'tous' && filtre !== 'base')}<li class="silence">{t.vide}</li>{/if}
@@ -247,9 +224,7 @@
     </ol>
     {#if citoyen}
       <form class="parler" onsubmit={parler}>
-        {#if tchat?.muet_jusqu_a}
-          <p class="muet">{remplir(t.muet, { heure: heure.format(new Date(tchat.muet_jusqu_a * 1000)) })}</p>
-        {:else if tchat?.hors_service}
+        {#if tchat?.hors_service}
           <!-- D817 : le Superviseur de la région est à 0 %. -->
           {@const hs = tchat.hors_service}
           <p class="muet">
@@ -446,18 +421,6 @@
   .filtres button.choisi {
     border-bottom-color: #43d1ff;
     color: #e8f3ff;
-  }
-  .moderer,
-  .sourdine button {
-    margin-left: 6px;
-    padding: 0 4px;
-    border: 1px solid rgba(255, 181, 71, 0.4);
-    background: none;
-    font: 700 10px var(--titre);
-    letter-spacing: 1px;
-    color: #ffb547;
-    text-transform: uppercase;
-    cursor: pointer;
   }
   .parler {
     display: flex;

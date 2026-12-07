@@ -130,7 +130,6 @@ export const api = {
   /** Le tchat de la planète (D806). */
   tchat: () => appel<TchatPlanete>('GET', '/tchat'),
   parler: (texte: string) => appel<TchatPlanete>('POST', '/tchat', { texte }),
-  sourdine: (base: string, heures: number) => appel<TchatPlanete>('POST', '/tchat/sourdine', { base, heures }),
   voter: (demande: DemandeVote) => appel<Parlement>('POST', '/parlement/voter', demande),
   candidater: (demande: DemandeCandidature) => appel<Parlement>('POST', '/parlement/candidater', demande),
   elire: (demande: DemandeElection) => appel<Parlement>('POST', '/parlement/elire', demande),
