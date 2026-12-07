@@ -4249,6 +4249,8 @@
       "pillard_echappe": "Le pillard de {pillard} a fait demi-tour à temps : {nom} ne le rattrapera pas.",
       "poursuivie": "Radar de {nom} : {intercepteur} te prend en chasse, rencontre dans {temps}.",
       "poursuivie_embuscade": "Radar de {nom} : {intercepteur} t’attend en embuscade sur ta route, rencontre dans {temps}.",
+      "alerte_superviseur": "Alerte : un pillard {planete}, {pillard}, roule vers ta base avec 1 véhicule. Arrivée dans {temps}.",
+      "alerte_superviseur_n": "Alerte : un pillard {planete}, {pillard}, roule vers ta base avec {n} véhicules. Arrivée dans {temps}.",
       "saison": "NNN",
       "carte": "Carte",
       "rapport": "Rapport",

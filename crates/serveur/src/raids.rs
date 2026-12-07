@@ -313,8 +313,28 @@ pub async fn raider(
     .fetch_one(&mut *transaction)
     .await?;
     // Les flottes en embuscade sur la planète visée guettent sa route (D691).
-    if let Some((raid, ville, _)) = raid_en_route(&base, demande.flotte, cible.0, instant) {
+    if let Some((raid, ville, vehicules)) = raid_en_route(&base, demande.flotte, cible.0, instant) {
         let depuis = ici.carte.villes.get(&ville).copied().unwrap_or(raid.point);
+        // D605, D808 : le Superviseur qui repère le pillard donne l'alerte à la colonie visée, à son heure.
+        let horloge_cible = Horloge {
+            decalage_s: cible.5,
+            vitesse: cible.6,
+            vitesse_depuis: cible.7,
+        };
+        let instant_cible = horloge_cible.heure(maintenant_ms());
+        let mut alertee = base_cible.clone();
+        moteur::temps::avancer_avec(ici, &mut alertee, instant_cible);
+        moteur::raids::alerter_cible(
+            ici,
+            &mut alertee,
+            &moi.2,
+            &moi.3,
+            vehicules,
+            depuis,
+            raid.arrivee - instant + instant_cible,
+            instant_cible,
+        );
+        enregistrer(&mut transaction, cible.0, &alertee).await?;
         let guetteurs: Vec<(Uuid, i32, String)> = sqlx::query_as(
             "select e.base, e.flotte, b.etat::text from embuscades e join bases b on b.id = e.base \
              where b.planete = $1 and b.id <> $2 order by b.id, e.flotte for update of b",

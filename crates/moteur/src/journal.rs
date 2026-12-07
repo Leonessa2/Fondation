@@ -201,6 +201,16 @@ pub enum Evenement {
         rencontre: i64,
         embuscade: bool,
     },
+    /// Le Superviseur qui a repéré un pillard d'une autre planète en route vers la base donne l'alerte
+    /// (D605, D808) : lequel (rang sur la carte), qui, d'où, combien de véhicules, l'heure d'arrivée.
+    AlerteSuperviseur {
+        superviseur: usize,
+        pillard: String,
+        planete: String,
+        vehicules: usize,
+        #[ts(type = "number")]
+        arrivee: i64,
+    },
     /// La flotte en couverture chez un allié a défendu sa base contre un pillard (D689).
     CouvertureCombat {
         flotte: usize,

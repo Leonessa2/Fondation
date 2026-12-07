@@ -9,12 +9,13 @@ import { contenuCargo, nomObjet, quantiteCourte } from './base.svelte';
 import { CHEMIN_DOSSIER, cheminBatiment, cheminFlotte, cheminRapport, cheminVue } from './ecrans';
 import { coordonnees } from './carte';
 import { nomFlotte } from './flottes';
-import { duree, nombre, poids, remplir } from './format';
+import { de, duree, nombre, poids, remplir } from './format';
 import { nomVille } from './villes';
 
 const t = textes.jeu.radio;
 const tj = textes.jeu.journal;
 const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
+const planetes: Record<string, string> = textes.jeu.planetes;
 
 /** Un message prêt à afficher. `ton` : vert (bien), orange (alerte), bleu (information). */
 export type Ligne = {
@@ -316,6 +317,19 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'pillard_echappe':
       // Le pillard poursuivi a fait demi-tour à temps (D693).
       return ligne(tj.source_interception, 'info', remplir(tj.pillard_echappe, { nom: nomFlotte(vue, q.flotte), pillard: q.pillard }), carte(q.flotte));
+    case 'alerte_superviseur':
+      // Le Superviseur qui a repéré un pillard d'une autre planète prévient la colonie visée (D605, D808).
+      return ligne(
+        remplir(textes.jeu.planete.superviseur, { n: q.superviseur + 1 }),
+        'alerte',
+        remplir(q.vehicules > 1 ? tj.alerte_superviseur_n : tj.alerte_superviseur, {
+          pillard: q.pillard,
+          planete: de(planetes[q.planete] ?? q.planete),
+          n: q.vehicules,
+          temps: duree(Math.max(0, q.arrivee - m.instant)),
+        }),
+        { chemin: cheminVue('planete', { genre: 'base' }), libelle: tj.carte },
+      );
     case 'poursuivie':
       // Le radar de bord prévient la flotte qu'on la prend en chasse (D43, D692).
       return ligne(
