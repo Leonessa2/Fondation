@@ -262,7 +262,17 @@ pub fn jouer(
             .map(|(_, &h)| h)
             .collect();
         let etat_flotte = etats.iter().sum::<f64>() / etats.len().max(1) as f64;
-        let place = (flotte.soute_max_kg(d) - flotte.soute_kg(d)).max(0.0) * etat_flotte;
+        // Plus la base est à terre, plus on emporte : de part_au_seuil_pct juste au seuil à
+        // part_a_zero_pct quand elle tombe, tiré entre les deux bornes.
+        let x = ((r.raid.seuil_pillage_pct - apres * 100.0) / r.raid.seuil_pillage_pct.max(1e-9))
+            .clamp(0.0, 1.0);
+        let borne = |i: usize| {
+            r.raid.part_au_seuil_pct[i]
+                + (r.raid.part_a_zero_pct[i] - r.raid.part_au_seuil_pct[i]) * x
+        };
+        let tirage = Hasard::nouveau(instant, 0x91e, numero).suivant();
+        let portee = (borne(0) + (borne(1) - borne(0)) * tirage) / 100.0;
+        let place = (flotte.soute_max_kg(d) - flotte.soute_kg(d)).max(0.0) * etat_flotte * portee;
         let total = minerai_stocke_kg(d, cible);
         let kg = place.min(plafond_kg.max(0.0)).min(total);
         if kg > 1e-6 && total > 0.0 {
@@ -483,6 +493,33 @@ mod tests {
         let soute: f64 = assaillant.flottes[0].soute.values().sum();
         assert!(soute > 0.0);
         assert!(assaillant.flottes[0].escale(5_000).is_some());
+    }
+
+    #[test]
+    fn on_emporte_plus_quand_la_base_tombe() {
+        let ici = donnees_de("aliare");
+        let r = &ici.flottes.combat.raid;
+        let flotte = raiders(1, 1);
+        let porte = flotte.soute_max_kg(ici);
+        let kg_apres = |degats: f64| {
+            let mut base = cible();
+            base.degats_pct = degats;
+            base.ajouter("ferrite", 1_000_000.0);
+            let issue = jouer(ici, &flotte, 0, &base, 1e12, 5_000).raid.unwrap();
+            (issue.base_apres_pct, kg_pille(ici, &issue.pille))
+        };
+        // Juste sous le seuil : une petite part de ce que la flotte peut porter.
+        let (apres, peu) = kg_apres(100.0 - r.seuil_pillage_pct + 0.5);
+        assert!(apres > 15.0, "la base reste près du seuil : {apres}");
+        assert!(peu > 0.0 && peu <= porte * 0.4, "{peu} sur {porte}");
+        // La base tombe à 0 % : presque tout ce qu'elle peut porter.
+        let (apres, beaucoup) = kg_apres(99.5);
+        assert!(apres <= 1e-9);
+        assert!(
+            beaucoup >= porte * r.part_a_zero_pct[0] / 100.0 - 1e-6,
+            "{beaucoup} sur {porte}"
+        );
+        assert!(beaucoup > peu * 2.0);
     }
 
     #[test]

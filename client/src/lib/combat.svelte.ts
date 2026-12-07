@@ -144,6 +144,9 @@ export function ouvrirReplay(vue: VueBase, combat: Combat): void {
   replay.instant = combat.instant;
 }
 
+/** Le décor du replay : la planète du combat, quand le replay en a un (Aliare, Celean ; sinon Teide). */
+const decor = (planete: string) => (planete === 'aliare' || planete === 'celean' ? planete : undefined);
+
 /** Le replay d'un combat contre une ruche (D603). */
 function donneesRuche(vue: VueBase, combat: Combat) {
   const t = textes.jeu.combat;
@@ -154,6 +157,7 @@ function donneesRuche(vue: VueBase, combat: Combat) {
       : { k: t.issue.debout_k, h: t.issue.tient_h, txt: t.issue.debout };
   const donnees = {
     titre: t.titre_replay,
+    lieu: decor(jeu.planete),
     noms: [nomFlotte(vue, combat.flotte), remplir(t.ruche_niveau, { n: niveauCombat(combat) })],
     position: combat.lieu ?? lieuRuche(combat.ruche, vue),
     unites: unitesReplay(combat),
@@ -180,6 +184,7 @@ function donneesRaid(vue: VueBase, combat: Combat, raid: IssueRaid) {
   const donnees = {
     base: true,
     titre: t.titre_replay,
+    lieu: decor(raid.planete),
     who: assaillant ? [t.replay.ton_raid, t.replay.colonie] : [t.replay.assaillant, t.replay.ta_base],
     noms: [raid.attaquant, raid.cible],
     position: assaillant ? null : vue.base,
@@ -203,6 +208,7 @@ function donneesDefense(vue: VueBase, combat: Combat, defense: Defense) {
   const donnees = {
     base: true,
     titre: t.titre_replay,
+    lieu: decor(jeu.planete),
     noms: [remplir(textes.jeu.combat.ruche_niveau, { n: niveauCombat(combat) }), jeu.nom],
     position: vue.base,
     unites: unitesReplay(combat),

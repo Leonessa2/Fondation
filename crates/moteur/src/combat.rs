@@ -289,7 +289,7 @@ impl Hasard {
         Hasard(instant as u64 ^ ((ruche as u64) << 40) ^ ((flotte as u64) << 56) ^ 0x5eed)
     }
 
-    fn suivant(&mut self) -> f64 {
+    pub(crate) fn suivant(&mut self) -> f64 {
         self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let mut x = self.0;
         x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);

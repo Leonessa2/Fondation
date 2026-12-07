@@ -29,6 +29,11 @@ protection_s: number,
  */
 seuil_pillage_pct: number, 
 /**
+ * La part de ce que la flotte peut porter qu'elle pille, en % (tirée entre les deux bornes) : juste
+ * au seuil, et quand la base tombe à 0 % ; entre les deux, en ligne droite (Jonathan, 07/12).
+ */
+part_au_seuil_pct: [number, number], part_a_zero_pct: [number, number], 
+/**
  * Le pillage d'un raid entier ne dépasse pas cette part du minerai stocké, en %.
  */
 plafond_pillage_pct: number, 

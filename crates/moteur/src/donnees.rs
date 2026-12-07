@@ -978,6 +978,10 @@ pub struct ReglesRaid {
     pub protection_s: i64,
     /// On ne pille que sous cet état de la base, en %.
     pub seuil_pillage_pct: f64,
+    /// La part de ce que la flotte peut porter qu'elle pille, en % (tirée entre les deux bornes) : juste
+    /// au seuil, et quand la base tombe à 0 % ; entre les deux, en ligne droite (Jonathan, 07/12).
+    pub part_au_seuil_pct: [f64; 2],
+    pub part_a_zero_pct: [f64; 2],
     /// Le pillage d'un raid entier ne dépasse pas cette part du minerai stocké, en %.
     pub plafond_pillage_pct: f64,
     /// La prime mise sur la tête du pillard (D673) : une part fixe, plus tant par tonne pillée.

@@ -30,15 +30,16 @@ function remplacer(avant, apres) {
   html = html.replace(avant, () => apres);
 }
 
-// Seuls les terrains de Teide servent pour l'instant (la lisière de l'Essaim, la plaine autour de la
-// base) : le fichier reste léger.
+// Les terrains de Teide (la lisière de l'Essaim, la plaine autour de la base), plus ceux d'Aliare et de
+// Celean fabriqués par outils/decor-replay.mjs : le fichier reste léger.
 {
   const debut = html.indexOf('const LIEUX=') + 'const LIEUX='.length;
   const fin = html.indexOf('</script>', debut);
   const lieux = JSON.parse(html.slice(debut, fin).trim().replace(/;$/, ''));
   const gardes = lieux.filter((l) => l.id === 'teide-essaim' || l.id === 'teide-ete');
   if (gardes.length !== 2) throw new Error('Terrains teide-essaim et teide-ete introuvables');
-  html = html.slice(0, debut) + JSON.stringify(gardes) + ';\n' + html.slice(fin);
+  const autres = JSON.parse(readFileSync(resolve(ici, 'decors-replay.json'), 'utf8'));
+  html = html.slice(0, debut) + JSON.stringify([...gardes, ...autres]) + ';\n' + html.slice(fin);
 }
 
 // Le combat reçu du jeu.
@@ -47,16 +48,19 @@ remplacer(
   `/* ================== combat reçu du jeu (D603) ================== */
 // L'adresse peut venir d'un lien forgé : on ne garde que des nombres, des genres connus et du texte
 // échappé (il finit dans innerHTML).
+// Intégré à la page du rapport (?integre) : ni ✕ ni « Rapport détaillé », on y est déjà.
+const INTEGRE=new URLSearchParams(location.search).has('integre');
 const REEL=(()=>{try{const h=location.hash;if(!h.startsWith('#reel='))return null;const R=JSON.parse(decodeURIComponent(h.slice(6)));
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=v=>{const n=Number(v);return Number.isFinite(n)?n:0;};
-  const GENRES=['tank','gru','cra','beh','ruche','tour','bat'];
+  const GENRES=['tank','gru','cra','beh','ruche','tour','bat','inf'];
   const unites=(R.unites||[]).filter(u=>GENRES.includes(u.type)).map(u=>({camp:u.camp==='A'?'A':'D',type:u.type}));
   if(!unites.length||unites.length!==(R.unites||[]).length)return null;
   const n=unites.length,ligne=s=>Array.from({length:n},(_,i)=>Math.min(1,Math.max(0,num(s&&s[i]))));
   const salves=(R.salves||[]).slice(0,30).map(s=>(s||[]).filter(t=>num(t.de)<n&&num(t.vers)<n).map(t=>({de:num(t.de)|0,vers:num(t.vers)|0,touche:!!t.touche,degats:num(t.degats)})));
   const sante=Array.from({length:salves.length+1},(_,k)=>ligne((R.sante||[])[k]));
   const is=R.issue||{};
-  return{base:R.base===true,titre:esc(R.titre),noms:[esc((R.noms||[])[0]),esc((R.noms||[])[1])],meteo:esc(R.meteo),
+  return{base:R.base===true,titre:esc(R.titre),noms:[esc((R.noms||[])[0]),esc((R.noms||[])[1])],
+    who:Array.isArray(R.who)?[esc(R.who[0]),esc(R.who[1])]:null,meteo:esc(R.meteo),lieu:['aliare','celean'].includes(R.lieu)?R.lieu:null,
     position:Array.isArray(R.position)?[num(R.position[0]),num(R.position[1])]:null,unites,sante,salves,issue:{k:esc(is.k),h:esc(is.h),txt:esc(is.txt)}};
 }catch(e){}return null;})();
 /* ================== données ================== */`,
@@ -76,18 +80,20 @@ if(REEL){
     types.forEach(t=>{const i=vu[t]=(vu[t]||0)+1;if(t==='ruche'){L.push({type:t,x:.88,z:1.3});return;}
       const [xr,zr]=zones[t]||zones.tank||zones.gru;L.push({type:t,x:lerp(xr[0],xr[1],r()),z:lerp(zr[0],zr[1],(i-.5)/n[t])});});return L;};
   // La colonie de la maquette : chaque tourelle du moteur prend la place d'une tour (en deuxième rang
-  // au-delà de six), la base est le dôme du centre ; murs et autres bâtiments sont le décor.
+  // au-delà de six), la base est le dôme du centre ; murs et autres bâtiments sont le décor. Dans un raid
+  // (D685), les gardes (infanterie) et les flottes garées se tiennent devant le dôme.
   const colonie=()=>{const col=colony(0),tours=col.filter(o=>o.type==='tour'),bats=col.filter(o=>o.type==='bat'),L=[];let t=0;
     dans('D').forEach(ty=>{if(ty==='tour'){const p=tours[t%tours.length],rang=Math.floor(t/tours.length);L.push({type:'tour',x:p.x+rang*.07,z:p.z+rang*.05});t++;}
-      else L.push(Object.assign({},bats[0],{type:'bat'}));});
+      else if(ty==='bat')L.push(Object.assign({},bats[0],{type:'bat'}));
+      else{const r=rng(7+L.length);L.push({type:ty,x:lerp(.3,.7,r()),z:lerp(.25,1.75,r())});}});
     col.filter(o=>o.type==='mur').concat(bats.slice(1)).forEach(o=>L.push(Object.assign({},o,{deco:1})));return L;};
   if(REEL.base){T.bat.n='Structure';
-    SC.reel={tab:'Replay',title:REEL.titre||'Défense de la base',seed:5,max:Math.max(1,REEL.salves.length),base:1,reel:1,lieu:'teide-ete',
-      meteo:REEL.meteo||'',who:["L'Essaim",'Votre base'],names:REEL.noms||['',''],
-      tacA:['','','',{}],tacD:['','','',{}],cA:ordre.filter(t=>dans('A').includes(t)),cD:['tour','bat'].filter(t=>dans('D').includes(t)),
+    SC.reel={tab:'Replay',title:REEL.titre||'Défense de la base',seed:5,max:Math.max(1,REEL.salves.length),base:1,reel:1,lieu:REEL.lieu||'teide-ete',
+      meteo:REEL.meteo||'',who:REEL.who||["L'Essaim",'Votre base'],names:REEL.noms||['',''],
+      tacA:['','','',{}],tacD:['','','',{}],cA:['tank'].concat(ordre).filter(t=>dans('A').includes(t)),cD:['tour','inf','tank','bat'].filter(t=>dans('D').includes(t)),
       A:placer('A',zoneBase),D:colonie,front:{A:.12,D:0}};
-  }else SC.reel={tab:'Replay',title:REEL.titre||"Contre l'Essaim",seed:13,max:Math.max(1,REEL.salves.length),ess:1,reel:1,lieu:'teide-essaim',
-    meteo:REEL.meteo||'',who:['Votre flotte',"L'Essaim"],names:REEL.noms||['',''],
+  }else SC.reel={tab:'Replay',title:REEL.titre||"Contre l'Essaim",seed:13,max:Math.max(1,REEL.salves.length),ess:1,reel:1,lieu:REEL.lieu||'teide-essaim',
+    meteo:REEL.meteo||'',who:REEL.who||['Votre flotte',"L'Essaim"],names:REEL.noms||['',''],
     tacA:['','','',{}],tacD:['','','',{}],cA:['tank'],cD:ordre.filter(t=>dans('D').includes(t)),
     A:placer('A',zone),D:placer('D',zone),front:{A:-.12,D:-.35}};
 }
@@ -122,9 +128,14 @@ remplacer(
   'const nm=si===1&&S.base&&!S.reel?',
 );
 // « Rapport détaillé » ouvre le rapport du jeu (D608) : le cadre le demande au jeu, qui se ferme dessus.
+// Intégré au rapport (?integre), il ne reste que « Revoir ».
+remplacer(
+  '<div class="btns"><button class="p" id="bRap">Rapport détaillé</button><button id="bRev">Revoir</button></div>',
+  '<div class="btns">${INTEGRE?\'\':\'<button class="p" id="bRap">Rapport détaillé</button>\'}<button id="bRev"${INTEGRE?\' class="p"\':\'\'}>Revoir</button></div>',
+);
 remplacer(
   "document.getElementById('bRap').onclick=",
-  "if(S.reel)document.getElementById('bRap').onclick=()=>parent.postMessage({type:'rapport-replay'},location.origin);\n  else document.getElementById('bRap').onclick=",
+  "if(!INTEGRE&&S.reel)document.getElementById('bRap').onclick=()=>parent.postMessage({type:'rapport-replay'},location.origin);\n  else if(!INTEGRE)document.getElementById('bRap').onclick=",
 );
 
 // Le lieu du combat : la ruche sur la carte de Teide (minicarte).
@@ -140,7 +151,8 @@ remplacer(
 );
 remplacer(
   "resize();const h0=location.hash.slice(1);load(h0 in SC?h0:'sol');",
-  `if(REEL){document.body.classList.add('reel');const x=document.createElement('button');x.className='sm';x.id='bX';x.title='Fermer';x.textContent='✕';
+  `if(REEL)document.body.classList.add('reel');
+if(REEL&&!INTEGRE){const x=document.createElement('button');x.className='sm';x.id='bX';x.title='Fermer';x.textContent='✕';
   const fermer=()=>parent.postMessage({type:'fermer-replay'},location.origin);x.onclick=fermer;document.querySelector('.ctl').appendChild(x);
   addEventListener('keydown',e=>{if(e.code==='Escape')fermer();});}
 resize();const h0=location.hash.slice(1);load(REEL?'reel':(h0 in SC?h0:'sol'));`,
