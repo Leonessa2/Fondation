@@ -258,6 +258,12 @@
   };
   type TexteDanger = { nom: string; famille: string; effet: string };
   const textesDangers: Record<string, TexteDanger> = t.dangers;
+  /** Le ver installé près de la base (D819) : dessiné comme le danger « Vers », il reste jusqu'à ce qu'on l'élimine. */
+  const verDanger = $derived<Danger[]>(
+    vue.etat.ver ? [{ id: 'ver-installe', sorte: 'vers', point: vue.etat.ver.point, debut: vue.etat.ver.depuis, fin: vue.etat.ver.depuis + 365 * 86400 }] : [],
+  );
+  /** Les dangers de la carte (D615), et le ver installé. */
+  const dangersCarte = $derived([...(vue.dangers ?? []), ...verDanger]);
   const texteDanger = (sorte: string): TexteDanger => textesDangers[sorte] ?? { nom: sorte, famille: '', effet: '' };
   const sorteDanger = (sorte: string) => jeu.catalogue!.dangers.sorte.find((s) => s.id === sorte);
   const sortesInteret: Record<string, string> = t.interets;
@@ -436,6 +442,10 @@
     for (const g of vue.dangers ?? []) {
       const td = texteDanger(g.sorte);
       liste.push({ id: `danger-${g.id}`, couche: 'danger', nom: td.nom, point: g.point, texte: td.effet, danger: g });
+    }
+    // Le ver installé près de la base (D819).
+    for (const g of verDanger) {
+      liste.push({ id: 'ver', couche: 'danger', nom: textes.jeu.vers.nom, point: g.point, texte: textes.jeu.vers.texte, danger: g });
     }
     if (mission !== null && !chargee) {
       liste.push({
@@ -870,7 +880,7 @@
   // Les dessins des zones (329 Ko) ne se chargent que s'il y a un danger sur la carte (D615).
   let dessins = $state<Record<string, { zone: string; picto: string }> | null>(null);
   $effect(() => {
-    if (dessins === null && (vue.dangers ?? []).length > 0) {
+    if (dessins === null && dangersCarte.length > 0) {
       void import('../../lib/dangers-dessins').then((m) => (dessins = m.DESSINS_DANGERS));
     }
   });
@@ -884,10 +894,10 @@
   const zonesHtml = $derived.by(() => {
     const d = dessins;
     if (d === null) return new Map<string, string>();
-    return new Map((vue.dangers ?? []).map((g) => [g.id, propre(d[g.sorte]?.zone ?? '', `dg${g.id.replace(/\W/g, '')}-`)]));
+    return new Map(dangersCarte.map((g) => [g.id, propre(d[g.sorte]?.zone ?? '', `dg${g.id.replace(/\W/g, '')}-`)]));
   });
   const zones = $derived(
-    (vue.dangers ?? [])
+    dangersCarte
       .map((g) => {
         const [x, y] = ecran(g.point);
         return { id: g.id, x, y, html: zonesHtml.get(g.id) ?? '' };
@@ -1110,6 +1120,12 @@
   async function allerAttaquer() {
     if (ruche === null || menee === null) return;
     if (await agir({ type: 'aller_attaquer', flotte: menee.numero, ruche })) ui.lieuCarte = null;
+  }
+  /** La fiche du ver installé, et l'ordre d'aller l'éliminer (D819). */
+  const estVer = $derived(fiche?.id === 'ver');
+  async function eliminerVer() {
+    if (menee === null) return;
+    if (await agir({ type: 'attaquer_ver', flotte: menee.numero })) ui.lieuCarte = null;
   }
   /** Ce que la Raffinerie tire d'une roche, sans les déchets (D555). */
   function donne(roche: string): string {
@@ -1569,7 +1585,7 @@
             </div>
           {/if}
         {/if}
-        {#if fiche.danger}
+        {#if fiche.danger && !estVer}
           {@const g = fiche.danger}
           <div>
             <dt>{t.famille}</dt>
@@ -1680,8 +1696,8 @@
         <!-- Sur une ruche, « Envoyer » n'est qu'un bouton secondaire (D597). -->
         <button
           class="btn"
-          class:plein={ruche === null || guide}
-          class:ghost={ruche !== null && !guide}
+          class:plein={(ruche === null && !estVer) || guide}
+          class:ghost={(ruche !== null || estVer) && !guide}
           class:clignote={fiche.id === vise}
           disabled={jeu.occupe}
           onclick={envoyer}
@@ -1697,6 +1713,15 @@
           {:else}
             <button class="btn plein rouge" disabled={jeu.occupe} onclick={allerAttaquer}>
               {remplir(textes.jeu.combat.aller_attaquer, { nom: nomFlotte(vue, menee.numero) })}
+            </button>
+          {/if}
+        {/if}
+        {#if estVer && !guide}
+          {#if combattants(menee.flotte) === 0}
+            <span class="flotte">{textes.jeu.combat.sans_arme}</span>
+          {:else}
+            <button class="btn plein rouge" disabled={jeu.occupe} onclick={eliminerVer}>
+              {remplir(textes.jeu.vers.eliminer, { nom: nomFlotte(vue, menee.numero) })}
             </button>
           {/if}
         {/if}

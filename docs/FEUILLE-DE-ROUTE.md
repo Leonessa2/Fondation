@@ -211,7 +211,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [ ] Parlement, lois, trésor, ambassadeur, aides publiques
 
 ## Phase 8 — Monde vivant
-- [~] Événements (tempêtes, biomasse, purificateurs, révolution, blackout…) — Blackout de la Capitale codé (D811) et Relais NNN blindé (D812) ; la tempête déterre des trésors (D813) ; Mortier Mucus et Dômes anti-mucus (D814) ; Tempête solaire, feux et pluie (D815)
+- [~] Événements (tempêtes, biomasse, purificateurs, révolution, blackout…) — Blackout de la Capitale codé (D811) et Relais NNN blindé (D812) ; la tempête déterre des trésors (D813) ; le ver qui attire l'Essaim jusqu'à ce qu'on l'élimine (D819, remplace le Mortier Mucus D814) ; Tempête solaire, feux et pluie (D815)
 - [ ] Bourse des compagnies et règles cachées
 - [ ] Personnages RP, publicités, IA planétaire, NNN
 - [~] Capitale et infrastructures planétaires — bâtiments de la Capitale en vue Composant, Régie des réseaux (électricité, eau, gaz) branchée à la Centrale (D697), Décrets et registre des lois (D698), Effort de Guerre première version (D699) et bonus de la gagnante (D800), Classements (D801, Workers et Supports comptés D802, colonne « 7 J » D803), prime Support votée au Parlement (D804), chemin des drapeaux en transit (D805), tchat planétaire (D806), taxe des Superviseurs (D807), Blackout (D811), Relais NNN blindé (D812)

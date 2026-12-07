@@ -29,6 +29,10 @@ pub struct Trajet {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub attaque: Option<usize>,
+    /// La flotte va éliminer le ver installé près de la base (D819).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub ver: bool,
     /// L'équipage qui travaille pendant ce trajet (D609).
     #[serde(default)]
     pub equipe: Vec<crate::equipage::Effort>,
@@ -913,6 +917,7 @@ pub fn preparer(
         arrivee,
         barrage: None,
         attaque: None,
+        ver: false,
         equipe,
         elan,
         dangers: traverses,

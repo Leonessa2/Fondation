@@ -36,8 +36,6 @@ pub enum Frein {
     SansEnergie,
     /// L'état de la base est dégradé : le rendement baisse.
     EtatDegrade,
-    /// Un ver crache du mucus sur le dôme : la production baisse (D814).
-    Mucus,
     /// Le nombre commandé est fabriqué : la machine attend une autre commande (D572).
     CommandeFinie,
     /// Rien de chargé dans le bâtiment (D572).
@@ -224,18 +222,11 @@ fn limiter(capacite: f64, disponible: Option<f64>) -> f64 {
     }
 }
 
-fn frein_machine(
-    capacite: f64,
-    nominal: f64,
-    debit: f64,
-    (alimentation, mucus): (f64, f64),
-) -> Option<Frein> {
+fn frein_machine(capacite: f64, nominal: f64, debit: f64, alimentation: f64) -> Option<Frein> {
     if debit < capacite - 1e-9 {
         Some(Frein::EntreeManquante)
     } else if alimentation < 1.0 - 1e-9 {
         Some(Frein::SansEnergie)
-    } else if mucus < 1.0 - 1e-9 {
-        Some(Frein::Mucus)
     } else if capacite < nominal - 1e-9 {
         Some(Frein::EtatDegrade)
     } else {
@@ -254,9 +245,7 @@ fn flux(
     part_foreuse: f64,
 ) -> Flux {
     let p = &d.production;
-    // Le Mortier Mucus (D814) : un ver crache sur le dôme, toute la production baisse.
-    let mucus = crate::mucus::facteur(d, etat);
-    let facteur = alimentation * rendement * mucus;
+    let facteur = alimentation * rendement;
     // Les machines de fabrication d'un Worker tournent plus vite (D584) : leur débit nominal monte.
     let atelier = 1.0 + etat.fiche_ligue(d).map_or(0.0, |l| l.debit_pct) / 100.0;
     // Une machine pas encore reconnectée (prise en main, D524) ne tourne pas.
@@ -303,8 +292,6 @@ fn flux(
         Some(Frein::SansCpu)
     } else if alimentation < 1.0 - 1e-9 {
         Some(Frein::SansEnergie)
-    } else if mucus < 1.0 - 1e-9 {
-        Some(Frein::Mucus)
     } else if rendement < 1.0 - 1e-9 {
         Some(Frein::EtatDegrade)
     } else {
@@ -371,12 +358,7 @@ fn flux(
             frein: if chargees.is_empty() {
                 Some(Frein::RienACharger)
             } else {
-                frein_machine(
-                    capacite * actives,
-                    nominal * actives,
-                    traite,
-                    (alimentation, mucus),
-                )
+                frein_machine(capacite * actives, nominal * actives, traite, alimentation)
             },
         },
     );
@@ -422,7 +404,7 @@ fn flux(
                 frein: if reste.is_some_and(|r| r <= EPSILON) {
                     Some(Frein::CommandeFinie)
                 } else {
-                    frein_machine(capacite, nominal, entree, (alimentation, mucus))
+                    frein_machine(capacite, nominal, entree, alimentation)
                 },
             }
         }
@@ -447,7 +429,7 @@ fn flux(
         IdBatiment::Faconneuse,
         &etat.faconneuse,
         recette,
-        (nominal, capacite, alimentation, mucus),
+        (nominal, capacite, alimentation),
     );
     machines.insert(IdBatiment::Faconneuse, machine);
 
@@ -476,7 +458,7 @@ fn flux(
             cb,
             &etat.chantier,
             recette,
-            (nominal, capacite, alimentation, mucus),
+            (nominal, capacite, alimentation),
         ),
     };
     machines.insert(cb, machine);
@@ -787,16 +769,16 @@ fn reste_commande(
 }
 
 /// Une machine qui assemble des objets chargés dans son stockage selon une recette, jusqu'au nombre
-/// commandé (Façonneuse, Chantier : D572). `regime` : (nominal, capacité, alimentation, mucus).
+/// commandé (Façonneuse, Chantier : D572). `regime` : (nominal, capacité, alimentation).
 fn assembler(
     etat: &EtatBase,
     debits: &mut BTreeMap<String, f64>,
     batiment: IdBatiment,
     machine: &EtatRecette,
     recette: Option<&RecetteFaconneuse>,
-    regime: (f64, f64, f64, f64),
+    regime: (f64, f64, f64),
 ) -> Machine {
-    let (nominal, capacite, alimentation, mucus) = regime;
+    let (nominal, capacite, alimentation) = regime;
     let Some(recette) = recette else {
         return Machine {
             capacite_h: nominal,
@@ -839,7 +821,7 @@ fn assembler(
         frein: if reste.is_some_and(|r| r <= EPSILON) {
             Some(Frein::CommandeFinie)
         } else {
-            frein_machine(capacite, nominal, assemblages, (alimentation, mucus))
+            frein_machine(capacite, nominal, assemblages, alimentation)
         },
     }
 }

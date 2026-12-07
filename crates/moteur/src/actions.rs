@@ -251,6 +251,10 @@ pub enum Action {
         flotte: usize,
         ruche: usize,
     },
+    /// Envoyer une flotte armée éliminer le ver installé près de la base (D819).
+    AttaquerVer {
+        flotte: usize,
+    },
     /// Allumer ou couper la compétence d'un équipier (D609). En route, la flotte repart du point où
     /// elle est, à sa nouvelle vitesse.
     Equipage {
@@ -2095,6 +2099,28 @@ fn appliquer(
             flotte.partir(trajet, maintenant);
             Ok(())
         }
+        Action::AttaquerVer { flotte } => {
+            let lieu = etat.ver.as_ref().ok_or(Refus::DemandeInvalide)?.point;
+            let choisie = etat.flottes.get(*flotte).ok_or(Refus::DemandeInvalide)?;
+            if choisie.saut.is_some() {
+                return Err(Refus::FlotteEnRoute);
+            }
+            if crate::combat::combattants(d, choisie).is_empty() {
+                return Err(Refus::SansArme);
+            }
+            choisie.depart_possible(d)?;
+            if choisie
+                .prise_par_la_maree(d, etat.tutoriel, maintenant)
+                .is_some()
+            {
+                return Err(Refus::PriseParLaMaree);
+            }
+            let mut trajet = flottes::preparer(d, etat, *flotte, lieu, maintenant)
+                .ok_or(Refus::LieuInaccessible)?;
+            trajet.ver = true;
+            etat.flottes[*flotte].partir(trajet, maintenant);
+            Ok(())
+        }
         Action::Remorquer { flotte } => {
             let base = etat.position(d);
             let f = etat
@@ -3671,6 +3697,7 @@ mod tests {
             arrivee: haute + 99,
             barrage: None,
             attaque: Some(0),
+            ver: false,
             equipe: Vec::new(),
             elan: None,
             dangers: Vec::new(),
@@ -3711,6 +3738,7 @@ mod tests {
             arrivee: haute + 110,
             barrage: None,
             attaque: None,
+            ver: false,
             equipe: Vec::new(),
             elan: None,
             dangers: Vec::new(),
@@ -5293,6 +5321,11 @@ mod tests {
     fn le_recycleur_broie_ce_qu_on_lui_donne_puis_l_entrepot() {
         let d = donnees();
         let mut etat = base();
+        // La production seule : pas de vague de l'Essaim (ni de ver qui les attire, D819).
+        etat.vague = Some(crate::combat::Vague {
+            ruche: 0,
+            arrivee: i64::MAX,
+        });
         etat.recycleur.auto = false;
         etat.ajouter("scories", 1000.0);
         let poids = etat.poids_entrepot_kg(d);

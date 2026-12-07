@@ -149,6 +149,10 @@ pub struct EtatBase {
     /// La prochaine vague de l'Essaim contre la base (D607).
     #[serde(default)]
     pub vague: Option<crate::combat::Vague>,
+    /// Un ver installé près de la base, qui attire l'Essaim (D819).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub ver: Option<crate::vers::VerBase>,
     /// Les gardes d'Open Security en poste (D647), jusqu'à la fin de leur contrat.
     #[serde(default)]
     pub securite: Option<crate::securite::Gardes>,
@@ -684,6 +688,7 @@ impl EtatBase {
             ruches_detruites: BTreeMap::new(),
             combats: Vec::new(),
             vague: None,
+            ver: None,
             securite: None,
             espionnages: Vec::new(),
             lois: BTreeMap::new(),
@@ -1176,7 +1181,10 @@ impl EtatBase {
                 .as_ref()
                 .filter(|t| t.fin().is_some_and(|f| f <= maintenant))
             {
-                let (arrivee, attaque) = (t.fin().unwrap_or(t.arrivee), t.attaque);
+                let (arrivee, attaque) = (
+                    t.fin().unwrap_or(t.arrivee),
+                    t.attaque.or(t.ver.then_some(0)),
+                );
                 let coupee = t.maree.is_some();
                 let traverses = t.dangers.clone();
                 crate::equipage::regler_flotte(d, self, rang, arrivee);
@@ -1214,6 +1222,7 @@ impl EtatBase {
             }
         }
         let mut attaques = Vec::new();
+        let mut contre_ver = Vec::new();
         for (rang, flotte) in self.flottes.iter_mut().enumerate() {
             let fini = matches!(&flotte.trajet,
                 Some(t) if t.fin().is_some_and(|f| f <= maintenant));
@@ -1222,6 +1231,9 @@ impl EtatBase {
                     // Une route coupée par la marée n'arrive pas jusqu'à la ruche (D695).
                     if let Some(ruche) = t.attaque.filter(|_| t.maree.is_none()) {
                         attaques.push((t.arrivee, rang, ruche));
+                    }
+                    if t.ver && t.maree.is_none() {
+                        contre_ver.push((t.arrivee, rang));
                     }
                 }
                 flotte.position = flotte.position_a(maintenant);
@@ -1242,6 +1254,13 @@ impl EtatBase {
                 && !crate::combat::combattants(d, &self.flottes[rang]).is_empty()
             {
                 crate::combat::livrer(d, self, rang, ruche, instant);
+            }
+        }
+        // Arrivée sur le ver installé près de la base (D819) : une flotte armée l'élimine.
+        contre_ver.sort();
+        for (instant, rang) in contre_ver {
+            if !crate::combat::combattants(d, &self.flottes[rang]).is_empty() {
+                crate::vers::eliminer(self, rang, instant);
             }
         }
     }

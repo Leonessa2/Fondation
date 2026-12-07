@@ -170,6 +170,8 @@ reparation_tx_par_point = 3.0
 # battent ; si la horde atteint la base, ses dégâts généraux montent (D531), au plus de degats_max_pct.
 [combat.defense]
 periode_s = 259200
+# Un ver installé près de la base (D819) : une vague au plus toutes les 6 h. PROVISOIRE (Q-K95).
+ver_periode_s = 21600
 annonce_s = 21600
 # La part de la horde de la ruche qui part en vague (arrondi au-dessus).
 part_horde = 0.6

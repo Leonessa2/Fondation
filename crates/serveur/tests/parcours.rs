@@ -1385,8 +1385,7 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
     assert_eq!(chantiers.corps["rang"], 0);
     assert_eq!(chantiers.corps["chantiers"][0]["id"], "radar");
     assert_eq!(chantiers.corps["chantiers"][0]["niveau"], 0);
-    assert_eq!(chantiers.corps["chantiers"][1]["id"], "dome");
-    assert_eq!(chantiers.corps["chantiers"][1]["niveau_max"], 1);
+    assert_eq!(chantiers.corps["chantiers"].as_array().unwrap().len(), 1);
     let mauvais = banc
         .appel(
             Method::POST,

@@ -32,15 +32,3 @@ quantite = 1000.0
 tx = 400000
 quantite = 1500.0
 
-# Dômes anti-mucus (D814, maquette « Capitale · Chantiers ») : la production qu'une base perd (en %) pendant un
-# Mortier Mucus (un ver crache sur son dôme). Sans dôme −60 %, avec −35 %, comme la maquette. La maquette demande
-# des « plaques renforcées », qui n'existent pas dans le jeu : des plaques en attendant. PROVISOIRE (Q-K89).
-[[chantier]]
-id = "dome"
-objet = "plaque"
-effet_base = 60.0
-effet_par_niveau = -25.0
-
-[[chantier.niveau]]
-tx = 400000
-quantite = 800.0

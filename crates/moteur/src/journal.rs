@@ -48,12 +48,16 @@ pub enum Evenement {
     Equipage,
     /// La saison a changé sur la planète (D632).
     Saison { saison: crate::saisons::Saison },
+    /// Un ver s'installe près de la base (D819) : l'Essaim attaque plus souvent jusqu'à ce qu'on l'élimine.
+    VerInstalle,
+    /// Une flotte a éliminé le ver installé près de la base (D819).
+    VerElimine { flotte: usize },
     /// Tempête solaire sur la planète (D815) : des feux partout jusqu'à `fin`, puis une pluie.
     TempeteSolaire {
         #[ts(type = "number")]
         fin: i64,
     },
-    /// Mortier Mucus (D814) : un ver crache sur le dôme de la base jusqu'à `fin` ; la production perd `perte_pct`.
+    /// Mortier Mucus (D814, retiré par D819) : plus noté ; gardé pour relire les anciens journaux.
     MortierMucus {
         #[ts(type = "number")]
         fin: i64,

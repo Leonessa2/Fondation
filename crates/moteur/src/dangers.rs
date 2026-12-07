@@ -66,13 +66,13 @@ pub struct SorteDanger {
     /// La précision perdue par les tirs d'un combat joué dedans (BIBLE §11.2, D810) : l'orage.
     #[serde(default)]
     pub tirs_pct: f64,
-    /// À cette distance d'une base, il lui crache du mucus sur le dôme (BIBLE §14, D814) : le ver.
-    #[serde(default)]
-    pub mortier_u: f64,
     /// Après son passage, pendant ce temps, la terre balayée laisse voir un trésor (BIBLE §14, D813).
     #[serde(default)]
     #[ts(type = "number")]
     pub deterre_s: i64,
+    /// À cette distance d'une base, il s'installe près d'elle et attire l'Essaim (BIBLE §14, D819) : le ver.
+    #[serde(default)]
+    pub assaut_u: f64,
     /// Son poids est multiplié selon la saison (D633) : la neige en hiver, le feu en été.
     #[serde(default)]
     pub saisons: PoidsSaisons,
@@ -186,14 +186,14 @@ pub struct Traversee {
     pub degats_pct: f64,
 }
 
-/// Les dangers présents à l'instant `t`.
-pub fn actifs(d: &Donnees, t: i64) -> Vec<Danger> {
-    tires(d, t, t, |debut, fin| debut <= t && t < fin)
-}
-
 /// Les dangers présents à un moment de [`de`, `a`].
 pub fn entre(d: &Donnees, de: i64, a: i64) -> Vec<Danger> {
     tires(d, de, a, |debut, fin| debut <= a && fin > de)
+}
+
+/// Les dangers présents à l'instant `t`.
+pub fn actifs(d: &Donnees, t: i64) -> Vec<Danger> {
+    tires(d, t, t, |debut, fin| debut <= t && t < fin)
 }
 
 /// Les zones qu'un danger a balayées et qui laissent voir un trésor (D813) à un moment de [`de`, `a`] :

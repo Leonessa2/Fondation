@@ -10,6 +10,10 @@ export type ReglesDefense = {
  */
 periode_s: number, 
 /**
+ * Un ver installé près de la base (D819) : une vague au plus tous les `ver_periode_s`.
+ */
+ver_periode_s: number, 
+/**
  * Le Superviseur la repère tant de secondes avant qu'elle arrive.
  */
 annonce_s: number, 

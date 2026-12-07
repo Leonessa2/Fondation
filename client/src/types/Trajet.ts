@@ -17,6 +17,10 @@ barrage: number | null,
  */
 attaque?: number, 
 /**
+ * La flotte va éliminer le ver installé près de la base (D819).
+ */
+ver?: boolean, 
+/**
  * L'équipage qui travaille pendant ce trajet (D609).
  */
 equipe: Array<Effort>, 

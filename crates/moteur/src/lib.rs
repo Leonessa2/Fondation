@@ -38,7 +38,6 @@ pub mod journal;
 pub mod leplein;
 pub mod marche_noir;
 pub mod marees;
-pub mod mucus;
 pub mod parlement;
 pub mod raids;
 pub mod recyclage;
@@ -51,6 +50,7 @@ pub mod temps;
 pub mod tiki;
 pub mod trajets;
 pub mod types;
+pub mod vers;
 pub mod vue;
 
 /// Version du moteur (celle du dépôt), affichée par le serveur et par l'interface.

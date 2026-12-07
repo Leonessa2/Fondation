@@ -50,21 +50,8 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             );
         }
     }
-    // Le Mortier Mucus (D814) : le journal annonce le dernier crachat qui a commencé.
-    if maintenant > depuis {
-        if let Some(&(debut, fin)) = crate::mucus::mortiers_entre(d, etat, depuis, maintenant)
-            .iter()
-            .filter(|&&(debut, _)| debut > depuis && debut <= maintenant)
-            .max_by_key(|&&(debut, _)| debut)
-        {
-            let perte_pct = crate::mucus::perte_pct(d, etat);
-            crate::journal::noter(
-                etat,
-                debut,
-                crate::journal::Evenement::MortierMucus { fin, perte_pct },
-            );
-        }
-    }
+    // Un ver arrive près de la base (D819) : il s'installe et attire l'Essaim.
+    crate::vers::installer(d, etat, depuis, maintenant);
     // Le Blackout (D811) : le Canal Radio annonce le dernier qui a commencé.
     if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
         if let Some(&(debut, fin)) = crate::reseaux::blackouts_entre(d, depuis, maintenant).last() {
@@ -237,7 +224,6 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
     for fin in crate::reseaux::fins(d, etat)
         .into_iter()
         .chain(crate::effort::bornes(etat))
-        .chain(crate::mucus::bornes(d, etat))
         .filter(|&t| t > etat.calcule_le)
     {
         plus_tot((fin - etat.calcule_le) as f64 / 3600.0);
