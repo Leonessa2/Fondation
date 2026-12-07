@@ -374,7 +374,8 @@ categorie = "defense"
 vrac = false
 poids_kg = 150.0
 
-# Les lasers de Defense Steel, Gen I à V (D643) : au Périmètre, puissance 15 × (1 + génération).
+# Les lasers de Defense Steel, Gen I à V (D643) : au Périmètre, puissance 15 × (1 + génération), soit
+# P1, P1,5, P2, P2,5, P3 de la Gen I à la Gen V (P = 30) : un écart faible, le nombre compense (D661, D669).
 [[objet]]
 id = "tourelle_1"
 categorie = "defense"

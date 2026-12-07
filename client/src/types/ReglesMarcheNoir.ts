@@ -24,4 +24,12 @@ amende_tx: number,
 /**
  * Le temps que met la flotte de la Capitale pour arriver au camp.
  */
-raid_s: number, };
+raid_s: number, 
+/**
+ * Jamais plus près d'une Métropole ou de la Capitale (D656).
+ */
+loin_villes_u: number, 
+/**
+ * Si possible pas plus près d'un Superviseur (D656).
+ */
+loin_superviseurs_u: number, };

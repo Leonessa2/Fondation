@@ -1,5 +1,10 @@
 # Le Tiki Bar (BIBLE §9.2, D642) : des cadeaux à offrir à un autre colon de la planète. Les cadeaux viennent de
 # la BIBLE ; leurs prix sont PROVISOIRES (Q-K54). Leurs images viendront de Jonathan.
+# Ils sont purement symboliques (D660) : un colon ne reçoit pas deux fois le même cadeau de la même personne
+# en moins de delai_s. PROVISOIRE (Q-K54) : 24 h.
+[regles]
+delai_s = 86400
+
 [[cadeau]]
 id = "fleurs"
 prix_tx = 40

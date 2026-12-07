@@ -190,6 +190,9 @@ pub struct EtatBase {
     pub camps_denonces: Vec<String>,
     #[serde(default)]
     pub camps_amendes: Vec<String>,
+    /// Les raids de la Capitale déjà annoncés à demi-mot au Canal Radio (D656).
+    #[serde(default)]
+    pub camps_mobilises: Vec<String>,
     /// Les nids de l'Essaim éclos déjà pris en compte (D639).
     #[serde(default)]
     pub nids_eclos: Vec<String>,
@@ -636,6 +639,7 @@ impl EtatBase {
             camps_connus: Vec::new(),
             camps_denonces: Vec::new(),
             camps_amendes: Vec::new(),
+            camps_mobilises: Vec::new(),
             nids_eclos: Vec::new(),
             hauts_faits: Vec::new(),
             cadeaux: Vec::new(),

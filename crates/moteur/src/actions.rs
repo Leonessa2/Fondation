@@ -521,6 +521,10 @@ pub enum Refus {
     RienAExplorer,
     /// D649 : le Parlement de cette planète interdit aux Traders étrangers d'acheter à ses compagnies.
     TradersInterdits,
+    /// D660 : ce colon a déjà reçu ce cadeau de toi il y a peu.
+    CadeauTropTot,
+    /// D664 : le Comptoir est surveillé : ni humains ni contrebande.
+    InterditAuComptoir,
 }
 
 impl Refus {

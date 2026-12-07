@@ -1168,7 +1168,12 @@ async fn le_comptoir_passe_un_objet_d_un_colon_a_l_autre(base: PgPool) {
         )
         .await;
     assert_eq!(achat.statut, StatusCode::OK, "{:?}", achat.corps);
-    assert_eq!(achat.corps["etat"]["tx"], 800);
+    // Le prix (200 TX) et la livraison depuis la Métropole favorite (D664).
+    let d = moteur::donnees::donnees();
+    let etat: moteur::etat::EtatBase = serde_json::from_value(achat.corps["etat"].clone()).unwrap();
+    let livraison = moteur::comptoir::livraison(d, &etat);
+    assert!(livraison > 0);
+    assert_eq!(achat.corps["etat"]["tx"], 800 - livraison);
     let encore = banc
         .appel(
             Method::POST,

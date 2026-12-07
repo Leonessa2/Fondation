@@ -413,6 +413,13 @@ pub fn tirage(depart: i64, ville: &str, rang: usize) -> f64 {
     (x >> 11) as f64 / (1u64 << 53) as f64 * 100.0
 }
 
+/// Ce qu'une flotte ne perd jamais, même tombée à 0 % (D656) : les humains (personnel, survivants)
+/// et l'équipage. PROVISOIRE : les objets de quête s'y ajouteront quand il y en aura.
+pub fn imperdable(d: &Donnees, objet: &str) -> bool {
+    matches!(objet, "humain" | "survivant")
+        || d.objet(objet).is_some_and(|f| f.categorie == "equipage")
+}
+
 impl Flotte {
     /// Une flotte sans vaisseau, à la base.
     pub fn vide(base: Point) -> Flotte {
@@ -426,6 +433,19 @@ impl Flotte {
             interception: None,
             recherchee: None,
         }
+    }
+
+    /// Une flotte tombée à 0 % (combat, forces de l'ordre) : tous ses véhicules à 100 % de dégâts,
+    /// la soute perdue sauf ce qui ne se perd jamais (D656), la mission perdue, et la flotte
+    /// rapatriée à la base (D40).
+    pub fn tomber(&mut self, d: &Donnees, base: Point) {
+        for v in &mut self.vaisseaux {
+            v.degats_pct = 100.0;
+        }
+        self.soute.retain(|objet, _| imperdable(d, objet));
+        self.mission = None;
+        self.trajet = None;
+        self.position = base;
     }
 
     /// Vrai si la flotte est arrêtée à cet endroit.

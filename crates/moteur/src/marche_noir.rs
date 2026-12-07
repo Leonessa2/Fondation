@@ -46,6 +46,10 @@ pub struct ReglesMarcheNoir {
     /// Le temps que met la flotte de la Capitale pour arriver au camp.
     #[ts(type = "number")]
     pub raid_s: i64,
+    /// Jamais plus près d'une Métropole ou de la Capitale (D656).
+    pub loin_villes_u: f64,
+    /// Si possible pas plus près d'un Superviseur (D656).
+    pub loin_superviseurs_u: f64,
 }
 
 /// Ce que vend le camp, sans taxe : `prohibe` = interdit par le régime.
@@ -117,9 +121,27 @@ pub fn entre(d: &Donnees, de: i64, a: i64) -> Vec<CampNoir> {
                     .all(|&maree| trajets::relies(ville, p, Terrain { saison, maree }))
             })
         };
-        let Some(point) = (0..8)
+        // Jamais près d'une ville ; loin des Superviseurs si l'on peut (D656).
+        let loin = |p: Point, lieux: &[Point], ecart: f64| {
+            lieux.iter().all(|&l| trajets::distance(p, l) >= ecart)
+        };
+        let villes: Vec<Point> = d
+            .carte
+            .villes
+            .values()
+            .copied()
+            .chain([d.carte.capitale])
+            .collect();
+        let candidats: Vec<Point> = (0..16)
             .map(|e| [tire(2 + 2 * e) * largeur, tire(3 + 2 * e) * hauteur])
-            .find(|&p| terre(p))
+            .filter(|&p| loin(p, &villes, r.loin_villes_u))
+            .collect();
+        let cache = |p: &Point| loin(*p, &d.carte.superviseurs, r.loin_superviseurs_u);
+        let Some(point) = candidats
+            .iter()
+            .copied()
+            .find(|p| cache(p) && terre(*p))
+            .or_else(|| candidats.iter().copied().find(|&p| terre(p)))
         else {
             continue;
         };
@@ -271,26 +293,48 @@ pub fn denoncer(
     Ok(())
 }
 
-/// Les forces de l'ordre arrivent au camp (D638) : chaque flotte encore là paie l'amende (une fois
-/// par camp). Rend vrai si l'état a changé.
+/// La Capitale mobilise ses flottes contre un camp dénoncé (D656) : le Canal Radio de chaque colon
+/// de la planète le dit à demi-mot, une fois par raid. Rend vrai si l'état a changé.
+pub fn mobiliser(etat: &mut EtatBase, raid: &Raid) -> bool {
+    if etat.camps_mobilises.contains(&raid.camp) {
+        return false;
+    }
+    etat.camps_mobilises.push(raid.camp.clone());
+    let trop = etat.camps_mobilises.len().saturating_sub(20);
+    etat.camps_mobilises.drain(..trop);
+    crate::journal::noter(etat, raid.depart, crate::journal::Evenement::Mobilisation);
+    true
+}
+
+/// Les forces de l'ordre arrivent au camp (D638, D656) : elles attaquent toutes les flottes encore
+/// là, qui tombent à 0 % et perdent leur cargaison (sauf ce qui ne se perd jamais), et chacune paie
+/// l'amende (une fois par camp). Rend vrai si l'état a changé.
 pub fn subir(d: &Donnees, etat: &mut EtatBase, raid: &Raid) -> bool {
     if etat.camps_amendes.contains(&raid.camp) {
         return false;
     }
     let portee = d.flottes.regles.portee_u;
-    let prises = etat
-        .flottes
-        .iter()
-        .filter(|f| !f.vaisseaux.is_empty() && f.saut.is_none())
-        .filter(|f| trajets::distance(f.position_a(raid.arrivee), raid.point) <= portee)
-        .count() as i64;
+    let base = etat.position(d);
+    let mut prises = 0_i64;
+    for f in &mut etat.flottes {
+        let la = !f.vaisseaux.is_empty()
+            && f.saut.is_none()
+            && trajets::distance(f.position_a(raid.arrivee), raid.point) <= portee;
+        if la {
+            f.tomber(d, base);
+            prises += 1;
+        }
+    }
     etat.camps_amendes.push(raid.camp.clone());
     let trop = etat.camps_amendes.len().saturating_sub(20);
     etat.camps_amendes.drain(..trop);
     if prises > 0 {
         let amende_tx = (d.marche_noir.regles.amende_tx * prises).min(etat.tx.max(0));
         etat.tx -= amende_tx;
-        let note = crate::journal::Evenement::Amende { amende_tx };
+        let note = crate::journal::Evenement::Amende {
+            amende_tx,
+            flottes: prises as u32,
+        };
         crate::journal::noter(etat, raid.arrivee, note);
         crate::capitale::accorder(d, etat, "main_dans_le_sac", raid.arrivee);
     }
@@ -386,6 +430,55 @@ mod tests {
     }
 
     #[test]
+    fn le_camp_est_loin_des_villes_et_la_mobilisation_dite_une_fois() {
+        let d = donnees();
+        let r = &d.marche_noir.regles;
+        let camps = entre(d, 1_800_000_000, 1_800_000_000 + 200 * r.periode_s);
+        assert!(camps.len() > 50);
+        let villes: Vec<Point> = d
+            .carte
+            .villes
+            .values()
+            .copied()
+            .chain([d.carte.capitale])
+            .collect();
+        for c in &camps {
+            assert!(villes
+                .iter()
+                .all(|&v| trajets::distance(c.point, v) >= r.loin_villes_u));
+        }
+        let caches = camps
+            .iter()
+            .filter(|c| {
+                d.carte
+                    .superviseurs
+                    .iter()
+                    .all(|&s| trajets::distance(c.point, s) >= r.loin_superviseurs_u)
+            })
+            .count();
+        assert!(
+            caches * 10 >= camps.len() * 9,
+            "{caches} sur {}",
+            camps.len()
+        );
+        let (mut etat, c) = avec_un_camp();
+        let raid = Raid {
+            camp: c.id.clone(),
+            point: c.point,
+            depart: c.debut + 5,
+            arrivee: c.debut + 5 + r.raid_s,
+        };
+        assert!(mobiliser(&mut etat, &raid));
+        assert!(!mobiliser(&mut etat, &raid));
+        let fois = etat
+            .journal
+            .iter()
+            .filter(|m| m.quoi == crate::journal::Evenement::Mobilisation)
+            .count();
+        assert_eq!(fois, 1);
+    }
+
+    #[test]
     fn denoncer_paie_une_fois_et_l_amende_tombe_sur_qui_reste() {
         let d = donnees();
         let (mut etat, c) = avec_un_camp();
@@ -405,8 +498,16 @@ mod tests {
             arrivee: c.debut + 20 + d.marche_noir.regles.raid_s,
         };
         let avant = etat.tx;
+        etat.flottes[0].soute.insert("aliarium".into(), 50.0);
+        etat.flottes[0].soute.insert("humain".into(), 1.0);
         assert!(subir(d, &mut etat, &raid));
         assert_eq!(avant - etat.tx, d.marche_noir.regles.amende_tx);
+        // La flotte est tombée à 0 % et rentrée à la base ; elle garde l'humain, pas l'aliarium (D656).
+        let f = &etat.flottes[0];
+        assert!(f.vaisseaux.iter().all(|v| v.degats_pct == 100.0));
+        assert_eq!(f.position, etat.position(d));
+        assert_eq!(f.soute.get("humain"), Some(&1.0));
+        assert!(!f.soute.contains_key("aliarium"));
         // Une seule fois.
         assert!(!subir(d, &mut etat, &raid));
         assert_eq!(avant - etat.tx, d.marche_noir.regles.amende_tx);

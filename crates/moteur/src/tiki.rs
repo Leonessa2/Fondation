@@ -13,6 +13,7 @@ use crate::etat::EtatBase;
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct FichierTiki {
+    pub regles: ReglesTiki,
     #[serde(rename = "cadeau")]
     pub cadeaux: Vec<FicheCadeau>,
 }
@@ -24,6 +25,30 @@ pub struct FicheCadeau {
     pub id: String,
     #[ts(type = "number")]
     pub prix_tx: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesTiki {
+    /// Le délai avant de recevoir à nouveau le même cadeau de la même personne (D660).
+    #[ts(type = "number")]
+    pub delai_s: i64,
+}
+
+/// Vrai si le destinataire a reçu ce cadeau de cet expéditeur il y a moins du délai (D660) :
+/// `instant` est l'heure du destinataire.
+pub fn trop_tot(
+    d: &Donnees,
+    destinataire: &EtatBase,
+    cadeau: &str,
+    de: &str,
+    instant: i64,
+) -> bool {
+    destinataire
+        .cadeaux
+        .iter()
+        .any(|c| c.id == cadeau && c.de == de && instant - c.instant < d.tiki.regles.delai_s)
 }
 
 /// Un cadeau reçu : de qui (le nom de sa base), et quand.
@@ -111,8 +136,20 @@ mod tests {
             offrir(d, &mut moi, "licorne", "Avant-poste de Varek", 10),
             Err(Refus::PasEnVente)
         );
+        assert!(!trop_tot(d, &autre, "chaton", "Avant-poste de Helia", 10));
         recevoir(&mut autre, "chaton", "Avant-poste de Helia", 10);
         assert_eq!(autre.cadeaux.len(), 1);
+        // Le même cadeau de la même personne : pas avant le délai (D660) ; un autre, oui.
+        assert!(trop_tot(d, &autre, "chaton", "Avant-poste de Helia", 20));
+        assert!(!trop_tot(d, &autre, "fleurs", "Avant-poste de Helia", 20));
+        assert!(!trop_tot(d, &autre, "chaton", "Avant-poste de Varek", 20));
+        assert!(!trop_tot(
+            d,
+            &autre,
+            "chaton",
+            "Avant-poste de Helia",
+            10 + d.tiki.regles.delai_s
+        ));
         assert_eq!(autre.cadeaux[0].de, "Avant-poste de Helia");
     }
 }

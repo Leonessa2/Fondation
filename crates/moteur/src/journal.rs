@@ -97,11 +97,17 @@ pub enum Evenement {
         #[ts(type = "number")]
         prime_tx: i64,
     },
-    /// Les forces de l'ordre ont trouvé une flotte au camp : l'amende (D638).
+    /// Les forces de l'ordre ont trouvé des flottes au camp : l'amende, et ces flottes tombées à 0 %,
+    /// leur cargaison perdue (D638, D656).
     Amende {
         #[ts(type = "number")]
         amende_tx: i64,
+        #[serde(default)]
+        flottes: u32,
     },
+    /// La Capitale mobilise ses flottes contre un camp dénoncé (D656) : le Canal Radio le dit à
+    /// demi-mot, à tous les colons de la planète, sans dire où.
+    Mobilisation,
     /// La mer monte (`haute`) ou descend sur la planète (D633).
     Maree { haute: bool },
     /// Un gisement repéré en route par la cartographie (D609).

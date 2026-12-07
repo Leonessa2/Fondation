@@ -142,10 +142,7 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
         }
     }
     if combat.flotte_detruite {
-        choisie.soute.clear();
-        choisie.mission = None;
-        choisie.trajet = None;
-        choisie.position = base;
+        choisie.tomber(d, base);
     }
     if combat.ruche_detruite {
         etat.ruches_detruites.insert(ruche, instant);

@@ -123,6 +123,10 @@ points_interet: Array<PointInteret>, points_interet_vus: number,
  */
 camps_connus: Array<string>, camps_denonces: Array<string>, camps_amendes: Array<string>, 
 /**
+ * Les raids de la Capitale déjà annoncés à demi-mot au Canal Radio (D656).
+ */
+camps_mobilises: Array<string>, 
+/**
  * Les nids de l'Essaim éclos déjà pris en compte (D639).
  */
 nids_eclos: Array<string>, 

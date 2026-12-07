@@ -332,8 +332,12 @@ pub async fn agir(
     // le camp est fermé, et on ne dénonce pas deux fois.
     let d = moteur::donnees::donnees();
     let arrives = raids(&mut *transaction, &planete).await?;
-    for raid in arrives.iter().filter(|r| r.arrivee <= instant) {
-        moteur::marche_noir::subir(d, &mut base, raid);
+    for raid in arrives.iter().filter(|r| r.depart <= instant) {
+        // La mobilisation, dite à demi-mot à tous les colons de la planète (D656).
+        moteur::marche_noir::mobiliser(&mut base, raid);
+        if raid.arrivee <= instant {
+            moteur::marche_noir::subir(d, &mut base, raid);
+        }
     }
     // Les nids éclos sans être détruits (D639), depuis un jour.
     let detruits: Vec<String> = sqlx::query_scalar(
@@ -738,10 +742,16 @@ pub async fn offrir_cadeau(
     };
     let (instant, instant_autre) = (horloge(moi).heure(reel), horloge(autre).heure(reel));
     let mut base = lire_etat(&moi.4)?;
+    let mut base_autre = lire_etat(&autre.4)?;
+    // Purement symbolique : pas deux fois le même cadeau de la même personne trop vite (D660).
+    if moteur::tiki::trop_tot(d, &base_autre, &demande.cadeau, &moi.2, instant_autre) {
+        return Err(ErreurApi::Regle(
+            moteur::actions::Refus::CadeauTropTot.code(),
+        ));
+    }
     moteur::temps::avancer_avec(d, &mut base, instant);
     moteur::tiki::offrir(d, &mut base, &demande.cadeau, &autre.2, instant)
         .map_err(|refus| ErreurApi::Regle(refus.code()))?;
-    let mut base_autre = lire_etat(&autre.4)?;
     moteur::temps::avancer_avec(d, &mut base_autre, instant_autre);
     moteur::tiki::recevoir(&mut base_autre, &demande.cadeau, &moi.2, instant_autre);
     for (id, b) in [(moi.0, &base), (autre.0, &base_autre)] {

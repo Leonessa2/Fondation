@@ -170,7 +170,17 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'camp_denonce':
       return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_camp_denonce, { prime: q.prime_tx }));
     case 'amende':
-      return ligne(tj.saison, 'alerte', remplir(textes.jeu.planete.radio_amende, { amende: q.amende_tx }));
+      // Les flottes restées au camp tombent à 0 % et perdent leur cargaison (D656).
+      return ligne(
+        tj.saison,
+        'alerte',
+        (q.flottes ?? 1) > 1
+          ? remplir(textes.jeu.planete.radio_amende_n, { n: q.flottes, amende: q.amende_tx })
+          : remplir(textes.jeu.planete.radio_amende, { amende: q.amende_tx }),
+      );
+    case 'mobilisation':
+      // Un raid de la Capitale, dit à demi-mot à tous (D656).
+      return ligne(tj.saison, 'info', textes.jeu.planete.radio_mobilisation);
     case 'survivants':
       // Des survivants ramenés dans une Métropole (D636).
       return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_survivants, { n: q.nombre, prime: q.prime_tx }));

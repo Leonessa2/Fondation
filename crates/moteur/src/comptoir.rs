@@ -13,6 +13,23 @@ pub const COMPAGNIE: &str = "comptoir";
 /// Annonces d'un même colon en même temps.
 pub const ANNONCES_MAX: usize = 20;
 
+/// Le Comptoir est un marché surveillé (D664) : on n'y vend ni humains (ni l'équipage) ni contrebande
+/// (les articles interdits du marché noir).
+pub fn interdit(d: &Donnees, objet: &str) -> bool {
+    crate::flottes::imperdable(d, objet)
+        || d.marche_noir
+            .articles
+            .iter()
+            .any(|a| a.prohibe && a.objet == objet)
+}
+
+/// La livraison d'un achat au Comptoir (D664) : la course de la Métropole favorite, moins les frais
+/// de port de la ligue (Trader).
+pub fn livraison(d: &Donnees, etat: &EtatBase) -> i64 {
+    let ville = d.ville(&etat.metropole).unwrap_or_else(|| d.ville_proche());
+    actions::frais_port(d, etat, ville.course_tx)
+}
+
 /// Met en vente : l'objet quitte l'Entrepôt.
 pub fn mettre_en_vente(
     d: &Donnees,
@@ -25,6 +42,9 @@ pub fn mettre_en_vente(
         return Err(Refus::DemandeInvalide);
     }
     let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
+    if interdit(d, objet) {
+        return Err(Refus::InterditAuComptoir);
+    }
     if !actions::quantite_valide(quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
         return Err(Refus::QuantiteInvalide);
     }
@@ -39,7 +59,8 @@ pub fn reprendre(etat: &mut EtatBase, objet: &str, quantite: f64) {
     etat.ajouter(objet, quantite);
 }
 
-/// L'acheteur paie ; l'objet arrive par cargo, depuis sa Métropole favorite.
+/// L'acheteur paie le prix et la livraison (D664) ; l'objet arrive par cargo, depuis sa Métropole
+/// favorite.
 pub fn acheter(
     d: &Donnees,
     etat: &mut EtatBase,
@@ -52,7 +73,8 @@ pub fn acheter(
         return Err(Refus::DemandeInvalide);
     }
     let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
-    if etat.tx < prix_tx {
+    let course_tx = livraison(d, etat);
+    if etat.tx < prix_tx + course_tx {
         return Err(Refus::TxInsuffisants);
     }
     if etat.commandes.len() >= etat.quais(d) {
@@ -63,14 +85,16 @@ pub fn acheter(
     if poids_apres > actions::limite_entrepot_kg(d, etat) + 1e-6 {
         return Err(Refus::EntrepotPlein);
     }
-    etat.tx -= prix_tx;
+    etat.tx -= prix_tx + course_tx;
+    // D650 : l'aide au transport local rembourse une part de la livraison.
+    crate::ambassade::rembourser_transport(etat, course_tx, instant);
     let ville = d.ville(&etat.metropole).unwrap_or_else(|| d.ville_proche());
     etat.commandes.push(Commande {
         compagnie: COMPAGNIE.to_string(),
         objet: objet.to_string(),
         quantite,
         brut_tx: prix_tx,
-        course_tx: 0,
+        course_tx,
         taxe_tx: 0,
         net_tx: 0,
         decote_tx: 0,
@@ -136,7 +160,10 @@ mod tests {
         acheteur.tx = 1_000;
         acheteur.commandes.clear();
         acheter(d, &mut acheteur, "plaque", 40.0, 100, 10).unwrap();
-        assert_eq!(acheteur.tx, 900);
+        let course = livraison(d, &acheteur);
+        assert!(course > 0);
+        assert_eq!(acheteur.tx, 900 - course);
+        assert_eq!(acheteur.commandes.last().unwrap().course_tx, course);
         assert_eq!(acheteur.commandes.last().unwrap().compagnie, COMPAGNIE);
         let tx = vendeur.tx;
         let net = encaisser(
@@ -153,5 +180,13 @@ mod tests {
         // Retirer une annonce rend l'objet.
         reprendre(&mut vendeur, "plaque", 3.0);
         assert_eq!(vendeur.stock("plaque"), 3.0);
+        // Ni humains ni contrebande (D664).
+        vendeur.ajouter("aliarium", 10.0);
+        assert_eq!(
+            mettre_en_vente(d, &mut vendeur, "aliarium", 10.0, 100),
+            Err(Refus::InterditAuComptoir)
+        );
+        assert_eq!(vendeur.stock("aliarium"), 10.0);
+        assert!(interdit(d, "graham") && interdit(d, "humain") && !interdit(d, "plaque"));
     }
 }

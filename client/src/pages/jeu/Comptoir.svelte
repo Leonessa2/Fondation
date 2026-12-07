@@ -8,6 +8,7 @@
   import { nombre, remplir } from '../../lib/format';
   import { photoObjet } from '../../lib/images';
   import { trajet } from '../../lib/villes';
+  import { fraisPort } from '../../lib/ventes.svelte';
   import textes from '../../textes/fr.json';
   import type { AnnonceComptoir } from '../../types/AnnonceComptoir';
   import type { VueBase } from '../../types/VueBase';
@@ -19,6 +20,23 @@
   const taxe = catalogue.metropole.regles.taxe_pct;
   const delai = $derived(
     (catalogue.metropole.ville.find((v) => v.id === vue.etat.metropole) ?? catalogue.metropole.ville[0]).delai_s,
+  );
+
+  // Un marché surveillé : ni humains, ni équipage, ni contrebande (D664) ; seulement les objets connus
+  // (pas les stocks internes des bâtiments).
+  const interdit = (o: string) =>
+    !fiche(o) ||
+    o === 'humain' ||
+    o === 'survivant' ||
+    fiche(o)?.categorie === 'equipage' ||
+    catalogue.marche_noir.article.some((a) => a.prohibe && a.objet === o);
+  // La livraison d'un achat : la course de la Métropole favorite, moins les frais de port de la ligue (D664).
+  const livraison = $derived(
+    fraisPort(
+      vue,
+      catalogue,
+      (catalogue.metropole.ville.find((v) => v.id === vue.etat.metropole) ?? catalogue.metropole.ville[0]).course_tx,
+    ),
   );
 
   let annonces = $state<AnnonceComptoir[] | null>(null);
@@ -33,7 +51,7 @@
   // Ce que l'Entrepôt peut mettre en vente.
   const enStock = $derived(
     Object.entries(vue.etat.entrepot as Record<string, number>)
-      .filter(([, q]) => q > 0)
+      .filter(([o, q]) => q > 0 && !interdit(o))
       .map(([objet]) => objet)
       .sort((a, b) => nomObjet(a).localeCompare(nomObjet(b))),
   );
@@ -89,8 +107,8 @@
           {#if a.a_moi}
             <button class="cta discret" disabled={jeu.occupe} onclick={() => void retirer(a)}>{t.retirer}</button>
           {:else}
-            <button class="cta" disabled={jeu.occupe || vue.etat.tx < a.prix_tx} onclick={() => void acheter(a)}>
-              {remplir(t.acheter, { tx: nombre(a.prix_tx) })}
+            <button class="cta" disabled={jeu.occupe || vue.etat.tx < a.prix_tx + livraison} onclick={() => void acheter(a)}>
+              {remplir(t.acheter, { tx: nombre(a.prix_tx), livraison: nombre(livraison) })}
             </button>
           {/if}
         </li>
