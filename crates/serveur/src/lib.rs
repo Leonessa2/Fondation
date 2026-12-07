@@ -4,6 +4,7 @@
 //! Le serveur est l'arbitre : le navigateur affiche et demande, il ne décide jamais rien.
 
 pub mod bases;
+pub mod classements;
 pub mod comptes;
 pub mod config;
 pub mod courrier;
@@ -146,6 +147,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/parlement", get(bases::parlement))
         .route("/decrets", get(bases::decrets))
         .route("/effort", get(effort::effort))
+        .route("/classements", get(classements::classements))
         .route("/parlement/voter", post(bases::voter))
         .route("/parlement/candidater", post(bases::candidater))
         .route("/parlement/elire", post(bases::voter_ambassade))

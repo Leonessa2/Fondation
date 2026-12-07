@@ -2910,6 +2910,8 @@ fn vendre(
         0
     };
     let paye_tx = brut_tx - decote_tx;
+    // Le classement des Traders compte le volume des ventes (D801).
+    etat.ventes_tx += paye_tx as f64;
     let taxe_tx = paye_tx * regles.taxe_pct / 100;
     // Deuxième vente : la nouvelle compagnie offre la course (D539). Sous contrat, pas de course
     // non plus (D554). Sinon, une seule course pour tout le lot (D571).
@@ -4077,8 +4079,11 @@ mod tests {
             objet: "aliarium".into(),
             quantite: 40.0,
         };
+        let avant = etat.ventes_tx;
         jouer(&mut etat, &vente, retour.arrivee).unwrap();
         assert_eq!(etat.commandes.last().unwrap().brut_tx, 300);
+        // D801 : le volume des ventes, pour le classement des Traders.
+        assert!((etat.ventes_tx - avant - 300.0).abs() < 1e-9);
     }
 
     /// D540 : pas de surcadence pendant la prise en main, chapitre libre compris.

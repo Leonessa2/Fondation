@@ -29,6 +29,7 @@ import type { DemandeElection } from '../types/DemandeElection';
 import type { Parlement } from '../types/Parlement';
 import type { Decrets } from '../types/Decrets';
 import type { EffortGuerre } from '../types/EffortGuerre';
+import type { ClassementsCapitale } from '../types/ClassementsCapitale';
 import type { Chantiers } from '../types/Chantiers';
 import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
@@ -120,6 +121,8 @@ export const api = {
   parlement: () => appel<Parlement>('GET', '/parlement'),
   decrets: () => appel<Decrets>('GET', '/decrets'),
   effort: () => appel<EffortGuerre>('GET', '/effort'),
+  classements: (sorte: string, portee: string) =>
+    appel<ClassementsCapitale>('GET', `/classements?sorte=${encodeURIComponent(sorte)}&portee=${encodeURIComponent(portee)}`),
   chantiers: () => appel<Chantiers>('GET', '/chantiers'),
   voter: (demande: DemandeVote) => appel<Parlement>('POST', '/parlement/voter', demande),
   candidater: (demande: DemandeCandidature) => appel<Parlement>('POST', '/parlement/candidater', demande),

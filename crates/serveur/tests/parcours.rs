@@ -1417,6 +1417,37 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
     assert_eq!(registre[0]["issue"], "adoptee");
     assert_eq!(registre[0]["pour_pct"], 100);
     assert_eq!(registre[0]["en_vigueur"], true);
+    // D801 : les classements de la Capitale ; ceux que le jeu ne compte pas encore restent vides.
+    let colons = banc
+        .appel(
+            Method::GET,
+            "/api/classements?sorte=colons&portee=teide",
+            None,
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(colons.statut, StatusCode::OK, "{:?}", colons.corps);
+    assert_eq!(colons.corps["compte"], true);
+    assert_eq!(colons.corps["lignes"][0]["rang"], 1);
+    assert_eq!(colons.corps["lignes"][0]["moi"], true);
+    let workers = banc
+        .appel(
+            Method::GET,
+            "/api/classements?sorte=workers&portee=systeme",
+            None,
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(workers.corps["compte"], false);
+    let mauvaise = banc
+        .appel(
+            Method::GET,
+            "/api/classements?sorte=colons&portee=mars",
+            None,
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(mauvaise.statut, StatusCode::BAD_REQUEST);
 }
 
 /// D684 : on choisit sa planète à l'inscription (Teide, Aliare ou Celean) ; sans choix, le serveur prend

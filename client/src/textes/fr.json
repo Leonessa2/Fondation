@@ -3773,6 +3773,51 @@
         "reseaux": { "nom": "Régie des réseaux", "desc": "Électricité, eau et gaz de ville : la Capitale branche ta Centrale à son réseau, par abonnement à la semaine." }
       }
     },
+    "classements": {
+      "charge": "On compte…",
+      "erreur": "Le classement ne répond pas. Réessaie dans un moment.",
+      "sortes": {
+        "colons": {
+          "nom": "Colons",
+          "unite": "Points"
+        },
+        "raiders": {
+          "nom": "Raiders",
+          "unite": "Raids réussis"
+        },
+        "traders": {
+          "nom": "Traders",
+          "unite": "Volume (TX)"
+        },
+        "workers": {
+          "nom": "Workers",
+          "unite": "Pièces fabriquées"
+        },
+        "supports": {
+          "nom": "Supports",
+          "unite": "Heures de couverture"
+        },
+        "civisme": {
+          "nom": "Civisme",
+          "unite": "Points"
+        },
+        "drapeaux": {
+          "nom": "Drapeaux",
+          "unite": "Flag Points"
+        }
+      },
+      "systeme": "Système",
+      "rang": "Rang",
+      "colon": "Colon",
+      "ligue": "Ligue",
+      "planete": "Planète",
+      "vous": "(vous)",
+      "sans_ligue": "Sans ligue",
+      "personne": "Personne à classer ici pour l’instant.",
+      "pas_compte": "Ce classement n’est pas encore compté.",
+      "note": "Classements en direct, sur tous les colons de la portée choisie.",
+      "note_traders": "Volume des ventes aux compagnies, compté depuis le 7 décembre 2026."
+    },
     "effort": {
       "charge": "On compte les drapeaux…",
       "erreur": "L’Effort de Guerre ne répond pas. Réessaie dans un moment.",

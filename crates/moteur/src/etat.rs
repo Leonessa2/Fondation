@@ -158,6 +158,10 @@ pub struct EtatBase {
     /// Les lois en vigueur sur chaque planète (D649) : le serveur les écrit avant chaque action.
     #[serde(default)]
     pub lois: BTreeMap<String, crate::parlement::Lois>,
+    /// Le volume de ses ventes aux compagnies, en TX (D801) : le classement des Traders. Compté depuis
+    /// le 07/12/2026.
+    #[serde(default)]
+    pub ventes_tx: f64,
     /// La victoire de la planète à l'Effort de Guerre (D800) : le serveur l'écrit avant chaque action ;
     /// ses bonus durent jusqu'à sa fin.
     #[serde(default)]
@@ -669,6 +673,7 @@ impl EtatBase {
             espionnages: Vec::new(),
             lois: BTreeMap::new(),
             victoire: None,
+            ventes_tx: 0.0,
             taxes_tresor: BTreeMap::new(),
             aides: Default::default(),
             aides_recues: Default::default(),

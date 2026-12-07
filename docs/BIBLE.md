@@ -601,6 +601,8 @@ l'électricité (MW livrés à la base), à l'eau (m³/h à l'étage des pompes)
 montre le réseau branché. Confort payé chaque semaine contre production à soi, moins chère (chiffres : Q-K77).
 **Décrets et registre (D698)** : décrets permanents de l'Impératrice (plafond de pillage, abri jusqu'au grade Major), lois du Parlement en
 vigueur, et registre de toutes les lois mises aux voix (En vigueur, Remplacée, Maintenue, Égalité, Sans quorum). Décrets d'Angie : Q-K78.
+**Classements (D801)** : sept classements (Colons, Raiders, Traders, Workers, Supports, Civisme, Drapeaux), par planète ou pour le système ;
+Workers et Supports pas encore comptés (Q-K80).
 
 ### 12.2 Superviseurs ✅
 Collectent automatiquement une petite part des **taxes** sur les transactions. Appartiennent au

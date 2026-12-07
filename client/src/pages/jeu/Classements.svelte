@@ -1,0 +1,243 @@
+<script lang="ts">
+  // Les classements de la Capitale (D801), au dessin de la maquette « Capitale · Classements » : les
+  // sept classements en boutons, la portée (une planète ou tout le système) à droite, puis le tableau
+  // (rang, colon, ligue, planète, valeur avec sa barre). Seulement ce que le jeu compte : les pièces
+  // fabriquées et les heures de couverture ne le sont pas encore (Q-K80) ; la colonne « 7 J » de la
+  // maquette attend un historique des rangs.
+  import { api } from '../../lib/api';
+  import { avatarDe } from '../../lib/avatar';
+  import { jeu } from '../../lib/base.svelte';
+  import { nombre } from '../../lib/format';
+  import textes from '../../textes/fr.json';
+  import type { ClassementsCapitale } from '../../types/ClassementsCapitale';
+  const t = textes.jeu.classements;
+  const planetes: Record<string, string> = textes.jeu.planetes;
+  const ligues: Record<string, { nom: string }> = textes.jeu.ligues.liste;
+  const COULEURS_LIGUE: Record<string, string> = { raider: '#ff8a8d', trader: '#7fb2ff', worker: '#f0b429', support: '#5fe0a0' };
+  const SORTES = ['colons', 'raiders', 'traders', 'workers', 'supports', 'civisme', 'drapeaux'] as const;
+  const PORTEES = ['teide', 'aliare', 'celean', 'systeme'] as const;
+  const noms: Record<string, { nom: string; unite: string }> = t.sortes;
+
+  let sorte = $state<string>('colons');
+  // Sa planète d'abord, comme la maquette.
+  let portee = $state<string>((PORTEES as readonly string[]).includes(jeu.planete) ? jeu.planete : 'systeme');
+  let page = $state<ClassementsCapitale | null>(null);
+  let erreur = $state(false);
+  $effect(() => {
+    const s = sorte;
+    const p = portee;
+    erreur = false;
+    api
+      .classements(s, p)
+      .then((c) => {
+        if (c.sorte === sorte && c.portee === portee) page = c;
+      })
+      .catch(() => (erreur = true));
+  });
+
+  const max = $derived(page ? Math.max(1e-9, ...page.lignes.map((l) => l.valeur)) : 1);
+  const valeur = (v: number) => (sorte === 'traders' ? `${nombre(Math.round(v))} TX` : nombre(Math.round(v)));
+</script>
+
+<div class="classements">
+  <div class="choix">
+    <div class="sortes">
+      {#each SORTES as s (s)}
+        <button class="sorte" class:choisi={sorte === s} aria-pressed={sorte === s} onclick={() => (sorte = s)}>{noms[s].nom}</button>
+      {/each}
+    </div>
+    <span class="trait"></span>
+    <div class="portees">
+      {#each PORTEES as p (p)}
+        <button class="portee" class:choisi={portee === p} aria-pressed={portee === p} onclick={() => (portee = p)}>
+          {p === 'systeme' ? t.systeme : (planetes[p] ?? p)}
+        </button>
+      {/each}
+    </div>
+  </div>
+
+  <section class="tableau">
+    <div class="ligne entete">
+      <span>{t.rang}</span><span>{t.colon}</span><span>{t.ligue}</span><span>{t.planete}</span><span>{noms[sorte].unite}</span>
+    </div>
+    {#if erreur}
+      <p class="vide">{t.erreur}</p>
+    {:else if !page}
+      <p class="vide">{t.charge}</p>
+    {:else if !page.compte}
+      <p class="vide">{t.pas_compte}</p>
+    {:else}
+      {#each page.lignes as l, i (i)}
+        <div class="ligne" class:moi={l.moi}>
+          <span class="mono rang" class:podium={l.rang <= 3}>{l.rang}</span>
+          <span class="colon">
+            <span class="portrait"><img src={avatarDe(l.pseudo)} alt="" /></span>
+            <b>{l.moi ? `${l.pseudo} ${t.vous}` : l.pseudo}</b>
+          </span>
+          <span class="ligue" style:color={l.ligue ? COULEURS_LIGUE[l.ligue] : undefined}>{l.ligue ? (ligues[l.ligue]?.nom ?? l.ligue) : t.sans_ligue}</span>
+          <span class="planete">{planetes[l.planete] ?? l.planete}</span>
+          <span class="valeur">
+            <span class="mono">{valeur(l.valeur)}</span>
+            <span class="barre"><span style:width="{(l.valeur / max) * 100}%"></span></span>
+          </span>
+        </div>
+      {:else}
+        <p class="vide">{t.personne}</p>
+      {/each}
+    {/if}
+  </section>
+  <p class="note">{sorte === 'traders' ? t.note_traders : t.note}</p>
+</div>
+
+<style>
+  .classements {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .choix {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .sortes,
+  .portees {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .trait {
+    flex: 1;
+  }
+  .sorte {
+    padding: 7px 12px;
+    background: rgba(4, 10, 22, 0.6);
+    border: 1px solid rgba(120, 190, 255, 0.2);
+    font: 700 12px var(--titre);
+    letter-spacing: 0.12em;
+    color: #8fb0d3;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .sorte.choisi {
+    background: rgba(67, 209, 255, 0.16);
+    border-color: #43d1ff;
+    color: #e8f3ff;
+  }
+  .portee {
+    padding: 6px 8px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    font: 700 12px var(--titre);
+    letter-spacing: 0.12em;
+    color: #6f88ad;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .portee.choisi {
+    border-bottom-color: #43d1ff;
+    color: #e8f3ff;
+  }
+  .tableau {
+    display: flex;
+    flex-direction: column;
+    background: rgba(4, 10, 22, 0.72);
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    backdrop-filter: blur(10px);
+  }
+  .ligne {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 2fr) 110px 100px minmax(0, 1.4fr);
+    gap: 10px;
+    align-items: center;
+    padding: 8px 14px;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.07);
+    font-size: 13px;
+    color: #e8f3ff;
+  }
+  .ligne.entete {
+    padding: 10px 14px;
+    border-bottom-color: rgba(120, 190, 255, 0.12);
+    font: 600 12px var(--titre);
+    letter-spacing: 0.12em;
+    color: #8fb0d3;
+    text-transform: uppercase;
+  }
+  .ligne.moi {
+    background: rgba(67, 209, 255, 0.1);
+  }
+  .mono {
+    font-family: var(--mono);
+  }
+  .rang {
+    color: #8fb0d3;
+  }
+  .rang.podium {
+    color: #f0b429;
+  }
+  .moi .rang {
+    color: #43d1ff;
+  }
+  .colon {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .portrait {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    overflow: hidden;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+  }
+  .portrait img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(0.7);
+  }
+  .colon b {
+    overflow: hidden;
+    font: 700 14px var(--titre);
+    letter-spacing: 0.08em;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .ligue {
+    font: 700 12px var(--titre);
+    letter-spacing: 0.12em;
+    color: #6f88ad;
+    text-transform: uppercase;
+  }
+  .planete {
+    color: #8fb0d3;
+  }
+  .valeur {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .barre {
+    flex: 1;
+    height: 4px;
+    background: rgba(120, 190, 255, 0.12);
+  }
+  .barre span {
+    display: block;
+    height: 100%;
+    background: #43d1ff;
+  }
+  .vide {
+    padding: 14px;
+    font-size: 13px;
+    color: #8fb0d3;
+  }
+  .note {
+    font-size: 12px;
+    color: #6f88ad;
+  }
+</style>

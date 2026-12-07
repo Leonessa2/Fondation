@@ -1,4 +1,4 @@
-// Les bâtiments de la Capitale (D77, D628, D697, D698, D699), dans l'ordre de la maquette, et leur famille.
+// Les bâtiments de la Capitale (D77, D628, D697, D698, D699, D801), dans l'ordre de la maquette, et leur famille.
 // `vers` : ceux qui s'ouvrent déjà. Images : celles déjà dans le jeu, provisoires.
 import { BANNIERES, IMAGES } from '../../lib/images';
 
@@ -11,5 +11,5 @@ export const INSTITUTIONS: Institution[] = [
   { id: 'chantiers', famille: 'planete', image: BANNIERES.chantier, vers: '/capitale/chantiers' },
   { id: 'reseaux', famille: 'services', image: BANNIERES.centrale, vers: '/capitale/reseaux' },
   { id: 'effort', famille: 'planete', image: BANNIERES.perimetre, vers: '/capitale/effort' },
-  { id: 'classements', famille: 'gouvernement', image: BANNIERES.spatioport, vers: '/dossier' },
+  { id: 'classements', famille: 'gouvernement', image: BANNIERES.spatioport, vers: '/capitale/classements' },
 ];
