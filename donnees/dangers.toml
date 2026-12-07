@@ -20,6 +20,8 @@ degats_max_pct = 90.0
 # - vitesse_sol_pct / vitesse_air_pct : la vitesse perdue dedans (flotte au sol / flotte qui vole) ;
 # - degats_sol_pct / degats_air_pct : l'état perdu par chaque véhicule qui le traverse ;
 # - cache : ce qui est dedans n'est pas visible sur la carte (sauf ta base, tes flottes, la horde) ;
+# - tirs_pct : la précision perdue par tous les tirs d'un combat qui se joue dedans (BIBLE §11.2 : « un orage
+#   réduit l'efficacité des tirs (on peut attendre qu'il passe) », D810) ;
 # - saisons : le poids est multiplié selon la saison (D633 : la neige en hiver, le feu en été, l'eau
 #   au printemps, le vent et le brouillard en automne ; 1 si rien n'est dit). PROVISOIRE (Q-K49).
 # rayon_u : la taille de la zone dessinée (maquette : 2 px par unité en K42) ; 90 unités = 1 km (D633).
@@ -33,6 +35,7 @@ poids = 10.0
 saisons = { automne = 2.0, hiver = 1.5, ete = 0.5 }
 vitesse_sol_pct = 30.0
 vitesse_air_pct = 50.0
+tirs_pct = 30.0
 
 [[sorte]]
 id = "cyclone"

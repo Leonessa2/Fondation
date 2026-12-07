@@ -266,6 +266,12 @@ pub fn jouer(
         gardes: &[],
         gardes_max: 0,
     };
+    let lieu = flotte.poursuite.as_ref().map(|p| p.point);
+    let meteo = crate::dangers::meteo(
+        d,
+        lieu.unwrap_or_else(|| flotte.position_a(instant)),
+        instant,
+    );
     let (sante, salves) = combat::echanger(
         d,
         &unites,
@@ -273,11 +279,11 @@ pub fn jouer(
         sante,
         &regle,
         Hasard::nouveau(instant, 0x1c7 + numero_pillard, numero),
+        meteo.as_ref(),
     );
     let fin = sante.last().cloned().unwrap_or_default();
     let flotte_detruite = !combat::debout(&unites, &fin, Camp::Assaillant);
     let pillard_detruit = !combat::debout(&unites, &fin, Camp::Defenseur);
-    let lieu = flotte.poursuite.as_ref().map(|p| p.point);
     Combat {
         instant,
         ruche: 0,
@@ -302,6 +308,7 @@ pub fn jouer(
             prime_tx: 0,
             embuscade: flotte.poursuite.as_ref().is_some_and(|p| p.embuscade),
         }),
+        meteo,
     }
 }
 

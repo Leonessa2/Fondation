@@ -24,6 +24,19 @@
   const aLaBase = $derived(flotte ? estA(flotte, vue.base) : false);
   const cout = $derived(Math.ceil(degats * regles.reparation_tx_par_point - 1e-9));
   const dernier = $derived([...(vue.etat.combats ?? [])].reverse().find((c) => !c.defense && c.flotte === numero) ?? null);
+  // D810 : une tempête sur la ruche gêne les tirs des deux camps ; on peut attendre qu'elle passe.
+  const nomsDangers: Record<string, { nom: string }> = textes.jeu.planete.dangers;
+  const orage = $derived.by(() => {
+    if (!flotte) return null;
+    let pire: { nom: string; pct: number; fin: number } | null = null;
+    for (const g of vue.dangers ?? []) {
+      const s = jeu.catalogue!.dangers.sorte.find((x) => x.id === g.sorte);
+      if (!s || s.tirs_pct <= 0) continue;
+      if (Math.hypot(g.point[0] - flotte.position[0], g.point[1] - flotte.position[1]) > s.rayon_u) continue;
+      if (!pire || s.tirs_pct > pire.pct) pire = { nom: nomsDangers[s.id]?.nom ?? s.id, pct: s.tirs_pct, fin: g.fin };
+    }
+    return pire;
+  });
 
   async function attaquer(): Promise<void> {
     if (ruche === null) return;
@@ -50,6 +63,11 @@
         </p>
         {#if santeRuche(ruche) < 1}
           <p class="note">{remplir(t.entamee, { pct: Math.round(santeRuche(ruche) * 100) })}</p>
+        {/if}
+        {#if orage}
+          <p class="note manque">
+            {remplir(t.orage, { danger: orage.nom, pct: nombre(orage.pct), duree: duree(Math.max(0, orage.fin - vue.maintenant)) })}
+          </p>
         {/if}
         {#if combattants === 0}
           <p class="note manque">{t.sans_arme}</p>

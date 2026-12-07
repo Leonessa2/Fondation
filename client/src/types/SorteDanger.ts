@@ -14,6 +14,10 @@ famille: string, rayon_u: number, duree_s: number, poids: number, infranchissabl
  */
 infranchissable_air: boolean, vitesse_sol_pct: number, vitesse_air_pct: number, degats_sol_pct: number, degats_air_pct: number, cache: boolean, 
 /**
+ * La précision perdue par les tirs d'un combat joué dedans (BIBLE §11.2, D810) : l'orage.
+ */
+tirs_pct: number, 
+/**
  * Son poids est multiplié selon la saison (D633) : la neige en hiver, le feu en été.
  */
 saisons: PoidsSaisons, };

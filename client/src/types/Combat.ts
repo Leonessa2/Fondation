@@ -2,6 +2,7 @@
 import type { Defense } from "./Defense";
 import type { IssueInterception } from "./IssueInterception";
 import type { IssueRaid } from "./IssueRaid";
+import type { Meteo } from "./Meteo";
 import type { Tir } from "./Tir";
 import type { UniteCombat } from "./UniteCombat";
 
@@ -40,4 +41,8 @@ raid?: IssueRaid,
 /**
  * Une flotte d'ici qui coupe la route d'un pillard (D688) : son issue.
  */
-interception?: IssueInterception, };
+interception?: IssueInterception, 
+/**
+ * Le temps qu'il faisait (D810) : un orage gêne les tirs des deux camps.
+ */
+meteo?: Meteo, };

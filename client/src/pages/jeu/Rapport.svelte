@@ -53,7 +53,7 @@
         : cheminFlotte(combat?.flotte ?? 0),
   );
   /** L'après-combat, comme les cartes de la maquette : un titre, une phrase, une valeur. */
-  const apres = $derived.by(() => {
+  const apresCombat = $derived.by(() => {
     if (!combat) return [];
     const liste: { titre: string; texte: string; valeur: string; ton: string }[] = [];
     if (combat.raid) {
@@ -166,6 +166,21 @@
     if (combat.flotte_detruite) liste.push({ titre: t.rapatriee, texte: t.rapatriee_d, valeur: '', ton: '#ff7a7a' });
     return liste;
   });
+  // D810 : la tempête gênait les tirs des deux camps (BIBLE §11.2 : « on peut attendre qu'il passe »).
+  const dangers: Record<string, { nom: string }> = textes.jeu.planete.dangers;
+  const apres = $derived(
+    combat?.meteo
+      ? [
+          {
+            titre: dangers[combat.meteo.sorte]?.nom ?? combat.meteo.sorte,
+            texte: remplir(t.meteo_d, { pct: nombre(combat.meteo.tirs_pct) }),
+            valeur: `−${nombre(combat.meteo.tirs_pct)} %`,
+            ton: '#8fb0d3',
+          },
+          ...apresCombat,
+        ]
+      : apresCombat,
+  );
 </script>
 
 {#if !combat}

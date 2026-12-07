@@ -160,6 +160,10 @@ pub struct Combat {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub interception: Option<crate::interceptions::IssueInterception>,
+    /// Le temps qu'il faisait (D810) : un orage gêne les tirs des deux camps.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub meteo: Option<crate::dangers::Meteo>,
 }
 
 /// Les forces d'une couvée de ce niveau : sa horde grandit avec lui (D654).
@@ -367,6 +371,7 @@ pub fn jouer(
         gardes: &r.gardes,
         gardes_max: r.gardes_max,
     };
+    let meteo = crate::dangers::meteo(d, flotte.position_a(instant), instant);
     let (sante, salves) = echanger(
         d,
         &unites,
@@ -374,6 +379,7 @@ pub fn jouer(
         sante,
         &regle,
         Hasard::nouveau(instant, ruche, numero),
+        meteo.as_ref(),
     );
     let fin = sante.last().cloned().unwrap_or_default();
     let ruche_detruite = unites
@@ -395,6 +401,7 @@ pub fn jouer(
         defense: None,
         raid: None,
         interception: None,
+        meteo,
     }
 }
 
@@ -425,6 +432,12 @@ pub(crate) struct Cible<'a> {
 
 /// Les salves, jusqu'à ce que l'assaillant ou la cible tombe (au plus `salves_max`) : la santé avant
 /// la première salve puis après chacune, et les tirs.
+/// La chance de toucher, selon le temps qu'il fait (D810).
+pub(crate) fn precision(d: &Donnees, meteo: Option<&crate::dangers::Meteo>) -> f64 {
+    d.flottes.combat.precision * (1.0 - meteo.map_or(0.0, |m| m.tirs_pct) / 100.0)
+}
+
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn echanger(
     d: &Donnees,
     unites: &[UniteCombat],
@@ -432,8 +445,10 @@ pub(crate) fn echanger(
     sante: Vec<f64>,
     cible: &Cible,
     mut hasard: Hasard,
+    meteo: Option<&crate::dangers::Meteo>,
 ) -> (Vec<Vec<f64>>, Vec<Vec<Tir>>) {
     let r = &d.flottes.combat;
+    let chance = precision(d, meteo);
     let mut toutes = vec![sante];
     let mut salves = Vec::new();
     for _ in 0..r.salves_max {
@@ -484,7 +499,7 @@ pub(crate) fn echanger(
                 j += 1;
             }
             let vers = cibles[j];
-            let touche = hasard.suivant() < r.precision;
+            let touche = hasard.suivant() < chance;
             let alea = hasard.suivant();
             let degats = if touche {
                 profils[de].puissance
@@ -602,6 +617,7 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
         gardes_max: 0,
     };
     let sante = vec![1.0; unites.len()];
+    let meteo = crate::dangers::meteo(d, etat.position(d), instant);
     let (sante, salves) = echanger(
         d,
         &unites,
@@ -609,6 +625,7 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
         sante,
         &regle,
         Hasard::nouveau(instant, ruche, 255),
+        meteo.as_ref(),
     );
     let fin = sante.last().cloned().unwrap_or_default();
     let base = fin.last().copied().unwrap_or(1.0);
@@ -633,6 +650,7 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
         }),
         raid: None,
         interception: None,
+        meteo,
         unites,
         sante,
         salves,

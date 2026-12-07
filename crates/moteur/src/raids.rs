@@ -344,6 +344,7 @@ pub fn jouer(
         gardes: &gardes,
         gardes_max: 0,
     };
+    let meteo = crate::dangers::meteo(d, cible.position(d), instant);
     let (sante, salves) = combat::echanger(
         d,
         &unites,
@@ -351,6 +352,7 @@ pub fn jouer(
         sante,
         &regle,
         Hasard::nouveau(instant, 0x7a1d, numero),
+        meteo.as_ref(),
     );
     let fin = sante.last().cloned().unwrap_or_default();
     let reste = fin.last().copied().unwrap_or(avant);
@@ -422,6 +424,7 @@ pub fn jouer(
             prime_tx: 0,
         }),
         interception: None,
+        meteo,
     }
 }
 

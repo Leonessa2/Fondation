@@ -49,6 +49,9 @@ pub struct SorteDanger {
     pub degats_air_pct: f64,
     #[serde(default)]
     pub cache: bool,
+    /// La précision perdue par les tirs d'un combat joué dedans (BIBLE §11.2, D810) : l'orage.
+    #[serde(default)]
+    pub tirs_pct: f64,
     /// Son poids est multiplié selon la saison (D633) : la neige en hiver, le feu en été.
     #[serde(default)]
     pub saisons: PoidsSaisons,
@@ -218,6 +221,29 @@ pub fn actifs(d: &Donnees, t: i64) -> Vec<Danger> {
     liste
 }
 
+/// Le temps qu'il fait sur un combat (BIBLE §11.2, D810) : le danger qui gêne le plus les tirs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Meteo {
+    pub sorte: String,
+    /// La précision perdue par tous les tirs, des deux camps.
+    pub tirs_pct: f64,
+}
+
+/// La météo à cet endroit et à cet instant : le danger présent qui gêne le plus les tirs, s'il y en a.
+pub fn meteo(d: &Donnees, lieu: Point, t: i64) -> Option<Meteo> {
+    actifs(d, t)
+        .into_iter()
+        .filter_map(|g| {
+            let s = d.dangers.sorte(&g.sorte)?;
+            (s.tirs_pct > 0.0 && trajets::distance(g.point, lieu) <= s.rayon_u).then(|| Meteo {
+                sorte: s.id.clone(),
+                tirs_pct: s.tirs_pct.min(100.0),
+            })
+        })
+        .max_by(|a, b| a.tirs_pct.total_cmp(&b.tirs_pct))
+}
+
 /// Ce qu'on ne franchit pas : (centre, rayon).
 pub fn obstacles(d: &Donnees, dangers: &[Danger], air: bool) -> Vec<(Point, f64)> {
     dangers
@@ -283,6 +309,29 @@ pub fn traverser(
 mod tests {
     use super::*;
     use crate::donnees::donnees;
+
+    #[test]
+    fn la_tempete_gene_les_tirs() {
+        let d = donnees();
+        // Une tempête quelque part, un jour ou l'autre.
+        let (t, tempete) = (0..2_000)
+            .map(|k| k * 3_600)
+            .find_map(|t| {
+                actifs(d, t)
+                    .into_iter()
+                    .find(|g| g.sorte == "tempete")
+                    .map(|g| (t, g))
+            })
+            .expect("une tempête");
+        let m = meteo(d, tempete.point, t).expect("la météo du combat");
+        assert_eq!(m.tirs_pct, 30.0);
+        let precision = crate::combat::precision(d, Some(&m));
+        assert!((precision - d.flottes.combat.precision * 0.7).abs() < 1e-9);
+        assert_eq!(
+            crate::combat::precision(d, None),
+            d.flottes.combat.precision
+        );
+    }
 
     #[test]
     fn la_saison_choisit_les_dangers() {

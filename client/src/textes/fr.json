@@ -3312,7 +3312,7 @@
         "cristaux": "Gisement de cristaux"
       },
       "dangers": {
-        "tempete": { "nom": "Tempête", "famille": "Ciel", "effet": "Les véhicules au sol y perdent 30 % de vitesse, ceux qui volent 50 %." },
+        "tempete": { "nom": "Tempête", "famille": "Ciel", "effet": "Les véhicules au sol y perdent 30 % de vitesse, ceux qui volent 50 %. Les tirs d’un combat dedans perdent 30 % de précision." },
         "cyclone": { "nom": "Cyclone", "famille": "Ciel", "effet": "Infranchissable : les routes le contournent." },
         "nuage_magnetique": { "nom": "Nuage magnétique", "famille": "Ciel", "effet": "Radars brouillés : on ne voit rien dedans ; 10 % de vitesse en moins au sol, 20 % en vol." },
         "brouillard": { "nom": "Brouillard de guerre", "famille": "Ciel", "effet": "Rien n’y est visible ; on peut y passer." },
@@ -4055,6 +4055,7 @@
       "ruche_niveau": "Ruche de l’Essaim · niveau {n}",
       "couvee_niveau": "Couvée née d’un nid · niveau {n}",
       "entamee": "Déjà entamée par les colons de la planète : il lui reste {pct} % de sa santé.",
+      "orage": "{danger} sur la ruche : les tirs des deux camps perdent {pct} % de précision. Elle passe dans {duree}.",
       "combattants": "{n} véhicule(s) armé(s) prêt(s) à combattre. Échanges simultanés, 12 salves au plus.",
       "sans_arme": "Aucun véhicule terrestre armé et en état : montez un équipement de combat avec des tourelles.",
       "attaquer": "Attaquer la ruche",
@@ -4156,6 +4157,7 @@
       "recherche_d": "Ta planète met une prime sur la tête de {attaquant}.",
       "titre": "Rapport de combat",
       "retour": "‹ Retour · rapport de combat",
+      "meteo_d": "Le combat s’est joué dedans : les tirs des deux camps ont perdu {pct} % de précision. On peut attendre qu’elle passe.",
       "titre_ruche": "Ruche de l’Essaim · niveau {n}",
       "titre_vague": "Défense de la base",
       "ligne_ruche": "{date} · {flotte} contre la ruche en {lieu} · Teide · combat au sol",
