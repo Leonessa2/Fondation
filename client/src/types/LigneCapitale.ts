@@ -3,4 +3,9 @@
 /**
  * Une ligne d'un classement de la Capitale.
  */
-export type LigneCapitale = { rang: number, pseudo: string, ligue?: string, planete: string, valeur: number, moi: boolean, };
+export type LigneCapitale = { rang: number, pseudo: string, ligue?: string, planete: string, valeur: number, moi: boolean, 
+/**
+ * Les places gagnées (positif) ou perdues depuis la photo d'il y a sept jours (D803) ; absent si
+ * le colon n'y figurait pas.
+ */
+evolution?: number, };

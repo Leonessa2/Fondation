@@ -2,8 +2,8 @@
   // Les classements de la Capitale (D801), au dessin de la maquette « Capitale · Classements » : les
   // sept classements en boutons, la portée (une planète ou tout le système) à droite, puis le tableau
   // (rang, colon, ligue, planète, valeur avec sa barre). Seulement ce que le jeu compte ; les pièces
-  // fabriquées et les heures de couverture le sont depuis D802. La colonne « 7 J » de la maquette
-  // attend un historique des rangs.
+  // fabriquées et les heures de couverture le sont depuis D802. La colonne « 7 J » donne les places
+  // gagnées ou perdues depuis la photo quotidienne d'il y a sept jours (D803), « — » sans photo.
   import { api } from '../../lib/api';
   import { avatarDe } from '../../lib/avatar';
   import { jeu } from '../../lib/base.svelte';
@@ -37,6 +37,9 @@
 
   const max = $derived(page ? Math.max(1e-9, ...page.lignes.map((l) => l.valeur)) : 1);
   const notes: Record<string, string> = { traders: t.note_traders, workers: t.note_workers, supports: t.note_supports };
+  // La colonne « 7 J » de la maquette : ▲ en vert, ▼ en rouge, = en gris.
+  const evolution = (e: number | undefined) =>
+    e === undefined ? { texte: '—', ton: 'gris' } : e === 0 ? { texte: '=', ton: 'gris' } : e > 0 ? { texte: `▲ ${e}`, ton: 'vert' } : { texte: `▼ ${-e}`, ton: 'rouge' };
   const valeur = (v: number) => (sorte === 'traders' ? `${nombre(Math.round(v))} TX` : nombre(Math.round(v)));
 </script>
 
@@ -59,7 +62,7 @@
 
   <section class="tableau">
     <div class="ligne entete">
-      <span>{t.rang}</span><span>{t.colon}</span><span>{t.ligue}</span><span>{t.planete}</span><span>{noms[sorte].unite}</span>
+      <span>{t.rang}</span><span>{t.colon}</span><span>{t.ligue}</span><span>{t.planete}</span><span>{noms[sorte].unite}</span><span>{t.sept_jours}</span>
     </div>
     {#if erreur}
       <p class="vide">{t.erreur}</p>
@@ -67,6 +70,7 @@
       <p class="vide">{t.charge}</p>
     {:else}
       {#each page.lignes as l, i (i)}
+        {@const e = evolution(l.evolution)}
         <div class="ligne" class:moi={l.moi}>
           <span class="mono rang" class:podium={l.rang <= 3}>{l.rang}</span>
           <span class="colon">
@@ -79,6 +83,7 @@
             <span class="mono">{valeur(l.valeur)}</span>
             <span class="barre"><span style:width="{(l.valeur / max) * 100}%"></span></span>
           </span>
+          <span class="mono evolution {e.ton}" title={l.evolution === undefined ? t.sans_photo : undefined}>{e.texte}</span>
         </div>
       {:else}
         <p class="vide">{t.personne}</p>
@@ -148,7 +153,7 @@
   }
   .ligne {
     display: grid;
-    grid-template-columns: 56px minmax(0, 2fr) 110px 100px minmax(0, 1.4fr);
+    grid-template-columns: 56px minmax(0, 2fr) 110px 100px minmax(0, 1.4fr) 70px;
     gap: 10px;
     align-items: center;
     padding: 8px 14px;
@@ -229,6 +234,18 @@
     display: block;
     height: 100%;
     background: #43d1ff;
+  }
+  .evolution {
+    font-size: 12px;
+  }
+  .evolution.gris {
+    color: #6f88ad;
+  }
+  .evolution.vert {
+    color: #5fe0a0;
+  }
+  .evolution.rouge {
+    color: #ff7a7a;
   }
   .vide {
     padding: 14px;

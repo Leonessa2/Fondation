@@ -602,7 +602,7 @@ montre le réseau branché. Confort payé chaque semaine contre production à so
 **Décrets et registre (D698)** : décrets permanents de l'Impératrice (plafond de pillage, abri jusqu'au grade Major), lois du Parlement en
 vigueur, et registre de toutes les lois mises aux voix (En vigueur, Remplacée, Maintenue, Égalité, Sans quorum). Décrets d'Angie : Q-K78.
 **Classements (D801)** : sept classements (Colons, Raiders, Traders, Workers, Supports, Civisme, Drapeaux), par planète ou pour le système ;
-Workers = pièces et équipements fabriqués, Supports = heures de couverture chez un voisin (D802), comptés depuis le 07/12/2026.
+Workers = pièces et équipements fabriqués, Supports = heures de couverture chez un voisin (D802), comptés depuis le 07/12/2026 ; la colonne « 7 J » donne les places gagnées ou perdues en sept jours (D803).
 
 ### 12.2 Superviseurs ✅
 Collectent automatiquement une petite part des **taxes** sur les transactions. Appartiennent au

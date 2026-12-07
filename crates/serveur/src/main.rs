@@ -80,13 +80,18 @@ async fn servir() -> Result<(), String> {
     let adresse = config.adresse;
     let etat = Etat::new(base.clone(), config, courrier);
 
-    // Ménage toutes les heures (sessions et liens expirés, comptes jamais confirmés).
+    // Ménage toutes les heures (sessions et liens expirés, comptes jamais confirmés), et la photo du
+    // jour des classements.
     tokio::spawn(async move {
         let mut horloge = tokio::time::interval(Duration::from_secs(3600));
         loop {
             horloge.tick().await;
             if let Err(erreur) = serveur::comptes::menage(&base).await {
                 tracing::error!("ménage : {erreur}");
+            }
+            // La photo du jour des classements de la Capitale (D803).
+            if let Err(erreur) = serveur::classements::photographier(&base).await {
+                tracing::error!("photo des classements : {erreur}");
             }
         }
     });

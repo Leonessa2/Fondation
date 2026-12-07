@@ -441,6 +441,8 @@
   main.page {
     display: block;
     padding: 0;
+    /* La bannière d'un bâtiment déborde à droite, sous le visiophone : jamais de défilement en largeur. */
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
   }

@@ -2,13 +2,15 @@
 //! planète ou pour tout le système. Seulement ce que le jeu compte vraiment : les points des colons, les
 //! raids réussis, le volume des ventes, les pièces fabriquées et les heures de couverture (comptés
 //! depuis le 07/12/2026, D802), le civisme des chantiers planétaires et les Flag Points de l'Effort de
-//! Guerre.
+//! Guerre. Chaque jour, le serveur photographie les valeurs de chaque classement ; la colonne « 7 J »
+//! compare le rang du moment à celui de la photo d'il y a sept jours (D803).
 
 use std::collections::HashMap;
 
 use axum::extract::{Query, State};
 use axum::Json;
 use serde::{Deserialize, Serialize};
+use sqlx::{PgConnection, PgPool};
 use ts_rs::TS;
 use uuid::Uuid;
 
@@ -36,6 +38,11 @@ pub struct LigneCapitale {
     pub planete: String,
     pub valeur: f64,
     pub moi: bool,
+    /// Les places gagnées (positif) ou perdues depuis la photo d'il y a sept jours (D803) ; absent si
+    /// le colon n'y figurait pas.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub evolution: Option<i32>,
 }
 
 #[derive(Serialize, TS)]
@@ -73,6 +80,104 @@ type LigneBase = (
     Option<f64>,
 );
 
+/// Une base et sa valeur dans un classement.
+struct Classee {
+    id: Uuid,
+    compte_id: Uuid,
+    pseudo: String,
+    planete: String,
+    ligue: Option<String>,
+    valeur: f64,
+}
+
+/// Les valeurs d'un classement pour toutes les bases (sans filtre de portée ni de ligue).
+async fn valeurs(connexion: &mut PgConnection, sorte: &str) -> Result<Vec<Classee>, sqlx::Error> {
+    let bases: Vec<LigneBase> = sqlx::query_as(
+        "select b.id, b.compte_id, c.pseudo, b.planete, b.etat->>'ligue', b.points, \
+           (b.etat->>'ventes_tx')::float8, (b.etat->>'pieces_fabriquees')::float8, \
+           (b.etat->>'couverture_h')::float8 \
+         from bases b join comptes c on c.id = b.compte_id",
+    )
+    .fetch_all(&mut *connexion)
+    .await?;
+    let requete = match sorte {
+        "raiders" => Some(
+            "select attaquant, count(*) from raids where resolu and (pille_kg > 0 or tombee) \
+             group by attaquant",
+        ),
+        "civisme" => {
+            Some("select base_id, sum(points)::bigint from chantier_dons group by base_id")
+        }
+        "drapeaux" => Some(
+            "select detenteur, count(*) from drapeaux \
+             where semaine < $1 and flotte is null and colon <> detenteur group by detenteur",
+        ),
+        _ => None,
+    };
+    let par_base: HashMap<Uuid, f64> = match requete {
+        Some(sql) => {
+            let mut q = sqlx::query_as::<_, (Uuid, i64)>(sql);
+            if sorte == "drapeaux" {
+                q = q.bind(crate::effort::semaine_reelle());
+            }
+            q.fetch_all(&mut *connexion)
+                .await?
+                .into_iter()
+                .map(|(id, n)| (id, n as f64))
+                .collect()
+        }
+        None => HashMap::new(),
+    };
+    Ok(bases
+        .into_iter()
+        .map(
+            |(id, compte_id, pseudo, planete, ligue, points, ventes, pieces, couverture)| {
+                let valeur = match sorte {
+                    "colons" => points as f64,
+                    "traders" => ventes.unwrap_or(0.0),
+                    "workers" => pieces.unwrap_or(0.0),
+                    "supports" => couverture.unwrap_or(0.0),
+                    _ => par_base.get(&id).copied().unwrap_or(0.0),
+                };
+                Classee {
+                    id,
+                    compte_id,
+                    pseudo,
+                    planete,
+                    ligue,
+                    valeur,
+                }
+            },
+        )
+        .collect())
+}
+
+/// Les rangs d'une liste (valeur, pseudo) : la plus haute valeur d'abord, à égalité le même rang ;
+/// l'ordre d'affichage départage par pseudo. Rend les indices dans l'ordre d'affichage et leurs rangs.
+fn rangs(entrees: &[(f64, &str)]) -> Vec<(usize, u32)> {
+    let mut ordre: Vec<usize> = (0..entrees.len()).collect();
+    ordre.sort_by(|&a, &b| {
+        entrees[b]
+            .0
+            .total_cmp(&entrees[a].0)
+            .then_with(|| entrees[a].1.cmp(entrees[b].1))
+    });
+    let mut precedent: Option<(f64, u32)> = None;
+    ordre
+        .into_iter()
+        .enumerate()
+        .map(|(i, n)| {
+            let v = entrees[n].0;
+            let rang = match precedent {
+                Some((p, r)) if (p - v).abs() < 1e-9 => r,
+                _ => i as u32 + 1,
+            };
+            precedent = Some((v, rang));
+            (n, rang)
+        })
+        .collect()
+}
+
 /// `GET /api/classements?sorte=…&portee=…` — un classement de la Capitale (D801).
 pub async fn classements(
     State(etat): State<Etat>,
@@ -87,92 +192,104 @@ pub async fn classements(
         return Err(ErreurApi::Invalide("portee"));
     }
     let mut connexion = etat.base.acquire().await?;
-    let bases: Vec<LigneBase> = sqlx::query_as(
-        "select b.id, b.compte_id, c.pseudo, b.planete, b.etat->>'ligue', b.points, \
-           (b.etat->>'ventes_tx')::float8, (b.etat->>'pieces_fabriquees')::float8, \
-           (b.etat->>'couverture_h')::float8 \
-         from bases b join comptes c on c.id = b.compte_id",
+    let classees: Vec<Classee> = valeurs(&mut connexion, sorte)
+        .await?
+        .into_iter()
+        .filter(|c| portee == "systeme" || c.planete == portee)
+        .filter(|c| ligue.is_none() || c.ligue.as_deref() == ligue)
+        .collect();
+    // La photo d'il y a sept jours (D803) : le rang qu'avaient ces mêmes colons, sur la même portée.
+    let photo: HashMap<Uuid, f64> = sqlx::query_as::<_, (Uuid, f64)>(
+        "select base_id, valeur from classements_jour where sorte = $1 and jour = (now() at time zone 'utc')::date - 7"
     )
+    .bind(sorte)
     .fetch_all(&mut *connexion)
-    .await?;
-    let par_base: HashMap<Uuid, f64> = match sorte {
-        "raiders" => sqlx::query_as::<_, (Uuid, i64)>(
-            "select attaquant, count(*) from raids where resolu and (pille_kg > 0 or tombee) \
-             group by attaquant",
-        )
-        .fetch_all(&mut *connexion)
-        .await?
+    .await?
+    .into_iter()
+    .collect();
+    let anciens: Vec<(usize, f64)> = classees
+        .iter()
+        .enumerate()
+        .filter_map(|(i, c)| photo.get(&c.id).map(|&v| (i, v)))
+        .collect();
+    let entrees: Vec<(f64, &str)> = anciens
+        .iter()
+        .map(|&(i, v)| (v, classees[i].pseudo.as_str()))
+        .collect();
+    let ancien_rang: HashMap<usize, u32> = rangs(&entrees)
         .into_iter()
-        .map(|(id, n)| (id, n as f64))
-        .collect(),
-        "civisme" => sqlx::query_as::<_, (Uuid, i64)>(
-            "select base_id, sum(points)::bigint from chantier_dons group by base_id",
-        )
-        .fetch_all(&mut *connexion)
-        .await?
+        .map(|(n, r)| (anciens[n].0, r))
+        .collect();
+
+    let entrees: Vec<(f64, &str)> = classees
+        .iter()
+        .map(|c| (c.valeur, c.pseudo.as_str()))
+        .collect();
+    let lignes: Vec<LigneCapitale> = rangs(&entrees)
         .into_iter()
-        .map(|(id, n)| (id, n as f64))
-        .collect(),
-        "drapeaux" => sqlx::query_as::<_, (Uuid, i64)>(
-            "select detenteur, count(*) from drapeaux \
-             where semaine < $1 and flotte is null and colon <> detenteur group by detenteur",
-        )
-        .bind(crate::effort::semaine_reelle())
-        .fetch_all(&mut *connexion)
-        .await?
-        .into_iter()
-        .map(|(id, n)| (id, n as f64))
-        .collect(),
-        _ => HashMap::new(),
-    };
-    let mut lignes: Vec<(f64, LigneCapitale)> = Vec::new();
-    for (id, compte_id, pseudo, planete, sa_ligue, points, ventes, pieces, couverture) in bases {
-        if portee != "systeme" && planete != portee {
-            continue;
-        }
-        if ligue.is_some() && sa_ligue.as_deref() != ligue {
-            continue;
-        }
-        let valeur = match sorte {
-            "colons" => points as f64,
-            "traders" => ventes.unwrap_or(0.0),
-            "workers" => pieces.unwrap_or(0.0),
-            "supports" => couverture.unwrap_or(0.0),
-            _ => par_base.get(&id).copied().unwrap_or(0.0),
-        };
-        lignes.push((
-            valeur,
+        .map(|(n, rang)| {
+            let c = &classees[n];
             LigneCapitale {
-                rang: 0,
-                pseudo,
-                ligue: sa_ligue,
-                planete,
-                valeur,
-                moi: compte_id == connecte.compte_id,
-            },
-        ));
-    }
-    lignes.sort_by(|a, b| {
-        b.0.total_cmp(&a.0)
-            .then_with(|| a.1.pseudo.cmp(&b.1.pseudo))
-    });
-    // Rang à égalité : le même pour la même valeur.
-    let mut precedent: Option<(f64, u32)> = None;
-    for (i, (v, l)) in lignes.iter_mut().enumerate() {
-        let rang = match precedent {
-            Some((p, r)) if (p - *v).abs() < 1e-9 => r,
-            _ => i as u32 + 1,
-        };
-        l.rang = rang;
-        precedent = Some((*v, rang));
-    }
+                rang,
+                pseudo: c.pseudo.clone(),
+                ligue: c.ligue.clone(),
+                planete: c.planete.clone(),
+                valeur: c.valeur,
+                moi: c.compte_id == connecte.compte_id,
+                evolution: ancien_rang.get(&n).map(|&a| a as i32 - rang as i32),
+            }
+        })
+        .filter(|l| l.rang <= 50 || l.moi)
+        .collect();
     Ok(Json(ClassementsCapitale {
         sorte: sorte.to_string(),
         portee: portee.to_string(),
-        lignes: lignes
-            .into_iter()
-            .map(|(_, l)| l)
-            .filter(|l| l.rang <= 50 || l.moi)
-            .collect(),
+        lignes,
     }))
+}
+
+/// La photo du jour des classements (D803) : les valeurs de chaque base, une fois par jour et par
+/// classement ; les photos de plus de huit jours partent. Appelée par la boucle horaire du serveur.
+pub async fn photographier(base: &PgPool) -> Result<(), sqlx::Error> {
+    let mut connexion = base.acquire().await?;
+    for (sorte, _) in SORTES {
+        let deja: bool = sqlx::query_scalar(
+            "select exists(select 1 from classements_jour where sorte = $1 and jour = (now() at time zone 'utc')::date)"
+        )
+        .bind(sorte)
+        .fetch_one(&mut *connexion)
+        .await?;
+        if deja {
+            continue;
+        }
+        let v = valeurs(&mut connexion, sorte).await?;
+        let ids: Vec<Uuid> = v.iter().map(|c| c.id).collect();
+        let valeurs: Vec<f64> = v.iter().map(|c| c.valeur).collect();
+        sqlx::query(
+            "insert into classements_jour (jour, sorte, base_id, valeur) \
+             select (now() at time zone 'utc')::date, $1, id, valeur from unnest($2::uuid[], $3::float8[]) as t(id, valeur) \
+             on conflict do nothing"
+        )
+        .bind(sorte)
+        .bind(&ids)
+        .bind(&valeurs)
+        .execute(&mut *connexion)
+        .await?;
+    }
+    sqlx::query("delete from classements_jour where jour < (now() at time zone 'utc')::date - 8")
+        .execute(&mut *connexion)
+        .await?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_egalite_le_meme_rang() {
+        let r = rangs(&[(5.0, "Bruno"), (9.0, "Alma"), (5.0, "Ada"), (1.0, "Zoé")]);
+        assert_eq!(r, vec![(1, 1), (2, 2), (0, 2), (3, 4)]);
+        assert!(rangs(&[]).is_empty());
+    }
 }

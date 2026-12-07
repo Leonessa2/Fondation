@@ -3812,6 +3812,8 @@
       "ligue": "Ligue",
       "planete": "Planète",
       "vous": "(vous)",
+      "sept_jours": "7 J",
+      "sans_photo": "Pas encore de classement d’il y a sept jours pour ce colon.",
       "sans_ligue": "Sans ligue",
       "personne": "Personne à classer ici pour l’instant.",
       "note": "Classements en direct, sur tous les colons de la portée choisie.",

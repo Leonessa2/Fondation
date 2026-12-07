@@ -1438,6 +1438,40 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
         )
         .await;
     assert_eq!(workers.statut, StatusCode::OK, "{:?}", workers.corps);
+    // D803 : sans photo d'il y a sept jours, pas d'évolution ; avec, les places gagnées ou perdues.
+    assert!(colons.corps["lignes"][0].get("evolution").is_none());
+    serveur::classements::photographier(&base).await.unwrap();
+    serveur::classements::photographier(&base).await.unwrap();
+    let photos: i64 = sqlx::query_scalar(
+        "select count(*) from classements_jour where sorte = 'colons'          and jour = (now() at time zone 'utc')::date",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    let nb_bases: i64 = sqlx::query_scalar("select count(*) from bases")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(photos, nb_bases, "une seule photo par jour");
+    sqlx::query(
+        "insert into classements_jour (jour, sorte, base_id, valeur)          select (now() at time zone 'utc')::date - 7, 'colons', id, 0 from bases",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    let colons = banc
+        .appel(
+            Method::GET,
+            "/api/classements?sorte=colons&portee=teide",
+            None,
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(
+        colons.corps["lignes"][0]["evolution"], 0,
+        "{:?}",
+        colons.corps
+    );
     let mauvaise = banc
         .appel(
             Method::GET,
