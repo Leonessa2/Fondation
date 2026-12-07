@@ -326,3 +326,83 @@ Le cycle dure 24 h. Les deux côtés d'une planète marchent en miroir.
 24. **Un véhicule immobilisé** : peut-il être attaqué pendant qu'il est bloqué ? Combien coûte le remorquage ?
 25. **Les hordes volantes** : comment les forts s'en défendent-ils ?
 26. **Le cycle de marée proposé** (3 h de montée, 9 h fixes, en miroir) : est-il validé ?
+
+### Réponses de Jonathan (07/12, suite)
+
+- **Cycle de marée** : validé.
+- **Pas de mouvement en direct.**
+  - Marée : un changement d'image toutes les 3 h suffit.
+  - Mucus : il suffit de voir qu'il s'est agrandi.
+- **Rendu** : préférence pour des images précalculées, en choisissant les niveaux de zoom gardés. P1 (dessin en direct) passe donc en option.
+- **Types de zerg** : ils diffèrent par le nom, la couleur, les stats et l'aspect du mucus. Chacun a des unités volantes, souterraines, de masse, résistantes, etc.
+- **Ver de nidus** : une couvée crée un tunnel derrière le front, pour attaquer un fort par l'arrière ou un autre fort.
+  - → Le moteur marque les zones où un ver de nidus peut sortir (B7).
+- **Mucus lié à sa couvée**
+  - Quand la couvée tombe, son mucus disparaît. Plus de couvée, plus de mucus.
+  - Un zerg voisin peut ensuite s'implanter, et la guerre reprend.
+  - → Il faut **un calque de mucus par couvée**.
+- **Aucun bâtiment n'est détruit** : pris par le zerg, il tombe à 0 %, devient corrompu et inopérant. On peut le reprendre.
+  - → La carte doit pouvoir montrer chaque bâtiment **corrompu**.
+- **Ravitaillement des forts**
+  - La Capitale ravitaille les forts : taxes, usines.
+  - Le parlement peut réduire cet effort. Les joueurs ravitaillent alors eux-mêmes.
+  - Les joueurs doivent toujours aider, sinon le front s'effondre et les attaques sur leurs bases augmentent.
+- **Métropole tombée** : on peut la sauver. En attendant, les joueurs passent par une autre Métropole.
+- **Véhicule bloqué** : il peut être attaqué. Le prix du remorquage sera équilibré plus tard.
+- **Tourelles** : forts et bases ont des emplacements de tourelles terrestres et anti-air dans leur périmètre.
+  - → Le moteur doit laisser la place libre autour.
+
+### P1 révisé : images par couches (recommandation)
+
+Les images sont faites à l'avance. Le joueur ne télécharge que les tuiles visibles à l'écran. Le chargement n'est donc pas plus lourd qu'aujourd'hui. Ce qui pèse, c'est le **stockage sur le serveur** et le **temps de fabrication**.
+
+**1. Le fond sans mucus, une version par saison.**
+
+**2. La marée ne refait que les tuiles qui changent.**
+- Avec le cycle validé, il n'y a que 2 états de marée (côté A plein, côté B plein), changés toutes les 3 h si l'on veut un état intermédiaire.
+- Seules les tuiles côtières sont refaites. Les autres sont communes aux deux états.
+
+**3. Un calque de mucus transparent par couvée**, posé par-dessus le fond.
+- Le serveur le regénère quand la couvée grandit ou recule, par exemple toutes les heures.
+- Quand la couvée tombe, on retire le calque.
+- La couleur et l'aspect du mucus dépendent du type de zerg, et plusieurs types peuvent coexister sur une même planète.
+
+**4. Les niveaux de zoom, au choix.**
+
+Poids mesuré : la tuile K42 de Teide fait 160 Mo pour un état.
+
+| Niveau | Par état et par planète | 12 planètes, environ 8 états |
+|---|---|---|
+| K421 | environ 1 Go | environ 100 Go |
+| K4210 complet | environ 7 Go | environ 700 Go |
+
+Le K4210 complet est **trop lourd**. Pour l'avoir quand même, deux voies :
+- **(a)** K4210 seulement autour des lieux où l'on regarde de près : bases, forts, Métropoles, couvées. C'est environ 5 % de la surface, soit environ 35 Go.
+- **(b)** Dessiner seulement ce dernier niveau sur l'appareil, sur une petite zone.
+
+27. **Le zoom K4210** : choisir entre (a), K4210 autour des lieux seulement, et (b), dessiné sur l'appareil pour ce seul niveau.
+
+### Décisions de Jonathan (07/12, fin)
+
+- **Zoom maximal : K421.** Le K4210 est abandonné, et la question 27 est réglée.
+- **Bastions et bastions de repli** : le moteur place, pour chaque front de couvée :
+  - un bastion au bord du mucus ;
+  - plus loin, sur la ligne de train et sur terre ferme dans tous les états, un **bastion de repli** qui borne l'avancée si le premier tombe (planche « Repli »).
+  - Les deux ont la place pour des tourelles terrestres et anti-air dans leur périmètre.
+- **Équilibrage par système** (BIBLE) :
+
+  | Système | Planètes |
+  |---|---|
+  | Hélia | Aliare, Teide, Celean |
+  | Orvande | Veyra, Jademe, Ossane |
+  | Kessir | Méride, Naesepe, Thalys |
+  | Ysmar | Aurèle, Lazuria, Opaline |
+
+- **Profils de saison** : glacé, tempéré ou aride, déduit de l'aspect actuel de chaque planète.
+
+### Décisions finales avant le lancement (07/12)
+
+- **Géographie refaite entièrement** par le moteur. **Aucune planète ne ressemble à une autre** : la graine et les réglages de chaque planète doivent donner des formes vraiment différentes (continents, archipels, côtes, montagnes).
+  - Le relief est conçu dès le départ pour la marée : gués, chaussées et basses terres placés pour atteindre la règle des 50 %.
+- **Première planète : Teide**, puis le reste du système Hélia (Aliare, Celean).
+- **Le jeu est en développement, pas ouvert au public** : on peut tout changer (emplacements, bases, lignes), sans reprise des données existantes. La mise en production reste soumise à l'accord de Jonathan.

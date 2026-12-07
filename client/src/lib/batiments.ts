@@ -72,6 +72,20 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
     fiche,
   };
 
+  // Pris par l'Essaim (D694) : à l'arrêt jusqu'à la reprise.
+  if (fiche.corrompu) {
+    return {
+      ...commun,
+      statut: 'danger',
+      texte: c.corrompu_etat,
+      chiffre: '0',
+      unite: '%',
+      usage: null,
+      libelleUsage: c.consommation,
+      pied: remplir(c.corrompu_pied, { tx: nombre(fiche.purge_tx) }),
+    };
+  }
+
   if (id === 'commandement') {
     const robotsArretes = b.robots_actifs < vue.etat.foreuse.robots.length;
     return {
@@ -293,6 +307,15 @@ export function alertes(vue: VueBase): Alerte[] {
       grave: false,
       vers: cheminBatiment('commandement'),
       action: t.batiments.commandement.nom,
+    });
+  }
+  for (const fiche of vue.batiments) {
+    if (!fiche.corrompu) continue;
+    liste.push({
+      texte: remplir(a.corrompu, { nom: t.batiments[fiche.id].nom }),
+      grave: true,
+      vers: cheminBatiment(fiche.id),
+      action: a.reprendre,
     });
   }
   const vague = vagueReperee(vue);

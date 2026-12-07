@@ -25,7 +25,13 @@ pub enum Evenement {
         flotte_detruite: bool,
     },
     /// Une vague de l'Essaim est arrivée sur la base (D607).
-    Vague { repoussee: bool, degats_pct: f64 },
+    Vague {
+        repoussee: bool,
+        degats_pct: f64,
+        /// Les bâtiments que la horde a pris (D694).
+        #[serde(default)]
+        corrompus: Vec<crate::types::IdBatiment>,
+    },
     /// La ruche d'une vague est tombée avant son arrivée : la vague n'a pas eu lieu.
     VagueArretee { ruche: usize },
     /// Les bots d'une autre planète ont intercepté la flotte à l'approche (D599).

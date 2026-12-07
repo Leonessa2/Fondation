@@ -30,6 +30,10 @@ refus?: Refus,
  */
 connecte: boolean, 
 /**
+ * Pris par l'Essaim (D694) : il ne fonctionne plus ; le reprendre coûte `purge_tx`.
+ */
+corrompu: boolean, purge_tx: number, 
+/**
  * Son stockage (D546) ; absent pour le Quai et le Spatioport.
  */
 stockage?: Stockage, };

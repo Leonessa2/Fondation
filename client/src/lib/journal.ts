@@ -72,7 +72,14 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(
         tj.perimetre,
         q.repoussee ? 'ok' : 'alerte',
-        q.repoussee ? tj.vague_repoussee : remplir(tj.vague_passee, { pct: nombre(q.degats_pct, 1) }),
+        q.repoussee
+          ? tj.vague_repoussee
+          : [
+              remplir(tj.vague_passee, { pct: nombre(q.degats_pct, 1) }),
+              ...((q.corrompus ?? []).length > 0
+                ? [remplir(tj.vague_corrompus, { noms: q.corrompus.map((b) => textes.jeu.batiments[b].nom).join(', ') })]
+                : []),
+            ].join(' '),
         rapport,
       );
     case 'vague_arretee':

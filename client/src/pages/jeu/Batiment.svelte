@@ -3,7 +3,7 @@
   // fondue derrière le titre, son rôle en une phrase, ses deux chiffres en haut à droite, les onglets
   // dessous ; puis l'état en une ligne, et le contenu de l'onglet. Plus d'onglet Aperçu (D568) : la
   // page s'ouvre sur l'onglet de travail, et l'action conseillée tient dans un bandeau, sur tous les onglets.
-  import { jeu } from '../../lib/base.svelte';
+  import { agir, jeu } from '../../lib/base.svelte';
   import { chiffresTete } from '../../lib/chiffres';
   import { couleurEtat, nomFamille, type Portrait, TEINTES } from '../../lib/batiments';
   import { CHEMIN_RESUME } from '../../lib/ecrans';
@@ -56,6 +56,16 @@
   type Conseil = { onglet: string; titre: string; texte: string; bouton: string; agir: () => void };
   const conseil = $derived.by((): Conseil | null => {
     const c = t.conseils;
+    // Pris par l'Essaim (D694) : le reprendre passe avant tout le reste.
+    if (fiche.corrompu) {
+      return {
+        onglet: 'reprendre',
+        titre: c.corrompu_titre,
+        texte: c.corrompu_texte,
+        bouton: remplir(c.corrompu_bouton, { tx: nombre(fiche.purge_tx) }),
+        agir: () => void agir({ type: 'purger', batiment: id }, c.corrompu_repris),
+      };
+    }
     if (id === 'centrale' && net > 0 && marge < net * 0.1) {
       const manque = marge < 0;
       return {

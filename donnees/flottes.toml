@@ -166,6 +166,14 @@ part_horde = 0.6
 blindage_tourelle = 0.3
 blindage_base = 0.88
 degats_max_pct = 15.0
+# Les bâtiments corrompus (D694 ; Jonathan, 07/12 : « aucun bâtiment n'est détruit : pris par le zerg, il
+# tombe à 0 %, devient corrompu et inopérant. On peut le reprendre »). Une vague qui atteint la base
+# corrompt corrompus_par_vague bâtiments parmi ceux-ci (jamais le Commandement, la Centrale ni
+# l'Entrepôt : la base reste jouable) ; on le reprend pour purge_tx_par_niveau × son niveau.
+# PROVISOIRE (Q-K75).
+corrompus_par_vague = 1
+corruptibles = ["foreuse", "raffinerie", "fonderie", "faconneuse", "chantier", "fusionneur", "recycleur", "perimetre", "quai", "spatioport", "tour_drones"]
+purge_tx_par_niveau = 150.0
 
 # Les raids d'un colon d'une autre planète contre une base (BIBLE §11.2 ter, D35, D673, D685). Une flotte
 # terrestre armée, en escale sur la planète, attaque une colonie : tourelles, gardes d'Open Security et

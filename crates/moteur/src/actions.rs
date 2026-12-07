@@ -79,6 +79,10 @@ pub enum Action {
     },
     /// Réparer la Centrale chez Linoi Repair.
     ReparerCentrale,
+    /// Reprendre un bâtiment corrompu par l'Essaim (D694).
+    Purger {
+        batiment: IdBatiment,
+    },
 
     /// Poser un ROBX de l'Entrepôt dans la Foreuse.
     PoserRobot {
@@ -1451,6 +1455,7 @@ fn appliquer(
             }
             Ok(())
         }
+        Action::Purger { batiment } => crate::combat::purger(d, etat, *batiment),
         Action::ReparerCentrale => {
             let centrale = etat
                 .batiments

@@ -955,6 +955,12 @@ pub struct ReglesDefense {
     pub blindage_base: f64,
     /// La base à bout au combat : ses dégâts généraux montent de tant de %.
     pub degats_max_pct: f64,
+    /// Une vague qui atteint la base corrompt tant de bâtiments (D694).
+    pub corrompus_par_vague: usize,
+    /// Les bâtiments que l'Essaim peut corrompre.
+    pub corruptibles: Vec<crate::types::IdBatiment>,
+    /// Reprendre un bâtiment corrompu coûte tant de TX par niveau.
+    pub purge_tx_par_niveau: f64,
 }
 
 /// Les raids entre colons de planètes différentes (BIBLE §11.2 ter, D35, D673, D685). PROVISOIRE (Q-K71).

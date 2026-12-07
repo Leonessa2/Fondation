@@ -252,7 +252,13 @@ fn flux(
 
     // Centre d'exploitation minière (D549) : chaque ligne puise dans sa source. Le sous-sol donne le
     // mélange des roches brutes (pendant la prise en main : le minerai brut), un gisement sa roche.
-    let part = facteur * part_foreuse;
+    // Une Foreuse corrompue par l'Essaim ne fore plus (D694).
+    let corrompue = if etat.corrompu(IdBatiment::Foreuse) {
+        0.0
+    } else {
+        1.0
+    };
+    let part = facteur * part_foreuse * corrompue;
     let brut = robots.kg_h * part;
     let par_ligne = p.foreuse.par_ligne(etat.niveau(IdBatiment::Foreuse)).max(1);
     let melange = d.roches.melange_sous_sol();

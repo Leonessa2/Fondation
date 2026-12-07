@@ -315,6 +315,8 @@
       "utilisation": "Utilisation",
       "en_marche": "En marche",
       "autre_etat": "Niveau {n} · consomme {mw}",
+      "corrompu_etat": "Pris par l’Essaim · à l’arrêt",
+      "corrompu_pied": "Reprise : {tx} TX",
       "consommation": "Consommation",
       "role_a_venir": "Rôle à venir",
       "spatioport_etat": "Hangar : {places} vaisseaux",
@@ -333,7 +335,9 @@
       "vendre": "Vendre",
       "ranger": "Entrepôt",
       "cpu_robots": "CPU insuffisant : des robots sont à l’arrêt.",
-      "vague": "Une vague de l’Essaim arrive sur la base dans {temps}."
+      "vague": "Une vague de l’Essaim arrive sur la base dans {temps}.",
+      "corrompu": "Pris par l’Essaim : {nom} ne fonctionne plus.",
+      "reprendre": "Reprendre"
     },
     "pas": {
       "titre": "Premiers pas",
@@ -2710,7 +2714,11 @@
         "retaper_titre": "Retaper au niveau {n}",
         "retaper_texte": "Plus de capacité et de débit. Le prix et la durée s’affichent dans le visiophone avant de valider.",
         "retaper_bouton": "Voir les travaux",
-        "frein_titre": "Débloquer le bâtiment"
+        "frein_titre": "Débloquer le bâtiment",
+        "corrompu_titre": "Pris par l’Essaim",
+        "corrompu_texte": "La horde l’a corrompu : il est à 0 % et ne fonctionne plus tant qu’il n’est pas repris.",
+        "corrompu_bouton": "Reprendre · {tx} TX",
+        "corrompu_repris": "Bâtiment repris."
       },
       "technique_aide": "Les chiffres de détail du bâtiment.",
       "retour": "· état {n} %",
@@ -4054,6 +4062,7 @@
       "flotte_detruite": "Flotte à 0 % : soute perdue, rapatriement à la base.",
       "vague_repoussee": "Vague de l’Essaim repoussée par les tourelles.",
       "vague_passee": "La vague de l’Essaim a atteint la base : +{pct} % de dégâts.",
+      "vague_corrompus": "Pris par l’Essaim : {noms}.",
       "vague_arretee": "La ruche est tombée : sa vague n’aura pas lieu.",
       "interception": "Interceptée à l’approche de {ville} : soute perdue, retour à la base."
     }

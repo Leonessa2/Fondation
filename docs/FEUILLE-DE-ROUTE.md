@@ -195,7 +195,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 
 ## Phase 6 — Conflit
 - [ ] Espionnage (drones, fréquences protégées)
-- [ ] Combat par échanges simultanés + rapport détaillé ; état 0 % et rapatriement ; réparation — premier combat codé (D603, D604, D606, D607, D608) : une flotte terrestre armée contre une ruche de l'Essaim, envoyée depuis la carte, replay de la maquette, réparation à la base ; le rapport détaillé salve par salve ; les vagues de l'Essaim contre la base, défendue par les tourelles du Périmètre ; reste les combats entre joueurs et aériens
+- [ ] Combat par échanges simultanés + rapport détaillé ; état 0 % et rapatriement ; réparation — premier combat codé (D603, D604, D606, D607, D608) : une flotte terrestre armée contre une ruche de l'Essaim, envoyée depuis la carte, replay de la maquette, réparation à la base ; le rapport détaillé salve par salve ; les vagues de l'Essaim contre la base, défendue par les tourelles du Périmètre ; la horde qui atteint la base prend un bâtiment, qu'on reprend contre des TX (D694) ; reste les combats entre joueurs et aériens
   - Maquette des replays de combat prête et validée (05/12/2026) : maquettes/combat/combat_replay.html (6 écrans, décor du vrai lieu) — à utiliser ici
 - [~] Défenses, missiles, couverture Support, météo — couverture d’un voisin codée (D689) : la flotte défend sa base pendant les raids ; reste la prime Support, les missiles, la météo
 - [ ] Protection débutant, grades, délais entre raids, raids coordonnés d’1 minute et sécurisation de la base (D35)

@@ -344,6 +344,9 @@ pub struct EtatBatiment {
     /// Fin de la recharge en cours (0 = aucune).
     #[ts(type = "number")]
     pub fin_recharge: i64,
+    /// Pris par l'Essaim (D694) : à 0 %, il ne fonctionne plus jusqu'à ce qu'on le reprenne.
+    #[serde(default)]
+    pub corrompu: bool,
 }
 
 /// Une ligne de la Centrale en trois étages : pompes → chaudières → turbines (D578). Chaque étage a
@@ -609,6 +612,7 @@ impl EtatBase {
                         niveau: 0,
                         integrite: 100.0,
                         fin_recharge: 0,
+                        corrompu: false,
                     },
                 )
             })
@@ -834,7 +838,19 @@ impl EtatBase {
 
     /// Vrai si le bâtiment est connecté à la base. Pendant la prise en main ils reviennent un à
     /// un : Commandement, puis Centrale, Entrepôt, Foreuse ; ensuite tous.
+    /// Le bâtiment fonctionne : reconnecté pendant la prise en main (D524), et pas corrompu par
+    /// l'Essaim (D694).
     pub fn connecte(&self, id: IdBatiment) -> bool {
+        self.relie(id) && !self.corrompu(id)
+    }
+
+    /// Le bâtiment a été pris par l'Essaim (D694).
+    pub fn corrompu(&self, id: IdBatiment) -> bool {
+        self.batiments.get(&id).is_some_and(|b| b.corrompu)
+    }
+
+    /// Le bâtiment a été reconnecté pendant la prise en main (D524), corrompu ou non.
+    pub fn relie(&self, id: IdBatiment) -> bool {
         let depuis = match id {
             IdBatiment::Commandement => TUTO_TRANSFERER_IA,
             IdBatiment::Centrale => TUTO_OUVRIR_CENTRALE,

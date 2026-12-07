@@ -52,6 +52,9 @@ pub struct Defense {
     pub repoussee: bool,
     /// Ce que les dégâts généraux de la base ont pris, en %.
     pub degats_pct: f64,
+    /// Les bâtiments que la horde a corrompus en atteignant la base (D694).
+    #[serde(default)]
+    pub corrompus: Vec<crate::types::IdBatiment>,
 }
 
 /// Une vague de l'Essaim en route vers la base (D607).
@@ -549,7 +552,13 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
         }
     }
     let base_tourelle = d.flottes.apport("tourelle_0").map_or(0.0, |a| a.puissance);
-    for &g in &etat.tourelles {
+    // Un Périmètre corrompu (D694) : ses tourelles ne tirent plus.
+    let tourelles: &[u8] = if etat.corrompu(crate::types::IdBatiment::Perimetre) {
+        &[]
+    } else {
+        &etat.tourelles
+    };
+    for &g in tourelles {
         let puissance = d
             .flottes
             .apport(&format!("tourelle_{g}"))
@@ -620,6 +629,7 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
         defense: Some(Defense {
             repoussee: !debout(&unites, &fin, Camp::Assaillant),
             degats_pct: (1.0 - base) * r.defense.degats_max_pct * part,
+            corrompus: Vec::new(),
         }),
         raid: None,
         interception: None,
@@ -653,6 +663,65 @@ pub fn apres_maree(t: i64) -> i64 {
     }
 }
 
+/// La horde a atteint la base : elle prend des bâtiments (D694). Ils tombent à 0 % et ne fonctionnent
+/// plus ; aucun n'est détruit. Elle choisit parmi les bâtiments construits et pas encore pris, au
+/// hasard (le même pour une même vague). Rend ceux qu'elle a pris.
+pub fn corrompre(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    ruche: usize,
+    instant: i64,
+) -> Vec<crate::types::IdBatiment> {
+    let regles = &d.flottes.combat.defense;
+    let mut pris = Vec::new();
+    let mut hasard = Hasard::nouveau(instant, ruche, 254);
+    for _ in 0..regles.corrompus_par_vague {
+        let libres: Vec<crate::types::IdBatiment> = regles
+            .corruptibles
+            .iter()
+            .copied()
+            .filter(|id| etat.niveau(*id) > 0 && !etat.corrompu(*id))
+            .collect();
+        if libres.is_empty() {
+            break;
+        }
+        let choisi =
+            libres[((hasard.suivant() * libres.len() as f64) as usize).min(libres.len() - 1)];
+        if let Some(b) = etat.batiments.get_mut(&choisi) {
+            b.corrompu = true;
+            b.integrite = 0.0;
+        }
+        pris.push(choisi);
+    }
+    pris
+}
+
+/// Ce que coûte la reprise d'un bâtiment corrompu de ce niveau (D694).
+pub fn prix_purge(d: &Donnees, niveau: u32) -> i64 {
+    (d.flottes.combat.defense.purge_tx_par_niveau * f64::from(niveau.max(1))).round() as i64
+}
+
+/// Reprendre un bâtiment corrompu (D694) : il revient à 100 % et fonctionne de nouveau.
+pub fn purger(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    batiment: crate::types::IdBatiment,
+) -> Result<(), crate::actions::Refus> {
+    if !etat.corrompu(batiment) {
+        return Err(crate::actions::Refus::RienAReparer);
+    }
+    let prix = prix_purge(d, etat.niveau(batiment));
+    if etat.tx < prix {
+        return Err(crate::actions::Refus::TxInsuffisants);
+    }
+    etat.tx -= prix;
+    if let Some(b) = etat.batiments.get_mut(&batiment) {
+        b.corrompu = false;
+        b.integrite = 100.0;
+    }
+    Ok(())
+}
+
 /// La vague arrive : si sa ruche a été détruite entre-temps, elle ne vient pas ; sinon le combat, et
 /// les dégâts généraux de la base montent (D531). Puis la suivante est prévue (D607).
 pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
@@ -660,12 +729,17 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
         return;
     };
     if !repousse(d, etat, vague.ruche, vague.arrivee) {
-        let combat = jouer_vague(d, etat, vague.ruche, vague.arrivee);
-        if let Some(defense) = &combat.defense {
+        let mut combat = jouer_vague(d, etat, vague.ruche, vague.arrivee);
+        if let Some(defense) = combat.defense.as_mut() {
             etat.degats_pct = (etat.degats_pct + defense.degats_pct).min(100.0);
+            // La horde qui atteint la base prend des bâtiments (D694).
+            if !defense.repoussee {
+                defense.corrompus = corrompre(d, etat, vague.ruche, vague.arrivee);
+            }
             let issue = crate::journal::Evenement::Vague {
                 repoussee: defense.repoussee,
                 degats_pct: defense.degats_pct,
+                corrompus: defense.corrompus.clone(),
             };
             crate::journal::noter(etat, vague.arrivee, issue);
         }
@@ -778,6 +852,10 @@ mod tests {
         let d = donnees();
         let mut etat = EtatBase::neuve(0);
         etat.tutoriel = crate::etat::TUTO_LIBRE;
+        etat.batiments
+            .get_mut(&crate::types::IdBatiment::Foreuse)
+            .unwrap()
+            .niveau = 1;
         crate::temps::avancer_avec(d, &mut etat, 10);
         let vague = etat.vague.clone().expect("une vague est prévue");
         assert_eq!(Some(vague.ruche), ruche_proche(d, &etat, 0));
@@ -794,6 +872,11 @@ mod tests {
             .as_ref()
             .is_some_and(|x| !x.repoussee && x.degats_pct > 0.0));
         assert!(etat.degats_pct > 0.0);
+        // D694 : elle prend un bâtiment, qui reste à 0 % et ne tourne plus.
+        let pris = c.defense.as_ref().unwrap().corrompus.clone();
+        assert_eq!(pris.len(), 1);
+        assert!(etat.corrompu(pris[0]) && !etat.connecte(pris[0]));
+        assert!(d.flottes.combat.defense.corruptibles.contains(&pris[0]));
         let suivante = etat.vague.clone().expect("la suivante est prévue");
         assert_eq!(
             suivante.arrivee,
@@ -810,6 +893,81 @@ mod tests {
         neuve.tutoriel = 0;
         crate::temps::avancer_avec(d, &mut neuve, 10);
         assert!(neuve.vague.is_none());
+    }
+
+    /// D694 : la horde qui atteint la base prend un bâtiment ; il ne fonctionne plus jusqu'à la reprise.
+    #[test]
+    fn la_horde_corrompt_un_batiment_qu_on_reprend() {
+        use crate::types::IdBatiment;
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = crate::etat::TUTO_FINI;
+        for b in etat.batiments.values_mut() {
+            b.niveau = 3;
+        }
+        // Rien à prendre que la Foreuse : les autres sont déjà pris ou pas construits.
+        for id in &d.flottes.combat.defense.corruptibles {
+            if *id != IdBatiment::Foreuse {
+                etat.batiments.get_mut(id).unwrap().niveau = 0;
+            }
+        }
+        let pris = corrompre(d, &mut etat, 0, 1_000);
+        assert_eq!(pris, vec![IdBatiment::Foreuse]);
+        assert!(etat.corrompu(IdBatiment::Foreuse));
+        assert!(!etat.connecte(IdBatiment::Foreuse));
+        assert!(etat.relie(IdBatiment::Foreuse));
+        assert_eq!(etat.integrite(IdBatiment::Foreuse), 0.0);
+        // Plus rien à prendre : il n'est pris qu'une fois.
+        assert!(corrompre(d, &mut etat, 0, 2_000).is_empty());
+        // Jamais le Commandement, la Centrale ni l'Entrepôt.
+        assert!(!etat.corrompu(IdBatiment::Commandement));
+        // La reprise : pas sans les TX, puis à 100 %.
+        let prix = prix_purge(d, 3);
+        assert_eq!(prix, 450);
+        etat.tx = prix - 1;
+        assert_eq!(
+            purger(d, &mut etat, IdBatiment::Foreuse),
+            Err(crate::actions::Refus::TxInsuffisants)
+        );
+        etat.tx = prix;
+        assert_eq!(purger(d, &mut etat, IdBatiment::Foreuse), Ok(()));
+        assert_eq!(etat.tx, 0);
+        assert!(etat.connecte(IdBatiment::Foreuse));
+        assert_eq!(etat.integrite(IdBatiment::Foreuse), 100.0);
+        assert_eq!(
+            purger(d, &mut etat, IdBatiment::Foreuse),
+            Err(crate::actions::Refus::RienAReparer)
+        );
+    }
+
+    /// D694 : une Foreuse corrompue ne fore plus ; un Périmètre corrompu ne tire plus.
+    #[test]
+    fn un_batiment_corrompu_ne_fonctionne_plus() {
+        use crate::types::IdBatiment;
+        let d = donnees();
+        let mut etat = EtatBase::neuve_avec(d, 0);
+        etat.tutoriel = crate::etat::TUTO_FINI;
+        etat.batiments.get_mut(&IdBatiment::Foreuse).unwrap().niveau = 1;
+        let avant = crate::bilan::calculer_avec(d, &etat).machines[&IdBatiment::Foreuse].debit_h;
+        assert!(avant > 0.0, "la Foreuse fore");
+        etat.batiments
+            .get_mut(&IdBatiment::Foreuse)
+            .unwrap()
+            .corrompu = true;
+        let apres = crate::bilan::calculer_avec(d, &etat).machines[&IdBatiment::Foreuse].debit_h;
+        assert_eq!(apres, 0.0);
+        // Le Périmètre corrompu : ses tourelles restent muettes.
+        etat.tourelles = vec![3, 3, 3, 3];
+        let ruche = ruche_proche(d, &etat, 0).unwrap();
+        let avec = jouer_vague(d, &etat, ruche, 5_000);
+        etat.batiments
+            .get_mut(&IdBatiment::Perimetre)
+            .unwrap()
+            .corrompu = true;
+        let sans = jouer_vague(d, &etat, ruche, 5_000);
+        let tours = |c: &Combat| c.unites.iter().filter(|u| u.genre == "tour").count();
+        assert_eq!(tours(&avec), 4);
+        assert_eq!(tours(&sans), 0);
     }
 
     /// D633 : une vague qui tomberait à marée haute arrive quand la mer redescend.

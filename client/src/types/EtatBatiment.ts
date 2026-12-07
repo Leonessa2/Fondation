@@ -8,4 +8,8 @@ integrite: number,
 /**
  * Fin de la recharge en cours (0 = aucune).
  */
-fin_recharge: number, };
+fin_recharge: number, 
+/**
+ * Pris par l'Essaim (D694) : à 0 %, il ne fonctionne plus jusqu'à ce qu'on le reprenne.
+ */
+corrompu: boolean, };
