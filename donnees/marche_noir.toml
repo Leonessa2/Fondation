@@ -17,6 +17,8 @@ amende_tx = 400
 raid_s = 600
 loin_villes_u = 720.0
 loin_superviseurs_u = 270.0
+# Effacer son casier (D656) : un service très cher, pour une flotte arrêtée au camp.
+effacer_casier_tx = 5000
 
 # Interdits par le régime : le poste de combat (aucune enseigne ne le vend) et les minerais des autres
 # planètes (contrebande, D601).
@@ -47,3 +49,17 @@ prix_tx = 350.0
 [[article]]
 objet = "robx_2"
 prix_tx = 850.0
+
+# Les reçus de déchets traités (D670) : le contrôleur de la Capitale les accepte comme une facture du Centre
+# de recyclage. Moins cher que l'enlèvement légal pour qui a jeté ses déchets dans la nature.
+[[article]]
+objet = "recu_dechets_100"
+prix_tx = 6.0
+
+[[article]]
+objet = "recu_dechets_500"
+prix_tx = 25.0
+
+[[article]]
+objet = "recu_dechets_1000"
+prix_tx = 45.0

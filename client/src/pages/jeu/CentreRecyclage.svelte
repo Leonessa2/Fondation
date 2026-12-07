@@ -4,9 +4,10 @@
   // cédé, livré par cargo.
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
-  import { demander, fiche, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
+  import { agir, demander, fiche, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
-  import { photoObjet } from '../../lib/images';
+  import ImageObjet from './ImageObjet.svelte';
+  import { fraisPort } from '../../lib/ventes.svelte';
   import { trajet } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { Occasion } from '../../types/Occasion';
@@ -55,6 +56,29 @@
       .sort((a, b) => nomObjet(a.objet).localeCompare(nomObjet(b.objet))),
   );
 
+  // L'enlèvement légal des déchets de l'Entrepôt (D664) : le prix au kg plus la course ; la facture
+  // compte pour le contrôleur de la Capitale (D658).
+  const dechets = $derived(
+    catalogue.capitale.inspection.dechets
+      .map((objet) => ({ objet, kg: (vue.etat.entrepot as Record<string, number>)[objet] ?? 0 }))
+      .filter((d) => d.kg > 0),
+  );
+  const kgDechets = $derived(dechets.reduce((s, d) => s + d.kg, 0));
+  const course = $derived(
+    fraisPort(
+      vue,
+      catalogue,
+      (catalogue.metropole.ville.find((v) => v.id === vue.etat.metropole) ?? catalogue.metropole.ville[0]).course_tx,
+    ),
+  );
+  const prixEnlevement = $derived(Math.ceil(kgDechets * regles.enlevement_kg_tx) + course);
+  async function enlever() {
+    await agir(
+      { type: 'enlever_dechets', flotte: null },
+      remplir(t.enleve, { kg: nombre(Math.round(kgDechets)), tx: nombre(prixEnlevement) }),
+    );
+  }
+
   async function ceder(objet: string) {
     const fait = await demander(
       () => api.cederRecyclage({ objet, quantite: 1 }),
@@ -82,7 +106,7 @@
     <ul class="objets">
       {#each stock as o (o.objet)}
         <li>
-          <span class="photo">{#if photoObjet(o.objet)}<img src={photoObjet(o.objet)} alt="" />{/if}</span>
+          <ImageObjet objet={o.objet} />
           <div class="quoi">
             <h3>{nomObjet(o.objet)}</h3>
             <p>{remplir(t.en_stock, { n: nombre(Math.floor(o.quantite)) })}</p>
@@ -99,6 +123,27 @@
     </ul>
   {/if}
 
+  <h2>{t.enlever_titre}</h2>
+  <p class="note">{remplir(t.enlever_texte, { prix: regles.enlevement_kg_tx })}</p>
+  {#if dechets.length === 0}
+    <p class="note">{t.aucun_dechet}</p>
+  {:else}
+    <ul class="objets">
+      {#each dechets as d (d.objet)}
+        <li>
+          <ImageObjet objet={d.objet} />
+          <div class="quoi">
+            <h3>{libelleQuantite(d.objet, d.kg)}</h3>
+            <p>{t.dans_entrepot}</p>
+          </div>
+        </li>
+      {/each}
+    </ul>
+    <button class="cta" disabled={jeu.occupe || vue.etat.tx < prixEnlevement} onclick={() => void enlever()}>
+      {remplir(t.enlever, { kg: nombre(Math.round(kgDechets)), tx: nombre(prixEnlevement), course: nombre(course) })}
+    </button>
+  {/if}
+
   <h2>{t.ceder_titre}</h2>
   <p class="note">{remplir(t.ceder_texte, { pct: regles.rachat_pct, taxe })}</p>
   {#if cessibles.length === 0}
@@ -107,7 +152,7 @@
     <ul class="objets">
       {#each cessibles as c (c.objet)}
         <li>
-          <span class="photo">{#if photoObjet(c.objet)}<img src={photoObjet(c.objet)} alt="" />{/if}</span>
+          <ImageObjet objet={c.objet} />
           <div class="quoi">
             <h3>{libelleQuantite(c.objet, c.quantite)}</h3>
             <p>{t.dans_entrepot}</p>
@@ -156,18 +201,6 @@
     background: rgba(6, 13, 26, 0.7);
     border: 1px solid rgba(120, 190, 255, 0.2);
     border-top: 2px solid var(--vif);
-  }
-  .photo {
-    display: grid;
-    place-items: center;
-    width: 56px;
-    height: 56px;
-    background: rgba(4, 10, 22, 0.8);
-  }
-  .photo img {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
   }
   h3 {
     margin: 0;

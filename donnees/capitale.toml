@@ -1,12 +1,33 @@
-# L'autorité de la Capitale (D640, D641). PROVISOIRE (Q-K53) : tous ces chiffres et la liste des hauts faits.
+# L'autorité de la Capitale (D640, D641, D657, D658, D672). PROVISOIRE (Q-K53, Q-K66) : tous ces chiffres et
+# la liste des hauts faits.
 
-# Une flotte qui arrive dans une Métropole ou à la Capitale est fouillée chance_pct fois sur 100 : ce qui est
-# interdit (articles « prohibe » du marché noir, D638) est saisi, et le colon paie amende_tx. Les furtifs
-# passent toujours. Les déchets se jettent dans la nature, loin de la base et des villes.
+# L'inspection de la base (D657) : une chance sur periode_s. Ce qui est interdit (articles « prohibe » du
+# marché noir, D638) est saisi dans l'Entrepôt, et le colon paie amende_tx. Puis le contrôleur fait le compte
+# des déchets (D658) : chaque kg vendu à un acheteur de Teide laisse supposer taux_roche kg de déchets (roche
+# brute) ou taux_raffine (minerai raffiné). Il les cherche à la base, dans les factures du Centre de
+# recyclage et dans les reçus du marché noir (D670) ; s'il en manque plus que tolerance_pct, amende de
+# amende_kg_tx par kg manquant (au moins amende_dechets_min_tx). Tout est inscrit au casier.
+# Les déchets se jettent dans la nature, loin de la base et des villes.
 [inspection]
-chance_pct = 35.0
+periode_s = 172800
+chance_pct = 40.0
 amende_tx = 250
 dechets = ["scories", "ferraille"]
+taux_roche = 0.2
+taux_raffine = 1.0
+tolerance_pct = 10.0
+amende_kg_tx = 1.0
+amende_dechets_min_tx = 150
+
+# La police de Teide (D672) : une flotte repérée par les Superviseurs au retour d'une autre planète est prise
+# en chasse chance_pct fois sur 100. La police part de la Capitale preavis_s avant que la flotte se pose à sa
+# base, à vitesse_u_s unités par seconde (90 unités = 1 km) : si elle n'arrive pas à la base avant la flotte,
+# la flotte la sème ; sinon la contrebande est saisie, amende_tx, et c'est inscrit au casier.
+[police]
+chance_pct = 35.0
+preavis_s = 900
+vitesse_u_s = 1.5
+amende_tx = 400
 
 # Les hauts faits (badges), une fois chacun. Leurs noms et leurs textes sont dans textes/fr.json ; leurs
 # images viendront de Jonathan (drôles ou troll). equipe = décerné seulement par l'équipe d'animation.

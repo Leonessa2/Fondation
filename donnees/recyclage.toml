@@ -8,3 +8,7 @@ rachat_pct = 30
 revente_pct = 60
 # Ce qu'il prend (catégories de donnees/objets.toml).
 categories = ["vaisseau", "vehicule", "robot", "equipement", "baie", "defense", "machine", "module"]
+# Il enlève aussi les déchets (scories, ferraille) légalement, avec une facture que le contrôleur de la
+# Capitale accepte (D658, D664) : ce prix par kg, plus la course de la Métropole pour ceux de l'Entrepôt ;
+# apportés par une flotte arrêtée en ville, pas de course.
+enlevement_kg_tx = 0.1

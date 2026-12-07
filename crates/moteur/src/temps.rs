@@ -39,10 +39,12 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     // Les camps de marché noir (D638) : découverts en passant, le long des chemins pas encore effacés.
     if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
         crate::marche_noir::reperer(d, etat, depuis, maintenant);
+        // Les inspections de la base par la Capitale (D657, D658).
+        crate::capitale::controler(d, etat, depuis, maintenant);
     }
     // Les événements publics (D636) : le Canal Radio annonce ceux qui ont commencé et durent encore.
     if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
-        for b in crate::evenements::actifs(d, maintenant) {
+        for b in crate::evenements::actifs(d, &etat.activite.clone(), maintenant) {
             if b.debut > depuis && b.id.ends_with("-0") {
                 let note = crate::journal::Evenement::Annonce {
                     sorte: b.sorte,

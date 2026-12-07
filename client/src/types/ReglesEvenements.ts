@@ -2,9 +2,23 @@
 
 export type ReglesEvenements = { 
 /**
- * Chaque sorte a sa chance une fois par période (secondes).
+ * Les événements à ramasser (D652) : leur nombre est fixé à chaque période (secondes) par le
+ * serveur, selon l'activité des colons et ce qui reste à ramasser.
  */
 periode_s: number, 
+/**
+ * Un événement planétaire par période (D653) : une fois par jour réel.
+ */
+periode_planetaire_s: number, 
+/**
+ * Événements à ramasser par colon actif et par période, et au plus.
+ */
+par_colon: number, max_par_periode: number, 
+/**
+ * La carte coupée en secteurs (colonnes, lignes) : chaque événement d'une période tombe dans
+ * un secteur différent, pour que chaque colon en ait un pas trop loin.
+ */
+secteurs: [number, number], 
 /**
  * Ce que la Métropole paie par survivant ramené d'un appel de détresse.
  */

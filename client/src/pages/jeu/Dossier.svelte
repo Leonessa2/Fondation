@@ -23,6 +23,7 @@
   const t = textes.jeu.dossier;
   const hautsFaits: Record<string, { nom: string; texte: string }> = t.hauts_faits;
   const nomsCadeaux: Record<string, { nom: string }> = textes.jeu.tiki_bar.cadeaux;
+  const motifs: Record<string, string> = t.casier_motifs;
   /** Les cadeaux reçus, par sorte : combien, et le dernier à en avoir offert un. */
   const cadeauxRecus = $derived.by(() => {
     const parSorte = new Map<string, { id: string; nombre: number; de: string }>();
@@ -208,10 +209,29 @@
             </ul>
           {/if}
         </section>
+
+        <section class:rouge={vue.etat.casier.length > 0}>
+          <!-- Le casier (D657) : ce que la Capitale y a inscrit ; le marché noir l'efface, très cher (D656). -->
+          {@render titre('04', t.casier, vue.etat.casier.length > 0 ? remplir(t.casier_nombre, { n: vue.etat.casier.length }) : '')}
+          {#if vue.etat.casier.length === 0}
+            <p class="vide">{t.casier_vierge}</p>
+          {:else}
+            <ul class="hauts-faits casier">
+              {#each [...vue.etat.casier].reverse() as c, i (i)}
+                <li>
+                  <b>{motifs[c.motif] ?? c.motif}</b>
+                  <span>{c.amende_tx > 0 ? remplir(t.casier_amende, { tx: nombre(c.amende_tx) }) : ''}</span>
+                  <small>{new Date(c.instant * 1000).toLocaleDateString('fr-FR')}</small>
+                </li>
+              {/each}
+            </ul>
+            <p class="vide">{t.casier_effacer}</p>
+          {/if}
+        </section>
       </div>
 
       <section class="colonne classement">
-        {@render titre('04', t.classement)}
+        {@render titre('05', t.classement)}
         <div class="boite">
           <p class="note">{t.intro}</p>
           {#if panne}
@@ -502,6 +522,20 @@
   .hauts-faits small {
     color: #7f95ad;
     font-size: 11px;
+  }
+  /* Le casier (D657) : en rouge quand il n'est pas vierge. */
+  .rouge .numero {
+    color: #ff6b5a;
+  }
+  .rouge .trait {
+    background: linear-gradient(90deg, rgba(255, 107, 90, 0.4), transparent);
+  }
+  .casier li {
+    border-color: rgba(255, 107, 90, 0.28);
+    border-left-color: #ff6b5a;
+  }
+  .casier b {
+    color: #ffb4a8;
   }
 
   ol {

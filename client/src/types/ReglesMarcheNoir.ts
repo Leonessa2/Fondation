@@ -32,4 +32,8 @@ loin_villes_u: number,
 /**
  * Si possible pas plus près d'un Superviseur (D656).
  */
-loin_superviseurs_u: number, };
+loin_superviseurs_u: number, 
+/**
+ * Ce que coûte l'effacement du casier (D656).
+ */
+effacer_casier_tx: number, };

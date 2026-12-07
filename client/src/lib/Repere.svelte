@@ -23,6 +23,7 @@
     planete = 'teide',
     picto = '',
     roche = '',
+    photo = '',
   }: {
     couche: Couche;
     niveau?: number;
@@ -37,6 +38,8 @@
     picto?: string;
     /** La roche d'un gisement, ou la sorte d'un point d'intérêt : un cristal la montre (D635). */
     roche?: string;
+    /** Une illustration dans un médaillon (le camp de marché noir, D656). */
+    photo?: string;
   } = $props();
   /** Le cristal (D635) : sa sorte, et sa taille dans la planche (grand de près, petit de loin). */
   const cristal = $derived(roche in CRISTAUX ? CRISTAUX[roche] * 3 + (petit ? 1 : 2 - Math.max(0, Math.min(2, niveau))) : null);
@@ -128,6 +131,11 @@
     <svg width={taille * 0.68} height={taille * 0.68} viewBox="0 0 24 24" class="dessus" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 4.2l1.7 2.3h-3.4z M10.8 7.4h2.4l1.3 9.4h-5z M8.4 19h7.2 M9.3 12.2h5.4" />
     </svg>
+  {:else if photo}
+    <!-- Une illustration en médaillon (camp de marché noir, D656), en attendant le modèle de Jonathan. -->
+    <span class="medaillon" style:width="{Math.round(taille * 1.3)}px" style:height="{Math.round(taille * 1.3)}px">
+      <img src={photo} alt="" />
+    </span>
   {:else if cristal !== null}
     <!-- Une ressource : son cristal (D635). Pas encore prospecté, il reste terne (D555). -->
     {@const cote = Math.round(taille * (petit ? 1.2 : 1.35))}
@@ -313,5 +321,17 @@
     box-sizing: border-box;
     border: 2px solid;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  }
+  .medaillon {
+    display: block;
+    overflow: hidden;
+    border: 2px solid #f0b429;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #0b0f16, 0 2px 6px rgba(0, 0, 0, 0.6);
+  }
+  .medaillon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 </style>

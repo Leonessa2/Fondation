@@ -239,7 +239,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
     let (dangers, butins) = if etat.tutoriel >= crate::etat::TUTO_LIBRE {
         (
             crate::dangers::actifs(d, maintenant),
-            crate::evenements::actifs(d, maintenant),
+            crate::evenements::actifs(d, &etat.activite, maintenant),
         )
     } else {
         (Vec::new(), Vec::new())

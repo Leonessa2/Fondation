@@ -17,6 +17,7 @@ import type { Flotte } from "./Flotte";
 import type { Gardes } from "./Gardes";
 import type { HautFait } from "./HautFait";
 import type { IdBatiment } from "./IdBatiment";
+import type { Infraction } from "./Infraction";
 import type { Ligue } from "./Ligue";
 import type { Lois } from "./Lois";
 import type { Message } from "./Message";
@@ -122,6 +123,20 @@ points_interet: Array<PointInteret>, points_interet_vus: number,
  * l'ordre sont déjà passées pour lui (D638).
  */
 camps_connus: Array<string>, camps_denonces: Array<string>, camps_amendes: Array<string>, 
+/**
+ * Le casier (D657) : amendes, saisies, infractions.
+ */
+casier: Array<Infraction>, 
+/**
+ * Les déchets que les ventes de minerai laissent supposer depuis la dernière inspection, et ceux
+ * que le Centre de recyclage a enlevés (factures), en kg (D658).
+ */
+dechets_attendus_kg: number, dechets_factures_kg: number, 
+/**
+ * Le nombre d'événements à ramasser de chaque période récente, fixé par le serveur pour toute la
+ * planète selon l'activité des colons (D652). Le serveur le remet à jour à chaque lecture.
+ */
+activite: Record<string, number>, 
 /**
  * Les raids de la Capitale déjà annoncés à demi-mot au Canal Radio (D656).
  */

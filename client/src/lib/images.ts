@@ -63,8 +63,58 @@ import f1Vol from '../images/carte/f1_vol.png';
 import cristaux from '../images/carte/cristaux.webp';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { Piece } from '../types/Piece';
+// Minerais, ressources, pièces, drones et le camp de marché noir (07/12/2026) : Wikimedia Commons, libres
+// de droits, provisoires (sources dans docs/IMAGES.md).
+import obj_hematite from '../images/obj_hematite.jpg';
+import obj_chalcopyrite from '../images/obj_chalcopyrite.jpg';
+import obj_charbon_brut from '../images/obj_charbon_brut.jpg';
+import obj_uraninite from '../images/obj_uraninite.jpg';
+import obj_minerai_aurifere from '../images/obj_minerai_aurifere.jpg';
+import obj_minerai_platinifere from '../images/obj_minerai_platinifere.jpg';
+import obj_bauxite from '../images/obj_bauxite.jpg';
+import obj_ilmenite from '../images/obj_ilmenite.jpg';
+import obj_spodumene from '../images/obj_spodumene.jpg';
+import obj_monazite from '../images/obj_monazite.jpg';
+import obj_kimberlite from '../images/obj_kimberlite.jpg';
+import obj_sulfure_polymetallique from '../images/obj_sulfure_polymetallique.jpg';
+import obj_quartz_aurifere from '../images/obj_quartz_aurifere.jpg';
+import obj_pegmatite_complexe from '../images/obj_pegmatite_complexe.jpg';
+import obj_roche_titanifere from '../images/obj_roche_titanifere.jpg';
+import obj_roche_uranifere from '../images/obj_roche_uranifere.jpg';
+import obj_polymetallique_argentifere from '../images/obj_polymetallique_argentifere.jpg';
+import obj_terres_rares_complexe from '../images/obj_terres_rares_complexe.jpg';
+import obj_roche_carbonee from '../images/obj_roche_carbonee.jpg';
+import obj_sulfure_aurifere from '../images/obj_sulfure_aurifere.jpg';
+import obj_scories from '../images/obj_scories.jpg';
+import obj_recu_dechets from '../images/obj_recu_dechets.jpg';
+import obj_ferraille from '../images/obj_ferraille.jpg';
+import obj_teidite from '../images/obj_teidite.png';
+import obj_aliarium from '../images/obj_aliarium.jpg';
+import obj_celeanium from '../images/obj_celeanium.jpg';
+import obj_uranium from '../images/obj_uranium.jpg';
+import obj_or from '../images/obj_or.jpg';
+import obj_platine from '../images/obj_platine.jpg';
+import obj_aluminium from '../images/obj_aluminium.jpg';
+import obj_titane from '../images/obj_titane.jpg';
+import obj_lithium from '../images/obj_lithium.jpg';
+import obj_terres_rares from '../images/obj_terres_rares.jpg';
+import obj_diamants from '../images/obj_diamants.jpg';
+import obj_hexatag from '../images/obj_hexatag.jpg';
+import obj_regulateur from '../images/obj_regulateur.png';
+import obj_refroidisseur from '../images/obj_refroidisseur.jpg';
+import obj_veh_combat from '../images/obj_veh_combat.jpg';
+import obj_ia_bord from '../images/obj_ia_bord.jpg';
+import obj_cellule_energie from '../images/obj_cellule_energie.png';
+import obj_moteur_z8 from '../images/obj_moteur_z8.jpg';
+import obj_bras_chargeur from '../images/obj_bras_chargeur.jpg';
+import obj_drone_espion from '../images/obj_drone_espion.jpg';
+import obj_minerai_diamantifere from '../images/obj_minerai_diamantifere.png';
+import obj_presse from '../images/obj_presse.jpg';
+import obj_drone_explo from '../images/obj_drone_explo.jpg';
+import obj_survivant from '../images/obj_survivant.jpg';
+import obj_camp_noir from '../images/obj_camp_noir.jpg';
 
-export const IMAGES = { fond, base, metropole, capitale, soute: vehSoute, hordeTete, station, f1Vol, cristaux };
+export const IMAGES = { fond, base, metropole, capitale, soute: vehSoute, hordeTete, station, f1Vol, cristaux, campNoir: obj_camp_noir };
 
 /** Bannière d'un bâtiment (vue Composant). Sans bannière : son pictogramme en grand. */
 export const BANNIERES: Partial<Record<IdBatiment, string>> = {
@@ -124,6 +174,55 @@ const PHOTOS_OBJETS: Record<string, string> = {
   cargo: dessinCargo,
   ravitailleur: dessinRavitailleur,
   logistique: dessinLogistique,
+  hematite: obj_hematite,
+  chalcopyrite: obj_chalcopyrite,
+  charbon_brut: obj_charbon_brut,
+  uraninite: obj_uraninite,
+  minerai_aurifere: obj_minerai_aurifere,
+  minerai_platinifere: obj_minerai_platinifere,
+  bauxite: obj_bauxite,
+  ilmenite: obj_ilmenite,
+  spodumene: obj_spodumene,
+  monazite: obj_monazite,
+  kimberlite: obj_kimberlite,
+  sulfure_polymetallique: obj_sulfure_polymetallique,
+  quartz_aurifere: obj_quartz_aurifere,
+  pegmatite_complexe: obj_pegmatite_complexe,
+  roche_titanifere: obj_roche_titanifere,
+  roche_uranifere: obj_roche_uranifere,
+  polymetallique_argentifere: obj_polymetallique_argentifere,
+  terres_rares_complexe: obj_terres_rares_complexe,
+  roche_carbonee: obj_roche_carbonee,
+  sulfure_aurifere: obj_sulfure_aurifere,
+  scories: obj_scories,
+  recu_dechets_100: obj_recu_dechets,
+  recu_dechets_500: obj_recu_dechets,
+  recu_dechets_1000: obj_recu_dechets,
+  ferraille: obj_ferraille,
+  teidite: obj_teidite,
+  aliarium: obj_aliarium,
+  celeanium: obj_celeanium,
+  uranium: obj_uranium,
+  or: obj_or,
+  platine: obj_platine,
+  aluminium: obj_aluminium,
+  titane: obj_titane,
+  lithium: obj_lithium,
+  terres_rares: obj_terres_rares,
+  diamants: obj_diamants,
+  hexatag: obj_hexatag,
+  regulateur: obj_regulateur,
+  refroidisseur: obj_refroidisseur,
+  veh_combat: obj_veh_combat,
+  ia_bord: obj_ia_bord,
+  cellule_energie: obj_cellule_energie,
+  moteur_z8: obj_moteur_z8,
+  bras_chargeur: obj_bras_chargeur,
+  drone_espion: obj_drone_espion,
+  minerai_diamantifere: obj_minerai_diamantifere,
+  presse: obj_presse,
+  drone_explo: obj_drone_explo,
+  survivant: obj_survivant,
 };
 export function photoObjet(objet: string): string | undefined {
   return PHOTOS_OBJETS[objet.replace(/_\d$/, '')];

@@ -2,14 +2,26 @@
 
 export type ReglesInspection = { 
 /**
- * Les chances d'être fouillé en arrivant dans une ville.
+ * Une inspection de la base possible par période, avec ces chances.
  */
-chance_pct: number, 
+periode_s: number, chance_pct: number, 
 /**
  * L'amende quand on trouve quelque chose d'interdit.
  */
 amende_tx: number, 
 /**
- * Ce qu'on peut jeter dans la nature.
+ * Ce qu'on peut jeter dans la nature : les déchets.
  */
-dechets: Array<string>, };
+dechets: Array<string>, 
+/**
+ * Les déchets que laisse supposer 1 kg vendu : de roche brute, de minerai raffiné (D658).
+ */
+taux_roche: number, taux_raffine: number, 
+/**
+ * L'écart toléré avant l'amende, en % des déchets attendus.
+ */
+tolerance_pct: number, 
+/**
+ * L'amende par kg de déchets manquant, et au moins.
+ */
+amende_kg_tx: number, amende_dechets_min_tx: number, };

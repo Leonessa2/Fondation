@@ -1,11 +1,18 @@
-//! L'autorité de la Capitale (D640, D641) : ses inspections à l'arrivée dans une ville, les déchets
-//! jetés dans la nature, et les hauts faits qu'elle — ou l'équipe d'animation — décerne.
+//! L'autorité de la Capitale (D640, D641, D657, D658, D672) : le casier des colons, les inspections de
+//! leur base, la police de Teide, les déchets, et les hauts faits qu'elle — ou l'équipe d'animation —
+//! décerne.
 //!
-//! - **Inspection** : une flotte qui arrive dans une Métropole ou à la Capitale est parfois fouillée.
-//!   Ce que le régime interdit (les articles « prohibés » du marché noir, D638) est saisi, et le
-//!   colon paie l'amende. Une flotte de furtifs passe toujours.
-//! - **Déchets** : une flotte arrêtée en pleine nature peut y vider ses déchets (scories, ferraille) :
-//!   sa soute se libère, et la Capitale le note… dans les hauts faits.
+//! - **Casier** : amendes, saisies et infractions y sont inscrites (D657). Le marché noir l'efface, très
+//!   cher (D656).
+//! - **Inspection de la base** (D657, D658) : de temps en temps, la Capitale fouille l'Entrepôt. Ce que le
+//!   régime interdit (les articles « prohibés » du marché noir) est saisi, avec une amende. Puis le
+//!   contrôleur compare les déchets que les ventes de minerai laissent supposer avec ceux qui sont encore
+//!   là, ceux que le Centre de recyclage a enlevés (factures) et les reçus de déchets traités (achetés au
+//!   marché noir, D670) : s'il en manque, amende.
+//! - **Police de Teide** (D672) : une flotte repérée par les Superviseurs au retour d'une autre planète
+//!   est parfois prise en chasse. Rentrée à la base avant d'être rattrapée, elle la sème ; sinon la
+//!   contrebande est saisie, avec une amende.
+//! - **Déchets** : une flotte arrêtée en pleine nature peut y vider ses déchets (scories, ferraille).
 //! - **Hauts faits** : des badges, une fois chacun ; l'image de chacun viendra de Jonathan.
 
 use std::collections::BTreeMap;
@@ -22,6 +29,7 @@ use crate::etat::EtatBase;
 #[serde(deny_unknown_fields)]
 pub struct FichierCapitale {
     pub inspection: ReglesInspection,
+    pub police: ReglesPolice,
     #[serde(rename = "haut_fait")]
     pub hauts_faits: Vec<FicheHautFait>,
 }
@@ -30,13 +38,52 @@ pub struct FichierCapitale {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesInspection {
-    /// Les chances d'être fouillé en arrivant dans une ville.
+    /// Une inspection de la base possible par période, avec ces chances.
+    #[ts(type = "number")]
+    pub periode_s: i64,
     pub chance_pct: f64,
     /// L'amende quand on trouve quelque chose d'interdit.
     #[ts(type = "number")]
     pub amende_tx: i64,
-    /// Ce qu'on peut jeter dans la nature.
+    /// Ce qu'on peut jeter dans la nature : les déchets.
     pub dechets: Vec<String>,
+    /// Les déchets que laisse supposer 1 kg vendu : de roche brute, de minerai raffiné (D658).
+    pub taux_roche: f64,
+    pub taux_raffine: f64,
+    /// L'écart toléré avant l'amende, en % des déchets attendus.
+    pub tolerance_pct: f64,
+    /// L'amende par kg de déchets manquant, et au moins.
+    pub amende_kg_tx: f64,
+    #[ts(type = "number")]
+    pub amende_dechets_min_tx: i64,
+}
+
+/// La police de Teide (D672).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesPolice {
+    /// Les chances qu'elle prenne en chasse une flotte repérée par les Superviseurs.
+    pub chance_pct: f64,
+    /// Elle part de la Capitale ce temps avant que la flotte se pose à sa base.
+    #[ts(type = "number")]
+    pub preavis_s: i64,
+    /// Sa vitesse (unités de carte par seconde ; 90 unités = 1 km).
+    pub vitesse_u_s: f64,
+    #[ts(type = "number")]
+    pub amende_tx: i64,
+}
+
+/// Une ligne du casier (D657) : quand, pourquoi (« camp », « police », « contrebande », « dechets »),
+/// et l'amende.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Infraction {
+    #[ts(type = "number")]
+    pub instant: i64,
+    pub motif: String,
+    #[ts(type = "number")]
+    pub amende_tx: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -74,51 +121,235 @@ pub fn accorder(d: &Donnees, etat: &mut EtatBase, id: &str, instant: i64) -> boo
     true
 }
 
-/// Vrai si la flotte est arrêtée dans une Métropole de la planète ou à la Capitale.
-fn en_ville(d: &Donnees, f: &crate::flottes::Flotte) -> bool {
-    d.carte.villes.values().any(|l| f.est_a(d, *l)) || f.est_a(d, d.carte.capitale)
+/// Inscrit une infraction au casier (les 50 dernières sont gardées).
+pub fn inscrire(etat: &mut EtatBase, motif: &str, amende_tx: i64, instant: i64) {
+    etat.casier.push(Infraction {
+        instant,
+        motif: motif.to_string(),
+        amende_tx,
+    });
+    let trop = etat.casier.len().saturating_sub(50);
+    etat.casier.drain(..trop);
 }
 
-/// La flotte `rang` vient d'arriver à l'instant `instant` (D640) : dans une ville, peut-être une
-/// inspection. Le tirage est le même à chaque calcul.
-pub fn inspecter(d: &Donnees, etat: &mut EtatBase, rang: usize, instant: i64) {
+/// Les déchets que laisse supposer une vente de minerai à un acheteur de Teide (D658), en kg.
+pub fn dechets_attendus(d: &Donnees, objet: &str, quantite: f64) -> f64 {
     let r = &d.capitale.inspection;
-    let Some(f) = etat.flottes.get(rang) else {
-        return;
+    let Some(fiche) = d.objet(objet) else {
+        return 0.0;
     };
-    if etat.tutoriel < crate::etat::TUTO_LIBRE || !en_ville(d, f) || f.furtive() {
-        return;
+    if r.dechets.iter().any(|x| x == objet) {
+        return 0.0;
     }
-    if crate::flottes::tirage(instant, "inspection", rang) >= r.chance_pct {
-        return;
+    let kg = if fiche.vrac {
+        quantite
+    } else {
+        quantite * fiche.poids_kg
+    };
+    match fiche.categorie.as_str() {
+        "roche" => kg * r.taux_roche,
+        "ressource" => kg * r.taux_raffine,
+        _ => 0.0,
     }
-    let interdits: Vec<&str> = d
-        .marche_noir
+}
+
+/// Les kg de déchets que couvre un reçu du marché noir (« recu_dechets_500 » : 500 kg), D670.
+pub fn recu_kg(objet: &str) -> Option<f64> {
+    objet.strip_prefix("recu_dechets_")?.parse().ok()
+}
+
+/// Les articles que le régime interdit (D638).
+fn interdits(d: &Donnees) -> Vec<String> {
+    d.marche_noir
         .articles
         .iter()
         .filter(|a| a.prohibe)
-        .map(|a| a.objet.as_str())
-        .collect();
-    let f = &mut etat.flottes[rang];
-    let saisi: BTreeMap<String, f64> = interdits
+        .map(|a| a.objet.clone())
+        .collect()
+}
+
+/// Les déchets encore à la base, en kg (l'Entrepôt et les stocks des bâtiments).
+fn dechets_a_la_base(d: &Donnees, etat: &EtatBase) -> f64 {
+    let r = &d.capitale.inspection;
+    etat.entrepot
         .iter()
-        .filter_map(|o| f.soute.remove(*o).map(|q| (o.to_string(), q)))
+        .filter(|(cle, _)| {
+            let nom = cle.rsplit(':').next().unwrap_or(cle);
+            r.dechets.iter().any(|x| x == nom)
+        })
+        .map(|(_, q)| q)
+        .sum()
+}
+
+/// Les inspections de la base entre `depuis` (exclu) et `maintenant` (D657) : une chance par période,
+/// le même tirage à chaque calcul.
+pub fn controler(d: &Donnees, etat: &mut EtatBase, depuis: i64, maintenant: i64) {
+    let r = &d.capitale.inspection;
+    if r.periode_s <= 0 || etat.tutoriel < crate::etat::TUTO_LIBRE || maintenant <= depuis {
+        return;
+    }
+    let p = etat.position(d);
+    let graine = (p[0] as usize).wrapping_mul(31) ^ (p[1] as usize);
+    for k in (depuis.div_euclid(r.periode_s) + 1)..=maintenant.div_euclid(r.periode_s) {
+        if crate::flottes::tirage(k, "inspection_base", graine) < r.chance_pct {
+            inspecter_base(d, etat, k * r.periode_s);
+        }
+    }
+}
+
+/// La Capitale fouille la base (D657, D658, D670) : la contrebande de l'Entrepôt est saisie, puis le
+/// contrôleur fait le compte des déchets.
+pub fn inspecter_base(d: &Donnees, etat: &mut EtatBase, instant: i64) {
+    let r = &d.capitale.inspection;
+    let mut saisi = BTreeMap::new();
+    for o in interdits(d) {
+        let q = etat.stock(&o);
+        if q > 0.0 {
+            etat.ajouter(&o, -q);
+            saisi.insert(o, q);
+        }
+    }
+    // Les reçus de déchets traités sont déposés : ils comptent comme des factures.
+    let recus: Vec<(String, f64)> = etat
+        .entrepot
+        .iter()
+        .filter_map(|(o, &q)| recu_kg(o).map(|kg| (o.clone(), q * kg)))
         .collect();
-    let amende_tx = if saisi.is_empty() {
-        0
+    let recus_kg: f64 = recus.iter().map(|(_, kg)| kg).sum();
+    for (o, _) in &recus {
+        etat.entrepot.remove(o);
+    }
+    let en_stock = dechets_a_la_base(d, etat);
+    let attendus = etat.dechets_attendus_kg;
+    let justifies = en_stock + etat.dechets_factures_kg + recus_kg;
+    let manque = (attendus - justifies).max(0.0);
+    let manque_kg = if manque > 1.0 && manque > attendus * r.tolerance_pct / 100.0 {
+        manque
     } else {
-        r.amende_tx.min(etat.tx.max(0))
+        0.0
     };
-    etat.tx -= amende_tx;
-    let note = crate::journal::Evenement::Inspection {
-        flotte: rang,
-        saisi: saisi.clone(),
+    // Ce qui reste à la base devra encore être justifié la prochaine fois.
+    etat.dechets_attendus_kg = en_stock;
+    etat.dechets_factures_kg = 0.0;
+    let mut amende_tx = 0;
+    if !saisi.is_empty() {
+        let a = r.amende_tx.min(etat.tx.max(0));
+        etat.tx -= a;
+        amende_tx += a;
+        inscrire(etat, "contrebande", a, instant);
+        accorder(d, etat, "contrebandier", instant);
+    }
+    if manque_kg > 0.0 {
+        let voulu = ((manque_kg * r.amende_kg_tx).ceil() as i64).max(r.amende_dechets_min_tx);
+        let a = voulu.min(etat.tx.max(0));
+        etat.tx -= a;
+        amende_tx += a;
+        inscrire(etat, "dechets", a, instant);
+    }
+    let note = crate::journal::Evenement::InspectionBase {
+        saisi,
+        manque_kg: manque_kg.round(),
         amende_tx,
     };
     crate::journal::noter(etat, instant, note);
-    if !saisi.is_empty() {
-        accorder(d, etat, "contrebandier", instant);
+}
+
+/// La police de Teide et une flotte repérée par les Superviseurs qui se pose à sa base à `arrivee`
+/// (D672) : parfois elle la prend en chasse, depuis la Capitale. Rattrapée avant de se poser : la
+/// contrebande est saisie, avec une amende.
+pub fn poursuivre(d: &Donnees, etat: &mut EtatBase, rang: usize, arrivee: i64) {
+    let r = &d.capitale.police;
+    if rang >= etat.flottes.len() || crate::flottes::tirage(arrivee, "police", rang) >= r.chance_pct
+    {
+        return;
     }
+    let depart = arrivee - r.preavis_s;
+    let loin = crate::trajets::distance(d.carte.capitale, etat.position(d));
+    let rattrape = depart + (loin / r.vitesse_u_s.max(0.01)).ceil() as i64;
+    let semee = rattrape > arrivee;
+    let note = crate::journal::Evenement::PoliceEnChasse { flotte: rang };
+    crate::journal::noter(etat, depart, note);
+    let mut saisi = BTreeMap::new();
+    let mut amende_tx = 0;
+    if !semee {
+        let f = &mut etat.flottes[rang];
+        for o in interdits(d) {
+            if let Some(q) = f.soute.remove(&o) {
+                saisi.insert(o, q);
+            }
+        }
+        amende_tx = r.amende_tx.min(etat.tx.max(0));
+        etat.tx -= amende_tx;
+        inscrire(etat, "police", amende_tx, rattrape);
+    }
+    let note = crate::journal::Evenement::Poursuite {
+        flotte: rang,
+        semee,
+        saisi,
+        amende_tx,
+    };
+    crate::journal::noter(etat, rattrape.min(arrivee), note);
+}
+
+/// Faire enlever ses déchets par le Centre de recyclage (D664) : ceux de l'Entrepôt (un camion à
+/// payer, la course de la Métropole), ou ceux d'une flotte arrêtée dans une Métropole de Teide (sans
+/// course). Le prix au kg est payé ; la facture compte pour le contrôleur.
+pub fn enlever(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    flotte: Option<usize>,
+    maintenant: i64,
+) -> Result<i64, Refus> {
+    let r = &d.capitale.inspection;
+    if etat.tutoriel < crate::etat::TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    let (kg, course) = match flotte {
+        Some(n) => {
+            let f = etat.flottes.get(n).ok_or(Refus::EmplacementVide)?;
+            if f.trajet.is_some() || !d.carte.villes.values().any(|l| f.est_a(d, *l)) {
+                return Err(Refus::PasSurPlace);
+            }
+            let kg: f64 = r.dechets.iter().filter_map(|o| f.soute.get(o)).sum();
+            (kg, 0)
+        }
+        None => {
+            let kg: f64 = r.dechets.iter().map(|o| etat.stock(o)).sum();
+            let ville = d.ville(&etat.metropole).unwrap_or_else(|| d.ville_proche());
+            (kg, crate::actions::frais_port(d, etat, ville.course_tx))
+        }
+    };
+    if kg <= 0.0 {
+        return Err(Refus::RienAEnlever);
+    }
+    let cout = (kg * d.recyclage.enlevement_kg_tx).ceil() as i64 + course;
+    if etat.tx < cout {
+        return Err(Refus::TxInsuffisants);
+    }
+    match flotte {
+        Some(n) => {
+            for o in &r.dechets {
+                etat.flottes[n].soute.remove(o);
+            }
+        }
+        None => {
+            for o in r.dechets.clone() {
+                let q = etat.stock(&o);
+                etat.ajouter(&o, -q);
+            }
+        }
+    }
+    etat.tx -= cout;
+    crate::ambassade::rembourser_transport(etat, course, maintenant);
+    etat.dechets_factures_kg += kg;
+    let note = crate::journal::Evenement::DechetsEnleves { kg, tx: cout };
+    crate::journal::noter(etat, maintenant, note);
+    Ok(cout)
+}
+
+/// Vrai si la flotte est arrêtée dans une Métropole de la planète ou à la Capitale.
+fn en_ville(d: &Donnees, f: &crate::flottes::Flotte) -> bool {
+    d.carte.villes.values().any(|l| f.est_a(d, *l)) || f.est_a(d, d.carte.capitale)
 }
 
 /// Jeter les déchets de la soute dans la nature (D640) : seulement loin de la base et des villes.
@@ -165,33 +396,76 @@ mod tests {
     }
 
     #[test]
-    fn l_inspection_saisit_la_contrebande_en_ville() {
+    fn l_inspection_de_la_base_saisit_et_compte_les_dechets() {
         let d = donnees();
-        let ville = *d.carte.villes.values().next().unwrap();
-        // Un instant où l'inspection a lieu.
-        let instant = (0..10_000)
-            .find(|&t| {
-                crate::flottes::tirage(t, "inspection", 0) < d.capitale.inspection.chance_pct
-            })
+        let r = &d.capitale.inspection;
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        etat.tx = 10_000;
+        etat.ajouter("aliarium", 20.0);
+        etat.ajouter("scories", 100.0);
+        // Des ventes qui laissent supposer 400 kg de déchets ; 100 en stock, 200 enlevés, 100 en reçu.
+        etat.dechets_attendus_kg = 400.0;
+        etat.dechets_factures_kg = 200.0;
+        etat.ajouter("recu_dechets_100", 1.0);
+        inspecter_base(d, &mut etat, 50);
+        assert_eq!(etat.stock("aliarium"), 0.0);
+        assert_eq!(etat.stock("recu_dechets_100"), 0.0);
+        assert_eq!(etat.tx, 10_000 - r.amende_tx);
+        assert_eq!(etat.casier.len(), 1);
+        assert_eq!(etat.casier[0].motif, "contrebande");
+        // Les 100 kg encore là devront être justifiés la prochaine fois.
+        assert_eq!(etat.dechets_attendus_kg, 100.0);
+        // Il en manque : amende et casier.
+        etat.dechets_attendus_kg += 500.0;
+        etat.ajouter("scories", -100.0);
+        let avant = etat.tx;
+        inspecter_base(d, &mut etat, 60);
+        let voulu = ((600.0 * r.amende_kg_tx).ceil() as i64).max(r.amende_dechets_min_tx);
+        assert_eq!(avant - etat.tx, voulu);
+        assert_eq!(etat.casier.last().unwrap().motif, "dechets");
+        // La vente de minerai fait attendre des déchets.
+        assert!(dechets_attendus(d, "ferrite", 100.0) > 0.0);
+        assert_eq!(dechets_attendus(d, "scories", 100.0), 0.0);
+        assert_eq!(recu_kg("recu_dechets_500"), Some(500.0));
+    }
+
+    #[test]
+    fn la_police_rattrape_ou_se_fait_semer() {
+        let d = donnees();
+        let p = &d.capitale.police;
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        etat.tx = 5_000;
+        let base = etat.position(d);
+        flotte_a(&mut etat, base);
+        etat.flottes[0].soute.insert("aliarium".into(), 30.0);
+        let arrivee = (0..100_000)
+            .find(|&t| crate::flottes::tirage(t, "police", 0) < p.chance_pct)
             .unwrap();
-        let mut etat = EtatBase::neuve(instant);
+        poursuivre(d, &mut etat, 0, arrivee);
+        let loin = crate::trajets::distance(d.carte.capitale, base);
+        let semee = (loin / p.vitesse_u_s).ceil() > p.preavis_s as f64;
+        assert_eq!(etat.flottes[0].soute.contains_key("aliarium"), semee);
+        assert_eq!(etat.casier.is_empty(), semee);
+        assert!(etat
+            .journal
+            .iter()
+            .any(|m| matches!(m.quoi, crate::journal::Evenement::Poursuite { .. })));
+    }
+
+    #[test]
+    fn le_recyclage_enleve_les_dechets_contre_une_facture() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
         etat.tutoriel = crate::etat::TUTO_LIBRE;
         etat.tx = 1_000;
-        flotte_a(&mut etat, ville);
-        etat.flottes[0].soute.insert("aliarium".into(), 20.0);
-        etat.flottes[0].soute.insert("ferrite".into(), 5.0);
-        inspecter(d, &mut etat, 0, instant);
-        assert_eq!(etat.flottes[0].soute.get("aliarium"), None);
-        assert_eq!(etat.flottes[0].soute.get("ferrite"), Some(&5.0));
-        assert_eq!(etat.tx, 1_000 - d.capitale.inspection.amende_tx);
-        assert!(etat.hauts_faits.iter().any(|h| h.id == "contrebandier"));
-        // Hors des villes, personne ne fouille.
-        let mut loin = EtatBase::neuve(instant);
-        loin.tutoriel = crate::etat::TUTO_LIBRE;
-        flotte_a(&mut loin, [ville[0] + 3000.0, ville[1]]);
-        loin.flottes[0].soute.insert("aliarium".into(), 20.0);
-        inspecter(d, &mut loin, 0, instant);
-        assert_eq!(loin.flottes[0].soute.get("aliarium"), Some(&20.0));
+        assert_eq!(enlever(d, &mut etat, None, 10), Err(Refus::RienAEnlever));
+        etat.ajouter("scories", 200.0);
+        enlever(d, &mut etat, None, 10).unwrap();
+        assert_eq!(etat.stock("scories"), 0.0);
+        assert_eq!(etat.dechets_factures_kg, 200.0);
+        assert!(etat.tx < 1_000);
     }
 
     #[test]

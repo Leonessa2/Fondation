@@ -108,6 +108,35 @@ pub enum Evenement {
     /// La Capitale mobilise ses flottes contre un camp dénoncé (D656) : le Canal Radio le dit à
     /// demi-mot, à tous les colons de la planète, sans dire où.
     Mobilisation,
+    /// La Capitale a inspecté la base (D657, D658) : la contrebande saisie, les déchets qui manquent,
+    /// et l'amende (rien si tout était en règle).
+    InspectionBase {
+        saisi: std::collections::BTreeMap<String, f64>,
+        manque_kg: f64,
+        #[ts(type = "number")]
+        amende_tx: i64,
+    },
+    /// La police de Teide prend une flotte en chasse (D672).
+    PoliceEnChasse { flotte: usize },
+    /// L'issue de la poursuite : semée, ou rattrapée (saisie, amende).
+    Poursuite {
+        flotte: usize,
+        semee: bool,
+        saisi: std::collections::BTreeMap<String, f64>,
+        #[ts(type = "number")]
+        amende_tx: i64,
+    },
+    /// Le Centre de recyclage a enlevé des déchets, facture à l'appui (D664).
+    DechetsEnleves {
+        kg: f64,
+        #[ts(type = "number")]
+        tx: i64,
+    },
+    /// Le casier effacé au marché noir (D656).
+    CasierEfface {
+        #[ts(type = "number")]
+        tx: i64,
+    },
     /// La mer monte (`haute`) ou descend sur la planète (D633).
     Maree { haute: bool },
     /// Un gisement repéré en route par la cartographie (D609).

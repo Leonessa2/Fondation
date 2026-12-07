@@ -807,11 +807,22 @@ async fn le_butin_d_un_evenement_public_va_au_premier(base: PgPool) {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_secs() as i64;
+    // Une planète animée (D652) : trois événements à ramasser par période dans les jours qui viennent.
+    let k = moteur::evenements::periode(d, maintenant);
+    let activite: moteur::evenements::Activite = (k..k + 220).map(|p| (p, 3)).collect();
+    for (&p, &n) in &activite {
+        sqlx::query("insert into activite_evenements (planete, periode, nombre) values ('teide', $1, $2) on conflict (planete, periode) do update set nombre = excluded.nombre")
+            .bind(p)
+            .bind(n as i32)
+            .execute(&base)
+            .await
+            .unwrap();
+    }
     // Un crash en cours un peu plus tard : les deux bases sont avancées jusque-là (horloge d'essai).
     let (heure, butin) = (0..400)
         .map(|h| maintenant + h * 1800)
         .find_map(|t| {
-            moteur::evenements::actifs(d, t)
+            moteur::evenements::actifs(d, &activite, t)
                 .into_iter()
                 .find(|b| b.sorte == "crash" && b.fin > t + 600)
                 .map(|b| (t, b))

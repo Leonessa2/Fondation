@@ -1,33 +1,43 @@
-# Les événements publics de la planète (D636) : ils naissent tout seuls, les mêmes pour tous les colons,
-# et le Canal Radio les annonce avec leurs coordonnées. Chaque sorte a chance_pct chances sur 100 de
-# venir à chaque période ; son butin reste duree_s secondes, et le premier colon qui arrête une flotte
-# dessus l'emporte. Une pluie de météorites éparpille morceaux butins sur rayon_u autour de son centre
-# (90 unités = 1 km), chacun d'un seul minerai raffiné tiré au sort.
-# PROVISOIRE (Q-K50) : tous ces chiffres et ces butins.
+# Les événements publics de la planète (D636) : les mêmes pour tous les colons, annoncés au Canal Radio
+# avec leurs coordonnées. Le butin reste duree_s secondes ; le premier colon qui arrête une flotte dessus
+# l'emporte. Une pluie de météorites éparpille morceaux butins sur rayon_u autour de son centre (90 unités
+# = 1 km), chacun d'un seul minerai raffiné tiré au sort.
+# - Les événements planétaires (planetaire = true) : un par jour réel pour toute la planète (D653), la
+#   sorte tirée selon les poids.
+# - Les événements à ramasser : chaque période, le serveur fixe leur nombre selon les colons actifs dans
+#   la dernière heure (par_colon chacun, au plus max_par_periode), moins ceux qui attendent encore d'être
+#   ramassés (D652). Chacun tombe dans un secteur différent de la carte (secteurs = colonnes, lignes),
+#   pour que chaque colon en ait un pas trop loin et que les colons se déplacent.
+# PROVISOIRE (Q-K50, Q-K64) : tous ces chiffres et ces butins.
 
 [regles]
-periode_s = 10800
+periode_s = 3600
+periode_planetaire_s = 86400
+par_colon = 0.5
+max_par_periode = 6
+secteurs = [3, 2]
 # Ce que la Métropole paie par survivant ramené (D636).
 prime_survivant_tx = 120
 
 # Un cargo s'écrase.
 [[sorte]]
 id = "crash"
-chance_pct = 55.0
+poids = 55.0
 duree_s = 7200
 contenu = { ferraille = 120.0, plaque = 20.0, fil = 10.0 }
 
 # Un convoi attaqué par l'Essaim : ce qu'il en reste.
 [[sorte]]
 id = "attaque"
-chance_pct = 30.0
+poids = 30.0
 duree_s = 7200
 contenu = { ferraille = 80.0, plaque = 30.0, carburant = 60.0 }
 
 # Une pluie de météorites : du minerai raffiné éparpillé sur 5 km autour du point d'impact.
 [[sorte]]
 id = "meteorites"
-chance_pct = 15.0
+planetaire = true
+poids = 50.0
 duree_s = 10800
 morceaux = 12
 rayon_u = 450.0
@@ -37,7 +47,7 @@ quantite = 30.0
 # Un appel de détresse : des survivants à recueillir et à ramener dans une Métropole de la planète.
 [[sorte]]
 id = "detresse"
-chance_pct = 20.0
+poids = 20.0
 duree_s = 14400
 contenu = { survivant = 4.0 }
 
@@ -45,7 +55,8 @@ contenu = { survivant = 4.0 }
 # la Métropole paie prime_tx, et la biomasse se ramasse.
 [[sorte]]
 id = "nid"
-chance_pct = 20.0
+planetaire = true
+poids = 50.0
 duree_s = 21600
 arme = true
 prime_tx = 200

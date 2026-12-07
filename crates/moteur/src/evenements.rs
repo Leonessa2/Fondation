@@ -29,9 +29,19 @@ pub struct FichierEvenements {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesEvenements {
-    /// Chaque sorte a sa chance une fois par période (secondes).
+    /// Les événements à ramasser (D652) : leur nombre est fixé à chaque période (secondes) par le
+    /// serveur, selon l'activité des colons et ce qui reste à ramasser.
     #[ts(type = "number")]
     pub periode_s: i64,
+    /// Un événement planétaire par période (D653) : une fois par jour réel.
+    #[ts(type = "number")]
+    pub periode_planetaire_s: i64,
+    /// Événements à ramasser par colon actif et par période, et au plus.
+    pub par_colon: f64,
+    pub max_par_periode: u32,
+    /// La carte coupée en secteurs (colonnes, lignes) : chaque événement d'une période tombe dans
+    /// un secteur différent, pour que chaque colon en ait un pas trop loin.
+    pub secteurs: [u32; 2],
     /// Ce que la Métropole paie par survivant ramené d'un appel de détresse.
     #[ts(type = "number")]
     pub prime_survivant_tx: i64,
@@ -43,7 +53,11 @@ pub struct ReglesEvenements {
 #[serde(deny_unknown_fields)]
 pub struct SorteEvenement {
     pub id: String,
-    pub chance_pct: f64,
+    /// Son poids dans le tirage parmi les sortes de sa famille.
+    pub poids: f64,
+    /// Un événement planétaire (D653) : un par jour pour toute la planète ; sinon, à ramasser.
+    #[serde(default)]
+    pub planetaire: bool,
     /// Combien de temps le butin reste là.
     #[ts(type = "number")]
     pub duree_s: i64,
@@ -97,101 +111,209 @@ pub struct Butin {
     pub contenu: BTreeMap<String, f64>,
 }
 
-/// Les butins présents à l'instant `t` (tous, même ceux déjà pris : le serveur le sait).
-pub fn actifs(d: &Donnees, t: i64) -> Vec<Butin> {
-    entre(d, t, t)
+/// Le nombre d'événements à ramasser de chaque période, fixé par le serveur (D652).
+pub type Activite = BTreeMap<i64, u32>;
+
+/// Combien d'événements à ramasser faire naître dans une période (D652) : selon les colons actifs
+/// sur la planète, moins ceux qui attendent encore d'être ramassés.
+pub fn nombre(d: &Donnees, actifs: u32, en_cours: usize) -> u32 {
+    let r = &d.evenements.regles;
+    let voulu = (f64::from(actifs.max(1)) * r.par_colon).ceil() as i64;
+    (voulu - en_cours as i64).clamp(0, i64::from(r.max_par_periode)) as u32
 }
 
-/// Les butins présents à un moment entre `de` et `a` (inclus).
-pub fn entre(d: &Donnees, de: i64, a: i64) -> Vec<Butin> {
-    let r = &d.evenements.regles;
-    if r.periode_s <= 0 {
-        return Vec::new();
-    }
-    let plus_long = d
+/// La période des événements à ramasser à l'instant `t`.
+pub fn periode(d: &Donnees, t: i64) -> i64 {
+    t.div_euclid(d.evenements.regles.periode_s.max(1))
+}
+
+/// Les butins présents à l'instant `t` (tous, même ceux déjà pris : le serveur le sait).
+pub fn actifs(d: &Donnees, activite: &Activite, t: i64) -> Vec<Butin> {
+    entre(d, activite, t, t)
+}
+
+/// Une sorte tirée selon les poids, parmi les planétaires ou parmi les autres.
+fn choisir(d: &Donnees, planetaire: bool, hasard: f64) -> Option<(usize, &SorteEvenement)> {
+    let famille: Vec<(usize, &SorteEvenement)> = d
         .evenements
         .sortes
         .iter()
-        .map(|s| s.duree_s)
-        .max()
-        .unwrap_or(0);
-    let k = a.div_euclid(r.periode_s);
-    let premiere = de.div_euclid(r.periode_s) - plus_long.div_euclid(r.periode_s) - 1;
-    let (largeur, hauteur) = trajets::taille();
+        .enumerate()
+        .filter(|(_, s)| s.planetaire == planetaire && s.poids > 0.0)
+        .collect();
+    let total: f64 = famille.iter().map(|(_, s)| s.poids).sum();
+    let mut reste = hasard * total;
+    for &(rang, s) in &famille {
+        if reste < s.poids {
+            return Some((rang, s));
+        }
+        reste -= s.poids;
+    }
+    famille.last().copied()
+}
+
+/// Les butins présents à un moment entre `de` et `a` (inclus) : l'événement planétaire de chaque
+/// jour (D653), et les événements à ramasser de chaque période, autant que le serveur l'a fixé (D652).
+pub fn entre(d: &Donnees, activite: &Activite, de: i64, a: i64) -> Vec<Butin> {
+    let r = &d.evenements.regles;
+    if r.periode_s <= 0 || r.periode_planetaire_s <= 0 {
+        return Vec::new();
+    }
     let Some(&ville) = d.carte.villes.values().next() else {
         return Vec::new();
     };
+    let (largeur, hauteur) = trajets::taille();
+    let plus_long = |planetaire: bool| {
+        d.evenements
+            .sortes
+            .iter()
+            .filter(|s| s.planetaire == planetaire)
+            .map(|s| s.duree_s)
+            .max()
+            .unwrap_or(0)
+    };
     let mut liste = Vec::new();
-    for periode in premiere..=k {
-        for (rang, sorte) in d.evenements.sortes.iter().enumerate() {
-            let tire = |n: usize| tirage(periode, "evenement", rang * 256 + n) / 100.0;
-            if tire(0) * 100.0 >= sorte.chance_pct {
-                continue;
-            }
-            let debut = periode * r.periode_s + (tire(1) * r.periode_s as f64) as i64;
-            let fin = debut + sorte.duree_s;
-            if a < debut || de >= fin {
-                continue;
-            }
-            // Là où un véhicule au sol peut aller depuis les Métropoles, à marée basse comme à marée
-            // haute (D634) : pas sur une île.
-            // Le butin peut durer jusqu'à la saison suivante : les deux saisons comptent.
-            let saisons = [
-                crate::saisons::saison(debut),
-                crate::saisons::saison(fin - 1),
-            ];
-            let terre = |p: Point| {
-                saisons.iter().all(|&saison| {
-                    [false, true]
-                        .iter()
-                        .all(|&maree| trajets::relies(ville, p, Terrain { saison, maree }))
-                })
+    // Un événement planétaire par jour, n'importe où sur la terre ferme.
+    let p = r.periode_planetaire_s;
+    let premier = de.div_euclid(p) - plus_long(true).div_euclid(p) - 1;
+    for jour in premier..=a.div_euclid(p) {
+        let tire = |n: usize| tirage(jour, "planetaire", n) / 100.0;
+        let Some((_, sorte)) = choisir(d, true, tire(0)) else {
+            break;
+        };
+        let debut = jour * p + (tire(1) * p as f64) as i64;
+        let zone = [0.0, 0.0, largeur, hauteur];
+        poser(
+            ville,
+            sorte,
+            &format!("j{jour}"),
+            debut,
+            zone,
+            &tire,
+            de,
+            a,
+            &mut liste,
+        );
+    }
+    // Les événements à ramasser, chacun dans un secteur différent.
+    let p = r.periode_s;
+    let [colonnes, lignes] = [r.secteurs[0].max(1), r.secteurs[1].max(1)];
+    let secteurs = colonnes * lignes;
+    let premiere = de.div_euclid(p) - plus_long(false).div_euclid(p) - 1;
+    // Un pas premier avec le nombre de secteurs : les événements d'une période ne se répètent pas.
+    let pgcd = |mut x: u32, mut y: u32| {
+        while y != 0 {
+            (x, y) = (y, x % y);
+        }
+        x
+    };
+    let pas = (secteurs / 2..=secteurs)
+        .find(|&k| k > 0 && pgcd(k, secteurs) == 1)
+        .unwrap_or(1);
+    for (&periode, &n) in activite.range(premiere..=a.div_euclid(p)) {
+        let decalage = (tirage(periode, "ramasser", 0) / 100.0 * f64::from(secteurs)) as u32;
+        for j in 0..n.min(r.max_par_periode) {
+            let tire = |k: usize| tirage(periode, "ramasser", 1 + j as usize * 512 + k) / 100.0;
+            let Some((_, sorte)) = choisir(d, false, tire(0)) else {
+                break;
             };
-            let Some(centre) = (0..8)
-                .map(|e| [tire(2 + 2 * e) * largeur, tire(3 + 2 * e) * hauteur])
-                .find(|&p| terre(p))
-            else {
-                continue;
-            };
-            for morceau in 0..sorte.morceaux {
-                let m = 20 + morceau as usize * 12;
-                let point = if sorte.morceaux <= 1 {
-                    Some(centre)
-                } else {
-                    (0..4)
-                        .map(|e| {
-                            let loin = sorte.rayon_u * tire(m + 2 * e).sqrt();
-                            let angle = tire(m + 2 * e + 1) * std::f64::consts::TAU;
-                            trajets::ramener([
-                                centre[0] + loin * angle.cos(),
-                                centre[1] + loin * angle.sin(),
-                            ])
-                        })
-                        .find(|&p| terre(p))
-                };
-                let Some(point) = point else {
-                    continue;
-                };
-                let contenu = if sorte.au_choix.is_empty() {
-                    sorte.contenu.clone()
-                } else {
-                    let i = (tire(m + 9) * sorte.au_choix.len() as f64) as usize;
-                    let objet = &sorte.au_choix[i.min(sorte.au_choix.len() - 1)];
-                    BTreeMap::from([(objet.clone(), sorte.quantite)])
-                };
-                liste.push(Butin {
-                    id: format!("{}-{periode}-{morceau}", sorte.id),
-                    sorte: sorte.id.clone(),
-                    point,
-                    centre,
-                    debut,
-                    fin,
-                    contenu,
-                });
-            }
+            let debut = periode * p + (tire(1) * p as f64) as i64;
+            let s = (decalage + j * pas) % secteurs;
+            let (col, lig) = (f64::from(s % colonnes), f64::from(s / colonnes));
+            let (lc, lh) = (largeur / f64::from(colonnes), hauteur / f64::from(lignes));
+            let zone = [col * lc, lig * lh, lc, lh];
+            poser(
+                ville,
+                sorte,
+                &format!("{periode}.{j}"),
+                debut,
+                zone,
+                &tire,
+                de,
+                a,
+                &mut liste,
+            );
         }
     }
     liste
+}
+
+/// Pose un événement dans une zone [x, y, largeur, hauteur] : là où un véhicule au sol peut aller
+/// depuis les Métropoles, à marée basse comme à marée haute (D634), sur ses deux saisons.
+#[allow(clippy::too_many_arguments)]
+fn poser(
+    ville: Point,
+    sorte: &SorteEvenement,
+    cle: &str,
+    debut: i64,
+    zone: [f64; 4],
+    tire: &dyn Fn(usize) -> f64,
+    de: i64,
+    a: i64,
+    liste: &mut Vec<Butin>,
+) {
+    let fin = debut + sorte.duree_s;
+    if a < debut || de >= fin {
+        return;
+    }
+    let saisons = [
+        crate::saisons::saison(debut),
+        crate::saisons::saison(fin - 1),
+    ];
+    let terre = |p: Point| {
+        saisons.iter().all(|&saison| {
+            [false, true]
+                .iter()
+                .all(|&maree| trajets::relies(ville, p, Terrain { saison, maree }))
+        })
+    };
+    let Some(centre) = (0..12)
+        .map(|e| {
+            [
+                zone[0] + tire(2 + 2 * e) * zone[2],
+                zone[1] + tire(3 + 2 * e) * zone[3],
+            ]
+        })
+        .find(|&p| terre(p))
+    else {
+        return;
+    };
+    for morceau in 0..sorte.morceaux {
+        let m = 30 + morceau as usize * 12;
+        let point = if sorte.morceaux <= 1 {
+            Some(centre)
+        } else {
+            (0..4)
+                .map(|e| {
+                    let loin = sorte.rayon_u * tire(m + 2 * e).sqrt();
+                    let angle = tire(m + 2 * e + 1) * std::f64::consts::TAU;
+                    trajets::ramener([
+                        centre[0] + loin * angle.cos(),
+                        centre[1] + loin * angle.sin(),
+                    ])
+                })
+                .find(|&p| terre(p))
+        };
+        let Some(point) = point else {
+            continue;
+        };
+        let contenu = if sorte.au_choix.is_empty() {
+            sorte.contenu.clone()
+        } else {
+            let i = (tire(m + 9) * sorte.au_choix.len() as f64) as usize;
+            let objet = &sorte.au_choix[i.min(sorte.au_choix.len() - 1)];
+            BTreeMap::from([(objet.clone(), sorte.quantite)])
+        };
+        liste.push(Butin {
+            id: format!("{}-{cle}-{morceau}", sorte.id),
+            sorte: sorte.id.clone(),
+            point,
+            centre,
+            debut,
+            fin: debut + sorte.duree_s,
+            contenu,
+        });
+    }
 }
 
 /// Ramasser un butin avec une flotte arrêtée dessus (D636) : son contenu va en soute, et sa prime
@@ -224,7 +346,7 @@ pub fn ramasser(
 /// Les nids éclos entre `de` (exclu) et `a` (inclus) : ceux que personne n'a détruits à temps
 /// (le serveur le sait), D639.
 pub fn eclos(d: &Donnees, de: i64, a: i64) -> Vec<Butin> {
-    entre(d, de, a)
+    entre(d, &Activite::new(), de, a)
         .into_iter()
         .filter(|b| b.sorte == "nid" && b.fin > de && b.fin <= a)
         .collect()
@@ -281,14 +403,23 @@ mod tests {
     use super::*;
     use crate::donnees::donnees;
 
+    /// Trois événements à ramasser par période pendant `jours` jours.
+    fn animee(d: &Donnees, t: i64, jours: i64) -> Activite {
+        let p = periode(d, t);
+        (p - 10..p + jours * 86_400 / d.evenements.regles.periode_s + 10)
+            .map(|k| (k, 3))
+            .collect()
+    }
+
     #[test]
     fn les_evenements_sont_les_memes_pour_tous_et_passent() {
         let d = donnees();
         let t = 1_800_000_000;
-        assert_eq!(actifs(d, t), actifs(d, t));
+        let activite = animee(d, t, 7);
+        assert_eq!(actifs(d, &activite, t), actifs(d, &activite, t));
         let mut sortes = std::collections::BTreeSet::new();
         for h in 0..(24 * 7) {
-            for b in actifs(d, t + h * 3600) {
+            for b in actifs(d, &activite, t + h * 3600) {
                 assert!(b.debut <= t + h * 3600 && t + h * 3600 < b.fin);
                 // Toujours atteignable par la terre depuis la base de départ.
                 let terrain = Terrain::a(t + h * 3600);
@@ -305,13 +436,62 @@ mod tests {
         assert_eq!(sortes.len(), d.evenements.sortes.len(), "{sortes:?}");
     }
 
+    /// Sans activité, rien à ramasser ; un événement planétaire par jour, pas plus (D652, D653).
+    #[test]
+    fn l_activite_fait_naitre_les_evenements_a_ramasser() {
+        let d = donnees();
+        let t = 1_800_000_000;
+        let vide = Activite::new();
+        let planetaires: std::collections::BTreeSet<String> = (0..(24 * 7))
+            .flat_map(|h| actifs(d, &vide, t + h * 3600))
+            .map(|b| {
+                assert!(d
+                    .evenements
+                    .sortes
+                    .iter()
+                    .any(|s| s.id == b.sorte && s.planetaire));
+                b.id.split('-').nth(1).unwrap().to_string()
+            })
+            .collect();
+        // Un par jour (ceux qui commencent dans la semaine, et la veille encore en cours).
+        assert!((6..=8).contains(&planetaires.len()), "{planetaires:?}");
+        // Une période animée : autant d'événements à ramasser, dans des secteurs différents.
+        let k = periode(d, t);
+        let activite = Activite::from([(k, 3)]);
+        let fin = (k + 1) * d.evenements.regles.periode_s;
+        let a_ramasser: Vec<Butin> = entre(d, &activite, k * d.evenements.regles.periode_s, fin)
+            .into_iter()
+            .filter(|b| b.id.contains(&format!("-{k}.")))
+            .collect();
+        assert_eq!(
+            a_ramasser.iter().filter(|b| b.id.ends_with("-0")).count(),
+            3
+        );
+        let [c, l] = d.evenements.regles.secteurs;
+        let secteur = |p: Point| {
+            let (lc, lh) = (
+                trajets::taille().0 / f64::from(c),
+                trajets::taille().1 / f64::from(l),
+            );
+            ((p[0] / lc) as u32, (p[1] / lh) as u32)
+        };
+        let secteurs: std::collections::BTreeSet<_> =
+            a_ramasser.iter().map(|b| secteur(b.centre)).collect();
+        assert_eq!(secteurs.len(), 3);
+        // Le nombre suit les colons actifs, moins ce qui attend encore.
+        assert_eq!(nombre(d, 0, 0), 1);
+        assert_eq!(nombre(d, 4, 0), 2);
+        assert_eq!(nombre(d, 4, 2), 0);
+        assert_eq!(nombre(d, 100, 0), d.evenements.regles.max_par_periode);
+    }
+
     /// Un nid de l'Essaim ne se détruit qu'avec une flotte armée ; la prime est payée.
     #[test]
     fn le_nid_demande_une_flotte_armee() {
         use crate::flottes::{Flotte, Vaisseau};
         let d = donnees();
         let nid = (0..(24 * 30))
-            .flat_map(|h| actifs(d, 1_800_000_000 + h * 3600))
+            .flat_map(|h| actifs(d, &Activite::new(), 1_800_000_000 + h * 3600))
             .find(|b| b.sorte == "nid")
             .expect("un nid dans le mois");
         let mut etat = crate::etat::EtatBase::neuve(0);
@@ -340,7 +520,7 @@ mod tests {
         let d = donnees();
         let nid = (0..2000)
             .find_map(|h| {
-                actifs(d, 1_800_000_000 + h * 3600)
+                actifs(d, &Activite::new(), 1_800_000_000 + h * 3600)
                     .into_iter()
                     .find(|b| b.sorte == "nid")
             })
@@ -373,7 +553,7 @@ mod tests {
     fn la_pluie_de_meteorites_s_eparpille() {
         let d = donnees();
         let pluie = (0..(24 * 30))
-            .flat_map(|h| actifs(d, 1_800_000_000 + h * 3600))
+            .flat_map(|h| actifs(d, &Activite::new(), 1_800_000_000 + h * 3600))
             .filter(|b| b.sorte == "meteorites")
             .collect::<Vec<_>>();
         assert!(!pluie.is_empty());

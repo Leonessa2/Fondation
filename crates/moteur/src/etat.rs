@@ -190,6 +190,20 @@ pub struct EtatBase {
     pub camps_denonces: Vec<String>,
     #[serde(default)]
     pub camps_amendes: Vec<String>,
+    /// Le casier (D657) : amendes, saisies, infractions.
+    #[serde(default)]
+    pub casier: Vec<crate::capitale::Infraction>,
+    /// Les déchets que les ventes de minerai laissent supposer depuis la dernière inspection, et ceux
+    /// que le Centre de recyclage a enlevés (factures), en kg (D658).
+    #[serde(default)]
+    pub dechets_attendus_kg: f64,
+    #[serde(default)]
+    pub dechets_factures_kg: f64,
+    /// Le nombre d'événements à ramasser de chaque période récente, fixé par le serveur pour toute la
+    /// planète selon l'activité des colons (D652). Le serveur le remet à jour à chaque lecture.
+    #[serde(default)]
+    #[ts(type = "Record<string, number>")]
+    pub activite: crate::evenements::Activite,
     /// Les raids de la Capitale déjà annoncés à demi-mot au Canal Radio (D656).
     #[serde(default)]
     pub camps_mobilises: Vec<String>,
@@ -640,6 +654,10 @@ impl EtatBase {
             camps_denonces: Vec::new(),
             camps_amendes: Vec::new(),
             camps_mobilises: Vec::new(),
+            activite: Default::default(),
+            casier: Vec::new(),
+            dechets_attendus_kg: 0.0,
+            dechets_factures_kg: 0.0,
             nids_eclos: Vec::new(),
             hauts_faits: Vec::new(),
             cadeaux: Vec::new(),
@@ -1009,8 +1027,10 @@ impl EtatBase {
                 crate::journal::noter(self, arrivee, rentree);
             }
         }
-        // D651 : les radars des Superviseurs de la planète repèrent mieux.
+        // D651 : les radars des Superviseurs de la planète repèrent mieux. Une flotte repérée risque la
+        // police de Teide (D672) ; l'Avis de Recherche vise désormais les pillards d'autres planètes (D673).
         let detection = crate::chantiers::detection_pct(d, self);
+        let mut reperees = Vec::new();
         for (rang, flotte) in self.flottes.iter_mut().enumerate() {
             if let Some(arrivee) = flotte
                 .saut
@@ -1019,20 +1039,20 @@ impl EtatBase {
                 .map(|s| s.arrivee)
             {
                 let kg = flotte.exotique_etranger_kg(d, &chez_soi);
-                let r = &d.flottes.saut;
                 if kg > 1e-6
                     && !flotte.furtive()
                     && crate::flottes::tirage(arrivee, "superviseurs", rang) < detection
                 {
-                    flotte.recherchee = Some(crate::flottes::AvisRecherche {
-                        instant: arrivee,
-                        fin: arrivee + r.avis_recherche_s,
-                        kg,
-                    });
+                    reperees.push((rang, arrivee));
                 }
                 flotte.saut = None;
                 flotte.trajet = None;
                 flotte.position = base;
+            }
+        }
+        if self.tutoriel >= TUTO_LIBRE {
+            for (rang, arrivee) in reperees {
+                crate::capitale::poursuivre(d, self, rang, arrivee);
             }
         }
         // L'équipage finit sa route à l'heure d'arrivée (D609).
@@ -1069,14 +1089,10 @@ impl EtatBase {
             }
         }
         let mut attaques = Vec::new();
-        let mut arrivees = Vec::new();
         for (rang, flotte) in self.flottes.iter_mut().enumerate() {
             let fini = matches!(&flotte.trajet,
                 Some(t) if t.barrage.is_none() && t.arrivee <= maintenant);
             if fini {
-                if let Some(t) = &flotte.trajet {
-                    arrivees.push((t.arrivee, rang));
-                }
                 if let Some(t) = &flotte.trajet {
                     if let Some(ruche) = t.attaque {
                         attaques.push((t.arrivee, rang, ruche));
@@ -1090,10 +1106,6 @@ impl EtatBase {
                     etape => etape,
                 };
             }
-        }
-        // Arrivée dans une ville : peut-être une inspection de la Capitale (D640).
-        for (instant, rang) in arrivees {
-            crate::capitale::inspecter(d, self, rang, instant);
         }
         // Arrivée sur une ruche avec l'ordre de l'attaquer (D606) : le combat, à l'heure d'arrivée.
         // Si elle a été détruite entre-temps, ou si plus personne ne peut se battre, la flotte

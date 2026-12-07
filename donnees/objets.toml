@@ -727,3 +727,23 @@ id = "drone_explo"
 categorie = "drone"
 vrac = false
 poids_kg = 20.0
+
+# Les reçus de déchets traités du marché noir (D670) : le contrôleur de la Capitale les accepte comme une
+# facture du Centre de recyclage (100, 500 ou 1000 kg). Des papiers, sans poids.
+[[objet]]
+id = "recu_dechets_100"
+categorie = "document"
+vrac = false
+poids_kg = 0.0
+
+[[objet]]
+id = "recu_dechets_500"
+categorie = "document"
+vrac = false
+poids_kg = 0.0
+
+[[objet]]
+id = "recu_dechets_1000"
+categorie = "document"
+vrac = false
+poids_kg = 0.0

@@ -134,6 +134,8 @@
     butin?: Butin;
     /** Un camp de marché noir que tu as découvert (D638). */
     camp?: CampNoir;
+    /** Une illustration au lieu d'un pictogramme (le camp, D656). */
+    photo?: string;
   };
   type TexteDanger = { nom: string; famille: string; effet: string };
   const textesDangers: Record<string, TexteDanger> = t.dangers;
@@ -287,6 +289,7 @@
         point: c.point,
         texte: t.camp_texte,
         camp: c,
+        photo: IMAGES.campNoir,
       })),
       // Sur la carte, ta base s'appelle simplement « Base » (Jonathan, D618).
       { id: 'base', couche: 'base', nom: t.base_nom, point: vue.base, texte: details.base },
@@ -1047,7 +1050,7 @@
       title={l.nom}
       onclick={() => choisir(l)}
     >
-      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} acquis={l.acquis} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} picto={pictoDe(l)} roche={rocheDe(l)} />
+      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} acquis={l.acquis} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} />
       {#if l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)}<span class="nom" class:contour={l.couche === 'base'} style:top={l.couche === 'base' ? `${Math.round(l.taille * (0.5 + STATION[niveau] * 0.43))}px` : null}>{l.nom}</span>{/if}
     </button>
     {/if}
@@ -1341,6 +1344,7 @@
           {/each}
         {/if}
       </dl>
+      {#if fiche.camp}<img class="illustration" src={IMAGES.campNoir} alt="" />{/if}
       {#if !ui.etroit || apercu === null}<p>{fiche.texte}</p>{/if}
       {#if fiche.camp}
         {@const c = fiche.camp}
@@ -2261,5 +2265,13 @@
   }
   .planete.vise canvas {
     cursor: crosshair;
+  }
+  .illustration {
+    display: block;
+    width: 100%;
+    max-height: 160px;
+    margin: 6px 0;
+    object-fit: cover;
+    border: 1px solid rgba(240, 180, 41, 0.45);
   }
 </style>

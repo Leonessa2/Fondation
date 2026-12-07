@@ -4,9 +4,9 @@
   // l'Entrepôt : l'objet le quitte aussitôt, le premier qui paie l'emporte.
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
-  import { demander, fiche, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
+  import { demander, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
-  import { photoObjet } from '../../lib/images';
+  import ImageObjet from './ImageObjet.svelte';
   import { trajet } from '../../lib/villes';
   import { fraisPort } from '../../lib/ventes.svelte';
   import textes from '../../textes/fr.json';
@@ -97,9 +97,7 @@
     <ul class="annonces">
       {#each annonces as a (a.id)}
         <li class:a-moi={a.a_moi}>
-          <span class="photo">
-            {#if photoObjet(a.objet)}<img src={photoObjet(a.objet)} alt="" />{/if}
-          </span>
+          <ImageObjet objet={a.objet} />
           <div class="quoi">
             <h3>{libelleQuantite(a.objet, a.quantite)}</h3>
             <p>{a.a_moi ? t.a_moi : remplir(t.par, { colon: a.vendeur })}</p>
@@ -121,13 +119,23 @@
   {#if enStock.length === 0}
     <p class="vide">{t.entrepot_vide}</p>
   {:else}
+    <!-- L'objet à vendre se choisit en cartes illustrées, comme à l'Entrepôt (07/12 : « toujours très visuel »). -->
+    <ul class="choix" aria-label={t.objet}>
+      {#each enStock as o (o)}
+        <li>
+          <button class="carte" aria-pressed={o === choisi} onclick={() => (objet = o)}>
+            <ImageObjet objet={o} taille={64} />
+            <span class="nom">{nomObjet(o)}</span>
+            <span class="combien">{quantiteCourte(o, (vue.etat.entrepot as Record<string, number>)[o] ?? 0)}</span>
+          </button>
+        </li>
+      {/each}
+    </ul>
     <div class="vente">
-      <label>
-        <span>{t.objet}</span>
-        <select value={choisi} onchange={(e) => (objet = e.currentTarget.value)}>
-          {#each enStock as o (o)}<option value={o}>{nomObjet(o)}</option>{/each}
-        </select>
-      </label>
+      <div class="retenu">
+        <ImageObjet objet={choisi} taille={40} />
+        <span>{nomObjet(choisi)}</span>
+      </div>
       <label>
         <span>{t.quantite}</span>
         <input type="number" min="1" max={max} step={vrac ? 'any' : 1} bind:value={quantite} />
@@ -186,17 +194,46 @@
   .annonces li.a-moi {
     border-top-color: #f0b429;
   }
-  .photo {
+  .choix {
     display: grid;
-    place-items: center;
-    width: 56px;
-    height: 56px;
-    background: rgba(4, 10, 22, 0.8);
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  .photo img {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
+  .carte {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 10px 6px 8px;
+    background: rgba(6, 13, 26, 0.7);
+    border: 1px solid rgba(120, 190, 255, 0.2);
+    color: #e8f3ff;
+    cursor: pointer;
+  }
+  .carte:hover {
+    border-color: rgba(120, 190, 255, 0.55);
+  }
+  .carte[aria-pressed='true'] {
+    border-color: var(--vif);
+    box-shadow: inset 0 0 0 1px var(--vif);
+  }
+  .carte .nom {
+    font: 700 14px/1.15 Rajdhani, sans-serif;
+    text-align: center;
+  }
+  .carte .combien {
+    color: #8fb0d3;
+    font: 12px/1 var(--mono);
+  }
+  .retenu {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #e8f3ff;
+    font: 700 16px/1.2 Rajdhani, sans-serif;
   }
   h3 {
     margin: 0;
@@ -220,7 +257,6 @@
     color: #8fb0d3;
     font-size: 13px;
   }
-  select,
   input {
     min-width: 140px;
     padding: 6px 8px;

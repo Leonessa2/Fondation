@@ -3,7 +3,15 @@
 /**
  * Une sorte d'événement et son butin.
  */
-export type SorteEvenement = { id: string, chance_pct: number, 
+export type SorteEvenement = { id: string, 
+/**
+ * Son poids dans le tirage parmi les sortes de sa famille.
+ */
+poids: number, 
+/**
+ * Un événement planétaire (D653) : un par jour pour toute la planète ; sinon, à ramasser.
+ */
+planetaire: boolean, 
 /**
  * Combien de temps le butin reste là.
  */

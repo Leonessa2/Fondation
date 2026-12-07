@@ -20,6 +20,8 @@ pub struct FichierRecyclage {
     pub rachat_pct: u32,
     pub revente_pct: u32,
     pub categories: Vec<String>,
+    /// L'enlèvement légal des déchets (D664) : ce prix par kg, plus la course pour ceux de l'Entrepôt.
+    pub enlevement_kg_tx: f64,
 }
 
 /// Le prix neuf d'un objet : le plus haut des enseignes qui le vendent.

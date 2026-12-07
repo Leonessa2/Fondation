@@ -217,6 +217,16 @@ pub enum Action {
     DenoncerCamp {
         camp: String,
     },
+    /// Faire enlever ses déchets par le Centre de recyclage, facture à l'appui (D664) : ceux de
+    /// l'Entrepôt (`None`, course payée) ou ceux d'une flotte arrêtée dans une Métropole.
+    EnleverDechets {
+        flotte: Option<usize>,
+    },
+    /// Effacer son casier au camp de marché noir où la flotte est arrêtée (D656).
+    EffacerCasier {
+        flotte: usize,
+        camp: String,
+    },
     /// En escale, rentrer à la base par un nouveau saut (D598).
     RentrerSaut {
         flotte: usize,
@@ -525,6 +535,10 @@ pub enum Refus {
     CadeauTropTot,
     /// D664 : le Comptoir est surveillé : ni humains ni contrebande.
     InterditAuComptoir,
+    /// D664 : aucun déchet à faire enlever.
+    RienAEnlever,
+    /// D656 : le casier est déjà vierge.
+    CasierVierge,
 }
 
 impl Refus {
@@ -1867,6 +1881,12 @@ fn appliquer(
             quantite,
         } => crate::marche_noir::acheter(d, etat, *flotte, camp, objet, *quantite, maintenant),
         Action::DenoncerCamp { camp } => crate::marche_noir::denoncer(d, etat, camp, maintenant),
+        Action::EnleverDechets { flotte } => {
+            crate::capitale::enlever(d, etat, *flotte, maintenant).map(|_| ())
+        }
+        Action::EffacerCasier { flotte, camp } => {
+            crate::marche_noir::effacer_casier(d, etat, *flotte, camp, maintenant).map(|_| ())
+        }
         Action::Jeter { flotte } => crate::capitale::jeter(d, etat, *flotte, maintenant),
         Action::DeposerSurvivants { flotte } => {
             let choisie = flotte_arretee(etat, *flotte)?;
@@ -1917,9 +1937,14 @@ fn appliquer(
                 }
                 let soute = &mut etat.flottes[*flotte].soute;
                 let mut valeur = 0.0;
+                let mut dechets = 0.0;
                 for (objet, prix) in &prix_du_jour {
-                    valeur += soute.remove(objet).unwrap_or(0.0) * prix;
+                    let q = soute.remove(objet).unwrap_or(0.0);
+                    valeur += q * prix;
+                    dechets += crate::capitale::dechets_attendus(d, objet, q);
                 }
+                // D658 : ces ventes à Teide laissent supposer des déchets.
+                etat.dechets_attendus_kg += dechets;
                 let brut_tx = (valeur + 1e-9).floor() as i64;
                 etat.tx += brut_tx - brut_tx * d.metropole.regles.taxe_pct / 100;
                 return Ok(());
@@ -2788,6 +2813,13 @@ fn vendre(
     }
     if let Some(p) = &planete_ville {
         crate::parlement::verser(etat, p, (taxe_parlement + 1e-9).floor() as i64);
+    }
+    // D658 : vendre du minerai à un acheteur de sa planète laisse supposer des déchets.
+    let chez_soi = d.planete_de_ville(&etat.metropole).map(|p| p.id.clone());
+    if planete_ville.is_some() && planete_ville == chez_soi {
+        for a in articles {
+            etat.dechets_attendus_kg += crate::capitale::dechets_attendus(d, &a.objet, a.quantite);
+        }
     }
     let regles = &d.metropole.regles;
     // Un seul arrondi pour tout le lot, au TX du dessous.

@@ -6,7 +6,7 @@ import type { Commande } from '../types/Commande';
 import type { Message } from '../types/Message';
 import type { VueBase } from '../types/VueBase';
 import { contenuCargo, nomObjet, quantiteCourte } from './base.svelte';
-import { cheminBatiment, cheminFlotte, cheminRapport, cheminVue } from './ecrans';
+import { CHEMIN_DOSSIER, cheminBatiment, cheminFlotte, cheminRapport, cheminVue } from './ecrans';
 import { coordonnees } from './carte';
 import { nomFlotte } from './flottes';
 import { duree, nombre, remplir } from './format';
@@ -181,6 +181,45 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'mobilisation':
       // Un raid de la Capitale, dit à demi-mot à tous (D656).
       return ligne(tj.saison, 'info', textes.jeu.planete.radio_mobilisation);
+    case 'inspection_base': {
+      // L'inspection de la base (D657, D658) : contrebande saisie, déchets qui manquent.
+      const saisi = Object.entries(q.saisi)
+        .map(([o, n]) => `${nomObjet(o)} ${quantiteCourte(o, n ?? 0)}`)
+        .join(', ');
+      const t = textes.jeu.planete;
+      if (!saisi && q.manque_kg <= 0) return ligne(tj.saison, 'info', t.radio_inspection_base_ok);
+      const morceaux = [
+        saisi ? remplir(t.radio_inspection_base_saisi, { saisi }) : '',
+        q.manque_kg > 0 ? remplir(t.radio_inspection_base_dechets, { kg: Math.round(q.manque_kg) }) : '',
+      ].filter(Boolean);
+      return ligne(tj.saison, 'alerte', remplir(t.radio_inspection_base, { quoi: morceaux.join(' ; '), amende: q.amende_tx }), {
+        chemin: CHEMIN_DOSSIER,
+        libelle: t.voir_casier,
+      });
+    }
+    case 'police_en_chasse':
+      // La police de Teide prend une flotte en chasse (D672).
+      return ligne(tj.saison, 'alerte', remplir(textes.jeu.planete.radio_police, { n: q.flotte + 1 }));
+    case 'poursuite': {
+      if (q.semee) return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_police_semee, { n: q.flotte + 1 }));
+      const saisi = Object.entries(q.saisi)
+        .map(([o, n]) => `${nomObjet(o)} ${quantiteCourte(o, n ?? 0)}`)
+        .join(', ');
+      return ligne(
+        tj.saison,
+        'alerte',
+        remplir(saisi ? textes.jeu.planete.radio_police_prise : textes.jeu.planete.radio_police_prise_vide, {
+          n: q.flotte + 1,
+          saisi,
+          amende: q.amende_tx,
+        }),
+      );
+    }
+    case 'dechets_enleves':
+      // Le Centre de recyclage a enlevé des déchets (D664) : la facture compte pour le contrôleur.
+      return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_dechets_enleves, { kg: Math.round(q.kg), tx: q.tx }));
+    case 'casier_efface':
+      return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_casier_efface, { tx: q.tx }));
     case 'survivants':
       // Des survivants ramenés dans une Métropole (D636).
       return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_survivants, { n: q.nombre, prime: q.prime_tx }));

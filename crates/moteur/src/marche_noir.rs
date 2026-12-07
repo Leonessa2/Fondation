@@ -50,6 +50,9 @@ pub struct ReglesMarcheNoir {
     pub loin_villes_u: f64,
     /// Si possible pas plus près d'un Superviseur (D656).
     pub loin_superviseurs_u: f64,
+    /// Ce que coûte l'effacement du casier (D656).
+    #[ts(type = "number")]
+    pub effacer_casier_tx: i64,
 }
 
 /// Ce que vend le camp, sans taxe : `prohibe` = interdit par le régime.
@@ -336,9 +339,37 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, raid: &Raid) -> bool {
             flottes: prises as u32,
         };
         crate::journal::noter(etat, raid.arrivee, note);
+        crate::capitale::inscrire(etat, "camp", amende_tx, raid.arrivee);
         crate::capitale::accorder(d, etat, "main_dans_le_sac", raid.arrivee);
     }
     true
+}
+
+/// Effacer son casier (D656) : un service du marché noir, très cher, pour une flotte arrêtée au camp.
+pub fn effacer_casier(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    flotte: usize,
+    camp: &str,
+    maintenant: i64,
+) -> Result<i64, Refus> {
+    let c = self::camp(d, camp, maintenant).ok_or(Refus::InteretPerdu)?;
+    if !etat.camps_connus.iter().any(|id| id == camp) {
+        return Err(Refus::InteretPerdu);
+    }
+    if etat.casier.is_empty() {
+        return Err(Refus::CasierVierge);
+    }
+    let prix = d.marche_noir.regles.effacer_casier_tx;
+    if etat.tx < prix {
+        return Err(Refus::TxInsuffisants);
+    }
+    crate::actions::flotte_sur_place(d, etat, flotte, c.point)?;
+    etat.tx -= prix;
+    etat.casier.clear();
+    let note = crate::journal::Evenement::CasierEfface { tx: prix };
+    crate::journal::noter(etat, maintenant, note);
+    Ok(prix)
 }
 
 #[cfg(test)]

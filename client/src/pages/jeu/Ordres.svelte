@@ -122,6 +122,28 @@
           etape: TUTO.LIBRE,
         });
       }
+      // Effacer son casier (D656) : un service du camp, très cher.
+      if (vue.etat.casier.length > 0) {
+        const prix = jeu.catalogue!.marche_noir.regles.effacer_casier_tx;
+        liste.push({
+          action: { type: 'effacer_casier', flotte: numero, camp: c.id },
+          libelle: remplir(t.effacer_casier, { prix }),
+          succes: t.casier_efface,
+          etape: TUTO.LIBRE,
+        });
+      }
+    }
+    // Dans une Métropole, le Centre de recyclage enlève les déchets de la soute, sans course (D664).
+    const villeIci = Object.values(carte.villes).some((p) => p && estA(flotte, p));
+    const kgDechets = dechets.reduce((s, o) => s + (flotte.soute[o] ?? 0), 0);
+    if (villeIci && kgDechets > 0) {
+      const prix = Math.ceil(kgDechets * jeu.catalogue!.recyclage.enlevement_kg_tx);
+      liste.push({
+        action: { type: 'enlever_dechets', flotte: numero },
+        libelle: remplir(t.enlever_dechets, { kg: Math.round(kgDechets), prix }),
+        succes: t.dechets_enleves,
+        etape: TUTO.LIBRE,
+      });
     }
     // Pendant la prise en main, un ordre n'est proposé qu'au moment où l'IA le demande.
     return etape >= TUTO.LIBRE ? liste : liste.filter((o) => o.etape === etape);

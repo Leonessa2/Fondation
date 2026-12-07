@@ -155,6 +155,67 @@ async fn raids<'e, E: sqlx::PgExecutor<'e>>(
         .collect())
 }
 
+/// Les événements à ramasser des périodes récentes de la planète (D652). Le nombre de la période en
+/// cours est fixé à la première lecture : selon les colons actifs dans la dernière heure, moins les
+/// événements qui attendent encore d'être ramassés.
+async fn activite(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    instant: i64,
+) -> Resultat<moteur::evenements::Activite> {
+    let d = moteur::donnees::donnees();
+    let periode = moteur::evenements::periode(d, instant);
+    let mut lignes = sqlx::query_as::<_, (i64, i32)>(
+        "select periode, nombre from activite_evenements where planete = $1 and periode > $2",
+    )
+    .bind(planete)
+    .bind(periode - 12)
+    .fetch_all(&mut *connexion)
+    .await?;
+    if !lignes.iter().any(|(p, _)| *p == periode) {
+        let avant: moteur::evenements::Activite = lignes
+            .iter()
+            .map(|&(p, n)| (p, u32::try_from(n).unwrap_or(0)))
+            .collect();
+        let pris: Vec<String> = sqlx::query_scalar(
+            "select id from butins_pris where planete = $1 and pris_le > now() - interval '1 day'",
+        )
+        .bind(planete)
+        .fetch_all(&mut *connexion)
+        .await?;
+        let en_cours = moteur::evenements::actifs(d, &avant, instant)
+            .into_iter()
+            .filter(|b| b.id.ends_with("-0") && b.id.contains('.') && !pris.contains(&b.id))
+            .count();
+        let colons: i64 = sqlx::query_scalar(
+            "select count(*) from bases where planete = $1 and modifie_le > now() - interval '1 hour'",
+        )
+        .bind(planete)
+        .fetch_one(&mut *connexion)
+        .await?;
+        let nombre = moteur::evenements::nombre(d, u32::try_from(colons).unwrap_or(0), en_cours);
+        sqlx::query(
+            "insert into activite_evenements (planete, periode, nombre) values ($1, $2, $3)              on conflict do nothing",
+        )
+        .bind(planete)
+        .bind(periode)
+        .bind(i32::try_from(nombre).unwrap_or(0))
+        .execute(&mut *connexion)
+        .await?;
+        lignes = sqlx::query_as::<_, (i64, i32)>(
+            "select periode, nombre from activite_evenements where planete = $1 and periode > $2",
+        )
+        .bind(planete)
+        .bind(periode - 12)
+        .fetch_all(&mut *connexion)
+        .await?;
+    }
+    Ok(lignes
+        .into_iter()
+        .map(|(p, n)| (p, u32::try_from(n).unwrap_or(0)))
+        .collect())
+}
+
 /// Vrai si l'action dénonce un camp, seule ou dans un lot.
 fn denonce(action: &Action) -> Option<&str> {
     match action {
@@ -289,11 +350,16 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
         vitesse,
         vitesse_depuis,
     };
+    let maintenant = horloge.heure(reel_ms);
+    let mut base = lire_etat(&texte)?;
+    // Les événements à ramasser de la planète (D652), pour que l'interface les montre.
+    let mut connexion = etat.base.acquire().await?;
+    base.activite = activite(&mut connexion, &planete, maintenant).await?;
     Ok(Json(ReponseBase {
         nom,
         planete,
-        etat: lire_etat(&texte)?,
-        maintenant: horloge.heure(reel_ms),
+        etat: base,
+        maintenant,
         vitesse: horloge.vitesse(),
         temps_reglable: temps_reglable(&etat, &connecte),
     }))
@@ -327,6 +393,7 @@ pub async fn agir(
     };
     let instant = horloge.heure(maintenant_ms());
     let mut base = lire_etat(&texte)?;
+    base.activite = activite(&mut transaction, &planete, instant).await?;
 
     // Les forces de l'ordre arrivées à un camp dénoncé (D638) : l'amende, pour qui y est resté ;
     // le camp est fermé, et on ne dénonce pas deux fois.
@@ -874,11 +941,12 @@ pub async fn recuperer_butin(
     };
     let instant = horloge.heure(maintenant_ms());
     let perdu = || ErreurApi::Regle(actions::Refus::InteretPerdu.code());
-    let butin = moteur::evenements::actifs(d, instant)
+    let mut base = lire_etat(&texte)?;
+    base.activite = activite(&mut transaction, &planete, instant).await?;
+    let butin = moteur::evenements::actifs(d, &base.activite, instant)
         .into_iter()
         .find(|b| b.id == demande.id)
         .ok_or_else(perdu)?;
-    let mut base = lire_etat(&texte)?;
     moteur::temps::avancer_avec(d, &mut base, instant);
     if base.tutoriel < moteur::etat::TUTO_LIBRE {
         return Err(ErreurApi::Regle(actions::Refus::DemandeInvalide.code()));
@@ -1096,6 +1164,7 @@ async fn ma_base(connexion: &mut sqlx::PgConnection, compte_id: Uuid) -> Resulta
     };
     let instant = horloge.heure(maintenant_ms());
     let mut etat = lire_etat(&texte)?;
+    etat.activite = activite(&mut *connexion, &planete, instant).await?;
     moteur::temps::avancer_avec(moteur::donnees::donnees(), &mut etat, instant);
     Ok(MaBase {
         id,
