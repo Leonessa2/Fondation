@@ -38,8 +38,10 @@
   /** Les avantages déjà appliqués par le moteur : leur ligne est « active ». */
   function actif(ligue: Ligue, rang: number): boolean {
     const f = regles.ligue.find((l) => l.id === ligue);
-    if (f === undefined || rang !== 0) return false;
-    return f.frais_port_pct > 0 || f.debit_pct > 0;
+    if (f === undefined) return false;
+    // Les avantages appliqués sont en tête de liste : frais de port, débit, butin ; puis le délai du Raider (D690).
+    if (rang === 0) return f.frais_port_pct > 0 || f.debit_pct > 0 || f.butin_pct > 0;
+    return rang === 1 && f.delai_raid_pct > 0;
   }
   const recus = $derived(vue.etat.cadeaux_ligue ?? []);
   const attente = $derived(

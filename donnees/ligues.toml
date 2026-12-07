@@ -10,9 +10,14 @@ changement_jours = 7
 niveau_commandement = 25
 
 # L'attaquant : un Chasseur offert (BIBLE §10 : « un pilote + un chasseur »). PROVISOIRE (D593) : le pilote
-# n'existe pas encore ; les avantages de raid viendront avec les raids.
+# n'existe pas encore. Avec les raids (D685), ses deux premiers avantages comptent (D690, maquette « Ligues ») ;
+# la prime de meute attend les drapeaux, les défenses de base le catalogue Defense Steel.
 [[ligue]]
 id = "raider"
+# Butin emporté par raid : en plus, en %.
+butin_pct = 15.0
+# Délai entre deux raids sur la même colonie (D35) : en moins, en %.
+delai_raid_pct = 20.0
 cadeaux = [{ objet = "chasseur", quantite = 1.0 }]
 
 # Le transporteur : moins de frais de port, un Cargo offert.

@@ -277,7 +277,14 @@ pub async fn raider(
     .bind(r.fenetre_s)
     .fetch_one(&mut *transaction)
     .await?;
-    if dernier.is_some_and(|t| instant - t < r.delai_s) && !train_ouvert {
+    // Le Raider repart plus vite (D690).
+    let delai = r.delai_s as f64
+        * (1.0
+            - base
+                .fiche_ligue(base.donnees())
+                .map_or(0.0, |l| l.delai_raid_pct)
+                / 100.0);
+    if dernier.is_some_and(|t| ((instant - t) as f64) < delai) && !train_ouvert {
         return Err(ErreurApi::Regle("raid_trop_tot".into()));
     }
     let ici = donnees_de(&cible.3);
@@ -770,6 +777,9 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
         plafond - deja,
         arrivee,
         &avec,
+        base_a
+            .fiche_ligue(base_a.donnees())
+            .map_or(0.0, |l| l.butin_pct),
     );
     let Some(issue) = combat.raid.as_mut() else {
         return Ok(());

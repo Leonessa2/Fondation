@@ -1235,6 +1235,12 @@ pub struct FicheLigue {
     /// Débit des machines de fabrication en plus, en %.
     #[serde(default)]
     pub debit_pct: f64,
+    /// Butin emporté par raid en plus, en % (Raider, D690).
+    #[serde(default)]
+    pub butin_pct: f64,
+    /// Délai entre deux raids sur la même colonie en moins, en % (Raider, D690).
+    #[serde(default)]
+    pub delai_raid_pct: f64,
     /// Offert à l'adhésion, une fois par compte.
     #[serde(default)]
     pub cadeaux: Vec<Cadeau>,

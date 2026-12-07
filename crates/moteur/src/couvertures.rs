@@ -221,7 +221,16 @@ mod tests {
         let mut cible = EtatBase::neuve_avec(d, 0);
         cible.tutoriel = TUTO_FINI;
         cible.flottes.clear();
-        let seul = crate::raids::jouer(d, &pillard.flottes[0], 0, &cible, 1e9, arrivee + 2, &[]);
+        let seul = crate::raids::jouer(
+            d,
+            &pillard.flottes[0],
+            0,
+            &cible,
+            1e9,
+            arrivee + 2,
+            &[],
+            0.0,
+        );
         let renforts = [("Avant-poste d'Ilsa".to_string(), 0, &couvreur.flottes[0])];
         let aide = crate::raids::jouer(
             d,
@@ -231,6 +240,7 @@ mod tests {
             1e9,
             arrivee + 2,
             &renforts,
+            0.0,
         );
         let issue = aide.raid.as_ref().unwrap();
         assert_eq!(issue.renforts.len(), 1);

@@ -15,6 +15,14 @@ frais_port_pct: number,
  */
 debit_pct: number, 
 /**
+ * Butin emporté par raid en plus, en % (Raider, D690).
+ */
+butin_pct: number, 
+/**
+ * Délai entre deux raids sur la même colonie en moins, en % (Raider, D690).
+ */
+delai_raid_pct: number, 
+/**
  * Offert à l'adhésion, une fois par compte.
  */
 cadeaux: Array<Cadeau>, };
