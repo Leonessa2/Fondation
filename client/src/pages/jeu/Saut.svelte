@@ -2,7 +2,8 @@
   // Le saut vers une autre planète (BIBLE §3.3, D598), sur la page d'une flotte. Au repos sur Teide :
   // les Métropoles d'Aliare et de Celean, la durée du saut (elle suit les orbites) et le carburant.
   // En vol : l'arrivée. En escale : vendre la soute au Sellr de la ville, puis rentrer. Avec de
-  // l'exotique d'ailleurs, le risque d'interception par les bots à l'approche (D599).
+  // l'exotique d'ailleurs, le risque d'interception par les bots à l'approche (D599). Depuis l'escale, la
+  // flotte peut raider une colonie de la planète (D685) : on la choisit sur la carte de surface.
   import { agir, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
   import {
     carburantAllerRetour,
@@ -10,15 +11,18 @@
     donneLAlerte,
     dureeSaut,
     escale,
+    raidDe,
     exotiqueEtrangerKg,
     risqueInterception,
     soute,
     souteMax,
     vole,
   } from '../../lib/flottes';
-  import { duree, nombre, poids, rebours, remplir, tauxFixe } from '../../lib/format';
+  import { de, duree, nombre, poids, rebours, remplir, tauxFixe } from '../../lib/format';
   import { coutAchat } from '../../lib/ventes.svelte';
   import { nomVille } from '../../lib/villes';
+  import { cheminSurface } from '../../lib/ecrans';
+  import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -31,6 +35,7 @@
   const flotte = $derived(vue.etat.flottes[numero]);
   const maintenant = $derived(vue.maintenant);
   const ici = $derived(flotte ? escale(flotte, maintenant) : null);
+  const raid = $derived(flotte ? raidDe(flotte) : null);
   const planeteDe = (ville: string) => marche.planete.find((p) => p.villes.includes(ville));
   /** La planète du joueur : Teide pour l'instant. */
   const chezSoi = $derived(marche.planete.find((p) => p.villes.includes(vue.etat.metropole)) ?? marche.planete[0]);
@@ -108,14 +113,22 @@
   <section class="saut">
     <header>
       <h3>{t.titre}</h3>
-      {#if flotte.saut && !ici}<span class="badge">{t.en_vol}</span>{/if}
+      {#if raid}<span class="badge rouge">{t.en_raid}</span>
+      {:else if flotte.saut && !ici}<span class="badge">{t.en_vol}</span>{/if}
       {#if ici}<span class="badge vert">{t.en_escale}</span>{/if}
     </header>
 
     {#if interception}<p class="alerte rouge">{interception}</p>{/if}
     {#if avis}<p class="alerte rouge">{avis}</p>{/if}
 
-    {#if flotte.saut && !ici}
+    {#if raid}
+      <!-- Le raid (D685) : il se joue à l'arrivée ; la flotte revient ensuite à son escale. -->
+      <p>
+        {raid.arrivee > maintenant
+          ? remplir(t.raid_vers, { nom: raid.nom, temps: rebours(raid.arrivee - maintenant) })
+          : remplir(t.raid_combat, { nom: raid.nom })}
+      </p>
+    {:else if flotte.saut && !ici}
       {@const s = flotte.saut}
       {@const reste = rebours(Math.max(0, s.arrivee - maintenant))}
       <p>
@@ -182,6 +195,11 @@
           >
             {remplir(t.acheter_exotique, { kg: nombre(charge), nom: nomObjet(e.objet).toLowerCase(), tx: nombre(e.tx) })}
           </button>
+        {/if}
+        {#if planeteDe(ici) && planeteDe(ici)?.id !== chezSoi.id}
+          <Lien vers={cheminSurface(planeteDe(ici)!.id)} classe="btn ghost rouge">
+            {remplir(t.raider_ici, { de_planete: de(planetes[planeteDe(ici)!.id] ?? '') })}
+          </Lien>
         {/if}
         {#if retour}
           <button
@@ -264,6 +282,15 @@
   .badge.vert {
     border-color: rgba(95, 224, 160, 0.6);
     color: #5fe0a0;
+  }
+  /* Le raid (D685), du rouge de « Attaquer la ruche ». */
+  .badge.rouge {
+    border-color: rgba(255, 82, 99, 0.7);
+    color: #ff8a96;
+  }
+  .boutons :global(.rouge) {
+    border-color: #ff5263;
+    color: #ffb3bb;
   }
   p {
     font-size: 14px;

@@ -30,6 +30,9 @@ import type { Parlement } from '../types/Parlement';
 import type { Chantiers } from '../types/Chantiers';
 import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
+import type { Colonies } from '../types/Colonies';
+import type { DemandeRaid } from '../types/DemandeRaid';
+import type { Pillards } from '../types/Pillards';
 
 export class ErreurApi extends Error {
   constructor(
@@ -115,4 +118,10 @@ export const api = {
   reglerAide: (demande: DemandeAide) => appel<Parlement>('POST', '/parlement/aide', demande),
   cederRecyclage: (demande: DemandeRecyclage) => appel<ReponseBase>('POST', '/recyclage/ceder', demande),
   acheterRecyclage: (demande: DemandeRecyclage) => appel<ReponseBase>('POST', '/recyclage/acheter', demande),
+  /** Les colonies d'une autre planète, à raider (D685). */
+  colonies: (planete: string) => appel<Colonies>('GET', `/colonies/${encodeURIComponent(planete)}`),
+  /** Les pillards recherchés par la planète du joueur (D673, D685). */
+  pillards: () => appel<Pillards>('GET', '/pillards'),
+  /** Envoyer une flotte en escale raider une colonie de cette planète (D685). */
+  raid: (demande: DemandeRaid) => appel<ReponseBase>('POST', '/raid', demande),
 };

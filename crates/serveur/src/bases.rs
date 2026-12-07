@@ -51,28 +51,28 @@ pub const VITESSES: [u8; 3] = [1, 5, 10];
 
 /// L'horloge d'une base (D556), telle qu'elle est enregistrée.
 #[derive(Clone, Copy)]
-struct Horloge {
-    decalage_s: i64,
-    vitesse: i16,
-    vitesse_depuis: i64,
+pub(crate) struct Horloge {
+    pub(crate) decalage_s: i64,
+    pub(crate) vitesse: i16,
+    pub(crate) vitesse_depuis: i64,
 }
 
 impl Horloge {
     /// L'heure du jeu (secondes) quand l'heure réelle vaut `reel_ms` (millisecondes) : compter en
     /// millisecondes évite qu'un arrondi d'une seconde devienne dix secondes de jeu à la vitesse 10.
-    fn heure(self, reel_ms: i64) -> i64 {
+    pub(crate) fn heure(self, reel_ms: i64) -> i64 {
         let ecoule_ms = (reel_ms - self.vitesse_depuis * 1000).max(0);
         let avance_ms = self.decalage_s * 1000 + (i64::from(self.vitesse) - 1) * ecoule_ms;
         (reel_ms + avance_ms).div_euclid(1000)
     }
 
-    fn vitesse(self) -> u8 {
+    pub(crate) fn vitesse(self) -> u8 {
         u8::try_from(self.vitesse).unwrap_or(1)
     }
 }
 
 /// Vrai si ce joueur peut régler la vitesse du temps de sa base : jamais en prod (D556).
-fn temps_reglable(etat: &Etat, connecte: &Connecte) -> bool {
+pub(crate) fn temps_reglable(etat: &Etat, connecte: &Connecte) -> bool {
     etat.config.environnement != Environnement::Prod
         && etat
             .config
@@ -257,21 +257,21 @@ fn maintenant() -> i64 {
     maintenant_ms().div_euclid(1000)
 }
 
-fn maintenant_ms() -> i64 {
+pub(crate) fn maintenant_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0)
 }
 
-fn lire_etat(texte: &str) -> Resultat<EtatBase> {
+pub(crate) fn lire_etat(texte: &str) -> Resultat<EtatBase> {
     serde_json::from_str(texte).map_err(|erreur| {
         tracing::error!("état de base illisible : {erreur}");
         ErreurApi::Interne
     })
 }
 
-fn ecrire_etat(etat: &EtatBase) -> Resultat<String> {
+pub(crate) fn ecrire_etat(etat: &EtatBase) -> Resultat<String> {
     serde_json::to_string(etat).map_err(|erreur| {
         tracing::error!("état de base non enregistrable : {erreur}");
         ErreurApi::Interne
@@ -506,6 +506,8 @@ async fn creer_si_absente(etat: &Etat, connecte: &Connecte, instant: i64) -> Res
 
 /// `GET /api/base` — la base du joueur connecté (créée à la première visite).
 pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<ReponseBase>> {
+    // Les raids arrivés, contre ce colon ou de sa part (D685).
+    crate::raids::resoudre(&etat, connecte.compte_id).await;
     let reel_ms = maintenant_ms();
     let requete = "select nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
                    from bases where compte_id = $1";
@@ -561,6 +563,7 @@ pub async fn agir(
     if !etat.limites.autoriser(&cle, 240, Duration::from_secs(60)) {
         return Err(ErreurApi::TropDeDemandes);
     }
+    crate::raids::resoudre(&etat, connecte.compte_id).await;
     let mut transaction = etat.base.begin().await?;
     let ligne: Option<(Uuid, String, String, String, i64, i16, i64)> = sqlx::query_as(
         "select id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
@@ -906,7 +909,13 @@ pub async fn voisins(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
     .bind(connecte.compte_id)
     .fetch_all(&etat.base)
     .await?;
-    let d = moteur::donnees::donnees();
+    let planete: Option<String> =
+        sqlx::query_scalar("select planete from bases where compte_id = $1")
+            .bind(connecte.compte_id)
+            .fetch_optional(&etat.base)
+            .await?;
+    // Les emplacements de la planète du joueur (D684).
+    let d = moteur::donnees::donnees_de(planete.as_deref().unwrap_or("teide"));
     let reel = maintenant_ms();
     let mut voisins = Vec::new();
     let mut interets = Vec::new();
@@ -949,11 +958,6 @@ pub async fn voisins(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
     .bind(connecte.compte_id)
     .fetch_all(&etat.base)
     .await?;
-    let planete: Option<String> =
-        sqlx::query_scalar("select planete from bases where compte_id = $1")
-            .bind(connecte.compte_id)
-            .fetch_optional(&etat.base)
-            .await?;
     let raids = raids(&etat.base, planete.as_deref().unwrap_or("teide")).await?;
     Ok(Json(Voisins {
         voisins,
@@ -1001,7 +1005,7 @@ pub async fn offrir_cadeau(
         .iter()
         .find(|l| l.2 == demande.base && l.1 != connecte.compte_id && l.3 == moi.3)
         .ok_or(ErreurApi::Invalide("base"))?;
-    let d = moteur::donnees::donnees();
+    let d = moteur::donnees::donnees_de(&moi.3);
     let reel = maintenant_ms();
     let horloge = |l: &Ligne| Horloge {
         decalage_s: l.5,
@@ -1386,7 +1390,7 @@ async fn ma_base(connexion: &mut sqlx::PgConnection, compte_id: Uuid) -> Resulta
     })
 }
 
-async fn enregistrer(
+pub(crate) async fn enregistrer(
     connexion: &mut sqlx::PgConnection,
     id: Uuid,
     base: &EtatBase,
@@ -1409,7 +1413,7 @@ fn limite_comptoir(etat: &Etat, connecte: &Connecte) -> Resultat<()> {
     }
 }
 
-fn regle(refus: actions::Refus) -> ErreurApi {
+pub(crate) fn regle(refus: actions::Refus) -> ErreurApi {
     ErreurApi::Regle(refus.code())
 }
 
@@ -1457,7 +1461,7 @@ pub async fn vendre_comptoir(
     if deja >= moteur::comptoir::ANNONCES_MAX as i64 {
         return Err(regle(actions::Refus::TropDAnnonces));
     }
-    let d = moteur::donnees::donnees();
+    let d = moi.etat.donnees();
     moteur::comptoir::mettre_en_vente(
         d,
         &mut moi.etat,
@@ -1546,7 +1550,7 @@ pub async fn acheter_comptoir(
     .fetch_optional(&mut *transaction)
     .await?;
     let (objet, quantite, prix_tx) = prise.ok_or_else(|| regle(actions::Refus::AnnoncePartie))?;
-    let d = moteur::donnees::donnees();
+    let d = moteur::donnees::donnees_de(&moi.3);
     let reel = maintenant_ms();
     let horloge = |l: &Ligne| Horloge {
         decalage_s: l.5,
@@ -1630,7 +1634,7 @@ pub async fn ceder_recyclage(
     limite_comptoir(&etat, &connecte)?;
     let mut transaction = etat.base.begin().await?;
     let mut moi = ma_base(&mut transaction, connecte.compte_id).await?;
-    let d = moteur::donnees::donnees();
+    let d = moi.etat.donnees();
     moteur::recyclage::ceder(d, &mut moi.etat, &demande.objet, demande.quantite).map_err(regle)?;
     sqlx::query(
         "insert into recyclage_stock (planete, objet, quantite) values ($1, $2, $3) \
@@ -1667,7 +1671,7 @@ pub async fn acheter_recyclage(
     if pris.is_none() {
         return Err(regle(actions::Refus::PlusEnStock));
     }
-    let d = moteur::donnees::donnees();
+    let d = moi.etat.donnees();
     moteur::recyclage::acheter(
         d,
         &mut moi.etat,
@@ -1720,7 +1724,7 @@ pub async fn espionner(
         .iter()
         .find(|l| l.2 == demande.base && l.1 != connecte.compte_id && l.3 == moi.3)
         .ok_or(ErreurApi::Invalide("base"))?;
-    let d = moteur::donnees::donnees();
+    let d = moteur::donnees::donnees_de(&moi.3);
     let reel = maintenant_ms();
     let horloge = |l: &Ligne| Horloge {
         decalage_s: l.5,

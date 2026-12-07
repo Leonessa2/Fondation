@@ -1876,6 +1876,7 @@ fn appliquer(
                 alerte,
                 risque_pct,
                 resolu: false,
+                raid: None,
             });
             Ok(())
         }
@@ -2106,6 +2107,7 @@ fn appliquer(
                 alerte: false,
                 risque_pct: 0.0,
                 resolu: true,
+                raid: None,
             });
             Ok(())
         }

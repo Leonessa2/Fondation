@@ -80,3 +80,8 @@ export function tauxFixe(valeur: number): string {
 export function remplir(phrase: string, valeurs: Record<string, string | number>): string {
   return phrase.replace(/\{(\w+)\}/g, (trou, cle: string) => (cle in valeurs ? String(valeurs[cle]) : trou));
 }
+
+/** « de Teide », « d’Aliare » : la préposition devant un nom propre. */
+export function de(nom: string): string {
+  return /^[aeiouyàâéèêëîïôöûü]/i.test(nom) ? `d’${nom}` : `de ${nom}`;
+}

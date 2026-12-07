@@ -1034,6 +1034,7 @@ impl EtatBase {
                 alerte: false,
                 risque_pct: 0.0,
                 resolu: true,
+                raid: None,
             });
         }
         // Le retour d'un saut (D598) : la flotte se pose à la base. Avec de l'exotique d'ailleurs à

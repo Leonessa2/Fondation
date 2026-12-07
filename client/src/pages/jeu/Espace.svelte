@@ -72,7 +72,7 @@
     const planetes = jeu.catalogue!.metropole.planete;
     moteur.routes = flottesFormees(vue).flatMap(({ numero, flotte }) => {
       const s = flotte.saut;
-      if (!s || escale(flotte, vue.maintenant)) return [];
+      if (!s || s.raid || escale(flotte, vue.maintenant)) return [];
       const ailleurs = planetes.find((p) => p.villes.includes(s.ville))?.id;
       if (!ailleurs) return [];
       const label = remplir(s.retour ? t.saut_retour : t.saut_vers, { nom: nomFlotte(vue, numero), ville: nomVille(s.ville) });

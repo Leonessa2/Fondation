@@ -36,6 +36,7 @@ pub mod leplein;
 pub mod marche_noir;
 pub mod marees;
 pub mod parlement;
+pub mod raids;
 pub mod recyclage;
 pub mod saisons;
 pub mod securite;

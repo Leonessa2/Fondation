@@ -2,17 +2,30 @@
   // Le rapport d'un combat (D608), au dessin de la maquette « Rapport de combat »
   // (maquettes/principale/project/Combat.dc.html) : le bandeau de l'issue, le détail salve par salve (on
   // le lit en lecture, pas à pas, ou en cliquant une salve), le bilan par modèle et « Après le combat ».
-  // Pas de butin ni de raid à plusieurs contre l'Essaim : ces parties de la maquette attendent les combats entre joueurs.
+  // Pas de butin ni de raid à plusieurs contre l'Essaim. Un raid entre planètes (D685) se lit du côté de
+  // l'assaillant ou de la base raidée : état de la base, pillage, prime.
   import { onDestroy } from 'svelte';
-  import { jeu } from '../../lib/base.svelte';
+  import { jeu, nomObjet } from '../../lib/base.svelte';
   import { coordonnees } from '../../lib/carte';
   import { niveauCombat, ouvrirReplay } from '../../lib/combat.svelte';
   import { cheminBatiment, cheminFlotte } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
-  import { duree, nombre, remplir } from '../../lib/format';
+  import { duree, nombre, poids, remplir } from '../../lib/format';
   import { photoObjet } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
-  import { bilan, campDuJoueur, issue, journal, modeles, neutralises, pointsPerdus, prixReparation, santeModele } from '../../lib/rapport';
+  import {
+    bilan,
+    campDuJoueur,
+    issue,
+    journal,
+    modeleUnite,
+    modeles,
+    neutralises,
+    nomAdverse,
+    pointsPerdus,
+    prixReparation,
+    santeModele,
+  } from '../../lib/rapport';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -40,11 +53,20 @@
   const ligne = $derived.by(() => {
     if (!combat) return '';
     const quand = date.format(new Date(combat.instant * 1000));
+    if (combat.raid) {
+      const planete = (textes.jeu.planetes as Record<string, string>)[combat.raid.planete] ?? combat.raid.planete;
+      return remplir(t.ligne_raid, { date: quand, attaquant: combat.raid.attaquant, cible: combat.raid.cible, planete });
+    }
     if (combat.defense) return remplir(t.ligne_vague, { date: quand, n: niveauCombat(combat), base: jeu.nom });
     const lieu = combat.lieu ?? jeu.catalogue!.carte.ruches[combat.ruche];
     return remplir(t.ligne_ruche, { date: quand, flotte: nomFlotte(vue, combat.flotte), lieu: lieu ? coordonnees(lieu, 2) : '' });
   });
-  const retour = $derived(combat?.defense ? cheminBatiment('perimetre') : cheminFlotte(combat?.flotte ?? 0));
+  const retour = $derived(
+    combat && campDuJoueur(combat) === 'defenseur' ? cheminBatiment('perimetre') : cheminFlotte(combat?.flotte ?? 0),
+  );
+  /** Le nom d'un camp au-dessus de la scène : « Vous · nom », l'Essaim ou la base d'en face. */
+  const nomCamp = (camp: 'assaillant' | 'defenseur') =>
+    combat && campDuJoueur(combat) === camp ? remplir(t.vous, { nom: jeu.nom }) : combat ? nomAdverse(combat) : '';
 
   /** Les tirs de la salve affichée, pour les traits de la maquette (6 de chaque côté au plus). */
   const traits = $derived.by(() => {
@@ -62,6 +84,50 @@
   const apres = $derived.by(() => {
     if (!combat) return [];
     const liste: { titre: string; texte: string; valeur: string; ton: string }[] = [];
+    if (combat.raid) {
+      const r = combat.raid;
+      const assaillant = campDuJoueur(combat) === 'assaillant';
+      const pille = Object.entries(r.pille).filter(([, kg]) => (kg ?? 0) > 1e-6);
+      const total = pille.reduce((somme, [, kg]) => somme + (kg ?? 0), 0);
+      const baisse = r.base_apres_pct < r.base_avant_pct - 1e-9;
+      liste.push({
+        titre: t.etat_base,
+        texte: t.etat_base_d,
+        valeur: `${nombre(r.base_avant_pct)} % → ${nombre(r.base_apres_pct)} %`,
+        ton: baisse ? (assaillant ? '#5fe0a0' : '#ff7a7a') : '#5fe0a0',
+      });
+      liste.push(
+        total > 0
+          ? {
+              titre: t.pillage,
+              texte: pille.map(([o, kg]) => `${nomObjet(o)} ${poids(kg ?? 0)}`).join(', '),
+              valeur: `${assaillant ? '+' : '−'}${poids(total)}`,
+              ton: assaillant ? '#5fe0a0' : '#ff7a7a',
+            }
+          : { titre: t.pillage, texte: t.pillage_vide, valeur: '', ton: '#ffb547' },
+      );
+      if (r.tombee) {
+        const regles = jeu.catalogue!.flottes.combat.raid;
+        liste.push({ titre: t.securisee, texte: remplir(t.securisee_d, { duree: duree(regles.securisee_s) }), valeur: '', ton: '#ffb547' });
+      }
+      if (assaillant && r.prime_tx > 0) {
+        liste.push({ titre: t.prime_touchee, texte: remplir(t.prime_touchee_d, { cible: r.cible }), valeur: `+${nombre(r.prime_tx)} TX`, ton: '#5fe0a0' });
+      }
+      if (!assaillant && (baisse || total > 0)) {
+        liste.push({ titre: t.recherche, texte: remplir(t.recherche_d, { attaquant: r.attaquant }), valeur: '', ton: '#43d1ff' });
+      }
+      const points = pointsPerdus(combat);
+      if (points > 0.5) {
+        liste.push({
+          titre: t.reparations,
+          texte: remplir(t.reparations_d, { points: nombre(points) }),
+          valeur: `−${nombre(prixReparation(points))} TX`,
+          ton: '#ffb547',
+        });
+      }
+      if (assaillant && combat.flotte_detruite) liste.push({ titre: t.rapatriee, texte: t.rapatriee_d, valeur: '', ton: '#ff7a7a' });
+      return liste;
+    }
     if (combat.defense) {
       liste.push(
         combat.defense.degats_pct > 0.05
@@ -99,7 +165,13 @@
     <section class="pnl tete {fin?.ton}">
       <div class="titres">
         <Lien vers={retour} classe="retour">{t.retour}</Lien>
-        <h1>{combat.defense ? t.titre_vague : remplir(t.titre_ruche, { n: niveauCombat(combat) })}</h1>
+        <h1>
+          {combat.raid
+            ? remplir(t.titre_raid, { cible: combat.raid.cible })
+            : combat.defense
+              ? t.titre_vague
+              : remplir(t.titre_ruche, { n: niveauCombat(combat) })}
+        </h1>
         <span class="ligne">{ligne}</span>
       </div>
       <span class="issue">{fin?.texte}</span>
@@ -108,16 +180,17 @@
     <h2 class="ttl">{remplir(t.detail, { n })}</h2>
     <section class="pnl scene">
       <div class="lueurs" aria-hidden="true"></div>
-      <div class="lbl haut-g">{campDuJoueur(combat) === 'assaillant' ? remplir(t.vous, { nom: jeu.nom }) : t.essaim}</div>
-      <div class="lbl haut-d">{campDuJoueur(combat) === 'assaillant' ? t.essaim : remplir(t.vous, { nom: jeu.nom })}</div>
+      <div class="lbl haut-g">{nomCamp('assaillant')}</div>
+      <div class="lbl haut-d">{nomCamp('defenseur')}</div>
       <div class="round"><span class="lbl">{t.salve}</span><b>{salve} / {n}</b></div>
       {#each ['assaillant', 'defenseur'] as const as camp (camp)}
         <div class="colonne {camp}">
           {#each liste.filter((m) => m.camp === camp) as m (m.cle)}
             {@const sante = santeModele(combat, m, salve)}
             {@const tombes = neutralises(combat, m, salve)}
-            {@const photo = m.unites.length && combat.unites[m.unites[0]].vaisseau !== undefined
-              ? photoObjet(vue.etat.flottes[combat.flotte]?.vaisseaux[combat.unites[m.unites[0]].vaisseau ?? 0]?.modele ?? '')
+            {@const modele = modeleUnite(vue, combat, m.unites[0])}
+            {@const photo = modele
+              ? photoObjet(modele)
               : combat.unites[m.unites[0]].genre === 'tour'
                 ? photoObjet('tourelle_0')
                 : undefined}
@@ -193,7 +266,7 @@
         {#each lignes as l (l.modele.cle)}
           <div class="rangee" class:joueur={l.modele.joueur}>
             <b>{l.modele.nom}</b>
-            <span class="camp">{l.modele.joueur ? t.camp_vous : t.camp_essaim}</span>
+            <span class="camp">{l.modele.joueur ? t.camp_vous : combat.raid ? nomAdverse(combat) : t.camp_essaim}</span>
             <span class="mono">{l.engages}</span>
             <span class="mono" class:perte={l.neutralises > 0}>{l.neutralises || '—'}</span>
             <span class="mono">{l.restants}</span>

@@ -304,7 +304,10 @@
           <!-- Le saut (D598) : la flotte n'est plus sur la carte de Teide. -->
           {@const ville = flotte.saut.ville}
           {@const planete = planetes[jeu.catalogue!.metropole.planete.find((p) => p.villes.includes(ville))?.id ?? ''] ?? ''}
-          {#if escale(flotte, vue.maintenant)}
+          {#if flotte.saut.raid}
+            {remplir(ts.statut_raid, { nom: flotte.saut.raid.nom, planete })}
+            <b>{rebours(Math.max(0, flotte.saut.raid.arrivee - vue.maintenant))}</b>
+          {:else if escale(flotte, vue.maintenant)}
             {remplir(ts.escale, { ville: nomVille(ville), planete })}
           {:else}
             {flotte.saut.retour ? ts.statut_retour : remplir(ts.statut_vol, { ville: nomVille(ville), planete })}

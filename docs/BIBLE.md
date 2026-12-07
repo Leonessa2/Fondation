@@ -537,6 +537,8 @@ Chaque ligue a des objets **offerts** et des objets **utilisables uniquement par
   (25 % du minerai stocké par la base).
 - Base tombée à **0 %** à l'arrivée des forces → **sécurisée**, plus attaquable par les joueurs pendant ~8 h. Sinon, simple délai par assaillant.
 - Un seul rapport de combat pour tout le raid, salve par salve (D35).
+- Dans le jeu (D685, chiffres provisoires Q-K71) : une flotte armée en escale sur une autre planète raide une colonie de
+  cette planète depuis sa vue Surface ; chaque raid qui touche pose une prime sur la tête du pillard (D673).
 
 ### 11.2 quater Interception ✅ (D40, D43)
 - Les déplacements de flotte émettent sur les fréquences : radars de la planète et ligue Support peuvent les repérer.

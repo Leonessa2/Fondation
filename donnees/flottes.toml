@@ -167,6 +167,26 @@ blindage_tourelle = 0.3
 blindage_base = 0.88
 degats_max_pct = 15.0
 
+# Les raids d'un colon d'une autre planète contre une base (BIBLE §11.2 ter, D35, D673, D685). Une flotte
+# terrestre armée, en escale sur la planète, attaque une colonie : tourelles, gardes d'Open Security et
+# flottes arrêtées à la base la défendent. Les forces de sécurité arrivent fenetre_s après la première
+# salve ; d'autres colons enchaînent entre-temps (le « train »). On pille le minerai brut ou raffiné (jamais
+# de TX) sous seuil_pillage_pct, au plus plafond_pillage_pct du minerai stocké pour tout le raid. Base à 0 %
+# à l'arrivée des forces : sécurisée securisee_s ; sinon délai par assaillant. Une prime est mise sur la
+# tête du pillard (D673) ; elle baisse jusqu'à rien en prime_duree_s. PROVISOIRE (Q-K71) : tous ces chiffres.
+[combat.raid]
+blindage_base = 0.98
+fenetre_s = 60
+securisee_s = 28800
+delai_s = 7200
+protection_s = 259200
+seuil_pillage_pct = 25.0
+plafond_pillage_pct = 25.0
+prime_tx = 200.0
+prime_par_tonne_tx = 100.0
+prime_duree_s = 604800
+prime_raid_pct = 50.0
+
 [[combat.essaim]]
 genre = "gru"
 nombre = 3
@@ -196,7 +216,7 @@ puissance = 0.0
 blindage = 0.75
 
 [combat.multiplicateurs]
-tank = { gru = 0.9, cra = 1.2, beh = 1.3, ruche = 2.2 }
+tank = { gru = 0.9, cra = 1.2, beh = 1.3, ruche = 2.2, tour = 1.0, garde = 1.0, tank = 1.0, bat = 1.0 }
 gru = { tank = 0.6, tour = 0.6, garde = 0.6 }
 cra = { tank = 1.2, tour = 1.2, garde = 1.2 }
 beh = { tank = 1.3, tour = 1.3, garde = 1.3, bat = 1.5 }

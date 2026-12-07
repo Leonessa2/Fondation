@@ -3,6 +3,7 @@
 
 import textes from '../textes/fr.json';
 import type { Flotte } from '../types/Flotte';
+import type { RaidEnRoute } from '../types/RaidEnRoute';
 import type { Trajet } from '../types/Trajet';
 import type { Vaisseau } from '../types/Vaisseau';
 import type { VueBase } from '../types/VueBase';
@@ -132,10 +133,15 @@ export function vole(flotte: Flotte): boolean {
   return air && melangePossible(flotte.vaisseaux.map((v) => v.modele));
 }
 
-/** La Métropole d'une autre planète où la flotte est en escale à cet instant. */
+/** La Métropole d'une autre planète où la flotte est en escale à cet instant (partie raider : aucune, D685). */
 export function escale(flotte: Flotte, instant: number): string | null {
   const s = flotte.saut;
-  return s && !s.retour && s.arrivee <= instant ? s.ville : null;
+  return s && !s.retour && !s.raid && s.arrivee <= instant ? s.ville : null;
+}
+
+/** Le raid que mène la flotte depuis son escale (D685), s'il y en a un. */
+export function raidDe(flotte: Flotte): RaidEnRoute | null {
+  return flotte.saut?.raid ?? null;
 }
 
 /** La Métropole où la flotte est arrêtée (aucune : elle est ailleurs). */

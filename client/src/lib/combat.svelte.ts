@@ -5,6 +5,7 @@
 import textes from '../textes/fr.json';
 import type { Combat } from '../types/Combat';
 import type { Defense } from '../types/Defense';
+import type { IssueRaid } from '../types/IssueRaid';
 import type { Vague } from '../types/Vague';
 import type { Flotte } from '../types/Flotte';
 import type { VueBase } from '../types/VueBase';
@@ -122,7 +123,16 @@ export function hordeEnMots(ruche: number): string {
 }
 
 /** Ouvre le replay d'un combat. */
+/** Les unités pour le replay : les gardes Open Security y sont de l'infanterie. */
+function unitesReplay(combat: Combat) {
+  return combat.unites.map((u) => ({ camp: u.camp === 'assaillant' ? 'A' : 'D', type: u.genre === 'garde' ? 'inf' : u.genre }));
+}
+
 export function ouvrirReplay(vue: VueBase, combat: Combat): void {
+  if (combat.raid) {
+    ouvrirRaid(vue, combat, combat.raid);
+    return;
+  }
   if (combat.defense) {
     ouvrirDefense(vue, combat, combat.defense);
     return;
@@ -137,7 +147,35 @@ export function ouvrirReplay(vue: VueBase, combat: Combat): void {
     titre: t.titre_replay,
     noms: [nomFlotte(vue, combat.flotte), remplir(t.ruche_niveau, { n: niveauCombat(combat) })],
     position: combat.lieu ?? lieuRuche(combat.ruche, vue),
-    unites: combat.unites.map((u) => ({ camp: u.camp === 'assaillant' ? 'A' : 'D', type: u.genre })),
+    unites: unitesReplay(combat),
+    sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
+    salves: combat.salves.map((s) =>
+      s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),
+    ),
+    issue,
+  };
+  replay.adresse = `/combat/replay.html#reel=${encodeURIComponent(JSON.stringify(donnees))}`;
+  replay.instant = combat.instant;
+}
+
+/** Le replay d'un raid d'un colon d'une autre planète (D685), vu par l'assaillant ou par la base attaquée. */
+function ouvrirRaid(vue: VueBase, combat: Combat, raid: IssueRaid): void {
+  const t = textes.jeu.raid;
+  const assaillant = raid.attaquant === jeu.nom;
+  const pille = Object.values(raid.pille).reduce((a: number, b) => a + (b ?? 0), 0);
+  const valeurs = { avant: nombre(raid.base_avant_pct), apres: nombre(raid.base_apres_pct), kg: nombre(pille) };
+  const issue = combat.flotte_detruite
+    ? { k: t.replay.detruite_k, h: assaillant ? t.replay.defaite_h : t.replay.tenue_h, txt: remplir(t.replay.detruite, valeurs) }
+    : pille > 1e-6
+      ? { k: t.replay.pillee_k, h: assaillant ? t.replay.victoire_h : t.replay.pillee_h, txt: remplir(t.replay.pillee, valeurs) }
+      : { k: t.replay.touchee_k, h: t.replay.touchee_h, txt: remplir(t.replay.touchee, valeurs) };
+  const donnees = {
+    base: true,
+    titre: t.titre_replay,
+    who: assaillant ? [t.replay.ton_raid, t.replay.colonie] : [t.replay.assaillant, t.replay.ta_base],
+    noms: [raid.attaquant, raid.cible],
+    position: assaillant ? null : vue.base,
+    unites: unitesReplay(combat),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
     salves: combat.salves.map((s) =>
       s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),
@@ -160,7 +198,7 @@ function ouvrirDefense(vue: VueBase, combat: Combat, defense: Defense): void {
     titre: t.titre_replay,
     noms: [remplir(textes.jeu.combat.ruche_niveau, { n: niveauCombat(combat) }), jeu.nom],
     position: vue.base,
-    unites: combat.unites.map((u) => ({ camp: u.camp === 'assaillant' ? 'A' : 'D', type: u.genre })),
+    unites: unitesReplay(combat),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
     salves: combat.salves.map((s) =>
       s.map((x) => ({ de: x.de, vers: x.vers, touche: x.touche, degats: Math.round(x.degats * 1000) / 1000 })),

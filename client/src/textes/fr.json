@@ -96,6 +96,41 @@
     "sans_jeton": "Cette page s'ouvre depuis le lien reçu par mail."
   },
   "jeu": {
+    "raid": {
+      "titre": "Raid",
+      "fiche": "La base d’un colon {de_planete}. Ses tourelles, ses gardes et les flottes garées chez elle la défendent.",
+      "abri": "Abri",
+      "abris": {
+        "tutoriel": "S’installe : intouchable pendant sa prise en main",
+        "protegee": "Protection débutant · encore {temps}",
+        "securisee": "Sécurisée par les forces de sécurité · encore {temps}"
+      },
+      "prime": "Prime",
+      "prime_valeur": "+{tx} TX : pillard recherché chez toi",
+      "raider": "Raider avec {nom}",
+      "parti": "{nom} part raider {cible}.",
+      "en_route": "{nom} en route : arrivée dans {temps}",
+      "aucune_flotte": "Pour raider cette colonie, il faut une flotte armée en escale dans une Métropole {de_planete}.",
+      "aide": "Sous {seuil} % d’état, la colonie se fait piller : au plus {plafond} % de son minerai par série de raids. Chaque raid qui la touche met une prime sur ta tête.",
+      "titre_replay": "Raid entre planètes",
+      "replay": {
+        "ton_raid": "Ton raid",
+        "colonie": "La colonie",
+        "assaillant": "L’assaillant",
+        "ta_base": "Ta base",
+        "detruite_k": "Flotte repoussée",
+        "defaite_h": "La colonie tient",
+        "tenue_h": "Défense tenue",
+        "detruite": "Tous les véhicules de l’assaillant sont à 0 %. État de la base : {avant} % → {apres} %.",
+        "pillee_k": "Colonie pillée",
+        "victoire_h": "Raid réussi",
+        "pillee_h": "La base est pillée",
+        "pillee": "État de la base : {avant} % → {apres} %. {kg} kg de minerai pillés.",
+        "touchee_k": "Base touchée",
+        "touchee_h": "Pas de pillage",
+        "touchee": "État de la base : {avant} % → {apres} %. Au-dessus du seuil de pillage : rien n’est pris."
+      }
+    },
     "ouverture": "Ouverture de la base…",
     "panne_titre": "Base injoignable",
     "panne_texte": "Ta base n'a pas pu s'ouvrir. Vérifie ta connexion, puis réessaie.",
@@ -742,6 +777,10 @@
       "refroidisseur": "Divise par deux l'usure en surcadence."
     },
     "refus": {
+      "raid_tutoriel": "Cette colonie s’installe encore : on ne la raide pas pendant sa prise en main.",
+      "raid_protegee": "Cette colonie est sous protection débutant : on ne peut pas encore la raider.",
+      "raid_securisee": "Cette colonie est tombée : les forces de sécurité la protègent quelques heures.",
+      "raid_trop_tot": "Tu as raidé cette colonie il y a peu : attends avant d’y revenir, sauf si un autre raid vient de la frapper.",
       "interet_perdu": "Trop tard : quelqu’un l’a déjà récupéré, ou il a disparu.",
       "annonce_partie": "Cette annonce n’est plus là : quelqu’un l’a achetée, ou son vendeur l’a retirée.",
       "trop_d_annonces": "Vingt annonces au Comptoir, c’est le maximum : retires-en une d’abord.",
@@ -3204,7 +3243,7 @@
       "contenu_estime": "Contenu estimé",
       "expire": "Expire dans",
       "visite": "Visite · {planete}",
-      "visite_aide": "Tu regardes sa surface ; tes flottes ne peuvent pas encore y aller.",
+      "visite_aide": "Tu regardes sa surface ; une flotte armée en escale dans une de ses Métropoles peut raider ses colonies.",
       "visite_retour": "Retour à ma planète",
       "visite_metropole": "Métropole {n}",
       "visite_texte": "Une des trois Métropoles de cette planète.",
@@ -3675,6 +3714,11 @@
       "air": "aérien"
     },
     "saut": {
+      "en_raid": "En raid",
+      "raid_vers": "Raid sur {nom} : arrivée dans {temps}.",
+      "raid_combat": "Raid sur {nom} : le combat se joue.",
+      "raider_ici": "Raider une colonie {de_planete}",
+      "statut_raid": "En raid sur {nom} · {planete}",
       "titre": "Saut",
       "en_vol": "En vol",
       "en_escale": "En escale",
@@ -3687,7 +3731,7 @@
       "vendu": "Soute vendue au Sellr de {ville}.",
       "rentrer": "Rentrer à la base · {temps} · {kg} kg de carburant",
       "parti_retour": "Saut lancé : retour vers la base.",
-      "intro": "Sauter vers une Métropole d’Aliare ou de Celean. Les portes vers les autres systèmes sont fermées.",
+      "intro": "Sauter vers une Métropole d’une autre planète du système. Les portes vers les autres systèmes sont fermées.",
       "ne_vole_pas": "Pour sauter vers une autre planète, il faut une flotte qui vole.",
       "duree": "{temps} de saut",
       "carburant": "{kg} kg de carburant aller-retour · à bord : {bord} kg",
@@ -3708,12 +3752,18 @@
       "recherchee": "À l’Avis de Recherche, encore {temps} : les Superviseurs l’ont repérée au retour avec {kg} d’exotique d’ailleurs."
     },
     "avis_recherche": {
+      "pillards": "Pillards recherchés",
+      "pillard": "{nom} · {planete}",
+      "prime": "Prime : {tx} TX",
+      "pillards_vide": "Aucun pillard recherché.",
+      "pillards_note": "Chaque raid contre une colonie de ta planète met une prime sur la tête du pillard. Raider sa colonie en rapporte une part.",
+      "flottes": "Flottes repérées",
       "titre": "Avis en cours",
       "carte": "{kg} d’exotique d’une autre planète, repérée au retour à la base.",
       "reste": "Encore {temps}",
       "voir": "Voir la flotte",
       "vide": "Aucun avis en cours.",
-      "note": "Les avis mettent une prime sur la tête des pillards d’autres planètes qui attaquent nos bases, nos flottes ou nos installations : les intercepter, ou piller leur base, rapporte la prime, qui baisse avec le temps. Les raids entre planètes arrivent bientôt.",
+      "note": "Les avis mettent une prime sur la tête des pillards d’autres planètes qui attaquent nos bases, nos flottes ou nos installations : les intercepter, ou piller leur base, rapporte la prime, qui baisse avec le temps.",
       "ancien": "Ancien avis (avant la police de Teide)"
     },
     "combat": {
@@ -3787,6 +3837,20 @@
       "rapport": "Rapport détaillé"
     },
     "rapport": {
+      "titre_raid": "Raid · {cible}",
+      "ligne_raid": "{date} · {attaquant} contre {cible} · {planete} · combat au sol",
+      "vehicules_de": "Véhicules de {nom}",
+      "raid_tenu": "Pillage évité",
+      "etat_base": "État de la base",
+      "etat_base_d": "Avant et après le raid.",
+      "pillage": "Pillage",
+      "pillage_vide": "Au-dessus du seuil de pillage : rien n’est pris.",
+      "securisee": "Base sécurisée",
+      "securisee_d": "Tombée à 0 % : les forces de sécurité la protègent {duree}.",
+      "prime_touchee": "Prime touchée",
+      "prime_touchee_d": "{cible} était recherché par ta planète.",
+      "recherche": "Avis de recherche",
+      "recherche_d": "Ta planète met une prime sur la tête de {attaquant}.",
       "titre": "Rapport de combat",
       "retour": "‹ Retour · rapport de combat",
       "titre_ruche": "Ruche de l’Essaim · niveau {n}",
@@ -3839,6 +3903,7 @@
       "journal": {
         "depart_ruche": "Les véhicules se mettent en position face à la horde.",
         "depart_vague": "La vague de l’Essaim arrive sur le Périmètre.",
+        "depart_raid": "Les véhicules de {attaquant} arrivent sur la colonie {cible}.",
         "salve": "Salve {n} :",
         "tirs": "{n} tirs, {touches} au but.",
         "neutralise": "{nom} : {n} hors de combat.",
@@ -3871,6 +3936,14 @@
       "radio_gisement": "Gisement repéré : {roche}. La mine peut maintenant y puiser."
     },
     "journal": {
+      "raid": "Raid",
+      "raid_subi": "{attaquant} a raidé la base : état {pct} %.",
+      "raid_subi_pille": "{attaquant} a raidé la base : état {pct} %, {kg} de minerai pillés.",
+      "raid_mene": "{nom} a raidé {cible} : rien pillé, la colonie reste au-dessus du seuil.",
+      "raid_mene_pille": "{nom} a raidé {cible} : {kg} de minerai pillés, dans la soute.",
+      "raid_mene_detruite": "{nom} repoussée par {cible} : flotte à 0 %, soute perdue, rapatriement à la base.",
+      "raid_prime": "{texte} Prime touchée : +{tx} TX.",
+      "raid_annule": "{nom} arrive sur {cible} : la colonie est hors d’atteinte, pas de combat.",
       "saison": "NNN",
       "carte": "Carte",
       "rapport": "Rapport",

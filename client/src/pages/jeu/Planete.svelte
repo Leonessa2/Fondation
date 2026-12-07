@@ -2,7 +2,7 @@
   // La vue Planète (maquette Planete, D78 à D90, D541) : la carte de Teide, ses repères, les trois
   // niveaux de zoom, les coordonnées, les filtres et la légende. Les bords de la carte sont reliés.
   import { untrack } from 'svelte';
-  import { agir, apercuTrajet, heure, jeu, nomObjet, publics, quantiteCourte } from '../../lib/base.svelte';
+  import { agir, apercuTrajet, demander, heure, jeu, nomObjet, publics, quantiteCourte } from '../../lib/base.svelte';
   import {
     coordonnees,
     COUCHES,
@@ -23,12 +23,24 @@
   import { CHEMIN_CAPITALE, CHEMIN_RESUME, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
   import AUTRES from '../../lib/planetes-carte.json';
   import { rayonCartographe } from '../../lib/equipage';
-  import { destination, estA, flottesFormees, kilometres, nomFlotte, refusDepart, nomLieu, placeDe, surPlace } from '../../lib/flottes';
+  import {
+    destination,
+    escale,
+    estA,
+    flottesFormees,
+    kilometres,
+    nomFlotte,
+    refusDepart,
+    nomLieu,
+    placeDe,
+    surPlace,
+  } from '../../lib/flottes';
+  import type { Colonie } from '../../types/Colonie';
   import { IMAGES } from '../../lib/images';
   import type { Butin } from '../../types/Butin';
   import type { CampNoir } from '../../types/CampNoir';
   import type { Flotte } from '../../types/Flotte';
-  import { duree, nombre, pourcent, rebours, remplir } from '../../lib/format';
+  import { de, duree, nombre, pourcent, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { fondDe, tuilesDe } from '../../lib/images-carte';
@@ -107,6 +119,36 @@
     }, 60_000);
     return () => clearInterval(minuteur);
   });
+  // Les raids (D685) : sur une autre planète, les colonies de ses colons ; une flotte armée en escale
+  // dans une de ses Métropoles peut partir en raider une.
+  const tr = textes.jeu.raid;
+  const abris: Record<string, string> = tr.abris;
+  let colonies = $state<Colonie[]>([]);
+  $effect(() => {
+    if (!visite || !libreCarte) return;
+    const visitee = planete;
+    void api
+      .colonies(visitee)
+      .then((r) => {
+        if (visitee === planete) colonies = r.colonies;
+      })
+      .catch(() => (colonies = []));
+  });
+  const villesIci = $derived(jeu.catalogue!.metropole.planete.find((p) => p.id === planete)?.villes ?? []);
+  /** Mes flottes en escale sur cette planète, armées : elles peuvent raider. */
+  const raideuses = $derived(
+    visite
+      ? flottesFormees(vue).filter((f) => {
+          const ville = escale(f.flotte, vue.maintenant);
+          return ville !== null && villesIci.includes(ville) && combattants(f.flotte) > 0;
+        })
+      : [],
+  );
+  /** Mes flottes parties raider une colonie de cette planète. */
+  const enRaid = $derived(visite ? flottesFormees(vue).filter((f) => f.flotte.saut?.raid && villesIci.includes(f.flotte.saut.ville)) : []);
+  async function raider(numero: number, c: Colonie): Promise<void> {
+    await demander(() => api.raid({ flotte: numero, base: c.nom }), remplir(tr.parti, { nom: nomFlotte(vue, numero), cible: c.nom }));
+  }
   const etape = $derived(vue.etat.tutoriel);
   const guide = $derived(etape < TUTO.LIBRE);
 
@@ -138,6 +180,8 @@
     camp?: CampNoir;
     /** Une illustration au lieu d'un pictogramme (le camp, D656). */
     photo?: string;
+    /** La colonie d'un colon de la planète visitée (D685). */
+    colonie?: Colonie;
   };
   type TexteDanger = { nom: string; famille: string; effet: string };
   const textesDangers: Record<string, TexteDanger> = t.dangers;
@@ -198,6 +242,14 @@
           nom: villesAutre[i] === undefined ? remplir(t.visite_metropole, { n: i + 1 }) : nomVille(villesAutre[i]),
           point,
           texte: t.visite_texte,
+        })),
+        ...colonies.map((c, i) => ({
+          id: `colon${i}`,
+          couche: 'colon' as const,
+          nom: c.nom,
+          point: c.point,
+          texte: remplir(tr.fiche, { de_planete: de(nomPlanete) }),
+          colonie: c,
         })),
       ];
     }
@@ -501,7 +553,18 @@
 
   // Les flottes en route avancent en continu, pas une fois par seconde.
   let instant = $state(heure());
-  const roule = $derived(flottes.some((f) => f.flotte.trajet !== null));
+  const roule = $derived(flottes.some((f) => f.flotte.trajet !== null) || enRaid.length > 0);
+  /** Mes flottes en raid sur la carte visitée : de leur Métropole à la colonie, en ligne droite. */
+  const mesRaids = $derived(
+    enRaid.flatMap((f) => {
+      const s = f.flotte.saut!;
+      const r = s.raid!;
+      const depuis = autre?.metropoles[villesAutre.indexOf(s.ville)] ?? r.point;
+      const part = Math.min(1, Math.max(0, (instant - r.depart) / Math.max(1, r.arrivee - r.depart)));
+      const [dx, dy] = ecart(depuis, r.point);
+      return [{ numero: f.numero, nom: nomFlotte(vue, f.numero), point: [depuis[0] + dx * part, depuis[1] + dy * part] as Point }];
+    }),
+  );
   $effect(() => {
     instant = heure();
     if (!roule) return;
@@ -1075,6 +1138,14 @@
     </span>
   {/each}
 
+  <!-- Mes flottes parties raider une colonie de la planète visitée (D685). -->
+  {#each mesRaids as r (r.numero)}
+    {@const place = ecran(r.point)}
+    <span class="raid" aria-label={r.nom} title={r.nom} style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)">
+      <span class="nom-raid">{r.nom}</span>
+    </span>
+  {/each}
+
   <!-- Le rayon de détection du cartographe (D633) : plein quand il cartographie, en pointillé à l'arrêt.
        Il est vu incliné à 45°, comme la station et F1 (D637) : une ellipse aplatie de cos 45°. -->
   {#each flottes as f (f.numero)}
@@ -1251,6 +1322,29 @@
             <dd>{fiche.couche === 'ligue' ? couches.ligue.split(' · ').pop() : t.ligue_inconnue}</dd>
           </div>
         {/if}
+        {#if fiche.colonie}
+          {@const c = fiche.colonie}
+          {#if c.abri}
+            <div>
+              <dt>{tr.abri}</dt>
+              <dd class="alerte">{remplir(abris[c.abri] ?? c.abri, { temps: c.jusqu_a ? rebours(Math.max(0, c.jusqu_a - instant)) : '' })}</dd>
+            </div>
+          {/if}
+          {#if c.prime_tx > 0}
+            <div>
+              <dt>{tr.prime}</dt>
+              <dd>{remplir(tr.prime_valeur, { tx: nombre(c.prime_tx) })}</dd>
+            </div>
+          {/if}
+          {#each enRaid.filter((f) => f.flotte.saut?.raid?.nom === c.nom) as f (f.numero)}
+            <div>
+              <dt>{tr.titre}</dt>
+              <dd class="alerte">
+                {remplir(tr.en_route, { nom: nomFlotte(vue, f.numero), temps: rebours(Math.max(0, f.flotte.saut!.raid!.arrivee - instant)) })}
+              </dd>
+            </div>
+          {/each}
+        {/if}
         {#if fiche.interet}
           {@const p = fiche.interet}
           <div>
@@ -1410,7 +1504,19 @@
         <span class="flotte">{refus ? refusTextes[refus] : tf.inaccessible}</span>
       {/if}
       {#if visite}
-        <!-- Visite (D570) : on regarde seulement. -->
+        <!-- Visite (D570) : on regarde ; une colonie se raide depuis une escale (D685). -->
+        {#if fiche.colonie && libreCarte && !fiche.colonie.abri}
+          {@const c = fiche.colonie}
+          {@const rr = jeu.catalogue!.flottes.combat.raid}
+          {#each raideuses as f (f.numero)}
+            <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void raider(f.numero, c)}>
+              {remplir(tr.raider, { nom: nomFlotte(vue, f.numero) })}
+            </button>
+          {:else}
+            <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
+          {/each}
+          <p class="aide">{remplir(tr.aide, { seuil: nombre(rr.seuil_pillage_pct), plafond: nombre(rr.plafond_pillage_pct) })}</p>
+        {/if}
       {:else if guide && !(etape === TUTO.ACHETER_CARBURANT && fiche.id === jeu.catalogue!.metropole.ville[0].id)}
         <!-- Pendant la prise en main, les portes s'ouvrent quand l'IA y envoie le joueur. -->
       {:else if fiche.couche === 'base'}

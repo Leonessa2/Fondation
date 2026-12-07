@@ -10,6 +10,7 @@ pub mod courrier;
 pub mod erreurs;
 pub mod etat;
 pub mod limite;
+pub mod raids;
 pub mod securite;
 
 use std::time::Duration;
@@ -121,6 +122,9 @@ pub fn application(etat: Etat) -> Router {
         .route("/base/vitesse", post(bases::vitesse))
         .route("/classement", get(bases::classement))
         .route("/voisins", get(bases::voisins))
+        .route("/colonies/{planete}", get(raids::colonies))
+        .route("/pillards", get(raids::pillards))
+        .route("/raid", post(raids::raider))
         .route("/interet/recuperer", post(bases::recuperer_interet))
         .route("/butin/recuperer", post(bases::recuperer_butin))
         .route("/animation/haut-fait", post(bases::decerner))

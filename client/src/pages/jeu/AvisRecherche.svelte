@@ -1,28 +1,63 @@
 <script lang="ts">
   // La compagnie Avis de Recherche (BIBLE §9.2, §11.4, D602), au dessin de la maquette « Compagnie » :
   // « Avis en cours », papier clair et encre rouge. D673 : les avis mettent une prime sur la tête des
-  // pillards d'autres planètes ; les raids entre planètes ne sont pas encore là. On ne montre plus que
-  // les anciens avis de ses flottes (d'avant D673), jusqu'à leur fin.
+  // pillards d'autres planètes. D685 : chaque raid contre une colonie de la planète en pose une ; raider
+  // la colonie du pillard en rapporte une part (on y va depuis une escale sur sa planète). Les anciens
+  // avis des flottes (d'avant D673) restent jusqu'à leur fin.
+  import { api } from '../../lib/api';
+  import { cheminSurface } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
-  import { poids, rebours, remplir } from '../../lib/format';
+  import { nombre, poids, rebours, remplir } from '../../lib/format';
+  import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
+  import aliare from '../../images/planetes/aliare.webp';
+  import celean from '../../images/planetes/celean.webp';
+  import teide from '../../images/planetes/teide.webp';
+  import type { Pillard } from '../../types/Pillard';
   import type { VueBase } from '../../types/VueBase';
 
   let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.avis_recherche;
+  const planetes: Record<string, string> = textes.jeu.planetes;
+  const IMAGES: Record<string, string> = { teide, aliare, celean };
   const avis = $derived(
     vue.etat.flottes.flatMap((f, numero) =>
       f.recherchee && f.recherchee.fin > vue.maintenant ? [{ numero, ...f.recherchee }] : [],
     ),
   );
+  let pillards = $state<Pillard[]>([]);
+  $effect(() => {
+    void api
+      .pillards()
+      .then((r) => (pillards = r.pillards))
+      .catch(() => (pillards = []));
+  });
+  const actifs = $derived(pillards.filter((p) => p.fin > vue.maintenant));
 </script>
 
 <section class="avis">
-  <h2>{t.titre}</h2>
-  {#if avis.length === 0}
-    <p class="vide">{t.vide}</p>
+  <h2>{t.pillards}</h2>
+  {#if actifs.length === 0}
+    <p class="vide">{t.pillards_vide}</p>
   {:else}
+    <div class="cartes">
+      {#each actifs as p (p.nom)}
+        <article class="pillard">
+          {#if IMAGES[p.planete]}<img src={IMAGES[p.planete]} alt="" />{/if}
+          <span class="tampon">{t.titre}</span>
+          <b>{remplir(t.pillard, { nom: p.nom, planete: planetes[p.planete] ?? p.planete })}</b>
+          <span class="prime">{remplir(t.prime, { tx: nombre(p.prime_tx) })}</span>
+          <span class="reste">{remplir(t.reste, { temps: rebours(p.fin - vue.maintenant) })}</span>
+          <Lien vers={cheminSurface(p.planete)} classe="voir">{planetes[p.planete] ?? p.planete}</Lien>
+        </article>
+      {/each}
+    </div>
+  {/if}
+  <p class="fine">{t.pillards_note}</p>
+
+  {#if avis.length > 0}
+    <h2>{t.flottes}</h2>
     <div class="cartes">
       {#each avis as a (a.numero)}
         <article>
@@ -60,6 +95,7 @@
     gap: 12px;
   }
   article {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -68,8 +104,33 @@
     background: #f5efe0;
     clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
   }
+  /* Le pillard : sa planète en vignette, le tampon rouge de l'avis. */
+  .pillard img {
+    width: 100%;
+    height: 110px;
+    object-fit: cover;
+    filter: sepia(0.45) contrast(1.1);
+    border: 1px solid rgba(26, 18, 16, 0.4);
+  }
+  .tampon {
+    position: absolute;
+    top: 22px;
+    right: 24px;
+    padding: 3px 10px;
+    border: 2px solid #c4161c;
+    color: #c4161c;
+    background: rgba(245, 239, 224, 0.85);
+    font: 700 11px var(--mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    transform: rotate(-6deg);
+  }
   article b {
     font: 700 15px var(--corps);
+  }
+  .prime {
+    font: 700 20px var(--mono);
+    color: #1a1210;
   }
   article p,
   .vide {
@@ -80,7 +141,8 @@
     font: 700 13px var(--mono);
     color: #c4161c;
   }
-  .voir {
+  .voir,
+  article :global(.voir) {
     align-self: flex-start;
     padding: 6px 12px;
     background: #c4161c;

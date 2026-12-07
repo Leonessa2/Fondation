@@ -1,0 +1,587 @@
+//! Les raids entre colons de planètes différentes (BIBLE §11.2 ter, D35, D673, D685).
+//!
+//! Une flotte terrestre armée, en escale dans une Métropole d'une autre planète (D598), part raider
+//! une colonie de cette planète. Arrivée, elle se bat contre les défenses de la base : tourelles du
+//! Périmètre, gardes d'Open Security, véhicules des flottes arrêtées à la base. La base y perd de son
+//! état ; sous un seuil, la flotte pille du minerai brut ou raffiné (jamais de TX), au plus ce que le
+//! « train » laisse (une part du minerai stocké pour tout le raid). Le serveur tient le train (la
+//! fenêtre avant l'arrivée des forces de sécurité), la sécurisation et les primes (D673) : ce module
+//! ne fait que les calculs et leurs effets sur chacune des deux bases.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::actions::Refus;
+use crate::combat::{self, Camp, Cible, Combat, Hasard, Profil, UniteCombat};
+use crate::donnees::{Donnees, Point, ReglesRaid};
+use crate::etat::{EtatBase, TUTO_LIBRE};
+use crate::trajets;
+
+/// Une flotte partie de son escale raider une colonie (D685).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RaidEnRoute {
+    /// L'identifiant de la base visée (tenu par le serveur).
+    pub base: String,
+    /// Son nom, pour l'afficher.
+    pub nom: String,
+    #[ts(type = "[number, number]")]
+    pub point: Point,
+    #[ts(type = "number")]
+    pub depart: i64,
+    #[ts(type = "number")]
+    pub arrivee: i64,
+}
+
+/// L'issue d'un raid (D685), dans le compte rendu du combat que reçoivent les deux colons.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct IssueRaid {
+    /// Le nom de la base de l'assaillant.
+    pub attaquant: String,
+    /// Le nom de la base attaquée.
+    pub cible: String,
+    /// La planète de la base attaquée.
+    pub planete: String,
+    /// L'état de la base avant et après le combat, en %.
+    pub base_avant_pct: f64,
+    pub base_apres_pct: f64,
+    /// Ce que l'assaillant a pillé.
+    pub pille: BTreeMap<String, f64>,
+    /// La base est tombée à 0 % : les forces de sécurité la sécurisent (D35).
+    pub tombee: bool,
+    /// Les véhicules du défenseur au combat (flotte, véhicule), dans l'ordre de ses unités « tank ».
+    #[serde(default)]
+    pub defenseurs: Vec<(usize, usize)>,
+    /// La prime touchée par l'assaillant pour avoir raidé un pillard (D673), en TX.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub prime_tx: i64,
+}
+
+/// Ce qu'un raid peut piller : le minerai brut ou raffiné (D35), pas les déchets ni les lingots.
+/// PROVISOIRE (Q-K71).
+pub fn pillable(d: &Donnees, objet: &str) -> bool {
+    d.objet(objet)
+        .is_some_and(|o| o.categorie == "roche" || o.categorie == "ressource")
+        && !matches!(objet, "scories" | "ferraille")
+        && !objet.starts_with("lingot_")
+}
+
+/// Le minerai que la base a en stock, en kg.
+pub fn minerai_stocke_kg(d: &Donnees, etat: &EtatBase) -> f64 {
+    etat.entrepot
+        .iter()
+        .filter(|(objet, _)| pillable(d, objet))
+        .map(|(objet, quantite)| quantite * d.poids_kg(objet))
+        .sum()
+}
+
+/// L'état de la base face à un raid, en % : ce que les dégâts généraux lui laissent.
+pub fn etat_base_pct(etat: &EtatBase) -> f64 {
+    (100.0 - etat.degats_pct).clamp(0.0, 100.0)
+}
+
+/// La prime mise sur la tête d'un pillard pour ce raid (D673).
+pub fn prime(r: &ReglesRaid, pille_kg: f64) -> f64 {
+    r.prime_tx + r.prime_par_tonne_tx * pille_kg / 1000.0
+}
+
+/// Ce qu'il reste d'une prime posée à `pose` : elle baisse jusqu'à rien (D673).
+pub fn prime_restante(r: &ReglesRaid, prime_tx: f64, pose: i64, maintenant: i64) -> f64 {
+    let ecoule = (maintenant - pose).max(0) as f64;
+    let duree = r.prime_duree_s.max(1) as f64;
+    (prime_tx * (1.0 - ecoule / duree)).max(0.0)
+}
+
+/// Envoie la flotte `numero`, en escale sur la planète de `ici`, raider la base `base` (au point
+/// `point` de cette planète). Rend l'instant de son arrivée.
+#[allow(clippy::too_many_arguments)]
+pub fn partir(
+    d: &Donnees,
+    ici: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    base: &str,
+    nom: &str,
+    point: Point,
+    maintenant: i64,
+) -> Result<i64, Refus> {
+    if etat.tutoriel < TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    let tutoriel = etat.tutoriel;
+    let flotte = etat
+        .flottes
+        .get_mut(numero)
+        .filter(|f| !f.vaisseaux.is_empty())
+        .ok_or(Refus::EmplacementVide)?;
+    let ville = flotte
+        .escale(maintenant)
+        .ok_or(Refus::PasSurPlace)?
+        .to_string();
+    if d.planete_de_ville(&ville).map(|p| p.id.as_str()) != Some(ici.planete.as_str()) {
+        return Err(Refus::PasSurPlace);
+    }
+    if combat::combattants(d, flotte).is_empty() {
+        return Err(Refus::SansArme);
+    }
+    let depuis = ici.carte.villes.get(&ville).copied().unwrap_or(point);
+    let vitesse = flotte.vitesse_u_s(d, tutoriel).max(1e-6);
+    let arrivee = maintenant + (trajets::distance(depuis, point) / vitesse).ceil() as i64;
+    let saut = flotte.saut.as_mut().ok_or(Refus::PasSurPlace)?;
+    saut.raid = Some(RaidEnRoute {
+        base: base.to_string(),
+        nom: nom.to_string(),
+        point,
+        depart: maintenant,
+        arrivee,
+    });
+    Ok(arrivee)
+}
+
+/// Joue le raid de la flotte `numero` de l'assaillant contre la base `cible`, telle qu'elle est à
+/// `instant` ; ne change rien. `ici` : les chiffres de la planète de la cible. `plafond_kg` : ce que
+/// le train laisse encore piller.
+pub fn jouer(
+    ici: &Donnees,
+    flotte: &crate::flottes::Flotte,
+    numero: usize,
+    cible: &EtatBase,
+    plafond_kg: f64,
+    instant: i64,
+) -> Combat {
+    let d = ici;
+    let r = &d.flottes.combat;
+    let mut unites = Vec::new();
+    let mut profils: Vec<Profil> = Vec::new();
+    let mut sante = Vec::new();
+    for i in combat::combattants(d, flotte) {
+        let v = &flotte.vaisseaux[i];
+        unites.push(UniteCombat {
+            camp: Camp::Assaillant,
+            genre: "tank".into(),
+            vaisseau: Some(i),
+        });
+        profils.push(combat::profil_vehicule(d, v));
+        sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
+    }
+    let base_tourelle = d.flottes.apport("tourelle_0").map_or(0.0, |a| a.puissance);
+    for &g in &cible.tourelles {
+        let puissance = d
+            .flottes
+            .apport(&format!("tourelle_{g}"))
+            .map_or(base_tourelle * (1.0 + f64::from(g)), |a| a.puissance);
+        unites.push(UniteCombat {
+            camp: Camp::Defenseur,
+            genre: "tour".into(),
+            vaisseau: None,
+        });
+        profils.push(Profil {
+            puissance: puissance * r.puissance_par_point,
+            blindage: r.defense.blindage_tourelle,
+        });
+        sante.push(1.0);
+    }
+    let garde = &d.securite.garde;
+    for _ in 0..crate::securite::en_poste(cible, instant) {
+        unites.push(UniteCombat {
+            camp: Camp::Defenseur,
+            genre: "garde".into(),
+            vaisseau: None,
+        });
+        profils.push(Profil {
+            puissance: garde.puissance * r.puissance_par_point,
+            blindage: garde.blindage,
+        });
+        sante.push(1.0);
+    }
+    // Les flottes du colon arrêtées à sa base la défendent (BIBLE §11.2 : flotte de couverture).
+    let chez_lui = cible.position(d);
+    let mut defenseurs = Vec::new();
+    for (f, defense) in cible.flottes.iter().enumerate() {
+        if !defense.est_a(d, chez_lui) {
+            continue;
+        }
+        for i in combat::combattants(d, defense) {
+            let v = &defense.vaisseaux[i];
+            unites.push(UniteCombat {
+                camp: Camp::Defenseur,
+                genre: "tank".into(),
+                vaisseau: None,
+            });
+            profils.push(combat::profil_vehicule(d, v));
+            sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
+            defenseurs.push((f, i));
+        }
+    }
+    let avant = etat_base_pct(cible) / 100.0;
+    unites.push(UniteCombat {
+        camp: Camp::Defenseur,
+        genre: "bat".into(),
+        vaisseau: None,
+    });
+    profils.push(Profil {
+        puissance: 0.0,
+        blindage: r.raid.blindage_base,
+    });
+    sante.push(avant);
+    let gardes = ["tour".to_string(), "garde".to_string()];
+    let regle = Cible {
+        genre: "bat",
+        gardes: &gardes,
+        gardes_max: 0,
+    };
+    let (sante, salves) = combat::echanger(
+        d,
+        &unites,
+        &profils,
+        sante,
+        &regle,
+        Hasard::nouveau(instant, 0x7a1d, numero),
+    );
+    let fin = sante.last().cloned().unwrap_or_default();
+    let reste = fin.last().copied().unwrap_or(avant);
+    // Le bouclier dôme allumé (D627) : la base ne perd qu'une part de ce qu'on lui fait.
+    let part = if cible.bouclier {
+        d.production.perimetre.bouclier_degats
+    } else {
+        1.0
+    };
+    let apres = (avant - (avant - reste).max(0.0) * part).clamp(0.0, 1.0);
+    let flotte_detruite = !combat::debout(&unites, &fin, Camp::Assaillant);
+    let mut pille = BTreeMap::new();
+    if !flotte_detruite && apres * 100.0 <= r.raid.seuil_pillage_pct + 1e-9 {
+        // La flotte pille selon son état et la place qui reste dans sa soute.
+        let etats: Vec<f64> = unites
+            .iter()
+            .zip(&fin)
+            .filter(|(u, _)| u.camp == Camp::Assaillant)
+            .map(|(_, &h)| h)
+            .collect();
+        let etat_flotte = etats.iter().sum::<f64>() / etats.len().max(1) as f64;
+        let place = (flotte.soute_max_kg(d) - flotte.soute_kg(d)).max(0.0) * etat_flotte;
+        let total = minerai_stocke_kg(d, cible);
+        let kg = place.min(plafond_kg.max(0.0)).min(total);
+        if kg > 1e-6 && total > 0.0 {
+            let part = kg / total;
+            for (objet, &quantite) in &cible.entrepot {
+                if pillable(d, objet) && quantite > 0.0 {
+                    pille.insert(objet.clone(), quantite * part);
+                }
+            }
+        }
+    }
+    Combat {
+        instant,
+        ruche: 0,
+        niveau: 0,
+        flotte: numero,
+        unites,
+        sante,
+        salves,
+        ruche_detruite: false,
+        lieu: Some(chez_lui),
+        flotte_detruite,
+        defense: None,
+        raid: Some(IssueRaid {
+            attaquant: String::new(),
+            cible: String::new(),
+            planete: d.planete.clone(),
+            base_avant_pct: avant * 100.0,
+            base_apres_pct: apres * 100.0,
+            pille,
+            tombee: apres <= 1e-9,
+            defenseurs,
+            prime_tx: 0,
+        }),
+    }
+}
+
+/// Le kg d'un pillage.
+pub fn kg_pille(d: &Donnees, pille: &BTreeMap<String, f64>) -> f64 {
+    pille.iter().map(|(o, q)| q * d.poids_kg(o)).sum()
+}
+
+fn garder(etat: &mut EtatBase, combat: &Combat) {
+    etat.combats.push(combat.clone());
+    let trop = etat.combats.len().saturating_sub(5);
+    etat.combats.drain(..trop);
+}
+
+/// La base attaquée subit le raid : son état, le minerai pillé, ses défenseurs blessés.
+pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
+    let Some(issue) = &combat.raid else {
+        return;
+    };
+    etat.degats_pct = (100.0 - issue.base_apres_pct).clamp(0.0, 100.0);
+    for (objet, quantite) in &issue.pille {
+        let pris = quantite.min(etat.stock(objet));
+        etat.ajouter(objet, -pris);
+    }
+    let fin = combat.sante.last().cloned().unwrap_or_default();
+    let blesses = combat
+        .unites
+        .iter()
+        .zip(&fin)
+        .filter(|(u, _)| u.camp == Camp::Defenseur && u.genre == "tank")
+        .map(|(_, &h)| h);
+    for (&(f, i), h) in issue.defenseurs.iter().zip(blesses) {
+        if let Some(v) = etat
+            .flottes
+            .get_mut(f)
+            .and_then(|fl| fl.vaisseaux.get_mut(i))
+        {
+            v.degats_pct = ((1.0 - h) * 100.0).clamp(0.0, 100.0);
+        }
+    }
+    let raconte = crate::journal::Evenement::RaidSubi {
+        attaquant: issue.attaquant.clone(),
+        base_pct: issue.base_apres_pct,
+        pille_kg: kg_pille(d, &issue.pille),
+    };
+    crate::journal::noter(etat, combat.instant, raconte);
+    garder(etat, combat);
+}
+
+/// La flotte de l'assaillant revient de son raid : blessée, chargée de son pillage, de retour en
+/// escale ; à 0 %, sa soute perdue, elle est rapatriée à la base (D40).
+pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
+    let Some(issue) = &combat.raid else {
+        return;
+    };
+    let base = etat.position(d);
+    let Some(flotte) = etat.flottes.get_mut(numero) else {
+        return;
+    };
+    let fin = combat.sante.last().cloned().unwrap_or_default();
+    for (u, h) in combat.unites.iter().zip(&fin) {
+        if let (Camp::Assaillant, Some(i)) = (u.camp, u.vaisseau) {
+            if let Some(v) = flotte.vaisseaux.get_mut(i) {
+                v.degats_pct = ((1.0 - h) * 100.0).clamp(0.0, 100.0);
+            }
+        }
+    }
+    if combat.flotte_detruite {
+        flotte.tomber(d, base);
+        flotte.saut = None;
+    } else {
+        for (objet, quantite) in &issue.pille {
+            *flotte.soute.entry(objet.clone()).or_insert(0.0) += quantite;
+        }
+        if let Some(saut) = flotte.saut.as_mut() {
+            saut.raid = None;
+        }
+    }
+    etat.tx += issue.prime_tx;
+    let raconte = crate::journal::Evenement::RaidMene {
+        flotte: numero,
+        cible: issue.cible.clone(),
+        pille_kg: kg_pille(d, &issue.pille),
+        flotte_detruite: combat.flotte_detruite,
+        prime_tx: issue.prime_tx,
+    };
+    crate::journal::noter(etat, combat.instant, raconte);
+    garder(etat, combat);
+}
+
+/// Arrivée, la flotte trouve la base hors d'atteinte (sécurisée, protégée, partie) : elle revient
+/// en escale sans combattre.
+pub fn annuler(etat: &mut EtatBase, numero: usize, instant: i64) {
+    let Some(flotte) = etat.flottes.get_mut(numero) else {
+        return;
+    };
+    let Some(raid) = flotte.saut.as_mut().and_then(|s| s.raid.take()) else {
+        return;
+    };
+    let raconte = crate::journal::Evenement::RaidAnnule {
+        flotte: numero,
+        cible: raid.nom,
+    };
+    crate::journal::noter(etat, instant, raconte);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::donnees::{donnees, donnees_de};
+    use crate::flottes::{Flotte, Saut, Vaisseau};
+
+    /// Une flotte de `n` véhicules armés, en escale à Cendrelune (Aliare).
+    fn raiders(n: usize, tourelles: usize) -> Flotte {
+        let d = donnees();
+        let mut f = Flotte::vide([0.0, 0.0]);
+        for _ in 0..n {
+            let mut v = Vaisseau::d_usine(d, "buggy");
+            v.equipements.push("veh_combat".into());
+            v.contenus.insert(
+                "veh_combat".into(),
+                [("tourelle_0".to_string(), tourelles as f64)].into(),
+            );
+            f.vaisseaux.push(v);
+        }
+        f.saut = Some(Saut {
+            ville: "cendrelune".into(),
+            depart: 0,
+            arrivee: 10,
+            retour: false,
+            alerte: false,
+            risque_pct: 0.0,
+            resolu: true,
+            raid: None,
+        });
+        f
+    }
+
+    fn cible() -> EtatBase {
+        let mut etat = EtatBase::arrivee_sur("aliare", 1_000);
+        etat.tutoriel = TUTO_LIBRE;
+        etat.degats_pct = 0.0;
+        etat.ajouter("ferrite", 2_000.0);
+        etat.ajouter("aliarium", 500.0);
+        etat.ajouter("scories", 300.0);
+        etat
+    }
+
+    #[test]
+    fn on_pille_le_minerai_pas_les_dechets() {
+        let d = donnees();
+        assert!(pillable(d, "ferrite"));
+        assert!(pillable(d, "minerai_brut"));
+        assert!(!pillable(d, "scories"));
+        assert!(!pillable(d, "lingot_fer"));
+        assert!(!pillable(d, "charbon"));
+    }
+
+    #[test]
+    fn un_raid_entame_la_base_et_pille_sous_le_seuil() {
+        let ici = donnees_de("aliare");
+        let mut base = cible();
+        // Une base sans défense, déjà bien abîmée.
+        base.degats_pct = 70.0;
+        let flotte = raiders(3, 2);
+        let combat = jouer(ici, &flotte, 0, &base, 1_000.0, 5_000);
+        let issue = combat.raid.clone().unwrap();
+        assert!(!combat.flotte_detruite);
+        assert!(issue.base_apres_pct < issue.base_avant_pct);
+        assert!(issue.base_apres_pct <= ici.flottes.combat.raid.seuil_pillage_pct);
+        let kg = kg_pille(ici, &issue.pille);
+        assert!(kg > 0.0 && kg <= 1_000.0 + 1e-6);
+        assert!(!issue.pille.contains_key("scories"));
+        // Le même raid se rejoue à l'identique.
+        assert_eq!(jouer(ici, &flotte, 0, &base, 1_000.0, 5_000), combat);
+        // La base le subit, l'assaillant l'emporte.
+        let ferrite = base.stock("ferrite");
+        subir(ici, &mut base, &combat);
+        assert!(base.stock("ferrite") < ferrite);
+        assert!((base.degats_pct - (100.0 - issue.base_apres_pct)).abs() < 1e-9);
+        let mut assaillant = EtatBase::neuve(1_000);
+        assaillant.flottes.push(flotte);
+        mener(donnees(), &mut assaillant, 0, &combat);
+        let soute: f64 = assaillant.flottes[0].soute.values().sum();
+        assert!(soute > 0.0);
+        assert!(assaillant.flottes[0].escale(5_000).is_some());
+    }
+
+    #[test]
+    fn une_base_intacte_ne_se_pille_pas_d_un_coup() {
+        let ici = donnees_de("aliare");
+        let base = cible();
+        let combat = jouer(ici, &raiders(1, 1), 0, &base, 10_000.0, 5_000);
+        let issue = combat.raid.unwrap();
+        assert!(issue.base_apres_pct > ici.flottes.combat.raid.seuil_pillage_pct);
+        assert!(issue.pille.is_empty());
+    }
+
+    #[test]
+    fn les_tourelles_et_les_flottes_a_la_base_defendent() {
+        let ici = donnees_de("aliare");
+        let mut base = cible();
+        let nue = jouer(ici, &raiders(2, 1), 0, &base, 0.0, 7_000)
+            .raid
+            .unwrap();
+        base.tourelles = vec![2, 2, 2, 2];
+        let point = base.position(ici);
+        let mut garde = raiders(2, 2);
+        garde.saut = None;
+        garde.position = point;
+        base.flottes.push(garde);
+        let combat = jouer(ici, &raiders(2, 1), 0, &base, 0.0, 7_000);
+        let defendue = combat.raid.clone().unwrap();
+        assert_eq!(defendue.defenseurs.len(), 2);
+        assert!(defendue.base_apres_pct > nue.base_apres_pct);
+        subir(ici, &mut base, &combat);
+        assert!(base.flottes[0].vaisseaux.iter().any(|v| v.degats_pct > 0.0));
+    }
+
+    #[test]
+    fn partir_d_une_escale_seulement() {
+        let d = donnees();
+        let ici = donnees_de("aliare");
+        let mut etat = EtatBase::neuve(1_000);
+        etat.tutoriel = TUTO_LIBRE;
+        etat.flottes.push(raiders(1, 1));
+        let point = [1_000.0, 1_000.0];
+        let arrivee = partir(d, ici, &mut etat, 0, "b1", "Cible", point, 100).unwrap();
+        assert!(arrivee > 100);
+        assert!(etat.flottes[0].escale(100).is_none());
+        // Déjà en route : on ne repart pas.
+        assert_eq!(
+            partir(d, ici, &mut etat, 0, "b1", "Cible", point, 100),
+            Err(Refus::PasSurPlace)
+        );
+        annuler(&mut etat, 0, arrivee);
+        assert!(etat.flottes[0].escale(arrivee).is_some());
+        // Celean n'est pas la planète de l'escale.
+        assert_eq!(
+            partir(
+                d,
+                donnees_de("celean"),
+                &mut etat,
+                0,
+                "b1",
+                "Cible",
+                point,
+                100
+            ),
+            Err(Refus::PasSurPlace)
+        );
+    }
+
+    #[test]
+    fn equilibre_des_raids() {
+        let ici = donnees_de("aliare");
+        for (n, t, tours) in [
+            (1, 1, 0),
+            (2, 2, 0),
+            (3, 2, 0),
+            (2, 2, 2),
+            (3, 2, 4),
+            (5, 2, 4),
+        ] {
+            let mut base = cible();
+            base.tourelles = vec![1; tours];
+            let mut moy = 0.0;
+            let mut detruites = 0;
+            for k in 0..20 {
+                let c = jouer(ici, &raiders(n, t), 0, &base, 0.0, 1_000 + k * 7919);
+                let i = c.raid.unwrap();
+                moy += i.base_avant_pct - i.base_apres_pct;
+                detruites += usize::from(c.flotte_detruite);
+            }
+            println!("{n} x {t} contre {tours} tourelles : base -{:.1} %, flottes perdues {detruites}/20", moy / 20.0);
+        }
+    }
+
+    #[test]
+    fn la_prime_baisse_jusqu_a_rien() {
+        let r = &donnees().flottes.combat.raid;
+        let p = prime(r, 2_000.0);
+        assert!((p - (r.prime_tx + 2.0 * r.prime_par_tonne_tx)).abs() < 1e-9);
+        assert_eq!(prime_restante(r, p, 0, 0), p);
+        assert!(prime_restante(r, p, 0, r.prime_duree_s / 2) < p);
+        assert_eq!(prime_restante(r, p, 0, r.prime_duree_s), 0.0);
+    }
+}

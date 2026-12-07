@@ -9,7 +9,7 @@ import { contenuCargo, nomObjet, quantiteCourte } from './base.svelte';
 import { CHEMIN_DOSSIER, cheminBatiment, cheminFlotte, cheminRapport, cheminVue } from './ecrans';
 import { coordonnees } from './carte';
 import { nomFlotte } from './flottes';
-import { duree, nombre, remplir } from './format';
+import { duree, nombre, poids, remplir } from './format';
 import { nomVille } from './villes';
 
 const t = textes.jeu.radio;
@@ -215,6 +215,33 @@ export function lire(vue: VueBase, m: Message): Ligne {
         }),
       );
     }
+    case 'raid_subi':
+      // Un colon d'une autre planète a raidé la base (D685).
+      return ligne(
+        tj.raid,
+        'alerte',
+        remplir(q.pille_kg > 1e-6 ? tj.raid_subi_pille : tj.raid_subi, { attaquant: q.attaquant, pct: nombre(q.base_pct), kg: poids(q.pille_kg) }),
+        rapport,
+      );
+    case 'raid_mene': {
+      // La flotte revient de son raid (D685) ; la prime d'un pillard raidé (D673).
+      const valeurs = { nom: nomFlotte(vue, q.flotte), cible: q.cible, kg: poids(q.pille_kg) };
+      const texte = remplir(
+        q.flotte_detruite ? tj.raid_mene_detruite : q.pille_kg > 1e-6 ? tj.raid_mene_pille : tj.raid_mene,
+        valeurs,
+      );
+      return ligne(
+        tj.raid,
+        q.flotte_detruite ? 'alerte' : 'ok',
+        q.prime_tx > 0 ? remplir(tj.raid_prime, { texte, tx: nombre(q.prime_tx) }) : texte,
+        rapport,
+      );
+    }
+    case 'raid_annule':
+      return ligne(tj.raid, 'info', remplir(tj.raid_annule, { nom: nomFlotte(vue, q.flotte), cible: q.cible }), {
+        chemin: cheminFlotte(q.flotte),
+        libelle: tj.flotte,
+      });
     case 'dechets_enleves':
       // Le Centre de recyclage a enlevé des déchets (D664) : la facture compte pour le contrôleur.
       return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_dechets_enleves, { kg: Math.round(q.kg), tx: q.tx }));

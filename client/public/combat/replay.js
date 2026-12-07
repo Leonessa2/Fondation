@@ -8,14 +8,15 @@ const LIEUX=[{"id":"teide-ete","planete":"Teide","saison":"été","titre":"Plain
 // échappé (il finit dans innerHTML).
 const REEL=(()=>{try{const h=location.hash;if(!h.startsWith('#reel='))return null;const R=JSON.parse(decodeURIComponent(h.slice(6)));
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=v=>{const n=Number(v);return Number.isFinite(n)?n:0;};
-  const GENRES=['tank','gru','cra','beh','ruche','tour','bat'];
+  const GENRES=['tank','gru','cra','beh','ruche','tour','bat','inf'];
   const unites=(R.unites||[]).filter(u=>GENRES.includes(u.type)).map(u=>({camp:u.camp==='A'?'A':'D',type:u.type}));
   if(!unites.length||unites.length!==(R.unites||[]).length)return null;
   const n=unites.length,ligne=s=>Array.from({length:n},(_,i)=>Math.min(1,Math.max(0,num(s&&s[i]))));
   const salves=(R.salves||[]).slice(0,30).map(s=>(s||[]).filter(t=>num(t.de)<n&&num(t.vers)<n).map(t=>({de:num(t.de)|0,vers:num(t.vers)|0,touche:!!t.touche,degats:num(t.degats)})));
   const sante=Array.from({length:salves.length+1},(_,k)=>ligne((R.sante||[])[k]));
   const is=R.issue||{};
-  return{base:R.base===true,titre:esc(R.titre),noms:[esc((R.noms||[])[0]),esc((R.noms||[])[1])],meteo:esc(R.meteo),
+  return{base:R.base===true,titre:esc(R.titre),noms:[esc((R.noms||[])[0]),esc((R.noms||[])[1])],
+    who:Array.isArray(R.who)?[esc(R.who[0]),esc(R.who[1])]:null,meteo:esc(R.meteo),
     position:Array.isArray(R.position)?[num(R.position[0]),num(R.position[1])]:null,unites,sante,salves,issue:{k:esc(is.k),h:esc(is.h),txt:esc(is.txt)}};
 }catch(e){}return null;})();
 /* ================== données ================== */
@@ -102,15 +103,16 @@ if(REEL){
   // au-delà de six), la base est le dôme du centre ; murs et autres bâtiments sont le décor.
   const colonie=()=>{const col=colony(0),tours=col.filter(o=>o.type==='tour'),bats=col.filter(o=>o.type==='bat'),L=[];let t=0;
     dans('D').forEach(ty=>{if(ty==='tour'){const p=tours[t%tours.length],rang=Math.floor(t/tours.length);L.push({type:'tour',x:p.x+rang*.07,z:p.z+rang*.05});t++;}
-      else L.push(Object.assign({},bats[0],{type:'bat'}));});
+      else if(ty==='bat')L.push(Object.assign({},bats[0],{type:'bat'}));
+      else{const r=rng(7+L.length);L.push({type:ty,x:lerp(.3,.7,r()),z:lerp(.25,1.75,r())});}});
     col.filter(o=>o.type==='mur').concat(bats.slice(1)).forEach(o=>L.push(Object.assign({},o,{deco:1})));return L;};
   if(REEL.base){T.bat.n='Structure';
     SC.reel={tab:'Replay',title:REEL.titre||'Défense de la base',seed:5,max:Math.max(1,REEL.salves.length),base:1,reel:1,lieu:'teide-ete',
-      meteo:REEL.meteo||'',who:["L'Essaim",'Votre base'],names:REEL.noms||['',''],
-      tacA:['','','',{}],tacD:['','','',{}],cA:ordre.filter(t=>dans('A').includes(t)),cD:['tour','bat'].filter(t=>dans('D').includes(t)),
+      meteo:REEL.meteo||'',who:REEL.who||["L'Essaim",'Votre base'],names:REEL.noms||['',''],
+      tacA:['','','',{}],tacD:['','','',{}],cA:['tank'].concat(ordre).filter(t=>dans('A').includes(t)),cD:['tour','inf','tank','bat'].filter(t=>dans('D').includes(t)),
       A:placer('A',zoneBase),D:colonie,front:{A:.12,D:0}};
   }else SC.reel={tab:'Replay',title:REEL.titre||"Contre l'Essaim",seed:13,max:Math.max(1,REEL.salves.length),ess:1,reel:1,lieu:'teide-essaim',
-    meteo:REEL.meteo||'',who:['Votre flotte',"L'Essaim"],names:REEL.noms||['',''],
+    meteo:REEL.meteo||'',who:REEL.who||['Votre flotte',"L'Essaim"],names:REEL.noms||['',''],
     tacA:['','','',{}],tacD:['','','',{}],cA:['tank'],cD:ordre.filter(t=>dans('D').includes(t)),
     A:placer('A',zone),D:placer('D',zone),front:{A:-.12,D:-.35}};
 }

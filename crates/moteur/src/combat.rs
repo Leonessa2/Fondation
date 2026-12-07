@@ -149,6 +149,10 @@ pub struct Combat {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub defense: Option<Defense>,
+    /// Un raid d'un colon d'une autre planète contre une base (D685) : son issue.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub raid: Option<crate::raids::IssueRaid>,
 }
 
 /// Les forces d'une couvée de ce niveau : sa horde grandit avec lui (D654).
@@ -278,10 +282,10 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
 }
 
 /// Un petit hasard déterministe (splitmix64).
-struct Hasard(u64);
+pub(crate) struct Hasard(u64);
 
 impl Hasard {
-    fn nouveau(instant: i64, ruche: usize, flotte: usize) -> Hasard {
+    pub(crate) fn nouveau(instant: i64, ruche: usize, flotte: usize) -> Hasard {
         Hasard(instant as u64 ^ ((ruche as u64) << 40) ^ ((flotte as u64) << 56) ^ 0x5eed)
     }
 
@@ -296,9 +300,24 @@ impl Hasard {
 }
 
 /// Les caractéristiques d'une unité au combat : puissance, blindage (0 à 1).
-struct Profil {
-    puissance: f64,
-    blindage: f64,
+pub(crate) struct Profil {
+    pub(crate) puissance: f64,
+    pub(crate) blindage: f64,
+}
+
+/// Le profil d'un véhicule terrestre : sa puissance de feu et son blindage (carcasse + équipements).
+pub(crate) fn profil_vehicule(d: &Donnees, v: &crate::flottes::Vaisseau) -> Profil {
+    let r = &d.flottes.combat;
+    let blindage = d.flottes.vaisseau(&v.modele).map_or(0.0, |f| f.blindage)
+        + v.equipements
+            .iter()
+            .filter_map(|e| d.flottes.equipement(e))
+            .map(|e| e.blindage)
+            .sum::<f64>();
+    Profil {
+        puissance: v.apports(d).puissance * r.puissance_par_point,
+        blindage: (blindage / (blindage + r.blindage_moitie)).min(r.blindage_max),
+    }
 }
 
 /// Joue le combat de `flotte` contre la ruche `ruche` ; ne change rien à l'état.
@@ -317,21 +336,12 @@ pub fn jouer(
     let mut sante = Vec::new();
     for i in combattants(d, flotte) {
         let v = &flotte.vaisseaux[i];
-        let blindage = d.flottes.vaisseau(&v.modele).map_or(0.0, |f| f.blindage)
-            + v.equipements
-                .iter()
-                .filter_map(|e| d.flottes.equipement(e))
-                .map(|e| e.blindage)
-                .sum::<f64>();
         unites.push(UniteCombat {
             camp: Camp::Assaillant,
             genre: "tank".into(),
             vaisseau: Some(i),
         });
-        profils.push(Profil {
-            puissance: v.apports(d).puissance * r.puissance_par_point,
-            blindage: (blindage / (blindage + r.blindage_moitie)).min(r.blindage_max),
-        });
+        profils.push(profil_vehicule(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     for (genre, n) in horde(d, niveau) {
@@ -376,6 +386,7 @@ pub fn jouer(
         lieu: None,
         flotte_detruite,
         defense: None,
+        raid: None,
     }
 }
 
@@ -389,7 +400,7 @@ fn profil_essaim(d: &Donnees, genre: &str) -> Profil {
 }
 
 /// Vrai si une unité de ce camp est encore debout.
-fn debout(unites: &[UniteCombat], sante: &[f64], camp: Camp) -> bool {
+pub(crate) fn debout(unites: &[UniteCombat], sante: &[f64], camp: Camp) -> bool {
     unites
         .iter()
         .zip(sante)
@@ -398,15 +409,15 @@ fn debout(unites: &[UniteCombat], sante: &[f64], camp: Camp) -> bool {
 
 /// Ce que le défenseur protège : le combat finit quand il tombe. Tant que plus de `gardes_max`
 /// de ses `gardes` tiennent, on l'atteint mal.
-struct Cible<'a> {
-    genre: &'a str,
-    gardes: &'a [String],
-    gardes_max: usize,
+pub(crate) struct Cible<'a> {
+    pub(crate) genre: &'a str,
+    pub(crate) gardes: &'a [String],
+    pub(crate) gardes_max: usize,
 }
 
 /// Les salves, jusqu'à ce que l'assaillant ou la cible tombe (au plus `salves_max`) : la santé avant
 /// la première salve puis après chacune, et les tirs.
-fn echanger(
+pub(crate) fn echanger(
     d: &Donnees,
     unites: &[UniteCombat],
     profils: &[Profil],
@@ -605,6 +616,7 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
             repoussee: !debout(&unites, &fin, Camp::Assaillant),
             degats_pct: (1.0 - base) * r.defense.degats_max_pct * part,
         }),
+        raid: None,
         unites,
         sante,
         salves,

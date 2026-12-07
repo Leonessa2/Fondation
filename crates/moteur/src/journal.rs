@@ -118,6 +118,23 @@ pub enum Evenement {
     },
     /// La police de Teide prend une flotte en chasse (D672).
     PoliceEnChasse { flotte: usize },
+    /// Un colon d'une autre planète a raidé la base (D685) : l'état qui lui reste, ce qu'il a pillé.
+    RaidSubi {
+        attaquant: String,
+        base_pct: f64,
+        pille_kg: f64,
+    },
+    /// Une flotte revient de son raid (D685) : pillage, flotte à 0 %, prime touchée (D673).
+    RaidMene {
+        flotte: usize,
+        cible: String,
+        pille_kg: f64,
+        flotte_detruite: bool,
+        #[ts(type = "number")]
+        prime_tx: i64,
+    },
+    /// Arrivée, la flotte a trouvé la base hors d'atteinte (sécurisée, protégée) : pas de combat.
+    RaidAnnule { flotte: usize, cible: String },
     /// L'issue de la poursuite : semée, ou rattrapée (saisie, amende).
     Poursuite {
         flotte: usize,

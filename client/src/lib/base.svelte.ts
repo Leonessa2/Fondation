@@ -97,6 +97,23 @@ function battre(force = false): void {
   jeu.vue = vue;
   suivreJournal(vue);
   annoncerEssaim(vue);
+  suivreRaids(vue);
+}
+
+// Un raid arrivé (D685) se joue au serveur, à la lecture de la base : on la lui redemande, une fois par raid.
+const raidsDemandes = new Set<string>();
+function suivreRaids(vue: VueBase): void {
+  for (const f of vue.etat.flottes) {
+    const r = f.saut?.raid;
+    const cle = r ? `${r.nom}:${r.arrivee}` : '';
+    if (r && r.arrivee + 1 <= vue.maintenant && !raidsDemandes.has(cle)) {
+      raidsDemandes.add(cle);
+      void api
+        .base()
+        .then(recevoir)
+        .catch(() => {});
+    }
+  }
 }
 
 // Le journal du moteur (D610) : chaque nouveau message s'affiche un instant et compte comme non lu.

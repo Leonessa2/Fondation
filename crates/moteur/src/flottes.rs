@@ -448,6 +448,10 @@ pub struct Saut {
     /// Vrai une fois l'approche jouée (interceptée ou non).
     #[serde(default)]
     pub resolu: bool,
+    /// En escale, la flotte est partie raider une colonie de la planète (D685).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub raid: Option<crate::raids::RaidEnRoute>,
 }
 
 /// Un nombre de 0 à 100, toujours le même pour un même saut : l'issue de l'approche ne se
@@ -508,11 +512,11 @@ impl Flotte {
             && trajets::distance(self.position, lieu) <= d.flottes.regles.portee_u
     }
 
-    /// La Métropole d'une autre planète où la flotte est en escale à cet instant.
+    /// La Métropole d'une autre planète où la flotte est en escale à cet instant (pas partie en raid, D685).
     pub fn escale(&self, instant: i64) -> Option<&str> {
         self.saut
             .as_ref()
-            .filter(|s| !s.retour && s.arrivee <= instant)
+            .filter(|s| !s.retour && s.arrivee <= instant && s.raid.is_none())
             .map(|s| s.ville.as_str())
     }
 
@@ -622,7 +626,7 @@ impl Flotte {
 
     /// Vitesse sur terrain normal (unités par seconde) : celle du plus lent. Ceux qui voyagent en
     /// soute ne ralentissent personne.
-    fn vitesse_u_s(&self, d: &Donnees, tutoriel: u8) -> f64 {
+    pub(crate) fn vitesse_u_s(&self, d: &Donnees, tutoriel: u8) -> f64 {
         if tutoriel < TUTO_LIBRE {
             return d.flottes.regles.vitesse_tutoriel_u_s;
         }
