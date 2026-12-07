@@ -3859,11 +3859,8 @@ mod tests {
         let f = &etat.flottes[n];
         assert!(f.saut.is_none() && f.est_a(d, ici));
         assert_eq!(f.soute["aliarium"], 40.0);
-        let repere = flottes::tirage(retour.arrivee, "superviseurs", n) < 40.0;
-        assert_eq!(f.recherchee.is_some(), repere);
-        if let Some(avis) = &f.recherchee {
-            assert_eq!((avis.kg, avis.fin - avis.instant), (40.0, 172_800));
-        }
+        // D673 : repérée, elle ne va plus à l'Avis de Recherche ; elle risque la police (D672).
+        assert!(f.recherchee.is_none());
         // Sur Teide, le Sellr la rachète au prix d'ailleurs (D287) ; pas sa propre téidite.
         assert_eq!(d.rachat_etranger("sellr", "aliarium"), Some(7.5));
         assert_eq!(d.rachat_etranger("orebay", "teidite"), None);

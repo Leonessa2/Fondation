@@ -1,18 +1,16 @@
 <script lang="ts">
-  // La compagnie Avis de Recherche (BIBLE §9.2, §11.4, D601, D602), au dessin de la maquette
-  // « Compagnie » : « Avis en cours », une carte par vaisseau repéré par les Superviseurs, papier
-  // clair et encre rouge. PROVISOIRE : on ne voit que ses propres flottes (pas encore d'autres joueurs),
-  // et pas de prime (Q-K42).
+  // La compagnie Avis de Recherche (BIBLE §9.2, §11.4, D602), au dessin de la maquette « Compagnie » :
+  // « Avis en cours », papier clair et encre rouge. D673 : les avis mettent une prime sur la tête des
+  // pillards d'autres planètes ; les raids entre planètes ne sont pas encore là. On ne montre plus que
+  // les anciens avis de ses flottes (d'avant D673), jusqu'à leur fin.
   import { nomFlotte } from '../../lib/flottes';
-  import { nombre, poids, rebours, remplir } from '../../lib/format';
-  import { jeu } from '../../lib/base.svelte';
+  import { poids, rebours, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
   let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.avis_recherche;
-  const regles = jeu.catalogue!.flottes.saut;
   const avis = $derived(
     vue.etat.flottes.flatMap((f, numero) =>
       f.recherchee && f.recherchee.fin > vue.maintenant ? [{ numero, ...f.recherchee }] : [],
@@ -29,6 +27,7 @@
       {#each avis as a (a.numero)}
         <article>
           <b>{nomFlotte(vue, a.numero)}</b>
+          <small>{t.ancien}</small>
           <p>{remplir(t.carte, { kg: poids(a.kg) })}</p>
           <span class="reste">{remplir(t.reste, { temps: rebours(a.fin - vue.maintenant) })}</span>
           <a class="voir" href="/flotte/{a.numero + 1}">{t.voir}</a>
@@ -36,7 +35,7 @@
       {/each}
     </div>
   {/if}
-  <p class="fine">{remplir(t.note, { heures: nombre(regles.avis_recherche_s / 3600) })}</p>
+  <p class="fine">{t.note}</p>
 </section>
 
 <style>

@@ -3697,7 +3697,7 @@
       "acheter": "+{kg} kg de {nom} · {tx} TX",
       "achete": "{kg} kg de {nom} chargés dans la soute.",
       "acheter_exotique": "+{kg} kg d’{nom} · {tx} TX",
-      "contrebande": "Au retour sur {planete}, les Superviseurs repèrent l’exotique d’ailleurs {pct} fois sur 100 : la flotte irait à l’Avis de Recherche pendant {duree}. Tout en Furtif, personne ne la voit.",
+      "contrebande": "Au retour sur {planete}, les Superviseurs repèrent l’exotique d’ailleurs {pct} fois sur 100 : la police de Teide peut alors prendre la flotte en chasse jusqu’à la base. Tout en Furtif, personne ne la voit.",
       "recherchee": "À l’Avis de Recherche, encore {temps} : les Superviseurs l’ont repérée au retour avec {kg} d’exotique d’ailleurs."
     },
     "avis_recherche": {
@@ -3705,8 +3705,9 @@
       "carte": "{kg} d’exotique d’une autre planète, repérée au retour à la base.",
       "reste": "Encore {temps}",
       "voir": "Voir la flotte",
-      "vide": "Aucun avis en cours : aucune de vos flottes n’a été repérée.",
-      "note": "Pour l’instant, seules vos flottes figurent ici. Un avis tombe {heures} h après le repérage."
+      "vide": "Aucun avis en cours.",
+      "note": "Les avis mettent une prime sur la tête des pillards d’autres planètes qui attaquent nos bases, nos flottes ou nos installations : les intercepter, ou piller leur base, rapporte la prime, qui baisse avec le temps. Les raids entre planètes arrivent bientôt.",
+      "ancien": "Ancien avis (avant la police de Teide)"
     },
     "combat": {
       "titre": "Combat",
