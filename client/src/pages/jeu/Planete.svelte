@@ -27,12 +27,15 @@
     destination,
     escale,
     estA,
+    finRaid,
     flottesFormees,
     kilometres,
     nomFlotte,
     refusDepart,
     nomLieu,
+    partRaid,
     placeDe,
+    poursuivantes,
     surPlace,
   } from '../../lib/flottes';
   import type { Colonie } from '../../types/Colonie';
@@ -62,6 +65,7 @@
   import MarcheVille from './MarcheVille.svelte';
   import Ordres from './Ordres.svelte';
   import Attaque from './Attaque.svelte';
+  import DemiTour from './DemiTour.svelte';
   import { combattants, niveauRuche, repousse, santeRuche, toutesRuches } from '../../lib/combat.svelte';
 
   // `sujet` : la possession choisie dans la colonne ; la carte se centre sur elle (D569).
@@ -145,12 +149,6 @@
         })
       : [],
   );
-  /** Ce que le radar de bord de la flotte `numero` a vu venir depuis son départ en raid (D692) : les rencontres à venir. */
-  function poursuivantes(numero: number, depart: number) {
-    return vue.etat.journal.flatMap((m) =>
-      m.quoi.type === 'poursuivie' && m.quoi.flotte === numero && m.instant >= depart && m.quoi.rencontre > instant ? [m.quoi] : [],
-    );
-  }
   /** Mes flottes parties raider une colonie de cette planète. */
   const enRaid = $derived(visite ? flottesFormees(vue).filter((f) => f.flotte.saut?.raid && villesIci.includes(f.flotte.saut.ville)) : []);
   async function raider(numero: number, c: Colonie): Promise<void> {
@@ -603,7 +601,7 @@
       const s = f.flotte.saut!;
       const r = s.raid!;
       const depuis = autre?.metropoles[villesAutre.indexOf(s.ville)] ?? r.point;
-      const part = Math.min(1, Math.max(0, (instant - r.depart) / Math.max(1, r.arrivee - r.depart)));
+      const part = partRaid(r, instant);
       const [dx, dy] = ecart(depuis, r.point);
       return [{ numero: f.numero, nom: nomFlotte(vue, f.numero), point: [depuis[0] + dx * part, depuis[1] + dy * part] as Point }];
     }),
@@ -611,9 +609,9 @@
   /** Les pillards (D688) : de leur Métropole d'escale à la base visée, en ligne droite. */
   const pillards = $derived(
     menaces
-      .filter((m) => m.depart <= instant && instant < m.arrivee)
+      .filter((m) => m.depart <= instant && instant < finRaid(m))
       .map((m): Lieu => {
-        const part = (instant - m.depart) / Math.max(1, m.arrivee - m.depart);
+        const part = partRaid(m, instant);
         const [dx, dy] = ecart(m.depuis, m.point);
         const de_planete = de((textes.jeu.planetes as Record<string, string>)[m.planete] ?? m.planete);
         const point: Point = [m.depuis[0] + dx * part, m.depuis[1] + dy * part];
@@ -1411,8 +1409,8 @@
             <dd class:alerte={m.mienne}>{m.mienne ? ti.ta_base : m.cible}</dd>
           </div>
           <div>
-            <dt>{ti.arrivee}</dt>
-            <dd class="alerte">{rebours(Math.max(0, m.arrivee - instant))}</dd>
+            <dt>{m.demi_tour != null ? ti.demi_tour : ti.arrivee}</dt>
+            <dd class:alerte={m.demi_tour == null}>{rebours(Math.max(0, finRaid(m) - instant))}</dd>
           </div>
           <div>
             <dt>{ti.vehicules}</dt>
@@ -1448,14 +1446,18 @@
             <div>
               <dt>{tr.titre}</dt>
               <dd class="alerte">
-                {remplir(tr.en_route, { nom: nomFlotte(vue, f.numero), temps: rebours(Math.max(0, f.flotte.saut!.raid!.arrivee - instant)) })}
+                {#if f.flotte.saut!.raid!.demi_tour != null}
+                  {remplir(tr.demi_tour, { nom: nomFlotte(vue, f.numero), temps: rebours(Math.max(0, finRaid(f.flotte.saut!.raid!) - instant)) })}
+                {:else}
+                  {remplir(tr.en_route, { nom: nomFlotte(vue, f.numero), temps: rebours(Math.max(0, f.flotte.saut!.raid!.arrivee - instant)) })}
+                {/if}
               </dd>
             </div>
-            {#each poursuivantes(f.numero, f.flotte.saut!.raid!.depart) as p (p.intercepteur + p.rencontre)}
+            {#each poursuivantes(vue, f.numero, f.flotte.saut!.raid!, instant) as p (p.intercepteur + p.rencontre)}
               <div>
                 <dt>{tr.radar}</dt>
                 <dd class="alerte">
-                  {remplir(p.embuscade ? tr.poursuivie_embuscade : tr.poursuivie, {
+                  {remplir(f.flotte.saut!.raid!.demi_tour != null ? tr.rattrape : p.embuscade ? tr.poursuivie_embuscade : tr.poursuivie, {
                     intercepteur: p.intercepteur,
                     temps: rebours(p.rencontre - instant),
                   })}
@@ -1627,14 +1629,16 @@
               {remplir(ti.poursuite, { nom: nomFlotte(vue, f.numero), temps: rebours(Math.max(0, f.flotte.poursuite.rencontre - instant)) })}
             </span>
           {:else}
-            <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void intercepter(f.numero, m)}>
-              {remplir(ti.intercepter, { nom: nomFlotte(vue, f.numero) })}
-            </button>
+            {#if m.demi_tour == null}
+              <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void intercepter(f.numero, m)}>
+                {remplir(ti.intercepter, { nom: nomFlotte(vue, f.numero) })}
+              </button>
+            {/if}
           {/if}
         {:else}
           <span class="flotte">{ti.aucune_flotte}</span>
         {/each}
-        <p class="aide">{ti.aide}</p>
+        <p class="aide">{m.demi_tour != null ? ti.demi_tour_aide : ti.aide}</p>
       {:else if menee && ici}
         {#if !guide}<p class="aide">{remplir(tf.ici, { nom: nomFlotte(vue, menee.numero) })}</p>{/if}
         <Ordres {vue} numero={menee.numero} />
@@ -1683,6 +1687,10 @@
             <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
           {/each}
           {/if}
+          {#each enRaid.filter((f) => f.flotte.saut?.raid?.nom === c.nom) as f (f.numero)}
+            <!-- Le demi-tour (D693), avec ce qu'en dit le radar de bord (D692). -->
+            <DemiTour {vue} numero={f.numero} {instant} />
+          {/each}
           <p class="aide">{remplir(tr.aide, { seuil: nombre(rr.seuil_pillage_pct), plafond: nombre(rr.plafond_pillage_pct) })}</p>
         {/if}
       {:else if guide && !(etape === TUTO.ACHETER_CARBURANT && fiche.id === jeu.catalogue!.metropole.ville[0].id)}

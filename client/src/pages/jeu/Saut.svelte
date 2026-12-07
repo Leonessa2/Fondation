@@ -25,6 +25,7 @@
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import DemiTour from './DemiTour.svelte';
 
   let { vue, numero }: { vue: VueBase; numero: number } = $props();
 
@@ -113,7 +114,7 @@
   <section class="saut">
     <header>
       <h3>{t.titre}</h3>
-      {#if raid}<span class="badge rouge">{t.en_raid}</span>
+      {#if raid}<span class="badge rouge">{raid.demi_tour != null ? t.en_demi_tour : t.en_raid}</span>
       {:else if flotte.saut && !ici}<span class="badge">{t.en_vol}</span>{/if}
       {#if ici}<span class="badge vert">{t.en_escale}</span>{/if}
     </header>
@@ -123,11 +124,15 @@
 
     {#if raid}
       <!-- Le raid (D685) : il se joue à l'arrivée ; la flotte revient ensuite à son escale. -->
-      <p>
-        {raid.arrivee > maintenant
-          ? remplir(t.raid_vers, { nom: raid.nom, temps: rebours(raid.arrivee - maintenant) })
-          : remplir(t.raid_combat, { nom: raid.nom })}
-      </p>
+      {#if raid.demi_tour == null}
+        <p>
+          {raid.arrivee > maintenant
+            ? remplir(t.raid_vers, { nom: raid.nom, temps: rebours(raid.arrivee - maintenant) })
+            : remplir(t.raid_combat, { nom: raid.nom })}
+        </p>
+      {/if}
+      <!-- Le demi-tour (D693), avec ce qu'en dit le radar de bord (D692). -->
+      <DemiTour {vue} {numero} instant={maintenant} />
     {:else if flotte.saut && !ici}
       {@const s = flotte.saut}
       {@const reste = rebours(Math.max(0, s.arrivee - maintenant))}

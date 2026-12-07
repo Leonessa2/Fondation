@@ -33,6 +33,17 @@ pub struct RaidEnRoute {
     pub depart: i64,
     #[ts(type = "number")]
     pub arrivee: i64,
+    /// L'instant où la flotte a fait demi-tour (D693, D43) : elle rentre à son escale, au même pas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub demi_tour: Option<i64>,
+}
+
+impl RaidEnRoute {
+    /// L'heure où le raid finit : à la colonie, ou de retour à l'escale après un demi-tour.
+    pub fn fin(&self) -> i64 {
+        self.demi_tour.map_or(self.arrivee, |t| 2 * t - self.depart)
+    }
 }
 
 /// L'issue d'un raid (D685), dans le compte rendu du combat que reçoivent les deux colons.
@@ -141,8 +152,38 @@ pub fn partir(
         point,
         depart: maintenant,
         arrivee,
+        demi_tour: None,
     });
     Ok(arrivee)
+}
+
+/// Le pillard fait demi-tour (D693, D43) : la flotte `numero`, en route vers sa colonie, rentre à son
+/// escale au même pas. Rend l'heure de son retour. Un poursuivant qui arrive au point de rencontre
+/// avant ce retour le rattrape quand même (le serveur compare les deux heures).
+pub fn demi_tour(etat: &mut EtatBase, numero: usize, maintenant: i64) -> Result<i64, Refus> {
+    let raid = etat
+        .flottes
+        .get_mut(numero)
+        .and_then(|f| f.saut.as_mut())
+        .and_then(|s| s.raid.as_mut())
+        .filter(|r| r.demi_tour.is_none() && r.depart <= maintenant && maintenant < r.arrivee)
+        .ok_or(Refus::DemandeInvalide)?;
+    raid.demi_tour = Some(maintenant);
+    let retour = raid.fin();
+    let raconte = crate::journal::Evenement::DemiTour {
+        flotte: numero,
+        cible: raid.nom.clone(),
+        retour,
+    };
+    crate::journal::noter(etat, maintenant, raconte);
+    Ok(retour)
+}
+
+/// La flotte qui a fait demi-tour est de retour à son escale (D693) : plus de raid.
+pub fn rentrer(etat: &mut EtatBase, numero: usize) {
+    if let Some(saut) = etat.flottes.get_mut(numero).and_then(|f| f.saut.as_mut()) {
+        saut.raid = None;
+    }
 }
 
 /// Joue le raid de la flotte `numero` de l'assaillant contre la base `cible`, telle qu'elle est à
@@ -632,6 +673,21 @@ mod tests {
         );
         annuler(&mut etat, 0, arrivee);
         assert!(etat.flottes[0].escale(arrivee).is_some());
+        // Le demi-tour (D693) : le retour prend le temps déjà roulé ; une seule fois, et pas à l'arrivée.
+        let arrivee = partir(d, ici, &mut etat, 0, "b1", "Cible", point, 200).unwrap();
+        assert_eq!(
+            demi_tour(&mut etat, 0, arrivee),
+            Err(Refus::DemandeInvalide)
+        );
+        assert_eq!(demi_tour(&mut etat, 0, 230), Ok(260));
+        assert_eq!(demi_tour(&mut etat, 0, 240), Err(Refus::DemandeInvalide));
+        assert!(etat.journal.iter().any(|m| matches!(
+            m.quoi,
+            crate::journal::Evenement::DemiTour { retour: 260, .. }
+        )));
+        assert!(etat.flottes[0].escale(250).is_none());
+        rentrer(&mut etat, 0);
+        assert!(etat.flottes[0].escale(260).is_some());
         // Celean n'est pas la planète de l'escale.
         assert_eq!(
             partir(

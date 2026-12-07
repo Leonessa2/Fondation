@@ -558,7 +558,9 @@ Chaque ligue a des objets **offerts** et des objets **utilisables uniquement par
   est un combat au sol ; qui touche le pillard touche toute la prime sur sa tête. **Embuscade (D691)** : « Embuscade avec F… »
   sur un point libre ; la flotte engage le premier pillard dont la route passe à portée. **Radar de bord (D692)** : un équipement
   de véhicule (CoyoTech, cadeau Support) ; le pillard qui le porte est prévenu au Canal Radio de chaque poursuite (qui, et quand).
-  Pas encore : portée du radar, fuite une fois prévenu, alerte par les Superviseurs, interception des livraisons et des drapeaux.
+  **Demi-tour (D693)** : le pillard peut rentrer à son escale ; il sème les poursuivants qui arrivent au point de rencontre
+  après son retour, les autres le rattrapent. Pas encore : portée du radar, alerte par les Superviseurs, interception des
+  livraisons et des drapeaux.
 
 ### 11.3 Support ✅
 - Peut laisser une flotte **en couverture** chez un autre colon de sa planète.

@@ -200,7 +200,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [~] Défenses, missiles, couverture Support, météo — couverture d’un voisin codée (D689) : la flotte défend sa base pendant les raids ; reste la prime Support, les missiles, la météo
 - [ ] Protection débutant, grades, délais entre raids, raids coordonnés d’1 minute et sécurisation de la base (D35)
 - [ ] Attaques au sol : Caserne, unités au sol, plan de base et replay (D31, D32)
-- [~] Interception des flottes en vol, détection par radars et ligue Support, soute perdue à 0 % (D40) — pillards interceptés en route (D688), embuscade (D691), radar de bord qui prévient le pillard (D692) ; reste la portée du radar, la fuite une fois prévenu, les livraisons
+- [~] Interception des flottes en vol, détection par radars et ligue Support, soute perdue à 0 % (D40) — pillards interceptés en route (D688), embuscade (D691), radar de bord qui prévient le pillard (D692), demi-tour du pillard (D693) ; reste la portée du radar, les livraisons
 - [ ] Superviseurs, contrebande, Avis de Recherche — contrebande et Avis de Recherche codés (D601, D602) ; alerte du Superviseur décidée (D605), à coder avec les autres joueurs
 
 ## Phase 7 — Les trois planètes

@@ -11,4 +11,8 @@ base: string,
 /**
  * Son nom, pour l'afficher.
  */
-nom: string, point: [number, number], depart: number, arrivee: number, };
+nom: string, point: [number, number], depart: number, arrivee: number, 
+/**
+ * L'instant où la flotte a fait demi-tour (D693, D43) : elle rentre à son escale, au même pas.
+ */
+demi_tour?: number, };

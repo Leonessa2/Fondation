@@ -129,6 +129,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/intercepter", post(raids::intercepter))
         .route("/couvrir", post(raids::couvrir))
         .route("/embusquer", post(raids::embusquer))
+        .route("/demi-tour", post(raids::demi_tour))
         .route("/interet/recuperer", post(bases::recuperer_interet))
         .route("/butin/recuperer", post(bases::recuperer_butin))
         .route("/animation/haut-fait", post(bases::decerner))

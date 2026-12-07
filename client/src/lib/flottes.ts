@@ -144,6 +144,37 @@ export function raidDe(flotte: Flotte): RaidEnRoute | null {
   return flotte.saut?.raid ?? null;
 }
 
+/** Une route de raid : celle d'un raid à soi ou d'un pillard vu sur la carte (D688). */
+type Route = { depart: number; arrivee: number; demi_tour?: number | null };
+
+/** L'heure où le raid finit : à la colonie, ou de retour à l'escale après un demi-tour (D693). */
+export function finRaid(r: Route): number {
+  return r.demi_tour != null ? 2 * r.demi_tour - r.depart : r.arrivee;
+}
+
+/** Où en est le raid sur sa route, de 0 (l'escale) à 1 (la colonie) : il revient après un demi-tour. */
+export function partRaid(r: Route, instant: number): number {
+  const duree = Math.max(1, r.arrivee - r.depart);
+  const part = r.demi_tour != null ? (finRaid(r) - instant) / duree : (instant - r.depart) / duree;
+  return Math.min(1, Math.max(0, part));
+}
+
+/**
+ * Les poursuites que le radar de bord de la flotte `numero` a vu venir sur ce raid (D692) et qui
+ * comptent encore : rencontre à venir, et avant son retour si elle a fait demi-tour (D693).
+ */
+export function poursuivantes(vue: VueBase, numero: number, r: RaidEnRoute, instant: number) {
+  return vue.etat.journal.flatMap((m) =>
+    m.quoi.type === 'poursuivie' &&
+    m.quoi.flotte === numero &&
+    m.instant >= r.depart &&
+    m.quoi.rencontre > instant &&
+    (r.demi_tour == null || m.quoi.rencontre <= finRaid(r))
+      ? [m.quoi]
+      : [],
+  );
+}
+
 /** La Métropole où la flotte est arrêtée (aucune : elle est ailleurs). */
 export function villeDe(flotte: Flotte): string | null {
   return Object.entries(jeu.catalogue!.carte.villes).find(([, point]) => estA(flotte, point!))?.[0] ?? null;

@@ -111,7 +111,8 @@ pub fn rencontre(
     if combat::combattants(d, flotte).is_empty() {
         return Err(Refus::SansArme);
     }
-    if raid.arrivee <= maintenant {
+    // Un pillard qui a fait demi-tour (D693) ne se poursuit plus : il rentre.
+    if raid.arrivee <= maintenant || raid.demi_tour.is_some() {
         return Ok(None);
     }
     let chemin = route(depuis, raid);
@@ -191,6 +192,7 @@ pub fn guet(
             .poursuite
             .as_ref()
             .is_some_and(|p| p.rencontre > maintenant)
+        || raid.demi_tour.is_some()
     {
         return None;
     }
@@ -381,6 +383,20 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
     garder(etat, combat);
 }
 
+/// Le pillard poursuivi par la flotte `numero` a fait demi-tour à temps (D693) : la poursuite
+/// s'arrête là où en est la flotte (une embuscade reste tendue), et le Canal Radio le dit.
+pub fn semee(etat: &mut EtatBase, numero: usize, pillard: &str, instant: i64) {
+    let Some(flotte) = etat.flottes.get_mut(numero) else {
+        return;
+    };
+    flotte.poursuite = None;
+    let raconte = crate::journal::Evenement::PillardEchappe {
+        flotte: numero,
+        pillard: pillard.to_string(),
+    };
+    crate::journal::noter(etat, instant, raconte);
+}
+
 /// L'alerte d'interception (D43, D692) : si la flotte `numero` du pillard porte un radar de bord, le
 /// Canal Radio la prévient qu'`intercepteur` la prend en chasse et de l'heure de la rencontre. Rend
 /// vrai si l'alerte est donnée ; sans radar, le pillard découvre l'interception au rapport de combat.
@@ -454,6 +470,7 @@ mod tests_embuscade {
             point: vers,
             depart: 1_000,
             arrivee: 1_000 + 4_800,
+            demi_tour: None,
         }
     }
 
@@ -471,6 +488,10 @@ mod tests_embuscade {
             guet(d, &e.flottes[0], depuis, &r, 900).expect("le pillard passe à portée");
         assert_eq!(point, ici);
         assert!(quand > r.depart && quand < r.arrivee);
+        // Un pillard qui fait demi-tour ne passera plus (D693).
+        let mut rentre = r.clone();
+        rentre.demi_tour = Some(1_200);
+        assert!(guet(d, &e.flottes[0], depuis, &rentre, 900).is_none());
         // Une route loin de là ne passe pas à portée.
         let loin = raid(
             [ici[0] - 400.0, ici[1] + 800.0],
@@ -572,6 +593,7 @@ mod tests {
             point: chez_lui,
             depart: 1_000,
             arrivee: 1_000 + 600,
+            demi_tour: None,
         };
         (etat, depuis, raid)
     }

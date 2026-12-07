@@ -21,6 +21,10 @@ cible: string, mienne: boolean,
  */
 depuis: [number, number], point: [number, number], depart: number, arrivee: number, 
 /**
+ * L'instant où il a fait demi-tour (D693) : il rentre à son escale, au même pas.
+ */
+demi_tour?: number, 
+/**
  * Le nombre de véhicules du pillard.
  */
 vehicules: number, 

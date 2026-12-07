@@ -46,7 +46,8 @@ Chaque besoin est accompagné d'un contrôle que l'outil calcule tout seul. Les 
   - à marée basse, des gués et des chaussées relient des zones séparées ;
   - à marée haute, des basses terres et des cols côtiers sont noyés.
 - **Vases communicants** (brief v3 §4) : quand un passage se ferme, un autre s'ouvre ailleurs.
-- **Contrôle proposé** : sur chaque planète, au moins 30 % des trajets de référence changent de plus de 15 %. Au moins 2 axes majeurs (reliant deux Métropoles ou une Métropole et la Capitale) changent de route entre marée basse et marée haute.
+- **Contrôle (demande de Jonathan, 07/12)** : à pleine marée, **environ 50 % des trajets** de référence changent nettement (plus de 15 %), et cela **dans chacune des 4 saisons**, sur chaque planète. Au moins 2 axes majeurs (reliant deux Métropoles ou une Métropole et la Capitale) changent de route entre marée basse et pleine marée.
+- **Effet sur le front de l'Essaim** : la marée coupe ou ouvre aussi les routes des Rampants. À pleine marée, une couvée isolée par l'eau se tourne vers un autre fort, ce qui laisse un **répit** au bastion qu'elle assiégeait. Ce répit est l'occasion de le ravitailler et de le réparer.
 - **Interconnexion garantie** : à tout moment de la marée, toute base peut joindre sa Métropole et la Capitale, même par un détour.
 
 ### B2. Une marée progressive
@@ -97,6 +98,35 @@ Chaque besoin est accompagné d'un contrôle que l'outil calcule tout seul. Les 
   - effet de la marée et des saisons (B1, B3).
 - **Contrôle proposé** : sur chaque indicateur, aucune planète ne s'écarte de plus de 10 % de la moyenne des 12, sauf écart voulu et noté (une planète « difficile » assumée).
 - **Équité des départs** : deux bases de départ d'une même planète ne diffèrent pas de plus de 10 % sur ces indicateurs.
+
+### B7. Des zones d'événements à des endroits précis (demande de Jonathan, 07/12)
+
+- L'outil marque sur la carte **où chaque type d'événement peut apparaître**, d'après le relief, le sol et l'eau. Quelques exemples :
+
+  | Événement | Où il peut apparaître |
+  |---|---|
+  | Épave | Côtes et estrans découverts à marée basse |
+  | Coulée de boue | Pentes de montagne humides, surtout en saison des pluies ou en automne |
+  | Coulée de magma | Flancs volcaniques |
+  | Lac gelé qui cède | Lacs gelés, en fin d'hiver |
+  | Gisement qui affleure | Zones de roche, après une coulée |
+
+- Deux façons de placer un événement :
+  - **zones** : le jeu tire un endroit au hasard dans la zone autorisée ;
+  - **points précis** : posés à la main dans l'éditeur, pour un événement scénarisé.
+- Une **coulée peut fermer un axe pour un temps**. Elle compte alors dans les trajets et dans l'équilibrage, comme la marée.
+- **Contrôle** : chaque planète a des zones pour chaque type d'événement prévu par son profil, et aucune zone n'est posée sous le mucus, sur une ligne de train ou sur une base.
+
+### B8. Connaître le relief partout, pour le décor des combats (demande de Jonathan, 07/12)
+
+- Pour tout point de la carte, le jeu sait dire :
+  - l'altitude et la pente ;
+  - le type de sol ;
+  - la présence d'eau et la saison ;
+  - le mucus ;
+  - les éléments proches (falaise, forêt, côte).
+- Le rendu de combat s'en sert pour choisir son décor : une attaque en montagne montre des montagnes, une attaque sur la côte montre la mer et la marée du moment.
+- Cette fiche de lieu sert aussi à la vue Lieu et à la vue Surface.
 
 ## 3. Besoins ajoutés (proposés par Claude)
 
@@ -180,6 +210,25 @@ Risques :
 - Le serveur garde des grilles de passage, mais les **déduit des couches** : niveau d'eau au moment voulu, saison, mucus.
 - Plus de 8 PNG figés par planète.
 
+### P3. Un seul moteur pour les 12 planètes (réponse à Jonathan, 07/12)
+
+Jusqu'ici, chaque planète a été fabriquée presque à la main : scripts relancés, retouches, vérifications à l'œil. **Ce n'est pas la bonne méthode pour 12 planètes.**
+
+Proposition : construire **un seul moteur** qui sert pour les 12 planètes.
+
+- **Entrée** : une graine et un fichier de réglages par planète (profil de saison, force de la marée, volcans ou non, difficulté, événements autorisés).
+- **Sortie** : toutes les couches, les repères, les zones d'événements, les trajets et le rapport d'équilibrage.
+- **Les mêmes contrôles pour toutes les planètes** (marée à 50 %, saisons, équilibrage, règles D199, D222, D291, D292).
+- **Un travail fait une fois.** On règle la marée sur Teide, et les 11 autres en profitent en relançant le moteur, sans refaire le travail à la main. Seules les retouches propres à chaque planète restent à faire, dans l'éditeur.
+- **Un rendu en direct (P1)** commun à tout le jeu : il n'y a plus de tuiles à fabriquer pour chaque planète.
+
+La méthode change :
+
+- **Avant** : on fabrique 12 cartes une par une.
+- **Après** : on fabrique un moteur, puis on règle 12 planètes.
+
+Le coût de départ est plus élevé, mais chaque amélioration est gratuite pour les 12 planètes.
+
 ## 5. Estimation
 
 Ordre de grandeur, en sessions de travail avec Claude :
@@ -201,10 +250,79 @@ On peut avancer par morceaux utiles dès le début :
 
 ## 6. Questions à trancher
 
-1. **Force de la marée** : quel seuil ? Proposition : 30 % des trajets changés de plus de 15 %, et au moins 2 axes majeurs qui changent de route.
+1. ~~Force de la marée~~ : **réglé par Jonathan le 07/12**. Environ 50 % des trajets changent à pleine marée, dans chaque saison.
 2. **Marée progressive** : combien de paliers par jour (6 ? 8 ?), et à quelle heure fixe ou décalée selon la planète ?
 3. **Profils de saison** : quelle planète est glacée, tempérée ou aride ? On part des biomes actuels ou on redistribue ?
 4. **Équilibrage** : tolérance de 10 % entre planètes, ou planètes volontairement plus dures ?
 5. **Rendu en direct (P1)** ou garder des tuiles précalculées (zoom limité à K421) ?
 6. **Garder la géographie actuelle** (continents, côtes, noms) et seulement la rendre modifiable, ou **régénérer** les planètes avec le nouvel outil ?
 7. **Ordre** : commencer par la marée (stratégie) ou par les couches et le mucus (front de l'Essaim) ?
+
+### Réponses de Jonathan (07/12)
+
+- **Rampants** : ils suivent les mêmes chemins que les véhicules terrestres. Les **hordes volantes** ne subissent pas la marée.
+- **Grand nid** : il peut être éradiqué.
+- **Types de zerg**
+  - Chaque planète a son type de zerg.
+  - Un zerg qui colonise toute sa planète se répand aux autres planètes du système. Il y est l'ennemi du zerg local.
+  - → Le moteur doit gérer **plusieurs essaims par planète**, chacun avec ses couvées et son mucus.
+- **Seule mauvaise fin**
+  - Une planète entièrement colonisée (bastions, Métropoles, Capitale, Superviseurs) déclenche l'arrivée des **purificateurs**.
+  - Ils détruisent la planète.
+  - Sa race de zerg est alors projetée sur les autres planètes du secteur.
+- **Budget de la Capitale** : chaque catégorie est votée au parlement par les joueurs.
+- **Base active dans le mucus** : elle est attaquée très souvent. Le joueur est lourdement handicapé, mais continue de jouer.
+- **Métropole vaincue** : elle peut devenir inaccessible.
+- **Sabotage entre planètes** : au maximum possible.
+- **Forts** : placés par le moteur, pour l'équilibrage.
+- **Équilibrage** : écart minimal entre les planètes d'un même système.
+- **Types de planète** (glacée, tempérée, aride) : reconnaissables à leur aspect. Certaines ont d'autres spécificités.
+- **Vue de combat** : le système existant. Le joueur regarde le replay. La fiche de relief (B8) lui fournit le décor.
+- **Pression du front** : une tâche commune. Celui qui n'y participe pas est pénalisé.
+- **Véhicule immobilisé**
+  - Laissé dans une marée montante, ou pris en partie dans des sables mouvants (événement), il reste bloqué jusqu'à la fin de la marée ou de l'événement.
+  - Le joueur peut aussi payer le remorquage à la Métropole.
+- **Marée** : elle monte sur plusieurs heures, reste fixe un temps, puis se retire. Quand un côté monte, l'autre descend.
+
+### Cycle de marée recommandé (à valider)
+
+Le cycle dure 24 h. Les deux côtés d'une planète marchent en miroir.
+
+| Durée | Côté A | Côté B |
+|---|---|---|
+| 3 h | monte (6 paliers de 30 min) | descend (6 paliers) |
+| 9 h | pleine marée, fixe | basse, fixe |
+| 3 h | descend (6 paliers) | monte (6 paliers) |
+| 9 h | basse, fixe | pleine marée, fixe |
+
+- **6 paliers de 30 minutes** par passage : un trajet change de façon visible toutes les demi-heures. Le joueur voit venir la fermeture d'un axe, sans que la carte change sous ses roues à chaque minute.
+- Les 9 h fixes laissent jouer de longues sessions sur une carte stable.
+- La règle des 50 % s'applique à la pleine marée de chaque côté.
+
+### Front de l'Essaim : questions encore ouvertes (planche « Portée »)
+
+8. ~~Grand nid~~ : réglé, il peut être éradiqué.
+9. ~~Budget~~ : réglé, vote au parlement.
+10. ~~Base occupée~~ : réglé, assiégée très souvent, jamais perdue.
+11. ~~Sabotage~~ : réglé, au maximum possible.
+12. ~~Déplacer couvées et Superviseurs~~ : couvert par le moteur de cartes (B5).
+
+### Trous repérés le 07/12, pas encore abordés
+
+13. ~~Forts~~ : réglé, placés par le moteur.
+14. ~~Rampants~~ : réglé, mêmes chemins que les véhicules ; les hordes volantes ignorent la marée.
+15. **Heure de la pleine marée** : la même pour tous les joueurs d'un serveur, ou décalée selon la planète ? Un joueur absent à pleine marée ne doit pas tout perdre.
+16. ~~Combat~~ : réglé, replay du système existant.
+17. **Ce que le front pèse sur la fin du serveur** : un barème précis.
+18. **Quand on inscrit tout cela dans DECISIONS** : une fois les questions 8 à 11 tranchées, dans la plage D700–D799.
+
+### Questions nées des réponses du 07/12
+
+19. **Les types de zerg** : en quoi diffèrent-ils ? Vitesse, part de volants, tenue au gel ou à l'eau, forme du mucus ? Le moteur doit le savoir pour calculer leurs routes.
+20. **Les purificateurs** : que deviennent les joueurs de la planète détruite (bases, véhicules, argent) ? Ont-ils un délai pour fuir ?
+21. **Une planète libérée** : une fois le grand nid éradiqué, que devient le mucus ? Un zerg voisin peut-il revenir ?
+22. **La tâche commune** : laquelle (livrer le front, défendre un fort, financer), et quelle pénalité pour qui ne participe pas ?
+23. **Une Métropole tombée** : où vont les bases qui lui étaient rattachées ? Peut-on la reprendre ?
+24. **Un véhicule immobilisé** : peut-il être attaqué pendant qu'il est bloqué ? Combien coûte le remorquage ?
+25. **Les hordes volantes** : comment les forts s'en défendent-ils ?
+26. **Le cycle de marée proposé** (3 h de montée, 9 h fixes, en miroir) : est-il validé ?

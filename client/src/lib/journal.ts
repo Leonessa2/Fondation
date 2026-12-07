@@ -250,7 +250,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
         valeurs,
       );
       return ligne(
-        tj.interception,
+        tj.source_interception,
         q.flotte_detruite ? 'alerte' : 'ok',
         q.prime_tx > 0 ? remplir(tj.raid_prime, { texte, tx: nombre(q.prime_tx) }) : texte,
         rapport,
@@ -259,11 +259,20 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'interceptee':
       // En route pour raider, la flotte s'est fait couper la route (D688).
       return ligne(
-        tj.interception,
+        tj.source_interception,
         'alerte',
         remplir(q.flotte_detruite ? tj.interceptee_detruite : tj.interceptee, { nom: nomFlotte(vue, q.flotte), intercepteur: q.intercepteur, cible: q.cible }),
         rapport,
       );
+    case 'demi_tour':
+      // Le pillard fait demi-tour sur la route de son raid (D693).
+      return ligne(tj.raid, 'info', remplir(tj.demi_tour, { nom: nomFlotte(vue, q.flotte), cible: q.cible, temps: duree(Math.max(0, q.retour - m.instant)) }), {
+        chemin: cheminFlotte(q.flotte),
+        libelle: tj.flotte,
+      });
+    case 'pillard_echappe':
+      // Le pillard poursuivi a fait demi-tour à temps (D693).
+      return ligne(tj.source_interception, 'info', remplir(tj.pillard_echappe, { nom: nomFlotte(vue, q.flotte), pillard: q.pillard }), carte(q.flotte));
     case 'poursuivie':
       // Le radar de bord prévient la flotte qu'on la prend en chasse (D43, D692).
       return ligne(
@@ -289,7 +298,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       );
     case 'raid_intercepte':
       return ligne(
-        tj.interception,
+        tj.source_interception,
         'ok',
         remplir(q.pillard_detruit ? tj.raid_intercepte_detruit : tj.raid_intercepte, { intercepteur: q.intercepteur, pillard: q.pillard }),
       );

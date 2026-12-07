@@ -37,6 +37,7 @@ import type { Menaces } from '../types/Menaces';
 import type { DemandeInterception } from '../types/DemandeInterception';
 import type { DemandeCouverture } from '../types/DemandeCouverture';
 import type { DemandeEmbuscade } from '../types/DemandeEmbuscade';
+import type { DemandeDemiTour } from '../types/DemandeDemiTour';
 
 export class ErreurApi extends Error {
   constructor(
@@ -134,4 +135,6 @@ export const api = {
   intercepter: (demande: DemandeInterception) => appel<ReponseBase>('POST', '/intercepter', demande),
   couvrir: (demande: DemandeCouverture) => appel<ReponseBase>('POST', '/couvrir', demande),
   embusquer: (demande: DemandeEmbuscade) => appel<ReponseBase>('POST', '/embusquer', demande),
+  /** Le pillard fait demi-tour sur la route de son raid (D693). */
+  demiTour: (demande: DemandeDemiTour) => appel<ReponseBase>('POST', '/demi-tour', demande),
 };

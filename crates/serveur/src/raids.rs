@@ -362,6 +362,76 @@ pub async fn raider(
     }))
 }
 
+/// Faire demi-tour sur la route d'un raid (D693).
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeDemiTour {
+    pub flotte: usize,
+}
+
+/// `POST /api/demi-tour` — le pillard fait demi-tour (D693, D43) : sa flotte rentre à son escale au
+/// même pas. Les poursuivants qui n'arrivent au point de rencontre qu'après son retour sont semés ;
+/// les autres le rattrapent quand même.
+pub async fn demi_tour(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeDemiTour>,
+) -> Resultat<Json<ReponseBase>> {
+    let cle = format!("demi_tour:{}", connecte.compte_id);
+    if !etat.limites.autoriser(&cle, 30, Duration::from_secs(60)) {
+        return Err(ErreurApi::TropDeDemandes);
+    }
+    resoudre(&etat, connecte.compte_id).await;
+    let mut transaction = etat.base.begin().await?;
+    let flotte = i32::try_from(demande.flotte).map_err(|_| ErreurApi::Invalide("flotte"))?;
+    // Le raid d'abord, puis la base, comme pour intercepter.
+    let id: Option<i64> = sqlx::query_scalar(
+        "select r.id from raids r join bases b on b.id = r.attaquant \
+         where b.compte_id = $1 and r.flotte = $2 and not r.resolu for update of r",
+    )
+    .bind(connecte.compte_id)
+    .bind(flotte)
+    .fetch_optional(&mut *transaction)
+    .await?;
+    let id = id.ok_or_else(|| ErreurApi::Regle("demi_tour_impossible".into()))?;
+    let moi: LigneBase = sqlx::query_as(
+        "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 for update",
+    )
+    .bind(connecte.compte_id)
+    .fetch_optional(&mut *transaction)
+    .await?
+    .ok_or(ErreurApi::Introuvable)?;
+    let horloge = Horloge {
+        decalage_s: moi.5,
+        vitesse: moi.6,
+        vitesse_depuis: moi.7,
+    };
+    let instant = horloge.heure(maintenant_ms());
+    let mut base = lire_etat(&moi.4)?;
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
+    let retour = moteur::raids::demi_tour(&mut base, demande.flotte, instant)
+        .map_err(|_| ErreurApi::Regle("demi_tour_impossible".into()))?;
+    sqlx::query("update raids set arrivee = $2 where id = $1")
+        .bind(id)
+        .bind(retour)
+        .execute(&mut *transaction)
+        .await?;
+    enregistrer(&mut transaction, moi.0, &base).await?;
+    transaction.commit().await?;
+    // Les poursuivants semés l'apprennent tout de suite.
+    alerte_radar(&etat, id).await;
+    let base = relire(&etat, moi.0).await.unwrap_or(base);
+    Ok(Json(ReponseBase {
+        nom: moi.2.clone(),
+        planete: moi.3.clone(),
+        etat: base,
+        maintenant: instant,
+        vitesse: horloge.vitesse(),
+        temps_reglable: temps_reglable(&etat, &connecte),
+    }))
+}
+
 /// Joue tout de suite ce qui est dû sur le raid `id`, dont l'alerte du radar de bord du pillard
 /// (D43, D692), sans faire échouer la demande qui vient d'être enregistrée.
 async fn alerte_radar(etat: &Etat, id: i64) {
@@ -679,8 +749,31 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
     for l in &lignes {
         etats.insert(l.0, lire_etat(&l.4)?);
     }
-    // Les interceptions dont l'heure est venue, dans l'ordre des rencontres (D688).
     let mut changees: Vec<Uuid> = Vec::new();
+    // Le pillard a fait demi-tour (D693, D43) : il sème les poursuivants qui n'arrivent au point de
+    // rencontre qu'après son retour à l'escale (`arrivee` est alors l'heure de ce retour).
+    for &(interception, intercepteur, fl, rencontre, _) in &pendantes {
+        if rencontre <= arrivee {
+            continue;
+        }
+        let fl = usize::try_from(fl).unwrap_or(usize::MAX);
+        if let Some(base) = etats.get_mut(&intercepteur) {
+            let suivie = base
+                .flottes
+                .get(fl)
+                .and_then(|f| f.poursuite.as_ref())
+                .is_some_and(|p| p.raid == id);
+            if suivie {
+                let instant = base.calcule_le.max(arrivee.min(maintenant));
+                moteur::interceptions::semee(base, fl, &a.2, instant);
+                if !changees.contains(&intercepteur) {
+                    changees.push(intercepteur);
+                }
+            }
+        }
+        interception_finie(&mut transaction, interception).await?;
+    }
+    // Les interceptions dont l'heure est venue, dans l'ordre des rencontres (D688).
     for &(interception, intercepteur, fl, rencontre, _) in &pendantes {
         if rencontre > maintenant.min(arrivee) {
             break;
@@ -776,7 +869,18 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
         .and_then(|f| f.saut.as_ref())
         .and_then(|s| s.raid.as_ref())
         .is_some_and(|raid| raid.base == cible.to_string() && raid.depart == depart);
-    if !en_route {
+    // Après un demi-tour (D693), la flotte est de retour à son escale : pas de raid.
+    let rentree = en_route
+        && base_a
+            .flottes
+            .get(n)
+            .and_then(|f| f.saut.as_ref())
+            .and_then(|s| s.raid.as_ref())
+            .is_some_and(|raid| raid.demi_tour.is_some());
+    if rentree {
+        moteur::raids::rentrer(&mut base_a, n);
+    }
+    if !en_route || rentree {
         enregistrer(&mut transaction, a.0, &base_a).await?;
         enregistrer(&mut transaction, c.0, &base_c).await?;
         sauver(&mut transaction, &etats, &changees).await?;
@@ -974,6 +1078,10 @@ pub struct Menace {
     pub depart: i64,
     #[ts(type = "number")]
     pub arrivee: i64,
+    /// L'instant où il a fait demi-tour (D693) : il rentre à son escale, au même pas.
+    #[ts(optional, type = "number")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub demi_tour: Option<i64>,
     /// Le nombre de véhicules du pillard.
     pub vehicules: usize,
     /// La prime qui reste sur sa tête chez nous (D673), en TX : l'intercepter la rapporte toute.
@@ -1087,6 +1195,7 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
             point: raid.point,
             depart: raid.depart,
             arrivee: raid.arrivee,
+            demi_tour: raid.demi_tour,
             vehicules,
             prime_tx,
             poursuivants: poursuivants

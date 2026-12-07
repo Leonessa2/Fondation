@@ -105,8 +105,9 @@ const raidsDemandes = new Set<string>();
 function suivreRaids(vue: VueBase): void {
   for (const f of vue.etat.flottes) {
     const r = f.saut?.raid;
-    const cle = r ? `${r.nom}:${r.arrivee}` : '';
-    if (r && r.arrivee + 1 <= vue.maintenant && !raidsDemandes.has(cle)) {
+    const fin = r ? (r.demi_tour != null ? 2 * r.demi_tour - r.depart : r.arrivee) : 0;
+    const cle = r ? `${r.nom}:${fin}` : '';
+    if (r && fin + 1 <= vue.maintenant && !raidsDemandes.has(cle)) {
       raidsDemandes.add(cle);
       void api
         .base()

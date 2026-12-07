@@ -151,6 +151,15 @@ pub enum Evenement {
         cible: String,
         flotte_detruite: bool,
     },
+    /// La flotte a fait demi-tour sur la route de son raid (D693) : de retour à son escale à `retour`.
+    DemiTour {
+        flotte: usize,
+        cible: String,
+        #[ts(type = "number")]
+        retour: i64,
+    },
+    /// Le pillard que la flotte poursuivait a fait demi-tour à temps : elle ne le rattrapera pas (D693).
+    PillardEchappe { flotte: usize, pillard: String },
     /// Son radar de bord (D692, D43) prévient la flotte en route qu'un colon la prend en chasse :
     /// qui, et l'heure de la rencontre ; `embuscade` si on l'attend sur sa route.
     Poursuivie {
