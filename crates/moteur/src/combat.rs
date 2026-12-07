@@ -10,7 +10,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::donnees::{Domaine, Donnees};
+use crate::donnees::{Domaine, Donnees, Point};
 use crate::etat::EtatBase;
 use crate::flottes::Flotte;
 
@@ -63,6 +63,65 @@ pub struct Vague {
     pub arrivee: i64,
 }
 
+/// Une couvée de l'Essaim telle que toute la planète la voit (D654, D682), tenue par le serveur :
+/// sa naissance (son niveau en découle) et ce qui lui reste de santé, entamée par tous les colons.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Couvee {
+    #[ts(type = "number")]
+    pub nee_le: i64,
+    /// De 0 à 1.
+    pub sante: f64,
+    /// Une couvée née d'un nid qui a éclos (D683) : là où était le nid. Sinon, une ruche de la carte.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "[number, number]")]
+    pub point: Option<Point>,
+}
+
+/// Le rang de la couvée née d'un nid (D683), le même pour tous les colons : après les ruches de la
+/// carte, tiré de l'identifiant du nid.
+pub fn ruche_du_nid(d: &Donnees, nid: &str) -> usize {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for o in nid.bytes() {
+        h ^= u64::from(o);
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    d.carte.ruches.len() + (h % 1_000_000) as usize
+}
+
+/// Où est la couvée : une ruche de la carte, ou une couvée née d'un nid (D683).
+pub fn lieu_ruche(d: &Donnees, etat: &EtatBase, ruche: usize) -> Option<Point> {
+    d.carte
+        .ruches
+        .get(ruche)
+        .copied()
+        .or_else(|| etat.couvees.get(&ruche).and_then(|c| c.point))
+}
+
+/// Toutes les couvées de la planète : les ruches de la carte, puis celles nées des nids (D683).
+pub fn toutes_ruches(d: &Donnees, etat: &EtatBase) -> Vec<usize> {
+    (0..d.carte.ruches.len())
+        .chain(
+            etat.couvees
+                .iter()
+                .filter(|(_, c)| c.point.is_some())
+                .map(|(&r, _)| r),
+        )
+        .collect()
+}
+
+/// Un coup porté à une couvée pendant un combat (D682) : le serveur le compte pour toute la planète.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Coup {
+    pub ruche: usize,
+    #[ts(type = "number")]
+    pub instant: i64,
+    /// La santé enlevée (0 à 1).
+    pub degats: f64,
+    pub detruite: bool,
+}
+
 /// Le compte rendu d'un combat, de quoi le rejouer.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -80,6 +139,10 @@ pub struct Combat {
     pub salves: Vec<Vec<Tir>>,
     /// La ruche est détruite.
     pub ruche_detruite: bool,
+    /// Où était la couvée (D683) : les couvées nées des nids n'ont pas de place fixe sur la carte.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "[number, number]")]
+    pub lieu: Option<Point>,
     /// Tous les véhicules sont à 0 % : la flotte est rapatriée, sa soute perdue (D40).
     pub flotte_detruite: bool,
     /// Une vague contre la base (D607) : son issue. Sinon, une flotte contre une ruche.
@@ -110,9 +173,11 @@ pub fn niveau_ruche(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) ->
     let r = &d.flottes.combat;
     let n = r.niveaux.max(1);
     let palier = r.palier_s.max(1);
-    let naissance = match etat.ruches_detruites.get(&ruche) {
-        Some(&t) => t + r.repousse_s,
-        None => etat.couvees_depuis - (ruche % n) as i64 * palier,
+    // D682 : la couvée partagée de la planète, si le serveur l'a donnée.
+    let naissance = match (etat.couvees.get(&ruche), etat.ruches_detruites.get(&ruche)) {
+        (Some(c), _) => c.nee_le,
+        (None, Some(&t)) => t + r.repousse_s,
+        (None, None) => etat.couvees_depuis - (ruche % n) as i64 * palier,
     };
     let age = (instant - naissance).max(0);
     (1 + (age / palier) as usize).min(n)
@@ -148,8 +213,16 @@ pub fn repousse(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> boo
 pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, instant: i64) {
     let base = etat.position(d);
     let niveau = niveau_ruche(d, etat, ruche, instant);
+    // D682 : la couvée garde les blessures que lui ont faites les autres colons.
+    let entamee = etat
+        .couvees
+        .get(&ruche)
+        .map_or(1.0, |c| c.sante.clamp(0.0, 1.0));
+    let lieu = lieu_ruche(d, etat, ruche);
+    let point = etat.couvees.get(&ruche).and_then(|c| c.point);
     let choisie = &mut etat.flottes[numero];
-    let combat = jouer(d, choisie, numero, ruche, niveau, instant);
+    let mut combat = jouer(d, choisie, numero, ruche, niveau, entamee, instant);
+    combat.lieu = lieu;
     let fin = combat.sante.last().cloned().unwrap_or_default();
     for (u, h) in combat.unites.iter().zip(&fin) {
         if let Some(i) = u.vaisseau {
@@ -161,6 +234,36 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
     }
     if combat.ruche_detruite {
         etat.ruches_detruites.insert(ruche, instant);
+    }
+    // La santé de la couvée à la fin du combat : le coup est noté pour le serveur.
+    let reste = combat
+        .unites
+        .iter()
+        .zip(&fin)
+        .find(|(u, _)| u.genre == "ruche")
+        .map_or(entamee, |(_, h)| *h);
+    if entamee - reste > 1e-9 || combat.ruche_detruite {
+        etat.coups_couvees.push(Coup {
+            ruche,
+            instant,
+            degats: (entamee - reste).max(0.0),
+            detruite: combat.ruche_detruite,
+        });
+        let nee_le = etat.couvees.get(&ruche).map_or(instant, |c| c.nee_le);
+        let sante = if combat.ruche_detruite { 1.0 } else { reste };
+        let nee_le = if combat.ruche_detruite {
+            instant + d.flottes.combat.repousse_s
+        } else {
+            nee_le
+        };
+        etat.couvees.insert(
+            ruche,
+            Couvee {
+                nee_le,
+                sante,
+                point,
+            },
+        );
     }
     let raconte = crate::journal::Evenement::Combat {
         flotte: numero,
@@ -205,6 +308,7 @@ pub fn jouer(
     numero: usize,
     ruche: usize,
     niveau: usize,
+    entamee: f64,
     instant: i64,
 ) -> Combat {
     let r = &d.flottes.combat;
@@ -238,7 +342,7 @@ pub fn jouer(
                 genre: genre.clone(),
             });
             profils.push(profil_essaim(d, &genre));
-            sante.push(1.0);
+            sante.push(if genre == "ruche" { entamee } else { 1.0 });
         }
     }
     let regle = Cible {
@@ -269,6 +373,7 @@ pub fn jouer(
         sante,
         salves,
         ruche_detruite,
+        lieu: None,
         flotte_detruite,
         defense: None,
     }
@@ -391,13 +496,12 @@ fn echanger(
 /// La ruche debout la plus proche de la base à cet instant : d'où partent les vagues (D607).
 pub fn ruche_proche(d: &Donnees, etat: &EtatBase, instant: i64) -> Option<usize> {
     let base = etat.position(d);
-    (0..d.carte.ruches.len())
+    toutes_ruches(d, etat)
+        .into_iter()
         .filter(|&i| !repousse(d, etat, i, instant))
-        .min_by(|&a, &b| {
-            let da = crate::trajets::distance(base, d.carte.ruches[a]);
-            let db = crate::trajets::distance(base, d.carte.ruches[b]);
-            da.total_cmp(&db)
-        })
+        .filter_map(|i| lieu_ruche(d, etat, i).map(|p| (i, crate::trajets::distance(base, p))))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(i, _)| i)
 }
 
 /// La horde d'une vague : une part de celle de sa couvée, sans la couvée (D607).
@@ -496,6 +600,7 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
         flotte: 0,
         flotte_detruite: false,
         ruche_detruite: false,
+        lieu: lieu_ruche(d, etat, ruche),
         defense: Some(Defense {
             repoussee: !debout(&unites, &fin, Camp::Assaillant),
             degats_pct: (1.0 - base) * r.defense.degats_max_pct * part,
@@ -588,7 +693,7 @@ mod tests {
                 let mut gagne = 0;
                 let essais = 20;
                 for k in 0..essais {
-                    let c = jouer(d, &flotte(n, t), 0, ruche, 1 + ruche, 1_000 + k * 7919);
+                    let c = jouer(d, &flotte(n, t), 0, ruche, 1 + ruche, 1.0, 1_000 + k * 7919);
                     gagne += usize::from(c.ruche_detruite);
                 }
                 println!(
@@ -710,10 +815,13 @@ mod tests {
     fn le_combat_se_rejoue_a_l_identique() {
         let d = donnees();
         let f = flotte(2, 2);
-        assert_eq!(jouer(d, &f, 0, 1, 2, 42), jouer(d, &f, 0, 1, 2, 42));
+        assert_eq!(
+            jouer(d, &f, 0, 1, 2, 1.0, 42),
+            jouer(d, &f, 0, 1, 2, 1.0, 42)
+        );
         // Sans tourelle, personne ne se bat.
         assert!(combattants(d, &flotte(1, 0)).is_empty());
-        let c = jouer(d, &f, 0, 1, 2, 42);
+        let c = jouer(d, &f, 0, 1, 2, 1.0, 42);
         assert_eq!(c.sante.len(), c.salves.len() + 1);
         assert!(c.salves.len() <= d.flottes.combat.salves_max);
     }
@@ -742,5 +850,82 @@ mod tests {
             niveau_ruche(d, &etat, r.niveaux - 1, plus_tard + r.repousse_s),
             1
         );
+    }
+
+    #[test]
+    fn une_couvee_entamee_par_les_uns_tombe_plus_vite_pour_les_autres() {
+        let d = donnees();
+        // Des colons frappent tour à tour une jeune couvée : chaque coup est noté pour le serveur.
+        let mut a = EtatBase::neuve(0);
+        a.couvees.insert(
+            2,
+            Couvee {
+                nee_le: 0,
+                sante: 1.0,
+                point: None,
+            },
+        );
+        let mut coups = 0;
+        for k in 0..20 {
+            a.flottes = vec![flotte(3, 2)];
+            livrer(d, &mut a, 0, 2, 1_000 + k * 7919);
+            coups = a.coups_couvees.len();
+            if coups > 0 {
+                break;
+            }
+        }
+        let coup = a.coups_couvees.last().cloned().expect("un coup noté");
+        assert_eq!(coup.ruche, 2);
+        if coup.detruite {
+            assert_eq!(
+                a.couvees[&2].nee_le,
+                coup.instant + d.flottes.combat.repousse_s
+            );
+        } else {
+            assert!((1.0 - a.couvees[&2].sante - coup.degats).abs() < 1e-9);
+        }
+        assert_eq!(coups, 1);
+        // La santé partagée sert de départ au combat des autres : entamée, elle tombe plus souvent.
+        let (mut pleine, mut entamee) = (0, 0);
+        for k in 0..20 {
+            let i = 5_000 + k * 7919;
+            pleine += usize::from(jouer(d, &flotte(1, 1), 0, 2, 3, 1.0, i).ruche_detruite);
+            let c = jouer(d, &flotte(1, 1), 0, 2, 3, 0.05, i);
+            let r = c.unites.iter().position(|u| u.genre == "ruche").unwrap();
+            assert_eq!(c.sante[0][r], 0.05);
+            entamee += usize::from(c.ruche_detruite);
+        }
+        assert!(entamee >= pleine);
+    }
+
+    #[test]
+    fn un_nid_eclos_donne_une_couvee_qu_on_peut_raser() {
+        let d = donnees();
+        let mut a = EtatBase::neuve(0);
+        a.tutoriel = crate::etat::TUTO_LIBRE;
+        let ruche = ruche_du_nid(d, "nid-6123-0");
+        assert!(ruche >= d.carte.ruches.len());
+        assert_eq!(ruche, ruche_du_nid(d, "nid-6123-0"));
+        let point = d.carte.ruches[0];
+        let point = [point[0] + 30.0, point[1] + 30.0];
+        a.couvees.insert(
+            ruche,
+            Couvee {
+                nee_le: 0,
+                sante: 1.0,
+                point: Some(point),
+            },
+        );
+        assert_eq!(lieu_ruche(d, &a, ruche), Some(point));
+        assert!(toutes_ruches(d, &a).contains(&ruche));
+        let mut f = flotte(3, 2);
+        f.position = point;
+        a.flottes = vec![f];
+        let attaque = crate::actions::Action::Attaquer { flotte: 0, ruche };
+        crate::actions::jouer(&mut a, &attaque, 1_000).expect("on attaque la couvée du nid");
+        let combat = a.combats.last().expect("un combat");
+        assert_eq!(combat.lieu, Some(point));
+        // La couvée garde sa place après le combat.
+        assert_eq!(a.couvees[&ruche].point, Some(point));
     }
 }

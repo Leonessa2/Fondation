@@ -20,6 +20,10 @@ sante: Array<Array<number>>, salves: Array<Array<Tir>>,
  */
 ruche_detruite: boolean, 
 /**
+ * Où était la couvée (D683) : les couvées nées des nids n'ont pas de place fixe sur la carte.
+ */
+lieu?: [number, number], 
+/**
  * Tous les véhicules sont à 0 % : la flotte est rapatriée, sa soute perdue (D40).
  */
 flotte_detruite: boolean, 

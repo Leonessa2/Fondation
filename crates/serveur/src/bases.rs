@@ -293,6 +293,154 @@ fn nom_de_base(pseudo: &str) -> String {
 
 /// Le premier emplacement libre de la planète (D292), dans l'ordre d'arrivée. Quand les 80 du lancement
 /// sont pris : l'emplacement d'essai commun (0), en attendant d'ouvrir d'autres places (PROVISOIRE, D583).
+/// Les couvées partagées de la planète (D682). Les coups que la base a portés sont comptés une fois
+/// (une ligne par coup dans `couvee_coups`) ; puis la base reçoit l'état commun de chaque couvée : sa
+/// naissance, sa santé, et si un autre colon l'a rasée.
+async fn couvees(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    compte_id: Uuid,
+    base: &mut EtatBase,
+    instant: i64,
+) -> Resultat<()> {
+    let d = moteur::donnees::donnees();
+    let r = &d.flottes.combat;
+    let n = r.niveaux.max(1);
+    let depuis = if base.couvees_depuis > 0 {
+        base.couvees_depuis
+    } else {
+        instant
+    };
+    // Les couvées encore inconnues du serveur naissent comme la base les voyait jusque-là.
+    for ruche in 0..d.carte.ruches.len() {
+        let (nee_le, detruite_le) = match base.ruches_detruites.get(&ruche) {
+            Some(&t) if instant < t + r.repousse_s => (t + r.repousse_s, Some(t)),
+            _ => (depuis - (ruche % n) as i64 * r.palier_s, None),
+        };
+        sqlx::query(
+            "insert into couvees (planete, ruche, nee_le, sante, detruite_le)              values ($1, $2, $3, 1, $4) on conflict do nothing",
+        )
+        .bind(planete)
+        .bind(i32::try_from(ruche).unwrap_or(i32::MAX))
+        .bind(nee_le)
+        .bind(detruite_le)
+        .execute(&mut *connexion)
+        .await?;
+    }
+    // Les nids éclos sans être détruits (D639) deviennent des couvées, là où ils étaient (D683).
+    let detruits: Vec<String> = sqlx::query_scalar(
+        "select id from butins_pris where planete = $1 and pris_le > now() - interval '2 days'",
+    )
+    .bind(planete)
+    .fetch_all(&mut *connexion)
+    .await?;
+    for nid in moteur::evenements::eclos(d, instant - 86_400, instant) {
+        if detruits.contains(&nid.id) {
+            continue;
+        }
+        let ruche = moteur::combat::ruche_du_nid(d, &nid.id);
+        sqlx::query(
+            "insert into couvees (planete, ruche, nee_le, sante, x, y)              values ($1, $2, $3, 1, $4, $5) on conflict do nothing",
+        )
+        .bind(planete)
+        .bind(i32::try_from(ruche).unwrap_or(i32::MAX))
+        .bind(nid.fin)
+        .bind(nid.point[0])
+        .bind(nid.point[1])
+        .execute(&mut *connexion)
+        .await?;
+    }
+    // Rasées, les couvées des nids ne repoussent pas.
+    sqlx::query(
+        "delete from couvees where planete = $1 and x is not null          and detruite_le is not null and detruite_le + $2 <= $3",
+    )
+    .bind(planete)
+    .bind(r.repousse_s)
+    .bind(instant)
+    .execute(&mut *connexion)
+    .await?;
+    // Repoussées : debout, jeunes, pleine santé.
+    sqlx::query(
+        "update couvees set detruite_le = null, sante = 1          where planete = $1 and detruite_le is not null and detruite_le + $2 <= $3",
+    )
+    .bind(planete)
+    .bind(r.repousse_s)
+    .bind(instant)
+    .execute(&mut *connexion)
+    .await?;
+    for coup in std::mem::take(&mut base.coups_couvees) {
+        let ruche = i32::try_from(coup.ruche).unwrap_or(i32::MAX);
+        let nouveau = sqlx::query(
+            "insert into couvee_coups (planete, compte_id, ruche, instant) values ($1, $2, $3, $4)              on conflict do nothing",
+        )
+        .bind(planete)
+        .bind(compte_id)
+        .bind(ruche)
+        .bind(coup.instant)
+        .execute(&mut *connexion)
+        .await?;
+        if nouveau.rows_affected() == 0 {
+            continue;
+        }
+        if coup.detruite {
+            sqlx::query(
+                "update couvees set detruite_le = $3, nee_le = $3 + $4, sante = 1                  where planete = $1 and ruche = $2 and detruite_le is null",
+            )
+            .bind(planete)
+            .bind(ruche)
+            .bind(coup.instant)
+            .bind(r.repousse_s)
+            .execute(&mut *connexion)
+            .await?;
+        } else {
+            // Un coup porté sur une couvée déjà entamée ailleurs : elle reste debout, à peine.
+            sqlx::query(
+                "update couvees set sante = greatest(sante - $3, 0.01)                  where planete = $1 and ruche = $2 and detruite_le is null",
+            )
+            .bind(planete)
+            .bind(ruche)
+            .bind(coup.degats)
+            .execute(&mut *connexion)
+            .await?;
+        }
+    }
+    sqlx::query("delete from couvee_coups where cree_le < now() - interval '7 days'")
+        .execute(&mut *connexion)
+        .await?;
+    type Ligne = (i32, i64, f64, Option<i64>, Option<f64>, Option<f64>);
+    let lignes: Vec<Ligne> = sqlx::query_as(
+        "select ruche, nee_le, sante, detruite_le, x, y from couvees where planete = $1",
+    )
+    .bind(planete)
+    .fetch_all(&mut *connexion)
+    .await?;
+    base.couvees.clear();
+    for (ruche, nee_le, sante, detruite_le, x, y) in lignes {
+        let Ok(ruche) = usize::try_from(ruche) else {
+            continue;
+        };
+        base.couvees.insert(
+            ruche,
+            moteur::combat::Couvee {
+                nee_le,
+                sante,
+                point: x.zip(y).map(|(x, y)| [x, y]),
+            },
+        );
+        if let Some(t) = detruite_le {
+            let avant = base
+                .ruches_detruites
+                .get(&ruche)
+                .copied()
+                .unwrap_or(i64::MIN);
+            if t > avant {
+                base.ruches_detruites.insert(ruche, t);
+            }
+        }
+    }
+    Ok(())
+}
+
 async fn emplacement_libre(etat: &Etat, planete: &str) -> Resultat<u32> {
     let pris: Vec<i64> = sqlx::query_scalar(
         "select coalesce((etat->>'emplacement')::bigint, 0) from bases where planete = $1",
@@ -355,6 +503,14 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
     // Les événements à ramasser de la planète (D652), pour que l'interface les montre.
     let mut connexion = etat.base.acquire().await?;
     base.activite = activite(&mut connexion, &planete, maintenant).await?;
+    couvees(
+        &mut connexion,
+        &planete,
+        connecte.compte_id,
+        &mut base,
+        maintenant,
+    )
+    .await?;
     Ok(Json(ReponseBase {
         nom,
         planete,
@@ -394,6 +550,14 @@ pub async fn agir(
     let instant = horloge.heure(maintenant_ms());
     let mut base = lire_etat(&texte)?;
     base.activite = activite(&mut transaction, &planete, instant).await?;
+    couvees(
+        &mut transaction,
+        &planete,
+        connecte.compte_id,
+        &mut base,
+        instant,
+    )
+    .await?;
 
     // Les forces de l'ordre arrivées à un camp dénoncé (D638) : l'amende, pour qui y est resté ;
     // le camp est fermé, et on ne dénonce pas deux fois.
@@ -439,6 +603,14 @@ pub async fn agir(
     let don = matches!(action, Action::ContribuerChantier { .. });
     base.chantiers = avancement_chantiers(&mut transaction, &planete, don).await?;
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    couvees(
+        &mut transaction,
+        &planete,
+        connecte.compte_id,
+        &mut base,
+        instant,
+    )
+    .await?;
     for don in std::mem::take(&mut base.dons_chantiers) {
         let a = base
             .chantiers
@@ -943,6 +1115,14 @@ pub async fn recuperer_butin(
     let perdu = || ErreurApi::Regle(actions::Refus::InteretPerdu.code());
     let mut base = lire_etat(&texte)?;
     base.activite = activite(&mut transaction, &planete, instant).await?;
+    couvees(
+        &mut transaction,
+        &planete,
+        connecte.compte_id,
+        &mut base,
+        instant,
+    )
+    .await?;
     let butin = moteur::evenements::actifs(d, &base.activite, instant)
         .into_iter()
         .find(|b| b.id == demande.id)
@@ -1165,6 +1345,7 @@ async fn ma_base(connexion: &mut sqlx::PgConnection, compte_id: Uuid) -> Resulta
     let instant = horloge.heure(maintenant_ms());
     let mut etat = lire_etat(&texte)?;
     etat.activite = activite(&mut *connexion, &planete, instant).await?;
+    couvees(&mut *connexion, &planete, compte_id, &mut etat, instant).await?;
     moteur::temps::avancer_avec(moteur::donnees::donnees(), &mut etat, instant);
     Ok(MaBase {
         id,

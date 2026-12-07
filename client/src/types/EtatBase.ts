@@ -4,6 +4,8 @@ import type { Avancement } from "./Avancement";
 import type { CadeauRecu } from "./CadeauRecu";
 import type { Combat } from "./Combat";
 import type { Commande } from "./Commande";
+import type { Coup } from "./Coup";
+import type { Couvee } from "./Couvee";
 import type { Don } from "./Don";
 import type { Equipier } from "./Equipier";
 import type { EtatBatiment } from "./EtatBatiment";
@@ -127,6 +129,15 @@ camps_connus: Array<string>, camps_denonces: Array<string>, camps_amendes: Array
  * L'horloge des couvées de l'Essaim pour ce colon (D654) : leur âge part de son arrivée.
  */
 couvees_depuis: number, 
+/**
+ * Les couvées de la planète telles que le serveur les tient (D682) : naissance, santé. Vide :
+ * chaque colon a ses propres couvées (hors ligne, tests).
+ */
+couvees: { [key in number]: Couvee }, 
+/**
+ * Les coups portés aux couvées depuis la dernière fois que le serveur les a comptés (D682).
+ */
+coups_couvees: Array<Coup>, 
 /**
  * Le casier (D657) : amendes, saisies, infractions.
  */

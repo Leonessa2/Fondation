@@ -49,7 +49,7 @@
   import MarcheVille from './MarcheVille.svelte';
   import Ordres from './Ordres.svelte';
   import Attaque from './Attaque.svelte';
-  import { combattants, niveauRuche, repousse } from '../../lib/combat.svelte';
+  import { combattants, niveauRuche, repousse, santeRuche, toutesRuches } from '../../lib/combat.svelte';
 
   // `sujet` : la possession choisie dans la colonne ; la carte se centre sur elle (D569).
   // `planete` : une autre planète que Teide se visite depuis la vue Espace (D570) : on la regarde,
@@ -202,14 +202,17 @@
       ];
     }
     const liste: Lieu[] = [
-      ...carte.ruches.map((point, i) => {
+      // Les couvées de la planète, partagées entre colons (D682), et celles nées des nids (D683).
+      ...toutesRuches(vue).map(({ ruche: i, point, nid }) => {
         const couvee = niveauRuche(i, vue);
+        const sante = santeRuche(i, vue);
+        const entamee = sante < 1 && repousse(vue, i) === null;
         return {
           id: `essaim${i}`,
           couche: 'essaim' as const,
-          nom: remplir(textes.jeu.combat.ruche_niveau, { n: couvee }),
+          nom: remplir(nid ? textes.jeu.combat.couvee_niveau : textes.jeu.combat.ruche_niveau, { n: couvee }),
           point,
-          texte: details.essaim,
+          texte: entamee ? `${details.essaim} ${remplir(textes.jeu.combat.entamee, { pct: Math.round(sante * 100) })}` : details.essaim,
           couvee,
         };
       }),

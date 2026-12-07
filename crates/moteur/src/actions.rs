@@ -2002,7 +2002,7 @@ fn appliquer(
             Ok(())
         }
         Action::Attaquer { flotte, ruche } => {
-            let lieu = *d.carte.ruches.get(*ruche).ok_or(Refus::DemandeInvalide)?;
+            let lieu = crate::combat::lieu_ruche(d, etat, *ruche).ok_or(Refus::DemandeInvalide)?;
             if crate::combat::repousse(d, etat, *ruche, maintenant) {
                 return Err(Refus::RucheDetruite);
             }
@@ -2046,7 +2046,7 @@ fn appliquer(
             Ok(())
         }
         Action::AllerAttaquer { flotte, ruche } => {
-            let lieu = *d.carte.ruches.get(*ruche).ok_or(Refus::DemandeInvalide)?;
+            let lieu = crate::combat::lieu_ruche(d, etat, *ruche).ok_or(Refus::DemandeInvalide)?;
             if crate::combat::repousse(d, etat, *ruche, maintenant) {
                 return Err(Refus::RucheDetruite);
             }

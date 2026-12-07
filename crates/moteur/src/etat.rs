@@ -194,6 +194,13 @@ pub struct EtatBase {
     #[serde(default)]
     #[ts(type = "number")]
     pub couvees_depuis: i64,
+    /// Les couvées de la planète telles que le serveur les tient (D682) : naissance, santé. Vide :
+    /// chaque colon a ses propres couvées (hors ligne, tests).
+    #[serde(default)]
+    pub couvees: BTreeMap<usize, crate::combat::Couvee>,
+    /// Les coups portés aux couvées depuis la dernière fois que le serveur les a comptés (D682).
+    #[serde(default)]
+    pub coups_couvees: Vec<crate::combat::Coup>,
     /// Le casier (D657) : amendes, saisies, infractions.
     #[serde(default)]
     pub casier: Vec<crate::capitale::Infraction>,
@@ -660,6 +667,8 @@ impl EtatBase {
             camps_mobilises: Vec::new(),
             activite: Default::default(),
             casier: Vec::new(),
+            couvees: BTreeMap::new(),
+            coups_couvees: Vec::new(),
             couvees_depuis: maintenant,
             dechets_attendus_kg: 0.0,
             dechets_factures_kg: 0.0,

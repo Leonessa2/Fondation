@@ -15,10 +15,29 @@ import { duree, nombre, remplir } from './format';
 /** Le replay ouvert : l'adresse du cadre. */
 export const replay = $state<{ adresse: string | null; instant: number | null }>({ adresse: null, instant: null });
 
+/** Où est une couvée : une ruche de la carte, ou une couvée née d'un nid qui a éclos (D683). */
+export function lieuRuche(ruche: number, vue: VueBase | null = jeu.vue ?? null): [number, number] | null {
+  const p = jeu.catalogue!.carte.ruches[ruche] ?? vue?.etat.couvees?.[ruche]?.point;
+  return p ? [p[0], p[1]] : null;
+}
+
+/** Toutes les couvées de la planète, avec leur place : les ruches de la carte, puis celles des nids (D683). */
+export function toutesRuches(vue: VueBase | null = jeu.vue ?? null): { ruche: number; point: [number, number]; nid: boolean }[] {
+  const carte = jeu.catalogue!.carte.ruches.map((p, ruche) => ({ ruche, point: [p[0], p[1]] as [number, number], nid: false }));
+  const nids = Object.entries(vue?.etat.couvees ?? {})
+    .filter(([, c]) => c.point)
+    .map(([r, c]) => ({ ruche: Number(r), point: [c.point![0], c.point![1]] as [number, number], nid: true }));
+  return [...carte, ...nids];
+}
+
 /** La ruche où la flotte est arrêtée, s'il y en a une. */
 export function rucheIci(flotte: Flotte): number | null {
-  const i = jeu.catalogue!.carte.ruches.findIndex((p) => estA(flotte, p));
-  return i < 0 ? null : i;
+  return toutesRuches().find((r) => estA(flotte, r.point))?.ruche ?? null;
+}
+
+/** Ce qui reste de santé à une couvée (D682), entamée par tous les colons de la planète : de 0 à 1. */
+export function santeRuche(ruche: number, vue: VueBase | null = jeu.vue ?? null): number {
+  return vue?.etat.couvees?.[ruche]?.sante ?? 1;
 }
 
 /** Le nombre de véhicules qui combattraient : terrestres, en état, armés (comme le moteur). */
@@ -35,8 +54,14 @@ export function niveauRuche(ruche: number, vue: VueBase | null = jeu.vue ?? null
   const n = Math.max(1, r.niveaux);
   if (!vue) return 1;
   const palier = Math.max(1, r.palier_s);
+  // D682 : la couvée partagée de la planète, telle que le serveur l'a donnée.
+  const partagee = vue.etat.couvees?.[ruche];
   const detruite = vue.etat.ruches_detruites?.[ruche];
-  const naissance = detruite !== undefined ? detruite + r.repousse_s : vue.etat.couvees_depuis - (ruche % n) * palier;
+  const naissance = partagee
+    ? partagee.nee_le
+    : detruite !== undefined
+      ? detruite + r.repousse_s
+      : vue.etat.couvees_depuis - (ruche % n) * palier;
   const age = Math.max(0, (instant ?? vue.maintenant) - naissance);
   return Math.min(n, 1 + Math.floor(age / palier));
 }
@@ -71,7 +96,7 @@ export function vagueReperee(vue: VueBase): Vague | null {
 /** Le Superviseur le plus proche d'une ruche : c'est lui qui repère sa vague (D605, D607). */
 export function superviseurDe(ruche: number): string {
   const carte = jeu.catalogue!.carte;
-  const [x, y] = carte.ruches[ruche];
+  const [x, y] = lieuRuche(ruche) ?? carte.ruches[0];
   let meilleur = 0;
   carte.superviseurs.forEach(([a, b], i) => {
     const [c, d] = carte.superviseurs[meilleur];
@@ -111,7 +136,7 @@ export function ouvrirReplay(vue: VueBase, combat: Combat): void {
   const donnees = {
     titre: t.titre_replay,
     noms: [nomFlotte(vue, combat.flotte), remplir(t.ruche_niveau, { n: niveauCombat(combat) })],
-    position: jeu.catalogue!.carte.ruches[combat.ruche],
+    position: combat.lieu ?? lieuRuche(combat.ruche, vue),
     unites: combat.unites.map((u) => ({ camp: u.camp === 'assaillant' ? 'A' : 'D', type: u.genre })),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
     salves: combat.salves.map((s) =>

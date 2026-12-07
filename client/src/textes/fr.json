@@ -3712,6 +3712,8 @@
     "combat": {
       "titre": "Combat",
       "ruche_niveau": "Ruche de l’Essaim · niveau {n}",
+      "couvee_niveau": "Couvée née d’un nid · niveau {n}",
+      "entamee": "Déjà entamée par les colons de la planète : il lui reste {pct} % de sa santé.",
       "combattants": "{n} véhicule(s) armé(s) prêt(s) à combattre. Échanges simultanés, 12 salves au plus.",
       "sans_arme": "Aucun véhicule terrestre armé et en état : montez un équipement de combat avec des tourelles.",
       "attaquer": "Attaquer la ruche",
