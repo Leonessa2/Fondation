@@ -28,12 +28,25 @@ export function combattants(flotte: Flotte): number {
   ).length;
 }
 
-/** Le niveau d'une ruche (comme le moteur, PROVISOIRE : selon son rang sur la carte). */
-export function niveauRuche(ruche: number): number {
-  return 1 + (ruche % Math.max(1, jeu.catalogue!.flottes.combat.niveaux));
+/** Le niveau d'une couvée de l'Essaim à cet instant (D654, D674), comme le moteur : un niveau tous
+ * les `palier_s` depuis sa naissance ; détruite, elle renaît jeune à sa repousse. */
+export function niveauRuche(ruche: number, vue: VueBase | null = jeu.vue ?? null, instant?: number): number {
+  const r = jeu.catalogue!.flottes.combat;
+  const n = Math.max(1, r.niveaux);
+  if (!vue) return 1;
+  const palier = Math.max(1, r.palier_s);
+  const detruite = vue.etat.ruches_detruites?.[ruche];
+  const naissance = detruite !== undefined ? detruite + r.repousse_s : vue.etat.couvees_depuis - (ruche % n) * palier;
+  const age = Math.max(0, (instant ?? vue.maintenant) - naissance);
+  return Math.min(n, 1 + Math.floor(age / palier));
 }
 
-/** La horde d'une ruche : genre → nombre (la ruche elle-même comprise). */
+/** Le niveau de la couvée au moment d'un combat (les anciens comptes rendus : celui d'aujourd'hui). */
+export function niveauCombat(combat: Combat): number {
+  return combat.niveau || niveauRuche(combat.ruche, jeu.vue ?? null, combat.instant);
+}
+
+/** La horde d'une couvée : genre → nombre (la couvée elle-même comprise). */
 export function horde(ruche: number): [string, number][] {
   const n = niveauRuche(ruche);
   return jeu.catalogue!.flottes.combat.essaim.map((g): [string, number] => [g.genre, g.nombre + g.par_niveau * (n - 1)]).filter(([, q]) => q > 0);
@@ -97,7 +110,7 @@ export function ouvrirReplay(vue: VueBase, combat: Combat): void {
       : { k: t.issue.debout_k, h: t.issue.tient_h, txt: t.issue.debout };
   const donnees = {
     titre: t.titre_replay,
-    noms: [nomFlotte(vue, combat.flotte), remplir(t.ruche_niveau, { n: niveauRuche(combat.ruche) })],
+    noms: [nomFlotte(vue, combat.flotte), remplir(t.ruche_niveau, { n: niveauCombat(combat) })],
     position: jeu.catalogue!.carte.ruches[combat.ruche],
     unites: combat.unites.map((u) => ({ camp: u.camp === 'assaillant' ? 'A' : 'D', type: u.genre })),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),
@@ -120,7 +133,7 @@ function ouvrirDefense(vue: VueBase, combat: Combat, defense: Defense): void {
   const donnees = {
     base: true,
     titre: t.titre_replay,
-    noms: [remplir(textes.jeu.combat.ruche_niveau, { n: niveauRuche(combat.ruche) }), jeu.nom],
+    noms: [remplir(textes.jeu.combat.ruche_niveau, { n: niveauCombat(combat) }), jeu.nom],
     position: vue.base,
     unites: combat.unites.map((u) => ({ camp: u.camp === 'assaillant' ? 'A' : 'D', type: u.genre })),
     sante: combat.sante.map((s) => s.map((h) => Math.round(h * 1000) / 1000)),

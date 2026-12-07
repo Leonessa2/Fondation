@@ -889,8 +889,10 @@ pub struct ReglesCombat {
     /// Blindage du véhicule et de ses équipements : part des dégâts arrêtée = b / (b + moitie).
     pub blindage_moitie: f64,
     pub blindage_max: f64,
-    /// Les ruches ont 1 à `niveaux` niveaux.
+    /// Les couvées ont 1 à `niveaux` niveaux (D654) ; elles en prennent un tous les `palier_s`.
     pub niveaux: usize,
+    #[ts(type = "number")]
+    pub palier_s: i64,
     /// Tant que plus de `gardes_max` gardes tiennent, la ruche est `ruche_gardee` fois moins visée.
     pub gardes: Vec<String>,
     pub gardes_max: usize,

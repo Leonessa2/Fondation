@@ -6,7 +6,7 @@
   import { onDestroy } from 'svelte';
   import { jeu } from '../../lib/base.svelte';
   import { coordonnees } from '../../lib/carte';
-  import { niveauRuche, ouvrirReplay } from '../../lib/combat.svelte';
+  import { niveauCombat, ouvrirReplay } from '../../lib/combat.svelte';
   import { cheminBatiment, cheminFlotte } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
   import { duree, nombre, remplir } from '../../lib/format';
@@ -40,7 +40,7 @@
   const ligne = $derived.by(() => {
     if (!combat) return '';
     const quand = date.format(new Date(combat.instant * 1000));
-    if (combat.defense) return remplir(t.ligne_vague, { date: quand, n: niveauRuche(combat.ruche), base: jeu.nom });
+    if (combat.defense) return remplir(t.ligne_vague, { date: quand, n: niveauCombat(combat), base: jeu.nom });
     const lieu = jeu.catalogue!.carte.ruches[combat.ruche];
     return remplir(t.ligne_ruche, { date: quand, flotte: nomFlotte(vue, combat.flotte), lieu: lieu ? coordonnees(lieu, 2) : '' });
   });
@@ -99,7 +99,7 @@
     <section class="pnl tete {fin?.ton}">
       <div class="titres">
         <Lien vers={retour} classe="retour">{t.retour}</Lien>
-        <h1>{combat.defense ? t.titre_vague : remplir(t.titre_ruche, { n: niveauRuche(combat.ruche) })}</h1>
+        <h1>{combat.defense ? t.titre_vague : remplir(t.titre_ruche, { n: niveauCombat(combat) })}</h1>
         <span class="ligne">{ligne}</span>
       </div>
       <span class="issue">{fin?.texte}</span>

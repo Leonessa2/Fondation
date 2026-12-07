@@ -144,7 +144,11 @@ facteur_degats = 0.62
 puissance_par_point = 0.045
 blindage_moitie = 100.0
 blindage_max = 0.6
-niveaux = 3
+# Les couvées de l'Essaim (D654, D674) grandissent comme des bases : un niveau tous les palier_s (2 jours),
+# jusqu'à niveaux (5 : triangle, étoiles à 4, 5 et 6 branches, tête de mort). Une couvée détruite renaît
+# jeune à sa repousse. PROVISOIRE (Q-K65) : la cadence, et la horde de chaque niveau (par_niveau).
+niveaux = 5
+palier_s = 172800
 gardes = ["gru", "beh"]
 gardes_max = 2
 ruche_gardee = 0.04

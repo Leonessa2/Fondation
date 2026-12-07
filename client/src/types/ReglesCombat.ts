@@ -19,9 +19,9 @@ puissance_par_point: number,
  */
 blindage_moitie: number, blindage_max: number, 
 /**
- * Les ruches ont 1 à `niveaux` niveaux.
+ * Les couvées ont 1 à `niveaux` niveaux (D654) ; elles en prennent un tous les `palier_s`.
  */
-niveaux: number, 
+niveaux: number, palier_s: number, 
 /**
  * Tant que plus de `gardes_max` gardes tiennent, la ruche est `ruche_gardee` fois moins visée.
  */

@@ -190,6 +190,10 @@ pub struct EtatBase {
     pub camps_denonces: Vec<String>,
     #[serde(default)]
     pub camps_amendes: Vec<String>,
+    /// L'horloge des couvées de l'Essaim pour ce colon (D654) : leur âge part de son arrivée.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub couvees_depuis: i64,
     /// Le casier (D657) : amendes, saisies, infractions.
     #[serde(default)]
     pub casier: Vec<crate::capitale::Infraction>,
@@ -656,6 +660,7 @@ impl EtatBase {
             camps_mobilises: Vec::new(),
             activite: Default::default(),
             casier: Vec::new(),
+            couvees_depuis: maintenant,
             dechets_attendus_kg: 0.0,
             dechets_factures_kg: 0.0,
             nids_eclos: Vec::new(),
@@ -705,6 +710,10 @@ impl EtatBase {
 
     /// Met à jour une base enregistrée par une version précédente du jeu.
     pub fn mettre_a_jour(&mut self) {
+        // D654 : les bases d'avant les couvées les voient naître à leur prochain calcul.
+        if self.couvees_depuis == 0 {
+            self.couvees_depuis = self.calcule_le;
+        }
         if self.version < 2 {
             // L'IA comptait comme un membre du personnel ; elle a maintenant sa place (D539).
             if self.tutoriel > TUTO_TRANSFERER_IA && !self.commandement.ia {

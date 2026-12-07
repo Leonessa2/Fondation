@@ -124,6 +124,10 @@ points_interet: Array<PointInteret>, points_interet_vus: number,
  */
 camps_connus: Array<string>, camps_denonces: Array<string>, camps_amendes: Array<string>, 
 /**
+ * L'horloge des couvées de l'Essaim pour ce colon (D654) : leur âge part de son arrivée.
+ */
+couvees_depuis: number, 
+/**
  * Le casier (D657) : amendes, saisies, infractions.
  */
 casier: Array<Infraction>, 

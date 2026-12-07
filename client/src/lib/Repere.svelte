@@ -24,6 +24,7 @@
     picto = '',
     roche = '',
     photo = '',
+    couvee = 0,
   }: {
     couche: Couche;
     niveau?: number;
@@ -40,7 +41,17 @@
     roche?: string;
     /** Une illustration dans un médaillon (le camp de marché noir, D656). */
     photo?: string;
+    /** Le niveau d'une couvée de l'Essaim (D654, D674) : son symbole. */
+    couvee?: number;
   } = $props();
+  /** Une étoile à n branches, centrée, dans un carré de 100 (D654). */
+  function etoile(n: number, grand: number, petit: number): string {
+    return Array.from({ length: n * 2 }, (_, i) => {
+      const a = (Math.PI * i) / n - Math.PI / 2;
+      const r = i % 2 === 0 ? grand : petit;
+      return `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`;
+    }).join(' ');
+  }
   /** Le cristal (D635) : sa sorte, et sa taille dans la planche (grand de près, petit de loin). */
   const cristal = $derived(roche in CRISTAUX ? CRISTAUX[roche] * 3 + (petit ? 1 : 2 - Math.max(0, Math.min(2, niveau))) : null);
   /** Les ruches et nids prennent la couleur de l'Essaim de leur planète ; la horde reste rouge, c'est un danger (D614). */
@@ -159,6 +170,30 @@
         </svg>
       {/if}
     </span>
+  {:else if couche === 'essaim' && couvee > 0}
+    <!-- Une couvée de l'Essaim (D654, D674) : son symbole suit son niveau, triangle, étoiles à 4, 5 et 6
+         branches, puis tête de mort ; aux couleurs de l'Essaim de la planète (D614). -->
+    <svg class="couvee" width={taille * 0.95} height={taille * 0.95} viewBox="-60 -60 120 120" aria-hidden="true">
+      <!-- Un médaillon sombre : le symbole se lit même sur l'infestation. -->
+      <circle r="56" fill="rgba(10, 4, 12, 0.82)" stroke={essaim.bord} stroke-width="4" />
+      {#if couvee <= 1}
+        <polygon points="0,-36 33,26 -33,26" fill={essaim.bord} stroke="#14060f" stroke-width="5" stroke-linejoin="round" />
+      {:else if couvee <= 4}
+        <polygon points={etoile(couvee + 2, 40, couvee === 2 ? 14 : 18)} fill={essaim.bord} stroke="#14060f" stroke-width="4" stroke-linejoin="round" />
+      {:else}
+        <path
+          d="M-27,-6 A27,29 0 1,1 27,-6 L27,8 L16,14 L16,30 L-16,30 L-16,14 L-27,8 Z"
+          fill={essaim.bord}
+          stroke="#14060f"
+          stroke-width="4"
+          stroke-linejoin="round"
+        />
+        <circle cx="-11" cy="-4" r="8" fill="#14060f" />
+        <circle cx="11" cy="-4" r="8" fill="#14060f" />
+        <polygon points="0,4 -4,12 4,12" fill="#14060f" />
+        <path d="M-7,19 V30 M0,19 V30 M7,19 V30" stroke="#14060f" stroke-width="3" />
+      {/if}
+    </svg>
   {:else if couche === 'essaim' || roche === 'nid'}
     <!-- Une ruche de l'Essaim : losange aux couleurs de l'Essaim de la planète (D569, D161, D614). -->
     <span
@@ -315,6 +350,10 @@
     .horde-signe {
       animation: none;
     }
+  }
+  .couvee {
+    overflow: visible;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
   }
   .ruche {
     transform: rotate(45deg);

@@ -49,7 +49,7 @@
   import MarcheVille from './MarcheVille.svelte';
   import Ordres from './Ordres.svelte';
   import Attaque from './Attaque.svelte';
-  import { combattants, repousse } from '../../lib/combat.svelte';
+  import { combattants, niveauRuche, repousse } from '../../lib/combat.svelte';
 
   // `sujet` : la possession choisie dans la colonne ; la carte se centre sur elle (D569).
   // `planete` : une autre planète que Teide se visite depuis la vue Espace (D570) : on la regarde,
@@ -128,6 +128,8 @@
     danger?: Danger;
     /** Un point quelconque de la carte, choisi avec « Se déplacer » (D633). */
     libre?: boolean;
+    /** Le niveau d'une couvée de l'Essaim (D654) : son symbole. */
+    couvee?: number;
     /** La roche d'un gisement ou la sorte d'un point d'intérêt : son cristal (D635). */
     roche?: string;
     /** Le butin d'un événement public (D636). */
@@ -200,13 +202,17 @@
       ];
     }
     const liste: Lieu[] = [
-      ...carte.ruches.map((point, i) => ({
-        id: `essaim${i}`,
-        couche: 'essaim' as const,
-        nom: t.ruche,
-        point,
-        texte: details.essaim,
-      })),
+      ...carte.ruches.map((point, i) => {
+        const couvee = niveauRuche(i, vue);
+        return {
+          id: `essaim${i}`,
+          couche: 'essaim' as const,
+          nom: remplir(textes.jeu.combat.ruche_niveau, { n: couvee }),
+          point,
+          texte: details.essaim,
+          couvee,
+        };
+      }),
       ...carte.superviseurs.map((point, i) => ({
         id: `superviseur${i}`,
         couche: 'superviseur' as const,
@@ -1031,7 +1037,7 @@
                   choisir(p);
                 }}
               >
-                <span class="mini"><Repere couche={p.couche} petit acquis={p.acquis} livraison={p.livraison} ligue={vue.etat.ligue ?? null} {planete} roche={rocheDe(p)} /></span>
+                <span class="mini"><Repere couche={p.couche} petit couvee={p.couvee ?? 0} acquis={p.acquis} livraison={p.livraison} ligue={vue.etat.ligue ?? null} {planete} roche={rocheDe(p)} /></span>
                 {p.nom}
               </button>
             </li>
@@ -1050,7 +1056,7 @@
       title={l.nom}
       onclick={() => choisir(l)}
     >
-      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} acquis={l.acquis} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} />
+      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} acquis={l.acquis} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} />
       {#if l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)}<span class="nom" class:contour={l.couche === 'base'} style:top={l.couche === 'base' ? `${Math.round(l.taille * (0.5 + STATION[niveau] * 0.43))}px` : null}>{l.nom}</span>{/if}
     </button>
     {/if}

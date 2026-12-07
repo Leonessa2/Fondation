@@ -70,6 +70,9 @@ pub struct Combat {
     #[ts(type = "number")]
     pub instant: i64,
     pub ruche: usize,
+    /// Le niveau de la couvée au moment du combat (D654) ; 0 : combat d'avant les couvées.
+    #[serde(default)]
+    pub niveau: usize,
     pub flotte: usize,
     pub unites: Vec<UniteCombat>,
     /// La santé de chaque unité (0 à 1) avant la première salve, puis après chacune.
@@ -85,10 +88,10 @@ pub struct Combat {
     pub defense: Option<Defense>,
 }
 
-/// Les forces d'une ruche : sa horde grandit avec son niveau.
-pub fn horde(d: &Donnees, ruche: usize) -> Vec<(String, usize)> {
+/// Les forces d'une couvée de ce niveau : sa horde grandit avec lui (D654).
+pub fn horde(d: &Donnees, niveau: usize) -> Vec<(String, usize)> {
     let r = &d.flottes.combat;
-    let niveau = 1 + ruche % r.niveaux.max(1);
+    let niveau = niveau.clamp(1, r.niveaux.max(1));
     r.essaim
         .iter()
         .map(|g| {
@@ -99,9 +102,20 @@ pub fn horde(d: &Donnees, ruche: usize) -> Vec<(String, usize)> {
         .collect()
 }
 
-/// Le niveau d'une ruche (1 à `niveaux`), PROVISOIRE : selon son rang sur la carte.
-pub fn niveau_ruche(d: &Donnees, ruche: usize) -> usize {
-    1 + ruche % d.flottes.combat.niveaux.max(1)
+/// Le niveau d'une couvée de l'Essaim à cet instant (D654, D674), de 1 à `niveaux` : elle grandit
+/// d'un niveau tous les `palier_s` depuis sa naissance. Détruite par ce colon, elle renaît jeune à
+/// sa repousse ; sinon elle a déjà un âge à l'arrivée du colon (les anciennes et les jeunes se
+/// mêlent sur la carte).
+pub fn niveau_ruche(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> usize {
+    let r = &d.flottes.combat;
+    let n = r.niveaux.max(1);
+    let palier = r.palier_s.max(1);
+    let naissance = match etat.ruches_detruites.get(&ruche) {
+        Some(&t) => t + r.repousse_s,
+        None => etat.couvees_depuis - (ruche % n) as i64 * palier,
+    };
+    let age = (instant - naissance).max(0);
+    (1 + (age / palier) as usize).min(n)
 }
 
 /// Les véhicules qui combattent : les terrestres, encore debout, avec de quoi tirer.
@@ -133,8 +147,9 @@ pub fn repousse(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> boo
 /// Les vérifications (sur place, armée, ruche debout) sont faites avant.
 pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, instant: i64) {
     let base = etat.position(d);
+    let niveau = niveau_ruche(d, etat, ruche, instant);
     let choisie = &mut etat.flottes[numero];
-    let combat = jouer(d, choisie, numero, ruche, instant);
+    let combat = jouer(d, choisie, numero, ruche, niveau, instant);
     let fin = combat.sante.last().cloned().unwrap_or_default();
     for (u, h) in combat.unites.iter().zip(&fin) {
         if let Some(i) = u.vaisseau {
@@ -184,7 +199,14 @@ struct Profil {
 }
 
 /// Joue le combat de `flotte` contre la ruche `ruche` ; ne change rien à l'état.
-pub fn jouer(d: &Donnees, flotte: &Flotte, numero: usize, ruche: usize, instant: i64) -> Combat {
+pub fn jouer(
+    d: &Donnees,
+    flotte: &Flotte,
+    numero: usize,
+    ruche: usize,
+    niveau: usize,
+    instant: i64,
+) -> Combat {
     let r = &d.flottes.combat;
     let mut unites = Vec::new();
     let mut profils = Vec::new();
@@ -208,7 +230,7 @@ pub fn jouer(d: &Donnees, flotte: &Flotte, numero: usize, ruche: usize, instant:
         });
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
-    for (genre, n) in horde(d, ruche) {
+    for (genre, n) in horde(d, niveau) {
         for _ in 0..n {
             unites.push(UniteCombat {
                 camp: Camp::Defenseur,
@@ -241,6 +263,7 @@ pub fn jouer(d: &Donnees, flotte: &Flotte, numero: usize, ruche: usize, instant:
     Combat {
         instant,
         ruche,
+        niveau,
         flotte: numero,
         unites,
         sante,
@@ -377,10 +400,10 @@ pub fn ruche_proche(d: &Donnees, etat: &EtatBase, instant: i64) -> Option<usize>
         })
 }
 
-/// La horde d'une vague : une part de celle de sa ruche, sans la ruche (D607).
-pub fn horde_vague(d: &Donnees, ruche: usize) -> Vec<(String, usize)> {
+/// La horde d'une vague : une part de celle de sa couvée, sans la couvée (D607).
+pub fn horde_vague(d: &Donnees, niveau: usize) -> Vec<(String, usize)> {
     let part = d.flottes.combat.defense.part_horde;
-    horde(d, ruche)
+    horde(d, niveau)
         .into_iter()
         .filter(|(g, _)| g != "ruche")
         .map(|(g, n)| (g, (n as f64 * part - 1e-9).ceil() as usize))
@@ -394,7 +417,8 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
     let r = &d.flottes.combat;
     let mut unites = Vec::new();
     let mut profils = Vec::new();
-    for (genre, n) in horde_vague(d, ruche) {
+    let niveau = niveau_ruche(d, etat, ruche, instant);
+    for (genre, n) in horde_vague(d, niveau) {
         for _ in 0..n {
             unites.push(UniteCombat {
                 camp: Camp::Assaillant,
@@ -468,6 +492,7 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
     Combat {
         instant,
         ruche,
+        niveau,
         flotte: 0,
         flotte_detruite: false,
         ruche_detruite: false,
@@ -563,12 +588,12 @@ mod tests {
                 let mut gagne = 0;
                 let essais = 20;
                 for k in 0..essais {
-                    let c = jouer(d, &flotte(n, t), 0, ruche, 1_000 + k * 7919);
+                    let c = jouer(d, &flotte(n, t), 0, ruche, 1 + ruche, 1_000 + k * 7919);
                     gagne += usize::from(c.ruche_detruite);
                 }
                 println!(
                     "{n} véhicule(s) × {t} tourelle(s), ruche niveau {} : {gagne}/{essais}",
-                    niveau_ruche(d, ruche)
+                    1 + ruche
                 );
             }
         }
@@ -591,7 +616,7 @@ mod tests {
                 }
                 println!(
                     "{tourelles} tourelle(s), ruche niveau {} : {repoussees}/{essais} repoussées, {:.1} % de dégâts en moyenne",
-                    niveau_ruche(d, ruche),
+                    niveau_ruche(d, &etat, ruche, 1_000),
                     degats / essais as f64
                 );
             }
@@ -685,11 +710,37 @@ mod tests {
     fn le_combat_se_rejoue_a_l_identique() {
         let d = donnees();
         let f = flotte(2, 2);
-        assert_eq!(jouer(d, &f, 0, 1, 42), jouer(d, &f, 0, 1, 42));
+        assert_eq!(jouer(d, &f, 0, 1, 2, 42), jouer(d, &f, 0, 1, 2, 42));
         // Sans tourelle, personne ne se bat.
         assert!(combattants(d, &flotte(1, 0)).is_empty());
-        let c = jouer(d, &f, 0, 1, 42);
+        let c = jouer(d, &f, 0, 1, 2, 42);
         assert_eq!(c.sante.len(), c.salves.len() + 1);
         assert!(c.salves.len() <= d.flottes.combat.salves_max);
+    }
+
+    #[test]
+    fn les_couvees_grandissent_et_renaissent_jeunes() {
+        let d = donnees();
+        let r = &d.flottes.combat;
+        let mut etat = EtatBase::neuve(1_000_000);
+        // À l'arrivée du colon, des jeunes et des anciennes.
+        let niveaux: Vec<usize> = (0..r.niveaux)
+            .map(|k| niveau_ruche(d, &etat, k, 1_000_000))
+            .collect();
+        assert_eq!(niveaux.iter().min(), Some(&1));
+        assert_eq!(niveaux.iter().max(), Some(&r.niveaux));
+        // Un palier plus tard, la jeune a pris un niveau ; la plus vieille reste au sommet.
+        let plus_tard = 1_000_000 + r.palier_s;
+        assert_eq!(niveau_ruche(d, &etat, 0, plus_tard), 2);
+        assert_eq!(niveau_ruche(d, &etat, r.niveaux - 1, plus_tard), r.niveaux);
+        // Sa horde grossit avec le niveau.
+        let total = |n| horde(d, n).iter().map(|(_, k)| k).sum::<usize>();
+        assert!(total(r.niveaux) > total(1));
+        // Détruite, elle renaît au niveau 1 à sa repousse.
+        etat.ruches_detruites.insert(r.niveaux - 1, plus_tard);
+        assert_eq!(
+            niveau_ruche(d, &etat, r.niveaux - 1, plus_tard + r.repousse_s),
+            1
+        );
     }
 }

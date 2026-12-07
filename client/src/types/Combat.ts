@@ -6,7 +6,11 @@ import type { UniteCombat } from "./UniteCombat";
 /**
  * Le compte rendu d'un combat, de quoi le rejouer.
  */
-export type Combat = { instant: number, ruche: number, flotte: number, unites: Array<UniteCombat>, 
+export type Combat = { instant: number, ruche: number, 
+/**
+ * Le niveau de la couvée au moment du combat (D654) ; 0 : combat d'avant les couvées.
+ */
+niveau: number, flotte: number, unites: Array<UniteCombat>, 
 /**
  * La santé de chaque unité (0 à 1) avant la première salve, puis après chacune.
  */
