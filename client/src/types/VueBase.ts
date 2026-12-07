@@ -5,6 +5,7 @@ import type { CampNoir } from "./CampNoir";
 import type { CoursObjet } from "./CoursObjet";
 import type { Danger } from "./Danger";
 import type { EtatBase } from "./EtatBase";
+import type { Grade } from "./Grade";
 import type { Places } from "./Places";
 import type { Saison } from "./Saison";
 import type { VueBatiment } from "./VueBatiment";
@@ -19,6 +20,10 @@ etat: EtatBase, bilan: Bilan, batiments: Array<VueBatiment>, centrale: VueCentra
  * Les cours qui bougent, ville par ville (vide pendant la prise en main : prix de base).
  */
 cours: Array<CoursObjet>, 
+/**
+ * Le grade du colon (D687).
+ */
+grade: Grade, 
 /**
  * Où est la base sur la carte (D292).
  */

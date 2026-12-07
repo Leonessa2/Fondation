@@ -107,6 +107,8 @@ pub struct VueBase {
     pub places: Places,
     /// Les cours qui bougent, ville par ville (vide pendant la prise en main : prix de base).
     pub cours: Vec<CoursObjet>,
+    /// Le grade du colon (D687).
+    pub grade: Grade,
     /// Où est la base sur la carte (D292).
     pub base: crate::donnees::Point,
     /// Les dangers de la carte à cet instant (D615) ; aucun pendant la prise en main.
@@ -137,6 +139,27 @@ pub fn points(etat: &EtatBase) -> i64 {
         }
     }
     tx / 10
+}
+
+/// Le grade du colon (BIBLE §4.2). Les grades entre Recrue et Major, et Capitaine, restent à définir.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Grade {
+    Recrue,
+    /// Raide les colonies des autres planètes et peut être raidé (D687).
+    Major,
+}
+
+/// Major une fois la prise en main finie et `points_major` points de classement atteints
+/// (PROVISOIRE, Q-K71) ; Recrue avant.
+pub fn grade(etat: &EtatBase) -> Grade {
+    let seuil = etat.donnees().flottes.combat.raid.points_major;
+    if etat.tutoriel >= crate::etat::TUTO_FINI && points(etat) >= seuil {
+        Grade::Major
+    } else {
+        Grade::Recrue
+    }
 }
 
 /// Construit la vue de la base à l'instant `maintenant` (l'état donné n'est pas modifié).
@@ -245,6 +268,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         (Vec::new(), Vec::new())
     };
     let camps = crate::marche_noir::connus(d, &etat, maintenant);
+    let grade = grade(&etat);
     VueBase {
         maintenant,
         etat,
@@ -253,6 +277,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         centrale,
         places,
         cours,
+        grade,
         base,
         dangers,
         butins,
@@ -451,6 +476,25 @@ mod tests {
             Some(sellr * d.cours("port_selene", "teidite", t))
         );
         assert_eq!(teidite("hautbourg"), None);
+    }
+
+    /// D687 : Major une fois la prise en main finie et assez construit ; Recrue avant.
+    #[test]
+    fn le_grade_major_demande_l_histoire_et_la_base() {
+        let mut etat = EtatBase::neuve(0);
+        assert_eq!(grade(&etat), Grade::Recrue);
+        for b in etat.batiments.values_mut() {
+            b.niveau = 3;
+        }
+        assert!(points(&etat) >= donnees().flottes.combat.raid.points_major);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        assert_eq!(grade(&etat), Grade::Recrue, "prise en main pas finie");
+        etat.tutoriel = crate::etat::TUTO_FINI;
+        assert_eq!(grade(&etat), Grade::Major);
+        for b in etat.batiments.values_mut() {
+            b.niveau = 2;
+        }
+        assert_eq!(grade(&etat), Grade::Recrue, "pas assez construit");
     }
 
     #[test]

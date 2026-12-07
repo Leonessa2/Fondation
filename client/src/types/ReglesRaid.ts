@@ -21,9 +21,10 @@ securisee_s: number,
  */
 delai_s: number, 
 /**
- * Protection débutant : une base n'est pas attaquable tant de secondes après sa création.
+ * Points de classement pour le grade Major (D687), prise en main finie : on raide et on peut
+ * être raidé à partir de ce grade.
  */
-protection_s: number, 
+points_major: number, 
 /**
  * On ne pille que sous cet état de la base, en %.
  */

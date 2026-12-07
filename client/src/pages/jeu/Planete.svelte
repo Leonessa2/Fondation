@@ -1508,6 +1508,9 @@
         {#if fiche.colonie && libreCarte && !fiche.colonie.abri}
           {@const c = fiche.colonie}
           {@const rr = jeu.catalogue!.flottes.combat.raid}
+          {#if vue.grade !== 'major'}
+            <span class="flotte">{remplir(tr.pas_major, { points: nombre(rr.points_major) })}</span>
+          {:else}
           {#each raideuses as f (f.numero)}
             <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void raider(f.numero, c)}>
               {remplir(tr.raider, { nom: nomFlotte(vue, f.numero) })}
@@ -1515,6 +1518,7 @@
           {:else}
             <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
           {/each}
+          {/if}
           <p class="aide">{remplir(tr.aide, { seuil: nombre(rr.seuil_pillage_pct), plafond: nombre(rr.plafond_pillage_pct) })}</p>
         {/if}
       {:else if guide && !(etape === TUTO.ACHETER_CARBURANT && fiche.id === jeu.catalogue!.metropole.ville[0].id)}

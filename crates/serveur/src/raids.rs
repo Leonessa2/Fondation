@@ -38,7 +38,7 @@ pub struct Colonie {
     #[ts(type = "[number, number]")]
     pub point: [f64; 2],
     /// Pourquoi on ne peut pas la raider maintenant : « tutoriel » (elle s'installe), « protegee »
-    /// (protection débutant), « securisee » (tombée à 0 %, D35). Aucune : on peut.
+    /// (pas encore Major, D687), « securisee » (tombée à 0 %, D35). Aucune : on peut.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub abri: Option<String>,
@@ -90,16 +90,14 @@ async fn abri(
     connexion: &mut sqlx::PgConnection,
     base: Uuid,
     etat: &EtatBase,
-    cree_le: i64,
     instant: i64,
 ) -> Resultat<Option<(String, Option<i64>)>> {
-    let r = regles();
     if etat.tutoriel < TUTO_LIBRE {
         return Ok(Some(("tutoriel".into(), None)));
     }
-    let fin_protection = cree_le + r.protection_s;
-    if maintenant_ms().div_euclid(1000) < fin_protection {
-        return Ok(Some(("protegee".into(), Some(fin_protection))));
+    // À l'abri jusqu'au grade Major (D687, Jonathan : « Major »).
+    if moteur::vue::grade(etat) != moteur::vue::Grade::Major {
+        return Ok(Some(("protegee".into(), None)));
     }
     let securisee: Option<i64> = sqlx::query_scalar(
         "select max(securisee_jusqu) from trains where cible = $1 and securisee_jusqu > $2",
@@ -151,9 +149,9 @@ pub async fn colonies(
         .fetch_optional(&mut *connexion)
         .await?
         .ok_or(ErreurApi::Introuvable)?;
-    type Ligne = (Uuid, Uuid, String, String, i64);
+    type Ligne = (Uuid, Uuid, String, String);
     let lignes: Vec<Ligne> = sqlx::query_as(
-        "select id, compte_id, nom, etat::text, extract(epoch from cree_le)::bigint \
+        "select id, compte_id, nom, etat::text \
          from bases where planete = $1 and compte_id <> $2 order by cree_le",
     )
     .bind(&planete)
@@ -163,11 +161,11 @@ pub async fn colonies(
     let ici = donnees_de(&planete);
     let instant = maintenant_ms().div_euclid(1000);
     let mut colonies = Vec::new();
-    for (id, compte, nom, texte, cree_le) in lignes {
+    for (id, compte, nom, texte) in lignes {
         let Ok(base) = lire_etat(&texte) else {
             continue;
         };
-        let abri = abri(&mut connexion, id, &base, cree_le, instant).await?;
+        let abri = abri(&mut connexion, id, &base, instant).await?;
         let prime_tx = prime_sur(&mut connexion, compte, &ma_planete, instant).await?;
         colonies.push(Colonie {
             nom,
@@ -228,10 +226,9 @@ pub async fn raider(
     }
     resoudre(&etat, connecte.compte_id).await;
     let mut transaction = etat.base.begin().await?;
-    type Ligne = (Uuid, Uuid, String, String, String, i64, i16, i64, i64);
+    type Ligne = (Uuid, Uuid, String, String, String, i64, i16, i64);
     let lignes: Vec<Ligne> = sqlx::query_as(
-        "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis, \
-         extract(epoch from cree_le)::bigint \
+        "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
          from bases where compte_id = $1 or nom = $2 order by id for update",
     )
     .bind(connecte.compte_id)
@@ -254,10 +251,12 @@ pub async fn raider(
     let instant = horloge.heure(maintenant_ms());
     let mut base = lire_etat(&moi.4)?;
     moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
+    // Il faut être Major pour raider (BIBLE §4.2, D687).
+    if moteur::vue::grade(&base) != moteur::vue::Grade::Major {
+        return Err(ErreurApi::Regle("raid_grade".into()));
+    }
     let base_cible = lire_etat(&cible.4)?;
-    if let Some((raison, _)) =
-        abri(&mut transaction, cible.0, &base_cible, cible.8, instant).await?
-    {
+    if let Some((raison, _)) = abri(&mut transaction, cible.0, &base_cible, instant).await? {
         return Err(ErreurApi::Regle(format!("raid_{raison}")));
     }
     // Le délai par assaillant (D35), sauf pendant la fenêtre d'un train en cours.

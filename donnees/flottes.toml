@@ -175,13 +175,16 @@ degats_max_pct = 15.0
 # (tiré entre les deux bornes) ; base tombée à 0 %, part_a_zero_pct ; en ligne droite entre les deux
 # (Jonathan, 07/12). Au plus plafond_pillage_pct du minerai stocké pour tout le raid. Base à 0 %
 # à l'arrivée des forces : sécurisée securisee_s ; sinon délai par assaillant. Une prime est mise sur la
-# tête du pillard (D673) ; elle baisse jusqu'à rien en prime_duree_s. PROVISOIRE (Q-K71) : tous ces chiffres.
+# tête du pillard (D673) ; elle baisse jusqu'à rien en prime_duree_s. Grade Major (BIBLE §4.2, D687) : il faut
+# l'être pour raider, et on est à l'abri des raids jusqu'à l'être (Jonathan : « Major »). On le devient en
+# finissant la prise en main avec points_major points de classement (≈ tous les bâtiments au niveau 3).
+# PROVISOIRE (Q-K71) : tous ces chiffres, et la façon de gagner les grades.
 [combat.raid]
 blindage_base = 0.98
 fenetre_s = 60
 securisee_s = 28800
 delai_s = 7200
-protection_s = 259200
+points_major = 1500
 seuil_pillage_pct = 25.0
 part_au_seuil_pct = [5.0, 10.0]
 part_a_zero_pct = [80.0, 100.0]

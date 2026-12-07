@@ -102,7 +102,7 @@
       "abri": "Abri",
       "abris": {
         "tutoriel": "S’installe : intouchable pendant sa prise en main",
-        "protegee": "Protection débutant · encore {temps}",
+        "protegee": "Protégée tant que son colon n’est pas Major",
         "securisee": "Sécurisée par les forces de sécurité · encore {temps}"
       },
       "prime": "Prime",
@@ -111,6 +111,7 @@
       "parti": "{nom} part raider {cible}.",
       "en_route": "{nom} en route : arrivée dans {temps}",
       "aucune_flotte": "Pour raider cette colonie, il faut une flotte armée en escale dans une Métropole {de_planete}.",
+      "pas_major": "Tu raideras les colonies une fois Major : finis la prise en main et atteins {points} points de classement. D’ici là, on ne te raide pas non plus.",
       "aide": "Sous {seuil} % d’état, la colonie se fait piller : au plus {plafond} % de son minerai par série de raids. Chaque raid qui la touche met une prime sur ta tête.",
       "titre_replay": "Raid entre planètes",
       "replay": {
@@ -778,7 +779,8 @@
     },
     "refus": {
       "raid_tutoriel": "Cette colonie s’installe encore : on ne la raide pas pendant sa prise en main.",
-      "raid_protegee": "Cette colonie est sous protection débutant : on ne peut pas encore la raider.",
+      "raid_protegee": "Cette colonie est protégée tant que son colon n’est pas Major.",
+      "raid_grade": "Il faut être Major pour raider une colonie d’une autre planète.",
       "raid_securisee": "Cette colonie est tombée : les forces de sécurité la protègent quelques heures.",
       "raid_trop_tot": "Tu as raidé cette colonie il y a peu : attends avant d’y revenir, sauf si un autre raid vient de la frapper.",
       "interet_perdu": "Trop tard : quelqu’un l’a déjà récupéré, ou il a disparu.",
@@ -1371,6 +1373,7 @@
         "points": "Points"
       },
       "recrue": "Recrue",
+      "major": "Major",
       "jours": "{n} jours",
       "jour": "1 jour",
       "rang_valeur": "{rang} / {total}",

@@ -65,7 +65,7 @@
   const jour = $derived(classement ? Math.max(1, Math.floor((vue.maintenant - classement.arrivee) / 86400) + 1) : null);
 
   const faits = $derived([
-    { nom: t.faits.grade, valeur: t.recrue },
+    { nom: t.faits.grade, valeur: vue.grade === 'major' ? t.major : t.recrue },
     { nom: t.faits.service, valeur: jour === null ? '—' : jour === 1 ? t.jour : remplir(t.jours, { n: nombre(jour) }) },
     { nom: t.faits.base, valeur: jeu.nom },
     { nom: t.faits.planete, valeur: planete },

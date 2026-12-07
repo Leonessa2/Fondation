@@ -1466,8 +1466,9 @@ async fn on_s_installe_sur_aliare_ou_celean(base: PgPool) {
 /// celui de Teide qui lui rend la monnaie de sa pièce (D673).
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
-    use moteur::etat::{EtatBase, TUTO_LIBRE};
+    use moteur::etat::{EtatBase, TUTO_FINI};
     use moteur::flottes::{Flotte, Saut, Vaisseau};
+    use moteur::types::IdBatiment;
 
     let banc = banc(base.clone());
     let tom = banc.joueur_confirme("tom@exemple.fr", "Tom", MDP).await;
@@ -1519,6 +1520,13 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
         });
         f
     };
+    // Le grade Major (D687) : prise en main finie, deux machines au niveau 10 (≈ 1 760 points).
+    fn major(e: &mut EtatBase) {
+        e.tutoriel = TUTO_FINI;
+        for id in [IdBatiment::Fusionneur, IdBatiment::Faconneuse] {
+            e.batiments.get_mut(&id).unwrap().niveau = 10;
+        }
+    }
     let regler = |nom: &'static str, f: Box<dyn Fn(&mut EtatBase)>| {
         let base = base.clone();
         async move {
@@ -1543,17 +1551,42 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
     regler(
         "Avant-poste de Tom",
         Box::new(|e: &mut EtatBase| {
-            e.tutoriel = TUTO_LIBRE;
+            major(e);
             e.degats_pct = 85.0;
             e.ajouter("ferrite", 2_000.0);
         }),
     )
     .await;
     let flotte = raiders("port_selene");
+    // Recrue, Ilsa ne raide pas encore (D687).
+    let recrue = flotte.clone();
     regler(
         "Avant-poste d’Ilsa",
         Box::new(move |e: &mut EtatBase| {
-            e.tutoriel = TUTO_LIBRE;
+            e.tutoriel = TUTO_FINI;
+            e.flottes = vec![recrue.clone()];
+        }),
+    )
+    .await;
+    let refus = banc
+        .appel(
+            Method::POST,
+            "/api/raid",
+            Some(json!({ "flotte": 0, "base": "Avant-poste de Tom" })),
+            Some(&ilsa),
+        )
+        .await;
+    assert_eq!(
+        refus.statut,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{:?}",
+        refus.corps
+    );
+    assert_eq!(refus.corps["erreur"], "raid_grade");
+    regler(
+        "Avant-poste d’Ilsa",
+        Box::new(move |e: &mut EtatBase| {
+            major(e);
             e.degats_pct = 85.0;
             e.ajouter("aliarium", 1_000.0);
             e.flottes = vec![flotte.clone()];

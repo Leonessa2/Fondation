@@ -110,8 +110,8 @@ les autres joueurs peuvent t'aider (commerce, couverture, ligues) ou t'embêter 
 - Grades : **Recrue** → … → **Major** (peut attaquer une colonie d'une autre planète)
   → **Capitaine** (entre dans la course aux drapeaux). Grades intermédiaires à définir.
 - **Protection débutant** : à l'abri des raids pendant l'installation.
-  Jonathan (D686) : protégé **jusqu'à un certain grade** ; les grades viennent avec le développement de la colonie et l'histoire
-  (lequel, et comment on les gagne : Q-K71). En attendant : 3 jours et la prise en main.
+  Jonathan (D686, D687) : protégé **jusqu'au grade Major** ; les grades viennent avec le développement de la colonie et l'histoire.
+  Provisoire : Major = prise en main finie + 1 500 points de classement (comment on gagne les grades : Q-K71).
 
 ### 4.3 Badges ✅
 - Récompenses purement symboliques (hauts faits), visibles sur le profil et la page Résumé.

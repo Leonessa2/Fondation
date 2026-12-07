@@ -973,9 +973,10 @@ pub struct ReglesRaid {
     /// Sinon, le délai avant qu'un même assaillant revienne sur la même base.
     #[ts(type = "number")]
     pub delai_s: i64,
-    /// Protection débutant : une base n'est pas attaquable tant de secondes après sa création.
+    /// Points de classement pour le grade Major (D687), prise en main finie : on raide et on peut
+    /// être raidé à partir de ce grade.
     #[ts(type = "number")]
-    pub protection_s: i64,
+    pub points_major: i64,
     /// On ne pille que sous cet état de la base, en %.
     pub seuil_pillage_pct: f64,
     /// La part de ce que la flotte peut porter qu'elle pille, en % (tirée entre les deux bornes) : juste
