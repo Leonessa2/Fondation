@@ -657,6 +657,9 @@ Course aux **drapeaux** hebdomadaire entre les planètes du système.
 - Clôture le **lundi** : les planètes avec le plus de drapeaux gagnent → bonus d'extraction et meilleur prix
   du minerai exotique pendant quelques jours ; **Flag Points** pour les drapeaux gardés jusqu'au bout
   (s'ils venaient d'autres colonies).
+- **Dans le jeu (D699)** : page Effort de Guerre à la Capitale ; drapeau aux colons Major, pris par un raid réussi, compté une fois
+  rentré à la base, rendu si la flotte qui le porte tombe à 0 % ; gagnante et Flag Points à la clôture. Pas encore : bonus,
+  interception au retour, prime Raider (Q-K79).
 
 ---
 

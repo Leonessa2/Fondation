@@ -147,6 +147,19 @@ pub enum Evenement {
         #[ts(type = "number")]
         prime_tx: i64,
     },
+    /// Effort de Guerre (D699) : le raid a pris un drapeau ; il voyage dans la soute jusqu'à la base.
+    DrapeauPris {
+        flotte: usize,
+        colon: String,
+        cible: String,
+    },
+    /// Effort de Guerre (D699) : un pillard a emporté un drapeau de la base.
+    DrapeauVole { par: String, colon: String },
+    /// Effort de Guerre (D699) : la flotte est rentrée, ses drapeaux sont à la base.
+    DrapeauxDeposes { flotte: usize, n: u32 },
+    /// Effort de Guerre (D699) : la flotte qui portait des drapeaux est tombée ; ils rentrent chez
+    /// leurs colons.
+    DrapeauxPerdus { flotte: usize, n: u32 },
     /// Arrivée, la flotte a trouvé la base hors d'atteinte (sécurisée, protégée) : pas de combat.
     RaidAnnule { flotte: usize, cible: String },
     /// Une flotte a coupé la route d'un pillard (D688) : pillard à 0 % ou non, flotte à 0 %, prime.

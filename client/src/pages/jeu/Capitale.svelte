@@ -17,6 +17,7 @@
   import BatimentCapitale from './BatimentCapitale.svelte';
   import Reseaux from './Reseaux.svelte';
   import Decrets from './Decrets.svelte';
+  import Effort from './Effort.svelte';
   import { INSTITUTIONS } from './institutions';
 
   let { vue, service }: { vue: VueBase; service: string | null } = $props();
@@ -34,6 +35,8 @@
   <BatimentCapitale {vue} id="parlement"><Parlement /></BatimentCapitale>
 {:else if service === 'decrets' && libre}
   <BatimentCapitale {vue} id="decrets"><Decrets /></BatimentCapitale>
+{:else if service === 'effort' && libre}
+  <BatimentCapitale {vue} id="effort"><Effort /></BatimentCapitale>
 {:else if service === 'chantiers' && libre}
   <BatimentCapitale {vue} id="chantiers"><Chantiers {vue} /></BatimentCapitale>
 {:else if service === 'reseaux' && libre}

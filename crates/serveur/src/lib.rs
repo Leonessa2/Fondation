@@ -7,6 +7,7 @@ pub mod bases;
 pub mod comptes;
 pub mod config;
 pub mod courrier;
+pub mod effort;
 pub mod erreurs;
 pub mod etat;
 pub mod limite;
@@ -144,6 +145,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/espionnage", post(bases::espionner))
         .route("/parlement", get(bases::parlement))
         .route("/decrets", get(bases::decrets))
+        .route("/effort", get(effort::effort))
         .route("/parlement/voter", post(bases::voter))
         .route("/parlement/candidater", post(bases::candidater))
         .route("/parlement/elire", post(bases::voter_ambassade))

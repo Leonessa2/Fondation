@@ -1680,6 +1680,30 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
     assert_eq!(pillards.corps["pillards"][0]["planete"], "aliare");
     assert!(pillards.corps["pillards"][0]["prime_tx"].as_f64().unwrap() > 0.0);
 
+    // D699 : le raid a pris le drapeau de Tom ; il voyage dans la soute d'Ilsa jusqu'à sa base.
+    let effort = banc
+        .appel(Method::GET, "/api/effort", None, Some(&tom))
+        .await;
+    assert_eq!(effort.statut, StatusCode::OK, "{:?}", effort.corps);
+    assert_eq!(effort.corps["a_le_grade"], true);
+    assert_eq!(effort.corps["mon_drapeau"]["chez"], "Avant-poste d’Ilsa");
+    assert_eq!(effort.corps["mon_drapeau"]["a_moi"], false);
+    assert_eq!(effort.corps["mon_drapeau"]["flotte"], 0);
+    assert_eq!(effort.corps["transit"][0]["colon"], "Avant-poste de Tom");
+    assert_eq!(effort.corps["transit"][0]["porteur"], "Avant-poste d’Ilsa");
+    let camps = effort.corps["camps"].as_array().unwrap();
+    assert_eq!(camps[0]["planete"], "teide");
+    assert_eq!(camps[0]["drapeaux"], 0);
+    assert_eq!(camps[1]["planete"], "aliare");
+    assert_eq!(camps[1]["drapeaux"], 1);
+    let journal = ilsa_apres.corps["etat"]["journal"].as_array().unwrap();
+    assert!(
+        journal
+            .iter()
+            .any(|m| m["quoi"]["type"] == "drapeau_pris"
+                && m["quoi"]["colon"] == "Avant-poste de Tom")
+    );
+
     // Tom lui rend la monnaie de sa pièce : une part de la prime.
     let flotte = raiders("cendrelune");
     regler(

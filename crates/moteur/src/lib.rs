@@ -26,6 +26,7 @@ pub mod couvertures;
 pub mod coyotech;
 pub mod dangers;
 pub mod donnees;
+pub mod effort;
 pub mod energie;
 pub mod equipage;
 pub mod etat;

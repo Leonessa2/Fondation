@@ -635,6 +635,8 @@ pub async fn agir(
     let don = matches!(action, Action::ContribuerChantier { .. });
     base.chantiers = avancement_chantiers(&mut transaction, &planete, don).await?;
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    // D699 : les flottes rentrées déposent leurs drapeaux, celles tombées les perdent.
+    crate::effort::deposer(&mut transaction, id, &mut base, instant).await?;
     couvees(
         &mut transaction,
         &planete,

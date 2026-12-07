@@ -256,6 +256,27 @@ export function lire(vue: VueBase, m: Message): Ligne {
         rapport,
       );
     }
+    case 'drapeau_pris':
+      // L'Effort de Guerre (D699) : le drapeau voyage dans la soute jusqu'à la base.
+      return ligne(tj.effort, 'ok', remplir(tj.drapeau_pris, { nom: nomFlotte(vue, q.flotte), colon: q.colon, cible: q.cible }), {
+        chemin: '/capitale/effort',
+        libelle: tj.effort,
+      });
+    case 'drapeau_vole':
+      return ligne(tj.effort, 'alerte', remplir(tj.drapeau_vole, { par: q.par, colon: q.colon }), {
+        chemin: '/capitale/effort',
+        libelle: tj.effort,
+      });
+    case 'drapeaux_deposes':
+      return ligne(tj.effort, 'ok', remplir(tj.drapeaux_deposes, { nom: nomFlotte(vue, q.flotte), n: q.n }), {
+        chemin: '/capitale/effort',
+        libelle: tj.effort,
+      });
+    case 'drapeaux_perdus':
+      return ligne(tj.effort, 'alerte', remplir(tj.drapeaux_perdus, { nom: nomFlotte(vue, q.flotte) }), {
+        chemin: '/capitale/effort',
+        libelle: tj.effort,
+      });
     case 'raid_annule':
       return ligne(tj.raid, 'info', remplir(tj.raid_annule, { nom: nomFlotte(vue, q.flotte), cible: q.cible }), {
         chemin: cheminFlotte(q.flotte),
