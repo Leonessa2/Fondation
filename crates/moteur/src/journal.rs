@@ -48,6 +48,13 @@ pub enum Evenement {
     Equipage,
     /// La saison a changé sur la planète (D632).
     Saison { saison: crate::saisons::Saison },
+    /// Blackout à la Capitale (D811) : électricité et gaz de ville coupés, radars aveugles, jusqu'à `fin` ;
+    /// `abonne` si la base était branchée à l'électricité ou au gaz.
+    Blackout {
+        #[ts(type = "number")]
+        fin: i64,
+        abonne: bool,
+    },
     /// Des survivants déposés dans une Métropole (D636), et la prime payée.
     Survivants {
         nombre: u32,

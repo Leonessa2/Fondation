@@ -89,6 +89,14 @@ id = "gaz"
 tx_semaine = 200
 tx_par_th = 60.0
 
+# Le Blackout (BIBLE §14, D811) : les structures énergétiques de la Capitale sont touchées. Chaque jour (temps
+# universel), chance_pct chances sur 100, à une heure tirée au sort, pour duree_s : l'électricité et le gaz de
+# ville ne sont plus livrés (l'eau, si) ; les radars des Superviseurs ne donnent plus l'alerte et ne suivent plus
+# les pillards. Le même pour tous les colons d'une planète. PROVISOIRE (Q-K86).
+[blackout]
+chance_pct = 12.0
+duree_s = 14400
+
 # L'Effort de Guerre (D699, D800) : la planète qui gagne la semaine a, de la clôture (mardi 0 h) jusqu'à
 # bonus_s plus tard (jeudi soir), extraction_pct d'extraction en plus à la Foreuse et exotique_pct sur le
 # rachat du minerai exotique. PROVISOIRE (Q-K79) : chiffres de la maquette « Capitale · Effort de Guerre ».

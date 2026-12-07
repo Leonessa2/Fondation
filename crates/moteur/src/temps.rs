@@ -36,6 +36,18 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         let debut = crate::saisons::fin_saison(maintenant) - crate::saisons::SEMAINE_S;
         crate::journal::noter(etat, debut, crate::journal::Evenement::Saison { saison });
     }
+    // Le Blackout (D811) : le Canal Radio annonce le dernier qui a commencé.
+    if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
+        if let Some(&(debut, fin)) = crate::reseaux::blackouts_entre(d, depuis, maintenant).last() {
+            let abonne = crate::reseaux::actif(etat, "electricite", debut)
+                || crate::reseaux::actif(etat, "gaz", debut);
+            crate::journal::noter(
+                etat,
+                debut,
+                crate::journal::Evenement::Blackout { fin, abonne },
+            );
+        }
+    }
     // Les camps de marché noir (D638) : découverts en passant, le long des chemins pas encore effacés.
     if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
         crate::marche_noir::reperer(d, etat, depuis, maintenant);

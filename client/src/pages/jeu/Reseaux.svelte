@@ -12,6 +12,8 @@
   const t = textes.jeu.reseaux;
   const fiches: Record<string, { nom: string; apport: string }> = t.fiches;
 
+  const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
   function apport(r: VueBase['reseaux'][number]): string {
     return remplir(fiches[r.id]?.apport ?? '', { mw: nombre(r.mw), m3h: nombre(r.m3h_par_ligne) });
   }
@@ -19,6 +21,10 @@
 
 <section class="reseaux">
   <p class="aide">{t.aide}</p>
+  {#if vue.blackout}
+    <!-- D811 : un Blackout coupe l'électricité et le gaz de ville. -->
+    <p class="blackout">{remplir(t.blackout, { heure: heure.format(new Date(vue.blackout * 1000)) })}</p>
+  {/if}
   <div class="cartes">
     {#each vue.reseaux as r (r.id)}
       {@const branche = r.fin != null}
@@ -50,6 +56,15 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+  }
+  .blackout {
+    max-width: 820px;
+    margin: 0;
+    padding: 10px 14px;
+    font-size: 14px;
+    color: #ffb547;
+    background: rgba(255, 181, 71, 0.08);
+    border-left: 3px solid #ffb547;
   }
   .aide,
   .note {

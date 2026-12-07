@@ -37,6 +37,8 @@ pub struct FichierCapitale {
     pub reseaux: Vec<crate::reseaux::FicheReseau>,
     /// Les bonus de la planète qui gagne l'Effort de Guerre (D800).
     pub effort: crate::effort::ReglesEffort,
+    /// Le Blackout (BIBLE §14, D811).
+    pub blackout: crate::reseaux::ReglesBlackout,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

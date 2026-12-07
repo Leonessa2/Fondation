@@ -1713,28 +1713,40 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
     );
     // D605, D808 : le Superviseur qui repère Ilsa prévient Tom, avec l'heure d'arrivée.
     let prevenu = lire(tom.clone()).await;
-    let alerte = prevenu.corps["etat"]["journal"]
+    // D811 : pendant un Blackout (selon l'heure réelle), les radars sont aveugles : pas d'alerte.
+    let maintenant = prevenu.corps["maintenant"].as_i64().unwrap();
+    let aveugles =
+        moteur::reseaux::blackout(moteur::donnees::donnees_de("teide"), maintenant).is_some();
+    let a_alerte = prevenu.corps["etat"]["journal"]
         .as_array()
         .unwrap()
         .iter()
-        .rev()
-        .find(|m| m["quoi"]["type"] == "alerte_superviseur")
-        .cloned()
-        .expect("l'alerte du Superviseur");
-    assert_eq!(alerte["quoi"]["pillard"], "Avant-poste d’Ilsa");
-    assert_eq!(alerte["quoi"]["planete"], "aliare");
-    assert!(alerte["quoi"]["arrivee"].as_i64() > alerte["instant"].as_i64());
-    // D809 : toute la planète l'apprend sur sa fréquence ; Tom sait que c'est chez lui.
-    let frequence = banc
-        .appel(Method::GET, "/api/tchat", None, Some(&tom))
-        .await;
-    assert_eq!(frequence.statut, StatusCode::OK, "{:?}", frequence.corps);
-    let a = &frequence.corps["alertes"][0];
-    assert_eq!(a["pillard"], "Avant-poste d’Ilsa");
-    assert_eq!(a["origine"], "aliare");
-    assert_eq!(a["cible"], "Avant-poste de Tom");
-    assert_eq!(a["chez_moi"], true);
-    assert!(a["arrivee"].as_i64() > a["instant"].as_i64());
+        .any(|m| m["quoi"]["type"] == "alerte_superviseur");
+    assert_eq!(a_alerte, !aveugles);
+    if !aveugles {
+        let alerte = prevenu.corps["etat"]["journal"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .rev()
+            .find(|m| m["quoi"]["type"] == "alerte_superviseur")
+            .cloned()
+            .expect("l'alerte du Superviseur");
+        assert_eq!(alerte["quoi"]["pillard"], "Avant-poste d’Ilsa");
+        assert_eq!(alerte["quoi"]["planete"], "aliare");
+        assert!(alerte["quoi"]["arrivee"].as_i64() > alerte["instant"].as_i64());
+        // D809 : toute la planète l'apprend sur sa fréquence ; Tom sait que c'est chez lui.
+        let frequence = banc
+            .appel(Method::GET, "/api/tchat", None, Some(&tom))
+            .await;
+        assert_eq!(frequence.statut, StatusCode::OK, "{:?}", frequence.corps);
+        let a = &frequence.corps["alertes"][0];
+        assert_eq!(a["pillard"], "Avant-poste d’Ilsa");
+        assert_eq!(a["origine"], "aliare");
+        assert_eq!(a["cible"], "Avant-poste de Tom");
+        assert_eq!(a["chez_moi"], true);
+        assert!(a["arrivee"].as_i64() > a["instant"].as_i64());
+    }
     // On avance l'arrivée : le raid se joue quand Tom ouvre le jeu.
     sqlx::query("update raids set arrivee = depart")
         .execute(&base)

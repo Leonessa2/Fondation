@@ -133,6 +133,10 @@ pub struct VueBase {
     pub prises_maree: Vec<PriseMaree>,
     /// Les réseaux de la Capitale (D697) : prix d'une semaine pour cette base, fin de l'abonnement.
     pub reseaux: Vec<VueReseau>,
+    /// Un Blackout à la Capitale (D811) : sa fin. Électricité et gaz coupés, radars aveugles.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub blackout: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -325,6 +329,10 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
                 .map(|liberation| PriseMaree { flotte, liberation })
         })
         .collect();
+    // D811 : un Blackout à la Capitale.
+    let blackout = (etat.tutoriel >= crate::etat::TUTO_LIBRE)
+        .then(|| crate::reseaux::blackout(d, maintenant).map(|(_, fin)| fin))
+        .flatten();
     VueBase {
         maintenant,
         etat,
@@ -344,6 +352,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         fin_maree: crate::marees::fin_maree(maintenant),
         prises_maree,
         reseaux,
+        blackout,
     }
 }
 

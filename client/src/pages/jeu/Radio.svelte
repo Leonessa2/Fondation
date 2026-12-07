@@ -106,7 +106,7 @@
   const nomsFiltres: Record<string, string> = t.filtres;
   let filtre = $state<string>('tous');
   const tj = textes.jeu.journal;
-  const PLANETE = new Set([tj.saison, tj.effort, textes.jeu.parlement.tresor]);
+  const PLANETE = new Set([tj.saison, tj.effort, textes.jeu.parlement.tresor, tj.blackout_source]);
   type LigneRadio = Ligne & { groupe: Groupe; message?: MessageTchat };
 
   /** Le journal du moteur, celui de la session et le tchat, du plus récent au plus ancien. */

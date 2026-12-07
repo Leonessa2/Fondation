@@ -33,6 +33,47 @@ pub struct FicheReseau {
     pub m3h_par_ligne: f64,
 }
 
+/// Le Blackout (BIBLE §14, D811) : un jour sur quelques-uns, les structures énergétiques de la Capitale
+/// tombent quelques heures.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesBlackout {
+    pub chance_pct: f64,
+    #[ts(type = "number")]
+    pub duree_s: i64,
+}
+
+/// Le Blackout du jour `jour` (jours depuis l'origine, temps universel) sur la planète, s'il y en a un :
+/// (début, fin).
+fn blackout_du_jour(d: &Donnees, jour: i64) -> Option<(i64, i64)> {
+    let r = &d.capitale.blackout;
+    let cle = format!("blackout-{}", d.planete);
+    if crate::flottes::tirage(jour, &cle, 0) >= r.chance_pct {
+        return None;
+    }
+    let debut = jour * 86_400 + (crate::flottes::tirage(jour, &cle, 1) / 100.0 * 86_400.0) as i64;
+    Some((debut, debut + r.duree_s))
+}
+
+/// Le Blackout en cours à l'instant `t` : (début, fin).
+pub fn blackout(d: &Donnees, t: i64) -> Option<(i64, i64)> {
+    let jour = t.div_euclid(86_400);
+    let plus_long = d.capitale.blackout.duree_s.div_euclid(86_400) + 1;
+    (jour - plus_long..=jour)
+        .rev()
+        .filter_map(|j| blackout_du_jour(d, j))
+        .find(|&(debut, fin)| debut <= t && t < fin)
+}
+
+/// Les Blackouts qui commencent dans (`de`, `a`].
+pub fn blackouts_entre(d: &Donnees, de: i64, a: i64) -> Vec<(i64, i64)> {
+    (de.div_euclid(86_400)..=a.div_euclid(86_400))
+        .filter_map(|j| blackout_du_jour(d, j))
+        .filter(|&(debut, _)| debut > de && debut <= a)
+        .collect()
+}
+
 /// La clé de l'abonnement parmi les contrats.
 pub fn cle(id: &str) -> String {
     format!("reseau_{id}")
@@ -85,11 +126,13 @@ pub fn abonner(d: &Donnees, etat: &mut EtatBase, id: &str, maintenant: i64) -> R
     Ok(())
 }
 
-/// Ce que les réseaux apportent à la Centrale à cet instant.
+/// Ce que les réseaux apportent à la Centrale à cet instant. Pendant un Blackout (D811), ni
+/// électricité ni gaz.
 pub fn branches(d: &Donnees, etat: &EtatBase, instant: i64) -> Reseaux {
     let mut r = Reseaux::default();
+    let coupe = blackout(d, instant).is_some();
     for fiche in &d.capitale.reseaux {
-        if !actif(etat, &fiche.id, instant) {
+        if !actif(etat, &fiche.id, instant) || (coupe && fiche.id != "eau") {
             continue;
         }
         match fiche.id.as_str() {
@@ -102,14 +145,28 @@ pub fn branches(d: &Donnees, etat: &EtatBase, instant: i64) -> Reseaux {
     r
 }
 
-/// Les fins d'abonnement à venir, pour que le temps s'y arrête.
+/// Les fins d'abonnement à venir, et le début ou la fin du Blackout pour un abonné (D811), pour que le
+/// temps s'y arrête.
 pub fn fins(d: &Donnees, etat: &EtatBase) -> Vec<i64> {
-    d.capitale
+    let mut fins: Vec<i64> = d
+        .capitale
         .reseaux
         .iter()
         .filter_map(|r| etat.contrats.get(&cle(&r.id)).copied())
         .filter(|&fin| fin > etat.calcule_le)
-        .collect()
+        .collect();
+    let t = etat.calcule_le;
+    if actif(etat, "electricite", t) || actif(etat, "gaz", t) {
+        if let Some((_, fin)) = blackout(d, t) {
+            fins.push(fin);
+        }
+        fins.extend(
+            blackouts_entre(d, t, t + 86_400)
+                .into_iter()
+                .map(|(debut, _)| debut),
+        );
+    }
+    fins
 }
 
 #[cfg(test)]
@@ -118,6 +175,33 @@ mod tests {
     use crate::donnees::donnees;
     use crate::etat::TUTO_FINI;
     use crate::types::Combustible;
+
+    /// D811 : le Blackout coupe l'électricité et le gaz, pas l'eau ; le même pour toute la planète.
+    #[test]
+    fn le_blackout_coupe_le_courant() {
+        let d = donnees();
+        let (debut, fin) = (0..400)
+            .find_map(|j| blackout_du_jour(d, j))
+            .expect("un blackout en 400 jours");
+        assert_eq!(fin - debut, d.capitale.blackout.duree_s);
+        assert_eq!(blackout(d, debut), Some((debut, fin)));
+        assert_eq!(blackout(d, fin - 1), Some((debut, fin)));
+        assert_ne!(blackout(d, fin), Some((debut, fin)));
+        assert_eq!(blackouts_entre(d, debut - 1, debut), vec![(debut, fin)]);
+        // Environ chance_pct jours sur 100.
+        let n = (0..1000).filter_map(|j| blackout_du_jour(d, j)).count();
+        assert!((60..=200).contains(&n), "{n}");
+        let mut etat = EtatBase::neuve_avec(d, 0);
+        etat.tutoriel = TUTO_FINI;
+        for id in ["electricite", "eau", "gaz"] {
+            etat.contrats.insert(cle(id), fin + 1);
+        }
+        let r = branches(d, &etat, debut);
+        assert_eq!(r.mw, 0.0);
+        assert!(!r.gaz);
+        assert!(r.eau_m3h_par_ligne > 0.0);
+        assert!(branches(d, &etat, fin).mw > 0.0);
+    }
 
     /// D697 : brancher la base au réseau soulage la Centrale ; produire soi-même reste moins cher.
     #[test]

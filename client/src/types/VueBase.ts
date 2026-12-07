@@ -57,4 +57,8 @@ prises_maree: Array<PriseMaree>,
 /**
  * Les réseaux de la Capitale (D697) : prix d'une semaine pour cette base, fin de l'abonnement.
  */
-reseaux: Array<VueReseau>, };
+reseaux: Array<VueReseau>, 
+/**
+ * Un Blackout à la Capitale (D811) : sa fin. Électricité et gaz coupés, radars aveugles.
+ */
+blackout?: number, };

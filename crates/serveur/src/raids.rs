@@ -322,21 +322,27 @@ pub async fn raider(
             vitesse_depuis: cible.7,
         };
         let instant_cible = horloge_cible.heure(maintenant_ms());
-        let mut alertee = base_cible.clone();
-        moteur::temps::avancer_avec(ici, &mut alertee, instant_cible);
-        moteur::raids::alerter_cible(
-            ici,
-            &mut alertee,
-            &moi.2,
-            &moi.3,
-            vehicules,
-            depuis,
-            raid.arrivee - instant + instant_cible,
-            instant_cible,
-        );
-        enregistrer(&mut transaction, cible.0, &alertee).await?;
+        // D811 : pendant un Blackout, les radars des Superviseurs sont aveugles : pas d'alerte.
+        let aveugles = moteur::reseaux::blackout(ici, instant_cible).is_some();
+        if !aveugles {
+            let mut alertee = base_cible.clone();
+            moteur::temps::avancer_avec(ici, &mut alertee, instant_cible);
+            moteur::raids::alerter_cible(
+                ici,
+                &mut alertee,
+                &moi.2,
+                &moi.3,
+                vehicules,
+                depuis,
+                raid.arrivee - instant + instant_cible,
+                instant_cible,
+            );
+            enregistrer(&mut transaction, cible.0, &alertee).await?;
+        }
         // D809 : et à toute la planète, sur sa fréquence du Canal Radio (Q-EXO4).
-        if let Some(superviseur) = moteur::raids::superviseur_qui_repere(ici, depuis) {
+        if let Some(superviseur) =
+            moteur::raids::superviseur_qui_repere(ici, depuis).filter(|_| !aveugles)
+        {
             crate::tchat::alerter(
                 &mut transaction,
                 &crate::tchat::Signalement {
@@ -1244,6 +1250,11 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
         .bind(connecte.compte_id)
         .fetch_all(&mut *connexion)
         .await?;
+        // D811 : pendant un Blackout, les radars ne suivent plus que ce qui vise ta base, et le pillard
+        // que tes flottes poursuivent déjà.
+        if moteur::reseaux::blackout(d, instant).is_some() && !mienne && poursuivants.is_empty() {
+            continue;
+        }
         menaces.push(Menace {
             id,
             pillard,

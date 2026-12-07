@@ -317,6 +317,14 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'pillard_echappe':
       // Le pillard poursuivi a fait demi-tour à temps (D693).
       return ligne(tj.source_interception, 'info', remplir(tj.pillard_echappe, { nom: nomFlotte(vue, q.flotte), pillard: q.pillard }), carte(q.flotte));
+    case 'blackout':
+      // D811 : les structures énergétiques de la Capitale sont touchées.
+      return ligne(
+        tj.blackout_source,
+        q.abonne ? 'alerte' : 'info',
+        remplir(q.abonne ? tj.blackout_abonne : tj.blackout, { duree: duree(Math.max(0, q.fin - m.instant)) }),
+        { chemin: '/capitale/reseaux', libelle: tj.blackout_source },
+      );
     case 'alerte_superviseur':
       // Le Superviseur qui a repéré un pillard d'une autre planète prévient la colonie visée (D605, D808).
       return ligne(

@@ -3950,6 +3950,8 @@
       "centrale": "Réseau de la Capitale",
       "centrale_aucun": "Pas branchée au réseau de la Capitale.",
       "centrale_voir": "Régie des réseaux",
+      "blackout": "Blackout à la Capitale jusqu’à {heure} : électricité et gaz de ville coupés, l’eau coule toujours. Ta Centrale tourne seule.",
+      "centrale_blackout": "Coupé par le Blackout jusqu’à {heure}",
       "fiches": {
         "electricite": { "nom": "Électricité", "apport": "{mw} MW livrés à la base : la Centrale en produit d’autant moins, et brûle moins." },
         "eau": { "nom": "Eau", "apport": "{m3h} m³/h d’eau ajoutés à l’étage des pompes de chaque ligne : les pompes travaillent et consomment moins." },
@@ -4230,6 +4232,9 @@
       "raid_mene_detruite": "{nom} repoussée par {cible} : flotte à 0 %, soute perdue, rapatriement à la base.",
       "raid_prime": "{texte} Prime touchée : +{tx} TX.",
       "effort": "Effort de Guerre",
+      "blackout_source": "Régie des réseaux",
+      "blackout_abonne": "Blackout à la Capitale : électricité et gaz de ville coupés pendant {duree}. Ta Centrale tourne seule ; les radars des Superviseurs sont aveugles.",
+      "blackout": "Blackout à la Capitale pendant {duree} : les radars des Superviseurs sont aveugles, plus d’alerte ni de pillards suivis sur la carte.",
       "victoire": "Ta planète a gagné la semaine {n} de l’Effort de Guerre : la Foreuse extrait plus et l’exotique se rachète plus cher jusqu’à jeudi soir.",
       "drapeau_pris": "{nom} emporte le drapeau de {colon}, pris à {cible} : il comptera une fois rentré à la base.",
       "drapeau_vole": "{par} a emporté le drapeau de {colon}. Mettre sa flotte à 0 % le fait rentrer.",
