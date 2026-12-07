@@ -605,6 +605,10 @@ vigueur, et registre de toutes les lois mises aux voix (En vigueur, Remplacée, 
 Workers = pièces et équipements fabriqués, Supports = heures de couverture chez un voisin (D802), comptés depuis le 07/12/2026 ; la colonne « 7 J » donne les places gagnées ou perdues en sept jours (D803).
 
 ### 12.2 Superviseurs ✅
+**De grandes tours** surmontées d'un **globe** (Jonathan, 07/12, D822) : il tire des **rayons** pour se défendre, ou projette un **tunnel
+hologramme** qui fait transiter les ressources d'une Métropole ou de la Capitale vers les bases, le front ou les joueurs.
+Comme les **forts**, les **Métropoles** et la **Capitale**, ce sont des **structures d'État** très solides : on n'en vient à bout qu'en
+enchaînant **plusieurs flottes de joueurs bien développées** ; on les met hors service, on les **sabote** en les attaquant (D817, D822).
 Collectent automatiquement une petite part des **taxes** sur les transactions. Appartiennent au
 gouvernement de la planète ; ne peuvent être contrôlés/conquis que par une **Alliance** ou un **Gouvernement**.
 **Carte politique** (D226) : chaque région prend la couleur de l'Alliance qui contrôle son Superviseur ; filtre « Influence » dans la Vue Planète.
@@ -681,7 +685,7 @@ Course aux **drapeaux** hebdomadaire entre les planètes du système.
 | Infestation | les infrastructures envahies se retournent contre la planète |
 | Flotte des Purificateurs | veut purifier la planète depuis l'orbite : il faut détruire ses vaisseaux à temps |
 | Spots « Urbex » (vu dans l'historique de Nyne) | lieux à découvrir/récupérer, rendus publics après un temps |
-| Vers (D124, chaque planète a les siens) | zones permanentes dangereuses pour les **flottes terrestres** : très gros dégâts ; les aériennes ne craignent rien |
+| Vers (D124, chaque planète a les siens ; vers des sables inspirés de Dune, D820) | ils avancent sous le sable, repérés seulement par leurs **vibrations** de tout près (K42) ; ils surgissent sous une **flotte terrestre** qui roule, la poursuivent dans une grande zone et la mettent à **0 %** s'ils l'attrapent ; les aériennes ne craignent rien. Ils peuvent alerter d'une présence ; un projet de Capitale pourra actionner les Superviseurs pour les repousser un temps |
 | Hordes de Grouillants (D125) | meutes sauvages de l'Essaim qui se déplacent : zone infranchissable au sol, à contourner |
 
 ---

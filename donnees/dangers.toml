@@ -26,6 +26,23 @@ feux = 20
 feu = "incendie"
 pluie = "pluie"
 
+# Les vers des sables (D820 ; Jonathan, 07/12 : « le ver poursuit les unités au sol et les met à 0 % s'il les
+# attrape ; il avance discrètement, on ne le repère qu'avec des vibrations en vue K42 ; quand il sort, il a une
+# grosse zone et se dirige vers les flottes terrestres ; inspiré de Dune ») : la sorte « vers » les fait naître,
+# sous terre. Ils errent jusqu'à errance_u de leur place (un tour en errance_s). Une flotte au sol qui roule à
+# moins de flair_u (≈ 3,3 km) les fait surgir : ils foncent sur elle à vitesse_x fois sa vitesse, sur chasse_u au
+# plus, et l'attrapent à prise_u : véhicules à 0 %, soute perdue, retour à la base. Ce qui vole ne les attire pas.
+# PROVISOIRE (Q-K95).
+[ver]
+sorte = "vers"
+errance_u = 150.0
+errance_s = 3600
+flair_u = 300.0
+vitesse_x = 1.4
+chasse_u = 700.0
+prise_u = 20.0
+rayon_surgi_u = 90.0
+
 # Effets possibles, tous facultatifs :
 # - infranchissable : la route le contourne (comme une horde) ;
 # - infranchissable_air : ce qui vole le contourne aussi (D637) ;
@@ -37,10 +54,6 @@ pluie = "pluie"
 # - deterre_s : après son passage, pendant deterre_s secondes, la terre qu'il a balayée laisse voir un trésor à
 #   l'équipier qui cartographie à portée (BIBLE §14 « Tempête de sable localisée : déblaye la terre et révèle des
 #   trésors à cartographier et récupérer », D813) ;
-# - assaut_u : un ver arrivé à cette distance d'une base s'installe près d'elle et attire l'Essaim : les vagues
-#   viennent toutes les ver_periode_s (flottes.toml) jusqu'à ce qu'une flotte armée aille l'éliminer (BIBLE §14
-#   « Mortier Mucus », repris par Jonathan : « il se fera juste attaquer plus souvent… jusqu'à ce que le joueur
-#   élimine le ver », D819) ;
 # - saisons : le poids est multiplié selon la saison (D633 : la neige en hiver, le feu en été, l'eau
 #   au printemps, le vent et le brouillard en automne ; 1 si rien n'est dit). PROVISOIRE (Q-K49).
 # rayon_u : la taille de la zone dessinée (maquette : 2 px par unité en K42) ; 90 unités = 1 km (D633).
@@ -157,9 +170,6 @@ rayon_u = 31.0
 duree_s = 14400
 poids = 4.0
 saisons = { printemps = 1.5, ete = 1.5, hiver = 0.2 }
-vitesse_sol_pct = 20.0
-degats_sol_pct = 15.0
-assaut_u = 900.0
 
 [[sorte]]
 id = "aurore"

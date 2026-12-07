@@ -30,6 +30,8 @@ pub struct ReglesSuperviseurs {
     /// … sauf tombé à 0 % : il reste en panne tant de secondes avant que la réparation commence.
     #[ts(type = "number")]
     pub panne_s: i64,
+    /// Le globe à son sommet riposte : chaque véhicule de la flotte qui le sabote perd tant de points d'état (D822).
+    pub riposte_pct: f64,
 }
 
 /// Un coup porté à un Superviseur : à `instant` (temps universel, secondes), `degats_pct` points d'état
@@ -164,13 +166,27 @@ pub fn partir(
     Ok((arrivee, degats(&d.flottes.combat.sabotage, armes)))
 }
 
-/// La flotte arrivée a saboté le Superviseur `rang`, laissé à `pct` % : elle rentre à son escale.
-pub fn rentrer(etat: &mut EtatBase, numero: usize, rang: usize, pct: f64, instant: i64) {
+/// La flotte arrivée a saboté le Superviseur `rang`, laissé à `pct` % : le globe a riposté (chaque véhicule
+/// perd `riposte` points d'état, D822) et elle rentre à son escale.
+pub fn rentrer(
+    etat: &mut EtatBase,
+    numero: usize,
+    rang: usize,
+    pct: f64,
+    riposte: f64,
+    instant: i64,
+) {
+    if let Some(flotte) = etat.flottes.get_mut(numero) {
+        for v in &mut flotte.vaisseaux {
+            v.degats_pct = (v.degats_pct + riposte).min(100.0);
+        }
+    }
     crate::raids::rentrer(etat, numero);
     let quoi = crate::journal::Evenement::Sabotage {
         flotte: numero,
         superviseur: rang,
         etat_pct: pct.round() as u32,
+        riposte_pct: riposte.round() as u32,
     };
     crate::journal::noter(etat, instant, quoi);
 }

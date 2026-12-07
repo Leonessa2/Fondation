@@ -667,7 +667,7 @@ pub fn prevoir_vague(d: &Donnees, etat: &mut EtatBase, depuis: i64) {
     if let Some(ruche) = ruche_proche(d, etat, depuis) {
         etat.vague = Some(Vague {
             ruche,
-            arrivee: apres_maree(depuis + crate::vers::periode(d, etat)),
+            arrivee: apres_maree(depuis + d.flottes.combat.defense.periode_s),
         });
     }
 }
@@ -901,13 +901,11 @@ mod tests {
         let suivante = etat.vague.clone().expect("la suivante est prévue");
         assert_eq!(
             suivante.arrivee,
-            apres_maree(vague.arrivee + crate::vers::periode(d, &etat))
+            apres_maree(vague.arrivee + d.flottes.combat.defense.periode_s)
         );
-        // Sa ruche détruite avant qu'elle arrive : pas de combat. Toutes les ruches, pour qu'un ver venu
-        // entre-temps (D819) n'en appelle pas une autre plus tôt.
-        for i in toutes_ruches(d, &etat) {
-            etat.ruches_detruites.insert(i, suivante.arrivee - 10);
-        }
+        // Sa ruche détruite avant qu'elle arrive : pas de combat.
+        etat.ruches_detruites
+            .insert(suivante.ruche, suivante.arrivee - 10);
         let avant = etat.combats.len();
         crate::temps::avancer_avec(d, &mut etat, suivante.arrivee + 60);
         assert_eq!(etat.combats.len(), avant);

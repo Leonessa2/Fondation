@@ -170,8 +170,6 @@ reparation_tx_par_point = 3.0
 # battent ; si la horde atteint la base, ses dégâts généraux montent (D531), au plus de degats_max_pct.
 [combat.defense]
 periode_s = 259200
-# Un ver installé près de la base (D819) : une vague au plus toutes les 6 h. PROVISOIRE (Q-K95).
-ver_periode_s = 21600
 annonce_s = 21600
 # La part de la horde de la ruche qui part en vague (arrondi au-dessus).
 part_horde = 0.6
@@ -226,12 +224,18 @@ rayon_embuscade_u = 90.0
 # armée en escale sur une autre planète va en saboter un, comme un raid ; elle lui ôte degats_par_arme_pct points
 # par véhicule armé (au plus degats_max_pct). Il se répare de reparation_pct_h points par heure ; tombé à 0 %, il
 # reste en panne panne_s secondes d'abord. Son rayon : les bases qu'il couvre (≈ 600 u, 7 km). PROVISOIRE (Q-K92).
+# D822 (Jonathan, 07/12 : « les Superviseurs, comme les forts, les Métropoles, les Capitales, sont des structures
+# d'État super costaudes, dont on ne peut venir à bout qu'avec l'enchaînement de plusieurs flottes de joueurs bien
+# développées » ; « un globe à son sommet peut tirer des rayons pour se défendre ») : une flotte n'ôte plus que
+# quelques points, il en faut plusieurs à la suite ; et le globe riposte, chaque véhicule de la flotte perd
+# riposte_pct points d'état. PROVISOIRE (Q-K96).
 [combat.sabotage]
 rayon_u = 600.0
-degats_par_arme_pct = 10.0
-degats_max_pct = 50.0
-reparation_pct_h = 4.0
+degats_par_arme_pct = 1.5
+degats_max_pct = 12.0
+reparation_pct_h = 2.0
 panne_s = 21600
+riposte_pct = 20.0
 
 [[combat.essaim]]
 genre = "gru"

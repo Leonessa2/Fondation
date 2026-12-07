@@ -9,6 +9,7 @@ import type { Grade } from "./Grade";
 import type { Places } from "./Places";
 import type { PriseMaree } from "./PriseMaree";
 import type { Saison } from "./Saison";
+import type { VerVu } from "./VerVu";
 import type { VueBatiment } from "./VueBatiment";
 import type { VueCentrale } from "./VueCentrale";
 import type { VueReseau } from "./VueReseau";
@@ -31,9 +32,13 @@ grade: Grade,
  */
 base: [number, number], 
 /**
- * Les dangers de la carte à cet instant (D615) ; aucun pendant la prise en main.
+ * Les dangers de la carte à cet instant (D615) ; aucun pendant la prise en main. Sans les vers (D820).
  */
 dangers: Array<Danger>, 
+/**
+ * Les vers des sables (D820) : sous terre (des vibrations, vues de près) ou sortis.
+ */
+vers: Array<VerVu>, 
 /**
  * Les butins des événements publics (D636), même ceux déjà pris (le serveur dit lesquels).
  */

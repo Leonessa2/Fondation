@@ -60,6 +60,7 @@
   import type { PointInteret } from '../../types/PointInteret';
   import type { Saison } from '../../types/Saison';
   import '../../lib/dangers-dessins.css';
+  import { dessinVibration } from '../../lib/vibration-ver';
   import type { Trajet } from '../../types/Trajet';
   import type { Voisin } from '../../types/Voisin';
   import type { VueBase } from '../../types/VueBase';
@@ -258,19 +259,22 @@
   };
   type TexteDanger = { nom: string; famille: string; effet: string };
   const textesDangers: Record<string, TexteDanger> = t.dangers;
-  /** Le ver installé près de la base (D819) : dessiné comme le danger « Vers », il reste jusqu'à ce qu'on l'élimine. */
-  const verDanger = $derived<Danger[]>(
-    vue.etat.ver ? [{ id: 'ver-installe', sorte: 'vers', point: vue.etat.ver.point, debut: vue.etat.ver.depuis, fin: vue.etat.ver.depuis + 365 * 86400 }] : [],
-  );
-  /** Les dangers de la carte (D615), et le ver installé. */
-  const dangersCarte = $derived([...(vue.dangers ?? []), ...verDanger]);
+  /** Les dangers de la carte (D615). */
+  const dangersCarte = $derived(vue.dangers ?? []);
+  /** Les vers des sables (D820) : sous terre, seulement des vibrations vues en K42 ; sortis, une grande zone. */
+  const versSurgis = $derived((vue.vers ?? []).filter((v) => v.surgi));
+  const versSousTerre = $derived((vue.vers ?? []).filter((v) => !v.surgi));
+  /** Le ver sorti soulève une zone bien plus grande que le danger « Vers » dessiné (D820). */
+  const grandeurSurgi = $derived.by(() => {
+    const r = jeu.catalogue!.dangers.ver;
+    const s = r ? sorteDanger(r.sorte) : undefined;
+    return r && s ? r.rayon_surgi_u / s.rayon_u : 3;
+  });
   const texteDanger = (sorte: string): TexteDanger => textesDangers[sorte] ?? { nom: sorte, famille: '', effet: '' };
   const sorteDanger = (sorte: string) => jeu.catalogue!.dangers.sorte.find((s) => s.id === sorte);
   const sortesInteret: Record<string, string> = t.interets;
   /** Les saisons de Teide (D632), dans l'ordre. */
   const saisons: Record<Saison, string> = t.saisons;
-  const ORDRE_SAISONS: Saison[] = ['printemps', 'ete', 'automne', 'hiver'];
-  const suivante = (s: Saison): Saison => ORDRE_SAISONS[(ORDRE_SAISONS.indexOf(s) + 1) % 4];
   const nomInteret = (sorte: string) => sortesInteret[sorte] ?? sorte;
   const textesButins: Record<string, string> = t.butins;
   /** Le camp de marché noir (D638) : ce qu'il vend, la prime, l'amende. */
@@ -443,9 +447,10 @@
       const td = texteDanger(g.sorte);
       liste.push({ id: `danger-${g.id}`, couche: 'danger', nom: td.nom, point: g.point, texte: td.effet, danger: g });
     }
-    // Le ver installé près de la base (D819).
-    for (const g of verDanger) {
-      liste.push({ id: 'ver', couche: 'danger', nom: textes.jeu.vers.nom, point: g.point, texte: textes.jeu.vers.texte, danger: g });
+    // Le ver sorti du sable, qui fonce sur une flotte au sol (D820).
+    for (const v of versSurgis) {
+      const g: Danger = { id: `ver-${v.id}`, sorte: 'vers', point: v.point, debut: instant, fin: instant };
+      liste.push({ id: `ver-${v.id}`, couche: 'danger', nom: textes.jeu.vers.nom, point: v.point, texte: textes.jeu.vers.texte, danger: g });
     }
     if (mission !== null && !chargee) {
       liste.push({
@@ -880,7 +885,7 @@
   // Les dessins des zones (329 Ko) ne se chargent que s'il y a un danger sur la carte (D615).
   let dessins = $state<Record<string, { zone: string; picto: string }> | null>(null);
   $effect(() => {
-    if (dessins === null && dangersCarte.length > 0) {
+    if (dessins === null && (dangersCarte.length > 0 || versSurgis.length > 0)) {
       void import('../../lib/dangers-dessins').then((m) => (dessins = m.DESSINS_DANGERS));
     }
   });
@@ -894,16 +899,20 @@
   const zonesHtml = $derived.by(() => {
     const d = dessins;
     if (d === null) return new Map<string, string>();
-    return new Map(dangersCarte.map((g) => [g.id, propre(d[g.sorte]?.zone ?? '', `dg${g.id.replace(/\W/g, '')}-`)]));
+    const liste = [...dangersCarte, ...versSurgis.map((v) => ({ id: `ver-${v.id}`, sorte: 'vers' }))];
+    return new Map(liste.map((g) => [g.id, propre(d[g.sorte]?.zone ?? '', `dg${g.id.replace(/\W/g, '')}-`)]));
   });
   const zones = $derived(
-    dangersCarte
+    [
+      ...dangersCarte.map((g) => ({ id: g.id, point: g.point, k: 1 })),
+      ...versSurgis.map((v) => ({ id: `ver-${v.id}`, point: v.point, k: grandeurSurgi })),
+    ]
       .map((g) => {
         const [x, y] = ecran(g.point);
-        return { id: g.id, x, y, html: zonesHtml.get(g.id) ?? '' };
+        return { id: g.id, x, y, k: g.k, html: zonesHtml.get(g.id) ?? '' };
       })
-      .filter(({ x, y }) => {
-        const marge = 170 * (echelle / 2);
+      .filter(({ x, y, k }) => {
+        const marge = 170 * k * (echelle / 2);
         return x > -marge && y > -marge && x < largeur + marge && y < hauteur + marge;
       }),
   );
@@ -1121,12 +1130,22 @@
     if (ruche === null || menee === null) return;
     if (await agir({ type: 'aller_attaquer', flotte: menee.numero, ruche })) ui.lieuCarte = null;
   }
-  /** La fiche du ver installé, et l'ordre d'aller l'éliminer (D819). */
-  const estVer = $derived(fiche?.id === 'ver');
-  async function eliminerVer() {
-    if (menee === null) return;
-    if (await agir({ type: 'attaquer_ver', flotte: menee.numero })) ui.lieuCarte = null;
-  }
+  /** La fiche d'un ver sorti : il ne se dissipe pas, il retourne sous le sable (D820). */
+  const estVer = $derived(fiche?.id.startsWith('ver-') ?? false);
+  /** Les vibrations des vers sous terre, seulement de tout près (K42, D820). */
+  const vibrations = $derived(
+    niveau < 2
+      ? []
+      : versSousTerre
+          .map((v) => {
+            const [x, y] = ecran(v.point);
+            return { id: v.id, x, y, html: dessinVibration(`vb${v.id.replace(/W/g, '')}-`) };
+          })
+          .filter(({ x, y }) => {
+            const marge = 170 * (echelle / 2);
+            return x > -marge && y > -marge && x < largeur + marge && y < hauteur + marge;
+          }),
+  );
   /** Ce que la Raffinerie tire d'une roche, sans les déchets (D555). */
   function donne(roche: string): string {
     const sorties = jeu.catalogue!.roches.roche.find((r) => r.id === roche)?.sortie ?? [];
@@ -1172,7 +1191,16 @@
   {#if dessins && coucheVisible('danger')}
     <div class="zones" aria-hidden="true">
       {#each zones as z (z.id)}
-        <div class="zone" style:transform="translate({z.x}px, {z.y}px) scale({echelle / 2})" use:immobile>{@html z.html}</div>
+        <div class="zone" style:transform="translate({z.x}px, {z.y}px) scale({(z.k * echelle) / 2})" use:immobile>{@html z.html}</div>
+      {/each}
+    </div>
+  {/if}
+
+  <!-- Un ver sous terre : le sol vibre, et rien d'autre (D820) ; on ne le voit que de tout près. -->
+  {#if vibrations.length > 0 && coucheVisible('danger')}
+    <div class="zones" aria-hidden="true">
+      {#each vibrations as v (v.id)}
+        <div class="zone" style:transform="translate({v.x}px, {v.y}px) scale({echelle / 2})" use:immobile>{@html v.html}</div>
       {/each}
     </div>
   {/if}
@@ -1382,13 +1410,10 @@
         {#if !ui.etroit}{t.filtres}{/if}
       </button>
       {#if !visite && !guide}
-        <!-- La saison de Teide (D632) : elle change chaque lundi. -->
-        <span class="saison" title={remplir(t.saison_suivante, { saison: saisons[suivante(vue.saison)], temps: rebours(vue.fin_saison - instant) })}>
-          {saisons[vue.saison]}{#if !ui.etroit}<small>{remplir(t.saison_dans, { saison: saisons[suivante(vue.saison)].toLowerCase(), temps: rebours(vue.fin_saison - instant) })}</small>{/if}
-        </span>
-        <!-- La marée (D633) : elle redessine les routes et retient l'Essaim. -->
+        <!-- La saison de Teide (D632) et la marée (D633), sans compte à rebours (D821). -->
+        <span class="saison" title={t.saison_suivante}>{saisons[vue.saison]}</span>
         <span class="saison" class:haute={vue.maree} title={vue.maree ? t.maree_haute_aide : t.maree_basse_aide}>
-          {vue.maree ? t.maree_haute_courte : t.maree_basse}{#if !ui.etroit}<small>{remplir(vue.maree ? t.maree_descend : t.maree_monte, { temps: rebours(vue.fin_maree - instant) })}</small>{/if}
+          {vue.maree ? t.maree_haute_courte : t.maree_basse}
         </span>
       {/if}
     </div>
@@ -1696,8 +1721,8 @@
         <!-- Sur une ruche, « Envoyer » n'est qu'un bouton secondaire (D597). -->
         <button
           class="btn"
-          class:plein={(ruche === null && !estVer) || guide}
-          class:ghost={(ruche !== null || estVer) && !guide}
+          class:plein={ruche === null || guide}
+          class:ghost={ruche !== null && !guide}
           class:clignote={fiche.id === vise}
           disabled={jeu.occupe}
           onclick={envoyer}
@@ -1713,15 +1738,6 @@
           {:else}
             <button class="btn plein rouge" disabled={jeu.occupe} onclick={allerAttaquer}>
               {remplir(textes.jeu.combat.aller_attaquer, { nom: nomFlotte(vue, menee.numero) })}
-            </button>
-          {/if}
-        {/if}
-        {#if estVer && !guide}
-          {#if combattants(menee.flotte) === 0}
-            <span class="flotte">{textes.jeu.combat.sans_arme}</span>
-          {:else}
-            <button class="btn plein rouge" disabled={jeu.occupe} onclick={eliminerVer}>
-              {remplir(textes.jeu.vers.eliminer, { nom: nomFlotte(vue, menee.numero) })}
             </button>
           {/if}
         {/if}
@@ -1766,7 +1782,7 @@
               <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
             {/each}
           {/if}
-          <p class="aide">{remplir(tr.saboter_aide, { pct: nombre(rs.degats_par_arme_pct), max: nombre(rs.degats_max_pct) })}</p>
+          <p class="aide">{remplir(tr.saboter_aide, { pct: nombre(rs.degats_par_arme_pct), max: nombre(rs.degats_max_pct), riposte: nombre(rs.riposte_pct) })}</p>
         {/if}
       {:else if guide && !(etape === TUTO.ACHETER_CARBURANT && fiche.id === jeu.catalogue!.metropole.ville[0].id)}
         <!-- Pendant la prise en main, les portes s'ouvrent quand l'IA y envoie le joueur. -->
@@ -2241,12 +2257,6 @@
   }
   .saison.haute {
     color: #6fd0ff;
-  }
-  .saison small {
-    color: #8fb0d3;
-    font: 12px var(--corps);
-    letter-spacing: 0;
-    text-transform: none;
   }
   .ici {
     min-width: 96px;

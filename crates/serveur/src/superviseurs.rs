@@ -286,7 +286,14 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
             .and_then(|s| s.raid.as_ref())
             .and_then(|r| moteur::superviseurs::rang_vise(&r.base));
         if vise == Some(rang) {
-            moteur::superviseurs::rentrer(&mut base, numero, rang, pct, arrivee);
+            moteur::superviseurs::rentrer(
+                &mut base,
+                numero,
+                rang,
+                pct,
+                regles().riposte_pct,
+                arrivee,
+            );
         }
         sqlx::query("update sabotages set resolu = true where id = $1")
             .bind(id)

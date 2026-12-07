@@ -29,10 +29,9 @@ pub struct Trajet {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub attaque: Option<usize>,
-    /// La flotte va éliminer le ver installé près de la base (D819).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[ts(optional, as = "Option<bool>")]
-    pub ver: bool,
+    /// Les vers qui surgissent et chassent la flotte en route (D820). Si l'un l'attrape, elle s'arrête là.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub vers: Vec<crate::vers::ChasseVer>,
     /// L'équipage qui travaille pendant ce trajet (D609).
     #[serde(default)]
     pub equipe: Vec<crate::equipage::Effort>,
@@ -93,8 +92,11 @@ pub struct CarburantFlotte {
 
 impl Trajet {
     /// L'instant où la flotte s'arrête : son arrivée, ou plus tôt si la marée a coupé la route
-    /// (D695). Aucun quand un barrage de la prise en main la retient sans fin.
+    /// (D695) ou si un ver l'a attrapée (D820). Aucun quand un barrage de la prise en main la retient sans fin.
     pub fn fin(&self) -> Option<i64> {
+        if let Some(c) = self.vers.iter().find(|c| c.prise) {
+            return Some((c.fin().ceil() as i64).clamp(self.depart, self.arrivee));
+        }
         match (self.barrage, self.maree) {
             (None, _) => Some(self.arrivee),
             (Some(b), Some(_)) => {
@@ -917,7 +919,7 @@ pub fn preparer(
         arrivee,
         barrage: None,
         attaque: None,
-        ver: false,
+        vers: Vec::new(),
         equipe,
         elan,
         dangers: traverses,
@@ -926,6 +928,8 @@ pub fn preparer(
     };
     if !air && etat.tutoriel >= TUTO_LIBRE {
         couper_a_la_maree(d, &mut trajet);
+        // Les vers des sables (D820) : ce qui roule les fait surgir.
+        crate::vers::chasser(d, &mut trajet, normale);
     }
     Some(trajet)
 }

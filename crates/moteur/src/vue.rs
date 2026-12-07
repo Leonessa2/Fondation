@@ -115,8 +115,10 @@ pub struct VueBase {
     pub grade: Grade,
     /// Où est la base sur la carte (D292).
     pub base: crate::donnees::Point,
-    /// Les dangers de la carte à cet instant (D615) ; aucun pendant la prise en main.
+    /// Les dangers de la carte à cet instant (D615) ; aucun pendant la prise en main. Sans les vers (D820).
     pub dangers: Vec<crate::dangers::Danger>,
+    /// Les vers des sables (D820) : sous terre (des vibrations, vues de près) ou sortis.
+    pub vers: Vec<crate::vers::VerVu>,
     /// Les butins des événements publics (D636), même ceux déjà pris (le serveur dit lesquels).
     pub butins: Vec<crate::evenements::Butin>,
     /// Les camps de marché noir que ce colon connaît et qui sont encore là (D638).
@@ -296,12 +298,16 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
     let base = etat.position(d);
     let (dangers, butins) = if etat.tutoriel >= crate::etat::TUTO_LIBRE {
         (
-            crate::dangers::actifs(d, maintenant),
+            crate::dangers::actifs(d, maintenant)
+                .into_iter()
+                .filter(|g| !crate::vers::est_ver(d, g))
+                .collect(),
             crate::evenements::actifs(d, &etat.activite, maintenant),
         )
     } else {
         (Vec::new(), Vec::new())
     };
+    let vers = crate::vers::vus(d, &etat, maintenant);
     let camps = crate::marche_noir::connus(d, &etat, maintenant);
     let grade = grade(&etat);
     let reseaux = d
@@ -344,6 +350,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         grade,
         base,
         dangers,
+        vers,
         butins,
         camps,
         saison: crate::saisons::saison(maintenant),

@@ -310,7 +310,8 @@ export function lire(vue: VueBase, m: Message): Ligne {
       );
     case 'sabotage':
       // D817 : la flotte a saboté un Superviseur d'une autre planète.
-      return ligne(tj.raid, 'ok', remplir(tj.sabotage, { nom: nomFlotte(vue, q.flotte), n: q.superviseur + 1, pct: q.etat_pct }), {
+      // D822 : son globe riposte.
+      return ligne(tj.raid, 'ok', remplir(q.riposte_pct > 0 ? tj.sabotage_riposte : tj.sabotage, { nom: nomFlotte(vue, q.flotte), n: q.superviseur + 1, pct: q.etat_pct, riposte: q.riposte_pct }), {
         chemin: cheminFlotte(q.flotte),
         libelle: tj.flotte,
       });
@@ -324,13 +325,20 @@ export function lire(vue: VueBase, m: Message): Ligne {
       // Le pillard poursuivi a fait demi-tour à temps (D693).
       return ligne(tj.source_interception, 'info', remplir(tj.pillard_echappe, { nom: nomFlotte(vue, q.flotte), pillard: q.pillard }), carte(q.flotte));
     case 'mortier_mucus':
-      // D814, retiré par D819 : seulement dans les anciens journaux.
+      // D814, retiré : seulement dans les anciens journaux.
       return ligne(textes.jeu.vers.nom, 'info', textes.jeu.vers.ancien_mortier);
-    case 'ver_installe':
-      // D819 : un ver s'installe près de la base et attire l'Essaim.
-      return ligne(textes.jeu.vers.nom, 'alerte', textes.jeu.vers.installe, { chemin: cheminVue('planete', { genre: 'base' }), libelle: tj.carte });
-    case 'ver_elimine':
-      return ligne(textes.jeu.vers.nom, 'ok', remplir(textes.jeu.vers.elimine, { nom: nomFlotte(vue, q.flotte) }));
+    case 'ver_attaque':
+      // D820 : un ver a attrapé la flotte ; ses véhicules à 0 %, elle rentre comme une flotte tombée.
+      return ligne(textes.jeu.vers.nom, 'alerte', remplir(textes.jeu.vers.attaque, { nom: nomFlotte(vue, q.flotte) }), {
+        chemin: cheminFlotte(q.flotte),
+        libelle: tj.flotte,
+      });
+    case 'ver_seme':
+      // D820 : un ver est sorti derrière la flotte, mais elle l'a semé.
+      return ligne(textes.jeu.vers.nom, 'info', remplir(textes.jeu.vers.seme, { nom: nomFlotte(vue, q.flotte) }), {
+        chemin: cheminFlotte(q.flotte),
+        libelle: tj.flotte,
+      });
     case 'tempete_solaire':
       // D815 : des feux partout, puis une pluie.
       return ligne(

@@ -948,9 +948,6 @@ pub struct ReglesDefense {
     /// Une vague tous les `periode_s`.
     #[ts(type = "number")]
     pub periode_s: i64,
-    /// Un ver installé près de la base (D819) : une vague au plus tous les `ver_periode_s`.
-    #[ts(type = "number")]
-    pub ver_periode_s: i64,
     /// Le Superviseur la repère tant de secondes avant qu'elle arrive.
     #[ts(type = "number")]
     pub annonce_s: i64,

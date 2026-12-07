@@ -19,4 +19,8 @@ reparation_pct_h: number,
 /**
  * … sauf tombé à 0 % : il reste en panne tant de secondes avant que la réparation commence.
  */
-panne_s: number, };
+panne_s: number, 
+/**
+ * Le globe à son sommet riposte : chaque véhicule de la flotte qui le sabote perd tant de points d'état (D822).
+ */
+riposte_pct: number, };

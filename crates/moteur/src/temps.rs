@@ -50,8 +50,6 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             );
         }
     }
-    // Un ver arrive près de la base (D819) : il s'installe et attire l'Essaim.
-    crate::vers::installer(d, etat, depuis, maintenant);
     // Le Blackout (D811) : le Canal Radio annonce le dernier qui a commencé.
     if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
         if let Some(&(debut, fin)) = crate::reseaux::blackouts_entre(d, depuis, maintenant).last() {

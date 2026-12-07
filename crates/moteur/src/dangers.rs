@@ -70,9 +70,6 @@ pub struct SorteDanger {
     #[serde(default)]
     #[ts(type = "number")]
     pub deterre_s: i64,
-    /// À cette distance d'une base, il s'installe près d'elle et attire l'Essaim (BIBLE §14, D819) : le ver.
-    #[serde(default)]
-    pub assaut_u: f64,
     /// Son poids est multiplié selon la saison (D633) : la neige en hiver, le feu en été.
     #[serde(default)]
     pub saisons: PoidsSaisons,
@@ -150,6 +147,9 @@ pub struct FichierDangers {
     pub regles: ReglesDangers,
     #[serde(default)]
     pub tempete_solaire: Option<ReglesSolaire>,
+    /// Les vers des sables (D820).
+    #[serde(default)]
+    pub ver: Option<crate::vers::ReglesVer>,
     #[serde(rename = "sorte")]
     pub sortes: Vec<SorteDanger>,
 }
@@ -634,11 +634,12 @@ mod tests {
             debut: 0,
             fin: 1,
         };
-        let vers = traverser(d, &[sur("vers")], &chemin, 1.0, false);
-        assert_eq!(vers.len(), 1);
-        assert!(vers[0].retard_s > 0 && vers[0].degats_pct > 0.0);
-        // Les vers ne gênent que ceux qui roulent.
-        assert!(traverser(d, &[sur("vers")], &chemin, 1.0, true).is_empty());
+        let seisme = traverser(d, &[sur("seisme")], &chemin, 1.0, false);
+        assert_eq!(seisme.len(), 1);
+        assert!(seisme[0].retard_s > 0 && seisme[0].degats_pct > 0.0);
+        // Le séisme ne gêne que ceux qui roulent ; le ver ne gêne plus en traversée (il chasse, D820).
+        assert!(traverser(d, &[sur("seisme")], &chemin, 1.0, true).is_empty());
+        assert!(traverser(d, &[sur("vers")], &chemin, 1.0, false).is_empty());
         // L'aurore ne fait rien ; un incendie se contourne.
         assert!(traverser(d, &[sur("aurore")], &chemin, 1.0, false).is_empty());
         let feu = obstacles(d, &[sur("incendie")], false);

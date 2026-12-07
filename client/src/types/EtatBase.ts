@@ -27,7 +27,6 @@ import type { PointInteret } from "./PointInteret";
 import type { RapportEspion } from "./RapportEspion";
 import type { Vague } from "./Vague";
 import type { Vaisseau } from "./Vaisseau";
-import type { VerBase } from "./VerBase";
 import type { Victoire } from "./Victoire";
 
 export type EtatBase = { version: number, 
@@ -84,10 +83,6 @@ combats: Array<Combat>,
  * La prochaine vague de l'Essaim contre la base (D607).
  */
 vague: Vague | null, 
-/**
- * Un ver installé près de la base, qui attire l'Essaim (D819).
- */
-ver?: VerBase, 
 /**
  * Les gardes d'Open Security en poste (D647), jusqu'à la fin de leur contrat.
  */

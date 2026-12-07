@@ -48,16 +48,16 @@ pub enum Evenement {
     Equipage,
     /// La saison a changé sur la planète (D632).
     Saison { saison: crate::saisons::Saison },
-    /// Un ver s'installe près de la base (D819) : l'Essaim attaque plus souvent jusqu'à ce qu'on l'élimine.
-    VerInstalle,
-    /// Une flotte a éliminé le ver installé près de la base (D819).
-    VerElimine { flotte: usize },
+    /// Un ver des sables a surgi sous la flotte et l'a attrapée (D820) : véhicules à 0 %, soute perdue, retour à la base.
+    VerAttaque { flotte: usize },
+    /// Un ver a surgi et chassé la flotte, qui l'a semé (D820).
+    VerSeme { flotte: usize },
     /// Tempête solaire sur la planète (D815) : des feux partout jusqu'à `fin`, puis une pluie.
     TempeteSolaire {
         #[ts(type = "number")]
         fin: i64,
     },
-    /// Mortier Mucus (D814, retiré par D819) : plus noté ; gardé pour relire les anciens journaux.
+    /// Mortier Mucus (D814, retiré) : plus noté ; gardé pour relire les anciens journaux.
     MortierMucus {
         #[ts(type = "number")]
         fin: i64,
@@ -205,12 +205,14 @@ pub enum Evenement {
         cible: String,
         flotte_detruite: bool,
     },
-    /// La flotte a saboté un Superviseur d'une autre planète (D817), laissé à `etat_pct` % : elle rentre à
-    /// son escale.
+    /// La flotte a saboté un Superviseur d'une autre planète (D817), laissé à `etat_pct` % ; son globe a
+    /// riposté, `riposte_pct` points d'état de moins par véhicule (D822) : elle rentre à son escale.
     Sabotage {
         flotte: usize,
         superviseur: usize,
         etat_pct: u32,
+        #[serde(default)]
+        riposte_pct: u32,
     },
     /// La flotte a fait demi-tour sur la route de son raid (D693) : de retour à son escale à `retour`.
     DemiTour {

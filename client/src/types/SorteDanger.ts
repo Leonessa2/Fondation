@@ -22,10 +22,6 @@ tirs_pct: number,
  */
 deterre_s: number, 
 /**
- * À cette distance d'une base, il s'installe près d'elle et attire l'Essaim (BIBLE §14, D819) : le ver.
- */
-assaut_u: number, 
-/**
  * Son poids est multiplié selon la saison (D633) : la neige en hiver, le feu en été.
  */
 saisons: PoidsSaisons, };
