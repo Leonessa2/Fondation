@@ -74,6 +74,8 @@
   const nom = $derived(nomFlotte(vue, numero));
   const but = $derived(flotte ? destination(flotte) : null);
   const aLaBase = $derived(flotte !== null && estA(flotte, base));
+  // Prise par la marée (D695) : elle attend que la mer change, ou le remorquage.
+  const prise = $derived(vue.prises_maree.find((p) => p.flotte === numero) ?? null);
   const reste = $derived(flotte?.trajet ? Math.max(0, flotte.trajet.arrivee - vue.maintenant) : 0);
   /** À l'étape du déchargement, la flotte n'est peut-être pas encore rentrée. */
   const attendRetour = $derived(etape === TUTO.DECHARGER && flotte?.trajet != null);
@@ -332,6 +334,9 @@
         {:else if but && flotte.trajet}
           {remplir(t.en_route, { lieu: nomLieu(vue, but) })}
           {#if flotte.trajet.barrage === null}<b>{rebours(reste)}</b>{/if}
+        {:else if prise}
+          {remplir(t.prise_maree, { lieu: nomLieu(vue, flotte.position) })}
+          <b>{rebours(Math.max(0, prise.liberation - vue.maintenant))}</b>
         {:else}
           {remplir(t.a_larret, { lieu: nomLieu(vue, flotte.position) })}
         {/if}
@@ -352,7 +357,15 @@
             {t.arreter}
           </button>
         {/if}
-        {#if libre && !aLaBase}
+        {#if prise}
+          <button
+            class="btn sm plein"
+            disabled={jeu.occupe}
+            onclick={() => void agir({ type: 'remorquer', flotte: numero }, t.remorquee)}
+          >
+            {remplir(t.remorquer, { tx: nombre(jeu.catalogue!.flottes.regles.remorquage_tx) })}
+          </button>
+        {:else if libre && !aLaBase}
           <button
             class="btn sm"
             disabled={jeu.occupe}

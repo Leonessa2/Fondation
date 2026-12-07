@@ -180,7 +180,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 **Terminé quand** : un joueur peut jouer une semaine seul et progresser.
 
 ## Phase 4 — Véhicules, équipage, carte
-- [ ] Carte d'une planète (régions, Métropoles, Superviseurs, bords reliés, coordonnées progressives) — repères de la maquette v4 : formes, couleurs, taille selon le zoom, piles, ligue (D612) ; nouvelle horde (D613) ; Essaim par planète (D614), tailles de la maquette (D616) ; dangers animés avec effets provisoires (D615) ; reste la balise de détresse et les hordes qui marchent
+- [ ] Carte d'une planète (régions, Métropoles, Superviseurs, bords reliés, coordonnées progressives) — repères de la maquette v4 : formes, couleurs, taille selon le zoom, piles, ligue (D612) ; nouvelle horde (D613) ; Essaim par planète (D614), tailles de la maquette (D616) ; dangers animés avec effets provisoires (D615) ; véhicule pris par la marée et remorquage (D695) ; reste la balise de détresse et les hordes qui marchent
 - [ ] Véhicules à modules, Spatioport et emplacements de flottes, porte-vaisseaux
 - [ ] Déplacements en surface (vitesse du plus lent, arrêts, changement de cap)
 - [~] Équipage : compétences, fatigue, repos ; cartographie et points d'intérêt — Graham (Navigation) et Charly (Cartographie des gisements) codés (D609) ; points d'intérêt repérés en route et récupérés en soute (D611) ; reste Okoro, Ilsa

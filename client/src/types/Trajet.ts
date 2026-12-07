@@ -32,4 +32,9 @@ dangers: Array<Traversee>,
 /**
  * Le carburant brûlé pour aller plus vite (D671), payé au départ.
  */
-carburant?: Plein, };
+carburant?: Plein, 
+/**
+ * La marée a coupé la route (D695) : l'instant où la mer a changé. La flotte s'arrête alors à
+ * `barrage`, au bord de l'eau, ou là où la mer l'a prise.
+ */
+maree?: number, };

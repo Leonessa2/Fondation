@@ -3,7 +3,7 @@ import type { Commande } from "./Commande";
 import type { IdBatiment } from "./IdBatiment";
 import type { Saison } from "./Saison";
 
-export type Evenement = { "type": "cargo", commande: Commande, } | { "type": "flotte_arrivee", flotte: number, } | { "type": "combat", flotte: number, ruche: number, ruche_detruite: boolean, flotte_detruite: boolean, } | { "type": "vague", repoussee: boolean, degats_pct: number, 
+export type Evenement = { "type": "cargo", commande: Commande, } | { "type": "flotte_arrivee", flotte: number, } | { "type": "route_coupee", flotte: number, prise: boolean, } | { "type": "prise_par_la_maree", flotte: number, liberation: number, } | { "type": "combat", flotte: number, ruche: number, ruche_detruite: boolean, flotte_detruite: boolean, } | { "type": "vague", repoussee: boolean, degats_pct: number, 
 /**
  * Les bâtiments que la horde a pris (D694).
  */

@@ -17,6 +17,14 @@ pub enum Evenement {
     Cargo { commande: Commande },
     /// Une flotte est arrivée là où on l'envoyait (rentrée d'un saut : à la base).
     FlotteArrivee { flotte: usize },
+    /// La marée a coupé la route de la flotte (D695) : arrêtée au bord de l'eau, ou prise dedans.
+    RouteCoupee { flotte: usize, prise: bool },
+    /// La mer a changé et recouvert la flotte arrêtée (D695) : prise jusqu'à `liberation`.
+    PriseParLaMaree {
+        flotte: usize,
+        #[ts(type = "number")]
+        liberation: i64,
+    },
     /// Un combat contre une ruche (D603, D606).
     Combat {
         flotte: usize,

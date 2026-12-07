@@ -62,6 +62,7 @@ pub fn partir(
     }
     flotte.depart_possible(d)?;
     let trajet = crate::flottes::preparer(d, etat, numero, couverture.point, maintenant)
+        .filter(|t| t.maree.is_none())
         .ok_or(Refus::LieuInaccessible)?;
     let arrivee = trajet.arrivee;
     let flotte = &mut etat.flottes[numero];

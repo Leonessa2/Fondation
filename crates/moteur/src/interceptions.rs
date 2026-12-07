@@ -124,7 +124,9 @@ pub fn rencontre(
             continue;
         }
         let point = position(&chemin, raid, quand);
-        let Some(trajet) = crate::flottes::preparer(d, etat, numero, point, maintenant) else {
+        let Some(trajet) = crate::flottes::preparer(d, etat, numero, point, maintenant)
+            .filter(|t| t.maree.is_none())
+        else {
             continue;
         };
         if trajet.arrivee <= quand {
@@ -164,6 +166,7 @@ pub fn embusquer(
         maintenant
     } else {
         let trajet = crate::flottes::preparer(d, etat, numero, point, maintenant)
+            .filter(|t| t.maree.is_none())
             .ok_or(Refus::LieuInaccessible)?;
         let arrivee = trajet.arrivee;
         etat.flottes[numero].partir(trajet, maintenant);

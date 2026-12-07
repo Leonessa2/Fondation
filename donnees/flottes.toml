@@ -12,6 +12,9 @@ vitesse_tutoriel_u_s = 12.0
 portee_u = 12.0
 # Un trajet passe au moins à cette distance d'une horde de l'Essaim.
 rayon_horde_u = 45.0
+# La marée prend les véhicules au sol (D695, Jonathan 07/12 : « véhicule bloqué … remorquage payant
+# à la Métropole ») : remorqué jusqu'à la base pour ce prix, en TX. PROVISOIRE (Q-K76).
+remorquage_tx = 300
 # Améliorer un équipement de véhicule, ou sa soute (D547) : à la base, flotte arrêtée, en TX.
 # PROVISOIRE : coût = amelioration_tx × croissance_cout^(niveau - 1) ; chaque niveau multiplie le
 # stockage (ou la soute) par croissance_stockage.

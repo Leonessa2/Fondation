@@ -129,6 +129,16 @@ pub struct VueBase {
     pub maree: bool,
     #[ts(type = "number")]
     pub fin_maree: i64,
+    /// Les flottes prises par la marée (D695) : leur numéro, et l'instant où la mer les libère.
+    pub prises_maree: Vec<PriseMaree>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PriseMaree {
+    pub flotte: usize,
+    #[ts(type = "number")]
+    pub liberation: i64,
 }
 
 /// Points du classement : un point par tranche de 10 TX investis dans les niveaux des bâtiments
@@ -275,6 +285,15 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
     };
     let camps = crate::marche_noir::connus(d, &etat, maintenant);
     let grade = grade(&etat);
+    let prises_maree = etat
+        .flottes
+        .iter()
+        .enumerate()
+        .filter_map(|(flotte, f)| {
+            f.prise_par_la_maree(d, etat.tutoriel, maintenant)
+                .map(|liberation| PriseMaree { flotte, liberation })
+        })
+        .collect();
     VueBase {
         maintenant,
         etat,
@@ -292,6 +311,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         fin_saison: crate::saisons::fin_saison(maintenant),
         maree: crate::marees::haute(maintenant),
         fin_maree: crate::marees::fin_maree(maintenant),
+        prises_maree,
     }
 }
 

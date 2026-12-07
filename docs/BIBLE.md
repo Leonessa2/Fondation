@@ -88,6 +88,8 @@ les autres joueurs peuvent t'aider (commerce, couverture, ligues) ou t'embêter 
 - **Saut** (D55, provisoire) : moteur de saut requis, état ≥ 50 %, carburant selon la durée, hors combat ; 2 min de charge sur place ;
   pendant le saut la flotte n'est plus sur aucune carte de surface, seulement dans la vue Espace.
 - **Échelle** (D56, provisoire) : carte de 320 × 200 km.
+- **Marées** (D633, D695) : la mer monte et descend ; un véhicule qui roule, arrêté sur un gué quand la mer le recouvre, est
+  **pris** jusqu'à la marée suivante, ou **remorqué** à la base contre des TX (chiffres 🟡 Q-K76). Ce qui vole n'est jamais pris.
 
 ---
 

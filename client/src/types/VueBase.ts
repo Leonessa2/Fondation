@@ -7,6 +7,7 @@ import type { Danger } from "./Danger";
 import type { EtatBase } from "./EtatBase";
 import type { Grade } from "./Grade";
 import type { Places } from "./Places";
+import type { PriseMaree } from "./PriseMaree";
 import type { Saison } from "./Saison";
 import type { VueBatiment } from "./VueBatiment";
 import type { VueCentrale } from "./VueCentrale";
@@ -47,4 +48,8 @@ saison: Saison, fin_saison: number,
 /**
  * La mer est haute (D633), et l'instant où elle change.
  */
-maree: boolean, fin_maree: number, };
+maree: boolean, fin_maree: number, 
+/**
+ * Les flottes prises par la marée (D695) : leur numéro, et l'instant où la mer les libère.
+ */
+prises_maree: Array<PriseMaree>, };

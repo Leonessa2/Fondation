@@ -2,6 +2,10 @@
 
 export type ReglesFlottes = { km_par_u: number, vitesse_tutoriel_u_s: number, portee_u: number, rayon_horde_u: number, 
 /**
+ * Remorquer jusqu'à la base une flotte prise par la marée (D695), en TX.
+ */
+remorquage_tx: number, 
+/**
  * Amélioration des équipements de véhicule (D547).
  */
 amelioration_tx: number, croissance_cout: number, croissance_stockage: number, niveau_max: number, };

@@ -67,6 +67,24 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
                 crate::marees::CYCLE_S - crate::marees::HAUTE_S
             };
         crate::journal::noter(etat, debut, crate::journal::Evenement::Maree { haute });
+        // D695 : les flottes arrêtées que la mer a recouvertes à ce changement.
+        for rang in 0..etat.flottes.len() {
+            let flotte = &etat.flottes[rang];
+            let arretee = flotte
+                .trajet
+                .as_ref()
+                .is_none_or(|t| t.fin().is_some_and(|f| f < debut));
+            if let Some(liberation) = flotte
+                .prise_par_la_maree(d, etat.tutoriel, debut)
+                .filter(|_| arretee)
+            {
+                let ev = crate::journal::Evenement::PriseParLaMaree {
+                    flotte: rang,
+                    liberation,
+                };
+                crate::journal::noter(etat, debut, ev);
+            }
+        }
     }
     if maintenant > etat.calcule_le {
         crate::combat::prevoir_vague(d, etat, etat.calcule_le);

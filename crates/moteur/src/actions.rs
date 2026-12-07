@@ -261,6 +261,10 @@ pub enum Action {
     ReparerVehicules {
         flotte: usize,
     },
+    /// Faire remorquer jusqu'à la base une flotte prise par la marée (D695).
+    Remorquer {
+        flotte: usize,
+    },
 
     /// Poser une tourelle de l'Entrepôt au Périmètre.
     PoserTourelle {
@@ -506,6 +510,10 @@ pub enum Refus {
     RucheDetruite,
     SoutePleine,
     LieuInaccessible,
+    /// Prise par la marée (D695) : elle attend que la mer change, ou le remorquage.
+    PriseParLaMaree,
+    /// La flotte n'est pas prise par la marée : rien à remorquer.
+    PasPrise,
     MissionTropDure,
     MissionDejaFaite,
     FlotteMixte,
@@ -1821,6 +1829,12 @@ fn appliquer(
                 return Err(Refus::FlotteEnRoute);
             }
             etat.flottes[*flotte].depart_possible(d)?;
+            if etat.flottes[*flotte]
+                .prise_par_la_maree(d, etat.tutoriel, maintenant)
+                .is_some()
+            {
+                return Err(Refus::PriseParLaMaree);
+            }
             let mut trajet = flottes::preparer(d, etat, *flotte, [*x, *y], maintenant)
                 .ok_or(Refus::LieuInaccessible)?;
             match etat.tutoriel {
@@ -2064,11 +2078,37 @@ fn appliquer(
                 return Err(Refus::SansArme);
             }
             choisie.depart_possible(d)?;
+            if choisie
+                .prise_par_la_maree(d, etat.tutoriel, maintenant)
+                .is_some()
+            {
+                return Err(Refus::PriseParLaMaree);
+            }
             let mut trajet = flottes::preparer(d, etat, *flotte, lieu, maintenant)
                 .ok_or(Refus::LieuInaccessible)?;
             trajet.attaque = Some(*ruche);
             let flotte = &mut etat.flottes[*flotte];
             flotte.partir(trajet, maintenant);
+            Ok(())
+        }
+        Action::Remorquer { flotte } => {
+            let base = etat.position(d);
+            let f = etat
+                .flottes
+                .get(*flotte)
+                .filter(|f| !f.vaisseaux.is_empty())
+                .ok_or(Refus::EmplacementVide)?;
+            if f.prise_par_la_maree(d, etat.tutoriel, maintenant).is_none() {
+                return Err(Refus::PasPrise);
+            }
+            let prix = d.flottes.regles.remorquage_tx;
+            if etat.tx < prix {
+                return Err(Refus::TxInsuffisants);
+            }
+            etat.tx -= prix;
+            let f = &mut etat.flottes[*flotte];
+            f.arreter(maintenant);
+            f.position = base;
             Ok(())
         }
         Action::ReparerVehicules { flotte } => {
@@ -3519,6 +3559,156 @@ mod tests {
         assert!(!etat.flottes[n].soute.contains_key("teidite"));
         assert_eq!(etat.flottes[n].soute["carburant"], 20.0);
         assert_eq!(jouer(&mut etat, &vendre, T0), Err(Refus::PasRachete));
+    }
+
+    /// D695 : un instant de marée basse suivi d'une marée haute de la même saison, et un point du
+    /// gué que la mer recouvre.
+    fn gue(d: &Donnees) -> (i64, i64, Point) {
+        let mut basse = T0;
+        while crate::marees::haute(basse)
+            || crate::saisons::saison(basse)
+                != crate::saisons::saison(crate::marees::fin_maree(basse))
+        {
+            basse += 3_600;
+        }
+        let haute = crate::marees::fin_maree(basse);
+        let (a, b) = (d.terrain(basse), d.terrain(haute));
+        let point = (0..480 * 300)
+            .map(|i| {
+                [
+                    f64::from(i % 480) * 10.0 + 5.0,
+                    f64::from(i / 480) * 10.0 + 5.0,
+                ]
+            })
+            .find(|&p| trajets::praticable(p, a) && !trajets::praticable(p, b))
+            .expect("la mer recouvre des gués");
+        (basse, haute, point)
+    }
+
+    /// D695 : la mer monte et prend la flotte au sol arrêtée sur un gué (pas F1, qui survole, D637) ; elle attend la marée suivante ou
+    /// se fait remorquer jusqu'à la base.
+    #[test]
+    fn la_maree_prend_la_flotte_sur_un_gue() {
+        let d = donnees();
+        let (basse, haute, point) = gue(d);
+        let mut etat = EtatBase::neuve(basse);
+        etat.tutoriel = TUTO_FINI;
+        let mut flotte = Flotte::vide(point);
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "maraudeur"));
+        etat.flottes.push(flotte);
+        let n = etat.flottes.len() - 1;
+        assert_eq!(
+            etat.flottes[n].prise_par_la_maree(d, etat.tutoriel, basse),
+            None
+        );
+        let apres = haute + 60;
+        assert_eq!(
+            etat.flottes[n].prise_par_la_maree(d, etat.tutoriel, apres),
+            Some(crate::marees::fin_maree(apres))
+        );
+        // Pendant la prise en main, la marée ne prend personne.
+        assert_eq!(
+            etat.flottes[n].prise_par_la_maree(d, TUTO_LIBRE - 1, apres),
+            None
+        );
+        crate::temps::avancer_avec(d, &mut etat, apres);
+        assert!(etat.journal.iter().any(|m| m.quoi
+            == crate::journal::Evenement::PriseParLaMaree {
+                flotte: n,
+                liberation: crate::marees::fin_maree(apres),
+            }));
+        let base = etat.position(d);
+        let partir = Action::Deplacer {
+            flotte: n,
+            x: base[0],
+            y: base[1],
+        };
+        assert_eq!(
+            jouer(&mut etat, &partir, apres),
+            Err(Refus::PriseParLaMaree)
+        );
+        // Le remorquage : payant, jusqu'à la base.
+        let remorquer = Action::Remorquer { flotte: n };
+        let prix = d.flottes.regles.remorquage_tx;
+        etat.tx = prix - 1;
+        assert_eq!(
+            jouer(&mut etat, &remorquer, apres),
+            Err(Refus::TxInsuffisants)
+        );
+        etat.tx = prix;
+        jouer(&mut etat, &remorquer, apres).unwrap();
+        assert_eq!(etat.tx, 0);
+        assert_eq!(etat.flottes[n].position, base);
+        assert_eq!(
+            etat.flottes[n].prise_par_la_maree(d, etat.tutoriel, apres),
+            None
+        );
+        assert_eq!(jouer(&mut etat, &remorquer, apres), Err(Refus::PasPrise));
+    }
+
+    /// D695 : la mer change en chemin ; la flotte qui roule sur le gué y reste prise, et une attaque
+    /// prévue au bout n'a pas lieu.
+    #[test]
+    fn la_maree_coupe_la_route() {
+        let d = donnees();
+        let (_, haute, point) = gue(d);
+        let mut trajet = flottes::Trajet {
+            points: vec![
+                [point[0], point[1], 0.0],
+                [point[0] + 100.0, point[1], 100.0],
+            ],
+            depart: haute - 1,
+            arrivee: haute + 99,
+            barrage: None,
+            attaque: Some(0),
+            equipe: Vec::new(),
+            elan: None,
+            dangers: Vec::new(),
+            carburant: None,
+            maree: None,
+        };
+        crate::flottes::couper_a_la_maree(d, &mut trajet);
+        assert_eq!(trajet.maree, Some(haute));
+        let b = trajet.barrage.expect("la route est coupée");
+        assert!(b <= 1.0 + 1e-9, "prise là où elle est : {b}");
+        assert_eq!(trajet.fin(), Some(haute));
+        // Elle s'arrête là, prise dans l'eau : pas de combat, la route coupée au Canal Radio.
+        let mut etat = EtatBase::neuve(haute - 1);
+        etat.tutoriel = TUTO_FINI;
+        let mut flotte = Flotte::vide(point);
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "maraudeur"));
+        flotte.trajet = Some(trajet);
+        etat.flottes.push(flotte);
+        let n = etat.flottes.len() - 1;
+        crate::temps::avancer_avec(d, &mut etat, haute + 200);
+        assert!(etat.flottes[n].trajet.is_none());
+        assert!(etat.combats.is_empty());
+        assert!(etat.journal.iter().any(|m| m.quoi
+            == crate::journal::Evenement::RouteCoupee {
+                flotte: n,
+                prise: true
+            }));
+        assert!(etat.flottes[n]
+            .prise_par_la_maree(d, etat.tutoriel, haute + 200)
+            .is_some());
+        // Une route qui ne croise pas de changement de marée n'est pas coupée.
+        let mut courte = flottes::Trajet {
+            points: vec![
+                [point[0], point[1], 0.0],
+                [point[0] + 100.0, point[1], 100.0],
+            ],
+            depart: haute + 10,
+            arrivee: haute + 110,
+            barrage: None,
+            attaque: None,
+            equipe: Vec::new(),
+            elan: None,
+            dangers: Vec::new(),
+            carburant: None,
+            maree: None,
+        };
+        crate::flottes::couper_a_la_maree(d, &mut courte);
+        assert_eq!(courte.maree, None);
     }
 
     /// D636 : les survivants d'un appel de détresse restent à bord à la base, et la Métropole paie

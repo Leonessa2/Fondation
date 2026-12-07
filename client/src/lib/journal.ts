@@ -61,6 +61,18 @@ export function lire(vue: VueBase, m: Message): Ligne {
       });
     case 'flotte_arrivee':
       return ligne(nomFlotte(vue, q.flotte), 'info', tj.arrivee, carte(q.flotte));
+    case 'route_coupee':
+      return ligne(nomFlotte(vue, q.flotte), 'alerte', q.prise ? tj.route_coupee_prise : tj.route_coupee, {
+        chemin: cheminFlotte(q.flotte),
+        libelle: tj.flotte,
+      });
+    case 'prise_par_la_maree':
+      return ligne(
+        nomFlotte(vue, q.flotte),
+        'alerte',
+        remplir(tj.prise_maree, { temps: duree(Math.max(0, q.liberation - m.instant)) }),
+        { chemin: cheminFlotte(q.flotte), libelle: tj.flotte },
+      );
     case 'combat':
       return ligne(
         nomFlotte(vue, q.flotte),

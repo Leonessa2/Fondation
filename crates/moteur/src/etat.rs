@@ -1113,9 +1113,10 @@ impl EtatBase {
             if let Some(t) = self.flottes[rang]
                 .trajet
                 .as_ref()
-                .filter(|t| t.barrage.is_none() && t.arrivee <= maintenant)
+                .filter(|t| t.fin().is_some_and(|f| f <= maintenant))
             {
-                let (arrivee, attaque) = (t.arrivee, t.attaque);
+                let (arrivee, attaque) = (t.fin().unwrap_or(t.arrivee), t.attaque);
+                let coupee = t.maree.is_some();
                 let traverses = t.dangers.clone();
                 crate::equipage::regler_flotte(d, self, rang, arrivee);
                 // Les dangers traversés (D615) : les véhicules arrivent abîmés, jamais détruits.
@@ -1135,7 +1136,17 @@ impl EtatBase {
                     crate::journal::noter(self, arrivee, ev);
                 }
                 // Une attaque se raconte par son combat ; la prise en main a ses propres messages.
-                if attaque.is_none() && self.tutoriel >= TUTO_LIBRE {
+                if coupee {
+                    // La marée a coupé la route (D695) : arrêtée au bord de l'eau, ou prise dedans.
+                    let flotte = &self.flottes[rang];
+                    let ici = flotte.position_a(arrivee);
+                    let prise = !crate::trajets::praticable(ici, d.terrain(arrivee));
+                    let ev = crate::journal::Evenement::RouteCoupee {
+                        flotte: rang,
+                        prise,
+                    };
+                    crate::journal::noter(self, arrivee, ev);
+                } else if attaque.is_none() && self.tutoriel >= TUTO_LIBRE {
                     let arrivee_ev = crate::journal::Evenement::FlotteArrivee { flotte: rang };
                     crate::journal::noter(self, arrivee, arrivee_ev);
                 }
@@ -1144,10 +1155,11 @@ impl EtatBase {
         let mut attaques = Vec::new();
         for (rang, flotte) in self.flottes.iter_mut().enumerate() {
             let fini = matches!(&flotte.trajet,
-                Some(t) if t.barrage.is_none() && t.arrivee <= maintenant);
+                Some(t) if t.fin().is_some_and(|f| f <= maintenant));
             if fini {
                 if let Some(t) = &flotte.trajet {
-                    if let Some(ruche) = t.attaque {
+                    // Une route coupée par la marée n'arrive pas jusqu'à la ruche (D695).
+                    if let Some(ruche) = t.attaque.filter(|_| t.maree.is_none()) {
                         attaques.push((t.arrivee, rang, ruche));
                     }
                 }

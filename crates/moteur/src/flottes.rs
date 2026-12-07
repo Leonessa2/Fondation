@@ -44,6 +44,11 @@ pub struct Trajet {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub carburant: Option<Plein>,
+    /// La marée a coupé la route (D695) : l'instant où la mer a changé. La flotte s'arrête alors à
+    /// `barrage`, au bord de l'eau, ou là où la mer l'a prise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub maree: Option<i64>,
 }
 
 /// Le carburant d'un trajet (D671) : ce qui a été brûlé, et sur quelle distance (unités).
@@ -83,6 +88,18 @@ pub struct CarburantFlotte {
 }
 
 impl Trajet {
+    /// L'instant où la flotte s'arrête : son arrivée, ou plus tôt si la marée a coupé la route
+    /// (D695). Aucun quand un barrage de la prise en main la retient sans fin.
+    pub fn fin(&self) -> Option<i64> {
+        match (self.barrage, self.maree) {
+            (None, _) => Some(self.arrivee),
+            (Some(b), Some(_)) => {
+                Some((self.instant_a(b).ceil() as i64).clamp(self.depart, self.arrivee))
+            }
+            (Some(_), None) => None,
+        }
+    }
+
     /// Distance parcourue à cet instant.
     pub fn parcouru(&self, instant: f64) -> f64 {
         let total = trajets::longueur(&self.points);
@@ -532,6 +549,30 @@ impl Flotte {
         self.position = base;
     }
 
+    /// Prise par la marée (D695) : une flotte au sol, arrêtée là où la mer qui vient de changer a
+    /// recouvert la terre. Rend l'instant où la mer change à nouveau et la libère.
+    pub fn prise_par_la_maree(&self, d: &Donnees, tutoriel: u8, instant: i64) -> Option<i64> {
+        if tutoriel < TUTO_LIBRE
+            || self.vaisseaux.is_empty()
+            || self.saut.is_some()
+            || self.survole(d)
+            || self
+                .trajet
+                .as_ref()
+                .is_some_and(|t| t.fin().is_none_or(|f| f > instant))
+        {
+            return None;
+        }
+        let ici = self.position_a(instant);
+        let terrain = d.terrain(instant);
+        let autre = crate::marees::Terrain {
+            maree: !terrain.maree,
+            ..terrain
+        };
+        (!trajets::praticable(ici, terrain) && trajets::praticable(ici, autre))
+            .then(|| crate::marees::fin_maree(instant))
+    }
+
     /// Vrai si la flotte est arrêtée à cet endroit.
     pub fn est_a(&self, d: &Donnees, lieu: Point) -> bool {
         self.trajet.is_none()
@@ -770,6 +811,14 @@ pub fn preparer(
     let mut obstacles = crate::dangers::obstacles(d, &actifs, air);
     obstacles.extend(etat.horde.map(|h| (h, d.flottes.regles.rayon_horde_u)));
     let depart = flotte.position_a(maintenant);
+    // Prise par la marée (D695) : elle attend que la mer change, ou le remorquage.
+    if !air
+        && flotte
+            .prise_par_la_maree(d, etat.tutoriel, maintenant)
+            .is_some()
+    {
+        return None;
+    }
     let points = if air {
         // Par les airs, tout droit (D637) : l'eau, le relief, la saison et la marée ne gênent pas.
         trajets::voler(depart, but, &obstacles)
@@ -858,7 +907,7 @@ pub fn preparer(
             arrivee
         };
     }
-    Some(Trajet {
+    let mut trajet = Trajet {
         points,
         depart: maintenant,
         arrivee,
@@ -868,7 +917,47 @@ pub fn preparer(
         elan,
         dangers: traverses,
         carburant: plein.filter(|p| p.kg > 0.0),
-    })
+        maree: None,
+    };
+    if !air && etat.tutoriel >= TUTO_LIBRE {
+        couper_a_la_maree(d, &mut trajet);
+    }
+    Some(trajet)
+}
+
+/// La route est tracée sur la carte du départ ; si la mer change en chemin et que la suite passe
+/// sous l'eau, la flotte s'arrête (D695) : là où la mer la prend si elle est déjà dans l'eau
+/// (elle y reste prise), sinon au bord de l'eau.
+pub(crate) fn couper_a_la_maree(d: &Donnees, trajet: &mut Trajet) {
+    const PAS_U: f64 = 5.0;
+    let total = trajets::longueur(&trajet.points);
+    let mut change = crate::marees::fin_maree(trajet.depart);
+    while change < trajet.arrivee {
+        let terrain = d.terrain(change);
+        let fait = trajet.parcouru(change as f64);
+        let ici = trajets::point_a(&trajet.points, fait);
+        let mut x = fait;
+        let mut dernier_sec = fait;
+        let mut coupe = None;
+        while x <= total {
+            if !trajets::praticable(trajets::point_a(&trajet.points, x), terrain) {
+                coupe = Some(if trajets::praticable(ici, terrain) {
+                    dernier_sec
+                } else {
+                    fait
+                });
+                break;
+            }
+            dernier_sec = x;
+            x += PAS_U;
+        }
+        if let Some(b) = coupe {
+            trajet.barrage = Some(b);
+            trajet.maree = Some(change);
+            return;
+        }
+        change = crate::marees::fin_maree(change);
+    }
 }
 
 impl Flotte {

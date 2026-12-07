@@ -1096,6 +1096,9 @@ pub struct ReglesFlottes {
     pub vitesse_tutoriel_u_s: f64,
     pub portee_u: f64,
     pub rayon_horde_u: f64,
+    /// Remorquer jusqu'à la base une flotte prise par la marée (D695), en TX.
+    #[ts(type = "number")]
+    pub remorquage_tx: i64,
     /// Amélioration des équipements de véhicule (D547).
     pub amelioration_tx: f64,
     pub croissance_cout: f64,

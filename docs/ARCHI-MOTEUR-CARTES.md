@@ -1,6 +1,6 @@
 # Moteur de cartes — architecture proposée (07/12/2026)
 
-> Statut : **proposition, à valider par Jonathan avant de coder.** Rien n'est inscrit dans BIBLE ni DECISIONS.
+> Statut : **validée par Jonathan le 07/12/2026** (les 6 points du §12). Condition : **avant de fabriquer le K421, un rendu exemple** lui est montré pour vérification. Rien n'est encore inscrit dans BIBLE ni DECISIONS.
 > Suite du cahier `docs/BRIEF-OUTIL-CARTES.md`. Première planète : **Teide**.
 
 ## 1. En une phrase
