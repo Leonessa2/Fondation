@@ -15,7 +15,7 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 | Flottes, déplacements, saut | D18, D28, D29, D40, D51 à D59, D67, D117, D123 à D126, D150, D153 |
 | Cartes des planètes (conversation Cartes) | D117 à D122, D124, D125, D150 à D227 |
 | Politique (Capitale, Ligues) | D23, D24 |
-| Interface (PC et mobile) | D577 (présentation v4 PC validée), D597 (ruche : Envoyer en secondaire), D595 (repères en symboles, même choisis), D596 (symboles de la horde et des dangers), D700 (bases des colons : ligue visible seulement pour la tienne), D701 (une couleur, un rôle ; un seul rouge pour les dangers), D702 (taille des repères selon le zoom, aucun n'en cache un autre), D703 (horde qui fait peur, aurore boréale), D704 (zones de danger animées, pas de photos), D705 (toutes les zones de danger animées), D706 (retouches des zones, horde qui respire), D707 (liseré toujours rouge, point d’impact), D708 (radiation, pluie, neige, vent fort, balise de détresse, mucus animé), D709 (mucus qui grouille, météo vaste et estompée), D711 (mucus : seuls les boyaux ondulent ; météo retravaillée), D712 (mucus qui ondule nettement, radiation en zone verte, pluie irrégulière), D713 (on n'anime pas le mucus ; radiation plus transparente et plus lente), D714 (corrections de l'audit des animations), D715 (cyclone d'avant, séisme en continu, neige refaite), D718 (séisme refait autour d'une faille, cyclone de D714), D720 (horde en tête de bête de profil, faille du séisme ouverte une seule fois), D721 (animations des dangers validées, sauf le séisme refait en ondes), D722 (toutes les animations validées ; essai du nid qui s’éveille), D723 (nid qui s’éveille : des milliers de petits yeux roses), D724 (idée du nid qui s’éveille abandonnée, essai retiré), D17, D20, D46, D48 (en pause), D50, D51, D57, D65 à D68, D70, D71, D83 à D122, D128 à D149, D400 et suivantes |
+| Interface (PC et mobile) | D577 (présentation v4 PC validée), D597 (ruche : Envoyer en secondaire), D595 (repères en symboles, même choisis), D596 (symboles de la horde et des dangers), D700 (bases des colons : ligue visible seulement pour la tienne), D701 (une couleur, un rôle ; un seul rouge pour les dangers), D702 (taille des repères selon le zoom, aucun n'en cache un autre), D703 (horde qui fait peur, aurore boréale), D704 (zones de danger animées, pas de photos), D705 (toutes les zones de danger animées), D706 (retouches des zones, horde qui respire), D707 (liseré toujours rouge, point d’impact), D708 (radiation, pluie, neige, vent fort, balise de détresse, mucus animé), D709 (mucus qui grouille, météo vaste et estompée), D711 (mucus : seuls les boyaux ondulent ; météo retravaillée), D712 (mucus qui ondule nettement, radiation en zone verte, pluie irrégulière), D713 (on n'anime pas le mucus ; radiation plus transparente et plus lente), D714 (corrections de l'audit des animations), D715 (cyclone d'avant, séisme en continu, neige refaite), D718 (séisme refait autour d'une faille, cyclone de D714), D720 (horde en tête de bête de profil, faille du séisme ouverte une seule fois), D721 (animations des dangers validées, sauf le séisme refait en ondes), D722 (toutes les animations validées ; essai du nid qui s’éveille), D723 (nid qui s’éveille : des milliers de petits yeux roses), D724 (idée du nid qui s’éveille abandonnée, essai retiré), D732 (Espace sans heure ni pause, GALAXIE en tête ; un seul système à la transition ; Galaxie nette), D17, D20, D46, D48 (en pause), D50, D51, D57, D65 à D68, D70, D71, D83 à D122, D128 à D149, D400 et suivantes |
 | Joueurs, bots, inactifs | D15, D41, D42, D44 |
 
 **D1 · 28/11/2026 · Technologie : Svelte + TypeScript (interface), Rust (serveur), PostgreSQL (base).**
@@ -2685,6 +2685,25 @@ autonomie ; applique D577, D574, D579 et la maquette v4 PC, planches Métropole,
   affiché.
 - Les couleurs des étoiles ne sont plus provisoires : D145 les donne (Hélia jaune, Orvande rouge, Kessir bleue).
 - Sources : maquettes/audit-ui/v4/sources/galaxie_moteur.js (planètes si data-planetes="1", mis sur les planches PC et mobile) et gen_galaxie.js.
+
+**D732 · 07/12/2026 · Vue Espace sans heure ni pause, GALAXIE en tête ; un seul système à la transition ; Galaxie plus nette**
+(demande de Jonathan : « retire le jour et l'heure dans la vue Espace, enlève le bouton pause, mets le bouton Galaxie au-dessus des
+boutons de chaque système ; vérifie la qualité, la Galaxie pourrait être mieux ; la transition Espace / Galaxie mérite d'être
+améliorée, on voit deux fois les systèmes solaires » ; suite de D728, D816 ; planches et jeu) :
+- **Barre de la vue Espace** : plus de jour ni d'heure, plus de bouton pause (le temps des orbites avance toujours). Elle se lit
+  maintenant « ‹ GALAXIE | SECTEUR HÉLIA | RECADRER » : GALAXIE en premier, en bleu, juste au-dessus des onglets Orvande, Hélia,
+  Kessir, comme le niveau au-dessus des systèmes.
+- **Transition** : la Galaxie dessinait à nouveau les planètes et les orbites du système que l'Espace venait de montrer, à d'autres
+  places ; on voyait donc le système deux fois, à l'aller comme au retour (« ↩ HÉLIA »). Elle ne les dessine plus que pendant sa
+  propre arrivée (ouverte directement, D717) ; en venant de l'Espace ou en y retournant, seules les étoiles des trois systèmes restent.
+- **Netteté** : dans le jeu, la Galaxie (et l'Espace) passaient pour de bon en définition réduite (70 %) quand le chargement de la
+  page ralentissait leurs premières images. Le test de vitesse prend maintenant la médiane des images, sans celles d'un onglet caché
+  ni les à-coups du chargement. L'image suit aussi la densité de l'écran jusqu'à 1,5 (budget d'environ 3,3 millions de pixels : une
+  planche 1920 × 1080 reste à 1,26 comme avant).
+- Pas vérifié en mouvement (le navigateur de l'atelier ne déroule pas les animations quand il est masqué) : à regarder par Jonathan.
+  Choix provisoires dans Q-K93.
+- Sources : maquettes/audit-ui/v4/sources/espace_moteur.js, galaxie_moteur.js, gen_espace.js ; planches et jeu régénérés
+  (gen_espace.js, gen_galaxie.js, gen_client.js).
 
 **D729 · 06/12/2026 · Vue Espace : six finitions d'image (À VALIDER)** (Jonathan : « oui, les six » ; suite de D728, seule la mise en
 scène change) :
