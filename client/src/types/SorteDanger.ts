@@ -18,6 +18,10 @@ infranchissable_air: boolean, vitesse_sol_pct: number, vitesse_air_pct: number, 
  */
 tirs_pct: number, 
 /**
+ * À cette distance d'une base, il lui crache du mucus sur le dôme (BIBLE §14, D814) : le ver.
+ */
+mortier_u: number, 
+/**
  * Après son passage, pendant ce temps, la terre balayée laisse voir un trésor (BIBLE §14, D813).
  */
 deterre_s: number, 

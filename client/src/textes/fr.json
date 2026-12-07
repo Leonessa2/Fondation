@@ -586,6 +586,12 @@
           "texte": "Détecte mieux les cargaisons étrangères au retour des flottes : plus de contrebandiers à l’Avis de Recherche.",
           "effet": "détection {n} %"
         },
+        "dome": {
+          "nom": "Dômes anti-mucus",
+          "tag": "Essaim",
+          "texte": "Réduit l’effet du Mortier Mucus sur les bases de la planète.",
+          "effet": "−{n} % de production"
+        },
         "relais": {
           "nom": "Relais NNN blindé",
           "tag": "Information",
@@ -981,6 +987,7 @@
       "entrepot_plein": "Entrepôt saturé",
       "sans_energie": "Manque d'énergie",
       "etat_degrade": "Ralentie par l'état de la base",
+      "mucus": "Ralentie par le Mortier Mucus",
       "sans_cpu": "CPU insuffisant",
       "commande_finie": "Commande terminée",
       "rien_a_charger": "Rien de chargé : remplis-le depuis la barre rapide",
@@ -3333,7 +3340,7 @@
         "inondation": { "nom": "Inondation", "famille": "Eau", "effet": "Infranchissable : les routes la contournent." },
         "eboulement": { "nom": "Éboulement", "famille": "Sol", "effet": "Infranchissable : les routes le contournent." },
         "seisme": { "nom": "Séisme", "famille": "Sol", "effet": "Au sol : 20 % de vitesse en moins et 10 % d’état perdu par véhicule." },
-        "vers": { "nom": "Vers", "famille": "Sol", "effet": "Au sol : 20 % de vitesse en moins et 15 % d’état perdu par véhicule. Ceux qui volent passent." },
+        "vers": { "nom": "Vers", "famille": "Sol", "effet": "Au sol : 20 % de vitesse en moins et 15 % d’état perdu par véhicule. Ceux qui volent passent. À moins de 10 km d’une base, il crache du mucus sur son dôme : sa production baisse (Mortier Mucus)." },
         "aurore": { "nom": "Aurore boréale", "famille": "Ciel", "effet": "Sans danger : un spectacle." },
         "impact": { "nom": "Point d’impact", "famille": "Ciel", "effet": "Chaque véhicule qui traverse perd 30 % d’état." },
         "radiation": { "nom": "Radiation", "famille": "Sol", "effet": "Chaque véhicule perd 20 % d’état au sol, 10 % en vol." },
@@ -4242,6 +4249,8 @@
       "raid_mene_detruite": "{nom} repoussée par {cible} : flotte à 0 %, soute perdue, rapatriement à la base.",
       "raid_prime": "{texte} Prime touchée : +{tx} TX.",
       "effort": "Effort de Guerre",
+      "mucus_source": "Mortier Mucus",
+      "mucus": "Un ver crache du mucus sur le dôme de la base : toute la production perd {pct} % pendant {duree}. Les Dômes anti-mucus de la Capitale réduisent la perte.",
       "blackout_source": "Régie des réseaux",
       "blackout_abonne": "Blackout à la Capitale : électricité et gaz de ville coupés pendant {duree}. Ta Centrale tourne seule ; les radars des Superviseurs sont aveugles.",
       "blackout": "Blackout à la Capitale pendant {duree} : les radars des Superviseurs sont aveugles, plus d’alerte ni de pillards suivis sur la carte.",

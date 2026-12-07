@@ -38,6 +38,7 @@ pub mod journal;
 pub mod leplein;
 pub mod marche_noir;
 pub mod marees;
+pub mod mucus;
 pub mod parlement;
 pub mod raids;
 pub mod recyclage;

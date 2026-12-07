@@ -48,6 +48,12 @@ pub enum Evenement {
     Equipage,
     /// La saison a changé sur la planète (D632).
     Saison { saison: crate::saisons::Saison },
+    /// Mortier Mucus (D814) : un ver crache sur le dôme de la base jusqu'à `fin` ; la production perd `perte_pct`.
+    MortierMucus {
+        #[ts(type = "number")]
+        fin: i64,
+        perte_pct: f64,
+    },
     /// Blackout à la Capitale (D811) : électricité et gaz de ville coupés, radars aveugles, jusqu'à `fin` ;
     /// `abonne` si la base était branchée à l'électricité ou au gaz.
     Blackout {

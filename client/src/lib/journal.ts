@@ -317,6 +317,14 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'pillard_echappe':
       // Le pillard poursuivi a fait demi-tour à temps (D693).
       return ligne(tj.source_interception, 'info', remplir(tj.pillard_echappe, { nom: nomFlotte(vue, q.flotte), pillard: q.pillard }), carte(q.flotte));
+    case 'mortier_mucus':
+      // D814 : un ver crache sur le dôme ; les Dômes anti-mucus de la Capitale réduisent la perte.
+      return ligne(
+        tj.mucus_source,
+        'alerte',
+        remplir(tj.mucus, { pct: nombre(q.perte_pct), duree: duree(Math.max(0, q.fin - m.instant)) }),
+        { chemin: '/capitale/chantiers', libelle: textes.jeu.capitale.services.chantiers.nom },
+      );
     case 'blackout':
       // D811 : les structures énergétiques de la Capitale sont touchées.
       return ligne(

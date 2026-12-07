@@ -3,4 +3,4 @@
 /**
  * Pourquoi une machine ne tourne pas à plein régime.
  */
-export type Frein = "sans_recette" | "sans_robot" | "sans_cpu" | "entree_manquante" | "entrepot_plein" | "sans_energie" | "etat_degrade" | "commande_finie" | "rien_a_charger" | "stockage_plein" | "module_manquant";
+export type Frein = "sans_recette" | "sans_robot" | "sans_cpu" | "entree_manquante" | "entrepot_plein" | "sans_energie" | "etat_degrade" | "mucus" | "commande_finie" | "rien_a_charger" | "stockage_plein" | "module_manquant";

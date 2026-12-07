@@ -25,6 +25,9 @@ degats_max_pct = 90.0
 # - deterre_s : après son passage, pendant deterre_s secondes, la terre qu'il a balayée laisse voir un trésor à
 #   l'équipier qui cartographie à portée (BIBLE §14 « Tempête de sable localisée : déblaye la terre et révèle des
 #   trésors à cartographier et récupérer », D813) ;
+# - mortier_u : à cette distance d'une base, le danger lui crache du mucus sur le dôme tant qu'il dure : sa
+#   production baisse (BIBLE §14 « Mortier Mucus : un ver crache du mucus sur le dôme des bases : fonctionnement
+#   réduit », D814) ; la perte est celle du chantier des Dômes anti-mucus de la planète ;
 # - saisons : le poids est multiplié selon la saison (D633 : la neige en hiver, le feu en été, l'eau
 #   au printemps, le vent et le brouillard en automne ; 1 si rien n'est dit). PROVISOIRE (Q-K49).
 # rayon_u : la taille de la zone dessinée (maquette : 2 px par unité en K42) ; 90 unités = 1 km (D633).
@@ -143,6 +146,7 @@ poids = 4.0
 saisons = { printemps = 1.5, ete = 1.5, hiver = 0.2 }
 vitesse_sol_pct = 20.0
 degats_sol_pct = 15.0
+mortier_u = 900.0
 
 [[sorte]]
 id = "aurore"
