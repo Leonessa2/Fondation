@@ -9,7 +9,7 @@ Format : numéro · date · décision · pourquoi. Une décision ne change que p
 | Univers, noms, serveurs | D10, D11, D12, D15, D16, D19, D45, D114, D115 |
 | Économie | D3, D13, D21, D28, D63, D64, D300 à D323, D571 (vente en lot), D574 et D579 (panier par enseigne), D582 (cours du jour), D585 (Métropoles de chaque planète) |
 | Histoire, progression, rythme | D16, D34, D39, D47, D49 |
-| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche), D603 (combat contre l'Essaim et replay), D604 (réparation des véhicules), D605 (alerte du Superviseur), D606 (attaquer une ruche depuis la carte), D607 (vagues de l'Essaim contre la base), D608 (rapport détaillé, ruche plus solide), D609 (équipage : Graham et Charly, fatigue, repos), D610 (historique du Canal Radio), D611 (points d'intérêt), D612 (repères de la carte v4 dans le jeu), D613 (nouvelle horde dans le jeu), D614 (couleur de l'Essaim, tailles logiques, ligues à mi-jeu), D615 (dangers de la carte et leurs effets), D616 (retour aux tailles de repères d'avant), D617 (flotte en « F1 », plus petite que la base), D618 (« Base » sur la carte), D619 (pages bâtiment lues de gauche à droite), D620 (circuits sur une ligne sur un écran plus étroit), D621 (barre des bâtiments en symboles seuls sur petit écran), D622 (onglet Niveau lisible sur écran plus étroit), D623 (barre des bâtiments qui reste en haut), D624 (Centrale : Combustible, Puissance, Outils à la maquette), D625 (plan de la Base à la maquette), D626 (pas de vente directe, Chambre de Commerce à la Capitale, Entrepôt en cartes, Quai à sélection, flèches sans texte), D627 (lignes d'équipement : Chantier, Fusionneur, Recycleur ; deux hangars au Spatioport ; bouclier dôme ; cases d'objets d'une seule taille), D628 (plan du Fusionneur gardé par le jeu, la Capitale, fil des quartiers qui reste en haut), D629 (fil des quartiers sur toute la largeur, Capitale au dessin de la Métropole), D630 (vendre la soute d'une flotte arrêtée dans une Métropole), D631 (Cartographie de Charly : fatigue par trouvaille, privé 5 min puis public, 1 h), D632 (saisons qui changent chaque semaine), D633 (barre rapide des flottes, trajets de 2 minutes, rayon de Charly), D634 (marées, dangers selon la saison), D635 (images de la base, de F1 et des cristaux sur la carte), D636 (événements publics : épaves, météorites, détresse, nid), D637 (F1 vole comme un drone, rond de détection incliné), D638 (camp de marché noir), D639 (nid qui éclot), D640 (inspections de la Capitale, déchets jetés), D641 (hauts faits), D642 (Tiki Bar : cadeaux entre colons), D643 (Defense Steel : lasers Gen I à V), D644 (LePlein : plein automatique), D645 (Comptoir entre colons), D646 (Centre de recyclage), D647 (Open Security : gardes temporaires), D648 (CoyoTech : drones d'espionnage et d'exploration), D649 (Parlement, première version), D650 (Ambassade élue et aides publiques), D651 (chantiers planétaires : radars des Superviseurs, civisme), D652 à D674 (relecture de Jonathan du 07/12 : événements selon l'activité, couvées, drones, marché noir, casier et police, déchets, générations, carburant et vitesse, Comptoir et Recyclage, Open Security, catalogues de ligue, infrastructures, équipes = Alliances, Avis de Recherche contre les pillards), D675 (premières corrections codées : camp, Tiki Bar, Comptoir) |
+| Bâtiments chiffrés, Centrale (conversation Gameplay) | D300 à D323 (plage D300–D399), D578 (ligne en étages), D587 (étages codés), D588 (pages bâtiment v4), D589 à D592 (Fonctionnement en circuit et en panneaux, Stockage), D593 (cadeaux Raider et Support), D598 (saut vers Aliare et Celean), D599 (interception à l'approche), D600 (flottes en saut dans la vue Espace, achat en escale), D601 (contrebande au retour, Avis de Recherche), D602 (page de l'Avis de Recherche), D603 (combat contre l'Essaim et replay), D604 (réparation des véhicules), D605 (alerte du Superviseur), D606 (attaquer une ruche depuis la carte), D607 (vagues de l'Essaim contre la base), D608 (rapport détaillé, ruche plus solide), D609 (équipage : Graham et Charly, fatigue, repos), D610 (historique du Canal Radio), D611 (points d'intérêt), D612 (repères de la carte v4 dans le jeu), D613 (nouvelle horde dans le jeu), D614 (couleur de l'Essaim, tailles logiques, ligues à mi-jeu), D615 (dangers de la carte et leurs effets), D616 (retour aux tailles de repères d'avant), D617 (flotte en « F1 », plus petite que la base), D618 (« Base » sur la carte), D619 (pages bâtiment lues de gauche à droite), D620 (circuits sur une ligne sur un écran plus étroit), D621 (barre des bâtiments en symboles seuls sur petit écran), D622 (onglet Niveau lisible sur écran plus étroit), D623 (barre des bâtiments qui reste en haut), D624 (Centrale : Combustible, Puissance, Outils à la maquette), D625 (plan de la Base à la maquette), D626 (pas de vente directe, Chambre de Commerce à la Capitale, Entrepôt en cartes, Quai à sélection, flèches sans texte), D627 (lignes d'équipement : Chantier, Fusionneur, Recycleur ; deux hangars au Spatioport ; bouclier dôme ; cases d'objets d'une seule taille), D628 (plan du Fusionneur gardé par le jeu, la Capitale, fil des quartiers qui reste en haut), D629 (fil des quartiers sur toute la largeur, Capitale au dessin de la Métropole), D630 (vendre la soute d'une flotte arrêtée dans une Métropole), D631 (Cartographie de Charly : fatigue par trouvaille, privé 5 min puis public, 1 h), D632 (saisons qui changent chaque semaine), D633 (barre rapide des flottes, trajets de 2 minutes, rayon de Charly), D634 (marées, dangers selon la saison), D635 (images de la base, de F1 et des cristaux sur la carte), D636 (événements publics : épaves, météorites, détresse, nid), D637 (F1 vole comme un drone, rond de détection incliné), D638 (camp de marché noir), D639 (nid qui éclot), D640 (inspections de la Capitale, déchets jetés), D641 (hauts faits), D642 (Tiki Bar : cadeaux entre colons), D643 (Defense Steel : lasers Gen I à V), D644 (LePlein : plein automatique), D645 (Comptoir entre colons), D646 (Centre de recyclage), D647 (Open Security : gardes temporaires), D648 (CoyoTech : drones d'espionnage et d'exploration), D649 (Parlement, première version), D650 (Ambassade élue et aides publiques), D651 (chantiers planétaires : radars des Superviseurs, civisme), D652 à D674 (relecture de Jonathan du 07/12 : événements selon l'activité, couvées, drones, marché noir, casier et police, déchets, générations, carburant et vitesse, Comptoir et Recyclage, Open Security, catalogues de ligue, infrastructures, équipes = Alliances, Avis de Recherche contre les pillards), D675 (premières corrections codées : camp, Tiki Bar, Comptoir), D676 (tout se montre en images), D677 (événements selon l'activité, un planétaire par jour), D678 (casier, inspection de la base, police de Teide, enlèvement des déchets, reçus du marché noir), D679 (vitesse des flottes : état, charge, carburant), D680 (couvées qui grandissent, symbole selon le niveau), D681 (Avis de Recherche sans ses propres flottes) |
 | Base et vue Lieu | D18, D22, D26, D27, D30, D33, D36, D38, D46, D62, D64, D65, D69 |
 | Combat, raids, interception | D14, D25, D31, D32, D35, D37, D40, D43, D52, D60, D61 |
 | Flottes, déplacements, saut | D18, D28, D29, D40, D51 à D59, D67, D117, D123 à D126, D150, D153 |
@@ -3140,6 +3140,75 @@ sur la planche K42 de la maquette v4 PC) :
 - Les autres planches « Vue Planète » de la maquette v4 (fiche du repère dans le visiophone, barre des flottes D88, fiche de la flotte
   D83, grille des cases K, échelle, filtres qui servent de légende, cours du jour dans la fiche d'un gisement, visite de Méride) restent
   des propositions ; la planche « épave » aussi (D53, D59, D581).
+
+**D681 · 07/12/2026 · L'Avis de Recherche ne montre plus ses propres flottes** (codé, suite de D673) : une flotte repérée par les
+Superviseurs au retour d'une autre planète n'est plus mise à l'Avis de Recherche ; elle risque la police de Teide (D678). La page
+de l'Avis de Recherche explique les primes sur les pillards d'autres planètes et attend les raids entre planètes ; les anciens avis
+d'une flotte restent visibles jusqu'à leur fin, marqués « ancien avis ». Le Saut prévient du risque de police, plus de l'avis.
+
+**D680 · 07/12/2026 · Les couvées de l'Essaim grandissent ; leur symbole suit leur niveau** (codé, suite de D654 et D674) :
+- Une couvée (les ruches de la carte) a un **niveau de 1 à 5** ; elle en prend un tous les **2 jours** (palier_s) depuis sa
+  naissance. **Détruite**, elle renaît **au niveau 1** à sa repousse (3 jours). À l'arrivée d'un colon, les couvées ont déjà un
+  âge (selon leur rang sur la carte) : jeunes et anciennes se mêlent. Les bases d'avant voient l'horloge partir à leur prochain
+  calcul.
+- La **horde** d'une couvée et la **vague** qui en part suivent son niveau (nombre de base + par_niveau par niveau) ; le compte
+  rendu d'un combat garde le niveau du moment.
+- Sur la carte : **triangle** (1), **étoiles à 4, 5 et 6 branches** (2 à 4), **tête de mort** (5), aux couleurs de l'Essaim de la
+  planète, sur un **médaillon sombre** pour se lire sur l'infestation (choix provisoire, à dessiner par l'équipe si besoin).
+- Pas encore : la couvée **partagée** entre colons (chacun voit ses propres destructions, comme avant), le **rasage en coopération**,
+  et le nid qui éclot (D639) qui **crée** une couvée. Cadence et forces : PROVISOIRE (Q-K65).
+
+**D679 · 07/12/2026 · La vitesse d'une flotte : état, charge, carburant au choix** (codé, suite de D671) :
+- **Vitesse normale** : celle des équipements à 100 % d'état (131 km/h pour un Buggy), inchangée.
+- **Dégâts** : chaque véhicule perd jusqu'à 25 % (plancher 75 % : 131 → 98 km/h à 100 % de dégâts, à l'image de 120 → 90).
+  **Charge** : une soute pleine coûte 15 % ; jamais sous le plancher. La flotte va au pas du plus lent.
+- **Réservoir** : sur la fiche de la flotte, le colon choisit d'**utiliser le carburant** de la soute : **+33 %** (120 → 160),
+  **0,5 kg par km** et par véhicule qui roule ou vole ; payé au départ, le reste **rendu** si la flotte s'arrête ou change de
+  route ; réservoir vide en chemin, elle reprend sa vitesse. Le carburant multiplie la vitesse : il compense les dégâts et la
+  charge. Basculer en route recalcule le trajet.
+- **Type de carburant selon le niveau du véhicule** (somme des niveaux de ses équipements, soute comprise) : la règle est en
+  place, avec pour l'instant un seul carburant (celui de LePlein, dès le niveau 1). Chiffres et liste : PROVISOIRE (Q-K68).
+
+**D678 · 07/12/2026 · Casier, inspection de la base, police de Teide, déchets** (codé, suite de D656, D657, D658, D664, D670, D672) :
+- **Casier** (Dossier, en rouge) : chaque amende y est inscrite (camp, police, contrebande, déchets). Le **marché noir l'efface**,
+  flotte arrêtée au camp : **5 000 TX**.
+- **Inspection de la base** : une chance de **40 %** tous les **2 jours**. La contrebande de l'Entrepôt (articles prohibés) est
+  saisie, amende de **250 TX**. Puis le **compte des déchets** : chaque kg vendu à un acheteur de **sa planète** laisse supposer
+  **0,2 kg** de déchets (roche brute) ou **1 kg** (minerai raffiné, ressource) ; le contrôleur les cherche **à la base**, dans les
+  **factures du Centre de recyclage** et dans les **reçus du marché noir** (déposés et rendus à l'inspection). Au-delà de
+  **10 %** d'écart : **1 TX par kg** manquant, au moins **150 TX**. Ce qui reste en stock devra être justifié la fois suivante.
+  L'ancienne inspection à l'arrivée en ville (D640) est retirée.
+- **Police de Teide** : une flotte repérée par les Superviseurs au retour d'une autre planète est prise en chasse **35 fois sur
+  100**. La police part de la Capitale **15 min** avant que la flotte se pose, à **1,5 unité/s** : si elle n'arrive pas à la base
+  avant la flotte, elle est **semée** ; sinon la contrebande de la soute est saisie, **400 TX** d'amende, au casier. Le Canal
+  Radio annonce la chasse et son issue. Le carburant (D679) aide à la semer.
+- **Enlèvement des déchets** au Centre de recyclage : **0,1 TX par kg**, plus la course du camion pour ceux de l'Entrepôt ; sans
+  course pour une flotte arrêtée en ville. La facture compte pour le contrôleur.
+- **Reçus de déchets traités** (100, 500, 1 000 kg) vendus au camp de marché noir **6, 25 et 45 TX** : des papiers sans poids,
+  illustrés d'un vieux reçu tamponné (Wikimedia Commons, domaine public).
+- Tous ces chiffres : PROVISOIRE (Q-K66, Q-K67).
+
+**D677 · 07/12/2026 · Les événements suivent l'activité ; un événement planétaire par jour** (codé, suite de D652 et
+D653) :
+- **Événements à ramasser** (crash, convoi attaqué, détresse) : la planète a une période d'**une heure**. À la première lecture
+  d'une période, le serveur fixe pour toute la planète combien il en naîtra : **un pour deux colons actifs** dans la dernière heure
+  (au moins un), **moins ceux qui attendent encore** d'être ramassés, **six au plus**. Le nombre ne bouge plus ensuite : tous les
+  colons voient les mêmes. La sorte est tirée selon des poids (crash 55, convoi 30, détresse 20).
+- Chacun tombe dans un **secteur différent** de la carte (coupée en 3 × 2), pour que chaque colon en ait un pas trop loin et que
+  les colons se déplacent.
+- **Événements planétaires** (pluie de météorites, nouveau nid) : **un par jour réel**, l'un ou l'autre à parts égales. L'incendie
+  et les autres catastrophes restent les dangers de la carte (D615), avec leur propre rythme.
+- Table `activite_evenements` (migration 0011). PROVISOIRE (Q-K64).
+
+**D676 · 07/12/2026 · Tout se montre en images** (Jonathan : « tu peux télécharger toute image pour illustrer les entreprises
+et autres pour le jeu ; la liste des objets dans le Comptoir doit être avec leur illustration, il faut que ce soit toujours très
+visuel pour préserver l'immersion et la facilité de compréhension du joueur ») :
+- Le **Comptoir** choisit l'objet à vendre en **cartes illustrées** (image, nom, quantité), plus de liste déroulante ; ses annonces
+  et le **Centre de recyclage** montrent l'image de chaque objet, ou son dessin au trait s'il n'en a pas, jamais une case vide.
+- **47 images** prises sur Wikimedia Commons : les 21 minerais, les ressources raffinées, les pièces, les drones, les survivants,
+  et le **camp de marché noir** (un feu de camp au fond d'un canyon rouge, la nuit), montré en médaillon sur la carte et en tête
+  de sa fiche. Sources dans IMAGES.md. « Humain » et « carburant » gardent leur dessin (pas de portrait d'une personne réelle).
+- Règle pour la suite : toute liste d'objets se montre en cartes avec l'image de l'objet.
 
 **D675 · 07/12/2026 · Premières corrections codées après la relecture** (conversation Code, suite de D656, D660, D661, D664) :
 - **Camp de marché noir** : il ne s'installe jamais à moins de **8 km** d'une Métropole ou de la Capitale, et si possible pas à

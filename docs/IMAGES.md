@@ -73,3 +73,60 @@ crew_charly), réduites et envoyées comme ressources de ce canevas. Copies réd
 ## Tête de la horde sauvage (06/12/2026, D613)
 `code/client/src/images/horde_tete.webp` : la tête de bête de profil fournie par Jonathan (D720, image détourée
 `maquettes/audit-ui/v4/sources/horde_tete.png`), réduite à 96 px de large pour le jeu.
+
+
+## Minerais, ressources, pièces, drones et camp de marché noir (07/12/2026, D676)
+Téléchargées sur Wikimedia Commons (vignettes de 320 à 480 px), libres de droits, provisoires. Fichiers dans
+`code/client/src/images/obj_<id>.jpg|png`. Écartées : les portraits de personnes réelles (pour « humain ») et un
+bidon au titre militaire (pour « carburant ») : ces deux objets gardent leur dessin au trait.
+
+| id | Fichier | Auteur | Licence | Page |
+|---|---|---|---|---|
+| hematite | File:Pyrit-with-hematite-01.jpg | CEphoto, Uwe Aranas | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Pyrit-with-hematite-01.jpg |
+| chalcopyrite | File:Chalcopyrite Ore Sample.jpg | TimBomBom1 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Chalcopyrite_Ore_Sample.jpg |
+| charbon_brut | File:Anthracite (coal).jpg | ILoveAllTrees | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Anthracite_(coal).jpg |
+| uraninite | File:Uraninite, var. Sooty Uraninite.jpg | Chris Popham | Public domain | https://commons.wikimedia.org/wiki/File:Uraninite,_var._Sooty_Uraninite.jpg |
+| minerai_aurifere | File:Gold ore (GeoDIL number - 914).jpg | Darla Sondrol | CC0 | https://commons.wikimedia.org/wiki/File:Gold_ore_(GeoDIL_number_-_914).jpg |
+| minerai_platinifere | File:Sperrylite-195702.jpg | Robert M. Lavinsky | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Sperrylite-195702.jpg |
+| bauxite | File:Bauxite specimen with relict stratification. 006.jpg | Werner Schellmann | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Bauxite_specimen_with_relict_stratification._006.jpg |
+| ilmenite | File:Ilmenite-155036.jpg | Robert M. Lavinsky | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Ilmenite-155036.jpg |
+| spodumene | File:Spodumene-62392.jpg | Robert M. Lavinsky | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Spodumene-62392.jpg |
+| monazite | File:Monazite-(Ce)-166908.jpg | Robert M. Lavinsky | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Monazite-(Ce)-166908.jpg |
+| kimberlite | File:Kimberlite picture.jpg | Woudloper | CC BY-SA 1.0 | https://commons.wikimedia.org/wiki/File:Kimberlite_picture.jpg |
+| sulfure_polymetallique | File:Sphalerite-Galena-114366.jpg | Robert M. Lavinsky | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Sphalerite-Galena-114366.jpg |
+| quartz_aurifere | File:Gold-Quartz-273364.jpg | Robert M. Lavinsky | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Gold-Quartz-273364.jpg |
+| pegmatite_complexe | File:Sodalite-aegirine-albite pegmatite, Ice River Complex BC.jpg | James St. John | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Sodalite-aegirine-albite_pegmatite,_Ice_River_Complex_BC.jpg |
+| roche_titanifere | File:Hematite-Rutile-57088.jpg | Robert M. Lavinsky | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Hematite-Rutile-57088.jpg |
+| roche_uranifere | File:Torbernite boxed.JPG | Weirdmeister | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Torbernite_boxed.JPG |
+| polymetallique_argentifere | File:Acanthite-Silver-pr04b.jpg | Robert M. Lavinsky | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Acanthite-Silver-pr04b.jpg |
+| terres_rares_complexe | File:Bastnasite-(Ce)-120255.jpg | Robert M. Lavinsky | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Bastnasite-(Ce)-120255.jpg |
+| roche_carbonee | File:ShaleUSGOV.jpg | — | Public domain | https://commons.wikimedia.org/wiki/File:ShaleUSGOV.jpg |
+| sulfure_aurifere | File:Arsenopyrite-117874.jpg | Robert M. Lavinsky | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Arsenopyrite-117874.jpg |
+| scories | File:Slag pile, Cobscar Mill - geograph.org.uk - 808593.jpg | Gordon Hatton | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Slag_pile,_Cobscar_Mill_-_geograph.org.uk_-_808593.jpg |
+| ferraille | File:Scrap metal pile at Eastside Rail Corridor Trail construction.jpg | Gene Bisbee | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Scrap_metal_pile_at_Eastside_Rail_Corridor_Trail_construction.jpg |
+| teidite | File:Rhodochrosite-crystal.jpg Rhodochrosite crystal with vivid pink coloration and sparkling texture.png | Δανάη Κωτσιομύτη | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Rhodochrosite-crystal.jpg_Rhodochrosite_crystal_with_vivid_pink_coloration_and_sparkling_texture.png |
+| aliarium | File:Amazonite et quartz fumé (Crystal Peak Colorado - USA) 4.JPG | Parent Géry | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Amazonite_et_quartz_fum%C3%A9_(Crystal_Peak_Colorado_-_USA)_4.JPG |
+| celeanium | File:Celestine - Sakoany deposit, Katsepy, Mitsinjo, Boeny, Madagascar.jpg | Ivar Leidus | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Celestine_-_Sakoany_deposit,_Katsepy,_Mitsinjo,_Boeny,_Madagascar.jpg |
+| uranium | File:Yellowcake (03010301).jpg | IAEA Imagebank | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Yellowcake_(03010301).jpg |
+| or | File:GoldNuggetUSGOV.jpg | Unknown authorUnknown author | Public domain | https://commons.wikimedia.org/wiki/File:GoldNuggetUSGOV.jpg |
+| platine | File:Large platinum nugget (replica) (Ural Mountains, Russia) 1 (17337624135).jpg | James St. John | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Large_platinum_nugget_(replica)_(Ural_Mountains,_Russia)_1_(17337624135).jpg |
+| aluminium | File:Aluminium ingots from Baz Sual, Russia.jpg | Doc Searls | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Aluminium_ingots_from_Baz_Sual,_Russia.jpg |
+| titane | File:Titan-crystal bar.JPG | Alchemist-hp (pse-mendelejew.de) | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Titan-crystal_bar.JPG |
+| lithium | File:Lithium paraffin.jpg | Tomihahndorf at German Wikipedia | Public domain | https://commons.wikimedia.org/wiki/File:Lithium_paraffin.jpg |
+| terres_rares | File:Neodymium oxide 170g.jpg | W. Oelen | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Neodymium_oxide_170g.jpg |
+| diamants | File:Rough diamonds - necklace in UV and normal light B - composite.jpg | W.carter | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Rough_diamonds_-_necklace_in_UV_and_normal_light_B_-_composite.jpg |
+| hexatag | File:AMD@14nm@GCN 5th gen@Vega10@Radeon RX Vega 64@ES-Sample@ DSCx2 top-layer closeup@10x.jpg | FritzchensFritz | CC0 | https://commons.wikimedia.org/wiki/File:AMD@14nm@GCN_5th_gen@Vega10@Radeon_RX_Vega_64@ES-Sample@_DSCx2_top-layer_closeup@10x.jpg |
+| regulateur | File:Depiction of a two-gauge pressure regulator connected to a cylinder.png | Open Critical Care &amp; World Health Organization | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Depiction_of_a_two-gauge_pressure_regulator_connected_to_a_cylinder.png |
+| refroidisseur | File:PC heat sink-topside-aluminium.jpg | Huha | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:PC_heat_sink-topside-aluminium.jpg |
+| veh_combat | File:Kongsberg Protector RWS on M1126.jpg | TSGT MIKE BUYTAS, USAF | Public domain | https://commons.wikimedia.org/wiki/File:Kongsberg_Protector_RWS_on_M1126.jpg |
+| ia_bord | File:STS-134 Endeavour's aft avionics bay 5.jpg | NASA | Public domain | https://commons.wikimedia.org/wiki/File:STS-134_Endeavour%27s_aft_avionics_bay_5.jpg |
+| cellule_energie | File:Counterfeit Samsung 12V 50000mAh Lithium-ion battery.png | Michael Brooks | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Counterfeit_Samsung_12V_50000mAh_Lithium-ion_battery.png |
+| moteur_z8 | File:Jet engine turbine.JPG | Dtom | Public domain | https://commons.wikimedia.org/wiki/File:Jet_engine_turbine.JPG |
+| bras_chargeur | File:KUKA Industrial Robot KR10 SCARA.jpg | Jo Teichmann | Public domain | https://commons.wikimedia.org/wiki/File:KUKA_Industrial_Robot_KR10_SCARA.jpg |
+| drone_espion | File:Quadcopter camera drone in flight.jpg | Josh Sorenson | CC0 | https://commons.wikimedia.org/wiki/File:Quadcopter_camera_drone_in_flight.jpg |
+| minerai_diamantifere | File:Diamond Crystal.png | User: Pieter Kuiper; USGS | Public domain | https://commons.wikimedia.org/wiki/File:Diamond_Crystal.png |
+| presse | File:Bradford Industrial Museum - hydraulic cloth press - geograph.org.uk - 8163936.jpg | Chris Allen | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Bradford_Industrial_Museum_-_hydraulic_cloth_press_-_geograph.org.uk_-_8163936.jpg |
+| drone_explo | File:UAV, AERO 2018, Friedrichshafen (1X7A4196).jpg | Matti Blume | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:UAV,_AERO_2018,_Friedrichshafen_(1X7A4196).jpg |
+| survivant | File:Emergency blanket 20110709.jpg | Tobosha | Public domain | https://commons.wikimedia.org/wiki/File:Emergency_blanket_20110709.jpg |
+| camp_noir | File:CAMPING AT NIGHT DURING A WEEK-LONG HIKING TRIP THROUGH WATER CANYON AND THE MAZE, A REMOTE AND RUGGED REGION IN THE... - NARA - 545778.jpg | David Hiser | Public domain | https://commons.wikimedia.org/wiki/File:CAMPING_AT_NIGHT_DURING_A_WEEK-LONG_HIKING_TRIP_THROUGH_WATER_CANYON_AND_THE_MAZE,_A_REMOTE_AND_RUGGED_REGION_IN_THE..._-_NARA_-_545778.jpg |
+| recu_dechets_100, _500, _1000 (obj_recu_dechets.jpg, D670) | File:Switzerland Bern 1830 receipt with revenue markings A1-3a and C1-2.jpg | Government of the Canton of Bern | Public domain | https://commons.wikimedia.org/wiki/File:Switzerland_Bern_1830_receipt_with_revenue_markings_A1-3a_and_C1-2.jpg |
