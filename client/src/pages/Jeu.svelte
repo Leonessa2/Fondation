@@ -39,6 +39,7 @@
   import Mobile from './jeu/Mobile.svelte';
   import Planete from './jeu/Planete.svelte';
   import Espace from './jeu/Espace.svelte';
+  import Galaxie from './jeu/Galaxie.svelte';
   import PremiersPas from './jeu/PremiersPas.svelte';
   import Radio from './jeu/Radio.svelte';
   import Rail from './jeu/Rail.svelte';
@@ -280,7 +281,7 @@
         <Rail {lieu} {vue} />
       {/if}
 
-      <main class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'surface' && (lieu.vue !== 'composant' || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'surface'}
+      <main class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'galaxie' && lieu.vue !== 'surface' && (lieu.vue !== 'composant' || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface'}
         class:rue={!ui.etroit && ((lieu.vue === 'metropole' && (!lieu.compagnie || estQuartier(lieu.compagnie))) || (lieu.vue === 'capitale' && !lieu.service) || pageBatiment)}
       >
         {#if lieu.vue === 'composant'}
@@ -297,6 +298,8 @@
           <Planete {vue} sujet={ui.sujet} planete={lieu.planete} />
         {:else if lieu.vue === 'espace'}
           <Espace {vue} sujet={lieu.sujet} />
+        {:else if lieu.vue === 'galaxie'}
+          <Galaxie sujet={lieu.sujet} />
         {:else if lieu.vue === 'flotte'}
           <Flotte {vue} numero={lieu.numero} vehicule={lieu.vehicule} />
         {:else if lieu.vue === 'capitale'}
@@ -316,7 +319,7 @@
              la page, qui prend toute la largeur. -->
         <aside
           class="droite"
-          class:dessus={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'surface' || (lieu.vue === 'metropole' && !lieu.compagnie) || (lieu.vue === 'capitale' && !lieu.service) || pageBatiment}
+          class:dessus={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface' || (lieu.vue === 'metropole' && !lieu.compagnie) || (lieu.vue === 'capitale' && !lieu.service) || pageBatiment}
           class:cachee={colonneCachee}
           class:repliable
           bind:offsetHeight={hautVisio}

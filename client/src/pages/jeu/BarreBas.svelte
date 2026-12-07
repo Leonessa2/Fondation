@@ -17,13 +17,13 @@
   const t = textes.jeu.cadre;
   const AVANT = ['espace', 'planete', 'lieu'] as const;
   // D569 : les vues sont celles de la possession choisie (base, flotte, Métropole).
-  const surCarte = $derived(lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'surface');
+  const surCarte = $derived(lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface');
 </script>
 
 <nav class="bas" aria-label={t.vues_titre}>
   {#each AVANT as vue (vue)}
     {#if vue === 'espace' && etape >= TUTO.LIBRE}
-      <Lien vers={cheminVue('espace', ui.sujet)} classe={`onglet${lieu.vue === 'espace' ? ' actif' : ''}`}>
+      <Lien vers={cheminVue('espace', ui.sujet)} classe={`onglet${lieu.vue === 'espace' || lieu.vue === 'galaxie' ? ' actif' : ''}`}>
         <Icone trace={VUES.espace} taille={22} />
         {t.vues.espace}
       </Lien>

@@ -27,7 +27,7 @@
   const sujet = $derived(ui.sujet);
   const vers = (s: Sujet) => cheminVue('composant', s);
   const choisi = (s: Sujet) => memeSujet(sujet, s) && lieu.vue !== 'dossier' && lieu.vue !== 'wiki' && lieu.vue !== 'rapport';
-  const surCarte = $derived(lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'surface');
+  const surCarte = $derived(lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface');
   const flottes = $derived(flottesOuvertes(etape) ? Math.max(1, vue.places.flottes) : 0);
   const ailleurs = $derived(
     lieu.vue !== 'metropole' || (etape === TUTO.REVENDRE && lieu.ville !== vue.etat.metropole),
@@ -140,7 +140,7 @@
           {#if lieu.vue !== 'planete' && planeteVisee(etape)}{@render etiquette(t.vues.planete)}{/if}
         </Lien>
       {:else if vue === 'espace' && etape >= TUTO.LIBRE}
-        <Lien vers={cheminVue('espace', sujet)} classe={`vue${lieu.vue === 'espace' ? ' active' : ''}`}>
+        <Lien vers={cheminVue('espace', sujet)} classe={`vue${lieu.vue === 'espace' || lieu.vue === 'galaxie' ? ' active' : ''}`}>
           <Icone trace={VUES.espace} taille={20} />
           <span class="hors-ecran">{t.vues.espace}</span>
         </Lien>

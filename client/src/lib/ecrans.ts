@@ -37,6 +37,8 @@ export type Lieu =
   | { vue: 'surface'; planete: string }
   /** Le secteur Hélia vu de l'espace, centré sur la planète du sujet (D569). */
   | { vue: 'espace'; sujet: Sujet }
+  /** La galaxie, ouverte depuis la vue Espace (D114, D710, D816) ; le retour ramène à la vue Espace du même sujet. */
+  | { vue: 'galaxie'; sujet: Sujet }
   /** Un emplacement de flotte (D544) ; le premier porte le numéro 0 et l'adresse /flotte/1. Sans
    *  véhicule : le résumé de la flotte ; avec : la vue Composant de ce véhicule (D547). */
   | { vue: 'flotte'; numero: number; vehicule: number | null }
@@ -54,6 +56,7 @@ export const CHEMIN_METROPOLE = '/metropole';
 export const CHEMIN_CAPITALE = '/capitale';
 export const CHEMIN_PLANETE = '/planete';
 export const CHEMIN_ESPACE = '/espace';
+export const CHEMIN_GALAXIE = '/galaxie';
 
 /** Les neuf planètes du secteur Hélia ; le colon vit sur Teide, Aliare ou Celean (D145, D400, D684). */
 export const PLANETES = ['teide', 'aliare', 'celean', 'jademe', 'veyra', 'ossane', 'meride', 'naesepe', 'thalys'];
@@ -63,17 +66,18 @@ export function cheminSurface(planete: string): string {
   return `/surface/${planete}`;
 }
 
-/** Le morceau d'adresse d'un sujet, après /planete ou /espace : rien pour la base. */
+/** Le morceau d'adresse d'un sujet, après /planete, /espace ou /galaxie : rien pour la base. */
 function suffixe(sujet: Sujet): string {
   if (sujet.genre === 'flotte') return `/flotte/${sujet.numero + 1}`;
   if (sujet.genre === 'metropole') return sujet.ville ? `/metropole/${sujet.ville}` : '/metropole';
   return '';
 }
 
-/** L'adresse d'une vue (Espace, Planète, Composant) pour un sujet de la colonne. */
-export function cheminVue(vue: 'espace' | 'planete' | 'composant', sujet: Sujet): string {
+/** L'adresse d'une vue (Espace, Galaxie, Planète, Composant) pour un sujet de la colonne. */
+export function cheminVue(vue: 'espace' | 'galaxie' | 'planete' | 'composant', sujet: Sujet): string {
   if (vue === 'planete') return CHEMIN_PLANETE + suffixe(sujet);
   if (vue === 'espace') return CHEMIN_ESPACE + suffixe(sujet);
+  if (vue === 'galaxie') return CHEMIN_GALAXIE + suffixe(sujet);
   if (sujet.genre === 'flotte') return cheminFlotte(sujet.numero);
   if (sujet.genre === 'metropole') return sujet.ville ? cheminVille(sujet.ville) : CHEMIN_METROPOLE;
   return CHEMIN_RESUME;
@@ -90,6 +94,7 @@ export function sujetDe(lieu: Lieu): Sujet | null {
       return { genre: 'metropole', ville: lieu.ville };
     case 'planete':
     case 'espace':
+    case 'galaxie':
       return lieu.sujet;
     default:
       return null;
@@ -164,7 +169,7 @@ export function lieuDe(chemin: string): Lieu | null {
   if (surface) {
     return PLANETES.includes(surface[1]) ? { vue: 'surface', planete: surface[1] } : null;
   }
-  for (const [vue, racine] of [['planete', CHEMIN_PLANETE], ['espace', CHEMIN_ESPACE]] as const) {
+  for (const [vue, racine] of [['planete', CHEMIN_PLANETE], ['espace', CHEMIN_ESPACE], ['galaxie', CHEMIN_GALAXIE]] as const) {
     if (chemin === racine || chemin.startsWith(`${racine}/`)) {
       const sujet = sujetEcrit(chemin.slice(racine.length));
       return sujet ? { vue, sujet } : null;

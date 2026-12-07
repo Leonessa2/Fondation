@@ -1,0 +1,35 @@
+// Types des moteurs cinématiques (cinematique.js, fabriqué par maquettes/audit-ui/v4/sources/gen_client.js, D816).
+
+/** Un point à l'écran, vu par la caméra de la vue Espace. */
+export type PointEcran = { x: number; y: number; w: number; ok: boolean; k: number };
+
+/** Ce que la vue Espace donne à chaque image à qui dessine par-dessus (les flottes en saut, D600). */
+export type Image = {
+  proj: (p: number[]) => PointEcran;
+  /** La position d'une planète (son identifiant : teide, meride…) à l'heure de la vue. */
+  pos: (id: string) => number[];
+  /** L'opacité des repères (0 pendant l'arrivée et les voyages). */
+  ui: number;
+  now: number;
+};
+
+export type Fiche = { tag: string; info: string; rows?: string[][]; href?: string };
+
+/** Un moteur : on le crée, on l'ajuste, on le lance, on l'arrête. */
+export declare class Moteur {
+  constructor(props: Record<string, unknown>);
+  componentDidMount(): void;
+  componentWillUnmount(): void;
+}
+
+export declare class MoteurEspace extends Moteur {
+  /** Les fiches des planètes et des portes, par identifiant. */
+  FI: Record<string, Fiche>;
+  parImage?: (image: Image) => void;
+}
+
+export declare class MoteurGalaxie extends Moteur {}
+
+export const DOM_ESPACE: { pc: string; mob: string };
+export const DOM_GALAXIE: { pc: string; mob: string };
+export const STYLE: string;

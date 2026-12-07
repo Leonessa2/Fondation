@@ -1,14 +1,15 @@
 <script lang="ts">
-  // La vue Espace (D569, maquette « Vue Espace ») : le secteur Hélia en 3D, ses trois systèmes, leurs
-  // planètes et portes de saut. Elle s'ouvre sur la planète du sujet choisi dans la colonne (la base,
-  // une flotte, une Métropole : tous sur Teide pour l'instant). « Vue surface » mène à la carte du sujet.
-  import { onMount, untrack } from 'svelte';
+  // La vue Espace (D569, D816) : le plan cinématique de la maquette v4 (D726–D729), le secteur Hélia en relief, ses trois
+  // systèmes, leurs planètes et portes de saut. Le moteur et le DOM viennent tels quels des planches (lib/espace/cinematique.js,
+  // fabriqué par gen_client.js) ; le jeu y met la planète du colon (D684), le nom du sujet choisi dans la colonne, les liens
+  // « Vue surface » (la carte du sujet, ou la visite d'une autre planète, D570) et « Galaxie », et les flottes en saut (D600).
   import { jeu } from '../../lib/base.svelte';
   import { cheminSurface, cheminVue, PLANETES, type Sujet } from '../../lib/ecrans';
-  import { Systeme, type ValeursEspace } from '../../lib/espace/systeme';
+  import { DOM_ESPACE, MoteurEspace } from '../../lib/espace/cinematique';
+  import { domA, lancer, suivreLien, suivreTaille, type Taille } from '../../lib/espace/cinema';
+  import { dessinerRoutes, type Route } from '../../lib/espace/routes';
   import { escale, flottesFormees, nomFlotte } from '../../lib/flottes';
   import { remplir } from '../../lib/format';
-  import Lien from '../../lib/Lien.svelte';
   import { nomVille } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -18,10 +19,14 @@
   const t = textes.jeu.espace;
 
   let cadre = $state<HTMLDivElement | null>(null);
-  let toile = $state<HTMLCanvasElement | null>(null);
-  let fiche = $state<HTMLElement | null>(null);
-  let v = $state<ValeursEspace | null>(null);
-  let moteur = $state<Systeme | null>(null);
+  let taille = $state<Taille | null>(null);
+
+  $effect(() => {
+    if (cadre === null) return;
+    return suivreTaille(cadre, (nouvelle) => {
+      if (taille === null || nouvelle.w !== taille.w || nouvelle.h !== taille.h || nouvelle.mob !== taille.mob) taille = nouvelle;
+    });
+  });
 
   /** Le nom du sujet, pour la fiche de sa planète. */
   const nomSujet = $derived(
@@ -34,43 +39,13 @@
 
   /** Une flotte en saut ou en escale n'est plus sur la planète du colon (D600). */
   const enSaut = $derived(sujet.genre === 'flotte' && !!vue.etat.flottes[sujet.numero]?.saut);
-
-  /** La planète choisie dans la vue (son identifiant : teide, meride…). */
-  const choisie = $derived(v && moteur ? (moteur.state.sel ?? '') : '');
-
-  /** La caméra suit la planète du sujet : celle du colon, où tout se trouve pour l'instant (D684). */
-  function centrer() {
-    if (moteur === null) return;
-    moteur.chezSoi = jeu.planete;
-    moteur.follow = jeu.planete;
-    moteur.focus = 'helia';
-    moteur.camT.dist = 420;
-    moteur.setState({ sel: jeu.planete, sys: 'helia' });
-  }
-
-  onMount(() => {
-    if (cadre === null || toile === null || fiche === null) return;
-    const m = new Systeme({});
-    m.wrap = cadre;
-    m.cv = toile;
-    m.card = fiche;
-    m.changed = () => (v = m.renderVals());
-    m.componentDidMount();
-    moteur = m;
-    centrer();
-    v = m.renderVals();
-    return () => {
-      m.componentWillUnmount();
-      moteur = null;
-    };
-  });
+  const ici = $derived(enSaut ? '' : remplir(t.ici, { nom: nomSujet }));
 
   // Les flottes en saut (D600) : une route animée entre la planète du colon et celle visée, avec leur nom.
-  $effect(() => {
-    if (moteur === null) return;
+  const routes = $derived.by((): Route[] => {
     const decalage = vue.maintenant - Date.now() / 1000;
     const planetes = jeu.catalogue!.metropole.planete;
-    moteur.routes = flottesFormees(vue).flatMap(({ numero, flotte }) => {
+    return flottesFormees(vue).flatMap(({ numero, flotte }) => {
       const s = flotte.saut;
       if (!s || s.raid || escale(flotte, vue.maintenant)) return [];
       const ailleurs = planetes.find((p) => p.villes.includes(s.ville))?.id;
@@ -79,62 +54,64 @@
       return [{ de: s.retour ? ailleurs : jeu.planete, vers: s.retour ? jeu.planete : ailleurs, depart: s.depart, arrivee: s.arrivee, decalage, label }];
     });
   });
-
-  // Choisir une autre possession dans la colonne recentre la vue sur elle.
+  // Lues à chaque image par le moteur, hors de la réactivité.
+  let enCours: { routes: Route[]; ici: string } = { routes: [], ici: '' };
   $effect(() => {
-    void JSON.stringify(sujet);
-    untrack(centrer);
+    enCours = { routes, ici };
+    const el = cadre?.querySelector('#es-c-ici');
+    if (el) el.textContent = ici;
   });
+
+  /** L'arrivée (la plongée sur la planète) ne se joue qu'à l'ouverture, pas quand la fenêtre change de taille. */
+  let jouee = false;
+
+  /** Une nouvelle vue à chaque taille d'écran (le moteur la fixe au départ), et pour un autre sujet. */
+  const cle = $derived(taille ? `${taille.w}×${taille.h}·${taille.mob}·${jeu.planete}·${JSON.stringify(sujet)}` : '');
+
+  function demarrer(racine: HTMLElement) {
+    const { w, h } = taille!;
+    const chez = jeu.planete;
+    const m = new MoteurEspace({});
+    // La planète du colon est « la sienne » (D684) ; les fiches et les étiquettes des planches la donnent à Teide.
+    for (const id of PLANETES) {
+      const f = m.FI[id];
+      if (!f) continue;
+      f.info = f.info.replace(t.siege, '') + (id === chez ? t.siege : '');
+      if (id === chez) f.tag = t.ma_planete;
+      else if (f.tag === t.ma_planete) f.tag = t.rivale;
+      f.href = id === chez ? cheminVue('planete', sujet) : cheminSurface(id);
+      const statut = racine.querySelector(`#es-lb-${id} span`);
+      if (statut && id === chez) statut.textContent = t.ma_planete;
+      else if (statut && statut.textContent === t.ma_planete) statut.textContent = t.colonisee;
+    }
+    racine.querySelector('#es-c-ici')!.textContent = enCours.ici;
+    racine.querySelector('#es-gal')?.setAttribute('href', cheminVue('galaxie', sujet));
+    racine.querySelector('#es-c-go')?.setAttribute('href', '#');
+    racine.dataset.fin = jouee ? '1' : '0';
+    const toile = racine.querySelector<HTMLCanvasElement>('canvas.routes')!;
+    m.parImage = (image) => dessinerRoutes(toile, w, h, enCours.routes, image);
+    racine.addEventListener('click', suivreLien);
+    const arreter = lancer(m, racine);
+    jouee = true;
+    return {
+      destroy() {
+        racine.removeEventListener('click', suivreLien);
+        arreter();
+      },
+    };
+  }
 </script>
 
-<div class="espace" bind:this={cadre} style:cursor={v?.cursor ?? 'grab'}>
-  <canvas bind:this={toile}></canvas>
-  <div class="voile" aria-hidden="true"></div>
-
-  {#if v}
-    <div class="barre" title={t.aide}>
-      <span class="secteur">{t.secteur}</span>
-      <span class="sep" aria-hidden="true"></span>
-      <span class="horloge">{v.clock}</span>
-      <button class="lecture" aria-label={moteur?.state.playing ? t.pause : t.reprendre} onclick={v.togglePlay}>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={v.playIcon} /></svg>
-      </button>
-      <button class="mot" onclick={() => { v?.resetView(); centrer(); }}>{t.recadrer}</button>
-    </div>
-
-    <div class="systemes" role="tablist" aria-label={t.systemes}>
-      {#each v.systems as s (s.n)}
-        <button role="tab" aria-selected={s.on} class:on={s.on} style:border-bottom-color={s.on ? s.c : 'transparent'} title={s.tip} onclick={s.go}>
-          <span class="point" style:background={s.c} style:box-shadow="0 0 6px {s.c}"></span>{s.n}
-        </button>
-      {/each}
-    </div>
+<div class="espace" class:mob={taille?.mob} bind:this={cadre}>
+  {#if taille}
+    {#key cle}
+      <div id="es-root" data-w={taille.w} data-h={taille.h} data-mob={taille.mob ? '1' : '0'} data-chez={jeu.planete} style:width="{taille.w}px" style:height="{taille.h}px" use:demarrer>
+        <canvas class="routes" aria-hidden="true"></canvas>
+        <!-- Le DOM de la planche (gen_espace.js), tel quel. -->
+        {@html domA(DOM_ESPACE, taille)}
+      </div>
+    {/key}
   {/if}
-
-  <!-- La fiche suit la planète choisie : le moteur la déplace lui-même (transform). -->
-  <aside class="fiche" bind:this={fiche} aria-label={t.fiche} style:display={v?.cardDisp === 'none' ? 'none' : 'flex'} style:border-left-color={v?.pl.color}>
-    {#if v}
-      <div class="tete"><h2>{v.pl.name}</h2><span style:color={v.pl.color}>{v.pl.tag}</span></div>
-      {#if choisie === jeu.planete && !enSaut}<p class="ici">{remplir(t.ici, { nom: nomSujet })}</p>{/if}
-      <p class="info">{v.pl.info}</p>
-      <div class="lignes">
-        {#each v.pl.rows as r, i (i)}
-          <span>{r.k} <b style:color={r.c}>{r.v}</b></span>
-        {/each}
-      </div>
-      <div class="actions">
-        <button class="suivre" onclick={v.followSel}>{t.suivre}</button>
-        {#if choisie === jeu.planete}
-          <Lien vers={cheminVue('planete', sujet)} classe="surface">{t.vue_surface}</Lien>
-        {:else if PLANETES.includes(choisie)}
-          <!-- Les autres planètes se visitent (D570) : leur surface, sans y agir. -->
-          <Lien vers={cheminSurface(choisie)} classe="surface">{t.vue_surface}</Lien>
-        {:else}
-          <span class="surface ferme">{v.pl.link ? t.bientot : v.pl.btn}</span>
-        {/if}
-      </div>
-    {/if}
-  </aside>
 </div>
 
 <style>
@@ -143,193 +120,45 @@
     inset: 0;
     overflow: hidden;
     background: #010309;
+  }
+  /* La racine des planches (gen_espace.js). */
+  .espace :global(#es-root) {
+    position: relative;
+    overflow: hidden;
+    background: #010309;
+    color: #e8f3ff;
+    font: 14px/1.45 var(--corps);
     touch-action: none;
     user-select: none;
   }
-  canvas {
+  .espace :global(.m) {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .routes {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    display: block;
-  }
-  .voile {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-      linear-gradient(180deg, rgba(1, 3, 9, 0.55), transparent 90px),
-      radial-gradient(ellipse at 42% 50%, transparent 52%, rgba(1, 3, 9, 0.78) 100%);
-  }
-  /* Le décor passe sous la colonne des vues (Rail) : les outils commencent après elle. */
-  .barre,
-  .systemes {
-    position: absolute;
-    left: 74px;
-    display: flex;
-    align-items: center;
-    background: rgba(4, 10, 22, 0.62);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(120, 190, 255, 0.12);
-  }
-  .barre {
-    top: 14px;
-    gap: 2px;
-    height: 36px;
-    padding: 0 4px 0 10px;
-  }
-  .secteur {
-    font: 700 13px var(--titre);
-    letter-spacing: 3px;
-    color: #c9dbef;
-    text-transform: uppercase;
-  }
-  .sep {
-    width: 1px;
-    height: 18px;
-    margin: 0 8px;
-    background: rgba(120, 190, 255, 0.15);
-  }
-  .horloge {
-    min-width: 70px;
-    font: 13px var(--mono);
-    color: #9fdcff;
-  }
-  .lecture {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border: 0;
-    background: transparent;
-    color: #43d1ff;
-    cursor: pointer;
-  }
-  .mot {
-    height: 30px;
-    padding: 0 8px;
-    border: 0;
-    background: transparent;
-    color: #8fb0d3;
-    font: 600 11px var(--titre);
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-  .mot:hover {
-    color: #e8f3ff;
-  }
-  .systemes {
-    top: 56px;
-  }
-  .systemes button {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    height: 30px;
-    padding: 0 11px;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: transparent;
-    color: #9fb6d2;
-    font: 700 11px var(--titre);
-    letter-spacing: 2px;
-    cursor: pointer;
-  }
-  .systemes button.on {
-    background: rgba(67, 209, 255, 0.1);
-    color: #e8f3ff;
-  }
-  .point {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-  }
-  .fiche {
-    position: absolute;
-    left: 0;
-    top: 0;
     z-index: 2;
-    width: 250px;
-    flex-direction: column;
-    gap: 6px;
-    padding: 10px 12px;
-    transform: translate(-600px, -600px);
-    background: rgba(4, 10, 22, 0.66);
-    backdrop-filter: blur(14px);
-    border: 1px solid rgba(120, 190, 255, 0.14);
-    border-left: 2px solid #43d1ff;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
   }
-  .tete {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
+  /* Le décor passe sous la colonne des vues (Rail) et l'en-tête : les outils commencent après elle, comme sur la planche
+     (164 px = la colonne de la maquette ; 72 px = sous l'en-tête). */
+  .espace:not(.mob) :global(#es-bar),
+  .espace:not(.mob) :global(#es-tabs) {
+    left: 74px !important;
   }
-  .tete h2 {
-    font: 700 20px var(--titre);
-    letter-spacing: 4px;
+  .espace:not(.mob) :global(#es-bar) {
+    top: 16px !important;
   }
-  .tete span {
-    font: 600 10px var(--titre);
-    letter-spacing: 2px;
-  }
-  .ici {
-    font: 600 12px var(--corps);
-    color: #43d1ff;
-  }
-  .info {
-    font-size: 12px;
-    line-height: 1.45;
-    color: #a9bfd8;
-  }
-  .lignes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    font-size: 12px;
-    color: #8fb0d3;
-  }
-  .lignes b {
-    font-weight: 600;
-  }
-  .actions {
-    display: flex;
-    gap: 6px;
-    margin-top: 2px;
-  }
-  .suivre,
-  .actions :global(.surface) {
-    flex: 1;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font: 700 11px var(--titre);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    text-decoration: none;
-  }
-  .suivre {
-    border: 1px solid rgba(120, 190, 255, 0.18);
-    background: transparent;
-    color: #e8f3ff;
-    cursor: pointer;
-  }
-  .actions :global(.surface) {
-    background: #43d1ff;
-    border: 1px solid #43d1ff;
-    color: #03101c;
-  }
-  .actions .surface.ferme {
-    background: transparent;
-    border-color: rgba(120, 190, 255, 0.2);
-    color: #6f88ad;
+  .espace:not(.mob) :global(#es-tabs) {
+    top: 58px !important;
   }
   @media (max-width: 900px) {
-    .barre,
-    .systemes {
-      left: 10px;
+    .espace:not(.mob) :global(#es-bar),
+    .espace:not(.mob) :global(#es-tabs) {
+      left: 10px !important;
     }
   }
 </style>
