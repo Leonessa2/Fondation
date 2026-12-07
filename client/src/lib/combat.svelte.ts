@@ -122,21 +122,30 @@ export function hordeEnMots(ruche: number): string {
     .join(', ');
 }
 
-/** Ouvre le replay d'un combat. */
 /** Les unités pour le replay : les gardes Open Security y sont de l'infanterie. */
 function unitesReplay(combat: Combat) {
   return combat.unites.map((u) => ({ camp: u.camp === 'assaillant' ? 'A' : 'D', type: u.genre === 'garde' ? 'inf' : u.genre }));
 }
 
+/** L'adresse du replay d'un combat. `integre` : dans la page du rapport, à la place de la scène (sans ✕
+ *  ni « Rapport détaillé »). */
+export function adresseReplay(vue: VueBase, combat: Combat, integre = false): string {
+  const donnees = combat.raid
+    ? donneesRaid(vue, combat, combat.raid)
+    : combat.defense
+      ? donneesDefense(vue, combat, combat.defense)
+      : donneesRuche(vue, combat);
+  return `/combat/replay.html${integre ? '?integre' : ''}#reel=${encodeURIComponent(JSON.stringify(donnees))}`;
+}
+
+/** Ouvre le replay d'un combat, par-dessus tout le jeu. */
 export function ouvrirReplay(vue: VueBase, combat: Combat): void {
-  if (combat.raid) {
-    ouvrirRaid(vue, combat, combat.raid);
-    return;
-  }
-  if (combat.defense) {
-    ouvrirDefense(vue, combat, combat.defense);
-    return;
-  }
+  replay.adresse = adresseReplay(vue, combat);
+  replay.instant = combat.instant;
+}
+
+/** Le replay d'un combat contre une ruche (D603). */
+function donneesRuche(vue: VueBase, combat: Combat) {
   const t = textes.jeu.combat;
   const issue = combat.ruche_detruite
     ? { k: t.issue.detruite_k, h: t.issue.detruite_h, txt: remplir(t.issue.detruite, { duree: duree(jeu.catalogue!.flottes.combat.repousse_s) }) }
@@ -154,12 +163,11 @@ export function ouvrirReplay(vue: VueBase, combat: Combat): void {
     ),
     issue,
   };
-  replay.adresse = `/combat/replay.html#reel=${encodeURIComponent(JSON.stringify(donnees))}`;
-  replay.instant = combat.instant;
+  return donnees;
 }
 
 /** Le replay d'un raid d'un colon d'une autre planète (D685), vu par l'assaillant ou par la base attaquée. */
-function ouvrirRaid(vue: VueBase, combat: Combat, raid: IssueRaid): void {
+function donneesRaid(vue: VueBase, combat: Combat, raid: IssueRaid) {
   const t = textes.jeu.raid;
   const assaillant = raid.attaquant === jeu.nom;
   const pille = Object.values(raid.pille).reduce((a: number, b) => a + (b ?? 0), 0);
@@ -182,12 +190,11 @@ function ouvrirRaid(vue: VueBase, combat: Combat, raid: IssueRaid): void {
     ),
     issue,
   };
-  replay.adresse = `/combat/replay.html#reel=${encodeURIComponent(JSON.stringify(donnees))}`;
-  replay.instant = combat.instant;
+  return donnees;
 }
 
 /** Le replay d'une vague contre la base (D607). */
-function ouvrirDefense(vue: VueBase, combat: Combat, defense: Defense): void {
+function donneesDefense(vue: VueBase, combat: Combat, defense: Defense) {
   const t = textes.jeu.combat.vague;
   const pct = nombre(defense.degats_pct, 1);
   const issue = defense.repoussee
@@ -205,8 +212,7 @@ function ouvrirDefense(vue: VueBase, combat: Combat, defense: Defense): void {
     ),
     issue,
   };
-  replay.adresse = `/combat/replay.html#reel=${encodeURIComponent(JSON.stringify(donnees))}`;
-  replay.instant = combat.instant;
+  return donnees;
 }
 
 /** Le nom d'un genre de l'Essaim, au pluriel si besoin. */

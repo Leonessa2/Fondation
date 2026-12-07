@@ -1,31 +1,17 @@
 <script lang="ts">
   // Le rapport d'un combat (D608), au dessin de la maquette « Rapport de combat »
-  // (maquettes/principale/project/Combat.dc.html) : le bandeau de l'issue, le détail salve par salve (on
-  // le lit en lecture, pas à pas, ou en cliquant une salve), le bilan par modèle et « Après le combat ».
+  // (maquettes/principale/project/Combat.dc.html) : le bandeau de l'issue, le replay du combat (la même scène
+  // que « Revoir le combat », dans la page), le bilan par modèle et « Après le combat ».
   // Pas de butin ni de raid à plusieurs contre l'Essaim. Un raid entre planètes (D685) se lit du côté de
   // l'assaillant ou de la base raidée : état de la base, pillage, prime.
-  import { onDestroy } from 'svelte';
   import { jeu, nomObjet } from '../../lib/base.svelte';
   import { coordonnees } from '../../lib/carte';
-  import { niveauCombat, ouvrirReplay } from '../../lib/combat.svelte';
+  import { adresseReplay, niveauCombat, ouvrirReplay } from '../../lib/combat.svelte';
   import { cheminBatiment, cheminFlotte } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
   import { duree, nombre, poids, remplir } from '../../lib/format';
-  import { photoObjet } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
-  import {
-    bilan,
-    campDuJoueur,
-    issue,
-    journal,
-    modeleUnite,
-    modeles,
-    neutralises,
-    nomAdverse,
-    pointsPerdus,
-    prixReparation,
-    santeModele,
-  } from '../../lib/rapport';
+  import { bilan, campDuJoueur, issue, nomAdverse, pointsPerdus, prixReparation } from '../../lib/rapport';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -34,20 +20,12 @@
   const t = textes.jeu.rapport;
   const combat = $derived((vue.etat.combats ?? []).find((c) => c.instant === instant) ?? null);
   const n = $derived(combat?.salves.length ?? 0);
-  const liste = $derived(combat ? modeles(vue, combat) : []);
   const lignes = $derived(combat ? bilan(vue, combat) : []);
   const plusFort = $derived(Math.max(1, ...lignes.map((l) => l.degats)));
   const fin = $derived(combat ? issue(combat) : null);
 
-  // La lecture : une salve toutes les 1,5 s, comme la maquette.
-  let salve = $state(0);
-  let lecture = $state(true);
-  const minuteur = setInterval(() => {
-    if (!lecture) return;
-    if (salve >= n) lecture = false;
-    else salve += 1;
-  }, 1500);
-  onDestroy(() => clearInterval(minuteur));
+  /** Le replay du combat, dans la page (D608, demandé par Jonathan le 07/12). */
+  const adresse = $derived(combat ? adresseReplay(vue, combat, true) : '');
 
   const date = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const ligne = $derived.by(() => {
@@ -64,22 +42,6 @@
   const retour = $derived(
     combat && campDuJoueur(combat) === 'defenseur' ? cheminBatiment('perimetre') : cheminFlotte(combat?.flotte ?? 0),
   );
-  /** Le nom d'un camp au-dessus de la scène : « Vous · nom », l'Essaim ou la base d'en face. */
-  const nomCamp = (camp: 'assaillant' | 'defenseur') =>
-    combat && campDuJoueur(combat) === camp ? remplir(t.vous, { nom: jeu.nom }) : combat ? nomAdverse(combat) : '';
-
-  /** Les tirs de la salve affichée, pour les traits de la maquette (6 de chaque côté au plus). */
-  const traits = $derived.by(() => {
-    if (!combat || salve === 0) return [];
-    const moi = campDuJoueur(combat);
-    const tirs = (combat.salves[salve - 1] ?? []).filter((x) => x.touche);
-    const de = (joueur: boolean) => tirs.filter((x) => (combat.unites[x.de].camp === moi) === joueur).slice(0, 6);
-    return [
-      ...de(true).map((_, i) => ({ y: 16 + i * 13 + (salve % 3) * 2, joueur: true, retard: i * 0.12 })),
-      ...de(false).map((_, i) => ({ y: 22 + i * 13 + (salve % 2) * 3, joueur: false, retard: 0.3 + i * 0.12 })),
-    ];
-  });
-
   /** L'après-combat, comme les cartes de la maquette : un titre, une phrase, une valeur. */
   const apres = $derived.by(() => {
     if (!combat) return [];
@@ -179,82 +141,7 @@
 
     <h2 class="ttl">{remplir(t.detail, { n })}</h2>
     <section class="pnl scene">
-      <div class="lueurs" aria-hidden="true"></div>
-      <div class="lbl haut-g">{nomCamp('assaillant')}</div>
-      <div class="lbl haut-d">{nomCamp('defenseur')}</div>
-      <div class="round"><span class="lbl">{t.salve}</span><b>{salve} / {n}</b></div>
-      {#each ['assaillant', 'defenseur'] as const as camp (camp)}
-        <div class="colonne {camp}">
-          {#each liste.filter((m) => m.camp === camp) as m (m.cle)}
-            {@const sante = santeModele(combat, m, salve)}
-            {@const tombes = neutralises(combat, m, salve)}
-            {@const modele = modeleUnite(vue, combat, m.unites[0])}
-            {@const photo = modele
-              ? photoObjet(modele)
-              : combat.unites[m.unites[0]].genre === 'tour'
-                ? photoObjet('tourelle_0')
-                : undefined}
-            <div class="unite" class:joueur={m.joueur} class:hors={tombes === m.unites.length}>
-              {#if photo}
-                <span class="image">
-                  <img src={photo} alt="" />
-                  {#if tombes === m.unites.length}<span class="neutre">{t.neutralise}</span>{/if}
-                </span>
-              {/if}
-              <span class="infos">
-                <b>{m.nom} <span class="nb">×{m.unites.length}</span></b>
-                <span class="barre"><span style:width="{sante * 100}%"></span></span>
-                <span class="pv">
-                  {remplir(t.sante, { pct: nombre(sante * 100), restants: m.unites.length - tombes, total: m.unites.length })}
-                </span>
-              </span>
-            </div>
-          {/each}
-        </div>
-      {/each}
-      {#key salve}
-        {#each traits as trait, i (i)}
-          <span
-            class="trait"
-            class:adverse={!trait.joueur}
-            class:inverse={(campDuJoueur(combat) === 'assaillant') !== trait.joueur}
-            style:top="{trait.y}%"
-            style:animation-delay="{trait.retard}s"
-            aria-hidden="true"
-          ></span>
-        {/each}
-      {/key}
-      <div class="commandes">
-        <button class="pas" aria-label={t.debut} title={t.debut} onclick={() => ((salve = 0), (lecture = true))}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z" /></svg>
-        </button>
-        <button
-          class="lire"
-          aria-label={lecture ? t.pause : t.lecture}
-          title={lecture ? t.pause : t.lecture}
-          onclick={() => {
-            if (!lecture && salve >= n) salve = 0;
-            lecture = !lecture;
-          }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d={lecture ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M7 4l13 8-13 8z'} />
-          </svg>
-        </button>
-        <button class="pas" aria-label={t.suivante} title={t.suivante} onclick={() => ((salve = Math.min(n, salve + 1)), (lecture = false))}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z" /></svg>
-        </button>
-        <div class="crans">
-          {#each { length: n + 1 }, i (i)}
-            <button
-              class:passe={i <= salve}
-              aria-label={remplir(t.aller, { n: i })}
-              onclick={() => ((salve = i), (lecture = false))}
-            ></button>
-          {/each}
-        </div>
-        <span class="journal">{journal(vue, combat, salve)}</span>
-      </div>
+      {#key combat.instant}<iframe src={adresse} title={t.titre}></iframe>{/key}
     </section>
 
     <div class="bas">
@@ -286,7 +173,7 @@
             {#if a.valeur}<span class="mono valeur" style:color={a.ton}>{a.valeur}</span>{/if}
           </div>
         {/each}
-        <button class="btn plein" onclick={() => ouvrirReplay(vue, combat)}>{t.revoir}</button>
+        <button class="btn plein" onclick={() => ouvrirReplay(vue, combat)}>{t.plein_ecran}</button>
       </section>
     </div>
   </div>
@@ -379,229 +266,17 @@
     text-transform: uppercase;
   }
 
-  /* Le détail : les deux camps face à face, la salve au milieu, la lecture en bas. */
+  /* Le replay du combat, à la largeur du rapport. */
   .scene {
-    position: relative;
-    height: 340px;
+    aspect-ratio: 16 / 9;
+    max-height: 72vh;
     overflow: hidden;
   }
-  .lueurs {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(ellipse at 15% 50%, rgba(67, 209, 255, 0.14), transparent 45%),
-      radial-gradient(ellipse at 85% 50%, rgba(255, 140, 60, 0.14), transparent 45%);
-  }
-  .haut-g {
-    position: absolute;
-    left: 16px;
-    top: 12px;
-  }
-  .haut-d {
-    position: absolute;
-    right: 16px;
-    top: 12px;
-  }
-  .round {
-    position: absolute;
-    left: 50%;
-    top: 10px;
-    transform: translateX(-50%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  .round b {
-    font: 26px var(--mono);
-    color: #e8f3ff;
-  }
-  .colonne {
-    position: absolute;
-    top: 50px;
-    bottom: 60px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-around;
-  }
-  .colonne.assaillant {
-    left: 28px;
-  }
-  .colonne.defenseur {
-    right: 28px;
-  }
-  .unite {
-    --c: #ff9a3d;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    transition: opacity 0.6s;
-  }
-  .unite.joueur {
-    --c: #43d1ff;
-  }
-  .defenseur .unite {
-    flex-direction: row-reverse;
-  }
-  .unite.hors {
-    opacity: 0.45;
-  }
-  .image {
-    position: relative;
-    width: 84px;
-    height: 60px;
-    flex-shrink: 0;
-  }
-  .image img {
+  .scene iframe {
+    display: block;
     width: 100%;
     height: 100%;
-    object-fit: contain;
-    mix-blend-mode: screen;
-    filter: drop-shadow(0 0 8px var(--c));
-  }
-  .defenseur .image img {
-    transform: scaleX(-1);
-  }
-  .neutre {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(2, 6, 14, 0.55);
-    color: #ff7a7a;
-    font: 700 12px var(--titre);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-  }
-  .infos {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 110px;
-    align-items: flex-start;
-  }
-  .defenseur .infos {
-    align-items: flex-end;
-  }
-  .infos b {
-    font: 700 14px var(--titre);
-    letter-spacing: 1.5px;
-    color: #e8f3ff;
-  }
-  .nb {
-    font-family: var(--mono);
-    color: var(--c);
-  }
-  .barre {
-    width: 110px;
-    height: 5px;
-    background: rgba(255, 255, 255, 0.1);
-  }
-  .barre span {
-    display: block;
-    height: 100%;
-    background: var(--c);
-    transition: width 0.8s;
-  }
-  .defenseur .barre span {
-    margin-left: auto;
-  }
-  .pv {
-    font: 10px var(--mono);
-    color: #8fb0d3;
-  }
-  .trait {
-    position: absolute;
-    left: 27%;
-    width: 46%;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, #43d1ff, #fff);
-    box-shadow: 0 0 8px #43d1ff;
-    transform-origin: left center;
-    opacity: 0;
-    animation: tir 0.9s ease-out forwards;
-  }
-  .trait.adverse {
-    background: linear-gradient(90deg, transparent, #ff9a3d, #fff);
-    box-shadow: 0 0 8px #ff9a3d;
-  }
-  .trait.inverse {
-    transform-origin: right center;
-    background: linear-gradient(270deg, transparent, #ff9a3d, #fff);
-  }
-  .trait.inverse:not(.adverse) {
-    background: linear-gradient(270deg, transparent, #43d1ff, #fff);
-  }
-  @keyframes tir {
-    0% {
-      opacity: 0;
-      transform: scaleX(0);
-    }
-    25% {
-      opacity: 1;
-    }
-    100% {
-      opacity: 0;
-      transform: scaleX(1);
-    }
-  }
-  .commandes {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 50px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0 14px;
-    background: rgba(2, 6, 14, 0.75);
-    border-top: 1px solid rgba(120, 190, 255, 0.15);
-  }
-  .pas {
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: transparent;
-    border: 1px solid rgba(120, 190, 255, 0.12);
-    color: #c9dbef;
-    cursor: pointer;
-  }
-  .lire {
-    width: 36px;
-    height: 36px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     border: 0;
-    border-radius: 50%;
-    background: #43d1ff;
-    color: #03101c;
-    cursor: pointer;
-  }
-  .crans {
-    flex: 1;
-    display: flex;
-    gap: 4px;
-  }
-  .crans button {
-    flex: 1;
-    height: 8px;
-    padding: 0;
-    border: 0;
-    background: rgba(120, 190, 255, 0.15);
-    cursor: pointer;
-  }
-  .crans button.passe {
-    background: #43d1ff;
-  }
-  .journal {
-    min-width: 320px;
-    max-width: 46%;
-    font-size: 13px;
-    color: #c9dbef;
   }
 
   /* Le bas : le bilan par modèle à gauche, l'après-combat à droite. */
@@ -702,9 +377,6 @@
   @media (max-width: 900px) {
     .bas {
       grid-template-columns: 1fr;
-    }
-    .journal {
-      display: none;
     }
     h1 {
       font-size: 24px;

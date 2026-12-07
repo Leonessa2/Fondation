@@ -71,12 +71,6 @@ export function modeles(vue: VueBase, combat: Combat): Modele[] {
   return [...liste.filter((m) => m.joueur), ...liste.filter((m) => !m.joueur)];
 }
 
-/** La santé moyenne d'un modèle après `salve` salves (0 : avant la première), de 0 à 1. */
-export function santeModele(combat: Combat, modele: Modele, salve: number): number {
-  const s = combat.sante[Math.min(salve, combat.sante.length - 1)] ?? [];
-  return modele.unites.reduce((somme, i) => somme + (s[i] ?? 0), 0) / modele.unites.length;
-}
-
 /** Combien d'unités d'un modèle sont neutralisées (à 0 %) après `salve` salves. */
 export function neutralises(combat: Combat, modele: Modele, salve: number): number {
   const s = combat.sante[Math.min(salve, combat.sante.length - 1)] ?? [];
@@ -97,24 +91,6 @@ export function bilan(vue: VueBase, combat: Combat): LigneBilan[] {
     const n = neutralises(combat, modele, fin);
     return { modele, engages: modele.unites.length, neutralises: n, restants: modele.unites.length - n, degats: infliges(combat, modele) };
   });
-}
-
-/** Ce qui s'est passé pendant une salve (1 à n), en une phrase ; 0 : la mise en place. */
-export function journal(vue: VueBase, combat: Combat, salve: number): string {
-  if (salve <= 0 && combat.raid) return remplir(t.journal.depart_raid, { attaquant: combat.raid.attaquant, cible: combat.raid.cible });
-  if (salve <= 0) return combat.defense ? t.journal.depart_vague : t.journal.depart_ruche;
-  const tirs = combat.salves[salve - 1] ?? [];
-  const morceaux = [remplir(t.journal.tirs, { n: tirs.length, touches: tirs.filter((x) => x.touche).length })];
-  for (const modele of modeles(vue, combat)) {
-    const tombes = neutralises(combat, modele, salve) - neutralises(combat, modele, salve - 1);
-    if (tombes > 0) {
-      morceaux.push(
-        remplir(modele.joueur ? t.journal.perdu : t.journal.neutralise, { n: tombes, nom: modele.nom }),
-      );
-    }
-  }
-  if (morceaux.length === 1) morceaux.push(t.journal.aucun);
-  return `${remplir(t.journal.salve, { n: salve })} ${morceaux.join(' ')}`;
 }
 
 /** L'issue, pour le bandeau : victoire, défaite, ou repli (contre une ruche encore debout). */

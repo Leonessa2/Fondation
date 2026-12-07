@@ -6,6 +6,8 @@ const LIEUX=[{"id":"teide-ete","planete":"Teide","saison":"été","titre":"Plain
 /* ================== combat reçu du jeu (D603) ================== */
 // L'adresse peut venir d'un lien forgé : on ne garde que des nombres, des genres connus et du texte
 // échappé (il finit dans innerHTML).
+// Intégré à la page du rapport (?integre) : ni ✕ ni « Rapport détaillé », on y est déjà.
+const INTEGRE=new URLSearchParams(location.search).has('integre');
 const REEL=(()=>{try{const h=location.hash;if(!h.startsWith('#reel='))return null;const R=JSON.parse(decodeURIComponent(h.slice(6)));
   const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=v=>{const n=Number(v);return Number.isFinite(n)?n:0;};
   const GENRES=['tank','gru','cra','beh','ruche','tour','bat','inf'];
@@ -688,9 +690,9 @@ function showResult(){
   const li=(s,cats)=>cats.map(c=>`<li><span>${(s==='D'&&S.labD&&S.labD[c])||T[c].n}</span><b>${Math.round(catPct(s,c,hp)*100)} %</b></li>`).join('');
   document.getElementById('card').innerHTML=`<div class="k">${k} · ${S.space?'orbite de '+lieu.planete:lieu.planete+', '+lieu.titre.toLowerCase()}</div><h2>${h}</h2><p>${txt}</p>
    <div class="cmp"><div class="a"><h4>${S.who[0]} · conservé</h4><ul>${li('A',S.cA)}</ul></div><div class="d"><h4>${S.who[1]} · conservé</h4><ul>${li('D',S.cD)}</ul></div></div>
-   <div class="btns"><button class="p" id="bRap">Rapport détaillé</button><button id="bRev">Revoir</button></div>`;
-  if(S.reel)document.getElementById('bRap').onclick=()=>parent.postMessage({type:'rapport-replay'},location.origin);
-  else document.getElementById('bRap').onclick=e=>{e.currentTarget.textContent='Rapport salve par salve : à venir';};
+   <div class="btns">${INTEGRE?'':'<button class="p" id="bRap">Rapport détaillé</button>'}<button id="bRev"${INTEGRE?' class="p"':''}>Revoir</button></div>`;
+  if(!INTEGRE&&S.reel)document.getElementById('bRap').onclick=()=>parent.postMessage({type:'rapport-replay'},location.origin);
+  else if(!INTEGRE)document.getElementById('bRap').onclick=e=>{e.currentTarget.textContent='Rapport salve par salve : à venir';};
   document.getElementById('bRev').onclick=()=>load(cur,lieu.id);
   document.getElementById('res').classList.add('on');
 }
@@ -707,7 +709,8 @@ document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.classList
 addEventListener('keydown',e=>{if(e.code==='Space'){paused=!paused;e.preventDefault();}});
 addEventListener('resize',resize);
 window.__dbg={load,get clock(){return clock},set clock(v){clock=v},SC,LIEUX};
-if(REEL){document.body.classList.add('reel');const x=document.createElement('button');x.className='sm';x.id='bX';x.title='Fermer';x.textContent='✕';
+if(REEL)document.body.classList.add('reel');
+if(REEL&&!INTEGRE){const x=document.createElement('button');x.className='sm';x.id='bX';x.title='Fermer';x.textContent='✕';
   const fermer=()=>parent.postMessage({type:'fermer-replay'},location.origin);x.onclick=fermer;document.querySelector('.ctl').appendChild(x);
   addEventListener('keydown',e=>{if(e.code==='Escape')fermer();});}
 resize();const h0=location.hash.slice(1);load(REEL?'reel':(h0 in SC?h0:'sol'));requestAnimationFrame(frame);
