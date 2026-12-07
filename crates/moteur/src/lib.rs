@@ -40,6 +40,7 @@ pub mod marees;
 pub mod parlement;
 pub mod raids;
 pub mod recyclage;
+pub mod reseaux;
 pub mod saisons;
 pub mod securite;
 pub mod stockage;

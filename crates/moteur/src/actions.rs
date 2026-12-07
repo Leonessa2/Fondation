@@ -387,6 +387,10 @@ pub enum Action {
         tx: i64,
         quantite: f64,
     },
+    /// S'abonner une semaine (ou prolonger) à un réseau de la Capitale (D697).
+    AbonnerReseau {
+        reseau: String,
+    },
     /// Signer un contrat de défense temporaire avec Open Security (D647).
     ContratSecurite {
         contrat: String,
@@ -2740,6 +2744,7 @@ fn appliquer(
             tx,
             quantite,
         } => crate::chantiers::contribuer(d, etat, chantier, *tx, *quantite),
+        Action::AbonnerReseau { reseau } => crate::reseaux::abonner(d, etat, reseau, maintenant),
         Action::ContratSecurite { contrat } => {
             crate::securite::signer(d, etat, contrat, maintenant)
         }

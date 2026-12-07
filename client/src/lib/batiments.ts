@@ -110,7 +110,7 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
     const reglage = centrale.mode === 'auto' ? c.mode_auto : remplir(c.mode_manuel, { n: centrale.charge_pct });
     let texte = c.centrale_arret;
     if (deficit) {
-      texte = remplir(c.centrale_deficit, { net: nombre(b.centrale.net_mw), demande: nombre(b.demande_mw) });
+      texte = remplir(c.centrale_deficit, { net: nombre(b.centrale.net_mw + b.reseau_mw), demande: nombre(b.demande_mw) });
     } else if (aSec) {
       texte = c.centrale_a_sec;
     } else if (b.centrale.combustible_kg_h > 0) {
@@ -287,7 +287,7 @@ export function alertes(vue: VueBase): Alerte[] {
   if (b.alimentation < 0.999) {
     liste.push({
       texte: remplir(a.energie, {
-        net: nombre(b.centrale.net_mw),
+        net: nombre(b.centrale.net_mw + b.reseau_mw),
         demande: nombre(b.demande_mw),
         part: nombre(b.alimentation * 100),
       }),

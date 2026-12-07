@@ -595,6 +595,10 @@ Premiers chantiers retenus : **lignes planétaires** (§12.2 bis, D222) et **éq
 (voit les flottes et les ruches de la région), puis relais, défense, entrepôt de gare… (liste et chiffres : Q-CAR2).
 **Dans le jeu (D651)** : onglet **Chantiers planétaires**, financés ensemble par les colons (TX et pièces), civisme et rang ; premier chantier les
 **radars des Superviseurs** (détection des cargaisons étrangères de 40 % à 70 % en 5 niveaux, Q-K63). Pas encore : lignes, autres équipements.
+**Bâtiments en vue Composant (D697)** : chaque service ouvert (Chambre de Commerce, Parlement, Chantiers planétaires, Régie des réseaux) a
+la page d'un bâtiment de la base, avec une barre pour passer de l'un à l'autre. **Régie des réseaux (D697)** : abonnements à la semaine à
+l'électricité (MW livrés à la base), à l'eau (m³/h à l'étage des pompes) et au gaz de ville (les chaudières brûlent sans stock) ; la Centrale
+montre le réseau branché. Confort payé chaque semaine contre production à soi, moins chère (chiffres : Q-K77).
 
 ### 12.2 Superviseurs ✅
 Collectent automatiquement une petite part des **taxes** sur les transactions. Appartiennent au

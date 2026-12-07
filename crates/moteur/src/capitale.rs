@@ -32,6 +32,9 @@ pub struct FichierCapitale {
     pub police: ReglesPolice,
     #[serde(rename = "haut_fait")]
     pub hauts_faits: Vec<FicheHautFait>,
+    /// Les réseaux de la Capitale (D697).
+    #[serde(rename = "reseau", default)]
+    pub reseaux: Vec<crate::reseaux::FicheReseau>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

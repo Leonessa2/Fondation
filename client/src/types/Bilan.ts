@@ -41,6 +41,10 @@ rendement: number, cpu_utilise: number, cpu_total: number, robots_actifs: number
  */
 entrepot_bloque: boolean, 
 /**
+ * L'électricité livrée par le réseau de la Capitale (D697), en MW : elle s'ajoute à la Centrale.
+ */
+reseau_mw: number, 
+/**
  * Variation de l'Entrepôt en kg par heure.
  */
 entrepot_kg_h: number, 

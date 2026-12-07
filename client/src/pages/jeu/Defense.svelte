@@ -26,7 +26,7 @@
   const allume = $derived(vue.etat.bouclier ?? false);
   const b = $derived(vue.bilan);
   /** Allumer le bouclier ferait dépasser ce que la Centrale fournit. */
-  const tropMw = $derived(!allume && b.demande_mw + regles.bouclier_mw > b.centrale.net_mw + 1e-9);
+  const tropMw = $derived(!allume && b.demande_mw + regles.bouclier_mw > b.centrale.net_mw + b.reseau_mw + 1e-9);
   function basculerBouclier() {
     void agir({ type: 'bouclier', actif: !allume }, allume ? t.bouclier_eteint : t.bouclier_allume);
   }
@@ -79,7 +79,7 @@
         <span class="k">{t.bouclier_conso}</span>
       </div>
       <p class="effet">{remplir(t.bouclier_effet, { part: pourcent(regles.bouclier_degats * 100) })}</p>
-      {#if tropMw}<p class="wa">{remplir(t.bouclier_trop, { mw: nombre(b.centrale.net_mw) })}</p>{/if}
+      {#if tropMw}<p class="wa">{remplir(t.bouclier_trop, { mw: nombre(b.centrale.net_mw + b.reseau_mw) })}</p>{/if}
     </div>
   </Panneau>
 {/if}

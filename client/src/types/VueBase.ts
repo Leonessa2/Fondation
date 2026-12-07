@@ -11,6 +11,7 @@ import type { PriseMaree } from "./PriseMaree";
 import type { Saison } from "./Saison";
 import type { VueBatiment } from "./VueBatiment";
 import type { VueCentrale } from "./VueCentrale";
+import type { VueReseau } from "./VueReseau";
 
 export type VueBase = { maintenant: number, 
 /**
@@ -52,4 +53,8 @@ maree: boolean, fin_maree: number,
 /**
  * Les flottes prises par la marée (D695) : leur numéro, et l'instant où la mer les libère.
  */
-prises_maree: Array<PriseMaree>, };
+prises_maree: Array<PriseMaree>, 
+/**
+ * Les réseaux de la Capitale (D697) : prix d'une semaine pour cette base, fin de l'abonnement.
+ */
+reseaux: Array<VueReseau>, };

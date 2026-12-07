@@ -101,6 +101,9 @@ pub struct Bilan {
     pub entrepot_surcharge_pct: f64,
     /// Vrai quand l'Entrepôt a plus de 30 % en trop : plus rien n'entre.
     pub entrepot_bloque: bool,
+    /// L'électricité livrée par le réseau de la Capitale (D697), en MW : elle s'ajoute à la Centrale.
+    #[serde(default)]
+    pub reseau_mw: f64,
     /// Variation de l'Entrepôt en kg par heure.
     pub entrepot_kg_h: f64,
     /// Variation de chaque objet de l'Entrepôt, par heure (kg ou unités).
@@ -640,20 +643,37 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
 
     // --- Centrale ---
     // Au début de la prise en main, la Centrale est à l'arrêt : c'est le joueur qui la rallume (D529).
+    // Les réseaux de la Capitale (D697) : le courant livré soulage la Centrale, l'eau et le gaz la nourrissent.
+    let reseaux = crate::reseaux::branches(d, etat, etat.calcule_le);
+    let reseau_mw = reseaux.mw;
     let charge = if etat.centrale_eteinte() {
         0.0
     } else {
-        energie::charge_appliquee(&d.centrale, &etat.centrale, etat_centrale_pct, demande_mw)
+        energie::charge_appliquee_avec(
+            &d.centrale,
+            &etat.centrale,
+            etat_centrale_pct,
+            (demande_mw - reseau_mw).max(0.0),
+            &reseaux,
+        )
     };
-    let centrale = energie::calculer(&d.centrale, &etat.centrale, etat_centrale_pct, charge);
-    let capacite_mw = energie::calculer(
+    let centrale = energie::calculer_avec(
+        &d.centrale,
+        &etat.centrale,
+        etat_centrale_pct,
+        charge,
+        &reseaux,
+    );
+    let capacite_mw = energie::calculer_avec(
         &d.centrale,
         &etat.centrale,
         etat_centrale_pct,
         charge.max(1.0),
+        &reseaux,
     )
     .net_mw
-    .max(0.0);
+    .max(0.0)
+        + reseau_mw;
     let usure_pct_h = energie::usure_pct_h(&d.centrale, &etat.centrale, &centrale);
     let autonomie_h = if centrale.combustible_kg_h > 0.0 {
         Some(stock_combustible_kg / centrale.combustible_kg_h)
@@ -662,7 +682,7 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
     };
 
     // --- délestage (D303) : Commandement et défense d'abord, le reste au prorata ---
-    let net = centrale.net_mw.max(0.0);
+    let net = centrale.net_mw.max(0.0) + reseau_mw;
     let (alimentation, alimentation_prioritaire) = if net >= demande_mw - 1e-9 {
         (1.0, 1.0)
     } else {
@@ -725,6 +745,7 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         entrepot_capacite_kg,
         entrepot_surcharge_pct,
         entrepot_bloque,
+        reseau_mw,
         entrepot_kg_h,
         debits: resultat.debits,
         machines: resultat.machines,

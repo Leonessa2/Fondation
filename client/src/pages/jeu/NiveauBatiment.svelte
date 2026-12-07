@@ -41,7 +41,7 @@
   const deltaCpu = $derived(fiche.cpu_suivant - fiche.cpu);
   const demandeApres = $derived(b.demande_mw + deltaMw);
   const cpuApres = $derived(b.cpu_utilise + deltaCpu);
-  const tropMw = $derived(demandeApres > b.centrale.net_mw + 1e-9);
+  const tropMw = $derived(demandeApres > b.centrale.net_mw + b.reseau_mw + 1e-9);
   const tropCpu = $derived(cpuApres > b.cpu_total);
 
   const fleche = (a: string, c: string) => (a === c ? a : `${a} → ${c}`);
@@ -87,12 +87,12 @@
         <dl>
           <dt>{t.energie_base}</dt>
           <dd class={tropMw ? 'ba' : 'wa'}>
-            {fleche(court(b.demande_mw), court(demandeApres))} / {nombre(b.centrale.net_mw)} MW
+            {fleche(court(b.demande_mw), court(demandeApres))} / {nombre(b.centrale.net_mw + b.reseau_mw)} MW
           </dd>
           <dt>{t.cpu_base}</dt>
           <dd class={tropCpu ? 'ba' : ''}>{fleche(String(b.cpu_utilise), String(cpuApres))} / {b.cpu_total}</dd>
         </dl>
-        {#if tropMw}<p class="alerte">{remplir(t.trop_energie, { mw: nombre(b.centrale.net_mw) })}</p>{/if}
+        {#if tropMw}<p class="alerte">{remplir(t.trop_energie, { mw: nombre(b.centrale.net_mw + b.reseau_mw) })}</p>{/if}
         {#if tropCpu}<p class="alerte">{remplir(t.trop_cpu, { n: b.cpu_total })}</p>{/if}
       </div>
     </div>

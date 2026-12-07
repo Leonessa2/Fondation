@@ -34,7 +34,7 @@
   const cles = $derived([
     {
       nom: t.energie,
-      valeur: `${nombre(b.centrale.net_mw)} / ${nombre(b.demande_mw)}`,
+      valeur: `${nombre(b.centrale.net_mw + b.reseau_mw)} / ${nombre(b.demande_mw)}`,
       unite: 'MW',
       sous: b.autonomie_h === undefined ? t.sans_combustible : remplir(t.autonomie, { duree: duree(b.autonomie_h * 3600) }),
       alerte: b.alimentation < 0.999,

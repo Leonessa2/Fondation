@@ -3755,13 +3755,41 @@
       "bientot_long": "Pas encore ouvert.",
       "ouvertes": "Ouvertes",
       "retour": "Capitale",
+      "solde": "Ton solde",
+      "batiments": "Les bâtiments de la Capitale",
+      "familles": {
+        "commerce": "Commerce",
+        "gouvernement": "Gouvernement",
+        "planete": "Pour la planète",
+        "services": "Services publics"
+      },
       "services": {
         "chambre": { "nom": "Chambre de Commerce", "desc": "Les ligues : adhésion, avantages, cadeaux." },
         "parlement": { "nom": "Parlement", "desc": "Les colons votent les lois de la planète, sur un cycle de 7 jours." },
         "decrets": { "nom": "Décrets et registre", "desc": "Les ordres de l’Impératrice et d’Angie, et le registre des lois." },
         "chantiers": { "nom": "Chantiers planétaires", "desc": "Financés par les dons des colons, pour toute la planète ; ils rapportent du civisme." },
         "effort": { "nom": "Effort de guerre", "desc": "Les demandes de l’Empire pour toute la planète." },
-        "classements": { "nom": "Classements", "desc": "Les colons, chaque ligue, le civisme, les drapeaux." }
+        "classements": { "nom": "Classements", "desc": "Les colons, chaque ligue, le civisme, les drapeaux." },
+        "reseaux": { "nom": "Régie des réseaux", "desc": "Électricité, eau et gaz de ville : la Capitale branche ta Centrale à son réseau, par abonnement à la semaine." }
+      }
+    },
+    "reseaux": {
+      "aide": "Branchée au réseau, ta Centrale a moins à faire. C’est le confort : produire toi-même revient moins cher.",
+      "note": "Abonnement à la semaine, prolongeable à tout moment ; le réseau se coupe à la fin de la semaine payée. Le prix du gaz suit les chaudières installées au moment de payer.",
+      "branche": "Branché · encore {temps}",
+      "coupe": "Pas branché",
+      "par_semaine": "TX / semaine",
+      "abonner": "S’abonner · {tx} TX",
+      "prolonger": "Prolonger d’une semaine · {tx} TX",
+      "abonne": "Branché au réseau de la Capitale.",
+      "prolonge": "Abonnement prolongé d’une semaine.",
+      "centrale": "Réseau de la Capitale",
+      "centrale_aucun": "Pas branchée au réseau de la Capitale.",
+      "centrale_voir": "Régie des réseaux",
+      "fiches": {
+        "electricite": { "nom": "Électricité", "apport": "{mw} MW livrés à la base : la Centrale en produit d’autant moins, et brûle moins." },
+        "eau": { "nom": "Eau", "apport": "{m3h} m³/h d’eau ajoutés à l’étage des pompes de chaque ligne : les pompes travaillent et consomment moins." },
+        "gaz": { "nom": "Gaz de ville", "apport": "Le gaz arrive par le tuyau : les chaudières qui l’acceptent brûlent du gaz sans stock ni livraison." }
       }
     },
     "fusion": {

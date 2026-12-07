@@ -65,3 +65,26 @@ equipe = true
 [[haut_fait]]
 id = "legende_locale"
 equipe = true
+
+# Les réseaux de la Capitale (D697, Jonathan 07/12 : « permettre au joueur dans sa Centrale de se connecter
+# au réseau de la Capitale s'il a souscrit un abonnement à la Capitale pour l'électricité, le gaz, l'eau »).
+# Le confort contre la marge : produire soi-même revient moins cher. Abonnement à la semaine, prolongeable.
+# PROVISOIRE (Q-K77) : tous ces chiffres.
+# - electricite : mw livrés à la base ; la Centrale en produit d'autant moins (et brûle moins) ;
+# - eau : m3h_par_ligne ajoutés à l'étage des pompes de chaque ligne (les pompes travaillent moins) ;
+# - gaz : le gaz de ville, sans stock ni livraison ; le prix suit les chaudières installées (tx_par_th
+#   par t/h de capacité, au moment de souscrire).
+[[reseau]]
+id = "electricite"
+tx_semaine = 1500
+mw = 20.0
+
+[[reseau]]
+id = "eau"
+tx_semaine = 400
+m3h_par_ligne = 20.0
+
+[[reseau]]
+id = "gaz"
+tx_semaine = 200
+tx_par_th = 60.0

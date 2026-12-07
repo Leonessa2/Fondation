@@ -25,4 +25,8 @@ combustibles_kg_h: { [key in Combustible]?: number }, combustible_kg_h: number,
 /**
  * La plus forte charge effective parmi les lignes (au-delà de 1 : surcadençage).
  */
-charge_effective_max: number, };
+charge_effective_max: number, 
+/**
+ * Le gaz de ville brûlé par heure (D697) : il arrive par le réseau, pas du stock.
+ */
+gaz_reseau_kg_h: number, };

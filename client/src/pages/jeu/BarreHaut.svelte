@@ -72,7 +72,7 @@
       { cle: 'minerai', valeur: poids(enStock('minerai_brut')), alerte: false, vers: cheminBatiment('foreuse') },
       {
         cle: 'watt',
-        valeur: `${nombre(b.demande_mw)} / ${nombre(b.centrale.net_mw)}`,
+        valeur: `${nombre(b.demande_mw)} / ${nombre(b.centrale.net_mw + b.reseau_mw)}`,
         alerte: b.alimentation < 0.999,
         vers: cheminBatiment('centrale'),
       },

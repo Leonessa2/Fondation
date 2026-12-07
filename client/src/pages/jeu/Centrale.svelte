@@ -14,6 +14,7 @@
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
   import Salle from './Salle.svelte';
+  import Lien from '../../lib/Lien.svelte';
 
   // `onglet` (D558, PC) : machines, combustible, puissance ou outils ; sinon tout.
   let { vue, compact = false, onglet = null }: { vue: VueBase; compact?: boolean; onglet?: string | null } = $props();
@@ -27,7 +28,11 @@
 
   // --- Énergie de la base ----------------------------------------------------------------------
 
-  const net = $derived(bilan.centrale.net_mw);
+  // Le courant du réseau de la Capitale (D697) s'ajoute à celui de la Centrale.
+  const net = $derived(bilan.centrale.net_mw + bilan.reseau_mw);
+  const branches = $derived(vue.reseaux.filter((r) => r.fin != null));
+  const tr = textes.jeu.reseaux;
+  const fichesReseau: Record<string, { nom: string }> = tr.fiches;
   const demande = $derived(bilan.demande_mw);
   const deficit = $derived(bilan.alimentation < 0.999);
   const echelle = $derived(Math.max(net, demande, bilan.capacite_mw, 1) * 1.1);
@@ -114,6 +119,16 @@
         </div>
       </dl>
     </div>
+    <!-- D697 : la Centrale branchée (ou non) au réseau de la Capitale, et le chemin vers la Régie. -->
+    <p class="reseau">
+      <span class="lab">{tr.centrale}</span>
+      <span class="quoi">
+        {branches.length > 0
+          ? branches.map((r) => (r.id === 'electricite' ? `${fichesReseau[r.id].nom} ${nombre(r.mw)} MW` : (fichesReseau[r.id]?.nom ?? r.id))).join(' · ')
+          : tr.centrale_aucun}
+      </span>
+      <Lien vers="/capitale/reseaux" classe="vers-regie">{tr.centrale_voir} <Icone trace={SIGNES.droite} taille={12} /></Lien>
+    </p>
   </section>
   {/if}
 
@@ -271,6 +286,29 @@
 </div>
 
 <style>
+  .reseau {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin: 0;
+    padding: 10px 16px;
+    border-top: 1px solid rgba(120, 190, 255, 0.12);
+    font-size: 13px;
+    color: #c9dbef;
+  }
+  .reseau .quoi {
+    flex: 1;
+  }
+  .reseau :global(.vers-regie) {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font: 700 12px var(--titre);
+    letter-spacing: 0.12em;
+    color: #ffcf7a;
+    text-transform: uppercase;
+  }
   .cjx {
     container-type: inline-size;
     display: flex;

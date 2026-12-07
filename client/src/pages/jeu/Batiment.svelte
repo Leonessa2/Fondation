@@ -43,7 +43,7 @@
   const chiffres = $derived(chiffresTete(vue, jeu.catalogue!, portrait));
 
   // --- La Centrale : ce que la base consomme sur ce qu'elle produit -----------------------------
-  const net = $derived(vue.bilan.centrale.net_mw);
+  const net = $derived(vue.bilan.centrale.net_mw + vue.bilan.reseau_mw);
   const demande = $derived(vue.bilan.demande_mw);
   const marge = $derived(net - demande);
   const centrale = $derived(vue.etat.centrale);

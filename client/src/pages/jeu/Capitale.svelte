@@ -1,13 +1,12 @@
 <script lang="ts">
   // La Capitale (D77, D628), au dessin de la rue d'une Métropole (D577, D629) : le décor en grand, le
-  // titre et ses chiffres, puis les institutions en cartes illustrées. Un clic ouvre le service, avec
-  // un bandeau « ‹ Capitale » qui reste en haut quand la page défile. La Chambre de Commerce (les
+  // titre et ses chiffres, puis les institutions en cartes illustrées. Un clic ouvre le bâtiment en vue
+  // Composant (BatimentCapitale, D697), avec la barre des bâtiments de la Capitale. La Chambre de Commerce (les
   // ligues) y est (D626) ; les classements sont dans le dossier (D540). Les autres services (D23) ne
   // sont pas encore faits : leur carte le dit. Images : celles déjà dans le jeu, provisoires.
-  import { nombre } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
-  import { BANNIERES, IMAGES } from '../../lib/images';
+  import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
@@ -15,6 +14,9 @@
   import Ligues from './Ligues.svelte';
   import Parlement from './Parlement.svelte';
   import Chantiers from './Chantiers.svelte';
+  import BatimentCapitale from './BatimentCapitale.svelte';
+  import Reseaux from './Reseaux.svelte';
+  import { INSTITUTIONS } from './institutions';
 
   let { vue, service }: { vue: VueBase; service: string | null } = $props();
 
@@ -22,54 +24,17 @@
   const s: Record<string, { nom: string; desc: string }> = t.services;
   const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
   const OR = '#ffcf7a';
-  /** Les institutions, dans l'ordre de la maquette ; `vers` : celles qui s'ouvrent déjà. */
-  const INSTITUTIONS: { id: string; image: string | undefined; vers?: string }[] = [
-    { id: 'chambre', image: IMAGES.metropole, vers: '/capitale/chambre' },
-    { id: 'parlement', image: IMAGES.capitale, vers: '/capitale/parlement' },
-    { id: 'decrets', image: BANNIERES.commandement },
-    { id: 'chantiers', image: BANNIERES.chantier, vers: '/capitale/chantiers' },
-    { id: 'effort', image: BANNIERES.perimetre },
-    { id: 'classements', image: BANNIERES.spatioport, vers: '/dossier' },
-  ];
   const ouvertes = $derived(libre ? INSTITUTIONS.filter((i) => i.vers).length : 0);
 </script>
 
 {#if service === 'chambre' && libre}
-  <div class="service">
-    <header class="bandeau-service">
-      <Lien vers="/capitale" classe="retour">
-        <Icone trace={SIGNES.gauche} taille={14} />
-        {t.retour}
-      </Lien>
-      <span class="nom-service">{s.chambre.nom}</span>
-      <span class="solde">{nombre(vue.etat.tx)} TX</span>
-    </header>
-    <Ligues {vue} />
-  </div>
+  <BatimentCapitale {vue} id="chambre"><Ligues {vue} /></BatimentCapitale>
 {:else if service === 'parlement' && libre}
-  <div class="service">
-    <header class="bandeau-service">
-      <Lien vers="/capitale" classe="retour">
-        <Icone trace={SIGNES.gauche} taille={14} />
-        {t.retour}
-      </Lien>
-      <span class="nom-service">{s.parlement.nom}</span>
-      <span class="solde">{nombre(vue.etat.tx)} TX</span>
-    </header>
-    <Parlement />
-  </div>
+  <BatimentCapitale {vue} id="parlement"><Parlement /></BatimentCapitale>
 {:else if service === 'chantiers' && libre}
-  <div class="service">
-    <header class="bandeau-service">
-      <Lien vers="/capitale" classe="retour">
-        <Icone trace={SIGNES.gauche} taille={14} />
-        {t.retour}
-      </Lien>
-      <span class="nom-service">{s.chantiers.nom}</span>
-      <span class="solde">{nombre(vue.etat.tx)} TX</span>
-    </header>
-    <Chantiers {vue} />
-  </div>
+  <BatimentCapitale {vue} id="chantiers"><Chantiers {vue} /></BatimentCapitale>
+{:else if service === 'reseaux' && libre}
+  <BatimentCapitale {vue} id="reseaux"><Reseaux {vue} /></BatimentCapitale>
 {:else}
   <div class="ville" style:--q={OR}>
     <img class="decor" src={IMAGES.capitale} alt="" />
@@ -312,44 +277,6 @@
     margin: 0;
     font-size: 13px;
     color: #c9b48a;
-  }
-
-  .service {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .bandeau-service {
-    position: sticky;
-    top: 0;
-    z-index: 4;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 8px 18px;
-    border-bottom: 2px solid #ffcf7a;
-    background: rgba(2, 6, 14, 0.96);
-  }
-  .bandeau-service :global(.retour) {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font: 600 13px var(--titre);
-    letter-spacing: 0.1em;
-    color: #ffcf7a;
-    text-decoration: none;
-    text-transform: uppercase;
-  }
-  .nom-service {
-    flex: 1;
-    font: 700 14px var(--titre);
-    letter-spacing: 0.12em;
-    color: #fff6e0;
-    text-transform: uppercase;
-  }
-  .solde {
-    font: 13px var(--mono);
-    color: #e8f3ff;
   }
 
   @media (max-width: 1280px) {

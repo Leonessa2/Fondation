@@ -131,6 +131,21 @@ pub struct VueBase {
     pub fin_maree: i64,
     /// Les flottes prises par la marée (D695) : leur numéro, et l'instant où la mer les libère.
     pub prises_maree: Vec<PriseMaree>,
+    /// Les réseaux de la Capitale (D697) : prix d'une semaine pour cette base, fin de l'abonnement.
+    pub reseaux: Vec<VueReseau>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct VueReseau {
+    pub id: String,
+    #[ts(type = "number")]
+    pub prix_tx: i64,
+    /// La fin de l'abonnement, s'il court encore.
+    #[ts(optional, type = "number")]
+    pub fin: Option<i64>,
+    pub mw: f64,
+    pub m3h_par_ligne: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -285,6 +300,22 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
     };
     let camps = crate::marche_noir::connus(d, &etat, maintenant);
     let grade = grade(&etat);
+    let reseaux = d
+        .capitale
+        .reseaux
+        .iter()
+        .map(|r| VueReseau {
+            id: r.id.clone(),
+            prix_tx: crate::reseaux::prix(d, &etat, r),
+            fin: etat
+                .contrats
+                .get(&crate::reseaux::cle(&r.id))
+                .copied()
+                .filter(|&fin| fin > maintenant),
+            mw: r.mw,
+            m3h_par_ligne: r.m3h_par_ligne,
+        })
+        .collect();
     let prises_maree = etat
         .flottes
         .iter()
@@ -312,6 +343,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         maree: crate::marees::haute(maintenant),
         fin_maree: crate::marees::fin_maree(maintenant),
         prises_maree,
+        reseaux,
     }
 }
 

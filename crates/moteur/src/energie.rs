@@ -51,6 +51,20 @@ pub struct CalculCentrale {
     pub combustible_kg_h: f64,
     /// La plus forte charge effective parmi les lignes (au-delà de 1 : surcadençage).
     pub charge_effective_max: f64,
+    /// Le gaz de ville brûlé par heure (D697) : il arrive par le réseau, pas du stock.
+    #[serde(default)]
+    pub gaz_reseau_kg_h: f64,
+}
+
+/// Ce que les réseaux de la Capitale apportent à la Centrale (D697).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Reseaux {
+    /// L'électricité livrée à la base, en MW (compte dans le bilan, pas ici).
+    pub mw: f64,
+    /// L'eau ajoutée à l'étage des pompes de chaque ligne, en m³/h.
+    pub eau_m3h_par_ligne: f64,
+    /// Le gaz de ville : toujours là pour les chaudières qui l'acceptent.
+    pub gaz: bool,
 }
 
 /// Malus de surcharge d'un stock, en points d'état (D305) : −10 % par tranche de 10 % en trop.
@@ -67,10 +81,12 @@ fn combustible_pour(
     centrale: &EtatCentrale,
     ligne: &Ligne,
     chaudiere: u8,
+    gaz_de_ville: bool,
 ) -> Option<Combustible> {
     let ordre = ligne.priorites.as_ref().unwrap_or(&centrale.priorites);
     ordre.iter().copied().find(|&c| {
-        centrale.stock_de(c) > EPSILON && chaudiere >= regles.combustible(c).chaudiere_min
+        (centrale.stock_de(c) > EPSILON || (gaz_de_ville && c == Combustible::Gaz))
+            && chaudiere >= regles.combustible(c).chaudiere_min
     })
 }
 
@@ -80,6 +96,17 @@ pub fn calculer(
     centrale: &EtatCentrale,
     etat_pct: f64,
     charge: f64,
+) -> CalculCentrale {
+    calculer_avec(regles, centrale, etat_pct, charge, &Reseaux::default())
+}
+
+/// Comme [`calculer`], branchée aux réseaux de la Capitale (D697).
+pub fn calculer_avec(
+    regles: &FichierCentrale,
+    centrale: &EtatCentrale,
+    etat_pct: f64,
+    charge: f64,
+    reseaux: &Reseaux,
 ) -> CalculCentrale {
     let etat = (etat_pct / 100.0).clamp(0.0, 1.0);
     let charge_max = if etat_pct < regles.etat_min_surcadence_pct {
@@ -102,6 +129,7 @@ pub fn calculer(
         combustibles_kg_h: BTreeMap::new(),
         combustible_kg_h: 0.0,
         charge_effective_max: 0.0,
+        gaz_reseau_kg_h: 0.0,
     };
     let generation = |g: u8| regles.generations.get(g as usize);
 
@@ -119,7 +147,7 @@ pub fn calculer(
         let (mut besoin, mut a_sec, mut chaudiere_th) = (false, 0, 0.0);
         for g in ligne.pieces(Piece::Chaudiere) {
             let Some(fiche) = generation(g) else { continue };
-            let combustible = combustible_pour(regles, centrale, ligne, g.max(1));
+            let combustible = combustible_pour(regles, centrale, ligne, g.max(1), reseaux.gaz);
             if g > 0 {
                 besoin = true;
                 if combustible.is_none() {
@@ -141,7 +169,9 @@ pub fn calculer(
         let combustible = chaudieres.iter().find_map(|c| c.combustible);
         let pompes = etage(Piece::Pompe);
         let turbines = etage(Piece::Turbine);
-        let pompe_m3h: f64 = pompes.iter().map(|g| g.pompe_m3h).sum();
+        // L'eau du réseau (D697) s'ajoute à celle des pompes, qui en pompent d'autant moins.
+        let pompes_m3h: f64 = pompes.iter().map(|g| g.pompe_m3h).sum();
+        let pompe_m3h = pompes_m3h + reseaux.eau_m3h_par_ligne;
         let turbine_th: f64 = turbines.iter().map(|g| g.turbine_th).sum();
 
         // La ligne tourne au rythme de son étage le plus faible (D578).
@@ -161,7 +191,10 @@ pub fn calculer(
                 * libm::pow(charge_effective, regles.exposant_combustible)
                 * economie
                 * chaudiere.part;
-            if kg_h > 0.0 {
+            if kg_h > 0.0 && reseaux.gaz && c == Combustible::Gaz {
+                // Le gaz de ville vient du réseau d'abord : le stock n'y touche pas.
+                resultat.gaz_reseau_kg_h += kg_h;
+            } else if kg_h > 0.0 {
                 *resultat.combustibles_kg_h.entry(c).or_insert(0.0) += kg_h;
             }
             combustible_kg_h += kg_h;
@@ -216,17 +249,28 @@ pub fn charge_appliquee(
     etat_pct: f64,
     demande_mw: f64,
 ) -> f64 {
+    charge_appliquee_avec(regles, centrale, etat_pct, demande_mw, &Reseaux::default())
+}
+
+/// Comme [`charge_appliquee`], branchée aux réseaux de la Capitale (D697).
+pub fn charge_appliquee_avec(
+    regles: &FichierCentrale,
+    centrale: &EtatCentrale,
+    etat_pct: f64,
+    demande_mw: f64,
+    reseaux: &Reseaux,
+) -> f64 {
     if centrale.mode != Mode::Auto || !centrale.a_outil(Outil::Regulateur) {
         return centrale.charge_pct as f64 / 100.0;
     }
     let demande_mw = demande_mw * (1.0 + regles.auto_reserve_pct / 100.0);
-    if calculer(regles, centrale, etat_pct, 1.0).net_mw <= demande_mw {
+    if calculer_avec(regles, centrale, etat_pct, 1.0, reseaux).net_mw <= demande_mw {
         return 1.0;
     }
     let (mut bas, mut haut) = (0.0_f64, 1.0_f64);
     for _ in 0..30 {
         let milieu = (bas + haut) / 2.0;
-        if calculer(regles, centrale, etat_pct, milieu).net_mw < demande_mw {
+        if calculer_avec(regles, centrale, etat_pct, milieu, reseaux).net_mw < demande_mw {
             bas = milieu;
         } else {
             haut = milieu;
