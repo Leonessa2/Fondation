@@ -110,6 +110,8 @@ les autres joueurs peuvent t'aider (commerce, couverture, ligues) ou t'embêter 
 - Grades : **Recrue** → … → **Major** (peut attaquer une colonie d'une autre planète)
   → **Capitaine** (entre dans la course aux drapeaux). Grades intermédiaires à définir.
 - **Protection débutant** : à l'abri des raids pendant l'installation.
+  Jonathan (D686) : protégé **jusqu'à un certain grade** ; les grades viennent avec le développement de la colonie et l'histoire
+  (lequel, et comment on les gagne : Q-K71). En attendant : 3 jours et la prise en main.
 
 ### 4.3 Badges ✅
 - Récompenses purement symboliques (hauts faits), visibles sur le profil et la page Résumé.
@@ -535,8 +537,10 @@ Chaque ligue a des objets **offerts** et des objets **utilisables uniquement par
   on peut repasser tant que sa flotte n'est pas à 0 %.
 - Pillage de **minerai brut ou raffiné** (jamais de TX) selon l'état de la flotte qui pille et sa soute, plafonné pour tout le raid
   (25 % du minerai stocké par la base).
+- **Pillage gradué** (D686) : la base doit finir à 25 % d'état ou moins (75 % de dégâts). À ce seuil, le pillard remplit 5 à 10 %
+  de ce qu'il peut porter ; base à 0 %, 80 à 100 %. Entre les deux, en ligne droite, avec un tirage dans la fourchette.
 - Base tombée à **0 %** à l'arrivée des forces → **sécurisée**, plus attaquable par les joueurs pendant ~8 h. Sinon, simple délai par assaillant.
-- Un seul rapport de combat pour tout le raid, salve par salve (D35).
+- Un seul rapport de combat pour tout le raid, salve par salve (D35) ; il s'ouvre sur le replay, joué sur le décor de la planète (D686).
 - Dans le jeu (D685, chiffres provisoires Q-K71) : une flotte armée en escale sur une autre planète raide une colonie de
   cette planète depuis sa vue Surface ; chaque raid qui touche pose une prime sur la tête du pillard (D673).
 
