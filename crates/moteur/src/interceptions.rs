@@ -457,7 +457,7 @@ mod tests_embuscade {
         for (eq, objet, n) in [
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
-            ("veh_turbine", "moteur_z8", 1.0),
+            ("veh_moteur", "moteur_m4", 1.0),
             ("veh_combat", "tourelle_0", 2.0),
         ] {
             if !v.equipements.iter().any(|x| x == eq) {
@@ -529,9 +529,14 @@ mod tests_embuscade {
         assert!(!alerter(&mut e, 0, "Vera", (5_000, false), 1_200));
         assert_eq!(e.journal.len(), avant);
         // Avec le radar de bord : le Canal Radio dit qui, et quand (D692).
-        e.flottes[0].vaisseaux[0]
-            .equipements
-            .push(crate::flottes::RADAR.into());
+        let v = &mut e.flottes[0].vaisseaux[0];
+        v.equipements.push(crate::flottes::RADAR.into());
+        assert!(!e.flottes[0].detecte());
+        let v = &mut e.flottes[0].vaisseaux[0];
+        v.contenus.insert(
+            crate::flottes::RADAR.into(),
+            [(crate::flottes::OBJET_RADAR.to_string(), 1.0)].into(),
+        );
         assert!(e.flottes[0].vaisseaux[0].fonctionne(d).is_ok());
         assert!(alerter(&mut e, 0, "Vera", (5_000, true), 1_200));
         let dernier = e.journal.last().expect("une alerte");
@@ -574,7 +579,7 @@ mod tests {
         for (e, objet, n) in [
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
-            ("veh_turbine", "moteur_z8", 1.0),
+            ("veh_moteur", "moteur_m4", 1.0),
             ("veh_combat", "tourelle_0", tourelles as f64),
         ] {
             if !v.equipements.iter().any(|x| x == e) {

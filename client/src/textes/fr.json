@@ -503,12 +503,16 @@
       "drone_explo": "Drone d’exploration",
       "veh_poste": "Navigation",
       "veh_generateur": "Générateur",
-      "veh_turbine": "Turbine",
+      "veh_turbine": "Propulseur",
+      "veh_moteur": "Moteur",
+      "propulsion": "Moteur ou Propulseur",
       "veh_combat": "Poste de combat",
       "veh_radar": "Radar de bord",
+      "radar": "Radar",
       "ia_bord": "IA de bord",
       "cellule_energie": "Cellule d’énergie",
-      "moteur_z8": "Moteur Z8",
+      "moteur_z8": "Moteur A8",
+      "moteur_m4": "Moteur M4",
       "hematite": "Hématite",
       "chalcopyrite": "Chalcopyrite",
       "charbon_brut": "Charbon brut",
@@ -782,6 +786,7 @@
       }
     },
     "compagnies": {
+      "capitale": { "nom": "la Capitale", "metier": "Passe les commandes du lundi de la planète.", "slogan": "" },
       "sellr": {
         "nom": "Sellr",
         "metier": "Rachète ton minerai, tes lingots et tes pièces.",
@@ -941,7 +946,8 @@
       "deja_monte": "Cet équipement est déjà monté.",
       "stockage_plein": "Plus de place dans ce stockage.",
       "energie_insuffisante": "Pas assez d'énergie : il faut des cellules d'énergie dans le générateur.",
-      "trop_lourd": "Trop lourd : la turbine ne soulève pas tout ça. Allège la soute, ou ajoute un moteur.",
+      "trop_lourd": "Trop lourd : le moteur ne porte pas tout ça. Allège la soute.",
+      "propulsion_montee": "Ce véhicule a déjà sa propulsion (Moteur ou Propulseur) : démonte-la d’abord.",
       "source_fermee": "Cette roche n’est pas un des deux gisements de ta base.",
       "source_trop_tot": "Cette ligne vient de changer d’entrée : attends la fin du délai pour en changer encore.",
       "module_requis": "Il faut d’abord poser le module qui ouvre cette fonction.",
@@ -2223,7 +2229,7 @@
           {
             "code": "E22M2",
             "voix": "ia",
-            "texte": "Il n’a plus ni générateur, ni turbine. Mais j’ai vu ces pièces dans l’Entrepôt : on va le remonter."
+            "texte": "Il n’a plus ni générateur, ni moteur. Mais j’ai vu ces pièces dans l’Entrepôt : on va le remonter."
           },
           {
             "code": "E22M3",
@@ -2278,7 +2284,7 @@
           {
             "code": "E22M9",
             "voix": "ia",
-            "texte": "Le Buggy est à quai. Charge tout ce qui lui manque : le générateur, la turbine, deux cellules d’énergie et un moteur Z8."
+            "texte": "Le Buggy est à quai. Charge tout ce qui lui manque : le générateur, le moteur, deux cellules d’énergie et un Moteur M4."
           }
         ],
         "27": [
@@ -2291,7 +2297,7 @@
           {
             "code": "E22M11",
             "voix": "ia",
-            "texte": "Clique sur chaque pièce de la soute. Les équipements s’installent ; les cellules d’énergie vont dans le générateur, le moteur Z8 dans la turbine."
+            "texte": "Clique sur chaque pièce de la soute. Les équipements s’installent ; les cellules d’énergie vont dans le générateur, le Moteur M4 dans le moteur."
           }
         ],
         "28": [
@@ -2317,7 +2323,7 @@
             "code": "E23M1E",
             "voix": "ia",
             "montre": "vehicule:masse",
-            "texte": "Et la masse : la carcasse, ses équipements, ce qu’ils contiennent et la soute. Le moteur Z8 de la turbine soulève 3 t ; au-delà, le Buggy ne bouge plus."
+            "texte": "Et la masse : la carcasse, ses équipements, ce qu’ils contiennent et la soute. Le Moteur M4 tire 3 t ; au-delà, le Buggy ne bouge plus."
           },
           {
             "code": "E23M1D",
@@ -2938,7 +2944,8 @@
       "rien_a_livrer": "Rien en stock",
       "remplie": "Remplie",
       "livree": "Livraison partie : {quoi} de {objet}.",
-      "commandes_note": "Payées 2 fois le prix de Sellr, 3 fois pour un minerai rare. Tous les colons livrent jusqu’à la quantité demandée : un cargo vient chercher, la taxe de la vente s’applique. Nouvelles commandes chaque lundi à midi.",
+      "commandes_note": "La Capitale paie 2 fois le prix de Sellr, 3 fois pour un minerai rare. Tous les colons de la planète livrent jusqu’à la quantité demandée : un cargo l’emporte à la Capitale, la taxe de la vente s’applique. Nouvelles commandes chaque lundi à midi.",
+      "commandes_aucune": "Pas de commande en ce moment : les premières paraissent le lundi à midi.",
       "soute_ici": "{nom} est ici · sa soute",
       "vendre_soute": "Vendre la soute · {tx} TX",
       "soute_vendue": "{nom} : soute vendue, {tx} TX.",
@@ -3021,7 +3028,8 @@
         "baie": "se posent au Commandement",
         "personnel": "se posent au Commandement",
         "combustible": "au kilo · livrés à la Centrale tant qu’elle a de la place",
-        "vaisseau": "coques nues",
+        "vaisseau": "structures nues · terrestres avec un Moteur, aériennes avec un Propulseur",
+        "structures": "Structures de véhicule",
         "terre": "Terrestres",
         "air": "Aériennes"
       }
@@ -3711,7 +3719,27 @@
       "admin": "Réservé à l’administration (hors production).",
       "ouvrir": "Wiki technique",
       "sommaire": "Sommaire",
-      "chercher": "Chercher dans le wiki"
+      "chercher": "Chercher dans le wiki",
+      "accueille": {
+        "commandement": "objets CPU (opérateurs, androïdes)",
+        "centrale": "carburant, équipements de Centrale",
+        "tour_drones": "drones",
+        "entrepot": "tous les objets et composants",
+        "quai": "rien : il ne stocke pas, il fait partir et revenir les cargos",
+        "spatioport": "Bâtiments-Véhicule",
+        "foreuse": "robots miniers (objets foreuse)",
+        "raffinerie": "roches brutes et roches mixtes",
+        "fonderie": "ressources, plans de fonderie, minerai exotique",
+        "faconneuse": "sorties de fonderie, plans de façonneuse",
+        "chantier": "outils",
+        "fusionneur": "composants de véhicule (communs, terrestres et aériens)",
+        "recycleur": "objets à recycler",
+        "perimetre": "tourelles"
+      },
+      "effets_modules": {
+        "presse": "Ouvre les recettes de pièces au Chantier.",
+        "bras_chargeur": "Charge le Recycleur tout seul depuis l’Entrepôt."
+      }
     },
     "recyclage": {
       "titre": "Broyage",
@@ -3847,6 +3875,7 @@
       },
       "services": {
         "chambre": { "nom": "Chambre de Commerce", "desc": "Les ligues : adhésion, avantages, cadeaux." },
+        "commandes": { "nom": "Bureau des commandes", "desc": "Chaque lundi, les commandes de minerai de la planète : payées 2 à 3 fois le prix de Sellr, livrées par cargo." },
         "parlement": { "nom": "Parlement", "desc": "Les colons votent les lois de la planète, sur un cycle de 7 jours." },
         "decrets": { "nom": "Décrets et registre", "desc": "Les ordres de l’Impératrice et d’Angie, et le registre des lois." },
         "chantiers": { "nom": "Chantiers planétaires", "desc": "Financés par les dons des colons, pour toute la planète ; ils rapportent du civisme." },
@@ -4031,6 +4060,10 @@
       "manque_nom": "Charge encore {n} × {nom} depuis la barre rapide.",
       "plan_choisi": "Plan du Fusionneur : {nom}."
     },
+    "variantes_vaisseaux": {
+      "buggy": { "terre": "Buggy" },
+      "cargo": { "terre": "Camion", "air": "X38" }
+    },
     "classes_vaisseaux": {
       "buggy": "Intercepteur",
       "maraudeur": "Pillard blindé",
@@ -4042,7 +4075,7 @@
       "ravitailleur": "Carburant et vivres pour les flottes",
       "logistique": "Transport et grue de chantier"
     },
-    "vaisseau_fiche": "{classe} · {domaine} · soute {soute} · blindage {blindage}",
+    "vaisseau_fiche": "{classe} · soute {soute} · blindage {blindage} · terrestre avec un Moteur, aérien avec un Propulseur",
     "vaisseau_embarque": " · embarque {n} véhicules",
     "domaines": {
       "terre": "terrestre",
@@ -4279,9 +4312,9 @@
       "radio_gisement": "Gisement repéré : {roche}. La mine peut maintenant y puiser."
     },
     "journal": {
-      "commandes_source": "Métropoles",
-      "commandes_publiees": "Les Métropoles de {planete} publient leurs commandes de la semaine : 3 chacune, payées 2 à 3 fois le prix de Sellr, jusqu’à lundi prochain.",
-      "commande_remplie": "La commande de {objet} de {ville} est remplie à {pct} % : dépêche-toi d’y livrer ce qu’il reste.",
+      "commandes_source": "Capitale",
+      "commandes_publiees": "La Capitale de {planete} publie ses commandes de la semaine, payées 2 à 3 fois le prix de Sellr, jusqu’à lundi prochain.",
+      "commande_remplie": "La commande de {objet} de la Capitale est remplie à {pct} % : dépêche-toi de livrer ce qu’il reste.",
       "commandes_voir": "Commandes",
       "raid": "Raid",
       "raid_subi": "{attaquant} a raidé la base : état {pct} %.",

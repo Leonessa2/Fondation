@@ -6,6 +6,8 @@ export type Institution = { id: string; famille: string; image: string | undefin
 
 export const INSTITUTIONS: Institution[] = [
   { id: 'chambre', famille: 'commerce', image: IMAGES.metropole, vers: '/capitale/chambre' },
+  // D839 : les commandes du lundi sont passées par la Capitale.
+  { id: 'commandes', famille: 'commerce', image: BANNIERES.quai, vers: '/capitale/commandes' },
   { id: 'parlement', famille: 'gouvernement', image: IMAGES.capitale, vers: '/capitale/parlement' },
   { id: 'decrets', famille: 'gouvernement', image: BANNIERES.commandement, vers: '/capitale/decrets' },
   { id: 'chantiers', famille: 'planete', image: BANNIERES.chantier, vers: '/capitale/chantiers' },

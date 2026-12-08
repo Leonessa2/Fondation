@@ -1935,7 +1935,7 @@ async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
         for (e, objet, n) in [
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
-            ("veh_turbine", "moteur_z8", 1.0),
+            ("veh_moteur", "moteur_m4", 1.0),
             ("veh_combat", "tourelle_0", tourelles),
         ] {
             if !v.equipements.iter().any(|x| x == e) {
@@ -2183,7 +2183,7 @@ async fn une_flotte_en_couverture_defend_la_voisine(base: PgPool) {
         for (e, objet, n) in [
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
-            ("veh_turbine", "moteur_z8", 1.0),
+            ("veh_moteur", "moteur_m4", 1.0),
             ("veh_combat", "tourelle_0", tourelles),
         ] {
             if !v.equipements.iter().any(|x| x == e) {
@@ -2377,7 +2377,7 @@ async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
         for (e, objet, n) in [
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
-            ("veh_turbine", "moteur_z8", 1.0),
+            ("veh_moteur", "moteur_m4", 1.0),
             ("veh_combat", "tourelle_0", tourelles),
         ] {
             if !v.equipements.iter().any(|x| x == e) {
@@ -2432,6 +2432,10 @@ async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
             let mut f = Flotte::vide([0.0, 0.0]);
             let mut radar = buggy(1.0);
             radar.equipements.push(moteur::flottes::RADAR.into());
+            radar.contenus.insert(
+                moteur::flottes::RADAR.into(),
+                [(moteur::flottes::OBJET_RADAR.to_string(), 1.0)].into(),
+            );
             f.vaisseaux.push(radar);
             f.saut = Some(Saut {
                 ville: "port_selene".into(),
@@ -2565,7 +2569,7 @@ async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
         for (e, objet, n) in [
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
-            ("veh_turbine", "moteur_z8", 1.0),
+            ("veh_moteur", "moteur_m4", 1.0),
             ("veh_combat", "tourelle_0", tourelles),
         ] {
             if !v.equipements.iter().any(|x| x == e) {
@@ -2620,6 +2624,10 @@ async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
             let mut f = Flotte::vide([0.0, 0.0]);
             let mut radar = buggy(1.0);
             radar.equipements.push(moteur::flottes::RADAR.into());
+            radar.contenus.insert(
+                moteur::flottes::RADAR.into(),
+                [(moteur::flottes::OBJET_RADAR.to_string(), 1.0)].into(),
+            );
             f.vaisseaux.push(radar);
             f.saut = Some(Saut {
                 ville: "port_selene".into(),
@@ -2904,7 +2912,7 @@ async fn commandes_et_stock_d_exotique_partages(base: PgPool) {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_secs() as i64;
-    let c = moteur::commandes_metropoles::de_la_ville(d, "port_selene", maintenant)
+    let c = moteur::commandes_metropoles::de_la_planete_de(d, "port_selene", maintenant)
         .into_iter()
         .next()
         .expect("une commande cette semaine");

@@ -3,11 +3,11 @@
   // flotte. Un clic sur un emplacement ouvre sa fiche dans le visiophone (activer, désactiver).
   // Les emplacements et les flottes viennent avec le niveau du bâtiment. D627 : deux hangars, un pour
   // les véhicules qui volent, un pour ceux qui roulent. PROVISOIRE : ils se partagent les places.
-  import { jeu, nomObjet } from '../../lib/base.svelte';
+  import { jeu } from '../../lib/base.svelte';
   import { remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
-  import { ficheVaisseau, manquants } from '../../lib/flottes';
+  import { domaineVaisseau, manquants, nomVaisseau } from '../../lib/flottes';
   import { attente } from '../../lib/visio.svelte';
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
@@ -27,7 +27,7 @@
       domaine,
       liste: vaisseaux
         .map((v, i) => ({ v, i }))
-        .filter(({ v }) => (ficheVaisseau(v.modele)?.domaine === 'terre' ? 'terre' : 'air') === domaine),
+        .filter(({ v }) => (domaineVaisseau(v) === 'air' ? 'air' : 'terre') === domaine),
     })),
   );
   const prochain = $derived((Math.floor((vue.etat.batiments.spatioport?.niveau ?? 0) / pas) + 1) * pas);
@@ -59,7 +59,7 @@
                   {@const dessin = dessinObjet(vaisseau.modele, 'vaisseau')}
                   <Icone trace={dessin.trace} couleur={dessin.couleur} taille={46} />
                 {/if}
-                <span class="nom">{nomObjet(vaisseau.modele)}</span>
+                <span class="nom">{nomVaisseau(vaisseau)}</span>
                 {#if manquants(vaisseau).length > 0}<span class="nom petit">{t.carcasse}</span>{/if}
               </button>
             </li>

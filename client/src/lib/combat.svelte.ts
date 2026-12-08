@@ -11,7 +11,7 @@ import type { Vague } from '../types/Vague';
 import type { Flotte } from '../types/Flotte';
 import type { VueBase } from '../types/VueBase';
 import { jeu, nomObjet } from './base.svelte';
-import { apports, estA, ficheVaisseau, nomFlotte } from './flottes';
+import { apports, estA, nomFlotte, voleSeul } from './flottes';
 import { dureeJeuReel, nombre, remplir } from './format';
 
 /** Le replay ouvert : l'adresse du cadre. */
@@ -45,7 +45,7 @@ export function santeRuche(ruche: number, vue: VueBase | null = jeu.vue ?? null)
 /** Le nombre de véhicules qui combattraient : terrestres, en état, armés (comme le moteur). */
 export function combattants(flotte: Flotte): number {
   return flotte.vaisseaux.filter(
-    (v) => v.degats_pct < 100 && ficheVaisseau(v.modele)?.domaine === 'terre' && apports(v).puissance > 0,
+    (v) => v.degats_pct < 100 && !voleSeul(v) && apports(v).puissance > 0,
   ).length;
 }
 

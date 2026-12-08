@@ -2,6 +2,7 @@
 // les trajets viennent du moteur ; ici on ne fait que lire un trajet déjà calculé.
 
 import textes from '../textes/fr.json';
+import type { Domaine } from '../types/Domaine';
 import type { Flotte } from '../types/Flotte';
 import type { RaidEnRoute } from '../types/RaidEnRoute';
 import type { Trajet } from '../types/Trajet';
@@ -127,10 +128,30 @@ export function risqueInterception(flotte: Flotte, planete: string): number {
   return (brut * r.puissance_moitie) / (r.puissance_moitie + Math.max(0, puissance));
 }
 
+/** D840 : un véhicule roule ou vole selon sa propulsion montée (Moteur : terre, Propulseur : air), comme le moteur. */
+export function domaineVaisseau(v: Vaisseau): Domaine | null {
+  for (const id of v.equipements) {
+    const p = ficheEquipement(id)?.propulsion;
+    if (p) return p;
+  }
+  return null;
+}
+
+/** Vrai si ce véhicule vole (un Propulseur monté). */
+export function voleSeul(v: Vaisseau): boolean {
+  return domaineVaisseau(v) === 'air';
+}
+
+/** D840 : le nom d'un véhicule selon sa propulsion (un Stockeur à moteur est un Camion, à propulseur un X38). */
+export function nomVaisseau(v: Vaisseau): string {
+  const variantes: Record<string, Partial<Record<Domaine, string>>> = textes.jeu.variantes_vaisseaux;
+  const domaine = domaineVaisseau(v);
+  return (domaine && variantes[v.modele]?.[domaine]) || nomObjet(v.modele);
+}
+
 /** Vrai si la flotte peut sauter : elle vole, ses terrestres tiennent dans les soutes. */
 export function vole(flotte: Flotte): boolean {
-  const air = flotte.vaisseaux.some((v) => ficheVaisseau(v.modele)?.domaine === 'air');
-  return air && melangePossible(flotte.vaisseaux.map((v) => v.modele));
+  return flotte.vaisseaux.some(voleSeul) && melangePossible(flotte.vaisseaux);
 }
 
 /** La Métropole d'une autre planète où la flotte est en escale à cet instant (partie raider : aucune, D685). */
@@ -238,8 +259,12 @@ export function ficheEquipement(id: string) {
 
 /** Les équipements sans lesquels ce véhicule ne part pas, et qu'il n'a pas. */
 export function manquants(v: Vaisseau): string[] {
-  return jeu.catalogue!.flottes.equipement.filter((e) => e.requis && !v.equipements.includes(e.id)).map((e) => e.id);
+  const requis = jeu.catalogue!.flottes.equipement.filter((e) => e.requis && !v.equipements.includes(e.id)).map((e) => e.id);
+  // D840 : il lui faut aussi une propulsion, Moteur ou Propulseur.
+  return domaineVaisseau(v) === null ? [...requis, PROPULSION] : requis;
 }
+/** Ce qui manque quand ni Moteur ni Propulseur n'est monté. */
+export const PROPULSION = 'propulsion';
 
 function poidsKg(objet: string): number {
   return fiche(objet)?.poids_kg ?? 0;
@@ -322,26 +347,30 @@ export function caracteristiques(v: Vaisseau) {
     if (!e) continue;
     total.niveau += niveauDe(v, e.id);
     total.blindage += e.blindage;
-    total.vitesse += e.vitesse_kmh;
     total.mw += e.mw;
     total.cpu += e.cpu;
   }
+  // D840 : la vitesse est celle du type, sur terre ou dans les airs.
+  const nef = ficheVaisseau(v.modele);
+  const domaine = domaineVaisseau(v);
+  total.vitesse = !nef || !domaine ? 0 : domaine === 'air' ? nef.vitesse_air_kmh : nef.vitesse_terre_kmh;
   // Ce que fournissent les objets rangés dans les équipements (D546).
   const a = apports(v);
   total.puissance = a.puissance;
   total.mwFourni = a.mw;
   total.cpuFourni = a.cpu;
   // La soute compte : elle est toujours là.
-  const requis = jeu.catalogue!.flottes.equipement.filter((e) => e.requis).length + 1;
+  const requis = jeu.catalogue!.flottes.equipement.filter((e) => e.requis).length + 2;
   total.capacite = ((requis - manquants(v).length) / requis) * 100;
   return total;
 }
 
-/** Vrai si ces modèles peuvent former une même flotte : la même règle que dans le moteur. */
-export function melangePossible(modeles: string[]): boolean {
-  const fiches = modeles.map(ficheVaisseau);
-  const terrestres = fiches.filter((f) => f?.domaine === 'terre').length;
-  return terrestres === modeles.length || terrestres <= fiches.reduce((n, f) => n + (f?.transporte ?? 0), 0);
+/** Vrai si ces véhicules peuvent former une même flotte : la même règle que dans le moteur (D840 : ceux qui ne
+ * volent pas comptent comme terrestres). */
+export function melangePossible(vaisseaux: Vaisseau[]): boolean {
+  const terrestres = vaisseaux.filter((v) => !voleSeul(v)).length;
+  const places = vaisseaux.filter(voleSeul).reduce((n, v) => n + (ficheVaisseau(v.modele)?.transporte ?? 0), 0);
+  return terrestres === vaisseaux.length || terrestres <= places;
 }
 
 /** Le nom d'un endroit de la carte : notre base, la mission en cours, une ville ou des coordonnées. */
@@ -366,8 +395,8 @@ export function kilometres(trajet: Trajet): number {
 
 /** Ceux qui roulent ou volent : les autres voyagent en soute (comme le moteur). */
 function moteurs(flotte: Flotte): Vaisseau[] {
-  const air = flotte.vaisseaux.some((v) => ficheVaisseau(v.modele)?.domaine === 'air');
-  return flotte.vaisseaux.filter((v) => !air || ficheVaisseau(v.modele)?.domaine === 'air');
+  const air = flotte.vaisseaux.some(voleSeul);
+  return flotte.vaisseaux.filter((v) => !air || voleSeul(v));
 }
 
 /** Le niveau d'un véhicule : la somme de ceux de ses équipements, soute comprise (D546). */

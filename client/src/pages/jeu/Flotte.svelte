@@ -18,10 +18,11 @@
     escale,
     estA,
     ficheEquipement,
-    ficheVaisseau,
     manquants,
     masseFlotte,
     melangePossible,
+    domaineVaisseau,
+    nomVaisseau,
     niveauDe,
     nomFlotte,
     nomLieu,
@@ -144,14 +145,14 @@
   let choisis = $state<number[]>([]);
   let ajout = $state(false);
   const modeles = $derived(choisis.flatMap((i) => vue.etat.hangar[i]?.modele ?? []));
+  const choisisVaisseaux = $derived(choisis.flatMap((i) => vue.etat.hangar[i] ?? []));
   function basculer(position: number) {
     choisis = choisis.includes(position) ? choisis.filter((p) => p !== position) : [...choisis, position];
   }
   /** Faux si ce véhicule ne peut pas rejoindre ceux déjà choisis (terre et air). */
   function compatible(position: number): boolean {
     if (choisis.includes(position)) return true;
-    const deja = (flotte?.vaisseaux ?? []).map((v) => v.modele);
-    return melangePossible([...deja, ...modeles, vue.etat.hangar[position].modele]);
+    return melangePossible([...(flotte?.vaisseaux ?? []), ...choisisVaisseaux, vue.etat.hangar[position]]);
   }
   async function former() {
     // Du dernier au premier : en sortir un ne décale pas ceux qui restent.
@@ -217,8 +218,8 @@
           >
             {@render image(v.modele, 60)}
             <span class="pied">
-              <b>{nomObjet(v.modele)}</b>
-              <span>{manquants(v).length > 0 ? tv.carcasse : types[ficheVaisseau(v.modele)?.domaine ?? 'terre']}</span>
+              <b>{nomVaisseau(v)}</b>
+              <span>{manquants(v).length > 0 ? tv.carcasse : types[domaineVaisseau(v) ?? 'terre']}</span>
             </span>
             <span class="coche"><Icone trace={pris ? 'M5 12l5 5 9-10' : SIGNES.plus} taille={16} /></span>
           </button>
@@ -388,7 +389,7 @@
           <li>
             <Lien vers={cheminFlotte(numero, position)} classe={`fiche-vehicule${manquants(v).length > 0 ? ' carcasse' : ''}${viserVehicule && position === 0 ? ' clignote' : ''}`}>
               <span class="photo-v">{@render image(v.modele, 60)}</span>
-              <span class="ligne-v"><b>{nomObjet(v.modele)}</b><span>{tv.niveau} {cv.niveau}</span></span>
+              <span class="ligne-v"><b>{nomVaisseau(v)}</b><span>{tv.niveau} {cv.niveau}</span></span>
               <span class="ligne-v petite">
                 <span class:bas={ev < 100}>{tv.etat} {nombre(ev)} %</span>
                 <span>{remplir(t.kmh, { n: nombre(cv.vitesse) })}</span>
@@ -455,13 +456,13 @@
         {#if manque.length > 0}<span class="etiquette">{tv.carcasse}</span>{/if}
       </div>
       <div class="identite">
-        <h1 class:encadre={montre('vehicule:nom')}>{nomObjet(vehicule.modele)}</h1>
+        <h1 class:encadre={montre('vehicule:nom')}>{nomVaisseau(vehicule)}</h1>
         <dl>
           <div class:encadre={montre('vehicule:niveau')}><dt>{tv.niveau}</dt><dd>{c!.niveau}</dd></div>
           <div class="vert" class:encadre={montre('vehicule:combat')}><dt>{tv.puissance}</dt><dd>{nombre(c!.puissance)}</dd></div>
           <div class="vert" class:encadre={montre('vehicule:combat')}><dt>{tv.blindage}</dt><dd>{nombre(c!.blindage)}</dd></div>
           <div class="vert"><dt>{tv.vitesse}</dt><dd>{remplir(t.kmh, { n: nombre(c!.vitesse) })}</dd></div>
-          <div><dt>{tv.type}</dt><dd>{types[ficheVaisseau(vehicule.modele)?.domaine ?? 'terre']}</dd></div>
+          <div><dt>{tv.type}</dt><dd>{types[domaineVaisseau(vehicule) ?? 'terre']}</dd></div>
           <div><dt>{tv.position}</dt><dd>{coordonnees(placeDe(flotte, vue.maintenant), 1)}</dd></div>
         </dl>
       </div>
@@ -505,7 +506,7 @@
               {#if sorte.mw}<span class:ok={a.mw > 0} class:wa={a.mw === 0}>{remplir(tv.fournit, { v: mw(a.mw) })}</span>{/if}
               {#if sorte.portance}<span class:ok={a.portance > 0} class:wa={a.portance === 0}>{remplir(tv.souleve, { v: poids(a.portance) })}</span>{/if}
               {#if sorte.puissance}<span class:ok={a.puissance > 0}>{remplir(tv.puissance_de, { v: nombre(a.puissance) })}</span>{/if}
-              {#if e.vitesse_kmh > 0}<span class="ok">{remplir(t.kmh, { n: nombre(e.vitesse_kmh) })}</span>{/if}
+              {#if e.propulsion}<span class="ok">{types[e.propulsion]}</span>{/if}
               {#if e.mw > 0}<span>{remplir(tv.prend, { v: mw(e.mw) })}</span>{/if}
               {#if e.cpu > 0}<span>{remplir(tv.prend, { v: `${e.cpu} CPU` })}</span>{/if}
             </div>

@@ -570,7 +570,6 @@ export function effetObjet(catalogue: Donnees, objet: string): string {
     return (
       remplir(j.vaisseau_fiche, {
         classe: classes[objet] ?? '',
-        domaine: j.domaines[nef.domaine],
         soute: `${nombre(nef.soute_kg)} kg`,
         blindage: nombre(nef.blindage),
       }) + (nef.transporte > 0 ? remplir(j.vaisseau_embarque, { n: nef.transporte }) : '')

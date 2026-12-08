@@ -426,3 +426,6 @@ Format : 1600 × 1000 px (16:9 un peu haut), JPG ou WebP. Les spots marchent dé
 - **Exotiques des 6 autres planètes** : Veyrium, Jadémium, Ossanium, Méridium, Naesépium, Thalysium n'ont pas d'image (le wiki
   et les fiches de marché en montrent une pour Téidite, Aliarium, Céleanium). À trouver en ligne (images libres) : un cristal
   ou minerai d'aspect inhabituel pour chacun, couleurs distinctes, sur fond neutre, photo réaliste.
+- **Moteur (composant terrestre), Moteur M4, Radar (objet)** (D840) : reprennent pour l'instant les images du Propulseur, du
+  Moteur A8 et du Radar de bord. À trouver en ligne (images libres) : un moteur de véhicule tout-terrain lourd, un bloc moteur
+  compact, un petit module radar, sur fond neutre, photo réaliste.

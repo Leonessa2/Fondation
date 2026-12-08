@@ -543,6 +543,8 @@ pub enum Refus {
     FlotteMixte,
     VehiculeIncomplet,
     DejaMonte,
+    /// D840 : le véhicule a déjà sa propulsion (Moteur ou Propulseur) ; démonter l'autre d'abord.
+    PropulsionMontee,
     StockagePlein,
     EnergieInsuffisante,
     TropLourd,
@@ -1770,9 +1772,13 @@ fn appliquer(
                 .vaisseaux
                 .get(*position)
                 .ok_or(Refus::EmplacementInconnu)?;
-            if d.flottes.equipement(objet).is_some() {
+            if let Some(fiche) = d.flottes.equipement(objet) {
                 if vaisseau.equipements.contains(objet) {
                     return Err(Refus::DejaMonte);
+                }
+                // D840 : une seule propulsion, Moteur ou Propulseur.
+                if fiche.propulsion.is_some() && vaisseau.domaine(d).is_some() {
+                    return Err(Refus::PropulsionMontee);
                 }
                 prendre_en_soute(choisie, objet)?;
                 choisie.vaisseaux[*position].equipements.push(objet.clone());
@@ -3035,11 +3041,9 @@ fn livrer_commande(
     if etat.tutoriel < TUTO_LIBRE {
         return Err(Refus::DemandeInvalide);
     }
-    let c = d
-        .metropole
-        .villes
-        .iter()
-        .flat_map(|v| crate::commandes_metropoles::de_la_ville(d, &v.id, maintenant))
+    // D839 : les commandes sont celles de la Capitale de sa planète.
+    let c = crate::commandes_metropoles::de_la_planete_de(d, &etat.metropole, maintenant)
+        .into_iter()
         .find(|c| c.id == commande)
         .ok_or(Refus::CommandeFermee)?;
     let reste = c.quantite_kg - crate::commandes_metropoles::livre(&etat.commandes_livrees, &c.id);
@@ -3049,10 +3053,7 @@ fn livrer_commande(
     if !quantite_valide(quantite) {
         return Err(Refus::QuantiteInvalide);
     }
-    if etat
-        .structures_hs
-        .contains(&crate::superviseurs::metropole(&c.ville))
-    {
+    if etat.structures_hs.contains(crate::superviseurs::CAPITALE) {
         return Err(Refus::StructureHorsService);
     }
     let q = quantite.min(reste);
@@ -3062,11 +3063,8 @@ fn livrer_commande(
     prendre(etat, &c.objet, q)?;
     // D658 : vendre du minerai laisse supposer des déchets.
     etat.dechets_attendus_kg += crate::capitale::dechets_attendus(d, &c.objet, q);
-    let compagnie = d
-        .ville(&c.ville)
-        .ok_or(Refus::DemandeInvalide)?
-        .acheteur
-        .clone();
+    // Le cargo va à la Capitale : son trajet et sa course sont ceux de la Métropole la plus proche.
+    let compagnie = crate::superviseurs::CAPITALE.to_string();
     let articles = [Materiau {
         objet: c.objet.clone(),
         quantite: q,
@@ -5214,13 +5212,13 @@ mod tests {
         assert_eq!(etat.tutoriel, TUTO_CHARGER_PIECES);
         let d = donnees();
         assert!(flottes::preparer(d, &etat, 0, d.carte.base, t).is_none());
-        // Générateur, turbine, deux cellules d'énergie, un moteur Z8 (D546).
+        // Générateur, moteur, deux cellules d'énergie, un Moteur M4 (D546, D840).
         while etat.tutoriel == TUTO_CHARGER_PIECES {
             let geste = geste_attendu(d, &etat);
             jouer(&mut etat, &geste, t).unwrap();
         }
         assert_eq!(etat.tutoriel, TUTO_MONTER);
-        assert_eq!(etat.flottes[0].soute_kg(d), 460.0);
+        assert_eq!(etat.flottes[0].soute_kg(d), 500.0);
         // Le générateur sans ses cellules ne donne rien.
         let monter = |objet: &str| Action::MonterEquipement {
             flotte: 0,
@@ -5233,7 +5231,15 @@ mod tests {
         );
         jouer(&mut etat, &monter("veh_generateur"), t).unwrap();
         assert!(jouer(&mut etat, &monter("veh_generateur"), t).is_err());
-        jouer(&mut etat, &monter("veh_turbine"), t).unwrap();
+        jouer(&mut etat, &monter("veh_moteur"), t).unwrap();
+        // D840 : une seule propulsion.
+        etat.flottes[0].soute.insert("veh_turbine".into(), 1.0);
+        assert_eq!(
+            jouer(&mut etat, &monter("veh_turbine"), t),
+            Err(Refus::PropulsionMontee)
+        );
+        etat.flottes[0].soute.remove("veh_turbine");
+        assert!(!etat.flottes[0].vaisseaux[0].vole(d));
         assert_eq!(
             etat.flottes[0].depart_possible(d),
             Err(Refus::EnergieInsuffisante)
@@ -5242,11 +5248,11 @@ mod tests {
         jouer(&mut etat, &monter("cellule_energie"), t).unwrap();
         assert_eq!(etat.flottes[0].depart_possible(d), Err(Refus::TropLourd));
         assert_eq!(etat.tutoriel, TUTO_MONTER);
-        jouer(&mut etat, &monter("moteur_z8"), t).unwrap();
+        jouer(&mut etat, &monter("moteur_m4"), t).unwrap();
         let buggy = &etat.flottes[0].vaisseaux[0];
         assert_eq!(buggy.apports(d).cpu, 6);
         assert!((buggy.apports(d).mw - 12.0).abs() < 1e-9);
-        assert!((buggy.masse_kg(d) - 1785.0).abs() < 1e-9);
+        assert!((buggy.masse_kg(d) - 1825.0).abs() < 1e-9);
         assert!(etat.flottes[0].soute.is_empty());
         assert_eq!(etat.tutoriel, TUTO_ALLER_MISSION);
         let aller = |[x, y]: Point| Action::Deplacer { flotte: 0, x, y };
@@ -5364,7 +5370,7 @@ mod tests {
         let demonter = Action::DemonterEquipement {
             flotte: 0,
             position: 0,
-            objet: "veh_turbine".into(),
+            objet: "veh_moteur".into(),
         };
         jouer(&mut etat, &demonter, t).unwrap();
         assert_eq!(
@@ -5372,7 +5378,7 @@ mod tests {
             Err(Refus::VehiculeIncomplet)
         );
         jouer(&mut etat, &decharger, t).unwrap();
-        assert_eq!(etat.stock("veh_turbine"), 1.0);
+        assert_eq!(etat.stock("veh_moteur"), 1.0);
         // La Raffinerie ne prend que ce qu'on lui donne.
         assert_eq!(
             bilan::calculer(&etat).machines[&IdBatiment::Raffinerie].debit_h,
@@ -5380,13 +5386,14 @@ mod tests {
         );
     }
 
-    /// D289 : une commande de la Métropole se livre par cargo, comme une vente, pas au-delà de ce qui manque.
+    /// D289, D839 : une commande de la Capitale se livre par cargo, comme une vente, pas au-delà de ce qui
+    /// manque.
     #[test]
-    fn une_commande_de_la_metropole_se_livre() {
+    fn une_commande_de_la_capitale_se_livre() {
         let d = donnees();
         let t = crate::saisons::PRINTEMPS_0 + 2 * crate::saisons::SEMAINE_S + 12 * 3600;
         let mut etat = EtatBase::neuve(t);
-        let commandes = crate::commandes_metropoles::de_la_ville(d, "port_selene", t);
+        let commandes = crate::commandes_metropoles::de_la_planete_de(d, &etat.metropole, t);
         assert_eq!(commandes.len(), 3);
         let c = commandes[0].clone();
         let livrer = |quantite| Action::LivrerCommande {
@@ -5410,17 +5417,27 @@ mod tests {
         assert!((etat.livraisons[0].kg - 10.0).abs() < 1e-9);
         let cargo = etat.commandes.last().unwrap();
         assert_eq!(cargo.brut_tx, (10.0 * c.prix_tx_kg + 1e-9).floor() as i64);
-        assert_eq!(cargo.compagnie, "sellr");
+        assert_eq!(cargo.compagnie, "capitale");
         assert_eq!(
             jouer(&mut etat, &livrer(1.0), t),
             Err(Refus::CommandeFermee)
         );
         // Une commande d'une autre semaine : fermée.
         let autre = Action::LivrerCommande {
-            commande: "1-port_selene-0".into(),
+            commande: "1-teide-0".into(),
             quantite: 1.0,
         };
         assert_eq!(jouer(&mut etat, &autre, t), Err(Refus::CommandeFermee));
+        // Capitale sabotée : plus de livraison.
+        etat.structures_hs
+            .insert(crate::superviseurs::CAPITALE.to_string());
+        etat.commandes_livrees.clear();
+        assert_eq!(
+            jouer(&mut etat, &livrer(1.0), t),
+            Err(Refus::StructureHorsService)
+        );
+        etat.structures_hs.clear();
+        etat.commandes_livrees.insert(c.id.clone(), c.quantite_kg);
         // Le Canal Radio annonce la publication du lundi, puis la commande remplie.
         etat.journal.clear();
         crate::commandes_metropoles::annoncer(d, &mut etat, t - crate::saisons::SEMAINE_S, t);
@@ -5727,15 +5744,11 @@ mod tests {
     /// D123, D545 : une flotte roule ou vole ; les véhicules terrestres volent en soute, ou pas du tout.
     #[test]
     fn pas_de_flotte_mixte() {
-        let mut d = donnees().clone();
-        let mut cargo = d.flottes.vaisseaux[0].clone();
-        cargo.id = "cargo".into();
-        cargo.domaine = crate::donnees::Domaine::Air;
-        cargo.transporte = 1;
-        d.flottes.vaisseaux.push(cargo);
+        // D840 : le Cargo vole (Propulseur d'usine) et embarque un véhicule ; le Buggy roule.
+        let d = donnees();
         let possible = |modeles: &[&str]| {
-            let vaisseaux: Vec<_> = modeles.iter().map(|m| Vaisseau::carcasse(m)).collect();
-            flottes::melange_possible(&d, &vaisseaux)
+            let vaisseaux: Vec<_> = modeles.iter().map(|m| Vaisseau::d_usine(d, m)).collect();
+            flottes::melange_possible(d, &vaisseaux)
         };
         assert!(possible(&["buggy", "buggy"]));
         assert!(possible(&["cargo", "buggy"]));

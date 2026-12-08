@@ -12,6 +12,7 @@
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Ligues from './Ligues.svelte';
+  import Commandes from './Commandes.svelte';
   import Parlement from './Parlement.svelte';
   import Chantiers from './Chantiers.svelte';
   import BatimentCapitale from './BatimentCapitale.svelte';
@@ -32,6 +33,8 @@
 
 {#if service === 'chambre' && libre}
   <BatimentCapitale {vue} id="chambre"><Ligues {vue} /></BatimentCapitale>
+{:else if service === 'commandes' && libre}
+  <BatimentCapitale {vue} id="commandes"><Commandes {vue} /></BatimentCapitale>
 {:else if service === 'parlement' && libre}
   <BatimentCapitale {vue} id="parlement"><Parlement /></BatimentCapitale>
 {:else if service === 'decrets' && libre}

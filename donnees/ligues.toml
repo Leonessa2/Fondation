@@ -39,4 +39,4 @@ cadeaux = [{ objet = "robx_2", quantite = 2.0 }]
 # viendront avec les flottes en vol.
 [[ligue]]
 id = "support"
-cadeaux = [{ objet = "ravitailleur", quantite = 1.0 }, { objet = "veh_radar", quantite = 1.0 }]
+cadeaux = [{ objet = "ravitailleur", quantite = 1.0 }, { objet = "veh_radar", quantite = 1.0 }, { objet = "radar", quantite = 1.0 }]

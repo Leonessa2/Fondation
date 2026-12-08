@@ -1112,7 +1112,12 @@ pub struct ReglesFlottes {
 #[serde(deny_unknown_fields)]
 pub struct FicheVaisseau {
     pub id: String,
-    pub domaine: Domaine,
+    /// D840 : le type ne dit pas s'il roule ou vole, c'est sa propulsion montée (Moteur : terre, Propulseur :
+    /// air). Celle-ci n'est que la propulsion d'un véhicule donné tout monté (`Vaisseau::d_usine`).
+    pub usine: Domaine,
+    /// D840 : la vitesse est celle du type (sur terrain normal), selon qu'il roule ou qu'il vole.
+    pub vitesse_terre_kmh: f64,
+    pub vitesse_air_kmh: f64,
     /// Il se déplace comme un drone (D637) : en ligne droite, par-dessus l'eau et le relief, sans
     /// compter pour autant comme un vaisseau (pas de saut, pas de combat aérien).
     #[serde(default)]
@@ -1147,7 +1152,11 @@ pub struct FicheEquipement {
     pub niveau: u32,
     pub cpu: u32,
     pub mw: f64,
-    pub vitesse_kmh: f64,
+    /// D840 : la propulsion qu'il donne au véhicule (Moteur : terre, Propulseur : air) ; aucune pour les
+    /// autres. Un véhicule en porte une et une seule.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub propulsion: Option<Domaine>,
     pub blindage: f64,
     /// Son stockage (D546) : ce qu'il accepte, et son contenu d'usine.
     pub stockage_kg: f64,

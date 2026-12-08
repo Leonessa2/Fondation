@@ -1,9 +1,9 @@
-//! Les commandes des Métropoles (D289, GISEMENTS §11). Chaque lundi, chaque Métropole publie 3 commandes
-//! de minerais habituels (pas le charbon), valables 7 jours : au moins un minerai rare, jamais le même
-//! minerai deux semaines de suite dans une Métropole, jamais le même dans deux Métropoles d'une planète
-//! la même semaine. Quantité : ce que 4 bases ayant le gisement produisent en 3 jours avec une ligne de
-//! 100 kg/h ; prix : 2 fois (volume) ou 3 fois (rare) le rachat de Sellr. N'importe qui livre, par cargo,
-//! comme une vente à l'acheteur de la ville, jusqu'à ce que la quantité soit atteinte.
+//! Les commandes du lundi (D289, GISEMENTS §11), passées par la Capitale de chaque planète (D839, Jonathan :
+//! « les commandes du lundi seront plutôt dans la Capitale »). Chaque lundi, la Capitale publie 3 commandes de
+//! minerais habituels (pas le charbon), valables 7 jours : au moins un minerai rare, jamais le même minerai
+//! deux semaines de suite. Quantité : ce que 12 bases ayant le gisement produisent en 3 jours avec une ligne
+//! de 100 kg/h ; prix : 2 fois (volume) ou 3 fois (rare) le rachat de Sellr. N'importe quel colon de la
+//! planète livre, par cargo jusqu'à la Capitale, jusqu'à ce que la quantité soit atteinte.
 //!
 //! Les commandes se calculent ici, toujours les mêmes pour une semaine : rien à enregistrer. Seul ce qui a
 //! été livré est partagé : le serveur l'écrit dans l'état (`EtatBase::commandes_livrees`) et ajoute après
@@ -26,9 +26,9 @@ pub struct ReglesCommandes {
     /// L'heure (UTC) de la publication, le lundi.
     #[ts(type = "number")]
     pub publication_h: i64,
-    /// Commandes par Métropole et par semaine.
-    pub par_metropole: usize,
-    /// Les minerais de volume, puis les rares (au moins un rare par Métropole).
+    /// Commandes de la Capitale par semaine (D839).
+    pub par_capitale: usize,
+    /// Les minerais de volume, puis les rares (au moins un rare chaque semaine).
     pub volume: Vec<String>,
     pub rares: Vec<String>,
     /// La quantité : `bases` bases × `heures` h × une ligne de `ligne_kg_h` sur la roche la plus riche.
@@ -42,17 +42,17 @@ pub struct ReglesCommandes {
     pub annonce_pct: f64,
 }
 
-/// Une commande d'une Métropole.
+/// Une commande de la Capitale d'une planète.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct CommandeVille {
-    /// `semaine-ville-rang`, le même pour tout le monde.
+    /// `semaine-planete-rang`, le même pour tout le monde.
     pub id: String,
-    pub ville: String,
+    pub planete: String,
     pub objet: String,
     pub rare: bool,
     pub quantite_kg: f64,
-    /// Ce que la Métropole paie le kilo (TX, avant la taxe de la vente).
+    /// Ce que la Capitale paie le kilo (TX, avant la taxe de la vente).
     pub prix_tx_kg: f64,
     #[ts(type = "number")]
     pub debut: i64,
@@ -102,10 +102,11 @@ fn melanger(liste: &mut [String], mut x: u64) {
     }
 }
 
-/// Les minerais de chaque Métropole d'une planète pour une semaine, sachant ceux de la semaine d'avant.
+/// Les minerais de la Capitale d'une planète pour une semaine, sachant ceux de la semaine d'avant (une liste
+/// par lieu de commande : la Capitale seule depuis D839).
 fn choisir(d: &Donnees, planete: &str, semaine: i64, avant: &[Vec<String>]) -> Vec<Vec<String>> {
     let r = &d.metropole.commandes;
-    let n = r.par_metropole;
+    let n = r.par_capitale;
     let villes = avant.len();
     for essai in 0..200u64 {
         let mut x = graine(planete, semaine, essai);
@@ -170,23 +171,20 @@ fn quantite(d: &Donnees, objet: &str) -> f64 {
     (brut / pas).round() * pas
 }
 
-/// Les commandes d'une planète pour la semaine `semaine` (aucune avant la première), Métropole par
-/// Métropole. On repart de la semaine 0 pour respecter « jamais deux semaines de suite ».
+/// Les commandes de la Capitale d'une planète pour la semaine `semaine` (aucune avant la première). On
+/// repart de la semaine 0 pour respecter « jamais deux semaines de suite ».
 pub fn de_la_semaine(d: &Donnees, planete: &str, semaine: i64) -> Vec<CommandeVille> {
-    let Some(p) = d.metropole.planetes.iter().find(|p| p.id == planete) else {
-        return Vec::new();
-    };
-    if semaine < 0 {
+    if semaine < 0 || !d.metropole.planetes.iter().any(|p| p.id == planete) {
         return Vec::new();
     }
     let r = &d.metropole.commandes;
-    let mut avant = vec![Vec::new(); p.villes.len()];
+    let mut avant = vec![Vec::new()];
     for s in 0..=semaine {
         avant = choisir(d, planete, s, &avant);
     }
     let debut = origine(d) + semaine * SEMAINE_S;
     let mut commandes = Vec::new();
-    for (ville, minerais) in p.villes.iter().zip(&avant) {
+    for minerais in &avant {
         for (rang, objet) in minerais.iter().enumerate() {
             let rare = r.rares.contains(objet);
             let facteur = if rare {
@@ -196,8 +194,8 @@ pub fn de_la_semaine(d: &Donnees, planete: &str, semaine: i64) -> Vec<CommandeVi
             };
             let sellr = d.rachat(objet, "sellr").unwrap_or(0.0);
             commandes.push(CommandeVille {
-                id: format!("{semaine}-{ville}-{rang}"),
-                ville: ville.clone(),
+                id: format!("{semaine}-{planete}-{rang}"),
+                planete: planete.to_string(),
                 objet: objet.clone(),
                 rare,
                 quantite_kg: quantite(d, objet),
@@ -210,15 +208,12 @@ pub fn de_la_semaine(d: &Donnees, planete: &str, semaine: i64) -> Vec<CommandeVi
     commandes
 }
 
-/// Les commandes en cours d'une Métropole à l'heure `t`.
-pub fn de_la_ville(d: &Donnees, ville: &str, t: i64) -> Vec<CommandeVille> {
+/// Les commandes en cours, à l'heure `t`, de la Capitale de la planète de `ville` (la Métropole d'une base).
+pub fn de_la_planete_de(d: &Donnees, ville: &str, t: i64) -> Vec<CommandeVille> {
     let Some(planete) = d.planete_de_ville(ville) else {
         return Vec::new();
     };
     de_la_semaine(d, &planete.id, semaine(d, t))
-        .into_iter()
-        .filter(|c| c.ville == ville)
-        .collect()
 }
 
 /// Ce qui a déjà été livré à une commande, d'après ce que le serveur a écrit.
@@ -256,7 +251,7 @@ pub fn annoncer(d: &Donnees, etat: &mut EtatBase, depuis: i64, maintenant: i64) 
                 etat,
                 maintenant,
                 crate::journal::Evenement::CommandeRemplie {
-                    ville: c.ville,
+                    ville: crate::superviseurs::CAPITALE.to_string(),
                     objet: c.objet,
                     pct: (fait / c.quantite_kg * 100.0).min(100.0),
                 },
@@ -270,8 +265,8 @@ mod tests {
     use super::*;
     use crate::donnees::donnees;
 
-    /// D289 : 3 commandes par Métropole, au moins un rare, pas deux fois le même minerai sur la planète
-    /// la même semaine, ni deux semaines de suite dans une Métropole ; jamais le charbon.
+    /// D289, D839 : 3 commandes à la Capitale, au moins un rare, trois minerais différents, jamais deux
+    /// semaines de suite le même ; jamais le charbon.
     #[test]
     fn les_commandes_respectent_leurs_regles() {
         let d = donnees();
@@ -282,25 +277,20 @@ mod tests {
             let mut avant: Vec<CommandeVille> = Vec::new();
             for s in 0..40 {
                 let semaine = de_la_semaine(d, planete, s);
-                assert_eq!(semaine.len(), 9, "{planete} semaine {s}");
+                assert_eq!(semaine.len(), 3, "{planete} semaine {s}");
                 let mut minerais: Vec<&str> = semaine.iter().map(|c| c.objet.as_str()).collect();
                 minerais.sort_unstable();
                 minerais.dedup();
-                assert_eq!(minerais.len(), 9, "{planete} semaine {s}");
-                for ville in semaine.iter().map(|c| &c.ville) {
-                    let ici: Vec<_> = semaine.iter().filter(|c| &c.ville == ville).collect();
-                    assert_eq!(ici.len(), 3);
-                    assert!(ici.iter().any(|c| c.rare));
-                    for c in &ici {
-                        assert!(
-                            !avant
-                                .iter()
-                                .any(|a| &a.ville == ville && a.objet == c.objet),
-                            "{planete} semaine {s} : {} deux fois de suite à {ville}",
-                            c.objet
-                        );
-                        assert!(c.quantite_kg > 0.0 && c.prix_tx_kg > 0.0, "{}", c.objet);
-                    }
+                assert_eq!(minerais.len(), 3, "{planete} semaine {s}");
+                assert!(semaine.iter().any(|c| c.rare));
+                for c in &semaine {
+                    assert_eq!(c.planete, planete);
+                    assert!(
+                        !avant.iter().any(|a| a.objet == c.objet),
+                        "{planete} semaine {s} : {} deux fois de suite",
+                        c.objet
+                    );
+                    assert!(c.quantite_kg > 0.0 && c.prix_tx_kg > 0.0, "{}", c.objet);
                 }
                 avant = semaine;
             }
@@ -311,7 +301,7 @@ mod tests {
     #[test]
     fn quantites_et_prix() {
         let d = donnees();
-        assert_eq!(quantite(d, "argent"), 720.0);
+        assert_eq!(quantite(d, "argent"), 2200.0);
         assert!(quantite(d, "charbon") > 0.0);
         for objet in ["titane", "diamants", "ferrite"] {
             let q = quantite(d, objet);
@@ -334,6 +324,6 @@ mod tests {
         let debut = liste[0].debut;
         assert_eq!(semaine(d, debut), 3);
         assert_eq!(semaine(d, debut - 1), 2);
-        assert_eq!(de_la_ville(d, "port_selene", debut).len(), 3);
+        assert_eq!(de_la_planete_de(d, "port_selene", debut), liste);
     }
 }

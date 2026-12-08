@@ -144,7 +144,7 @@ mod tests {
         for (e, objet, n) in [
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
-            ("veh_turbine", "moteur_z8", 1.0),
+            ("veh_moteur", "moteur_m4", 1.0),
             ("veh_combat", "tourelle_0", tourelles),
         ] {
             if !v.equipements.iter().any(|x| x == e) {

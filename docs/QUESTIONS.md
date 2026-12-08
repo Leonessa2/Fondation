@@ -342,10 +342,10 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   Banc : posée dans la vallée, la flotte radar voit le pillard au km 47 et il la repère au km 49 ; posée sur une hauteur (1 100 m),
   elle le voit au km 46 sans être repérée. **À confirmer.**
 - **Q-RAD6 (à trancher)** — Que donne l'équipement radar des Superviseurs (chantier) : plus de portée ? (une antenne plus haute ne change presque rien)
-- **Q-RET1 (à trancher, 08/12, Cartes)** — Cartes retravaillées (essai sur Teide, `maquettes/outils/carte/retouche/CRITERES.md`) : avec des
+- **Q-RET1 (RÉPONDUE le 08/12 : garder la marée de la v3, 30 %, une marée différente par saison ; voir Q-RET3)** — Cartes retravaillées (essai sur Teide, `maquettes/outils/carte/retouche/CRITERES.md`) : avec des
   côtes nettes, la cible « environ 50 % des trajets changent à la marée » ne tient plus (14 à 26 %). Proposé : la marée agit par les
   chaussées de marée (et plus tard les sables mouvants) ; cible à redéfinir. Aussi : marée sans effet en hiver (mer gelée), à garder ?
-- **Q-RET2 (à trancher, 08/12, Cartes)** — Retouche : 537 emplacements au lieu de 761 (plaines réservées, eau tenue à distance) ;
+- **Q-RET2 (dépassée par la retouche n° 2, voir Q-RET5)** — Retouche : 537 emplacements au lieu de 761 (plaines réservées, eau tenue à distance) ;
   format gardé en 4800 × 3000 (passer en 4000 × 4000 oblige à étirer ou refaire la géographie). À valider avant d'étendre aux 11 autres planètes.
 - **Q-RAD7 (choix de l'essai, 08/12)** — Longueur de l'ombre : une montagne ne cache que sur **15 km** derrière elle (au-delà les ondes se
   rabattent). Jonathan : « des Superviseurs échouent à 90 %, ce n'est pas possible ». Cause : posés au pied des massifs, des crêtes de
@@ -357,3 +357,26 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   celle des fourrés du printemps) est camouflée** : ni les Superviseurs ni les flottes radar ne la voient. 5,2 % de Teide ; angle mort
   du réseau au sol 19 % → 25 % ; pire Superviseur 58 %. Densité recalculée en Node comme le générateur des Cartes (contrôle : 1 337
   fourrés du printemps retrouvés, aucun manqué). **À trancher** : contre les autres flottes aussi ? en hiver (arbres nus) ?
+- **Q-RAD9 (à trancher, 08/12)** — Même réglage (ombre 15 km, forêt ≥ 0,8) mesuré sur les 12 planètes (`outils/planete.mjs`, `outils/tableau.mjs`).
+  **Relief seul : équilibré** — angle mort du réseau au sol 17 à 24 % partout, pire Superviseur 49 à 69 %. **La forêt crée les écarts** :
+  forêt très dense de 2 % des terres (Méride) à 13 % (Opaline) → réseau 21 % (Méride) à 36 % (Lazuria) ; passages discrets 2 % des raids
+  (Naesepe) à 13 % (Lazuria) ; aérien 3 à 7 %. Essai « même part de forêt partout (6 %) » : écart à peine réduit (22–34 %), car sur les
+  planètes boisées la forêt la plus dense est saturée. Pires Superviseurs > 70 % avec forêt : Celean S12 (71), Lazuria S19 (73), Ossane S27 (74).
+  Proposé : **garder l'écart comme caractère des planètes** (Lazuria, Opaline, Jademe = planètes de pillards ; Méride, Naesepe = planètes
+  surveillées) ; sinon, plafonner la forêt qui camoufle. Les trois Superviseurs > 70 % : à corriger par la carte (déplacement) plutôt que par la règle ?
+- **Q-RAD10 (à trancher, 08/12)** — Jonathan : on retouche les cartes, avec une nouvelle forêt dense qui sert à équilibrer sol et air.
+  **Montagnes : la recette est déjà la même sur 11 planètes** (part des terres) : 13 % à 1 300–2 300 m (lent au sol), 4 % à 2 300–3 000 m
+  (bloque le sol), 1,6 % à 3 000–3 500 m, 0,9 % à 3 500–4 000 m, 0,7 % au-dessus (seules ces 3 dernières cachent aussi les aériens). Opaline
+  s'en écarte (5,6 % à 2 300–3 000 m, 2,5 % à 3 000–3 500 m) : ses détours au sol sont 1,4 fois plus longs → à ramener à la recette.
+  **Critère proposé** : sur les mêmes raids, le terrain ne favorise ni le sol ni l'air devant les Superviseurs = même temps passé à vue.
+  Mesuré (60 raids par planète, `outils/equilibre.mjs`) : à vitesse égale, le sol est déjà vu 30 % de temps en moins (vallées), mais son
+  trajet dure 1,5 fois plus. La forêt nécessaire dépend donc de l'écart de vitesse air/sol (pas encore fixé) — forêt dense en % des
+  terres praticables : air 1,25× plus rapide → 0 % (Naesepe, Veyra 10 %) ; **1,5× → 3 à 8 %** (Naesepe 17, Veyra 20, Opaline 37) ;
+  2× → 13 à 19 % (Naesepe 26, Veyra 32, Opaline 44). Chiffres prudents : forêt du générateur, une forêt placée dans les vallées près des
+  Superviseurs en demandera moins. **RÉGLÉE (D327)** : aériens 1,5 fois plus rapides → forêt dense ≈ 5 % (3 à 8 %), Naesepe 17 %,
+  Veyra 20 % (ou un Superviseur déplacé), Opaline à remesurer après correction de ses montagnes.
+- **Q-RET3 (à trancher, 08/12, Cartes)** — Retouche n° 2 (Teide, `maquettes/outils/carte/retouche/CRITERES2.md`) : à l'automne la mer est déjà
+  haute (+0,036) ; avec une marée pleine, 23 % des plaines sont coupées de la Capitale. Choix provisoire : marée d'automne moitié moins forte.
+- **Q-RET4 (à trancher, 08/12, Cartes)** — Forts en anneaux : seulement 9 sur Teide, car ses couvées sont près de la Capitale et le repli de
+  beaucoup de forts traverserait le mucus (stade 2). Accepter que le repli traverse le stade 1 seulement donne environ 17 forts.
+- **Q-RET5 (à trancher, 08/12, Cartes)** — Emplacements : 301 (761 dans la v3), car la marée de chaque saison touche toutes les côtes.

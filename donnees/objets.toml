@@ -434,6 +434,12 @@ vrac = false
 poids_kg = 160.0
 
 [[objet]]
+id = "veh_moteur"
+categorie = "vehicule"
+vrac = false
+poids_kg = 180.0
+
+[[objet]]
 id = "veh_combat"
 categorie = "vehicule"
 vrac = false
@@ -464,6 +470,20 @@ id = "moteur_z8"
 categorie = "vehicule"
 vrac = false
 poids_kg = 120.0
+
+# D840 : le Moteur M4, celui d'un véhicule terrestre (le Moteur A8, moteur_z8, est celui d'un aérien).
+[[objet]]
+id = "moteur_m4"
+categorie = "vehicule"
+vrac = false
+poids_kg = 140.0
+
+# D840 : ce qui fait marcher le radar de bord.
+[[objet]]
+id = "radar"
+categorie = "vehicule"
+vrac = false
+poids_kg = 10.0
 
 # Le personnel humain du Commandement : il ne se range pas à l'Entrepôt, mais il pèse (D546).
 [[objet]]

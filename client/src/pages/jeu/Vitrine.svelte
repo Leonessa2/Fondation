@@ -61,8 +61,9 @@
         titre = generations[Number(gen[1])] ?? titre;
         sous = '';
       } else if (nef) {
-        cle = `nef-${nef.domaine}`;
-        titre = sousTitres[nef.domaine] ?? titre;
+        // D840 : une structure de véhicule n'est ni terrestre ni aérienne, c'est sa propulsion qui décide.
+        cle = 'nef';
+        titre = sousTitres.structures ?? titre;
       }
       const groupe = liste.find((g) => g.cle === cle);
       if (groupe) groupe.articles.push(article);

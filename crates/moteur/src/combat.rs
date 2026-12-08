@@ -10,7 +10,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::donnees::{Domaine, Donnees, Point};
+use crate::donnees::{Donnees, Point};
 use crate::etat::EtatBase;
 use crate::flottes::Flotte;
 
@@ -204,13 +204,7 @@ pub fn combattants(d: &Donnees, flotte: &Flotte) -> Vec<usize> {
         .vaisseaux
         .iter()
         .enumerate()
-        .filter(|(_, v)| {
-            v.degats_pct < 100.0
-                && d.flottes
-                    .vaisseau(&v.modele)
-                    .is_some_and(|f| f.domaine == Domaine::Terre)
-                && v.apports(d).puissance > 0.0
-        })
+        .filter(|(_, v)| v.degats_pct < 100.0 && !v.vole(d) && v.apports(d).puissance > 0.0)
         .map(|(i, _)| i)
         .collect()
 }

@@ -166,6 +166,8 @@ const PHOTOS_OBJETS: Record<string, string> = {
   veh_poste: vehPoste,
   veh_generateur: vehGenerateur,
   veh_turbine: vehPropulsion,
+  // PROVISOIRE (D840) : le Moteur et le Moteur M4 reprennent les images du Propulseur et du Moteur A8.
+  veh_moteur: vehPropulsion,
   tourelle: dessinTourelle,
   maraudeur: dessinMaraudeur,
   chasseur: dessinChasseur,
@@ -219,6 +221,8 @@ const PHOTOS_OBJETS: Record<string, string> = {
   ia_bord: obj_ia_bord,
   cellule_energie: obj_cellule_energie,
   moteur_z8: obj_moteur_z8,
+  moteur_m4: obj_moteur_z8,
+  radar: obj_veh_radar,
   bras_chargeur: obj_bras_chargeur,
   drone_espion: obj_drone_espion,
   minerai_diamantifere: obj_minerai_diamantifere,

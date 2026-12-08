@@ -138,3 +138,11 @@ suite de D325, banc v2 https://claude.ai/artifact/3vRr7ebVuaw795YsmDHMYx) : seul
 Superviseurs (ligne de vue depuis l'antenne) ; un pillard caché par le relief n'est pas montré sur la carte et ne peut pas être
 intercepté ; la parade est la flotte radar de la ligue Support, flotte ordinaire que le pillard peut repérer et attaquer. Chiffres
 de l'essai encore provisoires (Q-RAD2, Q-RAD5, Q-RAD6). Pas encore codé : fiche pour le Code à écrire.
+
+**D327 · 08/12/2026 · Sol contre air : vitesse et forêt d'équilibrage** (Jonathan, 08/12 : « les terrestres sont surtout handicapés par
+le relief de la map et empêchés d'aller en ligne droite, mais les véhicules aériens vont 1,5 fois plus vite quand même » ; suite de D326,
+Q-RAD10) : un véhicule aérien va **1,5 fois plus vite** qu'un terrestre (en plus de la ligne droite). Les cartes seront retouchées avec
+une **nouvelle forêt dense** qui camoufle les flottes au sol et sert à équilibrer sol et air devant les Superviseurs (critère : sur un même
+raid, autant de temps passé à vue). Recette mesurée : montagnes comme aujourd'hui (13 % des terres à 1 300–2 300 m, 4 % à 2 300–3 000 m,
+3,2 % au-dessus), Opaline ramenée à cette recette ; forêt dense ≈ 5 % des terres praticables (3 à 8 % selon la planète), Naesepe et
+Veyra 17 à 20 % ou un Superviseur déplacé. À remesurer après la retouche. Pas encore codé.

@@ -497,3 +497,38 @@ l'Entrepôt. Sans lui, l'Entrepôt de 10 t serait plein en ≈ 3 jours. Rien à 
 - Le wiki du jeu porte désormais une illustration par ligne (bâtiments, objets, roches, robots, véhicules, équipements,
   exotiques, minerais des commandes), une bannière par grande section, et deux sections nouvelles : « Minerais exotiques »
   (D282, D287, D288) et « Commandes du lundi » (D289, D836). Consigne : le tenir à jour à chaque lot.
+
+**D839 · 08/12/2026 · Les commandes du lundi passent par la Capitale** (codé ; Jonathan : « les commandes du lundi seront
+plutôt dans la Capitale ») :
+- Chaque lundi, la **Capitale** de chaque planète publie les commandes (et non plus chaque Métropole) : **3 commandes**,
+  au moins un rare, jamais deux semaines de suite le même minerai. Pour garder le volume demandé à la planète, la quantité
+  passe de 4 à **12 bases** × 72 h × 100 kg/h (argent : 2,2 t). Prix inchangés (2 × Sellr, 3 × pour un rare). PROVISOIRE (Q-K101).
+- Nouveau bâtiment de la Capitale : **Bureau des commandes** (`/capitale/commandes`, famille Commerce) : barre commune,
+  « Livrer » en un clic. La section a quitté la page de l'acheteur de la Métropole.
+- Le cargo va à la Capitale (trajet et course de la Métropole la plus proche) ; une Capitale sabotée ne reçoit plus rien.
+  Le Canal Radio renvoie vers le Bureau des commandes.
+
+**D840 · 08/12/2026 · Bâtiments-Véhicule : la structure et ses composants** (codé ; description de Jonathan du 08/12) :
+- Un véhicule est une **structure** d'un type défini (Maraudeur, Chasseur, Intercepteur, Bombardier, Porte-vaisseaux,
+  Furtif, Stockeur, Ravitailleur, Logistique), avec les caractéristiques de sa classe. Ce n'est plus le type qui dit s'il
+  roule ou vole : c'est le composant de propulsion installé. **Moteur** (objet Moteur M4) → terrestre ; **Propulseur**
+  (l'ancienne Turbine, objet Moteur A8, l'ancien « Z8 ») → aérien. Un seul des deux par véhicule (refus
+  `propulsion_montee`) ; sans l'un ou l'autre, le véhicule est incomplet.
+- Noms : un Stockeur (Cargo) avec un Moteur est un **Camion**, avec un Propulseur un **X38**. Les autres types gardent
+  leur nom + « terrestre » / « aérien » en attendant les noms de Jonathan.
+- **La vitesse est celle du type** (une sur terre, une dans les airs), et non celle d'un composant. PROVISOIRE (Q-K102) :
+  Buggy 92/92, Maraudeur 60/75, Chasseur 65/85, Furtif 60/80, Logistique 50/65, Cargo, Ravitailleur 45/60,
+  Bombardier 45/60, Porte-vaisseaux 35/45 km/h.
+- Composants **communs** : Navigation (objet CPU : IA de bord, Graham, Charly, Androïdes), Générateur (objet MW :
+  Cellule d'énergie), Poste de combat (tourelle), **Radar** (il ne marche plus qu'avec son objet **Radar** dedans ;
+  CoyoTech vend les deux, la ligue Support donne les deux).
+- Le **Buggy** de la prise en main (un Intercepteur) **reste terrestre** : ses pièces deviennent Moteur + Moteur M4 ; les
+  bases existantes sont mises à jour (Turbine → Moteur, Z8 → M4, niveau gardé). Textes de la prise en main revus.
+- AstroCasse vend désormais les composants et leurs objets (Navigation, Générateur, Moteur, Propulseur, Poste de combat,
+  IA de bord, Cellule d'énergie, Moteur M4, Moteur A8) : sans eux, une structure achetée nue ne pouvait jamais partir.
+  PROVISOIRE (Q-K102) : les prix.
+- **Pas encore** : les trois tourelles (UV fort contre le Zerg, aérienne, terrestre), les modules sur les véhicules.
+- Le **wiki** est rangé comme Jonathan décrit le jeu : Bâtiments-Colonie (avec ce que chacun accueille, et les modules),
+  Bâtiments-Véhicule, Composants de véhicule et leurs objets, puis objets, roches, mine, raffinerie, planètes (9 planètes,
+  3 Métropoles et 1 Capitale chacune, exotique et son cours), commandes à la Capitale. Ce qui n'est pas codé y est marqué
+  « pas encore dans le jeu ». Bâtiments-Capitale, Métropole, Superviseur, Forts, Ligue : Jonathan les décrira.

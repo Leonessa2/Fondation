@@ -4,9 +4,8 @@
   // cocher par objet. Le lot coché se règle dans le visiophone et part en un seul cargo. À droite,
   // le contrat de transport (D554). D630 : une flotte arrêtée dans la ville vend sa soute ici, sans
   // cargo ni Quai.
-  import { agir, commandesVille, jeu, nomObjet, quantiteCourte, unites } from '../../lib/base.svelte';
-  import { duree, nombre, poids, remplir, taux } from '../../lib/format';
-  import { TUTO } from '../../lib/visio.svelte';
+  import { agir, jeu, nomObjet, quantiteCourte, unites } from '../../lib/base.svelte';
+  import { duree, nombre, remplir, taux } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
@@ -56,12 +55,6 @@
   function basculerTout() {
     cocherTout(enseigne.id, toutCoche ? [] : lignes.map((l) => l.objet));
     lot.ouvert = lot.objets.length > 0;
-  }
-
-  /** Les commandes de la semaine de la Métropole (D289), chez son acheteur. */
-  const commandes = $derived(enseigne.id === ville.acheteur && vue.etat.tutoriel >= TUTO.LIBRE ? commandesVille(ville.id) : []);
-  function livrer(commande: string, objet: string, kg: number) {
-    void agir({ type: 'livrer_commande', commande, quantite: kg }, remplir(t.livree, { quoi: poids(kg), objet: nomObjet(objet).toLowerCase() }));
   }
 
   /** D554 : le contrat de transport de cet acheteur. */
@@ -117,35 +110,6 @@
       {/if}
     </section>
   {/each}
-  {#if commandes.length > 0}
-    <section class="commandes" aria-label={t.commandes} style:--vif={enseigne.vif}>
-      <div class="tete">
-        <h2>{t.commandes} <span>· {remplir(t.commandes_fin, { temps: duree(commandes[0].fin - vue.maintenant) })}</span></h2>
-      </div>
-      <ul>
-        {#each commandes as c (c.id)}
-          {@const fait = Math.min(c.quantite_kg, vue.etat.commandes_livrees?.[c.id] ?? 0)}
-          {@const aLivrer = Math.min(vue.etat.entrepot[c.objet] ?? 0, c.quantite_kg - fait)}
-          <li>
-            <span class="objet">{nomObjet(c.objet)}{#if c.rare}<em>{t.rare}</em>{/if}</span>
-            <span class="barre" role="progressbar" aria-valuemin={0} aria-valuemax={c.quantite_kg} aria-valuenow={fait}>
-              <span style:width="{Math.min(100, (fait / c.quantite_kg) * 100)}%"></span>
-            </span>
-            <span class="mono">{remplir(t.commande_avance, { fait: poids(fait), total: poids(c.quantite_kg) })}</span>
-            <span class="mono doux">{remplir(t.commande_prix, { prix: taux(c.prix_tx_kg) })}</span>
-            {#if fait >= c.quantite_kg - 1e-6}
-              <span class="remplie">{t.remplie}</span>
-            {:else}
-              <button class="btn sm plein" disabled={jeu.occupe || aLivrer < 0.001} onclick={() => livrer(c.id, c.objet, aLivrer)}>
-                {aLivrer < 0.001 ? t.rien_a_livrer : remplir(t.livrer, { quoi: poids(aLivrer) })}
-              </button>
-            {/if}
-          </li>
-        {/each}
-      </ul>
-      <p class="note-commandes">{t.commandes_note}</p>
-    </section>
-  {/if}
   <section class="vendre" aria-label={t.a_vendre}>
     <div class="tete">
       <h2>
@@ -292,51 +256,6 @@
     align-items: start;
     gap: 20px;
     padding: 0 20px;
-  }
-  .commandes {
-    grid-column: 1 / -1;
-    background: rgba(4, 10, 22, 0.74);
-    border: 1px solid color-mix(in srgb, var(--vif, #ffc414) 40%, transparent);
-  }
-  .commandes ul {
-    margin: 0;
-    padding: 0 12px;
-    list-style: none;
-  }
-  .commandes li {
-    display: grid;
-    grid-template-columns: minmax(120px, 1fr) minmax(120px, 2fr) auto auto 150px;
-    align-items: center;
-    gap: 12px;
-    padding: 6px 0;
-    border-top: 1px solid rgba(120, 190, 255, 0.08);
-    color: #e8f3ff;
-  }
-  .commandes em {
-    margin-left: 6px;
-    font-size: 11px;
-    font-style: normal;
-    color: #ffc414;
-    text-transform: uppercase;
-  }
-  .barre {
-    height: 8px;
-    background: rgba(120, 190, 255, 0.12);
-  }
-  .barre span {
-    display: block;
-    height: 100%;
-    background: var(--vif, #ffc414);
-  }
-  .remplie {
-    color: #7be08a;
-    text-align: center;
-  }
-  .note-commandes {
-    margin: 0;
-    padding: 8px 12px 12px;
-    font-size: 13px;
-    color: #8fb0d3;
   }
   .vendre {
     display: flex;

@@ -6,7 +6,7 @@ import type { Commande } from '../types/Commande';
 import type { Message } from '../types/Message';
 import type { VueBase } from '../types/VueBase';
 import { contenuCargo, jeu, nomObjet, quantiteCourte } from './base.svelte';
-import { CHEMIN_DOSSIER, cheminBatiment, cheminCompagnie, cheminFlotte, cheminRapport, cheminVue } from './ecrans';
+import { CHEMIN_DOSSIER, cheminBatiment, cheminFlotte, cheminRapport, cheminVue } from './ecrans';
 import { coordonnees } from './carte';
 import { nomFlotte } from './flottes';
 import { de, duree, dureeJeuReel, nombre, poids, remplir } from './format';
@@ -425,24 +425,19 @@ export function lire(vue: VueBase, m: Message): Ligne {
         libelle: tj.carte,
       });
     }
-    case 'commandes_publiees': {
-      // Les commandes du lundi (D289) : chez l'acheteur de sa Métropole.
-      const ville = vue.etat.metropole;
-      const acheteur = jeu.catalogue?.metropole.ville.find((v) => v.id === ville)?.acheteur ?? 'sellr';
+    case 'commandes_publiees':
+      // Les commandes du lundi (D289), au Bureau des commandes de la Capitale (D839).
       return ligne(tj.commandes_source, 'info', remplir(tj.commandes_publiees, { planete: planetes[jeu.planete] ?? jeu.planete }), {
-        chemin: cheminCompagnie(acheteur, ville),
+        chemin: '/capitale/commandes',
         libelle: tj.commandes_voir,
       });
-    }
-    case 'commande_remplie': {
-      const acheteur = jeu.catalogue?.metropole.ville.find((v) => v.id === q.ville)?.acheteur ?? 'sellr';
+    case 'commande_remplie':
       return ligne(
         tj.commandes_source,
         'info',
-        remplir(tj.commande_remplie, { ville: nomVille(q.ville), objet: nomObjet(q.objet).toLowerCase(), pct: nombre(q.pct) }),
-        { chemin: cheminCompagnie(acheteur, q.ville), libelle: tj.commandes_voir },
+        remplir(tj.commande_remplie, { objet: nomObjet(q.objet).toLowerCase(), pct: nombre(q.pct) }),
+        { chemin: '/capitale/commandes', libelle: tj.commandes_voir },
       );
-    }
     case 'maree':
       // La mer monte ou descend sur Teide (D633).
       return ligne(tj.saison, 'info', q.haute ? textes.jeu.planete.radio_maree_haute : textes.jeu.planete.radio_maree_basse, {

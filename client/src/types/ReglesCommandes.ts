@@ -9,11 +9,11 @@ export type ReglesCommandes = {
  */
 publication_h: number, 
 /**
- * Commandes par Métropole et par semaine.
+ * Commandes de la Capitale par semaine (D839).
  */
-par_metropole: number, 
+par_capitale: number, 
 /**
- * Les minerais de volume, puis les rares (au moins un rare par Métropole).
+ * Les minerais de volume, puis les rares (au moins un rare chaque semaine).
  */
 volume: Array<string>, rares: Array<string>, 
 /**

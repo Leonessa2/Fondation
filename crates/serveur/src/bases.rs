@@ -1509,11 +1509,12 @@ pub(crate) async fn ajouter_livraisons(
     instant: i64,
 ) -> Resultat<()> {
     for l in livraisons {
+        let semaine = moteur::commandes_metropoles::semaine(d, instant);
         let quantite = d
             .metropole
-            .villes
+            .planetes
             .iter()
-            .flat_map(|v| moteur::commandes_metropoles::de_la_ville(d, &v.id, instant))
+            .flat_map(|p| moteur::commandes_metropoles::de_la_semaine(d, &p.id, semaine))
             .find(|c| c.id == l.commande)
             .map(|c| c.quantite_kg)
             .ok_or(ErreurApi::Regle(actions::Refus::CommandeFermee.code()))?;

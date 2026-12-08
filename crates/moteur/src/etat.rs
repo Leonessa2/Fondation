@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 7;
+pub const VERSION_ETAT: u32 = 8;
 
 /// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
 pub const EPSILON: f64 = 1e-9;
@@ -869,7 +869,46 @@ impl EtatBase {
             // y est réglé par le joueur.
             self.recycleur.auto = false;
         }
+        if self.version < 8 {
+            self.propulsion_d840();
+        }
         self.version = VERSION_ETAT;
+    }
+
+    /// D840 : le Buggy roule. Sa Turbine (le Propulseur, aérien) devient un Moteur, son Moteur Z8 (A8) un
+    /// Moteur M4 ; pendant la prise en main, les pièces qui attendent de le remonter aussi.
+    fn propulsion_d840(&mut self) {
+        let echanger = |stock: &mut BTreeMap<String, f64>| {
+            for (ancien, nouveau) in [("veh_turbine", "veh_moteur"), ("moteur_z8", "moteur_m4")] {
+                if let Some(q) = stock.remove(ancien) {
+                    *stock.entry(nouveau.to_string()).or_insert(0.0) += q;
+                }
+            }
+        };
+        if self.tutoriel <= TUTO_MONTER {
+            echanger(&mut self.entrepot);
+            for flotte in &mut self.flottes {
+                echanger(&mut flotte.soute);
+            }
+        }
+        let mut vaisseaux: Vec<&mut Vaisseau> = self.hangar.iter_mut().collect();
+        for flotte in &mut self.flottes {
+            vaisseaux.extend(flotte.vaisseaux.iter_mut());
+        }
+        for v in vaisseaux.into_iter().filter(|v| v.modele == "buggy") {
+            for e in &mut v.equipements {
+                if e == "veh_turbine" {
+                    *e = "veh_moteur".to_string();
+                }
+            }
+            if let Some(mut contenu) = v.contenus.remove("veh_turbine") {
+                echanger(&mut contenu);
+                v.contenus.insert("veh_moteur".to_string(), contenu);
+            }
+            if let Some(n) = v.niveaux.remove("veh_turbine") {
+                v.niveaux.insert("veh_moteur".to_string(), n);
+            }
+        }
     }
 
     /// D546 : la propulsion devient la turbine, et les équipements ont un contenu.
@@ -1376,6 +1415,32 @@ impl EtatBase {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// D840 : un Buggy d'avant roule toujours : sa Turbine devient un Moteur, son Moteur Z8 un Moteur M4.
+    #[test]
+    fn le_buggy_d_avant_garde_ses_roues() {
+        let d = crate::donnees::donnees();
+        let mut etat = EtatBase::neuve(0);
+        let mut v = Vaisseau::carcasse("buggy");
+        v.equipements = vec![
+            "veh_poste".into(),
+            "veh_generateur".into(),
+            "veh_turbine".into(),
+        ];
+        v.contenus.insert(
+            "veh_turbine".into(),
+            [("moteur_z8".to_string(), 1.0)].into(),
+        );
+        v.niveaux.insert("veh_turbine".into(), 3);
+        etat.hangar.push(v);
+        etat.version = 7;
+        etat.mettre_a_jour();
+        let v = etat.hangar.last().unwrap();
+        assert!(v.equipements.contains(&"veh_moteur".to_string()));
+        assert_eq!(v.contenus["veh_moteur"]["moteur_m4"], 1.0);
+        assert_eq!(v.niveaux["veh_moteur"], 3);
+        assert_eq!(v.domaine(d), Some(crate::donnees::Domaine::Terre));
+    }
 
     #[test]
     fn la_base_neuve_a_tout_au_niveau_0() {

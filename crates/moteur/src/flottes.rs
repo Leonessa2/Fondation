@@ -158,6 +158,8 @@ pub struct Vaisseau {
 pub const SOUTE: &str = "soute";
 /// Le radar de bord (D692, D43) : la flotte qui le porte se sait prise en chasse.
 pub const RADAR: &str = "veh_radar";
+/// Ce qu'il contient pour marcher (D840).
+pub const OBJET_RADAR: &str = "radar";
 
 /// Ce que fournit le contenu des équipements d'un véhicule.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -247,22 +249,53 @@ impl Vaisseau {
         base * d.flottes.regles.croissance_stockage.powi(niveau as i32 - 1)
     }
 
-    /// Un véhicule complet, avec le contenu d'usine de ses équipements.
+    /// Un véhicule complet, avec le contenu d'usine de ses équipements, et la propulsion d'usine de son type.
     pub fn d_usine(d: &Donnees, modele: &str) -> Vaisseau {
         let mut v = Vaisseau::carcasse(modele);
-        for e in d.flottes.equipements.iter().filter(|e| e.requis) {
+        let usine = d.flottes.vaisseau(modele).map(|f| f.usine);
+        for e in d
+            .flottes
+            .equipements
+            .iter()
+            .filter(|e| e.requis || (e.propulsion.is_some() && e.propulsion == usine))
+        {
             v.equipements.push(e.id.clone());
             v.contenus.insert(e.id.clone(), e.origine.clone());
         }
         v
     }
 
-    /// Vrai si aucun équipement indispensable ne manque.
+    /// Vrai si aucun équipement indispensable ne manque, propulsion comprise (D840).
     pub fn complet(&self, d: &Donnees) -> bool {
-        d.flottes
-            .equipements
+        self.domaine(d).is_some()
+            && d.flottes
+                .equipements
+                .iter()
+                .all(|e| !e.requis || self.equipements.contains(&e.id))
+    }
+
+    /// D840 : il roule ou il vole selon sa propulsion montée (Moteur : terre, Propulseur : air) ; aucune
+    /// tant qu'il n'en a pas.
+    pub fn domaine(&self, d: &Donnees) -> Option<Domaine> {
+        self.equipements
             .iter()
-            .all(|e| !e.requis || self.equipements.contains(&e.id))
+            .filter_map(|e| d.flottes.equipement(e))
+            .find_map(|e| e.propulsion)
+    }
+
+    /// Vrai s'il vole (un Propulseur monté).
+    pub fn vole(&self, d: &Donnees) -> bool {
+        self.domaine(d) == Some(Domaine::Air)
+    }
+
+    /// D692, D840 : le radar de bord ne sert que s'il contient son radar.
+    pub fn radar(&self) -> bool {
+        self.equipements.iter().any(|e| e == RADAR)
+            && self
+                .contenus
+                .get(RADAR)
+                .and_then(|c| c.get(OBJET_RADAR))
+                .is_some_and(|q| *q >= 1.0 - 1e-9)
     }
 
     /// Poids de ce que contient un équipement.
@@ -377,25 +410,29 @@ impl Vaisseau {
             + self.niveau(d, SOUTE).max(1)
     }
 
-    fn vitesse_kmh(&self, d: &Donnees) -> f64 {
-        self.equipements
-            .iter()
-            .filter_map(|id| d.flottes.equipement(id))
-            .map(|e| e.vitesse_kmh)
-            .sum()
+    /// D840 : la vitesse de son type, selon qu'il roule ou qu'il vole (0 sans propulsion).
+    pub fn vitesse_kmh(&self, d: &Donnees) -> f64 {
+        let Some(f) = d.flottes.vaisseau(&self.modele) else {
+            return 0.0;
+        };
+        match self.domaine(d) {
+            Some(Domaine::Air) => f.vitesse_air_kmh,
+            Some(Domaine::Terre) => f.vitesse_terre_kmh,
+            None => 0.0,
+        }
     }
 }
 
 /// Une flotte roule ou vole, jamais les deux (D123) : avec des appareils aériens, les véhicules
 /// terrestres voyagent dans les transporteurs.
 pub fn melange_possible(d: &Donnees, vaisseaux: &[Vaisseau]) -> bool {
-    let fiches = || {
-        vaisseaux
-            .iter()
-            .filter_map(|v| d.flottes.vaisseau(&v.modele))
-    };
-    let terrestres = fiches().filter(|f| f.domaine == Domaine::Terre).count();
-    let places: usize = fiches().map(|f| f.transporte).sum();
+    let terrestres = vaisseaux.iter().filter(|v| !v.vole(d)).count();
+    let places: usize = vaisseaux
+        .iter()
+        .filter(|v| v.vole(d))
+        .filter_map(|v| d.flottes.vaisseau(&v.modele))
+        .map(|f| f.transporte)
+        .sum();
     terrestres == vaisseaux.len() || terrestres <= places
 }
 
@@ -535,9 +572,7 @@ pub fn imperdable(d: &Donnees, objet: &str) -> bool {
 impl Flotte {
     /// Vrai si l'un de ses véhicules porte un radar de bord (D692) : elle se sait prise en chasse.
     pub fn detecte(&self) -> bool {
-        self.vaisseaux
-            .iter()
-            .any(|v| v.equipements.iter().any(|e| e == RADAR))
+        self.vaisseaux.iter().any(|v| v.radar())
     }
 
     /// Une flotte sans vaisseau, à la base.
@@ -626,11 +661,7 @@ impl Flotte {
     }
 
     pub fn vole(&self, d: &Donnees) -> bool {
-        let air = self.vaisseaux.iter().any(|v| {
-            d.flottes
-                .vaisseau(&v.modele)
-                .is_some_and(|f| f.domaine == Domaine::Air)
-        });
+        let air = self.vaisseaux.iter().any(|v| v.vole(d));
         air && melange_possible(d, &self.vaisseaux)
     }
 
@@ -723,10 +754,7 @@ impl Flotte {
         if tutoriel < TUTO_LIBRE {
             return d.flottes.regles.vitesse_tutoriel_u_s;
         }
-        let vole = |v: &&Vaisseau| {
-            let fiche = d.flottes.vaisseau(&v.modele);
-            fiche.is_some_and(|f| f.domaine == Domaine::Air)
-        };
+        let vole = |v: &&Vaisseau| v.vole(d);
         let aerienne = self.vaisseaux.iter().any(|v| vole(&v));
         // D671 : les dégâts et la charge ralentissent, jusqu'au plancher.
         let r = &d.flottes.vitesse;
@@ -754,11 +782,7 @@ impl Flotte {
 
     /// Ceux qui roulent ou volent (les autres voyagent en soute).
     fn moteurs(&self, d: &Donnees) -> Vec<&Vaisseau> {
-        let vole = |v: &&Vaisseau| {
-            d.flottes
-                .vaisseau(&v.modele)
-                .is_some_and(|f| f.domaine == Domaine::Air)
-        };
+        let vole = |v: &&Vaisseau| v.vole(d);
         let aerienne = self.vaisseaux.iter().any(|v| vole(&v));
         self.vaisseaux
             .iter()
