@@ -298,7 +298,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
     let base = etat.position(d);
     let (dangers, butins) = if etat.tutoriel >= crate::etat::TUTO_LIBRE {
         (
-            crate::dangers::actifs(d, maintenant)
+            crate::dangers::actifs_sans(d, &etat.feux_eteints, maintenant)
                 .into_iter()
                 .filter(|g| !crate::vers::est_ver(d, g))
                 .collect(),

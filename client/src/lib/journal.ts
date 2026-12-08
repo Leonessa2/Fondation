@@ -402,6 +402,12 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_dechets_enleves, { kg: Math.round(q.kg), tx: q.tx }));
     case 'casier_efface':
       return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_casier_efface, { tx: q.tx }));
+    case 'eau_chargee':
+      // D827 : de l'eau gratuite en Métropole pendant la Tempête solaire.
+      return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_eau, { litres: nombre(q.litres) }));
+    case 'feu_eteint':
+      // D827 : un feu (ou un brasier entier) éteint pour toute la planète.
+      return ligne(tj.saison, 'ok', q.brasier ? textes.jeu.planete.radio_brasier : textes.jeu.planete.radio_feu);
     case 'survivants':
       // Des survivants ramenés dans une Métropole (D636).
       return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_survivants, { n: q.nombre, prime: q.prime_tx }));

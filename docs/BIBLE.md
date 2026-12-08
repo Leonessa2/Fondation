@@ -678,7 +678,7 @@ Course aux **drapeaux** hebdomadaire entre les planètes du système.
 ## 14. Événements 🟡
 | Événement | Effet |
 |---|---|
-| Tempête solaire | des feux partout ; les joueurs vont chercher de l'eau aux Métropoles pour les éteindre ; fin sur une pluie |
+| Tempête solaire | des feux partout ; des **brasiers** naissent près des Superviseurs, avancent vers eux et les abîment ; les joueurs chargent **gratuitement** de l'eau dans leur soute aux Métropoles et vont la jeter sur les feux pour les éteindre (D827) ; fin sur une pluie |
 | Tempête de sable localisée | déblaye la terre et révèle des trésors à cartographier et récupérer |
 | Pluie acide | endommage les vaisseaux qui traversent la zone |
 | Révolution | la population proteste contre l'Impératrice et bloque l'accès aux Métropoles |

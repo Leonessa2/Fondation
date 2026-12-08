@@ -242,6 +242,11 @@ pub struct EtatBase {
     #[serde(default)]
     #[ts(type = "Record<string, number>")]
     pub activite: crate::evenements::Activite,
+    /// Les feux de la Tempête solaire éteints sur la planète, et quand (D827) : le serveur les écrit à
+    /// chaque lecture et avant chaque action, et garde ceux que l'action a éteints.
+    #[serde(default)]
+    #[ts(type = "Record<string, number>")]
+    pub feux_eteints: crate::dangers::Eteints,
     /// Les raids de la Capitale déjà annoncés à demi-mot au Canal Radio (D656).
     #[serde(default)]
     pub camps_mobilises: Vec<String>,
@@ -703,6 +708,7 @@ impl EtatBase {
             camps_amendes: Vec::new(),
             camps_mobilises: Vec::new(),
             activite: Default::default(),
+            feux_eteints: Default::default(),
             casier: Vec::new(),
             couvees: BTreeMap::new(),
             coups_couvees: Vec::new(),

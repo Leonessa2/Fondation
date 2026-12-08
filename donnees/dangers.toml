@@ -26,6 +26,26 @@ feux = 20
 feu = "incendie"
 pluie = "pluie"
 
+# Les brasiers (D827 ; Jonathan, 07/12 : « des feux naissent près des Superviseurs, avancent et les abîment ») :
+# `nombre` brasiers par tempête, chacun près d'un Superviseur différent, allumés pendant le premier tiers. Ils
+# naissent à depart_u (≈ 3,5 km) et avancent de pas_u toutes les pas_s ; à atteint_u du Superviseur, ils lui
+# ôtent degats_pct_h points d'état par heure jusqu'à la pluie ou jusqu'à ce qu'on les éteigne. PROVISOIRE (Q-K90).
+[tempete_solaire.brasiers]
+nombre = 6
+depart_u = 320.0
+pas_u = 60.0
+pas_s = 1500
+atteint_u = 40.0
+degats_pct_h = 8.0
+
+# L'eau (D827 ; Jonathan : « on charge gratuitement de l'eau dans la soute à une Métropole et on va l'y jeter sur
+# le feu ») : par_feu_kg litres éteignent un feu (un brasier entier), jetés par une flotte arrêtée à moins de
+# portee_u du bord. PROVISOIRE (Q-K90).
+[tempete_solaire.eau]
+objet = "eau"
+par_feu_kg = 300.0
+portee_u = 60.0
+
 # Les vers des sables (D820 ; Jonathan, 07/12 : « le ver poursuit les unités au sol et les met à 0 % s'il les
 # attrape ; il avance discrètement, on ne le repère qu'avec des vibrations en vue K42 ; quand il sort, il a une
 # grosse zone et se dirige vers les flottes terrestres ; inspiré de Dune ») : la sorte « vers » les fait naître,

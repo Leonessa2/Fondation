@@ -34,6 +34,39 @@ pub struct ReglesSolaire {
     pub feux: u32,
     pub feu: String,
     pub pluie: String,
+    /// Les brasiers (D827) : des feux qui naissent près des Superviseurs et avancent vers eux.
+    pub brasiers: ReglesBrasiers,
+    /// L'eau pour éteindre (D827) : prise gratuitement dans une Métropole pendant la tempête.
+    pub eau: ReglesEau,
+}
+
+/// Les brasiers d'une Tempête solaire (D827) : chacun naît à `depart_u` d'un Superviseur et avance vers
+/// lui de `pas_u` toutes les `pas_s` ; arrivé à `atteint_u`, il l'abîme de `degats_pct_h` par heure
+/// jusqu'à ce qu'on l'éteigne ou que la pluie tombe. PROVISOIRE (Q-K90).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesBrasiers {
+    pub nombre: u32,
+    pub depart_u: f64,
+    pub pas_u: f64,
+    #[ts(type = "number")]
+    pub pas_s: i64,
+    pub atteint_u: f64,
+    pub degats_pct_h: f64,
+}
+
+/// L'eau qui éteint un feu de la Tempête solaire (D827). PROVISOIRE (Q-K90).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesEau {
+    /// L'objet chargé dans la soute (1 kg = 1 litre).
+    pub objet: String,
+    /// Ce qu'il faut jeter sur un feu pour l'éteindre, en kg.
+    pub par_feu_kg: f64,
+    /// La flotte arrêtée à moins de tant d'unités du bord du feu peut le jeter.
+    pub portee_u: f64,
 }
 
 /// Une sorte de danger et ses effets.
@@ -284,7 +317,163 @@ fn feux_solaires(d: &Donnees, (debut, fin): (i64, i64)) -> Vec<Danger> {
             fin: fin + pluie.duree_s,
         });
     }
+    // D827 : les brasiers avancent vers leur Superviseur, un feu de plus à chaque pas.
+    for b in brasiers(d, (debut, fin)) {
+        for (j, &(point, allume)) in b.pas.iter().enumerate() {
+            liste.push(Danger {
+                id: format!("{}-{j}", b.id),
+                sorte: r.feu.clone(),
+                point,
+                debut: allume,
+                fin,
+            });
+        }
+    }
     liste
+}
+
+/// Un brasier d'une Tempête solaire (D827) : il naît près d'un Superviseur et avance vers lui.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Brasier {
+    /// « brasier-début-rang » ; ses feux s'appellent « brasier-début-rang-pas ».
+    pub id: String,
+    pub superviseur: usize,
+    /// Chaque feu du brasier : où, et quand il s'allume.
+    pub pas: Vec<(Point, i64)>,
+    /// L'heure où il atteint le Superviseur et commence à l'abîmer.
+    pub atteint: i64,
+    /// La fin de la tempête : la pluie l'éteint.
+    pub fin: i64,
+}
+
+/// Les brasiers d'une Tempête solaire (D827), tirés au sort comme ses feux.
+pub fn brasiers(d: &Donnees, (debut, fin): (i64, i64)) -> Vec<Brasier> {
+    let Some(r) = d.dangers.tempete_solaire.as_ref() else {
+        return Vec::new();
+    };
+    let b = &r.brasiers;
+    let n = d.carte.superviseurs.len();
+    if n == 0 || b.pas_u <= 0.0 || b.pas_s <= 0 {
+        return Vec::new();
+    }
+    let cle = format!("brasier-{}", d.planete);
+    let mut deja = Vec::new();
+    let mut liste = Vec::new();
+    for i in 0..b.nombre {
+        let tire = |k: u32| tirage(debut, &cle, (i * 16 + k) as usize) / 100.0;
+        // Un Superviseur, pas deux fois le même.
+        let mut rang = ((tire(0) * n as f64) as usize).min(n - 1);
+        for _ in 0..n {
+            if !deja.contains(&rang) {
+                break;
+            }
+            rang = (rang + 1) % n;
+        }
+        if deja.contains(&rang) {
+            break;
+        }
+        deja.push(rang);
+        let s = d.carte.superviseurs[rang];
+        let allume = debut + (tire(1) * (fin - debut) as f64 / 3.0) as i64;
+        let terrain = d.terrain(allume);
+        let depart = (0..8).find_map(|essai| {
+            let angle = (tire(2) + essai as f64 / 8.0) * std::f64::consts::TAU;
+            let p = [
+                s[0] + b.depart_u * angle.cos(),
+                s[1] + b.depart_u * angle.sin(),
+            ];
+            trajets::praticable(p, terrain).then_some(p)
+        });
+        let Some(depart) = depart else {
+            continue;
+        };
+        let pas_n = ((b.depart_u - b.atteint_u) / b.pas_u).ceil().max(0.0) as i64;
+        let pas: Vec<(Point, i64)> = (0..=pas_n)
+            .map(|j| {
+                let reste = (b.depart_u - j as f64 * b.pas_u).max(b.atteint_u) / b.depart_u;
+                let p = [
+                    s[0] + (depart[0] - s[0]) * reste,
+                    s[1] + (depart[1] - s[1]) * reste,
+                ];
+                (p, allume + j * b.pas_s)
+            })
+            // Il saute l'eau : pas de feu là où le sol ne porte pas.
+            .filter(|&(p, t)| t < fin && trajets::praticable(p, d.terrain(t)))
+            .collect();
+        let atteint = allume + pas_n * b.pas_s;
+        liste.push(Brasier {
+            id: format!("brasier-{debut}-{i}"),
+            superviseur: rang,
+            pas,
+            atteint,
+            fin,
+        });
+    }
+    liste
+}
+
+/// Les feux éteints de la planète (D827) : le feu (ou le brasier entier), et l'heure où on l'a éteint.
+pub type Eteints = std::collections::BTreeMap<String, i64>;
+
+/// Le feu, ou le brasier, auquel appartient ce danger : c'est lui qu'on éteint.
+pub fn foyer(id: &str) -> &str {
+    if id.starts_with("brasier-") {
+        id.rsplit_once('-').map_or(id, |(foyer, _)| foyer)
+    } else {
+        id
+    }
+}
+
+/// Vrai si ce danger est un feu de la Tempête solaire qu'on a éteint à l'instant `t` ou avant (D827).
+pub fn eteint(eteints: &Eteints, g: &Danger, t: i64) -> bool {
+    eteints.get(foyer(&g.id)).is_some_and(|&le| le <= t)
+}
+
+/// Les dangers présents à l'instant `t`, sans les feux déjà éteints par les colons (D827).
+pub fn actifs_sans(d: &Donnees, eteints: &Eteints, t: i64) -> Vec<Danger> {
+    let mut liste = actifs(d, t);
+    if !eteints.is_empty() {
+        liste.retain(|g| !eteint(eteints, g, t));
+    }
+    liste
+}
+
+/// Les coups que les brasiers ont portés aux Superviseurs jusqu'à `a` (D827), pour les tempêtes depuis
+/// `de` : un coup toutes les 10 minutes de feu sur lui, jusqu'à la pluie ou à l'heure où on l'a éteint.
+pub fn coups_des_brasiers(
+    d: &Donnees,
+    eteints: &Eteints,
+    de: i64,
+    a: i64,
+) -> Vec<(usize, crate::superviseurs::Coup)> {
+    let Some(r) = d.dangers.tempete_solaire.as_ref() else {
+        return Vec::new();
+    };
+    const PAS: i64 = 600;
+    let par_coup = r.brasiers.degats_pct_h * PAS as f64 / 3600.0;
+    let mut coups = Vec::new();
+    for tempete in solaires_entre(d, de, a) {
+        for b in brasiers(d, tempete) {
+            let fin = eteints
+                .get(&b.id)
+                .copied()
+                .unwrap_or(b.fin)
+                .min(b.fin)
+                .min(a);
+            let mut t = b.atteint + PAS;
+            while t <= fin {
+                coups.push((
+                    b.superviseur,
+                    crate::superviseurs::Coup {
+                        instant: t,
+                        degats_pct: par_coup,
+                    },
+                ));
+                t += PAS;
+            }
+        }
+    }
+    coups
 }
 
 /// Les dangers tirés au sort qui commencent au plus tôt vers `de` et au plus tard à `a`, et que `garder`

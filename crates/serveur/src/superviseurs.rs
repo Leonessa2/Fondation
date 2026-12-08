@@ -61,6 +61,15 @@ async fn coups(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<Ve
     .fetch_all(&mut *connexion)
     .await?;
     let mut par_rang = vec![Vec::new(); n];
+    // D827 : les brasiers des Tempêtes solaires des 7 derniers jours qui ont atteint un Superviseur.
+    let ici = donnees_de(planete);
+    let eteints = feux_eteints(connexion, planete).await?;
+    let t = maintenant_s();
+    for (rang, coup) in moteur::dangers::coups_des_brasiers(ici, &eteints, t - 7 * 86_400, t) {
+        if let Some(liste) = par_rang.get_mut(rang) {
+            liste.push(coup);
+        }
+    }
     for (rang, instant, degats_pct) in lignes {
         if let Some(liste) = usize::try_from(rang).ok().and_then(|r| par_rang.get_mut(r)) {
             liste.push(Coup {
@@ -70,6 +79,42 @@ async fn coups(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<Ve
         }
     }
     Ok(par_rang)
+}
+
+/// Les feux de la Tempête solaire éteints sur cette planète ces 7 derniers jours (D827).
+pub async fn feux_eteints(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+) -> Resultat<moteur::dangers::Eteints> {
+    let lignes: Vec<(String, i64)> = sqlx::query_as(
+        "select foyer, eteint_le from feux_eteints          where planete = $1 and cree_le > now() - interval '7 days'",
+    )
+    .bind(planete)
+    .fetch_all(&mut *connexion)
+    .await?;
+    Ok(lignes.into_iter().collect())
+}
+
+/// Garde les feux que la base a éteints pendant l'action (D827) : le premier qui l'éteint compte.
+pub async fn garder_feux_eteints(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    base_id: Uuid,
+    eteints: &moteur::dangers::Eteints,
+) -> Resultat<()> {
+    for (foyer, le) in eteints {
+        sqlx::query(
+            "insert into feux_eteints (planete, foyer, eteint_le, base_id) \
+             values ($1, $2, $3, $4) on conflict do nothing",
+        )
+        .bind(planete)
+        .bind(foyer)
+        .bind(le)
+        .bind(base_id)
+        .execute(&mut *connexion)
+        .await?;
+    }
+    Ok(())
 }
 
 /// L'état des Superviseurs d'une planète à l'instant `t` (secondes, temps réel).

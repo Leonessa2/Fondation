@@ -182,6 +182,11 @@ dechets_attendus_kg: number, dechets_factures_kg: number,
  */
 activite: Record<string, number>, 
 /**
+ * Les feux de la Tempête solaire éteints sur la planète, et quand (D827) : le serveur les écrit à
+ * chaque lecture et avant chaque action, et garde ceux que l'action a éteints.
+ */
+feux_eteints: Record<string, number>, 
+/**
  * Les raids de la Capitale déjà annoncés à demi-mot au Canal Radio (D656).
  */
 camps_mobilises: Array<string>, 

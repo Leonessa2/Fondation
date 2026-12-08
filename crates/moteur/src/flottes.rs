@@ -809,7 +809,7 @@ pub fn preparer(
     }
     // La horde et les dangers qu'on ne franchit pas se contournent (D615) ; pas de danger pendant la prise en main.
     let actifs = if etat.tutoriel >= TUTO_LIBRE {
-        crate::dangers::actifs(d, maintenant)
+        crate::dangers::actifs_sans(d, &etat.feux_eteints, maintenant)
     } else {
         Vec::new()
     };

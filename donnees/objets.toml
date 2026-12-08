@@ -22,6 +22,14 @@ categorie = "ressource"
 vrac = true
 poids_kg = 1.0
 
+# L'eau des Métropoles, chargée gratuitement dans une soute pendant une Tempête solaire pour éteindre les feux
+# (D827) ; 1 kg = 1 litre.
+[[objet]]
+id = "eau"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
 [[objet]]
 id = "scories"
 categorie = "ressource"

@@ -70,6 +70,10 @@ pub enum Evenement {
         fin: i64,
         abonne: bool,
     },
+    /// De l'eau chargée gratuitement dans une Métropole pendant la Tempête solaire (D827).
+    EauChargee { litres: f64 },
+    /// Un feu de la Tempête solaire éteint par une flotte, ou un brasier entier (D827).
+    FeuEteint { brasier: bool },
     /// Des survivants déposés dans une Métropole (D636), et la prime payée.
     Survivants {
         nombre: u32,

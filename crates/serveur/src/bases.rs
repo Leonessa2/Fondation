@@ -636,7 +636,18 @@ pub async fn agir(
     // D651 : l'avancement des chantiers de la planète, verrouillé si le joueur y contribue.
     let don = matches!(action, Action::ContribuerChantier { .. });
     base.chantiers = avancement_chantiers(&mut transaction, &planete, don).await?;
+    base.feux_eteints = crate::superviseurs::feux_eteints(&mut transaction, &planete).await?;
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    // D827 : un feu éteint l'est pour toute la planète.
+    if matches!(action, Action::Eteindre { .. }) {
+        crate::superviseurs::garder_feux_eteints(
+            &mut transaction,
+            &planete,
+            id,
+            &base.feux_eteints,
+        )
+        .await?;
+    }
     moteur::tresor::payer_prime_support(&mut base, instant);
     // D699 : les flottes rentrées déposent leurs drapeaux, celles tombées les perdent.
     crate::effort::deposer(&mut transaction, id, &mut base, instant).await?;
@@ -1371,6 +1382,8 @@ async fn ma_base(connexion: &mut sqlx::PgConnection, compte_id: Uuid) -> Resulta
     let instant = horloge.heure(maintenant_ms());
     let mut etat = lire_etat(&texte)?;
     etat.activite = activite(&mut *connexion, &planete, instant).await?;
+    // D827 : les feux de la Tempête solaire déjà éteints sur la planète.
+    etat.feux_eteints = crate::superviseurs::feux_eteints(&mut *connexion, &planete).await?;
     couvees(&mut *connexion, &planete, compte_id, &mut etat, instant).await?;
     moteur::temps::avancer_avec(etat.donnees(), &mut etat, instant);
     Ok(MaBase {

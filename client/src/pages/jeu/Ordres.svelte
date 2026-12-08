@@ -2,7 +2,7 @@
   // Ce qu'une flotte arrêtée peut faire là où elle est : charger, livrer, décharger (D544), prospecter
   // un gisement (D555). Les mêmes boutons sur la carte et sur la page de la flotte.
   import { agir, jeu, nomObjet, publics, recupererButin, recupererPublic } from '../../lib/base.svelte';
-  import { estA } from '../../lib/flottes';
+  import { estA, nomFlotte } from '../../lib/flottes';
   import { remplir } from '../../lib/format';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
@@ -108,6 +108,27 @@
     const enVille = Object.values(carte.villes).some((p) => p && estA(flotte, p)) || estA(flotte, carte.capitale);
     if (!enVille && !estA(flotte, vue.base) && dechets.some((o) => (flotte.soute[o] ?? 0) > 0)) {
       liste.push({ action: { type: 'jeter', flotte: numero }, libelle: t.jeter_dechets, succes: t.dechets_jetes, etape: TUTO.LIBRE });
+    }
+    // D827 : pendant une Tempête solaire, la Métropole donne de l'eau ; jetée sur un feu tout proche, elle l'éteint.
+    const solaire = jeu.catalogue!.dangers.tempete_solaire;
+    if (solaire) {
+      const tempete = vue.etat.journal.some((m) => m.quoi.type === 'tempete_solaire' && m.quoi.fin > vue.maintenant);
+      if (tempete && Object.values(carte.villes).some((p) => p && estA(flotte, p))) {
+        liste.push({ action: { type: 'charger_eau', flotte: numero }, libelle: t.charger_eau, succes: t.eau_chargee, etape: TUTO.LIBRE });
+      }
+      if ((flotte.soute[solaire.eau.objet] ?? 0) >= solaire.eau.par_feu_kg && !flotte.trajet) {
+        for (const g of (vue.dangers ?? []).filter((g) => g.sorte === solaire.feu && /^(solaire|brasier)-/.test(g.id))) {
+          const rayon = jeu.catalogue!.dangers.sorte.find((x) => x.id === g.sorte)?.rayon_u ?? 0;
+          if (Math.hypot(flotte.position[0] - g.point[0], flotte.position[1] - g.point[1]) > rayon + solaire.eau.portee_u) continue;
+          liste.push({
+            action: { type: 'eteindre', flotte: numero, feu: g.id },
+            libelle: remplir(textes.jeu.planete.jeter_eau, { nom: nomFlotte(vue, numero) }),
+            succes: textes.jeu.planete.feu_eteint,
+            etape: TUTO.LIBRE,
+          });
+          break;
+        }
+      }
     }
     // Le camp de marché noir (D638) : on n'y achète qu'arrêté dessus, sans taxe ; un lot à la fois.
     for (const c of (vue.camps ?? []).filter((c) => estA(flotte, c.point) && !publics.raids.some((r) => r.camp === c.id && r.arrivee <= vue.maintenant))) {

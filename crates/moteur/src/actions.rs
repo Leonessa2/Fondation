@@ -217,6 +217,15 @@ pub enum Action {
     Jeter {
         flotte: usize,
     },
+    /// Charger de l'eau dans une Métropole pendant une Tempête solaire, gratuitement (D827).
+    ChargerEau {
+        flotte: usize,
+    },
+    /// Jeter l'eau de la soute sur un feu de la Tempête solaire, au bord duquel la flotte est arrêtée (D827).
+    Eteindre {
+        flotte: usize,
+        feu: String,
+    },
     /// Dénoncer un camp de marché noir à la Capitale, contre une prime (D638).
     DenoncerCamp {
         camp: String,
@@ -508,6 +517,10 @@ pub enum Refus {
     QuaisOccupes,
     FlotteEnRoute,
     PasSurPlace,
+    /// Pas de Tempête solaire en ce moment : les Métropoles ne donnent pas d'eau (D827).
+    PasDeTempete,
+    /// Pas assez d'eau dans la soute pour éteindre ce feu (D827).
+    PasAssezDEau,
     /// Aucun véhicule terrestre armé et debout dans la flotte (D603).
     SansArme,
     /// Cette ruche est détruite ; elle repoussera (D603).
@@ -1937,6 +1950,12 @@ fn appliquer(
             crate::marche_noir::effacer_casier(d, etat, *flotte, camp, maintenant).map(|_| ())
         }
         Action::Jeter { flotte } => crate::capitale::jeter(d, etat, *flotte, maintenant),
+        Action::ChargerEau { flotte } => {
+            crate::incendies::charger_eau(d, etat, *flotte, maintenant).map(|_| ())
+        }
+        Action::Eteindre { flotte, feu } => {
+            crate::incendies::eteindre(d, etat, *flotte, feu, maintenant).map(|_| ())
+        }
         Action::DeposerSurvivants { flotte } => {
             let choisie = flotte_arretee(etat, *flotte)?;
             if !d.carte.villes.values().any(|lieu| choisie.est_a(d, *lieu)) {

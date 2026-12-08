@@ -31,6 +31,7 @@ pub mod equipage;
 pub mod etat;
 pub mod evenements;
 pub mod flottes;
+pub mod incendies;
 pub mod interceptions;
 pub mod interet;
 pub mod journal;

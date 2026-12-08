@@ -1140,6 +1140,24 @@
     if (ruche === null || menee === null) return;
     if (await agir({ type: 'aller_attaquer', flotte: menee.numero, ruche })) ui.lieuCarte = null;
   }
+  // D827 : un feu de la Tempête solaire se coupe avec l'eau des Métropoles, jetée depuis son bord.
+  const solaire = jeu.catalogue!.dangers.tempete_solaire;
+  const feuSolaire = $derived(
+    solaire && fiche?.danger && fiche.danger.sorte === solaire.feu && /^(solaire|brasier)-/.test(fiche.danger.id) ? fiche.danger : null,
+  );
+  /** Le point au bord du feu où la flotte s'arrête pour jeter l'eau, du côté d'où elle vient. */
+  function bordDuFeu(g: Danger, depuis: Point): Point {
+    const rayon = sorteDanger(g.sorte)?.rayon_u ?? 0;
+    const [dx, dy] = [depuis[0] - g.point[0], depuis[1] - g.point[1]];
+    const long = Math.hypot(dx, dy) || 1;
+    const d = rayon + (solaire?.eau.portee_u ?? 0) / 2;
+    return [g.point[0] + (dx / long) * d, g.point[1] + (dy / long) * d];
+  }
+  /** La flotte menée est arrêtée assez près du feu pour y jeter l'eau. */
+  function auBord(g: Danger, f: Flotte): boolean {
+    const rayon = sorteDanger(g.sorte)?.rayon_u ?? 0;
+    return !f.trajet && Math.hypot(f.position[0] - g.point[0], f.position[1] - g.point[1]) <= rayon + (solaire?.eau.portee_u ?? 0);
+  }
   /** La fiche d'un ver sorti : il ne se dissipe pas, il retourne sous le sable (D820). */
   const estVer = $derived(fiche?.id.startsWith('ver-') ?? false);
   /** Les vibrations des vers sous terre, seulement de tout près (K42, D820). */
@@ -1723,6 +1741,25 @@
           <span class="flotte">{ti.aucune_flotte}</span>
         {/each}
         <p class="aide">{m.demi_tour != null ? ti.demi_tour_aide : ti.aide}</p>
+      {:else if feuSolaire && solaire && menee && libreCarte && !visite && !guide}
+        <!-- D827 : éteindre un feu de la Tempête solaire avec l'eau chargée en Métropole. -->
+        {@const g = feuSolaire}
+        {@const f = menee}
+        {@const eau = f.flotte.soute[solaire.eau.objet] ?? 0}
+        {@const litres = nombre(solaire.eau.par_feu_kg)}
+        {#if eau < solaire.eau.par_feu_kg}
+          <span class="flotte">{remplir(t.sans_eau, { nom: nomFlotte(vue, f.numero), litres })}</span>
+        {:else if auBord(g, f.flotte)}
+          <button class="btn plein" disabled={jeu.occupe} onclick={() => void agir({ type: 'eteindre', flotte: f.numero, feu: g.id }, t.feu_eteint)}>
+            {remplir(t.jeter_eau, { nom: nomFlotte(vue, f.numero) })}
+          </button>
+        {:else}
+          {@const [x, y] = bordDuFeu(g, f.flotte.position)}
+          <button class="btn" disabled={jeu.occupe} onclick={() => void agir({ type: 'deplacer', flotte: f.numero, x, y })}>
+            {remplir(t.aller_feu, { nom: nomFlotte(vue, f.numero) })}
+          </button>
+        {/if}
+        <p class="aide">{remplir(g.id.startsWith('brasier-') ? t.feu_brasier : t.feu_solaire, { litres })}</p>
       {:else if menee && ici}
         {#if !guide}<p class="aide">{remplir(tf.ici, { nom: nomFlotte(vue, menee.numero) })}</p>{/if}
         <Ordres {vue} numero={menee.numero} />
