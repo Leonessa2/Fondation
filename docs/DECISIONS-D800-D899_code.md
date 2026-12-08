@@ -594,3 +594,38 @@ principe que Warcraft 3 Frozen Throne […] je veux exactement le même système
   (gru_aile, cra_aile, beh_aile). Ferme la partie « noms » de Q-K104.
 - Images provisoires (même jour) : photos d'insectes et d'arachnides de Wikimedia Commons dans le tableau de l'Essaim du
   wiki (sources dans IMAGES.md) ; les silhouettes du replay restent à produire.
+
+**D844 · 08/12/2026 · Détection des étrangers : une chance, et des angles morts** (Jonathan : « pas d'alerte pour vendeur
+étrangers, les seules alertes sont quand une flotte d'un joueur d'une autre planète arrive sur la nôtre et passe dans le champ
+de détection des Superviseurs : il a un % de chance de se faire détecter et donc signaler ; la prime sur sa tête, c'est quand il
+commet un délit comme attaquer une base de nos joueurs ; le vendeur étranger peut essayer de passer par les montagnes et
+autres angles morts pour ne pas se faire détecter ») :
+- **Aucune alerte aux habitants** à l'arrivée d'un vendeur étranger, ni zone révélée : retire ces deux points de Q-K98 (D835).
+- Une flotte d'un joueur d'une autre planète qui **entre dans le rayon d'un Superviseur** a une **chance** d'être détectée ;
+  détectée, elle est **signalée** (le sonar la montre, D826). Remplace le sonar « toujours vu dans le rayon » de D826.
+- Les **montagnes et autres angles morts** du relief font baisser cette chance : le vendeur peut y faire passer sa route.
+- La **prime** sur sa tête ne vient que d'un **délit** (attaquer une base de nos colons, nos infrastructures, nos flottes) :
+  c'est déjà D673.
+- **À coder.** Chances : à proposer (Q-K105).
+
+**D845 · 08/12/2026 · En attente côté Cartes** (Jonathan) : les **lignes planétaires** (D222) sont en cours de retravail ; les
+**cartes** des six autres planètes (D275) et d'Ysmar (D227) seront peut-être refaites : on ne les branche pas pour l'instant.
+
+**D846 · 08/12/2026 · Tous les bâtiments ont l'armure Fortifiée** (Jonathan : « oui, tous les bâtiments ont une armure
+fortifiée ») : confirme D841 (base, ruches) et l'étend aux structures d'État (Superviseurs, forts, Métropoles, Capitale) le
+jour où elles combattront.
+
+**D847 · 08/12/2026 · Plusieurs Essaims par planète ; la colonisation, seule mauvaise fin** (Jonathan : « je valide pour
+plusieurs essaims par planète, et colonisation seule bad end dans laquelle le joueur ne peut plus jouer et a perdu ») :
+- Une planète peut porter **plusieurs Essaims**, qui peuvent être ennemis entre eux.
+- Si l'Essaim **colonise toute la planète**, c'est la **seule mauvaise fin** : les joueurs de cette planète **ne peuvent plus
+  jouer et ont perdu**.
+- **À coder.**
+
+**D848 · 08/12/2026 · Les fronts de l'Essaim, ravitaillés par la Capitale et les joueurs** (Jonathan : « oui il faut créer les
+fronts et le ravitaillement par la Capitale et les joueurs » ; valide la proposition « Front de l'Essaim » du 07/12, maquette
+en 4 planches) : des fronts tenus contre l'Essaim, que la Capitale et les colons ravitaillent. **À coder**, d'après la maquette.
+
+**D849 · 08/12/2026 · Vues Galaxie et Espace validées** (Jonathan : « vue galaxie et espace validées ; vue lieu on y
+travaille ») : D710 et D726 à D729 ne sont plus « à valider ». La vue Lieu est en cours de travail (pas de code de ce côté
+pour l'instant).

@@ -5385,6 +5385,18 @@ mod tests {
             jouer(&mut etat, &aller(caisses.livraison), t),
             Err(Refus::VehiculeIncomplet)
         );
+        // D840 : la même structure vole avec un Propulseur à la place du Moteur, puis se démonte encore.
+        assert_eq!(etat.flottes[0].vaisseaux[0].domaine(d), None);
+        etat.flottes[0].soute.insert("veh_turbine".into(), 1.0);
+        jouer(&mut etat, &monter("veh_turbine"), t).unwrap();
+        assert!(etat.flottes[0].vaisseaux[0].vole(d));
+        let demonter_propulseur = Action::DemonterEquipement {
+            flotte: 0,
+            position: 0,
+            objet: "veh_turbine".into(),
+        };
+        jouer(&mut etat, &demonter_propulseur, t).unwrap();
+        etat.flottes[0].soute.remove("veh_turbine");
         jouer(&mut etat, &decharger, t).unwrap();
         assert_eq!(etat.stock("veh_moteur"), 1.0);
         // La Raffinerie ne prend que ce qu'on lui donne.

@@ -4,6 +4,7 @@
 > Le détail de chaque décision codée est dans `DECISIONS-D500-D599_code.md`, `DECISIONS-D600-D699_code.md`, `DECISIONS-D800-D899_code.md` (et dans l'historique git). Ancien journal complet : `docs/_corbeille/avant_nettoyage_…/REPRISE.md`.
 
 ## État (08/12/2026, soir)
+- **D843 à D849** (08/12, soir) : noms de l'Essaim (Nuée, Gargouille, Outre), images libres (tourelles, exotiques, Essaim au wiki), puis décisions de Jonathan (voir « Prochaine étape »). Tout D830 à D843 est sur `main` (test en ligne) ; D844 à D849 ne sont que des décisions.
 - **D842** : l'**Essaim** a dix unités en cinq classes (Kamikaze, Masse, Artilleur, Assaut, Tank), une au sol et une qui vole, armure et portée de Jonathan ; corps à corps = seulement à sa hauteur ; le kamikaze explose. Noms provisoires (ceux de Jonathan venaient d'un autre jeu) : Q-K104.
 - **D841** : les **tourelles** suivent le système armes / armures de Warcraft 3 (demande de Jonathan) : tableau des dégâts de la page, deux catégories (contre Sol, contre Air), familles Mitrailleuse, Laser, Obus, UV en Gen I à V chez Defense Steel, vieux stock UV au départ, armures des véhicules par type, de l'Essaim par genre, bâtiments fortifiés ; les aériens armés se battent. Wiki : section « Armes et armures ». Choix provisoires : Q-K103.
 - **D839** : les commandes du lundi passent par la **Capitale** (Bureau des commandes, 3 commandes par planète, Q-K101). **D840** : les **Bâtiments-Véhicule** suivent la description de Jonathan : une structure d'un type, terrestre avec un Moteur (M4), aérienne avec un Propulseur (ex-Turbine, A8) ; vitesse par type ; Camion / X38 ; radar avec son objet Radar ; composants vendus par AstroCasse ; Buggy toujours terrestre (bases mises à jour). Wiki réécrit selon sa structure (Bâtiments-Colonie, Bâtiments-Véhicule, composants). Restent à décrire par Jonathan : Bâtiments-Capitale, Métropole, Superviseur, Forts, Ligue ; à coder : modules sur les véhicules (Q-K102) ; les tourelles sont faites (D841).
@@ -11,7 +12,7 @@
 - D825 à D837 codés et testés (moteur 402 + 5 tests, serveur 74 + 26 parcours, clippy propre, svelte-check 0/0). D833 à D837 : **le lot gisements et exotique** (validé par Jonathan) : deux gisements par base (fin de D555), 40 % d'exotique dans chaque roche, l'argent, « déchets » à l'écran, stock d'exotique des Métropoles (5 %/h, prix kilo après kilo), trois zones des étrangers (choix au saut), commandes du lundi (onglet chez l'acheteur, Canal Radio), déchets vérifiés (le Recycleur suit).
 - Sur GitHub jusqu'à D829. **D830 à D842 et le rangement des documents : commits locaux. Rien d'envoyé** (seulement si Jonathan le demande). Jeu local essayé le 08/12 (Centre minier avec les deux gisements, commandes à Cendrelune).
 - Adresse de test en ligne : https://fondation-test.digitalcollectible.net (mise à jour par chaque construction de `main`). **Rien en production.**
-- Prochaine décision : **D844** (plage D800–D899 ; après D899, Code prend D900–D999) ; prochaine question : **Q-K105** (à la fin de `QUESTIONS-code.md`). Décisions **à la fin** de `DECISIONS-D800-D899_code.md` ; toujours vérifier par grep juste avant d'écrire.
+- Prochaine décision : **D850** (plage D800–D899 ; après D899, Code prend D900–D999) ; prochaine question : **Q-K106** (à la fin de `QUESTIONS-code.md`). Décisions **à la fin** de `DECISIONS-D800-D899_code.md` ; toujours vérifier par grep juste avant d'écrire.
 - Ouvert : Q-K97 (« sur place », portée de l'eau, police) ; Q-K98 (zones des étrangers : alerte aux habitants, interception par les joueurs) ; Q-K99 (heure des commandes, livraison depuis une escale) ; Q-K100 (délai d'entrée d'une ligne) ; Q-K101 (commandes à la Capitale) ; Q-K102 (véhicules : vitesses, noms, prix, Buggy) ; Q-K103 (tourelles : familles, Essaim, équilibre) ; Q-K104 (Essaim : noms, attaques, apparition) ; attendent Jonathan : unités drones et Buggy redessiné (Sprites), Alliances (Q-K69), gain des grades (Q-K71). Images de l'argent et de 6 exotiques à trouver (`IMAGES-A-PRODUIRE.md`).
 
 ## Messages des Cartes encore dans LaPoste (vérifiés le 08/12)
@@ -19,9 +20,11 @@
 - Six autres planètes (05/12 04 h 10, D275) et Ysmar (06/12, D227) : cartes non branchées (seules Teide, Aliare, Celean sont dans le jeu).
 - Gisements et exotique (05/12 11 h 45 et 12 h 30) : tout est fait **sauf** l'alerte aux habitants à l'arrivée d'un vendeur étranger, la zone révélée à l'atterrissage et l'interception par les joueurs (seuls les bots interceptent, D599) : Q-K98. Le message des commandes (13 h) est rangé.
 
-## Prochaine étape
-- Les **lignes planétaires** sur la carte (voie ferrée, filtre « Lignes », D222), comme Jonathan l'a demandé (« viendront après »).
-- Ensuite, au choix de Jonathan : l'interception des vendeurs étrangers par les joueurs (Q-K98), ou les six autres planètes.
+## Prochaine étape (décisions de Jonathan du 08/12, D844 à D849)
+- **D844** : détection des flottes d'autres planètes par chance dans le rayon des Superviseurs, angles morts du relief (montagnes) ; pas d'alerte aux habitants pour les vendeurs (chances à proposer, Q-K105).
+- **D847** : plusieurs Essaims par planète ; colonisation totale = partie perdue pour les joueurs de la planète.
+- **D848** : les fronts de l'Essaim et leur ravitaillement par la Capitale et les joueurs (maquette `maquettes/front-essaim/`).
+- En attente côté Cartes : lignes planétaires (en retravail), cartes des autres planètes (peut-être refaites) : ne pas coder (D845).
 
 ## Atelier local (Rust n'est pas installé sur le PC : tout passe par Docker Desktop, à lancer d'abord)
 - Conteneurs `fondation-dev` (Rust, dossier `code\` monté sur `/code`, wasm-bindgen) et `fondation-pg` (PostgreSQL de test), réseau `fondation-net`. S'ils n'existent plus : `sh outils/atelier.sh` depuis `code\` (voir `code\LISEZMOI.md`).

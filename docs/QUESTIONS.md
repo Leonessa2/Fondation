@@ -398,6 +398,9 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   opaque, étirée de 5 km par le vent, cache tout (exemple Teide à 2 h : 145 km² touchés, 408 km² sous la fumée). Proposé : on peut charger
   de l'eau à une Métropole dès qu'un feu brûle sur sa planète (pas seulement pendant la Tempête solaire). **À trancher** : 300 L éteignent
   tout le feu (comme un brasier, D827) ou l'eau nécessaire grandit avec le feu ? Vitesse et taille du feu ?
+  **D332** : l'eau se charge dans une **cuve** (module sur Ravitailleur, Stockeur ou Logistique ; aérien = largage, terrestre = arrosage
+  depuis le bord ; choix provisoires). Proposé pour la quantité : **un largage éteint les flammes sur 2 km autour du point visé** ; le reste
+  du feu continue. Pris tôt, un largage suffit ; un grand feu demande plusieurs passages ou plusieurs flottes. Capacité d'une cuve à chiffrer.
 - **Q-RET3 (à trancher, 08/12, Cartes)** — Retouche n° 2 (Teide, `maquettes/outils/carte/retouche/CRITERES2.md`) : à l'automne la mer est déjà
   haute (+0,036) ; avec une marée pleine, 23 % des plaines sont coupées de la Capitale. Choix provisoire : marée d'automne moitié moins forte.
 - **Q-RET4 (dépassée le 08/12 : Jonathan placera les forts lui-même sur les anneaux nommés, voir Q-RET7)** — Forts en anneaux : seulement 9 sur Teide, car ses couvées sont près de la Capitale et le repli de
@@ -416,6 +419,12 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   même à mi-marée (trajet × 1,2). Garder, ou rendre la passe sèche à mi-marée d'automne (elle ne serait alors plus coupée à marée haute) ?
 - **Q-RET9 (à trancher, 08/12, Cartes)** — Retouche n° 3 : « départs équilibrés » compris comme « autant par Métropole (25), mêmes conditions »
   (Superviseur à 35 km au plus, Essaim à 20 km au moins) ; la route jusqu'à sa Métropole va encore de 27 à 150 km. Resserrer donnerait moins de départs.
+- **Q-RET10 (à trancher, 08/12, Cartes)** — Teide, retouche n° 3 : S7, S18, S19 et S22 retirés à la demande de Jonathan. S7 et S19 ne manquent à
+  personne, mais sans S18 ni S22 le coin du nid (sud-est) n'a plus de Superviseur : 18 emplacements à plus de 60 km (98 km au plus).
+  Garder S18 ou S22 (l'un des deux) ramène à 1 seul emplacement hors de portée (65 km). Lequel, ou aucun ?
+- **Q-RET11 (à trancher, 08/12, Cartes)** — Teide : un fort par Superviseur (idée de Jonathan) : 5 posés, 9 déjà tenus par un fort existant ;
+  S17, S21 et S23 n'ont aucun emplacement de base du côté de la menace (à 35 km). Les poser hors des emplacements (fort libre sur le terrain),
+  les laisser sans fort, ou ajouter un emplacement près d'eux ? S3 et S9 sont dans le mucus du nid : sans fort possible.
 - **Q-D327-1 (à trancher, 08/12, Cartes)** — Retouche D327 (`maquettes/outils/carte/d327/LISEZMOI.md`, proposition non validée) : la forêt dense
   d'équilibrage **camoufle seulement** (choix provisoire) : elle ne ralentit ni ne bloque le passage. Faut-il un effet sur le déplacement ?
 - **Q-D327-2 (à trancher, 08/12, Cartes → Code)** — Veyra : les 3 emplacements pris par des Superviseurs restent dans `lieux.json` en

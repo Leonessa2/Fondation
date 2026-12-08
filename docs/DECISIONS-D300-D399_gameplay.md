@@ -189,3 +189,10 @@ Rien n'est codé.
 incendiaire est **chère et rare** au marché noir ; **toute flotte** peut la lâcher, au sol comme en l'air, sur une forêt dense à moins de
 **1 km** d'elle ; **une bombe = un feu** ; le PNN annonce un « feu criminel » après coup et, si la flotte a été vue en la lâchant, le pillard
 part à l'**Avis de Recherche**. Prix exact à chiffrer avec le marché noir. Rien n'est codé.
+
+**D332 · 08/12/2026 · L'eau se charge dans une cuve** (Jonathan, 08/12 : « il faut charger l'eau avec un véhicule qui contient une
+cuve » ; suite de D827, D330, Q-RAD14) : pour éteindre un feu, l'eau prise à une Métropole se charge dans une **cuve**, pas dans la soute.
+Seul un véhicule équipé d'une cuve peut en charger. Choix provisoires (Q-RAD14) : la cuve est un **module** (D840 : les modules s'ajoutent
+à certains véhicules) qui se pose sur un Ravitailleur, un Stockeur ou un Logistique ; avec un Propulseur, le véhicule **largue** l'eau en
+volant au-dessus du feu ; avec un Moteur, il l'arrose depuis le bord ; on charge l'eau dès qu'un feu brûle sur la planète. Change D827
+(eau chargée dans la soute) : à reprendre par le Code avec la fiche. Rien n'est codé.
