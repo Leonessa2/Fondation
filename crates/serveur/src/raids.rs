@@ -313,51 +313,10 @@ pub async fn raider(
     .fetch_one(&mut *transaction)
     .await?;
     // Les flottes en embuscade sur la planète visée guettent sa route (D691).
-    if let Some((raid, ville, vehicules)) = raid_en_route(&base, demande.flotte, cible.0, instant) {
+    if let Some((raid, ville, _)) = raid_en_route(&base, demande.flotte, cible.0, instant) {
         let depuis = ici.carte.villes.get(&ville).copied().unwrap_or(raid.point);
-        // D605, D808 : le Superviseur qui repère le pillard donne l'alerte à la colonie visée, à son heure.
-        let horloge_cible = Horloge {
-            decalage_s: cible.5,
-            vitesse: cible.6,
-            vitesse_depuis: cible.7,
-        };
-        let instant_cible = horloge_cible.heure(maintenant_ms());
-        // D811 : pendant un Blackout, les radars des Superviseurs sont aveugles : pas d'alerte.
-        let aveugles = moteur::reseaux::blackout(ici, instant_cible).is_some();
-        if !aveugles {
-            let mut alertee = base_cible.clone();
-            moteur::temps::avancer_avec(ici, &mut alertee, instant_cible);
-            moteur::raids::alerter_cible(
-                ici,
-                &mut alertee,
-                &moi.2,
-                &moi.3,
-                vehicules,
-                depuis,
-                raid.arrivee - instant + instant_cible,
-                instant_cible,
-            );
-            enregistrer(&mut transaction, cible.0, &alertee).await?;
-        }
-        // D809 : et à toute la planète, sur sa fréquence du Canal Radio (Q-EXO4).
-        if let Some(superviseur) =
-            moteur::raids::superviseur_qui_repere(ici, depuis).filter(|_| !aveugles)
-        {
-            crate::tchat::alerter(
-                &mut transaction,
-                &crate::tchat::Signalement {
-                    planete: &cible.3,
-                    superviseur,
-                    pillard: &moi.2,
-                    origine: &moi.3,
-                    vehicules,
-                    cible_id: cible.0,
-                    cible: &cible.2,
-                    dans_s: raid.arrivee - instant,
-                },
-            )
-            .await?;
-        }
+        // D826 : plus d'alerte au départ (D808, D809 retirées) : PNN annonce le raid une fois qu'il a eu
+        // lieu, et le sonar des Superviseurs ne montre le pillard que dans leur rayon.
         let guetteurs: Vec<(Uuid, i32, String)> = sqlx::query_as(
             "select e.base, e.flotte, b.etat::text from embuscades e join bases b on b.id = e.base \
              where b.planete = $1 and b.id <> $2 order by b.id, e.flotte for update of b",
@@ -1110,6 +1069,23 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
         .execute(&mut *transaction)
         .await?;
     }
+    // D826 : PNN annonce le raid à toute la planète visée, une fois qu'il a eu lieu (à l'heure de
+    // l'arrivée, même s'il est joué plus tard).
+    let depuis_arrivee_s =
+        (maintenant - arrivee).max(0) as f64 / f64::from(horloge.vitesse().max(1));
+    crate::superviseurs::annoncer(
+        &mut transaction,
+        &crate::superviseurs::Nouvelle {
+            planete: &c.3,
+            genre: "raid",
+            pillard: &a.2,
+            origine: &a.3,
+            superviseur: None,
+            cible: Some(&c.2),
+            dans_s: -depuis_arrivee_s,
+        },
+    )
+    .await?;
     sqlx::query("update raids set resolu = true, pille_kg = $2, tombee = $3 where id = $1")
         .bind(id)
         .bind(kg)
@@ -1219,6 +1195,8 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
     .await?;
     let mut connexion = etat.base.acquire().await?;
     let mut menaces = Vec::new();
+    // D826 : le sonar des Superviseurs, lu une fois pour la planète du joueur.
+    let mut sonar: Option<Vec<moteur::superviseurs::EtatSuperviseur>> = None;
     for (id, pillard, planete, texte, flotte, cible, nom_cible, mienne, compte, ici, depart) in
         lignes
     {
@@ -1252,10 +1230,20 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
         .bind(connecte.compte_id)
         .fetch_all(&mut *connexion)
         .await?;
-        // D811 : pendant un Blackout, les radars ne suivent plus que ce qui vise ta base, et le pillard
-        // que tes flottes poursuivent déjà.
-        if moteur::reseaux::blackout(d, instant).is_some() && !mienne && poursuivants.is_empty() {
-            continue;
+        // D826 : le sonar ne montre le pillard que dans le rayon d'un Superviseur en service ; pendant un
+        // Blackout (D811), les radars sont aveugles. Celui que mes flottes poursuivent déjà reste suivi.
+        if poursuivants.is_empty() {
+            if moteur::reseaux::blackout(d, instant).is_some() {
+                continue;
+            }
+            if sonar.is_none() {
+                sonar = Some(crate::superviseurs::etats(&mut connexion, &ici, instant).await?);
+            }
+            let etats = sonar.as_deref().unwrap_or_default();
+            let ou = raid.position(depuis, instant);
+            if !moteur::superviseurs::detecte(d, crate::superviseurs::regles(), ou, etats) {
+                continue;
+            }
         }
         menaces.push(Menace {
             id,

@@ -283,8 +283,6 @@
       "commande_lot": "Lot vendu à {compagnie} : {contenu}, {tx} TX au cours du jour.",
       "commande_panier": "Panier commandé à {compagnie} : {contenu} pour {tx} TX.",
       "frequence_planete": "Fréquence de {planete} · tchat et journal de bord",
-      "alerte_planete": "Alerte : un pillard {planete}, {pillard}, roule vers {cible} avec 1 véhicule. Arrivée dans {temps}.",
-      "alerte_planete_n": "Alerte : un pillard {planete}, {pillard}, roule vers {cible} avec {n} véhicules. Arrivée dans {temps}.",
       "filtres": { "tous": "Tous", "tchat": "Tchat", "base": "Base", "planete": "Planète" },
       "placeholder": "Message sur la fréquence de {planete}…",
       "parler": "Message sur la fréquence",

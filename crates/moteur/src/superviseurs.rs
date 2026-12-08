@@ -131,6 +131,18 @@ pub fn coupe(
         .find(|&rang| etats.get(rang).is_some_and(EtatSuperviseur::hors_service))
 }
 
+/// Le sonar (D826) : un Superviseur en service dont le rayon couvre `point` y voit passer les flottes.
+pub fn detecte(
+    ici: &Donnees,
+    r: &ReglesSuperviseurs,
+    point: Point,
+    etats: &[EtatSuperviseur],
+) -> bool {
+    couvrent(ici, r, point)
+        .into_iter()
+        .any(|rang| !etats.get(rang).is_some_and(EtatSuperviseur::hors_service))
+}
+
 /// L'identifiant d'un Superviseur comme cible d'une flotte (celui d'une base pour un raid).
 pub fn cible(rang: usize) -> String {
     format!("superviseur:{rang}")

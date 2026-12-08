@@ -2,8 +2,8 @@
 //! planète se parlent sur sa fréquence. Les 50 derniers messages, gardés 7 jours. Pas de
 //! sourdine de l'Ambassade : la politique passe par les votes (Jonathan, D806) ; les bannissements restent à
 //! l'admin. Réservé aux citoyens (prise en main
-//! finie), comme le Parlement. Les Superviseurs y donnent aussi l'alerte à toute la planète quand un pillard
-//! d'une autre planète roule vers une colonie (D605, D809, Q-EXO4).
+//! finie), comme le Parlement. PNN y annonce les raids une fois qu'ils ont eu lieu (D826 : plus d'alerte
+//! donnée à l'avance).
 
 use axum::extract::State;
 use axum::Json;
@@ -34,28 +34,6 @@ pub struct MessageTchat {
     pub instant: i64,
     pub texte: String,
     pub moi: bool,
-}
-
-/// Une alerte d'un Superviseur à toute la planète (D809) : un pillard en route vers une colonie.
-#[derive(Serialize, TS)]
-#[ts(export)]
-pub struct AlertePlanete {
-    #[ts(type = "number")]
-    pub id: i64,
-    /// L'heure de l'alerte et celle de l'arrivée du pillard (secondes).
-    #[ts(type = "number")]
-    pub instant: i64,
-    #[ts(type = "number")]
-    pub arrivee: i64,
-    /// Le rang du Superviseur sur la carte.
-    pub superviseur: u32,
-    pub pillard: String,
-    /// La planète du pillard.
-    pub origine: String,
-    pub vehicules: u32,
-    pub cible: String,
-    /// La colonie visée est celle du joueur (il a déjà l'alerte dans son journal, D808).
-    pub chez_moi: bool,
 }
 
 /// Une nouvelle de PNN (Preda Network News, D817) : une attaque venue d'une autre planète.
@@ -101,8 +79,6 @@ pub struct TchatPlanete {
     /// Du plus ancien au plus récent.
     pub messages: Vec<MessageTchat>,
     pub longueur_max: usize,
-    /// Les alertes des Superviseurs du dernier jour, de la plus ancienne à la plus récente (D809).
-    pub alertes: Vec<AlertePlanete>,
     /// Les nouvelles de PNN du dernier jour, de la plus ancienne à la plus récente (D817).
     pub nouvelles: Vec<NouvellePnn>,
     /// Un Superviseur à 0 % couvre la base : plus d'infos ni de tchat (D817).
@@ -198,17 +174,6 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
     } else {
         nouvelles(&mut connexion, planete).await?
     };
-    type LigneAlerte = (i64, i64, i64, i32, String, String, i32, String, bool);
-    let alertes: Vec<LigneAlerte> = sqlx::query_as(
-        "select id, extract(epoch from envoye_le)::bigint, extract(epoch from arrivee_le)::bigint, \
-                superviseur, pillard, origine, vehicules, cible, coalesce(cible_id = $2, false) \
-         from alertes_planete where planete = $1 and envoye_le > now() - interval '1 day' \
-         order by id desc limit 20",
-    )
-    .bind(planete)
-    .bind(base_id)
-    .fetch_all(&mut *connexion)
-    .await?;
     Ok(TchatPlanete {
         planete: planete.to_string(),
         messages: lignes
@@ -225,36 +190,6 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
             })
             .collect(),
         longueur_max: LONGUEUR_MAX,
-        alertes: alertes
-            .into_iter()
-            .filter(|_| !coupe)
-            .rev()
-            .map(
-                |(
-                    id,
-                    instant,
-                    arrivee,
-                    superviseur,
-                    pillard,
-                    origine,
-                    vehicules,
-                    cible,
-                    chez_moi,
-                )| {
-                    AlertePlanete {
-                        id,
-                        instant,
-                        arrivee,
-                        superviseur: u32::try_from(superviseur).unwrap_or(0),
-                        pillard,
-                        origine,
-                        vehicules: u32::try_from(vehicules).unwrap_or(0),
-                        cible,
-                        chez_moi,
-                    }
-                },
-            )
-            .collect(),
         nouvelles,
         hors_service,
     })
@@ -301,45 +236,9 @@ pub async fn parler(
     Ok(Json(lire(&etat, base_id, &planete).await?))
 }
 
-/// Le pillard que l'alerte annonce (D809).
-pub struct Signalement<'a> {
-    pub planete: &'a str,
-    pub superviseur: usize,
-    pub pillard: &'a str,
-    pub origine: &'a str,
-    pub vehicules: usize,
-    pub cible_id: Uuid,
-    pub cible: &'a str,
-    /// Le temps avant son arrivée, en secondes.
-    pub dans_s: i64,
-}
-
-/// Un Superviseur donne l'alerte à toute la planète (D605, D809, Q-EXO4).
-pub async fn alerter(connexion: &mut sqlx::PgConnection, s: &Signalement<'_>) -> Resultat<()> {
-    sqlx::query(
-        "insert into alertes_planete \
-         (planete, superviseur, pillard, origine, vehicules, cible_id, cible, arrivee_le) \
-         values ($1, $2, $3, $4, $5, $6, $7, now() + make_interval(secs => $8))",
-    )
-    .bind(s.planete)
-    .bind(i32::try_from(s.superviseur).unwrap_or(0))
-    .bind(s.pillard)
-    .bind(s.origine)
-    .bind(i32::try_from(s.vehicules).unwrap_or(0))
-    .bind(s.cible_id)
-    .bind(s.cible)
-    .bind(s.dans_s.max(0) as f64)
-    .execute(&mut *connexion)
-    .await?;
-    Ok(())
-}
-
 /// Le ménage du tchat : les messages de plus de 7 jours partent.
 pub async fn menage(base: &sqlx::PgPool) -> Result<(), sqlx::Error> {
     sqlx::query("delete from tchat where envoye_le < now() - interval '7 days'")
-        .execute(base)
-        .await?;
-    sqlx::query("delete from alertes_planete where envoye_le < now() - interval '7 days'")
         .execute(base)
         .await?;
     sqlx::query("delete from nouvelles where paru_le < now() - interval '7 days'")

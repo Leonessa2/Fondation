@@ -220,7 +220,8 @@ pub struct Nouvelle<'a> {
     pub origine: &'a str,
     pub superviseur: Option<usize>,
     pub cible: Option<&'a str>,
-    /// Elle paraît dans tant de secondes (l'heure de l'attaque).
+    /// Elle paraît dans tant de secondes (l'heure de l'attaque) ; négatif : elle a paru il y a tant de
+    /// secondes (un raid joué après son arrivée, D826).
     pub dans_s: f64,
 }
 
@@ -236,7 +237,7 @@ pub async fn annoncer(connexion: &mut sqlx::PgConnection, n: &Nouvelle<'_>) -> R
     .bind(n.origine)
     .bind(n.superviseur.and_then(|s| i32::try_from(s).ok()))
     .bind(n.cible)
-    .bind(n.dans_s.max(0.0))
+    .bind(n.dans_s)
     .execute(&mut *connexion)
     .await?;
     Ok(())

@@ -1708,42 +1708,13 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
         parti.corps["etat"]["flottes"][0]["saut"]["raid"]["nom"],
         "Avant-poste de Tom"
     );
-    // D605, D808 : le Superviseur qui repère Ilsa prévient Tom, avec l'heure d'arrivée.
+    // D826 : plus d'alerte au départ du raid (D808, D809 retirées).
     let prevenu = lire(tom.clone()).await;
-    // D811 : pendant un Blackout (selon l'heure réelle), les radars sont aveugles : pas d'alerte.
-    let maintenant = prevenu.corps["maintenant"].as_i64().unwrap();
-    let aveugles =
-        moteur::reseaux::blackout(moteur::donnees::donnees_de("teide"), maintenant).is_some();
-    let a_alerte = prevenu.corps["etat"]["journal"]
+    assert!(!prevenu.corps["etat"]["journal"]
         .as_array()
         .unwrap()
         .iter()
-        .any(|m| m["quoi"]["type"] == "alerte_superviseur");
-    assert_eq!(a_alerte, !aveugles);
-    if !aveugles {
-        let alerte = prevenu.corps["etat"]["journal"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .rev()
-            .find(|m| m["quoi"]["type"] == "alerte_superviseur")
-            .cloned()
-            .expect("l'alerte du Superviseur");
-        assert_eq!(alerte["quoi"]["pillard"], "Avant-poste d’Ilsa");
-        assert_eq!(alerte["quoi"]["planete"], "aliare");
-        assert!(alerte["quoi"]["arrivee"].as_i64() > alerte["instant"].as_i64());
-        // D809 : toute la planète l'apprend sur sa fréquence ; Tom sait que c'est chez lui.
-        let frequence = banc
-            .appel(Method::GET, "/api/tchat", None, Some(&tom))
-            .await;
-        assert_eq!(frequence.statut, StatusCode::OK, "{:?}", frequence.corps);
-        let a = &frequence.corps["alertes"][0];
-        assert_eq!(a["pillard"], "Avant-poste d’Ilsa");
-        assert_eq!(a["origine"], "aliare");
-        assert_eq!(a["cible"], "Avant-poste de Tom");
-        assert_eq!(a["chez_moi"], true);
-        assert!(a["arrivee"].as_i64() > a["instant"].as_i64());
-    }
+        .any(|m| m["quoi"]["type"] == "alerte_superviseur"));
     // On avance l'arrivée : le raid se joue quand Tom ouvre le jeu.
     sqlx::query("update raids set arrivee = depart")
         .execute(&base)
@@ -1765,6 +1736,17 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
         .unwrap_or(0.0);
     assert!(ferrite < 2_000.0, "Tom a été pillé : {ferrite}");
     assert!(ferrite >= 2_000.0 * 0.75 - 1e-6, "au plus 25 % : {ferrite}");
+    // D826 : le raid a eu lieu : PNN l'annonce à toute la planète de Tom.
+    let frequence = banc
+        .appel(Method::GET, "/api/tchat", None, Some(&tom))
+        .await;
+    assert_eq!(frequence.statut, StatusCode::OK, "{:?}", frequence.corps);
+    assert!(frequence.corps.get("alertes").is_none());
+    let pnn = &frequence.corps["nouvelles"][0];
+    assert_eq!(pnn["genre"], "raid");
+    assert_eq!(pnn["pillard"], "Avant-poste d’Ilsa");
+    assert_eq!(pnn["origine"], "aliare");
+    assert_eq!(pnn["cible"], "Avant-poste de Tom");
 
     // Ilsa revient en escale, la soute pleine ; Tom voit sa tête mise à prix.
     let ilsa_apres = lire(ilsa.clone()).await;
@@ -1971,15 +1953,32 @@ async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
         .await;
     assert_eq!(parti.statut, StatusCode::OK, "{:?}", parti.corps);
 
-    // Les radars de Teide la repèrent ; Ilsa, elle, ne voit pas ses propres raids comme menace.
+    // Le sonar de Teide la repère (D826 : elle part de sa Métropole, dans le rayon d'un Superviseur),
+    // sauf pendant un Blackout (D811, selon l'heure réelle) ; Ilsa, elle, ne voit pas ses propres
+    // raids comme menace.
     let menaces = banc
         .appel(Method::GET, "/api/menaces", None, Some(&tom))
         .await;
-    let m = &menaces.corps["menaces"][0];
-    assert_eq!(m["pillard"], "Avant-poste d’Ilsa");
-    assert_eq!(m["mienne"], true);
-    assert!(m["prime_tx"].as_f64().unwrap() > 400.0);
-    let raid = m["id"].as_i64().unwrap();
+    let aveugles = moteur::reseaux::blackout(
+        moteur::donnees::donnees_de("teide"),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs() as i64),
+    )
+    .is_some();
+    let raid: i64 = sqlx::query_scalar("select id from raids order by id desc limit 1")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    if aveugles {
+        assert_eq!(menaces.corps["menaces"].as_array().unwrap().len(), 0);
+    } else {
+        let m = &menaces.corps["menaces"][0];
+        assert_eq!(m["pillard"], "Avant-poste d’Ilsa");
+        assert_eq!(m["mienne"], true);
+        assert!(m["prime_tx"].as_f64().unwrap() > 400.0);
+        assert_eq!(m["id"].as_i64().unwrap(), raid);
+    }
     let rien = banc
         .appel(Method::GET, "/api/menaces", None, Some(&ilsa))
         .await;

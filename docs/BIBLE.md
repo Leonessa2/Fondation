@@ -558,14 +558,16 @@ Chaque ligue a des objets **offerts** et des objets **utilisables uniquement par
 - Ordre « Attaquer » sur la route d'une flotte = interception, refusée si on n'arrive pas avant elle ; sur un point vide = **embuscade** (D52).
 - Pour s'organiser, les joueurs partagent une fréquence (pas de canal de groupe séparé) ; n'importe qui peut l'écouter s'il la trouve,
   le Centre d'espionnage brouille la sienne (D42).
+- **Sonar et PNN (D826)** : pas d'alerte donnée à l'avance. Le **sonar** des Superviseurs ne montre une flotte ennemie sur la
+  carte que tant qu'elle est **dans le rayon d'un Superviseur en service** (pas à 0 %, pas pendant un Blackout) ; une flotte que
+  l'on poursuit déjà reste suivie. **PNN** (Preda Network News) annonce le raid à toute la planète **une fois qu'il a eu lieu**.
 - **Dans le jeu (D688, première version)** : les pillards en route vers une colonie sont sur la carte de la planète, pour tous ses
-  colons ; « Intercepter avec F… » envoie une flotte armée au premier point de sa route qu'elle atteint avant lui ; la rencontre
+  colons, dans le rayon du sonar (D826) ; « Intercepter avec F… » envoie une flotte armée au premier point de sa route qu'elle atteint avant lui ; la rencontre
   est un combat au sol ; qui touche le pillard touche toute la prime sur sa tête. **Embuscade (D691)** : « Embuscade avec F… »
   sur un point libre ; la flotte engage le premier pillard dont la route passe à portée. **Radar de bord (D692)** : un équipement
   de véhicule (CoyoTech, cadeau Support) ; le pillard qui le porte est prévenu au Canal Radio de chaque poursuite (qui, et quand).
   **Demi-tour (D693)** : le pillard peut rentrer à son escale ; il sème les poursuivants qui arrivent au point de rencontre
-  après son retour, les autres le rattrapent. Pas encore : portée du radar, alerte par les Superviseurs, interception des
-  livraisons et des drapeaux.
+  après son retour, les autres le rattrapent. Pas encore : portée du radar, interception des livraisons et des drapeaux.
 
 ### 11.3 Support ✅
 - Peut laisser une flotte **en couverture** chez un autre colon de sa planète.

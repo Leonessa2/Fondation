@@ -19,46 +19,6 @@ use crate::donnees::{Donnees, Point, ReglesRaid};
 use crate::etat::{EtatBase, TUTO_LIBRE};
 use crate::trajets;
 
-/// Le Superviseur qui repère le pillard (D605, D808) : le plus proche de la Métropole d'où il part,
-/// là où les radars le voient entrer sur la route. `None` si la carte n'en a pas.
-pub fn superviseur_qui_repere(ici: &Donnees, depuis: Point) -> Option<usize> {
-    ici.carte
-        .superviseurs
-        .iter()
-        .enumerate()
-        .min_by(|a, b| trajets::distance(*a.1, depuis).total_cmp(&trajets::distance(*b.1, depuis)))
-        .map(|(i, _)| i)
-}
-
-/// L'alerte du Superviseur à la colonie visée (D605, D808) : un pillard d'une autre planète vient la
-/// raider ; `arrivee` à l'heure de la colonie.
-#[allow(clippy::too_many_arguments)]
-pub fn alerter_cible(
-    ici: &Donnees,
-    cible: &mut EtatBase,
-    pillard: &str,
-    planete: &str,
-    vehicules: usize,
-    depuis: Point,
-    arrivee: i64,
-    instant: i64,
-) {
-    let Some(superviseur) = superviseur_qui_repere(ici, depuis) else {
-        return;
-    };
-    crate::journal::noter(
-        cible,
-        instant,
-        crate::journal::Evenement::AlerteSuperviseur {
-            superviseur,
-            pillard: pillard.to_string(),
-            planete: planete.to_string(),
-            vehicules,
-            arrivee,
-        },
-    );
-}
-
 /// Une flotte partie de son escale raider une colonie (D685).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -83,6 +43,21 @@ impl RaidEnRoute {
     /// L'heure où le raid finit : à la colonie, ou de retour à l'escale après un demi-tour.
     pub fn fin(&self) -> i64 {
         self.demi_tour.map_or(self.arrivee, |t| 2 * t - self.depart)
+    }
+
+    /// Où en est la flotte à `instant`, en ligne droite de son escale `depuis` à la colonie ; elle
+    /// revient au même pas après un demi-tour (D693).
+    pub fn position(&self, depuis: Point, instant: i64) -> Point {
+        let duree = (self.arrivee - self.depart).max(1) as f64;
+        let part = match self.demi_tour {
+            Some(_) => (self.fin() - instant) as f64 / duree,
+            None => (instant - self.depart) as f64 / duree,
+        }
+        .clamp(0.0, 1.0);
+        [
+            depuis[0] + (self.point[0] - depuis[0]) * part,
+            depuis[1] + (self.point[1] - depuis[1]) * part,
+        ]
     }
 }
 
@@ -536,28 +511,6 @@ mod tests {
     use super::*;
     use crate::donnees::{donnees, donnees_de};
     use crate::flottes::{Flotte, Saut, Vaisseau};
-
-    #[test]
-    fn le_superviseur_donne_l_alerte() {
-        let ici = donnees_de("aliare");
-        let s = ici.carte.superviseurs[1];
-        // Le plus proche de la Métropole de départ.
-        assert_eq!(superviseur_qui_repere(ici, [s[0] + 1.0, s[1]]), Some(1));
-        let mut cible = EtatBase::neuve(0);
-        alerter_cible(ici, &mut cible, "Vera", "teide", 3, s, 900, 100);
-        let dernier = cible.journal.last().expect("une alerte");
-        assert_eq!(dernier.instant, 100);
-        assert_eq!(
-            dernier.quoi,
-            crate::journal::Evenement::AlerteSuperviseur {
-                superviseur: 1,
-                pillard: "Vera".into(),
-                planete: "teide".into(),
-                vehicules: 3,
-                arrivee: 900,
-            }
-        );
-    }
 
     /// Une flotte de `n` véhicules armés, en escale à Cendrelune (Aliare).
     fn raiders(n: usize, tourelles: usize) -> Flotte {

@@ -153,6 +153,7 @@
   );
   // L'état des Superviseurs de la planète montrée (D817) : l'autre planète peut les saboter.
   let etatsSup = $state<EtatSuperviseur[]>([]);
+  let rayonSup = $state(0);
   $effect(() => {
     if (!libreCarte) return;
     const montree = planete;
@@ -160,7 +161,10 @@
       void api
         .superviseurs(montree)
         .then((r) => {
-          if (montree === planete) etatsSup = r.etats;
+          if (montree === planete) {
+            etatsSup = r.etats;
+            rayonSup = r.rayon_u;
+          }
         })
         .catch(() => {});
     lireSup();
@@ -188,8 +192,8 @@
   async function raider(numero: number, c: Colonie): Promise<void> {
     await demander(() => api.raid({ flotte: numero, base: c.nom }), remplir(tr.parti, { nom: nomFlotte(vue, numero), cible: c.nom }));
   }
-  // Les pillards en route vers une base de la planète (D688) : les radars des Superviseurs les
-  // suivent, et un colon d'ici peut leur couper la route. Ils roulent vite : relus toutes les 10 s.
+  // Les pillards en route vers une base de la planète (D688) : le sonar des Superviseurs ne les montre
+  // que dans leur rayon (D826), et un colon d'ici peut leur couper la route. Ils roulent vite : relus toutes les 10 s.
   const ti = textes.jeu.interception;
   let menaces = $state<Menace[]>([]);
   const lireMenaces = () =>
@@ -654,16 +658,22 @@
       return [{ numero: f.numero, nom: nomFlotte(vue, f.numero), point: [depuis[0] + dx * part, depuis[1] + dy * part] as Point }];
     }),
   );
+  /** Le sonar (D826) : un Superviseur en service (pas à 0 %) dont le rayon couvre ce point. */
+  function sonarVoit(p: Point): boolean {
+    return carte.superviseurs.some((s, i) => (etatsSup[i]?.pct ?? 100) > 0 && Math.hypot(s[0] - p[0], s[1] - p[1]) <= rayonSup);
+  }
   /** Les pillards (D688) : de leur Métropole d'escale à la base visée, en ligne droite. */
   const pillards = $derived(
     menaces
       .filter((m) => m.depart <= instant && instant < finRaid(m))
-      .map((m): Lieu => {
+      .flatMap((m): Lieu[] => {
         const part = partRaid(m, instant);
         const [dx, dy] = ecart(m.depuis, m.point);
         const de_planete = de((textes.jeu.planetes as Record<string, string>)[m.planete] ?? m.planete);
         const point: Point = [m.depuis[0] + dx * part, m.depuis[1] + dy * part];
-        return { id: `pillard${m.id}`, couche: 'colon', nom: m.pillard, point, texte: remplir(ti.texte, { de_planete }), menace: m };
+        // D826 : hors du rayon d'un Superviseur en service, le sonar le perd (sauf si mes flottes le poursuivent).
+        const vu = m.poursuivants.length > 0 || sonarVoit(point);
+        return vu ? [{ id: `pillard${m.id}`, couche: 'colon', nom: m.pillard, point, texte: remplir(ti.texte, { de_planete }), menace: m }] : [];
       }),
   );
   $effect(() => {
