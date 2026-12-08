@@ -367,6 +367,11 @@ export function commandesVille(ville: string): CommandeVille[] {
 }
 
 /** Les prix du jour d'une Métropole de n'importe quelle planète, à l'heure du jeu (D585). */
+/** D844 : pour chaque zone des étrangers de `ville`, les Superviseurs qui ont en vue la route d'approche. */
+export function zonesEnVue(ville: string): number[] {
+  return moteur === null ? [] : moteur.zonesEnVue(ville);
+}
+
 export function marcheVille(ville: string): PrixMarche[] {
   return moteur === null ? [] : moteur.marche(ville, maintenant(), jeu.vue?.etat.stocks_exotiques ?? {});
 }

@@ -1164,6 +1164,43 @@ fn raid_en_route(
     Some((raid.clone(), saut.ville.clone(), flotte.vaisseaux.len()))
 }
 
+/// D826, D326, D844 : le pillard est-il sur le sonar de la planète `d` à cet instant ? Il faut qu'un
+/// Superviseur l'ait repéré (une chance, tirée une fois par Superviseur qui l'a eu en vue sur sa route, D844) et
+/// qu'un Superviseur en service l'ait en vue maintenant (dans son rayon, sans montagne entre eux) ; jamais
+/// pendant un Blackout (D811). `graine` : l'identifiant du raid, pour que les tirages ne changent pas ;
+/// `forcee` : la chance de repérage d'essai (`REPERAGE_PCT`).
+#[allow(clippy::too_many_arguments)]
+fn sur_le_sonar(
+    forcee: Option<f64>,
+    d: &moteur::donnees::Donnees,
+    depuis: moteur::donnees::Point,
+    raid: &moteur::raids::RaidEnRoute,
+    vole: bool,
+    graine: i64,
+    instant: i64,
+    etats: &[moteur::superviseurs::EtatSuperviseur],
+) -> bool {
+    if moteur::reseaux::blackout(d, instant).is_some() {
+        return false;
+    }
+    let mut r = crate::superviseurs::regles().clone();
+    if let Some(pct) = forcee {
+        r.reperage_pct = pct;
+    }
+    let r = &r;
+    let ou = raid.position(depuis, instant);
+    if !moteur::superviseurs::detecte(d, r, ou, vole, etats) {
+        return false;
+    }
+    let longueur = moteur::trajets::distance(depuis, raid.point).max(10.0);
+    let pas_s = ((raid.arrivee - raid.depart) as f64 * 10.0 / longueur).ceil() as i64;
+    let fin = instant.min(raid.fin());
+    moteur::superviseurs::reperage(d, r, raid.depart, fin, pas_s, vole, graine, etats, |t| {
+        raid.position(depuis, t)
+    })
+    .is_some()
+}
+
 /// `GET /api/menaces` — les pillards en route vers une base de la planète du joueur (D688).
 pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<Menaces>> {
     let r = regles();
@@ -1230,18 +1267,24 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
         .bind(connecte.compte_id)
         .fetch_all(&mut *connexion)
         .await?;
-        // D826 : le sonar ne montre le pillard que dans le rayon d'un Superviseur en service ; pendant un
-        // Blackout (D811), les radars sont aveugles. Celui que mes flottes poursuivent déjà reste suivi.
+        // D826, D326, D844 : le sonar ne montre le pillard que repéré, et en vue d'un Superviseur en service ;
+        // pendant un Blackout (D811), les radars sont aveugles. Celui que mes flottes poursuivent déjà reste suivi.
         if poursuivants.is_empty() {
-            if moteur::reseaux::blackout(d, instant).is_some() {
-                continue;
-            }
             if sonar.is_none() {
                 sonar = Some(crate::superviseurs::etats(&mut connexion, &ici, instant).await?);
             }
             let etats = sonar.as_deref().unwrap_or_default();
-            let ou = raid.position(depuis, instant);
-            if !moteur::superviseurs::detecte(d, crate::superviseurs::regles(), ou, etats) {
+            let vole = base.flottes.get(n).is_some_and(|f| f.vole(d));
+            if !sur_le_sonar(
+                etat.config.reperage_pct,
+                d,
+                depuis,
+                &raid,
+                vole,
+                id,
+                instant,
+                etats,
+            ) {
                 continue;
             }
         }
@@ -1506,6 +1549,32 @@ pub async fn intercepter(
     };
     let d = base.donnees();
     let depuis = d.carte.villes.get(&ville).copied().unwrap_or(raid.point);
+    // D326 : un pillard caché (pas repéré, ou derrière le relief) ne peut pas être intercepté ; celui qu'une de
+    // mes flottes poursuit déjà reste suivi.
+    let deja: bool = sqlx::query_scalar(
+        "select exists (select 1 from interceptions where raid = $1 and intercepteur = $2 and not resolu)",
+    )
+    .bind(demande.raid)
+    .bind(moi.0)
+    .fetch_one(&mut *transaction)
+    .await?;
+    if !deja {
+        let etats = crate::superviseurs::etats(&mut transaction, &moi.3, instant).await?;
+        let vole = base_pillard.flottes.get(n).is_some_and(|f| f.vole(d));
+        let forcee = etat.config.reperage_pct;
+        if !sur_le_sonar(
+            forcee,
+            d,
+            depuis,
+            &raid,
+            vole,
+            demande.raid,
+            instant,
+            &etats,
+        ) {
+            return Err(ErreurApi::Regle("pillard_cache".into()));
+        }
+    }
     let (trajet, point, rencontre) =
         moteur::interceptions::rencontre(d, &base, demande.flotte, depuis, &raid, instant)
             .map_err(regle)?

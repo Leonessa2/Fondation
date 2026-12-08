@@ -400,7 +400,7 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   tout le feu (comme un brasier, D827) ou l'eau nécessaire grandit avec le feu ? Vitesse et taille du feu ?
   **D332** : l'eau se charge dans une **cuve** (module sur Ravitailleur, Stockeur ou Logistique ; aérien = largage, terrestre = arrosage
   depuis le bord ; choix provisoires). Proposé pour la quantité : **un largage éteint les flammes sur 2 km autour du point visé** ; le reste
-  du feu continue. Pris tôt, un largage suffit ; un grand feu demande plusieurs passages ou plusieurs flottes. Capacité d'une cuve à chiffrer.
+  du feu continue. Pris tôt, un largage suffit ; un grand feu demande plusieurs passages ou plusieurs flottes. Capacité d'une cuve à chiffrer. — **2 km validé (D333)** ; une cuve pleine = un seul largage (D334).
 - **Q-RET3 (à trancher, 08/12, Cartes)** — Retouche n° 2 (Teide, `maquettes/outils/carte/retouche/CRITERES2.md`) : à l'automne la mer est déjà
   haute (+0,036) ; avec une marée pleine, 23 % des plaines sont coupées de la Capitale. Choix provisoire : marée d'automne moitié moins forte.
 - **Q-RET4 (dépassée le 08/12 : Jonathan placera les forts lui-même sur les anneaux nommés, voir Q-RET7)** — Forts en anneaux : seulement 9 sur Teide, car ses couvées sont près de la Capitale et le repli de

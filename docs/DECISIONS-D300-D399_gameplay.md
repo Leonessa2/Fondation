@@ -196,3 +196,12 @@ Seul un véhicule équipé d'une cuve peut en charger. Choix provisoires (Q-RAD1
 à certains véhicules) qui se pose sur un Ravitailleur, un Stockeur ou un Logistique ; avec un Propulseur, le véhicule **largue** l'eau en
 volant au-dessus du feu ; avec un Moteur, il l'arrose depuis le bord ; on charge l'eau dès qu'un feu brûle sur la planète. Change D827
 (eau chargée dans la soute) : à reprendre par le Code avec la fiche. Rien n'est codé.
+
+**D333 · 08/12/2026 · Un largage éteint les flammes sur 2 km** (Jonathan, 08/12 : « oui, 2 km » ; suite de D332, Q-RAD14) : un largage
+(ou un arrosage depuis le bord) éteint les flammes **sur 2 km autour du point visé** ; le reste du feu continue de brûler et d'avancer.
+Un feu pris tôt s'éteint d'un largage ; un grand feu demande plusieurs passages ou plusieurs flottes à cuve. Une forêt mouillée ne
+reprend pas feu. Capacité d'une cuve à chiffrer. Rien n'est codé.
+
+**D334 · 08/12/2026 · Une cuve pleine = un largage** (Jonathan, 08/12 : « un seul largage » ; suite de D332, D333, Q-RAD14) : une cuve
+pleine permet **un seul largage** (ou un seul arrosage depuis le bord), qui éteint 2 km ; ensuite le véhicule retourne remplir sa cuve à
+une Métropole. Plusieurs véhicules à cuve dans une flotte font plusieurs largages par passage. Rien n'est codé.

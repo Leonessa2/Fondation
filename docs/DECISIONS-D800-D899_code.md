@@ -595,7 +595,7 @@ principe que Warcraft 3 Frozen Throne […] je veux exactement le même système
 - Images provisoires (même jour) : photos d'insectes et d'arachnides de Wikimedia Commons dans le tableau de l'Essaim du
   wiki (sources dans IMAGES.md) ; les silhouettes du replay restent à produire.
 
-**D844 · 08/12/2026 · Détection des étrangers : une chance, et des angles morts** (Jonathan : « pas d'alerte pour vendeur
+**D844 · 08/12/2026 · Détection des étrangers : une chance, et des angles morts** (codé le 08/12 ; Jonathan : « pas d'alerte pour vendeur
 étrangers, les seules alertes sont quand une flotte d'un joueur d'une autre planète arrive sur la nôtre et passe dans le champ
 de détection des Superviseurs : il a un % de chance de se faire détecter et donc signaler ; la prime sur sa tête, c'est quand il
 commet un délit comme attaquer une base de nos joueurs ; le vendeur étranger peut essayer de passer par les montagnes et
@@ -606,7 +606,24 @@ autres angles morts pour ne pas se faire détecter ») :
 - Les **montagnes et autres angles morts** du relief font baisser cette chance : le vendeur peut y faire passer sa route.
 - La **prime** sur sa tête ne vient que d'un **délit** (attaquer une base de nos colons, nos infrastructures, nos flottes) :
   c'est déjà D673.
-- **À coder.** Chances : à proposer (Q-K105).
+- **Codé** (avec D326, « le relief masque le radar », validé par Jonathan) :
+  - Les angles morts sont ceux du banc validé : **ligne de vue** depuis l'antenne de chaque Superviseur (80 m), seules les
+    **montagnes** coupent les ondes, sur 15 km derrière elles au plus ; une flotte aérienne vole à 3 000 m (plus haut au-dessus
+    des sommets) et se cache moins qu'une flotte au sol. Précalculé pour chaque case de 1 km par `outils/couverture-radar.mjs`
+    depuis le relief des Cartes (`donnees/radar_<planète>.bin`, Teide, Aliare, Celean) : au sol, 74 à 82 % des cases sont
+    vues ; dans les airs, 85 à 93 %. À refaire si les cartes changent (D845).
+  - **Chance** : chaque Superviseur en service qui a la flotte en vue tire **une fois** par passage, **50 %** (PROVISOIRE,
+    Q-K105) ; le tirage est fixé par le raid (ou le départ du saut), il ne change pas d'une lecture à l'autre.
+  - **Pillards** (raids) : le sonar (D826) ne montre que le pillard **repéré** et **en vue** d'un Superviseur en service ;
+    l'interception d'un pillard caché est refusée (`pillard_cache`) ; celui qu'une de mes flottes poursuit déjà reste suivi.
+    L'embuscade (D691) n'a pas besoin du sonar.
+  - **Vendeurs** (sauts) : la route d'approche, de la zone choisie à la Métropole, décide s'ils sont repérés ; seule une flotte
+    repérée qui donne l'alerte (exotique d'ailleurs, pas tout en Furtif, D284) risque l'interception par les bots (D599). La
+    page Saut montre, pour la zone choisie, combien de Superviseurs ont la route de chaque Métropole en vue. Les Superviseurs
+    sabotés ne sont pas connus à ce moment : tous comptent comme en service.
+  - Réglage d'essai `REPERAGE_PCT` (jamais en prod) : 100 = toujours repéré, 0 = jamais.
+  - Pas encore : la forêt dense qui camoufle (D327, cartes à retoucher), la flotte radar de la ligue Support, tempêtes,
+    nuages et feux (D328, D329), le bonus des radars des chantiers (D651) sur cette chance.
 
 **D845 · 08/12/2026 · En attente côté Cartes** (Jonathan) : les **lignes planétaires** (D222) sont en cours de retravail ; les
 **cartes** des six autres planètes (D275) et d'Ysmar (D227) seront peut-être refaites : on ne les branche pas pour l'instant.

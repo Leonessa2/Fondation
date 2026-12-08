@@ -54,6 +54,9 @@ pub struct Config {
     /// La clé de l'équipe d'animation (`ANIMATION_CLE`, D641) : elle décerne des hauts faits.
     /// Absente : personne ne le peut.
     pub animation_cle: Option<String>,
+    /// D844 : la chance (%) qu'un Superviseur repère un pillard qu'il a en vue, à la place de celle des données
+    /// (`REPERAGE_PCT`, pour les essais : 100 = toujours repéré, 0 = jamais). Ignorée en prod.
+    pub reperage_pct: Option<f64>,
 }
 
 /// Version du programme, gravée à la construction de l'image (`FONDATION_VERSION`).
@@ -132,6 +135,9 @@ impl Config {
             code_invitation: variable("CODE_INVITATION"),
             comptes_temps,
             animation_cle: variable("ANIMATION_CLE").filter(|cle| cle.len() >= 16),
+            reperage_pct: variable("REPERAGE_PCT")
+                .filter(|_| environnement != Environnement::Prod)
+                .and_then(|v| v.parse().ok()),
         })
     }
 
@@ -154,6 +160,8 @@ impl Config {
             code_invitation: None,
             comptes_temps: Vec::new(),
             animation_cle: None,
+            // Les parcours suivent un pillard du début à la fin : il est toujours repéré.
+            reperage_pct: Some(100.0),
         }
     }
 }

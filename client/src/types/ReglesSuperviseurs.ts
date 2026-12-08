@@ -27,4 +27,8 @@ riposte_pct: number,
 /**
  * D829 : un coup n'ôte que cette part des points à une Métropole, à la Capitale.
  */
-solidite_metropole: number, solidite_capitale: number, };
+solidite_metropole: number, solidite_capitale: number, 
+/**
+ * D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
+ */
+reperage_pct: number, };

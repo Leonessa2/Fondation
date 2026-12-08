@@ -258,6 +258,10 @@ riposte_pct = 20.0
 # Métropole ne rachète plus rien en escale et ne donne plus d'eau ; la Capitale ferme ses chantiers. PROVISOIRE (Q-K96).
 solidite_metropole = 0.5
 solidite_capitale = 0.25
+# D844 (Jonathan, 08/12 : « un % de chance de se faire détecter ») : une flotte d'une autre planète que l'antenne d'un
+# Superviseur a en vue (D326 : dans son rayon, sans montagne entre eux) a cette chance d'être repérée, tirée une fois par
+# Superviseur et par passage ; repérée, le sonar la montre (D826). PROVISOIRE (Q-K105).
+reperage_pct = 50.0
 
 # D842 (Jonathan, 08/12) : les unités de l'Essaim, par classe, une au sol et une dans les airs : Kamikaze (explose en
 # touchant), Masse, Artilleur, Assaut, Tank ; et la ruche. vole : elle vole ; portee : cac (corps à corps : seulement ce qui

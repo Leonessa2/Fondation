@@ -21,7 +21,8 @@
 - Gisements et exotique (05/12 11 h 45 et 12 h 30) : tout est fait **sauf** l'alerte aux habitants à l'arrivée d'un vendeur étranger, la zone révélée à l'atterrissage et l'interception par les joueurs (seuls les bots interceptent, D599) : Q-K98. Le message des commandes (13 h) est rangé.
 
 ## Prochaine étape (décisions de Jonathan du 08/12, D844 à D849)
-- **D844** : détection des flottes d'autres planètes par chance dans le rayon des Superviseurs, angles morts du relief (montagnes) ; pas d'alerte aux habitants pour les vendeurs (chances à proposer, Q-K105).
+- ~~D844~~ **codé le 08/12** : ligne de vue (D326), chance de repérage, sonar et interception des pillards, approche des vendeurs, page Saut (Q-K105).
+- **D332, D333** (Gameplay, demande de Jonathan du 08/12 : « il faudra coder les cuves aussi ») : la **cuve**, module de Ravitailleur, Stockeur ou Logistique, pour charger l'eau des Métropoles et éteindre les feux (largage en vol, arrosage au sol, 2 km). Change D827 (eau en soute).
 - **D847** : plusieurs Essaims par planète ; colonisation totale = partie perdue pour les joueurs de la planète.
 - **D848** : les fronts de l'Essaim et leur ravitaillement par la Capitale et les joueurs (maquette `maquettes/front-essaim/`).
 - En attente côté Cartes : lignes planétaires (en retravail), cartes des autres planètes (peut-être refaites) : ne pas coder (D845).

@@ -868,6 +868,32 @@ pub fn recuperer_dans(
     Ok(())
 }
 
+/// D844 : la flotte qui saute vers `ville` et se pose dans la zone des étrangers `zone` est-elle repérée par
+/// les Superviseurs pendant son approche (qui finit à `arrivee`) ? Les états des Superviseurs ne sont pas
+/// connus ici : tous comptent comme en service.
+fn approche_reperee(d: &Donnees, ville: &str, zone: u8, arrivee: i64, graine: i64) -> bool {
+    let Some(planete) = d.planete_de_ville(ville) else {
+        return false;
+    };
+    let ici = crate::donnees::donnees_de(&planete.id);
+    let (Some(zones), Some(&vers)) = (
+        flottes::zones_etrangers(d, ville),
+        ici.carte.villes.get(ville),
+    ) else {
+        return false;
+    };
+    let chemin = trajets::voler(zones[usize::from(zone.min(2))], vers, &[]);
+    let longueur = trajets::longueur(&chemin).max(10.0);
+    let approche = d.flottes.saut.approche_s.max(1);
+    let debut = arrivee - approche;
+    let pas_s = (approche as f64 * 10.0 / longueur).ceil() as i64;
+    let r = &d.flottes.combat.sabotage;
+    crate::superviseurs::reperage(ici, r, debut, arrivee, pas_s, true, graine, &[], |t| {
+        trajets::point_a(&chemin, longueur * (t - debut) as f64 / approche as f64)
+    })
+    .is_some()
+}
+
 fn flotte_arretee(etat: &mut EtatBase, flotte: usize) -> Result<&mut Flotte, Refus> {
     let flotte = etat
         .flottes
@@ -1933,12 +1959,19 @@ fn appliquer(
                 return Err(Refus::CarburantInsuffisant);
             }
             bruler_carburant(d, choisie, duree)?;
-            // Tout en Furtif : pas d'alerte générale (D284), donc pas d'interception (D599).
-            let alerte = choisie.donne_l_alerte(d, &planete.id);
-            let risque_pct = choisie.risque_interception(d, &planete.id);
-            choisie.interception = None;
             // D288 : la zone choisie, ou une au hasard (toujours la même pour ce départ).
             let zone = zone.unwrap_or((flottes::tirage(maintenant, ville, *flotte) / 34.0) as u8);
+            // D844 : de sa zone à la Métropole, les Superviseurs de la planète la repèrent peut-être ; elle peut
+            // passer derrière le relief (D326). Tout en Furtif : pas d'alerte générale (D284). Seule une flotte
+            // repérée qui donne l'alerte risque l'interception par les bots (D599).
+            let repere = approche_reperee(d, ville, zone, arrivee, maintenant + *flotte as i64);
+            let alerte = repere && choisie.donne_l_alerte(d, &planete.id);
+            let risque_pct = if alerte {
+                choisie.risque_interception(d, &planete.id)
+            } else {
+                0.0
+            };
+            choisie.interception = None;
             choisie.saut = Some(flottes::Saut {
                 ville: ville.clone(),
                 depart: maintenant,
@@ -3925,9 +3958,18 @@ mod tests {
         );
         etat.flottes[n].soute.insert("carburant".into(), 200.0);
         jouer(&mut etat, &sauter("cendrelune"), T0).unwrap();
-        // 100 kg de téidite, pas de canon : 20 + 10 × 0,1 = 21 % de risque (D599). Ici, on passe.
+        // 100 kg de téidite, pas de canon : 20 + 10 × 0,1 = 21 % de risque (D599), si les Superviseurs la
+        // repèrent pendant l'approche (D844). Ici, on passe.
         let saut = etat.flottes[n].saut.clone().unwrap();
-        assert!(saut.alerte && !saut.retour);
+        let repere = approche_reperee(
+            d,
+            "cendrelune",
+            saut.zone.unwrap(),
+            saut.arrivee,
+            T0 + n as i64,
+        );
+        assert_eq!(saut.alerte, repere);
+        assert!(!saut.retour);
         // D288 : trois zones des étrangers à 46 km de Cendrelune ; sans choix, une au hasard.
         assert!(saut.zone.is_some_and(|z| z < 3));
         let centre = crate::donnees::donnees_de("aliare").carte.villes["cendrelune"];
@@ -3942,7 +3984,20 @@ mod tests {
             zone: Some(3),
         };
         assert_eq!(jouer(&mut etat, &mauvaise, T0), Err(Refus::DemandeInvalide));
-        assert!((saut.risque_pct - 21.0).abs() < 1e-9, "{}", saut.risque_pct);
+        let risque = if repere { 21.0 } else { 0.0 };
+        assert!(
+            (saut.risque_pct - risque).abs() < 1e-9,
+            "{}",
+            saut.risque_pct
+        );
+        // D844, D326 : chaque zone a sa route d'approche ; selon les graines, une partie des approches passe.
+        let passees = (0..100)
+            .filter(|&g| !approche_reperee(d, "cendrelune", (g % 3) as u8, saut.arrivee, g))
+            .count();
+        assert!(
+            (1..100).contains(&passees),
+            "{passees} approches passées sur 100"
+        );
         etat.flottes[n].saut.as_mut().unwrap().risque_pct = 0.0;
         let duree = saut.arrivee - T0 - d.flottes.saut.charge_s - d.flottes.saut.approche_s;
         assert!((3600..=3 * 3600).contains(&duree), "{duree}");

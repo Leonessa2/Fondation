@@ -4,7 +4,7 @@
   // En vol : l'arrivée. En escale : vendre la soute au Sellr de la ville, puis rentrer. Avec de
   // l'exotique d'ailleurs, le risque d'interception par les bots à l'approche (D599). Depuis l'escale, la
   // flotte peut raider une colonie de la planète (D685) : on la choisit sur la carte de surface.
-  import { agir, jeu, libelleQuantite, marcheVille, nomObjet } from '../../lib/base.svelte';
+  import { agir, jeu, libelleQuantite, marcheVille, nomObjet, zonesEnVue } from '../../lib/base.svelte';
   import {
     carburantAllerRetour,
     carburantSaut,
@@ -225,7 +225,10 @@
     {:else if !vole(flotte)}
       <p class="note">{t.ne_vole_pas}</p>
     {:else}
-      <p class="note">{t.intro} {t.approche}</p>
+      <p class="note">
+        {t.intro}
+        {remplir(t.approche, { pct: nombre(jeu.catalogue?.flottes.combat.sabotage.reperage_pct ?? 0) })}
+      </p>
       <div class="zones" role="radiogroup" aria-label={t.zone}>
         <span>{t.zone}</span>
         {#each [null, 0, 1, 2] as z (z)}
@@ -260,6 +263,10 @@
                 onclick={() => void agir({ type: 'sauter', flotte: numero, ville, zone: zone ?? undefined }, remplir(t.parti, { ville: nomVille(ville) }))}
               >
                 {nomVille(ville)}
+                {#if zone !== null && zonesEnVue(ville)[zone] !== undefined}
+                  {@const n = zonesEnVue(ville)[zone]}
+                  <small>· {n === 0 ? t.vue_0 : n === 1 ? t.vue_1 : remplir(t.vue_n, { n })}</small>
+                {/if}
               </button>
             {/each}
           </div>

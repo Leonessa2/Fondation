@@ -25,6 +25,8 @@ export interface Moteur {
   /** Les prix du jour d'une Métropole, de n'importe quelle planète (D585). */
   marche(ville: string, maintenant: number, stocks: Record<string, StockExotique>): PrixMarche[];
   commandes(ville: string, maintenant: number): CommandeVille[];
+  /** D844 : pour chaque zone des étrangers de la ville, les Superviseurs qui ont en vue la route d'approche. */
+  zonesEnVue(ville: string): number[];
 }
 
 let chargement: Promise<Moteur> | null = null;
@@ -56,6 +58,7 @@ export function chargerMoteur(): Promise<Moteur> {
       trajet: (etatJson, flotte, x, y, maintenant) =>
         lire<Trajet>(module.trajet_flotte(etatJson, flotte, x, y, maintenant)),
       commandes: (ville, maintenant) => lire<CommandeVille[]>(module.commandes_ville(ville, maintenant)) ?? [],
+      zonesEnVue: (ville) => lire<number[]>(module.zones_en_vue(ville)) ?? [],
       marche: (ville, maintenant, stocks) => lire<PrixMarche[]>(module.marche_ville(ville, maintenant, JSON.stringify(stocks))) ?? [],
     };
   });

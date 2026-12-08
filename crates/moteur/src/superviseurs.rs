@@ -11,6 +11,9 @@
 //! plus solides encore. Elles suivent les Superviseurs dans la liste des structures de la planète (même rang
 //! pour un Superviseur que dans la carte). Les forts ne sont pas encore sur la carte (leur dessin est en création).
 
+use std::collections::BTreeSet;
+use std::sync::OnceLock;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -39,6 +42,8 @@ pub struct ReglesSuperviseurs {
     /// D829 : un coup n'ôte que cette part des points à une Métropole, à la Capitale.
     pub solidite_metropole: f64,
     pub solidite_capitale: f64,
+    /// D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
+    pub reperage_pct: f64,
 }
 
 /// Les structures d'État d'une planète qu'on peut saboter (D822, D829), par rang : ses Superviseurs (`superviseur:N`),
@@ -182,16 +187,130 @@ pub fn coupe(
         .find(|&rang| etats.get(rang).is_some_and(EtatSuperviseur::hors_service))
 }
 
-/// Le sonar (D826) : un Superviseur en service dont le rayon couvre `point` y voit passer les flottes.
+/// Le sonar (D826, D326) : un Superviseur en service qui a `point` en vue (dans son rayon, sans montagne
+/// entre son antenne et la flotte) y voit passer les flottes ; `vole` : la flotte vole.
 pub fn detecte(
     ici: &Donnees,
     r: &ReglesSuperviseurs,
     point: Point,
+    vole: bool,
     etats: &[EtatSuperviseur],
 ) -> bool {
-    couvrent(ici, r, point)
-        .into_iter()
-        .any(|rang| !etats.get(rang).is_some_and(EtatSuperviseur::hors_service))
+    couvrent(ici, r, point).into_iter().any(|rang| {
+        !etats.get(rang).is_some_and(EtatSuperviseur::hors_service) && voit(ici, rang, point, vole)
+    })
+}
+
+/// D326 : les couvertures radar des planètes ouvertes, calculées par `outils/couverture-radar.mjs` depuis le
+/// relief des Cartes (ligne de vue depuis l'antenne, seules les montagnes coupent les ondes).
+const COUVERTURES: [&[u8]; 3] = [
+    include_bytes!("../../../donnees/radar_teide.bin"),
+    include_bytes!("../../../donnees/radar_aliare.bin"),
+    include_bytes!("../../../donnees/radar_celean.bin"),
+];
+const CASES_X: i64 = 480;
+const CASES_Y: i64 = 300;
+const CASE_U: f64 = 10.0;
+
+/// Pour chaque case de 1 km de la planète, les Superviseurs qui y voient le sol, puis les airs (un bit par rang).
+fn couverture(rang_planete: u8) -> &'static (Vec<u32>, Vec<u32>) {
+    static LUES: [OnceLock<(Vec<u32>, Vec<u32>)>; 3] = [const { OnceLock::new() }; 3];
+    let rang = usize::from(rang_planete).min(2);
+    LUES[rang].get_or_init(|| {
+        let (mut sol, mut air) = (Vec::new(), Vec::new());
+        for suite in COUVERTURES[rang].as_chunks::<10>().0 {
+            let n = usize::from(u16::from_le_bytes([suite[0], suite[1]]));
+            let s = u32::from_le_bytes([suite[2], suite[3], suite[4], suite[5]]);
+            let a = u32::from_le_bytes([suite[6], suite[7], suite[8], suite[9]]);
+            sol.extend(std::iter::repeat_n(s, n));
+            air.extend(std::iter::repeat_n(a, n));
+        }
+        (sol, air)
+    })
+}
+
+/// D326 : vrai si l'antenne du Superviseur `rang` voit une flotte au point `point` (au sol, ou dans les airs
+/// si `vole`) : dans son rayon, sans montagne entre eux.
+pub fn voit(ici: &Donnees, rang: usize, point: Point, vole: bool) -> bool {
+    if rang >= 32 {
+        return false;
+    }
+    let p = trajets::ramener(point);
+    let x = ((p[0] / CASE_U).floor() as i64).rem_euclid(CASES_X);
+    let y = ((p[1] / CASE_U).floor() as i64).rem_euclid(CASES_Y);
+    let (sol, air) = couverture(ici.rang_planete());
+    let masques = if vole { air } else { sol };
+    masques
+        .get(usize::try_from(y * CASES_X + x).unwrap_or(usize::MAX))
+        .is_some_and(|m| m & (1 << rang) != 0)
+}
+
+/// D844 : le tirage d'un Superviseur pour un passage (de 0 à 100), toujours le même pour cette `graine`.
+fn tirage_reperage(graine: i64, rang: usize) -> f64 {
+    crate::flottes::tirage(graine, "reperage", rang)
+}
+
+/// D844 : l'instant où une flotte d'une autre planète est repérée par les Superviseurs, entre `debut` et `fin`
+/// (`ou` : où elle est à chaque instant ; `pas_s` : le temps qu'elle met à faire 1 km) ; aucun : elle passe
+/// inaperçue. Chaque Superviseur en service qui la voit (D326 : dans son rayon, sans montagne entre eux) tire sa
+/// chance une seule fois, au premier point où il la voit ; `graine` fixe les tirages de ce passage. Elle peut
+/// donc échapper aux Superviseurs en restant derrière le relief.
+#[allow(clippy::too_many_arguments)]
+pub fn reperage(
+    ici: &Donnees,
+    r: &ReglesSuperviseurs,
+    debut: i64,
+    fin: i64,
+    pas_s: i64,
+    vole: bool,
+    graine: i64,
+    etats: &[EtatSuperviseur],
+    ou: impl Fn(i64) -> Point,
+) -> Option<i64> {
+    let mut tires = BTreeSet::new();
+    let mut t = debut;
+    loop {
+        let point = ou(t);
+        for rang in couvrent(ici, r, point) {
+            if etats.get(rang).is_some_and(EtatSuperviseur::hors_service)
+                || tires.contains(&rang)
+                || !voit(ici, rang, point, vole)
+            {
+                continue;
+            }
+            tires.insert(rang);
+            if tirage_reperage(graine, rang) < r.reperage_pct {
+                return Some(t);
+            }
+        }
+        if t >= fin {
+            return None;
+        }
+        t = (t + pas_s.max(1)).min(fin);
+    }
+}
+
+/// D844 : combien de Superviseurs ont en vue (D326) une flotte qui vole tout droit de `depuis` à `vers`.
+pub fn en_vue(
+    ici: &Donnees,
+    r: &ReglesSuperviseurs,
+    depuis: Point,
+    vers: Point,
+    vole: bool,
+) -> usize {
+    let chemin = trajets::voler(depuis, vers, &[]);
+    let longueur = trajets::longueur(&chemin);
+    let pas = (longueur / CASE_U).ceil().max(1.0) as usize;
+    let mut vus = BTreeSet::new();
+    for k in 0..=pas {
+        let point = trajets::point_a(&chemin, longueur * k as f64 / pas as f64);
+        for rang in couvrent(ici, r, point) {
+            if voit(ici, rang, point, vole) {
+                vus.insert(rang);
+            }
+        }
+    }
+    vus.len()
 }
 
 /// L'identifiant d'un Superviseur comme cible d'une flotte (celui d'une base pour un raid).
@@ -344,5 +463,78 @@ mod tests {
         assert_eq!(rang_de(ici, CAPITALE), Some(liste.len() - 1));
         assert!(solidite(r, CAPITALE) < solidite(r, &metropole(ville)));
         assert!(solidite(r, &metropole(ville)) < solidite(r, &cible(0)));
+    }
+}
+
+#[cfg(test)]
+mod tests_d844 {
+    use super::*;
+    use crate::donnees::{donnees, donnees_de, PLANETES_OUVERTES};
+
+    /// D326 : chaque Superviseur voit son pied, rien hors de son rayon, et le relief lui cache des cases au
+    /// sol qu'il voit dans les airs (la flotte aérienne vole à 3 000 m).
+    #[test]
+    fn le_relief_masque_le_radar() {
+        let r = &donnees().flottes.combat.sabotage;
+        for planete in PLANETES_OUVERTES {
+            let ici = donnees_de(planete);
+            let (mut cache_sol, mut vu_air) = (0, 0);
+            for (rang, &s) in ici.carte.superviseurs.iter().enumerate() {
+                assert!(voit(ici, rang, s, false), "{planete} {rang}");
+                assert!(!voit(ici, rang, [s[0] + r.rayon_u * 1.2, s[1]], true));
+                for k in 0..200 {
+                    let a = k as f64 * 0.0314;
+                    for distance in [150.0, 300.0, 450.0] {
+                        let p = [s[0] + distance * a.cos(), s[1] + distance * a.sin()];
+                        if !voit(ici, rang, p, false) {
+                            cache_sol += 1;
+                            if voit(ici, rang, p, true) {
+                                vu_air += 1;
+                            }
+                        }
+                    }
+                }
+            }
+            assert!(cache_sol > 0, "{planete} : le relief ne cache rien");
+            assert!(
+                vu_air > 0,
+                "{planete} : rien de caché au sol n'est vu en l'air"
+            );
+        }
+    }
+
+    /// D844 : chaque Superviseur qui a la flotte en vue tire sa chance une fois ; à 100 %, le premier qui la
+    /// voit la repère ; à 0 %, personne ; loin de tout Superviseur, elle passe inaperçue. Hors service, il ne
+    /// voit rien.
+    #[test]
+    fn une_flotte_est_reperee_par_chance() {
+        let ici = donnees_de("teide");
+        let mut r = donnees().flottes.combat.sabotage.clone();
+        let s = ici.carte.superviseurs[0];
+        let depuis = [s[0] - 800.0, s[1]];
+        let ou = |t: i64| [depuis[0] + t as f64, depuis[1]];
+        r.reperage_pct = 100.0;
+        let t = reperage(ici, &r, 0, 1600, 10, true, 1, &[], ou).expect("repérée");
+        assert!(couvrent(ici, &r, ou(t))
+            .into_iter()
+            .any(|rang| voit(ici, rang, ou(t), true)));
+        let en_panne = vec![
+            EtatSuperviseur {
+                pct: 0.0,
+                panne_jusqu_a: Some(10),
+            };
+            ici.carte.superviseurs.len()
+        ];
+        assert_eq!(reperage(ici, &r, 0, 1600, 10, true, 1, &en_panne, ou), None);
+        r.reperage_pct = 0.0;
+        assert_eq!(reperage(ici, &r, 0, 1600, 10, true, 1, &[], ou), None);
+        // À 50 % : la même graine donne toujours le même passage ; selon les graines, une partie passe.
+        r.reperage_pct = 50.0;
+        let fois = |g| reperage(ici, &r, 0, 1600, 10, true, g, &[], ou);
+        assert_eq!(fois(7), fois(7));
+        let reperees = (0..200).filter(|&g| fois(g).is_some()).count();
+        assert!((40..200).contains(&reperees), "{reperees} sur 200");
+        // Les Superviseurs que la route d'une zone des étrangers croise.
+        assert!(en_vue(ici, &r, s, s, true) >= 1);
     }
 }

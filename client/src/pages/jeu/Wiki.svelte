@@ -385,6 +385,16 @@
       les colons. Un vendeur venu d’une autre planète se pose dans une des 3 zones des étrangers, à {nombre(c.flottes.saut.zone_distance_u / 10)} km
       de la Métropole (D288).
     </p>
+    <p class="note">
+      <b>Détection des étrangers</b> (D326, D844) : les Superviseurs voient à {nombre(c.flottes.combat.sabotage.rayon_u / 10)} km, mais
+      seulement en ligne de vue depuis leur antenne : les montagnes cachent ce qui est derrière elles (sur 15 km au plus) ; une flotte
+      aérienne vole à 3 000 m, plus haut au-dessus des sommets, et se cache moins qu’une flotte au sol. Une flotte d’une autre planète
+      qu’un Superviseur en service a en vue a {pourcent(c.flottes.combat.sabotage.reperage_pct)} de chances d’être repérée, tirées une fois
+      par Superviseur et par passage. Repérée, elle est signalée : le sonar la montre et on peut l’intercepter ; un pillard caché ne s’intercepte
+      pas. Le vendeur choisit sa zone, donc sa route d’approche : la page Saut dit combien de Superviseurs l’ont en vue. Aucune alerte n’est
+      donnée aux habitants ; la prime sur la tête d’un pillard vient d’un délit (raid, sabotage, D673). <i>Pas encore dans le jeu</i> : la
+      forêt dense qui camoufle (D327, cartes à retoucher), la flotte radar de la ligue Support, les tempêtes, nuages et feux (D328, D329).
+    </p>
     <table>
       <thead><tr><th></th><th>Planète</th><th>Exotique</th><th>Métropoles</th></tr></thead>
       <tbody>

@@ -68,6 +68,29 @@ pub fn commandes_ville(ville: &str, maintenant: f64) -> String {
     serde_json::to_string(&liste).unwrap_or_default()
 }
 
+/// D844 : pour chaque zone des étrangers de cette ville, combien de Superviseurs ont en vue (D326) la route
+/// d'approche jusqu'à la Métropole (`number[]` en JSON). Liste vide pour une ville inconnue.
+#[wasm_bindgen]
+pub fn zones_en_vue(ville: &str) -> String {
+    let d = moteur::donnees::donnees();
+    let Some(planete) = d.planete_de_ville(ville) else {
+        return "[]".into();
+    };
+    let ici = moteur::donnees::donnees_de(&planete.id);
+    let (Some(zones), Some(&vers)) = (
+        moteur::flottes::zones_etrangers(d, ville),
+        ici.carte.villes.get(ville),
+    ) else {
+        return "[]".into();
+    };
+    let r = &d.flottes.combat.sabotage;
+    let vus: Vec<usize> = zones
+        .iter()
+        .map(|&z| moteur::superviseurs::en_vue(ici, r, z, vers, true))
+        .collect();
+    serde_json::to_string(&vus).unwrap_or_default()
+}
+
 /// Les prix du jour d'une Métropole, de n'importe quelle planète (`PrixMarche[]`, D585), avec les
 /// stocks d'exotique des Métropoles (`Record<string, StockExotique>` en JSON, D287).
 /// Liste vide pour une ville inconnue.
