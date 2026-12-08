@@ -30,7 +30,7 @@
   const reduction = $derived.by(() => {
     const r = jeu.catalogue!.batiments.regles;
     const niveau = vue.etat.batiments.chantier?.niveau ?? 0;
-    return Math.min(r.chantier_reduction_max, niveau * r.chantier_reduction_par_niveau) * 100;
+    return niveau * r.chantier_vitesse_par_niveau * 100;
   });
   const contenu = $derived(
     s

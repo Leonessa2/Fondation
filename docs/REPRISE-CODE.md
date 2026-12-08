@@ -12,7 +12,7 @@
 - D825 à D837 codés et testés (moteur 402 + 5 tests, serveur 74 + 26 parcours, clippy propre, svelte-check 0/0). D833 à D837 : **le lot gisements et exotique** (validé par Jonathan) : deux gisements par base (fin de D555), 40 % d'exotique dans chaque roche, l'argent, « déchets » à l'écran, stock d'exotique des Métropoles (5 %/h, prix kilo après kilo), trois zones des étrangers (choix au saut), commandes du lundi (onglet chez l'acheteur, Canal Radio), déchets vérifiés (le Recycleur suit).
 - Sur GitHub jusqu'à D829. **D830 à D842 et le rangement des documents : commits locaux. Rien d'envoyé** (seulement si Jonathan le demande). Jeu local essayé le 08/12 (Centre minier avec les deux gisements, commandes à Cendrelune).
 - Adresse de test en ligne : https://fondation-test.digitalcollectible.net (mise à jour par chaque construction de `main`). **Rien en production.**
-- Prochaine décision : **D854** (plage D800–D899 ; après D899, Code prend D900–D999) ; prochaine question : **Q-K107** (à la fin de `QUESTIONS-code.md`). Décisions **à la fin** de `DECISIONS-D800-D899_code.md` ; toujours vérifier par grep juste avant d'écrire.
+- Prochaine décision : **D855** (plage D800–D899 ; après D899, Code prend D900–D999) ; prochaine question : **Q-K108** (à la fin de `QUESTIONS-code.md`). Décisions **à la fin** de `DECISIONS-D800-D899_code.md` ; toujours vérifier par grep juste avant d'écrire.
 - Ouvert : Q-K97 (« sur place », portée de l'eau, police) ; Q-K98 (zones des étrangers : alerte aux habitants, interception par les joueurs) ; Q-K99 (heure des commandes, livraison depuis une escale) ; Q-K100 (délai d'entrée d'une ligne) ; Q-K101 (commandes à la Capitale) ; Q-K102 (véhicules : vitesses, noms, prix, Buggy) ; Q-K103 (tourelles : familles, Essaim, équilibre) ; Q-K104 (Essaim : noms, attaques, apparition) ; attendent Jonathan : unités drones et Buggy redessiné (Sprites), Alliances (Q-K69), gain des grades (Q-K71). Images de l'argent et de 6 exotiques à trouver (`IMAGES-A-PRODUIRE.md`).
 
 ## Messages des Cartes encore dans LaPoste (vérifiés le 08/12)
@@ -23,9 +23,11 @@
 ## Prochaine étape (décisions de Jonathan du 08/12, D844 à D853)
 - ~~D844~~ **codé le 08/12** : ligne de vue (D326), chance de repérage, sonar et interception des pillards, approche des vendeurs, page Saut (Q-K105).
 - ~~D332, D333~~ **codé le 08/12 (D853)** : la cuve (Stockeur, Ravitailleur, Logistique), eau des Métropoles dès qu'un feu brûle, largage en vol / arrosage au sol, 2 km, forêt mouillée ; la structure porte son propre poids (le Stockeur et le Ravitailleur ne partaient jamais). Chiffres : Q-K106.
-- **D850 à D852** (décisions du 08/12, rien de codé) : chance de repérage par niveau des Superviseurs (15 % au niveau 1, projets de la Capitale) ; chaque vaisseau détecte autour de lui et peut intercepter ce qu'il voit, flottes qui se croisent ; arrivée d'hyperespace au hasard, repéré seulement en mouvement (change les trois zones de D835).
+- **D850** (à coder) : chance de repérage par niveau des Superviseurs (15 % au niveau 1, projets de la Capitale ; 50 % en attendant).
+- ~~D851, D852~~ **codés le 08/12** : chaque vaisseau voit les pillards qui passent dans son rayon (trajets croisés compris) et peut les intercepter ; arrivée d'hyperespace au hasard, repérable seulement en vol. Reste : piloter sa flotte sur l'autre planète ; intercepter les vendeurs (Q-K98).
+- ~~D854~~ **codé le 08/12** : durées des améliorations selon la table de Jonathan, Chantier ÷ (1 + niveau × 1 %) (Q-K107).
 - **D847** : plusieurs Essaims par planète ; colonisation totale = partie perdue pour les joueurs de la planète.
-- **D848** : les fronts de l'Essaim et leur ravitaillement par la Capitale et les joueurs (maquette `maquettes/front-essaim/`).
+- **D848** : les fronts de l'Essaim et leur ravitaillement par la Capitale et les joueurs. Jonathan (08/12) : **se baser sur la maquette « Fondation — Front de l’Essaim (proposition) »** (`maquettes/front-essaim/`).
 - En attente côté Cartes : lignes planétaires (en retravail), cartes des autres planètes (peut-être refaites) : ne pas coder (D845).
 
 ## Atelier local (Rust n'est pas installé sur le PC : tout passe par Docker Desktop, à lancer d'abord)

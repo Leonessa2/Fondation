@@ -606,7 +606,7 @@ mod tests {
             .unwrap();
         assert_eq!(centrale.refus, None);
         assert_eq!(centrale.amelioration.as_ref().unwrap().tx, 300);
-        assert_eq!(centrale.amelioration.as_ref().unwrap().recharge_s, 60);
+        assert_eq!(centrale.amelioration.as_ref().unwrap().recharge_s, 90);
         assert_eq!(vue.centrale.generation_max, 0);
         assert_eq!(vue.centrale.prochaine_ligne_niveau, Some(5));
         assert_eq!(vue.centrale.emplacements_etage, 1);

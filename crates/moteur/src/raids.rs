@@ -39,6 +39,38 @@ pub struct RaidEnRoute {
     pub demi_tour: Option<i64>,
 }
 
+/// D851 : la première de mes flottes qui a eu ce pillard (parti de `depuis`) dans son rayon de détection, de son
+/// départ jusqu'à `instant` : à ses arrêts, en route, et quand leurs trajets se croisent, même s'il va plus vite.
+/// Vu une fois, il reste suivi. Les flottes en saut ne voient rien sur la planète.
+pub fn vu_par_mes_flottes(
+    d: &Donnees,
+    etat: &EtatBase,
+    depuis: Point,
+    raid: &RaidEnRoute,
+    instant: i64,
+) -> Option<usize> {
+    let fin = instant.min(raid.fin());
+    if fin < raid.depart {
+        return None;
+    }
+    let duree = (raid.arrivee - raid.depart).max(1) as f64;
+    let v_raid = trajets::distance(depuis, raid.point) / duree;
+    etat.flottes.iter().position(|f| {
+        if f.vaisseaux.is_empty() || f.saut.is_some() {
+            return false;
+        }
+        let rayon = f.detection_u(d);
+        if rayon <= 0.0 {
+            return false;
+        }
+        // Assez de points pour ne pas laisser passer deux flottes qui se croisent entre deux regards.
+        let v = v_raid + f.vitesse_u_s(d, TUTO_LIBRE).max(0.0);
+        let pas = ((rayon / v.max(1e-6)) / 2.0).floor().clamp(1.0, 600.0) as i64;
+        let voit = |t: i64| trajets::distance(raid.position(depuis, t), f.position_a(t)) <= rayon;
+        (raid.depart..=fin).step_by(pas as usize).any(voit) || voit(fin)
+    })
+}
+
 impl RaidEnRoute {
     /// L'heure où le raid finit : à la colonie, ou de retour à l'escale après un demi-tour.
     pub fn fin(&self) -> i64 {
@@ -759,5 +791,68 @@ mod tests {
         assert_eq!(prime_restante(r, p, 0, 0), p);
         assert!(prime_restante(r, p, 0, r.prime_duree_s / 2) < p);
         assert_eq!(prime_restante(r, p, 0, r.prime_duree_s), 0.0);
+    }
+
+    /// D851 : une de mes flottes voit le pillard passer dans son rayon : arrêtée près de sa route, ou quand leurs
+    /// trajets se croisent, même s'il va bien plus vite qu'elle ; loin, ou pas encore croisé, elle ne voit rien.
+    #[test]
+    fn mes_flottes_voient_le_pillard_qui_passe() {
+        let d = donnees();
+        let depuis = [1000.0, 1000.0];
+        let raid = RaidEnRoute {
+            base: "b".into(),
+            nom: "Cible".into(),
+            point: [3000.0, 1000.0],
+            depart: 0,
+            arrivee: 1000,
+            demi_tour: None,
+        };
+        let buggy = |position| {
+            let mut f = Flotte::vide(position);
+            f.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+            f
+        };
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = TUTO_LIBRE;
+        // Loin de sa route : rien.
+        etat.flottes = vec![buggy([2000.0, 1300.0])];
+        assert_eq!(vu_par_mes_flottes(d, &etat, depuis, &raid, 1000), None);
+        // Arrêtée à 1,5 km de sa route : vue quand il passe, pas avant.
+        etat.flottes.push(buggy([2000.0, 1015.0]));
+        assert_eq!(vu_par_mes_flottes(d, &etat, depuis, &raid, 400), None);
+        assert_eq!(vu_par_mes_flottes(d, &etat, depuis, &raid, 520), Some(1));
+        // Les trajets se croisent : la flotte roule en sens inverse, à 1 km de sa route ; il va 2 u/s.
+        let mut croise = buggy([2600.0, 990.0]);
+        croise.trajet = Some(crate::flottes::Trajet {
+            points: vec![[2600.0, 990.0, 0.0], [2000.0, 990.0, 600.0]],
+            depart: 0,
+            arrivee: 1200,
+            barrage: None,
+            attaque: None,
+            vers: Vec::new(),
+            equipe: Vec::new(),
+            elan: None,
+            dangers: Vec::new(),
+            carburant: None,
+            maree: None,
+        });
+        etat.flottes = vec![buggy([2000.0, 1300.0]), croise];
+        // Ils se croisent vers t = 640 s (pillard à 2280, flotte à 2280).
+        assert_eq!(vu_par_mes_flottes(d, &etat, depuis, &raid, 600), None);
+        assert_eq!(vu_par_mes_flottes(d, &etat, depuis, &raid, 700), Some(1));
+        // Vu une fois, il reste suivi.
+        assert_eq!(vu_par_mes_flottes(d, &etat, depuis, &raid, 999), Some(1));
+        // Un radar de bord double le rayon (D851) : à 3 km de sa route, vu seulement avec lui.
+        let mut loin = buggy([2000.0, 1030.0]);
+        etat.flottes = vec![loin.clone()];
+        assert_eq!(vu_par_mes_flottes(d, &etat, depuis, &raid, 999), None);
+        let v = &mut loin.vaisseaux[0];
+        v.equipements.push(crate::flottes::RADAR.into());
+        v.contenus.insert(
+            crate::flottes::RADAR.into(),
+            [(crate::flottes::OBJET_RADAR.to_string(), 1.0)].into(),
+        );
+        etat.flottes = vec![loin];
+        assert_eq!(vu_par_mes_flottes(d, &etat, depuis, &raid, 999), Some(0));
     }
 }

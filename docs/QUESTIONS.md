@@ -425,6 +425,8 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   plus de 30 km au plus ; il reste 20 départs par Métropole au lieu de 25 (moins d'emplacements à 35 km d'un Superviseur).
 - **Q-RET11 (tranchée par Jonathan le 08/12, Cartes)** — Teide : un fort par Superviseur : **abandonné** (« je renonce à mon idée d'un fort par
   Superviseur ») ; reste 18 forts avec une ligne sur deux. Pour mémoire, avec : 26 forts.
+- **Q-RET12 (tranchée par Jonathan le 08/12, Cartes)** — Teide, estrans (D–C 11 h, C–B 8 h, F–G 5 h, G–H 3 h, planche 7) : **on garde l'été**
+  (marée haute d'été ; C–B 8 h, où elle est presque nulle, se ferme en hiver, marée B). Le fort avancé du nid est passé de I à H 3 h.
 - **Q-D327-1 (à trancher, 08/12, Cartes)** — Retouche D327 (`maquettes/outils/carte/d327/LISEZMOI.md`, proposition non validée) : la forêt dense
   d'équilibrage **camoufle seulement** (choix provisoire) : elle ne ralentit ni ne bloque le passage. Faut-il un effet sur le déplacement ?
 - **Q-D327-2 (à trancher, 08/12, Cartes → Code)** — Veyra : les 3 emplacements pris par des Superviseurs restent dans `lieux.json` en

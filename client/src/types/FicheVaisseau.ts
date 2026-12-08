@@ -22,6 +22,10 @@ vitesse_terre_kmh: number, vitesse_air_kmh: number,
  */
 survol: boolean, soute_kg: number, blindage: number, 
 /**
+ * D851 : le rayon où il voit une flotte ennemie qui passe (unités).
+ */
+detection_u: number, 
+/**
  * Véhicules terrestres embarqués par un transporteur aérien.
  */
 transporte: number, 

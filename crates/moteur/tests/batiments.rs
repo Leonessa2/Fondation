@@ -7,20 +7,20 @@ fn recharge_min(n: u32) -> u64 {
     (recharge_secondes(n, 1.0).unwrap() as f64 / 60.0).round() as u64
 }
 
+/// D854 : la table de Jonathan (08/12), puis 3 h 09 de plus par niveau après le 31.
 #[test]
-fn reperes_de_recharge_de_la_bible() {
-    // « niv 5 → 2 min · 10 → 4 min · 15 → 8 min · 20 → 17 min · 25 → 35 min »
-    assert_eq!(recharge_secondes(1, 1.0), Some(60));
-    assert_eq!(recharge_min(5), 2);
-    assert_eq!(recharge_min(10), 4);
-    assert_eq!(recharge_min(15), 8);
-    assert_eq!(recharge_min(20), 17);
-    assert_eq!(recharge_min(25), 35);
-    // « 30 → 1 h 15 · 50 → 24 h » (à quelques minutes près)
-    let niv30 = recharge_min(30);
-    assert!((72..=78).contains(&niv30), "niv 30 = {niv30} min");
-    let niv50 = recharge_min(50);
-    assert!((1430..=1450).contains(&niv50), "niv 50 = {niv50} min");
+fn reperes_de_recharge_de_jonathan() {
+    let s = |h: u64, m: u64, sec: u64| Some(h * 3600 + m * 60 + sec);
+    assert_eq!(recharge_secondes(1, 1.0), s(0, 1, 30));
+    assert_eq!(recharge_secondes(2, 1.0), s(0, 13, 36));
+    assert_eq!(recharge_secondes(4, 1.0), s(3, 52, 0));
+    assert_eq!(recharge_secondes(7, 1.0), s(10, 59, 45));
+    assert_eq!(recharge_secondes(10, 1.0), s(15, 42, 29));
+    assert_eq!(recharge_secondes(11, 1.0), s(34, 39, 0));
+    assert_eq!(recharge_secondes(20, 1.0), s(63, 0, 0));
+    assert_eq!(recharge_secondes(31, 1.0), s(97, 39, 0));
+    assert_eq!(recharge_secondes(32, 1.0), s(100, 48, 0));
+    assert_eq!(recharge_min(50), (97 * 60 + 39) + 19 * 189);
 }
 
 #[test]

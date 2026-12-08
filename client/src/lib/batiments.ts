@@ -215,7 +215,7 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
   // Le Chantier raccourcit les améliorations de toute la base (D546).
   if (id === 'chantier') {
     const r = catalogue.batiments.regles;
-    const n = Math.min(r.chantier_reduction_max, fiche.niveau * r.chantier_reduction_par_niveau) * 100;
+    const n = fiche.niveau * r.chantier_vitesse_par_niveau * 100;
     return {
       ...commun,
       statut: 'ok',

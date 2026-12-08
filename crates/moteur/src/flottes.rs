@@ -522,8 +522,8 @@ pub struct Saut {
     /// Vrai une fois l'approche jouée (interceptée ou non).
     #[serde(default)]
     pub resolu: bool,
-    /// La zone des étrangers où elle se pose avant de voler jusqu'à la Métropole (0 à 2, D288) :
-    /// choisie au départ, connue des habitants seulement à l'atterrissage.
+    /// Avant D852 : la zone des étrangers où elle se posait (0 à 2, D288). Depuis, elle se pose au hasard
+    /// (`point_d_arrivee`) : toujours aucune.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub zone: Option<u8>,
@@ -548,18 +548,24 @@ pub fn tirage(depart: i64, ville: &str, rang: usize) -> f64 {
     (x >> 11) as f64 / (1u64 << 53) as f64 * 100.0
 }
 
-/// Les trois zones d'atterrissage des étrangers d'une Métropole (D288), à `zone_distance_u` d'elle,
-/// à 120° l'une de l'autre, tournées selon la ville. Aucune : ville inconnue.
-pub fn zones_etrangers(d: &Donnees, ville: &str) -> Option<[Point; 3]> {
+/// D852 : où se pose la flotte `flotte` partie à `depart` vers `ville` : un point tiré au hasard sur la terre
+/// ferme de la planète de la ville (toujours le même pour ce départ). Aucun : ville inconnue.
+pub fn point_d_arrivee(d: &Donnees, ville: &str, depart: i64, flotte: usize) -> Option<Point> {
     let planete = d.planete_de_ville(ville)?;
-    let carte = &crate::donnees::donnees_de(&planete.id).carte;
-    let centre = *carte.villes.get(ville)?;
-    let r = d.flottes.saut.zone_distance_u;
-    let depart = tirage(0, ville, 0) / 100.0 * std::f64::consts::TAU;
-    Some(std::array::from_fn(|k| {
-        let a = depart + k as f64 * std::f64::consts::TAU / 3.0;
-        trajets::ramener([centre[0] + r * a.cos(), centre[1] + r * a.sin()])
-    }))
+    let ici = crate::donnees::donnees_de(&planete.id);
+    let terrain = ici.terrain(depart);
+    let (l, h) = trajets::taille();
+    let cle = format!("atterrissage-{ville}");
+    (0..64)
+        .find_map(|k| {
+            let rang = flotte * 1000 + 2 * k;
+            let p = [
+                tirage(depart, &cle, rang) / 100.0 * l,
+                tirage(depart, &cle, rang + 1) / 100.0 * h,
+            ];
+            trajets::praticable(p, terrain).then_some(p)
+        })
+        .or_else(|| ici.carte.villes.get(ville).copied())
 }
 
 /// Ce qu'une flotte ne perd jamais, même tombée à 0 % (D656) : les humains (personnel, survivants)
@@ -1029,6 +1035,22 @@ pub(crate) fn couper_a_la_maree(d: &Donnees, trajet: &mut Trajet) {
 }
 
 impl Flotte {
+    /// D851 : le rayon où la flotte voit une flotte ennemie qui passe : celui de son meilleur vaisseau, plus grand
+    /// avec un radar de bord qui marche.
+    pub fn detection_u(&self, d: &Donnees) -> f64 {
+        let rayon = self
+            .vaisseaux
+            .iter()
+            .filter_map(|v| d.flottes.vaisseau(&v.modele))
+            .map(|f| f.detection_u)
+            .fold(0.0, f64::max);
+        if self.detecte() {
+            rayon * d.flottes.combat.sabotage.detection_radar_x
+        } else {
+            rayon
+        }
+    }
+
     /// Où est la flotte à cet instant.
     pub fn position_a(&self, instant: i64) -> Point {
         match &self.trajet {

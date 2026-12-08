@@ -665,7 +665,15 @@ l'attaquer / l'intercepter ») :
 - **les trajets qui se croisent comptent** : deux flottes qui avancent l'une vers l'autre se rencontrent même si l'ennemie
   va plus vite ; la rencontre se calcule sur leurs deux trajets, pas seulement aux positions d'arrêt.
 - À chiffrer : le rayon par type de vaisseau (le radar de bord D692 l'agrandit-il ?), la chance de détection dans ce
-  rayon (Q-K105). Rien n'est codé.
+  rayon (Q-K105).
+- **Codé le 08/12** (« oui la détection ») : chaque type a son `detection_u` (Cargo, Ravitailleur 1,5 km ; Buggy,
+  Bombardier, Logistique 2 km ; Maraudeur, Chasseur 2,5 km ; Porte-vaisseaux 3 km ; Furtif 3,5 km) ; la flotte voit au
+  rayon de son meilleur vaisseau, × 2 avec un radar de bord qui marche. Le moteur (`raids::vu_par_mes_flottes`) suit le
+  pillard et chacune de mes flottes depuis le départ du raid, assez finement pour que deux flottes qui se croisent se
+  voient même si le pillard va bien plus vite ; dans le rayon, il est vu **sans tirage** ; vu une fois, il reste suivi.
+  Le serveur le met alors dans les menaces (champ `vu_par` : la flotte qui l'a vu), même hors du sonar et pendant un
+  Blackout, et accepte l'interception. La fiche du pillard dit « {Flotte} l'a vu passer ». Pas encore : les vendeurs
+  étrangers ne sont toujours interceptables que par les bots (Q-K98). Chiffres : Q-K107.
 
 **D852 · 08/12/2026 · Arrivée d'hyperespace au hasard ; repéré seulement en mouvement** (Jonathan : « quand une personne
 part en hyperespace, donc dans la vue spatiale, puis rentre dans une planète alliée ou ennemie, en vue surface, son
@@ -675,9 +683,13 @@ mouvement, selon son % de chance ») :
   joueur ne choisit plus sa zone d'arrivée (change D835, les trois zones des étrangers) ;
 - à l'arrivée elle n'est pas vue ; un Superviseur ennemi ne peut la repérer **que pendant qu'elle se déplace**, avec la
   chance de D844 / D850 ; le joueur peut donc choisir sa route par les montagnes et les angles morts (D326).
-- Ce que le jeu fait aujourd'hui (D844) : le vendeur choisit une des trois zones et le repérage ne se joue déjà que sur
-  la route de la zone à la Métropole. À coder : le point d'arrivée au hasard, puis la route choisie par le joueur depuis
-  ce point. Rien n'est codé.
+- Ce que le jeu faisait (D844) : le vendeur choisissait une des trois zones et le repérage ne se jouait que sur la route
+  de la zone à la Métropole.
+- **Codé le 08/12** : plus de zones des étrangers ni de choix à la page Saut ; la flotte se pose à un point tiré au
+  hasard sur la terre ferme de la planète (`flottes::point_d_arrivee`, toujours le même pour un même départ), puis vole
+  jusqu'à la Métropole pendant l'approche (toujours 30 min) ; seul ce vol peut être repéré. Pas encore : la flotte ne se
+  pilote pas elle-même sur l'autre planète (elle vole droit vers la Métropole) : pour choisir sa route par les angles
+  morts, il faudra que la flotte vive sur la carte de l'autre planète.
 
 **D853 · 08/12/2026 · La cuve : l'eau qui éteint les feux** (codé ; Jonathan : « il faudra coder les cuves aussi »,
 « fais la cuve maintenant » ; Gameplay D332 à D334, change D827) :
@@ -705,3 +717,16 @@ mouvement, selon son % de chance ») :
 - Vérifié : tests du moteur (la cuve se pose sur les trois structures seulement et le véhicule part plein ; remplir sans
   feu, sans cuve, cuves pleines ; largage au sol depuis le bord, en vol au-dessus seulement ; 2 km et pas tout le
   brasier ; une cuve = un largage ; le Superviseur sauvé quand le dernier feu est éteint), serveur, clippy, svelte-check.
+
+**D854 · 08/12/2026 · Durées des améliorations : la table de Jonathan ; le Chantier accélère** (codé ; Jonathan : « pour
+le up je propose ça » ; « le chantier 1 % de vitesse par niveau, chantier niveau 10 = 10 % » ; formule
+T_final = T_base / (1 + C × b)) :
+- Après chaque amélioration d'un bâtiment, l'attente avant la suivante suit la table de Jonathan (temps réel) : niveau 1
+  : 1 min 30 · 2 : 13 min 36 · 3 : 20 min 24 · 4 : 3 h 52 · 5 : 4 h 50 · 6 : 5 h 48 · 7 : 10 h 59 min 45 · 8 : 12 h 33 min
+  59 · 9 : 14 h 08 min 14 · 10 : 15 h 42 min 29 · 11 : 1 j 10 h 39 · puis 3 h 09 de plus par niveau jusqu'au 31 (4 j 1 h 39).
+  Remplace la courbe 1 min × 1,16^(n−1) de la BIBLE §5.4.1.
+- **Le Chantier** : attente ÷ (1 + niveau × 0,01) ; niveau 10 = 10 % plus vite. Remplace −1 % par niveau plafonné à
+  −50 %. La remise en TX du Chantier (D572) ne change pas.
+- PROVISOIRE (Q-K107) : niveaux 32 à 50 (la table s'arrête au 31 ; le jeu continue de 3 h 09 par niveau, 6 j 13 h 30
+  au 50) ; le multiplicateur de chaque bâtiment (colonne « Recharge » : 0,8 à 1,5) est gardé par-dessus la table.
+- Wiki à jour ; tests : la table, le Chantier niveau 10 (90 s → 82 s), la prise en main (1 min 30 au lieu de 1 min).

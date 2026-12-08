@@ -31,4 +31,8 @@ solidite_metropole: number, solidite_capitale: number,
 /**
  * D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
  */
-reperage_pct: number, };
+reperage_pct: number, 
+/**
+ * D851 : un radar de bord qui marche multiplie le rayon de détection de la flotte.
+ */
+detection_radar_x: number, };

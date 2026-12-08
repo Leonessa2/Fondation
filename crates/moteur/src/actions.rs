@@ -191,7 +191,7 @@ pub enum Action {
     Sauter {
         flotte: usize,
         ville: String,
-        /// La zone des étrangers où se poser (0 à 2, D288) ; sans choix, une au hasard.
+        /// Ignorée depuis D852 : la flotte se pose au hasard sur la planète (avant : la zone des étrangers, D288).
         #[serde(default)]
         #[ts(optional)]
         zone: Option<u8>,
@@ -674,12 +674,11 @@ pub fn peut_ameliorer(
         cout.tx = 0;
         cout.recharge_s = 0;
     }
-    // Le Chantier raccourcit les recharges (D546).
+    // Le Chantier accélère les améliorations (D546, D854) : T / (1 + C × b).
     let regles = &d.batiments.regles;
-    let reduction = (f64::from(etat.niveau(IdBatiment::Chantier))
-        * regles.chantier_reduction_par_niveau)
-        .min(regles.chantier_reduction_max);
-    cout.recharge_s = (cout.recharge_s as f64 * (1.0 - reduction)).round() as i64;
+    let vitesse =
+        1.0 + f64::from(etat.niveau(IdBatiment::Chantier)) * regles.chantier_vitesse_par_niveau;
+    cout.recharge_s = (cout.recharge_s as f64 / vitesse.max(1e-9)).round() as i64;
     // Et, depuis D572, le coût en TX : moins vite, jusqu'à un plafond.
     let remise = (f64::from(etat.niveau(IdBatiment::Chantier))
         * regles.chantier_remise_tx_par_niveau)
@@ -877,21 +876,24 @@ pub fn recuperer_dans(
     Ok(())
 }
 
-/// D844 : la flotte qui saute vers `ville` et se pose dans la zone des étrangers `zone` est-elle repérée par
-/// les Superviseurs pendant son approche (qui finit à `arrivee`) ? Les états des Superviseurs ne sont pas
-/// connus ici : tous comptent comme en service.
-fn approche_reperee(d: &Donnees, ville: &str, zone: u8, arrivee: i64, graine: i64) -> bool {
+/// D844, D852 : la flotte qui saute vers `ville` et se pose en `atterrissage` est-elle repérée par les
+/// Superviseurs pendant son vol jusqu'à la Métropole (qui finit à `arrivee`) ? Posée, elle ne bouge pas : seul ce vol
+/// compte. Les états des Superviseurs ne sont pas connus ici : tous comptent comme en service.
+fn approche_reperee(
+    d: &Donnees,
+    ville: &str,
+    atterrissage: Point,
+    arrivee: i64,
+    graine: i64,
+) -> bool {
     let Some(planete) = d.planete_de_ville(ville) else {
         return false;
     };
     let ici = crate::donnees::donnees_de(&planete.id);
-    let (Some(zones), Some(&vers)) = (
-        flottes::zones_etrangers(d, ville),
-        ici.carte.villes.get(ville),
-    ) else {
+    let Some(&vers) = ici.carte.villes.get(ville) else {
         return false;
     };
-    let chemin = trajets::voler(zones[usize::from(zone.min(2))], vers, &[]);
+    let chemin = trajets::voler(atterrissage, vers, &[]);
     let longueur = trajets::longueur(&chemin).max(10.0);
     let approche = d.flottes.saut.approche_s.max(1);
     let debut = arrivee - approche;
@@ -1949,11 +1951,8 @@ fn appliquer(
         Action::Sauter {
             flotte,
             ville,
-            zone,
+            zone: _,
         } => {
-            if zone.is_some_and(|z| z > 2) {
-                return Err(Refus::DemandeInvalide);
-            }
             let planete = d.planete_de_ville(ville).ok_or(Refus::DemandeInvalide)?;
             let destination = d
                 .flottes
@@ -1967,7 +1966,7 @@ fn appliquer(
             choisie.depart_possible(d)?;
             let duree = destination.duree_s(maintenant);
             // On ne part qu'avec de quoi revenir : le retour, s'il partait dès l'arrivée.
-            // Puis le vol depuis la zone des étrangers jusqu'à la Métropole (D288).
+            // Puis le vol depuis le point où elle se pose jusqu'à la Métropole (D852).
             let arrivee = maintenant + d.flottes.saut.charge_s + duree + d.flottes.saut.approche_s;
             let retour = choisie.carburant_saut_kg(d, destination.duree_s(arrivee));
             if choisie.soute.get("carburant").copied().unwrap_or(0.0) + EPSILON
@@ -1976,12 +1975,14 @@ fn appliquer(
                 return Err(Refus::CarburantInsuffisant);
             }
             bruler_carburant(d, choisie, duree)?;
-            // D288 : la zone choisie, ou une au hasard (toujours la même pour ce départ).
-            let zone = zone.unwrap_or((flottes::tirage(maintenant, ville, *flotte) / 34.0) as u8);
-            // D844 : de sa zone à la Métropole, les Superviseurs de la planète la repèrent peut-être ; elle peut
+            // D852 : elle se pose au hasard sur la planète (toujours au même point pour ce départ).
+            let atterrissage = flottes::point_d_arrivee(d, ville, maintenant, *flotte)
+                .ok_or(Refus::DemandeInvalide)?;
+            // D844 : en volant de là à la Métropole, les Superviseurs de la planète la repèrent peut-être ; elle peut
             // passer derrière le relief (D326). Tout en Furtif : pas d'alerte générale (D284). Seule une flotte
             // repérée qui donne l'alerte risque l'interception par les bots (D599).
-            let repere = approche_reperee(d, ville, zone, arrivee, maintenant + *flotte as i64);
+            let repere =
+                approche_reperee(d, ville, atterrissage, arrivee, maintenant + *flotte as i64);
             let alerte = repere && choisie.donne_l_alerte(d, &planete.id);
             let risque_pct = if alerte {
                 choisie.risque_interception(d, &planete.id)
@@ -1997,7 +1998,7 @@ fn appliquer(
                 alerte,
                 risque_pct,
                 resolu: false,
-                zone: Some(zone.min(2)),
+                zone: None,
                 raid: None,
             });
             Ok(())
@@ -3475,21 +3476,41 @@ mod tests {
         jouer(&mut etat, &action, T0).expect("permise");
         assert_eq!(etat.niveau(IdBatiment::Centrale), 1);
         assert_eq!(etat.tx, 5000 - 300);
-        // Recharge vers le niveau 1 : 1 minute.
+        // Recharge vers le niveau 1 : 1 min 30 (D854).
         assert_eq!(
-            jouer(&mut etat, &action, T0 + 59),
+            jouer(&mut etat, &action, T0 + 89),
             Err(Refus::RechargeEnCours)
         );
         // Vers le niveau 2 : 354 TX et 6 kg de lingots de fer, que la base n'a pas encore.
         assert_eq!(
-            jouer(&mut etat, &action, T0 + 60),
+            jouer(&mut etat, &action, T0 + 90),
             Err(Refus::MateriauxInsuffisants)
         );
         etat.ajouter("lingot_fer", 6.0);
-        jouer(&mut etat, &action, T0 + 60).expect("permise");
+        jouer(&mut etat, &action, T0 + 90).expect("permise");
         assert_eq!(etat.niveau(IdBatiment::Centrale), 2);
         assert_eq!(etat.tx, 5000 - 300 - 354);
         assert_eq!(etat.stock("lingot_fer"), 0.0);
+    }
+
+    /// D854 : le Chantier niveau 10 accélère de 10 % : attente ÷ 1,1.
+    #[test]
+    fn le_chantier_accelere_les_ameliorations() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        let sans = peut_ameliorer(d, &etat, IdBatiment::Centrale, T0)
+            .unwrap()
+            .recharge_s;
+        assert_eq!(sans, 90);
+        etat.batiments
+            .get_mut(&IdBatiment::Chantier)
+            .unwrap()
+            .niveau = 10;
+        let avec = peut_ameliorer(d, &etat, IdBatiment::Centrale, T0)
+            .map(|c| c.recharge_s)
+            .unwrap_or_else(|r| panic!("{r:?}"));
+        assert_eq!(avec, (90.0_f64 / 1.1).round() as i64);
     }
 
     #[test]
@@ -3978,38 +3999,40 @@ mod tests {
         // 100 kg de téidite, pas de canon : 20 + 10 × 0,1 = 21 % de risque (D599), si les Superviseurs la
         // repèrent pendant l'approche (D844). Ici, on passe.
         let saut = etat.flottes[n].saut.clone().unwrap();
-        let repere = approche_reperee(
-            d,
-            "cendrelune",
-            saut.zone.unwrap(),
-            saut.arrivee,
-            T0 + n as i64,
-        );
+        let atterrissage = flottes::point_d_arrivee(d, "cendrelune", T0, n).unwrap();
+        let repere = approche_reperee(d, "cendrelune", atterrissage, saut.arrivee, T0 + n as i64);
         assert_eq!(saut.alerte, repere);
         assert!(!saut.retour);
-        // D288 : trois zones des étrangers à 46 km de Cendrelune ; sans choix, une au hasard.
-        assert!(saut.zone.is_some_and(|z| z < 3));
-        let centre = crate::donnees::donnees_de("aliare").carte.villes["cendrelune"];
-        let zones = flottes::zones_etrangers(d, "cendrelune").unwrap();
-        for z in zones {
-            assert!((trajets::distance(z, centre) - 460.0).abs() < 1e-6);
-        }
-        assert!(trajets::distance(zones[0], zones[1]) > 700.0);
-        let mauvaise = Action::Sauter {
-            flotte: n,
-            ville: "cendrelune".into(),
-            zone: Some(3),
-        };
-        assert_eq!(jouer(&mut etat, &mauvaise, T0), Err(Refus::DemandeInvalide));
+        assert_eq!(saut.zone, None);
+        // D852 : elle se pose au hasard sur la terre ferme d'Aliare, toujours au même point pour ce départ ; un
+        // autre départ, ailleurs.
+        let aliare = crate::donnees::donnees_de("aliare");
+        assert!(trajets::praticable(atterrissage, aliare.terrain(T0)));
+        assert_eq!(
+            flottes::point_d_arrivee(d, "cendrelune", T0, n),
+            Some(atterrissage)
+        );
+        let points: Vec<_> = (0..20)
+            .filter_map(|k| flottes::point_d_arrivee(d, "cendrelune", T0 + k * 3600, n))
+            .collect();
+        assert!(points
+            .iter()
+            .all(|&p| trajets::praticable(p, aliare.terrain(T0))));
+        assert!(points
+            .iter()
+            .any(|&p| trajets::distance(p, atterrissage) > 1000.0));
         let risque = if repere { 21.0 } else { 0.0 };
         assert!(
             (saut.risque_pct - risque).abs() < 1e-9,
             "{}",
             saut.risque_pct
         );
-        // D844, D326 : chaque zone a sa route d'approche ; selon les graines, une partie des approches passe.
+        // D844, D326 : chaque point d'arrivée a sa route ; selon les graines, une partie des approches passe.
         let passees = (0..100)
-            .filter(|&g| !approche_reperee(d, "cendrelune", (g % 3) as u8, saut.arrivee, g))
+            .filter(|&g| {
+                let p = flottes::point_d_arrivee(d, "cendrelune", g * 3600, 0).unwrap();
+                !approche_reperee(d, "cendrelune", p, saut.arrivee, g)
+            })
             .count();
         assert!(
             (1..100).contains(&passees),
@@ -5058,7 +5081,7 @@ mod tests {
             jouer(
                 &mut etat,
                 &Action::Retrograder { batiment: centrale },
-                T0 + 60
+                T0 + 90
             ),
             Err(Refus::EmplacementsOccupes)
         );
@@ -5069,13 +5092,13 @@ mod tests {
                 piece: Piece::Pompe,
                 place: 0,
             },
-            T0 + 60,
+            T0 + 90,
         )
         .unwrap();
         jouer(
             &mut etat,
             &Action::Retrograder { batiment: centrale },
-            T0 + 60,
+            T0 + 90,
         )
         .unwrap();
         assert_eq!(etat.niveau(centrale), 0);

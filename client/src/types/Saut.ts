@@ -27,8 +27,8 @@ risque_pct: number,
  */
 resolu: boolean, 
 /**
- * La zone des étrangers où elle se pose avant de voler jusqu'à la Métropole (0 à 2, D288) :
- * choisie au départ, connue des habitants seulement à l'atterrissage.
+ * Avant D852 : la zone des étrangers où elle se posait (0 à 2, D288). Depuis, elle se pose au hasard
+ * (`point_d_arrivee`) : toujours aucune.
  */
 zone?: number, 
 /**

@@ -44,6 +44,8 @@ pub struct ReglesSuperviseurs {
     pub solidite_capitale: f64,
     /// D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
     pub reperage_pct: f64,
+    /// D851 : un radar de bord qui marche multiplie le rayon de détection de la flotte.
+    pub detection_radar_x: f64,
 }
 
 /// Les structures d'État d'une planète qu'on peut saboter (D822, D829), par rang : ses Superviseurs (`superviseur:N`),

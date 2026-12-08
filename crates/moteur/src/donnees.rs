@@ -62,8 +62,10 @@ pub struct FichierBatiments {
 pub struct ReglesBatiments {
     pub niveau_max: u32,
     pub croissance_cout: f64,
-    pub recharge_base_s: f64,
-    pub croissance_recharge: f64,
+    /// Recharge après l'amélioration vers chaque niveau, en secondes réelles (D854), à partir du niveau 1.
+    pub recharges_s: Vec<f64>,
+    /// Au-delà de la table : tant de secondes de plus par niveau.
+    pub recharge_au_dela_s: f64,
     pub part_retrogradation: f64,
     pub part_recharge_retrogradation: f64,
     pub conso_par_niveau: f64,
@@ -76,8 +78,8 @@ pub struct ReglesBatiments {
     pub poids_defense: f64,
     pub poids_surcharge: f64,
     pub croissance_stockage: f64,
-    pub chantier_reduction_par_niveau: f64,
-    pub chantier_reduction_max: f64,
+    /// D854 : la recharge est divisée par 1 + niveau du Chantier × ceci.
+    pub chantier_vitesse_par_niveau: f64,
     /// Remise sur le coût en TX des améliorations, par niveau du Chantier, et son plafond (D572).
     #[serde(default)]
     pub chantier_remise_tx_par_niveau: f64,
@@ -1056,8 +1058,6 @@ pub struct ReglesSaut {
     /// Le vol de la zone des étrangers à la Métropole, à l'arrivée (D288, D599).
     #[ts(type = "number")]
     pub approche_s: i64,
-    /// La distance des trois zones des étrangers à leur Métropole (unités, D288).
-    pub zone_distance_u: f64,
     /// Risque d'interception par les bots (D599) : base, par tonne d'exotique, plafond, en %.
     pub interception_base_pct: f64,
     pub interception_par_tonne_pct: f64,
@@ -1071,6 +1071,11 @@ pub struct ReglesSaut {
     pub avis_recherche_s: i64,
     #[serde(rename = "destination")]
     pub destinations: Vec<DestinationSaut>,
+}
+
+/// D851 : le rayon de détection d'un vaisseau dont la fiche n'en dit rien (drones…).
+fn detection_defaut() -> f64 {
+    15.0
 }
 
 /// Une planète à portée de saut : la durée suit son orbite.
@@ -1153,6 +1158,9 @@ pub struct FicheVaisseau {
     pub survol: bool,
     pub soute_kg: f64,
     pub blindage: f64,
+    /// D851 : le rayon où il voit une flotte ennemie qui passe (unités).
+    #[serde(default = "detection_defaut")]
+    pub detection_u: f64,
     /// Véhicules terrestres embarqués par un transporteur aérien.
     pub transporte: usize,
     /// Équipements encore montés sur la carcasse retrouvée, et pièces qui attendent à l'Entrepôt.

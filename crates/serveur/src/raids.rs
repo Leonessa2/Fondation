@@ -1131,6 +1131,10 @@ pub struct Menace {
     pub prime_tx: f64,
     /// Les flottes du joueur parties lui couper la route.
     pub poursuivants: Vec<usize>,
+    /// D851 : la flotte du joueur qui l'a vu passer dans son rayon de détection.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vu_par: Option<usize>,
 }
 
 #[derive(Serialize, TS)]
@@ -1231,6 +1235,13 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
     .fetch_all(&etat.base)
     .await?;
     let mut connexion = etat.base.acquire().await?;
+    // D851 : mes flottes voient aussi les pillards qui passent près d'elles.
+    let mienne: Option<String> =
+        sqlx::query_scalar("select etat::text from bases where compte_id = $1")
+            .bind(connecte.compte_id)
+            .fetch_optional(&mut *connexion)
+            .await?;
+    let moi = mienne.and_then(|texte| lire_etat(&texte).ok());
     let mut menaces = Vec::new();
     // D826 : le sonar des Superviseurs, lu une fois pour la planète du joueur.
     let mut sonar: Option<Vec<moteur::superviseurs::EtatSuperviseur>> = None;
@@ -1268,8 +1279,12 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
         .fetch_all(&mut *connexion)
         .await?;
         // D826, D326, D844 : le sonar ne montre le pillard que repéré, et en vue d'un Superviseur en service ;
-        // pendant un Blackout (D811), les radars sont aveugles. Celui que mes flottes poursuivent déjà reste suivi.
-        if poursuivants.is_empty() {
+        // pendant un Blackout (D811), les radars sont aveugles. D851 : une de mes flottes qui l'a eu dans son rayon
+        // de détection le voit aussi. Celui que mes flottes poursuivent déjà reste suivi.
+        let vu_par = moi
+            .as_ref()
+            .and_then(|m| moteur::raids::vu_par_mes_flottes(d, m, depuis, &raid, instant));
+        if poursuivants.is_empty() && vu_par.is_none() {
             if sonar.is_none() {
                 sonar = Some(crate::superviseurs::etats(&mut connexion, &ici, instant).await?);
             }
@@ -1305,6 +1320,7 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
                 .into_iter()
                 .filter_map(|f| usize::try_from(f).ok())
                 .collect(),
+            vu_par,
         });
     }
     Ok(Json(Menaces { menaces }))
@@ -1562,16 +1578,20 @@ pub async fn intercepter(
         let etats = crate::superviseurs::etats(&mut transaction, &moi.3, instant).await?;
         let vole = base_pillard.flottes.get(n).is_some_and(|f| f.vole(d));
         let forcee = etat.config.reperage_pct;
-        if !sur_le_sonar(
-            forcee,
-            d,
-            depuis,
-            &raid,
-            vole,
-            demande.raid,
-            instant,
-            &etats,
-        ) {
+        // D851 : vu par une de mes flottes, il s'intercepte aussi.
+        let vu = moteur::raids::vu_par_mes_flottes(d, &base, depuis, &raid, instant).is_some();
+        if !vu
+            && !sur_le_sonar(
+                forcee,
+                d,
+                depuis,
+                &raid,
+                vole,
+                demande.raid,
+                instant,
+                &etats,
+            )
+        {
             return Err(ErreurApi::Regle("pillard_cache".into()));
         }
     }

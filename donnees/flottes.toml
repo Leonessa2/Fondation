@@ -34,13 +34,11 @@ niveau_max = 10
 [saut]
 charge_s = 120
 carburant_kg_h = 20.0
-# Arrivé en orbite, l'étranger se pose sur une zone des étrangers et vole encore jusqu'à la
-# Métropole (D288) : c'est là que les bots de la planète peuvent l'intercepter (D284, D599).
+# Arrivé en orbite, l'étranger se pose au hasard sur la planète (D852) et vole encore jusqu'à la
+# Métropole : c'est là que les bots de la planète peuvent l'intercepter (D284, D599).
 approche_s = 1800
-# Chaque Métropole a 3 zones des étrangers (D288), à 120° l'une de l'autre, à cette distance d'elle : 46 km,
-# 30 min de jeu de vol à la vitesse d'un Buggy (D831). Le vendeur choisit la sienne au départ ; les habitants ne
-# la connaissent qu'à son atterrissage. PROVISOIRE (Q-K98) : l'approche dure toujours approche_s (temps réel).
-zone_distance_u = 460.0
+# D852 (Jonathan, 08/12) : plus de zones des étrangers (D288) ; la flotte se pose à un point tiré au hasard sur la
+# terre ferme de la planète, puis vole jusqu'à la Métropole. PROVISOIRE (Q-K98) : l'approche dure toujours approche_s.
 # Risque d'interception quand l'alerte est donnée (pas tout en Furtif, exotique d'ailleurs à bord) :
 # base_pct + par_tonne_pct par tonne d'exotique, au plus max_pct ; la puissance de feu de la flotte le
 # divise : risque × puissance_moitie / (puissance_moitie + puissance). PROVISOIRE (Q-K41).
@@ -262,6 +260,8 @@ solidite_capitale = 0.25
 # Superviseur a en vue (D326 : dans son rayon, sans montagne entre eux) a cette chance d'être repérée, tirée une fois par
 # Superviseur et par passage ; repérée, le sonar la montre (D826). PROVISOIRE (Q-K105).
 reperage_pct = 50.0
+# D851 : un radar de bord (D692) qui marche multiplie le rayon de détection de la flotte. PROVISOIRE (Q-K107).
+detection_radar_x = 2.0
 
 # D842 (Jonathan, 08/12) : les unités de l'Essaim, par classe, une au sol et une dans les airs : Kamikaze (explose en
 # touchant), Masse, Artilleur, Assaut, Tank ; et la ruche. vole : elle vole ; portee : cac (corps à corps : seulement ce qui
@@ -466,8 +466,13 @@ vieux_stock = true
 # transporteurs aériens (transporte = nombre de véhicules embarqués).
 # trouve_avec = équipements encore montés sur la carcasse retrouvée, et ce qu'ils contiennent ;
 # pieces = ce qui attend à l'Entrepôt (une ligne par unité).
+# D851 (Jonathan, 08/12 : « chaque vaisseau a un rayon de détection, même minime ») : detection_u = le rayon où le
+# vaisseau voit une flotte ennemie (un pillard) qui passe, même quand leurs trajets se croisent ; vue, elle peut être
+# interceptée. La flotte voit au rayon de son meilleur vaisseau, × detection_radar_x avec un radar de bord qui marche.
+# PROVISOIRE (Q-K107) : 1,5 à 3,5 km selon le type.
 [[vaisseau]]
 id = "buggy"
+detection_u = 20.0
 usine = "terre"
 armure = "legere"
 vitesse_terre_kmh = 91.7
@@ -486,6 +491,7 @@ pieces = ["veh_generateur", "veh_moteur", "cellule_energie", "cellule_energie", 
 # PROVISOIRE (Q-NEF1) : domaine, soute, blindage, places embarquées.
 [[vaisseau]]
 id = "maraudeur"
+detection_u = 25.0
 usine = "terre"
 armure = "lourde"
 vitesse_terre_kmh = 60.0
@@ -499,6 +505,7 @@ pieces = []
 
 [[vaisseau]]
 id = "chasseur"
+detection_u = 25.0
 usine = "air"
 armure = "legere"
 vitesse_terre_kmh = 65.0
@@ -512,6 +519,7 @@ pieces = []
 
 [[vaisseau]]
 id = "bombardier"
+detection_u = 20.0
 usine = "air"
 armure = "moyenne"
 vitesse_terre_kmh = 45.0
@@ -525,6 +533,7 @@ pieces = []
 
 [[vaisseau]]
 id = "furtif"
+detection_u = 35.0
 usine = "air"
 armure = "legere"
 vitesse_terre_kmh = 60.0
@@ -538,6 +547,7 @@ pieces = []
 
 [[vaisseau]]
 id = "porte_vaisseaux"
+detection_u = 30.0
 usine = "air"
 armure = "lourde"
 vitesse_terre_kmh = 35.0
@@ -551,6 +561,7 @@ pieces = []
 
 [[vaisseau]]
 id = "cargo"
+detection_u = 15.0
 usine = "air"
 armure = "moyenne"
 vitesse_terre_kmh = 45.0
@@ -564,6 +575,7 @@ pieces = []
 
 [[vaisseau]]
 id = "ravitailleur"
+detection_u = 15.0
 usine = "air"
 armure = "moyenne"
 vitesse_terre_kmh = 45.0
@@ -577,6 +589,7 @@ pieces = []
 
 [[vaisseau]]
 id = "logistique"
+detection_u = 20.0
 usine = "air"
 armure = "moyenne"
 vitesse_terre_kmh = 50.0

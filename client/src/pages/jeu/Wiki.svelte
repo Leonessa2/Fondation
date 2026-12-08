@@ -129,7 +129,10 @@
     <h3 id="wiki-batiments">Bâtiments-Colonie</h3>
     <p class="note">
       La base d’un colon. Chaque bâtiment accueille une sorte d’objets (colonne « Accueille »). Coût d’amélioration : base_tx × croissance
-      par niveau ; recharge en minutes × niveau. CPU : 1 par tranche de {c.batiments.regles.cpu_tranche_niveaux} niveaux. Rétrograder rend
+      par niveau. Après chaque amélioration, le bâtiment attend avant la suivante (D854) : 1 min 30 au niveau 1, 13 min 36 au 2,
+      3 h 52 au 4, 10 h 59 au 7, 15 h 42 au 10, 1 j 10 h 39 au 11, puis 3 h 09 de plus par niveau (4 j 1 h 39 au 31), × la colonne
+      « Recharge » du bâtiment. Le <b>Chantier</b> accélère toutes les améliorations : attente ÷ (1 + niveau ×
+      {nombre(c.batiments.regles.chantier_vitesse_par_niveau, 2)}) (niveau 10 : 10 % plus vite). CPU : 1 par tranche de {c.batiments.regles.cpu_tranche_niveaux} niveaux. Rétrograder rend
       {pourcent(c.batiments.regles.part_retrogradation * 100)}. Les autres familles de bâtiments (Capitale, Métropole, Superviseur, Forts, Ligue)
       seront décrites plus tard.
     </p>
@@ -169,7 +172,7 @@
       vole, jamais les deux, sauf des terrestres embarqués dans des aériens qui ont la place.
     </p>
     <table>
-      <thead><tr><th></th><th>Type</th><th>Classe</th><th>Terrestre</th><th>Aérien</th><th>Vitesse sol / air</th><th>Soute</th><th>Blindage</th><th>Armure</th><th>Embarque</th></tr></thead>
+      <thead><tr><th></th><th>Type</th><th>Classe</th><th>Terrestre</th><th>Aérien</th><th>Vitesse sol / air</th><th>Soute</th><th>Blindage</th><th>Armure</th><th>Détection</th><th>Embarque</th></tr></thead>
       <tbody>
         {#each c.flottes.vaisseau.filter((v) => garde(v.id, nomObjet(v.id), classes[v.id])) as v (v.id)}
           <tr>
@@ -177,7 +180,7 @@
             <td>{nomObjet(v.id)}<br /><span class="id">{v.id}</span></td><td class="petit">{classes[v.id] ?? '—'}</td>
             <td>{variantes[v.id]?.terre ?? `${nomObjet(v.id)} terrestre`}</td><td>{variantes[v.id]?.air ?? `${nomObjet(v.id)} aérien`}</td>
             <td>{nombre(v.vitesse_terre_kmh)} / {nombre(v.vitesse_air_kmh)} km/h</td><td>{nombre(v.soute_kg)} kg</td><td>{nombre(v.blindage)}</td>
-            <td>{armures[v.armure]}</td><td>{v.transporte || '—'}</td>
+            <td>{armures[v.armure]}</td><td>{nombre(v.detection_u * c.flottes.regles.km_par_u, 1)} km</td><td>{v.transporte || '—'}</td>
           </tr>
         {/each}
       </tbody>
@@ -396,16 +399,19 @@
       Métropoles de sa planète l’exotique des autres. Le prix de l’exotique venu d’ailleurs a un cours qui suit le stock S de la Métropole :
       {nombre(ex.ailleurs_tx, 2)} × {nombre(ex.stock_moitie_kg / 1000)} t / ({nombre(ex.stock_moitie_kg / 1000)} t + S), jamais sous
       {nombre(ex.plancher_tx, 2)} TX/kg ; chaque Métropole en écoule {pourcent(ex.ecoulement_pct_h)} par heure (D287). Le stock est commun à tous
-      les colons. Un vendeur venu d’une autre planète se pose dans une des 3 zones des étrangers, à {nombre(c.flottes.saut.zone_distance_u / 10)} km
-      de la Métropole (D288).
+      les colons. Un vendeur venu d’une autre planète se pose à un point tiré au hasard sur la planète, puis vole jusqu’à la
+      Métropole (D852).
     </p>
     <p class="note">
-      <b>Détection des étrangers</b> (D326, D844) : les Superviseurs voient à {nombre(c.flottes.combat.sabotage.rayon_u / 10)} km, mais
+      <b>Détection des étrangers</b> (D326, D844, D851, D852) : les Superviseurs voient à {nombre(c.flottes.combat.sabotage.rayon_u / 10)} km, mais
       seulement en ligne de vue depuis leur antenne : les montagnes cachent ce qui est derrière elles (sur 15 km au plus) ; une flotte
       aérienne vole à 3 000 m, plus haut au-dessus des sommets, et se cache moins qu’une flotte au sol. Une flotte d’une autre planète
       qu’un Superviseur en service a en vue a {pourcent(c.flottes.combat.sabotage.reperage_pct)} de chances d’être repérée, tirées une fois
       par Superviseur et par passage. Repérée, elle est signalée : le sonar la montre et on peut l’intercepter ; un pillard caché ne s’intercepte
-      pas. Le vendeur choisit sa zone, donc sa route d’approche : la page Saut dit combien de Superviseurs l’ont en vue. Aucune alerte n’est
+      pas. Après un saut, la flotte se pose à un point tiré au hasard sur la planète (D852) : posée, personne ne la voit ; elle n’est
+      repérable qu’en volant jusqu’à la Métropole. <b>Chaque vaisseau</b> voit aussi autour de lui (D851) : de 1,5 à 3,5 km selon le type, deux
+      fois plus avec un radar de bord qui marche ; un pillard qui passe dans ce rayon (arrêt, route, ou trajets qui se croisent, même s’il
+      va plus vite) est vu, reste suivi, et s’intercepte. Aucune alerte n’est
       donnée aux habitants ; la prime sur la tête d’un pillard vient d’un délit (raid, sabotage, D673). <i>Pas encore dans le jeu</i> : la
       forêt dense qui camoufle (D327, cartes à retoucher), la flotte radar de la ligue Support, les tempêtes, nuages et feux (D328, D329).
     </p>

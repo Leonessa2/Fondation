@@ -115,7 +115,7 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
 
   if (id === 'chantier') {
     const r = catalogue.batiments.regles;
-    const n = Math.min(r.chantier_reduction_max, fiche.niveau * r.chantier_reduction_par_niveau) * 100;
+    const n = fiche.niveau * r.chantier_vitesse_par_niveau * 100;
     return [{ libelle: t.ameliorations, valeur: nombre(n), unite: '%', sous: t.plus_rapides }, energie];
   }
   if (id === 'fusionneur') {

@@ -3,7 +3,19 @@
 /**
  * Règles communes à tous les bâtiments (BIBLE §5.4.1, D130).
  */
-export type ReglesBatiments = { niveau_max: number, croissance_cout: number, recharge_base_s: number, croissance_recharge: number, part_retrogradation: number, part_recharge_retrogradation: number, conso_par_niveau: number, part_conso_niveau_0: number, cpu_tranche_niveaux: number, surcharge_tranche: number, surcharge_malus_pct: number, surcharge_blocage: number, poids_commandement: number, poids_defense: number, poids_surcharge: number, croissance_stockage: number, chantier_reduction_par_niveau: number, chantier_reduction_max: number, 
+export type ReglesBatiments = { niveau_max: number, croissance_cout: number, 
+/**
+ * Recharge après l'amélioration vers chaque niveau, en secondes réelles (D854), à partir du niveau 1.
+ */
+recharges_s: Array<number>, 
+/**
+ * Au-delà de la table : tant de secondes de plus par niveau.
+ */
+recharge_au_dela_s: number, part_retrogradation: number, part_recharge_retrogradation: number, conso_par_niveau: number, part_conso_niveau_0: number, cpu_tranche_niveaux: number, surcharge_tranche: number, surcharge_malus_pct: number, surcharge_blocage: number, poids_commandement: number, poids_defense: number, poids_surcharge: number, croissance_stockage: number, 
+/**
+ * D854 : la recharge est divisée par 1 + niveau du Chantier × ceci.
+ */
+chantier_vitesse_par_niveau: number, 
 /**
  * Remise sur le coût en TX des améliorations, par niveau du Chantier, et son plafond (D572).
  */

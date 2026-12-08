@@ -35,4 +35,8 @@ prime_tx: number,
 /**
  * Les flottes du joueur parties lui couper la route.
  */
-poursuivants: Array<number>, };
+poursuivants: Array<number>, 
+/**
+ * D851 : la flotte du joueur qui l'a vu passer dans son rayon de détection.
+ */
+vu_par?: number, };

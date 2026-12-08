@@ -677,9 +677,10 @@
         const [dx, dy] = ecart(m.depuis, m.point);
         const de_planete = de((textes.jeu.planetes as Record<string, string>)[m.planete] ?? m.planete);
         const point: Point = [m.depuis[0] + dx * part, m.depuis[1] + dy * part];
-        // D826 : hors du rayon d'un Superviseur en service, le sonar le perd (sauf si mes flottes le poursuivent).
-        const vu = m.poursuivants.length > 0 || sonarVoit(point);
-        return vu ? [{ id: `pillard${m.id}`, couche: 'colon', nom: m.pillard, point, texte: remplir(ti.texte, { de_planete }), menace: m }] : [];
+        // D826 : hors du rayon d'un Superviseur en service, le sonar le perd (sauf si mes flottes le poursuivent, ou
+        // si l'une d'elles l'a vu passer, D851).
+        const vu = m.poursuivants.length > 0 || m.vu_par != null || sonarVoit(point);
+        return vu ? [{ id: `pillard${m.id}`, couche: 'colon', nom: m.pillard, point, texte: m.vu_par != null ? remplir(ti.texte_vu, { de_planete, nom: nomFlotte(vue, m.vu_par) }) : remplir(ti.texte, { de_planete }), menace: m }] : [];
       }),
   );
   $effect(() => {

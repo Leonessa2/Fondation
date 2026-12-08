@@ -3170,4 +3170,28 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
         .appel(Method::GET, "/api/menaces", None, Some(&tom))
         .await;
     assert_eq!(menaces.corps["menaces"].as_array().unwrap().len(), 0);
+    // D851 : une flotte de Tom arrêtée là d'où part le pillard le voit passer : il apparaît et s'intercepte.
+    regler(
+        "Avant-poste de Tom",
+        Box::new(|e: &mut EtatBase| {
+            let d = moteur::donnees::donnees();
+            e.flottes[0].position = d.carte.villes["port_selene"];
+        }),
+    )
+    .await;
+    let menaces = banc
+        .appel(Method::GET, "/api/menaces", None, Some(&tom))
+        .await;
+    let liste = menaces.corps["menaces"].as_array().unwrap();
+    assert_eq!(liste.len(), 1, "{:?}", menaces.corps);
+    assert_eq!(liste[0]["vu_par"], 0);
+    let chasse = banc
+        .appel(
+            Method::POST,
+            "/api/intercepter",
+            Some(json!({ "raid": raid, "flotte": 0 })),
+            Some(&tom),
+        )
+        .await;
+    assert_eq!(chasse.statut, StatusCode::OK, "{:?}", chasse.corps);
 }

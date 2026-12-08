@@ -6,9 +6,14 @@
 niveau_max = 50
 # Coût en TX de l'amélioration vers le niveau n : B × croissance_cout^(n−1).
 croissance_cout = 1.18
-# Recharge après l'amélioration vers le niveau n : recharge_base_s × croissance_recharge^(n−1) × multiplicateur du bâtiment.
-recharge_base_s = 60.0
-croissance_recharge = 1.16
+# Recharge après l'amélioration vers le niveau n (D854, table de Jonathan du 08/12, secondes réelles) : recharges_s[n−1]
+# × multiplicateur du bâtiment ; au-delà du niveau 31, recharge_au_dela_s de plus par niveau (3 h 09, l'écart de la
+# table depuis le niveau 11). PROVISOIRE (Q-K107) : les niveaux 32 à 50.
+#   1 : 1 min 30 · 2 : 13 min 36 · 3 : 20 min 24 · 4 : 3 h 52 · 5 : 4 h 50 · 6 : 5 h 48 · 7 : 10 h 59 min 45
+#   8 : 12 h 33 min 59 · 9 : 14 h 08 min 14 · 10 : 15 h 42 min 29 · 11 : 1 j 10 h 39 · puis + 3 h 09 par niveau
+#   jusqu'à 31 : 4 j 1 h 39.
+recharges_s = [90.0, 816.0, 1224.0, 13920.0, 17400.0, 20880.0, 39585.0, 45239.0, 50894.0, 56549.0, 124740.0, 136080.0, 147420.0, 158760.0, 170100.0, 181440.0, 192780.0, 204120.0, 215460.0, 226800.0, 238140.0, 249480.0, 260820.0, 272160.0, 283500.0, 294840.0, 306180.0, 317520.0, 328860.0, 340200.0, 351540.0]
+recharge_au_dela_s = 11340.0
 # Part du coût du dernier niveau rendue quand on rétrograde, et part de la recharge lancée.
 part_retrogradation = 0.80
 part_recharge_retrogradation = 0.50
@@ -30,9 +35,9 @@ poids_surcharge = 6.0
 # destinés au bâtiment (robots, personnel, tourelles, minerai…). stockage_kg = 0 : pas de stockage (Quai,
 # Spatioport). L'Entrepôt et la Centrale gardent leurs propres capacités. PROVISOIRE (Q-K19).
 croissance_stockage = 1.12
-# Le Chantier raccourcit la recharge des améliorations : −reduction par niveau, au plus reduction_max.
-chantier_reduction_par_niveau = 0.01
-chantier_reduction_max = 0.5
+# Le Chantier accélère les améliorations (D854, Jonathan) : recharge / (1 + niveau × chantier_vitesse_par_niveau) ;
+# niveau 10 = 10 % de vitesse en plus.
+chantier_vitesse_par_niveau = 0.01
 # Le Chantier fait aussi baisser le coût en TX des améliorations (D572). PROVISOIRE.
 chantier_remise_tx_par_niveau = 0.005
 chantier_remise_tx_max = 0.25
