@@ -3,6 +3,8 @@
 
 import textes from '../textes/fr.json';
 import type { Action } from '../types/Action';
+import type { DemandeAdmin } from '../types/DemandeAdmin';
+import type { PanneauAdmin } from '../types/PanneauAdmin';
 import type { Classement } from '../types/Classement';
 import type { DemandeConnexion } from '../types/DemandeConnexion';
 import type { DemandeEmail } from '../types/DemandeEmail';
@@ -124,6 +126,9 @@ export const api = {
   classements: (sorte: string, portee: string) =>
     appel<ClassementsCapitale>('GET', `/classements?sorte=${encodeURIComponent(sorte)}&portee=${encodeURIComponent(portee)}`),
   chantiers: () => appel<Chantiers>('GET', '/chantiers'),
+  /** Le panneau admin des serveurs d'essai (D830). */
+  admin: () => appel<PanneauAdmin>('GET', '/admin'),
+  commanderAdmin: (demande: DemandeAdmin) => appel<ReponseBase>('POST', '/admin', demande),
   /** Le tchat de la planète (D806). */
   tchat: () => appel<TchatPlanete>('GET', '/tchat'),
   parler: (texte: string) => appel<TchatPlanete>('POST', '/tchat', { texte }),

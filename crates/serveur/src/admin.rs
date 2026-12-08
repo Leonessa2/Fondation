@@ -1,0 +1,271 @@
+//! Le panneau admin des serveurs d'essai (D830, Jonathan, 08/12 : « un panneau admin pour déclencher les events
+//! et autres, afin qu'on puisse les tester à notre guise »). Réservé aux comptes qui règlent le temps (D556),
+//! jamais en production : ailleurs, ces adresses répondent « introuvable ».
+//!
+//! Les événements du jeu sont tirés au sort d'après l'heure (D615) : le panneau dit quand vient le prochain de
+//! chaque sorte et y fait sauter l'horloge de la base. Ce qui se passe sur toute la planète (sabotages, vers
+//! surgis, projet de la Capitale, nouvelles de PNN) s'écrit directement en base.
+
+use axum::extract::State;
+use axum::Json;
+use moteur::donnees::donnees_de;
+use moteur::superviseurs::EtatSuperviseur;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+use uuid::Uuid;
+
+use crate::bases::{enregistrer, lire_etat, maintenant_ms, temps_reglable, Horloge, ReponseBase};
+use crate::comptes::Connecte;
+use crate::erreurs::{ErreurApi, Resultat};
+use crate::etat::Etat;
+
+/// Ce que montre le panneau.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct PanneauAdmin {
+    pub planete: String,
+    /// L'heure du jeu de la base, et l'heure réelle (secondes).
+    #[ts(type = "number")]
+    pub maintenant: i64,
+    #[ts(type = "number")]
+    pub reel: i64,
+    pub prochains: Vec<moteur::essai::Prochain>,
+    /// Les structures d'État de la planète (D829) et leur état, par rang.
+    pub structures: Vec<String>,
+    pub etats: Vec<EtatSuperviseur>,
+    /// Le projet de la Capitale contre les vers (D828) agit jusqu'à cette heure du jeu.
+    #[ts(optional, type = "number")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub projet_vers: Option<i64>,
+}
+
+/// Une commande du panneau.
+#[derive(Deserialize, TS)]
+#[ts(export)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum DemandeAdmin {
+    /// Avancer l'horloge de la base jusqu'à cette heure du jeu (jamais en arrière, 31 jours au plus).
+    Sauter {
+        #[ts(type = "number")]
+        jusqu_a: i64,
+    },
+    /// Ôter tant de points d'état à une structure d'État de ma planète (100 : hors service).
+    Saboter { rang: usize, degats: f64 },
+    /// Effacer tous les sabotages de ma planète.
+    Reparer,
+    /// Un ver des sables surgit tout près de ma base (alerte de présence, D828).
+    Ver,
+    /// Le projet contre les vers agit 6 h, ou s'arrête.
+    ProjetVers { actif: bool },
+    /// Une nouvelle de PNN sur ma planète : « raid » ou « sabotage ».
+    Pnn { genre: String },
+    /// Des TX et des objets dans l'Entrepôt.
+    Donner {
+        #[ts(type = "number")]
+        tx: i64,
+        #[ts(optional)]
+        objet: Option<String>,
+        quantite: f64,
+    },
+}
+
+/// La base du compte, si le panneau lui est ouvert.
+async fn ma_base(
+    etat: &Etat,
+    connecte: &Connecte,
+    connexion: &mut sqlx::PgConnection,
+) -> Resultat<(Uuid, String, String, Horloge)> {
+    if !temps_reglable(etat, connecte) {
+        return Err(ErreurApi::Introuvable);
+    }
+    let ligne: Option<(Uuid, String, String, i64, i16, i64)> = sqlx::query_as(
+        "select id, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 for update",
+    )
+    .bind(connecte.compte_id)
+    .fetch_optional(&mut *connexion)
+    .await?;
+    let (id, planete, texte, decalage_s, vitesse, vitesse_depuis) =
+        ligne.ok_or(ErreurApi::Introuvable)?;
+    Ok((
+        id,
+        planete,
+        texte,
+        Horloge {
+            decalage_s,
+            vitesse,
+            vitesse_depuis,
+        },
+    ))
+}
+
+/// `GET /api/admin` — le panneau : les prochains événements, les structures d'État, le projet contre les vers.
+pub async fn panneau(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<PanneauAdmin>> {
+    let mut transaction = etat.base.begin().await?;
+    let (_, planete, texte, horloge) = ma_base(&etat, &connecte, &mut transaction).await?;
+    let reel_ms = maintenant_ms();
+    let maintenant = horloge.heure(reel_ms);
+    let base = lire_etat(&texte)?;
+    let ici = donnees_de(&planete);
+    let projet_vers: Option<Option<i64>> =
+        sqlx::query_scalar("select actif_jusqu_a from chantiers where planete = $1 and id = $2")
+            .bind(&planete)
+            .bind(moteur::chantiers::REPOUSSER_VERS)
+            .fetch_optional(&mut *transaction)
+            .await?;
+    let panneau = PanneauAdmin {
+        prochains: moteur::essai::prochains(ici, &base, maintenant),
+        structures: moteur::superviseurs::structures(ici)
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect(),
+        etats: crate::superviseurs::etats(&mut transaction, &planete, reel_ms.div_euclid(1000))
+            .await?,
+        projet_vers: projet_vers.flatten().filter(|&fin| fin > maintenant),
+        planete,
+        maintenant,
+        reel: reel_ms.div_euclid(1000),
+    };
+    transaction.commit().await?;
+    Ok(Json(panneau))
+}
+
+/// `POST /api/admin` — une commande du panneau ; rend la base.
+pub async fn commander(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeAdmin>,
+) -> Resultat<Json<ReponseBase>> {
+    let mut transaction = etat.base.begin().await?;
+    let (id, planete, texte, horloge) = ma_base(&etat, &connecte, &mut transaction).await?;
+    let reel_ms = maintenant_ms();
+    let reel = reel_ms.div_euclid(1000);
+    let maintenant = horloge.heure(reel_ms);
+    let ici = donnees_de(&planete);
+    match demande {
+        DemandeAdmin::Sauter { jusqu_a } => {
+            if jusqu_a <= maintenant || jusqu_a > maintenant + 31 * 86_400 {
+                return Err(ErreurApi::Invalide("jusqu_a"));
+            }
+            sqlx::query("update bases set decalage_s = $2, vitesse_depuis = $3 where id = $1")
+                .bind(id)
+                .bind(jusqu_a - reel)
+                .bind(reel)
+                .execute(&mut *transaction)
+                .await?;
+        }
+        DemandeAdmin::Saboter { rang, degats } => {
+            if rang >= moteur::superviseurs::structures(ici).len()
+                || !(degats > 0.0 && degats <= 100.0)
+            {
+                return Err(ErreurApi::Invalide("rang"));
+            }
+            sqlx::query(
+                "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le, \
+                 degats, resolu) values ($1, 0, $2, $3, $4, now() - interval '1 second', $5, true)",
+            )
+            .bind(id)
+            .bind(&planete)
+            .bind(i32::try_from(rang).unwrap_or(0))
+            .bind(maintenant)
+            .bind(degats)
+            .execute(&mut *transaction)
+            .await?;
+        }
+        DemandeAdmin::Reparer => {
+            sqlx::query("delete from sabotages where planete = $1")
+                .bind(&planete)
+                .execute(&mut *transaction)
+                .await?;
+        }
+        DemandeAdmin::Ver => {
+            let p = lire_etat(&texte)?.position(ici);
+            let ecart = ici.dangers.ver.as_ref().map_or(300.0, |r| r.flair_u);
+            sqlx::query(
+                "insert into vers_surgis (planete, ver, base_id, x, y, surgit_le) \
+                 values ($1, 'essai-admin', $2, $3, $4, now())",
+            )
+            .bind(&planete)
+            .bind(id)
+            .bind(p[0] + ecart)
+            .bind(p[1])
+            .execute(&mut *transaction)
+            .await?;
+        }
+        DemandeAdmin::ProjetVers { actif } => {
+            let duree = moteur::donnees::donnees()
+                .chantiers
+                .chantiers
+                .iter()
+                .find(|c| c.id == moteur::chantiers::REPOUSSER_VERS)
+                .and_then(|c| c.projet_s)
+                .unwrap_or(21_600);
+            let fin = actif.then_some(maintenant + duree);
+            sqlx::query(
+                "insert into chantiers (planete, id, niveau, tx, quantite, actif_jusqu_a) \
+                 values ($1, $2, 0, 0, 0, $3) \
+                 on conflict (planete, id) do update set actif_jusqu_a = excluded.actif_jusqu_a",
+            )
+            .bind(&planete)
+            .bind(moteur::chantiers::REPOUSSER_VERS)
+            .bind(fin)
+            .execute(&mut *transaction)
+            .await?;
+        }
+        DemandeAdmin::Pnn { genre } => {
+            let sabotage = genre == "sabotage";
+            if !sabotage && genre != "raid" {
+                return Err(ErreurApi::Invalide("genre"));
+            }
+            let origine = moteur::donnees::PLANETES_OUVERTES
+                .iter()
+                .find(|p| **p != planete)
+                .copied()
+                .unwrap_or("teide");
+            crate::superviseurs::annoncer(
+                &mut transaction,
+                &crate::superviseurs::Nouvelle {
+                    planete: &planete,
+                    genre: if sabotage { "sabotage" } else { "raid" },
+                    pillard: "Pillard d'essai",
+                    origine,
+                    superviseur: sabotage.then_some(0),
+                    cible: (!sabotage).then_some(connecte.pseudo.as_str()),
+                    dans_s: 0.0,
+                },
+            )
+            .await?;
+        }
+        DemandeAdmin::Donner {
+            tx,
+            objet,
+            quantite,
+        } => {
+            let mut base = lire_etat(&texte)?;
+            if !(0..=100_000_000).contains(&tx) {
+                return Err(ErreurApi::Invalide("tx"));
+            }
+            base.tx += tx;
+            if let Some(objet) = objet.filter(|o| !o.is_empty()) {
+                if ici.objet(&objet).is_none()
+                    || !quantite.is_finite()
+                    || !(0.0..=1_000_000.0).contains(&quantite)
+                {
+                    return Err(ErreurApi::Invalide("objet"));
+                }
+                base.ajouter(&objet, quantite);
+            }
+            enregistrer(&mut transaction, id, &base).await?;
+        }
+    }
+    transaction.commit().await?;
+    crate::bases::lire(
+        State(etat),
+        Connecte {
+            compte_id: connecte.compte_id,
+            pseudo: connecte.pseudo,
+            email: connecte.email,
+        },
+    )
+    .await
+}

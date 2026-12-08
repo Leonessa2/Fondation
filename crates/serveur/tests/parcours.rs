@@ -508,6 +508,71 @@ async fn la_vitesse_du_temps(base: PgPool) {
         .as_i64()
         .unwrap();
     assert!((autre - avant).abs() < 60);
+
+    // D830 : le panneau admin, pour les comptes d'essai seulement.
+    let ferme = banc
+        .appel(Method::GET, "/api/admin", None, Some(&varek))
+        .await;
+    assert_eq!(ferme.statut, StatusCode::NOT_FOUND);
+    let panneau = banc
+        .appel(Method::GET, "/api/admin", None, Some(&helia))
+        .await;
+    assert_eq!(panneau.statut, StatusCode::OK, "{:?}", panneau.corps);
+    let prochains = panneau.corps["prochains"].as_array().unwrap();
+    assert!(prochains.iter().any(|p| p["sorte"] == "saison"));
+    let saison = prochains.iter().find(|p| p["sorte"] == "saison").unwrap()["debut"]
+        .as_i64()
+        .unwrap();
+    let commande = |corps: serde_json::Value| {
+        let banc = &banc;
+        let helia = helia.clone();
+        async move {
+            banc.appel(Method::POST, "/api/admin", Some(corps), Some(&helia))
+                .await
+        }
+    };
+    // Sauter à la saison suivante : l'horloge de la base y est.
+    let saute = commande(json!({ "type": "sauter", "jusqu_a": saison + 60 })).await;
+    assert_eq!(saute.statut, StatusCode::OK, "{:?}", saute.corps);
+    assert!(saute.corps["maintenant"].as_i64().unwrap() >= saison + 60);
+    let arriere = commande(json!({ "type": "sauter", "jusqu_a": saison })).await;
+    assert_eq!(arriere.statut, StatusCode::BAD_REQUEST);
+    // La Capitale hors service, puis tout réparé.
+    let n = panneau.corps["structures"].as_array().unwrap().len();
+    let sabote = commande(json!({ "type": "saboter", "rang": n - 1, "degats": 100.0 })).await;
+    assert_eq!(sabote.statut, StatusCode::OK, "{:?}", sabote.corps);
+    let relu = banc
+        .appel(Method::GET, "/api/admin", None, Some(&helia))
+        .await;
+    assert_eq!(relu.corps["etats"][n - 1]["pct"], 0.0);
+    commande(json!({ "type": "reparer" })).await;
+    let repare = banc
+        .appel(Method::GET, "/api/admin", None, Some(&helia))
+        .await;
+    assert_eq!(repare.corps["etats"][n - 1]["pct"], 100.0);
+    // Le projet contre les vers, un ver surgi, une nouvelle de PNN, des TX.
+    commande(json!({ "type": "projet_vers", "actif": true })).await;
+    let actif = banc
+        .appel(Method::GET, "/api/admin", None, Some(&helia))
+        .await;
+    assert!(actif.corps["projet_vers"].as_i64().is_some());
+    for corps in [
+        json!({ "type": "ver" }),
+        json!({ "type": "pnn", "genre": "raid" }),
+    ] {
+        let r = commande(corps).await;
+        assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    }
+    let avant_tx = lire(helia.clone()).await.corps["etat"]["tx"]
+        .as_i64()
+        .unwrap();
+    let donne =
+        commande(json!({ "type": "donner", "tx": 5000, "objet": "plaque", "quantite": 12.0 }))
+            .await;
+    assert_eq!(donne.corps["etat"]["tx"].as_i64().unwrap(), avant_tx + 5000);
+    let mauvais =
+        commande(json!({ "type": "donner", "tx": 0, "objet": "licorne", "quantite": 1.0 })).await;
+    assert_eq!(mauvais.statut, StatusCode::BAD_REQUEST);
 }
 
 /// Jalon J2 : la base du joueur — créée à la première visite, modifiée seulement par des

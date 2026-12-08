@@ -6,6 +6,7 @@
   import { api } from '../../lib/api';
   import { enStock, jeu, reglerVitesse } from '../../lib/base.svelte';
   import {
+    CHEMIN_ADMIN,
     CHEMIN_DOSSIER,
     CHEMIN_WIKI,
     CHEMIN_METROPOLE,
@@ -179,6 +180,8 @@
         return ['fondation://', 'dossier', `/${moi.pseudo.toLowerCase()}`];
       case 'wiki':
         return ['fondation://', 'admin', '/wiki'];
+      case 'admin':
+        return ['fondation://', 'admin', '/panneau'];
       case 'rapport':
         return ['fondation://', 'rapports', `/${l.instant}`];
     }
@@ -206,6 +209,8 @@
         return textes.jeu.dossier.titre;
       case 'wiki':
         return textes.jeu.wiki.titre;
+      case 'admin':
+        return textes.jeu.admin.titre;
       case 'rapport':
         return textes.jeu.rapport.titre;
     }
@@ -338,6 +343,8 @@
         <p class="note">{t.milieu_note}</p>
       {/if}
       {#if jeu.tempsReglable}
+        <!-- D830 : le panneau admin des serveurs d'essai, pour déclencher les événements. -->
+        <Lien vers={CHEMIN_ADMIN} classe="btn bloc">{textes.jeu.admin.ouvrir}</Lien>
         <!-- Outil d'essai (D556) : la vitesse du temps de cette base seulement. -->
         <div class="vitesses" role="radiogroup" aria-label={t.vitesse}>
           <span class="lab">{t.vitesse}</span>

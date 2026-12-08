@@ -28,6 +28,7 @@ pub mod donnees;
 pub mod effort;
 pub mod energie;
 pub mod equipage;
+pub mod essai;
 pub mod etat;
 pub mod evenements;
 pub mod flottes;

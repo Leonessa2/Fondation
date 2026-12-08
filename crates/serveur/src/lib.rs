@@ -3,6 +3,7 @@
 //! Un seul programme sert l'API (`/api/...`) et les fichiers de l'interface (tout le reste).
 //! Le serveur est l'arbitre : le navigateur affiche et demande, il ne décide jamais rien.
 
+pub mod admin;
 pub mod bases;
 pub mod classements;
 pub mod comptes;
@@ -156,6 +157,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/tchat", get(tchat::tchat).post(tchat::parler))
         .route("/parlement/voter", post(bases::voter))
         .route("/chantiers", get(bases::chantiers))
+        .route("/admin", get(admin::panneau).post(admin::commander))
         .fallback(api_inconnue)
         .layer(DefaultBodyLimit::max(16 * 1024))
         .layer(middleware::from_fn_with_state(

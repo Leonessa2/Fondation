@@ -7,6 +7,7 @@
 import textes from '../textes/fr.json';
 import { textesDePlanete } from './planete-textes';
 import type { Action } from '../types/Action';
+import type { DemandeAdmin } from '../types/DemandeAdmin';
 import type { Bilan } from '../types/Bilan';
 import type { Donnees } from '../types/Donnees';
 import type { EtatBase } from '../types/EtatBase';
@@ -310,6 +311,22 @@ export async function recupererPublic(demande: DemandeInteret, succes: string): 
       publics.liste = publics.liste.filter((p) => p.base !== demande.base || p.point.numero !== demande.numero);
     }
     annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    return false;
+  } finally {
+    jeu.occupe = false;
+  }
+}
+
+/** Le panneau admin (D830) : une commande, puis la base relue. Rend vrai si elle est passée. */
+export async function commanderAdmin(demande: DemandeAdmin, message: string): Promise<boolean> {
+  if (jeu.occupe) return false;
+  jeu.occupe = true;
+  try {
+    recevoir(await api.commanderAdmin(demande));
+    annoncer({ genre: 'succes', texte: message });
+    return true;
+  } catch (erreur) {
+    annoncer({ genre: 'erreur', texte: texteErreur(erreur) });
     return false;
   } finally {
     jeu.occupe = false;

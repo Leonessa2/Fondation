@@ -26,7 +26,7 @@
   // (la base, la flotte, la Métropole) ; les vues Espace et Planète se choisissent ensuite, plus bas.
   const sujet = $derived(ui.sujet);
   const vers = (s: Sujet) => cheminVue('composant', s);
-  const choisi = (s: Sujet) => memeSujet(sujet, s) && lieu.vue !== 'dossier' && lieu.vue !== 'wiki' && lieu.vue !== 'rapport';
+  const choisi = (s: Sujet) => memeSujet(sujet, s) && lieu.vue !== 'dossier' && lieu.vue !== 'wiki' && lieu.vue !== 'admin' && lieu.vue !== 'rapport';
   const surCarte = $derived(lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface');
   const flottes = $derived(flottesOuvertes(etape) ? Math.max(1, vue.places.flottes) : 0);
   const ailleurs = $derived(

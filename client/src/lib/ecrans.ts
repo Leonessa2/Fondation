@@ -48,6 +48,8 @@ export type Lieu =
   | { vue: 'dossier' }
   /** Le wiki technique de l'administration (D549). */
   | { vue: 'wiki' }
+  /** Le panneau admin des serveurs d'essai (D830). */
+  | { vue: 'admin' }
   /** Le rapport d'un combat, désigné par son heure (D608). */
   | { vue: 'rapport'; instant: number };
 
@@ -119,6 +121,7 @@ function sujetEcrit(reste: string): Sujet | null {
 }
 export const CHEMIN_DOSSIER = '/dossier';
 export const CHEMIN_WIKI = '/wiki';
+export const CHEMIN_ADMIN = '/admin';
 
 /** Le rapport d'un combat (D608). */
 export function cheminRapport(instant: number): string {
@@ -163,6 +166,7 @@ export function lieuDe(chemin: string): Lieu | null {
   if (chemin === CHEMIN_RESUME) return { vue: 'composant', batiment: null };
   if (chemin === CHEMIN_DOSSIER) return { vue: 'dossier' };
   if (chemin === CHEMIN_WIKI) return { vue: 'wiki' };
+  if (chemin === CHEMIN_ADMIN) return { vue: 'admin' };
   const rapport = /^\/rapport\/([0-9]{1,15})$/.exec(chemin);
   if (rapport) return { vue: 'rapport', instant: Number(rapport[1]) };
   const surface = /^\/surface\/([a-z]+)$/.exec(chemin);

@@ -1,0 +1,212 @@
+<script lang="ts">
+  // Le panneau admin des serveurs d'essai (D830 ; Jonathan, 08/12 : « un panneau admin pour déclencher les events
+  // et autres, afin qu'on puisse les tester à notre guise »). Réservé aux comptes qui règlent le temps (D556),
+  // jamais en production. Les événements tirés au sort d'après l'heure se voient en avançant l'horloge de la
+  // base ; les sabotages, vers surgis, projet contre les vers et nouvelles de PNN s'écrivent directement.
+  import { onMount } from 'svelte';
+  import { api } from '../../lib/api';
+  import { commanderAdmin, jeu, nomObjet } from '../../lib/base.svelte';
+  import { duree, nombre, remplir } from '../../lib/format';
+  import { nomStructure } from '../../lib/villes';
+  import textes from '../../textes/fr.json';
+  import type { DemandeAdmin } from '../../types/DemandeAdmin';
+  import type { PanneauAdmin } from '../../types/PanneauAdmin';
+  import type { Prochain } from '../../types/Prochain';
+
+  const t = textes.jeu.admin;
+  const sortes: Record<string, string> = t.sortes;
+  const dangers: Record<string, { nom: string }> = textes.jeu.planete.dangers;
+  const heure = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+  let panneau = $state<PanneauAdmin | null>(null);
+  let ferme = $state(false);
+  let don = $state({ tx: 0, objet: '', quantite: 0 });
+
+  async function charger() {
+    try {
+      panneau = await api.admin();
+    } catch {
+      ferme = true;
+    }
+  }
+  onMount(() => void charger());
+
+  async function commander(demande: DemandeAdmin, message: string) {
+    if (await commanderAdmin(demande, message)) await charger();
+  }
+
+  const nom = (p: Prochain) => sortes[p.sorte] ?? dangers[p.sorte]?.nom ?? p.sorte;
+  const kmParU = jeu.catalogue?.flottes.regles.km_par_u ?? 1;
+  const date = (s: number) => heure.format(new Date(s * 1000));
+  const objets = $derived((jeu.catalogue?.objets.objet ?? []).map((o) => o.id).sort((a, b) => nomObjet(a).localeCompare(nomObjet(b))));
+  const pct = (i: number) => Math.round(panneau?.etats[i]?.pct ?? 100);
+</script>
+
+<section class="admin">
+  <h2>{t.titre}</h2>
+  {#if ferme}
+    <p class="note">{t.ferme}</p>
+  {:else if panneau === null}
+    <p class="note" role="status">{t.charge}</p>
+  {:else}
+    {@const p = panneau}
+    <p class="note">{t.intro}</p>
+    <div class="heures">
+      <span><span class="lab">{t.heure_jeu}</span> <b class="mono">{date(p.maintenant)}</b></span>
+      <span><span class="lab">{t.heure_reelle}</span> <b class="mono">{date(p.reel)}</b></span>
+    </div>
+
+    <h3>{t.evenements}</h3>
+    <div class="ligne">
+      <span class="lab">{t.avancer}</span>
+      {#each [3600, 6 * 3600, 86_400] as pas (pas)}
+        <button class="btn sm" disabled={jeu.occupe} onclick={() => void commander({ type: 'sauter', jusqu_a: p.maintenant + pas }, t.saute)}>
+          {remplir(t.plus, { temps: duree(pas) })}
+        </button>
+      {/each}
+    </div>
+    <table>
+      <tbody>
+        {#each p.prochains as e (e.sorte)}
+          <tr>
+            <td class="nom">{nom(e)}</td>
+            <td class="mono">{e.en_cours ? t.en_cours : remplir(t.dans, { temps: duree(e.debut - p.maintenant) })}</td>
+            <td class="mono">{e.distance_u !== undefined ? remplir(t.a_km, { km: nombre(e.distance_u * kmParU, 1) }) : ''}</td>
+            <td>
+              {#if !e.en_cours}
+                <button class="btn sm" disabled={jeu.occupe} onclick={() => void commander({ type: 'sauter', jusqu_a: e.debut + 60 }, t.saute)}>
+                  {t.y_aller}
+                </button>
+              {/if}
+            </td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+
+    <h3>{t.structures}</h3>
+    <table>
+      <tbody>
+        {#each p.structures as id, rang (id)}
+          <tr>
+            <td class="nom">{nomStructure(id)}</td>
+            <td class="mono" class:rouge={pct(rang) <= 0}>{pct(rang)} %</td>
+            <td>
+              <button class="btn sm" disabled={jeu.occupe} onclick={() => void commander({ type: 'saboter', rang, degats: 12 }, t.sabotee)}>{t.abimer}</button>
+              <button class="btn sm" disabled={jeu.occupe} onclick={() => void commander({ type: 'saboter', rang, degats: 100 }, t.sabotee)}>{t.hors_service}</button>
+            </td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    <div class="ligne">
+      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'reparer' }, t.repare)}>{t.reparer}</button>
+    </div>
+
+    <h3>{t.vers}</h3>
+    <div class="ligne">
+      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'ver' }, t.ver_fait)}>{t.ver}</button>
+      <span class="note">{p.projet_vers ? remplir(t.projet_actif, { heure: date(p.projet_vers) }) : t.projet_repos}</span>
+      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'projet_vers', actif: !p.projet_vers }, t.projet_fait)}>
+        {p.projet_vers ? t.projet_arreter : t.projet_lancer}
+      </button>
+    </div>
+
+    <h3>{t.pnn}</h3>
+    <div class="ligne">
+      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'pnn', genre: 'raid' }, t.pnn_fait)}>{t.pnn_raid}</button>
+      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'pnn', genre: 'sabotage' }, t.pnn_fait)}>{t.pnn_sabotage}</button>
+    </div>
+
+    <h3>{t.donner}</h3>
+    <form
+      class="ligne"
+      onsubmit={(e) => {
+        e.preventDefault();
+        void commander({ type: 'donner', tx: Math.max(0, Math.floor(don.tx || 0)), objet: don.objet || undefined, quantite: Math.max(0, don.quantite || 0) }, t.donne);
+      }}
+    >
+      <label><span class="lab">{t.tx}</span> <input type="number" min="0" step="1000" bind:value={don.tx} /></label>
+      <label>
+        <span class="lab">{t.objet}</span>
+        <select bind:value={don.objet}>
+          <option value="">{t.aucun}</option>
+          {#each objets as o (o)}<option value={o}>{nomObjet(o)}</option>{/each}
+        </select>
+      </label>
+      <label><span class="lab">{t.quantite}</span> <input type="number" min="0" step="1" bind:value={don.quantite} /></label>
+      <button class="btn plein" type="submit" disabled={jeu.occupe}>{t.donner_bouton}</button>
+    </form>
+  {/if}
+</section>
+
+<style>
+  .admin {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px 20px 40px;
+    background: rgba(4, 10, 22, 0.86);
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    color: #c9dbef;
+  }
+  h2 {
+    font-size: 28px;
+    letter-spacing: 4px;
+  }
+  h3 {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(120, 190, 255, 0.16);
+    font: 700 14px var(--titre);
+    letter-spacing: 3px;
+    color: #9fdcff;
+    text-transform: uppercase;
+  }
+  .lab {
+    font: 700 10px var(--titre);
+    letter-spacing: 2px;
+    color: #ffb547;
+    text-transform: uppercase;
+  }
+  .note {
+    color: #8fa6bf;
+    font-size: 13px;
+  }
+  .heures,
+  .ligne {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  td {
+    padding: 5px 10px 5px 0;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.08);
+    font-size: 13px;
+  }
+  td.nom {
+    color: #e6f1ff;
+  }
+  td button + button {
+    margin-left: 6px;
+  }
+  .rouge {
+    color: #ff6b5b;
+  }
+  input,
+  select {
+    background: rgba(8, 18, 34, 0.9);
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    color: #e6f1ff;
+    padding: 4px 6px;
+    width: 120px;
+  }
+  select {
+    width: 180px;
+  }
+</style>

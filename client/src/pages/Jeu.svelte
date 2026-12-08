@@ -47,6 +47,7 @@
   import Visio from './jeu/Visio.svelte';
   import Capitale from './jeu/Capitale.svelte';
   import Wiki from './jeu/Wiki.svelte';
+  import Admin from './jeu/Admin.svelte';
 
   let { moi, lieu: demande }: { moi: Moi; lieu: Lieu } = $props();
 
@@ -304,6 +305,8 @@
           <Flotte {vue} numero={lieu.numero} vehicule={lieu.vehicule} />
         {:else if lieu.vue === 'capitale'}
           <Capitale {vue} service={lieu.service} />
+        {:else if lieu.vue === 'admin'}
+          <Admin />
         {:else if lieu.vue === 'wiki'}
           <Wiki />
         {:else if lieu.vue === 'rapport'}
