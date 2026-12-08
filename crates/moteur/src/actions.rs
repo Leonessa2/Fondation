@@ -276,8 +276,9 @@ pub enum Action {
     },
 
     /// Poser une tourelle de l'Entrepôt au Périmètre.
+    /// D841 : une tourelle (son objet : famille, catégorie, génération).
     PoserTourelle {
-        generation: u8,
+        objet: String,
     },
     RetirerTourelle {
         position: usize,
@@ -1124,7 +1125,7 @@ fn appliquer(
                 donner_buggy(d, etat);
             }
             if etat.tutoriel <= TUTO_RELANCER_PERIMETRE {
-                etat.ajouter("tourelle_0", d.depart.arrivee.tourelles);
+                etat.ajouter(crate::armes::VIEUX_STOCK, d.depart.arrivee.tourelles);
             }
             etat.horde = None;
             for trajet in etat.flottes.iter_mut().filter_map(|f| f.trajet.as_mut()) {
@@ -1182,7 +1183,7 @@ fn appliquer(
                     TUTO_FORMER_FLOTTE
                 }
                 (TUTO_RELANCER_PERIMETRE, IdBatiment::Perimetre) => {
-                    etat.ajouter("tourelle_0", d.depart.arrivee.tourelles);
+                    etat.ajouter(crate::armes::VIEUX_STOCK, d.depart.arrivee.tourelles);
                     TUTO_POSER_TOURELLES
                 }
                 (TUTO_RELANCER_RECYCLEUR, IdBatiment::Recycleur) => {
@@ -2401,7 +2402,7 @@ fn appliquer(
             recuperer_dans(d, etat, *flotte, &point)
         }
 
-        Action::PoserTourelle { generation } => {
+        Action::PoserTourelle { objet } => {
             let places = d
                 .production
                 .perimetre
@@ -2412,16 +2413,19 @@ fn appliquer(
             if etat.tourelles.len() >= places {
                 return Err(Refus::PlusDePlace);
             }
-            prendre(etat, &format!("tourelle_{generation}"), 1.0)?;
-            etat.tourelles.push(*generation);
+            if crate::armes::lire(&d.flottes.tourelles, objet).is_none() {
+                return Err(Refus::DemandeInvalide);
+            }
+            prendre(etat, objet, 1.0)?;
+            etat.tourelles.push(objet.clone());
             Ok(())
         }
         Action::RetirerTourelle { position } => {
             if *position >= etat.tourelles.len() {
                 return Err(Refus::EmplacementInconnu);
             }
-            let generation = etat.tourelles.remove(*position);
-            etat.ajouter(&format!("tourelle_{generation}"), 1.0);
+            let objet = etat.tourelles.remove(*position);
+            etat.ajouter(&objet, 1.0);
             Ok(())
         }
         Action::Bouclier { actif } => {
@@ -3362,7 +3366,9 @@ fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
         TUTO_REMETTRE_FOREUSE => Action::PoserRobot { generation: 0 },
         TUTO_DECHARGER => Action::Decharger { flotte: 0 },
         TUTO_RELANCER_PERIMETRE => relancer(IdBatiment::Perimetre),
-        TUTO_POSER_TOURELLES => Action::PoserTourelle { generation: 0 },
+        TUTO_POSER_TOURELLES => Action::PoserTourelle {
+            objet: crate::armes::VIEUX_STOCK.into(),
+        },
         TUTO_RAFFINER => Action::ChargerRaffinerie {
             kg: etat.stock("minerai_brut"),
         },
@@ -4064,7 +4070,7 @@ mod tests {
             v.equipements.push("veh_combat".into());
             v.contenus.insert(
                 "veh_combat".into(),
-                [("tourelle_0".to_string(), 2.0)].into(),
+                [(crate::armes::VIEUX_STOCK.to_string(), 2.0)].into(),
             );
             flotte.vaisseaux.push(v);
         }
@@ -4139,7 +4145,7 @@ mod tests {
             v.equipements.push("veh_combat".into());
             v.contenus.insert(
                 "veh_combat".into(),
-                [("tourelle_0".to_string(), 2.0)].into(),
+                [(crate::armes::VIEUX_STOCK.to_string(), 2.0)].into(),
             );
             flotte.vaisseaux.push(v);
         }
@@ -5314,7 +5320,9 @@ mod tests {
 
         // Le Périmètre, puis la Raffinerie.
         jouer(&mut etat, &relancer(IdBatiment::Perimetre), t).unwrap();
-        let tourelle = Action::PoserTourelle { generation: 0 };
+        let tourelle = Action::PoserTourelle {
+            objet: crate::armes::VIEUX_STOCK.into(),
+        };
         jouer(&mut etat, &trois(tourelle), t).unwrap();
         assert_eq!(etat.horde, None);
         assert_eq!(etat.tutoriel, TUTO_RAFFINER);
@@ -5875,7 +5883,9 @@ mod tests {
                 objet: "carburant".into(),
                 quantite: 1.0,
             },
-            Action::PoserTourelle { generation: 0 },
+            Action::PoserTourelle {
+                objet: crate::armes::VIEUX_STOCK.into(),
+            },
             Action::RetirerTourelle { position: 0 },
             Action::ChargerRaffinerie { kg: 1.0 },
             Action::ChargerRecycleur { kg: 1.0 },

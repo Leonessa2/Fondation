@@ -517,7 +517,7 @@ mod tests {
         v.equipements.push("veh_combat".into());
         v.contenus.insert(
             "veh_combat".into(),
-            [("tourelle_0".to_string(), 2.0)].into(),
+            [(crate::armes::VIEUX_STOCK.to_string(), 2.0)].into(),
         );
         let avant = etat.tx;
         ramasser(d, &mut etat, 0, &nid).unwrap();

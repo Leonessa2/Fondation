@@ -1360,7 +1360,7 @@ async fn un_drone_d_espionnage_rapporte_les_defenses_d_un_voisin(base: PgPool) {
                 .unwrap();
         let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
         etat.tutoriel = TUTO_LIBRE;
-        etat.tourelles = vec![1, 2];
+        etat.tourelles = vec!["tourelle_laser_sol_1".into(), "tourelle_laser_sol_2".into()];
         if drones > 0.0 {
             etat.ajouter("drone_espion", drones);
         }
@@ -1391,7 +1391,10 @@ async fn un_drone_d_espionnage_rapporte_les_defenses_d_un_voisin(base: PgPool) {
     assert_eq!(vu.statut, StatusCode::OK, "{:?}", vu.corps);
     let rapport = &vu.corps["etat"]["espionnages"][0];
     assert_eq!(rapport["cible"], "Avant-poste de Varek");
-    assert_eq!(rapport["tourelles"], json!([1, 2]));
+    assert_eq!(
+        rapport["tourelles"],
+        json!(["tourelle_laser_sol_1", "tourelle_laser_sol_2"])
+    );
     let encore = banc
         .appel(
             Method::POST,
@@ -1661,7 +1664,7 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
             v.equipements.push("veh_combat".into());
             v.contenus.insert(
                 "veh_combat".into(),
-                [("tourelle_0".to_string(), 2.0)].into(),
+                [("tourelle_uv_sol_0".to_string(), 2.0)].into(),
             );
             f.vaisseaux.push(v);
         }
@@ -1936,7 +1939,7 @@ async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
             ("veh_moteur", "moteur_m4", 1.0),
-            ("veh_combat", "tourelle_0", tourelles),
+            ("veh_combat", "tourelle_uv_sol_0", tourelles),
         ] {
             if !v.equipements.iter().any(|x| x == e) {
                 v.equipements.push(e.into());
@@ -2184,7 +2187,7 @@ async fn une_flotte_en_couverture_defend_la_voisine(base: PgPool) {
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
             ("veh_moteur", "moteur_m4", 1.0),
-            ("veh_combat", "tourelle_0", tourelles),
+            ("veh_combat", "tourelle_uv_sol_0", tourelles),
         ] {
             if !v.equipements.iter().any(|x| x == e) {
                 v.equipements.push(e.into());
@@ -2378,7 +2381,7 @@ async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
             ("veh_moteur", "moteur_m4", 1.0),
-            ("veh_combat", "tourelle_0", tourelles),
+            ("veh_combat", "tourelle_uv_sol_0", tourelles),
         ] {
             if !v.equipements.iter().any(|x| x == e) {
                 v.equipements.push(e.into());
@@ -2570,7 +2573,7 @@ async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
             ("veh_moteur", "moteur_m4", 1.0),
-            ("veh_combat", "tourelle_0", tourelles),
+            ("veh_combat", "tourelle_uv_sol_0", tourelles),
         ] {
             if !v.equipements.iter().any(|x| x == e) {
                 v.equipements.push(e.into());

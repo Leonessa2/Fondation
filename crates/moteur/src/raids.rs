@@ -232,34 +232,22 @@ pub fn jouer(
         profils.push(combat::profil_vehicule(d, v));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
-    let base_tourelle = d.flottes.apport("tourelle_0").map_or(0.0, |a| a.puissance);
-    for &g in &cible.tourelles {
-        let puissance = d
-            .flottes
-            .apport(&format!("tourelle_{g}"))
-            .map_or(base_tourelle * (1.0 + f64::from(g)), |a| a.puissance);
+    for objet in &cible.tourelles {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
             genre: "tour".into(),
             vaisseau: None,
         });
-        profils.push(Profil {
-            puissance: puissance * r.puissance_par_point,
-            blindage: r.defense.blindage_tourelle,
-        });
+        profils.push(combat::profil_tourelle(d, objet));
         sante.push(1.0);
     }
-    let garde = &d.securite.garde;
     for _ in 0..crate::securite::en_poste(cible, instant) {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
             genre: "garde".into(),
             vaisseau: None,
         });
-        profils.push(Profil {
-            puissance: garde.puissance * r.puissance_par_point,
-            blindage: garde.blindage,
-        });
+        profils.push(combat::profil_garde(d));
         sante.push(1.0);
     }
     // Les flottes du colon arrêtées à sa base la défendent (BIBLE §11.2 : flotte de couverture).
@@ -308,10 +296,7 @@ pub fn jouer(
         genre: "bat".into(),
         vaisseau: None,
     });
-    profils.push(Profil {
-        puissance: 0.0,
-        blindage: r.raid.blindage_base,
-    });
+    profils.push(Profil::batiment(d, r.raid.blindage_base));
     sante.push(avant);
     let gardes = ["tour".to_string(), "garde".to_string()];
     let regle = Cible {
@@ -514,6 +499,11 @@ mod tests {
 
     /// Une flotte de `n` véhicules armés, en escale à Cendrelune (Aliare).
     fn raiders(n: usize, tourelles: usize) -> Flotte {
+        raiders_de(n, tourelles, crate::armes::VIEUX_STOCK)
+    }
+
+    /// Pareil, avec ces tourelles (D841).
+    fn raiders_de(n: usize, tourelles: usize, objet: &str) -> Flotte {
         let d = donnees();
         let mut f = Flotte::vide([0.0, 0.0]);
         for _ in 0..n {
@@ -521,7 +511,7 @@ mod tests {
             v.equipements.push("veh_combat".into());
             v.contenus.insert(
                 "veh_combat".into(),
-                [("tourelle_0".to_string(), tourelles as f64)].into(),
+                [(objet.to_string(), tourelles as f64)].into(),
             );
             f.vaisseaux.push(v);
         }
@@ -660,7 +650,7 @@ mod tests {
         let nue = jouer(ici, &raiders(2, 1), 0, &base, 0.0, 7_000, &[], 0.0)
             .raid
             .unwrap();
-        base.tourelles = vec![2, 2, 2, 2];
+        base.tourelles = vec!["tourelle_laser_sol_2".to_string(); 4];
         let point = base.position(ici);
         let mut garde = raiders(2, 2);
         garde.saut = None;
@@ -726,34 +716,38 @@ mod tests {
     #[test]
     fn equilibre_des_raids() {
         let ici = donnees_de("aliare");
-        for (n, t, tours) in [
-            (1, 1, 0),
-            (2, 2, 0),
-            (3, 2, 0),
-            (2, 2, 2),
-            (3, 2, 4),
-            (5, 2, 4),
-        ] {
-            let mut base = cible();
-            base.tourelles = vec![1; tours];
-            let mut moy = 0.0;
-            let mut detruites = 0;
-            for k in 0..20 {
-                let c = jouer(
-                    ici,
-                    &raiders(n, t),
-                    0,
-                    &base,
-                    0.0,
-                    1_000 + k * 7919,
-                    &[],
-                    0.0,
-                );
-                let i = c.raid.unwrap();
-                moy += i.base_avant_pct - i.base_apres_pct;
-                detruites += usize::from(c.flotte_detruite);
+        // D841 : avec le vieux stock UV (magique : la base fortifiée n'en prend que 35 %), puis des obus.
+        for arme in [crate::armes::VIEUX_STOCK, "tourelle_obus_sol_1"] {
+            println!("{arme} :");
+            for (n, t, tours) in [
+                (1, 1, 0),
+                (2, 2, 0),
+                (3, 2, 0),
+                (2, 2, 2),
+                (3, 2, 4),
+                (5, 2, 4),
+            ] {
+                let mut base = cible();
+                base.tourelles = vec!["tourelle_laser_sol_1".to_string(); tours];
+                let mut moy = 0.0;
+                let mut detruites = 0;
+                for k in 0..20 {
+                    let c = jouer(
+                        ici,
+                        &raiders_de(n, t, arme),
+                        0,
+                        &base,
+                        0.0,
+                        1_000 + k * 7919,
+                        &[],
+                        0.0,
+                    );
+                    let i = c.raid.unwrap();
+                    moy += i.base_avant_pct - i.base_apres_pct;
+                    detruites += usize::from(c.flotte_detruite);
+                }
+                println!("{n} x {t} contre {tours} tourelles : base -{:.1} %, flottes perdues {detruites}/20", moy / 20.0);
             }
-            println!("{n} x {t} contre {tours} tourelles : base -{:.1} %, flottes perdues {detruites}/20", moy / 20.0);
         }
     }
 

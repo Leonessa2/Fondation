@@ -26,7 +26,8 @@ pub struct RapportEspion {
     #[ts(type = "number")]
     pub instant: i64,
     /// La génération de chaque tourelle posée au Périmètre.
-    pub tourelles: Vec<u8>,
+    /// D841 : les tourelles posées (leurs objets).
+    pub tourelles: Vec<String>,
     pub gardes: u32,
     pub bouclier: bool,
     pub flottes: u32,
@@ -38,15 +39,11 @@ pub struct RapportEspion {
 
 /// La puissance réelle de la défense de cette base à cet instant (tourelles et gardes).
 fn puissance_defense(d: &Donnees, cible: &EtatBase, instant: i64) -> f64 {
-    let base_tourelle = d.flottes.apport("tourelle_0").map_or(0.0, |a| a.puissance);
     let tourelles: f64 = cible
         .tourelles
         .iter()
-        .map(|&g| {
-            d.flottes
-                .apport(&format!("tourelle_{g}"))
-                .map_or(base_tourelle * (1.0 + f64::from(g)), |a| a.puissance)
-        })
+        .filter_map(|id| d.flottes.apport(id))
+        .map(|a| a.puissance)
         .sum();
     let gardes = f64::from(crate::securite::en_poste(cible, instant)) * d.securite.garde.puissance;
     tourelles + gardes
@@ -116,9 +113,12 @@ mod tests {
             Err(Refus::ObjetAbsent)
         );
         moi.ajouter(DRONE_ESPION, 1.0);
-        cible.tourelles = vec![0, 3];
+        cible.tourelles = vec![
+            crate::armes::VIEUX_STOCK.into(),
+            "tourelle_laser_sol_3".into(),
+        ];
         let rapport = espionner(d, &mut moi, &cible, "Avant-poste de Varek", 10).unwrap();
-        assert_eq!(rapport.tourelles, vec![0, 3]);
+        assert_eq!(rapport.tourelles, cible.tourelles);
         let vraie = puissance_defense(d, &cible, 10);
         assert!((rapport.puissance - vraie).abs() <= vraie * 0.15 + 10.0);
         assert_eq!(moi.stock(DRONE_ESPION), 0.0);

@@ -5,11 +5,16 @@
 //! à l'identique (le replay le montre tel qu'il s'est passé).
 //!
 //! Les genres d'unités sont ceux du replay de la maquette (`maquettes/combat`) : « tank » pour les
-//! véhicules terrestres, « gru », « cra », « beh » et « ruche » pour l'Essaim.
+//! véhicules, « gru », « cra », « beh » et « ruche » pour l'Essaim (D842 : et leurs cousins, voir [[combat.essaim]]).
+//!
+//! D841 : chaque unité a ses armes (type d'attaque, ce qu'elles visent : sol ou air) et une armure ;
+//! la part des dégâts qui passe vient du tableau de Warcraft 3 (`crate::armes`). Un véhicule aérien
+//! se bat s'il a de quoi tirer, mais ne vise le sol qu'avec des tourelles contre Sol.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::armes::{Arme, Armure, Attaque, Contre};
 use crate::donnees::{Donnees, Point};
 use crate::etat::EtatBase;
 use crate::flottes::Flotte;
@@ -172,10 +177,7 @@ pub fn horde(d: &Donnees, niveau: usize) -> Vec<(String, usize)> {
     let niveau = niveau.clamp(1, r.niveaux.max(1));
     r.essaim
         .iter()
-        .map(|g| {
-            let n = g.nombre + g.par_niveau * (niveau - 1);
-            (g.genre.clone(), n)
-        })
+        .map(|g| (g.genre.clone(), g.nombre_au(niveau)))
         .filter(|(_, n)| *n > 0)
         .collect()
 }
@@ -198,13 +200,14 @@ pub fn niveau_ruche(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) ->
     (1 + (age / palier) as usize).min(n)
 }
 
-/// Les véhicules qui combattent : les terrestres, encore debout, avec de quoi tirer.
+/// Les véhicules qui combattent : encore debout, avec de quoi tirer (D841 : aériens compris ; leurs
+/// tourelles disent ce qu'ils peuvent viser).
 pub fn combattants(d: &Donnees, flotte: &Flotte) -> Vec<usize> {
     flotte
         .vaisseaux
         .iter()
         .enumerate()
-        .filter(|(_, v)| v.degats_pct < 100.0 && !v.vole(d) && v.apports(d).puissance > 0.0)
+        .filter(|(_, v)| v.degats_pct < 100.0 && v.apports(d).puissance > 0.0)
         .map(|(i, _)| i)
         .collect()
 }
@@ -304,24 +307,104 @@ impl Hasard {
     }
 }
 
-/// Les caractéristiques d'une unité au combat : puissance, blindage (0 à 1).
+/// Les caractéristiques d'une unité au combat (D841) : ses armes, son armure, son blindage (part des
+/// dégâts arrêtée, 0 à 1) et si elle vole.
 pub(crate) struct Profil {
-    pub(crate) puissance: f64,
+    pub(crate) armes: Vec<Arme>,
+    pub(crate) armure: Armure,
     pub(crate) blindage: f64,
+    pub(crate) vole: bool,
+    /// D842 : elle explose en touchant sa cible.
+    pub(crate) kamikaze: bool,
 }
 
-/// Le profil d'un véhicule terrestre : sa puissance de feu et son blindage (carcasse + équipements).
+impl Profil {
+    /// Une unité qui ne tire pas (la base).
+    pub(crate) fn batiment(d: &Donnees, blindage: f64) -> Profil {
+        Profil {
+            armes: Vec::new(),
+            armure: d.flottes.combat.armure_batiments,
+            blindage,
+            vole: false,
+            kamikaze: false,
+        }
+    }
+}
+
+/// Le profil d'un véhicule : les armes de ses tourelles, l'armure de son type, son blindage (carcasse
+/// + équipements), et s'il vole.
 pub(crate) fn profil_vehicule(d: &Donnees, v: &crate::flottes::Vaisseau) -> Profil {
     let r = &d.flottes.combat;
-    let blindage = d.flottes.vaisseau(&v.modele).map_or(0.0, |f| f.blindage)
+    let fiche = d.flottes.vaisseau(&v.modele);
+    let blindage = fiche.map_or(0.0, |f| f.blindage)
         + v.equipements
             .iter()
             .filter_map(|e| d.flottes.equipement(e))
             .map(|e| e.blindage)
             .sum::<f64>();
+    let mut armes = Vec::new();
+    for (objet, &quantite) in v
+        .equipements
+        .iter()
+        .filter_map(|e| v.contenus.get(e))
+        .flatten()
+    {
+        let Some(apport) = d.flottes.apport(objet).filter(|a| a.puissance > 0.0) else {
+            continue;
+        };
+        let (attaque, contre) = match crate::armes::lire(&d.flottes.tourelles, objet) {
+            Some(t) => (t.famille.attaque, vec![t.contre]),
+            None => (Attaque::Normale, vec![Contre::Sol]),
+        };
+        crate::armes::cumuler(
+            &mut armes,
+            Arme {
+                puissance: apport.puissance * quantite * r.puissance_par_point,
+                attaque,
+                contre,
+            },
+        );
+    }
     Profil {
-        puissance: v.apports(d).puissance * r.puissance_par_point,
+        armes,
+        armure: fiche.map_or(Armure::Moyenne, |f| f.armure),
         blindage: (blindage / (blindage + r.blindage_moitie)).min(r.blindage_max),
+        vole: v.vole(d),
+        kamikaze: false,
+    }
+}
+
+/// Le profil d'une tourelle posée au Périmètre (D841) : son arme, l'armure des bâtiments.
+pub(crate) fn profil_tourelle(d: &Donnees, objet: &str) -> Profil {
+    let r = &d.flottes.combat;
+    let mut armes = Vec::new();
+    if let Some(t) = crate::armes::lire(&d.flottes.tourelles, objet) {
+        let mut arme = crate::armes::arme(&d.flottes.tourelles, &t);
+        arme.puissance *= r.puissance_par_point;
+        armes.push(arme);
+    }
+    Profil {
+        armes,
+        armure: r.armure_batiments,
+        blindage: r.defense.blindage_tourelle,
+        vole: false,
+        kamikaze: false,
+    }
+}
+
+/// Le profil d'un garde d'Open Security (D647, D841).
+pub(crate) fn profil_garde(d: &Donnees) -> Profil {
+    let garde = &d.securite.garde;
+    Profil {
+        armes: vec![Arme {
+            puissance: garde.puissance * d.flottes.combat.puissance_par_point,
+            attaque: garde.attaque,
+            contre: garde.contre.clone(),
+        }],
+        armure: garde.armure,
+        blindage: garde.blindage,
+        vole: false,
+        kamikaze: false,
     }
 }
 
@@ -402,9 +485,23 @@ pub fn jouer(
 /// Le profil d'un genre de l'Essaim.
 fn profil_essaim(d: &Donnees, genre: &str) -> Profil {
     let fiche = d.flottes.combat.essaim.iter().find(|g| g.genre == genre);
+    let mut armes = Vec::new();
+    if let Some(g) = fiche {
+        crate::armes::cumuler(
+            &mut armes,
+            Arme {
+                puissance: g.puissance,
+                attaque: g.attaque,
+                contre: g.portee.vise(g.vole),
+            },
+        );
+    }
     Profil {
-        puissance: fiche.map_or(0.0, |g| g.puissance),
+        armes,
+        armure: fiche.map_or(Armure::Legere, |g| g.armure),
         blindage: fiche.map_or(0.0, |g| g.blindage),
+        vole: fiche.is_some_and(|g| g.vole),
+        kamikaze: fiche.is_some_and(|g| g.classe == crate::armes::ClasseEssaim::Kamikaze),
     }
 }
 
@@ -462,55 +559,67 @@ pub(crate) fn echanger(
         let mut apres = avant.clone();
         let mut tirs = Vec::new();
         for (de, u) in unites.iter().enumerate() {
-            if avant[de] <= 0.0 || profils[de].puissance <= 0.0 {
+            if avant[de] <= 0.0 {
                 continue;
             }
-            let cibles: Vec<usize> = (0..unites.len())
-                .filter(|&t| unites[t].camp != u.camp && avant[t] > 0.0)
-                .collect();
-            if cibles.is_empty() {
-                continue;
-            }
-            let poids: Vec<f64> = cibles
-                .iter()
-                .map(|&t| {
-                    let m = r.multiplicateur(&u.genre, &unites[t].genre);
-                    let garde = if unites[t].genre == cible.genre && gardes > cible.gardes_max {
-                        r.ruche_gardee
-                    } else {
-                        1.0
-                    };
-                    m * m * m * garde
-                })
-                .collect();
-            let mut s = poids.iter().sum::<f64>() * hasard.suivant();
-            let mut j = 0;
-            while j + 1 < cibles.len() {
-                s -= poids[j];
-                if s <= 0.0 {
-                    break;
+            for arme in &profils[de].armes {
+                let cibles: Vec<usize> = (0..unites.len())
+                    .filter(|&t| {
+                        unites[t].camp != u.camp && avant[t] > 0.0 && arme.vise(profils[t].vole)
+                    })
+                    .collect();
+                if cibles.is_empty() {
+                    continue;
                 }
-                j += 1;
+                let poids: Vec<f64> = cibles
+                    .iter()
+                    .map(|&t| {
+                        let m = r.part(arme.attaque, profils[t].armure);
+                        let garde = if unites[t].genre == cible.genre && gardes > cible.gardes_max {
+                            r.ruche_gardee
+                        } else {
+                            1.0
+                        };
+                        m * m * m * garde
+                    })
+                    .collect();
+                let mut s = poids.iter().sum::<f64>() * hasard.suivant();
+                let mut j = 0;
+                while j + 1 < cibles.len() {
+                    s -= poids[j];
+                    if s <= 0.0 {
+                        break;
+                    }
+                    j += 1;
+                }
+                let vers = cibles[j];
+                let touche = hasard.suivant() < chance;
+                let alea = hasard.suivant();
+                let degats = if touche {
+                    arme.puissance
+                        * r.part(arme.attaque, profils[vers].armure)
+                        * (0.7 + 0.6 * alea)
+                        * (1.0 - profils[vers].blindage)
+                        * r.facteur_degats
+                } else {
+                    0.0
+                };
+                apres[vers] -= degats;
+                // D842 : le kamikaze explose sur sa cible.
+                if touche && profils[de].kamikaze {
+                    apres[de] = 0.0;
+                }
+                tirs.push(Tir {
+                    de,
+                    vers,
+                    touche,
+                    degats,
+                });
             }
-            let vers = cibles[j];
-            let touche = hasard.suivant() < chance;
-            let alea = hasard.suivant();
-            let degats = if touche {
-                profils[de].puissance
-                    * r.multiplicateur(&u.genre, &unites[vers].genre)
-                    * (0.7 + 0.6 * alea)
-                    * (1.0 - profils[vers].blindage)
-                    * r.facteur_degats
-            } else {
-                0.0
-            };
-            apres[vers] -= degats;
-            tirs.push(Tir {
-                de,
-                vers,
-                touche,
-                degats,
-            });
+        }
+        // Plus personne ne peut atteindre personne (D842 : ce qui vole hors de portée) : le combat s'arrête.
+        if tirs.is_empty() {
+            break;
         }
         for h in &mut apres {
             *h = h.max(0.0);
@@ -519,6 +628,23 @@ pub(crate) fn echanger(
         salves.push(tirs);
     }
     (toutes, salves)
+}
+
+/// Vrai si une unité debout de ce camp peut encore atteindre un ennemi debout (D842).
+pub(crate) fn menace(
+    unites: &[UniteCombat],
+    profils: &[Profil],
+    sante: &[f64],
+    camp: Camp,
+) -> bool {
+    (0..unites.len()).any(|de| {
+        unites[de].camp == camp
+            && sante[de] > 0.0
+            && profils[de].armes.iter().any(|arme| {
+                (0..unites.len())
+                    .any(|t| unites[t].camp != camp && sante[t] > 0.0 && arme.vise(profils[t].vole))
+            })
+    })
 }
 
 /// La ruche debout la plus proche de la base à cet instant : d'où partent les vagues (D607).
@@ -560,50 +686,35 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
             profils.push(profil_essaim(d, &genre));
         }
     }
-    let base_tourelle = d.flottes.apport("tourelle_0").map_or(0.0, |a| a.puissance);
     // Un Périmètre corrompu (D694) : ses tourelles ne tirent plus.
-    let tourelles: &[u8] = if etat.corrompu(crate::types::IdBatiment::Perimetre) {
+    let tourelles: &[String] = if etat.corrompu(crate::types::IdBatiment::Perimetre) {
         &[]
     } else {
         &etat.tourelles
     };
-    for &g in tourelles {
-        let puissance = d
-            .flottes
-            .apport(&format!("tourelle_{g}"))
-            .map_or(base_tourelle * (1.0 + f64::from(g)), |a| a.puissance);
+    for objet in tourelles {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
             genre: "tour".into(),
             vaisseau: None,
         });
-        profils.push(Profil {
-            puissance: puissance * r.puissance_par_point,
-            blindage: r.defense.blindage_tourelle,
-        });
+        profils.push(profil_tourelle(d, objet));
     }
     // Les gardes d'Open Security en poste (D647).
-    let garde = &d.securite.garde;
     for _ in 0..crate::securite::en_poste(etat, instant) {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
             genre: "garde".into(),
             vaisseau: None,
         });
-        profils.push(Profil {
-            puissance: garde.puissance * r.puissance_par_point,
-            blindage: garde.blindage,
-        });
+        profils.push(profil_garde(d));
     }
     unites.push(UniteCombat {
         camp: Camp::Defenseur,
         genre: "bat".into(),
         vaisseau: None,
     });
-    profils.push(Profil {
-        puissance: 0.0,
-        blindage: r.defense.blindage_base,
-    });
+    profils.push(Profil::batiment(d, r.defense.blindage_base));
     let gardes = ["tour".to_string(), "garde".to_string()];
     let regle = Cible {
         genre: "bat",
@@ -638,7 +749,9 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
         ruche_detruite: false,
         lieu: lieu_ruche(d, etat, ruche),
         defense: Some(Defense {
-            repoussee: !debout(&unites, &fin, Camp::Assaillant),
+            // D842 : repoussée quand la base tient et que plus rien de la horde ne peut l'atteindre (ce qui
+            // vole et ne frappe que dans les airs passe au-dessus).
+            repoussee: base > 0.0 && !menace(&unites, &profils, &fin, Camp::Assaillant),
             degats_pct: (1.0 - base) * r.defense.degats_max_pct * part,
             corrompus: Vec::new(),
         }),
@@ -784,12 +897,40 @@ mod tests {
             if tourelles > 0 {
                 v.contenus.insert(
                     "veh_combat".into(),
-                    [("tourelle_0".to_string(), tourelles as f64)].into(),
+                    [(crate::armes::VIEUX_STOCK.to_string(), tourelles as f64)].into(),
                 );
             }
             f.vaisseaux.push(v);
         }
         f
+    }
+
+    /// D842 : au corps à corps on ne frappe qu'à sa hauteur ; le kamikaze explose en touchant.
+    #[test]
+    fn les_unites_de_l_essaim() {
+        use crate::armes::Contre;
+        let d = donnees();
+        let vise = |genre: &str| profil_essaim(d, genre).armes[0].contre.clone();
+        assert_eq!(vise("gru"), [Contre::Sol]);
+        assert_eq!(vise("gru_aile"), [Contre::Air]);
+        assert_eq!(vise("cra_aile"), [Contre::Sol, Contre::Air]);
+        assert!(profil_essaim(d, "vermine").vole && profil_essaim(d, "vermine").kamikaze);
+        // Des chancres dès le niveau 2 : chacun qui touche tombe aussitôt.
+        assert!(horde(d, 1).iter().all(|(g, _)| g != "chancre"));
+        let mut explosions = 0;
+        for k in 0..10 {
+            let c = jouer(d, &flotte(3, 2), 0, 0, 2, 1.0, 1_000 + k * 7919);
+            for (i, salve) in c.salves.iter().enumerate() {
+                for tir in salve
+                    .iter()
+                    .filter(|t| t.touche && c.unites[t.de].genre == "chancre")
+                {
+                    assert_eq!(c.sante[i + 1][tir.de], 0.0);
+                    explosions += 1;
+                }
+            }
+        }
+        assert!(explosions > 0);
     }
 
     #[test]
@@ -817,7 +958,7 @@ mod tests {
         for tourelles in [0, 3, 4, 6, 9] {
             for ruche in 0..3 {
                 let mut etat = EtatBase::neuve(0);
-                etat.tourelles = vec![0; tourelles];
+                etat.tourelles = vec![crate::armes::VIEUX_STOCK.to_string(); tourelles];
                 let (mut repoussees, mut degats) = (0, 0.0);
                 let essais = 20;
                 for k in 0..essais {
@@ -1022,7 +1163,7 @@ mod tests {
         let apres = crate::bilan::calculer_avec(d, &etat).machines[&IdBatiment::Foreuse].debit_h;
         assert_eq!(apres, 0.0);
         // Le Périmètre corrompu : ses tourelles restent muettes.
-        etat.tourelles = vec![3, 3, 3, 3];
+        etat.tourelles = vec!["tourelle_laser_sol_3".to_string(); 4];
         let ruche = ruche_proche(d, &etat, 0).unwrap();
         let avec = jouer_vague(d, &etat, ruche, 5_000);
         etat.batiments

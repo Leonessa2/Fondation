@@ -222,9 +222,9 @@ cadeaux: Array<CadeauRecu>,
  */
 plein: string | null, 
 /**
- * Les tourelles posées au Périmètre (générations).
+ * Les tourelles posées au Périmètre : leurs objets (D841 ; des générations avant).
  */
-tourelles: Array<number>, 
+tourelles: Array<string>, 
 /**
  * Le bouclier dôme du Périmètre est allumé (D627).
  */

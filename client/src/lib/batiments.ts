@@ -1,6 +1,7 @@
 // Le « portrait » de chaque bâtiment pour la vue Composant : statut, phrase d'état, chiffre clé,
 // jauge. Tout est lu dans la vue calculée par le moteur ; ici on ne fait que choisir les mots.
 
+import { effetTourelle } from './tourelles';
 import textes from '../textes/fr.json';
 import type { Donnees } from '../types/Donnees';
 import type { IdBatiment } from '../types/IdBatiment';
@@ -559,6 +560,7 @@ export function performance(catalogue: Donnees, ligne: Ligne): { pct: number; fr
 /** Ce que fait un objet, en une ligne chiffrée (vide s'il n'y a rien de chiffré à dire). */
 export function effetObjet(catalogue: Donnees, objet: string): string {
   if (ficheEquipier(catalogue, objet)) return effetEquipier(catalogue, objet);
+  if (objet.startsWith('tourelle_')) return effetTourelle(catalogue, objet);
   const place = sorteDe(objet);
   if (place) return apport(catalogue, place.sorte, place.generation);
   const piece = /^(pompe|chaudiere|turbine)_(\d)$/.exec(objet);
@@ -572,7 +574,9 @@ export function effetObjet(catalogue: Donnees, objet: string): string {
         classe: classes[objet] ?? '',
         soute: `${nombre(nef.soute_kg)} kg`,
         blindage: nombre(nef.blindage),
-      }) + (nef.transporte > 0 ? remplir(j.vaisseau_embarque, { n: nef.transporte }) : '')
+      }) +
+      (nef.transporte > 0 ? remplir(j.vaisseau_embarque, { n: nef.transporte }) : '') +
+      remplir(j.armes.armure_de, { armure: (j.armes.armures as Record<string, string>)[nef.armure].toLowerCase() })
     );
   }
   const outils: Record<string, string> = t.outils;

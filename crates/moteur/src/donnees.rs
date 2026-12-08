@@ -878,6 +878,8 @@ pub struct FichierFlottes {
     pub equipements: Vec<FicheEquipement>,
     #[serde(rename = "apport")]
     pub apports: Vec<Apport>,
+    /// Les tourelles (D841) : leurs objets, apports et articles en sont tirés à la lecture.
+    pub tourelles: crate::armes::ReglesTourelles,
     pub saut: ReglesSaut,
     pub vitesse: crate::flottes::ReglesVitesse,
     pub combat: ReglesCombat,
@@ -923,17 +925,16 @@ pub struct ReglesCombat {
     pub sabotage: crate::superviseurs::ReglesSuperviseurs,
     #[serde(rename = "essaim")]
     pub essaim: Vec<GenreEssaim>,
-    /// Ce qu'un genre fait à un autre (1 par défaut).
-    pub multiplicateurs: BTreeMap<String, BTreeMap<String, f64>>,
+    /// D841 : la part des dégâts qui passe, selon l'attaque et l'armure (le tableau de Warcraft 3).
+    pub degats: crate::armes::TableDegats,
+    /// D841 : l'armure des bâtiments (la base, les tourelles du Périmètre).
+    pub armure_batiments: crate::armes::Armure,
 }
 
 impl ReglesCombat {
-    pub fn multiplicateur(&self, de: &str, vers: &str) -> f64 {
-        self.multiplicateurs
-            .get(de)
-            .and_then(|m| m.get(vers))
-            .copied()
-            .unwrap_or(1.0)
+    /// La part des dégâts d'une attaque qui passe une armure (D841).
+    pub fn part(&self, attaque: crate::armes::Attaque, armure: crate::armes::Armure) -> f64 {
+        crate::armes::part(&self.degats, attaque, armure)
     }
 }
 
@@ -1010,10 +1011,36 @@ pub struct ReglesRaid {
 #[serde(deny_unknown_fields)]
 pub struct GenreEssaim {
     pub genre: String,
+    /// D842 : sa classe (Kamikaze, Masse, Artilleur, Assaut, Tank), s'il vole, et sa portée (corps à corps :
+    /// seulement ce qui est à sa hauteur ; distance : sol et air).
+    pub classe: crate::armes::ClasseEssaim,
+    pub vole: bool,
+    pub portee: crate::armes::Portee,
+    /// La couvée en a `nombre` dès le niveau `des_niveau`, puis `par_niveau` de plus à chaque niveau.
+    #[serde(default = "un")]
+    pub des_niveau: usize,
     pub nombre: usize,
     pub par_niveau: usize,
     pub puissance: f64,
+    /// D841 : son attaque et son armure.
+    pub attaque: crate::armes::Attaque,
+    pub armure: crate::armes::Armure,
     pub blindage: f64,
+}
+
+fn un() -> usize {
+    1
+}
+
+impl GenreEssaim {
+    /// Combien la couvée de ce niveau en compte.
+    pub fn nombre_au(&self, niveau: usize) -> usize {
+        if niveau < self.des_niveau {
+            0
+        } else {
+            self.nombre + self.par_niveau * (niveau - self.des_niveau)
+        }
+    }
 }
 
 /// Le saut vers une autre planète (BIBLE §3.3, D55, D598).
@@ -1115,6 +1142,8 @@ pub struct FicheVaisseau {
     /// D840 : le type ne dit pas s'il roule ou vole, c'est sa propulsion montée (Moteur : terre, Propulseur :
     /// air). Celle-ci n'est que la propulsion d'un véhicule donné tout monté (`Vaisseau::d_usine`).
     pub usine: Domaine,
+    /// D841 : l'armure du type (légère, moyenne, lourde).
+    pub armure: crate::armes::Armure,
     /// D840 : la vitesse est celle du type (sur terrain normal), selon qu'il roule ou qu'il vole.
     pub vitesse_terre_kmh: f64,
     pub vitesse_air_kmh: f64,
@@ -1501,7 +1530,7 @@ pub fn objet_equipement(piece: Piece, generation: u8) -> String {
 
 /// Lit et assemble les fichiers (utile aux tests ; le jeu passe par [`donnees`]).
 pub fn lire() -> Result<Donnees, toml::de::Error> {
-    Ok(Donnees {
+    let mut d = Donnees {
         planete: "teide".into(),
         batiments: toml::from_str(BATIMENTS_TOML)?,
         centrale: toml::from_str(CENTRALE_TOML)?,
@@ -1523,7 +1552,9 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         securite: toml::from_str(SECURITE_TOML)?,
         parlement: toml::from_str(PARLEMENT_TOML)?,
         chantiers: toml::from_str(CHANTIERS_TOML)?,
-    })
+    };
+    crate::armes::deployer(&mut d);
+    Ok(d)
 }
 
 /// Tous les chiffres du jeu, lus une seule fois : ceux de Teide.
@@ -1711,7 +1742,6 @@ mod tests {
             }
             cites.extend(v.trouve_contenu.values().flat_map(|c| c.keys().cloned()));
         }
-        cites.push("tourelle_0".to_string());
         for s in &d.flottes.sortes_interet {
             cites.extend(s.contenu.keys().cloned());
         }
@@ -1724,7 +1754,6 @@ mod tests {
             cites.push(format!("robx_{g}"));
             cites.push(format!("baie_{g}"));
             cites.push(format!("androide_{g}"));
-            cites.push(format!("tourelle_{g}"));
         }
         for outil in crate::types::Outil::TOUS {
             cites.push(outil.nom().to_string());

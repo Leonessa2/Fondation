@@ -12,7 +12,6 @@
   let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.coyotech;
-  const generations: string[] = textes.jeu.generations;
 
   let colons = $state<string[] | null>(null);
   let choisi = $state('');
@@ -30,14 +29,14 @@
   const explos = $derived(enStock('drone_explo'));
   const rapports = $derived([...vue.etat.espionnages].reverse());
 
-  /** « 2 × Gen I, 1 × d'origine » : les tourelles par génération. */
-  function tourelles(liste: number[]): string {
+  /** « 2 × Tourelle Laser contre Sol Gen I, 1 × Tourelle UV du vieux stock » : les tourelles par sorte (D841). */
+  function tourelles(liste: string[]): string {
     if (liste.length === 0) return t.aucune_tourelle;
-    const parGen = new Map<number, number>();
-    for (const g of liste) parGen.set(g, (parGen.get(g) ?? 0) + 1);
-    return [...parGen.entries()]
-      .sort((a, b) => b[0] - a[0])
-      .map(([g, n]) => `${n} × ${generations[g] ?? g}`)
+    const parSorte = new Map<string, number>();
+    for (const o of liste) parSorte.set(o, (parSorte.get(o) ?? 0) + 1);
+    return [...parSorte.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([o, n]) => `${n} × ${nomObjet(o)}`)
       .join(', ');
   }
 </script>

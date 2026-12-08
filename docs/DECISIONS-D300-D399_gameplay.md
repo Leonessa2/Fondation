@@ -146,3 +146,20 @@ une **nouvelle forêt dense** qui camoufle les flottes au sol et sert à équili
 raid, autant de temps passé à vue). Recette mesurée : montagnes comme aujourd'hui (13 % des terres à 1 300–2 300 m, 4 % à 2 300–3 000 m,
 3,2 % au-dessus), Opaline ramenée à cette recette ; forêt dense ≈ 5 % des terres praticables (3 à 8 % selon la planète), Naesepe et
 Veyra 17 à 20 % ou un Superviseur déplacé. À remesurer après la retouche. Pas encore codé.
+
+**D328 · 08/12/2026 · Idées voisines du radar : réponses de Jonathan** (atelier d'idées ; suite de D326, D327) :
+- **Mucus** (« les Superviseurs ne couvrent pas là où il y a du mucus ») : les zones de mucus sont hors de la surveillance des Superviseurs.
+  L'idée « l'Essaim pond dans les angles morts » est donc sans objet (refusée).
+- **Feux de forêt (retenue, à maquetter)** : les brasiers de la Tempête solaire (D827) peuvent embraser la forêt dense ; brûlée, elle ne
+  camoufle plus jusqu'à ce qu'elle repousse ; la fumée cache tout tant que le feu dure ; coupe-feu (Support) et feu allumé (pillard) proposés.
+- **Tempêtes (retenue, modifiée)** : « les tempêtes empêchent le sonar du Superviseur de fonctionner ». Choix provisoire : un Superviseur
+  sous une tempête ne montre plus aucune flotte dans son rayon tant qu'elle le couvre (autre lecture possible : seules les flottes dans la
+  tempête sont cachées).
+- **Météorite (retenue, à maquetter)** : le cratère d'une chute de météorite (D636) est entouré quelques heures d'un nuage magnétique où
+  aucun radar ne voit ; course au métal, embuscades possibles.
+- **Deux types de forêt (retenue)** : une **forêt d'hiver** et une **forêt d'été**. Choix provisoire : **chacune camoufle à sa saison**
+  (forêt d'été du printemps à l'automne, forêt d'hiver l'hiver), posées à des endroits différents : les routes discrètes changent de place
+  avec la saison. Mesure (12 planètes) : l'hiver bloque le sol dès 1 800 m, il faut alors **≈ 12 % de forêt d'hiver** (8 à 15 %) contre
+  **≈ 5 % de forêt d'été** pour garder l'équilibre sol / air ; une forêt d'hiver qui camouflerait toute l'année ferait pencher l'été vers le sol.
+  Règle Q-RAD8 (« en hiver ? »).
+- Sans réponse : le ver comme couverture du sonar, la fausse balise de détresse. Rien n'est codé.

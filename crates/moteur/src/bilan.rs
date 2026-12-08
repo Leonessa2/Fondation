@@ -557,7 +557,13 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
                 mw += etat
                     .tourelles
                     .iter()
-                    .filter_map(|&g| d.production.perimetre.tourelle_mw.get(g as usize))
+                    .filter_map(|id| crate::armes::lire(&d.flottes.tourelles, id))
+                    .filter_map(|t| {
+                        d.production
+                            .perimetre
+                            .tourelle_mw
+                            .get(t.generation as usize)
+                    })
                     .sum::<f64>();
                 if etat.bouclier {
                     mw += d.production.perimetre.bouclier_mw;

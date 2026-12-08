@@ -9,6 +9,7 @@
   import { session } from '../../lib/etat.svelte';
   import { dureeJeuReel, nombre, pourcent } from '../../lib/format';
   import { BANNIERES, IMAGES, photoObjet } from '../../lib/images';
+  import { nomGenre } from '../../lib/combat.svelte';
   import type { IdBatiment } from '../../types/IdBatiment';
   import textes from '../../textes/fr.json';
   import type { Roche } from '../../types/Roche';
@@ -24,6 +25,32 @@
   /** Ce que chaque Bâtiment-Colonie accueille (Jonathan, 08/12). */
   const accueille: Record<string, string> = textes.jeu.wiki.accueille;
   const effets: Record<string, string> = { ...textes.jeu.outils, ...textes.jeu.wiki.effets_modules };
+  // D841 : les armes et les armures.
+  const armes = textes.jeu.armes;
+  const attaques: Record<string, string> = armes.attaques;
+  const armures: Record<string, string> = armes.armures;
+  const contre: Record<string, string> = armes.contre;
+  const familles: Record<string, string> = armes.familles;
+  const tr = c.flottes.tourelles;
+  const ATTAQUES = ['normale', 'percante', 'siege', 'magique', 'chaos', 'sorts', 'heros'] as const;
+  const ARMURES = ['legere', 'moyenne', 'lourde', 'fortifiee', 'heros', 'sans_armure'] as const;
+  const part = (a: (typeof ATTAQUES)[number], b: (typeof ARMURES)[number]) => c.flottes.combat.degats[a]?.[b] ?? 1;
+  const estTourelle = (objet: string) => objet.startsWith('tourelle_');
+  const classesEssaim: Record<string, string> = armes.classes_essaim;
+  const portees: Record<string, string> = armes.portees;
+  /** D842 : au corps à corps, seulement ce qui est à sa hauteur ; à distance, le sol et les airs. */
+  const viseEssaim = (vole: boolean, portee: string) => (portee === 'distance' ? `${contre.sol}, ${contre.air}` : vole ? contre.air : contre.sol);
+  /** Qui porte quelle armure, quelle attaque, et ce qu'il vise. */
+  const unites = [
+    ...c.flottes.vaisseau.map((v) => ({ nom: `Véhicule : ${nomObjet(v.id)}`, armure: v.armure, attaque: 'ses tourelles', vise: 'selon ses tourelles' })),
+    { nom: 'La base, les tourelles du Périmètre', armure: c.flottes.combat.armure_batiments, attaque: 'ses tourelles', vise: 'selon ses tourelles' },
+    {
+      nom: 'Garde d’Open Security',
+      armure: c.securite.garde.armure,
+      attaque: attaques[c.securite.garde.attaque],
+      vise: c.securite.garde.contre.map((x) => contre[x]).join(', '),
+    },
+  ];
 
   const permis = $derived(session.infos !== null && session.infos?.environnement !== 'prod');
   let filtre = $state('');
@@ -66,6 +93,7 @@
     ['batiments', 'Bâtiments-Colonie'],
     ['vehicules', 'Bâtiments-Véhicule'],
     ['composants', 'Composants de véhicule'],
+    ['armes', 'Armes et armures'],
     ['objets', 'Objets'],
     ['roches', 'Roches brutes'],
     ['mine', 'Centre d’exploitation minière'],
@@ -140,7 +168,7 @@
       vole, jamais les deux, sauf des terrestres embarqués dans des aériens qui ont la place.
     </p>
     <table>
-      <thead><tr><th></th><th>Type</th><th>Classe</th><th>Terrestre</th><th>Aérien</th><th>Vitesse sol / air</th><th>Soute</th><th>Blindage</th><th>Embarque</th></tr></thead>
+      <thead><tr><th></th><th>Type</th><th>Classe</th><th>Terrestre</th><th>Aérien</th><th>Vitesse sol / air</th><th>Soute</th><th>Blindage</th><th>Armure</th><th>Embarque</th></tr></thead>
       <tbody>
         {#each c.flottes.vaisseau.filter((v) => garde(v.id, nomObjet(v.id), classes[v.id])) as v (v.id)}
           <tr>
@@ -148,7 +176,7 @@
             <td>{nomObjet(v.id)}<br /><span class="id">{v.id}</span></td><td class="petit">{classes[v.id] ?? '—'}</td>
             <td>{variantes[v.id]?.terre ?? `${nomObjet(v.id)} terrestre`}</td><td>{variantes[v.id]?.air ?? `${nomObjet(v.id)} aérien`}</td>
             <td>{nombre(v.vitesse_terre_kmh)} / {nombre(v.vitesse_air_kmh)} km/h</td><td>{nombre(v.soute_kg)} kg</td><td>{nombre(v.blindage)}</td>
-            <td>{v.transporte || '—'}</td>
+            <td>{armures[v.armure]}</td><td>{v.transporte || '—'}</td>
           </tr>
         {/each}
       </tbody>
@@ -177,23 +205,92 @@
             <td>{e.propulsion === 'air' ? 'Aérien' : e.propulsion === 'terre' ? 'Terrestre' : 'Commun'}</td>
             <td>{e.requis ? 'oui' : e.propulsion ? 'oui (Moteur ou Propulseur)' : 'non'}</td>
             <td>{[e.cpu ? `${e.cpu} CPU` : '', e.mw ? `${nombre(e.mw, 1)} MW` : ''].filter(Boolean).join(' · ') || '—'}</td>
-            <td>{nombre(e.stockage_kg)} kg</td><td class="petit">{e.accepte.map(nomObjet).join(', ') || '—'}</td>
+            <td>{nombre(e.stockage_kg)} kg</td>
+            <td class="petit">{e.accepte.some(estTourelle) ? 'toutes les tourelles (voir Armes et armures)' : e.accepte.map(nomObjet).join(', ') || '—'}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    <p class="note">Les tourelles du Poste de combat sont décrites plus bas, dans « Armes et armures ».</p>
+    <table>
+      <thead><tr><th></th><th>Objet qu’on y range</th><th>Donne CPU</th><th>Donne MW</th><th>Porte</th><th>Puissance</th></tr></thead>
+      <tbody>
+        {#each c.flottes.apport.filter((a) => !estTourelle(a.objet)) as a (a.objet)}
+          <tr>{@render vignette(photoObjet(a.objet))}<td>{nomObjet(a.objet)}</td><td>{a.cpu || '—'}</td><td>{a.mw ? nombre(a.mw, 1) : '—'}</td><td>{a.portance_kg ? `${nombre(a.portance_kg)} kg` : '—'}</td><td>{a.puissance || '—'}</td></tr>
+        {/each}
+      </tbody>
+    </table>
+
+    <h3 id="wiki-armes">Armes et armures</h3>
+    <p class="note">
+      Le système de Warcraft 3 The Frozen Throne, tel quel (D841). Chaque arme a un <b>type d’attaque</b>, chaque unité un <b>type
+      d’armure</b> : le tableau dit quelle part des dégâts passe. Ensuite le blindage (les points d’armure) arrête b / (b +
+      {nombre(c.flottes.combat.blindage_moitie)}) des dégâts, au plus {pourcent(c.flottes.combat.blindage_max * 100)} : la formule de la page,
+      0,06 × a / (1 + 0,06 × a), avec 1 point d’armure = 6 de blindage. Une arme vise <b>le sol</b> ou <b>les airs</b> : un véhicule aérien
+      ne tire sur ce qui est au sol qu’avec des tourelles contre Sol. Une unité choisit d’autant plus une cible que son attaque y fait mal.
+    </p>
+    <table>
+      <thead><tr><th>Attaque \ armure</th>{#each ARMURES as b (b)}<th>{armures[b]}</th>{/each}</tr></thead>
+      <tbody>
+        {#each ATTAQUES as a (a)}
+          <tr>
+            <td>{attaques[a]}</td>
+            {#each ARMURES as b (b)}<td class:ok={part(a, b) > 1} class:wa={part(a, b) < 1}>{pourcent(part(a, b) * 100)}</td>{/each}
           </tr>
         {/each}
       </tbody>
     </table>
     <p class="note">
-      Tourelles : il en existe à <b>UV fort</b> (contre le Zerg), <b>aériennes</b> et <b>terrestres</b>. <i>Pas encore dans le jeu</i> : le
-      Poste de combat ne prend qu’une seule sorte de tourelle.
+      <b>Tourelles</b> : deux catégories, <b>contre Sol</b> et <b>contre Air</b>, et des familles, chacune un type d’attaque. Chaque famille
+      va de la Gen I à la Gen V, vendue par Defense Steel ; la Gen 0 est le vieux stock de tourelles UV trouvé à l’arrivée. Elles se montent
+      dans le Poste de combat d’un véhicule (plusieurs familles à la fois) ou se posent au Périmètre. Puissance et prix par génération :
+      les mêmes pour toutes les familles.
     </p>
     <table>
-      <thead><tr><th></th><th>Objet qu’on y range</th><th>Donne CPU</th><th>Donne MW</th><th>Porte</th><th>Puissance</th></tr></thead>
+      <thead><tr><th></th><th>Famille</th><th>Attaque</th><th>Catégories</th><th>Puissance (Gen 0 à V)</th><th>Prix (Gen I à V)</th></tr></thead>
       <tbody>
-        {#each c.flottes.apport as a (a.objet)}
-          <tr>{@render vignette(photoObjet(a.objet))}<td>{nomObjet(a.objet)}</td><td>{a.cpu || '—'}</td><td>{a.mw ? nombre(a.mw, 1) : '—'}</td><td>{a.portance_kg ? `${nombre(a.portance_kg)} kg` : '—'}</td><td>{a.puissance || '—'}</td></tr>
+        {#each tr.famille.filter((f) => garde(f.id, familles[f.id], attaques[f.attaque])) as f (f.id)}
+          <tr>
+            {@render vignette(photoObjet(`tourelle_${f.id}`))}
+            <td>{familles[f.id] ?? f.id}<br /><span class="id">tourelle_{f.id}_…</span></td><td>{attaques[f.attaque]}</td>
+            <td>{f.contre.map((x) => contre[x]).join(', ')}</td>
+            <td>{tr.puissance.map((p, g) => (g === 0 && !f.vieux_stock ? '—' : nombre(p))).join(' / ')}</td>
+            <td class="petit">{tr.achat.map((p) => nombre(p)).join(' / ')} TX (rachat {pourcent(tr.rachat_pct)})</td>
+          </tr>
         {/each}
       </tbody>
     </table>
+    <p class="note">
+      <b>L’Essaim</b> (D842) : cinq classes, chacune une unité au sol et une qui vole. Au <b>corps à corps</b>, une unité ne frappe que
+      ce qui est à sa hauteur ; à <b>distance</b>, le sol et les airs. Le <b>Kamikaze</b> explose en touchant sa cible. Une couvée
+      grandit d’un niveau tous les {dureeJeuReel(c.flottes.combat.palier_s)} : les unités arrivent à partir du niveau indiqué.
+    </p>
+    <table>
+      <thead><tr><th>Classe</th><th>Unité</th><th>Sol / air</th><th>Portée</th><th>Armure</th><th>Attaque</th><th>Vise</th><th>Puissance</th><th>Blindage</th><th>Nombre</th></tr></thead>
+      <tbody>
+        {#each c.flottes.combat.essaim.filter((g) => garde(g.genre, nomGenre(g.genre, 1), classesEssaim[g.classe])) as g (g.genre)}
+          <tr>
+            <td>{classesEssaim[g.classe] ?? g.classe}</td><td>{nomGenre(g.genre, 1)}<br /><span class="id">{g.genre}</span></td>
+            <td>{g.vole ? 'air' : 'sol'}</td><td>{portees[g.portee]}</td><td>{armures[g.armure]}</td>
+            <td>{g.puissance > 0 ? attaques[g.attaque] : '—'}</td><td>{g.puissance > 0 ? viseEssaim(g.vole, g.portee) : '—'}</td>
+            <td>{g.puissance > 0 ? nombre(g.puissance, 3) : '—'}</td><td>{pourcent(g.blindage * 100)}</td>
+            <td class="petit">{g.nombre} dès le niveau {g.des_niveau}{g.par_niveau ? `, +${g.par_niveau} par niveau` : ''}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    <table>
+      <thead><tr><th>Unité</th><th>Armure</th><th>Attaque</th><th>Vise</th></tr></thead>
+      <tbody>
+        {#each unites.filter((u) => garde(u.nom, armures[u.armure])) as u (u.nom)}
+          <tr><td>{u.nom}</td><td>{armures[u.armure]}</td><td>{u.attaque}</td><td>{u.vise}</td></tr>
+        {/each}
+      </tbody>
+    </table>
+    <p class="note">
+      <i>Pas encore dans le jeu</i> : les unités Héros, les attaques Chaos, Sorts et Héros, l’armure « sans armure » des drones et de
+      l’équipage à pied, les dessins des nouvelles unités de l’Essaim dans le replay, les Superviseurs, forts, Métropoles et Capitale au combat (fortifiés, comme la base et les ruches).
+    </p>
 
     <h3 id="wiki-objets">Objets ({c.objets.objet.length})</h3>
     <table>

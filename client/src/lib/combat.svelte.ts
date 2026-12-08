@@ -76,7 +76,9 @@ export function niveauCombat(combat: Combat): number {
 /** La horde d'une couvée : genre → nombre (la couvée elle-même comprise). */
 export function horde(ruche: number): [string, number][] {
   const n = niveauRuche(ruche);
-  return jeu.catalogue!.flottes.combat.essaim.map((g): [string, number] => [g.genre, g.nombre + g.par_niveau * (n - 1)]).filter(([, q]) => q > 0);
+  return jeu
+    .catalogue!.flottes.combat.essaim.map((g): [string, number] => [g.genre, n < g.des_niveau ? 0 : g.nombre + g.par_niveau * (n - g.des_niveau)])
+    .filter(([, q]) => q > 0);
 }
 
 /** Vrai si la ruche est détruite et pas encore repoussée ; sinon null. Le temps qui reste avant qu'elle repousse. */
@@ -123,9 +125,21 @@ export function hordeEnMots(ruche: number): string {
     .join(', ');
 }
 
+/** PROVISOIRE (D842) : le replay ne dessine encore que trois unités de l'Essaim ; les autres prennent le dessin le plus proche. */
+const DESSIN_REPLAY: Record<string, string> = {
+  garde: 'inf',
+  chancre: 'gru',
+  vermine: 'gru',
+  gru_aile: 'gru',
+  cra_aile: 'cra',
+  cafard: 'cra',
+  cafard_aile: 'cra',
+  beh_aile: 'beh',
+};
+
 /** Les unités pour le replay : les gardes Open Security y sont de l'infanterie. */
 function unitesReplay(combat: Combat) {
-  return combat.unites.map((u) => ({ camp: u.camp === 'assaillant' ? 'A' : 'D', type: u.genre === 'garde' ? 'inf' : u.genre }));
+  return combat.unites.map((u) => ({ camp: u.camp === 'assaillant' ? 'A' : 'D', type: DESSIN_REPLAY[u.genre] ?? u.genre }));
 }
 
 /** L'adresse du replay d'un combat. `integre` : dans la page du rapport, à la place de la scène (sans ✕

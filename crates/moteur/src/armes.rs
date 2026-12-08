@@ -1,0 +1,392 @@
+//! Les armes et les armures (D841). Jonathan, 08/12 : « il faut qu'il n'y ait que 2 catégories de
+//! tourelle (tourelle contre Sol / tourelle contre Air) et qu'il y ait différents types de tourelle,
+//! Laser, UV, etc., sur le même principe que celui de Warcraft 3 Frozen Throne […] je veux exactement le
+//! même système ». Chaque arme a un type d'attaque, chaque unité un type d'armure ; le tableau
+//! `[combat.degats]` dit quelle part des dégâts passe (100 % = tous). Les points d'armure réduisent
+//! ensuite les dégâts de 0,06 × a / (1 + 0,06 × a) : c'est notre blindage, b / (b + 100), où 1 point
+//! d'armure vaut 6 de blindage (100 / 6 ≈ 16,7 points pour la moitié).
+//!
+//! Une tourelle (`tourelle_{famille}_{contre}_{génération}`) est d'une famille (son type d'attaque),
+//! d'une catégorie (contre Sol ou contre Air : ce qu'elle peut viser) et d'une génération (I à V ; 0 =
+//! les tourelles UV du vieux stock trouvé à l'arrivée). Les objets, leurs apports et les articles de
+//! Defense Steel sont tirés de `[tourelles]` à la lecture des données ([`deployer`]).
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::donnees::{Apport, Article, Donnees, FicheObjet};
+
+/// Le type d'attaque d'une arme (les noms de la page de Warcraft 3 : Normale, Perçante, Siège,
+/// Magique, Chaos, Sorts, Héros).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum Attaque {
+    Normale,
+    Percante,
+    Siege,
+    Magique,
+    Chaos,
+    Sorts,
+    Heros,
+}
+
+/// Le type d'armure d'une unité.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum Armure {
+    Legere,
+    Moyenne,
+    Lourde,
+    Fortifiee,
+    Heros,
+    SansArmure,
+}
+
+/// Ce qu'une arme peut viser : ce qui est au sol, ce qui vole.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum Contre {
+    Sol,
+    Air,
+}
+
+impl Contre {
+    pub const TOUS: [Contre; 2] = [Contre::Sol, Contre::Air];
+
+    pub fn nom(self) -> &'static str {
+        match self {
+            Contre::Sol => "sol",
+            Contre::Air => "air",
+        }
+    }
+
+    /// Ce qui vise une unité qui vole, ou non.
+    pub fn de(vole: bool) -> Contre {
+        if vole {
+            Contre::Air
+        } else {
+            Contre::Sol
+        }
+    }
+}
+
+/// D842 : la classe d'une unité de l'Essaim (Jonathan, 08/12 : Kamikaze, Masse, Artilleur, Assaut, Tank),
+/// et la ruche elle-même.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum ClasseEssaim {
+    Kamikaze,
+    Masse,
+    Artilleur,
+    Assaut,
+    Tank,
+    Ruche,
+}
+
+/// D842 : au corps à corps, une unité ne frappe que ce qui est à sa hauteur (au sol si elle roule ou rampe,
+/// dans les airs si elle vole) ; à distance, elle vise le sol et les airs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum Portee {
+    Cac,
+    Distance,
+}
+
+impl Portee {
+    /// Ce que vise une unité de cette portée, selon qu'elle vole.
+    pub fn vise(self, vole: bool) -> Vec<Contre> {
+        match self {
+            Portee::Cac => vec![Contre::de(vole)],
+            Portee::Distance => Contre::TOUS.to_vec(),
+        }
+    }
+}
+
+/// Une arme au combat : sa puissance (déjà multipliée par `puissance_par_point`), son type d'attaque
+/// et ce qu'elle vise.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Arme {
+    pub puissance: f64,
+    pub attaque: Attaque,
+    pub contre: Vec<Contre>,
+}
+
+impl Arme {
+    pub fn vise(&self, vole: bool) -> bool {
+        self.contre.contains(&Contre::de(vole))
+    }
+}
+
+/// Ajoute une arme à une liste, en cumulant la puissance de celles qui tirent pareil.
+pub fn cumuler(armes: &mut Vec<Arme>, arme: Arme) {
+    if arme.puissance <= 0.0 {
+        return;
+    }
+    match armes
+        .iter_mut()
+        .find(|a| a.attaque == arme.attaque && a.contre == arme.contre)
+    {
+        Some(a) => a.puissance += arme.puissance,
+        None => armes.push(arme),
+    }
+}
+
+/// Le tableau des dégâts : la part qui passe, selon l'attaque et l'armure (1 si rien n'est dit).
+pub type TableDegats = BTreeMap<Attaque, BTreeMap<Armure, f64>>;
+
+pub fn part(table: &TableDegats, attaque: Attaque, armure: Armure) -> f64 {
+    table
+        .get(&attaque)
+        .and_then(|l| l.get(&armure))
+        .copied()
+        .unwrap_or(1.0)
+}
+
+/// Les tourelles (D841) : leurs chiffres par génération, et leurs familles.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesTourelles {
+    /// La compagnie qui les vend (D643).
+    pub compagnie: String,
+    /// Par génération, de 0 (le vieux stock) à V.
+    pub puissance: Vec<f64>,
+    pub poids_kg: Vec<f64>,
+    /// Le prix d'achat de la Gen I à la Gen V (le vieux stock ne se vend pas neuf).
+    pub achat: Vec<f64>,
+    /// Ce que la compagnie en rachète, en % du prix d'achat (le vieux stock : celui de la Gen I).
+    pub rachat_pct: f64,
+    #[serde(rename = "famille")]
+    pub familles: Vec<FamilleTourelle>,
+}
+
+/// Une famille de tourelles : un type d'attaque, et les catégories où elle existe.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FamilleTourelle {
+    pub id: String,
+    pub attaque: Attaque,
+    pub contre: Vec<Contre>,
+    /// Elle existe aussi en génération 0, contre Sol : le vieux stock de l'arrivée.
+    #[serde(default)]
+    pub vieux_stock: bool,
+}
+
+/// Une tourelle lue de son identifiant.
+#[derive(Debug, Clone, Copy)]
+pub struct Tourelle<'a> {
+    pub famille: &'a FamilleTourelle,
+    pub contre: Contre,
+    pub generation: u8,
+}
+
+/// L'identifiant d'une tourelle : `tourelle_uv_sol_1`.
+pub fn objet(famille: &str, contre: Contre, generation: u8) -> String {
+    format!("tourelle_{famille}_{}_{generation}", contre.nom())
+}
+
+/// Les tourelles UV du vieux stock trouvé à l'arrivée (Jonathan, 08/12 : « des tourelles de type UV
+/// retrouvées dans un vieux stock, afin de faire face à la première attaque de zerg »).
+pub const VIEUX_STOCK: &str = "tourelle_uv_sol_0";
+
+/// La tourelle d'un identifiant, s'il en est une.
+pub fn lire<'a>(r: &'a ReglesTourelles, id: &str) -> Option<Tourelle<'a>> {
+    let reste = id.strip_prefix("tourelle_")?;
+    let (avant, generation) = reste.rsplit_once('_')?;
+    let (famille, contre) = avant.rsplit_once('_')?;
+    let generation: u8 = generation.parse().ok()?;
+    let contre = Contre::TOUS.into_iter().find(|c| c.nom() == contre)?;
+    let famille = r.familles.iter().find(|f| f.id == famille)?;
+    let existe = famille.contre.contains(&contre)
+        && (1..r.puissance.len() as u8).contains(&generation)
+        || generation == 0 && famille.vieux_stock && contre == Contre::Sol;
+    existe.then_some(Tourelle {
+        famille,
+        contre,
+        generation,
+    })
+}
+
+/// Toutes les tourelles, famille par famille : le vieux stock, puis Gen I à V contre Sol, contre Air.
+pub fn toutes(r: &ReglesTourelles) -> Vec<String> {
+    let mut ids = Vec::new();
+    for f in &r.familles {
+        if f.vieux_stock {
+            ids.push(objet(&f.id, Contre::Sol, 0));
+        }
+        for &c in &f.contre {
+            for g in 1..r.puissance.len() as u8 {
+                ids.push(objet(&f.id, c, g));
+            }
+        }
+    }
+    ids
+}
+
+/// L'arme d'une tourelle (puissance brute, sans `puissance_par_point`).
+pub fn arme(r: &ReglesTourelles, t: &Tourelle) -> Arme {
+    Arme {
+        puissance: r
+            .puissance
+            .get(t.generation as usize)
+            .copied()
+            .unwrap_or_default(),
+        attaque: t.famille.attaque,
+        contre: vec![t.contre],
+    }
+}
+
+/// Le marqueur de `accepte` qui veut dire « toutes les tourelles » (le Poste de combat).
+pub const TOUTES: &str = "tourelle_*";
+
+/// Ajoute aux données les objets, les apports et les articles des tourelles, et remplace le marqueur
+/// [`TOUTES`] dans ce qu'acceptent les équipements de véhicule.
+pub fn deployer(d: &mut Donnees) {
+    let r = d.flottes.tourelles.clone();
+    let ids = toutes(&r);
+    for id in &ids {
+        let Some(t) = lire(&r, id) else { continue };
+        let g = t.generation as usize;
+        d.objets.objets.push(FicheObjet {
+            id: id.clone(),
+            categorie: "defense".into(),
+            vrac: false,
+            poids_kg: r.poids_kg.get(g).copied().unwrap_or_default(),
+        });
+        d.flottes.apports.push(Apport {
+            objet: id.clone(),
+            cpu: 0,
+            mw: 0.0,
+            portance_kg: 0.0,
+            puissance: r.puissance.get(g).copied().unwrap_or_default(),
+        });
+        let achat = r.achat.get(g.max(1) - 1).copied().unwrap_or_default();
+        d.metropole.articles.push(Article {
+            objet: id.clone(),
+            compagnie: r.compagnie.clone(),
+            achat: (g > 0).then_some(achat),
+            vente: Some((achat * r.rachat_pct / 100.0).round()),
+        });
+    }
+    for e in &mut d.flottes.equipements {
+        if e.accepte.iter().any(|a| a == TOUTES) {
+            e.accepte.retain(|a| a != TOUTES);
+            e.accepte.extend(ids.iter().cloned());
+        }
+    }
+}
+
+/// D841 : ce que devient une tourelle d'avant (`tourelle_0` à `tourelle_5`) : celles de l'arrivée sont
+/// le vieux stock UV, les lasers de Defense Steel deviennent des tourelles Laser contre Sol.
+pub fn d_avant(ancien: &str) -> Option<String> {
+    let g: u8 = ancien.strip_prefix("tourelle_")?.parse().ok()?;
+    Some(match g {
+        0 => VIEUX_STOCK.to_string(),
+        g => objet("laser", Contre::Sol, g),
+    })
+}
+
+/// Les tourelles posées au Périmètre, lues d'une base d'avant D841 (des générations) ou d'aujourd'hui.
+pub fn lire_posees<'de, D: serde::Deserializer<'de>>(lecteur: D) -> Result<Vec<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Posee {
+        Generation(u8),
+        Objet(String),
+    }
+    let posees = Vec::<Posee>::deserialize(lecteur)?;
+    Ok(posees
+        .into_iter()
+        .map(|p| match p {
+            Posee::Generation(g) => d_avant(&format!("tourelle_{g}")).unwrap_or_default(),
+            Posee::Objet(id) => id,
+        })
+        .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::donnees::donnees;
+
+    #[test]
+    fn les_tourelles_se_lisent_de_leur_nom() {
+        let d = donnees();
+        let r = &d.flottes.tourelles;
+        let t = lire(r, "tourelle_uv_sol_0").unwrap();
+        assert_eq!(t.famille.attaque, Attaque::Magique);
+        assert_eq!((t.contre, t.generation), (Contre::Sol, 0));
+        assert_eq!(
+            lire(r, "tourelle_laser_air_5").map(|t| t.contre),
+            Some(Contre::Air)
+        );
+        // Pas d'obus contre Air, pas de Gen VI, pas de vieux stock laser.
+        assert!(lire(r, "tourelle_obus_air_1").is_none());
+        assert!(lire(r, "tourelle_uv_sol_6").is_none());
+        assert!(lire(r, "tourelle_laser_sol_0").is_none());
+        for id in toutes(r) {
+            assert!(d.objet(&id).is_some(), "{id}");
+            assert!(d.flottes.apport(&id).is_some(), "{id}");
+            assert!(lire(r, &id).is_some(), "{id}");
+        }
+        // Le Poste de combat les accepte toutes ; Defense Steel les vend toutes, sauf le vieux stock.
+        let poste = d.flottes.equipement("veh_combat").unwrap();
+        assert!(poste
+            .accepte
+            .iter()
+            .any(|a| a == "tourelle_mitrailleuse_air_3"));
+        assert!(!poste.accepte.iter().any(|a| a == TOUTES));
+        let vendue = |id: &str| {
+            d.metropole
+                .articles
+                .iter()
+                .any(|a| a.objet == id && a.achat.is_some())
+        };
+        assert!(vendue("tourelle_uv_air_1"));
+        assert!(!vendue(VIEUX_STOCK));
+    }
+
+    /// Le tableau de la page : quelques cases.
+    #[test]
+    fn le_tableau_des_degats() {
+        let t = &donnees().flottes.combat.degats;
+        assert_eq!(part(t, Attaque::Normale, Armure::Moyenne), 1.5);
+        assert_eq!(part(t, Attaque::Percante, Armure::Legere), 2.0);
+        assert_eq!(part(t, Attaque::Siege, Armure::Fortifiee), 1.5);
+        assert_eq!(part(t, Attaque::Magique, Armure::Lourde), 2.0);
+        assert_eq!(part(t, Attaque::Magique, Armure::Fortifiee), 0.35);
+        assert_eq!(part(t, Attaque::Chaos, Armure::Fortifiee), 1.0);
+        assert_eq!(part(t, Attaque::Sorts, Armure::Heros), 0.7);
+        assert_eq!(part(t, Attaque::Heros, Armure::Fortifiee), 0.5);
+    }
+
+    #[test]
+    fn les_tourelles_d_avant() {
+        assert_eq!(d_avant("tourelle_0").as_deref(), Some(VIEUX_STOCK));
+        assert_eq!(
+            d_avant("tourelle_3").as_deref(),
+            Some("tourelle_laser_sol_3")
+        );
+        assert_eq!(d_avant("tourelle_uv_sol_1"), None);
+        let posees: Vec<String> = lire_posees(&mut serde_json::Deserializer::from_str(
+            r#"[0, 2, "tourelle_uv_air_1"]"#,
+        ))
+        .unwrap();
+        assert_eq!(
+            posees,
+            [
+                "tourelle_uv_sol_0",
+                "tourelle_laser_sol_2",
+                "tourelle_uv_air_1"
+            ]
+        );
+    }
+}

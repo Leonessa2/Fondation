@@ -532,3 +532,57 @@ plutôt dans la Capitale ») :
   Bâtiments-Véhicule, Composants de véhicule et leurs objets, puis objets, roches, mine, raffinerie, planètes (9 planètes,
   3 Métropoles et 1 Capitale chacune, exotique et son cours), commandes à la Capitale. Ce qui n'est pas codé y est marqué
   « pas encore dans le jeu ». Bâtiments-Capitale, Métropole, Superviseur, Forts, Ligue : Jonathan les décrira.
+
+**D841 · 08/12/2026 · Les tourelles : armes et armures, le système de Warcraft 3** (codé ; Jonathan : « il faut qu'il n'y
+ait que 2 catégories de tourelle (contre Sol / contre Air) et différents types de tourelle, Laser, UV, etc., sur le même
+principe que Warcraft 3 Frozen Throne […] je veux exactement le même système ») :
+- Chaque arme a un **type d'attaque** (les noms de la page : Normale, Perçante, Siège, Magique, Chaos, Sorts, Héros),
+  chaque unité un **type d'armure** (Légère, Moyenne, Lourde, Fortifiée, Héros, Sans armure). Le tableau de la page dit la
+  part des dégâts qui passe (`[combat.degats]`, ex. Perçante × Légère 200 %, Magique × Fortifiée 35 %, Chaos 100 %
+  partout). Il remplace l'ancien tableau des genres (`[combat.multiplicateurs]`). Le blindage reste la formule de la
+  page (0,06 × a / (1 + 0,06 × a) = b / (b + 100), 1 point d'armure = 6 de blindage). Une unité choisit d'autant plus
+  une cible que son attaque y fait mal.
+- **Deux catégories de tourelle** : contre Sol, contre Air (ce qu'elles peuvent viser). Un véhicule aérien armé se bat
+  désormais (ruches, raids, interceptions), mais ne vise le sol qu'avec des tourelles contre Sol (Jonathan : « selon le
+  type d'armes ils peuvent ou non attaquer les unités au sol »).
+- **Familles** (PROVISOIRE, Q-K103) : Mitrailleuse (Normale), Laser (Perçante), Canon à obus (Siège, contre Sol
+  seulement), UV (Magique), chacune Gen I à V, vendues par Defense Steel (Jonathan : « tout ») : 800 à 12 800 TX, rachat
+  40 % ; puissance 30 à 90 (la règle d'avant). Objets `tourelle_{famille}_{sol|air}_{génération}`, tirés de
+  `[tourelles]` (flottes.toml) à la lecture des données. Elles se montent dans le Poste de combat (plusieurs familles à la
+  fois) ou se posent au Périmètre (qui garde maintenant l'objet de chaque tourelle).
+- **Départ** : les tourelles de l'arrivée sont des **tourelles UV d'un vieux stock** (Gen 0, puissance 15 ; Jonathan :
+  « afin de faire face à la première attaque de zerg »). Les bases existantes sont mises à jour : `tourelle_0` → vieux
+  stock UV, les lasers Gen I à V de Defense Steel → Laser contre Sol de même génération (Entrepôt, stockages, soutes,
+  Postes de combat, commandes en route, Périmètre).
+- **Armures** : véhicules selon leur type (Jonathan : « selon le type ») : Légère pour Intercepteur (Buggy), Chasseur,
+  Furtif ; Moyenne pour Bombardier, Stockeur, Ravitailleur, Logistique ; Lourde pour Maraudeur, Porte-vaisseaux.
+  Fortifiée : les bâtiments (la base, les tourelles du Périmètre, la ruche). Héros : personne pour l'instant. Sans
+  armure : les gardes d'Open Security à pied (plus tard les drones et l'équipage).
+- **Essaim** (Jonathan : « ça dépend du type d'unité zerg » ; PROVISOIRE, Q-K103) : grouillant Légère / Normale ;
+  cracheur Lourde / Perçante (il touche aussi ce qui vole) ; béhémoth Lourde / Siège ; ruche Fortifiée. Les puissances
+  sont recalées pour garder les mêmes dégâts qu'avant contre un Buggy. Il faut maintenant des **obus** contre une ruche
+  et pour raider une base (l'UV n'y fait que 35 %) ; l'UV, lui, fait le double sur les Cracheurs et les Béhémoths.
+- Équilibre gardé (tests d'équilibre comparés avant / après) : vagues (part de la horde 0,7 au lieu de 0,6, tourelles du
+  Périmètre sans blindage en plus de leur armure fortifiée, base 0,7), ruches (blindage 0,63), raids (base 0,985).
+- Wiki : nouvelle section « Armes et armures » (tableau, familles, armure de chaque unité) ; l'armure du type sur la fiche
+  d'un véhicule ; une seule photo pour toutes les tourelles en attendant une par famille.
+
+**D842 · 08/12/2026 · Les unités de l'Essaim par classe** (codé ; description de Jonathan du 08/12) :
+- Cinq classes, chacune une unité au sol et une qui vole, avec l'armure et la portée données par Jonathan : **Kamikaze**
+  (sans armure, corps à corps), **Masse** (légère, corps à corps), **Artilleur** (légère, distance), **Assaut** (moyenne ;
+  corps à corps au sol, distance dans les airs), **Tank** (lourde, corps à corps). Plus la ruche (fortifiée).
+- **Noms** : Jonathan a repris ceux d'un autre jeu ; le Code ne peut pas les mettre dans Fondation. Gardés : Chancre,
+  Vermine, Cafard, Cafard ailé (les siens, des mots ordinaires) ; les autres prennent les noms déjà dans le jeu et
+  « ailé » pour ceux qui volent, sur son modèle « Cafard ailé » : Grouillant / Grouillant ailé (Masse), Cracheur /
+  Cracheur ailé (Artilleur), Béhémoth / Béhémoth ailé (Tank). PROVISOIRE (Q-K104).
+- **Portée** : au corps à corps, une unité ne frappe que ce qui est à sa hauteur (au sol si elle rampe, dans les airs si
+  elle vole) ; à distance, le sol et les airs. Un **Kamikaze** explose en touchant sa cible (il tombe aussitôt).
+- **Attaques** (PROVISOIRE, Q-K104 ; Jonathan n'en a pas donné) : Kamikaze Chaos (dégâts pleins partout), Masse et Tank
+  Normale, Artilleur Perçante, Assaut Siège (il casse les bâtiments). Le Cracheur passe d'armure lourde à légère.
+- Une couvée gagne ses unités avec ses niveaux (`des_niveau`) : niveau 1 Grouillants, Cracheurs ; niveau 2 Chancres,
+  Béhémoths ; niveau 3 Cafards, Grouillants ailés, Vermine ; niveau 4 Cracheurs et Cafards ailés ; niveau 5 Béhémoth ailé.
+- Le combat s'arrête quand plus personne ne peut atteindre personne ; une vague est repoussée quand la base tient et que
+  plus rien de la horde ne peut l'atteindre (ce qui vole au corps à corps passe au-dessus d'elle). Équilibre des vagues
+  gardé à peu près (tests d'équilibre comparés).
+- Wiki : la table de l'Essaim (classe, sol / air, portée, armure, attaque, ce qu'elle vise, niveau d'apparition). Le replay
+  ne dessine encore que le Grouillant, le Cracheur et le Béhémoth : les nouvelles unités prennent le dessin le plus proche.

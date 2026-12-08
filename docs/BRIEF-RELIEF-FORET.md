@@ -70,6 +70,27 @@ atteindre 0,67 (= 1 / 1,5).
   peut rester, mais seule la **nouvelle forêt dense** camoufle, à la part du tableau.
 - Les autres (Teide, Aliare, Jademe, Méride, Thalys, Aurèle) : montagnes bonnes, seulement poser la forêt dense.
 
+### Deux forêts : été et hiver (D328, choix provisoire)
+Chacune camoufle **à sa saison** et elles sont posées à des endroits différents (les routes discrètes changent de place avec la saison).
+L'hiver bloque le sol dès 1 800 m : il faut plus de forêt d'hiver pour garder l'équilibre (mesuré avec la grille d'hiver, mêmes raids).
+
+| Planète | Forêt d'été (printemps → automne) | Forêt d'hiver |
+|---|---|---|
+| Teide | 3 % | 12 % |
+| Aliare | 8 % | 14 % |
+| Celean | 3 % | 11 % |
+| Jademe | 5 % | 14 % |
+| Naesepe | 17 % | 23 % |
+| Méride | 5 % | 8 % |
+| Thalys | 4 % | 10 % |
+| Veyra | 20 % (≈ 5 % avec les 3 Superviseurs déplacés) | 28 % (à remesurer après déplacement) |
+| Ossane | 3 % | 11 % |
+| Aurèle | 3 % | 15 % |
+| Lazuria | 1 % | 12 % |
+| Opaline | après correction des montagnes | après correction des montagnes |
+
+Mucus : les Superviseurs ne couvrent pas les zones de mucus (D328) ; ces zones ne comptent pas dans l'équilibre.
+
 ## 4. Où poser la forêt dense (pistes, à vérifier par la mesure)
 - En plaine et en vallée basse (< 1 300 m), **dans la portée des Superviseurs**, là où le relief ne cache pas déjà : c'est là qu'elle compte.
 - En **couloirs** qui relient des zones d'angle mort entre bases, plutôt qu'en taches isolées ; les chiffres du tableau ont été mesurés avec

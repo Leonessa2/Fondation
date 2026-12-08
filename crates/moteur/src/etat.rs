@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 8;
+pub const VERSION_ETAT: u32 = 9;
 
 /// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
 pub const EPSILON: f64 = 1e-9;
@@ -287,9 +287,9 @@ pub struct EtatBase {
     /// Le combustible du plein automatique de LePlein (D644) ; aucun = pas de plein.
     #[serde(default)]
     pub plein: Option<String>,
-    /// Les tourelles posées au Périmètre (générations).
-    #[serde(default)]
-    pub tourelles: Vec<u8>,
+    /// Les tourelles posées au Périmètre : leurs objets (D841 ; des générations avant).
+    #[serde(default, deserialize_with = "crate::armes::lire_posees")]
+    pub tourelles: Vec<String>,
     /// Le bouclier dôme du Périmètre est allumé (D627).
     #[serde(default)]
     pub bouclier: bool,
@@ -872,7 +872,53 @@ impl EtatBase {
         if self.version < 8 {
             self.propulsion_d840();
         }
+        if self.version < 9 {
+            self.tourelles_d841();
+        }
         self.version = VERSION_ETAT;
+    }
+
+    /// D841 : les tourelles d'avant (`tourelle_0` à `tourelle_5`) prennent leur nom de famille : le vieux
+    /// stock UV, les lasers de Defense Steel. À l'Entrepôt (et dans les stockages des bâtiments), dans les
+    /// soutes, les Postes de combat, et les commandes en route. Le Périmètre se lit déjà ainsi.
+    fn tourelles_d841(&mut self) {
+        let echanger = |stock: &mut BTreeMap<String, f64>| {
+            let anciennes: Vec<String> = stock
+                .keys()
+                .filter(|cle| {
+                    let objet = cle.rsplit(':').next().unwrap_or(cle);
+                    crate::armes::d_avant(objet).is_some()
+                })
+                .cloned()
+                .collect();
+            for cle in anciennes {
+                let q = stock.remove(&cle).unwrap_or_default();
+                let (avant, objet) = match cle.rsplit_once(':') {
+                    Some((b, o)) => (format!("{b}:"), o.to_string()),
+                    None => (String::new(), cle.clone()),
+                };
+                let nouveau = crate::armes::d_avant(&objet).unwrap_or(objet);
+                *stock.entry(format!("{avant}{nouveau}")).or_insert(0.0) += q;
+            }
+        };
+        echanger(&mut self.entrepot);
+        for flotte in &mut self.flottes {
+            echanger(&mut flotte.soute);
+        }
+        let mut vaisseaux: Vec<&mut Vaisseau> = self.hangar.iter_mut().collect();
+        for flotte in &mut self.flottes {
+            vaisseaux.extend(flotte.vaisseaux.iter_mut());
+        }
+        for v in vaisseaux {
+            for contenu in v.contenus.values_mut() {
+                echanger(contenu);
+            }
+        }
+        for c in &mut self.commandes {
+            if let Some(nouveau) = crate::armes::d_avant(&c.objet) {
+                c.objet = nouveau;
+            }
+        }
     }
 
     /// D840 : le Buggy roule. Sa Turbine (le Propulseur, aérien) devient un Moteur, son Moteur Z8 (A8) un
@@ -1038,7 +1084,7 @@ impl EtatBase {
             self.tutoriel = TUTO_DECHARGER;
         }
         if self.tutoriel == TUTO_POSER_TOURELLES && !self.tourelles.is_empty() {
-            let reste = self.stock("tourelle_0") >= 1.0 - EPSILON;
+            let reste = self.stock(crate::armes::VIEUX_STOCK) >= 1.0 - EPSILON;
             let places = d
                 .production
                 .perimetre

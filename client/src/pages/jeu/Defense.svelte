@@ -11,6 +11,7 @@
   import { SIGNES } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
+  import { generationTourelle } from '../../lib/tourelles';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
@@ -39,14 +40,14 @@
   aide={t.protege}
 >
   <ul>
-    {#each posees as generation, position (position)}
+    {#each posees as objet, position (position)}
       {@const choisie = estSelection({ genre: 'tourelle', position })}
       <li>
-        <button class="place" class:choisie aria-pressed={choisie} title={nomObjet(`tourelle_${generation}`)} onclick={() => basculer({ genre: 'tourelle', position })}>
-          <span class="photo"><img src={photoObjet('tourelle_0')} alt="" /></span>
+        <button class="place" class:choisie aria-pressed={choisie} title={nomObjet(objet)} onclick={() => basculer({ genre: 'tourelle', position })}>
+          <span class="photo"><img src={photoObjet(objet)} alt="" /></span>
           <span class="nom">
-            <b>{nomObjet(`tourelle_${generation}`)}</b>
-            <span class="v">{nombre(consommation[generation] ?? 0, 1)}<small> MW</small></span>
+            <b>{nomObjet(objet)}</b>
+            <span class="v">{nombre(consommation[generationTourelle(objet)] ?? 0, 1)}<small> MW</small></span>
           </span>
           <span class="sous">{t.posee}</span>
         </button>

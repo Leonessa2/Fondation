@@ -127,7 +127,8 @@ objet = "scories"
 part = 0.448
 
 [perimetre]
-# Tourelles : 3 + n/4 ; celle d'origine consomme 1 MW, les Gen I à V 3 MW (BIBLE §5.4.3).
+# Tourelles : 3 + n/4 ; celle du vieux stock (Gen 0) consomme 1 MW, les Gen I à V 3 MW (BIBLE §5.4.3) ;
+# toutes les familles pareil (D841).
 places_base = 3
 places_tous_les = 4
 tourelle_mw = [1.0, 3.0, 3.0, 3.0, 3.0, 3.0]

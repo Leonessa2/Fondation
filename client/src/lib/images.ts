@@ -231,5 +231,7 @@ const PHOTOS_OBJETS: Record<string, string> = {
   survivant: obj_survivant,
 };
 export function photoObjet(objet: string): string | undefined {
+  // PROVISOIRE (D841) : toutes les tourelles ont la même photo, en attendant une par famille.
+  if (objet.startsWith('tourelle_')) return PHOTOS_OBJETS.tourelle;
   return PHOTOS_OBJETS[objet.replace(/_\d$/, '')];
 }

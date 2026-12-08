@@ -8,10 +8,15 @@ import type { ReglesEquipage } from "./ReglesEquipage";
 import type { ReglesFlottes } from "./ReglesFlottes";
 import type { ReglesInteret } from "./ReglesInteret";
 import type { ReglesSaut } from "./ReglesSaut";
+import type { ReglesTourelles } from "./ReglesTourelles";
 import type { ReglesVitesse } from "./ReglesVitesse";
 import type { SorteInteret } from "./SorteInteret";
 
 /**
  * Contenu de `donnees/flottes.toml` (D544).
  */
-export type FichierFlottes = { regles: ReglesFlottes, vaisseau: Array<FicheVaisseau>, equipement: Array<FicheEquipement>, apport: Array<Apport>, saut: ReglesSaut, vitesse: ReglesVitesse, combat: ReglesCombat, equipage: ReglesEquipage, equipier: Array<FicheEquipier>, interet: ReglesInteret, point_interet: Array<SorteInteret>, };
+export type FichierFlottes = { regles: ReglesFlottes, vaisseau: Array<FicheVaisseau>, equipement: Array<FicheEquipement>, apport: Array<Apport>, 
+/**
+ * Les tourelles (D841) : leurs objets, apports et articles en sont tirés à la lecture.
+ */
+tourelles: ReglesTourelles, saut: ReglesSaut, vitesse: ReglesVitesse, combat: ReglesCombat, equipage: ReglesEquipage, equipier: Array<FicheEquipier>, interet: ReglesInteret, point_interet: Array<SorteInteret>, };

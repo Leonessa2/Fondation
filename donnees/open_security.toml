@@ -5,6 +5,10 @@
 # Ce qu'un garde inflige (comme la puissance d'une tourelle) et ce qu'il encaisse.
 puissance = 45.0
 blindage = 0.3
+# D841 : un garde tire à l'arme ordinaire (normale) sur ce qui roule ou vole ; à pied, il n'a pas d'armure.
+attaque = "normale"
+armure = "sans_armure"
+contre = ["sol", "air"]
 
 [[contrat]]
 id = "patrouille"

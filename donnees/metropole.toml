@@ -606,36 +606,8 @@ compagnie = "astrocasse"
 achat = 1200.0
 vente = 480.0
 
-# Defense Steel (BIBLE §9.2, D643) : les lasers du Périmètre, Gen I à V. PROVISOIRE (Q-K55).
-[[article]]
-objet = "tourelle_1"
-compagnie = "defense_steel"
-achat = 800.0
-vente = 320.0
-
-[[article]]
-objet = "tourelle_2"
-compagnie = "defense_steel"
-achat = 1600.0
-vente = 640.0
-
-[[article]]
-objet = "tourelle_3"
-compagnie = "defense_steel"
-achat = 3200.0
-vente = 1280.0
-
-[[article]]
-objet = "tourelle_4"
-compagnie = "defense_steel"
-achat = 6400.0
-vente = 2560.0
-
-[[article]]
-objet = "tourelle_5"
-compagnie = "defense_steel"
-achat = 12800.0
-vente = 5120.0
+# Defense Steel (BIBLE §9.2, D643) : les tourelles, toutes les familles de la Gen I à la Gen V (D841) : tirées
+# de [tourelles] dans flottes.toml. PROVISOIRE (Q-K55, Q-K103).
 
 # CoyoTech (BIBLE §9.2 et §11.1, D648) : drones d'espionnage. PROVISOIRE (Q-K60). Le drone
 # d'exploration n'a plus de rôle pour l'instant (D279 : plus de gisements à trouver sur la carte).

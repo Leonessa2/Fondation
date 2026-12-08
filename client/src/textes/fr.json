@@ -499,6 +499,14 @@
       "ossanium": "Ossanium",
       "minerai_charge": "Minerai chargé",
       "tourelle": "Tourelle",
+      "tourelle_uv_sol_0": "Tourelle UV du vieux stock",
+      "tourelle_mitrailleuse_sol": "Mitrailleuse contre Sol",
+      "tourelle_mitrailleuse_air": "Mitrailleuse contre Air",
+      "tourelle_laser_sol": "Tourelle Laser contre Sol",
+      "tourelle_laser_air": "Tourelle Laser contre Air",
+      "tourelle_obus_sol": "Canon à obus contre Sol",
+      "tourelle_uv_sol": "Tourelle UV contre Sol",
+      "tourelle_uv_air": "Tourelle UV contre Air",
       "drone_espion": "Drone d’espionnage",
       "drone_explo": "Drone d’exploration",
       "veh_poste": "Navigation",
@@ -955,7 +963,7 @@
       "ne_vole_pas": "Pour sauter, la flotte doit voler : un véhicule terrestre ne voyage que dans la soute d’un transporteur.",
       "hors_de_portee": "Cette planète n’est pas à portée de saut : les portes vers les autres systèmes sont fermées.",
       "carburant_insuffisant": "Pas assez de carburant dans la soute pour ce saut (l’aller et le retour).",
-      "sans_arme": "Aucun véhicule terrestre armé et en état dans cette flotte : il faut des tourelles.",
+      "sans_arme": "Aucun véhicule armé et en état dans cette flotte : il faut des tourelles (un véhicule aérien ne vise le sol qu’avec des tourelles contre Sol).",
       "ruche_detruite": "Cette ruche est détruite. Elle repoussera."
     },
     "blocages": {
@@ -2824,7 +2832,7 @@
           "nom": "Raider",
           "devise": "« Le colon sympa, mais un peu bourrin. »",
           "compagnie": "Defense Steel",
-          "compagnie_note": "lasers et canons de Périmètre",
+          "compagnie_note": "tourelles : mitrailleuses, lasers, obus, UV",
           "avantages": [
             [
               "Soute de pillage",
@@ -4060,6 +4068,16 @@
       "manque_nom": "Charge encore {n} × {nom} depuis la barre rapide.",
       "plan_choisi": "Plan du Fusionneur : {nom}."
     },
+    "armes": {
+      "attaques": { "normale": "Normale", "percante": "Perçante", "siege": "Siège", "magique": "Magique", "chaos": "Chaos", "sorts": "Sorts", "heros": "Héros" },
+      "armures": { "legere": "Légère", "moyenne": "Moyenne", "lourde": "Lourde", "fortifiee": "Fortifiée", "heros": "Héros", "sans_armure": "Sans armure" },
+      "contre": { "sol": "contre Sol", "air": "contre Air" },
+      "fiche": "Attaque {attaque}, {contre} · puissance {puissance}.",
+      "armure_de": " · armure {armure}",
+      "familles": { "mitrailleuse": "Mitrailleuse", "laser": "Laser", "obus": "Canon à obus", "uv": "UV" },
+      "classes_essaim": { "kamikaze": "Kamikaze", "masse": "Masse", "artilleur": "Artilleur", "assaut": "Assaut", "tank": "Tank", "ruche": "Ruche" },
+      "portees": { "cac": "corps à corps", "distance": "distance" }
+    },
     "variantes_vaisseaux": {
       "buggy": { "terre": "Buggy" },
       "cargo": { "terre": "Camion", "air": "X38" }
@@ -4147,7 +4165,7 @@
       "entamee": "Déjà entamée par les colons de la planète : il lui reste {pct} % de sa santé.",
       "orage": "{danger} sur la ruche : les tirs des deux camps perdent {pct} % de précision. Elle passe dans {duree}.",
       "combattants": "{n} véhicule(s) armé(s) prêt(s) à combattre. Échanges simultanés, 12 salves au plus.",
-      "sans_arme": "Aucun véhicule terrestre armé et en état : montez un équipement de combat avec des tourelles.",
+      "sans_arme": "Aucun véhicule armé et en état : montez un Poste de combat avec des tourelles.",
       "attaquer": "Attaquer la ruche",
       "aller_attaquer": "Attaquer la ruche : {nom}",
       "en_route": "En route pour attaquer la ruche : le combat aura lieu à l’arrivée.",
@@ -4171,6 +4189,13 @@
           "béhémoth",
           "béhémoths"
         ],
+        "gru_aile": ["grouillant ailé", "grouillants ailés"],
+        "cra_aile": ["cracheur ailé", "cracheurs ailés"],
+        "beh_aile": ["béhémoth ailé", "béhémoths ailés"],
+        "cafard": ["cafard", "cafards"],
+        "cafard_aile": ["cafard ailé", "cafards ailés"],
+        "chancre": ["chancre", "chancres"],
+        "vermine": ["vermine", "vermines"],
         "ruche": [
           "la ruche",
           "la ruche"

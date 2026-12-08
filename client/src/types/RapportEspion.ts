@@ -6,8 +6,9 @@
 export type RapportEspion = { cible: string, instant: number, 
 /**
  * La génération de chaque tourelle posée au Périmètre.
+ * D841 : les tourelles posées (leurs objets).
  */
-tourelles: Array<number>, gardes: number, bouclier: boolean, flottes: number, 
+tourelles: Array<string>, gardes: number, bouclier: boolean, flottes: number, 
 /**
  * La puissance de la défense, estimée à ±15 % près.
  */

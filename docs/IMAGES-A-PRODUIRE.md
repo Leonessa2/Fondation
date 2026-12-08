@@ -429,3 +429,8 @@ Format : 1600 × 1000 px (16:9 un peu haut), JPG ou WebP. Les spots marchent dé
 - **Moteur (composant terrestre), Moteur M4, Radar (objet)** (D840) : reprennent pour l'instant les images du Propulseur, du
   Moteur A8 et du Radar de bord. À trouver en ligne (images libres) : un moteur de véhicule tout-terrain lourd, un bloc moteur
   compact, un petit module radar, sur fond neutre, photo réaliste.
+- **Tourelles par famille** (D841) : Mitrailleuse, Laser, Canon à obus, UV, chacune contre Sol et contre Air, et le vieux
+  stock UV ; toutes reprennent pour l'instant la photo de la tourelle (obj_tourelle). À trouver en ligne (images libres) : une
+  tourelle mitrailleuse, une tourelle laser, un canon à obus, un projecteur UV ; une version tournée vers le ciel pour contre Air.
+- **Replay du combat : les nouvelles unités de l'Essaim** (D842) : Chancre, Vermine, Grouillant ailé, Cracheur ailé, Cafard,
+  Cafard ailé, Béhémoth ailé prennent pour l'instant le dessin du Grouillant, du Cracheur ou du Béhémoth (maquettes/combat).

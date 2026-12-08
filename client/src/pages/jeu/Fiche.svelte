@@ -51,6 +51,7 @@
   import { pret, TUTO } from '../../lib/visio.svelte';
   import type { IdBatiment } from '../../types/IdBatiment';
   import Lien from '../../lib/Lien.svelte';
+  import { VIEUX_STOCK, generationTourelle } from '../../lib/tourelles';
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
   import type { Combustible } from '../../types/Combustible';
@@ -146,7 +147,7 @@
 
   /** Des tourelles de l'Entrepôt vont au Périmètre (D545). */
   async function poserTourelles(objet: string, combien: number) {
-    const actions: Action[] = Array(combien).fill({ type: 'poser_tourelle', generation: Number(objet.slice(-1)) });
+    const actions: Action[] = Array(combien).fill({ type: 'poser_tourelle', objet });
     await agir(lot(actions), remplir(t.pose, { nom: fois(nomObjet(objet), combien) }));
     if (enStock(objet) < 1 - 1e-9) fermer();
   }
@@ -172,8 +173,8 @@
   // --- Ce qui est posé dans un emplacement (D575) -------------------------------------------------
   // Un objet en place ne se retire jamais d'un bouton dans son emplacement : on clique l'emplacement,
   // et c'est ici, dans la fiche, que se trouve « Retirer vers l'Entrepôt ».
-  async function retirerTourelle(position: number, generation: number) {
-    const fait = await agir({ type: 'retirer_tourelle', position }, remplir(t.range, { nom: nomObjet('tourelle_' + generation) }));
+  async function retirerTourelle(position: number, objet: string) {
+    const fait = await agir({ type: 'retirer_tourelle', position }, remplir(t.range, { nom: nomObjet(objet) }));
     if (fait) fermer();
   }
   async function retirerModule(id: IdBatiment, objet: string) {
@@ -490,8 +491,8 @@
           BANNIERES[s.batiment],
         );
       case 'tourelle': {
-        const generation = vue.etat.tourelles[s.position] ?? 0;
-        const objet = 'tourelle_' + generation;
+        const objet = vue.etat.tourelles[s.position] ?? VIEUX_STOCK;
+        const generation = generationTourelle(objet);
         return a(dessinObjet(objet, 'defense'), nomObjet(objet), remplir(t.emplacement_n, { n: s.position + 1 }), COULEURS_GENERATION[generation], photoObjet(objet));
       }
       case 'module':
@@ -1068,14 +1069,15 @@
           </div>
         {/if}
       {:else if s.genre === 'tourelle'}
-        {@const generation = vue.etat.tourelles[s.position]}
-        {#if generation === undefined}
+        {@const posee = vue.etat.tourelles[s.position]}
+        {#if posee === undefined}
           <p class="note">{blocages.emplacement_vide}</p>
         {:else}
           {@const position = s.position}
-          {#if effet('tourelle_' + generation)}
+          {@const generation = generationTourelle(posee)}
+          {#if effet(posee)}
             <div class="zone" data-titre={t.zone_description}>
-              <p class="effet">{effet('tourelle_' + generation)}</p>
+              <p class="effet">{effet(posee)}</p>
             </div>
           {/if}
           <div class="zone" data-titre={t.zone_information}>
@@ -1090,7 +1092,7 @@
             {#if debut}
               <p class="note">{t.place_attend}</p>
             {:else}
-              <button class="btn bloc" disabled={jeu.occupe} onclick={() => retirerTourelle(position, generation)}>{t.ranger}</button>
+              <button class="btn bloc" disabled={jeu.occupe} onclick={() => retirerTourelle(position, posee)}>{t.ranger}</button>
               <p class="note">{t.ranger_aide}</p>
             {/if}
           </div>

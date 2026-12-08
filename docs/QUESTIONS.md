@@ -356,7 +356,7 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   1 300 et 2 300 m un tiers des cases est infranchissable. En échange, **une flotte au sol sous une forêt très dense (densité ≥ 0,8,
   celle des fourrés du printemps) est camouflée** : ni les Superviseurs ni les flottes radar ne la voient. 5,2 % de Teide ; angle mort
   du réseau au sol 19 % → 25 % ; pire Superviseur 58 %. Densité recalculée en Node comme le générateur des Cartes (contrôle : 1 337
-  fourrés du printemps retrouvés, aucun manqué). **À trancher** : contre les autres flottes aussi ? en hiver (arbres nus) ?
+  fourrés du printemps retrouvés, aucun manqué). **À trancher** : contre les autres flottes aussi ? — Hiver : **réglé par D328** (forêt d'été et forêt d'hiver, chacune à sa saison).
 - **Q-RAD9 (à trancher, 08/12)** — Même réglage (ombre 15 km, forêt ≥ 0,8) mesuré sur les 12 planètes (`outils/planete.mjs`, `outils/tableau.mjs`).
   **Relief seul : équilibré** — angle mort du réseau au sol 17 à 24 % partout, pire Superviseur 49 à 69 %. **La forêt crée les écarts** :
   forêt très dense de 2 % des terres (Méride) à 13 % (Opaline) → réseau 21 % (Méride) à 36 % (Lazuria) ; passages discrets 2 % des raids
@@ -377,6 +377,33 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   Veyra 20 % (ou un Superviseur déplacé), Opaline à remesurer après correction de ses montagnes.
 - **Q-RET3 (à trancher, 08/12, Cartes)** — Retouche n° 2 (Teide, `maquettes/outils/carte/retouche/CRITERES2.md`) : à l'automne la mer est déjà
   haute (+0,036) ; avec une marée pleine, 23 % des plaines sont coupées de la Capitale. Choix provisoire : marée d'automne moitié moins forte.
-- **Q-RET4 (à trancher, 08/12, Cartes)** — Forts en anneaux : seulement 9 sur Teide, car ses couvées sont près de la Capitale et le repli de
+- **Q-RET4 (dépassée le 08/12 : Jonathan placera les forts lui-même sur les anneaux nommés, voir Q-RET7)** — Forts en anneaux : seulement 9 sur Teide, car ses couvées sont près de la Capitale et le repli de
   beaucoup de forts traverserait le mucus (stade 2). Accepter que le repli traverse le stade 1 seulement donne environ 17 forts.
 - **Q-RET5 (à trancher, 08/12, Cartes)** — Emplacements : 301 (761 dans la v3), car la marée de chaque saison touche toutes les côtes.
+- **Q-RET6 (à trancher, 08/12, Cartes)** — Retouche n° 3 (Teide, `maquettes/outils/carte/retouche/CRITERES3.md`, planche 4) : quelle merveille ?
+  la Table (inspirée du mont Roraima), les Lames (Tsingy de Bemaraha) ou la Gorge (Grand Canyon). Noms provisoires.
+- **Q-RET7 (à trancher, 08/12, Cartes)** — Retouche n° 3, planche 6 : où mettre les forts et les forts de repli, sur les anneaux A (40 km) à I
+  (200 km) autour de la Capitale (« anneau C à 2 h ») ; en vert les emplacements dont le repli reste hors du mucus dans les 12 états.
+- **Q-RET8 (à trancher, 08/12, Cartes)** — Retouche n° 3 : à l'automne la mer est déjà haute partout ; la passe ouest y reste un haut-fond lent
+  même à mi-marée (trajet × 1,2). Garder, ou rendre la passe sèche à mi-marée d'automne (elle ne serait alors plus coupée à marée haute) ?
+- **Q-RET9 (à trancher, 08/12, Cartes)** — Retouche n° 3 : « départs équilibrés » compris comme « autant par Métropole (25), mêmes conditions »
+  (Superviseur à 35 km au plus, Essaim à 20 km au moins) ; la route jusqu'à sa Métropole va encore de 27 à 150 km. Resserrer donnerait moins de départs.
+- **Q-D327-1 (à trancher, 08/12, Cartes)** — Retouche D327 (`maquettes/outils/carte/d327/LISEZMOI.md`, proposition non validée) : la forêt dense
+  d'équilibrage **camoufle seulement** (choix provisoire) : elle ne ralentit ni ne bloque le passage. Faut-il un effet sur le déplacement ?
+- **Q-D327-2 (à trancher, 08/12, Cartes → Code)** — Veyra : les 3 emplacements pris par des Superviseurs restent dans `lieux.json` en
+  `"type": "retire"` pour garder les index (lignes, gisements). Choix provisoire ; sinon les retirer et renuméroter lignes et gisements.
+- **Q-D327-3 (à valider, 08/12, Cartes)** — Veyra : déplacer S18, S10 et S9 casse 12 lignes validées le 06/12. Réseau refait localement avec
+  l'optimiseur des lignes (mêmes seuils) : 32 lignes au lieu de 35, plus court, détour max 1,35 ; nouvelle M3–18, retirées 12–2, 12–13, C–12, 18–20.
+- **Q-D327-4 (à trancher, 08/12, Cartes · atelier d'idées)** — Bien placée (sur les routes directes entre bases), la forêt dense suffit à
+  0 à 6 % des terres basses en été (1,5 à 7,5 % en hiver) pour un sol vu 0,6–0,7 fois l'air ; l'**angle mort du réseau** est alors de 18–25 % en
+  été (21–29 % en hiver), sous la cible du brief (22–28 %) pour 7 planètes sur 12 l'été. Choix provisoire : on règle sur le rapport sol/air (D327).
+- **Q-D327-5 (pour l'atelier d'idées, 08/12, Cartes)** — Mesure sol/air (`outils/equilibre.mjs`) : elle garde les raids entre deux bases face
+  à face de part et d'autre d'un bras de mer (4 km à vol d'oiseau, 60 km par la côte). Sur Opaline, 8 raids de ce genre sur 60 font passer le
+  rapport sol/air de 0,82 à 1,38 et la durée de 1,26 à 2,50. Proposition : écarter les raids dont le trajet au sol dure plus de 3 fois le vol
+  (c'est ce que fait la retouche D327 pour placer et régler la forêt ; les deux mesures sont données dans `d327/LISEZMOI.md`).
+- **Q-D327-6 (à trancher, 08/12, Cartes)** — Deux forêts denses (idée de Jonathan) : celle d'été et celle d'hiver, à 3 km au moins l'une de
+  l'autre. Choix provisoire : la forêt d'été cache au printemps et en été, celle d'hiver en automne et en hiver. Autre possibilité : une forêt
+  par saison (quatre jeux de cachettes). Remplace Q-RAD8 pour la forêt dense.
+- **Q-D327-7 (à voir, 08/12, Cartes · atelier d'idées)** — Opaline reste hors cible même avec 7 % de forêt (sol vu 0,78–0,79 fois l'air sur
+  des raids réalistes) : ses montagnes sont à la recette, c'est son réseau de Superviseurs qui la rend difficile. Déplacer des Superviseurs
+  (comme Veyra), à mesurer par l'atelier avec `outils/deplacer.mjs`.

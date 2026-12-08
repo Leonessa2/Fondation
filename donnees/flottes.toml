@@ -67,11 +67,15 @@ max_h = 4.5
 periode_h = 240.0
 phase = 0.35
 
-# Le combat contre l'Essaim (D603) : une flotte terrestre armée attaque une ruche, en salves
+# Le combat contre l'Essaim (D603) : une flotte armée (D841 : aériens compris) attaque une ruche, en salves
 # d'échanges simultanés (au plus salves_max). Un véhicule tire selon sa puissance de feu
 # (puissance × puissance_par_point) ; son blindage (carcasse + équipements) arrête
 # b / (b + blindage_moitie) des dégâts, au plus blindage_max. Les genres et leurs chiffres viennent
 # du replay de la maquette (maquettes/combat). PROVISOIRE (Q-K43) : tous ces chiffres.
+# D841 : chaque unité de l'Essaim a une attaque et une armure (D842 : voir [[combat.essaim]]) ; les véhicules
+# ont l'armure de leur type (légère pour les Intercepteurs,
+# Chasseurs, Furtifs ; moyenne pour les Bombardiers, Stockeurs, Ravitailleurs, Logistiques ; lourde pour
+# les Maraudeurs et Porte-vaisseaux). PROVISOIRE (Q-K103).
 # La vitesse d'une flotte (D671). À 100 % d'état, la vitesse de ses équipements (91,7 km/h de jeu pour un Buggy, D831) :
 # elle doit déjà suffire. Les dégâts la font baisser jusqu'à plancher_pct % (à 100 % de dégâts) ; une
 # soute pleine coûte charge_pct %, sans passer sous le plancher. Si le colon le veut, la flotte brûle le
@@ -171,6 +175,9 @@ gardes_max = 2
 ruche_gardee = 0.04
 repousse_s = 259200
 reparation_tx_par_point = 3.0
+# D841 : l'armure des bâtiments au combat (la base, les tourelles du Périmètre ; plus tard les ruches, les
+# Superviseurs, les forts, les Métropoles et la Capitale).
+armure_batiments = "fortifiee"
 
 # Les vagues de l'Essaim contre la base (D607). PROVISOIRE (Q-K44) : une vague tous les 3 jours, partie
 # de la ruche debout la plus proche ; le Superviseur la repère 6 h avant. Les tourelles du Périmètre se
@@ -178,10 +185,12 @@ reparation_tx_par_point = 3.0
 [combat.defense]
 periode_s = 259200
 annonce_s = 21600
-# La part de la horde de la ruche qui part en vague (arrondi au-dessus).
-part_horde = 0.6
-blindage_tourelle = 0.3
-blindage_base = 0.88
+# La part de la horde de la ruche qui part en vague (arrondi au-dessus). D841 : 0,7 (et plus de blindage pour
+# les tourelles, déjà fortifiées) garde l'équilibre d'avant : l'UV fait le double sur l'armure lourde des Cra et Béhémoths.
+part_horde = 0.7
+blindage_tourelle = 0.0
+# D841 : la base est fortifiée (la horde y fait moins mal) : 0,7 garde à peu près les dégâts d'avant.
+blindage_base = 0.7
 degats_max_pct = 15.0
 # Les bâtiments corrompus (D694 ; Jonathan, 07/12 : « aucun bâtiment n'est détruit : pris par le zerg, il
 # tombe à 0 %, devient corrompu et inopérant. On peut le reprendre »). Une vague qui atteint la base
@@ -205,7 +214,8 @@ purge_tx_par_niveau = 150.0
 # finissant la prise en main avec points_major points de classement (≈ tous les bâtiments au niveau 3).
 # PROVISOIRE (Q-K71) : tous ces chiffres, et la façon de gagner les grades.
 [combat.raid]
-blindage_base = 0.98
+# D841 : la base est fortifiée ; 0,985 rend aux obus (siège, ×1,5) ce que faisaient les tourelles d'avant.
+blindage_base = 0.985
 fenetre_s = 60
 securisee_s = 28800
 delai_s = 7200
@@ -249,42 +259,199 @@ riposte_pct = 20.0
 solidite_metropole = 0.5
 solidite_capitale = 0.25
 
+# D842 (Jonathan, 08/12) : les unités de l'Essaim, par classe, une au sol et une dans les airs : Kamikaze (explose en
+# touchant), Masse, Artilleur, Assaut, Tank ; et la ruche. vole : elle vole ; portee : cac (corps à corps : seulement ce qui
+# est à sa hauteur) ou distance (sol et air). Armure et portée : celles de Jonathan. PROVISOIRE (Q-K104) : les noms (les
+# siens étaient ceux d'un autre jeu), l'attaque de chaque classe (Kamikaze chaos, Masse et Tank normale, Artilleur
+# perçante, Assaut siège), les chiffres, et le niveau de couvée d'où chacune apparaît (des_niveau).
+[[combat.essaim]]
+genre = "chancre"
+classe = "kamikaze"
+vole = false
+portee = "cac"
+des_niveau = 2
+nombre = 1
+par_niveau = 1
+puissance = 0.6
+attaque = "chaos"
+armure = "sans_armure"
+blindage = 0.0
+
+[[combat.essaim]]
+genre = "vermine"
+classe = "kamikaze"
+vole = true
+portee = "cac"
+des_niveau = 3
+nombre = 1
+par_niveau = 0
+puissance = 0.6
+attaque = "chaos"
+armure = "sans_armure"
+blindage = 0.0
+
 [[combat.essaim]]
 genre = "gru"
+classe = "masse"
+vole = false
+portee = "cac"
 nombre = 3
 par_niveau = 2
-puissance = 0.27
+puissance = 0.162
+attaque = "normale"
+armure = "legere"
+blindage = 0.05
+
+[[combat.essaim]]
+genre = "gru_aile"
+classe = "masse"
+vole = true
+portee = "cac"
+des_niveau = 3
+nombre = 2
+par_niveau = 1
+puissance = 0.162
+attaque = "normale"
+armure = "legere"
 blindage = 0.05
 
 [[combat.essaim]]
 genre = "cra"
+classe = "artilleur"
+vole = false
+portee = "distance"
 nombre = 1
 par_niveau = 1
-puissance = 0.36
+puissance = 0.216
+attaque = "percante"
+armure = "legere"
 blindage = 0.12
 
 [[combat.essaim]]
+genre = "cra_aile"
+classe = "artilleur"
+vole = true
+portee = "distance"
+des_niveau = 4
+nombre = 1
+par_niveau = 1
+puissance = 0.216
+attaque = "percante"
+armure = "legere"
+blindage = 0.12
+
+[[combat.essaim]]
+genre = "cafard"
+classe = "assaut"
+vole = false
+portee = "cac"
+des_niveau = 3
+nombre = 1
+par_niveau = 1
+puissance = 0.3
+attaque = "siege"
+armure = "moyenne"
+blindage = 0.25
+
+[[combat.essaim]]
+genre = "cafard_aile"
+classe = "assaut"
+vole = true
+portee = "distance"
+des_niveau = 4
+nombre = 1
+par_niveau = 0
+puissance = 0.3
+attaque = "siege"
+armure = "moyenne"
+blindage = 0.25
+
+[[combat.essaim]]
 genre = "beh"
+classe = "tank"
+vole = false
+portee = "cac"
 nombre = 0
 par_niveau = 1
-puissance = 0.6
+puissance = 0.78
+attaque = "normale"
+armure = "lourde"
+blindage = 0.4
+
+[[combat.essaim]]
+genre = "beh_aile"
+classe = "tank"
+vole = true
+portee = "cac"
+des_niveau = 5
+nombre = 1
+par_niveau = 0
+puissance = 0.78
+attaque = "normale"
+armure = "lourde"
 blindage = 0.4
 
 [[combat.essaim]]
 genre = "ruche"
+classe = "ruche"
+vole = false
+portee = "cac"
 nombre = 1
 par_niveau = 0
 puissance = 0.0
-blindage = 0.75
+attaque = "normale"
+armure = "fortifiee"
+blindage = 0.63
 
-[combat.multiplicateurs]
-tank = { gru = 0.9, cra = 1.2, beh = 1.3, ruche = 2.2, tour = 1.0, garde = 1.0, tank = 1.0, bat = 1.0 }
-gru = { tank = 0.6, tour = 0.6, garde = 0.6 }
-cra = { tank = 1.2, tour = 1.2, garde = 1.2 }
-beh = { tank = 1.3, tour = 1.3, garde = 1.3, bat = 1.5 }
-# Les tourelles du Périmètre (D607), et les gardes d'Open Security (D647).
-tour = { gru = 1.1, beh = 1.2 }
-garde = { gru = 1.1, beh = 1.2 }
+# D841 (Jonathan, 08/12 : « exactement le même système » que Warcraft 3 The Frozen Throne, page
+# warcraft3.judgehype.com/ft-armesarmures) : la part des dégâts d'une attaque qui passe, selon l'armure
+# de la cible (1 = 100 %). Une unité choisit sa cible d'autant plus que son attaque y fait mal (au cube).
+# Ensuite le blindage (les points d'armure) : b / (b + blindage_moitie), la formule de la page
+# 0,06 × a / (1 + 0,06 × a) avec 1 point d'armure = 6 de blindage.
+[combat.degats]
+normale = { legere = 1.0, moyenne = 1.5, lourde = 1.0, fortifiee = 0.7, heros = 1.0, sans_armure = 1.0 }
+percante = { legere = 2.0, moyenne = 0.75, lourde = 1.0, fortifiee = 0.35, heros = 0.5, sans_armure = 1.5 }
+siege = { legere = 1.0, moyenne = 0.5, lourde = 1.0, fortifiee = 1.5, heros = 0.5, sans_armure = 1.5 }
+magique = { legere = 1.25, moyenne = 0.75, lourde = 2.0, fortifiee = 0.35, heros = 0.5, sans_armure = 1.0 }
+chaos = { legere = 1.0, moyenne = 1.0, lourde = 1.0, fortifiee = 1.0, heros = 1.0, sans_armure = 1.0 }
+sorts = { legere = 1.0, moyenne = 1.0, lourde = 1.0, fortifiee = 1.0, heros = 0.7, sans_armure = 1.0 }
+heros = { legere = 1.0, moyenne = 1.0, lourde = 1.0, fortifiee = 0.5, heros = 1.0, sans_armure = 1.0 }
+
+# D841 : les tourelles. Deux catégories, contre Sol et contre Air (ce qu'elles peuvent viser : un véhicule
+# aérien ne tire sur le sol qu'avec des tourelles contre Sol), et des familles, chacune un type d'attaque.
+# Chaque famille existe de la Gen I à la Gen V, vendue par Defense Steel ; la Gen 0 est le vieux stock de
+# tourelles UV trouvé à l'arrivée (Jonathan, 08/12 : « afin de faire face à la première attaque de zerg »).
+# Elles se montent dans le Poste de combat d'un véhicule ou se posent au Périmètre. Par génération (0 à V) :
+# puissance (la même règle qu'avant : 15 × (1 + génération) ; P = 30 à la Gen I, D661), poids ; prix d'achat
+# de la Gen I à la Gen V ; rachat en % de l'achat. PROVISOIRE (Q-K103) : les familles, leurs types, les prix.
+[tourelles]
+compagnie = "defense_steel"
+puissance = [15.0, 30.0, 45.0, 60.0, 75.0, 90.0]
+poids_kg = [150.0, 180.0, 210.0, 240.0, 270.0, 300.0]
+achat = [800.0, 1600.0, 3200.0, 6400.0, 12800.0]
+rachat_pct = 40.0
+
+[[tourelles.famille]]
+id = "mitrailleuse"
+attaque = "normale"
+contre = ["sol", "air"]
+
+[[tourelles.famille]]
+id = "laser"
+attaque = "percante"
+contre = ["sol", "air"]
+
+# Les obus ne visent que le sol (comme le siège de la page) : ce qu'il faut contre les bâtiments.
+[[tourelles.famille]]
+id = "obus"
+attaque = "siege"
+contre = ["sol"]
+
+[[tourelles.famille]]
+id = "uv"
+attaque = "magique"
+contre = ["sol", "air"]
+vieux_stock = true
 
 # Un véhicule est une structure (un type : Maraudeur, Stockeur…) avec sa soute, où l'on monte des composants
 # (D545). D840 (Jonathan, 08/12) : le type ne dit pas s'il roule ou s'il vole, c'est la propulsion montée : un
@@ -298,6 +465,7 @@ garde = { gru = 1.1, beh = 1.2 }
 [[vaisseau]]
 id = "buggy"
 usine = "terre"
+armure = "legere"
 vitesse_terre_kmh = 91.7
 vitesse_air_kmh = 91.7
 # Dessiné en drone sur la carte par Jonathan, il se déplace comme un drone (D637). PROVISOIRE (Q-K51).
@@ -315,6 +483,7 @@ pieces = ["veh_generateur", "veh_moteur", "cellule_energie", "cellule_energie", 
 [[vaisseau]]
 id = "maraudeur"
 usine = "terre"
+armure = "lourde"
 vitesse_terre_kmh = 60.0
 vitesse_air_kmh = 75.0
 soute_kg = 800.0
@@ -327,6 +496,7 @@ pieces = []
 [[vaisseau]]
 id = "chasseur"
 usine = "air"
+armure = "legere"
 vitesse_terre_kmh = 65.0
 vitesse_air_kmh = 85.0
 soute_kg = 200.0
@@ -339,6 +509,7 @@ pieces = []
 [[vaisseau]]
 id = "bombardier"
 usine = "air"
+armure = "moyenne"
 vitesse_terre_kmh = 45.0
 vitesse_air_kmh = 60.0
 soute_kg = 600.0
@@ -351,6 +522,7 @@ pieces = []
 [[vaisseau]]
 id = "furtif"
 usine = "air"
+armure = "legere"
 vitesse_terre_kmh = 60.0
 vitesse_air_kmh = 80.0
 soute_kg = 150.0
@@ -363,6 +535,7 @@ pieces = []
 [[vaisseau]]
 id = "porte_vaisseaux"
 usine = "air"
+armure = "lourde"
 vitesse_terre_kmh = 35.0
 vitesse_air_kmh = 45.0
 soute_kg = 1500.0
@@ -375,6 +548,7 @@ pieces = []
 [[vaisseau]]
 id = "cargo"
 usine = "air"
+armure = "moyenne"
 vitesse_terre_kmh = 45.0
 vitesse_air_kmh = 60.0
 soute_kg = 5000.0
@@ -387,6 +561,7 @@ pieces = []
 [[vaisseau]]
 id = "ravitailleur"
 usine = "air"
+armure = "moyenne"
 vitesse_terre_kmh = 45.0
 vitesse_air_kmh = 60.0
 soute_kg = 3000.0
@@ -399,6 +574,7 @@ pieces = []
 [[vaisseau]]
 id = "logistique"
 usine = "air"
+armure = "moyenne"
 vitesse_terre_kmh = 50.0
 vitesse_air_kmh = 65.0
 soute_kg = 2500.0
@@ -470,7 +646,7 @@ cpu = 1
 mw = 2.0
 blindage = 8.0
 stockage_kg = 300.0
-accepte = ["tourelle_0"]
+accepte = ["tourelle_*"]
 origine = {}
 
 # Le radar de bord (D692, D43) : une flotte qui en porte un sur l'un de ses véhicules est prévenue quand un colon la
@@ -567,9 +743,4 @@ mw = 0.0
 portance_kg = 3000.0
 puissance = 0.0
 
-[[apport]]
-objet = "tourelle_0"
-cpu = 0
-mw = 0.0
-portance_kg = 0.0
-puissance = 15.0
+# D841 : les apports des tourelles sont tirés de [tourelles].

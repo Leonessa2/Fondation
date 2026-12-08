@@ -12,6 +12,7 @@
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
   import { montre, pret, TUTO } from '../../lib/visio.svelte';
+  import { VIEUX_STOCK } from '../../lib/tourelles';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
@@ -35,14 +36,14 @@
     // Après la Raffinerie, l'Entrepôt est répertorié en entier (chapitre des déchets, D552).
     if (!debut || etape >= TUTO.RELANCER_RECYCLEUR) return true;
     if (objet === 'robx_0') return etape >= TUTO.VOIR_ROBOTS;
-    if (objet === 'tourelle_0') return etape >= TUTO.POSER_TOURELLES;
+    if (objet === VIEUX_STOCK) return etape >= TUTO.POSER_TOURELLES;
     return objet === 'minerai_brut' || jeu.catalogue!.objets.objet.find((o) => o.id === objet)?.categorie === 'vehicule';
   }
   /** Pendant la prise en main, seul ce qui se pose s'examine (sa fiche s'ouvre dans le visiophone). */
   function choisir(objet: string) {
     const utile =
       (objet === 'robx_0' && etape >= TUTO.POSER_ROBOTS) ||
-      objet === 'tourelle_0' ||
+      objet === VIEUX_STOCK ||
       (objet === 'minerai_brut' && etape === TUTO.RAFFINER) ||
       (objet === catalogue.production.recycleur.objet && etape === TUTO.CHARGER_SCORIES) ||
       (objet === catalogue.production.recycleur.module_auto && etape === TUTO.RECYCLAGE_AUTO);
@@ -51,7 +52,7 @@
   /** Vrai si la prise en main désigne cette tuile. */
   function designe(objet: string): boolean {
     if (!pret() || estSelection({ genre: 'objet', objet })) return false;
-    if (objet === 'tourelle_0') return etape === TUTO.POSER_TOURELLES && batiment === 'perimetre';
+    if (objet === VIEUX_STOCK) return etape === TUTO.POSER_TOURELLES && batiment === 'perimetre';
     if (objet === 'minerai_brut') return etape === TUTO.RAFFINER && batiment === 'raffinerie';
     if (objet === catalogue.production.recycleur.objet) return etape === TUTO.CHARGER_SCORIES && batiment === 'recycleur';
     if (objet === catalogue.production.recycleur.module_auto) return etape === TUTO.RECYCLAGE_AUTO && batiment === 'recycleur' && !(vue.etat.modules?.recycleur ?? []).includes(objet);

@@ -145,7 +145,7 @@ mod tests {
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
             ("veh_moteur", "moteur_m4", 1.0),
-            ("veh_combat", "tourelle_0", tourelles),
+            ("veh_combat", crate::armes::VIEUX_STOCK, tourelles),
         ] {
             if !v.equipements.iter().any(|x| x == e) {
                 v.equipements.push(e.into());

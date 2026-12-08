@@ -26,6 +26,10 @@ pub struct FichierSecurite {
 pub struct FicheGarde {
     pub puissance: f64,
     pub blindage: f64,
+    /// D841 : son arme, son armure, ce qu'il vise.
+    pub attaque: crate::armes::Attaque,
+    pub armure: crate::armes::Armure,
+    pub contre: Vec<crate::armes::Contre>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
