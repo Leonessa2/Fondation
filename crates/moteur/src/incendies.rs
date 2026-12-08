@@ -34,8 +34,21 @@ pub fn charger_eau(
     if f.trajet.is_some() || f.saut.is_some() {
         return Err(Refus::FlotteEnRoute);
     }
-    if !d.carte.villes.values().any(|lieu| f.est_a(d, *lieu)) {
+    let Some(ville) = d
+        .carte
+        .villes
+        .iter()
+        .find(|(_, lieu)| f.est_a(d, **lieu))
+        .map(|(id, _)| id.clone())
+    else {
         return Err(Refus::PasSurPlace);
+    };
+    // D829 : une Métropole sabotée à 0 % ne donne plus d'eau.
+    if etat
+        .structures_hs
+        .contains(&crate::superviseurs::metropole(&ville))
+    {
+        return Err(Refus::StructureHorsService);
     }
     let place = (f.soute_max_kg(d) - f.soute_kg(d)).floor() / d.poids_kg(&r.eau.objet).max(1e-9);
     if place < 1.0 {

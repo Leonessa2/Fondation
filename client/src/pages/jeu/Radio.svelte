@@ -11,6 +11,7 @@
   import Lien from '../../lib/Lien.svelte';
   import { de, nombre, rebours, remplir } from '../../lib/format';
   import { cheminVue } from '../../lib/ecrans';
+  import { nomStructure } from '../../lib/villes';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
@@ -126,7 +127,9 @@
       source: t.pnn,
       ton: 'alerte',
       texte:
-        n.genre === 'sabotage'
+        n.genre === 'sabotage' && n.cible
+          ? remplir(t.pnn_sabotage_structure, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, cible: nomStructure(n.cible), pct: n.etat_pct ?? 0 })
+          : n.genre === 'sabotage'
           ? remplir(t.pnn_sabotage, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, n: (n.superviseur ?? 0) + 1, pct: n.etat_pct ?? 0 })
           : remplir(t.pnn_raid, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, cible: n.cible ?? '' }),
       lien: { chemin: cheminVue('planete', { genre: 'base' }), libelle: tj.carte },

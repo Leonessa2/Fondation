@@ -23,4 +23,8 @@ panne_s: number,
 /**
  * Le globe à son sommet riposte : chaque véhicule de la flotte qui le sabote perd tant de points d'état (D822).
  */
-riposte_pct: number, };
+riposte_pct: number, 
+/**
+ * D829 : un coup n'ôte que cette part des points à une Métropole, à la Capitale.
+ */
+solidite_metropole: number, solidite_capitale: number, };

@@ -1,5 +1,6 @@
 // Les trois Métropoles de Teide (D539) : laquelle est connue, favorite, ouverte.
 
+import { remplir } from './format';
 import textes from '../textes/fr.json';
 import type { Ville } from '../types/Ville';
 import type { VueBase } from '../types/VueBase';
@@ -34,6 +35,13 @@ export function villeOuverte(vue: VueBase, ville: string | null, compagnie: stri
 
 export function nomVille(id: string): string {
   return noms[id]?.nom ?? id;
+}
+
+/** Le nom d'une structure d'État qu'on sabote (D829) : « Superviseur 2 », une Métropole, la Capitale. */
+export function nomStructure(id: string): string {
+  if (id.startsWith('superviseur:')) return remplir(textes.jeu.raid.nom_superviseur, { n: Number(id.slice('superviseur:'.length)) + 1 });
+  if (id.startsWith('metropole:')) return nomVille(id.slice('metropole:'.length));
+  return textes.jeu.raid.nom_capitale;
 }
 
 export function sousVille(id: string): string {

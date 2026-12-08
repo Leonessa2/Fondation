@@ -30,7 +30,10 @@ pub fn regles() -> &'static ReglesSuperviseurs {
 #[derive(Serialize, TS)]
 #[ts(export)]
 pub struct Superviseurs {
+    /// Par rang : les Superviseurs, puis les Métropoles et la Capitale (D829).
     pub etats: Vec<EtatSuperviseur>,
+    /// Les structures d'État, par rang : `superviseur:N`, `metropole:ID`, `capitale` (D829).
+    pub structures: Vec<String>,
     /// Leur rayon, en unités de carte.
     pub rayon_u: f64,
 }
@@ -42,6 +45,10 @@ pub struct DemandeSabotage {
     pub flotte: usize,
     pub planete: String,
     pub superviseur: usize,
+    /// D829 : une Métropole (`metropole:ID`) ou la Capitale (`capitale`) plutôt que le Superviseur.
+    #[serde(default)]
+    #[ts(optional)]
+    pub cible: Option<String>,
 }
 
 /// L'heure réelle, en secondes.
@@ -52,7 +59,7 @@ fn maintenant_s() -> i64 {
 /// Les coups reçus par les Superviseurs d'une planète, par rang (les 30 derniers jours suffisent : il
 /// se répare bien avant).
 async fn coups(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<Vec<Vec<Coup>>> {
-    let n = donnees_de(planete).carte.superviseurs.len();
+    let n = moteur::superviseurs::structures(donnees_de(planete)).len();
     let lignes: Vec<(i32, i64, f64)> = sqlx::query_as(
         "select superviseur, extract(epoch from arrivee_le)::bigint, degats from sabotages \
          where planete = $1 and arrivee_le > now() - interval '30 days'",
@@ -131,6 +138,23 @@ pub async fn etats(
         .collect())
 }
 
+/// Les Métropoles et la Capitale de la planète hors service à l'instant (D829), pour le moteur.
+pub async fn structures_hs(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+) -> Resultat<std::collections::BTreeSet<String>> {
+    let liste = moteur::superviseurs::structures(donnees_de(planete));
+    let n = donnees_de(planete).carte.superviseurs.len();
+    Ok(etats(connexion, planete, maintenant_s())
+        .await?
+        .iter()
+        .zip(liste)
+        .skip(n)
+        .filter(|(e, _)| e.hors_service())
+        .map(|(_, (id, _))| id)
+        .collect())
+}
+
 /// Le Superviseur hors service qui coupe cette base des infos et du tchat de sa planète, et la fin de sa
 /// panne.
 pub async fn coupure(
@@ -161,6 +185,10 @@ pub async fn superviseurs(
     let mut connexion = etat.base.acquire().await?;
     Ok(Json(Superviseurs {
         etats: etats(&mut connexion, &planete, maintenant_s()).await?,
+        structures: moteur::superviseurs::structures(donnees_de(&planete))
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect(),
         rayon_u: regles().rayon_u,
     }))
 }
@@ -207,15 +235,22 @@ pub async fn saboter(
     }
     let ici = donnees_de(&demande.planete);
     let d = base.donnees();
-    let (arrivee, degats) = moteur::superviseurs::partir(
-        d,
-        ici,
-        &mut base,
-        demande.flotte,
-        demande.superviseur,
-        instant,
-    )
-    .map_err(regle)?;
+    // D829 : une Métropole ou la Capitale, à son rang parmi les structures d'État.
+    let rang = match &demande.cible {
+        Some(id) if !id.starts_with("superviseur:") => {
+            moteur::superviseurs::rang_de(ici, id).ok_or(ErreurApi::Invalide("cible"))?
+        }
+        _ => demande.superviseur,
+    };
+    let structure = moteur::superviseurs::structures(ici)
+        .into_iter()
+        .nth(rang)
+        .map(|(id, _)| id)
+        .ok_or(ErreurApi::Invalide("cible"))?;
+    let autre = (!structure.starts_with("superviseur:")).then_some(structure.as_str());
+    let (arrivee, degats) =
+        moteur::superviseurs::partir(d, ici, &mut base, demande.flotte, rang, instant)
+            .map_err(regle)?;
     let dans_s = (arrivee - instant).max(0) as f64;
     sqlx::query(
         "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le, degats) \
@@ -224,7 +259,7 @@ pub async fn saboter(
     .bind(id)
     .bind(i32::try_from(demande.flotte).unwrap_or(0))
     .bind(&demande.planete)
-    .bind(i32::try_from(demande.superviseur).unwrap_or(0))
+    .bind(i32::try_from(rang).unwrap_or(0))
     .bind(arrivee)
     .bind(dans_s)
     .bind(degats)
@@ -237,8 +272,8 @@ pub async fn saboter(
             genre: "sabotage",
             pillard: &nom,
             origine: &planete,
-            superviseur: Some(demande.superviseur),
-            cible: None,
+            superviseur: Some(rang),
+            cible: autre,
             dans_s,
         },
     )
@@ -325,17 +360,22 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
             .get(rang)
             .map_or(100.0, |e| e.pct);
         // La flotte est-elle toujours sur ce sabotage ?
+        let structure = moteur::superviseurs::structures(donnees_de(&planete))
+            .into_iter()
+            .nth(rang)
+            .map(|(id, _)| id);
         let vise = base
             .flottes
             .get(numero)
             .and_then(|f| f.saut.as_ref())
             .and_then(|s| s.raid.as_ref())
-            .and_then(|r| moteur::superviseurs::rang_vise(&r.base));
-        if vise == Some(rang) {
+            .map(|r| r.base.clone());
+        if let Some(id) = structure.filter(|id| vise.as_ref() == Some(id)) {
+            let autre = (!id.starts_with("superviseur:")).then_some(id);
             moteur::superviseurs::rentrer(
                 &mut base,
                 numero,
-                rang,
+                (rang, autre),
                 pct,
                 regles().riposte_pct,
                 arrivee,

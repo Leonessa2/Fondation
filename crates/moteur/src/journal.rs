@@ -218,6 +218,10 @@ pub enum Evenement {
         etat_pct: u32,
         #[serde(default)]
         riposte_pct: u32,
+        /// D829 : une Métropole (`metropole:ID`) ou la Capitale (`capitale`) plutôt qu'un Superviseur.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        cible: Option<String>,
     },
     /// La flotte a fait demi-tour sur la route de son raid (D693) : de retour à son escale à `retour`.
     DemiTour {

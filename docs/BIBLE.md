@@ -611,7 +611,7 @@ Workers = pièces et équipements fabriqués, Supports = heures de couverture ch
 hologramme** qui fait transiter les ressources d'une Métropole ou de la Capitale vers les bases, le front ou les joueurs : c'est le
 « train » des lignes planétaires (§12.2 bis, D824). Le dessin de la tour et du fort est en création par Jonathan (pas encore validé).
 Comme les **forts**, les **Métropoles** et la **Capitale**, ce sont des **structures d'État** très solides : on n'en vient à bout qu'en
-enchaînant **plusieurs flottes de joueurs bien développées** ; on les met hors service, on les **sabote** en les attaquant (D817, D822).
+enchaînant **plusieurs flottes de joueurs bien développées** ; on les met hors service, on les **sabote** en les attaquant (D817, D822). **Dans le jeu (D829)** : Superviseurs, Métropoles et Capitale se sabotent (les forts ne sont pas encore sur la carte) ; à 0 %, une Métropole ne rachète plus en escale ni ne donne d'eau, la Capitale ferme ses chantiers.
 Collectent automatiquement une petite part des **taxes** sur les transactions. Appartiennent au
 gouvernement de la planète ; ne peuvent être contrôlés/conquis que par une **Alliance** ou un **Gouvernement**.
 **Carte politique** (D226) : chaque région prend la couleur de l'Alliance qui contrôle son Superviseur ; filtre « Influence » dans la Vue Planète.

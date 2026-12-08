@@ -236,6 +236,11 @@ degats_max_pct = 12.0
 reparation_pct_h = 2.0
 panne_s = 21600
 riposte_pct = 20.0
+# D829 (Jonathan, 07/12 : « saboter aussi les forts, les Métropoles et la Capitale ») : les Métropoles et la Capitale se
+# sabotent comme un Superviseur, mais un coup ne leur ôte que cette part des points (plus solides encore). À 0 %, une
+# Métropole ne rachète plus rien en escale et ne donne plus d'eau ; la Capitale ferme ses chantiers. PROVISOIRE (Q-K96).
+solidite_metropole = 0.5
+solidite_capitale = 0.25
 
 [[combat.essaim]]
 genre = "gru"

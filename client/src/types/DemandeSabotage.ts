@@ -3,4 +3,8 @@
 /**
  * Envoyer une flotte en escale saboter un Superviseur de cette planète (D817).
  */
-export type DemandeSabotage = { flotte: number, planete: string, superviseur: number, };
+export type DemandeSabotage = { flotte: number, planete: string, superviseur: number, 
+/**
+ * D829 : une Métropole (`metropole:ID`) ou la Capitale (`capitale`) plutôt que le Superviseur.
+ */
+cible?: string, };

@@ -153,6 +153,10 @@ pub fn contribuer(
     if etat.tutoriel < TUTO_LIBRE {
         return Err(Refus::DemandeInvalide);
     }
+    // D829 : la Capitale sabotée à 0 % ferme ses chantiers.
+    if etat.structures_hs.contains(crate::superviseurs::CAPITALE) {
+        return Err(Refus::StructureHorsService);
+    }
     let fiche = d
         .chantiers
         .chantiers

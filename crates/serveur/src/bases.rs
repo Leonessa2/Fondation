@@ -637,6 +637,8 @@ pub async fn agir(
     let don = matches!(action, Action::ContribuerChantier { .. });
     base.chantiers = avancement_chantiers(&mut transaction, &planete, don).await?;
     base.feux_eteints = crate::superviseurs::feux_eteints(&mut transaction, &planete).await?;
+    // D829 : les Métropoles et la Capitale sabotées à 0 %.
+    base.structures_hs = crate::superviseurs::structures_hs(&mut transaction, &planete).await?;
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
     // D827 : un feu éteint l'est pour toute la planète.
     if matches!(action, Action::Eteindre { .. }) {

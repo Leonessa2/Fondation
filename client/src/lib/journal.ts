@@ -10,7 +10,7 @@ import { CHEMIN_DOSSIER, cheminBatiment, cheminFlotte, cheminRapport, cheminVue 
 import { coordonnees } from './carte';
 import { nomFlotte } from './flottes';
 import { de, duree, nombre, poids, remplir } from './format';
-import { nomVille } from './villes';
+import { nomStructure, nomVille } from './villes';
 
 const t = textes.jeu.radio;
 const tj = textes.jeu.journal;
@@ -310,7 +310,12 @@ export function lire(vue: VueBase, m: Message): Ligne {
       );
     case 'sabotage':
       // D817 : la flotte a saboté un Superviseur d'une autre planète.
-      // D822 : son globe riposte.
+      // D822 : son globe riposte. D829 : une Métropole ou la Capitale.
+      if (q.cible)
+        return ligne(tj.raid, 'ok', remplir(tj.sabotage_structure, { nom: nomFlotte(vue, q.flotte), cible: nomStructure(q.cible), pct: q.etat_pct, riposte: q.riposte_pct }), {
+          chemin: cheminFlotte(q.flotte),
+          libelle: tj.flotte,
+        });
       return ligne(tj.raid, 'ok', remplir(q.riposte_pct > 0 ? tj.sabotage_riposte : tj.sabotage, { nom: nomFlotte(vue, q.flotte), n: q.superviseur + 1, pct: q.etat_pct, riposte: q.riposte_pct }), {
         chemin: cheminFlotte(q.flotte),
         libelle: tj.flotte,

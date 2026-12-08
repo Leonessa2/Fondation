@@ -6,6 +6,10 @@
 //! Superviseur se répare ensuite de lui-même, sauf tombé à 0 % : il reste alors en panne un temps. Tant
 //! qu'il est à 0 %, les colons dont la base est dans son rayon ne reçoivent plus les infos de la planète et
 //! ne peuvent plus parler sur son tchat. Le serveur garde les coups portés ; ce module en tire l'état.
+//!
+//! D829 : les autres **structures d'État**, les **Métropoles** et la **Capitale**, se sabotent de la même façon,
+//! plus solides encore. Elles suivent les Superviseurs dans la liste des structures de la planète (même rang
+//! pour un Superviseur que dans la carte). Les forts ne sont pas encore sur la carte (leur dessin est en création).
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -32,6 +36,53 @@ pub struct ReglesSuperviseurs {
     pub panne_s: i64,
     /// Le globe à son sommet riposte : chaque véhicule de la flotte qui le sabote perd tant de points d'état (D822).
     pub riposte_pct: f64,
+    /// D829 : un coup n'ôte que cette part des points à une Métropole, à la Capitale.
+    pub solidite_metropole: f64,
+    pub solidite_capitale: f64,
+}
+
+/// Les structures d'État d'une planète qu'on peut saboter (D822, D829), par rang : ses Superviseurs (`superviseur:N`),
+/// puis ses Métropoles (`metropole:ID`), puis sa Capitale (`capitale`), avec leur place sur la carte.
+pub fn structures(ici: &Donnees) -> Vec<(String, Point)> {
+    let mut liste: Vec<(String, Point)> = ici
+        .carte
+        .superviseurs
+        .iter()
+        .enumerate()
+        .map(|(rang, &p)| (cible(rang), p))
+        .collect();
+    liste.extend(
+        ici.carte
+            .villes
+            .iter()
+            .map(|(id, &p)| (format!("metropole:{id}"), p)),
+    );
+    liste.push((CAPITALE.to_string(), ici.carte.capitale));
+    liste
+}
+
+/// L'identifiant de la Capitale parmi les structures d'État.
+pub const CAPITALE: &str = "capitale";
+
+/// L'identifiant d'une Métropole parmi les structures d'État.
+pub fn metropole(ville: &str) -> String {
+    format!("metropole:{ville}")
+}
+
+/// Le rang d'une structure d'État de la planète, d'après son identifiant.
+pub fn rang_de(ici: &Donnees, id: &str) -> Option<usize> {
+    structures(ici).iter().position(|(s, _)| s == id)
+}
+
+/// La part des points qu'un coup ôte à cette structure (D829).
+pub fn solidite(r: &ReglesSuperviseurs, id: &str) -> f64 {
+    if id == CAPITALE {
+        r.solidite_capitale
+    } else if id.starts_with("metropole:") {
+        r.solidite_metropole
+    } else {
+        1.0
+    }
 }
 
 /// Un coup porté à un Superviseur : à `instant` (temps universel, secondes), `degats_pct` points d'état
@@ -153,8 +204,9 @@ pub fn rang_vise(base: &str) -> Option<usize> {
     base.strip_prefix("superviseur:")?.parse().ok()
 }
 
-/// Envoie la flotte `numero`, en escale sur la planète de `ici`, saboter le Superviseur `rang`. Rend
-/// l'instant de son arrivée et les points d'état qu'elle lui ôtera.
+/// Envoie la flotte `numero`, en escale sur la planète de `ici`, saboter la structure d'État `rang` (un
+/// Superviseur, une Métropole ou la Capitale, D829). Rend l'instant de son arrivée et les points d'état qu'elle
+/// lui ôtera.
 pub fn partir(
     d: &Donnees,
     ici: &Donnees,
@@ -163,19 +215,22 @@ pub fn partir(
     rang: usize,
     maintenant: i64,
 ) -> Result<(i64, f64), Refus> {
-    let point = *ici
-        .carte
-        .superviseurs
-        .get(rang)
+    let (id, point) = structures(ici)
+        .into_iter()
+        .nth(rang)
         .ok_or(Refus::DemandeInvalide)?;
     let armes = etat
         .flottes
         .get(numero)
         .map_or(0, |f| crate::combat::combattants(d, f).len());
-    let nom = format!("Superviseur {}", rang + 1);
-    let arrivee =
-        crate::raids::partir(d, ici, etat, numero, &cible(rang), &nom, point, maintenant)?;
-    Ok((arrivee, degats(&d.flottes.combat.sabotage, armes)))
+    let nom = if rang < ici.carte.superviseurs.len() {
+        format!("Superviseur {}", rang + 1)
+    } else {
+        id.clone()
+    };
+    let arrivee = crate::raids::partir(d, ici, etat, numero, &id, &nom, point, maintenant)?;
+    let r = &d.flottes.combat.sabotage;
+    Ok((arrivee, degats(r, armes) * solidite(r, &id)))
 }
 
 /// La flotte arrivée a saboté le Superviseur `rang`, laissé à `pct` % : le globe a riposté (chaque véhicule
@@ -183,7 +238,7 @@ pub fn partir(
 pub fn rentrer(
     etat: &mut EtatBase,
     numero: usize,
-    rang: usize,
+    (rang, cible): (usize, Option<String>),
     pct: f64,
     riposte: f64,
     instant: i64,
@@ -199,6 +254,7 @@ pub fn rentrer(
         superviseur: rang,
         etat_pct: pct.round() as u32,
         riposte_pct: riposte.round() as u32,
+        cible,
     };
     crate::journal::noter(etat, instant, quoi);
 }
@@ -272,5 +328,21 @@ mod tests {
         assert_eq!(degats(r, 100), r.degats_max_pct);
         assert_eq!(rang_vise(&cible(7)), Some(7));
         assert_eq!(rang_vise("1234-abcd"), None);
+    }
+
+    /// D829 : les Métropoles et la Capitale suivent les Superviseurs, plus solides.
+    #[test]
+    fn metropoles_et_capitale_se_sabotent_aussi() {
+        let r = regles();
+        let ici = donnees_de("teide");
+        let liste = structures(ici);
+        let n = ici.carte.superviseurs.len();
+        assert_eq!(liste.len(), n + ici.carte.villes.len() + 1);
+        assert_eq!(rang_de(ici, &cible(1)), Some(1));
+        let ville = ici.carte.villes.keys().next().unwrap();
+        assert_eq!(rang_de(ici, &metropole(ville)), Some(n));
+        assert_eq!(rang_de(ici, CAPITALE), Some(liste.len() - 1));
+        assert!(solidite(r, CAPITALE) < solidite(r, &metropole(ville)));
+        assert!(solidite(r, &metropole(ville)) < solidite(r, &cible(0)));
     }
 }

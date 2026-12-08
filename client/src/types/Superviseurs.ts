@@ -4,7 +4,15 @@ import type { EtatSuperviseur } from "./EtatSuperviseur";
 /**
  * Les Superviseurs d'une planète : leur état, par rang.
  */
-export type Superviseurs = { etats: Array<EtatSuperviseur>, 
+export type Superviseurs = { 
+/**
+ * Par rang : les Superviseurs, puis les Métropoles et la Capitale (D829).
+ */
+etats: Array<EtatSuperviseur>, 
+/**
+ * Les structures d'État, par rang : `superviseur:N`, `metropole:ID`, `capitale` (D829).
+ */
+structures: Array<string>, 
 /**
  * Leur rayon, en unités de carte.
  */

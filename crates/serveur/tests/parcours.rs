@@ -2776,6 +2776,34 @@ async fn le_tchat_de_la_planete(base: PgPool) {
         .await;
     assert_eq!(etats.statut, StatusCode::OK);
     assert_eq!(etats.corps["etats"][0]["pct"], 0.0);
+    // D829 : la Capitale suit les Superviseurs et les Métropoles ; sabotée à 0 %, elle ferme ses chantiers.
+    let structures = etats.corps["structures"].as_array().unwrap();
+    assert_eq!(structures.last().unwrap(), "capitale");
+    assert_eq!(structures[0], "superviseur:0");
+    let capitale = structures.len() - 1;
+    assert_eq!(etats.corps["etats"][capitale]["pct"], 100.0);
+    sqlx::query(
+        "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le, \
+         degats, resolu) values ($1, 0, 'teide', $2, 0, now() - interval '1 minute', 100, true)",
+    )
+    .bind(id_vera)
+    .bind(capitale as i32)
+    .execute(&base)
+    .await
+    .unwrap();
+    let ferme = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(json!({ "type": "contribuer_chantier", "chantier": "radar", "tx": 100, "quantite": 0 })),
+            Some(&vera),
+        )
+        .await;
+    assert_eq!(
+        ferme.corps["erreur"], "structure_hors_service",
+        "{:?}",
+        ferme.corps
+    );
     sqlx::query("delete from sabotages")
         .execute(&base)
         .await

@@ -188,6 +188,11 @@ pub struct EtatBase {
     #[serde(skip)]
     #[ts(skip)]
     pub caisse: crate::tresor::Caisse,
+    /// Les structures d'État de la planète hors service (D829 : `metropole:ID`, `capitale`) : le serveur les écrit
+    /// avant chaque action. Jamais enregistré.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub structures_hs: std::collections::BTreeSet<String>,
     /// L'avancement des chantiers planétaires de la planète (D651) : le serveur l'écrit avant chaque
     /// action.
     #[serde(default)]
@@ -696,6 +701,7 @@ impl EtatBase {
             prime_support_h: 0.0,
             taxes_tresor: BTreeMap::new(),
             caisse: Default::default(),
+            structures_hs: Default::default(),
             chantiers: BTreeMap::new(),
             dons_chantiers: Vec::new(),
             equipage: BTreeMap::new(),

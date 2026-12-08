@@ -519,6 +519,8 @@ pub enum Refus {
     PasSurPlace,
     /// Pas de Tempête solaire en ce moment : les Métropoles ne donnent pas d'eau (D827).
     PasDeTempete,
+    /// D829 : la Métropole ou la Capitale est hors service (sabotée à 0 %).
+    StructureHorsService,
     /// Pas assez d'eau dans la soute pour éteindre ce feu (D827).
     PasAssezDEau,
     /// Aucun véhicule terrestre armé et debout dans la flotte (D603).
@@ -1989,6 +1991,13 @@ fn appliquer(
                     .map(|(id, _)| id.clone())
             });
             if let Some(ville) = ici {
+                // D829 : une Métropole sabotée à 0 % ne rachète plus rien.
+                if etat
+                    .structures_hs
+                    .contains(&crate::superviseurs::metropole(&ville))
+                {
+                    return Err(Refus::StructureHorsService);
+                }
                 let acheteur = d.ville(&ville).ok_or(Refus::PasSurPlace)?.acheteur.clone();
                 let mut prix_du_jour = std::collections::BTreeMap::new();
                 for objet in etat.flottes[*flotte].soute.keys() {

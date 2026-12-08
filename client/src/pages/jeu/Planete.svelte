@@ -52,7 +52,7 @@
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
-  import { nomVille, sousVille, trajet as temps } from '../../lib/villes';
+  import { nomStructure, nomVille, sousVille, trajet as temps } from '../../lib/villes';
   import { attente, lieuVise, montre, pret, repliqueSuivante, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import { api } from '../../lib/api';
@@ -153,6 +153,8 @@
   );
   // L'état des Superviseurs de la planète montrée (D817) : l'autre planète peut les saboter.
   let etatsSup = $state<EtatSuperviseur[]>([]);
+  // D829 : les structures d'État par rang (Superviseurs, puis Métropoles et Capitale).
+  let structuresSup = $state<string[]>([]);
   let rayonSup = $state(0);
   $effect(() => {
     if (!libreCarte) return;
@@ -163,6 +165,7 @@
         .then((r) => {
           if (montree === planete) {
             etatsSup = r.etats;
+            structuresSup = r.structures;
             rayonSup = r.rayon_u;
           }
         })
@@ -186,6 +189,21 @@
       () => api.saboter({ flotte: numero, planete, superviseur: rang }),
       remplir(tr.sabote, { nom: nomFlotte(vue, numero), n: rang + 1 }),
     );
+  }
+  /** D829 : saboter une Métropole ou la Capitale de la planète visitée. */
+  async function saboterStructure(numero: number, cible: string): Promise<void> {
+    await demander(
+      () => api.saboter({ flotte: numero, planete, superviseur: 0, cible }),
+      remplir(tr.sabote_structure, { nom: nomFlotte(vue, numero), cible: nomStructure(cible) }),
+    );
+  }
+  /** L'état d'une Métropole ou de la Capitale sabotée (D829), s'il n'est pas à 100 %. */
+  function etatStructure(cible: string): string | null {
+    const e = etatsSup[structuresSup.indexOf(cible)];
+    if (!e || e.pct >= 100) return null;
+    return e.panne_jusqu_a
+      ? remplir(tr.structure_hs, { heure: heureSup.format(new Date(e.panne_jusqu_a * 1000)) })
+      : remplir(tr.etat_structure, { pct: Math.round(e.pct) });
   }
   /** Mes flottes parties raider une colonie de cette planète. */
   const enRaid = $derived(visite ? flottesFormees(vue).filter((f) => f.flotte.saut?.raid && villesIci.includes(f.flotte.saut.ville)) : []);
@@ -1830,6 +1848,31 @@
             {/each}
           {/if}
           <p class="aide">{remplir(tr.saboter_aide, { pct: nombre(rs.degats_par_arme_pct), max: nombre(rs.degats_max_pct), riposte: nombre(rs.riposte_pct) })}</p>
+        {/if}
+        <!-- D829 : les Métropoles et la Capitale se sabotent aussi, plus solides. -->
+        {#if (fiche.couche === 'metropole' || fiche.couche === 'capitale') && libreCarte && structuresSup.length > 0}
+          {@const cible = fiche.couche === 'capitale' ? 'capitale' : `metropole:${fiche.id}`}
+          {@const rs = jeu.catalogue!.flottes.combat.sabotage}
+          {@const etatCible = etatStructure(cible)}
+          {#if etatCible}<span class="flotte">{etatCible}</span>{/if}
+          {#if structuresSup.includes(cible)}
+            {#if vue.grade !== 'major'}
+              <span class="flotte">{remplir(tr.pas_major, { points: nombre(jeu.catalogue!.flottes.combat.raid.points_major) })}</span>
+            {:else}
+              {#each raideuses as f (f.numero)}
+                <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void saboterStructure(f.numero, cible)}>
+                  {remplir(tr.saboter, { nom: nomFlotte(vue, f.numero) })}
+                </button>
+              {:else}
+                <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
+              {/each}
+            {/if}
+            <p class="aide">
+              {remplir(fiche.couche === 'capitale' ? tr.saboter_capitale : tr.saboter_metropole, {
+                part: nombre(100 * (fiche.couche === 'capitale' ? rs.solidite_capitale : rs.solidite_metropole)),
+              })}
+            </p>
+          {/if}
         {/if}
       {:else if guide && !(etape === TUTO.ACHETER_CARBURANT && fiche.id === jeu.catalogue!.metropole.ville[0].id)}
         <!-- Pendant la prise en main, les portes s'ouvrent quand l'IA y envoie le joueur. -->
