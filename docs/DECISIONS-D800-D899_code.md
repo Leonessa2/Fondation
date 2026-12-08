@@ -586,3 +586,11 @@ principe que Warcraft 3 Frozen Throne […] je veux exactement le même système
   gardé à peu près (tests d'équilibre comparés).
 - Wiki : la table de l'Essaim (classe, sol / air, portée, armure, attaque, ce qu'elle vise, niveau d'apparition). Le replay
   ne dessine encore que le Grouillant, le Cracheur et le Béhémoth : les nouvelles unités prennent le dessin le plus proche.
+
+**D843 · 08/12/2026 · Les noms des unités de l'Essaim** (codé ; Jonathan : « Ta proposition ») :
+- Kamikaze : Chancre (sol) / Vermine (air) ; Masse : Grouillant / **Nuée** ; Artilleur : Cracheur / **Gargouille** (la
+  gargouille « crache ») ; Assaut : Cafard / Cafard ailé ; Tank : Béhémoth / **Outre** (un énorme sac de chair qui flotte).
+  Remplace les « ailé » provisoires de D842 (sauf Cafard ailé, le mot de Jonathan) ; les identifiants ne changent pas
+  (gru_aile, cra_aile, beh_aile). Ferme la partie « noms » de Q-K104.
+- Images provisoires (même jour) : photos d'insectes et d'arachnides de Wikimedia Commons dans le tableau de l'Essaim du
+  wiki (sources dans IMAGES.md) ; les silhouettes du replay restent à produire.

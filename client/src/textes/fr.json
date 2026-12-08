@@ -4189,9 +4189,9 @@
           "béhémoth",
           "béhémoths"
         ],
-        "gru_aile": ["grouillant ailé", "grouillants ailés"],
-        "cra_aile": ["cracheur ailé", "cracheurs ailés"],
-        "beh_aile": ["béhémoth ailé", "béhémoths ailés"],
+        "gru_aile": ["nuée", "nuées"],
+        "cra_aile": ["gargouille", "gargouilles"],
+        "beh_aile": ["outre", "outres"],
         "cafard": ["cafard", "cafards"],
         "cafard_aile": ["cafard ailé", "cafards ailés"],
         "chancre": ["chancre", "chancres"],

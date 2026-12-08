@@ -410,6 +410,8 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   flanc droit B à E (6–7 h, 60 à 115 km ; rien au-delà : la baie et le nid). Pour y arriver, les stades du mucus ne grandissent qu'autour du
   nid principal (ruches liées) ; une ruche isolée garde sa nappe de 70 u (D199). À valider : ce choix de mucus, et le flanc droit qui s'arrête à E.
   Ajouté à la demande de Jonathan (« forts avancés ») : 2 forts au-dessus du nid (H et I à 3 h), coupés de la Capitale 3 états sur 12.
+  Puis la brèche ouest (question de Jonathan) : 6 forts (I 10 h ×2, H 10 h, G 9 h, B 8 h, E 6 h), 21 en tout, plus aucun chemin du nid à la Capitale
+  hors de leurs abords dans les 12 états. À valider aussi : « un fort tient 25 km autour de lui » (règle provisoire du calcul).
 - **Q-RET8 (à trancher, 08/12, Cartes)** — Retouche n° 3 : à l'automne la mer est déjà haute partout ; la passe ouest y reste un haut-fond lent
   même à mi-marée (trajet × 1,2). Garder, ou rendre la passe sèche à mi-marée d'automne (elle ne serait alors plus coupée à marée haute) ?
 - **Q-RET9 (à trancher, 08/12, Cartes)** — Retouche n° 3 : « départs équilibrés » compris comme « autant par Métropole (25), mêmes conditions »
