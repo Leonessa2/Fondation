@@ -2,6 +2,7 @@
 import type { HorsService } from "./HorsService";
 import type { MessageTchat } from "./MessageTchat";
 import type { NouvellePnn } from "./NouvellePnn";
+import type { VerSignale } from "./VerSignale";
 
 /**
  * Le tchat de la planète du joueur.
@@ -18,4 +19,9 @@ nouvelles: Array<NouvellePnn>,
 /**
  * Un Superviseur à 0 % couvre la base : plus d'infos ni de tchat (D817).
  */
-hors_service?: HorsService, };
+hors_service?: HorsService, 
+/**
+ * Les vers des sables qui ont surgi le dernier jour près de la base (D828), sentis à la base même :
+ * pas besoin du Superviseur.
+ */
+vers: Array<VerSignale>, };

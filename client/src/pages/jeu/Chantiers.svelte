@@ -2,11 +2,12 @@
   // Les chantiers planétaires de la Capitale (BIBLE §12.1, D23, D224, D651), au dessin de la maquette
   // « Capitale · Chantiers » : en haut mon civisme et mon rang sur la planète, puis une carte par
   // chantier (niveau, effet actuel → suivant, jauges des TX et des pièces réunies, contributeurs, don).
-  // Les radars des Superviseurs (D651).
+  // Les radars des Superviseurs (D651). Le projet qui repousse les vers (D828) revient à chaque
+  // financement : sa carte dit s'il agit encore.
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
-  import { nombre, remplir } from '../../lib/format';
+  import { duree, nombre, remplir } from '../../lib/format';
   import { BANNIERES } from '../../lib/images';
   import textes from '../../textes/fr.json';
   import type { Chantiers } from '../../types/Chantiers';
@@ -36,7 +37,7 @@
   onMount(() => void charger());
 
   const pct = (a: number, b: number) => (b > 0 ? Math.min(100, Math.round((a * 100) / b)) : 100);
-  const fini = (c: ChantierVue) => c.niveau >= c.niveau_max;
+  const fini = (c: ChantierVue) => !c.projet && c.niveau >= c.niveau_max;
   // Un effet en mots (le Relais : « blackout total », « radio maintenue ») ou en chiffre.
   const effet = (c: ChantierVue, v: number) => fiches[c.id]?.effets?.[v] ?? remplir(fiches[c.id]?.effet ?? '{n}', { n: nombre(v) });
 
@@ -81,16 +82,22 @@
             <span class="voile" aria-hidden="true"></span>
             <span class="tag">{fiches[c.id]?.tag ?? ''}</span>
             <span class="mono niveau">
-              {fini(c) ? remplir(t.niveau_max, { n: c.niveau }) : remplir(t.niveau, { n: c.niveau, suivant: c.niveau + 1 })}
+              {#if c.projet}
+                {c.actif_reste_s ? remplir(t.projet_actif, { temps: duree(c.actif_reste_s) }) : t.projet_repos}
+              {:else}
+                {fini(c) ? remplir(t.niveau_max, { n: c.niveau }) : remplir(t.niveau, { n: c.niveau, suivant: c.niveau + 1 })}
+              {/if}
             </span>
             <h3>{fiches[c.id]?.nom ?? c.id}</h3>
           </div>
           <div class="corps">
             <span class="texte">{fiches[c.id]?.texte ?? ''}</span>
-            <div class="mono effets">
-              <span>{effet(c, c.effet)}</span>
-              {#if !fini(c)}<span class="vert">→ {effet(c, c.effet_suivant)}</span>{/if}
-            </div>
+            {#if !c.projet}
+              <div class="mono effets">
+                <span>{effet(c, c.effet)}</span>
+                {#if !fini(c)}<span class="vert">→ {effet(c, c.effet_suivant)}</span>{/if}
+              </div>
+            {/if}
             {#if !fini(c)}
               {#each [{ nom: 'TX', a: c.tx, b: c.besoin_tx, or: true }, { nom: nomObjet(c.objet), a: c.quantite, b: c.besoin_quantite, or: false }] as j (j.nom)}
                 <div class="besoin">

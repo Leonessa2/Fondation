@@ -32,3 +32,17 @@ quantite = 1000.0
 tx = 400000
 quantite = 1500.0
 
+
+# D828 (Jonathan, 07/12) : « projet de Capitale qui actionne les Superviseurs pour repousser les vers un temps ».
+# Un projet : chaque fois qu'il est financé, les Superviseurs gardent les vers sous terre dans leur rayon pendant
+# projet_s secondes ; il se finance ensuite à nouveau. Chiffres PROVISOIRES (Q-K95).
+[[chantier]]
+id = "repousse_vers"
+objet = "plaque"
+effet_base = 0.0
+effet_par_niveau = 0.0
+projet_s = 21600
+
+[[chantier.niveau]]
+tx = 30000
+quantite = 150.0

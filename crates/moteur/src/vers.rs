@@ -40,6 +40,8 @@ pub struct ReglesVer {
     pub prise_u: f64,
     /// La grande zone qu'il soulève quand il est sorti (le dessin).
     pub rayon_surgi_u: f64,
+    /// Un ver qui surgit prévient les bases à moins de `alerte_u` (D828).
+    pub alerte_u: f64,
 }
 
 /// Un ver surgi qui chasse une flotte : où il va, de sa sortie jusqu'à la prise ou jusqu'à ce qu'il replonge.
@@ -147,7 +149,8 @@ pub fn vus(d: &Donnees, etat: &crate::etat::EtatBase, t: i64) -> Vec<VerVu> {
 
 /// Les chasses des vers sur ce trajet d'une flotte au sol qui roule à `vitesse` (unités par seconde). La première
 /// prise arrête la flotte là ; les chasses d'après n'ont pas lieu.
-pub fn chasser(d: &Donnees, trajet: &mut Trajet, vitesse: f64) {
+/// Les Superviseurs actionnés par le projet de la Capitale (D828) les gardent sous terre jusqu'à `repousse`.
+pub fn chasser(d: &Donnees, trajet: &mut Trajet, vitesse: f64, repousse: Option<i64>) {
     let Some(r) = regles(d) else {
         return;
     };
@@ -176,7 +179,7 @@ pub fn chasser(d: &Donnees, trajet: &mut Trajet, vitesse: f64) {
         let mut sortie = None;
         while t <= fin_ver {
             let w = sous_terre(d, g, t.round() as i64);
-            if trajets::distance(w, ou(t)) <= r.flair_u {
+            if trajets::distance(w, ou(t)) <= r.flair_u && !repousse_ici(d, repousse, w, t) {
                 sortie = Some((t, w));
                 break;
             }
@@ -231,6 +234,13 @@ pub fn chasser(d: &Donnees, trajet: &mut Trajet, vitesse: f64) {
     }
     chasses.sort_by(|a, b| a.debut().total_cmp(&b.debut()));
     trajet.vers = chasses;
+}
+
+/// D828 : à l'instant `t`, les Superviseurs repoussent les vers jusqu'à `repousse` ; aucun ne surgit dans leur
+/// rayon.
+pub fn repousse_ici(d: &Donnees, repousse: Option<i64>, w: Point, t: f64) -> bool {
+    repousse.is_some_and(|fin| t < fin as f64)
+        && !crate::superviseurs::couvrent(d, &d.flottes.combat.sabotage, w).is_empty()
 }
 
 /// La flotte a été attrapée par un ver à la fin de son trajet.
@@ -293,7 +303,7 @@ mod tests {
             [w[0] + 3.0 * r.flair_u, w[1]],
             t,
         );
-        chasser(d, &mut droit, 10.0);
+        chasser(d, &mut droit, 10.0, None);
         assert_eq!(droit.vers.len(), 1, "{:?}", droit.vers);
         assert!(attrapee(&droit));
         let fin = droit.fin().expect("arrêtée par le ver");
@@ -306,7 +316,7 @@ mod tests {
         // Loin de lui, il ne sort pas.
         let loin = 3.0 * r.flair_u + 2.0 * r.errance_u;
         let mut ailleurs = tout_droit([w[0] - loin, w[1] + loin], [w[0] + loin, w[1] + loin], t);
-        chasser(d, &mut ailleurs, 10.0);
+        chasser(d, &mut ailleurs, 10.0, None);
         assert!(ailleurs.vers.iter().all(|c| c.ver != g.id));
     }
 
@@ -323,9 +333,26 @@ mod tests {
             [w[0] + bord + 3.0 * r.chasse_u, w[1]],
             t,
         );
-        chasser(d, &mut fuite, 10.0);
+        chasser(d, &mut fuite, 10.0, None);
         let c = fuite.vers.iter().find(|c| c.ver == g.id).expect("il sort");
         assert!(!c.prise);
         assert_eq!(fuite.fin(), Some(fuite.arrivee));
+    }
+
+    /// D828 : pendant le projet de la Capitale, rien ne surgit dans le rayon d'un Superviseur ; après, si.
+    #[test]
+    fn les_superviseurs_repoussent_les_vers() {
+        let d = donnees();
+        let s = d.carte.superviseurs[0];
+        assert!(repousse_ici(d, Some(100), s, 50.0));
+        assert!(!repousse_ici(d, Some(100), s, 150.0));
+        assert!(!repousse_ici(d, None, s, 50.0));
+        let (l, h) = trajets::taille();
+        let loin = (0..400)
+            .map(|k| [l * f64::from(k % 20) / 20.0, h * f64::from(k / 20) / 20.0])
+            .find(|p| crate::superviseurs::couvrent(d, &d.flottes.combat.sabotage, *p).is_empty());
+        if let Some(p) = loin {
+            assert!(!repousse_ici(d, Some(100), p, 50.0));
+        }
     }
 }

@@ -929,7 +929,12 @@ pub fn preparer(
     if !air && etat.tutoriel >= TUTO_LIBRE {
         couper_a_la_maree(d, &mut trajet);
         // Les vers des sables (D820) : ce qui roule les fait surgir.
-        crate::vers::chasser(d, &mut trajet, normale);
+        crate::vers::chasser(
+            d,
+            &mut trajet,
+            normale,
+            crate::chantiers::vers_repousses(etat),
+        );
     }
     Some(trajet)
 }

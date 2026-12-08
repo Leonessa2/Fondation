@@ -649,6 +649,16 @@ pub async fn agir(
         .await?;
     }
     moteur::tresor::payer_prime_support(&mut base, instant);
+    // D828 : les vers qui surgiront pour les flottes de la base préviennent les bases proches.
+    crate::vers::garder_surgis(
+        &mut transaction,
+        &planete,
+        id,
+        &base,
+        instant,
+        horloge.vitesse(),
+    )
+    .await?;
     // D699 : les flottes rentrées déposent leurs drapeaux, celles tombées les perdent.
     crate::effort::deposer(&mut transaction, id, &mut base, instant).await?;
     couvees(
@@ -666,15 +676,17 @@ pub async fn agir(
             .copied()
             .unwrap_or_default();
         sqlx::query(
-            "insert into chantiers (planete, id, niveau, tx, quantite) values ($1, $2, $3, $4, $5) \
+            "insert into chantiers (planete, id, niveau, tx, quantite, actif_jusqu_a) \
+             values ($1, $2, $3, $4, $5, $6) \
              on conflict (planete, id) do update set niveau = excluded.niveau, tx = excluded.tx, \
-             quantite = excluded.quantite",
+             quantite = excluded.quantite, actif_jusqu_a = excluded.actif_jusqu_a",
         )
         .bind(&planete)
         .bind(&don.chantier)
         .bind(i32::try_from(a.niveau).unwrap_or(i32::MAX))
         .bind(a.tx)
         .bind(a.quantite)
+        .bind(a.actif_jusqu_a)
         .execute(&mut *transaction)
         .await?;
         sqlx::query(
@@ -2239,17 +2251,17 @@ pub(crate) async fn avancement_chantiers(
     verrou: bool,
 ) -> Resultat<std::collections::BTreeMap<String, moteur::chantiers::Avancement>> {
     let requete = if verrou {
-        "select id, niveau, tx, quantite from chantiers where planete = $1 for update"
+        "select id, niveau, tx, quantite, actif_jusqu_a from chantiers where planete = $1 for update"
     } else {
-        "select id, niveau, tx, quantite from chantiers where planete = $1"
+        "select id, niveau, tx, quantite, actif_jusqu_a from chantiers where planete = $1"
     };
-    let lignes: Vec<(String, i32, i64, f64)> = sqlx::query_as(requete)
+    let lignes: Vec<(String, i32, i64, f64, Option<i64>)> = sqlx::query_as(requete)
         .bind(planete)
         .fetch_all(&mut *connexion)
         .await?;
     Ok(lignes
         .into_iter()
-        .map(|(id, niveau, tx, quantite)| {
+        .map(|(id, niveau, tx, quantite, actif_jusqu_a)| {
             let niveau = u32::try_from(niveau).unwrap_or(0);
             (
                 id,
@@ -2257,6 +2269,7 @@ pub(crate) async fn avancement_chantiers(
                     niveau,
                     tx,
                     quantite,
+                    actif_jusqu_a,
                 },
             )
         })
@@ -2282,6 +2295,11 @@ pub struct ChantierVue {
     pub effet_suivant: f64,
     /// Les colons qui ont donné pour le niveau en cours.
     pub contributeurs: u32,
+    /// Un projet (D828) : il revient à chaque financement, et agit encore tant de secondes réelles.
+    pub projet: bool,
+    #[ts(optional, type = "number")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub actif_reste_s: Option<i64>,
 }
 
 /// Les chantiers planétaires de la planète du joueur et son civisme (D651).
@@ -2299,12 +2317,20 @@ pub struct Chantiers {
 pub async fn chantiers(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<Chantiers>> {
     let d = moteur::donnees::donnees();
     let mut connexion = etat.base.acquire().await?;
-    let moi: Option<(Uuid, String)> =
-        sqlx::query_as("select id, planete from bases where compte_id = $1")
-            .bind(connecte.compte_id)
-            .fetch_optional(&mut *connexion)
-            .await?;
-    let (base_id, planete) = moi.ok_or(ErreurApi::Introuvable)?;
+    let moi: Option<(Uuid, String, i64, i16, i64)> = sqlx::query_as(
+        "select id, planete, decalage_s, vitesse, vitesse_depuis from bases where compte_id = $1",
+    )
+    .bind(connecte.compte_id)
+    .fetch_optional(&mut *connexion)
+    .await?;
+    let (base_id, planete, decalage_s, vitesse, vitesse_depuis) =
+        moi.ok_or(ErreurApi::Introuvable)?;
+    let horloge = Horloge {
+        decalage_s,
+        vitesse,
+        vitesse_depuis,
+    };
+    let instant = horloge.heure(maintenant_ms());
     let avancement = avancement_chantiers(&mut connexion, &planete, false).await?;
     let civisme: i64 = sqlx::query_scalar(
         "select coalesce(sum(points), 0)::bigint from chantier_dons where planete = $1 and base_id = $2",
@@ -2324,7 +2350,7 @@ pub async fn chantiers(State(etat): State<Etat>, connecte: Connecte) -> Resultat
     let mut vues = Vec::new();
     for fiche in &d.chantiers.chantiers {
         let a = avancement.get(&fiche.id).copied().unwrap_or_default();
-        let besoin = fiche.niveaux.get(a.niveau as usize);
+        let besoin = fiche.besoin(a.niveau);
         let contributeurs: i64 = sqlx::query_scalar(
             "select count(distinct base_id) from chantier_dons \
              where planete = $1 and chantier = $2 and niveau = $3",
@@ -2347,6 +2373,11 @@ pub async fn chantiers(State(etat): State<Etat>, connecte: Connecte) -> Resultat
             effet: fiche.effet(a.niveau),
             effet_suivant: fiche.effet((a.niveau + 1).min(niveau_max)),
             contributeurs: u32::try_from(contributeurs).unwrap_or(u32::MAX),
+            projet: fiche.projet_s.is_some(),
+            actif_reste_s: a
+                .actif_jusqu_a
+                .filter(|&fin| fin > instant)
+                .map(|fin| (fin - instant) / i64::from(horloge.vitesse().max(1))),
         });
     }
     Ok(Json(Chantiers {

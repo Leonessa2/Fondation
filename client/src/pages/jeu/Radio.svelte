@@ -132,7 +132,18 @@
       lien: { chemin: cheminVue('planete', { genre: 'base' }), libelle: tj.carte },
       groupe: 'planete',
     }));
-    return [...base, ...session, ...paroles, ...nouvelles]
+    // D828 : les vers des sables qui ont surgi près de la base, pour n'importe quel colon : on sent leurs
+    // vibrations.
+    const kmParU = jeu.catalogue?.flottes.regles.km_par_u ?? 1;
+    const vers = (tchat?.vers ?? []).map((v): LigneRadio => ({
+      instant: v.instant,
+      source: t.vibrations,
+      ton: 'alerte',
+      texte: remplir(v.moi ? t.ver_moi : t.ver_proche, { km: nombre(v.distance_u * kmParU) }),
+      lien: { chemin: cheminVue('planete', { genre: 'base' }), libelle: tj.carte },
+      groupe: 'base',
+    }));
+    return [...base, ...session, ...paroles, ...nouvelles, ...vers]
       .filter((l) => filtre === 'tous' || l.groupe === filtre)
       .sort((a, b) => b.instant - a.instant)
       .slice(0, 80);

@@ -2758,7 +2758,7 @@ fn appliquer(
             chantier,
             tx,
             quantite,
-        } => crate::chantiers::contribuer(d, etat, chantier, *tx, *quantite),
+        } => crate::chantiers::contribuer(d, etat, chantier, *tx, *quantite, maintenant),
         Action::AbonnerReseau { reseau } => crate::reseaux::abonner(d, etat, reseau, maintenant),
         Action::ContratSecurite { contrat } => {
             crate::securite::signer(d, etat, contrat, maintenant)

@@ -93,6 +93,10 @@ async fn servir() -> Result<(), String> {
             if let Err(erreur) = serveur::tchat::menage(&base).await {
                 tracing::error!("ménage du tchat : {erreur}");
             }
+            // Les vers surgis il y a plus de deux jours (D828).
+            if let Err(erreur) = serveur::vers::menage(&base).await {
+                tracing::error!("ménage des vers : {erreur}");
+            }
             // La photo du jour des classements de la Capitale (D803).
             if let Err(erreur) = serveur::classements::photographier(&base).await {
                 tracing::error!("photo des classements : {erreur}");

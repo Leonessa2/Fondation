@@ -688,7 +688,7 @@ Course aux **drapeaux** hebdomadaire entre les planètes du système.
 | Infestation | les infrastructures envahies se retournent contre la planète |
 | Flotte des Purificateurs | veut purifier la planète depuis l'orbite : il faut détruire ses vaisseaux à temps |
 | Spots « Urbex » (vu dans l'historique de Nyne) | lieux à découvrir/récupérer, rendus publics après un temps |
-| Vers (D124, chaque planète a les siens ; vers des sables inspirés de Dune, D820) | ils avancent sous le sable, repérés seulement par leurs **vibrations** de tout près (K42) ; ils surgissent sous une **flotte terrestre** qui roule, la poursuivent dans une grande zone et la mettent à **0 %** s'ils l'attrapent ; les aériennes ne craignent rien. Ils peuvent alerter d'une présence ; un projet de Capitale pourra actionner les Superviseurs pour les repousser un temps |
+| Vers (D124, chaque planète a les siens ; vers des sables inspirés de Dune, D820) | ils avancent sous le sable, repérés seulement par leurs **vibrations** de tout près (K42) ; ils surgissent sous une **flotte terrestre** qui roule, la poursuivent dans une grande zone et la mettent à **0 %** s'ils l'attrapent ; les aériennes ne craignent rien. Un ver qui surgit, pour la flotte de n'importe quel colon, prévient les bases proches (vibrations au Canal Radio, D828) ; le projet de la Capitale « Superviseurs contre les vers » les garde sous terre dans le rayon des Superviseurs un temps, à chaque financement (D828) |
 | Hordes de Grouillants (D125) | meutes sauvages de l'Essaim qui se déplacent : zone infranchissable au sol, à contourner |
 
 ---

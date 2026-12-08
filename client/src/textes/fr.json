@@ -292,6 +292,9 @@
       "pnn": "PNN",
       "pnn_sabotage": "Un pillard {de_planete}, {pillard}, a saboté le Superviseur {n} : état {pct} %.",
       "pnn_raid": "Un pillard {de_planete}, {pillard}, a attaqué {cible}.",
+      "vibrations": "Vibrations",
+      "ver_proche": "Un ver des sables a surgi à {km} km de la base, derrière une flotte qui roulait.",
+      "ver_moi": "Un ver des sables a surgi derrière une de tes flottes, à {km} km de la base.",
       "erreurs": {
         "hors_service": "Le Superviseur de ta région est hors service : la fréquence est coupée.",
         "trop_vite": "Une seconde : laisse respirer la fréquence.",
@@ -589,12 +592,20 @@
       "donner_objet": "{objet} (en stock : {n})",
       "contribuer": "Contribuer",
       "merci": "Merci pour ta contribution : {nom}. Angie l’a notée.",
+      "projet_actif": "ACTIF · encore {temps}",
+      "projet_repos": "AU REPOS",
       "fiches": {
         "radar": {
           "nom": "Radars des Superviseurs",
           "tag": "Sécurité",
           "texte": "Détecte mieux les cargaisons étrangères au retour des flottes : plus de contrebandiers à l’Avis de Recherche.",
           "effet": "détection {n} %"
+        },
+        "repousse_vers": {
+          "nom": "Superviseurs contre les vers",
+          "tag": "Projet",
+          "texte": "Les Superviseurs font trembler le sol de leur zone : aucun ver des sables n’y surgit pendant 6 h. Chaque financement les relance pour 6 h de plus.",
+          "effet": "{n}"
         }
       }
     },

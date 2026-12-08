@@ -27,4 +27,8 @@ prise_u: number,
 /**
  * La grande zone qu'il soulève quand il est sorti (le dessin).
  */
-rayon_surgi_u: number, };
+rayon_surgi_u: number, 
+/**
+ * Un ver qui surgit prévient les bases à moins de `alerte_u` (D828).
+ */
+alerte_u: number, };

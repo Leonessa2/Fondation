@@ -62,6 +62,8 @@ vitesse_x = 1.4
 chasse_u = 700.0
 prise_u = 20.0
 rayon_surgi_u = 90.0
+# D828 : un ver qui surgit prévient les bases à cette distance (vibrations au Canal Radio).
+alerte_u = 900.0
 
 # Effets possibles, tous facultatifs :
 # - infranchissable : la route le contourne (comme une horde) ;

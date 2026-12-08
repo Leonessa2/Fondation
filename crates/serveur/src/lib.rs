@@ -16,6 +16,7 @@ pub mod raids;
 pub mod securite;
 pub mod superviseurs;
 pub mod tchat;
+pub mod vers;
 
 use std::time::Duration;
 

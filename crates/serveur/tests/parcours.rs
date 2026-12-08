@@ -1381,7 +1381,13 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
     assert_eq!(chantiers.corps["rang"], 0);
     assert_eq!(chantiers.corps["chantiers"][0]["id"], "radar");
     assert_eq!(chantiers.corps["chantiers"][0]["niveau"], 0);
-    assert_eq!(chantiers.corps["chantiers"].as_array().unwrap().len(), 1);
+    // D828 : le projet qui repousse les vers, au repos.
+    assert_eq!(chantiers.corps["chantiers"].as_array().unwrap().len(), 2);
+    assert_eq!(chantiers.corps["chantiers"][1]["id"], "repousse_vers");
+    assert_eq!(chantiers.corps["chantiers"][1]["projet"], true);
+    assert!(chantiers.corps["chantiers"][1]
+        .get("actif_reste_s")
+        .is_none());
     let mauvais = banc
         .appel(
             Method::POST,
@@ -2714,6 +2720,8 @@ async fn le_tchat_de_la_planete(base: PgPool) {
     assert_eq!(lu.corps["messages"][0]["pseudo"], "Helia");
     assert_eq!(lu.corps["messages"][0]["moi"], false);
     assert!(lu.corps.get("moderateur").is_none());
+    // D828 : les vers surgis près de la base arrivent avec le tchat (aucun ici).
+    assert_eq!(lu.corps["vers"].as_array().map(Vec::len), Some(0));
     assert!(lu.corps.get("hors_service").is_none());
     // D817 : tous les Superviseurs de Teide sabotés à 0 % il y a une minute : la base de Vera, si l'un d'eux
     // la couvre, n'a plus ni tchat ni infos, et ne peut plus parler.

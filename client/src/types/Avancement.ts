@@ -4,4 +4,8 @@
  * L'avancement d'un chantier sur une planète : le niveau atteint, et ce qui est déjà réuni pour le
  * suivant.
  */
-export type Avancement = { niveau: number, tx: number, quantite: number, };
+export type Avancement = { niveau: number, tx: number, quantite: number, 
+/**
+ * Un projet (D828) : il agit jusqu'à cet instant.
+ */
+actif_jusqu_a: number | null, };

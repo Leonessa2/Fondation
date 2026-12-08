@@ -85,6 +85,9 @@ pub struct TchatPlanete {
     #[ts(optional)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hors_service: Option<HorsService>,
+    /// Les vers des sables qui ont surgi le dernier jour près de la base (D828), sentis à la base même :
+    /// pas besoin du Superviseur.
+    pub vers: Vec<crate::vers::VerSignale>,
 }
 
 #[derive(Deserialize, TS)]
@@ -169,6 +172,14 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
             jusqu_a,
         });
     let coupe = hors_service.is_some();
+    let point = {
+        let texte: String = sqlx::query_scalar("select etat::text from bases where id = $1")
+            .bind(base_id)
+            .fetch_one(&mut *connexion)
+            .await?;
+        crate::bases::lire_etat(&texte)?.position(moteur::donnees::donnees_de(planete))
+    };
+    let vers = crate::vers::signales(&mut connexion, planete, base_id, point).await?;
     let nouvelles = if coupe {
         Vec::new()
     } else {
@@ -192,6 +203,7 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
         longueur_max: LONGUEUR_MAX,
         nouvelles,
         hors_service,
+        vers,
     })
 }
 

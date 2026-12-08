@@ -33,6 +33,11 @@ pub struct FicheChantier {
     /// La valeur de l'effet sans chantier, et ce qu'ajoute chaque niveau.
     pub effet_base: f64,
     pub effet_par_niveau: f64,
+    /// Un **projet** (D828) plutôt qu'un chantier : chaque fois qu'il est financé, il agit pendant tant de
+    /// secondes, puis on le finance à nouveau (ses niveaux reviennent en boucle).
+    #[serde(default)]
+    #[ts(type = "number | null")]
+    pub projet_s: Option<i64>,
     #[serde(rename = "niveau")]
     pub niveaux: Vec<NiveauChantier>,
 }
@@ -56,7 +61,14 @@ pub struct Avancement {
     #[ts(type = "number")]
     pub tx: i64,
     pub quantite: f64,
+    /// Un projet (D828) : il agit jusqu'à cet instant.
+    #[serde(default)]
+    #[ts(type = "number | null")]
+    pub actif_jusqu_a: Option<i64>,
 }
+
+/// Le projet de la Capitale qui actionne les Superviseurs pour repousser les vers (D828).
+pub const REPOUSSER_VERS: &str = "repousse_vers";
 
 /// Un don fait pendant l'action, que le serveur ajoute à l'avancement de la planète.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -77,6 +89,31 @@ impl FicheChantier {
     pub fn effet(&self, niveau: u32) -> f64 {
         self.effet_base + self.effet_par_niveau * f64::from(niveau)
     }
+
+    /// Ce qu'il faut réunir pour passer ce niveau (un projet revient en boucle sur ses niveaux).
+    pub fn besoin(&self, niveau: u32) -> Option<&NiveauChantier> {
+        match self.projet_s {
+            Some(_) if !self.niveaux.is_empty() => {
+                self.niveaux.get(niveau as usize % self.niveaux.len())
+            }
+            _ => self.niveaux.get(niveau as usize),
+        }
+    }
+}
+
+/// La fin du projet `id` de la planète, s'il agit encore à l'instant `t` (D828).
+pub fn actif_jusqu_a(etat: &EtatBase, id: &str, t: i64) -> Option<i64> {
+    etat.chantiers
+        .get(id)
+        .and_then(|a| a.actif_jusqu_a)
+        .filter(|&fin| fin > t)
+}
+
+/// Jusqu'à quand les Superviseurs repoussent les vers de leur rayon (D828), sans s'occuper de l'heure.
+pub fn vers_repousses(etat: &EtatBase) -> Option<i64> {
+    etat.chantiers
+        .get(REPOUSSER_VERS)
+        .and_then(|a| a.actif_jusqu_a)
 }
 
 /// Le niveau d'un chantier sur la planète du joueur.
@@ -111,6 +148,7 @@ pub fn contribuer(
     chantier: &str,
     tx: i64,
     quantite: f64,
+    maintenant: i64,
 ) -> Result<(), Refus> {
     if etat.tutoriel < TUTO_LIBRE {
         return Err(Refus::DemandeInvalide);
@@ -125,10 +163,7 @@ pub fn contribuer(
         return Err(Refus::QuantiteInvalide);
     }
     let avancement = etat.chantiers.get(chantier).copied().unwrap_or_default();
-    let besoin = fiche
-        .niveaux
-        .get(avancement.niveau as usize)
-        .ok_or(Refus::NiveauMax)?;
+    let besoin = fiche.besoin(avancement.niveau).ok_or(Refus::NiveauMax)?;
     let tx = tx.min(besoin.tx - avancement.tx).max(0);
     let quantite = quantite.min(besoin.quantite - avancement.quantite).max(0.0);
     if tx == 0 && quantite == 0.0 {
@@ -146,10 +181,16 @@ pub fn contribuer(
     a.tx += tx;
     a.quantite += quantite;
     if a.tx >= besoin.tx && a.quantite >= besoin.quantite - 1e-9 {
+        // Un projet financé agit tout de suite, à la suite de ce qui reste de la fois d'avant.
+        let actif_jusqu_a = match fiche.projet_s {
+            Some(s) => Some(a.actif_jusqu_a.unwrap_or(0).max(maintenant) + s),
+            None => a.actif_jusqu_a,
+        };
         *a = Avancement {
             niveau: a.niveau + 1,
             tx: 0,
             quantite: 0.0,
+            actif_jusqu_a,
         };
     }
     etat.dons_chantiers.push(Don {
@@ -184,25 +225,68 @@ mod tests {
         let avant = detection_pct(d, &etat);
         assert_eq!(avant, d.flottes.saut.detection_pct);
         // On ne donne pas plus que ce qui manque.
-        contribuer(d, &mut etat, &fiche.id, besoin.tx + 400, 0.0).unwrap();
+        contribuer(d, &mut etat, &fiche.id, besoin.tx + 400, 0.0, 0).unwrap();
         assert_eq!(etat.tx, 500);
         assert_eq!(etat.chantiers[&fiche.id].tx, besoin.tx);
         assert_eq!(
-            contribuer(d, &mut etat, &fiche.id, 100, 0.0),
+            contribuer(d, &mut etat, &fiche.id, 100, 0.0, 0),
             Err(Refus::QuantiteInvalide)
         );
-        contribuer(d, &mut etat, &fiche.id, 0, besoin.quantite).unwrap();
+        contribuer(d, &mut etat, &fiche.id, 0, besoin.quantite, 0).unwrap();
         assert_eq!(niveau(&etat, &fiche.id), 1);
         assert!(detection_pct(d, &etat) > avant);
         assert_eq!(etat.dons_chantiers.len(), 2);
         assert!(etat.dons_chantiers[0].points > 0);
         assert_eq!(
-            contribuer(d, &mut etat, &fiche.id, 0, 1.5),
+            contribuer(d, &mut etat, &fiche.id, 0, 1.5, 0),
             Err(Refus::QuantiteInvalide)
         );
         assert_eq!(
-            contribuer(d, &mut etat, "inconnu", 10, 0.0),
+            contribuer(d, &mut etat, "inconnu", 10, 0.0, 0),
             Err(Refus::DemandeInvalide)
+        );
+    }
+
+    /// D828 : le projet qui repousse les vers agit un temps chaque fois qu'il est financé, puis revient.
+    #[test]
+    fn le_projet_des_vers_revient_a_chaque_financement() {
+        let d = donnees();
+        let fiche = d
+            .chantiers
+            .chantiers
+            .iter()
+            .find(|c| c.id == REPOUSSER_VERS)
+            .unwrap();
+        let duree = fiche.projet_s.unwrap();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = TUTO_LIBRE;
+        etat.tx = 10_000_000;
+        etat.ajouter(&fiche.objet, 100_000.0);
+        assert_eq!(actif_jusqu_a(&etat, REPOUSSER_VERS, 1000), None);
+        let besoin = fiche.besoin(0).unwrap().clone();
+        contribuer(
+            d,
+            &mut etat,
+            REPOUSSER_VERS,
+            besoin.tx,
+            besoin.quantite,
+            1000,
+        )
+        .unwrap();
+        assert_eq!(
+            actif_jusqu_a(&etat, REPOUSSER_VERS, 1000),
+            Some(1000 + duree)
+        );
+        assert_eq!(actif_jusqu_a(&etat, REPOUSSER_VERS, 1000 + duree), None);
+        // Financé encore avant la fin : il agit à la suite.
+        let n = fiche.niveaux.len() as u32;
+        for k in 1..=n {
+            let b = fiche.besoin(k).unwrap().clone();
+            contribuer(d, &mut etat, REPOUSSER_VERS, b.tx, b.quantite, 2000).unwrap();
+        }
+        assert_eq!(
+            vers_repousses(&etat),
+            Some(1000 + duree * (i64::from(n) + 1))
         );
     }
 }

@@ -11,4 +11,8 @@ tx: number, quantite: number, besoin_tx: number, besoin_quantite: number, effet:
 /**
  * Les colons qui ont donné pour le niveau en cours.
  */
-contributeurs: number, };
+contributeurs: number, 
+/**
+ * Un projet (D828) : il revient à chaque financement, et agit encore tant de secondes réelles.
+ */
+projet: boolean, actif_reste_s?: number, };
