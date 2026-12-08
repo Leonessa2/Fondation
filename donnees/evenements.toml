@@ -1,7 +1,7 @@
 # Les événements publics de la planète (D636) : les mêmes pour tous les colons, annoncés au Canal Radio
 # avec leurs coordonnées. Le butin reste duree_s secondes ; le premier colon qui arrête une flotte dessus
-# l'emporte. Une pluie de météorites éparpille morceaux butins sur rayon_u autour de son centre (90 unités
-# = 1 km), chacun d'un seul minerai raffiné tiré au sort.
+# l'emporte. Une pluie de météorites éparpille morceaux butins sur rayon_u autour de son centre (10 unités
+# = 1 km, D831), chacun d'un seul minerai raffiné tiré au sort.
 # - Les événements planétaires (planetaire = true) : un par jour réel pour toute la planète (D653), la
 #   sorte tirée selon les poids.
 # - Les événements à ramasser : chaque période, le serveur fixe leur nombre selon les colons actifs dans
@@ -33,7 +33,7 @@ poids = 30.0
 duree_s = 7200
 contenu = { ferraille = 80.0, plaque = 30.0, carburant = 60.0 }
 
-# Une pluie de météorites : du minerai raffiné éparpillé sur 5 km autour du point d'impact.
+# Une pluie de météorites : du minerai raffiné éparpillé sur rayon_u autour du point d'impact.
 [[sorte]]
 id = "meteorites"
 planetaire = true
@@ -60,7 +60,7 @@ poids = 50.0
 duree_s = 21600
 arme = true
 prime_tx = 200
-# S'il éclot (D639) : les bases à moins de 15 km voient la vague de l'Essaim arriver 30 min après, au plus tard.
+# S'il éclot (D639) : les bases à moins de 135 km (1 350 u) voient la vague de l'Essaim arriver 30 min après, au plus tard.
 eclosion_rayon_u = 1350.0
 eclosion_delai_s = 1800
 contenu = { biomasse = 60.0 }

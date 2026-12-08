@@ -21,7 +21,7 @@ amende_dechets_min_tx = 150
 
 # La police de Teide (D672) : une flotte repérée par les Superviseurs au retour d'une autre planète est prise
 # en chasse chance_pct fois sur 100. La police part de la Capitale preavis_s avant que la flotte se pose à sa
-# base, à vitesse_u_s unités par seconde (90 unités = 1 km) : si elle n'arrive pas à la base avant la flotte,
+# base, à vitesse_u_s unités par seconde (10 unités = 1 km, D831) : si elle n'arrive pas à la base avant la flotte,
 # la flotte la sème ; sinon la contrebande est saisie, amende_tx, et c'est inscrit au casier.
 [police]
 chance_pct = 35.0

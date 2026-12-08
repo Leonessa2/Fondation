@@ -1,6 +1,6 @@
 # Le camp de marché noir (D638, concept de Jonathan) : un camp temporaire s'installe quelque part sur la
 # carte, le même pour tous les colons de la planète. On ne le voit qu'en passant à moins de rayon_u avec une
-# flotte (90 unités = 1 km) ; on n'y commerce qu'avec une flotte arrêtée dessus, sans taxe. Le dénoncer à la
+# flotte (10 unités = 1 km, D831) ; on n'y commerce qu'avec une flotte arrêtée dessus, sans taxe. Le dénoncer à la
 # Capitale rapporte prime_tx ; la Capitale envoie alors une flotte, qui arrive en raid_s (10 min, D656) :
 # chaque flotte encore au camp tombe à 0 %, perd sa cargaison (sauf humains et équipage) et paie amende_tx,
 # et le camp ferme. Le camp ne s'installe jamais à moins de loin_villes_u d'une Métropole ou de la Capitale,

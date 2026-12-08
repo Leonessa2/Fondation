@@ -48,6 +48,14 @@ export function duree(secondes: number): string {
   return `${jours} j ${heures % 24} h`;
 }
 
+/** D831 : secondes de jeu par seconde réelle (7 jours réels = 90 jours de jeu, comme calendrier.rs). */
+export const JEU_PAR_REEL = 90 / 7;
+
+/** Une durée réelle, dite en temps de jeu (D831) : « 26 min » pour 2 min réelles. */
+export function dureeJeu(secondesReelles: number): string {
+  return duree(secondesReelles * JEU_PAR_REEL);
+}
+
 /** Compte à rebours précis : « 0:42 », « 12:05 », « 1:02:09 ». */
 export function rebours(secondes: number): string {
   const s = Math.max(0, Math.ceil(secondes));

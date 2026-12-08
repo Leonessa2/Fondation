@@ -4,7 +4,7 @@ Demande de Jonathan (08/12) : « que veut dire 900 u ? Il faut qu'on parle en m�
 échelles réalistes. Chaque semaine on change de saison, donc 7 jours réels = 90 jours de jeu. Rends tout cohérent et fais
 une proposition. »
 
-**Rien n'est codé : c'est une proposition à valider.**
+**Validée par Jonathan le 08/12 (« oui ») et codée : D831.** Marées : voie A. Restent à trancher : « sur place », portée de l’eau, police (§3).
 
 ## 1. Ce qu'est un « u » aujourd'hui
 

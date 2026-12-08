@@ -2,9 +2,11 @@
 # PROVISOIRE (Q-K17) : tous ces chiffres.
 
 [regles]
-# La carte fait 4 800 unités de large pour 53 km (D541, D633 : six fois moins qu’avant, pour qu’un
-# Buggy rejoigne la Métropole voisine en deux minutes environ, à 131 km/h). 90 unités = 1 km.
-km_par_u = 0.0111111
+# D831 (Jonathan, 08/12 : « des échelles réalistes, en mètres et km ») : 1 unité = 100 m, la carte de 4 800 unités
+# fait 480 km. Le temps du jeu va 90/7 fois plus vite que le temps réel (calendrier.rs) : les vitesses sont des km/h
+# de jeu, et un Buggy rejoint toujours la Métropole voisine en deux minutes réelles environ (39 km, 26 min de jeu).
+# Avant : 90 unités = 1 km, en temps réel (D541, D633).
+km_par_u = 0.1
 # Pendant la prise en main, tout roule à cette vitesse (unités par seconde) : un trajet dure
 # quelques secondes au lieu de plusieurs minutes.
 vitesse_tutoriel_u_s = 12.0
@@ -66,7 +68,7 @@ phase = 0.35
 # (puissance × puissance_par_point) ; son blindage (carcasse + équipements) arrête
 # b / (b + blindage_moitie) des dégâts, au plus blindage_max. Les genres et leurs chiffres viennent
 # du replay de la maquette (maquettes/combat). PROVISOIRE (Q-K43) : tous ces chiffres.
-# La vitesse d'une flotte (D671). À 100 % d'état, la vitesse de ses équipements (131 km/h pour un Buggy) :
+# La vitesse d'une flotte (D671). À 100 % d'état, la vitesse de ses équipements (91,7 km/h de jeu pour un Buggy, D831) :
 # elle doit déjà suffire. Les dégâts la font baisser jusqu'à plancher_pct % (à 100 % de dégâts) ; une
 # soute pleine coûte charge_pct %, sans passer sous le plancher. Si le colon le veut, la flotte brûle le
 # carburant de sa soute pour aller bonus_pct % plus vite (kg_km par km et par véhicule qui roule ou vole) ;
@@ -82,13 +84,14 @@ charge_pct = 15.0
 objet = "carburant"
 niveau_min = 1
 bonus_pct = 33.0
-kg_km = 0.5
+# D831 : par km de jeu (1 u = 100 m) ; 0,5 kg par ancien km (90 u) = 0,0556 kg par km.
+kg_km = 0.0556
 
 # L'équipage (BIBLE §7, D54, D609) : au poste de navigation d'un véhicule de la flotte, chacun a
 # une compétence qu'on allume ou coupe. Allumée, elle fatigue pendant les trajets (fatigue_*_pct_h
 # points de forme par heure de route) ; à 0 % elle s'éteint jusqu'au repos à la base
 # (repos_pct_h par heure, flotte arrêtée à la base ou équipier rangé). Navigation : toute la flotte
-# roule vitesse_pct plus vite (131 → 145 km/h pour un Buggy). Cartographie : les gisements à moins
+# roule vitesse_pct plus vite (92 → 101 km/h de jeu pour un Buggy). Cartographie : les gisements à moins
 # de rayon_cartographie_u du chemin parcouru sont prospectés au passage (D555).
 # Les équipiers arrivent à la fin de la prise en main (arrivee).
 # PROVISOIRE (Q-K45) : tous ces chiffres, et cette arrivée en attendant les chapitres de l'histoire.
@@ -215,7 +218,7 @@ prime_raid_pct = 50.0
 # « prime moins importante »).
 prime_interception_pct = 100.0
 # Une flotte en embuscade (D691, D52) engage le pillard dont la route passe à moins de cette distance
-# (90 u ≈ 1 km). PROVISOIRE.
+# (10 u = 1 km, D831). PROVISOIRE.
 rayon_embuscade_u = 90.0
 
 # Saboter un Superviseur (BIBLE §12.2, D817 ; Jonathan, 07/12 : « il faudrait une infrastructure sur la carte pour
@@ -223,7 +226,7 @@ rayon_embuscade_u = 90.0
 # personnes dans son rayon ne reçoivent plus les infos des Métropoles ni ne parlent dans le tchat ») : une flotte
 # armée en escale sur une autre planète va en saboter un, comme un raid ; elle lui ôte degats_par_arme_pct points
 # par véhicule armé (au plus degats_max_pct). Il se répare de reparation_pct_h points par heure ; tombé à 0 %, il
-# reste en panne panne_s secondes d'abord. Son rayon : les bases qu'il couvre (≈ 600 u, 7 km). PROVISOIRE (Q-K92).
+# reste en panne panne_s secondes d'abord. Son rayon : les bases qu'il couvre (600 u = 60 km, D831). PROVISOIRE (Q-K92).
 # D822 (Jonathan, 07/12 : « les Superviseurs, comme les forts, les Métropoles, les Capitales, sont des structures
 # d'État super costaudes, dont on ne peut venir à bout qu'avec l'enchaînement de plusieurs flottes de joueurs bien
 # développées » ; « un globe à son sommet peut tirer des rayons pour se défendre ») : une flotte n'ôte plus que
@@ -413,7 +416,7 @@ requis = true
 niveau = 1
 cpu = 3
 mw = 9.0
-vitesse_kmh = 131.0
+vitesse_kmh = 91.7
 blindage = 6.0
 stockage_kg = 200.0
 accepte = ["moteur_z8"]

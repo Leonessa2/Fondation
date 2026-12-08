@@ -725,7 +725,10 @@ impl Flotte {
             .map(|v| {
                 let etat = 1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0 * (1.0 - plancher);
                 let facteur = (etat * facteur_charge).max(plancher);
-                v.vitesse_kmh(d) * facteur / d.flottes.regles.km_par_u / 3600.0
+                // D831 : des km/h de jeu, le temps du jeu va JEU_PAR_REEL fois plus vite.
+                v.vitesse_kmh(d) * facteur * crate::calendrier::JEU_PAR_REEL
+                    / d.flottes.regles.km_par_u
+                    / 3600.0
             })
             .fold(f64::INFINITY, f64::min)
     }

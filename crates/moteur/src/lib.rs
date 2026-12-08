@@ -17,6 +17,7 @@ pub mod actions;
 pub mod batiments;
 pub mod bilan;
 pub mod calcul;
+pub mod calendrier;
 pub mod capitale;
 pub mod chantiers;
 pub mod combat;

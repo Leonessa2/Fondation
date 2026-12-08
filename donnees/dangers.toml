@@ -28,7 +28,7 @@ pluie = "pluie"
 
 # Les brasiers (D827 ; Jonathan, 07/12 : « des feux naissent près des Superviseurs, avancent et les abîment ») :
 # `nombre` brasiers par tempête, chacun près d'un Superviseur différent, allumés pendant le premier tiers. Ils
-# naissent à depart_u (≈ 3,5 km) et avancent de pas_u toutes les pas_s ; à atteint_u du Superviseur, ils lui
+# naissent à depart_u (32 km) et avancent de pas_u toutes les pas_s ; à atteint_u du Superviseur, ils lui
 # ôtent degats_pct_h points d'état par heure jusqu'à la pluie ou jusqu'à ce qu'on les éteigne. PROVISOIRE (Q-K90).
 [tempete_solaire.brasiers]
 nombre = 6
@@ -50,7 +50,7 @@ portee_u = 60.0
 # attrape ; il avance discrètement, on ne le repère qu'avec des vibrations en vue K42 ; quand il sort, il a une
 # grosse zone et se dirige vers les flottes terrestres ; inspiré de Dune ») : la sorte « vers » les fait naître,
 # sous terre. Ils errent jusqu'à errance_u de leur place (un tour en errance_s). Une flotte au sol qui roule à
-# moins de flair_u (≈ 3,3 km) les fait surgir : ils foncent sur elle à vitesse_x fois sa vitesse, sur chasse_u au
+# moins de flair_u (30 km) les fait surgir : ils foncent sur elle à vitesse_x fois sa vitesse, sur chasse_u au
 # plus, et l'attrapent à prise_u : véhicules à 0 %, soute perdue, retour à la base. Ce qui vole ne les attire pas.
 # PROVISOIRE (Q-K95).
 [ver]
@@ -78,7 +78,7 @@ alerte_u = 900.0
 #   trésors à cartographier et récupérer », D813) ;
 # - saisons : le poids est multiplié selon la saison (D633 : la neige en hiver, le feu en été, l'eau
 #   au printemps, le vent et le brouillard en automne ; 1 si rien n'est dit). PROVISOIRE (Q-K49).
-# rayon_u : la taille de la zone dessinée (maquette : 2 px par unité en K42) ; 90 unités = 1 km (D633).
+# rayon_u : la taille de la zone dessinée (maquette : 2 px par unité en K42) ; 10 unités = 1 km (D831).
 
 [[sorte]]
 id = "tempete"

@@ -73,6 +73,7 @@ les autres joueurs peuvent t'aider (commerce, couverture, ligues) ou t'embêter 
 - Une **Capitale** par planète (bâtiment spécial).
 - Interdit : s'installer à côté d'un Superviseur, d'une Métropole, ou collé à une base existante.
 - **Pas de bord** : la carte se referme sur elle-même (gauche ↔ droite, haut ↔ bas).
+- **Échelles (D831)** : 1 unité de carte = **100 m** (carte de 4 800 u = 480 km ; 4 000 × 4 000 u = 400 × 400 km). Le temps du jeu va **90/7 fois** plus vite que le temps réel : **7 jours réels = 90 jours de jeu = une saison**, un jour de jeu = 1 h 52 réelles, une année = 4 semaines réelles. Vitesses en km/h de jeu (Buggy 92 km/h) ; distances en m et km, jamais en « u » ; horloge du jeu en date de jeu (« Printemps, jour 34 · 14:20 »). Les marées gardent leur rythme réel (cycle de 12 h 25 réelles, soit 6 jours et demi de jeu : la lune est lente).
 - **Baptême** (D223) : le premier joueur qui cartographie un repère sans nom (lac, col, sommet, ruine) le baptise ; le nom s'affiche pour tous.
 - **Mucus vivant** (D225) : le mucus de l'Essaim avance quand ses ruches ne sont pas combattues et recule quand on les détruit (§14 bis).
 - **Coordonnées progressives** : un même repère se précise avec le zoom

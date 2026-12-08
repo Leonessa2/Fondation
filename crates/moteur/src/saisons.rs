@@ -19,7 +19,7 @@ pub enum Saison {
 /// Une semaine, en secondes.
 pub const SEMAINE_S: i64 = 604_800;
 /// Le lundi 23 novembre 2026 à 0 h (temps universel) : un printemps commence. PROVISOIRE (Q-K47).
-const PRINTEMPS_0: i64 = 1_795_392_000;
+pub(crate) const PRINTEMPS_0: i64 = 1_795_392_000;
 const ORDRE: [Saison; 4] = [
     Saison::Printemps,
     Saison::Ete,

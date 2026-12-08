@@ -268,7 +268,8 @@
       "vitesse": "Vitesse du temps",
       "vitesse_note": "Outil d’essai : tout va plus vite pour ta base seulement (production, trajets, cargos). L’avance prise reste.",
       "vitesse_faite": "Le temps de ta base va à ×{n}.",
-      "vitesse_courte": "×{n}"
+      "vitesse_courte": "×{n}",
+      "date_jeu": "{saison}, jour {jour} · {heure}"
     },
     "radio": {
       "titre": "Canal radio",
@@ -3398,7 +3399,7 @@
       "rentrer": "Rentrer",
       "carte": "Voir sur la carte",
       "trajet": "Trajet",
-      "trajet_valeur": "{km} km · {temps}",
+      "trajet_valeur": "{km} km · {temps} ({reel} réelles)",
       "inaccessible": "Inaccessible par la terre.",
       "recuperer": "Charger les caisses",
       "recuperer_autre": "Charger la marchandise",
@@ -4252,7 +4253,7 @@
         "cartographie": "Cartographie"
       },
       "effets": {
-        "navigation": "Pilote : toute la flotte roule {pct} % plus vite (131 → 145 km/h pour un Buggy).",
+        "navigation": "Pilote : toute la flotte roule {pct} % plus vite (92 → 101 km/h pour un Buggy).",
         "cartographie": "Cartographie le trajet : les gisements à moins de {km} km du chemin sont prospectés au passage."
       },
       "regle": "Placé au poste de navigation, la compétence agit pendant les trajets et fatigue ; à 0 % elle s’éteint jusqu’au repos à la base.",

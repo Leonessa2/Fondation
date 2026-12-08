@@ -42,10 +42,13 @@
 
   let menu = $state(false);
 
-  const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  /** L'heure du jeu ; « ×10 » à côté quand le temps de la base est accéléré (D556). */
+  const saisons: Record<string, string> = textes.jeu.planete.saisons;
+  const deux = (n: number) => String(n).padStart(2, '0');
+  /** La date du jeu (D831 : 7 jours réels = 90 jours de jeu) ; « ×10 » à côté quand le temps de la base est
+   *  accéléré (D556). */
   const horloge = $derived(
-    heure.format(new Date(vue.maintenant * 1000)) + (jeu.vitesse > 1 ? ` · ${remplir(t.vitesse_courte, { n: jeu.vitesse })}` : ''),
+    remplir(t.date_jeu, { saison: saisons[vue.date.saison] ?? vue.date.saison, jour: vue.date.jour, heure: `${deux(vue.date.heure)}:${deux(vue.date.minute)}` }) +
+      (jeu.vitesse > 1 ? ` · ${remplir(t.vitesse_courte, { n: jeu.vitesse })}` : ''),
   );
   const planete = $derived(planetes[jeu.planete] ?? jeu.planete);
   const pastille = $derived(

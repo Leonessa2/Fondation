@@ -125,6 +125,8 @@ pub struct VueBase {
     pub camps: Vec<crate::marche_noir::CampNoir>,
     /// La saison de la planète (D632), et l'instant où commence la suivante.
     pub saison: crate::saisons::Saison,
+    /// La date du jeu (D831) : 7 jours réels = 90 jours de jeu.
+    pub date: crate::calendrier::DateJeu,
     #[ts(type = "number")]
     pub fin_saison: i64,
     /// La mer est haute (D633), et l'instant où elle change.
@@ -354,6 +356,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         butins,
         camps,
         saison: crate::saisons::saison(maintenant),
+        date: crate::calendrier::date(maintenant),
         fin_saison: crate::saisons::fin_saison(maintenant),
         maree: crate::marees::haute(maintenant),
         fin_maree: crate::marees::fin_maree(maintenant),

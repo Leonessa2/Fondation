@@ -45,7 +45,7 @@
   import type { Butin } from '../../types/Butin';
   import type { CampNoir } from '../../types/CampNoir';
   import type { Flotte } from '../../types/Flotte';
-  import { de, duree, nombre, pourcent, rebours, remplir } from '../../lib/format';
+  import { de, duree, dureeJeu, nombre, pourcent, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { fondDe, tuilesDe } from '../../lib/images-carte';
@@ -1680,7 +1680,7 @@
         {#if apercu}
           <div class="trajet">
             <dt>{tf.trajet}</dt>
-            <dd>{remplir(tf.trajet_valeur, { km: nombre(kilometres(apercu)), temps: temps(apercu.arrivee - apercu.depart) })}</dd>
+            <dd>{remplir(tf.trajet_valeur, { km: nombre(kilometres(apercu)), temps: dureeJeu(apercu.arrivee - apercu.depart), reel: temps(apercu.arrivee - apercu.depart) })}</dd>
           </div>
           {#each apercu.dangers ?? [] as g (g.sorte)}
             <div class="trajet">

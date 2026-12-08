@@ -123,7 +123,7 @@ pub fn explorer(d: &Donnees, etat: &mut EtatBase, instant: i64) -> Result<(), Re
         instant,
         crate::journal::Evenement::Exploration {
             roche,
-            distance_km: (distance / 90.0 * 10.0).round() / 10.0,
+            distance_km: (distance * d.flottes.regles.km_par_u * 10.0).round() / 10.0,
         },
     );
     Ok(())

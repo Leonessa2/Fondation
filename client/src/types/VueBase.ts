@@ -4,6 +4,7 @@ import type { Butin } from "./Butin";
 import type { CampNoir } from "./CampNoir";
 import type { CoursObjet } from "./CoursObjet";
 import type { Danger } from "./Danger";
+import type { DateJeu } from "./DateJeu";
 import type { EtatBase } from "./EtatBase";
 import type { Grade } from "./Grade";
 import type { Places } from "./Places";
@@ -50,7 +51,11 @@ camps: Array<CampNoir>,
 /**
  * La saison de la planète (D632), et l'instant où commence la suivante.
  */
-saison: Saison, fin_saison: number, 
+saison: Saison, 
+/**
+ * La date du jeu (D831) : 7 jours réels = 90 jours de jeu.
+ */
+date: DateJeu, fin_saison: number, 
 /**
  * La mer est haute (D633), et l'instant où elle change.
  */
