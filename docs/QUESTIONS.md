@@ -375,6 +375,29 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   2× → 13 à 19 % (Naesepe 26, Veyra 32, Opaline 44). Chiffres prudents : forêt du générateur, une forêt placée dans les vallées près des
   Superviseurs en demandera moins. **RÉGLÉE (D327)** : aériens 1,5 fois plus rapides → forêt dense ≈ 5 % (3 à 8 %), Naesepe 17 %,
   Veyra 20 % (ou un Superviseur déplacé), Opaline à remesurer après correction de ses montagnes.
+- **Q-RAD11 (à trancher, 08/12)** — Banc v5 (même adresse) : tempête, météorite, feu de forêt (D328), un exemple chacun sur Teide.
+  **Tempête** sur le Superviseur 8 : un raid vu sur 53 km ne l'est plus que sur 5 km, sans détour (angle mort du réseau 25 → 28 %) ;
+  lecture « seule la tempête est cachée » : presque sans effet (4 km). À choisir : quelle lecture ? **Météorite** : nuage de 10 km, 3 h ;
+  le raid vers le cratère passe de 25 à 14 km vus. Taille et durée ? **Feu de forêt** (jusqu'à 12 km, fumée +2 km) : pendant le feu, la
+  route discrète se rallonge (31 → 44 km, infranchissable) mais la fumée cache ; après, la forêt brûlée ne camoufle plus : 5 → 24 km vus.
+  Combien de temps avant qu'elle repousse ? Coupe-feu (Support), feu allumé (pillard) ? — **RÉGLÉE (D329)** : Superviseur sous la tempête
+  aveugle ; nuage 10 km ; la forêt repousse au changement de saison ; les pillards peuvent allumer un feu. Coupe-feu : sans réponse.
+- **Q-RAD12 (à trancher, 08/12)** — Jonathan : « à quoi bon, pour un pillard, brûler la forêt qui le cache ? » Usages proposés (il ne brûle pas
+  sa propre route, il brûle ailleurs, et paie : la forêt est perdue pour tous jusqu'à la saison suivante) : 1. **écran de fumée** — pendant le
+  feu, la fumée cache tout, aériens compris : un pillard aérien s'en sert pour approcher une cible ; 2. **barrage** — la forêt en feu est
+  infranchissable : couper la route des poursuivants au sol ou d'une flotte d'escorte ; 3. **abîmer un Superviseur** — un feu à moins de
+  4 km de la tour l'abîme comme un brasier (D827, 8 %/h) jusqu'à la panne, donc plus de sonar du tout ; 4. **débusquer** — brûler la forêt où
+  attend une flotte au sol (embuscade d'un Support, pillard rival) ; 5. **priver un rival** de son couloir. Garde-fou proposé : allumer un feu
+  est un acte repérable (traces au PNN, Avis de Recherche si le pillard est vu). — **RÉGLÉE (D330)** : écran, barrage, Superviseur, rival ;
+  feu allumé par une bombe du marché noir lâchée depuis la flotte.
+- **Q-RAD13 (à trancher, 08/12)** — Bombe incendiaire du marché noir (D330). Choix provisoires : **chère et rare** au marché noir (pas en
+  vente libre) ; **toute flotte** peut la lâcher, au sol comme en l'air, sur la forêt dense à moins de 1 km d'elle ; **une bombe = un feu** ;
+  trace : le PNN annonce « feu criminel » après coup et, si la flotte a été vue en la lâchant, le pillard part à l'Avis de Recherche.
+  **RÉGLÉE (D331, validé)** ; prix exact à chiffrer. Coupe-feu : proposé de ne pas en faire (l'eau des Métropoles suffit, D827).
+- **Q-RAD14 (à trancher, 08/12)** — Banc v6 : le feu grandit (1 km / 15 min, 12 km en 3 h ; une case brûle 1 h puis fume 30 min) et sa fumée
+  opaque, étirée de 5 km par le vent, cache tout (exemple Teide à 2 h : 145 km² touchés, 408 km² sous la fumée). Proposé : on peut charger
+  de l'eau à une Métropole dès qu'un feu brûle sur sa planète (pas seulement pendant la Tempête solaire). **À trancher** : 300 L éteignent
+  tout le feu (comme un brasier, D827) ou l'eau nécessaire grandit avec le feu ? Vitesse et taille du feu ?
 - **Q-RET3 (à trancher, 08/12, Cartes)** — Retouche n° 2 (Teide, `maquettes/outils/carte/retouche/CRITERES2.md`) : à l'automne la mer est déjà
   haute (+0,036) ; avec une marée pleine, 23 % des plaines sont coupées de la Capitale. Choix provisoire : marée d'automne moitié moins forte.
 - **Q-RET4 (dépassée le 08/12 : Jonathan placera les forts lui-même sur les anneaux nommés, voir Q-RET7)** — Forts en anneaux : seulement 9 sur Teide, car ses couvées sont près de la Capitale et le repli de
@@ -382,8 +405,11 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
 - **Q-RET5 (à trancher, 08/12, Cartes)** — Emplacements : 301 (761 dans la v3), car la marée de chaque saison touche toutes les côtes.
 - **Q-RET6 (à trancher, 08/12, Cartes)** — Retouche n° 3 (Teide, `maquettes/outils/carte/retouche/CRITERES3.md`, planche 4) : quelle merveille ?
   la Table (inspirée du mont Roraima), les Lames (Tsingy de Bemaraha) ou la Gorge (Grand Canyon). Noms provisoires.
-- **Q-RET7 (à trancher, 08/12, Cartes)** — Retouche n° 3, planche 6 : où mettre les forts et les forts de repli, sur les anneaux A (40 km) à I
-  (200 km) autour de la Capitale (« anneau C à 2 h ») ; en vert les emplacements dont le repli reste hors du mucus dans les 12 états.
+- **Q-RET7 (à valider, 08/12, Cartes)** — Retouche n° 3, planche 6 : Jonathan a demandé des forts de part et d'autre du nid principal, un repli
+  sur chaque anneau, pas en ligne, sur des emplacements ordinaires. Proposé (`retouche/forts3.py`) : 13 forts, flanc gauche A à I (1–2 h, 49 à 193 km),
+  flanc droit B à E (6–7 h, 60 à 115 km ; rien au-delà : la baie et le nid). Pour y arriver, les stades du mucus ne grandissent qu'autour du
+  nid principal (ruches liées) ; une ruche isolée garde sa nappe de 70 u (D199). À valider : ce choix de mucus, et le flanc droit qui s'arrête à E.
+  Ajouté à la demande de Jonathan (« forts avancés ») : 2 forts au-dessus du nid (H et I à 3 h), coupés de la Capitale 3 états sur 12.
 - **Q-RET8 (à trancher, 08/12, Cartes)** — Retouche n° 3 : à l'automne la mer est déjà haute partout ; la passe ouest y reste un haut-fond lent
   même à mi-marée (trajet × 1,2). Garder, ou rendre la passe sèche à mi-marée d'automne (elle ne serait alors plus coupée à marée haute) ?
 - **Q-RET9 (à trancher, 08/12, Cartes)** — Retouche n° 3 : « départs équilibrés » compris comme « autant par Métropole (25), mêmes conditions »
@@ -393,7 +419,8 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
 - **Q-D327-2 (à trancher, 08/12, Cartes → Code)** — Veyra : les 3 emplacements pris par des Superviseurs restent dans `lieux.json` en
   `"type": "retire"` pour garder les index (lignes, gisements). Choix provisoire ; sinon les retirer et renuméroter lignes et gisements.
 - **Q-D327-3 (à valider, 08/12, Cartes)** — Veyra : déplacer S18, S10 et S9 casse 12 lignes validées le 06/12. Réseau refait localement avec
-  l'optimiseur des lignes (mêmes seuils) : 32 lignes au lieu de 35, plus court, détour max 1,35 ; nouvelle M3–18, retirées 12–2, 12–13, C–12, 18–20.
+  l'optimiseur des lignes (mêmes seuils) : 33 lignes au lieu de 35, plus court, détour max 1,30 ; nouvelle 19–20, retirées 12–2, 12–13, C–12.
+  S18 va sur l'emplacement 771 (et non 659 : la part cachée aux aériennes y montait à 8,3 %, cible 3–7 % ; sur 771 : 6,75 %).
 - **Q-D327-4 (à trancher, 08/12, Cartes · atelier d'idées)** — Bien placée (sur les routes directes entre bases), la forêt dense suffit à
   0 à 6 % des terres basses en été (1,5 à 7,5 % en hiver) pour un sol vu 0,6–0,7 fois l'air ; l'**angle mort du réseau** est alors de 18–25 % en
   été (21–29 % en hiver), sous la cible du brief (22–28 %) pour 7 planètes sur 12 l'été. Choix provisoire : on règle sur le rapport sol/air (D327).

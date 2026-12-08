@@ -163,3 +163,29 @@ Veyra 17 à 20 % ou un Superviseur déplacé. À remesurer après la retouche. P
   **≈ 5 % de forêt d'été** pour garder l'équilibre sol / air ; une forêt d'hiver qui camouflerait toute l'année ferait pencher l'été vers le sol.
   Règle Q-RAD8 (« en hiver ? »).
 - Sans réponse : le ver comme couverture du sonar, la fausse balise de détresse. Rien n'est codé.
+
+**D329 · 08/12/2026 · Tempête, météorite, feu : réponses sur le banc v5** (Jonathan, 08/12 : « le Superviseur dessous ne voit plus
+rien, nuage 10 km ok ; la forêt repousse au changement de saison ; les pillards peuvent allumer un feu » ; suite de D328, Q-RAD11) :
+- **Tempête** : tant qu'elle couvre la tour d'un Superviseur, il ne montre plus aucune flotte dans tout son rayon (lecture « sup ») ;
+  les flottes radar voient toujours.
+- **Météorite** : nuage magnétique de **10 km** autour du cratère, où aucun radar ne voit (durée gardée à 3 h, celle de la pluie de
+  météorites, provisoire).
+- **Feu de forêt** : la forêt brûlée **repousse au changement de saison**.
+- **Les pillards peuvent allumer un feu.** Question de Jonathan : à quoi bon brûler la forêt qui les cache ? Usages proposés (Q-RAD12).
+Rien n'est codé.
+
+**D330 · 08/12/2026 · Le feu allumé par un pillard : bombe incendiaire du marché noir** (Jonathan, 08/12 : « l'écran de fumée et le
+barrage, abîmer le Superviseur et priver un rival ; pour déclencher un feu il faudra lâcher une bombe spéciale issue du marché noir
+depuis sa flotte » ; suite de D329, Q-RAD12) :
+- Un pillard allume un feu en **lâchant depuis sa flotte une bombe spéciale achetée au marché noir** (D638) ; le feu prend dans la forêt
+  dense et la brûle jusqu'au changement de saison (D329).
+- Usages retenus : **écran de fumée** (la fumée cache tout, aériens compris, pendant le feu), **barrage** (forêt en feu infranchissable
+  pour les poursuivants au sol), **abîmer un Superviseur** (feu à moins de 4 km de sa tour, comme un brasier D827), **priver un rival** de
+  son couloir discret. Non retenu : débusquer une flotte cachée.
+- À préciser (Q-RAD13) : prix et rareté de la bombe, quelles flottes peuvent la lâcher, trace laissée (PNN, Avis de Recherche).
+Rien n'est codé.
+
+**D331 · 08/12/2026 · La bombe incendiaire : choix validés** (Jonathan, 08/12 : « je valide » ; suite de D330, Q-RAD13) : la bombe
+incendiaire est **chère et rare** au marché noir ; **toute flotte** peut la lâcher, au sol comme en l'air, sur une forêt dense à moins de
+**1 km** d'elle ; **une bombe = un feu** ; le PNN annonce un « feu criminel » après coup et, si la flotte a été vue en la lâchant, le pillard
+part à l'**Avis de Recherche**. Prix exact à chiffrer avec le marché noir. Rien n'est codé.

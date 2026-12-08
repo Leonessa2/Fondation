@@ -434,3 +434,6 @@ Format : 1600 × 1000 px (16:9 un peu haut), JPG ou WebP. Les spots marchent dé
   tourelle mitrailleuse, une tourelle laser, un canon à obus, un projecteur UV ; une version tournée vers le ciel pour contre Air.
 - **Replay du combat : les nouvelles unités de l'Essaim** (D842) : Chancre, Vermine, Grouillant ailé, Cracheur ailé, Cafard,
   Cafard ailé, Béhémoth ailé prennent pour l'instant le dessin du Grouillant, du Cracheur ou du Béhémoth (maquettes/combat).
+
+## Ajout du 08/12 (Code) : images provisoires trouvées en ligne
+L’argent, les 6 exotiques, l’eau, le carburant, le Moteur, le Moteur M4, le Radar, les tourelles (une photo par famille et catégorie, et le vieux stock UV) et les 11 unités de l’Essaim (photos d’insectes, pour le wiki) ont maintenant une image libre provisoire (sources dans IMAGES.md). Restent à produire en vrai : les images ci-dessus dans le style du jeu, et les silhouettes holographiques du replay (section 13) pour Chancre, Vermine, les unités ailées et le Cafard.

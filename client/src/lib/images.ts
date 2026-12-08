@@ -98,6 +98,39 @@ import obj_aluminium from '../images/obj_aluminium.jpg';
 import obj_titane from '../images/obj_titane.jpg';
 import obj_lithium from '../images/obj_lithium.jpg';
 import obj_terres_rares from '../images/obj_terres_rares.jpg';
+// Ajout du 08/12 : argent, exotiques, eau, carburant, moteurs, radar, tourelles par famille, Essaim (Wikimedia Commons,
+// sources dans docs/IMAGES.md).
+import obj_argent from '../images/obj_argent.jpg';
+import obj_veyrium from '../images/obj_veyrium.jpg';
+import obj_jademium from '../images/obj_jademium.jpg';
+import obj_ossanium from '../images/obj_ossanium.jpg';
+import obj_meridium from '../images/obj_meridium.jpg';
+import obj_naesepium from '../images/obj_naesepium.jpg';
+import obj_thalysium from '../images/obj_thalysium.jpg';
+import obj_carburant from '../images/obj_carburant.jpg';
+import obj_eau from '../images/obj_eau.jpg';
+import obj_veh_moteur from '../images/obj_veh_moteur.jpg';
+import obj_moteur_m4 from '../images/obj_moteur_m4.jpg';
+import obj_radar from '../images/obj_radar.jpg';
+import tour_mitrailleuse_sol from '../images/obj_tourelle_mitrailleuse_sol.jpg';
+import tour_mitrailleuse_air from '../images/obj_tourelle_mitrailleuse_air.jpg';
+import tour_laser_sol from '../images/obj_tourelle_laser_sol.jpg';
+import tour_laser_air from '../images/obj_tourelle_laser_air.jpg';
+import tour_obus_sol from '../images/obj_tourelle_obus_sol.jpg';
+import tour_uv_sol from '../images/obj_tourelle_uv_sol.jpg';
+import tour_uv_air from '../images/obj_tourelle_uv_air.jpg';
+import tour_uv_sol_0 from '../images/obj_tourelle_uv_sol_0.jpg';
+import essaim_chancre from '../images/essaim_chancre.jpg';
+import essaim_vermine from '../images/essaim_vermine.jpg';
+import essaim_gru from '../images/essaim_gru.jpg';
+import essaim_gru_aile from '../images/essaim_gru_aile.jpg';
+import essaim_cra from '../images/essaim_cra.jpg';
+import essaim_cra_aile from '../images/essaim_cra_aile.jpg';
+import essaim_cafard from '../images/essaim_cafard.jpg';
+import essaim_cafard_aile from '../images/essaim_cafard_aile.jpg';
+import essaim_beh from '../images/essaim_beh.jpg';
+import essaim_beh_aile from '../images/essaim_beh_aile.jpg';
+import essaim_ruche from '../images/essaim_ruche.jpg';
 import obj_diamants from '../images/obj_diamants.jpg';
 import obj_hexatag from '../images/obj_hexatag.jpg';
 import obj_regulateur from '../images/obj_regulateur.png';
@@ -166,8 +199,7 @@ const PHOTOS_OBJETS: Record<string, string> = {
   veh_poste: vehPoste,
   veh_generateur: vehGenerateur,
   veh_turbine: vehPropulsion,
-  // PROVISOIRE (D840) : le Moteur et le Moteur M4 reprennent les images du Propulseur et du Moteur A8.
-  veh_moteur: vehPropulsion,
+  veh_moteur: obj_veh_moteur,
   tourelle: dessinTourelle,
   maraudeur: dessinMaraudeur,
   chasseur: dessinChasseur,
@@ -221,8 +253,17 @@ const PHOTOS_OBJETS: Record<string, string> = {
   ia_bord: obj_ia_bord,
   cellule_energie: obj_cellule_energie,
   moteur_z8: obj_moteur_z8,
-  moteur_m4: obj_moteur_z8,
-  radar: obj_veh_radar,
+  moteur_m4: obj_moteur_m4,
+  radar: obj_radar,
+  argent: obj_argent,
+  veyrium: obj_veyrium,
+  jademium: obj_jademium,
+  ossanium: obj_ossanium,
+  meridium: obj_meridium,
+  naesepium: obj_naesepium,
+  thalysium: obj_thalysium,
+  carburant: obj_carburant,
+  eau: obj_eau,
   bras_chargeur: obj_bras_chargeur,
   drone_espion: obj_drone_espion,
   minerai_diamantifere: obj_minerai_diamantifere,
@@ -230,8 +271,37 @@ const PHOTOS_OBJETS: Record<string, string> = {
   drone_explo: obj_drone_explo,
   survivant: obj_survivant,
 };
+/** Les tourelles (D841) : une photo par famille et par catégorie, et une pour le vieux stock UV. */
+const PHOTOS_TOURELLES: Record<string, string> = {
+  mitrailleuse_sol: tour_mitrailleuse_sol,
+  mitrailleuse_air: tour_mitrailleuse_air,
+  laser_sol: tour_laser_sol,
+  laser_air: tour_laser_air,
+  obus_sol: tour_obus_sol,
+  uv_sol: tour_uv_sol,
+  uv_air: tour_uv_air,
+  uv_sol_0: tour_uv_sol_0,
+};
+/** Photo d'une unité de l'Essaim (D842), d'après son genre. */
+export const PHOTOS_ESSAIM: Record<string, string> = {
+  chancre: essaim_chancre,
+  vermine: essaim_vermine,
+  gru: essaim_gru,
+  gru_aile: essaim_gru_aile,
+  cra: essaim_cra,
+  cra_aile: essaim_cra_aile,
+  cafard: essaim_cafard,
+  cafard_aile: essaim_cafard_aile,
+  beh: essaim_beh,
+  beh_aile: essaim_beh_aile,
+  ruche: essaim_ruche,
+};
 export function photoObjet(objet: string): string | undefined {
-  // PROVISOIRE (D841) : toutes les tourelles ont la même photo, en attendant une par famille.
-  if (objet.startsWith('tourelle_')) return PHOTOS_OBJETS.tourelle;
+  const tourelle = /^tourelle_([a-z]+)(?:_(sol|air))?(?:_(\d+))?$/.exec(objet);
+  if (tourelle) {
+    const [, famille, contre = 'sol', generation] = tourelle;
+    const cle = `${famille}_${contre}`;
+    return PHOTOS_TOURELLES[generation === '0' ? `${cle}_0` : cle] ?? PHOTOS_TOURELLES[cle] ?? PHOTOS_OBJETS.tourelle;
+  }
   return PHOTOS_OBJETS[objet.replace(/_\d$/, '')];
 }

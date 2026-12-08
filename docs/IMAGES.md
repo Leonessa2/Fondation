@@ -135,3 +135,41 @@ bidon au titre militaire (pour « carburant ») : ces deux objets gardent leur d
 | front_carburant (maquettes/front-essaim/img/carburant.jpg) | File:Fuel can.jpg | Eunosfire986 | CC0 | https://commons.wikimedia.org/wiki/File:Fuel_can.jpg |
 | front_pieces (maquettes/front-essaim/img/pieces.jpg) | File:1950s ball bearing 129 HA by Swedish company SKF made in Sweden.jpg | R. Henrik Nilsson | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:1950s_ball_bearing_129_HA_by_Swedish_company_SKF_made_in_Sweden.jpg |
 | front_bastion (maquettes/front-essaim/img/bastion.jpg) | File:World War II Guard Pillbox, Robben Island (01).jpg | Moheen Reeyad | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:World_War_II_Guard_Pillbox,_Robben_Island_(01).jpg |
+
+## Ajout du 08/12 (Code) : argent, exotiques, eau, carburant, moteurs, radar, tourelles par famille, unités de l’Essaim
+
+Vignettes 480 px tirées de Wikimedia Commons (code/client/src/images). Les exotiques sont des minéraux réels choisis pour leur couleur ; les unités de l’Essaim sont des insectes et arachnides, provisoires en attendant leurs vraies images.
+
+| Fichier | Image d’origine | Auteur | Licence | Source |
+|---|---|---|---|---|
+| obj_veyrium.jpg | File:Bismuth crystal macro.jpg | Dschwen | CC BY 2.5 | https://commons.wikimedia.org/wiki/File:Bismuth_crystal_macro.jpg |
+| obj_jademium.jpg | File:Malachite, Zaire.jpg | JJ Harrison (https://www.jjharrison.com.au/) | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Malachite,_Zaire.jpg |
+| obj_ossanium.jpg | File:Opalized fossil plesiosaur vertebra (Australia).jpg | James St. John | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Opalized_fossil_plesiosaur_vertebra_(Australia).jpg |
+| obj_meridium.jpg | File:Azurite sur quartz 1(Maroc).jpg | Parent Géry | Public domain | https://commons.wikimedia.org/wiki/File:Azurite_sur_quartz_1(Maroc).jpg |
+| obj_thalysium.jpg | File:Naturalis Biodiversity Center - Chrysocolla - mineral.jpg | Naturalis Biodiversity Center | CC0 | https://commons.wikimedia.org/wiki/File:Naturalis_Biodiversity_Center_-_Chrysocolla_-_mineral.jpg |
+| obj_argent.jpg | File:Silver crystal.jpg | Alchemist-hp (talk) (www.pse-mendelejew.de) | CC BY-SA 3.0 de | https://commons.wikimedia.org/wiki/File:Silver_crystal.jpg |
+| obj_naesepium.jpg | File:The Searchlight Rhodochrosite Crystal.jpg | Eric Hunt | CC BY-SA 2.5 | https://commons.wikimedia.org/wiki/File:The_Searchlight_Rhodochrosite_Crystal.jpg |
+| obj_veh_moteur.jpg | File:Military Engine (40985050584).jpg | Thomas Vogt from Paderborn, Deutschland | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Military_Engine_(40985050584).jpg |
+| obj_moteur_m4.jpg | File:Stripped Rover V8 engine.JPG | Lewis Collard | CC0 | https://commons.wikimedia.org/wiki/File:Stripped_Rover_V8_engine.JPG |
+| obj_tourelle_mitrailleuse_sol.jpg | File:M2 machine gun at Musee de l Armee-IMG 7566-white.jpg | Rama | CC BY-SA 3.0 fr | https://commons.wikimedia.org/wiki/File:M2_machine_gun_at_Musee_de_l_Armee-IMG_7566-white.jpg |
+| obj_tourelle_mitrailleuse_air.jpg | File:Phalanx CIWS test fire - 081107-N-5416W-003.jpg | U.S. Navy photo by Mass Communication Specialist 3rd Class William Weinert/Relea | Public domain | https://commons.wikimedia.org/wiki/File:Phalanx_CIWS_test_fire_-_081107-N-5416W-003.jpg |
+| obj_tourelle_laser_sol.jpg | File:Demonstrator Laser Weapon System at White Sands Missile Range 2017.jpg | Keith C Lewis | Public domain | https://commons.wikimedia.org/wiki/File:Demonstrator_Laser_Weapon_System_at_White_Sands_Missile_Range_2017.jpg |
+| obj_tourelle_laser_air.jpg | File:Laser Weapon System aboard USS Ponce (ASB(I)-15) in November 2014 (01).JPG | U.S. Navy photo by John F. Williams | Public domain | https://commons.wikimedia.org/wiki/File:Laser_Weapon_System_aboard_USS_Ponce_(ASB(I)-15)_in_November_2014_(01).JPG |
+| obj_tourelle_obus_sol.jpg | File:M109 Turret 1.JPG | Tabercil | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:M109_Turret_1.JPG |
+| obj_tourelle_uv_air.jpg | File:Anti-aircraft searchlight in Caracas (2).jpg | Unknown authorUnknown author | Public domain | https://commons.wikimedia.org/wiki/File:Anti-aircraft_searchlight_in_Caracas_(2).jpg |
+| obj_tourelle_uv_sol.jpg | File:Anti-aircraft searchlight in Caracas (1).jpg | Unknown authorUnknown author | Public domain | https://commons.wikimedia.org/wiki/File:Anti-aircraft_searchlight_in_Caracas_(1).jpg |
+| obj_tourelle_uv_sol_0.jpg | File:Anti-aircraft searchlight projector at Cairo Citadel.jpg | Amr F.Nagy | Public domain | https://commons.wikimedia.org/wiki/File:Anti-aircraft_searchlight_projector_at_Cairo_Citadel.jpg |
+| obj_radar.jpg | File:Radar antenna suite of a former Soviet SA-8 Gecko.JPG | Benjamin R. Reynolds, U.S. Marine Corps | Public domain | https://commons.wikimedia.org/wiki/File:Radar_antenna_suite_of_a_former_Soviet_SA-8_Gecko.JPG |
+| essaim_chancre.jpg | File:Engorged Female Tick of Ixodes ricinus.jpg | MicrocosmicWorld | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Engorged_Female_Tick_of_Ixodes_ricinus.jpg |
+| essaim_vermine.jpg | File:Mosquito-Macro.jpg | Balaram Mahalder | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Mosquito-Macro.jpg |
+| essaim_gru.jpg | File:Myrmecia nigrocincta (Australian Bull Ant).jpg | Matt Inman | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Myrmecia_nigrocincta_(Australian_Bull_Ant).jpg |
+| essaim_gru_aile.jpg | File:European hornet 090621.jpg | Aconcagua (talk) | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:European_hornet_090621.jpg |
+| essaim_cra_aile.jpg | File:Brachinus-crepitans-01-fws.jpg | Francisco Welter-Schultes | CC0 | https://commons.wikimedia.org/wiki/File:Brachinus-crepitans-01-fws.jpg |
+| essaim_cafard.jpg | File:Female Madagascar hissing cockroach.JPG | Almabes at English Wikipedia | Public domain | https://commons.wikimedia.org/wiki/File:Female_Madagascar_hissing_cockroach.JPG |
+| essaim_beh.jpg | File:Dynastes hercules ecuatorianus MHNT.jpg | Didier Descouens | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Dynastes_hercules_ecuatorianus_MHNT.jpg |
+| essaim_beh_aile.jpg | File:Flying stag beetle.jpg | Zui Tao | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Flying_stag_beetle.jpg |
+| essaim_ruche.jpg | File:Bald-faced Hornet (Dolichovespula maculata) Nest - Kitchener, Ontario 2019-09-14 (01).jpg | Ryan Hodnett | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Bald-faced_Hornet_(Dolichovespula_maculata)_Nest_-_Kitchener,_Ontario_2019-09-14_(01).jpg |
+| essaim_cra.jpg | File:Giant Vinegaroon (Mastigoproctus giganteus) (14560685062).jpg | Pavel Kirillov from St.Petersburg, Russia | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Giant_Vinegaroon_(Mastigoproctus_giganteus)_(14560685062).jpg |
+| essaim_cafard_aile.jpg | File:Periplaneta americana - American cockroach (25859665686) (cropped).jpg | Insects Unlocked | CC0 | https://commons.wikimedia.org/wiki/File:Periplaneta_americana_-_American_cockroach_(25859665686)_(cropped).jpg |
+| obj_carburant.jpg | File:Fuel can.jpg | Eunosfire986 | CC0 | https://commons.wikimedia.org/wiki/File:Fuel_can.jpg |
+| obj_eau.jpg | File:Elevated Steel Water Tank.jpg | Paul The Writer | CC0 | https://commons.wikimedia.org/wiki/File:Elevated_Steel_Water_Tank.jpg |

@@ -8,7 +8,7 @@
   import { jeu, nomObjet } from '../../lib/base.svelte';
   import { session } from '../../lib/etat.svelte';
   import { dureeJeuReel, nombre, pourcent } from '../../lib/format';
-  import { BANNIERES, IMAGES, photoObjet } from '../../lib/images';
+  import { BANNIERES, IMAGES, PHOTOS_ESSAIM, photoObjet } from '../../lib/images';
   import { nomGenre } from '../../lib/combat.svelte';
   import type { IdBatiment } from '../../types/IdBatiment';
   import textes from '../../textes/fr.json';
@@ -266,10 +266,11 @@
       grandit d’un niveau tous les {dureeJeuReel(c.flottes.combat.palier_s)} : les unités arrivent à partir du niveau indiqué.
     </p>
     <table>
-      <thead><tr><th>Classe</th><th>Unité</th><th>Sol / air</th><th>Portée</th><th>Armure</th><th>Attaque</th><th>Vise</th><th>Puissance</th><th>Blindage</th><th>Nombre</th></tr></thead>
+      <thead><tr><th></th><th>Classe</th><th>Unité</th><th>Sol / air</th><th>Portée</th><th>Armure</th><th>Attaque</th><th>Vise</th><th>Puissance</th><th>Blindage</th><th>Nombre</th></tr></thead>
       <tbody>
         {#each c.flottes.combat.essaim.filter((g) => garde(g.genre, nomGenre(g.genre, 1), classesEssaim[g.classe])) as g (g.genre)}
           <tr>
+            {@render vignette(PHOTOS_ESSAIM[g.genre])}
             <td>{classesEssaim[g.classe] ?? g.classe}</td><td>{nomGenre(g.genre, 1)}<br /><span class="id">{g.genre}</span></td>
             <td>{g.vole ? 'air' : 'sol'}</td><td>{portees[g.portee]}</td><td>{armures[g.armure]}</td>
             <td>{g.puissance > 0 ? attaques[g.attaque] : '—'}</td><td>{g.puissance > 0 ? viseEssaim(g.vole, g.portee) : '—'}</td>
@@ -289,7 +290,7 @@
     </table>
     <p class="note">
       <i>Pas encore dans le jeu</i> : les unités Héros, les attaques Chaos, Sorts et Héros, l’armure « sans armure » des drones et de
-      l’équipage à pied, les dessins des nouvelles unités de l’Essaim dans le replay, les Superviseurs, forts, Métropoles et Capitale au combat (fortifiés, comme la base et les ruches).
+      l’équipage à pied, les dessins des nouvelles unités de l’Essaim dans le replay (les photos ci-dessus sont des insectes, provisoires), les Superviseurs, forts, Métropoles et Capitale au combat (fortifiés, comme la base et les ruches).
     </p>
 
     <h3 id="wiki-objets">Objets ({c.objets.objet.length})</h3>
