@@ -19,4 +19,8 @@ chantier_vitesse_par_niveau: number,
 /**
  * Remise sur le coût en TX des améliorations, par niveau du Chantier, et son plafond (D572).
  */
-chantier_remise_tx_par_niveau: number, chantier_remise_tx_max: number, etat_min_ameliorations_pct: number, };
+chantier_remise_tx_par_niveau: number, chantier_remise_tx_max: number, etat_min_ameliorations_pct: number, 
+/**
+ * D855 : places de bâtiments au départ, puis une de plus tous les `places_niveaux` niveaux du Commandement.
+ */
+places_base: number, places_niveaux: number, };

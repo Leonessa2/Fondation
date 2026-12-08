@@ -313,6 +313,14 @@ pub enum Action {
     Vider {
         batiment: IdBatiment,
     },
+    /// D855 : installer le bâtiment d'un kit de l'Entrepôt, s'il reste une place de bâtiment.
+    InstallerBatiment {
+        objet: String,
+    },
+    /// D855 : désinstaller un bâtiment en kit, au niveau 0 et vide ; le kit revient à l'Entrepôt.
+    DesinstallerBatiment {
+        batiment: IdBatiment,
+    },
     /// Poser un module de l'Entrepôt dans un bâtiment (D572) : la presse au Chantier, le bras
     /// chargeur au Recycleur.
     PoserModule {
@@ -591,6 +599,18 @@ pub enum Refus {
     RienAEnlever,
     /// D656 : le casier est déjà vierge.
     CasierVierge,
+    /// D855 : ce bâtiment est préinstallé (ou cet objet n'installe rien).
+    PasInstallable,
+    /// D855 : ce bâtiment est déjà installé.
+    DejaInstalle,
+    /// D855 : ce bâtiment n'est pas installé.
+    PasInstalle,
+    /// D855 : on ne désinstalle qu'un bâtiment redescendu au niveau 0.
+    NiveauPasZero,
+    /// D855 : on ne désinstalle qu'un bâtiment vide (stock, charge et modules).
+    BatimentPasVide,
+    /// D666, D855 : cet article est réservé aux membres d'une ligue.
+    ReserveLigue,
 }
 
 impl Refus {
@@ -1108,11 +1128,6 @@ fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
         Action::Decharger { .. } => etape == TUTO_DECHARGER,
         Action::PoserTourelle { .. } => etape == TUTO_POSER_TOURELLES,
         Action::ChargerRaffinerie { .. } => etape == TUTO_RAFFINER,
-        Action::ChargerRecycleur { .. } => etape == TUTO_CHARGER_SCORIES,
-        Action::RecyclageAuto { actif } => etape == TUTO_RECYCLAGE_AUTO && *actif,
-        Action::PoserModule { batiment, .. } => {
-            etape == TUTO_RECYCLAGE_AUTO && *batiment == IdBatiment::Recycleur
-        }
         Action::ReparerBase => etape == TUTO_REPARER_BASE,
         Action::Ameliorer { batiment } => etape == TUTO_RETAPER && *batiment == IdBatiment::Foreuse,
         Action::ReglerPuissance { mode, charge_pct } => {
@@ -1223,28 +1238,6 @@ fn appliquer(
                     etat.ajouter(crate::armes::VIEUX_STOCK, d.depart.arrivee.tourelles);
                     TUTO_POSER_TOURELLES
                 }
-                (TUTO_RELANCER_RECYCLEUR, IdBatiment::Recycleur) => {
-                    // Le bras chargeur qui le laissera se servir seul (D572) attendait dans l'Entrepôt.
-                    etat.ajouter(&d.production.recycleur.module_auto, 1.0);
-                    // Il faut des scories à lui donner. Si celles du premier lot ont quitté
-                    // l'Entrepôt (dans une soute…), le fond des cuves de la Raffinerie en a gardé.
-                    let scories = &d.production.recycleur.objet;
-                    if etat.stock(scories) < 1.0 {
-                        let part: f64 = d
-                            .production
-                            .raffinerie
-                            .sorties
-                            .iter()
-                            .filter(|s| &s.objet == scories)
-                            .map(|s| s.part)
-                            .sum();
-                        etat.ajouter(
-                            scories,
-                            (d.depart.arrivee.raffinage_minerai * part).max(1.0),
-                        );
-                    }
-                    TUTO_CHARGER_SCORIES
-                }
                 _ => return Err(Refus::DemandeInvalide),
             };
             etat.tutoriel = suite;
@@ -1325,6 +1318,47 @@ fn appliquer(
                 .pop()
                 .ok_or(Refus::EmplacementVide)?;
             etat.ajouter(&format!("robx_{generation}"), 1.0);
+            Ok(())
+        }
+        Action::InstallerBatiment { objet } => {
+            let id = d
+                .batiments
+                .installe_par(objet)
+                .ok_or(Refus::PasInstallable)?;
+            if etat.installes.contains(&id) {
+                return Err(Refus::DejaInstalle);
+            }
+            if etat.stock(objet) < 1.0 - EPSILON {
+                return Err(Refus::ObjetAbsent);
+            }
+            let (prises, total) = etat.places_batiments(d);
+            if prises >= total {
+                return Err(Refus::PlusDePlace);
+            }
+            etat.ajouter(objet, -1.0);
+            etat.installes.push(id);
+            Ok(())
+        }
+        Action::DesinstallerBatiment { batiment } => {
+            let objet = d
+                .batiments
+                .fiche(*batiment)
+                .objet
+                .clone()
+                .ok_or(Refus::PasInstallable)?;
+            if !etat.installes.contains(batiment) {
+                return Err(Refus::PasInstalle);
+            }
+            if etat.niveau(*batiment) > 0 {
+                return Err(Refus::NiveauPasZero);
+            }
+            if !stockage::contenu(d, etat, *batiment).is_empty()
+                || etat.modules.get(batiment).is_some_and(|m| !m.is_empty())
+            {
+                return Err(Refus::BatimentPasVide);
+            }
+            etat.installes.retain(|b| b != batiment);
+            etat.ranger(d, &objet, 1.0);
             Ok(())
         }
         Action::Ameliorer { batiment } => {
@@ -2509,7 +2543,8 @@ fn appliquer(
                 for sortie in &regles.sorties {
                     etat.ajouter(&sortie.objet, quantite * sortie.part);
                 }
-                etat.tutoriel = TUTO_RELANCER_RECYCLEUR;
+                // D855 : le Recycleur s'achète à la Capitale ; ses étapes ont quitté la prise en main.
+                etat.tutoriel = TUTO_LIBRE;
             } else {
                 etat.ajouter(&regles.charge, quantite);
             }
@@ -2534,15 +2569,7 @@ fn appliquer(
                 return Err(Refus::StockagePlein);
             }
             etat.ajouter(&regles.objet, -quantite);
-            if etat.tutoriel == TUTO_CHARGER_SCORIES {
-                // Le premier lot est broyé tout de suite : le joueur voit ce qui en sort.
-                for sortie in &regles.sorties {
-                    etat.ajouter(&sortie.objet, quantite * sortie.part);
-                }
-                etat.tutoriel = TUTO_RECYCLAGE_AUTO;
-            } else {
-                etat.ajouter(&regles.charge, quantite);
-            }
+            etat.ajouter(&regles.charge, quantite);
             Ok(())
         }
         Action::RecyclageAuto { actif } => {
@@ -2555,9 +2582,6 @@ fn appliquer(
                 return Err(Refus::ModuleRequis);
             }
             etat.recycleur.auto = *actif;
-            if etat.tutoriel == TUTO_RECYCLAGE_AUTO {
-                etat.tutoriel = TUTO_LIBRE;
-            }
             Ok(())
         }
 
@@ -2767,6 +2791,9 @@ fn appliquer(
             let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
             let article = d.article(objet).ok_or(Refus::PasEnVente)?;
             let prix = article.achat.ok_or(Refus::PasEnVente)?;
+            if article.ligue.is_some() && article.ligue != etat.ligue {
+                return Err(Refus::ReserveLigue);
+            }
             if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
                 return Err(Refus::QuantiteInvalide);
             }
@@ -3321,6 +3348,7 @@ fn verifier_retrogradation(
             let regles = &d.production.commandement;
             if etat.commandement.personnel.len() > regles.places_personnel(nouveau)
                 || etat.commandement.baies.len() > regles.places_baies(nouveau)
+                || etat.places_batiments(d).0 > d.batiments.regles.places(nouveau)
             {
                 return occupe;
             }
@@ -3422,19 +3450,6 @@ fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
         },
         TUTO_RAFFINER => Action::ChargerRaffinerie {
             kg: etat.stock("minerai_brut"),
-        },
-        TUTO_RELANCER_RECYCLEUR => relancer(IdBatiment::Recycleur),
-        TUTO_CHARGER_SCORIES => Action::ChargerRecycleur {
-            kg: etat.stock(&d.production.recycleur.objet),
-        },
-        TUTO_RECYCLAGE_AUTO => Action::Lot {
-            actions: vec![
-                Action::PoserModule {
-                    batiment: IdBatiment::Recycleur,
-                    objet: d.production.recycleur.module_auto.clone(),
-                },
-                Action::RecyclageAuto { actif: true },
-            ],
         },
         etape => {
             let [x, y] = destination_attendue(d, etat, etape).unwrap_or(etat.position(d));
@@ -5427,41 +5442,9 @@ mod tests {
         jouer(&mut etat, &charger, t).unwrap();
         assert!((etat.stock("teidite") - 60.0).abs() < 1e-9);
         assert!((etat.stock("scories") - 67.2).abs() < 1e-9);
-        assert_eq!(etat.tutoriel, TUTO_RELANCER_RECYCLEUR);
-
-        // D552 : les déchets. Le Recycleur se rebranche, on lui donne les scories, il les broie.
-        assert_eq!(
-            jouer(&mut etat, &Action::ChargerRecycleur { kg: 10.0 }, t),
-            Err(Refus::DemandeInvalide)
-        );
-        jouer(&mut etat, &relancer(IdBatiment::Recycleur), t).unwrap();
-        assert_eq!(etat.tutoriel, TUTO_CHARGER_SCORIES);
-        jouer(&mut etat, &Action::ChargerRecycleur { kg: 1000.0 }, t).unwrap();
-        assert_eq!(etat.stock("scories"), 0.0);
-        assert!((etat.stock("ferraille") - 67.2 * 0.1).abs() < 1e-9);
-        assert_eq!(etat.tutoriel, TUTO_RECYCLAGE_AUTO);
-        assert_eq!(
-            jouer(&mut etat, &Action::RecyclageAuto { actif: false }, t),
-            Err(Refus::DemandeInvalide)
-        );
-        assert!(!etat.recycleur.auto);
-        // Le bras chargeur, retrouvé en relançant le Recycleur, le laisse se servir seul (D572).
-        assert_eq!(
-            jouer(&mut etat, &Action::RecyclageAuto { actif: true }, t),
-            Err(Refus::ModuleRequis)
-        );
-        jouer(
-            &mut etat,
-            &Action::PoserModule {
-                batiment: IdBatiment::Recycleur,
-                objet: "bras_chargeur".into(),
-            },
-            t,
-        )
-        .unwrap();
-        jouer(&mut etat, &Action::RecyclageAuto { actif: true }, t).unwrap();
-        assert!(etat.recycleur.auto);
+        // D855 : le Recycleur n'est plus dans la prise en main ; il s'achète en kit à la Capitale.
         assert_eq!(etat.tutoriel, TUTO_LIBRE);
+        assert!(!etat.relie(IdBatiment::Recycleur));
 
         // Ensuite on marque la mission qu'on veut, sauf celle déjà faite.
         assert_eq!(
@@ -6074,5 +6057,121 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// D855 : 12 places, les préinstallés y comptent ; un kit s'installe depuis l'Entrepôt, se désinstalle au
+    /// niveau 0 ; un préinstallé ne se désinstalle pas ; la Façonneuse est réservée aux Workers.
+    #[test]
+    fn les_batiments_en_kit_s_installent_dans_les_places() {
+        let d = donnees();
+        let mut etat = EtatBase::arrivee(T0);
+        etat.tutoriel = TUTO_FINI;
+        etat.tx = 100_000;
+        assert!(!etat.relie(IdBatiment::Fonderie));
+        assert_eq!(etat.places_batiments(d), (9, 12));
+        assert_eq!(
+            jouer(
+                &mut etat,
+                &Action::InstallerBatiment {
+                    objet: "kit_fonderie".into()
+                },
+                T0
+            ),
+            Err(Refus::ObjetAbsent)
+        );
+        for kit in [
+            "kit_fonderie",
+            "kit_recycleur",
+            "kit_faconneuse",
+            "kit_fusionneur",
+        ] {
+            etat.ajouter(kit, 1.0);
+        }
+        for kit in ["kit_fonderie", "kit_recycleur", "kit_faconneuse"] {
+            jouer(
+                &mut etat,
+                &Action::InstallerBatiment { objet: kit.into() },
+                T0,
+            )
+            .unwrap();
+        }
+        assert!(etat.relie(IdBatiment::Fonderie) && etat.relie(IdBatiment::Recycleur));
+        assert_eq!(etat.places_batiments(d), (12, 12));
+        assert_eq!(
+            jouer(
+                &mut etat,
+                &Action::InstallerBatiment {
+                    objet: "kit_fusionneur".into()
+                },
+                T0
+            ),
+            Err(Refus::PlusDePlace)
+        );
+        assert_eq!(
+            jouer(
+                &mut etat,
+                &Action::DesinstallerBatiment {
+                    batiment: IdBatiment::Raffinerie
+                },
+                T0
+            ),
+            Err(Refus::PasInstallable)
+        );
+        // Au niveau 1, la Fonderie ne se désinstalle pas.
+        etat.batiments
+            .get_mut(&IdBatiment::Fonderie)
+            .unwrap()
+            .niveau = 1;
+        let enlever = Action::DesinstallerBatiment {
+            batiment: IdBatiment::Fonderie,
+        };
+        assert_eq!(jouer(&mut etat, &enlever, T0), Err(Refus::NiveauPasZero));
+        etat.batiments
+            .get_mut(&IdBatiment::Fonderie)
+            .unwrap()
+            .niveau = 0;
+        jouer(&mut etat, &enlever, T0).unwrap();
+        assert!(!etat.relie(IdBatiment::Fonderie));
+        assert_eq!(etat.stock("kit_fonderie"), 1.0);
+        jouer(
+            &mut etat,
+            &Action::InstallerBatiment {
+                objet: "kit_fusionneur".into(),
+            },
+            T0,
+        )
+        .unwrap();
+        // Le Commandement au niveau 10 ouvre une place de plus.
+        etat.batiments
+            .get_mut(&IdBatiment::Commandement)
+            .unwrap()
+            .niveau = 10;
+        assert_eq!(etat.places_batiments(d), (12, 13));
+        // La Façonneuse est un bâtiment de ligue : son kit est réservé aux Workers.
+        let acheter = Action::Acheter {
+            objet: "kit_faconneuse".into(),
+            quantite: 1.0,
+            ville: None,
+        };
+        assert_eq!(jouer(&mut etat, &acheter, T0), Err(Refus::ReserveLigue));
+        etat.ligue = Some(crate::types::Ligue::Worker);
+        jouer(&mut etat, &acheter, T0).unwrap();
+        assert_eq!(etat.commandes[0].objet, "kit_faconneuse");
+    }
+
+    /// D855 : une base d'avant garde ses bâtiments ouverts ; les étapes du Recycleur mènent au jeu libre.
+    #[test]
+    fn une_ancienne_base_garde_ses_batiments() {
+        let mut etat = EtatBase::arrivee(T0);
+        etat.version = 9;
+        etat.tutoriel = TUTO_CHARGER_SCORIES;
+        etat.mettre_a_jour();
+        assert_eq!(etat.tutoriel, TUTO_LIBRE);
+        assert_eq!(etat.installes, vec![IdBatiment::Recycleur]);
+        let mut finie = EtatBase::arrivee(T0);
+        finie.version = 9;
+        finie.tutoriel = TUTO_FINI;
+        finie.mettre_a_jour();
+        assert_eq!(finie.installes.len(), 4);
     }
 }

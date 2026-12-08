@@ -3,4 +3,8 @@
 /**
  * Nombre de places de chaque sorte, au niveau actuel des bâtiments.
  */
-export type Places = { robots: number, personnel: number, baies: number, vaisseaux: number, flottes: number, tourelles: number, };
+export type Places = { robots: number, personnel: number, baies: number, vaisseaux: number, flottes: number, tourelles: number, 
+/**
+ * D855 : places de bâtiments ouvertes par le Commandement, et celles déjà prises.
+ */
+batiments: number, batiments_pris: number, };

@@ -730,3 +730,33 @@ T_final = T_base / (1 + C × b)) :
 - PROVISOIRE (Q-K107) : niveaux 32 à 50 (la table s'arrête au 31 ; le jeu continue de 3 h 09 par niveau, 6 j 13 h 30
   au 50) ; le multiplicateur de chaque bâtiment (colonne « Recharge » : 0,8 à 1,5) est gardé par-dessus la table.
 - Wiki à jour ; tests : la table, le Chantier niveau 10 (90 s → 82 s), la prise en main (1 min 30 au lieu de 1 min).
+
+**D855 · 08/12/2026 · Places de bâtiments ; Fonderie, Recycleur et bâtiments de ligue en kit** (codé ; Jonathan : « le
+nombre d'emplacements de Bâtiments-Colonie est limité par le niveau du bâtiment Commandement (12 places) ; la plupart
+des bâtiments sont préinstallés et comptent dans ce chiffre. Fonderie et Recycleur sont des bâtiments qu'on obtient à la
+Capitale : un item qu'on achète ou fait livrer, il arrive dans l'Entrepôt, et de l'Entrepôt, quand on clique sur l'item,
+on peut l'installer. On peut désinstaller des bâtiments, mais il faut les mettre au niveau 0 ; les préinstallés ne se
+désinstallent pas » ; « 12 dès le départ, plus ensuite » ; « Façonneuse et Fusionneur s'installent aussi, ce sont des
+bâtiments de ligue comme le lance-missile » ; tutoriel du Recycleur : « tu peux le retirer, il va falloir profondément
+revoir le tuto ») :
+- **Places** : 12 au départ, puis une de plus tous les 10 niveaux du Commandement (17 au niveau 50). Le Commandement ne
+  rétrograde pas sous les places prises.
+- **Préinstallés** (9, comptent dans les places, ne se désinstallent pas) : Commandement, Centrale, Entrepôt, Quai,
+  Spatioport, Centre minier (Foreuse), Raffinerie, Chantier, Périmètre.
+- **En kit** : Fonderie (4 000 TX) et Recycleur (2 500 TX) à l'**Office des bâtiments** de la Capitale ; Façonneuse
+  (5 000 TX) et Fusionneur (6 000 TX), bâtiments de ligue, réservés aux **Workers** (catalogue de ligue, D666). Le kit
+  arrive par cargo à l'Entrepôt (un Quai, comme tout achat, D553) ; sa fiche a « Installer » tant qu'il reste une place.
+  Avec 12 places, on installe trois des quatre kits avant le niveau 10 du Commandement.
+- **Désinstaller** : depuis la fiche de travaux du bâtiment, au niveau 0 et vide (stock, charge, modules) ; le kit
+  revient à l'Entrepôt et la place se libère.
+- **La Tour de drones** ne prend pas de place et reste comme avant, en attendant que Jonathan lui trouve un rôle.
+- **Prise en main** : les étapes du Recycleur (44 à 46) sont retirées ; après le premier raffinage, le jeu libre
+  commence. Le chapitre « Les déchets » quitte le guide. Le reste du tutoriel sera revu plus tard.
+- **Bases existantes** (version d'état 10) : un bâtiment en kit reste installé s'il était déjà ouvert (Fonderie,
+  Façonneuse, Fusionneur en fin de prise en main ; Recycleur dès l'ancienne étape 44) ou s'il avait un niveau ; une base
+  arrêtée aux étapes 44 à 46 passe au jeu libre. Une base d'avant peut avoir 13 bâtiments pour 12 places : elle garde
+  tout, mais n'installe plus rien avant d'avoir la place.
+- PROVISOIRE (Q-K108) : le rythme des places, les prix et le poids des kits (500 kg), la ligue des deux bâtiments de
+  ligue, l'achat seulement livré (pas encore d'achat sur place à la Capitale).
+- Wiki : places, colonne « Mise en place ». Tests : installer, plus de place, préinstallé, niveau 0, place du
+  Commandement niveau 10, kit réservé aux Workers, migration ; parcours de prise en main.

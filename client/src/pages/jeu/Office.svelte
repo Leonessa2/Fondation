@@ -1,0 +1,148 @@
+<script lang="ts">
+  // L'Office des bâtiments de la Capitale (D855) : la Fonderie, le Recycleur et les bâtiments de ligue en kit.
+  // Commandé ici, le kit arrive par cargo à l'Entrepôt ; un clic sur le kit l'installe s'il reste une place.
+  // Les places : celles du Commandement, préinstallés compris.
+  import { agir, jeu } from '../../lib/base.svelte';
+  import { nombre, remplir } from '../../lib/format';
+  import { BANNIERES } from '../../lib/images';
+  import { coutAchat } from '../../lib/ventes.svelte';
+  import textes from '../../textes/fr.json';
+  import type { IdBatiment } from '../../types/IdBatiment';
+  import type { VueBase } from '../../types/VueBase';
+
+  let { vue }: { vue: VueBase } = $props();
+
+  const t = textes.jeu.office;
+  const noms = textes.jeu.batiments;
+  const catalogue = jeu.catalogue!;
+  const kits = catalogue.batiments.batiment
+    .filter((b) => b.objet)
+    .map((b) => ({ id: b.id as IdBatiment, article: catalogue.metropole.article.find((a) => a.objet === b.objet) }))
+    .filter((k) => k.article !== undefined);
+  const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  function etat(id: IdBatiment, objet: string): string | null {
+    if (vue.etat.installes.includes(id)) return t.installe;
+    if ((vue.etat.entrepot[objet] ?? 0) >= 1) return t.en_stock;
+    if (vue.etat.commandes.some((c) => c.objet === objet)) return t.en_route;
+    return null;
+  }
+</script>
+
+<section class="office">
+  <p class="aide">{t.aide}</p>
+  <p class="places">
+    <b>{t.places}</b> {vue.places.batiments_pris} / {vue.places.batiments}
+    <span>{t.places_note}</span>
+  </p>
+  <div class="cartes">
+    {#each kits as k (k.id)}
+      {@const article = k.article!}
+      {@const prix = coutAchat(vue, catalogue, article, vue.etat.metropole, 1)}
+      {@const ou = etat(k.id, article.objet)}
+      {@const reserve = article.ligue != null && article.ligue !== vue.etat.ligue}
+      <article class="carte" class:installe={vue.etat.installes.includes(k.id)}>
+        {#if BANNIERES[k.id]}<img src={BANNIERES[k.id]} alt="" />{/if}
+        <header>
+          <h3>{noms[k.id].nom}</h3>
+          {#if ou}<span class="etat">{ou}</span>{/if}
+        </header>
+        {#if article.ligue}<p class="ligue" class:wa={reserve}>{remplir(t.reserve, { ligue: majuscule(article.ligue) })}</p>{/if}
+        <button
+          class="btn plein"
+          disabled={jeu.occupe || reserve || vue.etat.tx < prix}
+          onclick={() => void agir({ type: 'acheter', objet: article.objet, quantite: 1 }, t.commande)}
+        >
+          {remplir(t.commander, { tx: nombre(prix) })}
+        </button>
+      </article>
+    {/each}
+  </div>
+  <p class="note">{t.note}</p>
+</section>
+
+<style>
+  .office {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .aide,
+  .note {
+    max-width: 820px;
+    margin: 0;
+    font-size: 14px;
+    color: #c9dbef;
+  }
+  .note {
+    color: #8fb0d3;
+  }
+  .places {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0;
+    font-size: 15px;
+    color: #e8f3ff;
+  }
+  .places b {
+    font: 700 12px var(--titre);
+    letter-spacing: 0.12em;
+    color: #ffcf7a;
+    text-transform: uppercase;
+  }
+  .places span {
+    font-size: 13px;
+    color: #8fb0d3;
+  }
+  .cartes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+  }
+  .carte {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0 0 16px;
+    background: rgba(4, 10, 22, 0.72);
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    backdrop-filter: blur(10px);
+  }
+  .carte.installe {
+    border-color: rgba(95, 224, 160, 0.45);
+  }
+  .carte img {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+  }
+  .carte > :not(img) {
+    margin: 0 16px;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  h3 {
+    margin: 0;
+    font: 700 18px var(--titre);
+    letter-spacing: 0.1em;
+    color: #e8f3ff;
+    text-transform: uppercase;
+  }
+  .etat {
+    font-size: 13px;
+    color: #5fe0a0;
+    white-space: nowrap;
+  }
+  .ligue {
+    font-size: 13px;
+    color: #8fb0d3;
+  }
+  .ligue.wa {
+    color: #ffb547;
+  }
+</style>

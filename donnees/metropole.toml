@@ -636,3 +636,27 @@ objet = "radar"
 compagnie = "coyotech"
 achat = 500.0
 vente = 200.0
+
+# D855 : les bâtiments en kit, vendus par la Capitale (Office des bâtiments) et livrés par cargo à l'Entrepôt. La
+# Façonneuse et le Fusionneur sont des bâtiments de ligue : réservés aux Workers. PROVISOIRE (Q-K108) : prix et ligue.
+[[article]]
+objet = "kit_recycleur"
+compagnie = "capitale"
+achat = 2500.0
+
+[[article]]
+objet = "kit_fonderie"
+compagnie = "capitale"
+achat = 4000.0
+
+[[article]]
+objet = "kit_faconneuse"
+compagnie = "capitale"
+ligue = "worker"
+achat = 5000.0
+
+[[article]]
+objet = "kit_fusionneur"
+compagnie = "capitale"
+ligue = "worker"
+achat = 6000.0

@@ -395,6 +395,17 @@
     );
     if (fait) fermer();
   }
+  // D855 : les bâtiments en kit.
+  const kitDe = (id: IdBatiment) => catalogue.batiments.batiment.find((b) => b.id === id)?.objet;
+  const kitPour = (objet: string) => catalogue.batiments.batiment.find((b) => b.objet === objet)?.id;
+  async function installer(objet: string, id: IdBatiment) {
+    const fait = await agir({ type: 'installer_batiment', objet }, remplir(t.installe, { nom: noms[id].nom }));
+    if (fait) fermer();
+  }
+  async function desinstaller(id: IdBatiment) {
+    const fait = await agir({ type: 'desinstaller_batiment', batiment: id }, remplir(t.desinstalle, { nom: noms[id].nom }));
+    if (fait) fermer();
+  }
   async function retrograder() {
     if (!chantier) return;
     const fait = await agir(
@@ -627,6 +638,19 @@
           <button class="btn plein bloc" class:clignote={pret()} disabled={jeu.occupe} onclick={() => poserModule('recycleur', s.objet)}>
             {remplir(t.mettre_dans, { nom: noms.recycleur.nom })}
           </button>
+        {:else if !debut && categorie === 'kit' && kitPour(s.objet)}
+          {@const pour = kitPour(s.objet)!}
+          {@const plein = vue.places.batiments_pris >= vue.places.batiments}
+          {#if vue.etat.installes.includes(pour)}
+            <p class="note">{remplir(t.deja_installe, { nom: noms[pour].nom })}</p>
+          {:else}
+            <button class="btn plein bloc" disabled={jeu.occupe || plein} onclick={() => installer(s.objet, pour)}>
+              {remplir(t.installer, { nom: noms[pour].nom })}
+            </button>
+            <p class="note" class:wa={plein}>
+              {plein ? t.plus_de_place_batiment : remplir(t.places_batiments, { pris: vue.places.batiments_pris, total: vue.places.batiments })}
+            </p>
+          {/if}
         {:else if categorie === 'defense'}
           {@const libres = vue.places.tourelles - vue.etat.tourelles.length}
           <Lot
@@ -1050,6 +1074,11 @@
               <button class="btn sm ghost bloc" onclick={() => basculer({ genre: 'travaux', batiment: chantier.id, sens: -1 })}>
                 {remplir(t.passer_retrograder, { n: chantier.niveau - 1 })}
               </button>
+            {/if}
+            {#if chantier.niveau === 0 && kitDe(chantier.id) && !debut}
+              {@const id = chantier.id}
+              <button class="btn sm warn bloc" disabled={jeu.occupe} onclick={() => desinstaller(id)}>{t.desinstaller}</button>
+              <p class="note">{t.desinstaller_aide}</p>
             {/if}
             <button class="btn sm ghost bloc" onclick={fermer}>{t.annuler}</button>
           </div>

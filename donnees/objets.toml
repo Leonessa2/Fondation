@@ -761,3 +761,30 @@ id = "recu_dechets_1000"
 categorie = "document"
 vrac = false
 poids_kg = 0.0
+
+# D855 : les bâtiments en kit. Achetés à la Capitale (Fonderie, Recycleur) ou réservés à une ligue (Façonneuse,
+# Fusionneur), livrés à l'Entrepôt ; un clic sur le kit installe le bâtiment s'il reste une place. PROVISOIRE (Q-K108) :
+# poids et prix.
+[[objet]]
+id = "kit_fonderie"
+categorie = "kit"
+vrac = false
+poids_kg = 500.0
+
+[[objet]]
+id = "kit_recycleur"
+categorie = "kit"
+vrac = false
+poids_kg = 500.0
+
+[[objet]]
+id = "kit_faconneuse"
+categorie = "kit"
+vrac = false
+poids_kg = 500.0
+
+[[objet]]
+id = "kit_fusionneur"
+categorie = "kit"
+vrac = false
+poids_kg = 500.0

@@ -299,6 +299,8 @@ export const PHOTOS_ESSAIM: Record<string, string> = {
   ruche: essaim_ruche,
 };
 export function photoObjet(objet: string): string | undefined {
+  // D855 : un bâtiment en kit a l'image du bâtiment.
+  if (objet.startsWith('kit_')) return BANNIERES[objet.slice(4) as IdBatiment];
   const tourelle = /^tourelle_([a-z]+)(?:_(sol|air))?(?:_(\d+))?$/.exec(objet);
   if (tourelle) {
     const [, famille, contre = 'sol', generation] = tourelle;

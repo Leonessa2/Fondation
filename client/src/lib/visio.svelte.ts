@@ -100,7 +100,7 @@ const CHAPITRES = [
   TUTO.ACTIVER_SPATIOPORT,
   TUTO.PARTIR_LIVRER,
   TUTO.REPRENDRE_ROBOTS,
-  TUTO.RELANCER_RECYCLEUR,
+  // D855 : le chapitre des déchets (Recycleur) a quitté la prise en main.
 ];
 
 /** Où en est la prise en main : le chapitre en cours, et la part faite de chacun (de 0 à 1). */

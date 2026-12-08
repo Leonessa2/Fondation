@@ -7,7 +7,7 @@
   // Chaque ligne porte son illustration quand le jeu en a une (les mêmes images que dans la base).
   import { jeu, nomObjet } from '../../lib/base.svelte';
   import { session } from '../../lib/etat.svelte';
-  import { dureeJeuReel, nombre, pourcent } from '../../lib/format';
+  import { duree, dureeJeuReel, nombre, pourcent } from '../../lib/format';
   import { BANNIERES, IMAGES, PHOTOS_ESSAIM, photoObjet } from '../../lib/images';
   import { nomGenre } from '../../lib/combat.svelte';
   import type { IdBatiment } from '../../types/IdBatiment';
@@ -16,6 +16,20 @@
 
   const t = textes.jeu.wiki;
   const c = jeu.catalogue!;
+  /** D854 : l'attente après l'amélioration vers le niveau n (secondes réelles), sans multiplicateur ni Chantier. */
+  function attente(n: number): number {
+    const r = c.batiments.regles;
+    const table = r.recharges_s;
+    return n <= table.length ? table[n - 1] : table[table.length - 1] + (n - table.length) * r.recharge_au_dela_s;
+  }
+  // D855 : préinstallé, ou kit de la Capitale (et sa ligue).
+  function miseEnPlace(b: (typeof c.batiments.batiment)[number]): string {
+    if (b.hors_places) return 'Hors places';
+    if (!b.objet) return 'Préinstallé';
+    const a = c.metropole.article.find((x) => x.objet === b.objet);
+    return `Kit · ${nombre(a?.achat ?? 0)} TX${a?.ligue ? ` · ligue ${a.ligue}` : ''}`;
+  }
+  const NIVEAUX = Array.from({ length: c.batiments.regles.niveau_max }, (_, i) => i + 1);
   const noms: Record<string, { nom: string; role?: string }> = textes.jeu.batiments;
   const categories: Record<string, string> = textes.jeu.categories;
   const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
@@ -136,15 +150,32 @@
       {pourcent(c.batiments.regles.part_retrogradation * 100)}. Les autres familles de bâtiments (Capitale, Métropole, Superviseur, Forts, Ligue)
       seront décrites plus tard.
     </p>
+    <p class="note">
+      <b>Attente après chaque amélioration</b> (D854, temps réel) : le niveau est gagné tout de suite, puis le bâtiment attend avant de
+      pouvoir monter encore. Durées pour un bâtiment de recharge 1, sans Chantier ; avec un Chantier niveau 10, ÷ 1,1.
+    </p>
+    <div class="attentes">
+      {#each NIVEAUX as n (n)}
+        <span><b>{n}</b> {duree(attente(n))}</span>
+      {/each}
+    </div>
+    <p class="note">
+      <b>Places de bâtiments</b> (D855) : {c.batiments.regles.places_base} places au départ, une de plus tous les
+      {c.batiments.regles.places_niveaux} niveaux du Commandement. Les bâtiments <b>préinstallés</b> y comptent et ne se désinstallent pas.
+      La Fonderie et le Recycleur s’achètent <b>en kit</b> à l’Office des bâtiments de la Capitale ; la Façonneuse et le Fusionneur sont des
+      bâtiments de ligue (kit réservé aux Workers, provisoire). Le kit arrive par cargo à l’Entrepôt ; un clic dessus l’installe s’il reste une
+      place. Un bâtiment en kit se désinstalle au niveau 0, vide : son kit revient à l’Entrepôt. La Tour de drones ne prend pas de place en
+      attendant son rôle.
+    </p>
     <table>
-      <thead><tr><th></th><th>Bâtiment</th><th>Accueille</th><th>Rôle</th><th>MW (niv 0)</th><th>TX de base</th><th>Recharge</th><th>Stockage</th></tr></thead>
+      <thead><tr><th></th><th>Bâtiment</th><th>Accueille</th><th>Rôle</th><th>MW (niv 0)</th><th>TX de base</th><th>Recharge</th><th>Stockage</th><th>Mise en place</th></tr></thead>
       <tbody>
         {#each c.batiments.batiment.filter((b) => garde(b.id, noms[b.id]?.nom, accueille[b.id])) as b (b.id)}
           <tr>
             {@render vignette(BANNIERES[b.id as IdBatiment])}
             <td>{noms[b.id]?.nom ?? b.id}<br /><span class="id">{b.id}</span></td><td>{accueille[b.id] ?? '—'}</td>
             <td>{noms[b.id]?.role ?? b.role}</td><td>{nombre(b.c0_mw, 1)}</td><td>{nombre(b.base_tx)}</td>
-            <td>{nombre(b.recharge, 1)}</td><td>{b.stockage_kg > 0 ? `${nombre(b.stockage_kg)} kg` : '—'}</td>
+            <td>{nombre(b.recharge, 1)}</td><td>{b.stockage_kg > 0 ? `${nombre(b.stockage_kg)} kg` : '—'}</td><td>{miseEnPlace(b)}</td>
           </tr>
         {/each}
       </tbody>
@@ -593,5 +624,18 @@
     height: 140px;
     object-fit: cover;
     border: 1px solid rgba(120, 190, 255, 0.16);
+  }
+  .attentes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 4px 10px;
+    margin: 6px 0 12px;
+    font-size: 12px;
+    color: #c8d6e8;
+  }
+  .attentes b {
+    display: inline-block;
+    min-width: 22px;
+    color: #6fd3ff;
   }
 </style>

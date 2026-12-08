@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 9;
+pub const VERSION_ETAT: u32 = 10;
 
 /// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
 pub const EPSILON: f64 = 1e-9;
@@ -128,6 +128,10 @@ pub struct EtatBase {
     /// Recycleur…
     #[serde(default)]
     pub modules: BTreeMap<IdBatiment, Vec<String>>,
+    /// D855 : les bâtiments installés depuis l'Entrepôt (ceux qui ont un objet, `FicheBatiment::objet`). Les
+    /// préinstallés n'y sont pas : ils sont toujours là.
+    #[serde(default)]
+    pub installes: Vec<IdBatiment>,
     /// L'Entrepôt : quantité de chaque objet (kg si vrac, sinon unités).
     pub entrepot: BTreeMap<String, f64>,
     /// Le hangar du Spatioport : les vaisseaux actifs, un par emplacement (D536, D537).
@@ -711,6 +715,14 @@ impl EtatBase {
             faconneuse: EtatRecette::default(),
             chantier: EtatRecette::default(),
             modules: BTreeMap::new(),
+            // La base d'essai a tout ; le colon qui arrive n'a que les préinstallés (`arrivee_avec`).
+            installes: d
+                .batiments
+                .batiments
+                .iter()
+                .filter(|b| b.objet.is_some())
+                .map(|b| b.id)
+                .collect(),
             entrepot: d.depart.entrepot.clone(),
             hangar: Vec::new(),
             flottes: Vec::new(),
@@ -806,8 +818,9 @@ impl EtatBase {
         base.metropole = d.ville_eloignee().id.clone();
         base.centrale.charge_pct = a.charge_pct;
         base.tutoriel = TUTO_TRANSFERER_IA;
-        // Le Recycleur se règle pendant la prise en main (D552).
         base.recycleur.auto = false;
+        // D855 : la Fonderie, le Recycleur et les bâtiments de ligue s'achètent en kit.
+        base.installes.clear();
         base
     }
 
@@ -874,6 +887,30 @@ impl EtatBase {
         }
         if self.version < 9 {
             self.tourelles_d841();
+        }
+        if self.version < 10 {
+            // D855 : un bâtiment à installer reste installé s'il était déjà ouvert au colon ; les étapes du
+            // Recycleur (44 à 46) quittent la prise en main.
+            let d = self.donnees();
+            let ouverts: Vec<IdBatiment> = d
+                .batiments
+                .batiments
+                .iter()
+                .filter(|b| b.objet.is_some())
+                .map(|b| b.id)
+                .filter(|&id| {
+                    let depuis = if id == IdBatiment::Recycleur {
+                        TUTO_RELANCER_RECYCLEUR
+                    } else {
+                        TUTO_FINI
+                    };
+                    self.tutoriel >= depuis || self.niveau(id) > 0
+                })
+                .collect();
+            self.installes = ouverts;
+            if (TUTO_RELANCER_RECYCLEUR..TUTO_LIBRE).contains(&self.tutoriel) {
+                self.tutoriel = TUTO_LIBRE;
+            }
         }
         self.version = VERSION_ETAT;
     }
@@ -1023,6 +1060,10 @@ impl EtatBase {
 
     /// Le bâtiment a été reconnecté pendant la prise en main (D524), corrompu ou non.
     pub fn relie(&self, id: IdBatiment) -> bool {
+        // D855 : un bâtiment en kit est relié dès qu'il est installé.
+        if self.donnees().batiments.fiche(id).objet.is_some() {
+            return self.installes.contains(&id);
+        }
         let depuis = match id {
             IdBatiment::Commandement => TUTO_TRANSFERER_IA,
             IdBatiment::Centrale => TUTO_OUVRIR_CENTRALE,
@@ -1032,12 +1073,31 @@ impl EtatBase {
             IdBatiment::Spatioport => TUTO_ACTIVER_SPATIOPORT,
             IdBatiment::Perimetre => TUTO_RELANCER_PERIMETRE,
             IdBatiment::Raffinerie => TUTO_RAFFINER,
-            IdBatiment::Recycleur => TUTO_RELANCER_RECYCLEUR,
             // L'équipe de maintenance est au Chantier (D572) : il revient avec elle.
             IdBatiment::Chantier => TUTO_AFFECTER_MAINTENANCE,
             _ => TUTO_FINI,
         };
         self.tutoriel >= depuis
+    }
+
+    /// D855 : le bâtiment est dans la base : préinstallé, ou installé depuis l'Entrepôt.
+    pub fn installe(&self, id: IdBatiment) -> bool {
+        self.donnees().batiments.fiche(id).objet.is_none() || self.installes.contains(&id)
+    }
+
+    /// D855 : les places de bâtiments prises (préinstallés compris) et celles qu'ouvre le Commandement.
+    pub fn places_batiments(&self, d: &Donnees) -> (u32, u32) {
+        let prises = d
+            .batiments
+            .batiments
+            .iter()
+            .filter(|b| !b.hors_places && (b.objet.is_none() || self.installes.contains(&b.id)))
+            .count() as u32;
+        let total = d
+            .batiments
+            .regles
+            .places(self.niveau(IdBatiment::Commandement));
+        (prises, total)
     }
 
     /// Vrai tant que la Centrale n'a pas été rallumée (début de la prise en main).

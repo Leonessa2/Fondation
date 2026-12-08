@@ -427,6 +427,7 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   Superviseur ») ; reste 18 forts avec une ligne sur deux. Pour mémoire, avec : 26 forts.
 - **Q-RET12 (tranchée par Jonathan le 08/12, Cartes)** — Teide, estrans (D–C 11 h, C–B 8 h, F–G 5 h, G–H 3 h, planche 7) : **on garde l'été**
   (marée haute d'été ; C–B 8 h, où elle est presque nulle, se ferme en hiver, marée B). Le fort avancé du nid est passé de I à H 3 h.
+- **Q-RET13 (à trancher, 08/12, Cartes)** — Teide, bastions : le chemin au sol de l'Essaim est pris en compte (12 états, marais = l'Essaim s'y enlise et le contourne), mais **aucun marais de Teide n'est sur un chemin d'attaque** (2 000 cases, 1,4 % de la carte, gelées en hiver) : ils ne changent aucun angle. Pour qu'un marais fasse attaquer par l'ouest au lieu du nord, faut-il **en poser** en travers de l'approche directe de quelques fronts (combien, lesquels, quelle taille) ? Aujourd'hui, 6 bastions ont déjà un angle de rechange, dû à la marée ou à la glace (`retouche/CRITERES3.md`, planche 8).
 - **Q-D327-1 (à trancher, 08/12, Cartes)** — Retouche D327 (`maquettes/outils/carte/d327/LISEZMOI.md`, proposition non validée) : la forêt dense
   d'équilibrage **camoufle seulement** (choix provisoire) : elle ne ralentit ni ne bloque le passage. Faut-il un effet sur le déplacement ?
 - **Q-D327-2 (à trancher, 08/12, Cartes → Code)** — Veyra : les 3 emplacements pris par des Superviseurs restent dans `lieux.json` en
@@ -435,17 +436,16 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   l'optimiseur des lignes (mêmes seuils) : 33 lignes au lieu de 35, plus court, détour max 1,30 ; nouvelle 19–20, retirées 12–2, 12–13, C–12.
   S18 va sur l'emplacement 771 (et non 659 : la part cachée aux aériennes y montait à 8,3 %, cible 3–7 % ; sur 771 : 6,75 %).
 - **Q-D327-4 (à trancher, 08/12, Cartes · atelier d'idées)** — Bien placée (sur les routes directes entre bases), réglée sur les 4 états
-  qu'elle couvre et plafonnée à 65 % par Superviseur, la forêt dense prend 0 à 7 % des terres basses en été (2 à 12,5 % en hiver) pour un
-  sol vu 0,6–0,7 fois l'air (contrôle à 1 000 raids, 8 états) ; l'**angle mort du réseau** est alors de 19–27 % en été (22–33 % en hiver),
-  sous 22 % pour 7 planètes l'été, au-dessus de 28 % l'hiver pour Naesepe et Opaline ; et la forêt allonge la **durée** sol/air de 0,05 à 0,2
-  (au-delà de 1,6 sur 5 planètes). Choix provisoire : on règle sur le rapport sol/air (D327). Faut-il assouplir angle mort et durée, ou le vu ?
+  qu'elle couvre et plafonnée à 65 % par Superviseur, la forêt dense prend 0 à 7 % des terres basses en été (2 à 12,5 % en hiver)
+  pour un sol vu ≈ 0,6–0,7 fois l'air (contrôle à 1 000 raids, 8 états) ; l'**angle mort du réseau** est alors de 19–27 % en été (22–33 % en
+  hiver), sous 22 % pour 7 planètes l'été, au-dessus de 28 % l'hiver pour Naesepe et Opaline ; et la forêt allonge la **durée** sol/air de
+  0,05 à 0,2 (au-delà de 1,6 sur 8 planètes, dont 3 l'étaient déjà sans forêt). Choix provisoire : on règle sur le rapport sol/air (D327). Faut-il assouplir angle mort et durée, ou le vu ?
 - **Q-D327-5 (pour l'atelier d'idées, 08/12, Cartes)** — Mesure sol/air (`outils/equilibre.mjs`) : elle garde les raids entre deux bases face
   à face de part et d'autre d'un bras de mer (4 km à vol d'oiseau, 60 km par la côte). Sur Opaline, 8 raids de ce genre sur 60 font passer le
   rapport sol/air de 0,82 à 1,38 et la durée de 1,26 à 2,50. Proposition : écarter les raids dont le trajet au sol dure plus de 3 fois le vol
   (c'est ce que fait la retouche D327 pour placer et régler la forêt ; les deux mesures sont données dans `d327/LISEZMOI.md`).
-- **Q-D327-6 (à trancher, 08/12, Cartes)** — Deux forêts denses (idée de Jonathan) : celle d'été et celle d'hiver, à 3 km au moins l'une de
-  l'autre. Aligné sur D328 (choix provisoire de l'atelier) : la forêt d'été cache du printemps à l'automne, celle d'hiver l'hiver
-  (un premier calcul mettait l'automne avec l'hiver). Autre possibilité : une forêt par saison (quatre jeux de cachettes).
+- **Q-D327-6 (tranchée, 08/12 → D295)** — Deux forêts denses : la forêt d'été cache au printemps et en été, celle d'hiver en automne et en
+  hiver (Jonathan). L'atelier d'idées (D328) avait la forêt d'été jusqu'à l'automne : à reprendre de son côté.
 - **Q-D327-7 (à voir, 08/12, Cartes · atelier d'idées)** — Opaline demande la forêt la plus grande (≈ 6 % l'été, ≈ 12 % l'hiver) et
   son angle mort dépasse alors 28 % l'hiver : ses montagnes sont à la recette, c'est son réseau de Superviseurs qui la rend difficile. Déplacer des Superviseurs
   (comme Veyra), à mesurer par l'atelier avec `outils/deplacer.mjs`.

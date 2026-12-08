@@ -272,6 +272,7 @@ pub fn deployer(d: &mut Donnees) {
         d.metropole.articles.push(Article {
             objet: id.clone(),
             compagnie: r.compagnie.clone(),
+            ligue: None,
             achat: (g > 0).then_some(achat),
             vente: Some((achat * r.rachat_pct / 100.0).round()),
         });

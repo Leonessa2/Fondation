@@ -56,6 +56,11 @@ chantier: EtatRecette,
  */
 modules: { [key in IdBatiment]?: Array<string> }, 
 /**
+ * D855 : les bâtiments installés depuis l'Entrepôt (ceux qui ont un objet, `FicheBatiment::objet`). Les
+ * préinstallés n'y sont pas : ils sont toujours là.
+ */
+installes: Array<IdBatiment>, 
+/**
  * L'Entrepôt : quantité de chaque objet (kg si vrac, sinon unités).
  */
 entrepot: { [key in string]: number }, 

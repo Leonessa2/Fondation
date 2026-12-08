@@ -85,6 +85,9 @@ pub struct Places {
     pub vaisseaux: u32,
     pub flottes: u32,
     pub tourelles: u32,
+    /// D855 : places de bâtiments ouvertes par le Commandement, et celles déjà prises.
+    pub batiments: u32,
+    pub batiments_pris: u32,
 }
 
 /// Le cours du jour d'un objet dans une Métropole (D582) : un facteur sur le prix de base, et
@@ -275,7 +278,10 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         reparation_tx: manque * d.centrale.reparation_tx_par_pct,
     };
     let commandement = etat.niveau(IdBatiment::Commandement);
+    let (batiments_pris, places_batiments) = etat.places_batiments(d);
     let places = Places {
+        batiments: places_batiments,
+        batiments_pris,
         robots: d
             .production
             .foreuse

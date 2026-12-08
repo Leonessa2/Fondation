@@ -556,6 +556,10 @@
       "ferraille": "Ferraille",
       "presse": "Presse",
       "bras_chargeur": "Bras chargeur",
+      "kit_fonderie": "Fonderie (kit)",
+      "kit_recycleur": "Recycleur (kit)",
+      "kit_faconneuse": "Façonneuse (kit)",
+      "kit_fusionneur": "Fusionneur (kit)",
       "maraudeur": "Maraudeur",
       "chasseur": "Chasseur",
       "bombardier": "Bombardier",
@@ -592,7 +596,8 @@
       "roche": "Roches brutes",
       "document": "Documents",
       "module": "Module",
-      "equipage": "Équipage"
+      "equipage": "Équipage",
+      "kit": "Bâtiments en kit"
     },
     "vers": {
       "nom": "Ver",
@@ -913,6 +918,12 @@
       "interdit_au_comptoir": "Le Comptoir est surveillé : on n’y vend ni humains ni contrebande.",
       "rien_a_enlever": "Aucun déchet à faire enlever.",
       "casier_vierge": "Ton casier est déjà vierge.",
+      "pas_installable": "Ce bâtiment est préinstallé : il ne se désinstalle pas.",
+      "deja_installe": "Ce bâtiment est déjà installé.",
+      "pas_installe": "Ce bâtiment n’est pas installé.",
+      "niveau_pas_zero": "Rétrograde d’abord ce bâtiment jusqu’au niveau 0.",
+      "batiment_pas_vide": "Vide d’abord ce bâtiment (stock, charge et modules).",
+      "reserve_ligue": "Cet article est réservé aux membres d’une ligue.",
       "demande_invalide": "Cette action n'est pas possible.",
       "niveau_max": "Niveau maximal atteint.",
       "niveau_min": "Ce bâtiment est déjà au niveau 0.",
@@ -1261,6 +1272,7 @@
       "titre_retrograder": "Rétrograder",
       "fermer": "Fermer la fiche",
       "usages": {
+        "kit": "Un bâtiment en kit : installe-le dans une place de bâtiment de ta base.",
         "ressource": "Matière de la chaîne de production. Se vend, ou nourrit la machine suivante.",
         "piece": "Sert à retaper les bâtiments. Se vend aussi.",
         "combustible": "Se charge dans la Centrale pour ses chaudières.",
@@ -1283,6 +1295,11 @@
       "variation": "Variation",
       "plus_en_stock": "Il n’y en a plus dans l’Entrepôt.",
       "mettre_dans": "Mettre dans : {nom}",
+      "installer": "Installer : {nom}",
+      "installe": "{nom} installé.",
+      "deja_installe": "{nom} est déjà installé dans ta base.",
+      "places_batiments": "Places de bâtiments : {pris} / {total}.",
+      "plus_de_place_batiment": "Plus de place de bâtiment : monte le Commandement (une place de plus tous les 10 niveaux) ou désinstalle un bâtiment en kit.",
       "plus_de_place": "Plus de place : retape le bâtiment pour en gagner.",
       "charger_centrale": "Charger la Centrale",
       "ouvrir_centrale": "Ouvrir la Centrale",
@@ -1371,6 +1388,9 @@
       "niveau": "Niveau",
       "stockage": "Stockage",
       "passer_retrograder": "Rétrograder · Niv {n}",
+      "desinstaller": "Désinstaller",
+      "desinstaller_aide": "Au niveau 0 et vide, le bâtiment repart en kit à l’Entrepôt et libère sa place.",
+      "desinstalle": "{nom} désinstallé : son kit est à l’Entrepôt.",
       "demonter_aide": "Démonté, il part dans la soute avec ce qu’il contient.",
       "donne_recycleur": "{kg} de déchets donnés au Recycleur.",
       "usages_objet": {
@@ -2659,8 +2679,7 @@
         "Première mission",
         "Première flotte",
         "La horde",
-        "À l’abri",
-        "Les déchets"
+        "À l’abri"
       ],
       "chapitre": "Chapitre {n} sur {total}",
       "relire": "Revoir le message précédent",
@@ -3899,7 +3918,8 @@
         "chantiers": { "nom": "Chantiers planétaires", "desc": "Financés par les dons des colons, pour toute la planète ; ils rapportent du civisme." },
         "effort": { "nom": "Effort de guerre", "desc": "Drapeaux, transferts et porte-drapeaux : où en est ta planète face aux autres." },
         "classements": { "nom": "Classements", "desc": "Les colons, chaque ligue, le civisme, les drapeaux." },
-        "reseaux": { "nom": "Régie des réseaux", "desc": "Électricité, eau et gaz de ville : la Capitale branche ta Centrale à son réseau, par abonnement à la semaine." }
+        "reseaux": { "nom": "Régie des réseaux", "desc": "Électricité, eau et gaz de ville : la Capitale branche ta Centrale à son réseau, par abonnement à la semaine." },
+        "office": { "nom": "Office des bâtiments", "desc": "Fonderie, Recycleur et bâtiments de ligue en kit, livrés à ton Entrepôt." }
       }
     },
     "classements": {
@@ -4035,6 +4055,18 @@
         "sans_quorum": "Sans quorum"
       },
       "aucune": "Aucune loi n’a encore été mise aux voix sur {planete}. Le Parlement vote du J4 au J6 de chaque session."
+    },
+    "office": {
+      "aide": "Ta base a une place par bâtiment ; les préinstallés y comptent. La Capitale vend les autres en kit : livré par cargo à ton Entrepôt, un clic sur le kit l’installe.",
+      "places": "Places de bâtiments",
+      "places_note": "Une place de plus tous les 10 niveaux du Commandement.",
+      "installe": "Installé",
+      "en_stock": "Kit à l’Entrepôt",
+      "en_route": "En livraison",
+      "reserve": "Réservé à la ligue {ligue}",
+      "commander": "Commander · {tx} TX",
+      "commande": "Kit commandé : il arrive par cargo à ton Entrepôt.",
+      "note": "Un bâtiment se désinstalle au niveau 0, vide : son kit revient à l’Entrepôt."
     },
     "reseaux": {
       "aide": "Branchée au réseau, ta Centrale a moins à faire. C’est le confort : produire toi-même revient moins cher.",

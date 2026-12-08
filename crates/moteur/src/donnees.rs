@@ -86,6 +86,16 @@ pub struct ReglesBatiments {
     #[serde(default)]
     pub chantier_remise_tx_max: f64,
     pub etat_min_ameliorations_pct: f64,
+    /// D855 : places de bâtiments au départ, puis une de plus tous les `places_niveaux` niveaux du Commandement.
+    pub places_base: u32,
+    pub places_niveaux: u32,
+}
+
+impl ReglesBatiments {
+    /// D855 : les places de bâtiments que donne ce niveau du Commandement.
+    pub fn places(&self, niveau_commandement: u32) -> u32 {
+        self.places_base + niveau_commandement / self.places_niveaux.max(1)
+    }
 }
 
 /// Un matériau demandé par les améliorations à partir d'un niveau.
@@ -121,6 +131,14 @@ pub struct FicheBatiment {
     pub recharge: f64,
     /// Stockage au niveau 0 (D546) ; 0 = aucun.
     pub stockage_kg: f64,
+    /// D855 : l'objet qui l'installe depuis l'Entrepôt. Sans objet, le bâtiment est préinstallé et ne se
+    /// désinstalle pas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub objet: Option<String>,
+    /// D855 : ne prend pas de place de bâtiment (la Tour de drones, en attendant son rôle).
+    #[serde(default)]
+    pub hors_places: bool,
 }
 
 impl FicheBatiment {
@@ -131,6 +149,14 @@ impl FicheBatiment {
 }
 
 impl FichierBatiments {
+    /// D855 : le bâtiment qu'installe cet objet.
+    pub fn installe_par(&self, objet: &str) -> Option<IdBatiment> {
+        self.batiments
+            .iter()
+            .find(|b| b.objet.as_deref() == Some(objet))
+            .map(|b| b.id)
+    }
+
     pub fn fiche(&self, id: IdBatiment) -> &FicheBatiment {
         self.batiments
             .iter()
@@ -735,6 +761,10 @@ pub struct ReglesRepair {
 pub struct Article {
     pub objet: String,
     pub compagnie: String,
+    /// D666, D855 : réservé aux membres de cette ligue.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub ligue: Option<crate::types::Ligue>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub achat: Option<f64>,

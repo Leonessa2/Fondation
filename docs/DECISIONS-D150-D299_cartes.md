@@ -728,3 +728,18 @@ des 4 saisons × 3 marées avec les règles de passage du plan v6 (`travail/teid
 mesure marée / saisons sur les 12 états, contrôles des distances du plan v6. Enregistre au format `cartes/*.json` (version 1, h × 100 en
 int16, couches en bits, lieux en u). Point de départ : la structure C (`cartes/teide_C_depart.json`). Le moteur reprendra ce fichier
 pour la suite (emplacements, essaims, lignes, export) une fois la géographie validée par Jonathan.
+
+**D294 · 08/12/2026 · Bastions du front : un jeu fixe, placé une fois pour toutes** (Jonathan, d'après la maquette « Front de l'Essaim »,
+planche Teide encerclée, D848) : un bastion actif devant chaque couvée isolée, du côté de la voie de train ; **pas un bastion par couvée
+du grand nid** (« ça ferait trop ») : le grand nid a quelques bastions, **plus loin** que ceux des couvées (« pas de bastion trop proche
+du grand nid, il faut un rayon plus large ») ; **un bastion de repli pour deux bastions actifs** ; un bastion (actif ou de repli) **autour
+de chaque Métropole et de la Capitale**, sans être trop près d'un bastion existant. **Aucun autre bastion n'est créé en jeu** : un bastion
+tombé doit être reconquis, donc leur emplacement compte beaucoup. Remplace les chaînes de forts sur anneaux de la retouche n° 3 (essai).
+Distances et nombre de bastions du grand nid : choix provisoires dans `maquettes/outils/carte/retouche/CRITERES3.md`.
+
+**D295 · 08/12/2026 · Forêt dense d'équilibrage : saisons et règles de pose** (Jonathan, 08/12 ; suite de D327 et D328, retouche D327 dans
+`maquettes/outils/carte/d327/`, elle-même encore proposition) : **la forêt d'été camoufle au printemps et en été, la forêt d'hiver en automne
+et en hiver** (remplace pour la forêt dense le choix provisoire de D328, où la forêt d'été allait jusqu'à l'automne). Règles de pose : pas de
+bois à moins de 15 km d'un Superviseur ; un plafond d'angle mort par Superviseur (65 %, cible du brief) ; des bois placés sur les routes les
+plus courtes entre les bases ; **la forêt peut pousser entre 3 et 25 km d'un fort** (lecture provisoire : pas de bois à moins de 3 km d'un
+fort, la règle des 15 km ne vaut pas pour les forts).

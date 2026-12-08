@@ -9,4 +9,13 @@ export type FicheBatiment = { id: IdBatiment, famille: string, role: RoleBatimen
 /**
  * Stockage au niveau 0 (D546) ; 0 = aucun.
  */
-stockage_kg: number, };
+stockage_kg: number, 
+/**
+ * D855 : l'objet qui l'installe depuis l'Entrepôt. Sans objet, le bâtiment est préinstallé et ne se
+ * désinstalle pas.
+ */
+objet?: string, 
+/**
+ * D855 : ne prend pas de place de bâtiment (la Tour de drones, en attendant son rôle).
+ */
+hors_places: boolean, };

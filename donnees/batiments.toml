@@ -43,6 +43,10 @@ chantier_remise_tx_par_niveau = 0.005
 chantier_remise_tx_max = 0.25
 # Sous cet état de la base, les améliorations sont bloquées.
 etat_min_ameliorations_pct = 50.0
+# D855 (Jonathan, 08/12) : 12 places de bâtiments dès le départ, plus ensuite avec le Commandement. Les préinstallés y
+# comptent. PROVISOIRE (Q-K108) : une place de plus tous les 10 niveaux du Commandement (17 au niveau 50).
+places_base = 12
+places_niveaux = 10
 
 # Matériaux demandés par une amélioration, en plus des TX. PROVISOIRE (Q-K7) : la BIBLE donne les
 # paliers (lingots et plaques, puis pièces mécaniques…) mais pas encore les quantités.
@@ -63,6 +67,8 @@ depuis_niveau = 10
 par_tx = 0.01
 
 # Les 14 bâtiments communs (BIBLE §5.4.2). Les 4 bâtiments de ligue viendront avec les ligues.
+# D855 : « objet » = le bâtiment s'achète en kit et s'installe depuis l'Entrepôt (il se désinstalle au niveau 0) ;
+# sans objet, il est préinstallé. La Tour de drones attend son rôle : elle ne prend pas de place (hors_places).
 # role : "commandement" et "defense" sont servis d'abord en cas de manque d'énergie (D303).
 [[batiment]]
 id = "commandement"
@@ -90,6 +96,7 @@ c0_mw = 6.0
 base_tx = 250.0
 recharge = 1.0
 stockage_kg = 300.0
+hors_places = true
 
 [[batiment]]
 id = "entrepot"
@@ -144,6 +151,7 @@ c0_mw = 14.0
 base_tx = 300.0
 recharge = 1.0
 stockage_kg = 1000.0
+objet = "kit_fonderie"
 
 [[batiment]]
 id = "faconneuse"
@@ -153,6 +161,7 @@ c0_mw = 12.0
 base_tx = 350.0
 recharge = 1.0
 stockage_kg = 800.0
+objet = "kit_faconneuse"
 
 [[batiment]]
 id = "chantier"
@@ -173,6 +182,7 @@ base_tx = 400.0
 recharge = 1.2
 # D572 : de quoi charger dix équipements lourds (10 chaudières = 1,2 t). PROVISOIRE.
 stockage_kg = 2500.0
+objet = "kit_fusionneur"
 
 [[batiment]]
 id = "recycleur"
@@ -182,6 +192,7 @@ c0_mw = 8.0
 base_tx = 200.0
 recharge = 0.8
 stockage_kg = 2000.0
+objet = "kit_recycleur"
 
 [[batiment]]
 id = "perimetre"
