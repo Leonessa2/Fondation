@@ -6,7 +6,7 @@
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { cheminBatiment } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
-  import { nombre, poids, remplir } from '../../lib/format';
+  import { dureeJeuReel, nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { CATEGORIES, COULEURS_GENERATION, SIGNES } from '../../lib/icones';
   import { BANNIERES, photoObjet } from '../../lib/images';
@@ -53,6 +53,8 @@
       return {
         i,
         source: vue.etat.foreuse.sources[i] ?? SOUS_SOL,
+        // D838 : le temps qui reste avant de pouvoir changer de nouveau de source.
+        attente: Math.max(0, (vue.etat.foreuse.changements?.[i] ?? 0) - vue.maintenant),
         robots,
         arretes: robots.length - enMarche.length,
         // Le débit réel de la ligne : sa part du débit de la machine.
@@ -76,7 +78,12 @@
   });
   const produit = $derived(libre ? t.roches_brutes : nomObjet(r.objet).toLowerCase());
 
-  function choisir(ligne: number, source: string) {
+  /** D838 : le changement d'entrée attend d'être validé, car la ligne ne pourra plus changer avant un moment. */
+  let demande = $state<{ ligne: number; source: string } | null>(null);
+  function valider() {
+    if (demande === null) return;
+    const { ligne, source } = demande;
+    demande = null;
     void agir({ type: 'choisir_source', ligne, source }, remplir(t.choisie, { n: ligne + 1, nom: nomSource(source) }));
   }
   const court = (n: number) => nombre(n, Math.abs(n) < 10 && Math.abs(n % 1) >= 0.05 ? 1 : 0);
@@ -116,13 +123,29 @@
                 class="source"
                 role="radio"
                 aria-checked={id === ligne.source}
-                disabled={jeu.occupe || !libre}
-                onclick={() => id !== ligne.source && choisir(ligne.i, id)}
+                class:visee={demande?.ligne === ligne.i && demande.source === id}
+                disabled={jeu.occupe || !libre || (ligne.attente > 0 && id !== ligne.source)}
+                onclick={() => (demande = id === ligne.source ? null : { ligne: ligne.i, source: id })}
               >
                 {nomSource(id)}
               </button>
             {/each}
           </div>
+          {#if demande?.ligne === ligne.i}
+            <div class="valider" role="alertdialog" aria-label={t.entree}>
+              <p><b>{remplir(t.changer_vers, { n: ligne.i + 1, nom: nomSource(demande.source) })}</b></p>
+              <p>{remplir(t.changer_delai, { temps: dureeJeuReel(r.delai_source_s) })}</p>
+              <div class="boutons">
+                <button class="oui" disabled={jeu.occupe} onclick={valider}>{t.valider}</button>
+                <button class="non" onclick={() => (demande = null)}>{t.annuler}</button>
+              </div>
+            </div>
+          {:else if ligne.attente > 0}
+            <p class="attente">
+              <Icone trace={SIGNES.cadenas} taille={12} />
+              {remplir(t.attente_source, { temps: dureeJeuReel(ligne.attente) })}
+            </p>
+          {/if}
         {/if}
       </div>
       <FlecheFlux haut={40} col={2} />
@@ -224,6 +247,52 @@
   }
   .source:disabled {
     cursor: default;
+    opacity: 0.5;
+  }
+  .source[aria-checked='true']:disabled {
+    opacity: 1;
+  }
+  .source.visee {
+    border-color: #e0803a;
+    color: #ffd9b8;
+  }
+  .valider {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border: 1px solid rgba(224, 128, 58, 0.6);
+    background: rgba(224, 128, 58, 0.08);
+    font-size: 12px;
+    color: #c9dbef;
+  }
+  .valider b {
+    color: #e8f3ff;
+    font-weight: 600;
+  }
+  .boutons {
+    display: flex;
+    gap: 6px;
+  }
+  .boutons button {
+    padding: 4px 12px;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    background: rgba(4, 10, 22, 0.8);
+    color: #c9dbef;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .boutons .oui {
+    border-color: #e0803a;
+    background: rgba(224, 128, 58, 0.25);
+    color: #fff;
+  }
+  .attente {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: 12px var(--mono);
+    color: #8fb0d3;
   }
   .robots {
     display: grid;

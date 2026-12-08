@@ -24,6 +24,7 @@ use crate::saisons::{PRINTEMPS_0, SEMAINE_S};
 #[serde(deny_unknown_fields)]
 pub struct ReglesCommandes {
     /// L'heure (UTC) de la publication, le lundi.
+    #[ts(type = "number")]
     pub publication_h: i64,
     /// Commandes par Métropole et par semaine.
     pub par_metropole: usize,

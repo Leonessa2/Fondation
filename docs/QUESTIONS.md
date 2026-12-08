@@ -342,3 +342,18 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   Banc : posée dans la vallée, la flotte radar voit le pillard au km 47 et il la repère au km 49 ; posée sur une hauteur (1 100 m),
   elle le voit au km 46 sans être repérée. **À confirmer.**
 - **Q-RAD6 (à trancher)** — Que donne l'équipement radar des Superviseurs (chantier) : plus de portée ? (une antenne plus haute ne change presque rien)
+- **Q-RET1 (à trancher, 08/12, Cartes)** — Cartes retravaillées (essai sur Teide, `maquettes/outils/carte/retouche/CRITERES.md`) : avec des
+  côtes nettes, la cible « environ 50 % des trajets changent à la marée » ne tient plus (14 à 26 %). Proposé : la marée agit par les
+  chaussées de marée (et plus tard les sables mouvants) ; cible à redéfinir. Aussi : marée sans effet en hiver (mer gelée), à garder ?
+- **Q-RET2 (à trancher, 08/12, Cartes)** — Retouche : 537 emplacements au lieu de 761 (plaines réservées, eau tenue à distance) ;
+  format gardé en 4800 × 3000 (passer en 4000 × 4000 oblige à étirer ou refaire la géographie). À valider avant d'étendre aux 11 autres planètes.
+- **Q-RAD7 (choix de l'essai, 08/12)** — Longueur de l'ombre : une montagne ne cache que sur **15 km** derrière elle (au-delà les ondes se
+  rabattent). Jonathan : « des Superviseurs échouent à 90 %, ce n'est pas possible ». Cause : posés au pied des massifs, des crêtes de
+  +500 à +700 m à 1–2 km les aveuglaient (Superviseur 13 : 98 %). Mesures (au sol) : ombre sans fin → pire 98 %, passages discrets pour
+  16 % des raids ; 10 km → pire 44 %, aucun passage ; **15 km → pire 56 %, passages rares (≈ 4 % des raids)** ; 20 km → pire 66 %.
+  Antenne perchée sur le point haut voisin ou mât plus haut : presque sans effet au sol. Réglable dans le banc (10, 15, 20 km, sans limite).
+- **Q-RAD8 (idée de Jonathan, en essai, 08/12)** — Vérifié : au sol, tout est bloqué au-dessus de 2 300 m (1 800 m l'hiver), et entre
+  1 300 et 2 300 m un tiers des cases est infranchissable. En échange, **une flotte au sol sous une forêt très dense (densité ≥ 0,8,
+  celle des fourrés du printemps) est camouflée** : ni les Superviseurs ni les flottes radar ne la voient. 5,2 % de Teide ; angle mort
+  du réseau au sol 19 % → 25 % ; pire Superviseur 58 %. Densité recalculée en Node comme le générateur des Cartes (contrôle : 1 337
+  fourrés du printemps retrouvés, aucun manqué). **À trancher** : contre les autres flottes aussi ? en hiver (arbres nus) ?

@@ -3,12 +3,13 @@
 > Page de travail de la conversation Code (Claude Code). **À réécrire en fin de session** (état et prochaine étape) ; les commandes et les règles ci-dessous ne changent que si l'atelier change.
 > Le détail de chaque décision codée est dans `DECISIONS-D500-D599_code.md`, `DECISIONS-D600-D699_code.md`, `DECISIONS-D800-D899_code.md` (et dans l'historique git). Ancien journal complet : `docs/_corbeille/avant_nettoyage_…/REPRISE.md`.
 
-## État (08/12/2026, après-midi)
+## État (08/12/2026, fin d'après-midi)
+- **D838** (demande de Jonathan) : changer l'entrée d'une ligne minière se valide, puis la ligne attend 2 h réelles avant d'en changer encore (compte à rebours affiché ; durée provisoire, Q-K100). Le **wiki du jeu** est illustré (une vignette par ligne, une bannière par section) et a deux sections nouvelles (exotiques, commandes du lundi) : **le tenir à jour à chaque lot**.
 - D825 à D837 codés et testés (moteur 402 + 5 tests, serveur 74 + 26 parcours, clippy propre, svelte-check 0/0). D833 à D837 : **le lot gisements et exotique** (validé par Jonathan) : deux gisements par base (fin de D555), 40 % d'exotique dans chaque roche, l'argent, « déchets » à l'écran, stock d'exotique des Métropoles (5 %/h, prix kilo après kilo), trois zones des étrangers (choix au saut), commandes du lundi (onglet chez l'acheteur, Canal Radio), déchets vérifiés (le Recycleur suit).
-- Sur GitHub jusqu'à D829. **D830 à D837 et le rangement des documents : commits locaux. Rien d'envoyé** (seulement si Jonathan le demande). Jeu local essayé le 08/12 (Centre minier avec les deux gisements, commandes à Cendrelune).
+- Sur GitHub jusqu'à D829. **D830 à D838 et le rangement des documents : commits locaux. Rien d'envoyé** (seulement si Jonathan le demande). Jeu local essayé le 08/12 (Centre minier avec les deux gisements, commandes à Cendrelune).
 - Adresse de test en ligne : https://fondation-test.digitalcollectible.net (mise à jour par chaque construction de `main`). **Rien en production.**
-- Prochaine décision : **D838** (plage D800–D899 ; après D899, Code prend D900–D999) ; prochaine question : **Q-K100** (à la fin de `QUESTIONS-code.md`). Décisions **à la fin** de `DECISIONS-D800-D899_code.md` ; toujours vérifier par grep juste avant d'écrire.
-- Ouvert : Q-K97 (« sur place », portée de l'eau, police) ; Q-K98 (zones des étrangers : alerte aux habitants, interception par les joueurs) ; Q-K99 (heure des commandes, livraison depuis une escale) ; attendent Jonathan : unités drones et Buggy redessiné (Sprites), Alliances (Q-K69), gain des grades (Q-K71). Image de l'argent à trouver (`IMAGES-A-PRODUIRE.md`).
+- Prochaine décision : **D839** (plage D800–D899 ; après D899, Code prend D900–D999) ; prochaine question : **Q-K101** (à la fin de `QUESTIONS-code.md`). Décisions **à la fin** de `DECISIONS-D800-D899_code.md` ; toujours vérifier par grep juste avant d'écrire.
+- Ouvert : Q-K97 (« sur place », portée de l'eau, police) ; Q-K98 (zones des étrangers : alerte aux habitants, interception par les joueurs) ; Q-K99 (heure des commandes, livraison depuis une escale) ; Q-K100 (délai d'entrée d'une ligne) ; attendent Jonathan : unités drones et Buggy redessiné (Sprites), Alliances (Q-K69), gain des grades (Q-K71). Images de l'argent et de 6 exotiques à trouver (`IMAGES-A-PRODUIRE.md`).
 
 ## Messages des Cartes encore dans LaPoste (vérifiés le 08/12)
 - Lignes planétaires (04/12 19 h 25, D222) : rien de codé (ni `lignes.json`, ni voie ferrée à 60 %, ni filtre « Lignes »).

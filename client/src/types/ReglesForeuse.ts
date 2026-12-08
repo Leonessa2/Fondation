@@ -7,6 +7,11 @@ export type ReglesForeuse = { cases_base: number, cases_tous_les: number, robots
  */
 places_niveau_0: number, objet: string, 
 /**
+ * D838 : après un changement de source, la ligne attend ce temps (secondes réelles) avant d'en
+ * changer de nouveau.
+ */
+delai_source_s: number, 
+/**
  * Le robot d'entretien de la prise en main (« génération 0 »).
  */
 entretien: FicheRobx, robx: Array<FicheRobx>, };

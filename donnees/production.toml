@@ -41,6 +41,9 @@ robots_par_case = 6
 # Au niveau 0, seulement 3 places (D538).
 places_niveau_0 = 3
 objet = "minerai_brut"
+# D838 : une ligne qui change de source attend 2 h réelles (≈ 1 j 2 h de jeu) avant de pouvoir en
+# changer de nouveau (provisoire, Q-K100).
+delai_source_s = 7200
 
 # Les lignes du Centre d'exploitation minière (D548, D549) : une par case de robots. Chaque ligne puise
 # dans le sous-sol (tout le monde l'a : un mélange de roches, donnees/roches.toml) ou dans un gisement

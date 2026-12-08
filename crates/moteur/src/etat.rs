@@ -570,6 +570,11 @@ pub struct EtatForeuse {
     /// la rare. Ils sont dans la base : une ligne les choisit comme source, sans aller nulle part.
     #[serde(default)]
     pub gisements: Vec<String>,
+    /// D838 : l'heure du jeu, par ligne, avant laquelle on ne peut plus changer sa source (une ligne
+    /// absente se change tout de suite).
+    #[serde(default)]
+    #[ts(type = "Array<number>")]
+    pub changements: Vec<i64>,
 }
 
 /// Les lignes de la Raffinerie (D549) : la roche que traite chacune (aucune : à l'arrêt). Une ligne
@@ -697,6 +702,7 @@ impl EtatBase {
                 stock: 0.0,
                 sources: Vec::new(),
                 gisements: Vec::new(),
+                changements: Vec::new(),
             },
             raffinerie: EtatRaffinerie::default(),
             recycleur: EtatRecycleur::default(),

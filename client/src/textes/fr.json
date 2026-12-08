@@ -943,6 +943,7 @@
       "energie_insuffisante": "Pas assez d'énergie : il faut des cellules d'énergie dans le générateur.",
       "trop_lourd": "Trop lourd : la turbine ne soulève pas tout ça. Allège la soute, ou ajoute un moteur.",
       "source_fermee": "Cette roche n’est pas un des deux gisements de ta base.",
+      "source_trop_tot": "Cette ligne vient de changer d’entrée : attends la fin du délai pour en changer encore.",
       "module_requis": "Il faut d’abord poser le module qui ouvre cette fonction.",
       "objet_refuse": "Ce bâtiment ne prend pas cet objet.",
       "ne_vole_pas": "Pour sauter, la flotte doit voler : un véhicule terrestre ne voyage que dans la soute d’un transporteur.",
@@ -3649,7 +3650,12 @@
       "voir_entrepot": "Voir l’Entrepôt",
       "aide_roches": "Les robots extraient des roches brutes au hasard ; la Raffinerie les trie.",
       "aide_minerai": "Les robots extraient du minerai brut ; la Raffinerie le trie.",
-      "aide_gisement": "Les robots n’extraient que la roche de ce gisement ; la Raffinerie la trie."
+      "aide_gisement": "Les robots n’extraient que la roche de ce gisement ; la Raffinerie la trie.",
+      "changer_vers": "Passer la ligne {n} sur « {nom} » ?",
+      "changer_delai": "Ensuite, plus de changement possible sur cette ligne pendant {temps}.",
+      "valider": "Valider",
+      "annuler": "Annuler",
+      "attente_source": "Prochain changement dans {temps}"
     },
     "admin": {
       "titre": "Panneau d’essai",

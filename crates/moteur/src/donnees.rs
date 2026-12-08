@@ -361,6 +361,10 @@ pub struct ReglesForeuse {
     /// Places de robots au niveau 0, avant de retaper la Foreuse (D538).
     pub places_niveau_0: u32,
     pub objet: String,
+    /// D838 : après un changement de source, la ligne attend ce temps (secondes réelles) avant d'en
+    /// changer de nouveau.
+    #[ts(type = "number")]
+    pub delai_source_s: i64,
     /// Le robot d'entretien de la prise en main (« génération 0 »).
     pub entretien: FicheRobx,
     pub robx: Vec<FicheRobx>,

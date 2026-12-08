@@ -421,3 +421,8 @@ Format : 1600 × 1000 px (16:9 un peu haut), JPG ou WebP. Les spots marchent dé
 - **Argent (minerai)** : le 12e minerai n'a pas encore d'image ; la liste des minerais en montre une pour chacun. À trouver en
   ligne (image libre) : un morceau d'argent natif ou de minerai argentifère, sur fond neutre, photo réaliste. En attendant, son
   nom s'affiche seul.
+
+## Ajout du 08/12 (Code, D838 : le wiki illustré)
+- **Exotiques des 6 autres planètes** : Veyrium, Jadémium, Ossanium, Méridium, Naesépium, Thalysium n'ont pas d'image (le wiki
+  et les fiches de marché en montrent une pour Téidite, Aliarium, Céleanium). À trouver en ligne (images libres) : un cristal
+  ou minerai d'aspect inhabituel pour chacun, couleurs distinctes, sur fond neutre, photo réaliste.

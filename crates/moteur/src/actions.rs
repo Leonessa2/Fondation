@@ -547,6 +547,8 @@ pub enum Refus {
     EnergieInsuffisante,
     TropLourd,
     SourceFermee,
+    /// D838 : cette ligne vient de changer de source, elle attend avant d'en changer encore.
+    SourceTropTot,
     /// D572 : il faut d'abord poser le module qui ouvre cette fonction.
     ModuleRequis,
     /// D572 : ce bâtiment ne prend pas cet objet.
@@ -1537,10 +1539,22 @@ fn appliquer(
             }
             let defaut = SOUS_SOL.to_string();
             let sources = &mut etat.foreuse.sources;
+            if sources.get(*ligne).unwrap_or(&defaut) == source {
+                return Ok(());
+            }
+            // D838 : après un changement, la ligne attend avant d'en changer encore.
+            let changements = &mut etat.foreuse.changements;
+            if changements.get(*ligne).is_some_and(|&fin| maintenant < fin) {
+                return Err(Refus::SourceTropTot);
+            }
             if sources.len() <= *ligne {
                 sources.resize(*ligne + 1, defaut);
             }
             sources[*ligne] = source.clone();
+            if changements.len() <= *ligne {
+                changements.resize(*ligne + 1, 0);
+            }
+            changements[*ligne] = maintenant + regles.delai_source_s;
             Ok(())
         }
         Action::LivrerCommande { commande, quantite } => {
@@ -5452,12 +5466,20 @@ mod tests {
             jouer(&mut etat, &choisir(5, "sous_sol"), T0),
             Err(Refus::EmplacementInconnu)
         );
+        // Reprendre la source déjà choisie ne change rien et ne lance pas d'attente.
         jouer(&mut etat, &choisir(0, "sous_sol"), T0).unwrap();
-        assert_eq!(etat.foreuse.sources, vec!["sous_sol".to_string()]);
+        assert!(etat.foreuse.changements.is_empty());
         // D549 : sur un gisement de la base, la ligne puise une seule roche.
         jouer(&mut etat, &choisir(0, &rare), T0).unwrap();
         assert_eq!(etat.foreuse.sources, vec![rare.clone()]);
-        jouer(&mut etat, &choisir(0, &volume), T0).unwrap();
+        // D838 : la ligne attend 2 h avant de changer encore ; les autres lignes non.
+        let delai = donnees().production.foreuse.delai_source_s;
+        assert_eq!(etat.foreuse.changements, vec![T0 + delai]);
+        assert_eq!(
+            jouer(&mut etat, &choisir(0, &volume), T0 + delai - 1),
+            Err(Refus::SourceTropTot)
+        );
+        jouer(&mut etat, &choisir(0, &volume), T0 + delai).unwrap();
         assert_eq!(etat.foreuse.sources, vec![volume]);
         assert_eq!(
             jouer(&mut etat, &choisir(0, "mine_fer"), T0),

@@ -7,7 +7,7 @@ export type ReglesCommandes = {
 /**
  * L'heure (UTC) de la publication, le lundi.
  */
-publication_h: bigint, 
+publication_h: number, 
 /**
  * Commandes par Métropole et par semaine.
  */

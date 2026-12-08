@@ -486,3 +486,14 @@ validés par Jonathan le 05/12, docs/GISEMENTS.md, et ses précisions du 08/12 s
 **D837 · 08/12/2026 · Les déchets : le Recycleur suit** (vérifié) : 3 lignes de 100 kg/h sur le sous-sol donnent ≈ 134 kg/h de
 déchets ; le Recycleur en broie 500 kg/h dès le niveau 1 (+20 % par niveau), en automatique avec le bras chargeur depuis
 l'Entrepôt. Sans lui, l'Entrepôt de 10 t serait plein en ≈ 3 jours. Rien à changer.
+
+**D838 · 08/12/2026 · Changer l'entrée d'une ligne minière : valider, puis attendre** (codé ; demandé par Jonathan) :
+- Dans le Centre minier, cliquer une autre source (sous-sol, gisement de volume, gisement rare) ne la change plus tout de
+  suite : un cadre demande « Passer la ligne N sur … ? » et prévient du délai ; **Valider** ou **Annuler**.
+- Après un changement, la ligne attend **2 h réelles (≈ 25 h 43 de jeu)** avant de pouvoir en changer encore (PROVISOIRE,
+  Q-K100) : `delai_source_s` dans `donnees/production.toml`, l'heure de fin par ligne dans `foreuse.changements`. Les
+  autres sources sont grisées et « Prochain changement dans … » s'affiche sous les boutons. Le moteur refuse un changement
+  trop tôt (`source_trop_tot`). Reprendre la source déjà choisie ne lance pas d'attente ; chaque ligne a son propre délai.
+- Le wiki du jeu porte désormais une illustration par ligne (bâtiments, objets, roches, robots, véhicules, équipements,
+  exotiques, minerais des commandes), une bannière par grande section, et deux sections nouvelles : « Minerais exotiques »
+  (D282, D287, D288) et « Commandes du lundi » (D289, D836). Consigne : le tenir à jour à chaque lot.

@@ -20,4 +20,9 @@ sources: Array<string>,
  * Les deux gisements de la base (D277, D279) : les roches de son emplacement, celle de volume puis
  * la rare. Ils sont dans la base : une ligne les choisit comme source, sans aller nulle part.
  */
-gisements: Array<string>, };
+gisements: Array<string>, 
+/**
+ * D838 : l'heure du jeu, par ligne, avant laquelle on ne peut plus changer sa source (une ligne
+ * absente se change tout de suite).
+ */
+changements: Array<number>, };
