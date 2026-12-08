@@ -13,7 +13,10 @@ fn reperes_de_recharge_de_jonathan() {
     let s = |h: u64, m: u64, sec: u64| Some(h * 3600 + m * 60 + sec);
     assert_eq!(recharge_secondes(1, 1.0), s(0, 1, 30));
     assert_eq!(recharge_secondes(2, 1.0), s(0, 13, 36));
-    assert_eq!(recharge_secondes(4, 1.0), s(3, 52, 0));
+    // D856 : les niveaux 4 et 5 adoucis.
+    assert_eq!(recharge_secondes(4, 1.0), s(1, 30, 0));
+    assert_eq!(recharge_secondes(5, 1.0), s(3, 0, 0));
+    assert_eq!(recharge_secondes(6, 1.0), s(5, 48, 0));
     assert_eq!(recharge_secondes(7, 1.0), s(10, 59, 45));
     assert_eq!(recharge_secondes(10, 1.0), s(15, 42, 29));
     assert_eq!(recharge_secondes(11, 1.0), s(34, 39, 0));

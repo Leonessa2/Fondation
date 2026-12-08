@@ -760,3 +760,8 @@ revoir le tuto ») :
   ligue, l'achat seulement livré (pas encore d'achat sur place à la Capitale).
 - Wiki : places, colonne « Mise en place ». Tests : installer, plus de place, préinstallé, niveau 0, place du
   Commandement niveau 10, kit réservé aux Workers, migration ; parcours de prise en main.
+
+**D856 · 08/12/2026 · Améliorations : les niveaux 4 et 5 adoucis** (codé ; Jonathan : « oui, adoucis », après l'avis de
+Code sur la table de D854) : le passage du niveau 3 au niveau 4 multipliait l'attente par 11 (20 min 24 → 3 h 52).
+L'attente après l'amélioration vers le niveau 4 passe à **1 h 30**, celle vers le niveau 5 à **3 h** ; le reste de la
+table ne change pas (5 h 48 au niveau 6). Chaque niveau suivant arrive 4 h 12 plus tôt. Wiki et test des repères à jour.

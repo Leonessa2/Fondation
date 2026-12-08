@@ -144,7 +144,7 @@
     <p class="note">
       La base d’un colon. Chaque bâtiment accueille une sorte d’objets (colonne « Accueille »). Coût d’amélioration : base_tx × croissance
       par niveau. Après chaque amélioration, le bâtiment attend avant la suivante (D854) : 1 min 30 au niveau 1, 13 min 36 au 2,
-      3 h 52 au 4, 10 h 59 au 7, 15 h 42 au 10, 1 j 10 h 39 au 11, puis 3 h 09 de plus par niveau (4 j 1 h 39 au 31), × la colonne
+      1 h 30 au 4, 3 h au 5, 5 h 48 au 6, 10 h 59 au 7, 15 h 42 au 10, 1 j 10 h 39 au 11, puis 3 h 09 de plus par niveau (4 j 1 h 39 au 31), × la colonne
       « Recharge » du bâtiment. Le <b>Chantier</b> accélère toutes les améliorations : attente ÷ (1 + niveau ×
       {nombre(c.batiments.regles.chantier_vitesse_par_niveau, 2)}) (niveau 10 : 10 % plus vite). CPU : 1 par tranche de {c.batiments.regles.cpu_tranche_niveaux} niveaux. Rétrograder rend
       {pourcent(c.batiments.regles.part_retrogradation * 100)}. Les autres familles de bâtiments (Capitale, Métropole, Superviseur, Forts, Ligue)
