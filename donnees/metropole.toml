@@ -576,6 +576,13 @@ compagnie = "astrocasse"
 achat = 900.0
 vente = 360.0
 
+# La cuve (D332, D853), pour un Stockeur, un Ravitailleur ou un Logistique. PROVISOIRE (Q-K106).
+[[article]]
+objet = "veh_cuve"
+compagnie = "astrocasse"
+achat = 800.0
+vente = 320.0
+
 [[article]]
 objet = "veh_combat"
 compagnie = "astrocasse"

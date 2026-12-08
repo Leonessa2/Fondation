@@ -17,4 +17,8 @@ propulsion?: Domaine, blindage: number,
 /**
  * Son stockage (D546) : ce qu'il accepte, et son contenu d'usine.
  */
-stockage_kg: number, accepte: Array<string>, origine: { [key in string]: number }, };
+stockage_kg: number, accepte: Array<string>, origine: { [key in string]: number }, 
+/**
+ * Un module (D332, D840) : les seules structures qui l'acceptent ; aucune liste : toutes.
+ */
+sur?: Array<string>, };

@@ -421,10 +421,10 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
   (Superviseur à 35 km au plus, Essaim à 20 km au moins) ; la route jusqu'à sa Métropole va encore de 27 à 150 km. Resserrer donnerait moins de départs.
 - **Q-RET10 (à trancher, 08/12, Cartes)** — Teide, retouche n° 3 : S7, S18, S19 et S22 retirés à la demande de Jonathan. S7 et S19 ne manquent à
   personne, mais sans S18 ni S22 le coin du nid (sud-est) n'a plus de Superviseur : 18 emplacements à plus de 60 km (98 km au plus).
-  Garder S18 ou S22 (l'un des deux) ramène à 1 seul emplacement hors de portée (65 km). Lequel, ou aucun ?
-- **Q-RET11 (à trancher, 08/12, Cartes)** — Teide : un fort par Superviseur (idée de Jonathan) : 5 posés, 9 déjà tenus par un fort existant ;
-  S17, S21 et S23 n'ont aucun emplacement de base du côté de la menace (à 35 km). Les poser hors des emplacements (fort libre sur le terrain),
-  les laisser sans fort, ou ajouter un emplacement près d'eux ? S3 et S9 sont dans le mucus du nid : sans fort possible.
+  Garder S18 ou S22 (l'un des deux) ramène à 1 seul emplacement hors de portée (65 km). Lequel, ou aucun ? Mise à jour : les autres ne bougent
+  plus de 30 km au plus ; il reste 20 départs par Métropole au lieu de 25 (moins d'emplacements à 35 km d'un Superviseur).
+- **Q-RET11 (tranchée par Jonathan le 08/12, Cartes)** — Teide : un fort par Superviseur : **abandonné** (« je renonce à mon idée d'un fort par
+  Superviseur ») ; reste 18 forts avec une ligne sur deux. Pour mémoire, avec : 26 forts.
 - **Q-D327-1 (à trancher, 08/12, Cartes)** — Retouche D327 (`maquettes/outils/carte/d327/LISEZMOI.md`, proposition non validée) : la forêt dense
   d'équilibrage **camoufle seulement** (choix provisoire) : elle ne ralentit ni ne bloque le passage. Faut-il un effet sur le déplacement ?
 - **Q-D327-2 (à trancher, 08/12, Cartes → Code)** — Veyra : les 3 emplacements pris par des Superviseurs restent dans `lieux.json` en
@@ -432,16 +432,18 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
 - **Q-D327-3 (à valider, 08/12, Cartes)** — Veyra : déplacer S18, S10 et S9 casse 12 lignes validées le 06/12. Réseau refait localement avec
   l'optimiseur des lignes (mêmes seuils) : 33 lignes au lieu de 35, plus court, détour max 1,30 ; nouvelle 19–20, retirées 12–2, 12–13, C–12.
   S18 va sur l'emplacement 771 (et non 659 : la part cachée aux aériennes y montait à 8,3 %, cible 3–7 % ; sur 771 : 6,75 %).
-- **Q-D327-4 (à trancher, 08/12, Cartes · atelier d'idées)** — Bien placée (sur les routes directes entre bases), la forêt dense suffit à
-  0 à 6 % des terres basses en été (1,5 à 7,5 % en hiver) pour un sol vu 0,6–0,7 fois l'air ; l'**angle mort du réseau** est alors de 18–25 % en
-  été (21–29 % en hiver), sous la cible du brief (22–28 %) pour 7 planètes sur 12 l'été. Choix provisoire : on règle sur le rapport sol/air (D327).
+- **Q-D327-4 (à trancher, 08/12, Cartes · atelier d'idées)** — Bien placée (sur les routes directes entre bases), réglée sur les 4 états
+  qu'elle couvre et plafonnée à 65 % par Superviseur, la forêt dense prend 0 à 7 % des terres basses en été (2 à 12,5 % en hiver) pour un
+  sol vu 0,6–0,7 fois l'air (contrôle à 1 000 raids, 8 états) ; l'**angle mort du réseau** est alors de 19–27 % en été (22–33 % en hiver),
+  sous 22 % pour 7 planètes l'été, au-dessus de 28 % l'hiver pour Naesepe et Opaline ; et la forêt allonge la **durée** sol/air de 0,05 à 0,2
+  (au-delà de 1,6 sur 5 planètes). Choix provisoire : on règle sur le rapport sol/air (D327). Faut-il assouplir angle mort et durée, ou le vu ?
 - **Q-D327-5 (pour l'atelier d'idées, 08/12, Cartes)** — Mesure sol/air (`outils/equilibre.mjs`) : elle garde les raids entre deux bases face
   à face de part et d'autre d'un bras de mer (4 km à vol d'oiseau, 60 km par la côte). Sur Opaline, 8 raids de ce genre sur 60 font passer le
   rapport sol/air de 0,82 à 1,38 et la durée de 1,26 à 2,50. Proposition : écarter les raids dont le trajet au sol dure plus de 3 fois le vol
   (c'est ce que fait la retouche D327 pour placer et régler la forêt ; les deux mesures sont données dans `d327/LISEZMOI.md`).
 - **Q-D327-6 (à trancher, 08/12, Cartes)** — Deux forêts denses (idée de Jonathan) : celle d'été et celle d'hiver, à 3 km au moins l'une de
-  l'autre. Choix provisoire : la forêt d'été cache au printemps et en été, celle d'hiver en automne et en hiver. Autre possibilité : une forêt
-  par saison (quatre jeux de cachettes). Remplace Q-RAD8 pour la forêt dense.
-- **Q-D327-7 (à voir, 08/12, Cartes · atelier d'idées)** — Opaline reste hors cible même avec 7 % de forêt (sol vu 0,78–0,79 fois l'air sur
-  des raids réalistes) : ses montagnes sont à la recette, c'est son réseau de Superviseurs qui la rend difficile. Déplacer des Superviseurs
+  l'autre. Aligné sur D328 (choix provisoire de l'atelier) : la forêt d'été cache du printemps à l'automne, celle d'hiver l'hiver
+  (un premier calcul mettait l'automne avec l'hiver). Autre possibilité : une forêt par saison (quatre jeux de cachettes).
+- **Q-D327-7 (à voir, 08/12, Cartes · atelier d'idées)** — Opaline demande la forêt la plus grande (≈ 6 % l'été, ≈ 12 % l'hiver) et
+  son angle mort dépasse alors 28 % l'hiver : ses montagnes sont à la recette, c'est son réseau de Superviseurs qui la rend difficile. Déplacer des Superviseurs
   (comme Veyra), à mesurer par l'atelier avec `outils/deplacer.mjs`.

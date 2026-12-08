@@ -646,3 +646,62 @@ en 4 planches) : des fronts tenus contre l'Essaim, que la Capitale et les colons
 **D849 · 08/12/2026 · Vues Galaxie et Espace validées** (Jonathan : « vue galaxie et espace validées ; vue lieu on y
 travaille ») : D710 et D726 à D729 ne sont plus « à valider ». La vue Lieu est en cours de travail (pas de code de ce côté
 pour l'instant).
+
+**D850 · 08/12/2026 · La chance de repérage dépend du niveau des Superviseurs** (Jonathan : « la chance d'être repéré
+dépend du niveau des superviseurs, et ce niveau se monte depuis les projets de la Capitale ; on peut lui attribuer 50 %
+pour l'instant mais en pratique ce sera d'abord 15 % ») : la chance de D844 est celle d'un Superviseur de **niveau 1 :
+15 %** ; des **projets de la Capitale** montent le niveau des Superviseurs de la planète, et la chance avec lui. Pour
+l'instant le jeu garde **50 %** (réglage `reperage_pct`) tant que les niveaux n'existent pas. À coder : niveaux des
+Superviseurs, projets de la Capitale qui les montent, chance par niveau (Q-K105). Rien n'est codé.
+
+**D851 · 08/12/2026 · Chaque vaisseau détecte autour de lui ; flottes qui se croisent** (Jonathan : « chaque vaisseau a
+un rayon de détection, même minime ; s'il croise une flotte ennemie et la détecte, donc que le joueur la voit, il doit
+pouvoir tenter une action d'attaque, donc d'interception » ; « si un ennemi a une flotte qui avance plus vite que celle du
+joueur, qu'il vient de droite à gauche et que le joueur vient de gauche à droite, ils se croiseront et le joueur pourra
+l'attaquer / l'intercepter ») :
+- En plus des Superviseurs, **chaque vaisseau a un petit rayon de détection**. Une flotte ennemie (pillard, vendeur
+  étranger) qui y passe est **vue par le joueur**, même sans avoir été repérée par un Superviseur ;
+- vue, elle peut être **interceptée** comme un raid repéré (D688) ;
+- **les trajets qui se croisent comptent** : deux flottes qui avancent l'une vers l'autre se rencontrent même si l'ennemie
+  va plus vite ; la rencontre se calcule sur leurs deux trajets, pas seulement aux positions d'arrêt.
+- À chiffrer : le rayon par type de vaisseau (le radar de bord D692 l'agrandit-il ?), la chance de détection dans ce
+  rayon (Q-K105). Rien n'est codé.
+
+**D852 · 08/12/2026 · Arrivée d'hyperespace au hasard ; repéré seulement en mouvement** (Jonathan : « quand une personne
+part en hyperespace, donc dans la vue spatiale, puis rentre dans une planète alliée ou ennemie, en vue surface, son
+positionnement sur la map d'arrivée est aléatoire ; un superviseur ennemi ne pourra le repérer que quand il sera en
+mouvement, selon son % de chance ») :
+- Après un saut, la flotte **arrive à un point tiré au hasard** sur la carte de la planète (sur la terre ferme) ; le
+  joueur ne choisit plus sa zone d'arrivée (change D835, les trois zones des étrangers) ;
+- à l'arrivée elle n'est pas vue ; un Superviseur ennemi ne peut la repérer **que pendant qu'elle se déplace**, avec la
+  chance de D844 / D850 ; le joueur peut donc choisir sa route par les montagnes et les angles morts (D326).
+- Ce que le jeu fait aujourd'hui (D844) : le vendeur choisit une des trois zones et le repérage ne se joue déjà que sur
+  la route de la zone à la Métropole. À coder : le point d'arrivée au hasard, puis la route choisie par le joueur depuis
+  ce point. Rien n'est codé.
+
+**D853 · 08/12/2026 · La cuve : l'eau qui éteint les feux** (codé ; Jonathan : « il faudra coder les cuves aussi »,
+« fais la cuve maintenant » ; Gameplay D332 à D334, change D827) :
+- **Cuve** (`veh_cuve`, AstroCasse 800 TX) : un module de véhicule qui ne se pose que sur un **Stockeur (Cargo), un
+  Ravitailleur ou un Logistique** (nouveau champ `sur` des équipements ; ailleurs, refus `module_incompatible`). Elle
+  contient **800 L** d'eau, plus avec ses niveaux comme tout stockage.
+- **Remplir** : une flotte arrêtée dans une Métropole de sa planète remplit **gratuitement** toutes ses cuves **dès qu'un
+  feu brûle sur la planète** (plus seulement pendant une Tempête solaire) ; sans feu, refus `aucun_feu` ; sans cuve,
+  `pas_de_cuve`. L'eau ne va plus dans la soute (fin de D827 sur ce point).
+- **Éteindre** : une cuve pleine = **un largage** (D334). En vol, la flotte doit être **au-dessus du feu** (« Survoler le
+  feu », puis « Larguer l'eau ») ; au sol, **arrêtée à son bord** (« Aller au bord », puis « Arroser depuis le bord »).
+  Le largage éteint, pour toute la planète, les feux **à moins de 2 km** du feu visé (D333), et **mouille la forêt** : un
+  feu qui devait s'y allumer dans les 5 h ne s'allume pas. Le reste du feu brûle et avance. Plusieurs véhicules à cuve =
+  plusieurs largages, puis retour à une Métropole. Tous les feux (sorte « incendie ») s'éteignent ainsi, plus seulement
+  ceux de la Tempête solaire.
+- **Brasiers** : un largage n'éteint plus le brasier entier (D827) mais le feu visé ; le brasier cesse d'abîmer son
+  Superviseur quand son **dernier feu**, celui qui le touche, est éteint. Les feux éteints sont gardés feu par feu (même
+  table `feux_eteints` ; les brasiers éteints entiers avant D853 le restent).
+- **Charge des véhicules** (correction trouvée en codant la cuve) : un Moteur M4 ou A8 soulève 3 000 kg ; un Stockeur
+  (3 000 kg) ou un Ravitailleur (2 600 kg) complet dépassait déjà ce poids et **ne partait jamais**, même le Ravitailleur
+  offert par la ligue. Désormais la **structure porte son propre poids** : la propulsion soulève le reste (composants, leur
+  contenu, la soute). La page Flotte affiche la « Charge » au lieu de la « Masse ». PROVISOIRE (Q-K102).
+- Wiki : la cuve (Bâtiments-Véhicule, Composants), la charge ; vignette libre (Commons, `IMAGES.md`).
+- Chiffres provisoires (Q-K106) : contenance 800 L, prix 800 TX, 0,5 MW, forêt mouillée 5 h.
+- Vérifié : tests du moteur (la cuve se pose sur les trois structures seulement et le véhicule part plein ; remplir sans
+  feu, sans cuve, cuves pleines ; largage au sol depuis le bord, en vol au-dessus seulement ; 2 km et pas tout le
+  brasier ; une cuve = un largage ; le Superviseur sauvé quand le dernier feu est éteint), serveur, clippy, svelte-check.

@@ -137,6 +137,7 @@ import obj_regulateur from '../images/obj_regulateur.png';
 import obj_refroidisseur from '../images/obj_refroidisseur.jpg';
 import obj_veh_combat from '../images/obj_veh_combat.jpg';
 import obj_veh_radar from '../images/obj_veh_radar.jpg';
+import obj_veh_cuve from '../images/obj_veh_cuve.jpg';
 import obj_ia_bord from '../images/obj_ia_bord.jpg';
 import obj_cellule_energie from '../images/obj_cellule_energie.png';
 import obj_moteur_z8 from '../images/obj_moteur_z8.jpg';
@@ -250,6 +251,7 @@ const PHOTOS_OBJETS: Record<string, string> = {
   refroidisseur: obj_refroidisseur,
   veh_combat: obj_veh_combat,
   veh_radar: obj_veh_radar,
+  veh_cuve: obj_veh_cuve,
   ia_bord: obj_ia_bord,
   cellule_energie: obj_cellule_energie,
   moteur_z8: obj_moteur_z8,

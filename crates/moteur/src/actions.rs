@@ -523,11 +523,20 @@ pub enum Refus {
     QuaisOccupes,
     FlotteEnRoute,
     PasSurPlace,
-    /// Pas de Tempête solaire en ce moment : les Métropoles ne donnent pas d'eau (D827).
+    /// Pas de Tempête solaire en ce moment : les Métropoles ne donnent pas d'eau (D827). Plus servi
+    /// depuis D853 (on charge l'eau dès qu'un feu brûle) ; gardé pour les textes.
     PasDeTempete,
+    /// D853 : aucun feu ne brûle sur la planète, les Métropoles ne donnent pas d'eau.
+    AucunFeu,
+    /// D332 : aucun véhicule de la flotte ne porte de cuve.
+    PasDeCuve,
+    /// D332 : toutes les cuves de la flotte sont déjà pleines.
+    CuvesPleines,
+    /// D332 : ce module ne se pose pas sur cette structure.
+    ModuleIncompatible,
     /// D829 : la Métropole ou la Capitale est hors service (sabotée à 0 %).
     StructureHorsService,
-    /// Pas assez d'eau dans la soute pour éteindre ce feu (D827).
+    /// Aucune cuve pleine dans la flotte pour éteindre ce feu (D827, D334).
     PasAssezDEau,
     /// Aucun véhicule terrestre armé et debout dans la flotte (D603).
     SansArme,
@@ -1806,6 +1815,14 @@ fn appliquer(
                 // D840 : une seule propulsion, Moteur ou Propulseur.
                 if fiche.propulsion.is_some() && vaisseau.domaine(d).is_some() {
                     return Err(Refus::PropulsionMontee);
+                }
+                // D332 : un module ne se pose que sur certaines structures (la cuve).
+                if fiche
+                    .sur
+                    .as_ref()
+                    .is_some_and(|sur| !sur.contains(&vaisseau.modele))
+                {
+                    return Err(Refus::ModuleIncompatible);
                 }
                 prendre_en_soute(choisie, objet)?;
                 choisie.vaisseaux[*position].equipements.push(objet.clone());

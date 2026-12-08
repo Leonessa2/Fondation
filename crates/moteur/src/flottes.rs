@@ -724,6 +724,14 @@ impl Flotte {
         self.vaisseaux.iter().map(|v| v.masse_kg(d)).sum::<f64>() + self.soute_kg(d)
     }
 
+    /// Ce que la propulsion doit soulever (D853) : la masse sans les structures, qui portent leur propre
+    /// poids. PROVISOIRE (Q-K102) : sans cela, un Stockeur ou un Ravitailleur (3 000 et 2 600 kg) ne partait
+    /// jamais avec un seul Moteur M4 ou A8 (3 000 kg).
+    pub fn charge_kg(&self, d: &Donnees) -> f64 {
+        let structures: f64 = self.vaisseaux.iter().map(|v| d.poids_kg(&v.modele)).sum();
+        self.masse_kg(d) - structures
+    }
+
     /// Ce que ses turbines soulèvent (D546).
     pub fn portance_kg(&self, d: &Donnees) -> f64 {
         self.vaisseaux
@@ -737,7 +745,7 @@ impl Flotte {
         for v in &self.vaisseaux {
             v.fonctionne(d)?;
         }
-        if self.masse_kg(d) > self.portance_kg(d) + 1e-6 {
+        if self.charge_kg(d) > self.portance_kg(d) + 1e-6 {
             return Err(Refus::TropLourd);
         }
         Ok(())

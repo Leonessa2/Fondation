@@ -148,7 +148,8 @@
     </table>
     <p class="note">
       <b>Modules</b> : économiseur, refroidisseur, régulateur… s’ajoutent à certains Bâtiments-Colonie et Bâtiments-Véhicule. Dans le jeu
-      aujourd’hui : les outils de la Centrale et les modules de bâtiment ci-dessous ; <i>pas encore sur les véhicules</i>.
+      aujourd’hui : les outils de la Centrale et les modules de bâtiment ci-dessous ; sur les véhicules, la <b>Cuve</b> (voir Composants de
+      véhicule) ; <i>pas encore</i> les autres modules de véhicule.
     </p>
     <table>
       <thead><tr><th></th><th>Module</th><th>Sorte</th><th>Effet</th></tr></thead>
@@ -191,7 +192,8 @@
     <p class="note">
       Chaque composant accueille un objet qui le fait marcher. <b>Communs</b> : Navigation (un objet CPU : IA de bord, Graham, Charly,
       Androïde Gen I…), Générateur (un objet MW : Cellule d’énergie), Poste de combat (une tourelle), Radar (un Radar). <b>Aérien</b> :
-      Propulseur (Moteur A8). <b>Terrestre</b> : Moteur (Moteur M4). Un véhicule a un seul Moteur ou Propulseur. Amélioration d’un composant
+      Propulseur (Moteur A8). <b>Terrestre</b> : Moteur (Moteur M4). Un véhicule a un seul Moteur ou Propulseur. La structure porte son
+      propre poids : le Moteur ou le Propulseur soulève le reste (composants, leur contenu, la soute). Amélioration d’un composant
       ou de la soute : {nombre(c.flottes.regles.amelioration_tx)} TX × {nombre(c.flottes.regles.croissance_cout, 2)}^(niveau − 1), stockage ×
       {nombre(c.flottes.regles.croissance_stockage, 2)} par niveau, niveau {c.flottes.regles.niveau_max} au plus.
     </p>
@@ -212,6 +214,18 @@
       </tbody>
     </table>
     <p class="note">Les tourelles du Poste de combat sont décrites plus bas, dans « Armes et armures ».</p>
+    {#if c.dangers.tempete_solaire}
+      {@const eau = c.dangers.tempete_solaire.eau}
+      <p class="note">
+        <b>La Cuve</b> (D332 à D334) : un module qui ne se pose que sur un Stockeur, un Ravitailleur ou un Logistique (AstroCasse). Tant qu’un
+        feu brûle sur la planète, une Métropole la remplit d’eau gratuitement ({nombre(c.flottes.equipement.find((e) => e.id === eau.cuve)?.stockage_kg ?? 0)} L).
+        Une cuve pleine = <b>un largage</b> : en vol, au-dessus du feu ; au sol, arrosé depuis son bord. Il éteint les flammes sur
+        {nombre(eau.rayon_u * c.flottes.regles.km_par_u)} km autour du feu visé, pour toute la planète, et la forêt mouillée ne reprend pas feu
+        pendant {nombre(eau.mouillee_s / 3600)} h. Le reste du feu brûle et avance : un brasier demande plusieurs largages, ou plusieurs flottes
+        à cuve ; c’est son dernier feu, celui qui touche le Superviseur, qu’il faut éteindre pour le sauver. Plusieurs véhicules à cuve dans
+        une flotte font plusieurs largages, puis retournent remplir leurs cuves.
+      </p>
+    {/if}
     <table>
       <thead><tr><th></th><th>Objet qu’on y range</th><th>Donne CPU</th><th>Donne MW</th><th>Porte</th><th>Puissance</th></tr></thead>
       <tbody>

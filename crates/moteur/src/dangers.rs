@@ -56,17 +56,22 @@ pub struct ReglesBrasiers {
     pub degats_pct_h: f64,
 }
 
-/// L'eau qui éteint un feu de la Tempête solaire (D827). PROVISOIRE (Q-K90).
+/// L'eau qui éteint les feux (D827, D332 à D334, D853). PROVISOIRE (Q-K90, Q-K106).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesEau {
-    /// L'objet chargé dans la soute (1 kg = 1 litre).
+    /// L'objet chargé dans la cuve (1 kg = 1 litre).
     pub objet: String,
-    /// Ce qu'il faut jeter sur un feu pour l'éteindre, en kg.
-    pub par_feu_kg: f64,
-    /// La flotte arrêtée à moins de tant d'unités du bord du feu peut le jeter.
+    /// Le module qui la porte (D332) : une cuve pleine = un largage (D334).
+    pub cuve: String,
+    /// Un largage éteint les flammes à moins de tant d'unités du feu visé (D333 : 2 km).
+    pub rayon_u: f64,
+    /// Au sol, la flotte arrêtée à moins de tant d'unités du bord du feu peut l'arroser.
     pub portee_u: f64,
+    /// La forêt mouillée ne reprend pas feu pendant ce temps (D333).
+    #[ts(type = "number")]
+    pub mouillee_s: i64,
 }
 
 /// Une sorte de danger et ses effets.
@@ -412,7 +417,8 @@ pub fn brasiers(d: &Donnees, (debut, fin): (i64, i64)) -> Vec<Brasier> {
     liste
 }
 
-/// Les feux éteints de la planète (D827) : le feu (ou le brasier entier), et l'heure où on l'a éteint.
+/// Les feux éteints de la planète (D827, D853) : le feu (avant D853, parfois le brasier entier), et l'heure où
+/// on l'a éteint ; un feu mouillé avant de s'allumer ne s'allume pas.
 pub type Eteints = std::collections::BTreeMap<String, i64>;
 
 /// Le feu, ou le brasier, auquel appartient ce danger : c'est lui qu'on éteint.
@@ -424,9 +430,12 @@ pub fn foyer(id: &str) -> &str {
     }
 }
 
-/// Vrai si ce danger est un feu de la Tempête solaire qu'on a éteint à l'instant `t` ou avant (D827).
+/// Vrai si ce danger est un feu qu'on a éteint (ou mouillé) à l'instant `t` ou avant (D827, D853).
 pub fn eteint(eteints: &Eteints, g: &Danger, t: i64) -> bool {
-    eteints.get(foyer(&g.id)).is_some_and(|&le| le <= t)
+    eteints
+        .get(&g.id)
+        .or_else(|| eteints.get(foyer(&g.id)))
+        .is_some_and(|&le| le <= t)
 }
 
 /// Les dangers présents à l'instant `t`, sans les feux déjà éteints par les colons (D827).
@@ -439,7 +448,8 @@ pub fn actifs_sans(d: &Donnees, eteints: &Eteints, t: i64) -> Vec<Danger> {
 }
 
 /// Les coups que les brasiers ont portés aux Superviseurs jusqu'à `a` (D827), pour les tempêtes depuis
-/// `de` : un coup toutes les 10 minutes de feu sur lui, jusqu'à la pluie ou à l'heure où on l'a éteint.
+/// `de` : un coup toutes les 10 minutes de feu sur lui, jusqu'à la pluie ou à l'heure où on a éteint son dernier
+/// feu, celui qui touche le Superviseur (D853 ; avant, tout le brasier d'un coup).
 pub fn coups_des_brasiers(
     d: &Donnees,
     eteints: &Eteints,
@@ -454,11 +464,12 @@ pub fn coups_des_brasiers(
     let mut coups = Vec::new();
     for tempete in solaires_entre(d, de, a) {
         for b in brasiers(d, tempete) {
-            let fin = eteints
-                .get(&b.id)
+            let dernier = format!("{}-{}", b.id, b.pas.len().saturating_sub(1));
+            let fin = [eteints.get(&b.id), eteints.get(&dernier)]
+                .into_iter()
+                .flatten()
                 .copied()
-                .unwrap_or(b.fin)
-                .min(b.fin)
+                .fold(b.fin, i64::min)
                 .min(a);
             let mut t = b.atteint + PAS;
             while t <= fin {

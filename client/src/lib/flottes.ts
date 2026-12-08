@@ -301,9 +301,10 @@ export function masseVehicule(v: Vaisseau): number {
 }
 
 /** Masse de la flotte (soute comprise) et ce que ses turbines soulèvent. */
+/** D853 : la masse que la propulsion doit soulever, sans les structures (elles portent leur propre poids). */
 export function masseFlotte(flotte: Flotte): { masse: number; portance: number } {
   return {
-    masse: flotte.vaisseaux.reduce((t, v) => t + masseVehicule(v), 0) + soute(flotte),
+    masse: flotte.vaisseaux.reduce((t, v) => t + masseVehicule(v) - poidsKg(v.modele), 0) + soute(flotte),
     portance: flotte.vaisseaux.reduce((t, v) => t + apports(v).portance, 0),
   };
 }
@@ -327,6 +328,22 @@ export function refusDepart(flotte: Flotte): string | null {
   }
   const { masse, portance } = masseFlotte(flotte);
   return masse > portance + 1e-6 ? 'trop_lourd' : null;
+}
+
+/** D332 : les véhicules de la flotte qui portent une cuve, et combien sont pleines (une cuve pleine = un largage). */
+export function cuves(flotte: Flotte): { cuves: number; pleines: number } {
+  const eau = jeu.catalogue!.dangers.tempete_solaire?.eau;
+  if (!eau) return { cuves: 0, pleines: 0 };
+  const avec = flotte.vaisseaux.filter((v) => v.equipements.includes(eau.cuve));
+  const pleines = avec.filter((v) => contenuKg(v, eau.cuve) + poidsKg(eau.objet) > stockageKg(v, eau.cuve) - 1e-6).length;
+  return { cuves: avec.length, pleines };
+}
+
+/** D332 : à portée de largage du feu (rayon `rayon`) : en vol au-dessus de lui, au sol arrêtée à son bord. */
+export function aPorteeDuFeu(flotte: Flotte, centre: Point, rayon: number): boolean {
+  const eau = jeu.catalogue!.dangers.tempete_solaire?.eau;
+  const portee = vole(flotte) ? rayon : rayon + (eau?.portee_u ?? 0);
+  return !flotte.trajet && Math.hypot(flotte.position[0] - centre[0], flotte.position[1] - centre[1]) <= portee + 1e-6;
 }
 
 /** Les chiffres d'un véhicule : la somme de ses équipements, et sa soute pour un niveau (D545). */

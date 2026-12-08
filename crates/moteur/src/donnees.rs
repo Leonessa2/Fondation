@@ -1191,6 +1191,10 @@ pub struct FicheEquipement {
     pub stockage_kg: f64,
     pub accepte: Vec<String>,
     pub origine: BTreeMap<String, f64>,
+    /// Un module (D332, D840) : les seules structures qui l'acceptent ; aucune liste : toutes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub sur: Option<Vec<String>>,
 }
 
 /// Ce que donne un objet rangé dans un équipement de véhicule (D546).

@@ -411,6 +411,13 @@ vrac = false
 poids_kg = 200.0
 
 # Le radar de bord (D692) : prévient la flotte qu'on la prend en chasse.
+# La cuve (D332, D853) : le module qui porte l'eau pour éteindre les feux.
+[[objet]]
+id = "veh_cuve"
+categorie = "vehicule"
+vrac = false
+poids_kg = 150.0
+
 [[objet]]
 id = "veh_radar"
 categorie = "vehicule"

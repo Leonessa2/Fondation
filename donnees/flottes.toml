@@ -667,6 +667,22 @@ stockage_kg = 20.0
 accepte = ["radar"]
 origine = { radar = 1.0 }
 
+# La cuve (D332 à D334, D853) : un module qui ne se pose que sur un Stockeur (cargo), un Ravitailleur ou un Logistique
+# (sur = les structures qui l'acceptent). Elle se remplit d'eau à une Métropole dès qu'un feu brûle sur la planète ;
+# une cuve pleine = un largage (en vol, au-dessus du feu) ou un arrosage (au sol, depuis le bord), qui éteint 2 km.
+# Remplace l'eau en soute de D827. PROVISOIRE (Q-K106) : contenance, prix, énergie.
+[[equipement]]
+id = "veh_cuve"
+requis = false
+niveau = 1
+cpu = 0
+mw = 0.5
+blindage = 4.0
+stockage_kg = 800.0
+accepte = ["eau"]
+origine = {}
+sur = ["cargo", "ravitailleur", "logistique"]
+
 # Ce que donne chaque objet rangé dans un équipement. PROVISOIRE (Q-K19).
 [[apport]]
 objet = "ia_bord"

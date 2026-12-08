@@ -38,13 +38,16 @@ pas_s = 1500
 atteint_u = 40.0
 degats_pct_h = 8.0
 
-# L'eau (D827 ; Jonathan : « on charge gratuitement de l'eau dans la soute à une Métropole et on va l'y jeter sur
-# le feu ») : par_feu_kg litres éteignent un feu (un brasier entier), jetés par une flotte arrêtée à moins de
-# portee_u du bord. PROVISOIRE (Q-K90).
+# L'eau (D827, D332 à D334, D853) : elle se charge gratuitement dans la cuve (module veh_cuve) à une Métropole, dès
+# qu'un feu brûle sur la planète. Une cuve pleine = un largage : en vol au-dessus du feu (à moins de son rayon), au sol
+# arrêté à moins de portee_u de son bord. Il éteint les flammes à moins de rayon_u (2 km) du feu visé ; la forêt
+# mouillée ne reprend pas feu pendant mouillee_s. PROVISOIRE (Q-K90, Q-K106).
 [tempete_solaire.eau]
 objet = "eau"
-par_feu_kg = 300.0
+cuve = "veh_cuve"
+rayon_u = 20.0
 portee_u = 60.0
+mouillee_s = 18000
 
 # Les vers des sables (D820 ; Jonathan, 07/12 : « le ver poursuit les unités au sol et les met à 0 % s'il les
 # attrape ; il avance discrètement, on ne le repère qu'avec des vibrations en vue K42 ; quand il sort, il a une

@@ -24,6 +24,8 @@
   import AUTRES from '../../lib/planetes-carte.json';
   import { rayonCartographe } from '../../lib/equipage';
   import {
+    aPorteeDuFeu,
+    cuves,
     destination,
     escale,
     estA,
@@ -37,6 +39,7 @@
     placeDe,
     poursuivantes,
     surPlace,
+    vole,
   } from '../../lib/flottes';
   import type { Colonie } from '../../types/Colonie';
   import type { EtatSuperviseur } from '../../types/EtatSuperviseur';
@@ -1143,23 +1146,23 @@
     if (ruche === null || menee === null) return;
     if (await agir({ type: 'aller_attaquer', flotte: menee.numero, ruche })) ui.lieuCarte = null;
   }
-  // D827 : un feu de la Tempête solaire se coupe avec l'eau des Métropoles, jetée depuis son bord.
+  // D827, D332 : un feu se coupe avec l'eau des Métropoles, portée dans une cuve : larguée en vol au-dessus de lui,
+  // ou arrosée au sol depuis son bord.
   const solaire = jeu.catalogue!.dangers.tempete_solaire;
-  const feuSolaire = $derived(
-    solaire && fiche?.danger && fiche.danger.sorte === solaire.feu && /^(solaire|brasier)-/.test(fiche.danger.id) ? fiche.danger : null,
-  );
-  /** Le point au bord du feu où la flotte s'arrête pour jeter l'eau, du côté d'où elle vient. */
-  function bordDuFeu(g: Danger, depuis: Point): Point {
+  const feuSolaire = $derived(solaire && fiche?.danger && fiche.danger.sorte === solaire.feu ? fiche.danger : null);
+  /** Où la flotte s'arrête pour vider sa cuve : au-dessus du feu en vol, à son bord au sol, du côté d'où elle vient. */
+  function bordDuFeu(g: Danger, f: Flotte): Point {
+    if (vole(f)) return g.point;
+    const depuis = f.position;
     const rayon = sorteDanger(g.sorte)?.rayon_u ?? 0;
     const [dx, dy] = [depuis[0] - g.point[0], depuis[1] - g.point[1]];
     const long = Math.hypot(dx, dy) || 1;
     const d = rayon + (solaire?.eau.portee_u ?? 0) / 2;
     return [g.point[0] + (dx / long) * d, g.point[1] + (dy / long) * d];
   }
-  /** La flotte menée est arrêtée assez près du feu pour y jeter l'eau. */
+  /** La flotte menée est arrêtée assez près du feu pour y vider sa cuve. */
   function auBord(g: Danger, f: Flotte): boolean {
-    const rayon = sorteDanger(g.sorte)?.rayon_u ?? 0;
-    return !f.trajet && Math.hypot(f.position[0] - g.point[0], f.position[1] - g.point[1]) <= rayon + (solaire?.eau.portee_u ?? 0);
+    return aPorteeDuFeu(f, g.point, sorteDanger(g.sorte)?.rayon_u ?? 0);
   }
   /** La fiche d'un ver sorti : il ne se dissipe pas, il retourne sous le sable (D820). */
   const estVer = $derived(fiche?.id.startsWith('ver-') ?? false);
@@ -1730,21 +1733,24 @@
         <!-- D827 : éteindre un feu de la Tempête solaire avec l'eau chargée en Métropole. -->
         {@const g = feuSolaire}
         {@const f = menee}
-        {@const eau = f.flotte.soute[solaire.eau.objet] ?? 0}
-        {@const litres = nombre(solaire.eau.par_feu_kg)}
-        {#if eau < solaire.eau.par_feu_kg}
-          <span class="flotte">{remplir(t.sans_eau, { nom: nomFlotte(vue, f.numero), litres })}</span>
+        {@const c = cuves(f.flotte)}
+        {@const km = nombre((solaire.eau.rayon_u * jeu.catalogue!.flottes.regles.km_par_u))}
+        {@const enVol = vole(f.flotte)}
+        {#if c.cuves === 0}
+          <span class="flotte">{remplir(t.sans_cuve, { nom: nomFlotte(vue, f.numero) })}</span>
+        {:else if c.pleines === 0}
+          <span class="flotte">{remplir(t.sans_eau, { nom: nomFlotte(vue, f.numero) })}</span>
         {:else if auBord(g, f.flotte)}
           <button class="btn plein" disabled={jeu.occupe} onclick={() => void agir({ type: 'eteindre', flotte: f.numero, feu: g.id }, t.feu_eteint)}>
-            {remplir(t.jeter_eau, { nom: nomFlotte(vue, f.numero) })}
+            {remplir(enVol ? t.larguer_eau : t.jeter_eau, { nom: nomFlotte(vue, f.numero) })}
           </button>
         {:else}
-          {@const [x, y] = bordDuFeu(g, f.flotte.position)}
+          {@const [x, y] = bordDuFeu(g, f.flotte)}
           <button class="btn" disabled={jeu.occupe} onclick={() => void agir({ type: 'deplacer', flotte: f.numero, x, y })}>
-            {remplir(t.aller_feu, { nom: nomFlotte(vue, f.numero) })}
+            {remplir(enVol ? t.survoler_feu : t.aller_feu, { nom: nomFlotte(vue, f.numero) })}
           </button>
         {/if}
-        <p class="aide">{remplir(g.id.startsWith('brasier-') ? t.feu_brasier : t.feu_solaire, { litres })}</p>
+        <p class="aide">{remplir(g.id.startsWith('brasier-') ? t.feu_brasier : t.feu_solaire, { km, pleines: c.pleines })}</p>
       {:else if menee && ici}
         {#if !guide}<p class="aide">{remplir(tf.ici, { nom: nomFlotte(vue, menee.numero) })}</p>{/if}
         <Ordres {vue} numero={menee.numero} />
