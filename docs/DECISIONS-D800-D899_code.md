@@ -1,0 +1,488 @@
+# Décisions D800 à D899 — Code
+
+Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
+
+**D800 · 07/12/2026 · Les bonus de la planète qui gagne l'Effort de Guerre** (codé ; suite de D699 ; maquette « Capitale ·
+Effort de Guerre » : « extraction +10 % et minerai exotique racheté +8 % jusqu'à jeudi ») :
+- La planète qui gagne la semaine a, de la clôture (mardi 0 h) jusqu'au jeudi soir, **+10 % d'extraction** à la Foreuse et
+  **+8 % sur le rachat du minerai exotique** (le sien comme celui des autres planètes). Chiffres et durée dans
+  `donnees/capitale.toml` (`[effort]`).
+- Le serveur écrit la victoire dans chaque base de la planète gagnante avant ses actions ; le calcul s'arrête au début et à la
+  fin des bonus ; le Canal Radio l'annonce une fois (« Ta planète a gagné la semaine … »). Les prix affichés à la vente la
+  comptent.
+- **Angie publie le décret** « Bonus de la victoire » sur la page des Décrets, avec le temps qui reste ; la page Effort de
+  Guerre dit les bonus sous les semaines précédentes.
+- C'est la voie exigeante qui récompense (raider, garder ses drapeaux) ; ne rien faire ne coûte rien.
+- PROVISOIRE (Q-K79) : les chiffres et la durée.
+
+**D801 · 07/12/2026 · Les Classements de la Capitale** (codé ; suite de D23, D540 ; maquette « Capitale · Classements ») :
+- Le bâtiment **Classements** de la Capitale a sa page (`/capitale/classements`) au lieu de renvoyer au dossier : les sept
+  classements de la maquette en boutons (Colons, Raiders, Traders, Workers, Supports, Civisme, Drapeaux), la portée (Teide,
+  Aliare, Celean ou Système, sa planète d'abord), puis le tableau : rang (à égalité, le même), portrait, colon, ligue,
+  planète, valeur et sa barre. Les 50 premiers, et le joueur s'il est plus loin. Le classement du dossier (D540) reste.
+- **Seulement ce que le jeu compte** : Colons = points de classement ; Raiders = raids réussis (pillage ou base abîmée) ;
+  Traders = volume des ventes aux compagnies, **compté à partir de maintenant** (nouveau compteur de la base) ; Civisme =
+  points des chantiers planétaires ; Drapeaux = Flag Points. Comme la maquette, Raiders, Traders, Workers et Supports ne
+  classent que les colons de leur ligue.
+- Pas encore (Q-K80) : Workers (pièces fabriquées) et Supports (heures de couverture) ne sont pas comptés, leur classement
+  le dit ; la colonne « 7 J » (évolution du rang) attend un historique ; « Colons » classe aux points, la maquette dit « niveau ».
+
+**D802 · 07/12/2026 · Les pièces fabriquées et les heures de couverture comptées** (codé ; suite de D801, Q-K80) :
+- La base compte maintenant **les pièces et équipements sortis de la Façonneuse et du Chantier** (catégories « pièce » et
+  « équipement » ; ce qui est consommé ne se retranche pas) et **les heures passées par ses flottes en couverture**, arrivées
+  et en poste chez un voisin (D689 ; une heure par flotte en poste). Les deux comptent **à partir du 07/12/2026**.
+- Les classements **Workers** (pièces fabriquées) et **Supports** (heures de couverture) de la Capitale se remplissent donc,
+  comme les autres ; toujours limités aux colons de leur ligue. Une note sous le tableau dit ce qui est compté et depuis quand.
+- Pourquoi ces deux mesures : ce sont les unités de la maquette (« Pièces fabriquées », « Heures de couverture ») ; elles
+  récompensent le travail long (faire tourner ses ateliers, tenir un poste chez un voisin) plutôt qu'un clic.
+
+**D803 · 07/12/2026 · La colonne « 7 J » des Classements** (codé ; suite de D801, Q-K80 ; maquette « Capitale · Classements ») :
+- Chaque jour (temps universel), la boucle horaire du serveur **photographie** les valeurs de chaque base dans les sept
+  classements (une fois par jour et par classement ; les photos de plus de huit jours partent).
+- La colonne **« 7 J »** de la maquette compare le rang du moment au rang qu'avait le colon dans la photo d'il y a sept jours,
+  sur la même portée et la même ligue : **▲ n** en vert (places gagnées), **▼ n** en rouge (perdues), **=** en gris ;
+  **« — »** si le colon n'était pas sur cette photo (pas encore de photo, ou colon arrivé depuis).
+- Le rang d'il y a sept jours se calcule entre les colons présents sur les deux (un colon parti ne compte plus).
+- En passant : la page d'un bâtiment de la Capitale ne défile plus en largeur (sa bannière déborde sous le visiophone).
+
+**D804 · 07/12/2026 · La prime Support, votée au Parlement** (codé ; suite de D649, D650, D689, D802 ; maquette « Capitale ·
+Parlement », loi L-16 « Prime Support : 40 TX par heure de couverture ») :
+- Une quatrième loi au Parlement de chaque planète, comme la maquette : **Prime Support**, « Pas de prime » (règle de départ)
+  ou **40 TX par heure de couverture**, payée par le **Trésor public** aux colons qui laissent une flotte en couverture chez un
+  colon de la planète (D689) ; **doublée** pour une flotte qui a combattu en renfort pendant cette couverture.
+- Tant que la loi est en vigueur, la base compte ses heures de prime (une par heure en poste, deux après un combat) ; la prime
+  est **versée à sa prochaine action**, au taux voté, dans la limite du Trésor ; caisse vide ou trop courte, ce qui manque
+  est perdu (« caisse vide, aides arrêtées », §12.3). Le Canal Radio dit « Prime Support : n TX versés par le Trésor public ».
+- Pourquoi : la Bible gardait les « primes Raider et Support » en piste ; la voie Support (tenir un poste long chez un
+  voisin, risquer sa flotte en défense) gagne ainsi une récompense que les colons de la planète décident et paient ensemble.
+- Pas encore (Q-K81) : la prime Raider ; d'autres montants que 40 TX ; verser la prime sans attendre une action.
+
+**D805 · 07/12/2026 · Le chemin des drapeaux en transit** (codé ; suite de D699 ; maquette « Capitale · Effort de Guerre »,
+« Drapeaux en transit ») :
+- Chaque drapeau en transit montre où en est la flotte qui le porte : **en route** (saut de retour, puis trajet jusqu'à sa
+  base) avec la **barre de progression** de l'étape et le **temps qui reste** (hh:mm:ss, comme la maquette) ; ou **en escale**
+  dans une Métropole d'une autre planète, « attend l'ordre de rentrer » ; rien de plus si elle est arrêtée ailleurs.
+- Le temps vaut pour l'étape en cours (le saut, puis la route), pas pour tout le voyage : le jeu ne connaît pas d'avance
+  l'heure à laquelle le joueur donnera l'ordre de rentrer.
+- Pas encore (Q-K79) : les boutons Intercepter / Escorter (pas d'interception au retour aujourd'hui).
+
+**D806 · 07/12/2026 · Le tchat planétaire du Canal Radio** (sourdine retirée : D818 ; codé ; BIBLE §15 et §12.3, D17, suite de D610 ; maquette
+« CanalRadio ») :
+- Le Canal Radio a sa **fréquence de la planète** : les colons de la même planète s'y parlent, avec la zone de saisie en bas du
+  panneau (« Parler »). On y voit les 50 derniers messages, gardés 7 jours ; son propre nom en cyan.
+- Réservé aux **citoyens** (prise en main finie), comme le Parlement : un message de 200 caractères au plus, une pause de
+  3 secondes entre deux messages (contre le flood). Le panneau relit la fréquence toutes les 10 secondes quand il est ouvert.
+- **Modération locale** (BIBLE §12.3) : l'ambassadeur et son suppléant voient un bouton « Sourdine » sur les messages des
+  autres et peuvent rendre un colon **muet** 1 h, 6 h ou 24 h, ou lever la sourdine. Le colon muet lit toujours mais ne peut
+  plus parler ; le panneau lui dit jusqu'à quelle heure. Les bannissements restent à l'admin.
+- **Filtres** de la maquette : Tous, Tchat (les colons), Base (le journal de la base), Planète (NNN, Effort de Guerre, Trésor).
+- Pas encore (Q-K82) : les autres fréquences (la Capitale, saisie libre), le tchat d'Alliance, le temps réel sans relecture.
+
+**D807 · 07/12/2026 · La taxe des Superviseurs, votée au Parlement** (règle de Jonathan du 07/12, PAS ENCORE CODÉE : la taxe va aux
+caisses de la Capitale, sauf si le Superviseur est revendiqué par une Alliance, de la planète ou non ; elle va alors à cette Alliance.
+À coder avec les Alliances, Q-K69 ; codé ; BIBLE §12.3, suite de D649 ; maquette
+« Capitale », registre des lois, L-12 « Taxe des Superviseurs à 0,5 % — sur les transactions entre colons ») :
+- Une cinquième loi au Parlement : **taxe des Superviseurs** sur les transactions entre colons, **0 %, 0,5 % ou 1 %**.
+  Elle porte sur chaque vente au **Comptoir** de la planète ; le **vendeur** la paie, en plus de la taxe de l'Imperium, et
+  elle va **au Trésor public** dès la vente (elle finance les aides de l'Ambassade et la prime Support).
+- Arrondie à la baisse : une vente de moins de 200 TX ne paie rien à 0,5 %. Par défaut, pas de taxe, comme les autres lois.
+- Le Comptoir l'annonce quand elle est en vigueur, et le « Tu toucheras » la retire.
+- Pas encore (Q-K83) : la taxe sur les cadeaux du Tiki Bar (L-07, rejetée dans la maquette), la part d'une Alliance qui
+  contrôle un Superviseur (BIBLE §12.2).
+
+**D808 · 07/12/2026 · L'alerte du Superviseur à la colonie visée** (REMPLACÉ par D826 ; codé ; applique D605, décision de Jonathan du 06/12 ;
+suite de D685, D688) :
+- Quand un pillard d'une autre planète part raider une colonie, **le Superviseur qui le repère** donne l'alerte à la colonie
+  visée, sur son Canal Radio : « Superviseur N · Alerte : un pillard de Teide, Avant-poste de Vera, roule vers ta base avec
+  3 véhicules. Arrivée dans 13 min. », avec un lien vers la carte (où le pillard se suit déjà, D688).
+- Le Superviseur qui repère : le plus proche de la Métropole d'où part le pillard (là où les radars le voient entrer sur la
+  route). L'heure d'arrivée est donnée à l'heure de la colonie.
+- C'est ce qui laisse le temps de réagir : rappeler une flotte, intercepter (D688), demander une couverture (D689).
+- Pas encore (Q-K84) : l'alerte aux autres colons de la planète (ils voient le pillard sur la carte, sans message), une flotte
+  étrangère qui arrive en escale sans raider.
+
+**D809 · 07/12/2026 · L'alerte du Superviseur à toute la planète** (REMPLACÉ par D826 ; codé ; applique D605 et Q-EXO4 « tous les habitants de
+la planète d'arrivée » ; suite de D806, D808) :
+- Le même pillard est annoncé à **tous les colons de la planète**, sur la fréquence de la planète du Canal Radio (filtre
+  « Planète », en violet comme la maquette) : « Superviseur N · Alerte : un pillard d'Aliare, Avant-poste de Vera, roule vers
+  Avant-poste de Tom avec 3 véhicules. Arrivée dans 13 min. », avec le lien vers la carte.
+- Le colon visé ne la voit pas deux fois : il a déjà la sienne dans son journal (D808).
+- Les alertes du dernier jour sont montrées (20 au plus), gardées 7 jours. Comme le tchat, réservées aux citoyens.
+- C'est ce qui permet aux voisins d'intercepter (D688) ou de couvrir (D689) la colonie visée : la voie difficile qui rapporte la
+  prime.
+- Pas encore (Q-K84) : la flotte étrangère qui arrive en escale sans raider ; l'exception du vaisseau Furtif (Q-EXO4 : seulement
+  les radars).
+
+**D810 · 07/12/2026 · La météo au combat : la tempête gêne les tirs** (codé ; applique BIBLE §11.2 « un orage réduit
+l'efficacité des tirs (on peut attendre qu'il passe) » ; suite de D615) :
+- Un combat joué **dans une tempête** de la carte (le danger « Tempête », D615) : les tirs **des deux camps** perdent **30 %** de
+  précision (80 % de chances de toucher → 56 %). Vaut pour tous les combats au sol : ruche, vague contre la base, raid,
+  interception, embuscade.
+- Le lieu du combat compte : la flotte à la ruche, la base pour une vague ou un raid, le point de rencontre pour une interception.
+- **Avant** : sur la page de la flotte arrêtée sur une ruche, « Tempête sur la ruche : les tirs des deux camps perdent 30 % de
+  précision. Elle passe dans 1 h 12. » On peut attendre. **Après** : le rapport de combat a une carte « Tempête · −30 % ».
+- La fiche du danger le dit aussi (« Les tirs d'un combat dedans perdent 30 % de précision »).
+- Pas encore (Q-K85) : d'autres dangers qui gênent les tirs (nuage magnétique, brouillard ?), les combats en vol.
+
+**D811 · 07/12/2026 · Le Blackout de la Capitale** (les abonnés ne sont plus coupés : D818 ; codé ; applique BIBLE §14 « les structures énergétiques de la Capitale
+sont touchées : info et radars indisponibles » ; suite de D697, D808, D809) :
+- Un jour sur huit environ (12 %), à une heure tirée au sort, **pendant 4 h**, la Capitale de la planète tombe en panne. Le même
+  Blackout pour tous les colons de la planète.
+- **Électricité et gaz de ville coupés** : l'abonné de la Régie (D697) n'en reçoit plus, sa Centrale tourne seule. **L'eau, si** :
+  elle coule par gravité. L'abonnement n'est pas prolongé (Q-K86).
+- **Radars des Superviseurs aveugles** : pas d'alerte à la colonie visée (D808) ni à la planète (D809) pour un raid parti pendant
+  le Blackout ; la carte ne suit plus que les pillards qui visent ta base et ceux que tes flottes poursuivent déjà.
+- **Prévenu** : le Canal Radio l'annonce sous le filtre « Planète » (« Régie des réseaux », en alerte pour un abonné à
+  l'électricité ou au gaz) ; bandeau orange à la Régie jusqu'à la fin ; la Centrale dit « Coupé par le Blackout jusqu'à 13:33 ».
+- Confort contre marge : le réseau de la Capitale reste la voie confortable, mais il a son jour de panne ; produire soi-même ne
+  tombe jamais. Les pillards ont leur fenêtre pour frapper sans être annoncés.
+- Pas encore (Q-K86) : prévenir à l'avance, réparer plus vite par un chantier planétaire, un geste pour les abonnés.
+
+**D812 · 07/12/2026 · Le Relais NNN blindé** (REMPLACÉ par D817 ; codé ; applique la maquette « Capitale · Chantiers » : « Le Canal Radio et
+NNN restent en ligne pendant un Blackout », de « blackout total » à « radio maintenue » ; suite de D651, D806, D811) :
+- Deuxième chantier planétaire, après les radars : les colons de la planète le financent ensemble (250 000 TX et 2 000 fils de
+  cuivre, le prix que montre la maquette), il rapporte du civisme comme les autres. Un seul niveau.
+- **Sans lui**, pendant un Blackout, la fréquence de la planète est coupée : on ne peut plus parler sur le tchat planétaire
+  (« Blackout : la fréquence de la planète est coupée jusqu'à 13:33. Le Relais NNN blindé la garderait en ligne. »). Le journal
+  de sa propre base, lui, continue.
+- **Avec lui**, la fréquence tient. Les radars des Superviseurs restent aveugles (D811) : le relais garde l'information, pas
+  la détection.
+- Image de la carte : antennes cornets d'une tour relais (Wikimedia Commons, CC BY 4.0, créditée dans IMAGES.md).
+- Pas encore (Q-K87) : NNN (les nouvelles de la planète) n'est pas encore un service à part ; le relais ne garde donc que le tchat.
+
+**D813 · 07/12/2026 · La tempête déterre des trésors** (Jonathan, 07/12 : « à voir si ce n'est pas trop déséquilibré : pour tous les
+joueurs, ou une seule fois ? » ; proposé : une seule fois par tempête pour la planète, le premier qui le cartographie, Q-K88 ; codé ; applique BIBLE §14 « Tempête de sable localisée : déblaye
+la terre et révèle des trésors à cartographier et récupérer » ; suite de D611, D615, D631) :
+- Une **tempête** de la carte (D615), une fois passée, laisse sa zone balayée **6 heures**. L'équipier qui cartographie
+  (Charly, D631) et passe à portée (la zone dans son rayon de détection) y repère un **trésor déterré**, au cœur de la zone.
+- Un trésor par tempête et par colon : on ne le repère pas deux fois. Il coûte de la forme à Charly comme les autres
+  trouvailles, compte dans le maximum de points sur la carte, et suit les règles des points d'intérêt : privé 5 minutes,
+  public ensuite, 1 heure en tout ; n'importe quelle flotte arrêtée dessus le récupère en soute.
+- Contenu (grossi avec le niveau du Commandement, D631) : 30 plaques, 30 fils de cuivre, 30 kg de teidite — plus riche
+  qu'une épave. Jamais tiré au hasard en route : il faut aller là où la tempête est passée.
+- Voie facile, voie difficile : la tempête ralentit et gêne les tirs (D615, D810) ; la suivre de près pour cartographier
+  sa zone dès qu'elle est passée rapporte.
+- La fiche de la tempête le dit (« Après son passage, la terre balayée laisse voir un trésor pendant 6 h… »).
+- Pas encore (Q-K88) : la zone balayée n'est pas dessinée sur la carte une fois la tempête partie.
+
+**D814 · 07/12/2026 · Le Mortier Mucus et les Dômes anti-mucus** (REMPLACÉ par D819 ; codé ; applique BIBLE §14 « Mortier Mucus : un ver crache
+du mucus sur le dôme des bases : fonctionnement réduit » et la maquette « Capitale · Chantiers », « Dômes anti-mucus : réduit
+l'effet du Mortier Mucus sur les bases de la planète, −60 % de production → −35 % » ; suite de D615, D651) :
+- Tant qu'un **ver** de la carte (le danger « Vers », D615) est à **moins de 10 km** d'une base, il lui crache du mucus sur le
+  dôme : **toute la production** de la base (Foreuse, Raffinerie, Fonderie, Façonneuse, Chantier…) perd **60 %**.
+- Les machines touchées le disent (« Ralentie par le Mortier Mucus ») ; le Canal Radio l'annonce quand il commence (« Un ver
+  crache du mucus sur le dôme de la base : toute la production perd 60 % pendant 4 h. »), avec le lien vers les Chantiers.
+- **Dômes anti-mucus** : troisième chantier planétaire, comme la maquette ; bâti, la perte tombe à **35 %** pour toutes les
+  bases de la planète. 400 000 TX et 800 plaques (la maquette demande des « plaques renforcées », qui n'existent pas encore).
+- Rien pendant la prise en main. La fiche du danger « Vers » le dit.
+- Image de la carte : les dômes de l'Eden Project (Wikimedia Commons, CC BY 2.0, créditée dans IMAGES.md).
+- Pas encore (Q-K89) : nettoyer le dôme soi-même (robots d'entretien, eau), un dessin du mucus sur la base.
+
+**D815 · 07/12/2026 · La Tempête solaire, première partie : des feux partout, puis la pluie** (codé ; applique BIBLE §14
+« Tempête solaire : des feux partout ; les joueurs vont chercher de l'eau aux Métropoles pour les éteindre ; fin sur une pluie » ;
+suite de D615) :
+- Certains jours (8 %, temps universel), à une heure tirée au sort, pendant **6 h**, une Tempête solaire frappe la planète : la
+  même pour tous ses colons.
+- **20 incendies** s'allument sur la carte, l'un après l'autre pendant la première moitié ; infranchissables comme les autres
+  (D615), les routes les contournent. À la fin, ils s'éteignent tous sous une **pluie**, au même endroit.
+- Le Canal Radio l'annonce sous le filtre Planète (« Tempête solaire sur Aliare pendant 6 h : des feux s'allument partout… »).
+- Pas encore (Q-K90) : **éteindre les feux** avec de l'eau prise aux Métropoles (la seconde partie de la Bible), et le chantier
+  « Stations de pompage » de la maquette qui en donne plus.
+
+**D816 · 07/12/2026 · Les vues Espace et Galaxie cinématiques entrent dans le jeu** (codé ; demande de Jonathan : « intègre la
+nouvelle vue Espace et la vue Galaxie qu'on a développées hier » ; applique D710, D717, D719, D725 à D729) :
+- La vue **Espace** du jeu est maintenant le plan cinématique de la maquette v4 (D726–D729) : même moteur, même DOM que les planches,
+  copiés tels quels par `maquettes/audit-ui/v4/sources/gen_client.js` dans `code/client/src/lib/espace/cinematique.js` (une seule
+  source : on retouche les moteurs, puis on relance gen_espace.js, gen_galaxie.js et gen_client.js). L'ancien moteur (systeme.js) est retiré.
+- La vue **Galaxie** (D710, validée) entre dans le jeu à l'adresse `/galaxie` : bouton GALAXIE de la vue Espace (ou la molette
+  au-delà du dézoom maximal), la caméra recule depuis le système regardé ; « ↩ HÉLIA » y replonge et rouvre la vue Espace (D728).
+  Dans la colonne des vues, Espace reste allumée pendant la Galaxie, comme sur la planche.
+- Ce que le jeu y met, sans rien ajouter à la planche : la **planète du colon** (Teide, Aliare ou Celean, D684) est « MA PLANÈTE » :
+  la caméra s'y pose à l'arrivée, RECADRER y revient, sa fiche dit « [sujet] est ici » et « Siège de votre Avant-poste » ; la
+  planche donnait tout cela à Teide. **VUE SURFACE** plonge dans la planète puis ouvre la carte du sujet (sa planète) ou la visite
+  d'une autre planète (D570), comme avant. Les **flottes en saut** (D600) gardent leur route animée et leur nom, dessinés par-dessus
+  avec la caméra du nouveau moteur.
+- La vue prend la taille de l'écran ; quand la fenêtre change de taille, elle se relance à la nouvelle taille sans rejouer son arrivée.
+  Sous 700 px de large : la mise en page mobile des planches. La barre et les onglets commencent après la colonne des vues du jeu.
+- Pour les planches rien ne change (Teide par défaut) ; deux réglages réservés au jeu sont ajoutés aux moteurs (la planète du colon,
+  l'arrivée déjà jouée) et un rappel à chaque image pour dessiner par-dessus.
+- Vérifié en jeu local (colon d'Aliare) : arrivée sur Aliare, aller-retour Espace → Galaxie → Espace avec les deux animations, plongée
+  VUE SURFACE jusqu'à la carte d'Aliare. Pas vu en jeu : une flotte en saut (aucune sur le compte d'essai), le téléphone.
+- Choix provisoires (Q-K91) : deux portes par système (la planche, D728) au lieu de trois (D402) ; les textes des fiches restent ceux
+  du moteur ; D726 à D729 attendent toujours leur validation.
+
+**D817 · 07/12/2026 · Saboter les Superviseurs d'une planète rivale ; PNN annonce les attaques** (codé ; demande de Jonathan
+sur D812, « à faire en priorité » : « il faudrait une infrastructure sur la carte pour que la planète ennemie puisse s'en prendre.
+Ce seront les Superviseurs ; quand son état tombe à 0 %, les personnes dans son rayon ne reçoivent plus les infos des Métropoles
+ni ne parlent dans le tchat » ; et sur D808/D809 : « PNN (Preda Network News) informe qu'il y a eu une attaque » ; remplace D812) :
+- Chaque Superviseur de la carte a un **état** (100 % neuf). Un colon d'une **autre planète**, au moins **Major** (comme les raids,
+  D687), envoie une flotte en escale sur la planète visée vers un Superviseur (« Saboter avec F1 » dans sa fiche) : à l'arrivée,
+  chaque arme de la flotte lui ôte **10 %**, **50 %** au plus par sabotage. Il se répare tout seul de **4 % par heure**.
+- Tombé à **0 %**, il est **hors service 6 h** : les bases à moins de **600 u** de lui ne reçoivent plus les infos de la planète
+  au Canal Radio (alertes et nouvelles, filtre Planète) et ne peuvent plus parler dans le tchat (« Superviseur 4 hors service :
+  plus de tchat ni d'infos de la planète ici. Réparation à partir de 01:22 »). Sa fiche sur la carte montre son état.
+- **PNN** annonce dans le Canal Radio de la planète visée, à l'heure d'arrivée, qu'un Superviseur a été attaqué, par qui et
+  d'où, et son état. Le journal de l'attaquant note le sabotage. La flotte revient à son escale.
+- Le **Relais NNN blindé** (D812) est retiré : le Blackout (D811) ne coupe plus le tchat.
+- Pas encore (Q-K92) : défendre un Superviseur, le réparer plus vite, les annonces PNN des raids (D808/D809 à reprendre), le sonar.
+
+**D818 · 07/12/2026 · Pas de sourdine de l'Ambassade ; le Blackout épargne les abonnés** (codé ; retours de Jonathan sur D806 :
+« je ne suis pas certain de vouloir développer les ambassadeurs, je préfère que toute la politique se fasse par vote » ; et sur
+Q-K86 : « l'abonnement est pour une période donnée et fournit une production stable ») :
+- **Tchat** : l'Ambassade ne peut plus rendre un colon muet (bouton Sourdine, durées, message « muet » retirés ; la route
+  `/api/tchat/sourdine` aussi). Les bannissements restent à l'admin. La table `tchat_muets` reste, vide, pour l'instant.
+- **Blackout** (D811) : il ne coupe plus l'électricité ni le gaz des abonnés aux réseaux de la Capitale ; seuls les radars
+  des Superviseurs restent aveugles. La page Réseaux et le Canal Radio le disent.
+- L'Ambassade elle-même (D650) n'est pas retirée : ses aides publiques restent, en attendant que Jonathan dise ce qu'il en garde
+  (Q-K94).
+
+**D819 · 07/12/2026 · Le ver près de la base attire l'Essaim, jusqu'à ce qu'on l'élimine** (REMPLACÉ par D820 ; codé ; remplace D814 ; Jonathan sur
+D814 : « non, il se fera juste attaquer plus souvent, par une flotte de zerglings par exemple, jusqu'à ce que le joueur élimine le
+ver ») :
+- Plus de Mortier Mucus : la production ne baisse plus, le chantier des **Dômes anti-mucus** est retiré (avec son image).
+- Quand un **ver** de la carte (le danger « Vers », D615) arrive à moins de **900 u** (10 km) d'une base, il **s'installe** près
+  d'elle : il y reste, même quand le danger de la carte s'en va. Le Canal Radio l'annonce.
+- Tant qu'il est là, les **vagues de l'Essaim** (D607) viennent **toutes les 6 h** au lieu de tous les 3 jours ; la vague déjà
+  prévue est avancée. Ce sont les vagues habituelles, parties de la ruche la plus proche (pas une horde à part de zerglings).
+- Sur la carte, il se dessine comme le danger « Vers ». Sa fiche : « Éliminer le ver : F1 » pour une flotte armée. Elle s'y rend ;
+  à l'arrivée, le ver est éliminé (sans combat pour l'instant) et le Canal Radio le dit. Les vagues reprennent leur rythme.
+- Choix provisoires dans Q-K95.
+
+**D820 · 07/12/2026 · Les vers des sables chassent les flottes au sol** (codé ; remplace D819 ; Jonathan, 07/12 : « correction
+pour le ver, j'ai confondu : le ver a pour fonction de poursuivre les unités au sol et de les mettre à 0 % s'il les attrape ; il
+avance discrètement, on ne le repère qu'avec des vibrations en vue K42 ; quand il sort il a une grosse zone et se dirige vers les
+flottes terrestres. C'est inspiré de Dune. Grâce au ver on peut être alerté d'une présence. Un projet de Capitale pourra
+permettre d'actionner les Superviseurs pour les repousser temporairement ») :
+- Le ver ne s'installe plus près des bases et n'attire plus l'Essaim : tout D819 est retiré (fiche « Éliminer le ver », vagues
+  toutes les 6 h).
+- Les vers naissent du danger « Vers » de la carte (D615, mêmes saisons et durée). **Sous terre**, chacun erre lentement autour de
+  sa place (**150 u**). On ne le voit pas : seulement des **vibrations** dans le sable (ondes, sillon qui file, bosse qui
+  avance, grains qui sautent ; des ondes seulement depuis D823), et **seulement en K42**, le zoom le plus proche.
+- Une **flotte au sol** qui roule à moins de **300 u** d'un ver le réveille : il **surgit** et la **poursuit**, **1,4 fois** plus
+  vite qu'elle, sur **700 u** au plus. Sorti, il soulève une **grande zone** (rayon **90 u**, le dessin du danger « Vers »
+  agrandi), visible à tous les zooms, qui file vers la flotte. Ce qui vole ne craint rien.
+- S'il l'**attrape** (à **20 u**), la flotte tombe : **tous ses véhicules à 0 %**, la soute perdue (sauf ce qui ne se perd
+  jamais), retour à la base, comme une flotte vaincue. Le journal le dit (« Un ver des sables a attrapé F1… »). Si elle le
+  **sème**, le journal le dit aussi.
+- Le trajet est calculé au départ : le moteur sait d'avance si un ver surgit et s'il rattrape la flotte.
+- La fiche du danger « Vers » le raconte ; la fiche d'un ver sorti aussi.
+- Pas encore (Q-K95) : être **alerté d'une présence** grâce au ver (un ver qui surgit pour la flotte d'un autre, d'un pillard) ;
+  le **projet de Capitale** qui actionne les Superviseurs pour **repousser les vers** un temps ; voir le ver sur la route prévue.
+
+**D821 · 07/12/2026 · La saison et la marée sans compte à rebours** (codé ; Jonathan, 07/12 : « dans la vue Surface pas besoin
+de mettre le décompte avant la prochaine saison, ni la prochaine marée ») :
+- En haut de la carte, on lit seulement la saison (« Hiver ») et l'état de la mer (« Marée haute » / « Marée basse »), sans
+  « printemps dans 2 j » ni « monte dans 3 h ». Les bulles d'aide restent, sans durée.
+
+**D822 · 07/12/2026 · Les Superviseurs, structures d'État très solides, et leur globe qui riposte** (codé ; Jonathan, 07/12 :
+« les superviseurs sont de grandes tours avec à leur sommet un globe qui peut tirer des rayons pour se défendre ou être utilisé
+pour projeter un tunnel hologramme pour faire transiter les ressources d'une Métropole ou Capitale vers les bases, le front ou
+les joueurs ; les Superviseurs, comme les forts, les Métropoles, les Capitales, sont des structures d'État super costaudes dont on
+ne peut venir à bout qu'avec l'enchaînement de plusieurs flottes de joueurs bien développées ; on les rend hors service, on les
+sabote en les attaquant » ; corrige les chiffres de D817) :
+- Un sabotage n'ôte plus que **1,5 %** d'état par véhicule armé, **12 %** au plus par flotte (au lieu de 10 % et 50 %) ; il se
+  répare de **2 %** par heure (au lieu de 4 %). Il faut donc enchaîner **plusieurs flottes bien armées** pour le mettre à 0 %.
+- Le **globe** riposte : chaque véhicule de la flotte qui sabote perd **20 %** d'état. Le journal de l'attaquant le dit ; la
+  fiche « Saboter » aussi (« Une structure d'État très solide… Son globe riposte… »).
+- Noté dans la Bible (§12.2) : la tour et son globe, le tunnel hologramme, les structures d'État.
+- Pas encore (Q-K96) : saboter les forts, les Métropoles et la Capitale ; le tunnel hologramme pour faire transiter les
+  ressources (à rapprocher des lignes planétaires, §12.2 bis) ; un dessin de la tour et des rayons.
+
+**D823 · 07/12/2026 · Les vibrations du ver : des ondes seulement** (codé ; Jonathan, 07/12 : « pas de fissure ni de point
+lumineux, et ne fais pas apparaître le ver quand il est sous terre » ; corrige D820) :
+- Sous terre, le ver ne se dessine plus que par des **ondes** qui s'élargissent dans le sable, un sol un peu assombri qui
+  pulse et une légère secousse. Plus de sillon ni de bosse (qui montraient le ver), plus de fissures, plus de grains clairs.
+
+**D824 · 07/12/2026 · Réponses de Jonathan : le ver surgit pour tous, le tunnel hologramme est le train, pas d'Ambassade**
+(noté ; Jonathan, 07/12 : « le ver ne surgit pas que pour un pillard, il surgit pour tous les joueurs » ; « le tunnel hologramme est
+le train des lignes planétaires » ; « le design de la tour, du fort est en création, il n'a pas ma validation pour l'instant » ;
+« non, pas d'Ambassade pour l'instant ») :
+- **Vers** : un ver surgit pour la flotte au sol de **n'importe quel joueur** (c'est déjà le cas dans le moteur pour chaque
+  flotte). L'**alerte de présence** (Q-K95) vaudra donc pour toutes les flottes : un ver qui surgit pour l'une d'elles prévient
+  les bases proches. Pas encore codé.
+- **Lignes planétaires** (§12.2 bis) : le « train » est le **tunnel hologramme** projeté par les globes des Superviseurs. Mêmes
+  règles ; seul le nom et l'image changent.
+- **Tour du Superviseur et fort** : leur dessin est **en création par Jonathan**, sans validation : rien à dessiner ni à
+  intégrer de notre côté pour l'instant.
+- **Ambassade** (Q-K94) : **pas d'Ambassade pour l'instant**. À retirer du jeu (élection, aides publiques, page et textes de
+  D650, ce qu'il en reste dans D806 et D818). Pas encore fait : première tâche de la prochaine conversation.
+
+**D825 · 07/12/2026 · L'Ambassade est retirée du jeu** (codé ; applique D824, Jonathan, 07/12 : « non, pas d'Ambassade pour
+l'instant » ; « je préfère que toute la politique se fasse par vote » ; retire D650 et ce qu'il restait de D806 et D818) :
+- Plus d'**élection** : ni candidature en binôme, ni programme, ni vote pour un ambassadeur, ni mandat. Les routes
+  `/api/parlement/candidater`, `/api/parlement/elire` et `/api/parlement/aide` sont retirées.
+- Plus d'**aides publiques** (aide à l'implantation, aide au transport local) : les bâtiments, les livraisons, l'enlèvement des
+  déchets et les courses du Comptoir ne sont plus remboursés.
+- La colonne de droite du **Parlement** ne garde que le **Trésor public** (solde, recettes et versements des 7 derniers jours) et
+  les **citoyens actifs**. Le texte du Trésor dit qu'il paie la prime Support (« caisse vide, la prime est perdue »).
+- Le **Trésor** reste : les taxes votées le remplissent, il paie la **prime Support** (D804), qui passe dans le moteur par le module
+  `tresor` (au lieu de `ambassade`). Les anciennes lignes « aide versée » du journal se lisent toujours.
+- Migration 0024 : les tables de l'élection, des aides et des sourdines du tchat (`tchat_muets`, vide depuis D818) sont supprimées.
+- Bible §12.3 mise à jour : pas d'Ambassade, toute la politique passe par les votes.
+- Vérifié : tests du moteur et du serveur, clippy, svelte-check.
+
+**D826 · 08/12/2026 · Plus d'alerte à l'avance : PNN annonce le raid après coup, le sonar suit dans le rayon des Superviseurs**
+(codé ; Jonathan, 07/12 : « PNN annonce les raids une fois qu'ils ont eu lieu ; on retire les alertes données à l'avance ; le
+sonar ne montre les flottes sur la carte que dans le rayon du Superviseur qui les détecte » ; remplace D808 et D809, suite de
+D688, D811, D817) :
+- **Plus d'alerte au départ d'un raid** : ni la ligne « Superviseur N · Alerte » dans le journal de la colonie visée (D808), ni
+  celle de la fréquence de la planète (D809). Les textes, la table `alertes_planete` (migration 0025) et leur lecture au Canal
+  Radio sont retirés. Les anciennes alertes déjà au journal se lisent toujours.
+- **PNN** annonce le raid à toute la planète visée **une fois qu'il a eu lieu** : « Un pillard d'Aliare, Avant-poste d'Ilsa, a
+  attaqué Avant-poste de Tom. », sous le filtre Planète, datée de l'heure d'arrivée même si le raid est joué plus tard. Un raid
+  intercepté, semé par un demi-tour ou arrêté par les forces de sécurité n'est pas annoncé. Comme les autres nouvelles de PNN, elle
+  n'arrive pas aux bases sous un Superviseur hors service (D817).
+- **Sonar** : sur la carte, un pillard n'est montré que tant qu'il est **dans le rayon (600 u) d'un Superviseur en service** ;
+  dehors, il disparaît, puis réapparaît s'il entre dans le rayon d'un autre. Un Superviseur à 0 % ne voit rien ; pendant un
+  Blackout (D811), aucun ne voit rien, même pour la base visée (avant, celle-ci voyait toujours son pillard). Celui que mes flottes
+  poursuivent déjà reste suivi. Le serveur ne donne la route d'un pillard qu'à ces conditions (`GET /api/menaces`).
+- Bible §11.2 quater complétée.
+- Vérifié : tests du moteur et du serveur (le parcours du raid : pas d'alerte, nouvelle PNN après le combat ; le sonar, Blackout
+  compris), clippy, svelte-check. Choix provisoires dans Q-K84.
+
+**D827 · 08/12/2026 · La Tempête solaire, seconde partie : les brasiers et l'eau des Métropoles** (codé ; Jonathan, 07/12 :
+« des feux naissent près des Superviseurs, avancent et les abîment ; on charge gratuitement de l'eau dans la soute à une
+Métropole et on va l'y jeter sur le feu » ; suite de D815, BIBLE §14) :
+- **Brasiers** : en plus des 20 feux de D815, chaque Tempête solaire allume **6 brasiers**, chacun près d'un Superviseur
+  différent (à 320 u), pendant le premier tiers. Un brasier **avance** vers son Superviseur : un feu de plus tous les 60 u,
+  toutes les 25 min (il saute l'eau). Arrivé à 40 u, il l'**abîme de 8 % par heure** jusqu'à la pluie ou jusqu'à ce qu'on
+  l'éteigne ; à 0 %, le Superviseur tombe en panne comme après un sabotage (D817, D822 : plus d'infos ni de tchat dans son rayon).
+  Les mêmes pour tous les colons de la planète, tirés au sort comme les autres dangers.
+- **L'eau** : pendant la tempête, une flotte arrêtée dans une Métropole de sa planète **charge de l'eau gratuitement**
+  (« Charger de l'eau · gratuit », autant que la soute en prend ; nouvel objet « Eau », 1 kg = 1 L). Hors tempête, refusé.
+- **Éteindre** : sur la fiche d'un feu, « Aller au bord · F1 » arrête la flotte au bord ; arrivée, « Jeter l'eau · F1 »
+  (aussi dans les ordres de la flotte) jette **300 L** et éteint le feu **pour toute la planète** — un brasier **tout entier**
+  d'un coup, qui cesse alors d'abîmer son Superviseur. Sans assez d'eau, la fiche dit de passer par une Métropole.
+  Le journal le note (eau chargée, feu ou brasier éteint).
+- Le serveur garde les feux éteints de chaque planète (migration 0026 : `feux_eteints`, le premier qui l'éteint compte) et les
+  écrit dans la base à chaque lecture et avant chaque action ; les routes ne contournent plus un feu éteint.
+- Pas de récompense pour l'instant (Q-K90). Pas de dessin nouveau : les brasiers ont le dessin du danger « incendie ».
+- Vérifié : tests du moteur (le brasier avance, l'eau gratuite seulement pendant la tempête, l'extinction du brasier entier, plus
+  de dégâts au Superviseur ensuite), du serveur, clippy, svelte-check.
+
+**D828 · 08/12/2026 · Vers des sables : l'alerte de présence et le projet de la Capitale qui les repousse** (codé ;
+Jonathan, 07/12 : « un ver qui surgit pour la flotte de n'importe quel joueur prévient les bases proches » ; « projet de
+Capitale qui actionne les Superviseurs pour repousser les vers un temps » ; suite de D820 et D824, BIBLE §14) :
+- **Alerte de présence** : au départ d'une flotte au sol, le serveur garde l'heure et le point où chaque ver surgira
+  pour elle (recalculés si elle change de route). Quand il surgit, toute base à moins de **900 u** le sent : une ligne
+  « Vibrations » au Canal Radio (filtre Base), avec la distance en km et un lien vers la carte. Un ver surgi pour une de
+  ses propres flottes se dit autrement. Les vibrations se sentent à la base même : un Superviseur hors service ne les
+  coupe pas. Gardées un jour au Canal Radio, effacées après deux.
+- **Projet de la Capitale** « Superviseurs contre les vers » (page Chantiers, étiquette « Projet ») : un chantier qui
+  revient. Chaque fois qu'il est financé (30 000 TX et 150 plaques, au civisme comme les autres), les Superviseurs font
+  trembler le sol de leur rayon (600 u, le même que D817) pendant **6 h** : aucun ver n'y surgit. Financé encore avant
+  la fin, les 6 h s'ajoutent à ce qui reste. La carte dit « ACTIF · encore … » ou « AU REPOS ». Un ver déjà sorti hors
+  du rayon peut encore y poursuivre sa flotte.
+- Les chiffres sont PROVISOIRES (Q-K95).
+
+**D829 · 08/12/2026 · Saboter aussi les Métropoles et la Capitale ; le tunnel hologramme est le train** (codé ; Jonathan,
+07/12 : « saboter aussi les forts, les Métropoles et la Capitale » ; « le tunnel hologramme est le train des lignes
+planétaires » ; « ne pas dessiner la tour ni le fort » ; suite de D822 et D824, BIBLE §12.2) :
+- **Structures d'État** : en visite sur une autre planète, la fiche d'une **Métropole** ou de la **Capitale** propose
+  « Saboter avec F1 » comme celle d'un Superviseur (Major, flotte armée en escale, PNN l'annonce, la riposte touche la
+  flotte). Plus solides : un coup n'ôte que **50 %** des points à une Métropole, **25 %** à la Capitale. La fiche montre
+  leur état s'il n'est pas à 100 %. Même réparation et même panne que les Superviseurs.
+- **Ce qu'on perd à 0 %** : une Métropole ne rachète plus rien aux flottes en escale (D630) et ne donne plus d'eau
+  pendant la Tempête solaire (D827) ; la Capitale ferme ses chantiers (D651, D828). Refus : « Sabotée par une autre
+  planète, elle est hors service le temps d'être réparée. »
+- **Les forts** ne sont pas encore sur la carte, et leur dessin est en création chez Jonathan : rien à saboter pour
+  l'instant. **La tour du Superviseur** reste sans dessin elle aussi.
+- **Tunnel hologramme = train** : les lignes planétaires (§12.2 bis) ne sont pas encore dans le jeu ; aucun texte du jeu
+  ne parle de « train ». La Bible dit déjà que le train est le tunnel hologramme : ce sera son nom quand les lignes
+  seront codées.
+- Les chiffres et ce qu'on perd sont PROVISOIRES (Q-K96).
+
+**D830 · 08/12/2026 · Le panneau d'essai pour déclencher les événements** (codé ; Jonathan, 08/12 : « créer un panneau admin
+pour déclencher les events et autres afin qu'on puisse les tester à notre guise ») :
+- **Où** : menu du compte → « Panneau d'essai » (adresse /admin). Réservé aux comptes d'essai qui règlent déjà la vitesse du
+  temps (D556) ; il n'existe pas en production (l'adresse y répond « introuvable »).
+- **Événements tirés au sort d'après l'heure** (Tempête solaire, Blackout, saison, marée, chaque danger de la carte : tempête,
+  vers, cyclone…) : le panneau dit quand vient le prochain de chaque sorte (et à quelle distance de la base pour un danger),
+  et « Y aller » avance l'horloge de la base jusqu'à lui (+1 min). Boutons « +1 h », « +6 h », « +1 j ». L'horloge ne recule
+  jamais ; pour revenir au début, « Recommencer à zéro » (D528).
+- **Écrits directement** pour toute la planète du joueur : saboter une structure d'État (−12 % ou hors service) et tout
+  réparer (D817, D829) ; faire surgir un ver près de la base (alerte au Canal Radio, D828) ; lancer ou arrêter le projet
+  contre les vers (D828) ; une nouvelle de PNN de raid ou de sabotage (D826) ; donner des TX et des objets.
+- Pas encore dans le panneau : les vagues de l'Essaim, les raids de joueurs, le camp de marché noir, les événements publics
+  (épaves, météorites, détresse, nids : ils dépendent de l'activité de la planète). À ajouter à la demande.
+
+**D831 · 08/12/2026 · Des échelles réalistes : 1 u = 100 m, 7 jours réels = 90 jours de jeu** (codé ; Jonathan, 08/12 : « il faut
+qu'on parle en mètres et km, pareil pour la vitesse, des échelles réalistes ; chaque semaine on change de saison, donc 7 jours
+réels = 90 jours de jeu » ; proposition docs/PROPOSITION-ECHELLES.md validée : « oui ») :
+- **Distances** : 1 unité de carte = **100 m** (`km_par_u = 0.1`, avant 90 u = 1 km). Une planète de 4 800 u fait 480 km.
+- **Temps** : le temps du jeu va **90/7 ≈ 12,86 fois** plus vite que le temps réel (module `calendrier`) : un jour de jeu
+  = 1 h 52 réelles, une saison = 90 jours = une semaine réelle (D632), une année = 4 semaines. Les durées des données
+  restent en secondes réelles : **aucune durée réelle ne change** (trajets, cargos, tempêtes, pannes).
+- **Vitesses** en km/h de jeu : Buggy **91,7 km/h** (au lieu de 131 km/h réels) ; il met toujours environ 2 min réelles
+  pour la Métropole voisine, à 39 km. Carburant : 0,0556 kg par km de jeu (même consommation par trajet qu'avant).
+- **Écran** : l'horloge du haut donne la date du jeu (« Aliare · Printemps, jour 34 · 14:20 ») ; la durée d'un trajet
+  est dite en temps de jeu avec le temps réel (« 39 km · 26 min (2 min réelles) ») ; toutes les distances déjà en km
+  (vers, exploration, cartographie, carburant) prennent la nouvelle échelle.
+- **Marées** : rythme inchangé (voie A) : 12 h 25 réelles, soit six jours et demi de jeu (la lune est lente).
+- Pas encore : les autres durées affichées (Tempête solaire, Blackout, pannes, panneau d'essai) restent en temps réel ;
+  à passer en temps de jeu au fur et à mesure. « Sur place » (1,2 km), portée de l'eau (6 km), police (42 km/h) : à
+  trancher (Q-K97).
+
+**D832 · 08/12/2026 · Les événements du monde comptés en temps de jeu** (codé ; suite de D831, applique le §4 de
+docs/PROPOSITION-ECHELLES.md validé par Jonathan : « durées en temps de jeu, avec le temps réel pour les attentes ») :
+- Les durées des **événements du monde** s'affichent en temps de jeu, le temps réel entre parenthèses (aide `dureeJeuReel`
+  du client) : « Tempête solaire sur Teide pendant 3 j 5 h (6 h réelles) ». Sont concernés : Tempête solaire et Blackout
+  (Canal Radio, page Réseaux de la Capitale), retard causé par un danger de la carte, orage sur une ruche, ruche détruite
+  qui repousse, base tombée protégée par les forces de sécurité, Superviseur ou structure d'État hors service, projet
+  contre les vers, et le panneau d'essai (événements à venir, boutons « Avancer l'horloge »).
+- Les heures réelles « jusqu'à 14:20 » de ces événements disparaissent (elles contredisaient l'horloge du haut, en date de
+  jeu) : « Hors service encore 3 j 5 h (6 h réelles) », « Réparé dans … ».
+- Restent en temps réel, exprès : les comptes à rebours (1:02:09, on les regarde passer), la production et l'autonomie de
+  la base, les contrats et les cargos, le calendrier réel du Parlement et de l'Effort de Guerre (clôtures le mardi), l'heure
+  des messages du Canal Radio et des rapports. À revoir si Jonathan le souhaite (Q-K97).
+- Aucune durée réelle ne change : seul l'affichage bouge.
+
+**D833 · 08/12/2026 · Les gisements sont dans la base ; 40 % d'exotique dans chaque roche ; l'argent** (codé ; applique D276 à D286
+validés par Jonathan le 05/12, docs/GISEMENTS.md, et ses précisions du 08/12 sur la mine) :
+- **Deux gisements par base**, ceux de son emplacement (`cartes-jeu/<planète>/gisements.json`) : un de volume (RBxx) et un rare
+  (RMxx), écrits dans `donnees/carte*.toml` (`volume`, `rare` de chaque `[[emplacement]]`, outils `emplacements.mjs` et
+  `carte-planete.mjs`). On ne va nulle part : chaque ligne du Centre d'exploitation minière choisit le **sous-sol** (réglage de
+  départ, pour tous) ou l'un des deux gisements, **après la prise en main**. Ce qui est extrait ne dépend que des robots de la
+  ligne. Ceux des voisins restent secrets (on les apprend au tchat ou par ce qu'ils vendent).
+- **Retirés** (D555) : les 12 gisements à ciel ouvert de la carte, la prospection par une flotte, la couche « Gisement » de la
+  carte, la prospection de Charly (sa cartographie garde les points d'intérêt, D611), le rôle du drone d'exploration de CoyoTech
+  (aucun pour l'instant : il n'est plus vendu, ceux en stock restent ; « Pas encore de mission pour ce drone »).
+- **Chaque roche** donne 40 % d'exotique, puis les minerais de GISEMENTS §3, le reste en **déchets** (l'objet garde son nom
+  `scories`, l'écran dit « Déchets ») ; pertes 5 %. Le minerai brut de la prise en main suit le mélange moyen du sous-sol
+  (exotique 40 %, ferrite 4 %, cuprite 2,2 %, aluminium 1,2 %, charbon 1,4 %, titane 0,8 %, lithium 0,6 %, déchets 44,8 %).
+  L'exotique se rachète **1,5 TX/kg chez soi** dès le premier jour ; les roches à 35 % de la valeur de ce qu'elles donnent.
+- **L'argent**, 12e minerai (D286) : objet `argent`, Sellr 8 TX/kg ; RM06 en donne, sans platine. Image : à trouver.
+- **Prise en main** (« nouvelle règle partout ») : les 150 kg raffinés donnent 60 kg de téidite et 67 kg de déchets ; les
+  montants du scénario ne bougent pas (le minerai brut garde son prix) : elle reste jouable.
+
+**D834 · 08/12/2026 · Le stock d'exotique des Métropoles** (codé ; applique D287) :
+- Chaque Métropole a un stock de chaque exotique **étranger** (table `stocks_exotiques`, partagée par tous) : chaque vente
+  l'augmente, il baisse de **5 % par heure** (`ecoulement_pct_h`). Cours = 7,5 × 10 t / (10 t + stock), jamais sous 1,5.
+- Un lot est payé **kilo après kilo**, le stock montant à mesure : 100 kg sur un stock vide = 746 TX (et non 750), 10 t = 5,2 TX/kg.
+  Deux ventes l'une après l'autre ou un seul lot : le même total.
+- Concerne la vente par cargo à un acheteur d'une autre planète et la vente en escale ; la taxe du Parlement (D290) et le
+  bonus de l'Effort de Guerre s'appliquent comme avant. L'exotique de sa propre planète ne compte pas (prix fixe).
+- Le cours affiché (fiche des Métropoles, écran du saut) suit le stock.
+
+**D835 · 08/12/2026 · Trois zones d'atterrissage pour les étrangers** (codé en partie ; applique D288) :
+- Chaque Métropole a 3 zones des étrangers, à 120° l'une de l'autre, à **460 u (46 km)** d'elle : 30 min de jeu de vol au
+  Buggy (D831). Le vendeur choisit la sienne au départ du saut (« Zone 1, 2, 3 » ou « Au hasard ») ; elle est gardée dans
+  le saut et montrée au vendeur pendant le vol.
+- **Pas encore** : les habitants ne voient ni l'alerte ni la zone (l'interception reste celle des bots, D599) ; l'approche dure
+  toujours 30 min réelles (Q-K98).
+
+**D836 · 08/12/2026 · Les commandes du lundi** (codé ; applique D289) :
+- Chaque lundi à **11 h UTC** (midi à Paris en hiver, PROVISOIRE), chaque Métropole publie 3 commandes pour 7 jours, calculées par
+  le moteur (toujours les mêmes pour une semaine, rien à tirer côté serveur) : 11 minerais (pas le charbon), au moins un rare,
+  9 minerais différents par planète, jamais le même deux semaines de suite dans une Métropole.
+- Quantité : 4 bases × 72 h × une ligne de 100 kg/h sur la roche la plus riche, arrondie à deux chiffres (argent 720 kg).
+  Prix : 2 fois le rachat de Sellr, 3 fois pour un rare.
+- **Livrer** : chez l'acheteur de la Métropole, nouvelle section « Commandes de la semaine » (barre d'avancement, « Livrer
+  180 kg » en un clic avec ce qu'on a en stock) ; un cargo vient chercher, comme une vente (taxe, course, Quai) ; jamais plus que
+  ce qui manque. Ce qui est livré est partagé (table `commandes_metropoles`) ; deux livraisons en même temps ne dépassent pas.
+- **Canal Radio** : la publication du lundi, puis chaque commande de sa planète remplie à 80 % (une fois).
+- **Pas encore** : livrer depuis une flotte en escale (les étrangers), Q-K99.
+
+**D837 · 08/12/2026 · Les déchets : le Recycleur suit** (vérifié) : 3 lignes de 100 kg/h sur le sous-sol donnent ≈ 134 kg/h de
+déchets ; le Recycleur en broie 500 kg/h dès le niveau 1 (+20 % par niveau), en automatique avec le bras chargeur depuis
+l'Entrepôt. Sans lui, l'Entrepôt de 10 t serait plein en ≈ 3 jours. Rien à changer.

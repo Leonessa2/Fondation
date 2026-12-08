@@ -7,7 +7,6 @@
   import { IMAGES } from './images';
 
   // `horde` : une horde sauvage de l'Essaim en marche (D548), une bête et non un lieu.
-  // `acquis` : un gisement déjà prospecté (D555), la pierre pleine.
   // `livraison` : là où livrer la marchandise d'une mission (vert, D701).
   // `ligue` : la ligue du joueur, pour l'anneau d'une base de sa ligue (D700).
   // `cap` : vers où va la horde, en degrés (0 = vers le haut) ; la pointe de l'anneau le montre (D703).
@@ -16,7 +15,6 @@
     niveau = 1,
     petit = false,
     horde = false,
-    acquis = false,
     livraison = false,
     ligue = null,
     cap = null,
@@ -30,14 +28,13 @@
     niveau?: number;
     petit?: boolean;
     horde?: boolean;
-    acquis?: boolean;
     livraison?: boolean;
     ligue?: string | null;
     cap?: number | null;
     planete?: string;
     /** Le pictogramme blanc d'un danger (tracé SVG 24 × 24, D596). */
     picto?: string;
-    /** La roche d'un gisement, ou la sorte d'un point d'intérêt : un cristal la montre (D635). */
+    /** La sorte d'un point d'intérêt : un cristal la montre (D635). */
     roche?: string;
     /** Une illustration dans un médaillon (le camp de marché noir, D656). */
     photo?: string;
@@ -71,7 +68,7 @@
     // Montré quand même (choisi, présenté par l'IA) à un zoom où il serait caché.
     return t > 0 ? t : 22;
   });
-  /** Assez grand pour un pictogramme ; sinon un simple point (gisement en K). */
+  /** Assez grand pour un pictogramme ; sinon le triangle seul. */
   const point = $derived(taille < 16);
   const anneau = $derived(couche === 'ligue' ? (COULEURS_LIGUE[ligue ?? ''] ?? '#8b9bb0') : '#8b9bb0');
 </script>
@@ -148,28 +145,16 @@
       <img src={photo} alt="" />
     </span>
   {:else if cristal !== null}
-    <!-- Une ressource : son cristal (D635). Pas encore prospecté, il reste terne (D555). -->
+    <!-- Une ressource : son cristal (D635). -->
     {@const cote = Math.round(taille * (petit ? 1.2 : 1.35))}
     <span
       class="cristal"
-      class:terne={couche === 'gisement' && !acquis}
       style:width="{cote}px"
       style:height="{cote}px"
       style:background-image="url({IMAGES.cristaux})"
       style:background-size="{cote * 18}px {cote}px"
       style:background-position="{-cristal * cote}px 0"
     ></span>
-  {:else if couche === 'gisement'}
-    <!-- Ce qui se ramasse : orange. Prospecté, la pierre est pleine (D555). -->
-    <span class="rond gisement" class:acquis>
-      {#if point}
-        <span class="grain"></span>
-      {:else}
-        <svg width={taille / 2} height={taille / 2} viewBox="0 0 24 24" fill={acquis ? '#f0a060' : 'none'} stroke={acquis ? '#3a1c06' : '#f0a060'} stroke-width="1.7" stroke-linejoin="round">
-          <path d="M4 15l4-8 7-2 5 6-3 8-9 1z" />
-        </svg>
-      {/if}
-    </span>
   {:else if couche === 'essaim' && couvee > 0}
     <!-- Une couvée de l'Essaim (D654, D674) : son symbole suit son niveau, triangle, étoiles à 4, 5 et 6
          branches, puis tête de mort ; aux couleurs de l'Essaim de la planète (D614). -->
@@ -264,10 +249,6 @@
     background-repeat: no-repeat;
     filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
   }
-  .cristal.terne {
-    filter: grayscale(0.75) brightness(0.8) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
-    opacity: 0.8;
-  }
   .metropole {
     display: grid;
     place-items: center;
@@ -291,20 +272,6 @@
     box-shadow:
       0 0 0 2px rgba(40, 24, 0, 0.7),
       0 3px 10px rgba(0, 0, 0, 0.6);
-  }
-  .gisement {
-    border: 1.5px solid #e0803a;
-    background: rgba(24, 12, 4, 0.85);
-  }
-  .gisement.acquis {
-    border-color: #ffb36b;
-    background: rgba(70, 34, 8, 0.92);
-  }
-  .grain {
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: #f0a060;
   }
   .caisses {
     border: 2px dashed #ffb547;

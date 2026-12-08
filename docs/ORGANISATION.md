@@ -43,7 +43,8 @@ commence par lire `REPRISE.md`, puis les documents utiles. Ainsi rien ne se perd
   Numéros de décisions : D140 à D149, puis **D400 à D499**.
 - **Conversation « Code »** (depuis le 03/12/2026, dans Claude Code) : le code du jeu (serveur Rust, moteur, interface Svelte), les tests,
   la construction et la mise en ligne — point de départ : docs/BRIEF-CODE.md et docs/PLAN-RUST.md. Numéros de décisions : **D500 à D599**.
-  Le code est dans `code\` (dépôt GitHub **public** `Leonessa2/Fondation`, D515) ; `code\docs` est une **copie** de ce dossier `docs` (D510).
+  Le code est dans `code\` (dépôt GitHub **public** `Leonessa2/Fondation`, D515) ; `code\docs` est une **copie** de ce dossier `docs` (D510), refaite par `code\outils\copier-docs.ps1` (premier niveau seulement : les fichiers de décisions restent donc au premier niveau de `docs`).
+- **Conversations Claude Code ouvertes depuis le 06-07/12** : « Audit graphique et UX » (D700–D799, maquettes `maquettes/audit-ui/`), « Sprites de la vue Surface » (dessins des colonies, Superviseurs, forts, Capitale), « Moteur de cartes » (`maquettes/outils/carte/moteur/`). Chacune a sa section dans REPRISE.md.
 - Fichiers partagés (Planete.dc.html, MobilePlanete.dc.html) : relire la copie du dossier avant de modifier, ne toucher qu'à sa partie,
   noter le changement dans REPRISE.md. Une seule publication à la fois (chacune après le go de Jonathan).
 
@@ -58,9 +59,10 @@ commence par lire `REPRISE.md`, puis les documents utiles. Ainsi rien ne se perd
 
 ## Règles de fonctionnement
 1. Rien ne part en ligne, rien ne redémarre, sans ton « go » explicite. Exception (03/12/2026) : les maquettes sont publiées directement sur leurs canevas, sans attendre le go.
-2. Toute décision qui change le jeu est écrite dans `DECISIONS.md` avec sa raison.
+2. Toute décision qui change le jeu est écrite dans le fichier de décisions de sa plage (`docs/DECISIONS-…`, voir l'index `DECISIONS.md`) avec sa raison.
 3. Une question = un choix provisoire. Le travail ne s'arrête pas en attendant ta réponse.
-4. Fin de chaque session : `REPRISE.md` mis à jour, feuille de route cochée.
+4. Fin de chaque session : la conversation **réécrit sa propre section** de `REPRISE.md` (5 lignes maximum, jamais d'ajout en dessous), ajoute ses décisions **à la fin du fichier de sa plage** (`docs/DECISIONS-Dxxx-Dyyy_….md` ; jamais dans `DECISIONS.md`, qui n'est plus qu'un index), coche la feuille de route.
+7. Aucun journal ne grossit sans fin : un fichier qui dépasse 150 Ko est découpé ou archivé dans `_corbeille`. On ne lit jamais en entier un fichier de plus de 100 Ko : on cherche dedans.
 5. Le jeu doit tourner seul, sans Claude : tâches automatiques côté serveur, aucune action manuelle requise.
 6. Images et noms de Nyne / SpaceOrigin / StarCraft : **références seulement**. Rien n'est repris tel quel
    dans le jeu commercial (voir `QUESTIONS.md`).

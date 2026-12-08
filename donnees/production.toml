@@ -88,23 +88,40 @@ charge = "minerai_charge"
 # PROVISOIRE (Q-K22).
 lignes_tous_les = 3
 
-# Parts du minerai brut : les deux minerais communs, celui de la planète et les déchets (D544 : le
-# tri fin de la BIBLE §8.3 d'office). PROVISOIRE : noms des minerais.
+# Parts du minerai brut de la prise en main : le mélange moyen des roches du sous-sol (D282, roches.toml),
+# arrondi aux minerais qui comptent : 40 % d'exotique, un peu de fer, de cuivre et d'aluminium,
+# 5 % de pertes, le reste en déchets.
 [[raffinerie.sortie]]
-objet = "ferrite"
+objet = "teidite"
 part = 0.40
 
 [[raffinerie.sortie]]
-objet = "cuprite"
-part = 0.25
+objet = "ferrite"
+part = 0.04
 
 [[raffinerie.sortie]]
-objet = "teidite"
-part = 0.10
+objet = "cuprite"
+part = 0.022
+
+[[raffinerie.sortie]]
+objet = "aluminium"
+part = 0.012
+
+[[raffinerie.sortie]]
+objet = "charbon"
+part = 0.014
+
+[[raffinerie.sortie]]
+objet = "titane"
+part = 0.008
+
+[[raffinerie.sortie]]
+objet = "lithium"
+part = 0.006
 
 [[raffinerie.sortie]]
 objet = "scories"
-part = 0.25
+part = 0.448
 
 [perimetre]
 # Tourelles : 3 + n/4 ; celle d'origine consomme 1 MW, les Gen I à V 3 MW (BIBLE §5.4.3).

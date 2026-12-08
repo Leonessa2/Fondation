@@ -714,6 +714,13 @@ categorie = "ressource"
 vrac = true
 poids_kg = 1.0
 
+# L'argent, 12e minerai (D286) : il sort de la roche RM06 « argentifère » et un peu du sous-sol.
+[[objet]]
+id = "argent"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
 # Les modules de bâtiment (D572) : ils se posent dans un emplacement d'un bâtiment et lui ouvrent
 # une fonction. PROVISOIRE : poids et prix.
 # La presse : posée au Chantier, elle lui permet de fabriquer des pièces de la Centrale.

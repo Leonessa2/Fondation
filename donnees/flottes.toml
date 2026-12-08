@@ -37,6 +37,10 @@ carburant_kg_h = 20.0
 # Arrivé en orbite, l'étranger se pose sur une zone des étrangers et vole encore jusqu'à la
 # Métropole (D288) : c'est là que les bots de la planète peuvent l'intercepter (D284, D599).
 approche_s = 1800
+# Chaque Métropole a 3 zones des étrangers (D288), à 120° l'une de l'autre, à cette distance d'elle : 46 km,
+# 30 min de jeu de vol à la vitesse d'un Buggy (D831). Le vendeur choisit la sienne au départ ; les habitants ne
+# la connaissent qu'à son atterrissage. PROVISOIRE (Q-K98) : l'approche dure toujours approche_s (temps réel).
+zone_distance_u = 460.0
 # Risque d'interception quand l'alerte est donnée (pas tout en Furtif, exotique d'ailleurs à bord) :
 # base_pct + par_tonne_pct par tonne d'exotique, au plus max_pct ; la puissance de feu de la flotte le
 # divise : risque × puissance_moitie / (puissance_moitie + puissance). PROVISOIRE (Q-K41).
@@ -91,8 +95,8 @@ kg_km = 0.0556
 # une compétence qu'on allume ou coupe. Allumée, elle fatigue pendant les trajets (fatigue_*_pct_h
 # points de forme par heure de route) ; à 0 % elle s'éteint jusqu'au repos à la base
 # (repos_pct_h par heure, flotte arrêtée à la base ou équipier rangé). Navigation : toute la flotte
-# roule vitesse_pct plus vite (92 → 101 km/h de jeu pour un Buggy). Cartographie : les gisements à moins
-# de rayon_cartographie_u du chemin parcouru sont prospectés au passage (D555).
+# roule vitesse_pct plus vite (92 → 101 km/h de jeu pour un Buggy). Cartographie : des points d'intérêt
+# apparaissent près du chemin parcouru (D611) ; plus de prospection, les gisements sont dans la base (D833).
 # Les équipiers arrivent à la fin de la prise en main (arrivee).
 # PROVISOIRE (Q-K45) : tous ces chiffres, et cette arrivée en attendant les chapitres de l'histoire.
 [equipage]

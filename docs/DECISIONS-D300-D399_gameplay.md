@@ -1,0 +1,140 @@
+# Décisions D300 à D399 — Gameplay
+
+Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
+
+
+**D300 · 03/12/2026 · Cahier des charges des bâtiments de Jonathan transformé en fiches chiffrées** (docs/GAMEPLAY-BATIMENTS.md →
+BIBLE §5.4 et §8.7). Toutes les valeurs sont des **premières propositions** : on les règle au banc d'essai, puis en jeu.
+
+**D301 · 03/12/2026 · Améliorations immédiates + temps de recharge** (volonté de Jonathan ; remplace les « chantiers qui durent » de BIBLE §5.2,
+des maquettes et de la feuille de route phase 3) : l'up est payé et appliqué tout de suite, puis le bâtiment entre en **recharge**
+R(n) = 1 min × 1,16^(n−1) × multiplicateur du bâtiment (2 min au niv 5, 17 min au 20, 1 h 15 au 30, 24 h au 50 ; ≈ 7 jours cumulés de 1 à 50).
+La recharge est **par bâtiment** : on peut améliorer plusieurs bâtiments en parallèle ; ce sont les TX, le CPU et l'énergie qui freinent.
+Rétrogradation immédiate, rend 80 %, recharge de moitié. Raison : le joueur profite tout de suite de son choix (rythme rapide au début, D34),
+sans écran d'attente, et la recharge empêche d'enchaîner.
+
+**D302 · 03/12/2026 · Échelle commune des bâtiments** : niveaux 1 à 50 (ligue : 1 à 30) ; coût TX = B × 1,18^(n−1) + matériaux par palier de
+10 niveaux ; énergie c0 × (1 + 0,15 × (n−1)) MW + objets posés ; **1 CPU par tranche de 5 niveaux** (le CPU du Commandement devient la limite
+globale de la base, comme dans la BIBLE d'origine : « le Commandement limite le reste »). Tableau complet : BIBLE §5.4.2.
+
+**D303 · 03/12/2026 · Énergie en MW, délestage en cas de déficit** : l'unité affichée est le **MW** (l'en-tête garde l'icône « Watt »).
+Si la Centrale ne suffit pas, le Commandement et la défense (Périmètre, Lance-missiles, Radar) sont servis d'abord, les autres bâtiments
+tournent au prorata de l'énergie reçue. Raison : un manque d'énergie doit ralentir la base, pas la livrer sans défense.
+
+**D304 · 03/12/2026 · Centrale = pompes → chaudières → turbines ; charge 0–100 % ; surcadençage 100–150 % qui use** (volonté de Jonathan ;
+la surcadence retirée par D137/D138 **revient pour la Centrale seulement**) : 5 générations d'équipements, eau 1 m³ → 1 t de vapeur,
+maillon le plus faible, combustible ∝ charge effective^1,3 (formule testée par Jonathan), usure 10 × (charge − 1)^1,5 %/h au-delà de 100 %,
+MW × état, 5 combustibles (biomasse, charbon, gaz, carburant, nucléaire), stock 1 t × niveau. Détail : BIBLE §8.7.
+Raison : faire de l'énergie un vrai petit jeu de réglage (économiser ou pousser) au lieu d'un chiffre qui monte avec le niveau.
+
+**D305 · 03/12/2026 · Surcharge au poids pour tous les bâtiments** (généralise D130, demande de Jonathan « trop stocker abîme ») :
+au-delà de la capacité, −10 % d'état par tranche de 10 % en trop (malus qui disparaît quand on range) ; au-delà de 30 % en trop, plus aucun
+dépôt. Remplace la règle « −10 % par case en trop » de D130 (les cases n'existent plus, voir D306).
+
+**D306 · 03/12/2026 · Entrepôt au poids** (volonté de Jonathan) : capacité en tonnes, 10 t × 1,12^(n−1) (20 t au niv 7, 86 t au 20, 2 580 t au 50) ;
+6 objets identiques de 1 kg = 6 kg. Remplace la grille de cases de D129 pour la règle (l'affichage en cases de l'inventaire peut rester,
+c'est l'affaire de la conversation principale).
+
+**D307 · 03/12/2026 · Nouvelle ressource GPU, fournie par les baies de calcul du Commandement** (le cahier dit « les ROBX utilisent du GPU »
+sans dire d'où il vient ; choix provisoire Q-G1) : le Commandement a des places de **baies de calcul** (1 + ⌊n/10⌋) ; une baie donne
+4 à 24 GPU selon sa génération et consomme 5 MW. Chaque ROBX demande 1 à 8 GPU selon sa génération. Le CPU (personnel) coordonne la base ;
+le GPU fait tourner les robots.
+
+**D308 · 03/12/2026 · La Façonneuse absorbe l'Assembleur ; Fonderie et Façonneuse ouvertes à tous ; famille « Industrie »** (volonté de
+Jonathan ; corrige D138) : la chaîne devient Foreuse → Raffinerie → Fonderie → Façonneuse (2 à 4 entrées). Ces bâtiments sont la boucle de
+base de **tous** les joueurs (BIBLE §8.2–8.3), ils ne sont donc plus « Ligue Worker » : la famille s'appelle **Industrie**. La vue Composant
+(Façonneuse + Assembleur, famille Ligue Worker) est à mettre à jour par la conversation principale.
+
+**D309 · 03/12/2026 · Bâtiments de ligue : Bourse (Trader), Radar (Support), Lance-missiles (Raider), Usine (Worker, nom provisoire)**
+(volonté de Jonathan pour les trois premiers ; le quatrième tranche la question « quel bâtiment pour la ligue Worker ? ») : l'**Usine** est une
+seconde chaîne d'assemblage réservée aux Workers (recettes de haut niveau, cadence plus forte, nombre de lots dans la Boutique Worker).
+Un joueur n'a **que le bâtiment de sa ligue** ; s'il change de ligue, l'ancien s'éteint, niveau gardé. Le Lance-missiles n'est donc plus
+un bâtiment de défense commun à tous (corrige D131 / D138).
+
+**D310 · 03/12/2026 · Quai : niveau du vaisseau = somme de ses composants ; vaisseau accepté si niveau ≤ 10 × niveau du Quai** (volonté de
+Jonathan) : un vaisseau trop haut peut **larguer** sa cargaison, mais rien ne passe de la base au vaisseau. Le Quai **répare** les vaisseaux
+à quai avec ses robots (2 %/h par robot) et a 1 + ⌊n/5⌋ places de robots. Complète D28.
+
+**D311 · 03/12/2026 · Spatioport : 2 flottes au départ, +1 tous les 10 niveaux** (volonté de Jonathan « 1 tous les 10 niveaux », calée sur la
+démo : 2 flottes au niv 8, la 3ᵉ au niv 10) : 7 flottes au niv 50. Il produit les vaisseaux et les stocke au hangar.
+
+**D312 · 03/12/2026 · Fusionneur : un objet de niveau k coûte 2^k − 1 objets identiques** (volonté de Jonathan : « niv 1 = 1 objet, niv 2 = 2 de
+plus… », son exemple de 30 objets → niv 5 arrondi à la règle : il en faut 31). Niveau maximal produit 2 + ⌊n/10⌋, 10 % de déchets.
+Remplace « 3 objets identiques → 1 de niveau supérieur » de D131.
+
+**D313 · 03/12/2026 · Réparation par les drones de la Tour** (précise D130 et D138) : chaque drone de réparation donne +1 %/h de structure
+pendant son autonomie (30 min + 6 min × niveau), Boîte à outils posée +1 %/h permanent. Remplace « +1 %/h par niveau » de D130, trop fort
+avec 50 niveaux.
+
+**D314 · 03/12/2026 · Raffinerie : tri large, fin, sélectif** (volonté de Jonathan) : chaque planète a un minerai propre et deux communs ;
+tri large 45 / 25 / 30 % de déchets ; tri fin (outil) ajoute 10 % de minerai propre ; tri sélectif (outil avancé) multiplie la part d'un
+minerai choisi par 1,5. Débit 150 kg/h × (1 + 0,12 × (n−1)).
+
+**D315 · 03/12/2026 · Les bancs d'essai du Gameplay ont leur propre canevas** (go de Jonathan) : « Fondation — Bancs d'essai Gameplay »,
+https://claude.ai/artifact/8nLBpTbAjG1DoYEbggNqFK, séparé de la maquette principale et de l'atelier des Cartes. Premier banc : la Centrale.
+
+**D316 · 03/12/2026 · Centrale v2 : des lignes « 1 pompe → 1 chaudière → 1 turbine »** (volonté de Jonathan après le premier banc ; remplace la
+partie « emplacements » de D304) : la Centrale a **1 + ⌊n/5⌋ lignes** (1 au niv 0, 2 au niv 5… 11 au niv 50). Chaque ligne a **3 emplacements**,
+un pour une pompe, un pour une chaudière, un pour une turbine ; chaque équipement a sa **génération** (d'origine, puis I à V). Une ligne produit
+autant que son **équipement le plus faible** (c'est lui qu'on affiche en orange). Pour garder le 1 pour 1, la pompe est doublée : Gen I 40 m³/h
+(2 MW) … Gen V 256 m³/h (8 MW). Génération maximale acceptée selon le niveau : I dès le niv 1, II au 8, III au 18, IV au 28, V au 38.
+Raison : on comprend d'un coup d'œil (une ligne = un circuit eau → vapeur → électricité) et on progresse en changeant une pièce à la fois.
+
+**D317 · 03/12/2026 · Niveau 0 : la base est offerte propre** (volonté de Jonathan) : tous les bâtiments communs sont **déjà posés au niveau 0**
+à l'arrivée et consomment **le quart** de leur c0 (28 MW pour toute la base). La Centrale niv 0 a une **ligne d'origine** (pompe, chaudière et
+turbine « d'origine », génération 0) qui produit **20 m³/h → 20 t/h → 40 MW, sans combustible** (chaudière à récupération), soit 39 MW nets :
+la base tourne dès la première seconde. Le combustible devient nécessaire dès qu'on pose une chaudière Gen I. L'équipement d'origine peut être
+retiré (il part à l'Entrepôt) et reposé sur une autre ligne. Complète D302 (niveaux 0 à 50).
+
+**D318 · 03/12/2026 · Le stock de combustible est un emplacement à part, avec un ordre de priorité** (volonté de Jonathan ; remplace « un seul
+combustible brûle à la fois » de D304) : la Centrale a un **stock de combustible** (capacité 1 t × niveau, 1 t au niv 0) où l'on dépose plusieurs
+combustibles. Un réglage simple les **classe par priorité** : chaque chaudière brûle le **premier combustible de la liste qu'elle sait brûler**
+et qui est en stock ; quand il est épuisé, elle passe au suivant toute seule. Le nucléaire ne va que dans une chaudière Gen IV ou V (les autres
+prennent le combustible suivant). Ordre par défaut : biomasse, charbon, gaz, carburant, nucléaire (le moins cher d'abord).
+
+**D319 · 03/12/2026 · Puissance : mode AUTO par défaut, réglage à la main en option** (précise D304) : en **AUTO**, la Centrale règle sa charge
+pour produire **juste ce que la base consomme** (jamais plus de 100 %) : pas de combustible gaspillé, rien à comprendre pour un débutant.
+En **MANUEL**, un seul curseur de 0 à 150 % : zone verte 60–80 % (économe), zone orange au-delà de 100 % (surcadençage qui use l'état, D304).
+
+**D320 · 03/12/2026 · La Centrale se gère dans sa page de la vue Composant** (présentation, à reprendre par la conversation principale) :
+en-tête du bâtiment (niveau, état, MW, AMÉLIORER), bandeau **Énergie de la base** (production / consommation), **Salle des machines** (une
+rangée par ligne, eau → vapeur → électricité animées, équipement faible en orange, lignes verrouillées avec le niveau requis), **Combustible**
+(stock en cases + priorités ▲▼) et **Puissance** (AUTO / MANUEL). Un clic sur un équipement ou une case vide ouvre l'**écran de bord** à droite :
+caractéristiques et choix d'un équipement de l'Entrepôt (D138). Planche : canevas « Fondation — Bancs d'essai Gameplay ».
+
+**D321 · 03/12/2026 · Le joueur commence avec le stock de combustible plein de charbon** (volonté de Jonathan) : 1 t de charbon dans la Centrale
+niv 0. La chaudière d'origine reste sans combustible (D317, choix provisoire Q-G11) : ce charbon sert à la première chaudière Gen I.
+
+**D322 · 03/12/2026 · Emplacements d'outils dans la Centrale** (volonté de Jonathan) : **1 + ⌊n/10⌋ emplacements** (1 au niv 0, 6 au niv 50).
+Trois premiers outils (provisoire Q-G13), un seul de chaque compte : **Régulateur automatique** (débloque le mode AUTO), **Économiseur**
+(−10 % de combustible), **Refroidisseur** (usure du surcadençage ÷ 2). Ils se fabriquent à l'Atelier. Retirer le Régulateur repasse en MANUEL.
+
+**D323 · 03/12/2026 · Puissance : MANUEL de base, réglage à valider, puis verrou de 5 min** (volonté de Jonathan ; remplace D319) :
+de base la Centrale est en **MANUEL** (100 % au départ). Un nouveau réglage (charge ou passage en AUTO) ne s'applique qu'après **VALIDER** ;
+ensuite on ne peut plus le changer pendant **5 min** (provisoire Q-G12). En **AUTO** (Régulateur posé), la charge suit toute seule la
+consommation, sans verrou. Raison : un vrai choix à assumer, et l'outil AUTO devient un objectif.
+
+**D324 · 03/12/2026 · Rust confirmé pour le serveur ; règles en module partagé ; le VPS ne compile jamais** (go de Jonathan) : serveur Rust
+(axum + sqlx, PostgreSQL), interface Svelte + TypeScript ; les règles du jeu forment un module Rust « moteur » compilé aussi en WebAssembly
+pour l'interface ; construction et image Docker sur GitHub Actions (ghcr.io), Coolify ne fait que télécharger et lancer. Connexion par email +
+mot de passe (Brevo). Première version entre amis = base + carte + flottes (choix de Jonathan), par jalons J1 à J4 (docs/BRIEF-CODE.md).
+Le code se fait dans Claude Code sur le dépôt privé Leonessa2/Fondation. Raison : VPS de 2 vCPU / 8 Go partagé (≈ 2,7 Go et 18 % de CPU déjà pris),
+calculs lourds à venir (trajets sur la grande carte, hordes, combats).
+
+**D325 · 08/12/2026 · Le relief masque le radar : réponses de Jonathan sur le banc d'essai** (atelier d'idées ; idée de Jonathan du 08/12 :
+« implanter l'idée de relief montagneux pour bloquer les ondes radar des Superviseurs afin d'offrir des passages sans détection possible
+de flottes, qui pourra être comblée par la surveillance des lieux par les Support avec une flotte radar » ; banc
+https://claude.ai/artifact/3vRr7ebVuaw795YsmDHMYx, sources maquettes/atelier-idees/relief-radar/, questions Q-RAD) :
+- **Pas de conduite différente** : pas de rase-mottes ni de croisière au choix. Une flotte au sol roule, une flotte aérienne vole à sa
+  hauteur de vol, toujours la même (3 000 m d'altitude dans l'essai, PROVISOIRE Q-RAD2).
+- **La flotte radar est une flotte ordinaire** : un pillard qui l'a dans son rayon de détection la voit et peut l'attaquer
+  (rayon d'une flotte dans l'essai : 9 km, la portée d'embuscade D691, PROVISOIRE Q-RAD5).
+- **Pas de nouveaux points de radar** : les Chantiers planétaires équipent les Superviseurs existants, ils ne posent pas de relais.
+- Pas encore : la règle n'est pas validée en entier ni codée ; à écrire pour le Code après l'avis de Jonathan sur le banc v2
+  (sonar D826 : ajouter la ligne de vue sur les cases de montagne).
+
+**D326 · 08/12/2026 · Le relief masque le radar : idée validée** (Jonathan, 08/12 : « le relief masque le radar est une idée validée ! » ;
+suite de D325, banc v2 https://claude.ai/artifact/3vRr7ebVuaw795YsmDHMYx) : seules les cases de montagne coupent les ondes des
+Superviseurs (ligne de vue depuis l'antenne) ; un pillard caché par le relief n'est pas montré sur la carte et ne peut pas être
+intercepté ; la parade est la flotte radar de la ligue Support, flotte ordinaire que le pillard peut repérer et attaquer. Chiffres
+de l'essai encore provisoires (Q-RAD2, Q-RAD5, Q-RAD6). Pas encore codé : fiche pour le Code à écrire.

@@ -4,8 +4,8 @@
 //!   de ses défenses (tourelles, gardes, bouclier, flottes, puissance à ±15 %). Il peut être repéré :
 //!   20 % de chances, plus 10 % par niveau de la Tour de drones de la cible (90 % au plus) ; la cible
 //!   apprend alors d'où il venait.
-//! - Le drone d'**exploration** trouve le gisement inconnu le plus proche de la base, comme si une
-//!   flotte l'avait prospecté.
+//! - Le drone d'**exploration** n'a pas de rôle pour l'instant (D279 : plus de gisements à trouver sur
+//!   la carte) ; CoyoTech ne le vend plus.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -101,34 +101,6 @@ pub fn reperer(cible: &mut EtatBase, de: &str, instant: i64) {
     );
 }
 
-/// Lance un drone d'exploration : il trouve le gisement inconnu le plus proche de la base.
-pub fn explorer(d: &Donnees, etat: &mut EtatBase, instant: i64) -> Result<(), Refus> {
-    if etat.tutoriel < TUTO_LIBRE {
-        return Err(Refus::DemandeInvalide);
-    }
-    let base = etat.position(d);
-    let trouve = d
-        .carte
-        .gisements
-        .iter()
-        .filter(|g| !etat.foreuse.gisements.contains(&g.roche))
-        .map(|g| (g, crate::trajets::distance(base, g.point)))
-        .min_by(|a, b| a.1.total_cmp(&b.1));
-    let (gisement, distance) = trouve.ok_or(Refus::RienAExplorer)?;
-    actions::prendre(etat, DRONE_EXPLO, 1.0)?;
-    let roche = gisement.roche.clone();
-    etat.foreuse.gisements.push(roche.clone());
-    crate::journal::noter(
-        etat,
-        instant,
-        crate::journal::Evenement::Exploration {
-            roche,
-            distance_km: (distance * d.flottes.regles.km_par_u * 10.0).round() / 10.0,
-        },
-    );
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -151,16 +123,5 @@ mod tests {
         assert!((rapport.puissance - vraie).abs() <= vraie * 0.15 + 10.0);
         assert_eq!(moi.stock(DRONE_ESPION), 0.0);
         assert_eq!(moi.espionnages.len(), 1);
-    }
-
-    #[test]
-    fn le_drone_d_exploration_trouve_le_gisement_le_plus_proche() {
-        let d = donnees();
-        let mut etat = EtatBase::neuve(0);
-        etat.ajouter(DRONE_EXPLO, 1.0);
-        let connus = etat.foreuse.gisements.len();
-        explorer(d, &mut etat, 10).unwrap();
-        assert_eq!(etat.foreuse.gisements.len(), connus + 1);
-        assert_eq!(explorer(d, &mut etat, 10), Err(Refus::ObjetAbsent));
     }
 }

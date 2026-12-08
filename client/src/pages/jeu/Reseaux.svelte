@@ -3,7 +3,7 @@
   // de gaz de ville, par abonnement à la semaine. Le confort contre la marge : produire soi-même revient
   // moins cher. Chaque réseau en une carte : ce qu'il apporte, son prix pour cette base, son état.
   import { agir, jeu } from '../../lib/base.svelte';
-  import { duree, nombre, remplir } from '../../lib/format';
+  import { duree, dureeJeuReel, nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -12,7 +12,6 @@
   const t = textes.jeu.reseaux;
   const fiches: Record<string, { nom: string; apport: string }> = t.fiches;
 
-  const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
   function apport(r: VueBase['reseaux'][number]): string {
     return remplir(fiches[r.id]?.apport ?? '', { mw: nombre(r.mw), m3h: nombre(r.m3h_par_ligne) });
@@ -23,7 +22,7 @@
   <p class="aide">{t.aide}</p>
   {#if vue.blackout}
     <!-- D811 : un Blackout coupe l'électricité et le gaz de ville. -->
-    <p class="blackout">{remplir(t.blackout, { heure: heure.format(new Date(vue.blackout * 1000)) })}</p>
+    <p class="blackout">{remplir(t.blackout, { temps: dureeJeuReel(Math.max(0, vue.blackout - vue.maintenant)) })}</p>
   {/if}
   <div class="cartes">
     {#each vue.reseaux as r (r.id)}

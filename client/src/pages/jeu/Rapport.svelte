@@ -9,7 +9,7 @@
   import { adresseReplay, niveauCombat, ouvrirReplay } from '../../lib/combat.svelte';
   import { cheminBatiment, cheminFlotte } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
-  import { duree, nombre, poids, remplir } from '../../lib/format';
+  import { dureeJeuReel, nombre, poids, remplir } from '../../lib/format';
   import Lien from '../../lib/Lien.svelte';
   import { bilan, campDuJoueur, issue, nomAdverse, pointsPerdus, prixReparation } from '../../lib/rapport';
   import textes from '../../textes/fr.json';
@@ -85,7 +85,7 @@
       }
       if (r.tombee) {
         const regles = jeu.catalogue!.flottes.combat.raid;
-        liste.push({ titre: t.securisee, texte: remplir(t.securisee_d, { duree: duree(regles.securisee_s) }), valeur: '', ton: '#ffb547' });
+        liste.push({ titre: t.securisee, texte: remplir(t.securisee_d, { duree: dureeJeuReel(regles.securisee_s) }), valeur: '', ton: '#ffb547' });
       }
       if (assaillant && r.prime_tx > 0) {
         liste.push({ titre: t.prime_touchee, texte: remplir(t.prime_touchee_d, { cible: r.cible }), valeur: `+${nombre(r.prime_tx)} TX`, ton: '#5fe0a0' });
@@ -149,7 +149,7 @@
     const regles = jeu.catalogue!.flottes.combat;
     liste.push(
       combat.ruche_detruite
-        ? { titre: t.ruche_detruite, texte: remplir(t.ruche_detruite_d, { duree: duree(regles.repousse_s) }), valeur: '', ton: '#5fe0a0' }
+        ? { titre: t.ruche_detruite, texte: remplir(t.ruche_detruite_d, { duree: dureeJeuReel(regles.repousse_s) }), valeur: '', ton: '#5fe0a0' }
         : { titre: t.ruche_debout, texte: t.ruche_debout_d, valeur: '', ton: '#ffb547' },
     );
     const points = pointsPerdus(combat);

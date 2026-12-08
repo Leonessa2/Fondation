@@ -4,7 +4,8 @@ Jeu de gestion et de stratégie spatiale par navigateur. Ce dépôt contient **t
 les règles du jeu et les décisions sont dans `docs/` (copie des documents du projet).
 
 À lire d'abord : `docs/PLAN-RUST.md` (plan technique), `docs/BRIEF-CODE.md` (contenu et jalons),
-`docs/DECISIONS.md` (décisions, D500 et suivantes pour le code).
+`docs/DECISIONS.md` (index des décisions ; celles du code : `DECISIONS-D500-D599_code.md`,
+`DECISIONS-D600-D699_code.md`, puis `DECISIONS-D800-D899_code.md` pour les nouvelles).
 
 ## Ce qu'il y a dedans
 

@@ -7,7 +7,7 @@
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
-  import { duree, nombre, remplir } from '../../lib/format';
+  import { dureeJeuReel, nombre, remplir } from '../../lib/format';
   import { BANNIERES } from '../../lib/images';
   import textes from '../../textes/fr.json';
   import type { Chantiers } from '../../types/Chantiers';
@@ -83,7 +83,7 @@
             <span class="tag">{fiches[c.id]?.tag ?? ''}</span>
             <span class="mono niveau">
               {#if c.projet}
-                {c.actif_reste_s ? remplir(t.projet_actif, { temps: duree(c.actif_reste_s) }) : t.projet_repos}
+                {c.actif_reste_s ? remplir(t.projet_actif, { temps: dureeJeuReel(c.actif_reste_s) }) : t.projet_repos}
               {:else}
                 {fini(c) ? remplir(t.niveau_max, { n: c.niveau }) : remplir(t.niveau, { n: c.niveau, suivant: c.niveau + 1 })}
               {/if}

@@ -18,7 +18,7 @@ const lignes = [
   DEBUT,
   '# Les emplacements du lancement (D291, D292) : le serveur donne à chaque nouveau colon le premier libre,',
   "# dans cet ordre (territoire de la Métropole 1, puis 2, puis 3). lieu = numéro dans cartes-jeu/<planète>/lieux.json ;",
-  '# metropole = la Métropole de rattachement (1 à 3) ; roche = le code de la roche rare du coin. Ne pas retoucher à la main.',
+  '# metropole = la Métropole de rattachement (1 à 3) ; volume et rare = les codes des roches de ses deux gisements (D277, D279). Ne pas retoucher à la main.',
 ];
 for (const g of lancement) {
   const l = parId.get(g.lieu);
@@ -30,7 +30,8 @@ for (const g of lancement) {
     `ordre = ${g.ordre}`,
     `point = [${l.x.toFixed(1)}, ${l.y.toFixed(1)}]`,
     `metropole = ${l.metropole}`,
-    `roche = "${g.rare}"`,
+    `volume = "${g.volume}"`,
+    `rare = "${g.rare}"`,
   );
 }
 lignes.push(FIN);
@@ -39,8 +40,8 @@ let texte = readFileSync(sortie, 'utf8');
 const debut = texte.indexOf(DEBUT);
 if (debut >= 0) {
   const fin = texte.indexOf(FIN, debut);
-  texte = texte.slice(0, debut).trimEnd() + '\n';
-  if (fin >= 0) texte += texte.slice(fin + FIN.length);
+  const suite = fin >= 0 ? texte.slice(fin + FIN.length) : '';
+  texte = texte.slice(0, debut).trimEnd() + '\n' + suite;
 }
 writeFileSync(sortie, `${texte.trimEnd()}\n\n${lignes.join('\n')}\n`);
 console.log(`${lancement.length} emplacements écrits dans ${sortie}`);

@@ -27,6 +27,11 @@ risque_pct: number,
  */
 resolu: boolean, 
 /**
+ * La zone des étrangers où elle se pose avant de voler jusqu'à la Métropole (0 à 2, D288) :
+ * choisie au départ, connue des habitants seulement à l'atterrissage.
+ */
+zone?: number, 
+/**
  * En escale, la flotte est partie raider une colonie de la planète (D685).
  */
 raid?: RaidEnRoute, };

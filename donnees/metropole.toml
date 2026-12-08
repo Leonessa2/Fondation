@@ -78,10 +78,30 @@ categories = ["combustible", "ressource", "roche"]
 chez_soi_tx = 1.5
 ailleurs_tx = 7.5
 stock_moitie_kg = 10000.0
+# Chaque Métropole écoule 5 % de son stock d'exotique étranger par heure (D287) : à moitié en ≈ 14 h.
+ecoulement_pct_h = 5.0
 plancher_tx = 1.5
 # Une flotte venue d'ailleurs, en escale, achète l'exotique de la planète à ce prix (D601), pour le
 # rapporter chez elle en contrebande. PROVISOIRE (Q-K42).
 achat_chez_soi_tx = 2.5
+
+# Les commandes des Métropoles (D289, GISEMENTS §11) : chaque lundi, 3 par Métropole, valables 7 jours ; au moins
+# un minerai rare ; jamais deux semaines de suite le même dans une Métropole, ni le même dans deux Métropoles d'une
+# planète la même semaine ; pas le charbon. Quantité : bases × heures × une ligne de ligne_kg_h sur la roche la plus
+# riche en ce minerai, arrondie à deux chiffres. Prix : facteur × le rachat de Sellr. Le Canal Radio annonce la
+# publication, puis chaque commande remplie à annonce_pct %. publication_h : heure UTC du lundi (11 h = midi à
+# Paris en hiver). PROVISOIRE : l'heure.
+[commandes]
+publication_h = 11
+par_metropole = 3
+volume = ["ferrite", "cuprite", "aluminium", "titane", "lithium"]
+rares = ["uranium", "argent", "or", "platine", "terres_rares", "diamants"]
+bases = 4.0
+heures = 72.0
+ligne_kg_h = 100.0
+facteur_volume = 2.0
+facteur_rare = 3.0
+annonce_pct = 80.0
 
 # Les trois Métropoles de chaque planète (D585, PROVISOIRE Q-K30), dans l'ordre des cartes
 # (cartes-jeu/<planète>/lieux.json, numéro 1, 2, 3). Teide en premier, avec ses villes ci-dessus.
@@ -183,10 +203,12 @@ objet = "fil"
 compagnie = "sellr"
 vente = 9.2
 
+# Le minerai exotique de la planète, racheté chez soi au cours plancher (D283) : 1,5 TX/kg. Sur une
+# autre planète, l'article prend le nom de son exotique.
 [[article]]
 objet = "teidite"
 compagnie = "sellr"
-vente = 4.0
+vente = 1.5
 
 # La ferraille du Recycleur (D552). PROVISOIRE (Q-K24).
 [[article]]
@@ -269,110 +291,116 @@ objet = "diamants"
 compagnie = "sellr"
 vente = 80
 
+# L'argent, 12e minerai (D286). PROVISOIRE.
+[[article]]
+objet = "argent"
+compagnie = "sellr"
+vente = 8
+
 [[article]]
 objet = "hematite"
 compagnie = "sellr"
-vente = 0.23
+vente = 0.27
 
 [[article]]
 objet = "chalcopyrite"
 compagnie = "sellr"
-vente = 0.25
+vente = 0.27
 
 [[article]]
 objet = "charbon_brut"
 compagnie = "sellr"
-vente = 0.02
+vente = 0.22
 
 [[article]]
 objet = "uraninite"
 compagnie = "sellr"
-vente = 0.42
+vente = 0.32
 
 [[article]]
 objet = "minerai_aurifere"
 compagnie = "sellr"
-vente = 0.7
+vente = 0.32
 
 [[article]]
 objet = "minerai_platinifere"
 compagnie = "sellr"
-vente = 0.88
+vente = 0.32
 
 [[article]]
 objet = "bauxite"
 compagnie = "sellr"
-vente = 0.21
+vente = 0.26
 
 [[article]]
 objet = "ilmenite"
 compagnie = "sellr"
-vente = 0.37
+vente = 0.30
 
 [[article]]
 objet = "spodumene"
 compagnie = "sellr"
-vente = 0.42
+vente = 0.32
 
 [[article]]
 objet = "monazite"
 compagnie = "sellr"
-vente = 0.63
+vente = 0.32
 
 [[article]]
 objet = "kimberlite"
 compagnie = "sellr"
-vente = 1.12
+vente = 0.32
 
 [[article]]
 objet = "sulfure_polymetallique"
 compagnie = "sellr"
-vente = 0.52
+vente = 0.31
 
 [[article]]
 objet = "quartz_aurifere"
 compagnie = "sellr"
-vente = 0.4
+vente = 0.31
 
 [[article]]
 objet = "pegmatite_complexe"
 compagnie = "sellr"
-vente = 0.31
+vente = 0.29
 
 [[article]]
 objet = "roche_titanifere"
 compagnie = "sellr"
-vente = 0.32
+vente = 0.29
 
 [[article]]
 objet = "roche_uranifere"
 compagnie = "sellr"
-vente = 0.35
+vente = 0.30
 
 [[article]]
 objet = "polymetallique_argentifere"
 compagnie = "sellr"
-vente = 0.55
+vente = 0.32
 
 [[article]]
 objet = "terres_rares_complexe"
 compagnie = "sellr"
-vente = 0.4
+vente = 0.31
 
 [[article]]
 objet = "roche_carbonee"
 compagnie = "sellr"
-vente = 0.22
+vente = 0.27
 
 [[article]]
 objet = "minerai_diamantifere"
 compagnie = "sellr"
-vente = 0.67
+vente = 0.31
 
 [[article]]
 objet = "sulfure_aurifere"
 compagnie = "sellr"
-vente = 0.53
+vente = 0.32
 
 # Total vend les combustibles.
 [[article]]
@@ -552,18 +580,13 @@ compagnie = "defense_steel"
 achat = 12800.0
 vente = 5120.0
 
-# CoyoTech (BIBLE §9.2 et §11.1, D648) : drones d'espionnage et d'exploration. PROVISOIRE (Q-K60).
+# CoyoTech (BIBLE §9.2 et §11.1, D648) : drones d'espionnage. PROVISOIRE (Q-K60). Le drone
+# d'exploration n'a plus de rôle pour l'instant (D279 : plus de gisements à trouver sur la carte).
 [[article]]
 objet = "drone_espion"
 compagnie = "coyotech"
 achat = 250.0
 vente = 100.0
-
-[[article]]
-objet = "drone_explo"
-compagnie = "coyotech"
-achat = 200.0
-vente = 80.0
 
 # Le radar de bord des véhicules (D692, D43). PROVISOIRE (Q-K73).
 [[article]]

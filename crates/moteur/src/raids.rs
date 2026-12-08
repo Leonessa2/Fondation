@@ -533,6 +533,7 @@ mod tests {
             alerte: false,
             risque_pct: 0.0,
             resolu: true,
+            zone: None,
             raid: None,
         });
         f

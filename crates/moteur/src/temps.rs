@@ -80,6 +80,10 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             }
         }
     }
+    // Les commandes des Métropoles (D289) : publiées le lundi, remplies à 80 %.
+    if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
+        crate::commandes_metropoles::annoncer(d, etat, depuis, maintenant);
+    }
     // La marée change (D633) : le Canal Radio annonce la dernière, pas toutes celles d'une longue absence.
     if maintenant > depuis
         && etat.tutoriel >= crate::etat::TUTO_LIBRE
@@ -388,9 +392,10 @@ mod tests {
         assert_eq!(etat.calcule_le, HEURE);
         // 2 ROBX Gen I : 50 kg de roches du sous-sol (D549) ; les 50 kg chargés dans la Raffinerie
         // sont traités ; minerais et scories restent dans son stockage (D572).
-        assert!(proche(etat.stock(&raffine("ferrite")), 20.0, 1e-6));
-        assert!(proche(etat.stock(&raffine("cuprite")), 12.5, 1e-6));
-        assert!(proche(etat.stock(&raffine("scories")), 12.5, 1e-6));
+        assert!(proche(etat.stock(&raffine("teidite")), 20.0, 1e-6));
+        assert!(proche(etat.stock(&raffine("ferrite")), 2.0, 1e-6));
+        assert!(proche(etat.stock(&raffine("cuprite")), 1.1, 1e-6));
+        assert!(proche(etat.stock(&raffine("scories")), 22.4, 1e-6));
         assert_eq!(etat.stock("ferrite"), 0.0);
         let roches: f64 = crate::donnees::donnees()
             .roches
@@ -485,7 +490,7 @@ mod tests {
         assert!(fin.centrale.stock.is_empty());
         assert!(proche(
             fin.stock(&raffine("cuprite")),
-            6.25 * 132.0 * 0.25,
+            6.25 * 132.0 * 0.022,
             1e-3
         ));
     }
@@ -528,8 +533,8 @@ mod tests {
             1e-6
         ));
         let production_6h = etat.stock(&raffine("cuprite"));
-        // La Raffinerie de niveau 0 traite 132 kg/h : un quart en cuprite.
-        assert!(proche(production_6h, 6.0 * 132.0 * 0.25, 1e-6));
+        // La Raffinerie de niveau 0 traite 132 kg/h : 2,2 % en cuprite (D282).
+        assert!(proche(production_6h, 6.0 * 132.0 * 0.022, 1e-6));
 
         avancer(&mut etat, 7 * HEURE);
         assert!(etat.centrale.stock.is_empty());
@@ -539,13 +544,13 @@ mod tests {
         // Un quart d'heure de production en plus, pas davantage.
         assert!(proche(
             etat.stock(&raffine("cuprite")),
-            6.25 * 132.0 * 0.25,
+            6.25 * 132.0 * 0.022,
             1e-6
         ));
         avancer(&mut etat, 100 * HEURE);
         assert!(proche(
             etat.stock(&raffine("cuprite")),
-            6.25 * 132.0 * 0.25,
+            6.25 * 132.0 * 0.022,
             1e-6
         ));
     }

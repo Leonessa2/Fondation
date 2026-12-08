@@ -485,6 +485,11 @@ pub struct Saut {
     /// Vrai une fois l'approche jouée (interceptée ou non).
     #[serde(default)]
     pub resolu: bool,
+    /// La zone des étrangers où elle se pose avant de voler jusqu'à la Métropole (0 à 2, D288) :
+    /// choisie au départ, connue des habitants seulement à l'atterrissage.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub zone: Option<u8>,
     /// En escale, la flotte est partie raider une colonie de la planète (D685).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -504,6 +509,20 @@ pub fn tirage(depart: i64, ville: &str, rang: usize) -> f64 {
     x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
     x ^= x >> 31;
     (x >> 11) as f64 / (1u64 << 53) as f64 * 100.0
+}
+
+/// Les trois zones d'atterrissage des étrangers d'une Métropole (D288), à `zone_distance_u` d'elle,
+/// à 120° l'une de l'autre, tournées selon la ville. Aucune : ville inconnue.
+pub fn zones_etrangers(d: &Donnees, ville: &str) -> Option<[Point; 3]> {
+    let planete = d.planete_de_ville(ville)?;
+    let carte = &crate::donnees::donnees_de(&planete.id).carte;
+    let centre = *carte.villes.get(ville)?;
+    let r = d.flottes.saut.zone_distance_u;
+    let depart = tirage(0, ville, 0) / 100.0 * std::f64::consts::TAU;
+    Some(std::array::from_fn(|k| {
+        let a = depart + k as f64 * std::f64::consts::TAU / 3.0;
+        trajets::ramener([centre[0] + r * a.cos(), centre[1] + r * a.sin()])
+    }))
 }
 
 /// Ce qu'une flotte ne perd jamais, même tombée à 0 % (D656) : les humains (personnel, survivants)

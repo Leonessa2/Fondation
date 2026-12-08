@@ -416,3 +416,8 @@ Format : 1600 × 1000 px (16:9 un peu haut), JPG ou WebP. Les spots marchent dé
   Si tu veux des illustrations : « Illustration publicitaire des années 1950, peinture gouache, couleurs crème, rouge et turquoise,
   [une bouteille de soda rouge à étiquette crème / une conserve de ragoût fumante / un robot domestique souriant qui porte un plateau /
   un petit chien robot de chantier], fond uni, sans texte. » (aucun personnage ni logo d'un jeu existant).
+
+## Ajout du 08/12 (Code, D833)
+- **Argent (minerai)** : le 12e minerai n'a pas encore d'image ; la liste des minerais en montre une pour chacun. À trouver en
+  ligne (image libre) : un morceau d'argent natif ou de minerai argentifère, sur fond neutre, photo réaliste. En attendant, son
+  nom s'affiche seul.

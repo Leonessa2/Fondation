@@ -6,7 +6,7 @@
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { commanderAdmin, jeu, nomObjet } from '../../lib/base.svelte';
-  import { duree, nombre, remplir } from '../../lib/format';
+  import { dureeJeuReel, nombre, remplir } from '../../lib/format';
   import { nomStructure } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { DemandeAdmin } from '../../types/DemandeAdmin';
@@ -61,7 +61,7 @@
       <span class="lab">{t.avancer}</span>
       {#each [3600, 6 * 3600, 86_400] as pas (pas)}
         <button class="btn sm" disabled={jeu.occupe} onclick={() => void commander({ type: 'sauter', jusqu_a: p.maintenant + pas }, t.saute)}>
-          {remplir(t.plus, { temps: duree(pas) })}
+          {remplir(t.plus, { temps: dureeJeuReel(pas) })}
         </button>
       {/each}
     </div>
@@ -70,7 +70,7 @@
         {#each p.prochains as e (e.sorte)}
           <tr>
             <td class="nom">{nom(e)}</td>
-            <td class="mono">{e.en_cours ? t.en_cours : remplir(t.dans, { temps: duree(e.debut - p.maintenant) })}</td>
+            <td class="mono">{e.en_cours ? t.en_cours : remplir(t.dans, { temps: dureeJeuReel(e.debut - p.maintenant) })}</td>
             <td class="mono">{e.distance_u !== undefined ? remplir(t.a_km, { km: nombre(e.distance_u * kmParU, 1) }) : ''}</td>
             <td>
               {#if !e.en_cours}
@@ -106,7 +106,7 @@
     <h3>{t.vers}</h3>
     <div class="ligne">
       <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'ver' }, t.ver_fait)}>{t.ver}</button>
-      <span class="note">{p.projet_vers ? remplir(t.projet_actif, { heure: date(p.projet_vers) }) : t.projet_repos}</span>
+      <span class="note">{p.projet_vers ? remplir(t.projet_actif, { temps: dureeJeuReel(Math.max(0, p.projet_vers - p.maintenant)) }) : t.projet_repos}</span>
       <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'projet_vers', actif: !p.projet_vers }, t.projet_fait)}>
         {p.projet_vers ? t.projet_arreter : t.projet_lancer}
       </button>

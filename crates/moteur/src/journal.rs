@@ -287,6 +287,17 @@ pub enum Evenement {
     },
     /// La mer monte (`haute`) ou descend sur la planète (D633).
     Maree { haute: bool },
+    /// Les Métropoles de la planète publient leurs commandes de la semaine (D289).
+    CommandesPubliees {
+        #[ts(type = "number")]
+        semaine: i64,
+    },
+    /// Une commande d'une Métropole de la planète est remplie à 80 % (D289).
+    CommandeRemplie {
+        ville: String,
+        objet: String,
+        pct: f64,
+    },
     /// Un gisement repéré en route par la cartographie (D609).
     Gisement { roche: String, equipier: String },
     /// Un point d'intérêt repéré en route (D611).

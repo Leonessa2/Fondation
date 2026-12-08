@@ -18,6 +18,10 @@ carburant_kg_h: number,
  */
 approche_s: number, 
 /**
+ * La distance des trois zones des étrangers à leur Métropole (unités, D288).
+ */
+zone_distance_u: number, 
+/**
  * Risque d'interception par les bots (D599) : base, par tonne d'exotique, plafond, en %.
  */
 interception_base_pct: number, interception_par_tonne_pct: number, interception_max_pct: number, 

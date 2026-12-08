@@ -28,8 +28,9 @@ voyagent) et un univers impérial au ton bureaucratique et cynique, porté par u
 - Vues : Espace, Planète, Lieu, Composant (pages bâtiment), Radio ; une Métropole par planète avec ses quartiers et ses enseignes.
 
 ## Capabilities and Constraints
-- Règles et chiffres : `docs/BIBLE.md` ; décisions datées : `docs/DECISIONS.md` (l'original est dans le dossier du projet,
-  `code/docs` en est une copie).
+- Règles et chiffres : `docs/BIBLE.md` ; décisions datées : index `docs/DECISIONS.md`, un fichier par plage
+  (code : `DECISIONS-D500-D599_code.md`, `DECISIONS-D600-D699_code.md`, nouvelles dans `DECISIONS-D800-D899_code.md`) ;
+  l'original est dans le dossier du projet, `code/docs` en est une copie.
 - Textes du jeu : `client/src/textes/fr.json`. Le jeu **tutoie** le joueur.
 - Les maquettes publiées font foi pour la disposition et l'apparence des écrans (maquette principale, puis maquettes v3, v4).
 - Rien ne part en production sans l'accord de Jonathan.

@@ -1673,6 +1673,7 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
             alerte: false,
             risque_pct: 0.0,
             resolu: true,
+            zone: None,
             raid: None,
         });
         f
@@ -1998,6 +1999,7 @@ async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
                 alerte: false,
                 risque_pct: 0.0,
                 resolu: true,
+                zone: None,
                 raid: None,
             });
             e.flottes = vec![f];
@@ -2251,6 +2253,7 @@ async fn une_flotte_en_couverture_defend_la_voisine(base: PgPool) {
                 alerte: false,
                 risque_pct: 0.0,
                 resolu: true,
+                zone: None,
                 raid: None,
             });
             e.flottes = vec![f];
@@ -2438,6 +2441,7 @@ async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
                 alerte: false,
                 risque_pct: 0.0,
                 resolu: true,
+                zone: None,
                 raid: None,
             });
             e.flottes = vec![f];
@@ -2625,6 +2629,7 @@ async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
                 alerte: false,
                 risque_pct: 0.0,
                 resolu: true,
+                zone: None,
                 raid: None,
             });
             e.flottes = vec![f];
@@ -2873,4 +2878,135 @@ async fn le_tchat_de_la_planete(base: PgPool) {
         .execute(&base)
         .await
         .unwrap();
+}
+
+/// D289 et D287 : les commandes des Métropoles et le stock d'exotique sont partagés par la planète. Deux colons
+/// livrent la même commande sans la dépasser ; deux ventes d'aliarium à Port-Sélène font monter le même stock.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn commandes_et_stock_d_exotique_partages(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+
+    let banc = banc(base.clone());
+    let noms = ["Helia", "Varek", "Brann", "Toma"];
+    let mut cookies = Vec::new();
+    for nom in noms {
+        let cookie = banc
+            .joueur_confirme(&format!("{}@exemple.fr", nom.to_lowercase()), nom, MDP)
+            .await;
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(&cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+        cookies.push(cookie);
+    }
+    let d = moteur::donnees::donnees();
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let c = moteur::commandes_metropoles::de_la_ville(d, "port_selene", maintenant)
+        .into_iter()
+        .next()
+        .expect("une commande cette semaine");
+    for nom in noms {
+        let (id, texte): (uuid::Uuid, String) =
+            sqlx::query_as("select id, etat::text from bases where nom = $1")
+                .bind(format!("Avant-poste de {nom}"))
+                .fetch_one(&base)
+                .await
+                .unwrap();
+        let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+        etat.tutoriel = TUTO_LIBRE;
+        etat.ajouter(&c.objet, c.quantite_kg);
+        etat.ajouter("aliarium", 40.0);
+        sqlx::query("update bases set etat = $2::jsonb where id = $1")
+            .bind(id)
+            .bind(serde_json::to_string(&etat).unwrap())
+            .execute(&base)
+            .await
+            .unwrap();
+    }
+    let livrer = |kg: f64| json!({ "type": "livrer_commande", "commande": c.id, "quantite": kg });
+    let premiere = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(livrer(c.quantite_kg - 5.0)),
+            Some(&cookies[0]),
+        )
+        .await;
+    assert_eq!(premiere.statut, StatusCode::OK, "{:?}", premiere.corps);
+    // Il ne manque que 5 kg : Varek n'en livre pas plus, puis la commande est fermée.
+    let seconde = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(livrer(50.0)),
+            Some(&cookies[1]),
+        )
+        .await;
+    assert_eq!(seconde.statut, StatusCode::OK, "{:?}", seconde.corps);
+    let livre: f64 = sqlx::query_scalar("select livre_kg from commandes_metropoles where id = $1")
+        .bind(&c.id)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert!((livre - c.quantite_kg).abs() < 1e-6, "{livre}");
+    let fermee = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(livrer(1.0)),
+            Some(&cookies[2]),
+        )
+        .await;
+    assert_eq!(fermee.corps["erreur"], "commande_fermee");
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&cookies[3]))
+        .await;
+    let vu = lue.corps["etat"]["commandes_livrees"][&c.id]
+        .as_f64()
+        .unwrap_or(0.0);
+    assert!((vu - c.quantite_kg).abs() < 1e-6, "{vu}");
+
+    // D287 : 40 kg d'aliarium vendus à Sellr, deux fois : le second est payé un peu moins.
+    let vendre =
+        json!({ "type": "vendre", "compagnie": "sellr", "objet": "aliarium", "quantite": 40.0 });
+    let mut bruts = Vec::new();
+    for cookie in &cookies[2..] {
+        let vente = banc
+            .appel(
+                Method::POST,
+                "/api/base/action",
+                Some(vendre.clone()),
+                Some(cookie),
+            )
+            .await;
+        assert_eq!(vente.statut, StatusCode::OK, "{:?}", vente.corps);
+        let cargo = vente.corps["etat"]["commandes"]
+            .as_array()
+            .unwrap()
+            .last()
+            .cloned()
+            .unwrap();
+        bruts.push(cargo["brut_tx"].as_i64().unwrap());
+    }
+    assert_eq!(bruts[0], 299);
+    assert!(bruts[1] < bruts[0], "{bruts:?}");
+    let stock: f64 = sqlx::query_scalar(
+        "select kg from stocks_exotiques where ville = 'port_selene' and exotique = 'aliarium'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!((stock - 80.0).abs() < 0.1, "{stock}");
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&cookies[0]))
+        .await;
+    assert!(
+        lue.corps["etat"]["stocks_exotiques"]["port_selene/aliarium"]["kg"]
+            .as_f64()
+            .unwrap_or(0.0)
+            > 79.0
+    );
 }

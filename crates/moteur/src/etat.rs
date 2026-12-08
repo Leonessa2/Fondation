@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::actions::Materiau;
-use crate::donnees::{donnees, Donnees, Point};
+use crate::donnees::{donnees, Donnees, Point, SOUS_SOL};
 use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
@@ -252,6 +252,26 @@ pub struct EtatBase {
     #[serde(default)]
     #[ts(type = "Record<string, number>")]
     pub feux_eteints: crate::dangers::Eteints,
+    /// Le stock d'exotique étranger de chaque Métropole (D287), par `ville/exotique` : le serveur
+    /// l'écrit à chaque lecture et avant chaque action.
+    #[serde(default)]
+    pub stocks_exotiques: crate::exotique::Stocks,
+    /// Ce qui a été livré aux commandes des Métropoles de la semaine (D289), par commande : le serveur
+    /// l'écrit à chaque lecture et avant chaque action.
+    #[serde(default)]
+    pub commandes_livrees: BTreeMap<String, f64>,
+    /// Les commandes déjà annoncées remplies à 80 % au Canal Radio (D289).
+    #[serde(default)]
+    pub commandes_annoncees: Vec<String>,
+    /// Ce que l'action a livré aux commandes : le serveur l'ajoute à leur total. Jamais enregistré.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub livraisons: Vec<crate::commandes_metropoles::Livraison>,
+    /// Ce que l'action a vendu d'exotique étranger aux Métropoles : le serveur l'ajoute à leur stock.
+    /// Jamais enregistré.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub ventes_exotiques: Vec<crate::exotique::VenteExotique>,
     /// Les raids de la Capitale déjà annoncés à demi-mot au Canal Radio (D656).
     #[serde(default)]
     pub camps_mobilises: Vec<String>,
@@ -546,7 +566,8 @@ pub struct EtatForeuse {
     /// ligne absente puise dans le sous-sol.
     #[serde(default)]
     pub sources: Vec<String>,
-    /// Les gisements que la base possède (D549) : des roches. Une flotte les prospecte sur la carte (D555).
+    /// Les deux gisements de la base (D277, D279) : les roches de son emplacement, celle de volume puis
+    /// la rare. Ils sont dans la base : une ligne les choisit comme source, sans aller nulle part.
     #[serde(default)]
     pub gisements: Vec<String>,
 }
@@ -649,7 +670,7 @@ impl EtatBase {
             .collect();
         let mut lignes = vec![Ligne::default(); d.centrale.lignes(0)];
         lignes[0] = Ligne::simple(0, 0, 0);
-        EtatBase {
+        let mut base = EtatBase {
             planete: d.planete.clone(),
             version: VERSION_ETAT,
             calcule_le: maintenant,
@@ -715,6 +736,11 @@ impl EtatBase {
             camps_mobilises: Vec::new(),
             activite: Default::default(),
             feux_eteints: Default::default(),
+            stocks_exotiques: Default::default(),
+            commandes_livrees: BTreeMap::new(),
+            commandes_annoncees: Vec::new(),
+            livraisons: Vec::new(),
+            ventes_exotiques: Vec::new(),
             casier: Vec::new(),
             couvees: BTreeMap::new(),
             coups_couvees: Vec::new(),
@@ -738,7 +764,10 @@ impl EtatBase {
             mission: None,
             missions_faites: Vec::new(),
             degats_pct: 0.0,
-        }
+        };
+        // D279 : ses deux gisements, ceux de son emplacement.
+        base.poser_gisements();
+        base
     }
 
     /// La base d'un nouveau joueur : l'arrivée scénarisée (D529). Rien ne tourne ; le joueur n'a
@@ -776,8 +805,23 @@ impl EtatBase {
         base
     }
 
+    /// D279 : les gisements de la base sont ceux de son emplacement (ils remplacent ceux qu'une flotte
+    /// prospectait, D555) ; une ligne qui puisait ailleurs revient au sous-sol.
+    pub fn poser_gisements(&mut self) {
+        let gisements = self.donnees().gisements_de(self.emplacement);
+        if self.foreuse.gisements != gisements {
+            for source in &mut self.foreuse.sources {
+                if !gisements.contains(source) {
+                    *source = SOUS_SOL.to_string();
+                }
+            }
+            self.foreuse.gisements = gisements;
+        }
+    }
+
     /// Met à jour une base enregistrée par une version précédente du jeu.
     pub fn mettre_a_jour(&mut self) {
+        self.poser_gisements();
         // D654 : les bases d'avant les couvées les voient naître à leur prochain calcul.
         if self.couvees_depuis == 0 {
             self.couvees_depuis = self.calcule_le;
@@ -1119,6 +1163,7 @@ impl EtatBase {
                 alerte: false,
                 risque_pct: 0.0,
                 resolu: true,
+                zone: None,
                 raid: None,
             });
         }

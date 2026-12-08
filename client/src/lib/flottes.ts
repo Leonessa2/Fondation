@@ -351,8 +351,6 @@ export function nomLieu(vue: VueBase, point: Point): string {
   const mission = jeu.catalogue!.missions.mission.find((m) => m.id === vue.etat.mission);
   if (mission && surPlace(point, mission.retrait)) return missions[mission.id].titre;
   const ville = Object.values(jeu.catalogue!.carte.villes).find((p) => surPlace(point, p!));
-  const gisement = jeu.catalogue!.carte.gisement.find((g) => surPlace(point, g.point));
-  if (!ville && gisement) return remplir(textes.jeu.planete.gisement, { roche: nomObjet(gisement.roche) });
   return nomPoint(ville ?? point);
 }
 

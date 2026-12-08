@@ -10,8 +10,6 @@ use ts_rs::TS;
 
 use crate::donnees::Donnees;
 use crate::etat::{EtatBase, TUTO_LIBRE};
-use crate::flottes::Trajet;
-use crate::trajets;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -19,7 +17,7 @@ use crate::trajets;
 pub enum Competence {
     /// Toute la flotte roule plus vite.
     Navigation,
-    /// Les gisements proches du chemin sont prospectés au passage (D555).
+    /// Des éléments à récupérer apparaissent le long du chemin, d'abord privés, puis publics (D611).
     Cartographie,
 }
 
@@ -157,7 +155,7 @@ pub fn forme_a(d: &Donnees, etat: &EtatBase, id: &str, t: i64) -> f64 {
     }
 }
 
-/// Écrit la forme d'un équipier à l'instant `t` ; la cartographie prospecte ce qu'elle a longé.
+/// Écrit la forme d'un équipier à l'instant `t` ; la cartographie repère les points d'intérêt longés.
 pub fn regler(d: &Donnees, etat: &mut EtatBase, id: &str, t: i64) {
     if !etat.equipage.contains_key(id) {
         return;
@@ -169,10 +167,6 @@ pub fn regler(d: &Donnees, etat: &mut EtatBase, id: &str, t: i64) {
             let dispo = forme_a(d, etat, id, t);
             if let (Some(rang), Some(trajet)) = (rang, trajet) {
                 let jusqu_a = trajet.parcouru(t.min(effort.fin) as f64);
-                // Épuisée, Charly ne prospecte plus (D631).
-                if dispo > 0.0 {
-                    cartographier(d, etat, &trajet, jusqu_a, id, t);
-                }
                 // Les points d'intérêt (D611) : seulement sur le chemin pas encore cartographié.
                 if jusqu_a > effort.fait_u {
                     let n = crate::interet::reperer(
@@ -223,39 +217,6 @@ pub fn regler_flotte(d: &Donnees, etat: &mut EtatBase, flotte: usize, t: i64) {
         .collect();
     for id in ids {
         regler(d, etat, &id, t);
-    }
-}
-
-/// Les gisements à portée du chemin, sur ses `jusqu_a` premières unités, sont prospectés.
-fn cartographier(
-    d: &Donnees,
-    etat: &mut EtatBase,
-    trajet: &Trajet,
-    jusqu_a: f64,
-    equipier: &str,
-    t: i64,
-) {
-    let rayon = d.flottes.equipage.rayon_cartographie_u;
-    let pas = (rayon / 3.0).max(1.0);
-    let mut parcours: f64 = 0.0;
-    loop {
-        let ici = trajets::point_a(&trajet.points, parcours.min(jusqu_a));
-        for g in &d.carte.gisements {
-            if trajets::distance(ici, g.point) <= rayon
-                && !etat.foreuse.gisements.contains(&g.roche)
-            {
-                etat.foreuse.gisements.push(g.roche.clone());
-                let repere = crate::journal::Evenement::Gisement {
-                    roche: g.roche.clone(),
-                    equipier: equipier.to_string(),
-                };
-                crate::journal::noter(etat, t, repere);
-            }
-        }
-        if parcours >= jusqu_a {
-            break;
-        }
-        parcours += pas;
     }
 }
 
@@ -312,7 +273,7 @@ mod tests {
     use crate::flottes::{Flotte, Vaisseau};
 
     const T0: i64 = 1_000_000;
-    /// Près du gisement de chalcopyrite, sans être dessus.
+    /// Un point à quelques minutes de route de la base d'essai.
     const PRES_CHALCOPYRITE: [f64; 2] = [2365.0, 2655.0];
 
     /// Une base après la prise en main, un Buggy à la base avec cet équipier au poste.
@@ -390,27 +351,12 @@ mod tests {
         assert!(arrivee < lent);
         // La position suit : plus vite d'abord, puis la vitesse normale.
         assert!((trajet.parcouru(heure) - distance).abs() < 1e-6);
-        let total = trajets::longueur(&trajet.points);
+        let total = crate::trajets::longueur(&trajet.points);
         assert!((trajet.parcouru(arrivee as f64) - total).abs() < 1e-6);
         crate::temps::avancer_avec(d, &mut etat, arrivee + 1);
         assert_eq!(etat.equipage["graham"].forme, 0.0);
         // Épuisé : il ne pilote plus au départ suivant.
         assert!(equipe_au_depart(d, &etat, 0, arrivee + 1).is_empty());
-    }
-
-    #[test]
-    fn charly_prospecte_les_gisements_qu_elle_longe() {
-        let d = donnees();
-        for actif in [true, false] {
-            let mut etat = avec("charly", actif);
-            let arrivee = aller(&mut etat, PRES_CHALCOPYRITE, T0);
-            assert!(!etat.foreuse.gisements.contains(&"chalcopyrite".to_string()));
-            crate::temps::avancer_avec(d, &mut etat, arrivee + 1);
-            assert_eq!(
-                etat.foreuse.gisements.contains(&"chalcopyrite".to_string()),
-                actif
-            );
-        }
     }
 
     #[test]

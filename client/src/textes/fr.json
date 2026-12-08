@@ -191,11 +191,11 @@
       "saboter_metropole": "À 0 %, la Métropole ne rachète plus rien en escale et ne donne plus d’eau, le temps qu’elle soit réparée. Plus solide qu’un Superviseur : un coup ne lui ôte que {part} % des points.",
       "saboter_capitale": "À 0 %, la Capitale ferme ses chantiers, le temps qu’elle soit réparée. Plus solide qu’un Superviseur : un coup ne lui ôte que {part} % des points.",
       "etat_structure": "État {pct} %",
-      "structure_hs": "Hors service jusqu’à {heure}.",
+      "structure_hs": "Hors service encore {temps}.",
       "saboter_aide": "Une structure d’État très solide : chaque véhicule armé lui ôte {pct} % d’état (au plus {max} % par flotte), il faut en enchaîner plusieurs. Son globe riposte : −{riposte} % d’état par véhicule. À 0 %, les colons de sa région n’ont plus ni tchat ni infos de la planète, le temps qu’il soit réparé. PNN annoncera l’attaque.",
       "saboter_aucune": "Pour saboter, il faut une flotte armée en escale dans une Métropole {de_planete}.",
       "etat_superviseur": "État {pct} %",
-      "superviseur_hs": "Hors service jusqu’à {heure} : sa région n’a plus ni tchat ni infos.",
+      "superviseur_hs": "Hors service encore {temps} : sa région n’a plus ni tchat ni infos.",
       "titre_replay": "Raid entre planètes",
       "replay": {
         "ton_raid": "Ton raid",
@@ -295,7 +295,7 @@
       "placeholder": "Message sur la fréquence de {planete}…",
       "parler": "Message sur la fréquence",
       "envoyer": "Parler",
-      "hors_service": "Superviseur {n} hors service : plus de tchat ni d’infos de la planète ici. Réparation à partir de {heure}.",
+      "hors_service": "Superviseur {n} hors service : plus de tchat ni d’infos de la planète ici. Réparé dans {temps}.",
       "hors_service_court": "Superviseur {n} hors service : plus de tchat ni d’infos de la planète ici.",
       "pnn": "PNN",
       "pnn_sabotage": "Un pillard {de_planete}, {pillard}, a saboté le Superviseur {n} : état {pct} %.",
@@ -429,7 +429,7 @@
       },
       "raffinerie": {
         "nom": "Raffinerie",
-        "role": "Traite les roches brutes : il en sort des minerais, des scories (déchets) et des pertes."
+        "role": "Traite les roches brutes : il en sort des minerais, des déchets et des pertes."
       },
       "fonderie": {
         "nom": "Fonderie",
@@ -449,7 +449,7 @@
       },
       "recycleur": {
         "nom": "Recycleur",
-        "role": "Broie les scories (déchets) : il en récupère un peu de ferraille, le reste part en poussière."
+        "role": "Broie les déchets : il en récupère un peu de ferraille, le reste part en poussière."
       },
       "perimetre": {
         "nom": "Périmètre",
@@ -460,7 +460,7 @@
       "minerai_brut": "Minerai brut",
       "ferrite": "Ferrite",
       "cuprite": "Cuprite",
-      "scories": "Scories",
+      "scories": "Déchets",
       "recu_dechets_100": "Reçu de déchets traités · 100 kg",
       "recu_dechets_500": "Reçu de déchets traités · 500 kg",
       "recu_dechets_1000": "Reçu de déchets traités · 1 000 kg",
@@ -538,6 +538,7 @@
       "lithium": "Lithium",
       "terres_rares": "Terres rares",
       "diamants": "Diamants",
+      "argent": "Argent",
       "ferraille": "Ferraille",
       "presse": "Presse",
       "bras_chargeur": "Bras chargeur",
@@ -686,9 +687,7 @@
       "espion_texte": "Survole la base d’un colon et rapporte ses défenses, à peu près. Il peut être repéré : la Tour de drones de la cible aide à le voir.",
       "espionner": "Espionner",
       "espion_fait": "Drone envoyé sur {colon} : le rapport est arrivé.",
-      "explo_texte": "Trouve le gisement inconnu le plus proche de la base. La Foreuse pourra le viser.",
-      "explorer": "Explorer",
-      "explo_fait": "Le drone d’exploration est parti.",
+      "explo_texte": "Pas encore de mission pour ce drone : il reste à l’Entrepôt.",
       "sans_drone": "Pas de drone dans l’Entrepôt : CoyoTech les vend juste en dessous, livrés par cargo.",
       "rapports": "Rapports d’espionnage",
       "il_y_a": "il y a {temps}",
@@ -704,7 +703,7 @@
       "environ": "environ {n}",
       "radio_rapport": "CoyoTech : le drone est revenu de chez {colon}. Rapport à l’enseigne.",
       "radio_repere": "Un drone d’espionnage a survolé la base. Il venait de chez {colon}.",
-      "radio_exploration": "Le drone d’exploration a trouvé un gisement : {roche}, à {km} km. La Foreuse peut le viser."
+      "radio_exploration": "Le drone d’exploration a trouvé un gisement : {roche}, à {km} km."
     },
     "open_security": {
       "titre": "Contrats de défense temporaire",
@@ -733,7 +732,7 @@
       "acheter": "Acheter · {tx} TX",
       "achete": "Acheté d’occasion : {nom}. Livraison dans {temps}.",
       "enlever_titre": "Enlèvement des déchets",
-      "enlever_texte": "Le Centre enlève légalement scories et ferraille : {prix} TX le kg, plus la course du camion. Sa facture vaut preuve devant le contrôleur de la Capitale. Apportés par une flotte arrêtée en ville, pas de course.",
+      "enlever_texte": "Le Centre enlève légalement déchets et ferraille : {prix} TX le kg, plus la course du camion. Sa facture vaut preuve devant le contrôleur de la Capitale. Apportés par une flotte arrêtée en ville, pas de course.",
       "aucun_dechet": "Aucun déchet dans l’Entrepôt.",
       "enlever": "Faire enlever {kg} kg · {tx} TX (dont {course} TX de course)",
       "enleve": "{kg} kg de déchets enlevés pour {tx} TX. Facture gardée.",
@@ -943,8 +942,7 @@
       "stockage_plein": "Plus de place dans ce stockage.",
       "energie_insuffisante": "Pas assez d'énergie : il faut des cellules d'énergie dans le générateur.",
       "trop_lourd": "Trop lourd : la turbine ne soulève pas tout ça. Allège la soute, ou ajoute un moteur.",
-      "source_fermee": "Cette source est fermée : son gisement reste à trouver.",
-      "gisement_connu": "Ce gisement est déjà à ta base.",
+      "source_fermee": "Cette roche n’est pas un des deux gisements de ta base.",
       "module_requis": "Il faut d’abord poser le module qui ouvre cette fonction.",
       "objet_refuse": "Ce bâtiment ne prend pas cet objet.",
       "ne_vole_pas": "Pour sauter, la flotte doit voler : un véhicule terrestre ne voyage que dans la soute d’un transporteur.",
@@ -960,7 +958,7 @@
       "materiaux_insuffisants": "Matériaux manquants",
       "cpu_insuffisant": "CPU insuffisant",
       "etat_trop_bas": "État de la base sous 50 %",
-      "source_fermee": "Cette source est fermée : son gisement reste à trouver."
+      "source_fermee": "Cette roche n’est pas un des deux gisements de ta base."
     },
     "freins": {
       "sans_recette": "Aucune recette choisie",
@@ -1352,13 +1350,13 @@
       "stockage": "Stockage",
       "passer_retrograder": "Rétrograder · Niv {n}",
       "demonter_aide": "Démonté, il part dans la soute avec ce qu’il contient.",
-      "donne_recycleur": "{kg} de scories données au Recycleur.",
+      "donne_recycleur": "{kg} de déchets donnés au Recycleur.",
       "usages_objet": {
         "scories": "Déchets du raffinage. Personne ne les rachète : le Recycleur les broie.",
         "recu_dechets_100": "Un reçu tamponné du marché noir : le contrôleur de la Capitale le prend pour une facture de 100 kg de déchets traités. Ne pose pas de questions.",
         "recu_dechets_500": "Un reçu tamponné du marché noir : le contrôleur de la Capitale le prend pour une facture de 500 kg de déchets traités. Ne pose pas de questions.",
         "recu_dechets_1000": "Un reçu tamponné du marché noir : le contrôleur de la Capitale le prend pour une facture de 1 000 kg de déchets traités. Ne pose pas de questions.",
-        "ferraille": "Ce que le Recycleur récupère des scories. Sellr la rachète."
+        "ferraille": "Ce que le Recycleur récupère des déchets. Sellr la rachète."
       },
       "charger_dans": "Charger dans {nom}",
       "charge_dans_fait": "{nom} : chargé dans {batiment}."
@@ -2549,7 +2547,7 @@
           {
             "code": "E39M2",
             "voix": "ia",
-            "texte": "Petit problème : le raffinage laisse des déchets, les scories. Personne ne les rachète, et à la longue elles rempliront l’Entrepôt."
+            "texte": "Petit problème : le raffinage laisse des déchets. Personne ne les rachète, et à la longue ils rempliront l’Entrepôt."
           },
           {
             "code": "E39M3",
@@ -2561,8 +2559,8 @@
           {
             "code": "E40M1",
             "voix": "ia",
-            "texte": "Il démarre ! Le Recycleur broie les déchets qu’on lui donne. Prends les scories dans la barre rapide, en bas, et mets-les dedans.",
-            "tel": "Il démarre ! Le Recycleur broie les déchets qu’on lui donne. Touche les scories dans la barre rapide, puis « Mettre dans : Recycleur »."
+            "texte": "Il démarre ! Le Recycleur broie les déchets qu’on lui donne. Prends les déchets dans la barre rapide, en bas, et mets-les dedans.",
+            "tel": "Il démarre ! Le Recycleur broie les déchets qu’on lui donne. Touche les déchets dans la barre rapide, puis « Mettre dans : Recycleur »."
           }
         ],
         "46": [
@@ -2930,6 +2928,16 @@
       }
     },
     "ventes": {
+      "commandes": "Commandes de la semaine",
+      "commandes_fin": "encore {temps}",
+      "rare": "rare",
+      "commande_avance": "{fait} / {total}",
+      "commande_prix": "{prix} TX/kg",
+      "livrer": "Livrer {quoi}",
+      "rien_a_livrer": "Rien en stock",
+      "remplie": "Remplie",
+      "livree": "Livraison partie : {quoi} de {objet}.",
+      "commandes_note": "Payées 2 fois le prix de Sellr, 3 fois pour un minerai rare. Tous les colons livrent jusqu’à la quantité demandée : un cargo vient chercher, la taxe de la vente s’applique. Nouvelles commandes chaque lundi à midi.",
       "soute_ici": "{nom} est ici · sa soute",
       "vendre_soute": "Vendre la soute · {tx} TX",
       "soute_vendue": "{nom} : soute vendue, {tx} TX.",
@@ -3214,7 +3222,6 @@
         "colon": "Autres colons · ligue inconnue",
         "metropole": "Métropole",
         "capitale": "Capitale",
-        "gisement": "Gisement",
         "interet": "Points d’intérêt",
         "superviseur": "Superviseur",
         "essaim": "Essaim",
@@ -3227,7 +3234,6 @@
         "colon": "La base d’un autre colon de Teide. Sa ligue ne se voit pas : seules les bases de ta ligue montrent sa couleur.",
         "metropole": "",
         "capitale": "Une base : celle de l’Imperium sur Teide. Il n’y en a qu’une par planète.",
-        "gisement": "Une roche à ciel ouvert. Une flotte arrêtée ici peut la prospecter : le Centre d’exploitation minière pourra ensuite y puiser.",
         "interet": "Repéré par ta cartographe : toi seul le vois pendant 5 minutes, puis tous les colons de Teide ; il disparaît 1 heure après. N’importe quel équipage le récupère : arrête une flotte dessus, puis Récupérer en soute.",
         "interet_public": "Repéré par un autre colon, et maintenant visible par tous : le premier qui arrête une flotte dessus le récupère.",
         "superviseur": "Il surveille sa région et repère les vaisseaux qui passent. Personne ne s’installe à côté.",
@@ -3240,12 +3246,6 @@
       "horde_texte": "Des centaines de bêtes en maraude. Sans arme, la rencontre est fatale : flotte à 0 %, cargaison perdue.",
       "maree_calme": "Mer calme",
       "maree_haute": "Grande marée",
-      "gisement": "Gisement · {roche}",
-      "gisement_acquis": "Prospecté : une ligne du Centre d’exploitation minière peut y puiser (bouton Entrée de la ligne).",
-      "donne": "Donne",
-      "etat_gisement": "Gisement",
-      "acquis": "À ta base",
-      "a_prospecter": "À prospecter",
       "butins": {
         "crash": "Épave d’un cargo",
         "attaque": "Convoi détruit par l’Essaim",
@@ -3446,9 +3446,7 @@
       "eau_chargee": "Eau chargée dans la soute.",
       "survivants_deposes": "{n} survivants déposés : {prime} TX de prime.",
       "recuperer_public": "Récupérer en soute (repéré par {nom})",
-      "recupere_interet": "{nom} : contenu chargé en soute.",
-      "prospecter": "Prospecter le gisement",
-      "prospecte": "Gisement prospecté : {roche}. Choisis-le comme entrée d’une ligne du Centre d’exploitation minière."
+      "recupere_interet": "{nom} : contenu chargé en soute."
     },
     "defense": {
       "titre": "Tourelles",
@@ -3498,11 +3496,11 @@
       "charge_court": "chargé",
       "rien": "Rien de chargé",
       "rien_sous": "minerai brut ou roches, depuis la barre rapide",
-      "sortie_generique": "Il en sort des minerais, des scories (déchets) et des pertes.",
+      "sortie_generique": "Il en sort des minerais, des déchets et des pertes.",
       "aide_court": "Chaque ligne tire sa matière du stockage, et ce qui en sort y reste jusqu’à ce que tu le vides.",
       "flux": [
         "roches",
-        "minerais, scories"
+        "minerais, déchets"
       ]
     },
     "vehicule": {
@@ -3582,7 +3580,7 @@
         "centrale": "Reçoit les combustibles.",
         "tour_drones": "Reçoit les drones (bientôt).",
         "foreuse": "Garde les roches sorties de la mine.",
-        "raffinerie": "Garde ce qu’on lui charge (minerai brut, roches) et ce qui en sort (minerais, scories).",
+        "raffinerie": "Garde ce qu’on lui charge (minerai brut, roches) et ce qui en sort (minerais, déchets).",
         "fonderie": "Garde les minerais à fondre et les lingots fondus.",
         "faconneuse": "Garde les lingots à façonner et ce qui en sort.",
         "chantier": "Garde les matières de la presse et les pièces fabriquées.",
@@ -3625,18 +3623,17 @@
       "robots": "{n} / {total} robots",
       "ajouter": "Ajouter des robots",
       "verrou": "S’ouvre au niveau {n} du bâtiment.",
-      "fermee": "Gisement à prospecter sur la carte, avec une flotte",
       "choisie": "Ligne {n} : {nom}.",
       "sources": {
         "sous_sol": "Sous-sol de Teide"
       },
       "melange": "Roches brutes au hasard",
-      "melange_detail": "Simples ou mixtes : surtout hématite, chalcopyrite et bauxite ; rarement or, platine, diamants.",
+      "melange_detail": "Dans chaque roche, 40 % de minerai exotique et des déchets ; le reste surtout fer, cuivre et aluminium, rarement or, platine, diamants.",
       "gisements": "Gisements",
-      "aucun_gisement": "Aucun pour l’instant : prospecte-les sur la carte avec une flotte (filtre Gisement).",
-      "aucun_gisement_court": "aucun pour l’instant (prospecte-en un sur la carte avec une flotte).",
+      "aucun_gisement": "Les deux gisements de ta base s’ouvrent à la fin de la prise en main.",
+      "aucun_gisement_court": "les deux de ta base s’ouvrent à la fin de la prise en main.",
       "gisement": "Gisement",
-      "gisement_mine": "Un gisement de la base.",
+      "gisement_mine": "Un gisement de ta base.",
       "roche": "roche",
       "roches_brutes": "roches brutes",
       "en_production": "En production",
@@ -3651,7 +3648,8 @@
       "autres": "{n} autres",
       "voir_entrepot": "Voir l’Entrepôt",
       "aide_roches": "Les robots extraient des roches brutes au hasard ; la Raffinerie les trie.",
-      "aide_minerai": "Les robots extraient du minerai brut ; la Raffinerie le trie."
+      "aide_minerai": "Les robots extraient du minerai brut ; la Raffinerie le trie.",
+      "aide_gisement": "Les robots n’extraient que la roche de ce gisement ; la Raffinerie la trie."
     },
     "admin": {
       "titre": "Panneau d’essai",
@@ -3684,7 +3682,7 @@
       "vers": "Vers des sables",
       "ver": "Faire surgir un ver près de la base",
       "ver_fait": "Un ver a surgi près de ta base : regarde le Canal Radio.",
-      "projet_actif": "Projet contre les vers actif jusqu’à {heure}.",
+      "projet_actif": "Projet contre les vers actif encore {temps}.",
       "projet_repos": "Projet contre les vers au repos.",
       "projet_lancer": "Lancer le projet (6 h)",
       "projet_arreter": "Arrêter le projet",
@@ -3713,24 +3711,24 @@
       "titre": "Broyage",
       "aide": "Il broie ce que tu lui charges (barre rapide) ; avec le bras chargeur, il peut aussi se servir seul dans l’Entrepôt. Ce qu’il récupère sort dans son stockage.",
       "auto": "Automatique",
-      "auto_oui": "Se sert tout seul dans les scories de l’Entrepôt.",
-      "auto_non": "Ne broie que les scories qu’on lui donne.",
+      "auto_oui": "Se sert tout seul dans les déchets de l’Entrepôt.",
+      "auto_non": "Ne broie que les déchets qu’on lui donne.",
       "auto_fait": "Recycleur en automatique.",
       "manuel_fait": "Recycleur à la main.",
       "dedans": "À broyer",
       "entrepot": "Dans l’Entrepôt",
-      "rien": "Rien à broyer : donne-lui des scories (barre rapide), ou passe-le en automatique.",
+      "rien": "Rien à broyer : donne-lui des déchets (barre rapide), ou passe-le en automatique.",
       "poussiere": "Poussière",
       "rythme": "Rythme",
-      "rien_main": "Rien à broyer : donne-lui des scories (barre rapide).",
-      "rien_auto": "Rien à broyer : il attend les prochaines scories de la Raffinerie.",
+      "rien_main": "Rien à broyer : donne-lui des déchets (barre rapide).",
+      "rien_auto": "Rien à broyer : il attend les prochains déchets de la Raffinerie.",
       "entree": "Entrée",
       "broyeur": "Broyeur",
       "en_marche": "En marche",
       "a_l_arret": "À l’arrêt",
       "recupere": "Ce qu’il récupère",
       "flux": [
-        "scories",
+        "déchets",
         "broyé"
       ],
       "aide_court": "Il broie ce que tu lui charges (barre rapide).",
@@ -3773,7 +3771,7 @@
       "flux": {
         "fonderie": [
           "minerai",
-          "lingots, scories"
+          "lingots, déchets"
         ],
         "faconneuse": [
           "lingots",
@@ -3998,7 +3996,7 @@
       "centrale": "Réseau de la Capitale",
       "centrale_aucun": "Pas branchée au réseau de la Capitale.",
       "centrale_voir": "Régie des réseaux",
-      "blackout": "Blackout à la Capitale jusqu’à {heure} : les abonnés gardent leur électricité, leur gaz et leur eau, l’abonnement les garantit. Les radars des Superviseurs sont aveugles.",
+      "blackout": "Blackout à la Capitale encore {temps} : les abonnés gardent leur électricité, leur gaz et leur eau, l’abonnement les garantit. Les radars des Superviseurs sont aveugles.",
       "fiches": {
         "electricite": { "nom": "Électricité", "apport": "{mw} MW livrés à la base : la Centrale en produit d’autant moins, et brûle moins." },
         "eau": { "nom": "Eau", "apport": "{m3h} m³/h d’eau ajoutés à l’étage des pompes de chaque ligne : les pompes travaillent et consomment moins." },
@@ -4077,7 +4075,11 @@
       "furtif": "Tout en Furtif : pas d’alerte, pas d’interception",
       "interceptee": "Interceptée en approche de {ville} · {planete} par les bots de la planète : soute perdue ({perte}). La flotte est rapatriée.",
       "interceptee_rien": "Interceptée en approche de {ville} · {planete} par les bots de la planète. La flotte est rapatriée.",
-      "approche": "Le saut, puis 30 min de vol depuis la zone des étrangers jusqu’à la Métropole : c’est là que les bots de la planète interceptent.",
+      "approche": "Le saut, puis 30 min de vol depuis une des 3 zones des étrangers (à toi de choisir) jusqu’à la Métropole : c’est là que les bots de la planète interceptent.",
+      "zone": "Zone d’atterrissage",
+      "zone_hasard": "Au hasard",
+      "zone_n": "Zone {n}",
+      "zone_vol": "Atterrissage en zone {n} de {ville}, puis le vol jusqu’à la Métropole. Les colons de {planete} ne connaissent ta zone qu’à l’atterrissage.",
       "acheter": "+{kg} kg de {nom} · {tx} TX",
       "achete": "{kg} kg de {nom} chargés dans la soute.",
       "acheter_exotique": "+{kg} kg d’{nom} · {tx} TX",
@@ -4254,7 +4256,7 @@
       },
       "effets": {
         "navigation": "Pilote : toute la flotte roule {pct} % plus vite (92 → 101 km/h pour un Buggy).",
-        "cartographie": "Cartographie le trajet : les gisements à moins de {km} km du chemin sont prospectés au passage."
+        "cartographie": "Cartographie le trajet : des choses à récupérer apparaissent à moins de {km} km du chemin, visibles de toi seul un moment, puis de tous."
       },
       "regle": "Placé au poste de navigation, la compétence agit pendant les trajets et fatigue ; à 0 % elle s’éteint jusqu’au repos à la base.",
       "forme": "Forme",
@@ -4271,6 +4273,10 @@
       "radio_gisement": "Gisement repéré : {roche}. La mine peut maintenant y puiser."
     },
     "journal": {
+      "commandes_source": "Métropoles",
+      "commandes_publiees": "Les Métropoles de {planete} publient leurs commandes de la semaine : 3 chacune, payées 2 à 3 fois le prix de Sellr, jusqu’à lundi prochain.",
+      "commande_remplie": "La commande de {objet} de {ville} est remplie à {pct} % : dépêche-toi d’y livrer ce qu’il reste.",
+      "commandes_voir": "Commandes",
       "raid": "Raid",
       "raid_subi": "{attaquant} a raidé la base : état {pct} %.",
       "raid_subi_pille": "{attaquant} a raidé la base : état {pct} %, {kg} de minerai pillés.",

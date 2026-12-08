@@ -81,7 +81,7 @@ Une maquette cliquable dans le navigateur, avec des données factices.
 - [x] 4e système Ysmar (D227) : Aurèle, Lazuria, Opaline — cartes validées, paquets cartes-jeu avec lignes, planches d'atelier publiées (06/12)
 - [ ] Ysmar : tuiles K42 avec marée (si encore utiles)
 - [x] Gisements des 9 planètes et minerai exotique : règles, équilibrage, commandes, taxe, 80 emplacements du lancement et ordre d'installation (D276 à D292, docs/GISEMENTS.md)
-- [ ] Gisements et exotique dans le jeu : roches.toml (40 % d'exotique, argent), gisements des bases, cours selon le stock, alerte et interception, commandes des Métropoles, taxe votée (Code)
+- [~] Gisements et exotique dans le jeu (Code, 08/12, D833 à D837) : faits : roches.toml (40 % d'exotique, argent), deux gisements par base, cours selon le stock, 3 zones d'atterrissage, commandes du lundi, taxe votée ; reste : alerte aux habitants et interception par les joueurs (Q-K98), livraison des commandes depuis une escale (Q-K99)
 - [ ] Recettes Gen II à V selon les règles D285 (Gameplay puis Code)
 - [~] Celean v3 : aperçu complet fait (D214, D217) ; tuiles K42 et planche d'atelier publiées et validées le 03/12 (D219)
 - [~] Aliare v3 : nouvelle planète (graine 4112) et aperçu complet faits (D215, D216) ; tuiles K42 et planche d'atelier publiées et validées le 03/12 (D219)

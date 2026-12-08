@@ -55,15 +55,30 @@ pub fn bilan_base(etat_json: &str) -> String {
     serde_json::to_string(&moteur::bilan::calculer(&etat)).unwrap_or_default()
 }
 
-/// Les prix du jour d'une Métropole, de n'importe quelle planète (`PrixMarche[]`, D585).
+/// Les commandes en cours d'une Métropole (`CommandeVille[]`, D289). Liste vide pour une ville inconnue.
+#[wasm_bindgen]
+pub fn commandes_ville(ville: &str, maintenant: f64) -> String {
+    let d = moteur::donnees::PLANETES_OUVERTES
+        .iter()
+        .map(|p| moteur::donnees::donnees_de(p))
+        .find(|d| d.ville(ville).is_some())
+        .unwrap_or_else(moteur::donnees::donnees);
+    let liste = moteur::commandes_metropoles::de_la_ville(d, ville, maintenant as i64);
+    serde_json::to_string(&liste).unwrap_or_default()
+}
+
+/// Les prix du jour d'une Métropole, de n'importe quelle planète (`PrixMarche[]`, D585), avec les
+/// stocks d'exotique des Métropoles (`Record<string, StockExotique>` en JSON, D287).
 /// Liste vide pour une ville inconnue.
 #[wasm_bindgen]
-pub fn marche_ville(ville: &str, maintenant: f64) -> String {
+pub fn marche_ville(ville: &str, maintenant: f64, stocks: &str) -> String {
+    let stocks: moteur::exotique::Stocks = serde_json::from_str(stocks).unwrap_or_default();
     // La planète qui tient cette ville parmi celles ouvertes aux colons (D684), sinon Teide.
     let d = moteur::donnees::PLANETES_OUVERTES
         .iter()
         .map(|p| moteur::donnees::donnees_de(p))
         .find(|d| d.ville(ville).is_some())
         .unwrap_or_else(moteur::donnees::donnees);
-    serde_json::to_string(&moteur::vue::marche(d, ville, maintenant as i64)).unwrap_or_default()
+    serde_json::to_string(&moteur::vue::marche(d, ville, maintenant as i64, &stocks))
+        .unwrap_or_default()
 }

@@ -145,10 +145,10 @@ actions vérifiées côté serveur ; cookies sécurisés ; en-têtes de sécurit
 
 ## 12. Façon de travailler
 - Chaque jalon se termine par quelque chose qu'on peut ouvrir ; Claude Code explique en français simple ce qui marche et comment l'essayer.
-- Toute décision technique nouvelle est notée dans docs/DECISIONS.md (numéros **D500 et plus** pour la conversation Code, D500).
+- Toute décision technique nouvelle est notée à la fin de son fichier de plage (docs/DECISIONS-D800-D899_code.md en ce moment ; index : docs/DECISIONS.md).
 - Une question à Jonathan seulement si elle bloque ou évite une casse ; sinon choix provisoire noté dans docs/QUESTIONS.md.
 - Rien ne part en production ni ne redémarre sans le go de Jonathan ; l'adresse de test peut se mettre à jour toute seule.
-- Fin de session : REPRISE.md (où on en est, prochaine étape) et FEUILLE-DE-ROUTE.md cochée.
+- Fin de session : docs/REPRISE-CODE.md et la section Code de REPRISE.md réécrites (pas d'ajout), FEUILLE-DE-ROUTE.md cochée.
 
 ## 13. Ajustements après vérification du plan (conversation Code, 03/12/2026)
 Le plan a été vérifié avant de coder (D501). Il tient ; ce qui change par rapport au texte ci-dessus :

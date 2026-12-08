@@ -94,10 +94,6 @@ const capitaleTeide = lirePoint(carteTeide, 'capitale');
 const lieuxTeide = JSON.parse(readFileSync(join(racine, '..', 'cartes-jeu', 'teide', 'lieux.json'), 'utf8')).lieux;
 const superviseursTeide = lieuxTeide.filter((l) => l.type === 'superviseur').map((l) => [l.x, l.y]);
 const ruchesTeide = lieuxTeide.filter((l) => l.type === 'ruche').map((l) => [l.x, l.y]);
-const gisementsTeide = [...carteTeide.matchAll(/\[\[gisement\]\]\nroche = "([^"]+)"\npoint = \[([^\]]+)\]/g)].map((m) => ({
-  roche: m[1],
-  point: m[2].split(',').map(Number),
-}));
 const missionsToml = readFileSync(join(racine, 'donnees', 'missions.toml'), 'utf8');
 const missionsTeide = [...missionsToml.matchAll(/id = "([^"]+)"[\s\S]*?retrait = \[([^\]]+)\]\nlivraison = \[([^\]]+)\]/g)].map((m) => ({
   id: m[1],
@@ -177,7 +173,7 @@ if (lancement.length === 0) throw new Error('aucun emplacement de lancement');
 const emplacements = lancement.map((g) => {
   const l = parId.get(g.lieu);
   if (!l || l.type !== 'base') throw new Error(`lieu ${g.lieu} : pas une base`);
-  return { lieu: l.id, ordre: g.ordre, point: [l.x, l.y], metropole: l.metropole, roche: g.rare };
+  return { lieu: l.id, ordre: g.ordre, point: [l.x, l.y], metropole: l.metropole, volume: g.volume, rare: g.rare };
 });
 // Le point commun : l'emplacement le plus proche de la Métropole 1 (comme le 15 de Teide).
 const base = proche(
@@ -193,7 +189,7 @@ const nid = ruches.reduce((m, r) => {
 const sortie = [
   `# La carte d'${planete === 'aliare' ? 'Aliare' : planete[0].toUpperCase() + planete.slice(1)} (D684) : écrite par outils/carte-planete.mjs ${planete}, ne pas retoucher à la main.`,
   `# Lu dans cartes-jeu/${planete}/ : Capitale, Métropoles, Superviseurs, ruches, emplacements. Transposé de Teide`,
-  '# (PROVISOIRE, Q-K70) : base (point commun), nid, gisements à prospecter, lieux des missions.',
+  '# (PROVISOIRE, Q-K70) : base (point commun), nid, lieux des missions. Chaque emplacement porte ses deux gisements (D279).',
   `largeur = ${L.toFixed(1)}`,
   `hauteur = ${H.toFixed(1)}`,
   `capitale = ${fixe(capitale)}`,
@@ -209,8 +205,7 @@ const sortie = [
   '[missions]',
   ...missionsTeide.map((m) => `${m.id} = { retrait = ${fixe(lieuMission(m.retrait))}, livraison = ${fixe(lieuMission(m.livraison))} }`),
 ];
-for (const g of gisementsTeide) sortie.push('', '[[gisement]]', `roche = "${g.roche}"`, `point = ${fixe(poser(transposer(g.point)))}`);
 for (const e of emplacements)
-  sortie.push('', '[[emplacement]]', `lieu = ${e.lieu}`, `ordre = ${e.ordre}`, `point = ${fixe(e.point)}`, `metropole = ${e.metropole}`, `roche = "${e.roche}"`);
+  sortie.push('', '[[emplacement]]', `lieu = ${e.lieu}`, `ordre = ${e.ordre}`, `point = ${fixe(e.point)}`, `metropole = ${e.metropole}`, `volume = "${e.volume}"`, `rare = "${e.rare}"`);
 writeFileSync(join(racine, 'donnees', `carte_${planete}.toml`), `${sortie.join('\n')}\n`);
 console.log(`donnees/carte_${planete}.toml : ${ruches.length} ruches, ${superviseurs.length} Superviseurs, ${emplacements.length} emplacements`);

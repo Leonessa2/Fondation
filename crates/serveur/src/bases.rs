@@ -534,6 +534,10 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
     // Les événements à ramasser de la planète (D652), pour que l'interface les montre.
     let mut connexion = etat.base.acquire().await?;
     base.activite = activite(&mut connexion, &planete, maintenant).await?;
+    // D287 : le stock d'exotique des Métropoles, pour leurs cours.
+    base.stocks_exotiques = stocks_exotiques(&mut connexion).await?;
+    // D289 : ce qui a été livré aux commandes des Métropoles.
+    base.commandes_livrees = commandes_livrees(&mut connexion).await?;
     couvees(
         &mut connexion,
         &planete,
@@ -639,7 +643,15 @@ pub async fn agir(
     base.feux_eteints = crate::superviseurs::feux_eteints(&mut transaction, &planete).await?;
     // D829 : les Métropoles et la Capitale sabotées à 0 %.
     base.structures_hs = crate::superviseurs::structures_hs(&mut transaction, &planete).await?;
+    // D287 : le stock d'exotique des Métropoles ; ce que l'action y vend s'y ajoute après.
+    base.stocks_exotiques = stocks_exotiques(&mut transaction).await?;
+    // D289 : ce qui a été livré aux commandes ; ce que l'action livre s'y ajoute après.
+    base.commandes_livrees = commandes_livrees(&mut transaction).await?;
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    let ventes = std::mem::take(&mut base.ventes_exotiques);
+    ajouter_ventes_exotiques(&mut transaction, d, &ventes, instant).await?;
+    let livraisons = std::mem::take(&mut base.livraisons);
+    ajouter_livraisons(&mut transaction, d, &livraisons, instant).await?;
     // D827 : un feu éteint l'est pour toute la planète.
     if matches!(action, Action::Eteindre { .. }) {
         crate::superviseurs::garder_feux_eteints(
@@ -1398,6 +1410,8 @@ async fn ma_base(connexion: &mut sqlx::PgConnection, compte_id: Uuid) -> Resulta
     etat.activite = activite(&mut *connexion, &planete, instant).await?;
     // D827 : les feux de la Tempête solaire déjà éteints sur la planète.
     etat.feux_eteints = crate::superviseurs::feux_eteints(&mut *connexion, &planete).await?;
+    etat.stocks_exotiques = stocks_exotiques(&mut *connexion).await?;
+    etat.commandes_livrees = commandes_livrees(&mut *connexion).await?;
     couvees(&mut *connexion, &planete, compte_id, &mut etat, instant).await?;
     moteur::temps::avancer_avec(etat.donnees(), &mut etat, instant);
     Ok(MaBase {
@@ -1429,6 +1443,98 @@ async fn mouvement_tresor(
         .bind(tx)
         .execute(&mut *connexion)
         .await?;
+    Ok(())
+}
+
+/// Le stock d'exotique étranger de chaque Métropole (D287), tel qu'enregistré : le moteur l'écoule
+/// lui-même jusqu'à l'heure qu'il faut.
+pub(crate) async fn stocks_exotiques(
+    connexion: &mut sqlx::PgConnection,
+) -> Resultat<moteur::exotique::Stocks> {
+    let lignes: Vec<(String, String, f64, i64)> =
+        sqlx::query_as("select ville, exotique, kg, le from stocks_exotiques")
+            .fetch_all(&mut *connexion)
+            .await?;
+    Ok(lignes
+        .into_iter()
+        .map(|(ville, exotique, kg, le)| {
+            let cle = moteur::exotique::cle(&ville, &exotique);
+            (cle, moteur::exotique::StockExotique { kg, le })
+        })
+        .collect())
+}
+
+/// Ajoute au stock des Métropoles l'exotique qu'une action leur a vendu (D287), après l'avoir écoulé
+/// jusqu'à l'heure du jeu `instant` : en une requête, pour que deux ventes en même temps s'additionnent.
+pub(crate) async fn ajouter_ventes_exotiques(
+    connexion: &mut sqlx::PgConnection,
+    d: &moteur::donnees::Donnees,
+    ventes: &[moteur::exotique::VenteExotique],
+    instant: i64,
+) -> Resultat<()> {
+    let garde = (1.0 - d.metropole.exotique.ecoulement_pct_h / 100.0).max(0.0);
+    for v in ventes {
+        sqlx::query(
+            "insert into stocks_exotiques (ville, exotique, kg, le) values ($1, $2, $3, $4)              on conflict (ville, exotique) do update set              kg = stocks_exotiques.kg * power($5::float8, (greatest(excluded.le - stocks_exotiques.le, 0) / 3600.0)::float8)              + excluded.kg, le = greatest(stocks_exotiques.le, excluded.le)",
+        )
+        .bind(&v.ville)
+        .bind(&v.exotique)
+        .bind(v.kg)
+        .bind(instant)
+        .bind(garde)
+        .execute(&mut *connexion)
+        .await?;
+    }
+    Ok(())
+}
+
+/// Ce qui a été livré aux commandes des Métropoles (D289), ces deux dernières semaines.
+pub(crate) async fn commandes_livrees(
+    connexion: &mut sqlx::PgConnection,
+) -> Resultat<std::collections::BTreeMap<String, f64>> {
+    let lignes: Vec<(String, f64)> = sqlx::query_as(
+        "select id, livre_kg from commandes_metropoles where cree_le > now() - interval '15 days'",
+    )
+    .fetch_all(&mut *connexion)
+    .await?;
+    Ok(lignes.into_iter().collect())
+}
+
+/// Ajoute ce que l'action a livré aux commandes (D289). Une livraison qui dépasserait la quantité (un autre
+/// colon a rempli la commande entre-temps) est refusée : rien n'est enregistré.
+pub(crate) async fn ajouter_livraisons(
+    connexion: &mut sqlx::PgConnection,
+    d: &moteur::donnees::Donnees,
+    livraisons: &[moteur::commandes_metropoles::Livraison],
+    instant: i64,
+) -> Resultat<()> {
+    for l in livraisons {
+        let quantite = d
+            .metropole
+            .villes
+            .iter()
+            .flat_map(|v| moteur::commandes_metropoles::de_la_ville(d, &v.id, instant))
+            .find(|c| c.id == l.commande)
+            .map(|c| c.quantite_kg)
+            .ok_or(ErreurApi::Regle(actions::Refus::CommandeFermee.code()))?;
+        sqlx::query(
+            "insert into commandes_metropoles (id, quantite_kg) values ($1, $2) on conflict (id) do nothing",
+        )
+        .bind(&l.commande)
+        .bind(quantite)
+        .execute(&mut *connexion)
+        .await?;
+        let fait = sqlx::query(
+            "update commandes_metropoles set livre_kg = livre_kg + $2              where id = $1 and livre_kg + $2 <= quantite_kg + 0.001",
+        )
+        .bind(&l.commande)
+        .bind(l.kg)
+        .execute(&mut *connexion)
+        .await?;
+        if fait.rows_affected() == 0 {
+            return Err(ErreurApi::Regle(actions::Refus::CommandeFermee.code()));
+        }
+    }
     Ok(())
 }
 

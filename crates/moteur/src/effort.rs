@@ -288,6 +288,7 @@ mod tests {
             alerte: false,
             risque_pct: 0.0,
             resolu: true,
+            zone: None,
             raid: None,
         });
         assert_eq!(retour(&etat, 0, 100), Retour::Escale { ville });

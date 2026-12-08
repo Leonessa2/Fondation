@@ -4,7 +4,7 @@
   // En vol : l'arrivée. En escale : vendre la soute au Sellr de la ville, puis rentrer. Avec de
   // l'exotique d'ailleurs, le risque d'interception par les bots à l'approche (D599). Depuis l'escale, la
   // flotte peut raider une colonie de la planète (D685) : on la choisit sur la carte de surface.
-  import { agir, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
+  import { agir, jeu, libelleQuantite, marcheVille, nomObjet } from '../../lib/base.svelte';
   import {
     carburantAllerRetour,
     carburantSaut,
@@ -42,10 +42,13 @@
   const chezSoi = $derived(marche.planete.find((p) => p.villes.includes(vue.etat.metropole)) ?? marche.planete[0]);
   const aBord = $derived(flotte?.soute['carburant'] ?? 0);
 
-  /** Ce que le Sellr de cette ville donne de cet exotique, stock vide (D283, D287). */
+  /** Ce que le Sellr de cette ville donne d'un kilo de cet exotique, au stock de la Métropole (D283, D287). */
   function rachatExotique(ville: string, exotique: string): number {
-    return planeteDe(ville)?.exotique === exotique ? marche.exotique.chez_soi_tx : marche.exotique.ailleurs_tx;
+    const fixe = planeteDe(ville)?.exotique === exotique ? marche.exotique.chez_soi_tx : marche.exotique.ailleurs_tx;
+    return marcheVille(ville).find((p) => p.objet === exotique)?.rachat ?? fixe;
   }
+  /** La zone des étrangers où se poser (D288) : aucune, au hasard. */
+  let zone = $state<number | null>(null);
   const exotiques = $derived(
     flotte ? Object.keys(flotte.soute).filter((o) => marche.planete.some((p) => p.exotique === o)) : [],
   );
@@ -141,6 +144,9 @@
           ? remplir(t.retour, { temps: reste })
           : remplir(t.vers, { ville: nomVille(s.ville), planete: planetes[planeteDe(s.ville)?.id ?? ''] ?? '', temps: reste })}
       </p>
+      {#if !s.retour && s.zone != null}
+        <p>{remplir(t.zone_vol, { n: s.zone + 1, ville: nomVille(s.ville), planete: planetes[planeteDe(s.ville)?.id ?? ''] ?? '' })}</p>
+      {/if}
       {#if s.alerte && !s.retour}
         <p class="alerte">
           {remplir(t.alerte, { planete: planetes[planeteDe(s.ville)?.id ?? ''] ?? '', risque: nombre(s.risque_pct) })}
@@ -220,6 +226,14 @@
       <p class="note">{t.ne_vole_pas}</p>
     {:else}
       <p class="note">{t.intro} {t.approche}</p>
+      <div class="zones" role="radiogroup" aria-label={t.zone}>
+        <span>{t.zone}</span>
+        {#each [null, 0, 1, 2] as z (z)}
+          <button class="btn sm" class:choisie={zone === z} role="radio" aria-checked={zone === z} onclick={() => (zone = z)}>
+            {z === null ? t.zone_hasard : remplir(t.zone_n, { n: z + 1 })}
+          </button>
+        {/each}
+      </div>
       {#each destinations as d (d.planete.id)}
         <article>
           <div class="tete">
@@ -243,7 +257,7 @@
               <button
                 class="btn sm"
                 disabled={jeu.occupe || !d.assez}
-                onclick={() => void agir({ type: 'sauter', flotte: numero, ville }, remplir(t.parti, { ville: nomVille(ville) }))}
+                onclick={() => void agir({ type: 'sauter', flotte: numero, ville, zone: zone ?? undefined }, remplir(t.parti, { ville: nomVille(ville) }))}
               >
                 {nomVille(ville)}
               </button>
@@ -257,6 +271,20 @@
 {/if}
 
 <style>
+  .zones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .zones span {
+    font-size: 12px;
+    color: #9fb4cc;
+  }
+  .zones .choisie {
+    border-color: #6fd3ff;
+    color: #e8f3ff;
+  }
   .saut {
     display: flex;
     flex-direction: column;

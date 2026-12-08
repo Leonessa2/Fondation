@@ -45,7 +45,7 @@
   import type { Butin } from '../../types/Butin';
   import type { CampNoir } from '../../types/CampNoir';
   import type { Flotte } from '../../types/Flotte';
-  import { de, duree, dureeJeu, nombre, pourcent, rebours, remplir } from '../../lib/format';
+  import { de, dureeJeu, dureeJeuReel, nombre, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { fondDe, tuilesDe } from '../../lib/images-carte';
@@ -174,13 +174,12 @@
     const minuteur = setInterval(lireSup, 60_000);
     return () => clearInterval(minuteur);
   });
-  const heureSup = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
   /** Le texte de la fiche d'un Superviseur, avec son état. */
   function texteSup(i: number): string {
     const e = etatsSup[i];
     if (!e || e.pct >= 100) return details.superviseur;
     const etat = e.panne_jusqu_a
-      ? remplir(tr.superviseur_hs, { heure: heureSup.format(new Date(e.panne_jusqu_a * 1000)) })
+      ? remplir(tr.superviseur_hs, { temps: dureeJeuReel(Math.max(0, e.panne_jusqu_a - instant)) })
       : remplir(tr.etat_superviseur, { pct: Math.round(e.pct) });
     return `${details.superviseur} ${etat}`;
   }
@@ -202,7 +201,7 @@
     const e = etatsSup[structuresSup.indexOf(cible)];
     if (!e || e.pct >= 100) return null;
     return e.panne_jusqu_a
-      ? remplir(tr.structure_hs, { heure: heureSup.format(new Date(e.panne_jusqu_a * 1000)) })
+      ? remplir(tr.structure_hs, { temps: dureeJeuReel(Math.max(0, e.panne_jusqu_a - instant)) })
       : remplir(tr.etat_structure, { pct: Math.round(e.pct) });
   }
   /** Mes flottes parties raider une colonie de cette planète. */
@@ -244,7 +243,6 @@
   const etape = $derived(vue.etat.tutoriel);
   const guide = $derived(etape < TUTO.LIBRE);
 
-  /** `acquis` : un gisement déjà prospecté (D555). */
   /** `interet` : le point d'intérêt (D611) que ce lieu montre. */
   type Lieu = {
     id: string;
@@ -252,7 +250,6 @@
     nom: string;
     point: Point;
     texte: string;
-    acquis?: boolean;
     interet?: PointInteret;
     /** Pour le point d'un autre colon (D631) : le nom de sa base. */
     autre?: string;
@@ -264,7 +261,7 @@
     libre?: boolean;
     /** Le niveau d'une couvée de l'Essaim (D654) : son symbole. */
     couvee?: number;
-    /** La roche d'un gisement ou la sorte d'un point d'intérêt : son cristal (D635). */
+    /** La sorte d'un point d'intérêt : son cristal (D635). */
     roche?: string;
     /** Le butin d'un événement public (D636). */
     butin?: Butin;
@@ -394,18 +391,6 @@
         point: point!,
         texte: sousVille(id),
       })),
-      ...carte.gisement.map((g) => {
-        const acquis = vue.etat.foreuse.gisements.includes(g.roche);
-        return {
-          id: `gisement_${g.roche}`,
-          couche: 'gisement' as const,
-          nom: remplir(t.gisement, { roche: nomObjet(g.roche) }),
-          point: g.point,
-          texte: acquis ? t.gisement_acquis : details.gisement,
-          acquis,
-          roche: g.roche,
-        };
-      }),
       // Les bases de ta ligue ont l'anneau de sa couleur ; on ne sait rien des autres (D700).
       ...voisins.map((v, i) => {
         const allie = v.allie && vue.etat.ligue !== undefined && vue.etat.ligue !== null;
@@ -953,12 +938,12 @@
   /** « Tempête : +12 min » ou « Vers : +4 min, −15 % d'état » (D615). */
   function effetsTraversee(g: { sorte: string; retard_s: number; degats_pct: number }): string {
     const effets = [
-      g.retard_s > 0 ? remplir(t.danger_retard, { temps: duree(g.retard_s) }) : '',
+      g.retard_s > 0 ? remplir(t.danger_retard, { temps: dureeJeuReel(g.retard_s) }) : '',
       g.degats_pct > 0 ? remplir(t.danger_degats, { pct: nombre(g.degats_pct) }) : '',
     ].filter(Boolean);
     return `${texteDanger(g.sorte).nom} : ${effets.join(', ')}`;
   }
-  /** Le cristal d'un gisement ou d'un point d'intérêt « cristaux » (D635). */
+  /** Le cristal d'un point d'intérêt « cristaux » (D635). */
   const rocheDe = (l: Lieu) => l.roche ?? (l.interet?.sorte === 'cristaux' ? 'cristaux' : '');
   /**
    * L'image de la planche de vol de F1 (D635) : 16 directions, la première vers le haut, dans le sens des
@@ -1192,14 +1177,6 @@
             return x > -marge && y > -marge && x < largeur + marge && y < hauteur + marge;
           }),
   );
-  /** Ce que la Raffinerie tire d'une roche, sans les déchets (D555). */
-  function donne(roche: string): string {
-    const sorties = jeu.catalogue!.roches.roche.find((r) => r.id === roche)?.sortie ?? [];
-    return sorties
-      .filter((s) => s.objet !== 'scories')
-      .map((s) => `${nomObjet(s.objet)} ${pourcent(s.part * 100)}`)
-      .join(' · ');
-  }
   /** La fiche s'ouvre à côté du point, sans sortir de la carte. */
   const ancre = $derived.by(() => {
     if (fiche === null || ui.etroit) return '';
@@ -1270,7 +1247,7 @@
         title={l.pile.map((p) => p.nom).join(' · ')}
         onclick={() => (pileOuverte = pileOuverte === l.id ? null : l.id)}
       >
-        <Repere couche={l.couche} {niveau} acquis={l.acquis} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} roche={rocheDe(l)} />
+        <Repere couche={l.couche} {niveau} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} roche={rocheDe(l)} />
         <span class="nombre">{l.pile.length}</span>
       </button>
       {#if pileOuverte === l.id}
@@ -1283,7 +1260,7 @@
                   choisir(p);
                 }}
               >
-                <span class="mini"><Repere couche={p.couche} petit couvee={p.couvee ?? 0} acquis={p.acquis} livraison={p.livraison} ligue={vue.etat.ligue ?? null} {planete} roche={rocheDe(p)} /></span>
+                <span class="mini"><Repere couche={p.couche} petit couvee={p.couvee ?? 0} livraison={p.livraison} ligue={vue.etat.ligue ?? null} {planete} roche={rocheDe(p)} /></span>
                 {p.nom}
               </button>
             </li>
@@ -1302,7 +1279,7 @@
       title={l.nom}
       onclick={() => choisir(l)}
     >
-      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} acquis={l.acquis} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} />
+      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} />
       {#if l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)}<span class="nom" class:contour={l.couche === 'base'} style:top={l.couche === 'base' ? `${Math.round(l.taille * (0.5 + STATION[niveau] * 0.43))}px` : null}>{l.nom}</span>{/if}
     </button>
     {/if}
@@ -1667,16 +1644,6 @@
             <dd class="alerte">{rebours(g.fin - instant)}</dd>
           </div>
         {/if}
-        {#if fiche.couche === 'gisement'}
-          <div>
-            <dt>{t.donne}</dt>
-            <dd>{donne(fiche.id.slice('gisement_'.length))}</dd>
-          </div>
-          <div>
-            <dt>{t.etat_gisement}</dt>
-            <dd>{fiche.acquis ? t.acquis : t.a_prospecter}</dd>
-          </div>
-        {/if}
         {#if apercu}
           <div class="trajet">
             <dt>{tf.trajet}</dt>
@@ -1797,7 +1764,7 @@
         {#if ruche !== null && !guide}
           {@const reste = repousse(vue, ruche)}
           {#if reste !== null}
-            <span class="flotte">{remplir(textes.jeu.combat.detruite_ici, { duree: duree(reste) })}</span>
+            <span class="flotte">{remplir(textes.jeu.combat.detruite_ici, { duree: dureeJeuReel(reste) })}</span>
           {:else if combattants(menee.flotte) === 0}
             <span class="flotte">{textes.jeu.combat.sans_arme}</span>
           {:else}

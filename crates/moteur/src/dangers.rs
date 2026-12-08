@@ -802,9 +802,10 @@ mod tests {
         let depart = d.carte.base;
         let arrivee = d
             .carte
-            .gisements
+            .emplacements
             .iter()
-            .map(|g| g.point)
+            .filter(|e| e.metropole == 1)
+            .map(|e| e.point)
             .max_by(|a, b| trajets::distance(depart, *a).total_cmp(&trajets::distance(depart, *b)))
             .unwrap();
         let chemin = trajets::chercher(

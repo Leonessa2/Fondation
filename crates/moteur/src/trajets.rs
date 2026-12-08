@@ -615,23 +615,6 @@ mod tests {
         assert_eq!(chercher(donnees().carte.base, mer, &[], 0.0, ETE), None);
     }
 
-    /// D555 : chaque gisement s'atteint par la terre depuis la base.
-    #[test]
-    fn les_gisements_s_atteignent_depuis_la_base() {
-        let d = donnees();
-        // D632 : au printemps et en automne, l'eau en recouvre quelques-uns (9 cas sur la carte de
-        // Teide) ; on y revient une autre semaine. En été et en hiver, tous s'atteignent.
-        let mut fermes = Vec::new();
-        for s in [ETE, Terrain::basse(0, Saison::Hiver)] {
-            for g in &d.carte.gisements {
-                if chercher(d.carte.base, g.point, &[], 0.0, s).is_none() {
-                    fermes.push(format!("{} {s:?}", g.roche));
-                }
-            }
-        }
-        assert!(fermes.is_empty(), "{fermes:?}");
-    }
-
     /// D292 : chaque emplacement du lancement est sur la terre ferme et rejoint par la terre sa
     /// Métropole de rattachement ; ceux du premier territoire atteignent aussi les caisses de la
     /// prise en main, qui sont au même endroit pour tout le monde (D583, PROVISOIRE).
@@ -723,13 +706,6 @@ mod tests {
                 }
             }
             let ete = Terrain::basse(r, Saison::Ete);
-            for g in &d.carte.gisements {
-                assert!(
-                    chercher(d.carte.base, g.point, &[], 0.0, ete).is_some(),
-                    "{planete} {}",
-                    g.roche
-                );
-            }
             for m in &d.missions.missions {
                 for p in [m.retrait, m.livraison] {
                     let ok = d.carte.ruches.contains(&p)

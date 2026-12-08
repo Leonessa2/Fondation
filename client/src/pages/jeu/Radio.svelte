@@ -9,7 +9,7 @@
   import type { MessageTchat } from '../../types/MessageTchat';
   import type { TchatPlanete } from '../../types/TchatPlanete';
   import Lien from '../../lib/Lien.svelte';
-  import { de, nombre, rebours, remplir } from '../../lib/format';
+  import { de, dureeJeuReel, nombre, rebours, remplir } from '../../lib/format';
   import { cheminVue } from '../../lib/ecrans';
   import { nomStructure } from '../../lib/villes';
   import Icone from '../../lib/Icone.svelte';
@@ -226,7 +226,7 @@
           {@const hs = tchat.hors_service}
           <p class="muet">
             {hs.jusqu_a
-              ? remplir(t.hors_service, { n: hs.superviseur + 1, heure: heure.format(new Date(hs.jusqu_a * 1000)) })
+              ? remplir(t.hors_service, { n: hs.superviseur + 1, temps: dureeJeuReel(Math.max(0, hs.jusqu_a - vue.maintenant)) })
               : remplir(t.hors_service_court, { n: hs.superviseur + 1 })}
           </p>
         {:else}

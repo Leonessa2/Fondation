@@ -1,0 +1,37 @@
+# REPRISE — conversation Code
+
+> Page de travail de la conversation Code (Claude Code). **À réécrire en fin de session** (état et prochaine étape) ; les commandes et les règles ci-dessous ne changent que si l'atelier change.
+> Le détail de chaque décision codée est dans `DECISIONS-D500-D599_code.md`, `DECISIONS-D600-D699_code.md`, `DECISIONS-D800-D899_code.md` (et dans l'historique git). Ancien journal complet : `docs/_corbeille/avant_nettoyage_…/REPRISE.md`.
+
+## État (08/12/2026, après-midi)
+- D825 à D837 codés et testés (moteur 402 + 5 tests, serveur 74 + 26 parcours, clippy propre, svelte-check 0/0). D833 à D837 : **le lot gisements et exotique** (validé par Jonathan) : deux gisements par base (fin de D555), 40 % d'exotique dans chaque roche, l'argent, « déchets » à l'écran, stock d'exotique des Métropoles (5 %/h, prix kilo après kilo), trois zones des étrangers (choix au saut), commandes du lundi (onglet chez l'acheteur, Canal Radio), déchets vérifiés (le Recycleur suit).
+- Sur GitHub jusqu'à D829. **D830 à D837 et le rangement des documents : commits locaux. Rien d'envoyé** (seulement si Jonathan le demande). Jeu local essayé le 08/12 (Centre minier avec les deux gisements, commandes à Cendrelune).
+- Adresse de test en ligne : https://fondation-test.digitalcollectible.net (mise à jour par chaque construction de `main`). **Rien en production.**
+- Prochaine décision : **D838** (plage D800–D899 ; après D899, Code prend D900–D999) ; prochaine question : **Q-K100** (à la fin de `QUESTIONS-code.md`). Décisions **à la fin** de `DECISIONS-D800-D899_code.md` ; toujours vérifier par grep juste avant d'écrire.
+- Ouvert : Q-K97 (« sur place », portée de l'eau, police) ; Q-K98 (zones des étrangers : alerte aux habitants, interception par les joueurs) ; Q-K99 (heure des commandes, livraison depuis une escale) ; attendent Jonathan : unités drones et Buggy redessiné (Sprites), Alliances (Q-K69), gain des grades (Q-K71). Image de l'argent à trouver (`IMAGES-A-PRODUIRE.md`).
+
+## Messages des Cartes encore dans LaPoste (vérifiés le 08/12)
+- Lignes planétaires (04/12 19 h 25, D222) : rien de codé (ni `lignes.json`, ni voie ferrée à 60 %, ni filtre « Lignes »).
+- Six autres planètes (05/12 04 h 10, D275) et Ysmar (06/12, D227) : cartes non branchées (seules Teide, Aliare, Celean sont dans le jeu).
+- Gisements et exotique (05/12 11 h 45 et 12 h 30) : tout est fait **sauf** l'alerte aux habitants à l'arrivée d'un vendeur étranger, la zone révélée à l'atterrissage et l'interception par les joueurs (seuls les bots interceptent, D599) : Q-K98. Le message des commandes (13 h) est rangé.
+
+## Prochaine étape
+- Les **lignes planétaires** sur la carte (voie ferrée, filtre « Lignes », D222), comme Jonathan l'a demandé (« viendront après »).
+- Ensuite, au choix de Jonathan : l'interception des vendeurs étrangers par les joueurs (Q-K98), ou les six autres planètes.
+
+## Atelier local (Rust n'est pas installé sur le PC : tout passe par Docker Desktop, à lancer d'abord)
+- Conteneurs `fondation-dev` (Rust, dossier `code\` monté sur `/code`, wasm-bindgen) et `fondation-pg` (PostgreSQL de test), réseau `fondation-net`. S'ils n'existent plus : `sh outils/atelier.sh` depuis `code\` (voir `code\LISEZMOI.md`).
+- Avant chaque envoi : `docker exec fondation-dev sh -c "cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"`, puis `sh outils/moteur-wasm.sh` dans le conteneur, puis dans `code\client` : `npm run verifier` et `npm run build`.
+- Essai complet : `docker compose -f compose.essai.yml up --build` → http://localhost:8080 (PC et téléphone). Mail de confirmation en local : `docker logs fondation-essai-jeu-1` (ligne « confirmer »).
+- Base locale du jeu : `docker exec fondation-essai-base-1 psql -U postgres -d fondation`.
+- Panneau d'essai `/admin` (D830) : comptes de `COMPTES_TEMPS` seulement, jamais en production ; sert à déclencher les événements pour Jonathan.
+- Lancer les commandes Docker depuis l'outil Bash (les guillemets passent mal par PowerShell). Constructions GitHub : navigateur intégré, déjà connecté (`gh` n'est pas installé).
+- Documents : l'original est `Fondation\docs` ; `code\docs` est une copie refaite par `powershell -File outils\copier-docs.ps1` (avant un envoi quand les documents ont changé).
+
+## Règles et pièges
+- Un envoi sur `main` construit l'image `ghcr.io/leonessa2/fondation:test` et met à jour l'adresse de test seulement ; la **production** ne part que sur une étiquette `v*`, **jamais sans le go de Jonathan**.
+- **`compose.essai.yml` ne s'envoie jamais** (il contient les comptes d'essai locaux) : `git add -A -- . ':!compose.essai.yml'`.
+- Dépôt public : aucun secret, jamais. Rien dans Coolify, les DNS ou Brevo sans accord (c'est le projet « Serveur & domaines »).
+- Ne **jamais** lancer prettier sur le client (pas de configuration : il remet tout en guillemets doubles).
+- Avant d'écrire un nouveau fichier, vérifier qu'il n'existe pas déjà.
+- Modifications par scripts node dans le dossier temporaire ; dans un `.mjs` ou `node -e`, écrire les chemins `C:/…`, pas `/c/…`.

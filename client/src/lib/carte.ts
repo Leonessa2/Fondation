@@ -9,7 +9,7 @@ import { TUTO, visio } from './visio.svelte';
 export type Point = [number, number];
 
 /** Ce qui se montre et se cache sur la carte. L'ordre est celui de la légende. */
-export const COUCHES = ['base', 'ligue', 'colon', 'metropole', 'capitale', 'gisement', 'interet', 'superviseur', 'essaim', 'mission', 'danger'] as const;
+export const COUCHES = ['base', 'ligue', 'colon', 'metropole', 'capitale', 'interet', 'superviseur', 'essaim', 'mission', 'danger'] as const;
 export type Couche = (typeof COUCHES)[number];
 
 /**
@@ -23,7 +23,6 @@ export const TAILLES: Record<Couche, [number, number, number]> = {
   colon: [12, 22, 28],
   metropole: [20, 28, 34],
   capitale: [26, 32, 40],
-  gisement: [12, 24, 30],
   interet: [0, 24, 30],
   superviseur: [16, 24, 30],
   essaim: [0, 0, 26],
@@ -47,7 +46,6 @@ export const RANG: Record<Couche, number> = {
   mission: 5,
   interet: 5,
   superviseur: 6,
-  gisement: 7,
   essaim: 7,
   ligue: 8,
   colon: 8,
@@ -156,9 +154,9 @@ export const CRISTAUX: Record<string, number> = {
 export function coucheVisible(couche: Couche): boolean {
   const etape = jeu.vue?.etat.tutoriel ?? 0;
   if (etape >= TUTO.LIBRE) return !ui.couchesCachees.includes(couche);
-  // Les gisements (D555) et les bases des autres colons (D583) attendent la fin de la prise en main.
+  // Les bases des autres colons (D583) attendent la fin de la prise en main. Les gisements sont dans la base (D279).
   // Les points d'intérêt (D611) aussi : seule la cartographie de l'équipage en trouve.
-  if (couche === 'gisement' || couche === 'colon' || couche === 'ligue' || couche === 'interet') return false;
+  if (couche === 'colon' || couche === 'ligue' || couche === 'interet') return false;
   if (etape > TUTO.DECOUVRIR_CARTE) return true;
   if (etape < TUTO.DECOUVRIR_CARTE || visio.etape !== etape) return false;
   return !visio.file.slice(1).some((r) => r.montre === `carte:${couche}`);

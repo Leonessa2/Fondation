@@ -1,9 +1,10 @@
 # Les roches brutes (D549) : ce que le Centre d'exploitation minière extrait, et ce que la Raffinerie en
-# tire. « mono » : un seul minerai raffiné ; « poly » : plusieurs. Le reste de chaque kg part en scories
-# (déchets) ou se perd. sous_sol : poids de la roche dans le mélange que donne le sous-sol (tout le monde
-# l'a) ; le mélange est réparti en moyenne, comme un tirage au hasard sur la durée.
-# PROVISOIRE (Q-K22) : parts, poids et prix. L'équilibre est vérifié par un test (donnees.rs) : une roche
-# mixte vaut entre 0,8 et 1,15 fois la moyenne des roches simples de ses minerais.
+# tire. sous_sol : poids de la roche dans le mélange que donne le sous-sol (tout le monde l'a) ; le
+# mélange est réparti en moyenne, comme un tirage au hasard sur la durée.
+# Composition (D282, D286, docs/GISEMENTS.md §3) : chaque roche donne 40 % du minerai exotique de la
+# planète (« teidite » ici, remplacé par celui de la planète ailleurs), ses minerais habituels à petite
+# dose, 5 % de pertes, et le reste en déchets (objet « scories »). Les mêmes roches sur toutes les
+# planètes. Prix des roches brutes chez Sellr : 35 % de leur valeur raffinée (Q-K22).
 
 [[roche]]
 id = "hematite"
@@ -12,12 +13,16 @@ sorte = "mono"
 sous_sol = 20.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "ferrite"
-part = 0.65
+part = 0.1625
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.3
+part = 0.3875
 
 [[roche]]
 id = "chalcopyrite"
@@ -26,12 +31,16 @@ sorte = "mono"
 sous_sol = 15.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "cuprite"
-part = 0.45
+part = 0.1125
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.5
+part = 0.4375
 
 [[roche]]
 id = "charbon_brut"
@@ -40,12 +49,16 @@ sorte = "mono"
 sous_sol = 5.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "charbon"
-part = 0.8
+part = 0.2
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.15
+part = 0.35
 
 [[roche]]
 id = "uraninite"
@@ -54,12 +67,16 @@ sorte = "mono"
 sous_sol = 4.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "uranium"
-part = 0.1
+part = 0.025
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.85
+part = 0.525
 
 [[roche]]
 id = "minerai_aurifere"
@@ -68,12 +85,16 @@ sorte = "mono"
 sous_sol = 3.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "or"
-part = 0.05
+part = 0.0075
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.9
+part = 0.5425
 
 [[roche]]
 id = "minerai_platinifere"
@@ -82,12 +103,16 @@ sorte = "mono"
 sous_sol = 2.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "platine"
-part = 0.05
+part = 0.00625
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.9
+part = 0.54375
 
 [[roche]]
 id = "bauxite"
@@ -96,12 +121,16 @@ sorte = "mono"
 sous_sol = 7.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "aluminium"
-part = 0.5
+part = 0.125
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.45
+part = 0.425
 
 [[roche]]
 id = "ilmenite"
@@ -110,12 +139,16 @@ sorte = "mono"
 sous_sol = 7.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "titane"
-part = 0.35
+part = 0.0875
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.6
+part = 0.4625
 
 [[roche]]
 id = "spodumene"
@@ -124,12 +157,16 @@ sorte = "mono"
 sous_sol = 6.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "lithium"
-part = 0.3
+part = 0.075
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.65
+part = 0.475
 
 [[roche]]
 id = "monazite"
@@ -138,12 +175,16 @@ sorte = "mono"
 sous_sol = 4.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "terres_rares"
-part = 0.3
+part = 0.05
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.65
+part = 0.5
 
 [[roche]]
 id = "kimberlite"
@@ -152,12 +193,16 @@ sorte = "mono"
 sous_sol = 1.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "diamants"
-part = 0.04
+part = 0.00375
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.93
+part = 0.54625
 
 [[roche]]
 id = "sulfure_polymetallique"
@@ -166,20 +211,24 @@ sorte = "poly"
 sous_sol = 3.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "cuprite"
-part = 0.25
+part = 0.0625
 
 [[roche.sortie]]
 objet = "or"
-part = 0.015
+part = 0.0025
 
 [[roche.sortie]]
 objet = "platine"
-part = 0.01
+part = 0.0015
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.7
+part = 0.4835
 
 [[roche]]
 id = "quartz_aurifere"
@@ -188,16 +237,20 @@ sorte = "poly"
 sous_sol = 4.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "ferrite"
-part = 0.35
+part = 0.0875
 
 [[roche.sortie]]
 objet = "or"
-part = 0.02
+part = 0.005
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.6
+part = 0.4575
 
 [[roche]]
 id = "pegmatite_complexe"
@@ -206,16 +259,20 @@ sorte = "poly"
 sous_sol = 3.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "lithium"
-part = 0.15
+part = 0.0375
 
 [[roche.sortie]]
 objet = "aluminium"
-part = 0.25
+part = 0.0625
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.55
+part = 0.45
 
 [[roche]]
 id = "roche_titanifere"
@@ -224,16 +281,20 @@ sorte = "poly"
 sous_sol = 4.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "titane"
-part = 0.2
+part = 0.05
 
 [[roche.sortie]]
 objet = "ferrite"
-part = 0.3
+part = 0.075
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.45
+part = 0.425
 
 [[roche]]
 id = "roche_uranifere"
@@ -242,16 +303,20 @@ sorte = "poly"
 sous_sol = 2.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "uranium"
-part = 0.05
+part = 0.0125
 
 [[roche.sortie]]
 objet = "cuprite"
-part = 0.25
+part = 0.0625
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.65
+part = 0.475
 
 [[roche]]
 id = "polymetallique_argentifere"
@@ -260,20 +325,20 @@ sorte = "poly"
 sous_sol = 2.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
+objet = "argent"
+part = 0.025
+
+[[roche.sortie]]
 objet = "cuprite"
-part = 0.35
-
-[[roche.sortie]]
-objet = "or"
-part = 0.015
-
-[[roche.sortie]]
-objet = "platine"
-part = 0.008
+part = 0.0625
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.6
+part = 0.4625
 
 [[roche]]
 id = "terres_rares_complexe"
@@ -282,16 +347,20 @@ sorte = "poly"
 sous_sol = 2.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "terres_rares"
-part = 0.15
+part = 0.0375
 
 [[roche.sortie]]
 objet = "aluminium"
-part = 0.2
+part = 0.05
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.6
+part = 0.4625
 
 [[roche]]
 id = "roche_carbonee"
@@ -300,16 +369,20 @@ sorte = "poly"
 sous_sol = 3.0
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "charbon"
-part = 0.5
+part = 0.125
 
 [[roche.sortie]]
 objet = "uranium"
-part = 0.05
+part = 0.0125
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.4
+part = 0.4125
 
 [[roche]]
 id = "minerai_diamantifere"
@@ -318,16 +391,20 @@ sorte = "poly"
 sous_sol = 0.5
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "diamants"
-part = 0.02
+part = 0.0025
 
 [[roche.sortie]]
 objet = "ferrite"
-part = 0.3
+part = 0.075
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.63
+part = 0.4725
 
 [[roche]]
 id = "sulfure_aurifere"
@@ -336,13 +413,17 @@ sorte = "poly"
 sous_sol = 1.5
 
 [[roche.sortie]]
+objet = "teidite"
+part = 0.4
+
+[[roche.sortie]]
 objet = "or"
-part = 0.03
+part = 0.0055
 
 [[roche.sortie]]
 objet = "cuprite"
-part = 0.2
+part = 0.05
 
 [[roche.sortie]]
 objet = "scories"
-part = 0.72
+part = 0.4945

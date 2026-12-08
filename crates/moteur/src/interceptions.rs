@@ -687,6 +687,7 @@ mod tests {
             alerte: false,
             risque_pct: 0.0,
             resolu: true,
+            zone: None,
             raid: Some(raid.clone()),
         });
         f.soute.insert("ferrite".into(), 50.0);

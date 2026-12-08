@@ -912,9 +912,10 @@ mod tests {
         assert!((roches - 50.0).abs() < 1e-9, "{roches}");
         let raffine = |objet: &str| cle_dans(IdBatiment::Raffinerie, objet);
         assert!(!bilan.debits.contains_key("ferrite"));
-        assert!((bilan.debits[&raffine("ferrite")] - 52.8).abs() < 1e-9);
-        assert!((bilan.debits[&raffine("cuprite")] - 33.0).abs() < 1e-9);
-        assert!((bilan.debits[&raffine("scories")] - 33.0).abs() < 1e-9);
+        assert!((bilan.debits[&raffine("teidite")] - 52.8).abs() < 1e-9);
+        assert!((bilan.debits[&raffine("ferrite")] - 5.28).abs() < 1e-9);
+        assert!((bilan.debits[&raffine("cuprite")] - 132.0 * 0.022).abs() < 1e-9);
+        assert!((bilan.debits[&raffine("scories")] - 132.0 * 0.448).abs() < 1e-9);
         // La Fonderie n'a rien de chargé : elle attend (D572).
         assert!(!bilan.debits.contains_key("lingot_fer"));
         assert_eq!(

@@ -7,6 +7,7 @@
 import textes from '../textes/fr.json';
 import { textesDePlanete } from './planete-textes';
 import type { Action } from '../types/Action';
+import type { CommandeVille } from '../types/CommandeVille';
 import type { DemandeAdmin } from '../types/DemandeAdmin';
 import type { Bilan } from '../types/Bilan';
 import type { Donnees } from '../types/Donnees';
@@ -360,9 +361,14 @@ export function apercuTrajet(flotte: number, point: [number, number]): Trajet | 
   return moteur === null ? null : moteur.trajet(etatJson, flotte, point[0], point[1], maintenant());
 }
 
+/** Les commandes en cours d'une Métropole (D289), à l'heure du jeu. */
+export function commandesVille(ville: string): CommandeVille[] {
+  return moteur === null ? [] : moteur.commandes(ville, maintenant());
+}
+
 /** Les prix du jour d'une Métropole de n'importe quelle planète, à l'heure du jeu (D585). */
 export function marcheVille(ville: string): PrixMarche[] {
-  return moteur === null ? [] : moteur.marche(ville, maintenant());
+  return moteur === null ? [] : moteur.marche(ville, maintenant(), jeu.vue?.etat.stocks_exotiques ?? {});
 }
 
 // --- Petits accès au catalogue ---------------------------------------------------------------

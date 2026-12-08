@@ -1,10 +1,10 @@
 <script lang="ts">
   // CoyoTech (BIBLE §9.2 et §11.1, D648) : au-dessus de son catalogue, on lance les drones achetés.
-  // Le drone d'espionnage rapporte les défenses d'un autre colon (il peut être repéré) ; le drone
-  // d'exploration trouve le gisement inconnu le plus proche de la base.
+  // Le drone d'espionnage rapporte les défenses d'un autre colon (il peut être repéré). Le drone
+  // d'exploration n'a pas de rôle pour l'instant (les gisements sont dans la base, D279) : on montre ceux qui restent.
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
-  import { agir, demander, enStock, jeu, nomObjet } from '../../lib/base.svelte';
+  import { demander, enStock, jeu, nomObjet } from '../../lib/base.svelte';
   import { duree, nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -70,15 +70,6 @@
     <div class="lancer">
       <h3>{nomObjet('drone_explo')} <span class="stock">{remplir(t.en_stock, { n: nombre(explos) })}</span></h3>
       <p>{t.explo_texte}</p>
-      <div class="ligne">
-        <button
-          class="cta"
-          disabled={jeu.occupe || explos < 1}
-          onclick={() => void agir({ type: 'lancer_drone_exploration' }, t.explo_fait)}
-        >
-          {t.explorer}
-        </button>
-      </div>
     </div>
   </div>
   {#if espions < 1 && explos < 1}

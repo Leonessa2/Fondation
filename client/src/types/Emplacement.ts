@@ -17,6 +17,7 @@ ordre: number, point: [number, number],
  */
 metropole: number, 
 /**
- * Le code de la roche rare du coin.
+ * Les codes des roches de ses deux gisements (D277, D279) : un de volume, un rare. La base qui
+ * s'installe là les possède, dans la base (on ne va nulle part pour les exploiter).
  */
-roche: string, };
+volume: string, rare: string, };

@@ -5,6 +5,8 @@ import type { Bilan } from '../types/Bilan';
 import type { Donnees } from '../types/Donnees';
 import type { EtatBase } from '../types/EtatBase';
 import type { PrixMarche } from '../types/PrixMarche';
+import type { StockExotique } from '../types/StockExotique';
+import type { CommandeVille } from '../types/CommandeVille';
 import type { Trajet } from '../types/Trajet';
 import type { VueBase } from '../types/VueBase';
 
@@ -21,7 +23,8 @@ export interface Moteur {
   /** Le trajet que ferait une flotte partie maintenant (aucun : inaccessible par la terre). */
   trajet(etatJson: string, flotte: number, x: number, y: number, maintenant: number): Trajet | null;
   /** Les prix du jour d'une Métropole, de n'importe quelle planète (D585). */
-  marche(ville: string, maintenant: number): PrixMarche[];
+  marche(ville: string, maintenant: number, stocks: Record<string, StockExotique>): PrixMarche[];
+  commandes(ville: string, maintenant: number): CommandeVille[];
 }
 
 let chargement: Promise<Moteur> | null = null;
@@ -52,7 +55,8 @@ export function chargerMoteur(): Promise<Moteur> {
       bilan: (etat) => lire<Bilan>(module.bilan_base(JSON.stringify(etat))),
       trajet: (etatJson, flotte, x, y, maintenant) =>
         lire<Trajet>(module.trajet_flotte(etatJson, flotte, x, y, maintenant)),
-      marche: (ville, maintenant) => lire<PrixMarche[]>(module.marche_ville(ville, maintenant)) ?? [],
+      commandes: (ville, maintenant) => lire<CommandeVille[]>(module.commandes_ville(ville, maintenant)) ?? [],
+      marche: (ville, maintenant, stocks) => lire<PrixMarche[]>(module.marche_ville(ville, maintenant, JSON.stringify(stocks))) ?? [],
     };
   });
   return chargement;

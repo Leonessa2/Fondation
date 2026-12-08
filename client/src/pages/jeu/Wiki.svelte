@@ -136,8 +136,9 @@
     <p class="note">
       Lignes : 1 au niveau 0 et 1, puis {c.production.foreuse.cases_base} + niveau / {c.production.foreuse.cases_tous_les}.
       {c.production.foreuse.robots_par_case} robots par ligne ({c.production.foreuse.places_niveau_0} au niveau 0). Chaque ligne puise dans le
-      sous-sol (tout le monde l’a) ou dans un gisement que la base possède : une flotte arrêtée sur un gisement de la carte
-      le prospecte ({c.carte.gisement.length} sur Teide, une roche chacun, inépuisables). Pendant la prise en main, le sous-sol donne du
+      sous-sol (tout le monde l’a) ou dans un des deux gisements de la base, ceux de son emplacement : un de volume, un rare
+      (D279, une roche chacun, inépuisables ; ceux des voisins restent secrets). La quantité ne dépend que des robots de la ligne.
+      Chaque roche donne 40 % de minerai exotique (D282). Pendant la prise en main, le sous-sol donne du
       {nomObjet(c.production.foreuse.objet).toLowerCase()}. Un robot au travail occupe 1 CPU et ne compte pas dans le stockage.
     </p>
     <table>

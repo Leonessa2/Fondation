@@ -12,7 +12,7 @@ import type { Flotte } from '../types/Flotte';
 import type { VueBase } from '../types/VueBase';
 import { jeu, nomObjet } from './base.svelte';
 import { apports, estA, ficheVaisseau, nomFlotte } from './flottes';
-import { duree, nombre, remplir } from './format';
+import { dureeJeuReel, nombre, remplir } from './format';
 
 /** Le replay ouvert : l'adresse du cadre. */
 export const replay = $state<{ adresse: string | null; instant: number | null }>({ adresse: null, instant: null });
@@ -154,7 +154,7 @@ const decor = (planete: string) => (planete === 'aliare' || planete === 'celean'
 function donneesRuche(vue: VueBase, combat: Combat) {
   const t = textes.jeu.combat;
   const issue = combat.ruche_detruite
-    ? { k: t.issue.detruite_k, h: t.issue.detruite_h, txt: remplir(t.issue.detruite, { duree: duree(jeu.catalogue!.flottes.combat.repousse_s) }) }
+    ? { k: t.issue.detruite_k, h: t.issue.detruite_h, txt: remplir(t.issue.detruite, { duree: dureeJeuReel(jeu.catalogue!.flottes.combat.repousse_s) }) }
     : combat.flotte_detruite
       ? { k: t.issue.repoussee_k, h: t.issue.tient_h, txt: t.issue.repoussee }
       : { k: t.issue.debout_k, h: t.issue.tient_h, txt: t.issue.debout };

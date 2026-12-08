@@ -24,6 +24,7 @@ import type { Lois } from "./Lois";
 import type { Message } from "./Message";
 import type { PointInteret } from "./PointInteret";
 import type { RapportEspion } from "./RapportEspion";
+import type { StockExotique } from "./StockExotique";
 import type { Vague } from "./Vague";
 import type { Vaisseau } from "./Vaisseau";
 import type { Victoire } from "./Victoire";
@@ -186,6 +187,20 @@ activite: Record<string, number>,
  * chaque lecture et avant chaque action, et garde ceux que l'action a éteints.
  */
 feux_eteints: Record<string, number>, 
+/**
+ * Le stock d'exotique étranger de chaque Métropole (D287), par `ville/exotique` : le serveur
+ * l'écrit à chaque lecture et avant chaque action.
+ */
+stocks_exotiques: { [key in string]: StockExotique }, 
+/**
+ * Ce qui a été livré aux commandes des Métropoles de la semaine (D289), par commande : le serveur
+ * l'écrit à chaque lecture et avant chaque action.
+ */
+commandes_livrees: { [key in string]: number }, 
+/**
+ * Les commandes déjà annoncées remplies à 80 % au Canal Radio (D289).
+ */
+commandes_annoncees: Array<string>, 
 /**
  * Les raids de la Capitale déjà annoncés à demi-mot au Canal Radio (D656).
  */

@@ -17,6 +17,7 @@ stock: number,
  */
 sources: Array<string>, 
 /**
- * Les gisements que la base possède (D549) : des roches. Une flotte les prospecte sur la carte (D555).
+ * Les deux gisements de la base (D277, D279) : les roches de son emplacement, celle de volume puis
+ * la rare. Ils sont dans la base : une ligne les choisit comme source, sans aller nulle part.
  */
 gisements: Array<string>, };

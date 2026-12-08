@@ -417,12 +417,17 @@ pub struct PrixMarche {
     pub rachat: Option<f64>,
 }
 
-/// Les prix du jour d'une Métropole (D585) : les minerais exotiques des neuf planètes (D283, stock
-/// vide tant que les vols entre planètes ne sont pas ouverts), puis les combustibles et matières
+/// Les prix du jour d'une Métropole (D585) : les minerais exotiques des neuf planètes (D283, au cours
+/// du stock de la Métropole, D287 : `stocks` tels que le serveur les donne), puis les combustibles et matières
 /// premières, au cours du jour de la ville (D582). Les enseignes sont les mêmes partout ; le
 /// minerai se revend à l'acheteur de la ville sur Teide, au Sellr ailleurs. Vide pour une ville
 /// inconnue.
-pub fn marche(d: &Donnees, ville: &str, maintenant: i64) -> Vec<PrixMarche> {
+pub fn marche(
+    d: &Donnees,
+    ville: &str,
+    maintenant: i64,
+    stocks: &crate::exotique::Stocks,
+) -> Vec<PrixMarche> {
     let Some(planete) = d.planete_de_ville(ville) else {
         return Vec::new();
     };
@@ -436,7 +441,8 @@ pub fn marche(d: &Donnees, ville: &str, maintenant: i64) -> Vec<PrixMarche> {
             d.rachat(&p.exotique, acheteur)
                 .map(|r| r * cours(&p.exotique))
         } else {
-            d.rachat_exotique(ville, &p.exotique, 0.0)
+            let s = crate::exotique::stock(d, stocks, ville, &p.exotique, maintenant);
+            d.rachat_exotique(ville, &p.exotique, s)
         };
         prix.push(PrixMarche {
             objet: p.exotique.clone(),
@@ -518,10 +524,20 @@ mod tests {
 
         // La fiche d'une Métropole d'Aliare : sa téidite rachetée cher, son charbon au cours du jour.
         let t = 1_000_000;
-        let ici = marche(d, "cendrelune", t);
+        let ici = marche(d, "cendrelune", t, &Default::default());
         let ligne = |objet: &str| ici.iter().find(|p| p.objet == objet).cloned();
         assert_eq!(ligne("teidite").and_then(|p| p.rachat), Some(7.5));
         assert_eq!(ligne("aliarium").and_then(|p| p.rachat), Some(1.5));
+        // D287 : 10 t de téidite déjà en stock à Cendrelune, le cours est divisé par deux.
+        let mut stocks = crate::exotique::Stocks::new();
+        let plein = crate::exotique::StockExotique {
+            kg: 10_000.0,
+            le: t,
+        };
+        stocks.insert(crate::exotique::cle("cendrelune", "teidite"), plein);
+        let apres = marche(d, "cendrelune", t, &stocks);
+        let teidite = apres.iter().find(|p| p.objet == "teidite");
+        assert_eq!(teidite.and_then(|p| p.rachat), Some(3.75));
         let charbon = ligne("charbon")
             .and_then(|p| p.achat)
             .expect("le charbon s'achète partout");
@@ -539,10 +555,10 @@ mod tests {
             d.cours("cendrelune", "charbon", t),
             d.cours("port_selene", "charbon", t)
         );
-        assert!(marche(d, "nulle_part", t).is_empty());
+        assert!(marche(d, "nulle_part", t, &Default::default()).is_empty());
         // Sur Teide, la fiche suit les vraies ventes : seul Sellr (Port-Sélène) prend la téidite.
         let teidite = |ville: &str| {
-            marche(d, ville, t)
+            marche(d, ville, t, &Default::default())
                 .into_iter()
                 .find(|p| p.objet == "teidite")
                 .and_then(|p| p.rachat)

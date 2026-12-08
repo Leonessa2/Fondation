@@ -28,11 +28,11 @@
   const SOUS_SOL = 'sous_sol';
   const ROMAINS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
   const ORANGE = '#e0803a';
-  /** Les sources possibles : le sous-sol (tout le monde l'a), puis les gisements de la base (D549). */
-  const choixSources = $derived([SOUS_SOL, ...(vue.etat.foreuse.gisements ?? [])]);
-  const nomSource = (id: string) => (id === SOUS_SOL ? t.sources.sous_sol : nomObjet(id));
   /** Pendant la prise en main, le sous-sol donne encore le minerai brut. */
   const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
+  /** Les sources possibles : le sous-sol (tout le monde l'a), puis les deux gisements de la base (D279), après la prise en main. */
+  const choixSources = $derived([SOUS_SOL, ...(libre ? (vue.etat.foreuse.gisements ?? []) : [])]);
+  const nomSource = (id: string) => (id === SOUS_SOL ? t.sources.sous_sol : nomObjet(id));
 
   const niveau = $derived(vue.etat.batiments.foreuse?.niveau ?? 0);
   const nombreLignes = $derived(niveau === 0 ? 1 : r.cases_base + Math.floor(niveau / r.cases_tous_les));
@@ -89,7 +89,7 @@
     badge={ligne.kg > 1e-6 ? t.en_production : ligne.robots.length > 0 ? t.a_l_arret : t.en_attente}
     ton={ligne.kg > 1e-6 ? 'vert' : 'orange'}
     droite={remplir(t.resume, { n: ligne.robots.length, total: parLigne, kg: court(ligne.kg), quoi: produit })}
-    aide={ligne.i === lignes.length - 1 ? (libre ? t.aide_roches : t.aide_minerai) : ''}
+    aide={ligne.i === lignes.length - 1 ? (!libre ? t.aide_minerai : ligne.source === SOUS_SOL ? t.aide_roches : t.aide_gisement) : ''}
   >
     <Circuit
       colonnes="minmax(200px, 230px) var(--fleche, 88px) minmax(0, 1fr) var(--fleche, 88px) minmax(220px, 260px)"

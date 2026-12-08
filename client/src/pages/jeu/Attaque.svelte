@@ -7,7 +7,7 @@
   import { cheminRapport } from '../../lib/ecrans';
   import { estA } from '../../lib/flottes';
   import Lien from '../../lib/Lien.svelte';
-  import { duree, nombre, remplir } from '../../lib/format';
+  import { dureeJeuReel, nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -53,7 +53,7 @@
     {#if enRoute}<p class="note">{t.en_route}</p>{/if}
     {#if ruche !== null}
       {#if reste !== null}
-        <p class="note">{remplir(t.detruite_ici, { duree: duree(reste) })}</p>
+        <p class="note">{remplir(t.detruite_ici, { duree: dureeJeuReel(reste) })}</p>
       {:else}
         <p>
           <b>{remplir(t.ruche_niveau, { n: niveauRuche(ruche) })}</b> ·
@@ -66,7 +66,7 @@
         {/if}
         {#if orage}
           <p class="note manque">
-            {remplir(t.orage, { danger: orage.nom, pct: nombre(orage.pct), duree: duree(Math.max(0, orage.fin - vue.maintenant)) })}
+            {remplir(t.orage, { danger: orage.nom, pct: nombre(orage.pct), duree: dureeJeuReel(Math.max(0, orage.fin - vue.maintenant)) })}
           </p>
         {/if}
         {#if combattants === 0}

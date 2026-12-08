@@ -5,11 +5,11 @@ import textes from '../textes/fr.json';
 import type { Commande } from '../types/Commande';
 import type { Message } from '../types/Message';
 import type { VueBase } from '../types/VueBase';
-import { contenuCargo, nomObjet, quantiteCourte } from './base.svelte';
-import { CHEMIN_DOSSIER, cheminBatiment, cheminFlotte, cheminRapport, cheminVue } from './ecrans';
+import { contenuCargo, jeu, nomObjet, quantiteCourte } from './base.svelte';
+import { CHEMIN_DOSSIER, cheminBatiment, cheminCompagnie, cheminFlotte, cheminRapport, cheminVue } from './ecrans';
 import { coordonnees } from './carte';
 import { nomFlotte } from './flottes';
-import { de, duree, nombre, poids, remplir } from './format';
+import { de, duree, dureeJeuReel, nombre, poids, remplir } from './format';
 import { nomStructure, nomVille } from './villes';
 
 const t = textes.jeu.radio;
@@ -349,7 +349,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(
         tj.saison,
         'alerte',
-        remplir(tj.solaire, { planete: planetes[vue.etat.planete] ?? vue.etat.planete, duree: duree(Math.max(0, q.fin - m.instant)) }),
+        remplir(tj.solaire, { planete: planetes[vue.etat.planete] ?? vue.etat.planete, duree: dureeJeuReel(Math.max(0, q.fin - m.instant)) }),
         { chemin: cheminVue('planete', { genre: 'base' }), libelle: tj.carte },
       );
     case 'blackout':
@@ -357,7 +357,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(
         tj.blackout_source,
         q.abonne ? 'alerte' : 'info',
-        remplir(q.abonne ? tj.blackout_abonne : tj.blackout, { duree: duree(Math.max(0, q.fin - m.instant)) }),
+        remplir(q.abonne ? tj.blackout_abonne : tj.blackout, { duree: dureeJeuReel(Math.max(0, q.fin - m.instant)) }),
         { chemin: '/capitale/reseaux', libelle: tj.blackout_source },
       );
     case 'alerte_superviseur':
@@ -425,6 +425,24 @@ export function lire(vue: VueBase, m: Message): Ligne {
         libelle: tj.carte,
       });
     }
+    case 'commandes_publiees': {
+      // Les commandes du lundi (D289) : chez l'acheteur de sa Métropole.
+      const ville = vue.etat.metropole;
+      const acheteur = jeu.catalogue?.metropole.ville.find((v) => v.id === ville)?.acheteur ?? 'sellr';
+      return ligne(tj.commandes_source, 'info', remplir(tj.commandes_publiees, { planete: planetes[jeu.planete] ?? jeu.planete }), {
+        chemin: cheminCompagnie(acheteur, ville),
+        libelle: tj.commandes_voir,
+      });
+    }
+    case 'commande_remplie': {
+      const acheteur = jeu.catalogue?.metropole.ville.find((v) => v.id === q.ville)?.acheteur ?? 'sellr';
+      return ligne(
+        tj.commandes_source,
+        'info',
+        remplir(tj.commande_remplie, { ville: nomVille(q.ville), objet: nomObjet(q.objet).toLowerCase(), pct: nombre(q.pct) }),
+        { chemin: cheminCompagnie(acheteur, q.ville), libelle: tj.commandes_voir },
+      );
+    }
     case 'maree':
       // La mer monte ou descend sur Teide (D633).
       return ligne(tj.saison, 'info', q.haute ? textes.jeu.planete.radio_maree_haute : textes.jeu.planete.radio_maree_basse, {
@@ -444,7 +462,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       const tp = textes.jeu.planete;
       const nom = (tp.dangers as Record<string, { nom: string }>)[q.sorte]?.nom ?? q.sorte;
       const effets = [
-        q.retard_s > 0 ? remplir(tp.danger_retard, { temps: duree(q.retard_s) }) : '',
+        q.retard_s > 0 ? remplir(tp.danger_retard, { temps: dureeJeuReel(q.retard_s) }) : '',
         q.degats_pct > 0 ? remplir(tp.danger_degats, { pct: nombre(q.degats_pct) }) : '',
       ].filter(Boolean);
       return ligne(nomFlotte(vue, q.flotte), q.degats_pct > 0 ? 'alerte' : 'info', remplir(tp.radio_danger, { danger: nom, effets: effets.join(', ') }), carte(q.flotte));

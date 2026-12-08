@@ -61,15 +61,6 @@
         etape: TUTO.LIBRE,
       });
     }
-    const gisement = jeu.catalogue!.carte.gisement.find((g) => estA(flotte, g.point));
-    if (gisement && !vue.etat.foreuse.gisements.includes(gisement.roche)) {
-      liste.push({
-        action: { type: 'prospecter', flotte: numero },
-        libelle: t.prospecter,
-        succes: remplir(t.prospecte, { roche: nomObjet(gisement.roche).toLowerCase() }),
-        etape: TUTO.LIBRE,
-      });
-    }
     // Un point d'intérêt repéré par la cartographie (D611) : n'importe quelle flotte le récupère.
     for (const p of vue.etat.points_interet.filter((p) => estA(flotte, p.point))) {
       const nom = interets[p.sorte] ?? p.sorte;

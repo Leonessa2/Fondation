@@ -18,6 +18,10 @@ ailleurs_tx: number,
  */
 stock_moitie_kg: number, 
 /**
+ * Ce que chaque Métropole écoule de son stock chaque heure (%, D287).
+ */
+ecoulement_pct_h: number, 
+/**
  * Jamais moins (TX/kg).
  */
 plancher_tx: number, 

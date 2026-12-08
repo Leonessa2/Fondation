@@ -615,6 +615,8 @@ pub struct FichierMetropole {
     pub leplein: crate::leplein::ReglesPlein,
     pub cours: ReglesCours,
     pub exotique: ReglesExotique,
+    /// Les commandes du lundi (D289).
+    pub commandes: crate::commandes_metropoles::ReglesCommandes,
     /// Les trois Métropoles de chaque planète, Teide en premier (D585).
     #[serde(rename = "planete")]
     pub planetes: Vec<PlaneteMarche>,
@@ -634,6 +636,8 @@ pub struct ReglesExotique {
     pub ailleurs_tx: f64,
     /// Le stock (kg) qui divise le prix d'ailleurs par deux.
     pub stock_moitie_kg: f64,
+    /// Ce que chaque Métropole écoule de son stock chaque heure (%, D287).
+    pub ecoulement_pct_h: f64,
     /// Jamais moins (TX/kg).
     pub plancher_tx: f64,
     /// Ce que coûte son propre exotique dans une Métropole de sa planète, pour une flotte venue
@@ -793,9 +797,6 @@ pub struct FichierCarte {
     pub nid: Point,
     /// Les Métropoles, par identifiant de ville.
     pub villes: BTreeMap<String, Point>,
-    /// Les gisements à prospecter (D555).
-    #[serde(default, rename = "gisement")]
-    pub gisements: Vec<Gisement>,
     /// Les emplacements du lancement (D291, D292), dans l'ordre où les colons s'y installent.
     #[serde(default, rename = "emplacement")]
     pub emplacements: Vec<Emplacement>,
@@ -825,18 +826,10 @@ pub struct Emplacement {
     pub point: Point,
     /// La Métropole de rattachement (1 à 3).
     pub metropole: u8,
-    /// Le code de la roche rare du coin.
-    pub roche: String,
-}
-
-/// Un gisement (D555) : une roche à ciel ouvert. Une flotte arrêtée dessus le prospecte ; le Centre
-/// d'exploitation minière peut ensuite y puiser cette roche.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export)]
-#[serde(deny_unknown_fields)]
-pub struct Gisement {
-    pub roche: String,
-    pub point: Point,
+    /// Les codes des roches de ses deux gisements (D277, D279) : un de volume, un rare. La base qui
+    /// s'installe là les possède, dans la base (on ne va nulle part pour les exploiter).
+    pub volume: String,
+    pub rare: String,
 }
 
 /// Contenu de `donnees/missions.toml`.
@@ -1032,6 +1025,8 @@ pub struct ReglesSaut {
     /// Le vol de la zone des étrangers à la Métropole, à l'arrivée (D288, D599).
     #[ts(type = "number")]
     pub approche_s: i64,
+    /// La distance des trois zones des étrangers à leur Métropole (unités, D288).
+    pub zone_distance_u: f64,
     /// Risque d'interception par les bots (D599) : base, par tonne d'exotique, plafond, en %.
     pub interception_base_pct: f64,
     pub interception_par_tonne_pct: f64,
@@ -1297,6 +1292,11 @@ impl FichierRoches {
         self.roches.iter().find(|r| r.id == id)
     }
 
+    /// La roche d'un code (RB01…, RM01…).
+    pub fn par_code(&self, code: &str) -> Option<&Roche> {
+        self.roches.iter().find(|r| r.code == code)
+    }
+
     /// Le mélange du sous-sol : chaque roche et sa part (la somme vaut 1).
     pub fn melange_sous_sol(&self) -> Vec<(&str, f64)> {
         let total: f64 = self.roches.iter().map(|r| r.sous_sol).sum();
@@ -1309,15 +1309,6 @@ impl FichierRoches {
 }
 
 impl Donnees {
-    /// Le gisement qui se trouve là, à la portée d'une flotte (D555).
-    pub fn gisement_a(&self, position: Point) -> Option<&Gisement> {
-        let portee = self.flottes.regles.portee_u;
-        self.carte
-            .gisements
-            .iter()
-            .find(|g| crate::trajets::distance(position, g.point) <= portee)
-    }
-
     /// Une annonce de mission.
     pub fn mission(&self, id: &str) -> Option<&Mission> {
         self.missions.missions.iter().find(|m| m.id == id)
@@ -1382,6 +1373,26 @@ impl Donnees {
         self.carte.emplacements.iter().find(|e| e.lieu == lieu)
     }
 
+    /// Les deux gisements d'un emplacement (D277, D279), en roches : celui de volume, puis le rare.
+    /// L'emplacement d'essai commun (0) prend ceux de l'emplacement du lancement le plus proche de lui.
+    pub fn gisements_de(&self, lieu: u32) -> Vec<String> {
+        let base = self.carte.base;
+        let loin = |e: &&Emplacement| crate::trajets::distance(e.point, base);
+        let emplacement = self.emplacement(lieu).or_else(|| {
+            self.carte
+                .emplacements
+                .iter()
+                .min_by(|a, b| loin(a).total_cmp(&loin(b)))
+        });
+        emplacement.map_or_else(Vec::new, |e| {
+            [&e.volume, &e.rare]
+                .into_iter()
+                .filter_map(|code| self.roches.par_code(code))
+                .map(|r| r.id.clone())
+                .collect()
+        })
+    }
+
     /// Le premier emplacement du lancement qui n'est pas déjà pris (D292), dans l'ordre d'arrivée.
     pub fn premier_emplacement_libre(&self, pris: &[u32]) -> Option<u32> {
         let mut libres: Vec<&Emplacement> = self
@@ -1419,9 +1430,9 @@ impl Donnees {
         Some(prix.max(r.plancher_tx))
     }
 
-    /// Ce que l'acheteur d'une Métropole donne de l'exotique d'une autre planète (D287), stock vide
-    /// (PROVISOIRE : pas de stock partagé). Aucun : ce n'est pas un acheteur, ou l'exotique est
-    /// celui de sa planète (son prix est alors un article, D283).
+    /// Ce que l'acheteur d'une Métropole donne d'un kilo de l'exotique d'une autre planète (D287), stock
+    /// vide : la vente elle-même suit le stock (`exotique::vendre`). Aucun : ce n'est pas un acheteur,
+    /// ou l'exotique est celui de sa planète (son prix est alors un article, D283).
     pub fn rachat_etranger(&self, compagnie: &str, objet: &str) -> Option<f64> {
         let ville = self
             .metropole
@@ -1560,6 +1571,16 @@ fn localiser(teide: &Donnees, planete: &str, carte: &str) -> Result<Donnees, tom
     };
     for s in &mut d.production.raffinerie.sorties {
         exotique(&mut s.objet);
+    }
+    // D282 : chaque roche donne l'exotique de la planète ; son Sellr le rachète au cours de chez soi
+    // (D283), la téidite devient chez lui un exotique étranger.
+    for roche in &mut d.roches.roches {
+        for s in &mut roche.sorties {
+            exotique(&mut s.objet);
+        }
+    }
+    for a in &mut d.metropole.articles {
+        exotique(&mut a.objet);
     }
     for s in &mut d.evenements.sortes {
         s.au_choix.iter_mut().for_each(exotique);
@@ -1738,38 +1759,35 @@ mod tests {
         for m in &d.missions.missions {
             assert!(dedans(&m.retrait) && dedans(&m.livraison), "{}", m.id);
         }
-        // D555 : un gisement par roche connue, loin des autres lieux de la carte.
-        assert!(d.carte.gisements.len() >= 10);
-        let mut roches = std::collections::BTreeSet::new();
-        for g in &d.carte.gisements {
-            assert!(
-                d.roches.roche(&g.roche).is_some() && roches.insert(&g.roche),
-                "{}",
-                g.roche
-            );
-            assert!(dedans(&g.point), "{}", g.roche);
-            let autres = d
-                .carte
-                .villes
-                .values()
-                .chain(&d.carte.superviseurs)
-                .chain(&d.carte.ruches);
-            for p in autres.chain([&d.carte.base, &d.carte.capitale]) {
-                assert!(crate::trajets::distance(g.point, *p) > 60.0, "{}", g.roche);
+    }
+
+    /// D277, D279 : chaque emplacement du lancement a un gisement de volume et un rare, parmi les
+    /// roches prévues (le charbon brut n'est jamais un gisement), sur les trois planètes ouvertes.
+    #[test]
+    fn chaque_emplacement_a_ses_deux_gisements() {
+        const VOLUME: [&str; 8] = [
+            "RB01", "RB02", "RB07", "RB08", "RB09", "RM03", "RM04", "RM08",
+        ];
+        for planete in PLANETES_OUVERTES {
+            let d = donnees_de(planete);
+            assert_eq!(d.carte.emplacements.len(), 80, "{planete}");
+            for e in &d.carte.emplacements {
+                assert!(VOLUME.contains(&e.volume.as_str()), "{planete} {}", e.lieu);
+                assert!(!VOLUME.contains(&e.rare.as_str()) && e.rare != "RB03");
+                assert_eq!(d.gisements_de(e.lieu).len(), 2, "{planete} {}", e.lieu);
             }
+            assert_eq!(d.gisements_de(0).len(), 2);
         }
     }
 
     #[test]
     fn les_parts_de_la_raffinerie_font_un() {
-        let somme: f64 = donnees()
-            .production
-            .raffinerie
-            .sorties
-            .iter()
-            .map(|s| s.part)
-            .sum();
-        assert!((somme - 1.0).abs() < 1e-9);
+        // D282 : comme toute roche, le minerai brut perd 5 % au raffinage et donne 40 % d'exotique.
+        let sorties = &donnees().production.raffinerie.sorties;
+        let somme: f64 = sorties.iter().map(|s| s.part).sum();
+        assert!((somme - 0.95).abs() < 1e-9, "{somme}");
+        let exotique = sorties.iter().find(|s| s.objet == "teidite").unwrap();
+        assert!((exotique.part - 0.40).abs() < 1e-9);
     }
 
     #[test]
@@ -1807,63 +1825,44 @@ mod tests {
             .sum()
     }
 
-    /// D549 : l'équilibre des roches brutes. Chaque roche existe comme objet, ne rend pas plus que
-    /// son poids, et une roche mixte vaut entre 0,8 et 1,15 fois la moyenne des roches simples de ses
-    /// minerais (plusieurs minerais d'un coup, mais plus de déchets). Le mélange du sous-sol vaut à
-    /// peu près ce que valait le minerai brut.  affiche le tableau.
+    /// D282, D286 (docs/GISEMENTS.md §3, §7) : chaque roche existe comme objet, donne 40 % du minerai
+    /// exotique de la planète, perd 5 % au raffinage, et le reste en minerais habituels et déchets.
+    /// Raffiné, le sous-sol vaut environ 0,8 TX/kg (≈ 250 TX/h pour 3 lignes de 100 kg/h), et une roche
+    /// de gisement de 0,75 à 0,95 TX/kg : l'exotique fait la valeur, le gisement choisit le minerai.
+    /// `cargo test -- --nocapture` affiche le tableau.
     #[test]
-    fn les_roches_mixtes_sont_equilibrees() {
+    fn les_roches_donnent_40_pour_cent_d_exotique() {
         let d = donnees();
-        let simples: Vec<&Roche> = d
-            .roches
-            .roches
-            .iter()
-            .filter(|r| r.sorte == "mono")
-            .collect();
         for r in &d.roches.roches {
             assert!(
                 d.objet(&r.id).is_some_and(|o| o.categorie == "roche"),
                 "{}",
                 r.id
             );
-            let total: f64 = r.sorties.iter().map(|s| s.part).sum();
-            assert!(total <= 1.0 + 1e-9, "{} rend {total}", r.id);
             for s in &r.sorties {
                 assert!(d.objet(&s.objet).is_some(), "{} → {}", r.id, s.objet);
             }
+            let part = |o: &str| {
+                r.sorties
+                    .iter()
+                    .filter(|s| s.objet == o)
+                    .map(|s| s.part)
+                    .sum::<f64>()
+            };
+            let total: f64 = r.sorties.iter().map(|s| s.part).sum();
+            assert!((total - 0.95).abs() < 1e-9, "{} rend {total}", r.id);
+            assert!((part("teidite") - 0.40).abs() < 1e-9, "{}", r.id);
+            assert!(part("scories") > 0.3, "{}", r.id);
             let valeur = valeur_raffinee(d, r);
-            if r.sorte == "mono" {
-                eprintln!("{} {:<28} {:>6.2} TX/kg", r.code, r.id, valeur);
-                continue;
+            eprintln!("{} {:<28} {:>6.3} TX/kg", r.code, r.id, valeur);
+            if r.id != "charbon_brut" {
+                assert!((0.7..=0.95).contains(&valeur), "{} : {valeur:.3}", r.id);
             }
-            let minerais: Vec<&str> = r
-                .sorties
-                .iter()
-                .map(|s| s.objet.as_str())
-                .filter(|o| *o != "scories")
-                .collect();
-            let pairs: Vec<f64> = simples
-                .iter()
-                .filter(|m| {
-                    m.sorties
-                        .iter()
-                        .any(|s| minerais.contains(&s.objet.as_str()))
-                })
-                .map(|m| valeur_raffinee(d, m))
-                .collect();
-            assert_eq!(pairs.len(), minerais.len(), "{}", r.id);
-            let moyenne = pairs.iter().sum::<f64>() / pairs.len() as f64;
-            let ratio = valeur / moyenne;
-            eprintln!(
-                "{} {:<28} {:>6.2} TX/kg · moyenne des simples {:.2} · rapport {:.2}",
-                r.code, r.id, valeur, moyenne, ratio
-            );
-            assert!(
-                (0.8..=1.15).contains(&ratio),
-                "{} : rapport {ratio:.2}",
-                r.id
-            );
         }
+        // L'argent sort de RM06 (D286), qui n'a plus de platine.
+        let rm06 = d.roches.par_code("RM06").unwrap();
+        assert!(rm06.sorties.iter().any(|s| s.objet == "argent"));
+        assert!(!rm06.sorties.iter().any(|s| s.objet == "platine"));
         let sous_sol: f64 = d
             .roches
             .melange_sous_sol()
@@ -1871,7 +1870,21 @@ mod tests {
             .map(|(id, part)| part * valeur_raffinee(d, d.roches.roche(id).unwrap()))
             .sum();
         eprintln!("Sous-sol : {sous_sol:.2} TX/kg une fois raffiné");
-        assert!((0.8..=1.6).contains(&sous_sol), "sous-sol {sous_sol:.2}");
+        assert!((0.75..=0.9).contains(&sous_sol), "sous-sol {sous_sol:.2}");
+    }
+
+    /// D282 : sur Aliare, les roches donnent de l'aliarium et Sellr le rachète au prix de chez soi ;
+    /// la téidite y devient un exotique étranger.
+    #[test]
+    fn chaque_planete_a_son_exotique_dans_ses_roches() {
+        let d = donnees_de("aliare");
+        for r in &d.roches.roches {
+            assert!(r.sorties.iter().any(|s| s.objet == "aliarium"), "{}", r.id);
+            assert!(!r.sorties.iter().any(|s| s.objet == "teidite"), "{}", r.id);
+        }
+        assert_eq!(d.rachat("aliarium", "sellr"), Some(1.5));
+        assert_eq!(d.rachat("teidite", "sellr"), None);
+        assert_eq!(d.rachat_etranger("sellr", "teidite"), Some(7.5));
     }
 
     /// D684 : les chiffres vus d'Aliare et de Celean : leur carte, leurs Métropoles (avec les compagnies

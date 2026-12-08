@@ -56,6 +56,12 @@ export function dureeJeu(secondesReelles: number): string {
   return duree(secondesReelles * JEU_PAR_REEL);
 }
 
+/** Une durée réelle dite en temps de jeu, avec le temps réel à côté (D831, D832) : « 3 j 5 h (6 h réelles) ». */
+export function dureeJeuReel(secondesReelles: number): string {
+  const reel = duree(secondesReelles);
+  return `${dureeJeu(secondesReelles)} (${reel} ${/^[01] /.test(reel) ? 'réelle' : 'réelles'})`;
+}
+
 /** Compte à rebours précis : « 0:42 », « 12:05 », « 1:02:09 ». */
 export function rebours(secondes: number): string {
   const s = Math.max(0, Math.ceil(secondes));

@@ -375,9 +375,10 @@ mod tests {
         let base = etat.position(d);
         let loin = d
             .carte
-            .gisements
+            .emplacements
             .iter()
-            .map(|g| g.point)
+            .filter(|e| e.metropole == 1)
+            .map(|e| e.point)
             .max_by(|a, b| trajets::distance(base, *a).total_cmp(&trajets::distance(base, *b)))
             .unwrap();
         let action = Action::Deplacer {
