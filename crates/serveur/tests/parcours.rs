@@ -1659,6 +1659,7 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
     let raiders = |ville: &str| {
         let d = moteur::donnees::donnees();
         let mut f = Flotte::vide([0.0, 0.0]);
+        f.soute.insert("munitions_uv".into(), 100.0);
         for _ in 0..3 {
             let mut v = Vaisseau::d_usine(d, "buggy");
             v.equipements.push("veh_combat".into());
@@ -1981,6 +1982,7 @@ async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
             major(e);
             let chez_lui = e.position(moteur::donnees::donnees());
             let mut f = Flotte::vide(chez_lui);
+            f.soute.insert("munitions_uv".into(), 100.0);
             for _ in 0..3 {
                 f.vaisseaux.push(buggy(3.0));
             }
@@ -1994,6 +1996,7 @@ async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             major(e);
             let mut f = Flotte::vide([0.0, 0.0]);
+            f.soute.insert("munitions_uv".into(), 100.0);
             f.vaisseaux.push(buggy(1.0));
             f.saut = Some(Saut {
                 ville: "port_selene".into(),
@@ -2256,6 +2259,7 @@ async fn une_flotte_en_couverture_defend_la_voisine(base: PgPool) {
             major(e);
             let chez_lui = e.position(moteur::donnees::donnees());
             let mut f = Flotte::vide(chez_lui);
+            f.soute.insert("munitions_uv".into(), 100.0);
             for _ in 0..3 {
                 f.vaisseaux.push(buggy(3.0));
             }
@@ -2276,6 +2280,7 @@ async fn une_flotte_en_couverture_defend_la_voisine(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             major(e);
             let mut f = Flotte::vide([0.0, 0.0]);
+            f.soute.insert("munitions_uv".into(), 100.0);
             f.vaisseaux.push(buggy(1.0));
             f.saut = Some(Saut {
                 ville: "port_selene".into(),
@@ -2450,6 +2455,7 @@ async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
             major(e);
             let chez_lui = e.position(moteur::donnees::donnees());
             let mut f = Flotte::vide(chez_lui);
+            f.soute.insert("munitions_uv".into(), 100.0);
             for _ in 0..3 {
                 f.vaisseaux.push(buggy(3.0));
             }
@@ -2462,6 +2468,7 @@ async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             major(e);
             let mut f = Flotte::vide([0.0, 0.0]);
+            f.soute.insert("munitions_uv".into(), 100.0);
             let mut radar = buggy(1.0);
             radar.equipements.push(moteur::flottes::RADAR.into());
             radar.contenus.insert(
@@ -2642,6 +2649,7 @@ async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
             major(e);
             let chez_lui = e.position(moteur::donnees::donnees());
             let mut f = Flotte::vide(chez_lui);
+            f.soute.insert("munitions_uv".into(), 100.0);
             for _ in 0..3 {
                 f.vaisseaux.push(buggy(3.0));
             }
@@ -2654,6 +2662,7 @@ async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             major(e);
             let mut f = Flotte::vide([0.0, 0.0]);
+            f.soute.insert("munitions_uv".into(), 100.0);
             let mut radar = buggy(1.0);
             radar.equipements.push(moteur::flottes::RADAR.into());
             radar.contenus.insert(
@@ -3123,6 +3132,7 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
             major(e);
             let chez_lui = e.position(moteur::donnees::donnees());
             let mut f = Flotte::vide(chez_lui);
+            f.soute.insert("munitions_uv".into(), 100.0);
             for _ in 0..3 {
                 f.vaisseaux.push(buggy(3.0));
             }
@@ -3135,6 +3145,7 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             major(e);
             let mut f = Flotte::vide([0.0, 0.0]);
+            f.soute.insert("munitions_uv".into(), 100.0);
             let mut radar = buggy(1.0);
             radar.equipements.push(moteur::flottes::RADAR.into());
             radar.contenus.insert(
@@ -3216,8 +3227,9 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
     assert_eq!(chasse.statut, StatusCode::OK, "{:?}", chasse.corps);
 }
 
-/// D861 : un colon ravitaille un bastion du front ; le Trésor lui paie la prime, son civisme monte, le dépôt se
-/// remplit pour toute la planète et la page du front le montre parmi les colons.
+/// D861, D862 : un colon ravitaille un bastion du front ; le Trésor lui paie la prime (la moitié de la valeur), son
+/// civisme monte, le dépôt se remplit pour toute la planète et la page du front le montre parmi les colons. Un
+/// Superviseur saboté coupe la chaîne de ravitaillement ; une attaque d'une autre planète entame le bastion.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn un_colon_ravitaille_un_bastion_du_front(base: PgPool) {
     use moteur::etat::{EtatBase, TUTO_FINI};
@@ -3264,10 +3276,11 @@ async fn un_colon_ravitaille_un_bastion_du_front(base: PgPool) {
         .appel(Method::POST, "/api/base/action", Some(livrer), Some(&tom))
         .await;
     assert_eq!(reponse.statut, StatusCode::OK, "{:?}", reponse.corps);
-    // Le dépôt part à 60 % : 800 kg de place en munitions, soit 72 TX de prime et +5 de civisme.
+    // Le dépôt part à 60 % : 1600 kg de place en munitions, soit 480 TX de prime (la moitié de 1600 × 0,6) et +10
+    // de civisme.
     let place = r.munitions_kg * (1.0 - r.depart_pct / 100.0);
-    let (prime, civisme) = moteur::front::prime(r, place, 0.0, 0.0, moteur::front::Voie::Moi);
-    assert_eq!((prime, civisme), (72, 5));
+    let (prime, civisme) = moteur::front::prime(d, place, 0.0, 0.0);
+    assert_eq!((prime, civisme), (480, 10));
     let tx = reponse.corps["etat"]["tx"].as_i64().unwrap();
     assert!(tx >= tx_avant + prime, "{tx} {tx_avant}");
     assert_eq!(
@@ -3302,10 +3315,47 @@ async fn un_colon_ravitaille_un_bastion_du_front(base: PgPool) {
     assert_eq!(front.statut, StatusCode::OK);
     assert_eq!(front.corps[0]["colons"][0]["pseudo"], "Tom");
     assert_eq!(front.corps[0]["colons"][0]["moi"], true);
-    // Rejouer la même livraison ne paie pas deux fois : le dépôt est plein.
+    // Rejouer la même livraison : le dépôt est plein (ou presque : renforcé, il a tiré quelques kg depuis).
     let encore = json!({ "type": "ravitailler_bastion", "flotte": n, "bastion": 0 });
     let plein = banc
         .appel(Method::POST, "/api/base/action", Some(encore), Some(&tom))
         .await;
-    assert_eq!(plein.corps["erreur"], "depot_plein", "{:?}", plein.corps);
+    if plein.statut == StatusCode::OK {
+        let reste = plein.corps["etat"]["flottes"][n]["soute"]["munitions"].as_f64();
+        assert!(
+            reste.unwrap_or(0.0) > 2000.0 - place - 50.0,
+            "{:?}",
+            plein.corps
+        );
+    } else {
+        assert_eq!(plein.corps["erreur"], "depot_plein", "{:?}", plein.corps);
+    }
+
+    // D862 : le Superviseur du bastion tombe sous un sabotage : la chaîne est coupée.
+    let sup = moteur::front::superviseur_de(d, d.carte.bastions[0].point).unwrap();
+    sqlx::query(
+        "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le, degats, resolu)          values ($1, 0, 'teide', $2, 0, now() - interval '1 second', 200, true)",
+    )
+    .bind(id)
+    .bind(i32::try_from(sup).unwrap())
+    .execute(&base)
+    .await
+    .unwrap();
+    // Et une flotte d'une autre planète frappe le bastion : 30 points.
+    sqlx::query(
+        "insert into sabotages (attaquant, flotte, planete, superviseur, bastion, arrivee, arrivee_le, degats,          resolu) values ($1, 0, 'teide', -1, 0, 0, now() - interval '1 second', 30, true)",
+    )
+    .bind(id)
+    .execute(&base)
+    .await
+    .unwrap();
+    let lu = banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+    let b = &lu.corps["etat"]["bastions"]["0"];
+    assert_eq!(b["coupe"], true, "{b:?}");
+    assert!(b["etat_pct"].as_f64().unwrap() < 71.0, "{b:?}");
+    let applique: bool = sqlx::query_scalar("select applique from sabotages where bastion = 0")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert!(applique);
 }

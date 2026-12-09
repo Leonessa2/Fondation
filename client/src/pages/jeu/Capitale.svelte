@@ -6,8 +6,10 @@
   // D697), avec la barre des institutions en haut.
   import { untrack } from 'svelte';
   import { api } from '../../lib/api';
-  import { commandesVille } from '../../lib/base.svelte';
-  import { remplir } from '../../lib/format';
+  import { commandesVille, heure } from '../../lib/base.svelte';
+  import { cheminBastion } from '../../lib/ecrans';
+  import { nombre, poids, remplir } from '../../lib/format';
+  import { COULEURS_FRONT, missions as missionsFront } from '../../lib/front';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
@@ -26,6 +28,7 @@
   import Decrets from './Decrets.svelte';
   import Effort from './Effort.svelte';
   import Classements from './Classements.svelte';
+  import LivrerBastion from './LivrerBastion.svelte';
   import { echeance, INSTITUTIONS } from './institutions';
 
   let { vue, service }: { vue: VueBase; service: string | null } = $props();
@@ -57,6 +60,10 @@
   // PROVISOIRE (D750, Q-D750-7) : le serveur publie encore les commandes à la semaine ; le compte à rebours
   // est celui de la commande en cours, jusqu'à ce que la commande du jour existe.
   const commande = $derived(commandesVille(vue.etat.metropole)[0]);
+  // D862 : les missions du front, ravitailler tel ou tel bastion (la prime : la moitié de la valeur livrée).
+  const tf = textes.jeu.front;
+  const missions = $derived(surPlace && libre ? missionsFront(vue, Math.floor(heure())).slice(0, 6) : []);
+  let livrer = $state<number | null>(null);
 </script>
 
 {#if service === 'chambre' && libre}
@@ -120,10 +127,70 @@
         {/if}
       {/each}
     </div>
+
+    {#if libre}
+      <section class="missions">
+        <h2>{tf.missions}</h2>
+        <p class="aide">{tf.missions_texte}</p>
+        {#each missions as m (m.rang)}
+          <div class="mission">
+            <span class="puce" style:background={COULEURS_FRONT[m.statut]}></span>
+            <Lien vers={cheminBastion(m.rang)}>{remplir(tf.mission, { nom: m.nom, pct: Math.round(m.ravitaillement), etat: Math.round(m.etat) })}</Lien>
+            <span class="m">{poids(m.manque[0])} · {poids(m.manque[1])}</span>
+            <span class="m vert">{remplir(tf.mission_prime, { tx: nombre(m.prime) })}</span>
+            <button class="btn" onclick={() => (livrer = m.rang)}>{tf.livrer}</button>
+          </div>
+        {:else}
+          <p class="aide">{tf.missions_vide}</p>
+        {/each}
+      </section>
+    {/if}
   </div>
+  {#if livrer !== null}<LivrerBastion {vue} numero={livrer} fermer={() => (livrer = null)} />{/if}
 {/if}
 
 <style>
+  /* D862 : les missions du front, sous les institutions. */
+  .missions {
+    max-width: 980px;
+    margin-top: 22px;
+    padding: 16px 18px;
+    background: rgba(6, 14, 28, 0.82);
+    border: 1px solid rgba(120, 190, 255, 0.18);
+  }
+  .missions h2 {
+    margin: 0 0 4px;
+    font: 600 14px/1.2 var(--titre);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #8fb0d3;
+  }
+  .missions .aide {
+    margin: 0 0 10px;
+    font-size: 14px;
+    color: #c9dbef;
+  }
+  .mission {
+    display: grid;
+    grid-template-columns: 10px minmax(0, 1fr) auto auto auto;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 0;
+    border-top: 1px solid rgba(120, 190, 255, 0.12);
+    font-size: 15px;
+  }
+  .puce {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  .mission .m {
+    font-family: var(--mono, 'Share Tech Mono', monospace);
+    white-space: nowrap;
+  }
+  .mission .vert {
+    color: #5fe0a0;
+  }
   /* Le dessin de la rue d'une Métropole (Quartiers.svelte), dans les couleurs du jeu (D743). */
   .ville {
     position: relative;

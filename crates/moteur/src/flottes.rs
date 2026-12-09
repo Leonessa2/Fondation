@@ -446,6 +446,9 @@ pub fn melange_possible(d: &Donnees, vaisseaux: &[Vaisseau]) -> bool {
 pub struct MissionFront {
     pub bastion: usize,
     pub voie: crate::front::Voie,
+    /// D862 : la flotte va nettoyer le bastion infecté (et non le ravitailler).
+    #[serde(default)]
+    pub nettoyer: bool,
 }
 
 /// Une flotte, dans son emplacement. Sans véhicule, l'emplacement est libre.

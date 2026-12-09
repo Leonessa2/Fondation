@@ -535,28 +535,49 @@
       bâtiments).
     </p>
 
-    <h3 id="wiki-front">Front de l’Essaim (D848, D861)</h3>
+    <h3 id="wiki-front">Front de l’Essaim (D848, D861, D862)</h3>
     <p class="note">
       <b>Bastions</b> : {c.carte.bastion.length} sur cette planète, posés par l’outil de cartes devant les couvées
       ({c.carte.bastion.filter((b) => b.genre === 'actif').length} tiennent une couvée, {c.carte.bastion.filter((b) => b.genre === 'nid').length}
       font face au grand nid, {c.carte.bastion.filter((b) => b.genre === 'repli').length} de repli). Le serveur tient leur état pour tous les
       colons. <b>Dépôt</b> : {nombre(c.front.munitions_kg)} kg de munitions, {nombre(c.front.carburant_kg)} kg de carburant,
-      {nombre(c.front.plaques)} plaques ; il consomme {nombre(c.front.munitions_kg_h)} kg / h de munitions et {nombre(c.front.carburant_kg_h)} kg / h
-      de carburant, dont l’Intendance de la Capitale apporte {nombre(c.front.intendance_pct)} % d’elle-même. <b>Effet</b> : ravitaillé (moyenne
-      munitions et carburant) au-dessus de {nombre(c.front.seuil_pct)} %, un bastion actif use la couvée qu’il tient de
-      {nombre(c.front.usure_h * 100, 1)} points de force par heure. <b>À sec</b> (munitions ou carburant à 0), il s’abîme de
-      {nombre(c.front.degats_sec_pct_h)} % / h ; les plaques le réparent ({nombre(c.front.plaques_h)} / h, +{nombre(c.front.reparation_pct_h)} % / h) ;
-      à 0 %, l’Essaim le prend : {nombre(c.front.reconstruction_plaques)} plaques le relèvent à {nombre(c.front.etat_releve_pct)} %. Un
-      <b>repli</b> n’entre en service que si l’un des bastions qu’il couvre est tombé.
+      {nombre(c.front.plaques)} plaques. Un bastion consomme énormément : {nombre(c.front.munitions_kg_h)} kg / h de munitions et
+      {nombre(c.front.carburant_kg_h)} kg / h de carburant ; la <b>Capitale</b> en fournit {nombre(c.front.capitale_pct)} % tant que la
+      <b>chaîne de ravitaillement</b> tient (la Capitale et le Superviseur le plus proche du bastion en service).
     </p>
     <p class="note">
-      <b>Livrer</b>, deux voies : soi-même jusqu’au bastion (la marge : {nombre(c.front.prime_tx_par_t)} TX par tonne de munitions ou de
-      carburant, {nombre(c.front.prime_tx_par_plaque, 1)} TX par plaque, payés par le Trésor dans la limite de sa caisse ; +{nombre(c.front.civisme_par_t)} de
-      civisme par tonne, +{nombre(c.front.civisme_par_100_plaques)} par 100 plaques) ; ou au Superviseur le plus proche (le confort : la taxe de
-      {nombre(c.front.taxe_confort_pct)} % sur la prime, {nombre(c.front.civisme_confort_pct)} % du civisme, et le convoi de l’Intendance part toutes
-      les {duree(c.front.convoi_toutes_s)} à {nombre(c.front.convoi_u_h)} u / h). Les munitions se vendent chez Defense Steel. Ce qui dépasse la
-      place du dépôt reste en soute. <i>Pas encore dans le jeu</i> : le mucus qui avance et recule, les emplacements exposés, les offensives,
-      les commandes et réserves d’Alliance, les tourelles du bastion, le budget de la Capitale, le sabotage.
+      <b>Équilibre</b> : la couvée est un peu plus forte qu’un bastion seul. Elle lui ôte {nombre(c.front.pression_pct_h, 1)} % d’état par heure
+      (moins si les flottes l’ont blessée) ; ravitaillé au-dessus de {nombre(c.front.seuil_pct)} %, il en regagne {nombre(c.front.tenue_pct_h, 1)}
+      en posant ses plaques : seul, il perd lentement. Rempli par les colons au-dessus de {nombre(c.front.renfort_pct)} %, il prend le dessus
+      (+{nombre(c.front.renfort_pct_h, 1)} % / h) et use la couvée de {nombre(c.front.usure_h * 100, 1)} points de force par heure, mais il tire
+      {nombre(c.front.renfort_conso_pct)} % de plus, que la Capitale ne fournit pas. À sec, il perd encore {nombre(c.front.degats_sec_pct_h)} % / h.
+      Sous {nombre(c.front.chute_pct)} % d’état, il s’apprête à tomber : les <b>replis</b> qui le couvrent entrent en service.
+    </p>
+    <p class="note">
+      <b>Chute</b> : un sabotage des Superviseurs par les colons d’une autre planète coupe la chaîne (le bastion puise alors tout dans son dépôt,
+      qui se vide en quelques heures) ; ils peuvent aussi attaquer le bastion lui-même (un coup ne lui ôte que {nombre(c.front.solidite * 100)} %
+      des points). À 0 %, il n’est pas retiré de la carte : il est <b>infecté</b>. Une flotte armée d’au moins {nombre(c.front.nettoyage_puissance)} de
+      puissance le <b>nettoie</b> (ses véhicules y perdent {nombre(c.front.nettoyage_degats_pct)} points, +{nombre(c.front.nettoyage_civisme)} de
+      civisme) ; ensuite {nombre(c.front.reconstruction_plaques)} plaques le rebâtissent, et il repart à {nombre(c.front.etat_releve_pct)} % dès
+      que la chaîne est remise.
+    </p>
+    <p class="note">
+      <b>Missions de la Capitale</b> : elle demande de ravitailler les bastions en service sous {nombre(c.front.mission_pct)} %. La prime du
+      Trésor vaut {nombre(c.front.prime_valeur_pct)} % de la valeur des ressources livrées (prix de la Métropole), dans la limite de sa caisse ;
+      +{nombre(c.front.civisme_par_t)} de civisme par tonne, +{nombre(c.front.civisme_par_100_plaques)} par 100 plaques. <b>Livrer</b>, deux voies :
+      soi-même jusqu’au bastion (la marge, le risque), ou au Superviseur le plus proche (le confort : un coût d’acheminement de
+      {nombre(c.front.acheminement_tx_par_t_ku)} TX par tonne et par 1000 u de route ; le convoi part toutes les {duree(c.front.convoi_toutes_s)}
+      à {nombre(c.front.convoi_u_h)} u / h). <i>Pas encore dans le jeu</i> : le mucus qui avance et recule, les offensives, les commandes et
+      réserves d’Alliance, le budget de la Capitale.
+    </p>
+
+    <h3 id="wiki-munitions">Munitions des tourelles (D862)</h3>
+    <p class="note">
+      Toutes les tourelles tirent des munitions de leur famille : {c.flottes.tourelles.famille.map((f) => nomObjet(`munitions_${f.id}`)).join(', ')}.
+      Une tourelle en prend {nombre(c.flottes.tourelles.munitions_kg)} kg par combat, dans l’Entrepôt (Périmètre) ou dans la soute de sa flotte
+      (véhicule) ; sans, elle ne tire pas. Les <b>Workers</b> les fabriquent à la Façonneuse (recettes réservées à leur ligue) ; Defense Steel en
+      vend aussi à la Métropole, plus cher ({nombre(c.flottes.tourelles.munitions_achat, 1)} TX / kg). Le vieux stock trouvé à l’arrivée a encore
+      {nombre(c.depart.arrivee.munitions_uv_kg)} kg de cartouches UV. Les munitions des bastions (« Munitions ») se fabriquent aussi chez les Workers.
     </p>
 
     <h3 id="wiki-missions">Missions ({c.missions.mission.length})</h3>

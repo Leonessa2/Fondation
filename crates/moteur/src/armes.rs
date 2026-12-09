@@ -163,6 +163,10 @@ pub struct ReglesTourelles {
     pub achat: Vec<f64>,
     /// Ce que la compagnie en rachète, en % du prix d'achat (le vieux stock : celui de la Gen I).
     pub rachat_pct: f64,
+    /// D862 : ce qu'une tourelle tire de munitions (kg, de sa famille) par combat ; sans, elle ne tire pas.
+    pub munitions_kg: f64,
+    /// D862 : le prix des munitions de tourelle chez la compagnie (TX/kg) ; les Workers les fabriquent moins cher.
+    pub munitions_achat: f64,
     #[serde(rename = "famille")]
     pub familles: Vec<FamilleTourelle>,
 }
@@ -213,6 +217,11 @@ pub fn lire<'a>(r: &'a ReglesTourelles, id: &str) -> Option<Tourelle<'a>> {
         contre,
         generation,
     })
+}
+
+/// D862 : la munition d'une tourelle, selon sa famille (`munitions_laser`…).
+pub fn munition(r: &ReglesTourelles, objet: &str) -> Option<String> {
+    lire(r, objet).map(|t| format!("munitions_{}", t.famille.id))
 }
 
 /// Toutes les tourelles, famille par famille : le vieux stock, puis Gen I à V contre Sol, contre Air.
@@ -276,6 +285,23 @@ pub fn deployer(d: &mut Donnees) {
             // D741 : les Métropoles ne vendent que la Gen I.
             achat: (g == 1).then_some(achat),
             vente: Some((achat * r.rachat_pct / 100.0).round()),
+        });
+    }
+    // D862 : les munitions de chaque famille, en vrac ; la compagnie les vend, les Workers les fabriquent.
+    for f in &r.familles {
+        let id = format!("munitions_{}", f.id);
+        d.objets.objets.push(FicheObjet {
+            id: id.clone(),
+            categorie: "munition".into(),
+            vrac: true,
+            poids_kg: 1.0,
+        });
+        d.metropole.articles.push(Article {
+            objet: id,
+            compagnie: r.compagnie.clone(),
+            ligue: None,
+            achat: Some(r.munitions_achat),
+            vente: None,
         });
     }
     for e in &mut d.flottes.equipements {

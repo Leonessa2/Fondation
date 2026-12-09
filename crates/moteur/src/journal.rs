@@ -129,7 +129,13 @@ pub enum Evenement {
         plaques: f64,
         #[ts(type = "number")]
         arrivee: i64,
+        /// D862 : le coût d'acheminement payé au Superviseur.
+        #[serde(default)]
+        #[ts(type = "number")]
+        acheminement_tx: i64,
     },
+    /// D862 : une flotte armée a nettoyé un bastion infecté.
+    Nettoyage { flotte: usize, bastion: usize },
     /// La prime du Trésor pour une livraison au front (D861), versée par le serveur.
     PrimeFront {
         bastion: usize,

@@ -139,8 +139,16 @@ export function lire(vue: VueBase, m: Message): Ligne {
       const texte =
         q.voie === 'moi'
           ? remplir(tf.radio_moi, { nom, contenu: contenuCargo(lignes) })
-          : remplir(tf.radio_sup, { nom, contenu: contenuCargo(lignes), temps: duree(Math.max(0, q.arrivee - m.instant)) });
+          : remplir(tf.radio_sup, { nom, contenu: contenuCargo(lignes), temps: duree(Math.max(0, q.arrivee - m.instant)), tx: nombre(q.acheminement_tx) });
       return ligne(tf.source, 'ok', texte, { chemin: cheminBastion(q.bastion), libelle: tf.carte });
+    }
+    case 'nettoyage': {
+      // Une flotte armée a nettoyé un bastion infecté (D862).
+      const tf = textes.jeu.front;
+      return ligne(tf.source, 'ok', remplir(tf.radio_nettoyage, { flotte: nomFlotte(vue, q.flotte), nom: nomBastion(q.bastion) }), {
+        chemin: cheminBastion(q.bastion),
+        libelle: tf.carte,
+      });
     }
     case 'prime_front': {
       const tf = textes.jeu.front;

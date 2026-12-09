@@ -191,6 +191,11 @@ const PHOTOS_OBJETS: Record<string, string> = {
   lingot_cuivre: obj_lingot_cuivre,
   plaque: obj_plaque,
   munitions: obj_munitions,
+  // D862 : les munitions des tourelles, en attendant leurs propres photos.
+  munitions_mitrailleuse: obj_munitions,
+  munitions_laser: obj_munitions,
+  munitions_obus: obj_munitions,
+  munitions_uv: obj_munitions,
   fil: obj_fil,
   biomasse: obj_biomasse,
   charbon: obj_charbon,

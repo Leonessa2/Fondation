@@ -5,6 +5,7 @@
  */
 export type DemandeSabotage = { flotte: number, planete: string, superviseur: number, 
 /**
- * D829 : une Métropole (`metropole:ID`) ou la Capitale (`capitale`) plutôt que le Superviseur.
+ * D829 : une Métropole (`metropole:ID`) ou la Capitale (`capitale`) plutôt que le Superviseur ; D862 : un
+ * bastion (`bastion:N`, à partir de 0).
  */
 cible?: string, };

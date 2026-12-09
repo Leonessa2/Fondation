@@ -250,6 +250,7 @@ pub fn jouer(
     let mut profils: Vec<Profil> = Vec::new();
     let mut sante = Vec::new();
     for (camp, f) in [(Camp::Assaillant, flotte), (Camp::Defenseur, pillard)] {
+        let mut soute = f.soute.clone();
         for i in combat::combattants(d, f) {
             let v = &f.vaisseaux[i];
             unites.push(UniteCombat {
@@ -257,7 +258,7 @@ pub fn jouer(
                 genre: "tank".into(),
                 vaisseau: Some(i),
             });
-            profils.push(combat::profil_vehicule(d, v));
+            profils.push(combat::profil_vehicule(d, v, &mut soute));
             sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
         }
     }
@@ -350,6 +351,7 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
     };
     let base = etat.position(d);
     if let Some(flotte) = etat.flottes.get_mut(numero) {
+        combat::consommer(d, flotte, combat, Camp::Assaillant);
         blesser(flotte, combat, Camp::Assaillant);
         flotte.poursuite = None;
         if combat.flotte_detruite {
@@ -468,6 +470,7 @@ mod tests_embuscade {
         }
         let mut f = Flotte::vide(e.position(d));
         f.vaisseaux.push(v);
+        f.soute.insert("munitions_uv".into(), 1_000.0);
         e.flottes = vec![f];
         e
     }
@@ -600,6 +603,7 @@ mod tests {
         for _ in 0..3 {
             f.vaisseaux.push(buggy(d, tourelles));
         }
+        f.soute.insert("munitions_uv".into(), 100.0);
         etat.flottes = vec![f];
         let depuis = d.carte.villes["cendrelune"];
         let raid = RaidEnRoute {
@@ -696,6 +700,7 @@ mod tests {
             raid: Some(raid.clone()),
         });
         f.soute.insert("ferrite".into(), 50.0);
+        f.soute.insert("munitions_uv".into(), 20.0);
         pillard.flottes.push(f);
         let mut combat = jouer(d, &ici.flottes[0], 0, &pillard.flottes[0], 0, 1_300);
         assert!(touche(&combat));

@@ -20,4 +20,12 @@ achat: Array<number>,
 /**
  * Ce que la compagnie en rachète, en % du prix d'achat (le vieux stock : celui de la Gen I).
  */
-rachat_pct: number, famille: Array<FamilleTourelle>, };
+rachat_pct: number, 
+/**
+ * D862 : ce qu'une tourelle tire de munitions (kg, de sa famille) par combat ; sans, elle ne tire pas.
+ */
+munitions_kg: number, 
+/**
+ * D862 : le prix des munitions de tourelle chez la compagnie (TX/kg) ; les Workers les fabriquent moins cher.
+ */
+munitions_achat: number, famille: Array<FamilleTourelle>, };

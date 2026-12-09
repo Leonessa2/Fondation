@@ -45,7 +45,8 @@ pub struct DemandeSabotage {
     pub flotte: usize,
     pub planete: String,
     pub superviseur: usize,
-    /// D829 : une Métropole (`metropole:ID`) ou la Capitale (`capitale`) plutôt que le Superviseur.
+    /// D829 : une Métropole (`metropole:ID`) ou la Capitale (`capitale`) plutôt que le Superviseur ; D862 : un
+    /// bastion (`bastion:N`, à partir de 0).
     #[serde(default)]
     #[ts(optional)]
     pub cible: Option<String>,
@@ -235,6 +236,49 @@ pub async fn saboter(
     }
     let ici = donnees_de(&demande.planete);
     let d = base.donnees();
+    // D862 : un bastion du front, attaqué comme un Superviseur ; la ligne porte le bastion (superviseur = -1).
+    if let Some(bastion) = demande.cible.as_deref().and_then(moteur::front::bastion_de) {
+        let (arrivee, degats) =
+            moteur::front::attaquer(d, ici, &mut base, demande.flotte, bastion, instant)
+                .map_err(regle)?;
+        let dans_s = (arrivee - instant).max(0) as f64;
+        sqlx::query(
+            "insert into sabotages (attaquant, flotte, planete, superviseur, bastion, arrivee, arrivee_le, degats)              values ($1, $2, $3, -1, $4, $5, now() + make_interval(secs => $6), $7)",
+        )
+        .bind(id)
+        .bind(i32::try_from(demande.flotte).unwrap_or(0))
+        .bind(&demande.planete)
+        .bind(i32::try_from(bastion).unwrap_or(i32::MAX))
+        .bind(arrivee)
+        .bind(dans_s)
+        .bind(degats)
+        .execute(&mut *transaction)
+        .await?;
+        let cible = moteur::front::cible(bastion);
+        annoncer(
+            &mut transaction,
+            &Nouvelle {
+                planete: &demande.planete,
+                genre: "sabotage",
+                pillard: &nom,
+                origine: &planete,
+                superviseur: None,
+                cible: Some(&cible),
+                dans_s,
+            },
+        )
+        .await?;
+        enregistrer(&mut transaction, id, &base).await?;
+        transaction.commit().await?;
+        return Ok(Json(ReponseBase {
+            nom,
+            planete,
+            etat: base,
+            maintenant: instant,
+            vitesse: horloge.vitesse(),
+            temps_reglable: temps_reglable(&etat, &connecte),
+        }));
+    }
     // D829 : une Métropole ou la Capitale, à son rang parmi les structures d'État.
     let rang = match &demande.cible {
         Some(id) if !id.starts_with("superviseur:") => {
@@ -333,10 +377,10 @@ pub(crate) async fn resoudre(etat: &Etat, compte_id: Uuid) {
 
 async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
     let mut transaction = etat.base.begin().await?;
-    type Du = (i64, Uuid, i32, String, i32, i64, i64);
+    type Du = (i64, Uuid, i32, String, i32, i64, i64, Option<i32>);
     let dus: Vec<Du> = sqlx::query_as(
         "select s.id, s.attaquant, s.flotte, s.planete, s.superviseur, s.arrivee, \
-                extract(epoch from s.arrivee_le)::bigint \
+                extract(epoch from s.arrivee_le)::bigint, s.bastion \
          from sabotages s join bases b on b.id = s.attaquant \
          where b.compte_id = $1 and not s.resolu and s.arrivee_le <= now() \
          order by s.arrivee_le for update of s",
@@ -352,8 +396,40 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
         .fetch_one(&mut *transaction)
         .await?;
     let mut base = lire_etat(&texte)?;
-    for (id, _, flotte, planete, rang, arrivee, arrivee_le) in dus {
+    for (id, _, flotte, planete, rang, arrivee, arrivee_le, bastion) in dus {
         let numero = usize::try_from(flotte).unwrap_or(0);
+        // D862 : une attaque sur un bastion ; le serveur du front la lui porte, la flotte rentre.
+        if let Some(bastion) = bastion.and_then(|b| usize::try_from(b).ok()) {
+            let cible = moteur::front::cible(bastion);
+            let vise = base
+                .flottes
+                .get(numero)
+                .and_then(|f| f.saut.as_ref())
+                .and_then(|s| s.raid.as_ref())
+                .map(|r| r.base.clone());
+            if vise.as_deref() == Some(cible.as_str()) {
+                let pct: f64 = sqlx::query_scalar(
+                    "select coalesce((select etat_pct from bastions where planete = $1 and bastion = $2), 100)",
+                )
+                .bind(&planete)
+                .bind(i32::try_from(bastion).unwrap_or(i32::MAX))
+                .fetch_one(&mut *transaction)
+                .await?;
+                moteur::superviseurs::rentrer(
+                    &mut base,
+                    numero,
+                    (0, Some(cible)),
+                    pct,
+                    regles().riposte_pct,
+                    arrivee,
+                );
+            }
+            sqlx::query("update sabotages set resolu = true where id = $1")
+                .bind(id)
+                .execute(&mut *transaction)
+                .await?;
+            continue;
+        }
         let rang = usize::try_from(rang).unwrap_or(0);
         let pct = etats(&mut transaction, &planete, arrivee_le)
             .await?

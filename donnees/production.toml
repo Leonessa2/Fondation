@@ -173,6 +173,44 @@ sortie = "fil"
 quantite = 1.0
 entrees = [{ objet = "lingot_cuivre", quantite = 2.0 }]
 
+# D862 (Jonathan, 09/12 : « les munitions seront fabriquées par les Workers ») : réservées à la ligue Worker. Les
+# munitions des bastions (munitions), et celles des tourelles selon leur famille. Quantités en kg par assemblage.
+# PROVISOIRE (Q-K114).
+[[faconneuse.recette]]
+id = "munitions"
+sortie = "munitions"
+quantite = 20.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }]
+
+[[faconneuse.recette]]
+id = "munitions_mitrailleuse"
+sortie = "munitions_mitrailleuse"
+quantite = 10.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }]
+
+[[faconneuse.recette]]
+id = "munitions_obus"
+sortie = "munitions_obus"
+quantite = 10.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 2.0 }]
+
+[[faconneuse.recette]]
+id = "munitions_laser"
+sortie = "munitions_laser"
+quantite = 10.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "fil", quantite = 2.0 }]
+
+[[faconneuse.recette]]
+id = "munitions_uv"
+sortie = "munitions_uv"
+quantite = 10.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "fil", quantite = 1.0 }]
+
 [recycleur]
 # Broie les déchets : base_kg_h × (1 + par_niveau × (n−1)) (D552). Il traite d'abord les scories qu'on
 # lui a données (« charge », dans son stockage), puis, en automatique, celles de l'Entrepôt.

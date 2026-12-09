@@ -12,4 +12,12 @@ arrivee: number, munitions_kg: number, carburant_kg: number, plaques: number, vo
 /**
  * La prime que le Trésor doit (le serveur la paie, dans la limite de sa caisse) et le civisme gagné.
  */
-prime_tx: number, civisme: number, };
+prime_tx: number, civisme: number, 
+/**
+ * Le coût d'acheminement payé au Superviseur (D862).
+ */
+acheminement_tx?: number, 
+/**
+ * Une flotte armée a nettoyé le bastion infecté (D862).
+ */
+nettoyage?: boolean, };

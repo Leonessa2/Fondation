@@ -871,3 +871,50 @@ Questions de détail : Q-K112.
 - **Pas encore** : le mucus qui avance et recule, les emplacements exposés, les offensives, les commandes et réserves
   d'Alliance, les tourelles du bastion, le budget de la Capitale, le sabotage, le front sur 3 jours. Tous les chiffres
   sont PROVISOIRES (Q-K113).
+
+**D862 · 09/12/2026 · Jonathan corrige le front (après D861)** (codé le 09/12, voir plus bas).
+- **Équilibre** : une couvée est **légèrement plus forte** qu'un bastion seul ; c'est avec l'aide des joueurs qu'il la
+  vaut, voire l'emporte.
+- Les bastions **consomment énormément** ; c'est la **Capitale** qui produit et fournit ces ressources.
+- **Chute** : le sabotage des infrastructures (les Superviseurs, par des joueurs d'autres planètes : plus de
+  ravitaillement) ou leurs attaques directes sur le bastion peuvent le faire tomber.
+- Un bastion tombé n'est **pas retiré** de la carte : il est **infecté**. Il resert une fois **nettoyé** et la chaîne de
+  ravitaillement remise en place.
+- Un bastion de **repli** ne s'active que lorsqu'un bastion du front **s'apprête à tomber** (et non une fois tombé).
+- **Missions à la Capitale** : « ravitailler tel bastion » ; la récompense vaut **la moitié de la valeur** des
+  ressources livrées.
+- **Depuis un Superviseur** : on peut envoyer, mais on paie un **coût d'acheminement**.
+- **Munitions des tourelles** : désormais toutes les tourelles consomment des munitions selon leur type ; les munitions
+  sont **fabriquées par les Workers**.
+- **Vue Composant du bastion**, comme celle des véhicules : son stockage, son commandement, son générateur, etc.
+- **Anneau d'état** sur la carte : oui, mais en vue « P44 » (à préciser : Q-K114).
+
+Codé le 09/12 (Jonathan : « code tout ce que je t'ai dit, je te ferai des retours ensuite »). Choix PROVISOIRES (Q-K114),
+chiffres dans `donnees/front.toml` :
+- **Force** : la couvée ôte 2,5 % d'état par heure au bastion (× sa santé : une couvée blessée par les flottes presse
+  moins) ; ravitaillé au-dessus de 25 %, il en regagne 2 en posant ses plaques. Seul, il perd 0,5 %/h. Rempli par les
+  colons au-dessus de 75 %, il gagne 1 %/h de plus et use la couvée (0,02 de santé par heure), mais tire 50 % de plus,
+  que la Capitale ne fournit pas.
+- **Capitale** : dépôt 4 t de munitions, 2 t de carburant ; il consomme 400 kg/h et 200 kg/h ; la Capitale en fournit
+  100 % tant que la chaîne tient. La chaîne = la Capitale et le Superviseur le plus proche du bastion, tous deux en service
+  (un Superviseur ou la Capitale à 0 % la coupe). Coupée, il puise tout dans son dépôt : à sec en 6 h, tombé en un jour.
+- **Attaque directe** : une flotte d'une autre planète en escale part attaquer un bastion comme un Superviseur
+  (`POST /api/saboter` avec `cible = bastion:N`) ; un coup ne lui ôte que la moitié des points (`solidite`), PNN l'annonce.
+- **Infecté** : à 0 % il reste sur la carte (couleur violette). Nettoyage : une flotte armée d'au moins 60 de puissance
+  (actions `nettoyer_bastion` sur place, `aller_nettoyer` sinon) ; chaque véhicule y perd 20 points, le colon gagne +20 de
+  civisme. Nettoyé, 400 plaques le rebâtissent ; il repart à 50 %, rempli comme au départ, dès que la chaîne est remise.
+- **Repli** : en service dès qu'un actif qu'il couvre passe sous 20 % (ou est tombé).
+- **Missions** : la page de la Capitale liste les bastions en service sous 75 % de ravitaillement, les plus abîmés
+  d'abord, avec Livrer. La prime du Trésor = 50 % de la valeur des ressources (prix de la Métropole : munitions 0,6, carburant
+  0,3, plaque 6 TX), pour toute livraison.
+- **Acheminement** : déposer au Superviseur coûte 30 TX par tonne et par 1000 u de route jusqu'au bastion (au lieu de la
+  taxe de 15 % sur la prime) ; le civisme n'est plus réduit.
+- **Munitions des tourelles** : chaque famille a les siennes (balles de mitrailleuse, cellules laser, obus, cartouches UV) ;
+  une tourelle en tire 10 kg par combat, de l'Entrepôt (Périmètre) ou de la soute de sa flotte (véhicule) ; sans, elle ne
+  tire pas (à moitié, elle tire à moitié). Les Workers les fabriquent à la Façonneuse (recettes réservées à la ligue,
+  munitions des bastions comprises) ; Defense Steel en vend aussi, plus cher (1,5 TX/kg). Le vieux stock arrive avec
+  300 kg de cartouches UV. Ne sont pas encore décomptées : les munitions des flottes qui défendent une base raidée et des
+  renforts.
+- **Vue Composant** : la page du bastion montre ses composants (Stockage, Commandement, Générateur, Batterie de tourelles,
+  Murs) ; leur état suit son dépôt, la chaîne et ses murs.
+- **Anneau** : inchangé tant que « P44 » n'est pas précisé.

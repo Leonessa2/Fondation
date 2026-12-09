@@ -11,6 +11,8 @@
 //! la part des dégâts qui passe vient du tableau de Warcraft 3 (`crate::armes`). Un véhicule aérien
 //! se bat s'il a de quoi tirer, mais ne vise le sol qu'avec des tourelles contre Sol.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -236,6 +238,7 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
     let mut combat = jouer(d, choisie, numero, ruche, niveau, entamee, instant);
     combat.lieu = lieu;
     let fin = combat.sante.last().cloned().unwrap_or_default();
+    consommer(d, choisie, &combat, Camp::Assaillant);
     for (u, h) in combat.unites.iter().zip(&fin) {
         if let Some(i) = u.vaisseau {
             choisie.vaisseaux[i].degats_pct = ((1.0 - h) * 100.0).clamp(0.0, 100.0);
@@ -331,9 +334,55 @@ impl Profil {
     }
 }
 
-/// Le profil d'un véhicule : les armes de ses tourelles, l'armure de son type, son blindage (carcasse
-/// + équipements), et s'il vole.
-pub(crate) fn profil_vehicule(d: &Donnees, v: &crate::flottes::Vaisseau) -> Profil {
+/// D862 : une tourelle tire si elle a sa munition (selon sa famille) ; prend dans `stock` ce qu'il faut pour un
+/// combat à `n` tourelles et renvoie la part (0 à 1) qui peut tirer. Une arme qui n'est pas une tourelle n'en a
+/// pas besoin.
+pub(crate) fn armer(d: &Donnees, objet: &str, n: f64, stock: &mut BTreeMap<String, f64>) -> f64 {
+    let r = &d.flottes.tourelles;
+    let Some(m) = crate::armes::munition(r, objet) else {
+        return 1.0;
+    };
+    let besoin = r.munitions_kg * n;
+    if besoin <= 1e-9 {
+        return 1.0;
+    }
+    let a = stock.get(&m).copied().unwrap_or(0.0);
+    let pris = a.min(besoin);
+    if a - pris <= 1e-6 {
+        stock.remove(&m);
+    } else {
+        stock.insert(m, a - pris);
+    }
+    pris / besoin
+}
+
+/// D862 : les véhicules du camp `camp` qui ont combattu ont tiré les munitions de la soute de leur flotte.
+pub(crate) fn consommer(d: &Donnees, flotte: &mut Flotte, combat: &Combat, camp: Camp) {
+    let mut soute = std::mem::take(&mut flotte.soute);
+    for u in combat.unites.iter().filter(|u| u.camp == camp) {
+        if let Some(v) = u.vaisseau.and_then(|i| flotte.vaisseaux.get(i)) {
+            profil_vehicule(d, v, &mut soute);
+        }
+    }
+    flotte.soute = soute;
+}
+
+/// D862 : les tourelles du Périmètre ont tiré les munitions de l'Entrepôt.
+pub(crate) fn consommer_tourelles(d: &Donnees, etat: &mut EtatBase) {
+    let mut stock = std::mem::take(&mut etat.entrepot);
+    for objet in &etat.tourelles {
+        armer(d, objet, 1.0, &mut stock);
+    }
+    etat.entrepot = stock;
+}
+
+/// Le profil d'un véhicule : les armes de ses tourelles, l'armure de son type, son blindage (carcasse et
+/// équipements), et s'il vole. Ses tourelles prennent leurs munitions dans `stock` (la soute de sa flotte, D862).
+pub(crate) fn profil_vehicule(
+    d: &Donnees,
+    v: &crate::flottes::Vaisseau,
+    stock: &mut BTreeMap<String, f64>,
+) -> Profil {
     let r = &d.flottes.combat;
     let fiche = d.flottes.vaisseau(&v.modele);
     let blindage = fiche.map_or(0.0, |f| f.blindage)
@@ -356,10 +405,14 @@ pub(crate) fn profil_vehicule(d: &Donnees, v: &crate::flottes::Vaisseau) -> Prof
             Some(t) => (t.famille.attaque, vec![t.contre]),
             None => (Attaque::Normale, vec![Contre::Sol]),
         };
+        let part = armer(d, objet, quantite, stock);
+        if part <= 0.0 {
+            continue;
+        }
         crate::armes::cumuler(
             &mut armes,
             Arme {
-                puissance: apport.puissance * quantite * r.puissance_par_point,
+                puissance: apport.puissance * quantite * part * r.puissance_par_point,
                 attaque,
                 contre,
             },
@@ -374,13 +427,19 @@ pub(crate) fn profil_vehicule(d: &Donnees, v: &crate::flottes::Vaisseau) -> Prof
     }
 }
 
-/// Le profil d'une tourelle posée au Périmètre (D841) : son arme, l'armure des bâtiments.
-pub(crate) fn profil_tourelle(d: &Donnees, objet: &str) -> Profil {
+/// Le profil d'une tourelle posée au Périmètre (D841) : son arme, l'armure des bâtiments. Elle prend sa munition
+/// dans `stock` (l'Entrepôt, D862).
+pub(crate) fn profil_tourelle(
+    d: &Donnees,
+    objet: &str,
+    stock: &mut BTreeMap<String, f64>,
+) -> Profil {
     let r = &d.flottes.combat;
     let mut armes = Vec::new();
-    if let Some(t) = crate::armes::lire(&d.flottes.tourelles, objet) {
+    let part = armer(d, objet, 1.0, stock);
+    if let (Some(t), true) = (crate::armes::lire(&d.flottes.tourelles, objet), part > 0.0) {
         let mut arme = crate::armes::arme(&d.flottes.tourelles, &t);
-        arme.puissance *= r.puissance_par_point;
+        arme.puissance *= r.puissance_par_point * part;
         armes.push(arme);
     }
     Profil {
@@ -422,6 +481,7 @@ pub fn jouer(
     let mut unites = Vec::new();
     let mut profils = Vec::new();
     let mut sante = Vec::new();
+    let mut soute = flotte.soute.clone();
     for i in combattants(d, flotte) {
         let v = &flotte.vaisseaux[i];
         unites.push(UniteCombat {
@@ -429,7 +489,7 @@ pub fn jouer(
             genre: "tank".into(),
             vaisseau: Some(i),
         });
-        profils.push(profil_vehicule(d, v));
+        profils.push(profil_vehicule(d, v, &mut soute));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     for (genre, n) in horde(d, niveau) {
@@ -692,13 +752,14 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
     } else {
         &etat.tourelles
     };
+    let mut stock = etat.entrepot.clone();
     for objet in tourelles {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
             genre: "tour".into(),
             vaisseau: None,
         });
-        profils.push(profil_tourelle(d, objet));
+        profils.push(profil_tourelle(d, objet, &mut stock));
     }
     // Les gardes d'Open Security en poste (D647).
     for _ in 0..crate::securite::en_poste(etat, instant) {
@@ -858,6 +919,9 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
     };
     if !repousse(d, etat, vague.ruche, vague.arrivee) {
         let mut combat = jouer_vague(d, etat, vague.ruche, vague.arrivee);
+        if !etat.corrompu(crate::types::IdBatiment::Perimetre) {
+            consommer_tourelles(d, etat);
+        }
         if let Some(defense) = combat.defense.as_mut() {
             etat.degats_pct = (etat.degats_pct + defense.degats_pct).min(100.0);
             // La horde qui atteint la base prend des bâtiments (D694).
@@ -902,6 +966,8 @@ mod tests {
             }
             f.vaisseaux.push(v);
         }
+        // D862 : leurs munitions.
+        f.soute.insert("munitions_uv".into(), 1_000.0);
         f
     }
 
@@ -1309,5 +1375,28 @@ mod tests {
         assert_eq!(combat.lieu, Some(point));
         // La couvée garde sa place après le combat.
         assert_eq!(a.couvees[&ruche].point, Some(point));
+    }
+
+    /// D862 : une tourelle sans sa munition ne tire pas ; avec, elle la prend dans le stock.
+    #[test]
+    fn une_tourelle_sans_munitions_ne_tire_pas() {
+        let d = donnees();
+        let laser = crate::armes::objet("laser", Contre::Sol, 1);
+        let mut stock = BTreeMap::new();
+        assert!(profil_tourelle(d, &laser, &mut stock).armes.is_empty());
+        stock.insert("munitions_uv".to_string(), 100.0);
+        assert!(profil_tourelle(d, &laser, &mut stock).armes.is_empty());
+        stock.insert("munitions_laser".to_string(), 15.0);
+        assert_eq!(profil_tourelle(d, &laser, &mut stock).armes.len(), 1);
+        assert_eq!(stock.get("munitions_laser"), Some(&5.0));
+        // La moitié de ce qu'il faut : elle tire à moitié.
+        let p = profil_tourelle(d, &laser, &mut stock);
+        let pleine = profil_tourelle(
+            d,
+            &laser,
+            &mut BTreeMap::from([("munitions_laser".to_string(), 99.0)]),
+        );
+        assert!((p.armes[0].puissance * 2.0 - pleine.armes[0].puissance).abs() < 1e-9);
+        assert!(!stock.contains_key("munitions_laser"));
     }
 }

@@ -541,6 +541,10 @@ pub struct RecetteFaconneuse {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub module: Option<String>,
+    /// D862 : réservée aux membres de cette ligue (les munitions : les Workers).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub ligue: Option<crate::types::Ligue>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -809,6 +813,8 @@ pub struct Arrivee {
     /// retrouvées dans l'Entrepôt (D544).
     pub raffinage_minerai: f64,
     pub tourelles: f64,
+    /// D862 : et leurs munitions (UV), de quoi tenir les premières vagues.
+    pub munitions_uv_kg: f64,
     pub centrale_stock: BTreeMap<Combustible, f64>,
     pub entrepot: BTreeMap<String, f64>,
 }

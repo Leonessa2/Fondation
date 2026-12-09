@@ -13,6 +13,18 @@ etat_pct: number,
  */
 maj_le: number, 
 /**
- * Pris par l'Essaim : une ruine, à rebâtir avec des plaques.
+ * Pris par l'Essaim : infecté (D862), il reste sur la carte.
  */
-tombe_le?: number, };
+tombe_le?: number, 
+/**
+ * Nettoyé par une flotte depuis sa chute : il attend ses plaques et la chaîne de ravitaillement.
+ */
+nettoye_le?: number, 
+/**
+ * La chaîne de ravitaillement est coupée (la Capitale ou son Superviseur hors service) : le serveur le dit.
+ */
+coupe?: boolean, 
+/**
+ * La force de la couvée qui le presse, de 0 à 1 (sa santé ; 1 pour un repli ou un bastion du grand nid).
+ */
+pression: number, };

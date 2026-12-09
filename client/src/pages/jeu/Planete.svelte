@@ -21,7 +21,7 @@
     type Point,
   } from '../../lib/carte';
   import { CHEMIN_CAPITALE, CHEMIN_RESUME, cheminBastion, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
-  import { bastions as bastionsCarte, COULEURS_FRONT, etatBastion, ravitaillement, statutBastion } from '../../lib/front';
+  import { bastions as bastionsCarte, COULEURS_FRONT, etatBastion, infecte, ravitaillement, statutBastion } from '../../lib/front';
   import AUTRES from '../../lib/planetes-carte.json';
   import { rayonCartographe } from '../../lib/equipage';
   import {
@@ -73,6 +73,7 @@
   import Attaque from './Attaque.svelte';
   import DemiTour from './DemiTour.svelte';
   import LivrerBastion from './LivrerBastion.svelte';
+  import NettoyerBastion from './NettoyerBastion.svelte';
   import { combattants, niveauRuche, repousse, santeRuche, toutesRuches } from '../../lib/combat.svelte';
 
   // `sujet` : la possession choisie dans la colonne ; la carte se centre sur elle (D569).
@@ -1220,6 +1221,7 @@
   }
   /** La fenêtre Livrer ouverte sur ce bastion (D861). */
   let livrerBastion = $state<number | null>(null);
+  let nettoyerBastion = $state<number | null>(null);
 </script>
 
 <div class="planete" class:etroit={ui.etroit} class:vise={deplacement} bind:clientWidth={largeur} bind:clientHeight={hauteur}>
@@ -1705,15 +1707,19 @@
         <MarcheVille {vue} ville={fiche.id} />
       {/if}
       {#if fiche.bastion !== undefined && !visite}
-        <!-- Un bastion du front (D861) : son état, sa page, et Livrer (deux voies). -->
+        <!-- Un bastion du front (D861, D862) : son état, sa page, et Livrer (deux voies), ou Nettoyer s'il est infecté. -->
         {@const n = fiche.bastion}
         {@const e = etatBastion(vue, n, heure())}
         <p class="aide">
-          {#if e.tombe_le != null}{textes.jeu.front.tombe}{:else}{textes.jeu.front.etat} {Math.round(e.etat_pct)} % · {textes.jeu.front.ravitaillement} {Math.round(ravitaillement(e))} %{/if}
+          {#if infecte(e)}{textes.jeu.front.tombe}{:else if e.tombe_le != null}{textes.jeu.front.nettoye}{:else}{textes.jeu.front.etat} {Math.round(e.etat_pct)} % · {textes.jeu.front.ravitaillement} {Math.round(ravitaillement(e))} %{/if}
         </p>
         <Lien vers={cheminBastion(n)} classe="btn">{textes.jeu.front.carte}</Lien>
         {#if libreCarte && !guide}
-          <button class="btn plein" disabled={jeu.occupe} onclick={() => (livrerBastion = n)}>{textes.jeu.front.livrer}</button>
+          {#if infecte(e)}
+            <button class="btn plein" disabled={jeu.occupe} onclick={() => (nettoyerBastion = n)}>{textes.jeu.front.nettoyer}</button>
+          {:else}
+            <button class="btn plein" disabled={jeu.occupe} onclick={() => (livrerBastion = n)}>{textes.jeu.front.livrer}</button>
+          {/if}
         {/if}
       {/if}
       {#if fiche.id === 'libre' && menee && libreCarte && !guide && !visite && combattants(menee.flotte) > 0}
@@ -1964,6 +1970,7 @@
 </div>
 
 {#if livrerBastion !== null}<LivrerBastion {vue} numero={livrerBastion} fermer={() => (livrerBastion = null)} />{/if}
+{#if nettoyerBastion !== null}<NettoyerBastion {vue} numero={nettoyerBastion} fermer={() => (nettoyerBastion = null)} />{/if}
 
 <style>
   .flottes[hidden] {

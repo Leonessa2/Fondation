@@ -43,6 +43,8 @@ revente_minerai = 200.0
 # retrouvées dans l'Entrepôt (D544) : des tourelles UV d'un vieux stock (D841). PROVISOIRE.
 raffinage_minerai = 150.0
 tourelles = 3.0
+# D862 : toutes les tourelles tirent des munitions ; le vieux stock en a encore (10 kg par tourelle et par combat).
+munitions_uv_kg = 300.0
 
 [arrivee.centrale_stock]
 charbon = 400.0

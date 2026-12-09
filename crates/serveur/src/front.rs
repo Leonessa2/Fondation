@@ -1,7 +1,9 @@
-//! Le front de l'Essaim côté serveur (D848, D861). Le serveur tient l'état des bastions de chaque planète (table
-//! `bastions`), comme celui des couvées (D682) : à chaque passage d'un colon, il compte ses livraisons (prime du
-//! Trésor, civisme), avance tous les bastions jusqu'à l'heure, y verse ce qui est arrivé et use les couvées que
-//! tiennent les bastions ravitaillés. La base reçoit ensuite l'état de chaque bastion.
+//! Le front de l'Essaim côté serveur (D848, D861, D862). Le serveur tient l'état des bastions de chaque planète
+//! (table `bastions`), comme celui des couvées (D682) : à chaque passage d'un colon, il compte ses livraisons (prime
+//! du Trésor, civisme), regarde la chaîne de ravitaillement (la Capitale et le Superviseur de chaque bastion en
+//! service ?) et la force des couvées qui les pressent, avance tous les bastions jusqu'à l'heure, y verse ce qui est
+//! arrivé, leur porte les attaques des autres planètes et use les couvées que tiennent les bastions renforcés. La base
+//! reçoit ensuite l'état de chaque bastion.
 
 use std::collections::BTreeMap;
 
@@ -34,7 +36,7 @@ fn voie_de(texte: &str) -> Voie {
     }
 }
 
-type LigneBastion = (i32, f64, f64, f64, f64, i64, Option<i64>);
+type LigneBastion = (i32, f64, f64, f64, f64, i64, Option<i64>, Option<i64>);
 
 /// Les livraisons de la base (D861) : comptées une fois, avec leur prime (dans la limite du Trésor) et leur civisme.
 async fn compter_livraisons(
@@ -54,8 +56,8 @@ async fn compter_livraisons(
     for l in livraisons {
         let nouvelle = sqlx::query(
             "insert into bastion_livraisons (planete, bastion, compte_id, instant, arrivee, munitions_kg, \
-             carburant_kg, plaques, voie, prime_tx, civisme) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) \
-             on conflict do nothing",
+             carburant_kg, plaques, voie, prime_tx, civisme, acheminement_tx, nettoyage) \
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) on conflict do nothing",
         )
         .bind(planete)
         .bind(i32::try_from(l.bastion).unwrap_or(i32::MAX))
@@ -68,6 +70,8 @@ async fn compter_livraisons(
         .bind(voie_texte(l.voie))
         .bind(l.prime_tx)
         .bind(l.civisme)
+        .bind(l.acheminement_tx)
+        .bind(l.nettoyage)
         .execute(&mut *connexion)
         .await?;
         if nouvelle.rows_affected() == 0 {
@@ -152,14 +156,17 @@ pub(crate) async fn synchroniser(
     compter_livraisons(&mut *connexion, planete, compte_id, base).await?;
 
     let lignes: Vec<LigneBastion> = sqlx::query_as(
-        "select bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le from bastions \
+        "select bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le from bastions \
          where planete = $1 order by bastion for update",
     )
     .bind(planete)
     .fetch_all(&mut *connexion)
     .await?;
     let mut bastions: BTreeMap<usize, EtatBastion> = BTreeMap::new();
-    for (rang, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le) in lignes {
+    let (coupes, pressions) = chaine_et_pression(&mut *connexion, planete, instant).await?;
+    for (rang, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le) in
+        lignes
+    {
         if let Ok(rang) = usize::try_from(rang) {
             bastions.insert(
                 rang,
@@ -170,6 +177,9 @@ pub(crate) async fn synchroniser(
                     etat_pct,
                     maj_le,
                     tombe_le,
+                    nettoye_le,
+                    coupe: coupes.get(rang).copied().unwrap_or(false),
+                    pression: pressions.get(rang).copied().unwrap_or(1.0),
                 },
             );
         }
@@ -180,9 +190,9 @@ pub(crate) async fn synchroniser(
         .collect();
 
     // Les livraisons arrivées, dans l'ordre : chaque bastion avance jusqu'à l'arrivée, puis les reçoit.
-    type LigneLivraison = (i64, i32, i64, f64, f64, f64, String);
+    type LigneLivraison = (i64, i32, i64, f64, f64, f64, String, bool);
     let arrivees: Vec<LigneLivraison> = sqlx::query_as(
-        "select id, bastion, arrivee, munitions_kg, carburant_kg, plaques, voie from bastion_livraisons \
+        "select id, bastion, arrivee, munitions_kg, carburant_kg, plaques, voie, nettoyage from bastion_livraisons \
          where planete = $1 and not appliquee and arrivee <= $2 order by arrivee, id",
     )
     .bind(planete)
@@ -202,7 +212,7 @@ pub(crate) async fn synchroniser(
             }
         }
     };
-    for (id, rang, arrivee, munitions_kg, carburant_kg, plaques, voie) in arrivees {
+    for (id, rang, arrivee, munitions_kg, carburant_kg, plaques, voie, nettoyage) in arrivees {
         let Ok(rang) = usize::try_from(rang) else {
             continue;
         };
@@ -218,10 +228,33 @@ pub(crate) async fn synchroniser(
                 voie: voie_de(&voie),
                 prime_tx: 0,
                 civisme: 0,
+                acheminement_tx: 0,
+                nettoyage,
             };
             front::recevoir(r, b, &l);
         }
         sqlx::query("update bastion_livraisons set appliquee = true where id = $1")
+            .bind(id)
+            .execute(&mut *connexion)
+            .await?;
+    }
+    // D862 : les attaques des flottes d'autres planètes arrivées sur les bastions.
+    type LigneAttaque = (i64, i32, i64, f64);
+    let attaques: Vec<LigneAttaque> = sqlx::query_as(
+        "select id, bastion, arrivee, degats from sabotages where planete = $1 and bastion is not null \
+         and not applique and arrivee_le <= now() order by arrivee_le, id for update",
+    )
+    .bind(planete)
+    .fetch_all(&mut *connexion)
+    .await?;
+    for (id, rang, arrivee, degats) in attaques {
+        if let Ok(rang) = usize::try_from(rang) {
+            avancer(&mut bastions, rang, arrivee.min(instant));
+            if let Some(b) = bastions.get_mut(&rang) {
+                front::subir(b, degats, arrivee.min(instant).max(b.maj_le));
+            }
+        }
+        sqlx::query("update sabotages set applique = true where id = $1")
             .bind(id)
             .execute(&mut *connexion)
             .await?;
@@ -234,7 +267,7 @@ pub(crate) async fn synchroniser(
     for (&rang, b) in &bastions {
         sqlx::query(
             "update bastions set munitions_kg = $3, carburant_kg = $4, plaques = $5, etat_pct = $6, maj_le = $7, \
-             tombe_le = $8 where planete = $1 and bastion = $2",
+             tombe_le = $8, nettoye_le = $9 where planete = $1 and bastion = $2",
         )
         .bind(planete)
         .bind(i32::try_from(rang).unwrap_or(i32::MAX))
@@ -244,6 +277,7 @@ pub(crate) async fn synchroniser(
         .bind(b.etat_pct)
         .bind(b.maj_le)
         .bind(b.tombe_le)
+        .bind(b.nettoye_le)
         .execute(&mut *connexion)
         .await?;
         // Un bastion qui vient de tomber : le Canal Radio de la planète l'annonce (PNN).
@@ -284,6 +318,53 @@ pub(crate) async fn synchroniser(
     }
     base.bastions = bastions;
     Ok(())
+}
+
+/// D862 : pour chaque bastion, la chaîne de ravitaillement est-elle coupée (la Capitale, ou le Superviseur le plus
+/// proche, hors service) ? Et la force de la couvée qui le presse (la santé moyenne des couvées que tient un actif,
+/// 0 pour une couvée détruite qui n'a pas repoussé ; 1 pour un repli ou un bastion du grand nid).
+async fn chaine_et_pression(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    instant: i64,
+) -> Resultat<(Vec<bool>, Vec<f64>)> {
+    let d = donnees_de(planete);
+    let etats =
+        crate::superviseurs::etats(&mut *connexion, planete, maintenant_ms().div_euclid(1000))
+            .await?;
+    let capitale = etats.last().is_some_and(|e| e.hors_service());
+    let couvees: Vec<(i32, f64, i64, Option<i64>)> =
+        sqlx::query_as("select ruche, sante, nee_le, detruite_le from couvees where planete = $1")
+            .bind(planete)
+            .fetch_all(&mut *connexion)
+            .await?;
+    let force = |ruche: usize| {
+        couvees
+            .iter()
+            .find(|c| usize::try_from(c.0).ok() == Some(ruche))
+            .map_or(1.0, |&(_, sante, nee_le, _)| {
+                if nee_le > instant {
+                    0.0
+                } else {
+                    sante.clamp(0.0, 1.0)
+                }
+            })
+    };
+    let mut coupes = Vec::new();
+    let mut pressions = Vec::new();
+    for fiche in &d.carte.bastions {
+        let sup = front::superviseur_de(d, fiche.point)
+            .and_then(|rang| etats.get(rang))
+            .is_some_and(|e| e.hors_service());
+        coupes.push(capitale || sup);
+        let pression = if fiche.genre == front::GenreBastion::Actif && !fiche.ruches.is_empty() {
+            fiche.ruches.iter().map(|&r| force(r)).sum::<f64>() / fiche.ruches.len() as f64
+        } else {
+            1.0
+        };
+        pressions.push(pression);
+    }
+    Ok((coupes, pressions))
 }
 
 /// Un colon qui a ravitaillé un bastion ces dernières 24 h.

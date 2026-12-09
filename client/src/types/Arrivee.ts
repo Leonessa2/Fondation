@@ -9,4 +9,8 @@ export type Arrivee = { tx: number, personnel: Array<number>, degats_pct: number
  * Minerai que les robots ont sorti quand la Raffinerie redémarre, et tourelles d'origine
  * retrouvées dans l'Entrepôt (D544).
  */
-raffinage_minerai: number, tourelles: number, centrale_stock: { [key in Combustible]?: number }, entrepot: { [key in string]: number }, };
+raffinage_minerai: number, tourelles: number, 
+/**
+ * D862 : et leurs munitions (UV), de quoi tenir les premières vagues.
+ */
+munitions_uv_kg: number, centrale_stock: { [key in Combustible]?: number }, entrepot: { [key in string]: number }, };

@@ -161,6 +161,7 @@ mod tests {
         let mut f = Flotte::vide(e.position(d));
         f.vaisseaux.push(buggy(d, tourelles));
         f.vaisseaux.push(buggy(d, tourelles));
+        f.soute.insert("munitions_uv".into(), 1_000.0);
         e.flottes = vec![f];
         e
     }

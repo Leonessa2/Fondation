@@ -1,20 +1,22 @@
-// Le front de l'Essaim côté client (D848, D861) : l'état des bastions tel que le serveur l'a donné, avancé à
-// l'heure du jeu (la consommation est régulière), leur couleur sur la carte, la prime d'une livraison.
+// Le front de l'Essaim côté client (D848, D861, D862) : l'état des bastions tel que le serveur l'a donné, avancé à
+// l'heure du jeu, leur couleur sur la carte, la prime d'une livraison, le coût d'acheminement, les missions de la
+// Capitale. Le serveur fait foi ; ici, une estimation qui suit le moteur (front.rs).
 
 import type { EtatBastion } from '../types/EtatBastion';
 import type { FicheBastion } from '../types/FicheBastion';
 import type { ReglesFront } from '../types/ReglesFront';
 import type { VueBase } from '../types/VueBase';
-import type { Voie } from '../types/Voie';
 import { jeu } from './base.svelte';
 import type { Point } from './carte';
 
-/** La couleur d'un bastion (maquette, planche 1) : tenu, faible, à sec ; une ruine ; un repli en réserve. */
-export type StatutBastion = 'ok' | 'faible' | 'sec' | 'ruine' | 'reserve';
+/** La couleur d'un bastion (maquette, planche 1) : tenu, faible, à sec ; infecté (D862) ; nettoyé, en ruine à
+ *  rebâtir ; un repli en réserve. */
+export type StatutBastion = 'ok' | 'faible' | 'sec' | 'infecte' | 'ruine' | 'reserve';
 export const COULEURS_FRONT: Record<StatutBastion, string> = {
   ok: '#5fe0a0',
   faible: '#ffb547',
   sec: '#ff6b78',
+  infecte: '#c06bff',
   ruine: '#6f7d92',
   reserve: '#8fb0d3',
 };
@@ -36,35 +38,102 @@ function neuf(r: ReglesFront, instant: number): EtatBastion {
     plaques: r.plaques * part,
     etat_pct: 100,
     maj_le: instant,
+    coupe: false,
+    pression: 1,
   };
 }
 
-/** En service : un actif ou un bastion du grand nid toujours ; un repli si l'un des actifs qu'il couvre est tombé. */
+/** En service : un actif ou un bastion du grand nid toujours ; un repli quand l'un des actifs qu'il couvre
+ *  s'apprête à tomber (sous chute_pct) ou est tombé (D862). */
 export function enService(vue: VueBase, rang: number): boolean {
   const fiche = bastions()[rang];
   if (!fiche) return false;
   if (fiche.genre !== 'repli') return true;
-  return fiche.couvre.some((n) => vue.etat.bastions?.[n - 1]?.tombe_le != null);
+  return fiche.couvre.some((n) => {
+    const b = vue.etat.bastions?.[n - 1];
+    return b != null && (b.tombe_le != null || b.etat_pct < regles().chute_pct);
+  });
+}
+
+export function infecte(b: EtatBastion): boolean {
+  return b.tombe_le != null && b.nettoye_le == null;
+}
+
+/** La part de sa consommation que la Capitale fournit (0 si la chaîne est coupée). */
+function fournie(b: EtatBastion): number {
+  return b.coupe ? 0 : Math.min(100, Math.max(0, regles().capitale_pct)) / 100;
+}
+
+/** Il tient (ravitaillé au-dessus du seuil), il prend le dessus (rempli par les colons, au-dessus du renfort). */
+export function tient(b: EtatBastion): { tient: boolean; renfort: boolean } {
+  const r = regles();
+  const rav = ravitaillement(b);
+  const t = !aSec(b) && rav + 1e-6 >= r.seuil_pct;
+  return { tient: t, renfort: t && rav + 1e-6 >= r.renfort_pct };
+}
+
+/** Ce qu'il puise dans son dépôt par heure : munitions, carburant. */
+export function puiseH(b: EtatBastion): [number, number] {
+  const r = regles();
+  const part = Math.max(0, 1 - fournie(b) + (tient(b).renfort ? r.renfort_conso_pct / 100 : 0));
+  return [r.munitions_kg_h * part, r.carburant_kg_h * part];
+}
+
+/** Ce que la Capitale lui fournit par heure (munitions, carburant), la chaîne tenant. */
+export function fourniH(b: EtatBastion): [number, number] {
+  const r = regles();
+  const f = fournie(b);
+  return [r.munitions_kg_h * f, r.carburant_kg_h * f];
+}
+
+/** Le bilan de ses murs par heure (points d'état) : la couvée qui presse, sa tenue, le renfort, à sec. */
+export function bilanH(b: EtatBastion): number {
+  const r = regles();
+  const { tient: t, renfort } = tient(b);
+  let delta = -r.pression_pct_h * Math.min(1, Math.max(0, b.pression ?? 1));
+  if (t) delta += r.tenue_pct_h;
+  if (renfort) delta += r.renfort_pct_h;
+  if (aSec(b)) delta -= r.degats_sec_pct_h;
+  return delta;
 }
 
 /** L'état d'un bastion à `instant` : le dernier connu du serveur, avec les livraisons de la base pas encore
- *  comptées, puis la consommation depuis (une estimation : le serveur fait foi). */
+ *  comptées, puis l'heure écoulée depuis (pas à pas, comme le moteur). */
 export function etatBastion(vue: VueBase, rang: number, instant: number): EtatBastion {
   const r = regles();
   const connu = vue.etat.bastions?.[rang];
   const b: EtatBastion = connu ? { ...connu } : neuf(r, instant);
   for (const l of vue.etat.livraisons_bastions ?? []) {
-    if (l.bastion !== rang || b.tombe_le != null) continue;
-    b.munitions_kg = Math.min(r.munitions_kg, b.munitions_kg + l.munitions_kg);
-    b.carburant_kg = Math.min(r.carburant_kg, b.carburant_kg + l.carburant_kg);
-    b.plaques = Math.min(r.plaques, b.plaques + l.plaques);
+    if (l.bastion !== rang) continue;
+    if (l.nettoyage && infecte(b)) b.nettoye_le = l.arrivee;
+    const [pm, pc, pp] = place(b);
+    b.munitions_kg += Math.min(pm, l.munitions_kg);
+    b.carburant_kg += Math.min(pc, l.carburant_kg);
+    b.plaques += Math.min(pp, l.plaques);
   }
-  if (b.tombe_le == null && enService(vue, rang)) {
-    const h = Math.max(0, instant - b.maj_le) / 3600;
-    const reste = 1 - r.intendance_pct / 100;
-    b.munitions_kg = Math.max(0, b.munitions_kg - r.munitions_kg_h * reste * h);
-    b.carburant_kg = Math.max(0, b.carburant_kg - r.carburant_kg_h * reste * h);
+  if (b.tombe_le != null || !enService(vue, rang)) return b;
+  const f = fournie(b);
+  let t = b.maj_le;
+  while (t < instant && b.tombe_le == null) {
+    const dt = Math.min(300, instant - t);
+    t += dt;
+    const h = dt / 3600;
+    const tenu = tient(b).tient;
+    const delta = bilanH(b) * h;
+    const [m, c] = puiseH(b);
+    b.munitions_kg = Math.max(0, b.munitions_kg - m * h);
+    b.carburant_kg = Math.max(0, b.carburant_kg - c * h);
+    if (tenu) b.plaques = Math.max(0, b.plaques - r.plaques_h * (1 - f) * h);
+    b.etat_pct = Math.min(100, b.etat_pct + delta);
+    if (b.etat_pct <= 0) {
+      b.etat_pct = 0;
+      b.tombe_le = t;
+      b.munitions_kg = 0;
+      b.carburant_kg = 0;
+      b.plaques = 0;
+    }
   }
+  b.maj_le = Math.max(b.maj_le, instant);
   return b;
 }
 
@@ -78,40 +147,56 @@ export function aSec(b: EtatBastion): boolean {
   return b.munitions_kg <= 1e-6 || b.carburant_kg <= 1e-6;
 }
 
-/** Dans combien de secondes il sera à sec sans rien recevoir (null : déjà, ou jamais). */
+/** Dans combien de secondes il sera à sec sans rien recevoir (null : déjà, ou jamais tant que la chaîne tient). */
 export function aSecDans(b: EtatBastion): number | null {
   if (b.tombe_le != null || aSec(b)) return null;
-  const r = regles();
-  const reste = 1 - r.intendance_pct / 100;
-  const h = Math.min(b.munitions_kg / (r.munitions_kg_h * reste || Infinity), b.carburant_kg / (r.carburant_kg_h * reste || Infinity));
+  const [m, c] = puiseH(b);
+  const h = Math.min(m > 1e-6 ? b.munitions_kg / m : Infinity, c > 1e-6 ? b.carburant_kg / c : Infinity);
   return Number.isFinite(h) ? Math.round(h * 3600) : null;
 }
 
 export function statutBastion(vue: VueBase, rang: number, b: EtatBastion): StatutBastion {
+  if (infecte(b)) return 'infecte';
   if (b.tombe_le != null) return 'ruine';
   if (!enService(vue, rang)) return 'reserve';
   if (aSec(b)) return 'sec';
-  return ravitaillement(b) < regles().seuil_pct ? 'faible' : 'ok';
+  return ravitaillement(b) < regles().seuil_pct || b.etat_pct < regles().chute_pct ? 'faible' : 'ok';
 }
 
-/** La place libre du dépôt : munitions, carburant, plaques (une ruine n'accepte que des plaques). */
+/** La place libre du dépôt : munitions, carburant, plaques. Infecté : rien ; nettoyé : des plaques pour le
+ *  rebâtir. */
 export function place(b: EtatBastion): [number, number, number] {
   const r = regles();
-  if (b.tombe_le != null) return [0, 0, Math.max(0, r.reconstruction_plaques - b.plaques)];
+  if (b.tombe_le != null) return [0, 0, b.nettoye_le != null ? Math.max(0, r.reconstruction_plaques - b.plaques) : 0];
   return [Math.max(0, r.munitions_kg - b.munitions_kg), Math.max(0, r.carburant_kg - b.carburant_kg), Math.max(0, r.plaques - b.plaques)];
 }
 
-/** La prime du Trésor et le civisme d'une livraison (moteur, front::prime). */
-export function prime(munitions: number, carburant: number, plaques: number, voie: Voie): { tx: number; civisme: number } {
+/** Le prix d'une ressource à la Métropole (son achat, sinon ce qu'on en tire), comme le moteur. */
+export function prix(objet: string): number {
+  const articles = jeu.catalogue!.metropole.article.filter((a) => a.objet === objet);
+  return articles.find((a) => a.achat != null)?.achat ?? articles.find((a) => a.vente != null)?.vente ?? 0;
+}
+
+/** La valeur des ressources d'une livraison, aux prix de la Métropole. */
+export function valeur(munitions: number, carburant: number, plaques: number): number {
+  return munitions * prix('munitions') + carburant * prix('carburant') + plaques * prix('plaque');
+}
+
+/** La prime du Trésor (la moitié de la valeur, D862) et le civisme d'une livraison (moteur, front::prime). */
+export function prime(munitions: number, carburant: number, plaques: number): { tx: number; civisme: number } {
   const r = regles();
   const tonnes = (munitions + carburant) / 1000;
-  let tx = tonnes * r.prime_tx_par_t + plaques * r.prime_tx_par_plaque;
-  let civisme = tonnes * r.civisme_par_t + (plaques / 100) * r.civisme_par_100_plaques;
-  if (voie === 'superviseur') {
-    tx *= 1 - r.taxe_confort_pct / 100;
-    civisme *= r.civisme_confort_pct / 100;
-  }
+  const tx = (valeur(munitions, carburant, plaques) * r.prime_valeur_pct) / 100;
+  const civisme = tonnes * r.civisme_par_t + (plaques / 100) * r.civisme_par_100_plaques;
   return { tx: Math.floor(tx + 1e-9), civisme: Math.round(civisme) };
+}
+
+/** Le coût d'acheminement d'un dépôt au Superviseur `depuis` jusqu'au bastion (D862). */
+export function acheminement(depuis: Point, bastion: Point, munitions: number, carburant: number, plaques: number): number {
+  const plaqueKg = jeu.catalogue!.objets.objet.find((o) => o.id === 'plaque')?.poids_kg ?? 1;
+  const tonnes = (munitions + carburant + plaques * plaqueKg) / 1000;
+  const ku = Math.hypot(depuis[0] - bastion[0], depuis[1] - bastion[1]) / 1000;
+  return Math.max(0, Math.ceil(tonnes * ku * regles().acheminement_tx_par_t_ku - 1e-9));
 }
 
 export function prochainConvoi(instant: number): number {
@@ -138,7 +223,7 @@ export function superviseurProche(point: Point): { numero: number; point: Point 
   return mieux;
 }
 
-/** Ce qu'un bastion actif use par heure, en points de force de couvée (sur 100). */
+/** Ce qu'un bastion renforcé use par heure, en points de force de couvée (sur 100). */
 export function usureH(): number {
   return regles().usure_h * 100;
 }
@@ -146,4 +231,40 @@ export function usureH(): number {
 /** Le nom d'un bastion (« Halden »). */
 export function nomBastion(rang: number): string {
   return bastions()[rang]?.nom ?? '';
+}
+
+/** Une mission de la Capitale (D862) : un bastion en service à ravitailler, ce qu'il lui manque, et la prime
+ *  (la moitié de la valeur) si on le remplit. */
+export interface MissionFront {
+  rang: number;
+  nom: string;
+  statut: StatutBastion;
+  etat: number;
+  ravitaillement: number;
+  manque: [number, number];
+  prime: number;
+}
+
+/** Les missions du front affichées à la Capitale : les bastions en service ravitaillés sous mission_pct, les plus
+ *  abîmés d'abord. */
+export function missions(vue: VueBase, instant: number): MissionFront[] {
+  const r = regles();
+  const liste: MissionFront[] = [];
+  bastions().forEach((fiche, rang) => {
+    const b = etatBastion(vue, rang, instant);
+    if (b.tombe_le != null || !enService(vue, rang)) return;
+    const rav = ravitaillement(b);
+    if (rav >= r.mission_pct) return;
+    const [pm, pc] = place(b);
+    liste.push({
+      rang,
+      nom: fiche.nom,
+      statut: statutBastion(vue, rang, b),
+      etat: b.etat_pct,
+      ravitaillement: rav,
+      manque: [pm, pc],
+      prime: prime(pm, pc, 0).tx,
+    });
+  });
+  return liste.sort((a, b) => a.etat - b.etat || a.ravitaillement - b.ravitaillement);
 }

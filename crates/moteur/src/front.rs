@@ -1,8 +1,10 @@
-//! Le front de l'Essaim (D848, D861), d'après la maquette « Front de l'Essaim ». Des bastions de la Capitale au
-//! bord du mucus, posés une fois pour toutes par l'outil de cartes (D294) : l'Intendance les ravitaille en partie,
-//! les colons font le reste. Ravitaillé, un bastion actif use la couvée qu'il tient ; à sec, il s'abîme, puis
-//! l'Essaim le prend ; une ruine se rebâtit avec des plaques. Un bastion de repli n'entre en service que si l'un des
-//! actifs qu'il couvre est tombé.
+//! Le front de l'Essaim (D848, D861, D862), d'après la maquette « Front de l'Essaim ». Des bastions de la Capitale au
+//! bord du mucus, posés une fois pour toutes par l'outil de cartes (D294). La Capitale les fournit tant que la chaîne
+//! de ravitaillement tient (elle-même et le Superviseur le plus proche en service). La couvée qu'ils tiennent est un
+//! peu plus forte qu'eux : seul, un bastion perd lentement ; rempli par les colons, il prend le dessus et use la
+//! couvée. Un sabotage qui coupe la chaîne, ou une attaque d'une autre planète, peut le faire tomber : il est alors
+//! infecté, reste sur la carte, et resert une fois nettoyé, rebâti et la chaîne remise. Un bastion de repli n'entre en
+//! service que lorsqu'un des actifs qu'il couvre s'apprête à tomber.
 //!
 //! Le serveur tient l'état des bastions pour toute la planète (comme les couvées, D682) : il l'avance, y verse les
 //! livraisons des colons, paie leur prime et use les couvées. Le moteur ne fait que préparer les livraisons.
@@ -20,7 +22,7 @@ const EPSILON: f64 = 1e-6;
 /// Le pas de calcul quand le serveur avance un bastion.
 const PAS_S: i64 = 300;
 
-/// Les règles du front (`donnees/front.toml`). PROVISOIRE (Q-K113).
+/// Les règles du front (`donnees/front.toml`). PROVISOIRE (Q-K113, Q-K114).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
@@ -31,20 +33,29 @@ pub struct ReglesFront {
     pub munitions_kg_h: f64,
     pub carburant_kg_h: f64,
     pub plaques_h: f64,
-    pub intendance_pct: f64,
+    pub capitale_pct: f64,
     pub depart_pct: f64,
     pub seuil_pct: f64,
+    pub renfort_pct: f64,
+    pub pression_pct_h: f64,
+    pub tenue_pct_h: f64,
+    pub renfort_pct_h: f64,
+    pub renfort_conso_pct: f64,
     pub usure_h: f64,
     pub degats_sec_pct_h: f64,
-    pub reparation_pct_h: f64,
+    pub chute_pct: f64,
+    pub nettoyage_puissance: f64,
+    pub nettoyage_degats_pct: f64,
+    #[ts(type = "number")]
+    pub nettoyage_civisme: i64,
     pub reconstruction_plaques: f64,
     pub etat_releve_pct: f64,
-    pub prime_tx_par_t: f64,
-    pub prime_tx_par_plaque: f64,
+    pub solidite: f64,
+    pub prime_valeur_pct: f64,
     pub civisme_par_t: f64,
     pub civisme_par_100_plaques: f64,
-    pub taxe_confort_pct: f64,
-    pub civisme_confort_pct: f64,
+    pub mission_pct: f64,
+    pub acheminement_tx_par_t_ku: f64,
     #[ts(type = "number")]
     pub convoi_toutes_s: i64,
     pub convoi_u_h: f64,
@@ -76,6 +87,14 @@ pub struct FicheBastion {
     pub couvre: Vec<usize>,
 }
 
+fn un() -> f64 {
+    1.0
+}
+
+fn zero(n: &i64) -> bool {
+    *n == 0
+}
+
 /// L'état d'un bastion, tenu par le serveur pour toute la planète.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -88,10 +107,20 @@ pub struct EtatBastion {
     /// Jusqu'où le serveur l'a avancé.
     #[ts(type = "number")]
     pub maj_le: i64,
-    /// Pris par l'Essaim : une ruine, à rebâtir avec des plaques.
+    /// Pris par l'Essaim : infecté (D862), il reste sur la carte.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional, type = "number")]
     pub tombe_le: Option<i64>,
+    /// Nettoyé par une flotte depuis sa chute : il attend ses plaques et la chaîne de ravitaillement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub nettoye_le: Option<i64>,
+    /// La chaîne de ravitaillement est coupée (la Capitale ou son Superviseur hors service) : le serveur le dit.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub coupe: bool,
+    /// La force de la couvée qui le presse, de 0 à 1 (sa santé ; 1 pour un repli ou un bastion du grand nid).
+    #[serde(default = "un")]
+    pub pression: f64,
 }
 
 impl EtatBastion {
@@ -105,6 +134,9 @@ impl EtatBastion {
             etat_pct: 100.0,
             maj_le: instant,
             tombe_le: None,
+            nettoye_le: None,
+            coupe: false,
+            pression: 1.0,
         }
     }
 
@@ -119,11 +151,21 @@ impl EtatBastion {
         self.munitions_kg <= EPSILON || self.carburant_kg <= EPSILON
     }
 
-    /// La place libre du dépôt : munitions, carburant, plaques. Une ruine n'accepte que des plaques, jusqu'à de quoi
-    /// la rebâtir.
+    /// Tombé et pas encore nettoyé (D862).
+    pub fn infecte(&self) -> bool {
+        self.tombe_le.is_some() && self.nettoye_le.is_none()
+    }
+
+    /// La place libre du dépôt : munitions, carburant, plaques. Infecté, il n'accepte rien ; nettoyé, que des plaques,
+    /// jusqu'à de quoi le rebâtir.
     pub fn place(&self, r: &ReglesFront) -> (f64, f64, f64) {
         if self.tombe_le.is_some() {
-            return (0.0, 0.0, (r.reconstruction_plaques - self.plaques).max(0.0));
+            let plaques = if self.nettoye_le.is_some() {
+                (r.reconstruction_plaques - self.plaques).max(0.0)
+            } else {
+                0.0
+            };
+            return (0.0, 0.0, plaques);
         }
         (
             (r.munitions_kg - self.munitions_kg).max(0.0),
@@ -131,12 +173,43 @@ impl EtatBastion {
             (r.plaques - self.plaques).max(0.0),
         )
     }
+
+    /// L'Essaim le prend : infecté, son dépôt perdu.
+    fn tomber(&mut self, instant: i64) {
+        self.etat_pct = 0.0;
+        self.tombe_le = Some(instant);
+        self.nettoye_le = None;
+        self.munitions_kg = 0.0;
+        self.carburant_kg = 0.0;
+        self.plaques = 0.0;
+    }
 }
 
-/// Le ravitaillement que consomme le bastion par heure, une fois retirée la part de l'Intendance.
-fn conso_nette_h(r: &ReglesFront) -> (f64, f64) {
-    let reste = 1.0 - r.intendance_pct.clamp(0.0, 100.0) / 100.0;
-    (r.munitions_kg_h * reste, r.carburant_kg_h * reste)
+/// La part de sa consommation que la Capitale fournit au bastion (0 si la chaîne est coupée).
+fn fournie(r: &ReglesFront, b: &EtatBastion) -> f64 {
+    if b.coupe {
+        0.0
+    } else {
+        r.capitale_pct.clamp(0.0, 100.0) / 100.0
+    }
+}
+
+/// Ravitaillé au-dessus de `seuil_pct` : il tient ; au-dessus de `renfort_pct` (les colons) : il prend le dessus.
+fn tient(r: &ReglesFront, b: &EtatBastion) -> (bool, bool) {
+    let rav = b.ravitaillement_pct(r);
+    let tient = !b.a_sec() && rav + EPSILON >= r.seuil_pct;
+    (tient, tient && rav + EPSILON >= r.renfort_pct)
+}
+
+/// Ce qu'il puise dans son dépôt par heure (munitions, carburant), selon la chaîne et le renfort.
+fn puise_h(r: &ReglesFront, b: &EtatBastion) -> (f64, f64) {
+    let renfort = if tient(r, b).1 {
+        r.renfort_conso_pct / 100.0
+    } else {
+        0.0
+    };
+    let part = (1.0 - fournie(r, b) + renfort).max(0.0);
+    (r.munitions_kg_h * part, r.carburant_kg_h * part)
 }
 
 /// Dans combien de secondes le bastion sera à sec, s'il ne reçoit rien (None : jamais, ou déjà).
@@ -144,7 +217,7 @@ pub fn a_sec_dans_s(r: &ReglesFront, b: &EtatBastion) -> Option<i64> {
     if b.tombe_le.is_some() || b.a_sec() {
         return None;
     }
-    let (m, c) = conso_nette_h(r);
+    let (m, c) = puise_h(r, b);
     let heures = [(b.munitions_kg, m), (b.carburant_kg, c)]
         .into_iter()
         .filter(|(_, h)| *h > EPSILON)
@@ -154,22 +227,25 @@ pub fn a_sec_dans_s(r: &ReglesFront, b: &EtatBastion) -> Option<i64> {
 }
 
 /// Le bastion `rang` (à partir de 0) est-il en service ? Un actif ou un bastion du grand nid toujours ; un repli
-/// seulement quand l'un des actifs qu'il couvre est tombé.
+/// seulement quand l'un des actifs qu'il couvre s'apprête à tomber (sous `chute_pct`) ou est tombé (D862).
 pub fn en_service(d: &Donnees, bastions: &BTreeMap<usize, EtatBastion>, rang: usize) -> bool {
     let Some(fiche) = d.carte.bastions.get(rang) else {
         return false;
     };
     match fiche.genre {
         GenreBastion::Actif | GenreBastion::Nid => true,
-        GenreBastion::Repli => fiche
-            .couvre
-            .iter()
-            .any(|&n| n >= 1 && bastions.get(&(n - 1)).is_some_and(|b| b.tombe_le.is_some())),
+        GenreBastion::Repli => fiche.couvre.iter().any(|&n| {
+            n >= 1
+                && bastions
+                    .get(&(n - 1))
+                    .is_some_and(|b| b.tombe_le.is_some() || b.etat_pct < d.front.chute_pct)
+        }),
     }
 }
 
-/// Avance un bastion jusqu'à `jusqua` (D861) : il consomme, se répare, s'abîme à sec, tombe à 0 %. Renvoie la santé
-/// (0 à 1) qu'il a retirée à chacune des couvées qu'il tient.
+/// Avance un bastion jusqu'à `jusqua` (D862) : la couvée le presse, il tient s'il est ravitaillé, prend le dessus
+/// si les colons l'ont rempli, s'abîme à sec et tombe à 0 %. Nettoyé, il se relève quand il a ses plaques et que la
+/// chaîne est remise. Renvoie la santé (0 à 1) qu'il a retirée à chacune des couvées qu'il tient.
 pub fn avancer(
     r: &ReglesFront,
     fiche: &FicheBastion,
@@ -178,45 +254,79 @@ pub fn avancer(
     en_service: bool,
 ) -> f64 {
     let mut usure = 0.0;
-    let (m_h, c_h) = conso_nette_h(r);
+    let fournie = fournie(r, b);
     while b.maj_le < jusqua {
         let pas = PAS_S.min(jusqua - b.maj_le);
         let instant = b.maj_le + pas;
         b.maj_le = instant;
-        if b.tombe_le.is_some() || !en_service {
+        if b.tombe_le.is_some() {
+            if b.nettoye_le.is_some() && !b.coupe && b.plaques + EPSILON >= r.reconstruction_plaques
+            {
+                // La chaîne remise, la Capitale le remplit comme au départ.
+                let neuf = EtatBastion::neuf(r, instant);
+                b.tombe_le = None;
+                b.nettoye_le = None;
+                b.munitions_kg = neuf.munitions_kg;
+                b.carburant_kg = neuf.carburant_kg;
+                b.plaques = neuf.plaques;
+                b.etat_pct = r.etat_releve_pct;
+            }
+            continue;
+        }
+        if !en_service {
             continue;
         }
         let h = pas as f64 / 3600.0;
-        let tient = !b.a_sec() && b.ravitaillement_pct(r) >= r.seuil_pct;
+        let (tient, renfort) = tient(r, b);
+        let (m_h, c_h) = puise_h(r, b);
         b.munitions_kg = (b.munitions_kg - m_h * h).max(0.0);
         b.carburant_kg = (b.carburant_kg - c_h * h).max(0.0);
-        if tient && fiche.genre == GenreBastion::Actif {
-            usure += r.usure_h * h;
+        let mut delta = -r.pression_pct_h * b.pression.clamp(0.0, 1.0) * h;
+        if tient {
+            // Il pose ses plaques ; la Capitale en fournit sa part, comme du reste.
+            let besoin = r.plaques_h * (1.0 - fournie) * h;
+            let part = if besoin <= EPSILON {
+                1.0
+            } else {
+                (b.plaques / besoin).min(1.0)
+            };
+            b.plaques = (b.plaques - besoin * part).max(0.0);
+            delta += r.tenue_pct_h * h * part;
         }
-        // Les plaques réparent les murs, au rythme où elles arrivent à les poser.
-        if b.etat_pct < 100.0 && b.plaques > EPSILON && r.plaques_h > 0.0 {
-            let besoin = r.plaques_h * h;
-            let posees = besoin.min(b.plaques);
-            b.plaques -= posees;
-            b.etat_pct = (b.etat_pct + r.reparation_pct_h * h * posees / besoin).min(100.0);
+        if renfort {
+            delta += r.renfort_pct_h * h;
+            if fiche.genre == GenreBastion::Actif {
+                usure += r.usure_h * h;
+            }
         }
         if b.a_sec() {
-            b.etat_pct -= r.degats_sec_pct_h * h;
-            if b.etat_pct <= 0.0 {
-                b.etat_pct = 0.0;
-                b.tombe_le = Some(instant);
-                b.munitions_kg = 0.0;
-                b.carburant_kg = 0.0;
-                b.plaques = 0.0;
-            }
+            delta -= r.degats_sec_pct_h * h;
+        }
+        b.etat_pct = (b.etat_pct + delta).min(100.0);
+        if b.etat_pct <= 0.0 {
+            b.tomber(instant);
         }
     }
     usure
 }
 
-/// Verse une livraison dans le dépôt (ce qui dépasse la place est perdu) ; une ruine qui a ses plaques se relève.
+/// Un coup porté au bastion par une flotte d'une autre planète (D862) : `degats_pct` points en moins ; à 0, il tombe.
+pub fn subir(b: &mut EtatBastion, degats_pct: f64, instant: i64) {
+    if b.tombe_le.is_some() {
+        return;
+    }
+    b.etat_pct = (b.etat_pct - degats_pct.max(0.0)).max(0.0);
+    if b.etat_pct <= 0.0 {
+        b.tomber(instant);
+    }
+}
+
+/// Verse une livraison dans le dépôt (ce qui dépasse la place est perdu) ; un nettoyage débarrasse un bastion infecté.
 /// Renvoie ce qui est entré : munitions, carburant, plaques.
 pub fn recevoir(r: &ReglesFront, b: &mut EtatBastion, l: &LivraisonBastion) -> (f64, f64, f64) {
+    if l.nettoyage && b.infecte() {
+        b.nettoye_le = Some(l.arrivee);
+    }
     let (pm, pc, pp) = b.place(r);
     let entre = (
         l.munitions_kg.min(pm).max(0.0),
@@ -226,16 +336,11 @@ pub fn recevoir(r: &ReglesFront, b: &mut EtatBastion, l: &LivraisonBastion) -> (
     b.munitions_kg += entre.0;
     b.carburant_kg += entre.1;
     b.plaques += entre.2;
-    if b.tombe_le.is_some() && b.plaques + EPSILON >= r.reconstruction_plaques {
-        b.tombe_le = None;
-        b.plaques = 0.0;
-        b.etat_pct = r.etat_releve_pct;
-    }
     entre
 }
 
 /// Comment le colon livre (maquette, planche « Livrer ») : lui-même jusqu'au bastion (la marge, le risque), ou au
-/// Superviseur, d'où le convoi de l'Intendance l'emporte à heure fixe (le confort, une taxe sur la prime).
+/// Superviseur, d'où un convoi l'emporte à heure fixe (le confort : un coût d'acheminement, D862).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(rename_all = "snake_case")]
@@ -263,27 +368,54 @@ pub struct LivraisonBastion {
     pub prime_tx: i64,
     #[ts(type = "number")]
     pub civisme: i64,
+    /// Le coût d'acheminement payé au Superviseur (D862).
+    #[serde(default, skip_serializing_if = "zero")]
+    #[ts(type = "number")]
+    pub acheminement_tx: i64,
+    /// Une flotte armée a nettoyé le bastion infecté (D862).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub nettoyage: bool,
 }
 
-/// La prime et le civisme d'une livraison.
-pub fn prime(
-    r: &ReglesFront,
-    munitions_kg: f64,
-    carburant_kg: f64,
-    plaques: f64,
-    voie: Voie,
-) -> (i64, i64) {
+/// Le prix d'une ressource à la Métropole (son prix d'achat, sinon ce qu'on en tire).
+pub fn prix(d: &Donnees, objet: &str) -> f64 {
+    let articles = || d.metropole.articles.iter().filter(|a| a.objet == objet);
+    articles()
+        .find_map(|a| a.achat)
+        .or_else(|| articles().find_map(|a| a.vente))
+        .unwrap_or(0.0)
+}
+
+/// La prime et le civisme d'une livraison (D862) : la moitié de la valeur des ressources, le civisme au tonnage.
+pub fn prime(d: &Donnees, munitions_kg: f64, carburant_kg: f64, plaques: f64) -> (i64, i64) {
+    let r = &d.front;
+    let valeur = munitions_kg * prix(d, "munitions")
+        + carburant_kg * prix(d, "carburant")
+        + plaques * prix(d, "plaque");
+    let tx = valeur * r.prime_valeur_pct / 100.0;
     let tonnes = (munitions_kg + carburant_kg) / 1000.0;
-    let mut tx = tonnes * r.prime_tx_par_t + plaques * r.prime_tx_par_plaque;
-    let mut civisme = tonnes * r.civisme_par_t + plaques / 100.0 * r.civisme_par_100_plaques;
-    if voie == Voie::Superviseur {
-        tx *= 1.0 - r.taxe_confort_pct / 100.0;
-        civisme *= r.civisme_confort_pct / 100.0;
-    }
+    let civisme = tonnes * r.civisme_par_t + plaques / 100.0 * r.civisme_par_100_plaques;
     ((tx + 1e-9).floor() as i64, civisme.round() as i64)
 }
 
-/// Le départ du prochain convoi de l'Intendance, à partir de `instant`.
+/// Le coût d'acheminement d'un dépôt au Superviseur `depuis` jusqu'au bastion (D862) : au tonnage et à la route.
+pub fn acheminement(
+    d: &Donnees,
+    depuis: Point,
+    bastion: Point,
+    munitions_kg: f64,
+    carburant_kg: f64,
+    plaques: f64,
+) -> i64 {
+    let plaque_kg = d.objet("plaque").map_or(1.0, |o| o.poids_kg);
+    let tonnes = (munitions_kg + carburant_kg + plaques * plaque_kg) / 1000.0;
+    let ku = crate::trajets::distance(depuis, bastion) / 1000.0;
+    (tonnes * ku * d.front.acheminement_tx_par_t_ku - 1e-9)
+        .ceil()
+        .max(0.0) as i64
+}
+
+/// Le départ du prochain convoi, à partir de `instant`.
 pub fn prochain_convoi(r: &ReglesFront, instant: i64) -> i64 {
     let pas = r.convoi_toutes_s.max(1);
     instant.div_euclid(pas) * pas + if instant.rem_euclid(pas) == 0 { 0 } else { pas }
@@ -313,7 +445,7 @@ pub fn connu(d: &Donnees, etat: &EtatBase, bastion: usize, instant: i64) -> Etat
 }
 
 /// Livre au bastion ce que la flotte porte (munitions, carburant, plaques), dans la limite de la place de son dépôt
-/// (D861). `depuis` : le Superviseur où la flotte dépose, pour la voie du confort.
+/// (D861). `depuis` : le Superviseur où la flotte dépose, pour la voie du confort ; le colon y paie l'acheminement.
 pub fn livrer(
     d: &Donnees,
     etat: &mut EtatBase,
@@ -330,13 +462,13 @@ pub fn livrer(
         .ok_or(Refus::DemandeInvalide)?;
     let r = &d.front;
     let (pm, pc, pp) = connu(d, etat, bastion, instant).place(r);
-    let soute = &mut etat
-        .flottes
-        .get_mut(flotte)
-        .ok_or(Refus::DemandeInvalide)?
-        .soute;
     let porte =
         |soute: &BTreeMap<String, f64>, objet: &str| soute.get(objet).copied().unwrap_or(0.0);
+    let soute = &etat
+        .flottes
+        .get(flotte)
+        .ok_or(Refus::DemandeInvalide)?
+        .soute;
     let munitions = porte(soute, "munitions").min(pm);
     let carburant = porte(soute, "carburant").min(pc);
     let plaques = porte(soute, "plaque").floor().min(pp.floor());
@@ -348,6 +480,15 @@ pub fn livrer(
             Refus::ObjetAbsent
         });
     }
+    let acheminement_tx = match voie {
+        Voie::Moi => 0,
+        Voie::Superviseur => acheminement(d, depuis, fiche.point, munitions, carburant, plaques),
+    };
+    if etat.tx < acheminement_tx {
+        return Err(Refus::TxInsuffisants);
+    }
+    etat.tx -= acheminement_tx;
+    let soute = &mut etat.flottes[flotte].soute;
     for (objet, n) in [
         ("munitions", munitions),
         ("carburant", carburant),
@@ -366,7 +507,7 @@ pub fn livrer(
         Voie::Moi => instant,
         Voie::Superviseur => arrivee_convoi(r, depuis, fiche.point, instant),
     };
-    let (prime_tx, civisme) = prime(r, munitions, carburant, plaques, voie);
+    let (prime_tx, civisme) = prime(d, munitions, carburant, plaques);
     etat.livraisons_bastions.push(LivraisonBastion {
         bastion,
         instant,
@@ -377,6 +518,8 @@ pub fn livrer(
         voie,
         prime_tx,
         civisme,
+        acheminement_tx,
+        nettoyage: false,
     });
     let note = crate::journal::Evenement::Ravitaillement {
         bastion,
@@ -385,16 +528,130 @@ pub fn livrer(
         carburant_kg: carburant,
         plaques,
         arrivee,
+        acheminement_tx,
     };
     crate::journal::noter(etat, instant, note);
     Ok(())
 }
 
-/// Le Superviseur le plus proche d'un point : où la flotte dépose pour la voie du confort.
+/// La puissance de feu d'une flotte : ce que tirent ses véhicules encore debout.
+pub fn puissance(d: &Donnees, f: &crate::flottes::Flotte) -> f64 {
+    crate::combat::combattants(d, f)
+        .into_iter()
+        .map(|i| f.vaisseaux[i].apports(d).puissance)
+        .sum()
+}
+
+/// Une flotte armée arrêtée au bastion infecté le nettoie (D862) : ses véhicules y perdent des points d'état, le
+/// colon gagne du civisme ; le serveur le note à l'arrivée.
+pub fn nettoyer(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    flotte: usize,
+    bastion: usize,
+    instant: i64,
+) -> Result<(), Refus> {
+    let r = &d.front;
+    if d.carte.bastions.get(bastion).is_none() {
+        return Err(Refus::DemandeInvalide);
+    }
+    if !connu(d, etat, bastion, instant).infecte() {
+        return Err(Refus::BastionSain);
+    }
+    let f = etat.flottes.get(flotte).ok_or(Refus::DemandeInvalide)?;
+    if crate::combat::combattants(d, f).is_empty() {
+        return Err(Refus::SansArme);
+    }
+    if puissance(d, f) + EPSILON < r.nettoyage_puissance {
+        return Err(Refus::MissionTropDure);
+    }
+    for v in &mut etat.flottes[flotte].vaisseaux {
+        if v.degats_pct < 100.0 {
+            v.degats_pct = (v.degats_pct + r.nettoyage_degats_pct).min(99.0);
+        }
+    }
+    etat.livraisons_bastions.push(LivraisonBastion {
+        bastion,
+        instant,
+        arrivee: instant,
+        munitions_kg: 0.0,
+        carburant_kg: 0.0,
+        plaques: 0.0,
+        voie: Voie::Moi,
+        prime_tx: 0,
+        civisme: r.nettoyage_civisme,
+        acheminement_tx: 0,
+        nettoyage: true,
+    });
+    crate::journal::noter(
+        etat,
+        instant,
+        crate::journal::Evenement::Nettoyage { flotte, bastion },
+    );
+    Ok(())
+}
+
+/// L'identifiant d'un bastion parmi les cibles d'une flotte d'une autre planète.
+pub fn cible(bastion: usize) -> String {
+    format!("bastion:{bastion}")
+}
+
+/// Le bastion d'un identifiant de cible (`bastion:N`).
+pub fn bastion_de(id: &str) -> Option<usize> {
+    id.strip_prefix("bastion:")?.parse().ok()
+}
+
+/// Une flotte armée en escale sur la planète `ici` part attaquer un de ses bastions (D862), comme un Superviseur
+/// (D817) : l'heure de l'attaque et les points qu'elle lui ôtera.
+pub fn attaquer(
+    d: &Donnees,
+    ici: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    bastion: usize,
+    maintenant: i64,
+) -> Result<(i64, f64), Refus> {
+    let fiche = ici
+        .carte
+        .bastions
+        .get(bastion)
+        .ok_or(Refus::DemandeInvalide)?;
+    let armes = etat
+        .flottes
+        .get(numero)
+        .map_or(0, |f| crate::combat::combattants(d, f).len());
+    let nom = format!("Bastion {}", fiche.nom);
+    let arrivee = crate::raids::partir(
+        d,
+        ici,
+        etat,
+        numero,
+        &cible(bastion),
+        &nom,
+        fiche.point,
+        maintenant,
+    )?;
+    let degats =
+        crate::superviseurs::degats(&d.flottes.combat.sabotage, armes) * ici.front.solidite;
+    Ok((arrivee, degats))
+}
+
+/// Le rang du Superviseur le plus proche d'un point : le maillon de la chaîne de ravitaillement d'un bastion, et le
+/// Superviseur où une flotte dépose pour la voie du confort.
+pub fn superviseur_de(d: &Donnees, point: Point) -> Option<usize> {
+    d.carte
+        .superviseurs
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| {
+            crate::trajets::distance(**a, point).total_cmp(&crate::trajets::distance(**b, point))
+        })
+        .map(|(rang, _)| rang)
+}
+
+/// Le Superviseur le plus proche d'un point.
 pub fn superviseur_proche(d: &Donnees, point: Point) -> Option<Point> {
-    d.carte.superviseurs.iter().copied().min_by(|a, b| {
-        crate::trajets::distance(*a, point).total_cmp(&crate::trajets::distance(*b, point))
-    })
+    superviseur_de(d, point).map(|rang| d.carte.superviseurs[rang])
 }
 
 /// Où va une flotte qui part ravitailler le bastion par cette voie.
@@ -437,74 +694,131 @@ mod tests {
         assert_eq!(d.carte.bastions[0].nom, "Halden");
     }
 
-    /// D861 : sans les colons, un bastion plein se vide en 20 h, s'abîme à sec et tombe ; ravitaillé, il use la couvée.
+    /// D862 : la Capitale le fournit, mais la couvée est un peu plus forte : seul, il perd 0,5 % par heure.
     #[test]
-    fn un_bastion_se_vide_puis_tombe() {
+    fn seul_un_bastion_perd_lentement() {
+        let d = donnees();
+        let r = &d.front;
+        let fiche = &d.carte.bastions[actif(d)];
+        let mut b = EtatBastion::neuf(r, 0);
+        assert_eq!(a_sec_dans_s(r, &b), None);
+        let usure = avancer(r, fiche, &mut b, 10 * 3600, true);
+        assert_eq!(usure, 0.0);
+        assert!((b.etat_pct - 95.0).abs() < 1e-6, "{}", b.etat_pct);
+        assert!((b.ravitaillement_pct(r) - 60.0).abs() < 1e-9);
+        // Une couvée blessée par les flottes presse moins : à moitié, il tient.
+        b.pression = 0.5;
+        avancer(r, fiche, &mut b, 12 * 3600, true);
+        assert!((b.etat_pct - 96.5).abs() < 1e-6, "{}", b.etat_pct);
+    }
+
+    /// D862 : rempli par les colons, il prend le dessus et use la couvée, mais puise dans son dépôt.
+    #[test]
+    fn rempli_il_use_la_couvee() {
         let d = donnees();
         let r = &d.front;
         let fiche = &d.carte.bastions[actif(d)];
         let mut b = EtatBastion::neuf(r, 0);
         b.munitions_kg = r.munitions_kg;
         b.carburant_kg = r.carburant_kg;
+        b.etat_pct = 90.0;
         assert_eq!(a_sec_dans_s(r, &b), Some(20 * 3600));
-        let usure = avancer(r, fiche, &mut b, 10 * 3600, true);
-        assert!((usure - 0.2).abs() < 1e-9, "{usure}");
-        assert!((b.ravitaillement_pct(r) - 50.0).abs() < 1e-9);
+        let usure = avancer(r, fiche, &mut b, 4 * 3600, true);
+        assert!((usure - 0.08).abs() < 1e-9, "{usure}");
+        assert!((b.etat_pct - 92.0).abs() < 1e-6, "{}", b.etat_pct);
+        assert!((b.ravitaillement_pct(r) - 80.0).abs() < 1e-6);
+    }
+
+    /// D862 : la chaîne coupée (un Superviseur saboté), il se vide en 6 h et tombe ; infecté, il reste sur la carte,
+    /// se nettoie, se rebâtit et repart quand la chaîne est remise.
+    #[test]
+    fn coupe_il_tombe_puis_se_nettoie() {
+        let d = donnees();
+        let r = &d.front;
+        let fiche = &d.carte.bastions[actif(d)];
+        let mut b = EtatBastion::neuf(r, 0);
+        b.coupe = true;
+        assert_eq!(a_sec_dans_s(r, &b), Some(6 * 3600));
         avancer(r, fiche, &mut b, 20 * 3600, true);
         assert!(b.a_sec());
         assert_eq!(b.tombe_le, None);
-        // À sec, ses plaques (240) le réparent encore 24 h (−1 %/h), puis −3 %/h : il tombe vers 69 h.
-        avancer(r, fiche, &mut b, 60 * 3600, true);
-        assert_eq!(b.tombe_le, None);
-        avancer(r, fiche, &mut b, 80 * 3600, true);
-        assert!(b.tombe_le.is_some());
-        assert_eq!(b.etat_pct, 0.0);
-        // Une ruine se rebâtit avec ses plaques.
-        let l = LivraisonBastion {
+        avancer(r, fiche, &mut b, 26 * 3600, true);
+        assert!(b.infecte());
+        assert_eq!(b.place(r), (0.0, 0.0, 0.0));
+        let mut l = LivraisonBastion {
             bastion: 0,
             instant: 0,
-            arrivee: 0,
-            munitions_kg: 500.0,
+            arrivee: 26 * 3600,
+            munitions_kg: 0.0,
             carburant_kg: 0.0,
-            plaques: 500.0,
+            plaques: 0.0,
             voie: Voie::Moi,
             prime_tx: 0,
             civisme: 0,
+            acheminement_tx: 0,
+            nettoyage: true,
         };
-        assert_eq!(
-            recevoir(r, &mut b, &l),
-            (0.0, 0.0, r.reconstruction_plaques)
-        );
+        recevoir(r, &mut b, &l);
+        assert!(!b.infecte());
+        assert_eq!(b.place(r), (0.0, 0.0, r.reconstruction_plaques));
+        l.nettoyage = false;
+        l.plaques = 500.0;
+        recevoir(r, &mut b, &l);
+        // La chaîne encore coupée : il attend.
+        avancer(r, fiche, &mut b, 27 * 3600, true);
+        assert!(b.tombe_le.is_some());
+        b.coupe = false;
+        avancer(r, fiche, &mut b, 28 * 3600, true);
         assert_eq!(b.tombe_le, None);
-        assert_eq!(b.etat_pct, r.etat_releve_pct);
+        assert!(b.etat_pct >= r.etat_releve_pct - 1.0);
     }
 
-    /// Maquette : 2 t de munitions livrées soi-même = 180 TX et +12 de civisme ; par le Superviseur, 153 TX et +8.
+    /// D862 : une attaque d'une autre planète ôte des points ; à 0, il tombe.
     #[test]
-    fn la_prime_suit_la_voie() {
+    fn une_attaque_peut_le_faire_tomber() {
         let r = &donnees().front;
-        assert_eq!(prime(r, 2000.0, 0.0, 0.0, Voie::Moi), (180, 12));
-        assert_eq!(prime(r, 2000.0, 0.0, 0.0, Voie::Superviseur), (153, 8));
+        let mut b = EtatBastion::neuf(r, 0);
+        subir(&mut b, 30.0, 10);
+        assert_eq!(b.etat_pct, 70.0);
+        subir(&mut b, 80.0, 20);
+        assert_eq!(b.tombe_le, Some(20));
+        assert!(b.infecte());
+    }
+
+    /// D862 : la mission paie la moitié de la valeur (2 t de munitions à 0,6 TX/kg = 600 TX) ; depuis un Superviseur,
+    /// le colon paie l'acheminement (30 TX la tonne par 1000 u).
+    #[test]
+    fn la_prime_vaut_la_moitie() {
+        let d = donnees();
+        assert_eq!(prime(d, 2000.0, 0.0, 0.0), (600, 12));
+        assert_eq!(prime(d, 0.0, 1000.0, 0.0), (150, 6));
+        let a: Point = [0.0, 0.0];
+        let b: Point = [2000.0, 0.0];
+        assert_eq!(acheminement(d, a, b, 1000.0, 0.0, 0.0), 60);
+        let r = &d.front;
         assert_eq!(prochain_convoi(r, 1200), 1200);
         assert_eq!(prochain_convoi(r, 1201), 1800);
     }
 
-    /// Un repli n'entre en service que si l'un des actifs qu'il couvre est tombé.
+    /// D862 : un repli n'entre en service que si l'un des actifs qu'il couvre s'apprête à tomber.
     #[test]
-    fn un_repli_attend_qu_un_actif_tombe() {
+    fn un_repli_attend_qu_un_actif_flanche() {
         let d = donnees();
         let repli = d
             .carte
             .bastions
             .iter()
-            .position(|b| b.genre == GenreBastion::Repli)
+            .position(|b| b.genre == GenreBastion::Repli && !b.couvre.is_empty())
             .unwrap();
         let mut bastions = BTreeMap::new();
         assert!(!en_service(d, &bastions, repli));
         let couvert = d.carte.bastions[repli].couvre[0] - 1;
-        let mut tombe = EtatBastion::neuf(&d.front, 0);
-        tombe.tombe_le = Some(0);
-        bastions.insert(couvert, tombe);
+        let mut flanche = EtatBastion::neuf(&d.front, 0);
+        flanche.etat_pct = 50.0;
+        bastions.insert(couvert, flanche.clone());
+        assert!(!en_service(d, &bastions, repli));
+        flanche.etat_pct = d.front.chute_pct - 1.0;
+        bastions.insert(couvert, flanche);
         assert!(en_service(d, &bastions, repli));
     }
 }

@@ -4,4 +4,8 @@ import type { Voie } from "./Voie";
 /**
  * Ce qu'une flotte va faire au front en arrivant (D861).
  */
-export type MissionFront = { bastion: number, voie: Voie, };
+export type MissionFront = { bastion: number, voie: Voie, 
+/**
+ * D862 : la flotte va nettoyer le bastion infecté (et non le ravitailler).
+ */
+nettoyer: boolean, };

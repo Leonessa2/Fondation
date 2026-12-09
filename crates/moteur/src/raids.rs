@@ -254,6 +254,7 @@ pub fn jouer(
     let mut unites = Vec::new();
     let mut profils: Vec<Profil> = Vec::new();
     let mut sante = Vec::new();
+    let mut soute = flotte.soute.clone();
     for i in combat::combattants(d, flotte) {
         let v = &flotte.vaisseaux[i];
         unites.push(UniteCombat {
@@ -261,16 +262,17 @@ pub fn jouer(
             genre: "tank".into(),
             vaisseau: Some(i),
         });
-        profils.push(combat::profil_vehicule(d, v));
+        profils.push(combat::profil_vehicule(d, v, &mut soute));
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
+    let mut stock = cible.entrepot.clone();
     for objet in &cible.tourelles {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
             genre: "tour".into(),
             vaisseau: None,
         });
-        profils.push(combat::profil_tourelle(d, objet));
+        profils.push(combat::profil_tourelle(d, objet, &mut stock));
         sante.push(1.0);
     }
     for _ in 0..crate::securite::en_poste(cible, instant) {
@@ -289,6 +291,7 @@ pub fn jouer(
         if !defense.est_a(d, chez_lui) {
             continue;
         }
+        let mut soute = defense.soute.clone();
         for i in combat::combattants(d, defense) {
             let v = &defense.vaisseaux[i];
             unites.push(UniteCombat {
@@ -296,7 +299,7 @@ pub fn jouer(
                 genre: "tank".into(),
                 vaisseau: None,
             });
-            profils.push(combat::profil_vehicule(d, v));
+            profils.push(combat::profil_vehicule(d, v, &mut soute));
             sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
             defenseurs.push((f, i));
         }
@@ -304,6 +307,7 @@ pub fn jouer(
     let mut aides = Vec::new();
     for (base, f, renfort) in renforts {
         let vaisseaux = combat::combattants(d, renfort);
+        let mut soute = renfort.soute.clone();
         for &i in &vaisseaux {
             let v = &renfort.vaisseaux[i];
             unites.push(UniteCombat {
@@ -311,7 +315,7 @@ pub fn jouer(
                 genre: "tank".into(),
                 vaisseau: None,
             });
-            profils.push(combat::profil_vehicule(d, v));
+            profils.push(combat::profil_vehicule(d, v, &mut soute));
             sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
         }
         if !vaisseaux.is_empty() {
@@ -437,6 +441,7 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
         return;
     };
     etat.degats_pct = (100.0 - issue.base_apres_pct).clamp(0.0, 100.0);
+    combat::consommer_tourelles(d, etat);
     for (objet, quantite) in &issue.pille {
         let pris = quantite.min(etat.stock(objet));
         etat.ajouter(objet, -pris);
@@ -477,6 +482,7 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
         return;
     };
     let fin = combat.sante.last().cloned().unwrap_or_default();
+    combat::consommer(d, flotte, combat, Camp::Assaillant);
     for (u, h) in combat.unites.iter().zip(&fin) {
         if let (Camp::Assaillant, Some(i)) = (u.camp, u.vaisseau) {
             if let Some(v) = flotte.vaisseaux.get_mut(i) {
@@ -547,6 +553,13 @@ mod tests {
             );
             f.vaisseaux.push(v);
         }
+        // D862 : leurs munitions, pour un combat.
+        if let Some(m) = crate::armes::munition(&d.flottes.tourelles, objet) {
+            let kg = d.flottes.tourelles.munitions_kg * (n * tourelles) as f64;
+            if kg > 0.0 {
+                f.soute.insert(m, kg);
+            }
+        }
         f.saut = Some(Saut {
             ville: "cendrelune".into(),
             depart: 0,
@@ -567,6 +580,7 @@ mod tests {
         etat.degats_pct = 0.0;
         etat.ajouter("ferrite", 2_000.0);
         etat.ajouter("aliarium", 500.0);
+        etat.ajouter("munitions_uv", 1_000.0);
         etat.ajouter("scories", 300.0);
         etat
     }

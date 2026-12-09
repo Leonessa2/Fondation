@@ -434,6 +434,13 @@ puissance = [15.0, 30.0, 45.0, 60.0, 75.0, 90.0]
 poids_kg = [150.0, 180.0, 210.0, 240.0, 270.0, 300.0]
 achat = [800.0, 1600.0, 3200.0, 6400.0, 12800.0]
 rachat_pct = 40.0
+# D862 (Jonathan, 09/12 : « désormais toutes les tourelles ont besoin de munitions selon leur type ; les munitions
+# seront fabriquées par les Workers ») : chaque famille a ses munitions (munitions_mitrailleuse, munitions_laser,
+# munitions_obus, munitions_uv). Une tourelle en tire munitions_kg par combat, de l'Entrepôt (Périmètre) ou de la
+# soute de sa flotte (véhicule) ; sans, elle ne tire pas. Les Workers les fabriquent à la Façonneuse ; Defense Steel
+# en vend aussi, plus cher (munitions_achat TX/kg). PROVISOIRE (Q-K114).
+munitions_kg = 10.0
+munitions_achat = 1.5
 
 [[tourelles.famille]]
 id = "mitrailleuse"

@@ -1496,8 +1496,12 @@ impl EtatBase {
             };
             let arrivee = depuis.filter(|&p| self.flottes[rang].est_a(d, p));
             if let Some(p) = arrivee {
-                // Rien à livrer ou dépôt plein : la flotte reste là, le joueur voit sa soute.
-                let _ = crate::front::livrer(d, self, rang, m.bastion, m.voie, p, instant);
+                // Rien à livrer, dépôt plein ou bastion déjà nettoyé : la flotte reste là, le joueur voit sa soute.
+                let _ = if m.nettoyer {
+                    crate::front::nettoyer(d, self, rang, m.bastion, instant)
+                } else {
+                    crate::front::livrer(d, self, rang, m.bastion, m.voie, p, instant)
+                };
             }
         }
     }

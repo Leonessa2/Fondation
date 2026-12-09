@@ -1,13 +1,15 @@
 <script lang="ts">
-  // Livrer à un bastion du front (D861), maquette « Front de l'Essaim », planche Livrer : 1 · que livrer (pris
-  // dans l'Entrepôt si la flotte est à la base, sinon ce qu'elle porte), 2 · comment, deux voies côte à côte.
-  // La marge : la flotte va elle-même au bastion, prime entière. Le confort : elle dépose au Superviseur le plus
-  // proche, le convoi de l'Intendance l'emporte à heure fixe, une taxe sur la prime.
+  // Livrer à un bastion du front (D861, D862), maquette « Front de l'Essaim », planche Livrer : 1 · que livrer (pris
+  // dans l'Entrepôt si la flotte est à la base, sinon ce qu'elle porte), 2 · comment, deux voies côte à côte. La
+  // prime vaut la moitié de la valeur des ressources (D862). La marge : la flotte va elle-même au bastion. Le
+  // confort : elle dépose au Superviseur le plus proche, un convoi l'emporte à heure fixe, et le colon paie
+  // l'acheminement.
   import { agir, apercuTrajet, enStock, fiche as ficheObjet, heure, lot } from '../../lib/base.svelte';
   import type { Point } from '../../lib/carte';
   import { estA, flottesFormees, nomFlotte, placeDe, soute, souteMax } from '../../lib/flottes';
   import { duree, nombre, poids, remplir } from '../../lib/format';
   import {
+    acheminement,
     etatBastion,
     nomBastion,
     bastions,
@@ -83,8 +85,9 @@
   const versSup = $derived(sup ? dureeVers(sup.point) : null);
   const distanceU = $derived(Math.round(Math.hypot(depuis[0] - pointBastion[0], depuis[1] - pointBastion[1])));
   const distanceSupU = $derived(sup ? Math.round(Math.hypot(depuis[0] - sup.point[0], depuis[1] - sup.point[1])) : 0);
-  const primeMoi = $derived(prime(livre.munitions, livre.carburant, livre.plaque, 'moi'));
-  const primeSup = $derived(prime(livre.munitions, livre.carburant, livre.plaque, 'superviseur'));
+  const primeMoi = $derived(prime(livre.munitions, livre.carburant, livre.plaque));
+  const cout = $derived(sup ? acheminement(sup.point, pointBastion, livre.munitions, livre.carburant, livre.plaque) : 0);
+  const assezTx = $derived(vue.etat.tx >= cout);
   const departConvoi = $derived(versSup === null ? null : prochainConvoi(instant + versSup) - instant);
   const routeConvoi = $derived(sup ? routeConvoiS(sup.point, pointBastion) : 0);
 
@@ -198,10 +201,11 @@
               <span>{t.convoi_lib}</span>
               <span class="m">{departConvoi === null ? '—' : remplir(t.convoi_val, { depart: duree(departConvoi), arrivee: duree(routeConvoi) })}</span>
             </div>
-            <div><span>{remplir(t.prime_taxe, { pct: r.taxe_confort_pct })}</span><span class="m">{nombre(primeSup.tx)} TX</span></div>
-            <div><span>{t.civisme}</span><span class="m vert">+{primeSup.civisme}</span></div>
+            <div><span>{t.prime}</span><span class="m">{nombre(primeMoi.tx)} TX</span></div>
+            <div><span>{t.acheminement}</span><span class="m" class:orange={assezTx} class:rouge={!assezTx}>{remplir(t.acheminement_val, { tx: nombre(cout) })}</span></div>
+            <div><span>{t.civisme}</span><span class="m vert">+{primeMoi.civisme}</span></div>
             <p>{remplir(t.sup_texte, { min: Math.round(r.convoi_toutes_s / 60) })}</p>
-            <button class="btn2" disabled={total <= 0 || versSup === null} onclick={() => partir('superviseur')}>{t.deposer_btn}</button>
+            <button class="btn2" disabled={total <= 0 || versSup === null || !assezTx} onclick={() => partir('superviseur')}>{t.deposer_btn}</button>
           </div>
         </section>
       </div>
@@ -486,6 +490,9 @@
   }
   .orange {
     color: #ffb547 !important;
+  }
+  .rouge {
+    color: #ff6b78 !important;
   }
   .vide {
     margin: 0;

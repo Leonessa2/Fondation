@@ -2,6 +2,6 @@
 
 /**
  * Comment le colon livre (maquette, planche « Livrer ») : lui-même jusqu'au bastion (la marge, le risque), ou au
- * Superviseur, d'où le convoi de l'Intendance l'emporte à heure fixe (le confort, une taxe sur la prime).
+ * Superviseur, d'où un convoi l'emporte à heure fixe (le confort : un coût d'acheminement, D862).
  */
 export type Voie = "moi" | "superviseur";

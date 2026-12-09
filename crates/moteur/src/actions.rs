@@ -278,6 +278,16 @@ pub enum Action {
         bastion: usize,
         voie: crate::front::Voie,
     },
+    /// D862 : une flotte armée arrêtée à un bastion infecté le nettoie.
+    NettoyerBastion {
+        flotte: usize,
+        bastion: usize,
+    },
+    /// D862 : envoyer une flotte armée nettoyer un bastion infecté ; elle le nettoie en arrivant.
+    AllerNettoyer {
+        flotte: usize,
+        bastion: usize,
+    },
     /// Allumer ou couper la compétence d'un équipier (D609). En route, la flotte repart du point où
     /// elle est, à sa nouvelle vitesse.
     Equipage {
@@ -542,6 +552,10 @@ pub enum Refus {
     RienAReparer,
     /// D861 : le dépôt du bastion n'a plus de place pour ce que porte la flotte.
     DepotPlein,
+    /// D862 : le bastion n'est pas infecté, il n'y a rien à nettoyer.
+    BastionSain,
+    /// D862 : réservé à une autre ligue (les munitions : les Workers).
+    LigueRequise,
     RecetteInconnue,
     PasEnVente,
     PasRachete,
@@ -1215,6 +1229,7 @@ fn appliquer(
             }
             if etat.tutoriel <= TUTO_RELANCER_PERIMETRE {
                 etat.ajouter(crate::armes::VIEUX_STOCK, d.depart.arrivee.tourelles);
+                etat.ajouter("munitions_uv", d.depart.arrivee.munitions_uv_kg);
             }
             etat.horde = None;
             for trajet in etat.flottes.iter_mut().filter_map(|f| f.trajet.as_mut()) {
@@ -1273,6 +1288,7 @@ fn appliquer(
                 }
                 (TUTO_RELANCER_PERIMETRE, IdBatiment::Perimetre) => {
                     etat.ajouter(crate::armes::VIEUX_STOCK, d.depart.arrivee.tourelles);
+                    etat.ajouter("munitions_uv", d.depart.arrivee.munitions_uv_kg);
                     TUTO_POSER_TOURELLES
                 }
                 _ => return Err(Refus::DemandeInvalide),
@@ -2343,6 +2359,56 @@ fn appliquer(
             trajet.front = Some(crate::flottes::MissionFront {
                 bastion: *bastion,
                 voie: *voie,
+                nettoyer: false,
+            });
+            etat.flottes[*flotte].partir(trajet, maintenant);
+            Ok(())
+        }
+        Action::NettoyerBastion { flotte, bastion } => {
+            let lieu = d
+                .carte
+                .bastions
+                .get(*bastion)
+                .ok_or(Refus::DemandeInvalide)?
+                .point;
+            if !flotte_arretee(etat, *flotte)?.est_a(d, lieu) {
+                return Err(Refus::PasSurPlace);
+            }
+            crate::front::nettoyer(d, etat, *flotte, *bastion, maintenant)
+        }
+        Action::AllerNettoyer { flotte, bastion } => {
+            let lieu = d
+                .carte
+                .bastions
+                .get(*bastion)
+                .ok_or(Refus::DemandeInvalide)?
+                .point;
+            if !crate::front::connu(d, etat, *bastion, maintenant).infecte() {
+                return Err(Refus::BastionSain);
+            }
+            let choisie = etat.flottes.get(*flotte).ok_or(Refus::DemandeInvalide)?;
+            if choisie.saut.is_some() {
+                return Err(Refus::FlotteEnRoute);
+            }
+            if crate::combat::combattants(d, choisie).is_empty() {
+                return Err(Refus::SansArme);
+            }
+            if crate::front::puissance(d, choisie) + 1e-6 < d.front.nettoyage_puissance {
+                return Err(Refus::MissionTropDure);
+            }
+            choisie.depart_possible(d)?;
+            if choisie
+                .prise_par_la_maree(d, etat.tutoriel, maintenant)
+                .is_some()
+            {
+                return Err(Refus::PriseParLaMaree);
+            }
+            let mut trajet = flottes::preparer(d, etat, *flotte, lieu, maintenant)
+                .ok_or(Refus::LieuInaccessible)?;
+            trajet.front = Some(crate::flottes::MissionFront {
+                bastion: *bastion,
+                voie: crate::front::Voie::Moi,
+                nettoyer: true,
             });
             etat.flottes[*flotte].partir(trajet, maintenant);
             Ok(())
@@ -2881,6 +2947,17 @@ fn appliquer(
                     .and_then(|r| r.module.clone());
                 if module.is_some_and(|m| !etat.module_pose(IdBatiment::Chantier, &m)) {
                     return Err(Refus::ModuleRequis);
+                }
+            }
+            // D862 : les munitions, aux Workers seulement.
+            let ligue = recette.as_ref().and_then(|id| match batiment {
+                IdBatiment::Faconneuse => p.faconneuse.recettes.iter().find(|r| &r.id == id),
+                IdBatiment::Chantier => p.chantier.recettes.iter().find(|r| &r.id == id),
+                _ => None,
+            });
+            if let Some(l) = ligue.and_then(|r| r.ligue) {
+                if etat.ligue != Some(l) {
+                    return Err(Refus::LigueRequise);
                 }
             }
             if quantite.is_some_and(|q| q == 0 || q > 1_000_000) {
@@ -4295,6 +4372,7 @@ mod tests {
         etat.tx = 10_000;
         let ruche = d.carte.ruches[0];
         let mut flotte = Flotte::vide(ruche);
+        flotte.soute.insert("munitions_uv".into(), 1_000.0);
         for _ in 0..3 {
             let mut v = Vaisseau::d_usine(d, "buggy");
             v.equipements.push("veh_combat".into());
@@ -4353,8 +4431,8 @@ mod tests {
         );
     }
 
-    /// D861 : une flotte part ravitailler un bastion elle-même, livre en arrivant (dans la limite du dépôt) ; une
-    /// autre passe par le Superviseur le plus proche, et le convoi de l'Intendance emporte sa soute.
+    /// D861, D862 : une flotte part ravitailler un bastion elle-même, livre en arrivant (dans la limite du dépôt) ;
+    /// une autre passe par le Superviseur le plus proche, paie l'acheminement, et le convoi emporte sa soute.
     #[test]
     fn aller_ravitailler_un_bastion() {
         use crate::front::Voie;
@@ -4370,7 +4448,7 @@ mod tests {
         for _ in 0..2 {
             let mut flotte = Flotte::vide(ici);
             flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
-            flotte.soute.insert("munitions".into(), 1500.0);
+            flotte.soute.insert("munitions".into(), 2000.0);
             flotte.soute.insert("carburant".into(), 300.0);
             etat.flottes.push(flotte);
         }
@@ -4402,14 +4480,15 @@ mod tests {
             .last()
             .expect("livré à l'arrivée")
             .clone();
-        // Le dépôt part à 60 % : il reste 800 kg de place en munitions, 400 en carburant.
+        // Le dépôt part à 60 % : il reste 1600 kg de place en munitions, 800 en carburant.
         assert_eq!(
             (l.bastion, l.voie, l.arrivee),
             (proches[0], Voie::Moi, arrivee)
         );
-        assert_eq!((l.munitions_kg, l.carburant_kg), (800.0, 300.0));
-        assert_eq!((l.prime_tx, l.civisme), (99, 7));
-        assert_eq!(etat.flottes[n].soute.get("munitions"), Some(&700.0));
+        assert_eq!((l.munitions_kg, l.carburant_kg), (1600.0, 300.0));
+        // La moitié de la valeur : 1600 × 0,6 / 2 + 300 × 0,3 / 2.
+        assert_eq!((l.prime_tx, l.civisme, l.acheminement_tx), (525, 11, 0));
+        assert_eq!(etat.flottes[n].soute.get("munitions"), Some(&400.0));
         assert!(!etat.flottes[n].soute.contains_key("carburant"));
         // Sur place, le dépôt est plein en munitions et la soute n'a plus de carburant.
         assert_eq!(
@@ -4423,7 +4502,7 @@ mod tests {
             ),
             Err(Refus::DepotPlein)
         );
-        // Par le Superviseur : la prime perd la taxe de confort, la livraison arrive avec le convoi.
+        // Par le Superviseur : le colon paie l'acheminement, la livraison arrive avec le convoi.
         let confort = Action::AllerRavitailler {
             flotte: n + 1,
             bastion: proches[1],
@@ -4431,11 +4510,66 @@ mod tests {
         };
         jouer(&mut etat, &confort, T0).unwrap();
         let arrivee = etat.flottes[n + 1].trajet.as_ref().unwrap().arrivee;
+        let tx = etat.tx;
         etat.arriver(d, arrivee + 30);
         let l = etat.livraisons_bastions.last().unwrap().clone();
         assert_eq!((l.bastion, l.voie), (proches[1], Voie::Superviseur));
         assert!(l.arrivee >= crate::front::prochain_convoi(&d.front, arrivee));
-        assert_eq!((l.prime_tx, l.civisme), (84, 4));
+        assert_eq!((l.prime_tx, l.civisme), (525, 11));
+        assert!(l.acheminement_tx > 0);
+        assert_eq!(etat.tx, tx - l.acheminement_tx);
+    }
+
+    /// D862 : un bastion infecté se nettoie avec une flotte armée assez forte ; un bastion sain, non.
+    #[test]
+    fn nettoyer_un_bastion_infecte() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        let lieu = d.carte.bastions[0].point;
+        let mut flotte = Flotte::vide(lieu);
+        for _ in 0..3 {
+            let mut v = Vaisseau::d_usine(d, "buggy");
+            v.contenus
+                .get_mut("veh_poste")
+                .unwrap()
+                .insert("androide_1".into(), 1.0);
+            v.contenus
+                .get_mut("veh_generateur")
+                .unwrap()
+                .insert("cellule_energie".into(), 3.0);
+            v.equipements.push("veh_combat".into());
+            v.contenus.insert(
+                "veh_combat".into(),
+                [(
+                    crate::armes::objet("laser", crate::armes::Contre::Sol, 2),
+                    2.0,
+                )]
+                .into(),
+            );
+            flotte.vaisseaux.push(v);
+        }
+        etat.flottes.push(flotte);
+        let n = etat.flottes.len() - 1;
+        let nettoyer = Action::NettoyerBastion {
+            flotte: n,
+            bastion: 0,
+        };
+        assert_eq!(jouer(&mut etat, &nettoyer, T0), Err(Refus::BastionSain));
+        let mut tombe = crate::front::EtatBastion::neuf(&d.front, T0);
+        crate::front::subir(&mut tombe, 200.0, T0);
+        etat.bastions.insert(0, tombe);
+        assert!(crate::front::puissance(d, &etat.flottes[n]) >= d.front.nettoyage_puissance);
+        jouer(&mut etat, &nettoyer, T0 + 10).unwrap();
+        let l = etat.livraisons_bastions.last().unwrap();
+        assert!(l.nettoyage);
+        assert_eq!(l.civisme, d.front.nettoyage_civisme);
+        assert!(etat.flottes[n].vaisseaux[0].degats_pct >= d.front.nettoyage_degats_pct);
+        // Nettoyé : il n'y a plus rien à nettoyer, il attend ses plaques.
+        assert_eq!(
+            jouer(&mut etat, &nettoyer, T0 + 20),
+            Err(Refus::BastionSain)
+        );
     }
 
     /// D606 : envoyer une flotte attaquer une ruche ; le combat a lieu à l'arrivée.
@@ -6405,5 +6539,20 @@ mod tests {
         finie.tutoriel = TUTO_FINI;
         finie.mettre_a_jour();
         assert_eq!(finie.installes.len(), 4);
+    }
+
+    /// D862 : les munitions se fabriquent à la Façonneuse, par les Workers seulement.
+    #[test]
+    fn les_munitions_aux_workers() {
+        let mut etat = base();
+        let choisir = Action::ChoisirRecette {
+            batiment: IdBatiment::Faconneuse,
+            recette: Some("munitions_laser".into()),
+            quantite: None,
+        };
+        assert_eq!(jouer(&mut etat, &choisir, T0), Err(Refus::LigueRequise));
+        etat.ligue = Some(crate::types::Ligue::Worker);
+        jouer(&mut etat, &choisir, T0).unwrap();
+        assert_eq!(etat.faconneuse.recette.as_deref(), Some("munitions_laser"));
     }
 }

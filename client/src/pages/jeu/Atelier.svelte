@@ -29,7 +29,7 @@
   const catalogue = jeu.catalogue!;
   const p = catalogue.production;
 
-  type Plan = { id: string; sortie: string; parUnite: number; entrees: { objet: string; quantite: number }[]; module?: string };
+  type Plan = { id: string; sortie: string; parUnite: number; entrees: { objet: string; quantite: number }[]; module?: string; ligue?: string };
   /** Les plans du bâtiment, tous au même format : ce qu'il faut pour une unité fabriquée. */
   const plans = $derived.by((): Plan[] => {
     if (batiment === 'fonderie') {
@@ -41,14 +41,15 @@
       }));
     }
     const liste = batiment === 'faconneuse' ? p.faconneuse.recette : p.chantier.recette;
-    return liste.map((r) => ({ id: r.id, sortie: r.sortie, parUnite: r.quantite, entrees: r.entrees, module: r.module }));
+    return liste.map((r) => ({ id: r.id, sortie: r.sortie, parUnite: r.quantite, entrees: r.entrees, module: r.module, ligue: r.ligue }));
   });
   const machine = $derived(vue.etat[batiment] ?? { recette: null });
   const choisi = $derived(plans.find((x) => x.id === machine.recette) ?? null);
   let vise = $state<string | null>(null);
   const plan = $derived(plans.find((x) => x.id === (vise ?? machine.recette)) ?? plans[0] ?? null);
   const modules = $derived(vue.etat.modules?.[batiment as IdBatiment] ?? []);
-  const ouvert = (x: Plan) => !x.module || modules.includes(x.module);
+  // D862 : les munitions, aux Workers seulement.
+  const ouvert = (x: Plan) => (!x.module || modules.includes(x.module)) && (!x.ligue || vue.etat.ligue === x.ligue);
 
   /** Ce qu’on peut charger ici : les matières de ses plans, chacune une fois. */
   const matieres = $derived([...new Set(plans.flatMap((x) => x.entrees.map((e) => e.objet)))]);
@@ -155,7 +156,8 @@
                 <span class="txt">
                   <b>{nomObjet(x.sortie)}</b>
                   <small><em>×{nombre(x.parUnite)}</em></small>
-                  {#if !ouvert(x)}<small class="verrou">{remplir(t.module_requis, { nom: nomObjet(x.module ?? '') })}</small>{/if}
+                  {#if x.ligue && vue.etat.ligue !== x.ligue}<small class="verrou">{t.workers}</small>
+                  {:else if !ouvert(x)}<small class="verrou">{remplir(t.module_requis, { nom: nomObjet(x.module ?? '') })}</small>{/if}
                 </span>
               </span>
             </button>

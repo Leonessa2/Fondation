@@ -1,48 +1,71 @@
-# Le front de l'Essaim (D848, D861), d'après la maquette « Front de l'Essaim » (planches Bastion et Livrer).
+# Le front de l'Essaim (D848, D861, D862), d'après la maquette « Front de l'Essaim » (planches Bastion et Livrer).
 # Les bastions sont posés par l'outil de cartes (carte*.toml, bloc « bastions », D294). Ce fichier règle ce qui s'y
-# passe : le dépôt, ce que le bastion consomme, son effet sur la couvée, la livraison par les colons.
-# PROVISOIRE (Q-K113) : tous ces chiffres (ceux de la maquette quand elle en donne).
+# passe : le dépôt, ce que le bastion consomme, la Capitale qui le fournit, la couvée qui le presse, les colons.
+# PROVISOIRE (Q-K113, Q-K114) : tous ces chiffres.
 
 # Le dépôt d'un bastion : munitions et carburant en kg, pièces (plaques) à l'unité.
-munitions_kg = 2000.0
-carburant_kg = 1000.0
+munitions_kg = 4000.0
+carburant_kg = 2000.0
 plaques = 400.0
 
-# Ce qu'il consomme par heure (maquette : −0,2 t/h, −0,1 t/h, −10 pièces/h). Les plaques ne servent qu'à le réparer.
-munitions_kg_h = 200.0
-carburant_kg_h = 100.0
+# D862 (Jonathan, 09/12 : « les bastions consomment énormément de ressources que la Capitale produit et fournit ») :
+# ce qu'il consomme par heure. La Capitale en fournit capitale_pct tant que la chaîne de ravitaillement tient (la
+# Capitale et le Superviseur le plus proche du bastion en service) ; un sabotage qui coupe la chaîne le laisse puiser
+# dans son dépôt, qui se vide en quelques heures.
+munitions_kg_h = 400.0
+carburant_kg_h = 200.0
 plaques_h = 10.0
-
-# L'Intendance de la Capitale (le train, puis les convois) apporte d'elle-même cette part de la consommation : sans
-# les colons, un bastion plein se vide en 20 h, puis tombe en 33 à 60 h (ses plaques le réparent encore un temps).
-# Les colons doivent toujours aider.
-intendance_pct = 50.0
+capitale_pct = 100.0
 
 # Au départ du serveur, chaque bastion est rempli à ce point (munitions, carburant, plaques) et en bon état.
 depart_pct = 60.0
 
-# Ravitaillé (moyenne munitions et carburant) au-dessus de seuil_pct, un bastion actif use la couvée qu'il tient :
-# usure_h de sa santé par heure (maquette : −2 force / h sur 100). À sec (munitions ou carburant à 0), il s'abîme de
-# degats_sec_pct_h par heure ; à 0 % d'état, l'Essaim le prend. Les plaques le réparent de reparation_pct_h par heure.
+# D862 : « une couvée doit être légèrement plus forte qu'un bastion ; c'est avec l'assistance des joueurs qu'il peut
+# rivaliser, voire l'emporter ». La couvée ôte pression_pct_h points d'état par heure (× sa santé : une couvée blessée
+# par les flottes presse moins). Ravitaillé au-dessus de seuil_pct, le bastion en regagne tenue_pct_h, en posant ses
+# plaques : seul, il perd lentement (−0,5 %/h). Rempli par les colons au-dessus de renfort_pct, il prend le dessus :
+# renfort_pct_h de plus, il use la couvée qu'il tient (usure_h de sa santé par heure), mais il tire plus :
+# renfort_conso_pct de consommation en plus, que la Capitale ne fournit pas. À sec (munitions ou carburant à 0), il
+# perd encore degats_sec_pct_h par heure.
 seuil_pct = 25.0
+renfort_pct = 75.0
+pression_pct_h = 2.5
+tenue_pct_h = 2.0
+renfort_pct_h = 1.0
+renfort_conso_pct = 50.0
 usure_h = 0.02
 degats_sec_pct_h = 3.0
-reparation_pct_h = 2.0
 
-# Un bastion pris se rebâtit sur sa ruine avec ces plaques (la reprise, planche « Repli ») ; il repart à etat_releve_pct.
+# D862 : « les bastions de repli ne s'activent que lorsqu'un bastion du front s'apprête à tomber » : sous chute_pct.
+chute_pct = 20.0
+
+# D862 : un bastion tombé n'est pas retiré de la carte, il est infecté. Une flotte armée le nettoie (il lui faut
+# nettoyage_puissance de puissance de feu ; chacun de ses véhicules y perd nettoyage_degats_pct points d'état ; le
+# colon gagne nettoyage_civisme). Nettoyé, il se rebâtit avec reconstruction_plaques et repart à etat_releve_pct dès
+# que la chaîne de ravitaillement est remise.
+nettoyage_puissance = 60.0
+nettoyage_degats_pct = 20.0
+nettoyage_civisme = 20
 reconstruction_plaques = 400.0
 etat_releve_pct = 50.0
 
-# La prime du Trésor de la planète pour une livraison (maquette : 2 t de munitions = 180 TX, civisme +12) ; par le
-# Superviseur et le convoi de l'Intendance, la taxe de confort est retirée de la prime (maquette : 15 %, civisme +8).
-prime_tx_par_t = 90.0
-prime_tx_par_plaque = 0.5
+# D862 : une flotte d'une autre planète peut attaquer un bastion (comme un Superviseur, D817) ; un coup ne lui ôte
+# que cette part des points.
+solidite = 0.5
+
+# D862 (« des missions à la Capitale pour ravitailler tel bastion, la récompense vaut juste la moitié de la valeur
+# des ressources ») : la prime du Trésor = prime_valeur_pct du prix des ressources livrées (prix de la Métropole).
+# Le civisme, lui, suit le tonnage.
+prime_valeur_pct = 50.0
 civisme_par_t = 6.0
 civisme_par_100_plaques = 3.0
-taxe_confort_pct = 15.0
-civisme_confort_pct = 67.0
+# La Capitale affiche une mission pour chaque bastion en service ravitaillé sous ce point (sous le renfort : il
+# faut les colons pour qu'il prenne le dessus), les plus abîmés d'abord.
+mission_pct = 75.0
 
-# Les convois de l'Intendance partent des Superviseurs à heure fixe (maquette : 6 par heure) et roulent à
-# convoi_u_h unités par heure (1 u = 100 m, D831).
+# D862 : « on peut envoyer depuis les Superviseurs, mais on paie un coût d'acheminement » : TX par tonne et par
+# 1000 u de route jusqu'au bastion. Les convois partent des Superviseurs à heure fixe (maquette : 6 par heure) et
+# roulent à convoi_u_h unités par heure (1 u = 100 m, D831).
+acheminement_tx_par_t_ku = 30.0
 convoi_toutes_s = 600
 convoi_u_h = 400.0
