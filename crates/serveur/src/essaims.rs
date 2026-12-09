@@ -107,6 +107,10 @@ pub async fn avancer(
     let (prises, reprises) = essaims::avancer_prises(d, bastions, &mut suivi, instant);
     let ids: BTreeSet<&String> = avant.keys().chain(suivi.keys()).collect();
     for id in ids {
+        // Seules les structures dont le suivi a changé sont réécrites (le plus souvent : aucune).
+        if avant.get(id) == suivi.get(id) {
+            continue;
+        }
         match suivi.get(id) {
             Some(s) => {
                 sqlx::query(
@@ -295,4 +299,45 @@ pub async fn rendre(connexion: &mut sqlx::PgConnection, planete: &str) -> Result
         .execute(&mut *connexion)
         .await?;
     Ok(())
+}
+
+/// D847 : les colons d'une planète perdue ne jouent plus. Posé sur les routes de jeu qui écrivent (toutes sauf
+/// `/base/action`, qui enregistre d'abord le passage puis refuse elle-même, les comptes et le panneau d'essai) :
+/// la demande d'un colon de cette planète est refusée avec `planete_perdue`. Sans session, la route répond comme
+/// d'habitude (401).
+pub async fn refuser_si_perdue(
+    axum::extract::State(etat): axum::extract::State<crate::etat::Etat>,
+    requete: axum::extract::Request,
+    suite: axum::middleware::Next,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    if matches!(
+        *requete.method(),
+        axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS
+    ) {
+        return suite.run(requete).await;
+    }
+    let connecte = match crate::comptes::chercher_connecte(&etat, requete.headers()).await {
+        Ok(connecte) => connecte,
+        Err(erreur) => return erreur.into_response(),
+    };
+    if let Some(connecte) = connecte {
+        let perdue: Result<Option<i32>, sqlx::Error> = sqlx::query_scalar(
+            "select 1 from bases b join planetes_perdues p on p.planete = b.planete where b.compte_id = $1 limit 1",
+        )
+        .bind(connecte.compte_id)
+        .fetch_optional(&etat.base)
+        .await;
+        match perdue {
+            Ok(Some(_)) => {
+                return crate::erreurs::ErreurApi::Regle(
+                    moteur::actions::Refus::PlanetePerdue.code(),
+                )
+                .into_response()
+            }
+            Ok(None) => {}
+            Err(erreur) => return crate::erreurs::ErreurApi::from(erreur).into_response(),
+        }
+    }
+    suite.run(requete).await
 }

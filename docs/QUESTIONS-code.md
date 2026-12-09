@@ -130,4 +130,5 @@ Ajouter les nouvelles questions de Code À LA FIN de ce fichier.
 - deux Essaims se combattent à moins de **150 u** et s'ôtent **5 % de santé par heure** ;
 - une planète perdue envoie **3 couvées** sur chaque autre planète, à **60 u** d'une ruche locale ;
 - les noms suivent la planète (« Essaim de Teide »…) : faut-il des noms propres à chaque race ?
+- sur une planète perdue, **tout** ce qui écrit est refusé à ses colons (tchat, Comptoir, raids, votes… et « Recommencer », qui les replacerait sur la même planète) ; ils lisent encore leur base pour l’écran de fin. Faut-il leur ouvrir un départ vers une autre planète ?
 - que deviennent les colons d'une planète perdue : attendre la prochaine manche, ou recommencer ailleurs ?

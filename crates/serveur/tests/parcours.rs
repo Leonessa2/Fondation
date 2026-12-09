@@ -3387,3 +3387,62 @@ async fn la_capitale_partage_sa_production(base: PgPool) {
     assert_eq!(usines.corps["part_munitions"].as_f64(), Some(1.0));
     assert_eq!(usines.corps["parts"]["electricite"].as_f64(), Some(1.0));
 }
+
+/// D847 : sur une planète perdue, toutes les routes de jeu qui écrivent sont refusées, pas seulement les actions
+/// de la base ; la lecture reste permise (écran de fin), et la planète rendue, tout repart.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn une_planete_perdue_ne_joue_plus(base: PgPool) {
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    sqlx::query(
+        "update bases set planete = 'teide', etat = jsonb_set(jsonb_set(etat, '{tutoriel}', '100'), \
+         '{planete}', '\"teide\"')",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    sqlx::query(
+        "insert into planetes_perdues (planete, perdue_le, essaim) values ('teide', 0, 'teide')",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    for (chemin, corps) in [
+        ("/api/tchat", json!({ "texte": "au secours" })),
+        ("/api/base/recommencer", json!({})),
+        ("/api/comptoir/retirer", json!({ "offre": 1 })),
+        ("/api/base/action", json!({ "type": "allumer_centrale" })),
+    ] {
+        let refus = banc
+            .appel(Method::POST, chemin, Some(corps), Some(&helia))
+            .await;
+        assert_eq!(refus.statut, StatusCode::UNPROCESSABLE_ENTITY, "{chemin}");
+        assert_eq!(refus.corps["erreur"], "planete_perdue", "{chemin}");
+    }
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    assert!(
+        lue.corps["etat"]["perdue"].is_object(),
+        "{:?}",
+        lue.corps["etat"]["perdue"]
+    );
+    sqlx::query("delete from planetes_perdues")
+        .execute(&base)
+        .await
+        .unwrap();
+    let dit = banc
+        .appel(
+            Method::POST,
+            "/api/tchat",
+            Some(json!({ "texte": "sauvés" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(dit.statut, StatusCode::OK, "{:?}", dit.corps);
+}

@@ -386,7 +386,7 @@
         return {
           id: `essaim${i}`,
           couche: 'essaim' as const,
-          nom: remplir(nid ? textes.jeu.combat.couvee_niveau : textes.jeu.combat.ruche_niveau, { n: couvee }),
+          nom: remplir(essaim ? textes.jeu.combat.couvee_debarquee : nid ? textes.jeu.combat.couvee_niveau : textes.jeu.combat.ruche_niveau, { n: couvee }),
           point,
           texte: essaim ? `${remplir(textes.jeu.combat.venue_d_ailleurs, { de_planete: de((textes.jeu.planetes as Record<string, string>)[essaim] ?? essaim) })} ${texte}` : texte,
           couvee,
