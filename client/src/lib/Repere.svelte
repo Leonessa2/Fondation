@@ -80,6 +80,10 @@
 </script>
 
 <span class="signe" style:width="{taille}px" style:height="{taille}px" aria-hidden="true">
+  <!-- D847 : derrière le repère, l'anneau d'une structure prise par l'Essaim. -->
+  {#if prise}
+    <span class="prise" style:color={(COULEURS_ESSAIM[prise] ?? COULEURS_ESSAIM.teide).bord} style:width="{Math.round(taille * 1.8)}px" style:height="{Math.round(taille * 1.8)}px"></span>
+  {/if}
   {#if horde}
     <!-- Tête de bête de profil, toujours droite, dans un disque presque noir à pointes et liseré rouge ;
          la pointe de l'anneau donne le sens de marche ; elle « respire » (D703, D706, D720). -->
@@ -215,9 +219,6 @@
       </svg>
     </span>
   {/if}
-  {#if prise}
-    <span class="prise" style:border-color={(COULEURS_ESSAIM[prise] ?? COULEURS_ESSAIM.teide).bord} style:width="{Math.round(taille * 1.35)}px" style:height="{Math.round(taille * 1.35)}px"></span>
-  {/if}
 </span>
 
 <style>
@@ -231,8 +232,10 @@
   }
   /* D847 : prise par l'Essaim, un anneau pointillé à ses couleurs qui bat lentement. */
   .prise {
-    border: 2.5px dashed;
+    border: 3.5px dashed currentColor;
     border-radius: 50%;
+    background: color-mix(in srgb, currentColor 22%, transparent);
+    box-shadow: 0 0 10px currentColor;
     pointer-events: none;
     animation: prise 2.4s ease-in-out infinite;
   }
