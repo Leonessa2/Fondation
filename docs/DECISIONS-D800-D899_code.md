@@ -937,3 +937,4 @@ La Régie des réseaux ne vend plus un forfait à la semaine. Choix PROVISOIRES 
 - La facture paraît dans le Canal Radio ; la page de la Régie montre le tarif, l'avance d'une journée, la consommation
   depuis la dernière facture, le trop-perçu attendu et l'heure de la prochaine facture.
 - Les abonnements déjà payés au forfait courent jusqu'à leur fin sans facture de consommation.
+- **Pas de résiliation** avant la fin de la semaine (Jonathan, 09/12 : « Non, pas besoin ») : on laisse l'abonnement finir.
