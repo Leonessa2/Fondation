@@ -9,7 +9,7 @@ import { TUTO, visio } from './visio.svelte';
 export type Point = [number, number];
 
 /** Ce qui se montre et se cache sur la carte. L'ordre est celui de la légende. */
-export const COUCHES = ['base', 'ligue', 'colon', 'metropole', 'capitale', 'interet', 'superviseur', 'essaim', 'mission', 'danger'] as const;
+export const COUCHES = ['base', 'ligue', 'colon', 'metropole', 'capitale', 'interet', 'superviseur', 'essaim', 'front', 'mission', 'danger'] as const;
 export type Couche = (typeof COUCHES)[number];
 
 /**
@@ -26,6 +26,8 @@ export const TAILLES: Record<Couche, [number, number, number]> = {
   interet: [0, 24, 30],
   superviseur: [16, 24, 30],
   essaim: [0, 0, 26],
+  // D861 : les bastions se voient dès la planète entière, comme sur la planche Teide de la maquette.
+  front: [14, 22, 28],
   mission: [0, 24, 30],
   danger: [22, 34, 40],
 };
@@ -47,6 +49,7 @@ export const RANG: Record<Couche, number> = {
   interet: 5,
   superviseur: 6,
   essaim: 7,
+  front: 6,
   ligue: 8,
   colon: 8,
 };

@@ -6,7 +6,8 @@ import type { Commande } from '../types/Commande';
 import type { Message } from '../types/Message';
 import type { VueBase } from '../types/VueBase';
 import { contenuCargo, jeu, nomObjet, quantiteCourte } from './base.svelte';
-import { CHEMIN_DOSSIER, cheminBatiment, cheminFlotte, cheminRapport, cheminVue } from './ecrans';
+import { CHEMIN_DOSSIER, cheminBastion, cheminBatiment, cheminFlotte, cheminRapport, cheminVue } from './ecrans';
+import { nomBastion } from './front';
 import { coordonnees } from './carte';
 import { nomFlotte } from './flottes';
 import { de, duree, dureeJeuReel, nombre, poids, remplir } from './format';
@@ -125,6 +126,28 @@ export function lire(vue: VueBase, m: Message): Ligne {
       const ta = textes.jeu.parlement;
       const nom = (ta.aides as Record<string, { nom: string }>)[q.aide]?.nom ?? q.aide;
       return ligne(ta.tresor, 'ok', remplir(ta.radio_aide, { aide: nom, tx: nombre(q.tx) }));
+    }
+    case 'ravitaillement': {
+      // Une livraison à un bastion du front (D861).
+      const tf = textes.jeu.front;
+      const lignes = [
+        { objet: 'munitions', quantite: q.munitions_kg },
+        { objet: 'carburant', quantite: q.carburant_kg },
+        { objet: 'plaque', quantite: q.plaques },
+      ].filter((l) => l.quantite > 0);
+      const nom = nomBastion(q.bastion);
+      const texte =
+        q.voie === 'moi'
+          ? remplir(tf.radio_moi, { nom, contenu: contenuCargo(lignes) })
+          : remplir(tf.radio_sup, { nom, contenu: contenuCargo(lignes), temps: duree(Math.max(0, q.arrivee - m.instant)) });
+      return ligne(tf.source, 'ok', texte, { chemin: cheminBastion(q.bastion), libelle: tf.carte });
+    }
+    case 'prime_front': {
+      const tf = textes.jeu.front;
+      return ligne(textes.jeu.parlement.tresor, 'ok', remplir(tf.radio_prime, { nom: nomBastion(q.bastion), tx: nombre(q.tx), civisme: nombre(q.civisme) }), {
+        chemin: cheminBastion(q.bastion),
+        libelle: tf.carte,
+      });
     }
     case 'plein_automatique':
       // LePlein fait le plein de la Centrale (D644).

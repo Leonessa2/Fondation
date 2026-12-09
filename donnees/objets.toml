@@ -91,6 +91,13 @@ categorie = "combustible"
 vrac = true
 poids_kg = 1.0
 
+# D861 : les munitions des bastions du front de l'Essaim (vendues par Defense Steel). PROVISOIRE (Q-K113).
+[[objet]]
+id = "munitions"
+categorie = "munition"
+vrac = true
+poids_kg = 1.0
+
 [[objet]]
 id = "nucleaire"
 categorie = "combustible"

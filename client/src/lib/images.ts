@@ -26,6 +26,8 @@ import obj_cuprite from '../images/obj_cuprite.jpg';
 import obj_lingot_fer from '../images/obj_lingot_fer.jpg';
 import obj_lingot_cuivre from '../images/obj_lingot_cuivre.jpg';
 import obj_plaque from '../images/obj_plaque.jpg';
+// D861 : les munitions des bastions du front (maquette Front de l'Essaim, Wikimedia Commons, docs/IMAGES.md).
+import obj_munitions from '../images/obj_munitions.jpg';
 import obj_fil from '../images/obj_fil.jpg';
 import obj_biomasse from '../images/obj_biomasse.jpg';
 import obj_charbon from '../images/obj_charbon.jpg';
@@ -188,6 +190,7 @@ const PHOTOS_OBJETS: Record<string, string> = {
   lingot_fer: obj_lingot_fer,
   lingot_cuivre: obj_lingot_cuivre,
   plaque: obj_plaque,
+  munitions: obj_munitions,
   fil: obj_fil,
   biomasse: obj_biomasse,
   charbon: obj_charbon,

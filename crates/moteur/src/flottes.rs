@@ -29,6 +29,10 @@ pub struct Trajet {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub attaque: Option<usize>,
+    /// Le bastion que la flotte ravitaille en arrivant, et par quelle voie (D861).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub front: Option<MissionFront>,
     /// Les vers qui surgissent et chassent la flotte en route (D820). Si l'un l'attrape, elle s'arrête là.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub vers: Vec<crate::vers::ChasseVer>,
@@ -434,6 +438,14 @@ pub fn melange_possible(d: &Donnees, vaisseaux: &[Vaisseau]) -> bool {
         .map(|f| f.transporte)
         .sum();
     terrestres == vaisseaux.len() || terrestres <= places
+}
+
+/// Ce qu'une flotte va faire au front en arrivant (D861).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MissionFront {
+    pub bastion: usize,
+    pub voie: crate::front::Voie,
 }
 
 /// Une flotte, dans son emplacement. Sans véhicule, l'emplacement est libre.
@@ -979,6 +991,7 @@ pub fn preparer(
         arrivee,
         barrage: None,
         attaque: None,
+        front: None,
         vers: Vec::new(),
         equipe,
         elan,

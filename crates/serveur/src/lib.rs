@@ -12,6 +12,7 @@ pub mod courrier;
 pub mod effort;
 pub mod erreurs;
 pub mod etat;
+pub mod front;
 pub mod limite;
 pub mod raids;
 pub mod securite;
@@ -157,6 +158,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/tchat", get(tchat::tchat).post(tchat::parler))
         .route("/parlement/voter", post(bases::voter))
         .route("/chantiers", get(bases::chantiers))
+        .route("/front", get(front::front_planete))
         .route("/admin", get(admin::panneau).post(admin::commander))
         .fallback(api_inconnue)
         .layer(DefaultBodyLimit::max(16 * 1024))

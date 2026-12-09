@@ -35,3 +35,9 @@ Format inchangé : numéro · date · décision · pourquoi. On ajoute à la fin
   - leurs rives sont lentes.
 - Aucun lieu n'est jamais coupé par une crue.
 - **Les couvées de l'Essaim** (ruches et ruches endormies) sont toujours sur la terre reliée à la Capitale, dans les 12 états et pendant les crues. Celles qui étaient dans l'eau, sur un îlot ou dans un lac de retenue ont été poussées sur la terre ferme la plus proche, à 13 km au plus.
+
+**D1005 · 09/12/2026 · Les barrages sont placés là où ils comptent pour les joueurs, et bien écartés** (Jonathan, 09/12 : « le barrage 1 et 3 d'Opaline sont un peu proches, tu aurais pu mieux les placer » ; « placer et vérifier les emplacements les plus optimisés pour les joueurs » ; précise D1004) :
+- Chaque site possible reçoit une **note joueurs** : les bases dans le pays que ses cours d'eau vont parcourir (80 km autour), plus les rivières et fleuves de ce pays (à moitié), moins les bases que son lac noie.
+- On garde le **meilleur trio** dont les barrages sont à **170 km au moins** les uns des autres (la planète boucle). On ne descend à 150 km que si le trio à 170 km perd beaucoup de note (plus de 0,4) ; jamais plus bas, sinon les barrages se retrouvent trop proches.
+- Refaites ainsi : Aliare, Naesepe, Méride, Lazuria, Thalys, Opaline, Ossane, Aurèle. Gardées : Teide (validée, son barrage 3 sert de modèle), Celean, Jademe et Veyra, dont les sites sont déjà ceux de la règle.
+- Les planches donnent pour chaque planète les bases à 80 km de chaque barrage et l'écart entre barrages, pour vérifier.

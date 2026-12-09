@@ -120,6 +120,24 @@ pub enum Evenement {
         #[ts(type = "number")]
         tx: i64,
     },
+    /// Une livraison à un bastion du front (D861) : entrée au dépôt à `arrivee` (tout de suite si le colon l'a portée).
+    Ravitaillement {
+        bastion: usize,
+        voie: crate::front::Voie,
+        munitions_kg: f64,
+        carburant_kg: f64,
+        plaques: f64,
+        #[ts(type = "number")]
+        arrivee: i64,
+    },
+    /// La prime du Trésor pour une livraison au front (D861), versée par le serveur.
+    PrimeFront {
+        bastion: usize,
+        #[ts(type = "number")]
+        tx: i64,
+        #[ts(type = "number")]
+        civisme: i64,
+    },
     /// LePlein a fait le plein de la Centrale (D644).
     PleinAutomatique { objet: String, quantite: f64 },
     /// Un cadeau offert au Tiki Bar à un autre colon (D642).

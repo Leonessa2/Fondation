@@ -31,6 +31,7 @@ import type { EffortGuerre } from '../types/EffortGuerre';
 import type { ClassementsCapitale } from '../types/ClassementsCapitale';
 import type { TchatPlanete } from '../types/TchatPlanete';
 import type { Chantiers } from '../types/Chantiers';
+import type { FrontBastion } from '../types/FrontBastion';
 import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
 import type { Colonies } from '../types/Colonies';
@@ -126,6 +127,8 @@ export const api = {
   classements: (sorte: string, portee: string) =>
     appel<ClassementsCapitale>('GET', `/classements?sorte=${encodeURIComponent(sorte)}&portee=${encodeURIComponent(portee)}`),
   chantiers: () => appel<Chantiers>('GET', '/chantiers'),
+  /** Les colons et les convois de chaque bastion du front (D861). */
+  front: () => appel<FrontBastion[]>('GET', '/front'),
   /** Le panneau admin des serveurs d'essai (D830). */
   admin: () => appel<PanneauAdmin>('GET', '/admin'),
   commanderAdmin: (demande: DemandeAdmin) => appel<ReponseBase>('POST', '/admin', demande),

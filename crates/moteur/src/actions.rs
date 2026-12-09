@@ -260,6 +260,24 @@ pub enum Action {
         flotte: usize,
         ruche: usize,
     },
+    /// D861 : livrer au bastion où la flotte est arrêtée les munitions, le carburant et les plaques de sa soute.
+    RavitaillerBastion {
+        flotte: usize,
+        bastion: usize,
+    },
+    /// D861 : déposer au Superviseur où la flotte est arrêtée ce qu'elle porte pour un bastion ; le convoi de
+    /// l'Intendance l'emporte à heure fixe (le confort : une taxe sur la prime).
+    DeposerBastion {
+        flotte: usize,
+        bastion: usize,
+    },
+    /// D861 : envoyer une flotte ravitailler un bastion, elle-même (`moi`) ou par le Superviseur le plus proche ;
+    /// elle livre ou dépose en arrivant.
+    AllerRavitailler {
+        flotte: usize,
+        bastion: usize,
+        voie: crate::front::Voie,
+    },
     /// Allumer ou couper la compétence d'un équipier (D609). En route, la flotte repart du point où
     /// elle est, à sa nouvelle vitesse.
     Equipage {
@@ -522,6 +540,8 @@ pub enum Refus {
     StockPlein,
     EntrepotPlein,
     RienAReparer,
+    /// D861 : le dépôt du bastion n'a plus de place pour ce que porte la flotte.
+    DepotPlein,
     RecetteInconnue,
     PasEnVente,
     PasRachete,
@@ -2248,6 +2268,85 @@ fn appliquer(
             }
             Ok(())
         }
+        Action::RavitaillerBastion { flotte, bastion } => {
+            let fiche = d
+                .carte
+                .bastions
+                .get(*bastion)
+                .ok_or(Refus::DemandeInvalide)?;
+            let lieu = fiche.point;
+            if !flotte_arretee(etat, *flotte)?.est_a(d, lieu) {
+                return Err(Refus::PasSurPlace);
+            }
+            crate::front::livrer(
+                d,
+                etat,
+                *flotte,
+                *bastion,
+                crate::front::Voie::Moi,
+                lieu,
+                maintenant,
+            )
+        }
+        Action::DeposerBastion { flotte, bastion } => {
+            if d.carte.bastions.get(*bastion).is_none() {
+                return Err(Refus::DemandeInvalide);
+            }
+            let choisie = flotte_arretee(etat, *flotte)?;
+            let ici = d
+                .carte
+                .superviseurs
+                .iter()
+                .copied()
+                .find(|&s| choisie.est_a(d, s))
+                .ok_or(Refus::PasSurPlace)?;
+            crate::front::livrer(
+                d,
+                etat,
+                *flotte,
+                *bastion,
+                crate::front::Voie::Superviseur,
+                ici,
+                maintenant,
+            )
+        }
+        Action::AllerRavitailler {
+            flotte,
+            bastion,
+            voie,
+        } => {
+            let choisie = etat.flottes.get(*flotte).ok_or(Refus::DemandeInvalide)?;
+            if choisie.vaisseaux.is_empty() {
+                return Err(Refus::EmplacementVide);
+            }
+            if choisie.saut.is_some() {
+                return Err(Refus::FlotteEnRoute);
+            }
+            let porte = ["munitions", "carburant", "plaque"]
+                .iter()
+                .any(|o| choisie.soute.get(*o).is_some_and(|&n| n > 0.0));
+            if !porte {
+                return Err(Refus::ObjetAbsent);
+            }
+            choisie.depart_possible(d)?;
+            if choisie
+                .prise_par_la_maree(d, etat.tutoriel, maintenant)
+                .is_some()
+            {
+                return Err(Refus::PriseParLaMaree);
+            }
+            let depuis = choisie.position_a(maintenant);
+            let but = crate::front::destination(d, depuis, *bastion, *voie)
+                .ok_or(Refus::DemandeInvalide)?;
+            let mut trajet = flottes::preparer(d, etat, *flotte, but, maintenant)
+                .ok_or(Refus::LieuInaccessible)?;
+            trajet.front = Some(crate::flottes::MissionFront {
+                bastion: *bastion,
+                voie: *voie,
+            });
+            etat.flottes[*flotte].partir(trajet, maintenant);
+            Ok(())
+        }
         Action::AllerAttaquer { flotte, ruche } => {
             let lieu = crate::combat::lieu_ruche(d, etat, *ruche).ok_or(Refus::DemandeInvalide)?;
             if crate::combat::repousse(d, etat, *ruche, maintenant) {
@@ -3920,6 +4019,7 @@ mod tests {
             arrivee: haute + 99,
             barrage: None,
             attaque: Some(0),
+            front: None,
             vers: Vec::new(),
             equipe: Vec::new(),
             elan: None,
@@ -3961,6 +4061,7 @@ mod tests {
             arrivee: haute + 110,
             barrage: None,
             attaque: None,
+            front: None,
             vers: Vec::new(),
             equipe: Vec::new(),
             elan: None,
@@ -4250,6 +4351,91 @@ mod tests {
             ),
             Err(Refus::SansArme)
         );
+    }
+
+    /// D861 : une flotte part ravitailler un bastion elle-même, livre en arrivant (dans la limite du dépôt) ; une
+    /// autre passe par le Superviseur le plus proche, et le convoi de l'Intendance emporte sa soute.
+    #[test]
+    fn aller_ravitailler_un_bastion() {
+        use crate::front::Voie;
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        let ici = etat.position(d);
+        let mut proches: Vec<usize> = (0..d.carte.bastions.len()).collect();
+        proches.sort_by(|&a, &b| {
+            crate::trajets::distance(d.carte.bastions[a].point, ici)
+                .total_cmp(&crate::trajets::distance(d.carte.bastions[b].point, ici))
+        });
+        for _ in 0..2 {
+            let mut flotte = Flotte::vide(ici);
+            flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+            flotte.soute.insert("munitions".into(), 1500.0);
+            flotte.soute.insert("carburant".into(), 300.0);
+            etat.flottes.push(flotte);
+        }
+        let n = etat.flottes.len() - 2;
+        let vide = Flotte::vide(ici);
+        etat.flottes.push(vide);
+        assert_eq!(
+            jouer(
+                &mut etat,
+                &Action::AllerRavitailler {
+                    flotte: n + 2,
+                    bastion: proches[0],
+                    voie: Voie::Moi
+                },
+                T0
+            ),
+            Err(Refus::EmplacementVide)
+        );
+        let moi = Action::AllerRavitailler {
+            flotte: n,
+            bastion: proches[0],
+            voie: Voie::Moi,
+        };
+        jouer(&mut etat, &moi, T0).unwrap();
+        let arrivee = etat.flottes[n].trajet.as_ref().unwrap().arrivee;
+        etat.arriver(d, arrivee + 30);
+        let l = etat
+            .livraisons_bastions
+            .last()
+            .expect("livré à l'arrivée")
+            .clone();
+        // Le dépôt part à 60 % : il reste 800 kg de place en munitions, 400 en carburant.
+        assert_eq!(
+            (l.bastion, l.voie, l.arrivee),
+            (proches[0], Voie::Moi, arrivee)
+        );
+        assert_eq!((l.munitions_kg, l.carburant_kg), (800.0, 300.0));
+        assert_eq!((l.prime_tx, l.civisme), (99, 7));
+        assert_eq!(etat.flottes[n].soute.get("munitions"), Some(&700.0));
+        assert!(!etat.flottes[n].soute.contains_key("carburant"));
+        // Sur place, le dépôt est plein en munitions et la soute n'a plus de carburant.
+        assert_eq!(
+            jouer(
+                &mut etat,
+                &Action::RavitaillerBastion {
+                    flotte: n,
+                    bastion: proches[0]
+                },
+                arrivee + 60
+            ),
+            Err(Refus::DepotPlein)
+        );
+        // Par le Superviseur : la prime perd la taxe de confort, la livraison arrive avec le convoi.
+        let confort = Action::AllerRavitailler {
+            flotte: n + 1,
+            bastion: proches[1],
+            voie: Voie::Superviseur,
+        };
+        jouer(&mut etat, &confort, T0).unwrap();
+        let arrivee = etat.flottes[n + 1].trajet.as_ref().unwrap().arrivee;
+        etat.arriver(d, arrivee + 30);
+        let l = etat.livraisons_bastions.last().unwrap().clone();
+        assert_eq!((l.bastion, l.voie), (proches[1], Voie::Superviseur));
+        assert!(l.arrivee >= crate::front::prochain_convoi(&d.front, arrivee));
+        assert_eq!((l.prime_tx, l.civisme), (84, 4));
     }
 
     /// D606 : envoyer une flotte attaquer une ruche ; le combat a lieu à l'arrivée.

@@ -422,6 +422,13 @@ objet = "carburant"
 compagnie = "total"
 achat = 0.3
 
+# Defense Steel : les munitions des bastions du front (D861). PROVISOIRE (Q-K113) : 0,6 TX le kg (2 t = 1 200 TX,
+# pour une prime de 180 TX et le civisme : le front se paie surtout en civisme et en terrain tenu).
+[[article]]
+objet = "munitions"
+compagnie = "defense_steel"
+achat = 0.6
+
 # Coop Minière : robots miniers.
 [[article]]
 objet = "robx_1"

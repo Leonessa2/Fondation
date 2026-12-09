@@ -847,3 +847,27 @@ La Régie des réseaux (électricité, eau, gaz de ville, D697) ne vend plus un 
 - deux voies (confort contre marge) : ne rien gérer et payer (beaucoup plus cher, tranquille), ou produire soi-même
   (régler sans cesse la Centrale à mesure que l'infrastructure monte, et la ravitailler).
 Questions de détail : Q-K112.
+
+**D861 · 09/12/2026 · Les bastions du front de l'Essaim, lot 1** (codé ; D848, maquette « Front de l'Essaim »).
+- **Sur la carte** : les bastions viennent des cartes (`outils/bastions.mjs` lit `bastions.json` de l'outil de cartes et
+  écrit un bloc `[[bastion]]` dans `carte*.toml`, à relancer quand une carte est refaite). Teide en a 31 (15 tiennent une
+  couvée, 4 font face au grand nid, 12 de repli), Aliare 32, Celean 33. Noms provisoires (Halden, Ferro, Corne…).
+- **Le serveur tient l'état des bastions** de chaque planète (table `bastions`, comme les couvées, D682) : dépôt de
+  2 t de munitions, 1 t de carburant, 400 plaques ; il consomme 200 kg / h et 100 kg / h, l'Intendance de la Capitale en
+  apporte la moitié d'elle-même (un bastion plein tient 20 h sans les colons). Ravitaillé (moyenne munitions et
+  carburant) au-dessus de 25 %, un bastion actif **use sa couvée** de 2 points de force par heure (sur 100) ; à 0, la
+  couvée meurt et repousse. **À sec**, il perd 3 % d'état par heure ; les plaques le réparent ; à 0 %, l'Essaim le
+  **prend** (nouvelle de PNN) ; 400 plaques le relèvent à 50 %. Un **repli** reste en réserve tant que les actifs qu'il
+  couvre tiennent. Au départ du serveur, chaque bastion est plein à 60 %.
+- **Livrer, deux voies** (planche Livrer) : soi-même jusqu'au bastion (la marge : 90 TX par tonne, 0,5 TX par plaque,
+  payés par le Trésor dans la limite de sa caisse, +6 de civisme par tonne), ou au Superviseur le plus proche (le
+  confort : taxe de 15 % sur la prime, deux tiers du civisme, et le convoi de l'Intendance part toutes les 10 min à
+  400 u / h). Seul ce qui tient dans le dépôt est livré ; le reste reste en soute. Le civisme compte avec celui des
+  chantiers (classements). Les **munitions** sont un nouvel objet en vrac, vendu par Defense Steel (0,6 TX le kg).
+- **Écrans** : couche « Front » sur la carte (anneau vert, orange, rouge, gris ; petite tour) ; fiche avec l'état, «
+  Ouvrir le bastion » et « Livrer » ; page du bastion (Entrée → le bastion → Sortie, colons des dernières 24 h, convois
+  en route) ; fenêtre Livrer (que livrer, pris dans l'Entrepôt si la flotte est à la base ; puis les deux voies) ; Canal
+  Radio (livraison, prime) ; Wiki.
+- **Pas encore** : le mucus qui avance et recule, les emplacements exposés, les offensives, les commandes et réserves
+  d'Alliance, les tourelles du bastion, le budget de la Capitale, le sabotage, le front sur 3 jours. Tous les chiffres
+  sont PROVISOIRES (Q-K113).

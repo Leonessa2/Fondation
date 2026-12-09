@@ -303,6 +303,8 @@ async fn couvees(
     base: &mut EtatBase,
     instant: i64,
 ) -> Resultat<()> {
+    // D861 : le front d'abord, ses bastions ravitaillés usent les couvées qu'ils tiennent.
+    crate::front::synchroniser(&mut *connexion, planete, compte_id, base, instant).await?;
     let d = moteur::donnees::donnees_de(planete);
     let r = &d.flottes.combat;
     let n = r.niveaux.max(1);

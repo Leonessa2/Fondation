@@ -262,6 +262,7 @@ mod tests {
             arrivee: depart + (l / 10.0).ceil() as i64,
             barrage: None,
             attaque: None,
+            front: None,
             vers: Vec::new(),
             equipe: Vec::new(),
             elan: None,

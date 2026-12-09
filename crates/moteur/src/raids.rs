@@ -829,6 +829,7 @@ mod tests {
             arrivee: 1200,
             barrage: None,
             attaque: None,
+            front: None,
             vers: Vec::new(),
             equipe: Vec::new(),
             elan: None,

@@ -3215,3 +3215,97 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
         .await;
     assert_eq!(chasse.statut, StatusCode::OK, "{:?}", chasse.corps);
 }
+
+/// D861 : un colon ravitaille un bastion du front ; le Trésor lui paie la prime, son civisme monte, le dépôt se
+/// remplit pour toute la planète et la page du front le montre parmi les colons.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_colon_ravitaille_un_bastion_du_front(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_FINI};
+    use moteur::flottes::{Flotte, Vaisseau};
+
+    let banc = banc(base.clone());
+    let tom = banc.joueur_confirme("tom@exemple.fr", "Tom", MDP).await;
+    let lu = banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    let d = moteur::donnees::donnees();
+    let r = &d.front;
+    let rangee: (i64,) = sqlx::query_as("select count(*) from bastions where planete = 'teide'")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(rangee.0 as usize, d.carte.bastions.len());
+    sqlx::query("insert into tresor (planete, tx) values ('teide', 1000)")
+        .execute(&base)
+        .await
+        .unwrap();
+    // Tom : une flotte arrêtée devant le premier bastion, 2 t de munitions en soute.
+    let (id, texte): (uuid::Uuid, String) =
+        sqlx::query_as("select id, etat::text from bases where nom = 'Avant-poste de Tom'")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+    etat.tutoriel = TUTO_FINI;
+    let mut f = Flotte::vide(d.carte.bastions[0].point);
+    f.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+    f.soute.insert("munitions".into(), 2000.0);
+    etat.flottes.push(f);
+    let n = etat.flottes.len() - 1;
+    let tx_avant = etat.tx;
+    sqlx::query("update bases set etat = $2::jsonb where id = $1")
+        .bind(id)
+        .bind(serde_json::to_string(&etat).unwrap())
+        .execute(&base)
+        .await
+        .unwrap();
+
+    let livrer = json!({ "type": "ravitailler_bastion", "flotte": n, "bastion": 0 });
+    let reponse = banc
+        .appel(Method::POST, "/api/base/action", Some(livrer), Some(&tom))
+        .await;
+    assert_eq!(reponse.statut, StatusCode::OK, "{:?}", reponse.corps);
+    // Le dépôt part à 60 % : 800 kg de place en munitions, soit 72 TX de prime et +5 de civisme.
+    let place = r.munitions_kg * (1.0 - r.depart_pct / 100.0);
+    let (prime, civisme) = moteur::front::prime(r, place, 0.0, 0.0, moteur::front::Voie::Moi);
+    assert_eq!((prime, civisme), (72, 5));
+    let tx = reponse.corps["etat"]["tx"].as_i64().unwrap();
+    assert!(tx >= tx_avant + prime, "{tx} {tx_avant}");
+    assert_eq!(
+        reponse.corps["etat"]["flottes"][n]["soute"]["munitions"].as_f64(),
+        Some(2000.0 - place)
+    );
+    let (munitions, tresor): (f64, i64) = sqlx::query_as(
+        "select b.munitions_kg, t.tx from bastions b, tresor t \
+         where b.planete = 'teide' and b.bastion = 0 and t.planete = 'teide'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!(munitions > r.munitions_kg - 5.0, "{munitions}");
+    assert_eq!(tresor, 1000 - prime);
+    assert!(
+        reponse.corps["etat"]["bastions"]["0"]["munitions_kg"]
+            .as_f64()
+            .unwrap()
+            > r.munitions_kg - 5.0
+    );
+    let points: i64 = sqlx::query_scalar(
+        "select coalesce(sum(points), 0)::bigint from chantier_dons where chantier = 'front'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(points, civisme);
+    let front = banc
+        .appel(Method::GET, "/api/front", None, Some(&tom))
+        .await;
+    assert_eq!(front.statut, StatusCode::OK);
+    assert_eq!(front.corps[0]["colons"][0]["pseudo"], "Tom");
+    assert_eq!(front.corps[0]["colons"][0]["moi"], true);
+    // Rejouer la même livraison ne paie pas deux fois : le dépôt est plein.
+    let encore = json!({ "type": "ravitailler_bastion", "flotte": n, "bastion": 0 });
+    let plein = banc
+        .appel(Method::POST, "/api/base/action", Some(encore), Some(&tom))
+        .await;
+    assert_eq!(plein.corps["erreur"], "depot_plein", "{:?}", plein.corps);
+}

@@ -7,6 +7,7 @@ import type { Coup } from "./Coup";
 import type { Couvee } from "./Couvee";
 import type { Don } from "./Don";
 import type { Equipier } from "./Equipier";
+import type { EtatBastion } from "./EtatBastion";
 import type { EtatBatiment } from "./EtatBatiment";
 import type { EtatCentrale } from "./EtatCentrale";
 import type { EtatCommandement } from "./EtatCommandement";
@@ -20,6 +21,7 @@ import type { HautFait } from "./HautFait";
 import type { IdBatiment } from "./IdBatiment";
 import type { Infraction } from "./Infraction";
 import type { Ligue } from "./Ligue";
+import type { LivraisonBastion } from "./LivraisonBastion";
 import type { Lois } from "./Lois";
 import type { Message } from "./Message";
 import type { PointInteret } from "./PointInteret";
@@ -173,6 +175,14 @@ couvees: { [key in number]: Couvee },
  * Les coups portés aux couvées depuis la dernière fois que le serveur les a comptés (D682).
  */
 coups_couvees: Array<Coup>, 
+/**
+ * Les bastions du front tels que le serveur les tient (D861), par rang dans la carte. Vide : hors ligne.
+ */
+bastions?: { [key in number]: EtatBastion }, 
+/**
+ * Les livraisons aux bastions que le serveur n'a pas encore comptées (D861).
+ */
+livraisons_bastions?: Array<LivraisonBastion>, 
 /**
  * Le casier (D657) : amendes, saisies, infractions.
  */

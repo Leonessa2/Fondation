@@ -117,6 +117,7 @@
     ['planetes', 'Planètes et exotiques'],
     ['commandes', 'Commande du jour'],
     ['ville', 'Métropole et Capitale (V5)'],
+    ['front', 'Front de l’Essaim'],
     ['missions', 'Missions'],
     ['refus', 'Codes de refus'],
   ] as const;
@@ -532,6 +533,30 @@
       la Chambre suit toujours le niveau du Commandement. <b>Capitale</b> : neuf institutions en cartes (Chambre de Commerce, Bureau des
       commandes, Parlement, Décrets et registre, Chantiers planétaires, Régie des réseaux, Effort de guerre, Classements, Office des
       bâtiments).
+    </p>
+
+    <h3 id="wiki-front">Front de l’Essaim (D848, D861)</h3>
+    <p class="note">
+      <b>Bastions</b> : {c.carte.bastion.length} sur cette planète, posés par l’outil de cartes devant les couvées
+      ({c.carte.bastion.filter((b) => b.genre === 'actif').length} tiennent une couvée, {c.carte.bastion.filter((b) => b.genre === 'nid').length}
+      font face au grand nid, {c.carte.bastion.filter((b) => b.genre === 'repli').length} de repli). Le serveur tient leur état pour tous les
+      colons. <b>Dépôt</b> : {nombre(c.front.munitions_kg)} kg de munitions, {nombre(c.front.carburant_kg)} kg de carburant,
+      {nombre(c.front.plaques)} plaques ; il consomme {nombre(c.front.munitions_kg_h)} kg / h de munitions et {nombre(c.front.carburant_kg_h)} kg / h
+      de carburant, dont l’Intendance de la Capitale apporte {nombre(c.front.intendance_pct)} % d’elle-même. <b>Effet</b> : ravitaillé (moyenne
+      munitions et carburant) au-dessus de {nombre(c.front.seuil_pct)} %, un bastion actif use la couvée qu’il tient de
+      {nombre(c.front.usure_h * 100, 1)} points de force par heure. <b>À sec</b> (munitions ou carburant à 0), il s’abîme de
+      {nombre(c.front.degats_sec_pct_h)} % / h ; les plaques le réparent ({nombre(c.front.plaques_h)} / h, +{nombre(c.front.reparation_pct_h)} % / h) ;
+      à 0 %, l’Essaim le prend : {nombre(c.front.reconstruction_plaques)} plaques le relèvent à {nombre(c.front.etat_releve_pct)} %. Un
+      <b>repli</b> n’entre en service que si l’un des bastions qu’il couvre est tombé.
+    </p>
+    <p class="note">
+      <b>Livrer</b>, deux voies : soi-même jusqu’au bastion (la marge : {nombre(c.front.prime_tx_par_t)} TX par tonne de munitions ou de
+      carburant, {nombre(c.front.prime_tx_par_plaque, 1)} TX par plaque, payés par le Trésor dans la limite de sa caisse ; +{nombre(c.front.civisme_par_t)} de
+      civisme par tonne, +{nombre(c.front.civisme_par_100_plaques)} par 100 plaques) ; ou au Superviseur le plus proche (le confort : la taxe de
+      {nombre(c.front.taxe_confort_pct)} % sur la prime, {nombre(c.front.civisme_confort_pct)} % du civisme, et le convoi de l’Intendance part toutes
+      les {duree(c.front.convoi_toutes_s)} à {nombre(c.front.convoi_u_h)} u / h). Les munitions se vendent chez Defense Steel. Ce qui dépasse la
+      place du dépôt reste en soute. <i>Pas encore dans le jeu</i> : le mucus qui avance et recule, les emplacements exposés, les offensives,
+      les commandes et réserves d’Alliance, les tourelles du bastion, le budget de la Capitale, le sabotage.
     </p>
 
     <h3 id="wiki-missions">Missions ({c.missions.mission.length})</h3>

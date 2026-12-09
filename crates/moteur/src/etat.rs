@@ -237,6 +237,12 @@ pub struct EtatBase {
     /// Les coups portés aux couvées depuis la dernière fois que le serveur les a comptés (D682).
     #[serde(default)]
     pub coups_couvees: Vec<crate::combat::Coup>,
+    /// Les bastions du front tels que le serveur les tient (D861), par rang dans la carte. Vide : hors ligne.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub bastions: BTreeMap<usize, crate::front::EtatBastion>,
+    /// Les livraisons aux bastions que le serveur n'a pas encore comptées (D861).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub livraisons_bastions: Vec<crate::front::LivraisonBastion>,
     /// Le casier (D657) : amendes, saisies, infractions.
     #[serde(default)]
     pub casier: Vec<crate::capitale::Infraction>,
@@ -762,6 +768,8 @@ impl EtatBase {
             casier: Vec::new(),
             couvees: BTreeMap::new(),
             coups_couvees: Vec::new(),
+            bastions: BTreeMap::new(),
+            livraisons_bastions: Vec::new(),
             couvees_depuis: maintenant,
             dechets_attendus_kg: 0.0,
             dechets_factures_kg: 0.0,
@@ -1428,6 +1436,7 @@ impl EtatBase {
             }
         }
         let mut attaques = Vec::new();
+        let mut fronts = Vec::new();
         let mut croquees = Vec::new();
         for (rang, flotte) in self.flottes.iter_mut().enumerate() {
             let fini = matches!(&flotte.trajet,
@@ -1437,6 +1446,13 @@ impl EtatBase {
                     // Une route coupée par la marée n'arrive pas jusqu'à la ruche (D695).
                     if let Some(ruche) = t.attaque.filter(|_| t.maree.is_none()) {
                         attaques.push((t.arrivee, rang, ruche));
+                    }
+                    // D861 : partie ravitailler un bastion, elle livre ou dépose en arrivant.
+                    if let Some(m) = t
+                        .front
+                        .filter(|_| t.maree.is_none() && !crate::vers::attrapee(t))
+                    {
+                        fronts.push((t.fin().unwrap_or(t.arrivee), rang, m));
                     }
                     // Attrapée par un ver (D820) : elle tombe à 0 % et rentre à la base.
                     if crate::vers::attrapee(t) {
@@ -1470,6 +1486,18 @@ impl EtatBase {
                 && !crate::combat::combattants(d, &self.flottes[rang]).is_empty()
             {
                 crate::combat::livrer(d, self, rang, ruche, instant);
+            }
+        }
+        for (instant, rang, m) in fronts {
+            let ici = self.flottes[rang].position;
+            let depuis = match m.voie {
+                crate::front::Voie::Moi => d.carte.bastions.get(m.bastion).map(|b| b.point),
+                crate::front::Voie::Superviseur => crate::front::superviseur_proche(d, ici),
+            };
+            let arrivee = depuis.filter(|&p| self.flottes[rang].est_a(d, p));
+            if let Some(p) = arrivee {
+                // Rien à livrer ou dépôt plein : la flotte reste là, le joueur voit sa soute.
+                let _ = crate::front::livrer(d, self, rang, m.bastion, m.voie, p, instant);
             }
         }
     }

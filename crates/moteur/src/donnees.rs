@@ -38,6 +38,7 @@ const RECYCLAGE_TOML: &str = include_str!("../../../donnees/recyclage.toml");
 const SECURITE_TOML: &str = include_str!("../../../donnees/open_security.toml");
 const PARLEMENT_TOML: &str = include_str!("../../../donnees/parlement.toml");
 const CHANTIERS_TOML: &str = include_str!("../../../donnees/chantiers.toml");
+const FRONT_TOML: &str = include_str!("../../../donnees/front.toml");
 
 // ---------------------------------------------------------------------------------------
 // Bâtiments
@@ -844,6 +845,9 @@ pub struct FichierCarte {
     /// Les lieux des missions sur cette planète (D684), par mission ; vide : ceux de `missions.toml`.
     #[serde(default)]
     pub missions: BTreeMap<String, LieuxMission>,
+    /// Les bastions du front de l'Essaim (D294, D861), posés par l'outil de cartes.
+    #[serde(default, rename = "bastion")]
+    pub bastions: Vec<crate::front::FicheBastion>,
 }
 
 /// Où l'on prend et où l'on livre une mission sur une autre planète que Teide (D684).
@@ -1299,6 +1303,8 @@ pub struct Donnees {
     pub tiki: crate::tiki::FichierTiki,
     /// Le Centre de recyclage (D646).
     pub recyclage: crate::recyclage::FichierRecyclage,
+    /// Le front de l'Essaim : ses bastions et leur ravitaillement (D848, D861).
+    pub front: crate::front::ReglesFront,
     /// Les contrats d'Open Security (D647).
     pub securite: crate::securite::FichierSecurite,
     /// Les lois que le Parlement de chaque planète vote (D649).
@@ -1599,6 +1605,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         securite: toml::from_str(SECURITE_TOML)?,
         parlement: toml::from_str(PARLEMENT_TOML)?,
         chantiers: toml::from_str(CHANTIERS_TOML)?,
+        front: toml::from_str(FRONT_TOML)?,
     };
     crate::armes::deployer(&mut d);
     Ok(d)

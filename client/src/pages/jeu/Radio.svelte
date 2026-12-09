@@ -129,6 +129,8 @@
       texte:
         n.genre === 'sabotage' && n.cible
           ? remplir(t.pnn_sabotage_structure, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, cible: nomStructure(n.cible), pct: n.etat_pct ?? 0 })
+          : n.genre === 'bastion_tombe'
+          ? remplir(t.pnn_bastion, { cible: n.cible ?? '' })
           : n.genre === 'sabotage'
           ? remplir(t.pnn_sabotage, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, n: (n.superviseur ?? 0) + 1, pct: n.etat_pct ?? 0 })
           : remplir(t.pnn_raid, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, cible: n.cible ?? '' }),

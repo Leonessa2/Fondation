@@ -23,6 +23,7 @@
   } from '../../lib/ecrans';
   import { aller, route, session } from '../../lib/etat.svelte';
   import { nomFlotte } from '../../lib/flottes';
+  import { nomBastion } from '../../lib/front';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { RESSOURCES, SIGNES } from '../../lib/icones';
@@ -99,7 +100,7 @@
   const degats = $derived(vue.etat.tutoriel >= TUTO.ACTIVER_QUAI ? vue.etat.degats_pct : 0);
 
   const titre = $derived(
-    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'rapport' ? textes.jeu.rapport.titre : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : lieu.vue === 'capitale' ? textes.jeu.capitale.titre : lieu.vue === 'planete' ? t.vues.planete : lieu.vue === 'espace' ? t.vues.espace : lieu.vue === 'galaxie' ? t.vues.galaxie : lieu.vue === 'surface' ? planetes[lieu.planete] : lieu.vue === 'flotte' ? nomFlotte(vue, lieu.numero) : jeu.nom,
+    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'rapport' ? textes.jeu.rapport.titre : lieu.vue === 'bastion' ? remplir(textes.jeu.front.titre, { nom: nomBastion(lieu.numero) }) : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : lieu.vue === 'capitale' ? textes.jeu.capitale.titre : lieu.vue === 'planete' ? t.vues.planete : lieu.vue === 'espace' ? t.vues.espace : lieu.vue === 'galaxie' ? t.vues.galaxie : lieu.vue === 'surface' ? planetes[lieu.planete] : lieu.vue === 'flotte' ? nomFlotte(vue, lieu.numero) : jeu.nom,
   );
   // Sur téléphone la bande défile : on amène sous les yeux ce que l'IA encadre.
   let bande = $state<HTMLElement | null>(null);
@@ -194,6 +195,8 @@
         return ['fondation://', 'admin', '/panneau'];
       case 'rapport':
         return ['fondation://', 'rapports', `/${l.instant}`];
+      case 'bastion':
+        return ['https://', `front.${jeu.planete}.gov`, `/${nomBastion(l.numero).toLowerCase()}`];
     }
   }
   /** Le nom d'une page, pour les Favoris. */
@@ -223,6 +226,8 @@
         return textes.jeu.admin.titre;
       case 'rapport':
         return textes.jeu.rapport.titre;
+      case 'bastion':
+        return remplir(textes.jeu.front.titre, { nom: nomBastion(l.numero) });
     }
   }
   /** Le sujet dans l'adresse « web » : rien pour la base. */

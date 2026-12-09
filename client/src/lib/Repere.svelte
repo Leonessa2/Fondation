@@ -23,6 +23,7 @@
     roche = '',
     photo = '',
     couvee = 0,
+    front = '#5fe0a0',
   }: {
     couche: Couche;
     niveau?: number;
@@ -40,6 +41,8 @@
     photo?: string;
     /** Le niveau d'une couvée de l'Essaim (D654, D674) : son symbole. */
     couvee?: number;
+    /** La couleur d'un bastion du front (D861) : tenu, faible, à sec, ruine, en réserve. */
+    front?: string;
   } = $props();
   /** Une étoile à n branches, centrée, dans un carré de 100 (D654). */
   function etoile(n: number, grand: number, petit: number): string {
@@ -130,6 +133,12 @@
     <span class="losange" style:width="{taille * 0.65}px" style:height="{taille * 0.65}px"></span>
     <svg width={taille * 0.46} height={taille * 0.46} viewBox="0 0 24 24" class="dessus">
       <path d="M12 1.5l2.4 8.1 8.1 2.4-8.1 2.4-2.4 8.1-2.4-8.1L1.5 12l8.1-2.4z" fill="#4a2a00" />
+    </svg>
+  {:else if couche === 'front'}
+    <!-- Un bastion du front (D861, maquette « Front de l'Essaim ») : anneau de la couleur de son état, petite tour. -->
+    <svg width={taille} height={taille} viewBox="-12 -12 24 24" class="ombre">
+      <circle r="10.5" fill="#0b0f16" stroke={front} stroke-width="2.6" />
+      <path d="M-5 5.5V-1.2l2.5-1.5V0h1.8v-3.7l.7-.6.7.6V0h1.8v-2.7L5-1.2v6.7z" fill={front} />
     </svg>
   {:else if couche === 'superviseur'}
     <!-- Hexagone noir, petite tour blanche, liseré blanc (D198). -->

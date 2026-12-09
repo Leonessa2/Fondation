@@ -31,6 +31,194 @@ port_selene = [2298.0, 2236.4]
 hautbourg = [3892.8, 202.8]
 val_nadir = [634.5, 1206.3]
 
+# --- bastions (outils/bastions.mjs) ---
+# Les bastions du front de l'Essaim (D294, D848, D861) : actifs (devant une couvée, ou loin du grand nid pour garder
+# une Métropole ou la Capitale) et de repli (un pour deux actifs). ruches = les ruches de la carte que tient un actif ;
+# couvre = les actifs (numéros de ce bloc, à partir de 1) que garde un repli. Tirés de bastions.json : ne pas retoucher.
+
+[[bastion]]
+nom = "Halden"
+point = [3755.0, 265.0]
+genre = "nid"
+
+[[bastion]]
+nom = "Ferro"
+point = [4155.0, 235.0]
+genre = "nid"
+
+[[bastion]]
+nom = "Corne"
+point = [195.0, 1995.0]
+genre = "nid"
+
+[[bastion]]
+nom = "Brisant"
+point = [3265.0, 2915.0]
+genre = "nid"
+
+[[bastion]]
+nom = "Vigie"
+point = [1825.0, 2795.0]
+genre = "actif"
+ruches = [25, 32]
+
+[[bastion]]
+nom = "Basalte"
+point = [1355.0, 805.0]
+genre = "actif"
+ruches = [1]
+
+[[bastion]]
+nom = "Rempart"
+point = [4015.0, 735.0]
+genre = "actif"
+ruches = [3]
+
+[[bastion]]
+nom = "Talus"
+point = [2095.0, 1175.0]
+genre = "actif"
+ruches = [6]
+
+[[bastion]]
+nom = "Cendre"
+point = [3335.0, 865.0]
+genre = "actif"
+ruches = [7]
+
+[[bastion]]
+nom = "Givre"
+point = [835.0, 375.0]
+genre = "actif"
+ruches = [9]
+
+[[bastion]]
+nom = "Orage"
+point = [1205.0, 45.0]
+genre = "actif"
+ruches = [10]
+
+[[bastion]]
+nom = "Granit"
+point = [3035.0, 1135.0]
+genre = "actif"
+ruches = [11]
+
+[[bastion]]
+nom = "Phare"
+point = [1005.0, 1685.0]
+genre = "actif"
+ruches = [12]
+
+[[bastion]]
+nom = "Borne"
+point = [4505.0, 235.0]
+genre = "actif"
+ruches = [14]
+
+[[bastion]]
+nom = "Ancre"
+point = [2865.0, 605.0]
+genre = "actif"
+ruches = [18]
+
+[[bastion]]
+nom = "Écueil"
+point = [1935.0, 1915.0]
+genre = "actif"
+ruches = [22]
+
+[[bastion]]
+nom = "Falaise"
+point = [4715.0, 1025.0]
+genre = "actif"
+ruches = [24]
+
+[[bastion]]
+nom = "Silex"
+point = [3255.0, 295.0]
+genre = "actif"
+ruches = [29]
+
+[[bastion]]
+nom = "Rocaille"
+point = [1705.0, 705.0]
+genre = "actif"
+ruches = [31]
+
+[[bastion]]
+nom = "Sentinelle"
+point = [3905.0, 445.0]
+genre = "repli"
+couvre = [2, 14]
+
+[[bastion]]
+nom = "Brasier"
+point = [1425.0, 545.0]
+genre = "repli"
+couvre = [6, 19]
+
+[[bastion]]
+nom = "Bastide"
+point = [3525.0, 325.0]
+genre = "repli"
+couvre = [4, 18]
+
+[[bastion]]
+nom = "Môle"
+point = [3315.0, 545.0]
+genre = "repli"
+couvre = [9, 12]
+
+[[bastion]]
+nom = "Jalon"
+point = [1055.0, 245.0]
+genre = "repli"
+couvre = [10, 11]
+
+[[bastion]]
+nom = "Butte"
+point = [3725.0, 595.0]
+genre = "repli"
+couvre = [1, 7]
+
+[[bastion]]
+nom = "Récif"
+point = [2285.0, 1605.0]
+genre = "repli"
+couvre = [8, 16]
+
+[[bastion]]
+nom = "Fanal"
+point = [445.0, 1425.0]
+genre = "repli"
+couvre = [3, 13]
+
+[[bastion]]
+nom = "Herse"
+point = [1675.0, 5.0]
+genre = "repli"
+couvre = [5]
+
+[[bastion]]
+nom = "Glacis"
+point = [2455.0, 1135.0]
+genre = "repli"
+couvre = [15]
+
+[[bastion]]
+nom = "Cairn"
+point = [15.0, 1285.0]
+genre = "repli"
+couvre = [17]
+
+[[bastion]]
+nom = "Balise"
+point = [2195.0, 2355.0]
+genre = "repli"
+couvre = []
+# --- fin des bastions ---
+
 # --- emplacements (outils/emplacements.mjs) ---
 # Les emplacements du lancement (D291, D292) : le serveur donne à chaque nouveau colon le premier libre,
 # dans cet ordre (territoire de la Métropole 1, puis 2, puis 3). lieu = numéro dans cartes-jeu/<planète>/lieux.json ;

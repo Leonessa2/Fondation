@@ -20,7 +20,8 @@
     type Couche,
     type Point,
   } from '../../lib/carte';
-  import { CHEMIN_CAPITALE, CHEMIN_RESUME, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
+  import { CHEMIN_CAPITALE, CHEMIN_RESUME, cheminBastion, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
+  import { bastions as bastionsCarte, COULEURS_FRONT, etatBastion, ravitaillement, statutBastion } from '../../lib/front';
   import AUTRES from '../../lib/planetes-carte.json';
   import { rayonCartographe } from '../../lib/equipage';
   import {
@@ -71,6 +72,7 @@
   import Ordres from './Ordres.svelte';
   import Attaque from './Attaque.svelte';
   import DemiTour from './DemiTour.svelte';
+  import LivrerBastion from './LivrerBastion.svelte';
   import { combattants, niveauRuche, repousse, santeRuche, toutesRuches } from '../../lib/combat.svelte';
 
   // `sujet` : la possession choisie dans la colonne ; la carte se centre sur elle (D569).
@@ -278,6 +280,9 @@
     menace?: Menace;
     /** La base d'un autre colon de ta planète, qu'une flotte peut couvrir (D689). */
     voisin?: Voisin;
+    /** Un bastion du front (D861) : son rang dans la carte, et la couleur de son état. */
+    bastion?: number;
+    front?: string;
   };
   type TexteDanger = { nom: string; famille: string; effet: string };
   const textesDangers: Record<string, TexteDanger> = t.dangers;
@@ -371,6 +376,20 @@
           point,
           texte: entamee ? `${details.essaim} ${remplir(textes.jeu.combat.entamee, { pct: Math.round(sante * 100) })}` : details.essaim,
           couvee,
+        };
+      }),
+      // Les bastions du front de l'Essaim (D861), de la couleur de leur état.
+      ...bastionsCarte().map((b, i) => {
+        const e = etatBastion(vue, i, heure());
+        const statut = statutBastion(vue, i, e);
+        return {
+          id: `bastion${i}`,
+          couche: 'front' as const,
+          nom: remplir(textes.jeu.front.titre, { nom: b.nom }),
+          point: b.point as Point,
+          texte: details.front,
+          bastion: i,
+          front: COULEURS_FRONT[statut],
         };
       }),
       ...carte.superviseurs.map((point, i) => ({
@@ -1199,6 +1218,8 @@
       ? ui.couchesCachees.filter((c) => c !== couche)
       : [...ui.couchesCachees, couche];
   }
+  /** La fenêtre Livrer ouverte sur ce bastion (D861). */
+  let livrerBastion = $state<number | null>(null);
 </script>
 
 <div class="planete" class:etroit={ui.etroit} class:vise={deplacement} bind:clientWidth={largeur} bind:clientHeight={hauteur}>
@@ -1283,7 +1304,7 @@
       title={l.nom}
       onclick={() => choisir(l)}
     >
-      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} />
+      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} />
       {#if l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)}<span class="nom" class:contour={l.couche === 'base'} style:top={l.couche === 'base' ? `${Math.round(l.taille * (0.5 + STATION[niveau] * 0.43))}px` : null}>{l.nom}</span>{/if}
     </button>
     {/if}
@@ -1683,6 +1704,18 @@
       {#if fiche.couche === 'metropole' && libreCarte && (!ui.etroit || apercu === null)}
         <MarcheVille {vue} ville={fiche.id} />
       {/if}
+      {#if fiche.bastion !== undefined && !visite}
+        <!-- Un bastion du front (D861) : son état, sa page, et Livrer (deux voies). -->
+        {@const n = fiche.bastion}
+        {@const e = etatBastion(vue, n, heure())}
+        <p class="aide">
+          {#if e.tombe_le != null}{textes.jeu.front.tombe}{:else}{textes.jeu.front.etat} {Math.round(e.etat_pct)} % · {textes.jeu.front.ravitaillement} {Math.round(ravitaillement(e))} %{/if}
+        </p>
+        <Lien vers={cheminBastion(n)} classe="btn">{textes.jeu.front.carte}</Lien>
+        {#if libreCarte && !guide}
+          <button class="btn plein" disabled={jeu.occupe} onclick={() => (livrerBastion = n)}>{textes.jeu.front.livrer}</button>
+        {/if}
+      {/if}
       {#if fiche.id === 'libre' && menee && libreCarte && !guide && !visite && combattants(menee.flotte) > 0}
         <!-- L'embuscade (D691, D52) : aucune cible fixe, la flotte attend en posture d'attaque. -->
         {@const f = menee}
@@ -1929,6 +1962,8 @@
     {/if}
   </div>
 </div>
+
+{#if livrerBastion !== null}<LivrerBastion {vue} numero={livrerBastion} fermer={() => (livrerBastion = null)} />{/if}
 
 <style>
   .flottes[hidden] {

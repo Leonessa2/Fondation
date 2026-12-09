@@ -19,6 +19,7 @@ import type { FichierRecyclage } from "./FichierRecyclage";
 import type { FichierRoches } from "./FichierRoches";
 import type { FichierSecurite } from "./FichierSecurite";
 import type { FichierTiki } from "./FichierTiki";
+import type { ReglesFront } from "./ReglesFront";
 
 /**
  * Tous les chiffres du jeu. C'est aussi le « catalogue » envoyé à l'interface.
@@ -48,6 +49,10 @@ tiki: FichierTiki,
  * Le Centre de recyclage (D646).
  */
 recyclage: FichierRecyclage, 
+/**
+ * Le front de l'Essaim : ses bastions et leur ravitaillement (D848, D861).
+ */
+front: ReglesFront, 
 /**
  * Les contrats d'Open Security (D647).
  */

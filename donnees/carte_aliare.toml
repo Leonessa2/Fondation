@@ -716,3 +716,197 @@ point = [2277.4, 794.3]
 metropole = 3
 volume = "RB07"
 rare = "RB04"
+
+# --- bastions (outils/bastions.mjs) ---
+# Les bastions du front de l'Essaim (D294, D848, D861) : actifs (devant une couvée, ou loin du grand nid pour garder
+# une Métropole ou la Capitale) et de repli (un pour deux actifs). ruches = les ruches de la carte que tient un actif ;
+# couvre = les actifs (numéros de ce bloc, à partir de 1) que garde un repli. Tirés de bastions.json : ne pas retoucher.
+
+[[bastion]]
+nom = "Halden"
+point = [3475.0, 2425.0]
+genre = "nid"
+
+[[bastion]]
+nom = "Ferro"
+point = [3905.0, 455.0]
+genre = "nid"
+
+[[bastion]]
+nom = "Corne"
+point = [305.0, 2505.0]
+genre = "nid"
+
+[[bastion]]
+nom = "Brisant"
+point = [3475.0, 565.0]
+genre = "nid"
+
+[[bastion]]
+nom = "Vigie"
+point = [4615.0, 565.0]
+genre = "actif"
+ruches = [0]
+
+[[bastion]]
+nom = "Basalte"
+point = [1445.0, 845.0]
+genre = "actif"
+ruches = [2]
+
+[[bastion]]
+nom = "Rempart"
+point = [3655.0, 415.0]
+genre = "actif"
+ruches = [8]
+
+[[bastion]]
+nom = "Talus"
+point = [615.0, 755.0]
+genre = "actif"
+ruches = [12]
+
+[[bastion]]
+nom = "Cendre"
+point = [2645.0, 2425.0]
+genre = "actif"
+ruches = [13]
+
+[[bastion]]
+nom = "Givre"
+point = [1185.0, 2395.0]
+genre = "actif"
+ruches = [14]
+
+[[bastion]]
+nom = "Orage"
+point = [1555.0, 195.0]
+genre = "actif"
+ruches = [17]
+
+[[bastion]]
+nom = "Granit"
+point = [3425.0, 1505.0]
+genre = "actif"
+ruches = [18]
+
+[[bastion]]
+nom = "Phare"
+point = [655.0, 2385.0]
+genre = "actif"
+ruches = [19]
+
+[[bastion]]
+nom = "Borne"
+point = [655.0, 1775.0]
+genre = "actif"
+ruches = [20]
+
+[[bastion]]
+nom = "Ancre"
+point = [1325.0, 1645.0]
+genre = "actif"
+ruches = [21]
+
+[[bastion]]
+nom = "Écueil"
+point = [2695.0, 2915.0]
+genre = "actif"
+ruches = [24]
+
+[[bastion]]
+nom = "Falaise"
+point = [3125.0, 1805.0]
+genre = "actif"
+ruches = [25]
+
+[[bastion]]
+nom = "Silex"
+point = [2375.0, 425.0]
+genre = "actif"
+ruches = [26]
+
+[[bastion]]
+nom = "Rocaille"
+point = [1955.0, 1115.0]
+genre = "actif"
+ruches = [27]
+
+[[bastion]]
+nom = "Sentinelle"
+point = [3785.0, 845.0]
+genre = "repli"
+couvre = [4, 7]
+
+[[bastion]]
+nom = "Brasier"
+point = [655.0, 2985.0]
+genre = "repli"
+couvre = [3, 13]
+
+[[bastion]]
+nom = "Bastide"
+point = [3105.0, 1485.0]
+genre = "repli"
+couvre = [12, 17]
+
+[[bastion]]
+nom = "Môle"
+point = [2995.0, 2585.0]
+genre = "repli"
+couvre = [9, 16]
+
+[[bastion]]
+nom = "Jalon"
+point = [1535.0, 1285.0]
+genre = "repli"
+couvre = [6, 19]
+
+[[bastion]]
+nom = "Butte"
+point = [985.0, 1685.0]
+genre = "repli"
+couvre = [14, 15]
+
+[[bastion]]
+nom = "Récif"
+point = [4245.0, 615.0]
+genre = "repli"
+couvre = [2, 5]
+
+[[bastion]]
+nom = "Fanal"
+point = [1905.0, 515.0]
+genre = "repli"
+couvre = [11, 18]
+
+[[bastion]]
+nom = "Herse"
+point = [3255.0, 2555.0]
+genre = "repli"
+couvre = [1]
+
+[[bastion]]
+nom = "Glacis"
+point = [1055.0, 755.0]
+genre = "repli"
+couvre = [8]
+
+[[bastion]]
+nom = "Cairn"
+point = [1085.0, 1975.0]
+genre = "repli"
+couvre = [10]
+
+[[bastion]]
+nom = "Balise"
+point = [2665.0, 1555.0]
+genre = "repli"
+couvre = []
+
+[[bastion]]
+nom = "Contrefort"
+point = [4025.0, 815.0]
+genre = "repli"
+couvre = []
+# --- fin des bastions ---

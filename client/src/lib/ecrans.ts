@@ -51,7 +51,9 @@ export type Lieu =
   /** Le panneau admin des serveurs d'essai (D830). */
   | { vue: 'admin' }
   /** Le rapport d'un combat, désigné par son heure (D608). */
-  | { vue: 'rapport'; instant: number };
+  | { vue: 'rapport'; instant: number }
+  /** Un bastion du front de l'Essaim (D861), par son rang dans la carte ; l'adresse le compte à partir de 1. */
+  | { vue: 'bastion'; numero: number };
 
 export const CHEMIN_RESUME = '/';
 export const CHEMIN_METROPOLE = '/metropole';
@@ -128,6 +130,11 @@ export function cheminRapport(instant: number): string {
   return `/rapport/${instant}`;
 }
 
+/** La page d'un bastion du front (D861). */
+export function cheminBastion(numero: number): string {
+  return `/bastion/${numero + 1}`;
+}
+
 export function cheminBatiment(batiment: IdBatiment | null): string {
   return batiment === null ? CHEMIN_RESUME : `/b/${batiment}`;
 }
@@ -169,6 +176,8 @@ export function lieuDe(chemin: string): Lieu | null {
   if (chemin === CHEMIN_ADMIN) return { vue: 'admin' };
   const rapport = /^\/rapport\/([0-9]{1,15})$/.exec(chemin);
   if (rapport) return { vue: 'rapport', instant: Number(rapport[1]) };
+  const bastion = /^\/bastion\/([0-9]{1,3})$/.exec(chemin);
+  if (bastion && Number(bastion[1]) >= 1) return { vue: 'bastion', numero: Number(bastion[1]) - 1 };
   const surface = /^\/surface\/([a-z]+)$/.exec(chemin);
   if (surface) {
     return PLANETES.includes(surface[1]) ? { vue: 'surface', planete: surface[1] } : null;

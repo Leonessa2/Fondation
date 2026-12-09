@@ -131,10 +131,10 @@ bidon au titre militaire (pour « carburant ») : ces deux objets gardent leur d
 | survivant | File:Emergency blanket 20110709.jpg | Tobosha | Public domain | https://commons.wikimedia.org/wiki/File:Emergency_blanket_20110709.jpg |
 | camp_noir | File:CAMPING AT NIGHT DURING A WEEK-LONG HIKING TRIP THROUGH WATER CANYON AND THE MAZE, A REMOTE AND RUGGED REGION IN THE... - NARA - 545778.jpg | David Hiser | Public domain | https://commons.wikimedia.org/wiki/File:CAMPING_AT_NIGHT_DURING_A_WEEK-LONG_HIKING_TRIP_THROUGH_WATER_CANYON_AND_THE_MAZE,_A_REMOTE_AND_RUGGED_REGION_IN_THE..._-_NARA_-_545778.jpg |
 | recu_dechets_100, _500, _1000 (obj_recu_dechets.jpg, D670) | File:Switzerland Bern 1830 receipt with revenue markings A1-3a and C1-2.jpg | Government of the Canton of Bern | Public domain | https://commons.wikimedia.org/wiki/File:Switzerland_Bern_1830_receipt_with_revenue_markings_A1-3a_and_C1-2.jpg |
-| front_munitions (maquettes/front-essaim/img/munitions.jpg, proposition Front de l'Essaim 07/12) | File:Ammunition Boxes, MDVMHC.JPG | Jeffreyjhang | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Ammunition_Boxes,_MDVMHC.JPG |
+| front_munitions (maquettes/front-essaim/img/munitions.jpg, proposition Front de l'Essaim 07/12 ; dans le jeu : client/src/images/obj_munitions.jpg, D861) | File:Ammunition Boxes, MDVMHC.JPG | Jeffreyjhang | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Ammunition_Boxes,_MDVMHC.JPG |
 | front_carburant (maquettes/front-essaim/img/carburant.jpg) | File:Fuel can.jpg | Eunosfire986 | CC0 | https://commons.wikimedia.org/wiki/File:Fuel_can.jpg |
 | front_pieces (maquettes/front-essaim/img/pieces.jpg) | File:1950s ball bearing 129 HA by Swedish company SKF made in Sweden.jpg | R. Henrik Nilsson | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:1950s_ball_bearing_129_HA_by_Swedish_company_SKF_made_in_Sweden.jpg |
-| front_bastion (maquettes/front-essaim/img/bastion.jpg) | File:World War II Guard Pillbox, Robben Island (01).jpg | Moheen Reeyad | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:World_War_II_Guard_Pillbox,_Robben_Island_(01).jpg |
+| front_bastion (maquettes/front-essaim/img/bastion.jpg ; dans le jeu : client/src/images/front_bastion.jpg, D861) | File:World War II Guard Pillbox, Robben Island (01).jpg | Moheen Reeyad | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:World_War_II_Guard_Pillbox,_Robben_Island_(01).jpg |
 
 ## Ajout du 08/12 (Code) : argent, exotiques, eau, carburant, moteurs, radar, tourelles par famille, unités de l’Essaim
 
