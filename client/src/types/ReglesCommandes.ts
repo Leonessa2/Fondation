@@ -27,8 +27,4 @@ bases: number, heures: number, ligne_kg_h: number,
 /**
  * Le prix : ce facteur × le rachat de Sellr.
  */
-facteur_volume: number, facteur_rare: number, 
-/**
- * Le Canal Radio annonce une commande remplie à ce pourcentage.
- */
-annonce_pct: number, };
+facteur_volume: number, facteur_rare: number, };

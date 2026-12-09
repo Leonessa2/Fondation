@@ -21,7 +21,8 @@ import hTotal from '../images/h_total.jpg';
 // Illustrations sci-fi à la place des photos réelles sur les pages d'enseigne (D746 à D748, docs/IMAGES.md).
 import sCharbon from '../images/s_charbon.jpg';
 import sDroneEspion from '../images/s_drone_espion.jpg';
-import sLaser from '../images/s_laser.jpg';
+// D747 : s_laser2 remplace s_laser (qui montrait un robot araignée).
+import sLaser from '../images/s_laser2.jpg';
 import sMitrailleuse from '../images/s_mitrailleuse.jpg';
 import sObus from '../images/s_obus.jpg';
 import sRadar from '../images/s_radar.jpg';

@@ -194,23 +194,10 @@ mod tests {
         crate::temps::avancer_avec(d, &mut e, arrivee + 1);
         assert!(en_poste(d, &e.flottes[0], "voisine"));
         assert!(!en_poste(d, &e.flottes[0], "ailleurs"));
-        // D802 : les heures en poste comptent pour le classement des Supports ; D804 : sans loi,
-        // pas d'heures de prime.
+        // D802 : les heures en poste comptent pour le classement des Supports.
         let avant = e.couverture_h;
         crate::temps::avancer_avec(d, &mut e, arrivee + 1 + 7200);
         assert!((e.couverture_h - avant - 2.0).abs() < 1e-6);
-        assert_eq!(e.prime_support_h, 0.0);
-        // La prime votée : une heure par heure en poste, deux après un combat.
-        let lois = crate::parlement::Lois {
-            prime_support_tx_h: 40,
-            ..Default::default()
-        };
-        e.lois.insert(e.planete.clone(), lois);
-        crate::temps::avancer_avec(d, &mut e, arrivee + 1 + 3 * 3600);
-        assert!((e.prime_support_h - 1.0).abs() < 1e-6);
-        e.flottes[0].couverture.as_mut().unwrap().combattu = true;
-        crate::temps::avancer_avec(d, &mut e, arrivee + 1 + 4 * 3600);
-        assert!((e.prime_support_h - 3.0).abs() < 1e-6);
         // Un autre ordre met fin à la couverture.
         e.flottes[0].arreter(arrivee + 4 * 3600 + 2);
         assert!(e.flottes[0].couverture.is_none());

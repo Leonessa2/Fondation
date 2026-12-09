@@ -789,3 +789,35 @@ test seulement ; **rien en production** sans le go de Jonathan sur le résultat.
 - Wiki : section « Commande du jour » réécrite, section « Métropole et Capitale (V5) » (barre, smartphone, Gen I,
   Recyclage, Tiki Bar et ses heures, rang).
 - PROVISOIRE (Q-K109, Q-K110) : voir les questions. Tests : moteur 421, serveur 74 + 27 parcours, svelte-check 0/0.
+
+**D858 · 09/12/2026 · Maquette V5 : ce qui restait** (codé ; suite de D857, audit complet de la maquette face au jeu).
+- **Commande du jour livrée en entier** (D750, D751) : l'action `livrer_commande_du_jour` envoie tous les minerais de
+  la commande dans un seul cargo ; il faut tout avoir. Le **premier colon** qui la livre la remporte : elle est fermée
+  pour toute la planète jusqu'à la suivante (le serveur garde la barre commune ; une course entre deux colons est
+  tranchée par la base de données). L'ancienne livraison par morceaux (`livrer_commande`) disparaît ; le Canal Radio
+  annonce une fois la commande remportée (`annonce_pct` retiré).
+- **Prime Support** (D750, D751) : la loi du Parlement paie désormais **150 TX par interception** (options 0 / 150) au
+  colon qui intercepte un pillard **en série** : 3 vols ou plus sans être arrêté, soit 3 primes en attente sur sa
+  tête ; payée par le Trésor de la planète de l'intercepteur, dans la limite de la caisse. L'ancienne prime à l'heure
+  de couverture (D804) n'existe plus (le champ `prime_support_h` reste pour relire les bases d'avant).
+- **Centre de Recyclage** (D750) : il n'enlève que les déchets (`recyclage.toml`, `enleve = ["scories"]`) ; la
+  ferraille se vend chez Sellr. Le contrôleur de la Capitale compte toujours la ferraille gardée à la base.
+- **Agency ne reprend rien** (D750) : plus de revente des pompes, chaudières et turbines ; l'occasion se cède au
+  Centre de Recyclage.
+- **Arrondi au TX inférieur** (D750) pour ce que le joueur paie : Repair et l'enlèvement des déchets (serveur et
+  client). Le tutoriel laisse donc 1 TX après la réparation (82,88 TX).
+- **Images** : s_laser2 (tourelles laser) et s_sup_vers (chantier contre les vers), retrouvées dans le dossier de
+  téléchargement de la maquette ; s_laser retiré du jeu.
+- **Retouches du client** d'après `ville.js` : lot de Sellr dans le visiophone (« Ton lot pour… », « Vider le lot »),
+  « N articles » sous le panier, élisions (« d'Agency »), comptes à rebours en « 1 j 23 h » / « 3 jours » (Open
+  Security, LePlein, contrat de Sellr), tutoiement partout dans la Chambre, « (proposition) » et « (version longue) »
+  retirés, « embarque 1 véhicule », « à venir » sur la Capitale, « Il te manque N TX » au Comptoir, titres de la barre
+  des enseignes (fermé, panier en cours), bandeau de Sellr à 3 décimales, cadeaux du Tiki Bar visibles sans voisin,
+  smartphone sans mention « à venir » sous les icônes (elle reste en info-bulle).
+- **Pas changé, à trancher par Jonathan** (Q-K109) : le bonus de victoire de l'Effort de guerre (extraction +10 %,
+  exotique +8 %, D800) est toujours appliqué et affiché après une victoire, alors que D749 dit que la saison rapporte
+  des crédits d'ordres de manœuvre et des allocations à la Capitale (rien n'est défini) ; le rang (Chambre « Rang 25 »,
+  accès à la Capitale) ; Repair « selon le niveau de ta base » (Q-D750-3) ; 9 cartes à la Capitale avec l'Office des
+  bâtiments ; « Contrebandiers recherchés » reste vide (la maquette montre aussi la liste vide : aucune règle ne rend un
+  contrebandier recherché).
+- Tests : moteur 421, serveur 74 + 27 parcours (commande remportée par le premier, refus du second), svelte-check 0/0.

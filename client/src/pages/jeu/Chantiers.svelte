@@ -9,6 +9,7 @@
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
   import sRadars from '../../images/s_radars_sup.jpg';
+  import sVers from '../../images/s_sup_vers.jpg';
   import textes from '../../textes/fr.json';
   import type { Chantiers } from '../../types/Chantiers';
   import type { ChantierVue } from '../../types/ChantierVue';
@@ -18,9 +19,8 @@
 
   const t = textes.jeu.chantiers_planetaires;
   const fiches: Record<string, { nom: string; tag: string; texte: string; effet: string; effets?: string[] }> = t.fiches;
-  // D746 : une illustration sci-fi libre (docs/IMAGES.md). Celle des « Superviseurs contre les vers » (s_sup_vers.jpg)
-  // n'est pas dans les sources de la maquette : sa carte reste sans image.
-  const IMAGES: Record<string, string | undefined> = { radar: sRadars };
+  // D746, D747 : une illustration sci-fi libre par chantier (docs/IMAGES.md).
+  const IMAGES: Record<string, string | undefined> = { radar: sRadars, repousse_vers: sVers };
   const planete = $derived((textes.jeu.planetes as Record<string, string>)[jeu.planete] ?? jeu.planete);
 
   let donnees = $state<Chantiers | null>(null);

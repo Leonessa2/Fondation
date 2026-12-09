@@ -116,8 +116,8 @@ pieces_fabriquees: number,
  */
 couverture_h: number, 
 /**
- * Les heures de couverture pas encore payées par la prime Support (D804), doublées pour une flotte
- * qui a combattu ; versées à la prochaine action.
+ * Ancienne prime Support à l'heure de couverture (D804). Plus utilisée depuis D858 (la prime se paie à
+ * l'interception d'un pillard en série) ; gardée pour relire les bases d'avant.
  */
 prime_support_h: number, 
 /**

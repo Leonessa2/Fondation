@@ -19,7 +19,8 @@
     venduEnMetropole,
     type Enseigne,
   } from '../../lib/enseignes';
-  import { duree, nombre, remplir, taux } from '../../lib/format';
+  import { nombre, remplir } from '../../lib/format';
+  import { echeance } from './institutions';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
@@ -149,6 +150,8 @@
       : [],
   );
   const pctFormat = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'always' });
+  /** Les cours du bandeau défilant : 3 décimales fixes, comme le tableau « Tout ce que Sellr rachète » (Rachat). */
+  const trois = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
   // --- Repair : combien de points réparer (D748, 45) ----------------------------------------------
   const repair = catalogue.metropole.repair;
@@ -210,7 +213,11 @@
       <span class="famille">
         {#each liste as e (e.id)}
           {@const ouverte = ouvertes.includes(e)}
-          {@const fermee = !ouverte || ouvreDans(e.id, heure) > 0}
+          {@const dans = ouvreDans(e.id, heure)}
+          {@const fermee = !ouverte || dans > 0}
+          {@const nomE = compagnies[e.id]?.nom ?? e.id}
+          {@const titreFerme = dans > 0 ? remplir(te.racc_ferme, { nom: nomE, temps: compteARebours(dans * 60) }) : nomE}
+          <!-- Maquette V5 : le titre dit si l'enseigne est fermée et si un panier y attend. -->
           <span
             class="racc"
             class:actif={e.id === id}
@@ -218,7 +225,7 @@
             class:rond={signeRond(e.id)}
             data-ens={e.id}
             style={varsMarque(e.id)}
-            title={compagnies[e.id]?.nom ?? e.id}
+            title={avecPanier.includes(e.id) ? remplir(te.racc_panier, { nom: titreFerme }) : titreFerme}
           >
             {#snippet contenu()}
               <span class="signe"><Icone trace={SIGNES_ENSEIGNES[e.id] ?? ''} taille={16} /></span>
@@ -270,7 +277,7 @@
             {#each defilant as d (d.objet)}
               <span>
                 {nomObjet(d.objet)}
-                {taux(d.cours)}&nbsp;TX/{(catalogue.objets.objet.find((o) => o.id === d.objet)?.vrac ?? false) ? 'kg' : 'pièce'}
+                {trois.format(d.cours)}&nbsp;TX/{(catalogue.objets.objet.find((o) => o.id === d.objet)?.vrac ?? false) ? 'kg' : 'pièce'}
                 {#if d.pct !== null && Math.abs(d.pct) >= 0.05}{pctFormat.format(d.pct)}&nbsp;%{/if}
               </span>
             {/each}
@@ -288,6 +295,7 @@
         class:actif={onglet === 'catalogue'}
         class:vide={!acheteur && catalogueN === 0}
         disabled={!acheteur && catalogueN === 0}
+        title={id === 'recyclage' && !acheteur && catalogueN === 0 ? te.catalogue_vide_recyclage : undefined}
         onclick={() => (onglet = 'catalogue')}
       >
         {acheteur ? te.rachat : te.catalogue}
@@ -352,7 +360,7 @@
             </button>
           {/if}
           {#if pleinActif}
-            <p class="meta">{remplir(t.contrat.en_cours, { temps: duree(finPlein - vue.maintenant) })}</p>
+            <p class="meta">{remplir(t.contrat.en_cours, { temps: echeance(finPlein - vue.maintenant) })}</p>
           {/if}
         </section>
       {:else}

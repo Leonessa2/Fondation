@@ -307,7 +307,6 @@ pub fn enlever(
     flotte: Option<usize>,
     maintenant: i64,
 ) -> Result<i64, Refus> {
-    let r = &d.capitale.inspection;
     if etat.tutoriel < crate::etat::TUTO_LIBRE {
         return Err(Refus::DemandeInvalide);
     }
@@ -317,11 +316,16 @@ pub fn enlever(
             if f.trajet.is_some() || !d.carte.villes.values().any(|l| f.est_a(d, *l)) {
                 return Err(Refus::PasSurPlace);
             }
-            let kg: f64 = r.dechets.iter().filter_map(|o| f.soute.get(o)).sum();
+            let kg: f64 = d
+                .recyclage
+                .enleve
+                .iter()
+                .filter_map(|o| f.soute.get(o))
+                .sum();
             (kg, 0)
         }
         None => {
-            let kg: f64 = r.dechets.iter().map(|o| etat.stock(o)).sum();
+            let kg: f64 = d.recyclage.enleve.iter().map(|o| etat.stock(o)).sum();
             let ville = d.ville(&etat.metropole).unwrap_or_else(|| d.ville_proche());
             (kg, crate::actions::frais_port(d, etat, ville.course_tx))
         }
@@ -329,18 +333,19 @@ pub fn enlever(
     if kg <= 0.0 {
         return Err(Refus::RienAEnlever);
     }
-    let cout = (kg * d.recyclage.enlevement_kg_tx).ceil() as i64 + course;
+    // D750 : ce que le joueur paie est arrondi au TX inférieur.
+    let cout = (kg * d.recyclage.enlevement_kg_tx + 1e-9).floor() as i64 + course;
     if etat.tx < cout {
         return Err(Refus::TxInsuffisants);
     }
     match flotte {
         Some(n) => {
-            for o in &r.dechets {
+            for o in &d.recyclage.enleve {
                 etat.flottes[n].soute.remove(o);
             }
         }
         None => {
-            for o in r.dechets.clone() {
+            for o in d.recyclage.enleve.clone() {
                 let q = etat.stock(&o);
                 etat.ajouter(&o, -q);
             }

@@ -3,10 +3,9 @@
   // plusieurs minerais, se livre en entier ; le premier colon qui la livre complète la remporte. Chaque ligne
   // dit ce qui est déjà réuni et le prix du kilo ; dessous, ce que vaut la commande complète et un seul
   // bouton pour la livrer.
-  // PROVISOIRE (D750, Q-D750-7) : le serveur publie encore des commandes à la semaine, livrables par morceaux.
-  // Le client les montre comme une seule commande : le bouton livre toutes les lignes d'un coup (un lot), et
-  // seulement quand l'Entrepôt a tout ce qui reste à livrer. Le compte à rebours est celui du serveur.
-  import { agir, commandesVille, jeu, lot, nomObjet } from '../../lib/base.svelte';
+  // D857 : le serveur publie une commande par jour (ses minerais) ; « livrer_commande_du_jour » l'envoie en
+  // entier, dans un seul cargo. Dès qu'un minerai est livré, la commande est remportée (par toi ou un autre).
+  import { agir, commandesVille, jeu, nomObjet } from '../../lib/base.svelte';
   import { nombre, poids, remplir, taux } from '../../lib/format';
   import { photoObjet } from '../../lib/images';
   import textes from '../../textes/fr.json';
@@ -25,7 +24,8 @@
       return { c, fait, reste, manque: reste > 1e-6 && (vue.etat.entrepot[c.objet] ?? 0) + 1e-6 < reste };
     }),
   );
-  const aLivrer = $derived(lignes.filter((l) => l.reste > 1e-6));
+  const remportee = $derived(lignes.some((l) => l.fait > 1e-6));
+  const aLivrer = $derived(remportee ? [] : lignes);
   // Ce que vaut ce qui reste de la commande, au prix de la Capitale (avant la taxe de la vente).
   const valeur = $derived(Math.floor(aLivrer.reduce((s, l) => s + l.reste * l.c.prix_tx_kg, 0) + 1e-9));
   const manquent = $derived(lignes.filter((l) => l.manque).length);
@@ -35,10 +35,7 @@
     return manquent === 1 ? tc.manque_un : remplir(tc.manque_n, { n: manquent });
   }
   function livrer() {
-    void agir(
-      lot(aLivrer.map((l) => ({ type: 'livrer_commande' as const, commande: l.c.id, quantite: l.reste }))),
-      tc.livree,
-    );
+    void agir({ type: 'livrer_commande_du_jour' }, tc.livree);
   }
 </script>
 
@@ -66,7 +63,9 @@
         </li>
       {/each}
     </ul>
-    {#if aLivrer.length > 0}
+    {#if remportee}
+      <p class="note">{tc.remportee}</p>
+    {:else}
       <div class="total">
         <div>
           <span class="lib">{tc.complete}</span>

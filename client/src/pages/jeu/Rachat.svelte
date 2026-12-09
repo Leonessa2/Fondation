@@ -4,11 +4,12 @@
   // coché se règle dans le visiophone et part en un seul cargo, D571) ; puis tout ce que l'acheteur rachète,
   // ce que le joueur possède en jaune et en tête. L'onglet Services : le contrat de transport (D554).
   import { agir, jeu, nomObjet, quantiteCourte, unites } from '../../lib/base.svelte';
-  import { duree, nombre, remplir, taux } from '../../lib/format';
+  import { nombre, remplir, taux } from '../../lib/format';
+  import { echeance } from './institutions';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
-  import type { Enseigne } from '../../lib/enseignes';
+  import { deMarque, type Enseigne } from '../../lib/enseignes';
   import { basculer } from '../../lib/interface.svelte';
   import { cocher, cocherTout, coches, lot, rachatDuJour, tendance, valeur } from '../../lib/ventes.svelte';
   import { flottesFormees, nomFlotte, villeDe } from '../../lib/flottes';
@@ -135,7 +136,7 @@
             })}
       </button>
       {#if contratActif}
-        <p class="note">{remplir(tm.contrat.en_cours, { temps: duree(finContrat - vue.maintenant) })}</p>
+        <p class="note">{remplir(tm.contrat.en_cours, { temps: echeance(finContrat - vue.maintenant) })}</p>
       {/if}
     </section>
   </div>
@@ -203,7 +204,7 @@
       {#if lignes.length === 0}
         <p class="vide">{t.rien_a_vendre}</p>
       {:else}
-        <p class="sous">{remplir(tv.coche, { nom })}</p>
+        <p class="sous">{remplir(tv.coche, { de: deMarque(nom) })}</p>
         <table>
           <thead>
             <tr>

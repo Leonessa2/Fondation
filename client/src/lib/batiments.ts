@@ -575,7 +575,11 @@ export function effetObjet(catalogue: Donnees, objet: string): string {
         soute: `${nombre(nef.soute_kg)} kg`,
         blindage: nombre(nef.blindage),
       }) +
-      (nef.transporte > 0 ? remplir(j.vaisseau_embarque, { n: nef.transporte }) : '') +
+      (nef.transporte === 1
+        ? j.vaisseau_embarque_un
+        : nef.transporte > 1
+          ? remplir(j.vaisseau_embarque, { n: nef.transporte })
+          : '') +
       remplir(j.armes.armure_de, { armure: (j.armes.armures as Record<string, string>)[nef.armure].toLowerCase() })
     );
   }

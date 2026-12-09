@@ -652,6 +652,8 @@ async fn jouer_interception(
     let mut combat = moteur::interceptions::jouer(ici, &chasseur, fl, &pillard, n, rencontre);
     let touche = moteur::interceptions::touche(&combat);
     let flotte_detruite = combat.flotte_detruite;
+    // D751 : un pillard « en série » (3 vols ou plus sans être arrêté, autant de primes en attente).
+    let mut en_serie = false;
     if let Some(issue) = combat.interception.as_mut() {
         issue.intercepteur.clone_from(&i.2);
         issue.pillard.clone_from(&a.2);
@@ -673,6 +675,7 @@ async fn jouer_interception(
                 .sum::<f64>()
                 * r.prime_interception_pct
                 / 100.0;
+            en_serie = primes.len() >= moteur::tresor::PRIME_SUPPORT_SERIE;
             if total >= 1.0 {
                 issue.prime_tx = total.round() as i64;
                 let ids: Vec<i64> = primes.iter().map(|p| p.0).collect();
@@ -685,6 +688,21 @@ async fn jouer_interception(
     }
     if let Some(base) = etats.get_mut(&i.0) {
         moteur::interceptions::mener(ici, base, fl, &combat);
+    }
+    // D751, D858 : la prime Support, payée par le Trésor de la planète de l'intercepteur.
+    if en_serie {
+        let montant = crate::bases::lois_en_vigueur(connexion)
+            .await?
+            .get(&i.3)
+            .map_or(0, |l| l.prime_support_tx);
+        if let (true, Some(base)) = (montant > 0, etats.get_mut(&i.0)) {
+            base.caisse = crate::bases::caisse_planete(connexion, &i.3, true).await?;
+            moteur::tresor::payer_prime_support(base, montant, rencontre);
+            let verse = std::mem::take(&mut base.caisse).verse_tx;
+            if verse > 0 {
+                crate::bases::mouvement_tresor(connexion, &i.3, -verse).await?;
+            }
+        }
     }
     if let Some(base) = etats.get_mut(&a.0) {
         let d = base.donnees();

@@ -2,7 +2,8 @@
   // Open Security (BIBLE §9.2, D647) : des contrats de défense temporaire. Les gardes tiennent le
   // Périmètre avec les tourelles quand une vague de l'Essaim arrive, jusqu'à la fin du contrat.
   import { agir, jeu } from '../../lib/base.svelte';
-  import { duree, nombre, remplir } from '../../lib/format';
+  import { nombre, remplir } from '../../lib/format';
+  import { echeance } from './institutions';
   import textes from '../../textes/fr.json';
   import type { Ville } from '../../types/Ville';
   import type { VueBase } from '../../types/VueBase';
@@ -32,10 +33,10 @@
     <div class="etat" class:actif={enPoste}>
       {#if enPoste}
         <b>{remplir(t.en_poste, { n: enPoste.gardes })}</b>
-        <span>{remplir(t.reste, { temps: duree(enPoste.fin - vue.maintenant) })}</span>
+        <span>{remplir(t.reste, { temps: echeance(enPoste.fin - vue.maintenant) })}</span>
       {/if}
       {#if vague}
-        <span class="vague">{remplir(t.vague, { temps: duree(Math.max(0, vague.arrivee - vue.maintenant)) })}</span>
+        <span class="vague">{remplir(t.vague, { temps: echeance(Math.max(0, vague.arrivee - vue.maintenant)) })}</span>
       {/if}
     </div>
   {/if}
@@ -49,7 +50,7 @@
           <dt>{t.gardes}</dt>
           <dd>{c.gardes}</dd>
           <dt>{t.duree}</dt>
-          <dd>{duree(c.duree_h * 3600)}</dd>
+          <dd>{echeance(c.duree_h * 3600)}</dd>
         </dl>
         <!-- D746 : le prix écrit au-dessus du bouton ; « Il te manque » quand le solde ne suffit pas. -->
         <p class="prix"><b>{nombre(c.prix_tx)}</b> TX</p>

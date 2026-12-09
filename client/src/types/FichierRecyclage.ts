@@ -4,4 +4,8 @@ export type FichierRecyclage = { rachat_pct: number, revente_pct: number, catego
 /**
  * L'enlèvement légal des déchets (D664) : ce prix par kg, plus la course pour ceux de l'Entrepôt.
  */
-enlevement_kg_tx: number, };
+enlevement_kg_tx: number, 
+/**
+ * Ce qu'il enlève (D750 : les déchets, pas la ferraille).
+ */
+enleve: Array<string>, };

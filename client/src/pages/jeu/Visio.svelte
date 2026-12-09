@@ -7,6 +7,7 @@
   import { nomPoint } from '../../lib/carte';
   import { CHEMIN_PLANETE, cheminCompagnie, cheminVille } from '../../lib/ecrans';
   import {
+    deMarque,
     enseigneDe,
     illustrationVitrine,
     IMAGES_ENSEIGNES,
@@ -134,7 +135,8 @@
   });
   /** Pendant la prise en main : tout ce que le joueur peut payer. */
   const points = $derived(verrou || choix === null ? pointsMax : Math.max(1, Math.min(pointsMax, choix)));
-  const prixRepair = $derived(Math.ceil(points * repair.tx_par_point - 1e-9));
+  // D750 : ce que le joueur paie est arrondi au TX inférieur (comme le serveur).
+  const prixRepair = $derived(Math.floor(points * repair.tx_par_point + 1e-9));
   async function reparer() {
     const ok = await agir({ type: 'commander_repair', points });
     if (ok) ui.offre = null;
@@ -259,7 +261,7 @@
       : lotOuvert && lot.compagnie !== null
         ? {
             compagnie: lot.compagnie,
-            titre: remplir(tv.offre_de, { compagnie: nomCompagnie(lot.compagnie) }),
+            titre: remplir(tv.ton_lot_pour, { compagnie: nomCompagnie(lot.compagnie) }),
             sous: lot.objets.length === 1 ? tv.lot_un : remplir(tv.lot_n, { n: lot.objets.length }),
           }
         : voirPanier && panier !== null
@@ -406,7 +408,7 @@
           {/key}
           <span class="parasites" aria-hidden="true"></span>
           <p class="qui">
-            <strong>{remplir(tv.offre_de, { compagnie: nomCompagnie(bandeau.compagnie) })}</strong>
+            <strong>{remplir(tv.offre_de, { de: deMarque(nomCompagnie(bandeau.compagnie)) })}</strong>
             <span>{bandeau.sous}</span>
           </p>
         {:else if appelant}
@@ -509,7 +511,7 @@
       </div>
     {:else if article}
       <div class="panneau">
-        <p class="lab">{remplir(t.offre.titre, { compagnie: nomCompagnie(article.compagnie) })}</p>
+        <p class="lab">{remplir(t.offre.titre, { de: deMarque(nomCompagnie(article.compagnie)) })}</p>
         <p class="objet">{nomObjet(article.objet)}</p>
         <div class="quantite">
           <span class="lab">{t.offre.quantite}</span>
@@ -592,7 +594,7 @@
           {remplir(tv.delai, { temps: trajet(compte.delai), tx: nombre(vue.etat.tx + compte.net) })}
         </p>
         <div class="boutons">
-          <button class="btn ghost sm" onclick={viderLot}>{tv.fermer}</button>
+          <button class="btn ghost sm" onclick={viderLot}>{tv.vider_lot}</button>
           <button class="btn plein" disabled={jeu.occupe || compte.articles.length === 0} onclick={vendreLot}>
             {remplir(tv5.visio.vendre_lot, { tx: nombre(compte.net) })}
           </button>

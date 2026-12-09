@@ -12,3 +12,6 @@ categories = ["vaisseau", "vehicule", "robot", "equipement", "baie", "defense", 
 # Capitale accepte (D658, D664) : ce prix par kg, plus la course de la Métropole pour ceux de l'Entrepôt ;
 # apportés par une flotte arrêtée en ville, pas de course.
 enlevement_kg_tx = 0.1
+# D750 (D857) : il n'enlève que les déchets ; la ferraille du Recycleur se vend chez Sellr. Le contrôleur de la
+# Capitale compte toujours la ferraille gardée à la base (capitale.toml, [inspection] dechets).
+enleve = ["scories"]

@@ -174,8 +174,8 @@ pub struct EtatBase {
     /// des Supports. Compté depuis le 07/12/2026.
     #[serde(default)]
     pub couverture_h: f64,
-    /// Les heures de couverture pas encore payées par la prime Support (D804), doublées pour une flotte
-    /// qui a combattu ; versées à la prochaine action.
+    /// Ancienne prime Support à l'heure de couverture (D804). Plus utilisée depuis D858 (la prime se paie à
+    /// l'interception d'un pillard en série) ; gardée pour relire les bases d'avant.
     #[serde(default)]
     pub prime_support_h: f64,
     /// La victoire de la planète à l'Effort de Guerre (D800) : le serveur l'écrit avant chaque action ;

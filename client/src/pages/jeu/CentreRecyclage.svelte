@@ -62,10 +62,10 @@
   // L'enlèvement légal des déchets de l'Entrepôt (D664) : le prix au kg plus la course ; la facture
   // compte pour le contrôleur de la Capitale (D658).
   const dechets = $derived(
-    catalogue.capitale.inspection.dechets
+    // D750 (Q14) : le Centre n'enlève que les déchets (recyclage.enleve) ; la ferraille se vend chez Sellr.
+    catalogue.recyclage.enleve
       .map((objet) => ({ objet, kg: (vue.etat.entrepot as Record<string, number>)[objet] ?? 0 }))
-      // D750 (Q14) : le Centre n'enlève que les déchets ; la ferraille se vend chez l'acheteur de la Métropole.
-      .filter((d) => d.kg > 0 && d.objet !== 'ferraille'),
+      .filter((d) => d.kg > 0),
   );
   const ferraille = $derived((vue.etat.entrepot as Record<string, number>).ferraille ?? 0);
   const acheteur = $derived(
@@ -82,7 +82,7 @@
       (catalogue.metropole.ville.find((v) => v.id === vue.etat.metropole) ?? catalogue.metropole.ville[0]).course_tx,
     ),
   );
-  const prixEnlevement = $derived(Math.ceil(kgDechets * regles.enlevement_kg_tx) + course);
+  const prixEnlevement = $derived(Math.floor(kgDechets * regles.enlevement_kg_tx + 1e-9) + course);
   async function enlever() {
     await agir(
       { type: 'enlever_dechets', flotte: null },

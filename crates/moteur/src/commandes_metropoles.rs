@@ -44,8 +44,6 @@ pub struct ReglesCommandes {
     /// Le prix : ce facteur × le rachat de Sellr.
     pub facteur_volume: f64,
     pub facteur_rare: f64,
-    /// Le Canal Radio annonce une commande remplie à ce pourcentage.
-    pub annonce_pct: f64,
 }
 
 /// Une commande de la Capitale d'une planète.
@@ -242,14 +240,14 @@ pub fn annoncer(d: &Donnees, etat: &mut EtatBase, depuis: i64, maintenant: i64) 
     let Some(planete) = d.planete_de_ville(&etat.metropole).map(|p| p.id.clone()) else {
         return;
     };
-    let seuil = d.metropole.commandes.annonce_pct / 100.0;
+    // D751 : la commande se livre en entier ; le Canal Radio annonce une fois qu'elle est remportée.
     let commandes = de_la_semaine(d, &planete, s);
     etat.commandes_annoncees
         .retain(|id| commandes.iter().any(|c| &c.id == id));
-    for c in commandes {
+    if let Some(c) = commandes.into_iter().next() {
         let fait = livre(&etat.commandes_livrees, &c.id);
         if c.quantite_kg > 0.0
-            && fait >= c.quantite_kg * seuil
+            && fait >= c.quantite_kg - 1e-6
             && !etat.commandes_annoncees.contains(&c.id)
         {
             etat.commandes_annoncees.push(c.id.clone());

@@ -89,7 +89,7 @@ achat_chez_soi_tx = 2.5
 # par_capitale commandes valables 7 jours ; au moins un minerai rare ; jamais deux semaines de suite le même ; pas le
 # charbon. Une seule Capitale au lieu de trois Métropoles : bases passe de 4 à 12 pour garder le volume de la planète. Quantité : bases × heures × une ligne de ligne_kg_h sur la roche la plus
 # riche en ce minerai, arrondie à deux chiffres. Prix : facteur × le rachat de Sellr. Le Canal Radio annonce la
-# publication, puis chaque commande remplie à annonce_pct %. publication_h : heure UTC du lundi (11 h = midi à
+# publication, puis la commande remportée (D751 : livrée en entier, par le premier colon). publication_h : heure UTC du lundi (11 h = midi à
 # Paris en hiver). PROVISOIRE (Q-K99, Q-K101) : l'heure, le nombre, les quantités.
 [commandes]
 publication_h = 11
@@ -104,7 +104,6 @@ heures = 24.0
 ligne_kg_h = 100.0
 facteur_volume = 2.0
 facteur_rare = 3.0
-annonce_pct = 80.0
 
 # Les trois Métropoles de chaque planète (D585, PROVISOIRE Q-K30), dans l'ordre des cartes
 # (cartes-jeu/<planète>/lieux.json, numéro 1, 2, 3). Teide en premier, avec ses villes ci-dessus.
@@ -443,41 +442,22 @@ achat = 500.0
 vente = 200.0
 
 # Agency : équipements de Centrale de première génération, et les trois outils (en attendant l'Atelier).
+# D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes. D750 (D857) : Agency ne reprend
+# rien ; l'occasion se cède au Centre de recyclage.
 [[article]]
 objet = "pompe_1"
 compagnie = "agency"
 achat = 300.0
-vente = 120.0
 
 [[article]]
 objet = "chaudiere_1"
 compagnie = "agency"
 achat = 400.0
-vente = 160.0
 
 [[article]]
 objet = "turbine_1"
 compagnie = "agency"
 achat = 400.0
-vente = 160.0
-
-[[article]]
-objet = "pompe_2"
-compagnie = "agency"
-# D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes.
-vente = 360.0
-
-[[article]]
-objet = "chaudiere_2"
-compagnie = "agency"
-# D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes.
-vente = 480.0
-
-[[article]]
-objet = "turbine_2"
-compagnie = "agency"
-# D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes.
-vente = 480.0
 
 [[article]]
 objet = "regulateur"

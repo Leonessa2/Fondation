@@ -80,7 +80,7 @@
             >
               <span class="tuile">{@render trace(a.trace, 24, a.couleur)}</span>
               <span class="nom">{t.apps[a.id]}</span>
-              {#if !a.prete}<small>{t.a_venir}</small>{/if}
+              <!-- Maquette V5 (tel_accueil) : pas de mention sous l’icône ; « à venir » reste dans le titre. -->
             </button>
           </li>
         {/each}
@@ -305,14 +305,6 @@
   .appli.fermee {
     cursor: default;
     color: #8fb0d3;
-  }
-  .appli.fermee .tuile {
-    opacity: 0.45;
-  }
-  .appli small {
-    margin-top: -3px;
-    font: 10px var(--mono);
-    color: #6f88ad;
   }
 
   /* --- Playlist ------------------------------------------------------------------------------- */

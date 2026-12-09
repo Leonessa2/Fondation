@@ -478,10 +478,9 @@
       {cmd.par_capitale} minerais</b>, valable {Math.round(cmd.periode_s / 3600)} h (D750, jour réel, PROVISOIRE Q-D750) : au moins un minerai
       rare, les autres de volume, jamais deux jours de suite le même. Quantité de chacun : {cmd.bases} bases × {cmd.heures} h × une ligne de
       {nombre(cmd.ligne_kg_h)} kg/h sur la roche la plus riche. Prix : {nombre(cmd.facteur_volume, 1)} × le rachat de Sellr (volume),
-      {nombre(cmd.facteur_rare, 1)} × (rare). Tout colon de la planète livre par cargo jusqu’à la Capitale, la taxe de la vente s’applique ; le
-      Canal Radio annonce la publication, puis chaque minerai rempli à {pourcent(cmd.annonce_pct)}. <i>Pas encore dans le jeu</i> (D750, D751) :
-      la livraison en entier et « le premier colon qui livre la commande complète la remporte » ; aujourd’hui chaque minerai se paie à la
-      livraison et la barre est commune.
+      {nombre(cmd.facteur_rare, 1)} × (rare). La commande se livre <b>en entier</b>, tous ses minerais dans un seul cargo jusqu’à la Capitale
+      (la taxe de la vente s’applique) : le <b>premier colon</b> qui la livre la remporte, elle est ensuite fermée jusqu’à la suivante (D751).
+      Le Canal Radio annonce la publication, puis la commande remportée.
     </p>
     <table>
       <thead><tr><th></th><th>Volume</th></tr></thead>
@@ -503,7 +502,15 @@
       Messages, Calculs, AG et Réglages sont « à venir ». <b>Métropole</b> : les enseignes en cartes par quartier, le visiophone et les paniers
       par enseigne (taxe de l’Imperium : 20 % sur les ventes, 10 % sur le combustible ; ce que le joueur paie est arrondi au TX inférieur). La
       zone industrielle ne vend que la <b>Gen I</b> (robots, pompes, chaudières, turbines, tourelles) : la suite est fabriquée par la ligue
-      Worker (D741). Le <b>Centre de Recyclage</b> ne prend que les <b>déchets</b> ; la ferraille se vend chez Sellr (D750).
+      Worker (D741). Le <b>Centre de Recyclage</b> n’enlève que les déchets ({c.recyclage.enleve.map((o) => nomObjet(o)).join(', ')}, {nombre(c.recyclage.enlevement_kg_tx, 1)} TX le kg) ;
+      la ferraille se vend chez Sellr, et le contrôleur de la Capitale la compte toujours comme déchet gardé à la base (D750, D858).
+      <b>Agency</b> ne reprend rien : l’occasion se cède au Centre de Recyclage. <b>Repair</b> facture {nombre(c.metropole.repair.tx_par_point, 2)} TX
+      le point, arrondi au TX inférieur (le tutoriel laisse donc 1 TX après la réparation).
+    </p>
+    <p class="note">
+      <b>Prime Support</b> (loi du Parlement, D751, D858) : le Trésor de la planète paie le montant voté (0 ou 150 TX, PROVISOIRE) au colon
+      qui intercepte un pillard <b>en série</b> : 3 vols ou plus sans être arrêté, c’est-à-dire 3 primes en attente sur sa tête. Caisse trop
+      courte : elle paie ce qu’elle a. L’ancienne prime à l’heure de couverture (D804) n’existe plus.
     </p>
     <p class="note">
       <b>Tiki Bar</b> : ouvert de {tiki.regles.ouvre_h} h à {tiki.regles.ferme_h} h du matin, heure réelle (UTC + {tiki.regles.decalage_h},

@@ -94,7 +94,7 @@
       });
     }
     // Les déchets se jettent dans la nature, loin de la base et des villes (D640).
-    const dechets = jeu.catalogue!.capitale.inspection.dechets;
+    const dechets = jeu.catalogue!.recyclage.enleve; // D750 : pas la ferraille
     const carte = jeu.catalogue!.carte;
     const enVille = Object.values(carte.villes).some((p) => p && estA(flotte, p)) || estA(flotte, carte.capitale);
     if (!enVille && !estA(flotte, vue.base) && dechets.some((o) => (flotte.soute[o] ?? 0) > 0)) {
@@ -150,7 +150,7 @@
     const villeIci = Object.values(carte.villes).some((p) => p && estA(flotte, p));
     const kgDechets = dechets.reduce((s, o) => s + (flotte.soute[o] ?? 0), 0);
     if (villeIci && kgDechets > 0) {
-      const prix = Math.ceil(kgDechets * jeu.catalogue!.recyclage.enlevement_kg_tx);
+      const prix = Math.floor(kgDechets * jeu.catalogue!.recyclage.enlevement_kg_tx + 1e-9);
       liste.push({
         action: { type: 'enlever_dechets', flotte: numero },
         libelle: remplir(t.enlever_dechets, { kg: Math.round(kgDechets), prix }),

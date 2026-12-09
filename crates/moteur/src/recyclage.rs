@@ -22,6 +22,8 @@ pub struct FichierRecyclage {
     pub categories: Vec<String>,
     /// L'enlèvement légal des déchets (D664) : ce prix par kg, plus la course pour ceux de l'Entrepôt.
     pub enlevement_kg_tx: f64,
+    /// Ce qu'il enlève (D750 : les déchets, pas la ferraille).
+    pub enleve: Vec<String>,
 }
 
 /// Le prix neuf d'un objet : le plus haut des enseignes qui le vendent.

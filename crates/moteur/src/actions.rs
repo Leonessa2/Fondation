@@ -465,11 +465,9 @@ pub enum Action {
         #[ts(optional)]
         entree: Option<String>,
     },
-    /// Livrer une commande de la Métropole (D289) : un cargo de son acheteur vient chercher le minerai.
-    LivrerCommande {
-        commande: String,
-        quantite: f64,
-    },
+    /// Livrer la commande du jour de la Capitale (D750, D751) : en entier, tous ses minerais dans un seul
+    /// cargo. Le premier colon qui la livre la remporte ; elle est ensuite fermée jusqu'à la suivante.
+    LivrerCommandeDuJour,
     /// Plusieurs actions d'un coup (« poser les 3 robots ») : toutes passent, ou aucune (D538).
     Lot {
         actions: Vec<Action>,
@@ -669,9 +667,9 @@ pub fn cout_amelioration(d: &Donnees, batiment: IdBatiment, niveau_vise: u32) ->
     })
 }
 
-/// Prix demandé par Repair pour réparer `points` points de dégâts.
+/// Prix demandé par Repair pour réparer `points` points de dégâts : arrondi au TX inférieur (D750).
 pub fn prix_repair(d: &Donnees, points: u32) -> i64 {
-    (f64::from(points) * d.metropole.repair.tx_par_point - 1e-9).ceil() as i64
+    (f64::from(points) * d.metropole.repair.tx_par_point + 1e-9).floor() as i64
 }
 
 /// Dit si l'amélioration d'un bâtiment est possible maintenant, sans rien changer.
@@ -1633,9 +1631,7 @@ fn appliquer(
             changements[*ligne] = maintenant + regles.delai_source_s;
             Ok(())
         }
-        Action::LivrerCommande { commande, quantite } => {
-            livrer_commande(d, etat, commande, *quantite, maintenant)
-        }
+        Action::LivrerCommandeDuJour => livrer_commande_du_jour(d, etat, maintenant),
         Action::ChoisirEntreeRaffinerie { ligne, entree } => {
             let r = &d.production.raffinerie;
             if *ligne >= r.lignes(etat.niveau(IdBatiment::Raffinerie)) {
@@ -3114,61 +3110,58 @@ fn envoyer_vente(
     });
 }
 
-/// Livre une commande de Métropole (D289), comme une vente à son acheteur : pas plus que ce qui manque.
-fn livrer_commande(
-    d: &Donnees,
-    etat: &mut EtatBase,
-    commande: &str,
-    quantite: f64,
-    maintenant: i64,
-) -> Result<(), Refus> {
+/// Livre la commande du jour de la Capitale (D289, D839, D750, D751), comme une vente : tous ses minerais, en
+/// entier, dans un seul cargo. Une commande dont un minerai a déjà été livré est remportée : fermée.
+fn livrer_commande_du_jour(d: &Donnees, etat: &mut EtatBase, maintenant: i64) -> Result<(), Refus> {
     if etat.tutoriel < TUTO_LIBRE {
         return Err(Refus::DemandeInvalide);
     }
-    // D839 : les commandes sont celles de la Capitale de sa planète.
-    let c = crate::commandes_metropoles::de_la_planete_de(d, &etat.metropole, maintenant)
-        .into_iter()
-        .find(|c| c.id == commande)
-        .ok_or(Refus::CommandeFermee)?;
-    let reste = c.quantite_kg - crate::commandes_metropoles::livre(&etat.commandes_livrees, &c.id);
-    if reste <= 1e-6 {
+    // D839 : la commande est celle de la Capitale de sa planète.
+    let commandes = crate::commandes_metropoles::de_la_planete_de(d, &etat.metropole, maintenant);
+    if commandes.is_empty()
+        || commandes
+            .iter()
+            .any(|c| crate::commandes_metropoles::livre(&etat.commandes_livrees, &c.id) > 1e-6)
+    {
         return Err(Refus::CommandeFermee);
-    }
-    if !quantite_valide(quantite) {
-        return Err(Refus::QuantiteInvalide);
     }
     if etat.structures_hs.contains(crate::superviseurs::CAPITALE) {
         return Err(Refus::StructureHorsService);
     }
-    let q = quantite.min(reste);
     if etat.commandes.len() >= etat.quais(d) {
         return Err(Refus::QuaisOccupes);
     }
-    prendre(etat, &c.objet, q)?;
-    // D658 : vendre du minerai laisse supposer des déchets.
-    etat.dechets_attendus_kg += crate::capitale::dechets_attendus(d, &c.objet, q);
+    if commandes
+        .iter()
+        .any(|c| etat.stock(&c.objet) + EPSILON < c.quantite_kg)
+    {
+        return Err(Refus::ObjetAbsent);
+    }
+    let mut articles = Vec::new();
+    let mut valeur = 0.0;
+    for c in &commandes {
+        prendre(etat, &c.objet, c.quantite_kg)?;
+        // D658 : vendre du minerai laisse supposer des déchets.
+        etat.dechets_attendus_kg += crate::capitale::dechets_attendus(d, &c.objet, c.quantite_kg);
+        articles.push(Materiau {
+            objet: c.objet.clone(),
+            quantite: c.quantite_kg,
+        });
+        valeur += c.quantite_kg * c.prix_tx_kg;
+    }
     // Le cargo va à la Capitale : son trajet et sa course sont ceux de la Métropole la plus proche.
     let compagnie = crate::superviseurs::CAPITALE.to_string();
-    let articles = [Materiau {
-        objet: c.objet.clone(),
-        quantite: q,
-    }];
     envoyer_vente(
-        d,
-        etat,
-        &compagnie,
-        &articles,
-        q * c.prix_tx_kg,
-        maintenant,
-        false,
-        false,
+        d, etat, &compagnie, &articles, valeur, maintenant, false, false,
     );
-    *etat.commandes_livrees.entry(c.id.clone()).or_insert(0.0) += q;
-    etat.livraisons
-        .push(crate::commandes_metropoles::Livraison {
-            commande: c.id,
-            kg: q,
-        });
+    for c in commandes {
+        etat.commandes_livrees.insert(c.id.clone(), c.quantite_kg);
+        etat.livraisons
+            .push(crate::commandes_metropoles::Livraison {
+                commande: c.id,
+                kg: c.quantite_kg,
+            });
+    }
     Ok(())
 }
 
@@ -5229,7 +5222,8 @@ mod tests {
             Err(Refus::TxInsuffisants)
         );
         jouer(&mut etat, &repair(74), 5002).unwrap();
-        assert_eq!(etat.tx, 0);
+        // D750 : 82,88 TX arrondis au TX inférieur.
+        assert_eq!(etat.tx, 1);
         assert_eq!(etat.tutoriel, TUTO_RELANCER_FOREUSE);
         let poser = Action::PoserRobot { generation: 0 };
         assert_eq!(jouer(&mut etat, &poser, 5003), Err(Refus::DemandeInvalide));
@@ -5288,7 +5282,7 @@ mod tests {
         assert_eq!(etat.niveau(IdBatiment::Foreuse), 1);
         // Pas de recharge : elle se termine à l'instant même.
         assert_eq!(etat.batiments[&IdBatiment::Foreuse].fin_recharge, 5012);
-        assert_eq!(etat.tx, 80);
+        assert_eq!(etat.tx, 81);
         assert_eq!(etat.tutoriel, TUTO_REGLER_CHARGE);
         let charge = Action::ReglerPuissance {
             mode: Mode::Manuel,
@@ -5401,7 +5395,7 @@ mod tests {
         temps::avancer(&mut etat, t);
         assert_eq!(etat.tutoriel, TUTO_LIVRER);
         jouer(&mut etat, &Action::Livrer { flotte: 0 }, t).unwrap();
-        assert_eq!(etat.tx, 80 + 60);
+        assert_eq!(etat.tx, 81 + 60);
         assert_eq!(etat.mission, None);
 
         // Du carburant de Total dans la soute : pas de livraison à payer.
@@ -5415,7 +5409,7 @@ mod tests {
             Err(Refus::TxInsuffisants)
         );
         jouer(&mut etat, &acheter(300.0), t).unwrap();
-        assert_eq!(etat.tx, 140 - 90);
+        assert_eq!(etat.tx, 141 - 90);
         jouer(&mut etat, &aller(d.carte.base), t).unwrap();
 
         // Pendant le retour : la base est réparée, les robots reprennent la Foreuse.
@@ -5486,8 +5480,8 @@ mod tests {
         );
     }
 
-    /// D289, D839 : une commande de la Capitale se livre par cargo, comme une vente, pas au-delà de ce qui
-    /// manque.
+    /// D750, D751 : la commande du jour de la Capitale se livre en entier, dans un seul cargo ; le premier qui
+    /// la livre la remporte.
     #[test]
     fn une_commande_de_la_capitale_se_livre() {
         let d = donnees();
@@ -5496,59 +5490,57 @@ mod tests {
         let commandes = crate::commandes_metropoles::de_la_planete_de(d, &etat.metropole, t);
         assert_eq!(commandes.len(), 3);
         let c = commandes[0].clone();
-        let livrer = |quantite| Action::LivrerCommande {
-            commande: c.id.clone(),
-            quantite,
-        };
+        let livrer = Action::LivrerCommandeDuJour;
         etat.tutoriel = 0;
-        assert_eq!(
-            jouer(&mut etat, &livrer(10.0), t),
-            Err(Refus::DemandeInvalide)
-        );
+        assert_eq!(jouer(&mut etat, &livrer, t), Err(Refus::DemandeInvalide));
         etat.tutoriel = TUTO_LIBRE;
-        assert_eq!(jouer(&mut etat, &livrer(10.0), t), Err(Refus::ObjetAbsent));
-        // Il en manque encore 10 kg : on n'en livre pas plus.
-        etat.commandes_livrees
-            .insert(c.id.clone(), c.quantite_kg - 10.0);
-        etat.ajouter(&c.objet, 50.0);
-        jouer(&mut etat, &livrer(50.0), t).unwrap();
-        assert!((etat.stock(&c.objet) - 40.0).abs() < 1e-9);
-        assert_eq!(etat.livraisons.len(), 1);
-        assert!((etat.livraisons[0].kg - 10.0).abs() < 1e-9);
-        let cargo = etat.commandes.last().unwrap();
-        assert_eq!(cargo.brut_tx, (10.0 * c.prix_tx_kg + 1e-9).floor() as i64);
-        assert_eq!(cargo.compagnie, "capitale");
-        assert_eq!(
-            jouer(&mut etat, &livrer(1.0), t),
-            Err(Refus::CommandeFermee)
-        );
-        // Une commande d'une autre semaine : fermée.
-        let autre = Action::LivrerCommande {
-            commande: "1-teide-0".into(),
-            quantite: 1.0,
-        };
-        assert_eq!(jouer(&mut etat, &autre, t), Err(Refus::CommandeFermee));
+        // Il manque un minerai : rien ne part.
+        for k in &commandes[..2] {
+            etat.ajouter(&k.objet, k.quantite_kg);
+        }
+        assert_eq!(jouer(&mut etat, &livrer, t), Err(Refus::ObjetAbsent));
+        etat.ajouter(&commandes[2].objet, commandes[2].quantite_kg + 7.0);
         // Capitale sabotée : plus de livraison.
         etat.structures_hs
             .insert(crate::superviseurs::CAPITALE.to_string());
-        etat.commandes_livrees.clear();
         assert_eq!(
-            jouer(&mut etat, &livrer(1.0), t),
+            jouer(&mut etat, &livrer, t),
             Err(Refus::StructureHorsService)
         );
         etat.structures_hs.clear();
-        etat.commandes_livrees.insert(c.id.clone(), c.quantite_kg);
-        // Le Canal Radio annonce la publication (chaque jour, D750), puis la commande remplie.
+        jouer(&mut etat, &livrer, t).unwrap();
+        assert!((etat.stock(&commandes[2].objet) - 7.0).abs() < 1e-6);
+        assert_eq!(etat.livraisons.len(), 3);
+        let cargo = etat.commandes.last().unwrap();
+        let valeur: f64 = commandes.iter().map(|k| k.quantite_kg * k.prix_tx_kg).sum();
+        assert_eq!(cargo.brut_tx, (valeur + 1e-9).floor() as i64);
+        assert_eq!(cargo.compagnie, "capitale");
+        // Remportée : fermée pour tout le monde.
+        let mut autre = EtatBase::neuve(t);
+        autre.tutoriel = TUTO_LIBRE;
+        for k in &commandes {
+            autre.ajouter(&k.objet, k.quantite_kg);
+        }
+        autre.commandes_livrees.insert(c.id.clone(), c.quantite_kg);
+        assert_eq!(jouer(&mut autre, &livrer, t), Err(Refus::CommandeFermee));
+        etat.commandes_livrees.clear();
+        for k in &commandes {
+            etat.commandes_livrees.insert(k.id.clone(), k.quantite_kg);
+        }
+        // Le Canal Radio annonce la publication (chaque jour, D750), puis la commande remportée.
         etat.journal.clear();
         crate::commandes_metropoles::annoncer(d, &mut etat, t - d.metropole.commandes.periode_s, t);
         assert!(etat
             .journal
             .iter()
             .any(|m| matches!(m.quoi, crate::journal::Evenement::CommandesPubliees { .. })));
-        assert!(etat
-            .journal
-            .iter()
-            .any(|m| matches!(&m.quoi, crate::journal::Evenement::CommandeRemplie { objet, .. } if *objet == c.objet)));
+        assert!(
+            etat.journal
+                .iter()
+                .filter(|m| matches!(&m.quoi, crate::journal::Evenement::CommandeRemplie { .. }))
+                .count()
+                == 1
+        );
         let avant = etat.journal.len();
         crate::commandes_metropoles::annoncer(d, &mut etat, t, t + 60);
         assert_eq!(etat.journal.len(), avant);
@@ -5860,7 +5852,7 @@ mod tests {
     fn la_reprise_a_mi_parcours() {
         let etat = mi_parcours("teide", T0).unwrap();
         assert_eq!(etat.tutoriel, TUTO_REGLER_CHARGE);
-        assert_eq!(etat.tx, 80);
+        assert_eq!(etat.tx, 81);
         assert_eq!(etat.degats_pct, 25.0);
         assert_eq!(etat.niveau(IdBatiment::Foreuse), 1);
         assert_eq!(etat.commandement.maintenance.len(), 3);

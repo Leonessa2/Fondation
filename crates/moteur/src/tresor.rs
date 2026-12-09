@@ -14,30 +14,17 @@ pub struct Caisse {
     pub verse_tx: i64,
 }
 
-/// La prime Support (D804) : les heures de couverture en attente, au taux voté, payées par le Trésor
-/// de la planète. Caisse vide ou trop courte : ce qui manque est perdu. Appelée par le serveur après
-/// l'action, la base à l'heure.
-pub fn payer_prime_support(etat: &mut EtatBase, instant: i64) {
-    let taux = crate::parlement::lois_de(etat, &etat.planete).prime_support_tx_h;
-    if taux == 0 {
-        etat.prime_support_h = 0.0;
-        return;
-    }
-    let du = etat.prime_support_h * f64::from(taux);
-    let entier = du.floor() as i64;
-    if entier <= 0 {
-        return;
-    }
+/// D751 : un pillard est « en série » à partir de ce nombre de vols sans être arrêté. PROVISOIRE.
+pub const PRIME_SUPPORT_SERIE: usize = 3;
+
+/// La prime Support (D750, D751, D858) : le colon qui intercepte un pillard en série touche le montant voté,
+/// payé par le Trésor de la planète ; caisse trop courte, elle paie ce qu'elle a. Rend ce qui a été versé.
+/// Appelée par le serveur à l'interception, avec la caisse de la planète dans la base.
+pub fn payer_prime_support(etat: &mut EtatBase, montant: u32, instant: i64) -> i64 {
     let caisse = (etat.caisse.tresor_tx - etat.caisse.verse_tx).max(0);
-    let tx = entier.min(caisse);
-    // Payée en entier : le reste d'un TX attend ; sinon tout part.
-    etat.prime_support_h = if tx == entier {
-        (du - entier as f64) / f64::from(taux)
-    } else {
-        0.0
-    };
+    let tx = i64::from(montant).min(caisse);
     if tx <= 0 {
-        return;
+        return 0;
     }
     etat.tx += tx;
     etat.caisse.verse_tx += tx;
@@ -49,40 +36,25 @@ pub fn payer_prime_support(etat: &mut EtatBase, instant: i64) {
             tx,
         },
     );
+    tx
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// D804 : la prime Support se paie au taux voté, dans la limite du Trésor ; le reste est perdu.
+    /// D751 : la prime Support se paie au montant voté, dans la limite du Trésor.
     #[test]
     fn la_prime_support_se_paie_sur_le_tresor() {
         let mut etat = EtatBase::neuve(0);
-        let planete = etat.planete.clone();
-        etat.prime_support_h = 2.5;
-        // Pas de loi : pas de prime, et les heures partent.
-        payer_prime_support(&mut etat, 10);
-        assert_eq!(etat.prime_support_h, 0.0);
-        let lois = crate::parlement::Lois {
-            prime_support_tx_h: 40,
-            ..Default::default()
-        };
-        etat.lois.insert(planete, lois);
-        etat.prime_support_h = 2.51;
-        etat.caisse.tresor_tx = 1000;
         let avant = etat.tx;
-        payer_prime_support(&mut etat, 10);
-        assert_eq!(etat.tx - avant, 100);
-        assert_eq!(etat.caisse.verse_tx, 100);
-        assert!(
-            (etat.prime_support_h - 0.01).abs() < 1e-9,
-            "le reste d'un TX attend"
-        );
-        // Caisse trop courte : elle paie ce qu'elle a, le reste est perdu.
-        etat.prime_support_h = 30.0;
-        payer_prime_support(&mut etat, 20);
-        assert_eq!(etat.tx - avant, 1000);
-        assert_eq!(etat.prime_support_h, 0.0);
+        assert_eq!(payer_prime_support(&mut etat, 150, 10), 0, "caisse vide");
+        etat.caisse.tresor_tx = 1000;
+        assert_eq!(payer_prime_support(&mut etat, 0, 10), 0, "pas de loi");
+        assert_eq!(payer_prime_support(&mut etat, 150, 10), 150);
+        assert_eq!(etat.caisse.verse_tx, 150);
+        etat.caisse.tresor_tx = 200;
+        assert_eq!(payer_prime_support(&mut etat, 150, 20), 50, "ce qui reste");
+        assert_eq!(etat.tx - avant, 200);
     }
 }

@@ -691,7 +691,7 @@ async fn la_base_du_joueur(base: PgPool) {
         )
         .await;
     assert_eq!(milieu.corps["etat"]["tutoriel"], 20);
-    assert_eq!(milieu.corps["etat"]["tx"], 80);
+    assert_eq!(milieu.corps["etat"]["tx"], 81);
     banc.appel(Method::POST, "/api/base/recommencer", None, Some(&helia))
         .await;
 
@@ -2891,8 +2891,8 @@ async fn le_tchat_de_la_planete(base: PgPool) {
         .unwrap();
 }
 
-/// D289 et D287 : les commandes des Métropoles et le stock d'exotique sont partagés par la planète. Deux colons
-/// livrent la même commande sans la dépasser ; deux ventes d'aliarium à Port-Sélène font monter le même stock.
+/// D289, D751 et D287 : la commande du jour et le stock d'exotique sont partagés par la planète. Le premier
+/// colon qui livre la commande en entier la remporte, le second est refusé ; deux ventes d'aliarium à Port-Sélène font monter le même stock.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn commandes_et_stock_d_exotique_partages(base: PgPool) {
     use moteur::etat::{EtatBase, TUTO_LIBRE};
@@ -2915,10 +2915,8 @@ async fn commandes_et_stock_d_exotique_partages(base: PgPool) {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_secs() as i64;
-    let c = moteur::commandes_metropoles::de_la_planete_de(d, "port_selene", maintenant)
-        .into_iter()
-        .next()
-        .expect("une commande cette semaine");
+    let liste = moteur::commandes_metropoles::de_la_planete_de(d, "port_selene", maintenant);
+    let c = liste.first().cloned().expect("une commande aujourd'hui");
     for nom in noms {
         let (id, texte): (uuid::Uuid, String) =
             sqlx::query_as("select id, etat::text from bases where nom = $1")
@@ -2928,7 +2926,9 @@ async fn commandes_et_stock_d_exotique_partages(base: PgPool) {
                 .unwrap();
         let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
         etat.tutoriel = TUTO_LIBRE;
-        etat.ajouter(&c.objet, c.quantite_kg);
+        for k in &liste {
+            etat.ajouter(&k.objet, k.quantite_kg);
+        }
         etat.ajouter("aliarium", 40.0);
         sqlx::query("update bases set etat = $2::jsonb where id = $1")
             .bind(id)
@@ -2937,38 +2937,29 @@ async fn commandes_et_stock_d_exotique_partages(base: PgPool) {
             .await
             .unwrap();
     }
-    let livrer = |kg: f64| json!({ "type": "livrer_commande", "commande": c.id, "quantite": kg });
+    let livrer = json!({ "type": "livrer_commande_du_jour" });
     let premiere = banc
         .appel(
             Method::POST,
             "/api/base/action",
-            Some(livrer(c.quantite_kg - 5.0)),
+            Some(livrer.clone()),
             Some(&cookies[0]),
         )
         .await;
     assert_eq!(premiere.statut, StatusCode::OK, "{:?}", premiere.corps);
-    // Il ne manque que 5 kg : Varek n'en livre pas plus, puis la commande est fermée.
-    let seconde = banc
-        .appel(
-            Method::POST,
-            "/api/base/action",
-            Some(livrer(50.0)),
-            Some(&cookies[1]),
-        )
-        .await;
-    assert_eq!(seconde.statut, StatusCode::OK, "{:?}", seconde.corps);
     let livre: f64 = sqlx::query_scalar("select livre_kg from commandes_metropoles where id = $1")
         .bind(&c.id)
         .fetch_one(&base)
         .await
         .unwrap();
     assert!((livre - c.quantite_kg).abs() < 1e-6, "{livre}");
+    // Remportée par Helia : Varek arrive trop tard.
     let fermee = banc
         .appel(
             Method::POST,
             "/api/base/action",
-            Some(livrer(1.0)),
-            Some(&cookies[2]),
+            Some(livrer),
+            Some(&cookies[1]),
         )
         .await;
     assert_eq!(fermee.corps["erreur"], "commande_fermee");

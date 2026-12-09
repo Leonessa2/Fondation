@@ -107,8 +107,16 @@
           {#if a.a_moi}
             <button class="cta discret" disabled={jeu.occupe} onclick={() => void retirer(a)}>{t.retirer}</button>
           {:else}
-            <button class="cta" disabled={jeu.occupe || vue.etat.tx < a.prix_tx + livraison} onclick={() => void acheter(a)}>
-              {remplir(t.acheter, { tx: nombre(a.prix_tx), livraison: nombre(livraison) })}
+            <!-- D746 : « Il te manque N TX » en orange quand le solde ne suffit pas (un seul modèle de bouton). -->
+            <button
+              class="cta"
+              class:manque={vue.etat.tx < a.prix_tx + livraison}
+              disabled={jeu.occupe || vue.etat.tx < a.prix_tx + livraison}
+              onclick={() => void acheter(a)}
+            >
+              {vue.etat.tx < a.prix_tx + livraison
+                ? remplir(textes.jeu.ville_v5.manque, { tx: nombre(a.prix_tx + livraison - vue.etat.tx) })
+                : remplir(t.acheter, { tx: nombre(a.prix_tx), livraison: nombre(livraison) })}
             </button>
           {/if}
         </li>

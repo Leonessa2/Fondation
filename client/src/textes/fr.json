@@ -655,7 +655,7 @@
       "quorum_non": "{n} voix · quorum non atteint",
       "ouvertes": "Oui, ouvertes",
       "fermees": "Non, fermées",
-      "prime_tx_h": "{tx} TX par heure",
+      "prime_tx_h": "{tx} TX par interception",
       "sans_prime": "Pas de prime",
       "mon_vote": " · ton vote",
       "vote_fait": "Vote enregistré : {option}. Modifiable jusqu’à la clôture.",
@@ -672,7 +672,7 @@
       "versements": "versements",
       "radio_aide": "{aide} : {tx} TX versés par le Trésor public.",
       "aides": {
-        "prime_support": { "nom": "Prime Support", "texte": "Votée au Parlement : par heure de couverture chez un colon de la planète, doublée après un combat." }
+        "prime_support": { "nom": "Prime Support", "texte": "Votée au Parlement : pour l’interception d’un pillard en série (3 vols ou plus sans être arrêté)." }
       },
       "citoyens": "Citoyens actifs",
       "citoyens_texte": "{n} colons ont joué cette semaine. Il faut {quorum} voix pour qu’une loi change.",
@@ -694,8 +694,8 @@
           "texte": "Sur les transactions entre colons : chaque vente au Comptoir de {planete}, payée par le vendeur en plus de la taxe de l’Imperium. Versée au Trésor public."
         },
         "prime_support": {
-          "titre": "Prime Support : 40 TX par heure de couverture",
-          "texte": "Payée par le Trésor aux colons qui laissent une flotte en couverture chez un colon de {planete}. Prime doublée s’ils combattent. Versée à leur prochaine action ; caisse vide, prime perdue."
+          "titre": "Prime Support : 150 TX par interception",
+          "texte": "Payée par le Trésor au colon qui intercepte un pillard en série : 3 vols ou plus sans être arrêté."
         }
       }
     },
@@ -821,7 +821,8 @@
       },
       "tiki": {
         "badge": "Badge décoratif · {tx} TX",
-        "ouvre": "Ouvre dans {temps}"
+        "ouvre": "Ouvre dans {temps}",
+        "personne": "Personne à qui offrir"
       },
       "avis": {
         "texte": "Chaque raid d’un pillard d’une autre planète contre tes bases, tes flottes ou tes installations met une prime sur sa tête. L’intercepter rapporte la prime, qui baisse avec le temps ; piller sa colonie en rapporte une part.",
@@ -859,7 +860,7 @@
         "objet_un": "1 objet",
         "objets_n": "{n} objets",
         "tout_cocher": "Tout cocher ({n})",
-        "coche": "Coche ce que tu vends : un cargo de {nom} vient le chercher à ta base.",
+        "coche": "Coche ce que tu vends : un cargo {de} vient le chercher à ta base.",
         "autres": "Afficher les {n} autres objets ›",
         "tout_ce_que": "Tout ce que {nom} rachète",
         "offres": "{n} offres",
@@ -868,6 +869,9 @@
       },
       "enseigne": {
         "enseignes": "Enseignes de la Métropole",
+        "racc_ferme": "{nom} · fermé, ouvre dans {temps}",
+        "racc_panier": "{nom} · panier en cours",
+        "catalogue_vide_recyclage": "Le Centre ne vend rien pour l’instant",
         "ouvre": "Ouvre dans",
         "horaires": "ouvert de {ouvre} h à {ferme} h, heure réelle",
         "degats": "Dégâts de ta base",
@@ -1793,7 +1797,7 @@
         "inserer": "Console éteinte. Clique sur ton Hexatag pour l’examiner."
       },
       "offre": {
-        "titre": "Offre de {compagnie}",
+        "titre": "Offre {de}",
         "quantite": "Quantité",
         "verrou": "Quantité fixée pendant la prise en main.",
         "prix": "Prix ({taux} TX l’unité)",
@@ -3025,7 +3029,7 @@
           "nom": "Trader",
           "devise": "« Le businessman : il achète, transporte et revend. »",
           "compagnie": "Leviathan Logistics",
-          "compagnie_note": "contrats de livraison en gros (proposition)",
+          "compagnie_note": "contrats de livraison en gros",
           "avantages": [
             [
               "Frais de port",
@@ -3034,7 +3038,7 @@
             ],
             [
               "Boutique Trader",
-              "Revendez aux colons ce que vous avez acheté",
+              "Revends aux colons ce que tu as acheté",
               "ACCÈS"
             ],
             [
@@ -3067,7 +3071,7 @@
             ],
             [
               "Boutique Worker",
-              "Mettez vos lots en vente aux Traders et colons",
+              "Mets tes lots en vente aux Traders et colons",
               "ACCÈS"
             ],
             [
@@ -3085,7 +3089,7 @@
           "avantages": [
             [
               "Couverture",
-              "Laissez une flotte en défense chez un colon de Teide",
+              "Laisse une flotte en défense chez un colon de Teide",
               "ACCÈS"
             ],
             [
@@ -3124,10 +3128,11 @@
       "soute_vendue": "{nom} : soute vendue, {tx} TX.",
       "soute_rien": "Rien dans la soute que {nom} rachète.",
       "soute_note": "Vendu sur place, au cours du jour : pas de cargo ni de course ; la taxe de {taxe} % est déduite. Le carburant reste à bord.",
-      "offre_de": "Offre de {compagnie}",
+      "offre_de": "Offre {de}",
       "lot_pour": "Lot pour {compagnie}",
-      "lot_un": "ton lot d’un objet",
-      "lot_n": "ton lot de {n} objets",
+      "ton_lot_pour": "Ton lot pour {compagnie}",
+      "lot_un": "1 objet",
+      "lot_n": "{n} objets",
       "cours": "Cours du jour",
       "taxe": "Taxe de l’Imperium ({pct} %)",
       "course": "Course du cargo (une pour tout le lot)",
@@ -3139,12 +3144,12 @@
       "net": "Tu recevras",
       "delai": "Paiement à l’arrivée du cargo ({temps}). Ton solde passera à {tx} TX.",
       "vendre": "Vendre le lot",
-      "fermer": "Fermer",
+      "vider_lot": "Vider le lot",
       "fait": "Lot vendu à {compagnie} : {tx} TX à l’arrivée du cargo ({temps}).",
       "cargo_lot": "lot de {n} objets",
       "cargo_panier": "panier de {n} articles",
-      "panier_un": "Ton panier · 1 article",
-      "panier_n": "Ton panier · {n} articles",
+      "panier_un": "1 article",
+      "panier_n": "{n} articles",
       "moins": "Moins",
       "plus": "Plus",
       "retirer": "Retirer",
@@ -3175,7 +3180,7 @@
       "en_stock_un": "1 objet en stock",
       "en_stock_n": "{n} objets en stock",
       "rien_a_vendre": "Rien à vendre ici pour l’instant.",
-      "catalogue": "Tout le catalogue de {compagnie} · {n} offres",
+      "catalogue": "Tout le catalogue {de} · {n} offres",
       "colonnes": {
         "choix": "Choix",
         "lot": "Lot",
@@ -3821,7 +3826,7 @@
       },
       "playlist": [
         { "titre": "Néons de Port-Sélène", "artiste": "Playlist du colon" },
-        { "titre": "Hymne à l’Impératrice (version longue)", "artiste": "Chœur impérial" },
+        { "titre": "Hymne à l’Impératrice", "artiste": "Chœur impérial" },
         { "titre": "Poussière d’Aliare", "artiste": "Les Foreurs" },
         { "titre": "Signal faible", "artiste": "Riverdale FM" }
       ]
@@ -4062,7 +4067,7 @@
       "titre": "Capitale",
       "sur": "Capitale impériale · siège du gouvernement",
       "texte": "Ici, les colons votent les lois, Angie, l’IA de Teide, publie les décrets et chacun finance les chantiers de la planète.",
-      "bientot": "Bientôt",
+      "bientot": "à venir",
       "retour": "Capitale",
       "solde": "Ton solde",
       "batiments": "Les institutions de la Capitale",
@@ -4087,6 +4092,7 @@
         "manque_un": "Il te manque 1 minerai",
         "manque_n": "Il te manque {n} minerais",
         "remplie": "Remplie",
+        "remportee": "Commande remportée : la prochaine paraît à midi.",
         "note": "Une commande se livre en entier. Certains minerais y sont payés moins que chez Sellr, mais la commande complète vaut plus. Un cargo l’emporte à la Capitale, la taxe de la vente s’applique. Le premier colon qui livre la commande complète remporte l’offre. Nouvelle commande chaque jour, à d’autres prix.",
         "aucune": "Pas de commande en ce moment : la prochaine paraît bientôt."
       },
@@ -4334,8 +4340,9 @@
       "ravitailleur": "Carburant et vivres pour les flottes",
       "logistique": "Transport et grue de chantier"
     },
-    "vaisseau_fiche": "{classe} · soute {soute} · blindage {blindage} · terrestre avec un Moteur, aérien avec un Propulseur",
+    "vaisseau_fiche": "{classe} · soute {soute} · blindage {blindage}",
     "vaisseau_embarque": " · embarque {n} véhicules",
+    "vaisseau_embarque_un": " · embarque 1 véhicule",
     "domaines": {
       "terre": "terrestre",
       "air": "aérien"
@@ -4577,7 +4584,7 @@
     "journal": {
       "commandes_source": "Capitale",
       "commandes_publiees": "La Capitale de {planete} publie la commande du jour, payée 2 à 3 fois le prix de Sellr, jusqu’à demain midi.",
-      "commande_remplie": "La commande de {objet} de la Capitale est remplie à {pct} % : dépêche-toi de livrer ce qu’il reste.",
+      "commande_remplie": "La commande du jour de la Capitale est remportée : la prochaine paraît à midi.",
       "commandes_voir": "Commandes",
       "raid": "Raid",
       "raid_subi": "{attaquant} a raidé la base : état {pct} %.",

@@ -633,10 +633,6 @@ pub async fn agir(
     base.lois = lois_en_vigueur(&mut transaction).await?;
     // D800 : la victoire de la planète à l'Effort de Guerre, et ses bonus.
     crate::effort::ecrire_victoire(&mut transaction, &planete, &mut base).await?;
-    // D804 : la prime Support en attente (ou qui naîtra pendant l'action, une flotte étant en
-    // couverture) se paie aussi sur le Trésor.
-    let prime = base.prime_support_h > 0.0 || base.flottes.iter().any(|f| f.couverture.is_some());
-    base.caisse = caisse_planete(&mut transaction, &planete, prime).await?;
     // D651 : l'avancement des chantiers de la planète, verrouillé si le joueur y contribue.
     let don = matches!(action, Action::ContribuerChantier { .. });
     base.chantiers = avancement_chantiers(&mut transaction, &planete, don).await?;
@@ -662,7 +658,6 @@ pub async fn agir(
         )
         .await?;
     }
-    moteur::tresor::payer_prime_support(&mut base, instant);
     // D828 : les vers qui surgiront pour les flottes de la base préviennent les bases proches.
     crate::vers::garder_surgis(
         &mut transaction,
@@ -1429,7 +1424,7 @@ async fn ma_base(connexion: &mut sqlx::PgConnection, compte_id: Uuid) -> Resulta
 }
 
 /// Une entrée ou une sortie du Trésor public d'une planète (D649, D650).
-async fn mouvement_tresor(
+pub(crate) async fn mouvement_tresor(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
     tx: i64,
@@ -2023,7 +2018,7 @@ async fn choix_en_vigueur(
 }
 
 /// Les lois en vigueur sur chaque planète (D649), pour le moteur.
-async fn lois_en_vigueur(
+pub(crate) async fn lois_en_vigueur(
     connexion: &mut sqlx::PgConnection,
 ) -> Resultat<std::collections::BTreeMap<String, moteur::parlement::Lois>> {
     let d = moteur::donnees::donnees();
@@ -2302,7 +2297,7 @@ pub async fn voter(
 /// Ce que le Trésor de la planète peut payer pendant l'action (D649, D804). Si une prime Support
 /// attend, le Trésor est verrouillé jusqu'à la fin de l'action : deux colons ne dépensent pas la
 /// même caisse.
-async fn caisse_planete(
+pub(crate) async fn caisse_planete(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
     prime: bool,

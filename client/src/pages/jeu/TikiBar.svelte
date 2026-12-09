@@ -33,17 +33,21 @@
   <h2>{t.titre}</h2>
   {#if colons === null}
     <p class="vide" role="status">{t.charge}</p>
-  {:else if colons.length === 0}
-    <p class="vide">{t.personne}</p>
   {:else}
-    <label class="pour">
-      <span>{t.pour}</span>
-      <select bind:value={choisi} disabled={ferme !== null} class:off={ferme !== null}>
-        {#each colons as nom (nom)}<option value={nom}>{nom}</option>{/each}
-      </select>
-    </label>
+    {#if colons.length === 0}
+      <p class="vide">{t.personne}</p>
+    {:else}
+      <label class="pour">
+        <span>{t.pour}</span>
+        <select bind:value={choisi} disabled={ferme !== null} class:off={ferme !== null}>
+          {#each colons as nom (nom)}<option value={nom}>{nom}</option>{/each}
+        </select>
+      </label>
+    {/if}
+    <!-- Maquette V5 : la liste des cadeaux reste affichée ; sans colon à qui offrir, les boutons le disent. -->
     <ul class="cadeaux">
       {#each cadeaux as c (c.id)}
+        {@const personne = colons.length === 0}
         <li>
           <h3>{noms[c.id]?.nom ?? c.id}</h3>
           <p>{noms[c.id]?.texte ?? ''}</p>
@@ -51,17 +55,19 @@
           <span class="deco">{remplir(tv.badge, { tx: nombre(c.prix_tx) })}</span>
           <button
             class="cta"
-            class:off={ferme !== null}
-            class:manque={ferme === null && vue.etat.tx < c.prix_tx}
-            disabled={jeu.occupe || ferme !== null || choisi === '' || vue.etat.tx < c.prix_tx}
+            class:off={ferme !== null || personne}
+            class:manque={ferme === null && !personne && vue.etat.tx < c.prix_tx}
+            disabled={jeu.occupe || ferme !== null || personne || choisi === '' || vue.etat.tx < c.prix_tx}
             onclick={() =>
               void offrirCadeau({ base: choisi, cadeau: c.id }, remplir(t.offert, { nom: noms[c.id]?.nom ?? c.id, colon: choisi }))}
           >
             {ferme !== null
               ? remplir(tv.ouvre, { temps: ferme })
-              : vue.etat.tx < c.prix_tx
-                ? remplir(textes.jeu.ville_v5.manque, { tx: nombre(c.prix_tx - vue.etat.tx) })
-                : remplir(t.offrir, { tx: nombre(c.prix_tx) })}
+              : personne
+                ? tv.personne
+                : vue.etat.tx < c.prix_tx
+                  ? remplir(textes.jeu.ville_v5.manque, { tx: nombre(c.prix_tx - vue.etat.tx) })
+                  : remplir(t.offrir, { tx: nombre(c.prix_tx) })}
           </button>
         </li>
       {/each}

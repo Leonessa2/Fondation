@@ -31,10 +31,10 @@ id = "taxe_superviseurs"
 options = [0, 5, 10]
 defaut = 0
 
-# Prime Support (D804, maquette L-16) : TX par heure de couverture, payés par le Trésor public aux colons qui
-# laissent une flotte en couverture chez un colon de la planète ; doublée pour une flotte qui a combattu en
-# renfort. 0 = pas de prime. Versée à la prochaine action du colon ; caisse vide, prime perdue.
+# Prime Support (D804, D750, D751, D858) : TX payés par le Trésor public au colon qui intercepte un pillard en
+# série (3 vols ou plus sans être arrêté, moteur::tresor::PRIME_SUPPORT_SERIE). 0 = pas de prime ; caisse trop
+# courte, elle paie ce qu'elle a. PROVISOIRE (D751, Jonathan « à toi de voir ») : 150 TX, 3 vols.
 [[loi]]
 id = "prime_support"
-options = [0, 40]
+options = [0, 150]
 defaut = 0
