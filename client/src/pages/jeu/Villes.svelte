@@ -9,7 +9,7 @@
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import { nomVille, sousVille, trajet, villeProche, villesConnues } from '../../lib/villes';
-  import { attente, TUTO } from '../../lib/visio.svelte';
+  import { attente, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import { rachatDuJour } from '../../lib/ventes.svelte';
   import type { VueBase } from '../../types/VueBase';
@@ -40,7 +40,7 @@
             <b>{nomVille(ville.id)}</b>
             <span>{sousVille(ville.id)}</span>
             <span>{cours(ville.acheteur)}</span>
-            <span class="temps">{remplir(t.trajet, { temps: trajet(ville.delai_s) })}</span>
+            <span class="temps">{remplir(t.trajet, { temps: trajet(vue.etat.tutoriel < TUTO_FINI ? ville.delai_tutoriel_s : ville.delai_s) })}</span>
           </span>
         </Lien>
         <button

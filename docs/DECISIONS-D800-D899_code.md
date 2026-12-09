@@ -975,3 +975,30 @@ l'intermédiaire des Superviseurs »). Choix PROVISOIRES (Q-K115), chiffres dans
   trois colonnes (photo ; nom, rôle et chiffres ; dépôt et état en jauges), puis les composants en lignes comme des
   équipements (image, nom et état, ce qu'ils font et prennent, le Stockage avec ses cases), et dessous l'effet sur le
   front, les colons et les lots en route.
+
+**D865 · 09/12/2026 · Revue de la prise en main, partie jouée en entier** (codé ; Jonathan, 09/12 : « revois le tuto en
+profondeur » ; déjà en D855 : « il va falloir profondément revoir le tuto »). Partie complète d'un compte neuf, en
+local, de l'étape 0 à la fin ; ce qui clochait est corrigé côté client (le moteur ne change pas) :
+- **Fin de la prise en main** : depuis D855, le premier lot de la Raffinerie mène tout droit au jeu libre ; les répliques
+  du bilan (E39 à E41) ne s'affichaient donc jamais. La scène finale reprend le bilan : ce qui sort (téidite, un peu de
+  ferrite, cuprite, aluminium), les déchets (près de la moitié du lot), puis le Recycleur, à acheter en kit à l'Office
+  des bâtiments de la Capitale (D855) et à installer depuis l'Entrepôt. Les scènes 44 à 46 sont retirées. E38M3 ne
+  promet plus « trois minerais ».
+- **Textes** : le Centre d'exploitation minière au masculin (E9M4, E13M2) ; E10M1 sans répétition ; « faute de mieux »
+  (E11M1) ; légende de la carte fidèle aux repères (la station = la base, la mission = rond orange en pointillés avec sa
+  caisse ; E20M6, E20M11, E23M6) ; « la base » et non « la colonie » (E33M2) ; « Ouvre la vue Planète » (E23M2).
+- **Prix** : le vrac se lit « TX le kg » (offre du visiophone, journal du Canal Radio : « 300 kg de minerai brut à
+  0,55 TX le kg ») ; les objets à l'unité gardent « TX l'unité ».
+- **Pluriels** : « 1 enseigne », « 1 robot dans l'équipe », « 1 robot au travail ». Les lignes d'état disent « robots »
+  (ROBX reste le nom de la gamme vendue par la Coop Minière). Le Commandement affiche « ton IA + 0 / 2 opérateurs ».
+- **Écrans de la prise en main** : la colonne « Son stockage » n'est plus écrasée ; le Centre minier ne montre que sa
+  jauge scriptée (plus de second stockage « 200 / 800 kg » quand l'IA dit « plein ») ; la Centrale ne montre plus son
+  combustible deux fois ; pas de bouton « Vider » sur les stockages tant que la prise en main dure (le moteur le refuse) ;
+  la base et la mission cadrées ensemble sur la carte ; l'icône Composant qui clignote mène à la base ; pas de « Trajet :
+  en cours… » chez Repair ni de délai « en cours » dans l'offre de vente ; chez LePlein, le carburant reste en vitrine
+  après le plein (bouton grisé) au lieu d'une page vide ; le nom d'une enseigne tient sur une ligne même Canal Radio
+  ouvert (CASHCAILLOU) ; la fiche d'un objet prend son nom en titre quand l'IA occupe l'écran du visiophone, et les
+  valeurs longues du robot passent en pleine largeur ; le Chantier au niveau 0 n'annonce plus « 0 % plus rapides ».
+- **Métropoles** : le menu rapide de D864 ne propose que les Métropoles déjà connues (une seule avant l'étape
+  REVENDRE) ; la liste des Métropoles affiche le délai de livraison de la prise en main tant qu'elle dure.
+- **Ouvert** : Q-K116 (la barre du haut « Minerai » compte tout l'Entrepôt, robots et munitions compris, D750).

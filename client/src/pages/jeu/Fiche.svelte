@@ -48,7 +48,7 @@
   import { coutAmelioration, manquants, niveauDe, souteVehicule, stockageKg } from '../../lib/flottes';
   import { BANNIERES, IMAGES, photoObjet, PHOTOS_PIECES } from '../../lib/images';
   import { type Appel, basculer, selectionner, type Sorte, ui } from '../../lib/interface.svelte';
-  import { pret, TUTO } from '../../lib/visio.svelte';
+  import { pret, TUTO, visio } from '../../lib/visio.svelte';
   import type { IdBatiment } from '../../types/IdBatiment';
   import Lien from '../../lib/Lien.svelte';
   import { VIEUX_STOCK, generationTourelle } from '../../lib/tourelles';
@@ -510,7 +510,7 @@
         return a(dessinObjet(s.objet, 'module'), nomObjet(s.objet), noms[s.batiment].nom, undefined, photoObjet(s.objet));
       case 'maintenance': {
         const n = vue.etat.commandement.maintenance.length;
-        return a(CATEGORIES.robot, tm.titre, remplir(tm.robots, { n }), undefined, photoObjet('robx_0'));
+        return a(CATEGORIES.robot, tm.titre, remplir(n === 1 ? tm.robots_un : tm.robots, { n }), undefined, photoObjet('robx_0'));
       }
       case 'contenu': {
         const v = vue.etat.flottes[s.flotte]?.vaisseaux[s.position];
@@ -541,6 +541,9 @@
   $effect(() => () => {
     ui.appel = null;
   });
+
+  /** Quand l'IA parle, l'écran du visiophone reste à elle : le nom de ce qu'on a cliqué passe dans le titre. */
+  const titreVu = $derived(visio.file.length > 0 && entete !== null ? entete.nom : titre);
 </script>
 
 {#snippet boutique(compagnie: string)}
@@ -553,9 +556,9 @@
 {/snippet}
 
 {#if s}
-  <section class="fiche" aria-label={titre}>
+  <section class="fiche" aria-label={titreVu}>
     <header>
-      <h3>{titre}</h3>
+      <h3>{titreVu}</h3>
       <button class="fermer" aria-label={t.fermer} onclick={fermer}>
         <Icone trace={SIGNES.croix} taille={16} />
       </button>
@@ -583,15 +586,15 @@
           {/if}
           {#if s.objet === 'robx_0'}
             <!-- Le robot d'entretien : ce qu'il vaut à la Foreuse, et à l'équipe de maintenance. -->
-            <dt>{t.robot_foreuse}</dt>
-            <dd>
+            <dt class="long">{t.robot_foreuse}</dt>
+            <dd class="long">
               {remplir(t.robot_foreuse_valeur, {
                 kg: nombre(catalogue.production.foreuse.entretien.kg_h),
                 mw: mw(catalogue.production.foreuse.entretien.mw),
               })}
             </dd>
-            <dt>{t.robot_maintenance}</dt>
-            <dd>{remplir(t.robot_maintenance_valeur, { n: nombre(catalogue.production.commandement.maintenance_pct_h) })}</dd>
+            <dt class="long">{t.robot_maintenance}</dt>
+            <dd class="long">{remplir(t.robot_maintenance_valeur, { n: nombre(catalogue.production.commandement.maintenance_pct_h) })}</dd>
           {/if}
           {#if Math.abs(variation) > 1e-6}
             <dt>{t.variation}</dt>
@@ -1527,5 +1530,13 @@
   .forme .jauge span {
     display: block;
     height: 100%;
+  }
+  /* Un libellé long : la valeur passe dessous, en pleine largeur, plutôt que d'être coupée mot à mot. */
+  .kvl .long {
+    grid-column: 1 / -1;
+  }
+  .kvl dd.long {
+    margin-top: -4px;
+    text-align: left;
   }
 </style>

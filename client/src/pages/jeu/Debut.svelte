@@ -1,15 +1,13 @@
 <script lang="ts">
   // Le contenu d'un bâtiment pendant la prise en main (D529 à D531) : seulement ce que l'IA a
   // déjà remis en route. Le bouton de remise en route, lui, est dans la bannière (ActionDebut).
-  import { agir, jeu, nomObjet } from '../../lib/base.svelte';
-  import { mw, nombre, poids, remplir } from '../../lib/format';
+  import { agir, jeu } from '../../lib/base.svelte';
+  import { mw, nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
-  import { COMBUSTIBLES, SIGNES } from '../../lib/icones';
-  import { photoObjet } from '../../lib/images';
+  import { SIGNES } from '../../lib/icones';
   import { basculer, estSelection } from '../../lib/interface.svelte';
   import { pret, remplissageForeuse, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
-  import type { Combustible } from '../../types/Combustible';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
   import Cases from './Cases.svelte';
@@ -28,9 +26,6 @@
 
   const t = textes.jeu.tutoriel;
   const etape = $derived(vue.etat.tutoriel);
-  const stock = $derived(
-    (Object.entries(vue.etat.centrale.stock) as [Combustible, number][]).filter(([, kg]) => kg > 0.05),
-  );
   const allumee = $derived(etape > TUTO.ALLUMER_CENTRALE);
   const quais = $derived(jeu.catalogue!.metropole.regles.quais_base + (vue.etat.batiments.quai?.niveau ?? 0));
 
@@ -49,7 +44,8 @@
 </script>
 
 <div class="debut">
-  {#if batiment !== 'entrepot' && vue.batiments.find((b) => b.id === batiment)?.connecte}
+  <!-- Le stockage de chaque bâtiment (D546). La mine a le sien, scripté : il se remplit jusqu'à l'alerte de l'IA. -->
+  {#if batiment !== 'entrepot' && batiment !== 'foreuse' && vue.batiments.find((b) => b.id === batiment)?.connecte}
     <Stockage {vue} {batiment} />
   {/if}
   {#if batiment === 'commandement'}
@@ -83,22 +79,6 @@
       {allumee ? t.centrale.marche : t.centrale.arret}
       {#if allumee}<b>{remplir(t.centrale.produit, { mw: mw(vue.bilan.centrale.net_mw) })}</b>{/if}
     </p>
-    <section class="zone">
-      <h3>{t.centrale.stockage}</h3>
-      <div class="tuiles">
-        {#each stock as [combustible, kg] (combustible)}
-          <div class="tuile">
-            {#if photoObjet(combustible)}
-              <img src={photoObjet(combustible)} alt="" />
-            {:else}
-              <Icone trace={COMBUSTIBLES[combustible].trace} couleur={COMBUSTIBLES[combustible].couleur} taille={38} />
-            {/if}
-            <span class="combien">{poids(kg)}</span>
-            <span class="nom">{nomObjet(combustible)}</span>
-          </div>
-        {/each}
-      </div>
-    </section>
     {#if etape >= TUTO.REGLER_CHARGE}
       <!-- Le joueur découvre la Salle des machines : ses réglages généraux s'ouvrent dans le visiophone (D538). -->
       <Salle {vue} />
@@ -174,6 +154,7 @@
     max-width: 100%;
   }
   .debut > :global(section),
+  .debut > :global(.stockage),
   .zone {
     align-self: stretch;
   }
@@ -209,12 +190,6 @@
     letter-spacing: 3px;
     color: #8fb0d3;
   }
-  .tuiles {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .tuile,
   .objet {
     position: relative;
     display: flex;
@@ -238,27 +213,6 @@
   .objet.choisie {
     border-color: #43d1ff;
     box-shadow: 0 0 16px rgba(67, 209, 255, 0.4);
-  }
-  .tuile img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0.75;
-  }
-  .combien {
-    position: absolute;
-    top: 4px;
-    right: 5px;
-    padding: 0 4px;
-    background: rgba(2, 6, 14, 0.8);
-    font: 700 11px var(--mono);
-  }
-  .nom {
-    position: relative;
-    padding: 0 4px;
-    background: rgba(2, 6, 14, 0.8);
   }
   .charge {
     display: flex;

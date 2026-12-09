@@ -3,13 +3,13 @@
   // connexion (D610), ce que le joueur a fait pendant la session, et le tchat des colons de la planète
   // (D806), relu toutes les 10 s tant que le canal est ouvert. Filtres Tous / Tchat / Base / Planète de
   // la maquette. Pas de sourdine de l'Ambassade : la politique passe par les votes (D806).
-  import { contenuCargo, jeu, marquerLu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { contenuCargo, fiche, jeu, marquerLu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { lire, type Ligne } from '../../lib/journal';
   import { api, ErreurApi, texteErreur } from '../../lib/api';
   import type { MessageTchat } from '../../types/MessageTchat';
   import type { TchatPlanete } from '../../types/TchatPlanete';
   import Lien from '../../lib/Lien.svelte';
-  import { de, dureeJeuReel, nombre, rebours, remplir } from '../../lib/format';
+  import { de, dureeJeuReel, nombre, poids, rebours, remplir } from '../../lib/format';
   import { cheminVue } from '../../lib/ecrans';
   import { nomStructure } from '../../lib/villes';
   import Icone from '../../lib/Icone.svelte';
@@ -196,9 +196,11 @@
             tx: nombre(c.brut_tx + c.taxe_tx + c.course_tx),
           }) : remplir(t.commande, {
             compagnie: compagnies[c.compagnie]?.nom ?? c.compagnie,
-            quantite: nombre(c.quantite),
-            objet: nomObjet(c.objet).toLowerCase(),
+            quantite: fiche(c.objet)?.vrac
+              ? `${poids(c.quantite)} de ${nomObjet(c.objet).toLowerCase()}`
+              : `${nombre(c.quantite)} × ${nomObjet(c.objet)}`,
             taux: prixFormat.format(c.quantite > 0 ? c.brut_tx / c.quantite : 0),
+            unite: fiche(c.objet)?.vrac ? t.unite_kg : t.unite_piece,
           })}
           <span class="route">
             {c.scripte ? t.en_cours : remplir(t.en_route, { temps: rebours(Math.max(0, c.arrivee - vue.maintenant)) })}

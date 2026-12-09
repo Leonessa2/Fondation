@@ -173,7 +173,8 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
     const debit = debitMachine(machine.debit_h);
     let quoi = t.batiments[id].nom;
     if (id === 'foreuse') {
-      quoi = remplir(c.foreuse_marche, { n: vue.etat.foreuse.robots.length });
+      const n = vue.etat.foreuse.robots.length;
+      quoi = remplir(n === 1 ? c.foreuse_marche_un : c.foreuse_marche, { n });
     } else if (id === 'raffinerie') {
       quoi = remplir(c.raffinerie_marche, { nom: nomObjet(regles.raffinerie.entree) });
     } else if (id === 'fonderie' || id === 'faconneuse') {

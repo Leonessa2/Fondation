@@ -280,7 +280,9 @@
       "vide": "Canal silencieux. Ce que fait ta base s’affichera ici.",
       "ouvrir": "Ouvrir le Canal Radio",
       "fermer": "Fermer le Canal Radio",
-      "commande": "Commande passée à {compagnie} pour {quantite} {objet} à {taux} TX l’unité.",
+      "commande": "Commande passée à {compagnie} pour {quantite} à {taux} {unite}.",
+      "unite_kg": "TX le kg",
+      "unite_piece": "TX l’unité",
       "en_route": "Cargo en route · {temps}",
       "paye": "{compagnie} a chargé {quantite} {objet} et payé {tx} TX.",
       "commande_repair": "Commande passée à Repair : {points} points de dégâts à réparer.",
@@ -325,7 +327,7 @@
       "rien_a_signaler": "Rien à signaler",
       "une_alerte": "1 point à regarder",
       "alertes": "{n} points à regarder",
-      "commandement_etat": "CPU {cpu} · opérateurs {personnel}",
+      "commandement_etat": "CPU {cpu} · ton IA + {personnel} opérateurs",
       "cpu_utilise": "CPU utilisé",
       "mode_auto": "Auto",
       "mode_manuel": "Manuel {n} %",
@@ -344,7 +346,8 @@
       "entrepot_pied": "Tout se compte au poids",
       "entrepot_pied_trop": "{trop} t en trop",
       "unite_pieces": "pièces/h",
-      "foreuse_marche": "{n} ROBX au travail",
+      "foreuse_marche": "{n} robots au travail",
+      "foreuse_marche_un": "1 robot au travail",
       "raffinerie_marche": "Raffine les roches brutes",
       "recycleur_marche": "Broie les {nom}",
       "sans_recette": "Aucune recette",
@@ -1163,14 +1166,14 @@
       "module_manquant": "Il manque le module pour ce plan"
     },
     "production": {
-      "robots": "ROBX",
-      "robots_aide": "Chaque ROBX extrait du minerai brut et occupe 1 CPU.",
+      "robots": "Robots",
+      "robots_aide": "Chaque robot extrait du minerai brut et occupe 1 CPU.",
       "robots_arretes": "{n} à l’arrêt : CPU insuffisant",
       "robot_fiche": "{kg} kg/h · 1 CPU · {mw} MW",
       "personnel": "Opérateurs",
       "cpu_aide": "Ton IA et les opérateurs (humains, androïdes) donnent le CPU, qui limite le niveau des bâtiments.",
       "baies": "Baies de calcul",
-      "gpu_aide": "Les baies donnent le GPU, qui fait tourner les ROBX.",
+      "gpu_aide": "Les baies donnent le GPU, qui fait tourner les robots.",
       "donne_cpu": "+{n} CPU",
       "donne_gpu": "+{n} GPU",
       "vider": "Vider vers l’Entrepôt",
@@ -1232,7 +1235,7 @@
       "sans_combustible": "Aucun combustible brûlé",
       "cpu": "CPU",
       "personnel": "Opérateurs {n} / {max}",
-      "robots": "ROBX actifs {n} / {max}",
+      "robots": "Robots actifs {n} / {max}",
       "stock": "Entrepôt",
       "minerai": "Minerai brut",
       "recharges": "Recharges en cours",
@@ -1299,7 +1302,7 @@
       "plein_dans": "Plein dans",
       "surcharge": "Surcharge",
       "cpu_base": "CPU de la base",
-      "robots_actifs": "ROBX actifs",
+      "robots_actifs": "Robots actifs",
       "etat_batiment": "État du bâtiment",
       "etat_note": "Sous {n} % d’état de la base, les remises en état sont bloquées.",
       "energie_suivante": "Bâtiment seul au niveau suivant"
@@ -1463,7 +1466,7 @@
       "vendre_a": "Vendre à {nom}",
       "acheter_chez": "En acheter chez {nom}",
       "libre_aide": {
-        "robots": "Choisis un ROBX à mettre au travail.",
+        "robots": "Choisis un robot à mettre au travail.",
         "personnel": "Choisis un androïde à poster.",
         "baies": "Choisis une baie de calcul à brancher."
       },
@@ -1566,6 +1569,7 @@
       "autres": "Autres Métropoles",
       "autre_km": "{km} km de ta base",
       "resume": "{n} enseignes · livraison ~ {trajet} · taxe {taxe} %",
+      "resume_un": "1 enseigne · livraison ~ {trajet} · taxe {taxe} %",
       "en_route": "En route vers ta base",
       "route_vente": "Vente · {quoi}",
       "route_repair": "Remise en état · {points} points",
@@ -1819,12 +1823,15 @@
         "course": "Course du cargo",
         "net": "Tu recevras",
         "delai": "Paiement à l’arrivée du cargo ({temps}).",
+        "delai_tuto": "Paiement à l’arrivée du cargo.",
         "vendre": "Vendre",
         "fermer": "Fermer",
         "moins": "Moins",
         "plus": "Plus",
         "tout": "Tout",
-        "cours": "Cours du jour : {taux} TX l’unité",
+        "cours": "Cours du jour : {taux} {unite}",
+        "unite_kg": "TX le kg",
+        "unite_piece": "TX l’unité",
         "course_contrat": "Course · offerte (contrat)"
       },
       "cargos": "Cargos en route",
@@ -2079,7 +2086,7 @@
           {
             "code": "E9M4",
             "voix": "ia",
-            "texte": "Le Centre d’exploitation minière est apparue dans la liste des bâtiments : ouvre-la.",
+            "texte": "Le Centre d’exploitation minière est apparu dans la liste des bâtiments : ouvre-le.",
             "attend": "batiment:foreuse"
           },
           {
@@ -2092,14 +2099,14 @@
           {
             "code": "E10M1",
             "voix": "ia",
-            "texte": "Le Centre d’exploitation minière répond. L’indexation de l’Entrepôt avance, et j’y vois des robots d’entretien qu’on pourrait reprogrammer et affecter au Centre d’exploitation minière. Va voir dans l’Entrepôt."
+            "texte": "Le Centre d’exploitation minière répond, mais personne n’y travaille. L’indexation de l’Entrepôt avance, et j’y vois des robots d’entretien qu’on pourrait reprogrammer pour la mine. Va voir dans l’Entrepôt."
           }
         ],
         "13": [
           {
             "code": "E11M1",
             "voix": "ia",
-            "texte": "Ce ne sont pas des robots dédiés au minage. Ni à une quelconque tâche d’ailleurs, à part nettoyer le sol. Mais en les reprogrammant, à défaut de rien, ça aidera toujours.",
+            "texte": "Ce ne sont pas des robots dédiés au minage. Ni à une quelconque tâche d’ailleurs, à part nettoyer le sol. Mais en les reprogrammant, faute de mieux, ça aidera toujours.",
             "montre": "robots"
           },
           {
@@ -2130,7 +2137,7 @@
           {
             "code": "E13M2",
             "voix": "ia",
-            "texte": "Alerte : le stockage du Centre d’exploitation minière est déjà plein, elle s’est arrêtée. Vide-le vers l’Entrepôt : ouvre le Centre d’exploitation minière et clique sur Vider."
+            "texte": "Alerte : le stockage du Centre d’exploitation minière est déjà plein, il s’est arrêté. Vide-le : ouvre le Centre d’exploitation minière et clique sur Vider vers l’Entrepôt."
           }
         ],
         "15": [
@@ -2336,7 +2343,7 @@
           {
             "code": "E20M6",
             "voix": "ia",
-            "texte": "Passons à la légende. Le rond bleu, c’est nous : notre base.",
+            "texte": "Passons à la légende. La station, c’est nous : notre base.",
             "montre": "carte:base"
           },
           {
@@ -2384,7 +2391,7 @@
           {
             "code": "E20M11",
             "voix": "ia",
-            "texte": "Le triangle orange, c’est notre mission, juste à côté de la base. Clique dessus.",
+            "texte": "Le rond orange en pointillés, avec sa caisse, c’est notre mission. Clique dessus.",
             "montre": "carte:mission"
           }
         ],
@@ -2527,7 +2534,7 @@
           {
             "code": "E23M2",
             "voix": "ia",
-            "texte": "Les déplacements se donnent à la flotte, jamais à un véhicule seul. Reviens au résumé de la flotte, puis ouvre la vue Planète, à gauche.",
+            "texte": "Les déplacements se donnent à la flotte, jamais à un véhicule seul. Ouvre la vue Planète, à gauche.",
             "attend": "planete",
             "tel": "Les déplacements se donnent sur la carte : touche Planète, en bas de l’écran."
           },
@@ -2550,7 +2557,7 @@
           {
             "code": "E23M6",
             "voix": "ia",
-            "texte": "Aujourd’hui, la mer est calme : on peut y aller. Clique sur le triangle orange de la mission.",
+            "texte": "Aujourd’hui, la mer est calme : on peut y aller. Clique sur le rond orange de la mission.",
             "attend": "lieu:mission"
           },
           {
@@ -2677,7 +2684,7 @@
           {
             "code": "E33M2",
             "voix": "ia",
-            "texte": "Pendant ce temps, bonne nouvelle : les robots ont fini de réparer la colonie. 0 % de dégâts ! Ils seront plus utiles au Centre d’exploitation minière."
+            "texte": "Pendant ce temps, bonne nouvelle : les robots ont fini de réparer la base. 0 % de dégâts ! Ils seront plus utiles au Centre d’exploitation minière."
           },
           {
             "code": "E33M3",
@@ -2734,48 +2741,26 @@
           {
             "code": "E38M3",
             "voix": "ia",
-            "texte": "Son fonctionnement est très simple : tu y mets du minerai brut, il en sort trois minerais, dont un qu’on ne trouve que sur Teide. Ouvre la Raffinerie, prends le minerai dans la barre rapide, en bas, et charge-la.",
-            "tel": "Son fonctionnement est très simple : tu y mets du minerai brut, il en sort trois minerais, dont un qu’on ne trouve que sur Teide. Ouvre la Raffinerie, touche le minerai dans la barre rapide, et charge-la."
+            "texte": "Son fonctionnement est très simple : tu y mets du minerai brut, il en sort des minerais, dont un qu’on ne trouve que sur Teide. Ouvre la Raffinerie, prends le minerai dans la barre rapide, en bas, et charge-la.",
+            "tel": "Son fonctionnement est très simple : tu y mets du minerai brut, il en sort des minerais, dont un qu’on ne trouve que sur Teide. Ouvre la Raffinerie, touche le minerai dans la barre rapide, et charge-la."
           }
         ],
-        "44": [
+        "47": [
           {
             "code": "E39M1",
             "voix": "ia",
-            "texte": "Ferrite, cuprite… et téidite, que les autres planètes s’arrachent ! Avec ça, on devrait se faire un peu de marge : tout est dans l’Entrepôt, prêt à vendre."
+            "texte": "Téidite, que les autres planètes s’arrachent, et un peu de ferrite, de cuprite, d’aluminium… Avec ça, on devrait se faire un peu de marge : tout est dans l’Entrepôt, prêt à vendre."
           },
           {
             "code": "E39M2",
             "voix": "ia",
-            "texte": "Petit problème : le raffinage laisse des déchets. Personne ne les rachète, et à la longue ils rempliront l’Entrepôt."
+            "texte": "Petit problème : près de la moitié ressort en déchets. Personne ne les rachète, et à la longue ils rempliront l’Entrepôt."
           },
           {
             "code": "E39M3",
             "voix": "ia",
-            "texte": "Le dernier occupant avait un Recycleur : je l’ai retrouvé sur les plans et rebranché à ton terminal. Va le relancer."
-          }
-        ],
-        "45": [
-          {
-            "code": "E40M1",
-            "voix": "ia",
-            "texte": "Il démarre ! Le Recycleur broie les déchets qu’on lui donne. Prends les déchets dans la barre rapide, en bas, et mets-les dedans.",
-            "tel": "Il démarre ! Le Recycleur broie les déchets qu’on lui donne. Touche les déchets dans la barre rapide, puis « Mettre dans : Recycleur »."
-          }
-        ],
-        "46": [
-          {
-            "code": "E41M1",
-            "voix": "ia",
-            "texte": "Regarde : presque tout part en poussière, mais il en ressort un peu de ferraille, que Sellr rachète. Rien ne se perd !"
+            "texte": "Le dernier occupant avait un Recycleur, mais il est parti avec. L’Office des bâtiments, à la Capitale, en vend en kit : une fois livré à l’Entrepôt, clique dessus pour l’installer."
           },
-          {
-            "code": "E41M2",
-            "voix": "ia",
-            "texte": "La Raffinerie en refera à chaque lot. Pour ne plus y penser, j’ai retrouvé un bras chargeur : pose-le dans le Recycleur (barre rapide), puis passe-le en automatique. Il se servira tout seul dans l’Entrepôt."
-          }
-        ],
-        "47": [
           {
             "code": "E42M1",
             "voix": "ia",
@@ -2796,7 +2781,8 @@
       "maintenance": {
         "titre": "Équipe de maintenance",
         "vide": "Aucun robot affecté.",
-        "robots": "{n} robot(s) dans l’équipe.",
+        "robots": "{n} robots dans l’équipe.",
+        "robots_un": "1 robot dans l’équipe.",
         "aide": "Pour affecter un robot (d’entretien ou ROBX), sélectionne-le dans la barre rapide de l’Entrepôt.",
         "estime": "Temps estimé des réparations : {temps} ({degats} % de dégâts).",
         "reparer": "Réparer la base",
@@ -2870,8 +2856,8 @@
         "au_rythme": "au rythme actuel",
         "rien_n_entre": "rien n’entre",
         "production": "Production",
-        "robot_1": "1 ROBX au travail",
-        "robots_n": "{n} ROBX au travail",
+        "robot_1": "1 robot au travail",
+        "robots_n": "{n} robots au travail",
         "places_libres": "Places libres",
         "capacite": "Capacité",
         "utilisation": "utilisation {n} %",
@@ -3781,6 +3767,7 @@
       "titre": "Stockage",
       "contient": "Contient : {liste}.",
       "chantier": "Les améliorations de la base sont {n} % plus rapides.",
+      "chantier_zero": "Chaque niveau du Chantier accélère les améliorations de la base.",
       "accepte": {
         "commandement": "Les opérateurs (ton IA comprise) et les baies sont au travail : ils ne prennent pas de place ici.",
         "centrale": "Reçoit les combustibles.",
@@ -4019,7 +4006,7 @@
       "cpu_base": "CPU de la base",
       "cpu_utilise": "CPU utilisé",
       "utilise": "Utilisé",
-      "robots_actifs": "ROBX actifs"
+      "robots_actifs": "Robots actifs"
     },
     "atelier": {
       "charge_titre": "Chargé",

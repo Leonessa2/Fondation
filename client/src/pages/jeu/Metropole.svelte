@@ -14,7 +14,7 @@
   import Repere from '../../lib/Repere.svelte';
   import { flottesFormees, nomFlotte, soute, souteMax, villeDe } from '../../lib/flottes';
   import { ui } from '../../lib/interface.svelte';
-  import { nomVille, trajet, villeProche } from '../../lib/villes';
+  import { nomVille, trajet, villeProche, villesConnues } from '../../lib/villes';
   import { ecart } from '../../lib/carte';
   import { pointRepair } from '../../lib/ventes.svelte';
   import { attente, batimentVise, choixVille, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
@@ -44,8 +44,9 @@
   const articles = catalogue.metropole.article;
 
   // D864 : un menu rapide vers les deux autres Métropoles, à leur distance de la base (à vol d'oiseau).
+  // Seulement celles que le joueur connaît déjà : pendant la prise en main, il n'en a qu'une.
   const autres = $derived(
-    catalogue.metropole.ville
+    villesConnues(vue)
       .filter((v) => v.id !== ville.id)
       .map((v) => {
         const p = catalogue.carte.villes[v.id];
@@ -173,7 +174,8 @@
           (article) =>
             article.compagnie === enseigne.id &&
             (etape >= TUTO.LIBRE ||
-              article.objet === (etape === TUTO.ACHETER_CARBURANT ? 'carburant' : 'minerai_brut')),
+              // Le carburant reste en vitrine une fois le plein fait : la page ne se vide pas sous les yeux.
+              article.objet === (etape >= TUTO.ACHETER_CARBURANT ? 'carburant' : 'minerai_brut')),
         ),
   );
 
@@ -305,7 +307,7 @@
         </nav>
       {/if}
       <p class="resume">
-        {remplir(t.resume, {
+        {remplir(ouvertes.length === 1 ? t.resume_un : t.resume, {
           n: ouvertes.length,
           trajet: trajet(delaiAchat),
           taxe: catalogue.metropole.regles.taxe_pct,
@@ -617,7 +619,11 @@
               <button
                 class="cta"
                 class:clignote={etape === TUTO.ACHETER_CARBURANT && pret()}
-                disabled={jeu.occupe || q === 0 || prix > vue.etat.tx || q * (f?.poids_kg ?? 1) > libres + 1e-6}
+                disabled={jeu.occupe ||
+                  q === 0 ||
+                  prix > vue.etat.tx ||
+                  q * (f?.poids_kg ?? 1) > libres + 1e-6 ||
+                  (etape < TUTO.LIBRE && etape !== TUTO.ACHETER_CARBURANT)}
                 onclick={() => emporter(article, flotte.numero)}
               >
                 {remplir(t.emporter, { nom: nomFlotte(vue, flotte.numero), tx: nombre(prix) })}
@@ -993,9 +999,12 @@
     background: var(--fond);
     color: var(--encre);
     overflow: hidden;
+    /* Le nom se règle sur la largeur de l'affiche, pas de l'écran : CASHCAILLOU tient sur une ligne même
+       quand le Canal Radio est ouvert. */
+    container-type: inline-size;
   }
   .affiche .mot {
-    font: 700 clamp(40px, 11vw, 120px) / 0.9 var(--titre);
+    font: 700 clamp(30px, 12cqi, 120px) / 0.9 var(--titre);
     letter-spacing: -1px;
     text-transform: uppercase;
     overflow-wrap: anywhere;

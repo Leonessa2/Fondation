@@ -39,7 +39,7 @@
       onclick={() => basculer({ genre: 'maintenance' })}
     >
       <img src={photoObjet('robx_0')} alt="" />
-      <span>{remplir(t.robots, { n: equipe })}</span>
+      <span>{remplir(equipe === 1 ? t.robots_un : t.robots, { n: equipe })}</span>
     </button>
   {/if}
 

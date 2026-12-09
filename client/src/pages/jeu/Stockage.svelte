@@ -8,7 +8,7 @@
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
-  import { montre } from '../../lib/visio.svelte';
+  import { montre, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
@@ -50,7 +50,7 @@
       titre={t.son_stockage}
       badge="{poids(s.poids_kg)} / {poids(s.capacite_kg)}"
       droite={accepte[batiment] ?? ''}
-      aide={batiment === 'chantier' ? remplir(t.chantier, { n: nombre(reduction) }) : ''}
+      aide={batiment !== 'chantier' ? '' : reduction > 0 ? remplir(t.chantier, { n: nombre(reduction) }) : t.chantier_zero}
     >
       <Circuit colonnes="minmax(0, 860px) var(--fleche, 88px) minmax(220px, 260px) minmax(0, 1fr)">
         <ColonneTete
@@ -86,7 +86,7 @@
               kg / {poids(s.capacite_kg)}</small
             ></span>
           <span class="fil"><span style:width="{Math.min(100, part)}%" style:background={couleur}></span></span>
-          {#if contenu.length > 0}
+          {#if contenu.length > 0 && vue.etat.tutoriel >= TUTO.LIBRE}
             <button
               class="btn sm ghost"
               disabled={jeu.occupe}

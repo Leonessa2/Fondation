@@ -156,7 +156,9 @@
     {/each}
     <!-- Les vues sont celles du sujet choisi au-dessus (D534, D569) : la Métropole et les flottes ont aussi leur vue Composant. -->
     <Lien
-      vers={cheminVue('composant', sujet) + (lieu.vue === 'flotte' && lieu.vehicule !== null ? `/${lieu.vehicule + 1}` : '')}
+      vers={surCarte && viseBase
+        ? cheminVue('composant', SUJET_BASE)
+        : cheminVue('composant', sujet) + (lieu.vue === 'flotte' && lieu.vehicule !== null ? `/${lieu.vehicule + 1}` : '')}
       classe={!surCarte ? 'vue active' : viseBase ? 'vue clignote' : 'vue'}
     >
       <Icone trace={VUES.composant} taille={20} />

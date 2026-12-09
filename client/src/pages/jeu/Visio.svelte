@@ -540,7 +540,12 @@
         {#if verrou}<p class="petit">{t.offre.verrou}</p>{/if}
         <dl class="compte">
           <div>
-            <dt>{remplir(t.offre.cours, { taux: prixFormat.format(rachatDuJour(vue, jeu.catalogue!, article.objet, article.compagnie) ?? 0) })}</dt>
+            <dt>
+              {remplir(t.offre.cours, {
+                taux: prixFormat.format(rachatDuJour(vue, jeu.catalogue!, article.objet, article.compagnie) ?? 0),
+                unite: fiche(article.objet)?.vrac ? t.offre.unite_kg : t.offre.unite_piece,
+              })}
+            </dt>
             <dd>{nombre(brut)} TX</dd>
           </div>
           <div class="moins">
@@ -556,7 +561,8 @@
             <dd>{nombre(net)} TX</dd>
           </div>
         </dl>
-        <p class="petit">{remplir(t.offre.delai, { temps: verrou ? t.en_cours : rebours(delai) })}</p>
+        <!-- Pendant la prise en main, le cargo arrive quand l'IA le dit : pas de délai à annoncer. -->
+        <p class="petit">{verrou ? t.offre.delai_tuto : remplir(t.offre.delai, { temps: rebours(delai) })}</p>
         <div class="boutons">
           <button class="btn ghost sm" onclick={() => (ui.offre = null)}>{t.offre.fermer}</button>
           <button
@@ -626,10 +632,12 @@
             <dt>{t.repair.apres}</dt>
             <dd>{nombre(Math.max(0, degats - points))} %</dd>
           </div>
-          <div>
-            <dt>{t.repair.trajet}</dt>
-            <dd>{verrou ? t.en_cours : rebours(delai)}</dd>
-          </div>
+          {#if !verrou}
+            <div>
+              <dt>{t.repair.trajet}</dt>
+              <dd>{rebours(delai)}</dd>
+            </div>
+          {/if}
           <div class="total">
             <dt>{t.repair.total}</dt>
             <dd>{nombre(prixRepair)} TX</dd>

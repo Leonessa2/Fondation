@@ -637,7 +637,7 @@
       // La légende se replie pour ne pas recouvrir la mission à cliquer.
       legende = presente !== 'mission';
       if (presente === 'base') return voyager(vue.base, NIVEAUX[1].z);
-      if (presente === 'mission' && mission) return voyager(milieu(vue.base, mission.retrait), NIVEAUX[2].z);
+      if (presente === 'mission' && mission) return cadrer([vue.base, mission.retrait]);
       // L'Essaim : son plus grand nid vu de loin, puis de tout près (D545).
       if (presente === 'essaim') return voyager(carte.nid, NIVEAUX[1].z);
       if (presente === 'nid') return voyager(carte.nid, NIVEAUX[2].z);
@@ -719,10 +719,6 @@
   function coucheDe(nom: string | null): Couche | null {
     if (nom === 'nid') return 'essaim';
     return nom !== null && nom in carte.villes ? 'metropole' : null;
-  }
-  function milieu(a: Point, b: Point): Point {
-    const [dx, dy] = ecart(a, b);
-    return [a[0] + dx / 2, a[1] + dy / 2];
   }
 
   // --- Le dessin du terrain ----------------------------------------------------------------------
@@ -1101,7 +1097,7 @@
   const perdu = $derived(vise !== null && !enVoyage && !reperes.some((l) => l.id === vise && l.place[0] < libre));
   function recentrer() {
     if (aMontrer !== null) viser();
-    else if (vise === 'mission' && mission) voyager(milieu(vue.base, mission.retrait), NIVEAUX[2].z);
+    else if (vise === 'mission' && mission) cadrer([vue.base, mission.retrait]);
     else if (autre !== null) voyager(autre.capitale, 1);
     else if (!guide) {
       sujetVu = JSON.stringify(sujet);
