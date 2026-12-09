@@ -15,10 +15,10 @@
     bastions,
     place,
     prime,
-    prochainConvoi,
     ravitaillement,
     regles,
-    routeConvoiS,
+    dureeLot,
+    routeLot,
     superviseurProche,
   } from '../../lib/front';
   import Icone from '../../lib/Icone.svelte';
@@ -88,8 +88,9 @@
   const primeMoi = $derived(prime(livre.munitions, livre.carburant, livre.plaque));
   const cout = $derived(sup ? acheminement(sup.point, pointBastion, livre.munitions, livre.carburant, livre.plaque) : 0);
   const assezTx = $derived(vue.etat.tx >= cout);
-  const departConvoi = $derived(versSup === null ? null : prochainConvoi(instant + versSup) - instant);
-  const routeConvoi = $derived(sup ? routeConvoiS(sup.point, pointBastion) : 0);
+  // D864 : de Superviseur en Superviseur, sans panne ni bouchon.
+  const routeSup = $derived(sup ? routeLot(`superviseur:${sup.numero}`, pointBastion) : []);
+  const dureeSup = $derived(sup ? dureeLot(`superviseur:${sup.numero}`, pointBastion) : 0);
 
   async function partir(voie: 'moi' | 'superviseur') {
     if (choisie === null || total <= 0) return;
@@ -199,12 +200,12 @@
             <div><span>{t.jusqu_sup}</span><span class="m">{distanceSupU} u · {versSup === null ? '—' : duree(versSup)}</span></div>
             <div>
               <span>{t.convoi_lib}</span>
-              <span class="m">{departConvoi === null ? '—' : remplir(t.convoi_val, { depart: duree(departConvoi), arrivee: duree(routeConvoi) })}</span>
+              <span class="m">{versSup === null ? '—' : remplir(routeSup.length > 1 ? t.convoi_val : t.convoi_val_direct, { arrivee: duree(dureeSup), relais: routeSup.length - 1 })}</span>
             </div>
             <div><span>{t.prime}</span><span class="m">{nombre(primeMoi.tx)} TX</span></div>
             <div><span>{t.acheminement}</span><span class="m" class:orange={assezTx} class:rouge={!assezTx}>{remplir(t.acheminement_val, { tx: nombre(cout) })}</span></div>
             <div><span>{t.civisme}</span><span class="m vert">+{primeMoi.civisme}</span></div>
-            <p>{remplir(t.sup_texte, { min: Math.round(r.convoi_toutes_s / 60) })}</p>
+            <p>{remplir(t.sup_texte, { relais: duree(r.logistique.relais_s), livraison: duree(r.logistique.livraison_s) })}</p>
             <button class="btn2" disabled={total <= 0 || versSup === null || !assezTx} onclick={() => partir('superviseur')}>{t.deposer_btn}</button>
           </div>
         </section>

@@ -317,6 +317,11 @@ pub struct EtatBase {
     /// Les comptes des abonnements aux réseaux (D860) : l'avance payée, la consommation depuis la facture.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub reseaux: BTreeMap<String, crate::reseaux::CompteReseau>,
+    /// D864 : la part de sa demande que la Capitale fournit aux abonnés de chaque réseau (sous 1 : délestage),
+    /// donnée par le serveur. Absente : tout.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, type = "Record<string, number>")]
+    pub parts_reseaux: BTreeMap<String, f64>,
     /// La Métropole favorite : celle qui s'ouvre d'un clic (D539).
     #[serde(default = "ville_proche")]
     pub metropole: String,
@@ -786,6 +791,7 @@ impl EtatBase {
             commandes: Vec::new(),
             contrats: BTreeMap::new(),
             reseaux: BTreeMap::new(),
+            parts_reseaux: BTreeMap::new(),
             metropole: d.ville_proche().id.clone(),
             emplacement: 0,
             ligue: None,

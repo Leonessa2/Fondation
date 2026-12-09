@@ -7,7 +7,7 @@ import type { FicheBastion } from '../types/FicheBastion';
 import type { ReglesFront } from '../types/ReglesFront';
 import type { VueBase } from '../types/VueBase';
 import { jeu } from './base.svelte';
-import type { Point } from './carte';
+import { ecart, type Point } from './carte';
 
 /** La couleur d'un bastion (maquette, planche 1) : tenu, faible, à sec ; infecté (D862) ; nettoyé, en ruine à
  *  rebâtir ; un repli en réserve. */
@@ -79,11 +79,11 @@ export function puiseH(b: EtatBastion): [number, number] {
   return [r.munitions_kg_h * part, r.carburant_kg_h * part];
 }
 
-/** Ce que la Capitale lui fournit par heure (munitions, carburant), la chaîne tenant. */
+/** Ce que la Capitale lui envoie par heure (munitions, carburant), en lots de Superviseur en Superviseur (D864), la
+ *  chaîne tenant. Ils arrivent dans le dépôt, d'où il puise. */
 export function fourniH(b: EtatBastion): [number, number] {
   const r = regles();
-  const f = fournie(b);
-  return [r.munitions_kg_h * f, r.carburant_kg_h * f];
+  return b.coupe ? [0, 0] : [r.munitions_kg_h, r.carburant_kg_h];
 }
 
 /** Le bilan de ses murs par heure (points d'état) : la couvée qui presse, sa tenue, le renfort, à sec. */
@@ -199,13 +199,59 @@ export function acheminement(depuis: Point, bastion: Point, munitions: number, c
   return Math.max(0, Math.ceil(tonnes * ku * regles().acheminement_tx_par_t_ku - 1e-9));
 }
 
-export function prochainConvoi(instant: number): number {
-  const pas = Math.max(1, regles().convoi_toutes_s);
-  return Math.ceil(instant / pas) * pas;
+// D864 : la route d'un lot, comme le moteur (logistique.rs) : la Capitale passe par la Métropole la plus proche du
+// bastion ; une Métropole ou un Superviseur relaie au Superviseur le plus proche parmi ceux plus près du bastion, ou
+// livre lui-même s'il en est assez près (ou s'il n'y en a plus).
+
+function loin(a: Point, b: Point): number {
+  const e = ecart(a, b);
+  return Math.hypot(e[0], e[1]);
 }
 
-export function routeConvoiS(depuis: Point, bastion: Point): number {
-  return Math.round((Math.hypot(depuis[0] - bastion[0], depuis[1] - bastion[1]) / regles().convoi_u_h) * 3600);
+/** La place d'un nœud du réseau : `capitale`, `metropole:ID`, `superviseur:N`. */
+export function pointNoeud(id: string): Point | null {
+  const carte = jeu.catalogue!.carte;
+  if (id === 'capitale') return carte.capitale as Point;
+  if (id.startsWith('metropole:')) return (carte.villes as Record<string, Point>)[id.slice('metropole:'.length)] ?? null;
+  if (id.startsWith('superviseur:')) return (carte.superviseurs as Point[])[Number(id.slice('superviseur:'.length))] ?? null;
+  return null;
+}
+
+function suivant(noeud: string, bastion: Point): string | null {
+  const carte = jeu.catalogue!.carte;
+  const ici = pointNoeud(noeud);
+  if (!ici) return null;
+  const reste = loin(ici, bastion);
+  if (noeud !== 'capitale' && reste <= regles().logistique.portee_u) return 'bastion';
+  if (noeud === 'capitale') {
+    const villes = Object.entries(carte.villes as Record<string, Point>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    villes.sort((a, b) => loin(a[1], bastion) - loin(b[1], bastion));
+    return villes.length ? `metropole:${villes[0][0]}` : null;
+  }
+  const proches = (carte.superviseurs as Point[])
+    .map((p, rang) => ({ rang, p }))
+    .filter((s) => loin(s.p, bastion) < reste - 1e-6)
+    .map((s) => ({ rang: s.rang, d: loin(ici, s.p) }));
+  if (proches.length === 0) return 'bastion';
+  proches.sort((a, b) => a.d - b.d);
+  return `superviseur:${proches[0].rang}`;
+}
+
+/** Les nœuds que traverse un lot parti de `depuis`, `depuis` compris (sans panne ni bouchon). */
+export function routeLot(depuis: string, bastion: Point): string[] {
+  const chemin = [depuis];
+  while (chemin.length < 64) {
+    const n = suivant(chemin[chemin.length - 1], bastion);
+    if (n === null || n === 'bastion' || chemin.includes(n)) break;
+    chemin.push(n);
+  }
+  return chemin;
+}
+
+/** Le temps qu'il faut à un lot parti de `depuis` pour arriver au bastion : un relais par étape, puis la livraison. */
+export function dureeLot(depuis: string, bastion: Point): number {
+  const l = regles().logistique;
+  return (routeLot(depuis, bastion).length - 1) * l.relais_s + l.livraison_s;
 }
 
 /** Le Superviseur le plus proche d'un point, et son numéro (à partir de 0). */

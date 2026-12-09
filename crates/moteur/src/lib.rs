@@ -42,6 +42,7 @@ pub mod interceptions;
 pub mod interet;
 pub mod journal;
 pub mod leplein;
+pub mod logistique;
 pub mod marche_noir;
 pub mod marees;
 pub mod parlement;

@@ -938,3 +938,35 @@ La Régie des réseaux ne vend plus un forfait à la semaine. Choix PROVISOIRES 
   depuis la dernière facture, le trop-perçu attendu et l'heure de la prochaine facture.
 - Les abonnements déjà payés au forfait courent jusqu'à leur fin sans facture de consommation.
 - **Pas de résiliation** avant la fin de la semaine (Jonathan, 09/12 : « Non, pas besoin ») : on laisse l'abonnement finir.
+
+**D864 · 09/12/2026 · Les usines de la Capitale et l'acheminement de Superviseur en Superviseur** (codé ; Jonathan, 09/12 :
+« il faut que l'électricité, l'eau, le gaz soient produits par un bâtiment de la Capitale […] elle envoie son stock par
+l'intermédiaire des Superviseurs »). Choix PROVISOIRES (Q-K115), chiffres dans `donnees/capitale.toml` (`[[usine]]`) et
+`donnees/front.toml` (`[logistique]`) :
+- **Cinq usines** à la Capitale, visibles sur la page « Usines de la Capitale » (nouvelle institution) : Centrale
+  impériale (2 400 MW), Station des eaux (6 000 m³/h), Usine à gaz (20 t/h), Arsenal (12 t/h de munitions, 20 kW par
+  kg/h), Raffinerie d'État (6 t/h de carburant, 10 kW et 0,5 kg de gaz par kg/h). Tout baisse avec l'état de la Capitale
+  (les sabotages).
+- **Priorité** : les bastions en service d'abord (l'Arsenal et la Raffinerie prennent leur électricité et leur gaz
+  avant tout le monde), puis les abonnés de la Régie. S'il ne reste pas assez, la Capitale **déleste** : chaque abonné
+  ne reçoit plus que la part qui reste (électricité et eau réduites, gaz pris au stock pour le manque), annoncée dans le
+  Canal Radio et sur la page de la Régie ; il ne paie que ce qu'il consomme. La demande d'un abonné compte au plus fort
+  (sa capacité de la facture D863), pas sa consommation du moment. 19 bastions prennent 190 MW : il reste de quoi servir
+  une centaine d'abonnés à pleine charge.
+- **Lots** : la Capitale n'apporte plus rien d'elle-même au dépôt (`capitale_pct = 0`) ; toutes les heures, elle envoie
+  à chaque bastion en service un lot d'une heure de sa consommation (moins si l'Arsenal ou la Raffinerie manquent de
+  quoi tourner). Route : Capitale → la Métropole la plus proche du bastion → le Superviseur le plus proche parmi ceux
+  plus près du bastion → … → bastion. Un nœud à moins de 250 u du bastion le livre lui-même ; un Superviseur qui n'a plus
+  de Superviseur plus près le livre aussi. **Relayer prend 1 min, livrer 2 min**, un lot à la fois par Superviseur (la Capitale et les Métropoles font partir
+  tous les leurs ensemble) ; un
+  Superviseur porte au plus **6 lots** (ceux qu'il a et ceux qui viennent à lui) : plein, on passe par le suivant.
+- **Panne** : un Superviseur hors service garde les lots qu'il a (« coincés ») et n'en reçoit plus ; les autres passent
+  par un autre Superviseur s'il y en a un, sinon attendent. Un bastion dont un lot est coincé est coupé (il puise dans
+  son dépôt). Les lots repartent une fois le Superviseur réparé.
+- **Dépôts des colons** au Superviseur (D862) : ils font le même chemin, depuis le Superviseur où ils sont déposés ;
+  l'arrivée affichée est une estimation sans panne. L'ancien convoi (toutes les 10 min, 400 u/h) disparaît ; les
+  livraisons déjà en route par convoi arrivent comme prévu.
+- La page du bastion montre les lots en route (de la Capitale ou d'un colon), où ils sont, et en rouge ceux coincés.
+- Le serveur garde l'acheminement de chaque planète (table `logistique`, migration 0032) et le fait avancer au
+  passage de chaque colon ; un retard de plus de 7 jours n'est pas rattrapé.
+- **Métropole** : sous le titre, un menu rapide vers les deux autres Métropoles, avec leur distance en km depuis la base.

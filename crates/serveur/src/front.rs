@@ -4,6 +4,10 @@
 //! service ?) et la force des couvées qui les pressent, avance tous les bastions jusqu'à l'heure, y verse ce qui est
 //! arrivé, leur porte les attaques des autres planètes et use les couvées que tiennent les bastions renforcés. La base
 //! reçoit ensuite l'état de chaque bastion.
+//!
+//! D864 : la Capitale partage la production de ses usines (les bastions en service d'abord, puis les abonnés des
+//! réseaux) et envoie ses lots de Superviseur en Superviseur ; les dépôts des colons font de même. Le moteur fait
+//! voyager les lots (`moteur::logistique`), le serveur garde l'acheminement de la planète (table `logistique`).
 
 use std::collections::BTreeMap;
 
@@ -12,6 +16,7 @@ use axum::Json;
 use moteur::donnees::donnees_de;
 use moteur::etat::EtatBase;
 use moteur::front::{self, EtatBastion, LivraisonBastion, Voie};
+use moteur::logistique::{Logistique, Production};
 use serde::Serialize;
 use ts_rs::TS;
 use uuid::Uuid;
@@ -39,25 +44,27 @@ fn voie_de(texte: &str) -> Voie {
 type LigneBastion = (i32, f64, f64, f64, f64, i64, Option<i64>, Option<i64>);
 
 /// Les livraisons de la base (D861) : comptées une fois, avec leur prime (dans la limite du Trésor) et leur civisme.
+/// Rend les dépôts faits à un Superviseur (D864), qui partent en lots.
 async fn compter_livraisons(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
     compte_id: Uuid,
     base: &mut EtatBase,
-) -> Resultat<()> {
+) -> Resultat<Vec<(i64, LivraisonBastion)>> {
+    let mut depots = Vec::new();
     let livraisons = std::mem::take(&mut base.livraisons_bastions);
     if livraisons.is_empty() {
-        return Ok(());
+        return Ok(depots);
     }
     let base_id: Option<Uuid> = sqlx::query_scalar("select id from bases where compte_id = $1")
         .bind(compte_id)
         .fetch_optional(&mut *connexion)
         .await?;
     for l in livraisons {
-        let nouvelle = sqlx::query(
+        let nouvelle: Option<i64> = sqlx::query_scalar(
             "insert into bastion_livraisons (planete, bastion, compte_id, instant, arrivee, munitions_kg, \
-             carburant_kg, plaques, voie, prime_tx, civisme, acheminement_tx, nettoyage) \
-             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) on conflict do nothing",
+             carburant_kg, plaques, voie, prime_tx, civisme, acheminement_tx, nettoyage, superviseur) \
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) on conflict do nothing returning id",
         )
         .bind(planete)
         .bind(i32::try_from(l.bastion).unwrap_or(i32::MAX))
@@ -72,10 +79,14 @@ async fn compter_livraisons(
         .bind(l.civisme)
         .bind(l.acheminement_tx)
         .bind(l.nettoyage)
-        .execute(&mut *connexion)
+        .bind(l.superviseur.and_then(|s| i32::try_from(s).ok()))
+        .fetch_optional(&mut *connexion)
         .await?;
-        if nouvelle.rows_affected() == 0 {
+        let Some(id) = nouvelle else {
             continue;
+        };
+        if l.voie == Voie::Superviseur && l.superviseur.is_some() {
+            depots.push((id, l.clone()));
         }
         // La prime, payée par le Trésor de la planète, dans la limite de sa caisse.
         let caisse: i64 =
@@ -108,7 +119,58 @@ async fn compter_livraisons(
         };
         moteur::journal::noter(base, l.instant, note);
     }
-    Ok(())
+    Ok(depots)
+}
+
+/// D864 : les abonnés des réseaux de la planète, et ce que chaque réseau leur doit au plus (MW, m³/h, kg/h).
+async fn demande_abonnes(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    instant: i64,
+) -> Resultat<(usize, BTreeMap<String, f64>)> {
+    let d = donnees_de(planete);
+    let textes: Vec<String> = sqlx::query_scalar(
+        "select etat::text from bases where planete = $1 and etat::text like '%reseau\\_%'",
+    )
+    .bind(planete)
+    .fetch_all(&mut *connexion)
+    .await?;
+    let mut demande: BTreeMap<String, f64> = BTreeMap::new();
+    let mut abonnes = 0;
+    for texte in textes {
+        let Ok(e) = crate::bases::lire_etat(&texte) else {
+            continue;
+        };
+        let mut abonne = false;
+        for fiche in &d.capitale.reseaux {
+            if moteur::reseaux::actif(&e, &fiche.id, instant) {
+                abonne = true;
+                *demande.entry(fiche.id.clone()).or_default() +=
+                    moteur::reseaux::capacite_h(d, &e, fiche);
+            }
+        }
+        if abonne {
+            abonnes += 1;
+        }
+    }
+    Ok((abonnes, demande))
+}
+
+/// L'acheminement gardé d'une planète, verrouillé (D864).
+async fn lire_logistique(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    instant: i64,
+) -> Resultat<Logistique> {
+    let r = &donnees_de(planete).front.logistique;
+    let texte: Option<String> =
+        sqlx::query_scalar("select etat::text from logistique where planete = $1 for update")
+            .bind(planete)
+            .fetch_optional(&mut *connexion)
+            .await?;
+    Ok(texte
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_else(|| Logistique::neuve(r, instant)))
 }
 
 /// Le front de la planète au passage d'un colon (D861) : ses livraisons, l'avancée des bastions jusqu'à `instant`,
@@ -153,7 +215,7 @@ pub(crate) async fn synchroniser(
         .execute(&mut *connexion)
         .await?;
     }
-    compter_livraisons(&mut *connexion, planete, compte_id, base).await?;
+    let depots = compter_livraisons(&mut *connexion, planete, compte_id, base).await?;
 
     let lignes: Vec<LigneBastion> = sqlx::query_as(
         "select bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le from bastions \
@@ -184,16 +246,106 @@ pub(crate) async fn synchroniser(
             );
         }
     }
+    // D864 : la production de la Capitale partagée, puis ses lots et les dépôts des colons, de Superviseur en
+    // Superviseur, jusqu'à maintenant.
+    let coups = crate::superviseurs::coups(&mut *connexion, planete).await?;
+    let rs = crate::superviseurs::regles();
+    let structures = moteur::superviseurs::structures(d);
+    let hs = |id: &str, t: i64| {
+        structures
+            .iter()
+            .position(|(s, _)| s == id)
+            .and_then(|rang| coups.get(rang))
+            .is_some_and(|c| moteur::superviseurs::etat(rs, c, t).hors_service())
+    };
+    let capitale_pct = coups
+        .last()
+        .map_or(100.0, |c| moteur::superviseurs::etat(rs, c, instant).pct);
+    let en_service: Vec<usize> = (0..d.carte.bastions.len())
+        .filter(|&rang| {
+            front::en_service(d, &bastions, rang)
+                && bastions.get(&rang).is_some_and(|b| b.tombe_le.is_none())
+        })
+        .collect();
+    let (abonnes, demande) = demande_abonnes(&mut *connexion, planete, instant).await?;
+    let production = moteur::logistique::repartir(
+        d,
+        instant,
+        capitale_pct,
+        en_service.len(),
+        abonnes,
+        &demande,
+    );
+    let mut log = lire_logistique(&mut *connexion, planete, instant).await?;
+    for (id, l) in &depots {
+        if let Some(s) = l.superviseur {
+            log.deposer(
+                moteur::superviseurs::cible(s),
+                l.bastion,
+                l.munitions_kg,
+                l.carburant_kg,
+                l.plaques,
+                Some(*id),
+                l.instant,
+            );
+        }
+        sqlx::query("update bastion_livraisons set appliquee = true where id = $1")
+            .bind(id)
+            .execute(&mut *connexion)
+            .await?;
+    }
+    let periode_h = r.logistique.lot_toutes_s as f64 / 3600.0;
+    let lot_m = r.munitions_kg_h * periode_h * production.part_munitions;
+    let lot_c = r.carburant_kg_h * periode_h * production.part_carburant;
+    let envoi = |_t: i64| -> Vec<(usize, f64, f64)> {
+        en_service.iter().map(|&b| (b, lot_m, lot_c)).collect()
+    };
+    let lots_arrives = moteur::logistique::avancer(d, &mut log, instant, &hs, &envoi);
+    let coinces = moteur::logistique::coinces(&log, &|id| hs(id, instant));
+    for (rang, b) in bastions.iter_mut() {
+        if coinces.contains(rang) {
+            b.coupe = true;
+        }
+    }
+    log.production = production.clone();
+    sqlx::query(
+        "insert into logistique (planete, etat) values ($1, $2::jsonb) \
+         on conflict (planete) do update set etat = excluded.etat",
+    )
+    .bind(planete)
+    .bind(serde_json::to_string(&log).unwrap_or_default())
+    .execute(&mut *connexion)
+    .await?;
+    // Le délestage des réseaux : le Canal Radio de l'abonné le dit quand il commence.
+    for (id, &p) in &production.parts {
+        let avant = moteur::reseaux::part(base, id);
+        if p < 0.999 && avant >= 0.999 && moteur::reseaux::actif(base, id, instant) {
+            let note = moteur::journal::Evenement::Delestage {
+                reseau: id.clone(),
+                pct: p * 100.0,
+            };
+            moteur::journal::noter(base, instant, note);
+        }
+    }
+    base.parts_reseaux = production
+        .parts
+        .iter()
+        .filter(|(_, &p)| p < 0.999)
+        .map(|(id, &p)| (id.clone(), p))
+        .collect();
+
     let avant: BTreeMap<usize, bool> = bastions
         .iter()
         .map(|(&k, b)| (k, b.tombe_le.is_some()))
         .collect();
 
     // Les livraisons arrivées, dans l'ordre : chaque bastion avance jusqu'à l'arrivée, puis les reçoit.
+    // D864 : les dépôts aux Superviseurs voyagent en lots ; restent ici ceux portés par le colon (et les anciens convois).
     type LigneLivraison = (i64, i32, i64, f64, f64, f64, String, bool);
-    let arrivees: Vec<LigneLivraison> = sqlx::query_as(
+    let lignes: Vec<LigneLivraison> = sqlx::query_as(
         "select id, bastion, arrivee, munitions_kg, carburant_kg, plaques, voie, nettoyage from bastion_livraisons \
-         where planete = $1 and not appliquee and arrivee <= $2 order by arrivee, id",
+         where planete = $1 and not appliquee and arrivee <= $2 and (voie = 'moi' or superviseur is null) \
+         order by arrivee, id",
     )
     .bind(planete)
     .bind(instant)
@@ -212,6 +364,20 @@ pub(crate) async fn synchroniser(
             }
         }
     };
+    let mut arrivees: Vec<LigneLivraison> = lignes;
+    for a in lots_arrives {
+        arrivees.push((
+            -1,
+            i32::try_from(a.bastion).unwrap_or(i32::MAX),
+            a.instant,
+            a.munitions_kg,
+            a.carburant_kg,
+            a.plaques,
+            "superviseur".to_string(),
+            false,
+        ));
+    }
+    arrivees.sort_by_key(|l| (l.2, l.0));
     for (id, rang, arrivee, munitions_kg, carburant_kg, plaques, voie, nettoyage) in arrivees {
         let Ok(rang) = usize::try_from(rang) else {
             continue;
@@ -230,13 +396,16 @@ pub(crate) async fn synchroniser(
                 civisme: 0,
                 acheminement_tx: 0,
                 nettoyage,
+                superviseur: None,
             };
             front::recevoir(r, b, &l);
         }
-        sqlx::query("update bastion_livraisons set appliquee = true where id = $1")
-            .bind(id)
-            .execute(&mut *connexion)
-            .await?;
+        if id >= 0 {
+            sqlx::query("update bastion_livraisons set appliquee = true where id = $1")
+                .bind(id)
+                .execute(&mut *connexion)
+                .await?;
+        }
     }
     // D862 : les attaques des flottes d'autres planètes arrivées sur les bastions.
     type LigneAttaque = (i64, i32, i64, f64);
@@ -397,6 +566,24 @@ pub struct FrontBastion {
     pub bastion: usize,
     pub colons: Vec<ColonFront>,
     pub convois: Vec<ConvoiFront>,
+    /// D864 : les lots en route vers lui, de la Capitale ou des colons.
+    pub lots: Vec<LotFront>,
+}
+
+/// Un lot en route vers un bastion (D864) : où il est, s'il est coincé à un Superviseur en panne.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct LotFront {
+    /// Le colon qui l'a déposé ; rien pour un lot de la Capitale.
+    #[ts(optional)]
+    pub pseudo: Option<String>,
+    pub moi: bool,
+    pub kg: f64,
+    pub noeud: String,
+    pub coince: bool,
+    /// L'arrivée prévue, sans nouvelle panne.
+    #[ts(type = "number")]
+    pub arrivee: i64,
 }
 
 /// `GET /api/front` — pour chaque bastion de la planète du colon : qui l'a ravitaillé ces dernières 24 h, et les
@@ -417,6 +604,7 @@ pub async fn front_planete(
             bastion,
             colons: Vec::new(),
             convois: Vec::new(),
+            lots: Vec::new(),
         })
         .collect();
     type Colon = (i32, String, bool, f64, i64);
@@ -462,5 +650,83 @@ pub async fn front_planete(
             });
         }
     }
+    // D864 : les lots en route.
+    let texte: Option<String> =
+        sqlx::query_scalar("select etat::text from logistique where planete = $1")
+            .bind(&planete)
+            .fetch_optional(&mut *connexion)
+            .await?;
+    if let Some(log) = texte.and_then(|t| serde_json::from_str::<Logistique>(&t).ok()) {
+        let ids: Vec<i64> = log.lots.iter().filter_map(|l| l.livraison).collect();
+        let qui: Vec<(i64, String, bool)> = sqlx::query_as(
+            "select l.id, c.pseudo, l.compte_id = $2 from bastion_livraisons l join comptes c on c.id = l.compte_id \
+             where l.id = any($1)",
+        )
+        .bind(&ids)
+        .bind(connecte.compte_id)
+        .fetch_all(&mut *connexion)
+        .await?;
+        let etats = crate::superviseurs::etats(&mut connexion, &planete, instant).await?;
+        let structures = moteur::superviseurs::structures(d);
+        let hs = |id: &str| {
+            structures
+                .iter()
+                .position(|(s, _)| s == id)
+                .and_then(|rang| etats.get(rang))
+                .is_some_and(|e| e.hors_service())
+        };
+        for lot in &log.lots {
+            let Some(cible) = d.carte.bastions.get(lot.bastion).map(|b| b.point) else {
+                continue;
+            };
+            let arrivee = match (&lot.vers, lot.fini_le) {
+                (Some(v), Some(f)) if v == moteur::logistique::LIVRER => f,
+                (Some(v), Some(f)) => f + moteur::logistique::duree_route(d, v, cible),
+                _ => {
+                    instant.max(log.maj_le) + moteur::logistique::duree_route(d, &lot.noeud, cible)
+                }
+            };
+            let (pseudo, moi) = lot
+                .livraison
+                .and_then(|id| qui.iter().find(|q| q.0 == id))
+                .map_or((None, false), |q| (Some(q.1.clone()), q.2));
+            if let Some(p) = parts.get_mut(lot.bastion) {
+                p.lots.push(LotFront {
+                    pseudo,
+                    moi,
+                    kg: lot.munitions_kg + lot.carburant_kg + lot.plaques,
+                    noeud: lot.noeud.clone(),
+                    coince: lot.vers.is_none() && hs(&lot.noeud),
+                    arrivee,
+                });
+            }
+        }
+    }
     Ok(Json(parts))
+}
+
+/// `GET /api/capitale/usines` — les usines de la Capitale du colon et le partage de leur production (D864), tel que
+/// le serveur l'a fait au dernier passage d'un colon de la planète.
+pub async fn usines(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<Production>> {
+    let mut connexion = etat.base.acquire().await?;
+    let planete: String = sqlx::query_scalar("select planete from bases where compte_id = $1")
+        .bind(connecte.compte_id)
+        .fetch_optional(&mut *connexion)
+        .await?
+        .ok_or(ErreurApi::Introuvable)?;
+    let texte: Option<String> =
+        sqlx::query_scalar("select etat::text from logistique where planete = $1")
+            .bind(&planete)
+            .fetch_optional(&mut *connexion)
+            .await?;
+    let mut production = texte
+        .and_then(|t| serde_json::from_str::<Logistique>(&t).ok())
+        .map(|l| l.production)
+        .unwrap_or_default();
+    if production.usines.is_empty() {
+        let d = donnees_de(&planete);
+        let n = d.carte.bastions.len();
+        production = moteur::logistique::repartir(d, 0, 100.0, n, 0, &BTreeMap::new());
+    }
+    Ok(Json(production))
 }

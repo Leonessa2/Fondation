@@ -3283,10 +3283,11 @@ async fn un_colon_ravitaille_un_bastion_du_front(base: PgPool) {
     assert_eq!((prime, civisme), (480, 10));
     let tx = reponse.corps["etat"]["tx"].as_i64().unwrap();
     assert!(tx >= tx_avant + prime, "{tx} {tx_avant}");
-    assert_eq!(
-        reponse.corps["etat"]["flottes"][n]["soute"]["munitions"].as_f64(),
-        Some(2000.0 - place)
-    );
+    // D864 : le dépôt se vide un peu entre deux passages (les lots de la Capitale arrivent à l'heure).
+    let reste = reponse.corps["etat"]["flottes"][n]["soute"]["munitions"]
+        .as_f64()
+        .unwrap();
+    assert!((reste - (2000.0 - place)).abs() < 1.0, "{reste}");
     let (munitions, tresor): (f64, i64) = sqlx::query_as(
         "select b.munitions_kg, t.tx from bastions b, tresor t \
          where b.planete = 'teide' and b.bastion = 0 and t.planete = 'teide'",
@@ -3358,4 +3359,31 @@ async fn un_colon_ravitaille_un_bastion_du_front(base: PgPool) {
         .await
         .unwrap();
     assert!(applique);
+}
+
+/// D864 : au passage d'un colon, la Capitale partage la production de ses usines (les bastions en service d'abord)
+/// et l'acheminement de la planète est gardé ; la page des usines le montre.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn la_capitale_partage_sa_production(base: PgPool) {
+    let banc = banc(base.clone());
+    let tom = banc.joueur_confirme("tom@exemple.fr", "Tom", MDP).await;
+    let lu = banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    let n: (i64,) = sqlx::query_as("select count(*) from logistique where planete = 'teide'")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(n.0, 1);
+    let usines = banc
+        .appel(Method::GET, "/api/capitale/usines", None, Some(&tom))
+        .await;
+    assert_eq!(usines.statut, StatusCode::OK, "{:?}", usines.corps);
+    let d = moteur::donnees::donnees();
+    assert_eq!(
+        usines.corps["usines"].as_array().unwrap().len(),
+        d.capitale.usines.len()
+    );
+    assert!(usines.corps["en_service"].as_u64().unwrap() > 0);
+    assert_eq!(usines.corps["part_munitions"].as_f64(), Some(1.0));
+    assert_eq!(usines.corps["parts"]["electricite"].as_f64(), Some(1.0));
 }

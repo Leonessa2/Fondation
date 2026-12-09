@@ -9,13 +9,13 @@ carburant_kg = 2000.0
 plaques = 400.0
 
 # D862 (Jonathan, 09/12 : « les bastions consomment énormément de ressources que la Capitale produit et fournit ») :
-# ce qu'il consomme par heure. La Capitale en fournit capitale_pct tant que la chaîne de ravitaillement tient (la
-# Capitale et le Superviseur le plus proche du bastion en service) ; un sabotage qui coupe la chaîne le laisse puiser
-# dans son dépôt, qui se vide en quelques heures.
+# ce qu'il consomme par heure. D864 : la Capitale n'apporte plus rien d'elle-même au dépôt (capitale_pct = 0) : ses
+# usines fabriquent les munitions et le carburant, qu'elle envoie par lots de Superviseur en Superviseur ([logistique]
+# plus bas) ; un Superviseur en panne sur la route les bloque, et le bastion puise dans son dépôt.
 munitions_kg_h = 400.0
 carburant_kg_h = 200.0
 plaques_h = 10.0
-capitale_pct = 100.0
+capitale_pct = 0.0
 
 # Au départ du serveur, chaque bastion est rempli à ce point (munitions, carburant, plaques) et en bon état.
 depart_pct = 60.0
@@ -64,8 +64,25 @@ civisme_par_100_plaques = 3.0
 mission_pct = 75.0
 
 # D862 : « on peut envoyer depuis les Superviseurs, mais on paie un coût d'acheminement » : TX par tonne et par
-# 1000 u de route jusqu'au bastion. Les convois partent des Superviseurs à heure fixe (maquette : 6 par heure) et
-# roulent à convoi_u_h unités par heure (1 u = 100 m, D831).
+# 1000 u de route jusqu'au bastion. D864 : le dépôt part de Superviseur en Superviseur comme les lots de la Capitale.
 acheminement_tx_par_t_ku = 30.0
-convoi_toutes_s = 600
-convoi_u_h = 400.0
+
+# D864 (Jonathan, 09/12) : « elle envoie son stock par l'intermédiaire des Superviseurs, qui véhiculent entre eux la
+# marchandise. Capitale -> Métropole -> Superviseur A -> Superviseur B -> Bastion. » Un Superviseur qui reçoit un
+# lot l'envoie au Superviseur le plus proche (parmi ceux plus près du bastion), à moins d'être assez près pour livrer
+# lui-même. « Relayer un paquet prend 1 minute, le livrer lui-même 2 minutes. » Chaque nœud traite un lot à la fois.
+# Un Superviseur endommagé (hors service) garde les lots qu'il a et n'en reçoit plus le temps des réparations ; les
+# suivants passent par un autre s'il y en a un. PROVISOIRE (Q-K115) : tous ces chiffres.
+[logistique]
+relais_s = 60
+livraison_s = 120
+# La Capitale envoie un lot à chaque bastion en service à ce rythme : ce qu'il consomme pendant ce temps.
+lot_toutes_s = 3600
+# Un Superviseur ne peut avoir plus de lots à la fois (chez lui ou en route vers lui).
+capacite_lots = 6
+# Il livre lui-même un bastion à moins de cette distance (25 km).
+portee_u = 250.0
+# Le serveur ne rejoue pas plus de 7 jours d'acheminement d'un coup.
+rattrapage_s = 604800
+# Pas de temps quand un lot attend (Superviseur en panne ou plein).
+pas_s = 60

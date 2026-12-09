@@ -290,18 +290,32 @@ pub fn consommer(
     }
 }
 
+/// La part de sa demande que la Capitale fournit à cet abonné (D864) : moins de 1 quand elle déleste.
+pub fn part(etat: &EtatBase, id: &str) -> f64 {
+    etat.parts_reseaux
+        .get(id)
+        .copied()
+        .unwrap_or(1.0)
+        .clamp(0.0, 1.0)
+}
+
 /// Ce que les réseaux apportent à la Centrale à cet instant. Le Blackout (D811) ne coupe pas les abonnés :
-/// l'abonnement garantit une production stable pour sa période (Jonathan, Q-K86).
+/// l'abonnement garantit une production stable pour sa période (Jonathan, Q-K86). Mais la Capitale sert d'abord ses
+/// bastions : si sa production ne suffit pas, chaque abonné n'en reçoit qu'une part (D864).
 pub fn branches(d: &Donnees, etat: &EtatBase, instant: i64) -> Reseaux {
     let mut r = Reseaux::default();
     for fiche in &d.capitale.reseaux {
         if !actif(etat, &fiche.id, instant) {
             continue;
         }
+        let p = part(etat, &fiche.id);
         match fiche.id.as_str() {
-            "electricite" => r.mw += fiche.mw,
-            "eau" => r.eau_m3h_par_ligne += fiche.m3h_par_ligne,
-            "gaz" => r.gaz = true,
+            "electricite" => r.mw += fiche.mw * p,
+            "eau" => r.eau_m3h_par_ligne += fiche.m3h_par_ligne * p,
+            "gaz" if p > 0.0 => {
+                r.gaz = true;
+                r.gaz_manque = 1.0 - p;
+            }
             _ => {}
         }
     }

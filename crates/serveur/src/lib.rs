@@ -159,6 +159,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/parlement/voter", post(bases::voter))
         .route("/chantiers", get(bases::chantiers))
         .route("/front", get(front::front_planete))
+        .route("/capitale/usines", get(front::usines))
         .route("/admin", get(admin::panneau).post(admin::commander))
         .fallback(api_inconnue)
         .layer(DefaultBodyLimit::max(16 * 1024))

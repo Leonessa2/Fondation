@@ -85,6 +85,8 @@ pub enum Evenement {
         coupe: bool,
         fin: bool,
     },
+    /// D864 : la Capitale sert d'abord ses bastions ; ce réseau ne reçoit plus que `pct` % de ce qu'il demande.
+    Delestage { reseau: String, pct: f64 },
     /// De l'eau chargée gratuitement dans une Métropole pendant la Tempête solaire (D827).
     EauChargee { litres: f64 },
     /// Un feu de la Tempête solaire éteint par une flotte, ou un brasier entier (D827).

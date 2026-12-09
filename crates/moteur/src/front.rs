@@ -56,9 +56,8 @@ pub struct ReglesFront {
     pub civisme_par_100_plaques: f64,
     pub mission_pct: f64,
     pub acheminement_tx_par_t_ku: f64,
-    #[ts(type = "number")]
-    pub convoi_toutes_s: i64,
-    pub convoi_u_h: f64,
+    /// D864 : les lots de la Capitale et des dépôts, de Superviseur en Superviseur.
+    pub logistique: crate::logistique::ReglesLogistique,
 }
 
 /// Ce que fait un bastion (D294) : il tient une couvée, garde une Métropole loin du grand nid, ou attend en repli.
@@ -340,7 +339,7 @@ pub fn recevoir(r: &ReglesFront, b: &mut EtatBastion, l: &LivraisonBastion) -> (
 }
 
 /// Comment le colon livre (maquette, planche « Livrer ») : lui-même jusqu'au bastion (la marge, le risque), ou au
-/// Superviseur, d'où un convoi l'emporte à heure fixe (le confort : un coût d'acheminement, D862).
+/// Superviseur, qui l'envoie de Superviseur en Superviseur (le confort : un coût d'acheminement, D862, D864).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(rename_all = "snake_case")]
@@ -375,6 +374,10 @@ pub struct LivraisonBastion {
     /// Une flotte armée a nettoyé le bastion infecté (D862).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub nettoyage: bool,
+    /// Le Superviseur où elle a été déposée (D864) : le lot part de là.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub superviseur: Option<usize>,
 }
 
 /// Le prix d'une ressource à la Métropole (son prix d'achat, sinon ce qu'on en tire).
@@ -415,16 +418,10 @@ pub fn acheminement(
         .max(0.0) as i64
 }
 
-/// Le départ du prochain convoi, à partir de `instant`.
-pub fn prochain_convoi(r: &ReglesFront, instant: i64) -> i64 {
-    let pas = r.convoi_toutes_s.max(1);
-    instant.div_euclid(pas) * pas + if instant.rem_euclid(pas) == 0 { 0 } else { pas }
-}
-
-/// L'heure d'arrivée au bastion d'un dépôt fait au Superviseur `depuis` à `instant`.
-pub fn arrivee_convoi(r: &ReglesFront, depuis: Point, bastion: Point, instant: i64) -> i64 {
-    let route_s = crate::trajets::distance(depuis, bastion) / r.convoi_u_h.max(EPSILON) * 3600.0;
-    prochain_convoi(r, instant) + route_s.round() as i64
+/// L'heure d'arrivée prévue au bastion d'un dépôt fait au Superviseur `superviseur` à `instant` (D864) : de relais
+/// en relais, sans panne ni bouchon (le serveur fait voyager le lot pour de vrai).
+pub fn arrivee_depot(d: &Donnees, superviseur: usize, bastion: Point, instant: i64) -> i64 {
+    instant + crate::logistique::duree_route(d, &crate::superviseurs::cible(superviseur), bastion)
 }
 
 /// L'état connu d'un bastion : celui que le serveur a donné, plus ce que le colon y a déjà porté depuis.
@@ -503,9 +500,13 @@ pub fn livrer(
             }
         }
     }
-    let arrivee = match voie {
-        Voie::Moi => instant,
-        Voie::Superviseur => arrivee_convoi(r, depuis, fiche.point, instant),
+    let superviseur = match voie {
+        Voie::Moi => None,
+        Voie::Superviseur => superviseur_de(d, depuis),
+    };
+    let arrivee = match superviseur {
+        Some(s) => arrivee_depot(d, s, fiche.point, instant),
+        None => instant,
     };
     let (prime_tx, civisme) = prime(d, munitions, carburant, plaques);
     etat.livraisons_bastions.push(LivraisonBastion {
@@ -520,6 +521,7 @@ pub fn livrer(
         civisme,
         acheminement_tx,
         nettoyage: false,
+        superviseur,
     });
     let note = crate::journal::Evenement::Ravitaillement {
         bastion,
@@ -582,6 +584,7 @@ pub fn nettoyer(
         civisme: r.nettoyage_civisme,
         acheminement_tx: 0,
         nettoyage: true,
+        superviseur: None,
     });
     crate::journal::noter(
         etat,
@@ -694,11 +697,14 @@ mod tests {
         assert_eq!(d.carte.bastions[0].nom, "Halden");
     }
 
-    /// D862 : la Capitale le fournit, mais la couvée est un peu plus forte : seul, il perd 0,5 % par heure.
+    /// D862 : la Capitale le fournit (D864 : par ses lots), mais la couvée est un peu plus forte : seul, il perd 0,5 % par heure.
     #[test]
     fn seul_un_bastion_perd_lentement() {
         let d = donnees();
-        let r = &d.front;
+        // D864 : comme si les lots de la Capitale arrivaient sans à-coup.
+        let mut continu = d.front.clone();
+        continu.capitale_pct = 100.0;
+        let r = &continu;
         let fiche = &d.carte.bastions[actif(d)];
         let mut b = EtatBastion::neuf(r, 0);
         assert_eq!(a_sec_dans_s(r, &b), None);
@@ -716,7 +722,10 @@ mod tests {
     #[test]
     fn rempli_il_use_la_couvee() {
         let d = donnees();
-        let r = &d.front;
+        // D864 : comme si les lots de la Capitale arrivaient sans à-coup.
+        let mut continu = d.front.clone();
+        continu.capitale_pct = 100.0;
+        let r = &continu;
         let fiche = &d.carte.bastions[actif(d)];
         let mut b = EtatBastion::neuf(r, 0);
         b.munitions_kg = r.munitions_kg;
@@ -757,6 +766,7 @@ mod tests {
             civisme: 0,
             acheminement_tx: 0,
             nettoyage: true,
+            superviseur: None,
         };
         recevoir(r, &mut b, &l);
         assert!(!b.infecte());
@@ -795,9 +805,6 @@ mod tests {
         let a: Point = [0.0, 0.0];
         let b: Point = [2000.0, 0.0];
         assert_eq!(acheminement(d, a, b, 1000.0, 0.0, 0.0), 60);
-        let r = &d.front;
-        assert_eq!(prochain_convoi(r, 1200), 1200);
-        assert_eq!(prochain_convoi(r, 1201), 1800);
     }
 
     /// D862 : un repli n'entre en service que si l'un des actifs qu'il couvre s'apprête à tomber.

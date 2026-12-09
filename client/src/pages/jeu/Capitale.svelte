@@ -24,6 +24,7 @@
   import Chantiers from './Chantiers.svelte';
   import BatimentCapitale from './BatimentCapitale.svelte';
   import Reseaux from './Reseaux.svelte';
+  import Usines from './Usines.svelte';
   import Office from './Office.svelte';
   import Decrets from './Decrets.svelte';
   import Effort from './Effort.svelte';
@@ -82,6 +83,8 @@
   <BatimentCapitale {vue} id="chantiers"><Chantiers {vue} /></BatimentCapitale>
 {:else if service === 'reseaux' && libre}
   <BatimentCapitale {vue} id="reseaux"><Reseaux {vue} /></BatimentCapitale>
+{:else if service === 'usines' && libre}
+  <BatimentCapitale {vue} id="usines"><Usines {vue} /></BatimentCapitale>
 {:else if service === 'office' && libre}
   <BatimentCapitale {vue} id="office"><Office {vue} /></BatimentCapitale>
 {:else}

@@ -69,6 +69,10 @@
           </span>
         </header>
         <p class="apport">{apport(r)}</p>
+        {#if branche && (vue.etat.parts_reseaux?.[r.id] ?? 1) < 0.999}
+          <!-- D864 : la Capitale déleste ses abonnés quand sa production ne suffit pas. -->
+          <p class="deleste">{remplir(t.delestage, { pct: Math.round((vue.etat.parts_reseaux?.[r.id] ?? 1) * 100) })}</p>
+        {/if}
         <p class="prix">{remplir(t.tarif, { tx: taux(r.tx_unite), unite: unites[r.id] ?? '', taxe })}</p>
         <dl class="compte">
           <div><dt>{t.avance}</dt><dd>{remplir(t.avance_val, { tx: nombre(r.avance_tx), q: nombre(r.capacite_h * (jourS / 3600)), unite: unites[r.id] ?? '' })}</dd></div>
@@ -174,6 +178,11 @@
     font-family: var(--mono, 'Share Tech Mono', monospace);
     color: #e8f3ff;
     text-align: right;
+  }
+  .deleste {
+    margin: 0;
+    font-size: 13px;
+    color: #ff6b78;
   }
   .blackout {
     max-width: 820px;

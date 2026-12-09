@@ -35,6 +35,9 @@ pub struct FichierCapitale {
     /// Les réseaux de la Capitale (D697).
     #[serde(rename = "reseau", default)]
     pub reseaux: Vec<crate::reseaux::FicheReseau>,
+    /// Les usines de la Capitale (D864).
+    #[serde(rename = "usine", default)]
+    pub usines: Vec<crate::logistique::FicheUsine>,
     /// Les abonnements payés à la consommation (D860).
     pub regles_reseaux: crate::reseaux::ReglesReseaux,
     /// Les bonus de la planète qui gagne l'Effort de Guerre (D800).

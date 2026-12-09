@@ -15,6 +15,7 @@
   import { flottesFormees, nomFlotte, soute, souteMax, villeDe } from '../../lib/flottes';
   import { ui } from '../../lib/interface.svelte';
   import { nomVille, trajet, villeProche } from '../../lib/villes';
+  import { ecart } from '../../lib/carte';
   import { pointRepair } from '../../lib/ventes.svelte';
   import { attente, batimentVise, choixVille, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
@@ -41,6 +42,17 @@
   const categories: Record<string, string> = textes.jeu.categories;
   const catalogue = jeu.catalogue!;
   const articles = catalogue.metropole.article;
+
+  // D864 : un menu rapide vers les deux autres Métropoles, à leur distance de la base (à vol d'oiseau).
+  const autres = $derived(
+    catalogue.metropole.ville
+      .filter((v) => v.id !== ville.id)
+      .map((v) => {
+        const p = catalogue.carte.villes[v.id];
+        const [dx, dy] = p ? ecart(vue.base, p) : [0, 0];
+        return { id: v.id, km: Math.hypot(dx, dy) * catalogue.flottes.regles.km_par_u };
+      }),
+  );
 
   const planetes: Record<string, string> = textes.jeu.planetes;
   const planete = $derived(planetes[jeu.planete] ?? jeu.planete);
@@ -280,6 +292,18 @@
       {/if}
       <p class="surtitre">{remplir(t.surtitre_planete, { de, planete })}</p>
       <h1>{nomVille(ville.id)}</h1>
+      {#if autres.length > 0}
+        <nav class="autres" aria-label={t.autres}>
+          <span class="k">{t.autres}</span>
+          {#each autres as a (a.id)}
+            <Lien vers={cheminVille(a.id)} classe="autre">
+              <b>{nomVille(a.id)}</b>
+              <small>{remplir(t.autre_km, { km: nombre(a.km) })}</small>
+              <Icone trace={SIGNES.droite} taille={14} />
+            </Lien>
+          {/each}
+        </nav>
+      {/if}
       <p class="resume">
         {remplir(t.resume, {
           n: ouvertes.length,
@@ -718,6 +742,43 @@
   .resume {
     font-size: 14px;
     color: #c9dbef;
+  }
+  .autres {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 2px;
+  }
+  .autres .k {
+    font: 600 11px var(--titre);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #8fb0d3;
+  }
+  .autres :global(.autre) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid rgba(67, 209, 255, 0.35);
+    background: rgba(2, 6, 14, 0.6);
+    color: #e8f3ff;
+    text-decoration: none;
+  }
+  .autres :global(.autre:hover) {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.12);
+  }
+  .autres :global(.autre b) {
+    font: 600 14px var(--titre);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .autres :global(.autre small) {
+    font-family: var(--mono, 'Share Tech Mono', monospace);
+    font-size: 12px;
+    color: #8fb0d3;
   }
   .route {
     width: min(100%, 426px);

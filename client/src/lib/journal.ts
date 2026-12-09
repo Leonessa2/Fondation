@@ -407,6 +407,12 @@ export function lire(vue: VueBase, m: Message): Ligne {
       const texte = q.coupe ? tj.facture_reseau_coupe : q.fin ? tj.facture_reseau_fin : tj.facture_reseau;
       return ligne(tj.blackout_source, q.coupe ? 'alerte' : 'info', remplir(texte, valeurs), { chemin: '/capitale/reseaux', libelle: tj.blackout_source });
     }
+    case 'delestage': {
+      // D864 : la Capitale sert ses bastions d'abord ; l'abonné ne reçoit plus qu'une part.
+      const fiches: Record<string, { nom: string }> = textes.jeu.reseaux.fiches;
+      const texte = remplir(tj.delestage, { reseau: fiches[q.reseau]?.nom ?? q.reseau, pct: nombre(q.pct) });
+      return ligne(tj.blackout_source, 'alerte', texte, { chemin: '/capitale/usines', libelle: tj.usines });
+    }
     case 'alerte_superviseur':
       // Le Superviseur qui a repéré un pillard d'une autre planète prévient la colonie visée (D605, D808).
       return ligne(

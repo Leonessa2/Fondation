@@ -20,4 +20,8 @@ acheminement_tx?: number,
 /**
  * Une flotte armée a nettoyé le bastion infecté (D862).
  */
-nettoyage?: boolean, };
+nettoyage?: boolean, 
+/**
+ * Le Superviseur où elle a été déposée (D864) : le lot part de là.
+ */
+superviseur?: number, };

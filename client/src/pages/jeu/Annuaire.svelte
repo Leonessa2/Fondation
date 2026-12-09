@@ -4,7 +4,8 @@
   // sur la page et liste les paniers, chacun avec son bouton « Commander » (Visio). Pendant la prise en main,
   // la rue d'avant reste (Metropole.svelte).
   import { jeu } from '../../lib/base.svelte';
-  import { cheminCompagnie } from '../../lib/ecrans';
+  import { cheminCompagnie, cheminVille } from '../../lib/ecrans';
+  import { ecart } from '../../lib/carte';
   import {
     compteARebours,
     IMAGES_ENSEIGNES,
@@ -38,6 +39,17 @@
   const planete = $derived(planetes[jeu.planete] ?? jeu.planete);
   const de = $derived(/^[aeiouyâéèêîôû]/i.test(planete) ? 'd’' : 'de ');
   const regles = jeu.catalogue!.metropole.regles;
+
+  // D864 : un menu rapide vers les deux autres Métropoles, à leur distance de la base (à vol d'oiseau).
+  const autres = $derived(
+    jeu.catalogue!.metropole.ville
+      .filter((v) => v.id !== ville.id)
+      .map((v) => {
+        const p = jeu.catalogue!.carte.villes[v.id];
+        const [dx, dy] = p ? ecart(vue.base, p) : [0, 0];
+        return { id: v.id, km: Math.hypot(dx, dy) * jeu.catalogue!.flottes.regles.km_par_u };
+      }),
+  );
 
   /** L'heure réelle de l'appareil, relue à chaque battement du jeu : les horaires du Tiki Bar (D742). */
   const heure = $derived((void vue.maintenant, new Date()));
@@ -74,6 +86,18 @@
       {remplir(t.surtitre_planete, { de, planete })}{sousVille(ville.id) ? ` · ${sousVille(ville.id)}` : ''}
     </p>
     <h1>{nomVille(ville.id)}</h1>
+    {#if autres.length > 0}
+      <nav class="autres" aria-label={t.autres}>
+        <span class="k">{t.autres}</span>
+        {#each autres as a (a.id)}
+          <Lien vers={cheminVille(a.id)} classe="autre">
+            <b>{nomVille(a.id)}</b>
+            <small>{remplir(t.autre_km, { km: nombre(a.km) })}</small>
+            <Icone trace={SIGNES.droite} taille={14} />
+          </Lien>
+        {/each}
+      </nav>
+    {/if}
     <dl class="chiffres">
       <div>
         <dt>{tv.annuaire.tes_paniers}</dt>
@@ -207,6 +231,44 @@
     display: flex;
     flex-wrap: wrap;
     margin: 28px 0 0;
+  }
+  /* D864 : les deux autres Métropoles, sous le titre. */
+  .autres {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 16px 0 0;
+  }
+  .autres .k {
+    font: 600 11px var(--titre);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #c9dbef;
+  }
+  .autres :global(.autre) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid rgba(67, 209, 255, 0.35);
+    background: rgba(2, 6, 14, 0.6);
+    color: #e8f3ff;
+    text-decoration: none;
+  }
+  .autres :global(.autre:hover) {
+    border-color: #43d1ff;
+    background: rgba(67, 209, 255, 0.12);
+  }
+  .autres :global(.autre b) {
+    font: 600 14px var(--titre);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .autres :global(.autre small) {
+    font-family: var(--mono, 'Share Tech Mono', monospace);
+    font-size: 12px;
+    color: #8fb0d3;
   }
   .chiffres div {
     padding: 0 18px;

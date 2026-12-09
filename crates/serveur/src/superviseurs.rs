@@ -59,7 +59,10 @@ fn maintenant_s() -> i64 {
 
 /// Les coups reçus par les Superviseurs d'une planète, par rang (les 30 derniers jours suffisent : il
 /// se répare bien avant).
-async fn coups(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<Vec<Vec<Coup>>> {
+pub(crate) async fn coups(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+) -> Resultat<Vec<Vec<Coup>>> {
     let n = moteur::superviseurs::structures(donnees_de(planete)).len();
     let lignes: Vec<(i32, i64, f64)> = sqlx::query_as(
         "select superviseur, extract(epoch from arrivee_le)::bigint, degats from sabotages \

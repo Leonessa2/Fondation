@@ -32,6 +32,7 @@ import type { ClassementsCapitale } from '../types/ClassementsCapitale';
 import type { TchatPlanete } from '../types/TchatPlanete';
 import type { Chantiers } from '../types/Chantiers';
 import type { FrontBastion } from '../types/FrontBastion';
+import type { Production } from '../types/Production';
 import type { Recyclage } from '../types/Recyclage';
 import type { Session } from '../types/Session';
 import type { Colonies } from '../types/Colonies';
@@ -129,6 +130,8 @@ export const api = {
   chantiers: () => appel<Chantiers>('GET', '/chantiers'),
   /** Les colons et les convois de chaque bastion du front (D861). */
   front: () => appel<FrontBastion[]>('GET', '/front'),
+  /** Les usines de la Capitale et le partage de leur production (D864). */
+  usines: () => appel<Production>('GET', '/capitale/usines'),
   /** Le panneau admin des serveurs d'essai (D830). */
   admin: () => appel<PanneauAdmin>('GET', '/admin'),
   commanderAdmin: (demande: DemandeAdmin) => appel<ReponseBase>('POST', '/admin', demande),

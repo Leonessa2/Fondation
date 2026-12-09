@@ -13,6 +13,9 @@
   import type { IdBatiment } from '../../types/IdBatiment';
   import textes from '../../textes/fr.json';
   import type { Roche } from '../../types/Roche';
+  import imagePompe from '../../images/cen_pompe.webp';
+  import imageGaz from '../../images/obj_gaz.jpg';
+  import imageMunitions from '../../images/obj_munitions.jpg';
 
   const t = textes.jeu.wiki;
   const c = jeu.catalogue!;
@@ -544,7 +547,29 @@
       de consommation maximale), le <b>renouvellement</b> chaque semaine ({nombre(c.capitale.regles_reseaux.renouvellement_pct)} % de la création)
       et la <b>consommation</b> chaque jour : on avance le plus que la base peut tirer en une journée, et le lendemain le trop-perçu est
       déduit de la nouvelle avance. Sans de quoi payer l’avance, le réseau est coupé ; à la fin de l’abonnement, le trop-perçu est rendu.
-      Produire soi-même revient bien moins cher, mais il faut régler et ravitailler la Centrale.
+      Produire soi-même revient bien moins cher, mais il faut régler et ravitailler la Centrale. Quand la Capitale ne produit pas assez pour
+      tout le monde, elle <b>déleste</b> : chaque abonné ne reçoit plus qu’une part de son réseau (et ne paie que ce qu’il consomme).
+    </p>
+
+    <h3 id="wiki-usines">Usines de la Capitale (D864)</h3>
+    <div class="usines">
+      {#each [{ src: BANNIERES.centrale, nom: 'Centrale impériale' }, { src: imagePompe, nom: 'Station des eaux' }, { src: imageGaz, nom: 'Usine à gaz' }, { src: imageMunitions, nom: 'Arsenal' }, { src: BANNIERES.raffinerie, nom: 'Raffinerie d’État' }] as u (u.nom)}
+        <figure><img src={u.src} alt="" loading="lazy" /><figcaption>{u.nom}</figcaption></figure>
+      {/each}
+    </div>
+    <p class="note">
+      Cinq bâtiments de la Capitale produisent : {c.capitale.usine.map((u) => `${u.id === 'centrale' ? 'la Centrale impériale' : u.id === 'eaux' ? 'la Station des eaux' : u.id === 'usine_gaz' ? 'l’Usine à gaz' : u.id === 'arsenal' ? 'l’Arsenal' : 'la Raffinerie d’État'} (${nombre(u.quantite_h)} ${({ electricite: 'MW', eau: 'm³ / h' } as Record<string, string>)[u.produit] ?? 'kg / h'})`).join(', ')}.
+      Leur production suit l’état de la Capitale (les sabotages la réduisent). Elle sert <b>d’abord les bastions en service</b> : l’Arsenal et la
+      Raffinerie prennent leur électricité et leur gaz avant tout le monde ; <b>ensuite les abonnés</b> de la Régie. Ce qui manque se partage :
+      c’est le délestage. La page « Usines » de la Capitale montre, pour chaque bâtiment, ce qui part au front et ce qui part aux abonnés.
+    </p>
+    <p class="note">
+      <b>Acheminement</b> : toutes les {duree(c.front.logistique.lot_toutes_s)}, la Capitale envoie un lot à chaque bastion en service. Il passe
+      par la <b>Métropole</b> la plus proche du bastion, puis de <b>Superviseur en Superviseur</b> : chacun l’envoie au Superviseur le plus
+      proche parmi ceux plus près du bastion, sauf s’il en est à moins de {nombre(c.front.logistique.portee_u)} u, auquel cas il le livre
+      lui-même. Relayer un lot prend {duree(c.front.logistique.relais_s)}, le livrer {duree(c.front.logistique.livraison_s)} ; un Superviseur traite un lot
+      à la fois (la Capitale et les Métropoles les font tous partir ensemble). Un Superviseur porte au plus {c.front.logistique.capacite_lots} lots. <b>En panne</b>, il garde ceux qu’il a et n’en reçoit plus,
+      le temps des réparations : le bastion qui les attend est coupé. Les dépôts des colons au Superviseur font le même chemin.
     </p>
 
     <h3 id="wiki-front">Front de l’Essaim (D848, D861, D862)</h3>
@@ -554,8 +579,9 @@
       font face au grand nid, {c.carte.bastion.filter((b) => b.genre === 'repli').length} de repli). Le serveur tient leur état pour tous les
       colons. <b>Dépôt</b> : {nombre(c.front.munitions_kg)} kg de munitions, {nombre(c.front.carburant_kg)} kg de carburant,
       {nombre(c.front.plaques)} plaques. Un bastion consomme énormément : {nombre(c.front.munitions_kg_h)} kg / h de munitions et
-      {nombre(c.front.carburant_kg_h)} kg / h de carburant ; la <b>Capitale</b> en fournit {nombre(c.front.capitale_pct)} % tant que la
-      <b>chaîne de ravitaillement</b> tient (la Capitale et le Superviseur le plus proche du bastion en service).
+      {nombre(c.front.carburant_kg_h)} kg / h de carburant ; la <b>Capitale</b> les lui envoie en lots, de Superviseur en Superviseur (voir
+      « Usines de la Capitale »), tant que la <b>chaîne de ravitaillement</b> tient (la Capitale, le Superviseur le plus proche du bastion, et aucun
+      lot coincé à un Superviseur en panne).
     </p>
     <p class="note">
       <b>Équilibre</b> : la couvée est un peu plus forte qu’un bastion seul. Elle lui ôte {nombre(c.front.pression_pct_h, 1)} % d’état par heure
@@ -578,8 +604,8 @@
       Trésor vaut {nombre(c.front.prime_valeur_pct)} % de la valeur des ressources livrées (prix de la Métropole), dans la limite de sa caisse ;
       +{nombre(c.front.civisme_par_t)} de civisme par tonne, +{nombre(c.front.civisme_par_100_plaques)} par 100 plaques. <b>Livrer</b>, deux voies :
       soi-même jusqu’au bastion (la marge, le risque), ou au Superviseur le plus proche (le confort : un coût d’acheminement de
-      {nombre(c.front.acheminement_tx_par_t_ku)} TX par tonne et par 1000 u de route ; le convoi part toutes les {duree(c.front.convoi_toutes_s)}
-      à {nombre(c.front.convoi_u_h)} u / h). <i>Pas encore dans le jeu</i> : le mucus qui avance et recule, les offensives, les commandes et
+      {nombre(c.front.acheminement_tx_par_t_ku)} TX par tonne et par 1000 u de route ; le lot va de Superviseur en Superviseur comme ceux de la
+      Capitale). <i>Pas encore dans le jeu</i> : le mucus qui avance et recule, les offensives, les commandes et
       réserves d’Alliance, le budget de la Capitale.
     </p>
 
@@ -739,5 +765,25 @@
     display: inline-block;
     min-width: 22px;
     color: #6fd3ff;
+  }
+  /* D864 : les cinq usines de la Capitale, en vignettes. */
+  .usines {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin: 6px 0 10px;
+  }
+  .usines figure {
+    margin: 0;
+  }
+  .usines img {
+    width: 100%;
+    height: 90px;
+    object-fit: cover;
+    filter: saturate(0.75) brightness(0.85);
+  }
+  .usines figcaption {
+    font-size: 12px;
+    color: #b4cde6;
   }
 </style>

@@ -68,6 +68,8 @@ pub struct Reseaux {
     pub eau_m3h_par_ligne: f64,
     /// Le gaz de ville : toujours là pour les chaudières qui l'acceptent.
     pub gaz: bool,
+    /// D864 : la part du gaz que la Capitale ne fournit pas (délestage) ; elle se prend au stock.
+    pub gaz_manque: f64,
 }
 
 /// Malus de surcharge d'un stock, en points d'état (D305) : −10 % par tranche de 10 % en trop.
@@ -198,8 +200,12 @@ pub fn calculer_avec(
                 * economie
                 * chaudiere.part;
             if kg_h > 0.0 && reseaux.gaz && c == Combustible::Gaz {
-                // Le gaz de ville vient du réseau d'abord : le stock n'y touche pas.
-                resultat.gaz_reseau_kg_h += kg_h;
+                // Le gaz de ville vient du réseau d'abord : le stock n'y touche pas, sauf délestage (D864).
+                let manque = reseaux.gaz_manque.clamp(0.0, 1.0);
+                resultat.gaz_reseau_kg_h += kg_h * (1.0 - manque);
+                if manque > 0.0 {
+                    *resultat.combustibles_kg_h.entry(c).or_insert(0.0) += kg_h * manque;
+                }
             } else if kg_h > 0.0 {
                 *resultat.combustibles_kg_h.entry(c).or_insert(0.0) += kg_h;
             }

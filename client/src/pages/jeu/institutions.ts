@@ -15,6 +15,8 @@ export const INSTITUTIONS: Institution[] = [
   { id: 'decrets', famille: 'gouvernement', image: BANNIERES.commandement, vers: '/capitale/decrets' },
   { id: 'chantiers', famille: 'planete', image: BANNIERES.chantier, vers: '/capitale/chantiers' },
   { id: 'reseaux', famille: 'services', image: sRegie, vers: '/capitale/reseaux' },
+  // D864 : les usines qui produisent l'électricité, l'eau, le gaz, les munitions et le carburant du front.
+  { id: 'usines', famille: 'services', image: BANNIERES.centrale, vers: '/capitale/usines' },
   // D749 : la guerre des drapeaux, une par saison.
   { id: 'effort', famille: 'planete', image: sEffort, vers: '/capitale/effort' },
   { id: 'classements', famille: 'gouvernement', image: BANNIERES.spatioport, vers: '/capitale/classements' },

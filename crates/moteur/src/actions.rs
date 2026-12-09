@@ -4502,7 +4502,7 @@ mod tests {
             ),
             Err(Refus::DepotPlein)
         );
-        // Par le Superviseur : le colon paie l'acheminement, la livraison arrive avec le convoi.
+        // Par le Superviseur : le colon paie l'acheminement, le lot va de Superviseur en Superviseur (D864).
         let confort = Action::AllerRavitailler {
             flotte: n + 1,
             bastion: proches[1],
@@ -4514,7 +4514,8 @@ mod tests {
         etat.arriver(d, arrivee + 30);
         let l = etat.livraisons_bastions.last().unwrap().clone();
         assert_eq!((l.bastion, l.voie), (proches[1], Voie::Superviseur));
-        assert!(l.arrivee >= crate::front::prochain_convoi(&d.front, arrivee));
+        assert!(l.arrivee > arrivee);
+        assert!(l.superviseur.is_some());
         assert_eq!((l.prime_tx, l.civisme), (525, 11));
         assert!(l.acheminement_tx > 0);
         assert_eq!(etat.tx, tx - l.acheminement_tx);

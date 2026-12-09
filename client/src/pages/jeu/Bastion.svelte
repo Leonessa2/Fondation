@@ -22,6 +22,7 @@
     infecte,
     nomBastion,
     puiseH,
+    routeLot,
     ravitaillement,
     regles,
     statutBastion,
@@ -37,6 +38,7 @@
   import textes from '../../textes/fr.json';
   import type { FrontBastion } from '../../types/FrontBastion';
   import type { VueBase } from '../../types/VueBase';
+  import { nomStructure } from '../../lib/villes';
   import imageBastion from '../../images/front_bastion.jpg';
   import LivrerBastion from './LivrerBastion.svelte';
   import NettoyerBastion from './NettoyerBastion.svelte';
@@ -60,6 +62,8 @@
   const sec = $derived(aSecDans(b));
   const service = $derived(enService(vue, numero));
   const sup = $derived(fiche ? superviseurProche(fiche.point as [number, number]) : null);
+  // D864 : la route des lots de la Capitale, sans panne : « la Capitale, Hautbourg, le Superviseur 4… ».
+  const chaine = $derived(fiche ? routeLot('capitale', fiche.point as [number, number]).map(nomStructure).join(', ') : '');
   const puise = $derived(puiseH(b));
   const fourni = $derived(fourniH(b));
   const bilan = $derived(bilanH(b));
@@ -130,7 +134,7 @@
     <div class="flux">
       <section class="carte">
         <h2 class="k">{t.entree}</h2>
-        {#each [{ objet: 'munitions', titre: t.munitions, q: b.munitions_kg, max: r.munitions_kg, conso: remplir(t.conso_munitions, { q: poids(puise[0] + fourni[0]), f: poids(fourni[0]) }) }, { objet: 'carburant', titre: t.carburant, q: b.carburant_kg, max: r.carburant_kg, conso: remplir(t.conso_carburant, { q: poids(puise[1] + fourni[1]), f: poids(fourni[1]) }) }] as s (s.objet)}
+        {#each [{ objet: 'munitions', titre: t.munitions, q: b.munitions_kg, max: r.munitions_kg, conso: remplir(t.conso_munitions, { q: poids(puise[0]), f: poids(fourni[0]) }) }, { objet: 'carburant', titre: t.carburant, q: b.carburant_kg, max: r.carburant_kg, conso: remplir(t.conso_carburant, { q: poids(puise[1]), f: poids(fourni[1]) }) }] as s (s.objet)}
           {@const part = s.q / s.max}
           <div class="stock">
             <img src={photoObjet(s.objet)} alt="" />
@@ -152,7 +156,7 @@
         {#if b.coupe}
           <p class="note rouge">{remplir(t.chaine_coupee, { n: (sup?.numero ?? 0) + 1 })}</p>
         {:else}
-          <p class="note">{remplir(t.chaine_ok, { n: (sup?.numero ?? 0) + 1, renfort: r.renfort_pct })}</p>
+          <p class="note">{remplir(t.chaine_ok, { route: chaine, renfort: r.renfort_pct })}</p>
         {/if}
       </section>
       <span class="fleche" aria-hidden="true"><Icone trace={SIGNES.droite} taille={22} /></span>
@@ -250,12 +254,19 @@
       </section>
       <section class="carte">
         <h2 class="k">{t.convois}</h2>
-        {#if !front || front.convois.length === 0}
+        {#if !front || front.convois.length + front.lots.length === 0}
           <p class="note">{t.convois_vide}</p>
         {:else}
           {#each front.convois as c (`${c.pseudo}-${c.arrivee}`)}
             <div class="paire" class:moi={c.moi}>
               <span>{remplir(t.convoi, { pseudo: c.moi ? remplir(t.toi, { pseudo: c.pseudo }) : c.pseudo, poids: poids(c.kg), temps: duree(Math.max(0, c.arrivee - instant)) })}</span>
+            </div>
+          {/each}
+          <!-- D864 : les lots de la Capitale et des colons, de Superviseur en Superviseur ; coincés en rouge. -->
+          {#each front.lots as l, i (i)}
+            {@const qui = l.pseudo ? (l.moi ? remplir(t.toi, { pseudo: l.pseudo }) : l.pseudo) : t.lot_capitale}
+            <div class="paire" class:moi={l.moi} class:coince={l.coince}>
+              <span>{remplir(l.coince ? t.lot_coince : t.lot, { qui, poids: poids(l.kg), noeud: nomStructure(l.noeud), temps: duree(Math.max(0, l.arrivee - instant)) })}</span>
             </div>
           {/each}
         {/if}
@@ -464,6 +475,9 @@
     border-top: 1px solid rgba(120, 190, 255, 0.1);
     font-size: 14px;
     color: #c9dbef;
+  }
+  .paire.coince {
+    color: #ff6b78;
   }
   .paire .m {
     font-size: 15px;

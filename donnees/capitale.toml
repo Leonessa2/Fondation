@@ -88,6 +88,44 @@ duree_s = 604800
 # Une facture par jour.
 facture_s = 86400
 
+# D864 (Jonathan, 09/12) : « il faut que l'électricité, l'eau, le gaz soient produits par un bâtiment de la Capitale ;
+# qu'on puisse voir les bâtiments qui la composent. La Capitale produit énormément et alloue en priorité sa production
+# aux bastions en service, puis à son réseau d'abonnés, ce qui peut créer des coupures. »
+# Les usines : la Centrale, la Station des eaux et l'Usine à gaz ; l'Arsenal (munitions) et la Raffinerie (carburant)
+# fabriquent ce que la Capitale envoie aux bastions, et prennent d'abord leur électricité et leur gaz. Le reste va
+# aux abonnés ; s'il ne suffit pas, chacun n'en reçoit qu'une part (délestage). Tout baisse avec l'état de la
+# Capitale (sabotages). PROVISOIRE (Q-K115) : 19 bastions en service prennent 190 MW et 1,9 t / h de gaz ; il reste
+# de quoi servir une centaine d'abonnés à pleine charge (20 MW chacun) avant de délester.
+[[usine]]
+id = "centrale"
+produit = "electricite"
+quantite_h = 2400.0
+
+[[usine]]
+id = "eaux"
+produit = "eau"
+quantite_h = 6000.0
+
+[[usine]]
+id = "usine_gaz"
+produit = "gaz"
+quantite_h = 20000.0
+
+# 12 t / h de munitions ; 20 kW par kg / h.
+[[usine]]
+id = "arsenal"
+produit = "munitions"
+quantite_h = 12000.0
+mw_par_unite = 0.02
+
+# 6 t / h de carburant ; 0,5 kg de gaz et 10 kW par kg / h.
+[[usine]]
+id = "raffinerie"
+produit = "carburant"
+quantite_h = 6000.0
+mw_par_unite = 0.01
+gaz_par_unite = 0.5
+
 [[reseau]]
 id = "electricite"
 tx_unite = 0.4

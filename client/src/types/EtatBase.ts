@@ -263,6 +263,11 @@ contrats: Record<string, number>,
  */
 reseaux?: { [key in string]: CompteReseau }, 
 /**
+ * D864 : la part de sa demande que la Capitale fournit aux abonnés de chaque réseau (sous 1 : délestage),
+ * donnée par le serveur. Absente : tout.
+ */
+parts_reseaux?: Record<string, number>, 
+/**
  * La Métropole favorite : celle qui s'ouvre d'un clic (D539).
  */
 metropole: string, 
