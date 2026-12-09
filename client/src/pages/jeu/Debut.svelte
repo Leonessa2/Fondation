@@ -19,7 +19,6 @@
   import Maintenance from './Maintenance.svelte';
   import Operateur from './Operateur.svelte';
   import Raffinage from './Raffinage.svelte';
-  import Recyclage from './Recyclage.svelte';
   import Salle from './Salle.svelte';
 
   let { vue, batiment, compact = false }: { vue: VueBase; batiment: IdBatiment; compact?: boolean } = $props();
@@ -106,12 +105,6 @@
   {:else if batiment === 'raffinerie'}
     <Raffinage {vue} />
     {#if compact}<Inventaire {vue} {batiment} />{/if}
-  {:else if batiment === 'recycleur'}
-    <!-- D552 : relancé, il montre ce qu'il broie ; les scories se donnent depuis la barre rapide. -->
-    {#if etape > TUTO.RELANCER_RECYCLEUR}
-      <Recyclage {vue} />
-      {#if compact}<Inventaire {vue} {batiment} />{/if}
-    {/if}
   {:else if batiment === 'foreuse'}
     {#if etape === TUTO.RELANCER_FOREUSE}
       <p class="etat"><span class="point"></span>{t.foreuse.arret}</p>

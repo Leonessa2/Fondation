@@ -11,7 +11,7 @@
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
   import { BANNIERES, photoObjet } from '../../lib/images';
-  import { pret, TUTO } from '../../lib/visio.svelte';
+  import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import BoiteStockage from './circuit/BoiteStockage.svelte';
@@ -39,8 +39,8 @@
   const machine = $derived(vue.bilan.machines.recycleur);
   const debit = $derived(machine?.debit_h ?? 0);
   const poussiere = $derived(Math.max(0, 1 - regles.sortie.reduce((s, p) => s + p.part, 0)));
-  /** Pendant la prise en main, l'automatique ne se règle qu'au moment voulu, et seulement pour l'allumer. */
-  const reglable = $derived(bras && (etape >= TUTO.LIBRE || (etape === TUTO.RECYCLAGE_AUTO && !auto)));
+  /** L'automatique ne se règle qu'en jeu libre. */
+  const reglable = $derived(bras && etape >= TUTO.LIBRE);
   const places = $derived(placesModules(jeu.catalogue!, vue, 'recycleur'));
   const stockage = $derived(vue.batiments.find((b) => b.id === 'recycleur')?.stockage ?? null);
   const parts = $derived(
@@ -119,7 +119,6 @@
       <div class="auto-bloc">
         <button
           class="auto"
-          class:clignote={etape === TUTO.RECYCLAGE_AUTO && pret() && !auto && bras}
           aria-pressed={auto && bras}
           disabled={jeu.occupe || !reglable}
           onclick={basculer}
@@ -223,9 +222,6 @@
   .auto:disabled {
     cursor: default;
     opacity: 0.6;
-  }
-  .auto.clignote {
-    opacity: 1;
   }
   .auto b {
     font: 700 12px var(--titre);

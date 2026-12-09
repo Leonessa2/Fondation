@@ -36,11 +36,6 @@ export const QUARTIERS: { id: string; couleur: string; image: string | undefined
   { id: 'promenade', couleur: '#b48cff', image: BANNIERES.spatioport },
 ];
 
-/** Une adresse /metropole/<ville>/<id> qui menait à un quartier (D740 : elle mène à la Métropole). */
-export function estQuartier(id: string | null): boolean {
-  return id !== null && QUARTIERS.some((q) => q.id === id);
-}
-
 /** Fond de l'enseigne, encre, couleur vive. */
 export type Enseigne = { id: string; sigle: string; fond: string; encre: string; vif: string; quartier: string };
 

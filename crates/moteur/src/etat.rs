@@ -74,10 +74,10 @@ pub const TUTO_DECHARGER: u8 = 40;
 pub const TUTO_RELANCER_PERIMETRE: u8 = 41;
 pub const TUTO_POSER_TOURELLES: u8 = 42;
 pub const TUTO_RAFFINER: u8 = 43;
-/// Les déchets (D552) : rebrancher le Recycleur, lui donner les scories, le passer en automatique.
+/// Les anciennes étapes du Recycleur (D552, 44 à 46), retirées en D855 : une base restée à l'une d'elles passe
+/// au jeu libre ([`EtatBase::mettre_a_jour`]).
 pub const TUTO_RELANCER_RECYCLEUR: u8 = 44;
 pub const TUTO_CHARGER_SCORIES: u8 = 45;
-pub const TUTO_RECYCLAGE_AUTO: u8 = 46;
 /// Fin de ce qui est écrit : le joueur joue librement avec ce qui est rebranché. Les autres
 /// bâtiments attendent la suite du scénario.
 pub const TUTO_LIBRE: u8 = 47;

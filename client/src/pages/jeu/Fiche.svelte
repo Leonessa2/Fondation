@@ -637,10 +637,6 @@
             </button>
             {#if libres <= 0}<p class="note wa">{t.plus_de_place}</p>{/if}
           {/if}
-        {:else if debut && categorie === 'module' && etape === TUTO.RECYCLAGE_AUTO}
-          <button class="btn plein bloc" class:clignote={pret()} disabled={jeu.occupe} onclick={() => poserModule('recycleur', s.objet)}>
-            {remplir(t.mettre_dans, { nom: noms.recycleur.nom })}
-          </button>
         {:else if !debut && categorie === 'kit' && kitPour(s.objet)}
           {@const pour = kitPour(s.objet)!}
           {@const plein = vue.places.batiments_pris >= vue.places.batiments}
@@ -675,14 +671,13 @@
             onvalide={(n) => void chargerRaffinerie(n)}
           />
           {#if place < 1}<p class="note wa">{t.plus_de_place}</p>{/if}
-        {:else if s.objet === catalogue.production.recycleur.objet && etape >= TUTO.CHARGER_SCORIES}
+        {:else if s.objet === catalogue.production.recycleur.objet && !debut}
           {@const place = placeDans('recycleur')}
           <Lot
             max={Math.min(Math.floor(stock), Math.floor(place))}
             libelle={remplir(t.mettre_dans, { nom: noms.recycleur.nom })}
             pas={100}
             format={poids}
-            clignote={etape === TUTO.CHARGER_SCORIES && pret()}
             onvalide={(n) => void chargerRecycleur(n)}
           />
           {#if place < 1}<p class="note wa">{t.plus_de_place}</p>{/if}

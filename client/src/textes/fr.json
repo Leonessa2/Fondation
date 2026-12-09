@@ -1187,8 +1187,6 @@
       "donne_cpu": "+{n} CPU",
       "donne_gpu": "+{n} GPU",
       "vider": "Vider vers l’Entrepôt",
-      "dans_stockage": "Dans son stockage : {kg} / {max}.",
-      "presque_plein": "Presque plein.",
       "vide_fait": "{nom} : vidé vers l’Entrepôt.",
       "sur_plein": "sur {max} · plein à {n} %",
       "stockage_vide": "Rien dans son stockage."
@@ -2843,11 +2841,7 @@
         "marche": "Le Périmètre est alimenté."
       },
       "objectif_plier": "Replier « À faire »",
-      "objectif_deplier": "Déplier « À faire »",
-      "recycleur": {
-        "arret": "Le Recycleur est à l’arrêt depuis des années.",
-        "marche": "Le Recycleur est alimenté."
-      }
+      "objectif_deplier": "Déplier « À faire »"
     },
     "page_batiment": {
       "chiffres": {

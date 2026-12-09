@@ -243,7 +243,7 @@
     </div>
   </div>
 
-  {#if debut ? (batiment === 'foreuse' && etape >= TUTO.POSER_ROBOTS) || batiment === 'chantier' || (batiment === 'perimetre' && etape >= TUTO.POSER_TOURELLES) || batiment === 'raffinerie' || (batiment === 'recycleur' && etape > TUTO.RELANCER_RECYCLEUR) : batiment !== null && batiment !== 'entrepot'}
+  {#if debut ? (batiment === 'foreuse' && etape >= TUTO.POSER_ROBOTS) || batiment === 'chantier' || (batiment === 'perimetre' && etape >= TUTO.POSER_TOURELLES) || batiment === 'raffinerie' : batiment !== null && batiment !== 'entrepot'}
     <Inventaire {vue} {batiment} />
   {/if}
 </section>
