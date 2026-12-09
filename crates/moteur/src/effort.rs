@@ -236,10 +236,14 @@ mod tests {
         assert_eq!(a_prendre(&chez, "Korvin", "Hélia", &[]), None);
     }
 
-    /// D800 : la planète gagnante extrait plus et vend son exotique plus cher, jusqu'au jeudi soir.
+    /// D800 : la planète gagnante extrait plus et vend son exotique plus cher, jusqu'au jeudi soir. D859 : les
+    /// bonus sont à 0 dans les données (retirés, idée gardée) ; le test les remet à 10 % et 8 %.
     #[test]
     fn la_victoire_donne_ses_bonus_jusqu_au_jeudi() {
-        let d = crate::donnees::donnees();
+        let mut donnees = crate::donnees::donnees().clone();
+        donnees.capitale.effort.extraction_pct = 10.0;
+        donnees.capitale.effort.exotique_pct = 8.0;
+        let d = &donnees;
         let mardi = 1_795_392_000 + 8 * JOUR_S;
         let v = victoire_a(d, mardi + 3600).unwrap();
         assert_eq!(v.debut, mardi);
@@ -253,6 +257,17 @@ mod tests {
         assert!((facteur_rachat(d, &etat, "teidite", mardi + 3600) - 1.08).abs() < 1e-9);
         assert_eq!(facteur_rachat(d, &etat, "ferrite", mardi + 3600), 1.0);
         assert_eq!(facteur_rachat(d, &etat, "teidite", v.fin), 1.0);
+    }
+
+    /// D859 : avec les données du jeu, la victoire ne donne plus de bonus.
+    #[test]
+    fn la_victoire_ne_donne_plus_de_bonus() {
+        let d = crate::donnees::donnees();
+        let mardi = 1_795_392_000 + 8 * JOUR_S;
+        let mut etat = EtatBase::neuve(mardi + 3600);
+        etat.victoire = victoire_a(d, mardi + 3600);
+        assert_eq!(facteur_extraction(d, &etat), 1.0);
+        assert_eq!(facteur_rachat(d, &etat, "teidite", mardi + 3600), 1.0);
     }
 
     #[test]

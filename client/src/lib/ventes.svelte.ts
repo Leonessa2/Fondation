@@ -286,3 +286,30 @@ export const annonce = $state<{ objet: string; quantite: number; prix: number; v
   prix: 100,
   version: 0,
 });
+
+/** D859 : le niveau de la base, la somme des niveaux de ses bâtiments. */
+export function niveauBase(vue: VueBase): number {
+  return Object.values(vue.etat.batiments).reduce((somme, b) => somme + (b?.niveau ?? 0), 0);
+}
+
+/** D859 : la hausse de Repair (prix du point et durée des travaux) selon le niveau de la base, comme le moteur. */
+function facteurRepair(vue: VueBase, catalogue: Donnees): number {
+  const r = catalogue.metropole.repair;
+  return 1 + (Math.max(0, niveauBase(vue) - r.niveaux_offerts) * r.hausse_pct_par_niveau) / 100;
+}
+
+/** Le prix d'un point chez Repair pour cette base. */
+export function pointRepair(vue: VueBase, catalogue: Donnees): number {
+  return catalogue.metropole.repair.tx_par_point * facteurRepair(vue, catalogue);
+}
+
+/** Le prix de `points` points, arrondi au TX inférieur (D750), comme le serveur. */
+export function prixRepair(vue: VueBase, catalogue: Donnees, points: number): number {
+  return Math.floor(points * pointRepair(vue, catalogue) + 1e-9);
+}
+
+/** La durée des travaux à la base, en secondes, après le trajet du cargo (D859) ; aucune pendant la prise en main. */
+export function dureeRepair(vue: VueBase, catalogue: Donnees, points: number): number {
+  if (vue.etat.tutoriel < TUTO.FINI) return 0;
+  return Math.round(points * catalogue.metropole.repair.s_par_point * facteurRepair(vue, catalogue));
+}

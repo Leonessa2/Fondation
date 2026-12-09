@@ -667,9 +667,26 @@ pub fn cout_amelioration(d: &Donnees, batiment: IdBatiment, niveau_vise: u32) ->
     })
 }
 
+/// Le facteur de Repair pour une base de niveau `niveau` (D859) : 1 jusqu'aux niveaux offerts, puis la hausse
+/// par niveau, sur le prix du point comme sur la durée des travaux.
+pub fn facteur_repair(d: &Donnees, niveau: u32) -> f64 {
+    let r = &d.metropole.repair;
+    1.0 + f64::from(niveau.saturating_sub(r.niveaux_offerts)) * r.hausse_pct_par_niveau / 100.0
+}
+
+/// Le prix d'un point chez Repair pour une base de niveau `niveau` (D859).
+pub fn tx_point_repair(d: &Donnees, niveau: u32) -> f64 {
+    d.metropole.repair.tx_par_point * facteur_repair(d, niveau)
+}
+
 /// Prix demandé par Repair pour réparer `points` points de dégâts : arrondi au TX inférieur (D750).
-pub fn prix_repair(d: &Donnees, points: u32) -> i64 {
-    (f64::from(points) * d.metropole.repair.tx_par_point + 1e-9).floor() as i64
+pub fn prix_repair(d: &Donnees, niveau: u32, points: u32) -> i64 {
+    (f64::from(points) * tx_point_repair(d, niveau) + 1e-9).floor() as i64
+}
+
+/// La durée des travaux de Repair à la base, en secondes, après le trajet du cargo (D859).
+pub fn duree_repair(d: &Donnees, niveau: u32, points: u32) -> i64 {
+    (f64::from(points) * d.metropole.repair.s_par_point * facteur_repair(d, niveau)).round() as i64
 }
 
 /// Dit si l'amélioration d'un bâtiment est possible maintenant, sans rien changer.
@@ -1257,12 +1274,19 @@ fn appliquer(
             if etat.commandes.len() >= etat.quais(d) {
                 return Err(Refus::QuaisOccupes);
             }
-            let prix = prix_repair(d, *points);
+            let niveau = etat.niveau_base();
+            let prix = prix_repair(d, niveau, *points);
             if etat.tx < prix {
                 return Err(Refus::TxInsuffisants);
             }
             etat.tx -= prix;
-            let delai = delai_cargo(d, etat, "repair");
+            // D859 : les travaux durent selon le niveau de la base ; pas pendant la prise en main.
+            let travaux = if etat.tutoriel < TUTO_FINI {
+                0
+            } else {
+                duree_repair(d, niveau, *points)
+            };
+            let delai = delai_cargo(d, etat, "repair") + travaux;
             etat.commandes.push(Commande {
                 compagnie: "repair".to_string(),
                 objet: "reparation".to_string(),
@@ -3379,7 +3403,7 @@ fn geste_attendu(d: &Donnees, etat: &EtatBase) -> Action {
         TUTO_COMMANDER_REPAIR => Action::CommanderRepair {
             points: (1..=99)
                 .rev()
-                .find(|&p| prix_repair(d, p) <= etat.tx)
+                .find(|&p| prix_repair(d, etat.niveau_base(), p) <= etat.tx)
                 .unwrap_or(1),
         },
         TUTO_RELANCER_FOREUSE => relancer(IdBatiment::Foreuse),
@@ -5478,6 +5502,34 @@ mod tests {
             bilan::calculer(&etat).machines[&IdBatiment::Raffinerie].debit_h,
             0.0
         );
+    }
+
+    /// D859 : plus la base est grosse, plus Repair coûte et dure.
+    #[test]
+    fn repair_coute_et_dure_selon_le_niveau_de_la_base() {
+        let d = donnees();
+        assert_eq!(prix_repair(d, 0, 100), 112);
+        assert_eq!(prix_repair(d, 10, 100), 112);
+        assert_eq!(prix_repair(d, 110, 100), 224);
+        assert_eq!(duree_repair(d, 0, 100), 3600);
+        assert_eq!(duree_repair(d, 110, 100), 7200);
+        // Une base de niveau 110 hors prise en main : le cargo arrive après son trajet et les travaux.
+        let t = 1_000_000;
+        let mut etat = EtatBase::neuve(t);
+        etat.tutoriel = TUTO_FINI;
+        for b in etat.batiments.values_mut() {
+            b.niveau = 0;
+        }
+        for (b, n) in etat.batiments.values_mut().zip([50, 50, 10]) {
+            b.niveau = n;
+        }
+        assert_eq!(etat.niveau_base(), 110);
+        etat.degats_pct = 50.0;
+        etat.tx = 1000;
+        jouer(&mut etat, &Action::CommanderRepair { points: 50 }, t).unwrap();
+        assert_eq!(etat.tx, 1000 - 112);
+        let c = etat.commandes.last().unwrap();
+        assert_eq!(c.arrivee - t, d.ville_de("repair").delai_s + 3600);
     }
 
     /// D750, D751 : la commande du jour de la Capitale se livre en entier, dans un seul cargo ; le premier qui

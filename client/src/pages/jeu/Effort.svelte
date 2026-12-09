@@ -155,7 +155,8 @@
               <p class="bilan">
                 {#if derniere.gagnante}
                   {@const g = derniere.gagnante}
-                  {@const bonus = page.victoire?.semaine === derniere.semaine ? jeu.catalogue?.capitale.effort : undefined}
+                  {@const effort = jeu.catalogue?.capitale.effort}
+                  {@const bonus = page.victoire?.semaine === derniere.semaine && effort && (effort.extraction_pct > 0 || effort.exotique_pct > 0) ? effort : undefined}
                   {#each morceaux(bonus ? t.gagnee_bonus : t.gagnee) as m, j (j)}
                     {#if m.cle === 'planete'}<b style:color={couleur(g)}>{nomPlanete(g)}</b>{:else if m.cle === 'n'}{derniere.semaine}{:else if m.cle === 'ext'}{nombre(bonus?.extraction_pct ?? 0)}{:else if m.cle === 'exo'}{nombre(bonus?.exotique_pct ?? 0)}{:else}{m.texte}{/if}
                   {/each}

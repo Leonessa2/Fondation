@@ -36,6 +36,8 @@
     envois,
     lot,
     pasPanier,
+    pointRepair,
+    prixRepair as prixRepairDe,
     reglerPanier,
     viderLot,
     viderPanier,
@@ -123,10 +125,9 @@
   const delai = $derived(etape < TUTO.FINI ? ville.delai_tutoriel_s : ville.delai_s);
 
   // --- L'offre de Repair : combien de points de dégâts faire réparer --------------------------
-  const repair = $derived(jeu.catalogue!.metropole.repair);
   const degats = $derived(vue.etat.degats_pct);
   const pointsMax = $derived(
-    Math.max(0, Math.min(Math.ceil(degats - 1e-9), Math.floor(vue.etat.tx / repair.tx_par_point + 1e-9))),
+    Math.max(0, Math.min(Math.ceil(degats - 1e-9), Math.floor(vue.etat.tx / pointRepair(vue, jeu.catalogue!) + 1e-9))),
   );
   let choix = $state<number | null>(null);
   $effect(() => {
@@ -136,7 +137,7 @@
   /** Pendant la prise en main : tout ce que le joueur peut payer. */
   const points = $derived(verrou || choix === null ? pointsMax : Math.max(1, Math.min(pointsMax, choix)));
   // D750 : ce que le joueur paie est arrondi au TX inférieur (comme le serveur).
-  const prixRepair = $derived(Math.floor(points * repair.tx_par_point + 1e-9));
+  const prixRepair = $derived(prixRepairDe(vue, jeu.catalogue!, points));
   async function reparer() {
     const ok = await agir({ type: 'commander_repair', points });
     if (ok) ui.offre = null;

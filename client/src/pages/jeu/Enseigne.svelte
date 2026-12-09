@@ -19,14 +19,23 @@
     venduEnMetropole,
     type Enseigne,
   } from '../../lib/enseignes';
-  import { nombre, remplir } from '../../lib/format';
+  import { duree, nombre, remplir } from '../../lib/format';
   import { echeance } from './institutions';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
-  import { comptePanier, enseignesAvecPanier, rachatDuJour, tendance } from '../../lib/ventes.svelte';
+  import {
+    comptePanier,
+    dureeRepair,
+    enseignesAvecPanier,
+    niveauBase,
+    pointRepair,
+    prixRepair as prixRepairDe,
+    rachatDuJour,
+    tendance,
+  } from '../../lib/ventes.svelte';
   import { nomVille } from '../../lib/villes';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
@@ -154,7 +163,6 @@
   const trois = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
   // --- Repair : combien de points réparer (D748, 45) ----------------------------------------------
-  const repair = catalogue.metropole.repair;
   const degatsMax = $derived(Math.max(0, Math.ceil(vue.etat.degats_pct - 1e-9)));
   let points = $state(0);
   $effect(() => {
@@ -162,7 +170,9 @@
   });
   // PROVISOIRE (Q8 de D750) : le prix affiché est arrondi à l'unité inférieure, comme dans la maquette ; le
   // serveur reste seul juge du montant débité.
-  const prixRepair = $derived(Math.floor(points * repair.tx_par_point + 1e-9));
+  const prixPointRepair = $derived(pointRepair(vue, catalogue));
+  const prixRepair = $derived(prixRepairDe(vue, catalogue, points));
+  const travauxRepair = $derived(dureeRepair(vue, catalogue, points));
   const quaisPris = $derived(
     vue.etat.commandes.length >= catalogue.metropole.regles.quais_base + (vue.etat.batiments.quai?.niveau ?? 0),
   );
@@ -373,7 +383,7 @@
       <section class="panneau reparer">
         <h2>{t.repair.titre}</h2>
         <p>{te.repair_texte}</p>
-        <p class="prix"><b>{prixPoint.format(repair.tx_par_point)}</b> {te.repair_le_point}</p>
+        <p class="prix"><b>{prixPoint.format(prixPointRepair)}</b> {te.repair_le_point}</p>
         {#if degatsMax === 0}
           <p class="meta">{t.repair.rien}</p>
         {:else}
@@ -383,9 +393,12 @@
             <b>{points}</b>
           </label>
           <p class="calcul">
-            {remplir(te.repair_calcul, { n: points, prix: prixPoint.format(repair.tx_par_point) })}
+            {remplir(te.repair_calcul, { n: points, prix: prixPoint.format(prixPointRepair) })}
             <b>{nombre(prixRepair)} TX</b>
           </p>
+          {#if travauxRepair > 0}
+            <p class="meta">{remplir(te.repair_duree, { duree: duree(travauxRepair), niveau: niveauBase(vue) })}</p>
+          {/if}
           <button
             class="cta"
             class:manque={vue.etat.tx < prixRepair}

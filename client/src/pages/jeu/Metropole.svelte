@@ -15,6 +15,7 @@
   import { flottesFormees, nomFlotte, soute, souteMax, villeDe } from '../../lib/flottes';
   import { ui } from '../../lib/interface.svelte';
   import { nomVille, trajet, villeProche } from '../../lib/villes';
+  import { pointRepair } from '../../lib/ventes.svelte';
   import { attente, batimentVise, choixVille, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Article } from '../../types/Article';
@@ -149,7 +150,6 @@
   const flotte = $derived(flottesFormees(vue).find((f) => villeDe(f.flotte) === ville.id) ?? null);
   const viserRepair = $derived(etape === TUTO.COMMANDER_REPAIR && pret());
   // Repair : répare les dégâts généraux de la base ; le détail s'ouvre dans le visiophone (D531).
-  const repair = catalogue.metropole.repair;
   const dejaBon = $derived(vue.etat.degats_pct <= 0);
   const quaiOccupe = $derived(
     vue.etat.commandes.length >= catalogue.metropole.regles.quais_base + (vue.etat.batiments.quai?.niveau ?? 0),
@@ -464,7 +464,7 @@
               <p class="effet">{t.repair.texte}</p>
             </div>
           </div>
-          <div class="prix"><p><b>{remplir(t.repair.prix, { tx: prixFormat.format(repair.tx_par_point) })}</b></p></div>
+          <div class="prix"><p><b>{remplir(t.repair.prix, { tx: prixFormat.format(pointRepair(vue, jeu.catalogue!)) })}</b></p></div>
           <button
             class="cta"
             class:clignote={viserRepair && ui.offre === null}

@@ -822,3 +822,28 @@ test seulement ; **rien en production** sans le go de Jonathan sur le résultat.
   contrebandier recherché).
 - **Téléphone** (moins de 900 px) : les pages V5 ne gardent plus la place du visiophone ni la marge de la colonne des vues (l'en-tête de la Métropole était écrasé à 0 px) ; logo de l'enseigne à moitié taille et panier dessous ; les minerais de la commande du jour sur deux rangées ; tableaux de rachat, registre des décrets et classements qui défilent dans leur cadre.
 - Tests : moteur 421, serveur 74 + 27 parcours (commande remportée par le premier, refus du second ; Prime Support payée par le Trésor à l'interception d'un pillard en série), svelte-check 0/0.
+
+**D859 · 09/12/2026 · Réponses de Jonathan sur la V5** (codé).
+- **Effort de guerre** : le bonus de victoire (extraction +10 %, exotique +8 %, D800) est **retiré**, l'idée est gardée :
+  `capitale.toml` met les deux à 0 ; le mécanisme reste. À 0, ni le registre des décrets ni la page Effort n'annoncent
+  de bonus ; le journal dit seulement « Ta planète a gagné la semaine N ».
+- **Le rang** (Chambre « Rang 25 ») monte en avançant dans l'histoire, qui n'est pas encore écrite : rien à coder.
+- **Repair selon le niveau de la base** : plus la base est grosse (somme des niveaux de ses bâtiments), plus ça coûte
+  et plus ça dure. Au-delà de 10 niveaux offerts, +1 % par niveau sur le prix du point (1,12 TX) et sur la durée des
+  travaux (36 s par point : 100 points = 1 h pour une petite base ; 2 h et 2,24 TX le point au niveau 110). Les travaux
+  s'ajoutent au trajet du cargo, jamais pendant la prise en main. Page de Repair : prix du point, durée et niveau de la
+  base. PROVISOIRE (Q-K111), « c'est toi qui gères l'équilibrage ».
+- **Cartes de la Capitale** (laissé au Code) : quatre par rangée comme la maquette ; une carte seule sur la dernière
+  rangée (l'Office des bâtiments, 9e) la prend en bandeau, image à gauche.
+- **Commande du jour** : jour réel (24 h), comme codé en D858.
+- **Sprites du Superviseur et du Fort** : pas encore conformes, Jonathan explore d'autres pistes.
+
+**D860 · 09/12/2026 · Idée de Jonathan : abonnements aux réseaux payés à la consommation** (à coder après les bastions).
+La Régie des réseaux (électricité, eau, gaz de ville, D697) ne vend plus un forfait à la semaine :
+- le colon paie la **création** de l'abonnement, son **renouvellement**, et sa **consommation quotidienne** ;
+- pour ne pas flouer la Capitale, il **paie d'avance le maximum** qu'il peut consommer en un jour ; le lendemain, le
+  **trop-perçu** est déduit de sa nouvelle facture ;
+- des **taxes** s'appliquent sur la consommation ;
+- deux voies (confort contre marge) : ne rien gérer et payer (beaucoup plus cher, tranquille), ou produire soi-même
+  (régler sans cesse la Centrale à mesure que l'infrastructure monte, et la ravitailler).
+Questions de détail : Q-K112.

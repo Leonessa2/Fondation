@@ -751,6 +751,11 @@ pub struct ReglesMetropole {
 #[serde(deny_unknown_fields)]
 pub struct ReglesRepair {
     pub tx_par_point: f64,
+    /// D859 : les niveaux de base sans hausse, la hausse par niveau au-delà (prix et durée), et la durée des
+    /// travaux par point à la base.
+    pub niveaux_offerts: u32,
+    pub hausse_pct_par_niveau: f64,
+    pub s_par_point: f64,
     pub degats_passe_pct: f64,
 }
 

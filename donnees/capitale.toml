@@ -99,8 +99,9 @@ duree_s = 14400
 
 # L'Effort de Guerre (D699, D800) : la planète qui gagne la semaine a, de la clôture (mardi 0 h) jusqu'à
 # bonus_s plus tard (jeudi soir), extraction_pct d'extraction en plus à la Foreuse et exotique_pct sur le
-# rachat du minerai exotique. PROVISOIRE (Q-K79) : chiffres de la maquette « Capitale · Effort de Guerre ».
+# rachat du minerai exotique. D859 (Jonathan, 09/12) : bonus retirés (0 %), l'idée est gardée pour plus
+# tard ; à 0, le jeu n'annonce plus de bonus (la victoire reste au journal et au registre).
 [effort]
 bonus_s = 259200
-extraction_pct = 10.0
-exotique_pct = 8.0
+extraction_pct = 0.0
+exotique_pct = 0.0

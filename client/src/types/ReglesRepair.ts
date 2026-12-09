@@ -3,4 +3,9 @@
 /**
  * Le service de Repair : une remise en état de toute la base (D530).
  */
-export type ReglesRepair = { tx_par_point: number, degats_passe_pct: number, };
+export type ReglesRepair = { tx_par_point: number, 
+/**
+ * D859 : les niveaux de base sans hausse, la hausse par niveau au-delà (prix et durée), et la durée des
+ * travaux par point à la base.
+ */
+niveaux_offerts: number, hausse_pct_par_niveau: number, s_par_point: number, degats_passe_pct: number, };

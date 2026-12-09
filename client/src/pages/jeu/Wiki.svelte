@@ -505,7 +505,10 @@
       Worker (D741). Le <b>Centre de Recyclage</b> n’enlève que les déchets ({c.recyclage.enleve.map((o) => nomObjet(o)).join(', ')}, {nombre(c.recyclage.enlevement_kg_tx, 1)} TX le kg) ;
       la ferraille se vend chez Sellr, et le contrôleur de la Capitale la compte toujours comme déchet gardé à la base (D750, D858).
       <b>Agency</b> ne reprend rien : l’occasion se cède au Centre de Recyclage. <b>Repair</b> facture {nombre(c.metropole.repair.tx_par_point, 2)} TX
-      le point, arrondi au TX inférieur (le tutoriel laisse donc 1 TX après la réparation).
+      le point, arrondi au TX inférieur (le tutoriel laisse donc 1 TX après la réparation). Plus la base est grosse (la
+      somme des niveaux de ses bâtiments), plus le point coûte et plus les travaux durent : au-delà du niveau
+      {c.metropole.repair.niveaux_offerts}, +{nombre(c.metropole.repair.hausse_pct_par_niveau)} % par niveau sur le prix et sur la
+      durée ({nombre(c.metropole.repair.s_par_point)} s par point pour une petite base, après le trajet de l’équipe).
     </p>
     <p class="note">
       <b>Prime Support</b> (loi du Parlement, D751, D858) : le Trésor de la planète paie le montant voté (0 ou 150 TX, PROVISOIRE) au colon

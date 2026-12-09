@@ -1478,6 +1478,11 @@ impl EtatBase {
         self.batiments.get(&id).map(|b| b.niveau).unwrap_or(0)
     }
 
+    /// Le niveau de la base : la somme des niveaux de ses bâtiments (D750, D859).
+    pub fn niveau_base(&self) -> u32 {
+        self.batiments.values().map(|b| b.niveau).sum()
+    }
+
     pub fn integrite(&self, id: IdBatiment) -> f64 {
         self.batiments
             .get(&id)

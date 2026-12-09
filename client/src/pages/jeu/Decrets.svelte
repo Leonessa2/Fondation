@@ -83,11 +83,11 @@
           : t.depart,
       };
     });
-    // Angie annonce les bonus de la victoire à l'Effort de Guerre, tant qu'ils durent (D800).
+    // Angie annonce les bonus de la victoire à l'Effort de Guerre, tant qu'ils durent (D800) ; à 0 %, rien (D859).
     const v = p.victoire;
     const bonus = jeu.catalogue?.capitale.effort;
     const angie: Carte[] =
-      v && bonus
+      v && bonus && (bonus.extraction_pct > 0 || bonus.exotique_pct > 0)
         ? [
             {
               source: 'angie',

@@ -314,6 +314,22 @@
     }
   }
 
+  /* D859 : quatre par rangée ; une carte seule sur la dernière rangée (l'Office, 9e) la prend en bandeau. */
+  .cartes :global(.institution:last-child:nth-child(4n + 1)) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+  }
+  .cartes :global(.institution:last-child:nth-child(4n + 1) .image) {
+    flex: 0 0 calc((100% - 42px) / 4);
+    height: auto;
+    min-height: 96px;
+  }
+  .cartes :global(.institution:last-child:nth-child(4n + 1) .bas) {
+    align-content: center;
+    border-top: 0;
+    border-left: 2px solid rgba(67, 209, 255, 0.55);
+  }
+
   @media (max-width: 1100px) {
     .cartes {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -336,6 +352,17 @@
     .chiffres {
       flex-wrap: wrap;
       row-gap: 12px;
+    }
+    .cartes :global(.institution:last-child:nth-child(4n + 1)) {
+      flex-direction: column;
+    }
+    .cartes :global(.institution:last-child:nth-child(4n + 1) .image) {
+      flex: none;
+      height: 96px;
+    }
+    .cartes :global(.institution:last-child:nth-child(4n + 1) .bas) {
+      border-top: 2px solid rgba(67, 209, 255, 0.55);
+      border-left: 0;
     }
   }
 </style>

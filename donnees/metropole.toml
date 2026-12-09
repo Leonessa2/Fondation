@@ -166,6 +166,13 @@ seuil_pct = 25
 
 [repair]
 tx_par_point = 1.12
+# D859 (Jonathan, 09/12) : plus la base est grosse, plus la réparation coûte et dure. Le niveau de la base est
+# la somme des niveaux de ses bâtiments ; au-delà de niveaux_offerts, chaque niveau ajoute hausse_pct_par_niveau
+# au prix du point et à la durée des travaux (s_par_point secondes par point, après le trajet du cargo).
+# PROVISOIRE (Q-K111) : 100 points = 1 h pour une petite base, 2 h et 2,24 TX le point au niveau 110.
+niveaux_offerts = 10
+hausse_pct_par_niveau = 1.0
+s_par_point = 36.0
 # Dégâts restants si le joueur passe la prise en main (Repair est réputé passé).
 degats_passe_pct = 25.0
 
