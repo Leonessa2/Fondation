@@ -327,4 +327,13 @@
     font-size: 13px;
     color: #8fb0d3;
   }
+  /* Téléphone : le registre défile dans son cadre, comme un tableau. */
+  @media (max-width: 900px) {
+    .registre {
+      overflow-x: auto;
+    }
+    .ligne {
+      min-width: 600px;
+    }
+  }
 </style>

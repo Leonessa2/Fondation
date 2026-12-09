@@ -542,4 +542,10 @@
   .contrat .vendre {
     justify-self: start;
   }
+  /* Téléphone : un tableau plus large que l'écran défile dans sa fenêtre au lieu d'être coupé. */
+  @media (max-width: 900px) {
+    .fenetre {
+      overflow-x: auto;
+    }
+  }
 </style>

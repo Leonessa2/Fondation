@@ -252,4 +252,13 @@
     font-size: 12px;
     color: #6f88ad;
   }
+  /* Téléphone : le classement défile dans son cadre, comme un tableau. */
+  @media (max-width: 900px) {
+    .tableau {
+      overflow-x: auto;
+    }
+    .ligne {
+      min-width: 620px;
+    }
+  }
 </style>

@@ -248,4 +248,10 @@
   :global(.etroit) h2 {
     font-size: 32px;
   }
+  /* Téléphone : le visiophone n'est pas posé sur la page. */
+  @media (max-width: 900px) {
+    .place-visio {
+      display: none;
+    }
+  }
 </style>

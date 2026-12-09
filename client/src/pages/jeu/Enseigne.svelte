@@ -1034,4 +1034,21 @@
     color: #ffb547 !important;
     border-color: rgba(255, 181, 71, 0.6) !important;
   }
+  /* Téléphone : le visiophone n'est pas posé sur la page, et la colonne des vues est en bas. */
+  @media (max-width: 900px) {
+    .enseigne {
+      padding-left: 0;
+    }
+    /* Le panier passe sous la plaque ; le mot de la marque à moitié taille tient dans l'écran. */
+    .affiche {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+    }
+    .mot {
+      font-size: calc(var(--b-h) * 0.5);
+    }
+    .place-visio {
+      display: none;
+    }
+  }
 </style>

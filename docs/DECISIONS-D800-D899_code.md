@@ -820,4 +820,5 @@ test seulement ; **rien en production** sans le go de Jonathan sur le résultat.
   accès à la Capitale) ; Repair « selon le niveau de ta base » (Q-D750-3) ; 9 cartes à la Capitale avec l'Office des
   bâtiments ; « Contrebandiers recherchés » reste vide (la maquette montre aussi la liste vide : aucune règle ne rend un
   contrebandier recherché).
-- Tests : moteur 421, serveur 74 + 27 parcours (commande remportée par le premier, refus du second), svelte-check 0/0.
+- **Téléphone** (moins de 900 px) : les pages V5 ne gardent plus la place du visiophone ni la marge de la colonne des vues (l'en-tête de la Métropole était écrasé à 0 px) ; logo de l'enseigne à moitié taille et panier dessous ; les minerais de la commande du jour sur deux rangées ; tableaux de rachat, registre des décrets et classements qui défilent dans leur cadre.
+- Tests : moteur 421, serveur 74 + 27 parcours (commande remportée par le premier, refus du second ; Prime Support payée par le Trésor à l'interception d'un pillard en série), svelte-check 0/0.

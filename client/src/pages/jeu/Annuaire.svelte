@@ -400,4 +400,13 @@
       transform: none;
     }
   }
+  /* Téléphone : le visiophone n'est pas posé sur la page, et la colonne des vues est en bas. */
+  @media (max-width: 900px) {
+    .ville {
+      padding: 14px 12px 30px;
+    }
+    .place-visio {
+      display: none;
+    }
+  }
 </style>

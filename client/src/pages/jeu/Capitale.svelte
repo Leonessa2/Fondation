@@ -325,4 +325,17 @@
   :global(.etroit) .cartes {
     grid-template-columns: 1fr;
   }
+  /* Téléphone : le visiophone n'est pas posé sur la page, et la colonne des vues est en bas. */
+  @media (max-width: 900px) {
+    .ville {
+      padding: 14px 12px 22px;
+    }
+    .place-visio {
+      display: none;
+    }
+    .chiffres {
+      flex-wrap: wrap;
+      row-gap: 12px;
+    }
+  }
 </style>

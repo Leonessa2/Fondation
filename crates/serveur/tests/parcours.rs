@@ -1899,7 +1899,8 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
 }
 
 /// D688 : un colon d'Aliare part raider Tom ; Tom le voit venir, lui coupe la route avec sa flotte
-/// et touche la prime qui était sur sa tête.
+/// et touche la prime qui était sur sa tête. D751, D858 : Ilsa a déjà volé 3 fois sans être arrêtée, la
+/// Prime Support est votée sur Teide : le Trésor paie 150 TX de plus à Tom.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
     use moteur::etat::{EtatBase, TUTO_FINI};
@@ -2009,15 +2010,29 @@ async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
         }),
     )
     .await;
-    // Ilsa a déjà pillé Teide : une prime est sur sa tête.
+    // Ilsa a déjà pillé Teide trois fois : trois primes sont sur sa tête, elle est « en série ».
+    for prime in [200.0_f64, 200.0, 100.0] {
+        sqlx::query(
+            "insert into primes (pillard, planete, prime_tx, pose) \
+             select compte_id, 'teide', $2, extract(epoch from now())::bigint from bases where nom = $1",
+        )
+        .bind("Avant-poste d’Ilsa")
+        .bind(prime)
+        .execute(&base)
+        .await
+        .unwrap();
+    }
+    // La Prime Support est votée sur Teide (150 TX), et le Trésor a de quoi payer.
     sqlx::query(
-        "insert into primes (pillard, planete, prime_tx, pose) \
-         select compte_id, 'teide', 500, extract(epoch from now())::bigint from bases where nom = $1",
+        "insert into parlement_lois (planete, loi, choix, session) values ('teide', 'prime_support', 1, 0)",
     )
-    .bind("Avant-poste d’Ilsa")
     .execute(&base)
     .await
     .unwrap();
+    sqlx::query("insert into tresor (planete, tx) values ('teide', 1000)")
+        .execute(&base)
+        .await
+        .unwrap();
 
     let parti = banc
         .appel(
@@ -2109,7 +2124,21 @@ async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
     let prime = combat["interception"]["prime_tx"].as_i64().unwrap();
     assert!(prime > 400, "toute la prime : {prime}");
     let tx_apres = apres.corps["etat"]["tx"].as_i64().unwrap();
-    assert!(tx_apres >= tx_avant + prime, "{tx_avant} → {tx_apres}");
+    assert!(
+        tx_apres >= tx_avant + prime + 150,
+        "{tx_avant} → {tx_apres}"
+    );
+    // D858 : la Prime Support, payée par le Trésor de Teide, au journal de Tom.
+    let tresor: i64 = sqlx::query_scalar("select tx from tresor where planete = 'teide'")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(tresor, 850);
+    assert!(apres.corps["etat"]["journal"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|m| m["quoi"]["type"] == "aide_publique" && m["quoi"]["tx"] == 150));
     assert!(apres.corps["etat"]["flottes"][0].get("poursuite").is_none());
     // L'avis est levé ; Ilsa a son rapport, sa flotte blessée.
     let pillards = banc

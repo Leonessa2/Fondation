@@ -189,4 +189,29 @@
     line-height: 1.55;
     color: #a9bcd3;
   }
+  /* Téléphone : chaque minerai sur deux rangées (nom et prix, puis barre et avancée). */
+  @media (max-width: 900px) {
+    li {
+      grid-template-columns: 44px minmax(0, 1fr) auto;
+      grid-template-areas:
+        'photo objet prix'
+        'photo barre avance';
+      gap: 6px 10px;
+    }
+    .photo {
+      grid-area: photo;
+    }
+    .objet {
+      grid-area: objet;
+    }
+    .barre {
+      grid-area: barre;
+    }
+    li > .mono:not(.doux) {
+      grid-area: avance;
+    }
+    li > .mono.doux {
+      grid-area: prix;
+    }
+  }
 </style>
