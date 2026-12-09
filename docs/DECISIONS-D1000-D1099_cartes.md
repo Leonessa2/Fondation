@@ -1,0 +1,37 @@
+# Décisions D1000 à D1099 — Cartes (suite de D150–D299, depuis le 08/12/2026)
+
+Format inchangé : numéro · date · décision · pourquoi. On ajoute à la fin. Avant d'écrire, relire le plus grand numéro :
+`grep -oE "D10[0-9][0-9]" docs/DECISIONS-D1000-D1099_cartes.md | sort | tail -1`.
+
+**D1000 · 08/12/2026 · Barrages : endommagés en partie, jamais rasés** (Jonathan, 08/12 ; précise D299) :
+- Un barrage n'est **jamais détruit entièrement**, seulement en partie ; **la saison suivante il est comme neuf**.
+- Seuls des **joueurs d'une autre planète** peuvent l'attaquer ; il est **bien défendu** et il faut un **objet spécial du marché noir** (D638).
+- Pendant le mois où il est endommagé, le canal et ses cours d'eau montent : **eau basse, franchissable mais lente**. Le lac de retenue reste en place.
+- La carte prévoit le barrage, sa chute, le canal et les cours d'eau ; l'eau du jeu (calque d'eau de la carte) affiche la crue.
+
+**D1001 · 08/12/2026 · Les angles morts du radar se compensent par les vers de sol** (Jonathan, 08/12 : « on équilibrera avec des vers de sol » ; s'appuie sur D820) :
+- Là où le relief ou la forêt cachent les flottes au sol (angle mort des Superviseurs), l'équilibre ne se fait pas seulement par la carte : **les vers de sol (D820) chassent les flottes au sol** et rendent ces passages risqués.
+- La carte garde ses cibles (angle mort 22–28 %, pire Superviseur ≤ 65 %) ; les Superviseurs trop aveugles à cause des montagnes sont corrigés sur la carte (déplacés sur un emplacement de base voisin, proposition à valider).
+- Où et combien de vers : à régler au moment du code, d'après les angles morts mesurés par `controle.mjs`.
+
+**D1002 · 09/12/2026 · Raids au sol plus longs admis, une forêt dense par saison** (Jonathan, 09/12 : « oui, les deux ») :
+- Cible de durée d'un raid au sol : **1,9 fois le vol** au plus (au lieu de 1,6). Les fleuves fermés hors hiver et les marées qui coupent les grands axes (D297, D298) allongent les trajets au sol, c'est voulu.
+- **Quatre forêts denses, une par saison** (au lieu d'une d'été pour printemps + été et d'une d'hiver pour automne + hiver, D295, D296). Chacune est réglée sur les 3 temps de marée de sa saison et posée loin de celles des saisons voisines : les cachettes changent à chaque saison. La forêt reste un calque à part, sans effet sur l'eau ni sur le passage.
+- L'écart de visibilité entre marée haute et équilibre, dans une même saison, est accepté : c'est le jeu des marées.
+
+**D1003 · 09/12/2026 · Les cachettes changent à chaque saison ; l'hiver se compense par des brouillards** (Jonathan, 09/12 : « Brouillards » ; précise D1002) :
+- Les 4 forêts denses restent à des endroits différents : chacune s'écarte de celles des saisons voisines. Aucun bois ne reste d'une saison à l'autre.
+- Conséquence acceptée : l'hiver est plus exposé sur Celean, Naesepe, Veyra, Ossane et Opaline (raids au sol vus 0,73 à 0,87 fois l'air, au lieu de 0,6 à 0,7).
+- Compensation : des **événements de brouillard** cachent les flottes au sol comme une forêt dense, mais moins souvent. C'est le brouillard de guerre de la carte Planète (D596 : grande brume grise qui cache tout ce qu'elle couvre), dont l'effet était à décider (Q-K40).
+- À régler au moment du code : fréquence, durée, taille et zones (plus fréquents en hiver sur ces planètes ?).
+
+**D1004 · 09/12/2026 · Trois barrages par planète, dont les cours d'eau rejoignent rivières et fleuves** (Jonathan, 09/12 : « il faut 3 barrages par planète » ; « des ramifications multiples, pas collées les unes aux autres, qui s'étendent sur une grande partie de la carte ; quand le barrage casse, ça influe sur les fleuves et rivières connectés et détourne ou ralentit des pans entiers de la carte » ; modèle : le barrage 3 de Teide ; précise D299 et D1000) :
+- **Trois barrages par planète.** Sur Teide, le 3e est posé vers la Métropole 2.
+- Le barrage est sur le bord du lac d'où le canal part dans les terres. Sur Jademe, Lazuria, Opaline et Teide, le barrage 2 est passé sur le bord opposé du lac.
+- **Les cours d'eau du barrage partent dans des directions différentes et restent écartés les uns des autres.** Ils s'étendent sur des dizaines de km, et chacun rejoint, autant que possible, une rivière ou un fleuve. Ils évitent les villes, les lieux et la haute montagne, et ne font pas le tour de leur lac.
+- **Barrage endommagé (D1000)** : pendant un mois, le canal et les cours d'eau montent en eau basse, lente. En plus, **les rivières et fleuves rejoints débordent jusqu'à la mer**, avec quelques passages lents gardés :
+  - au printemps, en été et en automne, ces rivières et fleuves sont fermés ;
+  - en hiver, la glace tient et ils restent lents ;
+  - leurs rives sont lentes.
+- Aucun lieu n'est jamais coupé par une crue.
+- **Les couvées de l'Essaim** (ruches et ruches endormies) sont toujours sur la terre reliée à la Capitale, dans les 12 états et pendant les crues. Celles qui étaient dans l'eau, sur un îlot ou dans un lac de retenue ont été poussées sur la terre ferme la plus proche, à 13 km au plus.

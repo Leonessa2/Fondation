@@ -5,6 +5,9 @@
 //! de 100 kg/h ; prix : 2 fois (volume) ou 3 fois (rare) le rachat de Sellr. N'importe quel colon de la
 //! planète livre, par cargo jusqu'à la Capitale, jusqu'à ce que la quantité soit atteinte.
 //!
+//! D750 : la période est réglable (`periode_s`) ; depuis la maquette V5, c'est un jour réel : « la semaine » du code
+//! est alors un jour, et les 3 minerais forment la commande du jour.
+//!
 //! Les commandes se calculent ici, toujours les mêmes pour une semaine : rien à enregistrer. Seul ce qui a
 //! été livré est partagé : le serveur l'écrit dans l'état (`EtatBase::commandes_livrees`) et ajoute après
 //! l'action ce qu'elle a livré (`EtatBase::livraisons`).
@@ -16,7 +19,7 @@ use ts_rs::TS;
 
 use crate::donnees::Donnees;
 use crate::etat::EtatBase;
-use crate::saisons::{PRINTEMPS_0, SEMAINE_S};
+use crate::saisons::PRINTEMPS_0;
 
 /// Les règles des commandes (`donnees/metropole.toml`, D289).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -26,7 +29,10 @@ pub struct ReglesCommandes {
     /// L'heure (UTC) de la publication, le lundi.
     #[ts(type = "number")]
     pub publication_h: i64,
-    /// Commandes de la Capitale par semaine (D839).
+    /// D750 : la durée d'une commande, en secondes réelles (un jour : « une commande par jour »).
+    #[ts(type = "number")]
+    pub periode_s: i64,
+    /// Les minerais de la commande de la Capitale (D839, D750 : une commande de plusieurs minerais).
     pub par_capitale: usize,
     /// Les minerais de volume, puis les rares (au moins un rare chaque semaine).
     pub volume: Vec<String>,
@@ -74,7 +80,7 @@ fn origine(d: &Donnees) -> i64 {
 
 /// La semaine des commandes à l'heure `t` (négative avant la première).
 pub fn semaine(d: &Donnees, t: i64) -> i64 {
-    (t - origine(d)).div_euclid(SEMAINE_S)
+    (t - origine(d)).div_euclid(d.metropole.commandes.periode_s)
 }
 
 /// Un nombre au hasard, toujours le même pour la même graine (splitmix64).
@@ -182,7 +188,7 @@ pub fn de_la_semaine(d: &Donnees, planete: &str, semaine: i64) -> Vec<CommandeVi
     for s in 0..=semaine {
         avant = choisir(d, planete, s, &avant);
     }
-    let debut = origine(d) + semaine * SEMAINE_S;
+    let debut = origine(d) + semaine * d.metropole.commandes.periode_s;
     let mut commandes = Vec::new();
     for minerais in &avant {
         for (rang, objet) in minerais.iter().enumerate() {
@@ -201,7 +207,7 @@ pub fn de_la_semaine(d: &Donnees, planete: &str, semaine: i64) -> Vec<CommandeVi
                 quantite_kg: quantite(d, objet),
                 prix_tx_kg: (sellr * facteur * 100.0).round() / 100.0,
                 debut,
-                fin: debut + SEMAINE_S,
+                fin: debut + d.metropole.commandes.periode_s,
             });
         }
     }
@@ -226,7 +232,7 @@ pub fn livre(livrees: &BTreeMap<String, f64>, commande: &str) -> f64 {
 pub fn annoncer(d: &Donnees, etat: &mut EtatBase, depuis: i64, maintenant: i64) {
     let s = semaine(d, maintenant);
     if s >= 0 && semaine(d, depuis) < s {
-        let debut = origine(d) + s * SEMAINE_S;
+        let debut = origine(d) + s * d.metropole.commandes.periode_s;
         crate::journal::noter(
             etat,
             debut,
@@ -301,7 +307,8 @@ mod tests {
     #[test]
     fn quantites_et_prix() {
         let d = donnees();
-        assert_eq!(quantite(d, "argent"), 2200.0);
+        // D750 : 24 h de production (2 200 kg en 72 h).
+        assert_eq!(quantite(d, "argent"), 720.0);
         assert!(quantite(d, "charbon") > 0.0);
         for objet in ["titane", "diamants", "ferrite"] {
             let q = quantite(d, objet);
@@ -317,7 +324,7 @@ mod tests {
                 "{}",
                 c.objet
             );
-            assert_eq!(c.fin - c.debut, SEMAINE_S);
+            assert_eq!(c.fin - c.debut, d.metropole.commandes.periode_s);
         }
         assert!(de_la_semaine(d, "teide", -1).is_empty());
         // Publiées le lundi à l'heure dite, et valables jusqu'au lundi suivant.

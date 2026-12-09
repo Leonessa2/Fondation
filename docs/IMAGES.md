@@ -174,3 +174,69 @@ Vignettes 480 px tirées de Wikimedia Commons (code/client/src/images). Les exot
 | essaim_cafard_aile.jpg | File:Periplaneta americana - American cockroach (25859665686) (cropped).jpg | Insects Unlocked | CC0 | https://commons.wikimedia.org/wiki/File:Periplaneta_americana_-_American_cockroach_(25859665686)_(cropped).jpg |
 | obj_carburant.jpg | File:Fuel can.jpg | Eunosfire986 | CC0 | https://commons.wikimedia.org/wiki/File:Fuel_can.jpg |
 | obj_eau.jpg | File:Elevated Steel Water Tank.jpg | Paul The Writer | CC0 | https://commons.wikimedia.org/wiki/File:Elevated_Steel_Water_Tank.jpg |
+
+## Maquette v5 Métropole et Capitale (08/12/2026, D738) — à valider
+Fichiers : `maquettes/audit-ui/v5-ville/sources/images/`.
+
+| Fichier | Utilisé pour | Source | Auteur | Licence |
+|---|---|---|---|---|
+| liege.jpg | Preum's (tableau de liège) | https://commons.wikimedia.org/wiki/File:Cork_board.jpg | net_efekt | CC BY 2.0 (attribution due) |
+| planches.jpg | Avis de Recherche (mur de planches) | https://commons.wikimedia.org/wiki/File:Old_wood_planked_wall.jpg | Titus Tscharntke | Domaine public |
+| tikibar.webp | Tiki Bar (déjà listée, Pixabay 8397004) | Pixabay | — | Licence Pixabay |
+
+Polices des enseignes (Google Fonts, toutes sous SIL Open Font License 1.1, usage commercial libre, à héberger dans le jeu) :
+Big Shoulders Display, Saira Stencil One, Fraunces, Rubik Mono One, Syne, Space Grotesk, Bricolage Grotesque, Special Elite
+(Apache 2.0), Oxanium, Black Ops One, Bungee, Anton, Barlow Condensed, Pacifico, Rye, Cinzel.
+
+### Illustrations de fond des pages d'enseigne (08/12/2026, D739) — Pixabay, licence Pixabay (usage libre, sans attribution)
+Fichiers `h_<enseigne>` dans `maquettes/audit-ui/v5-ville/sources/images/` (1280 px de large).
+
+| Enseigne | Pixabay | Ce que montre l'image |
+|---|---|---|
+| Sellr | 9171980 | salle de marché futuriste |
+| Repair | 8082252 | vaisseau en réparation dans un hangar |
+| Le Comptoir | 8248688 | rue sous la pluie, robot et passants |
+| Coop Minière | 1736293 | excavatrice de mine au couchant |
+| Agency | 9982514 | salle d'un réacteur |
+| Latter Electronics | 8897456 | androïde dans un laboratoire d'écrans |
+| Centre de Recyclage | 4577932 | robot dans une casse |
+| CoyoTech | 8030116 | vaisseaux au-dessus d'une ville |
+| Open Security | 8799930 | salle de contrôle |
+| Defense Steel | 8011583 | robot de combat dans une ville |
+| AstroCasse | 9352354 | épave de vaisseau dans le désert |
+| LePlein | 8595365 | station-service sur une planète rouge |
+| Preum's | 8262909 | rue de ville au néon |
+| Tiki Bar | 9192618 | cocktails au néon |
+| Avis de Recherche | 3617342 | chasseur en armure dans un couloir |
+| Chambre de Commerce | 8166929 | grand hall voûté |
+
+### Illustrations sci-fi à la place des photos réelles (09/12/2026, D746) — Pixabay, licence Pixabay (usage libre, sans attribution)
+Fichiers `s_<sujet>` dans `maquettes/audit-ui/v5-ville/sources/images/` (1280 px de large).
+
+| Fichier | Où | Pixabay | Ce que montre l'image |
+|---|---|---|---|
+| s_mitrailleuse.png | Defense Steel, mitrailleuses sol et air | 3984626 | tourelle sci-fi à deux canons |
+| s_laser.jpg | Defense Steel, tourelles laser sol et air | 8420360 | marcheur armé au canon lumineux |
+| s_obus.jpg | Defense Steel, canon à obus | 8375880 | blindé sci-fi à canon |
+| s_uv.jpg | Defense Steel, tourelles UV sol et air | 2116088 | tourelle-araignée à émetteurs |
+| s_drone_espion.jpg | CoyoTech, drone d'espionnage | 6974917 | drone sphérique noir |
+| s_radar_bord.png | CoyoTech, radar de bord | 3149462 | écran radar |
+| s_radar.jpg | CoyoTech, radar | 7738398 | anneau de balayage radar |
+| s_effort.jpg | Capitale, Effort de guerre (carte et bannière) | 7790607 | colonne de soldats et de robots sous des drapeaux |
+| s_regie.jpg | Capitale, Régie des réseaux (carte et bannière) | 7972192 | centrale industrielle sombre |
+| s_radars_sup.jpg | Chantiers, Radars des Superviseurs | 8937401 | tour d'installation sur un plateau rocheux |
+
+D747 (09/12/2026), mêmes conditions :
+
+| Fichier | Où | Pixabay | Ce que montre l'image |
+|---|---|---|---|
+| s_laser2.jpg | Defense Steel, tourelles laser sol et air (remplace s_laser.jpg, qui montrait un robot araignée) | 6576252 | tourelle sur trépied au canon lumineux bleu |
+| s_sup_vers.jpg | Chantiers, « Superviseurs contre les vers » | 7216478 | tour sombre et bâtiment sur une plage de sable, montagnes |
+
+D748 (09/12/2026), mêmes conditions :
+
+| Fichier | Où | Pixabay | Ce que montre l'image |
+|---|---|---|---|
+| s_charbon.jpg | LePlein, vignette « Charbon » (catalogue et visiophone) | 1601287 | morceaux de charbon en gros plan |
+
+Dans le jeu (`code/client/src/images/`, 09/12/2026) : les quatre images livrées en PNG (h_coyotech, h_tiki_bar, s_mitrailleuse, s_radar_bord) ont été converties en JPEG (qualité 84, fond #050b17) pour garder des fichiers légers. s_laser2.jpg et s_sup_vers.jpg, listés plus haut, n'existent pas dans `maquettes/audit-ui/v5-ville/images/` : le jeu montre s_laser.jpg à leur place en attendant.

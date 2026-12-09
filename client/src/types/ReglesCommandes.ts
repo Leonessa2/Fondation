@@ -9,7 +9,11 @@ export type ReglesCommandes = {
  */
 publication_h: number, 
 /**
- * Commandes de la Capitale par semaine (D839).
+ * D750 : la durée d'une commande, en secondes réelles (un jour : « une commande par jour »).
+ */
+periode_s: number, 
+/**
+ * Les minerais de la commande de la Capitale (D839, D750 : une commande de plusieurs minerais).
  */
 par_capitale: number, 
 /**

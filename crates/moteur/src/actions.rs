@@ -611,6 +611,8 @@ pub enum Refus {
     BatimentPasVide,
     /// D666, D855 : cet article est réservé aux membres d'une ligue.
     ReserveLigue,
+    /// D741 : le Tiki Bar est fermé à cette heure (ouvert de 20 h à 2 h, heure réelle).
+    TikiFerme,
 }
 
 impl Refus {
@@ -5536,13 +5538,13 @@ mod tests {
         );
         etat.structures_hs.clear();
         etat.commandes_livrees.insert(c.id.clone(), c.quantite_kg);
-        // Le Canal Radio annonce la publication du lundi, puis la commande remplie.
+        // Le Canal Radio annonce la publication (chaque jour, D750), puis la commande remplie.
         etat.journal.clear();
-        crate::commandes_metropoles::annoncer(d, &mut etat, t - crate::saisons::SEMAINE_S, t);
-        assert!(etat.journal.iter().any(|m| matches!(
-            m.quoi,
-            crate::journal::Evenement::CommandesPubliees { semaine: 2 }
-        )));
+        crate::commandes_metropoles::annoncer(d, &mut etat, t - d.metropole.commandes.periode_s, t);
+        assert!(etat
+            .journal
+            .iter()
+            .any(|m| matches!(m.quoi, crate::journal::Evenement::CommandesPubliees { .. })));
         assert!(etat
             .journal
             .iter()

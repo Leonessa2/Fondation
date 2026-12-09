@@ -8,10 +8,11 @@
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { jeu } from '../../lib/base.svelte';
-  import { duree, nombre, pourMille, remplir } from '../../lib/format';
+  import { nombre, pourMille, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { Decrets } from '../../types/Decrets';
   import type { EntreeRegistre } from '../../types/EntreeRegistre';
+  import { echeance } from './institutions';
 
   const t = textes.jeu.decrets;
   const tp = textes.jeu.parlement;
@@ -90,7 +91,7 @@
         ? [
             {
               source: 'angie',
-              duree: duree(Math.max(0, v.fin - Math.floor(Date.now() / 1000))),
+              duree: echeance(v.fin - Math.floor(Date.now() / 1000)),
               titre: t.victoire.titre,
               texte: remplir(t.victoire.texte, { ext: nombre(bonus.extraction_pct), exo: nombre(bonus.exotique_pct) }),
               pourquoi: remplir(t.victoire.pourquoi, { n: String(v.semaine) }),
@@ -161,6 +162,8 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
+    /* Le visiophone est posé sur la page : une gouttière à droite, la marge du titre à gauche (D747). */
+    padding: 0 14px 18px 18px;
   }
   .titre {
     display: flex;
@@ -189,7 +192,7 @@
   .devise {
     font-size: 12px;
     font-style: italic;
-    color: #b998ff;
+    color: #a9bcd3;
   }
   .cartes {
     display: grid;

@@ -4,10 +4,16 @@
 # en moins de delai_s. PROVISOIRE (Q-K54) : 24 h.
 [regles]
 delai_s = 86400
+# D741, D742 (Jonathan) : ouvert de 20 h à 2 h du matin, heure réelle. PROVISOIRE (Q-K110) : l'heure de Paris en hiver
+# (UTC + 1), la même pour tous les colons.
+ouvre_h = 20
+ferme_h = 2
+decalage_h = 1
 
 [[cadeau]]
+# D751 : les cadeaux sont des badges décoratifs ; prix choisis par le Code (Jonathan : « à toi de voir »).
 id = "fleurs"
-prix_tx = 40
+prix_tx = 50
 
 [[cadeau]]
 id = "chaton"

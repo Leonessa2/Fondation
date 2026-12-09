@@ -1,15 +1,20 @@
 <script lang="ts">
-  // La Capitale (D77, D628), au dessin de la rue d'une Métropole (D577, D629) : le décor en grand, le
-  // titre et ses chiffres, puis les institutions en cartes illustrées. Un clic ouvre le bâtiment en vue
-  // Composant (BatimentCapitale, D697), avec la barre des bâtiments de la Capitale. La Chambre de Commerce (les
-  // ligues) y est (D626) ; les classements sont dans le dossier (D540). Les autres services (D23) ne
-  // sont pas encore faits : leur carte le dit. Images : celles déjà dans le jeu, provisoires.
+  // La Capitale (D77, D628), maquette V5 (D742, D743, D746) : le décor en grand, le titre en blanc et deux
+  // comptes à rebours (le vote au Parlement, la commande du jour), puis les institutions en cartes, quatre par
+  // ligne, comme les enseignes de la Métropole. Le visiophone est posé sur la page : sa place n'est réservée
+  // que sur sa hauteur, les cartes prennent toute la largeur. Un clic ouvre l'institution (BatimentCapitale,
+  // D697), avec la barre des institutions en haut.
+  import { untrack } from 'svelte';
+  import { api } from '../../lib/api';
+  import { commandesVille } from '../../lib/base.svelte';
+  import { remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
+  import type { Parlement as SessionParlement } from '../../types/Parlement';
   import type { VueBase } from '../../types/VueBase';
   import Ligues from './Ligues.svelte';
   import Commandes from './Commandes.svelte';
@@ -21,15 +26,37 @@
   import Decrets from './Decrets.svelte';
   import Effort from './Effort.svelte';
   import Classements from './Classements.svelte';
-  import { INSTITUTIONS } from './institutions';
+  import { echeance, INSTITUTIONS } from './institutions';
 
   let { vue, service }: { vue: VueBase; service: string | null } = $props();
 
   const t = textes.jeu.capitale;
-  const s: Record<string, { nom: string; desc: string }> = t.services;
+  const s: Record<string, { nom: string; carte: string }> = t.services;
   const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
-  const OR = '#ffcf7a';
-  const ouvertes = $derived(libre ? INSTITUTIONS.filter((i) => i.vers).length : 0);
+
+  // Le vote au Parlement (D649) : la session se lit une fois ; le compte à rebours suit l'heure du jeu.
+  let session = $state<{ p: SessionParlement; recu: number } | null>(null);
+  const surPlace = $derived(service === null);
+  $effect(() => {
+    if (!surPlace) return;
+    const recu = untrack(() => vue.maintenant);
+    api
+      .parlement()
+      .then((p) => (session = { p, recu }))
+      .catch(() => (session = null));
+  });
+  const vote = $derived.by((): { dt: string; dd: string } | null => {
+    if (session === null) return null;
+    const { p, recu } = session;
+    const passe = vue.maintenant - recu;
+    // J1–J3 débat, J4–J6 vote, J7 promulgation (comme Parlement.svelte).
+    if (p.jour < 3) return { dt: t.vote_ouvre, dd: remplir(t.dans, { temps: echeance(p.cloture - 3 * 86_400 - p.maintenant - passe) }) };
+    if (p.jour < 6) return { dt: t.vote_en_cours, dd: remplir(t.cloture_dans, { temps: echeance(p.cloture - p.maintenant - passe) }) };
+    return { dt: t.vote_prochain, dd: remplir(t.dans, { temps: echeance(p.fin - p.maintenant - passe) }) };
+  });
+  // PROVISOIRE (D750, Q-D750-7) : le serveur publie encore les commandes à la semaine ; le compte à rebours
+  // est celui de la commande en cours, jusqu'à ce que la commande du jour existe.
+  const commande = $derived(commandesVille(vue.etat.metropole)[0]);
 </script>
 
 {#if service === 'chambre' && libre}
@@ -41,7 +68,7 @@
 {:else if service === 'decrets' && libre}
   <BatimentCapitale {vue} id="decrets"><Decrets /></BatimentCapitale>
 {:else if service === 'effort' && libre}
-  <BatimentCapitale {vue} id="effort"><Effort /></BatimentCapitale>
+  <BatimentCapitale {vue} id="effort"><Effort {vue} /></BatimentCapitale>
 {:else if service === 'classements' && libre}
   <BatimentCapitale {vue} id="classements"><Classements /></BatimentCapitale>
 {:else if service === 'chantiers' && libre}
@@ -51,20 +78,27 @@
 {:else if service === 'office' && libre}
   <BatimentCapitale {vue} id="office"><Office {vue} /></BatimentCapitale>
 {:else}
-  <div class="ville" style:--q={OR}>
+  <div class="ville">
     <img class="decor" src={IMAGES.capitale} alt="" />
     <div class="voile"></div>
+    <!-- La place du visiophone posé sur la page, sur sa hauteur seulement (D742, D743). -->
+    <div class="place-visio" aria-hidden="true"></div>
 
     <header class="tete">
-      <div class="titres">
-        <p class="surtitre">{t.sur}</p>
-        <h1><span class="carre"></span>{t.titre}</h1>
-        <p class="devise">{t.texte}</p>
-      </div>
-      <dl class="chiffres">
-        <div><dt>{t.institutions}</dt><dd>{INSTITUTIONS.length}</dd></div>
-        <div><dt>{t.ouvertes}</dt><dd>{ouvertes}</dd></div>
-      </dl>
+      <p class="surtitre">{t.sur}</p>
+      <h1>{t.titre}</h1>
+      <p class="devise">{t.texte}</p>
+      {#if libre}
+        <dl class="chiffres">
+          {#if vote}
+            <div><dt>{vote.dt}</dt><dd>{vote.dd}</dd></div>
+          {/if}
+          <div>
+            <dt>{t.commande_jour}</dt>
+            <dd>{commande ? remplir(t.commande_nouvelle, { temps: echeance(commande.fin - vue.maintenant) }) : t.commande_aucune}</dd>
+          </div>
+        </dl>
+      {/if}
     </header>
 
     <div class="cartes">
@@ -72,40 +106,30 @@
         {@const ouverte = libre && i.vers !== undefined}
         {#snippet contenu()}
           <span class="image">{#if i.image}<img src={i.image} alt="" />{/if}</span>
-          {#if !ouverte}<span class="etiquettes"><span class="pastille">{t.bientot}</span></span>{/if}
+          {#if !ouverte}<span class="pastille">{t.bientot}</span>{/if}
           <span class="bas">
             <span class="nom">{s[i.id].nom}</span>
-            <span class="desc">{s[i.id].desc}</span>
-            {#if ouverte}
-              <span class="entrer">{t.entrer} <Icone trace={SIGNES.droite} taille={12} /></span>
-            {:else}
-              <span class="entrer ferme">{t.bientot_long}</span>
-            {/if}
+            {#if ouverte}<span class="entrer" aria-hidden="true"><Icone trace={SIGNES.droite} taille={18} /></span>{/if}
+            <span class="desc">{s[i.id].carte}</span>
           </span>
         {/snippet}
-        <div class="tenue">
-          {#if ouverte}
-            <Lien vers={i.vers!} classe="institution">{@render contenu()}</Lien>
-          {:else}
-            <div class="institution fermee">{@render contenu()}</div>
-          {/if}
-        </div>
+        {#if ouverte}
+          <Lien vers={i.vers!} classe="institution">{@render contenu()}</Lien>
+        {:else}
+          <div class="institution fermee">{@render contenu()}</div>
+        {/if}
       {/each}
     </div>
-    <p class="note">{t.institutions_sous}</p>
   </div>
 {/if}
 
 <style>
-  /* Le même dessin que la rue d'une Métropole (Quartiers.svelte), en or. */
+  /* Le dessin de la rue d'une Métropole (Quartiers.svelte), dans les couleurs du jeu (D743). */
   .ville {
     position: relative;
     isolation: isolate;
     min-height: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    padding: 22px calc(var(--place-visio, 286px) + 20px) 22px 80px;
+    padding: 22px 22px 22px 80px;
     color: #e8f3ff;
   }
   .decor,
@@ -125,185 +149,178 @@
       linear-gradient(90deg, rgba(2, 6, 14, 0.78), rgba(2, 6, 14, 0.2) 55%, rgba(2, 6, 14, 0.35)),
       linear-gradient(0deg, rgba(2, 6, 14, 0.95), rgba(2, 6, 14, 0.4) 50%, rgba(2, 6, 14, 0.15));
   }
+  /* Le visiophone posé sur la page (Jeu.svelte, .droite.dessus) : sa place, le long du bord droit. */
+  .place-visio {
+    display: none;
+    float: right;
+    width: calc(var(--place-visio, 286px) - 8px);
+    height: calc(var(--haut-visio, 0px) - 22px);
+  }
+  :global(.corps:has(> .droite.dessus)) .place-visio {
+    display: block;
+  }
+
   .tete {
     display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px 32px;
-    min-height: 220px;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-top: 22px;
+    margin-bottom: 20px;
   }
   .surtitre {
     margin: 0 0 10px;
     font: 600 11px var(--titre);
     letter-spacing: 3px;
-    color: var(--q);
+    color: #8fb0d3;
     text-transform: uppercase;
   }
   h1 {
-    display: flex;
-    align-items: center;
-    gap: 16px;
     margin: 0;
     font-size: clamp(38px, 5.4vw, 86px);
     line-height: 1;
     letter-spacing: clamp(4px, 0.7vw, 10px);
-    color: #fff6e0;
+    color: #f4f8ff;
     text-transform: uppercase;
     text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
   }
-  .carre {
-    flex: none;
-    width: 0.24em;
-    height: 0.24em;
-    background: var(--q);
-  }
   .devise {
-    max-width: 58ch;
-    margin: 10px 0 0;
+    max-width: 62ch;
+    margin: 12px 0 0;
     font-size: 15px;
-    color: #e3d8bf;
+    line-height: 1.5;
+    color: #dbe8f6;
   }
   .chiffres {
     display: flex;
-    margin: 0;
+    margin: 18px 0 0;
   }
   .chiffres div {
     padding: 0 18px;
-    border-left: 1px solid rgba(255, 207, 122, 0.3);
+    border-left: 1px solid rgba(201, 219, 239, 0.25);
   }
   .chiffres dt {
     font: 600 10px var(--titre);
     letter-spacing: 2px;
-    color: #c9b48a;
+    color: #b4c6dc;
     text-transform: uppercase;
   }
   .chiffres dd {
     margin: 6px 0 0;
-    font: 26px var(--mono);
-    color: #fff6e0;
+    font: 22px var(--mono);
+    color: #f4f8ff;
+    white-space: nowrap;
   }
 
+  /* --- Les institutions en cartes, quatre par ligne (D742) --------------------------------- */
   .cartes {
-    flex: 1;
+    clear: both;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
   }
-  .tenue {
-    display: flex;
-    container-type: inline-size;
-  }
-  .tenue :global(.institution) {
+  .cartes :global(.institution) {
     position: relative;
-    flex: 1;
     display: flex;
     flex-direction: column;
     min-width: 0;
-    min-height: 250px;
-    border: 1px solid color-mix(in srgb, var(--q) 40%, rgba(120, 190, 255, 0.18));
-    border-top: 3px solid var(--q);
-    background: rgba(6, 12, 24, 0.92);
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    background: rgba(8, 15, 28, 0.9);
     color: #e8f3ff;
     text-decoration: none;
-    transition: border-color 0.15s ease;
+    transition:
+      border-color 0.2s ease-out,
+      transform 0.2s ease-out;
   }
-  .tenue :global(a.institution:hover) {
-    border-color: var(--q);
-  }
-  .tenue :global(.institution.fermee) {
-    border-top-color: rgba(201, 180, 138, 0.5);
+  .cartes :global(a.institution:hover),
+  .cartes :global(a.institution:focus-visible) {
+    border-color: #43d1ff;
+    transform: translateY(-2px);
   }
   .image {
     position: relative;
-    flex: 1;
-    min-height: 150px;
+    flex: none;
+    display: block;
+    height: 96px;
     overflow: hidden;
     background: #050a14;
   }
   .image img {
-    position: absolute;
-    inset: 0;
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  :global(.institution.fermee) .image img {
+  .cartes :global(a.institution:hover .image img) {
+    transform: scale(1.05);
+  }
+  .cartes :global(.institution.fermee .image img) {
     filter: grayscale(0.7) brightness(0.6);
   }
-  .image::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(0deg, rgba(6, 12, 24, 0.95), transparent 50%);
-  }
-  .etiquettes {
+  .pastille {
     position: absolute;
     z-index: 1;
-    top: 16px;
-    left: 16px;
-  }
-  .pastille {
-    display: inline-flex;
-    padding: 5px 10px;
+    top: 10px;
+    left: 10px;
+    padding: 4px 9px;
     border: 1px solid rgba(255, 255, 255, 0.16);
     background: rgba(2, 6, 14, 0.85);
-    font-size: 13px;
+    font-size: 12px;
     color: #c9dbef;
   }
   .bas {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: -56px;
-    padding: 0 22px 20px;
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 4px 10px;
+    padding: 11px 14px 13px;
+    border-top: 2px solid rgba(67, 209, 255, 0.55);
   }
   .nom {
-    font: 700 clamp(18px, 6.5cqi, 28px) var(--titre);
-    letter-spacing: 2px;
-    color: #fff6e0;
-    text-transform: uppercase;
+    font: 700 17px/1.1 var(--titre);
+    letter-spacing: 0.03em;
+    color: #eef3fb;
   }
-  .desc {
-    padding-bottom: 14px;
-    border-bottom: 1px solid rgba(255, 207, 122, 0.18);
-    font-size: 15px;
-    color: #c9dbef;
+  .cartes :global(a.institution:hover .nom) {
+    color: #fff;
   }
   .entrer {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 4px;
-    font: 700 12px var(--titre);
-    letter-spacing: 2.5px;
-    color: var(--q);
-    text-transform: uppercase;
+    display: flex;
+    width: 18px;
+    height: 18px;
+    color: #c3cedd;
   }
-  .entrer.ferme {
-    font: 13px var(--corps);
-    letter-spacing: 0;
-    color: #7d95b8;
-    text-transform: none;
+  .desc {
+    grid-column: 1 / -1;
+    display: -webkit-box;
+    overflow: hidden;
+    font: 400 13px/1.35 var(--corps);
+    color: #c3cedd;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
   }
-  .note {
-    margin: 0;
-    font-size: 13px;
-    color: #c9b48a;
+  @media (prefers-reduced-motion: reduce) {
+    .cartes :global(.institution),
+    .image img {
+      transition: none;
+    }
+    .cartes :global(a.institution:hover),
+    .cartes :global(a.institution:hover .image img) {
+      transform: none;
+    }
   }
 
-  @media (max-width: 1280px) {
+  @media (max-width: 1100px) {
     .cartes {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   :global(.etroit) .ville {
     padding: 14px 12px 20px;
-  }
-  :global(.etroit) .tete {
-    min-height: 0;
   }
   :global(.etroit) .cartes {
     grid-template-columns: 1fr;

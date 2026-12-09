@@ -8,7 +8,7 @@
   import { api } from '../../lib/api';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
-  import { BANNIERES } from '../../lib/images';
+  import sRadars from '../../images/s_radars_sup.jpg';
   import textes from '../../textes/fr.json';
   import type { Chantiers } from '../../types/Chantiers';
   import type { ChantierVue } from '../../types/ChantierVue';
@@ -18,7 +18,9 @@
 
   const t = textes.jeu.chantiers_planetaires;
   const fiches: Record<string, { nom: string; tag: string; texte: string; effet: string; effets?: string[] }> = t.fiches;
-  const IMAGES: Record<string, string | undefined> = { radar: BANNIERES.perimetre };
+  // D746 : une illustration sci-fi libre (docs/IMAGES.md). Celle des « Superviseurs contre les vers » (s_sup_vers.jpg)
+  // n'est pas dans les sources de la maquette : sa carte reste sans image.
+  const IMAGES: Record<string, string | undefined> = { radar: sRadars };
   const planete = $derived((textes.jeu.planetes as Record<string, string>)[jeu.planete] ?? jeu.planete);
 
   let donnees = $state<Chantiers | null>(null);
@@ -40,6 +42,14 @@
   const fini = (c: ChantierVue) => !c.projet && c.niveau >= c.niveau_max;
   // Un effet en mots (le Relais : « blackout total », « radio maintenue ») ou en chiffre.
   const effet = (c: ChantierVue, v: number) => fiches[c.id]?.effets?.[v] ?? remplir(fiches[c.id]?.effet ?? '{n}', { n: nombre(v) });
+
+  // « Contribuer · 500 TX », « Contribuer · 20 Plaque », « Contribuer · 500 TX + 20 Plaque ».
+  function libelleDon(c: ChantierVue, don: { tx: number; quantite: number }): string {
+    const tx = Math.max(0, Math.floor(don.tx || 0));
+    const n = Math.max(0, Math.floor(don.quantite || 0));
+    const parts = [tx > 0 ? `${nombre(tx)} TX` : '', n > 0 ? `${nombre(n)} ${nomObjet(c.objet)}` : ''].filter(Boolean);
+    return remplir(t.contribuer, { montant: parts.join(' + ') });
+  }
 
   async function contribuer(c: ChantierVue) {
     const don = dons[c.id];
@@ -119,7 +129,7 @@
                   </label>
                   <label>
                     <span class="mono">{remplir(t.donner_objet, { objet: nomObjet(c.objet), n: nombre(stock) })}</span>
-                    <input type="number" min="0" max={Math.min(stock, c.besoin_quantite - c.quantite)} step="1" bind:value={don.quantite} />
+                    <input type="number" min="0" max={Math.min(stock, c.besoin_quantite - c.quantite)} step="1" disabled={stock < 1} bind:value={don.quantite} />
                   </label>
                 </form>
               {/if}
@@ -127,12 +137,10 @@
             <div class="pied">
               <span class="note">{remplir(t.contributeurs, { n: c.contributeurs })}</span>
               {#if !fini(c)}
-                <button
-                  class="donner"
-                  disabled={jeu.occupe || !don || (!(don.tx > 0) && !(don.quantite > 0))}
-                  onclick={() => void contribuer(c)}
-                >
-                  {t.contribuer}
+                {@const vide = !don || (!(don.tx > 0) && !(don.quantite > 0))}
+                <!-- D746, D747 : « verbe · montant » ; sans montant, la raison est écrite dans le bouton. -->
+                <button class="donner" class:desactive={vide} disabled={jeu.occupe || vide} onclick={() => void contribuer(c)}>
+                  {vide ? textes.jeu.capitale.indique_montant : libelleDon(c, don)}
                 </button>
               {/if}
             </div>
@@ -334,6 +342,11 @@
   }
   .donner:disabled {
     opacity: 0.5;
-    cursor: default;
+    cursor: not-allowed;
+  }
+  input:disabled {
+    opacity: 0.45;
+    border-style: dashed;
+    cursor: not-allowed;
   }
 </style>

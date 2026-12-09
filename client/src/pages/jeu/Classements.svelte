@@ -98,6 +98,8 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
+    /* Le visiophone est posé sur la page : une gouttière à droite, la marge du titre à gauche (D747). */
+    padding: 0 14px 18px 18px;
   }
   .choix {
     display: flex;
@@ -105,44 +107,38 @@
     gap: 10px;
     flex-wrap: wrap;
   }
+  /* D746, D747 : les classements et les portées, un seul contrôle segmenté sur fond sombre. */
   .sortes,
   .portees {
-    display: flex;
-    gap: 6px;
+    display: inline-flex;
     flex-wrap: wrap;
+    gap: 0;
+    padding: 3px;
+    background: rgba(4, 10, 22, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.12);
   }
   .trait {
     flex: 1;
   }
-  .sorte {
-    padding: 7px 12px;
-    background: rgba(4, 10, 22, 0.6);
-    border: 1px solid rgba(120, 190, 255, 0.2);
-    font: 700 12px var(--titre);
-    letter-spacing: 0.12em;
-    color: #8fb0d3;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-  .sorte.choisi {
-    background: rgba(67, 209, 255, 0.16);
-    border-color: #43d1ff;
-    color: #e8f3ff;
-  }
+  .sorte,
   .portee {
-    padding: 6px 8px;
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
+    padding: 7px 12px;
+    background: transparent;
+    border: 0;
     font: 700 12px var(--titre);
     letter-spacing: 0.12em;
-    color: #6f88ad;
+    color: #a9bcd3;
     text-transform: uppercase;
     cursor: pointer;
   }
-  .portee.choisi {
-    border-bottom-color: #43d1ff;
+  .sorte:hover,
+  .portee:hover {
     color: #e8f3ff;
+  }
+  .sorte.choisi,
+  .portee.choisi {
+    background: rgba(67, 209, 255, 0.16);
+    color: #fff;
   }
   .tableau {
     display: flex;

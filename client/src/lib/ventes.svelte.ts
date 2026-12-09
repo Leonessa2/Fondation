@@ -260,3 +260,29 @@ export function enseignesAvecPanier(): string[] {
   return Object.keys(paniers).filter((id) => Object.keys(paniers[id]).length > 0);
 }
 
+
+// --- Maquette V5 (D746 à D748) ------------------------------------------------------------------
+
+/** D746 (41) : tout l'Entrepôt vendu à l'acheteur d'une Métropole, après la taxe et la course : la sortie
+ * proposée quand il manque des TX. */
+export function venteEntrepot(vue: VueBase, catalogue: Donnees, compagnie: string): { objets: number; net: number } {
+  const objets = catalogue.metropole.article
+    .filter((a) => a.compagnie === compagnie && a.vente != null)
+    .map((a) => a.objet)
+    .filter((objet) => quantiteVendue(objet) >= 1);
+  const compte = compteLot(vue, catalogue, compagnie, objets);
+  return { objets: compte.articles.length, net: compte.net };
+}
+
+/** D748 (42) : les paniers commandés depuis la liste de la Métropole, montrés « envoyés » tant que leur cargo
+ * roule. La clé : l'enseigne ; la valeur : ce qui a été payé. */
+export const envois = $state<Record<string, number>>({});
+
+/** D748 (48) : l'annonce du Comptoir se prépare dans le visiophone ; la page choisit l'objet, en cartes.
+ * `version` change à chaque mise en vente : la page relit alors les annonces. */
+export const annonce = $state<{ objet: string; quantite: number; prix: number; version: number }>({
+  objet: '',
+  quantite: 1,
+  prix: 100,
+  version: 0,
+});

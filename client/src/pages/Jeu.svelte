@@ -4,7 +4,6 @@
   import { onMount, untrack } from 'svelte';
   import { agir, fermerBase, jeu, ouvrirBase } from '../lib/base.svelte';
   import { sujetDe, type Lieu } from '../lib/ecrans';
-  import { estQuartier } from '../lib/enseignes';
   import { fermerSession } from '../lib/etat.svelte';
   import { IMAGES } from '../lib/images';
   import { replierColonne, selectionner, ui } from '../lib/interface.svelte';
@@ -34,6 +33,7 @@
   import Dossier from './jeu/Dossier.svelte';
   import Rapport from './jeu/Rapport.svelte';
   import Fiche from './jeu/Fiche.svelte';
+  import AnnonceComptoir from './jeu/AnnonceComptoir.svelte';
   import Flotte from './jeu/Flotte.svelte';
   import Metropole from './jeu/Metropole.svelte';
   import Mobile from './jeu/Mobile.svelte';
@@ -239,6 +239,9 @@
   // La page d'un bâtiment en jeu libre (D558, D560) : le décor prend toute la largeur, le visiophone est posé dessus (D561).
   // D565 : la hauteur occupée par le visiophone posé sur la page ; la page ne lui réserve que cette hauteur.
   let hautVisio = $state(0);
+  // D747 (38) : en jeu libre, les pages d'enseigne aussi prennent toute la largeur, visiophone posé dessus ;
+  // et toute la Capitale, institutions comprises.
+  const villeLibre = $derived((jeu.vue?.etat.tutoriel ?? 0) >= TUTO.LIBRE);
   const pageBatiment = $derived(
     lieu.vue === 'composant' && (jeu.vue?.etat.tutoriel ?? 0) >= TUTO.LIBRE,
   );
@@ -283,7 +286,7 @@
       {/if}
 
       <main class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'galaxie' && lieu.vue !== 'surface' && (lieu.vue !== 'composant' || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface'}
-        class:rue={!ui.etroit && ((lieu.vue === 'metropole' && (!lieu.compagnie || estQuartier(lieu.compagnie))) || (lieu.vue === 'capitale' && !lieu.service) || pageBatiment)}
+        class:rue={!ui.etroit && ((lieu.vue === 'metropole' && (!lieu.compagnie || villeLibre)) || (lieu.vue === 'capitale' && !lieu.service) || pageBatiment)}
       >
         {#if lieu.vue === 'composant'}
           {#if ui.etroit}
@@ -322,7 +325,7 @@
              la page, qui prend toute la largeur. -->
         <aside
           class="droite"
-          class:dessus={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface' || (lieu.vue === 'metropole' && !lieu.compagnie) || (lieu.vue === 'capitale' && !lieu.service) || pageBatiment}
+          class:dessus={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface' || (lieu.vue === 'metropole' && (!lieu.compagnie || villeLibre)) || lieu.vue === 'capitale' || pageBatiment}
           class:cachee={colonneCachee}
           class:repliable
           bind:offsetHeight={hautVisio}
@@ -336,6 +339,9 @@
             <Visio {vue} replier={replier}><Fiche {vue} batiment={lieu.batiment} /></Visio>
           {:else if lieu.vue === 'flotte' && (ui.selection?.genre === 'equipement' || ui.selection?.genre === 'contenu')}
             <Visio {vue} replier={replier}><Fiche {vue} /></Visio>
+          {:else if lieu.vue === 'metropole' && lieu.compagnie === 'comptoir' && villeLibre && !ui.selection}
+            <!-- D748 (48) : au Comptoir, l'annonce se prépare dans le visiophone. -->
+            <Visio {vue} replier={replier}><AnnonceComptoir {vue} /></Visio>
           {:else}
             <Visio {vue} replier={replier} />
             {#if lieu.vue === 'composant' && vue.etat.tutoriel >= TUTO_FINI}<PremiersPas {vue} />{/if}

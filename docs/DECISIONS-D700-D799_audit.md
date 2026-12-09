@@ -481,3 +481,308 @@ améliorée, on voit deux fois les systèmes solaires » ; suite de D728, D816 ;
 Galaxie et le bouton Recadrer de place ») :
 - La barre au-dessus des onglets des systèmes se lit « RECADRER · SECTEUR HÉLIA · ‹ GALAXIE » (PC et mobile). Changé dans
   gen_espace.js, planches et copie du jeu (cinematique.js) refaites par gen_espace.js et gen_client.js.
+
+**D734 · 08/12/2026 · Maquette v5 PC : les pages bâtiments partent du jeu en ligne** (Jonathan, 08/12 : « créer une maquette V5
+en important de la V4 les repères de la carte, les dangers de la carte et leur suite, les couleurs et tailles des repères ; puis
+prends la version en ligne et concentre-toi sur l'ensemble des pages bâtiments de la base en vue PC, dans la résolution la plus
+utilisée, voire inférieure » ; nouvelles maquettes faites avec le plugin /impeccable) :
+- Artefact « Fondation — Maquette v5 PC (pages bâtiments, à valider) » (https://claude.ai/artifact/5ADP5PeDAWDmswcDc7sYcs),
+  sources `maquettes/audit-ui/v5/` (LISEZMOI.md).
+- Choix de Jonathan (questions du 08/12) : chaque page en **copie fidèle du jeu en ligne + même page corrigée** ; résolutions
+  **1920 × 1080 et 1366 × 768**. Les copies sont des instantanés du vrai jeu (version e6ecdbc), pas des dessins.
+- 19 pages : l'onglet de travail des 14 bâtiments, Combustible / Puissance / Outils de la Centrale, et une fois chacun les onglets
+  communs Stockage et Niveau (sur le Centre d'exploitation minière).
+- Corrections proposées (PROPOSITION, rien de codé) : C1 l'avis de 6 s (vague de l'Essaim…) ne couvre plus la barre des bâtiments,
+  il s'affiche en bas ; C2 bandeau d'état 46 → 38 px ; en hauteur ≤ 860 px : C3 en-tête du bâtiment resserré (titre 48 → 34 px,
+  chiffres à droite du titre, onglets 38 px) pour que la zone de travail se voie dès l'ouverture, C4 visiophone moins haut, C5 cartes
+  de machines plus larges (flèches 84 → 40 px), C6 barre d'inventaire limitée à 56 px. Constat : en 1366 × 768, l'en-tête prenait
+  ~550 px sur 768 et la ligne de travail était coupée par la barre d'inventaire. Rien n'est retiré ni ajouté au contenu.
+- Planches carte reprises telles quelles de la v4 : PlaneteReperes, PlaneteDangers, PlaneteDangers2, PlaneteTailles.
+
+**D735 · 08/12/2026 · Maquette v5 : 1366 × 768 seulement, remarques corrigées, changements repérés sur la planche** (Jonathan, 08/12 :
+« corrige les remarques et focalise toi seulement sur 1366 × 768, le reste tu peux le supprimer » ; « je n'arrive pas à voir ce qui est
+changé entre avant et après […] tu écris dans Edge ») :
+- Même artefact, renommé « Fondation — Maquette v5 PC 1366 × 768 (pages bâtiments, à valider) ». Planches 1920 et planches carte
+  retirées (choix provisoire : « le reste » compris comme tout ce qui n'est pas 1366 ; les planches carte restent dans la maquette v4
+  et dans l'historique de l'artefact ; anciens fichiers dans `maquettes/audit-ui/v5/_corbeille/`).
+- Trois colonnes par page : AVANT (jeu en ligne e6ecdbc), APRÈS (V5), et une note qui explique chaque pastille magenta numérotée
+  posée sur la planche APRÈS ; même numéro = même changement partout ; note jaune = question sur le jeu.
+- 14 changements (PROPOSITION, rien de codé ; détail dans `sources/corrections.css` et `sources/v5.js`) : 1 alerte en bas de la
+  colonne de droite (avant : sur les boutons Fabriquer, Allumer le bouclier) ; 2 en-tête resserré ; 3 bandeau d'état plus fin, phrase
+  passe-partout retirée (`fonction_texte`, `fonction_frein`, `stockage_texte`) ; 4 visiophone moins haut ; 5 cartes de machines
+  plus larges ; 6 barre d'inventaire limitée ; 7 textes à 11 px minimum (noms des lieux du rail 9 → 11 px, forme du rail inchangée) ;
+  8 gris discret éclairci ; 9 noms en entier sur deux lignes (Entrepôt, Périmètre) ; 10 onglet Niveau lisible ; 11 énergie de la base
+  « 35 / 39 MW » dans le même ordre que l'en-tête ; 12 **bouton « Max »** au nombre voulu (Fonderie, Façonneuse : un clic au lieu
+  de 17) ; 13 halos remplacés par un liseré net ; 14 rayures décoratives retirées, surcadence en aplat.
+- Détecteur /impeccable : 0 remarque sur les planches V5 (marges serrées restantes = faux positifs, mis de côté par fichier) ;
+  copies AVANT mises de côté (documentation de l'existant).
+- Questions laissées sur les planches : Raffinerie (la barre rapide dit « Rien dans l'Entrepôt ne sert » alors que l'Entrepôt garde
+  21 roches) ; Fonderie (« Commande terminée » en orange alors que rien ne cloche).
+
+**D736 · 08/12/2026 · Maquette v5 validée ; deux retouches ; fiche pour le Code** (Jonathan, 08/12 : « oui je valide et les ferai
+implanter » ; « j'ai du mal à être concentré sur la salle des machines de la Centrale, c'est peut-être dû au fond transparent » ;
+Raffinerie « c'est normal » ; « Commande terminée » en orange « sera à corriger ») :
+- Les 14 changements de D735 sont **validés**.
+- 15 (nouveau) : les panneaux de la Centrale (quatre onglets) prennent le fond des autres bâtiments, rgba(4, 10, 22, 0,8) + flou 12 px
+  (avant : 2 % de blanc, la photo de fond se mêlait aux machines).
+- 16 (nouveau) : « Commande terminée » n'est plus un état à surveiller : bandeau neutre, en-tête « À l'arrêt » point vert, pas de point
+  orange dans la barre des bâtiments (frein `commande_finie` traité comme `sans_recette` / `sans_robot`).
+- Raffinerie : la phrase « remplis-le depuis la barre rapide » reste (normal).
+- Fiche de mise en place pour le Code : `docs/BRIEF-V5-PAGES-BATIMENTS.md`.
+
+**D737 · 08/12/2026 · Maquette v5 : en-tête et vignette « Base » d'origine** (Jonathan, 08/12 : « je préférais la taille du nom des
+bâtiments avant, et l'espacement qu'il y avait, ça respire davantage. Le fond sombre est beaucoup mieux » ; « et le contour de
+l'icône Base je la préfère comme avant aussi ») :
+- Retiré : n° 2 (en-tête resserré : titre 48 px et espacement d'origine) et la partie « bandeau plus fin » du n° 3 (hauteur 46 px
+  d'origine ; la phrase passe-partout reste retirée) ; dans le n° 13, la vignette du lieu choisi garde son halo d'origine.
+- Gardé : le fond sombre de la Centrale (n° 15) et tout le reste de D735/D736.
+- Photos AVANT et APRÈS reprises au même moment du jeu de test (le jeu avait avancé : énergie, dégâts). Fiche du Code mise à jour :
+  `docs/BRIEF-V5-PAGES-BATIMENTS.md`.
+
+**D738 · 08/12/2026 · Maquette v5 Métropole et Capitale : une identité par enseigne, un panier plus simple** (Jonathan, 08/12 :
+« fait la métropole et la capital, si tu peut améliorer ces page et donnée une vraie identité a chaque entreprise et façiliter le
+panier du joueur ») — **PROPOSITION, à valider, rien de codé** :
+- Nouvel artefact « Fondation — Maquette v5 PC 1366 × 768 (Métropole et Capitale, à valider) » :
+  https://claude.ai/artifact/DCfPpvrQ7ZPSJJyCjGnMSa — 29 pages en 1366 × 768 (Métropole, 3 quartiers, 16 enseignes, 2 paniers
+  ouverts au visiophone, Capitale et ses 8 institutions), même présentation que D735 : AVANT (jeu en ligne e6ecdbc), APRÈS, note.
+  Les pastilles continuent la numérotation des pages bâtiments (21 à 31) ; les corrections 1 à 16 validées s'appliquent aussi.
+- 21 **identité par enseigne** : logo (un signe dessiné + le nom dans sa police), couleurs, photo teintée à ses couleurs, forme propre
+  (Agency arrondie, Defense Steel à coins coupés, Avis de Recherche en affiche de papier, Comptoir en page de journal…) ; prix et
+  boutons du catalogue dans sa police. Sous le slogan, seulement ce que le jeu sait (nombre d'articles, fourchette de prix, délai de
+  livraison 1 min 30). Seize polices libres (licence SIL OFL, Google Fonts) : une par enseigne.
+- 22 article déjà au panier : « − 1 + » sur sa carte (avant : bouton qui ajoutait encore, sans retrait).
+- 23 visiophone : en-tête de panier compact aux couleurs de la marque (« Ton panier chez Agency · 2 articles »).
+- 24 solde sous le total ; s'il ne suffit pas, le bouton dit « Il te manque N TX » et paraît désactivé.
+- 25 Métropole : bouton « Commander · N TX » sur chaque panier en cours (toujours un cargo par panier, un Quai libre, D574).
+- 26 Métropole : logos des enseignes sous chaque quartier, un clic au lieu de deux (D568).
+- 27 Quartiers : chaque carte d'enseigne porte son logo et sa propre photo (avant : photos en double, Tiki Bar sans image).
+- 28 Capitale : les 8 institutions tiennent dans l'écran (4 par ligne) ; 29 les 8 onglets tiennent sur une ligne ;
+  30 identité impériale (titres Cinzel, or), surtitre « Commerce / Gouvernement » retiré ; 31 Sellr : le bandeau défilant donne les
+  cours du jour.
+- Photos ajoutées : Preum's (tableau de liège) et Avis de Recherche (mur de planches), Wikimedia Commons (docs/IMAGES.md) ; Repair,
+  Recyclage, CoyoTech et Chambre reprennent des images déjà dans le jeu.
+- Détecteur /impeccable : 640 remarques sur les copies AVANT → 236 sur l'APRÈS ; le reste vient du jeu tel qu'il est (halo bleu du
+  rail, bandeau défilant, étiquettes 10 px de Preum's et du Parlement) ou des identités voulues (polices Fraunces, Space Grotesk).
+- Questions laissées sur les planches : la Chambre de Commerce existe aussi à la Métropole (/metropole/port_selene/chambre) sans
+  figurer au Quartier marchand, on garde les deux ? ; à la Capitale, la vignette « Base » du rail reste allumée avec « Capitale ».
+- Fiche pour le Code (à appliquer seulement après validation) : `docs/BRIEF-V5-METROPOLE-CAPITALE.md`. Sources :
+  `maquettes/audit-ui/v5-ville/sources/` (`ville.css`, `ville.js`).
+
+**D739 · 08/12/2026 · Maquette v5 Métropole et Capitale : pages d'enseigne refaites, mentions retirées** (Jonathan, 08/12 :
+« je ne veux pas dans les métropoles qu'on marque "ton acheteur : sellr, livré par cargo en 1min" etc. » ; « ni que tu mettes les
+entreprises sous les images » ; « les pages des entreprises je préférerais qu'elles utilisent toute la largeur comme les pages
+bâtiment, et que leur design soit plus travaillé […] n'hésite pas à y mettre les illustrations que tu veux, on est dans un univers
+sci-fi/futuriste » ; « je ne suis pas satisfait des présentations ») — **PROPOSITION, à valider** :
+- Même artefact (https://claude.ai/artifact/DCfPpvrQ7ZPSJJyCjGnMSa), planches APRÈS refaites.
+- 21 refait : page d'enseigne construite comme une page bâtiment — illustration sci-fi de la marque sur toute la largeur derrière
+  l'en-tête (16 images Pixabay, une par enseigne, `docs/IMAGES.md`), plaque de l'enseigne à ses couleurs et dans sa police, encadré
+  « Ton solde / Ton panier ici » à la forme de l'encadré des bâtiments, catalogue pleine largeur sur 4 colonnes, blocs propres sur le
+  panneau sombre. La ligne « N articles · de X à Y TX · livré par cargo » est retirée.
+- 26 remplacé : plus de puces d'enseignes sous les quartiers ; retrait des mentions « Ton acheteur : Sellr », « Livré par cargo en
+  1 min 30 », « 5 missions affichées », du chiffre « Livraison », de « Ici · Livré par cargo » et des phrases de livraison du
+  visiophone. « N paniers en cours » reste (état du joueur).
+- Le reste de D738 est inchangé. Fiche du Code mise à jour : `docs/BRIEF-V5-METROPOLE-CAPITALE.md`.
+
+**D740 · 08/12/2026 · Maquette v5 Métropole : plus d'écran de quartier, barre des enseignes, Tiki Bar à heure fixe** (Jonathan,
+08/12 : « le problème de la Métropole c'est qu'on rentre coup sur coup dans [des] menus, on doit choisir le quartier puis choisir
+l'entreprise, et les présentations se ressemblent » ; « il faudrait aussi pouvoir passer d'une entreprise à l'autre (peut-être mettre
+la même barre de raccourcis en haut que bâtiment mais pour entreprise) » ; puis, avec une capture d'un autre jeu (quartier en cartes :
+grande image, nom dessous, flèche, badge « Fermé · Ouvre en fin de journée » et cadenas) : « présentation comme ça peut-être ? le Tiki
+Bar ouvre qu'à une heure précise ») — **PROPOSITION, à valider** :
+- 32 : la Métropole montre les 15 enseignes sur sa page, sous le nom de leur quartier, en cartes (illustration de l'enseigne, logo
+  dessous, flèche ; badge « Panier · N articles » sur l'image). Plus d'écran de quartier : les adresses `/metropole/<ville>/<quartier>`
+  ne servent plus. La page défile ; la planche APRÈS la montre entière (1366 × 1240).
+- 33 : barre des enseignes en haut de chaque page d'enseigne, sur le modèle de la barre des bâtiments : « ‹ Port-Sélène », puis les
+  signes groupés par quartier ; l'enseigne ouverte montre son nom dans sa police ; point bleu = panier en cours ; enseigne fermée grisée.
+- 34 : le Tiki Bar n'ouvre qu'à une heure précise. Fermé : carte grisée, « Fermé · Ouvre à 18 h », cadenas ; sur sa page, encadré
+  « Ouvre à 18 h » et boutons « Offrir » en attente. 18 h était provisoire : **20 h, heure réelle**, d'après Jonathan (D741) ; heure de
+  fermeture à décider (Q-K110).
+- 26 complété : la phrase « Ventes et achats voyagent par cargo… » du bas de la Métropole est retirée aussi.
+- Sources : `maquettes/audit-ui/v5-ville/sources/` (version D739 gardée dans `sources/d739/`).
+
+**D741 · 08/12/2026 · Maquette v5 Métropole : toute la largeur, Gen I seulement, onglet Services, Sellr en fenêtres** (Jonathan,
+08/12 : « le Tiki Bar ouvre à 20 h heure réelle » ; « je ne pense pas qu'il faille changer la police d'écriture dans la page Métropole
+des entreprises, on peut changer une fois qu'on est sur leur page » ; « tu n'exploites pas toute la largeur de la page (le côté
+visiophone) » ; « les Métropoles ne vendront que la Gen 1, tout le reste devra être crafté par les Workers » ; « pas besoin de mettre
+le nom dans la barre rapide » ; pour Sellr, le catalogue au cours actuel avec au-dessus une fenêtre de ce qu'on peut réellement vendre
+(l'Entrepôt, Sellr envoie une flotte) et, si on est à quai, une fenêtre par flotte pour vendre sa cargaison ; « beaucoup d'entreprises
+proposent des services […] il faudrait peut-être un menu dédié ») — **PROPOSITION, à valider**, sauf les règles dites par Jonathan :
+- **Règle** : le Tiki Bar ouvre à **20 h, heure réelle** (fermeture : Q-K110). Maquette montrée à 19 h (fermé).
+- **Règle** : les Métropoles ne vendent que la **Gen I** ; les Gen II et suivantes sont fabriquées par les Workers. Les textes du jeu
+  qui parlent de Gen II à V (Defense Steel « de la Gen I à la Gen V ») sont à reprendre.
+- Métropole : nom des enseignes dans la police du jeu ; la police de chaque marque reste pour sa page. Barre des enseignes : signes
+  seuls, sans nom.
+- 38 : toute la largeur. Comme sur les pages bâtiments (`.droite.dessus` + `.place-visio`), le visiophone est posé sur la page des
+  enseignes et sur la Métropole ; une réservation de sa hauteur le long du bord droit, et ce qui passe dessous prend toute la largeur.
+- 36 : onglets « Catalogue / Services » sur les enseignes qui ont les deux (Sellr, LePlein, CoyoTech, Centre de Recyclage).
+- 37 : Sellr — « Dans ton Entrepôt » (lots à cocher, un cargo de Sellr vient chercher ; le visiophone fait le compte), une fenêtre par
+  flotte arrêtée à Port-Sélène (vente de la soute, D630 ; exemple « Buggy » sur la planche), puis tout le catalogue au cours du jour
+  (39 offres, ce qui est en stock en jaune).
+- Sources : `maquettes/audit-ui/v5-ville/sources/` (version D740 gardée dans `sources/d740/`).
+
+**D742 · 08/12/2026 · Maquette v5 : Tiki Bar de 20 h à 2 h, Comptoir sans annonces vides, Capitale comme la Métropole, plus de planches AVANT**
+(Jonathan, 08/12 : « il ferme à 2 h du matin » ; « supprime "Annonces de la planète · Aucune annonce pour l'instant" dans le comptoir » ;
+« tu peux te concentrer sur la Capitale maintenant, et supprimer les "Avant" »). À valider.
+- **Règle** : le Tiki Bar est ouvert de **20 h à 2 h du matin, heure réelle** (règle Q-K110). Carte et page fermées en dehors.
+- Comptoir : quand aucune annonce n'est publiée, le titre « Annonces de la planète » et la ligne « Aucune annonce pour l'instant »
+  ne s'affichent plus.
+- 28 : Capitale en cartes, comme les enseignes de la Métropole (illustration 96 px, nom Rajdhani 17 px or, flèche, 2 lignes de
+  description), 4 par ligne, les 8 dans l'écran ; visiophone posé sur la page, toute la largeur.
+- 29 : barre des institutions en haut de chaque institution, comme la barre des bâtiments et celle des enseignes : « ‹ Capitale » puis
+  les 8 institutions en noms courts (nom entier au survol), l'institution ouverte soulignée d'or. Les onglets sous la bannière
+  disparaissent, ainsi que le lien retour de l'en-tête.
+- 38 : toute la largeur aussi à la Capitale et dans les institutions.
+- Le canevas ne montre plus que les 26 planches V5 (plus de planche « avant » du jeu en ligne) ; les notes disent « Dans le jeu en
+  ligne : … » là où elles comparaient. Planches AVANT gardées dans `maquettes/audit-ui/v5-ville/avant/` ; sources D741 dans
+  `sources/d741/`.
+
+**D743 · 08/12/2026 · Maquette v5 : Chambre de Commerce à la Capitale seulement, Capitale dans l'écriture du jeu, barre du haut**
+(Jonathan, 08/12 : « la Chambre reste à la Capitale seulement » ; « j'aime pas la police ou la couleur d'écriture des services à la
+Capitale, et utilise toute la largeur de la page » ; « pas besoin du nom de la planète sous le nom du jeu » ; « enlève l'icône plugin
+et remplace-la par le smartphone »). À valider.
+- **Règle** : la Chambre de Commerce n'existe qu'à la Capitale (confirme D626). Sa vitrine de la Métropole
+  (`/metropole/port_selene/chambre`) disparaît ; l'adresse mène à `/capitale/chambre`.
+- 30 : la Capitale et ses institutions reprennent la police et les couleurs du jeu (titres comme les bâtiments, noms des cartes en
+  blanc, trait bleu, onglet ouvert souligné de bleu). La police Cinzel dorée de D738 est abandonnée.
+- 38 : toute la largeur dans les institutions aussi : la réservation du visiophone s'arrête au bas du visiophone (elle descendait de
+  quelques pixels et rétrécissait tout le contenu placé juste dessous).
+- 39 (nouveau), barre du haut sur toutes les pages : sous « Fondation », seulement la date et l'heure (« Automne, jour 24 · 21:16 »),
+  plus le nom de la planète ; l'icône « Extensions » (D105) est remplacée par le **smartphone** (D17 : les applications ; D105 : la musique y est).
+  Ce que le smartphone ouvre reste à définir.
+- Sources D742 dans `maquettes/audit-ui/v5-ville/sources/d742/`.
+
+**D744 · 08/12/2026 · Maquette v5 : le smartphone ouvert, horaires des enseignes** (Jonathan, 08/12 : « pour l'instant non, pas d'autre
+enseigne » ; « l'icône du smartphone révèle un smartphone avec des applications (la playlist etc.), tu l'avais fait dans les premières
+maquettes »). À valider.
+- **Règle** : pour l'instant, seul le Tiki Bar a des horaires (20 h – 2 h, heure réelle). Q-K110 réglée.
+- 40 (nouveau) : un clic sur l'icône du smartphone (barre du haut, D743) l'ouvre juste dessous, par-dessus la page. On reprend le
+  smartphone de la maquette v3.6 (`maquettes/principale/project/BarreBas.dc.html`, INTERFACE.md) : accueil avec l'heure, le morceau en
+  cours et les applis Bloc-note, Messages, Journal (l'Historique), Calculs, Radio, AG, Tiki Bar, Réglages ; l'appli Radio porte la
+  playlist (pochette, lecture, volume, liste). La musique continue téléphone fermé, point bleu sur l'icône. Deux planches : accueil et
+  Radio. Pochettes provisoires : images du jeu (Port-Sélène, Capitale, volcan, quai).
+- Sources D743 dans `maquettes/audit-ui/v5-ville/sources/d743/`.
+
+**D745 · 08/12/2026 · Vignette « Base » à la Capitale, morceaux de la Radio** (Jonathan, 08/12 : « "Base" qui reste allumée à la Capitale
+est à corriger » ; « les morceaux de la radio ne sont pas encore créés »).
+- À corriger dans le jeu : à la Capitale, la vignette « Base » du rail de gauche reste allumée en même temps que « Capitale » ; seule
+  « Capitale » doit l'être.
+- Radio du smartphone : les morceaux n'existent pas encore ; titres et pochettes de la maquette (D744) restent provisoires.
+
+**D746 · 09/12/2026 · Maquette V5 Métropole et Capitale : corrections de la revue critique** (revue /impeccable du 09/12, 24/40 ;
+Jonathan, 09/12 : commencer par « Cohérence et textes », échéances réelles en « Comptes à rebours », corriger « Tout »). À valider.
+- Rail : à la Capitale, seule « Capitale » est allumée (D745 corrigé dans la maquette).
+- 41 : sous « Il te manque N TX », un lien « Vendre ton Entrepôt chez Sellr › » avec ce que la vente rapporterait (≈, après taxe et course).
+- 42 : état après « Commander » (nouvelle planche) : « Commande envoyée · N TX payés · le cargo arrive à ta base dans 1 min 30 »,
+  solde baissé tout de suite, carte de l'enseigne « En route », manques des autres paniers recalculés.
+- 43 : abonnement de LePlein : combustible obligatoire, choisi au-dessus du bouton ; bouton « Choisis le combustible » tant qu'il manque.
+- 44 : encadré d'enseigne sans panier : la 2e case dit ce que l'enseigne fait pour le joueur (dégâts, gardes, missions, primes, ferraille,
+  drones) ; le visiophone y montre la liste des paniers, plus le plan de la base.
+- 45 : Repair : curseur « Points à réparer », calcul et « Réparer · N TX ». Question : 1 point = 1 % de dégâts ?
+- 46 : Parlement : cadenas et « 0 voix » sur chaque choix avant le J4, « quorum non atteint », ouverture du vote en compte à rebours.
+- 47 : rayons d'un ou deux articles fusionnés en une grille, rayon en étiquette (Latter Electronics, CoyoTech).
+- 48 : Comptoir : l'annonce se prépare dans le visiophone (quantité, prix, prix de Sellr, net après taxe, « Mettre en vente · N TX »).
+- 49 : **Règle** : toute échéance en heure réelle s'affiche en compte à rebours (« dans … »), jamais en jour et heure : Tiki Bar
+  (« ouvre dans 52 min »), Capitale (vote, commandes), Effort de guerre, Bureau des commandes.
+- 50 : **Règle** : tutoiement partout, « vous » réservé aux slogans des marques ; plus de codes internes (LP-ABO, RE-001, PR-001…) ni de
+  notes de travail à l'écran ; « points de drapeau », « revente », « à venir » ; espace insécable dans « Gen I ».
+- 51 : **Règle** : un seul modèle de bouton, « verbe · montant », en capitales comme le jeu ; tout paiement immédiat au-delà du solde dit
+  « Il te manque N TX » en orange.
+- Bandeau défilant : seulement chez Sellr (ses cours), immobile si le joueur réduit les animations. Note « Gen I seulement » dite une
+  fois, à côté de « Zone industrielle » sur la Métropole. Recyclage ouvert sur ses Services. Sellr : flotte à quai en bandeau, catalogue
+  en trois groupes au même format, bouton « Vendre le lot · N TX ». Classements : portées en contrôle segmenté sur fond sombre. Preum's :
+  missions faites estompées, statut en badge. Capitale : descriptions courtes, plus d'or, « Contribuer » désactivé lisible.
+- Smartphone : style du jeu (tuiles à coin coupé), bouton « Ranger le smartphone », icône de 32 px ; l'appli Radio devient « Playlist »
+  (la bande « Canal radio » porte déjà le mot).
+- Images : illustrations sci-fi libres (Pixabay) à la place des photos réelles chez Defense Steel, CoyoTech, Effort de guerre, Régie des
+  réseaux et Radars des Superviseurs (docs/IMAGES.md). Photos de minerai du Comptoir recadrées sur la roche.
+- Slogan proposé pour l'Avis de Recherche : « Contrebandiers et pillards : leur tête a un prix. »
+- Questions ouvertes : prix et effet des cadeaux du Tiki Bar ; sens de « ni humains » au Comptoir ; nom entier de « AG ».
+- Sources D746 dans `maquettes/audit-ui/v5-ville/sources/d746/`.
+
+**D747 · 09/12/2026 · Maquette V5 Métropole et Capitale : 2e revue critique** (revue /impeccable du 09/12 après D746 : 26/40, contre
+24/40 ; Jonathan, 09/12 : commencer par « Chiffres justes », corriger « Tout » (78 défauts), questions en notes jaunes). À valider.
+- **Règle** : un chiffre a une seule source. Les cours de Sellr et la valeur de l'Entrepôt sont lus sur sa page et repris partout
+  (soute d'une flotte à quai, rachat proposé au Comptoir, sortie vers Sellr) ; le visiophone de Sellr reprend les kilos et valeurs du
+  tableau ; cours à 3 décimales partout.
+- Coop Minière montrée avec son panier (avant : « panier vide » sur sa page, 1 article sur la Métropole).
+- **Règle** : un seul modèle de bouton désactivé (pointillé gris, raison écrite dedans) ; le manque de TX reste orange, hachuré.
+- Sortie vers Sellr (41) : dit si la vente suffit (« il manquerait encore ≈ N TX ») ; aussi sous Open Security et la Régie des
+  réseaux. Open Security : prix écrit au-dessus de chaque contrat.
+- Après « Commander » : la ligne du panier n'est plus que son état. Visiophone des pages sans panier : prix, chevron, total,
+  « Commander depuis Port-Sélène ».
+- Textes : « Le vote ouvre dans … », « À l'ouverture / à la clôture de la semaine », « pour les membres », Avis en un paragraphe au
+  tutoiement, quorum neutre avant le vote, « Offrir » au Tiki Bar avec un cadenas dans la barre, « Faire enlever · 21 TX ».
+- Mise en page : Recyclage sur panneau, titres des institutions alignés, gouttière à droite, filtres des Classements en un seul
+  contrôle, missions faites de Preum's lisibles, texte courant hors chasse fixe.
+- Images : tourelle laser (Pixabay 6576252) et « Superviseurs contre les vers » (Pixabay 7216478), docs/IMAGES.md.
+- Questions Q-D747-1 à 14 (docs/QUESTIONS.md), en notes jaunes sur les planches.
+
+**D748 · 09/12/2026 · Maquette V5 Métropole et Capitale : 3e revue critique** (revue /impeccable après D747 : 26/40, 59 défauts ;
+Jonathan, 09/12 : les restes de D747 d'abord, tout corriger, **questions regroupées dans une seule note**). À valider.
+- Restes de D747 : le visiophone des enseignes sans panier (Latter, CoyoTech, Defense Steel, AstroCasse) est le même que partout ;
+  le bouton désactivé suit le modèle commun même quand Svelte retire l'attribut (classe) et dit la raison (« Ouvre dans 52 min »,
+  « Indique un montant ») ; après « Commander », la sortie Sellr compte le manque depuis le solde débité.
+- **Captures** : chaque planche de panier part de paniers vides (clé `fondation.paniers.Leonessa` du profil Edge vidée avant), la page
+  entière de la Métropole est prise juste après sa planche : les paniers ne s'accumulent plus d'une capture à l'autre.
+- Institutions : même marge de titre que les enseignes, encadré du solde à droite, plus d'or (bleu) ; Capitale en blanc, titre aligné.
+- Comptoir comparé net à net ; soute de Sellr avec les kilos ; visiophone de Sellr compact ; séparateur de milliers visible (espace
+  insécable au lieu de l'espace fine, invisible en Exo 2) ; vignettes d'objets avec un seul traitement (bords assombris).
+- Textes : « Le vote ouvre dans » au Parlement, Avis avec une suite (Open Security), doublons retirés (Open Security, Preum's,
+  CoyoTech), comptes de test renommés.
+- Image : charbon (Pixabay 1601287), docs/IMAGES.md.
+- **Questions pour Jonathan** : toutes dans une note jaune en haut de la maquette, numérotées ; les notes de planche y renvoient.
+  Nouvelles : Q-D748-1 à 9 (docs/QUESTIONS.md).
+
+**D749 · 09/12/2026 · Date « J31 » ; Effort de guerre = la guerre des drapeaux, une par saison** (Jonathan, 09/12). Maquette V5.
+- La date du jeu s'écrit **« J31 »** au lieu de « Jour 31 » (barre du haut : « Automne, J31 · 11:36 » ; smartphone).
+- **Effort de guerre** : c'est la **guerre des drapeaux**, une compétition organisée **chaque saison** (donc chaque semaine réelle,
+  D831) par l'Imperium, à la gloire de l'Impératrice. Les trois planètes s'affrontent : voler les drapeaux ennemis et les rapporter.
+  La planète qui s'illustre le plus reçoit de l'Imperium des **crédits d'ordres de manœuvre** (un service à demander : frappe tactique,
+  crédits…) ; la **dernière** reçoit des **allocations** de l'Imperium pour développer ses infrastructures.
+- Maquette : « Saison · Automne » au lieu de « Semaine 3 », « Saisons précédentes », « Règles de la saison », sous-titre qui dit
+  qui organise, encadré « Ce que rapporte la saison » (sans montant) ; carte de la Capitale « La guerre des drapeaux, chaque saison. »
+- Le jeu écrit « l'Impératrice », sans son nom (D414) : la page ne dit pas « Préda ».
+- Questions ouvertes : Q-D749-1 à 5 (2e planète, destinataire et usage des crédits, liste et prix des services, où les demander,
+  destination des allocations). Rien n'est codé dans le jeu : à reporter dans le Wiki quand la règle sera implantée.
+
+**D750 · 09/12/2026 · Réponses de Jonathan aux 40 questions de la maquette V5** (Métropole et Capitale). À valider.
+- **Barre du haut** = ce que le joueur possède ; elle ne perd jamais le TX. « Minerai » = le contenu de l'Entrepôt (2 055 kg sur
+  la maquette). Le solde quitte l'encadré des enseignes (il reste aux institutions et dans les calculs du visiophone).
+- **Paniers** : 2 × ROBX = 2 articles ; pas de bouton « Commander tout ». Une commande en route ne s'annule pas ; le délai du cargo
+  est un vrai décompte. Un abonnement payé ne se résilie pas et **ne se renouvelle pas**.
+- **Repair** : ce que répare un point dépend du niveau de la base (somme des niveaux de ses bâtiments).
+- **Sellr** : la soute se vend au cours du jour. **Comptoir** : « ni humains » = pas d'équipiers à vendre (Charly, Graham).
+- **Agency** : ne reprend rien (pas de revente) ; la puissance de la turbine dépend de la chaudière ; rayon « Centrale » (nom proposé).
+- **Centre de Recyclage** : ne recycle que les **déchets** ; la ferraille se vend chez Sellr.
+- **CoyoTech** : un seul radar (« Radar de bord » retiré). **Defense Steel** : deux rayons, contre sol et contre air.
+- **AstroCasse** : « Tu en as : 1 » sur le Buggy ; la revente se fera ailleurs.
+- **Preum's** : le niveau d'une mission est sa **difficulté**. **Tiki Bar** : cadeaux = badges décoratifs payés en TX ; le
+  compte à rebours en heure réelle est voulu. **Avis de Recherche** : une rubrique pour les contrebandiers.
+- **Capitale** : un nouveau colon ne la voit pas. **L'or des institutions est accepté** (rétabli, D748 annulé sur ce point).
+- **Rang** : le niveau du joueur est son rang, gagné en accomplissant les chapitres du jeu (Chambre : « Rang 25 requis »).
+  « à venir » = avantage ni créé ni élaboré.
+- **Bureau des commandes** : **une commande par jour**, prix différents chaque jour ; elle demande plusieurs minerais et se
+  livre **en entier** ; certains y sont payés moins que chez Sellr, mais la commande complète vaut plus.
+- **Angie** = l'IA de Teide (peut-être retirée plus tard). État : « l'Impératrice » ou « l'Imperium » selon le cas, jamais
+  « l'Empire ». « exotique » = minerai exotique. **Prime Support** = prime pour l'interception d'un pillard qui enchaîne les vols
+  sans être arrêté. « 0 % » = état de la flotte (dégâts à 100 %).
+- **Effort de guerre** : crédits d'ordres de manœuvre et allocations sont versés à la **Capitale** de la planète ; l'ordre se
+  demande au **Parlement** ; les allocations financent les chantiers planétaires.
+- **AG** = le groupe de joueurs qui finance le développement du jeu. La pastille du Canal radio = du nouveau dans le canal.
+- **Choix provisoires** (Jonathan : « fais quelque chose de cohérent », « ce que tu recommandes », « trouves-en un ») :
+  taxe de l'Imperium 20 % sur les ventes et 10 % sur le combustible acheté ; **ce que le joueur paie est arrondi au TX inférieur** ;
+  rayon d'Agency « Centrale ».
+- Questions restantes : Q-D750-1 à 11 (docs/QUESTIONS.md). Rien n'est codé dans le jeu.
+
+**D751 · 09/12/2026 · 2e salve de réponses de Jonathan (maquette V5)**. À valider.
+- **Taxe de l'Imperium validée** : 20 % sur les ventes (Sellr, Comptoir), 10 % sur le combustible acheté.
+- **Comptoir** : une annonce se retire tant qu'aucun colon ne l'a achetée.
+- **Preum's** : le bouton dit ce qu'il fait (« Voir la mission »).
+- **Bureau des commandes** : le **premier colon qui livre la commande complète remporte l'offre**.
+- « Recrue », « Major », « capitaine » sont des **rangs** (correspondance à définir).
+- La 2e planète de la guerre des drapeaux reçoit quelque chose (à définir).
+- **Choix provisoires** (Jonathan : « à toi de voir ») : badges du Tiki Bar 50 (Badge rose), 80 (Alcool), 120 (Chaton),
+  200 TX (Poupée maudite) ; Prime Support 150 TX par interception, un pillard est « en série » à partir de 3 vols sans être arrêté.
+- Encore ouverts : points Repair par niveau de base, rang d'accès à la Capitale, jour réel ou jour du jeu pour la commande,
+  rangs de Recrue/Major/capitaine, gain de la 2e planète, liste et prix des ordres de manœuvre.
+- La maquette V5 n'est pas dans le jeu : c'est une retouche des captures. La mettre en ligne demande de la coder (client Svelte).

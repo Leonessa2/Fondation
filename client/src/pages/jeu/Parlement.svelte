@@ -6,10 +6,11 @@
   import { onMount } from 'svelte';
   import { api, ErreurApi } from '../../lib/api';
   import { annoncer, jeu } from '../../lib/base.svelte';
-  import { duree, nombre, pourMille, remplir } from '../../lib/format';
+  import { nombre, pourMille, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { Parlement } from '../../types/Parlement';
   import type { LoiSession } from '../../types/LoiSession';
+  import { echeance } from './institutions';
 
   const t = textes.jeu.parlement;
   const noms: Record<string, { titre: string; texte: string }> = t.lois;
@@ -27,6 +28,8 @@
 
   const PHASES = [0, 0, 0, 1, 1, 1, 2];
   const phase = $derived(session ? PHASES[session.jour] : 0);
+  // L'ouverture du vote (J4), en compte à rebours (D746).
+  const ouvre = $derived(session ? echeance(session.cloture - 3 * 86400 - session.maintenant) : '');
 
   function libelle(loi: LoiSession, i: number): string {
     const v = loi.options[i];
@@ -72,11 +75,11 @@
           <strong>{t.phases[phase]}</strong>
           <span class="mono">
             {#if phase === 1}
-              {remplir(t.cloture_dans, { temps: duree(Math.max(0, s.cloture - s.maintenant)) })}
+              {remplir(t.cloture_dans, { temps: echeance(s.cloture - s.maintenant) })}
             {:else if phase === 0}
-              {remplir(t.vote_dans, { temps: duree(Math.max(0, s.cloture - 3 * 86400 - s.maintenant)) })}
+              {remplir(t.vote_dans, { temps: ouvre })}
             {:else}
-              {remplir(t.prochaine_dans, { temps: duree(Math.max(0, s.fin - s.maintenant)) })}
+              {remplir(t.prochaine_dans, { temps: echeance(s.fin - s.maintenant) })}
             {/if}
           </span>
         </div>
@@ -106,10 +109,14 @@
             </div>
             <span class="quorum">
               <span class="lbl">{remplir(t.quorum, { n: s.quorum })}</span>
-              <b class="mono" class:ok={atteint}>{remplir(t.voix, { n: total(loi) })} {atteint ? '✓' : '✗'}</b>
+              <!-- D746 : avant le vote, le quorum se dit sans alarme. -->
+              <b class="mono" class:ok={atteint} class:neutre={!atteint && !s.vote_ouvert}>
+                {remplir(atteint ? t.quorum_atteint : t.quorum_non, { n: total(loi) })}
+              </b>
             </span>
           </div>
-          <div class="options">
+          <!-- D746 : vote fermé, un cadenas sur chaque choix et ses voix (plus de double pourcentage). -->
+          <div class="options" class:verrou={!s.vote_ouvert}>
             {#each loi.options as _, i (i)}
               {@const mien = loi.mon_vote === i}
               <button
@@ -119,16 +126,22 @@
                 disabled={!s.vote_ouvert || envoi || jeu.occupe}
                 onclick={() => void voter(loi, i)}
               >
-                <span class="anneau" aria-hidden="true"><span></span></span>
+                <span class="anneau" aria-hidden="true">
+                  {#if s.vote_ouvert}
+                    <span></span>
+                  {:else}
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                  {/if}
+                </span>
                 <span class="jauge"><span style:width="{pct(loi, i)}%"></span></span>
                 <span class="nom">{libelle(loi, i)}{mien ? t.mon_vote : ''}</span>
-                <span class="mono">{pct(loi, i)} %</span>
+                <span class="mono">{remplir(t.voix, { n: loi.voix[i] ?? 0 })}</span>
               </button>
             {/each}
           </div>
           <span class="statut" class:ok={atteint && loi.mon_vote != null}>
             {#if !s.vote_ouvert}
-              {phase === 0 ? t.statut_debat : t.statut_clos}
+              {phase === 0 ? remplir(t.statut_debat, { temps: ouvre }) : t.statut_clos}
             {:else if !atteint}
               {t.statut_quorum}
             {:else if loi.mon_vote == null}
@@ -301,6 +314,17 @@
   .quorum b.ok {
     color: #5fe0a0;
   }
+  .quorum b.neutre {
+    color: #a9bcd3;
+  }
+  .verrou .option {
+    opacity: 0.62;
+    cursor: not-allowed;
+  }
+  .verrou .anneau {
+    border: 0;
+    color: #b4c6dc;
+  }
   .options {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -322,7 +346,7 @@
     cursor: pointer;
   }
   .option:disabled {
-    cursor: default;
+    cursor: not-allowed;
   }
   .option.mien {
     border-color: #f0b429;

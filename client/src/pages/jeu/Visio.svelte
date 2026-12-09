@@ -5,8 +5,16 @@
   // le joueur examine (son Hexatag, une offre de rachat) et, dessous, les cargos en route (D529).
   import { agir, contenuCargo, enStock, fiche, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
   import { nomPoint } from '../../lib/carte';
-  import { CHEMIN_PLANETE, cheminCompagnie } from '../../lib/ecrans';
-  import { enseigneDe } from '../../lib/enseignes';
+  import { CHEMIN_PLANETE, cheminCompagnie, cheminVille } from '../../lib/ecrans';
+  import {
+    enseigneDe,
+    illustrationVitrine,
+    IMAGES_ENSEIGNES,
+    PICTOS,
+    SIGNES_ENSEIGNES,
+    signeRond,
+    varsMarque,
+  } from '../../lib/enseignes';
   import { nombre, rebours, remplir, taux } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -24,13 +32,15 @@
     fraisPort,
     rachatDuJour,
     enseignesAvecPanier,
+    envois,
     lot,
     pasPanier,
     reglerPanier,
     viderLot,
     viderPanier,
   } from '../../lib/ventes.svelte';
-  import { trajet } from '../../lib/villes';
+  import { nomVille, trajet } from '../../lib/villes';
+  import VersSellr from './VersSellr.svelte';
 
   // `children` : la fiche de ce que le joueur a sélectionné. Tout s'ouvre ici, jamais ailleurs (D531).
   // D566 : `replier` donné, l'en-tête porte le bouton qui replie la colonne, à la place de « En veille ».
@@ -132,6 +142,7 @@
 
   // --- Le lot de vente (D571) : les objets cochés, vendus en un seul cargo ---------------------
   const tv = textes.jeu.ventes;
+  const tv5 = textes.jeu.ville_v5;
   const lotOuvert = $derived(lot.ouvert && lot.compagnie !== null && lot.objets.length > 0 && etape >= TUTO.LIBRE);
   const compte = $derived(lotOuvert && lot.compagnie !== null ? compteLot(vue, jeu.catalogue!, lot.compagnie, lot.objets) : null);
   async function vendreLot() {
@@ -152,14 +163,77 @@
   /** Au cours du jour de la ville où l'on est (D582). */
   const comptePan = $derived(panier === null ? null : comptePanier(vue, jeu.catalogue!, panier.enseigne, villePanier.id));
   const autresPaniers = $derived(panier === null ? [] : enseignesAvecPanier().filter((e) => e !== panier.enseigne));
-  const voirPanier = $derived(panier !== null && ((comptePan?.lignes.length ?? 0) > 0 || autresPaniers.length > 0));
-  /** Sur la page de la ville ou d'un quartier : tous les paniers, chacun avec son total (maquette v4). */
+  // D748 : le panier de l'enseigne ne s'ouvre que s'il a des articles ; sinon, la liste de tes paniers.
+  const voirPanier = $derived(panier !== null && (comptePan?.lignes.length ?? 0) > 0);
+  /** Sur la page de la Métropole : tous les paniers, chacun avec son bouton « Commander » (D746, 25). */
   const villePaniers = $derived(ui.paniersVille !== null && etape >= TUTO.LIBRE ? ui.paniersVille : null);
+  /** Sur la page d'une enseigne sans panier ici (D748) : la liste de tes paniers ; pas au Comptoir ni chez l'acheteur. */
+  const enseigneIci = $derived(ui.enseigne !== null && etape >= TUTO.LIBRE ? ui.enseigne : null);
+  const listeEnseigne = $derived(
+    enseigneIci !== null &&
+      !voirPanier &&
+      !lotOuvert &&
+      enseigneIci.id !== 'comptoir' &&
+      !jeu.catalogue!.metropole.ville.some((v) => v.acheteur === enseigneIci.id)
+      ? enseigneIci.ville
+      : null,
+  );
+  const villeListe = $derived(villePaniers ?? listeEnseigne);
   const tousPaniers = $derived(
+    villeListe === null
+      ? []
+      : enseignesAvecPanier().map((id) => ({ id, compte: comptePanier(vue, jeu.catalogue!, id, villeListe) })),
+  );
+  /** D748 (42) : les paniers commandés depuis la Métropole, montrés « envoyés » tant que leur cargo roule. */
+  const envoyes = $derived(
     villePaniers === null
       ? []
-      : enseignesAvecPanier().map((id) => ({ id, compte: comptePanier(vue, jeu.catalogue!, id, villePaniers) })),
+      : Object.entries(envois).flatMap(([id, tx]) => {
+          const c = vue.etat.commandes
+            .filter((x) => x.achat && x.compagnie === id)
+            .sort((p, q) => p.arrivee - q.arrivee)[0];
+          return c && !tousPaniers.some((p) => p.id === id) ? [{ id, tx, reste: Math.max(0, c.arrivee - vue.maintenant) }] : [];
+        }),
   );
+  $effect(() => {
+    for (const id of Object.keys(envois)) {
+      if (!vue.etat.commandes.some((x) => x.achat && x.compagnie === id)) delete envois[id];
+    }
+  });
+  /** Ce qui manque pour chaque panier : la sortie vers l'acheteur de la ville est juste dessous (D746, 41). */
+  const manquesVille = $derived(
+    tousPaniers
+      .filter((p) => p.compte.total > vue.etat.tx)
+      .map((p): [string, number] => [nomCompagnie(p.id), p.compte.total - vue.etat.tx]),
+  );
+  const villeObjet = $derived(
+    jeu.catalogue!.metropole.ville.find((v) => v.id === villeListe) ?? jeu.catalogue!.metropole.ville[0],
+  );
+  /** « 2 articles », ou le contenu d'un panier d'un seul article. */
+  function detailPanier(lignes: { objet: string; quantite: number }[]): string {
+    return lignes.length > 1 ? remplir(tv5.visio.articles_n, { n: lignes.length }) : contenuCargo(lignes, true);
+  }
+  /** Commander un panier depuis la liste de la Métropole (D746, 25). */
+  async function commanderDepuisVille(id: string) {
+    if (villePaniers === null) return;
+    const vp = villePaniers;
+    const c = comptePanier(vue, jeu.catalogue!, id, vp);
+    if (c.lignes.length === 0) return;
+    const delaiVille = jeu.catalogue!.metropole.ville.find((v) => v.id === vp)?.delai_s ?? 0;
+    const ok = await agir(
+      {
+        type: 'commander_panier',
+        compagnie: id,
+        articles: c.lignes.map(({ objet, quantite }) => ({ objet, quantite })),
+        ville: vp,
+      },
+      remplir(tv.commande_faite, { compagnie: nomCompagnie(id), temps: trajet(delaiVille) }),
+    );
+    if (ok) {
+      envois[id] = c.total;
+      viderPanier(id);
+    }
+  }
   /** Un panier occupe un Quai le temps du trajet (D530, D574). */
   const quaisPris = $derived(
     vue.etat.commandes.length >= jeu.catalogue!.metropole.regles.quais_base + (vue.etat.batiments.quai?.niveau ?? 0),
@@ -185,11 +259,13 @@
       : lotOuvert && lot.compagnie !== null
         ? {
             compagnie: lot.compagnie,
+            titre: remplir(tv.offre_de, { compagnie: nomCompagnie(lot.compagnie) }),
             sous: lot.objets.length === 1 ? tv.lot_un : remplir(tv.lot_n, { n: lot.objets.length }),
           }
         : voirPanier && panier !== null
           ? {
               compagnie: panier.enseigne,
+              titre: remplir(tv5.visio.ton_panier_chez, { nom: nomCompagnie(panier.enseigne) }),
               sous:
                 (comptePan?.lignes.length ?? 0) === 1
                   ? tv.panier_un
@@ -282,7 +358,7 @@
     {/if}
 
     <div class="rangee">
-      <div class="ecran">
+      <div class="ecran" class:compacte={bandeau !== null && etape >= TUTO.LIBRE && replique === null && !hexatag}>
         {#if replique}
           {#key replique.code}
           {#if replique.voix === 'ia'}
@@ -310,6 +386,17 @@
             <strong>{t.hexatag.nom}</strong>
             <span>{t.hexatag.role}</span>
           </p>
+        {:else if bandeau && etape >= TUTO.LIBRE}
+          <!-- D746 (24) : l'en-tête du panier ou du lot, compact, aux couleurs de la marque. -->
+          <div class="tete-marque" style={varsMarque(bandeau.compagnie)}>
+            <span class="signe" class:rond={signeRond(bandeau.compagnie)} data-ens={bandeau.compagnie}>
+              <Icone trace={SIGNES_ENSEIGNES[bandeau.compagnie] ?? ''} taille={22} />
+            </span>
+            <span class="qui-marque">
+              <b>{bandeau.titre}</b>
+              <span>{bandeau.sous}</span>
+            </span>
+          </div>
         {:else if bandeau}
           {@const e = enseigneDe(bandeau.compagnie)}
           {#key bandeau.compagnie}
@@ -339,6 +426,19 @@
           <p class="qui">
             <strong>{appelant.nom}</strong>
             <span>{appelant.sous}</span>
+          </p>
+        {:else if enseigneIci?.id === 'comptoir'}
+          <!-- D748 (48) : au Comptoir, l'annonce se prépare ici. -->
+          <img class="illustration" src={IMAGES_ENSEIGNES.comptoir} alt="" />
+          <p class="qui ville-qui">
+            <strong>{tv5.visio.comptoir}</strong>
+            <span>{tv5.visio.mettre_en_vente}</span>
+          </p>
+        {:else if villeListe !== null}
+          <img class="illustration" src={IMAGES.metropole} alt="" />
+          <p class="qui ville-qui">
+            <strong>{nomVille(villeListe)}</strong>
+            <span>{tv5.visio.metropole}</span>
           </p>
         {:else}
           <img src={IMAGES.base} alt="" />
@@ -494,7 +594,7 @@
         <div class="boutons">
           <button class="btn ghost sm" onclick={viderLot}>{tv.fermer}</button>
           <button class="btn plein" disabled={jeu.occupe || compte.articles.length === 0} onclick={vendreLot}>
-            {tv.vendre}
+            {remplir(tv5.visio.vendre_lot, { tx: nombre(compte.net) })}
           </button>
         </div>
       </div>
@@ -592,78 +692,76 @@
       </div>
     {:else if voirPanier && panier !== null && comptePan !== null}
       <div class="panneau panier">
-        {#if comptePan.lignes.length > 0}
-          <ul class="lignes">
-            {#each comptePan.lignes as l (l.objet)}
-              {@const photo = photoObjet(l.objet)}
-              {@const pas = pasPanier(l.objet)}
-              <li>
-                <span class="vignette">
-                  {#if photo}<img src={photo} alt="" />{:else}<Icone trace={dessinObjet(l.objet, fiche(l.objet)?.categorie ?? '').trace} taille={20} />{/if}
-                </span>
-                <span class="nom">{nomObjet(l.objet)}</span>
-                <span class="prix">{nombre(l.prix)} TX</span>
-                <span class="pas">
-                  <button aria-label={tv.moins} onclick={() => reglerPanier(panier.enseigne, l.objet, l.quantite - pas)}>
-                    <Icone trace={SIGNES.moins} taille={12} />
-                  </button>
-                  <b>{fiche(l.objet)?.vrac ? libelleQuantite(l.objet, l.quantite).split(' · ')[0] : nombre(l.quantite)}</b>
-                  <button aria-label={tv.plus} onclick={() => reglerPanier(panier.enseigne, l.objet, l.quantite + pas)}>
-                    <Icone trace={SIGNES.plus} taille={12} />
-                  </button>
-                </span>
-                <button class="retirer" onclick={() => reglerPanier(panier.enseigne, l.objet, 0)}>{tv.retirer}</button>
-              </li>
-            {/each}
-          </ul>
-          <dl class="compte">
-            {#if comptePan.taxe > 0}
-              <div>
-                <dt>{remplir(tv.taxe_combustible, { pct: jeu.catalogue!.metropole.regles.taxe_combustible_pct })}</dt>
-                <dd>{nombre(comptePan.taxe)} TX</dd>
-              </div>
-            {/if}
-            {#if comptePan.livraison > 0}
-              <div>
-                <dt>{tv.livraison}</dt>
-                <dd>{nombre(comptePan.livraison)} TX</dd>
-              </div>
-            {/if}
-            <div class="total">
-              <dt>{tv.total}</dt>
-              <dd>{nombre(comptePan.total)} TX</dd>
+        <ul class="lignes">
+          {#each comptePan.lignes as l (l.objet)}
+            {@const photo = illustrationVitrine(l.objet)}
+            {@const pas = pasPanier(l.objet)}
+            <li>
+              <span class="vignette">
+                {#if photo}<img src={photo} alt="" />{:else}<Icone trace={dessinObjet(l.objet, fiche(l.objet)?.categorie ?? '').trace} taille={20} />{/if}
+              </span>
+              <span class="nom">{nomObjet(l.objet)}</span>
+              <span class="prix">{nombre(l.prix)} TX</span>
+              <!-- D748 (F58) : « − » à 1 retire l'article ; pas de bouton « Retirer » en double. -->
+              <span class="pas">
+                <button aria-label={tv.moins} onclick={() => reglerPanier(panier.enseigne, l.objet, l.quantite - pas)}>
+                  <Icone trace={SIGNES.moins} taille={12} />
+                </button>
+                <b>{fiche(l.objet)?.vrac ? libelleQuantite(l.objet, l.quantite).split(' · ')[0] : nombre(l.quantite)}</b>
+                <button aria-label={tv.plus} onclick={() => reglerPanier(panier.enseigne, l.objet, l.quantite + pas)}>
+                  <Icone trace={SIGNES.plus} taille={12} />
+                </button>
+              </span>
+            </li>
+          {/each}
+        </ul>
+        <dl class="compte">
+          {#if comptePan.taxe > 0}
+            <div>
+              <dt>{remplir(tv.taxe_combustible, { pct: jeu.catalogue!.metropole.regles.taxe_combustible_pct })}</dt>
+              <dd>{nombre(comptePan.taxe)} TX</dd>
             </div>
-          </dl>
-          <p class="petit">
-            {#if comptePan.total > vue.etat.tx}
-              <span class="manque">{remplir(tv.manque, { tx: nombre(comptePan.total - vue.etat.tx) })}</span>
-            {:else if quaisPris}
-              <span class="manque">{textes.jeu.metropole.quais_occupes}</span>
-            {:else}
-              {remplir(tv.paye, { tx: nombre(vue.etat.tx - comptePan.total) })}
-            {/if}
-          </p>
-          <button
-            class="btn plein"
-            disabled={jeu.occupe || comptePan.total > vue.etat.tx || quaisPris}
-            onclick={commanderPanier}
-          >
+          {/if}
+          {#if comptePan.livraison > 0}
+            <div>
+              <dt>{tv.livraison}</dt>
+              <dd>{nombre(comptePan.livraison)} TX</dd>
+            </div>
+          {/if}
+          <div class="total">
+            <dt>{tv.total}</dt>
+            <dd>{nombre(comptePan.total)} TX</dd>
+          </div>
+          <!-- D746 (25) : le solde à côté du total. -->
+          <div class="solde">
+            <dt>{tv5.visio.ton_solde}</dt>
+            <dd>{nombre(vue.etat.tx)} TX</dd>
+          </div>
+        </dl>
+        {#if quaisPris}<p class="petit"><span class="manque">{textes.jeu.metropole.quais_occupes}</span></p>{/if}
+        {#if comptePan.total > vue.etat.tx}
+          <button class="btn plein bloque" disabled>
+            {remplir(tv5.manque, { tx: nombre(comptePan.total - vue.etat.tx) })}
+          </button>
+          <VersSellr {vue} ville={villePanier} manques={[['', comptePan.total - vue.etat.tx]]} />
+        {:else}
+          <button class="btn plein" disabled={jeu.occupe || quaisPris} onclick={commanderPanier}>
             {remplir(tv.commander, { tx: nombre(comptePan.total) })}
           </button>
-          <p class="petit">{remplir(tv.un_cargo, { temps: trajet(villePanier.delai_s) })}</p>
         {/if}
         {#if autresPaniers.length > 0}
           <p class="lab">{tv.autres}</p>
           <ul class="autres">
             {#each autresPaniers as id (id)}
-              {@const e = enseigneDe(id)}
               {@const c = comptePanier(vue, jeu.catalogue!, id, villePanier.id)}
               <li>
                 <Lien vers={cheminCompagnie(id, panier.ville)} classe="autre">
-                  <span class="sigle" style:background={e.fond} style:color={e.encre}>{e.sigle.charAt(0)}</span>
+                  <span class="signe-marque" class:rond={signeRond(id)} data-ens={id} style={varsMarque(id)}>
+                    <Icone trace={SIGNES_ENSEIGNES[id] ?? ''} taille={14} />
+                  </span>
                   <span class="quoi">
                     <b>{nomCompagnie(id)}</b>
-                    <span>{contenuCargo(c.lignes, true)}</span>
+                    <span>{detailPanier(c.lignes)}</span>
                   </span>
                   <span class="prix">{nombre(c.total)} TX</span>
                   <Icone trace={SIGNES.droite} taille={12} />
@@ -673,32 +771,64 @@
           </ul>
         {/if}
       </div>
-    {:else if villePaniers !== null && tousPaniers.length > 0}
+    {:else if villeListe !== null && (tousPaniers.length > 0 || envoyes.length > 0)}
       <div class="panneau panier">
         <p class="lab">{remplir(tv.tes_paniers, { n: tousPaniers.length })}</p>
         <ul class="autres">
+          {#each envoyes as p (p.id)}
+            <!-- D748 (42) : la commande est partie ; elle ne s'annule plus. -->
+            <li class="envoye">
+              <span class="en-route">
+                <Icone trace={PICTOS.camion} taille={20} couleur="#6fe39a" />
+                <span>
+                  <b>{remplir(tv5.visio.envoyee, { nom: nomCompagnie(p.id), tx: nombre(p.tx) })}</b>
+                  <small>{tv5.visio.payee} <b class="decompte">{rebours(p.reste)}</b>.</small>
+                </span>
+              </span>
+            </li>
+          {/each}
           {#each tousPaniers as p (p.id)}
-            {@const e = enseigneDe(p.id)}
-            <li>
-              <Lien vers={cheminCompagnie(p.id, villePaniers)} classe="autre">
-                <span class="sigle" style:background={e.fond} style:color={e.encre}>{e.sigle.charAt(0)}</span>
+            <li class:ligne-panier={villePaniers !== null}>
+              <Lien vers={cheminCompagnie(p.id, villeListe)} classe="autre">
+                <span class="signe-marque" class:rond={signeRond(p.id)} data-ens={p.id} style={varsMarque(p.id)}>
+                  <Icone trace={SIGNES_ENSEIGNES[p.id] ?? ''} taille={14} />
+                </span>
                 <span class="quoi">
                   <b>{nomCompagnie(p.id)}</b>
-                  <span>{contenuCargo(p.compte.lignes, true)}</span>
+                  <span>{detailPanier(p.compte.lignes)}</span>
                 </span>
                 <span class="prix">{nombre(p.compte.total)} TX</span>
                 <Icone trace={SIGNES.droite} taille={12} />
               </Lien>
+              {#if villePaniers !== null}
+                {#if p.compte.total > vue.etat.tx}
+                  <button class="commander" disabled>{remplir(tv5.manque, { tx: nombre(p.compte.total - vue.etat.tx) })}</button>
+                {:else}
+                  <button class="commander" disabled={jeu.occupe || quaisPris} onclick={() => void commanderDepuisVille(p.id)}>
+                    {remplir(tv.commander, { tx: nombre(p.compte.total) })}
+                  </button>
+                {/if}
+              {/if}
             </li>
           {/each}
         </ul>
-        <dl class="compte">
-          <div class="total">
-            <dt>{tousPaniers.length > 1 ? remplir(tv.les_paniers, { n: tousPaniers.length }) : tv.le_panier}</dt>
-            <dd>{nombre(tousPaniers.reduce((s, p) => s + p.compte.total, 0))} TX</dd>
-          </div>
-        </dl>
-        <p class="petit">{tv.chacun_son_cargo}</p>
+        {#if villePaniers !== null && manquesVille.length > 0}
+          <VersSellr {vue} ville={villeObjet} manques={manquesVille} />
+        {/if}
+        {#if tousPaniers.length > 0}
+          <dl class="compte">
+            <div class="total">
+              <dt>{tousPaniers.length > 1 ? remplir(tv.les_paniers, { n: tousPaniers.length }) : tv.le_panier}</dt>
+              <dd>{nombre(tousPaniers.reduce((somme, p) => somme + p.compte.total, 0))} TX</dd>
+            </div>
+          </dl>
+        {/if}
+        {#if listeEnseigne !== null && villePaniers === null}
+          <Lien vers={cheminVille(listeEnseigne)} classe="depuis">
+            {remplir(tv5.visio.commander_depuis, { ville: nomVille(listeEnseigne) })}
+            <Icone trace={SIGNES.droite} taille={12} />
+          </Lien>
+        {/if}
       </div>
     {:else if children}
       <div class="dedans">{@render children()}</div>
@@ -1418,19 +1548,6 @@
     color: #c9dbef;
     cursor: pointer;
   }
-  .panier .retirer {
-    grid-area: retirer;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: #8fb0d3;
-    font: 11.5px var(--corps);
-    text-align: right;
-    cursor: pointer;
-  }
-  .panier .retirer:hover {
-    color: #e8f3ff;
-  }
   .panier > .btn {
     width: 100%;
   }
@@ -1442,13 +1559,167 @@
     border-bottom: 1px solid rgba(120, 190, 255, 0.1);
     color: #c9dbef;
   }
-  .panier .sigle {
+  /* Le signe de la marque (D746) : carré à ses couleurs, rond pour l'Avis, AstroCasse et le Tiki Bar. */
+  .signe-marque {
     display: grid;
     place-items: center;
     flex: none;
     width: 26px;
     height: 26px;
-    font: 800 13px var(--titre);
+    background: var(--b-encre);
+    color: var(--b-fond);
+    border-radius: var(--b-rayon);
+  }
+  .signe-marque.rond,
+  .tete-marque .signe.rond {
+    border-radius: 50%;
+  }
+  .signe-marque[data-ens='avis'],
+  .tete-marque .signe[data-ens='avis'] {
+    background: #c4161c;
+    color: #e9e2d0;
+  }
+  .signe-marque[data-ens='tiki_bar'],
+  .tete-marque .signe[data-ens='tiki_bar'] {
+    background: #ff7a59;
+    color: #2b0f1e;
+  }
+  /* 24 : l'en-tête compact du panier, aux couleurs de la marque. */
+  .ecran.compacte {
+    height: auto;
+    display: block;
+    background: none;
+  }
+  .tete-marque {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--b-fond);
+    color: var(--b-encre);
+  }
+  .tete-marque .signe {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    background: var(--b-encre);
+    color: var(--b-fond);
+    border-radius: var(--b-rayon);
+  }
+  .qui-marque {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .qui-marque b {
+    font: 700 15px/1.15 var(--corps);
+  }
+  .qui-marque span {
+    font: 500 12px/1.2 var(--corps);
+    opacity: 0.85;
+  }
+  .ville-qui strong {
+    font: 600 15px var(--corps);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .ville-qui span {
+    font: 500 14px var(--corps);
+    color: #e8f3ff;
+  }
+  /* 25 : le solde sous le total ; le bouton dit ce qui manque. */
+  .compte .solde {
+    font: 500 13px/1.4 var(--corps);
+    color: #a9bfdc;
+  }
+  .panier .bloque:disabled {
+    background: repeating-linear-gradient(135deg, rgba(255, 138, 31, 0.1) 0 6px, transparent 6px 12px);
+    color: #ffb27a;
+    border: 1px dashed rgba(255, 138, 31, 0.75);
+    opacity: 1;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: not-allowed;
+  }
+  /* 26 : commander chaque panier depuis la liste de la Métropole. */
+  .panier .ligne-panier {
+    display: grid;
+    gap: 6px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.1);
+  }
+  .panier .ligne-panier :global(.autre) {
+    border-bottom: 0;
+  }
+  .commander {
+    justify-self: end;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid #43d1ff;
+    background: #43d1ff;
+    color: #03121c;
+    font: 700 12px/1 var(--corps);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .commander:hover:not(:disabled) {
+    background: #7fe1ff;
+  }
+  .commander:disabled {
+    background: transparent;
+    color: #a9bcd3;
+    border: 1px dashed rgba(169, 188, 211, 0.55);
+    text-transform: none;
+    letter-spacing: 0;
+    cursor: not-allowed;
+  }
+  /* 42 : la commande est partie. */
+  .envoye {
+    padding: 6px 0;
+  }
+  .en-route {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 10px;
+    border: 1px solid rgba(98, 222, 140, 0.45);
+    background: rgba(98, 222, 140, 0.1);
+  }
+  .en-route > span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .en-route b {
+    font: 600 13px/1.2 var(--corps);
+    color: #eafff1;
+  }
+  .en-route small {
+    font: 400 12px/1.25 var(--corps);
+    color: #b6e8c8;
+  }
+  .en-route .decompte {
+    font-family: var(--mono);
+    color: #7ee08a;
+  }
+  .panier :global(.depuis) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    border: 1px solid rgba(67, 209, 255, 0.45);
+    color: #e8f3ff;
+    font: 600 13px/1.2 var(--corps);
+    text-decoration: none;
+  }
+  .panier :global(.depuis:hover) {
+    border-color: #43d1ff;
   }
   .panier .quoi {
     display: flex;

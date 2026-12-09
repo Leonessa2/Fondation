@@ -435,7 +435,7 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
 - **Q-D327-3 (à valider, 08/12, Cartes)** — Veyra : déplacer S18, S10 et S9 casse 12 lignes validées le 06/12. Réseau refait localement avec
   l'optimiseur des lignes (mêmes seuils) : 33 lignes au lieu de 35, plus court, détour max 1,30 ; nouvelle 19–20, retirées 12–2, 12–13, C–12.
   S18 va sur l'emplacement 771 (et non 659 : la part cachée aux aériennes y montait à 8,3 %, cible 3–7 % ; sur 771 : 6,75 %).
-- **Q-D327-4 (à trancher, 08/12, Cartes · atelier d'idées)** — Bien placée (sur les routes directes entre bases), réglée sur les 4 états
+- **Q-D327-4 (tranchée en partie, 08/12 → D296 : la forêt reste ; reste à savoir si on assouplit les cibles de durée et d'angle mort)** — Bien placée (sur les routes directes entre bases), réglée sur les 4 états
   qu'elle couvre et plafonnée à 65 % par Superviseur, la forêt dense prend 0 à 7 % des terres basses en été (2 à 12,5 % en hiver)
   pour un sol vu ≈ 0,6–0,7 fois l'air (contrôle à 1 000 raids, 8 états) ; l'**angle mort du réseau** est alors de 19–27 % en été (22–33 % en
   hiver), sous 22 % pour 7 planètes l'été, au-dessus de 28 % l'hiver pour Naesepe et Opaline ; et la forêt allonge la **durée** sol/air de
@@ -449,3 +449,62 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
 - **Q-D327-7 (à voir, 08/12, Cartes · atelier d'idées)** — Opaline demande la forêt la plus grande (≈ 6 % l'été, ≈ 12 % l'hiver) et
   son angle mort dépasse alors 28 % l'hiver : ses montagnes sont à la recette, c'est son réseau de Superviseurs qui la rend difficile. Déplacer des Superviseurs
   (comme Veyra), à mesurer par l'atelier avec `outils/deplacer.mjs`.
+
+## Q-D746 · Maquette V5 Métropole et Capitale, revue critique (09/12/2026, D746) — questions pour Jonathan
+- **Q-D746-1** — Tiki Bar : les cadeaux (badge rose, chaton, alcool, poupée maudite) n'ont ni prix ni effet affichés. Combien coûtent-ils,
+  et que font-ils ?
+- **Q-D746-2** — Repair : un point de réparation vaut-il 1 % de dégâts ? La maquette le suppose (6 % = 6 points × 1,12 TX = 7 TX).
+- **Q-D746-3** — Comptoir : « Marché surveillé : ni humains ni contrebande » : que veut dire « ni humains » ? La phrase sera récrite une
+  fois le sens confirmé.
+- **Q-D746-4** — Smartphone : que veut dire « AG » (le club et ses consultations) ? Le nom entier serait plus clair sous l'icône.
+
+## Q-D747 · Maquette V5 Métropole et Capitale, 2e revue critique (09/12/2026, D747) — questions pour Jonathan
+- **Q-D747-1** — Une flotte à quai vend-elle au cours du jour de Sellr ou à un autre cours ? (la maquette suppose le même)
+- **Q-D747-2** — Deux heures : la barre du haut donne l'heure du jeu, le Tiki Bar l'heure réelle. Nommer l'heure du jeu ? Le smartphone doit-il afficher l'heure réelle ?
+- **Q-D747-3** — Taxe de l'Imperium : 20 % en tête de la Métropole, 10 % « sur les combustibles » chez LePlein. Sur quoi porte chacune ?
+- **Q-D747-4** — « Minerai 0,5 kg » dans la barre du haut : de quel minerai s'agit-il ?
+- **Q-D747-5** — Turbine « 2,0 MW/t » : unité juste ? Rayon « Gen I » d'Agency : quel nom par fonction ? « revente N TX » : à qui, à quel taux ?
+- **Q-D747-6** — CoyoTech : différence entre « Radar de bord » et « Radar » ?
+- **Q-D747-7** — Defense Steel : une seule carte avec un choix « sol / air » pour les tourelles identiques ?
+- **Q-D747-8** — Preum's : que fait « Voir les détails » ? « Niveau 1 à 5 » : niveau requis ou difficulté ?
+- **Q-D747-9** — AstroCasse : « Tu en as : 0 » sur le Buggy alors qu'une flotte Buggy existe, et pas de « revente » : voulu ?
+- **Q-D747-10** — Avis de Recherche : une ligne pour les contrebandiers, ou un slogan sans eux ?
+- **Q-D747-11** — L'or reste dans les institutions : refusé comme le Cinzel doré ? Et les diamants à 240 TX/kg contre « 2 à 3 fois le prix de Sellr » ?
+- **Q-D747-12** — Qui est Angie ? « Imperium », « Empire » ou « Impératrice » pour l'État ? Définir « exotique » et « Prime Support » ?
+- **Q-D747-13** — « Major », « Recrue », « capitaine », « mets la flotte à 0 % » : définitions ? « à venir » à la Chambre : pas créé ou pas débloqué ?
+- **Q-D747-14** — Pastille jaune « 1 » sous « Canal radio » : qu'annonce-t-elle ?
+
+## Q-D748 · Maquette V5 Métropole et Capitale, 3e revue critique (09/12/2026, D748) — questions pour Jonathan
+Toutes les questions de la maquette (Q-D746, Q-D747 et celles-ci) sont regroupées dans la note jaune « Questions pour Jonathan », en haut de la maquette.
+- **Q-D748-1** — Bureau des commandes : cours du jour de Sellr ou cours figé à l'ouverture de la semaine ? (« 2 à 3 fois » ne tient pas avec le cours du jour)
+- **Q-D748-2** — Parlement, Effort de guerre et Commandes : la même semaine ? Si oui, une seule fin ; sinon, comment nommer chaque cycle ?
+- **Q-D748-3** — Un « article » du panier : une ligne ou une unité ?
+- **Q-D748-4** — Un bouton « Commander tout ce qui est payable » sur la Métropole ?
+- **Q-D748-5** — Fiche n° 21 « Le solde quitte la barre du haut » : la barre du jeu ou une barre des enseignes ?
+- **Q-D748-6** — Annuler une commande envoyée, retirer une annonce, résilier l'abonnement LePlein : possible ? « Le cargo arrive dans 1 min 30 » : décompte ou texte fixe (D739) ?
+- **Q-D748-7** — Arrondis : taxes vers le bas, coûts vers le haut ; quelle règle unique ?
+- **Q-D748-8** — Recyclage : pourquoi payer pour enlever de la ferraille que Sellr rachète ?
+- **Q-D748-9** — Chambre : le niveau de Commandement du joueur est-il connu ? Capitale : quelle action proposer dans chaque état vide ?
+
+## Q-D749 · Guerre des drapeaux (Effort de guerre), 09/12/2026, D749 — questions pour Jonathan
+- **Q-D749-1** — La 1re planète reçoit des crédits d'ordres de manœuvre, la dernière des allocations : la 2e reçoit-elle quelque chose ?
+- **Q-D749-2** — Les crédits d'ordres de manœuvre vont-ils à la planète entière ou à chaque colon (selon ses drapeaux) ? Qui décide de les dépenser ?
+- **Q-D749-3** — Quels services un ordre de manœuvre permet-il de demander (frappe tactique, crédits… : la liste complète), et combien coûte chacun ?
+- **Q-D749-4** — Où demande-t-on un ordre de manœuvre : page Effort de guerre, Décrets, ou Commandement de la base ?
+- **Q-D749-5** — Les allocations de la dernière planète vont-elles aux Chantiers planétaires, à la Régie des réseaux ou à chaque colon, et de quel montant ?
+- Q-D748-2 reformulée : l'Effort de guerre suit la saison (une semaine réelle) ; le Parlement et le Bureau des commandes la suivent-ils aussi ?
+
+## Q-D750 · Maquette V5, après les réponses du 09/12/2026 (D750) — questions restantes pour Jonathan
+Réponses du 09/12 : voir D750. Les Q-D746 à Q-D749 non reprises ci-dessous sont réglées.
+- **Q-D750-1** — Taxe de l'Imperium (choix provisoire) : 20 % sur les ventes (Sellr, Comptoir), 10 % sur le combustible acheté. Valides-tu ?
+- **Q-D750-2** — Peut-on retirer une annonce du Comptoir tant qu'aucun colon ne l'a achetée ?
+- **Q-D750-3** — Repair : pour une base de niveau N, combien de points pour 1 % de dégâts ?
+- **Q-D750-4** — Preum's : que fait « Voir les détails » (accepter la mission, voir le trajet) ?
+- **Q-D750-5** — Tiki Bar : prix en TX de chaque badge (Badge rose, Chaton, Alcool, Poupée maudite) ?
+- **Q-D750-6** — À partir de quel rang (ou chapitre) un colon voit-il la Capitale ?
+- **Q-D750-7** — Commande du jour : un seul colon la livre en entier, ou chaque colon a la sienne ? Jour réel (minuit) ou jour du jeu ?
+- **Q-D750-8** — Prime Support : montant par interception, et à partir de combien de vols un pillard est-il « en série » ? (le décret du jeu dit « 40 TX par heure de couverture »)
+- **Q-D750-9** — « Recrue », « Major », « capitaine » : des noms de rangs ? À quels rangs ?
+- **Q-D750-10** — Guerre des drapeaux : que reçoit la 2e planète ? (= Q-D749-1, encore ouverte)
+- **Q-D750-11** — Ordres de manœuvre : liste des services et prix de chacun ? (= Q-D749-3, encore ouverte)
+- **Réponses du 09/12 (D751)** : Q-D750-1 oui (taxe validée), 2 oui, 4 oui (« Voir la mission »), 5 et 8 « à toi de voir » (choix provisoires D751), 7 le premier qui livre tout remporte l'offre, 9 oui ce sont des rangs (correspondance à définir), 10 oui (quoi : à définir). Restent ouvertes : Q-D750-3, 6, 7 (jour réel ou jeu), 9 (correspondance), 10 (quoi), 11.

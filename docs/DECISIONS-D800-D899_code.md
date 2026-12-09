@@ -765,3 +765,27 @@ revoir le tuto ») :
 Code sur la table de D854) : le passage du niveau 3 au niveau 4 multipliait l'attente par 11 (20 min 24 → 3 h 52).
 L'attente après l'amélioration vers le niveau 4 passe à **1 h 30**, celle vers le niveau 5 à **3 h** ; le reste de la
 table ne change pas (5 h 48 au niveau 6). Chaque niveau suivant arrive 4 h 12 plus tôt. Wiki et test des repères à jour.
+
+**D857 · 09/12/2026 · La maquette V5 de la Métropole et de la Capitale dans le jeu** (codé ; brief
+`docs/BRIEF-V5-METROPOLE-CAPITALE.md`, D738 à D751, maquette `maquettes/audit-ui/v5-ville/`, 1366 × 768). Sur le site de
+test seulement ; **rien en production** sans le go de Jonathan sur le résultat.
+- **Barre du haut** : date « Automne, J32 · 08:04 » (sans nom de planète) ; « Minerai » = tout l'Entrepôt en kg, lien vers
+  l'Entrepôt ; l'icône **smartphone** remplace les Extensions (téléphone 300 × 600 : accueil, Playlist ; Journal ouvre le
+  Canal radio ; Tiki Bar ; Bloc-note, Messages, Calculs, AG, Réglages « à venir »). La barre du bas mobile ne change pas.
+- **Métropole** : les enseignes en cartes par quartier (Annuaire, remplace Quartiers), une page par enseigne avec sa
+  marque (polices @fontsource, logos), paniers par enseigne dans le visiophone, « Vendre ton Entrepôt chez Sellr », annonce
+  au Comptoir, Tiki Bar, Avis de recherche, Centre de Recyclage (déchets seulement). Pendant la prise en main, l'ancienne
+  rue reste.
+- **Gen I seulement** (D741) : les lignes d'achat des robots, pompes, chaudières et turbines Gen II sont retirées
+  (`metropole.toml`, la revente reste) ; les tourelles ne s'achètent qu'en Gen I (`armes.rs`).
+- **Tiki Bar** (D741, D742) : ouvert de 20 h à 2 h du matin, heure réelle ; le serveur refuse d'offrir hors de ces heures
+  (`tiki_ferme`). Badges 50 / 80 / 120 / 200 TX (D751 ; le Badge rose passe de son ancien prix à 50).
+  `TIKI_TOUJOURS_OUVERT=1` ouvre le bar pour les essais, jamais en production.
+- **Capitale** : neuf institutions en cartes (dont l'Office des bâtiments, 3e rangée), barre des institutions, encadré
+  « Ton solde », comptes à rebours (vote, commande du jour).
+- **Commande du jour** (D750) : les commandes de la Capitale durent un **jour réel** (`periode_s = 86400`) au lieu d'une
+  semaine ; 3 minerais, quantité de 24 h de production (12 bases × 24 h × 100 kg/h). Textes du journal et de la compagnie
+  sans « lundi ». Remplace en partie Q-K99 et Q-K101.
+- Wiki : section « Commande du jour » réécrite, section « Métropole et Capitale (V5) » (barre, smartphone, Gen I,
+  Recyclage, Tiki Bar et ses heures, rang).
+- PROVISOIRE (Q-K109, Q-K110) : voir les questions. Tests : moteur 421, serveur 74 + 27 parcours, svelte-check 0/0.

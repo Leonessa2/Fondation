@@ -101,6 +101,8 @@
   /** Le prix d'ailleurs pour un stock donné : a × k / (k + S), jamais sous le plancher. */
   const prixAilleurs = (stock: number) => Math.max(ex.plancher_tx, (ex.ailleurs_tx * ex.stock_moitie_kg) / (ex.stock_moitie_kg + stock));
   const cmd = c.metropole.commandes;
+  const tiki = c.tiki;
+  const cadeauxTiki: Record<string, { nom: string }> = textes.jeu.tiki_bar.cadeaux;
   const nomVille = (id: string) => textes.jeu.villes[id as keyof typeof textes.jeu.villes]?.nom ?? id;
 
   const SECTIONS = [
@@ -113,7 +115,8 @@
     ['mine', 'Centre d’exploitation minière'],
     ['raffinerie', 'Raffinerie et transformation'],
     ['planetes', 'Planètes et exotiques'],
-    ['commandes', 'Commandes du lundi'],
+    ['commandes', 'Commande du jour'],
+    ['ville', 'Métropole et Capitale (V5)'],
     ['missions', 'Missions'],
     ['refus', 'Codes de refus'],
   ] as const;
@@ -469,13 +472,16 @@
       </tbody>
     </table>
 
-    <h3 id="wiki-commandes">Commandes du lundi (Capitale)</h3>
+    <h3 id="wiki-commandes">Commande du jour (Capitale)</h3>
     <p class="note">
-      Chaque lundi à {cmd.publication_h} h (UTC), la <b>Capitale</b> de chaque planète publie {cmd.par_capitale} commandes pour la semaine, au
-      Bureau des commandes (D289, D839) : au moins un minerai rare, les autres de volume, jamais deux semaines de suite le même. Quantité :
-      {cmd.bases} bases × {cmd.heures} h × une ligne de {nombre(cmd.ligne_kg_h)} kg/h sur la roche la plus riche. Prix : {nombre(cmd.facteur_volume, 1)} ×
-      le rachat de Sellr (volume), {nombre(cmd.facteur_rare, 1)} × (rare). Tout colon de la planète livre par cargo jusqu’à la Capitale, jusqu’à ce
-      que la quantité soit atteinte : la barre est commune. Le Canal Radio annonce la publication, puis chaque commande remplie à {pourcent(cmd.annonce_pct)}.
+      Chaque jour à {cmd.publication_h} h (UTC), la <b>Capitale</b> de chaque planète publie au Bureau des commandes une <b>commande de
+      {cmd.par_capitale} minerais</b>, valable {Math.round(cmd.periode_s / 3600)} h (D750, jour réel, PROVISOIRE Q-D750) : au moins un minerai
+      rare, les autres de volume, jamais deux jours de suite le même. Quantité de chacun : {cmd.bases} bases × {cmd.heures} h × une ligne de
+      {nombre(cmd.ligne_kg_h)} kg/h sur la roche la plus riche. Prix : {nombre(cmd.facteur_volume, 1)} × le rachat de Sellr (volume),
+      {nombre(cmd.facteur_rare, 1)} × (rare). Tout colon de la planète livre par cargo jusqu’à la Capitale, la taxe de la vente s’applique ; le
+      Canal Radio annonce la publication, puis chaque minerai rempli à {pourcent(cmd.annonce_pct)}. <i>Pas encore dans le jeu</i> (D750, D751) :
+      la livraison en entier et « le premier colon qui livre la commande complète la remporte » ; aujourd’hui chaque minerai se paie à la
+      livraison et la barre est commune.
     </p>
     <table>
       <thead><tr><th></th><th>Volume</th></tr></thead>
@@ -489,6 +495,34 @@
         {#each cmd.rares as o (o)}<tr>{@render vignette(photoObjet(o))}<td>{nomObjet(o)}</td></tr>{/each}
       </tbody>
     </table>
+
+    <h3 id="wiki-ville">Métropole et Capitale (maquette V5, D738 à D751)</h3>
+    <p class="note">
+      <b>Barre du haut</b> : ce que le joueur possède. « Minerai » = tout ce que contient l’Entrepôt, en kg (lien vers l’Entrepôt) ; la date
+      s’écrit « Automne, J32 · 08:04 ». Le <b>smartphone</b> remplace les Extensions : Playlist, Journal (le Canal radio), Tiki Bar ; Bloc-note,
+      Messages, Calculs, AG et Réglages sont « à venir ». <b>Métropole</b> : les enseignes en cartes par quartier, le visiophone et les paniers
+      par enseigne (taxe de l’Imperium : 20 % sur les ventes, 10 % sur le combustible ; ce que le joueur paie est arrondi au TX inférieur). La
+      zone industrielle ne vend que la <b>Gen I</b> (robots, pompes, chaudières, turbines, tourelles) : la suite est fabriquée par la ligue
+      Worker (D741). Le <b>Centre de Recyclage</b> ne prend que les <b>déchets</b> ; la ferraille se vend chez Sellr (D750).
+    </p>
+    <p class="note">
+      <b>Tiki Bar</b> : ouvert de {tiki.regles.ouvre_h} h à {tiki.regles.ferme_h} h du matin, heure réelle (UTC + {tiki.regles.decalage_h},
+      PROVISOIRE Q-K110) ; hors de ces heures, offrir est refusé. Les cadeaux sont des badges décoratifs payés en TX (D751), un même cadeau à
+      la même personne au plus une fois toutes les {Math.round(tiki.regles.delai_s / 3600)} h.
+    </p>
+    <table>
+      <thead><tr><th>Cadeau du Tiki Bar</th><th>Prix</th></tr></thead>
+      <tbody>
+        {#each tiki.cadeau as k (k.id)}<tr><td>{cadeauxTiki[k.id]?.nom ?? k.id}</td><td>{nombre(k.prix_tx)} TX</td></tr>{/each}
+      </tbody>
+    </table>
+    <p class="note">
+      <b>Rang</b> (D750) : le niveau du joueur est son rang, gagné en accomplissant les chapitres du jeu ; la Chambre de Commerce affiche
+      « Rang 25 requis ». « Recrue », « Major », « capitaine » sont des rangs (D751). <i>Pas encore dans le jeu</i> : le rang lui-même ; l’accès à
+      la Chambre suit toujours le niveau du Commandement. <b>Capitale</b> : neuf institutions en cartes (Chambre de Commerce, Bureau des
+      commandes, Parlement, Décrets et registre, Chantiers planétaires, Régie des réseaux, Effort de guerre, Classements, Office des
+      bâtiments).
+    </p>
 
     <h3 id="wiki-missions">Missions ({c.missions.mission.length})</h3>
     <table>

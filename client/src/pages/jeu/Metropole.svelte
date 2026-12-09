@@ -5,7 +5,7 @@
   import { agir, enStock, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { effetObjet } from '../../lib/batiments';
   import { CHEMIN_RESUME, cheminCompagnie, cheminVille } from '../../lib/ecrans';
-  import { ANNONCES, enseigneDe, ENSEIGNES, estQuartier, QUARTIERS } from '../../lib/enseignes';
+  import { ANNONCES, enseigneDe, ENSEIGNES, QUARTIERS } from '../../lib/enseignes';
   import { duree, nombre, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
@@ -25,7 +25,8 @@
   import OpenSecurity from './OpenSecurity.svelte';
   import CoyoTech from './CoyoTech.svelte';
   import Ligues from './Ligues.svelte';
-  import Quartiers from './Quartiers.svelte';
+  import Annuaire from './Annuaire.svelte';
+  import EnseignePage from './Enseigne.svelte';
   import Rachat from './Rachat.svelte';
   import Vitrine from './Vitrine.svelte';
   import type { Ville } from '../../types/Ville';
@@ -82,10 +83,10 @@
   // D626 : la Chambre de Commerce est à la Capitale (on y entre depuis la carte), plus dans les quartiers.
   const enVille = $derived(toutes.filter((e) => e.id !== 'chambre'));
   const ouvertesEnVille = $derived(ouvertes.filter((e) => e.id !== 'chambre'));
-  // En jeu libre, la ville ne montre que ses quartiers, et chaque quartier a sa page (maquette v4, D577,
-  // D586). Pendant la prise en main, la rue d'avant reste : l'IA y fait clignoter l'enseigne visée.
+  // En jeu libre, maquette V5 (D740) : toutes les enseignes sur la page de la Métropole, rangées par quartier,
+  // et chaque enseigne a sa page à ses couleurs (Enseigne.svelte). Pendant la prise en main, la rue d'avant
+  // reste : l'IA y fait clignoter l'enseigne visée.
   const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
-  const quartier = $derived(libre && enseigne === null && estQuartier(compagnie) ? compagnie : null);
   // Le visiophone y montre tous les paniers en cours.
   $effect(() => {
     ui.paniersVille = libre && enseigne === null ? ville.id : null;
@@ -259,7 +260,11 @@
 </script>
 
 {#if enseigne === null && libre}
-  <Quartiers {vue} {ville} {quartier} toutes={enVille} ouvertes={ouvertesEnVille} {conseil} delai={delaiAchat} />
+  <Annuaire {vue} {ville} toutes={enVille} ouvertes={ouvertesEnVille} />
+{:else if enseigne !== null && libre}
+  {#key enseigne.id}
+    <EnseignePage {vue} {ville} {enseigne} toutes={enVille} ouvertes={ouvertesEnVille} />
+  {/key}
 {:else if enseigne === null}
   <div class="rue">
     <!-- L'image de la ville fait le décor de toute la page (D557). -->
@@ -410,7 +415,7 @@
     {:else if enseigne.id === 'comptoir'}
       <ComptoirPage {vue} />
     {:else if enseigne.id === 'open_security'}
-      <OpenSecurity {vue} />
+      <OpenSecurity {vue} {ville} />
     {:else if enseigne.id === 'recyclage'}
       <CentreRecyclage {vue} />
     {:else if vitrine === 'vente'}

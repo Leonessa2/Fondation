@@ -743,3 +743,33 @@ et en hiver** (remplace pour la forêt dense le choix provisoire de D328, où la
 bois à moins de 15 km d'un Superviseur ; un plafond d'angle mort par Superviseur (65 %, cible du brief) ; des bois placés sur les routes les
 plus courtes entre les bases ; **la forêt peut pousser entre 3 et 25 km d'un fort** (lecture provisoire : pas de bois à moins de 3 km d'un
 fort, la règle des 15 km ne vaut pas pour les forts).
+
+**D296 · 08/12/2026 · La forêt dense reste, même si elle allonge les raids au sol** (Jonathan, 08/12 : « il faut que la forêt soit présente,
+c'est une mécanique de gameplay utile en fin de jeu » ; suite de D327, D295, Q-D327-4) : la forêt dense d'équilibrage est posée sur toutes
+les planètes à la part réglée sur le rapport sol / air (0,6–0,7) ; on ne la réduit pas pour tenir la durée sol / air (≤ 1,6) ni l'angle
+mort du réseau (22–28 %) : ces deux cibles du brief passent après. Retouche D327 elle-même encore en proposition.
+
+**D297 · 08/12/2026 · Cartes de surface : on garde le format v3, sans volcan ni marais lent, rendu à la fin** (Jonathan, 08/12 ; suite de D327) :
+- **Format** : on garde 4 800 × 3 000 u des cartes v3 (« j'apprécie le design des map v3 ») ; le passage à 4 000 × 4 000 ne se fait que s'il
+  devient plus utile et plus simple.
+- **Pas de volcan** (« ça rend mal »). **Fleuves, rivières et lacs** sur les cartes.
+- **Pas de marais qui ralentit** : les 16 marais de D327 venaient d'un malentendu (Jonathan parlait des marées) et sont retirés. Un terrain
+  lent pourra venir plus tard, sous un autre nom et en plus des marées.
+- **Merveilles** mises de côté (« je ne suis plus trop sûr de t'en faire faire »).
+- **Rendu graphique** (tuiles, décor) lancé une seule fois, quand les cartes sont prêtes et finies.
+
+**D298 · 08/12/2026 · Une marée différente par saison, qui coupe de grands axes** (Jonathan, 08/12 ; précise D160, D174) :
+- Chaque saison a trois temps : un côté haut, l'autre bas → équilibre → l'inverse.
+  **Été** : haut-gauche haute, bas-droite basse ; **hiver** : le contraire de l'été (haut-droite haute, bas-gauche basse) ;
+  **printemps** : gauche haute, droite basse ; **automne** : l'inverse du printemps.
+- La marée doit **dévier le chemin sur de gros axes** : couper par exemple tout l'accès à un autre continent, pour obliger à passer par une
+  route un peu plus longue ailleurs.
+- Toujours : **chaque point de la carte est joignable par deux chemins différents**, qui ne sont ni parallèles ni ne se croisent.
+
+**D299 · 08/12/2026 · Marée en 3 temps dans le jeu ; un ou deux barrages par planète** (Jonathan, 08/12 ; suite de D298) :
+- **3 temps de marée** par saison (un côté haut → équilibre → l'inverse) : les cartes passent de 8 à **12 états** (4 saisons × 3 temps).
+  Le serveur (gestion de la marée et des trajets) sera adapté au moment de l'export des cartes.
+- **Barrages** : quelques grandes étendues d'eau (lacs de retenue) tenues par **un ou deux barrages** par planète ; chaque barrage se
+  déverse dans un **canal** qui se ramifie en **rivières et cours d'eau**. En temps normal ces ramifications ne bloquent rien.
+  **Barrage détruit** : les ramifications montent et rendent le territoire plus difficile à traverser ; la gravité **dépend de la saison**.
+- Plage D150–D299 pleine : les décisions Cartes continuent dans `DECISIONS-D1000-D1099_cartes.md`.

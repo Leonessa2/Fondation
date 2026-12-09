@@ -34,6 +34,23 @@ pub struct ReglesTiki {
     /// Le délai avant de recevoir à nouveau le même cadeau de la même personne (D660).
     #[ts(type = "number")]
     pub delai_s: i64,
+    /// D741, D742 : heures d'ouverture, heure réelle (de `ouvre_h` à `ferme_h`, le lendemain), et le décalage
+    /// de cette heure sur UTC.
+    pub ouvre_h: i64,
+    pub ferme_h: i64,
+    pub decalage_h: i64,
+}
+
+/// D741 : le Tiki Bar est-il ouvert à cet instant réel (secondes depuis 1970, UTC) ? Le serveur le vérifie avant
+/// `offrir`, à l'heure réelle et non à l'horloge de la base.
+pub fn ouvert(d: &Donnees, instant: i64) -> bool {
+    let r = &d.tiki.regles;
+    let h = (instant + r.decalage_h * 3600).rem_euclid(86_400) / 3600;
+    if r.ouvre_h <= r.ferme_h {
+        (r.ouvre_h..r.ferme_h).contains(&h)
+    } else {
+        h >= r.ouvre_h || h < r.ferme_h
+    }
 }
 
 /// Vrai si le destinataire a reçu ce cadeau de cet expéditeur il y a moins du délai (D660) :
@@ -136,6 +153,9 @@ mod tests {
             offrir(d, &mut moi, "licorne", "Avant-poste de Varek", 10),
             Err(Refus::PasEnVente)
         );
+        // D741 : ouvert de 20 h à 2 h, heure de Paris en hiver (le serveur le vérifie à l'heure réelle).
+        // 19 h UTC = 20 h, 0 h UTC = 1 h : ouvert ; 1 h UTC = 2 h : fermé.
+        assert!(ouvert(d, 19 * 3600) && ouvert(d, 0) && !ouvert(d, 3600));
         assert!(!trop_tot(d, &autre, "chaton", "Avant-poste de Helia", 10));
         recevoir(&mut autre, "chaton", "Avant-poste de Helia", 10);
         assert_eq!(autre.cadeaux.len(), 1);

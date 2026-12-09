@@ -188,6 +188,12 @@ export function lieuDe(chemin: string): Lieu | null {
     const ville = VILLES.includes(morceaux[0]) ? morceaux.shift()! : null;
     const compagnie = morceaux.shift() ?? null;
     if (morceaux.length > 0 || (compagnie !== null && !/^[a-z_]+$/.test(compagnie))) return null;
+    // D740 : plus de page de quartier, leurs anciennes adresses mènent à la Métropole ; la Chambre de Commerce
+    // est à la Capitale (D626, D743).
+    if (compagnie === 'chambre') return { vue: 'capitale', service: 'chambre' };
+    if (compagnie !== null && ['marchand', 'industrie', 'promenade'].includes(compagnie)) {
+      return { vue: 'metropole', ville, compagnie: null };
+    }
     return { vue: 'metropole', ville, compagnie };
   }
   const flotte = /^\/flotte\/([1-9])(?:\/([1-9][0-9]?))?$/.exec(chemin);

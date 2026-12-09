@@ -7,6 +7,7 @@
   import textes from '../../textes/fr.json';
   import type { Ligue } from '../../types/Ligue';
   import type { VueBase } from '../../types/VueBase';
+  import { echeance } from './institutions';
 
   let { vue }: { vue: VueBase } = $props();
 
@@ -47,7 +48,9 @@
   const attente = $derived(
     mienne === null ? 0 : Math.max(0, vue.etat.ligue_depuis + regles.changement_jours * 86_400 - vue.maintenant),
   );
-  /** Les ligues s'ouvrent à la moitié du jeu : Commandement au niveau voulu (D614). */
+  /** Les ligues s'ouvrent à la moitié du jeu : Commandement au niveau voulu (D614). PROVISOIRE (D750) : la maquette
+   * dit « Rang 25 requis » (le rang = le niveau du joueur, gagné avec les chapitres) ; le moteur compte encore le
+   * niveau du Commandement, le seuil affiché est le sien. */
   const tropTot = $derived((vue.etat.batiments.commandement?.niveau ?? 0) < regles.niveau_commandement);
   function adherer() {
     void agir({ type: 'rejoindre_ligue', ligue: choisie }, remplir(t.fait, { nom: texte.nom }));
@@ -85,7 +88,7 @@
     </header>
 
     <div class="bloc">
-      <h3>{t.avantages} <small>· {t.provisoire}</small></h3>
+      <h3>{t.avantages}</h3>
       <ul class="avantages">
         {#each texte.avantages as [titre, detail, valeur], rang (titre)}
           {@const on = actif(choisie, rang)}
@@ -124,17 +127,17 @@
     <div class="action">
       {#if mienne === choisie}
         <p><b>{t.votre}</b> · {t.votre_texte}</p>
-        <button class="btn ghost" disabled>{t.membre}</button>
+        <button class="btn desactive" disabled>{t.membre}</button>
       {:else if tropTot}
         <p><b>{remplir(t.adherer, { nom: texte.nom })}</b> · {remplir(t.mi_jeu, { n: regles.niveau_commandement })}</p>
-        <button class="btn plein" disabled>{remplir(t.mi_jeu_bouton, { n: regles.niveau_commandement })}</button>
+        <button class="btn desactive" disabled>{remplir(t.mi_jeu_bouton, { n: regles.niveau_commandement })}</button>
       {:else}
         <p>
           <b>{remplir(t.adherer, { nom: texte.nom })}</b> ·
           {mienne === null ? t.adherer_texte : remplir(t.quitter_texte, { ancienne: liste[mienne].nom })}
         </p>
-        <button class="btn plein" disabled={jeu.occupe || attente > 0} onclick={adherer}>
-          {attente > 0 ? remplir(t.attendre, { temps: duree(attente) }) : remplir(t.adherer, { nom: texte.nom })}
+        <button class="btn plein" class:desactive={attente > 0} disabled={jeu.occupe || attente > 0} onclick={adherer}>
+          {attente > 0 ? remplir(t.attendre, { temps: echeance(attente) }) : remplir(t.adherer, { nom: texte.nom })}
         </button>
       {/if}
     </div>
@@ -237,11 +240,6 @@
     letter-spacing: 0.14em;
     color: #8fb0d3;
     text-transform: uppercase;
-  }
-  h3 small {
-    font: 400 12px var(--corps);
-    letter-spacing: 0;
-    text-transform: none;
   }
   .avantages,
   .cadeaux {

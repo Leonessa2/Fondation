@@ -78,3 +78,6 @@ Q-C16 : le mucus d'Aliare est réglé (sable pâle) ; la teinte mauve des mers d
 ## Réponses de Jonathan du 03/12/2026, 15 h 45 (conversation « Cartes des six autres planètes »)
 Q-OSS : Ossane = lune grise, Essaim noir (D269). Méride = magma. Naesepe = soufre et acide. Chaque Essaim une race, une couleur. Structures
 toutes différentes (D268). Q-C17 : la piste corail de Naesepe est abandonnée.
+
+## Q-K110 — réglée le 08/12/2026
+Tiki Bar ouvert de 20 h à 2 h du matin, heure réelle (D741, D742) ; pour l'instant, aucune autre enseigne n'a d'horaires (D744).

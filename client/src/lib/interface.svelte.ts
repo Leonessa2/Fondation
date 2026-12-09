@@ -74,6 +74,8 @@ export const ui = $state<{
   panier: { enseigne: string; ville: string } | null;
   /** Sur la page de la ville ou d'un quartier : le visiophone liste tous les paniers (maquette v4, D586). */
   paniersVille: string | null;
+  /** La page d'enseigne ouverte en jeu libre (maquette V5, D748) : le visiophone en tient compte. */
+  enseigne: { id: string; ville: string } | null;
   /** Carte : niveau de zoom (0 = K, 1 = K4, 2 = K42), couches masquées, mission cliquée. */
   zoom: number;
   couchesCachees: string[];
@@ -102,6 +104,7 @@ export const ui = $state<{
   mission: null,
   panier: null,
   paniersVille: null,
+  enseigne: null,
   zoom: 0,
   couchesCachees: [],
   repereMission: false,

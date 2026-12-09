@@ -16,7 +16,9 @@
   import type { Pillard } from '../../types/Pillard';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue }: { vue: VueBase } = $props();
+  // D746 (44) : le nombre de primes ouvertes, pour l'encadré de la page.
+  let { vue, primes = $bindable(0) }: { vue: VueBase; primes?: number } = $props();
+  const tv = textes.jeu.ville_v5.avis;
 
   const t = textes.jeu.avis_recherche;
   const planetes: Record<string, string> = textes.jeu.planetes;
@@ -34,13 +36,16 @@
       .catch(() => (pillards = []));
   });
   const actifs = $derived(pillards.filter((p) => p.fin > vue.maintenant));
+  $effect(() => {
+    primes = actifs.length;
+  });
 </script>
 
 <section class="avis">
   <h2>{t.pillards}</h2>
-  {#if actifs.length === 0}
-    <p class="vide">{t.pillards_vide}</p>
-  {:else}
+  <!-- D748 : un seul paragraphe, et pas de « Aucun pillard recherché » en double. -->
+  <p class="fine">{tv.texte}</p>
+  {#if actifs.length > 0}
     <div class="cartes">
       {#each actifs as p (p.nom)}
         <article class="pillard">
@@ -54,7 +59,6 @@
       {/each}
     </div>
   {/if}
-  <p class="fine">{t.pillards_note}</p>
 
   {#if avis.length > 0}
     <h2>{t.flottes}</h2>
@@ -70,7 +74,12 @@
       {/each}
     </div>
   {/if}
-  <p class="fine">{t.note}</p>
+</section>
+
+<!-- D750 (Q22) : une ligne pour les contrebandiers. PROVISOIRE : le serveur n'en recherche pas encore. -->
+<section class="avis contrebande">
+  <h2>{tv.contrebandiers}</h2>
+  <p class="fine">{tv.contrebandiers_vide}</p>
 </section>
 
 <style>
@@ -78,13 +87,17 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    padding: 20px 24px;
-    background: #e9e2d0;
-    color: #1a1210;
+    margin: 18px 18px 0;
+    padding: 18px 20px;
+    background: rgba(4, 10, 22, 0.82);
+    color: #dfe8f5;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-top: 2px solid var(--b-clair, #e9e2d0);
+    backdrop-filter: blur(12px);
   }
   .avis h2 {
     margin: 0;
-    color: #1a1210;
+    color: #f2f6fc;
     font: 700 18px var(--titre);
     letter-spacing: 3px;
     text-transform: uppercase;
@@ -132,8 +145,7 @@
     font: 700 20px var(--mono);
     color: #1a1210;
   }
-  article p,
-  .vide {
+  article p {
     margin: 0;
     font-size: 14px;
   }
@@ -154,7 +166,9 @@
   }
   .fine {
     margin: 0;
-    font-size: 12px;
-    color: rgba(26, 18, 16, 0.7);
+    max-width: 90ch;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #c9d6ea;
   }
 </style>

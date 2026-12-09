@@ -4,7 +4,7 @@
   // ressources et la barre d'adresse, et les Favoris sont sous le nom du joueur. Pas pendant la
   // prise en main.
   import { api } from '../../lib/api';
-  import { enStock, jeu, reglerVitesse } from '../../lib/base.svelte';
+  import { jeu, reglerVitesse } from '../../lib/base.svelte';
   import {
     CHEMIN_ADMIN,
     CHEMIN_DOSSIER,
@@ -23,12 +23,14 @@
   } from '../../lib/ecrans';
   import { aller, route, session } from '../../lib/etat.svelte';
   import { nomFlotte } from '../../lib/flottes';
-  import { nombre, poids, remplir } from '../../lib/format';
+  import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { RESSOURCES, SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { avatarDe } from '../../lib/avatar';
+  import { musique } from '../../lib/musique.svelte';
+  import Smartphone from './Smartphone.svelte';
   import { nomVille } from '../../lib/villes';
   import { montre, oublierLecture, pret, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
@@ -46,8 +48,9 @@
   const deux = (n: number) => String(n).padStart(2, '0');
   /** La date du jeu (D831 : 7 jours réels = 90 jours de jeu) ; « ×10 » à côté quand le temps de la base est
    *  accéléré (D556). */
+  const heureJeu = $derived(`${deux(vue.date.heure)}:${deux(vue.date.minute)}`);
   const horloge = $derived(
-    remplir(t.date_jeu, { saison: saisons[vue.date.saison] ?? vue.date.saison, jour: vue.date.jour, heure: `${deux(vue.date.heure)}:${deux(vue.date.minute)}` }) +
+    remplir(t.date_jeu, { saison: saisons[vue.date.saison] ?? vue.date.saison, jour: vue.date.jour, heure: heureJeu }) +
       (jeu.vitesse > 1 ? ` · ${remplir(t.vitesse_courte, { n: jeu.vitesse })}` : ''),
   );
   const planete = $derived(planetes[jeu.planete] ?? jeu.planete);
@@ -66,6 +69,7 @@
     vers: string;
   };
 
+  const entrepotKg = $derived(vue.batiments.find((b) => b.id === 'entrepot')?.stockage?.poids_kg ?? 0);
   const ressources = $derived.by((): Ressource[] => {
     const b = vue.bilan;
     // Pendant la prise en main, une ressource ne s'affiche qu'une fois utile (D529).
@@ -73,7 +77,8 @@
     const depuis = { tx: TUTO.OUVRIR_METROPOLE, minerai: TUTO.OUVRIR_METROPOLE, watt: TUTO.REBRANCHER_COMMANDEMENT, cpu: TUTO.RETAPER };
     const toutes: Ressource[] = [
       { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: CHEMIN_METROPOLE },
-      { cle: 'minerai', valeur: poids(enStock('minerai_brut')), alerte: false, vers: cheminBatiment('foreuse') },
+      // D750 : « Minerai » est tout ce que garde l'Entrepôt, en kg.
+      { cle: 'minerai', valeur: `${nombre(entrepotKg)}\u00a0kg`, alerte: false, vers: cheminBatiment('entrepot') },
       {
         cle: 'watt',
         valeur: `${nombre(b.demande_mw)} / ${nombre(b.centrale.net_mw + b.reseau_mw)}`,
@@ -130,7 +135,7 @@
     if (e.key !== 'Escape') return;
     menu = false;
     favOuvert = false;
-    extOuvert = false;
+    telOuvert = false;
   }
   // Changer de page referme le menu.
   $effect(() => {
@@ -141,15 +146,17 @@
 
   // --- Le navigateur (PC) ------------------------------------------------------------------------
   const tn = textes.jeu.navigateur;
+  const tp = textes.jeu.smartphone;
   const WEB = 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18';
-  const EXTENSION = 'M10 4a2 2 0 114 0v2h4v4h-2a2 2 0 100 4h2v4h-4v-2a2 2 0 10-4 0v2H6v-4h2a2 2 0 100-4H6V6h4z';
+  // D743 : le smartphone remplace l'icône Extensions (D105) ; il porte les applis et la Playlist (D744).
+  const SMARTPHONE = 'M8.7 2.5h6.6a2.2 2.2 0 012.2 2.2v14.6a2.2 2.2 0 01-2.2 2.2H8.7a2.2 2.2 0 01-2.2-2.2V4.7a2.2 2.2 0 012.2-2.2zM10.5 5.5h3M11 18.5h2';
   const batiments: Record<string, { nom: string }> = textes.jeu.batiments;
   const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
   const navigateur = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
   let adresse = $state(false);
   let saisie = $state<string | null>(null);
   let favOuvert = $state(false);
-  let extOuvert = $state(false);
+  let telOuvert = $state(false);
   let annonce = $state('');
   let minuterie: ReturnType<typeof setTimeout> | undefined;
   function dire(texte: string) {
@@ -300,7 +307,6 @@
   $effect(() => {
     void lieu;
     favOuvert = false;
-    extOuvert = false;
   });
 </script>
 
@@ -382,7 +388,7 @@
       {/if}
       <div class="titre">
         <h1>{titre}</h1>
-        <p>{planete} · {horloge}</p>
+        <p>{horloge}</p>
       </div>
       {@render compte()}
     </div>
@@ -411,7 +417,8 @@
       </svg>
       <div>
         <p class="nom">{textes.commun.nom}</p>
-        <p class="heure">{planete} · {horloge}</p>
+        <!-- D743 : sous le nom du jeu, la date et l'heure seulement (plus la planète) ; D749 : « J31 ». -->
+        <p class="heure">{horloge}</p>
       </div>
     </div>
     <span class="hachures" aria-hidden="true"></span>
@@ -494,25 +501,30 @@
     <span class="hachures droite" aria-hidden="true"></span>
     {#if navigateur}
       <div class="tiroir">
-        <button class="icone-ext" aria-label={tn.extensions} aria-expanded={extOuvert} title={tn.extensions} onclick={() => { extOuvert = !extOuvert; favOuvert = false; }}>
-          <Icone trace={EXTENSION} taille={16} />
+        <button
+          class="icone-tel"
+          class:ouvert={telOuvert}
+          aria-label={tp.nom}
+          aria-expanded={telOuvert}
+          title={tp.nom}
+          onclick={() => {
+            telOuvert = !telOuvert;
+            favOuvert = false;
+          }}
+        >
+          <Icone trace={SMARTPHONE} taille={20} />
+          <!-- La musique continue téléphone rangé : un point bleu le dit (D744). -->
+          {#if musique.lecture}<span class="point" aria-hidden="true"></span>{/if}
         </button>
-        {#if extOuvert}
-          <button class="dehors" aria-label={t.fermer_menu} tabindex="-1" onclick={() => (extOuvert = false)}></button>
-          <div class="volet ext" role="menu" aria-label={tn.extensions}>
-            <p class="titre-volet">{tn.extensions}</p>
-            <p class="note">{tn.aucune_extension}</p>
-            {#each tn.extensions_bientot as nomExt (nomExt)}
-              <p class="ext-ligne"><Icone trace={EXTENSION} taille={14} /><span>{nomExt}</span><small>{t.bientot}</small></p>
-            {/each}
-          </div>
+        {#if telOuvert}
+          <Smartphone jour={vue.date.jour} heure={heureJeu} fermer={() => (telOuvert = false)} />
         {/if}
       </div>
     {/if}
     <div class="joueur-bloc">
       <span class="joueur">{moi.pseudo}</span>
       {#if navigateur}
-        <button class="fav" aria-expanded={favOuvert} onclick={() => { favOuvert = !favOuvert; extOuvert = false; }}>
+        <button class="fav" aria-expanded={favOuvert} onclick={() => { favOuvert = !favOuvert; telOuvert = false; }}>
           {tn.favoris} {favOuvert ? '▴' : '▾'}
         </button>
         {#if favOuvert}
@@ -757,7 +769,7 @@
     cursor: pointer;
   }
   .bascule:hover,
-  .icone-ext:hover {
+  .icone-tel:hover {
     background: rgba(120, 190, 255, 0.14);
     color: #fff;
   }
@@ -766,19 +778,34 @@
     position: relative;
     flex: none;
   }
-  .icone-ext {
+  /* Le smartphone (D743, D746 : icône de 32 px) ; allumé quand il est sorti. */
+  .icone-tel {
     position: relative;
     z-index: 2;
     display: grid;
     place-items: center;
     width: 32px;
     height: 32px;
-    border: 0;
+    padding: 0;
+    border: 1px solid transparent;
     border-radius: 16px;
     background: transparent;
-    color: #8fb0d3;
-    opacity: 0.75;
+    color: #d6e6f7;
     cursor: pointer;
+  }
+  .icone-tel.ouvert {
+    border-color: rgba(67, 209, 255, 0.45);
+    background: rgba(67, 209, 255, 0.12);
+    color: #43d1ff;
+  }
+  .point {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #43d1ff;
   }
   .joueur-bloc {
     display: flex;
@@ -815,35 +842,9 @@
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
     line-height: 1.3;
   }
-  .volet.ext {
-    right: -50px;
-    width: 270px;
-    padding: 8px;
-  }
-  .titre-volet {
-    padding: 2px 4px 6px;
-    font: 700 11px var(--titre);
-    letter-spacing: 2px;
-    color: #6f88ad;
-    text-transform: uppercase;
-  }
   .volet .note {
     padding: 4px 6px;
   }
-  .ext-ligne {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 4px;
-    border-top: 1px solid rgba(120, 190, 255, 0.08);
-    font-size: 12px;
-    color: #c9dbef;
-    opacity: 0.6;
-  }
-  .ext-ligne span {
-    flex: 1;
-  }
-  .ext-ligne small,
   .favori small {
     font: 10px var(--mono);
     color: #6f88ad;

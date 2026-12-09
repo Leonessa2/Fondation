@@ -1051,6 +1051,10 @@ pub async fn offrir_cadeau(
             moteur::actions::Refus::CadeauTropTot.code(),
         ));
     }
+    // D741 : le Tiki Bar ouvre de 20 h à 2 h, heure réelle.
+    if !etat.config.tiki_toujours_ouvert && !moteur::tiki::ouvert(d, reel / 1000) {
+        return Err(ErreurApi::Regle(moteur::actions::Refus::TikiFerme.code()));
+    }
     moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
     moteur::tiki::offrir(d, &mut base, &demande.cadeau, &autre.2, instant)
         .map_err(|refus| ErreurApi::Regle(refus.code()))?;

@@ -1,17 +1,15 @@
 <script lang="ts">
-  // Le catalogue d'une enseigne qui vend (maquette v4, planches Agency, Coop Minière, Latter,
-  // AstroCasse, LePlein ; D574, D577) : des cartes illustrées rangées par famille. « Au panier » met
-  // l'article dans le panier de l'enseigne, qui se règle dans le visiophone ; un panier commandé
-  // part en un seul cargo. Une flotte arrêtée en ville peut aussi emporter un article tout de suite.
+  // Le catalogue d'une enseigne qui vend, maquette V5 (D738 à D748) : des cartes au trait de la marque, sur
+  // toute la largeur, rangées par famille. « Au panier » met l'article dans le panier de l'enseigne (D574) ;
+  // un article déjà au panier montre « − n + » sur sa carte (23). Les Métropoles ne vendent que la Gen I (35).
+  // Une flotte arrêtée en ville peut aussi emporter un article tout de suite (D544).
   import { agir, enStock, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { effetObjet } from '../../lib/batiments';
   import { nombre, remplir, taux } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
-  import { photoObjet } from '../../lib/images';
   import { flottesFormees, nomFlotte, soute, souteMax, villeDe } from '../../lib/flottes';
   import { ui } from '../../lib/interface.svelte';
-  import { TUTO } from '../../lib/visio.svelte';
   import {
     achatDuJour,
     ajouterPanier,
@@ -20,33 +18,47 @@
     fraisPort,
     pasPanier,
     rachatDuJour,
+    reglerPanier,
     tendance,
   } from '../../lib/ventes.svelte';
   import Tendance from './Tendance.svelte';
-  import type { Enseigne } from '../../lib/enseignes';
+  import { illustrationVitrine, venduEnMetropole, type Enseigne } from '../../lib/enseignes';
   import textes from '../../textes/fr.json';
   import type { Article } from '../../types/Article';
   import type { Ville } from '../../types/Ville';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue, ville, enseigne }: { vue: VueBase; ville: Ville; enseigne: Enseigne } = $props();
+  let {
+    vue,
+    ville,
+    enseigne,
+    sansTitre = false,
+  }: {
+    vue: VueBase;
+    ville: Ville;
+    enseigne: Enseigne;
+    /** Les onglets de la page disent déjà « Catalogue » : pas de titre en double (D747, 47). */
+    sansTitre?: boolean;
+  } = $props();
 
   const t = textes.jeu.ventes;
+  const tv = textes.jeu.ville_v5.vitrine;
   const categories: Record<string, string> = textes.jeu.categories;
   const sousTitres: Record<string, string> = t.groupes;
   const titresGroupes: Record<string, string> = t.titres_groupes;
-  const generations: string[] = textes.jeu.generations;
   const catalogue = jeu.catalogue!;
   const prixFormat = { format: taux };
 
-  const articles = $derived(catalogue.metropole.article.filter((a) => a.compagnie === enseigne.id && a.achat != null));
-  /** Peu d'articles : de grandes cartes, deux par ligne (Coop Minière, Latter, LePlein). */
-  const grandes = $derived(articles.length <= 3);
+  const articles = $derived(
+    catalogue.metropole.article.filter(
+      (a) => a.compagnie === enseigne.id && a.achat != null && venduEnMetropole(a.objet, enseigne.id),
+    ),
+  );
 
   type Groupe = { cle: string; titre: string; sous: string; articles: Article[] };
-  /** Les familles de la vitrine : générations pour les équipements de Centrale, domaine pour les
-   * vaisseaux, catégorie pour le reste ; dans l'ordre du catalogue. */
-  const groupes = $derived.by((): Groupe[] => {
+  /** Les familles de la vitrine, dans l'ordre du catalogue : la Centrale (pompes, chaudières, turbines),
+   * contre sol et contre air chez Defense Steel (D748), les structures de véhicule, la catégorie sinon. */
+  const familles = $derived.by((): Groupe[] => {
     const liste: Groupe[] = [];
     for (const article of articles) {
       const f = fiche(article.objet);
@@ -54,11 +66,15 @@
       let cle = categorie;
       let titre = titresGroupes[categorie] ?? categories[categorie] ?? categorie;
       let sous = sousTitres[categorie] ?? '';
-      const gen = /^(?:pompe|chaudiere|turbine)_(\d)$/.exec(article.objet);
       const nef = catalogue.flottes.vaisseau.find((v) => v.id === article.objet);
-      if (gen) {
-        cle = `gen${gen[1]}`;
-        titre = generations[Number(gen[1])] ?? titre;
+      if (/^(?:pompe|chaudiere|turbine)_\d$/.test(article.objet)) {
+        cle = 'centrale';
+        titre = tv.centrale;
+        sous = tv.centrale_sous;
+      } else if (enseigne.id === 'defense_steel' && /^tourelle_/.test(article.objet)) {
+        const air = /_air(_|$)/.test(article.objet);
+        cle = air ? 'air' : 'sol';
+        titre = air ? tv.contre_air : tv.contre_sol;
         sous = '';
       } else if (nef) {
         // D840 : une structure de véhicule n'est ni terrestre ni aérienne, c'est sa propulsion qui décide.
@@ -71,6 +87,14 @@
     }
     return liste;
   });
+  /** D747 (47) : des rayons d'un ou deux articles se rangent dans une seule grille ; le rayon s'écrit sur l'image. */
+  const fusion = $derived(familles.length >= 2 && familles.every((g) => g.articles.length <= 2));
+  const groupes = $derived(
+    fusion ? [{ cle: 'tout', titre: tv.catalogue, sous: '', articles: familles.flatMap((g) => g.articles) }] : familles,
+  );
+  function rayon(objet: string): string | null {
+    return fusion ? (familles.find((g) => g.articles.some((a) => a.objet === objet))?.titre ?? null) : null;
+  }
 
   /** La flotte arrêtée dans cette ville : elle peut emporter un article tout de suite (D544). */
   const flotte = $derived(flottesFormees(vue).find((f) => villeDe(f.flotte) === ville.id) ?? null);
@@ -81,71 +105,98 @@
       remplir(textes.jeu.metropole.emporte, { nom: nomFlotte(vue, numero), quoi: libelleQuantite(article.objet, q) }),
     );
   }
+  /** Ce que le joueur en a : Entrepôt, Centrale, et les véhicules du hangar (D750 : le Buggy est déjà là). */
   function possede(objet: string): number {
     const centrale = (vue.etat.centrale.stock as Record<string, number | undefined>)[objet] ?? 0;
-    return enStock(objet) + centrale;
+    const hangar = vue.etat.hangar.filter((v) => v.modele === objet).length;
+    return enStock(objet) + centrale + hangar;
   }
   function revendre(article: Article) {
     ui.acheteur = article.compagnie;
     ui.offre = article.objet;
   }
+  /** D750 : la puissance d'une turbine dépend de la chaudière qui l'alimente. */
+  function effet(objet: string): string | null {
+    const e = effetObjet(catalogue, objet);
+    if (e === null || !/^turbine_/.test(objet)) return e;
+    return e.replace(/\s*·\s*[\d\s,.]+MW\/t/, ` · ${tv.turbine}`);
+  }
 </script>
 
-<div class="vitrine" class:grandes>
+<div class="vitrine">
   {#each groupes as groupe (groupe.cle)}
     <section aria-label={groupe.titre}>
-      <h2><b>{groupe.titre}</b>{#if groupe.sous}<span>{groupe.sous}</span>{/if}</h2>
+      {#if !(sansTitre && groupes.length === 1)}
+        <h2>
+          <b>{groupe.titre}</b>
+          {#if groupe.sous}<span class="sous">{groupe.sous}</span>{/if}
+          <span class="n">{groupe.articles.length}</span>
+          <span class="trait"></span>
+        </h2>
+      {/if}
       <div class="cartes">
         {#each groupe.articles as article (article.objet)}
-          {@const photo = photoObjet(article.objet)}
+          {@const photo = illustrationVitrine(article.objet)}
           {@const vrac = fiche(article.objet)?.vrac ?? false}
           {@const dedans = dansPanier(enseigne.id, article.objet)}
-          {@const effet = effetObjet(catalogue, article.objet)}
+          {@const pas = pasPanier(article.objet)}
+          {@const e = effet(article.objet)}
           {@const n = possede(article.objet)}
+          {@const r = rayon(article.objet)}
           {@const combustible = fiche(article.objet)?.categorie === 'combustible'}
-          <article class:dedans={dedans > 0} style:--vif={enseigne.vif}>
+          <!-- Agency ne reprend rien (D750) : pas de prix de revente chez elle. -->
+          {@const revente = article.vente != null && enseigne.id !== 'agency'}
+          <article class:dedans={dedans > 0}>
             <span class="image">
-              {#if photo}<img src={photo} alt="" loading="lazy" />{:else}<span class="sans">{groupe.titre}</span>{/if}
+              {#if photo}<img src={photo} alt="" loading="lazy" />{/if}
+              {#if r}<span class="rayon">{r}</span>{/if}
             </span>
             <div class="corps">
               <b class="nom">{nomObjet(article.objet)}</b>
-              {#if effet}<span class="effet">{effet}</span>{/if}
+              {#if e}<span class="effet">{e}</span>{/if}
               <span class="possede">
-                {remplir(t.tu_en_as, { n: n >= 1 ? quantiteCourte(article.objet, n) : '0' })}{#if article.vente != null}
+                {remplir(t.tu_en_as, { n: n >= 1 ? quantiteCourte(article.objet, n) : '0' })}{#if revente}
                   · {remplir(t.rachat, { tx: prixFormat.format(rachatDuJour(vue, catalogue, article.objet, article.compagnie) ?? 0) })}{/if}
-                {#if article.vente != null && enStock(article.objet) >= 1}
+                {#if revente && enStock(article.objet) >= 1}
                   · <button class="lien" onclick={() => revendre(article)}>{t.revendre}</button>
                 {/if}
               </span>
               <span class="bas">
                 <span class="prix">
-                  {prixFormat.format(achatDuJour(vue, article, ville.id))}<small> {vrac ? 'TX/kg' : 'TX'}</small>
+                  {prixFormat.format(achatDuJour(vue, article, ville.id))}<small>{vrac ? 'TX/kg' : 'TX'}</small>
                   <Tendance pct={tendance(vue, ville.id, article.objet)} />
                 </span>
                 {#if dedans > 0}
-                  <button class="dans" onclick={() => ajouterPanier(enseigne.id, article.objet)}>
-                    <Icone trace={SIGNES.coche} taille={14} />
-                    {remplir(t.dans_panier, { n: vrac ? `${nombre(dedans)} kg` : nombre(dedans) })}
-                  </button>
+                  <span class="pas">
+                    <span class="lab">{tv.dans_ton_panier}</span>
+                    <span class="ctl">
+                      <button aria-label={t.moins} onclick={() => reglerPanier(enseigne.id, article.objet, dedans - pas)}>
+                        <Icone trace={SIGNES.moins} taille={14} />
+                      </button>
+                      <b>{nombre(dedans)}{vrac ? ' kg' : ''}</b>
+                      <button aria-label={t.plus} onclick={() => ajouterPanier(enseigne.id, article.objet)}>
+                        <Icone trace={SIGNES.plus} taille={14} />
+                      </button>
+                    </span>
+                  </span>
                 {:else}
-                  <button class="btn ghost ajout" onclick={() => ajouterPanier(enseigne.id, article.objet)}>
+                  <button class="ajout" onclick={() => ajouterPanier(enseigne.id, article.objet)}>
                     <Icone trace={SIGNES.plus} taille={14} />
                     {t.au_panier}
                   </button>
                 {/if}
               </span>
-              {#if combustible && vue.etat.tutoriel >= TUTO.LIBRE}
+              {#if combustible}
                 <span class="frais">
                   {remplir(t.frais_combustible, { pct: catalogue.metropole.regles.taxe_combustible_pct, tx: fraisPort(vue, catalogue, catalogue.metropole.regles.livraison_tx) })}
                 </span>
               {/if}
               {#if flotte}
-                {@const q = pasPanier(article.objet)}
-                {@const prix = coutAchat(vue, catalogue, article, ville.id, q)}
+                {@const prix = coutAchat(vue, catalogue, article, ville.id, pas)}
                 {@const libres = souteMax(flotte.flotte) - soute(flotte.flotte)}
                 <button
                   class="lien soute"
-                  disabled={jeu.occupe || prix > vue.etat.tx || q * (fiche(article.objet)?.poids_kg ?? 1) > libres + 1e-6}
+                  disabled={jeu.occupe || prix > vue.etat.tx || pas * (fiche(article.objet)?.poids_kg ?? 1) > libres + 1e-6}
                   onclick={() => emporter(article, flotte.numero)}
                 >
                   {remplir(t.emporter, { nom: nomFlotte(vue, flotte.numero), tx: nombre(prix) })}
@@ -161,199 +212,221 @@
 
 <style>
   .vitrine {
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-    padding: 0 20px;
+    display: flow-root;
+    padding: 6px 18px 24px;
   }
   section {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    display: flow-root;
+    margin-top: 18px;
   }
   h2 {
     display: flex;
-    align-items: baseline;
-    gap: 12px;
-    margin: 0;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 12px;
+    font: 700 15px/1 var(--titre);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #f2f6fc;
   }
   h2 b {
-    font: 700 16px var(--titre);
-    letter-spacing: 0.14em;
-    color: #e8f3ff;
-    text-transform: uppercase;
+    color: var(--b-clair);
   }
-  h2 span {
-    font: 400 13px var(--corps);
-    color: #8fb0d3;
+  .sous {
+    font: 400 13px/1.2 var(--corps);
+    letter-spacing: 0;
+    text-transform: none;
+    color: #a9bfdc;
+  }
+  .n {
+    font: 700 12px/1 var(--corps);
+    letter-spacing: 0;
+    color: #a9bfdc;
+    padding: 4px 7px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+  .trait {
+    flex: 1;
+    min-width: 20px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--b-clair), rgba(255, 255, 255, 0.06) 60%);
+    opacity: 0.6;
   }
   .cartes {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
     gap: 12px;
   }
   article {
-    display: grid;
-    grid-template-columns: 128px minmax(0, 1fr);
-    min-height: 146px;
-    background: rgba(4, 10, 22, 0.86);
-    border: 1px solid rgba(120, 190, 255, 0.18);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: rgba(4, 10, 22, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+    backdrop-filter: blur(12px);
+    overflow: hidden;
+  }
+  article::before {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    top: 0;
+    width: 42px;
+    height: 2px;
+    background: var(--b-clair);
   }
   article.dedans {
-    border-color: rgba(95, 224, 160, 0.45);
+    border-color: rgba(95, 224, 160, 0.55);
   }
   .image {
     position: relative;
     display: block;
-    overflow: hidden;
-    background: radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--vif) 14%, transparent), rgba(2, 6, 14, 0.95) 70%);
+    height: 112px;
+    flex: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: #0b1220;
   }
   .image img {
-    position: absolute;
-    inset: 0;
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
-  .sans {
+  .rayon {
     position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    padding: 8px;
-    color: var(--vif);
-    font: 700 13px var(--titre);
-    letter-spacing: 0.16em;
-    text-align: center;
-    text-transform: uppercase;
+    left: 8px;
+    top: 8px;
+    padding: 3px 7px;
+    background: rgba(4, 10, 22, 0.88);
+    color: #e8f0fa;
+    font: 600 12px/1.2 var(--corps);
+    letter-spacing: 0.04em;
   }
   .corps {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    flex: 1;
     min-width: 0;
-    padding: 12px 14px;
+    padding: 12px 14px 14px;
   }
   .nom {
-    font: 600 16px var(--corps);
-    color: #e8f3ff;
+    font: 700 15px/1.2 var(--corps);
+    color: #f2f6fc;
   }
   .effet {
-    display: -webkit-box;
-    overflow: hidden;
-    font-size: 13px;
-    line-height: 1.35;
-    color: #8fb0d3;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
+    font: 500 13px/1.3 var(--corps);
+    color: #c9d6ea;
   }
   .possede {
-    font-size: 12px;
-    color: #7d95b8;
+    font: 500 12px/1.3 var(--corps);
+    color: #a9bfdc;
   }
   .bas {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
     margin-top: auto;
-    padding-top: 6px;
+    padding-top: 10px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
   }
   .prix {
     display: inline-flex;
     align-items: baseline;
-    gap: 4px 8px;
-    flex-wrap: wrap;
-    font: 19px var(--mono);
-    color: #e8f3ff;
+    gap: 4px;
+    font-family: var(--b-police);
+    font-weight: var(--b-poids);
+    font-style: var(--b-style);
+    color: var(--b-clair);
+    font-size: var(--b-prix, 24px);
+    line-height: 1;
     white-space: nowrap;
   }
   .prix small {
-    font-size: 12px;
-    color: #8fb0d3;
+    font: 700 12px/1 var(--corps);
+    color: #a9bfdc;
   }
-  .ajout,
-  .dans {
+  .ajout {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 34px;
+    height: 32px;
     padding: 0 12px;
-    white-space: nowrap;
-  }
-  .dans {
-    border: 1px solid rgba(95, 224, 160, 0.5);
-    background: rgba(95, 224, 160, 0.08);
-    color: #5fe0a0;
-    font: 600 13px var(--corps);
+    border: 1px solid var(--b-clair);
+    border-radius: var(--b-rayon);
+    background: transparent;
+    color: var(--b-clair);
+    font: 700 12px/1 var(--corps);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     cursor: pointer;
+  }
+  .ajout:hover {
+    background: color-mix(in srgb, var(--b-clair) 14%, transparent);
+  }
+  .pas {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .lab {
+    font: 600 11px/1 var(--corps);
+    color: #7ce0a8;
+    letter-spacing: 0.02em;
+  }
+  .ctl {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #5fe0a0;
+    border-radius: var(--b-rayon, 0);
+    background: rgba(95, 224, 160, 0.1);
+  }
+  .ctl button {
+    width: 34px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 0;
+    color: #c9f5dd;
+    cursor: pointer;
+  }
+  .ctl button:hover {
+    background: rgba(95, 224, 160, 0.18);
+  }
+  .ctl b {
+    min-width: 30px;
+    text-align: center;
+    font: 700 15px/1 var(--corps);
+    color: #e8fff2;
+    font-variant-numeric: tabular-nums;
   }
   .lien {
     padding: 0;
     border: 0;
     background: none;
-    color: #8fb0d3;
+    color: #43d1ff;
     font: inherit;
     text-decoration: underline;
-    text-underline-offset: 2px;
     cursor: pointer;
   }
-  .lien:hover:not(:disabled) {
-    color: #e8f3ff;
-  }
   .lien:disabled {
-    opacity: 0.45;
-    cursor: default;
+    color: #6d7f95;
+    cursor: not-allowed;
   }
   .soute {
     align-self: flex-start;
+    margin-top: 6px;
     font-size: 12px;
   }
   .frais {
-    font-size: 12px;
-    line-height: 1.35;
-    color: #7d95b8;
-  }
-
-  /* Peu d'articles : grandes cartes illustrées, deux par ligne. */
-  .grandes .cartes {
-    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-  }
-  .grandes article {
-    grid-template-columns: none;
-    grid-template-rows: auto 1fr;
-  }
-  .grandes .image {
-    aspect-ratio: 16 / 10;
-    max-height: 330px;
-  }
-  .grandes .image::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, transparent 60%, rgba(4, 10, 22, 0.9));
-  }
-  .grandes .corps {
-    gap: 6px;
-    padding: 18px 22px 20px;
-  }
-  .grandes .nom {
-    font-size: 22px;
-  }
-  .grandes .prix {
-    font-size: 26px;
-  }
-  @media (max-width: 900px) {
-    .vitrine {
-      padding: 0 12px;
-    }
-    .cartes,
-    .grandes .cartes {
-      grid-template-columns: 1fr;
-    }
-    article {
-      grid-template-columns: 96px minmax(0, 1fr);
-    }
+    margin-top: 6px;
+    font: 400 12px/1.3 var(--corps);
+    color: #a9bfdc;
   }
 </style>

@@ -9,14 +9,21 @@
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { jeu } from '../../lib/base.svelte';
-  import { duree, nombre, remplir } from '../../lib/format';
+  // D749 (maquette V5) : c'est la guerre des drapeaux, une par saison (une semaine réelle, D831), organisée par
+  // l'Imperium ; encadré « Ce que rapporte la saison » sans montant (Q-D749-1 à 5 encore ouvertes, D750).
+  import { nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { DrapeauTransit } from '../../types/DrapeauTransit';
   import type { EffortGuerre } from '../../types/EffortGuerre';
+  import type { VueBase } from '../../types/VueBase';
   import { nomVille } from '../../lib/villes';
+  import { echeance } from './institutions';
+
+  let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.effort;
   const planetes: Record<string, string> = textes.jeu.planetes;
+  const saisons: Record<string, string> = textes.jeu.planete.saisons;
 
   let page = $state<EffortGuerre | null>(null);
   let erreur = $state(false);
@@ -87,10 +94,10 @@
         </div>
       {/each}
       <div class="semaine">
-        <span class="lbl">{remplir(t.semaine, { n: String(page.semaine) })}</span>
+        <span class="lbl">{remplir(t.semaine, { saison: saisons[vue.date.saison] ?? vue.date.saison })}</span>
         <b>{t.drapeaux}</b>
         <span class="mono cloture">{t.cloture}</span>
-        <span class="mono reste">{duree(Math.max(0, page.cloture - maintenant))}</span>
+        <span class="mono reste">{echeance(page.cloture - maintenant)}</span>
       </div>
     </section>
 
@@ -99,7 +106,7 @@
         <section class="carte">
           <div class="entete">
             <span class="lbl">{t.transit}</span>
-            <span class="point"></span>
+            {#if page.transit.length > 0}<span class="point"></span>{/if}
             <span class="note">{t.transit_note}</span>
           </div>
           {#each page.transit as d, i (i)}
@@ -161,6 +168,15 @@
             <p class="rien">{t.aucune_semaine}</p>
           {/if}
         </section>
+
+        <!-- D749, D750 : ce que la saison rapporte, sans montant (Q-D749-1 à 5). -->
+        <section class="carte">
+          <span class="lbl">{t.rapporte}</span>
+          <ul class="gains">
+            <li><b>{t.rapporte_premiere[0]}</b>{t.rapporte_premiere[1]}</li>
+            <li><b>{t.rapporte_derniere[0]}</b>{t.rapporte_derniere[1]}</li>
+          </ul>
+        </section>
       </div>
 
       <div class="col">
@@ -215,7 +231,7 @@
 
         <section class="carte">
           <span class="lbl">{t.regles_titre}</span>
-          <p class="regles">{t.regles}</p>
+          <p class="regles">{remplir(t.regles, { temps: echeance(page.cloture - maintenant) })}</p>
         </section>
       </div>
     </div>
@@ -230,6 +246,23 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
+    /* Le visiophone est posé sur la page : une gouttière à droite, la marge du titre à gauche (D747). */
+    padding: 0 14px 18px 18px;
+  }
+  .gains {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #c9dbef;
+  }
+  .gains b {
+    font-weight: 700;
+    color: #e8f3ff;
   }
   .carte {
     display: flex;

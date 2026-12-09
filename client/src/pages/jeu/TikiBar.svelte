@@ -8,7 +8,9 @@
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue }: { vue: VueBase } = $props();
+  // D742 (34) : hors de ses heures (20 h à 2 h, heure réelle), le bar est fermé : « Ouvre dans 52 min ».
+  let { vue, ferme = null }: { vue: VueBase; ferme?: string | null } = $props();
+  const tv = textes.jeu.ville_v5.tiki;
 
   const t = textes.jeu.tiki_bar;
   const noms: Record<string, { nom: string; texte: string }> = t.cadeaux;
@@ -36,7 +38,7 @@
   {:else}
     <label class="pour">
       <span>{t.pour}</span>
-      <select bind:value={choisi}>
+      <select bind:value={choisi} disabled={ferme !== null} class:off={ferme !== null}>
         {#each colons as nom (nom)}<option value={nom}>{nom}</option>{/each}
       </select>
     </label>
@@ -45,13 +47,21 @@
         <li>
           <h3>{noms[c.id]?.nom ?? c.id}</h3>
           <p>{noms[c.id]?.texte ?? ''}</p>
+          <!-- D750 (Q20) : les cadeaux sont des badges décoratifs, payés en TX. -->
+          <span class="deco">{remplir(tv.badge, { tx: nombre(c.prix_tx) })}</span>
           <button
             class="cta"
-            disabled={jeu.occupe || choisi === '' || vue.etat.tx < c.prix_tx}
+            class:off={ferme !== null}
+            class:manque={ferme === null && vue.etat.tx < c.prix_tx}
+            disabled={jeu.occupe || ferme !== null || choisi === '' || vue.etat.tx < c.prix_tx}
             onclick={() =>
               void offrirCadeau({ base: choisi, cadeau: c.id }, remplir(t.offert, { nom: noms[c.id]?.nom ?? c.id, colon: choisi }))}
           >
-            {remplir(t.offrir, { tx: nombre(c.prix_tx) })}
+            {ferme !== null
+              ? remplir(tv.ouvre, { temps: ferme })
+              : vue.etat.tx < c.prix_tx
+                ? remplir(textes.jeu.ville_v5.manque, { tx: nombre(c.prix_tx - vue.etat.tx) })
+                : remplir(t.offrir, { tx: nombre(c.prix_tx) })}
           </button>
         </li>
       {/each}
@@ -127,7 +137,20 @@
     cursor: pointer;
   }
   .cta:disabled {
-    opacity: 0.45;
     cursor: not-allowed;
+  }
+  .cta.off {
+    background: transparent;
+    color: #ffb547;
+    border: 1px dashed rgba(255, 181, 71, 0.6);
+  }
+  select.off {
+    opacity: 0.5;
+    cursor: not-allowed;
+    border-style: dashed;
+  }
+  .deco {
+    font: 600 12px/1.3 var(--corps);
+    color: #f2b27a;
   }
 </style>

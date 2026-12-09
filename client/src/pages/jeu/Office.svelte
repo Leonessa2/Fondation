@@ -48,13 +48,20 @@
           {#if ou}<span class="etat">{ou}</span>{/if}
         </header>
         {#if article.ligue}<p class="ligue" class:wa={reserve}>{remplir(t.reserve, { ligue: majuscule(article.ligue) })}</p>{/if}
-        <button
-          class="btn plein"
-          disabled={jeu.occupe || reserve || vue.etat.tx < prix}
-          onclick={() => void agir({ type: 'acheter', objet: article.objet, quantite: 1 }, t.commande)}
-        >
-          {remplir(t.commander, { tx: nombre(prix) })}
-        </button>
+        <!-- D746, D747 : un seul bouton désactivé, la raison écrite dedans ; le manque de TX en orange. -->
+        {#if reserve}
+          <button class="btn desactive" disabled>{t.reserve_bouton}</button>
+        {:else if vue.etat.tx < prix}
+          <button class="btn manque" disabled>{remplir(textes.jeu.capitale.manque_tx, { tx: nombre(prix - vue.etat.tx) })}</button>
+        {:else}
+          <button
+            class="btn plein"
+            disabled={jeu.occupe}
+            onclick={() => void agir({ type: 'acheter', objet: article.objet, quantite: 1 }, t.commande)}
+          >
+            {remplir(t.commander, { tx: nombre(prix) })}
+          </button>
+        {/if}
       </article>
     {/each}
   </div>
@@ -66,6 +73,8 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+    /* Le visiophone est posé sur la page : une gouttière à droite, la marge du titre à gauche (D747). */
+    padding: 0 14px 18px 18px;
   }
   .aide,
   .note {

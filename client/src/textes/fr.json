@@ -270,7 +270,7 @@
       "vitesse_note": "Outil d’essai : tout va plus vite pour ta base seulement (production, trajets, cargos). L’avance prise reste.",
       "vitesse_faite": "Le temps de ta base va à ×{n}.",
       "vitesse_courte": "×{n}",
-      "date_jeu": "{saison}, jour {jour} · {heure}"
+      "date_jeu": "{saison}, J{jour} · {heure}"
     },
     "radio": {
       "titre": "Canal radio",
@@ -501,13 +501,13 @@
       "minerai_charge": "Minerai chargé",
       "tourelle": "Tourelle",
       "tourelle_uv_sol_0": "Tourelle UV du vieux stock",
-      "tourelle_mitrailleuse_sol": "Mitrailleuse contre Sol",
-      "tourelle_mitrailleuse_air": "Mitrailleuse contre Air",
-      "tourelle_laser_sol": "Tourelle Laser contre Sol",
-      "tourelle_laser_air": "Tourelle Laser contre Air",
-      "tourelle_obus_sol": "Canon à obus contre Sol",
-      "tourelle_uv_sol": "Tourelle UV contre Sol",
-      "tourelle_uv_air": "Tourelle UV contre Air",
+      "tourelle_mitrailleuse_sol": "Mitrailleuse contre sol",
+      "tourelle_mitrailleuse_air": "Mitrailleuse contre air",
+      "tourelle_laser_sol": "Tourelle Laser contre sol",
+      "tourelle_laser_air": "Tourelle Laser contre air",
+      "tourelle_obus_sol": "Canon à obus contre sol",
+      "tourelle_uv_sol": "Tourelle UV contre sol",
+      "tourelle_uv_air": "Tourelle UV contre air",
       "drone_espion": "Drone d’espionnage",
       "drone_explo": "Drone d’exploration",
       "veh_poste": "Navigation",
@@ -609,7 +609,7 @@
     "chantiers_planetaires": {
       "charge": "On ouvre les chantiers…",
       "erreur": "Les chantiers ne répondent pas. Réessaie dans un moment.",
-      "mon_civisme": "Mon civisme",
+      "mon_civisme": "Ton civisme",
       "points": "{n} pts",
       "rang": "Rang sur {planete}",
       "rang_n": "{n}e",
@@ -619,7 +619,7 @@
       "contributeurs": "{n} contributeurs à ce niveau",
       "donner_tx": "TX à donner (tu en as {n})",
       "donner_objet": "{objet} (en stock : {n})",
-      "contribuer": "Contribuer",
+      "contribuer": "Contribuer · {montant}",
       "merci": "Merci pour ta contribution : {nom}. Angie l’a notée.",
       "projet_actif": "ACTIF · encore {temps}",
       "projet_repos": "AU REPOS",
@@ -646,25 +646,27 @@
       "etapes": ["débat", "vote", "loi"],
       "legende": ["débat : les lois de la session sont affichées", "vote, modifiable jusqu’à la clôture", "promulgation par Angie"],
       "cloture_dans": "clôture dans {temps}",
-      "vote_dans": "vote dans {temps}",
+      "vote_dans": "Le vote ouvre dans {temps}",
       "prochaine_dans": "prochaine session dans {temps}",
       "en_vigueur": "En vigueur : {option}",
       "quorum": "Quorum {n} voix",
       "voix": "{n} voix",
+      "quorum_atteint": "{n} voix · quorum atteint",
+      "quorum_non": "{n} voix · quorum non atteint",
       "ouvertes": "Oui, ouvertes",
       "fermees": "Non, fermées",
       "prime_tx_h": "{tx} TX par heure",
       "sans_prime": "Pas de prime",
-      "mon_vote": " · mon vote",
+      "mon_vote": " · ton vote",
       "vote_fait": "Vote enregistré : {option}. Modifiable jusqu’à la clôture.",
       "vote_rate": "Le vote n’est pas passé.",
-      "statut_debat": "Le vote ouvre au J4.",
+      "statut_debat": "Le vote ouvre dans {temps}, au J4.",
       "statut_clos": "Vote clos : la loi adoptée s’applique dès la promulgation.",
       "statut_quorum": "Quorum non atteint pour l’instant : sans quorum, la règle actuelle est conservée.",
       "statut_pas_vote": "Tu n’as pas encore voté.",
       "statut_vote": "Vote enregistré, modifiable jusqu’à la clôture.",
       "tresor": "Trésor public",
-      "tresor_texte": "Les taxes votées par le Parlement, réellement encaissées. Il paie la prime Support ; caisse vide, la prime est perdue. Budget public.",
+      "tresor_texte": "Les taxes votées par le Parlement, réellement encaissées. Il paie la prime Support ; caisse vide, la prime est perdue.",
       "tresor_graphe": "Recettes et versements des 7 derniers jours",
       "recettes": "recettes 7 j",
       "versements": "versements",
@@ -677,7 +679,7 @@
       "lois": {
         "taxe_exotique": {
           "titre": "Taxe sur l’exotique étranger",
-          "texte": "Sur toute vente d’exotique d’une autre planète dans les Métropoles de {planete}, pillards de {planete} compris. Versée au Trésor public."
+          "texte": "Sur toute vente de minerai exotique d’une autre planète dans les Métropoles de {planete}, pillards de {planete} compris. Versée au Trésor public."
         },
         "traders_etrangers": {
           "titre": "Ouvrir les compagnies de {planete} aux Traders étrangers",
@@ -784,6 +786,143 @@
       "entrepot_vide": "L’Entrepôt est vide : rien à mettre en vente.",
       "radio_vendu": "Comptoir : {colon} a acheté {quoi}. +{tx} TX, taxe payée."
     },
+    "ville_v5": {
+      "manque": "Il te manque {tx} TX",
+      "sellr_sortie": {
+        "titre": "Vendre ton Entrepôt chez {nom}",
+        "detail": "{n} objets · ≈ {tx} TX après taxe et course",
+        "detail_un": "1 objet · ≈ {tx} TX après taxe et course",
+        "un": "De quoi couvrir ce panier.",
+        "tous": "De quoi couvrir tous tes paniers.",
+        "encore": "Il manquerait encore ≈ {tx} TX.",
+        "pas_assez": "Pas assez pour tes paniers.",
+        "assez_pour": "Assez pour {noms}. Il manquerait encore {reste}.",
+        "encore_pour": "≈ {tx} TX pour {nom}"
+      },
+      "annuaire": {
+        "tes_paniers": "Tes paniers",
+        "pct_ventes": "% ventes",
+        "pct_combustible": "% combustible",
+        "gen_i": "Gen I seulement",
+        "gen_suite": " : la suite est fabriquée par la ligue Worker.",
+        "ferme": "Fermé · ouvre dans {temps}",
+        "panier_1": "Panier · 1 article",
+        "panier_n": "Panier · {n} articles",
+        "en_route": "En route · {temps}"
+      },
+      "vitrine": {
+        "centrale": "Centrale",
+        "centrale_sous": "pompes, chaudières et turbines",
+        "contre_sol": "Contre sol",
+        "contre_air": "Contre air",
+        "catalogue": "Catalogue",
+        "dans_ton_panier": "Dans ton panier",
+        "turbine": "puissance selon la chaudière"
+      },
+      "tiki": {
+        "badge": "Badge décoratif · {tx} TX",
+        "ouvre": "Ouvre dans {temps}"
+      },
+      "avis": {
+        "texte": "Chaque raid d’un pillard d’une autre planète contre tes bases, tes flottes ou tes installations met une prime sur sa tête. L’intercepter rapporte la prime, qui baisse avec le temps ; piller sa colonie en rapporte une part.",
+        "contrebandiers": "Contrebandiers recherchés",
+        "contrebandiers_vide": "Aucun contrebandier recherché pour l’instant."
+      },
+      "comptoir": {
+        "vendre_texte": "L’objet quitte l’Entrepôt dès la mise en vente. Le premier colon qui achète l’emporte ; tu touches le prix moins la taxe de l’Imperium ({pct} %). L’acheteur paie la livraison. Marché surveillé : on ne vend ni équipiers ni contrebande.",
+        "ton_annonce": "Ton annonce",
+        "quantite_kg": "Quantité (kg)",
+        "sur": "sur {n}",
+        "mettre_en_vente": "Mettre en vente · {tx} TX",
+        "chez_acheteur": "Chez {nom}, tu toucherais ≈ {net} TX après taxe et course ({brut} TX au cours du jour, {cours} {unite})."
+      },
+      "recyclage": {
+        "occasion_texte": "Ce que les colons de la planète ont cédé au Centre, revendu à {pct} % du prix neuf.",
+        "enlever_texte": "Le Centre enlève légalement les déchets de ta mine : {prix} TX le kg, plus la course du camion. Sa facture vaut preuve devant le contrôleur de la Capitale. Apportés par une flotte arrêtée en ville, pas de course.",
+        "aucun_dechet": "Aucun déchet dans ton Entrepôt.",
+        "ferraille": "Ta ferraille ({kg}) se vend chez {nom}.",
+        "enlever": "Faire enlever · {tx} TX",
+        "dont_course": "dont {tx} TX de course"
+      },
+      "sellr": {
+        "familles": {
+          "minerais": "Minerais",
+          "metaux": "Métaux et matériaux",
+          "pieces": "Pièces"
+        },
+        "a_quai": "À quai",
+        "quai_texte": "Sa soute se vend sur place, sans attendre de cargo.",
+        "dans_soute": "Dans la soute",
+        "taxe": "Taxe ({pct} %)",
+        "tu_recevras": "Tu recevras",
+        "dans_entrepot": "Dans ton Entrepôt",
+        "objet_un": "1 objet",
+        "objets_n": "{n} objets",
+        "tout_cocher": "Tout cocher ({n})",
+        "coche": "Coche ce que tu vends : un cargo de {nom} vient le chercher à ta base.",
+        "autres": "Afficher les {n} autres objets ›",
+        "tout_ce_que": "Tout ce que {nom} rachète",
+        "offres": "{n} offres",
+        "cours_texte": "Au cours du jour, avant la taxe de l’Imperium.",
+        "cours_jaune": "En jaune et en tête : ce que tu as dans ton Entrepôt."
+      },
+      "enseigne": {
+        "enseignes": "Enseignes de la Métropole",
+        "ouvre": "Ouvre dans",
+        "horaires": "ouvert de {ouvre} h à {ferme} h, heure réelle",
+        "degats": "Dégâts de ta base",
+        "a_reparer": "à réparer",
+        "gardes": "Gardes en poste",
+        "contrat_en_cours": "contrat en cours",
+        "aucun_contrat": "aucun contrat en cours",
+        "missions": "Tes missions",
+        "accomplie": "accomplie",
+        "accomplies": "accomplies",
+        "primes": "Primes ouvertes",
+        "pillards": "pillards recherchés",
+        "ni_pillard": "ni pillard ni contrebandier",
+        "enlever": "À faire enlever",
+        "dechets": "déchets dans ton Entrepôt",
+        "aucun_dechet": "aucun déchet dans ton Entrepôt",
+        "drones": "Tes drones",
+        "dans_entrepot": "dans ton Entrepôt",
+        "annonces": "Tes annonces",
+        "en_cours": "en cours",
+        "aucune": "aucune en cours",
+        "a_vendre": "À vendre",
+        "objets_entrepot": "objets dans ton Entrepôt",
+        "panier": "Ton panier ici",
+        "article_1": "1 article",
+        "articles_n": "{n} articles",
+        "vide": "vide",
+        "rien": "rien de choisi",
+        "proteger": "Protéger ta base : Open Security",
+        "rachat": "Rachat",
+        "catalogue": "Catalogue",
+        "services": "Services",
+        "plein_definitif": "Payé, l’abonnement ne se résilie pas ; il ne se renouvelle pas non plus.",
+        "plein_requis": "Combustible du plein · obligatoire",
+        "plein_choisis": "Choisis un combustible",
+        "plein_attend": "Choisis le combustible",
+        "repair_texte": "Une équipe vient réparer les dégâts de ta base. Tu choisis combien. Ce que répare un point dépend du niveau de ta base (la somme des niveaux de tes bâtiments).",
+        "repair_le_point": "TX le point",
+        "repair_points": "Points à réparer",
+        "repair_calcul": "{n} points × {prix} TX =",
+        "repair_bouton": "Réparer · {tx} TX"
+      },
+      "visio": {
+        "articles_n": "{n} articles",
+        "ton_panier_chez": "Ton panier chez {nom}",
+        "comptoir": "Le Comptoir",
+        "mettre_en_vente": "Mettre en vente",
+        "metropole": "Métropole",
+        "vendre_lot": "Vendre le lot · {tx} TX",
+        "ton_solde": "Ton solde",
+        "envoyee": "Commande envoyée · {tx} TX",
+        "payee": "Payée, elle ne s’annule plus. Le cargo arrive à ta base dans",
+        "commander_depuis": "Commander depuis {ville}"
+      }
+    },
     "tiki_bar": {
       "titre": "Offrir un cadeau",
       "charge": "On cherche les colons de la planète…",
@@ -801,7 +940,7 @@
       }
     },
     "compagnies": {
-      "capitale": { "nom": "la Capitale", "metier": "Passe les commandes du lundi de la planète.", "slogan": "" },
+      "capitale": { "nom": "la Capitale", "metier": "Passe la commande du jour de la planète.", "slogan": "" },
       "sellr": {
         "nom": "Sellr",
         "metier": "Rachète ton minerai, tes lingots et tes pièces.",
@@ -873,7 +1012,7 @@
         "slogan": "Vous dormez. Nous veillons."
       },
       "recyclage": {
-        "nom": "Centre de recyclage",
+        "nom": "Centre de Recyclage",
         "metier": "Rachète l’occasion, revend l’occasion.",
         "slogan": "Rien ne se perd. Tout se revend."
       },
@@ -890,7 +1029,7 @@
       "avis": {
         "nom": "Avis de Recherche",
         "metier": "Cargaisons étrangères repérées par les Superviseurs.",
-        "slogan": "Vaisseaux de Teide surpris avec une cargaison étrangère par un Superviseur."
+        "slogan": "Contrebandiers et pillards : leur tête a un prix."
       }
     },
     "outils": {
@@ -924,6 +1063,7 @@
       "niveau_pas_zero": "Rétrograde d’abord ce bâtiment jusqu’au niveau 0.",
       "batiment_pas_vide": "Vide d’abord ce bâtiment (stock, charge et modules).",
       "reserve_ligue": "Cet article est réservé aux membres d’une ligue.",
+      "tiki_ferme": "Le Tiki Bar est fermé : il ouvre de 20 h à 2 h du matin, heure réelle.",
       "demande_invalide": "Cette action n'est pas possible.",
       "niveau_max": "Niveau maximal atteint.",
       "niveau_min": "Ce bâtiment est déjà au niveau 0.",
@@ -2831,28 +2971,27 @@
     "ligues": {
       "titre": "Les ligues",
       "intro": "Quatre façons de servir l’Impératrice. Chaque ligue offre des objets à l’adhésion, réserve certains équipements à ses membres et propose un contrat chaque semaine.",
-      "ma_ligue": "Ma ligue",
+      "ma_ligue": "Ta ligue",
       "membre_depuis": "Membre depuis {temps}",
       "avantages": "Avantages des membres",
-      "provisoire": "valeurs provisoires, à équilibrer",
-      "actif": "actif",
-      "bientot": "bientôt",
+      "actif": "pour les membres",
+      "bientot": "à venir",
       "offert": "Offert à l’adhésion",
-      "offert_note": "Les objets offerts restent à vous si vous quittez la ligue. Une seule fois par compte : la Chambre a de la mémoire.",
+      "offert_note": "Les objets offerts restent à toi si tu quittes la ligue. Une seule fois par compte : la Chambre a de la mémoire.",
       "deja_recu": "déjà reçu",
       "rien_offert": "Rien encore : les cadeaux de cette ligue arrivent avec ses règles.",
       "compagnie": "Compagnie réservée",
       "adherer": "Adhérer à la ligue {nom}",
-      "adherer_texte": "Les cadeaux d’adhésion arrivent à l’Entrepôt. Vous pourrez changer de ligue dans 7 jours.",
-      "quitter_texte": "Vous quitterez la ligue {ancienne}. Changement possible une fois tous les 7 jours.",
+      "adherer_texte": "Les cadeaux d’adhésion arrivent à l’Entrepôt. Tu pourras changer de ligue dans 7 jours.",
+      "quitter_texte": "Tu quitteras la ligue {ancienne}. Changement possible une fois tous les 7 jours.",
       "attendre": "Changement possible dans {temps}",
-      "mi_jeu": "La Chambre n’accepte que les colons confirmés : revenez quand votre Commandement aura atteint le niveau {n}.",
-      "mi_jeu_bouton": "Commandement niveau {n} requis",
-      "votre": "Votre ligue",
-      "votre_texte": "Vous êtes membre : ses avantages actifs comptent pour vous.",
+      "mi_jeu": "La Chambre n’accepte que les colons confirmés : reviens quand tu auras atteint le rang {n} : le rang monte avec les chapitres du jeu.",
+      "mi_jeu_bouton": "Rang {n} requis",
+      "votre": "Ta ligue",
+      "votre_texte": "Tu es membre : ses avantages actifs comptent pour toi.",
       "membre": "Membre",
       "fait": "Bienvenue dans la ligue {nom}.",
-      "regle": "Changer de ligue : une fois tous les 7 jours. En partant, les objets réservés de l’ancienne ligue deviennent inutilisables jusqu’à votre retour.",
+      "regle": "Changer de ligue : une fois tous les 7 jours. En partant, les objets réservés de l’ancienne ligue deviennent inutilisables jusqu’à ton retour.",
       "liste": {
         "raider": {
           "nom": "Raider",
@@ -2969,7 +3108,7 @@
       }
     },
     "ventes": {
-      "commandes": "Commandes de la semaine",
+      "commandes": "Commande du jour",
       "commandes_fin": "encore {temps}",
       "rare": "rare",
       "commande_avance": "{fait} / {total}",
@@ -2978,8 +3117,8 @@
       "rien_a_livrer": "Rien en stock",
       "remplie": "Remplie",
       "livree": "Livraison partie : {quoi} de {objet}.",
-      "commandes_note": "La Capitale paie 2 fois le prix de Sellr, 3 fois pour un minerai rare. Tous les colons de la planète livrent jusqu’à la quantité demandée : un cargo l’emporte à la Capitale, la taxe de la vente s’applique. Nouvelles commandes chaque lundi à midi.",
-      "commandes_aucune": "Pas de commande en ce moment : les premières paraissent le lundi à midi.",
+      "commandes_note": "La Capitale paie 2 fois le prix de Sellr, 3 fois pour un minerai rare. Tous les colons de la planète livrent jusqu’à la quantité demandée : un cargo l’emporte à la Capitale, la taxe de la vente s’applique. Une nouvelle commande chaque jour à midi.",
+      "commandes_aucune": "Pas de commande en ce moment : la prochaine paraît à midi.",
       "soute_ici": "{nom} est ici · sa soute",
       "vendre_soute": "Vendre la soute · {tx} TX",
       "soute_vendue": "{nom} : soute vendue, {tx} TX.",
@@ -3013,7 +3152,7 @@
       "total": "Total",
       "paye": "Payé à la commande. Ton solde passera à {tx} TX.",
       "manque": "Il te manque {tx} TX.",
-      "commander": "Commander le panier · {tx} TX",
+      "commander": "Commander · {tx} TX",
       "un_cargo": "Un cargo pour tout le panier · arrive en {temps}",
       "autres": "Tes autres paniers",
       "tes_paniers": "Tes paniers · {n}",
@@ -3049,7 +3188,7 @@
       },
       "tout": "Tout",
       "tu_en_as": "Tu en as : {n}",
-      "rachat": "rachat {tx} TX",
+      "rachat": "revente {tx} TX",
       "revendre": "Revendre",
       "emporter": "Dans la soute de {nom} · {tx} TX",
       "titres_groupes": {
@@ -3218,12 +3357,12 @@
       }
     },
     "annonces": {
-      "niveau": "Niveau {n}",
+      "niveau": "Difficulté {n}",
       "prime": "Prime",
-      "voir": "Voir les détails",
+      "voir": "Voir la mission",
       "marquee": "Sur ta carte",
       "intro": "Au premier qui accomplit la mission : une annonce n’est réservée à personne.",
-      "titre": "Mission · niveau {n}",
+      "titre": "Mission · difficulté {n}",
       "retrait": "À récupérer",
       "livraison": "À livrer",
       "poids": "Poids",
@@ -3650,13 +3789,41 @@
       "introuvable": "Adresse introuvable sur le réseau de Teide.",
       "favoris": "FAVORIS",
       "aucun_favori": "Aucun favori.",
-      "aide_favoris": "L’étoile ☆ de la barre d’adresse ajoute la page ouverte.",
-      "extensions": "Extensions",
-      "aucune_extension": "Aucune extension installée.",
-      "extensions_bientot": [
-        "Calculateur de saut",
-        "Traducteur aliarien",
-        "Bloqueur de pubs NNN"
+      "aide_favoris": "L’étoile ☆ de la barre d’adresse ajoute la page ouverte."
+    },
+    "smartphone": {
+      "nom": "Smartphone",
+      "ranger": "Ranger le smartphone",
+      "applis": "Applications",
+      "a_venir": "à venir",
+      "retour": "Retour à l’accueil",
+      "ouvrir_playlist": "Ouvrir la Playlist",
+      "lire": "Lecture",
+      "pause": "Pause",
+      "precedent": "Morceau précédent",
+      "suivant": "Morceau suivant",
+      "volume": "Volume",
+      "progression": "Avancée du morceau",
+      "morceaux": "Morceaux de la Playlist",
+      "apps": {
+        "bloc_note": "Bloc-note",
+        "messages": "Messages",
+        "journal": "Journal",
+        "calculs": "Calculs",
+        "playlist": "Playlist",
+        "ag": "AG",
+        "tiki_bar": "Tiki Bar",
+        "reglages": "Réglages"
+      },
+      "aides": {
+        "journal": "Le journal de ta base, dans le Canal radio",
+        "tiki_bar": "Le Tiki Bar de Port-Sélène"
+      },
+      "playlist": [
+        { "titre": "Néons de Port-Sélène", "artiste": "Playlist du colon" },
+        { "titre": "Hymne à l’Impératrice (version longue)", "artiste": "Chœur impérial" },
+        { "titre": "Poussière d’Aliare", "artiste": "Les Foreurs" },
+        { "titre": "Signal faible", "artiste": "Riverdale FM" }
       ]
     },
     "mine": {
@@ -3894,16 +4061,44 @@
     "capitale": {
       "titre": "Capitale",
       "sur": "Capitale impériale · siège du gouvernement",
-      "texte": "Ici, les colons votent les lois, Angie publie les décrets et chacun finance les chantiers de la planète.",
-      "institutions": "Institutions",
-      "institutions_sous": "Entre dans un service pour voter, financer ou consulter.",
-      "entrer": "Entrer",
+      "texte": "Ici, les colons votent les lois, Angie, l’IA de Teide, publie les décrets et chacun finance les chantiers de la planète.",
       "bientot": "Bientôt",
-      "bientot_long": "Pas encore ouvert.",
-      "ouvertes": "Ouvertes",
       "retour": "Capitale",
       "solde": "Ton solde",
-      "batiments": "Les bâtiments de la Capitale",
+      "batiments": "Les institutions de la Capitale",
+      "vote_ouvre": "Le vote ouvre",
+      "vote_en_cours": "Vote au Parlement",
+      "vote_prochain": "Prochaine session",
+      "dans": "dans {temps}",
+      "cloture_dans": "clôture dans {temps}",
+      "commande_jour": "Commande du jour",
+      "commande_nouvelle": "nouvelle dans {temps}",
+      "commande_aucune": "aucune pour l’instant",
+      "manque_tx": "Il te manque {tx} TX",
+      "indique_montant": "Indique un montant",
+      "commande": {
+        "titre": "Commande du jour",
+        "nouvelle": "nouvelle dans {temps}",
+        "complete": "Commande complète",
+        "premier": "Le premier colon qui livre tout, chaque minerai à la quantité demandée, la remporte.",
+        "livrer": "Livrer la commande · {tx} TX",
+        "livree": "Commande livrée : un cargo l’emporte à la Capitale.",
+        "manque_tous": "Il te manque les {n} minerais",
+        "manque_un": "Il te manque 1 minerai",
+        "manque_n": "Il te manque {n} minerais",
+        "remplie": "Remplie",
+        "note": "Une commande se livre en entier. Certains minerais y sont payés moins que chez Sellr, mais la commande complète vaut plus. Un cargo l’emporte à la Capitale, la taxe de la vente s’applique. Le premier colon qui livre la commande complète remporte l’offre. Nouvelle commande chaque jour, à d’autres prix.",
+        "aucune": "Pas de commande en ce moment : la prochaine paraît bientôt."
+      },
+      "sellr": {
+        "titre": "Vendre ton Entrepôt chez Sellr",
+        "detail": "{n} objets · ≈ {tx} TX après taxe et course",
+        "couvre": "De quoi tout couvrir.",
+        "assez_pour": "Assez pour {noms}.",
+        "manquerait": "Il manquerait encore {liste}.",
+        "manquerait_un": "Il manquerait encore ≈ {tx} TX.",
+        "pour": "≈ {tx} TX pour {nom}"
+      },
       "familles": {
         "commerce": "Commerce",
         "gouvernement": "Gouvernement",
@@ -3911,15 +4106,15 @@
         "services": "Services publics"
       },
       "services": {
-        "chambre": { "nom": "Chambre de Commerce", "desc": "Les ligues : adhésion, avantages, cadeaux." },
-        "commandes": { "nom": "Bureau des commandes", "desc": "Chaque lundi, les commandes de minerai de la planète : payées 2 à 3 fois le prix de Sellr, livrées par cargo." },
-        "parlement": { "nom": "Parlement", "desc": "Les colons votent les lois de la planète, sur un cycle de 7 jours." },
-        "decrets": { "nom": "Décrets et registre", "desc": "Les ordres de l’Impératrice et d’Angie, et le registre des lois." },
-        "chantiers": { "nom": "Chantiers planétaires", "desc": "Financés par les dons des colons, pour toute la planète ; ils rapportent du civisme." },
-        "effort": { "nom": "Effort de guerre", "desc": "Drapeaux, transferts et porte-drapeaux : où en est ta planète face aux autres." },
-        "classements": { "nom": "Classements", "desc": "Les colons, chaque ligue, le civisme, les drapeaux." },
-        "reseaux": { "nom": "Régie des réseaux", "desc": "Électricité, eau et gaz de ville : la Capitale branche ta Centrale à son réseau, par abonnement à la semaine." },
-        "office": { "nom": "Office des bâtiments", "desc": "Fonderie, Recycleur et bâtiments de ligue en kit, livrés à ton Entrepôt." }
+        "chambre": { "nom": "Chambre de Commerce", "onglet": "Chambre de Commerce", "carte": "Les ligues : adhésion, avantages, cadeaux.", "desc": "Les ligues : adhésion, avantages, cadeaux." },
+        "commandes": { "nom": "Bureau des commandes", "onglet": "Commandes", "carte": "Chaque jour, une commande à livrer en entier.", "desc": "Chaque jour, une commande de plusieurs minerais, payée quand elle est livrée en entier." },
+        "parlement": { "nom": "Parlement", "onglet": "Parlement", "carte": "Les colons votent les lois, sur 7 jours.", "desc": "Les colons votent les lois de la planète, sur un cycle de 7 jours." },
+        "decrets": { "nom": "Décrets et registre", "onglet": "Décrets", "carte": "Les ordres de l’Impératrice et d’Angie.", "desc": "Les ordres de l’Impératrice et d’Angie, l’IA de Teide, et le registre des lois." },
+        "chantiers": { "nom": "Chantiers planétaires", "onglet": "Chantiers", "carte": "Tes dons pour la planète, en civisme.", "desc": "Financés par les dons des colons, pour toute la planète ; ils rapportent du civisme." },
+        "effort": { "nom": "Effort de guerre", "onglet": "Effort de guerre", "carte": "La guerre des drapeaux, chaque saison.", "desc": "La guerre des drapeaux : chaque saison, l’Imperium oppose les trois planètes, à la gloire de l’Impératrice." },
+        "classements": { "nom": "Classements", "onglet": "Classements", "carte": "Les colons, chaque ligue, le civisme, les drapeaux.", "desc": "Les colons, chaque ligue, le civisme, les drapeaux." },
+        "reseaux": { "nom": "Régie des réseaux", "onglet": "Réseaux", "carte": "Électricité, eau et gaz pour ta Centrale.", "desc": "Électricité, eau et gaz de ville : la Capitale branche ta Centrale à son réseau, par abonnement à la semaine." },
+        "office": { "nom": "Office des bâtiments", "onglet": "Office", "carte": "Fonderie, Recycleur et bâtiments de ligue en kit.", "desc": "Fonderie, Recycleur et bâtiments de ligue en kit, livrés à ton Entrepôt." }
       }
     },
     "classements": {
@@ -3952,7 +4147,7 @@
         },
         "drapeaux": {
           "nom": "Drapeaux",
-          "unite": "Flag Points"
+          "unite": "Points de drapeau"
         }
       },
       "systeme": "Système",
@@ -3960,7 +4155,7 @@
       "colon": "Colon",
       "ligue": "Ligue",
       "planete": "Planète",
-      "vous": "(vous)",
+      "vous": "(toi)",
       "sept_jours": "7 J",
       "sans_photo": "Pas encore de classement d’il y a sept jours pour ce colon.",
       "sans_ligue": "Sans ligue",
@@ -3973,39 +4168,42 @@
     "effort": {
       "charge": "On compte les drapeaux…",
       "erreur": "L’Effort de Guerre ne répond pas. Réessaie dans un moment.",
-      "ma_planete": "Ma planète",
+      "ma_planete": "Ta planète",
       "adversaire": "Adversaire",
-      "flag_points": "{n} Flag Points",
-      "semaine": "Semaine {n}",
+      "flag_points": "{n} points de drapeau",
+      "semaine": "Saison · {saison}",
       "drapeaux": "Drapeaux",
-      "cloture": "clôture lundi 23:59",
+      "cloture": "clôture dans",
       "transit": "Drapeaux en transit",
-      "transit_note": "Un drapeau volé voyage dans la soute : mets la flotte à 0 % pour qu’il rentre.",
+      "transit_note": "Un drapeau volé voyage dans la soute : mets la flotte à 0 % (son état : dégâts à 100 %) pour qu’il rentre.",
       "en_escale": "En escale à {ville}, attend l’ordre de rentrer.",
       "eta": "Temps avant l’arrivée de l’étape en cours",
       "emporte": "{qui} emporte le drapeau de {de} (vers {vers})",
       "aucun_transit": "Aucun drapeau en chemin.",
-      "precedentes": "Semaines précédentes",
+      "precedentes": "Saisons précédentes",
       "s": "S{n}",
-      "gagnee": "Semaine {n} gagnée par {planete}.",
-      "gagnee_bonus": "Semaine {n} gagnée par {planete} : extraction +{ext} % et minerai exotique racheté +{exo} % jusqu’à jeudi soir.",
-      "egalite": "Semaine {n} : égalité en tête, pas de gagnante.",
-      "aucune_semaine": "Pas encore de semaine close.",
-      "mon_drapeau": "Mon drapeau",
+      "gagnee": "Saison {n} gagnée par {planete}.",
+      "gagnee_bonus": "Saison {n} gagnée par {planete} : extraction +{ext} % et minerai exotique racheté +{exo} % jusqu’à jeudi soir.",
+      "egalite": "Saison {n} : égalité en tête, pas de gagnante.",
+      "aucune_semaine": "Pas encore de saison close.",
+      "rapporte": "Ce que rapporte la saison",
+      "rapporte_premiere": ["La planète qui s’illustre le plus", " reçoit de l’Imperium des crédits d’ordres de manœuvre, versés à sa Capitale : les colons choisissent au Parlement le service à demander, comme une frappe tactique ou des crédits."],
+      "rapporte_derniere": ["La dernière", " reçoit des allocations de l’Imperium, versées à sa Capitale pour financer les chantiers planétaires."],
+      "mon_drapeau": "Ton drapeau",
       "reserve": "Réservé au grade Major. Tu es Recrue : ton drapeau arrive avec ce grade.",
       "en_attendant": "En attendant : intercepte les voleurs, ou couvre une base en Support.",
-      "pas_encore": "Ton drapeau de la semaine arrive à ta prochaine visite.",
+      "pas_encore": "Ton drapeau de la saison arrive à ta prochaine visite.",
       "chez_moi": "À ta base. Un raid réussi contre ta colonie peut le prendre.",
       "emporte_par": "Emporté par {chez}, encore dans sa soute.",
-      "chez_lui": "Chez {chez}. Raide sa colonie pour le reprendre.",
+      "chez_lui": "Chez {chez}. Pille sa colonie pour le reprendre.",
       "en_chemin": "en chemin · F{n}",
       "a_la_base": "à la base",
-      "mes_points": "Tes Flag Points : {n}.",
+      "mes_points": "Tes points de drapeau : {n}.",
       "porte_drapeaux": "Porte-drapeaux de {planete}",
       "drap": "{n} drap.",
       "personne": "Personne pour l’instant.",
-      "regles_titre": "Règles de la semaine",
-      "regles": "Ouverture le mardi : chaque colon Major reçoit son drapeau. Un raid réussi en prend un (3 au maximum, un par planète d’origine) ; il compte une fois rentré à la base. Lundi soir, la planète dont les colons en détiennent le plus gagne la semaine ; les drapeaux d’autres colons gardés jusqu’au bout rapportent des Flag Points."
+      "regles_titre": "Règles de la saison",
+      "regles": "À l’ouverture de la saison : chaque colon Major reçoit son drapeau. Un raid réussi en prend un (3 au maximum, un par planète d’origine) ; il compte une fois rentré à la base. À la clôture (dans {temps}), la planète dont les colons en détiennent le plus gagne la saison ; les drapeaux d’autres colons gardés jusqu’au bout rapportent des points de drapeau."
     },
     "decrets": {
       "charge": "On ouvre le registre…",
@@ -4020,7 +4218,7 @@
       "victoire": {
         "titre": "Bonus de la victoire",
         "texte": "La Foreuse extrait {ext} % de plus et le minerai exotique se rachète {exo} % plus cher. Angie rappelle que la productivité est une forme de patriotisme.",
-        "pourquoi": "Victoire en semaine {n} de l’Effort de Guerre."
+        "pourquoi": "Victoire en saison {n} de l’Effort de guerre."
       },
       "permanent": "Permanent",
       "en_vigueur": "En vigueur",
@@ -4028,7 +4226,7 @@
         "partout": "Permanent · s’applique à toutes les planètes.",
         "pillage": {
           "titre": "Plafond de pillage",
-          "texte": "Un raid, même coordonné, ne peut emporter plus de {pct} % du minerai stocké d’une base (brut ou raffiné). Les TX, eux, ne se volent pas : l’Empire y veille."
+          "texte": "Un raid, même coordonné, ne peut emporter plus de {pct} % du minerai stocké d’une base (brut ou raffiné). Les TX, eux, ne se volent pas : l’Imperium y veille."
         },
         "abri": {
           "titre": "Abri des jeunes colonies",
@@ -4064,6 +4262,7 @@
       "en_stock": "Kit à l’Entrepôt",
       "en_route": "En livraison",
       "reserve": "Réservé à la ligue {ligue}",
+      "reserve_bouton": "Pour les membres de la ligue",
       "commander": "Commander · {tx} TX",
       "commande": "Kit commandé : il arrive par cargo à ton Entrepôt.",
       "note": "Un bâtiment se désinstalle au niveau 0, vide : son kit revient à l’Entrepôt."
@@ -4377,7 +4576,7 @@
     },
     "journal": {
       "commandes_source": "Capitale",
-      "commandes_publiees": "La Capitale de {planete} publie ses commandes de la semaine, payées 2 à 3 fois le prix de Sellr, jusqu’à lundi prochain.",
+      "commandes_publiees": "La Capitale de {planete} publie la commande du jour, payée 2 à 3 fois le prix de Sellr, jusqu’à demain midi.",
       "commande_remplie": "La commande de {objet} de la Capitale est remplie à {pct} % : dépêche-toi de livrer ce qu’il reste.",
       "commandes_voir": "Commandes",
       "raid": "Raid",

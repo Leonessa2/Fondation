@@ -5,7 +5,7 @@
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { agir, demander, fiche, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
-  import { nombre, remplir } from '../../lib/format';
+  import { nombre, poids, remplir } from '../../lib/format';
   import ImageObjet from './ImageObjet.svelte';
   import { fraisPort } from '../../lib/ventes.svelte';
   import { trajet } from '../../lib/villes';
@@ -13,7 +13,10 @@
   import type { Occasion } from '../../types/Occasion';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue }: { vue: VueBase } = $props();
+  // D746 (44) : les kilos de déchets à faire enlever, pour l'encadré de la page.
+  let { vue, kg = $bindable(0) }: { vue: VueBase; kg?: number } = $props();
+  const tv = textes.jeu.ville_v5.recyclage;
+  const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
 
   const t = textes.jeu.centre_recyclage;
   const catalogue = jeu.catalogue!;
@@ -61,9 +64,17 @@
   const dechets = $derived(
     catalogue.capitale.inspection.dechets
       .map((objet) => ({ objet, kg: (vue.etat.entrepot as Record<string, number>)[objet] ?? 0 }))
-      .filter((d) => d.kg > 0),
+      // D750 (Q14) : le Centre n'enlève que les déchets ; la ferraille se vend chez l'acheteur de la Métropole.
+      .filter((d) => d.kg > 0 && d.objet !== 'ferraille'),
+  );
+  const ferraille = $derived((vue.etat.entrepot as Record<string, number>).ferraille ?? 0);
+  const acheteur = $derived(
+    (catalogue.metropole.ville.find((v) => v.id === vue.etat.metropole) ?? catalogue.metropole.ville[0]).acheteur,
   );
   const kgDechets = $derived(dechets.reduce((s, d) => s + d.kg, 0));
+  $effect(() => {
+    kg = kgDechets;
+  });
   const course = $derived(
     fraisPort(
       vue,
@@ -95,9 +106,46 @@
   }
 </script>
 
+<!-- D748 : l'enlèvement des déchets d'abord, chaque bloc sur un panneau sombre. -->
+<section class="recyclage">
+  <h2>{t.enlever_titre}</h2>
+  <p class="note">{remplir(tv.enlever_texte, { prix: String(regles.enlevement_kg_tx).replace('.', ',') })}</p>
+  {#if dechets.length === 0}
+    <p class="note fine">
+      {tv.aucun_dechet}{#if ferraille > 0}
+        {remplir(tv.ferraille, { kg: poids(ferraille), nom: compagnies[acheteur]?.nom ?? acheteur })}{/if}
+    </p>
+  {:else}
+    <ul class="objets">
+      {#each dechets as d (d.objet)}
+        <li>
+          <ImageObjet objet={d.objet} />
+          <div class="quoi">
+            <h3>{libelleQuantite(d.objet, d.kg)}</h3>
+            <p>{t.dans_entrepot}</p>
+          </div>
+        </li>
+      {/each}
+    </ul>
+    <div class="enlever">
+      <button
+        class="cta"
+        class:manque={vue.etat.tx < prixEnlevement}
+        disabled={jeu.occupe || vue.etat.tx < prixEnlevement}
+        onclick={() => void enlever()}
+      >
+        {vue.etat.tx < prixEnlevement
+          ? remplir(textes.jeu.ville_v5.manque, { tx: nombre(prixEnlevement - vue.etat.tx) })
+          : remplir(tv.enlever, { tx: nombre(prixEnlevement) })}
+      </button>
+      <p class="note fine">{remplir(tv.dont_course, { tx: nombre(course) })}</p>
+    </div>
+  {/if}
+</section>
+
 <section class="recyclage">
   <h2>{t.occasion_titre}</h2>
-  <p class="note">{remplir(t.occasion_texte, { pct: regles.revente_pct })}</p>
+  <p class="note">{remplir(tv.occasion_texte, { pct: regles.revente_pct })}</p>
   {#if stock === null}
     <p class="note" role="status">{t.charge}</p>
   {:else if stock.length === 0}
@@ -123,26 +171,6 @@
     </ul>
   {/if}
 
-  <h2>{t.enlever_titre}</h2>
-  <p class="note">{remplir(t.enlever_texte, { prix: regles.enlevement_kg_tx })}</p>
-  {#if dechets.length === 0}
-    <p class="note">{t.aucun_dechet}</p>
-  {:else}
-    <ul class="objets">
-      {#each dechets as d (d.objet)}
-        <li>
-          <ImageObjet objet={d.objet} />
-          <div class="quoi">
-            <h3>{libelleQuantite(d.objet, d.kg)}</h3>
-            <p>{t.dans_entrepot}</p>
-          </div>
-        </li>
-      {/each}
-    </ul>
-    <button class="cta" disabled={jeu.occupe || vue.etat.tx < prixEnlevement} onclick={() => void enlever()}>
-      {remplir(t.enlever, { kg: nombre(Math.round(kgDechets)), tx: nombre(prixEnlevement), course: nombre(course) })}
-    </button>
-  {/if}
 
   <h2>{t.ceder_titre}</h2>
   <p class="note">{remplir(t.ceder_texte, { pct: regles.rachat_pct, taxe })}</p>
@@ -170,7 +198,23 @@
   .recyclage {
     display: grid;
     gap: 12px;
-    padding: 18px;
+    margin: 0 0 12px;
+    padding: 16px 18px;
+    background: rgba(4, 10, 22, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .fine {
+    font-size: 12px;
+    color: #a9bfdc;
+  }
+  .enlever {
+    display: grid;
+    gap: 6px;
+    max-width: 444px;
+  }
+  .enlever .cta {
+    width: 100%;
+    padding: 10px 14px;
   }
   h2 {
     margin: 6px 0 0;

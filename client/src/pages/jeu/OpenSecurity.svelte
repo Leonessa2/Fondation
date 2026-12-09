@@ -4,9 +4,12 @@
   import { agir, jeu } from '../../lib/base.svelte';
   import { duree, nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
+  import type { Ville } from '../../types/Ville';
   import type { VueBase } from '../../types/VueBase';
+  import VersSellr from './VersSellr.svelte';
 
-  let { vue }: { vue: VueBase } = $props();
+  let { vue, ville }: { vue: VueBase; ville: Ville } = $props();
+  const tv = textes.jeu.ville_v5;
 
   const t = textes.jeu.open_security;
   const noms: Record<string, { nom: string; texte: string }> = t.contrats;
@@ -15,20 +18,27 @@
     vue.etat.securite && vue.etat.securite.fin > vue.maintenant ? vue.etat.securite : null,
   );
   const vague = $derived(vue.etat.vague);
+  /** D746 (41) : ce qui manque pour chaque contrat trop cher ; la sortie vers l'acheteur est juste dessous. */
+  const manques = $derived(
+    contrats
+      .filter((c) => c.prix_tx > vue.etat.tx)
+      .map((c): [string, number] => [noms[c.id]?.nom ?? c.id, c.prix_tx - vue.etat.tx]),
+  );
 </script>
 
 <section class="securite">
-  <div class="etat" class:actif={enPoste}>
-    {#if enPoste}
-      <b>{remplir(t.en_poste, { n: enPoste.gardes })}</b>
-      <span>{remplir(t.reste, { temps: duree(enPoste.fin - vue.maintenant) })}</span>
-    {:else}
-      <b>{t.aucun}</b>
-    {/if}
-    {#if vague}
-      <span class="vague">{remplir(t.vague, { temps: duree(Math.max(0, vague.arrivee - vue.maintenant)) })}</span>
-    {/if}
-  </div>
+  <!-- D748 : « Aucun garde en poste » est dans l'encadré de la page ; ici, l'état et la prochaine vague. -->
+  {#if enPoste || vague}
+    <div class="etat" class:actif={enPoste}>
+      {#if enPoste}
+        <b>{remplir(t.en_poste, { n: enPoste.gardes })}</b>
+        <span>{remplir(t.reste, { temps: duree(enPoste.fin - vue.maintenant) })}</span>
+      {/if}
+      {#if vague}
+        <span class="vague">{remplir(t.vague, { temps: duree(Math.max(0, vague.arrivee - vue.maintenant)) })}</span>
+      {/if}
+    </div>
+  {/if}
   <h2>{t.titre}</h2>
   <ul class="contrats">
     {#each contrats as c (c.id)}
@@ -41,17 +51,25 @@
           <dt>{t.duree}</dt>
           <dd>{duree(c.duree_h * 3600)}</dd>
         </dl>
+        <!-- D746 : le prix écrit au-dessus du bouton ; « Il te manque » quand le solde ne suffit pas. -->
+        <p class="prix"><b>{nombre(c.prix_tx)}</b> TX</p>
         <button
           class="cta"
+          class:manque={vue.etat.tx < c.prix_tx}
           disabled={jeu.occupe || vue.etat.tx < c.prix_tx}
           onclick={() =>
             void agir({ type: 'contrat_securite', contrat: c.id }, remplir(t.signe, { nom: noms[c.id]?.nom ?? c.id }))}
         >
-          {remplir(enPoste ? t.prolonger : t.signer, { tx: nombre(c.prix_tx) })}
+          {vue.etat.tx < c.prix_tx
+            ? remplir(tv.manque, { tx: nombre(c.prix_tx - vue.etat.tx) })
+            : remplir(enPoste ? t.prolonger : t.signer, { tx: nombre(c.prix_tx) })}
         </button>
       </li>
     {/each}
   </ul>
+  {#if manques.length > 0}
+    <div class="sortie"><VersSellr {vue} {ville} {manques} /></div>
+  {/if}
   <p class="note">{t.note}</p>
 </section>
 
@@ -148,5 +166,20 @@
   .cta:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+  .cta.manque:disabled {
+    opacity: 1;
+  }
+  .contrats .prix {
+    margin-top: 4px;
+    color: #a9bfdc;
+    font-size: 13px;
+  }
+  .prix b {
+    font: 700 24px/1 var(--b-police, var(--titre));
+    color: var(--vif);
+  }
+  .sortie {
+    max-width: 440px;
   }
 </style>

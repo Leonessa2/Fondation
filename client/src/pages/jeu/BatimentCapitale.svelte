@@ -1,8 +1,9 @@
 <script lang="ts">
-  // Un bâtiment de la Capitale en vue Composant (D697, Jonathan 07/12 : « vois ses bâtiments dans une vue
-  // composant ») : le même dessin que la page d'un bâtiment de la base (D577) — la bannière fondue derrière
-  // le titre, la famille, le nom, son rôle en une phrase, le solde à droite — puis la barre des bâtiments de
-  // la Capitale pour passer de l'un à l'autre d'un clic, et le contenu du service dessous.
+  // Une institution de la Capitale en vue Composant (D697), maquette V5 (D742, D743, D748) : en haut la
+  // barre des institutions, comme celle des bâtiments et des enseignes (« ‹ Capitale », puis les noms
+  // courts, le nom entier au survol) ; dessous la bannière fondue derrière le titre, son rôle en une phrase
+  // et le solde à droite ; puis le contenu. Le visiophone est posé sur la page (Jeu.svelte) : sa place n'est
+  // réservée que sur sa hauteur, le contenu qui commence plus bas prend toute la largeur.
   import type { Snippet } from 'svelte';
   import { nombre } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -15,8 +16,7 @@
   let { vue, id, children }: { vue: VueBase; id: string; children: Snippet } = $props();
 
   const t = textes.jeu.capitale;
-  const s: Record<string, { nom: string; desc: string }> = t.services;
-  const familles: Record<string, string> = t.familles;
+  const s: Record<string, { nom: string; onglet: string; desc: string }> = t.services;
   const fiche = $derived(INSTITUTIONS.find((i) => i.id === id)!);
   const ouvertes = INSTITUTIONS.filter((i) => i.vers);
 </script>
@@ -25,32 +25,35 @@
   {#if fiche.image}
     <div class="banniere" aria-hidden="true"><img src={fiche.image} alt="" /></div>
   {/if}
+  <div class="place-visio" aria-hidden="true"></div>
+
+  <!-- Les institutions de la Capitale, comme la barre des bâtiments : un clic pour changer (D742). -->
+  <nav class="barre" aria-label={t.batiments}>
+    <Lien vers="/capitale" classe="retour">
+      <Icone trace={SIGNES.gauche} taille={14} />
+      <span>{t.retour}</span>
+    </Lien>
+    {#each ouvertes as i (i.id)}
+      <Lien vers={i.vers!} classe={i.id === id ? 'onglet choisi' : 'onglet'}>
+        <span title={s[i.id].nom}>{s[i.id].onglet}</span>
+      </Lien>
+    {/each}
+  </nav>
+
   <header class="tete">
-    <div class="haut">
-      <div class="identite">
-        <Lien vers="/capitale" classe="retour">
-          <Icone trace={SIGNES.gauche} taille={13} />
-          {t.retour}
-        </Lien>
-        <p class="famille">{familles[fiche.famille]}</p>
-        <h2>{s[id].nom}</h2>
-        <p class="role">{s[id].desc}</p>
-      </div>
-      <div class="chiffres">
-        <div class="chiffre">
-          <span class="lib">{t.solde}</span>
-          <span class="val">{nombre(vue.etat.tx)}<small> TX</small></span>
-        </div>
-      </div>
+    <div class="identite">
+      <h2>{s[id].nom}</h2>
+      <p class="role">{s[id].desc}</p>
     </div>
-    <!-- Les bâtiments de la Capitale, comme les onglets d'une page bâtiment : un clic pour changer. -->
-    <nav class="barre" aria-label={t.batiments}>
-      {#each ouvertes as i (i.id)}
-        <Lien vers={i.vers!} classe={i.id === id ? 'onglet choisi' : 'onglet'}>{s[i.id].nom}</Lien>
-      {/each}
-    </nav>
+    <div class="chiffres">
+      <span class="lib">{t.solde}</span>
+      <span class="val">{nombre(vue.etat.tx)}<small>TX</small></span>
+    </div>
   </header>
-  {@render children()}
+
+  <div class="contenu">
+    {@render children()}
+  </div>
 </div>
 
 <style>
@@ -59,20 +62,17 @@
     isolation: isolate;
     padding: 0 0 24px;
   }
-  .batiment > :global(* + *) {
-    margin-top: 16px;
-  }
   .banniere {
     position: absolute;
     z-index: -1;
-    top: -40px;
-    left: -32px;
-    right: calc(-1 * var(--place-visio, 286px) - 40px);
+    top: 0;
+    left: 0;
+    right: 0;
     height: 420px;
     overflow: hidden;
     pointer-events: none;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 52%, transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 52%, transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 52%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0, #000 52%, transparent 100%);
   }
   .banniere img {
     width: 100%;
@@ -87,45 +87,90 @@
     inset: 0;
     background: linear-gradient(90deg, rgba(2, 6, 14, 0.94) 0%, rgba(2, 6, 14, 0.62) 32%, rgba(2, 6, 14, 0.18) 62%, rgba(2, 6, 14, 0.5) 100%);
   }
-  .tete {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    padding-top: 14px;
+
+  /* Le visiophone posé sur la page (Jeu.svelte, .droite.dessus) : sa place, sur sa hauteur seulement (D743). */
+  .place-visio {
+    display: none;
+    float: right;
+    width: var(--place-visio, 286px);
+    height: var(--haut-visio, 0px);
   }
-  .haut {
+  :global(.corps:has(> .droite.dessus)) .place-visio {
+    display: block;
+  }
+
+  /* --- Barre des institutions (D742, D743) ------------------------------------------------ */
+  .barre {
+    position: relative;
+    z-index: 2;
     display: flex;
-    align-items: flex-end;
+    align-items: stretch;
+    height: 46px;
+    margin-right: 14px;
+    padding: 0 12px;
+    background: rgba(4, 10, 22, 0.78);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .barre :global(.retour) {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    margin-right: 4px;
+    padding: 0 14px 0 4px;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    font: 600 13px/1 var(--titre);
+    letter-spacing: 0.12em;
+    color: #b9c6d8;
+    text-decoration: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .barre :global(.retour:hover) {
+    color: #fff;
+  }
+  .barre :global(.onglet) {
+    display: flex;
+    flex: none;
+    align-items: center;
+    /* Neuf institutions (l'Office en plus des huit de la maquette) tiennent sur une ligne en 1366. */
+    padding: 0 8px;
+    border-bottom: 2px solid transparent;
+    font: 700 12px var(--titre);
+    letter-spacing: 0.04em;
+    color: #b4c6dc;
+    text-decoration: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .barre :global(.onglet:hover) {
+    color: #fff;
+  }
+  .barre :global(.onglet.choisi) {
+    color: #fff;
+    border-bottom-color: #43d1ff;
+  }
+
+  /* --- En-tête : le titre comme les bâtiments, le solde à droite (D743, D748) --------------- */
+  .tete {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
     justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 16px 32px;
+    gap: 24px;
+    padding: 26px 14px 18px 18px;
   }
   .identite {
+    flex: 1 1 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
     min-width: 0;
-    line-height: 1.1;
-  }
-  .identite :global(.retour) {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    height: 22px;
-    margin-bottom: 2px;
-    font: 700 12px var(--titre);
-    letter-spacing: 0.14em;
-    color: #ffcf7a;
-    text-transform: uppercase;
-  }
-  .identite :global(.retour:hover) {
-    color: #fff6e0;
-  }
-  .famille {
-    font: 600 12px var(--titre);
-    letter-spacing: 0.14em;
-    color: #c9b48a;
-    text-transform: uppercase;
   }
   h2 {
     font: 700 48px/1 var(--titre);
@@ -135,24 +180,23 @@
     text-shadow: 0 2px 18px rgba(2, 6, 14, 0.8);
   }
   .role {
-    max-width: 820px;
+    max-width: 760px;
     font-size: 17px;
     line-height: 1.4;
     color: #dbe8f6;
     text-shadow: 0 1px 10px rgba(2, 6, 14, 0.9);
   }
+  /* D750 : l'or des institutions est accepté. */
   .chiffres {
+    flex: none;
     display: flex;
-    gap: 24px;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
     padding: 12px 22px;
     background: rgba(2, 6, 14, 0.72);
     border: 1px solid rgba(255, 207, 122, 0.22);
     backdrop-filter: blur(10px);
-  }
-  .chiffre {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
   }
   .lib {
     font: 600 12px/1.2 var(--titre);
@@ -166,32 +210,42 @@
     white-space: nowrap;
   }
   .val small {
+    margin-left: 2px;
     font-size: 14px;
     color: #c9b48a;
   }
-  .barre {
-    display: flex;
-    gap: 4px;
-    border-bottom: 1px solid rgba(255, 207, 122, 0.25);
-    background: rgba(2, 6, 14, 0.66);
-    overflow-x: auto;
-    scrollbar-width: none;
+  .contenu {
+    position: relative;
+    z-index: 1;
   }
-  .barre :global(.onglet) {
-    flex: none;
-    padding: 12px 18px;
-    border-bottom: 2px solid transparent;
-    font: 700 13px var(--titre);
-    letter-spacing: 0.12em;
-    color: #8fb0d3;
-    text-transform: uppercase;
-    text-decoration: none;
+
+  /* --- Boutons des institutions (D746, D747) ------------------------------------------------
+     Un seul bouton désactivé : pointillé gris, la raison écrite dedans. Le manque de TX reste orange,
+     hachuré : « Il te manque N TX ». */
+  .contenu :global(button.desactive:disabled),
+  .contenu :global(button.desactive:disabled:hover) {
+    background: transparent;
+    border: 1px dashed rgba(169, 188, 211, 0.55);
+    color: #a9bcd3;
+    box-shadow: none;
+    opacity: 1;
+    cursor: not-allowed;
   }
-  .barre :global(.onglet:hover) {
-    color: #fff6e0;
+  .contenu :global(button.manque:disabled),
+  .contenu :global(button.manque:disabled:hover) {
+    background: repeating-linear-gradient(135deg, rgba(255, 138, 31, 0.1) 0 6px, transparent 6px 12px);
+    border: 1px dashed rgba(255, 138, 31, 0.75);
+    color: #ffb27a;
+    box-shadow: none;
+    opacity: 1;
+    cursor: not-allowed;
   }
-  .barre :global(.onglet.choisi) {
-    color: #ffcf7a;
-    border-bottom-color: #ffcf7a;
+
+  :global(.etroit) .tete {
+    flex-wrap: wrap;
+    padding: 18px 12px 14px;
+  }
+  :global(.etroit) h2 {
+    font-size: 32px;
   }
 </style>

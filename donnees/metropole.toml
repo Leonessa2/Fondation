@@ -93,11 +93,14 @@ achat_chez_soi_tx = 2.5
 # Paris en hiver). PROVISOIRE (Q-K99, Q-K101) : l'heure, le nombre, les quantités.
 [commandes]
 publication_h = 11
+# D750 (Jonathan) : une commande par jour, de plusieurs minerais, livrée en entier. Le jour réel, comme la maquette V5
+# (PROVISOIRE, Q-D750 : jour réel ou jour du jeu). La quantité est celle de 24 h de production.
+periode_s = 86400
 par_capitale = 3
 volume = ["ferrite", "cuprite", "aluminium", "titane", "lithium"]
 rares = ["uranium", "argent", "or", "platine", "terres_rares", "diamants"]
 bases = 12.0
-heures = 72.0
+heures = 24.0
 ligne_kg_h = 100.0
 facteur_volume = 2.0
 facteur_rare = 3.0
@@ -423,7 +426,7 @@ vente = 160.0
 [[article]]
 objet = "robx_2"
 compagnie = "coop_miniere"
-achat = 1200.0
+# D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes.
 vente = 480.0
 
 # Latter Electronics : baies de calcul et androïdes.
@@ -461,19 +464,19 @@ vente = 160.0
 [[article]]
 objet = "pompe_2"
 compagnie = "agency"
-achat = 900.0
+# D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes.
 vente = 360.0
 
 [[article]]
 objet = "chaudiere_2"
 compagnie = "agency"
-achat = 1200.0
+# D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes.
 vente = 480.0
 
 [[article]]
 objet = "turbine_2"
 compagnie = "agency"
-achat = 1200.0
+# D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes.
 vente = 480.0
 
 [[article]]

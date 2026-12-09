@@ -1,36 +1,57 @@
 <script lang="ts">
-  // Les commandes du lundi (D289), passées par la Capitale depuis D839 (Jonathan : « les commandes du lundi
-  // seront plutôt dans la Capitale »). Chaque lundi, la Capitale de la planète publie ses commandes ; tous les
-  // colons livrent par cargo jusqu'à la quantité demandée, la barre est commune.
-  import { agir, commandesVille, jeu, nomObjet } from '../../lib/base.svelte';
-  import { duree, poids, remplir, taux } from '../../lib/format';
+  // Le Bureau des commandes de la Capitale (D289, D839), maquette V5 (D746, D750, D751) : la commande du jour,
+  // plusieurs minerais, se livre en entier ; le premier colon qui la livre complète la remporte. Chaque ligne
+  // dit ce qui est déjà réuni et le prix du kilo ; dessous, ce que vaut la commande complète et un seul
+  // bouton pour la livrer.
+  // PROVISOIRE (D750, Q-D750-7) : le serveur publie encore des commandes à la semaine, livrables par morceaux.
+  // Le client les montre comme une seule commande : le bouton livre toutes les lignes d'un coup (un lot), et
+  // seulement quand l'Entrepôt a tout ce qui reste à livrer. Le compte à rebours est celui du serveur.
+  import { agir, commandesVille, jeu, lot, nomObjet } from '../../lib/base.svelte';
+  import { nombre, poids, remplir, taux } from '../../lib/format';
   import { photoObjet } from '../../lib/images';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import { echeance } from './institutions';
 
   let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.ventes;
+  const tc = textes.jeu.capitale.commande;
   const commandes = $derived(commandesVille(vue.etat.metropole));
-  function livrer(commande: string, objet: string, kg: number) {
-    void agir({ type: 'livrer_commande', commande, quantite: kg }, remplir(t.livree, { quoi: poids(kg), objet: nomObjet(objet).toLowerCase() }));
+  const lignes = $derived(
+    commandes.map((c) => {
+      const fait = Math.min(c.quantite_kg, vue.etat.commandes_livrees?.[c.id] ?? 0);
+      const reste = Math.max(0, c.quantite_kg - fait);
+      return { c, fait, reste, manque: reste > 1e-6 && (vue.etat.entrepot[c.objet] ?? 0) + 1e-6 < reste };
+    }),
+  );
+  const aLivrer = $derived(lignes.filter((l) => l.reste > 1e-6));
+  // Ce que vaut ce qui reste de la commande, au prix de la Capitale (avant la taxe de la vente).
+  const valeur = $derived(Math.floor(aLivrer.reduce((s, l) => s + l.reste * l.c.prix_tx_kg, 0) + 1e-9));
+  const manquent = $derived(lignes.filter((l) => l.manque).length);
+
+  function texteManque(): string {
+    if (manquent === aLivrer.length && manquent > 1) return remplir(tc.manque_tous, { n: manquent });
+    return manquent === 1 ? tc.manque_un : remplir(tc.manque_n, { n: manquent });
+  }
+  function livrer() {
+    void agir(
+      lot(aLivrer.map((l) => ({ type: 'livrer_commande' as const, commande: l.c.id, quantite: l.reste }))),
+      tc.livree,
+    );
   }
 </script>
 
-<section class="commandes" aria-label={t.commandes}>
-  <div class="tete">
-    <h2>
-      {t.commandes}
-      {#if commandes.length > 0}<span>· {remplir(t.commandes_fin, { temps: duree(commandes[0].fin - vue.maintenant) })}</span>{/if}
-    </h2>
-  </div>
+<section class="commandes" aria-label={tc.titre}>
+  <h2>
+    {tc.titre}
+    {#if commandes.length > 0}<span>· {remplir(tc.nouvelle, { temps: echeance(commandes[0].fin - vue.maintenant) })}</span>{/if}
+  </h2>
   {#if commandes.length === 0}
-    <p class="note">{t.commandes_aucune}</p>
+    <p class="note">{tc.aucune}</p>
   {:else}
     <ul>
-      {#each commandes as c (c.id)}
-        {@const fait = Math.min(c.quantite_kg, vue.etat.commandes_livrees?.[c.id] ?? 0)}
-        {@const aLivrer = Math.min(vue.etat.entrepot[c.objet] ?? 0, c.quantite_kg - fait)}
+      {#each lignes as { c, fait } (c.id)}
         {@const photo = photoObjet(c.objet)}
         <li>
           <span class="photo">{#if photo}<img src={photo} alt="" />{/if}</span>
@@ -39,19 +60,28 @@
             <span style:width="{Math.min(100, (fait / c.quantite_kg) * 100)}%"></span>
           </span>
           <span class="mono">{remplir(t.commande_avance, { fait: poids(fait), total: poids(c.quantite_kg) })}</span>
-          <span class="mono doux">{remplir(t.commande_prix, { prix: taux(c.prix_tx_kg) })}</span>
-          {#if fait >= c.quantite_kg - 1e-6}
-            <span class="remplie">{t.remplie}</span>
-          {:else}
-            <button class="btn sm plein" disabled={jeu.occupe || aLivrer < 0.001} onclick={() => livrer(c.id, c.objet, aLivrer)}>
-              {aLivrer < 0.001 ? t.rien_a_livrer : remplir(t.livrer, { quoi: poids(aLivrer) })}
-            </button>
-          {/if}
+          <span class="mono doux">
+            {#if fait >= c.quantite_kg - 1e-6}<b class="remplie">{tc.remplie}</b>{:else}{remplir(t.commande_prix, { prix: taux(c.prix_tx_kg) })}{/if}
+          </span>
         </li>
       {/each}
     </ul>
+    {#if aLivrer.length > 0}
+      <div class="total">
+        <div>
+          <span class="lib">{tc.complete}</span>
+          <b>{nombre(valeur)} TX</b>
+          <small>{tc.premier}</small>
+        </div>
+        {#if manquent > 0}
+          <button class="btn desactive" disabled>{texteManque()}</button>
+        {:else}
+          <button class="btn plein" disabled={jeu.occupe} onclick={livrer}>{remplir(tc.livrer, { tx: nombre(valeur) })}</button>
+        {/if}
+      </div>
+    {/if}
   {/if}
-  <p class="note">{t.commandes_note}</p>
+  <p class="note">{tc.note}</p>
 </section>
 
 <style>
@@ -60,20 +90,15 @@
     background: rgba(4, 10, 22, 0.74);
     border: 1px solid rgba(255, 207, 122, 0.4);
   }
-  .tete {
-    padding: 12px 12px 6px;
-  }
   h2 {
+    padding: 14px 12px 8px;
     font: 700 14px var(--titre);
     letter-spacing: 2px;
     color: #ffcf7a;
     text-transform: uppercase;
   }
   h2 span {
-    font: 400 13px var(--corps);
-    letter-spacing: 0;
-    color: #8fb0d3;
-    text-transform: none;
+    color: #ffcf7a;
   }
   ul {
     margin: 0;
@@ -82,7 +107,7 @@
   }
   li {
     display: grid;
-    grid-template-columns: 44px minmax(120px, 1fr) minmax(120px, 2fr) auto auto 150px;
+    grid-template-columns: 44px minmax(120px, 1fr) minmax(120px, 2fr) auto 110px;
     align-items: center;
     gap: 12px;
     padding: 6px 0;
@@ -123,13 +148,46 @@
     color: #8fb0d3;
   }
   .remplie {
+    font-weight: 400;
     color: #7be08a;
-    text-align: center;
+  }
+  .total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin: 10px 0 4px;
+    padding: 12px 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .total > div {
+    display: grid;
+    gap: 2px;
+  }
+  .lib {
+    font: 700 11px/1 var(--corps);
+    letter-spacing: 0.12em;
+    color: #a9bcd3;
+    text-transform: uppercase;
+  }
+  .total b {
+    font: 700 22px/1.1 var(--mono);
+    color: #f5c451;
+  }
+  .total small {
+    font-size: 12px;
+    line-height: 1.35;
+    color: #a9bcd3;
+  }
+  .total .btn {
+    flex: none;
+    letter-spacing: 0.06em;
   }
   .note {
     margin: 0;
-    padding: 8px 12px 12px;
+    padding: 8px 12px 14px;
     font-size: 13px;
-    color: #8fb0d3;
+    line-height: 1.55;
+    color: #a9bcd3;
   }
 </style>

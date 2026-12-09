@@ -4,4 +4,9 @@ export type ReglesTiki = {
 /**
  * Le délai avant de recevoir à nouveau le même cadeau de la même personne (D660).
  */
-delai_s: number, };
+delai_s: number, 
+/**
+ * D741, D742 : heures d'ouverture, heure réelle (de `ouvre_h` à `ferme_h`, le lendemain), et le décalage
+ * de cette heure sur UTC.
+ */
+ouvre_h: bigint, ferme_h: bigint, decalage_h: bigint, };

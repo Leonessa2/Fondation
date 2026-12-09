@@ -11,7 +11,7 @@ On n'ouvre que ce qui sert à la tâche. Les fichiers restent tous au premier ni
 - `TECHNIQUE.md` — technique en mots simples · `HISTOIRE.md` — l'histoire du jeu
 
 ## Par conversation
-- **Code** : `REPRISE-CODE.md` (page de travail), `BRIEF-CODE.md`, `PLAN-RUST.md`, `SCENARIO-DEBUT.md`, `PROPOSITION-ECHELLES.md`
+- **Code** : `REPRISE-CODE.md` (page de travail), `BRIEF-CODE.md`, `BRIEF-V5-PAGES-BATIMENTS.md` (maquette v5 validée, 16 changements à mettre en place), `BRIEF-V5-METROPOLE-CAPITALE.md` (maquette v5 Métropole et Capitale, à valider), `PLAN-RUST.md`, `SCENARIO-DEBUT.md`, `PROPOSITION-ECHELLES.md`
 - **Interface** : `BRIEF-INTERFACE.md`, `INTERFACE.md`, `PUBS.md`, `MONDE-DEMO.md`
 - **Audit graphique et UX** : `AUDIT-MAQUETTE.md`, `AUDIT-ANIMATIONS-CARTE.md`
 - **Gameplay** : `GAMEPLAY-BATIMENTS.md`, `GISEMENTS.md`

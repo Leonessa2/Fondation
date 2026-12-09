@@ -8,19 +8,20 @@
   import { nombre, pourMille, remplir } from '../../lib/format';
   import ImageObjet from './ImageObjet.svelte';
   import { trajet } from '../../lib/villes';
-  import { fraisPort } from '../../lib/ventes.svelte';
+  import { annonce, fraisPort } from '../../lib/ventes.svelte';
   import textes from '../../textes/fr.json';
   import type { AnnonceComptoir } from '../../types/AnnonceComptoir';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue }: { vue: VueBase } = $props();
+  // D746 (44) : le nombre de tes annonces en cours, pour l'encadré de la page.
+  let { vue, miennes = $bindable(0) }: { vue: VueBase; miennes?: number } = $props();
+  const tv = textes.jeu.ville_v5.comptoir;
 
   const t = textes.jeu.comptoir;
   const catalogue = jeu.catalogue!;
   const taxe = catalogue.metropole.regles.taxe_pct;
   // D807 : la taxe des Superviseurs votée au Parlement de la planète, en pour mille, au Trésor public.
   const superviseurs = $derived(vue.etat.lois[vue.etat.planete]?.taxe_superviseurs_pm ?? 0);
-  const net = (p: number) => p - Math.floor((p * taxe) / 100) - Math.floor((p * superviseurs) / 1000);
   const delai = $derived(
     (catalogue.metropole.ville.find((v) => v.id === vue.etat.metropole) ?? catalogue.metropole.ville[0]).delai_s,
   );
@@ -50,6 +51,17 @@
       .catch(() => (annonces = []));
   }
   onMount(charger);
+  // Une annonce mise en vente depuis le visiophone : on relit les annonces.
+  let vue_version = 0;
+  $effect(() => {
+    if (annonce.version !== vue_version) {
+      vue_version = annonce.version;
+      charger();
+    }
+  });
+  $effect(() => {
+    miennes = (annonces ?? []).filter((a) => a.a_moi).length;
+  });
 
   // Ce que l'Entrepôt peut mettre en vente.
   const enStock = $derived(
@@ -58,22 +70,12 @@
       .map(([objet]) => objet)
       .sort((a, b) => nomObjet(a).localeCompare(nomObjet(b))),
   );
-  let objet = $state('');
-  let quantite = $state(1);
-  let prix = $state(100);
-  const choisi = $derived(enStock.includes(objet) ? objet : (enStock[0] ?? ''));
-  const max = $derived((vue.etat.entrepot as Record<string, number>)[choisi] ?? 0);
-  const vrac = $derived(fiche(choisi)?.vrac ?? false);
-  const quantiteOk = $derived(quantite > 0 && quantite <= max + 1e-9 && (vrac || Number.isInteger(quantite)));
-  const prixOk = $derived(Number.isInteger(prix) && prix >= 1);
+  // L'objet choisi ici ; la quantité et le prix se règlent dans le visiophone (AnnonceComptoir).
+  const choisi = $derived(enStock.includes(annonce.objet) ? annonce.objet : (enStock[0] ?? ''));
+  $effect(() => {
+    if (annonce.objet !== choisi) annonce.objet = choisi;
+  });
 
-  async function vendre() {
-    const fait = await demander(
-      () => api.vendreComptoir({ objet: choisi, quantite, prix_tx: prix }),
-      remplir(t.mis_en_vente, { quoi: libelleQuantite(choisi, quantite) }),
-    );
-    if (fait) charger();
-  }
   async function acheter(a: AnnonceComptoir) {
     await demander(
       () => api.acheterComptoir({ annonce: a.id }),
@@ -91,12 +93,9 @@
 </script>
 
 <section class="comptoir">
-  <h2>{t.titre}</h2>
-  {#if annonces === null}
-    <p class="vide" role="status">{t.charge}</p>
-  {:else if annonces.length === 0}
-    <p class="vide">{t.aucune}</p>
-  {:else}
+  <!-- D748 : pas de titre « Annonces de la planète » tant qu'il n'y en a aucune. -->
+  {#if annonces !== null && annonces.length > 0}
+    <h2>{t.titre}</h2>
     <ul class="annonces">
       {#each annonces as a (a.id)}
         <li class:a-moi={a.a_moi}>
@@ -119,7 +118,7 @@
 
   <h2>{t.vendre_titre}</h2>
   <p class="vide">
-    {remplir(t.vendre_texte, { pct: taxe })}
+    {remplir(tv.vendre_texte, { pct: taxe })}
     {#if superviseurs > 0}{remplir(t.taxe_superviseurs, { pct: pourMille(superviseurs) })}{/if}
   </p>
   {#if enStock.length === 0}
@@ -129,7 +128,7 @@
     <ul class="choix" aria-label={t.objet}>
       {#each enStock as o (o)}
         <li>
-          <button class="carte" aria-pressed={o === choisi} onclick={() => (objet = o)}>
+          <button class="carte" aria-pressed={o === choisi} onclick={() => (annonce.objet = o)}>
             <ImageObjet objet={o} taille={64} />
             <span class="nom">{nomObjet(o)}</span>
             <span class="combien">{quantiteCourte(o, (vue.etat.entrepot as Record<string, number>)[o] ?? 0)}</span>
@@ -137,26 +136,6 @@
         </li>
       {/each}
     </ul>
-    <div class="vente">
-      <div class="retenu">
-        <ImageObjet objet={choisi} taille={40} />
-        <span>{nomObjet(choisi)}</span>
-      </div>
-      <label>
-        <span>{t.quantite}</span>
-        <input type="number" min="1" max={max} step={vrac ? 'any' : 1} bind:value={quantite} />
-      </label>
-      <label>
-        <span>{t.prix}</span>
-        <input type="number" min="1" step="1" bind:value={prix} />
-      </label>
-      <button class="cta" disabled={jeu.occupe || !choisi || !quantiteOk || !prixOk} onclick={() => void vendre()}>
-        {t.vendre}
-      </button>
-    </div>
-    {#if prixOk}
-      <p class="net">{remplir(t.net, { tx: nombre(net(prix)) })}</p>
-    {/if}
   {/if}
 </section>
 
@@ -173,8 +152,7 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
-  .vide,
-  .net {
+  .vide {
     margin: 0;
     color: #c9d8ea;
     font-size: 14px;
@@ -234,13 +212,6 @@
     color: #8fb0d3;
     font: 12px/1 var(--mono);
   }
-  .retenu {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: #e8f3ff;
-    font: 700 16px/1.2 Rajdhani, sans-serif;
-  }
   h3 {
     margin: 0;
     color: #e8f3ff;
@@ -250,26 +221,6 @@
     margin: 2px 0 0;
     color: #8fb0d3;
     font-size: 13px;
-  }
-  .vente {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: 12px;
-  }
-  label {
-    display: grid;
-    gap: 4px;
-    color: #8fb0d3;
-    font-size: 13px;
-  }
-  input {
-    min-width: 140px;
-    padding: 6px 8px;
-    background: rgba(6, 13, 26, 0.85);
-    border: 1px solid rgba(120, 190, 255, 0.35);
-    color: #f2f6fb;
-    font: inherit;
   }
   .cta {
     padding: 7px 14px;
