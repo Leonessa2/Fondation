@@ -140,6 +140,19 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         let plein = crate::leplein::actif(etat, etat.calcule_le)
             .then(|| (etat.calcule_le.div_euclid(3600) + 1) * 3600)
             .filter(|&h| h <= maintenant);
+        // D860 : les factures des réseaux, chaque jour et à la fin d'un abonnement.
+        let facture = crate::reseaux::prochaine_facture(d, etat).filter(|&f| f <= maintenant);
+        if let Some(f) = facture.filter(|&f| {
+            cargo.is_none_or(|c| f <= c)
+                && vague.is_none_or(|v| f <= v)
+                && plein.is_none_or(|p| f <= p)
+        }) {
+            let f = f.max(etat.calcule_le);
+            avancer_sans_cargo(d, etat, f);
+            etat.arriver(d, f);
+            crate::reseaux::facturer(d, etat, f);
+            continue;
+        }
         match (cargo, vague) {
             (Some(c), v) if v.is_none_or(|v| c <= v) && plein.is_none_or(|p| c <= p) => {
                 avancer_sans_cargo(d, etat, c);
@@ -331,6 +344,7 @@ fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
             etat.commandement.reparation = false;
         }
     }
+    crate::reseaux::consommer(etat, &bilan.reseau_conso, pas);
     for (objet, &debit) in &bilan.debits {
         etat.ajouter(objet, debit * pas);
         // D802 : les pièces et équipements sortis des machines, pour le classement des Workers.

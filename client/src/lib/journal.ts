@@ -391,6 +391,22 @@ export function lire(vue: VueBase, m: Message): Ligne {
         remplir(q.abonne ? tj.blackout_abonne : tj.blackout, { duree: dureeJeuReel(Math.max(0, q.fin - m.instant)) }),
         { chemin: '/capitale/reseaux', libelle: tj.blackout_source },
       );
+    case 'facture_reseau': {
+      // D860 : la facture du jour d'un réseau de la Capitale.
+      const tr = textes.jeu.reseaux;
+      const fiches: Record<string, { nom: string }> = tr.fiches;
+      const unites: Record<string, string> = tr.unites;
+      const valeurs = {
+        reseau: fiches[q.reseau]?.nom ?? q.reseau,
+        q: nombre(q.conso, 1),
+        unite: unites[q.reseau] ?? '',
+        cout: nombre(q.cout_tx),
+        rendu: nombre(q.rendu_tx),
+        avance: nombre(q.avance_tx),
+      };
+      const texte = q.coupe ? tj.facture_reseau_coupe : q.fin ? tj.facture_reseau_fin : tj.facture_reseau;
+      return ligne(tj.blackout_source, q.coupe ? 'alerte' : 'info', remplir(texte, valeurs), { chemin: '/capitale/reseaux', libelle: tj.blackout_source });
+    }
     case 'alerte_superviseur':
       // Le Superviseur qui a repéré un pillard d'une autre planète prévient la colonie visée (D605, D808).
       return ligne(

@@ -3,6 +3,7 @@ import type { Avancement } from "./Avancement";
 import type { CadeauRecu } from "./CadeauRecu";
 import type { Combat } from "./Combat";
 import type { Commande } from "./Commande";
+import type { CompteReseau } from "./CompteReseau";
 import type { Coup } from "./Coup";
 import type { Couvee } from "./Couvee";
 import type { Don } from "./Don";
@@ -257,6 +258,10 @@ commandes: Array<Commande>,
  * Contrats en cours avec les acheteurs (D554) : compagnie → fin (secondes).
  */
 contrats: Record<string, number>, 
+/**
+ * Les comptes des abonnements aux réseaux (D860) : l'avance payée, la consommation depuis la facture.
+ */
+reseaux?: { [key in string]: CompteReseau }, 
 /**
  * La Métropole favorite : celle qui s'ouvre d'un clic (D539).
  */

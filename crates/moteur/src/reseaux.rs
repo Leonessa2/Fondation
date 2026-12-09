@@ -1,7 +1,10 @@
-//! Les réseaux de la Capitale (D697) : électricité, eau et gaz de ville, par abonnement à la semaine.
-//! Le confort contre la marge (idée principale du jeu) : brancher sa Centrale au réseau évite d'acheter
-//! des pièces et du combustible, mais revient plus cher que de produire soi-même. L'abonnement se
-//! range parmi les contrats (`contrats`, clé `reseau_<id>`) ; prolonger ajoute une semaine.
+//! Les réseaux de la Capitale (D697, D860) : électricité, eau et gaz de ville.
+//! Le confort contre la marge (idée principale du jeu) : brancher sa Centrale au réseau évite de la régler et de
+//! la ravitailler, mais revient bien plus cher que de produire soi-même. D860 (idée de Jonathan) : le colon paie
+//! la **création** de l'abonnement, son **renouvellement** chaque semaine, et sa **consommation** chaque jour.
+//! Pour ne pas flouer la Capitale, il paie d'avance le maximum qu'il peut tirer en un jour ; le lendemain, le
+//! **trop-perçu** est déduit de la nouvelle avance. Une taxe s'ajoute à la consommation. L'abonnement se range
+//! parmi les contrats (`contrats`, clé `reseau_<id>`) ; son compte du jour dans `EtatBase::reseaux`.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -10,27 +13,57 @@ use crate::actions::Refus;
 use crate::donnees::Donnees;
 use crate::energie::Reseaux;
 use crate::etat::{EtatBase, TUTO_LIBRE};
-use crate::types::Piece;
-
-pub const SEMAINE_S: i64 = 7 * 86_400;
+use crate::journal::{noter, Evenement};
+use crate::types::{Combustible, Piece};
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct FicheReseau {
     pub id: String,
-    /// Le prix fixe d'une semaine, en TX.
-    #[ts(type = "number")]
-    pub tx_semaine: i64,
-    /// En plus, par t/h de chaudières installées (le gaz).
-    #[serde(default)]
-    pub tx_par_th: f64,
-    /// L'électricité livrée à la base, en MW.
+    /// Le prix d'une unité consommée, hors taxe : le MWh d'électricité, le m³ d'eau, le kg de gaz (D860).
+    pub tx_unite: f64,
+    /// L'électricité que le réseau peut livrer à la base, en MW.
     #[serde(default)]
     pub mw: f64,
-    /// L'eau ajoutée à l'étage des pompes de chaque ligne, en m³/h.
+    /// L'eau que le réseau peut ajouter à l'étage des pompes de chaque ligne, en m³/h.
     #[serde(default)]
     pub m3h_par_ligne: f64,
+}
+
+/// Les règles communes des abonnements (D860).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesReseaux {
+    /// La taxe sur la consommation, en %.
+    #[ts(type = "number")]
+    pub taxe_pct: i64,
+    /// La création coûte ce nombre de jours de consommation maximale, hors taxe.
+    pub creation_jours: f64,
+    /// Le renouvellement, en % de la création.
+    #[ts(type = "number")]
+    pub renouvellement_pct: i64,
+    /// La durée d'un abonnement (créé ou renouvelé), en secondes.
+    #[ts(type = "number")]
+    pub duree_s: i64,
+    /// Une facture tous les tant de secondes (un jour).
+    #[ts(type = "number")]
+    pub facture_s: i64,
+}
+
+/// Le compte du jour d'un abonnement (D860).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CompteReseau {
+    /// L'avance payée à la dernière facture, taxe comprise.
+    #[ts(type = "number")]
+    pub avance_tx: i64,
+    /// Ce qui a été consommé depuis (MWh, m³ ou kg).
+    pub conso: f64,
+    /// L'instant de la dernière facture.
+    #[ts(type = "number")]
+    pub depuis: i64,
 }
 
 /// Le Blackout (BIBLE §14, D811) : un jour sur quelques-uns, les structures énergétiques de la Capitale
@@ -95,35 +128,166 @@ pub fn chaudieres_th(d: &Donnees, etat: &EtatBase) -> f64 {
         .sum()
 }
 
-/// Le prix d'une semaine de ce réseau pour cette base.
-pub fn prix(d: &Donnees, etat: &EtatBase, fiche: &FicheReseau) -> i64 {
-    fiche.tx_semaine + (fiche.tx_par_th * chaudieres_th(d, etat)).round() as i64
+fn fiche<'a>(d: &'a Donnees, id: &str) -> Option<&'a FicheReseau> {
+    d.capitale.reseaux.iter().find(|r| r.id == id)
 }
 
-/// S'abonner, ou prolonger d'une semaine.
+/// Le plus que la base peut tirer de ce réseau en une heure : les MW livrés, l'eau de toutes ses lignes, le gaz
+/// de toutes ses chaudières à pleine charge.
+pub fn capacite_h(d: &Donnees, etat: &EtatBase, fiche: &FicheReseau) -> f64 {
+    match fiche.id.as_str() {
+        "electricite" => fiche.mw,
+        "eau" => fiche.m3h_par_ligne * etat.centrale.lignes.len() as f64,
+        "gaz" => chaudieres_th(d, etat) * d.centrale.combustible(Combustible::Gaz).kg_par_t,
+        _ => 0.0,
+    }
+}
+
+/// Le prix d'une consommation, taxe comprise, arrondi au TX supérieur.
+pub fn cout_tx(d: &Donnees, fiche: &FicheReseau, conso: f64) -> i64 {
+    let taxe = 1.0 + d.capitale.regles_reseaux.taxe_pct as f64 / 100.0;
+    (conso.max(0.0) * fiche.tx_unite * taxe - 1e-9)
+        .ceil()
+        .max(0.0) as i64
+}
+
+/// L'avance d'une facture : le plus que la base peut consommer d'ici la suivante, taxe comprise.
+pub fn avance_tx(d: &Donnees, etat: &EtatBase, fiche: &FicheReseau) -> i64 {
+    let heures = d.capitale.regles_reseaux.facture_s as f64 / 3600.0;
+    cout_tx(d, fiche, capacite_h(d, etat, fiche) * heures)
+}
+
+/// La création de l'abonnement : quelques jours de consommation maximale, hors taxe.
+pub fn creation_tx(d: &Donnees, etat: &EtatBase, fiche: &FicheReseau) -> i64 {
+    let r = &d.capitale.regles_reseaux;
+    let jour = capacite_h(d, etat, fiche) * r.facture_s as f64 / 3600.0;
+    (jour * fiche.tx_unite * r.creation_jours).ceil() as i64
+}
+
+/// Le renouvellement d'une semaine.
+pub fn renouvellement_tx(d: &Donnees, etat: &EtatBase, fiche: &FicheReseau) -> i64 {
+    creation_tx(d, etat, fiche) * d.capitale.regles_reseaux.renouvellement_pct / 100
+}
+
+/// Ce que coûte le bouton de la Régie à cet instant : renouveler si l'abonnement court, sinon le créer et payer
+/// l'avance du premier jour.
+pub fn prix(d: &Donnees, etat: &EtatBase, fiche: &FicheReseau, maintenant: i64) -> i64 {
+    if actif(etat, &fiche.id, maintenant) {
+        renouvellement_tx(d, etat, fiche)
+    } else {
+        creation_tx(d, etat, fiche) + avance_tx(d, etat, fiche)
+    }
+}
+
+/// S'abonner (création et première avance), ou renouveler pour une semaine.
 pub fn abonner(d: &Donnees, etat: &mut EtatBase, id: &str, maintenant: i64) -> Result<(), Refus> {
     if etat.tutoriel < TUTO_LIBRE {
         return Err(Refus::DemandeInvalide);
     }
-    let fiche = d
-        .capitale
-        .reseaux
-        .iter()
-        .find(|r| r.id == id)
-        .ok_or(Refus::DemandeInvalide)?;
-    let prix = prix(d, etat, fiche);
+    let fiche = fiche(d, id).ok_or(Refus::DemandeInvalide)?;
+    // Un compte resté ouvert d'un abonnement fini se solde d'abord.
+    facturer(d, etat, maintenant);
+    let prix = prix(d, etat, fiche, maintenant);
     if etat.tx < prix {
         return Err(Refus::TxInsuffisants);
     }
     etat.tx -= prix;
-    let fin = etat
-        .contrats
-        .get(&cle(id))
-        .copied()
-        .unwrap_or(0)
-        .max(maintenant);
-    etat.contrats.insert(cle(id), fin + SEMAINE_S);
+    let duree = d.capitale.regles_reseaux.duree_s;
+    if actif(etat, id, maintenant) {
+        *etat.contrats.entry(cle(id)).or_insert(maintenant) += duree;
+    } else {
+        etat.contrats.insert(cle(id), maintenant + duree);
+        let avance_tx = avance_tx(d, etat, fiche);
+        etat.reseaux.insert(
+            id.to_string(),
+            CompteReseau {
+                avance_tx,
+                conso: 0.0,
+                depuis: maintenant,
+            },
+        );
+    }
     Ok(())
+}
+
+/// La prochaine facture à faire : la fin du jour d'un compte, ou la fin d'un abonnement.
+pub fn prochaine_facture(d: &Donnees, etat: &EtatBase) -> Option<i64> {
+    let jour = d.capitale.regles_reseaux.facture_s;
+    etat.reseaux
+        .iter()
+        .map(|(id, c)| {
+            let fin = etat.contrats.get(&cle(id)).copied().unwrap_or(c.depuis);
+            (c.depuis + jour).min(fin)
+        })
+        .min()
+}
+
+/// Fait les factures dues à `instant` (D860) : la consommation se paie sur l'avance de la veille, le
+/// trop-perçu revient en déduction de l'avance du jour. Sans de quoi payer l'avance, le réseau est coupé ;
+/// à la fin de l'abonnement, le trop-perçu est rendu.
+pub fn facturer(d: &Donnees, etat: &mut EtatBase, instant: i64) {
+    let jour = d.capitale.regles_reseaux.facture_s;
+    let ids: Vec<String> = etat.reseaux.keys().cloned().collect();
+    for id in ids {
+        let compte = etat.reseaux[&id].clone();
+        let fin_contrat = etat
+            .contrats
+            .get(&cle(&id))
+            .copied()
+            .unwrap_or(compte.depuis);
+        if compte.depuis + jour > instant && fin_contrat > instant {
+            continue;
+        }
+        let Some(fiche) = fiche(d, &id) else {
+            etat.reseaux.remove(&id);
+            continue;
+        };
+        let cout = cout_tx(d, fiche, compte.conso);
+        let reste = compte.avance_tx - cout;
+        let fin = fin_contrat <= instant;
+        let avance = if fin { 0 } else { avance_tx(d, etat, fiche) };
+        let coupe = !fin && etat.tx + reste < avance;
+        if fin || coupe {
+            etat.tx += reste;
+            etat.reseaux.remove(&id);
+            if coupe {
+                etat.contrats.remove(&cle(&id));
+            }
+        } else {
+            etat.tx += reste - avance;
+            etat.reseaux.insert(
+                id.clone(),
+                CompteReseau {
+                    avance_tx: avance,
+                    conso: 0.0,
+                    depuis: instant,
+                },
+            );
+        }
+        let note = Evenement::FactureReseau {
+            reseau: id,
+            conso: compte.conso,
+            cout_tx: cout,
+            rendu_tx: reste,
+            avance_tx: if fin { 0 } else { avance },
+            coupe,
+            fin,
+        };
+        noter(etat, instant, note);
+    }
+}
+
+/// Compte la consommation d'un pas de temps (D860).
+pub fn consommer(
+    etat: &mut EtatBase,
+    conso_h: &std::collections::BTreeMap<String, f64>,
+    pas_h: f64,
+) {
+    for (id, &q) in conso_h {
+        if let Some(c) = etat.reseaux.get_mut(id) {
+            c.conso += q * pas_h;
+        }
+    }
 }
 
 /// Ce que les réseaux apportent à la Centrale à cet instant. Le Blackout (D811) ne coupe pas les abonnés :
@@ -187,32 +351,95 @@ mod tests {
         assert!(r.eau_m3h_par_ligne > 0.0);
     }
 
-    /// D697 : brancher la base au réseau soulage la Centrale ; produire soi-même reste moins cher.
+    /// D697, D860 : brancher la base au réseau soulage la Centrale ; on paie la création, l'avance du jour, puis
+    /// chaque jour la consommation, le trop-perçu revenant sur l'avance suivante.
     #[test]
     fn les_reseaux_de_la_capitale() {
         let d = donnees();
+        let r = &d.capitale.regles_reseaux;
         let mut etat = EtatBase::neuve_avec(d, 0);
         etat.tutoriel = TUTO_FINI;
         let avant = crate::bilan::calculer_avec(d, &etat);
         etat.tx = 100_000;
+        let fiche = fiche(d, "electricite").unwrap().clone();
+        let creation = creation_tx(d, &etat, &fiche);
+        let avance = avance_tx(d, &etat, &fiche);
+        assert!(creation > 0 && avance > creation);
         abonner(d, &mut etat, "electricite", 0).unwrap();
-        assert_eq!(etat.tx, 100_000 - 1500);
-        assert_eq!(etat.contrats[&cle("electricite")], SEMAINE_S);
+        assert_eq!(etat.tx, 100_000 - creation - avance);
+        assert_eq!(etat.contrats[&cle("electricite")], r.duree_s);
         let apres = crate::bilan::calculer_avec(d, &etat);
-        assert_eq!(apres.reseau_mw, 20.0);
+        assert_eq!(apres.reseau_mw, fiche.mw);
         assert!(apres.alimentation >= avant.alimentation);
-        // Prolonger ajoute une semaine.
-        abonner(d, &mut etat, "electricite", 10).unwrap();
-        assert_eq!(etat.contrats[&cle("electricite")], 2 * SEMAINE_S);
-        // L'abonnement fini, plus de réseau.
-        etat.calcule_le = 2 * SEMAINE_S + 1;
+        let tire_h = apres
+            .reseau_conso
+            .get("electricite")
+            .copied()
+            .unwrap_or(0.0);
+        assert!(tire_h > 0.0 && tire_h <= fiche.mw + 1e-9);
+        // Un jour passe : la consommation se paie sur l'avance, le trop-perçu revient.
+        let tx = etat.tx;
+        crate::temps::avancer_avec(d, &mut etat, r.facture_s);
+        let facture = etat
+            .journal
+            .iter()
+            .rev()
+            .find_map(|m| match &m.quoi {
+                Evenement::FactureReseau {
+                    cout_tx,
+                    rendu_tx,
+                    avance_tx,
+                    coupe,
+                    ..
+                } => Some((*cout_tx, *rendu_tx, *avance_tx, *coupe)),
+                _ => None,
+            })
+            .expect("une facture");
+        let (cout, rendu, avance2, coupe) = facture;
+        assert!(!coupe);
+        assert!(cout > 0 && cout <= avance, "{cout} / {avance}");
+        assert_eq!(rendu, avance - cout);
+        assert_eq!(etat.tx, tx + rendu - avance2);
+        assert_eq!(etat.reseaux["electricite"].depuis, r.facture_s);
+        // Renouveler ajoute une semaine, à moitié prix de la création.
+        let tx = etat.tx;
+        abonner(d, &mut etat, "electricite", r.facture_s).unwrap();
+        assert_eq!(etat.tx, tx - renouvellement_tx(d, &etat, &fiche));
+        assert_eq!(etat.contrats[&cle("electricite")], 2 * r.duree_s);
+        // Sans de quoi payer l'avance, le réseau est coupé.
+        etat.tx = 0;
+        crate::temps::avancer_avec(d, &mut etat, 2 * r.facture_s);
+        assert!(!actif(&etat, "electricite", 2 * r.facture_s));
+        assert!(!etat.reseaux.contains_key("electricite"));
         assert_eq!(crate::bilan::calculer_avec(d, &etat).reseau_mw, 0.0);
         assert_eq!(
             abonner(d, &mut etat, "inconnu", 0),
             Err(Refus::DemandeInvalide)
         );
-        etat.tx = 0;
-        assert_eq!(abonner(d, &mut etat, "eau", 0), Err(Refus::TxInsuffisants));
+        assert_eq!(
+            abonner(d, &mut etat, "eau", 2 * r.facture_s),
+            Err(Refus::TxInsuffisants)
+        );
+    }
+
+    /// D860 : à la fin de l'abonnement, le trop-perçu est rendu.
+    #[test]
+    fn la_fin_rend_le_trop_percu() {
+        let d = donnees();
+        let r = &d.capitale.regles_reseaux;
+        let mut etat = EtatBase::neuve_avec(d, 0);
+        etat.tutoriel = TUTO_FINI;
+        etat.tx = 100_000;
+        abonner(d, &mut etat, "eau", 0).unwrap();
+        crate::temps::avancer_avec(d, &mut etat, r.duree_s + 10);
+        assert!(etat.reseaux.is_empty());
+        assert!(!actif(&etat, "eau", r.duree_s + 10));
+        let fins = etat
+            .journal
+            .iter()
+            .filter(|m| matches!(m.quoi, Evenement::FactureReseau { fin: true, .. }))
+            .count();
+        assert_eq!(fins, 1);
     }
 
     /// D697 : le gaz de ville fait tourner les chaudières sans stock, et ne se retire pas du stock.

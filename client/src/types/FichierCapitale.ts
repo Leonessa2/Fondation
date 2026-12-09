@@ -5,12 +5,17 @@ import type { ReglesBlackout } from "./ReglesBlackout";
 import type { ReglesEffort } from "./ReglesEffort";
 import type { ReglesInspection } from "./ReglesInspection";
 import type { ReglesPolice } from "./ReglesPolice";
+import type { ReglesReseaux } from "./ReglesReseaux";
 
 export type FichierCapitale = { inspection: ReglesInspection, police: ReglesPolice, haut_fait: Array<FicheHautFait>, 
 /**
  * Les réseaux de la Capitale (D697).
  */
 reseau: Array<FicheReseau>, 
+/**
+ * Les abonnements payés à la consommation (D860).
+ */
+regles_reseaux: ReglesReseaux, 
 /**
  * Les bonus de la planète qui gagne l'Effort de Guerre (D800).
  */

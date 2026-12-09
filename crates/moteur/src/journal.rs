@@ -70,6 +70,21 @@ pub enum Evenement {
         fin: i64,
         abonne: bool,
     },
+    /// La facture du jour d'un réseau de la Capitale (D860) : ce qui a été consommé et ce qu'il coûte (taxe
+    /// comprise), le trop-perçu rendu sur l'avance de la veille, l'avance du jour qui vient. `coupe` : le
+    /// colon n'avait pas de quoi payer l'avance, le réseau est coupé ; `fin` : l'abonnement a pris fin.
+    FactureReseau {
+        reseau: String,
+        conso: f64,
+        #[ts(type = "number")]
+        cout_tx: i64,
+        #[ts(type = "number")]
+        rendu_tx: i64,
+        #[ts(type = "number")]
+        avance_tx: i64,
+        coupe: bool,
+        fin: bool,
+    },
     /// De l'eau chargée gratuitement dans une Métropole pendant la Tempête solaire (D827).
     EauChargee { litres: f64 },
     /// Un feu de la Tempête solaire éteint par une flotte, ou un brasier entier (D827).

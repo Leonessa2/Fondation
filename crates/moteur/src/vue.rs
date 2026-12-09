@@ -150,11 +150,25 @@ pub struct VueBase {
 #[ts(export)]
 pub struct VueReseau {
     pub id: String,
+    /// Ce que coûte le bouton à cet instant : renouveler, ou créer et payer la première avance (D860).
     #[ts(type = "number")]
     pub prix_tx: i64,
+    #[ts(type = "number")]
+    pub creation_tx: i64,
+    #[ts(type = "number")]
+    pub renouvellement_tx: i64,
+    /// L'avance d'une journée : le plus que la base peut consommer, taxe comprise.
+    #[ts(type = "number")]
+    pub avance_tx: i64,
+    pub tx_unite: f64,
+    /// Le plus que la base peut tirer en une heure (MWh, m³ ou kg).
+    pub capacite_h: f64,
     /// La fin de l'abonnement, s'il court encore.
     #[ts(optional, type = "number")]
     pub fin: Option<i64>,
+    /// Le compte du jour, s'il y en a un.
+    #[ts(optional)]
+    pub compte: Option<crate::reseaux::CompteReseau>,
     pub mw: f64,
     pub m3h_par_ligne: f64,
 }
@@ -324,7 +338,13 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         .iter()
         .map(|r| VueReseau {
             id: r.id.clone(),
-            prix_tx: crate::reseaux::prix(d, &etat, r),
+            prix_tx: crate::reseaux::prix(d, &etat, r, maintenant),
+            creation_tx: crate::reseaux::creation_tx(d, &etat, r),
+            renouvellement_tx: crate::reseaux::renouvellement_tx(d, &etat, r),
+            avance_tx: crate::reseaux::avance_tx(d, &etat, r),
+            tx_unite: r.tx_unite,
+            capacite_h: crate::reseaux::capacite_h(d, &etat, r),
+            compte: etat.reseaux.get(&r.id).cloned(),
             fin: etat
                 .contrats
                 .get(&crate::reseaux::cle(&r.id))

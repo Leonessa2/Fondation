@@ -45,6 +45,10 @@ entrepot_bloque: boolean,
  */
 reseau_mw: number, 
 /**
+ * Ce que la base tire de chaque réseau par heure (D860) : MWh d'électricité, m³ d'eau, kg de gaz.
+ */
+reseau_conso: Record<string, number>, 
+/**
  * Variation de l'Entrepôt en kg par heure.
  */
 entrepot_kg_h: number, 

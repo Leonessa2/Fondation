@@ -29,4 +29,8 @@ charge_effective_max: number,
 /**
  * Le gaz de ville brûlé par heure (D697) : il arrive par le réseau, pas du stock.
  */
-gaz_reseau_kg_h: number, };
+gaz_reseau_kg_h: number, 
+/**
+ * L'eau du réseau réellement tirée par heure (D860), en m³ : elle passe avant celle des pompes.
+ */
+eau_reseau_m3h: number, };

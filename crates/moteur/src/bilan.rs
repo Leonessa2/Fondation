@@ -104,6 +104,10 @@ pub struct Bilan {
     /// L'électricité livrée par le réseau de la Capitale (D697), en MW : elle s'ajoute à la Centrale.
     #[serde(default)]
     pub reseau_mw: f64,
+    /// Ce que la base tire de chaque réseau par heure (D860) : MWh d'électricité, m³ d'eau, kg de gaz.
+    #[serde(default)]
+    #[ts(type = "Record<string, number>")]
+    pub reseau_conso: BTreeMap<String, f64>,
     /// Variation de l'Entrepôt en kg par heure.
     pub entrepot_kg_h: f64,
     /// Variation de chaque objet de l'Entrepôt, par heure (kg ou unités).
@@ -727,6 +731,16 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         resultat = flux(d, etat, &robots, alimentation, rendement, bas);
     }
     let entrepot_kg_h = poids_par_heure(d, &resultat.debits);
+    // D860 : la consommation des réseaux, payée à l'usage.
+    let reseau_conso: BTreeMap<String, f64> = [
+        ("electricite", reseau_mw.min(demande_mw).max(0.0)),
+        ("eau", centrale.eau_reseau_m3h),
+        ("gaz", centrale.gaz_reseau_kg_h),
+    ]
+    .into_iter()
+    .filter(|&(_, q)| q > 1e-12)
+    .map(|(id, q)| (id.to_string(), q))
+    .collect();
 
     Bilan {
         consommation_mw,
@@ -753,6 +767,7 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         entrepot_surcharge_pct,
         entrepot_bloque,
         reseau_mw,
+        reseau_conso,
         entrepot_kg_h,
         debits: resultat.debits,
         machines: resultat.machines,

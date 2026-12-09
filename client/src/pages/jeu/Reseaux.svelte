@@ -1,12 +1,13 @@
 <script lang="ts">
-  // La Régie des réseaux de la Capitale (D697) : brancher sa Centrale au réseau d'électricité, d'eau et
-  // de gaz de ville, par abonnement à la semaine. Le confort contre la marge : produire soi-même revient
-  // moins cher. Chaque réseau en une carte : ce qu'il apporte, son prix pour cette base, son état.
+  // La Régie des réseaux de la Capitale (D697, D860) : brancher sa Centrale au réseau d'électricité, d'eau et
+  // de gaz de ville. Le confort contre la marge : produire soi-même revient bien moins cher. D860 : la création
+  // de l'abonnement, son renouvellement chaque semaine, et la consommation chaque jour, payée d'avance au plus
+  // (le trop-perçu revient le lendemain). Chaque réseau en une carte : ce qu'il apporte, son tarif, son compte.
   // D746, D747 (maquette V5) : un abonnement au-delà du solde dit « Il te manque N TX » ; dessous, la sortie
   // vers Sellr dit ce que la vente de l'Entrepôt rapporterait et si elle suffit.
   import { agir, jeu } from '../../lib/base.svelte';
   import { cheminCompagnie } from '../../lib/ecrans';
-  import { dureeJeuReel, nombre, remplir } from '../../lib/format';
+  import { dureeJeuReel, nombre, remplir, taux } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import Lien from '../../lib/Lien.svelte';
@@ -39,6 +40,12 @@
     return debut + remplir(tc.sellr.manquerait, { liste });
   });
 
+  const taxe = catalogue.capitale.regles_reseaux.taxe_pct;
+  const jourS = catalogue.capitale.regles_reseaux.facture_s;
+  const unites: Record<string, string> = t.unites;
+  /** Le prix d'une consommation, taxe comprise (comme le moteur, D860). */
+  const cout = (r: VueBase['reseaux'][number], q: number) => Math.max(0, Math.ceil(q * r.tx_unite * (1 + taxe / 100) - 1e-9));
+
   function apport(r: VueBase['reseaux'][number]): string {
     return remplir(fiches[r.id]?.apport ?? '', { mw: nombre(r.mw), m3h: nombre(r.m3h_par_ligne) });
   }
@@ -62,7 +69,21 @@
           </span>
         </header>
         <p class="apport">{apport(r)}</p>
-        <p class="prix"><b>{nombre(r.prix_tx)}</b> {t.par_semaine}</p>
+        <p class="prix">{remplir(t.tarif, { tx: taux(r.tx_unite), unite: unites[r.id] ?? '', taxe })}</p>
+        <dl class="compte">
+          <div><dt>{t.avance}</dt><dd>{remplir(t.avance_val, { tx: nombre(r.avance_tx), q: nombre(r.capacite_h * (jourS / 3600)), unite: unites[r.id] ?? '' })}</dd></div>
+          {#if r.compte}
+            {@const c = cout(r, r.compte.conso)}
+            <div><dt>{t.aujourdhui}</dt><dd>{remplir(t.aujourdhui_val, { q: nombre(r.compte.conso, 1), unite: unites[r.id] ?? '', tx: nombre(c) })}</dd></div>
+            <div><dt>{t.trop_percu}</dt><dd>{nombre(Math.max(0, r.compte.avance_tx - c))} TX</dd></div>
+            <div><dt>{t.facture}</dt><dd>{echeance(Math.min(r.compte.depuis + jourS, r.fin ?? Infinity) - vue.maintenant)}</dd></div>
+          {/if}
+          {#if branche}
+            <div><dt>{t.renouvellement}</dt><dd>{nombre(r.renouvellement_tx)} TX</dd></div>
+          {:else}
+            <div><dt>{t.creation}</dt><dd>{nombre(r.creation_tx)} TX</dd></div>
+          {/if}
+        </dl>
         {#if vue.etat.tx < r.prix_tx}
           <button class="btn manque" disabled>{remplir(tc.manque_tx, { tx: nombre(r.prix_tx - vue.etat.tx) })}</button>
         {:else}
@@ -132,6 +153,27 @@
   .reseaux :global(.vers-sellr small.suffit) {
     margin-top: 3px;
     color: #ffcf9e;
+  }
+  .compte {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+  }
+  .compte div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .compte dt {
+    color: #8fb0d3;
+  }
+  .compte dd {
+    margin: 0;
+    font-family: var(--mono, 'Share Tech Mono', monospace);
+    color: #e8f3ff;
+    text-align: right;
   }
   .blackout {
     max-width: 820px;
@@ -208,10 +250,6 @@
   .prix {
     font-size: 13px;
     color: #c9b48a;
-  }
-  .prix b {
-    font: 22px var(--mono);
-    color: #ffcf7a;
   }
   .btn {
     align-self: stretch;

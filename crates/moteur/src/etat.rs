@@ -314,6 +314,9 @@ pub struct EtatBase {
     #[serde(default)]
     #[ts(type = "Record<string, number>")]
     pub contrats: BTreeMap<String, i64>,
+    /// Les comptes des abonnements aux réseaux (D860) : l'avance payée, la consommation depuis la facture.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub reseaux: BTreeMap<String, crate::reseaux::CompteReseau>,
     /// La Métropole favorite : celle qui s'ouvre d'un clic (D539).
     #[serde(default = "ville_proche")]
     pub metropole: String,
@@ -782,6 +785,7 @@ impl EtatBase {
             tutoriel: TUTO_FINI,
             commandes: Vec::new(),
             contrats: BTreeMap::new(),
+            reseaux: BTreeMap::new(),
             metropole: d.ville_proche().id.clone(),
             emplacement: 0,
             ligue: None,

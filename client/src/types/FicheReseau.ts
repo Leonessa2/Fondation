@@ -2,18 +2,14 @@
 
 export type FicheReseau = { id: string, 
 /**
- * Le prix fixe d'une semaine, en TX.
+ * Le prix d'une unité consommée, hors taxe : le MWh d'électricité, le m³ d'eau, le kg de gaz (D860).
  */
-tx_semaine: number, 
+tx_unite: number, 
 /**
- * En plus, par t/h de chaudières installées (le gaz).
- */
-tx_par_th: number, 
-/**
- * L'électricité livrée à la base, en MW.
+ * L'électricité que le réseau peut livrer à la base, en MW.
  */
 mw: number, 
 /**
- * L'eau ajoutée à l'étage des pompes de chaque ligne, en m³/h.
+ * L'eau que le réseau peut ajouter à l'étage des pompes de chaque ligne, en m³/h.
  */
 m3h_par_ligne: number, };

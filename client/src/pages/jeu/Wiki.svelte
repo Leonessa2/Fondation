@@ -7,7 +7,7 @@
   // Chaque ligne porte son illustration quand le jeu en a une (les mêmes images que dans la base).
   import { jeu, nomObjet } from '../../lib/base.svelte';
   import { session } from '../../lib/etat.svelte';
-  import { duree, dureeJeuReel, nombre, pourcent } from '../../lib/format';
+  import { duree, dureeJeuReel, nombre, pourcent, taux } from '../../lib/format';
   import { BANNIERES, IMAGES, PHOTOS_ESSAIM, photoObjet } from '../../lib/images';
   import { nomGenre } from '../../lib/combat.svelte';
   import type { IdBatiment } from '../../types/IdBatiment';
@@ -533,6 +533,18 @@
       la Chambre suit toujours le niveau du Commandement. <b>Capitale</b> : neuf institutions en cartes (Chambre de Commerce, Bureau des
       commandes, Parlement, Décrets et registre, Chantiers planétaires, Régie des réseaux, Effort de guerre, Classements, Office des
       bâtiments).
+    </p>
+
+    <h3 id="wiki-reseaux">Réseaux de la Capitale (D697, D860)</h3>
+    <p class="note">
+      La Régie des réseaux branche la Centrale à l’électricité ({nombre(c.capitale.reseau.find((r) => r.id === 'electricite')?.mw ?? 0)} MW au
+      plus), à l’eau ({nombre(c.capitale.reseau.find((r) => r.id === 'eau')?.m3h_par_ligne ?? 0)} m³/h par ligne) et au gaz de ville (toutes les
+      chaudières). Tarifs : {c.capitale.reseau.map((r) => `${taux(r.tx_unite)} TX le ${({ electricite: 'MWh', eau: 'm³', gaz: 'kg' } as Record<string, string>)[r.id] ?? r.id}`).join(', ')},
+      plus {nombre(c.capitale.regles_reseaux.taxe_pct)} % de taxe. On paie la <b>création</b> ({nombre(c.capitale.regles_reseaux.creation_jours, 1)} jour
+      de consommation maximale), le <b>renouvellement</b> chaque semaine ({nombre(c.capitale.regles_reseaux.renouvellement_pct)} % de la création)
+      et la <b>consommation</b> chaque jour : on avance le plus que la base peut tirer en une journée, et le lendemain le trop-perçu est
+      déduit de la nouvelle avance. Sans de quoi payer l’avance, le réseau est coupé ; à la fin de l’abonnement, le trop-perçu est rendu.
+      Produire soi-même revient bien moins cher, mais il faut régler et ravitailler la Centrale.
     </p>
 
     <h3 id="wiki-front">Front de l’Essaim (D848, D861, D862)</h3>

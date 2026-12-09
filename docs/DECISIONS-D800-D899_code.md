@@ -921,3 +921,19 @@ chiffres dans `donnees/front.toml` :
   chaque couvée tenue par un bastion actif, un cercle en pointillés qui passe par le bastion, de la couleur de son état
   (vert, orange, rouge, violet infecté, gris nettoyé), au trait plus haché quand il flanche ; visible seulement en K42,
   avec la couche Front.
+
+**D863 · 09/12/2026 · Les réseaux payés à la consommation (D860)** (codé ; Jonathan : « passe aux réseaux à la consommation »).
+La Régie des réseaux ne vend plus un forfait à la semaine. Choix PROVISOIRES (Q-K112), chiffres dans
+`donnees/capitale.toml` (`[regles_reseaux]`, `[[reseau]]`) :
+- **Création** : un jour de consommation maximale, hors taxe. **Renouvellement** d'une semaine : la moitié de la création,
+  à payer avant la fin (sinon le réseau se coupe et il faut le recréer).
+- **Consommation** : chaque jour (à l'heure de l'abonnement), le colon avance le plus que sa base peut tirer en 24 h,
+  taxe comprise : 20 MW d'électricité ; 20 m³/h d'eau par ligne de la Centrale ; le gaz de toutes ses chaudières à
+  pleine charge. Le lendemain, ce qui a été réellement tiré se paie sur cette avance (le courant dont la base a besoin
+  dans la limite des 20 MW, l'eau qui passe avant celle des pompes, le gaz brûlé) ; le **trop-perçu** est déduit de la
+  nouvelle avance. Sans de quoi payer l'avance, le réseau est **coupé**. À la fin de l'abonnement, le trop-perçu est rendu.
+- **Tarifs** : 0,4 TX le MWh (le produire au charbon coûte environ 0,22 TX), 0,04 TX le m³, 0,15 TX le kg de gaz ;
+  **taxe** de 20 % sur la consommation, comme sur les ventes.
+- La facture paraît dans le Canal Radio ; la page de la Régie montre le tarif, l'avance d'une journée, la consommation
+  depuis la dernière facture, le trop-perçu attendu et l'heure de la prochaine facture.
+- Les abonnements déjà payés au forfait courent jusqu'à leur fin sans facture de consommation.

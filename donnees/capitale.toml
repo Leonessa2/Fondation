@@ -68,26 +68,39 @@ equipe = true
 
 # Les réseaux de la Capitale (D697, Jonathan 07/12 : « permettre au joueur dans sa Centrale de se connecter
 # au réseau de la Capitale s'il a souscrit un abonnement à la Capitale pour l'électricité, le gaz, l'eau »).
-# Le confort contre la marge : produire soi-même revient moins cher. Abonnement à la semaine, prolongeable.
-# PROVISOIRE (Q-K77) : tous ces chiffres.
-# - electricite : mw livrés à la base ; la Centrale en produit d'autant moins (et brûle moins) ;
-# - eau : m3h_par_ligne ajoutés à l'étage des pompes de chaque ligne (les pompes travaillent moins) ;
-# - gaz : le gaz de ville, sans stock ni livraison ; le prix suit les chaudières installées (tx_par_th
-#   par t/h de capacité, au moment de souscrire).
+# D860 (Jonathan, 09/12) : « création + renouvellement + consommation quotidienne » ; le colon paie d'avance le
+# maximum d'une journée, le trop-perçu est déduit de la facture du lendemain ; taxe sur la consommation. Payer
+# est beaucoup plus cher que produire soi-même, mais tranquille.
+# - electricite : mw livrés au plus ; la Centrale en produit d'autant moins. tx_unite : le MWh tiré.
+# - eau : m3h_par_ligne ajoutés au plus à l'étage des pompes de chaque ligne. tx_unite : le m³ tiré.
+# - gaz : le gaz de ville, sans stock ni livraison, pour toutes les chaudières. tx_unite : le kg brûlé.
+# PROVISOIRE (Q-K112) : produire 1 MWh au charbon coûte environ 0,22 TX (2 kg à 0,1 TX + taxe) ; le réseau le
+# vend 0,4 TX, plus la taxe.
+[regles_reseaux]
+# Taxe de l'Imperium sur la consommation (%), comme sur les ventes.
+taxe_pct = 20
+# La création : un jour de consommation maximale, hors taxe.
+creation_jours = 1.0
+# Le renouvellement d'une semaine : la moitié de la création.
+renouvellement_pct = 50
+# Un abonnement dure une semaine (renouvelable avant la fin).
+duree_s = 604800
+# Une facture par jour.
+facture_s = 86400
+
 [[reseau]]
 id = "electricite"
-tx_semaine = 1500
+tx_unite = 0.4
 mw = 20.0
 
 [[reseau]]
 id = "eau"
-tx_semaine = 400
+tx_unite = 0.04
 m3h_par_ligne = 20.0
 
 [[reseau]]
 id = "gaz"
-tx_semaine = 200
-tx_par_th = 60.0
+tx_unite = 0.15
 
 # Le Blackout (BIBLE §14, D811) : les structures énergétiques de la Capitale sont touchées. Chaque jour (temps
 # universel), chance_pct chances sur 100, à une heure tirée au sort, pour duree_s : les radars des Superviseurs ne donnent plus l'alerte et ne suivent plus

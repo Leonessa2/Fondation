@@ -54,6 +54,9 @@ pub struct CalculCentrale {
     /// Le gaz de ville brûlé par heure (D697) : il arrive par le réseau, pas du stock.
     #[serde(default)]
     pub gaz_reseau_kg_h: f64,
+    /// L'eau du réseau réellement tirée par heure (D860), en m³ : elle passe avant celle des pompes.
+    #[serde(default)]
+    pub eau_reseau_m3h: f64,
 }
 
 /// Ce que les réseaux de la Capitale apportent à la Centrale (D697).
@@ -130,6 +133,7 @@ pub fn calculer_avec(
         combustible_kg_h: 0.0,
         charge_effective_max: 0.0,
         gaz_reseau_kg_h: 0.0,
+        eau_reseau_m3h: 0.0,
     };
     let generation = |g: u8| regles.generations.get(g as usize);
 
@@ -176,6 +180,8 @@ pub fn calculer_avec(
 
         // La ligne tourne au rythme de son étage le plus faible (D578).
         let vapeur_th = (charge * chaudiere_th).min(pompe_m3h).min(turbine_th);
+        // D860 : l'eau du réseau passe la première ; on paie ce qui est tiré.
+        resultat.eau_reseau_m3h += reseaux.eau_m3h_par_ligne.min(vapeur_th).max(0.0);
         let charge_effective = if chaudiere_th > 0.0 {
             vapeur_th / chaudiere_th
         } else {
