@@ -2,12 +2,10 @@
   // La compagnie Avis de Recherche (BIBLE §9.2, §11.4, D602), au dessin de la maquette « Compagnie » :
   // « Avis en cours », papier clair et encre rouge. D673 : les avis mettent une prime sur la tête des
   // pillards d'autres planètes. D685 : chaque raid contre une colonie de la planète en pose une ; raider
-  // la colonie du pillard en rapporte une part (on y va depuis une escale sur sa planète). Les anciens
-  // avis des flottes (d'avant D673) restent jusqu'à leur fin.
+  // la colonie du pillard en rapporte une part (on y va depuis une escale sur sa planète).
   import { api } from '../../lib/api';
   import { cheminSurface } from '../../lib/ecrans';
-  import { nomFlotte } from '../../lib/flottes';
-  import { nombre, poids, rebours, remplir } from '../../lib/format';
+  import { nombre, rebours, remplir } from '../../lib/format';
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import aliare from '../../images/planetes/aliare.webp';
@@ -23,11 +21,6 @@
   const t = textes.jeu.avis_recherche;
   const planetes: Record<string, string> = textes.jeu.planetes;
   const IMAGES: Record<string, string> = { teide, aliare, celean };
-  const avis = $derived(
-    vue.etat.flottes.flatMap((f, numero) =>
-      f.recherchee && f.recherchee.fin > vue.maintenant ? [{ numero, ...f.recherchee }] : [],
-    ),
-  );
   let pillards = $state<Pillard[]>([]);
   $effect(() => {
     void api
@@ -55,21 +48,6 @@
           <span class="prime">{remplir(t.prime, { tx: nombre(p.prime_tx) })}</span>
           <span class="reste">{remplir(t.reste, { temps: rebours(p.fin - vue.maintenant) })}</span>
           <Lien vers={cheminSurface(p.planete)} classe="voir">{planetes[p.planete] ?? p.planete}</Lien>
-        </article>
-      {/each}
-    </div>
-  {/if}
-
-  {#if avis.length > 0}
-    <h2>{t.flottes}</h2>
-    <div class="cartes">
-      {#each avis as a (a.numero)}
-        <article>
-          <b>{nomFlotte(vue, a.numero)}</b>
-          <small>{t.ancien}</small>
-          <p>{remplir(t.carte, { kg: poids(a.kg) })}</p>
-          <span class="reste">{remplir(t.reste, { temps: rebours(a.fin - vue.maintenant) })}</span>
-          <a class="voir" href="/flotte/{a.numero + 1}">{t.voir}</a>
         </article>
       {/each}
     </div>
@@ -145,15 +123,10 @@
     font: 700 20px var(--mono);
     color: #1a1210;
   }
-  article p {
-    margin: 0;
-    font-size: 14px;
-  }
   .reste {
     font: 700 13px var(--mono);
     color: #c4161c;
   }
-  .voir,
   article :global(.voir) {
     align-self: flex-start;
     padding: 6px 12px;

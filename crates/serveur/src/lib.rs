@@ -16,6 +16,7 @@ pub mod etat;
 pub mod front;
 pub mod limite;
 pub mod raids;
+pub mod remise;
 pub mod securite;
 pub mod superviseurs;
 pub mod tchat;

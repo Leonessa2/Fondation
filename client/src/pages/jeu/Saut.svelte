@@ -18,7 +18,7 @@
     souteMax,
     vole,
   } from '../../lib/flottes';
-  import { de, duree, nombre, poids, rebours, remplir, tauxFixe } from '../../lib/format';
+  import { de, duree, nombre, rebours, remplir, tauxFixe } from '../../lib/format';
   import { coutAchat } from '../../lib/ventes.svelte';
   import { nomVille } from '../../lib/villes';
   import { cheminSurface } from '../../lib/ecrans';
@@ -94,10 +94,6 @@
   });
   /** Au retour, ce que risque l'exotique d'ailleurs à bord : l'Avis de Recherche (BIBLE §11.4, D601). */
   const contrebande = $derived(flotte && ici && donneLAlerte(flotte, chezSoi.id));
-  const avis = $derived.by(() => {
-    const a = flotte?.recherchee;
-    return a && a.fin > maintenant ? remplir(t.recherchee, { temps: rebours(a.fin - maintenant), kg: poids(a.kg) }) : null;
-  });
   /** La dernière interception, tant que la flotte n'est pas repartie. */
   const interception = $derived.by(() => {
     const i = flotte?.interception;
@@ -121,7 +117,6 @@
     </header>
 
     {#if interception}<p class="alerte rouge">{interception}</p>{/if}
-    {#if avis}<p class="alerte rouge">{avis}</p>{/if}
 
     {#if raid}
       <!-- Le raid (D685) : il se joue à l'arrivée ; la flotte revient ensuite à son escale. -->

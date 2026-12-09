@@ -74,10 +74,7 @@ pub const TUTO_DECHARGER: u8 = 40;
 pub const TUTO_RELANCER_PERIMETRE: u8 = 41;
 pub const TUTO_POSER_TOURELLES: u8 = 42;
 pub const TUTO_RAFFINER: u8 = 43;
-/// Les anciennes étapes du Recycleur (D552, 44 à 46), retirées en D855 : une base restée à l'une d'elles passe
-/// au jeu libre ([`EtatBase::mettre_a_jour`]).
-pub const TUTO_RELANCER_RECYCLEUR: u8 = 44;
-pub const TUTO_CHARGER_SCORIES: u8 = 45;
+// 44 à 46 : les anciennes étapes du Recycleur (D552), retirées en D855.
 /// Fin de ce qui est écrit : le joueur joue librement avec ce qui est rebranché. Les autres
 /// bâtiments attendent la suite du scénario.
 pub const TUTO_LIBRE: u8 = 47;
@@ -174,10 +171,6 @@ pub struct EtatBase {
     /// des Supports. Compté depuis le 07/12/2026.
     #[serde(default)]
     pub couverture_h: f64,
-    /// Ancienne prime Support à l'heure de couverture (D804). Plus utilisée depuis D858 (la prime se paie à
-    /// l'interception d'un pillard en série) ; gardée pour relire les bases d'avant.
-    #[serde(default)]
-    pub prime_support_h: f64,
     /// La victoire de la planète à l'Effort de Guerre (D800) : le serveur l'écrit avant chaque action ;
     /// ses bonus durent jusqu'à sa fin.
     #[serde(default)]
@@ -305,7 +298,7 @@ pub struct EtatBase {
     #[serde(default)]
     pub plein: Option<String>,
     /// Les tourelles posées au Périmètre : leurs objets (D841 ; des générations avant).
-    #[serde(default, deserialize_with = "crate::armes::lire_posees")]
+    #[serde(default)]
     pub tourelles: Vec<String>,
     /// Le bouclier dôme du Périmètre est allumé (D627).
     #[serde(default)]
@@ -426,9 +419,8 @@ pub struct EtatBatiment {
 
 /// Une ligne de la Centrale en trois étages : pompes → chaudières → turbines (D578). Chaque étage a
 /// ses emplacements (voir `FichierCentrale::emplacements_etage`) ; chacun porte une génération
-/// (0 = d'origine, 1 à 5 = Gen I à V) ou reste vide. Les sauvegardes d'avant D578 (une pièce par
-/// étage, champs `pompe`, `chaudiere`, `turbine`) se lisent comme des étages d'un emplacement.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, TS)]
+/// (0 = d'origine, 1 à 5 = Gen I à V) ou reste vide.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Ligne {
     pub pompes: Vec<Option<u8>>,
@@ -482,49 +474,6 @@ impl Ligne {
             .iter()
             .all(|&piece| self.pieces(piece).next().is_none())
     }
-}
-
-/// Une ligne telle qu'enregistrée, d'avant ou d'après D578 (lue à part : ts-rs ne connaît pas
-/// `alias` ni `deserialize_with`).
-#[derive(Deserialize)]
-struct LigneLue {
-    #[serde(default, alias = "pompe", deserialize_with = "lire_etage")]
-    pompes: Vec<Option<u8>>,
-    #[serde(default, alias = "chaudiere", deserialize_with = "lire_etage")]
-    chaudieres: Vec<Option<u8>>,
-    #[serde(default, alias = "turbine", deserialize_with = "lire_etage")]
-    turbines: Vec<Option<u8>>,
-    #[serde(default)]
-    priorites: Option<Vec<Combustible>>,
-    #[serde(default)]
-    fin_installation: i64,
-}
-
-impl<'de> Deserialize<'de> for Ligne {
-    fn deserialize<D: serde::Deserializer<'de>>(lecteur: D) -> Result<Self, D::Error> {
-        let lue = LigneLue::deserialize(lecteur)?;
-        Ok(Ligne {
-            pompes: lue.pompes,
-            chaudieres: lue.chaudieres,
-            turbines: lue.turbines,
-            priorites: lue.priorites,
-            fin_installation: lue.fin_installation,
-        })
-    }
-}
-
-/// Un étage tel qu'enregistré : une liste d'emplacements, ou une seule case avant D578.
-fn lire_etage<'de, D: serde::Deserializer<'de>>(lecteur: D) -> Result<Vec<Option<u8>>, D::Error> {
-    #[derive(Deserialize)]
-    #[serde(untagged)]
-    enum Etage {
-        Plusieurs(Vec<Option<u8>>),
-        Une(Option<u8>),
-    }
-    Ok(match Etage::deserialize(lecteur)? {
-        Etage::Plusieurs(emplacements) => emplacements,
-        Etage::Une(case) => vec![case],
-    })
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -758,7 +707,6 @@ impl EtatBase {
             ventes_tx: 0.0,
             pieces_fabriquees: 0.0,
             couverture_h: 0.0,
-            prime_support_h: 0.0,
             taxes_tresor: BTreeMap::new(),
             caisse: Default::default(),
             structures_hs: Default::default(),
@@ -865,205 +813,12 @@ impl EtatBase {
         }
     }
 
-    /// Met à jour une base enregistrée par une version précédente du jeu.
+    /// Met à jour une base enregistrée par une version précédente du jeu. D867 : la base de données a été vidée,
+    /// aucune base d'avant la version `VERSION_ETAT` ne reste ; les prochaines migrations d'état viendront ici
+    /// (`if self.version < …`).
     pub fn mettre_a_jour(&mut self) {
         self.poser_gisements();
-        // D654 : les bases d'avant les couvées les voient naître à leur prochain calcul.
-        if self.couvees_depuis == 0 {
-            self.couvees_depuis = self.calcule_le;
-        }
-        if self.version < 2 {
-            // L'IA comptait comme un membre du personnel ; elle a maintenant sa place (D539).
-            if self.tutoriel > TUTO_TRANSFERER_IA && !self.commandement.ia {
-                self.commandement.ia = true;
-                if let Some(place) = self.commandement.personnel.iter().position(|&g| g == 0) {
-                    self.commandement.personnel.remove(place);
-                }
-            }
-        }
-        if self.version < 3 && self.tutoriel == 22 {
-            // L'ancienne fin du chapitre : la suite (D541) reprend à la Métropole la plus proche.
-            self.metropole = ville_proche();
-        }
-        if self.version < 4 {
-            // Le Spatioport passe après la carte (D544) : on reprend au moment équivalent.
-            self.tutoriel = match self.tutoriel {
-                22 => TUTO_OUVRIR_ANNONCES,
-                23 => TUTO_OUVRIR_PLANETE,
-                24 => TUTO_DECOUVRIR_CARTE,
-                25 => {
-                    self.mission = Some(self.donnees().missions.tutoriel.clone());
-                    TUTO_ACTIVER_SPATIOPORT
-                }
-                etape => etape,
-            };
-        } else if self.version < 5 && (26..TUTO_FINI).contains(&self.tutoriel) {
-            // Deux étapes de plus pour remonter le Buggy (D545).
-            self.tutoriel += 2;
-        }
-        if self.version < 6 {
-            self.equiper_d546(self.donnees());
-        }
-        if self.version < 7 && self.tutoriel < TUTO_LIBRE {
-            // D552 : le chapitre des déchets prend la place de l'ancien jeu libre (44) ; le Recycleur
-            // y est réglé par le joueur.
-            self.recycleur.auto = false;
-        }
-        if self.version < 8 {
-            self.propulsion_d840();
-        }
-        if self.version < 9 {
-            self.tourelles_d841();
-        }
-        if self.version < 10 {
-            // D855 : un bâtiment à installer reste installé s'il était déjà ouvert au colon ; les étapes du
-            // Recycleur (44 à 46) quittent la prise en main.
-            let d = self.donnees();
-            let ouverts: Vec<IdBatiment> = d
-                .batiments
-                .batiments
-                .iter()
-                .filter(|b| b.objet.is_some())
-                .map(|b| b.id)
-                .filter(|&id| {
-                    let depuis = if id == IdBatiment::Recycleur {
-                        TUTO_RELANCER_RECYCLEUR
-                    } else {
-                        TUTO_FINI
-                    };
-                    self.tutoriel >= depuis || self.niveau(id) > 0
-                })
-                .collect();
-            self.installes = ouverts;
-            if (TUTO_RELANCER_RECYCLEUR..TUTO_LIBRE).contains(&self.tutoriel) {
-                self.tutoriel = TUTO_LIBRE;
-            }
-        }
         self.version = VERSION_ETAT;
-    }
-
-    /// D841 : les tourelles d'avant (`tourelle_0` à `tourelle_5`) prennent leur nom de famille : le vieux
-    /// stock UV, les lasers de Defense Steel. À l'Entrepôt (et dans les stockages des bâtiments), dans les
-    /// soutes, les Postes de combat, et les commandes en route. Le Périmètre se lit déjà ainsi.
-    fn tourelles_d841(&mut self) {
-        let echanger = |stock: &mut BTreeMap<String, f64>| {
-            let anciennes: Vec<String> = stock
-                .keys()
-                .filter(|cle| {
-                    let objet = cle.rsplit(':').next().unwrap_or(cle);
-                    crate::armes::d_avant(objet).is_some()
-                })
-                .cloned()
-                .collect();
-            for cle in anciennes {
-                let q = stock.remove(&cle).unwrap_or_default();
-                let (avant, objet) = match cle.rsplit_once(':') {
-                    Some((b, o)) => (format!("{b}:"), o.to_string()),
-                    None => (String::new(), cle.clone()),
-                };
-                let nouveau = crate::armes::d_avant(&objet).unwrap_or(objet);
-                *stock.entry(format!("{avant}{nouveau}")).or_insert(0.0) += q;
-            }
-        };
-        echanger(&mut self.entrepot);
-        for flotte in &mut self.flottes {
-            echanger(&mut flotte.soute);
-        }
-        let mut vaisseaux: Vec<&mut Vaisseau> = self.hangar.iter_mut().collect();
-        for flotte in &mut self.flottes {
-            vaisseaux.extend(flotte.vaisseaux.iter_mut());
-        }
-        for v in vaisseaux {
-            for contenu in v.contenus.values_mut() {
-                echanger(contenu);
-            }
-        }
-        for c in &mut self.commandes {
-            if let Some(nouveau) = crate::armes::d_avant(&c.objet) {
-                c.objet = nouveau;
-            }
-        }
-    }
-
-    /// D840 : le Buggy roule. Sa Turbine (le Propulseur, aérien) devient un Moteur, son Moteur Z8 (A8) un
-    /// Moteur M4 ; pendant la prise en main, les pièces qui attendent de le remonter aussi.
-    fn propulsion_d840(&mut self) {
-        let echanger = |stock: &mut BTreeMap<String, f64>| {
-            for (ancien, nouveau) in [("veh_turbine", "veh_moteur"), ("moteur_z8", "moteur_m4")] {
-                if let Some(q) = stock.remove(ancien) {
-                    *stock.entry(nouveau.to_string()).or_insert(0.0) += q;
-                }
-            }
-        };
-        if self.tutoriel <= TUTO_MONTER {
-            echanger(&mut self.entrepot);
-            for flotte in &mut self.flottes {
-                echanger(&mut flotte.soute);
-            }
-        }
-        let mut vaisseaux: Vec<&mut Vaisseau> = self.hangar.iter_mut().collect();
-        for flotte in &mut self.flottes {
-            vaisseaux.extend(flotte.vaisseaux.iter_mut());
-        }
-        for v in vaisseaux.into_iter().filter(|v| v.modele == "buggy") {
-            for e in &mut v.equipements {
-                if e == "veh_turbine" {
-                    *e = "veh_moteur".to_string();
-                }
-            }
-            if let Some(mut contenu) = v.contenus.remove("veh_turbine") {
-                echanger(&mut contenu);
-                v.contenus.insert("veh_moteur".to_string(), contenu);
-            }
-            if let Some(n) = v.niveaux.remove("veh_turbine") {
-                v.niveaux.insert("veh_moteur".to_string(), n);
-            }
-        }
-    }
-
-    /// D546 : la propulsion devient la turbine, et les équipements ont un contenu.
-    fn equiper_d546(&mut self, d: &Donnees) {
-        let ancien = "veh_propulsion";
-        let nouveau = "veh_turbine";
-        let renommer = |stock: &mut BTreeMap<String, f64>| {
-            if let Some(q) = stock.remove(ancien) {
-                *stock.entry(nouveau.to_string()).or_insert(0.0) += q;
-            }
-        };
-        renommer(&mut self.entrepot);
-        let mut vaisseaux: Vec<&mut Vaisseau> = self.hangar.iter_mut().collect();
-        for flotte in &mut self.flottes {
-            renommer(&mut flotte.soute);
-            vaisseaux.extend(flotte.vaisseaux.iter_mut());
-        }
-        for v in vaisseaux {
-            for e in &mut v.equipements {
-                if e == ancien {
-                    *e = nouveau.to_string();
-                }
-            }
-            if !v.contenus.is_empty() {
-                continue;
-            }
-            let complet = v.complet(d);
-            let fiche = d.flottes.vaisseau(&v.modele);
-            for e in v.equipements.clone() {
-                let contenu = if complet {
-                    d.flottes.equipement(&e).map(|f| f.origine.clone())
-                } else {
-                    fiche.and_then(|f| f.trouve_contenu.get(&e).cloned())
-                };
-                if let Some(contenu) = contenu {
-                    v.contenus.insert(e, contenu);
-                }
-            }
-        }
-        // En train de remonter le Buggy : il lui faut aussi ses cellules et son moteur.
-        if (TUTO_FORMER_FLOTTE..=TUTO_MONTER).contains(&self.tutoriel) {
-            for (objet, quantite) in [("cellule_energie", 2.0), ("moteur_z8", 1.0)] {
-                self.ajouter(objet, quantite);
-            }
-        }
     }
 
     /// L'IA du joueur s'installe au Commandement et devient l'Opérateur de la base.
@@ -1578,32 +1333,6 @@ impl EtatBase {
 mod tests {
     use super::*;
 
-    /// D840 : un Buggy d'avant roule toujours : sa Turbine devient un Moteur, son Moteur Z8 un Moteur M4.
-    #[test]
-    fn le_buggy_d_avant_garde_ses_roues() {
-        let d = crate::donnees::donnees();
-        let mut etat = EtatBase::neuve(0);
-        let mut v = Vaisseau::carcasse("buggy");
-        v.equipements = vec![
-            "veh_poste".into(),
-            "veh_generateur".into(),
-            "veh_turbine".into(),
-        ];
-        v.contenus.insert(
-            "veh_turbine".into(),
-            [("moteur_z8".to_string(), 1.0)].into(),
-        );
-        v.niveaux.insert("veh_turbine".into(), 3);
-        etat.hangar.push(v);
-        etat.version = 7;
-        etat.mettre_a_jour();
-        let v = etat.hangar.last().unwrap();
-        assert!(v.equipements.contains(&"veh_moteur".to_string()));
-        assert_eq!(v.contenus["veh_moteur"]["moteur_m4"], 1.0);
-        assert_eq!(v.niveaux["veh_moteur"], 3);
-        assert_eq!(v.domaine(d), Some(crate::donnees::Domaine::Terre));
-    }
-
     #[test]
     fn la_base_neuve_a_tout_au_niveau_0() {
         let base = EtatBase::neuve(1_000);
@@ -1639,25 +1368,6 @@ mod tests {
         let relu: EtatBase = serde_json::from_value(json).unwrap();
         assert_eq!(relu.tutoriel, TUTO_FINI);
         assert!(relu.commandes.is_empty());
-    }
-
-    /// D539 : dans une base de la version 1, l'IA était comptée comme un humain.
-    #[test]
-    fn l_ia_d_une_ancienne_base_devient_l_operateur() {
-        let mut json = serde_json::to_value(EtatBase::arrivee(0)).unwrap();
-        json["version"] = 1.into();
-        json["tutoriel"] = 25.into();
-        json["commandement"] = serde_json::json!({ "personnel": [0, 2], "baies": [] });
-        json.as_object_mut().unwrap().remove("metropole");
-        let mut relu: EtatBase = serde_json::from_value(json).unwrap();
-        relu.mettre_a_jour();
-        assert!(relu.commandement.ia);
-        assert_eq!(relu.commandement.personnel, vec![2]);
-        assert_eq!(relu.metropole, "port_selene");
-        assert_eq!(relu.version, VERSION_ETAT);
-        // D544 : l'ancienne fin reprend au Spatioport, avec la mission des caisses.
-        assert_eq!(relu.tutoriel, TUTO_ACTIVER_SPATIOPORT);
-        assert_eq!(relu.mission.as_deref(), Some("caisses_perdues"));
     }
 
     #[test]

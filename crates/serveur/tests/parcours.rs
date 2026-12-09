@@ -3446,3 +3446,72 @@ async fn une_planete_perdue_ne_joue_plus(base: PgPool) {
         .await;
     assert_eq!(dit.statut, StatusCode::OK, "{:?}", dit.corps);
 }
+
+/// D867 : le panneau d'essai remet la base de données à neuf, comptes gardés ou non ; refusé à qui n'y a pas droit.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn le_panneau_remet_tout_a_zero(base: PgPool) {
+    let mut config = Config::pour_tests();
+    config.comptes_temps = vec!["helia@exemple.fr".into()];
+    let banc = banc_avec(base.clone(), config);
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for joueur in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(joueur))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    let compter = |table: &'static str| {
+        let base = base.clone();
+        async move {
+            sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
+                "select count(*) from {table}"
+            )))
+            .fetch_one(&base)
+            .await
+            .unwrap()
+        }
+    };
+    assert_eq!(compter("bases").await, 2);
+    let interdit = banc
+        .appel(
+            Method::POST,
+            "/api/admin",
+            Some(json!({ "type": "remettre_a_zero", "comptes": true })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(interdit.statut, StatusCode::NOT_FOUND);
+    assert_eq!(compter("comptes").await, 2);
+
+    // Le monde à neuf : les comptes restent ; la base d'Helia renaît aussitôt, au début du tutoriel.
+    let neuf = banc
+        .appel(
+            Method::POST,
+            "/api/admin",
+            Some(json!({ "type": "remettre_a_zero", "comptes": false })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(neuf.statut, StatusCode::OK, "{:?}", neuf.corps);
+    assert_eq!(neuf.corps["etat"]["tutoriel"], 0);
+    assert_eq!(compter("comptes").await, 2);
+    assert_eq!(compter("bases").await, 1);
+
+    // Tout effacer : plus de compte, plus de session.
+    let tout = banc
+        .appel(
+            Method::POST,
+            "/api/admin",
+            Some(json!({ "type": "remettre_a_zero", "comptes": true })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(tout.statut, StatusCode::UNAUTHORIZED);
+    assert_eq!(compter("comptes").await, 0);
+    assert_eq!(compter("bases").await, 0);
+    let apres = banc
+        .appel(Method::GET, "/api/base", None, Some(&varek))
+        .await;
+    assert_eq!(apres.statut, StatusCode::UNAUTHORIZED);
+}

@@ -120,11 +120,6 @@ pieces_fabriquees: number,
  */
 couverture_h: number, 
 /**
- * Ancienne prime Support à l'heure de couverture (D804). Plus utilisée depuis D858 (la prime se paie à
- * l'interception d'un pillard en série) ; gardée pour relire les bases d'avant.
- */
-prime_support_h: number, 
-/**
  * La victoire de la planète à l'Effort de Guerre (D800) : le serveur l'écrit avant chaque action ;
  * ses bonus durent jusqu'à sa fin.
  */

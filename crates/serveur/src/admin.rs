@@ -76,6 +76,9 @@ pub enum DemandeAdmin {
     PerdrePlanete,
     /// D847 : ma planète redevient jouable (bastions neufs, structures rendues, invasions retirées).
     RendrePlanete,
+    /// D867 : la base de données à neuf : tout l'état du monde et toutes les bases ; avec `comptes`, les comptes
+    /// aussi (il faut se réinscrire). Chaque base renaît à la connexion de son colon.
+    RemettreAZero { comptes: bool },
 }
 
 /// La base du compte, si le panneau lui est ouvert.
@@ -297,6 +300,17 @@ pub async fn commander(
         }
         DemandeAdmin::RendrePlanete => {
             crate::essaims::rendre(&mut transaction, &planete).await?;
+        }
+        DemandeAdmin::RemettreAZero { comptes } => {
+            let n = crate::remise::remettre(&mut transaction, comptes).await?;
+            transaction.commit().await?;
+            tracing::warn!(
+                "panneau d'essai : base de données remise à zéro ({n} tables, comptes : {comptes})"
+            );
+            if comptes {
+                return Err(ErreurApi::NonConnecte("non_connecte"));
+            }
+            return crate::bases::lire(State(etat), connecte).await;
         }
     }
     transaction.commit().await?;

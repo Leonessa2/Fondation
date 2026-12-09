@@ -3894,6 +3894,13 @@
       "perdue_faite": "La planète est perdue.",
       "rendre": "Rendre la planète",
       "rendue": "La planète est rendue : bastions neufs, structures reprises.",
+      "remise": "Remise à zéro",
+      "remise_aide": "Pour repartir d’un serveur neuf (D867) : toutes les bases et tout l’état du monde sont effacés, sur toutes les planètes. Chaque base renaît, tutoriel au début, à la connexion de son colon.",
+      "remettre_monde": "Remettre le monde à neuf",
+      "remettre_tout": "Tout effacer, comptes compris",
+      "remise_confirmer": "Effacer toutes les bases et tout l’état du monde ? Les comptes restent. C’est définitif.",
+      "remise_confirmer_comptes": "Effacer TOUT, comptes compris ? Il faudra se réinscrire. C’est définitif.",
+      "remise_faite": "Le monde est à neuf.",
       "prise": "Prise",
       "donner": "Ressources",
       "tx": "TX",
@@ -4390,8 +4397,7 @@
       "acheter": "+{kg} kg de {nom} · {tx} TX",
       "achete": "{kg} kg de {nom} chargés dans la soute.",
       "acheter_exotique": "+{kg} kg d’{nom} · {tx} TX",
-      "contrebande": "Au retour sur {planete}, les Superviseurs repèrent l’exotique d’ailleurs {pct} fois sur 100 : la police de Teide peut alors prendre la flotte en chasse jusqu’à la base. Tout en Furtif, personne ne la voit.",
-      "recherchee": "À l’Avis de Recherche, encore {temps} : les Superviseurs l’ont repérée au retour avec {kg} d’exotique d’ailleurs."
+      "contrebande": "Au retour sur {planete}, les Superviseurs repèrent l’exotique d’ailleurs {pct} fois sur 100 : la police de Teide peut alors prendre la flotte en chasse jusqu’à la base. Tout en Furtif, personne ne la voit."
     },
     "avis_recherche": {
       "pillards": "Pillards recherchés",

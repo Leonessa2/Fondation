@@ -312,34 +312,6 @@ pub fn deployer(d: &mut Donnees) {
     }
 }
 
-/// D841 : ce que devient une tourelle d'avant (`tourelle_0` à `tourelle_5`) : celles de l'arrivée sont
-/// le vieux stock UV, les lasers de Defense Steel deviennent des tourelles Laser contre Sol.
-pub fn d_avant(ancien: &str) -> Option<String> {
-    let g: u8 = ancien.strip_prefix("tourelle_")?.parse().ok()?;
-    Some(match g {
-        0 => VIEUX_STOCK.to_string(),
-        g => objet("laser", Contre::Sol, g),
-    })
-}
-
-/// Les tourelles posées au Périmètre, lues d'une base d'avant D841 (des générations) ou d'aujourd'hui.
-pub fn lire_posees<'de, D: serde::Deserializer<'de>>(lecteur: D) -> Result<Vec<String>, D::Error> {
-    #[derive(Deserialize)]
-    #[serde(untagged)]
-    enum Posee {
-        Generation(u8),
-        Objet(String),
-    }
-    let posees = Vec::<Posee>::deserialize(lecteur)?;
-    Ok(posees
-        .into_iter()
-        .map(|p| match p {
-            Posee::Generation(g) => d_avant(&format!("tourelle_{g}")).unwrap_or_default(),
-            Posee::Objet(id) => id,
-        })
-        .collect())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -394,27 +366,5 @@ mod tests {
         assert_eq!(part(t, Attaque::Chaos, Armure::Fortifiee), 1.0);
         assert_eq!(part(t, Attaque::Sorts, Armure::Heros), 0.7);
         assert_eq!(part(t, Attaque::Heros, Armure::Fortifiee), 0.5);
-    }
-
-    #[test]
-    fn les_tourelles_d_avant() {
-        assert_eq!(d_avant("tourelle_0").as_deref(), Some(VIEUX_STOCK));
-        assert_eq!(
-            d_avant("tourelle_3").as_deref(),
-            Some("tourelle_laser_sol_3")
-        );
-        assert_eq!(d_avant("tourelle_uv_sol_1"), None);
-        let posees: Vec<String> = lire_posees(&mut serde_json::Deserializer::from_str(
-            r#"[0, 2, "tourelle_uv_air_1"]"#,
-        ))
-        .unwrap();
-        assert_eq!(
-            posees,
-            [
-                "tourelle_uv_sol_0",
-                "tourelle_laser_sol_2",
-                "tourelle_uv_air_1"
-            ]
-        );
     }
 }

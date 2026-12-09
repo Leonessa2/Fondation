@@ -3820,16 +3820,6 @@ mod tests {
         jouer(&mut etat, &retrograder, quand).unwrap();
     }
 
-    /// Une sauvegarde d'avant D578 (une case par étage) se relit en étages d'un emplacement.
-    #[test]
-    fn une_ligne_d_avant_les_etages_se_relit() {
-        let texte = r#"{"pompe":1,"chaudiere":null,"turbine":0,"fin_installation":0}"#;
-        let ligne: Ligne = serde_json::from_str(texte).unwrap();
-        assert_eq!(ligne.pompes, vec![Some(1)]);
-        assert_eq!(ligne.chaudieres, vec![None]);
-        assert_eq!(ligne.turbines, vec![Some(0)]);
-    }
-
     #[test]
     fn monter_la_premiere_ligne_gen_1() {
         let mut etat = base();
@@ -4684,8 +4674,6 @@ mod tests {
         let f = &etat.flottes[n];
         assert!(f.saut.is_none() && f.est_a(d, ici));
         assert_eq!(f.soute["aliarium"], 40.0);
-        // D673 : repérée, elle ne va plus à l'Avis de Recherche ; elle risque la police (D672).
-        assert!(f.recherchee.is_none());
         // Sur Teide, le Sellr la rachète au prix d'ailleurs (D287) ; pas sa propre téidite.
         assert_eq!(d.rachat_etranger("sellr", "aliarium"), Some(7.5));
         assert_eq!(d.rachat_etranger("orebay", "teidite"), None);
@@ -5355,14 +5343,6 @@ mod tests {
             jouer(&mut etat, &retrograder, T0),
             Err(Refus::EmplacementsOccupes)
         );
-        // Une base enregistrée avant le hangar se relit sans erreur.
-        let mut ancien = serde_json::to_value(base()).unwrap();
-        // D545 : seul le nom du véhicule était enregistré ; il est complet.
-        ancien["hangar"] = serde_json::json!(["buggy"]);
-        let relu: EtatBase = serde_json::from_value(ancien.clone()).unwrap();
-        assert!(relu.hangar[0].complet(d));
-        ancien.as_object_mut().unwrap().remove("hangar");
-        assert_eq!(serde_json::from_value::<EtatBase>(ancien).unwrap(), base());
     }
 
     /// D537 : après un changement d'équipement, la ligne attend avant le suivant ; pas les autres lignes.
@@ -6526,22 +6506,6 @@ mod tests {
         etat.ligue = Some(crate::types::Ligue::Worker);
         jouer(&mut etat, &acheter, T0).unwrap();
         assert_eq!(etat.commandes[0].objet, "kit_faconneuse");
-    }
-
-    /// D855 : une base d'avant garde ses bâtiments ouverts ; les étapes du Recycleur mènent au jeu libre.
-    #[test]
-    fn une_ancienne_base_garde_ses_batiments() {
-        let mut etat = EtatBase::arrivee(T0);
-        etat.version = 9;
-        etat.tutoriel = TUTO_CHARGER_SCORIES;
-        etat.mettre_a_jour();
-        assert_eq!(etat.tutoriel, TUTO_LIBRE);
-        assert_eq!(etat.installes, vec![IdBatiment::Recycleur]);
-        let mut finie = EtatBase::arrivee(T0);
-        finie.version = 9;
-        finie.tutoriel = TUTO_FINI;
-        finie.mettre_a_jour();
-        assert_eq!(finie.installes.len(), 4);
     }
 
     /// D862 : les munitions se fabriquent à la Façonneuse, par les Workers seulement.

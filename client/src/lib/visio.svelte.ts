@@ -67,7 +67,6 @@ export const TUTO = {
   POSER_TOURELLES: 42,
   RAFFINER: 43,
   // 44 à 46 : les anciennes étapes du Recycleur (D552), retirées en D855 ; le moteur fait passer au jeu libre
-  // une base restée à l'une d'elles.
   /** Fin de ce qui est écrit : le joueur joue librement, le reste de la base attend la suite. */
   LIBRE: 47,
   FINI: 100,

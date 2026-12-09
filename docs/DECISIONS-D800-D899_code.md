@@ -1031,3 +1031,5 @@ jouer et a perdu »). Le serveur tient tout pour la planète entière, comme les
 - **Pas encore** : les purificateurs eux-mêmes (destruction de la planète), le grand nid éradicable, la propagation aux
   planètes d'un autre secteur, un Essaim qui grignote les bases des colons.
 - **Ouvert** : Q-K117.
+
+**D867 · 09/12/2026 · Remise à zéro de la base de données** — Il n'y a pas de vrai joueur (demande de l'utilisateur, 09/12). La migration 0034 vide toutes les tables, comptes compris, sur le site de test puis en production à la prochaine étiquette. Le moteur ne relit plus les sauvegardes d'avant (versions 1 à 9, D545, D578, D841, D804, D673). Pour les essais : « Remise à zéro » au panneau d'essai (jamais en production) et `outils/remise-a-zero.sh` en local.

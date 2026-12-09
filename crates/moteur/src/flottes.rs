@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::actions::Refus;
@@ -144,7 +144,7 @@ impl Trajet {
 
 /// Un véhicule : une carcasse, sa soute, et les équipements qu'on y a montés (D545). Chaque
 /// équipement a son stockage, où l'on range ce qui le fait marcher (D546).
-#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Vaisseau {
     pub modele: String,
@@ -172,42 +172,6 @@ pub struct Apports {
     pub mw: f64,
     pub portance_kg: f64,
     pub puissance: f64,
-}
-
-/// Les bases d'avant D545 n'enregistraient que le nom du véhicule : il est alors complet.
-impl<'de> Deserialize<'de> for Vaisseau {
-    fn deserialize<D: Deserializer<'de>>(lecteur: D) -> Result<Vaisseau, D::Error> {
-        #[derive(Deserialize)]
-        #[serde(untagged)]
-        enum Lu {
-            Nom(String),
-            Vaisseau {
-                modele: String,
-                equipements: Vec<String>,
-                degats_pct: f64,
-                #[serde(default)]
-                contenus: BTreeMap<String, BTreeMap<String, f64>>,
-                #[serde(default)]
-                niveaux: BTreeMap<String, u32>,
-            },
-        }
-        Ok(match Lu::deserialize(lecteur)? {
-            Lu::Nom(modele) => Vaisseau::d_usine(crate::donnees::donnees(), &modele),
-            Lu::Vaisseau {
-                modele,
-                equipements,
-                degats_pct,
-                contenus,
-                niveaux,
-            } => Vaisseau {
-                modele,
-                equipements,
-                degats_pct,
-                contenus,
-                niveaux,
-            },
-        })
-    }
 }
 
 impl Vaisseau {
@@ -470,9 +434,6 @@ pub struct Flotte {
     /// La dernière interception subie (D599) : gardée jusqu'au saut suivant, pour la montrer.
     #[serde(default)]
     pub interception: Option<Interception>,
-    /// À l'Avis de Recherche (D601) : repérée au retour avec de l'exotique d'ailleurs.
-    #[serde(default)]
-    pub recherchee: Option<AvisRecherche>,
     /// Le colon veut brûler le carburant de la soute pour aller plus vite (D671).
     #[serde(default)]
     pub carburant: bool,
@@ -488,19 +449,6 @@ pub struct Flotte {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub embuscade: Option<crate::interceptions::Embuscade>,
-}
-
-/// Une flotte repérée par les Superviseurs de sa planète avec une cargaison d'ailleurs (BIBLE §11.4,
-/// D601) : elle figure à l'Avis de Recherche jusqu'à `fin`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct AvisRecherche {
-    #[ts(type = "number")]
-    pub instant: i64,
-    #[ts(type = "number")]
-    pub fin: i64,
-    /// L'exotique d'ailleurs repéré, en kg.
-    pub kg: f64,
 }
 
 /// Une flotte interceptée par les bots d'une autre planète (D599) : sa soute est perdue, elle est
@@ -606,7 +554,6 @@ impl Flotte {
             mission: None,
             saut: None,
             interception: None,
-            recherchee: None,
             carburant: false,
             poursuite: None,
             couverture: None,

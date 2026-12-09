@@ -39,6 +39,19 @@
     if (await commanderAdmin(demande, message)) await charger();
   }
 
+  /** D867 : la base de données à neuf ; on repart de l'accueil (le tutoriel, ou l'inscription sans compte). */
+  async function remettre(comptes: boolean) {
+    if (jeu.occupe || !confirm(comptes ? t.remise_confirmer_comptes : t.remise_confirmer)) return;
+    if (comptes) {
+      jeu.occupe = true;
+      // Le compte n'existe plus : le serveur répond « non connecté », c'est attendu.
+      await api.commanderAdmin({ type: 'remettre_a_zero', comptes }).catch(() => null);
+    } else if (!(await commanderAdmin({ type: 'remettre_a_zero', comptes }, t.remise_faite))) {
+      return;
+    }
+    location.assign('/');
+  }
+
   const nom = (p: Prochain) => sortes[p.sorte] ?? dangers[p.sorte]?.nom ?? p.sorte;
   const kmParU = jeu.catalogue?.flottes.regles.km_par_u ?? 1;
   const date = (s: number) => heure.format(new Date(s * 1000));
@@ -159,6 +172,14 @@
       <label><span class="lab">{t.quantite}</span> <input type="number" min="0" step="1" bind:value={don.quantite} /></label>
       <button class="btn plein" type="submit" disabled={jeu.occupe}>{t.donner_bouton}</button>
     </form>
+
+    <!-- D867 : repartir d'une base de données neuve. -->
+    <h3>{t.remise}</h3>
+    <p class="note">{t.remise_aide}</p>
+    <div class="ligne">
+      <button class="btn" disabled={jeu.occupe} onclick={() => void remettre(false)}>{t.remettre_monde}</button>
+      <button class="btn warn" disabled={jeu.occupe} onclick={() => void remettre(true)}>{t.remettre_tout}</button>
+    </div>
   {/if}
 </section>
 
