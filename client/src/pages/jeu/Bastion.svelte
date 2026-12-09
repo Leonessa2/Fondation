@@ -1,12 +1,13 @@
 <script lang="ts">
-  // La page d'un bastion du front de l'Essaim (D861, D862), maquette « Front de l'Essaim », planche Bastion : en
-  // tête le nom, son rôle et son état ; puis comme un bâtiment, Entrée (le dépôt, la chaîne de ravitaillement) → le
-  // bastion → Sortie (la couvée qui le presse, son effet sur elle) ; ses composants, comme ceux d'un véhicule (D862) ;
-  // dessous les colons qui l'ont ravitaillé et les convois en route ; en bas, Livrer, ou Nettoyer s'il est infecté.
+  // La page d'un bastion du front de l'Essaim (D861, D862) : la même présentation que la vue Composant d'un véhicule
+  // (Jonathan, 09/12) : les jetons de retour, la fiche (photo, identité, dépôt et état en jauges), puis ses composants
+  // en lignes comme des équipements (le Stockage avec ses cases) ; dessous l'effet sur le front, les colons qui l'ont
+  // ravitaillé et les lots en route (D864) ; en bas, Livrer, ou Nettoyer s'il est infecté.
   // Les commandes ouvertes, les réserves d'Alliance, les tourelles et le front sur 3 jours viendront ensuite.
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
-  import { heure } from '../../lib/base.svelte';
+  import { heure, jeu } from '../../lib/base.svelte';
+  import { coordonnees } from '../../lib/carte';
   import { niveauRuche, repousse, santeRuche } from '../../lib/combat.svelte';
   import { cheminBastion, cheminVue } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
@@ -32,7 +33,7 @@
   } from '../../lib/front';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
-  import { BANNIERES, IMAGES, photoObjet } from '../../lib/images';
+  import { BANNIERES, IMAGES } from '../../lib/images';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
@@ -42,10 +43,12 @@
   import imageBastion from '../../images/front_bastion.jpg';
   import LivrerBastion from './LivrerBastion.svelte';
   import NettoyerBastion from './NettoyerBastion.svelte';
+  import ZoneStockage from './ZoneStockage.svelte';
 
   let { vue, numero }: { vue: VueBase; numero: number } = $props();
 
   const t = textes.jeu.front;
+  const tv = textes.jeu.vehicule;
   const r = regles();
   const fiche = $derived(bastions()[numero] ?? null);
   const nom = $derived(nomBastion(numero));
@@ -88,17 +91,33 @@
 
   let livrer = $state(false);
   let nettoyer = $state(false);
-  /** Les composants du bastion (D862), comme ceux d'un véhicule : leur état suit le dépôt et les murs. */
-  const composants = $derived.by(() => {
+  /** Ce que contient le dépôt, pour les cases du Stockage (comme le stockage d'un équipement). */
+  const plaqueKg = jeu.catalogue!.objets.objet.find((o) => o.id === 'plaque')?.poids_kg ?? 1;
+  const contenuDepot = $derived(
+    (
+      [
+        ['munitions', b.munitions_kg],
+        ['carburant', b.carburant_kg],
+        ['plaque', b.plaques],
+      ] as [string, number][]
+    ).filter(([, q]) => q > 1e-6),
+  );
+  const chargeDepot = $derived(b.munitions_kg + b.carburant_kg + b.plaques * plaqueKg);
+  const capaciteDepot = $derived(r.munitions_kg + r.carburant_kg + maxP * plaqueKg);
+  type Apport = { texte: string; ok?: boolean };
+  /** Les composants du bastion (D862), comme les équipements d'un véhicule : ce qu'ils font, ce qu'ils prennent,
+   *  leur état, qui suit le dépôt, la chaîne et les murs. */
+  const composants = $derived.by((): { id: string; image: string | undefined; nom: string; role: string; jauge: string; pct: number; etat: string; ok: boolean; apports: Apport[] }[] => {
     const tc = t.comp;
     const tombe = b.tombe_le != null;
     const murs = Math.round(b.etat_pct);
+    const lots: Apport = b.coupe ? { texte: t.liaison_coupee, ok: false } : { texte: remplir(t.recoit, { m: poids(fourni[0]), c: poids(fourni[1]) }), ok: true };
     return [
-      { id: 'stockage', image: IMAGES.soute, nom: tc.stockage.nom, role: tc.stockage.role, pct: Math.round(ravit), etat: tombe ? t.detruit : `${poids(b.munitions_kg)} · ${poids(b.carburant_kg)} · ${nombre(b.plaques)} pl.`, ok: !tombe && ravit >= r.seuil_pct },
-      { id: 'commandement', image: BANNIERES.commandement, nom: tc.commandement.nom, role: remplir(tc.commandement.role, { n: (sup?.numero ?? 0) + 1 }), pct: tombe || b.coupe ? 0 : 100, etat: tombe ? t.detruit : b.coupe ? t.liaison_coupee : t.liaison, ok: !tombe && !b.coupe },
-      { id: 'generateur', image: BANNIERES.centrale, nom: tc.generateur.nom, role: tc.generateur.role, pct: tombe ? 0 : Math.round((b.carburant_kg / r.carburant_kg) * 100), etat: tombe ? t.detruit : b.carburant_kg > 1e-6 ? t.en_marche : t.a_l_arret, ok: !tombe && b.carburant_kg > 1e-6 },
-      { id: 'tourelles', image: BANNIERES.perimetre, nom: tc.tourelles.nom, role: tc.tourelles.role, pct: tombe ? 0 : Math.round((b.munitions_kg / r.munitions_kg) * 100), etat: tombe ? t.detruit : b.munitions_kg > 1e-6 ? t.a_feu : t.sans_munitions, ok: !tombe && b.munitions_kg > 1e-6 },
-      { id: 'murs', image: imageBastion, nom: tc.murs.nom, role: tc.murs.role, pct: murs, etat: `${murs} %`, ok: murs >= r.chute_pct },
+      { id: 'stockage', image: IMAGES.soute, nom: tc.stockage.nom, role: tc.stockage.role, jauge: t.ravitaillement_lib, pct: ravit, etat: tombe ? t.detruit : remplir(t.ravitaille_pct, { pct: Math.round(ravit) }), ok: !tombe && ravit >= r.seuil_pct, apports: tombe ? [] : [lots] },
+      { id: 'commandement', image: BANNIERES.commandement, nom: tc.commandement.nom, role: remplir(tc.commandement.role, { n: (sup?.numero ?? 0) + 1 }), jauge: t.liaison_lib, pct: tombe || b.coupe ? 0 : 100, etat: tombe ? t.detruit : b.coupe ? t.liaison_coupee : t.liaison, ok: !tombe && !b.coupe, apports: tombe ? [] : [{ texte: remplir(t.par_route, { route: chaine }), ok: !b.coupe }] },
+      { id: 'generateur', image: BANNIERES.centrale, nom: tc.generateur.nom, role: tc.generateur.role, jauge: t.carburant, pct: tombe ? 0 : (b.carburant_kg / r.carburant_kg) * 100, etat: tombe ? t.detruit : b.carburant_kg > 1e-6 ? t.en_marche : t.a_l_arret, ok: !tombe && b.carburant_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.brule, { q: poids(puise[1]) }) }] },
+      { id: 'tourelles', image: BANNIERES.perimetre, nom: tc.tourelles.nom, role: tc.tourelles.role, jauge: t.munitions, pct: tombe ? 0 : (b.munitions_kg / r.munitions_kg) * 100, etat: tombe ? t.detruit : b.munitions_kg > 1e-6 ? t.a_feu : t.sans_munitions, ok: !tombe && b.munitions_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.tire, { q: poids(puise[0]) }) }] },
+      { id: 'murs', image: imageBastion, nom: tc.murs.nom, role: tc.murs.role, jauge: t.murs, pct: murs, etat: `${murs} %`, ok: murs >= r.chute_pct, apports: tombe || !service ? [] : [{ texte: remplir(t.bilan_h, { v: signe(bilan) }), ok: bilan > 0 }, { texte: remplir(t.conso_plaques, { q: nombre(r.plaques_h) }) }] },
     ];
   });
   const couleurStock = (part: number) => (part < r.seuil_pct / 100 ? '#ff6b78' : part < 0.5 ? '#ffb547' : '#5fe0a0');
@@ -109,134 +128,133 @@
   }
 </script>
 
+{#snippet jauge(libelle: string, valeur: string, pct: number, couleur = '#43d1ff')}
+  <div class="jauge">
+    <p><span>{libelle}</span><b>{valeur}</b></p>
+    <span class="fil"><span style:width="{Math.min(100, Math.max(0, pct))}%" style:background={couleur}></span></span>
+  </div>
+{/snippet}
+
 {#if fiche === null}
   <p class="introuvable">{remplir(t.titre, { nom: `${numero + 1}` })}</p>
 {:else}
-  <div class="bastion">
-    <div class="tete">
-      <div class="identite">
-        <button class="retour" onclick={voirCarte}><Icone trace={SIGNES.gauche} taille={14} />{t.retour}</button>
-        <h1>{remplir(t.titre, { nom })}</h1>
-        <p class="role">{role}</p>
-      </div>
-      <p class="m resume">
-        {#if b.tombe_le != null}
-          <b style:color={couleur}>{sale ? t.tombe : t.nettoye}</b>
-        {:else}
-          {t.etat} <b>{Math.round(b.etat_pct)} %</b> · {t.ravitaillement} <b style:color={couleur}>{Math.round(ravit)} %</b>
-          {#if !service}· <b style:color={couleur}>{t.en_reserve}</b>
-          {:else if sec !== null}· {t.a_sec_dans} <b style:color={couleur}>{duree(sec)}</b>
-          {:else}· <b style:color={couleur}>{t.a_sec}</b>{/if}
-        {/if}
-      </p>
-    </div>
+  <!-- La vue Composant d'un bastion (D862), comme celle d'un véhicule (Flotte.svelte) : les jetons de retour, la
+       fiche (photo, identité, mesures), puis ses composants en lignes, comme des équipements. -->
+  <div class="page-bastion" class:etroit={ui.etroit}>
+    <nav class="retour">
+      <button class="jeton" onclick={voirCarte}><Icone trace={SIGNES.gauche} taille={14} />{t.retour}</button>
+      <span class="jeton mono">{remplir(t.bastion_n, { n: numero + 1 })}</span>
+      <span class="jeton mono" style:color={couleur}>
+        {#if b.tombe_le != null}{sale ? t.tombe : t.nettoye}{:else if !service}{t.en_reserve}{:else}{t.statuts[statut]}{/if}
+      </span>
+    </nav>
 
-    <div class="flux">
-      <section class="carte">
-        <h2 class="k">{t.entree}</h2>
-        {#each [{ objet: 'munitions', titre: t.munitions, q: b.munitions_kg, max: r.munitions_kg, conso: remplir(t.conso_munitions, { q: poids(puise[0]), f: poids(fourni[0]) }) }, { objet: 'carburant', titre: t.carburant, q: b.carburant_kg, max: r.carburant_kg, conso: remplir(t.conso_carburant, { q: poids(puise[1]), f: poids(fourni[1]) }) }] as s (s.objet)}
-          {@const part = s.q / s.max}
-          <div class="stock">
-            <img src={photoObjet(s.objet)} alt="" />
-            <span class="barre-stock">
-              <span class="ligne"><b>{s.titre}</b><span class="m" style:color={couleurStock(part)}>{poids(s.q)} / {poids(s.max)}</span></span>
-              <span class="jauge"><span style:width="{Math.min(100, part * 100)}%" style:background={couleurStock(part)}></span></span>
-              <span class="note">{s.conso}</span>
-            </span>
-          </div>
-        {/each}
-        <div class="stock">
-          <img src={photoObjet('plaque')} alt="" />
-          <span class="barre-stock">
-            <span class="ligne"><b>{t.plaques}</b><span class="m" style:color={couleurStock(b.plaques / maxP)}>{nombre(b.plaques)} / {nombre(maxP)}</span></span>
-            <span class="jauge"><span style:width="{Math.min(100, (b.plaques / maxP) * 100)}%" style:background={couleurStock(b.plaques / maxP)}></span></span>
-            <span class="note">{remplir(t.conso_plaques, { q: nombre(r.plaques_h) })}</span>
-          </span>
+    <section class="hero">
+      <div class="photo" class:carcasse={b.tombe_le != null}>
+        <img src={imageBastion} alt="" />
+        {#if b.tombe_le != null}<span class="etiquette" class:violet={sale}>{sale ? t.tombe : t.nettoye}</span>{/if}
+      </div>
+      <div class="identite">
+        <h1>{remplir(t.titre, { nom })}</h1>
+        <p class="texte">{role}</p>
+        <dl>
+          <div><dt>{t.role}</dt><dd>{t.genres[fiche.genre]}</dd></div>
+          {#if b.tombe_le == null}
+            <div><dt>{t.ravitaillement_lib}</dt><dd style:color={couleur}>{Math.round(ravit)} %</dd></div>
+            <div>
+              <dt>{t.sec_lib}</dt>
+              <dd style:color={couleur}>{!service ? t.en_reserve : sec !== null ? duree(sec) : t.a_sec}</dd>
+            </div>
+            {#if service}
+              <div><dt>{t.bilan}</dt><dd class:vert={bilan > 0} class:orange={bilan <= 0}>{signe(bilan)} % / h</dd></div>
+            {/if}
+          {/if}
+          <div><dt>{t.pression}</dt><dd class="rose">{remplir(t.pression_val, { n: nombre(r.pression_pct_h * Math.min(1, Math.max(0, b.pression ?? 1)), 1) })}</dd></div>
+          {#if fiche.genre === 'repli'}
+            <div>
+              <dt>{t.couvre}</dt>
+              <dd>{#each fiche.couvre as n, i (n)}{i > 0 ? ' · ' : ''}<Lien vers={cheminBastion(n - 1)}>{nomBastion(n - 1)}</Lien>{/each}</dd>
+            </div>
+            <div><dt>{t.service}</dt><dd>{service ? t.oui : t.non}</dd></div>
+          {/if}
+          <div><dt>{tv.position}</dt><dd>{coordonnees(fiche.point as [number, number], 1)}</dd></div>
+        </dl>
+      </div>
+      <div class="mesures">
+        <div>
+          <h3>{t.depot}</h3>
+          {@render jauge(t.munitions, `${poids(b.munitions_kg)} / ${poids(r.munitions_kg)}`, (b.munitions_kg / r.munitions_kg) * 100, couleurStock(b.munitions_kg / r.munitions_kg))}
+          {@render jauge(t.carburant, `${poids(b.carburant_kg)} / ${poids(r.carburant_kg)}`, (b.carburant_kg / r.carburant_kg) * 100, couleurStock(b.carburant_kg / r.carburant_kg))}
+          {@render jauge(t.plaques, `${nombre(b.plaques)} / ${nombre(maxP)}`, (b.plaques / maxP) * 100, couleurStock(b.plaques / maxP))}
         </div>
-        {#if b.coupe}
-          <p class="note rouge">{remplir(t.chaine_coupee, { n: (sup?.numero ?? 0) + 1 })}</p>
-        {:else}
-          <p class="note">{remplir(t.chaine_ok, { route: chaine, renfort: r.renfort_pct })}</p>
-        {/if}
-      </section>
-      <span class="fleche" aria-hidden="true"><Icone trace={SIGNES.droite} taille={22} /></span>
-      <section class="carte">
-        <h2 class="k">{t.le_bastion}</h2>
-        <div class="photo"><img src={imageBastion} alt="" /></div>
-        <div class="paire"><span>{t.murs}</span><span class="m">{Math.round(b.etat_pct)} %</span></div>
-        {#if b.tombe_le == null && service}
-          <div class="paire">
-            <span>{t.bilan}</span>
-            <span class="m" class:vert={bilan > 0} class:orange={bilan <= 0}>{signe(bilan)} % / h</span>
+        <div>
+          <h3>{tv.etat} <b class="global" class:bas={b.etat_pct < 100}>{Math.round(b.etat_pct)} %</b></h3>
+          {@render jauge(t.murs, `${Math.round(b.etat_pct)} %`, b.etat_pct, b.etat_pct < r.chute_pct ? '#ff6b78' : b.etat_pct < 100 ? '#ffb547' : '#5fe0a0')}
+          {@render jauge(tv.degats, `${Math.round(100 - b.etat_pct)} %`, 100 - b.etat_pct, '#ff6b6b')}
+        </div>
+      </div>
+    </section>
+
+    <!-- Les composants : un bastion en est fait comme un véhicule de ses équipements (D862). -->
+    <section class="equipements">
+      <h3>{t.composants}</h3>
+      {#each composants as c (c.id)}
+        <article class:absent={!c.ok}>
+          <span class="vue"><img src={c.image} alt="" /></span>
+          <div class="nom"><b>{c.nom}</b><span>{c.etat}</span></div>
+          <div class="apports">
+            <span>{c.role}</span>
+            {#each c.apports as a (a.texte)}<span class:ok={a.ok === true} class:wa={a.ok === false}>{a.texte}</span>{/each}
           </div>
-        {/if}
-        <div class="paire"><span>{t.role}</span><span class="m">{t.genres[fiche.genre]}</span></div>
-        {#if fiche.genre === 'repli'}
-          <div class="paire">
-            <span>{t.couvre}</span>
-            <span class="m">
-              {#each fiche.couvre as n, i (n)}{i > 0 ? ' · ' : ''}<Lien vers={cheminBastion(n - 1)}>{nomBastion(n - 1)}</Lien>{/each}
-            </span>
+          <div class="stock">
+            {#if c.id === 'stockage'}
+              <ZoneStockage contenu={contenuDepot} charge={chargeDepot} capacite={capaciteDepot} aide={`${t.munitions}, ${t.carburant}, ${t.plaques}`} />
+            {:else}
+              {@render jauge(c.jauge, `${Math.round(c.pct)} %`, c.pct, c.ok ? '#5fe0a0' : '#ff6b78')}
+            {/if}
           </div>
-          <div class="paire"><span>{t.service}</span><span class="m">{service ? t.oui : t.non}</span></div>
-        {/if}
-        {#if sale}
-          <p class="note violet">{remplir(t.infecte_texte, { p: nombre(r.nettoyage_puissance) })}</p>
-        {:else if b.tombe_le != null}
-          <p class="note rouge">{remplir(t.ruine, { plaques: nombre(b.plaques), total: nombre(r.reconstruction_plaques), pct: r.etat_releve_pct })}</p>
-        {/if}
-      </section>
-      <span class="fleche" aria-hidden="true"><Icone trace={SIGNES.droite} taille={22} /></span>
+        </article>
+      {/each}
+      {#if b.coupe}
+        <p class="note rouge">{remplir(t.chaine_coupee, { n: (sup?.numero ?? 0) + 1 })}</p>
+      {:else}
+        <p class="note">{remplir(t.chaine_ok, { route: chaine, renfort: r.renfort_pct })}</p>
+      {/if}
+      {#if sale}
+        <p class="note violet">{remplir(t.infecte_texte, { p: nombre(r.nettoyage_puissance) })}</p>
+      {:else if b.tombe_le != null}
+        <p class="note rouge">{remplir(t.ruine, { plaques: nombre(b.plaques), total: nombre(r.reconstruction_plaques), pct: r.etat_releve_pct })}</p>
+      {/if}
+    </section>
+
+    <div class="bas">
       <section class="carte">
-        <h2 class="k">{t.sortie}</h2>
+        <h3>{t.effet}</h3>
         {#if fiche.genre === 'nid'}
           <p class="note">{t.nid_texte}</p>
         {:else}
           {#each fiche.ruches as ruche (ruche)}
             {@const morte = repousse(vue, ruche) !== null}
             {@const force = Math.round(santeRuche(ruche, vue) * 100)}
-            <div class="couvee">
-              <span class="ligne"><b>{remplir(t.couvee, { n: niveauRuche(ruche, vue) })}</b><span class="m rose">{morte ? t.couvee_morte : remplir(t.force, { n: force })}</span></span>
-              <span class="jauge rose"><span style:width="{morte ? 0 : force}%"></span></span>
-            </div>
+            {@render jauge(remplir(t.couvee, { n: niveauRuche(ruche, vue) }), morte ? t.couvee_morte : remplir(t.force, { n: force }), morte ? 0 : force, '#ec5bbd')}
           {/each}
         {/if}
-        <div class="paire">
-          <span>{t.pression}</span>
-          <span class="m rose">{remplir(t.pression_val, { n: nombre(r.pression_pct_h * Math.min(1, Math.max(0, b.pression ?? 1)), 1) })}</span>
-        </div>
-        <div class="paire">
-          <span>{t.usure}</span>
-          <span class="m" class:vert={tenue.renfort && fiche.genre === 'actif' && b.tombe_le == null}>
-            {tenue.renfort && fiche.genre === 'actif' && b.tombe_le == null ? remplir(t.usure_val, { n: nombre(usureH(), 1) }) : t.usure_aucune}
-          </span>
-        </div>
-        <div class="paire"><span>{remplir(t.renfort, { pct: r.renfort_pct })}</span><span class="m vert">{t.renfort_val}</span></div>
-        <div class="paire"><span>{remplir(t.sous_seuil, { pct: r.seuil_pct })}</span><span class="m orange">{t.sous_seuil_val}</span></div>
-        <div class="paire"><span>{t.sec}</span><span class="m rouge">{remplir(t.sec_val, { pct: r.degats_sec_pct_h })}</span></div>
-        <div class="paire"><span>{remplir(t.chute, { pct: r.chute_pct })}</span><span class="m orange">{t.chute_val}</span></div>
-        <div class="paire"><span>{t.zero}</span><span class="m rouge">{t.zero_val}</span></div>
+        <dl>
+          <div>
+            <dt>{t.usure}</dt>
+            <dd class:vert={tenue.renfort && fiche.genre === 'actif' && b.tombe_le == null}>
+              {tenue.renfort && fiche.genre === 'actif' && b.tombe_le == null ? remplir(t.usure_val, { n: nombre(usureH(), 1) }) : t.usure_aucune}
+            </dd>
+          </div>
+          <div><dt>{remplir(t.renfort, { pct: r.renfort_pct })}</dt><dd class="vert">{t.renfort_val}</dd></div>
+          <div><dt>{remplir(t.sous_seuil, { pct: r.seuil_pct })}</dt><dd class="orange">{t.sous_seuil_val}</dd></div>
+          <div><dt>{t.sec}</dt><dd class="rouge">{remplir(t.sec_val, { pct: r.degats_sec_pct_h })}</dd></div>
+          <div><dt>{remplir(t.chute, { pct: r.chute_pct })}</dt><dd class="orange">{t.chute_val}</dd></div>
+          <div><dt>{t.zero}</dt><dd class="rouge">{t.zero_val}</dd></div>
+        </dl>
       </section>
-    </div>
-
-    <section class="carte composants">
-      <h2 class="k">{t.composants}</h2>
-      <p class="note">{t.composants_texte}</p>
-      <div class="grille-comp">
-        {#each composants as c (c.id)}
-          <article class:hs={!c.ok}>
-            <img src={c.image} alt="" />
-            <div class="nom-comp"><b>{c.nom}</b><span class="note">{c.role}</span></div>
-            <span class="ligne"><span class="m" class:vert={c.ok} class:rouge={!c.ok}>{c.etat}</span></span>
-            <span class="jauge"><span style:width="{Math.min(100, Math.max(0, c.pct))}%" style:background={c.ok ? '#5fe0a0' : '#ff6b78'}></span></span>
-          </article>
-        {/each}
-      </div>
-    </section>
-
-    <div class="bas">
       <section class="carte">
-        <h2 class="k">{t.colons}</h2>
+        <h3>{t.colons}</h3>
         {#if !front || front.colons.length === 0}
           <p class="note">{t.colons_vide}</p>
         {:else}
@@ -253,250 +271,317 @@
         {/if}
       </section>
       <section class="carte">
-        <h2 class="k">{t.convois}</h2>
+        <h3>{t.convois}</h3>
         {#if !front || front.convois.length + front.lots.length === 0}
           <p class="note">{t.convois_vide}</p>
         {:else}
           {#each front.convois as c (`${c.pseudo}-${c.arrivee}`)}
-            <div class="paire" class:moi={c.moi}>
-              <span>{remplir(t.convoi, { pseudo: c.moi ? remplir(t.toi, { pseudo: c.pseudo }) : c.pseudo, poids: poids(c.kg), temps: duree(Math.max(0, c.arrivee - instant)) })}</span>
-            </div>
+            <p class="lot" class:moi={c.moi}>{remplir(t.convoi, { pseudo: c.moi ? remplir(t.toi, { pseudo: c.pseudo }) : c.pseudo, poids: poids(c.kg), temps: duree(Math.max(0, c.arrivee - instant)) })}</p>
           {/each}
           <!-- D864 : les lots de la Capitale et des colons, de Superviseur en Superviseur ; coincés en rouge. -->
           {#each front.lots as l, i (i)}
             {@const qui = l.pseudo ? (l.moi ? remplir(t.toi, { pseudo: l.pseudo }) : l.pseudo) : t.lot_capitale}
-            <div class="paire" class:moi={l.moi} class:coince={l.coince}>
-              <span>{remplir(l.coince ? t.lot_coince : t.lot, { qui, poids: poids(l.kg), noeud: nomStructure(l.noeud), temps: duree(Math.max(0, l.arrivee - instant)) })}</span>
-            </div>
+            <p class="lot" class:moi={l.moi} class:rouge={l.coince}>{remplir(l.coince ? t.lot_coince : t.lot, { qui, poids: poids(l.kg), noeud: nomStructure(l.noeud), temps: duree(Math.max(0, l.arrivee - instant)) })}</p>
           {/each}
         {/if}
       </section>
     </div>
 
-    <div class="actions">
+    <section class="carte actions">
       {#if sale}
         <button class="btn" onclick={() => (nettoyer = true)}><Icone trace={SIGNES.droite} taille={16} />{t.nettoyer}</button>
       {:else}
         <button class="btn" onclick={() => (livrer = true)}><Icone trace={SIGNES.droite} taille={16} />{t.livrer}</button>
         {#if sup && b.tombe_le == null}<button class="btn2" onclick={() => (livrer = true)}>{remplir(t.deposer, { n: sup.numero + 1 })}</button>{/if}
       {/if}
-    </div>
+    </section>
   </div>
   {#if livrer}<LivrerBastion {vue} {numero} fermer={() => (livrer = false)} />{/if}
   {#if nettoyer}<NettoyerBastion {vue} {numero} fermer={() => (nettoyer = false)} />{/if}
 {/if}
 
 <style>
-  .bastion {
+  .page-bastion {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
-    gap: 18px;
-    padding: 24px 40px 24px;
+    gap: 12px;
+    padding: 22px 18px 28px;
+  }
+  .page-bastion.etroit {
+    padding: 8px 10px 16px;
+    gap: 10px;
   }
   .introuvable {
-    padding: 24px 40px;
+    padding: 24px 18px;
   }
-  .tete {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 24px;
+  .carte,
+  .hero {
+    background: rgba(4, 10, 22, 0.78);
+    border: 1px solid rgba(120, 190, 255, 0.14);
   }
-  .identite {
+  .carte {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-  }
-  .retour {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: #43d1ff;
-    font-size: 13px;
-    cursor: pointer;
+    gap: 10px;
+    padding: 12px 14px;
   }
   h1 {
     margin: 0;
-    font: 700 48px/1.05 var(--titre);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: clamp(22px, 3vw, 30px);
+    line-height: 1.1;
+    letter-spacing: 4px;
   }
-  .role {
+  h3 {
     margin: 0;
-    max-width: 900px;
-    font-size: 16px;
-    line-height: 1.5;
-    color: #c9dbef;
-  }
-  .resume {
-    flex: none;
-    max-width: 340px;
-    margin: 0;
-    font-size: 15px;
-    line-height: 1.5;
-    color: #c9dbef;
-    text-align: right;
-  }
-  .resume b {
-    color: #e8f3ff;
-  }
-  .k {
-    margin: 0;
-    font: 600 13px/1.2 var(--titre);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font: 700 12px var(--titre);
+    letter-spacing: 3px;
     color: #8fb0d3;
+    text-transform: uppercase;
   }
   .m {
     font-family: var(--mono, 'Share Tech Mono', monospace);
     font-variant-numeric: tabular-nums;
   }
-  .flux {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr) 40px minmax(0, 1fr);
-    align-items: stretch;
+
+  /* --- Les jetons de retour (comme la vue d'un véhicule) --- */
+  .retour {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
-  .fleche {
-    display: grid;
-    place-items: center;
-    color: #43d1ff;
+  .retour .jeton {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    background: rgba(4, 10, 22, 0.8);
+    color: #e8f3ff;
+    font: 700 13px var(--titre);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
   }
-  .carte {
+  .retour button.jeton {
+    cursor: pointer;
+  }
+  .retour .mono {
+    font: 12px var(--mono);
+    letter-spacing: 0;
+    text-transform: none;
+    color: #9db6d8;
+  }
+
+  /* --- La fiche --- */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.15fr) minmax(210px, 1fr) minmax(210px, 1fr);
+  }
+  @container (max-width: 760px) {
+    .hero {
+      grid-template-columns: 1fr 1fr;
+    }
+    .photo {
+      grid-column: 1 / -1;
+      max-height: 210px;
+    }
+    .bas {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+  }
+  .photo {
+    position: relative;
+    min-height: 190px;
+    overflow: hidden;
+    background: #02060e;
+  }
+  .photo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .carcasse img {
+    filter: grayscale(0.85) brightness(0.6);
+  }
+  .etiquette {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    padding: 3px 10px;
+    background: #ffb547;
+    color: #1c1002;
+    font: 700 12px var(--titre);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .etiquette.violet {
+    background: #c06bff;
+    color: #160322;
+  }
+  .identite,
+  .mesures {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 16px 18px;
-    background: rgba(6, 14, 28, 0.82);
-    border: 1px solid rgba(120, 190, 255, 0.18);
+    padding: 14px;
+    min-width: 0;
   }
-  .grille-comp {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 12px;
+  .texte {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #b4cde6;
   }
-  .grille-comp article {
+  dl {
+    align-self: stretch;
+    margin: 0;
+  }
+  dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.1);
+    font-size: 14px;
+  }
+  dt {
+    color: #9db6d8;
+  }
+  dd {
+    margin: 0;
+    color: #e8f3ff;
+    font-weight: 600;
+    text-align: right;
+  }
+  .mesures > div {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .global {
+    margin-left: 8px;
+    font-size: 18px;
+    letter-spacing: 0;
+    color: #5fe0a0;
+  }
+  .global.bas {
+    color: #ffb547;
+  }
+  .jauge p {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    font: 12px var(--mono);
+    color: #9db6d8;
+  }
+  .jauge b {
+    font-weight: 400;
+    color: #e8f3ff;
+  }
+  .fil {
+    display: block;
+    height: 6px;
+    background: rgba(120, 190, 255, 0.14);
+  }
+  .fil span {
+    display: block;
+    height: 100%;
+    background: #43d1ff;
+    transition: width 0.6s;
+  }
+
+  /* --- Les composants, comme les équipements d'un véhicule --- */
+  .equipements {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 10px;
-    border: 1px solid rgba(120, 190, 255, 0.18);
-    background: rgba(10, 22, 40, 0.6);
   }
-  .grille-comp article.hs {
-    border-color: rgba(255, 107, 120, 0.45);
-  }
-  .grille-comp img {
-    width: 100%;
-    height: 84px;
-    object-fit: cover;
-  }
-  .nom-comp {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .violet {
-    color: #c06bff;
-  }
-  .stock {
-    display: grid;
-    grid-template-columns: 56px minmax(0, 1fr);
-    gap: 12px;
-    align-items: center;
-  }
-  .stock img {
-    width: 56px;
-    height: 56px;
-    object-fit: cover;
-    border: 1px solid rgba(120, 190, 255, 0.22);
-  }
-  .barre-stock,
-  .couvee {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-  .ligne {
+  article {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 2px 8px;
-    font-size: 15px;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 0 14px 0 0;
+    background: rgba(4, 10, 22, 0.82);
+    border: 1px solid rgba(120, 190, 255, 0.16);
   }
-  .ligne .m {
-    white-space: nowrap;
+  .vue {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--item);
+    height: var(--item);
+    overflow: hidden;
+    background: #02060e;
   }
-  .ligne b {
-    font-weight: 600;
-  }
-  .jauge {
-    display: block;
-    height: 6px;
-    background: rgba(120, 190, 255, 0.1);
-  }
-  .jauge > span {
-    display: block;
+  .vue img {
+    width: 100%;
     height: 100%;
+    object-fit: cover;
   }
-  .jauge.rose {
-    height: 8px;
-    background: rgba(236, 91, 189, 0.18);
+  .nom {
+    flex: 0 1 190px;
+    display: flex;
+    flex-direction: column;
+    font: 12px var(--mono);
+    color: #7fe8ff;
   }
-  .jauge.rose > span {
-    background: #ec5bbd;
+  .nom b {
+    font: 700 16px var(--titre);
+    letter-spacing: 1px;
+    color: #e8f3ff;
   }
-  .rose {
-    color: #ffc2e8;
+  .apports {
+    flex: 1 1 160px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    padding: 4px 0;
+    font-size: 13px;
+    color: #c9dbef;
+  }
+  .etroit .apports {
+    padding-left: 10px;
+  }
+  .stock {
+    flex: 1 1 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 0;
+  }
+  .ok {
+    color: #5fe0a0;
+  }
+  .wa {
+    color: #ffb547;
+  }
+  .absent {
+    border: 1px dashed rgba(255, 181, 71, 0.6);
+    background: rgba(4, 10, 22, 0.6);
+  }
+  .absent img {
+    filter: grayscale(1) brightness(0.45);
+  }
+  .absent .nom {
+    color: #ffb547;
   }
   .note {
     margin: 0;
     font-size: 12px;
     color: #8fb0d3;
   }
-  .photo {
-    height: 150px;
-    overflow: hidden;
-  }
-  .photo img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    filter: saturate(0.7) brightness(0.8);
-  }
-  .paire {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
-    padding: 7px 0;
-    border-top: 1px solid rgba(120, 190, 255, 0.1);
-    font-size: 14px;
-    color: #c9dbef;
-  }
-  .paire.coince {
-    color: #ff6b78;
-  }
-  .paire .m {
-    font-size: 15px;
-    color: #e8f3ff;
-    text-align: right;
-  }
-  .vert {
-    color: #5fe0a0 !important;
-  }
-  .orange {
-    color: #ffb547 !important;
-  }
-  .rouge {
-    color: #ff6b78 !important;
-  }
+
+  /* --- Le front, les colons, les lots --- */
   .bas {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 18px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
   }
   ol {
     margin: 0;
@@ -508,20 +593,39 @@
     grid-template-columns: 24px 1fr auto auto;
     gap: 10px;
     align-items: center;
-    padding: 7px 0;
+    padding: 6px 0;
     border-top: 1px solid rgba(120, 190, 255, 0.1);
     font-size: 14px;
+  }
+  .lot {
+    margin: 0;
+    padding: 6px 0;
+    border-top: 1px solid rgba(120, 190, 255, 0.1);
+    font-size: 13px;
+    color: #c9dbef;
   }
   .moi {
     color: #43d1ff;
   }
+  .rose {
+    color: #ffc2e8;
+  }
+  .violet {
+    color: #c06bff;
+  }
+  .vert {
+    color: #5fe0a0 !important;
+  }
+  .orange {
+    color: #ffb547 !important;
+  }
+  .rouge {
+    color: #ff6b78 !important;
+  }
   .actions {
-    display: flex;
+    flex-direction: row;
     flex-wrap: wrap;
-    gap: 10px;
     align-items: center;
-    padding-top: 12px;
-    border-top: 1px solid rgba(120, 190, 255, 0.14);
   }
   .btn {
     height: 44px;
@@ -547,29 +651,5 @@
     border: 1px solid rgba(120, 190, 255, 0.3);
     font-size: 13px;
     cursor: pointer;
-  }
-  @media (max-width: 900px) {
-    .bastion {
-      padding: 14px 12px 30px;
-    }
-    h1 {
-      font-size: 32px;
-    }
-    .tete {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-    .resume {
-      max-width: none;
-      text-align: left;
-    }
-    .flux,
-    .bas {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
-    }
-    .fleche {
-      transform: rotate(90deg);
-    }
   }
 </style>

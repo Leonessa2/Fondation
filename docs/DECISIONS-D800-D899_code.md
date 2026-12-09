@@ -970,3 +970,8 @@ l'intermédiaire des Superviseurs »). Choix PROVISOIRES (Q-K115), chiffres dans
 - Le serveur garde l'acheminement de chaque planète (table `logistique`, migration 0032) et le fait avancer au
   passage de chaque colon ; un retard de plus de 7 jours n'est pas rattrapé.
 - **Métropole** : sous le titre, un menu rapide vers les deux autres Métropoles, avec leur distance en km depuis la base.
+- **Page du bastion** (Jonathan, 09/12 : « le bastion doit avoir la même présentation qu'une page composant véhicule ») :
+  elle reprend la vue Composant d'un véhicule : jetons de retour (Vue Planète, n° du bastion, son état), la fiche en
+  trois colonnes (photo ; nom, rôle et chiffres ; dépôt et état en jauges), puis les composants en lignes comme des
+  équipements (image, nom et état, ce qu'ils font et prennent, le Stockage avec ses cases), et dessous l'effet sur le
+  front, les colons et les lots en route.
