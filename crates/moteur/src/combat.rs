@@ -86,6 +86,10 @@ pub struct Couvee {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional, type = "[number, number]")]
     pub point: Option<Point>,
+    /// D847 : l'Essaim venu d'ailleurs auquel elle appartient (une invasion). Vide : l'Essaim de la planète.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub essaim: Option<String>,
 }
 
 /// Le rang de la couvée née d'un nid (D683), le même pour tous les colons : après les ruches de la
@@ -265,6 +269,7 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
             detruite: combat.ruche_detruite,
         });
         let nee_le = etat.couvees.get(&ruche).map_or(instant, |c| c.nee_le);
+        let essaim = etat.couvees.get(&ruche).and_then(|c| c.essaim.clone());
         let sante = if combat.ruche_detruite { 1.0 } else { reste };
         let nee_le = if combat.ruche_detruite {
             instant + d.flottes.combat.repousse_s
@@ -277,6 +282,7 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
                 nee_le,
                 sante,
                 point,
+                essaim,
             },
         );
     }
@@ -1311,6 +1317,7 @@ mod tests {
                 nee_le: 0,
                 sante: 1.0,
                 point: None,
+                essaim: None,
             },
         );
         let mut coups = 0;
@@ -1362,6 +1369,7 @@ mod tests {
                 nee_le: 0,
                 sante: 1.0,
                 point: Some(point),
+                essaim: None,
             },
         );
         assert_eq!(lieu_ruche(d, &a, ruche), Some(point));

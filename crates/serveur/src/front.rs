@@ -251,12 +251,15 @@ pub(crate) async fn synchroniser(
     let coups = crate::superviseurs::coups(&mut *connexion, planete).await?;
     let rs = crate::superviseurs::regles();
     let structures = moteur::superviseurs::structures(d);
+    // D847 : une structure prise par l'Essaim est hors service.
+    let prises = crate::essaims::prises(&mut *connexion, planete).await?;
     let hs = |id: &str, t: i64| {
-        structures
-            .iter()
-            .position(|(s, _)| s == id)
-            .and_then(|rang| coups.get(rang))
-            .is_some_and(|c| moteur::superviseurs::etat(rs, c, t).hors_service())
+        prises.contains(id)
+            || structures
+                .iter()
+                .position(|(s, _)| s == id)
+                .and_then(|rang| coups.get(rang))
+                .is_some_and(|c| moteur::superviseurs::etat(rs, c, t).hors_service())
     };
     let capitale_pct = coups
         .last()
@@ -485,6 +488,8 @@ pub(crate) async fn synchroniser(
         .execute(&mut *connexion)
         .await?;
     }
+    // D847 : la prise des structures d'État, la rivalité des Essaims, et la seule mauvaise fin.
+    crate::essaims::avancer(&mut *connexion, planete, &bastions, instant).await?;
     base.bastions = bastions;
     Ok(())
 }

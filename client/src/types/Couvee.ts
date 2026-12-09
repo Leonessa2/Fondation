@@ -12,4 +12,8 @@ sante: number,
 /**
  * Une couvée née d'un nid qui a éclos (D683) : là où était le nid. Sinon, une ruche de la carte.
  */
-point?: [number, number], };
+point?: [number, number], 
+/**
+ * D847 : l'Essaim venu d'ailleurs auquel elle appartient (une invasion). Vide : l'Essaim de la planète.
+ */
+essaim?: string, };

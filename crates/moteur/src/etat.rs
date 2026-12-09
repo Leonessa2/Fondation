@@ -240,6 +240,13 @@ pub struct EtatBase {
     /// Les bastions du front tels que le serveur les tient (D861), par rang dans la carte. Vide : hors ligne.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub bastions: BTreeMap<usize, crate::front::EtatBastion>,
+    /// D847 : les structures d'État de la planète que l'Essaim a prises (hors service), tenues par le serveur.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub structures_prises: std::collections::BTreeSet<String>,
+    /// D847 : la planète est perdue (colonisation totale) : plus aucune action.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub perdue: Option<crate::essaims::PlanetePerdue>,
     /// Les livraisons aux bastions que le serveur n'a pas encore comptées (D861).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub livraisons_bastions: Vec<crate::front::LivraisonBastion>,
@@ -777,6 +784,8 @@ impl EtatBase {
             couvees: BTreeMap::new(),
             coups_couvees: Vec::new(),
             bastions: BTreeMap::new(),
+            structures_prises: std::collections::BTreeSet::new(),
+            perdue: None,
             livraisons_bastions: Vec::new(),
             couvees_depuis: maintenant,
             dechets_attendus_kg: 0.0,

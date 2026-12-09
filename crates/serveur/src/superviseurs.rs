@@ -36,6 +36,8 @@ pub struct Superviseurs {
     pub structures: Vec<String>,
     /// Leur rayon, en unités de carte.
     pub rayon_u: f64,
+    /// D847 : celles que l'Essaim de la planète a prises (hors service tant qu'il les tient).
+    pub prises: Vec<String>,
 }
 
 /// Envoyer une flotte en escale saboter un Superviseur de cette planète (D817).
@@ -135,10 +137,23 @@ pub async fn etats(
     t: i64,
 ) -> Resultat<Vec<EtatSuperviseur>> {
     let r = regles();
-    Ok(coups(connexion, planete)
+    // D847 : une structure prise par l'Essaim est hors service tant qu'elle n'est pas reprise.
+    let prises = crate::essaims::prises(&mut *connexion, planete).await?;
+    let liste = moteur::superviseurs::structures(donnees_de(planete));
+    Ok(coups(&mut *connexion, planete)
         .await?
         .iter()
-        .map(|c| moteur::superviseurs::etat(r, c, t))
+        .zip(liste)
+        .map(|(c, (id, _))| {
+            if prises.contains(&id) {
+                EtatSuperviseur {
+                    pct: 0.0,
+                    panne_jusqu_a: None,
+                }
+            } else {
+                moteur::superviseurs::etat(r, c, t)
+            }
+        })
         .collect())
 }
 
@@ -194,6 +209,10 @@ pub async fn superviseurs(
             .map(|(id, _)| id)
             .collect(),
         rayon_u: regles().rayon_u,
+        prises: crate::essaims::prises(&mut connexion, &planete)
+            .await?
+            .into_iter()
+            .collect(),
     }))
 }
 

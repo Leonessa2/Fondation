@@ -11,6 +11,7 @@ pub mod config;
 pub mod courrier;
 pub mod effort;
 pub mod erreurs;
+pub mod essaims;
 pub mod etat;
 pub mod front;
 pub mod limite;

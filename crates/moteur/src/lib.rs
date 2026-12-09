@@ -32,6 +32,7 @@ pub mod effort;
 pub mod energie;
 pub mod equipage;
 pub mod essai;
+pub mod essaims;
 pub mod etat;
 pub mod evenements;
 pub mod exotique;

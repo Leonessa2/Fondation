@@ -25,6 +25,7 @@ import type { Ligue } from "./Ligue";
 import type { LivraisonBastion } from "./LivraisonBastion";
 import type { Lois } from "./Lois";
 import type { Message } from "./Message";
+import type { PlanetePerdue } from "./PlanetePerdue";
 import type { PointInteret } from "./PointInteret";
 import type { RapportEspion } from "./RapportEspion";
 import type { StockExotique } from "./StockExotique";
@@ -180,6 +181,14 @@ coups_couvees: Array<Coup>,
  * Les bastions du front tels que le serveur les tient (D861), par rang dans la carte. Vide : hors ligne.
  */
 bastions?: { [key in number]: EtatBastion }, 
+/**
+ * D847 : les structures d'État de la planète que l'Essaim a prises (hors service), tenues par le serveur.
+ */
+structures_prises?: Array<string>, 
+/**
+ * D847 : la planète est perdue (colonisation totale) : plus aucune action.
+ */
+perdue?: PlanetePerdue, 
 /**
  * Les livraisons aux bastions que le serveur n'a pas encore comptées (D861).
  */

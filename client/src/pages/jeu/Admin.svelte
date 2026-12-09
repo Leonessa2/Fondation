@@ -7,6 +7,7 @@
   import { api } from '../../lib/api';
   import { commanderAdmin, jeu, nomObjet } from '../../lib/base.svelte';
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
+  import { bastions } from '../../lib/front';
   import { nomStructure } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { DemandeAdmin } from '../../types/DemandeAdmin';
@@ -21,6 +22,9 @@
   let panneau = $state<PanneauAdmin | null>(null);
   let ferme = $state(false);
   let don = $state({ tx: 0, objet: '', quantite: 0 });
+  // D847 : le bastion à faire tomber.
+  let bastion = $state(0);
+  const prises = $derived(new Set(jeu.vue?.etat.structures_prises ?? []));
 
   async function charger() {
     try {
@@ -90,7 +94,7 @@
         {#each p.structures as id, rang (id)}
           <tr>
             <td class="nom">{nomStructure(id)}</td>
-            <td class="mono" class:rouge={pct(rang) <= 0}>{pct(rang)} %</td>
+            <td class="mono" class:rouge={pct(rang) <= 0}>{prises.has(id) ? t.prise : `${pct(rang)} %`}</td>
             <td>
               <button class="btn sm" disabled={jeu.occupe} onclick={() => void commander({ type: 'saboter', rang, degats: 12 }, t.sabotee)}>{t.abimer}</button>
               <button class="btn sm" disabled={jeu.occupe} onclick={() => void commander({ type: 'saboter', rang, degats: 100 }, t.sabotee)}>{t.hors_service}</button>
@@ -101,6 +105,24 @@
     </table>
     <div class="ligne">
       <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'reparer' }, t.repare)}>{t.reparer}</button>
+    </div>
+
+    <!-- D847 : l'Essaim, la prise des structures d'État et la seule mauvaise fin. -->
+    <h3>{t.essaim}</h3>
+    <p class="note">{t.essaim_aide}</p>
+    <div class="ligne">
+      <label>
+        <span class="lab">{t.bastion}</span>
+        <select bind:value={bastion}>
+          {#each bastions() as b, i (i)}<option value={i}>{b.nom}</option>{/each}
+        </select>
+      </label>
+      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'tomber_bastion', rang: bastion }, t.bastion_tombe)}>{t.tomber}</button>
+      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'hater_prises' }, t.prises_hatees)}>{t.hater}</button>
+    </div>
+    <div class="ligne">
+      <button class="btn" disabled={jeu.occupe || !!jeu.vue?.etat.perdue} onclick={() => void commander({ type: 'perdre_planete' }, t.perdue_faite)}>{t.perdre}</button>
+      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'rendre_planete' }, t.rendue)}>{t.rendre}</button>
     </div>
 
     <h3>{t.vers}</h3>

@@ -37,6 +37,7 @@
   const categories: Record<string, string> = textes.jeu.categories;
   const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
   const refus: Record<string, string> = textes.jeu.refus;
+  const planetesNoms: Record<string, string> = textes.jeu.planetes;
   const classes: Record<string, string> = textes.jeu.classes_vaisseaux;
   const variantes: Record<string, { terre?: string; air?: string }> = textes.jeu.variantes_vaisseaux;
   /** Ce que chaque Bâtiment-Colonie accueille (Jonathan, 08/12). */
@@ -121,6 +122,7 @@
     ['commandes', 'Commande du jour'],
     ['ville', 'Métropole et Capitale (V5)'],
     ['front', 'Front de l’Essaim'],
+    ['essaims', 'Essaims et colonisation'],
     ['missions', 'Missions'],
     ['refus', 'Codes de refus'],
   ] as const;
@@ -609,6 +611,35 @@
       réserves d’Alliance, le budget de la Capitale.
     </p>
 
+    <h3 id="wiki-essaims">Essaims et colonisation (D847)</h3>
+    <table>
+      <thead><tr><th></th><th>Essaim</th><th>Planète d’origine</th></tr></thead>
+      <tbody>
+        {#each c.front.essaims.liste as e (e.id)}
+          <tr><td class="vig"><span class="pastille" style:background={e.couleur}></span></td><td>{e.nom}</td><td>{planetesNoms[e.planete] ?? e.planete}</td></tr>
+        {/each}
+      </tbody>
+    </table>
+    <p class="note">
+      <b>Prise des structures</b> : l’Essaim ne détruit pas les Superviseurs, les Métropoles ni la Capitale, il les <b>prend</b>. Chacune est
+      gardée par le bastion le plus proche ; quand ce bastion est infecté, elle est <b>menacée</b>, et au bout de {duree(c.front.essaims.prise_s)}
+      elle est prise : hors service (plus de tchat ni d’infos dans sa région, plus de relais pour les lots, plus de chantiers pour la Capitale). Une
+      structure prise menace à son tour celles à moins de {nombre(c.front.essaims.contagion_u)} u, de proche en proche. Dès que le bastion qui la
+      garde est nettoyé, la contagion qui en partait s’éteint et ses structures sont <b>reprises</b>. Sur la carte, un anneau pointillé aux
+      couleurs de l’Essaim les entoure ; PNN annonce chaque prise et chaque reprise.
+    </p>
+    <p class="note">
+      <b>Colonisation totale, la seule mauvaise fin</b> : tous les bastions infectés et toutes les structures prises, la planète est
+      <b>perdue</b>. Ses colons ne peuvent plus jouer : la partie est perdue pour eux, les purificateurs de l’Impératrice viennent la détruire.
+      Son Essaim débarque alors sur chacune des autres planètes ({c.front.essaims.invasion_couvees} couvées, à
+      {nombre(c.front.essaims.invasion_ecart_u)} u d’une couvée locale).
+    </p>
+    <p class="note">
+      <b>Plusieurs Essaims sur une planète</b> : deux couvées d’Essaims différents à moins de {nombre(c.front.essaims.rivalite_u)} u se combattent ;
+      chacune ôte {nombre(c.front.essaims.rivalite_h * 100, 1)} % de santé par heure à l’autre. Une couvée venue d’ailleurs porte les couleurs de
+      son Essaim. <i>Chiffres provisoires</i> (Q-K117).
+    </p>
+
     <h3 id="wiki-munitions">Munitions des tourelles (D862)</h3>
     <p class="note">
       Toutes les tourelles tirent des munitions de leur famille : {c.flottes.tourelles.famille.map((f) => nomObjet(`munitions_${f.id}`)).join(', ')}.
@@ -737,6 +768,16 @@
   .vig {
     width: 44px;
     padding-right: 8px;
+  }
+  /* D847 : la couleur d'un Essaim, celle de ses couvées sur la carte. */
+  .pastille {
+    display: block;
+    width: 22px;
+    height: 22px;
+    margin: auto;
+    border-radius: 50%;
+    border: 2px solid rgba(10, 4, 12, 0.9);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
   }
   .vig img {
     display: block;

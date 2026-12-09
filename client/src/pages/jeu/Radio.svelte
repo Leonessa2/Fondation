@@ -131,6 +131,14 @@
           ? remplir(t.pnn_sabotage_structure, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, cible: nomStructure(n.cible), pct: n.etat_pct ?? 0 })
           : n.genre === 'bastion_tombe'
           ? remplir(t.pnn_bastion, { cible: n.cible ?? '' })
+          : n.genre === 'structure_prise'
+          ? remplir(t.pnn_structure_prise, { de_planete: de(planetes[n.origine] ?? n.origine), cible: nomStructure(n.cible ?? '') })
+          : n.genre === 'structure_reprise'
+          ? remplir(t.pnn_structure_reprise, { cible: nomStructure(n.cible ?? '') })
+          : n.genre === 'planete_perdue'
+          ? remplir(t.pnn_planete_perdue, { planete: planetes[n.cible ?? ''] ?? n.cible ?? '' })
+          : n.genre === 'invasion'
+          ? remplir(t.pnn_invasion, { de_planete: de(planetes[n.origine] ?? n.origine) })
           : n.genre === 'sabotage'
           ? remplir(t.pnn_sabotage, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, n: (n.superviseur ?? 0) + 1, pct: n.etat_pct ?? 0 })
           : remplir(t.pnn_raid, { de_planete: de(planetes[n.origine] ?? n.origine), pillard: n.pillard, cible: n.cible ?? '' }),

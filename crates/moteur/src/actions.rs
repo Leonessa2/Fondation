@@ -645,6 +645,8 @@ pub enum Refus {
     ReserveLigue,
     /// D741 : le Tiki Bar est fermé à cette heure (ouvert de 20 h à 2 h, heure réelle).
     TikiFerme,
+    /// D847 : l'Essaim a colonisé toute la planète ; ses colons ne jouent plus.
+    PlanetePerdue,
 }
 
 impl Refus {

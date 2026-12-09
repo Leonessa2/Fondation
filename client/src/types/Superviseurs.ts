@@ -16,4 +16,8 @@ structures: Array<string>,
 /**
  * Leur rayon, en unités de carte.
  */
-rayon_u: number, };
+rayon_u: number, 
+/**
+ * D847 : celles que l'Essaim de la planète a prises (hors service tant qu'il les tient).
+ */
+prises: Array<string>, };

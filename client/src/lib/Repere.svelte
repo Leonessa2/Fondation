@@ -24,6 +24,7 @@
     photo = '',
     couvee = 0,
     front = '#5fe0a0',
+    prise = null,
   }: {
     couche: Couche;
     niveau?: number;
@@ -43,6 +44,8 @@
     couvee?: number;
     /** La couleur d'un bastion du front (D861) : tenu, faible, à sec, ruine, en réserve. */
     front?: string;
+    /** D847 : une structure d'État prise par l'Essaim (la planète d'où il vient) : un anneau à ses couleurs. */
+    prise?: string | null;
   } = $props();
   /** Une étoile à n branches, centrée, dans un carré de 100 (D654). */
   function etoile(n: number, grand: number, petit: number): string {
@@ -212,6 +215,9 @@
       </svg>
     </span>
   {/if}
+  {#if prise}
+    <span class="prise" style:border-color={(COULEURS_ESSAIM[prise] ?? COULEURS_ESSAIM.teide).bord} style:width="{Math.round(taille * 1.35)}px" style:height="{Math.round(taille * 1.35)}px"></span>
+  {/if}
 </span>
 
 <style>
@@ -222,6 +228,24 @@
   }
   .signe > :global(*) {
     grid-area: 1 / 1;
+  }
+  /* D847 : prise par l'Essaim, un anneau pointillé à ses couleurs qui bat lentement. */
+  .prise {
+    border: 2.5px dashed;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: prise 2.4s ease-in-out infinite;
+  }
+  @keyframes prise {
+    50% {
+      opacity: 0.45;
+      transform: rotate(20deg) scale(1.08);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .prise {
+      animation: none;
+    }
   }
   svg {
     display: block;

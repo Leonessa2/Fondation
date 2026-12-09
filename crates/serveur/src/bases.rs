@@ -409,15 +409,23 @@ async fn couvees(
     sqlx::query("delete from couvee_coups where cree_le < now() - interval '7 days'")
         .execute(&mut *connexion)
         .await?;
-    type Ligne = (i32, i64, f64, Option<i64>, Option<f64>, Option<f64>);
+    type Ligne = (
+        i32,
+        i64,
+        f64,
+        Option<i64>,
+        Option<f64>,
+        Option<f64>,
+        Option<String>,
+    );
     let lignes: Vec<Ligne> = sqlx::query_as(
-        "select ruche, nee_le, sante, detruite_le, x, y from couvees where planete = $1",
+        "select ruche, nee_le, sante, detruite_le, x, y, essaim from couvees where planete = $1",
     )
     .bind(planete)
     .fetch_all(&mut *connexion)
     .await?;
     base.couvees.clear();
-    for (ruche, nee_le, sante, detruite_le, x, y) in lignes {
+    for (ruche, nee_le, sante, detruite_le, x, y, essaim) in lignes {
         let Ok(ruche) = usize::try_from(ruche) else {
             continue;
         };
@@ -427,6 +435,7 @@ async fn couvees(
                 nee_le,
                 sante,
                 point: x.zip(y).map(|(x, y)| [x, y]),
+                essaim,
             },
         );
         if let Some(t) = detruite_le {
@@ -440,6 +449,9 @@ async fn couvees(
             }
         }
     }
+    // D847 : les structures d'État prises par l'Essaim, et la planète perdue.
+    base.structures_prises = crate::essaims::prises(&mut *connexion, planete).await?;
+    base.perdue = crate::essaims::perdue(&mut *connexion, planete).await?;
     Ok(())
 }
 
@@ -596,6 +608,11 @@ pub async fn agir(
         instant,
     )
     .await?;
+    // D847 : la planète est perdue, ses colons ne jouent plus. Ce qu'a calculé le passage reste enregistré.
+    if base.perdue.is_some() {
+        transaction.commit().await?;
+        return Err(ErreurApi::Regle(actions::Refus::PlanetePerdue.code()));
+    }
 
     // Les forces de l'ordre arrivées à un camp dénoncé (D638) : l'amende, pour qui y est resté ;
     // le camp est fermé, et on ne dénonce pas deux fois.

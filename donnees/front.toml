@@ -86,3 +86,40 @@ portee_u = 250.0
 rattrapage_s = 604800
 # Pas de temps quand un lot attend (Superviseur en panne ou plein).
 pas_s = 60
+
+# D847 (Jonathan, 08/12) : « plusieurs essaims par planète, et colonisation seule bad end dans laquelle le joueur ne peut
+# plus jouer et a perdu ». Chaque planète a son Essaim ; deux couvées d'Essaims différents proches se combattent. Les
+# structures d'État ne sont jamais détruites : l'Essaim les prend (hors service) quand le bastion qui les garde (le plus
+# proche) est infecté, ou de proche en proche depuis une structure prise ; elles se reprennent quand la menace cesse.
+# Tous les bastions infectés et toutes les structures prises : la planète est perdue, son Essaim débarque sur les
+# autres planètes. PROVISOIRE (Q-K117) : tous ces chiffres et les noms (d’après la planète) ; les couleurs sont celles des
+# couvées sur la carte (client/src/lib/carte.ts, D614).
+[essaims]
+# Deux couvées d'Essaims différents à moins de 15 km se combattent ; chacune ôte 5 % de santé par heure à l'autre.
+rivalite_u = 150.0
+rivalite_h = 0.05
+# Une structure menacée depuis 6 h réelles (environ 3 jours de jeu) est prise.
+prise_s = 21600
+# Une structure prise menace celles à moins de 40 km.
+contagion_u = 400.0
+# Une planète perdue : 3 couvées de son Essaim sur chaque autre planète, à 6 km d'une couvée locale.
+invasion_couvees = 3
+invasion_ecart_u = 60.0
+
+[[essaims.liste]]
+id = "teide"
+nom = "Essaim de Teide"
+couleur = "#ff5fb4"
+planete = "teide"
+
+[[essaims.liste]]
+id = "aliare"
+nom = "Essaim d’Aliare"
+couleur = "#d98a52"
+planete = "aliare"
+
+[[essaims.liste]]
+id = "celean"
+nom = "Essaim de Celean"
+couleur = "#b8ccff"
+planete = "celean"

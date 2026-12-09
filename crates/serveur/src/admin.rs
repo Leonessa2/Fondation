@@ -67,6 +67,15 @@ pub enum DemandeAdmin {
         objet: Option<String>,
         quantite: f64,
     },
+    /// D847 : un bastion de ma planète tombe (infecté) ; les structures qu'il garde sont menacées.
+    TomberBastion { rang: usize },
+    /// D847 : les structures menacées sont prises tout de suite, sans attendre le délai.
+    HaterPrises,
+    /// D847 : l'Essaim colonise toute ma planète : tous les bastions infectés, toutes les structures prises, partie
+    /// perdue (et invasion des autres planètes).
+    PerdrePlanete,
+    /// D847 : ma planète redevient jouable (bastions neufs, structures rendues, invasions retirées).
+    RendrePlanete,
 }
 
 /// La base du compte, si le panneau lui est ouvert.
@@ -257,6 +266,38 @@ pub async fn commander(
             }
             enregistrer(&mut transaction, id, &base).await?;
         }
+        DemandeAdmin::TomberBastion { rang } => {
+            if rang >= ici.carte.bastions.len() {
+                return Err(ErreurApi::Invalide("rang"));
+            }
+            tomber_bastions(&mut transaction, &planete, Some(rang), maintenant).await?;
+        }
+        DemandeAdmin::HaterPrises => {
+            sqlx::query(
+                "update structures_essaim set menacee_depuis = menacee_depuis - $2                  where planete = $1 and prise_le is null and menacee_depuis is not null",
+            )
+            .bind(&planete)
+            .bind(ici.front.essaims.prise_s)
+            .execute(&mut *transaction)
+            .await?;
+        }
+        DemandeAdmin::PerdrePlanete => {
+            tomber_bastions(&mut transaction, &planete, None, maintenant).await?;
+            for (structure, _) in moteur::superviseurs::structures(ici) {
+                sqlx::query(
+                    "insert into structures_essaim (planete, structure, menacee_depuis, prise_le) \n                     values ($1, $2, $3, $3) on conflict (planete, structure) \n                     do update set menacee_depuis = excluded.menacee_depuis, prise_le = excluded.prise_le",
+                )
+                .bind(&planete)
+                .bind(structure)
+                .bind(maintenant)
+                .execute(&mut *transaction)
+                .await?;
+            }
+            crate::essaims::perdre(&mut transaction, &planete, maintenant).await?;
+        }
+        DemandeAdmin::RendrePlanete => {
+            crate::essaims::rendre(&mut transaction, &planete).await?;
+        }
     }
     transaction.commit().await?;
     crate::bases::lire(
@@ -268,4 +309,23 @@ pub async fn commander(
         },
     )
     .await
+}
+
+/// D847 : un bastion (ou tous) tombe, infecté, son dépôt perdu. Les bastions inconnus du serveur naissent au passage
+/// suivant : on ne touche qu'à ceux qu'il tient déjà.
+async fn tomber_bastions(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    rang: Option<usize>,
+    instant: i64,
+) -> Resultat<()> {
+    sqlx::query(
+        "update bastions set etat_pct = 0, munitions_kg = 0, carburant_kg = 0, plaques = 0, tombe_le = $3,          nettoye_le = null, maj_le = greatest(maj_le, $3) where planete = $1 and ($2::integer is null or bastion = $2)",
+    )
+    .bind(planete)
+    .bind(rang.and_then(|r| i32::try_from(r).ok()))
+    .bind(instant)
+    .execute(&mut *connexion)
+    .await?;
+    Ok(())
 }

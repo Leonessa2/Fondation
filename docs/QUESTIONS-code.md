@@ -122,3 +122,12 @@ Ajouter les nouvelles questions de Code À LA FIN de ce fichier.
 | Q-K114 · Front (D862) : précisions ? | **ouvert** : « P44 » = le zoom K42 (Jonathan, 09/12) : anneau codé. Codé en PROVISOIRE (09/12, D862) : nettoyage par une flotte armée (60 de puissance, 20 points de dégâts), repli sous 20 %, l'acheminement remplace la taxe de 15 %, la Capitale fournit 100 % chaîne intacte (remplacé le 09/12 par les lots de D864, Q-K115), munitions de tourelle 10 kg par combat, vendues 1,5 TX/kg par Defense Steel en plus des Workers. Tous les chiffres sont à valider. |
 | Q-K115 · Usines de la Capitale et acheminement (D864) : quels chiffres ? | **ouvert** ; codé en PROVISOIRE le 09/12 (D864) : Centrale 2 400 MW, eaux 6 000 m³/h, gaz 20 t/h, Arsenal 12 t/h, Raffinerie 6 t/h ; un lot par heure et par bastion ; relais 1 min, livraison 2 min ; 6 lots par Superviseur ; livraison directe à moins de 250 u ; la demande des abonnés comptée au plus fort. **À trancher** : les chiffres ; une Métropole sabotée bloque-t-elle aussi ses lots (codé : oui, la Capitale passe par une autre) ; les lots peuvent-ils être attaqués en route ; noms des usines. |
 | Q-K116 · Barre du haut : « Minerai » = tout l'Entrepôt ? | **ouvert** (relevé en jouant la prise en main, D865) : D750 dit « Minerai = le contenu de l'Entrepôt » ; en jeu, la case affiche « MINERAI 60 kg » quand l'Entrepôt ne contient que les 3 robots d'entretien, puis « 751 kg » avec 300 kg de munitions UV et 450 kg de tourelles. Rien de changé. **À trancher** : garder « Minerai » pour tout l'Entrepôt, renommer la case « Entrepôt », ou ne compter que le minerai brut, les minerais et l'exotique. |
+
+**Q-K117 · 09/12/2026 · Chiffres et noms des Essaims (D847, D866)** — provisoires, dans `[essaims]` de
+`donnees/front.toml` :
+- une structure est prise après **6 h réelles** de menace (environ 3 jours de jeu) ;
+- la prise gagne les structures à moins de **400 u** (40 km) ;
+- deux Essaims se combattent à moins de **150 u** et s'ôtent **5 % de santé par heure** ;
+- une planète perdue envoie **3 couvées** sur chaque autre planète, à **60 u** d'une ruche locale ;
+- les noms suivent la planète (« Essaim de Teide »…) : faut-il des noms propres à chaque race ?
+- que deviennent les colons d'une planète perdue : attendre la prochaine manche, ou recommencer ailleurs ?

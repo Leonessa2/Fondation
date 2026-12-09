@@ -162,6 +162,9 @@
   // D829 : les structures d'État par rang (Superviseurs, puis Métropoles et Capitale).
   let structuresSup = $state<string[]>([]);
   let rayonSup = $state(0);
+  // D847 : les structures d'État que l'Essaim de la planète montrée a prises.
+  let prisesSup = $state<string[]>([]);
+  const prises = $derived(new Set(libreCarte ? prisesSup : visite ? [] : (vue.etat.structures_prises ?? [])));
   $effect(() => {
     if (!libreCarte) return;
     const montree = planete;
@@ -172,6 +175,7 @@
           if (montree === planete) {
             etatsSup = r.etats;
             structuresSup = r.structures;
+            prisesSup = r.prises;
             rayonSup = r.rayon_u;
           }
         })
@@ -182,6 +186,7 @@
   });
   /** Le texte de la fiche d'un Superviseur, avec son état. */
   function texteSup(i: number): string {
+    if (prises.has(`superviseur:${i}`)) return `${details.superviseur} ${tr.prise_essaim}`;
     const e = etatsSup[i];
     if (!e || e.pct >= 100) return details.superviseur;
     const etat = e.panne_jusqu_a
@@ -204,6 +209,7 @@
   }
   /** L'état d'une Métropole ou de la Capitale sabotée (D829), s'il n'est pas à 100 %. */
   function etatStructure(cible: string): string | null {
+    if (prises.has(cible)) return tr.prise_essaim;
     const e = etatsSup[structuresSup.indexOf(cible)];
     if (!e || e.pct >= 100) return null;
     return e.panne_jusqu_a
@@ -281,6 +287,10 @@
     menace?: Menace;
     /** La base d'un autre colon de ta planète, qu'une flotte peut couvrir (D689). */
     voisin?: Voisin;
+    /** D847 : la planète de l'Essaim d'une couvée venue d'ailleurs (sa couleur). */
+    essaim?: string;
+    /** D847 : une structure d'État prise par l'Essaim de cette planète. */
+    prise?: string;
     /** Un bastion du front (D861) : son rang dans la carte, et la couleur de son état. */
     bastion?: number;
     front?: string;
@@ -370,13 +380,17 @@
         const couvee = niveauRuche(i, vue);
         const sante = santeRuche(i, vue);
         const entamee = sante < 1 && repousse(vue, i) === null;
+        // D847 : une couvée débarquée d'une planète perdue, aux couleurs de son Essaim.
+        const essaim = vue.etat.couvees?.[i]?.essaim;
+        const texte = entamee ? `${details.essaim} ${remplir(textes.jeu.combat.entamee, { pct: Math.round(sante * 100) })}` : details.essaim;
         return {
           id: `essaim${i}`,
           couche: 'essaim' as const,
           nom: remplir(nid ? textes.jeu.combat.couvee_niveau : textes.jeu.combat.ruche_niveau, { n: couvee }),
           point,
-          texte: entamee ? `${details.essaim} ${remplir(textes.jeu.combat.entamee, { pct: Math.round(sante * 100) })}` : details.essaim,
+          texte: essaim ? `${remplir(textes.jeu.combat.venue_d_ailleurs, { de_planete: de((textes.jeu.planetes as Record<string, string>)[essaim] ?? essaim) })} ${texte}` : texte,
           couvee,
+          essaim,
         };
       }),
       // Les bastions du front de l'Essaim (D861), de la couleur de leur état.
@@ -399,20 +413,23 @@
         nom: remplir(t.superviseur, { n: i + 1 }),
         point,
         texte: texteSup(i),
+        prise: prises.has(`superviseur:${i}`) ? planete : undefined,
       })),
       {
         id: 'capitale',
         couche: 'capitale',
         nom: couches.capitale,
         point: carte.capitale,
-        texte: details.capitale,
+        texte: prises.has('capitale') ? `${details.capitale} ${tr.prise_essaim}` : details.capitale,
+        prise: prises.has('capitale') ? planete : undefined,
       },
       ...Object.entries(carte.villes).map(([id, point]) => ({
         id,
         couche: 'metropole' as const,
         nom: nomVille(id),
         point: point!,
-        texte: sousVille(id),
+        texte: prises.has(`metropole:${id}`) ? `${sousVille(id)} ${tr.prise_essaim}` : sousVille(id),
+        prise: prises.has(`metropole:${id}`) ? planete : undefined,
       })),
       // Les bases de ta ligue ont l'anneau de sa couleur ; on ne sait rien des autres (D700).
       ...voisins.map((v, i) => {
@@ -1336,7 +1353,7 @@
       title={l.nom}
       onclick={() => choisir(l)}
     >
-      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} {planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} />
+      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} />
       {#if l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)}<span class="nom" class:contour={l.couche === 'base'} style:top={l.couche === 'base' ? `${Math.round(l.taille * (0.5 + STATION[niveau] * 0.43))}px` : null}>{l.nom}</span>{/if}
     </button>
     {/if}

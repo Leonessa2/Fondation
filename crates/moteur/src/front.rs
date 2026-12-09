@@ -58,6 +58,8 @@ pub struct ReglesFront {
     pub acheminement_tx_par_t_ku: f64,
     /// D864 : les lots de la Capitale et des dépôts, de Superviseur en Superviseur.
     pub logistique: crate::logistique::ReglesLogistique,
+    /// D847 : les Essaims de chaque planète, la prise des structures d'État et la seule mauvaise fin.
+    pub essaims: crate::essaims::ReglesEssaims,
 }
 
 /// Ce que fait un bastion (D294) : il tient une couvée, garde une Métropole loin du grand nid, ou attend en repli.

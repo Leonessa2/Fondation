@@ -3,11 +3,12 @@
   // lieux, puis le lieu ouvert. Sur téléphone : en-tête, contenu, barre du bas.
   import { onMount, untrack } from 'svelte';
   import { agir, fermerBase, jeu, ouvrirBase } from '../lib/base.svelte';
-  import { sujetDe, type Lieu } from '../lib/ecrans';
+  import { CHEMIN_ADMIN, sujetDe, type Lieu } from '../lib/ecrans';
+  import Lien from '../lib/Lien.svelte';
   import { fermerSession } from '../lib/etat.svelte';
   import { IMAGES } from '../lib/images';
   import { replierColonne, selectionner, ui } from '../lib/interface.svelte';
-  import { nombre } from '../lib/format';
+  import { nombre, remplir } from '../lib/format';
   import { lirePaniers, viderLot } from '../lib/ventes.svelte';
   import { villeOuverte, villeProche } from '../lib/villes';
   import {
@@ -276,6 +277,19 @@
       <button class="btn plein" onclick={() => void ouvrirBase()}>{t.reessayer}</button>
       <button class="btn ghost" onclick={quitter} disabled={sortie}>{t.quitter}</button>
     </div>
+  {:else if jeu.vue.etat.perdue && lieu.vue !== 'admin'}
+    <!-- D847 : la seule mauvaise fin. L'Essaim a colonisé toute la planète ; ses colons ne jouent plus. -->
+    {@const perdue = jeu.vue.etat.perdue}
+    <div class="panne fin" role="alert">
+      <p class="lab">{t.perdue_k}</p>
+      <h1>{t.perdue_titre}</h1>
+      <p class="note">{remplir(t.perdue_texte, { planete: textes.jeu.planetes[perdue.planete as keyof typeof textes.jeu.planetes] ?? perdue.planete })}</p>
+      <p class="note">{t.perdue_purificateurs}</p>
+      {#if jeu.tempsReglable}
+        <Lien vers={CHEMIN_ADMIN} classe="btn ghost">{textes.jeu.admin.ouvrir}</Lien>
+      {/if}
+      <button class="btn plein" onclick={quitter} disabled={sortie}>{t.quitter}</button>
+    </div>
   {:else}
     {@const vue = jeu.vue}
     <BarreHaut {moi} {vue} {lieu} {quitter} />
@@ -431,6 +445,9 @@
     background: rgba(4, 10, 22, 0.78);
     border: 1px solid rgba(120, 190, 255, 0.16);
     backdrop-filter: blur(12px);
+  }
+  .fin .lab {
+    color: #e0569a;
   }
   .panne h1 {
     font-size: 22px;

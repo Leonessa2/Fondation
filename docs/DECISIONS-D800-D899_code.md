@@ -1002,3 +1002,32 @@ local, de l'étape 0 à la fin ; ce qui clochait est corrigé côté client (le 
 - **Métropoles** : le menu rapide de D864 ne propose que les Métropoles déjà connues (une seule avant l'étape
   REVENDRE) ; la liste des Métropoles affiche le délai de livraison de la prise en main tant qu'elle dure.
 - **Ouvert** : Q-K116 (la barre du haut « Minerai » compte tout l'Entrepôt, robots et munitions compris, D750).
+
+**D866 · 09/12/2026 · Plusieurs Essaims par planète, la colonisation comme seule mauvaise fin** (codé ; Jonathan, 08/12,
+D847 : « je valide pour plusieurs essaims par planète, et colonisation seule bad end dans laquelle le joueur ne peut plus
+jouer et a perdu »). Le serveur tient tout pour la planète entière, comme les bastions ; le calcul est dans
+`moteur::essaims`, les chiffres dans le bloc `[essaims]` de `donnees/front.toml` (PROVISOIRES, Q-K117).
+- **Un Essaim par planète** (Essaim de Teide, d'Aliare, de Celean), aux couleurs de ses couvées sur la carte (D614).
+  Chaque couvée appartient à un Essaim (colonne `couvees.essaim` ; vide = celui de la planète).
+- **Prise des structures d'État** : jamais détruites, elles sont **prises**. Chacune est gardée par le bastion le plus
+  proche ; ce bastion infecté, elle est menacée, et prise après 6 h réelles (environ 3 jours de jeu). Une structure prise
+  menace celles à moins de 400 u (40 km), de proche en proche, tant que la chaîne remonte à un bastion infecté. Bastion
+  nettoyé : la menace s'éteint, les structures sont **reprises**. Une structure prise compte comme hors service partout
+  (tchat, sonar, relais des lots, chaîne des bastions, chantiers). Table `structures_essaim` ; PNN annonce chaque prise et
+  reprise. Mesure sur Teide : 27 structures, 31 bastions, 21 gardiens distincts ; voisine la plus proche entre 268 et
+  733 u (médiane 504) : avec 400 u, la contagion gagne une bonne part de la planète sans la couvrir d'un coup.
+- **Colonisation totale** : tous les bastions infectés et toutes les structures prises. La planète est **perdue** (table
+  `planetes_perdues`) : toute action de ses colons est refusée (`planete_perdue`), le jeu affiche un écran de fin (les
+  purificateurs de l'Impératrice arrivent). Une planète sans bastions n'est jamais perdue.
+- **Invasion** : la planète perdue, son Essaim pose 3 couvées sur chacune des autres planètes encore debout, à 60 u
+  (6 km) d'une ruche locale, réparties sur la carte. PNN l'annonce partout.
+- **Rivalité** : deux couvées d'Essaims différents à moins de 150 u (15 km) se combattent ; chacune ôte 5 % de santé par
+  heure à l'autre (table `essaims_planete` pour l'heure du dernier passage). À 0, la couvée est détruite et repousse
+  comme les autres.
+- **Carte** : un anneau pointillé aux couleurs de l'Essaim entoure les structures prises ; une couvée venue d'ailleurs
+  porte les couleurs de son Essaim et le dit dans sa fiche. `GET /api/superviseurs/{planete}` ajoute `prises`.
+- **Panneau d'essai** (D830, jamais en production) : faire tomber un bastion, prendre tout de suite les structures
+  menacées, faire perdre la planète, la rendre (bastions neufs, structures reprises, couvées d'invasion retirées).
+- **Pas encore** : les purificateurs eux-mêmes (destruction de la planète), le grand nid éradicable, la propagation aux
+  planètes d'un autre secteur, un Essaim qui grignote les bases des colons.
+- **Ouvert** : Q-K117.
