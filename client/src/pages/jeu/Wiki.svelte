@@ -551,7 +551,7 @@
       en posant ses plaques : seul, il perd lentement. Rempli par les colons au-dessus de {nombre(c.front.renfort_pct)} %, il prend le dessus
       (+{nombre(c.front.renfort_pct_h, 1)} % / h) et use la couvée de {nombre(c.front.usure_h * 100, 1)} points de force par heure, mais il tire
       {nombre(c.front.renfort_conso_pct)} % de plus, que la Capitale ne fournit pas. À sec, il perd encore {nombre(c.front.degats_sec_pct_h)} % / h.
-      Sous {nombre(c.front.chute_pct)} % d’état, il s’apprête à tomber : les <b>replis</b> qui le couvrent entrent en service.
+      Sous {nombre(c.front.chute_pct)} % d’état, il s’apprête à tomber : les <b>replis</b> qui le couvrent entrent en service. Sur la carte, au zoom K42, un <b>anneau</b> en pointillés entoure chaque couvée tenue, de la couleur de l’état de son bastion.
     </p>
     <p class="note">
       <b>Chute</b> : un sabotage des Superviseurs par les colons d’une autre planète coupe la chaîne (le bastion puise alors tout dans son dépôt,

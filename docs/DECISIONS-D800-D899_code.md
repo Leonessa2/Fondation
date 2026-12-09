@@ -917,4 +917,7 @@ chiffres dans `donnees/front.toml` :
   renforts.
 - **Vue Composant** : la page du bastion montre ses composants (Stockage, Commandement, Générateur, Batterie de tourelles,
   Murs) ; leur état suit son dépôt, la chaîne et ses murs.
-- **Anneau** : inchangé tant que « P44 » n'est pas précisé.
+- **Anneau** : Jonathan précise le 09/12 que « P44 » veut dire le zoom K42. Comme sur la planche 1 de la maquette : autour de
+  chaque couvée tenue par un bastion actif, un cercle en pointillés qui passe par le bastion, de la couleur de son état
+  (vert, orange, rouge, violet infecté, gris nettoyé), au trait plus haché quand il flanche ; visible seulement en K42,
+  avec la couche Front.

@@ -1187,6 +1187,31 @@
   }
   /** La fiche d'un ver sorti : il ne se dissipe pas, il retourne sous le sable (D820). */
   const estVer = $derived(fiche?.id.startsWith('ver-') ?? false);
+  /**
+   * Les anneaux du front (D862, maquette « Front de l'Essaim », planche 1), seulement de tout près (K42) : autour de
+   * chaque couvée tenue par un bastion actif, un cercle en pointillés qui passe par le bastion, de la couleur de son
+   * état ; le trait se hache quand il flanche.
+   */
+  const anneaux = $derived.by(() => {
+    if (niveau < 2 || !coucheVisible('front')) return [];
+    const ruches = jeu.catalogue!.carte.ruches;
+    const instant = heure();
+    return bastionsCarte().flatMap((b, i) => {
+      if (b.genre !== 'actif') return [];
+      const statut = statutBastion(vue, i, etatBastion(vue, i, instant));
+      return b.ruches
+        .filter((r) => ruches[r])
+        .map((r) => {
+          const c = ruches[r];
+          const [cx, cy] = ecran([c[0], c[1]]);
+          const [dx, dy] = ecart([c[0], c[1]], b.point as Point);
+          const rayon = Math.hypot(dx, dy) * echelle;
+          const tirets = statut === 'ok' ? '9 5' : statut === 'faible' ? '6 6' : '2 5';
+          return { id: `${i}-${r}`, cx, cy, rayon, couleur: COULEURS_FRONT[statut], tirets };
+        })
+        .filter(({ cx, cy, rayon }) => cx > -rayon && cy > -rayon && cx < largeur + rayon && cy < hauteur + rayon);
+    });
+  });
   /** Les vibrations des vers sous terre, seulement de tout près (K42, D820). */
   const vibrations = $derived(
     niveau < 2
@@ -1244,6 +1269,15 @@
         <div class="zone" style:transform="translate({z.x}px, {z.y}px) scale({(z.k * echelle) / 2})" use:immobile>{@html z.html}</div>
       {/each}
     </div>
+  {/if}
+
+  <!-- L'anneau d'un bastion autour de la couvée qu'il tient (D862), de tout près seulement (K42). -->
+  {#if anneaux.length > 0}
+    <svg class="anneaux" aria-hidden="true">
+      {#each anneaux as a (a.id)}
+        <circle cx={a.cx} cy={a.cy} r={a.rayon} fill="rgba(236, 91, 189, 0.08)" stroke={a.couleur} stroke-width="2" stroke-dasharray={a.tirets} />
+      {/each}
+    </svg>
   {/if}
 
   <!-- Un ver sous terre : le sol vibre, et rien d'autre (D820) ; on ne le voit que de tout près. -->
@@ -2157,6 +2191,15 @@
     height: 150px;
     margin: -75px 0 0 -131px;
     transform-origin: 131px 75px;
+  }
+  .anneaux {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    opacity: 0.95;
   }
   .fils {
     position: absolute;
