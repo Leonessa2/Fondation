@@ -267,3 +267,194 @@ quantite = 1000.0
 [[chantier.niveau]]
 tx = 400000
 quantite = 1500.0
+
+# D892 (suite de D891) : les bâtiments de la Capitale (ses usines), des Métropoles et des villes. PROVISOIRE (Q-K126).
+
+# Capitale · Centrale : sa production d'électricité, en % de capitale.toml.
+[[chantier]]
+id = "capitale_centrale"
+objet = "fil"
+effet_base = 100.0
+effet_par_niveau = 20.0
+
+[[chantier.niveau]]
+tx = 20000
+quantite = 200.0
+
+[[chantier.niveau]]
+tx = 50000
+quantite = 400.0
+
+[[chantier.niveau]]
+tx = 100000
+quantite = 700.0
+
+[[chantier.niveau]]
+tx = 200000
+quantite = 1000.0
+
+[[chantier.niveau]]
+tx = 400000
+quantite = 1500.0
+
+# Capitale · Station des eaux : sa production d'eau, en %.
+[[chantier]]
+id = "capitale_eaux"
+objet = "plaque"
+effet_base = 100.0
+effet_par_niveau = 20.0
+
+[[chantier.niveau]]
+tx = 20000
+quantite = 200.0
+
+[[chantier.niveau]]
+tx = 50000
+quantite = 400.0
+
+[[chantier.niveau]]
+tx = 100000
+quantite = 700.0
+
+[[chantier.niveau]]
+tx = 200000
+quantite = 1000.0
+
+[[chantier.niveau]]
+tx = 400000
+quantite = 1500.0
+
+# Capitale · Usine à gaz : sa production de gaz, en %.
+[[chantier]]
+id = "capitale_usine_gaz"
+objet = "plaque"
+effet_base = 100.0
+effet_par_niveau = 20.0
+
+[[chantier.niveau]]
+tx = 20000
+quantite = 200.0
+
+[[chantier.niveau]]
+tx = 50000
+quantite = 400.0
+
+[[chantier.niveau]]
+tx = 100000
+quantite = 700.0
+
+[[chantier.niveau]]
+tx = 200000
+quantite = 1000.0
+
+[[chantier.niveau]]
+tx = 400000
+quantite = 1500.0
+
+# Capitale · Arsenal : sa production de munitions pour les bastions, en %.
+[[chantier]]
+id = "capitale_arsenal"
+objet = "munitions"
+effet_base = 100.0
+effet_par_niveau = 20.0
+
+[[chantier.niveau]]
+tx = 20000
+quantite = 2000.0
+
+[[chantier.niveau]]
+tx = 50000
+quantite = 4000.0
+
+[[chantier.niveau]]
+tx = 100000
+quantite = 7000.0
+
+[[chantier.niveau]]
+tx = 200000
+quantite = 10000.0
+
+[[chantier.niveau]]
+tx = 400000
+quantite = 15000.0
+
+# Capitale · Raffinerie : sa production de carburant pour les bastions, en %.
+[[chantier]]
+id = "capitale_raffinerie"
+objet = "carburant"
+effet_base = 100.0
+effet_par_niveau = 20.0
+
+[[chantier.niveau]]
+tx = 20000
+quantite = 2000.0
+
+[[chantier.niveau]]
+tx = 50000
+quantite = 4000.0
+
+[[chantier.niveau]]
+tx = 100000
+quantite = 7000.0
+
+[[chantier.niveau]]
+tx = 200000
+quantite = 10000.0
+
+[[chantier.niveau]]
+tx = 400000
+quantite = 15000.0
+
+# Métropoles · Port des cargos : la baisse des frais de port des cargos (ventes, achats, livraisons), en %.
+[[chantier]]
+id = "metropole_port"
+objet = "fil"
+effet_base = 0.0
+effet_par_niveau = 5.0
+
+[[chantier.niveau]]
+tx = 20000
+quantite = 200.0
+
+[[chantier.niveau]]
+tx = 50000
+quantite = 400.0
+
+[[chantier.niveau]]
+tx = 100000
+quantite = 700.0
+
+[[chantier.niveau]]
+tx = 200000
+quantite = 1000.0
+
+[[chantier.niveau]]
+tx = 400000
+quantite = 1500.0
+
+# Métropoles et Capitale · Remparts : la vitesse de réparation après un sabotage, en %.
+[[chantier]]
+id = "rempart"
+objet = "plaque"
+effet_base = 100.0
+effet_par_niveau = 20.0
+
+[[chantier.niveau]]
+tx = 20000
+quantite = 200.0
+
+[[chantier.niveau]]
+tx = 50000
+quantite = 400.0
+
+[[chantier.niveau]]
+tx = 100000
+quantite = 700.0
+
+[[chantier.niveau]]
+tx = 200000
+quantite = 1000.0
+
+[[chantier.niveau]]
+tx = 400000
+quantite = 1500.0

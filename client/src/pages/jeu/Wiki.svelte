@@ -635,7 +635,13 @@
       d’acheminement des dépôts des colons ; chaque niveau les baisse), <b>Radar</b> (repère l’exotique d’ailleurs, D601),
       <b>Globe</b> (riposte et vitesse de réparation après un sabotage) et <b>Émetteur</b> (le projet contre les vers, D828). Un clic
       sur un Superviseur ouvre sa page : ses bâtiments, les marchandises en transit chez lui, les taxes prélevées sur 24 h.
-      Chiffres provisoires.
+      Capitale (D892) : chaque <b>usine</b> (Centrale, Station des eaux, Usine à gaz, Arsenal, Raffinerie) a son niveau, qui
+      augmente sa production (moins de délestage, plus de lots pour les bastions) ; ses <b>Remparts</b>, comme ceux des Métropoles,
+      accélèrent la réparation après un sabotage. Métropoles : le <b>Port des cargos</b> baisse les frais de port de tous les
+      cargos (ventes, achats, livraisons), en plus de ta ligue. <b>Essaim</b> : une couvée a ses organes (Cœur, Couveuse, Fosse
+      des vagues, Gardes, Mucus), au niveau de la couvée ; eux grandissent tout seuls, un niveau tous les
+      {nombre(c.flottes.combat.palier_s / 86400)} jours, sans projet de personne. Un clic sur une couvée (carte, page d’un bastion)
+      ouvre sa page. Chiffres provisoires.
     </p>
     <p class="note">
       Un Superviseur montre son état (relu au serveur chaque minute), sa panne ou sa prise par l’Essaim, si la base est dans

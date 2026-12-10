@@ -2,6 +2,7 @@
 // planète, et l'effet de ce chantier est ce qu'il gagne (capacité, effectifs, pouvoir). Miroir de
 // `crates/moteur/src/batiments_etat.rs` : les deux doivent donner les mêmes règles.
 import type { Avancement } from '../types/Avancement';
+import type { Donnees } from '../types/Donnees';
 import type { ReglesFront } from '../types/ReglesFront';
 import type { ReglesSuperviseurs } from '../types/ReglesSuperviseurs';
 import { jeu } from './base.svelte';
@@ -17,6 +18,10 @@ export const GLOBE = 'superviseur_globe';
 /** Les Radars des Superviseurs (D224) et le projet contre les vers (D828) sont aussi des bâtiments du Superviseur. */
 export const RADAR = 'radar';
 export const EMETTEUR = 'repousse_vers';
+/** D892 : les usines de la Capitale (`capitale_{id}`), le Port des Métropoles, les Remparts des villes. */
+export const PREFIXE_USINE = 'capitale_';
+export const PORT = 'metropole_port';
+export const REMPART = 'rempart';
 
 const CASERNE_PAR_QUART = 0.05;
 
@@ -79,4 +84,17 @@ export function reglesSuperviseurs(): ReglesSuperviseurs {
   const globe = effetEtat(GLOBE);
   if (globe != null) r.reparation_pct_h *= globe / 100;
   return r;
+}
+
+/** D892 : la baisse des frais de port par le Port des Métropoles, en %, d'après les chantiers donnés. */
+export function baissePortPct(catalogue: Donnees, chantiersIci: { [id: string]: Avancement } | undefined): number {
+  const c = catalogue.chantiers.chantier.find((f) => f.id === PORT);
+  if (!c) return 0;
+  const v = c.effet_base + c.effet_par_niveau * (chantiersIci?.[PORT]?.niveau ?? 0);
+  return Math.min(100, Math.max(0, v));
+}
+
+/** D892 : la vitesse de réparation d'une Métropole ou de la Capitale après un sabotage (% / h), ses Remparts à leur niveau. */
+export function reparationVilles(): number {
+  return jeu.catalogue!.flottes.combat.sabotage.reparation_pct_h * ((effetEtat(REMPART) ?? 100) / 100);
 }

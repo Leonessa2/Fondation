@@ -139,10 +139,9 @@ pub async fn etats(
     planete: &str,
     t: i64,
 ) -> Resultat<Vec<EtatSuperviseur>> {
-    // D891 : le Globe des Superviseurs répare au niveau de son chantier.
+    // D891, D892 : un Superviseur répare au niveau de son Globe, une Métropole ou la Capitale de ses Remparts.
     let niveaux = crate::front::niveaux_chantiers(&mut *connexion, planete).await?;
-    let globe = moteur::batiments_etat::regles_superviseurs(donnees_de(planete), &niveaux);
-    let n_sup = donnees_de(planete).carte.superviseurs.len();
+
     // D847 : une structure prise par l'Essaim est hors service tant qu'elle n'est pas reprise.
     let prises = crate::essaims::prises(&mut *connexion, planete).await?;
     let liste = moteur::superviseurs::structures(donnees_de(planete));
@@ -152,7 +151,7 @@ pub async fn etats(
         .zip(liste)
         .enumerate()
         .map(|(rang, (c, (id, _)))| {
-            let r = if rang < n_sup { &globe } else { regles() };
+            let r = &moteur::batiments_etat::regles_structure(donnees_de(planete), &niveaux, rang);
             if prises.contains(&id) {
                 EtatSuperviseur {
                     pct: 0.0,

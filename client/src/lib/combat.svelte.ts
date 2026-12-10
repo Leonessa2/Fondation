@@ -68,6 +68,23 @@ export function niveauRuche(ruche: number, vue: VueBase | null = jeu.vue ?? null
   return Math.min(n, 1 + Math.floor(age / palier));
 }
 
+/** D892 : dans combien de secondes la couvée prend son prochain niveau (null au dernier). */
+export function prochainNiveauRuche(ruche: number, vue: VueBase): number | null {
+  const r = jeu.catalogue!.flottes.combat;
+  const n = niveauRuche(ruche, vue);
+  if (n >= Math.max(1, r.niveaux)) return null;
+  const palier = Math.max(1, r.palier_s);
+  // Le niveau monte à chaque palier depuis sa naissance : on cherche le prochain, de minute en minute au plus.
+  let bas = 0;
+  let haut = palier;
+  while (haut - bas > 60) {
+    const m = Math.floor((bas + haut) / 2);
+    if (niveauRuche(ruche, vue, vue.maintenant + m) > n) haut = m;
+    else bas = m;
+  }
+  return haut;
+}
+
 /** Le niveau de la couvée au moment d'un combat (les anciens comptes rendus : celui d'aujourd'hui). */
 export function niveauCombat(combat: Combat): number {
   return combat.niveau || niveauRuche(combat.ruche, jeu.vue ?? null, combat.instant);

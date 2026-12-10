@@ -29,7 +29,7 @@
   // La Capitale a son propre bouton : le sujet d'avant (la Base, D745, ou la Métropole) ne reste pas allumé ;
   // seule la vignette du lieu où l'on est s'allume (bug du 08/12).
   const choisi = (s: Sujet) =>
-    memeSujet(sujet, s) && !['dossier', 'wiki', 'admin', 'rapport', 'capitale', 'reseau', 'bastion', 'superviseur'].includes(lieu.vue);
+    memeSujet(sujet, s) && !['dossier', 'wiki', 'admin', 'rapport', 'capitale', 'reseau', 'bastion', 'superviseur', 'couvee'].includes(lieu.vue);
   const surCarte = $derived(lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface');
   const flottes = $derived(flottesOuvertes(etape) ? Math.max(1, vue.places.flottes) : 0);
   const ailleurs = $derived(

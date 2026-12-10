@@ -20,7 +20,7 @@
     type Couche,
     type Point,
   } from '../../lib/carte';
-  import { CHEMIN_CAPITALE, CHEMIN_RESUME, cheminBastion, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
+  import { CHEMIN_CAPITALE, CHEMIN_RESUME, cheminBastion, cheminCouvee, cheminSuperviseur, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
   import { bastions as bastionsCarte, COULEURS_FRONT, etatBastion, infecte, ravitaillement, statutBastion } from '../../lib/front';
   import AUTRES from '../../lib/planetes-carte.json';
   import { rayonCartographe } from '../../lib/equipage';
@@ -1916,6 +1916,13 @@
             <DemiTour {vue} numero={f.numero} {instant} />
           {/each}
           <p class="aide">{remplir(tr.aide, { seuil: nombre(rr.seuil_pillage_pct), plafond: nombre(rr.plafond_pillage_pct) })}</p>
+        {/if}
+        <!-- D891, D892 : la page d'un Superviseur, d'une couvée (leurs bâtiments, leurs organes). -->
+        {#if fiche.couche === 'superviseur'}
+          <Lien vers={cheminSuperviseur(Number(fiche.id.slice('superviseur'.length)))} classe="btn">{textes.jeu.reseau.ouvrir_sup}</Lien>
+        {/if}
+        {#if ruche !== null && repousse(vue, ruche) === null}
+          <Lien vers={cheminCouvee(ruche)} classe="btn">{textes.jeu.couvee.ouvrir}</Lien>
         {/if}
         <!-- D817 : un Superviseur se sabote depuis une escale, comme un raid. -->
         {#if fiche.couche === 'superviseur' && libreCarte}

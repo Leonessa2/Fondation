@@ -1,0 +1,421 @@
+<script lang="ts">
+  // D892 : une couvée de l'Essaim en vue Composant, comme un bastion ou un Superviseur. Ses « bâtiments » sont ses
+  // organes, au niveau de la couvée (qui grandit d'elle-même, D654) : le Cœur (sa santé), la Couveuse (sa horde),
+  // la Fosse des vagues (D607), ses Gardes, le Mucus (la rivalité entre Essaims, D847).
+  import { heure, jeu } from '../../lib/base.svelte';
+  import { coordonnees, type Point } from '../../lib/carte';
+  import {
+    horde,
+    hordeEnMots,
+    lieuRuche,
+    niveauRuche,
+    nomGenre,
+    prochainNiveauRuche,
+    repousse,
+    santeRuche,
+    superviseurDe,
+  } from '../../lib/combat.svelte';
+  import { cheminBastion, cheminVue } from '../../lib/ecrans';
+  import { aller } from '../../lib/etat.svelte';
+  import { dureeJeuReel, nombre, remplir } from '../../lib/format';
+  import { bastions, nomBastion } from '../../lib/front';
+  import Icone from '../../lib/Icone.svelte';
+  import { SIGNES } from '../../lib/icones';
+  import { IMAGES, PHOTOS_ESSAIM } from '../../lib/images';
+  import { ui } from '../../lib/interface.svelte';
+  import Lien from '../../lib/Lien.svelte';
+  import textes from '../../textes/fr.json';
+  import type { VueBase } from '../../types/VueBase';
+
+  let { vue, ruche }: { vue: VueBase; ruche: number } = $props();
+
+  const t = textes.jeu.couvee;
+  const tf = textes.jeu.front;
+  const tv = textes.jeu.vehicule;
+  const rc = jeu.catalogue!.flottes.combat;
+  const re = jeu.catalogue!.front.essaims;
+  const photo = (g: string) => PHOTOS_ESSAIM[g] ?? IMAGES.hordeTete;
+  const jours = (s: number) => nombre(s / 86400, 1);
+
+  let instant = $state(Math.floor(heure()));
+  $effect(() => {
+    const minuteur = setInterval(() => (instant = Math.floor(heure())), 5000);
+    return () => clearInterval(minuteur);
+  });
+
+  const point = $derived(lieuRuche(ruche, vue));
+  const titre = $derived(remplir(t.titre, { n: ruche + 1 }));
+  const essaim = $derived(re.liste.find((e) => e.planete === jeu.planete) ?? null);
+  const niveau = $derived(niveauRuche(ruche, vue));
+  const max = Math.max(1, rc.niveaux);
+  const prochain = $derived((void instant, prochainNiveauRuche(ruche, vue)));
+  const sante = $derived(Math.round(santeRuche(ruche, vue) * 100));
+  const morte = $derived(repousse(vue, ruche));
+  const monstres = $derived(horde(ruche).filter(([g]) => g !== 'ruche'));
+  const total = $derived(monstres.reduce((s, [, n]) => s + n, 0));
+  const tenue = $derived(
+    bastions()
+      .map((b, rang) => ({ b, rang }))
+      .filter(({ b }) => b.ruches.includes(ruche))
+      .map(({ rang }) => rang),
+  );
+  const couleur = $derived(morte !== null ? '#ff6b78' : sante < 50 ? '#ffb547' : '#ec5bbd');
+
+  type Organe = { id: string; nom: string; role: string; pouvoir: string };
+  const organes = $derived.by((): Organe[] => {
+    const o = t.organes;
+    const p = t.pouvoirs;
+    return [
+      { id: 'coeur', nom: o.coeur.nom, role: o.coeur.role, pouvoir: remplir(p.coeur, { jours: jours(rc.repousse_s) }) },
+      { id: 'couveuse', nom: o.couveuse.nom, role: o.couveuse.role, pouvoir: remplir(p.couveuse, { n: total }) },
+      { id: 'fosse', nom: o.fosse.nom, role: remplir(o.fosse.role, { jours: jours(rc.defense.periode_s), pct: nombre(rc.defense.part_horde * 100) }), pouvoir: remplir(p.fosse, { horde: hordeEnMots(ruche) || '—' }) },
+      { id: 'gardes', nom: o.gardes.nom, role: o.gardes.role, pouvoir: remplir(p.gardes, { noms: rc.gardes.map((g) => nomGenre(g, 2)).join(', '), n: rc.gardes_max }) },
+      { id: 'mucus', nom: o.mucus.nom, role: remplir(o.mucus.role, { km: nombre(re.rivalite_u / 10) }), pouvoir: remplir(p.mucus, { pct: nombre(re.rivalite_h * 100, 1) }) },
+    ];
+  });
+
+  function voirCarte() {
+    ui.lieuCarte = `essaim${ruche}`;
+    aller(cheminVue('planete', { genre: 'base' }));
+  }
+</script>
+
+{#snippet jauge(libelle: string, valeur: string, pct: number, teinte: string)}
+  <div class="jauge">
+    <p><span>{libelle}</span><b>{valeur}</b></p>
+    <span class="fil"><span style:width="{Math.min(100, Math.max(0, pct))}%" style:background={teinte}></span></span>
+  </div>
+{/snippet}
+
+{#if point === null}
+  <p class="introuvable">{titre}</p>
+{:else}
+  <div class="page-couvee" class:etroit={ui.etroit}>
+    <nav class="retour">
+      <button class="jeton" onclick={voirCarte}><Icone trace={SIGNES.gauche} taille={14} />{tf.retour}</button>
+      <span class="jeton mono">{titre}</span>
+      <span class="jeton mono" style:color={couleur}>{morte !== null ? remplir(t.detruite, { temps: dureeJeuReel(morte) }) : `${tf.niv.replace('{n}', String(niveau))} / ${max}`}</span>
+    </nav>
+
+    <section class="hero">
+      <div class="photo" class:carcasse={morte !== null}><img src={photo('ruche')} alt="" /></div>
+      <div class="identite">
+        <h1>{titre}</h1>
+        <p class="texte">{remplir(t.role, { jours: jours(rc.palier_s), max })}</p>
+        <dl>
+          {#if essaim}<div><dt>{t.essaim}</dt><dd style:color={essaim.couleur}>{essaim.nom}</dd></div>{/if}
+          <div><dt>{tv.position}</dt><dd>{coordonnees(point as Point, 1)}</dd></div>
+          <div><dt>{t.superviseur}</dt><dd>{superviseurDe(ruche)}</dd></div>
+          <div>
+            <dt>{t.tenue_par}</dt>
+            <dd>
+              {#if tenue.length === 0}{t.aucun_bastion}{/if}
+              {#each tenue as r, k (r)}{k > 0 ? ' · ' : ''}<Lien vers={cheminBastion(r)}>{nomBastion(r)}</Lien>{/each}
+            </dd>
+          </div>
+        </dl>
+      </div>
+      <div class="mesures">
+        <h3>{t.niveau} <b class="global" style:color={couleur}>{niveau} / {max}</b></h3>
+        {@render jauge(t.niveau, `${niveau} / ${max}`, (niveau / max) * 100, '#ec5bbd')}
+        <p class="note">{t.prochain} : {prochain === null ? t.max : dureeJeuReel(prochain)}</p>
+        <h3>{t.sante}</h3>
+        {#if morte !== null}
+          <p class="note rouge">{remplir(t.detruite, { temps: dureeJeuReel(morte) })}</p>
+        {:else}
+          {@render jauge(t.sante, `${sante} %`, sante, couleur)}
+        {/if}
+      </div>
+    </section>
+
+    <section class="equipements">
+      <h3>{t.organes_titre}</h3>
+      {#each organes as o (o.id)}
+        <article class:absent={morte !== null}>
+          <span class="vue">
+            <img src={o.id === 'coeur' ? photo('ruche') : o.id === 'gardes' ? photo(rc.gardes[0]) : o.id === 'fosse' ? IMAGES.hordeTete : o.id === 'mucus' ? photo('chancre') : photo(monstres[0]?.[0] ?? 'vermine')} alt="" />
+          </span>
+          <div class="nom">
+            <b>{o.nom} <span class="niv">{remplir(tf.niv, { n: niveau })} / {max}</span></b>
+          </div>
+          <div class="apports">
+            <span>{o.role}</span>
+            <span class="pouvoir">{o.pouvoir}</span>
+          </div>
+          <div class="stock">
+            {#if o.id === 'coeur'}
+              {@render jauge(t.sante, morte !== null ? '0 %' : `${sante} %`, morte !== null ? 0 : sante, couleur)}
+            {:else if o.id === 'couveuse'}
+              <div class="cases">
+                {#each monstres as [g, n] (g)}
+                  <span class="case" title={nomGenre(g, n)}><img src={photo(g)} alt="" /><small>×{n}</small></span>
+                {/each}
+              </div>
+            {:else if o.id === 'gardes'}
+              <div class="cases">
+                {#each rc.gardes as g (g)}
+                  <span class="case" title={nomGenre(g, 1)}><img src={photo(g)} alt="" /></span>
+                {/each}
+              </div>
+            {/if}
+          </div>
+        </article>
+      {/each}
+      <p class="note">{t.organes_note}</p>
+    </section>
+  </div>
+{/if}
+
+<style>
+  .page-couvee {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 22px 18px 28px;
+  }
+  .page-couvee.etroit {
+    padding: 8px 10px 16px;
+    gap: 10px;
+  }
+  .introuvable {
+    padding: 24px 18px;
+  }
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.15fr) minmax(210px, 1fr) minmax(210px, 1fr);
+    background: rgba(4, 10, 22, 0.78);
+    border: 1px solid rgba(236, 91, 189, 0.22);
+  }
+  @container (max-width: 760px) {
+    .hero {
+      grid-template-columns: 1fr 1fr;
+    }
+    .photo {
+      grid-column: 1 / -1;
+      max-height: 210px;
+    }
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(22px, 3vw, 30px);
+    line-height: 1.1;
+    letter-spacing: 4px;
+  }
+  h3 {
+    margin: 0;
+    font: 700 12px var(--titre);
+    letter-spacing: 3px;
+    color: #8fb0d3;
+    text-transform: uppercase;
+  }
+  .retour {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .retour .jeton {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    background: rgba(4, 10, 22, 0.8);
+    color: #e8f3ff;
+    font: 700 13px var(--titre);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .retour button.jeton {
+    cursor: pointer;
+  }
+  .retour .mono {
+    font: 12px var(--mono);
+    letter-spacing: 0;
+    text-transform: none;
+    color: #9db6d8;
+  }
+  .photo {
+    position: relative;
+    min-height: 190px;
+    overflow: hidden;
+    background: #02060e;
+  }
+  .photo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .carcasse img {
+    filter: grayscale(0.85) brightness(0.6);
+  }
+  .identite,
+  .mesures {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    min-width: 0;
+  }
+  .texte {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #b4cde6;
+  }
+  dl {
+    margin: 0;
+  }
+  dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.1);
+    font-size: 14px;
+  }
+  dt {
+    color: #9db6d8;
+  }
+  dd {
+    margin: 0;
+    color: #e8f3ff;
+    font-weight: 600;
+    text-align: right;
+  }
+  .global {
+    margin-left: 8px;
+    font-size: 18px;
+    letter-spacing: 0;
+  }
+  .jauge p {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    font: 12px var(--mono);
+    color: #9db6d8;
+  }
+  .jauge b {
+    font-weight: 400;
+    color: #e8f3ff;
+  }
+  .fil {
+    display: block;
+    height: 6px;
+    background: rgba(120, 190, 255, 0.14);
+  }
+  .fil span {
+    display: block;
+    height: 100%;
+    transition: width 0.6s;
+  }
+  .note {
+    margin: 0;
+    font-size: 12px;
+    color: #9db6d8;
+  }
+  .note.rouge {
+    color: #ff8a94;
+  }
+  .equipements {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  article {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 0 14px 0 0;
+    background: rgba(4, 10, 22, 0.82);
+    border: 1px solid rgba(236, 91, 189, 0.2);
+  }
+  .absent {
+    border: 1px dashed rgba(255, 107, 120, 0.6);
+  }
+  .vue {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--item);
+    height: var(--item);
+    overflow: hidden;
+    background: #02060e;
+  }
+  .vue img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .nom {
+    flex: 0 1 210px;
+    display: flex;
+    flex-direction: column;
+  }
+  .nom b {
+    font: 700 16px var(--titre);
+    letter-spacing: 1px;
+    color: #e8f3ff;
+  }
+  .niv {
+    margin-left: 6px;
+    padding: 1px 5px;
+    border: 1px solid rgba(236, 91, 189, 0.5);
+    font: 600 10px var(--mono);
+    letter-spacing: 0.06em;
+    color: #f59ad6;
+    vertical-align: middle;
+  }
+  .apports {
+    flex: 1 1 160px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    padding: 4px 0;
+    font-size: 13px;
+    color: #c9dbef;
+  }
+  .pouvoir {
+    color: #f59ad6;
+  }
+  .stock {
+    flex: 1 1 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 0;
+  }
+  .cases {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 44px);
+    gap: 5px;
+  }
+  .case {
+    position: relative;
+    display: block;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border: 1px solid rgba(236, 91, 189, 0.3);
+    background: #02060e;
+  }
+  .case img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .case small {
+    position: absolute;
+    right: 1px;
+    bottom: 0;
+    padding: 0 2px;
+    background: rgba(2, 6, 14, 0.85);
+    font: 700 10px var(--mono);
+    color: #e8f3ff;
+  }
+</style>

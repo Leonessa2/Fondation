@@ -56,6 +56,8 @@ export type Lieu =
   | { vue: 'bastion'; numero: number }
   /** D891 : un Superviseur de la planète en vue Composant (ses bâtiments), par son rang ; l'adresse compte à partir de 1. */
   | { vue: 'superviseur'; numero: number }
+  /** D892 : une couvée de l'Essaim en vue Composant (ses organes), par son numéro de ruche ; l'adresse compte à partir de 1. */
+  | { vue: 'couvee'; numero: number }
   /** D888 : la distribution des Superviseurs ou des Bastions de la planète, les plus proches de la base en tête. */
   | { vue: 'reseau'; sorte: 'superviseurs' | 'bastions' };
 
@@ -142,6 +144,11 @@ export function cheminBastion(numero: number): string {
   return `/bastion/${numero + 1}`;
 }
 
+/** La page d'une couvée de l'Essaim (D892). */
+export function cheminCouvee(ruche: number): string {
+  return `/couvee/${ruche + 1}`;
+}
+
 /** La page d'un Superviseur (D891). */
 export function cheminSuperviseur(numero: number): string {
   return `/superviseur/${numero + 1}`;
@@ -192,6 +199,8 @@ export function lieuDe(chemin: string): Lieu | null {
   if (rapport) return { vue: 'rapport', instant: Number(rapport[1]) };
   const bastion = /^\/bastion\/([0-9]{1,3})$/.exec(chemin);
   if (bastion && Number(bastion[1]) >= 1) return { vue: 'bastion', numero: Number(bastion[1]) - 1 };
+  const couvee = /^\/couvee\/([0-9]{1,4})$/.exec(chemin);
+  if (couvee && Number(couvee[1]) >= 1) return { vue: 'couvee', numero: Number(couvee[1]) - 1 };
   const sup = /^\/superviseur\/([0-9]{1,3})$/.exec(chemin);
   if (sup && Number(sup[1]) >= 1) return { vue: 'superviseur', numero: Number(sup[1]) - 1 };
   const surface = /^\/surface\/([a-z]+)$/.exec(chemin);

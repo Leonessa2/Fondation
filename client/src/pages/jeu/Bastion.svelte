@@ -9,7 +9,7 @@
   import { heure, jeu, nomObjet } from '../../lib/base.svelte';
   import { coordonnees } from '../../lib/carte';
   import { niveauRuche, repousse, santeRuche } from '../../lib/combat.svelte';
-  import { cheminBastion, cheminVue } from '../../lib/ecrans';
+  import { cheminBastion, cheminCouvee, cheminVue } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { duree, nombre, poids, remplir } from '../../lib/format';
   import {
@@ -283,6 +283,7 @@
           {#each fiche.ruches as ruche (ruche)}
             {@const morte = repousse(vue, ruche) !== null}
             {@const force = Math.round(santeRuche(ruche, vue) * 100)}
+            <Lien vers={cheminCouvee(ruche)} classe="lien-couvee">{remplir(textes.jeu.couvee.titre, { n: ruche + 1 })} ›</Lien>
             {@render jauge(remplir(t.couvee, { n: niveauRuche(ruche, vue) }), morte ? t.couvee_morte : remplir(t.force, { n: force }), morte ? 0 : force, '#ec5bbd')}
           {/each}
         {/if}

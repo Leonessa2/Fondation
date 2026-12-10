@@ -200,10 +200,8 @@ pub(crate) async fn synchroniser(
 ) -> Resultat<()> {
     let d = donnees_de(planete);
     // D891 : les bâtiments des bastions et des Superviseurs au niveau des chantiers de la planète.
-    let r = &moteur::batiments_etat::regles_front(
-        d,
-        &niveaux_chantiers(&mut *connexion, planete).await?,
-    );
+    let niveaux = niveaux_chantiers(&mut *connexion, planete).await?;
+    let r = &moteur::batiments_etat::regles_front(d, &niveaux);
     if d.carte.bastions.is_empty() {
         base.bastions.clear();
         base.livraisons_bastions.clear();
@@ -269,7 +267,8 @@ pub(crate) async fn synchroniser(
     // D864 : la production de la Capitale partagée, puis ses lots et les dépôts des colons, de Superviseur en
     // Superviseur, jusqu'à maintenant.
     let coups = crate::superviseurs::coups(&mut *connexion, planete).await?;
-    let rs = crate::superviseurs::regles();
+    // D891, D892 : chaque structure répare au niveau de son Globe ou de ses Remparts.
+    let rs = |rang: usize| moteur::batiments_etat::regles_structure(d, &niveaux, rang);
     let structures = moteur::superviseurs::structures(d);
     // D847 : une structure prise par l'Essaim est hors service.
     let prises = crate::essaims::prises(&mut *connexion, planete).await?;
@@ -279,11 +278,14 @@ pub(crate) async fn synchroniser(
                 .iter()
                 .position(|(s, _)| s == id)
                 .and_then(|rang| coups.get(rang))
-                .is_some_and(|c| moteur::superviseurs::etat(rs, c, t).hors_service())
+                .is_some_and(|c| {
+                    let rang = structures.iter().position(|(s, _)| s == id).unwrap_or(0);
+                    moteur::superviseurs::etat(&rs(rang), c, t).hors_service()
+                })
     };
-    let capitale_pct = coups
-        .last()
-        .map_or(100.0, |c| moteur::superviseurs::etat(rs, c, instant).pct);
+    let capitale_pct = coups.last().map_or(100.0, |c| {
+        moteur::superviseurs::etat(&rs(structures.len().saturating_sub(1)), c, instant).pct
+    });
     let en_service: Vec<usize> = (0..d.carte.bastions.len())
         .filter(|&rang| {
             front::en_service(d, &bastions, rang)
@@ -293,6 +295,7 @@ pub(crate) async fn synchroniser(
     let (abonnes, demande) = demande_abonnes(&mut *connexion, planete, instant).await?;
     let production = moteur::logistique::repartir(
         d,
+        &niveaux,
         instant,
         capitale_pct,
         en_service.len(),
@@ -752,7 +755,15 @@ pub async fn usines(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
     if production.usines.is_empty() {
         let d = donnees_de(&planete);
         let n = d.carte.bastions.len();
-        production = moteur::logistique::repartir(d, 0, 100.0, n, 0, &BTreeMap::new());
+        production = moteur::logistique::repartir(
+            d,
+            &moteur::batiments_etat::Niveaux::new(),
+            0,
+            100.0,
+            n,
+            0,
+            &BTreeMap::new(),
+        );
     }
     Ok(Json(production))
 }

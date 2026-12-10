@@ -11,6 +11,9 @@
   import sRadars from '../../images/s_radars_sup.jpg';
   import sVers from '../../images/s_sup_vers.jpg';
   import { BANNIERES, IMAGES as IMG } from '../../lib/images';
+  import imagePompe from '../../images/cen_pompe.webp';
+  import imageGaz from '../../images/obj_gaz.jpg';
+  import imageMunitions from '../../images/obj_munitions.jpg';
   import textes from '../../textes/fr.json';
   import type { Chantiers } from '../../types/Chantiers';
   import type { ChantierVue } from '../../types/ChantierVue';
@@ -33,6 +36,13 @@
     superviseur_gare: IMG.supGare,
     superviseur_douane: BANNIERES.quai,
     superviseur_globe: IMG.supGlobe,
+    capitale_centrale: BANNIERES.centrale,
+    capitale_eaux: imagePompe,
+    capitale_usine_gaz: imageGaz,
+    capitale_arsenal: imageMunitions,
+    capitale_raffinerie: BANNIERES.raffinerie,
+    metropole_port: BANNIERES.spatioport,
+    rempart: IMG.metropole,
   };
   const planete = $derived((textes.jeu.planetes as Record<string, string>)[jeu.planete] ?? jeu.planete);
 

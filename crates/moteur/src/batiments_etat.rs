@@ -29,6 +29,13 @@ pub const DOUANE: &str = "superviseur_douane";
 /// Superviseurs : le Globe (la vitesse de réparation après un sabotage, en %).
 pub const GLOBE: &str = "superviseur_globe";
 
+/// D892 : la Capitale. Chaque usine (`capitale.toml`) a son chantier `capitale_{id}` : sa production, en %.
+pub const PREFIXE_USINE: &str = "capitale_";
+/// D892 : les Métropoles : le Port des cargos (la baisse des frais de port, en %).
+pub const PORT: &str = "metropole_port";
+/// D892 : les Remparts des Métropoles et de la Capitale (la vitesse de réparation après un sabotage, en %).
+pub const REMPART: &str = "rempart";
+
 /// Chaque quart de garnison en plus dans la Caserne retient tant de la pression de la couvée.
 const CASERNE_PAR_QUART: f64 = 0.05;
 
@@ -98,6 +105,29 @@ pub fn regles_superviseurs(d: &Donnees, niveaux: &Niveaux) -> ReglesSuperviseurs
     r
 }
 
+/// D892 : la production d'une usine de la Capitale, en part de celle de `capitale.toml` (1 sans chantier).
+pub fn production_usine(d: &Donnees, niveaux: &Niveaux, usine: &str) -> f64 {
+    effet(d, niveaux, &format!("{PREFIXE_USINE}{usine}")).map_or(1.0, |v| v / 100.0)
+}
+
+/// D892 : la baisse des frais de port des cargos par le Port des Métropoles, en %.
+pub fn baisse_port_pct(d: &Donnees, niveaux: &Niveaux) -> f64 {
+    effet(d, niveaux, PORT).unwrap_or(0.0).clamp(0.0, 100.0)
+}
+
+/// D891, D892 : les règles d'une structure d'État de la planète par son rang (`superviseurs::structures`) : un
+/// Superviseur répare au niveau de son Globe, une Métropole ou la Capitale au niveau de ses Remparts.
+pub fn regles_structure(d: &Donnees, niveaux: &Niveaux, rang: usize) -> ReglesSuperviseurs {
+    if rang < d.carte.superviseurs.len() {
+        return regles_superviseurs(d, niveaux);
+    }
+    let mut r = d.flottes.combat.sabotage.clone();
+    if let Some(n) = effet(d, niveaux, REMPART) {
+        r.reparation_pct_h *= n / 100.0;
+    }
+    r
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -148,6 +178,27 @@ mod tests {
             regles_superviseurs(d, &tout).reparation_pct_h
                 > d.flottes.combat.sabotage.reparation_pct_h
         );
+        // D892 : les usines, le Port, les Remparts.
+        let villes: Niveaux = [PORT, REMPART, "capitale_arsenal"]
+            .iter()
+            .map(|id| (id.to_string(), 3))
+            .collect();
+        assert_eq!(production_usine(d, &rien, "arsenal"), 1.0);
+        assert!(production_usine(d, &villes, "arsenal") > 1.0);
+        assert_eq!(baisse_port_pct(d, &rien), 0.0);
+        assert!(baisse_port_pct(d, &villes) > 0.0);
+        let capitale = d.carte.superviseurs.len() + d.carte.villes.len();
+        assert!(
+            regles_structure(d, &villes, capitale).reparation_pct_h
+                > d.flottes.combat.sabotage.reparation_pct_h
+        );
+        for u in &d.capitale.usines {
+            assert!(
+                effet_base(d, &format!("{PREFIXE_USINE}{}", u.id)).is_some(),
+                "{}",
+                u.id
+            );
+        }
         // Chaque chantier d'un bâtiment d'État demande une pièce connue.
         for id in tout.keys() {
             let c = d.chantiers.chantiers.iter().find(|c| &c.id == id).unwrap();

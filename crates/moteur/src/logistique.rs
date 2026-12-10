@@ -90,12 +90,12 @@ pub struct Production {
     pub parts: BTreeMap<String, f64>,
 }
 
-fn capacite(d: &Donnees, produit: &str, f: f64) -> f64 {
+fn capacite(d: &Donnees, niveaux: &Niveaux, produit: &str, f: f64) -> f64 {
     d.capitale
         .usines
         .iter()
         .filter(|u| u.produit == produit)
-        .map(|u| u.quantite_h * f)
+        .map(|u| u.quantite_h * production_usine(d, niveaux, &u.id) * f)
         .sum()
 }
 
@@ -103,10 +103,13 @@ fn usine_de<'a>(d: &'a Donnees, produit: &str) -> Option<&'a FicheUsine> {
     d.capitale.usines.iter().find(|u| u.produit == produit)
 }
 
+use crate::batiments_etat::{production_usine, Niveaux};
+
 /// Partage la production de la Capitale (dans l'état `etat_pct`) entre ses `en_service` bastions, puis les abonnés
 /// dont la demande la plus forte par réseau est `demande` (MW, m³/h, kg/h).
 pub fn repartir(
     d: &Donnees,
+    niveaux: &Niveaux,
     instant: i64,
     etat_pct: f64,
     en_service: usize,
@@ -117,14 +120,14 @@ pub fn repartir(
     let n = en_service as f64;
     let besoin_m = n * d.front.munitions_kg_h;
     let besoin_c = n * d.front.carburant_kg_h;
-    let mut m = besoin_m.min(capacite(d, "munitions", f));
-    let mut c = besoin_c.min(capacite(d, "carburant", f));
+    let mut m = besoin_m.min(capacite(d, niveaux, "munitions", f));
+    let mut c = besoin_c.min(capacite(d, niveaux, "carburant", f));
     let mw_m = usine_de(d, "munitions").map_or(0.0, |u| u.mw_par_unite);
     let mw_c = usine_de(d, "carburant").map_or(0.0, |u| u.mw_par_unite);
     let gaz_c = usine_de(d, "carburant").map_or(0.0, |u| u.gaz_par_unite);
-    let mw = capacite(d, "electricite", f);
-    let gaz = capacite(d, "gaz", f);
-    let eau = capacite(d, "eau", f);
+    let mw = capacite(d, niveaux, "electricite", f);
+    let gaz = capacite(d, niveaux, "gaz", f);
+    let eau = capacite(d, niveaux, "eau", f);
     // Les usines des bastions d'abord : sans assez de courant ou de gaz, elles ralentissent.
     let mw_voulu = m * mw_m + c * mw_c;
     let s = if mw_voulu > mw { mw / mw_voulu } else { 1.0 };
@@ -170,7 +173,7 @@ pub fn repartir(
             VueUsine {
                 id: u.id.clone(),
                 produit: u.produit.clone(),
-                capacite_h: u.quantite_h * f,
+                capacite_h: u.quantite_h * production_usine(d, niveaux, &u.id) * f,
                 bastions_h,
                 abonnes_h,
                 demande_h: voulu,
@@ -613,15 +616,15 @@ mod tests {
         let d = donnees();
         // 2 400 MW ; 19 bastions en service en prennent 190 : 2 210 MW pour les abonnés, qui en demandent 2 100.
         let demande = BTreeMap::from([("electricite".to_string(), 2100.0)]);
-        let p = repartir(d, 0, 100.0, 19, 10, &demande);
+        let p = repartir(d, &Niveaux::new(), 0, 100.0, 19, 10, &demande);
         assert_eq!(p.part_munitions, 1.0);
         assert_eq!(p.parts["electricite"], 1.0);
         // À 80 %, les usines des bastions tournent encore à plein ; les abonnés n'ont plus que le reste.
-        let p = repartir(d, 0, 80.0, 19, 10, &demande);
+        let p = repartir(d, &Niveaux::new(), 0, 80.0, 19, 10, &demande);
         assert_eq!(p.part_munitions, 1.0);
         assert_eq!(p.part_carburant, 1.0);
         assert!(p.parts["electricite"] < 1.0, "{:?}", p.parts);
-        let p = repartir(d, 0, 0.0, 19, 10, &demande);
+        let p = repartir(d, &Niveaux::new(), 0, 0.0, 19, 10, &demande);
         assert_eq!(p.part_munitions, 0.0);
         assert_eq!(p.parts["electricite"], 0.0);
         assert_eq!(p.parts["eau"], 1.0);

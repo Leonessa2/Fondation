@@ -670,6 +670,13 @@
         "bastion_caserne": { "nom": "Caserne des bastions", "tag": "Bastions", "texte": "Plus de Prédaciens dans chaque bastion : ils retiennent la pression de la couvée.", "effet": "{n} Prédaciens" },
         "superviseur_gare": { "nom": "Gares de transit", "tag": "Superviseurs", "texte": "Chaque Superviseur garde plus de lots en attente : moins de bouchons sur la route des bastions.", "effet": "{n} lots" },
         "superviseur_douane": { "nom": "Douanes", "tag": "Superviseurs", "texte": "Baisse les frais d’acheminement que les Superviseurs prélèvent sur les dépôts des colons.", "effet": "frais {n} %" },
+        "capitale_centrale": { "nom": "Centrale de la Capitale", "tag": "Capitale", "texte": "Plus d’électricité pour l’Arsenal, la Raffinerie et les abonnés : moins de délestage.", "effet": "production {n} %" },
+        "capitale_eaux": { "nom": "Station des eaux", "tag": "Capitale", "texte": "Plus d’eau pour les abonnés de la Régie.", "effet": "production {n} %" },
+        "capitale_usine_gaz": { "nom": "Usine à gaz", "tag": "Capitale", "texte": "Plus de gaz pour la Raffinerie et les abonnés.", "effet": "production {n} %" },
+        "capitale_arsenal": { "nom": "Arsenal", "tag": "Capitale", "texte": "Plus de munitions pour les lots des bastions.", "effet": "production {n} %" },
+        "capitale_raffinerie": { "nom": "Raffinerie de la Capitale", "tag": "Capitale", "texte": "Plus de carburant pour les lots des bastions.", "effet": "production {n} %" },
+        "metropole_port": { "nom": "Ports des cargos", "tag": "Métropoles", "texte": "Les cargos des Métropoles demandent moins de frais de port, pour les ventes, les achats et les livraisons.", "effet": "frais de port −{n} %" },
+        "rempart": { "nom": "Remparts des villes", "tag": "Métropoles", "texte": "Les Métropoles et la Capitale sabotées se réparent plus vite.", "effet": "réparation {n} %" },
         "superviseur_globe": { "nom": "Globes des Superviseurs", "tag": "Superviseurs", "texte": "Les Superviseurs sabotés se réparent plus vite.", "effet": "réparation {n} %" },
         "repousse_vers": {
           "nom": "Superviseurs contre les vers",
@@ -847,6 +854,10 @@
         "encore_pour": "≈ {tx} TX pour {nom}"
       },
       "annuaire": {
+        "port": "Port des cargos · NIV {n}",
+        "port_val": "frais de port −{pct} %",
+        "remparts": "Remparts · NIV {n}",
+        "remparts_val": "réparation {v} % / h",
         "tes_paniers": "Tes paniers",
         "pct_ventes": "% ventes",
         "pct_combustible": "% combustible",
@@ -4338,6 +4349,9 @@
       "note": "Un bâtiment se désinstalle au niveau 0, vide : son kit revient à l’Entrepôt."
     },
     "usines": {
+      "remparts": "Remparts de la Capitale · NIV {n}",
+      "reparation": "réparation {v} % / h",
+      "niveaux": "Chaque usine a le niveau de son projet planétaire : il augmente sa production.",
       "aide": "La Capitale produit énormément. Elle sert d’abord ses bastions en service : l’Arsenal et la Raffinerie prennent leur courant et leur gaz avant tout le monde. Ce qui reste va aux abonnés de la Régie. Quand il n’en reste pas assez (une Capitale sabotée, beaucoup d’abonnés), elle déleste : chaque abonné n’en reçoit plus qu’une part.",
       "note": "Ses lots partent toutes les heures vers chaque bastion en service : Capitale, puis la Métropole la plus proche, puis de Superviseur en Superviseur jusqu’au bastion. Un Superviseur en panne garde les lots qu’il a et n’en reçoit plus, le temps des réparations.",
       "charge": "On relève les compteurs…",
@@ -4598,6 +4612,37 @@
       "compte_sup": { "service": "en service", "abimes": "endommagés", "hs": "hors service" },
       "compte_bastion": { "service": "en service", "repli": "en réserve", "tombes": "tombés" },
       "genres": { "actif": "Actif", "nid": "Grand nid", "repli": "Réserve" }
+    },
+    "couvee": {
+      "titre": "Couvée {n}",
+      "ouvrir": "Ouvrir la couvée",
+      "role": "Une couvée de l’Essaim. Elle grandit comme une base : un niveau tous les {jours} jours, jusqu’au niveau {max}. Ses organes grandissent avec elle : la horde qu’elle couve, les vagues qu’elle lance, ses gardes. Détruite, elle renaît jeune.",
+      "essaim": "Essaim",
+      "niveau": "Niveau",
+      "prochain": "Prochain niveau",
+      "max": "niveau maximal",
+      "sante": "Santé",
+      "detruite": "Détruite · repousse dans {temps}",
+      "tenue_par": "Tenue par",
+      "aucun_bastion": "aucun bastion",
+      "superviseur": "Repérée par",
+      "organes_titre": "Organes de la couvée",
+      "organes_note": "Les organes de la couvée ont son niveau : ils grandissent avec elle, sans que personne les améliore. Les flottes l’affaiblissent ; un bastion ravitaillé l’use.",
+      "organes": {
+        "coeur": { "nom": "Cœur", "role": "La couvée elle-même : sa santé, entamée par tous les colons de la planète." },
+        "couveuse": { "nom": "Couveuse", "role": "Ce qu’elle couve : sa horde grandit à chaque niveau." },
+        "fosse": { "nom": "Fosse des vagues", "role": "Tous les {jours} jours, elle lance une vague vers la base la plus proche : {pct} % de sa horde." },
+        "gardes": { "nom": "Gardes", "role": "Les monstres qui restent autour d’elle, même pendant une vague." },
+        "mucus": { "nom": "Mucus", "role": "Il s’étend autour d’elle ; une couvée d’un autre Essaim à moins de {km} km la combat." }
+      },
+      "pouvoirs": {
+        "coeur": "renaît {jours} jours après sa destruction",
+        "couveuse": "{n} monstres",
+        "fosse": "prochaine vague : {horde}",
+        "gardes": "{noms} · {n} au plus",
+        "mucus": "ôte {pct} % de santé par heure à une couvée rivale"
+      },
+      "unites": "{n} monstres"
     },
     "superviseur": {
       "role": "Une tour de l’Imperium. Elle surveille sa région, relaie les lots de la Capitale jusqu’aux bastions et prélève les frais d’acheminement des dépôts des colons. Ses bâtiments montent de niveau avec les projets planétaires de la Capitale.",
