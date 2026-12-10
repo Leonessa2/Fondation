@@ -4699,7 +4699,6 @@
       "lot_coince": "{qui} · {poids} · coincé : {noeud} est en panne, le lot repartira une fois réparé",
       "lot_capitale": "La Capitale",
       "livrer": "Livrer",
-      "deposer": "Déposer au Superviseur {n}",
       "livrer_titre": "Livrer au bastion",
       "livrer_tete": "Bastion {nom} · ravitaillement {pct} %",
       "fermer": "Fermer",

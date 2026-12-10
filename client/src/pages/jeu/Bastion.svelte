@@ -2,7 +2,7 @@
   // La page d'un bastion du front de l'Essaim (D861, D862) : la même présentation que la vue Composant d'un véhicule
   // (Jonathan, 09/12) : les jetons de retour, la fiche (photo, identité, dépôt et état en jauges), puis ses composants
   // en lignes comme des équipements (le Stockage avec ses cases) ; dessous l'effet sur le front, les colons qui l'ont
-  // ravitaillé et les lots en route (D864) ; en bas, Livrer, ou Nettoyer s'il est infecté.
+  // ravitaillé et les lots en route (D864) ; en bas, Nettoyer s'il est infecté (D889 : plus de Livrer ici).
   // Les commandes ouvertes, les réserves d'Alliance, les tourelles et le front sur 3 jours viendront ensuite.
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
@@ -41,7 +41,6 @@
   import type { VueBase } from '../../types/VueBase';
   import { nomStructure } from '../../lib/villes';
   import imageBastion from '../../images/front_bastion.jpg';
-  import LivrerBastion from './LivrerBastion.svelte';
   import NettoyerBastion from './NettoyerBastion.svelte';
   import ZoneStockage from './ZoneStockage.svelte';
 
@@ -89,7 +88,6 @@
     charger();
   });
 
-  let livrer = $state(false);
   let nettoyer = $state(false);
   /** Ce que contient le dépôt, pour les cases du Stockage (comme le stockage d'un équipement). */
   const plaqueKg = jeu.catalogue!.objets.objet.find((o) => o.id === 'plaque')?.poids_kg ?? 1;
@@ -287,16 +285,14 @@
       </section>
     </div>
 
-    <section class="carte actions">
-      {#if sale}
+    <!-- D889 : plus de « Livrer » ni de « Déposer au Superviseur » ici (la livraison part de la vue Planète et des
+         missions de la Capitale) ; seul le nettoyage d'un bastion infecté reste. -->
+    {#if sale}
+      <section class="carte actions">
         <button class="btn" onclick={() => (nettoyer = true)}><Icone trace={SIGNES.droite} taille={16} />{t.nettoyer}</button>
-      {:else}
-        <button class="btn" onclick={() => (livrer = true)}><Icone trace={SIGNES.droite} taille={16} />{t.livrer}</button>
-        {#if sup && b.tombe_le == null}<button class="btn2" onclick={() => (livrer = true)}>{remplir(t.deposer, { n: sup.numero + 1 })}</button>{/if}
-      {/if}
-    </section>
+      </section>
+    {/if}
   </div>
-  {#if livrer}<LivrerBastion {vue} {numero} fermer={() => (livrer = false)} />{/if}
   {#if nettoyer}<NettoyerBastion {vue} {numero} fermer={() => (nettoyer = false)} />{/if}
 {/if}
 
@@ -639,17 +635,6 @@
     font: 700 14px var(--titre);
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    cursor: pointer;
-  }
-  .btn2 {
-    height: 40px;
-    display: inline-flex;
-    align-items: center;
-    padding: 0 16px;
-    background: rgba(120, 190, 255, 0.06);
-    color: #e8f3ff;
-    border: 1px solid rgba(120, 190, 255, 0.3);
-    font-size: 13px;
     cursor: pointer;
   }
 </style>

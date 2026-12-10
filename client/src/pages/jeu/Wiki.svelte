@@ -444,8 +444,10 @@
     <img class="banniere" src={BANNIERES.raffinerie} alt="" loading="lazy" />
     <p class="note">
       Raffinerie : {nombre(c.production.raffinerie.base_kg_h)} kg/h par ligne au niveau 1, +{pourcent(c.production.raffinerie.par_niveau * 100)} par niveau ;
-      une ligne de plus tous les {c.production.raffinerie.lignes_tous_les} niveaux. Chaque ligne traite une roche brute de l’Entrepôt ou
+      une ligne de plus tous les {c.production.raffinerie.lignes_tous_les} niveaux. Chaque ligne traite une roche brute chargée ou
       le minerai brut chargé ({c.production.raffinerie.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`).join(', ')}).
+      D889 : l’inventaire de la Raffinerie propose toutes les roches brutes de l’Entrepôt ; un clic sur l’une ouvre sa fiche, qui la
+      charge dans le stockage de la Raffinerie. Les minerais qui en sortent restent dans ce stockage : on les vide vers l’Entrepôt.
     </p>
     <p class="note">
       Fonderie : {nombre(c.production.fonderie.base_kg_h)} kg/h, {nombre(c.production.fonderie.minerai_par_lingot, 1)} kg de minerai par lingot.
@@ -658,7 +660,7 @@
     <p class="note">
       <b>Missions de la Capitale</b> : elle demande de ravitailler les bastions en service sous {nombre(c.front.mission_pct)} %. La prime du
       Trésor vaut {nombre(c.front.prime_valeur_pct)} % de la valeur des ressources livrées (prix de la Métropole), dans la limite de sa caisse ;
-      +{nombre(c.front.civisme_par_t)} de civisme par tonne, +{nombre(c.front.civisme_par_100_plaques)} par 100 plaques. <b>Livrer</b>, deux voies :
+      +{nombre(c.front.civisme_par_t)} de civisme par tonne, +{nombre(c.front.civisme_par_100_plaques)} par 100 plaques. <b>Livrer</b> (depuis la vue Planète ou les missions de la Capitale ; plus depuis la page du bastion, D889), deux voies :
       soi-même jusqu’au bastion (la marge, le risque), ou au Superviseur le plus proche (le confort : un coût d’acheminement de
       {nombre(c.front.acheminement_tx_par_t_ku)} TX par tonne et par 1000 u de route ; le lot va de Superviseur en Superviseur comme ceux de la
       Capitale). <i>Pas encore dans le jeu</i> : le mucus qui avance et recule, les offensives, les commandes et
