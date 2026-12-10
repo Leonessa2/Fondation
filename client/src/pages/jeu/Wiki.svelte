@@ -33,7 +33,7 @@
     return `Kit · ${nombre(a?.achat ?? 0)} TX${a?.ligue ? ` · ligue ${a.ligue}` : ''}`;
   }
   const NIVEAUX = Array.from({ length: c.batiments.regles.niveau_max }, (_, i) => i + 1);
-  const noms: Record<string, { nom: string; role?: string }> = textes.jeu.batiments;
+  const noms: Record<string, { nom: string; role?: string; ordre?: string }> = textes.jeu.batiments;
   const categories: Record<string, string> = textes.jeu.categories;
   const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
   const refus: Record<string, string> = textes.jeu.refus;
@@ -155,7 +155,9 @@
       par niveau. Après chaque amélioration, le bâtiment attend avant la suivante (D854) : 1 min 30 au niveau 1, 13 min 36 au 2,
       1 h 30 au 4, 3 h au 5, 5 h 48 au 6, 10 h 59 au 7, 15 h 42 au 10, 1 j 10 h 39 au 11, puis 3 h 09 de plus par niveau (4 j 1 h 39 au 31), × la colonne
       « Recharge » du bâtiment. Le <b>Chantier</b> accélère toutes les améliorations : attente ÷ (1 + niveau ×
-      {nombre(c.batiments.regles.chantier_vitesse_par_niveau, 2)}) (niveau 10 : 10 % plus vite). CPU : 1 par tranche de {c.batiments.regles.cpu_tranche_niveaux} niveaux. Rétrograder rend
+      {nombre(c.batiments.regles.chantier_vitesse_par_niveau, 2)}) (niveau 10 : 10 % plus vite). CPU : 1 par tranche de {c.batiments.regles.cpu_tranche_niveaux} niveaux. Le CPU vient du Commandement : son
+      module <b>Aide de camp</b> (l’IA du joueur, {c.production.commandement.ia_cpu} CPU, sans prendre de place, D875) et ses opérateurs
+      (humains, androïdes). Rétrograder rend
       {pourcent(c.batiments.regles.part_retrogradation * 100)}. Les autres familles de bâtiments (Capitale, Métropole, Superviseur, Forts, Ligue)
       seront décrites plus tard.
     </p>
@@ -176,6 +178,12 @@
       place. Un bâtiment en kit se désinstalle au niveau 0, vide : son kit revient à l’Entrepôt. La Tour de drones ne prend pas de place en
       attendant son rôle.
     </p>
+    <p class="note">
+      <b>Voix de l’Ordre</b> (D873) : sous le rôle de chaque bâtiment, en doré, une réplique de l’<b>Ordre des Bénédictrices</b>, les
+      prêtresses des machines, qui appellent chaque machine par son « vrai nom » en -trice (la Centrale est la Génératrice, la Foreuse
+      l’Excavatrice…). Pur décor, sans effet sur les règles ; elles parlent aussi dans le journal quand une flotte tombe à 0 % ou qu’un
+      bâtiment est pris par l’Essaim. Charte : docs/LANGUE-PREDACIENNE.md.
+    </p>
     <table>
       <thead><tr><th></th><th>Bâtiment</th><th>Accueille</th><th>Rôle</th><th>MW (niv 0)</th><th>TX de base</th><th>Recharge</th><th>Stockage</th><th>Mise en place</th></tr></thead>
       <tbody>
@@ -183,7 +191,7 @@
           <tr>
             {@render vignette(BANNIERES[b.id as IdBatiment])}
             <td>{noms[b.id]?.nom ?? b.id}<br /><span class="id">{b.id}</span></td><td>{accueille[b.id] ?? '—'}</td>
-            <td>{noms[b.id]?.role ?? b.role}</td><td>{nombre(b.c0_mw, 1)}</td><td>{nombre(b.base_tx)}</td>
+            <td>{noms[b.id]?.role ?? b.role}{#if noms[b.id]?.ordre}<br /><span class="ordre">« {noms[b.id].ordre} »</span>{/if}</td><td>{nombre(b.c0_mw, 1)}</td><td>{nombre(b.base_tx)}</td>
             <td>{nombre(b.recharge, 1)}</td><td>{b.stockage_kg > 0 ? `${nombre(b.stockage_kg)} kg` : '—'}</td><td>{miseEnPlace(b)}</td>
           </tr>
         {/each}
@@ -505,7 +513,8 @@
     <p class="note">
       <b>Barre du haut</b> : ce que le joueur possède. « Minerai » = tout ce que contient l’Entrepôt, en kg (lien vers l’Entrepôt) ; la date
       s’écrit « Automne, J32 · 08:04 ». Le <b>smartphone</b> remplace les Extensions : Playlist, Journal (le Canal radio), Tiki Bar ; Bloc-note,
-      Messages, Calculs, AG et Réglages sont « à venir ». <b>Métropole</b> : les enseignes en cartes par quartier, le visiophone et les paniers
+      Messages, Calculs, AG et Réglages sont « à venir ». <b>Métropole</b> : les enseignes en cartes par quartier (pendant la prise en main,
+      celles qu’elle n’utilise pas sont en « Accès restreint » : visibles, mais fermées, D875), le visiophone et les paniers
       par enseigne (taxe de l’Imperium : 20 % sur les ventes, 10 % sur le combustible ; ce que le joueur paie est arrondi au TX inférieur). La
       zone industrielle ne vend que la <b>Gen I</b> (robots, pompes, chaudières, turbines, tourelles) : la suite est fabriquée par la ligue
       Worker (D741). Le <b>Centre de Recyclage</b> n’enlève que les déchets ({c.recyclage.enleve.map((o) => nomObjet(o)).join(', ')}, {nombre(c.recyclage.enlevement_kg_tx, 1)} TX le kg) ;
@@ -551,6 +560,8 @@
       déduit de la nouvelle avance. Sans de quoi payer l’avance, le réseau est coupé ; à la fin de l’abonnement, le trop-perçu est rendu.
       Produire soi-même revient bien moins cher, mais il faut régler et ravitailler la Centrale. Quand la Capitale ne produit pas assez pour
       tout le monde, elle <b>déleste</b> : chaque abonné ne reçoit plus qu’une part de son réseau (et ne paie que ce qu’il consomme).
+      <b>Offert</b> (D875) : pendant la prise en main, la Centrale se branche sur l’électricité et l’eau de la Capitale, sans abonnement ni
+      facture, et elles restent offertes {nombre(c.capitale.regles_reseaux.offerts_apres_s / 86400)} jours après la fin de la prise en main.
     </p>
 
     <h3 id="wiki-usines">Usines de la Capitale (D864)</h3>
@@ -752,6 +763,10 @@
   }
   td {
     color: #e8f3ff;
+  }
+  .ordre {
+    font-style: italic;
+    color: #e6cf94;
   }
   .id {
     font-family: var(--mono);

@@ -738,7 +738,8 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
         ("gaz", centrale.gaz_reseau_kg_h),
     ]
     .into_iter()
-    .filter(|&(_, q)| q > 1e-12)
+    // Le cadeau de la Capitale (D875) ne se compte pas.
+    .filter(|&(id, q)| q > 1e-12 && !crate::reseaux::offert(d, etat, id, etat.calcule_le))
     .map(|(id, q)| (id.to_string(), q))
     .collect();
 

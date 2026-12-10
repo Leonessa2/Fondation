@@ -306,6 +306,11 @@ pub struct EtatBase {
     /// Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
     #[serde(default = "tuto_fini")]
     pub tutoriel: u8,
+    /// D875 : la fin du cadeau de la Capitale (électricité et eau offertes), posée à la fin de la prise en main.
+    /// 0 : rien d'offert hors de la prise en main.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub reseau_offert_jusqu_a: i64,
     /// Ventes parties par cargo : payées à l'arrivée du vaisseau (D529). Les achats aussi
     /// arrivent par cargo (D553).
     #[serde(default)]
@@ -745,6 +750,7 @@ impl EtatBase {
             tourelles: Vec::new(),
             bouclier: false,
             tutoriel: TUTO_FINI,
+            reseau_offert_jusqu_a: 0,
             commandes: Vec::new(),
             contrats: BTreeMap::new(),
             reseaux: BTreeMap::new(),

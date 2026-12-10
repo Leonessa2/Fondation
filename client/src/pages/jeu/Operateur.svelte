@@ -1,5 +1,6 @@
 <script lang="ts">
-  // L'Opérateur du Commandement (D539) : l'IA du joueur, et les CPU qu'elle gère.
+  // L'Aide de camp (D875) : l'IA du joueur, un module ajouté au Commandement (avant : son Opérateur, D539), et
+  // les CPU qu'elle gère.
   import { jeu } from '../../lib/base.svelte';
   import { remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -23,6 +24,7 @@
       <span class="nom">{t.ia}</span>
     </div>
     <div class="gestion">
+      <p class="role">{t.role}</p>
       <p class="cpu"><b>{total}</b> CPU</p>
       <p class="cellules" aria-hidden="true">
         {#each Array(total) as _, rang (rang)}<span class:pris={rang < occupes}></span>{/each}
@@ -87,6 +89,10 @@
     display: flex;
     flex-direction: column;
     gap: 7px;
+  }
+  .role {
+    font: 13px/1.4 var(--corps);
+    color: #c9dbef;
   }
   .cpu {
     font: 13px var(--mono);

@@ -508,3 +508,16 @@ Réponses du 09/12 : voir D750. Les Q-D746 à Q-D749 non reprises ci-dessous son
 - **Q-D750-10** — Guerre des drapeaux : que reçoit la 2e planète ? (= Q-D749-1, encore ouverte)
 - **Q-D750-11** — Ordres de manœuvre : liste des services et prix de chacun ? (= Q-D749-3, encore ouverte)
 - **Réponses du 09/12 (D751)** : Q-D750-1 oui (taxe validée), 2 oui, 4 oui (« Voir la mission »), 5 et 8 « à toi de voir » (choix provisoires D751), 7 le premier qui livre tout remporte l'offre, 9 oui ce sont des rangs (correspondance à définir), 10 oui (quoi : à définir). Restent ouvertes : Q-D750-3, 6, 7 (jour réel ou jeu), 9 (correspondance), 10 (quoi), 11.
+
+## Langue prédacienne (10/12/2026) — toutes réglées (D872, D874)
+- Réponses de Jonathan : Preda sans accent · salut « Gloire à l'Impératrice » · cri « Pour l'Impératrice ! » · Capitale de Teide = Fort-Couronne · « Imperium » reste · pas de saintes pour les régions · bestiaire de l'Essaim validé · tics de l'Ordre sauf « la Buggy ». Détail : `docs/LANGUE-PREDACIENNE.md` §10.
+
+## Défense du Périmètre en vue Lieu (atelier d'idées, 10/12/2026) — à valider
+Maquette : https://claude.ai/artifact/MH4o82U3A6WozYS26Dxpk3 (sources `maquettes/atelier-idees/defense-lieu/`). Suite de D607 (vagues), D841 (armes et armures), D842 (classes de l'Essaim), D730 (vue Lieu).
+- **Q-TD1** — On garde l'idée : quand une vague arrive, le serveur joue le combat d'un coup (positions, portées, hasard fixé) et la vue Lieu le rejoue, sans action du joueur ?
+- **Q-TD2** — Emplacements fixes (les socles prévus dans la map Unity, 12 dans la maquette) plutôt que pose libre ? Le niveau du Périmètre dit combien on en occupe.
+- **Q-TD3** — Portées par famille (proposition : Mitrailleuse 32 m, Laser 46 m, Canon à obus 60 m avec angle mort de 14 m, UV 24 m) ?
+- **Q-TD4** — L'entrée de la vague annoncée par le Superviseur 6 h avant ; Superviseur saboté ou hors service = entrée inconnue ?
+- **Q-TD5** — Les Cracheurs visent les tourelles : une tourelle à 0 est neutralisée jusqu'à la fin du combat (jamais détruite) ?
+- **Q-TD6** — Équilibre : aujourd'hui un placement moyen perd presque toujours (bâtiment corrompu). On adoucit (portées plus longues, tourelles plus fortes) ou on garde l'écart pour récompenser ceux qui adaptent leur défense ?
+- Proposition technique : le serveur garde le compte rendu du combat (positions toutes les 0,5 s et tirs), le client le rejoue sur le décor (comme D608) ; Unity reste un décor précalculé.

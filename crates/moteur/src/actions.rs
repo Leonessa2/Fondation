@@ -1238,6 +1238,10 @@ fn appliquer(
                 trajet.barrage = None;
             }
             etat.recycleur.auto = true;
+            // D875 : la Capitale garde ses réseaux offerts encore un temps.
+            if etat.tutoriel < TUTO_LIBRE {
+                etat.reseau_offert_jusqu_a = maintenant + d.capitale.regles_reseaux.offerts_apres_s;
+            }
             etat.tutoriel = TUTO_FINI;
             Ok(())
         }
@@ -2734,6 +2738,8 @@ fn appliquer(
                 }
                 // D855 : le Recycleur s'achète à la Capitale ; ses étapes ont quitté la prise en main.
                 etat.tutoriel = TUTO_LIBRE;
+                // D875 : la Capitale garde ses réseaux offerts encore un temps.
+                etat.reseau_offert_jusqu_a = maintenant + d.capitale.regles_reseaux.offerts_apres_s;
             } else {
                 etat.ajouter(&regles.charge, quantite);
             }

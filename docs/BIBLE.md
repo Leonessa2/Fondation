@@ -592,6 +592,7 @@ revendre chez soi, où il est bien payé (cours selon le stock de la Métropole,
 ## 12. Politique planétaire
 
 ### 12.1 Capitale 🟡
+La Capitale de Teide s'appelle **Fort-Couronne** (D874).
 Bâtiment spécial permettant d'entreprendre des **infrastructures pour la planète** et d'augmenter la
 capacité de ses services (ex. radars). Composition et fonctions à inventer.
 Premiers chantiers retenus : **lignes planétaires** (§12.2 bis, D222) et **équipements des Superviseurs** (D224), d'abord le **radar**
@@ -684,8 +685,8 @@ Course aux **drapeaux** hebdomadaire entre les planètes du système.
 | Pluie acide | endommage les vaisseaux qui traversent la zone |
 | Révolution | la population proteste contre l'Impératrice et bloque l'accès aux Métropoles |
 | Blackout | les structures énergétiques de la Capitale sont touchées : info et radars indisponibles |
-| «Ver de Nydus» | des vers géants libèrent des hordes de biomasse vers les infrastructures et les bases |
-| Mortier Mucus | un ver crache du mucus sur le dôme des bases : fonctionnement réduit |
+| Vouivre (ex-« Ver de Nydus », D874) | des vers géants libèrent des hordes de biomasse vers les infrastructures et les bases |
+| Gargouille (ex-Mortier Mucus, retiré du jeu en D814 ; nom D874) | un ver crache du mucus sur le dôme des bases : fonctionnement réduit |
 | Infestation | les infrastructures envahies se retournent contre la planète |
 | Flotte des Purificateurs | veut purifier la planète depuis l'orbite : il faut détruire ses vaisseaux à temps |
 | Spots « Urbex » (vu dans l'historique de Nyne) | lieux à découvrir/récupérer, rendus publics après un temps |

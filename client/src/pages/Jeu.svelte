@@ -105,6 +105,8 @@
         degats: nombre(d.metropole.repair.degats_passe_pct),
         prime: nombre(d.missions.mission.find((m) => m.id === d.missions.tutoriel)?.prime_tx ?? 0),
         livraison: nombre(r.livraison_tx),
+        // D875 : les réseaux de la Capitale restent offerts tant de jours après la prise en main.
+        jours_offerts: nombre(d.capitale.regles_reseaux.offerts_apres_s / 86400),
       });
     });
   });

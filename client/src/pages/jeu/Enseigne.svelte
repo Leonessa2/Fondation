@@ -58,6 +58,7 @@
     ouvertes,
     cible = null,
     retour = false,
+    restreint = false,
   }: {
     vue: VueBase;
     ville: Ville;
@@ -68,6 +69,8 @@
     cible?: string | null;
     /** Sur téléphone, quand l'IA renvoie le joueur à la base : le lien vers la Métropole clignote. */
     retour?: boolean;
+    /** D875 : pendant la prise en main, les enseignes fermées sont en « Accès restreint ». */
+    restreint?: boolean;
   } = $props();
 
   const t = textes.jeu.metropole;
@@ -245,7 +248,12 @@
           {@const dans = ouvreDans(e.id, heure)}
           {@const fermee = !ouverte || dans > 0}
           {@const nomE = compagnies[e.id]?.nom ?? e.id}
-          {@const titreFerme = dans > 0 ? remplir(te.racc_ferme, { nom: nomE, temps: compteARebours(dans * 60) }) : nomE}
+          {@const titreFerme =
+            dans > 0
+              ? remplir(te.racc_ferme, { nom: nomE, temps: compteARebours(dans * 60) })
+              : !ouverte && restreint
+                ? remplir(te.racc_restreint, { nom: nomE })
+                : nomE}
           <!-- Maquette V5 : le titre dit si l'enseigne est fermée et si un panier y attend. -->
           <span
             class="racc"

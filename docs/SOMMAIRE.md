@@ -9,6 +9,7 @@ On n'ouvre que ce qui sert à la tâche. Les fichiers restent tous au premier ni
 - `DECISIONS.md` — index des décisions → `DECISIONS-Dxxx-Dyyy_….md` (un fichier par plage)
 - `QUESTIONS.md` (ouvertes) · `QUESTIONS-code.md` (Code) · `QUESTIONS-reglees.md` (archive)
 - `TECHNIQUE.md` — technique en mots simples · `HISTOIRE.md` — l'histoire du jeu
+- `LANGUE-PREDACIENNE.md` — **charte d'écriture** : comment nommer et faire parler l'Empire, les factions, l'Essaim (à lire avant d'écrire un texte ou un nom ; proposition du 10/12, Q-LANG)
 
 ## Par conversation
 - **Code** : `REPRISE-CODE.md` (page de travail), `BRIEF-CODE.md`, `BRIEF-V5-PAGES-BATIMENTS.md` (maquette v5 validée, 16 changements à mettre en place), `BRIEF-V5-METROPOLE-CAPITALE.md` (maquette v5 Métropole et Capitale, à valider), `PLAN-RUST.md`, `SCENARIO-DEBUT.md`, `PROPOSITION-ECHELLES.md`

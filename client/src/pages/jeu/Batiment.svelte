@@ -52,7 +52,9 @@
   );
   const fiche = $derived(portrait.fiche);
   const peutRetaper = $derived(!!fiche.amelioration && fiche.refus === undefined && fiche.recharge_restante_s <= 0);
-  const roles: Record<string, { role?: string }> = textes.jeu.batiments;
+  // `ordre` : la réplique de l'Ordre des Bénédictrices, qui appelle chaque machine par son vrai nom (D873,
+  // docs/LANGUE-PREDACIENNE.md §2).
+  const roles: Record<string, { role?: string; ordre?: string }> = textes.jeu.batiments;
   const chiffres = $derived(chiffresTete(vue, jeu.catalogue!, portrait));
 
   // --- La Centrale : ce que la base consomme sur ce qu'elle produit -----------------------------
@@ -249,6 +251,7 @@
         <h2>{portrait.nom}</h2>
       </div>
       {#if roles[id]?.role}<p class="role">{roles[id].role}</p>{/if}
+      {#if roles[id]?.ordre}<p class="ordre">« {roles[id].ordre} » <span>— {t.ordre_signature}</span></p>{/if}
       <p class="sous">
         {remplir(t.sous_titre, { n: portrait.niveau, famille: nomFamille(portrait.famille) })}
         {#if eteint}
@@ -438,6 +441,21 @@
     line-height: 1.4;
     color: #dbe8f6;
     text-shadow: 0 1px 10px rgba(2, 6, 14, 0.9);
+  }
+  /* La voix de l'Ordre : une ligne dorée en italique, sous le rôle, plus discrète que lui (D873). */
+  .ordre {
+    max-width: 820px;
+    font-size: 14px;
+    font-style: italic;
+    line-height: 1.4;
+    color: #e6cf94;
+    text-shadow: 0 1px 10px rgba(2, 6, 14, 0.9);
+  }
+  .ordre span {
+    font-style: normal;
+    font-size: 12px;
+    color: #b9a46c;
+    white-space: nowrap;
   }
   .sous {
     font-size: 14px;

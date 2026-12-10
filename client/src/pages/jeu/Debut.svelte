@@ -72,7 +72,7 @@
   {:else if batiment === 'centrale'}
     <!-- « À l'arrêt » / « En marche » est déjà sous le nom (D869) : ici, seulement ce qu'elle produit. -->
     {#if allumee}
-      <p class="etat ok"><span class="point"></span>{remplir(t.centrale.produit, { mw: mw(vue.bilan.centrale.net_mw) })}</p>
+      <p class="etat ok"><span class="point"></span>{remplir(t.centrale.produit, { mw: mw(vue.bilan.centrale.net_mw + vue.bilan.reseau_mw) })}</p>
     {/if}
     {#if etape >= TUTO.REGLER_CHARGE}
       <!-- Le joueur découvre la Salle des machines : ses réglages généraux s'ouvrent dans le visiophone (D538). -->

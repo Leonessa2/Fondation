@@ -224,7 +224,7 @@
     "perdue_k": "Colonisation totale",
     "perdue_titre": "La planète est perdue",
     "perdue_texte": "L’Essaim a pris tous les bastions et toutes les structures d’État de {planete}. Plus rien ne le retient : la partie est perdue pour ses colons.",
-    "perdue_purificateurs": "Les purificateurs de l’Impératrice arrivent pour détruire la planète. L’Essaim, lui, a déjà débarqué sur les autres planètes du secteur.",
+    "perdue_purificateurs": "Les Purificateurs arrivent pour purifier la planète par le feu : l’Empire ne peut plus la tenir. L’Essaim, lui, a déjà débarqué sur les autres planètes du secteur.",
     "reessayer": "Réessayer",
     "quitter": "Quitter",
     "planetes": {
@@ -333,7 +333,7 @@
       "rien_a_signaler": "Rien à signaler",
       "une_alerte": "1 point à regarder",
       "alertes": "{n} points à regarder",
-      "commandement_etat": "CPU {cpu} · ton IA + {personnel} opérateurs",
+      "commandement_etat": "CPU {cpu} · Aide de camp + {personnel} opérateurs",
       "cpu_utilise": "CPU utilisé",
       "mode_auto": "Auto",
       "mode_manuel": "Manuel {n} %",
@@ -413,59 +413,73 @@
     "batiments": {
       "commandement": {
         "nom": "Commandement",
-        "role": "Le cerveau de la base : ses opérateurs donnent le CPU, qui fait tourner les bâtiments et les robots."
+        "role": "Le cerveau de la base : son Aide de camp et ses opérateurs donnent le CPU, qui fait tourner les bâtiments et les robots.",
+        "ordre": "La Calculatrice compte pour nous tous. Ne lui demandez pas d’aller plus vite : elle compte déjà juste."
       },
       "centrale": {
         "nom": "Centrale",
-        "role": "Produit l'énergie de toute la base."
+        "role": "Produit l'énergie de toute la base.",
+        "ordre": "Génératrice, ma sœur, tiens ta charge jusqu’à l’aube. Une goutte d’huile sainte au palier, chaque matin."
       },
       "tour_drones": {
         "nom": "Tour de drones",
-        "role": "Fabrique et loge les drones."
+        "role": "Fabrique et loge les drones.",
+        "ordre": "La Colombière compte ses petites chaque soir. S’il en manque une, on attend : on ne ferme pas."
       },
       "entrepot": {
         "nom": "Entrepôt",
-        "role": "Stocke tout ce que la base possède, au poids."
+        "role": "Stocke tout ce que la base possède, au poids.",
+        "ordre": "La Peseuse sait tout ce que vous possédez, au gramme près. Ne lui mentez pas."
       },
       "quai": {
         "nom": "Quai",
-        "role": "Charge et décharge les vaisseaux."
+        "role": "Charge et décharge les vaisseaux.",
+        "ordre": "Transbordeuse, ma sœur, ne laisse rien tomber entre la soute et le sol."
       },
       "spatioport": {
         "nom": "Spatioport",
-        "role": "Accueille les vaisseaux et fixe le nombre de flottes."
+        "role": "Accueille les vaisseaux et fixe le nombre de flottes.",
+        "ordre": "La Grande Nef accueille ses filles au retour. Elle les compte, elle les bénit, elle les garde."
       },
       "foreuse": {
         "nom": "Centre d’exploitation minière",
-        "role": "Ses robots extraient des roches brutes, du sous-sol de la planète ou d’un gisement de la base."
+        "role": "Ses robots extraient des roches brutes, du sous-sol de la planète ou d’un gisement de la base.",
+        "ordre": "Vous dites « centre d’exploitation ». Elle s’appelle l’Excavatrice, et elle chante quand la roche est riche."
       },
       "raffinerie": {
         "nom": "Raffinerie",
-        "role": "Traite les roches brutes : il en sort des minerais, des déchets et des pertes."
+        "role": "Traite les roches brutes : il en sort des minerais, des déchets et des pertes.",
+        "ordre": "La Séparatrice rend à chaque minerai ce qui est à lui. Le reste, elle le confie à la Rédemptrice."
       },
       "fonderie": {
         "nom": "Fonderie",
-        "role": "Fond un minerai en lingots."
+        "role": "Fond un minerai en lingots.",
+        "ordre": "Chaleur : mille cinq cents. Fondeuse, ma sœur, ne refroidis pas avant le dernier lingot."
       },
       "faconneuse": {
         "nom": "Façonneuse",
-        "role": "Transforme les lingots en pièces."
+        "role": "Transforme les lingots en pièces.",
+        "ordre": "La Façonneuse donne une forme à ce qui n’en avait pas. On ne l’interrompt pas avant la fin de sa pièce."
       },
       "chantier": {
         "nom": "Chantier",
-        "role": "Fait baisser le temps et le coût des améliorations de la base ; son équipe de maintenance la répare ; ses modules lui ouvrent des fonctions (la presse fabrique des pièces)."
+        "role": "Fait baisser le temps et le coût des améliorations de la base ; son équipe de maintenance la répare ; ses modules lui ouvrent des fonctions (la presse fabrique des pièces).",
+        "ordre": "La Bâtisseuse soigne la base comme on soigne une sœur : par petits gestes, tous les jours."
       },
       "fusionneur": {
         "nom": "Fusionneur",
-        "role": "Fusionne des équipements identiques."
+        "role": "Fusionne des équipements identiques.",
+        "ordre": "Deux sœurs pareilles en font une plus forte. L’Unificatrice ne sépare jamais ce qu’elle a uni."
       },
       "recycleur": {
         "nom": "Recycleur",
-        "role": "Broie les déchets : il en récupère un peu de ferraille, le reste part en poussière."
+        "role": "Broie les déchets : il en récupère un peu de ferraille, le reste part en poussière.",
+        "ordre": "Rien n’est perdu pour la Rédemptrice : ce que la base rejette, elle le rachète. Qu’elle tourne."
       },
       "perimetre": {
         "nom": "Périmètre",
-        "role": "Défend la base."
+        "role": "Défend la base.",
+        "ordre": "Tourelles, mes sœurs, chantez juste et chantez fort. La Gardienne ne dort pas."
       }
     },
     "objets": {
@@ -823,6 +837,8 @@
         "gen_i": "Gen I seulement",
         "gen_suite": " : la suite est fabriquée par la ligue Worker.",
         "ferme": "Fermé · ouvre dans {temps}",
+        "restreint": "Accès restreint",
+        "restreint_note": "La plupart des enseignes ne traitent pas encore avec ta base. Elles t’ouvriront leurs portes à la fin de la prise en main : il y aura de quoi faire.",
         "panier_1": "Panier · 1 article",
         "panier_n": "Panier · {n} articles",
         "en_route": "En route · {temps}"
@@ -887,6 +903,7 @@
       "enseigne": {
         "enseignes": "Enseignes de la Métropole",
         "racc_ferme": "{nom} · fermé, ouvre dans {temps}",
+        "racc_restreint": "{nom} · accès restreint jusqu’à la fin de la prise en main",
         "racc_panier": "{nom} · panier en cours",
         "catalogue_vide_recyclage": "Le Centre ne vend rien pour l’instant",
         "ouvre": "Ouvre dans",
@@ -1178,7 +1195,7 @@
       "robots_arretes": "{n} à l’arrêt : CPU insuffisant",
       "robot_fiche": "{kg} kg/h · 1 CPU · {mw} MW",
       "personnel": "Opérateurs",
-      "cpu_aide": "Ton IA et les opérateurs (humains, androïdes) donnent le CPU, qui limite le niveau des bâtiments.",
+      "cpu_aide": "L’Aide de camp (ton IA) et les opérateurs (humains, androïdes) donnent le CPU, qui limite le niveau des bâtiments.",
       "baies": "Baies de calcul",
       "donne_cpu": "+{n} CPU",
       "donne_gpu": "+{n} GPU",
@@ -1213,9 +1230,6 @@
     "cases": {
       "libre_une": "1 place libre",
       "libres": "{n} places libres",
-      "ia": "IA · Opératrice",
-      "ia_court": "IA",
-      "operatrice": "opératrice",
       "place_libre": "Place libre",
       "humain_androide": "humain ou androïde"
     },
@@ -1645,7 +1659,7 @@
           "texte": "Une base en ruine, un Hexatag et une IA bavarde."
         },
         "ia": {
-          "titre": "L’IA au poste d’Opérateur",
+          "titre": "L’IA devient l’Aide de camp",
           "texte": "Le Commandement répond de nouveau."
         },
         "foreuse": {
@@ -1729,7 +1743,7 @@
       "voix": {
         "ia": {
           "nom": "Ton IA",
-          "role": "assistante de bord"
+          "role": "Aide de camp"
         },
         "cashcaillou": {
           "nom": "CashCaillou",
@@ -1790,15 +1804,15 @@
         "stockage": "Stockage",
         "arret": "Centrale à l’arrêt",
         "marche": "Centrale en marche",
-        "produit": "{mw} produits",
-        "note": "Au niveau 0, la Centrale tourne au ralenti sans entamer le stock."
+        "produit": "{mw} disponibles",
+        "note": "Branchée sur le réseau de la Capitale : électricité et eau offertes jusqu’à la fin de la prise en main."
       },
       "commandement": {
         "eteint": "Éteint",
         "eteint_long": "Commandement éteint : pas de courant.",
         "debranche": "Le courant revient, mais le Commandement est encore débranché.",
         "allume": "Commandement en marche.",
-        "ia": "Ton IA occupe le Commandement."
+        "ia": "Ton IA est dans le Commandement : elle en sera l’Aide de camp dès que le courant reviendra."
       },
       "entrepot": {
         "inconnu": "Non répertorié",
@@ -1853,14 +1867,14 @@
           {
             "code": "E2M2",
             "voix": "ia",
-            "texte": "Il reste du charbon dans son stockage. Relance-la : clique sur Allumer."
+            "texte": "Elle est bien trop abîmée pour tenir seule. Bonne nouvelle : la Capitale nous offre son électricité et son eau, le temps qu’on se remette sur pied. Branche la Centrale sur son réseau : clique sur Brancher."
           }
         ],
         "3": [
           {
             "code": "E2M3",
             "voix": "ia",
-            "texte": "La Centrale repart : nos premiers MW ! Tu les vois en haut de l’écran : Watt, ce que la base consomme sur ce que la Centrale produit.",
+            "texte": "Le courant de la Capitale arrive : nos premiers MW ! Tu les vois en haut de l’écran : Watt, ce que la base consomme sur ce dont elle dispose.",
             "montre": "watt"
           },
           {
@@ -1873,7 +1887,7 @@
           {
             "code": "E3M1",
             "voix": "ia",
-            "texte": "Le Commandement est de nouveau opérationnel, et me voilà à son poste d’Opérateur : j’ai 9 CPU à gérer pour faire tourner la base. Je vais pouvoir investiguer.",
+            "texte": "Le Commandement est de nouveau opérationnel, et me voilà branchée dessus : son module Aide de camp, c’est moi. J’ai 9 CPU à gérer pour faire tourner la base. Je vais pouvoir investiguer.",
             "montre": "operateur"
           },
           {
@@ -1924,6 +1938,11 @@
           }
         ],
         "7": [
+          {
+            "code": "E5M0",
+            "voix": "ia",
+            "texte": "Que d’enseignes… mais presque toutes sont en accès restreint : elles ne traitent pas avec une base en ruine. Une fois la base remise sur pied, tu pourras toutes les découvrir."
+          },
           {
             "code": "E5M1",
             "voix": "ia",
@@ -2729,6 +2748,11 @@
             "texte": "Le dernier occupant avait un Recycleur, mais il est parti avec. L’Office des bâtiments, à la Capitale, en vend en kit : une fois livré à l’Entrepôt, clique dessus pour l’installer."
           },
           {
+            "code": "E42M0",
+            "voix": "ia",
+            "texte": "La Capitale nous laisse son électricité et son eau encore {jours_offerts} jours. Ensuite, la Centrale devra tenir seule… ou il faudra t’abonner à ses réseaux, à la Régie de la Capitale."
+          },
+          {
             "code": "E42M1",
             "voix": "ia",
             "texte": "Et voilà une base qui tourne toute seule ! Je te laisse la main : raffine, vends, accepte des missions… Je te préviens dès que j’ai du nouveau."
@@ -2759,7 +2783,7 @@
       },
       "en_cours": "en cours…",
       "actions": {
-        "allumer": "Allumer",
+        "allumer": "Brancher",
         "rebrancher": "Rebrancher",
         "reactiver": "Réactiver",
         "relancer": "Relancer",
@@ -2883,6 +2907,7 @@
       },
       "retour": "· état {n} %",
       "sous_titre": "Niveau {n} · {famille}",
+      "ordre_signature": "Ordre des Bénédictrices",
       "etat_court": "{statut} · état {n} %",
       "point_conseil": "Action conseillée ici",
       "point_probleme": "Un problème ici",
@@ -3261,8 +3286,9 @@
       "favorite_aide": "La Métropole au cœur plein s’ouvre d’un clic sur MÉTRO."
     },
     "operateur": {
-      "titre": "Opérateur",
-      "ia": "IA",
+      "titre": "Module du Commandement",
+      "ia": "Aide de camp",
+      "role": "Ton IA, branchée sur le Commandement : elle apporte son CPU sans prendre de place d’opérateur.",
       "gestion": "{pris} occupés · {libres} libres"
     },
     "missions": {
@@ -3351,7 +3377,7 @@
         "ligue": "La base d’un colon de ta ligue.",
         "colon": "La base d’un autre colon de Teide. Sa ligue ne se voit pas : seules les bases de ta ligue montrent sa couleur.",
         "metropole": "",
-        "capitale": "Une base : celle de l’Imperium sur Teide. Il n’y en a qu’une par planète.",
+        "capitale": "Fort-Couronne, la base de l’Imperium sur Teide. Il n’y en a qu’une par planète.",
         "interet": "Repéré par ta cartographe : toi seul le vois pendant 5 minutes, puis tous les colons de Teide ; il disparaît 1 heure après. N’importe quel équipage le récupère : arrête une flotte dessus, puis Récupérer en soute.",
         "interet_public": "Repéré par un autre colon, et maintenant visible par tous : le premier qui arrête une flotte dessus le récupère.",
         "superviseur": "Il surveille sa région et repère les vaisseaux qui passent. Personne ne s’installe à côté.",
@@ -3694,7 +3720,7 @@
       "chantier": "Les améliorations de la base sont {n} % plus rapides.",
       "chantier_zero": "Chaque niveau du Chantier accélère les améliorations de la base.",
       "accepte": {
-        "commandement": "Les opérateurs (ton IA comprise) et les baies sont au travail : ils ne prennent pas de place ici.",
+        "commandement": "L’Aide de camp, les opérateurs et les baies sont au travail : ils ne prennent pas de place ici.",
         "centrale": "Reçoit les combustibles.",
         "tour_drones": "Reçoit les drones (bientôt).",
         "foreuse": "Garde les roches sorties de la mine.",
@@ -4008,7 +4034,7 @@
     },
     "capitale": {
       "titre": "Capitale",
-      "sur": "Capitale impériale · siège du gouvernement",
+      "sur": "Fort-Couronne · Capitale impériale · siège du gouvernement",
       "texte": "Ici, les colons votent les lois, Angie, l’IA de Teide, publie les décrets et chacun finance les chantiers de la planète.",
       "bientot": "à venir",
       "retour": "Capitale",
@@ -4707,7 +4733,7 @@
       "raid_subi_pille": "{attaquant} a raidé la base : état {pct} %, {kg} de minerai pillés.",
       "raid_mene": "{nom} a raidé {cible} : rien pillé, la colonie reste au-dessus du seuil.",
       "raid_mene_pille": "{nom} a raidé {cible} : {kg} de minerai pillés, dans la soute.",
-      "raid_mene_detruite": "{nom} repoussée par {cible} : flotte à 0 %, soute perdue, rapatriement à la base.",
+      "raid_mene_detruite": "{nom} repoussée par {cible} : flotte à 0 %, soute perdue, rapatriement à la base. Ordre des Bénédictrices : « Ramenez-la, on l’absoudra. »",
       "raid_prime": "{texte} Prime touchée : +{tx} TX.",
       "effort": "Effort de Guerre",
       "solaire": "Tempête solaire sur {planete} pendant {duree} : des feux s’allument partout, les routes les contournent. Une pluie les éteindra à la fin.",
@@ -4732,7 +4758,7 @@
       "couverture_perdue": "{nom} est tombée à 0 % en défendant {base} contre {attaquant} : rapatriée à la base.",
       "interception_menee": "{nom} a coupé la route du pillard de {pillard} : il est blessé, mais poursuit son raid.",
       "interception_menee_detruit": "{nom} a coupé la route du pillard de {pillard} : flotte à 0 %, il rentre sans raider.",
-      "interception_menee_perdue": "{nom} a coupé la route du pillard de {pillard}, mais tombe à 0 % : soute perdue, rapatriement à la base.",
+      "interception_menee_perdue": "{nom} a coupé la route du pillard de {pillard}, mais tombe à 0 % : soute perdue, rapatriement à la base. Ordre des Bénédictrices : « Elle a tenu la route. Elle sera soignée. »",
       "interceptee": "{nom} interceptée par {intercepteur} en route vers {cible} : blessée, elle poursuit.",
       "interceptee_detruite": "{nom} interceptée par {intercepteur} en route vers {cible} : flotte à 0 %, soute perdue, rapatriement à la base.",
       "raid_intercepte": "{intercepteur} a coupé la route du pillard de {pillard} qui venait raider la base.",
@@ -4762,10 +4788,10 @@
       "prise_maree": "La mer a recouvert la flotte : libre dans {temps}, ou remorquage.",
       "ruche_detruite": "Ruche de l’Essaim détruite.",
       "repli": "La ruche tient encore : la flotte s’est repliée.",
-      "flotte_detruite": "Flotte à 0 % : soute perdue, rapatriement à la base.",
+      "flotte_detruite": "Flotte à 0 % : soute perdue, rapatriement à la base. Ordre des Bénédictrices : « Blessée, pas morte. »",
       "vague_repoussee": "Vague de l’Essaim repoussée par les tourelles.",
       "vague_passee": "La vague de l’Essaim a atteint la base : +{pct} % de dégâts.",
-      "vague_corrompus": "Pris par l’Essaim : {noms}.",
+      "vague_corrompus": "Pris par l’Essaim : {noms}. Ordre des Bénédictrices : « Nous viendrons vous rechercher, mes sœurs. »",
       "vague_arretee": "La ruche est tombée : sa vague n’aura pas lieu.",
       "interception": "Interceptée à l’approche de {ville} : soute perdue, retour à la base."
     }

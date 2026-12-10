@@ -8,7 +8,7 @@
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection, type Sorte } from '../../lib/interface.svelte';
   import { remplir } from '../../lib/format';
-  import { montre, pret, TUTO } from '../../lib/visio.svelte';
+  import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
@@ -30,9 +30,6 @@
   };
 
   const liste = $derived(rangees(vue, jeu.catalogue!, batiment));
-  // Au Commandement, l'IA est le premier des Opérateurs (D572) : une seule rangée, pas deux sortes.
-  const ia = $derived(batiment === 'commandement' && vue.etat.commandement.ia);
-  const iaCpu = jeu.catalogue!.production.commandement.ia_cpu;
 </script>
 
 {#each liste as rangee (rangee.sorte)}
@@ -41,26 +38,11 @@
     {#if titre}
     <p class="tete">
       <span class="titre">{rangee.titre}</span>
-      <span class="compte">{rangee.occupes + (ia && rangee.sorte === 'personnel' ? 1 : 0)} / {rangee.total + (ia && rangee.sorte === 'personnel' ? 1 : 0)}</span>
+      <span class="compte">{rangee.occupes} / {rangee.total}</span>
       <span class="note">{rangee.aide}</span>
     </p>
     {/if}
     <div class="cases" class:cartes>
-      {#if ia && rangee.sorte === 'personnel' && cartes}
-        <div class="case ia" class:encadre={montre('operateur')}>
-          <span class="picto coeur"><Icone trace={SIGNES.hexagone} couleur="#43d1ff" taille={26} /></span>
-          <span class="ligne"><span class="nom">{t.ia_court}</span><span class="sub">+{iaCpu} CPU</span></span>
-          <span class="role">{t.operatrice}</span>
-        </div>
-      {:else if ia && rangee.sorte === 'personnel'}
-        <div class="case ia" class:encadre={montre('operateur')}>
-          <span class="picto coeur"><Icone trace={SIGNES.hexagone} couleur="#43d1ff" taille={30} /></span>
-          <span class="corps">
-            <span class="nom">{t.ia}</span>
-            <span class="sub">+{iaCpu} CPU</span>
-          </span>
-        </div>
-      {/if}
       {#each rangee.groupes as groupe (groupe.generation)}
         {@const photo = photoObjet(`${RACINE[rangee.sorte]}_${groupe.generation}`)}
         <button
@@ -192,24 +174,6 @@
     font: 12px var(--mono);
     color: #7fe8ff;
   }
-  .case.ia {
-    cursor: default;
-    border-color: rgba(67, 209, 255, 0.55);
-    background: radial-gradient(circle at 20% 50%, rgba(67, 209, 255, 0.18), rgba(2, 6, 14, 0.4) 70%);
-  }
-  .coeur {
-    animation: souffle 2.6s ease-in-out infinite;
-  }
-  @keyframes souffle {
-    50% {
-      opacity: 0.7;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .coeur {
-      animation: none;
-    }
-  }
   .case.libre {
     min-width: 60px;
     justify-content: center;
@@ -233,20 +197,6 @@
     height: 98px;
     padding: 8px;
     text-align: center;
-  }
-  .cartes .case.ia {
-    align-items: flex-start;
-    text-align: left;
-  }
-  .cartes .case.ia .picto {
-    align-self: center;
-    width: 32px;
-    height: 32px;
-  }
-  .ligne {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
   }
   .role {
     font: 12px var(--corps);

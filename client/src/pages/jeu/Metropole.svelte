@@ -2,7 +2,8 @@
   // La Métropole : l'annuaire de ses enseignes rangées par quartier (maquette V5, D740), puis la page de
   // chaque enseigne à ses couleurs (Enseigne.svelte). Ventes et achats partent par cargo (D529, D553) ; une
   // flotte en ville emporte ses achats tout de suite (D544). D870 : la même présentation pendant la prise
-  // en main, où l'enseigne visée par l'IA clignote.
+  // en main, où l'enseigne visée par l'IA clignote. D875 : toutes les enseignes y sont, celles que la prise en
+  // main n'utilise pas en « Accès restreint » : le joueur voit ce qui l'attend sans pouvoir s'y perdre.
   import { jeu } from '../../lib/base.svelte';
   import { ANNONCES, ENSEIGNES } from '../../lib/enseignes';
   import { ui } from '../../lib/interface.svelte';
@@ -23,10 +24,8 @@
   const toutes = $derived(
     ENSEIGNES.filter(
       (enseigne) =>
-        enseigne.id === 'repair' ||
-        (['chambre', 'avis', 'tiki_bar', 'comptoir', 'recyclage', 'open_security'].includes(enseigne.id) &&
-          etape >= TUTO.LIBRE) ||
-        (enseigne.id === ANNONCES && etape >= TUTO.OUVRIR_ANNONCES && catalogue.missions.villes.includes(ville.id)) ||
+        ['repair', 'chambre', 'avis', 'tiki_bar', 'comptoir', 'recyclage', 'open_security'].includes(enseigne.id) ||
+        (enseigne.id === ANNONCES && catalogue.missions.villes.includes(ville.id)) ||
         (articles.some((article) => article.compagnie === enseigne.id) &&
           (enseigne.id === ville.acheteur || !catalogue.metropole.ville.some((v) => v.acheteur === enseigne.id))),
     ),
@@ -40,7 +39,7 @@
     etape < TUTO_FINI
       ? toutes.filter(
           (e) =>
-            e.id === ANNONCES ||
+            (e.id === ANNONCES && etape >= TUTO.OUVRIR_ANNONCES) ||
             (e.id === ville.acheteur && acheteurOuvert) ||
             (e.id === 'repair' && etape >= TUTO.COMMANDER_REPAIR) ||
             // Total ouvre quand on vient chercher du carburant, Sellr pour vendre les minerais raffinés (D544).
@@ -51,6 +50,8 @@
       : toutes,
   );
   const enseigne = $derived(ouvertes.find((e) => e.id === compagnie) ?? null);
+  /** D875 : pendant la prise en main, une enseigne fermée l'est en « Accès restreint ». */
+  const restreint = $derived(etape < TUTO.LIBRE);
   // D626 : la Chambre de Commerce est à la Capitale (on y entre depuis la carte), plus dans les quartiers.
   const enVille = $derived(toutes.filter((e) => e.id !== 'chambre'));
   const ouvertesEnVille = $derived(ouvertes.filter((e) => e.id !== 'chambre'));
@@ -99,9 +100,18 @@
 
 <!-- D870 : pendant la prise en main aussi, l'annuaire et les pages d'enseigne du jeu libre. -->
 {#if enseigne === null}
-  <Annuaire {vue} {ville} toutes={enVille} ouvertes={ouvertesEnVille} {cible} retour={retourBase} />
+  <Annuaire {vue} {ville} toutes={enVille} ouvertes={ouvertesEnVille} {cible} retour={retourBase} {restreint} />
 {:else}
   {#key enseigne.id}
-    <EnseignePage {vue} {ville} {enseigne} toutes={enVille} ouvertes={ouvertesEnVille} {cible} retour={retourBase} />
+    <EnseignePage
+      {vue}
+      {ville}
+      {enseigne}
+      toutes={enVille}
+      ouvertes={ouvertesEnVille}
+      {cible}
+      retour={retourBase}
+      {restreint}
+    />
   {/key}
 {/if}

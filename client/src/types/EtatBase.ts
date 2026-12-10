@@ -254,6 +254,11 @@ bouclier: boolean,
  */
 tutoriel: number, 
 /**
+ * D875 : la fin du cadeau de la Capitale (électricité et eau offertes), posée à la fin de la prise en main.
+ * 0 : rien d'offert hors de la prise en main.
+ */
+reseau_offert_jusqu_a: number, 
+/**
  * Ventes parties par cargo : payées à l'arrivée du vaisseau (D529). Les achats aussi
  * arrivent par cargo (D553).
  */

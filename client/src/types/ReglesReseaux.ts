@@ -23,4 +23,12 @@ duree_s: number,
 /**
  * Une facture tous les tant de secondes (un jour).
  */
-facture_s: number, };
+facture_s: number, 
+/**
+ * D875 : les réseaux que la Capitale offre au colon dès qu'il y branche sa Centrale, pendant la prise en main.
+ */
+offerts: Array<string>, 
+/**
+ * D875 : combien de temps ils restent offerts une fois la prise en main finie, en secondes.
+ */
+offerts_apres_s: number, };

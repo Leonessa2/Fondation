@@ -53,8 +53,8 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     // Le Blackout (D811) : le Canal Radio annonce le dernier qui a commencé.
     if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
         if let Some(&(debut, fin)) = crate::reseaux::blackouts_entre(d, depuis, maintenant).last() {
-            let abonne = crate::reseaux::actif(etat, "electricite", debut)
-                || crate::reseaux::actif(etat, "gaz", debut);
+            let abonne = crate::reseaux::alimente(d, etat, "electricite", debut)
+                || crate::reseaux::alimente(d, etat, "gaz", debut);
             crate::journal::noter(
                 etat,
                 debut,

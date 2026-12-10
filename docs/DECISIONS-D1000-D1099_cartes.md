@@ -58,3 +58,7 @@ Format inchangé : numéro · date · décision · pourquoi. On ajoute à la fin
 - **Gardés tels quels (61)** : les Superviseurs (ils portent des lignes), les départs (équilibre des départs), les bases coupées dans une seule saison (la marée en a le droit, D298). Liste : `d327/cartes-12/b4_acceptes.json` ; la vérification les compte comme acceptés.
 - **Retirées (3)** : bases à moins de 20 km d'une ville, au bord du rayon déjà vidé (Teide 628, Ossane 605, Aurèle 175).
 - **Déplacées plus loin (5)** : bases coupées dans 2 ou 3 saisons (Veyra 511, 584, 737 ; Ossane 786 ; Lazuria 136).
+
+**D1009 · 10/12/2026 · Barrages de Teide à 149 km ; angle mort trop bas corrigé par la forêt** (Jonathan, 10/12 : « oui, vas-y » sur les recommandations ; précise D1005 et D1007) :
+- **Teide** : écart de 149 km entre deux barrages accepté (150 visés, D1005) : la sortie d'un barrage a glissé quand les marées ont été refaites (lacs identiques).
+- **Angle mort sous 22 %** (Celean, Méride, Thalys, Ossane, Aurèle) : la cible n'est pas baissée ; un peu plus de forêt dense dans les saisons trop vues (sol vu moins souvent que l'air, toujours dans 0,6–0,7).

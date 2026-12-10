@@ -87,6 +87,11 @@ renouvellement_pct = 50
 duree_s = 604800
 # Une facture par jour.
 facture_s = 86400
+# D875 (Jonathan, 10/12) : pendant la prise en main, la Centrale se branche sur l'électricité et l'eau de la
+# Capitale, offertes le temps que le colon se développe ; gratuites, sans abonnement ni facture.
+offerts = ["electricite", "eau"]
+# Et encore deux jours réels après la prise en main. PROVISOIRE (Q-K122).
+offerts_apres_s = 172800
 
 # D864 (Jonathan, 09/12) : « il faut que l'électricité, l'eau, le gaz soient produits par un bâtiment de la Capitale ;
 # qu'on puisse voir les bâtiments qui la composent. La Capitale produit énormément et alloue en priorité sa production

@@ -34,6 +34,7 @@
     ouvertes,
     cible = null,
     retour = false,
+    restreint = false,
   }: {
     vue: VueBase;
     ville: Ville;
@@ -43,6 +44,8 @@
     cible?: string | null;
     /** Sur téléphone, quand l'IA renvoie le joueur à la base : un lien qui clignote. */
     retour?: boolean;
+    /** D875 : pendant la prise en main, les enseignes fermées sont en « Accès restreint ». */
+    restreint?: boolean;
   } = $props();
 
   const t = textes.jeu.metropole;
@@ -135,6 +138,12 @@
         </dd>
       </div>
     </dl>
+    {#if restreint}
+      <p class="restreint">
+        <Icone trace={SIGNES.cadenas} taille={16} couleur="#ffb547" />
+        {tv.annuaire.restreint_note}
+      </p>
+    {/if}
   </header>
 
   <div class="annuaire">
@@ -169,6 +178,11 @@
                         <Icone trace={PICTOS.horloge} taille={14} />
                         {remplir(tv.annuaire.ferme, { temps: compteARebours(attente * 60) })}
                       </span>
+                    {:else if !ouverte && restreint}
+                      <span class="pastille etat">
+                        <Icone trace={SIGNES.cadenas} taille={14} />
+                        {tv.annuaire.restreint}
+                      </span>
                     {:else if n > 0}
                       <span class="pastille">{n === 1 ? tv.annuaire.panier_1 : remplir(tv.annuaire.panier_n, { n })}</span>
                     {:else if route !== null}
@@ -184,7 +198,7 @@
                 {#if ouverte}
                   <Lien vers={cheminCompagnie(e.id, ville.id)} classe={cible === e.id ? 'ens clignote' : 'ens'}>{@render carte()}</Lien>
                 {:else}
-                  <span class="ens" title={t.ferme}>{@render carte()}</span>
+                  <span class="ens" title={restreint ? tv.annuaire.restreint : t.ferme}>{@render carte()}</span>
                 {/if}
               </div>
             {/each}
@@ -262,6 +276,19 @@
     letter-spacing: clamp(4px, 0.7vw, 10px);
     color: #f4f8ff;
     text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
+  }
+  /* D875 : pendant la prise en main, une ligne dit pourquoi tant d'enseignes sont fermées. */
+  .restreint {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 640px;
+    margin: 22px 0 0;
+    padding: 12px 16px;
+    background: rgba(4, 10, 22, 0.72);
+    border: 1px solid rgba(255, 181, 71, 0.4);
+    color: #f2dcb6;
+    font: 500 14px/1.45 var(--corps);
   }
   .chiffres {
     display: flex;

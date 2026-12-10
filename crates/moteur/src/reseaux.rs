@@ -12,7 +12,7 @@ use ts_rs::TS;
 use crate::actions::Refus;
 use crate::donnees::Donnees;
 use crate::energie::Reseaux;
-use crate::etat::{EtatBase, TUTO_LIBRE};
+use crate::etat::{EtatBase, TUTO_ALLUMER_CENTRALE, TUTO_LIBRE};
 use crate::journal::{noter, Evenement};
 use crate::types::{Combustible, Piece};
 
@@ -50,6 +50,13 @@ pub struct ReglesReseaux {
     /// Une facture tous les tant de secondes (un jour).
     #[ts(type = "number")]
     pub facture_s: i64,
+    /// D875 : les réseaux que la Capitale offre au colon dès qu'il y branche sa Centrale, pendant la prise en main.
+    #[serde(default)]
+    pub offerts: Vec<String>,
+    /// D875 : combien de temps ils restent offerts une fois la prise en main finie, en secondes.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub offerts_apres_s: i64,
 }
 
 /// Le compte du jour d'un abonnement (D860).
@@ -115,6 +122,24 @@ pub fn cle(id: &str) -> String {
 /// Vrai si l'abonnement à ce réseau court à cet instant.
 pub fn actif(etat: &EtatBase, id: &str, instant: i64) -> bool {
     etat.tutoriel >= TUTO_LIBRE && etat.contrat_actif(&cle(id), instant)
+}
+
+/// D875 : vrai si la Capitale offre ce réseau à la base à cet instant : de la Centrale branchée à la fin de la
+/// prise en main, puis jusqu'à `EtatBase::reseau_offert_jusqu_a`. Gratuit : rien n'est compté ni facturé.
+pub fn offert(d: &Donnees, etat: &EtatBase, id: &str, instant: i64) -> bool {
+    d.capitale.regles_reseaux.offerts.iter().any(|o| o == id)
+        && ((etat.tutoriel > TUTO_ALLUMER_CENTRALE && etat.tutoriel < TUTO_LIBRE)
+            || instant < etat.reseau_offert_jusqu_a)
+}
+
+/// Vrai si ce réseau alimente la base à cet instant : abonnement ou cadeau de la Capitale (D875).
+pub fn alimente(d: &Donnees, etat: &EtatBase, id: &str, instant: i64) -> bool {
+    actif(etat, id, instant) || offert(d, etat, id, instant)
+}
+
+/// La fin du cadeau de la Capitale (D875), quand elle est à venir : le temps s'y arrête.
+pub fn fin_offerte(etat: &EtatBase) -> Option<i64> {
+    (etat.reseau_offert_jusqu_a > etat.calcule_le).then_some(etat.reseau_offert_jusqu_a)
 }
 
 /// La capacité des chaudières installées, en t/h (celles d'origine comprises).
@@ -305,10 +330,15 @@ pub fn part(etat: &EtatBase, id: &str) -> f64 {
 pub fn branches(d: &Donnees, etat: &EtatBase, instant: i64) -> Reseaux {
     let mut r = Reseaux::default();
     for fiche in &d.capitale.reseaux {
-        if !actif(etat, &fiche.id, instant) {
+        if !alimente(d, etat, &fiche.id, instant) {
             continue;
         }
-        let p = part(etat, &fiche.id);
+        // Le cadeau de la Capitale (D875) est servi en entier.
+        let p = if offert(d, etat, &fiche.id, instant) {
+            1.0
+        } else {
+            part(etat, &fiche.id)
+        };
         match fiche.id.as_str() {
             "electricite" => r.mw += fiche.mw * p,
             "eau" => r.eau_m3h_par_ligne += fiche.m3h_par_ligne * p,
@@ -328,6 +358,7 @@ pub fn fins(d: &Donnees, etat: &EtatBase) -> Vec<i64> {
         .reseaux
         .iter()
         .filter_map(|r| etat.contrats.get(&cle(&r.id)).copied())
+        .chain(fin_offerte(etat))
         .filter(|&fin| fin > etat.calcule_le)
         .collect()
 }
@@ -484,5 +515,35 @@ mod tests {
         let mouille = crate::energie::calculer_avec(&d.centrale, &etat.centrale, 100.0, 1.0, &eau);
         assert!(mouille.pompes_mw <= sans.pompes_mw + 1e-9);
         assert!(mouille.net_mw >= sans.net_mw - 1e-9);
+    }
+
+    /// D875 : la Capitale offre son électricité et son eau dès que la Centrale y est branchée, pendant la prise en
+    /// main puis encore un temps ; gratuites (rien n'est compté), sans le gaz.
+    #[test]
+    fn la_capitale_offre_ses_reseaux_pendant_la_prise_en_main() {
+        use crate::etat::{TUTO_ACTIVER_QUAI, TUTO_ALLUMER_CENTRALE};
+        let d = donnees();
+        let elec = fiche(d, "electricite").unwrap().mw;
+        let mut etat = EtatBase::neuve_avec(d, 0);
+        etat.tutoriel = TUTO_ALLUMER_CENTRALE;
+        assert_eq!(branches(d, &etat, 0).mw, 0.0);
+        etat.tutoriel = TUTO_ACTIVER_QUAI;
+        let r = branches(d, &etat, 0);
+        assert_eq!(r.mw, elec);
+        assert!(r.eau_m3h_par_ligne > 0.0);
+        assert!(!r.gaz);
+        assert!(crate::bilan::calculer_avec(d, &etat)
+            .reseau_conso
+            .is_empty());
+        // Hors de la prise en main, rien d'offert.
+        etat.tutoriel = TUTO_LIBRE;
+        assert_eq!(branches(d, &etat, 0).mw, 0.0);
+        // La prise en main jouée jusqu'au bout : le cadeau dure encore offerts_apres_s.
+        let (fini, t) = crate::actions::prise_en_main_jouee(&d.planete, 1_000).unwrap();
+        let jusqu_a = fini.reseau_offert_jusqu_a;
+        assert!(jusqu_a > 1_000 && jusqu_a <= t + d.capitale.regles_reseaux.offerts_apres_s);
+        assert_eq!(branches(d, &fini, jusqu_a - 1).mw, elec);
+        assert_eq!(branches(d, &fini, jusqu_a).mw, 0.0);
+        assert!(fins(d, &fini).contains(&jusqu_a));
     }
 }
