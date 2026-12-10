@@ -253,6 +253,8 @@
       "base": "Base",
       "metro": "Métro",
       "capitale": "Capitale",
+      "superviseurs": "Superv.",
+      "bastions": "Bastion",
       "vues_titre": "Vues du jeu",
       "vues": {
         "espace": "Espace",
@@ -4562,6 +4564,31 @@
         "passee": "Dégâts généraux de la base : +{pct} % (Repair, à la Métropole, ou l’équipe de maintenance les réparent). Plus de tourelles au Périmètre arrêtent mieux les vagues."
       },
       "rapport": "Rapport détaillé"
+    },
+    "reseau": {
+      "superviseurs": "Superviseurs",
+      "bastions": "Bastions",
+      "role_superviseurs": "Les tours de l’Imperium sur Teide. Chacune surveille sa région et repère les vaisseaux qui passent ; ensemble, elles relaient les lots de la Capitale jusqu’aux bastions. Personne ne s’installe à côté.",
+      "role_bastions": "Les bastions de la Capitale au bord du mucus. Ravitaillés, ils usent la couvée qu’ils tiennent ; à sec, l’Essaim finit par les prendre. Les bastions de repli attendent en réserve.",
+      "proches": "Près de ta base",
+      "proches_aide": "Les {n} plus proches de ton avant-poste.",
+      "tous": "Tous",
+      "km": "{km} km",
+      "couvre_base": "Ta base dans son rayon",
+      "etat": "État",
+      "hs": "Hors service · {temps}",
+      "prise": "Pris par l’Essaim",
+      "region": "Bastions de sa région",
+      "aucun": "Aucun",
+      "voir_carte": "Voir sur la carte",
+      "ouvrir": "Ouvrir le bastion",
+      "ravitaillement": "Ravitaillement",
+      "vide": "Aucun dans ce filtre.",
+      "filtres_sup": { "tous": "Tous", "service": "En service", "abimes": "Endommagés", "hs": "Hors service" },
+      "filtres_bastion": { "tous": "Tous", "actif": "Actifs", "repli": "Réserve", "nid": "Grand nid", "tombes": "Tombés" },
+      "compte_sup": { "service": "en service", "abimes": "endommagés", "hs": "hors service" },
+      "compte_bastion": { "service": "en service", "repli": "en réserve", "tombes": "tombés" },
+      "genres": { "actif": "Actif", "nid": "Grand nid", "repli": "Réserve" }
     },
     "front": {
       "titre": "Bastion {nom}",

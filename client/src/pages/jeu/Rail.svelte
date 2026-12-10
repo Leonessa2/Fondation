@@ -1,7 +1,7 @@
 <script lang="ts">
   // Le rail de gauche (maquette NavRail) : les lieux du joueur, puis les quatre vues.
   import { jeu } from '../../lib/base.svelte';
-  import { cheminVue, memeSujet, SUJET_BASE, type Lieu, type Sujet } from '../../lib/ecrans';
+  import { CHEMIN_BASTIONS, CHEMIN_SUPERVISEURS, cheminVue, memeSujet, SUJET_BASE, type Lieu, type Sujet } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES, VUES } from '../../lib/icones';
@@ -29,7 +29,7 @@
   // La Capitale a son propre bouton : le sujet d'avant (la Base, D745, ou la Métropole) ne reste pas allumé ;
   // seule la vignette du lieu où l'on est s'allume (bug du 08/12).
   const choisi = (s: Sujet) =>
-    memeSujet(sujet, s) && !['dossier', 'wiki', 'admin', 'rapport', 'capitale'].includes(lieu.vue);
+    memeSujet(sujet, s) && !['dossier', 'wiki', 'admin', 'rapport', 'capitale', 'reseau', 'bastion'].includes(lieu.vue);
   const surCarte = $derived(lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface');
   const flottes = $derived(flottesOuvertes(etape) ? Math.max(1, vue.places.flottes) : 0);
   const ailleurs = $derived(
@@ -94,6 +94,23 @@
     <span class="vide"></span>
     <span class="trait"></span>
 
+    <!-- D888 : les Superviseurs et les Bastions de la planète, au-dessus de la Métropole et de la Capitale ; chacun ouvre
+         sa page de distribution, les plus proches de la base en tête. Après la prise en main. -->
+    {#if etape >= TUTO.LIBRE}
+      <Lien vers={CHEMIN_SUPERVISEURS} classe={`vignette${lieu.vue === 'reseau' && lieu.sorte === 'superviseurs' ? ' actif' : ''}`}>
+        <img src={IMAGES.superviseur} alt="" />
+        <span class="bandeau">{t.superviseurs}</span>
+        <span class="hors-ecran">{textes.jeu.reseau.superviseurs}</span>
+      </Lien>
+      <Lien
+        vers={CHEMIN_BASTIONS}
+        classe={`vignette${(lieu.vue === 'reseau' && lieu.sorte === 'bastions') || lieu.vue === 'bastion' ? ' actif' : ''}`}
+      >
+        <img src={IMAGES.bastion} alt="" />
+        <span class="bandeau">{t.bastions}</span>
+        <span class="hors-ecran">{textes.jeu.reseau.bastions}</span>
+      </Lien>
+    {/if}
     <!-- La Métropole n'apparaît qu'au message où l'IA y envoie le joueur (D531). -->
     {#if etape > TUTO.OUVRIR_METROPOLE || (etape === TUTO.OUVRIR_METROPOLE && pret())}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->

@@ -46,6 +46,12 @@ import vehPropulsion from '../images/veh_propulsion.webp';
 import vehSoute from '../images/veh_soute.webp';
 import metropole from '../images/metropole.webp';
 import capitale from '../images/capitale.webp';
+// D888 : Superviseurs et Bastions (rail et pages de distribution), illustrations Pixabay (docs/IMAGES.md).
+import supTour from '../images/sup_tour.jpg';
+import supRelais from '../images/sup_relais.jpg';
+import bastionRoc from '../images/bastion_roc.jpg';
+import bastionNid from '../images/bastion_nid.jpg';
+import bastionReserve from '../images/bastion_reserve.jpg';
 // Tourelle et classes de vaisseaux (D573) : images Pixabay, provisoires (sources dans docs/IMAGES.md).
 import dessinTourelle from '../images/obj_tourelle.webp';
 import dessinMaraudeur from '../images/nef_maraudeur.webp';
@@ -151,7 +157,7 @@ import obj_drone_explo from '../images/obj_drone_explo.jpg';
 import obj_survivant from '../images/obj_survivant.jpg';
 import obj_camp_noir from '../images/obj_camp_noir.jpg';
 
-export const IMAGES = { fond, base, metropole, capitale, soute: vehSoute, hordeTete, station, f1Vol, cristaux, campNoir: obj_camp_noir };
+export const IMAGES = { fond, base, metropole, capitale, superviseur: supTour, supRelais, bastion: bastionRoc, bastionNid, bastionReserve, soute: vehSoute, hordeTete, station, f1Vol, cristaux, campNoir: obj_camp_noir };
 
 /** Bannière d'un bâtiment (vue Composant). Sans bannière : son pictogramme en grand. */
 export const BANNIERES: Partial<Record<IdBatiment, string>> = {

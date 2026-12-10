@@ -240,3 +240,13 @@ D748 (09/12/2026), mêmes conditions :
 | s_charbon.jpg | LePlein, vignette « Charbon » (catalogue et visiophone) | 1601287 | morceaux de charbon en gros plan |
 
 Dans le jeu (`code/client/src/images/`, 09/12/2026) : les quatre images livrées en PNG (h_coyotech, h_tiki_bar, s_mitrailleuse, s_radar_bord) ont été converties en JPEG (qualité 84, fond #050b17) pour garder des fichiers légers. s_laser2.jpg et s_sup_vers.jpg (D747, Pixabay 6576252 et 7216478, listés plus haut) ont été retrouvés le 09/12 dans le dossier de téléchargement de la session de la maquette et copiés dans `maquettes/audit-ui/v5-ville/sources/images/` et dans le jeu (D858) : s_laser2 remplace s_laser (retiré du jeu) pour les tourelles laser, s_sup_vers illustre le chantier « Superviseurs contre les vers ».
+
+D888 (10/12/2026), Superviseurs et Bastions (rail et pages de distribution). Licence Pixabay (usage commercial autorisé, sans attribution). Originaux dans `maquettes/images_provisoires/sources_d888/` ; dans le jeu, recadrés en JPEG (`code/client/src/images/`) :
+
+| Fichier | Où | Pixabay | Ce que montre l'image |
+|---|---|---|---|
+| sup_tour.jpg | Vignette « Superv. » du rail, cartes des Superviseurs | 8796607 | haute tour sombre à écrans bleus dans un désert, deux planètes |
+| sup_relais.jpg | En-tête de la page Superviseurs, Wiki | 8722343 (Jack Drafahl) | station relais à antennes sur un plateau rouge, trois lunes |
+| bastion_roc.jpg | Vignette « Bastion » du rail, en-tête de la page Bastions, cartes des bastions actifs (recadré sur la forteresse) | 8182501 | forteresse bâtie sur un piton rocheux, brume et lumières bleues |
+| bastion_nid.jpg | Cartes des bastions du grand nid | 7425161 | citadelle sombre couronnée de lumière bleue |
+| bastion_reserve.jpg | Cartes des bastions de repli (réserve) | 9716824 | forteresse à flèches dans un désert brumeux, un homme marche vers elle |

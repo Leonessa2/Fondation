@@ -53,7 +53,9 @@ export type Lieu =
   /** Le rapport d'un combat, désigné par son heure (D608). */
   | { vue: 'rapport'; instant: number }
   /** Un bastion du front de l'Essaim (D861), par son rang dans la carte ; l'adresse le compte à partir de 1. */
-  | { vue: 'bastion'; numero: number };
+  | { vue: 'bastion'; numero: number }
+  /** D888 : la distribution des Superviseurs ou des Bastions de la planète, les plus proches de la base en tête. */
+  | { vue: 'reseau'; sorte: 'superviseurs' | 'bastions' };
 
 export const CHEMIN_RESUME = '/';
 export const CHEMIN_METROPOLE = '/metropole';
@@ -122,6 +124,9 @@ function sujetEcrit(reste: string): Sujet | null {
   return null;
 }
 export const CHEMIN_DOSSIER = '/dossier';
+/** D888 : les pages de distribution des Superviseurs et des Bastions. */
+export const CHEMIN_SUPERVISEURS = '/superviseurs';
+export const CHEMIN_BASTIONS = '/bastions';
 export const CHEMIN_WIKI = '/wiki';
 export const CHEMIN_ADMIN = '/admin';
 
@@ -174,6 +179,8 @@ export function lieuDe(chemin: string): Lieu | null {
   if (chemin === CHEMIN_DOSSIER) return { vue: 'dossier' };
   if (chemin === CHEMIN_WIKI) return { vue: 'wiki' };
   if (chemin === CHEMIN_ADMIN) return { vue: 'admin' };
+  if (chemin === CHEMIN_SUPERVISEURS) return { vue: 'reseau', sorte: 'superviseurs' };
+  if (chemin === CHEMIN_BASTIONS) return { vue: 'reseau', sorte: 'bastions' };
   const rapport = /^\/rapport\/([0-9]{1,15})$/.exec(chemin);
   if (rapport) return { vue: 'rapport', instant: Number(rapport[1]) };
   const bastion = /^\/bastion\/([0-9]{1,3})$/.exec(chemin);

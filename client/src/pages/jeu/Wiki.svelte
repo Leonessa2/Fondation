@@ -122,6 +122,7 @@
     ['planetes', 'Planètes et exotiques'],
     ['commandes', 'Commande du jour'],
     ['ville', 'Métropole et Capitale (V5)'],
+    ['distribution', 'Superviseurs et Bastions'],
     ['front', 'Front de l’Essaim'],
     ['essaims', 'Essaims et colonisation'],
     ['missions', 'Missions'],
@@ -611,6 +612,20 @@
       lui-même. Relayer un lot prend {duree(c.front.logistique.relais_s)}, le livrer {duree(c.front.logistique.livraison_s)} ; un Superviseur traite un lot
       à la fois (la Capitale et les Métropoles les font tous partir ensemble). Un Superviseur porte au plus {c.front.logistique.capacite_lots} lots. <b>En panne</b>, il garde ceux qu’il a et n’en reçoit plus,
       le temps des réparations : le bastion qui les attend est coupé. Les dépôts des colons au Superviseur font le même chemin.
+    </p>
+
+    <h3 id="wiki-distribution">Superviseurs et Bastions (D888)</h3>
+    <img class="banniere" src={IMAGES.supRelais} alt="" loading="lazy" />
+    <p class="note">
+      Après la prise en main, deux vignettes du rail, au-dessus de la Métropole et de la Capitale, ouvrent les pages de
+      distribution : <b>Superviseurs</b> ({c.carte.superviseurs.length} sur cette planète) et <b>Bastions</b> ({c.carte.bastion.length}).
+      En tête, les 4 plus proches de la base, avec leur distance en km (1 u = 100 m, D831) ; puis tous, du plus proche au
+      plus loin, avec des filtres (en service, endommagés, hors service ; actifs, réserve, grand nid, tombés).
+    </p>
+    <p class="note">
+      Un Superviseur montre son état (relu au serveur chaque minute), sa panne ou sa prise par l’Essaim, si la base est dans
+      son rayon, et les bastions de sa région (ceux dont il est le plus proche). Un Bastion montre son rôle, son statut, son
+      ravitaillement et son état ; un clic ouvre sa page.
     </p>
 
     <h3 id="wiki-front">Front de l’Essaim (D848, D861, D862)</h3>
