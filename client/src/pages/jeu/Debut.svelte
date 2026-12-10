@@ -15,6 +15,7 @@
   import Stockage from './Stockage.svelte';
   import Defense from './Defense.svelte';
   import Hangar from './Hangar.svelte';
+  import ContenuEntrepot from './ContenuEntrepot.svelte';
   import Inventaire from './Inventaire.svelte';
   import Maintenance from './Maintenance.svelte';
   import Operateur from './Operateur.svelte';
@@ -80,7 +81,7 @@
       <p class="note">{t.centrale.note}</p>
     {/if}
   {:else if batiment === 'entrepot'}
-    <Inventaire {vue} {batiment} grand />
+    <ContenuEntrepot {vue} />
   {:else if batiment === 'quai' || batiment === 'spatioport'}
     {@const textesBatiment = batiment === 'quai' ? t.quai : t.spatioport}
     <!-- Éteint : l'en-tête le dit déjà (D869). -->

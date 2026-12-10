@@ -47,3 +47,8 @@ Format inchangé : numéro · date · décision · pourquoi. On ajoute à la fin
 - **Veyra** : peu de terre loin des villes ; nid plus petit et première couvée à **77 km** d'une ville (exception validée).
 - Le nid se pose avant les départs (ordre des étapes de `maquettes/outils/carte/d327/METHODE.md`) ; l'ancien nid redevient des emplacements de base ; les départs perdus sont remplacés (68 par Métropole) ; aucun Superviseur dans le nid.
 - Toutes les règles des cartes sont réunies dans `d327/CRITERES.md` ; une retouche n'est gardée que si la vérification complète (`verif_criteres.sh`, contrôle, vérification inverse) reste bonne.
+
+**D1007 · 10/12/2026 · Tolérances du contrôle relief-radar-forêt** (Jonathan, 10/12 : « l'angle mort radar […] plusieurs planètes sont à 29 ou 30 % ? c'est bon on peut tolérer » ; « les raids on peut tolérer jusqu'à 1,95 » ; précise le brief relief-forêt §2 et §5) :
+- **Angle mort radar** : cible 22–28 %, toléré jusqu'à **30 %**.
+- **Durée des raids** (rapport au trajet direct) : cible 1,9 au plus, tolérée jusqu'à **1,95**.
+- Le contrôle (`maquettes/atelier-idees/relief-radar/outils/controle.mjs`) compte ces valeurs comme tenues.

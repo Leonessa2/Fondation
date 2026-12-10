@@ -1249,10 +1249,6 @@
     },
     "inventaire": {
       "titre": "Inventaire",
-      "un_objet": "1 objet",
-      "objets": "{n} objets",
-      "filtrer": "Filtrer l’inventaire",
-      "tout": "Tout",
       "sans_combustible": "Plus de combustible dans l’Entrepôt.",
       "acheter_combustible": "En acheter à la Métropole",
       "rien_ici": "Rien dans l’Entrepôt ne sert dans ce bâtiment.",
@@ -1559,6 +1555,7 @@
       "charge_dans_fait": "{nom} : chargé dans {batiment}."
     },
     "metropole": {
+      "retour_base": "Base",
       "surtitre_planete": "Métropole {de}{planete}",
       "autres": "Autres Métropoles",
       "autre_km": "{km} km de ta base",

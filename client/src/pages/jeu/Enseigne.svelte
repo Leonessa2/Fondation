@@ -57,6 +57,7 @@
     toutes,
     ouvertes,
     cible = null,
+    retour = false,
   }: {
     vue: VueBase;
     ville: Ville;
@@ -65,6 +66,8 @@
     ouvertes: Enseigne[];
     /** Pendant la prise en main : l'enseigne où l'IA envoie le joueur clignote dans la barre (D870). */
     cible?: string | null;
+    /** Sur téléphone, quand l'IA renvoie le joueur à la base : le lien vers la Métropole clignote. */
+    retour?: boolean;
   } = $props();
 
   const t = textes.jeu.metropole;
@@ -231,7 +234,7 @@
 
   <!-- 33 : la barre des enseignes, comme la barre des bâtiments. -->
   <nav class="barre" aria-label={te.enseignes}>
-    <Lien vers={cheminVille(ville.id)} classe="retour">
+    <Lien vers={cheminVille(ville.id)} classe={retour ? 'retour clignote' : 'retour'}>
       <Icone trace={SIGNES.gauche} taille={14} />
       {nomVille(ville.id)}
     </Lien>
@@ -407,7 +410,8 @@
         {:else}
           <label class="curseur">
             <span>{te.repair_points}</span>
-            <input type="range" min="1" max={degatsMax} step="1" bind:value={points} />
+            <!-- Pendant la prise en main, tout ce qu’on peut payer y passe (D870) : le curseur est réglé d’avance. -->
+            <input type="range" min="1" max={degatsMax} step="1" bind:value={points} disabled={!libre} />
             <b>{points}</b>
           </label>
           <p class="calcul">

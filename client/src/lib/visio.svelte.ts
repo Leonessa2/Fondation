@@ -9,6 +9,7 @@ import type { IdBatiment } from '../types/IdBatiment';
 import { remplir } from './format';
 import { ui } from './interface.svelte';
 import { jeu } from './base.svelte';
+import { VIEUX_STOCK } from './tourelles';
 
 /** Qui parle : l'IA du joueur, le Fixer, ou une compagnie de la Métropole. */
 export type Voix = 'ia' | 'fixer' | 'cashcaillou' | 'pilote' | 'sellr' | 'repair';
@@ -360,4 +361,24 @@ export function oublierVisio(): void {
   visio.etape = null;
   visio.passees = [];
   lues = 0;
+}
+
+/** Prise en main (D529) : l'Entrepôt n'est pas répertorié. On n'y voit que le minerai brut et les véhicules,
+ * puis les robots d'entretien quand l'IA les a retrouvés ; l'Hexatag, lui, reste dans la main du joueur. */
+export function repertorie(etape: number, objet: string): boolean {
+  if (objet === 'hexatag') return false;
+  if (etape >= TUTO.LIBRE) return true;
+  if (objet === 'robx_0') return etape >= TUTO.VOIR_ROBOTS;
+  if (objet === VIEUX_STOCK) return etape >= TUTO.POSER_TOURELLES;
+  return objet === 'minerai_brut' || jeu.catalogue!.objets.objet.find((o) => o.id === objet)?.categorie === 'vehicule';
+}
+
+/** Prise en main : seul ce qui se pose s'examine (sa fiche s'ouvre dans le visiophone). */
+export function examinable(etape: number, objet: string): boolean {
+  return (
+    etape >= TUTO.LIBRE ||
+    (objet === 'robx_0' && etape >= TUTO.POSER_ROBOTS) ||
+    objet === VIEUX_STOCK ||
+    (objet === 'minerai_brut' && etape === TUTO.RAFFINER)
+  );
 }

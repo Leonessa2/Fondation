@@ -7,7 +7,7 @@
   import { ANNONCES, ENSEIGNES } from '../../lib/enseignes';
   import { ui } from '../../lib/interface.svelte';
   import { villeProche } from '../../lib/villes';
-  import { choixVille, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
+  import { attente, batimentVise, choixVille, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
   import Annuaire from './Annuaire.svelte';
   import EnseignePage from './Enseigne.svelte';
   import type { Ville } from '../../types/Ville';
@@ -83,6 +83,14 @@
   const viserAnnonces = $derived(etape === TUTO.OUVRIR_ANNONCES && pret());
   const viserTotal = $derived(etape === TUTO.ACHETER_CARBURANT && pret());
   const viserRepair = $derived(etape === TUTO.COMMANDER_REPAIR && pret());
+  // Sur téléphone, le chemin du retour à la base passe par la Métropole : son lien clignote quand l'IA le demande.
+  const retourBase = $derived(
+    ui.etroit &&
+      (attente() === 'base' ||
+        (pret() && batimentVise(etape) !== null) ||
+        choixVille() ||
+        (etape === TUTO.REVENDRE && pret() && ville.id !== vue.etat.metropole)),
+  );
   /** L'enseigne visée clignote sur l'annuaire et dans la barre des enseignes (D870). */
   const cible = $derived(
     viser ? ville.acheteur : viserAnnonces ? ANNONCES : viserTotal ? 'total' : viserRepair ? 'repair' : null,
@@ -91,9 +99,9 @@
 
 <!-- D870 : pendant la prise en main aussi, l'annuaire et les pages d'enseigne du jeu libre. -->
 {#if enseigne === null}
-  <Annuaire {vue} {ville} toutes={enVille} ouvertes={ouvertesEnVille} {cible} />
+  <Annuaire {vue} {ville} toutes={enVille} ouvertes={ouvertesEnVille} {cible} retour={retourBase} />
 {:else}
   {#key enseigne.id}
-    <EnseignePage {vue} {ville} {enseigne} toutes={enVille} ouvertes={ouvertesEnVille} {cible} />
+    <EnseignePage {vue} {ville} {enseigne} toutes={enVille} ouvertes={ouvertesEnVille} {cible} retour={retourBase} />
   {/key}
 {/if}

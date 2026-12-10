@@ -10,6 +10,7 @@
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
   import { valeur } from '../../lib/ventes.svelte';
+  import { examinable, montre, repertorie, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
@@ -29,9 +30,18 @@
   );
   const nomAcheteur = $derived(compagnies[acheteur]?.nom ?? acheteur);
 
+  // D870 : pendant la prise en main, les mêmes cartes, mais seulement ce que l'IA a répertorié (D529) ; le
+  // reste est en cartes brouillées, et seul ce qui se pose s'examine.
+  const etape = $derived(vue.etat.tutoriel);
+  const debut = $derived(etape < TUTO.LIBRE);
+  const INCONNUS = Array.from({ length: 11 }, (_, rang) => rang);
+  function choisir(objet: string) {
+    if (examinable(etape, objet)) basculer({ genre: 'objet', objet });
+  }
+
   const objets = $derived(
     catalogue.objets.objet
-      .filter((f) => f.id !== 'hexatag')
+      .filter((f) => f.id !== 'hexatag' && repertorie(etape, f.id))
       .map((f) => {
         const quantite = unites(f.id, vue.etat.entrepot[f.id] ?? 0);
         return { fiche: f, quantite, valeur: valeur(vue, catalogue, f.id, acheteur, quantite) };
@@ -69,8 +79,10 @@
         <button
           class="objet"
           class:ouvert={estSelection({ genre: 'objet', objet: o.fiche.id })}
+          class:fige={!examinable(etape, o.fiche.id)}
+          class:encadre={o.fiche.id === 'robx_0' && montre('robots')}
           title={categories[o.fiche.categorie] ?? o.fiche.categorie}
-          onclick={() => basculer({ genre: 'objet', objet: o.fiche.id })}
+          onclick={() => choisir(o.fiche.id)}
         >
           <span class="image" style:--teinte={dessin.couleur ?? '#e0803a'}>
             {#if photo}<img src={photo} alt="" loading="lazy" />{:else}<Icone trace={dessin.trace} couleur={dessin.couleur} taille={26} />{/if}
@@ -83,9 +95,20 @@
         </button>
       </li>
     {:else}
-      <li class="vide">{textes.jeu.inventaire.vide ?? ''}</li>
+      {#if !debut}<li class="vide">{textes.jeu.inventaire.vide ?? ''}</li>{/if}
     {/each}
+    {#if debut}
+      {#each INCONNUS as rang (rang)}
+        <li>
+          <span class="objet inconnu" style:--rang={rang}>
+            <span class="image"></span>
+            <span class="nom">{textes.jeu.tutoriel.entrepot.inconnu}</span>
+          </span>
+        </li>
+      {/each}
+    {/if}
   </ul>
+  {#if debut}<p class="note">{textes.jeu.tutoriel.entrepot.note}</p>{/if}
 </section>
 
 <style>
@@ -189,6 +212,101 @@
   }
   .valeur {
     color: #9fdcff;
+  }
+  .objet.fige {
+    cursor: default;
+  }
+  .objet.inconnu {
+    cursor: default;
+    border-style: dashed;
+    background: rgba(2, 6, 14, 0.5);
+  }
+  .objet.inconnu .nom {
+    color: #9db6d8;
+  }
+  .inconnu .image {
+    position: relative;
+  }
+  .note {
+    margin: 0;
+    padding: 0 12px 12px;
+    font-size: 13px;
+    color: #8fb0d3;
+  }
+  /* Pas encore répertorié : une image de bruit, qui saute par moments (D539). */
+  .inconnu .image::before,
+  .inconnu .image::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('../../images/bruit.svg') 0 0 / 160px;
+    animation:
+      bruit 0.7s steps(1, end) infinite,
+      saut 4.3s steps(1, end) infinite;
+    animation-delay: calc(var(--rang) * -0.13s), calc(var(--rang) * -0.9s);
+  }
+  /* La même image, décalée et teintée : une tranche qui se décroche pendant un saut. */
+  .inconnu .image::after {
+    opacity: 0;
+    filter: sepia(1) hue-rotate(140deg) saturate(3) brightness(1.8);
+    animation-name: bruit, tranche;
+  }
+  @keyframes bruit {
+    14% {
+      background-position: 37px 91px;
+    }
+    28% {
+      background-position: 112px 23px;
+    }
+    42% {
+      background-position: 71px 140px;
+    }
+    57% {
+      background-position: 9px 58px;
+    }
+    71% {
+      background-position: 133px 104px;
+    }
+    85% {
+      background-position: 54px 12px;
+    }
+  }
+  @keyframes saut {
+    88% {
+      transform: translateX(-5px) skewX(-8deg);
+      filter: brightness(1.7);
+    }
+    91% {
+      transform: translateX(6px);
+      filter: brightness(0.6);
+    }
+    94%,
+    100% {
+      transform: none;
+      filter: none;
+    }
+  }
+  @keyframes tranche {
+    88% {
+      opacity: 0.9;
+      clip-path: inset(18% 0 62% 0);
+      transform: translateX(12px);
+    }
+    91% {
+      opacity: 0.9;
+      clip-path: inset(58% 0 20% 0);
+      transform: translateX(-14px);
+    }
+    94%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .inconnu .image::before,
+    .inconnu .image::after {
+      animation: none;
+    }
   }
   .vide {
     grid-column: 1 / -1;

@@ -9,7 +9,6 @@
   //   Fiche technique (gris): les chiffres de détail, repliés comme un menu.
   import { type Portrait, PRODUCTION, TEINTES } from '../../lib/batiments';
   import { nombre, poids } from '../../lib/format';
-  import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Atelier from './Atelier.svelte';
@@ -83,9 +82,9 @@
 {#snippet etat()}<EtatBatiment {vue} {portrait} />{/snippet}
 {#snippet contenu()}
   {#if onglet === null}<p class="role">{roles[id].role}</p>{/if}
-  <!-- En jeu libre, les objets en cartes, sans vente directe (D626) ; pendant la prise en main,
-       l'inventaire en tuiles, qui ne montre que ce que l'IA a répertorié. -->
-  {#if vue.etat.tutoriel >= TUTO.LIBRE}<ContenuEntrepot {vue} />{:else}<Inventaire {vue} batiment={id} grand />{/if}
+  <!-- Les objets en cartes, sans vente directe (D626) ; pendant la prise en main, seulement ce que l'IA a
+       répertorié (D870). -->
+  <ContenuEntrepot {vue} />
 {/snippet}
 {#snippet stock()}<Stockage {vue} batiment={id} />{/snippet}
 {#snippet technique()}<Reglage {vue} {portrait} partie="details" {compact} />{/snippet}
