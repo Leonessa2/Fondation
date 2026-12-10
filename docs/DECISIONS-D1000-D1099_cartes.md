@@ -70,3 +70,22 @@ Format inchangé : numéro · date · décision · pourquoi. On ajoute à la fin
 - **Lignes de Veyra** (Q-D327-3) : réseau refait localement validé (33 lignes, détour 1,30 au plus).
 - **Choix de la méthode** validés : nid à 130 km au moins des villes (le plus loin possible) ; Superviseurs à 12 km au moins de toute ruche, 20 km des ruches d'un nid déplacé ; ruches ordinaires à 60 km de la Capitale (au lieu des 76 km de D179).
 - **Angle mort** : toléré jusqu'à **21 %** en bas (été de Thalys et d'Ossane, où le « sol vu / air » est déjà à 0,60) ; plage tenue 21–30 %.
+
+**D1011 · 10/12/2026 · Bastions en première ligne, Superviseurs derrière** (Jonathan, 10/12, sur les cartes de placements `planches/<planète>_3_placements.png` : « les superviseurs sont en première ligne et les bastions sont derrière, or ça devrait être le contraire ») :
+- **Règle** : face à l'Essaim (nid principal, couvées), le **bastion actif est devant**, le Superviseur derrière. Un Superviseur trop exposé est retiré ou remplacé par un bastion actif.
+- **Retouches demandées** :
+  - Aurèle : S3, S5, S15 retirés ; bastion actif entre S14 et S15.
+  - Celean : S21 retiré ; bastions actifs entre S21 et S7, et entre S6 et S14.
+  - Jademe : S11, S22 retirés ; S10 déplacé à mi-chemin de S4.
+  - Lazuria : S19 retiré.
+  - Méride : S15, S22 retirés ; S20 et S21 remplacés par des bastions actifs, les bastions actifs juste derrière passent en repli ; S18 et S19, trop près du nid principal, protégés par un bastion actif posé entre les deux (Jonathan : « ou alors mettre un fort actif entre les deux »).
+  - Naesepe : S21, S24, S25 (en bas à droite) retirés ; S11 rapproché du bastion actif voisin.
+  - Opaline : S16 retiré ; S7 et S23 remplacés par des bastions actifs.
+  - Ossane : S12 et S26 remplacés par des bastions actifs ; S25 échangé avec le bastion actif au-dessus.
+  - Teide : S23 retiré ; S21 échangé avec le bastion de repli au-dessus ; en bas à droite, un bastion actif remplacé par un Superviseur ; bastion actif à côté de S24.
+  - Thalys : S13 échangé avec le bastion actif juste en dessous ; bastion actif à S22.
+  - Veyra : S19 retiré ; S1 et S18 échangés avec leur bastion actif ; bastions actifs à S8 et S20.
+- **Choix provisoires** (à confirmer sur les nouvelles cartes) :
+  - Un Superviseur retiré reste dans `lieux.json` en `"type": "retire"` (D1010) ; les lignes qui n'atteignent plus une ville sont rebranchées au plus proche.
+  - Un bastion « à côté de » un Superviseur est posé à environ 12 km de lui, du côté de la ruche la plus proche.
+  - Les bastions ajoutés à la main sont gardés à chaque nouveau calcul (`bastions_manuels.json` de chaque planète).

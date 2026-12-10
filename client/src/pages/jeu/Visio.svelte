@@ -18,7 +18,8 @@
   } from '../../lib/enseignes';
   import { nombre, rebours, remplir, taux } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
-  import { SIGNES } from '../../lib/icones';
+  import { BATIMENTS, SIGNES } from '../../lib/icones';
+  import { morceauxAvecBatiments } from '../../lib/batiments';
   import { IMAGES, photoObjet } from '../../lib/images';
   import { dessinObjet } from '../../lib/icones';
   import { selectionner, ui } from '../../lib/interface.svelte';
@@ -442,7 +443,10 @@
 
       {#if replique}
         <div class="parole" aria-live="polite">
-          {#key replique.code}<p class="glitch-texte"><span class="code">{replique.code}</span>{replique.texte}</p>{/key}
+          {#key replique.code}<p class="glitch-texte"><span class="code">{replique.code}</span
+            >{#each morceauxAvecBatiments(replique.texte) as m, i (i)}{#if m.batiment}<span class="nom-bat"
+                  ><Icone trace={BATIMENTS[m.batiment].trace} couleur={BATIMENTS[m.batiment].couleur} taille={13} />{m.texte}</span
+                >{:else}{m.texte}{/if}{/each}</p>{/key}
           <div class="suite">
               {#if recul < visio.passees.length}
                 <button class="relire" aria-label={t.relire} title={t.relire} onclick={() => (recul += 1)}>
@@ -482,7 +486,7 @@
             <p class="lab">{t.objectif}</p>
           {/if}
           {#if !(compact && replie)}
-          <p class="texte">{but}</p>
+          <p class="texte">{#each morceauxAvecBatiments(but) as m, i (i)}{#if m.batiment}<span class="nom-bat"><Icone trace={BATIMENTS[m.batiment].trace} couleur={BATIMENTS[m.batiment].couleur} taille={13} />{m.texte}</span>{:else}{m.texte}{/if}{/each}</p>
           <button class="passer" disabled={jeu.occupe} onclick={() => void agir({ type: 'passer_tutoriel' }, t.passe)}>
             {etape === TUTO.LIBRE ? t.reconnecter : t.passer}
           </button>
@@ -1049,6 +1053,15 @@
       transform: translateY(760%);
       opacity: 0;
     }
+  }
+  /* D879 : le nom d'un bâtiment porte son symbole, le même que dans la barre des bâtiments. */
+  .nom-bat {
+    white-space: nowrap;
+  }
+  .nom-bat :global(svg) {
+    display: inline-block;
+    vertical-align: -2px;
+    margin-right: 3px;
   }
   .glitch-texte {
     animation: glitch-texte 0.36s steps(1, end) 1;

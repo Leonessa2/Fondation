@@ -16,6 +16,7 @@
     batimentCache,
     flottesOuvertes,
     oublierVisio,
+    lireVisio,
     planeteOuverte,
     pret,
     repliqueSuivante,
@@ -59,6 +60,7 @@
 
   onMount(() => {
     lirePaniers(moi.pseudo);
+    lireVisio(moi.pseudo);
     void ouvrirBase();
     return () => {
       fermerBase();

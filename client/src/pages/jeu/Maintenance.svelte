@@ -21,7 +21,10 @@
   const degats = $derived(vue.etat.degats_pct);
   const travail = $derived(degats + pris.reduce((n, b) => n + Math.max(0, 100 - b.etat_pct), 0));
   const enCours = $derived(vue.etat.commandement.reparation);
-  const vitesse = $derived(equipe * jeu.catalogue!.production.commandement.maintenance_pct_h);
+  // D879 : après la prise en main, la base se répare aussi toute seule, très lentement.
+  const seule = $derived(etape >= TUTO.LIBRE ? jeu.catalogue!.production.commandement.reparation_seule_pct_h : 0);
+  const lente = $derived(seule > 0 && degats > 0 ? duree((degats / seule) * 3600) : '');
+  const vitesse = $derived(equipe * jeu.catalogue!.production.commandement.maintenance_pct_h + (enCours ? seule : 0));
   const temps = $derived(vitesse > 0 ? duree((travail / vitesse) * 3600) : '');
 </script>
 
@@ -43,6 +46,7 @@
     </button>
   {/if}
 
+  {#if lente && !(equipe > 0 && enCours)}<p class="note">{remplir(t.lente, { temps: lente, degats: nombre(degats) })}</p>{/if}
   {#if dispo > 0 && travail > 0}<p class="note">{t.aide}</p>{/if}
   {#if pris.length > 0}
     <p class="note">{remplir(t.purge, { noms: pris.map((b) => textes.jeu.batiments[b.id].nom).join(', ') })}</p>

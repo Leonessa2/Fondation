@@ -279,6 +279,9 @@
     float: right;
     width: var(--place-visio, 286px);
     height: calc(var(--haut-visio, 0px) + 8px);
+    /* D879 : un peu d'air entre le visiophone et ce qui le longe (« Flottes possibles » du Spatioport
+       touchait son ombre). */
+    margin-left: 14px;
   }
   .aeree > :global(.inventaire) {
     padding-right: var(--place-visio, 286px);

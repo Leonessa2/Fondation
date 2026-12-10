@@ -305,6 +305,12 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
         }
     }
 
+    // D879 : la réparation lente s'arrête pile à 0 % de dégâts.
+    let seule = reparation_seule(d, etat);
+    if etat.degats_pct > 0.0 && seule > 0.0 {
+        plus_tot(etat.degats_pct / seule);
+    }
+
     // L'équipe de maintenance remonte l'état en continu : on le suit à petits pas.
     if maintenance_au_travail(etat) {
         plus_tot(PAS_USURE_H);
@@ -315,6 +321,16 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
 }
 
 /// Applique les débits du bilan pendant `pas` heures.
+/// D879 : la réparation lente, en points par heure. Pas pendant la prise en main, dont le scénario
+/// compte les dégâts (99 %, puis 25 % après Repair…).
+fn reparation_seule(d: &Donnees, etat: &EtatBase) -> f64 {
+    if etat.tutoriel >= crate::etat::TUTO_LIBRE {
+        d.production.commandement.reparation_seule_pct_h
+    } else {
+        0.0
+    }
+}
+
 /// Vrai si des robots de maintenance ont encore quelque chose à réparer.
 fn maintenance_au_travail(etat: &EtatBase) -> bool {
     etat.commandement.reparation
@@ -346,6 +362,8 @@ fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
             etat.commandement.reparation = false;
         }
     }
+    // D879 : sans personne, la base se répare toute seule, très lentement.
+    etat.reparer(reparation_seule(d, etat) * pas);
     crate::reseaux::consommer(etat, &bilan.reseau_conso, pas);
     for (objet, &debit) in &bilan.debits {
         etat.ajouter(objet, debit * pas);
@@ -429,6 +447,29 @@ mod tests {
         let avant = etat.clone();
         avancer(&mut etat, 1_000);
         assert_eq!(etat, avant);
+    }
+
+    #[test]
+    fn la_base_se_repare_toute_seule_tres_lentement() {
+        // D879 : 0,1 point par heure sans personne ; un robot de maintenance en ajoute 2.
+        let mut seule = EtatBase::neuve(0);
+        seule.tutoriel = crate::etat::TUTO_FINI;
+        seule.degats_pct = 10.0;
+        let mut robots = seule.clone();
+        robots.commandement.maintenance = vec![1];
+        robots.commandement.reparation = true;
+        avancer(&mut seule, 10 * 3_600);
+        avancer(&mut robots, 2 * 3_600);
+        assert!(proche(seule.degats_pct, 9.0, 1e-6), "{}", seule.degats_pct);
+        assert!(
+            proche(robots.degats_pct, 5.8, 1e-6),
+            "{}",
+            robots.degats_pct
+        );
+        // Elle s'arrête à 0 %, sans aller en dessous (sur 6 h : pas de vague de l'Essaim d'ici là).
+        seule.degats_pct = 0.3;
+        avancer(&mut seule, 16 * 3_600);
+        assert_eq!(seule.degats_pct, 0.0);
     }
 
     /// Une base variée : une ligne Gen I au charbon, la Fonderie en marche.

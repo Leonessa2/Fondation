@@ -1193,6 +1193,8 @@
       "sans_cpu": "CPU insuffisant",
       "commande_finie": "Commande terminée",
       "rien_a_charger": "Rien de chargé : remplis-le depuis la barre rapide",
+      "rien_a_charger_attente": "Rien de chargé, et rien dans l’Entrepôt pour lui pour l’instant",
+      "rien_a_charger_mine": "Rien de chargé : le minerai brut arrive du Centre d’exploitation minière, charge-le dès qu’il est dans l’Entrepôt",
       "stockage_plein": "Stockage plein : vide-le vers l’Entrepôt",
       "module_manquant": "Il manque le module pour ce plan"
     },
@@ -2530,13 +2532,13 @@
             "montre": "vehicule:usage"
           },
           {
-            "code": "E23M1E",
+            "code": "E23M1D",
             "voix": "ia",
             "montre": "vehicule:masse",
             "texte": "Et la masse : la carcasse, ses équipements, ce qu’ils contiennent et la soute. Le Moteur M4 tire 3 t ; au-delà, le Buggy ne bouge plus."
           },
           {
-            "code": "E23M1D",
+            "code": "E23M1E",
             "voix": "ia",
             "texte": "État : à 100 %, rien ne manque. Les dégâts le font baisser. À 0 %, il est immobilisé.",
             "montre": "vehicule:etat"
@@ -2803,6 +2805,7 @@
         "reparer": "Réparer la base",
         "en_cours": "Réparation en cours · reste {temps}",
         "fini": "La base n’a plus de dégâts.",
+        "lente": "Sans personne, la base se répare toute seule, très lentement : {temps} pour ses {degats} % de dégâts. Des robots ici, ou une intervention de Repair, vont bien plus vite.",
         "purge": "D’abord, elle purge ce que l’Essaim a pris : {noms}. Sans frais, mais lentement."
       },
       "en_cours": "en cours…",
@@ -3703,7 +3706,6 @@
       "demonte": "{nom} : dans la soute.",
       "fournit": "fournit {v}",
       "prend": "consomme {v}",
-      "bientot": "Bientôt : atelier, quai mobile.",
       "masse": "Charge",
       "stockage": "Stockage",
       "range": "Rangé dans le stockage ({dans}) : {nom}.",

@@ -524,6 +524,9 @@
       somme des niveaux de ses bâtiments), plus le point coûte et plus les travaux durent : au-delà du niveau
       {c.metropole.repair.niveaux_offerts}, +{nombre(c.metropole.repair.hausse_pct_par_niveau)} % par niveau sur le prix et sur la
       durée ({nombre(c.metropole.repair.s_par_point)} s par point pour une petite base, après le trajet de l’équipe).
+      Sans personne, une fois la prise en main finie, la base se répare <b>toute seule, très lentement</b> :
+      {nombre(c.production.commandement.reparation_seule_pct_h, 1)} point de dégâts par heure. Chaque robot de l’équipe de maintenance
+      (au Chantier) en répare {nombre(c.production.commandement.maintenance_pct_h)} de plus par heure, et Repair répare tout d’un coup (D879).
     </p>
     <p class="note">
       <b>Prime Support</b> (loi du Parlement, D751, D858) : le Trésor de la planète paie le montant voté (0 ou 150 TX, PROVISOIRE) au colon

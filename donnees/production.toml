@@ -24,6 +24,9 @@ baie_mw = 5.0
 # Équipe de maintenance (D531) : chaque robot affecté répare les dégâts généraux de la base,
 # en points par heure, une fois la réparation lancée. PROVISOIRE.
 maintenance_pct_h = 2.0
+# D879 : sans personne, la base se répare toute seule, très lentement (points de dégâts généraux
+# par heure) ; les robots de maintenance ou Repair vont bien plus vite. PROVISOIRE (Q-K124).
+reparation_seule_pct_h = 0.1
 
 [spatioport]
 # Hangar : il ne prend que des vaisseaux, qui y sont actifs. Emplacements : 2 + n/10 (D534, D536).

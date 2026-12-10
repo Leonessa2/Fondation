@@ -570,7 +570,6 @@
           {/if}
         </article>
       {/each}
-      <p class="note">{tv.bientot}</p>
     </section>
 
     {#if aLaBase && libre}

@@ -7,7 +7,7 @@
   // en route (Allumer, Activer…) se place sous le nom, et le contenu est celui que l'IA a déjà rallumé.
   import { agir, jeu } from '../../lib/base.svelte';
   import { chiffresTete } from '../../lib/chiffres';
-  import { couleurEtat, nomFamille, type Portrait, TEINTES } from '../../lib/batiments';
+  import { couleurEtat, nomFamille, type Portrait, TEINTES, texteFrein } from '../../lib/batiments';
   import { CHEMIN_RESUME } from '../../lib/ecrans';
   import { duree, mw, nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -30,7 +30,6 @@
 
   const t = textes.jeu.page_batiment;
   const v = t.verdicts;
-  const freins: Record<string, string> = textes.jeu.freins;
   const statuts = textes.jeu.reglage.statuts as Record<string, string>;
 
   const id = $derived(portrait.id);
@@ -187,7 +186,7 @@
           texte: fiche.amelioration ? remplir(v.niveau_suivant, { n: fiche.niveau + 1 }) : v.niveau_max,
         };
       case 'fonction':
-        return { titre: frein !== null ? (freins[frein] ?? frein) : portrait.texte, texte: '' };
+        return { titre: frein !== null ? texteFrein(vue, jeu.catalogue!, id, frein) : portrait.texte, texte: '' };
       case 'stockage':
         return {
           titre: remplir(v.stockage, { n: nombre(pctStock) }),

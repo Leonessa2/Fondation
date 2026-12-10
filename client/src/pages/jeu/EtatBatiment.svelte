@@ -1,7 +1,7 @@
 <script lang="ts">
   // La partie « État » d'une page de bâtiment (D550, D551) : une rangée de jauges (état, activité,
   // énergie) et ce qui le freine. Le statut est écrit dans le titre de la partie.
-  import { couleurEtat, type Portrait, TEINTES } from '../../lib/batiments';
+  import { couleurEtat, type Portrait, TEINTES, texteFrein } from '../../lib/batiments';
   import { mw, nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -13,7 +13,6 @@
   let { vue, portrait, avertissements = false }: { vue: VueBase; portrait: Portrait; avertissements?: boolean } = $props();
 
   const t = textes.jeu.reglage;
-  const freins: Record<string, string> = textes.jeu.freins;
   const seuil = jeu.catalogue!.batiments.regles.etat_min_ameliorations_pct;
 
   const machine = $derived(vue.bilan.machines[portrait.id]);
@@ -47,10 +46,10 @@
 </div>
 {/if}
 
-{#if frein !== null && frein !== 'sans_recette' && !portrait.texte.includes(freins[frein] ?? frein)}
+{#if frein !== null && frein !== 'sans_recette' && !portrait.texte.includes(texteFrein(vue, jeu.catalogue!, portrait.id, frein))}
   <p class="avertissement">
     <Icone trace={SIGNES.alerte} taille={16} couleur="#ffb547" />
-    {freins[frein] ?? frein}
+    {texteFrein(vue, jeu.catalogue!, portrait.id, frein)}
   </p>
 {/if}
 {#if vue.bilan.etat_base_pct < seuil}

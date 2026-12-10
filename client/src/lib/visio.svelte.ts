@@ -128,7 +128,7 @@ export function suivreTutoriel(etape: number, valeurs: Record<string, string | n
   garder(visio.file[0]);
   visio.file = scene.map((r) => ({ ...r, texte: remplir(ui.etroit && r.tel ? r.tel : r.texte, valeurs) }));
   // Page rechargée en pleine scène : on reprend à la réplique où le joueur en était (D532).
-  const [etapeLue, dejaLues] = (sessionStorage.getItem(CLE_LECTURE) ?? '').split(':').map(Number);
+  const [etapeLue, dejaLues] = (lireStockage() ?? '').split(':').map(Number);
   lues = premiereFois && etapeLue === etape ? Math.min(dejaLues || 0, Math.max(0, visio.file.length - 1)) : 0;
   visio.file.splice(0, lues);
   debutScene = Date.now();
@@ -152,11 +152,28 @@ export function choixVille(): boolean {
   return attente() === 'villes' || attente() === 'favori';
 }
 
-const CLE_LECTURE = 'fondation.visio';
+// D879 : gardé par compte dans le navigateur (et non plus le temps d'un onglet), pour qu'une
+// reconnexion reprenne la scène à la réplique où le joueur en était, sans rejouer le chapitre.
+let CLE_LECTURE = 'fondation.visio';
+/** À l'ouverture du jeu : la clé de lecture du compte connecté. */
+export function lireVisio(pseudo: string): void {
+  CLE_LECTURE = `fondation.visio.${pseudo}`;
+}
+function lireStockage(): string | null {
+  try {
+    return localStorage.getItem(CLE_LECTURE);
+  } catch {
+    return null;
+  }
+}
 /** Nombre de répliques déjà passées dans la scène en cours. */
 let lues = 0;
 function noterLecture(): void {
-  sessionStorage.setItem(CLE_LECTURE, `${visio.etape}:${lues}`);
+  try {
+    localStorage.setItem(CLE_LECTURE, `${visio.etape}:${lues}`);
+  } catch {
+    // Navigateur sans stockage : la scène repartira du début, rien de grave.
+  }
 }
 
 /** Passe à la réplique suivante. */
@@ -336,7 +353,11 @@ export function baseVisee(etape: number): boolean {
 
 /** Après une remise à zéro de la base, la scène reprend à son premier message. */
 export function oublierLecture(): void {
-  sessionStorage.removeItem(CLE_LECTURE);
+  try {
+    localStorage.removeItem(CLE_LECTURE);
+  } catch {
+    // Rien à oublier.
+  }
 }
 
 /** Le bouton de remise en route d'un bâtiment à cette étape : il prend la place de « Retaper ». */

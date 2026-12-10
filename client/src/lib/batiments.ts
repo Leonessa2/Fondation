@@ -203,8 +203,8 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
         frein === null
           ? quoi
           : machine.debit_h > 0
-            ? `${quoi} · ${freins[frein] ?? frein}`
-            : (freins[frein] ?? frein),
+            ? `${quoi} · ${texteFrein(vue, catalogue, id, frein)}`
+            : texteFrein(vue, catalogue, id, frein),
       chiffre: debit,
       unite,
       usage: machine.capacite_h > 0 ? (machine.debit_h / machine.capacite_h) * 100 : 0,
@@ -649,4 +649,46 @@ export function placesModules(catalogue: Donnees, vue: VueBase, batiment: IdBati
   if (batiment !== 'chantier') return 0;
   const c = catalogue.production.chantier;
   return c.places_base + Math.floor((vue.etat.batiments.chantier?.niveau ?? 0) / Math.max(1, c.places_tous_les));
+}
+
+/** Un morceau de texte : simple, ou le nom d'un bâtiment (que l'on montre avec son symbole). */
+export type Morceau = { texte: string; batiment?: IdBatiment };
+
+const NOMS_BATIMENTS = (Object.entries(t.batiments) as [string, { nom?: string }][])
+  .filter(([, b]) => typeof b?.nom === 'string')
+  .map(([id, b]) => ({ id: id as IdBatiment, nom: b.nom as string }))
+  .sort((a, b) => b.nom.length - a.nom.length);
+const echapper = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[’']/g, "['’]");
+const MOTIF_BATIMENTS = new RegExp(
+  `(?<!\\p{L})(${NOMS_BATIMENTS.map((b) => echapper(b.nom)).join('|')})(?!\\p{L})`,
+  'gu',
+);
+const normaliser = (s: string) => s.replace(/'/g, '’');
+
+/** D879 : coupe une réplique aux noms des bâtiments (« ouvre le Chantier »), pour poser leur symbole
+ *  à côté comme repère : c'est le même symbole que dans la barre des bâtiments. */
+export function morceauxAvecBatiments(texte: string): Morceau[] {
+  const morceaux: Morceau[] = [];
+  let debut = 0;
+  for (const m of texte.matchAll(MOTIF_BATIMENTS)) {
+    const i = m.index ?? 0;
+    if (i > debut) morceaux.push({ texte: texte.slice(debut, i) });
+    const nom = normaliser(m[0]);
+    morceaux.push({ texte: m[0], batiment: NOMS_BATIMENTS.find((b) => normaliser(b.nom) === nom)?.id });
+    debut = i + m[0].length;
+  }
+  if (debut < texte.length) morceaux.push({ texte: texte.slice(debut) });
+  return morceaux;
+}
+
+/** D879 : le texte d'un frein. « Rien de chargé » ne renvoie à la barre rapide que si l'Entrepôt a
+ *  de quoi remplir le bâtiment ; sinon il dit ce qu'on attend (la Raffinerie : le minerai brut de la mine). */
+export function texteFrein(vue: VueBase, catalogue: Donnees, batiment: IdBatiment, frein: string): string {
+  if (frein === 'rien_a_charger') {
+    const dispo = Object.entries(vue.etat.entrepot).some(
+      ([objet, n]) => (n ?? 0) >= 1 - 1e-9 && accepte(catalogue, batiment, objet),
+    );
+    if (!dispo) return batiment === 'raffinerie' ? freins.rien_a_charger_mine : freins.rien_a_charger_attente;
+  }
+  return freins[frein] ?? frein;
 }
