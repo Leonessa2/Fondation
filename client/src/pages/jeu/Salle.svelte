@@ -54,17 +54,6 @@
     }
     return remplir(t.f_vapeur, { n: nombre(v, 1) });
   }
-  function fluxSortie(calcul: CalculLigne | undefined, piece: Piece): string {
-    const v = calcul?.vapeur_th ?? 0;
-    if (v <= 0) return t.f_arret;
-    if (piece === 'pompe') return remplir(t.f_eau, { n: nombre(v, 1) });
-    if (piece === 'chaudiere') return remplir(t.f_vapeur, { n: nombre(v, 1) });
-    return mw(calcul?.mw ?? 0);
-  }
-  function debitFleche(calcul: CalculLigne | undefined, piece: Piece): [string, string] {
-    if (piece === 'turbine') return [nombre(calcul?.mw ?? 0, 1), 'MW'];
-    return [nombre(calcul?.vapeur_th ?? 0, 1), piece === 'pompe' ? 'm³/h' : 't/h'];
-  }
 
   /** D885 : l'équilibre de la ligne d'après le calcul (l'eau du réseau compte pour les pompes réglées sur la Capitale). */
   function perfDe(calcul: CalculLigne | undefined): { pct: number; freins: Piece[] } | null {
@@ -158,6 +147,10 @@
               {@const posees = etage.filter((g): g is number => g !== null)}
               {@const memeGen = posees.length > 0 && posees.every((g) => g === posees[0]) ? posees[0] : null}
               {@const choisi = estSelection({ genre: 'etage', ligne: i, piece })}
+              {@const cap = calcul ? [calcul.pompe_m3h, calcul.chaudiere_th, calcul.turbine_th][e] : forces[e]}
+              {@const debit = calcul?.vapeur_th ?? 0}
+              {@const usage = cap > 0 ? Math.min(1, debit / cap) : 0}
+              {@const arret = debit <= 0}
               <div class="corps" style:--col={2 * e + 1} style:--etage={e + 1}>
                 <!-- D883 (maquette de Jonathan) : la grande carte est l'étage entier de la ligne ; son bouton
                      « Réglages » vaut pour toutes ses pièces (sources, ordre des combustibles, puissance). -->
@@ -176,21 +169,23 @@
                     {:else if posees.length > 1}
                       <span class="gen">{remplir(t.n_pieces, { n: posees.length })}</span>
                     {/if}
+                    <span class="regl">{t.reglages_etage}</span>
                   </span>
-                  <span class="texte">
-                    <span class="nom">
-                      <b>{t.etages[piece]}</b>
-                      <span class="v"><small>{t.capacite_max} </small>{nombre(calcul ? [calcul.pompe_m3h, calcul.chaudiere_th, calcul.turbine_th][e] : forces[e])}<small> {UNITES[piece]}</small></span>
+                  <!-- D886 : d'abord ce que l'étage donne (le chiffre en grand, à la couleur de l'eau, de la vapeur ou
+                       du courant), puis sa charge sur sa capacité, puis ce qu'il reçoit. -->
+                  <span class="texte" style:--flux={FLUX[piece]}>
+                    <span class="titre-etage">{t.etages[piece]}</span>
+                    <span class="donne" class:arret>
+                      <span class="gros">{nombre(piece === 'turbine' ? (calcul?.mw ?? 0) : debit, 1)}</span>
+                      <span class="unite">{t.unites_flux[piece]}</span>
                     </span>
-                    <!-- D884 : ce que l'étage reçoit et ce qu'il donne : l'eau, la vapeur, les MW. -->
-                    <span class="flux"><span class="fl">{t.recoit}</span><span>{fluxEntree(ligne, calcul, piece)}</span></span>
-                    <span class="flux sort" style:--flux={FLUX[piece]}>
-                      <span class="fl">{t.donne}</span><span>{fluxSortie(calcul, piece)}</span>
+                    <span class="usage" class:frein role="img" aria-label={remplir(t.usage, { pct: nombre(usage * 100), cap: nombre(cap), unite: UNITES[piece] })}>
+                      <span style:width="{usage * 100}%"></span>
                     </span>
-                    <span class="ligne-bas">
-                      <span class="sous">{frein ? t.bride : ''}</span>
-                      <span class="regl">{t.reglages_etage}</span>
+                    <span class="usage-txt" class:frein>
+                      {#if frein}{t.bride} · {/if}{arret ? t.f_arret_court : remplir(t.usage, { pct: nombre(usage * 100), cap: nombre(cap), unite: UNITES[piece] })}
                     </span>
+                    <span class="recoit"><span class="fl">{t.recoit}</span>{fluxEntree(ligne, calcul, piece)}</span>
                   </span>
                 </button>
                 <!-- Dessous, ses emplacements : une case par pièce posée ou à poser, puis le prochain, fermé. -->
@@ -230,8 +225,8 @@
                 </div>
               </div>
               <div class="fleche" style:--col={2 * e + 2} aria-hidden="true">
-                <!-- D884 : ce qui passe d'un étage à l'autre : l'eau, la vapeur, puis les MW vers la production. -->
-                <span class="debit" style:color={FLUX[piece]}>{debitFleche(calcul, piece)[0]}<small>{debitFleche(calcul, piece)[1]}</small></span>
+                <!-- D884, D886 : ce qui passe d'un étage à l'autre (l'eau, la vapeur, puis le courant) ; les chiffres sont
+                     sur les cartes. -->
                 <svg width="72" height="12" viewBox="0 0 72 12" style:color={FLUX[piece]}>
                   <path d="M2 6h64" stroke="currentColor" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="4 4" />
                   <path d="M62 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.5" />
@@ -427,17 +422,12 @@
   .piece.frein {
     border-color: rgba(255, 181, 71, 0.7);
   }
-  .piece.frein .sous {
-    color: #ffb547;
-  }
-  .ligne-bas {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-  }
   .regl {
-    flex: none;
+    position: absolute;
+    z-index: 1;
+    top: 8px;
+    right: 8px;
+    background: rgba(2, 6, 14, 0.78);
     padding: 3px 8px;
     border: 1px solid rgba(120, 190, 255, 0.3);
     font: 600 10.5px var(--titre);
@@ -447,26 +437,9 @@
   }
   .piece:hover:not(:disabled) .regl,
   .piece.choisie .regl {
+    background: rgba(4, 10, 22, 0.92);
     border-color: #43d1ff;
     color: #43d1ff;
-  }
-  .flux {
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
-    gap: 6px;
-    font-size: 12.5px;
-    line-height: 1.35;
-    color: #a9bfd8;
-  }
-  .flux.sort {
-    color: var(--flux);
-    font-weight: 600;
-  }
-  .fl {
-    font: 600 10px/1.9 var(--titre);
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
-    color: #6f88a8;
   }
   .cases {
     display: grid;
@@ -550,20 +523,8 @@
     font: 14px/1 var(--mono);
     white-space: nowrap;
   }
-  .debit {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    font: 13px/1 var(--mono);
-    white-space: nowrap;
-  }
-  .debit small {
-    font: 10px var(--mono);
-    color: inherit;
-    opacity: 0.8;
-  }
   .quoi {
+    color: inherit !important;
     font: 600 9.5px var(--titre);
     letter-spacing: 1.2px;
     text-transform: uppercase;
@@ -632,29 +593,79 @@
     letter-spacing: 1.5px;
     text-transform: uppercase;
   }
+  .titre-etage {
+    font: 600 12px var(--titre);
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: #c9dbef;
+  }
+  .donne {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    color: var(--flux);
+  }
+  .donne .gros {
+    font: 26px/1 var(--mono);
+  }
+  .donne .unite {
+    font-size: 12.5px;
+    color: var(--flux);
+    opacity: 0.85;
+  }
+  .donne.arret {
+    color: #6f88a8;
+  }
+  .donne.arret .unite {
+    color: #6f88a8;
+  }
+  .usage {
+    display: block;
+    height: 4px;
+    margin-top: 2px;
+    background: rgba(120, 190, 255, 0.12);
+  }
+  .usage > span {
+    display: block;
+    height: 100%;
+    background: var(--flux);
+    opacity: 0.75;
+  }
+  .usage.frein > span {
+    background: #ffb547;
+    opacity: 1;
+  }
+  .usage-txt {
+    font-size: 11.5px;
+    color: #8fa6c2;
+  }
+  .usage-txt.frein {
+    color: #ffb547;
+  }
+  .recoit {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(120, 190, 255, 0.12);
+    font-size: 12px;
+    line-height: 1.35;
+    color: #a9bfd8;
+  }
+  .fl {
+    font: 600 10px var(--titre);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #6f88a8;
+  }
   .texte {
     display: flex;
     flex-direction: column;
     gap: 4px;
     padding: 10px 12px 12px;
     min-width: 0;
-  }
-  .nom {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-  }
-  .nom b {
-    font: 600 15px var(--corps);
-  }
-  .v {
-    font: 19px/1 var(--mono);
-    white-space: nowrap;
-  }
-  .sous {
-    font-size: 12.5px;
-    color: #8fb0d3;
   }
   .piece:disabled,
   .case:disabled {

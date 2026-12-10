@@ -1169,3 +1169,8 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - Le trait à gauche de chaque ligne : **vert** si elle tourne au mieux (ses trois étages à égalité), **rouge** si elle ne tourne pas, orange entre les deux. L'équilibre se calcule maintenant d'après le calcul du moteur (l'eau du réseau compte pour des pompes réglées sur la Capitale), ce qui rend aussi « Performance 100 % » à une ligne sans pompe sur l'eau de la Capitale.
 - Les cases passent à la ligne quand la colonne est étroite (fiche ouverte).
 - Vérifié : `npm run verifier`, `npm run build`, essai local à 1366 (fiche de la pompe d'origine, trait vert).
+
+**D886 · 10/12/2026 · Salle des machines : présentation des cartes d'étage** — Jonathan (10/12) : « travaille sur la présentation de ces informations ».
+- Chaque carte d'étage se lit de haut en bas : le **bouton Réglages** passe sur la photo (en haut à droite) ; le nom de l'étage ; **ce qu'il donne en grand**, à la couleur de son flux (16,0 m³/h d'eau en bleu, 16,0 t/h de vapeur en blanc, 32,0 MW en jaune ; gris à l'arrêt) ; une **barre de charge** sur sa capacité (« 80 % de 20 m³/h », orange avec « bride la ligne » si l'étage freine) ; puis, sous un filet, **ce qu'il reçoit**.
+- Les flèches entre les cartes ne portent plus que la nature du flux (eau, vapeur, électricité) à sa couleur : les chiffres sont sur les cartes.
+- Vérifié : `npm run verifier`, `npm run build`, essai local à 1366.
