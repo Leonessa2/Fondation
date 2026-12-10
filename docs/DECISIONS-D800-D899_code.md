@@ -1234,3 +1234,10 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - Vérifié : fmt, clippy et tests du workspace, WASM, `npm run verifier` (0 erreur, 0 avertissement), `npm run build`, essai local à 1366 (étiquette « Marée côté B », barrage 1 endommagé puis réparé depuis `/admin`, aucune erreur en console ni dans le journal du serveur).
 - Choix provisoires (Q-K127, Q-K128). Wiki : « Carte au sol : saisons, marées, barrages, forêt dense ».
 - **Pas encore fait** : l'attaque d'un barrage par les colons d'une autre planète (objet du marché noir, D1000) ; l'ouverture des 9 autres planètes ; une image de fond par temps de marée (A et B prennent l'image « marée », la mi-marée l'image sans marée).
+
+**D894 · 10/12/2026 · Réponses de Jonathan sur les cartes à 12 états (Q-K127, Q-K128)** — Jonathan (10/12) : « oui pourquoi pas vitesse x0.8 pour commencer, on reglera apres. les vagues de l'essaim n'attendent pas la mi marée, au contraitre, les marai peuvent leur donnée de nouvelle cible. oui les barrages reste endommager jusqu'a la fin de la saison. ok pr la denomination. »
+- **Forêt dense** : vitesse ×0,8 gardée pour commencer, à régler plus tard.
+- **Vagues de l'Essaim** : elles **n'attendent plus la marée** (fin de D633 et du choix provisoire de D893). Au contraire, la marée peut leur **ouvrir de nouvelles cibles** : à chaque changement de marée, les bases qu'une couvée peut atteindre au sol changent. **À coder** (prochaine session) : retirer `combat::apres_maree`, faire partir la vague à l'heure, et revoir ses cibles possibles à chaque changement de marée.
+- **Barrages** : endommagés jusqu'à la fin de la saison (comme codé en D893).
+- **Dénomination** acceptée (compris : les noms provisoires des Métropoles d'Aurèle, Lazuria et Opaline, `<planète>_1` à `_3`, Q-K128 ; à confirmer).
+- Restent ouverts : une image par temps de marée (Q-K127, point 4), le recalcul des trajets déjà lancés quand un barrage cède (point 5), l'ouverture des 9 autres planètes (Q-K128).
