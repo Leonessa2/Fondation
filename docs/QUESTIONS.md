@@ -428,25 +428,25 @@ de soutien qui surveille ces passages. Banc d'essai sur la vraie carte de Teide 
 - **Q-RET12 (tranchée par Jonathan le 08/12, Cartes)** — Teide, estrans (D–C 11 h, C–B 8 h, F–G 5 h, G–H 3 h, planche 7) : **on garde l'été**
   (marée haute d'été ; C–B 8 h, où elle est presque nulle, se ferme en hiver, marée B). Le fort avancé du nid est passé de I à H 3 h.
 - **Q-RET13 (à trancher, 08/12, Cartes)** — Teide, bastions : le chemin au sol de l'Essaim est pris en compte (12 états, marais = l'Essaim s'y enlise et le contourne), mais **aucun marais de Teide n'est sur un chemin d'attaque** (2 000 cases, 1,4 % de la carte, gelées en hiver) : ils ne changent aucun angle. Pour qu'un marais fasse attaquer par l'ouest au lieu du nord, faut-il **en poser** en travers de l'approche directe de quelques fronts (combien, lesquels, quelle taille) ? Aujourd'hui, 6 bastions ont déjà un angle de rechange, dû à la marée ou à la glace (`retouche/CRITERES3.md`, planche 8).
-- **Q-D327-1 (à trancher, 08/12, Cartes)** — Retouche D327 (`maquettes/outils/carte/d327/LISEZMOI.md`, proposition non validée) : la forêt dense
+- **Q-D327-1 (tranchée, 10/12 → D1010 : elle ralentit un peu, × 0,8 provisoire)** — Retouche D327 (`maquettes/outils/carte/d327/LISEZMOI.md`, proposition non validée) : la forêt dense
   d'équilibrage **camoufle seulement** (choix provisoire) : elle ne ralentit ni ne bloque le passage. Faut-il un effet sur le déplacement ?
-- **Q-D327-2 (à trancher, 08/12, Cartes → Code)** — Veyra : les 3 emplacements pris par des Superviseurs restent dans `lieux.json` en
+- **Q-D327-2 (tranchée, 10/12 → D1010 : on garde « retire »)** — Veyra : les 3 emplacements pris par des Superviseurs restent dans `lieux.json` en
   `"type": "retire"` pour garder les index (lignes, gisements). Choix provisoire ; sinon les retirer et renuméroter lignes et gisements.
-- **Q-D327-3 (à valider, 08/12, Cartes)** — Veyra : déplacer S18, S10 et S9 casse 12 lignes validées le 06/12. Réseau refait localement avec
+- **Q-D327-3 (validée, 10/12 → D1010)** — Veyra : déplacer S18, S10 et S9 casse 12 lignes validées le 06/12. Réseau refait localement avec
   l'optimiseur des lignes (mêmes seuils) : 33 lignes au lieu de 35, plus court, détour max 1,30 ; nouvelle 19–20, retirées 12–2, 12–13, C–12.
   S18 va sur l'emplacement 771 (et non 659 : la part cachée aux aériennes y montait à 8,3 %, cible 3–7 % ; sur 771 : 6,75 %).
-- **Q-D327-4 (tranchée en partie, 08/12 → D296 : la forêt reste ; reste à savoir si on assouplit les cibles de durée et d'angle mort)** — Bien placée (sur les routes directes entre bases), réglée sur les 4 états
+- **Q-D327-4 (tranchée, 10/12 → D1007 : angle mort toléré 30 %, durée 1,95 ; D1009 : angle mort trop bas corrigé par la forêt)** — Bien placée (sur les routes directes entre bases), réglée sur les 4 états
   qu'elle couvre et plafonnée à 65 % par Superviseur, la forêt dense prend 0 à 7 % des terres basses en été (2 à 12,5 % en hiver)
   pour un sol vu ≈ 0,6–0,7 fois l'air (contrôle à 1 000 raids, 8 états) ; l'**angle mort du réseau** est alors de 19–27 % en été (22–33 % en
   hiver), sous 22 % pour 7 planètes l'été, au-dessus de 28 % l'hiver pour Naesepe et Opaline ; et la forêt allonge la **durée** sol/air de
   0,05 à 0,2 (au-delà de 1,6 sur 8 planètes, dont 3 l'étaient déjà sans forêt). Choix provisoire : on règle sur le rapport sol/air (D327). Faut-il assouplir angle mort et durée, ou le vu ?
-- **Q-D327-5 (pour l'atelier d'idées, 08/12, Cartes)** — Mesure sol/air (`outils/equilibre.mjs`) : elle garde les raids entre deux bases face
+- **Q-D327-5 (validée, 10/12 → D1010)** — Mesure sol/air (`outils/equilibre.mjs`) : elle garde les raids entre deux bases face
   à face de part et d'autre d'un bras de mer (4 km à vol d'oiseau, 60 km par la côte). Sur Opaline, 8 raids de ce genre sur 60 font passer le
   rapport sol/air de 0,82 à 1,38 et la durée de 1,26 à 2,50. Proposition : écarter les raids dont le trajet au sol dure plus de 3 fois le vol
   (c'est ce que fait la retouche D327 pour placer et régler la forêt ; les deux mesures sont données dans `d327/LISEZMOI.md`).
 - **Q-D327-6 (tranchée, 08/12 → D295)** — Deux forêts denses : la forêt d'été cache au printemps et en été, celle d'hiver en automne et en
   hiver (Jonathan). L'atelier d'idées (D328) avait la forêt d'été jusqu'à l'automne : à reprendre de son côté.
-- **Q-D327-7 (à voir, 08/12, Cartes · atelier d'idées)** — Opaline demande la forêt la plus grande (≈ 6 % l'été, ≈ 12 % l'hiver) et
+- **Q-D327-7 (dépassée, 10/12 : Opaline tient ses 28 cibles après D1007 et D1009)** — Opaline demande la forêt la plus grande (≈ 6 % l'été, ≈ 12 % l'hiver) et
   son angle mort dépasse alors 28 % l'hiver : ses montagnes sont à la recette, c'est son réseau de Superviseurs qui la rend difficile. Déplacer des Superviseurs
   (comme Veyra), à mesurer par l'atelier avec `outils/deplacer.mjs`.
 
@@ -533,3 +533,13 @@ Maquette https://claude.ai/artifact/6Vd78ZSHvNFnrtfF5X9r22 (sources `maquettes/a
 - **Q-TD11** — Personnel aux fenêtres : chaque bâtiment tire à 12 m (2 dégâts toutes les 0,8 s) sur ce qui est entré ou vole tout près. On garde, et ça dépend du nombre d'employés ?
 - **Q-TD12** — Nombre et forme des tranchées : fixes par avant-poste (dessinées dans la map Unity) ou creusées / modifiées par le joueur (amélioration, chantier) ?
 - **Q-TD13** — Le plan de défense est un calque 2D qu'on ouvre sur la vue Lieu pour placer les tourelles, le combat se rejoue en 3D dans la vue Lieu : ça convient, ou tout se fait directement en 3D ?
+
+### Défense v3 : base hexagonale et labyrinthe creusé par le joueur (atelier, 10/12/2026) — à valider
+
+Demande de Jonathan : tout ce qui est construit à l'intérieur de la base (l'extérieur ne se touche pas), tracé en labyrinthe hexagonal, tranchées creusées par le joueur. Maquette https://claude.ai/artifact/1HoDewfZkBfQkuS2Qw788N (sources `maquettes/atelier-idees/defense-hex/`, bancs `outils/banc.mjs` et `outils/direct.mjs`). Grille de cases hexagonales de 8 m : cœur (anneaux 0–2), muraille et 3 portes (anneau 3), zone du labyrinthe (anneaux 4–11), enceinte extérieure et 4 bouches (anneau 12). Le serveur calcule, avant la vague, le chemin le plus court de chaque bouche à une porte dans les tranchées du joueur ; le combat se joue d'avance sur ce tracé, comme pour la place des tourelles.
+
+- **Q-TD14** — Règle anti-blocage : on ne peut pas reboucher au point de fermer une bouche (la horde doit toujours avoir un chemin jusqu'à une porte). On garde, ou une bouche fermée pousse la horde à attaquer l'enceinte extérieure ?
+- **Q-TD15** — Capacité de creusement : 130 cases au niveau 6 (105 dans le tracé de départ). Elle dépend du niveau du Périmètre, d'une amélioration, ou d'un chantier (temps et minerai par case) ?
+- **Q-TD16** — Bouches et portes : fixes (4 bouches, 3 portes, données par le Périmètre) ou déplaçables par le joueur ?
+- **Q-TD17** — Changer le tracé pendant l'alerte (6 h avant la vague) : permis, payant, ou interdit une fois la vague annoncée ?
+- **Q-TD18** — Enceinte basse : les Cafards sortent de la tranchée, coupent tout droit vers la muraille et l'escaladent. Enceinte haute : ils suivent le labyrinthe. On garde ce sens à l'amélioration ?

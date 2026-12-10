@@ -210,10 +210,11 @@ pub enum Grade {
 }
 
 /// Major une fois la prise en main finie et `points_major` points de classement atteints
-/// (PROVISOIRE, Q-K71) ; Recrue avant.
+/// (PROVISOIRE, Q-K71) ; Recrue avant. La prise en main compte comme finie dès l'étape « libre »,
+/// la dernière du scénario, comme pour le tchat et le Parlement (D878, Q-K123).
 pub fn grade(etat: &EtatBase) -> Grade {
     let seuil = etat.donnees().flottes.combat.raid.points_major;
-    if etat.tutoriel >= crate::etat::TUTO_FINI && points(etat) >= seuil {
+    if etat.tutoriel >= crate::etat::TUTO_LIBRE && points(etat) >= seuil {
         Grade::Major
     } else {
         Grade::Recrue
@@ -612,8 +613,11 @@ mod tests {
             b.niveau = 3;
         }
         assert!(points(&etat) >= donnees().flottes.combat.raid.points_major);
-        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        etat.tutoriel = crate::etat::TUTO_LIBRE - 1;
         assert_eq!(grade(&etat), Grade::Recrue, "prise en main pas finie");
+        // D878 : la fin du scénario suffit, sans passer par « Passer ».
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        assert_eq!(grade(&etat), Grade::Major);
         etat.tutoriel = crate::etat::TUTO_FINI;
         assert_eq!(grade(&etat), Grade::Major);
         for b in etat.batiments.values_mut() {

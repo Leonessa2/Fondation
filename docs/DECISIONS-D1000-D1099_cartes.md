@@ -62,3 +62,11 @@ Format inchangé : numéro · date · décision · pourquoi. On ajoute à la fin
 **D1009 · 10/12/2026 · Barrages de Teide à 149 km ; angle mort trop bas corrigé par la forêt** (Jonathan, 10/12 : « oui, vas-y » sur les recommandations ; précise D1005 et D1007) :
 - **Teide** : écart de 149 km entre deux barrages accepté (150 visés, D1005) : la sortie d'un barrage a glissé quand les marées ont été refaites (lacs identiques).
 - **Angle mort sous 22 %** (Celean, Méride, Thalys, Ossane, Aurèle) : la cible n'est pas baissée ; un peu plus de forêt dense dans les saisons trop vues (sol vu moins souvent que l'air, toujours dans 0,6–0,7).
+
+**D1010 · 10/12/2026 · Réponses aux questions ouvertes des cartes** (Jonathan, 10/12 : « 1/ oui ralentir un peu. 2/ je valide 3/ ok 4/ je valide 5/ ok 6/ oui » ; tranche Q-D327-1, 2, 3, 5 et les choix provisoires de `d327/METHODE.md` §5) :
+- **Forêt dense** (Q-D327-1) : en plus de cacher, elle **ralentit un peu** les troupes au sol. Valeur provisoire : vitesse × 0,8 dans la forêt dense de la saison (à régler au jeu) ; le contrôle des raids devra en tenir compte.
+- **Mesure des raids** (Q-D327-5) : les raids dont le trajet au sol dure plus de 3 fois le vol sont écartés de la mesure (bases face à face de part et d'autre d'un bras de mer).
+- **Emplacements retirés** (Q-D327-2) : ils restent dans `lieux.json` avec `"type": "retire"` (numéros des lignes et gisements gardés).
+- **Lignes de Veyra** (Q-D327-3) : réseau refait localement validé (33 lignes, détour 1,30 au plus).
+- **Choix de la méthode** validés : nid à 130 km au moins des villes (le plus loin possible) ; Superviseurs à 12 km au moins de toute ruche, 20 km des ruches d'un nid déplacé ; ruches ordinaires à 60 km de la Capitale (au lieu des 76 km de D179).
+- **Angle mort** : toléré jusqu'à **21 %** en bas (été de Thalys et d'Ossane, où le « sol vu / air » est déjà à 0,60) ; plage tenue 21–30 %.

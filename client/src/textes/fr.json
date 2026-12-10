@@ -1677,13 +1677,30 @@
           "titre": "Spatioport rallumé",
           "texte": "Ses hangars n’ont pas encore livré tous leurs secrets."
         },
+        "flotte": {
+          "titre": "Première flotte",
+          "texte": "Le Buggy reprend la route, monté avec les pièces du Quai."
+        },
+        "livraison": {
+          "titre": "Caisses livrées à Port-Sélène",
+          "texte": "Une horde de l’Essaim contournée, la mission accomplie."
+        },
+        "perimetre": {
+          "titre": "Périmètre rallumé",
+          "texte": "Les tourelles en place, la horde a fait demi-tour."
+        },
+        "autonome": {
+          "titre": "Une base qui tourne seule",
+          "texte": "La Raffinerie tourne : l’Aide de camp te laisse la main."
+        },
         "reconnectee": {
           "titre": "Base reconnectée",
           "texte": "Tous les bâtiments retrouvés sur les plans sont rebranchés."
         },
         "suite": {
           "titre": "La suite du scénario",
-          "texte": "L’Aide de camp fouille les hangars : le prochain chapitre arrive."
+          "texte": "L’Aide de camp fouille les hangars : le prochain chapitre arrive.",
+          "texte_libre": "Le prochain chapitre arrive. En attendant : raffine, vends, accepte des missions, explore la carte."
         }
       },
       "armes": "Faits d’armes",
@@ -4731,7 +4748,7 @@
       "couper": "Couper la {competence}",
       "aide_couper": "Couper ménage sa forme. En route, la flotte repart à sa nouvelle vitesse.",
       "radio_interet": "Repéré : {nom} en {position}. À toi seul pendant 5 min, puis visible par tous ; il disparaît dans 1 h.",
-      "radio_arrivee": "Graham (pilote) et Charly (cartographe) rejoignent la colonie. Ils attendent à l’Entrepôt : placez-les au poste de navigation d’un véhicule.",
+      "radio_arrivee": "Graham (pilote) et Charly (cartographe) rejoignent la colonie. Ils attendent à l’Entrepôt : place-les au poste de navigation d’un véhicule.",
       "radio_gisement": "Gisement repéré : {roche}. La mine peut maintenant y puiser."
     },
     "journal": {

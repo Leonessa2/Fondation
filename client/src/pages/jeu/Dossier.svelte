@@ -77,7 +77,8 @@
   const branche = (id: IdBatiment) => vue.batiments.some((b) => b.id === id && b.connecte);
   const parcours = $derived.by(() => {
     const e = t.etapes;
-    const fini = vue.etat.tutoriel >= TUTO.FINI;
+    const etape = vue.etat.tutoriel;
+    const fini = etape >= TUTO.FINI;
     return [
       { ...e.arrivee, jour: remplir(t.jour_court, { n: 1 }) },
       e.ia,
@@ -85,8 +86,19 @@
         ? [{ ...e.foreuse, texte: remplir(e.foreuse.texte, { niveau: niveau('foreuse') }) }]
         : []),
       ...(branche('spatioport') ? [e.spatioport] : []),
+      // D878 : les jalons des chapitres 6 à 9, pour que le dossier suive l'histoire jusqu'au bout.
+      // Seulement avant FINI : « Passer » mène aussi à FINI, sans que rien de cela ait été joué.
+      ...(!fini && etape > TUTO.MONTER ? [e.flotte] : []),
+      ...(!fini && etape > TUTO.LIVRER ? [e.livraison] : []),
+      ...(!fini && etape > TUTO.POSER_TOURELLES ? [e.perimetre] : []),
+      ...(!fini && etape >= TUTO.LIBRE ? [e.autonome] : []),
       ...(fini ? [e.reconnectee] : []),
-      { ...e.suite, jour: jour === null ? '' : remplir(t.jour_court, { n: jour }), encours: true },
+      {
+        titre: e.suite.titre,
+        texte: etape >= TUTO.LIBRE ? e.suite.texte_libre : e.suite.texte,
+        jour: jour === null ? '' : remplir(t.jour_court, { n: jour }),
+        encours: true,
+      },
     ] as { titre: string; texte: string; jour?: string; encours?: boolean }[];
   });
 

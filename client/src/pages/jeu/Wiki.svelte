@@ -544,7 +544,8 @@
     <p class="note">
       <b>Rang</b> (D750) : le niveau du joueur est son rang, gagné en accomplissant les chapitres du jeu ; la Chambre de Commerce affiche
       « Rang 25 requis ». « Recrue », « Major », « capitaine » sont des rangs (D751). <i>Pas encore dans le jeu</i> : le rang lui-même ; l’accès à
-      la Chambre suit toujours le niveau du Commandement. <b>Capitale</b> : neuf institutions en cartes (Chambre de Commerce, Bureau des
+      la Chambre suit toujours le niveau du Commandement. En attendant, le grade <b>Major</b> (raider et être raidé) s’obtient
+      dès la fin de la prise en main, avec {nombre(c.flottes.combat.raid.points_major)} points de classement (D687, D878). <b>Capitale</b> : neuf institutions en cartes (Chambre de Commerce, Bureau des
       commandes, Parlement, Décrets et registre, Chantiers planétaires, Régie des réseaux, Effort de guerre, Classements, Office des
       bâtiments).
     </p>

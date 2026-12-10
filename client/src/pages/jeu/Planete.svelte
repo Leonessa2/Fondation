@@ -1065,7 +1065,11 @@
       .sort((a, b) => rangDe(a) - rangDe(b));
     // Les flottes gardent leur place : on range les repères autour (D702).
     const rayonFlotte = TAILLE_FLOTTE[niveau] / 2;
-    const pris = flottes.map((f) => ({ c: ecran(placeDe(f.flotte, instant)), r: rayonFlotte }));
+    // D878 : F1 est dessinée en vol, 2,2 fois plus large qu'un repère de flotte : on lui réserve toute sa
+    // largeur, sinon le lieu où elle s'arrête (la mission du tuto) reste dessous et ne se clique plus.
+    const rayonVol = Math.round(TAILLE_FLOTTE[niveau] * 2.2) / 2;
+    const pris = flottes.map((f) => ({ c: ecran(placeDe(f.flotte, instant)), r: f.numero === 0 ? rayonVol : rayonFlotte }));
+    const rayonMax = Math.max(rayonFlotte, ...pris.map((p) => p.r));
     const libre = (c: Point, r: number) => pris.every((o) => Math.hypot(c[0] - o.c[0], c[1] - o.c[1]) >= r + o.r + 3);
     const ranges: Place[] = [];
     const absorbes = new Set<string>();
@@ -1083,7 +1087,7 @@
         for (let k = 1; k <= 3 && trouve === null; k++) {
           for (let a = 0; a < 8 && trouve === null; a++) {
             const angle = -Math.PI / 4 + (a * Math.PI) / 4;
-            const ecartPx = k * (r + rayonFlotte + 4);
+            const ecartPx = k * (r + rayonMax + 4);
             const essai: Point = [l.place[0] + Math.cos(angle) * ecartPx, l.place[1] + Math.sin(angle) * ecartPx];
             if (libre(essai, r)) trouve = essai;
           }
