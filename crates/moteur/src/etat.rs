@@ -543,8 +543,9 @@ pub struct EtatForeuse {
     /// ROBX posés, dans l'ordre de pose (générations 1 à 5). Si le GPU manque, ce sont les
     /// derniers posés qui restent à l'arrêt.
     pub robots: Vec<u8>,
-    /// Minerai en attente dans le stockage de la Foreuse, à vider vers l'Entrepôt. Pour l'instant
-    /// seule la prise en main le remplit (D533) ; en jeu libre le minerai va droit à l'Entrepôt.
+    /// Minerai brut en attente dans le stockage de la Foreuse, à vider vers l'Entrepôt : la prise en
+    /// main le remplit (D533). D887 : en jeu libre, les roches forées vont aussi dans son stockage
+    /// (clés « foreuse:roche » de l'Entrepôt), jusqu'à ce que le joueur le vide.
     #[serde(default)]
     pub stock: f64,
     /// La source de chaque ligne (D548) : « sous_sol » ou une roche dont la base a le gisement ; une

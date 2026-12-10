@@ -1356,12 +1356,29 @@ fn appliquer(
             Ok(())
         }
         Action::ViderForeuse => {
-            if etat.foreuse.stock <= EPSILON {
+            // D887 : les roches forées en jeu libre sortent aussi.
+            let cles: Vec<String> = etat
+                .entrepot
+                .keys()
+                .filter(|cle| objet_dans(IdBatiment::Foreuse, cle).is_some())
+                .cloned()
+                .collect();
+            if etat.foreuse.stock <= EPSILON && cles.is_empty() {
                 return Err(Refus::DemandeInvalide);
+            }
+            for cle in cles {
+                let objet = objet_dans(IdBatiment::Foreuse, &cle)
+                    .unwrap_or_default()
+                    .to_string();
+                let quantite = etat.stock(&cle);
+                etat.entrepot.remove(&cle);
+                etat.ajouter(&objet, quantite);
             }
             let minerai = etat.foreuse.stock;
             etat.foreuse.stock = 0.0;
-            etat.ajouter("minerai_brut", minerai);
+            if minerai > EPSILON {
+                etat.ajouter("minerai_brut", minerai);
+            }
             Ok(())
         }
         Action::AffecterMaintenance { generation } => {
@@ -2870,6 +2887,13 @@ fn appliquer(
                 )),
                 _ => None,
             };
+            // D887 : l'Excavation rend aussi le minerai brut de la prise en main.
+            if *batiment == IdBatiment::Foreuse && etat.foreuse.stock > EPSILON {
+                let minerai = etat.foreuse.stock;
+                etat.foreuse.stock = 0.0;
+                etat.ajouter(&d.production.foreuse.objet, minerai);
+                rendu = true;
+            }
             if let Some((charge, objet)) = anciens {
                 let quantite = etat.stock(charge);
                 if quantite > EPSILON {

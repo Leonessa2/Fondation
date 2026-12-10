@@ -23,6 +23,8 @@
   let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.mine;
+  const tp = textes.jeu.production;
+  const noms: Record<string, { nom: string }> = textes.jeu.batiments;
   const catalogue = jeu.catalogue!;
   const r = catalogue.production.foreuse;
   const SOUS_SOL = 'sous_sol';
@@ -65,27 +67,27 @@
   /** Les robots se posent dans la première ligne qui a de la place. */
   const premiereLibre = $derived(lignes.findIndex((l) => l.robots.length < parLigne));
 
-  /** La réserve : ce que la mine a déjà rangé dans l'Entrepôt. */
-  const reserve = $derived.by(() => {
-    const ids = libre ? catalogue.roches.roche.map((x) => x.id) : [r.objet];
-    const liste = ids
-      .map((id) => ({ id, kg: vue.etat.entrepot[id] ?? 0 }))
+  /** D887 : le stockage de l'Excavation, ce qu'elle a foré et pas encore vidé vers l'Entrepôt. */
+  const stock = $derived.by(() => {
+    const s = vue.batiments.find((b) => b.id === 'foreuse')?.stockage ?? null;
+    const liste = Object.entries(s?.contenu ?? {})
+      .map(([id, kg]) => ({ id, kg: kg ?? 0 }))
       .filter((x) => x.kg > 1e-6)
       .sort((a, b) => b.kg - a.kg);
-    const total = liste.reduce((s, x) => s + x.kg, 0);
     const autres = liste.slice(4);
-    return { total, premiers: liste.slice(0, 4), autres: autres.length, autresKg: autres.reduce((s, x) => s + x.kg, 0) };
+    const total = s?.poids_kg ?? 0;
+    const capacite = s?.capacite_kg ?? 0;
+    return {
+      total,
+      capacite,
+      plein: capacite > 0 && total >= capacite - 1e-6,
+      premiers: liste.slice(0, 4),
+      autres: autres.length,
+      autresKg: autres.reduce((somme, x) => somme + x.kg, 0),
+    };
   });
   const produit = $derived(libre ? t.roches_brutes : nomObjet(r.objet).toLowerCase());
 
-  /** D838 : le changement d'entrée attend d'être validé, car la ligne ne pourra plus changer avant un moment. */
-  let demande = $state<{ ligne: number; source: string } | null>(null);
-  function valider() {
-    if (demande === null) return;
-    const { ligne, source } = demande;
-    demande = null;
-    void agir({ type: 'choisir_source', ligne, source }, remplir(t.choisie, { n: ligne + 1, nom: nomSource(source) }));
-  }
   const court = (n: number) => nombre(n, Math.abs(n) < 10 && Math.abs(n % 1) >= 0.05 ? 1 : 0);
 </script>
 
@@ -116,36 +118,21 @@
             : t.gisement_mine}
           hauteur={100}
         />
-        {#if choixSources.length > 1}
-          <div class="sources" role="radiogroup" aria-label={t.entree}>
-            {#each choixSources as id (id)}
-              <button
-                class="source"
-                role="radio"
-                aria-checked={id === ligne.source}
-                class:visee={demande?.ligne === ligne.i && demande.source === id}
-                disabled={jeu.occupe || !libre || (ligne.attente > 0 && id !== ligne.source)}
-                onclick={() => (demande = id === ligne.source ? null : { ligne: ligne.i, source: id })}
-              >
-                {nomSource(id)}
-              </button>
-            {/each}
-          </div>
-          {#if demande?.ligne === ligne.i}
-            <div class="valider" role="alertdialog" aria-label={t.entree}>
-              <p><b>{remplir(t.changer_vers, { n: ligne.i + 1, nom: nomSource(demande.source) })}</b></p>
-              <p>{remplir(t.changer_delai, { temps: dureeJeuReel(r.delai_source_s) })}</p>
-              <div class="boutons">
-                <button class="oui" disabled={jeu.occupe} onclick={valider}>{t.valider}</button>
-                <button class="non" onclick={() => (demande = null)}>{t.annuler}</button>
-              </div>
-            </div>
-          {:else if ligne.attente > 0}
-            <p class="attente">
-              <Icone trace={SIGNES.cadenas} taille={12} />
-              {remplir(t.attente_source, { temps: dureeJeuReel(ligne.attente) })}
-            </p>
-          {/if}
+        <!-- D887 : ce que la ligne excave se règle dans le visiophone (sous-sol ou gisements de la base). -->
+        <button
+          class="btn sm ghost regl"
+          class:choisi={estSelection({ genre: 'source', ligne: ligne.i })}
+          aria-pressed={estSelection({ genre: 'source', ligne: ligne.i })}
+          disabled={!libre}
+          onclick={() => basculer({ genre: 'source', ligne: ligne.i })}
+        >
+          {t.reglages}
+        </button>
+        {#if ligne.attente > 0}
+          <p class="attente">
+            <Icone trace={SIGNES.cadenas} taille={12} />
+            {remplir(t.attente_source, { temps: dureeJeuReel(ligne.attente) })}
+          </p>
         {/if}
       </div>
       <FlecheFlux haut={40} col={2} />
@@ -191,25 +178,36 @@
       </div>
       <FlecheFlux haut={40} col={4} />
 
-      <ColonneTete titre={t.reserve} couleur={ORANGE} col={5} />
-      <div class="reserve" style:--col={5}>
-        <span class="gros">{nombre(reserve.total)}</span>
-        <span class="k">{remplir(t.kg_de, { quoi: produit })}</span>
-        {#if reserve.total > 0}
-          <span class="barre" aria-hidden="true">
-            {#each reserve.premiers as x, k (x.id)}
-              <span style:flex-grow={x.kg} style:opacity={1 - k * 0.15}></span>
-            {/each}
-            {#if reserve.autresKg > 0}<span class="reste" style:flex-grow={reserve.autresKg}></span>{/if}
-          </span>
+      <!-- D887 : tout ce que fore l'Excavation reste dans son stockage, que le joueur vide vers l'Entrepôt. -->
+      <ColonneTete titre={t.stockage} couleur={ORANGE} col={5} />
+      <div class="reserve" class:plein={stock.plein} style:--col={5}>
+        <span class="gros">{nombre(stock.total)}&nbsp;<small>/ {nombre(stock.capacite)} kg</small></span>
+        <span class="barre" aria-hidden="true">
+          {#each stock.premiers as x, k (x.id)}
+            <span style:flex-grow={x.kg} style:opacity={1 - k * 0.15}></span>
+          {/each}
+          {#if stock.autresKg > 0}<span class="reste" style:flex-grow={stock.autresKg}></span>{/if}
+          <span class="vide-reste" style:flex-grow={Math.max(0, stock.capacite - stock.total)}></span>
+        </span>
+        {#if stock.plein}<p class="alerte">{t.plein_vider}</p>{/if}
+        {#if stock.premiers.length > 0}
           <ul>
-            {#each reserve.premiers as x (x.id)}
+            {#each stock.premiers as x (x.id)}
               <li><span><i></i>{nomObjet(x.id)}</span><span class="m">{poids(x.kg)}</span></li>
             {/each}
-            {#if reserve.autres > 0}
-              <li class="autres"><span>{remplir(t.autres, { n: reserve.autres })}</span><span class="m">{poids(reserve.autresKg)}</span></li>
+            {#if stock.autres > 0}
+              <li class="autres"><span>{remplir(t.autres, { n: stock.autres })}</span><span class="m">{poids(stock.autresKg)}</span></li>
             {/if}
           </ul>
+        {/if}
+        {#if libre}
+          <button
+            class="btn sm vider"
+            disabled={jeu.occupe || stock.total <= 1e-6}
+            onclick={() => void agir({ type: 'vider', batiment: 'foreuse' }, remplir(tp.vide_fait, { nom: noms.foreuse.nom }))}
+          >
+            {tp.vider}
+          </button>
         {/if}
         <button class="lien" onclick={() => aller(cheminBatiment('entrepot'))}>{t.voir_entrepot} ›</button>
       </div>
@@ -227,65 +225,6 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-  }
-  .sources {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-  .source {
-    padding: 4px 8px;
-    border: 1px solid rgba(120, 190, 255, 0.22);
-    background: rgba(4, 10, 22, 0.7);
-    color: #c9dbef;
-    font-size: 12px;
-    cursor: pointer;
-  }
-  .source[aria-checked='true'] {
-    border-color: #43d1ff;
-    color: #e8f3ff;
-  }
-  .source:disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
-  .source[aria-checked='true']:disabled {
-    opacity: 1;
-  }
-  .source.visee {
-    border-color: #e0803a;
-    color: #ffd9b8;
-  }
-  .valider {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 8px 10px;
-    border: 1px solid rgba(224, 128, 58, 0.6);
-    background: rgba(224, 128, 58, 0.08);
-    font-size: 12px;
-    color: #c9dbef;
-  }
-  .valider b {
-    color: #e8f3ff;
-    font-weight: 600;
-  }
-  .boutons {
-    display: flex;
-    gap: 6px;
-  }
-  .boutons button {
-    padding: 4px 12px;
-    border: 1px solid rgba(120, 190, 255, 0.3);
-    background: rgba(4, 10, 22, 0.8);
-    color: #c9dbef;
-    font-size: 12px;
-    cursor: pointer;
-  }
-  .boutons .oui {
-    border-color: #e0803a;
-    background: rgba(224, 128, 58, 0.25);
-    color: #fff;
   }
   .attente {
     display: flex;
@@ -379,6 +318,28 @@
     cursor: default;
     opacity: 0.55;
   }
+  .regl {
+    align-self: flex-start;
+  }
+  .regl.choisi {
+    border-color: #43d1ff;
+    color: #43d1ff;
+  }
+  .vider {
+    align-self: stretch;
+    margin-top: 6px;
+  }
+  .alerte {
+    margin: 0;
+    font-size: 12px;
+    color: #ff8a6c;
+  }
+  .reserve.plein .barre {
+    outline: 1px solid #ff8a6c;
+  }
+  .vide-reste {
+    background: transparent !important;
+  }
   .reserve {
     display: flex;
     flex-direction: column;
@@ -390,12 +351,6 @@
   .gros {
     font: 32px/0.95 var(--mono);
     color: #e8f3ff;
-  }
-  .k {
-    font: 600 11px var(--titre);
-    letter-spacing: 0.12em;
-    color: #e0803a;
-    text-transform: uppercase;
   }
   .barre {
     display: flex;

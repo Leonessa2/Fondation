@@ -3897,7 +3897,15 @@
       "changer_delai": "Ensuite, plus de changement possible sur cette ligne pendant {temps}.",
       "valider": "Valider",
       "annuler": "Annuler",
-      "attente_source": "Prochain changement dans {temps}"
+      "attente_source": "Prochain changement dans {temps}",
+      "reglages": "Réglages",
+      "titre_reglages": "Réglages de la ligne",
+      "excave": "Ce que la ligne excave",
+      "gisement_seul": "Un gisement de ta base : seulement cette roche.",
+      "aucun_gisement": "Aucun gisement à l’emplacement de ta base : la ligne excave le sous-sol.",
+      "en_cours": "En cours",
+      "stockage": "Stockage",
+      "plein_vider": "Plein : l’Excavation est à l’arrêt. Vide-la vers l’Entrepôt."
     },
     "admin": {
       "titre": "Panneau d’essai",

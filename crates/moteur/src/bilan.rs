@@ -265,12 +265,18 @@ fn flux(
     } else {
         1.0
     };
+    let libre = etat.tutoriel >= crate::etat::TUTO_LIBRE;
+    // D887 : en jeu libre, ce que fore l'Excavation va dans son propre stockage, que le joueur vide vers
+    // l'Entrepôt ; plein, elle s'arrête.
+    let stockage_plein = libre && crate::stockage::place_kg(d, etat, IdBatiment::Foreuse) <= 1e-6;
+    let ouverte = if stockage_plein { 0.0 } else { 1.0 };
     // La victoire à l'Effort de Guerre (D800) : la Foreuse extrait plus.
-    let part = facteur * part_foreuse * corrompue * crate::effort::facteur_extraction(d, etat);
+    let part =
+        facteur * part_foreuse * corrompue * ouverte * crate::effort::facteur_extraction(d, etat);
     let brut = robots.kg_h * part;
     let par_ligne = p.foreuse.par_ligne(etat.niveau(IdBatiment::Foreuse)).max(1);
     let melange = d.roches.melange_sous_sol();
-    let libre = etat.tutoriel >= crate::etat::TUTO_LIBRE;
+    let dans = |roche: &str| cle_dans(IdBatiment::Foreuse, roche);
     for (position, kg_h) in robots.par_robot.iter().enumerate() {
         let kg = kg_h * part;
         let source = etat
@@ -279,10 +285,10 @@ fn flux(
             .get(position / par_ligne)
             .map_or(SOUS_SOL, String::as_str);
         if source != SOUS_SOL {
-            ajouter(&mut debits, source, kg);
+            ajouter(&mut debits, &dans(source), kg);
         } else if libre {
             for (roche, q) in &melange {
-                ajouter(&mut debits, roche, kg * q);
+                ajouter(&mut debits, &dans(roche), kg * q);
             }
         } else {
             ajouter(&mut debits, &p.foreuse.objet, kg);
@@ -290,6 +296,8 @@ fn flux(
     }
     let frein = if etat.foreuse.robots.is_empty() {
         Some(Frein::SansRobot)
+    } else if stockage_plein {
+        Some(Frein::StockagePlein)
     } else if part_foreuse < 1.0 - 1e-9 {
         Some(Frein::EntrepotPlein)
     } else if (robots.actifs as usize) < etat.foreuse.robots.len() {
@@ -927,9 +935,16 @@ mod tests {
         assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 50.0).abs() < 1e-9);
         assert!((bilan.machines[&IdBatiment::Raffinerie].debit_h - 132.0).abs() < 1e-9);
         assert!(!bilan.debits.contains_key("minerai_brut"));
+        // D887 : les roches vont dans le stockage de l'Excavation.
         let roches: f64 = d_roches()
             .iter()
-            .map(|r| bilan.debits.get(&r.id).copied().unwrap_or(0.0))
+            .map(|r| {
+                bilan
+                    .debits
+                    .get(&cle_dans(IdBatiment::Foreuse, &r.id))
+                    .copied()
+                    .unwrap_or(0.0)
+            })
             .sum();
         assert!((roches - 50.0).abs() < 1e-9, "{roches}");
         let raffine = |objet: &str| cle_dans(IdBatiment::Raffinerie, objet);
@@ -1008,9 +1023,10 @@ mod tests {
         let bilan = calculer(&etat);
         assert!(bilan.entrepot_bloque);
         assert_eq!(bilan.entrepot_surcharge_pct, 40.0);
+        // D887 : l'Excavation range dans son propre stockage ; l'Entrepôt plein ne l'arrête plus.
         assert_eq!(
             bilan.machines[&IdBatiment::Foreuse].frein,
-            Some(Frein::EntrepotPlein)
+            Some(Frein::EtatDegrade)
         );
         assert!(bilan.entrepot_kg_h <= 1e-9);
         // (3 + 2 + 11) × 100 + 6 × 60 = 1960 sur 22.

@@ -254,13 +254,14 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
     }
     // Le stockage d'un bâtiment de production se remplit (D572) : le Recycleur, qui se sert dans
     // l'Entrepôt, s'arrête à ce moment-là.
-    for id in [IdBatiment::Recycleur] {
+    // D887 : l'Excavation aussi, qui range ce qu'elle fore dans son stockage.
+    for id in [IdBatiment::Recycleur, IdBatiment::Foreuse] {
         let mut kg_h = 0.0;
         for (cle, &debit) in &bilan.debits {
             let objet = crate::etat::objet_dans(id, cle)
                 .map(str::to_string)
                 .or_else(|| {
-                    (cle == &d.production.recycleur.charge)
+                    (id == IdBatiment::Recycleur && cle == &d.production.recycleur.charge)
                         .then(|| d.production.recycleur.objet.clone())
                 });
             if let Some(objet) = objet {
@@ -434,8 +435,9 @@ mod tests {
             .roches
             .roches
             .iter()
-            .map(|r| etat.stock(&r.id))
+            .map(|r| etat.stock(&crate::etat::cle_dans(IdBatiment::Foreuse, &r.id)))
             .sum();
+        // D887 : dans le stockage de l'Excavation.
         assert!(proche(roches, 50.0, 1e-6));
         assert!(proche(etat.stock("scories"), 0.0, 1e-6));
         // La ligne d'origine brûle un peu de charbon : 8 kg/h à pleine charge (D535).
@@ -553,23 +555,26 @@ mod tests {
     /// Même épreuve avec la ligne d'origine (qui se passe de combustible, en déficit : la base tourne au
     /// prorata, sans fin) : l'Entrepôt finit plein à 130 % et la Foreuse s'arrête.
     #[test]
-    fn trente_jours_jusqu_a_l_entrepot_plein() {
+    /// D887 : l'Excavation range ce qu'elle fore dans son stockage ; plein, elle s'arrête jusqu'à ce que
+    /// le joueur le vide vers l'Entrepôt.
+    fn trente_jours_jusqu_au_stockage_de_l_excavation_plein() {
         let mut depart = base_active();
         depart.centrale.lignes[0] = Ligne::simple(0, 0, 0);
-        let fin = trente_jours(&depart);
+        let mut fin = trente_jours(&depart);
         let d = donnees();
-        let limite = d.production.entrepot.capacite_kg(0) * 1.3;
-        assert!(
-            proche(fin.poids_entrepot_kg(d), limite, 1.0),
-            "{}",
-            fin.poids_entrepot_kg(d)
-        );
+        let capacite = crate::stockage::capacite_kg(d, &fin, IdBatiment::Foreuse);
+        let place = crate::stockage::place_kg(d, &fin, IdBatiment::Foreuse);
+        assert!(place.abs() < 1.0, "{place} sur {capacite}");
         let bilan = bilan::calculer(&fin);
-        assert!(bilan.entrepot_bloque);
         assert_eq!(
             bilan.machines[&IdBatiment::Foreuse].frein,
-            Some(crate::bilan::Frein::EntrepotPlein)
+            Some(crate::bilan::Frein::StockagePlein)
         );
+        let avant = fin.poids_entrepot_kg(d);
+        let instant = fin.calcule_le;
+        crate::actions::jouer(&mut fin, &crate::actions::Action::ViderForeuse, instant).unwrap();
+        assert!(fin.poids_entrepot_kg(d) > avant + capacite * 0.99);
+        assert!(crate::stockage::place_kg(d, &fin, IdBatiment::Foreuse) > capacite * 0.99);
     }
 
     #[test]

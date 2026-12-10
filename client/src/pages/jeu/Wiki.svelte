@@ -421,8 +421,13 @@
       {nomObjet(c.production.foreuse.objet).toLowerCase()}. Un robot au travail occupe 1 CPU et ne compte pas dans le stockage.
     </p>
     <p class="note">
-      Changer l’entrée d’une ligne se valide, puis la ligne attend {dureeJeuReel(c.production.foreuse.delai_source_s)} avant de
-      pouvoir en changer encore (D838) ; un compte à rebours l’affiche sous ses boutons.
+      Ce qu’excave une ligne se règle avec son bouton <b>Réglages</b>, dans le visiophone : le sous-sol ou les gisements de
+      l’emplacement de la base (D887). Le changement se valide, puis la ligne attend {dureeJeuReel(c.production.foreuse.delai_source_s)}
+      avant de pouvoir en changer encore (D838) ; un compte à rebours l’affiche sous le bouton.
+    </p>
+    <p class="note">
+      Tout ce que fore l’Excavation va dans <b>son stockage</b> ({nombre(c.batiments.batiment.find((b) => b.id === 'foreuse')?.stockage_kg ?? 0)} kg au
+      niveau 0) : plein, elle s’arrête. Le joueur le vide régulièrement vers l’Entrepôt (« Vider vers l’Entrepôt »), D887.
     </p>
     <table>
       <thead><tr><th></th><th>Robot</th><th>kg/h</th><th>MW</th></tr></thead>

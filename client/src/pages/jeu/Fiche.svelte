@@ -62,6 +62,7 @@
   import Lot from './Lot.svelte';
   import Puissance from './Puissance.svelte';
   import ReglagesEtage from './ReglagesEtage.svelte';
+  import ReglagesSource from './ReglagesSource.svelte';
 
   // `batiment` : le bâtiment ouvert, qui décide de ce qu'on propose pour l'objet sélectionné.
   let { vue, batiment = null }: { vue: VueBase; batiment?: IdBatiment | null } = $props();
@@ -451,6 +452,8 @@
               ? t.titre_puissance
               : s.genre === 'etage'
                 ? tc.sources.titre
+                : s.genre === 'source'
+                  ? textes.jeu.mine.titre_reglages
               : s.genre === 'combustibles'
                 ? t.titre_combustibles
                 : s.genre === 'equipement'
@@ -511,6 +514,8 @@
         return a(BATIMENTS.centrale, t.titre_combustibles, s.ligne === null ? tc.reglages_generaux : remplir(t.ligne_n, { n: s.ligne + 1 }), undefined, BANNIERES.centrale);
       case 'puissance':
         return a(BATIMENTS.centrale, t.titre_puissance, tc.reglages_generaux, undefined, BANNIERES.centrale);
+      case 'source':
+        return a(BATIMENTS.foreuse, noms.foreuse.nom, remplir(t.ligne_n, { n: s.ligne + 1 }), undefined, BANNIERES.foreuse);
       case 'etage':
         return a(PIECES[s.piece], tc.etages[s.piece], remplir(t.ligne_n, { n: s.ligne + 1 }), undefined, PHOTOS_PIECES[s.piece]);
       case 'vaisseau': {
@@ -1069,6 +1074,8 @@
       {:else if s.genre === 'puissance'}
         <p class="nom-reglage">{tc.reglages_generaux}</p>
         <Puissance {vue} />
+      {:else if s.genre === 'source'}
+        <ReglagesSource {vue} ligne={s.ligne} />
       {:else if s.genre === 'etage'}
         <ReglagesEtage {vue} ligne={s.ligne} piece={s.piece} />
       {:else if chantier && s.genre === 'travaux'}
@@ -1324,7 +1331,7 @@
       {/if}
     </div>
 
-    {#if !['travaux', 'objet', 'combustibles', 'puissance', 'etage', 'equipement', 'contenu'].includes(s.genre) && !debut}
+    {#if !['travaux', 'objet', 'combustibles', 'puissance', 'etage', 'source', 'equipement', 'contenu'].includes(s.genre) && !debut}
       <p class="pied"><Lien vers={CHEMIN_METROPOLE}>{t.metropole}</Lien></p>
     {/if}
   </section>
