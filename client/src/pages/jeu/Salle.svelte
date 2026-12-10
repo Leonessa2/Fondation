@@ -15,7 +15,6 @@
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { CalculLigne } from '../../types/CalculLigne';
-  import type { Combustible } from '../../types/Combustible';
   import type { Ligne } from '../../types/Ligne';
   import type { Piece } from '../../types/Piece';
   import type { VueBase } from '../../types/VueBase';
@@ -25,7 +24,6 @@
   const t = textes.jeu.centrale;
   const generations = textes.jeu.generations;
   const catalogue = jeu.catalogue!;
-  const regles = catalogue.centrale;
   const UNITES: Record<Piece, string> = { pompe: 'm³/h', chaudiere: 't/h', turbine: 't/h' };
   const INFO = 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M12 11v5 M12 7.5v.5';
 
@@ -33,57 +31,39 @@
   const bilan = $derived(vue.bilan);
   const debut = $derived(vue.etat.tutoriel < TUTO.LIBRE);
   const places = $derived(vue.centrale.emplacements_etage);
-  const compact = $derived(places > 1);
 
-  /** Le combustible que brûle une chaudière : le premier de l'ordre en stock qu'elle accepte. */
-  function combustibleDe(ligne: Ligne, generation: number): Combustible | null {
-    const ordre = ligne.priorites ?? centrale.priorites;
-    return (
-      ordre.find((c) => {
-        const fiche = regles.combustible.find((f) => f.id === c);
-        return (centrale.stock[c] ?? 0) > 1e-9 && fiche !== undefined && Math.max(generation, 1) >= fiche.chaudiere_min;
-      }) ?? null
-    );
-  }
 
-  /** La ligne sous le nom de la pièce : sa consommation, son combustible, son rendement ou sa part. */
-  function sousTitre(ligne: Ligne, calcul: CalculLigne | undefined, piece: Piece, generation: number): string {
-    const g = regles.generation[generation];
-    if (!g) return '';
-    if (piece === 'pompe') return remplir(t.consomme, { mw: mw(g.pompe_mw) });
-    if (piece === 'chaudiere') {
-      const c = combustibleDe(ligne, generation);
-      if (c !== null) return t.au_combustible[c];
-      return generation > 0 ? t.a_sec : t.sans_combustible_origine;
-    }
-    if (!compact || !calcul) return remplir(t.par_vapeur, { n: nombre(g.mw_par_th, 1) });
-    // Les turbines se partagent la vapeur selon leur capacité, chacune à son rendement (D578).
-    const poids = (n: number | null) => {
-      const autre = n === null ? undefined : regles.generation[n];
-      return autre ? autre.turbine_th * autre.mw_par_th : 0;
-    };
-    const total = ligne.turbines.reduce((somme: number, n) => somme + poids(n), 0);
-    return mw(total > 0 ? (calcul.mw * poids(generation)) / total : 0);
-  }
 
-  // D883 : la ligne sous le nom de l'étage : l'eau de la Capitale ou la consommation des pompes, le combustible
-  // des chaudières, les MW des turbines.
+  // D883 : le réseau d'eau dessert-il la base (abonnement ou programme d'aide) ?
   const abonneEau = $derived(
     vue.reseaux.some((r) => r.id === 'eau' && r.fin != null && r.fin > vue.maintenant) ||
       (vue.etat.tutoriel > TUTO.ALLUMER_CENTRALE && (vue.etat.sortie_aide == null || vue.maintenant < vue.etat.sortie_aide)),
   );
-  function sousEtage(ligne: Ligne, calcul: CalculLigne | undefined, piece: Piece, posees: number[]): string {
-    if (posees.length === 0) return t.etage_vide;
+
+  /** D884 : la couleur de ce que donne chaque étage : l'eau, la vapeur, l'électricité. */
+  const FLUX: Record<Piece, string> = { pompe: '#4fb8ff', chaudiere: '#dfe8f2', turbine: '#ffd166' };
+  function fluxEntree(ligne: Ligne, calcul: CalculLigne | undefined, piece: Piece): string {
+    const v = calcul?.vapeur_th ?? 0;
     if (piece === 'pompe') {
-      if (ligne.source_eau === 'capitale' && abonneEau) return t.eau_capitale;
-      const conso = posees.reduce((total, g) => total + (regles.generation[g]?.pompe_mw ?? 0), 0);
-      return remplir(t.consomme, { mw: mw(conso) });
+      return ligne.source_eau === 'capitale' && abonneEau ? t.f_reseau : remplir(t.f_forage, { mw: mw(calcul?.pompe_mw ?? 0) });
     }
     if (piece === 'chaudiere') {
-      if (calcul?.combustible) return t.au_combustible[calcul.combustible];
-      return sousTitre(ligne, calcul, piece, posees[0]);
+      const eau = remplir(t.f_eau, { n: nombre(v, 1) });
+      if (!calcul?.combustible || (calcul.combustible_kg_h ?? 0) <= 0) return eau;
+      return eau + remplir(t.f_combustible, { kg: nombre(calcul.combustible_kg_h, 1), nom: nomObjet(calcul.combustible).toLowerCase() });
     }
-    return calcul && calcul.mw > 0 ? mw(calcul.mw) : sousTitre(ligne, calcul, piece, posees[0]);
+    return remplir(t.f_vapeur, { n: nombre(v, 1) });
+  }
+  function fluxSortie(calcul: CalculLigne | undefined, piece: Piece): string {
+    const v = calcul?.vapeur_th ?? 0;
+    if (v <= 0) return t.f_arret;
+    if (piece === 'pompe') return remplir(t.f_eau, { n: nombre(v, 1) });
+    if (piece === 'chaudiere') return remplir(t.f_vapeur, { n: nombre(v, 1) });
+    return mw(calcul?.mw ?? 0);
+  }
+  function debitFleche(calcul: CalculLigne | undefined, piece: Piece): [string, string] {
+    if (piece === 'turbine') return [nombre(calcul?.mw ?? 0, 1), 'MW'];
+    return [nombre(calcul?.vapeur_th ?? 0, 1), piece === 'pompe' ? 'm³/h' : 't/h'];
   }
 
   function etatLigne(calcul: CalculLigne | undefined): { puce: string; ton: 'ok' | 'wa' | 'ba'; detail: string } {
@@ -185,15 +165,20 @@
                   <span class="texte">
                     <span class="nom">
                       <b>{t.etages[piece]}</b>
-                      <span class="v">{nombre(forces[e])}<small> {UNITES[piece]}</small></span>
+                      <span class="v"><small>{t.capacite_max} </small>{nombre(calcul ? [calcul.pompe_m3h, calcul.chaudiere_th, calcul.turbine_th][e] : forces[e])}<small> {UNITES[piece]}</small></span>
+                    </span>
+                    <!-- D884 : ce que l'étage reçoit et ce qu'il donne : l'eau, la vapeur, les MW. -->
+                    <span class="flux"><span class="fl">{t.recoit}</span><span>{fluxEntree(ligne, calcul, piece)}</span></span>
+                    <span class="flux sort" style:--flux={FLUX[piece]}>
+                      <span class="fl">{t.donne}</span><span>{fluxSortie(calcul, piece)}</span>
                     </span>
                     <span class="ligne-bas">
-                      <span class="sous">{frein ? t.bride : sousEtage(ligne, calcul, piece, posees)}</span>
+                      <span class="sous">{frein ? t.bride : posees.length === 0 ? t.etage_vide : ''}</span>
                       <span class="regl">{t.reglages_etage}</span>
                     </span>
                   </span>
                 </button>
-                <!-- Dessous, ses emplacements : une petite case par pièce posée ou à poser. -->
+                <!-- Dessous, ses emplacements : une case par pièce posée ou à poser, puis le prochain, fermé. -->
                 <div class="cases">
                   {#each { length: places } as _, place (place)}
                     {@const generation = etage[place] ?? null}
@@ -206,28 +191,34 @@
                       disabled={debut}
                       onclick={() => basculer({ genre: 'piece', ligne: i, piece, place })}
                     >
+                      <span class="num">{place + 1}</span>
                       {#if generation === null}
-                        <Icone trace={SIGNES.plus} taille={14} />
-                        <span>{t.case_libre}</span>
+                        <Icone trace={SIGNES.plus} taille={16} />
+                        <span class="cl">{t.case_libre}</span>
                       {:else}
+                        <img src={PHOTOS_PIECES[piece]} alt="" />
                         <span class="cg" style:color={COULEURS_GENERATION[generation]}>{generations[generation]}</span>
                         <span class="cv">{nombre(forcePiece(catalogue, piece, generation))}<small> {UNITES[piece]}</small></span>
                       {/if}
                     </button>
                   {/each}
+                  {#if vue.centrale.prochain_emplacement_niveau !== undefined}
+                    <span class="case ferme" title={remplir(t.emplacement_ferme, { n: places + 1, niveau: vue.centrale.prochain_emplacement_niveau })}>
+                      <span class="num">{places + 1}</span>
+                      <Icone trace={SIGNES.cadenas} taille={15} />
+                      <span class="cl">{remplir(t.case_niveau, { niveau: vue.centrale.prochain_emplacement_niveau })}</span>
+                    </span>
+                  {/if}
                 </div>
-                {#if vue.centrale.prochain_emplacement_niveau !== undefined}
-                  <p class="ferme">
-                    <Icone trace={SIGNES.cadenas} taille={14} />
-                    {remplir(t.emplacement_ferme, { n: places + 1, niveau: vue.centrale.prochain_emplacement_niveau })}
-                  </p>
-                {/if}
               </div>
               <div class="fleche" style:--col={2 * e + 2} aria-hidden="true">
-                <svg width="72" height="12" viewBox="0 0 72 12">
-                  <path d="M2 6h64" stroke="rgba(143,176,211,.55)" stroke-width="1.5" stroke-dasharray="4 4" />
-                  <path d="M62 1l6 5-6 5" fill="none" stroke="rgba(143,176,211,.8)" stroke-width="1.5" />
+                <!-- D884 : ce qui passe d'un étage à l'autre : l'eau, la vapeur, puis les MW vers la production. -->
+                <span class="debit" style:color={FLUX[piece]}>{debitFleche(calcul, piece)[0]}<small>{debitFleche(calcul, piece)[1]}</small></span>
+                <svg width="72" height="12" viewBox="0 0 72 12" style:color={FLUX[piece]}>
+                  <path d="M2 6h64" stroke="currentColor" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="4 4" />
+                  <path d="M62 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.5" />
                 </svg>
+                <span class="quoi">{t.flux_noms[piece]}</span>
               </div>
             {/each}
             <div class="etage-tete prod" style:--col={7} style:--etage="1 / -1">
@@ -435,23 +426,39 @@
     border-color: #43d1ff;
     color: #43d1ff;
   }
-  .cases {
-    display: flex;
-    flex-wrap: wrap;
+  .flux {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
     gap: 6px;
-    padding: 4px;
-    border: 1px solid rgba(120, 190, 255, 0.16);
-    background: rgba(4, 10, 22, 0.55);
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: #a9bfd8;
+  }
+  .flux.sort {
+    color: var(--flux);
+    font-weight: 600;
+  }
+  .fl {
+    font: 600 10px/1.9 var(--titre);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #6f88a8;
+  }
+  .cases {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
   .case {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 4px;
-    width: 86px;
+    justify-content: flex-end;
+    gap: 2px;
     aspect-ratio: 1;
-    padding: 6px;
+    padding: 6px 4px;
+    overflow: hidden;
     border: 1px solid rgba(120, 190, 255, 0.28);
     background: rgba(4, 10, 22, 0.9);
     color: #e8f3ff;
@@ -461,20 +468,79 @@
       border-color 0.15s,
       box-shadow 0.15s;
   }
-  .case.libre {
+  .case img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.45;
+  }
+  .case::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 30%, rgba(4, 10, 22, 0.92));
+  }
+  .case > :not(img) {
+    position: relative;
+    z-index: 1;
+  }
+  .case.libre,
+  .case.ferme {
+    justify-content: center;
+    gap: 6px;
     border-style: dashed;
+    background: rgba(4, 10, 22, 0.45);
     color: #9fb6d3;
+  }
+  .case.libre::after,
+  .case.ferme::after {
+    content: none;
+  }
+  .case.ferme {
+    border-color: rgba(120, 190, 255, 0.14);
+    color: #6f88a8;
+    cursor: default;
+  }
+  .num {
+    position: absolute !important;
+    top: 4px;
+    left: 6px;
+    font: 600 10px var(--mono);
+    color: #7d95b8;
+  }
+  .cl {
     font-size: 10.5px;
     line-height: 1.2;
   }
   .cg {
-    font: 700 10.5px var(--titre);
+    font: 700 10px var(--titre);
     letter-spacing: 1px;
     text-transform: uppercase;
   }
   .cv {
-    font: 15px/1 var(--mono);
+    font: 14px/1 var(--mono);
     white-space: nowrap;
+  }
+  .debit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font: 13px/1 var(--mono);
+    white-space: nowrap;
+  }
+  .debit small {
+    font: 10px var(--mono);
+    color: inherit;
+    opacity: 0.8;
+  }
+  .quoi {
+    font: 600 9.5px var(--titre);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #7d95b8;
   }
   .fleche {
     display: flex;
@@ -570,16 +636,6 @@
   }
   .piece:disabled {
     border-color: rgba(120, 190, 255, 0.22);
-  }
-  .ferme {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 34px;
-    padding: 4px 12px;
-    border: 1px dashed rgba(120, 190, 255, 0.18);
-    font-size: 12.5px;
-    color: #93abcc;
   }
 
   /* La production de la ligne, au bout. */
@@ -725,23 +781,20 @@
     @container (min-width: 860px) {
       .etages {
         grid-template-columns:
-          minmax(0, 1fr) 40px minmax(0, 1fr) 40px minmax(0, 1fr) 40px
+          minmax(0, 1fr) 58px minmax(0, 1fr) 58px minmax(0, 1fr) 58px
           minmax(170px, 210px);
       }
       .fleche svg {
-        width: 36px;
+        width: 44px;
+      }
+      .debit {
+        font-size: 11px;
       }
       .etage-tete p {
         white-space: nowrap;
       }
       .etage-tete .k {
         letter-spacing: 0.08em;
-      }
-      p.ferme {
-        gap: 6px;
-        padding: 5px 8px;
-        font-size: 11.5px;
-        line-height: 1.25;
       }
     }
   }

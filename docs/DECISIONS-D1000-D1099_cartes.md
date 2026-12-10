@@ -86,6 +86,8 @@ Format inchangé : numéro · date · décision · pourquoi. On ajoute à la fin
   - Teide : S23 retiré ; S21 échangé avec le bastion de repli au-dessus ; en bas à droite, un bastion actif remplacé par un Superviseur ; bastion actif à côté de S24.
   - Thalys : S13 échangé avec le bastion actif juste en dessous ; bastion actif à S22.
   - Veyra : S19 retiré ; S1 et S18 échangés avec leur bastion actif ; bastions actifs à S8 et S20.
+- **2e retour** (10/12, sur les nouvelles cartes) : Teide S24 échangé avec le bastion posé à côté ; Méride bastion actif devant S17 (vers le nid) ; Jademe un bastion à côté de S5 ; Naesepe S22 remonté de 10 km ; Thalys S23 retiré ; Ossane S29 retiré, bastion actif devant S15 vers le nid ; Lazuria bastion actif près de S1 vers le nid ; Opaline bastion trop près de S26.
+- **Règle ajoutée** : un bastion se pose à **5 km au moins** de tout Superviseur (des bastions étaient cachés sous le carré d'un Superviseur sur 10 planètes, dont Jademe S5 et Opaline S26).
 - **Choix provisoires** (à confirmer sur les nouvelles cartes) :
   - Un Superviseur retiré reste dans `lieux.json` en `"type": "retire"` (D1010) ; les lignes qui n'atteignent plus une ville sont rebranchées au plus proche.
   - Un bastion « à côté de » un Superviseur est posé à environ 12 km de lui, du côté de la ruche la plus proche.

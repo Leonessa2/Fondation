@@ -261,6 +261,23 @@
     TOUS_OUTILS.filter((outil) => enStock(outil) >= 1 && !centrale.outils.includes(outil)),
   );
 
+  /** D884 : la pièce de ligne qu'est un objet (pompe_1 → pompe, Gen I), s'il en est une. */
+  function pieceDeLigne(objet: string): { piece: Piece; generation: number } | null {
+    const m = /^(pompe|chaudiere|turbine)_(\d+)$/.exec(objet);
+    return m ? { piece: m[1] as Piece, generation: Number(m[2]) } : null;
+  }
+  /** Le premier emplacement libre d'un étage, ligne après ligne (une ligne en installation attend). */
+  function placeLibreCentrale(piece: Piece): { ligne: number; place: number } | null {
+    for (const [ligne, l] of centrale.lignes.entries()) {
+      if (l.fin_installation > vue.maintenant) continue;
+      const etage = etageDe(l, piece);
+      for (let place = 0; place < vue.centrale.emplacements_etage; place++) {
+        if ((etage[place] ?? null) === null) return { ligne, place };
+      }
+    }
+    return null;
+  }
+
   async function poserPiece(ligne: number, piece: Piece, place: number, generation: number) {
     if (await agir({ type: 'poser_equipement', ligne, piece, place, generation }, textes.jeu.centrale.pose)) essai = null;
   }
@@ -633,6 +650,20 @@
             onvalide={(n) => void chargerDans(cibleCharge, s.objet, n)}
           />
           {#if max < 1}<p class="note wa">{t.plus_de_place}</p>{/if}
+        {:else if !debut && pieceDeLigne(s.objet)}
+          <!-- D884 : une pompe, une chaudière ou une turbine de l'Entrepôt se pose dans le premier emplacement
+               libre de la Centrale ; sans emplacement libre, on remplace depuis la salle des machines. -->
+          {@const p = pieceDeLigne(s.objet)!}
+          {@const ou = placeLibreCentrale(p.piece)}
+          {#if p.generation > vue.centrale.generation_max}
+            <p class="note wa">{remplir(t.niveau_requis, { n: regles.generation[p.generation]?.niveau_requis ?? 0 })}</p>
+          {:else if ou}
+            <button class="btn plein bloc" disabled={jeu.occupe} onclick={() => poserPiece(ou.ligne, p.piece, ou.place, p.generation)}>
+              {remplir(t.poser_ligne, { n: ou.ligne + 1, k: ou.place + 1 })}
+            </button>
+          {:else}
+            <p class="note">{t.pas_d_emplacement_libre}</p>
+          {/if}
         {:else if !debut && categorie === 'module'}
           {@const ou = batimentDuModule(catalogue, s.objet)}
           {#if ou}
@@ -779,10 +810,11 @@
       {:else if s.genre === 'piece'}
         {@const ligne = centrale.lignes[s.ligne]}
         {@const actuelle = ligne ? (etageDe(ligne, s.piece)[s.place] ?? null) : null}
-        {@const choix = generationsEnStock(s.piece)}
+        {@const choix = regles.generation.map((_, g) => g).filter((g) => g >= 1 || enStock(`${s.piece}_${g}`) >= 1)}
         {@const attente = (ligne?.fin_installation ?? 0) - vue.maintenant}
         {#if actuelle === null}
-          <p class="note">{t.case_vide}</p>
+          <!-- D884 : une ligne réglée sur l'eau de la Capitale tourne sans pompe. -->
+          <p class="note">{s.piece === 'pompe' && ligne?.source_eau === 'capitale' && vue.bilan.centrale.eau_reseau_m3h > 0 ? t.case_vide_capitale : t.case_vide}</p>
         {:else}
           <dl class="kvl">
             <dt>{t.generation}</dt>
@@ -856,7 +888,7 @@
               <button
                 class="btn sm"
                 aria-pressed={essai === generation}
-                disabled={jeu.occupe || ferme || generation === actuelle}
+                disabled={jeu.occupe || ferme || generation === actuelle || enStock(`${s.piece}_${generation}`) < 1}
                 onclick={() => (essai = generation)}
               >
                 {t.comparer}
