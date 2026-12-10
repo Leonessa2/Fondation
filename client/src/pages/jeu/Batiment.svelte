@@ -3,6 +3,8 @@
   // fondue derrière le titre, son rôle en une phrase, ses deux chiffres en haut à droite, les onglets
   // dessous ; puis l'état en une ligne, et le contenu de l'onglet. Plus d'onglet Aperçu (D568) : la
   // page s'ouvre sur l'onglet de travail, et l'action conseillée tient dans un bandeau, sur tous les onglets.
+  // Pendant la prise en main (`debut`, D869) : même en-tête, mais ni chiffres ni onglets ; le bouton de remise
+  // en route (Allumer, Activer…) se place sous le nom, et le contenu est celui que l'IA a déjà rallumé.
   import { agir, jeu } from '../../lib/base.svelte';
   import { chiffresTete } from '../../lib/chiffres';
   import { couleurEtat, nomFamille, type Portrait, TEINTES } from '../../lib/batiments';
@@ -15,12 +17,16 @@
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
+  import { batimentVise, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
+  import ActionDebut from './ActionDebut.svelte';
   import Centrale from './Centrale.svelte';
+  import Debut from './Debut.svelte';
   import EtatBatiment from './EtatBatiment.svelte';
   import NiveauBatiment from './NiveauBatiment.svelte';
   import PageBatiment from './PageBatiment.svelte';
+  import Travaux from './Travaux.svelte';
 
-  let { vue, portrait }: { vue: VueBase; portrait: Portrait } = $props();
+  let { vue, portrait, debut = false }: { vue: VueBase; portrait: Portrait; debut?: boolean } = $props();
 
   const t = textes.jeu.page_batiment;
   const v = t.verdicts;
@@ -28,6 +34,11 @@
   const statuts = textes.jeu.reglage.statuts as Record<string, string>;
 
   const id = $derived(portrait.id);
+  const etape = $derived(vue.etat.tutoriel);
+  // Prise en main : l'état que l'IA donne au bâtiment (éteint, en marche…), à la place de son état chiffré.
+  const eteint = $derived(debut ? statutDebut(etape, id) : null);
+  // Le seul « Retaper » de la prise en main : celui de la mine (TUTO.RETAPER).
+  const retaperDebut = $derived(debut && etape === TUTO.RETAPER && id === 'foreuse');
   const machine = $derived(vue.bilan.machines[id]);
   const stockage = $derived(vue.batiments.find((b) => b.id === id)?.stockage ?? null);
   const frein = $derived(machine?.frein && machine.frein !== 'sans_recette' ? machine.frein : null);
@@ -224,13 +235,15 @@
   <header class="tete">
     <div class="haut">
     <div class="identite">
-      <Lien vers={CHEMIN_RESUME} classe="retour">
-        <Icone trace={SIGNES.gauche} taille={13} />
-        {jeu.nom}
-        <span style:color={couleurEtat(vue.bilan.etat_base_pct)}>
-          {remplir(t.retour, { n: nombre(vue.bilan.etat_base_pct) })}
-        </span>
-      </Lien>
+      {#if !debut}
+        <Lien vers={CHEMIN_RESUME} classe="retour">
+          <Icone trace={SIGNES.gauche} taille={13} />
+          {jeu.nom}
+          <span style:color={couleurEtat(vue.bilan.etat_base_pct)}>
+            {remplir(t.retour, { n: nombre(vue.bilan.etat_base_pct) })}
+          </span>
+        </Lien>
+      {/if}
       <div class="titre">
         <Icone trace={BATIMENTS[id].trace} couleur={BATIMENTS[id].couleur} taille={34} />
         <h2>{portrait.nom}</h2>
@@ -238,10 +251,26 @@
       {#if roles[id]?.role}<p class="role">{roles[id].role}</p>{/if}
       <p class="sous">
         {remplir(t.sous_titre, { n: portrait.niveau, famille: nomFamille(portrait.famille) })}
-        <span class="sante"><span class="point" style:background={sante}></span>{remplir(t.etat_court, { statut, n: nombre(portrait.etat) })}</span>
+        {#if eteint}
+          <span class="sante" style:color={eteint.ok ? '#5fe0a0' : TEINTES.attention.texte}>
+            <span class="point" style:background={eteint.ok ? '#5fe0a0' : TEINTES.attention.point}></span>{eteint.texte}
+          </span>
+        {:else}
+          <span class="sante"><span class="point" style:background={sante}></span>{debut ? statut : remplir(t.etat_court, { statut, n: nombre(portrait.etat) })}</span>
+        {/if}
       </p>
+      {#if debut}
+        <!-- Le bouton de remise en route, toujours sous le nom (il clignote quand l'IA le désigne). -->
+        <div class="action-debut">
+          {#if retaperDebut}
+            <Travaux fiche={portrait.fiche} vise={pret() && batimentVise(etape) === id} />
+          {:else}
+            <ActionDebut {vue} batiment={id} />
+          {/if}
+        </div>
+      {/if}
     </div>
-    {#if chiffres.length > 0}
+    {#if !debut && chiffres.length > 0}
       <div class="chiffres">
         {#each chiffres as c (c.libelle)}
           <div class="chiffre">
@@ -253,6 +282,7 @@
       </div>
     {/if}
     </div>
+    {#if !debut}
     <div class="onglets" role="tablist" aria-label={t.onglets_aide}>
       {#each onglets as o (o.id)}
         <button role="tab" aria-selected={onglet === o.id} class:choisi={onglet === o.id} onclick={() => ouvrir(o.id)}>
@@ -265,8 +295,12 @@
         </button>
       {/each}
     </div>
+    {/if}
   </header>
 
+  {#if debut}
+    <section class="partie"><Debut {vue} batiment={id} /></section>
+  {:else}
   {#if bandeau || plusLoin}
     <!-- La prochaine action conseillée, sur tous les onglets : un seul clic pour agir (D568). -->
     <div class="conseil" class:sobre={!bandeau}>
@@ -306,6 +340,7 @@
         <PageBatiment {vue} {portrait} {onglet} />
       {/if}
     </section>
+  {/if}
 </div>
 
 <style>
@@ -324,7 +359,7 @@
     z-index: -1;
     top: -40px;
     left: -32px;
-    right: calc(-1 * var(--place-visio, 286px) - 40px);
+    right: -24px; /* jusqu'au bord de la page (marge droite du contenu), pas au-delà : pas de défilement de côté */
     height: 420px;
     overflow: hidden;
     pointer-events: none;
@@ -407,6 +442,17 @@
   .sous {
     font-size: 14px;
     color: #c9dbef;
+  }
+  /* Prise en main : le bouton de remise en route, sous le nom. */
+  .action-debut {
+    margin-top: 8px;
+  }
+  .action-debut:empty {
+    display: none;
+  }
+  .action-debut :global(.btn) {
+    min-width: 186px;
+    min-height: 44px;
   }
   /* Les deux chiffres du bâtiment, sur un fond sombre. */
   .chiffres {

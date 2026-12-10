@@ -43,10 +43,6 @@
 </script>
 
 <div class="debut">
-  <!-- Le stockage de chaque bâtiment (D546). La mine a le sien, scripté : il se remplit jusqu'à l'alerte de l'IA. -->
-  {#if batiment !== 'entrepot' && batiment !== 'foreuse' && vue.batiments.find((b) => b.id === batiment)?.connecte}
-    <Stockage {vue} {batiment} />
-  {/if}
   {#if batiment === 'commandement'}
     {#if etape === TUTO.TRANSFERER_IA}
       <p class="etat"><span class="point"></span>{t.hexatag.inserer}</p>
@@ -73,11 +69,10 @@
     <Maintenance {vue} />
     {#if compact}<Inventaire {vue} {batiment} />{/if}
   {:else if batiment === 'centrale'}
-    <p class="etat" class:ok={allumee}>
-      <span class="point"></span>
-      {allumee ? t.centrale.marche : t.centrale.arret}
-      {#if allumee}<b>{remplir(t.centrale.produit, { mw: mw(vue.bilan.centrale.net_mw) })}</b>{/if}
-    </p>
+    <!-- « À l'arrêt » / « En marche » est déjà sous le nom (D869) : ici, seulement ce qu'elle produit. -->
+    {#if allumee}
+      <p class="etat ok"><span class="point"></span>{remplir(t.centrale.produit, { mw: mw(vue.bilan.centrale.net_mw) })}</p>
+    {/if}
     {#if etape >= TUTO.REGLER_CHARGE}
       <!-- Le joueur découvre la Salle des machines : ses réglages généraux s'ouvrent dans le visiophone (D538). -->
       <Salle {vue} />
@@ -88,9 +83,8 @@
     <Inventaire {vue} {batiment} grand />
   {:else if batiment === 'quai' || batiment === 'spatioport'}
     {@const textesBatiment = batiment === 'quai' ? t.quai : t.spatioport}
-    {#if etape === (batiment === 'quai' ? TUTO.ACTIVER_QUAI : TUTO.ACTIVER_SPATIOPORT)}
-      <p class="etat"><span class="point"></span>{textesBatiment.arret}</p>
-    {:else}
+    <!-- Éteint : l'en-tête le dit déjà (D869). -->
+    {#if etape > (batiment === 'quai' ? TUTO.ACTIVER_QUAI : TUTO.ACTIVER_SPATIOPORT)}
       <p class="etat ok"><span class="point"></span>{remplir(textesBatiment.marche, { n: quais })}</p>
       {#if batiment === 'spatioport'}<Hangar {vue} />{/if}
       {#if batiment === 'quai' && etape >= TUTO.CHARGER_PIECES}<Chargement {vue} />{/if}
@@ -99,16 +93,13 @@
     {#if etape > TUTO.RELANCER_PERIMETRE}
       <Defense {vue} />
       {#if compact}<Inventaire {vue} {batiment} />{/if}
-    {:else}
-      <p class="etat"><span class="point"></span>{t.perimetre.arret}</p>
     {/if}
   {:else if batiment === 'raffinerie'}
     <Raffinage {vue} />
     {#if compact}<Inventaire {vue} {batiment} />{/if}
   {:else if batiment === 'foreuse'}
-    {#if etape === TUTO.RELANCER_FOREUSE}
-      <p class="etat"><span class="point"></span>{t.foreuse.arret}</p>
-    {:else}
+    <!-- À l'arrêt : l'en-tête le dit déjà (D869). -->
+    {#if etape > TUTO.RELANCER_FOREUSE}
       <!-- Les emplacements de la Foreuse : on y voit les places libres et les robots en place (D533). -->
       <Cases {vue} {batiment} />
       {#if etape >= TUTO.POSER_ROBOTS}
@@ -133,6 +124,10 @@
         <Inventaire {vue} {batiment} />
       {/if}
     {/if}
+  {/if}
+  <!-- Le stockage de chaque bâtiment (D546), sous ce que l’IA fait faire (D869). La mine a le sien, scripté : il se remplit jusqu'à l'alerte de l'IA. -->
+  {#if batiment !== 'entrepot' && batiment !== 'foreuse' && vue.batiments.find((b) => b.id === batiment)?.connecte}
+    <Stockage {vue} {batiment} />
   {/if}
 </div>
 
@@ -160,11 +155,6 @@
   }
   .etat.ok {
     color: #5fe0a0;
-  }
-  .etat b {
-    margin-left: 6px;
-    font: 700 14px var(--mono);
-    color: #e8f3ff;
   }
   .point {
     width: 8px;

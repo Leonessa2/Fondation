@@ -260,6 +260,10 @@ export function statutDebut(etape: number, batiment: IdBatiment): { texte: strin
     return { texte: marche ? t.perimetre.marche : t.perimetre.arret, ok: marche };
   }
   if (batiment === 'foreuse' && etape === TUTO.VIDER_FOREUSE && pret()) return { texte: t.foreuse.statut_plein, ok: false };
+  // D869 : avant d'être remis en route, l'en-tête le dit (plus de « En service » au-dessus d'un bâtiment éteint).
+  if (batiment === 'foreuse' && etape <= TUTO.RELANCER_FOREUSE) return { texte: t.foreuse.arret, ok: false };
+  if (batiment === 'quai' && etape <= TUTO.ACTIVER_QUAI) return { texte: t.quai.arret, ok: false };
+  if (batiment === 'spatioport' && etape <= TUTO.ACTIVER_SPATIOPORT) return { texte: t.spatioport.arret, ok: false };
   return null;
 }
 

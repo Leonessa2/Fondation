@@ -238,15 +238,14 @@
       ui.lieuCarte = null;
     });
   });
-  // La page d'un bâtiment en jeu libre (D558, D560) : le décor prend toute la largeur, le visiophone est posé dessus (D561).
+  // La page d'un bâtiment (D558, D560) : le décor prend toute la largeur, le visiophone est posé dessus (D561).
   // D565 : la hauteur occupée par le visiophone posé sur la page ; la page ne lui réserve que cette hauteur.
   let hautVisio = $state(0);
   // D747 (38) : en jeu libre, les pages d'enseigne aussi prennent toute la largeur, visiophone posé dessus ;
   // et toute la Capitale, institutions comprises.
   const villeLibre = $derived((jeu.vue?.etat.tutoriel ?? 0) >= TUTO.LIBRE);
-  const pageBatiment = $derived(
-    lieu.vue === 'composant' && (jeu.vue?.etat.tutoriel ?? 0) >= TUTO.LIBRE,
-  );
+  // D869 : pendant la prise en main aussi, la même présentation qu'en jeu libre.
+  const pageBatiment = $derived(lieu.vue === 'composant');
   // D566 : la colonne du visiophone se replie sur le bord droit, une fois la prise en main finie (c'est elle qui la guide).
   // Elle se rouvre d'elle-même quand quelque chose doit s'y afficher : une fiche, une offre, une annonce, un appel.
   const repliable = $derived(!guide);
