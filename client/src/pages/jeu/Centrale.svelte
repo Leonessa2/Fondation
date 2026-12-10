@@ -15,7 +15,6 @@
   import type { VueBase } from '../../types/VueBase';
   import Salle from './Salle.svelte';
   import Programme from './Programme.svelte';
-  import Sources from './Sources.svelte';
   import Lien from '../../lib/Lien.svelte';
   import { TUTO } from '../../lib/visio.svelte';
 
@@ -138,8 +137,6 @@
       </span>
       <Lien vers="/capitale/reseaux" classe="vers-regie">{tr.centrale_voir} <Icone trace={SIGNES.droite} taille={12} /></Lien>
     </p>
-    <!-- D881 : la source des pompes et des chaudières. -->
-    <Sources {vue} />
     {#if aide}<div class="aide"><Programme {vue} /></div>{/if}
   </section>
   {/if}

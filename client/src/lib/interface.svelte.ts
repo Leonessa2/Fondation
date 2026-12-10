@@ -18,6 +18,8 @@ export type Selection =
   | { genre: 'pose'; sorte: Sorte; generation: number }
   /** Une case d'une ligne de la Centrale (vide ou non). */
   | { genre: 'piece'; ligne: number; piece: Piece; place: number }
+  /** D882 : les réglages d'un étage d'une ligne de la Centrale (toutes ses pompes, chaudières ou turbines). */
+  | { genre: 'etage'; ligne: number; piece: Piece }
   /** Un emplacement d'outil de la Centrale. */
   | { genre: 'outil'; emplacement: number }
   /** Un combustible du stock de la Centrale. */

@@ -77,12 +77,14 @@ pub enum Action {
         mode: Mode,
         charge_pct: u32,
     },
-    /// D881 : la source d'eau des pompes de la Centrale (Capitale si le réseau d'eau alimente la base).
+    /// D881, D882 : la source d'eau des pompes d'une ligne (Capitale si le réseau d'eau alimente la base).
     ChoisirEau {
+        ligne: usize,
         source: crate::types::SourceEau,
     },
-    /// D881 : la source des chaudières (gaz de la Capitale si l'abonnement au gaz court, ou Entrepôt).
+    /// D881, D882 : la source des chaudières d'une ligne (gaz de la Capitale si l'abonnement au gaz court).
     ChoisirChaudieres {
+        ligne: usize,
         source: crate::types::SourceChaudieres,
     },
     /// Réparer la Centrale chez Linoi Repair.
@@ -1627,22 +1629,30 @@ fn appliquer(
             }
             Ok(())
         }
-        Action::ChoisirEau { source } => {
+        Action::ChoisirEau { ligne, source } => {
             if *source == crate::types::SourceEau::Capitale
                 && !crate::reseaux::alimente(d, etat, "eau", maintenant)
             {
                 return Err(Refus::DemandeInvalide);
             }
-            etat.centrale.eau = *source;
+            etat.centrale
+                .lignes
+                .get_mut(*ligne)
+                .ok_or(Refus::EmplacementInconnu)?
+                .source_eau = *source;
             Ok(())
         }
-        Action::ChoisirChaudieres { source } => {
+        Action::ChoisirChaudieres { ligne, source } => {
             if *source == crate::types::SourceChaudieres::Capitale
                 && !crate::reseaux::alimente(d, etat, "gaz", maintenant)
             {
                 return Err(Refus::DemandeInvalide);
             }
-            etat.centrale.chaudieres = *source;
+            etat.centrale
+                .lignes
+                .get_mut(*ligne)
+                .ok_or(Refus::EmplacementInconnu)?
+                .source_chaudieres = *source;
             Ok(())
         }
         Action::Purger { batiment } => crate::combat::purger(d, etat, *batiment),

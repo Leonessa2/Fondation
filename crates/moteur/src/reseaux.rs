@@ -369,14 +369,6 @@ pub fn branches(d: &Donnees, etat: &EtatBase, instant: i64) -> Reseaux {
             _ => {}
         }
     }
-    // D881 : le joueur choisit la source de ses pompes et de ses chaudières ; hors Capitale, le réseau n'y entre pas.
-    if etat.centrale.eau == crate::types::SourceEau::Forage {
-        r.eau_m3h_par_ligne = 0.0;
-    }
-    if etat.centrale.chaudieres == crate::types::SourceChaudieres::Entrepot {
-        r.gaz = false;
-        r.gaz_manque = 0.0;
-    }
     r
 }
 
@@ -411,9 +403,10 @@ mod tests {
         etat.centrale.stock.insert(Combustible::Charbon, 500.0);
         // Sans abonnement : la Capitale est refusée, les pompes forent.
         let gaz = Action::ChoisirChaudieres {
+            ligne: 0,
             source: SourceChaudieres::Capitale,
         };
-        etat.centrale.chaudieres = SourceChaudieres::Entrepot;
+        etat.centrale.lignes[0].source_chaudieres = SourceChaudieres::Entrepot;
         assert!(jouer_avec(d, &mut etat, &gaz, 0).is_err());
         for id in ["eau", "gaz"] {
             etat.contrats.insert(cle(id), 1_000_000);
@@ -438,12 +431,14 @@ mod tests {
             d,
             &mut etat,
             &Action::ChoisirEau {
+                ligne: 0,
                 source: SourceEau::Forage,
             },
             0,
         )
         .unwrap();
         let entrepot = Action::ChoisirChaudieres {
+            ligne: 0,
             source: SourceChaudieres::Entrepot,
         };
         jouer_avec(d, &mut etat, &entrepot, 0).unwrap();

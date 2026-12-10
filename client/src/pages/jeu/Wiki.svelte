@@ -559,9 +559,9 @@
     <p class="note">
       La Régie des réseaux branche la Centrale à l’électricité ({nombre(c.capitale.reseau.find((r) => r.id === 'electricite')?.mw ?? 0)} MW au
       plus), à l’eau ({nombre(c.capitale.reseau.find((r) => r.id === 'eau')?.m3h_par_ligne ?? 0)} m³/h par ligne) et au gaz de ville. Dans la
-      Centrale, on choisit la source des <b>pompes</b> (Capitale : l’eau du réseau seule, les pompes ne consomment rien ; ou Forage) et des
+      salle des machines, le bouton <b>Réglages</b> en tête de chaque étage choisit, ligne par ligne, la source des <b>pompes</b> (Capitale : l’eau du réseau seule, les pompes ne consomment rien ; ou Forage) et des
       <b>chaudières</b> (Capitale : le gaz de ville avant tout ; ou Entrepôt : le combustible chargé, dans l’ordre des priorités). Sans le
-      réseau, la Centrale revient d’elle-même au forage et au combustible chargé (D881). Tarifs : {c.capitale.reseau.map((r) => `${taux(r.tx_unite)} TX le ${({ electricite: 'MWh', eau: 'm³', gaz: 'kg' } as Record<string, string>)[r.id] ?? r.id}`).join(', ')},
+      réseau, la ligne revient d’elle-même au forage et au combustible chargé (D881, D882). Tarifs : {c.capitale.reseau.map((r) => `${taux(r.tx_unite)} TX le ${({ electricite: 'MWh', eau: 'm³', gaz: 'kg' } as Record<string, string>)[r.id] ?? r.id}`).join(', ')},
       plus {nombre(c.capitale.regles_reseaux.taxe_pct)} % de taxe. On paie la <b>création</b> ({nombre(c.capitale.regles_reseaux.creation_jours, 1)} jour
       de consommation maximale), le <b>renouvellement</b> chaque semaine ({nombre(c.capitale.regles_reseaux.renouvellement_pct)} % de la création)
       et la <b>consommation</b> chaque jour : on avance le plus que la base peut tirer en une journée, et le lendemain le trop-perçu est

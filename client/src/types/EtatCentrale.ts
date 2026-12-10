@@ -3,8 +3,6 @@ import type { Combustible } from "./Combustible";
 import type { Ligne } from "./Ligne";
 import type { Mode } from "./Mode";
 import type { Outil } from "./Outil";
-import type { SourceChaudieres } from "./SourceChaudieres";
-import type { SourceEau } from "./SourceEau";
 
 export type EtatCentrale = { lignes: Array<Ligne>, outils: Array<Outil | null>, 
 /**
@@ -22,12 +20,4 @@ charge_pct: number,
 /**
  * Fin du verrou de réglage (0 = aucun).
  */
-fin_verrou: number, 
-/**
- * D881 : la source d'eau des pompes (Capitale ou forage).
- */
-eau: SourceEau, 
-/**
- * D881 : la source des chaudières (gaz de la Capitale ou combustible de l'Entrepôt).
- */
-chaudieres: SourceChaudieres, };
+fin_verrou: number, };

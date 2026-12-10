@@ -1339,7 +1339,17 @@
       "priorite_energie": "Si l’énergie manque, le Commandement et la défense sont servis d’abord.",
       "salle": "Salle des machines",
       "reglages_generaux": "Réglages généraux",
+      "reglages_etage": "Réglages",
+      "emplacement_k": "Emplacement {n}",
       "sources": {
+        "titre": "Réglages de l’étage",
+        "eau": "Eau des pompes",
+        "combustible": "Ce que brûlent les chaudières",
+        "capacite": "Capacité",
+        "ordre": "Ordre des combustibles de la ligne",
+        "turbines": "Les turbines suivent la puissance de la Centrale (mode et charge), réglée pour toutes les lignes.",
+        "toutes": "Ces réglages valent pour toutes les {nom} de la ligne {n}.",
+        "apres_prise_en_main": "Réglable après la prise en main.",
         "pompes": "Pompes",
         "chaudieres": "Chaudières",
         "capitale": "Capitale",
@@ -4342,8 +4352,8 @@
       "blackout": "Blackout à la Capitale encore {temps} : les abonnés gardent leur électricité, leur gaz et leur eau, l’abonnement les garantit. Les radars des Superviseurs sont aveugles.",
       "fiches": {
         "electricite": { "nom": "Électricité", "apport": "{mw} MW livrés à la base : la Centrale en produit d’autant moins, et brûle moins." },
-        "eau": { "nom": "Eau", "apport": "{m3h} m³/h d’eau pour chaque ligne, quand la Centrale règle ses pompes sur la Capitale : les pompes ne forent plus et ne consomment rien." },
-        "gaz": { "nom": "Gaz de ville", "apport": "Le gaz arrive par le tuyau : réglées sur la Capitale, les chaudières brûlent du gaz sans stock ni livraison." }
+        "eau": { "nom": "Eau", "apport": "{m3h} m³/h d’eau pour chaque ligne, pour chaque ligne dont les pompes sont réglées sur la Capitale : les pompes ne forent plus et ne consomment rien." },
+        "gaz": { "nom": "Gaz de ville", "apport": "Le gaz arrive par le tuyau : les chaudières des lignes réglées sur la Capitale brûlent du gaz sans stock ni livraison." }
       }
     },
     "fusion": {

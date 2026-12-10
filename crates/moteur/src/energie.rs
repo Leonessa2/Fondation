@@ -144,6 +144,14 @@ pub fn calculer_avec(
     let generation = |g: u8| regles.generations.get(g as usize);
 
     for ligne in &centrale.lignes {
+        // D882 : chaque ligne choisit ses sources ; hors Capitale, le réseau n'y entre pas.
+        let eau_reseau = if ligne.source_eau == crate::types::SourceEau::Capitale {
+            reseaux.eau_m3h_par_ligne
+        } else {
+            0.0
+        };
+        let gaz_reseau =
+            reseaux.gaz && ligne.source_chaudieres == crate::types::SourceChaudieres::Capitale;
         let etage =
             |piece| -> Vec<&Generation> { ligne.pieces(piece).filter_map(generation).collect() };
         // Chaque chaudière prend son combustible. Celle d'origine accepte les mêmes que la Gen I, mais
@@ -157,7 +165,7 @@ pub fn calculer_avec(
         let (mut besoin, mut a_sec, mut chaudiere_th) = (false, 0, 0.0);
         for g in ligne.pieces(Piece::Chaudiere) {
             let Some(fiche) = generation(g) else { continue };
-            let combustible = combustible_pour(regles, centrale, ligne, g.max(1), reseaux.gaz);
+            let combustible = combustible_pour(regles, centrale, ligne, g.max(1), gaz_reseau);
             if g > 0 {
                 besoin = true;
                 if combustible.is_none() {
@@ -181,19 +189,15 @@ pub fn calculer_avec(
         let turbines = etage(Piece::Turbine);
         // D881 : réglée sur la Capitale, la ligne prend l'eau du réseau seule (les pompes ne forent pas et ne
         // consomment rien) ; réglée sur le forage, ou sans réseau, les pompes forent.
-        let capitale = reseaux.eau_m3h_par_ligne > 0.0;
+        let capitale = eau_reseau > 0.0;
         let pompes_m3h: f64 = pompes.iter().map(|g| g.pompe_m3h).sum();
-        let pompe_m3h = if capitale {
-            reseaux.eau_m3h_par_ligne
-        } else {
-            pompes_m3h
-        };
+        let pompe_m3h = if capitale { eau_reseau } else { pompes_m3h };
         let turbine_th: f64 = turbines.iter().map(|g| g.turbine_th).sum();
 
         // La ligne tourne au rythme de son étage le plus faible (D578).
         let vapeur_th = (charge * chaudiere_th).min(pompe_m3h).min(turbine_th);
         // D860 : l'eau du réseau passe la première ; on paie ce qui est tiré.
-        resultat.eau_reseau_m3h += reseaux.eau_m3h_par_ligne.min(vapeur_th).max(0.0);
+        resultat.eau_reseau_m3h += eau_reseau.min(vapeur_th).max(0.0);
         let charge_effective = if chaudiere_th > 0.0 {
             vapeur_th / chaudiere_th
         } else {
@@ -209,7 +213,7 @@ pub fn calculer_avec(
                 * libm::pow(charge_effective, regles.exposant_combustible)
                 * economie
                 * chaudiere.part;
-            if kg_h > 0.0 && reseaux.gaz && c == Combustible::Gaz {
+            if kg_h > 0.0 && gaz_reseau && c == Combustible::Gaz {
                 // Le gaz de ville vient du réseau d'abord : le stock n'y touche pas, sauf délestage (D864).
                 let manque = reseaux.gaz_manque.clamp(0.0, 1.0);
                 resultat.gaz_reseau_kg_h += kg_h * (1.0 - manque);

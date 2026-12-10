@@ -89,3 +89,5 @@ Format inchangé : numéro · date · décision · pourquoi. On ajoute à la fin
   - Un Superviseur retiré reste dans `lieux.json` en `"type": "retire"` (D1010) ; les lignes qui n'atteignent plus une ville sont rebranchées au plus proche.
   - Un bastion « à côté de » un Superviseur est posé à environ 12 km de lui, du côté de la ruche la plus proche.
   - Les bastions ajoutés à la main sont gardés à chaque nouveau calcul (`bastions_manuels.json` de chaque planète).
+
+**D1012 · 10/12/2026 · Tolérances après le retrait des Superviseurs** (Jonathan, 10/12 : « tout tolérer ») : avec moins de Superviseurs (D1011), le réseau radar voit un peu moins. Angle mort toléré jusqu'à **32 %** (au lieu de 30 %, D1007 ; mesuré au plus 31,4 % en hiver sur Jademe) ; terres cachées aux aériens tolérées jusqu'à **8 %** (au lieu de 7 % ; 7,7 % sur Jademe, 7,9 % sur Naesepe). Aucune forêt retouchée pour ça.

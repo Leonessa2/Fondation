@@ -4,7 +4,8 @@
   // Un étage additionne ses pièces ; la ligne tourne au rythme du plus faible. Une pièce par étage :
   // grandes cartes ; plusieurs emplacements : cartes compactes. Ses « Réglages généraux » ouvrent la
   // puissance dans le visiophone (D538). Pendant la prise en main, c'est la seule partie de la
-  // Centrale que l'IA montre, et seul ce bouton répond.
+  // Centrale que l'IA montre, et seul ce bouton répond. D882 : chaque étage est une colonne, son bouton « Réglages »
+  // vaut pour toutes ses pièces de la ligne, et dessous ses emplacements numérotés.
   import { jeu, nomObjet } from '../../lib/base.svelte';
   import { etageDe, forceEtage, forcePiece, performance, PIECES_LIGNE } from '../../lib/batiments';
   import { mw, nombre, rebours, remplir } from '../../lib/format';
@@ -150,11 +151,23 @@
                   <span class="somme">{nombre(forces[e])}<small> {UNITES[piece]}</small></span>
                 </p>
                 <span class="barre"><span style:width="{(forces[e] / plusFort) * 100}%"></span></span>
+                <!-- D882 : les réglages de tout l'étage de la ligne (sources, ordre des combustibles, puissance). -->
+                <button
+                  class="regl"
+                  class:choisie={estSelection({ genre: 'etage', ligne: i, piece })}
+                  aria-pressed={estSelection({ genre: 'etage', ligne: i, piece })}
+                  disabled={debut}
+                  onclick={() => basculer({ genre: 'etage', ligne: i, piece })}
+                >
+                  {t.reglages_etage}
+                </button>
               </div>
               <div class="corps" style:--col={2 * e + 1} style:--etage={e + 1}>
                 {#each { length: places } as _, place (place)}
                   {@const generation = etage[place] ?? null}
                   {@const choisie = estSelection({ genre: 'piece', ligne: i, piece, place })}
+                  <!-- D882 : chaque emplacement de la colonne porte son numéro, du premier au dernier. -->
+                  <span class="place">{remplir(t.emplacement_k, { n: place + 1 })}</span>
                   {#if generation === null}
                     <button
                       class="vide"
@@ -391,6 +404,35 @@
     flex-direction: column;
     gap: 8px;
     min-width: 0;
+  }
+  /* D882 : le bouton des réglages de l'étage, sous sa barre, et le numéro de chaque emplacement. */
+  .regl {
+    align-self: flex-end;
+    margin-top: 8px;
+    padding: 4px 10px;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    background: rgba(4, 10, 22, 0.6);
+    font: 600 11px var(--titre);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #c9dbef;
+    cursor: pointer;
+  }
+  .regl:hover:not(:disabled),
+  .regl.choisie {
+    border-color: #43d1ff;
+    color: #43d1ff;
+  }
+  .regl:disabled {
+    color: #5d7590;
+    cursor: default;
+  }
+  .place {
+    margin-bottom: -4px;
+    font: 600 10.5px var(--titre);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #7d95b8;
   }
   .fleche {
     display: flex;

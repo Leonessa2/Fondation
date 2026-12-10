@@ -72,7 +72,7 @@ equipe = true
 # maximum d'une journée, le trop-perçu est déduit de la facture du lendemain ; taxe sur la consommation. Payer
 # est beaucoup plus cher que produire soi-même, mais tranquille.
 # - electricite : mw livrés au plus ; la Centrale en produit d'autant moins. tx_unite : le MWh tiré.
-# - eau : m3h_par_ligne pour chaque ligne, quand la Centrale règle ses pompes sur la Capitale (D881 : l'eau du
+# - eau : m3h_par_ligne pour chaque ligne, dont les pompes sont réglées sur la Capitale (D881, D882 : l'eau du
 #   réseau remplace alors celle des pompes, qui ne consomment rien). tx_unite : le m³ tiré.
 # - gaz : le gaz de ville, sans stock ni livraison, pour les chaudières réglées sur la Capitale (D881).
 #   tx_unite : le kg brûlé.

@@ -438,6 +438,12 @@ pub struct Ligne {
     #[serde(default)]
     #[ts(type = "number")]
     pub fin_installation: i64,
+    /// D881, D882 : la source d'eau des pompes de la ligne (Capitale ou forage).
+    #[serde(default)]
+    pub source_eau: crate::types::SourceEau,
+    /// D881, D882 : la source des chaudières de la ligne (gaz de la Capitale ou combustible de l'Entrepôt).
+    #[serde(default)]
+    pub source_chaudieres: crate::types::SourceChaudieres,
 }
 
 impl Ligne {
@@ -496,12 +502,6 @@ pub struct EtatCentrale {
     /// Fin du verrou de réglage (0 = aucun).
     #[ts(type = "number")]
     pub fin_verrou: i64,
-    /// D881 : la source d'eau des pompes (Capitale ou forage).
-    #[serde(default)]
-    pub eau: crate::types::SourceEau,
-    /// D881 : la source des chaudières (gaz de la Capitale ou combustible de l'Entrepôt).
-    #[serde(default)]
-    pub chaudieres: crate::types::SourceChaudieres,
 }
 
 impl EtatCentrale {
@@ -674,8 +674,6 @@ impl EtatBase {
                 mode: Mode::Manuel,
                 charge_pct: 100,
                 fin_verrou: 0,
-                eau: Default::default(),
-                chaudieres: Default::default(),
             },
             commandement: EtatCommandement {
                 ia: false,
