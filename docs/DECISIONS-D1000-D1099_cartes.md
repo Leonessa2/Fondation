@@ -52,3 +52,9 @@ Format inchangé : numéro · date · décision · pourquoi. On ajoute à la fin
 - **Angle mort radar** : cible 22–28 %, toléré jusqu'à **30 %**.
 - **Durée des raids** (rapport au trajet direct) : cible 1,9 au plus, tolérée jusqu'à **1,95**.
 - Le contrôle (`maquettes/atelier-idees/relief-radar/outils/controle.mjs`) compte ces valeurs comme tenues.
+
+**D1008 · 10/12/2026 · Emplacements que rien ne relie : tranchés au cas par cas** (Jonathan, 10/12 : « au cas par cas », « j'ai besoin de voir les cartes en entier », puis « ok pour tes recommandations pour tous » ; précise D298 et le critère B4) :
+- Après les passages ouverts par les marées (cols et gués courts) et le petit décalage des bases, 69 emplacements restaient sans deux chemins à marée moyenne ou sans 2 voisins par la route (page `maquettes/outils/carte/d327/cartes-12/cas_b4/index.html`).
+- **Gardés tels quels (61)** : les Superviseurs (ils portent des lignes), les départs (équilibre des départs), les bases coupées dans une seule saison (la marée en a le droit, D298). Liste : `d327/cartes-12/b4_acceptes.json` ; la vérification les compte comme acceptés.
+- **Retirées (3)** : bases à moins de 20 km d'une ville, au bord du rayon déjà vidé (Teide 628, Ossane 605, Aurèle 175).
+- **Déplacées plus loin (5)** : bases coupées dans 2 ou 3 saisons (Veyra 511, 584, 737 ; Ossane 786 ; Lazuria 136).

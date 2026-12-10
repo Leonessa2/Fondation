@@ -3668,6 +3668,27 @@ pub fn mi_parcours(planete: &str, maintenant: i64) -> Result<EtatBase, Refus> {
     Ok(etat)
 }
 
+/// Toute la prise en main jouée comme un joueur pressé (le simulateur d'équilibrage, D871) : chaque geste dès
+/// qu'il est possible, sinon on attend 20 s (un trajet, un cargo). Rend la base en jeu libre et l'heure de la fin.
+pub fn prise_en_main_jouee(planete: &str, debut: i64) -> Result<(EtatBase, i64), Refus> {
+    let d = crate::donnees::donnees_de(planete);
+    let mut etat = EtatBase::arrivee_avec(d, debut);
+    let mut maintenant = debut;
+    // Garde-fou : une semaine au plus.
+    while etat.tutoriel < TUTO_LIBRE {
+        if maintenant > debut + 7 * 86_400 {
+            return Err(Refus::DemandeInvalide);
+        }
+        let avant = etat.tutoriel;
+        let geste = geste_attendu(d, &etat);
+        if jouer(&mut etat, &geste, maintenant).is_err() || etat.tutoriel == avant {
+            maintenant += 20;
+            temps::avancer_avec(d, &mut etat, maintenant);
+        }
+    }
+    Ok((etat, maintenant))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -6521,5 +6542,16 @@ mod tests {
         etat.ligue = Some(crate::types::Ligue::Worker);
         jouer(&mut etat, &choisir, T0).unwrap();
         assert_eq!(etat.faconneuse.recette.as_deref(), Some("munitions_laser"));
+    }
+}
+
+#[cfg(test)]
+mod prise_en_main_du_simulateur {
+    /// D871 : le simulateur d'équilibrage joue toute la prise en main ; elle doit aboutir au jeu libre.
+    #[test]
+    fn la_prise_en_main_se_joue_jusqu_au_bout() {
+        let (etat, fin) = super::prise_en_main_jouee("teide", 1_797_206_400).expect("jouée");
+        assert_eq!(etat.tutoriel, crate::etat::TUTO_LIBRE);
+        assert!(fin > 1_797_206_400);
     }
 }

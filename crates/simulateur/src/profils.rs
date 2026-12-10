@@ -1,0 +1,45 @@
+//! Les joueurs décrits dans `profils.toml` : quand ils se connectent, et comment ils jouent.
+
+use serde::Deserialize;
+
+#[derive(Debug, Deserialize)]
+pub struct Profils {
+    pub joueur: Vec<Profil>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Profil {
+    pub nom: String,
+    pub description: String,
+    /// Heures de connexion (heure de Paris), chaque jour où le joueur vient.
+    pub heures: Vec<f64>,
+    /// Un jour sur N.
+    #[serde(default = "un")]
+    pub tous_les: u32,
+    /// Heures du samedi et du dimanche ; vide : comme en semaine (et le joueur vient chaque jour du week-end).
+    #[serde(default)]
+    pub week_end: Vec<f64>,
+    #[serde(default)]
+    pub ecart_min: f64,
+    #[serde(default)]
+    pub confort: bool,
+    #[serde(default)]
+    pub priorite: Vec<String>,
+    /// Sort le Buggy avec Charly à chaque connexion (s'il est reposé), pour chercher des points d'intérêt.
+    #[serde(default)]
+    pub explore: bool,
+    /// Durée d'une sortie, en minutes réelles.
+    #[serde(default = "vingt")]
+    pub exploration_min: f64,
+    /// Après une vague perdue, remplace une vieille tourelle par une tourelle UV de génération I (800 TX).
+    #[serde(default)]
+    pub defense: bool,
+}
+
+fn un() -> u32 {
+    1
+}
+
+fn vingt() -> f64 {
+    20.0
+}

@@ -1,0 +1,1155 @@
+//! Un joueur automatique : à chaque connexion, il fait ce qu'un joueur sensé ferait, dans cet ordre.
+//!
+//! 1. Entretien : réparer les dégâts (Repair), purger un bâtiment corrompu, racheter des munitions.
+//! 2. Exploration (si son profil le prévoit) : une sortie en Buggy avec Charly, qui repère des points d'intérêt ;
+//!    il va les récupérer (les épaves donnent des plaques, la seule source de plaques hors ligue Worker), puis rentre.
+//! 3. Logistique : vider la Raffinerie et la Fonderie, les recharger, vendre le reste à Sellr en un lot, évacuer
+//!    les déchets quand ils encombrent (ils servent de justificatif à l'inspection de la Capitale).
+//! 4. Investissements, du plus rentable au moins rentable : robots miniers, androïdes (CPU), Fonderie (lingots),
+//!    Centrale de génération I quand l'énergie manque, puis les améliorations utiles, puis les autres.
+//!
+//! Le joueur ne lit que ce que l'écran lui montrerait (l'état de sa base, les prix), et tout passe par
+//! `actions::jouer` : il est refusé exactement comme un vrai joueur.
+
+use std::collections::BTreeMap;
+
+use moteur::actions::{jouer_avec, peut_ameliorer, Action, Materiau, Refus};
+use moteur::bilan::{self, Bilan};
+use moteur::donnees::Donnees;
+use moteur::etat::EtatBase;
+use moteur::stockage;
+use moteur::temps::avancer_avec;
+use moteur::types::{IdBatiment, Mode, Piece};
+
+use crate::mesure::Suivi;
+use crate::profils::Profil;
+
+/// Les TX gardés de côté pour les imprévus (Repair, munitions).
+const RESERVE_TX: i64 = 150;
+/// Pas de temps pendant une sortie en Buggy (le joueur regarde l'écran).
+const PAS_S: i64 = 20;
+
+pub struct Joueur {
+    pub profil: Profil,
+    graine: u64,
+    /// Le joueur a vu « Quais occupés » à sa dernière connexion.
+    quais_pleins: bool,
+    /// Combien de points d'intérêt il a récupérés, et ce qu'ils lui ont rapporté.
+    pub trouvailles: u32,
+    pub butin: BTreeMap<String, f64>,
+    /// Le jour où certaines choses sont arrivées pour la première fois.
+    pub premieres: BTreeMap<&'static str, i64>,
+    vagues_perdues_vues: u32,
+    journal_vu: i64,
+}
+
+impl Joueur {
+    pub fn nouveau(profil: Profil, rang: u64) -> Joueur {
+        Joueur {
+            profil,
+            graine: 0x9E37_79B9_7F4A_7C15 ^ (rang + 1).wrapping_mul(0xBF58_476D_1CE4_E5B9),
+            quais_pleins: false,
+            trouvailles: 0,
+            butin: BTreeMap::new(),
+            premieres: BTreeMap::new(),
+            vagues_perdues_vues: 0,
+            journal_vu: i64::MIN,
+        }
+    }
+
+    /// Un nombre au hasard dans [0, 1), toujours le même d'un essai à l'autre.
+    fn hasard(&mut self) -> f64 {
+        self.graine ^= self.graine << 13;
+        self.graine ^= self.graine >> 7;
+        self.graine ^= self.graine << 17;
+        (self.graine >> 11) as f64 / (1u64 << 53) as f64
+    }
+
+    /// Les heures de connexion entre `debut` (un lundi, 0 h UTC) et `fin`.
+    pub fn connexions(&mut self, debut: i64, fin: i64) -> Vec<i64> {
+        let jours = (fin - debut) / 86_400;
+        let mut heures = Vec::new();
+        for j in 0..jours {
+            let week_end = j % 7 >= 5;
+            let liste = if week_end && !self.profil.week_end.is_empty() {
+                self.profil.week_end.clone()
+            } else if j % i64::from(self.profil.tous_les.max(1)) == 0 {
+                self.profil.heures.clone()
+            } else {
+                Vec::new()
+            };
+            for h in liste {
+                let ecart = (self.hasard() * 2.0 - 1.0) * self.profil.ecart_min * 60.0;
+                // Heure de Paris en hiver : UTC + 1.
+                let t = debut + j * 86_400 + ((h - 1.0) * 3600.0 + ecart).round() as i64;
+                if t > debut && t < fin {
+                    heures.push(t);
+                }
+            }
+        }
+        heures.sort_unstable();
+        heures.dedup();
+        heures
+    }
+
+    fn noter_premiere(&mut self, quoi: &'static str, t: i64) {
+        self.premieres.entry(quoi).or_insert(t);
+    }
+
+    /// Une connexion : rend l'heure à laquelle le joueur se déconnecte.
+    pub fn jouer(
+        &mut self,
+        d: &Donnees,
+        etat: &mut EtatBase,
+        debut: i64,
+        suivi: &mut Suivi,
+    ) -> i64 {
+        let mut t = debut;
+        let premiere = suivi.connexions == 0;
+        let vague_perdue = suivi.vagues_perdues > self.vagues_perdues_vues;
+        self.vagues_perdues_vues = suivi.vagues_perdues;
+        let mut j = Tentatives {
+            d,
+            suivi,
+            quais_pleins: false,
+            trace: std::env::var("SIM_TRACE").is_ok_and(|n| n == self.profil.nom),
+        };
+        if j.trace {
+            for m in etat.journal.iter().filter(|m| m.instant > self.journal_vu) {
+                eprintln!(
+                    "    journal {:.2} : {:?}",
+                    (m.instant - crate::DEBUT) as f64 / 86_400.0,
+                    m.quoi
+                );
+            }
+        }
+        self.journal_vu = etat
+            .journal
+            .iter()
+            .map(|m| m.instant)
+            .max()
+            .unwrap_or(self.journal_vu);
+        if premiere {
+            installer(&mut j, etat, t);
+        }
+        entretenir(&mut j, etat, t);
+        if self.profil.defense {
+            defendre(&mut j, etat, t, vague_perdue);
+        }
+        if self.profil.explore {
+            t = self.explorer(&mut j, etat, t);
+        }
+        logistique(&mut j, etat, t, self.profil.confort);
+        let fonderie_avant = etat.installes.contains(&IdBatiment::Fonderie);
+        // Le joueur attend ses cargos (une minute et demie pour la Métropole proche) : le paiement des ventes
+        // tombe, le quai se libère, et il achète. Trois tours au plus.
+        for _ in 0..3 {
+            t = attendre_cargos(d, etat, t);
+            j.quais_pleins = false;
+            investir(
+                &mut j,
+                etat,
+                t,
+                self.profil.confort,
+                self.quais_pleins,
+                &self.profil.priorite,
+            );
+            if !j.quais_pleins {
+                break;
+            }
+        }
+        if !fonderie_avant && etat.installes.contains(&IdBatiment::Fonderie) {
+            self.noter_premiere("fonderie", t);
+        }
+        self.quais_pleins = j.quais_pleins;
+        t
+    }
+
+    /// Une sortie en Buggy : Charly au poste, cap au hasard, chaque point repéré est récupéré ; on rentre quand
+    /// Charly est fatigué, la soute pleine ou le temps écoulé, et on décharge.
+    fn explorer(&mut self, j: &mut Tentatives, etat: &mut EtatBase, debut: i64) -> i64 {
+        let d = j.d;
+        let mut t = debut;
+        if etat.flottes.is_empty()
+            || etat.flottes[0]
+                .trajet
+                .as_ref()
+                .is_some_and(|tr| tr.arrivee > t)
+        {
+            return t;
+        }
+        let base = etat.position(d);
+        decharger_si_a_la_base(j, etat, t, base);
+        for equipier in ["charly", "graham"] {
+            if moteur::equipage::flotte_de(etat, equipier).is_none() && etat.stock(equipier) >= 1.0
+            {
+                j.essai(
+                    etat,
+                    &Action::ChargerSoute {
+                        flotte: 0,
+                        objet: equipier.into(),
+                        quantite: 1.0,
+                    },
+                    t,
+                    false,
+                );
+            }
+            if etat.flottes[0]
+                .soute
+                .get(equipier)
+                .is_some_and(|q| *q >= 0.5)
+            {
+                j.essai(
+                    etat,
+                    &Action::MonterEquipement {
+                        flotte: 0,
+                        position: 0,
+                        objet: equipier.into(),
+                    },
+                    t,
+                    false,
+                );
+            }
+        }
+        if moteur::equipage::flotte_de(etat, "charly").is_none() {
+            return t;
+        }
+        let fatigue = d.flottes.interet.fatigue_pct;
+        if moteur::equipage::forme_a(d, etat, "charly", t) < fatigue {
+            return t;
+        }
+        let fin = t + (self.profil.exploration_min * 60.0) as i64;
+        let mut recuperes = std::collections::BTreeSet::new();
+        'sortie: while t < fin && moteur::equipage::forme_a(d, etat, "charly", t) >= fatigue {
+            // Un cap au hasard, à 2 000 à 4 000 unités de la base (10 à 20 minutes réelles de route).
+            let mut parti = false;
+            for _ in 0..12 {
+                let angle = self.hasard() * std::f64::consts::TAU;
+                let loin = 2_000.0 + self.hasard() * 2_000.0;
+                let (x, y) = (base[0] + loin * angle.cos(), base[1] + loin * angle.sin());
+                if j.essai(etat, &Action::Deplacer { flotte: 0, x, y }, t, false) {
+                    parti = true;
+                    break;
+                }
+            }
+            if !parti {
+                break;
+            }
+            while t < fin
+                && etat.flottes[0]
+                    .trajet
+                    .as_ref()
+                    .is_some_and(|tr| tr.arrivee > t)
+            {
+                t += PAS_S;
+                avancer_avec(d, etat, t);
+                // Un conteneur ne donne qu'une pompe (personne ne la rachète) et 40 kg de carburant : une fois
+                // qu'on a une pompe de rechange, on le laisse.
+                let assez_de_pompes = etat.stock("pompe_1") >= 1.0;
+                let point = etat
+                    .points_interet
+                    .iter()
+                    .find(|p| {
+                        p.expire > t
+                            && !recuperes.contains(&p.numero)
+                            && !(p.sorte == "conteneur" && assez_de_pompes)
+                    })
+                    .map(|p| (p.numero, p.point));
+                let Some((numero, ici)) = point else { continue };
+                recuperes.insert(numero);
+                if !j.essai(
+                    etat,
+                    &Action::Deplacer {
+                        flotte: 0,
+                        x: ici[0],
+                        y: ici[1],
+                    },
+                    t,
+                    false,
+                ) {
+                    continue;
+                }
+                t = attendre_arrivee(d, etat, t, t + 1800);
+                if j.essai(
+                    etat,
+                    &Action::RecupererInteret { flotte: 0, numero },
+                    t,
+                    false,
+                ) {
+                    self.trouvailles += 1;
+                    self.noter_premiere("trouvaille", t);
+                } else if etat.flottes[0].soute_kg(d) > 0.0 {
+                    // La soute est pleine : on rentre.
+                    break 'sortie;
+                }
+                break;
+            }
+        }
+        // Retour et déchargement.
+        if j.essai(
+            etat,
+            &Action::Deplacer {
+                flotte: 0,
+                x: base[0],
+                y: base[1],
+            },
+            t,
+            false,
+        ) {
+            t = attendre_arrivee(d, etat, t, t + 3600);
+        }
+        let soute = etat.flottes[0].soute.clone();
+        if decharger_si_a_la_base(j, etat, t, base) {
+            for (objet, q) in soute {
+                *self.butin.entry(objet).or_insert(0.0) += q;
+            }
+        }
+        t
+    }
+}
+
+/// Ce que le joueur tente : chaque refus est compté (pour le rapport), sauf ceux qui ne disent rien de
+/// l'équilibrage (le joueur essaie, attend, réessaie).
+struct Tentatives<'a> {
+    d: &'a Donnees,
+    suivi: &'a mut Suivi,
+    quais_pleins: bool,
+    /// SIM_TRACE=<nom du joueur> : chaque geste et sa réponse, sur la sortie d'erreur.
+    trace: bool,
+}
+
+impl Tentatives<'_> {
+    fn essai(&mut self, etat: &mut EtatBase, action: &Action, t: i64, compter: bool) -> bool {
+        let resultat = jouer_avec(self.d, etat, action, t);
+        if self.trace {
+            let jour = (t - crate::DEBUT) as f64 / 86_400.0;
+            eprintln!("j{jour:.2} {:>6} TX  {action:?} → {resultat:?}", etat.tx);
+        }
+        match resultat {
+            Ok(()) => true,
+            Err(refus) => {
+                if refus == Refus::QuaisOccupes {
+                    self.quais_pleins = true;
+                }
+                if compter {
+                    self.suivi.refus(nom_refus(&refus));
+                }
+                false
+            }
+        }
+    }
+}
+
+fn nom_refus(r: &Refus) -> String {
+    format!("{r:?}")
+}
+
+/// Attend que les cargos en route arrivent (jusqu'à 15 minutes) : rend la nouvelle heure.
+fn attendre_cargos(d: &Donnees, etat: &mut EtatBase, t: i64) -> i64 {
+    let fin = etat
+        .commandes
+        .iter()
+        .map(|c| c.arrivee)
+        .filter(|a| *a <= t + 900)
+        .max();
+    match fin {
+        Some(a) if a > t => {
+            avancer_avec(d, etat, a + 1);
+            a + 1
+        }
+        _ => t,
+    }
+}
+
+fn attendre_arrivee(d: &Donnees, etat: &mut EtatBase, mut t: i64, limite: i64) -> i64 {
+    while t < limite
+        && etat.flottes[0]
+            .trajet
+            .as_ref()
+            .is_some_and(|tr| tr.arrivee > t)
+    {
+        t += PAS_S;
+        avancer_avec(d, etat, t);
+    }
+    t
+}
+
+fn decharger_si_a_la_base(j: &mut Tentatives, etat: &mut EtatBase, t: i64, base: [f64; 2]) -> bool {
+    let f = &etat.flottes[0];
+    let a_la_base = moteur::trajets::distance(f.position, base) <= j.d.flottes.regles.portee_u
+        && f.trajet.as_ref().is_none_or(|tr| tr.arrivee <= t);
+    let a_decharger = f
+        .soute
+        .iter()
+        .any(|(objet, q)| *q > 0.0 && !["charly", "graham"].contains(&objet.as_str()));
+    a_la_base && a_decharger && j.essai(etat, &Action::Decharger { flotte: 0 }, t, false)
+}
+
+/// La première connexion : Métropole la plus proche en favorite, Centrale à fond (la ligne d'origine ne brûle
+/// rien d'utile), robots d'entretien à la Foreuse.
+fn installer(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+    let proche = j.d.ville_proche().id.clone();
+    j.essai(etat, &Action::ChoisirMetropole { ville: proche }, t, false);
+    j.essai(
+        etat,
+        &Action::ReglerPuissance {
+            mode: Mode::Manuel,
+            charge_pct: 100,
+        },
+        t,
+        false,
+    );
+    while etat.stock("robx_0") >= 1.0
+        && j.essai(etat, &Action::PoserRobot { generation: 0 }, t, false)
+    {}
+}
+
+fn entretenir(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+    if etat.degats_pct > 0.0 {
+        let points = etat.degats_pct.ceil() as u32;
+        j.essai(etat, &Action::CommanderRepair { points }, t, true);
+    }
+    let corrompus: Vec<IdBatiment> = etat
+        .batiments
+        .iter()
+        .filter(|(_, b)| b.corrompu)
+        .map(|(id, _)| *id)
+        .collect();
+    let mut sans_le_sou = false;
+    for batiment in corrompus {
+        if !j.essai(etat, &Action::Purger { batiment }, t, true) {
+            sans_le_sou = true;
+        }
+    }
+    // Pas de quoi purger : on vend tout ce qui se vend, roches et lingots compris (le paiement arrive avec le cargo).
+    if sans_le_sou {
+        let articles: Vec<Materiau> = etat
+            .entrepot
+            .iter()
+            .filter(|(o, q)| {
+                **q >= 1.0
+                    && !matches!(o.as_str(), "plaque" | "fil")
+                    && j.d.rachat(o, "sellr").is_some()
+            })
+            .map(|(o, q)| Materiau {
+                objet: o.clone(),
+                quantite: q.floor(),
+            })
+            .collect();
+        if !articles.is_empty() {
+            j.essai(
+                etat,
+                &Action::VendreLot {
+                    compagnie: "sellr".into(),
+                    articles,
+                },
+                t,
+                true,
+            );
+        }
+    }
+    // Munitions : de quoi tenir 3 vagues (10 kg par tourelle et par combat).
+    if !etat.tourelles.is_empty() {
+        let besoin = 30.0 * etat.tourelles.len() as f64;
+        let stock = etat.stock("munitions_uv");
+        if stock < besoin {
+            let quantite = (besoin * 2.0 - stock).ceil();
+            j.essai(
+                etat,
+                &Action::Acheter {
+                    objet: "munitions_uv".into(),
+                    quantite,
+                    ville: None,
+                },
+                t,
+                true,
+            );
+        }
+    }
+}
+
+fn est(d: &Donnees, objet: &str, categorie: &str) -> bool {
+    d.objet(objet).is_some_and(|f| f.categorie == categorie)
+}
+
+fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
+    let d = j.d;
+    // Raffinerie : vider, puis recharger avec les roches (et le minerai brut).
+    j.essai(
+        etat,
+        &Action::Vider {
+            batiment: IdBatiment::Raffinerie,
+        },
+        t,
+        false,
+    );
+    let roches: Vec<(String, f64)> = etat
+        .entrepot
+        .iter()
+        .filter(|(o, q)| **q >= 1.0 && (o.as_str() == "minerai_brut" || est(d, o, "roche")))
+        .map(|(o, q)| (o.clone(), q.floor()))
+        .collect();
+    for (objet, q) in roches {
+        let place = stockage::place_kg(d, etat, IdBatiment::Raffinerie).floor();
+        if place < 1.0 {
+            break;
+        }
+        j.essai(
+            etat,
+            &Action::Charger {
+                batiment: IdBatiment::Raffinerie,
+                objet,
+                quantite: q.min(place),
+            },
+            t,
+            false,
+        );
+    }
+    // Fonderie : lingots de fer avec la ferrite.
+    let fonderie = etat.installes.contains(&IdBatiment::Fonderie);
+    if fonderie {
+        j.essai(
+            etat,
+            &Action::Vider {
+                batiment: IdBatiment::Fonderie,
+            },
+            t,
+            false,
+        );
+        if etat.fonderie.recette.is_none() {
+            let recette = Action::ChoisirRecette {
+                batiment: IdBatiment::Fonderie,
+                recette: Some("lingot_fer".into()),
+                quantite: None,
+            };
+            j.essai(etat, &recette, t, false);
+        }
+        let q = etat
+            .stock("ferrite")
+            .floor()
+            .min(stockage::place_kg(d, etat, IdBatiment::Fonderie).floor());
+        if q >= 1.0 {
+            j.essai(
+                etat,
+                &Action::Charger {
+                    batiment: IdBatiment::Fonderie,
+                    objet: "ferrite".into(),
+                    quantite: q,
+                },
+                t,
+                false,
+            );
+        }
+    }
+    // Vente : tout ce que Sellr rachète, sauf ce qui sert à la base.
+    let b = bilan::calculer_avec(d, etat);
+    let plein = b.entrepot_kg / b.entrepot_capacite_kg.max(1.0);
+    let deborde = plein > 0.9;
+    let garder = |objet: &str| -> f64 {
+        match objet {
+            "plaque" | "fil" | "lingot_fer" => {
+                let besoin = besoin_materiau(d, etat, objet);
+                if deborde {
+                    besoin
+                } else {
+                    besoin * 2.0 + 20.0
+                }
+            }
+            // La ferraille ne s'évacue pas (le Centre de recyclage n'enlève que les scories) : vendue tout de suite.
+            "ferraille" => 0.0,
+            "scories" | "charbon" | "carburant" | "lingot_cuivre" | "minerai_brut" => f64::INFINITY,
+            "ferrite" if fonderie => f64::INFINITY,
+            o if o.starts_with("munitions") => f64::INFINITY,
+            o if est(d, o, "roche") && !deborde => f64::INFINITY,
+            _ => 0.0,
+        }
+    };
+    let articles: Vec<Materiau> = etat
+        .entrepot
+        .iter()
+        .filter(|(o, _)| d.rachat(o, "sellr").is_some())
+        .map(|(o, q)| Materiau {
+            objet: o.clone(),
+            quantite: (q - garder(o)).floor(),
+        })
+        .filter(|a| a.quantite >= 1.0)
+        .collect();
+    let valeur: f64 = articles
+        .iter()
+        .map(|a| a.quantite * d.rachat(&a.objet, "sellr").unwrap_or(0.0))
+        .sum();
+    if valeur >= 60.0 {
+        if confort
+            && etat
+                .contrats
+                .get("sellr")
+                .is_none_or(|fin| *fin < t + 86_400)
+        {
+            j.essai(
+                etat,
+                &Action::SouscrireContrat {
+                    compagnie: "sellr".into(),
+                },
+                t,
+                false,
+            );
+        }
+        j.essai(
+            etat,
+            &Action::VendreLot {
+                compagnie: "sellr".into(),
+                articles,
+            },
+            t,
+            true,
+        );
+    }
+    // Les déchets : gardés pour l'inspection, évacués quand ils prennent plus d'un quart de l'Entrepôt.
+    let dechets = etat.stock("scories") + etat.stock("ferraille");
+    if dechets > 0.25 * b.entrepot_capacite_kg {
+        j.essai(etat, &Action::EnleverDechets { flotte: None }, t, true);
+    }
+}
+
+/// Les améliorations que le joueur juge utiles maintenant, de la plus urgente à la moins urgente.
+fn utiles(d: &Donnees, etat: &EtatBase, b: &Bilan, quais_pleins: bool) -> Vec<IdBatiment> {
+    let mut v = Vec::new();
+    let debit = |id: IdBatiment| {
+        b.machines
+            .get(&id)
+            .map(|m| (m.debit_h, m.capacite_h))
+            .unwrap_or((0.0, 0.0))
+    };
+    let (roches_h, _) = debit(IdBatiment::Foreuse);
+    let (_, raffinage_h) = debit(IdBatiment::Raffinerie);
+    let robots = etat.foreuse.robots.len();
+    let places = d
+        .production
+        .foreuse
+        .places_robots(etat.niveau(IdBatiment::Foreuse));
+    if b.demande_mw > b.centrale.net_mw * 0.95 {
+        v.push(IdBatiment::Centrale);
+    }
+    if roches_h > raffinage_h * 0.8 {
+        v.push(IdBatiment::Raffinerie);
+    }
+    if robots >= places {
+        v.push(IdBatiment::Foreuse);
+    }
+    if b.entrepot_kg > 0.6 * b.entrepot_capacite_kg {
+        v.push(IdBatiment::Entrepot);
+    }
+    if quais_pleins {
+        v.push(IdBatiment::Quai);
+    }
+    let personnel = d
+        .production
+        .commandement
+        .places_personnel(etat.niveau(IdBatiment::Commandement));
+    if etat.commandement.personnel.len() >= personnel || {
+        let (prises, total) = etat.places_batiments(d);
+        prises >= total
+    } {
+        v.push(IdBatiment::Commandement);
+    }
+    if etat.installes.contains(&IdBatiment::Fonderie) {
+        v.push(IdBatiment::Fonderie);
+    }
+    v.push(IdBatiment::Chantier);
+    v
+}
+
+fn investir(
+    j: &mut Tentatives,
+    etat: &mut EtatBase,
+    t: i64,
+    confort: bool,
+    quais_pleins: bool,
+    priorite: &[String],
+) {
+    let d = j.d;
+    // Ce qui est arrivé depuis la dernière fois : robots, androïdes, kit, pièces de Centrale.
+    while etat.stock("androide_1") >= 1.0
+        && j.essai(etat, &Action::PoserAndroide { generation: 1 }, t, true)
+    {}
+    if etat.stock("kit_fonderie") >= 1.0 {
+        j.essai(
+            etat,
+            &Action::InstallerBatiment {
+                objet: "kit_fonderie".into(),
+            },
+            t,
+            true,
+        );
+    }
+    for rang in 0..etat.centrale.lignes.len() {
+        for (piece, objet) in PIECES {
+            let ligne = &etat.centrale.lignes[rang];
+            if etat.stock(objet) >= 1.0
+                && a_changer(ligne, piece)
+                && ligne.fin_installation <= t
+                && etat.niveau(IdBatiment::Centrale) >= 1
+            {
+                j.essai(
+                    etat,
+                    &Action::PoserEquipement {
+                        ligne: rang,
+                        piece,
+                        place: 0,
+                        generation: 1,
+                    },
+                    t,
+                    true,
+                );
+            }
+        }
+    }
+    let places = d
+        .production
+        .foreuse
+        .places_robots(etat.niveau(IdBatiment::Foreuse));
+    while etat.stock("robx_1") >= 1.0 {
+        if etat.foreuse.robots.len() >= places {
+            // Plus de place : un robot d'entretien part à l'équipe de maintenance.
+            let Some(position) = etat.foreuse.robots.iter().position(|g| *g == 0) else {
+                break;
+            };
+            if !j.essai(etat, &Action::RetirerRobot { position }, t, false) {
+                break;
+            }
+            j.essai(
+                etat,
+                &Action::AffecterMaintenance {
+                    generation: Some(0),
+                },
+                t,
+                false,
+            );
+        }
+        if !j.essai(etat, &Action::PoserRobot { generation: 1 }, t, true) {
+            break;
+        }
+    }
+    if !etat.commandement.maintenance.is_empty()
+        && etat.degats_pct > 0.0
+        && !etat.commandement.reparation
+    {
+        j.essai(etat, &Action::ReparerBase, t, false);
+    }
+    // Charbon pour la Centrale de génération I.
+    let b = bilan::calculer_avec(d, etat);
+    let chaudiere_qui_brule = etat
+        .centrale
+        .lignes
+        .iter()
+        .any(|l| l.chaudieres.iter().any(|c| c.is_some_and(|g| g >= 1)));
+    if chaudiere_qui_brule {
+        let charge = f64::from(etat.centrale.charge_pct.max(1)) / 100.0;
+        let a_fond = b.centrale.net_mw / charge;
+        if a_fond > 1.0 {
+            let vise = ((110.0 * b.demande_mw / a_fond).ceil() as u32).clamp(20, 100);
+            if vise.abs_diff(etat.centrale.charge_pct) >= 5 {
+                j.essai(
+                    etat,
+                    &Action::ReglerPuissance {
+                        mode: Mode::Manuel,
+                        charge_pct: vise,
+                    },
+                    t,
+                    false,
+                );
+            }
+        }
+        if confort {
+            if etat
+                .contrats
+                .get("total")
+                .is_none_or(|fin| *fin < t + 86_400)
+            {
+                j.essai(
+                    etat,
+                    &Action::SouscrireContrat {
+                        compagnie: "total".into(),
+                    },
+                    t,
+                    true,
+                );
+            }
+            if etat.plein.is_none() {
+                j.essai(
+                    etat,
+                    &Action::PleinAutomatique {
+                        combustible: Some("charbon".into()),
+                    },
+                    t,
+                    true,
+                );
+            }
+        } else {
+            // Trois jours de consommation à pleine charge, sans dépasser la capacité ; moitié moins si c'est refusé.
+            // Une ligne de génération I brûle 160 kg/h à pleine charge (40 t/h de vapeur × 4 kg) : on compte sur ce
+            // chiffre, et pas sur ce qui brûle (rien, quand la Centrale est à sec).
+            let lignes = etat
+                .centrale
+                .lignes
+                .iter()
+                .filter(|l| l.chaudieres.iter().any(|c| c.is_some_and(|g| g >= 1)))
+                .count();
+            let par_jour = 24.0 * 160.0 * lignes as f64;
+            let vise = (3.0 * par_jour).min(b.capacite_combustible_kg);
+            if b.stock_combustible_kg < vise * 0.5 {
+                let mut kg = (vise - b.stock_combustible_kg).floor();
+                while kg >= 100.0
+                    && !j.essai(
+                        etat,
+                        &Action::Acheter {
+                            objet: "charbon".into(),
+                            quantite: kg,
+                            ville: None,
+                        },
+                        t,
+                        true,
+                    )
+                {
+                    kg = (kg / 2.0).floor();
+                }
+            }
+        }
+    }
+
+    // Achats, du plus rentable au moins rentable. Chacun attend la livraison (prochaine connexion).
+    let b = bilan::calculer_avec(d, etat);
+    let cpu_libre = b.cpu_total.saturating_sub(b.cpu_utilise);
+    let marge_mw = b.centrale.net_mw - b.demande_mw;
+    let en_route = |etat: &EtatBase, objet: &str| etat.commandes.iter().any(|c| c.objet == objet);
+    let robots_gen1 = etat.foreuse.robots.iter().filter(|g| **g >= 1).count();
+    // 1. Un robot minier (400 TX, 25 kg/h) : tant qu'il y a une place (ou un robot d'entretien à remplacer),
+    //    du CPU et de l'énergie.
+    if robots_gen1 < places
+        && cpu_libre >= 1
+        && marge_mw >= 3.0
+        && !en_route(etat, "robx_1")
+        && etat.tx >= 400 + RESERVE_TX
+    {
+        j.essai(
+            etat,
+            &Action::Acheter {
+                objet: "robx_1".into(),
+                quantite: 1.0,
+                ville: None,
+            },
+            t,
+            true,
+        );
+    }
+    // 2. Un androïde (500 TX, 2 CPU) quand des robots attendent du CPU.
+    let personnel = d
+        .production
+        .commandement
+        .places_personnel(etat.niveau(IdBatiment::Commandement));
+    let robots_sans_cpu = etat.foreuse.robots.len() as f64 > b.robots_actifs as f64;
+    if (robots_sans_cpu || (cpu_libre < 1 && robots_gen1 < places))
+        && etat.commandement.personnel.len() < personnel
+        && !en_route(etat, "androide_1")
+        && etat.tx >= 500 + RESERVE_TX
+    {
+        j.essai(
+            etat,
+            &Action::Acheter {
+                objet: "androide_1".into(),
+                quantite: 1.0,
+                ville: None,
+            },
+            t,
+            true,
+        );
+    }
+    // 3. La Centrale de génération I quand l'énergie manque et que la Centrale est au niveau 1.
+    // La première ligne qui n'est pas encore toute en génération I (une nouvelle ligne s'ouvre tous les 5 niveaux).
+    let pieces_a_acheter: Vec<&str> = etat
+        .centrale
+        .lignes
+        .iter()
+        .map(|l| {
+            PIECES
+                .into_iter()
+                .filter(|(p, _)| a_changer(l, *p))
+                .map(|(_, o)| o)
+                .collect::<Vec<_>>()
+        })
+        .find(|v| !v.is_empty())
+        .unwrap_or_default();
+    if b.demande_mw > b.centrale.net_mw * 0.95 && etat.niveau(IdBatiment::Centrale) >= 1 {
+        for objet in pieces_a_acheter {
+            if etat.stock(objet) < 1.0 && !en_route(etat, objet) && etat.tx >= 400 + RESERVE_TX {
+                j.essai(
+                    etat,
+                    &Action::Acheter {
+                        objet: objet.into(),
+                        quantite: 1.0,
+                        ville: None,
+                    },
+                    t,
+                    true,
+                );
+            }
+        }
+    }
+
+    // La Fonderie (4000 TX) dès qu'une amélioration utile attend des lingots : le joueur met de côté pour elle.
+    let fonderie = etat.installes.contains(&IdBatiment::Fonderie)
+        || etat.stock("kit_fonderie") >= 1.0
+        || en_route(etat, "kit_fonderie");
+    let epargne = !fonderie
+        && utiles(d, etat, &b, quais_pleins).iter().any(|id| {
+            moteur::actions::cout_amelioration(d, *id, etat.niveau(*id) + 1)
+                .is_some_and(|c| c.materiaux.iter().any(|m| m.objet == "lingot_fer"))
+        });
+    if epargne && etat.tx >= 4000 + RESERVE_TX {
+        j.essai(
+            etat,
+            &Action::Acheter {
+                objet: "kit_fonderie".into(),
+                quantite: 1.0,
+                ville: None,
+            },
+            t,
+            true,
+        );
+    }
+
+    // 4. Les améliorations : les utiles d'abord (dans l'ordre du profil s'il en donne un), puis les autres quand
+    //    les TX débordent. Le premier refus de la plus urgente est noté : c'est ce qui bloque le joueur.
+    let mut note = false;
+    for _ in 0..40 {
+        let b = bilan::calculer_avec(d, etat);
+        let mut liste = utiles(d, etat, &b, quais_pleins);
+        if !priorite.is_empty() {
+            let rang = |id: &IdBatiment| {
+                priorite
+                    .iter()
+                    .position(|p| p.eq_ignore_ascii_case(&format!("{id:?}")))
+                    .unwrap_or(usize::MAX)
+            };
+            liste.sort_by_key(rang);
+        }
+        let autres: Vec<IdBatiment> = IdBatiment::TOUS
+            .into_iter()
+            .filter(|id| !liste.contains(id) && *id != IdBatiment::TourDrones && etat.connecte(*id))
+            .collect();
+        let mut fait = false;
+        let autres = if epargne { Vec::new() } else { autres };
+        // Énergie très en dessous de la demande, et la Centrale peut monter (ni plaque ni fil ne manque) : on
+        // n'améliore qu'elle.
+        let centrale_libre = moteur::actions::cout_amelioration(
+            d,
+            IdBatiment::Centrale,
+            etat.niveau(IdBatiment::Centrale) + 1,
+        )
+        .is_some_and(|c| {
+            c.materiaux
+                .iter()
+                .all(|m| m.objet == "lingot_fer" || etat.stock(&m.objet) >= m.quantite)
+        });
+        let manque_energie = b.demande_mw > b.centrale.net_mw * 1.1 && centrale_libre;
+        let liste: Vec<IdBatiment> = if manque_energie {
+            liste
+                .into_iter()
+                .filter(|id| *id == IdBatiment::Centrale)
+                .collect()
+        } else {
+            liste
+        };
+        let autres = if manque_energie { Vec::new() } else { autres };
+        for (rang, id) in liste.iter().chain(autres.iter()).enumerate() {
+            let utile = rang < liste.len();
+            // Chaque tranche de 5 niveaux d'un bâtiment prend 1 CPU de plus : pris aux robots de la Foreuse s'il
+            // n'en reste pas. Le joueur ne monte pas un bâtiment qui arrêterait un robot (sauf le Commandement,
+            // qui donne du CPU).
+            let tranche = d.batiments.regles.cpu_tranche_niveaux;
+            let n = etat.niveau(*id);
+            let prend_cpu = *id != IdBatiment::Commandement
+                && bilan::cpu_du_niveau(n + 1, tranche) > bilan::cpu_du_niveau(n, tranche)
+                && bilan::cpu_utilise(d, etat) + 1 + etat.foreuse.robots.len() as u32 > b.cpu_total;
+            if prend_cpu {
+                if utile && !note {
+                    note = true;
+                    // Le vrai frein est ce qui empêche le Commandement (le CPU) de monter.
+                    let cle = match peut_ameliorer(d, etat, IdBatiment::Commandement, t) {
+                        Err(Refus::MateriauxInsuffisants) => {
+                            format!("CpuRobots/{}", manque(d, etat, IdBatiment::Commandement))
+                        }
+                        Err(r @ (Refus::TxInsuffisants | Refus::EtatTropBas)) => {
+                            format!("CpuRobots/{}", nom_refus(&r))
+                        }
+                        _ => "CpuRobots".into(),
+                    };
+                    j.suivi.blocage(cle);
+                }
+                continue;
+            }
+            match peut_ameliorer(d, etat, *id, t) {
+                Ok(cout) => {
+                    let reserve = if utile {
+                        RESERVE_TX
+                    } else {
+                        RESERVE_TX + 3 * cout.tx
+                    };
+                    if etat.tx - cout.tx >= reserve
+                        && j.essai(etat, &Action::Ameliorer { batiment: *id }, t, true)
+                    {
+                        fait = true;
+                        break;
+                    }
+                    if utile && !note {
+                        note = true;
+                        j.suivi.blocage("TxInsuffisants".into());
+                    }
+                }
+                Err(Refus::RechargeEnCours) | Err(Refus::NiveauMax) => {}
+                Err(refus) => {
+                    if utile && !note {
+                        note = true;
+                        let cle = if refus == Refus::MateriauxInsuffisants {
+                            manque(d, etat, *id)
+                        } else {
+                            nom_refus(&refus)
+                        };
+                        // Faute de lingots, la Fonderie (4000 TX) : on l'achète dès qu'on peut.
+                        if cle == "Matériaux : lingot_fer"
+                            && !etat.installes.contains(&IdBatiment::Fonderie)
+                            && etat.stock("kit_fonderie") < 1.0
+                            && !en_route(etat, "kit_fonderie")
+                            && etat.tx >= 4000 + RESERVE_TX
+                        {
+                            j.essai(
+                                etat,
+                                &Action::Acheter {
+                                    objet: "kit_fonderie".into(),
+                                    quantite: 1.0,
+                                    ville: None,
+                                },
+                                t,
+                                true,
+                            );
+                        }
+                        if refus == Refus::CpuInsuffisant
+                            && etat.commandement.personnel.len()
+                                < d.production
+                                    .commandement
+                                    .places_personnel(etat.niveau(IdBatiment::Commandement))
+                            && !en_route(etat, "androide_1")
+                            && etat.tx >= 500 + RESERVE_TX
+                        {
+                            j.essai(
+                                etat,
+                                &Action::Acheter {
+                                    objet: "androide_1".into(),
+                                    quantite: 1.0,
+                                    ville: None,
+                                },
+                                t,
+                                true,
+                            );
+                        }
+                        j.suivi.blocage(cle);
+                    }
+                }
+            }
+        }
+        if !fait {
+            break;
+        }
+    }
+}
+
+const PIECES: [(Piece, &str); 3] = [
+    (Piece::Pompe, "pompe_1"),
+    (Piece::Chaudiere, "chaudiere_1"),
+    (Piece::Turbine, "turbine_1"),
+];
+
+/// Vrai si la première case de cet étage de la ligne est vide ou d'origine.
+fn a_changer(ligne: &moteur::etat::Ligne, piece: Piece) -> bool {
+    let place = match piece {
+        Piece::Pompe => &ligne.pompes,
+        Piece::Chaudiere => &ligne.chaudieres,
+        Piece::Turbine => &ligne.turbines,
+    };
+    place.first().is_none_or(|g| g.is_none_or(|g| g == 0))
+}
+
+/// Ce qu'il faut d'un matériau pour les deux prochains niveaux de chaque bâtiment de la base.
+fn besoin_materiau(d: &Donnees, etat: &EtatBase, objet: &str) -> f64 {
+    IdBatiment::TOUS
+        .into_iter()
+        .filter(|id| etat.connecte(*id))
+        .flat_map(|id| {
+            (1..=2)
+                .filter_map(move |k| moteur::actions::cout_amelioration(d, id, etat.niveau(id) + k))
+        })
+        .flat_map(|c| c.materiaux)
+        .filter(|m| m.objet == objet)
+        .map(|m| m.quantite)
+        .sum()
+}
+
+/// Après une vague perdue, une tourelle de génération I (800 TX) à la place d'une vieille tourelle.
+fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool) {
+    let d = j.d;
+    const NEUVE: &str = "tourelle_uv_sol_1";
+    if etat.stock(NEUVE) >= 1.0 {
+        let places = d
+            .production
+            .perimetre
+            .places(etat.niveau(IdBatiment::Perimetre));
+        if etat.tourelles.len() >= places {
+            if let Some(position) = etat.tourelles.iter().position(|o| o.ends_with("_0")) {
+                j.essai(etat, &Action::RetirerTourelle { position }, t, false);
+            }
+        }
+        j.essai(
+            etat,
+            &Action::PoserTourelle {
+                objet: NEUVE.into(),
+            },
+            t,
+            true,
+        );
+    }
+    let vieilles = etat.tourelles.iter().filter(|o| o.ends_with("_0")).count();
+    let places = d
+        .production
+        .perimetre
+        .places(etat.niveau(IdBatiment::Perimetre));
+    let commandee = etat.commandes.iter().any(|c| c.objet == NEUVE);
+    if vague_perdue
+        && (vieilles > 0 || etat.tourelles.len() < places)
+        && !commandee
+        && etat.tx >= 800 + RESERVE_TX
+    {
+        j.essai(
+            etat,
+            &Action::Acheter {
+                objet: NEUVE.into(),
+                quantite: 1.0,
+                ville: None,
+            },
+            t,
+            true,
+        );
+    }
+}
+
+/// Le premier matériau qui manque pour améliorer ce bâtiment.
+fn manque(d: &Donnees, etat: &EtatBase, id: IdBatiment) -> String {
+    let cout = moteur::actions::cout_amelioration(d, id, etat.niveau(id) + 1);
+    cout.and_then(|c| {
+        c.materiaux
+            .into_iter()
+            .find(|m| etat.stock(&m.objet) + 1e-9 < m.quantite)
+    })
+    .map_or("MateriauxInsuffisants".into(), |m| {
+        format!("Matériaux : {}", m.objet)
+    })
+}

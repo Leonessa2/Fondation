@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fondation — simulation d'équilibrage</title>
+<style>
+  :root {
+    --fond: #02060e;
+    --verre: rgba(4, 10, 22, 0.78);
+    --lisere: rgba(120, 190, 255, 0.2);
+    --accent: #43d1ff;
+    --texte: #e8f3ff;
+    --secondaire: #8fb0d3;
+    --discret: #5c7a9c;
+    --ok: #5fe0a0;
+    --attention: #ffb547;
+    --danger: #ff5f5f;
+    --titre: 'Rajdhani', 'Segoe UI', sans-serif;
+    --corps: 'Exo 2', 'Segoe UI', sans-serif;
+    --mono: 'Share Tech Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fond); color: var(--texte); font: 15px/1.5 var(--corps); }
+  main { max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font: 700 40px var(--titre); letter-spacing: 3px; text-transform: uppercase; margin: 0 0 6px; }
+  h2 { font: 700 20px var(--titre); letter-spacing: 2px; text-transform: uppercase; margin: 48px 0 14px; color: var(--accent); }
+  h3 { font: 700 15px var(--titre); letter-spacing: 1.5px; text-transform: uppercase; margin: 0 0 8px; }
+  p { margin: 0 0 10px; color: var(--secondaire); max-width: 80ch; }
+  .chapeau { color: var(--secondaire); margin-bottom: 8px; }
+  .legende { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 18px 0 4px; }
+  .legende span { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--secondaire); }
+  .legende i { width: 14px; height: 3px; border-radius: 2px; }
+  .graphes { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; }
+  .graphe { background: var(--verre); border: 1px solid var(--lisere); padding: 14px 14px 8px; }
+  .graphe p { font-size: 12px; margin: -4px 0 6px; }
+  svg text { font: 11px var(--mono); fill: var(--discret); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid var(--lisere); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font: 700 12px var(--titre); letter-spacing: 1px; text-transform: uppercase; color: var(--secondaire); }
+  td { font-family: var(--mono); }
+  .tableau { overflow-x: auto; background: var(--verre); border: 1px solid var(--lisere); }
+  ul { margin: 0; padding-left: 20px; color: var(--secondaire); }
+  li { margin-bottom: 8px; max-width: 90ch; }
+  li strong { color: var(--texte); }
+  .constat-attention { color: var(--attention); }
+  .pastille { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .note { font-size: 13px; color: var(--discret); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Simulation d'équilibrage</h1>
+  <p class="chapeau" id="chapeau"></p>
+  <div class="legende" id="legende"></div>
+
+  <h2>Constats</h2>
+  <ul id="constats"></ul>
+
+  <h2>Courbes</h2>
+  <div class="graphes" id="graphes"></div>
+
+  <h2>À la fin</h2>
+  <div class="tableau"><table id="fin"></table></div>
+
+  <h2>Jalons : jour où chaque joueur y arrive</h2>
+  <div class="tableau"><table id="jalons"></table></div>
+
+  <h2>Niveau de chaque bâtiment à la fin</h2>
+  <div class="tableau"><table id="batiments"></table></div>
+
+  <h2>Ce qui a bloqué les joueurs</h2>
+  <p>Combien de fois le joueur a voulu faire quelque chose et le jeu a refusé, par raison.</p>
+  <div class="tableau"><table id="refus"></table></div>
+
+  <h2>Ce que la simulation ne joue pas</h2>
+  <ul id="limites"></ul>
+  <p class="note" id="pied"></p>
+</main>
+<script>
+const D = /*DONNEES*/null;
+const COULEURS = ['#43d1ff', '#5fe0a0', '#ffb547', '#ff5f5f', '#b998ff', '#f28fd0', '#c9e265', '#7fa6ff', '#ffd27f', '#9ad8d0'];
+const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+const el = (tag, attrs = {}, texte) => {
+  const e = document.createElementNS(tag === 'svg' || ['line', 'path', 'text', 'rect', 'g', 'polyline'].includes(tag) ? 'http://www.w3.org/2000/svg' : 'http://www.w3.org/1999/xhtml', tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (texte !== undefined) e.textContent = texte;
+  return e;
+};
+const couleur = (i) => COULEURS[i % COULEURS.length];
+
+document.getElementById('chapeau').textContent = D.chapeau;
+document.getElementById('pied').textContent = D.pied;
+D.joueurs.forEach((j, i) => {
+  const s = el('span');
+  s.append(el('i', { style: `background:${couleur(i)}` }), document.createTextNode(`${j.nom} — ${j.description}`));
+  document.getElementById('legende').append(s);
+});
+for (const c of D.constats) {
+  const li = el('li');
+  li.innerHTML = c;
+  document.getElementById('constats').append(li);
+}
+for (const l of D.limites) document.getElementById('limites').append(el('li', {}, l));
+
+// Une courbe par joueur, jour en abscisse.
+function graphe(def) {
+  const W = 560, H = 240, G = 52, B = 26, Hh = 10, Dd = 12;
+  const boite = el('div', { class: 'graphe' });
+  boite.append(el('h3', {}, def.titre));
+  if (def.aide) boite.append(el('p', {}, def.aide));
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%' });
+  const jours = D.jours;
+  let max = 0;
+  for (const j of D.joueurs) for (const p of j.serie) max = Math.max(max, p[def.cle] ?? 0);
+  if (def.max) max = Math.max(max, def.max);
+  if (max <= 0) max = 1;
+  const pas = Math.pow(10, Math.floor(Math.log10(max)));
+  const grad = [1, 2, 2.5, 5, 10].map((m) => m * pas).find((g) => max / g <= 5) || pas * 10;
+  max = Math.ceil(max / grad) * grad;
+  const x = (jour) => G + (jour / jours) * (W - G - Dd);
+  const y = (v) => H - B - (v / max) * (H - B - Hh);
+  for (let v = 0; v <= max + 1e-9; v += grad) {
+    svg.append(el('line', { x1: G, x2: W - Dd, y1: y(v), y2: y(v), stroke: 'rgba(120,190,255,0.12)' }));
+    svg.append(el('text', { x: G - 6, y: y(v) + 4, 'text-anchor': 'end' }, nf.format(v >= 10000 ? v / 1000 : v) + (v >= 10000 ? 'k' : '')));
+  }
+  const pasJ = jours > 60 ? 15 : jours > 20 ? 7 : 1;
+  for (let jr = 0; jr <= jours; jr += pasJ) svg.append(el('text', { x: x(jr), y: H - 8, 'text-anchor': 'middle' }, `j${jr}`));
+  D.joueurs.forEach((j, i) => {
+    const pts = j.serie.filter((p) => p[def.cle] !== undefined).map((p) => `${x(p.jour).toFixed(1)},${y(p[def.cle]).toFixed(1)}`);
+    svg.append(el('polyline', { points: pts.join(' '), fill: 'none', stroke: couleur(i), 'stroke-width': 1.8, 'stroke-linejoin': 'round' }));
+  });
+  boite.append(svg);
+  return boite;
+}
+for (const def of D.graphes) document.getElementById('graphes').append(graphe(def));
+
+function tableau(id, entetes, lignes) {
+  const t = document.getElementById(id);
+  const tr = el('tr');
+  for (const e of entetes) tr.append(el('th', {}, e));
+  t.append(tr);
+  lignes.forEach((ligne, i) => {
+    const r = el('tr');
+    ligne.forEach((cellule, k) => {
+      const td = el('td');
+      if (k === 0) td.append(el('span', { class: 'pastille', style: `background:${couleur(i)}` }));
+      td.append(document.createTextNode(typeof cellule === 'number' ? nf.format(cellule) : cellule));
+      r.append(td);
+    });
+    t.append(r);
+  });
+}
+tableau('fin', D.fin.entetes, D.fin.lignes);
+tableau('jalons', D.jalons.entetes, D.jalons.lignes);
+tableau('batiments', D.batiments.entetes, D.batiments.lignes);
+tableau('refus', D.refus.entetes, D.refus.lignes);
+</script>
+</body>
+</html>

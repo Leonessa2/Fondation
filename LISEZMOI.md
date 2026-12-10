@@ -68,3 +68,6 @@ crée deux conteneurs, `fondation-dev` (Rust + outils, le dépôt monté sur `/c
   dans `crates/moteur-wasm/Cargo.toml`).
 - Interface : dans `client/`, `npm ci`, `npm run verifier`, `npm run build`.
 - Commentaires, messages et documents **en français**.
+
+## Simuler l'équilibrage (D871)
+`docker exec fondation-dev sh -c "cd /code && cargo run -q --release -p simulateur -- --sortie /code/target/simulation"` : les joueurs de `crates/simulateur/profils.toml` jouent 90 jours réels avec le vrai moteur ; ouvrir ensuite `target/simulation/simulation.html`. Options : `--jours N`, `--profils fichier.toml`, `--regle fichier.chemin=valeur` (change un chiffre des données pour l'essai, répétable), `--vagues` (banc des défenses), `SIM_TRACE=<joueur>` (chaque action).

@@ -1,0 +1,78 @@
+# Les joueurs du simulateur d'équilibrage. Heures en heure de Paris (l'hiver : UTC + 1).
+#
+# - heures       : heures de connexion de chaque jour (décimales : 12.5 = 12 h 30).
+# - tous_les     : se connecte un jour sur N (1 = tous les jours).
+# - week_end     : heures de connexion le samedi et le dimanche (sinon les mêmes que la semaine).
+# - ecart_min    : les connexions tombent au hasard dans ± cet écart (en minutes), le même tirage à chaque essai.
+# - confort      : prend les options qui coûtent de la marge pour moins de clics (plein automatique, contrats…).
+# - priorite     : bâtiments à monter d'abord, dans l'ordre (sinon : les plus utiles du moment, puis les autres).
+# - explore      : sort le Buggy avec Charly à chaque connexion où il est reposé (points d'intérêt : plaques…).
+# - defense      : après une vague perdue, achète une tourelle UV de génération I (800 TX) à la place d'une vieille.
+# - exploration_min : durée d'une sortie, en minutes réelles (le joueur reste connecté).
+
+[[joueur]]
+nom = "Acharné"
+exploration_min = 30
+description = "toutes les 2 h de 8 h à minuit, tous les jours"
+heures = [8, 10, 12, 14, 16, 18, 20, 22, 23.75]
+ecart_min = 20
+confort = false
+explore = true
+defense = true
+
+[[joueur]]
+nom = "Régulier"
+description = "matin, midi et soir"
+heures = [7.5, 12.5, 20]
+ecart_min = 30
+confort = false
+explore = true
+defense = true
+
+[[joueur]]
+nom = "Régulier confort"
+description = "matin, midi et soir, avec les options de confort"
+heures = [7.5, 12.5, 20]
+ecart_min = 30
+confort = true
+explore = true
+defense = true
+
+[[joueur]]
+nom = "Du soir"
+description = "une fois par jour, le soir"
+heures = [21]
+ecart_min = 45
+confort = false
+explore = true
+defense = true
+
+[[joueur]]
+nom = "Week-end"
+description = "un soir en semaine sur deux, et 4 fois par jour le week-end"
+heures = [21]
+tous_les = 2
+week_end = [10, 14, 18, 22]
+ecart_min = 45
+confort = true
+explore = true
+defense = true
+
+[[joueur]]
+nom = "Occasionnel"
+description = "un soir tous les 3 jours"
+heures = [20]
+tous_les = 3
+ecart_min = 60
+confort = true
+explore = true
+defense = true
+
+[[joueur]]
+nom = "Régulier sans Buggy"
+description = "matin, midi et soir, sans jamais sortir le Buggy"
+heures = [7.5, 12.5, 20]
+ecart_min = 30
+confort = false
+explore = false
+defense = true

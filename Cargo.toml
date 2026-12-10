@@ -1,7 +1,7 @@
 # Espace de travail Rust de Fondation (voir docs/PLAN-RUST.md §1).
 [workspace]
 resolver = "2"
-members = ["crates/moteur", "crates/moteur-wasm", "crates/serveur"]
+members = ["crates/moteur", "crates/moteur-wasm", "crates/serveur", "crates/simulateur"]
 
 [workspace.package]
 version = "0.1.0"

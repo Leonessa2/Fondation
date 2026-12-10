@@ -1,0 +1,198 @@
+//! Simulateur d'équilibrage : plusieurs joueurs automatiques jouent leur base pendant des semaines réelles, avec
+//! les vraies règles du moteur (`temps::avancer_avec`, `actions::jouer`), et l'outil écrit un rapport HTML et les
+//! chiffres en JSON. Rien ne touche au jeu en ligne : tout se passe en mémoire, en quelques secondes.
+//!
+//! ```text
+//! cargo run --release -p simulateur -- [--jours 90] [--planete teide] [--sortie simulation] [--profils fichier.toml]
+//! ```
+//!
+//! Les joueurs sont décrits dans `profils.toml` (à côté de ce fichier) : quand ils se connectent, et ce qu'ils
+//! privilégient. Chaque connexion : la base avance jusqu'à l'heure, le joueur fait ce qu'il peut (vendre, acheter,
+//! recharger, réparer, améliorer), puis se déconnecte. Une mesure est prise chaque jour à minuit et à chaque connexion.
+
+mod joueur;
+mod mesure;
+mod profils;
+mod rapport;
+mod regles;
+mod vagues;
+
+use std::path::PathBuf;
+
+use moteur::actions::{jouer_avec, prise_en_main_jouee, Action};
+use moteur::donnees::donnees_de;
+use moteur::temps::avancer_avec;
+
+use crate::joueur::Joueur;
+use crate::mesure::Suivi;
+use crate::profils::Profils;
+
+/// Lundi 14 décembre 2026, 0 h UTC : le début de la simulation (un début de saison).
+pub const DEBUT: i64 = 1_797_206_400;
+const JOUR: i64 = 86_400;
+
+struct Options {
+    jours: u32,
+    planete: String,
+    sortie: PathBuf,
+    profils: Option<PathBuf>,
+    regles: Vec<String>,
+    vagues: bool,
+}
+
+fn options() -> Options {
+    let mut o = Options {
+        jours: 90,
+        planete: "teide".into(),
+        sortie: PathBuf::from("simulation"),
+        profils: None,
+        regles: Vec::new(),
+        vagues: false,
+    };
+    let mut args = std::env::args().skip(1);
+    while let Some(a) = args.next() {
+        let mut valeur = || {
+            args.next()
+                .unwrap_or_else(|| arreter(&format!("{a} : valeur manquante")))
+        };
+        match a.as_str() {
+            "--jours" => {
+                o.jours = valeur()
+                    .parse()
+                    .unwrap_or_else(|_| arreter("--jours : un nombre"))
+            }
+            "--planete" => o.planete = valeur(),
+            "--sortie" => o.sortie = PathBuf::from(valeur()),
+            "--profils" => o.profils = Some(PathBuf::from(valeur())),
+            "--vagues" => o.vagues = true,
+            "--regle" => o.regles.push(valeur()),
+            "--aide" | "-h" | "--help" => {
+                println!("simuler [--jours 90] [--planete teide] [--sortie simulation] [--profils fichier.toml] [--regle fichier.chemin=valeur]… [--vagues]");
+                std::process::exit(0);
+            }
+            autre => arreter(&format!("option inconnue : {autre}")),
+        }
+    }
+    o
+}
+
+fn arreter(message: &str) -> ! {
+    eprintln!("simuler : {message}");
+    std::process::exit(2);
+}
+
+fn main() {
+    let o = options();
+    let profils = match &o.profils {
+        Some(chemin) => std::fs::read_to_string(chemin)
+            .unwrap_or_else(|e| arreter(&format!("{}: {e}", chemin.display()))),
+        None => include_str!("../profils.toml").to_string(),
+    };
+    let profils: Profils =
+        toml::from_str(&profils).unwrap_or_else(|e| arreter(&format!("profils : {e}")));
+    let mut donnees = donnees_de(&o.planete).clone();
+    for regle in &o.regles {
+        regles::appliquer(&mut donnees, regle).unwrap_or_else(|e| arreter(&format!("--regle {e}")));
+    }
+    let d = &donnees;
+    if o.vagues {
+        vagues::tableau(d);
+        return;
+    }
+    let fin = DEBUT + i64::from(o.jours) * JOUR;
+
+    let mut joueurs: Vec<(Joueur, moteur::etat::EtatBase, Suivi)> = Vec::new();
+    for (rang, profil) in profils.joueur.iter().enumerate() {
+        // Chaque joueur arrive au début, et passe la prise en main (on ne simule que le jeu libre).
+        // La prise en main jouée en entier, comme un joueur pressé (quelques minutes), puis le jeu libre.
+        let (mut etat, fin_tuto) = prise_en_main_jouee(&o.planete, DEBUT)
+            .unwrap_or_else(|r| arreter(&format!("prise en main : {r:?}")));
+        jouer_avec(d, &mut etat, &Action::PasserTutoriel, fin_tuto)
+            .unwrap_or_else(|r| arreter(&format!("prise en main : {r:?}")));
+        let joueur = Joueur::nouveau(profil.clone(), rang as u64);
+        let suivi = Suivi::nouveau();
+        joueurs.push((joueur, etat, suivi));
+    }
+
+    for (joueur, etat, suivi) in &mut joueurs {
+        let mut minuit = DEBUT;
+        let mut libre = DEBUT;
+        for t in joueur.connexions(DEBUT, fin) {
+            // Encore en sortie de la connexion d'avant.
+            if t <= libre {
+                continue;
+            }
+            // Les mesures de minuit tombées avant cette connexion.
+            while minuit <= t {
+                avancer_avec(d, etat, minuit);
+                suivi.mesurer(d, etat, minuit, DEBUT, false);
+                minuit += JOUR;
+            }
+            avancer_avec(d, etat, t);
+            libre = joueur.jouer(d, etat, t, suivi);
+            suivi.mesurer(d, etat, libre, DEBUT, true);
+        }
+        while minuit <= fin {
+            avancer_avec(d, etat, minuit);
+            suivi.mesurer(d, etat, minuit, DEBUT, false);
+            minuit += JOUR;
+        }
+        eprintln!(
+            "{:<14} niveau de base {:>4} · {:>9} TX · {} connexions",
+            joueur.profil.nom,
+            etat.niveau_base(),
+            etat.tx,
+            suivi.connexions
+        );
+        if std::env::var("SIM_TRACE").is_ok_and(|n| n == joueur.profil.nom) {
+            let mut contenu: Vec<(&String, f64)> = etat
+                .entrepot
+                .iter()
+                .map(|(o, q)| (o, q * d.poids_kg(o)))
+                .collect();
+            contenu.sort_by(|a, b| b.1.total_cmp(&a.1));
+            eprintln!("Entrepôt (kg) : {:?}", &contenu[..contenu.len().min(12)]);
+            let b = moteur::bilan::calculer_avec(d, etat);
+            eprintln!("Centrale : niveau {} · lignes {:?} · stock {:?} · charge {} · net {:.1} MW · demande {:.1}", etat.niveau(moteur::types::IdBatiment::Centrale), etat.centrale.lignes, etat.centrale.stock, etat.centrale.charge_pct, b.centrale.net_mw, b.demande_mw);
+            eprintln!(
+                "Fonderie : {:?} · machine {:?} · ferrite {:.0} · lingots {:.0}",
+                etat.fonderie,
+                b.machines.get(&moteur::types::IdBatiment::Fonderie),
+                etat.stock("ferrite"),
+                etat.stock("lingot_fer")
+            );
+            eprintln!("Machines : {:?}", b.machines);
+            for id in moteur::types::IdBatiment::TOUS {
+                eprintln!(
+                    "  {id:?} {} → {:?} · coût {:?}",
+                    etat.niveau(id),
+                    moteur::actions::peut_ameliorer(d, etat, id, fin).map(|c| c.tx),
+                    moteur::actions::cout_amelioration(d, id, etat.niveau(id) + 1)
+                        .map(|c| c.materiaux)
+                );
+            }
+            eprintln!(
+                "Niveaux : {:?}",
+                etat.batiments
+                    .iter()
+                    .map(|(k, v)| (k, v.niveau))
+                    .collect::<Vec<_>>()
+            );
+        }
+    }
+
+    std::fs::create_dir_all(&o.sortie)
+        .unwrap_or_else(|e| arreter(&format!("{}: {e}", o.sortie.display())));
+    let suivis: Vec<(&Joueur, &moteur::etat::EtatBase, &Suivi)> =
+        joueurs.iter().map(|(j, e, s)| (j, e, s)).collect();
+    let json = rapport::donnees(d, &suivis, o.jours, &o.planete, &o.regles);
+    let chemin_json = o.sortie.join("simulation.json");
+    let chemin_html = o.sortie.join("simulation.html");
+    std::fs::write(
+        &chemin_json,
+        serde_json::to_string_pretty(&json).expect("json"),
+    )
+    .expect("écriture du json");
+    std::fs::write(&chemin_html, rapport::html(&json)).expect("écriture du rapport");
+    eprintln!("Rapport : {}", chemin_html.display());
+}

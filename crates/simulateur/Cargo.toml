@@ -1,0 +1,16 @@
+[package]
+name = "simulateur"
+description = "Fait jouer des joueurs automatiques pendant des semaines, avec les vraies règles du moteur, pour regarder l'équilibrage."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "simuler"
+path = "src/main.rs"
+
+[dependencies]
+moteur.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
