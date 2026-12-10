@@ -1148,3 +1148,9 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - Wiki (Réseaux), textes de la Régie, commentaires de `capitale.toml` mis à jour.
 - Note : la capture de Jonathan montrait un bouton « Réglages » sur chaque carte et des cases « Emplacement libre » sous les pièces, qui ne sont pas dans le code de main (version d'un autre site ou d'une autre conversation) ; la disposition ci-dessus suit sa demande écrite.
 - Vérifié : `cargo test` (464 moteur, 78 + 31 serveur), clippy, `npm run verifier`, `npm run build`, essai local à 1366.
+
+**D883 · 10/12/2026 · Salle des machines selon la maquette de Jonathan** — Après D882, Jonathan : « non, ce n'est pas comme ça que je veux » ; sa capture était sa propre maquette (« c'est moi qui l'ai faite »), et il a choisi la disposition « grande carte Pompes ».
+- Plus d'en-tête au-dessus des étages : chaque étage d'une ligne est une **grande carte** (photo, génération si toutes ses pièces sont de la même, « Pompes » / « Chaudières » / « Turbines », capacité totale, une ligne d'état : eau de la Capitale ou consommation des pompes, combustible des chaudières, MW des turbines ; « bride la ligne » en orange si l'étage freine) avec son bouton **Réglages**, qui ouvre les réglages de l'étage de D882 pour toutes ses pièces de la ligne.
+- Dessous, dans un cadre, les **emplacements en petites cases carrées** : une pièce posée montre sa génération et sa capacité ; un emplacement vide « + Emplacement libre ». Un clic ouvre la pièce ou l'emplacement dans le visiophone, comme avant. Puis l'emplacement fermé et son niveau.
+- Les flèches relient les grandes cartes ; la production reste au bout de la ligne, sous son titre. Mêmes cartes pendant la prise en main (boutons grisés). Wiki (Réseaux) mis à jour.
+- Vérifié : `npm run verifier`, `npm run build`, essai local à 1366.

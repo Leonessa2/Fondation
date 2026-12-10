@@ -1,11 +1,10 @@
 <script lang="ts">
   // La Salle des machines de la Centrale, comme la maquette v4 (D578) : chaque ligne en trois étages,
   // pompes → chaudières → turbines, l'eau, la vapeur et l'électricité entre eux, la production au bout.
-  // Un étage additionne ses pièces ; la ligne tourne au rythme du plus faible. Une pièce par étage :
-  // grandes cartes ; plusieurs emplacements : cartes compactes. Ses « Réglages généraux » ouvrent la
-  // puissance dans le visiophone (D538). Pendant la prise en main, c'est la seule partie de la
-  // Centrale que l'IA montre, et seul ce bouton répond. D882 : chaque étage est une colonne, son bouton « Réglages »
-  // vaut pour toutes ses pièces de la ligne, et dessous ses emplacements numérotés.
+  // Un étage additionne ses pièces ; la ligne tourne au rythme du plus faible. D883 (maquette de Jonathan) :
+  // chaque étage est une grande carte, dont le « Réglages » vaut pour toutes ses pièces de la ligne, et dessous
+  // ses emplacements en petites cases. Les « Réglages généraux » ouvrent la puissance dans le visiophone (D538).
+  // Pendant la prise en main, c'est la seule partie de la Centrale que l'IA montre, et seul ce bouton répond.
   import { jeu, nomObjet } from '../../lib/base.svelte';
   import { etageDe, forceEtage, forcePiece, performance, PIECES_LIGNE } from '../../lib/batiments';
   import { mw, nombre, rebours, remplir } from '../../lib/format';
@@ -67,6 +66,26 @@
     return mw(total > 0 ? (calcul.mw * poids(generation)) / total : 0);
   }
 
+  // D883 : la ligne sous le nom de l'étage : l'eau de la Capitale ou la consommation des pompes, le combustible
+  // des chaudières, les MW des turbines.
+  const abonneEau = $derived(
+    vue.reseaux.some((r) => r.id === 'eau' && r.fin != null && r.fin > vue.maintenant) ||
+      (vue.etat.tutoriel > TUTO.ALLUMER_CENTRALE && (vue.etat.sortie_aide == null || vue.maintenant < vue.etat.sortie_aide)),
+  );
+  function sousEtage(ligne: Ligne, calcul: CalculLigne | undefined, piece: Piece, posees: number[]): string {
+    if (posees.length === 0) return t.etage_vide;
+    if (piece === 'pompe') {
+      if (ligne.source_eau === 'capitale' && abonneEau) return t.eau_capitale;
+      const conso = posees.reduce((total, g) => total + (regles.generation[g]?.pompe_mw ?? 0), 0);
+      return remplir(t.consomme, { mw: mw(conso) });
+    }
+    if (piece === 'chaudiere') {
+      if (calcul?.combustible) return t.au_combustible[calcul.combustible];
+      return sousTitre(ligne, calcul, piece, posees[0]);
+    }
+    return calcul && calcul.mw > 0 ? mw(calcul.mw) : sousTitre(ligne, calcul, piece, posees[0]);
+  }
+
   function etatLigne(calcul: CalculLigne | undefined): { puce: string; ton: 'ok' | 'wa' | 'ba'; detail: string } {
     if (calcul && calcul.chaudieres_a_sec > 0 && calcul.vapeur_th <= 0) {
       return { puce: t.sans_combustible, ton: 'ba', detail: t.sans_combustible_aide };
@@ -107,7 +126,6 @@
       {@const etat = etatLigne(calcul)}
       {@const perf = performance(catalogue, ligne)}
       {@const forces = PIECES_LIGNE.map((piece) => forceEtage(catalogue, ligne, piece))}
-      {@const plusFort = Math.max(...forces, 1)}
       {@const ouverte = !ui.lignesRabattues.includes(i)}
       {@const attente = ligne.fin_installation - vue.maintenant}
       <article class="ligne">
@@ -138,67 +156,66 @@
           </p>
         {/if}
         {#if ouverte}
-          <div class="etages" class:compact>
+          <div class="etages">
             {#each PIECES_LIGNE as piece, e (piece)}
               {@const etage = etageDe(ligne, piece)}
               {@const frein = perf?.freins.includes(piece) ?? false}
-              <div class="etage-tete" class:frein style:--col={2 * e + 1} style:--etage={e + 1}>
-                <p>
-                  <span class="k">
-                    {t.etages[piece]} <span class="nb">· {etage.filter((g) => g !== null).length}</span>{#if frein}
-                      · {t.bride}{/if}
-                  </span>
-                  <span class="somme">{nombre(forces[e])}<small> {UNITES[piece]}</small></span>
-                </p>
-                <span class="barre"><span style:width="{(forces[e] / plusFort) * 100}%"></span></span>
-                <!-- D882 : les réglages de tout l'étage de la ligne (sources, ordre des combustibles, puissance). -->
+              {@const posees = etage.filter((g): g is number => g !== null)}
+              {@const memeGen = posees.length > 0 && posees.every((g) => g === posees[0]) ? posees[0] : null}
+              {@const choisi = estSelection({ genre: 'etage', ligne: i, piece })}
+              <div class="corps" style:--col={2 * e + 1} style:--etage={e + 1}>
+                <!-- D883 (maquette de Jonathan) : la grande carte est l'étage entier de la ligne ; son bouton
+                     « Réglages » vaut pour toutes ses pièces (sources, ordre des combustibles, puissance). -->
                 <button
-                  class="regl"
-                  class:choisie={estSelection({ genre: 'etage', ligne: i, piece })}
-                  aria-pressed={estSelection({ genre: 'etage', ligne: i, piece })}
+                  class="piece etage"
+                  class:frein
+                  class:choisie={choisi}
+                  aria-pressed={choisi}
                   disabled={debut}
                   onclick={() => basculer({ genre: 'etage', ligne: i, piece })}
                 >
-                  {t.reglages_etage}
+                  <span class="photo">
+                    <img src={PHOTOS_PIECES[piece]} alt="" />
+                    {#if memeGen !== null}
+                      <span class="gen" style:color={COULEURS_GENERATION[memeGen]}>{generations[memeGen]}</span>
+                    {:else if posees.length > 1}
+                      <span class="gen">{remplir(t.n_pieces, { n: posees.length })}</span>
+                    {/if}
+                  </span>
+                  <span class="texte">
+                    <span class="nom">
+                      <b>{t.etages[piece]}</b>
+                      <span class="v">{nombre(forces[e])}<small> {UNITES[piece]}</small></span>
+                    </span>
+                    <span class="ligne-bas">
+                      <span class="sous">{frein ? t.bride : sousEtage(ligne, calcul, piece, posees)}</span>
+                      <span class="regl">{t.reglages_etage}</span>
+                    </span>
+                  </span>
                 </button>
-              </div>
-              <div class="corps" style:--col={2 * e + 1} style:--etage={e + 1}>
-                {#each { length: places } as _, place (place)}
-                  {@const generation = etage[place] ?? null}
-                  {@const choisie = estSelection({ genre: 'piece', ligne: i, piece, place })}
-                  <!-- D882 : chaque emplacement de la colonne porte son numéro, du premier au dernier. -->
-                  <span class="place">{remplir(t.emplacement_k, { n: place + 1 })}</span>
-                  {#if generation === null}
+                <!-- Dessous, ses emplacements : une petite case par pièce posée ou à poser. -->
+                <div class="cases">
+                  {#each { length: places } as _, place (place)}
+                    {@const generation = etage[place] ?? null}
+                    {@const choisie = estSelection({ genre: 'piece', ligne: i, piece, place })}
                     <button
-                      class="vide"
+                      class="case"
+                      class:libre={generation === null}
                       class:choisie
+                      title={remplir(t.emplacement_k, { n: place + 1 })}
                       disabled={debut}
                       onclick={() => basculer({ genre: 'piece', ligne: i, piece, place })}
                     >
-                      <Icone trace={SIGNES.plus} taille={16} />
-                      {remplir(t.poser_piece, { nom: nomObjet(piece).toLowerCase() })}
+                      {#if generation === null}
+                        <Icone trace={SIGNES.plus} taille={14} />
+                        <span>{t.case_libre}</span>
+                      {:else}
+                        <span class="cg" style:color={COULEURS_GENERATION[generation]}>{generations[generation]}</span>
+                        <span class="cv">{nombre(forcePiece(catalogue, piece, generation))}<small> {UNITES[piece]}</small></span>
+                      {/if}
                     </button>
-                  {:else}
-                    <button
-                      class="piece"
-                      class:choisie
-                      disabled={debut}
-                      onclick={() => basculer({ genre: 'piece', ligne: i, piece, place })}
-                    >
-                      <span class="photo">
-                        <img src={PHOTOS_PIECES[piece]} alt="" />
-                        <span class="gen" style:color={COULEURS_GENERATION[generation]}>{generations[generation]}</span>
-                      </span>
-                      <span class="texte">
-                        <span class="nom">
-                          <b>{nomObjet(piece)}</b>
-                          <span class="v">{nombre(forcePiece(catalogue, piece, generation))}<small> {UNITES[piece]}</small></span>
-                        </span>
-                        <span class="sous">{sousTitre(ligne, calcul, piece, generation)}</span>
-                      </span>
-                    </button>
-                  {/if}
-                {/each}
+                  {/each}
+                </div>
                 {#if vue.centrale.prochain_emplacement_niveau !== undefined}
                   <p class="ferme">
                     <Icone trace={SIGNES.cadenas} taille={14} />
@@ -367,18 +384,6 @@
     align-items: baseline;
     gap: 8px;
   }
-  .etage-tete .nb {
-    color: #7d95b8;
-    letter-spacing: 0;
-  }
-  .etage-tete.frein .k,
-  .etage-tete.frein .somme {
-    color: #ffb547;
-  }
-  .somme {
-    font: 20px/1 var(--mono);
-    color: #e8f3ff;
-  }
   .barre {
     display: block;
     height: 3px;
@@ -389,9 +394,6 @@
     display: block;
     height: 3px;
     background: rgba(143, 176, 211, 0.7);
-  }
-  .etage-tete.frein .barre > span {
-    background: #ffb547;
   }
   .etage-tete.prod .k {
     color: #5fe0a0;
@@ -405,34 +407,74 @@
     gap: 8px;
     min-width: 0;
   }
-  /* D882 : le bouton des réglages de l'étage, sous sa barre, et le numéro de chaque emplacement. */
+  /* D883 (maquette de Jonathan) : la grande carte de l'étage, son « Réglages », et dessous les petites cases
+     de ses emplacements. */
+  .piece.frein {
+    border-color: rgba(255, 181, 71, 0.7);
+  }
+  .piece.frein .sous {
+    color: #ffb547;
+  }
+  .ligne-bas {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
   .regl {
-    align-self: flex-end;
-    margin-top: 8px;
-    padding: 4px 10px;
+    flex: none;
+    padding: 3px 8px;
     border: 1px solid rgba(120, 190, 255, 0.3);
-    background: rgba(4, 10, 22, 0.6);
-    font: 600 11px var(--titre);
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    color: #c9dbef;
-    cursor: pointer;
-  }
-  .regl:hover:not(:disabled),
-  .regl.choisie {
-    border-color: #43d1ff;
-    color: #43d1ff;
-  }
-  .regl:disabled {
-    color: #5d7590;
-    cursor: default;
-  }
-  .place {
-    margin-bottom: -4px;
     font: 600 10.5px var(--titre);
     letter-spacing: 1.5px;
     text-transform: uppercase;
-    color: #7d95b8;
+    color: #c9dbef;
+  }
+  .piece:hover:not(:disabled) .regl,
+  .piece.choisie .regl {
+    border-color: #43d1ff;
+    color: #43d1ff;
+  }
+  .cases {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 4px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: rgba(4, 10, 22, 0.55);
+  }
+  .case {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 86px;
+    aspect-ratio: 1;
+    padding: 6px;
+    border: 1px solid rgba(120, 190, 255, 0.28);
+    background: rgba(4, 10, 22, 0.9);
+    color: #e8f3ff;
+    text-align: center;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+  .case.libre {
+    border-style: dashed;
+    color: #9fb6d3;
+    font-size: 10.5px;
+    line-height: 1.2;
+  }
+  .cg {
+    font: 700 10.5px var(--titre);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .cv {
+    font: 15px/1 var(--mono);
+    white-space: nowrap;
   }
   .fleche {
     display: flex;
@@ -446,7 +488,7 @@
     width: 36px;
   }
 
-  /* Une pièce posée : grande carte quand l'étage n'a qu'un emplacement, compacte sinon. */
+  /* La grande carte de l'étage (D883). */
   .piece {
     display: flex;
     flex-direction: column;
@@ -462,8 +504,8 @@
   }
   .piece:hover,
   .piece.choisie,
-  .vide:hover,
-  .vide.choisie {
+  .case:hover,
+  .case.choisie {
     border-color: #43d1ff;
     box-shadow: 0 10px 28px rgba(67, 209, 255, 0.18);
   }
@@ -521,60 +563,8 @@
     font-size: 12.5px;
     color: #8fb0d3;
   }
-  .compact .piece {
-    display: grid;
-    grid-template-columns: 76px minmax(0, 1fr);
-    min-height: 66px;
-  }
-  .compact .photo {
-    aspect-ratio: auto;
-    height: 100%;
-  }
-  .compact .gen {
-    left: 3px;
-    bottom: 3px;
-    padding: 0 4px;
-    font-size: 11px;
-    letter-spacing: 0.5px;
-  }
-  .compact .texte {
-    justify-content: center;
-    gap: 2px;
-    padding: 6px 10px;
-  }
-  .compact .nom {
-    flex-direction: column;
-    gap: 2px;
-  }
-  .compact .nom b {
-    font-size: 14px;
-  }
-  .compact .v {
-    font-size: 15px;
-  }
-  .vide {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 66px;
-    padding: 8px;
-    border: 1px dashed rgba(120, 190, 255, 0.4);
-    background: rgba(4, 10, 22, 0.4);
-    color: #9fb6d3;
-    font: 14px var(--corps);
-    cursor: pointer;
-  }
-  .etages:not(.compact) .vide {
-    min-height: 120px;
-  }
-  .vide.choisie {
-    border-style: solid;
-    background: rgba(67, 209, 255, 0.09);
-    color: #e8f3ff;
-  }
   .piece:disabled,
-  .vide:disabled {
+  .case:disabled {
     cursor: default;
     box-shadow: none;
   }
@@ -670,7 +660,7 @@
       justify-content: flex-end;
     }
     .corps {
-      grid-row: 2;
+      grid-row: 1 / 3;
       grid-column: var(--etage);
     }
     .fleche {
@@ -692,9 +682,6 @@
     .sortie dl {
       margin-top: 0;
     }
-    .compact .piece {
-      grid-template-columns: 56px minmax(0, 1fr);
-    }
   }
 
   @container (min-width: 860px) {
@@ -713,20 +700,20 @@
       justify-content: flex-end;
     }
     .corps {
-      grid-row: 2;
+      grid-row: 1 / 3;
       grid-column: var(--col);
     }
-    .fleche {
+    .corps.prod {
       grid-row: 2;
+    }
+    .fleche {
+      grid-row: 1 / 3;
       grid-column: var(--col);
       flex-direction: column;
       align-self: start;
       gap: 6px;
-      margin-top: 52px;
+      margin-top: 72px;
       padding: 0;
-    }
-    .compact .fleche {
-      margin-top: 18px;
     }
     .fleche svg {
       transform: none;

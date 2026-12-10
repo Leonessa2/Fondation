@@ -74,6 +74,7 @@ Format inchangé : numéro · date · décision · pourquoi. On ajoute à la fin
 **D1011 · 10/12/2026 · Bastions en première ligne, Superviseurs derrière** (Jonathan, 10/12, sur les cartes de placements `planches/<planète>_3_placements.png` : « les superviseurs sont en première ligne et les bastions sont derrière, or ça devrait être le contraire ») :
 - **Règle** : face à l'Essaim (nid principal, couvées), le **bastion actif est devant**, le Superviseur derrière. Un Superviseur trop exposé est retiré ou remplacé par un bastion actif.
 - **Retouches demandées** :
+  - Aliare (2e retour) : S21 retiré ; S19 échangé avec le bastion actif voisin ; bastion actif à côté de S10.
   - Aurèle : S3, S5, S15 retirés ; bastion actif entre S14 et S15.
   - Celean : S21 retiré ; bastions actifs entre S21 et S7, et entre S6 et S14.
   - Jademe : S11, S22 retirés ; S10 déplacé à mi-chemin de S4.
