@@ -266,16 +266,19 @@
     const m = /^(pompe|chaudiere|turbine)_(\d+)$/.exec(objet);
     return m ? { piece: m[1] as Piece, generation: Number(m[2]) } : null;
   }
-  /** Le premier emplacement libre d'un étage, ligne après ligne (une ligne en installation attend). */
-  function placeLibreCentrale(piece: Piece): { ligne: number; place: number } | null {
+  /** D885 : pour chaque ligne qui a une place libre à cet étage, la première (et l'attente d'une installation en cours). */
+  function placesLibresCentrale(piece: Piece): { ligne: number; place: number; attente: number }[] {
+    const libres: { ligne: number; place: number; attente: number }[] = [];
     for (const [ligne, l] of centrale.lignes.entries()) {
-      if (l.fin_installation > vue.maintenant) continue;
       const etage = etageDe(l, piece);
       for (let place = 0; place < vue.centrale.emplacements_etage; place++) {
-        if ((etage[place] ?? null) === null) return { ligne, place };
+        if ((etage[place] ?? null) === null) {
+          libres.push({ ligne, place, attente: l.fin_installation - vue.maintenant });
+          break;
+        }
       }
     }
-    return null;
+    return libres;
   }
 
   async function poserPiece(ligne: number, piece: Piece, place: number, generation: number) {
@@ -654,13 +657,22 @@
           <!-- D884 : une pompe, une chaudière ou une turbine de l'Entrepôt se pose dans le premier emplacement
                libre de la Centrale ; sans emplacement libre, on remplace depuis la salle des machines. -->
           {@const p = pieceDeLigne(s.objet)!}
-          {@const ou = placeLibreCentrale(p.piece)}
+          {@const choixLignes = placesLibresCentrale(p.piece)}
           {#if p.generation > vue.centrale.generation_max}
             <p class="note wa">{remplir(t.niveau_requis, { n: regles.generation[p.generation]?.niveau_requis ?? 0 })}</p>
-          {:else if ou}
-            <button class="btn plein bloc" disabled={jeu.occupe} onclick={() => poserPiece(ou.ligne, p.piece, ou.place, p.generation)}>
-              {remplir(t.poser_ligne, { n: ou.ligne + 1, k: ou.place + 1 })}
-            </button>
+          {:else if choixLignes.length > 0}
+            <!-- D885 : le joueur choisit la ligne où l'activer, selon les places libres. -->
+            <p class="lab">{t.activer_ou}</p>
+            {#each choixLignes as ou (ou.ligne)}
+              <button
+                class="btn plein bloc"
+                disabled={jeu.occupe || ou.attente > 0}
+                onclick={() => poserPiece(ou.ligne, p.piece, ou.place, p.generation)}
+              >
+                {remplir(t.poser_ligne, { n: ou.ligne + 1, k: ou.place + 1 })}
+              </button>
+              {#if ou.attente > 0}<p class="note wa">{remplir(t.installation, { rebours: rebours(ou.attente) })}</p>{/if}
+            {/each}
           {:else}
             <p class="note">{t.pas_d_emplacement_libre}</p>
           {/if}

@@ -405,7 +405,7 @@
       un combustible (1 m³ d’eau donne 1 t de vapeur) et les <b>turbines</b> font les MW avec la vapeur. Un étage additionne ses
       pièces ; la ligne tourne au rythme du plus faible. Dans la salle des machines, chaque étage est une grande carte : ce qu’il
       <b>reçoit</b>, ce qu’il <b>donne</b>, et son bouton <b>Réglages</b> ; dessous, ses emplacements. Les flèches portent l’eau, la
-      vapeur puis les MW. Une pièce se pose depuis son emplacement ou depuis l’Entrepôt (premier emplacement libre). Générations
+      vapeur puis les MW. Une pièce se pose depuis sa fiche dans l’inventaire, en choisissant la ligne qui a une place libre ; le trait de la ligne est vert si elle tourne au mieux, rouge si elle ne tourne pas (D885). Générations
       autorisées selon le niveau de la Centrale :
       {c.centrale.generation.map((g, n) => `${n === 0 ? 'd’origine' : 'Gen ' + ['I', 'II', 'III', 'IV', 'V'][n - 1]} niveau ${g.niveau_requis}`).join(', ')}.
     </p>

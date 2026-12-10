@@ -1161,3 +1161,11 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - **Présentation** : les emplacements sont des cases carrées sur trois colonnes, numérotées, illustrées par la photo de la pièce (génération, capacité) ; l'emplacement suivant, fermé, est une case avec son cadenas et son niveau.
 - Wiki : nouvelle section **Centrale** (la chaîne, les cartes, la pose, les niveaux par génération).
 - Vérifié : `npm run verifier`, `npm run build`, essai local à 1366 (fiche d'un emplacement de pompe vide).
+
+**D885 · 10/12/2026 · Centrale : les emplacements libres n'ouvrent rien, on pose depuis l'inventaire en choisissant la ligne ; trait de ligne vert ou rouge** — Jonathan (10/12) : « les emplacements libres ne doivent pas pouvoir ouvrir de panneau et avoir de fonction. Normalement, je regarde mon inventaire, je clique sur l'item, ce qui m'ouvre son panneau, et là j'ai le choix d'où je l'active, ligne 1 ou autre selon les places dispo » ; « pas besoin de marquer « aucune pièce posée » » ; « le trait de la ligne 1 doit être vert si optimal, rouge si ne marche pas ».
+- Un emplacement libre de la salle des machines n'est plus un bouton (case « + Emplacement libre », sans action) ; une pièce posée s'ouvre toujours d'un clic (la remplacer, la ranger).
+- La fiche d'une pompe, chaudière ou turbine de l'inventaire propose **Activer dans la Centrale** : un bouton par ligne qui a une place libre à cet étage (« Ligne 1 · emplacement 1 »), grisé avec le compte à rebours si la ligne est en installation ; sinon « aucun emplacement libre ». Génération trop haute : le niveau de Centrale requis.
+- « Aucune pièce posée » n'est plus écrit sur la carte d'un étage vide.
+- Le trait à gauche de chaque ligne : **vert** si elle tourne au mieux (ses trois étages à égalité), **rouge** si elle ne tourne pas, orange entre les deux. L'équilibre se calcule maintenant d'après le calcul du moteur (l'eau du réseau compte pour des pompes réglées sur la Capitale), ce qui rend aussi « Performance 100 % » à une ligne sans pompe sur l'eau de la Capitale.
+- Les cases passent à la ligne quand la colonne est étroite (fiche ouverte).
+- Vérifié : `npm run verifier`, `npm run build`, essai local à 1366 (fiche de la pompe d'origine, trait vert).

@@ -66,6 +66,19 @@
     return [nombre(calcul?.vapeur_th ?? 0, 1), piece === 'pompe' ? 'm³/h' : 't/h'];
   }
 
+  /** D885 : l'équilibre de la ligne d'après le calcul (l'eau du réseau compte pour les pompes réglées sur la Capitale). */
+  function perfDe(calcul: CalculLigne | undefined): { pct: number; freins: Piece[] } | null {
+    if (!calcul) return null;
+    const forces = [calcul.pompe_m3h, calcul.chaudiere_th, calcul.turbine_th];
+    if (forces.some((force) => force <= 0)) return null;
+    const mini = Math.min(...forces);
+    const maxi = Math.max(...forces);
+    return {
+      pct: (mini / maxi) * 100,
+      freins: mini < maxi - 1e-6 ? PIECES_LIGNE.filter((_, k) => forces[k] <= mini + 1e-6) : [],
+    };
+  }
+
   function etatLigne(calcul: CalculLigne | undefined): { puce: string; ton: 'ok' | 'wa' | 'ba'; detail: string } {
     if (calcul && calcul.chaudieres_a_sec > 0 && calcul.vapeur_th <= 0) {
       return { puce: t.sans_combustible, ton: 'ba', detail: t.sans_combustible_aide };
@@ -104,11 +117,13 @@
     {#each centrale.lignes as ligne, i (i)}
       {@const calcul = bilan.centrale.lignes[i]}
       {@const etat = etatLigne(calcul)}
-      {@const perf = performance(catalogue, ligne)}
+      {@const perf = perfDe(calcul) ?? performance(catalogue, ligne)}
+      {@const trait = !calcul || calcul.vapeur_th <= 0 ? 'ko' : perf && perf.freins.length === 0 ? 'ok' : 'moyen'}
       {@const forces = PIECES_LIGNE.map((piece) => forceEtage(catalogue, ligne, piece))}
       {@const ouverte = !ui.lignesRabattues.includes(i)}
       {@const attente = ligne.fin_installation - vue.maintenant}
-      <article class="ligne">
+      <!-- D885 : le trait de la ligne, vert si elle tourne au mieux, rouge si elle ne tourne pas, orange entre les deux. -->
+      <article class="ligne {trait}">
         <header class="lh2">
           <h4>
             <button class="rabat" aria-expanded={ouverte} onclick={() => rabattre(i)}>
@@ -173,7 +188,7 @@
                       <span class="fl">{t.donne}</span><span>{fluxSortie(calcul, piece)}</span>
                     </span>
                     <span class="ligne-bas">
-                      <span class="sous">{frein ? t.bride : posees.length === 0 ? t.etage_vide : ''}</span>
+                      <span class="sous">{frein ? t.bride : ''}</span>
                       <span class="regl">{t.reglages_etage}</span>
                     </span>
                   </span>
@@ -183,24 +198,27 @@
                   {#each { length: places } as _, place (place)}
                     {@const generation = etage[place] ?? null}
                     {@const choisie = estSelection({ genre: 'piece', ligne: i, piece, place })}
-                    <button
-                      class="case"
-                      class:libre={generation === null}
-                      class:choisie
-                      title={remplir(t.emplacement_k, { n: place + 1 })}
-                      disabled={debut}
-                      onclick={() => basculer({ genre: 'piece', ligne: i, piece, place })}
-                    >
-                      <span class="num">{place + 1}</span>
-                      {#if generation === null}
+                    {#if generation === null}
+                      <!-- D885 : un emplacement libre n'ouvre rien ; on pose une pièce depuis sa fiche, dans l'inventaire. -->
+                      <span class="case libre" title={remplir(t.emplacement_k, { n: place + 1 })}>
+                        <span class="num">{place + 1}</span>
                         <Icone trace={SIGNES.plus} taille={16} />
                         <span class="cl">{t.case_libre}</span>
-                      {:else}
+                      </span>
+                    {:else}
+                      <button
+                        class="case"
+                        class:choisie
+                        title={remplir(t.emplacement_k, { n: place + 1 })}
+                        disabled={debut}
+                        onclick={() => basculer({ genre: 'piece', ligne: i, piece, place })}
+                      >
+                        <span class="num">{place + 1}</span>
                         <img src={PHOTOS_PIECES[piece]} alt="" />
                         <span class="cg" style:color={COULEURS_GENERATION[generation]}>{generations[generation]}</span>
                         <span class="cv">{nombre(forcePiece(catalogue, piece, generation))}<small> {UNITES[piece]}</small></span>
-                      {/if}
-                    </button>
+                      </button>
+                    {/if}
                   {/each}
                   {#if vue.centrale.prochain_emplacement_niveau !== undefined}
                     <span class="case ferme" title={remplir(t.emplacement_ferme, { n: places + 1, niveau: vue.centrale.prochain_emplacement_niveau })}>
@@ -299,6 +317,12 @@
     border: 1px solid rgba(120, 190, 255, 0.16);
     border-left: 2px solid rgba(255, 181, 71, 0.75);
     background: rgba(255, 255, 255, 0.02);
+  }
+  .ligne.ok {
+    border-left-color: #5fe0a0;
+  }
+  .ligne.ko {
+    border-left-color: #ff5d6c;
   }
   .ligne + .ligne {
     margin-top: 10px;
@@ -428,7 +452,7 @@
   }
   .flux {
     display: grid;
-    grid-template-columns: 52px minmax(0, 1fr);
+    grid-template-columns: 48px minmax(0, 1fr);
     gap: 6px;
     font-size: 12.5px;
     line-height: 1.35;
@@ -446,7 +470,7 @@
   }
   .cases {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
     gap: 6px;
   }
   .case {
@@ -485,6 +509,9 @@
   .case > :not(img) {
     position: relative;
     z-index: 1;
+  }
+  .case.libre {
+    cursor: default;
   }
   .case.libre,
   .case.ferme {
