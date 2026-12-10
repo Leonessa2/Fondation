@@ -67,6 +67,20 @@ mission_pct = 75.0
 # 1000 u de route jusqu'au bastion. D864 : le dépôt part de Superviseur en Superviseur comme les lots de la Capitale.
 acheminement_tx_par_t_ku = 30.0
 
+# D890 (Jonathan, 10/12) : la garnison d'un bastion. L'Enceinte fonctionne comme le Périmètre d'une base : des
+# emplacements de tourelles et un stockage de munitions (le dépôt). « Le commandement tu mets 50 opérateurs », « un
+# bâtiment caserne et à l'intérieur 100 Prédaciens ». PROVISOIRE : ces nombres ne jouent pas encore dans le combat ;
+# le nombre d'emplacements et les tourelles posées sont un choix de Claude.
+[garnison]
+emplacements = 12
+tourelles = [
+  "tourelle_mitrailleuse_sol_2", "tourelle_mitrailleuse_sol_2", "tourelle_mitrailleuse_sol_2", "tourelle_mitrailleuse_sol_2",
+  "tourelle_obus_sol_2", "tourelle_obus_sol_2", "tourelle_laser_sol_2", "tourelle_laser_sol_2",
+  "tourelle_mitrailleuse_air_2", "tourelle_mitrailleuse_air_2",
+]
+operateurs = 50
+predaciens = 100
+
 # D864 (Jonathan, 09/12) : « elle envoie son stock par l'intermédiaire des Superviseurs, qui véhiculent entre eux la
 # marchandise. Capitale -> Métropole -> Superviseur A -> Superviseur B -> Bastion. » Un Superviseur qui reçoit un
 # lot l'envoie au Superviseur le plus proche (parmi ceux plus près du bastion), à moins d'être assez près pour livrer

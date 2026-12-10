@@ -250,3 +250,9 @@ D888 (10/12/2026), Superviseurs et Bastions (rail et pages de distribution). Lic
 | bastion_roc.jpg | Vignette « Bastion » du rail, en-tête de la page Bastions, cartes des bastions actifs (recadré sur la forteresse) | 8182501 | forteresse bâtie sur un piton rocheux, brume et lumières bleues |
 | bastion_nid.jpg | Cartes des bastions du grand nid | 7425161 | citadelle sombre couronnée de lumière bleue |
 | bastion_reserve.jpg | Cartes des bastions de repli (réserve) | 9716824 | forteresse à flèches dans un désert brumeux, un homme marche vers elle |
+
+D890 (10/12/2026), Caserne d'un bastion. Licence Pixabay (usage commercial autorisé, sans attribution). Original dans `maquettes/images_provisoires/sources_d888/` ; dans le jeu, réduit en JPEG 900 px (`code/client/src/images/`) :
+
+| Fichier | Où | Pixabay | Sujet |
+|---|---|---|---|
+| bastion_predaciens.jpg | Composant « Caserne » de la page d'un bastion (les Prédaciens) | 8655554 | deux soldats en armure de combat lourde, fusil en main, sur un piton au couchant |

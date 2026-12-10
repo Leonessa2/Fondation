@@ -635,8 +635,11 @@
       <b>Bastions</b> : {c.carte.bastion.length} sur cette planète, posés par l’outil de cartes devant les couvées
       ({c.carte.bastion.filter((b) => b.genre === 'actif').length} tiennent une couvée, {c.carte.bastion.filter((b) => b.genre === 'nid').length}
       font face au grand nid, {c.carte.bastion.filter((b) => b.genre === 'repli').length} de repli). Le serveur tient leur état pour tous les
-      colons. <b>Dépôt</b> : {nombre(c.front.munitions_kg)} kg de munitions, {nombre(c.front.carburant_kg)} kg de carburant,
-      {nombre(c.front.plaques)} plaques. Un bastion consomme énormément : {nombre(c.front.munitions_kg_h)} kg / h de munitions et
+      colons. <b>Dépôt</b> : {nombre(c.front.carburant_kg)} kg de carburant, {nombre(c.front.plaques)} plaques ; les
+      {nombre(c.front.munitions_kg)} kg de munitions sont dans le stockage de l’<b>Enceinte</b> (D890). Sa page montre ses composants :
+      le Dépôt, le Commandement ({c.front.garnison.operateurs} opérateurs), le Générateur, l’Enceinte (comme le Périmètre d’une base :
+      {c.front.garnison.tourelles.length} tourelles sur {c.front.garnison.emplacements} emplacements, et les munitions) et la Caserne
+      ({c.front.garnison.predaciens} Prédaciens en armure de combat lourde). Garnison provisoire : elle ne joue pas encore dans le combat. Un bastion consomme énormément : {nombre(c.front.munitions_kg_h)} kg / h de munitions et
       {nombre(c.front.carburant_kg_h)} kg / h de carburant ; la <b>Capitale</b> les lui envoie en lots, de Superviseur en Superviseur (voir
       « Usines de la Capitale »), tant que la <b>chaîne de ravitaillement</b> tient (la Capitale, le Superviseur le plus proche du bastion, et aucun
       lot coincé à un Superviseur en panne).

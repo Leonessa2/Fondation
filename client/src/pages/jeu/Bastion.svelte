@@ -6,7 +6,7 @@
   // Les commandes ouvertes, les réserves d'Alliance, les tourelles et le front sur 3 jours viendront ensuite.
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
-  import { heure, jeu } from '../../lib/base.svelte';
+  import { heure, jeu, nomObjet } from '../../lib/base.svelte';
   import { coordonnees } from '../../lib/carte';
   import { niveauRuche, repousse, santeRuche } from '../../lib/combat.svelte';
   import { cheminBastion, cheminVue } from '../../lib/ecrans';
@@ -33,7 +33,8 @@
   } from '../../lib/front';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
-  import { BANNIERES, IMAGES } from '../../lib/images';
+  import { BANNIERES, IMAGES, photoObjet } from '../../lib/images';
+  import { generationTourelle } from '../../lib/tourelles';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
@@ -89,33 +90,37 @@
   });
 
   let nettoyer = $state(false);
-  /** Ce que contient le dépôt, pour les cases du Stockage (comme le stockage d'un équipement). */
+  /** D890 : ce que contient le Dépôt (carburant, plaques) ; les munitions sont dans le stockage de l'Enceinte,
+   *  comme au Périmètre d'une base. */
   const plaqueKg = jeu.catalogue!.objets.objet.find((o) => o.id === 'plaque')?.poids_kg ?? 1;
   const contenuDepot = $derived(
     (
       [
-        ['munitions', b.munitions_kg],
         ['carburant', b.carburant_kg],
         ['plaque', b.plaques],
       ] as [string, number][]
     ).filter(([, q]) => q > 1e-6),
   );
-  const chargeDepot = $derived(b.munitions_kg + b.carburant_kg + b.plaques * plaqueKg);
-  const capaciteDepot = $derived(r.munitions_kg + r.carburant_kg + maxP * plaqueKg);
+  const chargeDepot = $derived(b.carburant_kg + b.plaques * plaqueKg);
+  const capaciteDepot = $derived(r.carburant_kg + maxP * plaqueKg);
+  const contenuMunitions = $derived((b.munitions_kg > 1e-6 ? [['munitions', b.munitions_kg]] : []) as [string, number][]);
+  /** D890 : la garnison (front.toml) : les tourelles de l'Enceinte, les opérateurs, les Prédaciens. */
+  const garnison = jeu.catalogue!.front.garnison;
+  const ROMAINS = ['', 'I', 'II', 'III', 'IV', 'V'];
+  const emplacements = Array.from({ length: garnison.emplacements }, (_, i) => garnison.tourelles[i] ?? null);
   type Apport = { texte: string; ok?: boolean };
   /** Les composants du bastion (D862), comme les équipements d'un véhicule : ce qu'ils font, ce qu'ils prennent,
    *  leur état, qui suit le dépôt, la chaîne et les murs. */
   const composants = $derived.by((): { id: string; image: string | undefined; nom: string; role: string; jauge: string; pct: number; etat: string; ok: boolean; apports: Apport[] }[] => {
     const tc = t.comp;
     const tombe = b.tombe_le != null;
-    const murs = Math.round(b.etat_pct);
     const lots: Apport = b.coupe ? { texte: t.liaison_coupee, ok: false } : { texte: remplir(t.recoit, { m: poids(fourni[0]), c: poids(fourni[1]) }), ok: true };
     return [
-      { id: 'stockage', image: IMAGES.soute, nom: tc.stockage.nom, role: tc.stockage.role, jauge: t.ravitaillement_lib, pct: ravit, etat: tombe ? t.detruit : remplir(t.ravitaille_pct, { pct: Math.round(ravit) }), ok: !tombe && ravit >= r.seuil_pct, apports: tombe ? [] : [lots] },
+      { id: 'depot', image: IMAGES.soute, nom: tc.depot.nom, role: tc.depot.role, jauge: t.ravitaillement_lib, pct: ravit, etat: tombe ? t.detruit : remplir(t.ravitaille_pct, { pct: Math.round(ravit) }), ok: !tombe && ravit >= r.seuil_pct, apports: tombe ? [] : [lots, { texte: remplir(t.conso_plaques, { q: nombre(r.plaques_h) }) }] },
       { id: 'commandement', image: BANNIERES.commandement, nom: tc.commandement.nom, role: remplir(tc.commandement.role, { n: (sup?.numero ?? 0) + 1 }), jauge: t.liaison_lib, pct: tombe || b.coupe ? 0 : 100, etat: tombe ? t.detruit : b.coupe ? t.liaison_coupee : t.liaison, ok: !tombe && !b.coupe, apports: tombe ? [] : [{ texte: remplir(t.par_route, { route: chaine }), ok: !b.coupe }] },
       { id: 'generateur', image: BANNIERES.centrale, nom: tc.generateur.nom, role: tc.generateur.role, jauge: t.carburant, pct: tombe ? 0 : (b.carburant_kg / r.carburant_kg) * 100, etat: tombe ? t.detruit : b.carburant_kg > 1e-6 ? t.en_marche : t.a_l_arret, ok: !tombe && b.carburant_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.brule, { q: poids(puise[1]) }) }] },
-      { id: 'tourelles', image: BANNIERES.perimetre, nom: tc.tourelles.nom, role: tc.tourelles.role, jauge: t.munitions, pct: tombe ? 0 : (b.munitions_kg / r.munitions_kg) * 100, etat: tombe ? t.detruit : b.munitions_kg > 1e-6 ? t.a_feu : t.sans_munitions, ok: !tombe && b.munitions_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.tire, { q: poids(puise[0]) }) }] },
-      { id: 'murs', image: imageBastion, nom: tc.murs.nom, role: tc.murs.role, jauge: t.murs, pct: murs, etat: `${murs} %`, ok: murs >= r.chute_pct, apports: tombe || !service ? [] : [{ texte: remplir(t.bilan_h, { v: signe(bilan) }), ok: bilan > 0 }, { texte: remplir(t.conso_plaques, { q: nombre(r.plaques_h) }) }] },
+      { id: 'enceinte', image: BANNIERES.perimetre, nom: tc.enceinte.nom, role: remplir(tc.enceinte.role, { n: garnison.tourelles.length, total: garnison.emplacements }), jauge: t.munitions, pct: tombe ? 0 : (b.munitions_kg / r.munitions_kg) * 100, etat: tombe ? t.detruit : b.munitions_kg > 1e-6 ? t.a_feu : t.sans_munitions, ok: !tombe && b.munitions_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.tire, { q: poids(puise[0]) }) }] },
+      { id: 'caserne', image: IMAGES.predaciens, nom: tc.caserne.nom, role: tc.caserne.role, jauge: '', pct: 0, etat: tombe ? t.detruit : remplir(t.predaciens_n, { n: garnison.predaciens }), ok: !tombe, apports: [] },
     ];
   });
   const couleurStock = (part: number) => (part < r.seuil_pct / 100 ? '#ff6b78' : part < 0.5 ? '#ffb547' : '#5fe0a0');
@@ -187,7 +192,7 @@
         </div>
         <div>
           <h3>{tv.etat} <b class="global" class:bas={b.etat_pct < 100}>{Math.round(b.etat_pct)} %</b></h3>
-          {@render jauge(t.murs, `${Math.round(b.etat_pct)} %`, b.etat_pct, b.etat_pct < r.chute_pct ? '#ff6b78' : b.etat_pct < 100 ? '#ffb547' : '#5fe0a0')}
+          {@render jauge(t.etat_bastion, `${Math.round(b.etat_pct)} %`, b.etat_pct, b.etat_pct < r.chute_pct ? '#ff6b78' : b.etat_pct < 100 ? '#ffb547' : '#5fe0a0')}
           {@render jauge(tv.degats, `${Math.round(100 - b.etat_pct)} %`, 100 - b.etat_pct, '#ff6b6b')}
         </div>
       </div>
@@ -205,8 +210,30 @@
             {#each c.apports as a (a.texte)}<span class:ok={a.ok === true} class:wa={a.ok === false}>{a.texte}</span>{/each}
           </div>
           <div class="stock">
-            {#if c.id === 'stockage'}
-              <ZoneStockage contenu={contenuDepot} charge={chargeDepot} capacite={capaciteDepot} aide={`${t.munitions}, ${t.carburant}, ${t.plaques}`} />
+            {#if c.id === 'depot'}
+              <ZoneStockage contenu={contenuDepot} charge={chargeDepot} capacite={capaciteDepot} aide={`${t.carburant}, ${t.plaques}`} />
+            {:else if c.id === 'enceinte'}
+              <!-- D890 : comme le Périmètre d'une base : les emplacements de tourelles, puis le stockage des munitions. -->
+              <div class="cases" class:tombe={b.tombe_le != null}>
+                {#each emplacements as tourelle, k (k)}
+                  {#if tourelle}
+                    <span class="case" title={nomObjet(tourelle)}>
+                      <img src={photoObjet(tourelle)} alt="" />
+                      <small>{ROMAINS[generationTourelle(tourelle)] ?? ''}</small>
+                    </span>
+                  {:else}
+                    <span class="case libre" title={t.emplacement_libre}></span>
+                  {/if}
+                {/each}
+              </div>
+              <ZoneStockage contenu={contenuMunitions} charge={b.munitions_kg} capacite={r.munitions_kg} aide={t.munitions} />
+            {:else if c.id === 'commandement' || c.id === 'caserne'}
+              {@const n = c.id === 'commandement' ? garnison.operateurs : garnison.predaciens}
+              <div class="troupe" class:tombe={b.tombe_le != null}>
+                <span class="case grande"><img src={c.id === 'commandement' ? IMAGES.operateurs : IMAGES.predaciens} alt="" /></span>
+                <span><b>×{n}</b> {c.id === 'commandement' ? t.operateurs : t.predaciens}</span>
+              </div>
+              {#if c.id === 'commandement'}{@render jauge(c.jauge, `${Math.round(c.pct)} %`, c.pct, c.ok ? '#5fe0a0' : '#ff6b78')}{/if}
             {:else}
               {@render jauge(c.jauge, `${Math.round(c.pct)} %`, c.pct, c.ok ? '#5fe0a0' : '#ff6b78')}
             {/if}
@@ -549,6 +576,56 @@
     flex-direction: column;
     gap: 4px;
     padding: 6px 0;
+  }
+  .cases {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 40px);
+    gap: 5px;
+  }
+  .case {
+    position: relative;
+    display: block;
+    width: 40px;
+    height: 40px;
+    overflow: hidden;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    background: #02060e;
+  }
+  .case img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .case small {
+    position: absolute;
+    right: 1px;
+    bottom: 0;
+    padding: 0 2px;
+    background: rgba(2, 6, 14, 0.85);
+    font: 700 9px var(--mono);
+    color: #e8f3ff;
+  }
+  .case.libre {
+    border-style: dashed;
+    background: transparent;
+  }
+  .case.grande {
+    width: 56px;
+    height: 56px;
+  }
+  .troupe {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: #c9dbef;
+  }
+  .troupe b {
+    font: 700 20px var(--mono);
+    color: #e8f3ff;
+  }
+  .tombe img {
+    filter: grayscale(1) brightness(0.5);
   }
   .ok {
     color: #5fe0a0;

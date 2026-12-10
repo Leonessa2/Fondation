@@ -56,10 +56,28 @@ pub struct ReglesFront {
     pub civisme_par_100_plaques: f64,
     pub mission_pct: f64,
     pub acheminement_tx_par_t_ku: f64,
+    /// D890 : la garnison d'un bastion (ce qu'on voit sur sa page) : l'Enceinte et ses tourelles, le
+    /// Commandement et ses opérateurs, la Caserne et ses Prédaciens.
+    pub garnison: GarnisonBastion,
     /// D864 : les lots de la Capitale et des dépôts, de Superviseur en Superviseur.
     pub logistique: crate::logistique::ReglesLogistique,
     /// D847 : les Essaims de chaque planète, la prise des structures d'État et la seule mauvaise fin.
     pub essaims: crate::essaims::ReglesEssaims,
+}
+
+/// D890 : la garnison d'un bastion. PROVISOIRE : ces nombres ne jouent pas encore dans le combat.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct GarnisonBastion {
+    /// Les emplacements de tourelles de l'Enceinte.
+    pub emplacements: u32,
+    /// Les tourelles posées, dans l'ordre des emplacements.
+    pub tourelles: Vec<String>,
+    /// Les opérateurs du Commandement.
+    pub operateurs: u32,
+    /// Les Prédaciens de la Caserne.
+    pub predaciens: u32,
 }
 
 /// Ce que fait un bastion (D294) : il tient une couvée, garde une Métropole loin du grand nid, ou attend en repli.
@@ -672,6 +690,19 @@ pub fn destination(d: &Donnees, depuis: Point, bastion: usize, voie: Voie) -> Op
 mod tests {
     use super::*;
     use crate::donnees::donnees;
+
+    /// D890 : la garnison d'un bastion : des tourelles connues, pas plus que d'emplacements.
+    #[test]
+    fn la_garnison_d_un_bastion_tient_debout() {
+        let d = donnees();
+        let g = &d.front.garnison;
+        assert!(g.tourelles.len() as u32 <= g.emplacements);
+        for t in &g.tourelles {
+            assert!(crate::armes::lire(&d.flottes.tourelles, t).is_some(), "{t}");
+            assert!(d.objet(t).is_some(), "{t}");
+        }
+        assert_eq!((g.operateurs, g.predaciens), (50, 100));
+    }
 
     fn actif(d: &Donnees) -> usize {
         d.carte

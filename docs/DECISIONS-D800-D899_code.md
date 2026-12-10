@@ -1197,3 +1197,12 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - **Page d'un bastion** : les boutons « Livrer » et « Déposer au Superviseur n » sont retirés ; seul « Nettoyer » reste pour un bastion infecté. La livraison part toujours de la vue Planète et des missions de la Capitale.
 - Wiki (Raffinerie, Front) mis à jour.
 - Vérifié : `npm run verifier`, `npm run build`, essai local à 1366 (14 roches dans la barre de la Raffinerie, 7 kg d'hématite chargés : la ligne tourne, Téidite et déchets dans son stockage ; page du Bastion Écueil sans bouton de livraison).
+
+**D890 · 10/12/2026 · Les composants d'un bastion : Dépôt, Enceinte, Caserne ; plus de Murs** (demande de Jonathan).
+- « Appelle le stockage du bastion : le Dépôt. » Il garde le carburant et les plaques (les plaques continuent de réparer le bastion, jusqu'à `plaques_h` par heure).
+- « La batterie de tourelles sera l'Enceinte (même fonctionnement que Périmètre, des emplacements pour tourelles et un stockage pour munitions). » Sur la page, l'Enceinte montre ses emplacements (cases de tourelles avec leur génération) puis le stockage des munitions (`munitions_kg` du front). Les chiffres du moteur ne changent pas : les munitions restent dans l'état du bastion, elles sont seulement montrées dans l'Enceinte plutôt que dans le Dépôt.
+- « Le Commandement : 50 opérateurs. » « Un bâtiment Caserne et à l'intérieur 100 Prédaciens (space marine). »
+- « Les murs, ça ne doit pas exister » : le composant Murs est retiré ; la jauge de l'en-tête devient « État du bastion » (c'est `etat_pct`, inchangé), et « murs {v} % / h » devient « état {v} % / h ».
+- Données : nouveau bloc `[garnison]` dans `donnees/front.toml` (`ReglesFront.garnison`, type `GarnisonBastion`) : `emplacements`, `tourelles` (liste d'objets tourelle), `operateurs`, `predaciens`. Test `la_garnison_d_un_bastion_tient_debout`.
+- **Choix provisoires de Claude** : 12 emplacements, dont 10 posés (4 mitrailleuses Sol, 2 obus Sol, 2 lasers Sol, 2 mitrailleuses Air, toutes Gen II) ; la garnison ne joue pas encore dans le combat (la force d'un bastion reste celle de D862). Illustration de la Caserne : Pixabay 8655554 (docs/IMAGES.md) ; les opérateurs reprennent l'image du Commandement.
+- Wiki (section Front) mis à jour.
