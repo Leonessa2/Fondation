@@ -120,6 +120,22 @@
       <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'reparer' }, t.repare)}>{t.reparer}</button>
     </div>
 
+    <!-- D893 : les barrages de la planète (D1000), endommagés jusqu'à la fin de la saison. -->
+    <h3>{t.barrages}</h3>
+    <p class="note">{t.barrages_aide}</p>
+    <div class="ligne">
+      {#each Array.from({ length: p.barrages }, (_, i) => i + 1) as n (n)}
+        <button
+          class="btn"
+          disabled={jeu.occupe || p.ruptures.some((r) => r.barrage === n)}
+          onclick={() => void commander({ type: 'rompre_barrage', barrage: n }, t.barrage_fait)}>{remplir(t.rompre, { n })}</button
+        >
+      {/each}
+      <button class="btn" disabled={jeu.occupe || p.ruptures.length === 0} onclick={() => void commander({ type: 'reparer_barrages' }, t.barrages_repares)}
+        >{t.reparer_barrages}</button
+      >
+    </div>
+
     <!-- D847 : l'Essaim, la prise des structures d'État et la seule mauvaise fin. -->
     <h3>{t.essaim}</h3>
     <p class="note">{t.essaim_aide}</p>

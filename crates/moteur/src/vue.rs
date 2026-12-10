@@ -136,10 +136,14 @@ pub struct VueBase {
     pub date: crate::calendrier::DateJeu,
     #[ts(type = "number")]
     pub fin_saison: i64,
-    /// La mer est haute (D633), et l'instant où elle change.
+    /// La mer est haute d'un côté (D299 : marée A ou B), et l'instant où elle change.
     pub maree: bool,
     #[ts(type = "number")]
     pub fin_maree: i64,
+    /// Le temps de la marée (D299) : haute du côté A, équilibre, haute du côté B.
+    pub temps_maree: crate::marees::Maree,
+    /// Les barrages endommagés de la planète en ce moment (D1000), jusqu'à leur réparation.
+    pub ruptures: Vec<crate::marees::Rupture>,
     /// Les flottes prises par la marée (D695) : leur numéro, et l'instant où la mer les libère.
     pub prises_maree: Vec<PriseMaree>,
     /// Les réseaux de la Capitale (D697) : prix d'une semaine pour cette base, fin de l'abonnement.
@@ -360,12 +364,18 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
             m3h_par_ligne: r.m3h_par_ligne,
         })
         .collect();
+    let ruptures = etat
+        .ruptures
+        .iter()
+        .filter(|r| r.debut <= maintenant && maintenant < r.fin)
+        .cloned()
+        .collect();
     let prises_maree = etat
         .flottes
         .iter()
         .enumerate()
         .filter_map(|(flotte, f)| {
-            f.prise_par_la_maree(d, etat.tutoriel, maintenant)
+            f.prise_par_la_maree(d, etat.tutoriel, &etat.ruptures, maintenant)
                 .map(|liberation| PriseMaree { flotte, liberation })
         })
         .collect();
@@ -393,6 +403,8 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         fin_saison: crate::saisons::fin_saison(maintenant),
         maree: crate::marees::haute(maintenant),
         fin_maree: crate::marees::fin_maree(maintenant),
+        temps_maree: crate::marees::maree(maintenant),
+        ruptures,
         prises_maree,
         reseaux,
         blackout,

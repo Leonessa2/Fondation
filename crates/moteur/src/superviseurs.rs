@@ -189,15 +189,26 @@ pub fn coupe(
         .find(|&rang| etats.get(rang).is_some_and(EtatSuperviseur::hors_service))
 }
 
+/// D1002, D1010 : une flotte au sol dans la forêt dense de la saison est cachée aux radars (les flottes qui volent,
+/// jamais).
+pub fn cachee_au_sol(ici: &Donnees, point: Point, vole: bool, instant: i64) -> bool {
+    !vole && trajets::dans_la_foret(point, ici.terrain(instant))
+}
+
 /// Le sonar (D826, D326) : un Superviseur en service qui a `point` en vue (dans son rayon, sans montagne
-/// entre son antenne et la flotte) y voit passer les flottes ; `vole` : la flotte vole.
+/// entre son antenne et la flotte, D326 ; hors de la forêt dense pour une flotte au sol, D1010) y voit passer les
+/// flottes à l'instant `instant` ; `vole` : la flotte vole.
 pub fn detecte(
     ici: &Donnees,
     r: &ReglesSuperviseurs,
     point: Point,
     vole: bool,
+    instant: i64,
     etats: &[EtatSuperviseur],
 ) -> bool {
+    if cachee_au_sol(ici, point, vole, instant) {
+        return false;
+    }
     couvrent(ici, r, point).into_iter().any(|rang| {
         !etats.get(rang).is_some_and(EtatSuperviseur::hors_service) && voit(ici, rang, point, vole)
     })
@@ -256,7 +267,7 @@ fn tirage_reperage(graine: i64, rang: usize) -> f64 {
 /// (`ou` : où elle est à chaque instant ; `pas_s` : le temps qu'elle met à faire 1 km) ; aucun : elle passe
 /// inaperçue. Chaque Superviseur en service qui la voit (D326 : dans son rayon, sans montagne entre eux) tire sa
 /// chance une seule fois, au premier point où il la voit ; `graine` fixe les tirages de ce passage. Elle peut
-/// donc échapper aux Superviseurs en restant derrière le relief.
+/// donc échapper aux Superviseurs en restant derrière le relief, ou au sol dans la forêt dense (D1010).
 #[allow(clippy::too_many_arguments)]
 pub fn reperage(
     ici: &Donnees,
@@ -273,7 +284,8 @@ pub fn reperage(
     let mut t = debut;
     loop {
         let point = ou(t);
-        for rang in couvrent(ici, r, point) {
+        let cachee = cachee_au_sol(ici, point, vole, t);
+        for rang in couvrent(ici, r, point).into_iter().filter(|_| !cachee) {
             if etats.get(rang).is_some_and(EtatSuperviseur::hors_service)
                 || tires.contains(&rang)
                 || !voit(ici, rang, point, vole)
@@ -472,6 +484,52 @@ mod tests {
 mod tests_d844 {
     use super::*;
     use crate::donnees::{donnees, donnees_de, PLANETES_OUVERTES};
+
+    /// D1002, D1010 : la forêt dense de la saison cache au radar une flotte au sol qu'il verrait ailleurs ; une
+    /// flotte qui vole au-dessus reste vue.
+    #[test]
+    fn la_foret_dense_cache_au_sol() {
+        let ici = donnees();
+        let r = &ici.flottes.combat.sabotage;
+        let t = 1_800_000_000;
+        let terrain = ici.terrain(t);
+        let (mut cachees, mut ailleurs) = (0, 0);
+        for cy in 0..300 {
+            for cx in 0..480 {
+                let p = [f64::from(cx) * 10.0 + 5.0, f64::from(cy) * 10.0 + 5.0];
+                let rangs = couvrent(ici, r, p);
+                if !rangs.iter().any(|&rang| voit(ici, rang, p, false)) {
+                    continue;
+                }
+                if trajets::dans_la_foret(p, terrain) {
+                    cachees += 1;
+                    assert!(!detecte(ici, r, p, false, t, &[]));
+                    assert!(
+                        rangs.iter().any(|&rang| voit(ici, rang, p, true))
+                            == detecte(ici, r, p, true, t, &[])
+                    );
+                } else if ailleurs < 50 {
+                    ailleurs += 1;
+                    assert!(detecte(ici, r, p, false, t, &[]));
+                }
+            }
+        }
+        assert!(cachees > 100, "{cachees}");
+        // Tout droit à travers un bois : jamais repérée tant qu'elle y reste.
+        let bois = (0..480 * 300)
+            .map(|i| {
+                [
+                    f64::from(i % 480) * 10.0 + 5.0,
+                    f64::from(i / 480) * 10.0 + 5.0,
+                ]
+            })
+            .find(|&p| trajets::dans_la_foret(p, terrain) && !couvrent(ici, r, p).is_empty())
+            .unwrap();
+        assert_eq!(
+            reperage(ici, r, t, t + 600, 10, false, 1, &[], |_| bois),
+            None
+        );
+    }
 
     /// D326 : chaque Superviseur voit son pied, rien hors de son rayon, et le relief lui cache des cases au
     /// sol qu'il voit dans les airs (la flotte aérienne vole à 3 000 m).

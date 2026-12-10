@@ -2069,7 +2069,7 @@ fn appliquer(
             }
             etat.flottes[*flotte].depart_possible(d)?;
             if etat.flottes[*flotte]
-                .prise_par_la_maree(d, etat.tutoriel, maintenant)
+                .prise_par_la_maree(d, etat.tutoriel, &etat.ruptures, maintenant)
                 .is_some()
             {
                 return Err(Refus::PriseParLaMaree);
@@ -2405,7 +2405,7 @@ fn appliquer(
             }
             choisie.depart_possible(d)?;
             if choisie
-                .prise_par_la_maree(d, etat.tutoriel, maintenant)
+                .prise_par_la_maree(d, etat.tutoriel, &etat.ruptures, maintenant)
                 .is_some()
             {
                 return Err(Refus::PriseParLaMaree);
@@ -2457,7 +2457,7 @@ fn appliquer(
             }
             choisie.depart_possible(d)?;
             if choisie
-                .prise_par_la_maree(d, etat.tutoriel, maintenant)
+                .prise_par_la_maree(d, etat.tutoriel, &etat.ruptures, maintenant)
                 .is_some()
             {
                 return Err(Refus::PriseParLaMaree);
@@ -2486,7 +2486,7 @@ fn appliquer(
             }
             choisie.depart_possible(d)?;
             if choisie
-                .prise_par_la_maree(d, etat.tutoriel, maintenant)
+                .prise_par_la_maree(d, etat.tutoriel, &etat.ruptures, maintenant)
                 .is_some()
             {
                 return Err(Refus::PriseParLaMaree);
@@ -2505,7 +2505,9 @@ fn appliquer(
                 .get(*flotte)
                 .filter(|f| !f.vaisseaux.is_empty())
                 .ok_or(Refus::EmplacementVide)?;
-            if f.prise_par_la_maree(d, etat.tutoriel, maintenant).is_none() {
+            if f.prise_par_la_maree(d, etat.tutoriel, &etat.ruptures, maintenant)
+                .is_none()
+            {
                 return Err(Refus::PasPrise);
             }
             let prix = d.flottes.regles.remorquage_tx;
@@ -4073,13 +4075,12 @@ mod tests {
         assert_eq!(jouer(&mut etat, &vendre, T0), Err(Refus::PasRachete));
     }
 
-    /// D695 : un instant de marée basse suivi d'une marée haute de la même saison, et un point du
-    /// gué que la mer recouvre.
+    /// D695, D299 : un instant de marée suivi d'un changement de marée dans la même saison, et un point du
+    /// gué que la mer recouvre à ce changement.
     fn gue(d: &Donnees) -> (i64, i64, Point) {
         let mut basse = T0;
-        while crate::marees::haute(basse)
-            || crate::saisons::saison(basse)
-                != crate::saisons::saison(crate::marees::fin_maree(basse))
+        while crate::saisons::saison(basse)
+            != crate::saisons::saison(crate::marees::fin_maree(basse))
         {
             basse += 3_600;
         }
@@ -4110,24 +4111,27 @@ mod tests {
         etat.flottes.push(flotte);
         let n = etat.flottes.len() - 1;
         assert_eq!(
-            etat.flottes[n].prise_par_la_maree(d, etat.tutoriel, basse),
+            etat.flottes[n].prise_par_la_maree(d, etat.tutoriel, &[], basse),
             None
         );
         let apres = haute + 60;
-        assert_eq!(
-            etat.flottes[n].prise_par_la_maree(d, etat.tutoriel, apres),
-            Some(crate::marees::fin_maree(apres))
-        );
+        // Libérée au premier changement de marée où sa case redevient praticable (D299).
+        let liberation = etat.flottes[n]
+            .prise_par_la_maree(d, etat.tutoriel, &[], apres)
+            .expect("prise par la marée");
+        assert!(liberation >= crate::marees::fin_maree(apres));
+        assert!(trajets::praticable(point, d.terrain(liberation)));
+        assert!(!trajets::praticable(point, d.terrain(liberation - 1)));
         // Pendant la prise en main, la marée ne prend personne.
         assert_eq!(
-            etat.flottes[n].prise_par_la_maree(d, TUTO_LIBRE - 1, apres),
+            etat.flottes[n].prise_par_la_maree(d, TUTO_LIBRE - 1, &[], apres),
             None
         );
         crate::temps::avancer_avec(d, &mut etat, apres);
         assert!(etat.journal.iter().any(|m| m.quoi
             == crate::journal::Evenement::PriseParLaMaree {
                 flotte: n,
-                liberation: crate::marees::fin_maree(apres),
+                liberation,
             }));
         let base = etat.position(d);
         let partir = Action::Deplacer {
@@ -4152,14 +4156,68 @@ mod tests {
         assert_eq!(etat.tx, 0);
         assert_eq!(etat.flottes[n].position, base);
         assert_eq!(
-            etat.flottes[n].prise_par_la_maree(d, etat.tutoriel, apres),
+            etat.flottes[n].prise_par_la_maree(d, etat.tutoriel, &[], apres),
             None
         );
         assert_eq!(jouer(&mut etat, &remorquer, apres), Err(Refus::PasPrise));
     }
 
-    /// D695 : la mer change en chemin ; la flotte qui roule sur le gué y reste prise, et une attaque
-    /// prévue au bout n'a pas lieu.
+    /// D299 : à chaque changement de marée en route, la suite du trajet se recalcule sur la nouvelle carte : la
+    /// route ne passe jamais sous l'eau (sauf si la mer l'a coupée, D695), et des trajets changent de chemin.
+    #[test]
+    fn la_maree_recalcule_les_trajets() {
+        let d = donnees();
+        let (_, change, _) = gue(d);
+        let depart = change - 120;
+        let mut etat = EtatBase::neuve(depart);
+        etat.tutoriel = TUTO_FINI;
+        let base = etat.position(d);
+        let mut flotte = Flotte::vide(base);
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "maraudeur"));
+        etat.flottes.push(flotte);
+        let n = etat.flottes.len() - 1;
+        let actifs = crate::dangers::actifs_sans(d, &etat.feux_eteints, depart);
+        let obstacles = crate::dangers::obstacles(d, &actifs, false);
+        let (mut recalcules, mut essais) = (0, 0);
+        for e in d.carte.emplacements.iter().step_by(5) {
+            let Some(t) = flottes::preparer(d, &etat, n, e.point, depart) else {
+                continue;
+            };
+            essais += 1;
+            let fin = t.fin().unwrap_or(t.arrivee);
+            let mut c = crate::marees::fin_maree(depart);
+            while c < fin && t.maree.is_none() {
+                let terrain = d.terrain(c);
+                let total = trajets::longueur(&t.points);
+                let mut x = t.parcouru(c as f64);
+                while x < total {
+                    let p = trajets::point_a(&t.points, x);
+                    // (Une ligne droite du chemin lissé peut frôler le coin d'une case : 1 u de marge.)
+                    let au_sec = [
+                        [0.0, 0.0],
+                        [1.0, 1.0],
+                        [-1.0, 1.0],
+                        [1.0, -1.0],
+                        [-1.0, -1.0],
+                    ]
+                    .iter()
+                    .any(|e| trajets::praticable([p[0] + e[0], p[1] + e[1]], terrain));
+                    assert!(au_sec, "lieu {} : sous l'eau en {p:?}", e.lieu);
+                    x += 5.0;
+                }
+                c = crate::marees::fin_maree(c);
+            }
+            let premier =
+                trajets::chercher_autour(base, e.point, &obstacles, d.terrain(depart)).unwrap();
+            if t.points != premier {
+                recalcules += 1;
+            }
+        }
+        assert!(essais > 5 && recalcules > 0, "{recalcules} sur {essais}");
+    }
+
+    /// D695 : la mer change en chemin ; la flotte qui roule sur le gué y reste prise (aucun autre chemin ne la
+    /// sort de l'eau), et une attaque prévue au bout n'a pas lieu.
     #[test]
     fn la_maree_coupe_la_route() {
         let d = donnees();
@@ -4181,7 +4239,7 @@ mod tests {
             carburant: None,
             maree: None,
         };
-        crate::flottes::couper_a_la_maree(d, &mut trajet);
+        crate::flottes::suivre_la_maree(d, &[], &mut trajet, |_, _, _| None);
         assert_eq!(trajet.maree, Some(haute));
         let b = trajet.barrage.expect("la route est coupée");
         assert!(b <= 1.0 + 1e-9, "prise là où elle est : {b}");
@@ -4203,7 +4261,7 @@ mod tests {
                 prise: true
             }));
         assert!(etat.flottes[n]
-            .prise_par_la_maree(d, etat.tutoriel, haute + 200)
+            .prise_par_la_maree(d, etat.tutoriel, &[], haute + 200)
             .is_some());
         // Une route qui ne croise pas de changement de marée n'est pas coupée.
         let mut courte = flottes::Trajet {
@@ -4223,7 +4281,7 @@ mod tests {
             carburant: None,
             maree: None,
         };
-        crate::flottes::couper_a_la_maree(d, &mut courte);
+        crate::flottes::suivre_la_maree(d, &[], &mut courte, |_, _, _| None);
         assert_eq!(courte.maree, None);
     }
 

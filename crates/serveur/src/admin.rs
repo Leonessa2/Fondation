@@ -37,6 +37,9 @@ pub struct PanneauAdmin {
     #[ts(optional, type = "number")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub projet_vers: Option<i64>,
+    /// D893 : les barrages de la planète (D1004 : 3) et ceux endommagés en ce moment.
+    pub barrages: u8,
+    pub ruptures: Vec<moteur::marees::Rupture>,
 }
 
 /// Une commande du panneau.
@@ -67,6 +70,10 @@ pub enum DemandeAdmin {
         objet: Option<String>,
         quantite: f64,
     },
+    /// D893 (D1000) : un barrage de ma planète (1 à 3) est endommagé jusqu'à la fin de la saison.
+    RompreBarrage { barrage: u8 },
+    /// D893 : tous les barrages de ma planète sont réparés.
+    ReparerBarrages,
     /// D847 : un bastion de ma planète tombe (infecté) ; les structures qu'il garde sont menacées.
     TomberBastion { rang: usize },
     /// D847 : les structures menacées sont prises tout de suite, sans attendre le délai.
@@ -134,6 +141,12 @@ pub async fn panneau(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
         etats: crate::superviseurs::etats(&mut transaction, &planete, reel_ms.div_euclid(1000))
             .await?,
         projet_vers: projet_vers.flatten().filter(|&fin| fin > maintenant),
+        barrages: moteur::trajets::barrages(ici.rang_planete()),
+        ruptures: crate::superviseurs::ruptures(&mut transaction, &planete)
+            .await?
+            .into_iter()
+            .filter(|r| r.debut <= maintenant && maintenant < r.fin)
+            .collect(),
         planete,
         maintenant,
         reel: reel_ms.div_euclid(1000),
@@ -268,6 +281,27 @@ pub async fn commander(
                 base.ajouter(&objet, quantite);
             }
             enregistrer(&mut transaction, id, &base).await?;
+        }
+        DemandeAdmin::RompreBarrage { barrage } => {
+            if barrage == 0 || barrage > moteur::trajets::barrages(ici.rang_planete()) {
+                return Err(ErreurApi::Invalide("barrage"));
+            }
+            sqlx::query(
+                "insert into barrages_rompus (planete, barrage, debut, fin) values ($1, $2, $3, $4) \
+                 on conflict do nothing",
+            )
+            .bind(&planete)
+            .bind(i16::from(barrage))
+            .bind(maintenant)
+            .bind(moteur::saisons::fin_saison(maintenant))
+            .execute(&mut *transaction)
+            .await?;
+        }
+        DemandeAdmin::ReparerBarrages => {
+            sqlx::query("delete from barrages_rompus where planete = $1")
+                .bind(&planete)
+                .execute(&mut *transaction)
+                .await?;
         }
         DemandeAdmin::TomberBastion { rang } => {
             if rang >= ici.carte.bastions.len() {

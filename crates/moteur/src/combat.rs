@@ -846,7 +846,8 @@ pub fn prevoir_vague(d: &Donnees, etat: &mut EtatBase, depuis: i64) {
     }
 }
 
-/// L'instant `t`, ou la fin de la marée haute si la mer est haute à cet instant (D633).
+/// L'instant `t`, ou la fin de la marée haute si la mer est haute d'un côté à cet instant (D633, D299 : marée A
+/// ou B ; la vague arrive à l'équilibre, PROVISOIRE Q-K127).
 pub fn apres_maree(t: i64) -> i64 {
     if crate::marees::haute(t) {
         crate::marees::fin_maree(t)
@@ -1262,7 +1263,8 @@ mod tests {
         etat.tutoriel = crate::etat::TUTO_LIBRE;
         crate::temps::avancer_avec(d, &mut etat, haute - periode + 10);
         let vague = etat.vague.clone().expect("une vague est prévue");
-        assert_eq!(vague.arrivee, haute + crate::marees::HAUTE_S);
+        assert_eq!(vague.arrivee, crate::marees::fin_maree(haute));
+        assert!(!crate::marees::haute(vague.arrivee));
     }
 
     #[test]

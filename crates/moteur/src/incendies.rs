@@ -279,6 +279,9 @@ mod tests {
         // Une cuve = un largage ; la seconde cuve de la flotte en fait un autre (D334).
         etat.flottes[0].position = [b.pas[0].0[0] + 50.0, b.pas[0].0[1]];
         assert_eq!(eteindre(d, &mut etat, 0, &feu(0), t), Ok(b.id.clone()));
+        let (l, h) = trajets::taille();
+        etat.flottes[0].position =
+            trajets::ramener([b.pas[2].0[0] + l / 2.0, b.pas[2].0[1] + h / 2.0]);
         assert_eq!(
             eteindre(d, &mut etat, 0, &feu(2), t),
             Err(Refus::PasSurPlace)

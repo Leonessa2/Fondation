@@ -1211,7 +1211,7 @@ fn sur_le_sonar(
     }
     let r = &r;
     let ou = raid.position(depuis, instant);
-    if !moteur::superviseurs::detecte(d, r, ou, vole, etats) {
+    if !moteur::superviseurs::detecte(d, r, ou, vole, instant, etats) {
         return false;
     }
     let longueur = moteur::trajets::distance(depuis, raid.point).max(10.0);

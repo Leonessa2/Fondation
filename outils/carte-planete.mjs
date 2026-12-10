@@ -1,14 +1,16 @@
-// Écrit donnees/carte_<planète>.toml pour une planète ouverte aux colons (D684), à partir de son paquet
-// cartes-jeu/<planète>/ (lieux, gisements, grilles) et de la carte de Teide (donnees/carte.toml) :
+// Écrit donnees/carte_<planète>.toml (donnees/carte.toml pour Teide) à partir du paquet cartes-jeu/<planète>/
+// (lieux, gisements, grilles à 12 états, D1013) et de la carte de Teide (donnees/carte.toml) :
 //   node outils/carte-planete.mjs aliare
+// Teide d'abord : les autres planètes transposent ses lieux de missions. Les lieux « retire » (D1010) sont ignorés.
+// Puis outils/bastions.mjs pour les bastions du front.
 // Lu tel quel : Capitale, Métropoles, Superviseurs, ruches, emplacements du lancement (D291, D292).
 // Transposé de Teide (PROVISOIRE, Q-K70) : le point commun des bases, le centre du grand nid, les gisements
 // à prospecter et les lieux des missions gardent leur place par rapport à la Métropole (ou la Capitale)
 // la plus proche sur Teide, puis sont posés sur la case la plus proche reliée aux Métropoles dans les
-// huit états de la carte (ou sur le Superviseur, la ruche la plus proche quand c'en était un).
+// 12 états de la carte (ou sur le Superviseur, la ruche la plus proche quand c'en était un).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { inflateSync } from 'node:zlib';
+import { lirePngGris, SAISONS, MAREES } from './png-gris.mjs';
 
 const planete = process.argv[2];
 if (!planete) throw new Error('usage : node outils/carte-planete.mjs <planète>');
@@ -21,34 +23,7 @@ const W = 480;
 const HC = 300;
 
 /** La grille d'un état (PNG gris 8 bits, une case par pixel). */
-function grille(fichier) {
-  const png = readFileSync(join(paquet, fichier));
-  const morceaux = [];
-  let largeur = 0;
-  for (let i = 8; i < png.length; ) {
-    const taille = png.readUInt32BE(i);
-    const nom = png.toString('latin1', i + 4, i + 8);
-    const corps = png.subarray(i + 8, i + 8 + taille);
-    if (nom === 'IHDR') largeur = corps.readUInt32BE(0);
-    else if (nom === 'IDAT') morceaux.push(corps);
-    i += 12 + taille;
-  }
-  const brut = inflateSync(Buffer.concat(morceaux));
-  const cases = new Uint8Array(W * HC);
-  for (let y = 0; y < HC; y++) {
-    const filtre = brut[y * (largeur + 1)];
-    for (let x = 0; x < W; x++) {
-      const a = x > 0 ? cases[y * W + x - 1] : 0;
-      const b = y > 0 ? cases[(y - 1) * W + x] : 0;
-      const c = x > 0 && y > 0 ? cases[(y - 1) * W + x - 1] : 0;
-      const p = a + b - c;
-      const [pa, pb, pc] = [Math.abs(p - a), Math.abs(p - b), Math.abs(p - c)];
-      const paeth = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
-      cases[y * W + x] = (brut[y * (largeur + 1) + 1 + x] + [0, a, b, (a + b) >> 1, paeth][filtre]) & 255;
-    }
-  }
-  return cases;
-}
+const grille = (fichier) => lirePngGris(join(paquet, fichier)).px;
 
 const praticable = (code) => code === 0 || code === 1 || code === 4 || code === 5;
 const num = (x, y) => (((y % HC) + HC) % HC) * W + (((x % W) + W) % W);
@@ -106,8 +81,10 @@ const lieux = JSON.parse(readFileSync(join(paquet, 'lieux.json'), 'utf8')).lieux
 const gisements = JSON.parse(readFileSync(join(paquet, 'gisements.json'), 'utf8')).gisements;
 const metropole = readFileSync(join(racine, 'donnees', 'metropole.toml'), 'utf8');
 const bloc = metropole.match(new RegExp(`id = "${planete}"\\nexotique = "[^"]+"\\nvilles = \\[([^\\]]+)\\]`));
-if (!bloc) throw new Error(`${planete} absente de donnees/metropole.toml`);
-const nomsVilles = bloc[1].split(',').map((s) => s.trim().replace(/"/g, ''));
+// Les planètes d'Ysmar (Aurèle, Lazuria, Opaline) n'ont pas encore de noms de villes : numéros provisoires (Q-K128).
+const nomsVilles = bloc
+  ? bloc[1].split(',').map((s) => s.trim().replace(/"/g, ''))
+  : [1, 2, 3].map((n) => `${planete}_${n}`);
 const villes = [1, 2, 3].map((n) => {
   const l = lieux.find((x) => x.type === 'metropole' && x.numero === n);
   return [l.x, l.y];
@@ -119,8 +96,8 @@ const capitale = (() => {
 const superviseurs = lieux.filter((l) => l.type === 'superviseur').map((l) => [l.x, l.y]);
 const ruches = lieux.filter((l) => l.type === 'ruche').map((l) => [l.x, l.y]);
 
-// Les cases reliées à la Métropole 1 dans les huit états, loin des ruches.
-const etats = ['printemps', 'ete', 'automne', 'hiver'].flatMap((s) => [`grille_${s}_0.png`, `grille_${s}_1.png`]);
+// Les cases reliées à la Métropole 1 dans les 12 états (D299), loin des ruches.
+const etats = SAISONS.flatMap((s) => MAREES.map((m) => `grille_${s}_${m}.png`));
 const case1 = [Math.floor(villes[0][0] / C), Math.floor(villes[0][1] / C)];
 const partout = new Uint8Array(W * HC).fill(1);
 for (const e of etats) {
@@ -186,10 +163,17 @@ const nid = ruches.reduce((m, r) => {
   return n(r) > n(m) ? r : m;
 });
 
+const NOMS = { teide: 'Teide', aliare: 'Aliare', celean: 'Celean', jademe: 'Jademe', naesepe: 'Naesepe', meride: 'Méride',
+  thalys: 'Thalys', veyra: 'Veyra', ossane: 'Ossane', aurele: 'Aurèle', lazuria: 'Lazuria', opaline: 'Opaline' };
+const nom = NOMS[planete] ?? planete;
 const sortie = [
-  `# La carte d'${planete === 'aliare' ? 'Aliare' : planete[0].toUpperCase() + planete.slice(1)} (D684) : écrite par outils/carte-planete.mjs ${planete}, ne pas retoucher à la main.`,
-  `# Lu dans cartes-jeu/${planete}/ : Capitale, Métropoles, Superviseurs, ruches, emplacements. Transposé de Teide`,
-  '# (PROVISOIRE, Q-K70) : base (point commun), nid, lieux des missions. Chaque emplacement porte ses deux gisements (D279).',
+  `# La carte ${/^[AEIOU]/.test(nom) ? "d'" : 'de '}${nom} (D541, D684, D1013) : écrite par outils/carte-planete.mjs ${planete}, ne pas retoucher à la main.`,
+  '# Unités de carte, coin haut gauche [0, 0] ; les bords sont reliés (sortir à droite, c\'est rentrer à gauche).',
+  `# Lu dans cartes-jeu/${planete}/ (12 états) : Capitale, Métropoles, Superviseurs, ruches, emplacements du lancement.`,
+  planete === 'teide'
+    ? '# Base (point commun : l\'emplacement du lancement le plus proche de Port-Sélène), nid et lieux des missions recalés sur la carte.'
+    : '# Transposé de Teide (PROVISOIRE, Q-K70) : base (point commun), nid, lieux des missions.',
+  '# Chaque emplacement porte ses deux gisements (D279).',
   `largeur = ${L.toFixed(1)}`,
   `hauteur = ${H.toFixed(1)}`,
   `capitale = ${fixe(capitale)}`,
@@ -207,5 +191,6 @@ const sortie = [
 ];
 for (const e of emplacements)
   sortie.push('', '[[emplacement]]', `lieu = ${e.lieu}`, `ordre = ${e.ordre}`, `point = ${fixe(e.point)}`, `metropole = ${e.metropole}`, `volume = "${e.volume}"`, `rare = "${e.rare}"`);
-writeFileSync(join(racine, 'donnees', `carte_${planete}.toml`), `${sortie.join('\n')}\n`);
-console.log(`donnees/carte_${planete}.toml : ${ruches.length} ruches, ${superviseurs.length} Superviseurs, ${emplacements.length} emplacements`);
+const fichier = planete === 'teide' ? 'carte.toml' : `carte_${planete}.toml`;
+writeFileSync(join(racine, 'donnees', fichier), `${sortie.join('\n')}\n`);
+console.log(`donnees/${fichier} : ${ruches.length} ruches, ${superviseurs.length} Superviseurs, ${emplacements.length} emplacements`);

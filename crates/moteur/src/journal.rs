@@ -333,8 +333,14 @@ pub enum Evenement {
         #[ts(type = "number")]
         tx: i64,
     },
-    /// La mer monte (`haute`) ou descend sur la planète (D633).
-    Maree { haute: bool },
+    /// La marée change (D299) : haute d'un côté (`haute`, côté A ou B) ou à l'équilibre ; `maree` : le temps qui
+    /// commence (absent dans les messages d'avant les 12 états).
+    Maree {
+        haute: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        maree: Option<crate::marees::Maree>,
+    },
     /// Les Métropoles de la planète publient leurs commandes de la semaine (D289).
     CommandesPubliees {
         #[ts(type = "number")]

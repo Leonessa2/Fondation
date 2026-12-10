@@ -1,12 +1,13 @@
 //! Les saisons des planètes (D632) : elles changent chaque semaine, le lundi à 0 h (temps
 //! universel), dans l'ordre printemps, été, automne, hiver. Chaque saison a sa carte : l'eau monte
 //! ou gèle, des marais et des fourrés s'ouvrent ou se ferment (conversation Cartes, D174, D190).
-//! Un trajet garde le chemin choisi au départ ; le suivant suit la carte de la nouvelle saison.
+//! Un changement de saison tombe toujours avec un changement de marée (le lundi à 0 h, une marée A
+//! commence) : les trajets en cours se recalculent alors sur la nouvelle carte (D299, `flottes::suivre_la_maree`).
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(rename_all = "snake_case")]
 pub enum Saison {
@@ -28,6 +29,8 @@ const ORDRE: [Saison; 4] = [
 ];
 
 impl Saison {
+    pub const TOUTES: [Saison; 4] = ORDRE;
+
     /// Son rang : 0 au printemps, 3 en hiver.
     pub fn rang(self) -> usize {
         ORDRE.iter().position(|&s| s == self).unwrap_or(0)

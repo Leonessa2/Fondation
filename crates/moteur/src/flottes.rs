@@ -577,9 +577,16 @@ impl Flotte {
         self.position = base;
     }
 
-    /// Prise par la marée (D695) : une flotte au sol, arrêtée là où la mer qui vient de changer a
-    /// recouvert la terre. Rend l'instant où la mer change à nouveau et la libère.
-    pub fn prise_par_la_maree(&self, d: &Donnees, tutoriel: u8, instant: i64) -> Option<i64> {
+    /// Prise par la marée (D695) : une flotte au sol, arrêtée là où la mer (ou la crue d'un barrage, D1000) a
+    /// recouvert la terre. Rend l'instant où la marée la libère : le prochain changement (D299) où sa case redevient
+    /// praticable, dans la journée. Aucun si elle est au sec, ou si la marée n'y peut rien.
+    pub fn prise_par_la_maree(
+        &self,
+        d: &Donnees,
+        tutoriel: u8,
+        ruptures: &[crate::marees::Rupture],
+        instant: i64,
+    ) -> Option<i64> {
         if tutoriel < TUTO_LIBRE
             || self.vaisseaux.is_empty()
             || self.saut.is_some()
@@ -592,13 +599,17 @@ impl Flotte {
             return None;
         }
         let ici = self.position_a(instant);
-        let terrain = d.terrain(instant);
-        let autre = crate::marees::Terrain {
-            maree: !terrain.maree,
-            ..terrain
-        };
-        (!trajets::praticable(ici, terrain) && trajets::praticable(ici, autre))
-            .then(|| crate::marees::fin_maree(instant))
+        if trajets::praticable(ici, d.terrain_rompu(instant, ruptures)) {
+            return None;
+        }
+        let mut change = crate::marees::fin_maree(instant);
+        for _ in 0..4 {
+            if trajets::praticable(ici, d.terrain_rompu(change, ruptures)) {
+                return Some(change);
+            }
+            change = crate::marees::fin_maree(change);
+        }
+        None
     }
 
     /// Vrai si la flotte est arrêtée à cet endroit.
@@ -829,8 +840,9 @@ pub fn preparer(
     if flotte.vaisseaux.is_empty() || !flotte.prete(d) || !but.iter().all(|c| c.is_finite()) {
         return None;
     }
+    let libre = etat.tutoriel >= TUTO_LIBRE;
     // La horde et les dangers qu'on ne franchit pas se contournent (D615) ; pas de danger pendant la prise en main.
-    let actifs = if etat.tutoriel >= TUTO_LIBRE {
+    let actifs = if libre {
         crate::dangers::actifs_sans(d, &etat.feux_eteints, maintenant)
     } else {
         Vec::new()
@@ -842,7 +854,7 @@ pub fn preparer(
     // Prise par la marée (D695) : elle attend que la mer change, ou le remorquage.
     if !air
         && flotte
-            .prise_par_la_maree(d, etat.tutoriel, maintenant)
+            .prise_par_la_maree(d, etat.tutoriel, &etat.ruptures, maintenant)
             .is_some()
     {
         return None;
@@ -851,14 +863,64 @@ pub fn preparer(
         // Par les airs, tout droit (D637) : l'eau, le relief, la saison et la marée ne gênent pas.
         trajets::voler(depart, but, &obstacles)
     } else {
-        // La carte du départ : sa saison (D632) et sa marée (D633), sauf pendant la prise en main.
-        let mut terrain = d.terrain(maintenant);
-        terrain.maree &= etat.tutoriel >= TUTO_LIBRE;
+        // La carte du départ : sa saison (D632), sa marée (D299) et ses barrages (D1000) ; pendant la prise en main,
+        // la mer reste à l'équilibre et les barrages tiennent.
+        let terrain = if libre {
+            etat.terrain(d, maintenant)
+        } else {
+            crate::marees::Terrain::mi(d.rang_planete(), crate::saisons::saison(maintenant))
+        };
         trajets::chercher_autour(depart, but, &obstacles, terrain)?
     };
     // L'équipage (D609) : avec un navigateur, toute la flotte roule plus vite tant qu'il tient.
+    let equipe = crate::equipage::equipe_au_depart(d, etat, numero, maintenant);
+    let minuter = |points: Chemin| {
+        minuter(
+            d,
+            etat,
+            flotte,
+            &actifs,
+            air,
+            equipe.clone(),
+            points,
+            maintenant,
+        )
+    };
+    let mut trajet = minuter(points);
+    if !air && libre {
+        // D299 : à chaque changement de marée (et de saison) en route, la suite se recalcule sur la nouvelle carte ;
+        // si la mer a tout coupé, la flotte s'arrête (D695).
+        suivre_la_maree(d, &etat.ruptures, &mut trajet, |trajet, instant, fait| {
+            let ici = trajets::point_a(&trajet.points, fait);
+            let suite = trajets::chercher_autour(ici, but, &obstacles, etat.terrain(d, instant))?;
+            Some(minuter(raccorder(&trajet.points, fait, suite)))
+        });
+        // Les vers des sables (D820) : ce qui roule les fait surgir.
+        let normale = flotte.vitesse_u_s(d, etat.tutoriel);
+        crate::vers::chasser(
+            d,
+            &mut trajet,
+            normale,
+            crate::chantiers::vers_repousses(etat),
+        );
+    }
+    Some(trajet)
+}
+
+/// Le trajet d'une flotte sur ce chemin, parti à `maintenant` : sa vitesse (équipage, carburant), les dangers
+/// traversés, l'heure d'arrivée.
+#[allow(clippy::too_many_arguments)]
+fn minuter(
+    d: &Donnees,
+    etat: &EtatBase,
+    flotte: &Flotte,
+    actifs: &[crate::dangers::Danger],
+    air: bool,
+    mut equipe: Vec<crate::equipage::Effort>,
+    points: Chemin,
+    maintenant: i64,
+) -> Trajet {
     let r = &d.flottes.equipage;
-    let mut equipe = crate::equipage::equipe_au_depart(d, etat, numero, maintenant);
     let longueur = trajets::longueur(&points);
     let normale = flotte.vitesse_u_s(d, etat.tutoriel);
     let navigateur = equipe
@@ -923,7 +985,7 @@ pub fn preparer(
             distance_u,
         }
     });
-    let traverses = crate::dangers::traverser(d, &actifs, &points, normale, air);
+    let traverses = crate::dangers::traverser(d, actifs, &points, normale, air);
     let retard: i64 = traverses.iter().map(|t| t.retard_s).sum();
     let arrivee = maintenant + (duree.ceil() as i64).max(1) + retard;
     for e in &mut equipe {
@@ -935,7 +997,7 @@ pub fn preparer(
             arrivee
         };
     }
-    let mut trajet = Trajet {
+    Trajet {
         points,
         depart: maintenant,
         arrivee,
@@ -948,31 +1010,95 @@ pub fn preparer(
         dangers: traverses,
         carburant: plein.filter(|p| p.kg > 0.0),
         maree: None,
-    };
-    if !air && etat.tutoriel >= TUTO_LIBRE {
-        couper_a_la_maree(d, &mut trajet);
-        // Les vers des sables (D820) : ce qui roule les fait surgir.
-        crate::vers::chasser(
-            d,
-            &mut trajet,
-            normale,
-            crate::chantiers::vers_repousses(etat),
-        );
     }
-    Some(trajet)
 }
 
-/// La route est tracée sur la carte du départ ; si la mer change en chemin et que la suite passe
-/// sous l'eau, la flotte s'arrête (D695) : là où la mer la prend si elle est déjà dans l'eau
-/// (elle y reste prise), sinon au bord de l'eau.
-pub(crate) fn couper_a_la_maree(d: &Donnees, trajet: &mut Trajet) {
+/// Le chemin parcouru jusqu'à `fait` unités, puis `suite` (qui part du point atteint, ramené dans la carte) :
+/// déroulée du même côté des bords que le chemin, ses coûts comptés depuis le départ.
+pub(crate) fn raccorder(chemin: &Chemin, fait: f64, suite: Chemin) -> Chemin {
+    let mut tout: Chemin = chemin.iter().copied().take_while(|p| p[2] < fait).collect();
+    // Le point atteint, tel qu'il est sur le chemin (éventuellement au-delà d'un bord).
+    let ici = match chemin.windows(2).find(|w| w[1][2] >= fait) {
+        Some(w) => {
+            let part = ((fait - w[0][2]) / (w[1][2] - w[0][2]).max(1e-9)).clamp(0.0, 1.0);
+            [
+                w[0][0] + (w[1][0] - w[0][0]) * part,
+                w[0][1] + (w[1][1] - w[0][1]) * part,
+            ]
+        }
+        None => chemin.last().map_or([0.0, 0.0], |p| [p[0], p[1]]),
+    };
+    let debut = suite.first().map_or(ici, |p| [p[0], p[1]]);
+    let (dx, dy) = (ici[0] - debut[0], ici[1] - debut[1]);
+    if tout.is_empty() {
+        tout.push([ici[0], ici[1], 0.0]);
+    }
+    tout.extend(
+        suite
+            .into_iter()
+            .map(|[x, y, c]| [x + dx, y + dy, c + fait])
+            .skip_while(|p| {
+                p[2] <= fait && (p[0] - ici[0]).abs() < 1e-9 && (p[1] - ici[1]).abs() < 1e-9
+            }),
+    );
+    if tout.last().is_some_and(|p| p[2] < fait) {
+        tout.push([ici[0], ici[1], fait]);
+    }
+    tout
+}
+
+/// Le plus de recalculs d'un même trajet (trois jours de marées) ; au-delà, la route garde son tracé et la
+/// marée ne fait plus que la couper (D695).
+const RECALCULS: usize = 12;
+
+/// D299 : à chaque changement de la carte en route (marée, saison, barrage qui cède ou est réparé), la suite du
+/// trajet se recalcule depuis le point atteint (`recalculer`, qui rend le trajet complet). Si la mer a recouvert
+/// la flotte ou qu'aucun chemin ne passe plus et que la suite est sous l'eau, elle s'arrête (D695) : là où la
+/// mer la prend si elle est déjà dans l'eau (elle y reste prise), sinon au bord de l'eau.
+pub(crate) fn suivre_la_maree(
+    d: &Donnees,
+    ruptures: &[crate::marees::Rupture],
+    trajet: &mut Trajet,
+    recalculer: impl Fn(&Trajet, i64, f64) -> Option<Trajet>,
+) {
     const PAS_U: f64 = 5.0;
-    let total = trajets::longueur(&trajet.points);
-    let mut change = crate::marees::fin_maree(trajet.depart);
+    let prochain = |t: i64| {
+        let maree = crate::marees::fin_maree(t);
+        crate::marees::prochaine_rupture(ruptures, t).map_or(maree, |r| r.min(maree))
+    };
+    let mut change = prochain(trajet.depart);
+    let mut recalculs = 0;
     while change < trajet.arrivee {
-        let terrain = d.terrain(change);
+        let terrain = d.terrain_rompu(change, ruptures);
         let fait = trajet.parcouru(change as f64);
         let ici = trajets::point_a(&trajet.points, fait);
+        if trajets::praticable(ici, terrain) && recalculs < RECALCULS {
+            if let Some(mut nouveau) = recalculer(trajet, change, fait) {
+                // Le nouveau chemin change un peu l'allure (les retards des dangers se répartissent sur tout le
+                // trajet) : on raccorde là où la flotte se trouve vraiment au changement, selon le nouveau trajet.
+                let total = trajets::longueur(&trajet.points);
+                let mut raccord = fait;
+                for _ in 0..4 {
+                    let la = nouveau.parcouru(change as f64).min(total);
+                    if (la - raccord).abs() < 0.5
+                        || !trajets::praticable(trajets::point_a(&trajet.points, la), terrain)
+                    {
+                        break;
+                    }
+                    raccord = la;
+                    match recalculer(trajet, change, la) {
+                        Some(n) => nouveau = n,
+                        None => break,
+                    }
+                }
+                recalculs += 1;
+                *trajet = nouveau;
+                change = prochain(change);
+                continue;
+            }
+        }
+        // Pas d'autre chemin : la suite tient-elle encore ?
+        let total = trajets::longueur(&trajet.points);
         let mut x = fait;
         let mut dernier_sec = fait;
         let mut coupe = None;
@@ -993,7 +1119,7 @@ pub(crate) fn couper_a_la_maree(d: &Donnees, trajet: &mut Trajet) {
             trajet.maree = Some(change);
             return;
         }
-        change = crate::marees::fin_maree(change);
+        change = prochain(change);
     }
 }
 

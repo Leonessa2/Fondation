@@ -190,6 +190,10 @@ pub struct EtatBase {
     #[serde(skip)]
     #[ts(skip)]
     pub structures_hs: std::collections::BTreeSet<String>,
+    /// Les barrages endommagés de la planète (D1000) : le serveur les écrit avant chaque action et à chaque lecture de
+    /// la base ; les trajets au sol roulent alors sur leur grille de rupture (D299).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ruptures: Vec<crate::marees::Rupture>,
     /// L'avancement des chantiers planétaires de la planète (D651) : le serveur l'écrit avant chaque
     /// action.
     #[serde(default)]
@@ -628,6 +632,11 @@ pub fn objet_dans(batiment: IdBatiment, cle: &str) -> Option<&str> {
 }
 
 impl EtatBase {
+    /// La carte où roulent ses flottes à l'instant `t` : saison, marée (D299) et barrages endommagés (D1000).
+    pub fn terrain(&self, d: &Donnees, t: i64) -> crate::marees::Terrain {
+        d.terrain_rompu(t, &self.ruptures)
+    }
+
     /// L'avantage de la ligue du joueur (D584), s'il en a une.
     pub fn fiche_ligue<'a>(&self, d: &'a Donnees) -> Option<&'a crate::donnees::FicheLigue> {
         self.ligue.and_then(|l| d.ligue(l))
@@ -722,6 +731,7 @@ impl EtatBase {
             taxes_tresor: BTreeMap::new(),
             caisse: Default::default(),
             structures_hs: Default::default(),
+            ruptures: Vec::new(),
             chantiers: BTreeMap::new(),
             dons_chantiers: Vec::new(),
             equipage: BTreeMap::new(),
@@ -1206,7 +1216,7 @@ impl EtatBase {
                     // La marée a coupé la route (D695) : arrêtée au bord de l'eau, ou prise dedans.
                     let flotte = &self.flottes[rang];
                     let ici = flotte.position_a(arrivee);
-                    let prise = !crate::trajets::praticable(ici, d.terrain(arrivee));
+                    let prise = !crate::trajets::praticable(ici, self.terrain(d, arrivee));
                     let ev = crate::journal::Evenement::RouteCoupee {
                         flotte: rang,
                         prise,

@@ -181,6 +181,28 @@ pub async fn structures_hs(
         .collect())
 }
 
+/// D893 (D1000) : les barrages endommagés de la planète, réparés ou non (ceux du dernier mois), pour le moteur.
+pub async fn ruptures(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+) -> Resultat<Vec<moteur::marees::Rupture>> {
+    let lignes: Vec<(i16, i64, i64)> = sqlx::query_as(
+        "select barrage, debut, fin from barrages_rompus where planete = $1 and fin > $2 order by debut",
+    )
+    .bind(planete)
+    .bind(maintenant_s() - 31 * 86_400)
+    .fetch_all(&mut *connexion)
+    .await?;
+    Ok(lignes
+        .into_iter()
+        .map(|(barrage, debut, fin)| moteur::marees::Rupture {
+            barrage: u8::try_from(barrage).unwrap_or(0),
+            debut,
+            fin,
+        })
+        .collect())
+}
+
 /// Le Superviseur hors service qui coupe cette base des infos et du tchat de sa planète, et la fin de sa
 /// panne.
 pub async fn coupure(

@@ -119,7 +119,7 @@ pub fn entre(d: &Donnees, de: i64, a: i64) -> Vec<CampNoir> {
         ];
         let terre = |p: Point| {
             saisons.iter().all(|&saison| {
-                [false, true].iter().all(|&maree| {
+                crate::marees::Maree::TOUTES.iter().all(|&maree| {
                     trajets::relies(
                         ville,
                         p,
@@ -127,6 +127,7 @@ pub fn entre(d: &Donnees, de: i64, a: i64) -> Vec<CampNoir> {
                             planete: d.rang_planete(),
                             saison,
                             maree,
+                            barrages: 0,
                         },
                     )
                 })

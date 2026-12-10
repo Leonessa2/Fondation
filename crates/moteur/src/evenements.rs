@@ -265,7 +265,7 @@ fn poser(
     ];
     let terre = |p: Point| {
         saisons.iter().all(|&saison| {
-            [false, true].iter().all(|&maree| {
+            crate::marees::Maree::TOUTES.iter().all(|&maree| {
                 trajets::relies(
                     ville,
                     p,
@@ -273,6 +273,7 @@ fn poser(
                         planete,
                         saison,
                         maree,
+                        barrages: 0,
                     },
                 )
             })

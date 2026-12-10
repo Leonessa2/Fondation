@@ -62,6 +62,7 @@
   import { api } from '../../lib/api';
   import type { Danger } from '../../types/Danger';
   import type { PointInteret } from '../../types/PointInteret';
+  import type { Maree } from '../../types/Maree';
   import type { Saison } from '../../types/Saison';
   import '../../lib/dangers-dessins.css';
   import { dessinVibration } from '../../lib/vibration-ver';
@@ -313,6 +314,12 @@
   const sortesInteret: Record<string, string> = t.interets;
   /** Les saisons de Teide (D632), dans l'ordre. */
   const saisons: Record<Saison, string> = t.saisons;
+  // D299 : les trois temps de la marée.
+  const marees: Record<Maree, { nom: string; aide: string }> = {
+    a: { nom: t.maree_a, aide: t.maree_a_aide },
+    mi: { nom: t.maree_mi, aide: t.maree_mi_aide },
+    b: { nom: t.maree_b, aide: t.maree_b_aide },
+  };
   const nomInteret = (sorte: string) => sortesInteret[sorte] ?? sorte;
   const textesButins: Record<string, string> = t.butins;
   /** Le camp de marché noir (D638) : ce qu'il vend, la prime, l'amende. */
@@ -1532,11 +1539,12 @@
         {#if !ui.etroit}{t.filtres}{/if}
       </button>
       {#if !visite && !guide}
-        <!-- La saison de Teide (D632) et la marée (D633), sans compte à rebours (D821). -->
+        <!-- La saison (D632) et la marée en 3 temps (D299), sans compte à rebours (D821) ; les barrages endommagés (D893). -->
         <span class="saison" title={t.saison_suivante}>{saisons[vue.saison]}</span>
-        <span class="saison" class:haute={vue.maree} title={vue.maree ? t.maree_haute_aide : t.maree_basse_aide}>
-          {vue.maree ? t.maree_haute_courte : t.maree_basse}
-        </span>
+        <span class="saison" class:haute={vue.maree} title={marees[vue.temps_maree].aide}>{marees[vue.temps_maree].nom}</span>
+        {#each vue.ruptures as r (r.barrage)}
+          <span class="saison haute" title={t.barrage_rompu_aide}>{remplir(t.barrage_rompu, { n: r.barrage })}</span>
+        {/each}
       {/if}
     </div>
 

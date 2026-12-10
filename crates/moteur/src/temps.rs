@@ -86,19 +86,18 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
         crate::commandes_metropoles::annoncer(d, etat, depuis, maintenant);
     }
-    // La marée change (D633) : le Canal Radio annonce la dernière, pas toutes celles d'une longue absence.
+    // La marée change (D299) : le Canal Radio annonce la dernière, pas toutes celles d'une longue absence.
     if maintenant > depuis
         && etat.tutoriel >= crate::etat::TUTO_LIBRE
         && crate::marees::fin_maree(depuis) <= maintenant
     {
-        let haute = crate::marees::haute(maintenant);
-        let debut = crate::marees::fin_maree(maintenant)
-            - if haute {
-                crate::marees::HAUTE_S
-            } else {
-                crate::marees::CYCLE_S - crate::marees::HAUTE_S
-            };
-        crate::journal::noter(etat, debut, crate::journal::Evenement::Maree { haute });
+        let maree = crate::marees::maree(maintenant);
+        let debut = crate::marees::debut_maree(maintenant);
+        let ev = crate::journal::Evenement::Maree {
+            haute: maree != crate::marees::Maree::Mi,
+            maree: Some(maree),
+        };
+        crate::journal::noter(etat, debut, ev);
         // D695 : les flottes arrêtées que la mer a recouvertes à ce changement.
         for rang in 0..etat.flottes.len() {
             let flotte = &etat.flottes[rang];
@@ -107,7 +106,7 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
                 .as_ref()
                 .is_none_or(|t| t.fin().is_some_and(|f| f < debut));
             if let Some(liberation) = flotte
-                .prise_par_la_maree(d, etat.tutoriel, debut)
+                .prise_par_la_maree(d, etat.tutoriel, &etat.ruptures, debut)
                 .filter(|_| arretee)
             {
                 let ev = crate::journal::Evenement::PriseParLaMaree {

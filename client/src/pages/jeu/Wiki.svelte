@@ -9,6 +9,7 @@
   import { session } from '../../lib/etat.svelte';
   import { duree, dureeJeuReel, nombre, pourcent, taux } from '../../lib/format';
   import { BANNIERES, IMAGES, PHOTOS_ESSAIM, photoObjet } from '../../lib/images';
+  import { fondDe } from '../../lib/images-carte';
   import { nomGenre } from '../../lib/combat.svelte';
   import type { IdBatiment } from '../../types/IdBatiment';
   import textes from '../../textes/fr.json';
@@ -120,6 +121,7 @@
     ['mine', 'Excavation'],
     ['raffinerie', 'Raffinerie et transformation'],
     ['planetes', 'Planètes et exotiques'],
+    ['carte-sol', 'Carte au sol (marées, barrages)'],
     ['commandes', 'Commande du jour'],
     ['ville', 'Métropole et Capitale (V5)'],
     ['distribution', 'Superviseurs et Bastions'],
@@ -480,8 +482,9 @@
       repérable qu’en volant jusqu’à la Métropole. <b>Chaque vaisseau</b> voit aussi autour de lui (D851) : de 1,5 à 3,5 km selon le type, deux
       fois plus avec un radar de bord qui marche ; un pillard qui passe dans ce rayon (arrêt, route, ou trajets qui se croisent, même s’il
       va plus vite) est vu, reste suivi, et s’intercepte. Aucune alerte n’est
-      donnée aux habitants ; la prime sur la tête d’un pillard vient d’un délit (raid, sabotage, D673). <i>Pas encore dans le jeu</i> : la
-      forêt dense qui camoufle (D327, cartes à retoucher), la flotte radar de la ligue Support, les tempêtes, nuages et feux (D328, D329).
+      donnée aux habitants ; la prime sur la tête d’un pillard vient d’un délit (raid, sabotage, D673). Une flotte <b>au sol</b> dans la forêt
+      dense de la saison est cachée aux radars des Superviseurs (D1010, D893). <i>Pas encore dans le jeu</i> : la flotte radar de la ligue
+      Support, les tempêtes, nuages et feux (D328, D329).
     </p>
     <table>
       <thead><tr><th></th><th>Planète</th><th>Exotique</th><th>Métropoles</th></tr></thead>
@@ -505,6 +508,34 @@
         {/each}
       </tbody>
     </table>
+
+    <h3 id="wiki-carte-sol">Carte au sol : saisons, marées, barrages, forêt dense (D299, D893)</h3>
+    <img class="banniere" src={fondDe('teide', 'ete', true)} alt="" loading="lazy" />
+    <p class="note">
+      Chaque planète a <b>12 cartes de passage</b> (cartes officielles D1013) : 4 saisons, une par semaine (D632), et 3 temps de marée.
+      La marée tourne sur <b>24 h, en miroir</b> : 9 h de marée haute du <b>côté A</b> de la planète (l’autre côté est bas), 3 h de
+      <b>mi-marée</b>, 9 h de marée haute du <b>côté B</b>, puis 3 h de mi-marée. Un changement de saison tombe toujours avec le début
+      d’une marée A (le lundi à 0 h). Les cases sont libres, lentes (×2,5 : montagne, neige, haut-fond, glace, sous-bois) ou
+      infranchissables (mer profonde, haute montagne, marais, fourré du printemps) ; les flottes qui volent ignorent la carte.
+    </p>
+    <p class="note">
+      <b>Trajets recalculés</b> : à chaque changement de marée, de saison ou de barrage, un trajet au sol en route repart, depuis le point
+      atteint, sur le meilleur chemin de la nouvelle carte. S’il n’y en a plus, la flotte s’arrête au bord de l’eau, ou reste prise dans
+      l’eau jusqu’au changement de marée qui libère sa case (D695 ; le remorquage la ramène à la base). Les vagues de l’Essaim attendent la
+      mi-marée (provisoire). Pendant la prise en main, la mer reste à mi-marée.
+    </p>
+    <p class="note">
+      <b>Barrages</b> : 3 par planète (D1004). Un barrage endommagé (D1000) le reste jusqu’à la fin de la saison : son canal et ses cours
+      d’eau montent (eau basse, franchissable mais lente) et les rivières qu’ils rejoignent débordent jusqu’à la mer (fermées au printemps,
+      en été et en automne, lentes en hiver quand la glace tient). Les trajets au sol roulent alors sur la carte de rupture du barrage, au
+      temps de marée du moment. <i>Pas encore dans le jeu</i> : l’attaque d’un barrage par les colons d’une autre planète, avec l’objet
+      spécial du marché noir (D1000).
+    </p>
+    <p class="note">
+      <b>Forêt dense</b> : une par saison, à des endroits différents d’une saison à l’autre (D1002, D1003). Une flotte au sol qui y passe
+      est cachée aux radars des Superviseurs (pas une flotte qui vole) et va <b>0,8 fois</b> moins vite (D1010, provisoire) : les trajets
+      au sol en tiennent compte.
+    </p>
 
     <h3 id="wiki-commandes">Commande du jour (Capitale)</h3>
     <p class="note">

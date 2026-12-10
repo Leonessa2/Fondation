@@ -1,7 +1,8 @@
 // Ajoute à donnees/carte*.toml les bastions du front de l'Essaim (D294, D848, D861), placés une fois pour toutes par
 // l'outil de cartes (retouche D327, `bastions.json`) : ne rien recalculer ici, seulement relier chaque bastion actif
 // aux ruches de la carte qu'il tient. À relancer quand les cartes sont refaites :
-//   node outils/bastions.mjs ../maquettes/outils/carte/d327/cartes-12/teide/bastions.json donnees/carte.toml
+//   node outils/bastions.mjs ../cartes-jeu/teide/bastions.json donnees/carte.toml
+// (D1011 : bastion actif devant, Superviseur derrière ; lu dans le paquet à 12 états de cartes-jeu, D1013)
 // Le bloc entre les deux lignes « bastions » du fichier est remplacé à chaque passage.
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -39,6 +40,7 @@ const NOMS = [
   'Orage', 'Granit', 'Phare', 'Borne', 'Ancre', 'Écueil', 'Falaise', 'Silex', 'Rocaille', 'Sentinelle',
   'Brasier', 'Bastide', 'Môle', 'Jalon', 'Butte', 'Récif', 'Fanal', 'Herse', 'Glacis', 'Cairn',
   'Balise', 'Contrefort', 'Digue', 'Estoc', 'Fortin', 'Garde', 'Hune', 'Tertre', 'Vigile', 'Zénith',
+  'Ravelin', 'Redoute', 'Barbacane', 'Casemate', 'Échauguette', 'Poterne',
 ];
 
 const DEBUT = '# --- bastions (outils/bastions.mjs) ---';

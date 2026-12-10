@@ -6,64 +6,219 @@
 //! entiers, pour que le serveur et le navigateur trouvent exactement le même chemin.
 
 use std::cmp::Reverse;
-use std::collections::BinaryHeap;
-use std::sync::OnceLock;
+use std::collections::{BinaryHeap, HashMap};
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 use crate::donnees::Point;
 use crate::marees::Terrain;
 
-/// Les grilles des planètes ouvertes (D684 : Teide, Aliare, Celean), une par saison (D632), à marée basse
-/// puis haute (D633), écrites par `outils/grille-carte.mjs`.
-const GRILLES: [&[u8]; 24] = [
-    include_bytes!("../../../donnees/grille_teide_printemps.bin"),
-    include_bytes!("../../../donnees/grille_teide_printemps_maree.bin"),
-    include_bytes!("../../../donnees/grille_teide_ete.bin"),
-    include_bytes!("../../../donnees/grille_teide_ete_maree.bin"),
-    include_bytes!("../../../donnees/grille_teide_automne.bin"),
-    include_bytes!("../../../donnees/grille_teide_automne_maree.bin"),
-    include_bytes!("../../../donnees/grille_teide_hiver.bin"),
-    include_bytes!("../../../donnees/grille_teide_hiver_maree.bin"),
-    include_bytes!("../../../donnees/grille_aliare_printemps.bin"),
-    include_bytes!("../../../donnees/grille_aliare_printemps_maree.bin"),
-    include_bytes!("../../../donnees/grille_aliare_ete.bin"),
-    include_bytes!("../../../donnees/grille_aliare_ete_maree.bin"),
-    include_bytes!("../../../donnees/grille_aliare_automne.bin"),
-    include_bytes!("../../../donnees/grille_aliare_automne_maree.bin"),
-    include_bytes!("../../../donnees/grille_aliare_hiver.bin"),
-    include_bytes!("../../../donnees/grille_aliare_hiver_maree.bin"),
-    include_bytes!("../../../donnees/grille_celean_printemps.bin"),
-    include_bytes!("../../../donnees/grille_celean_printemps_maree.bin"),
-    include_bytes!("../../../donnees/grille_celean_ete.bin"),
-    include_bytes!("../../../donnees/grille_celean_ete_maree.bin"),
-    include_bytes!("../../../donnees/grille_celean_automne.bin"),
-    include_bytes!("../../../donnees/grille_celean_automne_maree.bin"),
-    include_bytes!("../../../donnees/grille_celean_hiver.bin"),
-    include_bytes!("../../../donnees/grille_celean_hiver_maree.bin"),
+/// Les cartes des planètes ouvertes (D684 : Teide, Aliare, Celean), écrites par `outils/grille-carte.mjs` depuis le
+/// paquet à 12 états des Cartes (D1013) : les 12 grilles de passage (D299), les ruptures des barrages (D1004), les
+/// forêts denses des saisons (D1002).
+const PAQUETS: [&[u8]; 3] = [
+    include_bytes!("../../../donnees/grilles_teide.bin"),
+    include_bytes!("../../../donnees/grilles_aliare.bin"),
+    include_bytes!("../../../donnees/grilles_celean.bin"),
+];
+/// Les neuf autres planètes (pas encore ouvertes aux colons) : seulement pour les tests, pas dans le jeu.
+#[cfg(test)]
+const AUTRES_PAQUETS: [&[u8]; 9] = [
+    include_bytes!("../../../donnees/grilles_jademe.bin"),
+    include_bytes!("../../../donnees/grilles_naesepe.bin"),
+    include_bytes!("../../../donnees/grilles_meride.bin"),
+    include_bytes!("../../../donnees/grilles_thalys.bin"),
+    include_bytes!("../../../donnees/grilles_veyra.bin"),
+    include_bytes!("../../../donnees/grilles_ossane.bin"),
+    include_bytes!("../../../donnees/grilles_aurele.bin"),
+    include_bytes!("../../../donnees/grilles_lazuria.bin"),
+    include_bytes!("../../../donnees/grilles_opaline.bin"),
 ];
 const LARGEUR: i32 = 480;
 const HAUTEUR: i32 = 300;
 const CASE_U: f64 = 10.0;
-/// Coût d'un pas entre deux cases normales (poids 2 chacune), tout droit puis en diagonale.
+/// Le poids d'une case : normale, lente (×2,5), puis les mêmes dans la forêt dense de la saison, où les troupes au
+/// sol vont 0,8 fois moins vite (D1010, PROVISOIRE Q-K127) : leur poids est divisé par 0,8.
+const NORMALE: u8 = 8;
+const LENTE: u8 = 20;
+const NORMALE_FORET: u8 = 10;
+const LENTE_FORET: u8 = 25;
+/// Coût d'un pas entre deux cases normales (poids 8 chacune), tout droit puis en diagonale (×1,4142).
 const DROIT: u32 = 25_000;
 const DIAGONALE: u32 = 35_355;
-const COUT_PAR_U: f64 = 10_000.0;
+const COUT_PAR_U: f64 = 40_000.0;
 
 /// Un chemin : des points `[x, y, coût depuis le départ]`. Le coût est la distance en unités sur
 /// terrain normal. Les points peuvent dépasser les bords de la carte (elle fait le tour).
 pub type Chemin = Vec<[f64; 3]>;
 
-/// Le poids de chaque case sur cette carte : 0 = infranchissable, 2 = normale, 5 = lente.
-fn grille(terrain: Terrain) -> &'static Vec<u8> {
-    static CASES: [OnceLock<Vec<u8>>; 24] = [const { OnceLock::new() }; 24];
-    let rang = terrain.rang();
-    CASES[rang].get_or_init(|| {
-        let mut cases = Vec::with_capacity((LARGEUR * HAUTEUR) as usize);
-        for octet in GRILLES[rang] {
-            let poids = [0, 2, 5, 0][(octet >> 6) as usize];
-            cases.extend(std::iter::repeat_n(poids, (octet & 63) as usize));
+/// Le paquet d'une planète, découpé en blocs de suites de cases (format de `outils/grille-carte.mjs`).
+struct Paquet {
+    /// Les 12 grilles : saison par saison, marée A, mi, B.
+    etats: Vec<&'static [u8]>,
+    /// Pour chaque barrage, les 12 grilles de rupture (3 = case inchangée).
+    ruptures: Vec<Vec<&'static [u8]>>,
+    /// Les 4 forêts denses, une par saison.
+    forets: Vec<&'static [u8]>,
+}
+
+fn octets(planete: u8) -> &'static [u8] {
+    #[cfg(test)]
+    if let Some(autre) = usize::from(planete).checked_sub(3) {
+        return AUTRES_PAQUETS[autre.min(8)];
+    }
+    PAQUETS[usize::from(planete).min(2)]
+}
+
+fn paquet(planete: u8) -> &'static Paquet {
+    static PAQUETS_LUS: [OnceLock<Paquet>; 12] = [const { OnceLock::new() }; 12];
+    PAQUETS_LUS[usize::from(planete).min(11)].get_or_init(|| {
+        let tout = octets(planete);
+        assert!(tout.starts_with(b"FGR1"), "paquet de carte illisible");
+        let barrages = usize::from(tout[4]);
+        let mut i = 5;
+        let mut bloc = || {
+            let n = u32::from_le_bytes([tout[i], tout[i + 1], tout[i + 2], tout[i + 3]]) as usize;
+            let b = &tout[i + 4..i + 4 + n];
+            i += 4 + n;
+            b
+        };
+        let etats = (0..12).map(|_| bloc()).collect();
+        let ruptures = (0..barrages)
+            .map(|_| (0..12).map(|_| bloc()).collect())
+            .collect();
+        let forets = (0..4).map(|_| bloc()).collect();
+        Paquet {
+            etats,
+            ruptures,
+            forets,
+        }
+    })
+}
+
+/// Les cases d'un bloc, une valeur par case.
+fn decoder(bloc: &[u8]) -> Vec<u8> {
+    let mut cases = Vec::with_capacity((LARGEUR * HAUTEUR) as usize);
+    let mut i = 0;
+    while i < bloc.len() {
+        let sorte = bloc[i] >> 6;
+        let mut n = usize::from(bloc[i] & 63);
+        i += 1;
+        if n == 0 {
+            n = usize::from(bloc[i]) << 8 | usize::from(bloc[i + 1]);
+            i += 2;
+        }
+        cases.extend(std::iter::repeat_n(sorte, n));
+    }
+    cases
+}
+
+/// Une carte calculée une fois, gardée pour toute la vie du programme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct Cle {
+    planete: u8,
+    etat: usize,
+    barrages: u8,
+    foret: bool,
+}
+
+impl Cle {
+    fn de(terrain: Terrain, foret: bool) -> Cle {
+        Cle {
+            planete: terrain.planete,
+            etat: terrain.etat(),
+            barrages: terrain.barrages,
+            foret,
+        }
+    }
+}
+
+type Cache = OnceLock<Mutex<HashMap<Cle, &'static Vec<u8>>>>;
+
+fn retenir(cache: &'static Cache, cle: Cle, calcul: impl FnOnce() -> Vec<u8>) -> &'static Vec<u8> {
+    let table = cache.get_or_init(Default::default);
+    if let Some(&deja) = table
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get(&cle)
+    {
+        return deja;
+    }
+    let calcule: &'static Vec<u8> = Box::leak(Box::new(calcul()));
+    let mut garde = table.lock().unwrap_or_else(PoisonError::into_inner);
+    garde.entry(cle).or_insert(calcule);
+    garde[&cle]
+}
+
+/// La sorte de chaque case sur cette carte (0 = infranchissable, 1 = normale, 2 = lente) : la grille de l'état
+/// courant, puis les grilles de rupture des barrages endommagés (D299, D1005).
+fn sortes(terrain: Terrain) -> &'static Vec<u8> {
+    static SORTES: Cache = OnceLock::new();
+    retenir(&SORTES, Cle::de(terrain, false), || {
+        let p = paquet(terrain.planete);
+        let mut cases = decoder(p.etats[terrain.etat()]);
+        for (n, ruptures) in p.ruptures.iter().enumerate() {
+            if terrain.barrages & (1 << n) != 0 {
+                for (case, r) in cases.iter_mut().zip(decoder(ruptures[terrain.etat()])) {
+                    if r != 3 {
+                        *case = r;
+                    }
+                }
+            }
         }
         cases
     })
+}
+
+/// La forêt dense de la saison (D1002) : 1 sur les cases qu'elle couvre.
+fn foret(terrain: Terrain) -> &'static Vec<u8> {
+    static FORETS: Cache = OnceLock::new();
+    let cle = Cle {
+        planete: terrain.planete,
+        etat: terrain.saison.rang(),
+        barrages: 0,
+        foret: true,
+    };
+    retenir(&FORETS, cle, || {
+        decoder(paquet(terrain.planete).forets[terrain.saison.rang()])
+    })
+}
+
+/// Le poids de chaque case sur cette carte (0 = infranchissable), forêt dense de la saison comprise si `avec_foret`.
+fn poids_de(terrain: Terrain, avec_foret: bool) -> &'static Vec<u8> {
+    static POIDS: Cache = OnceLock::new();
+    retenir(&POIDS, Cle::de(terrain, avec_foret), || {
+        let bois = avec_foret.then(|| foret(terrain));
+        sortes(terrain)
+            .iter()
+            .enumerate()
+            .map(|(i, &sorte)| {
+                let dense = bois.is_some_and(|b| b[i] == 1);
+                match (sorte, dense) {
+                    (1, false) => NORMALE,
+                    (1, true) => NORMALE_FORET,
+                    (2, false) => LENTE,
+                    (2, true) => LENTE_FORET,
+                    _ => 0,
+                }
+            })
+            .collect()
+    })
+}
+
+/// Le nombre de barrages de la planète (D1004 : 3).
+pub fn barrages(planete: u8) -> u8 {
+    u8::try_from(paquet(planete).ruptures.len()).unwrap_or(0)
+}
+
+/// Le poids de chaque case pour les troupes au sol (forêt dense comprise).
+fn grille(terrain: Terrain) -> &'static Vec<u8> {
+    poids_de(terrain, true)
+}
+
+/// D1002, D1010 : vrai si `p` est dans la forêt dense de la saison (cachée aux radars au sol, plus lente).
+pub fn dans_la_foret(p: Point, terrain: Terrain) -> bool {
+    let (x, y) = case_de(p);
+    foret(terrain)[numero(x, y)] == 1
 }
 
 fn case_de(p: Point) -> (i32, i32) {
@@ -97,15 +252,24 @@ pub fn distance(a: Point, b: Point) -> f64 {
 /// Vrai si un véhicule terrestre peut se trouver là, sur cette carte (saison et marée).
 pub fn praticable(p: Point, terrain: Terrain) -> bool {
     let (x, y) = case_de(p);
-    grille(terrain)[numero(x, y)] > 0
+    sortes(terrain)[numero(x, y)] > 0
 }
 
 /// Les terres d'un seul tenant sur cette carte : chaque case praticable porte le numéro de son
 /// morceau (de proche en proche, sans diagonale), 0 pour l'eau et la roche. Calculé une fois.
 fn morceaux(terrain: Terrain) -> &'static Vec<u32> {
-    static MORCEAUX: [OnceLock<Vec<u32>>; 24] = [const { OnceLock::new() }; 24];
-    MORCEAUX[terrain.rang()].get_or_init(|| {
-        let grille = grille(terrain);
+    static MORCEAUX: OnceLock<Mutex<HashMap<Cle, &'static Vec<u32>>>> = OnceLock::new();
+    let cle = Cle::de(terrain, false);
+    let table = MORCEAUX.get_or_init(Default::default);
+    if let Some(&deja) = table
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get(&cle)
+    {
+        return deja;
+    }
+    let calcule: &'static Vec<u32> = Box::leak(Box::new({
+        let grille = sortes(terrain);
         let mut numeros = vec![0u32; grille.len()];
         let mut suivant = 0;
         let mut pile = Vec::new();
@@ -128,7 +292,10 @@ fn morceaux(terrain: Terrain) -> &'static Vec<u32> {
             }
         }
         numeros
-    })
+    }));
+    let mut garde = table.lock().unwrap_or_else(PoisonError::into_inner);
+    garde.entry(cle).or_insert(calcule);
+    garde[&cle]
 }
 
 /// Vrai si un véhicule au sol peut aller de `a` à `b` sur cette carte (même morceau de terre).
@@ -144,7 +311,7 @@ pub fn relies(a: Point, b: Point, terrain: Terrain) -> bool {
 /// laissée sur une case devenue infranchissable (l'eau a monté) en repart (D632).
 fn plus_proche_praticable(p: Point, terrain: Terrain) -> Option<Point> {
     let (cx, cy) = case_de(p);
-    let grille = grille(terrain);
+    let grille = sortes(terrain);
     (1..=30).find_map(|r: i32| {
         let mut meilleure: Option<(f64, Point)> = None;
         for dy in -r..=r {
@@ -209,7 +376,7 @@ pub fn chercher_autour(
     if !praticable(depart, terrain) {
         let terre = plus_proche_praticable(depart, terrain)?;
         let saut = distance(depart, terre);
-        let brut = case_par_case(terre, arrivee, &dangers, terrain)?;
+        let brut = case_par_case(terre, arrivee, &dangers, grille(terrain))?;
         let mut chemin = vec![[depart[0], depart[1], 0.0]];
         chemin.extend(
             lisser(&brut, &dangers, terrain)
@@ -218,7 +385,7 @@ pub fn chercher_autour(
         );
         return Some(chemin);
     }
-    let brut = case_par_case(depart, arrivee, &dangers, terrain)?;
+    let brut = case_par_case(depart, arrivee, &dangers, grille(terrain))?;
     Some(lisser(&brut, &dangers, terrain))
 }
 
@@ -318,7 +485,8 @@ fn lisser(brut: &Chemin, dangers: &[(Point, f64)], terrain: Terrain) -> Chemin {
             let part = f64::from(k) / f64::from(pas.max(1));
             let p = [a[0] + x * part, a[1] + y * part];
             let (cx, cy) = case_de(p);
-            grille(terrain)[numero(cx, cy)] == 2 && dangers.iter().all(|&(d, r)| distance(d, p) > r)
+            grille(terrain)[numero(cx, cy)] == NORMALE
+                && dangers.iter().all(|&(d, r)| distance(d, p) > r)
         });
         libre.then_some(longueur)
     };
@@ -340,10 +508,13 @@ fn case_par_case(
     depart: Point,
     arrivee: Point,
     dangers: &[(Point, f64)],
-    terrain: Terrain,
+    grille: &[u8],
 ) -> Option<Chemin> {
-    let grille = grille(terrain);
-    if !praticable(depart, terrain) || !praticable(arrivee, terrain) {
+    let ouverte = |p: Point| {
+        let (x, y) = case_de(p);
+        grille[numero(x, y)] > 0
+    };
+    if !ouverte(depart) || !ouverte(arrivee) {
         return None;
     }
     let passe = |x: i32, y: i32| {
@@ -362,7 +533,7 @@ fn case_par_case(
         let ey = (y.rem_euclid(HAUTEUR) - ay).abs();
         let ex = ex.min(LARGEUR - ex) as u32;
         let ey = ey.min(HAUTEUR - ey) as u32;
-        4 * (DROIT * ex.abs_diff(ey) + DIAGONALE * ex.min(ey))
+        2 * u32::from(NORMALE) * (DROIT * ex.abs_diff(ey) + DIAGONALE * ex.min(ey))
     };
 
     let mut couts = vec![u32::MAX; grille.len()];
@@ -391,7 +562,7 @@ fn case_par_case(
             }
             let la = numero(vx, vy);
             let pas = if diagonale { DIAGONALE } else { DROIT };
-            let nouveau = cout + pas * u32::from(grille[ici] + grille[la]);
+            let nouveau = cout + pas * (u32::from(grille[ici]) + u32::from(grille[la]));
             if nouveau < couts[la] {
                 couts[la] = nouveau;
                 venu_de[la] = rang as u8;
@@ -502,69 +673,147 @@ mod tests_vol {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::donnees::donnees;
+    use std::collections::BTreeMap;
+
+    use crate::donnees::{donnees, PLANETES};
+    use crate::marees::Maree;
     use crate::saisons::Saison;
 
     const ETE: Terrain = Terrain {
         planete: 0,
         saison: Saison::Ete,
-        maree: false,
+        maree: Maree::Mi,
+        barrages: 0,
     };
     const PRINTEMPS: Terrain = Terrain {
         planete: 0,
         saison: Saison::Printemps,
-        maree: false,
+        maree: Maree::Mi,
+        barrages: 0,
     };
-    /// Les huit cartes : chaque saison (D632), à marée basse et haute (D633).
+    /// Les 12 cartes de Teide : chaque saison (D632), à chaque temps de la marée (D299).
     fn toutes() -> Vec<Terrain> {
-        [
-            Saison::Printemps,
-            Saison::Ete,
-            Saison::Automne,
-            Saison::Hiver,
-        ]
-        .into_iter()
-        .flat_map(|saison| {
-            [false, true].map(|maree| Terrain {
-                planete: 0,
-                saison,
-                maree,
-            })
-        })
-        .collect()
+        Terrain::toutes(0)
     }
 
+    fn rang(planete: &str) -> u8 {
+        PLANETES.iter().position(|&p| p == planete).unwrap() as u8
+    }
+
+    /// D1013 : les paquets des 12 planètes se lisent en entier : 12 grilles, 3 barrages, 4 forêts.
     #[test]
-    fn la_grille_est_complete() {
+    fn les_paquets_sont_complets() {
+        let n = (LARGEUR * HAUTEUR) as usize;
+        for planete in 0..12 {
+            let p = paquet(planete);
+            assert_eq!(p.etats.len(), 12);
+            assert_eq!(p.ruptures.len(), 3, "{}", PLANETES[usize::from(planete)]);
+            assert_eq!(p.forets.len(), 4);
+            for bloc in p
+                .etats
+                .iter()
+                .chain(p.ruptures.iter().flatten())
+                .chain(&p.forets)
+            {
+                assert_eq!(decoder(bloc).len(), n);
+            }
+        }
         for s in toutes() {
-            assert_eq!(grille(s).len(), (LARGEUR * HAUTEUR) as usize);
+            assert_eq!(grille(s).len(), n);
         }
     }
 
-    /// Des trajets de référence de la conversation Cartes (`cartes-jeu/teide/essais.json`, été sans marée).
+    /// D1013 : les 100 trajets de référence de chaque planète (`cartes-jeu/<planète>/essais.json`, copiés par
+    /// `outils/grille-carte.mjs` dans `donnees/essais_cartes.json`), calculés par les Cartes sur les grilles sans la
+    /// forêt : le jeu trouve les mêmes coûts.
     #[test]
     fn les_trajets_de_reference() {
-        const ESSAIS: &[(Point, Point, f64)] = &[
-            ([4042.8, 776.0], [962.0, 947.8], 2425.7),
-            ([3332.0, 784.2], [568.1, 373.2], 2304.8),
-            ([1524.6, 774.4], [1454.1, 2991.9], 970.8),
-            ([4617.3, 2152.3], [1095.2, 1331.6], 2699.3),
-            ([2124.0, 1202.1], [82.8, 1745.7], 2964.9),
-            ([4497.6, 1112.4], [4758.0, 1608.5], 760.1),
-            ([2083.0, 1847.3], [2482.2, 2223.0], 690.1),
-            ([3404.6, 797.7], [2157.5, 2567.2], 2323.1),
-            ([634.5, 1206.3], [3136.0, 497.8], 3082.0),
-            ([832.2, 1136.6], [963.0, 485.7], 771.6),
-            ([2396.0, 1892.4], [462.5, 1385.2], 2199.2),
-            ([1455.1, 876.2], [1953.6, 2026.1], 1472.7),
+        /// L'état (`printemps_mi`…), le départ, l'arrivée, la longueur attendue.
+        type Essai = (String, f64, f64, f64, f64, f64);
+        let essais: BTreeMap<String, Vec<Essai>> =
+            serde_json::from_str(include_str!("../../../donnees/essais_cartes.json")).unwrap();
+        assert_eq!(essais.len(), 12);
+        for (planete, liste) in &essais {
+            assert_eq!(liste.len(), 100, "{planete}");
+            for (etat, x1, y1, x2, y2, attendu) in liste {
+                let (saison, maree) = etat.split_once('_').unwrap();
+                let saison = Saison::TOUTES
+                    .into_iter()
+                    .find(|s| format!("{s:?}").to_lowercase() == saison)
+                    .unwrap();
+                let maree = match maree {
+                    "A" => Maree::A,
+                    "B" => Maree::B,
+                    _ => Maree::Mi,
+                };
+                let terrain = Terrain {
+                    planete: rang(planete),
+                    saison,
+                    maree,
+                    barrages: 0,
+                };
+                let chemin = case_par_case([*x1, *y1], [*x2, *y2], &[], poids_de(terrain, false))
+                    .unwrap_or_else(|| panic!("{planete} {etat} : inaccessible"));
+                let trouve = longueur(&chemin);
+                assert!(
+                    (trouve - attendu).abs() < 0.5,
+                    "{planete} {etat} : {trouve} au lieu de {attendu}"
+                );
+            }
+        }
+    }
+
+    /// D1002, D1010 : la forêt dense de la saison ralentit les troupes au sol (vitesse × 0,8) ; elle change
+    /// à chaque saison.
+    #[test]
+    fn la_foret_dense_ralentit() {
+        let bois = foret(ETE);
+        let i = (0..bois.len())
+            .find(|&i| bois[i] == 1 && sortes(ETE)[i] == 1)
+            .expect("une forêt d'été sur terrain normal");
+        let p = [
+            f64::from(i as i32 % LARGEUR) * CASE_U + 5.0,
+            f64::from(i as i32 / LARGEUR) * CASE_U + 5.0,
         ];
-        for &(de, vers, attendu) in ESSAIS {
-            let chemin = case_par_case(de, vers, &[], ETE).expect("accessible");
-            let trouve = longueur(&chemin);
-            assert!(
-                (trouve - attendu).abs() < 0.5,
-                "{trouve} au lieu de {attendu}"
-            );
+        assert!(dans_la_foret(p, ETE));
+        assert_eq!(grille(ETE)[i], NORMALE_FORET);
+        assert_eq!(poids_de(ETE, false)[i], NORMALE);
+        assert!((f64::from(NORMALE) / f64::from(NORMALE_FORET) - 0.8).abs() < 1e-9);
+        assert!((f64::from(LENTE) / f64::from(LENTE_FORET) - 0.8).abs() < 1e-9);
+        assert_ne!(foret(ETE), foret(PRINTEMPS));
+        // Un pas dans la forêt coûte 1,25 fois plus.
+        let voisin = [p[0] + 10.0, p[1]];
+        if bois[numero(case_de(voisin).0, case_de(voisin).1)] == 1 && praticable(voisin, ETE) {
+            let c = case_par_case(p, voisin, &[], grille(ETE)).unwrap();
+            assert!((longueur(&c) - 12.5).abs() < 1e-6);
+        }
+    }
+
+    /// D299, D1004 : un barrage endommagé remplace la carte de l'état courant, case par case, par sa grille de
+    /// rupture ; les autres cases ne changent pas. Deux barrages : les deux ruptures.
+    #[test]
+    fn un_barrage_rompu_change_la_carte() {
+        for t in toutes() {
+            let intacte = sortes(t);
+            let mut changees = Vec::new();
+            for n in 0..3 {
+                let rompue = sortes(Terrain {
+                    barrages: 1 << n,
+                    ..t
+                });
+                let diff: Vec<usize> = (0..intacte.len())
+                    .filter(|&i| intacte[i] != rompue[i])
+                    .collect();
+                assert!(!diff.is_empty(), "{t:?} barrage {}", n + 1);
+                changees.push(diff);
+            }
+            let deux = sortes(Terrain {
+                barrages: 0b011,
+                ..t
+            });
+            for &i in changees[0].iter().chain(&changees[1]) {
+                assert_ne!(deux[i], intacte[i]);
+            }
         }
     }
 
@@ -584,21 +833,23 @@ mod tests {
         assert!(chemin[1][2] > 0.0);
     }
 
-    /// D633 : la marée haute ferme des cases et en ouvre d'autres, à chaque saison.
+    /// D298, D299 : d'une marée haute à l'autre (A et B), des cases ferment et d'autres ouvrent, à chaque saison.
     #[test]
     fn la_maree_ouvre_et_ferme_des_routes() {
-        for t in toutes().into_iter().filter(|t| !t.maree) {
-            let basse = grille(t);
-            let haute = grille(Terrain { maree: true, ..t });
-            let fermees = (0..basse.len())
-                .filter(|&i| basse[i] > 0 && haute[i] == 0)
-                .count();
-            let ouvertes = (0..basse.len())
-                .filter(|&i| basse[i] == 0 && haute[i] > 0)
-                .count();
+        for saison in Saison::TOUTES {
+            let a = sortes(Terrain {
+                maree: Maree::A,
+                ..Terrain::mi(0, saison)
+            });
+            let b = sortes(Terrain {
+                maree: Maree::B,
+                ..Terrain::mi(0, saison)
+            });
+            let fermees = (0..a.len()).filter(|&i| a[i] > 0 && b[i] == 0).count();
+            let ouvertes = (0..a.len()).filter(|&i| a[i] == 0 && b[i] > 0).count();
             assert!(
                 fermees > 1000 && ouvertes > 1000,
-                "{t:?} {fermees} {ouvertes}"
+                "{saison:?} {fermees} {ouvertes}"
             );
         }
     }
@@ -629,22 +880,24 @@ mod tests {
             .iter()
             .map(|v| d.carte.villes[&v.id])
             .collect();
-        // D632, D633 : dans les quatre saisons, à marée basse et haute.
+        // La prise en main se joue à l'équilibre de la marée (D299).
+        for saison in Saison::TOUTES {
+            let s = Terrain::mi(0, saison);
+            for e in d.carte.emplacements.iter().filter(|e| e.metropole == 1) {
+                assert!(relies(e.point, caisses, s), "{} {s:?}", e.lieu);
+            }
+        }
+        // Les 12 états (D299) : chacun rejoint sa Métropole par la terre.
         for s in toutes() {
             for e in &d.carte.emplacements {
                 assert!(praticable(e.point, s), "{} {s:?}", e.lieu);
                 let ville = villes[usize::from(e.metropole) - 1];
-                assert!(
-                    chercher(e.point, ville, &[], 0.0, s).is_some(),
-                    "{} {s:?}",
-                    e.lieu
-                );
-                if e.metropole == 1 {
-                    let ok = chercher(e.point, caisses, &[], 0.0, s).is_some();
-                    assert!(ok, "{} {s:?}", e.lieu);
-                }
+                assert!(relies(e.point, ville, s), "{} {s:?}", e.lieu);
             }
         }
+        let e = &d.carte.emplacements[0];
+        let ville = villes[usize::from(e.metropole) - 1];
+        assert!(chercher(e.point, ville, &[], 0.0, ETE).is_some());
         // Les premiers arrivés s'installent dans le territoire de la Métropole 1.
         assert_eq!(
             d.emplacement(d.premier_emplacement_libre(&[]).unwrap())
@@ -669,9 +922,33 @@ mod tests {
         }
     }
 
-    /// D684 : sur Aliare et Celean aussi, chaque emplacement du lancement rejoint sa Métropole dans
-    /// les huit états de la carte ; ceux du premier territoire atteignent les caisses de la prise en
-    /// main ; les gisements et les lieux des missions s'atteignent depuis la base.
+    /// D1012, D1013 : sur les 12 planètes, chaque emplacement du lancement, la Capitale et les bastions sont sur la
+    /// terre reliée à leur Métropole dans les 12 états, et encore quand un barrage cède.
+    #[test]
+    fn les_douze_planetes_sont_habitables() {
+        for planete in PLANETES {
+            let carte = crate::donnees::carte_de(planete);
+            assert_eq!(carte.emplacements.len(), 80, "{planete}");
+            let villes: Vec<Point> = carte.villes.values().copied().collect();
+            assert_eq!(villes.len(), 3, "{planete}");
+            let r = rang(planete);
+            for t in Terrain::toutes(r) {
+                for barrages in [0, 1, 2, 4] {
+                    let s = Terrain { barrages, ..t };
+                    let premiere = villes[0];
+                    for &v in villes.iter().chain([&carte.capitale]) {
+                        assert!(relies(v, premiere, s), "{planete} {s:?} ville {v:?}");
+                    }
+                    for e in &carte.emplacements {
+                        assert!(relies(e.point, premiere, s), "{planete} {} {s:?}", e.lieu);
+                    }
+                }
+            }
+        }
+    }
+
+    /// D684 : sur Aliare et Celean aussi, ceux du premier territoire atteignent les caisses de la prise
+    /// en main ; les gisements et les lieux des missions s'atteignent depuis la base.
     #[test]
     fn les_autres_planetes_sont_habitables() {
         for planete in ["aliare", "celean"] {
@@ -680,32 +957,13 @@ mod tests {
             assert!(r > 0);
             assert_eq!(d.carte.emplacements.len(), 80, "{planete}");
             let caisses = d.mission(&d.missions.tutoriel).unwrap().retrait;
-            let villes: Vec<Point> = d
-                .metropole
-                .villes
-                .iter()
-                .map(|v| d.carte.villes[&v.id])
-                .collect();
-            let terrains: Vec<Terrain> = toutes()
-                .into_iter()
-                .map(|t| Terrain { planete: r, ..t })
-                .collect();
-            for &s in &terrains {
-                for e in &d.carte.emplacements {
-                    assert!(praticable(e.point, s), "{planete} {} {s:?}", e.lieu);
-                    let ville = villes[usize::from(e.metropole) - 1];
-                    assert!(
-                        chercher(e.point, ville, &[], 0.0, s).is_some(),
-                        "{planete} {}",
-                        e.lieu
-                    );
-                    if e.metropole == 1 {
-                        let ok = chercher(e.point, caisses, &[], 0.0, s).is_some();
-                        assert!(ok, "{planete} {} {s:?}", e.lieu);
-                    }
+            for saison in Saison::TOUTES {
+                let s = Terrain::mi(r, saison);
+                for e in d.carte.emplacements.iter().filter(|e| e.metropole == 1) {
+                    assert!(relies(e.point, caisses, s), "{planete} {} {s:?}", e.lieu);
                 }
             }
-            let ete = Terrain::basse(r, Saison::Ete);
+            let ete = Terrain::mi(r, Saison::Ete);
             for m in &d.missions.missions {
                 for p in [m.retrait, m.livraison] {
                     let ok = d.carte.ruches.contains(&p)

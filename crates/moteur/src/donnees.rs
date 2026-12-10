@@ -25,6 +25,13 @@ const CARTE_CELEAN_TOML: &str = include_str!("../../../donnees/carte_celean.toml
 
 /// Les planètes où un colon peut s'installer (D684), dans l'ordre : Teide d'abord.
 pub const PLANETES_OUVERTES: [&str; 3] = ["teide", "aliare", "celean"];
+/// Les 12 planètes des cartes officielles (D1013), les trois ouvertes d'abord : le rang d'une planète dans ses cartes
+/// (`marees::Terrain::planete`). Les neuf autres ont leurs cartes dans `donnees/` (`outils/carte-planete.mjs`,
+/// `outils/grille-carte.mjs`), vérifiées par les tests, mais ne sont pas encore dans le jeu (Q-K128).
+pub const PLANETES: [&str; 12] = [
+    "teide", "aliare", "celean", "jademe", "naesepe", "meride", "thalys", "veyra", "ossane",
+    "aurele", "lazuria", "opaline",
+];
 const MISSIONS_TOML: &str = include_str!("../../../donnees/missions.toml");
 const FLOTTES_TOML: &str = include_str!("../../../donnees/flottes.toml");
 const ROCHES_TOML: &str = include_str!("../../../donnees/roches.toml");
@@ -1551,17 +1558,30 @@ impl Donnees {
         self.rachat_exotique(&ville.id, objet, 0.0)
     }
 
-    /// Le rang de la planète parmi celles ouvertes (D684) : ses grilles de trajet.
+    /// Le rang de la planète parmi les 12 (D684, D1013) : ses grilles de trajet.
     pub fn rang_planete(&self) -> u8 {
-        PLANETES_OUVERTES
+        PLANETES
             .iter()
             .position(|&p| p == self.planete)
             .unwrap_or(0) as u8
     }
 
-    /// La carte où l'on roule à l'instant `t` sur cette planète : sa saison, sa marée.
+    /// La carte où l'on roule à l'instant `t` sur cette planète : sa saison, sa marée (D299), barrages intacts.
     pub fn terrain(&self, t: i64) -> crate::marees::Terrain {
         crate::marees::Terrain::a(self.rang_planete(), t)
+    }
+
+    /// La carte où roulent les flottes à l'instant `t` : avec les barrages endommagés (D1000), que le serveur écrit
+    /// dans l'état de la base (`EtatBase::ruptures`).
+    pub fn terrain_rompu(
+        &self,
+        t: i64,
+        ruptures: &[crate::marees::Rupture],
+    ) -> crate::marees::Terrain {
+        crate::marees::Terrain {
+            barrages: crate::marees::rompus(ruptures, t),
+            ..self.terrain(t)
+        }
     }
 
     pub fn ville(&self, id: &str) -> Option<&Ville> {
@@ -1618,6 +1638,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         front: toml::from_str(FRONT_TOML)?,
     };
     crate::armes::deployer(&mut d);
+    placer_missions(&mut d);
     Ok(d)
 }
 
@@ -1638,6 +1659,37 @@ pub fn donnees_de(planete: &str) -> &'static Donnees {
         }),
         _ => donnees(),
     }
+}
+
+/// Les lieux des missions recalés sur la carte de la planète (D684, D1013) : ceux de `[missions]` de sa carte.
+fn placer_missions(d: &mut Donnees) {
+    for m in &mut d.missions.missions {
+        if let Some(l) = d.carte.missions.get(&m.id) {
+            m.retrait = l.retrait;
+            m.livraison = l.livraison;
+        }
+    }
+}
+
+/// La carte d'une des 12 planètes (D1013), lue dans `donnees/` : seulement pour les tests.
+#[cfg(test)]
+pub(crate) fn carte_de(planete: &str) -> FichierCarte {
+    let texte = match planete {
+        "teide" => CARTE_TOML,
+        "aliare" => CARTE_ALIARE_TOML,
+        "celean" => CARTE_CELEAN_TOML,
+        "jademe" => include_str!("../../../donnees/carte_jademe.toml"),
+        "naesepe" => include_str!("../../../donnees/carte_naesepe.toml"),
+        "meride" => include_str!("../../../donnees/carte_meride.toml"),
+        "thalys" => include_str!("../../../donnees/carte_thalys.toml"),
+        "veyra" => include_str!("../../../donnees/carte_veyra.toml"),
+        "ossane" => include_str!("../../../donnees/carte_ossane.toml"),
+        "aurele" => include_str!("../../../donnees/carte_aurele.toml"),
+        "lazuria" => include_str!("../../../donnees/carte_lazuria.toml"),
+        "opaline" => include_str!("../../../donnees/carte_opaline.toml"),
+        _ => panic!("planète inconnue : {planete}"),
+    };
+    toml::from_str(texte).expect("une carte de donnees/ est invalide")
 }
 
 /// Les chiffres de Teide transposés sur une autre planète (D684, PROVISOIRE Q-K70) : ses Métropoles
@@ -1666,12 +1718,7 @@ fn localiser(teide: &Donnees, planete: &str, carte: &str) -> Result<Donnees, tom
         ville.id = renommer(&ville.id);
     }
     d.missions.villes = d.missions.villes.iter().map(|v| renommer(v)).collect();
-    for m in &mut d.missions.missions {
-        if let Some(l) = d.carte.missions.get(&m.id) {
-            m.retrait = l.retrait;
-            m.livraison = l.livraison;
-        }
-    }
+    placer_missions(&mut d);
     let exotique = |o: &mut String| {
         if *o == chez_teide.exotique {
             o.clone_from(&ici.exotique);

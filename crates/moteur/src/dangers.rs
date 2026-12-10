@@ -753,7 +753,16 @@ mod tests {
             assert!(!la.is_empty(), "aucun danger à {h} h");
             for g in &la {
                 assert!(g.debut <= t + h * 3600 && t + h * 3600 < g.fin);
-                assert!(trajets::praticable(g.point, d.terrain(g.debut)));
+                // (La pluie tombe là où brûlait le feu, même si la marée l'a recouvert depuis.)
+                let pluie = d
+                    .dangers
+                    .tempete_solaire
+                    .as_ref()
+                    .is_some_and(|r| r.pluie == g.sorte);
+                assert!(
+                    pluie || trajets::praticable(g.point, d.terrain(g.debut)),
+                    "{g:?}"
+                );
                 vus.insert(g.id.clone());
             }
         }
@@ -824,7 +833,7 @@ mod tests {
             arrivee,
             &[],
             0.0,
-            crate::marees::Terrain::basse(0, crate::saisons::Saison::Ete),
+            crate::marees::Terrain::mi(0, crate::saisons::Saison::Ete),
         )
         .unwrap();
         let milieu = trajets::point_a(&chemin, trajets::longueur(&chemin) / 2.0);
@@ -848,7 +857,7 @@ mod tests {
             depart,
             arrivee,
             &feu,
-            crate::marees::Terrain::basse(0, crate::saisons::Saison::Ete),
+            crate::marees::Terrain::mi(0, crate::saisons::Saison::Ete),
         )
         .unwrap();
         let rayon = d.dangers.sorte("incendie").unwrap().rayon_u;

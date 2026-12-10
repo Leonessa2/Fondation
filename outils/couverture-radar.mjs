@@ -3,18 +3,20 @@
 // une flotte aérienne, dans donnees/radar_<planète>.bin. Le calcul de ligne de vue est celui du banc validé par
 // Jonathan (maquettes/atelier-idees/relief-radar/radar.js, fonction champ), repris tel quel.
 //
-//   node outils/couverture-radar.mjs <planète> <chemin de <planète>3_E.npy>
+//   node outils/couverture-radar.mjs <planète>
 //
-// Le relief vient de l'état de calcul des Cartes (maquettes/outils/carte/v3/etat_calcul/etat_<planète>.tar.xz.part0*,
-// fichier <planète>3_E.npy). À refaire si les cartes ou les Superviseurs changent.
+// Le relief vient du paquet des Cartes (cartes-jeu/<planète>/relief.png, D1013 : 1 200 × 750, relief borné à 0..1,25
+// sur 8 bits, le même que le banc). À refaire si les cartes ou les Superviseurs changent (après outils/carte-planete.mjs).
 //
 // Format : des suites de cases (de gauche à droite, puis de haut en bas) : nombre de cases (u16), Superviseurs qui
 // voient le sol (u32, bit = rang), Superviseurs qui voient les airs (u32) ; petit-boutiste.
 import fs from 'fs';
 
-const [planete, npy] = process.argv.slice(2);
-const TOML = { teide: 'carte.toml', aliare: 'carte_aliare.toml', celean: 'carte_celean.toml' }[planete];
-if (!TOML || !npy) throw new Error('usage : node outils/couverture-radar.mjs teide|aliare|celean <chemin>3_E.npy');
+import { lirePngGris } from './png-gris.mjs';
+
+const [planete] = process.argv.slice(2);
+if (!planete) throw new Error('usage : node outils/couverture-radar.mjs <planète>');
+const TOML = planete === 'teide' ? 'carte.toml' : `carte_${planete}.toml`;
 
 // Les chiffres du banc (radar.js, 08/12) : relief 1 pixel = 4 u, grille 1 case = 10 u.
 const RW = 1200, RH = 750, PX = 4, GW = 480, GH = 300, CU = 10;
@@ -29,20 +31,15 @@ const R = {
   },
 };
 
-// Le relief, ramené de 2400 × 1500 à 1200 × 750 comme dans le banc (moyenne de 2 × 2, borné à 0..1,25, sur 8 bits).
-const b = fs.readFileSync(npy);
-const off = 10 + b.readUInt16LE(8);
-const E0 = new Float32Array(b.buffer.slice(b.byteOffset + off, b.byteOffset + off + 2400 * 1500 * 4));
+// Le relief (0..255 pour 0..1,25 unité de relief), et les seules montagnes, qui coupent les ondes.
+const relief = lirePngGris(new URL(`../../cartes-jeu/${planete}/relief.png`, import.meta.url));
+if (relief.largeur !== RW || relief.hauteur !== RH) throw new Error(`relief de ${relief.largeur} × ${relief.hauteur}`);
 const Z = new Float32Array(RW * RH), O = new Float32Array(RW * RH);
 const k = (1.25 / 255) * R.metresParUnite, seuil = R.seuilMontagne * R.metresParUnite;
-for (let y = 0; y < RH; y++)
-  for (let x = 0; x < RW; x++) {
-    let s = 0;
-    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) s += E0[(2 * y + j) * 2400 + 2 * x + i];
-    const z = Math.round((Math.max(0, Math.min(1.25, s / 4)) / 1.25) * 255) * k;
-    Z[y * RW + x] = z;
-    O[y * RW + x] = z > seuil ? z : 0;
-  }
+for (let i = 0; i < RW * RH; i++) {
+  Z[i] = relief.px[i] * k;
+  O[i] = Z[i] > seuil ? Z[i] : 0;
+}
 
 const mod = (a, n) => ((a % n) + n) % n;
 const ip = (x, y) => mod(Math.round(y), RH) * RW + mod(Math.round(x), RW);

@@ -722,18 +722,19 @@ mod tests {
             .unwrap()
     }
 
-    /// D294 : les bastions de Teide sont sur la carte, chaque actif tient au moins une ruche.
+    /// D294, D1011 : les bastions de Teide sont sur la carte, chaque actif tient au moins une ruche.
     #[test]
     fn les_bastions_sont_sur_la_carte() {
         let d = donnees();
-        assert_eq!(d.carte.bastions.len(), 31);
+        let n = d.carte.bastions.len();
+        assert_eq!(n, 33);
         for b in &d.carte.bastions {
             match b.genre {
                 GenreBastion::Actif => assert!(
                     b.ruches.iter().all(|&r| r < d.carte.ruches.len()) && !b.ruches.is_empty()
                 ),
                 // Un repli posé près d'une ville peut ne couvrir aucun actif : il reste en réserve.
-                GenreBastion::Repli => assert!(b.couvre.iter().all(|n| (1..=31).contains(n))),
+                GenreBastion::Repli => assert!(b.couvre.iter().all(|c| (1..=n).contains(c))),
                 GenreBastion::Nid => {}
             }
         }

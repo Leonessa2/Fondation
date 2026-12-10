@@ -552,6 +552,8 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
     base.stocks_exotiques = stocks_exotiques(&mut connexion).await?;
     // D289 : ce qui a été livré aux commandes des Métropoles.
     base.commandes_livrees = commandes_livrees(&mut connexion).await?;
+    // D893 : les barrages endommagés de la planète, pour tracer les trajets comme le serveur.
+    base.ruptures = crate::superviseurs::ruptures(&mut connexion, &planete).await?;
     couvees(
         &mut connexion,
         &planete,
@@ -658,6 +660,8 @@ pub async fn agir(
     base.feux_eteints = crate::superviseurs::feux_eteints(&mut transaction, &planete).await?;
     // D829 : les Métropoles et la Capitale sabotées à 0 %.
     base.structures_hs = crate::superviseurs::structures_hs(&mut transaction, &planete).await?;
+    // D893 : les barrages endommagés de la planète (D1000) : les trajets au sol roulent sur leur grille de rupture.
+    base.ruptures = crate::superviseurs::ruptures(&mut transaction, &planete).await?;
     // D287 : le stock d'exotique des Métropoles ; ce que l'action y vend s'y ajoute après.
     base.stocks_exotiques = stocks_exotiques(&mut transaction).await?;
     // D289 : ce qui a été livré aux commandes ; ce que l'action livre s'y ajoute après.

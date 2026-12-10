@@ -3,4 +3,4 @@
 /**
  * Une commande du panneau.
  */
-export type DemandeAdmin = { "type": "sauter", jusqu_a: number, } | { "type": "saboter", rang: number, degats: number, } | { "type": "reparer" } | { "type": "ver" } | { "type": "projet_vers", actif: boolean, } | { "type": "pnn", genre: string, } | { "type": "donner", tx: number, objet?: string, quantite: number, } | { "type": "tomber_bastion", rang: number, } | { "type": "hater_prises" } | { "type": "perdre_planete" } | { "type": "rendre_planete" } | { "type": "remettre_a_zero", comptes: boolean, };
+export type DemandeAdmin = { "type": "sauter", jusqu_a: number, } | { "type": "saboter", rang: number, degats: number, } | { "type": "reparer" } | { "type": "ver" } | { "type": "projet_vers", actif: boolean, } | { "type": "pnn", genre: string, } | { "type": "donner", tx: number, objet?: string, quantite: number, } | { "type": "rompre_barrage", barrage: number, } | { "type": "reparer_barrages" } | { "type": "tomber_bastion", rang: number, } | { "type": "hater_prises" } | { "type": "perdre_planete" } | { "type": "rendre_planete" } | { "type": "remettre_a_zero", comptes: boolean, };

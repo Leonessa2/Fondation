@@ -28,6 +28,7 @@ import type { Message } from "./Message";
 import type { PlanetePerdue } from "./PlanetePerdue";
 import type { PointInteret } from "./PointInteret";
 import type { RapportEspion } from "./RapportEspion";
+import type { Rupture } from "./Rupture";
 import type { StockExotique } from "./StockExotique";
 import type { Vague } from "./Vague";
 import type { Vaisseau } from "./Vaisseau";
@@ -129,6 +130,11 @@ victoire: Victoire | null,
  * planète (D649) : le serveur les verse après chaque action.
  */
 taxes_tresor: Record<string, number>, 
+/**
+ * Les barrages endommagés de la planète (D1000) : le serveur les écrit avant chaque action et à chaque lecture de
+ * la base ; les trajets au sol roulent alors sur leur grille de rupture (D299).
+ */
+ruptures?: Array<Rupture>, 
 /**
  * L'avancement des chantiers planétaires de la planète (D651) : le serveur l'écrit avant chaque
  * action.

@@ -1,0 +1,924 @@
+# La carte de Naesepe (D541, D684, D1013) : écrite par outils/carte-planete.mjs naesepe, ne pas retoucher à la main.
+# Unités de carte, coin haut gauche [0, 0] ; les bords sont reliés (sortir à droite, c'est rentrer à gauche).
+# Lu dans cartes-jeu/naesepe/ (12 états) : Capitale, Métropoles, Superviseurs, ruches, emplacements du lancement.
+# Transposé de Teide (PROVISOIRE, Q-K70) : base (point commun), nid, lieux des missions.
+# Chaque emplacement porte ses deux gisements (D279).
+largeur = 4800.0
+hauteur = 3000.0
+capitale = [2404.4, 1503.8]
+base = [2393.6, 267.9]
+superviseurs = [
+  [3505.0, 805.0],
+  [2943.8, 2802.8],
+  [1523.9, 1056.9],
+  [1227.5, 36.3],
+  [1917.0, 2834.1],
+  [2672.4, 2346.1],
+  [535.9, 2933.3],
+  [1123.6, 2032.5],
+  [547.2, 2403.3],
+  [87.2, 833.3],
+  [1336.0, 1514.7],
+  [252.8, 1783.9],
+  [1713.8, 634.5],
+  [4253.3, 1155.9],
+  [4387.2, 35.4],
+  [3647.4, 1266.6],
+  [2605.0, 575.0],
+  [1032.6, 1083.3],
+  [2705.9, 1465.4],
+  [3044.2, 1851.5],
+  [1625.9, 2184.9],
+  [2003.2, 1486.6],
+  [2245.0, 815.0],
+  [4666.1, 1496.7],
+]
+nid = [3985.8, 2464.0]
+ruches = [
+  [2323.5, 583.7],
+  [3684.6, 515.9],
+  [12.5, 635.7],
+  [4026.3, 2107.7],
+  [4337.6, 2316.5],
+  [3913.2, 2186.2],
+  [4295.6, 2067.8],
+  [4514.6, 2604.4],
+  [3985.8, 2464.0],
+  [1307.4, 1263.3],
+  [4742.7, 1826.0],
+  [3593.9, 1395.5],
+  [4216.8, 2186.5],
+  [511.5, 1334.1],
+  [3234.9, 83.1],
+  [4361.7, 2662.8],
+  [1146.2, 2557.6],
+  [2978.0, 2174.3],
+  [1675.8, 1303.2],
+  [3875.6, 2343.0],
+  [3863.9, 2553.4],
+  [3752.5, 2244.5],
+  [4114.9, 2857.0],
+  [392.5, 2675.6],
+  [3023.6, 1177.5],
+  [3725.0, 2406.3],
+  [1635.0, 1745.0],
+  [3824.2, 2022.2],
+  [2292.9, 2353.8],
+  [848.4, 535.6],
+  [4395.1, 2184.8],
+  [2016.8, 613.8],
+  [4591.9, 106.1],
+  [4601.6, 1175.9],
+  [1617.2, 21.7],
+  [3628.1, 2548.0],
+  [1325.0, 1915.0],
+  [4136.2, 2312.1],
+]
+
+[villes]
+corallis = [2452.0, 2914.2]
+port_lagon = [3963.3, 961.6]
+hautrecif = [773.6, 1953.7]
+
+# Les lieux des missions de Preum's sur cette planète (mêmes missions que Teide).
+[missions]
+caisses_perdues = { retrait = [2725.0, 55.0], livraison = [2452.0, 2914.2] }
+courrier_urgent = { retrait = [2452.0, 2914.2], livraison = [2404.4, 1503.8] }
+pieces_superviseur = { retrait = [2452.0, 2914.2], livraison = [1917.0, 2834.1] }
+epave_cargo = { retrait = [4345.0, 35.0], livraison = [3963.3, 961.6] }
+escorte_convoi = { retrait = [773.6, 1953.7], livraison = [3963.3, 961.6] }
+echantillon_essaim = { retrait = [1635.0, 1745.0], livraison = [2404.4, 1503.8] }
+
+[[emplacement]]
+lieu = 817
+ordre = 1
+point = [2713.8, 332.2]
+metropole = 1
+volume = "RB01"
+rare = "RM10"
+
+[[emplacement]]
+lieu = 804
+ordre = 2
+point = [2733.4, 427.7]
+metropole = 1
+volume = "RB07"
+rare = "RB06"
+
+[[emplacement]]
+lieu = 392
+ordre = 3
+point = [2682.5, 396.2]
+metropole = 1
+volume = "RB01"
+rare = "RB11"
+
+[[emplacement]]
+lieu = 547
+ordre = 4
+point = [2747.6, 486.7]
+metropole = 1
+volume = "RB07"
+rare = "RM01"
+
+[[emplacement]]
+lieu = 899
+ordre = 5
+point = [2804.0, 453.7]
+metropole = 1
+volume = "RB07"
+rare = "RM05"
+
+[[emplacement]]
+lieu = 51
+ordre = 6
+point = [2755.8, 564.6]
+metropole = 1
+volume = "RB07"
+rare = "RM07"
+
+[[emplacement]]
+lieu = 209
+ordre = 7
+point = [2818.0, 548.0]
+metropole = 1
+volume = "RB07"
+rare = "RB04"
+
+[[emplacement]]
+lieu = 813
+ordre = 8
+point = [2574.9, 368.1]
+metropole = 1
+volume = "RB01"
+rare = "RM02"
+
+[[emplacement]]
+lieu = 629
+ordre = 9
+point = [2393.6, 267.9]
+metropole = 1
+volume = "RM08"
+rare = "RB10"
+
+[[emplacement]]
+lieu = 889
+ordre = 10
+point = [2484.8, 274.4]
+metropole = 1
+volume = "RB01"
+rare = "RM09"
+
+[[emplacement]]
+lieu = 195
+ordre = 11
+point = [2602.2, 486.6]
+metropole = 1
+volume = "RB01"
+rare = "RB05"
+
+[[emplacement]]
+lieu = 574
+ordre = 12
+point = [3075.1, 2868.1]
+metropole = 1
+volume = "RB09"
+rare = "RM06"
+
+[[emplacement]]
+lieu = 709
+ordre = 13
+point = [3226.8, 2785.7]
+metropole = 1
+volume = "RB08"
+rare = "RB10"
+
+[[emplacement]]
+lieu = 27
+ordre = 14
+point = [2554.6, 446.0]
+metropole = 1
+volume = "RB01"
+rare = "RM10"
+
+[[emplacement]]
+lieu = 262
+ordre = 15
+point = [2347.1, 313.8]
+metropole = 1
+volume = "RM08"
+rare = "RB06"
+
+[[emplacement]]
+lieu = 814
+ordre = 16
+point = [2453.8, 332.3]
+metropole = 1
+volume = "RB01"
+rare = "RM01"
+
+[[emplacement]]
+lieu = 257
+ordre = 17
+point = [2215.6, 322.5]
+metropole = 1
+volume = "RM08"
+rare = "RB05"
+
+[[emplacement]]
+lieu = 616
+ordre = 18
+point = [3007.5, 2752.2]
+metropole = 1
+volume = "RB09"
+rare = "RM02"
+
+[[emplacement]]
+lieu = 429
+ordre = 19
+point = [2544.6, 2423.4]
+metropole = 1
+volume = "RB02"
+rare = "RM05"
+
+[[emplacement]]
+lieu = 222
+ordre = 20
+point = [2653.6, 2252.0]
+metropole = 1
+volume = "RM03"
+rare = "RB05"
+
+[[emplacement]]
+lieu = 172
+ordre = 21
+point = [2631.9, 2093.6]
+metropole = 1
+volume = "RM04"
+rare = "RB04"
+
+[[emplacement]]
+lieu = 93
+ordre = 22
+point = [2564.9, 2063.2]
+metropole = 1
+volume = "RM04"
+rare = "RM06"
+
+[[emplacement]]
+lieu = 839
+ordre = 23
+point = [2646.6, 2166.0]
+metropole = 1
+volume = "RM03"
+rare = "RM07"
+
+[[emplacement]]
+lieu = 446
+ordre = 24
+point = [2576.7, 2183.4]
+metropole = 1
+volume = "RM03"
+rare = "RB11"
+
+[[emplacement]]
+lieu = 382
+ordre = 25
+point = [2722.5, 2157.2]
+metropole = 1
+volume = "RM03"
+rare = "RM09"
+
+[[emplacement]]
+lieu = 682
+ordre = 26
+point = [2491.6, 2115.5]
+metropole = 1
+volume = "RM04"
+rare = "RB06"
+
+[[emplacement]]
+lieu = 46
+ordre = 27
+point = [2554.3, 2328.4]
+metropole = 1
+volume = "RB02"
+rare = "RB04"
+
+[[emplacement]]
+lieu = 502
+ordre = 28
+point = [4264.5, 1078.1]
+metropole = 2
+volume = "RB09"
+rare = "RB05"
+
+[[emplacement]]
+lieu = 168
+ordre = 29
+point = [4394.1, 856.0]
+metropole = 2
+volume = "RB07"
+rare = "RM01"
+
+[[emplacement]]
+lieu = 759
+ordre = 30
+point = [4393.7, 934.2]
+metropole = 2
+volume = "RB09"
+rare = "RB11"
+
+[[emplacement]]
+lieu = 765
+ordre = 31
+point = [4433.0, 783.7]
+metropole = 2
+volume = "RB07"
+rare = "RM07"
+
+[[emplacement]]
+lieu = 24
+ordre = 32
+point = [4488.5, 723.7]
+metropole = 2
+volume = "RB07"
+rare = "RB06"
+
+[[emplacement]]
+lieu = 274
+ordre = 33
+point = [4556.9, 714.3]
+metropole = 2
+volume = "RB07"
+rare = "RB10"
+
+[[emplacement]]
+lieu = 291
+ordre = 34
+point = [4565.6, 792.7]
+metropole = 2
+volume = "RB07"
+rare = "RM02"
+
+[[emplacement]]
+lieu = 915
+ordre = 35
+point = [4446.6, 647.1]
+metropole = 2
+volume = "RB07"
+rare = "RB04"
+
+[[emplacement]]
+lieu = 86
+ordre = 36
+point = [4513.4, 632.6]
+metropole = 2
+volume = "RB07"
+rare = "RM10"
+
+[[emplacement]]
+lieu = 623
+ordre = 37
+point = [4544.0, 546.6]
+metropole = 2
+volume = "RB07"
+rare = "RM05"
+
+[[emplacement]]
+lieu = 26
+ordre = 38
+point = [3941.7, 1562.3]
+metropole = 2
+volume = "RB02"
+rare = "RM09"
+
+[[emplacement]]
+lieu = 154
+ordre = 39
+point = [3375.1, 1536.3]
+metropole = 2
+volume = "RM04"
+rare = "RM06"
+
+[[emplacement]]
+lieu = 296
+ordre = 40
+point = [3932.6, 1487.5]
+metropole = 2
+volume = "RB08"
+rare = "RM10"
+
+[[emplacement]]
+lieu = 664
+ordre = 41
+point = [3867.4, 1456.8]
+metropole = 2
+volume = "RB02"
+rare = "RB04"
+
+[[emplacement]]
+lieu = 891
+ordre = 42
+point = [4615.5, 848.1]
+metropole = 2
+volume = "RB07"
+rare = "RB05"
+
+[[emplacement]]
+lieu = 238
+ordre = 43
+point = [3877.6, 1605.4]
+metropole = 2
+volume = "RB02"
+rare = "RM05"
+
+[[emplacement]]
+lieu = 217
+ordre = 44
+point = [3746.2, 1783.6]
+metropole = 2
+volume = "RM08"
+rare = "RB06"
+
+[[emplacement]]
+lieu = 152
+ordre = 45
+point = [3982.1, 1412.1]
+metropole = 2
+volume = "RB08"
+rare = "RM02"
+
+[[emplacement]]
+lieu = 166
+ordre = 46
+point = [4487.6, 862.4]
+metropole = 2
+volume = "RB07"
+rare = "RB04"
+
+[[emplacement]]
+lieu = 806
+ordre = 47
+point = [3868.5, 1702.6]
+metropole = 2
+volume = "RB02"
+rare = "RB10"
+
+[[emplacement]]
+lieu = 351
+ordre = 48
+point = [4051.6, 1511.9]
+metropole = 2
+volume = "RB08"
+rare = "RB11"
+
+[[emplacement]]
+lieu = 788
+ordre = 49
+point = [3527.3, 973.6]
+metropole = 2
+volume = "RM03"
+rare = "RM01"
+
+[[emplacement]]
+lieu = 370
+ordre = 50
+point = [3467.2, 931.8]
+metropole = 2
+volume = "RM03"
+rare = "RM07"
+
+[[emplacement]]
+lieu = 322
+ordre = 51
+point = [3398.3, 905.4]
+metropole = 2
+volume = "RM03"
+rare = "RB06"
+
+[[emplacement]]
+lieu = 102
+ordre = 52
+point = [3201.8, 897.3]
+metropole = 2
+volume = "RB01"
+rare = "RM09"
+
+[[emplacement]]
+lieu = 450
+ordre = 53
+point = [3166.0, 966.7]
+metropole = 2
+volume = "RB01"
+rare = "RB05"
+
+[[emplacement]]
+lieu = 754
+ordre = 54
+point = [3121.7, 876.8]
+metropole = 2
+volume = "RB01"
+rare = "RM06"
+
+[[emplacement]]
+lieu = 178
+ordre = 55
+point = [904.2, 1565.2]
+metropole = 3
+volume = "RB09"
+rare = "RB10"
+
+[[emplacement]]
+lieu = 94
+ordre = 56
+point = [951.8, 1507.4]
+metropole = 3
+volume = "RB01"
+rare = "RM05"
+
+[[emplacement]]
+lieu = 688
+ordre = 57
+point = [876.9, 1466.7]
+metropole = 3
+volume = "RM04"
+rare = "RB04"
+
+[[emplacement]]
+lieu = 632
+ordre = 58
+point = [686.9, 1545.7]
+metropole = 3
+volume = "RB07"
+rare = "RM01"
+
+[[emplacement]]
+lieu = 495
+ordre = 59
+point = [842.9, 1547.2]
+metropole = 3
+volume = "RB09"
+rare = "RB05"
+
+[[emplacement]]
+lieu = 826
+ordre = 60
+point = [804.3, 1492.5]
+metropole = 3
+volume = "RM04"
+rare = "RB11"
+
+[[emplacement]]
+lieu = 198
+ordre = 61
+point = [742.7, 1474.0]
+metropole = 3
+volume = "RM04"
+rare = "RB06"
+
+[[emplacement]]
+lieu = 252
+ordre = 62
+point = [808.0, 1426.4]
+metropole = 3
+volume = "RM04"
+rare = "RM09"
+
+[[emplacement]]
+lieu = 823
+ordre = 63
+point = [886.8, 1634.0]
+metropole = 3
+volume = "RB09"
+rare = "RM06"
+
+[[emplacement]]
+lieu = 878
+ordre = 64
+point = [887.8, 1393.6]
+metropole = 3
+volume = "RM04"
+rare = "RM07"
+
+[[emplacement]]
+lieu = 436
+ordre = 65
+point = [1054.7, 1505.8]
+metropole = 3
+volume = "RB01"
+rare = "RM10"
+
+[[emplacement]]
+lieu = 9
+ordre = 66
+point = [1031.9, 1395.2]
+metropole = 3
+volume = "RB01"
+rare = "RM02"
+
+[[emplacement]]
+lieu = 453
+ordre = 67
+point = [944.1, 1437.7]
+metropole = 3
+volume = "RB01"
+rare = "RB05"
+
+[[emplacement]]
+lieu = 913
+ordre = 68
+point = [1102.4, 1452.9]
+metropole = 3
+volume = "RB01"
+rare = "RB04"
+
+[[emplacement]]
+lieu = 285
+ordre = 69
+point = [975.9, 1583.3]
+metropole = 3
+volume = "RB09"
+rare = "RM07"
+
+[[emplacement]]
+lieu = 606
+ordre = 70
+point = [766.9, 1576.2]
+metropole = 3
+volume = "RB07"
+rare = "RM05"
+
+[[emplacement]]
+lieu = 70
+ordre = 71
+point = [1406.1, 1522.8]
+metropole = 3
+volume = "RM08"
+rare = "RB06"
+
+[[emplacement]]
+lieu = 818
+ordre = 72
+point = [1414.7, 1613.0]
+metropole = 3
+volume = "RM08"
+rare = "RB05"
+
+[[emplacement]]
+lieu = 520
+ordre = 73
+point = [1535.9, 2096.1]
+metropole = 3
+volume = "RB08"
+rare = "RM01"
+
+[[emplacement]]
+lieu = 362
+ordre = 74
+point = [1625.0, 2106.8]
+metropole = 3
+volume = "RB08"
+rare = "RB04"
+
+[[emplacement]]
+lieu = 807
+ordre = 75
+point = [1696.1, 2125.6]
+metropole = 3
+volume = "RB08"
+rare = "RM09"
+
+[[emplacement]]
+lieu = 778
+ordre = 76
+point = [298.2, 1942.1]
+metropole = 3
+volume = "RM03"
+rare = "RM02"
+
+[[emplacement]]
+lieu = 504
+ordre = 77
+point = [294.8, 2115.4]
+metropole = 3
+volume = "RB02"
+rare = "RB11"
+
+[[emplacement]]
+lieu = 243
+ordre = 78
+point = [244.1, 2204.4]
+metropole = 3
+volume = "RB02"
+rare = "RM06"
+
+[[emplacement]]
+lieu = 892
+ordre = 79
+point = [183.5, 2131.7]
+metropole = 3
+volume = "RB02"
+rare = "RB10"
+
+[[emplacement]]
+lieu = 509
+ordre = 80
+point = [185.5, 2038.2]
+metropole = 3
+volume = "RM03"
+rare = "RM10"
+
+# --- bastions (outils/bastions.mjs) ---
+# Les bastions du front de l'Essaim (D294, D848, D861) : actifs (devant une couvée, ou loin du grand nid pour garder
+# une Métropole ou la Capitale) et de repli (un pour deux actifs). ruches = les ruches de la carte que tient un actif ;
+# couvre = les actifs (numéros de ce bloc, à partir de 1) que garde un repli. Tirés de bastions.json : ne pas retoucher.
+
+[[bastion]]
+nom = "Halden"
+point = [3275.0, 1805.0]
+genre = "nid"
+
+[[bastion]]
+nom = "Ferro"
+point = [3865.0, 1415.0]
+genre = "nid"
+
+[[bastion]]
+nom = "Corne"
+point = [35.0, 1775.0]
+genre = "nid"
+
+[[bastion]]
+nom = "Brisant"
+point = [3025.0, 2755.0]
+genre = "nid"
+
+[[bastion]]
+nom = "Vigie"
+point = [2245.0, 475.0]
+genre = "actif"
+ruches = [0, 31]
+
+[[bastion]]
+nom = "Basalte"
+point = [1395.0, 1365.0]
+genre = "actif"
+ruches = [9, 18]
+
+[[bastion]]
+nom = "Rempart"
+point = [1455.0, 1915.0]
+genre = "actif"
+ruches = [26, 36]
+
+[[bastion]]
+nom = "Talus"
+point = [3585.0, 415.0]
+genre = "actif"
+ruches = [1]
+
+[[bastion]]
+nom = "Cendre"
+point = [155.0, 755.0]
+genre = "actif"
+ruches = [2]
+
+[[bastion]]
+nom = "Givre"
+point = [3605.0, 1235.0]
+genre = "actif"
+ruches = [11]
+
+[[bastion]]
+nom = "Orage"
+point = [375.0, 1455.0]
+genre = "actif"
+ruches = [13]
+
+[[bastion]]
+nom = "Granit"
+point = [3105.0, 115.0]
+genre = "actif"
+ruches = [14]
+
+[[bastion]]
+nom = "Phare"
+point = [1285.0, 2435.0]
+genre = "actif"
+ruches = [16]
+
+[[bastion]]
+nom = "Borne"
+point = [2875.0, 2025.0]
+genre = "actif"
+ruches = [17]
+
+[[bastion]]
+nom = "Ancre"
+point = [525.0, 2635.0]
+genre = "actif"
+ruches = [23]
+
+[[bastion]]
+nom = "Écueil"
+point = [2835.0, 1185.0]
+genre = "actif"
+ruches = [24]
+
+[[bastion]]
+nom = "Falaise"
+point = [2465.0, 2435.0]
+genre = "actif"
+ruches = [28]
+
+[[bastion]]
+nom = "Silex"
+point = [735.0, 605.0]
+genre = "actif"
+ruches = [29]
+
+[[bastion]]
+nom = "Rocaille"
+point = [4505.0, 1045.0]
+genre = "actif"
+ruches = [33]
+
+[[bastion]]
+nom = "Sentinelle"
+point = [1665.0, 2895.0]
+genre = "actif"
+ruches = [34]
+
+[[bastion]]
+nom = "Brasier"
+point = [3815.0, 1095.0]
+genre = "repli"
+couvre = [2, 10]
+
+[[bastion]]
+nom = "Bastide"
+point = [2655.0, 25.0]
+genre = "repli"
+couvre = [4, 12]
+
+[[bastion]]
+nom = "Môle"
+point = [2695.0, 1415.0]
+genre = "repli"
+couvre = [1, 14]
+
+[[bastion]]
+nom = "Jalon"
+point = [295.0, 1825.0]
+genre = "repli"
+couvre = [3, 11]
+
+[[bastion]]
+nom = "Butte"
+point = [4715.0, 875.0]
+genre = "repli"
+couvre = [9, 19]
+
+[[bastion]]
+nom = "Récif"
+point = [985.0, 2015.0]
+genre = "repli"
+couvre = [7, 13]
+
+[[bastion]]
+nom = "Fanal"
+point = [2285.0, 2845.0]
+genre = "repli"
+couvre = [5, 20]
+
+[[bastion]]
+nom = "Herse"
+point = [785.0, 145.0]
+genre = "repli"
+couvre = [15, 18]
+
+[[bastion]]
+nom = "Glacis"
+point = [3265.0, 855.0]
+genre = "repli"
+couvre = [8, 16]
+
+[[bastion]]
+nom = "Cairn"
+point = [965.0, 1615.0]
+genre = "repli"
+couvre = [6]
+
+[[bastion]]
+nom = "Balise"
+point = [2535.0, 2675.0]
+genre = "repli"
+couvre = [17]
+
+[[bastion]]
+nom = "Contrefort"
+point = [2145.0, 1505.0]
+genre = "repli"
+couvre = []
+# --- fin des bastions ---

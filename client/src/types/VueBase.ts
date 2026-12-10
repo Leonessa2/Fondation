@@ -7,8 +7,10 @@ import type { Danger } from "./Danger";
 import type { DateJeu } from "./DateJeu";
 import type { EtatBase } from "./EtatBase";
 import type { Grade } from "./Grade";
+import type { Maree } from "./Maree";
 import type { Places } from "./Places";
 import type { PriseMaree } from "./PriseMaree";
+import type { Rupture } from "./Rupture";
 import type { Saison } from "./Saison";
 import type { VerVu } from "./VerVu";
 import type { VueBatiment } from "./VueBatiment";
@@ -62,9 +64,17 @@ saison: Saison,
  */
 date: DateJeu, fin_saison: number, 
 /**
- * La mer est haute (D633), et l'instant où elle change.
+ * La mer est haute d'un côté (D299 : marée A ou B), et l'instant où elle change.
  */
 maree: boolean, fin_maree: number, 
+/**
+ * Le temps de la marée (D299) : haute du côté A, équilibre, haute du côté B.
+ */
+temps_maree: Maree, 
+/**
+ * Les barrages endommagés de la planète en ce moment (D1000), jusqu'à leur réparation.
+ */
+ruptures: Array<Rupture>, 
 /**
  * Les flottes prises par la marée (D695) : leur numéro, et l'instant où la mer les libère.
  */
