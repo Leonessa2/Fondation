@@ -52,7 +52,7 @@ objet = "minerai_brut"
 # changer de nouveau (provisoire, Q-K100).
 delai_source_s = 7200
 
-# Les lignes du Centre d'exploitation minière (D548, D549) : une par case de robots. Chaque ligne puise
+# Les lignes de l'Excavation (D548, D549) : une par case de robots. Chaque ligne puise
 # dans le sous-sol (tout le monde l'a : un mélange de roches, donnees/roches.toml) ou dans un gisement
 # que la base possède (une seule roche).
 

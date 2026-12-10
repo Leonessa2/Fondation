@@ -9,7 +9,8 @@
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue }: { vue: VueBase } = $props();
+  // `titre` : sans lui, le panneau « Modules » qui l'accueille le donne déjà (D881).
+  let { vue, titre = true }: { vue: VueBase; titre?: boolean } = $props();
 
   const t = textes.jeu.operateur;
   const total = jeu.catalogue!.production.commandement.ia_cpu;
@@ -17,7 +18,7 @@
 </script>
 
 <section class="operateur" class:encadre={montre('operateur')}>
-  <h3>{t.titre}</h3>
+  {#if titre}<h3>{t.titre}</h3>{/if}
   <div class="poste">
     <div class="objet">
       <span class="coeur"><Icone trace={SIGNES.hexagone} couleur="#43d1ff" taille={42} /></span>

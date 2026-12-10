@@ -410,7 +410,7 @@ impl ReglesRaffinerie {
     }
 }
 
-/// La source de toute ligne du Centre d'exploitation minière qui n'a pas de gisement (D549).
+/// La source de toute ligne de l'Excavation qui n'a pas de gisement (D549).
 pub const SOUS_SOL: &str = "sous_sol";
 
 impl ReglesForeuse {

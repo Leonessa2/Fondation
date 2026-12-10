@@ -214,7 +214,7 @@
                   <dt>{t.brut}</dt>
                   <dd>{mw(calcul?.mw ?? 0)}</dd>
                   <dt>{ligne.pompes.filter((g) => g !== null).length > 1 ? t.pompes : nomObjet('pompe')}</dt>
-                  <dd>− {mw(calcul?.pompe_mw ?? 0)}</dd>
+                  <dd>{(calcul?.pompe_mw ?? 0) > 0 ? `− ${mw(calcul?.pompe_mw ?? 0)}` : mw(0)}</dd>
                 </dl>
               </div>
             </div>

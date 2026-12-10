@@ -369,6 +369,14 @@ pub fn branches(d: &Donnees, etat: &EtatBase, instant: i64) -> Reseaux {
             _ => {}
         }
     }
+    // D881 : le joueur choisit la source de ses pompes et de ses chaudières ; hors Capitale, le réseau n'y entre pas.
+    if etat.centrale.eau == crate::types::SourceEau::Forage {
+        r.eau_m3h_par_ligne = 0.0;
+    }
+    if etat.centrale.chaudieres == crate::types::SourceChaudieres::Entrepot {
+        r.gaz = false;
+        r.gaz_manque = 0.0;
+    }
     r
 }
 
@@ -389,6 +397,62 @@ mod tests {
     use crate::donnees::donnees;
     use crate::etat::TUTO_FINI;
     use crate::types::Combustible;
+
+    /// D881 : les pompes prennent l'eau de la Capitale ou forent ; les chaudières brûlent le gaz de ville ou le
+    /// combustible de la Centrale. La Capitale ne se choisit qu'avec le réseau qui alimente la base.
+    #[test]
+    fn la_centrale_choisit_ses_sources() {
+        use crate::actions::{jouer_avec, Action};
+        use crate::energie::calculer_avec;
+        use crate::types::{SourceChaudieres, SourceEau};
+        let d = donnees();
+        let mut etat = EtatBase::neuve_avec(d, 0);
+        etat.tutoriel = TUTO_FINI;
+        etat.centrale.stock.insert(Combustible::Charbon, 500.0);
+        // Sans abonnement : la Capitale est refusée, les pompes forent.
+        let gaz = Action::ChoisirChaudieres {
+            source: SourceChaudieres::Capitale,
+        };
+        etat.centrale.chaudieres = SourceChaudieres::Entrepot;
+        assert!(jouer_avec(d, &mut etat, &gaz, 0).is_err());
+        for id in ["eau", "gaz"] {
+            etat.contrats.insert(cle(id), 1_000_000);
+        }
+        jouer_avec(d, &mut etat, &gaz, 0).unwrap();
+        let calcul = |etat: &EtatBase| {
+            calculer_avec(
+                &d.centrale,
+                &etat.centrale,
+                100.0,
+                1.0,
+                &branches(d, etat, 0),
+            )
+        };
+        // Réglée sur la Capitale : l'eau du réseau seule (pompes à 0 MW), le gaz de ville avant le charbon.
+        let c = calcul(&etat);
+        assert_eq!(c.pompes_mw, 0.0);
+        assert!(c.eau_reseau_m3h > 0.0);
+        assert_eq!(c.lignes[0].combustible, Some(Combustible::Gaz));
+        // Forage et Entrepôt : les pompes forent, la chaudière brûle le charbon chargé.
+        jouer_avec(
+            d,
+            &mut etat,
+            &Action::ChoisirEau {
+                source: SourceEau::Forage,
+            },
+            0,
+        )
+        .unwrap();
+        let entrepot = Action::ChoisirChaudieres {
+            source: SourceChaudieres::Entrepot,
+        };
+        jouer_avec(d, &mut etat, &entrepot, 0).unwrap();
+        let c = calcul(&etat);
+        assert!(c.pompes_mw > 0.0);
+        assert_eq!(c.eau_reseau_m3h, 0.0);
+        assert_eq!(c.gaz_reseau_kg_h, 0.0);
+        assert_eq!(c.lignes[0].combustible, Some(Combustible::Charbon));
+    }
 
     /// D811 : le Blackout, le même pour toute la planète ; il ne coupe pas les abonnés (Q-K86).
     #[test]

@@ -116,7 +116,7 @@
     ['armes', 'Armes et armures'],
     ['objets', 'Objets'],
     ['roches', 'Roches brutes'],
-    ['mine', 'Centre d’exploitation minière'],
+    ['mine', 'Excavation'],
     ['raffinerie', 'Raffinerie et transformation'],
     ['planetes', 'Planètes et exotiques'],
     ['commandes', 'Commande du jour'],
@@ -157,7 +157,7 @@
       « Recharge » du bâtiment. Le <b>Chantier</b> accélère toutes les améliorations : attente ÷ (1 + niveau ×
       {nombre(c.batiments.regles.chantier_vitesse_par_niveau, 2)}) (niveau 10 : 10 % plus vite). CPU : 1 par tranche de {c.batiments.regles.cpu_tranche_niveaux} niveaux. Le CPU vient du Commandement : son
       module <b>Aide de camp</b> (l’assistante du joueur, {c.production.commandement.ia_cpu} CPU, sans prendre de place, D875, D876) et ses opérateurs
-      (humains, androïdes). Rétrograder rend
+      (humains, androïdes). Le Commandement n’a pas de stockage : il a un emplacement pour ses modules et un pour ses opérateurs (D881). Rétrograder rend
       {pourcent(c.batiments.regles.part_retrogradation * 100)}. Les autres familles de bâtiments (Capitale, Métropole, Superviseur, Forts, Ligue)
       seront décrites plus tard.
     </p>
@@ -179,9 +179,9 @@
       attendant son rôle.
     </p>
     <p class="note">
-      <b>Voix de l’Ordre</b> (D873) : sous le rôle de chaque bâtiment, en doré, une réplique de l’<b>Ordre des Bénédictrices</b>, les
-      prêtresses des machines, qui appellent chaque machine par son « vrai nom » en -trice (la Centrale est la Génératrice, la Foreuse
-      l’Excavatrice…). Pur décor, sans effet sur les règles ; elles parlent aussi dans le journal quand une flotte tombe à 0 % ou qu’un
+      <b>Voix de l’Ordre</b> (D873, D881) : l’<b>Ordre des Bénédictrices</b>, les prêtresses des machines, appelle chaque machine par son
+      « vrai nom » en -trice (la Centrale est la Génératrice, l’Excavation l’Excavatrice…). Ses répliques ne s’affichent plus sous les
+      bâtiments. Pur décor, sans effet sur les règles ; les Bénédictrices parlent dans le journal quand une flotte tombe à 0 % ou qu’un
       bâtiment est pris par l’Essaim. Charte : docs/LANGUE-PREDACIENNE.md.
     </p>
     <table>
@@ -398,7 +398,7 @@
       </tbody>
     </table>
 
-    <h3 id="wiki-mine">Centre d’exploitation minière</h3>
+    <h3 id="wiki-mine">Excavation</h3>
     <img class="banniere" src={BANNIERES.foreuse} alt="" loading="lazy" />
     <p class="note">
       Lignes : 1 au niveau 0 et 1, puis {c.production.foreuse.cases_base} + niveau / {c.production.foreuse.cases_tous_les}.
@@ -558,8 +558,10 @@
     <h3 id="wiki-reseaux">Réseaux de la Capitale (D697, D860)</h3>
     <p class="note">
       La Régie des réseaux branche la Centrale à l’électricité ({nombre(c.capitale.reseau.find((r) => r.id === 'electricite')?.mw ?? 0)} MW au
-      plus), à l’eau ({nombre(c.capitale.reseau.find((r) => r.id === 'eau')?.m3h_par_ligne ?? 0)} m³/h par ligne) et au gaz de ville (toutes les
-      chaudières). Tarifs : {c.capitale.reseau.map((r) => `${taux(r.tx_unite)} TX le ${({ electricite: 'MWh', eau: 'm³', gaz: 'kg' } as Record<string, string>)[r.id] ?? r.id}`).join(', ')},
+      plus), à l’eau ({nombre(c.capitale.reseau.find((r) => r.id === 'eau')?.m3h_par_ligne ?? 0)} m³/h par ligne) et au gaz de ville. Dans la
+      Centrale, on choisit la source des <b>pompes</b> (Capitale : l’eau du réseau seule, les pompes ne consomment rien ; ou Forage) et des
+      <b>chaudières</b> (Capitale : le gaz de ville avant tout ; ou Entrepôt : le combustible chargé, dans l’ordre des priorités). Sans le
+      réseau, la Centrale revient d’elle-même au forage et au combustible chargé (D881). Tarifs : {c.capitale.reseau.map((r) => `${taux(r.tx_unite)} TX le ${({ electricite: 'MWh', eau: 'm³', gaz: 'kg' } as Record<string, string>)[r.id] ?? r.id}`).join(', ')},
       plus {nombre(c.capitale.regles_reseaux.taxe_pct)} % de taxe. On paie la <b>création</b> ({nombre(c.capitale.regles_reseaux.creation_jours, 1)} jour
       de consommation maximale), le <b>renouvellement</b> chaque semaine ({nombre(c.capitale.regles_reseaux.renouvellement_pct)} % de la création)
       et la <b>consommation</b> chaque jour : on avance le plus que la base peut tirer en une journée, et le lendemain le trop-perçu est

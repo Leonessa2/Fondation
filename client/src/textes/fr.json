@@ -390,7 +390,7 @@
       "centrale": "Retape la Centrale au niveau 1.",
       "ligne": "Achète une pompe, une chaudière et une turbine Gen I à la Métropole et pose-les dans la Centrale.",
       "recette": "Choisis une recette à la Fonderie.",
-      "robot": "Achète un ROBX à la Coop Minière et pose-le dans le Centre d’exploitation minière.",
+      "robot": "Achète un ROBX à la Coop Minière et pose-le dans l’Excavation.",
       "suite": "Ta base tourne. Ensuite : vends ta production à Sellr, surveille le combustible et fais monter tes bâtiments.",
       "metropole": "Métropole",
       "replier": "Replier les premiers pas",
@@ -442,7 +442,7 @@
         "ordre": "La Grande Nef accueille ses filles au retour. Elle les compte, elle les bénit, elle les garde."
       },
       "foreuse": {
-        "nom": "Centre d’exploitation minière",
+        "nom": "Excavation",
         "role": "Ses robots extraient des roches brutes, du sous-sol de la planète ou d’un gisement de la base.",
         "ordre": "Vous dites « centre d’exploitation ». Elle s’appelle l’Excavatrice, et elle chante quand la roche est riche."
       },
@@ -1009,7 +1009,7 @@
       },
       "coop_miniere": {
         "nom": "Coop Minière",
-        "metier": "Robots miniers ROBX pour le Centre d’exploitation minière.",
+        "metier": "Robots miniers ROBX pour l’Excavation.",
         "slogan": "Robots miniers garantis jusqu’à la première panne."
       },
       "chambre": {
@@ -1194,7 +1194,7 @@
       "commande_finie": "Commande terminée",
       "rien_a_charger": "Rien de chargé : remplis-le depuis la barre rapide",
       "rien_a_charger_attente": "Rien de chargé, et rien dans l’Entrepôt pour lui pour l’instant",
-      "rien_a_charger_mine": "Rien de chargé : le minerai brut arrive du Centre d’exploitation minière, charge-le dès qu’il est dans l’Entrepôt",
+      "rien_a_charger_mine": "Rien de chargé : le minerai brut arrive de l’Excavation, charge-le dès qu’il est dans l’Entrepôt",
       "stockage_plein": "Stockage plein : vide-le vers l’Entrepôt",
       "module_manquant": "Il manque le module pour ce plan"
     },
@@ -1339,6 +1339,21 @@
       "priorite_energie": "Si l’énergie manque, le Commandement et la défense sont servis d’abord.",
       "salle": "Salle des machines",
       "reglages_generaux": "Réglages généraux",
+      "sources": {
+        "pompes": "Pompes",
+        "chaudieres": "Chaudières",
+        "capitale": "Capitale",
+        "forage": "Forage",
+        "entrepot": "Entrepôt",
+        "pompes_capitale": "L’eau vient du réseau de la Capitale : les pompes ne forent pas et ne consomment rien.",
+        "pompes_forage": "Les pompes forent elles-mêmes : l’eau est gratuite, mais elles consomment du courant.",
+        "pompes_sans": "Réglées sur la Capitale, mais sans réseau d’eau : les pompes forent en attendant.",
+        "chaudieres_capitale": "Elles brûlent le gaz de la Capitale, facturé à la consommation.",
+        "chaudieres_entrepot": "Elles brûlent le combustible chargé depuis l’Entrepôt, dans l’ordre des priorités.",
+        "chaudieres_sans": "Réglées sur la Capitale, mais sans abonnement au gaz : elles brûlent le combustible chargé.",
+        "abonnement_eau": "Il faut un abonnement à l’eau, à la Régie de la Capitale.",
+        "abonnement_gaz": "Il faut un abonnement au gaz, à la Régie de la Capitale."
+      },
       "reglages_ligne": "Combustibles : réglages de la ligne",
       "reglages_suivis": "Combustibles : réglages généraux",
       "performance": "Performance {pct} %",
@@ -1451,7 +1466,7 @@
         "piece": "Sert à retaper les bâtiments. Se vend aussi.",
         "combustible": "Se charge dans la Centrale pour ses chaudières.",
         "equipement": "Se pose dans une ligne de la Centrale.",
-        "robot": "Se pose dans le Centre d’exploitation minière.",
+        "robot": "Se pose dans l’Excavation.",
         "baie": "Se pose au Commandement.",
         "personnel": "Se poste au Commandement.",
         "outil": "Se pose dans un emplacement d’outil de la Centrale.",
@@ -1546,7 +1561,7 @@
       "contenu_de": "Dans : {equipement} · {vehicule}",
       "affecter_maintenance": "Affecter à la maintenance",
       "affecte": "{nom} : à la maintenance.",
-      "robot_foreuse": "Au Centre d’exploitation minière",
+      "robot_foreuse": "À l’Excavation",
       "robot_foreuse_valeur": "{kg} kg/h · {mw}",
       "robot_maintenance": "À la maintenance",
       "robot_maintenance_valeur": "−{n} % de dégâts / h",
@@ -1672,7 +1687,7 @@
           "texte": "Le Commandement répond de nouveau."
         },
         "foreuse": {
-          "titre": "Centre d’exploitation minière retapé",
+          "titre": "Excavation retapée",
           "texte": "Le premier bâtiment remis en état, niveau {niveau} aujourd’hui."
         },
         "spatioport": {
@@ -1845,11 +1860,11 @@
         "note": "Le reste de l’Entrepôt n’est pas encore répertorié."
       },
       "foreuse": {
-        "arret": "Le Centre d’exploitation minière est à l’arrêt depuis des années.",
-        "sans_robot": "Le Centre d’exploitation minière attend ses robots.",
+        "arret": "L’Excavation est à l’arrêt depuis des années.",
+        "sans_robot": "L’Excavation attend ses robots.",
         "au_travail": "Robots au travail",
-        "stockage": "Stockage du Centre d’exploitation minière",
-        "plein": "Plein : le Centre d’exploitation minière est à l’arrêt.",
+        "stockage": "Stockage de l’Excavation",
+        "plein": "Plein : l’Excavation est à l’arrêt.",
         "vide": "Vide.",
         "vider": "Vider vers l’Entrepôt",
         "statut_plein": "Stockage plein",
@@ -2068,7 +2083,7 @@
           {
             "code": "E9M2",
             "voix": "ia",
-            "texte": "Le temps que Repair arrive, profitons-en : mes instruments ont retrouvé d’autres bâtiments à reconnecter. Dont le Centre d’exploitation minière."
+            "texte": "Le temps que Repair arrive, profitons-en : mes instruments ont retrouvé d’autres bâtiments à reconnecter. Dont l’Excavation."
           },
           {
             "code": "E9M3",
@@ -2080,7 +2095,7 @@
           {
             "code": "E9M4",
             "voix": "ia",
-            "texte": "Le Centre d’exploitation minière est apparu dans la liste des bâtiments : ouvre-le.",
+            "texte": "L’Excavation est apparue dans la liste des bâtiments : ouvre-la.",
             "attend": "batiment:foreuse"
           },
           {
@@ -2093,7 +2108,7 @@
           {
             "code": "E10M1",
             "voix": "ia",
-            "texte": "Le Centre d’exploitation minière répond, mais personne n’y travaille. L’indexation de l’Entrepôt avance, et j’y vois des robots d’entretien qu’on pourrait reprogrammer pour la mine. Va voir dans l’Entrepôt."
+            "texte": "L’Excavation répond, mais personne n’y travaille. L’indexation de l’Entrepôt avance, et j’y vois des robots d’entretien qu’on pourrait reprogrammer pour la mine. Va voir dans l’Entrepôt."
           }
         ],
         "13": [
@@ -2106,21 +2121,21 @@
           {
             "code": "E11M2",
             "voix": "ia",
-            "texte": "Retourne au Centre d’exploitation minière.",
+            "texte": "Retourne à l’Excavation.",
             "attend": "batiment:foreuse"
           },
           {
             "code": "E11M3",
             "voix": "ia",
-            "texte": "Voici les emplacements libres du Centre d’exploitation minière. Les robots sont dans la barre rapide de l’Entrepôt, en bas : clique dessus, puis sur « Mettre dans : Centre d’exploitation minière ». Le − et le + choisissent combien.",
-            "tel": "Voici les emplacements libres du Centre d’exploitation minière. Les robots sont dans la barre rapide, juste dessous : touche-les, puis « Mettre dans : Centre d’exploitation minière ». Le − et le + choisissent combien."
+            "texte": "Voici les emplacements libres de l’Excavation. Les robots sont dans la barre rapide de l’Entrepôt, en bas : clique dessus, puis sur « Mettre dans : Excavation ». Le − et le + choisissent combien.",
+            "tel": "Voici les emplacements libres de l’Excavation. Les robots sont dans la barre rapide, juste dessous : touche-les, puis « Mettre dans : Excavation ». Le − et le + choisissent combien."
           }
         ],
         "14": [
           {
             "code": "E12M1",
             "voix": "ia",
-            "texte": "Le Centre d’exploitation minière tourne, on va pouvoir vendre de nouveau."
+            "texte": "L’Excavation tourne, on va pouvoir vendre de nouveau."
           },
           {
             "code": "E13M1",
@@ -2131,7 +2146,7 @@
           {
             "code": "E13M2",
             "voix": "ia",
-            "texte": "Alerte : le stockage du Centre d’exploitation minière est déjà plein, il s’est arrêté. Vide-le : ouvre le Centre d’exploitation minière et clique sur Vider vers l’Entrepôt."
+            "texte": "Alerte : le stockage de l’Excavation est déjà plein, elle s’est arrêtée. Vide-le : ouvre l’Excavation et clique sur Vider vers l’Entrepôt."
           }
         ],
         "15": [
@@ -2143,7 +2158,7 @@
           {
             "code": "E13M3B",
             "voix": "ia",
-            "texte": "Retire-les du Centre d’exploitation minière : clique sur les robots en place, puis sur « Retirer vers l’Entrepôt »."
+            "texte": "Retire-les de l’Excavation : clique sur les robots en place, puis sur « Retirer vers l’Entrepôt »."
           }
         ],
         "16": [
@@ -2208,7 +2223,7 @@
           {
             "code": "E15M3",
             "voix": "ia",
-            "texte": "Voilà des gens bien élevés ! Leur contrat, on l’étudiera quand la base tiendra debout. En attendant leur cargo, il faut réhabiliter petit à petit chaque partie des bâtiments. Commençons par le Centre d’exploitation minière."
+            "texte": "Voilà des gens bien élevés ! Leur contrat, on l’étudiera quand la base tiendra debout. En attendant leur cargo, il faut réhabiliter petit à petit chaque partie des bâtiments. Commençons par l’Excavation."
           },
           {
             "code": "E15M4",
@@ -2220,7 +2235,7 @@
           {
             "code": "E15M5",
             "voix": "ia",
-            "texte": "Ouvre le Centre d’exploitation minière.",
+            "texte": "Ouvre l’Excavation.",
             "attend": "batiment:foreuse"
           },
           {
@@ -2696,7 +2711,7 @@
           {
             "code": "E33M2",
             "voix": "ia",
-            "texte": "Pendant ce temps, bonne nouvelle : les robots ont fini de réparer la base. 0 % de dégâts ! Ils seront plus utiles au Centre d’exploitation minière."
+            "texte": "Pendant ce temps, bonne nouvelle : les robots ont fini de réparer la base. 0 % de dégâts ! Ils seront plus utiles à l’Excavation."
           },
           {
             "code": "E33M3",
@@ -2714,7 +2729,7 @@
           {
             "code": "E34M1",
             "voix": "ia",
-            "texte": "Réattribue-les au Centre d’exploitation minière. Tu connais le chemin."
+            "texte": "Réattribue-les à l’Excavation. Tu connais le chemin."
           }
         ],
         "40": [
@@ -3184,7 +3199,7 @@
       "groupes": {
         "outil": "se posent dans l’onglet Outils de la Centrale",
         "module": "modules de bâtiment",
-        "robot": "se posent dans le Centre d’exploitation minière",
+        "robot": "se posent dans l’Excavation",
         "baie": "se posent au Commandement",
         "personnel": "se posent au Commandement",
         "combustible": "au kilo · livrés à la Centrale tant qu’elle a de la place",
@@ -3656,7 +3671,7 @@
       "en_stock": "{q} en stock",
       "pertes": "Pertes",
       "charge": "Dans la machine",
-      "vide": "Pas de minerai brut : le Centre d’exploitation minière en produit.",
+      "vide": "Pas de minerai brut : l’Excavation en produit.",
       "choisie": "Ligne {n} : {nom}.",
       "verrou": "S’ouvre au niveau {n} du bâtiment.",
       "tire": "Tire du stockage",
@@ -3992,6 +4007,9 @@
       "stockage": "Son stockage reçoit les drones (bientôt)."
     },
     "operateurs": {
+      "modules": "Modules",
+      "modules_aide": "Branchés sur le Commandement, ils ne prennent pas de place d’opérateur.",
+      "modules_vide": "Aucun module branché.",
       "calcul": "calcul",
       "cpu_base": "CPU de la base",
       "cpu_utilise": "CPU utilisé",
@@ -4219,7 +4237,7 @@
       },
       "victoire": {
         "titre": "Bonus de la victoire",
-        "texte": "La Foreuse extrait {ext} % de plus et le minerai exotique se rachète {exo} % plus cher. Angie rappelle que la productivité est une forme de patriotisme.",
+        "texte": "L’Excavation extrait {ext} % de plus et le minerai exotique se rachète {exo} % plus cher. Angie rappelle que la productivité est une forme de patriotisme.",
         "pourquoi": "Victoire en saison {n} de l’Effort de guerre."
       },
       "permanent": "Permanent",
@@ -4324,8 +4342,8 @@
       "blackout": "Blackout à la Capitale encore {temps} : les abonnés gardent leur électricité, leur gaz et leur eau, l’abonnement les garantit. Les radars des Superviseurs sont aveugles.",
       "fiches": {
         "electricite": { "nom": "Électricité", "apport": "{mw} MW livrés à la base : la Centrale en produit d’autant moins, et brûle moins." },
-        "eau": { "nom": "Eau", "apport": "{m3h} m³/h d’eau ajoutés à l’étage des pompes de chaque ligne : les pompes travaillent et consomment moins." },
-        "gaz": { "nom": "Gaz de ville", "apport": "Le gaz arrive par le tuyau : les chaudières qui l’acceptent brûlent du gaz sans stock ni livraison." }
+        "eau": { "nom": "Eau", "apport": "{m3h} m³/h d’eau pour chaque ligne, quand la Centrale règle ses pompes sur la Capitale : les pompes ne forent plus et ne consomment rien." },
+        "gaz": { "nom": "Gaz de ville", "apport": "Le gaz arrive par le tuyau : réglées sur la Capitale, les chaudières brûlent du gaz sans stock ni livraison." }
       }
     },
     "fusion": {

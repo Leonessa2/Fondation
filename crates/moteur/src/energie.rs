@@ -89,6 +89,10 @@ fn combustible_pour(
     gaz_de_ville: bool,
 ) -> Option<Combustible> {
     let ordre = ligne.priorites.as_ref().unwrap_or(&centrale.priorites);
+    // D881 : réglées sur la Capitale, les chaudières qui acceptent le gaz brûlent le gaz de ville avant tout.
+    if gaz_de_ville && chaudiere >= regles.combustible(Combustible::Gaz).chaudiere_min {
+        return Some(Combustible::Gaz);
+    }
     ordre.iter().copied().find(|&c| {
         (centrale.stock_de(c) > EPSILON || (gaz_de_ville && c == Combustible::Gaz))
             && chaudiere >= regles.combustible(c).chaudiere_min
@@ -175,9 +179,15 @@ pub fn calculer_avec(
         let combustible = chaudieres.iter().find_map(|c| c.combustible);
         let pompes = etage(Piece::Pompe);
         let turbines = etage(Piece::Turbine);
-        // L'eau du réseau (D697) s'ajoute à celle des pompes, qui en pompent d'autant moins.
+        // D881 : réglée sur la Capitale, la ligne prend l'eau du réseau seule (les pompes ne forent pas et ne
+        // consomment rien) ; réglée sur le forage, ou sans réseau, les pompes forent.
+        let capitale = reseaux.eau_m3h_par_ligne > 0.0;
         let pompes_m3h: f64 = pompes.iter().map(|g| g.pompe_m3h).sum();
-        let pompe_m3h = pompes_m3h + reseaux.eau_m3h_par_ligne;
+        let pompe_m3h = if capitale {
+            reseaux.eau_m3h_par_ligne
+        } else {
+            pompes_m3h
+        };
         let turbine_th: f64 = turbines.iter().map(|g| g.turbine_th).sum();
 
         // La ligne tourne au rythme de son étage le plus faible (D578).
@@ -220,7 +230,7 @@ pub fn calculer_avec(
         } else {
             0.0
         };
-        let pompe_mw = if pompe_m3h > 0.0 {
+        let pompe_mw = if !capitale && pompe_m3h > 0.0 {
             pompes
                 .iter()
                 .map(|g| g.pompe_mw * vapeur_th / pompe_m3h)

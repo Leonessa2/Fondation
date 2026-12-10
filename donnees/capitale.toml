@@ -72,8 +72,10 @@ equipe = true
 # maximum d'une journée, le trop-perçu est déduit de la facture du lendemain ; taxe sur la consommation. Payer
 # est beaucoup plus cher que produire soi-même, mais tranquille.
 # - electricite : mw livrés au plus ; la Centrale en produit d'autant moins. tx_unite : le MWh tiré.
-# - eau : m3h_par_ligne ajoutés au plus à l'étage des pompes de chaque ligne. tx_unite : le m³ tiré.
-# - gaz : le gaz de ville, sans stock ni livraison, pour toutes les chaudières. tx_unite : le kg brûlé.
+# - eau : m3h_par_ligne pour chaque ligne, quand la Centrale règle ses pompes sur la Capitale (D881 : l'eau du
+#   réseau remplace alors celle des pompes, qui ne consomment rien). tx_unite : le m³ tiré.
+# - gaz : le gaz de ville, sans stock ni livraison, pour les chaudières réglées sur la Capitale (D881).
+#   tx_unite : le kg brûlé.
 # PROVISOIRE (Q-K112) : produire 1 MWh au charbon coûte environ 0,22 TX (2 kg à 0,1 TX + taxe) ; le réseau le
 # vend 0,4 TX, plus la taxe.
 [regles_reseaux]

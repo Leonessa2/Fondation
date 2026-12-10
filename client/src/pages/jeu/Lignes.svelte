@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Les lignes du Centre d'exploitation minière (D548) : chaque ligne puise dans une source (le
+  // Les lignes de l'Excavation (D548) : chaque ligne puise dans une source (le
   // sous-sol de la planète, une mine…) et reçoit ses équipements, les robots. Les robots remplissent
   // les lignes dans l'ordre ; un clic ouvre leur fiche dans le visiophone. Dessin de la maquette v4
   // (D590) : par ligne, l'entrée → les robots → la réserve de l'Entrepôt.

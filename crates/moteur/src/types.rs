@@ -194,6 +194,28 @@ impl Outil {
     }
 }
 
+/// D881 : d'où les pompes de la Centrale tirent leur eau. Capitale : le réseau d'eau, s'il alimente la base
+/// (abonnement ou programme d'aide) ; sinon, ou en Forage, les pompes forent elles-mêmes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceEau {
+    Forage,
+    #[default]
+    Capitale,
+}
+
+/// D881 : ce que brûlent les chaudières de la Centrale. Capitale : le gaz de ville, si l'abonnement au gaz court ;
+/// sinon, ou en Entrepôt, le combustible chargé dans la Centrale, dans l'ordre des priorités.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceChaudieres {
+    Entrepot,
+    #[default]
+    Capitale,
+}
+
 /// Mode de puissance de la Centrale (D323).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]

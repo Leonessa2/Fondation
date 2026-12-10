@@ -9,10 +9,15 @@
   // Un combat qui vient d'avoir lieu sous les yeux du joueur (une flotte envoyée attaquer arrive,
   // D606) s'ouvre tout seul. Ceux d'avant l'ouverture du jeu se revoient depuis la flotte.
   let vu: string | null | undefined = undefined;
+  /** Un combat de moins de deux minutes vient d'avoir lieu sous les yeux du joueur. */
+  const RECENT_S = 120;
   $effect(() => {
     const c = jeu.vue?.etat.combats?.at(-1);
     const cle = c ? `${c.instant}-${c.flotte}-${c.ruche}` : null;
-    if (vu !== undefined && cle !== null && cle !== vu) untrack(() => ouvrirReplay(jeu.vue!, c!));
+    // D881 : seulement s'il vient d'avoir lieu. Une vague qui a frappé la base en l'absence du joueur n'est comptée
+    // qu'à sa prochaine action (poser des robots…) : elle ne s'ouvre pas alors, elle est au journal et aux rapports.
+    const recent = c !== undefined && jeu.vue !== null && jeu.vue !== undefined && jeu.vue.maintenant - c.instant <= RECENT_S;
+    if (vu !== undefined && cle !== null && cle !== vu && recent) untrack(() => ouvrirReplay(jeu.vue!, c!));
     vu = cle;
   });
 

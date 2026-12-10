@@ -7,6 +7,7 @@
   import Cases from './Cases.svelte';
   import Circuit from './circuit/Circuit.svelte';
   import Operateur from './Operateur.svelte';
+  import { jeu } from '../../lib/base.svelte';
   import ColonneTete from './circuit/ColonneTete.svelte';
   import FlecheFlux from './circuit/FlecheFlux.svelte';
   import Panneau from './circuit/Panneau.svelte';
@@ -21,13 +22,20 @@
   const places = $derived(vue.places.personnel);
   const part = $derived(b.cpu_total > 0 ? (b.cpu_utilise / b.cpu_total) * 100 : 0);
   const robots = $derived(vue.etat.foreuse.robots.length);
+  // D881 : la colonne des opérateurs ne compte que leur CPU ; celui de l'Aide de camp est dans les modules.
+  const cpuOperateurs = $derived(Math.max(0, b.cpu_total - (vue.etat.commandement.ia ? jeu.catalogue!.production.commandement.ia_cpu : 0)));
 </script>
+
+<!-- D881 : le Commandement n'a pas de stockage, mais deux emplacements : les modules (l'Aide de camp) et les
+     opérateurs (humains, androïdes). -->
+<Panneau titre={t.modules} badge="{vue.etat.commandement.ia ? 1 : 0} / 1" droite={t.modules_aide}>
+  {#if vue.etat.commandement.ia}<Operateur {vue} titre={false} />{:else}<p class="vide">{t.modules_vide}</p>{/if}
+</Panneau>
 
 <Panneau titre={p.personnel} badge="{occupes} / {places}" droite={p.cpu_aide}>
   <Circuit colonnes="minmax(0, 460px) var(--fleche, 88px) minmax(240px, 280px) minmax(0, 1fr)">
-    <ColonneTete titre="{p.personnel} · {occupes}" valeur={String(b.cpu_total)} unite="CPU" col={1} />
+    <ColonneTete titre="{p.personnel} · {occupes}" valeur={String(cpuOperateurs)} unite="CPU" col={1} />
     <div class="equipe" style:--col={1}>
-      {#if vue.etat.commandement.ia}<Operateur {vue} />{/if}
       <Cases {vue} batiment="commandement" titre={false} cartes />
     </div>
     <FlecheFlux haut={40} col={2} />
@@ -45,6 +53,10 @@
 </Panneau>
 
 <style>
+  .vide {
+    font-size: 13px;
+    color: #8fa6c0;
+  }
   .equipe {
     display: flex;
     flex-direction: column;

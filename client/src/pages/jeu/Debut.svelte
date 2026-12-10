@@ -18,7 +18,7 @@
   import ContenuEntrepot from './ContenuEntrepot.svelte';
   import Inventaire from './Inventaire.svelte';
   import Maintenance from './Maintenance.svelte';
-  import Operateur from './Operateur.svelte';
+  import Operateurs from './Operateurs.svelte';
   import Raffinage from './Raffinage.svelte';
   import Salle from './Salle.svelte';
   import Programme from './Programme.svelte';
@@ -64,7 +64,8 @@
       <p class="etat"><span class="point"></span>{t.commandement.debranche}</p>
     {:else}
       <p class="etat ok"><span class="point"></span>{t.commandement.allume}</p>
-      <Operateur {vue} />
+      <!-- D881 : les deux emplacements du Commandement, modules et opérateurs, comme en jeu libre. -->
+      <Operateurs {vue} />
     {/if}
   {:else if batiment === 'chantier'}
     <!-- L'équipe de maintenance travaille au Chantier (D572). -->

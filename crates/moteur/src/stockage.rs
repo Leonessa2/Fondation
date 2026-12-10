@@ -117,17 +117,17 @@ mod tests {
     use crate::donnees::donnees;
 
     #[test]
-    fn chaque_batiment_a_son_stockage_sauf_le_quai_et_le_spatioport() {
+    fn chaque_batiment_a_son_stockage_sauf_le_quai_le_spatioport_et_le_commandement() {
         let d = donnees();
         let etat = EtatBase::neuve(0);
         for id in IdBatiment::TOUS {
-            let attendu = !matches!(id, IdBatiment::Quai | IdBatiment::Spatioport);
+            // D881 : le Commandement n'a que des emplacements (opérateurs, modules).
+            let attendu = !matches!(
+                id,
+                IdBatiment::Quai | IdBatiment::Spatioport | IdBatiment::Commandement
+            );
             assert_eq!(stockage(d, &etat, id).is_some(), attendu, "{id:?}");
         }
-        // Base neuve : les 2 humains et la baie du Commandement sont au travail, pas stockés (D548).
-        let c = stockage(d, &etat, IdBatiment::Commandement).unwrap();
-        assert!(c.poids_kg.abs() < 1e-9);
-        assert!(c.capacite_kg >= 500.0);
     }
 
     #[test]

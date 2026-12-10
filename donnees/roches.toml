@@ -1,4 +1,4 @@
-# Les roches brutes (D549) : ce que le Centre d'exploitation minière extrait, et ce que la Raffinerie en
+# Les roches brutes (D549) : ce que l'Excavation extrait, et ce que la Raffinerie en
 # tire. sous_sol : poids de la roche dans le mélange que donne le sous-sol (tout le monde l'a) ; le
 # mélange est réparti en moyenne, comme un tirage au hasard sur la durée.
 # Composition (D282, D286, docs/GISEMENTS.md §3) : chaque roche donne 40 % du minerai exotique de la

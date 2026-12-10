@@ -77,6 +77,14 @@ pub enum Action {
         mode: Mode,
         charge_pct: u32,
     },
+    /// D881 : la source d'eau des pompes de la Centrale (Capitale si le réseau d'eau alimente la base).
+    ChoisirEau {
+        source: crate::types::SourceEau,
+    },
+    /// D881 : la source des chaudières (gaz de la Capitale si l'abonnement au gaz court, ou Entrepôt).
+    ChoisirChaudieres {
+        source: crate::types::SourceChaudieres,
+    },
     /// Réparer la Centrale chez Linoi Repair.
     ReparerCentrale,
     /// Reprendre un bâtiment corrompu par l'Essaim (D694).
@@ -480,7 +488,7 @@ pub enum Action {
     RetirerMaintenance,
     /// Vider le stockage de la Foreuse vers l'Entrepôt (D533).
     ViderForeuse,
-    /// Changer la source d'une ligne du Centre d'exploitation minière (D548).
+    /// Changer la source d'une ligne de l'Excavation (D548).
     ChoisirSource {
         ligne: usize,
         source: String,
@@ -1617,6 +1625,24 @@ fn appliquer(
             if etat.tutoriel == TUTO_REGLER_CHARGE {
                 etat.tutoriel = TUTO_OUVRIR_ANNONCES;
             }
+            Ok(())
+        }
+        Action::ChoisirEau { source } => {
+            if *source == crate::types::SourceEau::Capitale
+                && !crate::reseaux::alimente(d, etat, "eau", maintenant)
+            {
+                return Err(Refus::DemandeInvalide);
+            }
+            etat.centrale.eau = *source;
+            Ok(())
+        }
+        Action::ChoisirChaudieres { source } => {
+            if *source == crate::types::SourceChaudieres::Capitale
+                && !crate::reseaux::alimente(d, etat, "gaz", maintenant)
+            {
+                return Err(Refus::DemandeInvalide);
+            }
+            etat.centrale.chaudieres = *source;
             Ok(())
         }
         Action::Purger { batiment } => crate::combat::purger(d, etat, *batiment),
@@ -5923,7 +5949,7 @@ mod tests {
     }
 
     /// D547 : les équipements d'un véhicule et sa soute s'améliorent, à la base, en TX.
-    /// D548 : chaque ligne du Centre d'exploitation minière choisit sa source : le sous-sol, ou un
+    /// D548 : chaque ligne de l'Excavation choisit sa source : le sous-sol, ou un
     /// des deux gisements de la base (D279), jamais une autre roche.
     #[test]
     fn une_ligne_de_la_mine_change_de_source() {
