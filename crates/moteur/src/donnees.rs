@@ -345,6 +345,8 @@ pub struct ReglesCommandement {
     pub baie_gpu: Vec<u32>,
     pub baie_mw: f64,
     pub maintenance_pct_h: f64,
+    /// D880 : vitesse de purge d'un bâtiment pris par l'Essaim, par robot (points par heure).
+    pub purge_pct_h: f64,
     /// D879 : réparation lente des dégâts généraux, sans robot ni Repair (points par heure).
     pub reparation_seule_pct_h: f64,
 }

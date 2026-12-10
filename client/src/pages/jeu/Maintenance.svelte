@@ -21,11 +21,19 @@
   const degats = $derived(vue.etat.degats_pct);
   const travail = $derived(degats + pris.reduce((n, b) => n + Math.max(0, 100 - b.etat_pct), 0));
   const enCours = $derived(vue.etat.commandement.reparation);
-  // D879 : après la prise en main, la base se répare aussi toute seule, très lentement.
-  const seule = $derived(etape >= TUTO.LIBRE ? jeu.catalogue!.production.commandement.reparation_seule_pct_h : 0);
+  // D879, D880 : après la prise en main, la base se répare aussi toute seule (100 % en 5 h), même
+  // pendant que l'équipe purge ; la purge d'un bâtiment pris par l'Essaim, elle, reste lente.
+  const regles = jeu.catalogue!.production.commandement;
+  const seule = $derived(etape >= TUTO.LIBRE ? regles.reparation_seule_pct_h : 0);
   const lente = $derived(seule > 0 && degats > 0 ? duree((degats / seule) * 3600) : '');
-  const vitesse = $derived(equipe * jeu.catalogue!.production.commandement.maintenance_pct_h + (enCours ? seule : 0));
-  const temps = $derived(vitesse > 0 ? duree((travail / vitesse) * 3600) : '');
+  const aPurger = $derived(travail - degats);
+  const heures = $derived.by(() => {
+    if (equipe === 0) return 0;
+    const purge = aPurger / (equipe * regles.purge_pct_h);
+    const reste = Math.max(0, degats - seule * purge);
+    return purge + reste / (equipe * regles.maintenance_pct_h + seule);
+  });
+  const temps = $derived(heures > 0 ? duree(heures * 3600) : '');
 </script>
 
 <section class="maintenance">

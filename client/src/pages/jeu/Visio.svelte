@@ -370,7 +370,7 @@
           <span class="parasites" aria-hidden="true"></span>
           <p class="qui">
             <strong>{voix[replique.voix].nom}</strong>
-            <span>{voix[replique.voix].role}</span>
+            {#if voix[replique.voix].role}<span>{voix[replique.voix].role}</span>{/if}
           </p>
         {:else if hexatag}
           <div class="visage ia"><Icone trace={SIGNES.hexagone} taille={compact ? 22 : 44} /></div>

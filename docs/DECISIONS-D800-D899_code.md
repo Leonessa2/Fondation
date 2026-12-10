@@ -1119,3 +1119,12 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
   - **Raffinerie vide** : quand l'Entrepôt n'a rien à lui donner, le frein ne renvoie plus à une barre rapide vide : « Rien de chargé : le minerai brut arrive du Centre d'exploitation minière, charge-le dès qu'il est dans l'Entrepôt » (les autres bâtiments : « rien dans l'Entrepôt pour lui pour l'instant ») (`texteFrein`) ;
   - pages bâtiments : 14 px d'air entre le visiophone et ce qui le longe (« Flottes possibles » du Spatioport touchait son ombre). « Lignes de raffinage » ne passait pas dessous (13 px d'écart mesurés) : il paraissait caché sur l'image chargée.
 - Vérifié : `cargo test` (461 moteur, 78 + 31 serveur), clippy, `npm run verifier`, `npm run build`, essai local en 1366 × 768.
+
+**D880 · 10/12/2026 · La base se répare seule en 5 h ; robots de maintenance plus rapides ; « ton assistante de bord » retiré** — Réponse de Jonathan (10/12) à D879 / Q-K124 : « non c'est trop lent, il faut qu'en 5 h la base soit complètement réparée seule » ; « tu peux enlever "ton assistante de bord" ».
+- **Réparation seule** : `reparation_seule_pct_h` = **20 points de dégâts par heure** (au lieu de 0,1) : une base à 100 % de dégâts est réparée en 5 h, sans robot ni Repair. Toujours seulement après la prise en main (étape « libre »).
+- **Robots de maintenance** : pour rester « drastiquement » plus rapides (D879), chaque robot répare **20 points par heure** (au lieu de 2) : un robot double la vitesse, trois la quadruplent (100 % en 1 h 15). Repair répare toujours tout d'un coup. PROVISOIRE.
+- **Purge inchangée** : la purge d'un bâtiment pris par l'Essaim (D696) garde l'ancienne vitesse, nouveau réglage `purge_pct_h` = 2 points par heure et par robot ; seuls les robots purgent. L'équilibre face à l'Essaim ne bouge pas.
+- Dans la prise en main, les trois robots réparent les 25 % de dégâts en 25 minutes au lieu d'environ 4 h ; aucune réplique ne dépend de cette durée (E33M2 dit seulement qu'ils ont fini).
+- Panneau de l'équipe de maintenance : le temps estimé compte la purge à sa vitesse, puis les dégâts avec les robots et la réparation seule ; la phrase « très lentement » est retirée. Wiki (Repair) mis à jour.
+- **Visiophone** : sous « Aide de camp », la mention « ton assistante de bord » est retirée (les autres voix gardent leur rôle).
+- Q-K124 répondue. Vérifié : `cargo test` (461 moteur, dont `la_base_se_repare_toute_seule_en_cinq_heures` ; 78 + 31 serveur), clippy, `npm run verifier`, `npm run build`.

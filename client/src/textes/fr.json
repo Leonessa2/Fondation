@@ -1769,7 +1769,7 @@
       "voix": {
         "ia": {
           "nom": "Aide de camp",
-          "role": "ton assistante de bord"
+          "role": ""
         },
         "cashcaillou": {
           "nom": "CashCaillou",
@@ -2805,7 +2805,7 @@
         "reparer": "Réparer la base",
         "en_cours": "Réparation en cours · reste {temps}",
         "fini": "La base n’a plus de dégâts.",
-        "lente": "Sans personne, la base se répare toute seule, très lentement : {temps} pour ses {degats} % de dégâts. Des robots ici, ou une intervention de Repair, vont bien plus vite.",
+        "lente": "Sans personne, la base se répare toute seule : {temps} pour ses {degats} % de dégâts. Des robots ici vont bien plus vite, et Repair répare tout d’un coup.",
         "purge": "D’abord, elle purge ce que l’Essaim a pris : {noms}. Sans frais, mais lentement."
       },
       "en_cours": "en cours…",

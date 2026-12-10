@@ -354,9 +354,14 @@ fn fabrique(d: &Donnees, cle: &str) -> bool {
 
 fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
     if maintenance_au_travail(etat) {
-        let gain = etat.commandement.maintenance.len() as f64
-            * d.production.commandement.maintenance_pct_h
-            * pas;
+        // D880 : la purge d'un bâtiment pris par l'Essaim reste lente ; les dégâts vont bien plus vite.
+        let c = &d.production.commandement;
+        let vitesse = if etat.a_purger().is_some() {
+            c.purge_pct_h
+        } else {
+            c.maintenance_pct_h
+        };
+        let gain = etat.commandement.maintenance.len() as f64 * vitesse * pas;
         etat.entretenir(gain);
         if etat.degats_pct <= 0.0 && etat.a_purger().is_none() {
             etat.commandement.reparation = false;
@@ -450,25 +455,24 @@ mod tests {
     }
 
     #[test]
-    fn la_base_se_repare_toute_seule_tres_lentement() {
-        // D879 : 0,1 point par heure sans personne ; un robot de maintenance en ajoute 2.
+    fn la_base_se_repare_toute_seule_en_cinq_heures() {
+        // D880 : 20 points par heure sans personne (100 % en 5 h) ; un robot de maintenance en ajoute 20.
         let mut seule = EtatBase::neuve(0);
         seule.tutoriel = crate::etat::TUTO_FINI;
-        seule.degats_pct = 10.0;
+        seule.degats_pct = 100.0;
         let mut robots = seule.clone();
         robots.commandement.maintenance = vec![1];
         robots.commandement.reparation = true;
-        avancer(&mut seule, 10 * 3_600);
-        avancer(&mut robots, 2 * 3_600);
-        assert!(proche(seule.degats_pct, 9.0, 1e-6), "{}", seule.degats_pct);
+        avancer(&mut seule, 9_000);
+        avancer(&mut robots, 3_600);
+        assert!(proche(seule.degats_pct, 50.0, 1e-6), "{}", seule.degats_pct);
         assert!(
-            proche(robots.degats_pct, 5.8, 1e-6),
+            proche(robots.degats_pct, 60.0, 1e-6),
             "{}",
             robots.degats_pct
         );
-        // Elle s'arrête à 0 %, sans aller en dessous (sur 6 h : pas de vague de l'Essaim d'ici là).
-        seule.degats_pct = 0.3;
-        avancer(&mut seule, 16 * 3_600);
+        // Elle s'arrête à 0 % au bout de 5 h, sans aller en dessous.
+        avancer(&mut seule, 5 * 3_600);
         assert_eq!(seule.degats_pct, 0.0);
     }
 

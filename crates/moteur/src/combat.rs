@@ -1211,7 +1211,7 @@ mod tests {
         etat.commandement.maintenance = vec![0, 0];
         crate::actions::jouer(&mut etat, &crate::actions::Action::ReparerBase, 0).unwrap();
         let tx = etat.tx;
-        let heures = 100.0 / (2.0 * d.production.commandement.maintenance_pct_h);
+        let heures = 100.0 / (2.0 * d.production.commandement.purge_pct_h);
         crate::temps::avancer_avec(d, &mut etat, (heures * 3600.0) as i64 + 120);
         assert!(!etat.corrompu(IdBatiment::Foreuse));
         assert!(!etat.commandement.reparation);

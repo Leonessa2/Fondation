@@ -22,11 +22,15 @@ androide_cpu = [2, 4, 6, 9, 12]
 baie_gpu = [4, 8, 12, 16, 24]
 baie_mw = 5.0
 # Équipe de maintenance (D531) : chaque robot affecté répare les dégâts généraux de la base,
-# en points par heure, une fois la réparation lancée. PROVISOIRE.
-maintenance_pct_h = 2.0
-# D879 : sans personne, la base se répare toute seule, très lentement (points de dégâts généraux
-# par heure) ; les robots de maintenance ou Repair vont bien plus vite. PROVISOIRE (Q-K124).
-reparation_seule_pct_h = 0.1
+# en points par heure, une fois la réparation lancée. D880 : 20 (au lieu de 2), pour rester bien
+# plus rapide que la réparation seule : un robot double la vitesse, trois la quadruplent. PROVISOIRE.
+maintenance_pct_h = 20.0
+# D696, D880 : ce qu'un robot purge, par heure, d'un bâtiment pris par l'Essaim (la vitesse d'avant
+# D880, inchangée : la purge reste lente). PROVISOIRE.
+purge_pct_h = 2.0
+# D879, D880 : sans personne, la base se répare toute seule (points de dégâts généraux par heure) :
+# 20 = une base à 100 % de dégâts réparée en 5 h (demande de Jonathan). PROVISOIRE.
+reparation_seule_pct_h = 20.0
 
 [spatioport]
 # Hangar : il ne prend que des vaisseaux, qui y sont actifs. Emplacements : 2 + n/10 (D534, D536).

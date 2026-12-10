@@ -6,6 +6,10 @@ export type ReglesCommandement = { personnel_base: number, personnel_tous_les: n
  */
 ia_cpu: number, androide_cpu: Array<number>, baie_gpu: Array<number>, baie_mw: number, maintenance_pct_h: number, 
 /**
+ * D880 : vitesse de purge d'un bâtiment pris par l'Essaim, par robot (points par heure).
+ */
+purge_pct_h: number, 
+/**
  * D879 : réparation lente des dégâts généraux, sans robot ni Repair (points par heure).
  */
 reparation_seule_pct_h: number, };

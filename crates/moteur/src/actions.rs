@@ -5653,9 +5653,9 @@ mod tests {
         jouer(&mut etat, &visiter(LieuVisite::RepereMission), 5017).unwrap();
         assert_eq!(etat.tutoriel, TUTO_ACTIVER_SPATIOPORT);
 
-        // L'équipe de maintenance répare : 3 robots × 2 points par heure.
-        crate::temps::avancer(&mut etat, 5010 + 3600);
-        assert!((etat.degats_pct - 19.0).abs() < 0.05, "{}", etat.degats_pct);
+        // L'équipe de maintenance répare : 3 robots × 20 points par heure (D880), 25 % en 25 min.
+        crate::temps::avancer(&mut etat, 5010 + 600);
+        assert!((etat.degats_pct - 15.0).abs() < 0.05, "{}", etat.degats_pct);
 
         // D544 : le Buggy, la première flotte, la mission.
         let mut t = 10_000;
