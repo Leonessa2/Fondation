@@ -953,6 +953,7 @@
         "repair_duree": "Travaux à ta base : {duree} après l’arrivée de l’équipe (niveau de ta base : {niveau}).",
         "repair_points": "Points à réparer",
         "repair_calcul": "{n} points × {prix} TX =",
+        "repair_calcul_un": "{n} point × {prix} TX =",
         "repair_bouton": "Réparer · {tx} TX"
       },
       "visio": {
@@ -1811,7 +1812,7 @@
         "arret": "Centrale à l’arrêt",
         "marche": "Centrale en marche",
         "produit": "{mw} disponibles",
-        "note": "Branchée sur le réseau de la Capitale : électricité et eau offertes par son programme d’aide aux nouveaux colons."
+        "produit_offert": "{mw} disponibles : {centrale} de la Centrale, {reseau} offerts par la Capitale"
       },
       "commandement": {
         "eteint": "Éteint",
@@ -4296,6 +4297,10 @@
       "prolonge": "Abonnement renouvelé d’une semaine.",
       "centrale": "Réseau de la Capitale",
       "centrale_aucun": "Pas branchée au réseau de la Capitale.",
+      "centrale_offert": "Électricité et eau offertes par la Capitale",
+      "aide_programme": "Programme d’aide aux nouveaux colons : la Capitale t’offre son électricité et son eau. Au palier de points voté par le Parlement, la base en sort : la Centrale devra tenir seule, ou il faudra t’abonner à la Régie.",
+      "aide_jauge": "{points} / {palier} points",
+      "aide_preavis": "Fin du programme d’aide dans {temps} : passé ce délai, la Capitale coupe l’électricité et l’eau offertes. Abonne-toi à la Régie, ou fais tenir la Centrale seule.",
       "centrale_voir": "Régie des réseaux",
       "blackout": "Blackout à la Capitale encore {temps} : les abonnés gardent leur électricité, leur gaz et leur eau, l’abonnement les garantit. Les radars des Superviseurs sont aveugles.",
       "fiches": {

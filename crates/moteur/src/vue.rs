@@ -116,6 +116,10 @@ pub struct VueBase {
     pub cours: Vec<CoursObjet>,
     /// Le grade du colon (D687).
     pub grade: Grade,
+    /// Les points de classement du colon (TX investis dans la base / 10) : le client les montre face au
+    /// palier du programme d'aide aux nouveaux colons (D877).
+    #[ts(type = "number")]
+    pub points: i64,
     /// Où est la base sur la carte (D292).
     pub base: crate::donnees::Point,
     /// Les dangers de la carte à cet instant (D615) ; aucun pendant la prise en main. Sans les vers (D820).
@@ -332,6 +336,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
     let vers = crate::vers::vus(d, &etat, maintenant);
     let camps = crate::marche_noir::connus(d, &etat, maintenant);
     let grade = grade(&etat);
+    let points = points(&etat);
     let reseaux = d
         .capitale
         .reseaux
@@ -376,6 +381,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         places,
         cours,
         grade,
+        points,
         base,
         dangers,
         vers,

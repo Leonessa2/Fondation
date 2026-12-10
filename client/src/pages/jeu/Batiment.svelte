@@ -472,6 +472,11 @@
     min-width: 186px;
     min-height: 44px;
   }
+  /* D877 : sous le nom, « Retaper » a la taille des autres boutons de remise en route, pas toute la largeur. */
+  .action-debut :global(.travaux) {
+    display: inline-flex;
+    margin-left: 0;
+  }
   /* Les deux chiffres du bâtiment, sur un fond sombre. */
   .chiffres {
     display: flex;

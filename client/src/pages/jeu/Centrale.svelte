@@ -14,7 +14,9 @@
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
   import Salle from './Salle.svelte';
+  import Programme from './Programme.svelte';
   import Lien from '../../lib/Lien.svelte';
+  import { TUTO } from '../../lib/visio.svelte';
 
   // `onglet` (D558, PC) : machines, combustible, puissance ou outils ; sinon tout.
   let { vue, compact = false, onglet = null }: { vue: VueBase; compact?: boolean; onglet?: string | null } = $props();
@@ -31,6 +33,10 @@
   // Le courant du réseau de la Capitale (D697) s'ajoute à celui de la Centrale.
   const net = $derived(bilan.centrale.net_mw + bilan.reseau_mw);
   const branches = $derived(vue.reseaux.filter((r) => r.fin != null));
+  // D877 : pendant le programme d'aide (D876), la Centrale est bel et bien branchée : réseaux offerts.
+  const aide = $derived(
+    vue.etat.tutoriel > TUTO.ALLUMER_CENTRALE && (vue.etat.sortie_aide == null || vue.maintenant < vue.etat.sortie_aide),
+  );
   const tr = textes.jeu.reseaux;
   const fichesReseau: Record<string, { nom: string }> = tr.fiches;
   const demande = $derived(bilan.demande_mw);
@@ -125,10 +131,13 @@
       <span class="quoi">
         {branches.length > 0
             ? branches.map((r) => (r.id === 'electricite' ? `${fichesReseau[r.id].nom} ${nombre(r.mw)} MW` : (fichesReseau[r.id]?.nom ?? r.id))).join(' · ')
-            : tr.centrale_aucun}
+            : aide
+              ? tr.centrale_offert
+              : tr.centrale_aucun}
       </span>
       <Lien vers="/capitale/reseaux" classe="vers-regie">{tr.centrale_voir} <Icone trace={SIGNES.droite} taille={12} /></Lien>
     </p>
+    {#if aide}<div class="aide"><Programme {vue} /></div>{/if}
   </section>
   {/if}
 
@@ -296,6 +305,9 @@
     border-top: 1px solid rgba(120, 190, 255, 0.12);
     font-size: 13px;
     color: #c9dbef;
+  }
+  .aide {
+    padding: 0 16px 12px;
   }
   .reseau .quoi {
     flex: 1;

@@ -423,7 +423,7 @@
             <b>{points}</b>
           </label>
           <p class="calcul">
-            {remplir(te.repair_calcul, { n: points, prix: prixPoint.format(prixPointRepair) })}
+            {remplir(points <= 1 ? te.repair_calcul_un : te.repair_calcul, { n: points, prix: prixPoint.format(prixPointRepair) })}
             <b>{nombre(prixRepair)} TX</b>
           </p>
           {#if travauxRepair > 0}

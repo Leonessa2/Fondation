@@ -563,7 +563,8 @@
       <b>Programme d’aide aux nouveaux colons</b> (D875, D876) : dès la prise en main, la Centrale se branche sur l’électricité et l’eau de
       la Capitale, sans abonnement ni facture, jusqu’au palier de points voté au Parlement à chaque saison (500, 1 000, 1 500 = Major ou
       3 000 points ; 1 500 tant que rien n’est voté). Le colon qui l’atteint est prévenu par le Canal radio ; {nombre(c.capitale.regles_reseaux.preavis_aide_s / 3600)} h plus tard, il
-      paie sa consommation ou se débrouille seul, pour toujours.
+      paie sa consommation ou se débrouille seul, pour toujours. La page Centrale montre où il en est (ses points face au palier,
+      puis le temps qui reste pendant le préavis) et d’où vient le courant : ce que la Centrale produit, ce que la Capitale offre (D877).
     </p>
 
     <h3 id="wiki-usines">Usines de la Capitale (D864)</h3>

@@ -21,6 +21,7 @@
   import Operateur from './Operateur.svelte';
   import Raffinage from './Raffinage.svelte';
   import Salle from './Salle.svelte';
+  import Programme from './Programme.svelte';
 
   let { vue, batiment, compact = false }: { vue: VueBase; batiment: IdBatiment; compact?: boolean } = $props();
 
@@ -72,14 +73,21 @@
   {:else if batiment === 'centrale'}
     <!-- « À l'arrêt » / « En marche » est déjà sous le nom (D869) : ici, seulement ce qu'elle produit. -->
     {#if allumee}
-      <p class="etat ok"><span class="point"></span>{remplir(t.centrale.produit, { mw: mw(vue.bilan.centrale.net_mw + vue.bilan.reseau_mw) })}</p>
+      <!-- D877 : d'où vient le courant, quand la Capitale en offre une part (sinon on lit 40 MW pour 20 produits). -->
+      <p class="etat ok"><span class="point"></span>{vue.bilan.reseau_mw > 0
+          ? remplir(t.centrale.produit_offert, {
+              mw: mw(vue.bilan.centrale.net_mw + vue.bilan.reseau_mw),
+              centrale: mw(vue.bilan.centrale.net_mw),
+              reseau: mw(vue.bilan.reseau_mw),
+            })
+          : remplir(t.centrale.produit, { mw: mw(vue.bilan.centrale.net_mw + vue.bilan.reseau_mw) })}</p>
     {/if}
     {#if etape >= TUTO.REGLER_CHARGE}
       <!-- Le joueur découvre la Salle des machines : ses réglages généraux s'ouvrent dans le visiophone (D538). -->
       <Salle {vue} />
-    {:else if allumee}
-      <p class="note">{t.centrale.note}</p>
     {/if}
+    <!-- D877 : le programme d'aide (électricité et eau offertes) remplace la simple note. -->
+    {#if allumee}<Programme {vue} />{/if}
   {:else if batiment === 'entrepot'}
     <ContenuEntrepot {vue} />
   {:else if batiment === 'quai' || batiment === 'spatioport'}

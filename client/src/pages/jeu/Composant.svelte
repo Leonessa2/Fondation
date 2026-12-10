@@ -32,6 +32,9 @@
   const cache = $derived(debut ? batimentCache(etape) : null);
   const liste = $derived(portraits(vue, jeu.catalogue!).filter((p) => p.id !== cache));
   const groupes = $derived(parFamille(liste));
+  // D877 : tant que la base compte peu de bâtiments (prise en main, début de partie), chaque case a la
+  // place d'écrire son nom, même sur un petit écran : l'Aide de camp peut dire « ouvre le Chantier ».
+  const peu = $derived(liste.length <= 10);
   const ouvert = $derived(batiment === null ? null : (liste.find((p) => p.id === batiment) ?? null));
   const aFaire = $derived(alertes(vue));
   const image = $derived(ouvert === null ? IMAGES.base : BANNIERES[ouvert.id]);
@@ -70,7 +73,7 @@
          chaque bâtiment (raccourci s'il manque de place), un trait entre les familles. Rien ne se déplie. -->
     {#snippet barreNoms()}
     <!-- D621 : sur un petit écran, les symboles seuls, dans des cases toutes de la même largeur. -->
-    <div class="barre-cadre">
+    <div class="barre-cadre" class:peu>
     <nav class="barre-noms" aria-label={t.batiments}>
       {#each groupes as groupe (groupe.famille)}
         <div class="fam-noms" role="group" aria-label={groupe.nom} title={groupe.nom} style:--n={groupe.batiments.length}>
@@ -314,7 +317,24 @@
       height: 20px;
       align-items: center;
     }
-    .nom-texte {
+    .barre-cadre:not(.peu) .nom-texte {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .peu .symbole {
+      height: 16px;
+    }
+    .peu .fam-noms :global(.nom) {
+      padding: 2px 0 4px;
+    }
+  }
+  /* Vraiment trop étroit : les symboles seuls, même avec peu de bâtiments. */
+  @container (max-width: 699.98px) {
+    .peu .nom-texte {
       position: absolute;
       width: 1px;
       height: 1px;

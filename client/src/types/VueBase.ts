@@ -29,6 +29,11 @@ cours: Array<CoursObjet>,
  */
 grade: Grade, 
 /**
+ * Les points de classement du colon (TX investis dans la base / 10) : le client les montre face au
+ * palier du programme d'aide aux nouveaux colons (D877).
+ */
+points: number, 
+/**
  * Où est la base sur la carte (D292).
  */
 base: [number, number], 
