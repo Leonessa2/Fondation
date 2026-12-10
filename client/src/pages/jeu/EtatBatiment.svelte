@@ -76,7 +76,7 @@
     background: rgba(2, 6, 14, 0.5);
   }
   .lab {
-    font: 700 10px var(--titre);
+    font: 700 11px var(--titre);
     letter-spacing: 2px;
     color: #6f88ad;
     text-transform: uppercase;

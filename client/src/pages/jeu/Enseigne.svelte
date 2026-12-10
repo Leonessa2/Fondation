@@ -56,7 +56,16 @@
     enseigne,
     toutes,
     ouvertes,
-  }: { vue: VueBase; ville: Ville; enseigne: Enseigne; toutes: Enseigne[]; ouvertes: Enseigne[] } = $props();
+    cible = null,
+  }: {
+    vue: VueBase;
+    ville: Ville;
+    enseigne: Enseigne;
+    toutes: Enseigne[];
+    ouvertes: Enseigne[];
+    /** Pendant la prise en main : l'enseigne où l'IA envoie le joueur clignote dans la barre (D870). */
+    cible?: string | null;
+  } = $props();
 
   const t = textes.jeu.metropole;
   const tv = textes.jeu.ville_v5;
@@ -89,11 +98,14 @@
   const acheteur = $derived(!vend && siens.some((x) => x.vente != null));
   const catalogueN = $derived(siens.filter((x) => x.achat != null && venduEnMetropole(x.objet, id)).length);
   /** Les onglets Catalogue / Services (D746, 36) : seulement là où l'enseigne a les deux. */
-  const onglets = $derived(acheteur || id === 'total' || id === 'coyotech' || id === 'recyclage');
+  // D870 : pendant la prise en main, les services (contrats, abonnements) ne sont pas encore ouverts.
+  const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
+  const onglets = $derived(libre && (acheteur || id === 'total' || id === 'coyotech' || id === 'recyclage'));
   let onglet = $state<'catalogue' | 'services'>('catalogue');
+  const servicesDabord = $derived(libre && (id === 'total' || id === 'recyclage'));
   $effect(() => {
     // LePlein et le Centre de Recyclage ouvrent sur leurs services (D748).
-    onglet = id === 'total' || id === 'recyclage' ? 'services' : 'catalogue';
+    onglet = servicesDabord ? 'services' : 'catalogue';
   });
   const servicesN = $derived(id === 'recyclage' ? 3 : 1);
 
@@ -164,13 +176,17 @@
 
   // --- Repair : combien de points réparer (D748, 45) ----------------------------------------------
   const degatsMax = $derived(Math.max(0, Math.ceil(vue.etat.degats_pct - 1e-9)));
-  let points = $state(0);
-  $effect(() => {
-    points = degatsMax;
-  });
   // PROVISOIRE (Q8 de D750) : le prix affiché est arrondi à l'unité inférieure, comme dans la maquette ; le
   // serveur reste seul juge du montant débité.
   const prixPointRepair = $derived(pointRepair(vue, catalogue));
+  /** Pendant la prise en main, le curseur part de tout ce que le joueur peut payer (D870). */
+  const pointsDefaut = $derived(
+    libre ? degatsMax : Math.max(1, Math.min(degatsMax, Math.floor(vue.etat.tx / prixPointRepair + 1e-9))),
+  );
+  let points = $state(0);
+  $effect(() => {
+    points = pointsDefaut;
+  });
   const prixRepair = $derived(prixRepairDe(vue, catalogue, points));
   const travauxRepair = $derived(dureeRepair(vue, catalogue, points));
   const quaisPris = $derived(
@@ -243,7 +259,9 @@
               {#if fermee}<span class="cadenas"><Icone trace={SIGNES.cadenas} taille={9} couleur="#ffb547" /></span>{/if}
             {/snippet}
             {#if ouverte}
-              <Lien vers={cheminCompagnie(e.id, ville.id)} classe="lien-racc">{@render contenu()}</Lien>
+              <Lien vers={cheminCompagnie(e.id, ville.id)} classe={cible === e.id && e.id !== id ? 'lien-racc clignote' : 'lien-racc'}>
+                {@render contenu()}
+              </Lien>
             {:else}
               <span class="lien-racc">{@render contenu()}</span>
             {/if}
@@ -401,6 +419,7 @@
           {/if}
           <button
             class="cta"
+            class:clignote={etape === TUTO.COMMANDER_REPAIR && pret()}
             class:manque={vue.etat.tx < prixRepair}
             disabled={jeu.occupe || points < 1 || quaisPris || vue.etat.tx < prixRepair}
             onclick={reparer}

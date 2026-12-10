@@ -66,7 +66,7 @@
         {/each}
       </dl>
       <div class="fleche" style:--col={2} aria-hidden="true">
-        <svg width="72" height="12" viewBox="0 0 72 12">
+        <svg width="26" height="12" viewBox="0 0 72 12" preserveAspectRatio="none">
           <path d="M2 6h64" stroke="rgba(143,176,211,.55)" stroke-width="1.5" stroke-dasharray="4 4" />
           <path d="M62 1l6 5-6 5" fill="none" stroke="rgba(143,176,211,.8)" stroke-width="1.5" />
         </svg>
@@ -78,7 +78,7 @@
         <dd>{fleche(String(fiche.cpu), String(fiche.cpu_suivant))}</dd>
       </dl>
       <div class="fleche" style:--col={4} aria-hidden="true">
-        <svg width="72" height="12" viewBox="0 0 72 12">
+        <svg width="26" height="12" viewBox="0 0 72 12" preserveAspectRatio="none">
           <path d="M2 6h64" stroke="rgba(143,176,211,.55)" stroke-width="1.5" stroke-dasharray="4 4" />
           <path d="M62 1l6 5-6 5" fill="none" stroke="rgba(143,176,211,.8)" stroke-width="1.5" />
         </svg>
@@ -140,10 +140,10 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-content: start;
-    padding: 6px 16px;
+    padding: 6px 12px;
     border: 1px solid rgba(120, 190, 255, 0.16);
     background: rgba(255, 255, 255, 0.02);
-    font-size: 14px;
+    font-size: 13px;
     color: #c9dbef;
   }
   .carte.bleu {
@@ -197,7 +197,7 @@
   /* Entre 620 et 900 px, les flèches se resserrent : tout reste sur une ligne (D620). */
   @container (max-width: 899.98px) {
     .grille {
-      --fleche: 52px;
+      --fleche: 32px;
     }
     /* Cartes étroites : le libellé au-dessus, le chiffre dessous à droite, sans couper les mots. */
     .carte {
@@ -218,7 +218,8 @@
   }
   @container (min-width: 620px) {
     .grille {
-      grid-template-columns: minmax(0, 1fr) var(--fleche, 88px) minmax(0, 1fr) var(--fleche, 88px) minmax(0, 1fr);
+      /* V5 (10) : des flèches étroites, les cartes gardent leurs libellés entiers. */
+      grid-template-columns: minmax(0, 1fr) var(--fleche, 32px) minmax(0, 1fr) var(--fleche, 32px) minmax(0, 1fr);
       grid-template-rows: auto auto;
       column-gap: 0;
       row-gap: 14px;

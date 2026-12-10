@@ -233,7 +233,7 @@
     padding: 3px 8px;
     background: rgba(2, 6, 14, 0.85);
     color: #f0b429;
-    font: 700 10px var(--titre);
+    font: 700 11px var(--titre);
     letter-spacing: 0.16em;
     text-transform: uppercase;
   }

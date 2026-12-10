@@ -22,13 +22,25 @@
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import { comptePanier, enseignesAvecPanier } from '../../lib/ventes.svelte';
-  import { nomVille, sousVille } from '../../lib/villes';
+  import { nomVille, sousVille, villesConnues } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { Ville } from '../../types/Ville';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue, ville, toutes, ouvertes }: { vue: VueBase; ville: Ville; toutes: Enseigne[]; ouvertes: Enseigne[] } =
-    $props();
+  let {
+    vue,
+    ville,
+    toutes,
+    ouvertes,
+    cible = null,
+  }: {
+    vue: VueBase;
+    ville: Ville;
+    toutes: Enseigne[];
+    ouvertes: Enseigne[];
+    /** Pendant la prise en main : l'enseigne où l'IA envoie le joueur clignote (D870). */
+    cible?: string | null;
+  } = $props();
 
   const t = textes.jeu.metropole;
   const tq = t.v4;
@@ -40,9 +52,10 @@
   const de = $derived(/^[aeiouyâéèêîôû]/i.test(planete) ? 'd’' : 'de ');
   const regles = jeu.catalogue!.metropole.regles;
 
-  // D864 : un menu rapide vers les deux autres Métropoles, à leur distance de la base (à vol d'oiseau).
+  // D864 : un menu rapide vers les autres Métropoles, à leur distance de la base (à vol d'oiseau) ; seulement
+  // celles que le joueur connaît déjà (pendant le début de la prise en main, il n'en a qu'une).
   const autres = $derived(
-    jeu.catalogue!.metropole.ville
+    villesConnues(vue)
       .filter((v) => v.id !== ville.id)
       .map((v) => {
         const p = jeu.catalogue!.carte.villes[v.id];
@@ -160,7 +173,7 @@
                   </span>
                 {/snippet}
                 {#if ouverte}
-                  <Lien vers={cheminCompagnie(e.id, ville.id)} classe="ens">{@render carte()}</Lien>
+                  <Lien vers={cheminCompagnie(e.id, ville.id)} classe={cible === e.id ? 'ens clignote' : 'ens'}>{@render carte()}</Lien>
                 {:else}
                   <span class="ens" title={t.ferme}>{@render carte()}</span>
                 {/if}

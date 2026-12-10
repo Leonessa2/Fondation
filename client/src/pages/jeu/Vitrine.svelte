@@ -22,6 +22,7 @@
     tendance,
   } from '../../lib/ventes.svelte';
   import Tendance from './Tendance.svelte';
+  import { pret, TUTO } from '../../lib/visio.svelte';
   import { illustrationVitrine, venduEnMetropole, type Enseigne } from '../../lib/enseignes';
   import textes from '../../textes/fr.json';
   import type { Article } from '../../types/Article';
@@ -48,10 +49,16 @@
   const titresGroupes: Record<string, string> = t.titres_groupes;
   const catalogue = jeu.catalogue!;
   const prixFormat = { format: taux };
+  const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
 
   const articles = $derived(
     catalogue.metropole.article.filter(
-      (a) => a.compagnie === enseigne.id && a.achat != null && venduEnMetropole(a.objet, enseigne.id),
+      (a) =>
+        a.compagnie === enseigne.id &&
+        a.achat != null &&
+        venduEnMetropole(a.objet, enseigne.id) &&
+        // D870 : pendant la prise en main, LePlein ne montre que le carburant, qu'on emporte dans la soute.
+        (libre || a.objet === 'carburant'),
     ),
   );
 
@@ -166,7 +173,9 @@
                   {prixFormat.format(achatDuJour(vue, article, ville.id))}<small>{vrac ? 'TX/kg' : 'TX'}</small>
                   <Tendance pct={tendance(vue, ville.id, article.objet)} />
                 </span>
-                {#if dedans > 0}
+                {#if !libre}
+                  <!-- Pendant la prise en main, pas de panier : le carburant part dans la soute de la flotte. -->
+                {:else if dedans > 0}
                   <span class="pas">
                     <span class="lab">{tv.dans_ton_panier}</span>
                     <span class="ctl">
@@ -196,6 +205,7 @@
                 {@const libres = souteMax(flotte.flotte) - soute(flotte.flotte)}
                 <button
                   class="lien soute"
+                  class:clignote={vue.etat.tutoriel === TUTO.ACHETER_CARBURANT && pret()}
                   disabled={jeu.occupe || prix > vue.etat.tx || pas * (fiche(article.objet)?.poids_kg ?? 1) > libres + 1e-6}
                   onclick={() => emporter(article, flotte.numero)}
                 >

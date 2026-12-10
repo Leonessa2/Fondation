@@ -129,7 +129,7 @@
   }
   li.fait {
     border-left-color: #5fe0a0;
-    color: #6f88ad;
+    color: #93abcc;
   }
   li :global(.btn) {
     grid-column: 2;

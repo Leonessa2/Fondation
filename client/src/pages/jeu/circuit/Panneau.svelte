@@ -65,7 +65,7 @@
   .badge {
     padding: 2px 8px;
     border: 1px solid rgba(143, 176, 211, 0.5);
-    font: 700 10px var(--mono);
+    font: 700 11px var(--mono);
     letter-spacing: 0.12em;
     color: #c9dbef;
     text-transform: uppercase;

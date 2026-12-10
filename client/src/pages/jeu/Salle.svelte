@@ -246,6 +246,11 @@
   .salle {
     container-type: inline-size;
   }
+  /* V5 (15) : le fond sombre des autres bâtiments (avant : presque transparent, la photo se mêlait aux machines). */
+  .panel.salle {
+    background: rgba(4, 10, 22, 0.8);
+    backdrop-filter: blur(12px);
+  }
   small {
     font-size: 0.62em;
     color: #8fb0d3;
@@ -312,7 +317,7 @@
   .puce {
     padding: 1px 7px;
     border: 1px solid currentColor;
-    font: 700 10px var(--titre);
+    font: 700 11px var(--titre);
     letter-spacing: 1.5px;
     text-transform: uppercase;
   }
@@ -446,7 +451,7 @@
     padding: 1px 6px;
     background: rgba(2, 6, 14, 0.78);
     border: 1px solid rgba(120, 190, 255, 0.3);
-    font: 700 10px var(--titre);
+    font: 700 11px var(--titre);
     letter-spacing: 1.5px;
     text-transform: uppercase;
   }
@@ -487,8 +492,8 @@
     left: 3px;
     bottom: 3px;
     padding: 0 4px;
-    font-size: 9px;
-    letter-spacing: 1px;
+    font-size: 11px;
+    letter-spacing: 0.5px;
   }
   .compact .texte {
     justify-content: center;
@@ -542,7 +547,7 @@
     padding: 4px 12px;
     border: 1px dashed rgba(120, 190, 255, 0.18);
     font-size: 12.5px;
-    color: #6f88ad;
+    color: #93abcc;
   }
 
   /* La production de la ligne, au bout. */
@@ -605,7 +610,7 @@
     padding: 10px 12px;
     border: 1px dashed rgba(120, 190, 255, 0.22);
     font-size: 12px;
-    color: #6f88ad;
+    color: #93abcc;
   }
 
   /* Entre les deux : les trois étages côte à côte, sans les flux, et la production dessous. */
@@ -684,6 +689,31 @@
     .fleche svg {
       transform: none;
       width: 72px;
+    }
+  }
+  /* V5 (5) : écran bas, les cartes des machines s'élargissent (flèches plus courtes, têtes sur une ligne). */
+  @media (max-height: 860px) {
+    @container (min-width: 860px) {
+      .etages {
+        grid-template-columns:
+          minmax(0, 1fr) 40px minmax(0, 1fr) 40px minmax(0, 1fr) 40px
+          minmax(170px, 210px);
+      }
+      .fleche svg {
+        width: 36px;
+      }
+      .etage-tete p {
+        white-space: nowrap;
+      }
+      .etage-tete .k {
+        letter-spacing: 0.08em;
+      }
+      p.ferme {
+        gap: 6px;
+        padding: 5px 8px;
+        font-size: 11.5px;
+        line-height: 1.25;
+      }
     }
   }
 </style>

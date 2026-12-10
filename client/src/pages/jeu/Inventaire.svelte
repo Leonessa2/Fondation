@@ -334,7 +334,7 @@
     border: 1px solid rgba(120, 190, 255, 0.16);
     background: transparent;
     color: #8fb0d3;
-    font: 700 9.5px var(--titre);
+    font: 700 11px var(--titre);
     letter-spacing: 1px;
     text-transform: uppercase;
     cursor: pointer;
@@ -436,11 +436,18 @@
     padding: 0 2px;
     background: rgba(2, 6, 14, 0.85);
     color: #c9dbef;
-    font: 600 10px/15px var(--titre);
+    font: 600 11px/15px var(--titre);
     letter-spacing: 0.2px;
     text-align: center;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  /* V5 (6) : écran bas, la barre d'inventaire reste basse quand elle porte des objets. */
+  @media (max-height: 860px) {
+    .dock {
+      max-height: 56px;
+      overflow: hidden;
+    }
   }
 </style>

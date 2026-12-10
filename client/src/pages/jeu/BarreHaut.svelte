@@ -603,8 +603,9 @@
   .hachures {
     flex: 1 1 40px;
     min-width: 0;
-    height: 14px;
-    background: repeating-linear-gradient(90deg, rgba(120, 190, 255, 0.28) 0 1px, transparent 1px 7px);
+    /* V5 (14) : un simple trait au lieu des hachures. */
+    height: 0;
+    border-top: 1px solid rgba(120, 190, 255, 0.22);
     mask-image: linear-gradient(90deg, #000, transparent);
   }
   .hachures.droite {
@@ -637,7 +638,7 @@
     line-height: 1.1;
   }
   .deux .lab {
-    font: 600 10px var(--titre);
+    font: 600 11px var(--titre);
     letter-spacing: 1.5px;
     text-transform: uppercase;
     color: #8fb0d3;
@@ -653,7 +654,7 @@
     padding: 2px 8px;
     border: 1px solid rgba(255, 181, 71, 0.5);
     color: #ffcf7a;
-    font: 600 10px var(--titre);
+    font: 600 11px var(--titre);
     letter-spacing: 2px;
     text-transform: uppercase;
     white-space: nowrap;
@@ -851,7 +852,7 @@
     padding: 4px 6px;
   }
   .favori small {
-    font: 10px var(--mono);
+    font: 11px var(--mono);
     color: #6f88ad;
   }
   .favori {
@@ -948,12 +949,13 @@
     border: 2px solid #43d1ff;
     border-radius: 50%;
     background: #050d1a;
-    box-shadow: 0 0 14px rgba(67, 209, 255, 0.35);
+    /* V5 (13) : un anneau net au lieu du halo. */
+    box-shadow: 0 0 0 3px rgba(67, 209, 255, 0.16);
     overflow: hidden;
     transition: box-shadow 0.15s;
   }
   .compte:has(:global(.vers-dossier:hover)) .avatar {
-    box-shadow: 0 0 20px rgba(67, 209, 255, 0.7);
+    box-shadow: 0 0 0 3px rgba(67, 209, 255, 0.4);
   }
   .portrait {
     display: block;
@@ -1032,7 +1034,7 @@
     color: #5fe0a0;
   }
   .version {
-    font: 10px var(--mono);
+    font: 11px var(--mono);
     color: #5c7a9c;
     overflow-wrap: anywhere;
   }
@@ -1082,7 +1084,7 @@
     text-overflow: ellipsis;
   }
   .titre p {
-    font: 10px var(--mono);
+    font: 11px var(--mono);
     letter-spacing: 1.5px;
     color: #8fb0d3;
     text-transform: uppercase;
@@ -1110,7 +1112,7 @@
     line-height: 1.15;
   }
   .bande .lab {
-    font: 600 10px var(--titre);
+    font: 600 11px var(--titre);
     letter-spacing: 1.2px;
     text-transform: uppercase;
     color: #8fb0d3;

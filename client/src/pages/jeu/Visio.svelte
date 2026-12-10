@@ -36,8 +36,6 @@
     envois,
     lot,
     pasPanier,
-    pointRepair,
-    prixRepair as prixRepairDe,
     reglerPanier,
     viderLot,
     viderPanier,
@@ -89,7 +87,6 @@
   const mission = $derived(jeu.catalogue!.missions.mission.find((m) => m.id === ui.mission) ?? null);
   const annonces: Record<string, { titre: string; texte: string }> = textes.jeu.missions;
   const a = textes.jeu.annonces;
-  const reparation = $derived(ui.offre === 'reparation');
   const article = $derived(
     ui.offre === null
       ? null
@@ -124,35 +121,26 @@
   const net = $derived(brut - taxe - course);
   const delai = $derived(etape < TUTO.FINI ? ville.delai_tutoriel_s : ville.delai_s);
 
-  // --- L'offre de Repair : combien de points de dégâts faire réparer --------------------------
-  const degats = $derived(vue.etat.degats_pct);
-  const pointsMax = $derived(
-    Math.max(0, Math.min(Math.ceil(degats - 1e-9), Math.floor(vue.etat.tx / pointRepair(vue, jeu.catalogue!) + 1e-9))),
-  );
-  let choix = $state<number | null>(null);
-  $effect(() => {
-    void ui.offre;
-    choix = null;
-  });
-  /** Pendant la prise en main : tout ce que le joueur peut payer. */
-  const points = $derived(verrou || choix === null ? pointsMax : Math.max(1, Math.min(pointsMax, choix)));
-  // D750 : ce que le joueur paie est arrondi au TX inférieur (comme le serveur).
-  const prixRepair = $derived(prixRepairDe(vue, jeu.catalogue!, points));
-  async function reparer() {
-    const ok = await agir({ type: 'commander_repair', points });
-    if (ok) ui.offre = null;
-  }
-
   // --- Le lot de vente (D571) : les objets cochés, vendus en un seul cargo ---------------------
   const tv = textes.jeu.ventes;
   const tv5 = textes.jeu.ville_v5;
-  const lotOuvert = $derived(lot.ouvert && lot.compagnie !== null && lot.objets.length > 0 && etape >= TUTO.LIBRE);
+  // D870 : les deux ventes de la prise en main passent aussi par le lot, comme en jeu libre.
+  const lotOuvert = $derived(
+    lot.ouvert &&
+      lot.compagnie !== null &&
+      lot.objets.length > 0 &&
+      (etape >= TUTO.LIBRE || etape === TUTO.VENDRE_MINERAI || etape === TUTO.REVENDRE),
+  );
   const compte = $derived(lotOuvert && lot.compagnie !== null ? compteLot(vue, jeu.catalogue!, lot.compagnie, lot.objets) : null);
   async function vendreLot() {
     if (compte === null || lot.compagnie === null || compte.articles.length === 0) return;
     const compagnie = lot.compagnie;
+    // Pendant la prise en main, le serveur attend une vente d'un seul objet.
+    const [seul] = compte.articles;
     const ok = await agir(
-      { type: 'vendre_lot', compagnie, articles: compte.articles },
+      etape < TUTO.LIBRE && compte.articles.length === 1
+        ? { type: 'vendre', objet: seul.objet, quantite: seul.quantite, compagnie }
+        : { type: 'vendre_lot', compagnie, articles: compte.articles },
       remplir(tv.fait, { compagnie: nomCompagnie(compagnie), tx: nombre(compte.net), temps: trajet(compte.delai) }),
     );
     if (ok) viderLot();
@@ -322,16 +310,16 @@
         : null),
   );
   const seulBut = $derived(
-    compact && replique === null && appelant === null && but !== null && !hexatag && article === null && !reparation && mission === null && !lotOuvert && !voirPanier && !children,
+    compact && replique === null && appelant === null && but !== null && !hexatag && article === null && mission === null && !lotOuvert && !voirPanier && !children,
   );
 </script>
 
-{#if !compact || replique || but || hexatag || article || lotOuvert || voirPanier || reparation || mission || children || cargos.length > 0}
+{#if !compact || replique || but || hexatag || article || lotOuvert || voirPanier || mission || children || cargos.length > 0}
   <section
     class="visio"
     class:compact
     class:devant={ui.radio && etape === TUTO.FERMER_RADIO}
-    class:large={hexatag || article !== null || lotOuvert || voirPanier || reparation || mission !== null || children !== undefined}
+    class:large={hexatag || article !== null || lotOuvert || voirPanier || mission !== null || children !== undefined}
     class:appel={replique !== null || appelant !== null || bandeau !== null}
     class:replie={seulBut && replie}
     aria-label={t.titre}
@@ -482,7 +470,7 @@
           <strong>{appelant.nom}</strong>
           <span>{appelant.sous}</span>
         </div>
-      {:else if but && !hexatag && article === null && !lotOuvert && !voirPanier && !reparation && mission === null}
+      {:else if but && !hexatag && article === null && !lotOuvert && !voirPanier && mission === null}
         <div class="but">
           {#if compact}
             <button class="plier" aria-expanded={!replie} title={replie ? t.objectif_deplier : t.objectif_plier} onclick={plier}>
@@ -604,54 +592,6 @@
           <button class="btn ghost sm" onclick={viderLot}>{tv.vider_lot}</button>
           <button class="btn plein" disabled={jeu.occupe || compte.articles.length === 0} onclick={vendreLot}>
             {remplir(tv5.visio.vendre_lot, { tx: nombre(compte.net) })}
-          </button>
-        </div>
-      </div>
-    {:else if reparation}
-      <div class="panneau">
-        <p class="lab">{t.repair.titre}</p>
-        <p class="objet">{t.repair.objet}</p>
-        <p class="petit">{t.repair.texte}</p>
-        <div class="quantite">
-          <span class="lab">{t.repair.points}</span>
-          {#if verrou}
-            <b>{nombre(points)}</b>
-          {:else}
-            <button aria-label={t.repair.moins} disabled={points <= 1} onclick={() => (choix = points - 1)}>
-              <Icone trace={SIGNES.moins} taille={14} />
-            </button>
-            <b>{nombre(points)}</b>
-            <button aria-label={t.repair.plus} disabled={points >= pointsMax} onclick={() => (choix = points + 1)}>
-              <Icone trace={SIGNES.plus} taille={14} />
-            </button>
-          {/if}
-        </div>
-        {#if verrou}<p class="petit">{t.repair.verrou}</p>{/if}
-        <dl class="compte">
-          <div>
-            <dt>{t.repair.apres}</dt>
-            <dd>{nombre(Math.max(0, degats - points))} %</dd>
-          </div>
-          {#if !verrou}
-            <div>
-              <dt>{t.repair.trajet}</dt>
-              <dd>{rebours(delai)}</dd>
-            </div>
-          {/if}
-          <div class="total">
-            <dt>{t.repair.total}</dt>
-            <dd>{nombre(prixRepair)} TX</dd>
-          </div>
-        </dl>
-        <div class="boutons">
-          <button class="btn ghost sm" onclick={() => (ui.offre = null)}>{t.repair.fermer}</button>
-          <button
-            class="btn plein"
-            class:clignote={etape === TUTO.COMMANDER_REPAIR && pret()}
-            disabled={jeu.occupe || points < 1}
-            onclick={reparer}
-          >
-            {t.repair.valider}
           </button>
         </div>
       </div>
@@ -899,8 +839,8 @@
     border: 1px solid rgba(120, 190, 255, 0.2);
     background: none;
     color: #8fb0d3;
-    font: 700 9.5px var(--titre);
-    letter-spacing: 2px;
+    font: 700 11px var(--titre);
+    letter-spacing: 1.5px;
     text-transform: uppercase;
     cursor: pointer;
   }
@@ -910,8 +850,8 @@
     background: rgba(67, 209, 255, 0.08);
   }
   .etat {
-    font: 700 9.5px var(--titre);
-    letter-spacing: 2px;
+    font: 700 11px var(--titre);
+    letter-spacing: 1.5px;
     color: #6f88ad;
     text-transform: uppercase;
   }
@@ -932,9 +872,8 @@
     display: grid;
     place-items: center;
     overflow: hidden;
-    background:
-      repeating-linear-gradient(0deg, rgba(120, 190, 255, 0.05) 0 1px, transparent 1px 4px),
-      radial-gradient(circle at 50% 40%, rgba(67, 209, 255, 0.16), rgba(2, 6, 14, 0.9) 72%);
+    /* V5 (14) : plus de lignes de balayage. */
+    background: radial-gradient(circle at 50% 40%, rgba(67, 209, 255, 0.16), rgba(2, 6, 14, 0.9) 72%);
   }
   .ecran img {
     position: absolute;
@@ -1004,7 +943,7 @@
   }
   .qui span {
     flex: none;
-    font: 10px var(--mono);
+    font: 11px var(--mono);
     color: #8fb0d3;
   }
   .visage {
@@ -1372,7 +1311,7 @@
     padding: 1px 5px;
     border: 1px solid rgba(120, 190, 255, 0.3);
     color: #8fb0d3;
-    font: 700 10px var(--mono);
+    font: 700 11px var(--mono);
     vertical-align: 1px;
   }
   .panneau {
@@ -1460,6 +1399,7 @@
   }
   .boutons {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 8px;
   }
@@ -1790,5 +1730,11 @@
   .temps {
     font: 700 14px var(--mono);
     color: #43d1ff;
+  }
+  /* V5 (4) : écran bas, le visiophone prend moins de hauteur. */
+  @media (max-height: 860px) {
+    .ecran {
+      height: 96px;
+    }
   }
 </style>

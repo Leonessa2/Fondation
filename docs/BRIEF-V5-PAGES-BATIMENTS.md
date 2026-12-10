@@ -1,6 +1,6 @@
 # Fiche pour le Code : maquette v5, pages bâtiments en 1366 × 768 (D734–D736)
 
-**Validé par Jonathan le 08/12/2026** (D736, retouché en D737). À mettre en place dans le jeu. La maquette fait foi : https://claude.ai/artifact/5ADP5PeDAWDmswcDc7sYcs.
+**Validé par Jonathan le 08/12/2026** (D736, retouché en D737). **Mis en place le 10/12/2026 (D870).** La maquette fait foi : https://claude.ai/artifact/5ADP5PeDAWDmswcDc7sYcs.
 Chaque ligne du canevas montre AVANT (jeu en ligne), APRÈS (V5) et une note. Les pastilles magenta numérotées
 correspondent aux numéros ci-dessous.
 

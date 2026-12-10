@@ -77,7 +77,7 @@
   <section class="panel">
     <div class="ph">
       <h3>{t.energie_base}</h3>
-      <span class="badge-c" class:ba={deficit}>{nombre(net)} / {mw(demande)}</span>
+      <span class="badge-c" class:ba={deficit}>{nombre(demande)} / {mw(net)}</span>
     </div>
     <div class="pb energie">
       <div class="barre-e">
@@ -315,6 +315,11 @@
     flex-direction: column;
     gap: 12px;
   }
+  /* V5 (15) : les panneaux au même fond que les autres bâtiments, sur les quatre onglets. */
+  .cjx > .panel {
+    background: rgba(4, 10, 22, 0.8);
+    backdrop-filter: blur(12px);
+  }
   small {
     font-size: 0.6em;
     color: #8fb0d3;
@@ -322,7 +327,7 @@
   .badge-c {
     padding: 2px 8px;
     border: 1px solid rgba(143, 176, 211, 0.5);
-    font: 700 10px var(--mono);
+    font: 700 11px var(--mono);
     letter-spacing: 0.12em;
     color: #c9dbef;
     text-transform: uppercase;
@@ -400,7 +405,8 @@
   }
   .zone,
   .l-zone {
-    background: repeating-linear-gradient(135deg, rgba(255, 181, 71, 0.5) 0 2px, transparent 2px 5px);
+    /* V5 (14) : la surcadence en aplat, sans rayures. */
+    background: rgba(255, 181, 71, 0.32);
   }
   .zone {
     position: absolute;
@@ -415,7 +421,7 @@
     width: 2px;
     margin-left: -1px;
     background: #fff;
-    box-shadow: 0 0 4px #000;
+    box-shadow: 0 0 0 1px #000;
   }
   .graduation {
     position: relative;
@@ -588,7 +594,7 @@
   .puis {
     flex: none;
     font-size: 11px;
-    color: #6f88ad;
+    color: #93abcc;
   }
   .carte-c {
     position: relative;

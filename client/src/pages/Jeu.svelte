@@ -9,7 +9,7 @@
   import { IMAGES } from '../lib/images';
   import { replierColonne, selectionner, ui } from '../lib/interface.svelte';
   import { nombre, remplir } from '../lib/format';
-  import { lirePaniers, viderLot } from '../lib/ventes.svelte';
+  import { lirePaniers, lot, viderLot } from '../lib/ventes.svelte';
   import { villeOuverte, villeProche } from '../lib/villes';
   import {
     attente,
@@ -182,7 +182,7 @@
       (geste === lieu.vue && ['metropole', 'planete', 'flotte'].includes(geste)) ||
       (geste === 'vehicule' && lieu.vue === 'flotte' && lieu.vehicule !== null) ||
       (lieu.vue === 'planete' && geste === `lieu:${ui.lieuCarte}`) ||
-      (geste === 'offre' && ui.offre !== null) ||
+      (geste === 'offre' && (ui.offre !== null || lot.ouvert)) ||
       (lieu.vue === 'planete' && geste === `zoom:${ui.zoom}`) ||
       (geste === 'villes' && ui.villes) ||
       (geste === 'favori' && jeu.vue?.etat.metropole === villeProche().id) ||
@@ -241,9 +241,6 @@
   // La page d'un bâtiment (D558, D560) : le décor prend toute la largeur, le visiophone est posé dessus (D561).
   // D565 : la hauteur occupée par le visiophone posé sur la page ; la page ne lui réserve que cette hauteur.
   let hautVisio = $state(0);
-  // D747 (38) : en jeu libre, les pages d'enseigne aussi prennent toute la largeur, visiophone posé dessus ;
-  // et toute la Capitale, institutions comprises.
-  const villeLibre = $derived((jeu.vue?.etat.tutoriel ?? 0) >= TUTO.LIBRE);
   // D869 : pendant la prise en main aussi, la même présentation qu'en jeu libre.
   const pageBatiment = $derived(lieu.vue === 'composant');
   // D566 : la colonne du visiophone se replie sur le bord droit, une fois la prise en main finie (c'est elle qui la guide).
@@ -300,7 +297,7 @@
       {/if}
 
       <main class:page={lieu.vue !== 'planete' && lieu.vue !== 'espace' && lieu.vue !== 'galaxie' && lieu.vue !== 'surface' && (lieu.vue !== 'composant' || ui.etroit)} class:carte={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface'}
-        class:rue={!ui.etroit && ((lieu.vue === 'metropole' && (!lieu.compagnie || villeLibre)) || (lieu.vue === 'capitale' && !lieu.service) || pageBatiment)}
+        class:rue={!ui.etroit && (lieu.vue === 'metropole' || (lieu.vue === 'capitale' && !lieu.service) || pageBatiment)}
       >
         {#if lieu.vue === 'composant'}
           {#if ui.etroit}
@@ -341,7 +338,7 @@
              la page, qui prend toute la largeur. -->
         <aside
           class="droite"
-          class:dessus={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface' || (lieu.vue === 'metropole' && (!lieu.compagnie || villeLibre)) || lieu.vue === 'capitale' || pageBatiment}
+          class:dessus={lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface' || lieu.vue === 'metropole' || lieu.vue === 'capitale' || pageBatiment}
           class:cachee={colonneCachee}
           class:repliable
           bind:offsetHeight={hautVisio}
@@ -355,7 +352,7 @@
             <Visio {vue} replier={replier}><Fiche {vue} batiment={lieu.batiment} /></Visio>
           {:else if lieu.vue === 'flotte' && (ui.selection?.genre === 'equipement' || ui.selection?.genre === 'contenu')}
             <Visio {vue} replier={replier}><Fiche {vue} /></Visio>
-          {:else if lieu.vue === 'metropole' && lieu.compagnie === 'comptoir' && villeLibre && !ui.selection}
+          {:else if lieu.vue === 'metropole' && lieu.compagnie === 'comptoir' && !ui.selection}
             <!-- D748 (48) : au Comptoir, l'annonce se prépare dans le visiophone. -->
             <Visio {vue} replier={replier}><AnnonceComptoir {vue} /></Visio>
           {:else}
@@ -543,12 +540,12 @@
     position: absolute;
     /* Il passe au-dessus des boutons sans les bloquer. */
     pointer-events: none;
-    top: 74px;
-    left: 50%;
-    transform: translateX(-50%);
+    /* V5 (1) : en bas de la colonne de droite, sur sa largeur, au-dessus de la barre d'inventaire ;
+       il ne couvre plus la zone de travail. */
+    bottom: 64px;
+    right: 15px;
     z-index: 60;
-    width: max-content;
-    max-width: min(92vw, 520px);
+    width: 268px;
     margin: 0;
     padding: 9px 16px;
     background: rgba(4, 10, 22, 0.96);
@@ -563,5 +560,11 @@
   }
   .etroit .avis {
     top: 90px;
+    bottom: auto;
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: min(92vw, 520px);
   }
 </style>

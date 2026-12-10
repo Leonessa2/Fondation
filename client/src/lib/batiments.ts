@@ -185,7 +185,8 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
       quoi = remplir(c.recycleur_marche, { nom: nomObjet(regles.recycleur.objet).toLowerCase() });
     }
     const frein = machine.frein;
-    const discret = frein === 'sans_recette' || frein === 'sans_robot';
+    // V5 (16) : « Commande terminée » n'est plus un état à surveiller.
+    const discret = frein === 'sans_recette' || frein === 'sans_robot' || frein === 'commande_finie';
     return {
       ...commun,
       statut:

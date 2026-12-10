@@ -13,6 +13,7 @@
   import { basculer } from '../../lib/interface.svelte';
   import { cocher, cocherTout, coches, lot, rachatDuJour, tendance, valeur } from '../../lib/ventes.svelte';
   import { flottesFormees, nomFlotte, villeDe } from '../../lib/flottes';
+  import { pret, TUTO } from '../../lib/visio.svelte';
   import Tendance from './Tendance.svelte';
   import textes from '../../textes/fr.json';
   import type { Ville } from '../../types/Ville';
@@ -36,6 +37,9 @@
   const trois = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
   const nom = $derived(compagnies[enseigne.id]?.nom ?? enseigne.id);
+  // D870 : pendant la prise en main, on ne vend que le minerai brut, une fois, en cochant sa ligne.
+  const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
+  const viser = $derived((vue.etat.tutoriel === TUTO.VENDRE_MINERAI || vue.etat.tutoriel === TUTO.REVENDRE) && pret());
   const vrac = (objet: string) => catalogue.objets.objet.find((o) => o.id === objet)?.vrac ?? false;
   const offres = $derived(catalogue.metropole.article.filter((a) => a.compagnie === enseigne.id && a.vente != null));
   const lignes = $derived(
@@ -46,7 +50,7 @@
         const cours = rachatDuJour(vue, catalogue, a.objet, enseigne.id) ?? 0;
         return { objet: a.objet, cours, quantite, valeur: Math.round(quantite * cours) };
       })
-      .filter((l) => l.quantite >= 1 - 1e-9)
+      .filter((l) => l.quantite >= 1 - 1e-9 && (libre || l.objet === 'minerai_brut'))
       .sort((a, b) => b.valeur - a.valeur || a.objet.localeCompare(b.objet)),
   );
   let tout = $state(false);
@@ -195,7 +199,7 @@
           {tv.dans_entrepot}
           <span class="compte">{lignes.length === 1 ? tv.objet_un : remplir(tv.objets_n, { n: lignes.length })}</span>
         </h2>
-        {#if lignes.length > 0}
+        {#if lignes.length > 1}
           <button class="lien" onclick={basculerTout}>
             {toutCoche ? t.tout_decocher : remplir(tv.tout_cocher, { n: lignes.length })}
           </button>
@@ -224,6 +228,7 @@
                 <td class="choix">
                   <input
                     type="checkbox"
+                    class:clignote={viser && !coche}
                     checked={coche}
                     aria-label={nomObjet(l.objet)}
                     onchange={() => basculerObjet(l.objet)}

@@ -172,6 +172,12 @@
                 <button aria-label={t.moins} onclick={() => pas(-1)}>−</button>
                 <input type="number" min="1" max="1000000" step="1" bind:value={voulu} aria-label={t.nombre} />
                 <button aria-label={t.plus} onclick={() => pas(1)}>+</button>
+                <!-- V5 (12) : un clic met le nombre voulu à ce qu'on peut faire avec ce qui est chargé. -->
+                {#if possible(plan) > 0}
+                  <button class="max" title={t.max_aide} onclick={() => (voulu = possible(plan))}>
+                    {remplir(t.max, { n: possible(plan) })}
+                  </button>
+                {/if}
               </span>
             </span>
             <button class="btn plein" disabled={jeu.occupe || !(voulu >= 1)} onclick={lancer}>
@@ -391,6 +397,18 @@
     color: #8fb0d3;
     font-size: 16px;
     cursor: pointer;
+  }
+  .pas .max {
+    width: auto;
+    padding: 0 10px;
+    border-left: 1px solid rgba(120, 190, 255, 0.22);
+    font: 700 12px var(--titre);
+    letter-spacing: 0.08em;
+    color: #43d1ff;
+    text-transform: uppercase;
+  }
+  .pas .max:hover {
+    color: #e8f3ff;
   }
   .pas input {
     width: 64px;

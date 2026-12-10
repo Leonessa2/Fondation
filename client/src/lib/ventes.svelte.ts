@@ -144,7 +144,9 @@ export function compteLot(vue: VueBase, catalogue: Donnees, compagnie: string, o
   const ville = villeDe(catalogue, compagnie);
   const contrat = (vue.etat.contrats?.[compagnie] ?? 0) > vue.maintenant;
   const course = contrat || articles.length === 0 ? 0 : Math.min(fraisPort(vue, catalogue, ville.course_tx), brut - taxe);
-  return { articles, brut, taxe, course, net: brut - taxe - course, delai: ville.delai_s, contrat };
+  // Pendant la prise en main, les cargos font la route plus vite (comme le serveur).
+  const delai = vue.etat.tutoriel < 100 ? ville.delai_tutoriel_s : ville.delai_s;
+  return { articles, brut, taxe, course, net: brut - taxe - course, delai, contrat };
 }
 
 /** Valeur d'un objet au cours du jour chez cette compagnie, pour tout le stock (arrondie). */

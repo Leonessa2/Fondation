@@ -42,6 +42,8 @@
   const machine = $derived(vue.bilan.machines[id]);
   const stockage = $derived(vue.batiments.find((b) => b.id === id)?.stockage ?? null);
   const frein = $derived(machine?.frein && machine.frein !== 'sans_recette' ? machine.frein : null);
+  // V5 (16) : un frein « discret » n'est pas un problème (pas de robot, pas de recette, commande terminée).
+  const discret = $derived(frein === 'sans_robot' || frein === 'commande_finie');
   const sante = $derived(
     portrait.statut === 'danger' ? TEINTES.danger.point : portrait.statut === 'attention' ? TEINTES.attention.point : '#5fe0a0',
   );
@@ -87,7 +89,7 @@
         agir: () => ouvrir('puissance'),
       };
     }
-    if (frein !== null) {
+    if (frein !== null && !discret) {
       const o = id === 'centrale' ? 'machines' : id === 'entrepot' ? 'contenu' : 'fonction';
       return {
         onglet: o,
@@ -132,7 +134,7 @@
     } else if (id === 'entrepot') {
       liste.push({ id: 'contenu', nom: o.contenu, probleme: portrait.statut !== 'ok' });
     } else {
-      liste.push({ id: 'fonction', nom: o.fonction, probleme: frein !== null });
+      liste.push({ id: 'fonction', nom: o.fonction, probleme: frein !== null && !discret });
       if (stockage) liste.push({ id: 'stockage', nom: o.stockage, probleme: pctStock >= 90 });
     }
     liste.push({ id: 'niveau', nom: o.niveau });
@@ -183,13 +185,11 @@
           texte: fiche.amelioration ? remplir(v.niveau_suivant, { n: fiche.niveau + 1 }) : v.niveau_max,
         };
       case 'fonction':
-        return frein !== null
-          ? { titre: freins[frein] ?? frein, texte: v.fonction_frein }
-          : { titre: portrait.texte, texte: v.fonction_texte };
+        return { titre: frein !== null ? (freins[frein] ?? frein) : portrait.texte, texte: '' };
       case 'stockage':
         return {
           titre: remplir(v.stockage, { n: nombre(pctStock) }),
-          texte: pctStock >= 90 ? v.stockage_plein : v.stockage_texte,
+          texte: pctStock >= 90 ? v.stockage_plein : '',
         };
       case 'contenu':
         return { titre: portrait.texte, texte: portrait.pied };
@@ -212,7 +212,7 @@
         return marge < 0 ? 'rouge' : marge < net * 0.1 ? 'orange' : 'vert';
       default:
         if (portrait.statut === 'danger') return 'rouge';
-        if (portrait.statut === 'attention' || frein !== null) return 'orange';
+        if (portrait.statut === 'attention' || (frein !== null && !discret)) return 'orange';
         return machine && machine.debit_h <= 0 ? 'neutre' : 'vert';
     }
   });
@@ -548,7 +548,6 @@
   }
   .point.cyan {
     background: #43d1ff;
-    box-shadow: 0 0 8px #43d1ff;
   }
   .point.orange {
     background: #ffb547;

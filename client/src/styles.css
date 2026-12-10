@@ -309,7 +309,8 @@ a:hover {
 }
 .fd .btn:hover:not(:disabled) {
   background: rgba(67, 209, 255, 0.2);
-  box-shadow: 0 0 14px rgba(67, 209, 255, 0.25);
+  /* V5 (13) : un anneau net au lieu du halo. */
+  box-shadow: 0 0 0 2px rgba(67, 209, 255, 0.35);
 }
 .fd .btn:disabled {
   opacity: 0.45;

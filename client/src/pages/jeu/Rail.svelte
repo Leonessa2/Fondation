@@ -19,7 +19,7 @@
   // Les lieux s'ouvrent un à un pendant la prise en main (D529).
   const etape = $derived(vue.etat.tutoriel);
   /** La page aérée d'un bâtiment, en jeu libre (D558) : son décor passe sous la colonne des vues. */
-  const pageAeree = $derived((lieu.vue === 'composant' && lieu.batiment !== null && etape >= TUTO.LIBRE) || (lieu.vue === 'capitale' && lieu.service === null));
+  const pageAeree = $derived((lieu.vue === 'composant' && lieu.batiment !== null) || (lieu.vue === 'capitale' && lieu.service === null));
   // Depuis la Métropole, c'est le bouton de la base qui clignote quand l'IA y attend le joueur.
   const viseBase = $derived(lieu.vue !== 'composant' && (baseVisee(etape) || montre('base')));
   // D569 : la colonne choisit le sujet. D576 : un clic sur un sujet ouvre toujours d'abord sa vue Composant
@@ -240,11 +240,12 @@
     left: 0;
     right: 0;
     bottom: 0;
-    padding: 1px 0;
+    padding: 2px 0;
     background: rgba(2, 6, 14, 0.85);
     color: #e8f3ff;
-    font: 700 9px var(--titre);
-    letter-spacing: 0.5px;
+    /* V5 (7) : 11 px au moins ; la forme du rail ne change pas. */
+    font: 700 11px/1.1 var(--titre);
+    letter-spacing: 0;
     text-align: center;
     text-transform: uppercase;
   }

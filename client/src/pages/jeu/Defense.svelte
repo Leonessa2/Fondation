@@ -95,7 +95,7 @@
     display: flex;
     flex-direction: column;
     width: var(--item-largeur);
-    height: var(--item-hauteur);
+    min-height: var(--item-hauteur);
     padding: 6px;
     border: 1px solid rgba(120, 190, 255, 0.22);
     background: rgba(4, 10, 22, 0.9);
@@ -121,19 +121,21 @@
     height: 100%;
     object-fit: cover;
   }
+  /* V5 (9) : le nom en entier (deux lignes au plus), la puissance dessous. */
   .nom {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 6px;
+    flex-direction: column;
+    align-items: flex-start;
     min-width: 0;
     padding: 4px 0 0;
   }
   .nom b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    font: 400 13px var(--corps);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font: 400 13px/1.2 var(--corps);
   }
   .v {
     font: 12px var(--mono);

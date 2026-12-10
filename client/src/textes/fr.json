@@ -1559,26 +1559,10 @@
       "charge_dans_fait": "{nom} : chargé dans {batiment}."
     },
     "metropole": {
-      "retour_base": "Base",
-      "surtitre": "Métropole",
       "surtitre_planete": "Métropole {de}{planete}",
       "autres": "Autres Métropoles",
       "autre_km": "{km} km de ta base",
-      "resume": "{n} enseignes · livraison ~ {trajet} · taxe {taxe} %",
-      "resume_un": "1 enseigne · livraison ~ {trajet} · taxe {taxe} %",
-      "en_route": "En route vers ta base",
-      "route_vente": "Vente · {quoi}",
-      "route_repair": "Remise en état · {points} points",
-      "route_scripte": "en cours…",
       "ferme": "Fermée pour l’instant",
-      "conseils": {
-        "acheteur": "Ton acheteur : {nom}",
-        "contrat": "Contrat {nom} · encore {temps}",
-        "cargo": "Livré par cargo en {temps}",
-        "combustible": "Charbon pour la Centrale",
-        "missions": "{n} missions affichées"
-      },
-      "note": "Ventes et achats voyagent par cargo ; une flotte arrêtée en ville emporte ses achats tout de suite.",
       "v4": {
         "enseignes": "Enseignes",
         "livraison": "Livraison",
@@ -1591,7 +1575,6 @@
         "quartiers": "Quartiers de la ville",
         "panier": "Panier · {n} · {tx} TX"
       },
-      "solde": "Ton solde",
       "quartiers": {
         "marchand": {
           "nom": "Quartier marchand",
@@ -1606,35 +1589,13 @@
           "devise": "Services et ravitaillement."
         }
       },
-      "par_kg": "TX/kg",
-      "par_unite": "TX l’unité",
-      "rachat": "Rachat",
-      "possede": "Tu en as {n}",
-      "quantite": "Quantité de {nom}",
-      "moins": "Moins",
-      "plus": "Plus",
-      "kg": "kg",
-      "unites": "u.",
-      "tout": "Tout",
-      "acheter": "Acheter",
-      "vendre": "Vendre",
-      "trop_cher": "Pas assez de TX.",
-      "vendu": "Commande passée : {quoi}. Le cargo est en route.",
-      "voir_offre": "Voir l’offre",
       "repair": {
         "titre": "Remise en état",
         "texte": "Une équipe vient réparer les dégâts de ta base. Tu choisis combien.",
         "prix": "{tx} TX le point",
         "rien": "Ta base n’a plus de dégâts."
       },
-      "livraison": "Se faire livrer · {tx} TX",
-      "livraison_note": "dont {tx} TX de livraison",
-      "emporter": "Charger dans {nom} · {tx} TX",
       "emporte": "Chargé dans {nom} : {quoi}.",
-      "soute_note": "Soute : {a} kg libres",
-      "commander": "Commander · {tx} TX",
-      "commande_achat": "Commandé : {quoi}. Livraison dans {temps}.",
-      "cargo_note": "Livré par cargo en {temps} · un Quai occupé",
       "quais_occupes": "Tous les Quais sont pris : attends l’arrivée d’un cargo.",
       "contrat": {
         "titre": "Contrat de transport",
@@ -1653,8 +1614,7 @@
         "choisi": "Plein automatique : {nom}.",
         "arrete": "Plein automatique arrêté.",
         "radio": "LePlein : la Centrale passait sous le seuil, un cargo apporte {quoi}."
-      },
-      "possede_centrale": "Tu en as {n} · {centrale} dans la Centrale"
+      }
     },
     "dossier": {
       "titre": "Dossier militaire",
@@ -1976,13 +1936,13 @@
           {
             "code": "E5M2",
             "voix": "ia",
-            "texte": "Ouvre l’offre Minerai brut.",
+            "texte": "Coche la ligne Minerai brut : le détail de la vente s’ouvre ici.",
             "attend": "offre"
           },
           {
             "code": "E5M3",
             "voix": "ia",
-            "texte": "Voici le détail : le cours du minerai, la taxe et le coût du trajet. Clique sur Vendre."
+            "texte": "Voici le détail : le cours du minerai, la taxe et le coût du trajet. Clique sur Vendre le lot."
           }
         ],
         "8": [
@@ -2049,13 +2009,12 @@
           {
             "code": "E8M6",
             "voix": "ia",
-            "texte": "Ouvre l’offre Remise en état.",
-            "attend": "offre"
+            "texte": "Le curseur règle les points de dégâts à réparer : je l’ai mis sur tout ce qu’on peut payer."
           },
           {
             "code": "E8M7",
             "voix": "ia",
-            "texte": "Tout ce qu’on a va y passer. Valide la commande."
+            "texte": "Tout ce qu’on a va y passer. Clique sur Réparer."
           }
         ],
         "11": [
@@ -2190,7 +2149,7 @@
           {
             "code": "E14M5",
             "voix": "ia",
-            "texte": "Ouvre l’offre Minerai brut et vends."
+            "texte": "Coche la ligne Minerai brut, puis vends le lot."
           }
         ],
         "19": [
@@ -2670,7 +2629,7 @@
           {
             "code": "E31M6",
             "voix": "ia",
-            "texte": "Choisis la quantité de carburant, puis charge-la dans ta flotte."
+            "texte": "Clique sur « Dans la soute » sous le carburant : il part tout de suite dans ta flotte."
           }
         ],
         "37": [
@@ -2808,20 +2767,6 @@
         "reactiver": "Réactiver",
         "relancer": "Relancer",
         "activer": "Activer"
-      },
-      "repair": {
-        "titre": "Offre de Repair",
-        "objet": "Remise en état",
-        "texte": "Répare les dégâts généraux de la base (végétation, corrosion). L’état propre à chaque bâtiment n’est pas concerné.",
-        "points": "Points à réparer",
-        "verrou": "Montant fixé pendant la prise en main : tout ce que tu peux payer.",
-        "apres": "Dégâts après passage",
-        "trajet": "Trajet",
-        "total": "À payer",
-        "valider": "Valider",
-        "fermer": "Fermer",
-        "moins": "Moins",
-        "plus": "Plus"
       },
       "passer_sur": "Confirmer : sauter toute la prise en main",
       "lire_avant": "Lis d’abord le message du visiophone, puis clique sur Suite.",
@@ -2964,10 +2909,7 @@
         "niveau": "Niveau {n}.",
         "niveau_suivant": "Retaper au niveau {n} : le prix et la durée s’affichent dans le visiophone avant de valider.",
         "niveau_max": "Le bâtiment est au niveau maximum.",
-        "fonction_frein": "Voici ce qui le bloque, et comment y remédier.",
-        "fonction_texte": "Ce qu’il fait, ce qu’il consomme et ce qu’il produit.",
         "stockage": "Plein à {n} %.",
-        "stockage_texte": "Ce qu’il garde en réserve avant de l’envoyer à l’Entrepôt.",
         "stockage_plein": "Presque plein : vide-le avant qu’il ne s’arrête."
       }
     },
@@ -4039,6 +3981,8 @@
       "reste": "reste {n} sur {total}",
       "sans_fin": "sans limite",
       "possible": "De quoi en faire {n} avec ce qui est chargé.",
+      "max": "Max · {n}",
+      "max_aide": "Le nombre qu’on peut faire avec ce qui est chargé",
       "module_requis": "Pose d’abord : {nom}",
       "workers": "Réservé aux Workers"
     },

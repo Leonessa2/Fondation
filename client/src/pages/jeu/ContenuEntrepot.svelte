@@ -140,7 +140,8 @@
     flex-direction: column;
     gap: 4px;
     width: var(--item-largeur);
-    height: var(--item-hauteur);
+    /* V5 (9) : la vignette s'allonge si le nom prend deux lignes. */
+    min-height: var(--item-hauteur);
     padding: 6px;
     border: 1px solid rgba(120, 190, 255, 0.16);
     background: rgba(255, 255, 255, 0.03);
@@ -167,11 +168,15 @@
     object-fit: cover;
   }
   .nom {
-    font-size: 13px;
-    color: #e8f3ff;
-    white-space: nowrap;
+    /* V5 (9) : le nom en entier, sur deux lignes au plus. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 13px;
+    line-height: 1.2;
+    color: #e8f3ff;
   }
   .bas {
     display: flex;
