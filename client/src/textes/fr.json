@@ -2336,13 +2336,13 @@
           {
             "code": "E20M6",
             "voix": "ia",
-            "texte": "Passons à la légende. La station, c’est nous : notre base.",
+            "texte": "Passons à la légende : je l’allume au fur et à mesure. La station, c’est nous : notre base. Tout ce qu’on produit part d’ici.",
             "montre": "carte:base"
           },
           {
             "code": "E20M7",
             "voix": "ia",
-            "texte": "Les carrés blancs sont les Métropoles. Il y en a trois. Suis-moi : voici Port-Sélène, notre voisine.",
+            "texte": "Les carrés blancs sont les Métropoles, les villes marchandes : leurs compagnies rachètent ce qu’on produit et vendent ce qui nous manque. Il y en a trois. Suis-moi : voici Port-Sélène, notre voisine.",
             "montre": "carte:port_selene"
           },
           {
@@ -2360,13 +2360,13 @@
           {
             "code": "E20M8",
             "voix": "ia",
-            "texte": "Le losange doré, c’est la Capitale : une base, celle de l’Imperium. Il n’y en a qu’une par planète.",
+            "texte": "Le losange doré, c’est la Capitale, la base de l’Impératrice : il n’y en a qu’une par planète. Ses usines fournissent l’électricité, l’eau et le gaz à toute la planète, et c’est elle qui ravitaille les forts du Front.",
             "montre": "carte:capitale"
           },
           {
             "code": "E20M9",
             "voix": "ia",
-            "texte": "Les hexagones noirs sont les Superviseurs. Chacun surveille sa région et repère les vaisseaux qui passent.",
+            "texte": "Les hexagones noirs sont les Superviseurs. Chacun surveille sa région : il repère les vaisseaux qui passent, porte le tchat et les nouvelles de la région, et relaie les convois de la Capitale. S’il tombe en panne, toute sa région est dans le noir.",
             "montre": "carte:superviseur"
           },
           {
@@ -2380,6 +2380,24 @@
             "voix": "ia",
             "texte": "Regarde de plus près. La biomasse a tout recouvert : plus un arbre, plus une pierre. On garde nos distances, {pseudo}.",
             "montre": "carte:nid"
+          },
+          {
+            "code": "E20M10C",
+            "voix": "ia",
+            "texte": "Face à l’Essaim, les forts du Front : nos bastions. Chacun tient une ruche en respect. Leur couleur dit comment ils vont : vert, le fort tient ; orange, il faiblit ; rouge, il est à sec.",
+            "montre": "carte:front"
+          },
+          {
+            "code": "E20M10D",
+            "voix": "ia",
+            "texte": "De près, l’anneau en pointillés autour de la ruche prend la couleur de son fort. Un fort dévore munitions et carburant : la Capitale l’en ravitaille, de Superviseur en Superviseur, et nous pourrons lui en livrer nous-mêmes.",
+            "montre": "carte:front_anneau"
+          },
+          {
+            "code": "E20M10E",
+            "voix": "ia",
+            "texte": "Si un fort tombe, l’Essaim l’infecte, puis prend les Superviseurs et les villes qu’il gardait. S’il prend tout, la planète est perdue. Garde un œil sur leurs couleurs.",
+            "montre": "carte:front_anneau"
           },
           {
             "code": "E20M11",

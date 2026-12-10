@@ -658,6 +658,16 @@
       // L'Essaim : son plus grand nid vu de loin, puis de tout près (D545).
       if (presente === 'essaim') return voyager(carte.nid, NIVEAUX[1].z);
       if (presente === 'nid') return voyager(carte.nid, NIVEAUX[2].z);
+      // Les forts du Front (D861) : le plus proche qui tient une ruche, en K4 ; puis de près, avec l'anneau de sa ruche.
+      if (presente === 'front' || presente === 'front_anneau') {
+        const fort = fortPresente();
+        if (fort) return presente === 'front' ? voyager(fort.point, NIVEAUX[1].z) : cadrer([fort.point, fort.ruche]);
+      }
+      // La Capitale et les Superviseurs : on zoome sur le plus proche (K4).
+      if (presente === 'capitale' || presente === 'superviseur') {
+        const plus = lieux.filter((l) => l.couche === presente).sort((a, b) => Math.hypot(...ecart(vue.base, a.point)) - Math.hypot(...ecart(vue.base, b.point)))[0];
+        if (plus) return voyager(plus.point, NIVEAUX[1].z);
+      }
       // Les trois Métropoles, l'une après l'autre : la carte voyage de l'une à l'autre.
       const ville = carte.villes[presente];
       if (ville) return voyager(ville, 2.2);
@@ -733,8 +743,19 @@
   });
 
   /** La ligne de la légende d'un lieu que l'IA présente par son nom. */
+  /** Le fort que l'IA présente : le plus proche de la base qui tient une ruche, et cette ruche. */
+  function fortPresente(): { point: Point; ruche: Point } | null {
+    const loin = (p: Point) => Math.hypot(...ecart(vue.base, p));
+    const forts = bastionsCarte()
+      .filter((b) => b.genre === 'actif' && b.ruches.length > 0 && carte.ruches[b.ruches[0]])
+      .sort((a, b) => loin(a.point as Point) - loin(b.point as Point));
+    const fort = forts[0];
+    return fort ? { point: fort.point as Point, ruche: carte.ruches[fort.ruches[0]] as Point } : null;
+  }
+
   function coucheDe(nom: string | null): Couche | null {
     if (nom === 'nid') return 'essaim';
+    if (nom === 'front_anneau') return 'front';
     return nom !== null && nom in carte.villes ? 'metropole' : null;
   }
 
