@@ -11,4 +11,9 @@ prime_support_tx: number,
 /**
  * La taxe des Superviseurs sur les ventes entre colons au Comptoir, en pour mille (D807).
  */
-taxe_superviseurs_pm: number, };
+taxe_superviseurs_pm: number, 
+/**
+ * D876 : les points de classement à partir desquels un colon sort du programme d'aide aux nouveaux de la
+ * Capitale (des grades provisoires, en attendant les vrais grades, Q-K71).
+ */
+aide_nouveaux_points: number, };

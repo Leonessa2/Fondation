@@ -53,10 +53,10 @@ pub struct ReglesReseaux {
     /// D875 : les réseaux que la Capitale offre au colon dès qu'il y branche sa Centrale, pendant la prise en main.
     #[serde(default)]
     pub offerts: Vec<String>,
-    /// D875 : combien de temps ils restent offerts une fois la prise en main finie, en secondes.
+    /// D876 : le préavis entre l'annonce de la sortie du programme d'aide et la fin du cadeau, en secondes.
     #[serde(default)]
     #[ts(type = "number")]
-    pub offerts_apres_s: i64,
+    pub preavis_aide_s: i64,
 }
 
 /// Le compte du jour d'un abonnement (D860).
@@ -124,12 +124,32 @@ pub fn actif(etat: &EtatBase, id: &str, instant: i64) -> bool {
     etat.tutoriel >= TUTO_LIBRE && etat.contrat_actif(&cle(id), instant)
 }
 
-/// D875 : vrai si la Capitale offre ce réseau à la base à cet instant : de la Centrale branchée à la fin de la
-/// prise en main, puis jusqu'à `EtatBase::reseau_offert_jusqu_a`. Gratuit : rien n'est compté ni facturé.
+/// D875, D876 : vrai si la Capitale offre ce réseau à la base à cet instant : le programme d'aide aux nouveaux
+/// colons, de la Centrale branchée (prise en main) jusqu'à sa sortie. Gratuit : rien n'est compté ni facturé.
 pub fn offert(d: &Donnees, etat: &EtatBase, id: &str, instant: i64) -> bool {
     d.capitale.regles_reseaux.offerts.iter().any(|o| o == id)
-        && ((etat.tutoriel > TUTO_ALLUMER_CENTRALE && etat.tutoriel < TUTO_LIBRE)
-            || instant < etat.reseau_offert_jusqu_a)
+        && etat.tutoriel > TUTO_ALLUMER_CENTRALE
+        && etat.sortie_aide.is_none_or(|fin| instant < fin)
+}
+
+/// D876 : le colon atteint le palier voté au Parlement (`Lois::aide_nouveaux_points`, en points de classement en
+/// attendant les grades) : la Capitale le prévient qu'il sort du programme d'aide ; le cadeau finit après le
+/// préavis, et pour toujours, même si le Parlement relève ensuite le palier.
+pub fn verifier_aide(d: &Donnees, etat: &mut EtatBase, instant: i64) {
+    if etat.sortie_aide.is_some() || etat.tutoriel < TUTO_LIBRE {
+        return;
+    }
+    let seuil = crate::parlement::lois_de(etat, &etat.planete).aide_nouveaux_points;
+    if crate::vue::points(etat) < i64::from(seuil) {
+        return;
+    }
+    let fin = instant + d.capitale.regles_reseaux.preavis_aide_s;
+    etat.sortie_aide = Some(fin);
+    noter(
+        etat,
+        instant,
+        Evenement::FinAideNouveaux { fin, points: seuil },
+    );
 }
 
 /// Vrai si ce réseau alimente la base à cet instant : abonnement ou cadeau de la Capitale (D875).
@@ -137,9 +157,9 @@ pub fn alimente(d: &Donnees, etat: &EtatBase, id: &str, instant: i64) -> bool {
     actif(etat, id, instant) || offert(d, etat, id, instant)
 }
 
-/// La fin du cadeau de la Capitale (D875), quand elle est à venir : le temps s'y arrête.
+/// La fin du cadeau de la Capitale (D876), quand elle est à venir : le temps s'y arrête.
 pub fn fin_offerte(etat: &EtatBase) -> Option<i64> {
-    (etat.reseau_offert_jusqu_a > etat.calcule_le).then_some(etat.reseau_offert_jusqu_a)
+    etat.sortie_aide.filter(|&fin| fin > etat.calcule_le)
 }
 
 /// La capacité des chaudières installées, en t/h (celles d'origine comprises).
@@ -517,14 +537,16 @@ mod tests {
         assert!(mouille.net_mw >= sans.net_mw - 1e-9);
     }
 
-    /// D875 : la Capitale offre son électricité et son eau dès que la Centrale y est branchée, pendant la prise en
-    /// main puis encore un temps ; gratuites (rien n'est compté), sans le gaz.
+    /// D875, D876 : le programme d'aide aux nouveaux colons. La Capitale offre son électricité et son eau dès que la
+    /// Centrale y est branchée (rien n'est compté, pas de gaz), jusqu'au palier voté au Parlement ; le colon est
+    /// prévenu, le cadeau s'arrête après le préavis, et pour toujours.
     #[test]
-    fn la_capitale_offre_ses_reseaux_pendant_la_prise_en_main() {
+    fn le_programme_d_aide_aux_nouveaux() {
         use crate::etat::{TUTO_ACTIVER_QUAI, TUTO_ALLUMER_CENTRALE};
+        use crate::parlement::AIDE_NOUVEAUX_DEFAUT;
         let d = donnees();
         let elec = fiche(d, "electricite").unwrap().mw;
-        let mut etat = EtatBase::neuve_avec(d, 0);
+        let mut etat = EtatBase::arrivee_avec(d, 0);
         etat.tutoriel = TUTO_ALLUMER_CENTRALE;
         assert_eq!(branches(d, &etat, 0).mw, 0.0);
         etat.tutoriel = TUTO_ACTIVER_QUAI;
@@ -535,15 +557,36 @@ mod tests {
         assert!(crate::bilan::calculer_avec(d, &etat)
             .reseau_conso
             .is_empty());
-        // Hors de la prise en main, rien d'offert.
-        etat.tutoriel = TUTO_LIBRE;
-        assert_eq!(branches(d, &etat, 0).mw, 0.0);
-        // La prise en main jouée jusqu'au bout : le cadeau dure encore offerts_apres_s.
-        let (fini, t) = crate::actions::prise_en_main_jouee(&d.planete, 1_000).unwrap();
-        let jusqu_a = fini.reseau_offert_jusqu_a;
-        assert!(jusqu_a > 1_000 && jusqu_a <= t + d.capitale.regles_reseaux.offerts_apres_s);
-        assert_eq!(branches(d, &fini, jusqu_a - 1).mw, elec);
-        assert_eq!(branches(d, &fini, jusqu_a).mw, 0.0);
-        assert!(fins(d, &fini).contains(&jusqu_a));
+        // Une base d'avant le scénario n'est pas dans le programme.
+        assert_eq!(branches(d, &EtatBase::neuve_avec(d, 0), 0).mw, 0.0);
+        // La prise en main jouée : toujours dans le programme, sous le palier.
+        let (mut fini, t) = crate::actions::prise_en_main_jouee(&d.planete, 1_000).unwrap();
+        assert!(crate::vue::points(&fini) < i64::from(AIDE_NOUVEAUX_DEFAUT));
+        verifier_aide(d, &mut fini, t);
+        assert_eq!(fini.sortie_aide, None);
+        assert_eq!(branches(d, &fini, t + 30 * 86_400).mw, elec);
+        // Le palier atteint : prévenu, encore servi pendant le préavis, puis plus rien.
+        fini.batiments
+            .get_mut(&crate::types::IdBatiment::Commandement)
+            .unwrap()
+            .niveau = 30;
+        assert!(crate::vue::points(&fini) >= i64::from(AIDE_NOUVEAUX_DEFAUT));
+        verifier_aide(d, &mut fini, t);
+        let fin = t + d.capitale.regles_reseaux.preavis_aide_s;
+        assert_eq!(fini.sortie_aide, Some(fin));
+        assert!(fini
+            .journal
+            .iter()
+            .any(|e| matches!(e.quoi, Evenement::FinAideNouveaux { fin: f, .. } if f == fin)));
+        assert_eq!(branches(d, &fini, fin - 1).mw, elec);
+        assert_eq!(branches(d, &fini, fin).mw, 0.0);
+        assert!(fins(d, &fini).contains(&fin));
+        // Pour toujours : on ne repasse pas sous le palier.
+        fini.batiments
+            .get_mut(&crate::types::IdBatiment::Commandement)
+            .unwrap()
+            .niveau = 1;
+        verifier_aide(d, &mut fini, fin + 10);
+        assert_eq!(branches(d, &fini, fin + 10).mw, 0.0);
     }
 }

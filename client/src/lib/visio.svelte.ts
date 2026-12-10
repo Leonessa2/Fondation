@@ -377,7 +377,8 @@ export function repertorie(etape: number, objet: string): boolean {
 export function examinable(etape: number, objet: string): boolean {
   return (
     etape >= TUTO.LIBRE ||
-    (objet === 'robx_0' && etape >= TUTO.POSER_ROBOTS) ||
+    // D876 : pendant les explications (E11M1, E11M2), le robot se montre sans s'ouvrir ; seulement à la consigne E11M3.
+    (objet === 'robx_0' && (etape > TUTO.POSER_ROBOTS || (etape === TUTO.POSER_ROBOTS && visio.file.length <= 1))) ||
     objet === VIEUX_STOCK ||
     (objet === 'minerai_brut' && etape === TUTO.RAFFINER)
   );

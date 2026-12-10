@@ -38,3 +38,12 @@ defaut = 0
 id = "prime_support"
 options = [0, 150]
 defaut = 0
+
+# Programme d'aide aux nouveaux colons (D876, Jonathan 10/12) : l'électricité et l'eau de la Capitale sont offertes
+# jusqu'à ce palier, en points de classement (grades provisoires en attendant les vrais grades, Q-K71 ;
+# 1 500 = grade Major). Le colon qui l'atteint est prévenu et sort du programme 24 h plus tard, pour toujours.
+# Voté à chaque session, donc à chaque saison (une semaine).
+[[loi]]
+id = "aide_nouveaux"
+options = [500, 1000, 1500, 3000]
+defaut = 2

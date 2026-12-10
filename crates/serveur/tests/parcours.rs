@@ -1420,8 +1420,8 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
         .await;
     assert_eq!(parlement.statut, StatusCode::OK, "{:?}", parlement.corps);
     assert_eq!(parlement.corps["planete"], "teide");
-    // Les trois lois de D649 et la prime Support (D804).
-    assert_eq!(parlement.corps["lois"].as_array().unwrap().len(), 5);
+    // Les trois lois de D649, la taxe des Superviseurs (D807), la prime Support (D804) et le programme d'aide (D876).
+    assert_eq!(parlement.corps["lois"].as_array().unwrap().len(), 6);
     assert_eq!(parlement.corps["quorum"], 1);
     assert_eq!(parlement.corps["tresor_tx"], 0);
     // D824 : pas d'Ambassade ; le Trésor des 7 jours reste, et les routes de l'élection sont parties.

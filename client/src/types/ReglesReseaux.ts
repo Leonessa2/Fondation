@@ -29,6 +29,6 @@ facture_s: number,
  */
 offerts: Array<string>, 
 /**
- * D875 : combien de temps ils restent offerts une fois la prise en main finie, en secondes.
+ * D876 : le préavis entre l'annonce de la sortie du programme d'aide et la fin du cadeau, en secondes.
  */
-offerts_apres_s: number, };
+preavis_aide_s: number, };

@@ -156,7 +156,7 @@
       1 h 30 au 4, 3 h au 5, 5 h 48 au 6, 10 h 59 au 7, 15 h 42 au 10, 1 j 10 h 39 au 11, puis 3 h 09 de plus par niveau (4 j 1 h 39 au 31), × la colonne
       « Recharge » du bâtiment. Le <b>Chantier</b> accélère toutes les améliorations : attente ÷ (1 + niveau ×
       {nombre(c.batiments.regles.chantier_vitesse_par_niveau, 2)}) (niveau 10 : 10 % plus vite). CPU : 1 par tranche de {c.batiments.regles.cpu_tranche_niveaux} niveaux. Le CPU vient du Commandement : son
-      module <b>Aide de camp</b> (l’IA du joueur, {c.production.commandement.ia_cpu} CPU, sans prendre de place, D875) et ses opérateurs
+      module <b>Aide de camp</b> (l’assistante du joueur, {c.production.commandement.ia_cpu} CPU, sans prendre de place, D875, D876) et ses opérateurs
       (humains, androïdes). Rétrograder rend
       {pourcent(c.batiments.regles.part_retrogradation * 100)}. Les autres familles de bâtiments (Capitale, Métropole, Superviseur, Forts, Ligue)
       seront décrites plus tard.
@@ -560,8 +560,10 @@
       déduit de la nouvelle avance. Sans de quoi payer l’avance, le réseau est coupé ; à la fin de l’abonnement, le trop-perçu est rendu.
       Produire soi-même revient bien moins cher, mais il faut régler et ravitailler la Centrale. Quand la Capitale ne produit pas assez pour
       tout le monde, elle <b>déleste</b> : chaque abonné ne reçoit plus qu’une part de son réseau (et ne paie que ce qu’il consomme).
-      <b>Offert</b> (D875) : pendant la prise en main, la Centrale se branche sur l’électricité et l’eau de la Capitale, sans abonnement ni
-      facture, et elles restent offertes {nombre(c.capitale.regles_reseaux.offerts_apres_s / 86400)} jours après la fin de la prise en main.
+      <b>Programme d’aide aux nouveaux colons</b> (D875, D876) : dès la prise en main, la Centrale se branche sur l’électricité et l’eau de
+      la Capitale, sans abonnement ni facture, jusqu’au palier de points voté au Parlement à chaque saison (500, 1 000, 1 500 = Major ou
+      3 000 points ; 1 500 tant que rien n’est voté). Le colon qui l’atteint est prévenu par le Canal radio ; {nombre(c.capitale.regles_reseaux.preavis_aide_s / 3600)} h plus tard, il
+      paie sa consommation ou se débrouille seul, pour toujours.
     </p>
 
     <h3 id="wiki-usines">Usines de la Capitale (D864)</h3>

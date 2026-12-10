@@ -521,3 +521,15 @@ Maquette : https://claude.ai/artifact/MH4o82U3A6WozYS26Dxpk3 (sources `maquettes
 - **Q-TD5** — Les Cracheurs visent les tourelles : une tourelle à 0 est neutralisée jusqu'à la fin du combat (jamais détruite) ?
 - **Q-TD6** — Équilibre : aujourd'hui un placement moyen perd presque toujours (bâtiment corrompu). On adoucit (portées plus longues, tourelles plus fortes) ou on garde l'écart pour récompenser ceux qui adaptent leur défense ?
 - Proposition technique : le serveur garde le compte rendu du combat (positions toutes les 0,5 s et tirs), le client le rejoue sur le décor (comme D608) ; Unity reste un décor précalculé.
+
+### Défense v2 : base au centre et tranchées (atelier, 10/12/2026) — à valider
+
+Maquette https://claude.ai/artifact/6Vd78ZSHvNFnrtfF5X9r22 (sources `maquettes/atelier-idees/defense-tranchees/`, banc `outils/banc.mjs`). La base reste au centre (vue Lieu immersive), 4 tranchées l'entourent et mènent aux 4 portes ; 87 emplacements possibles (berges + 8 tours de la muraille). Tous les chiffres sont des propositions.
+
+- **Q-TD7** — Couches de dégâts : bouclier dôme allumé (900 points) d'abord, puis l'état du Périmètre (muraille + portes, 1 500 points), puis les bâtiments seulement par ce qui entre ou vole. On garde cet ordre et ces ordres de grandeur ?
+- **Q-TD8** — Munitions par tir (mitrailleuse 0,08 kg, laser 0,2, obus 1, UV 0,1) puisées dans le stock de l'Entrepôt (D862) ; stock vide = tourelle muette jusqu'à la fin de la vague. Au banc, munitions basses = brèches fréquentes : c'est le bon niveau de punition ?
+- **Q-TD9** — Ailés (Cafard ailé) : vol droit, passent la muraille sans bouclier, seules les tourelles contre Air les touchent. Les autres ailés (Nuée, Gargouille, Outre) suivent la même règle ?
+- **Q-TD10** — Cafards : escaladent l'enceinte basse en 2,5 s près de leur tranchée ; l'amélioration « Enceinte haute » les oblige à passer par les portes. Coût et niveau de cette amélioration ? Autres améliorations du même genre (portes renforcées, fossé, berges minées) ?
+- **Q-TD11** — Personnel aux fenêtres : chaque bâtiment tire à 12 m (2 dégâts toutes les 0,8 s) sur ce qui est entré ou vole tout près. On garde, et ça dépend du nombre d'employés ?
+- **Q-TD12** — Nombre et forme des tranchées : fixes par avant-poste (dessinées dans la map Unity) ou creusées / modifiées par le joueur (amélioration, chantier) ?
+- **Q-TD13** — Le plan de défense est un calque 2D qu'on ouvre sur la vue Lieu pour placer les tourelles, le combat se rejoue en 3D dans la vue Lieu : ça convient, ou tout se fait directement en 3D ?

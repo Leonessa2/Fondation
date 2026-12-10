@@ -306,11 +306,11 @@ pub struct EtatBase {
     /// Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
     #[serde(default = "tuto_fini")]
     pub tutoriel: u8,
-    /// D875 : la fin du cadeau de la Capitale (électricité et eau offertes), posée à la fin de la prise en main.
-    /// 0 : rien d'offert hors de la prise en main.
+    /// D876 : le programme d'aide aux nouveaux colons de la Capitale (électricité et eau offertes, D875). Absent :
+    /// le colon y est encore ; sinon l'instant où il en sort (préavis compris), pour toujours.
     #[serde(default)]
-    #[ts(type = "number")]
-    pub reseau_offert_jusqu_a: i64,
+    #[ts(optional, type = "number")]
+    pub sortie_aide: Option<i64>,
     /// Ventes parties par cargo : payées à l'arrivée du vaisseau (D529). Les achats aussi
     /// arrivent par cargo (D553).
     #[serde(default)]
@@ -750,7 +750,8 @@ impl EtatBase {
             tourelles: Vec::new(),
             bouclier: false,
             tutoriel: TUTO_FINI,
-            reseau_offert_jusqu_a: 0,
+            // Une base d'avant le scénario n'est pas dans le programme d'aide (D876).
+            sortie_aide: Some(0),
             commandes: Vec::new(),
             contrats: BTreeMap::new(),
             reseaux: BTreeMap::new(),
@@ -788,6 +789,7 @@ impl EtatBase {
     pub fn arrivee_avec(d: &Donnees, maintenant: i64) -> EtatBase {
         let a = &d.depart.arrivee;
         let mut base = Self::neuve_avec(d, maintenant);
+        base.sortie_aide = None;
         base.tx = a.tx;
         base.centrale.stock = a.centrale_stock.clone();
         base.commandement.personnel.clear();

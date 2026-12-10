@@ -73,6 +73,13 @@ pub enum Evenement {
     /// La facture du jour d'un réseau de la Capitale (D860) : ce qui a été consommé et ce qu'il coûte (taxe
     /// comprise), le trop-perçu rendu sur l'avance de la veille, l'avance du jour qui vient. `coupe` : le
     /// colon n'avait pas de quoi payer l'avance, le réseau est coupé ; `fin` : l'abonnement a pris fin.
+    /// D876 : le colon atteint le palier voté au Parlement et sort du programme d'aide aux nouveaux de la
+    /// Capitale ; l'électricité et l'eau offertes s'arrêtent à `fin`.
+    FinAideNouveaux {
+        #[ts(type = "number")]
+        fin: i64,
+        points: u32,
+    },
     FactureReseau {
         reseau: String,
         conso: f64,

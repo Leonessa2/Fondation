@@ -254,10 +254,10 @@ bouclier: boolean,
  */
 tutoriel: number, 
 /**
- * D875 : la fin du cadeau de la Capitale (électricité et eau offertes), posée à la fin de la prise en main.
- * 0 : rien d'offert hors de la prise en main.
+ * D876 : le programme d'aide aux nouveaux colons de la Capitale (électricité et eau offertes, D875). Absent :
+ * le colon y est encore ; sinon l'instant où il en sort (préavis compris), pour toujours.
  */
-reseau_offert_jusqu_a: number, 
+sortie_aide?: number, 
 /**
  * Ventes parties par cargo : payées à l'arrivée du vaisseau (D529). Les achats aussi
  * arrivent par cargo (D553).

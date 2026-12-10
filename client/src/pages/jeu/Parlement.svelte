@@ -13,6 +13,8 @@
   import { echeance } from './institutions';
 
   const t = textes.jeu.parlement;
+  /** Les points du grade Major (D687) : le palier par défaut du programme d'aide (D876). */
+  const MAJOR = jeu.catalogue!.flottes.combat.raid.points_major;
   const noms: Record<string, { titre: string; texte: string }> = t.lois;
   const planetes: Record<string, string> = textes.jeu.planetes;
 
@@ -36,6 +38,8 @@
     if (loi.id === 'traders_etrangers') return v ? t.ouvertes : t.fermees;
     if (loi.id === 'prime_support') return v ? remplir(t.prime_tx_h, { tx: String(v) }) : t.sans_prime;
     if (loi.id === 'taxe_superviseurs') return `${pourMille(v)} %`;
+    // D876 : le palier de sortie du programme d'aide, en points (1 500 : le grade Major).
+    if (loi.id === 'aide_nouveaux') return remplir(v === MAJOR ? t.aide_major : t.aide_points, { n: nombre(v) });
     return `${v} %`;
   }
   const total = (loi: LoiSession) => loi.voix.reduce((a, b) => a + b, 0);

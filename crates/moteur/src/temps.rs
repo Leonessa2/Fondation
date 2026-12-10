@@ -26,6 +26,8 @@ pub fn avancer(etat: &mut EtatBase, maintenant: i64) {
 
 pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     etat.mettre_a_jour();
+    // D876 : le palier du programme d'aide atteint, la Capitale prévient (le préavis court à partir d'ici).
+    crate::reseaux::verifier_aide(d, etat, maintenant.max(etat.calcule_le));
     // La saison change le lundi (D632) : le Canal Radio annonce celle qui commence.
     let depuis = etat.calcule_le;
     let saison = crate::saisons::saison(maintenant);

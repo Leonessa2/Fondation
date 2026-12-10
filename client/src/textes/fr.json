@@ -269,7 +269,7 @@
       "degats": "Dégâts",
       "mon_dossier": "Mon dossier",
       "milieu": "Reprendre à la moitié du tuto",
-      "milieu_note": "Outil de test : la base est déjà réparée, l’IA t’apprend à pousser la Centrale.",
+      "milieu_note": "Outil de test : la base est déjà réparée, l’Aide de camp t’apprend à pousser la Centrale.",
       "vitesse": "Vitesse du temps",
       "vitesse_note": "Outil d’essai : tout va plus vite pour ta base seulement (production, trajets, cargos). L’avance prise reste.",
       "vitesse_faite": "Le temps de ta base va à ×{n}.",
@@ -687,6 +687,8 @@
       "ouvertes": "Oui, ouvertes",
       "fermees": "Non, fermées",
       "prime_tx_h": "{tx} TX par interception",
+      "aide_points": "{n} points",
+      "aide_major": "{n} points · Major",
       "sans_prime": "Pas de prime",
       "mon_vote": " · ton vote",
       "vote_fait": "Vote enregistré : {option}. Modifiable jusqu’à la clôture.",
@@ -723,6 +725,10 @@
         "taxe_superviseurs": {
           "titre": "Taxe des Superviseurs",
           "texte": "Sur les transactions entre colons : chaque vente au Comptoir de {planete}, payée par le vendeur en plus de la taxe de l’Imperium. Versée au Trésor public."
+        },
+        "aide_nouveaux": {
+          "titre": "Fin du programme d’aide aux nouveaux colons",
+          "texte": "La Capitale offre son électricité et son eau aux nouveaux colons de {planete} jusqu’à ce palier de points (en attendant les grades). Une fois prévenu, le colon a 24 h, puis il paie sa consommation ou se débrouille seul."
         },
         "prime_support": {
           "titre": "Prime Support : 150 TX par interception",
@@ -1195,7 +1201,7 @@
       "robots_arretes": "{n} à l’arrêt : CPU insuffisant",
       "robot_fiche": "{kg} kg/h · 1 CPU · {mw} MW",
       "personnel": "Opérateurs",
-      "cpu_aide": "L’Aide de camp (ton IA) et les opérateurs (humains, androïdes) donnent le CPU, qui limite le niveau des bâtiments.",
+      "cpu_aide": "L’Aide de camp et les opérateurs (humains, androïdes) donnent le CPU, qui limite le niveau des bâtiments.",
       "baies": "Baies de calcul",
       "donne_cpu": "+{n} CPU",
       "donne_gpu": "+{n} GPU",
@@ -1656,10 +1662,10 @@
       "etapes": {
         "arrivee": {
           "titre": "Arrivée à l’avant-poste",
-          "texte": "Une base en ruine, un Hexatag et une IA bavarde."
+          "texte": "Une base en ruine, un Hexatag et une Aide de camp bavarde."
         },
         "ia": {
-          "titre": "L’IA devient l’Aide de camp",
+          "titre": "L’Aide de camp au Commandement",
           "texte": "Le Commandement répond de nouveau."
         },
         "foreuse": {
@@ -1676,7 +1682,7 @@
         },
         "suite": {
           "titre": "La suite du scénario",
-          "texte": "L’IA fouille les hangars : le prochain chapitre arrive."
+          "texte": "L’Aide de camp fouille les hangars : le prochain chapitre arrive."
         }
       },
       "armes": "Faits d’armes",
@@ -1742,8 +1748,8 @@
       "reconnecter": "Reconnecter toute la base",
       "voix": {
         "ia": {
-          "nom": "Ton IA",
-          "role": "Aide de camp"
+          "nom": "Aide de camp",
+          "role": "ton assistante de bord"
         },
         "cashcaillou": {
           "nom": "CashCaillou",
@@ -1773,9 +1779,9 @@
       "hexatag": {
         "nom": "Hexatag",
         "role": "clé de transfert",
-        "texte": "Ta clé personnelle. Ton IA y dort depuis le départ : transfère-la dans le Commandement pour réveiller l’avant-poste.",
+        "texte": "Ta clé personnelle. Ton Aide de camp y dort depuis le départ : transfère-la dans le Commandement pour réveiller l’avant-poste.",
         "transferer": "Transférer",
-        "fait": "IA transférée dans le Commandement.",
+        "fait": "Aide de camp transférée dans le Commandement.",
         "inserer": "Console éteinte. Clique sur ton Hexatag pour l’examiner."
       },
       "offre": {
@@ -1805,14 +1811,14 @@
         "arret": "Centrale à l’arrêt",
         "marche": "Centrale en marche",
         "produit": "{mw} disponibles",
-        "note": "Branchée sur le réseau de la Capitale : électricité et eau offertes jusqu’à la fin de la prise en main."
+        "note": "Branchée sur le réseau de la Capitale : électricité et eau offertes par son programme d’aide aux nouveaux colons."
       },
       "commandement": {
         "eteint": "Éteint",
         "eteint_long": "Commandement éteint : pas de courant.",
         "debranche": "Le courant revient, mais le Commandement est encore débranché.",
         "allume": "Commandement en marche.",
-        "ia": "Ton IA est dans le Commandement : elle en sera l’Aide de camp dès que le courant reviendra."
+        "ia": "Ton Aide de camp est dans le Commandement : elle s’éveillera dès que le courant reviendra."
       },
       "entrepot": {
         "inconnu": "Non répertorié",
@@ -2750,7 +2756,7 @@
           {
             "code": "E42M0",
             "voix": "ia",
-            "texte": "La Capitale nous laisse son électricité et son eau encore {jours_offerts} jours. Ensuite, la Centrale devra tenir seule… ou il faudra t’abonner à ses réseaux, à la Régie de la Capitale."
+            "texte": "La Capitale nous garde dans son programme d’aide aux nouveaux colons : électricité et eau offertes, jusqu’au palier que vote le Parlement. Ce jour-là, on sera prévenus : la Centrale devra tenir seule… ou il faudra t’abonner à ses réseaux, à la Régie de la Capitale."
           },
           {
             "code": "E42M1",
@@ -3288,7 +3294,7 @@
     "operateur": {
       "titre": "Module du Commandement",
       "ia": "Aide de camp",
-      "role": "Ton IA, branchée sur le Commandement : elle apporte son CPU sans prendre de place d’opérateur.",
+      "role": "Branchée sur le Commandement, elle apporte son CPU sans prendre de place d’opérateur.",
       "gestion": "{pris} occupés · {libres} libres"
     },
     "missions": {
@@ -4738,6 +4744,7 @@
       "effort": "Effort de Guerre",
       "solaire": "Tempête solaire sur {planete} pendant {duree} : des feux s’allument partout, les routes les contournent. Une pluie les éteindra à la fin.",
       "blackout_source": "Régie des réseaux",
+      "fin_aide_nouveaux": "Tu as atteint {points} points : tu sors du programme d’aide aux nouveaux colons de la Capitale. Son électricité et son eau ne te seront plus offertes dans {duree}. Abonne-toi à ses réseaux, ou débrouille-toi avec ta Centrale.",
       "facture_reseau": "Facture {reseau} : {q} {unite} consommés, {cout} TX ; {rendu} TX de trop-perçu déduits ; avance du jour {avance} TX.",
       "facture_reseau_coupe": "Facture {reseau} : {q} {unite} consommés, {cout} TX. Pas de quoi payer l’avance de {avance} TX : la Régie coupe le réseau.",
       "facture_reseau_fin": "Fin de l’abonnement {reseau} : {q} {unite} consommés, {cout} TX ; {rendu} TX de trop-perçu rendus.",

@@ -391,6 +391,14 @@ export function lire(vue: VueBase, m: Message): Ligne {
         remplir(q.abonne ? tj.blackout_abonne : tj.blackout, { duree: dureeJeuReel(Math.max(0, q.fin - m.instant)) }),
         { chemin: '/capitale/reseaux', libelle: tj.blackout_source },
       );
+    case 'fin_aide_nouveaux':
+      // D876 : le palier voté au Parlement est atteint ; la Capitale prévient la fin de ses réseaux offerts.
+      return ligne(
+        tj.blackout_source,
+        'alerte',
+        remplir(tj.fin_aide_nouveaux, { points: nombre(q.points), duree: dureeJeuReel(Math.max(0, q.fin - m.instant)) }),
+        { chemin: '/capitale/reseaux', libelle: tj.blackout_source },
+      );
     case 'facture_reseau': {
       // D860 : la facture du jour d'un réseau de la Capitale.
       const tr = textes.jeu.reseaux;

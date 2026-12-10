@@ -47,6 +47,17 @@ pub struct Lois {
     /// La taxe des Superviseurs sur les ventes entre colons au Comptoir, en pour mille (D807).
     #[serde(default)]
     pub taxe_superviseurs_pm: u32,
+    /// D876 : les points de classement à partir desquels un colon sort du programme d'aide aux nouveaux de la
+    /// Capitale (des grades provisoires, en attendant les vrais grades, Q-K71).
+    #[serde(default = "aide_nouveaux_defaut")]
+    pub aide_nouveaux_points: u32,
+}
+
+/// Le palier de sortie du programme d'aide tant que rien n'est voté : celui du grade Major (D876).
+pub const AIDE_NOUVEAUX_DEFAUT: u32 = 1500;
+
+fn aide_nouveaux_defaut() -> u32 {
+    AIDE_NOUVEAUX_DEFAUT
 }
 
 impl Default for Lois {
@@ -57,6 +68,7 @@ impl Default for Lois {
             taxe_traders_pct: 0,
             prime_support_tx: 0,
             taxe_superviseurs_pm: 0,
+            aide_nouveaux_points: AIDE_NOUVEAUX_DEFAUT,
         }
     }
 }
@@ -87,6 +99,9 @@ pub fn lois(d: &Donnees, choix: &BTreeMap<String, usize>) -> Lois {
     }
     if let Some(v) = valeur("taxe_superviseurs") {
         lois.taxe_superviseurs_pm = v;
+    }
+    if let Some(v) = valeur("aide_nouveaux") {
+        lois.aide_nouveaux_points = v;
     }
     lois
 }
