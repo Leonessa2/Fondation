@@ -38,6 +38,9 @@ pub struct Superviseurs {
     pub rayon_u: f64,
     /// D847 : celles que l'Essaim de la planète a prises (hors service tant qu'il les tient).
     pub prises: Vec<String>,
+    /// D891 : par Superviseur, les frais d'acheminement prélevés sur les dépôts des colons ces dernières 24 h (sa Douane).
+    #[ts(type = "Array<number>")]
+    pub taxes_24h: Vec<i64>,
 }
 
 /// Envoyer une flotte en escale saboter un Superviseur de cette planète (D817).
@@ -136,7 +139,10 @@ pub async fn etats(
     planete: &str,
     t: i64,
 ) -> Resultat<Vec<EtatSuperviseur>> {
-    let r = regles();
+    // D891 : le Globe des Superviseurs répare au niveau de son chantier.
+    let niveaux = crate::front::niveaux_chantiers(&mut *connexion, planete).await?;
+    let globe = moteur::batiments_etat::regles_superviseurs(donnees_de(planete), &niveaux);
+    let n_sup = donnees_de(planete).carte.superviseurs.len();
     // D847 : une structure prise par l'Essaim est hors service tant qu'elle n'est pas reprise.
     let prises = crate::essaims::prises(&mut *connexion, planete).await?;
     let liste = moteur::superviseurs::structures(donnees_de(planete));
@@ -144,7 +150,9 @@ pub async fn etats(
         .await?
         .iter()
         .zip(liste)
-        .map(|(c, (id, _))| {
+        .enumerate()
+        .map(|(rang, (c, (id, _)))| {
+            let r = if rang < n_sup { &globe } else { regles() };
             if prises.contains(&id) {
                 EtatSuperviseur {
                     pct: 0.0,
@@ -213,7 +221,26 @@ pub async fn superviseurs(
             .await?
             .into_iter()
             .collect(),
+        taxes_24h: taxes_24h(&mut connexion, &planete).await?,
     }))
+}
+
+/// D891 : les frais d'acheminement prélevés par chaque Superviseur ces dernières 24 h (dépôts des colons).
+async fn taxes_24h(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<Vec<i64>> {
+    let mut taxes = vec![0; donnees_de(planete).carte.superviseurs.len()];
+    let lignes: Vec<(i32, i64)> = sqlx::query_as(
+        "select superviseur, sum(acheminement_tx)::bigint from bastion_livraisons \
+         where planete = $1 and superviseur is not null and cree_le > now() - interval '24 hours' group by superviseur",
+    )
+    .bind(planete)
+    .fetch_all(&mut *connexion)
+    .await?;
+    for (rang, tx) in lignes {
+        if let Some(t) = usize::try_from(rang).ok().and_then(|r| taxes.get_mut(r)) {
+            *t = tx;
+        }
+    }
+    Ok(taxes)
 }
 
 /// `POST /api/saboter` — une flotte armée en escale part saboter un Superviseur de cette planète (D817).

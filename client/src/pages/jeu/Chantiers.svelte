@@ -10,6 +10,7 @@
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
   import sRadars from '../../images/s_radars_sup.jpg';
   import sVers from '../../images/s_sup_vers.jpg';
+  import { BANNIERES, IMAGES as IMG } from '../../lib/images';
   import textes from '../../textes/fr.json';
   import type { Chantiers } from '../../types/Chantiers';
   import type { ChantierVue } from '../../types/ChantierVue';
@@ -20,7 +21,19 @@
   const t = textes.jeu.chantiers_planetaires;
   const fiches: Record<string, { nom: string; tag: string; texte: string; effet: string; effets?: string[] }> = t.fiches;
   // D746, D747 : une illustration sci-fi libre par chantier (docs/IMAGES.md).
-  const IMAGES: Record<string, string | undefined> = { radar: sRadars, repousse_vers: sVers };
+  // D891 : les bâtiments d'État ont l'image de leur bâtiment.
+  const IMAGES: Record<string, string | undefined> = {
+    radar: sRadars,
+    repousse_vers: sVers,
+    bastion_depot: IMG.soute,
+    bastion_enceinte: BANNIERES.perimetre,
+    bastion_generateur: BANNIERES.centrale,
+    bastion_commandement: BANNIERES.commandement,
+    bastion_caserne: IMG.predaciens,
+    superviseur_gare: IMG.supGare,
+    superviseur_douane: BANNIERES.quai,
+    superviseur_globe: IMG.supGlobe,
+  };
   const planete = $derived((textes.jeu.planetes as Record<string, string>)[jeu.planete] ?? jeu.planete);
 
   let donnees = $state<Chantiers | null>(null);

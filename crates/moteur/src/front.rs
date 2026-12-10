@@ -65,19 +65,18 @@ pub struct ReglesFront {
     pub essaims: crate::essaims::ReglesEssaims,
 }
 
-/// D890 : la garnison d'un bastion. PROVISOIRE : ces nombres ne jouent pas encore dans le combat.
+/// D890 : la garnison d'un bastion : ses tourelles. D891 : les opérateurs du Commandement et les Prédaciens de la
+/// Caserne sont l'effet de leurs chantiers (`batiments_etat.rs`). PROVISOIRE.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct GarnisonBastion {
     /// Les emplacements de tourelles de l'Enceinte.
     pub emplacements: u32,
+    /// D891 : les emplacements gagnés à chaque niveau de l'Enceinte (chantier `bastion_enceinte`).
+    pub emplacements_par_niveau: u32,
     /// Les tourelles posées, dans l'ordre des emplacements.
     pub tourelles: Vec<String>,
-    /// Les opérateurs du Commandement.
-    pub operateurs: u32,
-    /// Les Prédaciens de la Caserne.
-    pub predaciens: u32,
 }
 
 /// Ce que fait un bastion (D294) : il tient une couvée, garde une Métropole loin du grand nid, ou attend en repli.
@@ -424,6 +423,7 @@ pub fn prime(d: &Donnees, munitions_kg: f64, carburant_kg: f64, plaques: f64) ->
 /// Le coût d'acheminement d'un dépôt au Superviseur `depuis` jusqu'au bastion (D862) : au tonnage et à la route.
 pub fn acheminement(
     d: &Donnees,
+    r: &ReglesFront,
     depuis: Point,
     bastion: Point,
     munitions_kg: f64,
@@ -433,7 +433,7 @@ pub fn acheminement(
     let plaque_kg = d.objet("plaque").map_or(1.0, |o| o.poids_kg);
     let tonnes = (munitions_kg + carburant_kg + plaques * plaque_kg) / 1000.0;
     let ku = crate::trajets::distance(depuis, bastion) / 1000.0;
-    (tonnes * ku * d.front.acheminement_tx_par_t_ku - 1e-9)
+    (tonnes * ku * r.acheminement_tx_par_t_ku - 1e-9)
         .ceil()
         .max(0.0) as i64
 }
@@ -444,19 +444,25 @@ pub fn arrivee_depot(d: &Donnees, superviseur: usize, bastion: Point, instant: i
     instant + crate::logistique::duree_route(d, &crate::superviseurs::cible(superviseur), bastion)
 }
 
+/// D891 : les règles du front de la planète du colon, les bâtiments de ses bastions au niveau de leurs chantiers.
+pub fn regles_ici(d: &Donnees, etat: &EtatBase) -> ReglesFront {
+    crate::batiments_etat::regles_front(d, &crate::batiments_etat::niveaux(&etat.chantiers))
+}
+
 /// L'état connu d'un bastion : celui que le serveur a donné, plus ce que le colon y a déjà porté depuis.
 pub fn connu(d: &Donnees, etat: &EtatBase, bastion: usize, instant: i64) -> EtatBastion {
+    let r = regles_ici(d, etat);
     let mut b = etat
         .bastions
         .get(&bastion)
         .cloned()
-        .unwrap_or_else(|| EtatBastion::neuf(&d.front, instant));
+        .unwrap_or_else(|| EtatBastion::neuf(&r, instant));
     for l in etat
         .livraisons_bastions
         .iter()
         .filter(|l| l.bastion == bastion)
     {
-        recevoir(&d.front, &mut b, l);
+        recevoir(&r, &mut b, l);
     }
     b
 }
@@ -477,7 +483,7 @@ pub fn livrer(
         .bastions
         .get(bastion)
         .ok_or(Refus::DemandeInvalide)?;
-    let r = &d.front;
+    let r = &regles_ici(d, etat);
     let (pm, pc, pp) = connu(d, etat, bastion, instant).place(r);
     let porte =
         |soute: &BTreeMap<String, f64>, objet: &str| soute.get(objet).copied().unwrap_or(0.0);
@@ -499,7 +505,7 @@ pub fn livrer(
     }
     let acheminement_tx = match voie {
         Voie::Moi => 0,
-        Voie::Superviseur => acheminement(d, depuis, fiche.point, munitions, carburant, plaques),
+        Voie::Superviseur => acheminement(d, r, depuis, fiche.point, munitions, carburant, plaques),
     };
     if etat.tx < acheminement_tx {
         return Err(Refus::TxInsuffisants);
@@ -696,12 +702,16 @@ mod tests {
     fn la_garnison_d_un_bastion_tient_debout() {
         let d = donnees();
         let g = &d.front.garnison;
-        assert!(g.tourelles.len() as u32 <= g.emplacements);
+        // D891 : la liste remplit aussi les emplacements gagnés par niveau (5 niveaux au plus).
+        assert!(g.tourelles.len() as u32 <= g.emplacements + 5 * g.emplacements_par_niveau);
         for t in &g.tourelles {
             assert!(crate::armes::lire(&d.flottes.tourelles, t).is_some(), "{t}");
             assert!(d.objet(t).is_some(), "{t}");
         }
-        assert_eq!((g.operateurs, g.predaciens), (50, 100));
+        // D891 : les opérateurs et les Prédaciens sont l'effet des chantiers du Commandement et de la Caserne.
+        let base = |id| crate::batiments_etat::effet_base(d, id).unwrap();
+        assert_eq!(base(crate::batiments_etat::COMMANDEMENT), 50.0);
+        assert_eq!(base(crate::batiments_etat::CASERNE), 100.0);
     }
 
     fn actif(d: &Donnees) -> usize {
@@ -837,7 +847,7 @@ mod tests {
         assert_eq!(prime(d, 0.0, 1000.0, 0.0), (150, 6));
         let a: Point = [0.0, 0.0];
         let b: Point = [2000.0, 0.0];
-        assert_eq!(acheminement(d, a, b, 1000.0, 0.0, 0.0), 60);
+        assert_eq!(acheminement(d, &d.front, a, b, 1000.0, 0.0, 0.0), 60);
     }
 
     /// D862 : un repli n'entre en service que si l'un des actifs qu'il couvre s'apprête à tomber.

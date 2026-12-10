@@ -256,3 +256,10 @@ D890 (10/12/2026), Caserne d'un bastion. Licence Pixabay (usage commercial autor
 | Fichier | Où | Pixabay | Sujet |
 |---|---|---|---|
 | bastion_predaciens.jpg | Composant « Caserne » de la page d'un bastion (les Prédaciens) | 8655554 | deux soldats en armure de combat lourde, fusil en main, sur un piton au couchant |
+
+D891 (10/12/2026), bâtiments d'un Superviseur. Licence Pixabay (usage commercial autorisé, sans attribution). Originaux dans `maquettes/images_provisoires/sources_d888/` ; dans le jeu, réduits en JPEG 900 px. Le Radar et l'Émetteur reprennent `s_radars_sup.jpg` et `s_sup_vers.jpg` (chantiers), la Douane la bannière du Quai.
+
+| Fichier | Où | Pixabay | Sujet |
+|---|---|---|---|
+| sup_gare.jpg | Gare de transit d'un Superviseur, chantier « Gares de transit » | 1363771 | gare de triage de fret la nuit, wagons et lumières |
+| sup_globe.jpg | Globe d'un Superviseur, chantier « Globes des Superviseurs » | 8059542 | tour effilée portant une sphère lumineuse orange |

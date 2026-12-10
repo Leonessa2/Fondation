@@ -54,6 +54,8 @@ export type Lieu =
   | { vue: 'rapport'; instant: number }
   /** Un bastion du front de l'Essaim (D861), par son rang dans la carte ; l'adresse le compte à partir de 1. */
   | { vue: 'bastion'; numero: number }
+  /** D891 : un Superviseur de la planète en vue Composant (ses bâtiments), par son rang ; l'adresse compte à partir de 1. */
+  | { vue: 'superviseur'; numero: number }
   /** D888 : la distribution des Superviseurs ou des Bastions de la planète, les plus proches de la base en tête. */
   | { vue: 'reseau'; sorte: 'superviseurs' | 'bastions' };
 
@@ -140,6 +142,11 @@ export function cheminBastion(numero: number): string {
   return `/bastion/${numero + 1}`;
 }
 
+/** La page d'un Superviseur (D891). */
+export function cheminSuperviseur(numero: number): string {
+  return `/superviseur/${numero + 1}`;
+}
+
 export function cheminBatiment(batiment: IdBatiment | null): string {
   return batiment === null ? CHEMIN_RESUME : `/b/${batiment}`;
 }
@@ -185,6 +192,8 @@ export function lieuDe(chemin: string): Lieu | null {
   if (rapport) return { vue: 'rapport', instant: Number(rapport[1]) };
   const bastion = /^\/bastion\/([0-9]{1,3})$/.exec(chemin);
   if (bastion && Number(bastion[1]) >= 1) return { vue: 'bastion', numero: Number(bastion[1]) - 1 };
+  const sup = /^\/superviseur\/([0-9]{1,3})$/.exec(chemin);
+  if (sup && Number(sup[1]) >= 1) return { vue: 'superviseur', numero: Number(sup[1]) - 1 };
   const surface = /^\/surface\/([a-z]+)$/.exec(chemin);
   if (surface) {
     return PLANETES.includes(surface[1]) ? { vue: 'surface', planete: surface[1] } : null;

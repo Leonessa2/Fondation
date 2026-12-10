@@ -3,6 +3,7 @@
 // Capitale. Le serveur fait foi ; ici, une estimation qui suit le moteur (front.rs).
 
 import type { EtatBastion } from '../types/EtatBastion';
+import { reglesFront } from './batimentsEtat';
 import type { FicheBastion } from '../types/FicheBastion';
 import type { ReglesFront } from '../types/ReglesFront';
 import type { VueBase } from '../types/VueBase';
@@ -21,8 +22,9 @@ export const COULEURS_FRONT: Record<StatutBastion, string> = {
   reserve: '#8fb0d3',
 };
 
+/** Les règles du front de la planète du joueur, ses bâtiments de bastion au niveau des chantiers (D891). */
 export function regles(): ReglesFront {
-  return jeu.catalogue!.front;
+  return reglesFront();
 }
 
 export function bastions(): FicheBastion[] {

@@ -156,6 +156,22 @@ async fn demande_abonnes(
     Ok((abonnes, demande))
 }
 
+/// D891 : les niveaux des chantiers d'une planète (ceux des bâtiments de ses structures d'État).
+pub(crate) async fn niveaux_chantiers(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+) -> Resultat<moteur::batiments_etat::Niveaux> {
+    let lignes: Vec<(String, i32)> =
+        sqlx::query_as("select id, niveau from chantiers where planete = $1")
+            .bind(planete)
+            .fetch_all(&mut *connexion)
+            .await?;
+    Ok(lignes
+        .into_iter()
+        .map(|(id, n)| (id, u32::try_from(n).unwrap_or(0)))
+        .collect())
+}
+
 /// L'acheminement gardé d'une planète, verrouillé (D864).
 async fn lire_logistique(
     connexion: &mut sqlx::PgConnection,
@@ -183,7 +199,11 @@ pub(crate) async fn synchroniser(
     instant: i64,
 ) -> Resultat<()> {
     let d = donnees_de(planete);
-    let r = &d.front;
+    // D891 : les bâtiments des bastions et des Superviseurs au niveau des chantiers de la planète.
+    let r = &moteur::batiments_etat::regles_front(
+        d,
+        &niveaux_chantiers(&mut *connexion, planete).await?,
+    );
     if d.carte.bastions.is_empty() {
         base.bastions.clear();
         base.livraisons_bastions.clear();
@@ -303,7 +323,8 @@ pub(crate) async fn synchroniser(
     let envoi = |_t: i64| -> Vec<(usize, f64, f64)> {
         en_service.iter().map(|&b| (b, lot_m, lot_c)).collect()
     };
-    let lots_arrives = moteur::logistique::avancer(d, &mut log, instant, &hs, &envoi);
+    let lots_arrives =
+        moteur::logistique::avancer(d, &r.logistique, &mut log, instant, &hs, &envoi);
     let coinces = moteur::logistique::coinces(&log, &|id| hs(id, instant));
     for (rang, b) in bastions.iter_mut() {
         if coinces.contains(rang) {

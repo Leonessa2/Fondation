@@ -5,7 +5,7 @@
   import { api } from '../../lib/api';
   import { heure, jeu } from '../../lib/base.svelte';
   import { ecart, coordonnees, type Point } from '../../lib/carte';
-  import { CHEMIN_BASTIONS, CHEMIN_SUPERVISEURS, cheminBastion, cheminVue, SUJET_BASE } from '../../lib/ecrans';
+  import { CHEMIN_BASTIONS, CHEMIN_SUPERVISEURS, cheminBastion, cheminSuperviseur, cheminVue, SUJET_BASE } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
   import {
@@ -183,6 +183,7 @@
 
   {#snippet carteSup(s: (typeof sups)[number], grande: boolean)}
     {@const region = regions.get(s.i) ?? []}
+    <!-- D891 : un clic ouvre la page du Superviseur (ses bâtiments). -->
     <article class="carte" class:grande class:hs={s.etat === 'hs'} style:--ton={COULEUR_SUP[s.etat]}>
       <div class="photo">
         <img src={IMAGES.superviseur} alt="" loading="lazy" />
@@ -190,7 +191,7 @@
         {#if s.couvre}<span class="badge">{t.couvre_base}</span>{/if}
       </div>
       <div class="texte">
-        <h3>{nomSup(s.i)}</h3>
+        <h3><Lien vers={cheminSuperviseur(s.i)}>{nomSup(s.i)}</Lien></h3>
         <p class="coord">{coordonnees(s.point, 1)}</p>
         {#if s.prise}
           <p class="alerte">{t.prise}</p>
@@ -208,6 +209,7 @@
             {#if region.length === 0}{t.aucun}{/if}
             {#each region as r, k (r)}{k > 0 ? ' · ' : ''}<Lien vers={cheminBastion(r)}>{bastions()[r].nom}</Lien>{/each}
           </p>
+          <Lien vers={cheminSuperviseur(s.i)} classe="lien">{t.ouvrir_sup} ›</Lien>
           <button class="lien" onclick={() => aller(cheminVue('planete', SUJET_BASE))}>{t.voir_carte} ›</button>
         {/if}
       </div>

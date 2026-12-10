@@ -16,6 +16,7 @@
 pub mod actions;
 pub mod armes;
 pub mod batiments;
+pub mod batiments_etat;
 pub mod bilan;
 pub mod calcul;
 pub mod calendrier;

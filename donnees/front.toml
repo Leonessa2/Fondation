@@ -71,15 +71,19 @@ acheminement_tx_par_t_ku = 30.0
 # emplacements de tourelles et un stockage de munitions (le dépôt). « Le commandement tu mets 50 opérateurs », « un
 # bâtiment caserne et à l'intérieur 100 Prédaciens ». PROVISOIRE : ces nombres ne jouent pas encore dans le combat ;
 # le nombre d'emplacements et les tourelles posées sont un choix de Claude.
+# D891 : les opérateurs (Commandement) et les Prédaciens (Caserne) sont l'effet de leurs chantiers (chantiers.toml),
+# comme la capacité du Dépôt et de l'Enceinte ; chaque niveau de l'Enceinte ajoute emplacements_par_niveau.
 [garnison]
 emplacements = 12
+emplacements_par_niveau = 2
 tourelles = [
   "tourelle_mitrailleuse_sol_2", "tourelle_mitrailleuse_sol_2", "tourelle_mitrailleuse_sol_2", "tourelle_mitrailleuse_sol_2",
   "tourelle_obus_sol_2", "tourelle_obus_sol_2", "tourelle_laser_sol_2", "tourelle_laser_sol_2",
   "tourelle_mitrailleuse_air_2", "tourelle_mitrailleuse_air_2",
+  "tourelle_laser_air_2", "tourelle_laser_air_2", "tourelle_obus_sol_3", "tourelle_obus_sol_3",
+  "tourelle_mitrailleuse_sol_3", "tourelle_mitrailleuse_sol_3", "tourelle_laser_sol_3", "tourelle_laser_sol_3",
+  "tourelle_mitrailleuse_air_3", "tourelle_mitrailleuse_air_3", "tourelle_laser_air_3", "tourelle_laser_air_3",
 ]
-operateurs = 50
-predaciens = 100
 
 # D864 (Jonathan, 09/12) : « elle envoie son stock par l'intermédiaire des Superviseurs, qui véhiculent entre eux la
 # marchandise. Capitale -> Métropole -> Superviseur A -> Superviseur B -> Bastion. » Un Superviseur qui reçoit un

@@ -624,6 +624,19 @@
       En tête, les 4 plus proches de la base, avec leur distance en km (1 u = 100 m, D831) ; puis tous, du plus proche au
       plus loin, avec des filtres (en service, endommagés, hors service ; actifs, réserve, grand nid, tombés).
     </p>
+    <p class="note" id="wiki-batiments-etat">
+      <b>Bâtiments d’État</b> (D891) : les Superviseurs et les bastions sont faits de bâtiments, comme une base. Chacun a un
+      <b>niveau</b>, le même sur toute la planète : celui de son <b>projet planétaire</b> à la Capitale (Chantiers), que les colons
+      financent ensemble. Le niveau donne la place (ce qu’on peut y charger), les effectifs et le pouvoir du bâtiment. Bastion :
+      <b>Dépôt</b> (capacité en carburant et plaques), <b>Enceinte</b> (stockage des munitions, {c.front.garnison.emplacements_par_niveau}
+      emplacements de tourelles de plus par niveau), <b>Générateur</b> (remise en état du bastion ravitaillé), <b>Commandement</b>
+      (opérateurs ; le renfort des colons suit leur nombre), <b>Caserne</b> (Prédaciens ; ils retiennent la pression de la couvée).
+      Superviseur : <b>Gare de transit</b> (les lots en attente qu’il peut garder), <b>Douane</b> (elle prélève les frais
+      d’acheminement des dépôts des colons ; chaque niveau les baisse), <b>Radar</b> (repère l’exotique d’ailleurs, D601),
+      <b>Globe</b> (riposte et vitesse de réparation après un sabotage) et <b>Émetteur</b> (le projet contre les vers, D828). Un clic
+      sur un Superviseur ouvre sa page : ses bâtiments, les marchandises en transit chez lui, les taxes prélevées sur 24 h.
+      Chiffres provisoires.
+    </p>
     <p class="note">
       Un Superviseur montre son état (relu au serveur chaque minute), sa panne ou sa prise par l’Essaim, si la base est dans
       son rayon, et les bastions de sa région (ceux dont il est le plus proche). Un Bastion montre son rôle, son statut, son
@@ -637,9 +650,9 @@
       font face au grand nid, {c.carte.bastion.filter((b) => b.genre === 'repli').length} de repli). Le serveur tient leur état pour tous les
       colons. <b>Dépôt</b> : {nombre(c.front.carburant_kg)} kg de carburant, {nombre(c.front.plaques)} plaques ; les
       {nombre(c.front.munitions_kg)} kg de munitions sont dans le stockage de l’<b>Enceinte</b> (D890). Sa page montre ses composants :
-      le Dépôt, le Commandement ({c.front.garnison.operateurs} opérateurs), le Générateur, l’Enceinte (comme le Périmètre d’une base :
-      {c.front.garnison.tourelles.length} tourelles sur {c.front.garnison.emplacements} emplacements, et les munitions) et la Caserne
-      ({c.front.garnison.predaciens} Prédaciens en armure de combat lourde). Garnison provisoire : elle ne joue pas encore dans le combat. Un bastion consomme énormément : {nombre(c.front.munitions_kg_h)} kg / h de munitions et
+      le Dépôt, le Commandement (des opérateurs), le Générateur, l’Enceinte (comme le Périmètre d’une base : des emplacements de
+      tourelles, {c.front.garnison.emplacements} au niveau 0, et les munitions) et la Caserne (des Prédaciens en armure de combat
+      lourde). Chacun a un niveau, comme les bâtiments du joueur (voir « Bâtiments d’État »). Un bastion consomme énormément : {nombre(c.front.munitions_kg_h)} kg / h de munitions et
       {nombre(c.front.carburant_kg_h)} kg / h de carburant ; la <b>Capitale</b> les lui envoie en lots, de Superviseur en Superviseur (voir
       « Usines de la Capitale »), tant que la <b>chaîne de ravitaillement</b> tient (la Capitale, le Superviseur le plus proche du bastion, et aucun
       lot coincé à un Superviseur en panne).

@@ -20,4 +20,8 @@ rayon_u: number,
 /**
  * D847 : celles que l'Essaim de la planète a prises (hors service tant qu'il les tient).
  */
-prises: Array<string>, };
+prises: Array<string>, 
+/**
+ * D891 : par Superviseur, les frais d'acheminement prélevés sur les dépôts des colons ces dernières 24 h (sa Douane).
+ */
+taxes_24h: Array<number>, };

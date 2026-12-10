@@ -1449,8 +1449,9 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
     assert_eq!(chantiers.corps["rang"], 0);
     assert_eq!(chantiers.corps["chantiers"][0]["id"], "radar");
     assert_eq!(chantiers.corps["chantiers"][0]["niveau"], 0);
-    // D828 : le projet qui repousse les vers, au repos.
-    assert_eq!(chantiers.corps["chantiers"].as_array().unwrap().len(), 2);
+    // D828 : le projet qui repousse les vers, au repos ; D891 : puis les huit bâtiments d'État.
+    assert_eq!(chantiers.corps["chantiers"].as_array().unwrap().len(), 10);
+    assert_eq!(chantiers.corps["chantiers"][2]["id"], "bastion_depot");
     assert_eq!(chantiers.corps["chantiers"][1]["id"], "repousse_vers");
     assert_eq!(chantiers.corps["chantiers"][1]["projet"], true);
     assert!(chantiers.corps["chantiers"][1]

@@ -29,7 +29,7 @@
   // La Capitale a son propre bouton : le sujet d'avant (la Base, D745, ou la Métropole) ne reste pas allumé ;
   // seule la vignette du lieu où l'on est s'allume (bug du 08/12).
   const choisi = (s: Sujet) =>
-    memeSujet(sujet, s) && !['dossier', 'wiki', 'admin', 'rapport', 'capitale', 'reseau', 'bastion'].includes(lieu.vue);
+    memeSujet(sujet, s) && !['dossier', 'wiki', 'admin', 'rapport', 'capitale', 'reseau', 'bastion', 'superviseur'].includes(lieu.vue);
   const surCarte = $derived(lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface');
   const flottes = $derived(flottesOuvertes(etape) ? Math.max(1, vue.places.flottes) : 0);
   const ailleurs = $derived(
@@ -97,7 +97,7 @@
     <!-- D888 : les Superviseurs et les Bastions de la planète, au-dessus de la Métropole et de la Capitale ; chacun ouvre
          sa page de distribution, les plus proches de la base en tête. Après la prise en main. -->
     {#if etape >= TUTO.LIBRE}
-      <Lien vers={CHEMIN_SUPERVISEURS} classe={`vignette${lieu.vue === 'reseau' && lieu.sorte === 'superviseurs' ? ' actif' : ''}`}>
+      <Lien vers={CHEMIN_SUPERVISEURS} classe={`vignette${(lieu.vue === 'reseau' && lieu.sorte === 'superviseurs') || lieu.vue === 'superviseur' ? ' actif' : ''}`}>
         <img src={IMAGES.superviseur} alt="" />
         <span class="bandeau">{t.superviseurs}</span>
         <span class="hors-ecran">{textes.jeu.reseau.superviseurs}</span>

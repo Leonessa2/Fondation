@@ -54,6 +54,11 @@ import bastionNid from '../images/bastion_nid.jpg';
 import bastionReserve from '../images/bastion_reserve.jpg';
 // D890 : la Caserne d'un bastion et ses Prédaciens (Pixabay, docs/IMAGES.md).
 import bastionPredaciens from '../images/bastion_predaciens.jpg';
+// D891 : les bâtiments d'un Superviseur (Pixabay, docs/IMAGES.md ; Radar et Émetteur reprennent ceux des chantiers).
+import supGare from '../images/sup_gare.jpg';
+import supGlobe from '../images/sup_globe.jpg';
+import supRadars from '../images/s_radars_sup.jpg';
+import supVers from '../images/s_sup_vers.jpg';
 // Tourelle et classes de vaisseaux (D573) : images Pixabay, provisoires (sources dans docs/IMAGES.md).
 import dessinTourelle from '../images/obj_tourelle.webp';
 import dessinMaraudeur from '../images/nef_maraudeur.webp';
@@ -159,7 +164,7 @@ import obj_drone_explo from '../images/obj_drone_explo.jpg';
 import obj_survivant from '../images/obj_survivant.jpg';
 import obj_camp_noir from '../images/obj_camp_noir.jpg';
 
-export const IMAGES = { fond, base, metropole, capitale, superviseur: supTour, supRelais, bastion: bastionRoc, bastionNid, bastionReserve, predaciens: bastionPredaciens, operateurs: banCommandement, soute: vehSoute, hordeTete, station, f1Vol, cristaux, campNoir: obj_camp_noir };
+export const IMAGES = { fond, base, metropole, capitale, superviseur: supTour, supRelais, bastion: bastionRoc, bastionNid, bastionReserve, predaciens: bastionPredaciens, operateurs: banCommandement, supGare, supGlobe, supRadars, supVers, soute: vehSoute, hordeTete, station, f1Vol, cristaux, campNoir: obj_camp_noir };
 
 /** Bannière d'un bâtiment (vue Composant). Sans bannière : son pictogramme en grand. */
 export const BANNIERES: Partial<Record<IdBatiment, string>> = {

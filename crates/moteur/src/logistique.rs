@@ -368,12 +368,12 @@ pub fn duree_route(d: &Donnees, depuis: &str, bastion: Point) -> i64 {
 /// que la Capitale envoie à `t` (bastion, munitions, carburant). Rend les lots arrivés, dans l'ordre.
 pub fn avancer(
     d: &Donnees,
+    r: &ReglesLogistique,
     log: &mut Logistique,
     a: i64,
     hs: &dyn Fn(&str, i64) -> bool,
     envoi: &dyn Fn(i64) -> Vec<(usize, f64, f64)>,
 ) -> Vec<Arrivee> {
-    let r = &d.front.logistique;
     let mut arrivees = Vec::new();
     if a <= log.maj_le {
         return arrivees;
@@ -544,7 +544,14 @@ mod tests {
         let r = &d.front.logistique;
         let mut log = Logistique::neuve(r, 0);
         log.deposer(CAPITALE.into(), b, 400.0, 200.0, 0.0, None, 0);
-        let arrivees = avancer(d, &mut log, 3 * 3600 - 1, &|_, _| false, &|_| Vec::new());
+        let arrivees = avancer(
+            d,
+            &d.front.logistique,
+            &mut log,
+            3 * 3600 - 1,
+            &|_, _| false,
+            &|_| Vec::new(),
+        );
         assert_eq!(arrivees.len(), 1);
         assert_eq!(
             arrivees[0].instant,
@@ -566,11 +573,15 @@ mod tests {
         let panne = |id: &str, t: i64| id == dernier && t >= arrive_chez_lui && t < 10_000;
         let mut log = Logistique::neuve(r, 0);
         log.deposer(CAPITALE.into(), b, 400.0, 200.0, 0.0, None, 0);
-        let arrivees = avancer(d, &mut log, 9_000, &panne, &|_| Vec::new());
+        let arrivees = avancer(d, &d.front.logistique, &mut log, 9_000, &panne, &|_| {
+            Vec::new()
+        });
         assert!(arrivees.is_empty());
         assert_eq!(log.lots[0].noeud, dernier);
         assert_eq!(coinces(&log, &|id| panne(id, 9_000)), BTreeSet::from([b]));
-        let arrivees = avancer(d, &mut log, 20_000, &panne, &|_| Vec::new());
+        let arrivees = avancer(d, &d.front.logistique, &mut log, 20_000, &panne, &|_| {
+            Vec::new()
+        });
         assert_eq!(arrivees.len(), 1);
         assert!(arrivees[0].instant >= 10_000 + r.livraison_s);
     }
@@ -581,9 +592,14 @@ mod tests {
         let d = donnees();
         let r = &d.front.logistique;
         let mut log = Logistique::neuve(r, 0);
-        let arrivees = avancer(d, &mut log, 5 * 3600 + 1800, &|_, _| false, &|_| {
-            vec![(0, 400.0, 200.0), (1, 400.0, 200.0)]
-        });
+        let arrivees = avancer(
+            d,
+            &d.front.logistique,
+            &mut log,
+            5 * 3600 + 1800,
+            &|_, _| false,
+            &|_| vec![(0, 400.0, 200.0), (1, 400.0, 200.0)],
+        );
         assert_eq!(arrivees.len(), 10, "{arrivees:?}");
         // La Capitale les fait partir ensemble : chacun arrive en même temps que s'il était seul.
         let b0 = d.carte.bastions[0].point;

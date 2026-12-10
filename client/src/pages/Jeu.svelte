@@ -35,6 +35,7 @@
   import Dossier from './jeu/Dossier.svelte';
   import Rapport from './jeu/Rapport.svelte';
   import Bastion from './jeu/Bastion.svelte';
+  import Superviseur from './jeu/Superviseur.svelte';
   import Distribution from './jeu/Distribution.svelte';
   import Fiche from './jeu/Fiche.svelte';
   import AnnonceComptoir from './jeu/AnnonceComptoir.svelte';
@@ -330,6 +331,8 @@
           <Rapport {vue} instant={lieu.instant} />
         {:else if lieu.vue === 'bastion'}
           <Bastion {vue} numero={lieu.numero} />
+        {:else if lieu.vue === 'superviseur'}
+          <Superviseur {vue} numero={lieu.numero} />
         {:else if lieu.vue === 'reseau'}
           <Distribution {vue} sorte={lieu.sorte} />
         {:else}

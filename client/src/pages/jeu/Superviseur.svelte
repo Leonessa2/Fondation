@@ -1,0 +1,511 @@
+<script lang="ts">
+  // D891 : un Superviseur en vue Composant, comme un bastion (Bastion.svelte) : la fiche (photo, identité, état),
+  // puis ses bâtiments en lignes, chacun au niveau de son projet planétaire (chantier de la Capitale) : la Gare de
+  // transit (les lots qu'il relaie), la Douane (les frais d'acheminement qu'il prélève), le Radar, le Globe et
+  // l'Émetteur contre les vers (D828).
+  import { api } from '../../lib/api';
+  import {
+    DOUANE,
+    effetEtat,
+    EMETTEUR,
+    GARE,
+    GLOBE,
+    niveauEtat,
+    niveauMaxEtat,
+    RADAR,
+    reglesSuperviseurs,
+  } from '../../lib/batimentsEtat';
+  import { heure, jeu } from '../../lib/base.svelte';
+  import { coordonnees, ecart, type Point } from '../../lib/carte';
+  import { cheminBastion, cheminVue } from '../../lib/ecrans';
+  import { aller } from '../../lib/etat.svelte';
+  import { dureeJeuReel, nombre, poids, remplir } from '../../lib/format';
+  import { bastions, nomBastion, regles, superviseurProche } from '../../lib/front';
+  import Icone from '../../lib/Icone.svelte';
+  import { SIGNES } from '../../lib/icones';
+  import { BANNIERES, IMAGES } from '../../lib/images';
+  import { ui } from '../../lib/interface.svelte';
+  import Lien from '../../lib/Lien.svelte';
+  import textes from '../../textes/fr.json';
+  import type { FrontBastion } from '../../types/FrontBastion';
+  import type { LotFront } from '../../types/LotFront';
+  import type { VueBase } from '../../types/VueBase';
+
+  let { vue, numero }: { vue: VueBase; numero: number } = $props();
+
+  const t = textes.jeu.superviseur;
+  const tf = textes.jeu.front;
+  const tv = textes.jeu.vehicule;
+  const point = $derived((jeu.catalogue!.carte.superviseurs as Point[])[numero] ?? null);
+  const id = $derived(`superviseur:${numero}`);
+  const nom = $derived(remplir(textes.jeu.raid.nom_superviseur, { n: numero + 1 }));
+
+  let instant = $state(Math.floor(heure()));
+  $effect(() => {
+    const minuteur = setInterval(() => (instant = Math.floor(heure())), 5000);
+    return () => clearInterval(minuteur);
+  });
+
+  // L'état (D817), les prises de l'Essaim (D847), le rayon et les taxes prélevées viennent du serveur ; les lots en
+  // transit du front de la planète (D864). Relus chaque minute.
+  let pct = $state(100);
+  let panne = $state<number | null>(null);
+  let prise = $state(false);
+  let rayon = $state(0);
+  let taxes = $state(0);
+  let front = $state<FrontBastion[]>([]);
+  $effect(() => {
+    const planete = jeu.planete;
+    const rang = numero;
+    const lire = () => {
+      void api
+        .superviseurs(planete)
+        .then((r) => {
+          pct = r.etats[rang]?.pct ?? 100;
+          panne = r.etats[rang]?.panne_jusqu_a ?? null;
+          prise = r.prises.includes(`superviseur:${rang}`);
+          rayon = r.rayon_u;
+          taxes = r.taxes_24h[rang] ?? 0;
+        })
+        .catch(() => {});
+      void api
+        .front()
+        .then((f) => (front = f))
+        .catch(() => {});
+    };
+    lire();
+    const minuteur = setInterval(lire, 60_000);
+    return () => clearInterval(minuteur);
+  });
+
+  const hs = $derived(prise || pct <= 0);
+  const enPanne = $derived(panne != null && panne > instant ? panne - instant : 0);
+  const km = $derived.by(() => {
+    if (!point) return 0;
+    const e = ecart(vue.base as Point, point);
+    return Math.hypot(e[0], e[1]) / 10;
+  });
+  const couvre = $derived(rayon > 0 && km * 10 <= rayon);
+  /** Les bastions de sa région : ceux dont il est le Superviseur le plus proche (D862). */
+  const region = $derived(
+    bastions()
+      .map((b, rang) => ({ b, rang }))
+      .filter(({ b }) => superviseurProche(b.point as Point)?.numero === numero)
+      .map(({ rang }) => rang),
+  );
+  /** Les lots chez lui (D864) : en attente ou en cours de relais, vers quel bastion. */
+  const lots = $derived(
+    front.flatMap((f) => f.lots.filter((l) => l.noeud === id).map((l): [number, LotFront] => [f.bastion, l])),
+  );
+  const kgTransit = $derived(lots.reduce((s, [, l]) => s + l.kg, 0));
+  const rf = $derived(regles());
+  const rs = $derived(reglesSuperviseurs());
+  const capacite = $derived(rf.logistique.capacite_lots);
+  const vers = $derived(vue.etat.chantiers?.[EMETTEUR]?.actif_jusqu_a ?? null);
+  const versReste = $derived(vers != null && vers > instant ? vers - instant : 0);
+  const couleurEtat = $derived(hs ? '#ff6b78' : pct < 100 ? '#ffb547' : '#5fe0a0');
+
+  type Ligne = { id: string; image: string | undefined; nom: string; role: string; etat: string; pouvoir: string; ok: boolean; projet?: boolean };
+  const lignes = $derived.by((): Ligne[] => {
+    const b = t.batiments;
+    const p = t.pouvoirs;
+    return [
+      { id: GARE, image: IMAGES.supGare, nom: b.gare.nom, role: b.gare.role, etat: remplir(t.lots_n, { n: lots.length, cap: capacite }), pouvoir: remplir(p.gare, { n: capacite }), ok: !hs && lots.length < capacite },
+      { id: DOUANE, image: BANNIERES.quai, nom: b.douane.nom, role: b.douane.role, etat: remplir(t.taxes, { tx: nombre(taxes) }), pouvoir: remplir(p.douane, { pct: nombre(effetEtat(DOUANE) ?? 100), tx: nombre(rf.acheminement_tx_par_t_ku) }), ok: !hs },
+      { id: RADAR, image: IMAGES.supRadars, nom: b.radar.nom, role: b.radar.role, etat: hs ? t.eteint : t.en_veille, pouvoir: remplir(p.radar, { pct: nombre(effetEtat(RADAR) ?? 0), reperage: nombre(rs.reperage_pct) }), ok: !hs },
+      { id: GLOBE, image: IMAGES.supGlobe, nom: b.globe.nom, role: b.globe.role, etat: `${Math.round(pct)} %`, pouvoir: remplir(p.globe, { v: nombre(rs.reparation_pct_h, 1), riposte: nombre(rs.riposte_pct) }), ok: !hs && pct >= 100 },
+      { id: EMETTEUR, image: IMAGES.supVers, nom: b.emetteur.nom, role: b.emetteur.role, etat: versReste > 0 ? remplir(t.actif, { temps: dureeJeuReel(versReste) }) : t.repos, pouvoir: p.emetteur, ok: !hs && versReste > 0, projet: true },
+    ];
+  });
+
+  function voirCarte() {
+    ui.lieuCarte = `superviseur${numero}`;
+    aller(cheminVue('planete', { genre: 'base' }));
+  }
+</script>
+
+{#snippet jauge(libelle: string, valeur: string, pctJauge: number, couleur = '#43d1ff')}
+  <div class="jauge">
+    <p><span>{libelle}</span><b>{valeur}</b></p>
+    <span class="fil"><span style:width="{Math.min(100, Math.max(0, pctJauge))}%" style:background={couleur}></span></span>
+  </div>
+{/snippet}
+
+{#if point === null}
+  <p class="introuvable">{nom}</p>
+{:else}
+  <div class="page-sup" class:etroit={ui.etroit}>
+    <nav class="retour">
+      <button class="jeton" onclick={voirCarte}><Icone trace={SIGNES.gauche} taille={14} />{tf.retour}</button>
+      <span class="jeton mono">{nom}</span>
+      <span class="jeton mono" style:color={couleurEtat}>{prise ? t.pris : hs ? t.hors_service : pct < 100 ? t.abime : t.en_service}</span>
+    </nav>
+
+    <section class="hero">
+      <div class="photo" class:carcasse={hs}>
+        <img src={IMAGES.superviseur} alt="" />
+        {#if hs}<span class="etiquette">{prise ? t.pris : t.hors_service}</span>{/if}
+      </div>
+      <div class="identite">
+        <h1>{nom}</h1>
+        <p class="texte">{t.role}</p>
+        <dl>
+          <div><dt>{tv.position}</dt><dd>{coordonnees(point, 1)}</dd></div>
+          <div><dt>{t.distance}</dt><dd>{remplir(textes.jeu.reseau.km, { km: nombre(km, km < 10 ? 1 : 0) })}</dd></div>
+          <div><dt>{t.rayon}</dt><dd>{remplir(textes.jeu.reseau.km, { km: nombre(rayon / 10) })}</dd></div>
+          <div><dt>{t.ta_base}</dt><dd class:vert={couvre}>{couvre ? t.dans_rayon : t.hors_rayon}</dd></div>
+          <div>
+            <dt>{textes.jeu.reseau.region}</dt>
+            <dd>
+              {#if region.length === 0}{textes.jeu.reseau.aucun}{/if}
+              {#each region as r, k (r)}{k > 0 ? ' · ' : ''}<Lien vers={cheminBastion(r)}>{nomBastion(r)}</Lien>{/each}
+            </dd>
+          </div>
+        </dl>
+      </div>
+      <div class="mesures">
+        <h3>{tv.etat} <b class="global" style:color={couleurEtat}>{Math.round(pct)} %</b></h3>
+        {@render jauge(t.etat, `${Math.round(pct)} %`, pct, couleurEtat)}
+        {#if prise}
+          <p class="note rouge">{t.pris_texte}</p>
+        {:else if enPanne > 0}
+          <p class="note rouge">{remplir(t.panne, { temps: dureeJeuReel(enPanne) })}</p>
+        {:else if hs}
+          <p class="note rouge">{t.hs_texte}</p>
+        {/if}
+        <h3>{t.transit}</h3>
+        {@render jauge(t.lots, `${lots.length} / ${capacite}`, (lots.length / Math.max(1, capacite)) * 100, lots.length >= capacite ? '#ff6b78' : '#43d1ff')}
+        <p class="note">{remplir(t.transit_kg, { kg: poids(kgTransit) })}</p>
+      </div>
+    </section>
+
+    <!-- Les bâtiments du Superviseur, comme les équipements d'un véhicule ; leur niveau vient de la Capitale. -->
+    <section class="equipements">
+      <h3>{t.batiments_titre}</h3>
+      {#each lignes as c (c.id)}
+        <article class:absent={!c.ok}>
+          <span class="vue"><img src={c.image} alt="" /></span>
+          <div class="nom">
+            <b>
+              {c.nom}
+              <span class="niv">{c.projet ? t.projet : remplir(tf.niv, { n: niveauEtat(c.id) })}{c.projet ? '' : ` / ${niveauMaxEtat(c.id)}`}</span>
+            </b>
+            <span>{c.etat}</span>
+          </div>
+          <div class="apports">
+            <span>{c.role}</span>
+            <span class="pouvoir">{c.pouvoir}</span>
+          </div>
+          <div class="stock">
+            {#if c.id === GARE}
+              {#if lots.length === 0}
+                <span class="vide">{t.aucun_lot}</span>
+              {:else}
+                <ul class="lots">
+                  {#each lots as [bastion, l], i (i)}
+                    <li class:coince={l.coince}>
+                      <span>{remplir(t.lot_pour, { nom: nomBastion(bastion) })}</span>
+                      <span class="m">{poids(l.kg)}</span>
+                      <span class="de">{l.pseudo ?? t.capitale}{l.coince ? ` · ${t.coince}` : ''}</span>
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
+            {:else if c.id === DOUANE}
+              <div class="gros"><b>{nombre(taxes)}</b> <span>{t.tx_24h}</span></div>
+            {:else if c.id === GLOBE}
+              {@render jauge(t.etat, `${Math.round(pct)} %`, pct, couleurEtat)}
+            {:else if c.id === RADAR}
+              {@render jauge(t.detection, `${nombre(effetEtat(RADAR) ?? 0)} %`, effetEtat(RADAR) ?? 0, '#43d1ff')}
+            {:else}
+              {@render jauge(t.emetteur_jauge, versReste > 0 ? dureeJeuReel(versReste) : t.repos, versReste > 0 ? 100 : 0, '#c06bff')}
+            {/if}
+          </div>
+        </article>
+      {/each}
+      <p class="note">{t.ameliorer} <Lien vers="/capitale/chantiers">{tf.ameliorer_lien}</Lien></p>
+    </section>
+  </div>
+{/if}
+
+<style>
+  .page-sup {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 22px 18px 28px;
+  }
+  .page-sup.etroit {
+    padding: 8px 10px 16px;
+    gap: 10px;
+  }
+  .introuvable {
+    padding: 24px 18px;
+  }
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.15fr) minmax(210px, 1fr) minmax(210px, 1fr);
+    background: rgba(4, 10, 22, 0.78);
+    border: 1px solid rgba(120, 190, 255, 0.14);
+  }
+  @container (max-width: 760px) {
+    .hero {
+      grid-template-columns: 1fr 1fr;
+    }
+    .photo {
+      grid-column: 1 / -1;
+      max-height: 210px;
+    }
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(22px, 3vw, 30px);
+    line-height: 1.1;
+    letter-spacing: 4px;
+  }
+  h3 {
+    margin: 0;
+    font: 700 12px var(--titre);
+    letter-spacing: 3px;
+    color: #8fb0d3;
+    text-transform: uppercase;
+  }
+  .m {
+    font-family: var(--mono, 'Share Tech Mono', monospace);
+    font-variant-numeric: tabular-nums;
+  }
+  .retour {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .retour .jeton {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    background: rgba(4, 10, 22, 0.8);
+    color: #e8f3ff;
+    font: 700 13px var(--titre);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .retour button.jeton {
+    cursor: pointer;
+  }
+  .retour .mono {
+    font: 12px var(--mono);
+    letter-spacing: 0;
+    text-transform: none;
+    color: #9db6d8;
+  }
+  .photo {
+    position: relative;
+    min-height: 190px;
+    overflow: hidden;
+    background: #02060e;
+  }
+  .photo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .carcasse img {
+    filter: grayscale(0.85) brightness(0.6);
+  }
+  .etiquette {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    padding: 3px 10px;
+    background: #ff6b78;
+    color: #1c0206;
+    font: 700 12px var(--titre);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .identite,
+  .mesures {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    min-width: 0;
+  }
+  .texte {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #b4cde6;
+  }
+  dl {
+    margin: 0;
+  }
+  dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(120, 190, 255, 0.1);
+    font-size: 14px;
+  }
+  dt {
+    color: #9db6d8;
+  }
+  dd {
+    margin: 0;
+    color: #e8f3ff;
+    font-weight: 600;
+    text-align: right;
+  }
+  .vert {
+    color: #5fe0a0;
+  }
+  .global {
+    margin-left: 8px;
+    font-size: 18px;
+    letter-spacing: 0;
+  }
+  .jauge p {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    font: 12px var(--mono);
+    color: #9db6d8;
+  }
+  .jauge b {
+    font-weight: 400;
+    color: #e8f3ff;
+  }
+  .fil {
+    display: block;
+    height: 6px;
+    background: rgba(120, 190, 255, 0.14);
+  }
+  .fil span {
+    display: block;
+    height: 100%;
+    transition: width 0.6s;
+  }
+  .note {
+    margin: 0;
+    font-size: 12px;
+    color: #9db6d8;
+  }
+  .note.rouge {
+    color: #ff8a94;
+  }
+  .equipements {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  article {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 0 14px 0 0;
+    background: rgba(4, 10, 22, 0.82);
+    border: 1px solid rgba(120, 190, 255, 0.16);
+  }
+  .absent {
+    border: 1px dashed rgba(255, 181, 71, 0.6);
+  }
+  .vue {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--item);
+    height: var(--item);
+    overflow: hidden;
+    background: #02060e;
+  }
+  .vue img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .nom {
+    flex: 0 1 210px;
+    display: flex;
+    flex-direction: column;
+    font: 12px var(--mono);
+    color: #7fe8ff;
+  }
+  .nom b {
+    font: 700 16px var(--titre);
+    letter-spacing: 1px;
+    color: #e8f3ff;
+  }
+  .niv {
+    margin-left: 6px;
+    padding: 1px 5px;
+    border: 1px solid rgba(67, 209, 255, 0.45);
+    font: 600 10px var(--mono);
+    letter-spacing: 0.06em;
+    color: #7fe8ff;
+    vertical-align: middle;
+  }
+  .apports {
+    flex: 1 1 160px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    padding: 4px 0;
+    font-size: 13px;
+    color: #c9dbef;
+  }
+  .pouvoir {
+    color: #7fe8ff;
+  }
+  .stock {
+    flex: 1 1 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 0;
+  }
+  .vide {
+    font-size: 12px;
+    color: #6f88a8;
+  }
+  .lots {
+    display: flex;
+    flex-direction: column;
+    max-height: 140px;
+    overflow-y: auto;
+  }
+  .lots li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 10px;
+    padding: 3px 0;
+    border-top: 1px solid rgba(120, 190, 255, 0.08);
+    font-size: 12px;
+    color: #c9dbef;
+  }
+  .lots .de {
+    grid-column: 1 / -1;
+    font-size: 11px;
+    color: #8fb0d3;
+  }
+  .lots li.coince,
+  .lots li.coince .de {
+    color: #ff8a94;
+  }
+  .gros {
+    font-size: 13px;
+    color: #9db6d8;
+  }
+  .gros b {
+    font: 700 22px var(--mono);
+    color: #e8f3ff;
+  }
+</style>
