@@ -46,6 +46,17 @@ impl Prochain {
     }
 }
 
+/// D924 : pour les essais, lève les délais de réglage de la base : nappe et part d'eau des lignes de la Centrale (D917),
+/// source des lignes de l'Excavation (D838), charge de la Centrale.
+pub fn lever_delais(etat: &mut EtatBase) {
+    for ligne in &mut etat.centrale.lignes {
+        ligne.nappe_fin = 0;
+        ligne.abo_eau_fin = 0;
+    }
+    etat.foreuse.changements.iter_mut().for_each(|fin| *fin = 0);
+    etat.centrale.fin_verrou = 0;
+}
+
 /// Les prochains événements de la planète après `t` : un par sorte, le plus proche dans le temps (pour un danger
 /// de la carte, à égalité, le plus proche de la base).
 pub fn prochains(d: &Donnees, etat: &EtatBase, t: i64) -> Vec<Prochain> {
@@ -101,6 +112,21 @@ pub fn prochains(d: &Donnees, etat: &EtatBase, t: i64) -> Vec<Prochain> {
 mod tests {
     use super::*;
     use crate::donnees::donnees;
+
+    /// D924 : le panneau lève tous les délais de réglage.
+    #[test]
+    fn le_panneau_leve_les_delais() {
+        let mut etat = EtatBase::neuve(0);
+        etat.centrale.lignes[0].nappe_fin = 500;
+        etat.centrale.lignes[0].abo_eau_fin = 500;
+        etat.centrale.fin_verrou = 500;
+        etat.foreuse.changements = vec![500, 700];
+        lever_delais(&mut etat);
+        assert_eq!(etat.centrale.lignes[0].nappe_fin, 0);
+        assert_eq!(etat.centrale.lignes[0].abo_eau_fin, 0);
+        assert_eq!(etat.centrale.fin_verrou, 0);
+        assert!(etat.foreuse.changements.iter().all(|&f| f == 0));
+    }
 
     /// D830 : la saison, la marée, une Tempête solaire et des dangers de la carte sont trouvés, dans l'avenir ou
     /// en cours.

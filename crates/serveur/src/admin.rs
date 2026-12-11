@@ -87,6 +87,8 @@ pub enum DemandeAdmin {
     PerdrePlanete,
     /// D847 : ma planète redevient jouable (bastions neufs, structures rendues, invasions retirées).
     RendrePlanete,
+    /// D924 : lever les délais de réglage de ma base (nappe, part d'eau, source des lignes, charge de la Centrale).
+    LeverDelais,
     /// D867 : la base de données à neuf : tout l'état du monde et toutes les bases ; avec `comptes`, les comptes
     /// aussi (il faut se réinscrire). Chaque base renaît à la connexion de son colon.
     RemettreAZero { comptes: bool },
@@ -340,6 +342,11 @@ pub async fn commander(
         }
         DemandeAdmin::RendrePlanete => {
             crate::essaims::rendre(&mut transaction, &planete).await?;
+        }
+        DemandeAdmin::LeverDelais => {
+            let mut base = lire_etat(&texte)?;
+            moteur::essai::lever_delais(&mut base);
+            enregistrer(&mut transaction, id, &base).await?;
         }
         DemandeAdmin::RemettreAZero { comptes } => {
             let n = crate::remise::remettre(&mut transaction, comptes).await?;

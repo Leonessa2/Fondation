@@ -161,3 +161,8 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - Sur l'Excavation, la Raffinerie et le Chantier, l'onglet **Ligne N** porte le point orange (« Un problème ici ») quand sa ligne est à l'arrêt (elle a des robots, une matière ou un équipement, mais ne produit rien) ; rien quand elle est vide ou en attente. Même état que le badge de la rangée dans « Fonctionnement ».
 - Code : le calcul des rangées passe de `ResumeLignes.svelte` à `lib/lignes.ts` (`rangeesLignes`), partagé par le résumé et les onglets de `Batiment.svelte`. Wiki (onglets des bâtiments) à jour.
 - Vérifié à 1366 sur l'essai : Excavation pleine → Ligne 1 et Stockage en orange ; Raffinerie vide et Chantier sans équipement → pas de point ; console propre ; `npm run verifier` 0/0, build.
+
+**D924 · 11/12/2026 · Panneau d'essai : lever les délais de réglage ; texte du refus « commande fermée »** (audit en autonomie, Jonathan, 11/12 : « poursuis »).
+- Panneau `/admin` (serveurs d'essai seulement, D830), section **Délais de réglage** : « Lever les délais » remet à zéro l'attente de la nappe et de la part d'eau de chaque ligne de la Centrale (D917), de la source des lignes de l'Excavation (D838) et du réglage de charge de la Centrale, pour essayer les réglages sans attendre. Moteur : `essai::lever_delais` (test `le_panneau_leve_les_delais`) ; serveur : `DemandeAdmin::LeverDelais`. Essayé sur la base EssaiVue : les quatre délais à 0.
+- Le refus `commande_fermee` (commande du jour déjà remplie ou close) n'avait pas de texte : le joueur voyait « Une erreur est survenue ». Contrôle fait : les 82 refus du moteur, les codes de règle du serveur et les 69 événements du Canal Radio ont tous leur texte maintenant.
+- REPRISE : l'état couvre D906 à D923.

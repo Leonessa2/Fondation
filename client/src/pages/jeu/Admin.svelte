@@ -189,6 +189,13 @@
       <button class="btn plein" type="submit" disabled={jeu.occupe}>{t.donner_bouton}</button>
     </form>
 
+    <!-- D924 : tester les réglages sans attendre leurs délais. -->
+    <h3>{t.delais}</h3>
+    <div class="ligne">
+      <span class="note">{t.delais_aide}</span>
+      <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'lever_delais' }, t.delais_leves)}>{t.lever_delais}</button>
+    </div>
+
     <!-- D867 : repartir d'une base de données neuve. -->
     <h3>{t.remise}</h3>
     <p class="note">{t.remise_aide}</p>

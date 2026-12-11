@@ -1124,6 +1124,7 @@
       "refroidisseur": "Divise par deux l'usure en surcadence."
     },
     "refus": {
+      "commande_fermee": "La commande du jour est déjà remplie, ou close : reviens à la prochaine.",
       "raid_tutoriel": "Cette colonie s’installe encore : on ne la raide pas pendant sa prise en main.",
       "raid_protegee": "Cette colonie est protégée tant que son colon n’est pas Major.",
       "raid_grade": "Il faut être Major pour raider une colonie d’une autre planète.",
@@ -4102,6 +4103,10 @@
       "perdue_faite": "La planète est perdue.",
       "rendre": "Rendre la planète",
       "rendue": "La planète est rendue : bastions neufs, structures reprises.",
+      "delais": "Délais de réglage",
+      "delais_aide": "Nappe et part d’eau des lignes de la Centrale, source des lignes de l’Excavation, charge de la Centrale.",
+      "lever_delais": "Lever les délais",
+      "delais_leves": "Délais levés : tout se règle de nouveau.",
       "remise": "Remise à zéro",
       "remise_aide": "Pour repartir d’un serveur neuf (D867) : toutes les bases et tout l’état du monde sont effacés, sur toutes les planètes. Chaque base renaît, tutoriel au début, à la connexion de son colon.",
       "remettre_monde": "Remettre le monde à neuf",
