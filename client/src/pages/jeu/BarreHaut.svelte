@@ -34,6 +34,7 @@
   import Smartphone from './Smartphone.svelte';
   import { nomVille } from '../../lib/villes';
   import { montre, oublierLecture, pret, TUTO, visio } from '../../lib/visio.svelte';
+  import { numeroCouvee } from '../../lib/couvees';
   import textes from '../../textes/fr.json';
   import type { Moi } from '../../types/Moi';
   import type { VueBase } from '../../types/VueBase';
@@ -78,7 +79,7 @@
     const depuis = { tx: TUTO.OUVRIR_METROPOLE, minerai: TUTO.OUVRIR_METROPOLE, watt: TUTO.REBRANCHER_COMMANDEMENT, cpu: TUTO.RETAPER };
     const toutes: Ressource[] = [
       { cle: 'tx', valeur: nombre(vue.etat.tx), alerte: false, vers: CHEMIN_METROPOLE },
-      // D750 : « Minerai » est tout ce que garde l'Entrepôt, en kg.
+      // D750 : tout ce que garde l'Entrepôt, en kg ; la case s'appelle « Entrepôt » depuis D934 (Q-K116, avant « Minerai »).
       { cle: 'minerai', valeur: `${nombre(entrepotKg)}\u00a0kg`, alerte: false, vers: cheminBatiment('entrepot') },
       {
         cle: 'watt',
@@ -100,7 +101,7 @@
   const degats = $derived(vue.etat.tutoriel >= TUTO.ACTIVER_QUAI ? vue.etat.degats_pct : 0);
 
   const titre = $derived(
-    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'rapport' ? textes.jeu.rapport.titre : lieu.vue === 'bastion' ? remplir(textes.jeu.front.titre, { nom: nomBastion(lieu.numero) }) : lieu.vue === 'superviseur' ? remplir(textes.jeu.raid.nom_superviseur, { n: lieu.numero + 1 }) : lieu.vue === 'couvee' ? remplir(textes.jeu.couvee.titre, { n: lieu.numero + 1 }) : lieu.vue === 'marchenoir' ? textes.jeu.marche_noir_essai.titre : lieu.vue === 'reseau' ? textes.jeu.reseau[lieu.sorte] : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : lieu.vue === 'capitale' ? textes.jeu.capitale.titre : lieu.vue === 'planete' ? t.vues.planete : lieu.vue === 'espace' ? t.vues.espace : lieu.vue === 'galaxie' ? t.vues.galaxie : lieu.vue === 'surface' ? planetes[lieu.planete] : lieu.vue === 'flotte' ? nomFlotte(vue, lieu.numero) : jeu.nom,
+    lieu.vue === 'metropole' ? nomVille(lieu.ville ?? '') : lieu.vue === 'rapport' ? textes.jeu.rapport.titre : lieu.vue === 'bastion' ? remplir(textes.jeu.front.titre, { nom: nomBastion(lieu.numero) }) : lieu.vue === 'superviseur' ? remplir(textes.jeu.raid.nom_superviseur, { n: lieu.numero + 1 }) : lieu.vue === 'couvee' ? remplir(textes.jeu.couvee.titre, { n: numeroCouvee(lieu.numero, vue) }) : lieu.vue === 'marchenoir' ? textes.jeu.marche_noir_essai.titre : lieu.vue === 'reseau' ? textes.jeu.reseau[lieu.sorte] : lieu.vue === 'dossier' ? textes.jeu.dossier.titre : lieu.vue === 'capitale' ? textes.jeu.capitale.titre : lieu.vue === 'planete' ? t.vues.planete : lieu.vue === 'espace' ? t.vues.espace : lieu.vue === 'galaxie' ? t.vues.galaxie : lieu.vue === 'surface' ? planetes[lieu.planete] : lieu.vue === 'flotte' ? nomFlotte(vue, lieu.numero) : jeu.nom,
   );
   // Sur téléphone la bande défile : on amène sous les yeux ce que l'IA encadre.
   let bande = $state<HTMLElement | null>(null);
@@ -239,7 +240,7 @@
       case 'superviseur':
         return remplir(textes.jeu.raid.nom_superviseur, { n: l.numero + 1 });
       case 'couvee':
-        return remplir(textes.jeu.couvee.titre, { n: l.numero + 1 });
+        return remplir(textes.jeu.couvee.titre, { n: numeroCouvee(l.numero, vue) });
       case 'marchenoir':
         return textes.jeu.marche_noir_essai.titre;
       case 'reseau':

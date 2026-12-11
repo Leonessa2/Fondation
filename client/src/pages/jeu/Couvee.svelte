@@ -26,6 +26,7 @@
     etatCouvee,
     hordesMax,
     naissanceRuche,
+    numeroCouvee,
     placesReines,
     production,
     reines,
@@ -63,7 +64,7 @@
   });
 
   const point = $derived(lieuRuche(ruche, vue));
-  const titre = $derived(remplir(t.titre, { n: ruche + 1 }));
+  const titre = $derived(remplir(t.titre, { n: numeroCouvee(ruche, vue) }));
   const essaim = $derived(re.liste.find((e) => e.planete === jeu.planete) ?? null);
   const niveau = $derived(niveauRuche(ruche, vue));
   const max = Math.max(1, rc.niveaux);

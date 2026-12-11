@@ -45,6 +45,7 @@
   import imageBastion from '../../images/front_bastion.jpg';
   import NettoyerBastion from './NettoyerBastion.svelte';
   import ZoneStockage from './ZoneStockage.svelte';
+  import { numeroCouvee } from '../../lib/couvees';
 
   let { vue, numero }: { vue: VueBase; numero: number } = $props();
 
@@ -287,7 +288,7 @@
           {#each fiche.ruches as ruche (ruche)}
             {@const morte = repousse(vue, ruche) !== null}
             {@const force = Math.round(santeRuche(ruche, vue) * 100)}
-            <Lien vers={cheminCouvee(ruche)} classe="lien-couvee">{remplir(textes.jeu.couvee.titre, { n: ruche + 1 })} ›</Lien>
+            <Lien vers={cheminCouvee(ruche)} classe="lien-couvee">{remplir(textes.jeu.couvee.titre, { n: numeroCouvee(ruche, vue) })} ›</Lien>
             {@render jauge(remplir(t.couvee, { n: niveauRuche(ruche, vue) }), morte ? t.couvee_morte : remplir(t.force, { n: force }), morte ? 0 : force, '#ec5bbd')}
           {/each}
         {/if}
@@ -331,7 +332,7 @@
             {remplir(t.horde_approche, {
               voie: h.aerienne ? t.voie_air : t.voie_sol,
               n: nUnites(h.unites),
-              couvee: h.ruche + 1,
+              couvee: numeroCouvee(h.ruche, vue),
               temps: duree(Math.max(0, h.arrivee - instant)),
             })}
             <Lien vers={cheminCouvee(h.ruche)}>{t.voir_couvee}</Lien>

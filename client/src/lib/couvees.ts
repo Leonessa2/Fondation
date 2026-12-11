@@ -9,6 +9,21 @@ export type ReineCouvee = { place: number; nee_le: number; generation: number; l
 const regles = () => jeu.catalogue!.front.couvee;
 const auNiveau = (base: number, parNiveau: number, niveau: number) => base + parNiveau * Math.max(0, Math.max(1, niveau) - 1);
 
+/**
+ * D934 (Jonathan, Q-K132 : « Couvée N° court ») : le numéro montré d'une couvée. Les ruches de la carte gardent le leur
+ * (rang + 1) ; celles nées d'un nid ou d'une invasion (rangs au-delà du million) suivent, dans l'ordre de naissance.
+ */
+export function numeroCouvee(ruche: number, vue: VueBase): number {
+  const carte = jeu.catalogue!.carte.ruches.length;
+  if (ruche < carte) return ruche + 1;
+  const nees = Object.entries(vue.etat.couvees ?? {})
+    .map(([r, c]) => ({ r: Number(r), nee: c?.nee_le ?? 0, point: c?.point }))
+    .filter((c) => c.r >= carte && c.point)
+    .sort((a, b) => a.nee - b.nee || a.r - b.r);
+  const rang = nees.findIndex((c) => c.r === ruche);
+  return carte + 1 + (rang < 0 ? nees.length : rang);
+}
+
 /** Quand la couvée est née (heure du jeu), comme niveauRuche. */
 export function naissanceRuche(ruche: number, vue: VueBase): number {
   const r = jeu.catalogue!.flottes.combat;

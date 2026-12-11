@@ -656,7 +656,7 @@
 
     <h3 id="wiki-ville">Métropole et Capitale (maquette V5, D738 à D751)</h3>
     <p class="note">
-      <b>Barre du haut</b> : ce que le joueur possède. « Minerai » = tout ce que contient l’Entrepôt, en kg (lien vers l’Entrepôt) ; la date
+      <b>Barre du haut</b> : ce que le joueur possède. « Entrepôt » = tout ce que contient l’Entrepôt, en kg (lien vers l’Entrepôt ; « Minerai » avant D934) ; la date
       s’écrit « Automne, J32 · 08:04 ». Le <b>smartphone</b> remplace les Extensions : Playlist, Journal (le Canal radio), Tiki Bar ; Bloc-note,
       Messages, Calculs, AG et Réglages sont « à venir ». <b>Métropole</b> : les enseignes en cartes par quartier (pendant la prise en main,
       celles qu’elle n’utilise pas sont en « Accès restreint » : visibles, mais fermées, D875), le visiophone et les paniers
@@ -664,6 +664,9 @@
       zone industrielle ne vend que la <b>Gen I</b> (robots, pompes, chaudières, turbines, tourelles) : la suite est fabriquée par la ligue
       Worker (D741). Le <b>Centre de Recyclage</b> n’enlève que les déchets ({c.recyclage.enleve.map((o) => nomObjet(o)).join(', ')}, {nombre(c.recyclage.enlevement_kg_tx, 1)} TX le kg) ;
       la ferraille se vend chez Sellr, et le contrôleur de la Capitale la compte toujours comme déchet gardé à la base (D750, D858).
+      À l’inspection de la base, le contrôleur suppose {nombre(c.capitale.inspection.taux_roche, 1)} kg de déchets par kg de roche brute
+      vendue et {nombre(c.capitale.inspection.taux_raffine, 1)} kg par kg de minerai raffiné ; il en tolère {nombre(c.capitale.inspection.tolerance_pct)} %
+      de moins (D658, D934).
       <b>Agency</b> ne reprend rien : l’occasion se cède au Centre de Recyclage. <b>Repair</b> facture {nombre(c.metropole.repair.tx_par_point, 2)} TX
       le point, arrondi au TX inférieur (le tutoriel laisse donc 1 TX après la réparation). Plus la base est grosse (la
       somme des niveaux de ses bâtiments), plus le point coûte et plus les travaux durent : au-delà du niveau
@@ -816,6 +819,8 @@
 
     <h3 id="wiki-hordes">Hordes de l’Essaim (D896)</h3>
     <p class="note">
+      <b>Numéros</b> (D934) : les couvées de la carte gardent leur numéro ; celles nées d’un nid ou d’une invasion prennent les numéros
+      suivants, dans l’ordre de leur naissance (« Couvée 12 »).
       <b>Production</b> (D902, D903) : une couvée a ses Bâtiments-Couvée, comme une base. Pas de Cœur : chaque bâtiment a sa barre de
       fonctionnement et sa barre de dégâts, et la couvée a les siennes (leur moyenne). Ses dégâts se répartissent sur ses bâtiments, la
       Frontière, devant, en prenant deux fois plus ; un bâtiment abîmé fonctionne d’autant moins. Son <b>Extracteur</b> produit la biomasse

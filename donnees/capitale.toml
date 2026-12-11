@@ -14,7 +14,9 @@ chance_pct = 40.0
 amende_tx = 250
 dechets = ["scories", "ferraille"]
 taux_roche = 0.2
-taux_raffine = 1.0
+# D934 (Jonathan, 11/12, Q-K118 : « le contrôleur attend 0,8 kg par kg, mais avec une marge d'erreur ») : la
+# Raffinerie laisse environ 0,87 kg de déchets par kg (avant : 1 kg attendu, un joueur honnête était à l'amende).
+taux_raffine = 0.8
 tolerance_pct = 10.0
 amende_kg_tx = 1.0
 amende_dechets_min_tx = 150

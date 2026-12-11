@@ -7,7 +7,7 @@
   import { ecart, coordonnees, type Point } from '../../lib/carte';
   import { CHEMIN_BASTIONS, CHEMIN_COUVEES, CHEMIN_SUPERVISEURS, cheminBastion, cheminCouvee, cheminSuperviseur, cheminVue, SUJET_BASE } from '../../lib/ecrans';
   import { santeRuche, toutesRuches } from '../../lib/combat.svelte';
-  import { etatCouvee, naissanceRuche } from '../../lib/couvees';
+  import { etatCouvee, naissanceRuche, numeroCouvee } from '../../lib/couvees';
   import type { Couveuse } from '../../types/Couveuse';
   import { aller } from '../../lib/etat.svelte';
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
@@ -328,7 +328,7 @@
         <span class="genre">{k.nid ? t.genres_couvee.nid : remplir(t.niveau, { n: k.c.niveau })}</span>
       </span>
       <span class="texte">
-        <span class="h3">{remplir(textes.jeu.couvee.titre, { n: k.c.ruche + 1 })}</span>
+        <span class="h3">{remplir(textes.jeu.couvee.titre, { n: numeroCouvee(k.c.ruche, vue) })}</span>
         <span class="statut">{t.statuts_couvee[k.etat]}</span>
         {#if k.c.hordes.length > 0}<span class="hordes">{t.horde_marche}</span>{/if}
         {#if k.etat !== 'detruite'}

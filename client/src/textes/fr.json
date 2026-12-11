@@ -261,7 +261,7 @@
       "ressources_titre": "Ressources de la base",
       "ressources": {
         "tx": "TX",
-        "minerai": "Minerai",
+        "minerai": "Entrepôt",
         "watt": "Watt",
         "cpu": "CPU"
       },

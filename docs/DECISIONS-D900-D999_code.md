@@ -207,3 +207,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 **D933 · 11/12/2026 · Le camp de marché noir seulement à la marée d'équilibre** (Jonathan, Q-K143 : « non, seulement à marée équilibrée » ; change D918) :
 - Un camp s'installe au début de chacun des deux temps d'équilibre du cycle (3 h chacun), toujours ailleurs, et part quand la marée remonte ; plus de camp pendant les marées hautes A et B (`marche_noir::entre`). `chance_pct` reste 100 %.
 - Wiki et texte du rôle à jour ; tests du moteur (`le_camp_est_loin_des_villes…` : tous les camps à l'équilibre) et du serveur. Q-K143 close.
+
+**D934 · 11/12/2026 · Inspection à 0,8 kg par kg raffiné ; case « Entrepôt » ; numéros courts des couvées** (Jonathan, 11/12, D931) :
+- **Inspection** (Q-K118 : « le contrôleur attend 0,8 kg par kg, mais avec une marge d'erreur ») : `taux_raffine` passe de 1,0 à 0,8 kg de déchets par kg de minerai raffiné vendu ; la marge reste `tolerance_pct` = 10 % (il ne compte un manque qu'au-delà). La Raffinerie en laisse environ 0,87 : un joueur honnête n'est plus à l'amende. Le Wiki donne les deux taux et la marge.
+- **Barre du haut** (Q-K116 : « renommer Entrepôt ») : la case « Minerai » s'appelle « Entrepôt » (même chiffre : tout ce que garde l'Entrepôt, en kg ; même lien).
+- **Couvées** (Q-K132 : « Couvée N° court ») : les couvées de la carte gardent leur numéro (rang + 1) ; celles nées d'un nid ou d'une invasion (rangs tirés au-delà du nombre de ruches, jusqu'au million) prennent les numéros suivants, dans l'ordre de leur naissance (`numeroCouvee`, client). L'adresse de la page (`/couvee/…`) ne change pas. Titre de la page, barre du haut, bastion (lien et hordes en approche), liste des couvées.
+- Q-K116, Q-K118 closes ; Q-K132 (4) close.
