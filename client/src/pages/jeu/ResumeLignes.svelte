@@ -116,7 +116,7 @@
 <style>
   /* À 1366, le visiophone passe par-dessus la droite de la page : la table reste à gauche. */
   .table {
-    max-width: 820px;
+    max-width: 760px;
     display: flex;
     flex-direction: column;
     gap: 6px;
