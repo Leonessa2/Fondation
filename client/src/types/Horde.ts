@@ -17,6 +17,10 @@ unites: Array<[string, number]>,
  */
 bastion?: number, 
 /**
+ * D938 : le Superviseur visé (rang à partir de 0).
+ */
+superviseur?: number, 
+/**
  * La base visée : son nom.
  */
 base?: string, 

@@ -43,4 +43,16 @@ degats_bastion_pct: number,
 /**
  * Ce qui en reste quand le bastion tient (ravitaillé au-dessus du seuil), puis avec le renfort des colons.
  */
-facteur_tient: number, facteur_renfort: number, };
+facteur_tient: number, facteur_renfort: number, 
+/**
+ * D938 : une couvée attirée par un bastion pond ses hordes ce nombre de fois plus vite.
+ */
+cadence_bastion: number, 
+/**
+ * D938 : la chance (en %) qu'une horde qui viserait une base frappe plutôt le Superviseur le plus proche.
+ */
+superviseur_pct: number, 
+/**
+ * D938 : contre un Superviseur, les points d'état qu'ôte une horde de la force d'une vague du plus haut niveau.
+ */
+degats_superviseur_pct: number, };

@@ -103,6 +103,27 @@ pub(crate) async fn coups(
             });
         }
     }
+    // D938 : les hordes de l'Essaim arrivées sur un Superviseur (très rarement) l'abîment comme un sabotage.
+    let hordes: Vec<(String, i64, String)> = sqlx::query_as(
+        "select cible, arrivee, unites::text from hordes where planete = $1 \
+         and cible like 'superviseur:%' and arrivee <= $2",
+    )
+    .bind(planete)
+    .bind(t)
+    .fetch_all(&mut *connexion)
+    .await?;
+    for (cible, instant, unites) in hordes {
+        let unites: Vec<(String, usize)> = serde_json::from_str(&unites).unwrap_or_default();
+        let rang = cible
+            .strip_prefix("superviseur:")
+            .and_then(|n| n.parse::<usize>().ok());
+        if let Some(liste) = rang.and_then(|r| par_rang.get_mut(r)) {
+            liste.push(Coup {
+                instant,
+                degats_pct: moteur::hordes::degats_superviseur(ici, &unites),
+            });
+        }
+    }
     Ok(par_rang)
 }
 

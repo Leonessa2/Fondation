@@ -136,7 +136,11 @@
   const couveuse = $derived(couveuses.find((c) => c.ruche === ruche) ?? null);
   const remplie = $derived(couveuse ? part(couveuse) : 0);
   const cibleHorde = (h: Couveuse['hordes'][number]) =>
-    h.bastion !== undefined ? remplir(te.vers_bastion, { nom: nomBastion(h.bastion) }) : remplir(te.vers_base, { nom: h.base ?? '?' });
+    h.bastion !== undefined
+      ? remplir(te.vers_bastion, { nom: nomBastion(h.bastion) })
+      : h.superviseur !== undefined
+        ? remplir(te.vers_superviseur, { n: h.superviseur + 1 })
+        : remplir(te.vers_base, { nom: h.base ?? '?' });
 
   function voirCarte() {
     ui.lieuCarte = `essaim${ruche}`;

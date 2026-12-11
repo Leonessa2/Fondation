@@ -778,7 +778,8 @@ mod tests {
         assert_eq!(d.carte.bastions[0].nom, "Halden");
     }
 
-    /// D862 : la Capitale le fournit (D864 : par ses lots), mais la couvée est un peu plus forte : seul, il perd 0,5 % par heure.
+    /// D862 : la Capitale le fournit (D864 : par ses lots), mais la couvée est plus forte : seul, il perd 0,75 % par
+    /// heure (D938).
     #[test]
     fn seul_un_bastion_perd_lentement() {
         let d = donnees();
@@ -791,12 +792,12 @@ mod tests {
         assert_eq!(a_sec_dans_s(r, &b), None);
         let usure = avancer(r, fiche, &mut b, 10 * 3600, true);
         assert_eq!(usure, 0.0);
-        assert!((b.etat_pct - 95.0).abs() < 1e-6, "{}", b.etat_pct);
+        assert!((b.etat_pct - 92.5).abs() < 1e-6, "{}", b.etat_pct);
         assert!((b.ravitaillement_pct(r) - 60.0).abs() < 1e-9);
         // Une couvée blessée par les flottes presse moins : à moitié, il tient.
         b.pression = 0.5;
         avancer(r, fiche, &mut b, 12 * 3600, true);
-        assert!((b.etat_pct - 96.5).abs() < 1e-6, "{}", b.etat_pct);
+        assert!((b.etat_pct - 93.75).abs() < 1e-6, "{}", b.etat_pct);
     }
 
     /// D862 : rempli par les colons, il prend le dessus et use la couvée, mais puise dans son dépôt.
@@ -815,7 +816,7 @@ mod tests {
         assert_eq!(a_sec_dans_s(r, &b), Some(20 * 3600));
         let usure = avancer(r, fiche, &mut b, 4 * 3600, true);
         assert!((usure - 0.08).abs() < 1e-9, "{usure}");
-        assert!((b.etat_pct - 92.0).abs() < 1e-6, "{}", b.etat_pct);
+        assert!((b.etat_pct - 91.0).abs() < 1e-6, "{}", b.etat_pct);
         assert!((b.ravitaillement_pct(r) - 80.0).abs() < 1e-6);
     }
 

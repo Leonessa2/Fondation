@@ -139,11 +139,13 @@
       "cible_moi": "ta base",
       "cible_bastion": "le Bastion {nom}",
       "cible_base": "la base « {nom} »",
+      "cible_superviseur": "le Superviseur {n}",
       "sienne": "Sa {voie} marche sur {cible} : arrivée dans {temps}.",
       "voie_air": "horde aérienne",
       "voie_sol": "horde terrestre",
       "voir_couvee": "Voir sa couvée",
-      "voir_bastion": "Voir le bastion"
+      "voir_bastion": "Voir le bastion",
+      "voir_superviseur": "Voir le Superviseur"
     },
     "interception": {
       "sorte": "Pillard · {planete}",
@@ -4821,6 +4823,7 @@
         "terrestre": "terrestre",
         "vers_bastion": "le Bastion {nom}",
         "vers_base": "la base « {nom} »",
+        "vers_superviseur": "le Superviseur {n}",
         "aucune_horde": "Aucune horde en marche."
       },
       "titre": "Couvée {n}",

@@ -29,7 +29,11 @@ depart_pct = 60.0
 # perd encore degats_sec_pct_h par heure.
 seuil_pct = 25.0
 renfort_pct = 75.0
-pression_pct_h = 2.5
+# D938 (Jonathan, Q-K130 : « la pression contre les bastions doit être forte et intense : ils doivent être en
+# difficulté et décliner lentement, petit à petit, sur plusieurs jours, pour mobiliser les joueurs ») : 2,75 au lieu
+# de 2,5. Ravitaillé par la Capitale seule, un bastion perd 0,75 %/h (de 100 % à la chute en 4 jours et demi environ,
+# avant 7) ; rempli par les colons, il regagne 0,25 %/h et use la couvée. PROVISOIRE (Q-K149).
+pression_pct_h = 2.75
 tenue_pct_h = 2.0
 renfort_pct_h = 1.0
 renfort_conso_pct = 50.0
@@ -168,11 +172,18 @@ part_aerienne_pct = 33.0
 ratio_defense = 1.0
 degats_geres_pct = 5.0
 force_min = 1.5
-# Contre un bastion : 6 points d'état pour une horde de la force d'une vague du plus haut niveau ; la moitié s'il tient,
-# le quart avec le renfort des colons.
-degats_bastion_pct = 6.0
+# Contre un bastion : 10 points d'état (D938, avant 6) pour une horde de la force d'une vague du plus haut niveau ; la
+# moitié s'il tient, le quart avec le renfort des colons.
+degats_bastion_pct = 10.0
 facteur_tient = 0.5
 facteur_renfort = 0.25
+# D938 (Q-K130 : « priorité aux bastions, puis aux joueurs, et très rarement aux Superviseurs ») : une couvée attirée
+# par un bastion pond ses hordes deux fois plus vite ; une horde qui viserait une base frappe une fois sur vingt le
+# Superviseur le plus proche à sa portée : 15 points d'état pour une horde du plus haut niveau (il répare ensuite,
+# comme après un sabotage). PROVISOIRE (Q-K149).
+cadence_bastion = 2.0
+superviseur_pct = 5.0
+degats_superviseur_pct = 15.0
 
 # D902 (Jonathan, 11/12) : les bâtiments d'une couvée. « Un bâtiment comme l'Excavation = Couveuse ; à la place des
 # robots mineurs ce sont des reines fourmis, et selon le type de reine (reine de Teide, d'Aliare…) cela produit des

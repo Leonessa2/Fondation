@@ -801,9 +801,10 @@
       lot coincé à un Superviseur en panne).
     </p>
     <p class="note">
-      <b>Équilibre</b> : la couvée est un peu plus forte qu’un bastion seul. Elle lui ôte {nombre(c.front.pression_pct_h, 1)} % d’état par heure
+      <b>Équilibre</b> (D938) : la pression est forte, pour que les bastions soient en difficulté et déclinent petit à petit, sur
+      plusieurs jours, si les colons ne viennent pas. La couvée lui ôte {nombre(c.front.pression_pct_h, 1)} % d’état par heure
       (moins si les flottes l’ont blessée) ; ravitaillé au-dessus de {nombre(c.front.seuil_pct)} %, il en regagne {nombre(c.front.tenue_pct_h, 1)}
-      en posant ses plaques : seul, il perd lentement. Rempli par les colons au-dessus de {nombre(c.front.renfort_pct)} %, il prend le dessus
+      en posant ses plaques : seul, il perd {nombre(c.front.pression_pct_h - c.front.tenue_pct_h, 2)} % par heure, et ses hordes l’abîment en plus. Rempli par les colons au-dessus de {nombre(c.front.renfort_pct)} %, il prend le dessus
       (+{nombre(c.front.renfort_pct_h, 1)} % / h) et use la couvée de {nombre(c.front.usure_h * 100, 1)} points de force par heure, mais il tire
       {nombre(c.front.renfort_conso_pct)} % de plus, que la Capitale ne fournit pas. À sec, il perd encore {nombre(c.front.degats_sec_pct_h)} % / h.
       Sous {nombre(c.front.chute_pct)} % d’état, il s’apprête à tomber : les <b>replis</b> qui le couvrent entrent en service. Sur la carte, au zoom K42, un <b>anneau</b> en pointillés entoure chaque couvée tenue, de la couleur de l’état de son bastion.
@@ -860,13 +861,17 @@
       attendent en réserve. Un bastion actif en service <b>attire</b> les attaques des couvées à moins de
       {nombre(c.front.hordes.rayon_attraction_u / 10)} km : leurs hordes marchent sur lui et lui ôtent jusqu’à
       {nombre(c.front.hordes.degats_bastion_pct)} points d’état (pour une horde de la force d’une vague du plus haut niveau ; la moitié s’il
-      tient, le quart avec le renfort des colons). La page du bastion montre les hordes qui marchent sur lui et les coups reçus (D898). Une couvée <b>isolée</b> attaque la base d’un colon à moins de
+      tient, le quart avec le renfort des colons). Attirée par un bastion, une couvée pond ses hordes
+      {nombre(c.front.hordes.cadence_bastion)} fois plus vite (D938). La page du bastion montre les hordes qui marchent sur lui et les coups reçus (D898). Une couvée <b>isolée</b> attaque la base d’un colon à moins de
       {nombre(c.front.hordes.portee_u / 10)} km (une à la fois, pas pendant la prise en main) ; une base dans le rayon d’un bastion actif est
       protégée. Contre une base, la horde est <b>à sa mesure</b> : le combat est rejoué contre la base telle qu’elle
       est (tourelles, gardes, bouclier), et la horde fait {pourcent(c.front.hordes.ratio_defense * 100)} de la plus grande que sa défense tient (qui ne
       lui ôte pas plus de {nombre(c.front.hordes.degats_geres_pct)} points de dégâts ; au moins {nombre(c.front.hordes.force_min, 1)} de
       puissance). Elle devient la vague de la base (voir Périmètre) ; détruire sa
-      couvée avant l’arrivée l’arrête.
+      couvée avant l’arrivée l’arrête. <b>Priorités</b> (D938) : les bastions d’abord, puis les bases des colons, et très rarement les
+      Superviseurs : une horde sur {nombre(100 / c.front.hordes.superviseur_pct)} environ qui viserait une base frappe plutôt le Superviseur le plus
+      proche à portée de sa couvée ; elle lui ôte jusqu’à {nombre(c.front.hordes.degats_superviseur_pct)} points d’état (horde du plus haut
+      niveau), qu’il répare ensuite comme après un sabotage.
     </p>
 
     <h3 id="wiki-essaims">Essaims et colonisation (D847)</h3>

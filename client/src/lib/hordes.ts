@@ -46,6 +46,8 @@ export function cibleEnMots(h: Horde): string {
   const t = textes.jeu.hordes;
   if (h.vers_moi) return t.cible_moi;
   if (h.bastion != null) return remplir(t.cible_bastion, { nom: bastions()[h.bastion]?.nom ?? String(h.bastion + 1) });
+  // D938 : très rarement, une horde frappe un Superviseur.
+  if (h.superviseur != null) return remplir(t.cible_superviseur, { n: h.superviseur + 1 });
   return remplir(t.cible_base, { nom: h.base ?? '' });
 }
 

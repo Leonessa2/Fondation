@@ -10,6 +10,11 @@
 //!   avec une horde à leur mesure (la plus grande que leur défense tient, `ratio_defense`). Un colon
 //!   dans le rayon d'un bastion actif est protégé : le bastion attire la horde.
 //!
+//! - D938 (Jonathan, Q-K130 : « priorité aux bastions, puis aux joueurs, et très rarement aux Superviseurs ») : une
+//!   couvée qui viserait une base frappe parfois (`superviseur_pct`) le Superviseur le plus proche à sa portée ; une
+//!   couvée attirée par un bastion pond ses hordes `cadence_bastion` fois plus vite (« une pression forte et
+//!   intense : ils doivent être en difficulté et décliner lentement, sur plusieurs jours, pour mobiliser les joueurs »).
+//!
 //! Le serveur lance les hordes et les tient pour toute la planète ; une horde vers une base devient la vague de
 //! cette base (D607), que son moteur joue à l'arrivée. Une horde vers un bastion l'abîme à l'arrivée.
 
@@ -47,6 +52,12 @@ pub struct ReglesHordes {
     /// Ce qui en reste quand le bastion tient (ravitaillé au-dessus du seuil), puis avec le renfort des colons.
     pub facteur_tient: f64,
     pub facteur_renfort: f64,
+    /// D938 : une couvée attirée par un bastion pond ses hordes ce nombre de fois plus vite.
+    pub cadence_bastion: f64,
+    /// D938 : la chance (en %) qu'une horde qui viserait une base frappe plutôt le Superviseur le plus proche.
+    pub superviseur_pct: f64,
+    /// D938 : contre un Superviseur, les points d'état qu'ôte une horde de la force d'une vague du plus haut niveau.
+    pub degats_superviseur_pct: f64,
 }
 
 /// Une horde en marche, telle que toute la planète la voit.
@@ -64,6 +75,10 @@ pub struct Horde {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub bastion: Option<usize>,
+    /// D938 : le Superviseur visé (rang à partir de 0).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub superviseur: Option<usize>,
     /// La base visée : son nom.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -197,6 +212,41 @@ pub fn aerienne(d: &Donnees, ruche: usize, instant: i64, niveau: usize) -> bool 
     !unites(d, niveau, true).is_empty()
         && (unites(d, niveau, false).is_empty()
             || crate::flottes::tirage(instant, "horde", ruche) < regles(d).part_aerienne_pct)
+}
+
+/// D938 : une horde qui viserait une base frappe plutôt un Superviseur (très rarement, `superviseur_pct`).
+pub fn vise_superviseur(d: &Donnees, ruche: usize, instant: i64) -> bool {
+    crate::flottes::tirage(instant, "horde_superviseur", ruche) < regles(d).superviseur_pct
+}
+
+/// D938 : le Superviseur le plus proche d'une couvée, à sa portée (`portee_u`).
+pub fn superviseur_a_portee(d: &Donnees, lieu: Point) -> Option<usize> {
+    d.carte
+        .superviseurs
+        .iter()
+        .enumerate()
+        .map(|(k, &p)| (k, trajets::distance(p, lieu)))
+        .filter(|(_, e)| *e <= regles(d).portee_u)
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(k, _)| k)
+}
+
+/// La part d'une horde dans la force d'une vague du plus haut niveau (1 sans référence).
+fn part_du_maximum(d: &Donnees, unites: &[(String, usize)]) -> f64 {
+    let haut = d.flottes.combat.niveaux.max(1);
+    let reference =
+        force(d, &self::unites(d, haut, false)).max(force(d, &self::unites(d, haut, true)));
+    if reference > 0.0 {
+        force(d, unites) / reference
+    } else {
+        1.0
+    }
+}
+
+/// D938 : les points d'état qu'une horde ôte à un Superviseur à son arrivée (il répare ensuite, comme après un
+/// sabotage).
+pub fn degats_superviseur(d: &Donnees, unites: &[(String, usize)]) -> f64 {
+    (regles(d).degats_superviseur_pct * part_du_maximum(d, unites)).clamp(0.0, 100.0)
 }
 
 /// La force d'une horde : la somme de la puissance de ses unités.
@@ -345,14 +395,7 @@ pub fn degats_bastion(
     unites: &[(String, usize)],
 ) -> f64 {
     let h = regles(d);
-    let haut = d.flottes.combat.niveaux.max(1);
-    let reference =
-        force(d, &self::unites(d, haut, false)).max(force(d, &self::unites(d, haut, true)));
-    let part = if reference > 0.0 {
-        force(d, unites) / reference
-    } else {
-        1.0
-    };
+    let part = part_du_maximum(d, unites);
     let (tient, renfort) = crate::front::tient_ou_renfort(r, b);
     let facteur = if renfort {
         h.facteur_renfort
@@ -478,6 +521,7 @@ mod tests {
             aerienne: false,
             unites: Vec::new(),
             bastion: None,
+            superviseur: None,
             base: None,
             vers_moi: true,
             depart: 1_800_000_000,
@@ -486,6 +530,32 @@ mod tests {
         };
         assert!(trajets::distance(h.ou(arrivee_sol), base) < 15.0);
         assert!(trajets::distance(h.ou(1_800_000_000), ruche) < 15.0);
+    }
+
+    /// D938 : très rarement, une horde frappe un Superviseur à sa portée ; ses dégâts suivent sa force.
+    #[test]
+    fn les_superviseurs_sont_rarement_vises() {
+        let d = donnees();
+        let r = regles(d);
+        let n = (0..2000)
+            .filter(|&k| vise_superviseur(d, 3, 1_800_000_000 + k * 3600))
+            .count();
+        let pct = n as f64 / 20.0;
+        assert!(pct > 0.0 && pct < r.superviseur_pct * 2.0, "{pct}");
+        let s = d.carte.superviseurs[0];
+        assert_eq!(superviseur_a_portee(d, s), Some(0));
+        let (sol, air) = (
+            unites(d, d.flottes.combat.niveaux, false),
+            unites(d, d.flottes.combat.niveaux, true),
+        );
+        let haut = if force(d, &sol) >= force(d, &air) {
+            sol
+        } else {
+            air
+        };
+        assert!((degats_superviseur(d, &haut) - r.degats_superviseur_pct).abs() < 1e-6);
+        assert!(degats_superviseur(d, &unites(d, 1, false)) < r.degats_superviseur_pct);
+        assert!(r.cadence_bastion >= 1.0);
     }
 
     /// Un bastion qui tient prend moins qu'un bastion à sec.

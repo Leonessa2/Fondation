@@ -167,17 +167,33 @@ pub(crate) async fn avancer(
             }
             (true, None) => sortie_le,
         };
+        // D938 : attirée par un bastion, elle pond ses hordes plus vite (une pression forte sur le front).
+        let attire = hordes::bastion_attire(d, &base.bastions, lieu);
+        let plein = match attire {
+            Some(_) => ((plein as f64) / regles.cadence_bastion.max(1.0)).round() as i64,
+            None => plein,
+        }
+        .max(1);
         // D902 : l'Essaimoir tient un nombre de hordes en marche en même temps.
         let en_marche = en_route.iter().filter(|(r, _)| *r == ruche).count();
         if instant < sortie_le + plein || en_marche >= moteur::couvees::hordes_max(d, niveau) {
             continue;
         }
         // La cible : le bastion actif qui l'attire, sinon la base la plus proche à sa portée (pas protégée par un
-        // bastion, hors prise en main, sans horde déjà en route vers elle).
-        let cible: Option<(String, Point, Option<Uuid>)> =
-            match hordes::bastion_attire(d, &base.bastions, lieu) {
-                Some(b) => Some((format!("bastion:{b}"), d.carte.bastions[b].point, None)),
-                None => colons
+        // bastion, hors prise en main, sans horde déjà en route vers elle) ; D938 : très rarement, à la place de la
+        // base, le Superviseur le plus proche à sa portée.
+        let vers_superviseur = || {
+            hordes::superviseur_a_portee(d, lieu)
+                .filter(|s| {
+                    let id = format!("superviseur:{s}");
+                    !en_route.iter().any(|(_, x)| *x == id)
+                })
+                .map(|s| (format!("superviseur:{s}"), d.carte.superviseurs[s], None))
+        };
+        let cible: Option<(String, Point, Option<Uuid>)> = match attire {
+            Some(b) => Some((format!("bastion:{b}"), d.carte.bastions[b].point, None)),
+            None => {
+                let base_visee = colons
                     .iter()
                     .filter(|c| c.3.unwrap_or(0) >= i64::from(TUTO_LIBRE))
                     .filter(|c| {
@@ -191,8 +207,15 @@ pub(crate) async fn avancer(
                             && hordes::bastion_attire(d, &base.bastions, p).is_none()
                     })
                     .min_by(|a, b| a.2.total_cmp(&b.2))
-                    .map(|(c, p, _)| (format!("base:{}", c.0), p, Some(c.0))),
-            };
+                    .map(|(c, p, _)| (format!("base:{}", c.0), p, Some(c.0)));
+                match base_visee {
+                    Some(b) if hordes::vise_superviseur(d, rang, instant) => {
+                        vers_superviseur().or(Some(b))
+                    }
+                    autre => autre,
+                }
+            }
+        };
         let Some((cible, point, colon)) = cible else {
             continue;
         };
@@ -278,6 +301,10 @@ pub(crate) async fn avancer(
                     .iter()
                     .find(|x| x.0.to_string() == c)
                     .map(|x| position(d, x.2)),
+                Some(("superviseur", n)) => n
+                    .parse::<usize>()
+                    .ok()
+                    .and_then(|s| d.carte.superviseurs.get(s).copied()),
                 _ => None,
             };
             let ancien: moteur::trajets::Chemin = serde_json::from_str(&chemin).unwrap_or_default();
@@ -367,6 +394,9 @@ pub(crate) async fn avancer(
                 let bastion = cible
                     .strip_prefix("bastion:")
                     .and_then(|n| n.parse::<usize>().ok());
+                let superviseur = cible
+                    .strip_prefix("superviseur:")
+                    .and_then(|n| n.parse::<usize>().ok());
                 let nom = cible.strip_prefix("base:").and_then(|id| {
                     colons
                         .iter()
@@ -379,6 +409,7 @@ pub(crate) async fn avancer(
                     aerienne,
                     unites: lire_unites(&unites),
                     bastion,
+                    superviseur,
                     base: nom,
                     vers_moi: cible == moi,
                     depart,
@@ -428,6 +459,10 @@ pub struct HordeEnRoute {
     #[ts(optional)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bastion: Option<usize>,
+    /// D938 : le Superviseur visé (son rang).
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub superviseur: Option<usize>,
     #[ts(optional)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub base: Option<String>,
@@ -443,12 +478,23 @@ pub struct HordeEnRoute {
 pub(crate) async fn couveuses(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
+    bastions: &std::collections::BTreeMap<usize, moteur::front::EtatBastion>,
     instant: i64,
 ) -> Resultat<Vec<Couveuse>> {
     let d = donnees_de(planete);
-    type Ligne = (i32, i64, f64, Option<i64>, Option<i64>, Option<i64>);
+    type Ligne = (
+        i32,
+        i64,
+        f64,
+        Option<i64>,
+        Option<i64>,
+        Option<i64>,
+        Option<f64>,
+        Option<f64>,
+    );
     let couvees: Vec<Ligne> = sqlx::query_as(
-        "select ruche, nee_le, sante, detruite_le, sortie_le, pause_le from couvees where planete = $1 order by ruche",
+        "select ruche, nee_le, sante, detruite_le, sortie_le, pause_le, x, y from couvees where planete = $1 \
+         order by ruche",
     )
     .bind(planete)
     .fetch_all(&mut *connexion)
@@ -464,7 +510,7 @@ pub(crate) async fn couveuses(
     .fetch_all(&mut *connexion)
     .await?;
     let mut liste = Vec::new();
-    for (ruche, nee_le, sante, detruite_le, sortie_le, pause) in couvees {
+    for (ruche, nee_le, sante, detruite_le, sortie_le, pause, x, y) in couvees {
         let Ok(rang) = usize::try_from(ruche) else {
             continue;
         };
@@ -475,6 +521,9 @@ pub(crate) async fn couveuses(
         let hordes_en_marche = marches.iter().filter(|m| m.0 == ruche).map(
             |(_, cible, aerienne, depart, arrivee, unites, nom)| HordeEnRoute {
                 bastion: cible.strip_prefix("bastion:").and_then(|b| b.parse().ok()),
+                superviseur: cible
+                    .strip_prefix("superviseur:")
+                    .and_then(|b| b.parse().ok()),
                 base: nom.clone(),
                 aerienne: *aerienne,
                 depart: *depart,
@@ -489,7 +538,21 @@ pub(crate) async fn couveuses(
             detruite: detruite_le.is_some_and(|t| t <= instant),
             depuis: sortie_le,
             pause,
-            plein_s: moteur::couvees::remplissage_s(d, nee_le, sante, instant).max(1),
+            plein_s: {
+                // D938 : attirée par un bastion, elle pond plus vite (comme dans `avancer`).
+                let plein = moteur::couvees::remplissage_s(d, nee_le, sante, instant).max(1);
+                let lieu = x
+                    .zip(y)
+                    .map(|(x, y)| [x, y])
+                    .or_else(|| d.carte.ruches.get(rang).copied());
+                match lieu.and_then(|l| hordes::bastion_attire(d, bastions, l)) {
+                    Some(_) => {
+                        ((plein as f64) / d.front.hordes.cadence_bastion.max(1.0)).round() as i64
+                    }
+                    None => plein,
+                }
+                .max(1)
+            },
             production: if sol.is_empty() {
                 hordes::unites(d, niveau, true)
             } else {

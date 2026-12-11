@@ -153,7 +153,8 @@ pub async fn panneau(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
             .into_iter()
             .filter(|r| r.debut <= maintenant && maintenant < r.fin)
             .collect(),
-        couveuses: crate::hordes::couveuses(&mut transaction, &planete, maintenant).await?,
+        couveuses: crate::hordes::couveuses(&mut transaction, &planete, &base.bastions, maintenant)
+            .await?,
         camps: moteur::marche_noir::entre(ici, maintenant, maintenant + 30 * 86_400),
         planete,
         maintenant,

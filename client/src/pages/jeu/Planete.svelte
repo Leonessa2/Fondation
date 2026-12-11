@@ -2056,6 +2056,8 @@
         <Lien vers={cheminCouvee(fiche.horde.ruche)} classe="btn">{th.voir_couvee}</Lien>
         {#if fiche.horde.bastion != null}
           <Lien vers={cheminBastion(fiche.horde.bastion)} classe="btn">{th.voir_bastion}</Lien>
+        {:else if fiche.horde.superviseur != null}
+          <Lien vers={cheminSuperviseur(fiche.horde.superviseur)} classe="btn">{th.voir_superviseur}</Lien>
         {/if}
       {:else if fiche.menace}
         <!-- Les boutons d'interception sont plus haut. -->

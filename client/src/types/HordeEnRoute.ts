@@ -7,4 +7,8 @@ export type HordeEnRoute = {
 /**
  * Le bastion visé (son rang), ou le nom de la base visée.
  */
-bastion?: number, base?: string, aerienne: boolean, depart: number, arrivee: number, unites: Array<[string, number]>, };
+bastion?: number, 
+/**
+ * D938 : le Superviseur visé (son rang).
+ */
+superviseur?: number, base?: string, aerienne: boolean, depart: number, arrivee: number, unites: Array<[string, number]>, };
