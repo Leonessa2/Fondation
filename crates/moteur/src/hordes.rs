@@ -283,6 +283,26 @@ pub fn tracer(
     Some((chemin, arrivee))
 }
 
+/// D900 : une horde au sol en marche reprend son chemin à `instant` (un barrage vient de céder) : la part faite du
+/// chemin, puis le meilleur chemin du point atteint vers `vers` sur la carte du moment ; son arrivée suit, à la même
+/// vitesse. Rien s'il n'y a plus de chemin au sol (elle garde alors l'ancien).
+pub fn retracer(
+    d: &Donnees,
+    ruptures: &[crate::marees::Rupture],
+    chemin: &Chemin,
+    depart: i64,
+    instant: i64,
+    vers: Point,
+) -> Option<(Chemin, i64)> {
+    let v = regles(d).vitesse_sol_u_h.max(1e-6);
+    let fait = ((instant - depart).max(0) as f64 / 3600.0 * v).min(trajets::longueur(chemin));
+    let ici = trajets::point_a(chemin, fait);
+    let (suite, _) = tracer(d, ruptures, ici, vers, false, instant)?;
+    let tout = crate::flottes::raccorder(chemin, fait, suite);
+    let arrivee = depart + (trajets::longueur(&tout) / v * 3600.0).round() as i64;
+    Some((tout, arrivee))
+}
+
 /// Les points d'état qu'une horde ôte à un bastion à son arrivée : selon sa force (rapportée à la vague du plus haut
 /// niveau, les deux sortes ensemble), moins s'il tient, encore moins avec le renfort des colons.
 pub fn degats_bastion(
@@ -448,5 +468,26 @@ mod tests {
         sec.carburant_kg = 0.0;
         assert!(degats_bastion(d, r, &plein, &sol) < degats_bastion(d, r, &sec, &sol));
         assert!(degats_bastion(d, r, &sec, &sol) > 0.0);
+    }
+
+    /// D900 : une horde au sol qui reprend son chemin garde la part faite, et repart du point atteint.
+    #[test]
+    fn une_horde_reprend_son_chemin_la_ou_elle_est() {
+        let d = donnees();
+        let de = d.carte.ruches[0];
+        let vers = d.carte.bastions[0].point;
+        let (chemin, arrivee) = tracer(d, &[], de, vers, false, 10_000).unwrap();
+        let instant = 10_000 + (arrivee - 10_000) / 2;
+        let (nouveau, fin) = retracer(d, &[], &chemin, 10_000, instant, vers).unwrap();
+        let v = regles(d).vitesse_sol_u_h;
+        let fait = (instant - 10_000) as f64 / 3600.0 * v;
+        let (a, b) = (
+            trajets::point_a(&chemin, fait),
+            trajets::point_a(&nouveau, fait),
+        );
+        assert!(trajets::distance(a, b) < 1.0, "{a:?} {b:?}");
+        assert!(fin > instant);
+        let bout = trajets::point_a(&nouveau, trajets::longueur(&nouveau));
+        assert!(trajets::distance(bout, vers) < 30.0, "{bout:?} {vers:?}");
     }
 }

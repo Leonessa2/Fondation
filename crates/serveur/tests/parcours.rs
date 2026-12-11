@@ -3517,3 +3517,154 @@ async fn le_panneau_remet_tout_a_zero(base: PgPool) {
         .await;
     assert_eq!(apres.statut, StatusCode::UNAUTHORIZED);
 }
+
+/// D896, D898, D900 : les couvées pleines lancent leurs hordes (vers un bastion en service ou une base), les hordes
+/// arrivées sur un bastion sont comptées une fois avec leurs dégâts, et une horde vers la base devient sa vague.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn les_hordes_de_l_essaim(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_FINI};
+
+    let banc = banc(base.clone());
+    let tom = banc.joueur_confirme("tom@exemple.fr", "Tom", MDP).await;
+    let lu = banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    let d = moteur::donnees::donnees();
+    let (compte, texte): (uuid::Uuid, String) =
+        sqlx::query_as("select compte_id, etat::text from bases where nom = 'Avant-poste de Tom'")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+    etat.tutoriel = TUTO_FINI;
+    sqlx::query("update bases set etat = $2::jsonb where compte_id = $1")
+        .bind(compte)
+        .bind(serde_json::to_string(&etat).unwrap())
+        .execute(&base)
+        .await
+        .unwrap();
+    // Toutes les Couveuses sont pleines.
+    sqlx::query("update couvees set sortie_le = sortie_le - 864000 where planete = 'teide'")
+        .execute(&base)
+        .await
+        .unwrap();
+    let lu = banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    let hordes: Vec<(String, String, String, i64, i64)> = sqlx::query_as(
+        "select cible, unites::text, chemin::text, depart, arrivee from hordes where planete = 'teide'",
+    )
+    .fetch_all(&base)
+    .await
+    .unwrap();
+    assert!(!hordes.is_empty());
+    for (cible, unites, chemin, depart, arrivee) in &hordes {
+        assert!(arrivee > depart, "{cible}");
+        assert!(
+            unites.len() > 2 && chemin.len() > 2,
+            "{cible} {unites} {chemin}"
+        );
+        if let Some(rang) = cible.strip_prefix("bastion:") {
+            let rang: usize = rang.parse().unwrap();
+            assert!(moteur::hordes::proche_du_nid(d, rang), "{rang}");
+        } else {
+            assert!(cible.starts_with("base:"), "{cible}");
+        }
+    }
+    assert!(lu.corps["etat"]["hordes"]
+        .as_array()
+        .is_some_and(|h| !h.is_empty()));
+
+    // Les hordes arrivent sur les bastions : comptées une fois, avec leurs dégâts (D898).
+    let vers_bastions = hordes
+        .iter()
+        .filter(|h| h.0.starts_with("bastion:"))
+        .count();
+    assert!(vers_bastions > 0);
+    sqlx::query("update hordes set depart = depart - 100, arrivee = depart - 99 where cible like 'bastion:%'")
+        .execute(&base)
+        .await
+        .unwrap();
+    let lu = banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    let (restent, comptees): (i64, i64) = sqlx::query_as(
+        "select count(*) filter (where not appliquee), count(degats) from hordes \
+         where planete = 'teide' and cible like 'bastion:%'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!((restent, comptees as usize), (0, vers_bastions));
+    let front = banc
+        .appel(Method::GET, "/api/front", None, Some(&tom))
+        .await;
+    assert_eq!(front.statut, StatusCode::OK, "{:?}", front.corps);
+    let coups: usize = front
+        .corps
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|b| b["coups"].as_array().map_or(0, Vec::len))
+        .sum();
+    assert_eq!(coups, vers_bastions.min(10 * d.carte.bastions.len()));
+
+    // D900 : un barrage cède pendant la marche d'une horde au sol : elle repart du point atteint.
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let vers = d.carte.bastions[0].point;
+    let (chemin, arrivee) =
+        moteur::hordes::tracer(d, &[], d.carte.ruches[0], vers, false, maintenant - 600).unwrap();
+    let id: i64 = sqlx::query_scalar(
+        "insert into hordes (planete, ruche, cible, aerienne, unites, chemin, depart, arrivee, appliquee) \
+         values ('teide', 0, 'bastion:0', false, '[[\"gru\", 3]]', $1::jsonb, $2, $3, false) returning id",
+    )
+    .bind(serde_json::to_string(&chemin).unwrap())
+    .bind(maintenant - 600)
+    .bind(arrivee)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    sqlx::query(
+        "insert into barrages_rompus (planete, barrage, debut, fin) values ('teide', 1, $1, $2)",
+    )
+    .bind(maintenant - 10)
+    .bind(maintenant + 86_400)
+    .execute(&base)
+    .await
+    .unwrap();
+    let lu = banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    let trace: Option<i64> = sqlx::query_scalar("select trace_le from hordes where id = $1")
+        .bind(id)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert!(trace.is_some_and(|t| t >= maintenant - 10), "{trace:?}");
+
+    // Une horde vers la base de Tom devient sa vague, avec ses unités.
+    sqlx::query("delete from hordes where cible = $1")
+        .bind(format!("base:{compte}"))
+        .execute(&base)
+        .await
+        .unwrap();
+    sqlx::query("update bases set etat = etat - 'vague' where compte_id = $1")
+        .bind(compte)
+        .execute(&base)
+        .await
+        .unwrap();
+    sqlx::query(
+        "insert into hordes (planete, ruche, cible, aerienne, unites, chemin, depart, arrivee) \
+         values ('teide', 0, $1, false, '[[\"gru\", 3]]', '[[0, 0, 0], [10, 0, 10]]', $2, $3)",
+    )
+    .bind(format!("base:{compte}"))
+    .bind(maintenant - 60)
+    .bind(maintenant + 3600)
+    .execute(&base)
+    .await
+    .unwrap();
+    let lu = banc.appel(Method::GET, "/api/base", None, Some(&tom)).await;
+    assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    let vague = &lu.corps["etat"]["vague"];
+    assert_eq!(vague["unites"], json!([["gru", 3]]), "{vague:?}");
+    assert_eq!(vague["arrivee"].as_i64(), Some(maintenant + 3600));
+}

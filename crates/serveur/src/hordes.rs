@@ -212,6 +212,73 @@ pub(crate) async fn avancer(
         en_route.push((ruche, cible));
     }
 
+    // D900 : un barrage qui cède après le dernier tracé d'une horde au sol la fait repartir du point atteint.
+    if let Some(derniere) = ruptures
+        .iter()
+        .map(|r| r.debut)
+        .filter(|&t| t <= instant)
+        .max()
+    {
+        type Marche = (i64, String, String, i64, i64);
+        let marches: Vec<Marche> = sqlx::query_as(
+            "select id, cible, chemin::text, depart, coalesce(trace_le, depart) from hordes \
+             where planete = $1 and not aerienne and depart < $2 and arrivee > $2 \
+             and coalesce(trace_le, depart) < $3 for update",
+        )
+        .bind(planete)
+        .bind(instant)
+        .bind(derniere)
+        .fetch_all(&mut *connexion)
+        .await?;
+        for (id, cible, chemin, depart, _) in marches {
+            let vers = match cible.split_once(':') {
+                Some(("bastion", n)) => n
+                    .parse::<usize>()
+                    .ok()
+                    .and_then(|b| d.carte.bastions.get(b))
+                    .map(|b| b.point),
+                Some(("base", c)) => colons
+                    .iter()
+                    .find(|x| x.0.to_string() == c)
+                    .map(|x| position(d, x.2)),
+                _ => None,
+            };
+            let ancien: moteur::trajets::Chemin = serde_json::from_str(&chemin).unwrap_or_default();
+            let nouveau =
+                vers.and_then(|v| hordes::retracer(d, &ruptures, &ancien, depart, instant, v));
+            let requete = match nouveau {
+                Some((chemin, arrivee)) => sqlx::query(
+                    "update hordes set chemin = $2::jsonb, arrivee = $3, trace_le = $4 where id = $1",
+                )
+                .bind(id)
+                .bind(serde_json::to_string(&chemin).unwrap_or_default())
+                .bind(arrivee)
+                .bind(instant),
+                // Plus de chemin au sol : elle garde l'ancien (Q-K131).
+                None => sqlx::query("update hordes set trace_le = $2 where id = $1")
+                    .bind(id)
+                    .bind(instant),
+            };
+            requete.execute(&mut *connexion).await?;
+        }
+    }
+    // Une horde déjà remise au colon, retracée depuis : sa vague arrive à la nouvelle heure.
+    if let Some(v) = base.vague.as_mut().filter(|v| !v.unites.is_empty()) {
+        let arrivee: Option<i64> = sqlx::query_scalar(
+            "select arrivee from hordes where planete = $1 and cible = $2 and remise and ruche = $3 \
+             and arrivee > $4 order by arrivee limit 1",
+        )
+        .bind(planete)
+        .bind(format!("base:{compte_id}"))
+        .bind(i32::try_from(v.ruche).unwrap_or(i32::MAX))
+        .bind(base.calcule_le)
+        .fetch_optional(&mut *connexion)
+        .await?;
+        if let Some(a) = arrivee {
+            v.arrivee = a;
+        }
+    }
+
     // Les hordes qui viennent sur la base du colon deviennent sa vague (la plus proche d'abord).
     type Remise = (i64, i32, bool, String, i64);
     let remises: Vec<Remise> = sqlx::query_as(
