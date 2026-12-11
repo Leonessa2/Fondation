@@ -96,6 +96,10 @@
     "sans_jeton": "Cette page s’ouvre depuis le lien reçu par mail."
   },
   "jeu": {
+    "regions": {
+      "capitale": "Région de la Capitale",
+      "ville": "Région de {ville}"
+    },
     "embuscade": {
       "embusquer": "Embuscade avec {nom}",
       "parti": "{nom} part en embuscade : elle engagera la première flotte hostile qui passe à portée.",
@@ -668,6 +672,9 @@
       "intro": "Chaque contribution (TX ou pièces de ton Entrepôt) fait avancer un chantier pour toute la planète et rapporte des points de civisme : badge, classement, et la reconnaissance éternelle d’Angie (non transférable).",
       "niveau": "NIV {n} → {suivant}",
       "niveau_max": "NIV {n} · MAX",
+      "radar_niveau": "Radar NIV {n} → {suivant} / {max}",
+      "radar_niveau_max": "Radar NIV {n} · MAX",
+      "radar_effet": "repérage {reperage} % · détection {pct} %",
       "contributeurs": "{n} contributeurs à ce niveau",
       "donner_tx": "TX à donner (tu en as {n})",
       "donner_objet": "{objet} (en stock : {n})",
@@ -679,7 +686,7 @@
         "radar": {
           "nom": "Radars des Superviseurs",
           "tag": "Sécurité",
-          "texte": "Détecte mieux les cargaisons étrangères au retour des flottes, et repère mieux les vaisseaux étrangers qui passent : plus de contrebandiers à l’Avis de Recherche, plus de pillards au sonar.",
+          "texte": "Un projet par région : monte de 10 niveaux le Radar de tous les Superviseurs de la région. Ils repèrent mieux les vaisseaux étrangers qui passent (plus de pillards au sonar) et détectent mieux les cargaisons étrangères au retour des flottes de la région (plus de contrebandiers à l’Avis de Recherche).",
           "effet": "détection {n} %"
         },
         "bastion_depot": { "nom": "Dépôt des bastions", "tag": "Bastions", "texte": "Agrandit le Dépôt de tous les bastions de la planète : plus de carburant et de plaques en réserve.", "effet": "capacité {n} %" },
@@ -4885,6 +4892,7 @@
       "actif": "actif · encore {temps}",
       "repos": "au repos",
       "detection": "Détection",
+      "reperage": "Repérage des étrangers",
       "emetteur_jauge": "Vers repoussés",
       "aucun_lot": "Aucun lot chez lui.",
       "lot_pour": "Lot pour {nom}",
@@ -4900,7 +4908,7 @@
       "pouvoirs": {
         "gare": "garde {n} lots en attente",
         "douane": "frais {pct} % · {tx} TX par tonne et par 100 km",
-        "radar": "détection de l’exotique {pct} % · repérage des étrangers {reperage} %",
+        "radar": "{region} · Radar niveau {niveau} / {max} · repérage des étrangers {reperage} % · détection de l’exotique au retour {pct} %",
         "globe": "réparation {v} % / h · riposte {riposte} points",
         "emetteur": "projet de la Capitale, à financer à nouveau toutes les 6 h"
       },

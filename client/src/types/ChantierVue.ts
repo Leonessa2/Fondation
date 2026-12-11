@@ -15,4 +15,9 @@ contributeurs: number,
 /**
  * Un projet (D828) : il revient à chaque financement, et agit encore tant de secondes réelles.
  */
-projet: boolean, actif_reste_s?: number, };
+projet: boolean, actif_reste_s?: number, 
+/**
+ * D936 : un chantier par région : la région (`capitale` ou l'identifiant de sa Métropole) ; `id` est alors
+ * `{chantier}@{région}`.
+ */
+region?: string, };

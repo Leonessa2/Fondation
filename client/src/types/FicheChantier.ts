@@ -13,4 +13,8 @@ effet_base: number, effet_par_niveau: number,
  * Un **projet** (D828) plutôt qu'un chantier : chaque fois qu'il est financé, il agit pendant tant de
  * secondes, puis on le finance à nouveau (ses niveaux reviennent en boucle).
  */
-projet_s: number | null, niveau: Array<NiveauChantier>, };
+projet_s: number | null, 
+/**
+ * D936 : un chantier par région (`regions.rs`) : chaque région a son avancement, sous la clé `{id}@{région}`.
+ */
+par_region: boolean, niveau: Array<NiveauChantier>, };

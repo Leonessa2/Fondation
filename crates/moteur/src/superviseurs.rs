@@ -43,29 +43,74 @@ pub struct ReglesSuperviseurs {
     pub solidite_metropole: f64,
     pub solidite_capitale: f64,
     /// D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
-    /// D850 : celle d'un Superviseur de niveau 1 (projet « Radars des Superviseurs » de la Capitale pas encore monté).
+    /// D936 : celle d'un Radar au niveau de départ (`radar_depart`).
     pub reperage_pct: f64,
-    /// D850 : ce que chaque niveau du projet « Radars des Superviseurs » ajoute à cette chance.
-    #[serde(default)]
-    pub reperage_par_niveau_pct: f64,
+    /// D936 (Jonathan, Q-K144 : « départ niveau 10, et au niveau 100 on est dans les 85 % ») : le bâtiment Radar de
+    /// chaque Superviseur part de `radar_depart`, chaque projet de la Capitale dans sa région lui ajoute
+    /// `radar_par_projet` niveaux, jusqu'à `radar_max`, où la chance vaut `reperage_max_pct` (toujours un échec possible).
+    pub radar_depart: u32,
+    pub radar_par_projet: u32,
+    pub radar_max: u32,
+    pub reperage_max_pct: f64,
+    /// D936 : la chance de chaque Superviseur, par rang, d'après le Radar de sa région (vide : `reperage_pct` pour tous).
+    #[serde(skip)]
+    #[ts(skip)]
+    pub reperage_par_rang: Vec<f64>,
     /// D851 : un radar de bord qui marche multiplie le rayon de détection de la flotte.
     pub detection_radar_x: f64,
 }
 
 impl ReglesSuperviseurs {
-    /// D850 : la chance (%) de repérage des Superviseurs d'une planète dont le projet « Radars des Superviseurs » de la
-    /// Capitale est à ce niveau.
-    pub fn chance_reperage(&self, niveau_radar: u32) -> f64 {
-        (self.reperage_pct + self.reperage_par_niveau_pct * f64::from(niveau_radar))
-            .clamp(0.0, 100.0)
+    /// D936 : le niveau du bâtiment Radar après tant de projets de la Capitale dans sa région.
+    pub fn niveau_radar(&self, projets: u32) -> u32 {
+        self.radar_depart
+            .saturating_add(self.radar_par_projet.saturating_mul(projets))
+            .min(self.radar_max)
     }
 
-    /// D850 : les mêmes règles, la chance de repérage réglée sur ce niveau de radars.
-    pub fn au_niveau(&self, niveau_radar: u32) -> Self {
+    /// D936 : la chance (%) de repérage d'un Superviseur dont le Radar est à ce niveau : `reperage_pct` au départ,
+    /// `reperage_max_pct` au niveau maximal, en ligne droite entre les deux.
+    pub fn chance_reperage(&self, niveau: u32) -> f64 {
+        let etendue = f64::from(self.radar_max.saturating_sub(self.radar_depart).max(1));
+        let part = (f64::from(niveau.saturating_sub(self.radar_depart)) / etendue).clamp(0.0, 1.0);
+        (self.reperage_pct + (self.reperage_max_pct - self.reperage_pct) * part).clamp(0.0, 100.0)
+    }
+
+    /// Les mêmes règles, tous les Superviseurs au Radar d'une région qui a reçu tant de projets.
+    pub fn au_niveau(&self, projets: u32) -> Self {
         Self {
-            reperage_pct: self.chance_reperage(niveau_radar),
+            reperage_pct: self.chance_reperage(self.niveau_radar(projets)),
+            reperage_par_rang: Vec::new(),
             ..self.clone()
         }
+    }
+
+    /// D936 : les mêmes règles, chaque Superviseur de la planète `ici` au Radar de sa région (`niveaux` : ceux des
+    /// chantiers de la planète, clés `radar@{région}`).
+    pub fn par_region(&self, ici: &Donnees, niveaux: &crate::batiments_etat::Niveaux) -> Self {
+        let reperage_par_rang = (0..ici.carte.superviseurs.len())
+            .map(|rang| {
+                let region = crate::regions::du_superviseur(ici, rang).unwrap_or_default();
+                let projets = niveaux
+                    .get(&crate::regions::cle(crate::chantiers::RADAR, &region))
+                    .copied()
+                    .unwrap_or(0);
+                self.chance_reperage(self.niveau_radar(projets))
+            })
+            .collect();
+        Self {
+            reperage_pct: self.chance_reperage(self.radar_depart),
+            reperage_par_rang,
+            ..self.clone()
+        }
+    }
+
+    /// La chance de repérage du Superviseur de ce rang.
+    pub fn chance_de(&self, rang: usize) -> f64 {
+        self.reperage_par_rang
+            .get(rang)
+            .copied()
+            .unwrap_or(self.reperage_pct)
     }
 }
 
@@ -314,7 +359,7 @@ pub fn reperage(
                 continue;
             }
             tires.insert(rang);
-            if tirage_reperage(graine, rang) < r.reperage_pct {
+            if tirage_reperage(graine, rang) < r.chance_de(rang) {
                 return Some(t);
             }
         }
@@ -619,13 +664,31 @@ mod tests_d844 {
         assert!(en_vue(ici, &r, s, s, true) >= 1);
     }
 
-    /// D850 : 15 % au niveau 1 (projet des radars pas monté), puis chaque niveau du projet en ajoute ; jamais plus de 100 %.
+    /// D936 : le Radar part du niveau 10 (15 %), chaque projet de la région lui ajoute 10 niveaux, jusqu'au niveau 100
+    /// (85 %, jamais 100 %) ; chaque Superviseur tire avec le Radar de sa région.
     #[test]
-    fn la_chance_de_reperage_suit_les_radars() {
-        let r = &crate::donnees::donnees().flottes.combat.sabotage;
-        assert_eq!(r.chance_reperage(0), 15.0);
-        assert!(r.chance_reperage(5) > r.chance_reperage(1));
-        assert_eq!(r.chance_reperage(1000), 100.0);
-        assert_eq!(r.au_niveau(2).reperage_pct, r.chance_reperage(2));
+    fn la_chance_de_reperage_suit_le_radar_de_la_region() {
+        let d = crate::donnees::donnees();
+        let r = &d.flottes.combat.sabotage;
+        assert_eq!(r.niveau_radar(0), 10);
+        assert_eq!(r.niveau_radar(3), 40);
+        assert_eq!(r.niveau_radar(50), 100);
+        assert_eq!(r.chance_reperage(10), 15.0);
+        assert!((r.chance_reperage(100) - 85.0).abs() < 1e-9);
+        assert!(r.chance_reperage(55) > r.chance_reperage(20));
+        assert_eq!(r.chance_reperage(1000), r.chance_reperage(100));
+        assert_eq!(r.au_niveau(2).reperage_pct, r.chance_reperage(30));
+        // Deux projets dans la région du Superviseur 0 : lui seul (et ceux de sa région) en profitent.
+        let ici = donnees_de("teide");
+        let region = crate::regions::du_superviseur(ici, 0).unwrap();
+        let niveaux: crate::batiments_etat::Niveaux =
+            [(crate::regions::cle(crate::chantiers::RADAR, &region), 2)].into();
+        let rr = r.par_region(ici, &niveaux);
+        assert_eq!(rr.chance_de(0), r.chance_reperage(30));
+        for k in 1..ici.carte.superviseurs.len() {
+            let meme = crate::regions::du_superviseur(ici, k).as_deref() == Some(region.as_str());
+            let attendu = if meme { 30 } else { 10 };
+            assert_eq!(rr.chance_de(k), r.chance_reperage(attendu), "{k}");
+        }
     }
 }

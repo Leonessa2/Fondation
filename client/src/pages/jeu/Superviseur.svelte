@@ -10,7 +10,10 @@
     EMETTEUR,
     GARE,
     GLOBE,
+    chanceReperage,
+    detectionRegion,
     niveauEtat,
+    niveauRadar,
     niveauMaxEtat,
     RADAR,
     reglesSuperviseurs,
@@ -26,6 +29,7 @@
   import { BANNIERES, IMAGES } from '../../lib/images';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
+  import { nomRegion, regionSuperviseur } from '../../lib/regions';
   import textes from '../../textes/fr.json';
   import type { FrontBastion } from '../../types/FrontBastion';
   import type { LotFront } from '../../types/LotFront';
@@ -39,6 +43,8 @@
   const point = $derived((jeu.catalogue!.carte.superviseurs as Point[])[numero] ?? null);
   const id = $derived(`superviseur:${numero}`);
   const nom = $derived(remplir(textes.jeu.raid.nom_superviseur, { n: numero + 1 }));
+  // D936 : la région du Superviseur (celle de la ville la plus proche), qui donne le niveau de son Radar.
+  const regionRadar = $derived(regionSuperviseur(numero) ?? 'capitale');
 
   let instant = $state(Math.floor(heure()));
   $effect(() => {
@@ -112,7 +118,7 @@
     return [
       { id: GARE, image: IMAGES.supGare, nom: b.gare.nom, role: b.gare.role, etat: remplir(t.lots_n, { n: lots.length, cap: capacite }), pouvoir: remplir(p.gare, { n: capacite }), ok: !hs && lots.length < capacite },
       { id: DOUANE, image: BANNIERES.quai, nom: b.douane.nom, role: b.douane.role, etat: remplir(t.taxes, { tx: nombre(taxes) }), pouvoir: remplir(p.douane, { pct: nombre(effetEtat(DOUANE) ?? 100), tx: nombre(rf.acheminement_tx_par_t_ku) }), ok: !hs },
-      { id: RADAR, image: IMAGES.supRadars, nom: b.radar.nom, role: b.radar.role, etat: hs ? t.eteint : t.en_veille, pouvoir: remplir(p.radar, { pct: nombre(effetEtat(RADAR) ?? 0), reperage: nombre(Math.min(100, rs.reperage_pct + rs.reperage_par_niveau_pct * niveauEtat(RADAR))) }), ok: !hs },
+      { id: RADAR, image: IMAGES.supRadars, nom: b.radar.nom, role: b.radar.role, etat: hs ? t.eteint : t.en_veille, pouvoir: remplir(p.radar, { region: nomRegion(regionRadar), niveau: niveauRadar(regionRadar), max: rs.radar_max, reperage: nombre(chanceReperage(niveauRadar(regionRadar)), 1), pct: nombre(detectionRegion(regionRadar)) }), ok: !hs },
       { id: GLOBE, image: IMAGES.supGlobe, nom: b.globe.nom, role: b.globe.role, etat: `${Math.round(pct)} %`, pouvoir: remplir(p.globe, { v: nombre(rs.reparation_pct_h, 1), riposte: nombre(rs.riposte_pct) }), ok: !hs && pct >= 100 },
       { id: EMETTEUR, image: IMAGES.supVers, nom: b.emetteur.nom, role: b.emetteur.role, etat: versReste > 0 ? remplir(t.actif, { temps: dureeJeuReel(versReste) }) : t.repos, pouvoir: p.emetteur, ok: !hs && versReste > 0, projet: true },
     ];
@@ -188,7 +194,8 @@
           <div class="nom">
             <b>
               {c.nom}
-              <span class="niv">{c.projet ? t.projet : remplir(tf.niv, { n: niveauEtat(c.id) })}{c.projet ? '' : ` / ${niveauMaxEtat(c.id)}`}</span>
+              <!-- D936 : le Radar a le niveau de sa région (10 à 100) ; les autres, celui de leur chantier. -->
+              <span class="niv">{c.projet ? t.projet : c.id === RADAR ? remplir(tf.niv, { n: niveauRadar(regionRadar) }) : remplir(tf.niv, { n: niveauEtat(c.id) })}{c.projet ? '' : ` / ${c.id === RADAR ? rs.radar_max : niveauMaxEtat(c.id)}`}</span>
             </b>
             <span>{c.etat}</span>
           </div>
@@ -216,7 +223,7 @@
             {:else if c.id === GLOBE}
               {@render jauge(t.etat, `${Math.round(pct)} %`, pct, couleurEtat)}
             {:else if c.id === RADAR}
-              {@render jauge(t.detection, `${nombre(effetEtat(RADAR) ?? 0)} %`, effetEtat(RADAR) ?? 0, '#43d1ff')}
+              {@render jauge(t.reperage, `${nombre(chanceReperage(niveauRadar(regionRadar)), 1)} %`, chanceReperage(niveauRadar(regionRadar)), '#43d1ff')}
             {:else}
               {@render jauge(t.emetteur_jauge, versReste > 0 ? dureeJeuReel(versReste) : t.repos, versReste > 0 ? 100 : 0, '#c06bff')}
             {/if}

@@ -6,31 +6,52 @@ points_par_100_tx = 1
 # Radars des Superviseurs (D224, maquette « Capitale · Chantiers ») : la chance que les Superviseurs repèrent
 # l'exotique d'une autre planète au retour d'une flotte (D601), en %. La maquette demande des « Circuits », qui
 # n'existent pas dans le jeu : du fil de cuivre en attendant.
+# D936 (Jonathan, 11/12, Q-K144) : un projet par région ; chaque niveau monte de 10 le bâtiment Radar de tous les
+# Superviseurs de la région (10 au départ, 100 au plus : 9 projets ; repérage des étrangers dans flottes.toml). La
+# détection de l'exotique au retour suit le Radar de la région de la base : 40 % au départ, +4 par projet (76 %).
+# Prix PROVISOIRES (Q-K147).
 [[chantier]]
 id = "radar"
 objet = "fil"
 effet_base = 40.0
-effet_par_niveau = 6.0
+effet_par_niveau = 4.0
+par_region = true
+
+[[chantier.niveau]]
+tx = 10000
+quantite = 50.0
 
 [[chantier.niveau]]
 tx = 20000
+quantite = 100.0
+
+[[chantier.niveau]]
+tx = 35000
+quantite = 150.0
+
+[[chantier.niveau]]
+tx = 55000
 quantite = 200.0
 
 [[chantier.niveau]]
-tx = 50000
+tx = 80000
+quantite = 300.0
+
+[[chantier.niveau]]
+tx = 110000
 quantite = 400.0
 
 [[chantier.niveau]]
-tx = 100000
-quantite = 700.0
+tx = 150000
+quantite = 500.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 1000.0
+quantite = 650.0
 
 [[chantier.niveau]]
-tx = 400000
-quantite = 1500.0
+tx = 260000
+quantite = 800.0
 
 
 # D828 (Jonathan, 07/12) : « projet de Capitale qui actionne les Superviseurs pour repousser les vers un temps ».

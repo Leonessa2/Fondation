@@ -7,7 +7,9 @@
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { chanceReperage, niveauRadar, RADAR } from '../../lib/batimentsEtat';
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
+  import { chantierDe, nomRegion } from '../../lib/regions';
   import sRadars from '../../images/s_radars_sup.jpg';
   import sVers from '../../images/s_sup_vers.jpg';
   import { BANNIERES, IMAGES as IMG } from '../../lib/images';
@@ -63,8 +65,25 @@
 
   const pct = (a: number, b: number) => (b > 0 ? Math.min(100, Math.round((a * 100) / b)) : 100);
   const fini = (c: ChantierVue) => !c.projet && c.niveau >= c.niveau_max;
-  // Un effet en mots (le Relais : « blackout total », « radio maintenue ») ou en chiffre.
-  const effet = (c: ChantierVue, v: number) => fiches[c.id]?.effets?.[v] ?? remplir(fiches[c.id]?.effet ?? '{n}', { n: nombre(v) });
+  // D936 : un chantier par région a pour id `{chantier}@{région}` ; sa fiche et son image sont celles du chantier.
+  const fiche = (c: ChantierVue) => fiches[chantierDe(c.id)];
+  const radar = (c: ChantierVue) => chantierDe(c.id) === RADAR && c.region != null;
+  // Un effet en mots (le Relais : « blackout total », « radio maintenue ») ou en chiffre ; le Radar d'une région : son
+  // repérage des étrangers et sa détection de l'exotique, au niveau du bâtiment après ce nombre de projets.
+  function effet(c: ChantierVue, v: number, projets = c.niveau): string {
+    if (radar(c)) return remplir(t.radar_effet, { reperage: nombre(chanceReperage(niveauRadar(c.region!, projets)), 1), pct: nombre(v) });
+    return fiche(c)?.effets?.[v] ?? remplir(fiche(c)?.effet ?? '{n}', { n: nombre(v) });
+  }
+  // « NIV 1 → 2 », ou pour le Radar le niveau du bâtiment : « Radar NIV 10 → 20 / 100 ».
+  function niveau(c: ChantierVue): string {
+    if (radar(c)) {
+      const r = jeu.catalogue!.flottes.combat.sabotage;
+      const n = niveauRadar(c.region!, c.niveau);
+      return fini(c) ? remplir(t.radar_niveau_max, { n }) : remplir(t.radar_niveau, { n, suivant: niveauRadar(c.region!, c.niveau + 1), max: r.radar_max });
+    }
+    return fini(c) ? remplir(t.niveau_max, { n: c.niveau }) : remplir(t.niveau, { n: c.niveau, suivant: c.niveau + 1 });
+  }
+  const titre = (c: ChantierVue) => (c.region ? `${fiche(c)?.nom ?? c.id} · ${nomRegion(c.region)}` : (fiche(c)?.nom ?? c.id));
 
   // « Contribuer · 500 TX », « Contribuer · 20 Plaque », « Contribuer · 500 TX + 20 Plaque ».
   function libelleDon(c: ChantierVue, don: { tx: number; quantite: number }): string {
@@ -81,7 +100,7 @@
     const quantite = Math.max(0, Math.floor(don.quantite || 0));
     const fait = await agir(
       { type: 'contribuer_chantier', chantier: c.id, tx, quantite },
-      remplir(t.merci, { nom: fiches[c.id]?.nom ?? c.id }),
+      remplir(t.merci, { nom: titre(c) }),
     );
     if (fait) {
       dons[c.id] = { tx: 0, quantite: 0 };
@@ -111,24 +130,24 @@
         {@const stock = vue.etat.entrepot[c.objet] ?? 0}
         <article class="glass carte">
           <div class="visuel">
-            {#if IMAGES[c.id]}<img src={IMAGES[c.id]} alt="" />{/if}
+            {#if IMAGES[chantierDe(c.id)]}<img src={IMAGES[chantierDe(c.id)]} alt="" />{/if}
             <span class="voile" aria-hidden="true"></span>
-            <span class="tag">{fiches[c.id]?.tag ?? ''}</span>
+            <span class="tag">{fiche(c)?.tag ?? ''}</span>
             <span class="mono niveau">
               {#if c.projet}
                 {c.actif_reste_s ? remplir(t.projet_actif, { temps: dureeJeuReel(c.actif_reste_s) }) : t.projet_repos}
               {:else}
-                {fini(c) ? remplir(t.niveau_max, { n: c.niveau }) : remplir(t.niveau, { n: c.niveau, suivant: c.niveau + 1 })}
+                {niveau(c)}
               {/if}
             </span>
-            <h3>{fiches[c.id]?.nom ?? c.id}</h3>
+            <h3>{titre(c)}</h3>
           </div>
           <div class="corps">
-            <span class="texte">{fiches[c.id]?.texte ?? ''}</span>
+            <span class="texte">{fiche(c)?.texte ?? ''}</span>
             {#if !c.projet}
               <div class="mono effets">
                 <span>{effet(c, c.effet)}</span>
-                {#if !fini(c)}<span class="vert">→ {effet(c, c.effet_suivant)}</span>{/if}
+                {#if !fini(c)}<span class="vert">→ {effet(c, c.effet_suivant, c.niveau + 1)}</span>{/if}
               </div>
             {/if}
             {#if !fini(c)}

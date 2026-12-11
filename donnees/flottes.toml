@@ -262,9 +262,15 @@ solidite_capitale = 0.25
 # D850 (Jonathan : « la chance d'être repéré dépend du niveau des Superviseurs, et ce niveau se monte depuis les projets
 # de la Capitale ; en pratique ce sera d'abord 15 % ») : reperage_pct est la chance au niveau 1 (projet « Radars des
 # Superviseurs » pas encore monté) ; chaque niveau du projet ajoute reperage_par_niveau_pct (5 niveaux : 50 %).
-# PROVISOIRE (Q-K144).
+# D936 (Jonathan, 11/12, Q-K144 : « les Superviseurs sont divisés en régions, ils contiennent un bâtiment Radar d'un
+# certain niveau au départ, et les projets de la Capitale montent de 10 niveaux le Radar de tous les Superviseurs de la
+# région » ; « départ niveau 10, et au niveau 100 on est dans les 85 % » ; « il faut toujours qu'un mince échec de
+# repérage subsiste ») : reperage_pct au niveau radar_depart, reperage_max_pct au niveau radar_max, en ligne droite.
 reperage_pct = 15.0
-reperage_par_niveau_pct = 7.0
+radar_depart = 10
+radar_par_projet = 10
+radar_max = 100
+reperage_max_pct = 85.0
 # D851 : un radar de bord (D692) qui marche multiplie le rayon de détection de la flotte. PROVISOIRE (Q-K107).
 detection_radar_x = 2.0
 

@@ -563,9 +563,13 @@
       <b>Détection des étrangers</b> (D326, D844, D851, D852) : les Superviseurs voient à {nombre(c.flottes.combat.sabotage.rayon_u / 10)} km, mais
       seulement en ligne de vue depuis leur antenne : les montagnes cachent ce qui est derrière elles (sur 15 km au plus) ; une flotte
       aérienne vole à 3 000 m, plus haut au-dessus des sommets, et se cache moins qu’une flotte au sol. Une flotte d’une autre planète
-      qu’un Superviseur en service a en vue a {pourcent(c.flottes.combat.sabotage.reperage_pct)} de chances d’être repérée, tirées une fois
-      par Superviseur et par passage ; chaque niveau du projet « Radars des Superviseurs » de la Capitale en ajoute
-      {pourcent(c.flottes.combat.sabotage.reperage_par_niveau_pct)} (D850). Repérée, elle est signalée : le sonar la montre et on peut l’intercepter ; un pillard caché ne s’intercepte
+      qu’un Superviseur en service a en vue a une chance d’être repérée, tirée une fois par Superviseur et par passage, selon le
+      <b>Radar</b> du Superviseur (D936) : la planète est divisée en <b>régions</b>, une par ville (la Capitale et chaque Métropole), et chaque
+      Superviseur est de la région de la ville la plus proche. Le Radar de tous les Superviseurs d’une région part du niveau
+      {c.flottes.combat.sabotage.radar_depart} ({pourcent(c.flottes.combat.sabotage.reperage_pct)}) ; chaque projet « Radars des Superviseurs » financé
+      à la Capitale pour cette région le monte de {c.flottes.combat.sabotage.radar_par_projet} niveaux, jusqu’au niveau
+      {c.flottes.combat.sabotage.radar_max} ({pourcent(c.flottes.combat.sabotage.reperage_max_pct)} : il reste toujours une chance d’échapper). Le
+      Radar de la région de la base donne aussi la détection de l’exotique au retour des flottes (D601). Repérée, elle est signalée : le sonar la montre et on peut l’intercepter ; un pillard caché ne s’intercepte
       pas. Après un saut, la flotte se pose à un point tiré au hasard sur la planète (D852) : posée, personne ne la voit ; elle n’est
       repérable qu’en volant jusqu’à la Métropole. <b>Chaque vaisseau</b> voit aussi autour de lui (D851) : de 1,5 à 3,5 km selon le type, deux
       fois plus avec un radar de bord qui marche ; un pillard qui passe dans ce rayon (arrêt, route, ou trajets qui se croisent, même s’il

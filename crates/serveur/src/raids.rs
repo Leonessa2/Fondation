@@ -11,6 +11,7 @@ use axum::extract::{Path, State};
 use axum::Json;
 use moteur::donnees::donnees_de;
 use moteur::etat::{EtatBase, TUTO_LIBRE};
+use moteur::superviseurs::ReglesSuperviseurs;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
@@ -1194,7 +1195,7 @@ fn raid_en_route(
 #[allow(clippy::too_many_arguments)]
 fn sur_le_sonar(
     forcee: Option<f64>,
-    niveau_radar: u32,
+    radar: &ReglesSuperviseurs,
     d: &moteur::donnees::Donnees,
     depuis: moteur::donnees::Point,
     raid: &moteur::raids::RaidEnRoute,
@@ -1206,10 +1207,11 @@ fn sur_le_sonar(
     if moteur::reseaux::blackout(d, instant).is_some() {
         return false;
     }
-    // D850 : la chance de repérage suit le niveau des radars de la planète, sauf chance forcée (essais).
-    let mut r = crate::superviseurs::regles().au_niveau(niveau_radar);
+    // D936 : chaque Superviseur repère avec le Radar de sa région, sauf chance forcée (essais).
+    let mut r = radar.clone();
     if let Some(pct) = forcee {
         r.reperage_pct = pct;
+        r.reperage_par_rang.clear();
     }
     let r = &r;
     let ou = raid.position(depuis, instant);
@@ -1265,7 +1267,7 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
     let mut menaces = Vec::new();
     // D826 : le sonar des Superviseurs, lu une fois pour la planète du joueur.
     let mut sonar: Option<Vec<moteur::superviseurs::EtatSuperviseur>> = None;
-    let mut radar = 0;
+    let mut radar: Option<ReglesSuperviseurs> = None;
     for (id, pillard, planete, texte, flotte, cible, nom_cible, mienne, compte, ici, depart) in
         lignes
     {
@@ -1308,13 +1310,13 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
         if poursuivants.is_empty() && vu_par.is_none() {
             if sonar.is_none() {
                 sonar = Some(crate::superviseurs::etats(&mut connexion, &ici, instant).await?);
-                radar = crate::superviseurs::niveau_radar(&mut connexion, &ici).await?;
+                radar = Some(crate::superviseurs::regles_radar(&mut connexion, &ici).await?);
             }
             let etats = sonar.as_deref().unwrap_or_default();
             let vole = base.flottes.get(n).is_some_and(|f| f.vole(d));
             if !sur_le_sonar(
                 etat.config.reperage_pct,
-                radar,
+                radar.as_ref().unwrap_or(crate::superviseurs::regles()),
                 d,
                 depuis,
                 &raid,
@@ -1601,13 +1603,13 @@ pub async fn intercepter(
         let etats = crate::superviseurs::etats(&mut transaction, &moi.3, instant).await?;
         let vole = base_pillard.flottes.get(n).is_some_and(|f| f.vole(d));
         let forcee = etat.config.reperage_pct;
-        let radar = crate::superviseurs::niveau_radar(&mut transaction, &moi.3).await?;
+        let radar = crate::superviseurs::regles_radar(&mut transaction, &moi.3).await?;
         // D851 : vu par une de mes flottes, il s'intercepte aussi.
         let vu = moteur::raids::vu_par_mes_flottes(d, &base, depuis, &raid, instant).is_some();
         if !vu
             && !sur_le_sonar(
                 forcee,
-                radar,
+                &radar,
                 d,
                 depuis,
                 &raid,

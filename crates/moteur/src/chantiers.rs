@@ -38,6 +38,9 @@ pub struct FicheChantier {
     #[serde(default)]
     #[ts(type = "number | null")]
     pub projet_s: Option<i64>,
+    /// D936 : un chantier par région (`regions.rs`) : chaque région a son avancement, sous la clé `{id}@{région}`.
+    #[serde(default)]
+    pub par_region: bool,
     #[serde(rename = "niveau")]
     pub niveaux: Vec<NiveauChantier>,
 }
@@ -66,6 +69,9 @@ pub struct Avancement {
     #[ts(type = "number | null")]
     pub actif_jusqu_a: Option<i64>,
 }
+
+/// D936 : le bâtiment Radar des Superviseurs, monté région par région par les projets de la Capitale.
+pub const RADAR: &str = "radar";
 
 /// Le projet de la Capitale qui actionne les Superviseurs pour repousser les vers (D828).
 pub const REPOUSSER_VERS: &str = "repousse_vers";
@@ -122,14 +128,15 @@ pub fn niveau(etat: &EtatBase, id: &str) -> u32 {
 }
 
 /// La chance (%) que les Superviseurs repèrent l'exotique d'ailleurs au retour d'une flotte (D601),
-/// avec les radars de la planète.
+/// avec les Radars de la région de la base (D936).
 pub fn detection_pct(d: &Donnees, etat: &EtatBase) -> f64 {
+    let region = crate::regions::de_point(d, etat.position(d));
     d.chantiers
         .chantiers
         .iter()
-        .find(|c| c.id == "radar")
+        .find(|c| c.id == RADAR)
         .map_or(d.flottes.saut.detection_pct, |c| {
-            c.effet(niveau(etat, "radar"))
+            c.effet(niveau(etat, &crate::regions::cle(RADAR, &region)))
         })
 }
 
@@ -157,12 +164,18 @@ pub fn contribuer(
     if etat.structures_hs.contains(crate::superviseurs::CAPITALE) {
         return Err(Refus::StructureHorsService);
     }
+    // D936 : `radar@port_selene` : le chantier par région `radar`, dans la région de Port-Sélène.
+    let (id, region) = crate::regions::decouper(chantier);
     let fiche = d
         .chantiers
         .chantiers
         .iter()
-        .find(|c| c.id == chantier)
+        .find(|c| c.id == id)
         .ok_or(Refus::DemandeInvalide)?;
+    let region_connue = region.is_some_and(|r| crate::regions::lieu(d, r).is_some());
+    if fiche.par_region != region_connue || (!fiche.par_region && region.is_some()) {
+        return Err(Refus::DemandeInvalide);
+    }
     if tx < 0 || !quantite.is_finite() || quantite < 0.0 || quantite.fract() != 0.0 {
         return Err(Refus::QuantiteInvalide);
     }
@@ -228,21 +241,52 @@ mod tests {
         etat.ajouter(&fiche.objet, besoin.quantite + 10.0);
         let avant = detection_pct(d, &etat);
         assert_eq!(avant, d.flottes.saut.detection_pct);
+        // D936 : le Radar se monte région par région ; sans région (ou une région inconnue), refusé.
+        assert!(fiche.par_region);
+        let region = crate::regions::de_point(d, etat.position(d));
+        let ailleurs = crate::regions::regions(d)
+            .into_iter()
+            .find(|r| r != &region)
+            .unwrap();
+        for faux in ["radar", "radar@nulle_part"] {
+            assert_eq!(
+                contribuer(d, &mut etat, faux, 10, 0.0, 0),
+                Err(Refus::DemandeInvalide)
+            );
+        }
+        let cle = crate::regions::cle(&fiche.id, &region);
         // On ne donne pas plus que ce qui manque.
-        contribuer(d, &mut etat, &fiche.id, besoin.tx + 400, 0.0, 0).unwrap();
+        contribuer(d, &mut etat, &cle, besoin.tx + 400, 0.0, 0).unwrap();
         assert_eq!(etat.tx, 500);
-        assert_eq!(etat.chantiers[&fiche.id].tx, besoin.tx);
+        assert_eq!(etat.chantiers[&cle].tx, besoin.tx);
         assert_eq!(
-            contribuer(d, &mut etat, &fiche.id, 100, 0.0, 0),
+            contribuer(d, &mut etat, &cle, 100, 0.0, 0),
             Err(Refus::QuantiteInvalide)
         );
-        contribuer(d, &mut etat, &fiche.id, 0, besoin.quantite, 0).unwrap();
-        assert_eq!(niveau(&etat, &fiche.id), 1);
+        contribuer(d, &mut etat, &cle, 0, besoin.quantite, 0).unwrap();
+        assert_eq!(niveau(&etat, &cle), 1);
         assert!(detection_pct(d, &etat) > avant);
+        // Un projet dans une autre région ne change rien à la détection de la base.
+        etat.chantiers.remove(&cle);
+        etat.chantiers.insert(
+            crate::regions::cle(&fiche.id, &ailleurs),
+            Avancement {
+                niveau: 3,
+                ..Avancement::default()
+            },
+        );
+        assert_eq!(detection_pct(d, &etat), avant);
+        etat.chantiers.insert(
+            cle.clone(),
+            Avancement {
+                niveau: 1,
+                ..Avancement::default()
+            },
+        );
         assert_eq!(etat.dons_chantiers.len(), 2);
         assert!(etat.dons_chantiers[0].points > 0);
         assert_eq!(
-            contribuer(d, &mut etat, &fiche.id, 0, 1.5, 0),
+            contribuer(d, &mut etat, &cle, 0, 1.5, 0),
             Err(Refus::QuantiteInvalide)
         );
         assert_eq!(

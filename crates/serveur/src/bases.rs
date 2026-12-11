@@ -2433,6 +2433,11 @@ pub struct ChantierVue {
     #[ts(optional, type = "number")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub actif_reste_s: Option<i64>,
+    /// D936 : un chantier par région : la région (`capitale` ou l'identifiant de sa Métropole) ; `id` est alors
+    /// `{chantier}@{région}`.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub region: Option<String>,
 }
 
 /// Les chantiers planétaires de la planète du joueur et son civisme (D651).
@@ -2481,21 +2486,37 @@ pub async fn chantiers(State(etat): State<Etat>, connecte: Connecte) -> Resultat
     .fetch_one(&mut *connexion)
     .await?;
     let mut vues = Vec::new();
-    for fiche in &d.chantiers.chantiers {
-        let a = avancement.get(&fiche.id).copied().unwrap_or_default();
+    // D936 : un chantier par région se montre une fois par région de la planète.
+    let regions = moteur::regions::regions(moteur::donnees::donnees_de(&planete));
+    let cartes = d.chantiers.chantiers.iter().flat_map(|fiche| {
+        let liste: Vec<(String, Option<String>)> = if fiche.par_region {
+            regions
+                .iter()
+                .map(|r| (moteur::regions::cle(&fiche.id, r), Some(r.clone())))
+                .collect()
+        } else {
+            vec![(fiche.id.clone(), None)]
+        };
+        liste
+            .into_iter()
+            .map(move |(cle, region)| (fiche, cle, region))
+    });
+    for (fiche, cle, region) in cartes {
+        let a = avancement.get(&cle).copied().unwrap_or_default();
         let besoin = fiche.besoin(a.niveau);
         let contributeurs: i64 = sqlx::query_scalar(
             "select count(distinct base_id) from chantier_dons \
              where planete = $1 and chantier = $2 and niveau = $3",
         )
         .bind(&planete)
-        .bind(&fiche.id)
+        .bind(&cle)
         .bind(i32::try_from(a.niveau).unwrap_or(i32::MAX))
         .fetch_one(&mut *connexion)
         .await?;
         let niveau_max = u32::try_from(fiche.niveaux.len()).unwrap_or(u32::MAX);
         vues.push(ChantierVue {
-            id: fiche.id.clone(),
+            id: cle,
+            region,
             objet: fiche.objet.clone(),
             niveau: a.niveau,
             niveau_max,

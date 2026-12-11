@@ -1447,15 +1447,17 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
     assert_eq!(chantiers.statut, StatusCode::OK, "{:?}", chantiers.corps);
     assert_eq!(chantiers.corps["civisme"], 0);
     assert_eq!(chantiers.corps["rang"], 0);
-    assert_eq!(chantiers.corps["chantiers"][0]["id"], "radar");
+    // D936 : le Radar, une carte par région (la Capitale, puis les Métropoles).
+    assert_eq!(chantiers.corps["chantiers"][0]["id"], "radar@capitale");
+    assert_eq!(chantiers.corps["chantiers"][0]["region"], "capitale");
     assert_eq!(chantiers.corps["chantiers"][0]["niveau"], 0);
     // D828 : le projet qui repousse les vers, au repos ; D891 : puis les huit bâtiments d'État ;
     // D892 : les cinq usines de la Capitale, le Port des Métropoles, les Remparts.
-    assert_eq!(chantiers.corps["chantiers"].as_array().unwrap().len(), 17);
-    assert_eq!(chantiers.corps["chantiers"][2]["id"], "bastion_depot");
-    assert_eq!(chantiers.corps["chantiers"][1]["id"], "repousse_vers");
-    assert_eq!(chantiers.corps["chantiers"][1]["projet"], true);
-    assert!(chantiers.corps["chantiers"][1]
+    assert_eq!(chantiers.corps["chantiers"].as_array().unwrap().len(), 20);
+    assert_eq!(chantiers.corps["chantiers"][5]["id"], "bastion_depot");
+    assert_eq!(chantiers.corps["chantiers"][4]["id"], "repousse_vers");
+    assert_eq!(chantiers.corps["chantiers"][4]["projet"], true);
+    assert!(chantiers.corps["chantiers"][4]
         .get("actif_reste_s")
         .is_none());
     let mauvais = banc
@@ -3681,35 +3683,36 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
     assert_eq!(vague["arrivee"].as_i64(), Some(maintenant + 3600));
 }
 
-/// D920 (D850) : la chance de repérage suit le niveau du projet « Radars des Superviseurs » de la planète, lu dans la
-/// table des chantiers ; une autre planète garde le sien.
+/// D920, D936 : chaque Superviseur repère avec le Radar de sa région, monté par les projets de la Capitale (table des
+/// chantiers, clé `radar@{région}`) ; les autres régions et les autres planètes gardent le leur.
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
-async fn le_niveau_des_radars_vient_du_chantier(base: PgPool) {
+async fn le_radar_vient_du_chantier_de_la_region(base: PgPool) {
     let mut connexion = base.acquire().await.unwrap();
-    assert_eq!(
-        serveur::superviseurs::niveau_radar(&mut connexion, "teide")
-            .await
-            .unwrap(),
-        0
-    );
+    let r = serveur::superviseurs::regles();
+    let depart = r.chance_reperage(r.niveau_radar(0));
+    let avant = serveur::superviseurs::regles_radar(&mut connexion, "teide")
+        .await
+        .unwrap();
+    assert_eq!(avant.chance_de(0), depart);
+    let teide = moteur::donnees::donnees_de("teide");
+    let region = moteur::regions::du_superviseur(teide, 0).unwrap();
     sqlx::query(
-        "insert into chantiers (planete, id, niveau, tx, quantite) values ('teide', 'radar', 3, 0, 0)",
+        "insert into chantiers (planete, id, niveau, tx, quantite) values ('teide', $1, 3, 0, 0)",
     )
+    .bind(moteur::regions::cle("radar", &region))
     .execute(&base)
     .await
     .unwrap();
-    assert_eq!(
-        serveur::superviseurs::niveau_radar(&mut connexion, "teide")
-            .await
-            .unwrap(),
-        3
-    );
-    assert_eq!(
-        serveur::superviseurs::niveau_radar(&mut connexion, "aliare")
-            .await
-            .unwrap(),
-        0
-    );
-    let r = serveur::superviseurs::regles();
-    assert!(r.chance_reperage(3) > r.chance_reperage(0));
+    let apres = serveur::superviseurs::regles_radar(&mut connexion, "teide")
+        .await
+        .unwrap();
+    assert_eq!(apres.chance_de(0), r.chance_reperage(40));
+    let autre = (0..teide.carte.superviseurs.len())
+        .find(|&k| moteur::regions::du_superviseur(teide, k).as_deref() != Some(region.as_str()))
+        .unwrap();
+    assert_eq!(apres.chance_de(autre), depart);
+    let aliare = serveur::superviseurs::regles_radar(&mut connexion, "aliare")
+        .await
+        .unwrap();
+    assert_eq!(aliare.chance_de(0), depart);
 }

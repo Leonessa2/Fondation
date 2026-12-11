@@ -78,6 +78,29 @@ export function emplacements(): number {
   return g.emplacements + g.emplacements_par_niveau * niveauEtat(ENCEINTE);
 }
 
+/** D936 : les projets de la Capitale reçus par le Radar d'une région. */
+export function projetsRadar(region: string): number {
+  return chantiers()[`${RADAR}@${region}`]?.niveau ?? 0;
+}
+
+/** D936 : le niveau du bâtiment Radar d'une région (10 au départ, +10 par projet, 100 au plus). */
+export function niveauRadar(region: string, projets = projetsRadar(region)): number {
+  const r = jeu.catalogue!.flottes.combat.sabotage;
+  return Math.min(r.radar_max, r.radar_depart + r.radar_par_projet * projets);
+}
+
+/** D936 : la chance (%) de repérage d'un Radar à ce niveau (15 % au départ, 85 % au niveau 100). */
+export function chanceReperage(niveau: number): number {
+  const r = jeu.catalogue!.flottes.combat.sabotage;
+  const part = Math.min(1, Math.max(0, (niveau - r.radar_depart) / Math.max(1, r.radar_max - r.radar_depart)));
+  return Math.min(100, Math.max(0, r.reperage_pct + (r.reperage_max_pct - r.reperage_pct) * part));
+}
+
+/** D936 : la détection de l'exotique au retour (D601) dans une région, d'après ses projets de Radar. */
+export function detectionRegion(region: string, projets = projetsRadar(region)): number {
+  return effetEtat(RADAR, projets) ?? 0;
+}
+
 /** Les règles des Superviseurs de la planète, leur Globe à son niveau. */
 export function reglesSuperviseurs(): ReglesSuperviseurs {
   const r = { ...jeu.catalogue!.flottes.combat.sabotage };
