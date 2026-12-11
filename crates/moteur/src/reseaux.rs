@@ -625,6 +625,47 @@ mod tests {
     }
 
     /// D697 : le gaz de ville fait tourner les chaudières sans stock, et ne se retire pas du stock.
+    /// D907 : combustible coupé, les chaudières ne prennent que le gaz de l'abonnement, au plus la part de la ligne ;
+    /// sans part, elles s'arrêtent, même avec du charbon chargé.
+    #[test]
+    fn la_ligne_coupe_son_combustible() {
+        use crate::etat::Ligne;
+        let d = donnees();
+        let mut centrale = EtatBase::neuve_avec(d, 0).centrale;
+        centrale.stock.insert(Combustible::Charbon, 500.0);
+        centrale.lignes = vec![Ligne::simple(1, 1, 1)];
+        let gaz = Reseaux {
+            gaz: true,
+            gaz_kg_h: 300.0,
+            ..Reseaux::default()
+        };
+        let calcul = |c: &crate::etat::EtatCentrale| {
+            crate::energie::calculer_avec(&d.centrale, c, 100.0, 1.0, &gaz)
+        };
+        // Ouvert, sans part de gaz : le charbon.
+        let ouvert = calcul(&centrale);
+        assert_eq!(ouvert.lignes[0].combustible, Some(Combustible::Charbon));
+        assert!(ouvert.lignes[0].mw > 0.0);
+        // Coupé, sans part : la chaudière s'arrête.
+        centrale.lignes[0].combustible_coupe = true;
+        let coupe = calcul(&centrale);
+        assert_eq!(coupe.lignes[0].chaudieres_a_sec, 1);
+        assert_eq!(coupe.lignes[0].mw, 0.0);
+        assert_eq!(coupe.combustibles_kg_h.get(&Combustible::Charbon), None);
+        // Coupé, avec une petite part de gaz : la ligne tourne au rythme de ce gaz, sans rien prendre au stock.
+        centrale.lignes[0].abo_gaz_kg_h = 6.0;
+        let peu = calcul(&centrale);
+        assert_eq!(peu.lignes[0].combustible, Some(Combustible::Gaz));
+        assert!((peu.gaz_reseau_kg_h - 6.0).abs() < 1e-6);
+        assert!(
+            peu.combustibles_kg_h.is_empty(),
+            "{:?}",
+            peu.combustibles_kg_h
+        );
+        assert!(peu.lignes[0].mw > 0.0 && peu.lignes[0].mw < ouvert.lignes[0].mw);
+        assert!(peu.lignes[0].eau_m3h < peu.lignes[0].chaudiere_m3h);
+    }
+
     #[test]
     fn le_gaz_de_ville() {
         let d = donnees();

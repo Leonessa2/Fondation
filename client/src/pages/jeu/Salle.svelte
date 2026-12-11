@@ -106,6 +106,7 @@
     }
     if (piece === 'chaudiere') {
       const eau = remplir(t.f_eau, { n: nombre(calcul?.eau_m3h ?? 0, 1) });
+      if (ligne.combustible_coupe && (!calcul?.combustible || (calcul.combustible_kg_h ?? 0) <= 0)) return eau + t.f_combustible_coupe;
       if (!calcul?.combustible || (calcul.combustible_kg_h ?? 0) <= 0) return eau;
       return eau + remplir(t.f_combustible, { kg: nombre(calcul.combustible_kg_h, 1), nom: nomObjet(calcul.combustible).toLowerCase() });
     }
@@ -317,20 +318,29 @@
                       </button>
                     {/each}
                   </div>
+                {:else if piece === 'chaudiere'}
+                  <!-- D907 (Jonathan : « pour la chaudière je dois pouvoir couper l'alimentation en carburant ») : coupé,
+                       les chaudières ne brûlent que le gaz de l'abonnement réservé à la ligne. -->
+                  <div class="marche" role="group" aria-label={t.sources.alimentation}>
+                    {#each [false, true] as coupe (coupe)}
+                      {@const pris = ligne.combustible_coupe === coupe}
+                      <button class:pris class:coupe aria-pressed={pris} disabled={jeu.occupe || debut || pris} onclick={() => void agir({ type: 'couper_combustible', ligne: i, coupe })}>
+                        {coupe ? t.sources.combustible_coupe : t.sources.combustible_ouvert}
+                      </button>
+                    {/each}
+                  </div>
                 {/if}
                 </div>
-                {#if piece !== 'turbine'}
+                {#if piece !== 'turbine' && abonne(piece === 'pompe' ? 'eau' : 'gaz')}
                   <!-- D906 (Jonathan : « un encart dédié à l'abonnement avec le réglage de combien je veux allouer par
                        rapport à la capacité que me permet mon abonnement ») : l'eau sous les pompes, le gaz sous les chaudières. -->
                   {@const id = piece === 'pompe' ? 'eau' : 'gaz'}
                   {@const cle = `${i}-${id}`}
                   {@const valeur = brouillon[cle] ?? partDe(ligne, id)}
                   {@const max = maxPour(ligne, id)}
-                  <div class="encart {id}" class:actif={abonne(id) && partDe(ligne, id) > 0}>
+                  <!-- D907 : l'encart n'apparaît qu'avec un abonnement en cours (Jonathan). -->
+                  <div class="encart {id}" class:actif={partDe(ligne, id) > 0}>
                     <p class="et"><span class="voyant" aria-hidden="true"></span>{id === 'eau' ? ta.eau : ta.gaz}</p>
-                    {#if !abonne(id)}
-                      <p class="enote">{ta.aide_sans}</p>
-                    {:else}
                       <label class="curseur">
                         <span class="enote">{remplir(ta.part, { unite: UNITE_ABO[id] })}</span>
                         <input
@@ -349,7 +359,6 @@
                         {remplir(ta.recu_ligne, { n: nombre(recuPar(calcul, id), 1), unite: UNITE_ABO[id] })} ·
                         {remplir(ta.sur_abonnement, { n: nombre(capaciteAbo(id)), unite: UNITE_ABO[id] })}
                       </p>
-                    {/if}
                   </div>
                 {/if}
               </div>
@@ -828,6 +837,9 @@
     color: #04101c;
     background: #5fe0a0;
     cursor: default;
+  }
+  .marche button.pris.coupe {
+    background: #ffb547;
   }
   .marche button:disabled:not(.pris) {
     color: #5d7590;

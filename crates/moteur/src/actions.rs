@@ -89,6 +89,11 @@ pub enum Action {
         ligne: usize,
         arretees: bool,
     },
+    /// D907 : couper le combustible chargé des chaudières d'une ligne (seul le gaz de l'abonnement), ou le rouvrir.
+    CouperCombustible {
+        ligne: usize,
+        coupe: bool,
+    },
     /// Réparer la Centrale chez Linoi Repair.
     ReparerCentrale,
     /// Reprendre un bâtiment corrompu par l'Essaim (D694).
@@ -1665,6 +1670,14 @@ fn appliquer(
                 .get_mut(*ligne)
                 .ok_or(Refus::EmplacementInconnu)?
                 .pompes_arretees = *arretees;
+            Ok(())
+        }
+        Action::CouperCombustible { ligne, coupe } => {
+            etat.centrale
+                .lignes
+                .get_mut(*ligne)
+                .ok_or(Refus::EmplacementInconnu)?
+                .combustible_coupe = *coupe;
             Ok(())
         }
         Action::Purger { batiment } => crate::combat::purger(d, etat, *batiment),

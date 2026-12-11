@@ -447,7 +447,7 @@
       </tbody>
     </table>
 
-    <h3 id="wiki-centrale">Centrale (D578, D884, D905, D906)</h3>
+    <h3 id="wiki-centrale">Centrale (D578, D884, D905, D906, D907)</h3>
     <p class="note">
       Chaque ligne enchaîne trois étages (D905) : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus
       leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur
@@ -463,8 +463,10 @@
       qu’on consomme. Dans chaque ligne, un <b>encart</b> sous la carte des pompes règle la part de l’abonnement à l’<b>eau</b> réservée à
       la ligne (au plus ce que les autres lignes laissent ; elle complète l’eau de ses pompes), un autre sous les chaudières celle du
       <b>gaz</b> (brûlé avant le combustible chargé, sans chauffer plus d’eau) ; l’<b>électricité</b> ajoute ses MW à ceux des lignes.
-      Les pièces posées sont dans la carte de leur étage ; celle des pompes a leur marche (en marche ou arrêtées : la ligne ne prend
-      alors que l’eau de l’abonnement). Dans la salle des machines, chaque étage est une grande carte : ce qu’il
+      Les encarts n’apparaissent qu’avec un abonnement en cours (D907). Les pièces posées sont dans la carte de leur étage ; celle des
+      pompes a leur marche (en marche ou arrêtées : la ligne ne prend alors que l’eau de l’abonnement), celle des chaudières leur
+      combustible (ouvert ou <b>coupé</b> : elles ne brûlent plus le combustible chargé, seulement la part de gaz de l’abonnement ; la
+      ligne tourne au rythme de ce gaz, et s’arrête sans part). Dans la salle des machines, chaque étage est une grande carte : ce qu’il
       <b>reçoit</b>, ce qu’il <b>donne</b>, et son bouton <b>Réglages</b> ; dessous, ses emplacements. Les flèches portent l’eau, la
       vapeur puis les MW. Une pièce se pose depuis sa fiche dans l’inventaire, en choisissant la ligne qui a une place libre ; le trait de la ligne est vert si elle tourne au mieux, rouge si elle ne tourne pas (D885). Générations
       autorisées selon le niveau de la Centrale :

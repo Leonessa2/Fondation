@@ -455,6 +455,11 @@ pub struct Ligne {
     /// D905 : les pompes de la ligne sont arrêtées (elle ne prend que l'eau de l'abonnement).
     #[serde(default)]
     pub pompes_arretees: bool,
+    /// D907 (Jonathan : « pour la chaudière je dois pouvoir couper l'alimentation en carburant ») : les chaudières
+    /// de la ligne ne prennent plus le combustible chargé dans la Centrale, seulement le gaz de l'abonnement, au plus
+    /// la part de la ligne.
+    #[serde(default)]
+    pub combustible_coupe: bool,
 }
 
 impl Ligne {

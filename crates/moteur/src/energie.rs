@@ -105,6 +105,11 @@ fn combustible_pour(
     chaudiere: u8,
     gaz_de_ville: bool,
 ) -> Option<Combustible> {
+    // D907 : combustible coupé, seul le gaz de l'abonnement.
+    if ligne.combustible_coupe {
+        return (gaz_de_ville && chaudiere >= regles.combustible(Combustible::Gaz).chaudiere_min)
+            .then_some(Combustible::Gaz);
+    }
     let ordre = ligne.priorites.as_ref().unwrap_or(&centrale.priorites);
     // D881 : réglées sur la Capitale, les chaudières qui acceptent le gaz brûlent le gaz de ville avant tout.
     if gaz_de_ville && chaudiere >= regles.combustible(Combustible::Gaz).chaudiere_min {
@@ -159,6 +164,13 @@ pub fn calculer_avec(
         eau_reseau_m3h: 0.0,
     };
     let generation = |g: u8| regles.generations.get(g as usize);
+    // D907 : le gaz que l'abonnement donne vraiment à chaque ligne (sa part, moins si la Capitale déleste).
+    let parts_gaz: f64 = centrale.lignes.iter().map(|l| l.abo_gaz_kg_h).sum();
+    let gaz_servi = if parts_gaz > reseaux.gaz_kg_h.max(0.0) {
+        reseaux.gaz_kg_h.max(0.0) / parts_gaz
+    } else {
+        1.0
+    };
 
     // Chaque chaudière prend son combustible. Celle d'origine accepte les mêmes que la Gen I, mais s'en passe et
     // n'en brûle qu'une part (D535) ; les autres s'arrêtent sans (D317).
@@ -217,7 +229,21 @@ pub fn calculer_avec(
                 ligne.pieces(Piece::Pompe).filter_map(generation).collect()
             };
             let pompe_m3h: f64 = pompes.iter().map(|g| g.pompe_m3h).sum();
-            let demande = charge * chaudiere_m3h;
+            let mut demande = charge * chaudiere_m3h;
+            // D907 : combustible coupé, les chaudières ne chauffent que l'eau que le gaz de l'abonnement permet.
+            let au_gaz: f64 = chaudieres
+                .iter()
+                .filter(|c| c.combustible == Some(Combustible::Gaz))
+                .map(|c| {
+                    c.capacite * regles.combustible(Combustible::Gaz).kg_par_t * economie * c.part
+                })
+                .sum();
+            if ligne.combustible_coupe && au_gaz > 0.0 && chaudiere_m3h > 0.0 {
+                let gaz = ligne.abo_gaz_kg_h * gaz_servi;
+                let charge_gaz =
+                    libm::pow((gaz / au_gaz).max(0.0), 1.0 / regles.exposant_combustible);
+                demande = demande.min(charge_gaz * chaudiere_m3h);
+            }
             let eau_pompes = pompe_m3h.min(demande);
             Prepa {
                 chaudieres,
@@ -332,7 +358,7 @@ pub fn calculer_avec(
     // D864), du gaz de la Centrale.
     resultat.gaz_reseau_kg_h = gaz_demande.min(reseaux.gaz_kg_h.max(0.0));
     let du_stock = gaz_demande - resultat.gaz_reseau_kg_h + gaz_lignes;
-    if du_stock > 0.0 {
+    if du_stock > 1e-9 {
         *resultat
             .combustibles_kg_h
             .entry(Combustible::Gaz)
