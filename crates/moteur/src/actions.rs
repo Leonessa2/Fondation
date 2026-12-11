@@ -77,15 +77,12 @@ pub enum Action {
         mode: Mode,
         charge_pct: u32,
     },
-    /// D881, D882 : la source d'eau des pompes d'une ligne (Capitale si le réseau d'eau alimente la base).
-    ChoisirEau {
+    /// D906 : la part de l'abonnement (« eau » en m³/h, « gaz » en kg/h) réservée à une ligne ; ramenée à ce que
+    /// l'abonnement laisse après les autres lignes.
+    AllouerAbonnement {
         ligne: usize,
-        source: crate::types::SourceEau,
-    },
-    /// D881, D882 : la source des chaudières d'une ligne (gaz de la Capitale si l'abonnement au gaz court).
-    ChoisirChaudieres {
-        ligne: usize,
-        source: crate::types::SourceChaudieres,
+        reseau: String,
+        quantite: f64,
     },
     /// D905 : arrêter les pompes d'une ligne (elle ne prend que l'eau de l'abonnement), ou les remettre en marche.
     ArreterPompes {
@@ -1657,32 +1654,11 @@ fn appliquer(
             }
             Ok(())
         }
-        Action::ChoisirEau { ligne, source } => {
-            if *source == crate::types::SourceEau::Capitale
-                && !crate::reseaux::alimente(d, etat, "eau", maintenant)
-            {
-                return Err(Refus::DemandeInvalide);
-            }
-            etat.centrale
-                .lignes
-                .get_mut(*ligne)
-                .ok_or(Refus::EmplacementInconnu)?
-                .source_eau = *source;
-            Ok(())
-        }
-        Action::ChoisirChaudieres { ligne, source } => {
-            if *source == crate::types::SourceChaudieres::Capitale
-                && !crate::reseaux::alimente(d, etat, "gaz", maintenant)
-            {
-                return Err(Refus::DemandeInvalide);
-            }
-            etat.centrale
-                .lignes
-                .get_mut(*ligne)
-                .ok_or(Refus::EmplacementInconnu)?
-                .source_chaudieres = *source;
-            Ok(())
-        }
+        Action::AllouerAbonnement {
+            ligne,
+            reseau,
+            quantite,
+        } => crate::reseaux::allouer(d, etat, *ligne, reseau, *quantite, maintenant),
         Action::ArreterPompes { ligne, arretees } => {
             etat.centrale
                 .lignes

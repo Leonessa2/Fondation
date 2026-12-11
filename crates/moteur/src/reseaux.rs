@@ -176,6 +176,58 @@ pub fn chaudieres_m3h(d: &Donnees, etat: &EtatBase) -> f64 {
         .sum()
 }
 
+/// D906 : ce que les lignes de la Centrale se sont réservé de l'abonnement (« eau » en m³/h, « gaz » en kg/h).
+pub fn alloue(etat: &EtatBase, id: &str) -> f64 {
+    etat.centrale
+        .lignes
+        .iter()
+        .map(|l| match id {
+            "eau" => l.abo_eau_m3h,
+            "gaz" => l.abo_gaz_kg_h,
+            _ => 0.0,
+        })
+        .sum()
+}
+
+/// D906 : réserver à une ligne une part de l'abonnement à l'eau ou au gaz, au plus ce que les autres lignes
+/// laissent ; 0 la retire. Sans abonnement, seul 0 est accepté.
+pub fn allouer(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    ligne: usize,
+    id: &str,
+    quantite: f64,
+    instant: i64,
+) -> Result<(), Refus> {
+    let fiche = fiche(d, id).ok_or(Refus::DemandeInvalide)?;
+    let capacite = match id {
+        "eau" => fiche.m3h,
+        "gaz" => fiche.kg_h,
+        _ => return Err(Refus::DemandeInvalide),
+    };
+    if !quantite.is_finite() || etat.centrale.lignes.get(ligne).is_none() {
+        return Err(Refus::DemandeInvalide);
+    }
+    if quantite > 0.0 && !alimente(d, etat, id, instant) {
+        return Err(Refus::DemandeInvalide);
+    }
+    let l = &etat.centrale.lignes[ligne];
+    let sienne = if id == "eau" {
+        l.abo_eau_m3h
+    } else {
+        l.abo_gaz_kg_h
+    };
+    let libre = (capacite - (alloue(etat, id) - sienne)).max(0.0);
+    let q = quantite.clamp(0.0, libre);
+    let l = &mut etat.centrale.lignes[ligne];
+    if id == "eau" {
+        l.abo_eau_m3h = q;
+    } else {
+        l.abo_gaz_kg_h = q;
+    }
+    Ok(())
+}
+
 fn fiche<'a>(d: &'a Donnees, id: &str) -> Option<&'a FicheReseau> {
     d.capitale.reseaux.iter().find(|r| r.id == id)
 }
@@ -395,28 +447,34 @@ mod tests {
     use crate::etat::TUTO_FINI;
     use crate::types::Combustible;
 
-    /// D881 : les pompes prennent l'eau de la Capitale ou forent ; les chaudières brûlent le gaz de ville ou le
-    /// combustible de la Centrale. La Capitale ne se choisit qu'avec le réseau qui alimente la base.
+    /// D906 : chaque ligne se réserve une part de l'abonnement à l'eau ou au gaz, au plus ce que les autres laissent ;
+    /// sans abonnement, rien. L'eau de l'abonnement complète les pompes ; pompes arrêtées, elle seule.
     #[test]
-    fn la_centrale_choisit_ses_sources() {
+    fn la_centrale_se_partage_les_abonnements() {
         use crate::actions::{jouer_avec, Action};
         use crate::energie::calculer_avec;
-        use crate::types::{SourceChaudieres, SourceEau};
         let d = donnees();
         let mut etat = EtatBase::neuve_avec(d, 0);
         etat.tutoriel = TUTO_FINI;
         etat.centrale.stock.insert(Combustible::Charbon, 500.0);
-        // Sans abonnement : la Capitale est refusée, les pompes forent.
-        let gaz = Action::ChoisirChaudieres {
+        let allouer = |reseau: &str, quantite: f64| Action::AllouerAbonnement {
             ligne: 0,
-            source: SourceChaudieres::Capitale,
+            reseau: reseau.into(),
+            quantite,
         };
-        etat.centrale.lignes[0].source_chaudieres = SourceChaudieres::Entrepot;
-        assert!(jouer_avec(d, &mut etat, &gaz, 0).is_err());
+        // Sans abonnement : refusé.
+        assert!(jouer_avec(d, &mut etat, &allouer("gaz", 10.0), 0).is_err());
         for id in ["eau", "gaz"] {
             etat.contrats.insert(cle(id), 1_000_000);
         }
-        jouer_avec(d, &mut etat, &gaz, 0).unwrap();
+        // Au plus ce que permet l'abonnement.
+        jouer_avec(d, &mut etat, &allouer("gaz", 1e6), 0).unwrap();
+        assert_eq!(
+            etat.centrale.lignes[0].abo_gaz_kg_h,
+            fiche(d, "gaz").unwrap().kg_h
+        );
+        jouer_avec(d, &mut etat, &allouer("eau", 30.0), 0).unwrap();
+        assert_eq!(alloue(&etat, "eau"), 30.0);
         let calcul = |etat: &EtatBase| {
             calculer_avec(
                 &d.centrale,
@@ -426,55 +484,25 @@ mod tests {
                 &branches(d, etat, 0),
             )
         };
-        // D905 : la ligne qui utilise l'abonnement à l'eau prend d'abord celle de ses pompes ; ici elles suffisent.
+        // Les pompes suffisent : l'eau de l'abonnement ne sert pas ; le gaz de l'abonnement avant le charbon.
         let c = calcul(&etat);
         assert!(c.pompes_mw > 0.0);
         assert_eq!(c.eau_reseau_m3h, 0.0);
         assert_eq!(c.lignes[0].combustible, Some(Combustible::Gaz));
-        // Ses pompes arrêtées, l'eau de l'abonnement seule (pompes à 0 MW).
-        jouer_avec(
-            d,
-            &mut etat,
-            &Action::ArreterPompes {
-                ligne: 0,
-                arretees: true,
-            },
-            0,
-        )
-        .unwrap();
+        assert!(c.gaz_reseau_kg_h > 0.0);
+        // Pompes arrêtées : l'eau de l'abonnement seule, au plus la part de la ligne.
+        let arret = |arretees| Action::ArreterPompes { ligne: 0, arretees };
+        jouer_avec(d, &mut etat, &arret(true), 0).unwrap();
         let c = calcul(&etat);
         assert_eq!(c.pompes_mw, 0.0);
-        assert!(c.eau_reseau_m3h > 0.0);
-        assert_eq!(c.lignes[0].eau_m3h, c.lignes[0].chaudiere_m3h);
-        jouer_avec(
-            d,
-            &mut etat,
-            &Action::ArreterPompes {
-                ligne: 0,
-                arretees: false,
-            },
-            0,
-        )
-        .unwrap();
-        // Forage et Entrepôt : les pompes forent, la chaudière brûle le charbon chargé.
-        jouer_avec(
-            d,
-            &mut etat,
-            &Action::ChoisirEau {
-                ligne: 0,
-                source: SourceEau::Forage,
-            },
-            0,
-        )
-        .unwrap();
-        let entrepot = Action::ChoisirChaudieres {
-            ligne: 0,
-            source: SourceChaudieres::Entrepot,
-        };
-        jouer_avec(d, &mut etat, &entrepot, 0).unwrap();
+        let chaudieres = c.lignes[0].chaudiere_m3h;
+        assert!((c.eau_reseau_m3h - chaudieres.min(30.0)).abs() < 1e-9);
+        jouer_avec(d, &mut etat, &allouer("eau", 5.0), 0).unwrap();
+        assert!((calcul(&etat).eau_reseau_m3h - 5.0_f64.min(chaudieres)).abs() < 1e-9);
+        // Sans part de gaz, la chaudière brûle le charbon chargé.
+        jouer_avec(d, &mut etat, &arret(false), 0).unwrap();
+        jouer_avec(d, &mut etat, &allouer("gaz", 0.0), 0).unwrap();
         let c = calcul(&etat);
-        assert!(c.pompes_mw > 0.0);
-        assert_eq!(c.eau_reseau_m3h, 0.0);
         assert_eq!(c.gaz_reseau_kg_h, 0.0);
         assert_eq!(c.lignes[0].combustible, Some(Combustible::Charbon));
     }
@@ -606,6 +634,7 @@ mod tests {
         etat.centrale.priorites = vec![Combustible::Gaz];
         for l in &mut etat.centrale.lignes {
             l.priorites = None;
+            l.abo_gaz_kg_h = 1_000.0;
         }
         let r = Reseaux {
             gaz: true,
@@ -632,8 +661,8 @@ mod tests {
         assert!((stock - avec.gaz_reseau_kg_h / 2.0).abs() < 1e-9, "{stock}");
     }
 
-    /// D905 (Jonathan, 11/12) : l'eau de l'abonnement complète les pompes des lignes qui l'utilisent, partagée entre
-    /// elles. Son exemple : une pompe Gen I par ligne, quatre chaudières qui en manquent ; l'abonnement les complète.
+    /// D905, D906 (Jonathan, 11/12) : l'eau de l'abonnement complète les pompes des lignes, selon la part réservée à
+    /// chacune. Son exemple : une pompe Gen I par ligne, quatre chaudières qui en manquent ; l'abonnement les complète.
     #[test]
     fn l_eau_de_l_abonnement_complete_les_lignes() {
         use crate::etat::Ligne;
@@ -643,6 +672,7 @@ mod tests {
             pompes: vec![Some(1)],
             chaudieres: vec![Some(0); 4],
             turbines: vec![Some(1), Some(1)],
+            abo_eau_m3h: 25.0,
             ..Ligne::default()
         };
         centrale.lignes = vec![ligne.clone(), ligne];
@@ -652,7 +682,7 @@ mod tests {
         assert_eq!(sans.lignes[0].eau_m3h, g(1).pompe_m3h);
         let manque = 4.0 * g(0).chaudiere_m3h - g(1).pompe_m3h;
         assert!(manque > 0.0);
-        // L'abonnement donne 50 m³/h ; chaque ligne en reçoit la moitié, au plus ce qui lui manque.
+        // L'abonnement donne 50 m³/h ; chaque ligne s'en est réservé 25, au plus ce qui lui manque.
         let eau = Reseaux {
             eau_m3h: 50.0,
             ..Reseaux::default()
@@ -664,11 +694,17 @@ mod tests {
             assert!((l.eau_m3h - g(1).pompe_m3h - part).abs() < 1e-9);
         }
         assert!(avec.net_mw > sans.net_mw);
-        // Une ligne qui ne l'utilise pas n'en reçoit rien : l'autre prend ce qui lui manque.
-        centrale.lignes[1].source_eau = crate::types::SourceEau::Forage;
+        // Une ligne sans part n'en reçoit rien ; la Capitale qui déleste baisse chaque part d'autant.
+        centrale.lignes[1].abo_eau_m3h = 0.0;
         let une = crate::energie::calculer_avec(&d.centrale, &centrale, 100.0, 1.0, &eau);
         assert_eq!(une.lignes[1].eau_reseau_m3h, 0.0);
-        assert!((une.lignes[0].eau_reseau_m3h - manque.min(50.0)).abs() < 1e-9);
+        assert!((une.lignes[0].eau_reseau_m3h - part).abs() < 1e-9);
+        let peu = Reseaux {
+            eau_m3h: part / 2.0,
+            ..Reseaux::default()
+        };
+        let delestee = crate::energie::calculer_avec(&d.centrale, &centrale, 100.0, 1.0, &peu);
+        assert!((delestee.lignes[0].eau_reseau_m3h - part / 2.0).abs() < 1e-9);
     }
 
     /// D875, D876 : le programme d'aide aux nouveaux colons. La Capitale offre son électricité et son eau dès que la

@@ -30,6 +30,8 @@ pub struct CalculLigne {
     pub eau_pompes_m3h: f64,
     /// D905 : l'eau de l'abonnement que reçoit la ligne, en m³/h.
     pub eau_reseau_m3h: f64,
+    /// D906 : le gaz de l'abonnement que brûlent ses chaudières, en kg/h.
+    pub gaz_reseau_kg_h: f64,
     /// L'eau que les chaudières peuvent chauffer, en m³/h (les chaudières à sec ne comptent pas).
     pub chaudiere_m3h: f64,
     /// L'eau chauffée, en m³/h.
@@ -114,22 +116,6 @@ fn combustible_pour(
     })
 }
 
-/// D905 : partage `total` entre des besoins, au plus le sien à chacun, à parts égales tant qu'il en manque
-/// (le moins gourmand est servi en entier, le reste se partage entre les autres).
-pub fn repartir(besoins: &[f64], total: f64) -> Vec<f64> {
-    let mut parts = vec![0.0; besoins.len()];
-    let mut ordre: Vec<usize> = (0..besoins.len()).filter(|&i| besoins[i] > 0.0).collect();
-    ordre.sort_by(|&a, &b| besoins[a].total_cmp(&besoins[b]));
-    let mut reste = total.max(0.0);
-    let n = ordre.len();
-    for (k, &i) in ordre.iter().enumerate() {
-        let part = (reste / (n - k) as f64).min(besoins[i]);
-        parts[i] = part;
-        reste -= part;
-    }
-    parts
-}
-
 /// Le calcul de la Centrale pour une `charge` demandée (1.0 = 100 %) et un état (0 à 100 %).
 pub fn calculer(
     regles: &FichierCentrale,
@@ -190,7 +176,7 @@ pub fn calculer_avec(
         pompes: Vec<&'a Generation>,
         pompe_m3h: f64,
         eau_pompes: f64,
-        manque: f64,
+        voulu_eau: f64,
         gaz_reseau: bool,
     }
     // D905 : d'abord ce que chaque ligne demande d'eau et ce que ses pompes en donnent ; l'abonnement complète
@@ -199,9 +185,8 @@ pub fn calculer_avec(
         .lignes
         .iter()
         .map(|ligne| {
-            // D882 : chaque ligne choisit ses sources.
-            let gaz_reseau =
-                reseaux.gaz && ligne.source_chaudieres == crate::types::SourceChaudieres::Capitale;
+            // D906 : la ligne prend le gaz de l'abonnement si elle s'en est réservé une part.
+            let gaz_reseau = reseaux.gaz && ligne.abo_gaz_kg_h > 0.0;
             let mut chaudieres = Vec::new();
             let (mut besoin, mut a_sec, mut chaudiere_m3h) = (false, 0, 0.0);
             for g in ligne.pieces(Piece::Chaudiere) {
@@ -234,7 +219,6 @@ pub fn calculer_avec(
             let pompe_m3h: f64 = pompes.iter().map(|g| g.pompe_m3h).sum();
             let demande = charge * chaudiere_m3h;
             let eau_pompes = pompe_m3h.min(demande);
-            let abonnee = ligne.source_eau == crate::types::SourceEau::Capitale;
             Prepa {
                 chaudieres,
                 besoin,
@@ -243,18 +227,25 @@ pub fn calculer_avec(
                 pompes,
                 pompe_m3h,
                 eau_pompes,
-                manque: if abonnee { demande - eau_pompes } else { 0.0 },
+                // D906 : l'eau de l'abonnement complète les pompes, au plus la part réservée à la ligne.
+                voulu_eau: (demande - eau_pompes).min(ligne.abo_eau_m3h).max(0.0),
                 gaz_reseau,
             }
         })
         .collect();
-    let eau_reseau = repartir(
-        &prepas.iter().map(|p| p.manque).collect::<Vec<_>>(),
-        reseaux.eau_m3h,
-    );
+    // Les parts réservées tiennent dans l'abonnement ; quand la Capitale déleste (D864), chacune baisse d'autant.
+    let voulue: f64 = prepas.iter().map(|p| p.voulu_eau).sum();
+    let servie = if voulue > reseaux.eau_m3h.max(0.0) {
+        reseaux.eau_m3h.max(0.0) / voulue
+    } else {
+        1.0
+    };
+    let eau_reseau: Vec<f64> = prepas.iter().map(|p| p.voulu_eau * servie).collect();
+    let mut gaz_lignes = 0.0;
 
     let mut gaz_demande = 0.0;
     for ((ligne, p), eau_reseau) in centrale.lignes.iter().zip(&prepas).zip(eau_reseau) {
+        let mut gaz_ligne = 0.0;
         let eau_m3h = p.eau_pompes + eau_reseau;
         resultat.eau_reseau_m3h += eau_reseau;
         let charge_effective = if p.chaudiere_m3h > 0.0 {
@@ -277,12 +268,16 @@ pub fn calculer_avec(
                 * economie
                 * chaudiere.part;
             if kg_h > 0.0 && p.gaz_reseau && c == Combustible::Gaz {
-                gaz_demande += kg_h;
+                gaz_ligne += kg_h;
             } else if kg_h > 0.0 {
                 *resultat.combustibles_kg_h.entry(c).or_insert(0.0) += kg_h;
             }
             combustible_kg_h += kg_h;
         }
+        // D906 : le gaz de l'abonnement, au plus la part réservée à la ligne ; au-delà, celui de la Centrale.
+        let du_reseau = gaz_ligne.min(ligne.abo_gaz_kg_h);
+        gaz_demande += du_reseau;
+        gaz_lignes += gaz_ligne - du_reseau;
         // D905 : les turbines se partagent la vapeur à parts égales ; chacune en prend au plus sa capacité.
         let turbines: Vec<&Generation> = ligne
             .pieces(Piece::Turbine)
@@ -320,6 +315,7 @@ pub fn calculer_avec(
             pompe_m3h: p.pompe_m3h,
             eau_pompes_m3h: p.eau_pompes,
             eau_reseau_m3h: eau_reseau,
+            gaz_reseau_kg_h: du_reseau,
             chaudiere_m3h: p.chaudiere_m3h,
             eau_m3h,
             vapeur_max_th,
@@ -335,7 +331,7 @@ pub fn calculer_avec(
     // D905 : le gaz de ville vient de l'abonnement, jusqu'à sa quantité ; au-delà (ou quand la Capitale déleste,
     // D864), du gaz de la Centrale.
     resultat.gaz_reseau_kg_h = gaz_demande.min(reseaux.gaz_kg_h.max(0.0));
-    let du_stock = gaz_demande - resultat.gaz_reseau_kg_h;
+    let du_stock = gaz_demande - resultat.gaz_reseau_kg_h + gaz_lignes;
     if du_stock > 0.0 {
         *resultat
             .combustibles_kg_h
@@ -540,16 +536,6 @@ mod tests {
         assert_eq!(ligne.chaudieres_a_sec, 1);
         assert_eq!(ligne.chaudiere_m3h, 2.0 * g(0).chaudiere_m3h);
         assert_eq!(ligne.eau_m3h, 2.0 * g(0).chaudiere_m3h);
-    }
-
-    /// D905 : l'exemple de Jonathan, deux turbines se partagent la vapeur à parts égales (22 → 11 et 11).
-    #[test]
-    fn deux_turbines_se_partagent_la_vapeur() {
-        let parts = repartir(&[11.0, 11.0], 22.0);
-        assert_eq!(parts, vec![11.0, 11.0]);
-        // L'eau partagée : le moins gourmand est servi, le reste va aux autres.
-        assert_eq!(repartir(&[5.0, 40.0, 0.0], 50.0), vec![5.0, 40.0, 0.0]);
-        assert_eq!(repartir(&[5.0, 40.0, 40.0], 50.0), vec![5.0, 22.5, 22.5]);
     }
 
     #[test]

@@ -447,7 +447,7 @@
       </tbody>
     </table>
 
-    <h3 id="wiki-centrale">Centrale (D578, D884, D905)</h3>
+    <h3 id="wiki-centrale">Centrale (D578, D884, D905, D906)</h3>
     <p class="note">
       Chaque ligne enchaîne trois étages (D905) : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus
       leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur
@@ -458,10 +458,13 @@
       {c.centrale.generation
         .map((g, n) => `${n === 0 ? 'd’origine' : 'Gen ' + ['I', 'II'][n - 1]} ${nombre(g.pompe_m3h)} m³ → ${nombre(g.chaudiere_m3h * g.vapeur_par_m3, 1)} t → ${nombre(Math.min(g.turbine_th, g.chaudiere_m3h * g.vapeur_par_m3) * g.mw_par_th, 1)} MW`)
         .join(', ')}.
-      <b>Abonnements</b> (Régie des réseaux) : en tête de chaque ligne, un bouton dit si elle utilise l’abonnement à l’<b>eau</b>
-      (il complète l’eau de ses pompes, partagé entre les lignes qui l’utilisent ; les pompes peuvent aussi être arrêtées) et celui au
-      <b>gaz</b> (ses chaudières le brûlent sans ravitaillement, sans chauffer plus d’eau) ; l’abonnement à l’<b>électricité</b> ajoute
-      ses MW à ceux des lignes. Dans la salle des machines, chaque étage est une grande carte : ce qu’il
+      <b>Abonnements</b> (Régie des réseaux, D906) : en haut de la salle des machines, une ligne les résume colonne par colonne (l’eau
+      sous les pompes, le gaz sous les chaudières, l’électricité sous les turbines) : ce qu’on reçoit, ce qui est réservé aux lignes, ce
+      qu’on consomme. Dans chaque ligne, un <b>encart</b> sous la carte des pompes règle la part de l’abonnement à l’<b>eau</b> réservée à
+      la ligne (au plus ce que les autres lignes laissent ; elle complète l’eau de ses pompes), un autre sous les chaudières celle du
+      <b>gaz</b> (brûlé avant le combustible chargé, sans chauffer plus d’eau) ; l’<b>électricité</b> ajoute ses MW à ceux des lignes.
+      Les pièces posées sont dans la carte de leur étage ; celle des pompes a leur marche (en marche ou arrêtées : la ligne ne prend
+      alors que l’eau de l’abonnement). Dans la salle des machines, chaque étage est une grande carte : ce qu’il
       <b>reçoit</b>, ce qu’il <b>donne</b>, et son bouton <b>Réglages</b> ; dessous, ses emplacements. Les flèches portent l’eau, la
       vapeur puis les MW. Une pièce se pose depuis sa fiche dans l’inventaire, en choisissant la ligne qui a une place libre ; le trait de la ligne est vert si elle tourne au mieux, rouge si elle ne tourne pas (D885). Générations
       autorisées selon le niveau de la Centrale :
@@ -665,8 +668,8 @@
     <p class="note">
       La Régie des réseaux branche la Centrale à l’électricité ({nombre(c.capitale.reseau.find((r) => r.id === 'electricite')?.mw ?? 0)} MW au
       plus), à l’eau ({nombre(c.capitale.reseau.find((r) => r.id === 'eau')?.m3h ?? 0)} m³/h, partagés entre les lignes qui l’utilisent, D905) et au gaz de ville ({nombre(c.capitale.reseau.find((r) => r.id === 'gaz')?.kg_h ?? 0)} kg/h). Dans la
-      salle des machines, la grande carte de chaque étage (bouton <b>Réglages</b>, ses emplacements en petites cases dessous) choisit, ligne par ligne, la source des <b>pompes</b> (avec l’abonnement : il complète l’eau des pompes, D905 ; ou les pompes seules) et des
-      <b>chaudières</b> (gaz de l’abonnement avant tout ; ou le combustible chargé, dans l’ordre des priorités). Sans le
+      salle des machines, la grande carte de chaque étage (bouton <b>Réglages</b>, ses emplacements en petites cases dessous) choisit, ligne par ligne, la source des <b>pompes</b> (la part de l’abonnement à l’eau réservée à la ligne, qui complète l’eau des pompes, D906) et des
+      <b>chaudières</b> (la part du gaz de l’abonnement, brûlée avant le combustible chargé). Sans le
       réseau, la ligne revient d’elle-même au forage et au combustible chargé (D881, D882). Tarifs : {c.capitale.reseau.map((r) => `${taux(r.tx_unite)} TX le ${({ electricite: 'MWh', eau: 'm³', gaz: 'kg' } as Record<string, string>)[r.id] ?? r.id}`).join(', ')},
       plus {nombre(c.capitale.regles_reseaux.taxe_pct)} % de taxe. On paie la <b>création</b> ({nombre(c.capitale.regles_reseaux.creation_jours, 1)} jour
       de consommation maximale), le <b>renouvellement</b> chaque semaine ({nombre(c.capitale.regles_reseaux.renouvellement_pct)} % de la création)

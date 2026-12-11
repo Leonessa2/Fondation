@@ -48,39 +48,53 @@
   const abonneGaz = $derived(vue.reseaux.some((r) => r.id === 'gaz' && r.fin != null && r.fin > vue.maintenant));
   const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
 
-  /** D905 : les trois boutons d'abonnement d'une ligne, visibles en tête de la ligne. */
-  type Abo = { id: string; nom: string; actif: boolean; possible: boolean; aide: string; action: Action };
-  function abosDe(ligne: Ligne, i: number, calcul: CalculLigne | undefined): Abo[] {
-    const eau = ligne.source_eau === 'capitale';
-    const gaz = ligne.source_chaudieres === 'capitale';
-    const recu = calcul?.eau_reseau_m3h ?? 0;
-    return [
-      {
-        id: 'eau',
-        nom: !abonneEau ? remplir(ta.sans, { nom: ta.eau }) : eau && recu > 0.05 ? remplir(ta.eau_recu, { n: nombre(recu, 1) }) : ta.eau,
-        actif: eau && abonneEau,
-        possible: abonneEau,
-        aide: !abonneEau ? ta.aide_sans : eau ? ta.aide_eau : ta.aide_eau_non,
-        action: { type: 'choisir_eau', ligne: i, source: eau ? 'forage' : 'capitale' },
-      },
-      {
-        id: 'gaz',
-        nom: !abonneGaz ? remplir(ta.sans, { nom: ta.gaz }) : gaz ? ta.gaz_utilise : ta.gaz,
-        actif: gaz && abonneGaz,
-        possible: abonneGaz,
-        aide: !abonneGaz ? ta.aide_sans : gaz ? ta.aide_gaz : ta.aide_gaz_non,
-        action: { type: 'choisir_chaudieres', ligne: i, source: gaz ? 'entrepot' : 'capitale' },
-      },
-      {
-        id: 'pompes',
-        nom: ligne.pompes_arretees ? ta.pompes_arretees : ta.pompes_marche,
-        actif: !ligne.pompes_arretees,
-        possible: true,
-        aide: ligne.pompes_arretees ? ta.aide_pompes_arretees : ta.aide_pompes,
-        action: { type: 'arreter_pompes', ligne: i, arretees: !ligne.pompes_arretees },
-      },
-    ];
+  // D906 (Jonathan) : dans la colonne des pompes, un encart pour l'abonnement à l'eau ; dans celle des chaudières,
+  // pour le gaz. Chacun règle la part de l'abonnement réservée à la ligne, au plus ce que les autres lignes laissent.
+  type Abo = 'eau' | 'gaz';
+  const UNITE_ABO: Record<Abo, string> = { eau: 'm³/h', gaz: 'kg/h' };
+  const PAS_ABO: Record<Abo, number> = { eau: 1, gaz: 5 };
+  const ficheAbo = (id: string) => vue.reseaux.find((r) => r.id === id);
+  const capaciteAbo = (id: Abo) => (id === 'eau' ? (ficheAbo('eau')?.m3h ?? 0) : (ficheAbo('gaz')?.kg_h ?? 0));
+  const abonne = (id: Abo) => (id === 'eau' ? abonneEau : abonneGaz);
+  const partDe = (ligne: Ligne, id: Abo) => (id === 'eau' ? ligne.abo_eau_m3h : ligne.abo_gaz_kg_h);
+  const alloue = (id: Abo) => centrale.lignes.reduce((total, l) => total + partDe(l, id), 0);
+  const maxPour = (ligne: Ligne, id: Abo) => Math.max(0, capaciteAbo(id) - (alloue(id) - partDe(ligne, id)));
+  const recuPar = (calcul: CalculLigne | undefined, id: Abo) => (id === 'eau' ? (calcul?.eau_reseau_m3h ?? 0) : (calcul?.gaz_reseau_kg_h ?? 0));
+  /** La valeur du curseur pendant qu'on le fait glisser (envoyée au lâcher). */
+  let brouillon = $state<Record<string, number>>({});
+  function allouer(i: number, id: Abo, quantite: number) {
+    delete brouillon[`${i}-${id}`];
+    void agir({ type: 'allouer_abonnement', ligne: i, reseau: id, quantite });
   }
+  const pompes = (i: number, arretees: boolean): Action => ({ type: 'arreter_pompes', ligne: i, arretees });
+
+  /** D906 : la ligne qui résume les abonnements, colonne par colonne : ce qu'on reçoit et ce qu'on consomme. */
+  const resume = $derived([
+    {
+      id: 'eau',
+      nom: ta.eau,
+      actif: abonneEau,
+      recoit: `${nombre(capaciteAbo('eau'))} m³/h`,
+      reserve: `${nombre(alloue('eau'))} m³/h`,
+      consomme: `${nombre(bilan.centrale.eau_reseau_m3h, 1)} m³/h`,
+    },
+    {
+      id: 'gaz',
+      nom: ta.gaz,
+      actif: abonneGaz,
+      recoit: `${nombre(capaciteAbo('gaz'))} kg/h`,
+      reserve: `${nombre(alloue('gaz'))} kg/h`,
+      consomme: `${nombre(bilan.centrale.gaz_reseau_kg_h, 1)} kg/h`,
+    },
+    {
+      id: 'elec',
+      nom: ta.elec_nom,
+      actif: bilan.reseau_mw > 0,
+      recoit: mw(bilan.reseau_mw),
+      reserve: null,
+      consomme: mw(Math.max(0, Math.min(bilan.reseau_mw, bilan.demande_mw))),
+    },
+  ]);
 
   /** D884 : la couleur de ce que donne chaque étage : l'eau, la vapeur, l'électricité. */
   const FLUX: Record<Piece, string> = { pompe: '#4fb8ff', chaudiere: '#dfe8f2', turbine: '#ffd166' };
@@ -162,10 +176,24 @@
     </button>
   </div>
   <div class="pb">
-    {#if bilan.reseau_mw > 0}
-      <!-- D905 : l'électricité de l'abonnement s'ajoute à ce que produisent les lignes. -->
-      <p class="elec">{remplir(ta.elec, { mw: mw(bilan.reseau_mw) })}</p>
-    {/if}
+    <!-- D906 (Jonathan : « une ligne qui résume les abonnements actifs par colonne avec ce qu'on reçoit et ce qu'on
+         consomme ») : l'eau sous les pompes, le gaz sous les chaudières, l'électricité sous les turbines. -->
+    <div class="etages resume" role="group" aria-label={ta.resume}>
+      {#each resume as r, e (r.id)}
+        <div class="res {r.id}" class:actif={r.actif} style:--col={2 * e + 1} style:--etage={e + 1}>
+          <p class="res-nom"><span class="voyant" aria-hidden="true"></span>{r.nom}</p>
+          {#if r.actif}
+            <p class="res-chiffres">
+              <span>{ta.recoit} <b>{r.recoit}</b></span>
+              {#if r.reserve !== null}<span>{ta.reserve} <b>{r.reserve}</b></span>{/if}
+              <span>{ta.consomme} <b>{r.consomme}</b></span>
+            </p>
+          {:else}
+            <p class="res-chiffres">{ta.aucun}</p>
+          {/if}
+        </div>
+      {/each}
+    </div>
     {#each centrale.lignes as ligne, i (i)}
       {@const calcul = bilan.centrale.lignes[i]}
       {@const etat = etatLigne(calcul)}
@@ -196,22 +224,6 @@
           </p>
           {#if !ouverte}<span class="mwl">{mw((calcul?.mw ?? 0) - (calcul?.pompe_mw ?? 0))}</span>{/if}
         </header>
-        <!-- D905 (Jonathan : « signifier par un bouton que le joueur utilise l'abonnement sur cette ligne ») : allumé,
-             la ligne utilise l'abonnement ; un clic l'en retire ou l'y branche. -->
-        <div class="abos" role="group" aria-label={ta.titre}>
-          {#each abosDe(ligne, i, calcul) as abo (abo.id)}
-            <button
-              class="abo {abo.id}"
-              class:actif={abo.actif}
-              aria-pressed={abo.actif}
-              title={abo.aide}
-              disabled={jeu.occupe || debut || !libre || !abo.possible}
-              onclick={() => void agir(abo.action)}
-            >
-              <span class="voyant" aria-hidden="true"></span>{abo.nom}
-            </button>
-          {/each}
-        </div>
         {#if attente > 0}
           <p class="verrou">
             <Icone trace={SIGNES.cadenas} taille={14} />
@@ -223,8 +235,6 @@
             {#each PIECES_LIGNE as piece, e (piece)}
               {@const etage = etageDe(ligne, piece)}
               {@const frein = perf?.freins.includes(piece) ?? false}
-              {@const posees = etage.filter((g): g is number => g !== null)}
-              {@const memeGen = posees.length > 0 && posees.every((g) => g === posees[0]) ? posees[0] : null}
               {@const choisi = estSelection({ genre: 'etage', ligne: i, piece })}
               {@const flux = passage(calcul, piece, forces[e])}
               {@const cap = flux.cap}
@@ -232,22 +242,17 @@
               {@const arret = (calcul?.eau_m3h ?? 0) <= 0}
               <div class="corps" style:--col={2 * e + 1} style:--etage={e + 1}>
                 <!-- D883 (maquette de Jonathan) : la grande carte est l'étage entier de la ligne ; son bouton
-                     « Réglages » vaut pour toutes ses pièces (sources, ordre des combustibles, puissance). -->
+                     « Réglages » vaut pour toutes ses pièces. D906 : ses emplacements sont dans la carte, avec la marche
+                     des pompes ; l'étiquette de génération sur la photo est retirée (Jonathan). -->
+                <div class="piece etage" class:frein class:choisie={choisi}>
                 <button
-                  class="piece etage"
-                  class:frein
-                  class:choisie={choisi}
+                  class="ouvrir"
                   aria-pressed={choisi}
                   disabled={debut}
                   onclick={() => basculer({ genre: 'etage', ligne: i, piece })}
                 >
                   <span class="photo">
                     <img src={PHOTOS_PIECES[piece]} alt="" />
-                    {#if memeGen !== null}
-                      <span class="gen" style:color={COULEURS_GENERATION[memeGen]}>{generations[memeGen]}</span>
-                    {:else if posees.length > 1}
-                      <span class="gen">{remplir(t.n_pieces, { n: posees.length })}</span>
-                    {/if}
                     <span class="regl">{t.reglages_etage}</span>
                   </span>
                   <!-- D886 : d'abord ce que l'étage donne (le chiffre en grand, à la couleur de l'eau, de la vapeur ou
@@ -302,6 +307,51 @@
                     </span>
                   {/if}
                 </div>
+                {#if piece === 'pompe'}
+                  <!-- D906 : la marche des pompes, dans leur carte. -->
+                  <div class="marche" role="group" aria-label={t.sources.marche}>
+                    {#each [false, true] as arretees (arretees)}
+                      {@const pris = ligne.pompes_arretees === arretees}
+                      <button class:pris aria-pressed={pris} disabled={jeu.occupe || debut || pris} onclick={() => void agir(pompes(i, arretees))}>
+                        {arretees ? t.sources.arretees : t.sources.en_marche}
+                      </button>
+                    {/each}
+                  </div>
+                {/if}
+                </div>
+                {#if piece !== 'turbine'}
+                  <!-- D906 (Jonathan : « un encart dédié à l'abonnement avec le réglage de combien je veux allouer par
+                       rapport à la capacité que me permet mon abonnement ») : l'eau sous les pompes, le gaz sous les chaudières. -->
+                  {@const id = piece === 'pompe' ? 'eau' : 'gaz'}
+                  {@const cle = `${i}-${id}`}
+                  {@const valeur = brouillon[cle] ?? partDe(ligne, id)}
+                  {@const max = maxPour(ligne, id)}
+                  <div class="encart {id}" class:actif={abonne(id) && partDe(ligne, id) > 0}>
+                    <p class="et"><span class="voyant" aria-hidden="true"></span>{id === 'eau' ? ta.eau : ta.gaz}</p>
+                    {#if !abonne(id)}
+                      <p class="enote">{ta.aide_sans}</p>
+                    {:else}
+                      <label class="curseur">
+                        <span class="enote">{remplir(ta.part, { unite: UNITE_ABO[id] })}</span>
+                        <input
+                          type="range"
+                          min="0"
+                          max={Math.max(max, valeur)}
+                          step={PAS_ABO[id]}
+                          value={valeur}
+                          disabled={jeu.occupe || debut || !libre}
+                          oninput={(ev) => (brouillon[cle] = Number(ev.currentTarget.value))}
+                          onchange={(ev) => allouer(i, id, Number(ev.currentTarget.value))}
+                        />
+                        <span class="valeur"><b>{nombre(valeur)}</b> / {nombre(max)} {UNITE_ABO[id]}</span>
+                      </label>
+                      <p class="enote">
+                        {remplir(ta.recu_ligne, { n: nombre(recuPar(calcul, id), 1), unite: UNITE_ABO[id] })} ·
+                        {remplir(ta.sur_abonnement, { n: nombre(capaciteAbo(id)), unite: UNITE_ABO[id] })}
+                      </p>
+                    {/if}
+                  </div>
+                {/if}
               </div>
               <div class="fleche" style:--col={2 * e + 2} aria-hidden="true">
                 <!-- D884, D886 : ce qui passe d'un étage à l'autre (l'eau, la vapeur, puis le courant) ; les chiffres sont
@@ -452,66 +502,6 @@
     font: 18px/1 var(--mono);
     color: #e8f3ff;
   }
-  /* D905 : les boutons d'abonnement de la ligne, allumés quand elle l'utilise. */
-  .abos {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .abo {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 4px 10px;
-    border: 1px solid rgba(120, 190, 255, 0.25);
-    background: rgba(4, 10, 22, 0.6);
-    color: #8fb0d3;
-    font: 600 11px var(--titre);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-  .abo .voyant {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #2a3a50;
-  }
-  .abo.actif {
-    color: #e8f3ff;
-  }
-  .abo.eau.actif {
-    border-color: #4fb8ff;
-  }
-  .abo.eau.actif .voyant {
-    background: #4fb8ff;
-    box-shadow: 0 0 6px #4fb8ff;
-  }
-  .abo.gaz.actif {
-    border-color: #ffb547;
-  }
-  .abo.gaz.actif .voyant {
-    background: #ffb547;
-    box-shadow: 0 0 6px #ffb547;
-  }
-  .abo.pompes.actif .voyant {
-    background: #5fe0a0;
-  }
-  .abo:disabled {
-    cursor: not-allowed;
-    opacity: 0.55;
-  }
-  .abo:not(:disabled):hover {
-    border-color: #43d1ff;
-  }
-  .elec {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 10px;
-    font-size: 13px;
-    color: #ffd166;
-  }
   .verrou {
     display: flex;
     align-items: center;
@@ -574,7 +564,7 @@
     text-transform: uppercase;
     color: #c9dbef;
   }
-  .piece:hover:not(:disabled) .regl,
+  .ouvrir:hover:not(:disabled) .regl,
   .piece.choisie .regl {
     background: rgba(4, 10, 22, 0.92);
     border-color: #43d1ff;
@@ -690,12 +680,26 @@
     background: rgba(4, 10, 22, 0.9);
     color: #e8f3ff;
     text-align: left;
-    cursor: pointer;
     transition:
       border-color 0.15s,
       box-shadow 0.15s;
   }
-  .piece:hover,
+  /* D906 : le haut de la carte (photo, chiffres) ouvre les réglages de l'étage ; ses cases sont dessous, dedans. */
+  .ouvrir {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .piece .cases {
+    padding: 0 12px 12px;
+  }
+  .piece:has(.ouvrir:hover:not(:disabled)),
   .piece.choisie,
   .case:hover,
   .case.choisie {
@@ -719,18 +723,6 @@
     position: absolute;
     inset: 0;
     background: linear-gradient(180deg, transparent 55%, rgba(4, 10, 22, 0.9));
-  }
-  .gen {
-    position: absolute;
-    z-index: 1;
-    left: 8px;
-    bottom: 6px;
-    padding: 1px 6px;
-    background: rgba(2, 6, 14, 0.78);
-    border: 1px solid rgba(120, 190, 255, 0.3);
-    font: 700 11px var(--titre);
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
   }
   .titre-etage {
     font: 600 12px var(--titre);
@@ -806,13 +798,126 @@
     padding: 10px 12px 12px;
     min-width: 0;
   }
-  .piece:disabled,
+  .ouvrir:disabled,
   .case:disabled {
     cursor: default;
     box-shadow: none;
   }
-  .piece:disabled {
-    border-color: rgba(120, 190, 255, 0.22);
+
+  /* D906 : la marche des pompes, dans leur carte. */
+  .marche {
+    display: flex;
+    margin: 0 12px 12px;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+  }
+  .marche button {
+    flex: 1;
+    padding: 6px 10px;
+    border: 0;
+    background: rgba(4, 10, 22, 0.6);
+    color: #c9dbef;
+    font: 600 11px var(--titre);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .marche button + button {
+    border-left: 1px solid rgba(120, 190, 255, 0.25);
+  }
+  .marche button.pris {
+    color: #04101c;
+    background: #5fe0a0;
+    cursor: default;
+  }
+  .marche button:disabled:not(.pris) {
+    color: #5d7590;
+    cursor: not-allowed;
+  }
+
+  /* D906 : l'encart de l'abonnement d'une colonne, et la ligne qui les résume. */
+  .encart,
+  .res {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid rgba(120, 190, 255, 0.18);
+    background: rgba(4, 10, 22, 0.75);
+  }
+  .encart.eau.actif,
+  .res.eau.actif {
+    border-color: rgba(79, 184, 255, 0.6);
+  }
+  .encart.gaz.actif,
+  .res.gaz.actif {
+    border-color: rgba(255, 181, 71, 0.6);
+  }
+  .res.elec.actif {
+    border-color: rgba(255, 209, 102, 0.6);
+  }
+  .et,
+  .res-nom {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font: 600 11px var(--titre);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #c9dbef;
+  }
+  .voyant {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2a3a50;
+  }
+  .eau.actif .voyant {
+    background: #4fb8ff;
+    box-shadow: 0 0 6px #4fb8ff;
+  }
+  .gaz.actif .voyant {
+    background: #ffb547;
+    box-shadow: 0 0 6px #ffb547;
+  }
+  .elec.actif .voyant {
+    background: #ffd166;
+    box-shadow: 0 0 6px #ffd166;
+  }
+  .enote,
+  .res-chiffres {
+    font-size: 12px;
+    line-height: 1.35;
+    color: #a9bfd8;
+  }
+  .res-chiffres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+  .res-chiffres b,
+  .valeur b {
+    font-family: var(--mono);
+    font-weight: 400;
+    color: #e8f3ff;
+  }
+  .curseur {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .curseur input {
+    width: 100%;
+    accent-color: #43d1ff;
+  }
+  .encart.gaz .curseur input {
+    accent-color: #ffb547;
+  }
+  .valeur {
+    font: 12px var(--mono);
+    color: #8fb0d3;
+  }
+  .resume {
+    margin-bottom: 12px;
   }
 
   /* La production de la ligne, au bout. */
@@ -885,6 +990,10 @@
       column-gap: 12px;
       row-gap: 10px;
     }
+    .res {
+      grid-row: 1;
+      grid-column: var(--etage);
+    }
     .etage-tete {
       grid-row: 1;
       grid-column: var(--etage);
@@ -938,6 +1047,10 @@
     }
     .corps.prod {
       grid-row: 2;
+    }
+    .res {
+      grid-row: 1;
+      grid-column: var(--col);
     }
     .fleche {
       grid-row: 1 / 3;

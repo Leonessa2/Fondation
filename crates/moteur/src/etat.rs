@@ -445,12 +445,13 @@ pub struct Ligne {
     #[serde(default)]
     #[ts(type = "number")]
     pub fin_installation: i64,
-    /// D881, D882 : la source d'eau des pompes de la ligne (Capitale ou forage).
+    /// D906 (Jonathan : « le réglage de combien je veux allouer par rapport à la capacité que me permet mon
+    /// abonnement ») : l'eau de l'abonnement réservée à la ligne, en m³/h ; elle complète celle de ses pompes.
     #[serde(default)]
-    pub source_eau: crate::types::SourceEau,
-    /// D881, D882 : la source des chaudières de la ligne (gaz de la Capitale ou combustible de l'Entrepôt).
+    pub abo_eau_m3h: f64,
+    /// D906 : le gaz de l'abonnement réservé aux chaudières de la ligne, en kg/h (0 : le combustible chargé).
     #[serde(default)]
-    pub source_chaudieres: crate::types::SourceChaudieres,
+    pub abo_gaz_kg_h: f64,
     /// D905 : les pompes de la ligne sont arrêtées (elle ne prend que l'eau de l'abonnement).
     #[serde(default)]
     pub pompes_arretees: bool,

@@ -831,7 +831,7 @@
         {@const attente = (ligne?.fin_installation ?? 0) - vue.maintenant}
         {#if actuelle === null}
           <!-- D884 : une ligne réglée sur l'eau de la Capitale tourne sans pompe. -->
-          <p class="note">{s.piece === 'pompe' && ligne?.source_eau === 'capitale' && vue.bilan.centrale.eau_reseau_m3h > 0 ? t.case_vide_capitale : t.case_vide}</p>
+          <p class="note">{s.piece === 'pompe' && (vue.bilan.centrale.lignes[s.ligne]?.eau_reseau_m3h ?? 0) > 0 ? t.case_vide_capitale : t.case_vide}</p>
         {:else}
           <dl class="kvl">
             <dt>{t.generation}</dt>

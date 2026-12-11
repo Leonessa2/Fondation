@@ -32,6 +32,10 @@ eau_pompes_m3h: number,
  */
 eau_reseau_m3h: number, 
 /**
+ * D906 : le gaz de l'abonnement que brûlent ses chaudières, en kg/h.
+ */
+gaz_reseau_kg_h: number, 
+/**
  * L'eau que les chaudières peuvent chauffer, en m³/h (les chaudières à sec ne comptent pas).
  */
 chaudiere_m3h: number, 

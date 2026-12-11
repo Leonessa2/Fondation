@@ -1,6 +1,6 @@
 <script lang="ts">
-  // D905 : l'eau de l'abonnement complète celle des pompes (qui peuvent être arrêtées) ; mêmes choix qu'avec les
-  // boutons en tête de la ligne, dans la Salle des machines.
+  // D906 : la part des abonnements (eau, gaz) se règle dans les encarts de la Salle des machines ; ici, la
+  // capacité de l'étage, la marche des pompes, l'ordre des combustibles.
   // D882 : les réglages d'un étage d'une ligne de la Centrale, pour toutes ses pièces à la fois (le bouton
   // « Réglages » en tête de la colonne). Pompes : l'eau de la Capitale (si le réseau d'eau dessert la base :
   // abonnement ou programme d'aide) ou le forage. Chaudières : le gaz de la Capitale (si l'abonnement au gaz
@@ -12,7 +12,6 @@
   import { basculer } from '../../lib/interface.svelte';
   import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
-  import type { Action } from '../../types/Action';
   import type { Piece } from '../../types/Piece';
   import type { VueBase } from '../../types/VueBase';
 
@@ -25,47 +24,8 @@
   const l = $derived(vue.etat.centrale.lignes[ligne]);
   const posees = $derived(l ? etageDe(l, piece).filter((g) => g !== null).length : 0);
   const capacite = $derived(l ? forceEtage(jeu.catalogue!, l, piece) : 0);
-  const abonne = (id: string) => vue.reseaux.some((r) => r.id === id && r.fin != null && r.fin > vue.maintenant);
-  const aide = $derived(
-    vue.etat.tutoriel > TUTO.ALLUMER_CENTRALE && (vue.etat.sortie_aide == null || vue.maintenant < vue.etat.sortie_aide),
-  );
   const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
 
-  type Option = { id: string; nom: string; action: Action };
-  const choix = $derived.by((): { titre: string; pris: string; capitale: boolean; abonnement: string; options: Option[]; effet: string } | null => {
-    if (!l) return null;
-    if (piece === 'pompe') {
-      const capitale = abonne('eau') || aide;
-      const pris = l.source_eau as string;
-      return {
-        titre: t.eau,
-        pris,
-        capitale,
-        abonnement: t.abonnement_eau,
-        options: [
-          { id: 'capitale', nom: t.capitale, action: { type: 'choisir_eau', ligne, source: 'capitale' } },
-          { id: 'forage', nom: t.forage, action: { type: 'choisir_eau', ligne, source: 'forage' } },
-        ],
-        effet: pris === 'capitale' ? (capitale ? t.pompes_capitale : t.pompes_sans) : t.pompes_forage,
-      };
-    }
-    if (piece === 'chaudiere') {
-      const capitale = abonne('gaz');
-      const pris = l.source_chaudieres as string;
-      return {
-        titre: t.combustible,
-        pris,
-        capitale,
-        abonnement: t.abonnement_gaz,
-        options: [
-          { id: 'capitale', nom: t.gaz_abonnement, action: { type: 'choisir_chaudieres', ligne, source: 'capitale' } },
-          { id: 'entrepot', nom: t.entrepot, action: { type: 'choisir_chaudieres', ligne, source: 'entrepot' } },
-        ],
-        effet: pris === 'capitale' ? (capitale ? t.chaudieres_capitale : t.chaudieres_sans) : t.chaudieres_entrepot,
-      };
-    }
-    return null;
-  });
 </script>
 
 <dl class="kvl">
@@ -75,23 +35,9 @@
   <dd>{nombre(capacite)} {UNITES[piece]}</dd>
 </dl>
 
-{#if choix}
-  <p class="lab">{choix.titre}</p>
-  <div class="choix" role="group" aria-label={choix.titre}>
-    {#each choix.options as option (option.id)}
-      {@const pris = choix.pris === option.id}
-      <button
-        class:pris
-        aria-pressed={pris}
-        disabled={jeu.occupe || pris || !libre || (option.id === 'capitale' && !choix.capitale)}
-        onclick={() => void agir(option.action)}
-      >
-        {option.nom}
-      </button>
-    {/each}
-  </div>
-  <p class="note">{choix.effet}</p>
-  {#if !choix.capitale}<p class="note">{choix.abonnement}</p>{/if}
+{#if piece !== 'turbine'}
+  <!-- D906 : la part de l'abonnement se règle dans l'encart sous la carte de l'étage, dans la Salle des machines. -->
+  <p class="note">{piece === 'pompe' ? t.encart_eau : t.encart_gaz}</p>
   {#if !libre}<p class="note">{t.apres_prise_en_main}</p>{/if}
 {/if}
 
