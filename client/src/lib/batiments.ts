@@ -532,15 +532,6 @@ export function etageDe(ligne: Ligne, piece: Piece): (number | null)[] {
   return piece === 'pompe' ? ligne.pompes : piece === 'chaudiere' ? ligne.chaudieres : ligne.turbines;
 }
 
-/** Une copie de la ligne où l'emplacement `place` de l'étage porte `generation` (pour comparer). */
-export function avecPiece(ligne: Ligne, piece: Piece, place: number, generation: number | null): Ligne {
-  const etage = [...etageDe(ligne, piece)];
-  while (etage.length <= place) etage.push(null);
-  etage[place] = generation;
-  const champ = piece === 'pompe' ? 'pompes' : piece === 'chaudiere' ? 'chaudieres' : 'turbines';
-  return { ...ligne, [champ]: etage };
-}
-
 /** Ce que laisse passer un étage : la somme de ses pièces (D578). */
 export function forceEtage(catalogue: Donnees, ligne: Ligne, piece: Piece): number {
   return etageDe(ligne, piece).reduce(
