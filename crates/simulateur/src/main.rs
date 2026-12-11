@@ -129,6 +129,13 @@ fn main() {
                 minuit += JOUR;
             }
             avancer_avec(d, etat, t);
+            // D929 : l'Excavation déjà pleine à l'arrivée du joueur (D887) : elle ne fore plus depuis un moment.
+            let pleine = moteur::bilan::calculer_avec(d, etat)
+                .machines
+                .get(&moteur::types::IdBatiment::Foreuse)
+                .and_then(|m| m.frein)
+                == Some(moteur::bilan::Frein::StockagePlein);
+            suivi.excavation_pleine += u32::from(pleine);
             libre = joueur.jouer(d, etat, t, suivi);
             suivi.mesurer(d, etat, libre, DEBUT, true);
         }

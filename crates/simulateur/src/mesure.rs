@@ -47,6 +47,8 @@ pub struct Suivi {
     /// Les vagues de l'Essaim subies, et combien ont été perdues (un bâtiment corrompu, des dégâts).
     pub vagues: u32,
     pub vagues_perdues: u32,
+    /// D929 : les connexions où l'Excavation était déjà pleine (arrêtée) à l'arrivée du joueur (D887, Q-K145).
+    pub excavation_pleine: u32,
     derniere_vague: i64,
 }
 
@@ -63,6 +65,7 @@ impl Suivi {
             jalons: BTreeMap::new(),
             vagues: 0,
             vagues_perdues: 0,
+            excavation_pleine: 0,
             derniere_vague: i64::MIN,
         }
     }

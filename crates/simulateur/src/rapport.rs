@@ -340,6 +340,18 @@ fn constats(joueurs: &[(&Joueur, &EtatBase, &Suivi)], raisons: &[String]) -> Vec
             ));
         }
     }
+    // D929 (Q-K145) : l'Excavation pleine à l'arrivée du joueur, qui perd tout ce qu'elle aurait foré depuis.
+    for (j, _, s) in joueurs {
+        if s.connexions > 0 && s.excavation_pleine * 4 >= s.connexions {
+            v.push(format!(
+                "<strong>{}</strong> trouve l'Excavation déjà pleine (arrêtée) à {:.0} % de ses connexions ({} sur {}).",
+                j.profil.nom,
+                f64::from(s.excavation_pleine) * 100.0 / f64::from(s.connexions),
+                s.excavation_pleine,
+                s.connexions
+            ));
+        }
+    }
     let (vagues, perdues): (u32, u32) = joueurs
         .iter()
         .map(|(_, _, s)| (s.vagues, s.vagues_perdues))

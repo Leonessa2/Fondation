@@ -182,3 +182,7 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 **D928 · 11/12/2026 · Apostrophes typographiques partout** (audit en autonomie).
 - `fr.json` employait l'apostrophe typographique (’) dans 776 textes et l'apostrophe droite (') dans 37 (accueil, inscription, connexion, quelques textes du jeu) : les 42 apostrophes droites entre deux lettres deviennent ’. Remplacement ciblé, sans reformater le fichier ; mêmes clés avant et après.
 - Contrôlé aussi : aucune double espace, aucune espace avant une virgule, aucun « ... » ; les espaces en tête de 13 textes sont voulues (morceaux collés à un autre texte).
+
+**D929 · 11/12/2026 · Simulateur : l'Excavation pleine à l'arrivée du joueur** (audit en autonomie ; Q-K145).
+- À chaque connexion, avant de jouer, le simulateur note si l'Excavation est déjà arrêtée, stockage plein (D887) ; le rapport le dit pour chaque joueur qui la trouve pleine au moins une fois sur quatre (`Suivi::excavation_pleine`, `rapport.rs`).
+- Passage du 11/12 : Régulier 54 %, Régulier confort 62 %, Week-end 41 %, Du soir 91 %, Occasionnel 97 % des connexions. Question à Jonathan : Q-K145 (stockage plus grand, vidage automatique en confort, ou voulu). Rien n'est changé dans le jeu.
