@@ -178,3 +178,7 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 
 **D927 · 11/12/2026 · Test de parcours du niveau des radars (D920)** (audit en autonomie).
 - `le_niveau_des_radars_vient_du_chantier` (serveur, avec la base de données) : sans chantier le niveau est 0 ; le projet « radar » de Teide au niveau 3 donne 3 à Teide et 0 à Aliare ; la chance de repérage monte avec. Serveur : 81 + 33 tests.
+
+**D928 · 11/12/2026 · Apostrophes typographiques partout** (audit en autonomie).
+- `fr.json` employait l'apostrophe typographique (’) dans 776 textes et l'apostrophe droite (') dans 37 (accueil, inscription, connexion, quelques textes du jeu) : les 42 apostrophes droites entre deux lettres deviennent ’. Remplacement ciblé, sans reformater le fichier ; mêmes clés avant et après.
+- Contrôlé aussi : aucune double espace, aucune espace avant une virgule, aucun « ... » ; les espaces en tête de 13 textes sont voulues (morceaux collés à un autre texte).

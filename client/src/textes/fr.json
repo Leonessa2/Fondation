@@ -4,7 +4,7 @@
     "serveur_test": "Serveur de test",
     "serveur_local": "Essai local",
     "chargement": "Liaison en cours…",
-    "retour_accueil": "Retour à l'accueil",
+    "retour_accueil": "Retour à l’accueil",
     "email": "Adresse email",
     "mot_de_passe": "Mot de passe",
     "afficher": "Afficher",
@@ -20,11 +20,11 @@
     "points": [
       {
         "titre": "Persistant",
-        "texte": "Ta base produit, tes flottes roulent et l'Essaim avance même quand tu es déconnecté."
+        "texte": "Ta base produit, tes flottes roulent et l’Essaim avance même quand tu es déconnecté."
       },
       {
-        "titre": "En solo d'abord",
-        "texte": "Toute la progression se fait seul. Les autres colons peuvent t'aider… ou te piller."
+        "titre": "En solo d’abord",
+        "texte": "Toute la progression se fait seul. Les autres colons peuvent t’aider… ou te piller."
       },
       {
         "titre": "PC et téléphone",
@@ -39,13 +39,13 @@
     "pseudo": "Pseudo",
     "pseudo_aide": "3 à 20 caractères : lettres, chiffres, tiret, tiret bas.",
     "mot_de_passe_aide": "10 caractères au minimum.",
-    "code_invitation": "Code d'invitation",
-    "code_invitation_aide": "Le jeu est pour l'instant ouvert sur invitation.",
+    "code_invitation": "Code d’invitation",
+    "code_invitation_aide": "Le jeu est pour l’instant ouvert sur invitation.",
     "valider": "Créer mon compte",
     "deja": "Déjà un compte ?",
     "se_connecter": "Me connecter",
     "fait_titre": "Regarde ta boîte mail",
-    "fait_texte": "Un message vient de partir vers {email}. Clique sur le lien qu'il contient pour activer ton compte (valable 48 heures).",
+    "fait_texte": "Un message vient de partir vers {email}. Clique sur le lien qu’il contient pour activer ton compte (valable 48 heures).",
     "fait_spam": "Rien reçu après quelques minutes ? Regarde dans les indésirables, ou renvoie le message.",
     "renvoyer": "Renvoyer le message",
     "renvoye": "Message renvoyé.",
@@ -63,25 +63,25 @@
     "oubli": "Mot de passe oublié ?",
     "pas_de_compte": "Pas encore de compte ?",
     "creer": "Créer mon compte",
-    "non_confirme": "Ton adresse n'est pas encore confirmée : clique sur le lien reçu par mail.",
+    "non_confirme": "Ton adresse n’est pas encore confirmée : clique sur le lien reçu par mail.",
     "renvoyer": "Renvoyer le mail de confirmation",
     "renvoye": "Mail de confirmation renvoyé."
   },
   "confirmer": {
-    "titre": "Confirmation de l'adresse",
+    "titre": "Confirmation de l’adresse",
     "en_cours": "Vérification du lien…",
     "fait_titre": "Adresse confirmée",
     "fait_texte": "Bienvenue, {pseudo}. Ton compte est actif et tu es connecté.",
     "entrer": "Entrer",
     "echec_titre": "Lien invalide",
     "echec_texte": "Ce lien a déjà servi ou il a expiré. Si ton compte est déjà actif, connecte-toi ; sinon demande un nouveau mail depuis la page de connexion.",
-    "sans_jeton": "Cette page s'ouvre depuis le lien reçu par mail."
+    "sans_jeton": "Cette page s’ouvre depuis le lien reçu par mail."
   },
   "oubli": {
     "titre": "Mot de passe oublié",
     "intro": "Indique ton adresse : tu recevras un lien pour choisir un nouveau mot de passe.",
     "valider": "Envoyer le lien",
-    "fait_titre": "C'est parti",
+    "fait_titre": "C’est parti",
     "fait_texte": "Si un compte existe pour {email}, un message vient de partir. Le lien est valable 1 heure.",
     "retour": "Retour à la connexion"
   },
@@ -93,7 +93,7 @@
     "fait_titre": "Mot de passe changé",
     "fait_texte": "Tu peux maintenant te connecter avec ton nouveau mot de passe. Les autres appareils ont été déconnectés.",
     "se_connecter": "Me connecter",
-    "sans_jeton": "Cette page s'ouvre depuis le lien reçu par mail."
+    "sans_jeton": "Cette page s’ouvre depuis le lien reçu par mail."
   },
   "jeu": {
     "embuscade": {
@@ -236,7 +236,7 @@
     },
     "ouverture": "Ouverture de la base…",
     "panne_titre": "Base injoignable",
-    "panne_texte": "Ta base n'a pas pu s'ouvrir. Vérifie ta connexion, puis réessaie.",
+    "panne_texte": "Ta base n’a pas pu s’ouvrir. Vérifie ta connexion, puis réessaie.",
     "perdue_k": "Colonisation totale",
     "perdue_titre": "La planète est perdue",
     "perdue_texte": "L’Essaim a pris tous les bastions et toutes les structures d’État de {planete}. Plus rien ne le retient : la partie est perdue pour ses colons.",
@@ -439,7 +439,7 @@
       },
       "centrale": {
         "nom": "Centrale",
-        "role": "Produit l'énergie de toute la base.",
+        "role": "Produit l’énergie de toute la base.",
         "ordre": "Génératrice, ma sœur, tiens ta charge jusqu’à l’aube. Une goutte d’huile sainte au palier, chaque matin."
       },
       "tour_drones": {
@@ -623,7 +623,7 @@
       "charly": "Charly"
     },
     "generations": [
-      "d'origine",
+      "d’origine",
       "Gen I",
       "Gen II",
       "Gen III",
@@ -1121,7 +1121,7 @@
     "outils": {
       "regulateur": "Débloque le mode AUTO : la Centrale suit la demande toute seule.",
       "economiseur": "Brûle 10 % de combustible en moins.",
-      "refroidisseur": "Divise par deux l'usure en surcadence."
+      "refroidisseur": "Divise par deux l’usure en surcadence."
     },
     "refus": {
       "commande_fermee": "La commande du jour est déjà remplie, ou close : reviens à la prochaine.",
@@ -1152,21 +1152,21 @@
       "reserve_ligue": "Cet article est réservé aux membres d’une ligue.",
       "tiki_ferme": "Le Tiki Bar est fermé : il ouvre de 20 h à 2 h du matin, heure réelle.",
       "planete_perdue": "L’Essaim a colonisé toute la planète : la partie est perdue, plus aucune action n’est possible.",
-      "demande_invalide": "Cette action n'est pas possible.",
+      "demande_invalide": "Cette action n’est pas possible.",
       "niveau_max": "Niveau maximal atteint.",
       "niveau_min": "Ce bâtiment est déjà au niveau 0.",
       "recharge_en_cours": "Ce bâtiment est encore en recharge.",
       "ligue_trop_tot": "On ne change de ligue qu’une fois tous les 7 jours.",
       "ligue_pas_encore": "Les ligues s’ouvrent plus tard : il faut un Commandement plus haut.",
       "tx_insuffisants": "Pas assez de TX.",
-      "materiaux_insuffisants": "Il manque des matériaux dans l'Entrepôt.",
+      "materiaux_insuffisants": "Il manque des matériaux dans l’Entrepôt.",
       "cpu_insuffisant": "Pas assez de CPU : ajoute un opérateur au Commandement.",
-      "etat_trop_bas": "État de la base sous 50 % : répare d'abord.",
-      "emplacements_occupes": "Vide d'abord les emplacements que ce niveau ferait perdre.",
-      "emplacement_inconnu": "Cet emplacement n'existe pas.",
-      "emplacement_vide": "Il n'y a rien à retirer ici.",
+      "etat_trop_bas": "État de la base sous 50 % : répare d’abord.",
+      "emplacements_occupes": "Vide d’abord les emplacements que ce niveau ferait perdre.",
+      "emplacement_inconnu": "Cet emplacement n’existe pas.",
+      "emplacement_vide": "Il n’y a rien à retirer ici.",
       "plus_de_place": "Plus de place : retape le bâtiment pour en gagner.",
-      "objet_absent": "Tu n'as pas cet objet dans l'Entrepôt.",
+      "objet_absent": "Tu n’as pas cet objet dans l’Entrepôt.",
       "generation_trop_haute": "Le niveau de la Centrale est trop bas pour cette génération.",
       "recherche_requise": "Il faut d’abord la recherche.",
       "outil_deja_pose": "Cet outil est déjà posé.",
@@ -1174,13 +1174,13 @@
       "installation_en_cours": "Une installation est en cours sur cette ligne : patiente un instant.",
       "reglage_verrouille": "Réglage verrouillé : patiente quelques minutes.",
       "stock_plein": "Le stock de combustible est plein.",
-      "entrepot_plein": "L'Entrepôt est plein.",
+      "entrepot_plein": "L’Entrepôt est plein.",
       "rien_a_reparer": "Rien à réparer.",
       "depot_plein": "Le dépôt du bastion n’a plus de place pour ce que porte ta flotte.",
       "bastion_sain": "Ce bastion n’est pas infecté : il n’y a rien à nettoyer.",
       "ligue_requise": "Réservé à une autre ligue : les munitions se fabriquent chez les Workers.",
-      "recette_inconnue": "Cette recette n'existe pas.",
-      "pas_en_vente": "Cet objet n'est pas en vente.",
+      "recette_inconnue": "Cette recette n’existe pas.",
+      "pas_en_vente": "Cet objet n’est pas en vente.",
       "pas_rachete": "Personne ne rachète cet objet.",
       "quantite_invalide": "Quantité invalide.",
       "quais_occupes": "Tous les Quais sont occupés : attends le retour d’un cargo.",
@@ -1203,7 +1203,7 @@
       "vehicule_incomplet": "Il manque un équipement à un véhicule : il ne peut pas partir.",
       "deja_monte": "Cet équipement est déjà monté.",
       "stockage_plein": "Plus de place dans ce stockage.",
-      "energie_insuffisante": "Pas assez d'énergie : il faut des cellules d'énergie dans le générateur.",
+      "energie_insuffisante": "Pas assez d’énergie : il faut des cellules d’énergie dans le générateur.",
       "trop_lourd": "Trop lourd : le moteur ne porte pas tout ça. Allège la soute.",
       "propulsion_montee": "Ce véhicule a déjà sa propulsion (Moteur ou Propulseur) : démonte-la d’abord.",
       "source_fermee": "Cette roche n’est pas un des deux gisements de ta base.",
@@ -1230,8 +1230,8 @@
       "sans_robot": "Aucun robot en place",
       "entree_manquante": "Attend sa matière première",
       "entrepot_plein": "Entrepôt saturé",
-      "sans_energie": "Manque d'énergie",
-      "etat_degrade": "Ralentie par l'état de la base",
+      "sans_energie": "Manque d’énergie",
+      "etat_degrade": "Ralentie par l’état de la base",
       "sans_cpu": "CPU insuffisant",
       "commande_finie": "Commande terminée",
       "rien_a_charger": "Rien de chargé : remplis-le depuis la barre rapide",
@@ -3735,8 +3735,8 @@
         "ici": "Ici",
         "achat": "achat",
         "rachat": "rachat",
-        "favorable": "plus avantageux qu'à {ville}",
-        "defavorable": "moins avantageux qu'à {ville}"
+        "favorable": "plus avantageux qu’à {ville}",
+        "defavorable": "moins avantageux qu’à {ville}"
       }
     },
     "flotte": {
@@ -5256,21 +5256,21 @@
     "texte": "Cette adresse ne mène nulle part."
   },
   "erreurs": {
-    "email_invalide": "Cette adresse email n'a pas l'air valide.",
+    "email_invalide": "Cette adresse email n’a pas l’air valide.",
     "pseudo_invalide": "Le pseudo doit faire 3 à 20 caractères : lettres, chiffres, tiret, tiret bas.",
     "pseudo_pris": "Ce pseudo est déjà pris.",
     "mot_de_passe_trop_court": "Le mot de passe doit faire au moins 10 caractères.",
     "mot_de_passe_trop_long": "Le mot de passe est trop long (200 caractères au maximum).",
-    "code_invitation_incorrect": "Le code d'invitation n'est pas le bon.",
+    "code_invitation_incorrect": "Le code d’invitation n’est pas le bon.",
     "identifiants_incorrects": "Adresse ou mot de passe incorrect.",
-    "email_non_confirme": "Ton adresse n'est pas encore confirmée.",
+    "email_non_confirme": "Ton adresse n’est pas encore confirmée.",
     "lien_invalide": "Ce lien a déjà servi ou il a expiré.",
-    "trop_de_demandes": "Trop d'essais. Patiente quelques minutes avant de recommencer.",
-    "mail_indisponible": "Le mail n'a pas pu partir. Réessaie dans quelques minutes.",
+    "trop_de_demandes": "Trop d’essais. Patiente quelques minutes avant de recommencer.",
+    "mail_indisponible": "Le mail n’a pas pu partir. Réessaie dans quelques minutes.",
     "base_indisponible": "Le serveur est momentanément indisponible.",
     "origine_refusee": "Demande refusée.",
     "reessayer": "Un souci est survenu. Réessaie.",
-    "non_connecte": "Tu n'es plus connecté.",
+    "non_connecte": "Tu n’es plus connecté.",
     "reseau": "Impossible de joindre le serveur. Vérifie ta connexion.",
     "inconnue": "Une erreur est survenue. Réessaie dans un instant."
   }
