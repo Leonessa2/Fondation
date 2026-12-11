@@ -515,7 +515,7 @@
     <p class="note">
       <b>Onglets</b> (D917) : comme la Centrale, l’Excavation, la Raffinerie et le Chantier ont un onglet <b>Fonctionnement</b> qui résume
       leurs lignes (ce que chacune traite, son débit, son état ; un clic ouvre sa sous-page) et montre le niveau du stockage avec « Vider vers
-      l’Entrepôt », puis un onglet par ligne (<b>Ligne 1</b>, <b>Ligne 2</b>…). Quand le stockage d’un bâtiment atteint
+      l’Entrepôt », puis un onglet par ligne (<b>Ligne 1</b>, <b>Ligne 2</b>…), marqué d’un point orange quand sa ligne est à l’arrêt (D923). Quand le stockage d’un bâtiment atteint
       {nombre(90)} % de sa capacité, le Canal Radio l’annonce une fois (de nouveau après être redescendu sous 85 %) ; pas pour la Centrale.
     </p>
     <table>

@@ -156,3 +156,8 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Code mort** : `avecPiece` (lib/batiments.ts) n'était plus employée, retirée ; aucune fonction publique morte dans le moteur.
 - **Simulateur** : la Raffinerie tourne bien chez tous les joueurs (le relevé quotidien tombe à une heure où le lot est fini) ; rien d'autre de cassé.
 - **Questions** : Q-K121 (2) sans objet depuis D911, Q-K138 tranchée par D911, Q-K140 remplacée par Q-K141 ; Q-K118 et Q-K119 complétées des chiffres du passage du 11/12. REPRISE : les images de l'argent et des exotiques sont provisoires, plus « à trouver ».
+
+**D923 · 11/12/2026 · Point orange sur l'onglet d'une ligne à l'arrêt** (audit en autonomie, suite de D917).
+- Sur l'Excavation, la Raffinerie et le Chantier, l'onglet **Ligne N** porte le point orange (« Un problème ici ») quand sa ligne est à l'arrêt (elle a des robots, une matière ou un équipement, mais ne produit rien) ; rien quand elle est vide ou en attente. Même état que le badge de la rangée dans « Fonctionnement ».
+- Code : le calcul des rangées passe de `ResumeLignes.svelte` à `lib/lignes.ts` (`rangeesLignes`), partagé par le résumé et les onglets de `Batiment.svelte`. Wiki (onglets des bâtiments) à jour.
+- Vérifié à 1366 sur l'essai : Excavation pleine → Ligne 1 et Stockage en orange ; Raffinerie vide et Chantier sans équipement → pas de point ; console propre ; `npm run verifier` 0/0, build.

@@ -8,6 +8,7 @@
   import { agir, jeu } from '../../lib/base.svelte';
   import { chiffresTete } from '../../lib/chiffres';
   import { couleurEtat, nomFamille, type Portrait, TEINTES, texteFrein, A_LIGNES, nombreLignes } from '../../lib/batiments';
+  import { rangeesLignes } from '../../lib/lignes';
   import { CHEMIN_RESUME } from '../../lib/ecrans';
   import { duree, mw, nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -142,7 +143,9 @@
       // D917 (Jonathan : « l'Excavation et les autres bâtiments s'organisent comme la Centrale : une sous-page
       // Fonctionnement qui résume tout, et des sous-pages pour leurs lignes »).
       if (A_LIGNES.includes(id)) {
-        for (let i = 0; i < nombreLignes(jeu.catalogue!, vue, id); i++) liste.push({ id: `ligne_${i}`, nom: remplir(o.ligne, { n: i + 1 }) });
+        const etats = rangeesLignes(jeu.catalogue!, vue, id);
+        for (let i = 0; i < nombreLignes(jeu.catalogue!, vue, id); i++)
+          liste.push({ id: `ligne_${i}`, nom: remplir(o.ligne, { n: i + 1 }), probleme: etats[i]?.ton === 'orange' });
       }
       if (stockage) liste.push({ id: 'stockage', nom: o.stockage, probleme: pctStock >= 90 });
     }
