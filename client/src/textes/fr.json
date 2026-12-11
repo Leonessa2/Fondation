@@ -4782,7 +4782,7 @@
     "marche_noir_essai": {
       "titre": "Camp de marché noir",
       "essai": "Page d’essai (serveur de test seulement).",
-      "role": "Un camp temporaire s’installe à chaque marée, ailleurs sur la carte à chaque fois, le même pour tous les colons ; il part au changement de marée. On ne le voit qu’en passant près de lui avec une flotte ; on n’y commerce qu’avec une flotte arrêtée dessus.",
+      "role": "Un camp temporaire s’installe à chaque marée d’équilibre, ailleurs sur la carte à chaque fois, le même pour tous les colons ; il part quand la marée remonte. On ne le voit qu’en passant près de lui avec une flotte ; on n’y commerce qu’avec une flotte arrêtée dessus.",
       "camps": "Camps installés et à venir (30 jours)",
       "aucun": "Aucun camp installé ni prévu dans les 30 prochains jours.",
       "installe": "Installé",

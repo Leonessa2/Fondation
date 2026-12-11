@@ -9,6 +9,8 @@
 # D918 (Jonathan : « le marché noir n'est présent qu'à chaque marée, à un emplacement différent de la carte ») : un camp
 # s'installe à chaque temps de marée (haute A, équilibre, haute B, équilibre), ailleurs à chaque fois, et part au
 # changement suivant ; chance_pct : la chance qu'il y en ait un pendant ce temps (PROVISOIRE, Q-K143).
+# D933 (Jonathan, 11/12, Q-K143 : « non, seulement à marée équilibrée ») : seulement pendant les deux temps d'équilibre
+# du cycle (3 h chacun), plus pendant les marées hautes.
 
 [regles]
 chance_pct = 100.0

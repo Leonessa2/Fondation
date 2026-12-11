@@ -625,9 +625,9 @@
       au sol en tiennent compte.
     </p>
     <p class="note">
-      <b>Camp de marché noir</b> (D638, D918) : un camp s’installe à chaque temps de marée ({nombre(c.marche_noir.regles.chance_pct)} %
-      de chance), à un endroit différent de la carte, sur une terre où l’on va depuis les Métropoles pendant cette marée, loin des villes ;
-      il part au changement de marée suivant. On le découvre en passant à moins de {nombre(c.marche_noir.regles.rayon_u / 10, 1)} km avec une
+      <b>Camp de marché noir</b> (D638, D918, D933) : un camp s’installe seulement à la marée d’équilibre, deux fois par cycle
+      ({nombre(c.marche_noir.regles.chance_pct)} % de chance), à un endroit différent de la carte, sur une terre où l’on va depuis les
+      Métropoles pendant cette marée, loin des villes ; il part quand la marée remonte. On le découvre en passant à moins de {nombre(c.marche_noir.regles.rayon_u / 10, 1)} km avec une
       flotte, et l’on n’y commerce qu’avec une flotte arrêtée dessus.
     </p>
 

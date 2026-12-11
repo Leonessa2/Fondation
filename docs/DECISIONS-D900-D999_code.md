@@ -203,3 +203,7 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - Avertissement : sous les boutons, « Attention : chaque changement (part, Activé, Désactivé) bloque l'abonnement eau de la ligne pendant 5 min » ; dans les panneaux de la nappe et de la part, la note « ensuite, … ne se change plus pendant 5 min » devient un avertissement (cadenas, orange).
 - Choix provisoire : l'arrivée de combustible (Activé / Désactivé des chaudières, D907) reste libre, ce n'est pas un réglage de réseau. Q-K142 close.
 - Wiki à jour ; test `choisir_la_nappe` étendu.
+
+**D933 · 11/12/2026 · Le camp de marché noir seulement à la marée d'équilibre** (Jonathan, Q-K143 : « non, seulement à marée équilibrée » ; change D918) :
+- Un camp s'installe au début de chacun des deux temps d'équilibre du cycle (3 h chacun), toujours ailleurs, et part quand la marée remonte ; plus de camp pendant les marées hautes A et B (`marche_noir::entre`). `chance_pct` reste 100 %.
+- Wiki et texte du rôle à jour ; tests du moteur (`le_camp_est_loin_des_villes…` : tous les camps à l'équilibre) et du serveur. Q-K143 close.

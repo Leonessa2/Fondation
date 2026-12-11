@@ -95,7 +95,8 @@ pub fn entre(d: &Donnees, de: i64, a: i64) -> Vec<CampNoir> {
     };
     let (largeur, hauteur) = trajets::taille();
     let mut liste = Vec::new();
-    // D918 : un camp par temps de marée, installé au début de ce temps et parti au changement suivant.
+    // D918 : un camp par temps de marée, installé au début de ce temps et parti au changement suivant ;
+    // D933 : seulement les temps d'équilibre.
     for periode in crate::marees::numero(de)..=crate::marees::numero(a) {
         // Les tirages ne reprennent pas ceux des anciens camps (une période de 12 h, D638).
         let graine = 1_000_000_000 + periode;
@@ -105,6 +106,10 @@ pub fn entre(d: &Donnees, de: i64, a: i64) -> Vec<CampNoir> {
         }
         let (debut, fin) = crate::marees::bornes(periode);
         let maree = crate::marees::maree(debut);
+        // D933 (Jonathan : « seulement à marée équilibrée ») : pas de camp pendant les marées hautes.
+        if maree != crate::marees::Maree::Mi {
+            continue;
+        }
         // Sur une terre où l'on va depuis les Métropoles, pendant sa marée et sur ses deux saisons.
         let saisons = [
             crate::saisons::saison(debut),
@@ -472,8 +477,11 @@ mod tests {
             1_800_000_000 + 50 * crate::marees::CYCLE_S,
         );
         assert!(camps.len() > 50);
-        // D918 : un camp par temps de marée, chacun ailleurs que le précédent.
-        assert!(camps.len() >= 190, "{}", camps.len());
+        // D918 : un camp par temps d'équilibre (D933), chacun ailleurs que le précédent.
+        assert!(camps.len() >= 95, "{}", camps.len());
+        assert!(camps
+            .iter()
+            .all(|c| crate::marees::maree(c.debut) == crate::marees::Maree::Mi));
         assert!(camps.windows(2).all(|p| p[0].point != p[1].point));
         let villes: Vec<Point> = d
             .carte
