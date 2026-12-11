@@ -3,4 +3,16 @@
 /**
  * Une génération d'équipements de Centrale (0 = d'origine, 1 à 5 = Gen I à V).
  */
-export type Generation = { pompe_m3h: number, pompe_mw: number, chaudiere_th: number, turbine_th: number, mw_par_th: number, niveau_requis: number, };
+export type Generation = { pompe_m3h: number, pompe_mw: number, 
+/**
+ * D905 : l'eau que la chaudière peut chauffer, en m³/h (le surplus ne lui sert à rien).
+ */
+chaudiere_m3h: number, 
+/**
+ * D905 : la vapeur faite d'un m³ d'eau, en tonnes.
+ */
+vapeur_par_m3: number, 
+/**
+ * La vapeur que la turbine peut prendre, en t/h (le surplus est perdu).
+ */
+turbine_th: number, mw_par_th: number, niveau_requis: number, };

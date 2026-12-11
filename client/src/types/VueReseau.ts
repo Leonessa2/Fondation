@@ -21,4 +21,12 @@ fin?: number,
 /**
  * Le compte du jour, s'il y en a un.
  */
-compte?: CompteReseau, mw: number, m3h_par_ligne: number, };
+compte?: CompteReseau, mw: number, 
+/**
+ * D905 : l'eau de l'abonnement (m³/h), à répartir entre les lignes.
+ */
+m3h: number, 
+/**
+ * D905 : le gaz de ville de l'abonnement (kg/h).
+ */
+kg_h: number, };

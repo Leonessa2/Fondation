@@ -12,7 +12,9 @@ use crate::donnees::{FichierCentrale, Generation};
 use crate::etat::{EtatCentrale, Ligne, EPSILON};
 use crate::types::{Combustible, Mode, Outil, Piece};
 
-/// Ce que fait une ligne à un instant donné. Chaque étage additionne ses pièces (D578).
+/// Ce que fait une ligne à un instant donné. Chaque étage additionne ses pièces (D578). D905 : l'eau des pompes,
+/// complétée par l'abonnement, passe dans les chaudières (au plus ce qu'elles chauffent), qui en font de la vapeur ;
+/// les turbines se la partagent à parts égales, chacune au plus ce qu'elle prend.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct CalculLigne {
@@ -22,13 +24,25 @@ pub struct CalculLigne {
     pub besoin_combustible: bool,
     /// Chaudières arrêtées faute d'un combustible qu'elles acceptent.
     pub chaudieres_a_sec: u32,
-    /// Capacités des trois étages (0 si l'étage est vide ; les chaudières à sec ne comptent pas).
+    /// Ce que les pompes peuvent donner, en m³/h (0 si elles sont arrêtées).
     pub pompe_m3h: f64,
-    pub chaudiere_th: f64,
-    pub turbine_th: f64,
-    /// Vapeur réellement produite (t/h) = eau pompée (m³/h) : le rythme de l'étage le plus faible.
+    /// L'eau que les pompes donnent, en m³/h.
+    pub eau_pompes_m3h: f64,
+    /// D905 : l'eau de l'abonnement que reçoit la ligne, en m³/h.
+    pub eau_reseau_m3h: f64,
+    /// L'eau que les chaudières peuvent chauffer, en m³/h (les chaudières à sec ne comptent pas).
+    pub chaudiere_m3h: f64,
+    /// L'eau chauffée, en m³/h.
+    pub eau_m3h: f64,
+    /// La vapeur que les chaudières feraient à pleine capacité, en t/h.
+    pub vapeur_max_th: f64,
+    /// La vapeur produite, en t/h.
     pub vapeur_th: f64,
-    /// Charge effective des chaudières (vapeur / capacité de l'étage).
+    /// Ce que les turbines peuvent prendre, en t/h.
+    pub turbine_th: f64,
+    /// La vapeur que les turbines prennent, en t/h (le reste est perdu).
+    pub vapeur_utilisee_th: f64,
+    /// Charge effective des chaudières (eau chauffée / ce qu'elles peuvent chauffer).
     pub charge_effective: f64,
     pub combustible_kg_h: f64,
     pub mw: f64,
@@ -54,7 +68,7 @@ pub struct CalculCentrale {
     /// Le gaz de ville brûlé par heure (D697) : il arrive par le réseau, pas du stock.
     #[serde(default)]
     pub gaz_reseau_kg_h: f64,
-    /// L'eau du réseau réellement tirée par heure (D860), en m³ : elle passe avant celle des pompes.
+    /// L'eau du réseau réellement tirée par heure (D860), en m³.
     #[serde(default)]
     pub eau_reseau_m3h: f64,
 }
@@ -64,12 +78,13 @@ pub struct CalculCentrale {
 pub struct Reseaux {
     /// L'électricité livrée à la base, en MW (compte dans le bilan, pas ici).
     pub mw: f64,
-    /// L'eau ajoutée à l'étage des pompes de chaque ligne, en m³/h.
-    pub eau_m3h_par_ligne: f64,
-    /// Le gaz de ville : toujours là pour les chaudières qui l'acceptent.
+    /// D905 : l'eau de l'abonnement, en m³/h, à répartir entre les lignes qui l'utilisent.
+    pub eau_m3h: f64,
+    /// Le gaz de ville, pour les chaudières des lignes qui l'utilisent.
     pub gaz: bool,
-    /// D864 : la part du gaz que la Capitale ne fournit pas (délestage) ; elle se prend au stock.
-    pub gaz_manque: f64,
+    /// D905 : le gaz de ville de l'abonnement, en kg/h (moins quand la Capitale déleste, D864) ; au-delà, les
+    /// chaudières prennent le gaz de la Centrale.
+    pub gaz_kg_h: f64,
 }
 
 /// Malus de surcharge d'un stock, en points d'état (D305) : −10 % par tranche de 10 % en trop.
@@ -97,6 +112,22 @@ fn combustible_pour(
         (centrale.stock_de(c) > EPSILON || (gaz_de_ville && c == Combustible::Gaz))
             && chaudiere >= regles.combustible(c).chaudiere_min
     })
+}
+
+/// D905 : partage `total` entre des besoins, au plus le sien à chacun, à parts égales tant qu'il en manque
+/// (le moins gourmand est servi en entier, le reste se partage entre les autres).
+pub fn repartir(besoins: &[f64], total: f64) -> Vec<f64> {
+    let mut parts = vec![0.0; besoins.len()];
+    let mut ordre: Vec<usize> = (0..besoins.len()).filter(|&i| besoins[i] > 0.0).collect();
+    ordre.sort_by(|&a, &b| besoins[a].total_cmp(&besoins[b]));
+    let mut reste = total.max(0.0);
+    let n = ordre.len();
+    for (k, &i) in ordre.iter().enumerate() {
+        let part = (reste / (n - k) as f64).min(besoins[i]);
+        parts[i] = part;
+        reste -= part;
+    }
+    parts
 }
 
 /// Le calcul de la Centrale pour une `charge` demandée (1.0 = 100 %) et un état (0 à 100 %).
@@ -143,68 +174,100 @@ pub fn calculer_avec(
     };
     let generation = |g: u8| regles.generations.get(g as usize);
 
-    for ligne in &centrale.lignes {
-        // D882 : chaque ligne choisit ses sources ; hors Capitale, le réseau n'y entre pas.
-        let eau_reseau = if ligne.source_eau == crate::types::SourceEau::Capitale {
-            reseaux.eau_m3h_par_ligne
-        } else {
-            0.0
-        };
-        let gaz_reseau =
-            reseaux.gaz && ligne.source_chaudieres == crate::types::SourceChaudieres::Capitale;
-        let etage =
-            |piece| -> Vec<&Generation> { ligne.pieces(piece).filter_map(generation).collect() };
-        // Chaque chaudière prend son combustible. Celle d'origine accepte les mêmes que la Gen I, mais
-        // s'en passe et n'en brûle qu'une part (D535) ; les autres s'arrêtent sans (D317).
-        struct Chaudiere {
-            capacite: f64,
-            combustible: Option<Combustible>,
-            part: f64,
-        }
-        let mut chaudieres = Vec::new();
-        let (mut besoin, mut a_sec, mut chaudiere_th) = (false, 0, 0.0);
-        for g in ligne.pieces(Piece::Chaudiere) {
-            let Some(fiche) = generation(g) else { continue };
-            let combustible = combustible_pour(regles, centrale, ligne, g.max(1), gaz_reseau);
-            if g > 0 {
-                besoin = true;
-                if combustible.is_none() {
-                    a_sec += 1;
-                    continue;
+    // Chaque chaudière prend son combustible. Celle d'origine accepte les mêmes que la Gen I, mais s'en passe et
+    // n'en brûle qu'une part (D535) ; les autres s'arrêtent sans (D317).
+    struct Chaudiere {
+        capacite: f64,
+        vapeur_par_m3: f64,
+        combustible: Option<Combustible>,
+        part: f64,
+    }
+    struct Prepa<'a> {
+        chaudieres: Vec<Chaudiere>,
+        besoin: bool,
+        a_sec: u32,
+        chaudiere_m3h: f64,
+        pompes: Vec<&'a Generation>,
+        pompe_m3h: f64,
+        eau_pompes: f64,
+        manque: f64,
+        gaz_reseau: bool,
+    }
+    // D905 : d'abord ce que chaque ligne demande d'eau et ce que ses pompes en donnent ; l'abonnement complète
+    // celles qui l'utilisent, partagé entre elles.
+    let prepas: Vec<Prepa> = centrale
+        .lignes
+        .iter()
+        .map(|ligne| {
+            // D882 : chaque ligne choisit ses sources.
+            let gaz_reseau =
+                reseaux.gaz && ligne.source_chaudieres == crate::types::SourceChaudieres::Capitale;
+            let mut chaudieres = Vec::new();
+            let (mut besoin, mut a_sec, mut chaudiere_m3h) = (false, 0, 0.0);
+            for g in ligne.pieces(Piece::Chaudiere) {
+                let Some(fiche) = generation(g) else { continue };
+                let combustible = combustible_pour(regles, centrale, ligne, g.max(1), gaz_reseau);
+                if g > 0 {
+                    besoin = true;
+                    if combustible.is_none() {
+                        a_sec += 1;
+                        continue;
+                    }
                 }
+                chaudiere_m3h += fiche.chaudiere_m3h;
+                chaudieres.push(Chaudiere {
+                    capacite: fiche.chaudiere_m3h,
+                    vapeur_par_m3: fiche.vapeur_par_m3,
+                    combustible,
+                    part: if g > 0 {
+                        1.0
+                    } else {
+                        regles.origine_combustible_facteur
+                    },
+                });
             }
-            chaudiere_th += fiche.chaudiere_th;
-            chaudieres.push(Chaudiere {
-                capacite: fiche.chaudiere_th,
-                combustible,
-                part: if g > 0 {
-                    1.0
-                } else {
-                    regles.origine_combustible_facteur
-                },
-            });
-        }
-        let combustible = chaudieres.iter().find_map(|c| c.combustible);
-        let pompes = etage(Piece::Pompe);
-        let turbines = etage(Piece::Turbine);
-        // D881 : réglée sur la Capitale, la ligne prend l'eau du réseau seule (les pompes ne forent pas et ne
-        // consomment rien) ; réglée sur le forage, ou sans réseau, les pompes forent.
-        let capitale = eau_reseau > 0.0;
-        let pompes_m3h: f64 = pompes.iter().map(|g| g.pompe_m3h).sum();
-        let pompe_m3h = if capitale { eau_reseau } else { pompes_m3h };
-        let turbine_th: f64 = turbines.iter().map(|g| g.turbine_th).sum();
+            let pompes: Vec<&Generation> = if ligne.pompes_arretees {
+                Vec::new()
+            } else {
+                ligne.pieces(Piece::Pompe).filter_map(generation).collect()
+            };
+            let pompe_m3h: f64 = pompes.iter().map(|g| g.pompe_m3h).sum();
+            let demande = charge * chaudiere_m3h;
+            let eau_pompes = pompe_m3h.min(demande);
+            let abonnee = ligne.source_eau == crate::types::SourceEau::Capitale;
+            Prepa {
+                chaudieres,
+                besoin,
+                a_sec,
+                chaudiere_m3h,
+                pompes,
+                pompe_m3h,
+                eau_pompes,
+                manque: if abonnee { demande - eau_pompes } else { 0.0 },
+                gaz_reseau,
+            }
+        })
+        .collect();
+    let eau_reseau = repartir(
+        &prepas.iter().map(|p| p.manque).collect::<Vec<_>>(),
+        reseaux.eau_m3h,
+    );
 
-        // La ligne tourne au rythme de son étage le plus faible (D578).
-        let vapeur_th = (charge * chaudiere_th).min(pompe_m3h).min(turbine_th);
-        // D860 : l'eau du réseau passe la première ; on paie ce qui est tiré.
-        resultat.eau_reseau_m3h += eau_reseau.min(vapeur_th).max(0.0);
-        let charge_effective = if chaudiere_th > 0.0 {
-            vapeur_th / chaudiere_th
+    let mut gaz_demande = 0.0;
+    for ((ligne, p), eau_reseau) in centrale.lignes.iter().zip(&prepas).zip(eau_reseau) {
+        let eau_m3h = p.eau_pompes + eau_reseau;
+        resultat.eau_reseau_m3h += eau_reseau;
+        let charge_effective = if p.chaudiere_m3h > 0.0 {
+            eau_m3h / p.chaudiere_m3h
         } else {
             0.0
         };
+        // Chaque chaudière chauffe sa part de l'eau (selon ce qu'elle peut chauffer) et en fait de la vapeur.
         let mut combustible_kg_h = 0.0;
-        for chaudiere in &chaudieres {
+        let (mut vapeur_th, mut vapeur_max_th) = (0.0, 0.0);
+        for chaudiere in &p.chaudieres {
+            vapeur_max_th += chaudiere.capacite * chaudiere.vapeur_par_m3;
+            vapeur_th += chaudiere.capacite * charge_effective * chaudiere.vapeur_par_m3;
             let Some(c) = chaudiere.combustible else {
                 continue;
             };
@@ -213,31 +276,35 @@ pub fn calculer_avec(
                 * libm::pow(charge_effective, regles.exposant_combustible)
                 * economie
                 * chaudiere.part;
-            if kg_h > 0.0 && gaz_reseau && c == Combustible::Gaz {
-                // Le gaz de ville vient du réseau d'abord : le stock n'y touche pas, sauf délestage (D864).
-                let manque = reseaux.gaz_manque.clamp(0.0, 1.0);
-                resultat.gaz_reseau_kg_h += kg_h * (1.0 - manque);
-                if manque > 0.0 {
-                    *resultat.combustibles_kg_h.entry(c).or_insert(0.0) += kg_h * manque;
-                }
+            if kg_h > 0.0 && p.gaz_reseau && c == Combustible::Gaz {
+                gaz_demande += kg_h;
             } else if kg_h > 0.0 {
                 *resultat.combustibles_kg_h.entry(c).or_insert(0.0) += kg_h;
             }
             combustible_kg_h += kg_h;
         }
-        // Les turbines se partagent la vapeur selon leur capacité ; chaque pompe consomme ses MW (D578).
-        let mw = if turbine_th > 0.0 {
-            turbines
-                .iter()
-                .map(|g| vapeur_th * g.turbine_th / turbine_th * g.mw_par_th * etat)
-                .sum()
-        } else {
+        // D905 : les turbines se partagent la vapeur à parts égales ; chacune en prend au plus sa capacité.
+        let turbines: Vec<&Generation> = ligne
+            .pieces(Piece::Turbine)
+            .filter_map(generation)
+            .collect();
+        let turbine_th: f64 = turbines.iter().map(|g| g.turbine_th).sum();
+        let part = if turbines.is_empty() {
             0.0
+        } else {
+            vapeur_th / turbines.len() as f64
         };
-        let pompe_mw = if !capitale && pompe_m3h > 0.0 {
-            pompes
+        let (mut mw, mut vapeur_utilisee_th) = (0.0, 0.0);
+        for g in &turbines {
+            let prise = part.min(g.turbine_th);
+            vapeur_utilisee_th += prise;
+            mw += prise * g.mw_par_th * etat;
+        }
+        // Chaque pompe consomme ses MW selon l'eau qu'elle donne (D578).
+        let pompe_mw = if p.pompe_m3h > 0.0 {
+            p.pompes
                 .iter()
-                .map(|g| g.pompe_mw * vapeur_th / pompe_m3h)
+                .map(|g| g.pompe_mw * p.eau_pompes / p.pompe_m3h)
                 .sum()
         } else {
             0.0
@@ -247,18 +314,33 @@ pub fn calculer_avec(
         resultat.pompes_mw += pompe_mw;
         resultat.charge_effective_max = resultat.charge_effective_max.max(charge_effective);
         resultat.lignes.push(CalculLigne {
-            combustible,
-            besoin_combustible: besoin,
-            chaudieres_a_sec: a_sec,
-            pompe_m3h,
-            chaudiere_th,
-            turbine_th,
+            combustible: p.chaudieres.iter().find_map(|c| c.combustible),
+            besoin_combustible: p.besoin,
+            chaudieres_a_sec: p.a_sec,
+            pompe_m3h: p.pompe_m3h,
+            eau_pompes_m3h: p.eau_pompes,
+            eau_reseau_m3h: eau_reseau,
+            chaudiere_m3h: p.chaudiere_m3h,
+            eau_m3h,
+            vapeur_max_th,
             vapeur_th,
+            turbine_th,
+            vapeur_utilisee_th,
             charge_effective,
             combustible_kg_h,
             mw,
             pompe_mw,
         });
+    }
+    // D905 : le gaz de ville vient de l'abonnement, jusqu'à sa quantité ; au-delà (ou quand la Capitale déleste,
+    // D864), du gaz de la Centrale.
+    resultat.gaz_reseau_kg_h = gaz_demande.min(reseaux.gaz_kg_h.max(0.0));
+    let du_stock = gaz_demande - resultat.gaz_reseau_kg_h;
+    if du_stock > 0.0 {
+        *resultat
+            .combustibles_kg_h
+            .entry(Combustible::Gaz)
+            .or_insert(0.0) += du_stock;
     }
     resultat.net_mw = resultat.brut_mw - resultat.pompes_mw;
     resultat.combustible_kg_h = resultat.combustibles_kg_h.values().sum();
@@ -362,12 +444,13 @@ mod tests {
             "{}",
             calcul.combustible_kg_h
         );
-        // La ligne 2 est freinée par sa pompe et sa turbine : 40 t/h.
-        assert_eq!(calcul.lignes[1].vapeur_th, 40.0);
+        // La ligne 2 est freinée par sa pompe (40 m³/h, 88 t/h de vapeur) et sa turbine (80 t/h) : 80 MW (D905).
+        assert_eq!(calcul.lignes[1].eau_m3h, 40.0);
+        assert!((calcul.lignes[1].vapeur_th - 88.0).abs() < 1e-9);
         assert_eq!(calcul.lignes[1].mw, 80.0);
     }
 
-    /// BIBLE §8.7 : le combustible par MW vaut charge^0,3 (−10 % à 70 %).
+    /// BIBLE §8.7 : le combustible par tonne de vapeur vaut charge^0,3 (−10 % à 70 %).
     #[test]
     fn la_zone_econome() {
         let regles = &donnees().centrale;
@@ -375,8 +458,9 @@ mod tests {
         centrale.lignes.truncate(1);
         let plein = calculer(regles, &centrale, 100.0, 1.0);
         let reduit = calculer(regles, &centrale, 100.0, 0.7);
-        let par_mw_plein = plein.combustible_kg_h / plein.brut_mw;
-        let par_mw_reduit = reduit.combustible_kg_h / reduit.brut_mw;
+        // D905 : par tonne de vapeur (à 100 %, la turbine en perd une part).
+        let par_mw_plein = plein.combustible_kg_h / plein.lignes[0].vapeur_th;
+        let par_mw_reduit = reduit.combustible_kg_h / reduit.lignes[0].vapeur_th;
         assert!((par_mw_reduit / par_mw_plein - 0.8985).abs() < 0.001);
     }
 
@@ -393,8 +477,8 @@ mod tests {
             .all(|l| l.besoin_combustible && l.combustible.is_none() && l.chaudieres_a_sec == 1));
     }
 
-    /// D578 : 1 pompe Gen I (40 m³/h), 2 chaudières et 2 turbines d'origine (2 × 20 t/h) :
-    /// 80 MW de turbines, 78 MW nets.
+    /// D578, D905 : 1 pompe Gen I (40 m³/h), 2 chaudières d'origine (2 × 20 m³/h, 88 t/h de vapeur) et 2 turbines
+    /// d'origine (2 × 40 t/h) : chacune reçoit 44 t/h et en prend 40 ; 80 MW de turbines, 78 MW nets.
     #[test]
     fn une_ligne_en_etages() {
         let regles = &donnees().centrale;
@@ -408,17 +492,19 @@ mod tests {
         let calcul = calculer(regles, &centrale, 100.0, 1.0);
         let ligne = &calcul.lignes[0];
         assert_eq!(
-            (ligne.pompe_m3h, ligne.chaudiere_th, ligne.turbine_th),
-            (40.0, 40.0, 40.0)
+            (ligne.pompe_m3h, ligne.chaudiere_m3h, ligne.turbine_th),
+            (40.0, 40.0, 80.0)
         );
-        assert_eq!(calcul.brut_mw, 80.0);
-        assert_eq!(calcul.net_mw, 78.0);
+        assert!((ligne.vapeur_th - 88.0).abs() < 1e-9);
+        assert!((ligne.vapeur_utilisee_th - 80.0).abs() < 1e-9);
+        assert!((calcul.brut_mw - 80.0).abs() < 1e-9);
+        assert!((calcul.net_mw - 78.0).abs() < 1e-9);
         // Deux chaudières d'origine : deux fois la part de charbon de la ligne de départ (D535).
         assert!((calcul.combustible_kg_h - 16.0).abs() < 1e-9);
     }
 
-    /// D578 : un étage peut mêler les générations ; les turbines se partagent la vapeur selon leur
-    /// capacité, chacune à son rendement ; une chaudière sans combustible s'arrête seule.
+    /// D578, D905 : un étage peut mêler les générations ; les turbines se partagent la vapeur à parts égales,
+    /// chacune au plus sa capacité et à son rendement ; une chaudière sans combustible s'arrête seule.
     #[test]
     fn des_etages_de_generations_melees() {
         let regles = &donnees().centrale;
@@ -432,28 +518,38 @@ mod tests {
         }];
         let calcul = calculer(regles, &centrale, 100.0, 1.0);
         let ligne = &calcul.lignes[0];
-        let turbines = g(2).turbine_th + g(0).turbine_th;
-        let vapeur = (2.0 * g(0).chaudiere_th + g(1).chaudiere_th)
-            .min(2.0 * g(1).pompe_m3h)
-            .min(turbines);
-        assert_eq!(ligne.vapeur_th, vapeur);
-        let attendu = vapeur / turbines
-            * (g(2).turbine_th * g(2).mw_par_th + g(0).turbine_th * g(0).mw_par_th);
+        let eau = (2.0 * g(0).chaudiere_m3h + g(1).chaudiere_m3h).min(2.0 * g(1).pompe_m3h);
+        assert_eq!(ligne.eau_m3h, eau);
+        let vapeur =
+            2.0 * g(0).chaudiere_m3h * g(0).vapeur_par_m3 + g(1).chaudiere_m3h * g(1).vapeur_par_m3;
+        assert!((ligne.vapeur_th - vapeur).abs() < 1e-9);
+        let part = vapeur / 2.0;
+        let attendu =
+            part.min(g(2).turbine_th) * g(2).mw_par_th + part.min(g(0).turbine_th) * g(0).mw_par_th;
         assert!(
             (ligne.mw - attendu).abs() < 1e-9,
             "{} ≠ {attendu}",
             ligne.mw
         );
-        assert!(
-            (ligne.pompe_mw - 2.0 * g(1).pompe_mw * vapeur / (2.0 * g(1).pompe_m3h)).abs() < 1e-9
-        );
+        assert!(ligne.vapeur_utilisee_th < ligne.vapeur_th);
+        assert!((ligne.pompe_mw - 2.0 * g(1).pompe_mw * eau / (2.0 * g(1).pompe_m3h)).abs() < 1e-9);
         // Sans charbon, la chaudière Gen I s'arrête ; celles d'origine tournent encore.
         centrale.stock.clear();
         let calcul = calculer(regles, &centrale, 100.0, 1.0);
         let ligne = &calcul.lignes[0];
         assert_eq!(ligne.chaudieres_a_sec, 1);
-        assert_eq!(ligne.chaudiere_th, 2.0 * g(0).chaudiere_th);
-        assert_eq!(ligne.vapeur_th, 2.0 * g(0).chaudiere_th);
+        assert_eq!(ligne.chaudiere_m3h, 2.0 * g(0).chaudiere_m3h);
+        assert_eq!(ligne.eau_m3h, 2.0 * g(0).chaudiere_m3h);
+    }
+
+    /// D905 : l'exemple de Jonathan, deux turbines se partagent la vapeur à parts égales (22 → 11 et 11).
+    #[test]
+    fn deux_turbines_se_partagent_la_vapeur() {
+        let parts = repartir(&[11.0, 11.0], 22.0);
+        assert_eq!(parts, vec![11.0, 11.0]);
+        // L'eau partagée : le moins gourmand est servi, le reste va aux autres.
+        assert_eq!(repartir(&[5.0, 40.0, 0.0], 50.0), vec![5.0, 40.0, 0.0]);
+        assert_eq!(repartir(&[5.0, 40.0, 40.0], 50.0), vec![5.0, 22.5, 22.5]);
     }
 
     #[test]

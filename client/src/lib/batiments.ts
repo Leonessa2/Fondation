@@ -508,7 +508,7 @@ export function capacitePiece(catalogue: Donnees, piece: Piece, generation: numb
   const g = catalogue.centrale.generation[generation];
   if (!g) return '';
   if (piece === 'pompe') return `${nombre(g.pompe_m3h)} m³/h · ${mw(g.pompe_mw)}`;
-  if (piece === 'chaudiere') return `${nombre(g.chaudiere_th)} t/h`;
+  if (piece === 'chaudiere') return `${nombre(g.chaudiere_m3h)} m³/h → ${nombre(g.chaudiere_m3h * g.vapeur_par_m3)} t/h`;
   return `${nombre(g.turbine_th)} t/h · ${nombre(g.mw_par_th, 1)} MW/t`;
 }
 
@@ -516,7 +516,7 @@ export function capacitePiece(catalogue: Donnees, piece: Piece, generation: numb
 export function forcePiece(catalogue: Donnees, piece: Piece, generation: number): number {
   const g = catalogue.centrale.generation[generation];
   if (!g) return 0;
-  return piece === 'pompe' ? g.pompe_m3h : piece === 'chaudiere' ? g.chaudiere_th : g.turbine_th;
+  return piece === 'pompe' ? g.pompe_m3h : piece === 'chaudiere' ? g.chaudiere_m3h : g.turbine_th;
 }
 
 /** Les trois étages d'une ligne de Centrale, dans l'ordre de l'eau (D578). */
@@ -546,10 +546,16 @@ export function forceEtage(catalogue: Donnees, ligne: Ligne, piece: Piece): numb
 
 /**
  * Performance d'une ligne (D537, D578) : la capacité de l'étage le plus faible par rapport au plus
- * fort, et les étages qui la brident. Aucune si un étage est vide.
+ * fort, et les étages qui la brident. Aucune si un étage est vide. D905 : les turbines se comptent en eau (la
+ * vapeur qu'elles prennent, ramenée à l'eau qui la donne).
  */
 export function performance(catalogue: Donnees, ligne: Ligne): { pct: number; freins: Piece[] } | null {
   const forces = PIECES_LIGNE.map((piece) => forceEtage(catalogue, ligne, piece));
+  const vapeurMax = ligne.chaudieres.reduce(
+    (total: number, g) => total + (g === null ? 0 : (catalogue.centrale.generation[g]?.chaudiere_m3h ?? 0) * (catalogue.centrale.generation[g]?.vapeur_par_m3 ?? 0)),
+    0,
+  );
+  if (vapeurMax > 0) forces[2] = (forces[2] * forces[1]) / vapeurMax;
   if (forces.some((force) => force <= 0)) return null;
   const mini = Math.min(...forces);
   const maxi = Math.max(...forces);

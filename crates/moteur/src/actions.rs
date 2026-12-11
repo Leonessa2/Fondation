@@ -87,6 +87,11 @@ pub enum Action {
         ligne: usize,
         source: crate::types::SourceChaudieres,
     },
+    /// D905 : arrêter les pompes d'une ligne (elle ne prend que l'eau de l'abonnement), ou les remettre en marche.
+    ArreterPompes {
+        ligne: usize,
+        arretees: bool,
+    },
     /// Réparer la Centrale chez Linoi Repair.
     ReparerCentrale,
     /// Reprendre un bâtiment corrompu par l'Essaim (D694).
@@ -1676,6 +1681,14 @@ fn appliquer(
                 .get_mut(*ligne)
                 .ok_or(Refus::EmplacementInconnu)?
                 .source_chaudieres = *source;
+            Ok(())
+        }
+        Action::ArreterPompes { ligne, arretees } => {
+            etat.centrale
+                .lignes
+                .get_mut(*ligne)
+                .ok_or(Refus::EmplacementInconnu)?
+                .pompes_arretees = *arretees;
             Ok(())
         }
         Action::Purger { batiment } => crate::combat::purger(d, etat, *batiment),

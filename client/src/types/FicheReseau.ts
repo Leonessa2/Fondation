@@ -10,6 +10,10 @@ tx_unite: number,
  */
 mw: number, 
 /**
- * L'eau que le réseau peut ajouter à l'étage des pompes de chaque ligne, en m³/h.
+ * D905 : l'eau de l'abonnement, en m³/h, répartie entre les lignes qui l'utilisent.
  */
-m3h_par_ligne: number, };
+m3h: number, 
+/**
+ * D905 : le gaz de ville de l'abonnement, en kg/h, pour les chaudières des lignes qui l'utilisent.
+ */
+kg_h: number, };

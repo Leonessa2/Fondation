@@ -220,7 +220,11 @@ pub struct FichierCentrale {
 pub struct Generation {
     pub pompe_m3h: f64,
     pub pompe_mw: f64,
-    pub chaudiere_th: f64,
+    /// D905 : l'eau que la chaudière peut chauffer, en m³/h (le surplus ne lui sert à rien).
+    pub chaudiere_m3h: f64,
+    /// D905 : la vapeur faite d'un m³ d'eau, en tonnes.
+    pub vapeur_par_m3: f64,
+    /// La vapeur que la turbine peut prendre, en t/h (le surplus est perdu).
     pub turbine_th: f64,
     pub mw_par_th: f64,
     pub niveau_requis: u32,

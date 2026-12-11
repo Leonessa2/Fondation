@@ -47,7 +47,7 @@
   const cout = (r: VueBase['reseaux'][number], q: number) => Math.max(0, Math.ceil(q * r.tx_unite * (1 + taxe / 100) - 1e-9));
 
   function apport(r: VueBase['reseaux'][number]): string {
-    return remplir(fiches[r.id]?.apport ?? '', { mw: nombre(r.mw), m3h: nombre(r.m3h_par_ligne) });
+    return remplir(fiches[r.id]?.apport ?? '', { mw: nombre(r.mw), m3h: nombre(r.m3h), kg: nombre(r.kg_h) });
   }
 </script>
 

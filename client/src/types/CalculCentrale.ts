@@ -31,6 +31,6 @@ charge_effective_max: number,
  */
 gaz_reseau_kg_h: number, 
 /**
- * L'eau du réseau réellement tirée par heure (D860), en m³ : elle passe avant celle des pompes.
+ * L'eau du réseau réellement tirée par heure (D860), en m³.
  */
 eau_reseau_m3h: number, };

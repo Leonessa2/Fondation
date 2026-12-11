@@ -447,11 +447,21 @@
       </tbody>
     </table>
 
-    <h3 id="wiki-centrale">Centrale (D578, D884)</h3>
+    <h3 id="wiki-centrale">Centrale (D578, D884, D905)</h3>
     <p class="note">
-      Chaque ligne enchaîne trois étages : les <b>pompes</b> donnent l’eau (m³/h), les <b>chaudières</b> la changent en vapeur avec
-      un combustible (1 m³ d’eau donne 1 t de vapeur) et les <b>turbines</b> font les MW avec la vapeur. Un étage additionne ses
-      pièces ; la ligne tourne au rythme du plus faible. Dans la salle des machines, chaque étage est une grande carte : ce qu’il
+      Chaque ligne enchaîne trois étages (D905) : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus
+      leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur
+      ({c.centrale.generation.map((g) => nombre(g.vapeur_par_m3, 1)).join(' / ')} t par m³) ; les <b>turbines</b> se partagent la vapeur
+      <b>à parts égales</b>, chacune en prend au plus sa capacité (le reste est perdu) et en fait des MW. Exemple de Jonathan : une pompe
+      donne 10 m³, la chaudière en fait 22 t de vapeur, la turbine en prend 20 ; deux turbines en recevraient 11 chacune. Une ligne
+      d’une seule génération :
+      {c.centrale.generation
+        .map((g, n) => `${n === 0 ? 'd’origine' : 'Gen ' + ['I', 'II'][n - 1]} ${nombre(g.pompe_m3h)} m³ → ${nombre(g.chaudiere_m3h * g.vapeur_par_m3, 1)} t → ${nombre(Math.min(g.turbine_th, g.chaudiere_m3h * g.vapeur_par_m3) * g.mw_par_th, 1)} MW`)
+        .join(', ')}.
+      <b>Abonnements</b> (Régie des réseaux) : en tête de chaque ligne, un bouton dit si elle utilise l’abonnement à l’<b>eau</b>
+      (il complète l’eau de ses pompes, partagé entre les lignes qui l’utilisent ; les pompes peuvent aussi être arrêtées) et celui au
+      <b>gaz</b> (ses chaudières le brûlent sans ravitaillement, sans chauffer plus d’eau) ; l’abonnement à l’<b>électricité</b> ajoute
+      ses MW à ceux des lignes. Dans la salle des machines, chaque étage est une grande carte : ce qu’il
       <b>reçoit</b>, ce qu’il <b>donne</b>, et son bouton <b>Réglages</b> ; dessous, ses emplacements. Les flèches portent l’eau, la
       vapeur puis les MW. Une pièce se pose depuis sa fiche dans l’inventaire, en choisissant la ligne qui a une place libre ; le trait de la ligne est vert si elle tourne au mieux, rouge si elle ne tourne pas (D885). Générations
       autorisées selon le niveau de la Centrale :
@@ -654,9 +664,9 @@
     <h3 id="wiki-reseaux">Réseaux de la Capitale (D697, D860)</h3>
     <p class="note">
       La Régie des réseaux branche la Centrale à l’électricité ({nombre(c.capitale.reseau.find((r) => r.id === 'electricite')?.mw ?? 0)} MW au
-      plus), à l’eau ({nombre(c.capitale.reseau.find((r) => r.id === 'eau')?.m3h_par_ligne ?? 0)} m³/h par ligne) et au gaz de ville. Dans la
-      salle des machines, la grande carte de chaque étage (bouton <b>Réglages</b>, ses emplacements en petites cases dessous) choisit, ligne par ligne, la source des <b>pompes</b> (Capitale : l’eau du réseau seule, les pompes ne consomment rien ; ou Forage) et des
-      <b>chaudières</b> (Capitale : le gaz de ville avant tout ; ou Entrepôt : le combustible chargé, dans l’ordre des priorités). Sans le
+      plus), à l’eau ({nombre(c.capitale.reseau.find((r) => r.id === 'eau')?.m3h ?? 0)} m³/h, partagés entre les lignes qui l’utilisent, D905) et au gaz de ville ({nombre(c.capitale.reseau.find((r) => r.id === 'gaz')?.kg_h ?? 0)} kg/h). Dans la
+      salle des machines, la grande carte de chaque étage (bouton <b>Réglages</b>, ses emplacements en petites cases dessous) choisit, ligne par ligne, la source des <b>pompes</b> (avec l’abonnement : il complète l’eau des pompes, D905 ; ou les pompes seules) et des
+      <b>chaudières</b> (gaz de l’abonnement avant tout ; ou le combustible chargé, dans l’ordre des priorités). Sans le
       réseau, la ligne revient d’elle-même au forage et au combustible chargé (D881, D882). Tarifs : {c.capitale.reseau.map((r) => `${taux(r.tx_unite)} TX le ${({ electricite: 'MWh', eau: 'm³', gaz: 'kg' } as Record<string, string>)[r.id] ?? r.id}`).join(', ')},
       plus {nombre(c.capitale.regles_reseaux.taxe_pct)} % de taxe. On paie la <b>création</b> ({nombre(c.capitale.regles_reseaux.creation_jours, 1)} jour
       de consommation maximale), le <b>renouvellement</b> chaque semaine ({nombre(c.capitale.regles_reseaux.renouvellement_pct)} % de la création)

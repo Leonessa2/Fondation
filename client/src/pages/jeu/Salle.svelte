@@ -5,7 +5,9 @@
   // chaque étage est une grande carte, dont le « Réglages » vaut pour toutes ses pièces de la ligne, et dessous
   // ses emplacements en petites cases. Les « Réglages généraux » ouvrent la puissance dans le visiophone (D538).
   // Pendant la prise en main, c'est la seule partie de la Centrale que l'IA montre, et seul ce bouton répond.
-  import { jeu, nomObjet } from '../../lib/base.svelte';
+  // D905 (Jonathan) : en tête de chaque ligne, des boutons disent si elle utilise l'abonnement à l'eau, celui au gaz,
+  // et si ses pompes tournent ; l'eau des pompes et de l'abonnement, la vapeur des chaudières, la part de chaque turbine.
+  import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { etageDe, forceEtage, forcePiece, performance, PIECES_LIGNE } from '../../lib/batiments';
   import { mw, nombre, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -14,6 +16,7 @@
   import { basculer, estSelection, ui } from '../../lib/interface.svelte';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
+  import type { Action } from '../../types/Action';
   import type { CalculLigne } from '../../types/CalculLigne';
   import type { Ligne } from '../../types/Ligne';
   import type { Piece } from '../../types/Piece';
@@ -24,7 +27,8 @@
   const t = textes.jeu.centrale;
   const generations = textes.jeu.generations;
   const catalogue = jeu.catalogue!;
-  const UNITES: Record<Piece, string> = { pompe: 'm³/h', chaudiere: 't/h', turbine: 't/h' };
+  const UNITES: Record<Piece, string> = { pompe: 'm³/h', chaudiere: 'm³/h', turbine: 't/h' };
+  const ta = t.abos;
   const INFO = 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M12 11v5 M12 7.5v.5';
 
   const centrale = $derived(vue.etat.centrale);
@@ -40,25 +44,80 @@
       (vue.etat.tutoriel > TUTO.ALLUMER_CENTRALE && (vue.etat.sortie_aide == null || vue.maintenant < vue.etat.sortie_aide)),
   );
 
+  // D905 : l'abonnement au gaz court-il ? L'électricité de l'abonnement s'ajoute à celle des lignes.
+  const abonneGaz = $derived(vue.reseaux.some((r) => r.id === 'gaz' && r.fin != null && r.fin > vue.maintenant));
+  const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
+
+  /** D905 : les trois boutons d'abonnement d'une ligne, visibles en tête de la ligne. */
+  type Abo = { id: string; nom: string; actif: boolean; possible: boolean; aide: string; action: Action };
+  function abosDe(ligne: Ligne, i: number, calcul: CalculLigne | undefined): Abo[] {
+    const eau = ligne.source_eau === 'capitale';
+    const gaz = ligne.source_chaudieres === 'capitale';
+    const recu = calcul?.eau_reseau_m3h ?? 0;
+    return [
+      {
+        id: 'eau',
+        nom: !abonneEau ? remplir(ta.sans, { nom: ta.eau }) : eau && recu > 0.05 ? remplir(ta.eau_recu, { n: nombre(recu, 1) }) : ta.eau,
+        actif: eau && abonneEau,
+        possible: abonneEau,
+        aide: !abonneEau ? ta.aide_sans : eau ? ta.aide_eau : ta.aide_eau_non,
+        action: { type: 'choisir_eau', ligne: i, source: eau ? 'forage' : 'capitale' },
+      },
+      {
+        id: 'gaz',
+        nom: !abonneGaz ? remplir(ta.sans, { nom: ta.gaz }) : gaz ? ta.gaz_utilise : ta.gaz,
+        actif: gaz && abonneGaz,
+        possible: abonneGaz,
+        aide: !abonneGaz ? ta.aide_sans : gaz ? ta.aide_gaz : ta.aide_gaz_non,
+        action: { type: 'choisir_chaudieres', ligne: i, source: gaz ? 'entrepot' : 'capitale' },
+      },
+      {
+        id: 'pompes',
+        nom: ligne.pompes_arretees ? ta.pompes_arretees : ta.pompes_marche,
+        actif: !ligne.pompes_arretees,
+        possible: true,
+        aide: ligne.pompes_arretees ? ta.aide_pompes_arretees : ta.aide_pompes,
+        action: { type: 'arreter_pompes', ligne: i, arretees: !ligne.pompes_arretees },
+      },
+    ];
+  }
+
   /** D884 : la couleur de ce que donne chaque étage : l'eau, la vapeur, l'électricité. */
   const FLUX: Record<Piece, string> = { pompe: '#4fb8ff', chaudiere: '#dfe8f2', turbine: '#ffd166' };
   function fluxEntree(ligne: Ligne, calcul: CalculLigne | undefined, piece: Piece): string {
-    const v = calcul?.vapeur_th ?? 0;
     if (piece === 'pompe') {
-      return ligne.source_eau === 'capitale' && abonneEau ? t.f_reseau : remplir(t.f_forage, { mw: mw(calcul?.pompe_mw ?? 0) });
+      const pompes = ligne.pompes_arretees ? t.f_pompes_arretees : remplir(t.f_forage, { mw: mw(calcul?.pompe_mw ?? 0) });
+      const recu = calcul?.eau_reseau_m3h ?? 0;
+      return recu > 0.05 ? pompes + remplir(t.f_abonnement, { n: nombre(recu, 1) }) : pompes;
     }
     if (piece === 'chaudiere') {
-      const eau = remplir(t.f_eau, { n: nombre(v, 1) });
+      const eau = remplir(t.f_eau, { n: nombre(calcul?.eau_m3h ?? 0, 1) });
       if (!calcul?.combustible || (calcul.combustible_kg_h ?? 0) <= 0) return eau;
       return eau + remplir(t.f_combustible, { kg: nombre(calcul.combustible_kg_h, 1), nom: nomObjet(calcul.combustible).toLowerCase() });
     }
-    return remplir(t.f_vapeur, { n: nombre(v, 1) });
+    const perdue = (calcul?.vapeur_th ?? 0) - (calcul?.vapeur_utilisee_th ?? 0);
+    const vapeur = remplir(t.f_vapeur, { n: nombre(calcul?.vapeur_th ?? 0, 1) });
+    return perdue > 0.05 ? vapeur + remplir(t.f_perdue, { n: nombre(perdue, 1) }) : vapeur;
   }
 
-  /** D885 : l'équilibre de la ligne d'après le calcul (l'eau du réseau compte pour les pompes réglées sur la Capitale). */
+  /** D905 : ce que donne chaque étage (le chiffre en grand) et sa charge (ce qui passe / sa capacité). */
+  function passage(calcul: CalculLigne | undefined, piece: Piece, force: number): { donne: number; usage: number; cap: number } {
+    if (!calcul) return { donne: 0, usage: 0, cap: force };
+    const part = (n: number, cap: number) => (cap > 0 ? Math.min(1, n / cap) : 0);
+    if (piece === 'pompe') {
+      const cap = calcul.pompe_m3h + calcul.eau_reseau_m3h;
+      return { donne: calcul.eau_m3h, usage: part(calcul.eau_m3h, cap), cap };
+    }
+    if (piece === 'chaudiere') return { donne: calcul.vapeur_th, usage: part(calcul.eau_m3h, calcul.chaudiere_m3h), cap: calcul.chaudiere_m3h };
+    return { donne: calcul.mw, usage: part(calcul.vapeur_utilisee_th, calcul.turbine_th), cap: calcul.turbine_th };
+  }
+
+  /** D885 : l'équilibre de la ligne d'après le calcul (l'eau de l'abonnement compte avec les pompes ; D905 : les
+   *  turbines en eau, la vapeur qu'elles prennent ramenée à l'eau qui la donne). */
   function perfDe(calcul: CalculLigne | undefined): { pct: number; freins: Piece[] } | null {
     if (!calcul) return null;
-    const forces = [calcul.pompe_m3h, calcul.chaudiere_th, calcul.turbine_th];
+    const turbinesEnEau = calcul.vapeur_max_th > 0 ? (calcul.turbine_th * calcul.chaudiere_m3h) / calcul.vapeur_max_th : 0;
+    const forces = [calcul.pompe_m3h + calcul.eau_reseau_m3h, calcul.chaudiere_m3h, turbinesEnEau];
     if (forces.some((force) => force <= 0)) return null;
     const mini = Math.min(...forces);
     const maxi = Math.max(...forces);
@@ -103,6 +162,10 @@
     </button>
   </div>
   <div class="pb">
+    {#if bilan.reseau_mw > 0}
+      <!-- D905 : l'électricité de l'abonnement s'ajoute à ce que produisent les lignes. -->
+      <p class="elec">{remplir(ta.elec, { mw: mw(bilan.reseau_mw) })}</p>
+    {/if}
     {#each centrale.lignes as ligne, i (i)}
       {@const calcul = bilan.centrale.lignes[i]}
       {@const etat = etatLigne(calcul)}
@@ -133,6 +196,22 @@
           </p>
           {#if !ouverte}<span class="mwl">{mw((calcul?.mw ?? 0) - (calcul?.pompe_mw ?? 0))}</span>{/if}
         </header>
+        <!-- D905 (Jonathan : « signifier par un bouton que le joueur utilise l'abonnement sur cette ligne ») : allumé,
+             la ligne utilise l'abonnement ; un clic l'en retire ou l'y branche. -->
+        <div class="abos" role="group" aria-label={ta.titre}>
+          {#each abosDe(ligne, i, calcul) as abo (abo.id)}
+            <button
+              class="abo {abo.id}"
+              class:actif={abo.actif}
+              aria-pressed={abo.actif}
+              title={abo.aide}
+              disabled={jeu.occupe || debut || !libre || !abo.possible}
+              onclick={() => void agir(abo.action)}
+            >
+              <span class="voyant" aria-hidden="true"></span>{abo.nom}
+            </button>
+          {/each}
+        </div>
         {#if attente > 0}
           <p class="verrou">
             <Icone trace={SIGNES.cadenas} taille={14} />
@@ -147,10 +226,10 @@
               {@const posees = etage.filter((g): g is number => g !== null)}
               {@const memeGen = posees.length > 0 && posees.every((g) => g === posees[0]) ? posees[0] : null}
               {@const choisi = estSelection({ genre: 'etage', ligne: i, piece })}
-              {@const cap = calcul ? [calcul.pompe_m3h, calcul.chaudiere_th, calcul.turbine_th][e] : forces[e]}
-              {@const debit = calcul?.vapeur_th ?? 0}
-              {@const usage = cap > 0 ? Math.min(1, debit / cap) : 0}
-              {@const arret = debit <= 0}
+              {@const flux = passage(calcul, piece, forces[e])}
+              {@const cap = flux.cap}
+              {@const usage = flux.usage}
+              {@const arret = (calcul?.eau_m3h ?? 0) <= 0}
               <div class="corps" style:--col={2 * e + 1} style:--etage={e + 1}>
                 <!-- D883 (maquette de Jonathan) : la grande carte est l'étage entier de la ligne ; son bouton
                      « Réglages » vaut pour toutes ses pièces (sources, ordre des combustibles, puissance). -->
@@ -176,7 +255,7 @@
                   <span class="texte" style:--flux={FLUX[piece]}>
                     <span class="titre-etage">{t.etages[piece]}</span>
                     <span class="donne" class:arret>
-                      <span class="gros">{nombre(piece === 'turbine' ? (calcul?.mw ?? 0) : debit, 1)}</span>
+                      <span class="gros">{nombre(flux.donne, 1)}</span>
                       <span class="unite">{t.unites_flux[piece]}</span>
                     </span>
                     <span class="usage" class:frein role="img" aria-label={remplir(t.usage, { pct: nombre(usage * 100), cap: nombre(cap), unite: UNITES[piece] })}>
@@ -372,6 +451,66 @@
   .mwl {
     font: 18px/1 var(--mono);
     color: #e8f3ff;
+  }
+  /* D905 : les boutons d'abonnement de la ligne, allumés quand elle l'utilise. */
+  .abos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .abo {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    background: rgba(4, 10, 22, 0.6);
+    color: #8fb0d3;
+    font: 600 11px var(--titre);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .abo .voyant {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2a3a50;
+  }
+  .abo.actif {
+    color: #e8f3ff;
+  }
+  .abo.eau.actif {
+    border-color: #4fb8ff;
+  }
+  .abo.eau.actif .voyant {
+    background: #4fb8ff;
+    box-shadow: 0 0 6px #4fb8ff;
+  }
+  .abo.gaz.actif {
+    border-color: #ffb547;
+  }
+  .abo.gaz.actif .voyant {
+    background: #ffb547;
+    box-shadow: 0 0 6px #ffb547;
+  }
+  .abo.pompes.actif .voyant {
+    background: #5fe0a0;
+  }
+  .abo:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  .abo:not(:disabled):hover {
+    border-color: #43d1ff;
+  }
+  .elec {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: #ffd166;
   }
   .verrou {
     display: flex;

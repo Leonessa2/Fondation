@@ -1,4 +1,6 @@
 <script lang="ts">
+  // D905 : l'eau de l'abonnement complète celle des pompes (qui peuvent être arrêtées) ; mêmes choix qu'avec les
+  // boutons en tête de la ligne, dans la Salle des machines.
   // D882 : les réglages d'un étage d'une ligne de la Centrale, pour toutes ses pièces à la fois (le bouton
   // « Réglages » en tête de la colonne). Pompes : l'eau de la Capitale (si le réseau d'eau dessert la base :
   // abonnement ou programme d'aide) ou le forage. Chaudières : le gaz de la Capitale (si l'abonnement au gaz
@@ -56,7 +58,7 @@
         capitale,
         abonnement: t.abonnement_gaz,
         options: [
-          { id: 'capitale', nom: t.capitale, action: { type: 'choisir_chaudieres', ligne, source: 'capitale' } },
+          { id: 'capitale', nom: t.gaz_abonnement, action: { type: 'choisir_chaudieres', ligne, source: 'capitale' } },
           { id: 'entrepot', nom: t.entrepot, action: { type: 'choisir_chaudieres', ligne, source: 'entrepot' } },
         ],
         effet: pris === 'capitale' ? (capitale ? t.chaudieres_capitale : t.chaudieres_sans) : t.chaudieres_entrepot,
@@ -91,6 +93,20 @@
   <p class="note">{choix.effet}</p>
   {#if !choix.capitale}<p class="note">{choix.abonnement}</p>{/if}
   {#if !libre}<p class="note">{t.apres_prise_en_main}</p>{/if}
+{/if}
+
+{#if piece === 'pompe' && l}
+  <!-- D905 : les pompes peuvent être arrêtées ; la ligne ne prend alors que l'eau de l'abonnement. -->
+  <p class="lab">{t.marche}</p>
+  <div class="choix" role="group" aria-label={t.marche}>
+    {#each [false, true] as arretees (arretees)}
+      {@const pris = l.pompes_arretees === arretees}
+      <button class:pris aria-pressed={pris} disabled={jeu.occupe || pris || !libre} onclick={() => void agir({ type: 'arreter_pompes', ligne, arretees })}>
+        {arretees ? t.arretees : t.en_marche}
+      </button>
+    {/each}
+  </div>
+  {#if l.pompes_arretees}<p class="note">{t.pompes_arretees}</p>{/if}
 {/if}
 
 {#if piece === 'chaudiere'}

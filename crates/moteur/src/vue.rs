@@ -178,7 +178,10 @@ pub struct VueReseau {
     #[ts(optional)]
     pub compte: Option<crate::reseaux::CompteReseau>,
     pub mw: f64,
-    pub m3h_par_ligne: f64,
+    /// D905 : l'eau de l'abonnement (m³/h), à répartir entre les lignes.
+    pub m3h: f64,
+    /// D905 : le gaz de ville de l'abonnement (kg/h).
+    pub kg_h: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -361,7 +364,8 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
                 .copied()
                 .filter(|&fin| fin > maintenant),
             mw: r.mw,
-            m3h_par_ligne: r.m3h_par_ligne,
+            m3h: r.m3h,
+            kg_h: r.kg_h,
         })
         .collect();
     let ruptures = etat

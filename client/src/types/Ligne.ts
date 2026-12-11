@@ -24,4 +24,8 @@ source_eau: SourceEau,
 /**
  * D881, D882 : la source des chaudières de la ligne (gaz de la Capitale ou combustible de l'Entrepôt).
  */
-source_chaudieres: SourceChaudieres, };
+source_chaudieres: SourceChaudieres, 
+/**
+ * D905 : les pompes de la ligne sont arrêtées (elle ne prend que l'eau de l'abonnement).
+ */
+pompes_arretees: boolean, };

@@ -26,9 +26,12 @@ pub struct FicheReseau {
     /// L'électricité que le réseau peut livrer à la base, en MW.
     #[serde(default)]
     pub mw: f64,
-    /// L'eau que le réseau peut ajouter à l'étage des pompes de chaque ligne, en m³/h.
+    /// D905 : l'eau de l'abonnement, en m³/h, répartie entre les lignes qui l'utilisent.
     #[serde(default)]
-    pub m3h_par_ligne: f64,
+    pub m3h: f64,
+    /// D905 : le gaz de ville de l'abonnement, en kg/h, pour les chaudières des lignes qui l'utilisent.
+    #[serde(default)]
+    pub kg_h: f64,
 }
 
 /// Les règles communes des abonnements (D860).
@@ -162,14 +165,14 @@ pub fn fin_offerte(etat: &EtatBase) -> Option<i64> {
     etat.sortie_aide.filter(|&fin| fin > etat.calcule_le)
 }
 
-/// La capacité des chaudières installées, en t/h (celles d'origine comprises).
-pub fn chaudieres_th(d: &Donnees, etat: &EtatBase) -> f64 {
+/// L'eau que peuvent chauffer les chaudières installées, en m³/h (celles d'origine comprises).
+pub fn chaudieres_m3h(d: &Donnees, etat: &EtatBase) -> f64 {
     etat.centrale
         .lignes
         .iter()
         .flat_map(|l| l.pieces(Piece::Chaudiere))
         .filter_map(|g| d.centrale.generations.get(g as usize))
-        .map(|g| g.chaudiere_th)
+        .map(|g| g.chaudiere_m3h)
         .sum()
 }
 
@@ -182,8 +185,10 @@ fn fiche<'a>(d: &'a Donnees, id: &str) -> Option<&'a FicheReseau> {
 pub fn capacite_h(d: &Donnees, etat: &EtatBase, fiche: &FicheReseau) -> f64 {
     match fiche.id.as_str() {
         "electricite" => fiche.mw,
-        "eau" => fiche.m3h_par_ligne * etat.centrale.lignes.len() as f64,
-        "gaz" => chaudieres_th(d, etat) * d.centrale.combustible(Combustible::Gaz).kg_par_t,
+        "eau" => fiche.m3h,
+        "gaz" => fiche
+            .kg_h
+            .min(chaudieres_m3h(d, etat) * d.centrale.combustible(Combustible::Gaz).kg_par_t),
         _ => 0.0,
     }
 }
@@ -361,10 +366,10 @@ pub fn branches(d: &Donnees, etat: &EtatBase, instant: i64) -> Reseaux {
         };
         match fiche.id.as_str() {
             "electricite" => r.mw += fiche.mw * p,
-            "eau" => r.eau_m3h_par_ligne += fiche.m3h_par_ligne * p,
+            "eau" => r.eau_m3h += fiche.m3h * p,
             "gaz" if p > 0.0 => {
                 r.gaz = true;
-                r.gaz_manque = 1.0 - p;
+                r.gaz_kg_h = fiche.kg_h * p;
             }
             _ => {}
         }
@@ -421,11 +426,36 @@ mod tests {
                 &branches(d, etat, 0),
             )
         };
-        // Réglée sur la Capitale : l'eau du réseau seule (pompes à 0 MW), le gaz de ville avant le charbon.
+        // D905 : la ligne qui utilise l'abonnement à l'eau prend d'abord celle de ses pompes ; ici elles suffisent.
+        let c = calcul(&etat);
+        assert!(c.pompes_mw > 0.0);
+        assert_eq!(c.eau_reseau_m3h, 0.0);
+        assert_eq!(c.lignes[0].combustible, Some(Combustible::Gaz));
+        // Ses pompes arrêtées, l'eau de l'abonnement seule (pompes à 0 MW).
+        jouer_avec(
+            d,
+            &mut etat,
+            &Action::ArreterPompes {
+                ligne: 0,
+                arretees: true,
+            },
+            0,
+        )
+        .unwrap();
         let c = calcul(&etat);
         assert_eq!(c.pompes_mw, 0.0);
         assert!(c.eau_reseau_m3h > 0.0);
-        assert_eq!(c.lignes[0].combustible, Some(Combustible::Gaz));
+        assert_eq!(c.lignes[0].eau_m3h, c.lignes[0].chaudiere_m3h);
+        jouer_avec(
+            d,
+            &mut etat,
+            &Action::ArreterPompes {
+                ligne: 0,
+                arretees: false,
+            },
+            0,
+        )
+        .unwrap();
         // Forage et Entrepôt : les pompes forent, la chaudière brûle le charbon chargé.
         jouer_avec(
             d,
@@ -472,7 +502,7 @@ mod tests {
         let r = branches(d, &etat, debut);
         assert!(r.mw > 0.0);
         assert!(r.gaz);
-        assert!(r.eau_m3h_par_ligne > 0.0);
+        assert!(r.eau_m3h > 0.0);
     }
 
     /// D697, D860 : brancher la base au réseau soulage la Centrale ; on paie la création, l'avance du jour, puis
@@ -579,6 +609,7 @@ mod tests {
         }
         let r = Reseaux {
             gaz: true,
+            gaz_kg_h: 1_000.0,
             ..Reseaux::default()
         };
         let sans = crate::energie::calculer(&d.centrale, &etat.centrale, 100.0, 1.0);
@@ -586,14 +617,58 @@ mod tests {
         assert!(avec.gaz_reseau_kg_h >= 0.0);
         assert_eq!(avec.combustibles_kg_h.get(&Combustible::Gaz), None);
         assert!(avec.net_mw >= sans.net_mw);
-        // L'eau du réseau : les pompes travaillent moins.
-        let eau = Reseaux {
-            eau_m3h_par_ligne: 20.0,
+        // D905 : au-delà de l'abonnement, le gaz se prend au stock de la Centrale.
+        let peu = Reseaux {
+            gaz: true,
+            gaz_kg_h: avec.gaz_reseau_kg_h / 2.0,
             ..Reseaux::default()
         };
-        let mouille = crate::energie::calculer_avec(&d.centrale, &etat.centrale, 100.0, 1.0, &eau);
-        assert!(mouille.pompes_mw <= sans.pompes_mw + 1e-9);
-        assert!(mouille.net_mw >= sans.net_mw - 1e-9);
+        let moitie = crate::energie::calculer_avec(&d.centrale, &etat.centrale, 100.0, 1.0, &peu);
+        let stock = moitie
+            .combustibles_kg_h
+            .get(&Combustible::Gaz)
+            .copied()
+            .unwrap_or(0.0);
+        assert!((stock - avec.gaz_reseau_kg_h / 2.0).abs() < 1e-9, "{stock}");
+    }
+
+    /// D905 (Jonathan, 11/12) : l'eau de l'abonnement complète les pompes des lignes qui l'utilisent, partagée entre
+    /// elles. Son exemple : une pompe Gen I par ligne, quatre chaudières qui en manquent ; l'abonnement les complète.
+    #[test]
+    fn l_eau_de_l_abonnement_complete_les_lignes() {
+        use crate::etat::Ligne;
+        let d = donnees();
+        let mut centrale = EtatBase::neuve_avec(d, 0).centrale;
+        let ligne = Ligne {
+            pompes: vec![Some(1)],
+            chaudieres: vec![Some(0); 4],
+            turbines: vec![Some(1), Some(1)],
+            ..Ligne::default()
+        };
+        centrale.lignes = vec![ligne.clone(), ligne];
+        let g = |n: usize| &d.centrale.generations[n];
+        let sans = crate::energie::calculer(&d.centrale, &centrale, 100.0, 1.0);
+        // Sans abonnement : chaque ligne n'a que l'eau de sa pompe.
+        assert_eq!(sans.lignes[0].eau_m3h, g(1).pompe_m3h);
+        let manque = 4.0 * g(0).chaudiere_m3h - g(1).pompe_m3h;
+        assert!(manque > 0.0);
+        // L'abonnement donne 50 m³/h ; chaque ligne en reçoit la moitié, au plus ce qui lui manque.
+        let eau = Reseaux {
+            eau_m3h: 50.0,
+            ..Reseaux::default()
+        };
+        let avec = crate::energie::calculer_avec(&d.centrale, &centrale, 100.0, 1.0, &eau);
+        let part = manque.min(25.0);
+        for l in &avec.lignes {
+            assert!((l.eau_reseau_m3h - part).abs() < 1e-9);
+            assert!((l.eau_m3h - g(1).pompe_m3h - part).abs() < 1e-9);
+        }
+        assert!(avec.net_mw > sans.net_mw);
+        // Une ligne qui ne l'utilise pas n'en reçoit rien : l'autre prend ce qui lui manque.
+        centrale.lignes[1].source_eau = crate::types::SourceEau::Forage;
+        let une = crate::energie::calculer_avec(&d.centrale, &centrale, 100.0, 1.0, &eau);
+        assert_eq!(une.lignes[1].eau_reseau_m3h, 0.0);
+        assert!((une.lignes[0].eau_reseau_m3h - manque.min(50.0)).abs() < 1e-9);
     }
 
     /// D875, D876 : le programme d'aide aux nouveaux colons. La Capitale offre son électricité et son eau dès que la
@@ -611,7 +686,7 @@ mod tests {
         etat.tutoriel = TUTO_ACTIVER_QUAI;
         let r = branches(d, &etat, 0);
         assert_eq!(r.mw, elec);
-        assert!(r.eau_m3h_par_ligne > 0.0);
+        assert!(r.eau_m3h > 0.0);
         assert!(!r.gaz);
         assert!(crate::bilan::calculer_avec(d, &etat)
             .reseau_conso

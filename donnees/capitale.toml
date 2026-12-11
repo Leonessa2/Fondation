@@ -72,8 +72,8 @@ equipe = true
 # maximum d'une journée, le trop-perçu est déduit de la facture du lendemain ; taxe sur la consommation. Payer
 # est beaucoup plus cher que produire soi-même, mais tranquille.
 # - electricite : mw livrés au plus ; la Centrale en produit d'autant moins. tx_unite : le MWh tiré.
-# - eau : m3h_par_ligne pour chaque ligne, dont les pompes sont réglées sur la Capitale (D881, D882 : l'eau du
-#   réseau remplace alors celle des pompes, qui ne consomment rien). tx_unite : le m³ tiré.
+# - eau : m3h en tout, réparti entre les lignes qui utilisent l'abonnement, pour compléter leurs pompes (D905 ; avant,
+#   D881, l'eau du réseau remplaçait celle des pompes). tx_unite : le m³ tiré.
 # - gaz : le gaz de ville, sans stock ni livraison, pour les chaudières réglées sur la Capitale (D881).
 #   tx_unite : le kg brûlé.
 # PROVISOIRE (Q-K112) : produire 1 MWh au charbon coûte environ 0,22 TX (2 kg à 0,1 TX + taxe) ; le réseau le
@@ -140,14 +140,19 @@ id = "electricite"
 tx_unite = 0.4
 mw = 20.0
 
+# D905 (Jonathan, 11/12) : l'abonnement à l'eau donne m3h d'eau, à répartir entre les lignes qui l'utilisent, en plus de
+# leurs pompes (qui peuvent aussi être arrêtées) ; celui au gaz, kg_h de gaz de ville pour les chaudières des lignes qui
+# l'utilisent (au-delà, elles prennent le gaz de la Centrale). PROVISOIRE (Q-K136) : 50 m³/h (l'exemple de Jonathan) ;
+# 300 kg/h de gaz (de quoi chauffer 100 m³/h).
 [[reseau]]
 id = "eau"
 tx_unite = 0.04
-m3h_par_ligne = 20.0
+m3h = 50.0
 
 [[reseau]]
 id = "gaz"
 tx_unite = 0.15
+kg_h = 300.0
 
 # Le Blackout (BIBLE §14, D811) : les structures énergétiques de la Capitale sont touchées. Chaque jour (temps
 # universel), chance_pct chances sur 100, à une heure tirée au sort, pour duree_s : les radars des Superviseurs ne donnent plus l'alerte et ne suivent plus

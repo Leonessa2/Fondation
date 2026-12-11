@@ -451,6 +451,9 @@ pub struct Ligne {
     /// D881, D882 : la source des chaudières de la ligne (gaz de la Capitale ou combustible de l'Entrepôt).
     #[serde(default)]
     pub source_chaudieres: crate::types::SourceChaudieres,
+    /// D905 : les pompes de la ligne sont arrêtées (elle ne prend que l'eau de l'abonnement).
+    #[serde(default)]
+    pub pompes_arretees: bool,
 }
 
 impl Ligne {

@@ -194,8 +194,8 @@ impl Outil {
     }
 }
 
-/// D881 : d'où les pompes de la Centrale tirent leur eau. Capitale : le réseau d'eau, s'il alimente la base
-/// (abonnement ou programme d'aide) ; sinon, ou en Forage, les pompes forent elles-mêmes.
+/// D881, D905 : la ligne utilise-t-elle l'abonnement à l'eau ? Capitale : oui, l'eau du réseau (abonnement ou
+/// programme d'aide) complète celle de ses pompes ; Forage : ses pompes seules.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(rename_all = "snake_case")]

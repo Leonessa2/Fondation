@@ -2,7 +2,9 @@
 import type { Combustible } from "./Combustible";
 
 /**
- * Ce que fait une ligne à un instant donné. Chaque étage additionne ses pièces (D578).
+ * Ce que fait une ligne à un instant donné. Chaque étage additionne ses pièces (D578). D905 : l'eau des pompes,
+ * complétée par l'abonnement, passe dans les chaudières (au plus ce qu'elles chauffent), qui en font de la vapeur ;
+ * les turbines se la partagent à parts égales, chacune au plus ce qu'elle prend.
  */
 export type CalculLigne = { 
 /**
@@ -18,14 +20,42 @@ besoin_combustible: boolean,
  */
 chaudieres_a_sec: number, 
 /**
- * Capacités des trois étages (0 si l'étage est vide ; les chaudières à sec ne comptent pas).
+ * Ce que les pompes peuvent donner, en m³/h (0 si elles sont arrêtées).
  */
-pompe_m3h: number, chaudiere_th: number, turbine_th: number, 
+pompe_m3h: number, 
 /**
- * Vapeur réellement produite (t/h) = eau pompée (m³/h) : le rythme de l'étage le plus faible.
+ * L'eau que les pompes donnent, en m³/h.
+ */
+eau_pompes_m3h: number, 
+/**
+ * D905 : l'eau de l'abonnement que reçoit la ligne, en m³/h.
+ */
+eau_reseau_m3h: number, 
+/**
+ * L'eau que les chaudières peuvent chauffer, en m³/h (les chaudières à sec ne comptent pas).
+ */
+chaudiere_m3h: number, 
+/**
+ * L'eau chauffée, en m³/h.
+ */
+eau_m3h: number, 
+/**
+ * La vapeur que les chaudières feraient à pleine capacité, en t/h.
+ */
+vapeur_max_th: number, 
+/**
+ * La vapeur produite, en t/h.
  */
 vapeur_th: number, 
 /**
- * Charge effective des chaudières (vapeur / capacité de l'étage).
+ * Ce que les turbines peuvent prendre, en t/h.
+ */
+turbine_th: number, 
+/**
+ * La vapeur que les turbines prennent, en t/h (le reste est perdu).
+ */
+vapeur_utilisee_th: number, 
+/**
+ * Charge effective des chaudières (eau chauffée / ce qu'elles peuvent chauffer).
  */
 charge_effective: number, combustible_kg_h: number, mw: number, pompe_mw: number, };
