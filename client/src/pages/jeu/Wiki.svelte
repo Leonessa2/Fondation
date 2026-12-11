@@ -521,8 +521,10 @@
     <p class="note">
       <b>Trajets recalculés</b> : à chaque changement de marée, de saison ou de barrage, un trajet au sol en route repart, depuis le point
       atteint, sur le meilleur chemin de la nouvelle carte. S’il n’y en a plus, la flotte s’arrête au bord de l’eau, ou reste prise dans
-      l’eau jusqu’au changement de marée qui libère sa case (D695 ; le remorquage la ramène à la base). Les vagues de l’Essaim attendent la
-      mi-marée (provisoire). Pendant la prise en main, la mer reste à mi-marée.
+      l’eau jusqu’au changement de marée qui libère sa case (D695 ; le remorquage la ramène à la base). Les vagues de l’Essaim n’attendent pas
+      la marée : c’est elle qui leur donne leurs cibles. Une vague vient de la ruche que la carte du moment relie à la base
+      par le sol avec le moins de chemin (parmi les 3 plus proches) ; quand la mer monte d’un côté, ce n’est plus forcément
+      la même (D894). Pendant la prise en main, la mer reste à mi-marée.
     </p>
     <p class="note">
       <b>Barrages</b> : 3 par planète (D1004). Un barrage endommagé (D1000) le reste jusqu’à la fin de la saison : son canal et ses cours

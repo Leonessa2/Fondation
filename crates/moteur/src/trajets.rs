@@ -307,6 +307,22 @@ pub fn relies(a: Point, b: Point, terrain: Terrain) -> bool {
     i != 0 && i == j
 }
 
+/// Comme [`relies`], en partant et en arrivant à la terre la plus proche quand l'un des deux points est dans l'eau
+/// (une couvée née d'un nid, D683).
+pub fn atteignable(a: Point, b: Point, terrain: Terrain) -> bool {
+    let terre = |p: Point| {
+        if praticable(p, terrain) {
+            Some(p)
+        } else {
+            plus_proche_praticable(p, terrain)
+        }
+    };
+    match (terre(a), terre(b)) {
+        (Some(a), Some(b)) => relies(a, b, terrain),
+        _ => false,
+    }
+}
+
 /// Le centre de la case praticable la plus proche (à 30 cases au plus) : une flotte que la saison a
 /// laissée sur une case devenue infranchissable (l'eau a monté) en repart (D632).
 fn plus_proche_praticable(p: Point, terrain: Terrain) -> Option<Point> {

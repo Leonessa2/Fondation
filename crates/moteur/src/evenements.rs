@@ -379,13 +379,11 @@ pub fn eclore(d: &Donnees, etat: &mut crate::etat::EtatBase, nid: &Butin) -> boo
     etat.nids_eclos.drain(..trop);
     let menace = trajets::distance(etat.position(d), nid.point) <= sorte.eclosion_rayon_u;
     if menace {
-        let arrivee = crate::combat::apres_maree(nid.fin + sorte.eclosion_delai_s);
-        match etat.vague.as_mut() {
-            Some(v) => v.arrivee = v.arrivee.min(arrivee),
-            None => {
-                if let Some(ruche) = crate::combat::ruche_proche(d, etat, nid.fin) {
-                    etat.vague = Some(crate::combat::Vague { ruche, arrivee });
-                }
+        let arrivee = nid.fin + sorte.eclosion_delai_s;
+        let plus_tot = etat.vague.as_ref().is_none_or(|v| arrivee < v.arrivee);
+        if plus_tot {
+            if let Some(ruche) = crate::combat::ruche_de_la_vague(d, etat, arrivee) {
+                etat.vague = Some(crate::combat::Vague { ruche, arrivee });
             }
         }
     }
@@ -553,7 +551,7 @@ mod tests {
         assert!(!eclore(d, &mut etat, &nid));
         assert_eq!(etat.vague.is_some(), proche);
         if let Some(v) = &etat.vague {
-            assert!(v.arrivee <= crate::combat::apres_maree(nid.fin + sorte.eclosion_delai_s));
+            assert!(v.arrivee <= nid.fin + sorte.eclosion_delai_s);
         }
         assert!(etat
             .journal

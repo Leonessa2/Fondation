@@ -1241,3 +1241,12 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - **Barrages** : endommagés jusqu'à la fin de la saison (comme codé en D893).
 - **Dénomination** acceptée (compris : les noms provisoires des Métropoles d'Aurèle, Lazuria et Opaline, `<planète>_1` à `_3`, Q-K128 ; à confirmer).
 - Restent ouverts : une image par temps de marée (Q-K127, point 4), le recalcul des trajets déjà lancés quand un barrage cède (point 5), l'ouverture des 9 autres planètes (Q-K128).
+
+**D895 · 11/12/2026 · Les vagues de l'Essaim n'attendent plus la marée ; la marée leur donne leurs cibles** (code de D894, « poursuivons »).
+- Une vague arrive `periode_s` après la précédente (ou `eclosion_delai_s` après l'éclosion d'un nid proche, D639), **sans attendre la marée** : `combat::apres_maree` est retiré (fin de la règle de D633 pour les vagues).
+- **Sa ruche** (`combat::ruche_de_la_vague`) : parmi les ruches debout que la carte de l'instant d'arrivée (saison, marée, barrages endommagés, D893) relie à la base par le sol, celle dont la horde a le moins de chemin à faire. Seules les 3 plus proches à vol d'oiseau sont mesurées par le chemin (`CANDIDATES`, pour que le calcul reste léger dans le navigateur). Comme la marée ouvre et ferme des passages, la ruche qui attaque une base n'est pas la même à marée A et à marée B (test `la_maree_change_la_ruche_de_la_vague` sur les emplacements du lancement).
+- Si un barrage cède avant l'arrivée et coupe la ruche prévue, la vague vient d'une ruche que le sol relie encore. Une ruche détruite avant l'arrivée arrête toujours la vague (D607).
+- Nouvel outil `trajets::atteignable` (comme `relies`, en partant de la terre la plus proche pour une couvée née dans l'eau).
+- Textes de la vue Planète et de la radio (« L'Essaim n'attend pas : la marée lui ouvre d'autres chemins ») et Wiki (« Carte au sol ») mis à jour.
+- Choix provisoire (Q-K129) : sans ruche reliée à la base, la vague vient de la plus proche à vol d'oiseau.
+- Vérifié : fmt, clippy et tests du workspace (476 tests du moteur), WASM, `npm run verifier` (0/0), `npm run build`, essai local à 1366 (nouveau texte de la marée, prochaine vague prévue par le serveur, aucune erreur).
