@@ -3572,6 +3572,18 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
     assert!(lu.corps["etat"]["hordes"]
         .as_array()
         .is_some_and(|h| !h.is_empty()));
+    // D901 : les couvées sans rien à attaquer à leur portée dorment, Couveuse en pause ; elles ne lancent rien.
+    let (dorment, lancent): (i64, i64) = sqlx::query_as(
+        "select count(*) filter (where c.pause_le is not null), \
+         count(*) filter (where c.pause_le is not null and exists \
+           (select 1 from hordes h where h.planete = c.planete and h.ruche = c.ruche)) \
+         from couvees c where c.planete = 'teide'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!(dorment > 0);
+    assert_eq!(lancent, 0);
 
     // Les hordes arrivent sur les bastions : comptées une fois, avec leurs dégâts (D898).
     let vers_bastions = hordes

@@ -61,7 +61,7 @@ export type Lieu =
   /** D897 (essai) : le camp de marché noir de la planète, ses bâtiments à venir. */
   | { vue: 'marchenoir' }
   /** D888 : la distribution des Superviseurs ou des Bastions de la planète, les plus proches de la base en tête. */
-  | { vue: 'reseau'; sorte: 'superviseurs' | 'bastions' };
+  | { vue: 'reseau'; sorte: 'superviseurs' | 'bastions' | 'couvees' };
 
 export const CHEMIN_RESUME = '/';
 export const CHEMIN_METROPOLE = '/metropole';
@@ -133,6 +133,8 @@ export const CHEMIN_DOSSIER = '/dossier';
 /** D888 : les pages de distribution des Superviseurs et des Bastions. */
 export const CHEMIN_SUPERVISEURS = '/superviseurs';
 export const CHEMIN_BASTIONS = '/bastions';
+/** D901 : toutes les couvées de la planète, actives et inactives (page d'essai pour l'instant). */
+export const CHEMIN_COUVEES = '/couvees';
 export const CHEMIN_WIKI = '/wiki';
 export const CHEMIN_ADMIN = '/admin';
 /** D897 (essai) : la page du camp de marché noir. */
@@ -200,6 +202,7 @@ export function lieuDe(chemin: string): Lieu | null {
   if (chemin === CHEMIN_MARCHE_NOIR) return { vue: 'marchenoir' };
   if (chemin === CHEMIN_SUPERVISEURS) return { vue: 'reseau', sorte: 'superviseurs' };
   if (chemin === CHEMIN_BASTIONS) return { vue: 'reseau', sorte: 'bastions' };
+  if (chemin === CHEMIN_COUVEES) return { vue: 'reseau', sorte: 'couvees' };
   const rapport = /^\/rapport\/([0-9]{1,15})$/.exec(chemin);
   if (rapport) return { vue: 'rapport', instant: Number(rapport[1]) };
   const bastion = /^\/bastion\/([0-9]{1,3})$/.exec(chemin);

@@ -1,14 +1,11 @@
 <script lang="ts">
   // Le rail de gauche (maquette NavRail) : les lieux du joueur, puis les quatre vues.
   import { jeu } from '../../lib/base.svelte';
-  import { ecart } from '../../lib/carte';
-  import { repousse, toutesRuches } from '../../lib/combat.svelte';
-  import { CHEMIN_BASTIONS, CHEMIN_MARCHE_NOIR, CHEMIN_SUPERVISEURS, cheminCouvee, cheminVue, memeSujet, SUJET_BASE, type Lieu, type Sujet } from '../../lib/ecrans';
+  import { CHEMIN_BASTIONS, CHEMIN_COUVEES, CHEMIN_MARCHE_NOIR, CHEMIN_SUPERVISEURS, cheminVue, memeSujet, SUJET_BASE, type Lieu, type Sujet } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES, VUES } from '../../lib/icones';
   import { IMAGES, PHOTOS_ESSAIM, photoObjet } from '../../lib/images';
-  import { remplir } from '../../lib/format';
   import Lien from '../../lib/Lien.svelte';
   import { ui } from '../../lib/interface.svelte';
   import { nomVille, villesConnues } from '../../lib/villes';
@@ -59,14 +56,6 @@
   }
   $effect(() => () => clearTimeout(minuterie));
 
-  // D897 (essai) : la couvée de la carte, debout, la plus proche de la base, pour suivre sa production.
-  const couveeProche = $derived.by(() => {
-    if (!jeu.tempsReglable) return null;
-    const debout = toutesRuches(vue).filter((r) => !r.nid && repousse(vue, r.ruche) === null);
-    const loin = (p: [number, number]) => Math.hypot(...ecart(vue.base, p));
-    return debout.sort((a, b) => loin(a.point) - loin(b.point))[0]?.ruche ?? null;
-  });
-
   const t = textes.jeu.cadre;
   const VUES_AVANT = ['espace', 'planete', 'lieu'] as const;
 </script>
@@ -115,13 +104,15 @@
         <span class="bandeau">{t.marche_noir}</span>
         <span class="hors-ecran">{textes.jeu.marche_noir_essai.titre}</span>
       </Lien>
-      {#if couveeProche !== null}
-        <Lien vers={cheminCouvee(couveeProche)} classe={`vignette essai${lieu.vue === 'couvee' ? ' actif' : ''}`}>
-          <img src={PHOTOS_ESSAIM.ruche ?? IMAGES.hordeTete} alt="" />
-          <span class="bandeau">{t.couvee}</span>
-          <span class="hors-ecran">{remplir(textes.jeu.couvee.titre, { n: couveeProche + 1 })}</span>
-        </Lien>
-      {/if}
+      <!-- D901 : toutes les couvées, comme la page des Bastions. -->
+      <Lien
+        vers={CHEMIN_COUVEES}
+        classe={`vignette essai${lieu.vue === 'couvee' || (lieu.vue === 'reseau' && lieu.sorte === 'couvees') ? ' actif' : ''}`}
+      >
+        <img src={PHOTOS_ESSAIM.ruche ?? IMAGES.hordeTete} alt="" />
+        <span class="bandeau">{t.couvee}</span>
+        <span class="hors-ecran">{textes.jeu.reseau.couvees}</span>
+      </Lien>
     {/if}
     {#if etape >= TUTO.LIBRE}
       <Lien vers={CHEMIN_SUPERVISEURS} classe={`vignette${(lieu.vue === 'reseau' && lieu.sorte === 'superviseurs') || lieu.vue === 'superviseur' ? ' actif' : ''}`}>

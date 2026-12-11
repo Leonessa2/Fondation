@@ -5,7 +5,9 @@
   import { api } from '../../lib/api';
   import { heure, jeu } from '../../lib/base.svelte';
   import { ecart, coordonnees, type Point } from '../../lib/carte';
-  import { CHEMIN_BASTIONS, CHEMIN_SUPERVISEURS, cheminBastion, cheminSuperviseur, cheminVue, SUJET_BASE } from '../../lib/ecrans';
+  import { CHEMIN_BASTIONS, CHEMIN_COUVEES, CHEMIN_SUPERVISEURS, cheminBastion, cheminCouvee, cheminSuperviseur, cheminVue, SUJET_BASE } from '../../lib/ecrans';
+  import { santeRuche, toutesRuches } from '../../lib/combat.svelte';
+  import type { Couveuse } from '../../types/Couveuse';
   import { aller } from '../../lib/etat.svelte';
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
   import {
@@ -17,7 +19,7 @@
     superviseurProche,
     type StatutBastion,
   } from '../../lib/front';
-  import { IMAGES } from '../../lib/images';
+  import { IMAGES, PHOTOS_ESSAIM } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
   import { ui } from '../../lib/interface.svelte';
   import textes from '../../textes/fr.json';
@@ -25,7 +27,7 @@
   import type { GenreBastion } from '../../types/GenreBastion';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue, sorte }: { vue: VueBase; sorte: 'superviseurs' | 'bastions' } = $props();
+  let { vue, sorte }: { vue: VueBase; sorte: 'superviseurs' | 'bastions' | 'couvees' } = $props();
 
   const t = textes.jeu.reseau;
   const tf = textes.jeu.front;
@@ -124,13 +126,49 @@
   );
   const imageGenre = (g: GenreBastion) => (g === 'repli' ? IMAGES.bastionReserve : g === 'nid' ? IMAGES.bastionNid : IMAGES.bastion);
 
+  // --- Couvées (D901, essai) : leur Couveuse vient du panneau d'essai, relu toutes les 10 s. ---
+  let couveuses = $state<Couveuse[]>([]);
+  $effect(() => {
+    if (sorte !== 'couvees' || !jeu.tempsReglable) return;
+    let fini = false;
+    const lire = () =>
+      void api
+        .admin()
+        .then((p) => {
+          if (!fini) couveuses = p.couveuses;
+        })
+        .catch(() => {});
+    lire();
+    const minuteur = setInterval(lire, 10_000);
+    return () => {
+      fini = true;
+      clearInterval(minuteur);
+    };
+  });
+  type EtatCouvee = 'active' | 'inactive' | 'detruite';
+  const COULEUR_COUVEE: Record<EtatCouvee, string> = { active: '#ff6b78', inactive: '#8fa3b8', detruite: '#5a6472' };
+  const couvees = $derived.by(() => {
+    const lieux = new Map(toutesRuches(vue).map((r) => [r.ruche, r]));
+    return couveuses
+      .flatMap((c) => {
+        const r = lieux.get(c.ruche);
+        if (!r) return [];
+        const etat: EtatCouvee = c.detruite ? 'detruite' : c.pause !== undefined ? 'inactive' : 'active';
+        const jusqua = c.pause ?? instant;
+        const part = c.detruite || c.depuis === undefined ? 0 : Math.min(1, Math.max(0, (jusqua - c.depuis) / c.plein_s));
+        return [{ c, point: r.point as Point, nid: r.nid, etat, part, km: km(r.point as Point), sante: santeRuche(c.ruche, vue) * 100 }];
+      })
+      .sort((a, b) => a.km - b.km);
+  });
+
   // --- Filtres ---
   let filtre = $state('tous');
   $effect(() => {
     void sorte;
     filtre = 'tous';
   });
-  const filtres = $derived(Object.entries(sorte === 'superviseurs' ? t.filtres_sup : t.filtres_bastion));
+  const filtres = $derived(Object.entries(sorte === 'superviseurs' ? t.filtres_sup : sorte === 'couvees' ? t.filtres_couvee : t.filtres_bastion));
+  const couveesFiltrees = $derived(filtre === 'tous' ? couvees : couvees.filter((c) => c.etat === filtre));
   const supsFiltres = $derived(filtre === 'tous' ? sups : sups.filter((s) => s.etat === filtre));
   const fortsFiltres = $derived(
     filtre === 'tous'
@@ -140,7 +178,11 @@
         : forts.filter((f) => !f.tombe && f.fiche.genre === filtre),
   );
   const nombreFiltre = (cle: string) =>
-    sorte === 'superviseurs'
+    sorte === 'couvees'
+      ? cle === 'tous'
+        ? couvees.length
+        : couvees.filter((c) => c.etat === cle).length
+      : sorte === 'superviseurs'
       ? cle === 'tous'
         ? sups.length
         : sups.filter((s) => s.etat === cle).length
@@ -152,7 +194,9 @@
 
   /** Les compteurs de l'en-tête. */
   const compteurs = $derived(
-    sorte === 'superviseurs'
+    sorte === 'couvees'
+      ? (['active', 'inactive', 'detruite'] as const).map((k) => ({ n: couvees.filter((c) => c.etat === k).length, nom: t.compte_couvee[k], couleur: COULEUR_COUVEE[k] }))
+      : sorte === 'superviseurs'
       ? (['service', 'abimes', 'hs'] as const).map((k) => ({ n: sups.filter((s) => s.etat === k).length, nom: t.compte_sup[k], couleur: COULEUR_SUP[k] }))
       : [
           { n: forts.filter((f) => !f.tombe && f.statut !== 'reserve').length, nom: t.compte_bastion.service, couleur: COULEURS_FRONT.ok },
@@ -166,15 +210,18 @@
 
 <div class="page-reseau" class:etroit={ui.etroit}>
   <section class="hero">
-    <img class="fond" src={sorte === 'superviseurs' ? IMAGES.supRelais : IMAGES.bastion} alt="" />
+    <img class="fond" src={sorte === 'superviseurs' ? IMAGES.supRelais : sorte === 'couvees' ? (PHOTOS_ESSAIM.ruche ?? IMAGES.hordeTete) : IMAGES.bastion} alt="" />
     <div class="voile"></div>
     <div class="contenu">
       <nav class="onglets" aria-label={t.superviseurs + ' · ' + t.bastions}>
         <Lien vers={CHEMIN_SUPERVISEURS} classe={`onglet${sorte === 'superviseurs' ? ' actif' : ''}`}>{t.superviseurs}</Lien>
         <Lien vers={CHEMIN_BASTIONS} classe={`onglet${sorte === 'bastions' ? ' actif' : ''}`}>{t.bastions}</Lien>
+        {#if jeu.tempsReglable}
+          <Lien vers={CHEMIN_COUVEES} classe={`onglet${sorte === 'couvees' ? ' actif' : ''}`}>{t.couvees}</Lien>
+        {/if}
       </nav>
       <h1>{t[sorte]}</h1>
-      <p class="role">{sorte === 'superviseurs' ? t.role_superviseurs : t.role_bastions}</p>
+      <p class="role">{sorte === 'superviseurs' ? t.role_superviseurs : sorte === 'couvees' ? t.role_couvees : t.role_bastions}</p>
       <ul class="compteurs">
         {#each compteurs as c (c.nom)}
           <li><b style:color={c.couleur}>{c.n}</b> {c.nom}</li>
@@ -252,13 +299,50 @@
     </button>
   {/snippet}
 
+  {#snippet carteCouvee(k: (typeof couvees)[number], grande: boolean)}
+    <button
+      class="carte bouton"
+      class:grande
+      class:tombe={k.etat === 'detruite'}
+      class:dort={k.etat === 'inactive'}
+      style:--ton={COULEUR_COUVEE[k.etat]}
+      onclick={() => aller(cheminCouvee(k.c.ruche))}
+      title={t.ouvrir_couvee}
+    >
+      <span class="photo">
+        <img src={PHOTOS_ESSAIM.ruche ?? IMAGES.hordeTete} alt="" loading="lazy" />
+        <span class="dist">{kmTexte(k.km)}</span>
+        <span class="genre">{k.nid ? t.genres_couvee.nid : remplir(t.niveau, { n: k.c.niveau })}</span>
+      </span>
+      <span class="texte">
+        <span class="h3">{remplir(textes.jeu.couvee.titre, { n: k.c.ruche + 1 })}</span>
+        <span class="statut">{t.statuts_couvee[k.etat]}</span>
+        {#if k.c.horde}<span class="hordes">{t.horde_marche}</span>{/if}
+        {#if k.etat !== 'detruite'}
+          <span class="jauge">
+            <span>{t.couveuse}</span><b>{Math.round(k.part * 100)} %</b>
+            <i><em style:width="{k.part * 100}%"></em></i>
+          </span>
+          {#if grande}
+            <span class="jauge">
+              <span>{t.sante}</span><b>{Math.round(k.sante)} %</b>
+              <i><em style:width="{k.sante}%"></em></i>
+            </span>
+          {/if}
+        {/if}
+      </span>
+    </button>
+  {/snippet}
+
   <section class="bloc">
     <header>
       <h2>{t.proches}</h2>
       <span class="aide">{remplir(t.proches_aide, { n: PROCHES })}</span>
     </header>
     <div class="grille proches">
-      {#if sorte === 'superviseurs'}
+      {#if sorte === 'couvees'}
+        {#each couvees.slice(0, PROCHES) as k (k.c.ruche)}{@render carteCouvee(k, true)}{/each}
+      {:else if sorte === 'superviseurs'}
         {#each sups.slice(0, PROCHES) as s (s.i)}{@render carteSup(s, true)}{/each}
       {:else}
         {#each forts.slice(0, PROCHES) as f (f.rang)}{@render carteBastion(f, true)}{/each}
@@ -278,7 +362,9 @@
       </div>
     </header>
     <div class="grille">
-      {#if sorte === 'superviseurs'}
+      {#if sorte === 'couvees'}
+        {#each couveesFiltrees as k (k.c.ruche)}{@render carteCouvee(k, false)}{:else}<p class="vide">{t.vide}</p>{/each}
+      {:else if sorte === 'superviseurs'}
         {#each supsFiltres as s (s.i)}{@render carteSup(s, false)}{:else}<p class="vide">{t.vide}</p>{/each}
       {:else}
         {#each fortsFiltres as f (f.rang)}{@render carteBastion(f, false)}{:else}<p class="vide">{t.vide}</p>{/each}
@@ -476,6 +562,9 @@
   .hs .photo img,
   .tombe .photo img {
     filter: grayscale(0.85) brightness(0.6);
+  }
+  .dort .photo img {
+    filter: grayscale(0.7) brightness(0.75);
   }
   .dist,
   .genre,

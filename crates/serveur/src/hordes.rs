@@ -82,9 +82,10 @@ pub(crate) async fn avancer(
         Option<f64>,
         Option<f64>,
         Option<i64>,
+        Option<i64>,
     );
     let couvees: Vec<Couvee> = sqlx::query_as(
-        "select ruche, nee_le, sante, detruite_le, x, y, sortie_le from couvees where planete = $1 \
+        "select ruche, nee_le, sante, detruite_le, x, y, sortie_le, pause_le from couvees where planete = $1 \
          order by ruche for update",
     )
     .bind(planete)
@@ -105,7 +106,13 @@ pub(crate) async fn avancer(
     .fetch_all(&mut *connexion)
     .await?;
     let regles = &d.front.hordes;
-    for (ruche, nee_le, sante, detruite_le, x, y, sortie_le) in couvees {
+    // D901 : les bases qui réveillent les couvées (hors prise en main).
+    let bases_libres: Vec<Point> = colons
+        .iter()
+        .filter(|c| c.3.unwrap_or(0) >= i64::from(TUTO_LIBRE))
+        .map(|c| position(d, c.2))
+        .collect();
+    for (ruche, nee_le, sante, detruite_le, x, y, sortie_le, pause_le) in couvees {
         let Ok(rang) = usize::try_from(ruche) else {
             continue;
         };
@@ -131,6 +138,33 @@ pub(crate) async fn avancer(
                 .execute(&mut *connexion)
                 .await?;
             continue;
+        };
+        // D901 : inactive, sa Couveuse se met en pause ; réveillée, elle reprend où elle en était.
+        let active = hordes::active(d, &base.bastions, lieu, &bases_libres);
+        let sortie_le = match (active, pause_le) {
+            (false, None) => {
+                sqlx::query("update couvees set pause_le = $3 where planete = $1 and ruche = $2")
+                    .bind(planete)
+                    .bind(ruche)
+                    .bind(instant)
+                    .execute(&mut *connexion)
+                    .await?;
+                continue;
+            }
+            (false, Some(_)) => continue,
+            (true, Some(pause)) => {
+                let reprise = sortie_le + (instant - pause).max(0);
+                sqlx::query(
+                    "update couvees set sortie_le = $3, pause_le = null where planete = $1 and ruche = $2",
+                )
+                .bind(planete)
+                .bind(ruche)
+                .bind(reprise)
+                .execute(&mut *connexion)
+                .await?;
+                reprise
+            }
+            (true, None) => sortie_le,
         };
         if instant < sortie_le + plein || en_route.iter().any(|(r, _)| *r == ruche) {
             continue;
@@ -370,6 +404,10 @@ pub struct Couveuse {
     #[ts(optional, type = "number")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub depuis: Option<i64>,
+    /// D901 : inactive (rien à attaquer à sa portée), sa Couveuse est en pause depuis cette heure du jeu.
+    #[ts(optional, type = "number")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pause: Option<i64>,
     /// Le temps qu'il lui faut pour remplir sa Couveuse, à son niveau.
     #[ts(type = "number")]
     pub plein_s: i64,
@@ -407,14 +445,15 @@ pub(crate) async fn couveuses(
     instant: i64,
 ) -> Resultat<Vec<Couveuse>> {
     let d = donnees_de(planete);
-    let couvees: Vec<(i32, i64, Option<i64>, Option<i64>)> = sqlx::query_as(
-        "select ruche, nee_le, detruite_le, sortie_le from couvees where planete = $1 order by ruche",
+    type Ligne = (i32, i64, Option<i64>, Option<i64>, Option<i64>);
+    let couvees: Vec<Ligne> = sqlx::query_as(
+        "select ruche, nee_le, detruite_le, sortie_le, pause_le from couvees where planete = $1 order by ruche",
     )
     .bind(planete)
     .fetch_all(&mut *connexion)
     .await?;
-    type Ligne = (i32, String, bool, i64, i64, String, Option<String>);
-    let marches: Vec<Ligne> = sqlx::query_as(
+    type Marche = (i32, String, bool, i64, i64, String, Option<String>);
+    let marches: Vec<Marche> = sqlx::query_as(
         "select h.ruche, h.cible, h.aerienne, h.depart, h.arrivee, h.unites::text, b.nom \
          from hordes h left join bases b on h.cible = 'base:' || b.compte_id::text \
          where h.planete = $1 and h.depart <= $2 and h.arrivee > $2",
@@ -424,7 +463,7 @@ pub(crate) async fn couveuses(
     .fetch_all(&mut *connexion)
     .await?;
     let mut liste = Vec::new();
-    for (ruche, nee_le, detruite_le, sortie_le) in couvees {
+    for (ruche, nee_le, detruite_le, sortie_le, pause) in couvees {
         let Ok(rang) = usize::try_from(ruche) else {
             continue;
         };
@@ -447,6 +486,7 @@ pub(crate) async fn couveuses(
             niveau,
             detruite: detruite_le.is_some_and(|t| t <= instant),
             depuis: sortie_le,
+            pause,
             plein_s: hordes::remplissage_s(d, niveau).max(1),
             production: moteur::combat::horde_vague(d, niveau),
             horde,

@@ -10,6 +10,10 @@ export type Couveuse = { ruche: number, niveau: number, detruite: boolean,
  */
 depuis?: number, 
 /**
+ * D901 : inactive (rien à attaquer à sa portée), sa Couveuse est en pause depuis cette heure du jeu.
+ */
+pause?: number, 
+/**
  * Le temps qu'il lui faut pour remplir sa Couveuse, à son niveau.
  */
 plein_s: number, 

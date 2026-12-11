@@ -128,6 +128,21 @@ pub fn bastion_attire(
         .map(|(rang, _)| rang)
 }
 
+/// D901 : une couvée est active quand elle a de quoi attaquer : un bastion en service qui l'attire, ou la base d'un
+/// colon (`bases`, hors prise en main) à sa portée et pas protégée par un bastion. Inactive, sa Couveuse est en pause.
+pub fn active(
+    d: &Donnees,
+    bastions: &std::collections::BTreeMap<usize, EtatBastion>,
+    lieu: Point,
+    bases: &[Point],
+) -> bool {
+    let r = regles(d);
+    bastion_attire(d, bastions, lieu).is_some()
+        || bases.iter().any(|&p| {
+            trajets::distance(p, lieu) <= r.portee_u && bastion_attire(d, bastions, p).is_none()
+        })
+}
+
 /// Le temps que met une couvée de ce niveau à produire une horde (sa Couveuse grandit avec elle).
 pub fn remplissage_s(d: &Donnees, niveau: usize) -> i64 {
     let r = regles(d);
@@ -489,5 +504,21 @@ mod tests {
         assert!(fin > instant);
         let bout = trajets::point_a(&nouveau, trajets::longueur(&nouveau));
         assert!(trajets::distance(bout, vers) < 30.0, "{bout:?} {vers:?}");
+    }
+
+    /// D901 : une couvée loin de tout (ni bastion en service, ni base à portée) est inactive ; une base qui
+    /// s'installe près d'elle la réveille.
+    #[test]
+    fn une_couvee_sans_cible_est_inactive() {
+        let d = donnees();
+        let r = regles(d);
+        let bastions = std::collections::BTreeMap::new();
+        let lieu = d.carte.ruches[0];
+        // Sans état de bastion, aucun n'est en service : seule une base proche la réveille.
+        assert!(!active(d, &bastions, lieu, &[]));
+        let loin = [lieu[0] + r.portee_u * 2.0, lieu[1]];
+        assert!(!active(d, &bastions, lieu, &[loin]));
+        let pres = [lieu[0] + r.portee_u / 2.0, lieu[1]];
+        assert!(active(d, &bastions, lieu, &[pres]));
     }
 }
