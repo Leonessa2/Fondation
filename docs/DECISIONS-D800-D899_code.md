@@ -1269,3 +1269,10 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - **Marché noir** : nouvelle page `/marche-noir` : le camp (photo, rôle), une place « Bâtiments du camp » en attente de la liste de Jonathan, les camps installés et à venir sur 30 jours (position, distance de la base, durée, découvert ou non, dénoncé), ce qu'il vend (prix, prohibé). `/api/admin` donne aussi `camps`.
 - Attente : la liste des bâtiments de la couvée et du camp de marché noir (Jonathan).
 - Vérifié : fmt, clippy, tests du serveur, `npm run verifier` (0/0), `npm run build`, essai local à 1366 (couvée 20 : Couveuse à 0 % après le départ de sa horde aérienne de 10 unités, liste des couvées ; 11 camps prévus, aucune erreur).
+
+**D898 · 11/12/2026 · La page du bastion montre les hordes de l'Essaim qui marchent sur lui et les coups reçus** (suite de D896, « poursuis »).
+- Nouveau bloc « Hordes de l'Essaim » sur la page du bastion : s'il attire les hordes (en service, rayon d'attraction) ou non (en réserve, loin du grand nid) ; les hordes en marche vers lui (aérienne ou terrestre, nombre d'unités, couvée, arrivée, lien vers la couvée) ; les hordes arrivées (2 jours, 10 au plus) avec les points d'état ôtés, ou « arrêtée » si sa couvée a été détruite avant.
+- Serveur : la table `hordes` garde les dégâts de chaque horde sur son bastion (`degats`, migration `0037_coups_hordes_d898.sql`, qui oublie les hordes arrivées avant) ; `GET /api/front` donne `coups` pour chaque bastion.
+- Constat sur l'essai local : une horde ôte peu à un bastion (−0,3 à −0,8 % pour 3 à 8 unités), face à une pression continue de −2,5 % / h : voir Q-K130 (6) et (7).
+- Wiki (« Hordes de l'Essaim ») mis à jour.
+- Vérifié : fmt, clippy, tests du serveur, `npm run verifier` (0/0), `npm run build`, essai local à 1366 (Bastion Contrefort : 5 hordes en approche, un coup reçu « −0,5 % d'état », aucune erreur).

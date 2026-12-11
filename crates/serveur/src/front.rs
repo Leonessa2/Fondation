@@ -456,13 +456,23 @@ pub(crate) async fn synchroniser(
             .await?;
     }
     // D896 : les hordes de l'Essaim arrivées sur les bastions.
-    for (_, rang, arrivee, unites) in
+    for (id, rang, arrivee, unites) in
         crate::hordes::arrivees_bastions(&mut *connexion, planete, instant).await?
     {
         avancer(&mut bastions, rang, arrivee.min(instant));
         if let Some(b) = bastions.get_mut(&rang) {
-            let degats = moteur::hordes::degats_bastion(d, r, b, &unites);
+            let degats = if b.tombe_le.is_some() {
+                0.0
+            } else {
+                moteur::hordes::degats_bastion(d, r, b, &unites)
+            };
             front::subir(b, degats, arrivee.min(instant).max(b.maj_le));
+            // D898 : la page du bastion montre les coups reçus.
+            sqlx::query("update hordes set degats = $2 where id = $1")
+                .bind(id)
+                .bind(degats)
+                .execute(&mut *connexion)
+                .await?;
         }
     }
     let rangs: Vec<usize> = bastions.keys().copied().collect();
@@ -607,6 +617,22 @@ pub struct FrontBastion {
     pub convois: Vec<ConvoiFront>,
     /// D864 : les lots en route vers lui, de la Capitale ou des colons.
     pub lots: Vec<LotFront>,
+    /// D898 : les hordes de l'Essaim arrivées sur lui (2 jours, 10 au plus), de la plus récente à la plus ancienne.
+    pub coups: Vec<CoupHorde>,
+}
+
+/// D898 : une horde arrivée sur un bastion : ce qu'elle lui a ôté, ou rien si sa couvée a été détruite avant.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct CoupHorde {
+    #[ts(type = "number")]
+    pub arrivee: i64,
+    pub aerienne: bool,
+    pub unites: usize,
+    /// Les points d'état ôtés ; absent : la horde s'est arrêtée (couvée détruite).
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub degats: Option<f64>,
 }
 
 /// Un lot en route vers un bastion (D864) : où il est, s'il est coincé à un Superviseur en panne.
@@ -644,6 +670,7 @@ pub async fn front_planete(
             colons: Vec::new(),
             convois: Vec::new(),
             lots: Vec::new(),
+            coups: Vec::new(),
         })
         .collect();
     type Colon = (i32, String, bool, f64, i64);
@@ -664,6 +691,33 @@ pub async fn front_planete(
                 moi,
                 kg,
                 civisme,
+            });
+        }
+    }
+    // D898 : les coups des hordes sur chaque bastion (les hordes sont effacées après 2 jours ; 10 au plus).
+    type Coup = (String, i64, bool, String, Option<f64>);
+    let coups: Vec<Coup> = sqlx::query_as(
+        "select cible, arrivee, aerienne, unites::text, degats from hordes \
+         where planete = $1 and cible like 'bastion:%' and appliquee \
+         order by arrivee desc",
+    )
+    .bind(&planete)
+    .fetch_all(&mut *connexion)
+    .await?;
+    for (cible, arrivee, aerienne, unites, degats) in coups {
+        let rang = cible
+            .strip_prefix("bastion:")
+            .and_then(|n| n.parse::<usize>().ok());
+        if let Some(p) = rang
+            .and_then(|b| parts.get_mut(b))
+            .filter(|p| p.coups.len() < 10)
+        {
+            let unites: Vec<(String, usize)> = serde_json::from_str(&unites).unwrap_or_default();
+            p.coups.push(CoupHorde {
+                arrivee,
+                aerienne,
+                unites: unites.iter().map(|(_, n)| n).sum(),
+                degats,
             });
         }
     }

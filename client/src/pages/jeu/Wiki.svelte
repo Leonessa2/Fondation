@@ -736,7 +736,7 @@
       attendent en réserve. Un bastion actif en service <b>attire</b> les attaques des couvées à moins de
       {nombre(c.front.hordes.rayon_attraction_u / 10)} km : leurs hordes marchent sur lui et lui ôtent jusqu’à
       {nombre(c.front.hordes.degats_bastion_pct)} points d’état (pour une horde de la force d’une vague du plus haut niveau ; la moitié s’il
-      tient, le quart avec le renfort des colons). Une couvée <b>isolée</b> attaque la base d’un colon à moins de
+      tient, le quart avec le renfort des colons). La page du bastion montre les hordes qui marchent sur lui et les coups reçus (D898). Une couvée <b>isolée</b> attaque la base d’un colon à moins de
       {nombre(c.front.hordes.portee_u / 10)} km (une à la fois, pas pendant la prise en main) ; une base dans le rayon d’un bastion actif est
       protégée. Contre une base, la horde est <b>à sa mesure</b> : le combat est rejoué contre la base telle qu’elle
       est (tourelles, gardes, bouclier), et la horde fait {pourcent(c.front.hordes.ratio_defense * 100)} de la plus grande que sa défense tient (qui ne

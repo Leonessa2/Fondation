@@ -77,6 +77,10 @@
   const signe = (n: number) => `${n >= 0 ? '+' : '−'}${nombre(Math.abs(n), 1)}`;
   const maxP = $derived(b.tombe_le != null ? r.reconstruction_plaques : r.plaques);
 
+  // D898 : les hordes de l'Essaim qui marchent sur lui (de la base, pour la carte) et les coups reçus (du front).
+  const approche = $derived((vue.etat.hordes ?? []).filter((h) => h.bastion === numero && h.arrivee > instant).sort((a, b) => a.arrivee - b.arrivee));
+  const nUnites = (u: Array<[string, number]>) => u.reduce((s, [, n]) => s + n, 0);
+
   let front = $state<FrontBastion | null>(null);
   async function charger() {
     try {
@@ -316,6 +320,35 @@
               </li>
             {/each}
           </ol>
+        {/if}
+      </section>
+      <!-- D898 : les hordes de l'Essaim attirées par lui (D896). -->
+      <section class="carte">
+        <h3>{t.hordes}</h3>
+        <p class="note">{service ? remplir(t.hordes_attire, { km: nombre(r.hordes.rayon_attraction_u / 10) }) : t.hordes_reserve}</p>
+        {#each approche as h (h.id)}
+          <p class="lot rouge">
+            {remplir(t.horde_approche, {
+              voie: h.aerienne ? t.voie_air : t.voie_sol,
+              n: nUnites(h.unites),
+              couvee: h.ruche + 1,
+              temps: duree(Math.max(0, h.arrivee - instant)),
+            })}
+            <Lien vers={cheminCouvee(h.ruche)}>{t.voir_couvee}</Lien>
+          </p>
+        {/each}
+        {#each front?.coups ?? [] as c, i (i)}
+          <p class="lot">
+            {remplir(c.degats === undefined ? t.horde_arretee : t.horde_coup, {
+              voie: c.aerienne ? t.voie_air : t.voie_sol,
+              n: c.unites,
+              temps: duree(Math.max(0, instant - c.arrivee)),
+              pct: nombre(c.degats ?? 0, 1),
+            })}
+          </p>
+        {/each}
+        {#if approche.length === 0 && (front?.coups.length ?? 0) === 0}
+          <p class="note">{t.hordes_vide}</p>
         {/if}
       </section>
       <section class="carte">
