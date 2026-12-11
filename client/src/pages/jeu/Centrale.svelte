@@ -162,7 +162,7 @@
   {#if onglet === null || onglet === 'chaudiere'}
   <section class="panel">
     <div class="ph">
-      <h3>{t.combustible}</h3>
+      <h3>{t.stockage}</h3>
       <span class="badge-c">{poids(bilan.stock_combustible_kg)} / {poids(bilan.capacite_combustible_kg)}</span>
       <!-- D913 : les réglages généraux ne sont que sur Machines (depuis le panneau des réglages généraux). -->
       {#if onglet === null}
@@ -189,33 +189,42 @@
           <span style:width="{(kg / capacite) * 100}%" style:background={COMBUSTIBLES[combustible].couleur}></span>
         {/each}
       </div>
-      <p class="lab">{t.priorite}</p>
-      <div class="ordre">
-        {#each centrale.priorites as combustible, rang (combustible)}
+      <!-- D914 (Jonathan : « cet emplacement doit être un stockage que les lignes de chaudières consomment et qu'il faut
+           ravitailler manuellement ») : une case par combustible, ce qu'elle contient, ce que les lignes en brûlent, ce qui
+           attend à l'Entrepôt, et le bouton pour ravitailler. L'ordre de priorité est dans les réglages des lignes. -->
+      <p class="aide-c"><Icone trace={SIGNES.info} taille={14} />{t.stockage_aide}</p>
+      <div class="stockage">
+        {#each centrale.priorites as combustible (combustible)}
           {@const enCentrale = centrale.stock[combustible] ?? 0}
           {@const reserve = enStock(combustible)}
+          {@const brule = bilan.centrale.combustibles_kg_h[combustible] ?? 0}
           {@const photo = photoObjet(combustible)}
-          {#if rang > 0}<span class="puis" aria-hidden="true">{t.puis}</span>{/if}
-          <button
-            class="carte-c"
-            class:absent={enCentrale <= 0 && reserve <= 0}
-            class:choisie={estSelection({ genre: 'combustible', combustible })}
-            onclick={() => basculer({ genre: 'combustible', combustible })}
-          >
-            <span class="rang">{rang + 1}</span>
-            <span class="vue">
-              {#if photo && enCentrale > 0}
-                <img src={photo} alt="" />
-              {:else}
-                <Icone trace={COMBUSTIBLES[combustible].trace} couleur={COMBUSTIBLES[combustible].couleur} taille={24} />
-              {/if}
-            </span>
-            <span class="nom">{nomObjet(combustible)}</span>
-            <span class="kg">{poids(enCentrale)}{#if reserve > 0}<span class="reserve"> +{poids(reserve)}</span>{/if}</span>
-          </button>
+          <div class="carte-c" class:absent={enCentrale <= 0 && reserve <= 0} class:choisie={estSelection({ genre: 'combustible', combustible })}>
+            <button class="ouvre" onclick={() => basculer({ genre: 'combustible', combustible })}>
+              <span class="vue">
+                {#if photo && enCentrale > 0}
+                  <img src={photo} alt="" />
+                {:else}
+                  <Icone trace={COMBUSTIBLES[combustible].trace} couleur={COMBUSTIBLES[combustible].couleur} taille={24} />
+                {/if}
+              </span>
+              <span class="nom">{nomObjet(combustible)}</span>
+              <span class="kg">{poids(enCentrale)}</span>
+              <span class="sous" class:wa={brule > 0}>
+                {brule > 0 ? remplir(t.brule_tient, { kg: nombre(brule, 1), duree: duree((enCentrale / brule) * 3600) }) : t.ne_brule_pas}
+              </span>
+              <span class="sous">{remplir(t.a_l_entrepot, { kg: poids(reserve) })}</span>
+            </button>
+            <button
+              class="btn sm ravit"
+              disabled={jeu.occupe || reserve <= 0}
+              onclick={() => void agir({ type: 'ajouter_combustible', combustible, kg: reserve }, t.charge_fait)}
+            >
+              {t.ravitailler}
+            </button>
+          </div>
         {/each}
       </div>
-      <p class="aide-c"><Icone trace={SIGNES.info} taille={14} />{t.priorite_aide}</p>
     </div>
   </section>
   {/if}
@@ -615,54 +624,48 @@
     height: 100%;
     transition: width 0.4s;
   }
-  .ordre {
-    display: flex;
-    align-items: center;
+  .stockage {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 8px;
-    min-width: 0;
-  }
-  .puis {
-    flex: none;
-    font-size: 11px;
-    color: #93abcc;
   }
   .carte-c {
-    position: relative;
-    flex: 1 1 0;
-    min-width: 0;
-    max-width: 150px;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
+    gap: 6px;
     padding: 6px;
     border: 1px solid rgba(120, 190, 255, 0.16);
     background: rgba(255, 255, 255, 0.03);
-    color: #c9dbef;
-    text-align: left;
-    cursor: pointer;
   }
-  .carte-c:hover,
-  .carte-c.choisie {
+  .carte-c.choisie,
+  .carte-c:has(.ouvre:hover) {
     border-color: #43d1ff;
     background: rgba(67, 209, 255, 0.1);
   }
   .carte-c.absent {
     opacity: 0.55;
   }
-  .rang {
-    position: absolute;
-    top: 6px;
-    left: 6px;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    width: 18px;
-    height: 18px;
-    border: 1px solid rgba(143, 176, 211, 0.5);
-    background: rgba(2, 6, 14, 0.85);
-    font: 11px var(--mono);
-    color: #e8f3ff;
+  .ouvre {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #c9dbef;
+    text-align: left;
+    cursor: pointer;
+  }
+  .sous {
+    font-size: 11px;
+    color: #8fb0d3;
+  }
+  .sous.wa {
+    color: #ffb547;
+  }
+  .ravit {
+    width: 100%;
   }
   .vue {
     display: grid;
@@ -690,10 +693,6 @@
     font: 12px var(--mono);
     color: #e8f3ff;
   }
-  .reserve {
-    font-size: 11px;
-    color: #5fe0a0;
-  }
 
   /* --- Étroit -------------------------------------------------------------------------------- */
   @container (max-width: 700px) {
@@ -712,15 +711,6 @@
     }
   }
   @container (max-width: 560px) {
-    .ordre {
-      flex-wrap: wrap;
-    }
-    .puis {
-      display: none;
-    }
-    .carte-c {
-      flex-basis: 30%;
-    }
     .nombres {
       grid-template-columns: repeat(2, auto);
       row-gap: 10px;

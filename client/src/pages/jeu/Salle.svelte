@@ -333,6 +333,17 @@
                       {#if (calcul?.chaudieres_a_sec ?? 0) > 0}<small class="wa">{t.sans_combustible}</small>{/if}
                     {/if}
                     <small>{ligne.priorites === null ? te.ordre_general : te.ordre_ligne}</small>
+                    <!-- D914 (Jonathan : « dans la partie Combustible de la ligne, je dois avoir le bouton activer ou désactiver ») :
+                         la coupure de D907 quitte la carte des chaudières pour cette boîte. Désactivé, la ligne ne brûle que le gaz
+                         de son abonnement. -->
+                    <div class="marche" role="group" aria-label={t.sources.alimentation}>
+                      {#each [false, true] as coupe (coupe)}
+                        {@const pris = ligne.combustible_coupe === coupe}
+                        <button class:pris class:coupe aria-pressed={pris} disabled={jeu.occupe || debut || pris} onclick={() => void agir({ type: 'couper_combustible', ligne: i, coupe })}>
+                          {coupe ? te.desactive : te.active}
+                        </button>
+                      {/each}
+                    </div>
                   </section>
                 {:else}
                   {@const n = ligne.turbines.filter((g) => g !== null).length}
@@ -434,7 +445,7 @@
                       </button>
                     {/each}
                   </div>
-                {:else if piece === 'chaudiere'}
+                {:else if piece === 'chaudiere' && mode !== 'chaudiere'}
                   <!-- D907 (Jonathan : « pour la chaudière je dois pouvoir couper l'alimentation en carburant ») : coupé,
                        les chaudières ne brûlent que le gaz de l'abonnement réservé à la ligne. -->
                   <div class="marche" role="group" aria-label={t.sources.alimentation}>
@@ -1166,6 +1177,9 @@
   .en-regl[aria-pressed='true'] {
     border-color: #43d1ff;
     color: #43d1ff;
+  }
+  .en-boite .marche {
+    margin: 6px 0 0;
   }
   .en-v {
     font-size: 12px;

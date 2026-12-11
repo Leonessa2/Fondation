@@ -26,7 +26,7 @@
     RACINE,
     sorteDe,
   } from '../../lib/batiments';
-  import { CHEMIN_METROPOLE, cheminBatiment, cheminCompagnie } from '../../lib/ecrans';
+  import { cheminBatiment } from '../../lib/ecrans';
   import { debit, duree, mw, nombre, poids, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import {
@@ -70,7 +70,6 @@
   const t = textes.jeu.fiche;
   const te = textes.jeu.equipage;
   const noms = textes.jeu.batiments;
-  const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
   const categories: Record<string, string> = textes.jeu.categories;
   const usages: Record<string, string> = t.usages;
   const usagesObjet: Record<string, string> = t.usages_objet;
@@ -84,11 +83,6 @@
     robots: CATEGORIES.robot,
     baies: CATEGORIES.baie,
     personnel: CATEGORIES.personnel,
-  };
-  const BOUTIQUE: Record<Sorte, string> = {
-    robots: 'coop_miniere',
-    baies: 'latter_electronics',
-    personnel: 'latter_electronics',
   };
 
   const s = $derived(ui.selection);
@@ -236,13 +230,6 @@
     return effetObjet(catalogue, objet);
   }
 
-  // Qui rachète cet objet : de préférence la compagnie de la Métropole favorite.
-  const acheteur = $derived.by(() => {
-    if (s?.genre !== 'objet') return null;
-    const offres = catalogue.metropole.article.filter((a) => a.objet === s.objet && a.vente !== undefined);
-    const favorite = catalogue.metropole.ville.find((v) => v.id === vue.etat.metropole);
-    return offres.find((a) => a.compagnie === favorite?.acheteur) ?? offres[0] ?? null;
-  });
 
   async function chargerCombustible(combustible: Combustible) {
     const reserve = enStock(combustible);
@@ -518,14 +505,8 @@
   const titreVu = $derived(visio.file.length > 0 && entete !== null ? entete.nom : titre);
 </script>
 
-{#snippet boutique(compagnie: string)}
-  <!-- Pendant la prise en main, les boutiques sont encore fermées (D538). -->
-  {#if !debut}
-    <Lien vers={cheminCompagnie(compagnie)} classe="btn sm ghost bloc">
-      {remplir(t.acheter_chez, { nom: compagnies[compagnie]?.nom ?? compagnie })}
-    </Lien>
-  {/if}
-{/snippet}
+<!-- D914 (Jonathan : « je ne dois jamais avoir de bouton, quel qu'il soit, qui m'oriente vers les infrastructures de la
+     Métropole dans le panneau ») : ni « En acheter chez… », ni « Vendre à… », ni « Aller à la Métropole ». -->
 
 {#if s}
   <section class="fiche" aria-label={titreVu}>
@@ -710,11 +691,6 @@
           <Lien vers={cheminBatiment('centrale')} classe="btn bloc">{t.ouvrir_centrale}</Lien>
           <p class="note">{t.choisir_case}</p>
         {/if}
-        {#if acheteur && !debut && stock >= 1}
-          <Lien vers={cheminCompagnie(acheteur.compagnie)} classe="btn ghost bloc">
-            {remplir(t.vendre_a, { nom: compagnies[acheteur.compagnie]?.nom ?? acheteur.compagnie })}
-          </Lien>
-        {/if}
         </div>
       {:else if s.genre === 'libre'}
         {@const choix = generationsEnStock(RACINE[s.sorte]).filter((generation) => generation >= 1 || s.sorte === 'robots')}
@@ -742,7 +718,6 @@
           {/each}
         </ul>
         {/if}
-        {@render boutique(BOUTIQUE[s.sorte])}
         </div>
       {:else if s.genre === 'pose'}
         {@const nombrePoses = places(s.sorte).filter((generation) => generation === s.generation).length}
@@ -822,7 +797,6 @@
             <li class="rien">{t.rien_en_stock}</li>
           {/each}
         </ul>
-        {@render boutique('agency')}
         </div>
       {:else if s.genre === 'combustible'}
         {@const enCentrale = centrale.stock[s.combustible] ?? 0}
@@ -861,7 +835,6 @@
             {t.renvoyer}
           </button>
         {/if}
-        {@render boutique('total')}
         </div>
       {:else if s.genre === 'combustibles'}
         {@const propre = s.ligne === null ? null : (centrale.lignes[s.ligne]?.priorites ?? null)}
@@ -949,6 +922,8 @@
       {:else if s.genre === 'puissance'}
         <p class="nom-reglage">{tc.reglages_generaux}</p>
         <Puissance {vue} />
+        <!-- D914 : l'ordre général des combustibles se règle d'ici (les réglages généraux sont sur Machines). -->
+        <button class="btn sm ghost bloc" onclick={() => basculer({ genre: 'combustibles', ligne: null })}>{tc.ordre_combustibles}</button>
       {:else if s.genre === 'source'}
         <ReglagesSource {vue} ligne={s.ligne} />
       {:else if s.genre === 'etage'}
@@ -1206,10 +1181,6 @@
       {/if}
     </div>
 
-    <!-- D910 : pas de lien vers la Métropole dans la fiche d'une pièce de la Centrale (Jonathan). -->
-    {#if !['travaux', 'objet', 'combustibles', 'puissance', 'etage', 'source', 'equipement', 'contenu', 'piece'].includes(s.genre) && !debut}
-      <p class="pied"><Lien vers={CHEMIN_METROPOLE}>{t.metropole}</Lien></p>
-    {/if}
   </section>
 {/if}
 
@@ -1393,13 +1364,6 @@
   .stock {
     font-size: 11px;
     color: #6f88ad;
-  }
-  .pied {
-    padding: 8px 14px 10px;
-    border-top: 1px solid rgba(120, 190, 255, 0.1);
-    font: 700 10px var(--titre);
-    letter-spacing: 2px;
-    text-transform: uppercase;
   }
   /* La forme d'un équipier (D609), comme la jauge de la maquette. */
   .forme {
