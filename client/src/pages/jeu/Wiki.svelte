@@ -358,7 +358,8 @@
       <b>Tourelles</b> : deux catégories, <b>contre Sol</b> et <b>contre Air</b>, et des familles, chacune un type d’attaque. Chaque famille
       existe en Gen I et Gen II (D904), vendue par Defense Steel ; la Gen 0 est le vieux stock de tourelles UV trouvé à l’arrivée. Elles se montent
       dans le Poste de combat d’un véhicule (plusieurs familles à la fois) ou se posent au Périmètre. Puissance et prix par génération :
-      les mêmes pour toutes les familles.
+      les mêmes pour toutes les familles. Au Périmètre, un tir tue déjà une unité de l’Essaim : la génération compte par la cadence (D941),
+      {tr.tirs.map((n) => n).join(' · ')} tirs par salve de la Gen 0 à la Gen II.
     </p>
     <table>
       <thead><tr><th></th><th>Famille</th><th>Attaque</th><th>Catégories</th><th>Puissance (Gen 0 à II)</th><th>Prix (Gen I et II)</th></tr></thead>

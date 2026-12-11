@@ -36,9 +36,12 @@ export function effetTourelle(catalogue: Donnees, objet: string): string {
   const a = textes.jeu.armes;
   const attaques: Record<string, string> = a.attaques;
   const contre: Record<string, string> = a.contre;
-  return remplir(a.fiche, {
+  // D941 : une génération plus haute tire plus souvent au Périmètre.
+  const tirs = Math.max(1, catalogue.flottes.tourelles.tirs[tourelle.generation] ?? 1);
+  return remplir(tirs > 1 ? a.fiche_tirs : a.fiche, {
     attaque: attaques[tourelle.famille.attaque].toLowerCase(),
     contre: contre[tourelle.contre],
     puissance: nombre(catalogue.flottes.tourelles.puissance[tourelle.generation] ?? 0),
+    tirs,
   });
 }

@@ -451,6 +451,11 @@ pub(crate) fn profil_tourelle(
     if let (Some(t), true) = (crate::armes::lire(&d.flottes.tourelles, objet), part > 0.0) {
         let mut arme = crate::armes::arme(&d.flottes.tourelles, &t);
         arme.puissance *= r.puissance_par_point * part;
+        // D941 (Jonathan, Q-K120 : « la génération doit compter plus au combat ») : un tir tue déjà une unité de
+        // l'Essaim ; une génération plus haute tire plus souvent.
+        for _ in 1..crate::armes::tirs(&d.flottes.tourelles, &t) {
+            armes.push(arme.clone());
+        }
         armes.push(arme);
     }
     Profil {

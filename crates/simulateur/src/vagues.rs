@@ -15,7 +15,8 @@ pub fn tableau(d: &Donnees) {
         print!(" | ruche {niveau:<10}");
     }
     println!();
-    for generation in 0..=5u8 {
+    // D941 : les générations qui existent (Gen II au plus, D903).
+    for generation in 0..d.flottes.tourelles.puissance.len() as u8 {
         for nombre in [3usize, 4, 6] {
             let objet = format!("tourelle_uv_sol_{generation}");
             let mut etat = EtatBase::neuve(0);

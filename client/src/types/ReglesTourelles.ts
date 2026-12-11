@@ -12,7 +12,11 @@ compagnie: string,
 /**
  * Par génération, de 0 (le vieux stock) à V.
  */
-puissance: Array<number>, poids_kg: Array<number>, 
+puissance: Array<number>, 
+/**
+ * D941 : par génération, les tirs d'une tourelle posée au Périmètre à chaque salve (1 sans valeur).
+ */
+tirs: Array<number>, poids_kg: Array<number>, 
 /**
  * Le prix d'achat de la Gen I à la Gen V (le vieux stock ne se vend pas neuf).
  */

@@ -442,6 +442,9 @@ heros = { legere = 1.0, moyenne = 1.0, lourde = 1.0, fortifiee = 0.5, heros = 1.
 [tourelles]
 compagnie = "defense_steel"
 puissance = [15.0, 30.0, 45.0]
+# D941 (Jonathan, Q-K120 : « la génération doit compter plus au combat ») : au Périmètre, un tir tue déjà une unité de
+# l'Essaim (la puissance en plus d'une Gen II se perdait) ; une Gen II tire deux fois par salve. PROVISOIRE (Q-K152).
+tirs = [1, 1, 2]
 poids_kg = [150.0, 180.0, 210.0]
 achat = [800.0, 1600.0]
 rachat_pct = 40.0

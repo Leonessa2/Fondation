@@ -4592,6 +4592,7 @@
       "armures": { "legere": "Légère", "moyenne": "Moyenne", "lourde": "Lourde", "fortifiee": "Fortifiée", "heros": "Héros", "sans_armure": "Sans armure" },
       "contre": { "sol": "contre Sol", "air": "contre Air" },
       "fiche": "Attaque {attaque}, {contre} · puissance {puissance}.",
+      "fiche_tirs": "Attaque {attaque}, {contre} · puissance {puissance} · {tirs} tirs par salve au Périmètre.",
       "armure_de": " · armure {armure}",
       "familles": { "mitrailleuse": "Mitrailleuse", "laser": "Laser", "obus": "Canon à obus", "uv": "UV" },
       "classes_essaim": { "kamikaze": "Kamikaze", "masse": "Masse", "artilleur": "Artilleur", "assaut": "Assaut", "tank": "Tank", "ruche": "Ruche" },

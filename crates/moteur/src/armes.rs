@@ -158,6 +158,9 @@ pub struct ReglesTourelles {
     pub compagnie: String,
     /// Par génération, de 0 (le vieux stock) à V.
     pub puissance: Vec<f64>,
+    /// D941 : par génération, les tirs d'une tourelle posée au Périmètre à chaque salve (1 sans valeur).
+    #[serde(default)]
+    pub tirs: Vec<u32>,
     pub poids_kg: Vec<f64>,
     /// Le prix d'achat de la Gen I à la Gen V (le vieux stock ne se vend pas neuf).
     pub achat: Vec<f64>,
@@ -251,6 +254,15 @@ pub fn arme(r: &ReglesTourelles, t: &Tourelle) -> Arme {
         attaque: t.famille.attaque,
         contre: vec![t.contre],
     }
+}
+
+/// D941 : les tirs par salve d'une tourelle de cette génération (au moins 1).
+pub fn tirs(r: &ReglesTourelles, t: &Tourelle) -> u32 {
+    r.tirs
+        .get(t.generation as usize)
+        .copied()
+        .unwrap_or(1)
+        .max(1)
 }
 
 /// Le marqueur de `accepte` qui veut dire « toutes les tourelles » (le Poste de combat).
@@ -366,5 +378,15 @@ mod tests {
         assert_eq!(part(t, Attaque::Chaos, Armure::Fortifiee), 1.0);
         assert_eq!(part(t, Attaque::Sorts, Armure::Heros), 0.7);
         assert_eq!(part(t, Attaque::Heros, Armure::Fortifiee), 0.5);
+    }
+
+    /// D941 : une tourelle de génération plus haute tire plus souvent au Périmètre.
+    #[test]
+    fn la_generation_tire_plus_souvent() {
+        let r = &crate::donnees::donnees().flottes.tourelles;
+        let gen1 = lire(r, &objet("uv", Contre::Sol, 1)).unwrap();
+        let gen2 = lire(r, &objet("uv", Contre::Sol, 2)).unwrap();
+        assert!(tirs(r, &gen2) > tirs(r, &gen1));
+        assert!(tirs(r, &gen1) >= 1);
     }
 }
