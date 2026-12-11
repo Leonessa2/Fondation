@@ -223,15 +223,21 @@ pub(crate) async fn avancer(
             continue;
         };
         let mut aerienne = hordes::aerienne(d, rang, instant, niveau);
+        let mut unites = hordes::unites(d, niveau, aerienne);
+        // D940 (Q-K129) : sans chemin au sol, seules ses unités volantes partent ; les autres restent en stock
+        // jusqu'à ce qu'un chemin existe (sa Couveuse garde cette part de sa horde).
+        let mut garde = 0.0;
         if !aerienne
             && !moteur::trajets::atteignable(lieu, point, d.terrain_rompu(instant, &ruptures))
         {
-            if hordes::unites(d, niveau, true).is_empty() {
+            let (air, reste) = hordes::sans_chemin(d, niveau);
+            if air.is_empty() {
                 continue;
             }
             aerienne = true;
+            unites = air;
+            garde = reste;
         }
-        let mut unites = hordes::unites(d, niveau, aerienne);
         if let Some(colon) = colon {
             // À la mesure de la base visée, telle qu'elle est maintenant.
             let cible_etat = if colon == compte_id {
@@ -272,6 +278,14 @@ pub(crate) async fn avancer(
             .bind(instant)
             .execute(&mut *connexion)
             .await?;
+        if garde > 0.0 {
+            sqlx::query("update couvees set sortie_le = $3 where planete = $1 and ruche = $2")
+                .bind(planete)
+                .bind(ruche)
+                .bind(instant - (plein as f64 * garde).round() as i64)
+                .execute(&mut *connexion)
+                .await?;
+        }
         en_route.push((ruche, cible));
     }
 
@@ -282,9 +296,9 @@ pub(crate) async fn avancer(
         .filter(|&t| t <= instant)
         .max()
     {
-        type Marche = (i64, String, String, i64, i64);
+        type Marche = (i64, String, String, i64, i64, i32, String);
         let marches: Vec<Marche> = sqlx::query_as(
-            "select id, cible, chemin::text, depart, coalesce(trace_le, depart) from hordes \
+            "select id, cible, chemin::text, depart, coalesce(trace_le, depart), ruche, unites::text from hordes \
              where planete = $1 and not aerienne and depart < $2 and arrivee > $2 \
              and coalesce(trace_le, depart) < $3 for update",
         )
@@ -293,7 +307,7 @@ pub(crate) async fn avancer(
         .bind(derniere)
         .fetch_all(&mut *connexion)
         .await?;
-        for (id, cible, chemin, depart, _) in marches {
+        for (id, cible, chemin, depart, _, ruche, unites) in marches {
             let vers = match cible.split_once(':') {
                 Some(("bastion", n)) => n
                     .parse::<usize>()
@@ -313,20 +327,93 @@ pub(crate) async fn avancer(
             let ancien: moteur::trajets::Chemin = serde_json::from_str(&chemin).unwrap_or_default();
             let nouveau =
                 vers.and_then(|v| hordes::retracer(d, &ruptures, &ancien, depart, instant, v));
-            let requete = match nouveau {
-                Some((chemin, arrivee)) => sqlx::query(
+            if let Some((chemin, arrivee)) = nouveau {
+                sqlx::query(
                     "update hordes set chemin = $2::jsonb, arrivee = $3, trace_le = $4 where id = $1",
                 )
                 .bind(id)
                 .bind(serde_json::to_string(&chemin).unwrap_or_default())
                 .bind(arrivee)
-                .bind(instant),
-                // Plus de chemin au sol : elle garde l'ancien (Q-K131).
-                None => sqlx::query("update hordes set trace_le = $2 where id = $1")
+                .bind(instant)
+                .execute(&mut *connexion)
+                .await?;
+                continue;
+            }
+            // D940 (Jonathan, Q-K131 : « la horde change de cible ») : plus de chemin au sol vers sa cible, elle
+            // vise la plus proche qu'elle peut atteindre d'où elle est : un autre bastion en service (si elle allait
+            // sur un bastion), sinon une autre base à sa portée, à sa mesure. Aucune : elle garde son ancien chemin.
+            let ici = hordes::point_atteint(d, &ancien, depart, instant);
+            let mut candidates: Vec<(String, Point, Option<Uuid>)> =
+                if cible.starts_with("bastion:") {
+                    (0..d.carte.bastions.len())
+                        .filter(|&b| format!("bastion:{b}") != cible)
+                        .filter(|&b| {
+                            moteur::front::en_service(d, &base.bastions, b)
+                                && base.bastions.get(&b).is_none_or(|e| e.tombe_le.is_none())
+                        })
+                        .map(|b| (format!("bastion:{b}"), d.carte.bastions[b].point, None))
+                        .collect()
+                } else {
+                    colons
+                        .iter()
+                        .filter(|c| c.3.unwrap_or(0) >= i64::from(TUTO_LIBRE))
+                        .map(|c| (format!("base:{}", c.0), position(d, c.2), Some(c.0)))
+                        .filter(|(id, p, _)| {
+                            *id != cible
+                                && moteur::trajets::distance(*p, ici) <= regles.portee_u
+                                && hordes::bastion_attire(d, &base.bastions, *p).is_none()
+                                && !en_route.iter().any(|(_, x)| x == id)
+                        })
+                        .collect()
+                };
+            candidates.sort_by(|a, b| {
+                moteur::trajets::distance(a.1, ici).total_cmp(&moteur::trajets::distance(b.1, ici))
+            });
+            let mut trouvee = None;
+            for (nouvelle, p, colon) in candidates.into_iter().take(4) {
+                if let Some(trace) = hordes::retracer(d, &ruptures, &ancien, depart, instant, p) {
+                    trouvee = Some((nouvelle, trace, colon));
+                    break;
+                }
+            }
+            let Some((nouvelle, (chemin, arrivee), colon)) = trouvee else {
+                sqlx::query("update hordes set trace_le = $2 where id = $1")
                     .bind(id)
-                    .bind(instant),
+                    .bind(instant)
+                    .execute(&mut *connexion)
+                    .await?;
+                continue;
             };
-            requete.execute(&mut *connexion).await?;
+            let mut unites = lire_unites(&unites);
+            if let Some(colon) = colon {
+                let etat = if colon == compte_id {
+                    Some(base.clone())
+                } else {
+                    let texte: Option<String> =
+                        sqlx::query_scalar("select etat::text from bases where compte_id = $1")
+                            .bind(colon)
+                            .fetch_optional(&mut *connexion)
+                            .await?;
+                    texte.and_then(|t| crate::bases::lire_etat(&t).ok())
+                };
+                if let (Some(e), Ok(rang)) = (etat, usize::try_from(ruche)) {
+                    unites = hordes::a_sa_mesure(d, &e, rang, &unites, instant);
+                }
+            }
+            sqlx::query(
+                "update hordes set cible = $2, chemin = $3::jsonb, arrivee = $4, trace_le = $5, \
+                 unites = $6::jsonb, remise = false where id = $1",
+            )
+            .bind(id)
+            .bind(&nouvelle)
+            .bind(serde_json::to_string(&chemin).unwrap_or_default())
+            .bind(arrivee)
+            .bind(instant)
+            .bind(serde_json::to_string(&unites).unwrap_or_default())
+            .execute(&mut *connexion)
+            .await?;
+            en_route.retain(|(r, x)| !(*r == ruche && *x == cible));
+            en_route.push((ruche, nouvelle));
         }
     }
     // Une horde déjà remise au colon, retracée depuis : sa vague arrive à la nouvelle heure.
@@ -341,8 +428,11 @@ pub(crate) async fn avancer(
         .bind(base.calcule_le)
         .fetch_optional(&mut *connexion)
         .await?;
-        if let Some(a) = arrivee {
-            v.arrivee = a;
+        match arrivee {
+            Some(a) => v.arrivee = a,
+            // D940 : la horde a changé de cible (un barrage l'a coupée de cette base) : sa vague ne vient plus.
+            None if v.arrivee > base.calcule_le => base.vague = None,
+            None => {}
         }
     }
 

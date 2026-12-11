@@ -172,9 +172,15 @@ fn vole(d: &Donnees, genre: &str) -> bool {
 /// de la couvée à ce niveau, porté au nombre que tient son Essaimoir (D902). Vide si la couvée n'a pas d'unités de
 /// cette sorte à ce niveau.
 pub fn unites(d: &Donnees, niveau: usize, aerienne: bool) -> Vec<(String, usize)> {
+    a_la_capacite(d, niveau, Some(aerienne))
+}
+
+/// Le mélange de la couvée à ce niveau (seulement ses unités volantes ou au sol, ou toutes), porté au nombre que tient
+/// son Essaimoir.
+fn a_la_capacite(d: &Donnees, niveau: usize, aerienne: Option<bool>) -> Vec<(String, usize)> {
     let melange: Vec<(String, usize)> = crate::combat::horde_vague(d, niveau)
         .into_iter()
-        .filter(|(g, _)| vole(d, g) == aerienne)
+        .filter(|(g, _)| aerienne.is_none_or(|a| vole(d, g) == a))
         .collect();
     let total: usize = melange.iter().map(|(_, n)| n).sum();
     let voulu = crate::couvees::capacite(d, niveau);
@@ -205,6 +211,23 @@ pub fn unites(d: &Donnees, niveau: usize, aerienne: bool) -> Vec<(String, usize)
         .filter(|p| p.1 > 0)
         .map(|(g, n, _)| (g, n))
         .collect()
+}
+
+/// D940 (Jonathan, Q-K129 : « elle n'envoie que les aériennes ; les terrestres restent en stock jusqu'à ce qu'un
+/// chemin existe ») : sans chemin au sol vers sa cible, la couvée n'envoie que les unités volantes de sa horde
+/// complète (le mélange de ses deux sortes) ; renvoie ces unités et la part de la horde qui reste en stock (ses
+/// unités au sol, de 0 à 1). Aucune unité si elle n'en a pas qui volent.
+pub fn sans_chemin(d: &Donnees, niveau: usize) -> (Vec<(String, usize)>, f64) {
+    let tout = a_la_capacite(d, niveau, None);
+    let total: usize = tout.iter().map(|(_, n)| n).sum();
+    let (air, sol): (Vec<_>, Vec<_>) = tout.into_iter().partition(|(g, _)| vole(d, g));
+    let au_sol: usize = sol.iter().map(|(_, n)| n).sum();
+    let reste = if total > 0 {
+        au_sol as f64 / total as f64
+    } else {
+        0.0
+    };
+    (air, reste)
 }
 
 /// La horde part-elle par les airs ? Tirée au sort (`part_aerienne_pct`), seulement si la couvée a des unités volantes.
@@ -369,6 +392,13 @@ pub fn tracer(
 /// D900 : une horde au sol en marche reprend son chemin à `instant` (un barrage vient de céder) : la part faite du
 /// chemin, puis le meilleur chemin du point atteint vers `vers` sur la carte du moment ; son arrivée suit, à la même
 /// vitesse. Rien s'il n'y a plus de chemin au sol (elle garde alors l'ancien).
+/// Où en est une horde au sol partie à `depart` sur ce chemin, à `instant`.
+pub fn point_atteint(d: &Donnees, chemin: &Chemin, depart: i64, instant: i64) -> Point {
+    let v = regles(d).vitesse_sol_u_h.max(1e-6);
+    let fait = ((instant - depart).max(0) as f64 / 3600.0 * v).min(trajets::longueur(chemin));
+    trajets::point_a(chemin, fait)
+}
+
 pub fn retracer(
     d: &Donnees,
     ruptures: &[crate::marees::Rupture],
@@ -379,7 +409,7 @@ pub fn retracer(
 ) -> Option<(Chemin, i64)> {
     let v = regles(d).vitesse_sol_u_h.max(1e-6);
     let fait = ((instant - depart).max(0) as f64 / 3600.0 * v).min(trajets::longueur(chemin));
-    let ici = trajets::point_a(chemin, fait);
+    let ici = point_atteint(d, chemin, depart, instant);
     let (suite, _) = tracer(d, ruptures, ici, vers, false, instant)?;
     let tout = crate::flottes::raccorder(chemin, fait, suite);
     let arrivee = depart + (trajets::longueur(&tout) / v * 3600.0).round() as i64;
@@ -530,6 +560,26 @@ mod tests {
         };
         assert!(trajets::distance(h.ou(arrivee_sol), base) < 15.0);
         assert!(trajets::distance(h.ou(1_800_000_000), ruche) < 15.0);
+    }
+
+    /// D940 : sans chemin au sol, seules les unités volantes partent ; les autres restent en stock.
+    #[test]
+    fn sans_chemin_seules_les_volantes_partent() {
+        let d = donnees();
+        for niveau in 1..=d.flottes.combat.niveaux {
+            let (air, reste) = sans_chemin(d, niveau);
+            assert!(air.iter().all(|(g, _)| vole(d, g)));
+            assert!((0.0..=1.0).contains(&reste));
+            let n: usize = air.iter().map(|(_, n)| n).sum();
+            let plein = crate::couvees::capacite(d, niveau);
+            if !air.is_empty() {
+                assert!(n <= plein);
+                assert!(
+                    ((plein - n) as f64 / plein as f64 - reste).abs() < 0.2,
+                    "{niveau}"
+                );
+            }
+        }
     }
 
     /// D938 : très rarement, une horde frappe un Superviseur à sa portée ; ses dégâts suivent sa force.

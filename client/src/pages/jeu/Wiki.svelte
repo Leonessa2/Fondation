@@ -851,7 +851,11 @@
       Une horde sur {nombre(100 / c.front.hordes.part_aerienne_pct)} environ est <b>aérienne</b> (seulement les unités volantes de la couvée,
       tout droit, {nombre(c.front.hordes.vitesse_air_u_h / 10)} km/h réels) ; les autres sont <b>terrestres</b> (les unités au sol,
       {nombre(c.front.hordes.vitesse_sol_u_h / 10)} km/h réels sur le coût des cases) et suivent les chemins de la saison, de la marée et des
-      barrages, recalculés à chaque changement en route. Sans chemin au sol vers sa cible, la horde part par les airs.
+      barrages, recalculés à chaque changement en route. Sans chemin au sol vers sa cible, seules les unités volantes de
+      sa horde partent (D940) ; ses unités au sol restent dans sa Couveuse jusqu’à ce qu’un chemin existe (sa horde suivante est
+      prête d’autant plus tôt). Une horde au sol qu’un barrage rompu coupe de sa cible <b>change de cible</b> : la plus proche qu’elle
+      peut atteindre d’où elle est (un autre bastion en service si elle allait sur un bastion, sinon une autre base à sa portée, à sa
+      mesure) ; s’il n’y en a aucune, elle passe quand même par son ancien chemin.
       Une couvée n’est <b>active</b> que si elle a de quoi attaquer : un bastion en service qui l’attire, ou une base à sa portée
       ({nombre(c.front.hordes.portee_u / 10)} km). Sinon elle est <b>inactive</b> : elle se développe très lentement, sa Couveuse pond à
       {pourcent(c.front.couvee.rythme_inactive * 100)} de son rythme (D939), pour avoir une horde prête si une de ses sœurs tombe ; elle reprend son
