@@ -186,3 +186,7 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 **D929 · 11/12/2026 · Simulateur : l'Excavation pleine à l'arrivée du joueur** (audit en autonomie ; Q-K145).
 - À chaque connexion, avant de jouer, le simulateur note si l'Excavation est déjà arrêtée, stockage plein (D887) ; le rapport le dit pour chaque joueur qui la trouve pleine au moins une fois sur quatre (`Suivi::excavation_pleine`, `rapport.rs`).
 - Passage du 11/12 : Régulier 54 %, Régulier confort 62 %, Week-end 41 %, Du soir 91 %, Occasionnel 97 % des connexions. Question à Jonathan : Q-K145 (stockage plus grand, vidage automatique en confort, ou voulu). Rien n'est changé dans le jeu.
+
+**D930 · 11/12/2026 · Simulateur : la Centrale à court de combustible à l'arrivée du joueur** (audit en autonomie ; Q-K139).
+- Comme D929 pour l'Excavation : à chaque connexion, le simulateur note si une ligne de la Centrale est à sec (chaudière sans combustible, pas de vapeur) ; le rapport le dit pour chaque joueur concerné au moins une fois sur dix (`Suivi::centrale_a_sec`).
+- Passage du 11/12 : Du soir 23 %, Occasionnel 40 % des connexions ; les autres moins d'une sur dix. Chiffres ajoutés à Q-K139. Rien n'est changé dans le jeu.

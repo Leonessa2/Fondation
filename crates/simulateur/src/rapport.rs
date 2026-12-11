@@ -352,6 +352,18 @@ fn constats(joueurs: &[(&Joueur, &EtatBase, &Suivi)], raisons: &[String]) -> Vec
             ));
         }
     }
+    // D930 (Q-K139) : la Centrale à court de combustible à l'arrivée du joueur.
+    for (j, _, s) in joueurs {
+        if s.connexions > 0 && s.centrale_a_sec * 10 >= s.connexions {
+            v.push(format!(
+                "<strong>{}</strong> trouve une ligne de la Centrale à court de combustible à {:.0} % de ses connexions ({} sur {}).",
+                j.profil.nom,
+                f64::from(s.centrale_a_sec) * 100.0 / f64::from(s.connexions),
+                s.centrale_a_sec,
+                s.connexions
+            ));
+        }
+    }
     let (vagues, perdues): (u32, u32) = joueurs
         .iter()
         .map(|(_, _, s)| (s.vagues, s.vagues_perdues))

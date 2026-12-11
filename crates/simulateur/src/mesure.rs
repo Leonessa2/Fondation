@@ -49,6 +49,8 @@ pub struct Suivi {
     pub vagues_perdues: u32,
     /// D929 : les connexions où l'Excavation était déjà pleine (arrêtée) à l'arrivée du joueur (D887, Q-K145).
     pub excavation_pleine: u32,
+    /// D930 : les connexions où une ligne de la Centrale était à court de combustible à l'arrivée (Q-K139).
+    pub centrale_a_sec: u32,
     derniere_vague: i64,
 }
 
@@ -66,6 +68,7 @@ impl Suivi {
             vagues: 0,
             vagues_perdues: 0,
             excavation_pleine: 0,
+            centrale_a_sec: 0,
             derniere_vague: i64::MIN,
         }
     }
