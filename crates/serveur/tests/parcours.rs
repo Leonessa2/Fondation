@@ -3680,3 +3680,36 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
     assert_eq!(vague["unites"], json!([["gru", 3]]), "{vague:?}");
     assert_eq!(vague["arrivee"].as_i64(), Some(maintenant + 3600));
 }
+
+/// D920 (D850) : la chance de repérage suit le niveau du projet « Radars des Superviseurs » de la planète, lu dans la
+/// table des chantiers ; une autre planète garde le sien.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn le_niveau_des_radars_vient_du_chantier(base: PgPool) {
+    let mut connexion = base.acquire().await.unwrap();
+    assert_eq!(
+        serveur::superviseurs::niveau_radar(&mut connexion, "teide")
+            .await
+            .unwrap(),
+        0
+    );
+    sqlx::query(
+        "insert into chantiers (planete, id, niveau, tx, quantite) values ('teide', 'radar', 3, 0, 0)",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    assert_eq!(
+        serveur::superviseurs::niveau_radar(&mut connexion, "teide")
+            .await
+            .unwrap(),
+        3
+    );
+    assert_eq!(
+        serveur::superviseurs::niveau_radar(&mut connexion, "aliare")
+            .await
+            .unwrap(),
+        0
+    );
+    let r = serveur::superviseurs::regles();
+    assert!(r.chance_reperage(3) > r.chance_reperage(0));
+}

@@ -175,3 +175,6 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - Page d'une couvée : « 1 reine », « 0,3 larve par heure », « 0,3 unité par heure », « 1 Aiguillon · 1 Sporuleur debout » (avant : « 1 reines », « 1 Sporuleurs »…) ; singulier sous 2, comme le veut le français (`accorder` dans `Couvee.svelte`, formes dans `jeu.couvee.pouvoirs`).
 - Résumé des lignes (D917) : « 1 ligne · … kg/h » au lieu de « 1 lignes ».
 - Balayage des pages à 1366 (base, tous les bâtiments, couvées, Superviseurs, Bastions, marché noir, flottes, Métropole, Capitale, Usines, Planète, Dossier, Espace, Wiki, panneau d'essai) : plus aucun « 1 … s » ni « 0,x … s » mal accordé.
+
+**D927 · 11/12/2026 · Test de parcours du niveau des radars (D920)** (audit en autonomie).
+- `le_niveau_des_radars_vient_du_chantier` (serveur, avec la base de données) : sans chantier le niveau est 0 ; le projet « radar » de Teide au niveau 3 donne 3 à Teide et 0 à Aliare ; la chance de repérage monte avec. Serveur : 81 + 33 tests.
