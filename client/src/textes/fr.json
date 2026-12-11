@@ -419,7 +419,8 @@
     "colonne": {
       "court": "Replier",
       "replier": "Replier le visiophone et les premiers pas sur le bord droit",
-      "deplier": "Rouvrir le visiophone"
+      "deplier": "Rouvrir le visiophone",
+      "onglet": "Visiophone"
     },
     "familles": {
       "essentiel": "Essentiel",
@@ -1474,6 +1475,11 @@
         "aide_sans": "Il faut un abonnement à la Régie des réseaux de la Capitale.",
         "elec_nom": "Abonnement électricité",
         "resume": "Abonnements de la Centrale",
+        "fenetre": "Abonnement",
+        "nappe": "Nappe phréatique",
+        "aspire": "Les pompes y aspirent",
+        "debit": "Débit",
+        "sans_limite": "sans limite",
         "recoit": "Reçoit",
         "reserve": "Réservé aux lignes",
         "consomme": "Consomme",

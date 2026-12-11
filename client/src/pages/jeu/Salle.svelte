@@ -81,6 +81,10 @@
   const pompes = (i: number, arretees: boolean): Action => ({ type: 'arreter_pompes', ligne: i, arretees });
 
   /** D906 : la ligne qui résume les abonnements, colonne par colonne : ce qu'on reçoit et ce qu'on consomme. */
+  /** D915 : l'eau que les pompes aspirent dans la nappe phréatique (ce qui ne vient pas de l'abonnement). */
+  const aspire = $derived(
+    bilan.centrale.lignes.reduce((somme, l) => somme + Math.max(0, (l?.eau_m3h ?? 0) - (l?.eau_reseau_m3h ?? 0)), 0),
+  );
   const resume = $derived([
     {
       id: 'eau',
@@ -176,6 +180,40 @@
   }
 </script>
 
+{#snippet abonnements()}
+  <!-- D906 (Jonathan : « une ligne qui résume les abonnements actifs par colonne avec ce qu'on reçoit et ce qu'on
+       consomme ») : l'eau sous les pompes, le gaz sous les chaudières, l'électricité sous les turbines. -->
+  <div class="etages resume" class:un={seul} class:deux={mode === 'pompe'} class:trois={mode === 'resume'} role="group" aria-label={ta.resume}>
+    {#if mode === 'pompe'}
+      <!-- D915 (Jonathan : « là où il y a l'abonnement eau, mets-moi aussi la nappe phréatique, c'est de là-dedans que la
+           pompe aspire ») : ce que les pompes de toutes les lignes y prennent. Débit sans limite (PROVISOIRE, Q-K140). -->
+      <div class="res nappe actif">
+        <p class="res-nom"><span class="voyant" aria-hidden="true"></span>{ta.nappe}</p>
+        <p class="res-chiffres">
+          <span>{ta.aspire} <b>{nombre(aspire, 1)} m³/h</b></span>
+          <span>{ta.debit} <b>{ta.sans_limite}</b></span>
+        </p>
+      </div>
+    {/if}
+    {#each resume as r, e (r.id)}
+      {#if !seul || PIECES_LIGNE[e] === mode}
+      <div class="res {r.id}" class:actif={r.actif} style:--col={2 * e + 1} style:--etage={e + 1}>
+        <p class="res-nom"><span class="voyant" aria-hidden="true"></span>{r.nom}</p>
+        {#if r.actif}
+          <p class="res-chiffres">
+            <span>{ta.recoit} <b>{r.recoit}</b></span>
+            {#if r.reserve !== null}<span>{ta.reserve} <b>{r.reserve}</b></span>{/if}
+            <span>{ta.consomme} <b>{r.consomme}</b></span>
+          </p>
+        {:else}
+          <p class="res-chiffres">{ta.aucun}</p>
+        {/if}
+      </div>
+      {/if}
+    {/each}
+  </div>
+{/snippet}
+
 <section class="panel salle">
   <div class="ph">
     <h3>{t.salle}</h3>
@@ -192,26 +230,7 @@
     {/if}
   </div>
   <div class="pb">
-    <!-- D906 (Jonathan : « une ligne qui résume les abonnements actifs par colonne avec ce qu'on reçoit et ce qu'on
-         consomme ») : l'eau sous les pompes, le gaz sous les chaudières, l'électricité sous les turbines. -->
-    <div class="etages resume" class:un={seul} class:trois={mode === 'resume'} role="group" aria-label={ta.resume}>
-      {#each resume as r, e (r.id)}
-        {#if !seul || PIECES_LIGNE[e] === mode}
-        <div class="res {r.id}" class:actif={r.actif} style:--col={2 * e + 1} style:--etage={e + 1}>
-          <p class="res-nom"><span class="voyant" aria-hidden="true"></span>{r.nom}</p>
-          {#if r.actif}
-            <p class="res-chiffres">
-              <span>{ta.recoit} <b>{r.recoit}</b></span>
-              {#if r.reserve !== null}<span>{ta.reserve} <b>{r.reserve}</b></span>{/if}
-              <span>{ta.consomme} <b>{r.consomme}</b></span>
-            </p>
-          {:else}
-            <p class="res-chiffres">{ta.aucun}</p>
-          {/if}
-        </div>
-        {/if}
-      {/each}
-    </div>
+    {#if mode !== 'resume'}{@render abonnements()}{/if}
     {#if mode === 'resume'}
       <!-- D908 : Machines, le résumé de chaque ligne ; un clic sur un étage ouvre sa sous-page. -->
       <ul class="rl-liste">
@@ -549,12 +568,23 @@
   </div>
 </section>
 
+<!-- D915 (Jonathan : « dans Machines, la partie abonnement de la salle des machines doit aller dans une fenêtre dédiée qu'on
+     appellera Abonnement ») : les trois abonnements de la Centrale, sous la salle des machines. -->
+{#if mode === 'resume'}
+<section class="panel abonnement">
+  <div class="ph"><h3>{ta.fenetre}</h3></div>
+  <div class="pb">{@render abonnements()}</div>
+</section>
+{/if}
+
 <style>
-  .salle {
+  .salle,
+  .abonnement {
     container-type: inline-size;
   }
   /* V5 (15) : le fond sombre des autres bâtiments (avant : presque transparent, la photo se mêlait aux machines). */
-  .panel.salle {
+  .panel.salle,
+  .panel.abonnement {
     background: rgba(4, 10, 22, 0.8);
     backdrop-filter: blur(12px);
   }
@@ -1002,6 +1032,13 @@
   .res.elec.actif {
     border-color: rgba(255, 209, 102, 0.6);
   }
+  .res.nappe.actif {
+    border-color: rgba(63, 214, 198, 0.6);
+  }
+  .nappe.actif .voyant {
+    background: #3fd6c6;
+    box-shadow: 0 0 6px #3fd6c6;
+  }
   .et,
   .res-nom {
     display: flex;
@@ -1073,6 +1110,13 @@
   }
   .resume.un {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .resume.un.deux {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+  .abonnement .resume {
+    margin-bottom: 0;
   }
   .resume.trois .res,
   .resume.un .res {

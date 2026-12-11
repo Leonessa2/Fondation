@@ -359,7 +359,12 @@
         >
           {#if colonneCachee}
             <!-- Repliée, la bande qui dépasse rouvre la colonne d'un clic. -->
-            <button class="rouvrir" onclick={() => replierColonne(false)} title={t.colonne.deplier} aria-label={t.colonne.deplier}></button>
+            <!-- D915 (Jonathan : « quand j'ouvre et je ferme le visiophone, ça me déforme la page ») : repliée, la colonne ne
+                 laisse plus dépasser des bouts de texte coupés ; un onglet « Visiophone » sur le bord droit la rouvre. -->
+            <button class="rouvrir" onclick={() => replierColonne(false)} title={t.colonne.deplier} aria-label={t.colonne.deplier}>
+              <span class="fl" aria-hidden="true">‹</span>
+              <span class="mot">{t.colonne.onglet}</span>
+            </button>
           {/if}
           <!-- Ce que le joueur examine s'ouvre dans le visiophone, jamais ailleurs (D531). -->
           {#if lieu.vue === 'composant' && ui.selection && !(ui.selection.genre === 'objet' && ui.selection.objet === 'hexatag')}
@@ -529,25 +534,44 @@
   .droite.dessus > :global(*) {
     pointer-events: auto;
   }
-  /* Repliée, elle ne dépasse plus que de 60 px ; un clic sur cette bande la rouvre. */
+  /* Repliée, elle ne dépasse plus que de 60 px : son contenu est caché (D915), seul l'onglet « Visiophone » se voit. */
   .droite.cachee {
     margin-right: -224px;
   }
   .droite.cachee > :global(:not(.rouvrir)) {
-    opacity: 0.5;
+    visibility: hidden;
     pointer-events: none;
-    transition: opacity 0.15s;
-  }
-  .droite.cachee:hover > :global(:not(.rouvrir)) {
-    opacity: 0.85;
   }
   .rouvrir {
     position: absolute;
-    inset: 0;
+    top: 16px;
+    left: 14px;
     z-index: 2;
-    border: 0;
-    background: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 34px;
+    padding: 12px 0;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    background: rgba(4, 10, 22, 0.9);
+    color: #c9dbef;
     cursor: pointer;
+    pointer-events: auto;
+  }
+  .rouvrir:hover {
+    border-color: #43d1ff;
+    color: #43d1ff;
+  }
+  .rouvrir .fl {
+    font-size: 16px;
+    line-height: 1;
+  }
+  .rouvrir .mot {
+    writing-mode: vertical-rl;
+    font: 600 11px var(--titre);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
   }
   /* Compte rendu d'une action, sous la barre du haut. */
   .avis {
