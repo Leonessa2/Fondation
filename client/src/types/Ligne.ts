@@ -33,4 +33,8 @@ pompes_arretees: boolean,
  * de la ligne ne prennent plus le combustible chargé dans la Centrale, seulement le gaz de l'abonnement, au plus
  * la part de la ligne.
  */
-combustible_coupe: boolean, };
+combustible_coupe: boolean, 
+/**
+ * D916 : la nappe phréatique où aspirent les pompes de la ligne (rang dans `centrale.toml`, 0 = surface).
+ */
+nappe: number, };

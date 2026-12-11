@@ -338,7 +338,8 @@
 
     <section class="partie">
       <!-- L'état en une ligne (v4) ; la Salle des machines dit déjà tout de ses lignes. -->
-      {#if !(id === 'centrale' && ['machines', 'pompe', 'chaudiere', 'turbine'].includes(onglet))}
+      <!-- D916 (Jonathan) : au Quai, pas de ligne « Niveau 0 · consomme … MW » ; seulement s'il y a un souci. -->
+      {#if !(id === 'centrale' && ['machines', 'pompe', 'chaudiere', 'turbine'].includes(onglet)) && !(id === 'quai' && ton === 'vert')}
         <div class="etat-ligne {ton}" role="status">
           <span class="pt"></span>
           <b>{verdict.titre}</b>

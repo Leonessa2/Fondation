@@ -187,6 +187,7 @@ pub fn calculer_avec(
         chaudiere_m3h: f64,
         pompes: Vec<&'a Generation>,
         pompe_m3h: f64,
+        pompe_brut: f64,
         eau_pompes: f64,
         voulu_eau: f64,
         gaz_reseau: bool,
@@ -228,7 +229,13 @@ pub fn calculer_avec(
             } else {
                 ligne.pieces(Piece::Pompe).filter_map(generation).collect()
             };
-            let pompe_m3h: f64 = pompes.iter().map(|g| g.pompe_m3h).sum();
+            let pompe_brut: f64 = pompes.iter().map(|g| g.pompe_m3h).sum();
+            // D916 : les pompes ne tirent pas plus que le débit de la nappe où elles aspirent.
+            let nappe = regles
+                .nappes
+                .get(ligne.nappe as usize)
+                .map_or(f64::INFINITY, |n| n.debit_m3h);
+            let pompe_m3h = pompe_brut.min(nappe);
             let mut demande = charge * chaudiere_m3h;
             // D907 : combustible coupé, les chaudières ne chauffent que l'eau que le gaz de l'abonnement permet.
             let au_gaz: f64 = chaudieres
@@ -252,6 +259,7 @@ pub fn calculer_avec(
                 chaudiere_m3h,
                 pompes,
                 pompe_m3h,
+                pompe_brut,
                 eau_pompes,
                 // D906 : l'eau de l'abonnement complète les pompes, au plus la part réservée à la ligne.
                 voulu_eau: (demande - eau_pompes).min(ligne.abo_eau_m3h).max(0.0),
@@ -322,10 +330,10 @@ pub fn calculer_avec(
             mw += prise * g.mw_par_th * etat;
         }
         // Chaque pompe consomme ses MW selon l'eau qu'elle donne (D578).
-        let pompe_mw = if p.pompe_m3h > 0.0 {
+        let pompe_mw = if p.pompe_brut > 0.0 {
             p.pompes
                 .iter()
-                .map(|g| g.pompe_mw * p.eau_pompes / p.pompe_m3h)
+                .map(|g| g.pompe_mw * p.eau_pompes / p.pompe_brut)
                 .sum()
         } else {
             0.0
@@ -437,8 +445,31 @@ mod tests {
     fn centrale_niv6() -> EtatCentrale {
         let mut centrale = EtatBase::neuve(0).centrale;
         centrale.lignes = vec![Ligne::simple(2, 2, 2), Ligne::simple(1, 2, 1)];
+        // D916 : ces exemples pompent plus que la nappe de surface (50 m³/h) : nappe à 500 m (après recherche).
+        for ligne in &mut centrale.lignes {
+            ligne.nappe = 2;
+        }
         centrale.stock.insert(Combustible::Charbon, 6000.0);
         centrale
+    }
+
+    /// D916 : les pompes ne tirent pas plus que leur nappe : deux pompes Gen I (80 m³/h) sur la nappe de surface (50).
+    #[test]
+    fn la_nappe_borne_les_pompes() {
+        let regles = &donnees().centrale;
+        let mut centrale = EtatBase::neuve(0).centrale;
+        centrale.lignes[0] = Ligne {
+            pompes: vec![Some(1), Some(1)],
+            chaudieres: vec![Some(2)],
+            turbines: vec![Some(2)],
+            ..Ligne::default()
+        };
+        let calcul = calculer(regles, &centrale, 100.0, 1.0);
+        assert_eq!(calcul.lignes[0].pompe_m3h, 50.0);
+        assert!((calcul.lignes[0].eau_m3h - 50.0).abs() < 1e-9);
+        // Les pompes tournent à 50 / 80 de leur capacité : autant de leur consommation.
+        let mw = 2.0 * regles.generations[1].pompe_mw * 50.0 / 80.0;
+        assert!((calcul.lignes[0].pompe_mw - mw).abs() < 1e-9);
     }
 
     /// D911 : la base neuve a une ligne Gen I : 78 MW nets à pleine charge, 160 kg de charbon par heure.
@@ -536,6 +567,7 @@ mod tests {
             pompes: vec![Some(1), Some(1)],
             chaudieres: vec![Some(0), Some(0), Some(1)],
             turbines: vec![Some(2), None, Some(0)],
+            nappe: 2,
             ..Ligne::default()
         }];
         let calcul = calculer(regles, &centrale, 100.0, 1.0);

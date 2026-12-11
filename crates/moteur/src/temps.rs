@@ -660,6 +660,8 @@ mod tests {
         let mut etat = base_active();
         etat.centrale.lignes[0].pompes = vec![Some(2)];
         etat.centrale.lignes[0].turbines = vec![Some(2)];
+        // D916 : une pompe Gen II (64 m³/h) dépasse la nappe de surface : nappe à 500 m.
+        etat.centrale.lignes[0].nappe = 2;
         etat.centrale.charge_pct = 150;
         etat.centrale.stock.insert(Combustible::Charbon, 50_000.0);
         etat.batiments

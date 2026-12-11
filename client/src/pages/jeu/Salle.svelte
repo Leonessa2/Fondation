@@ -81,10 +81,7 @@
   const pompes = (i: number, arretees: boolean): Action => ({ type: 'arreter_pompes', ligne: i, arretees });
 
   /** D906 : la ligne qui résume les abonnements, colonne par colonne : ce qu'on reçoit et ce qu'on consomme. */
-  /** D915 : l'eau que les pompes aspirent dans la nappe phréatique (ce qui ne vient pas de l'abonnement). */
-  const aspire = $derived(
-    bilan.centrale.lignes.reduce((somme, l) => somme + Math.max(0, (l?.eau_m3h ?? 0) - (l?.eau_reseau_m3h ?? 0)), 0),
-  );
+  const nomsNappes: Record<string, string> = ta.nappes;
   const resume = $derived([
     {
       id: 'eau',
@@ -183,18 +180,7 @@
 {#snippet abonnements()}
   <!-- D906 (Jonathan : « une ligne qui résume les abonnements actifs par colonne avec ce qu'on reçoit et ce qu'on
        consomme ») : l'eau sous les pompes, le gaz sous les chaudières, l'électricité sous les turbines. -->
-  <div class="etages resume" class:un={seul} class:deux={mode === 'pompe'} class:trois={mode === 'resume'} role="group" aria-label={ta.resume}>
-    {#if mode === 'pompe'}
-      <!-- D915 (Jonathan : « là où il y a l'abonnement eau, mets-moi aussi la nappe phréatique, c'est de là-dedans que la
-           pompe aspire ») : ce que les pompes de toutes les lignes y prennent. Débit sans limite (PROVISOIRE, Q-K140). -->
-      <div class="res nappe actif">
-        <p class="res-nom"><span class="voyant" aria-hidden="true"></span>{ta.nappe}</p>
-        <p class="res-chiffres">
-          <span>{ta.aspire} <b>{nombre(aspire, 1)} m³/h</b></span>
-          <span>{ta.debit} <b>{ta.sans_limite}</b></span>
-        </p>
-      </div>
-    {/if}
+  <div class="etages resume" class:un={seul} class:trois={mode === 'resume'} role="group" aria-label={ta.resume}>
     {#each resume as r, e (r.id)}
       {#if !seul || PIECES_LIGNE[e] === mode}
       <div class="res {r.id}" class:actif={r.actif} style:--col={2 * e + 1} style:--etage={e + 1}>
@@ -213,6 +199,15 @@
     {/each}
   </div>
 {/snippet}
+
+<!-- D915 (Jonathan : « dans Machines, la partie abonnement de la salle des machines doit aller dans une fenêtre dédiée qu'on
+     appellera Abonnement ») : les trois abonnements de la Centrale. D916 : au-dessus de la salle des machines. -->
+{#if mode === 'resume'}
+<section class="panel abonnement">
+  <div class="ph"><h3>{ta.fenetre}</h3></div>
+  <div class="pb">{@render abonnements()}</div>
+</section>
+{/if}
 
 <section class="panel salle">
   <div class="ph">
@@ -507,6 +502,32 @@
                       </p>
                   </div>
                 {/if}
+                {#if piece === 'pompe' && mode === 'pompe'}
+                  <!-- D916 (Jonathan : « dans la ligne 1, dans la colonne où il y a l'abonnement eau, mets en dessous une
+                       catégorie nappe phréatique avec un choix, par exemple nappe de surface 50 m³ ; plus tard, quand le joueur
+                       aura fait la recherche, il pourra choisir nappe à 50 m, 500 m… ») : la nappe borne le débit des pompes. -->
+                  <div class="encart nappe actif">
+                    <p class="et"><span class="voyant" aria-hidden="true"></span>{ta.nappe}</p>
+                    <div class="nappes" role="radiogroup" aria-label={ta.nappe}>
+                      {#each catalogue.centrale.nappe as n, k (n.id)}
+                        {@const pris = ligne.nappe === k}
+                        <button
+                          class="nappe-choix"
+                          class:pris
+                          role="radio"
+                          aria-checked={pris}
+                          disabled={jeu.occupe || debut || pris || n.recherche}
+                          onclick={() => void agir({ type: 'choisir_nappe', ligne: i, nappe: k })}
+                        >
+                          <span>{nomsNappes[n.id] ?? n.id}</span>
+                          <b>{nombre(n.debit_m3h)} m³/h</b>
+                          {#if n.recherche}<small>{ta.apres_recherche}</small>{/if}
+                        </button>
+                      {/each}
+                    </div>
+                    <p class="enote">{remplir(ta.aspire_ligne, { n: nombre(calcul?.eau_pompes_m3h ?? 0, 1) })}</p>
+                  </div>
+                {/if}
               </div>
               {#if !seul}
               <div class="fleche" style:--col={2 * e + 2} aria-hidden="true">
@@ -568,14 +589,6 @@
   </div>
 </section>
 
-<!-- D915 (Jonathan : « dans Machines, la partie abonnement de la salle des machines doit aller dans une fenêtre dédiée qu'on
-     appellera Abonnement ») : les trois abonnements de la Centrale, sous la salle des machines. -->
-{#if mode === 'resume'}
-<section class="panel abonnement">
-  <div class="ph"><h3>{ta.fenetre}</h3></div>
-  <div class="pb">{@render abonnements()}</div>
-</section>
-{/if}
 
 <style>
   .salle,
@@ -584,10 +597,6 @@
   }
   /* V5 (15) : le fond sombre des autres bâtiments (avant : presque transparent, la photo se mêlait aux machines). */
   .panel.salle,
-  .panel.abonnement {
-    background: rgba(4, 10, 22, 0.8);
-    backdrop-filter: blur(12px);
-  }
   small {
     font-size: 0.62em;
     color: #8fb0d3;
@@ -1032,8 +1041,49 @@
   .res.elec.actif {
     border-color: rgba(255, 209, 102, 0.6);
   }
-  .res.nappe.actif {
+  .encart.nappe {
     border-color: rgba(63, 214, 198, 0.6);
+  }
+  .nappes {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .nappe-choix {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 8px;
+    padding: 6px 8px;
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    background: rgba(2, 6, 14, 0.6);
+    color: #c9dbef;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .nappe-choix b {
+    font: 400 12px var(--mono);
+    color: #e8f3ff;
+  }
+  .nappe-choix small {
+    flex-basis: 100%;
+    font-size: 11px;
+    color: #7d95b8;
+  }
+  .nappe-choix.pris {
+    border-color: #3fd6c6;
+    background: rgba(63, 214, 198, 0.14);
+    color: #e8f3ff;
+    cursor: default;
+  }
+  .nappe-choix:hover:not(:disabled) {
+    border-color: #43d1ff;
+  }
+  .nappe-choix:disabled:not(.pris) {
+    opacity: 0.55;
+    cursor: not-allowed;
   }
   .nappe.actif .voyant {
     background: #3fd6c6;
@@ -1110,10 +1160,6 @@
   }
   .resume.un {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .resume.un.deux {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 12px;
   }
   .abonnement .resume {
     margin-bottom: 0;

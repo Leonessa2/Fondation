@@ -94,6 +94,11 @@ pub enum Action {
         ligne: usize,
         coupe: bool,
     },
+    /// D916 : choisir la nappe phréatique où aspirent les pompes d'une ligne.
+    ChoisirNappe {
+        ligne: usize,
+        nappe: u8,
+    },
     /// Réparer la Centrale chez Linoi Repair.
     ReparerCentrale,
     /// Reprendre un bâtiment corrompu par l'Essaim (D694).
@@ -664,6 +669,8 @@ pub enum Refus {
     TikiFerme,
     /// D847 : l'Essaim a colonisé toute la planète ; ses colons ne jouent plus.
     PlanetePerdue,
+    /// D916 : il faut d'abord une recherche.
+    RechercheRequise,
 }
 
 impl Refus {
@@ -1678,6 +1685,22 @@ fn appliquer(
                 .get_mut(*ligne)
                 .ok_or(Refus::EmplacementInconnu)?
                 .combustible_coupe = *coupe;
+            Ok(())
+        }
+        Action::ChoisirNappe { ligne, nappe } => {
+            let fiche = d
+                .centrale
+                .nappes
+                .get(*nappe as usize)
+                .ok_or(Refus::DemandeInvalide)?;
+            if fiche.recherche {
+                return Err(Refus::RechercheRequise);
+            }
+            etat.centrale
+                .lignes
+                .get_mut(*ligne)
+                .ok_or(Refus::EmplacementInconnu)?
+                .nappe = *nappe;
             Ok(())
         }
         Action::Purger { batiment } => crate::combat::purger(d, etat, *batiment),
@@ -3913,6 +3936,28 @@ mod tests {
         }
         assert_eq!(etat.centrale.lignes[0].turbines, vec![Some(1)]);
         jouer(&mut etat, &retrograder, quand).unwrap();
+    }
+
+    /// D916 : la nappe de surface pour commencer ; les plus profondes attendent une recherche.
+    #[test]
+    fn choisir_la_nappe() {
+        let mut etat = base();
+        assert_eq!(etat.centrale.lignes[0].nappe, 0);
+        let choisir = |nappe| Action::ChoisirNappe { ligne: 0, nappe };
+        assert_eq!(
+            jouer(&mut etat, &choisir(1), T0),
+            Err(Refus::RechercheRequise)
+        );
+        assert_eq!(
+            jouer(&mut etat, &choisir(9), T0),
+            Err(Refus::DemandeInvalide)
+        );
+        jouer(&mut etat, &choisir(0), T0).unwrap();
+        let ailleurs = Action::ChoisirNappe { ligne: 5, nappe: 0 };
+        assert_eq!(
+            jouer(&mut etat, &ailleurs, T0),
+            Err(Refus::EmplacementInconnu)
+        );
     }
 
     /// D911 (Jonathan : « départ en Gen I, supprime d'origine ») : la ligne de départ est Gen I ; une pièce Gen I se

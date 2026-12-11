@@ -97,3 +97,21 @@ id = "nucleaire"
 kg_par_t = 0.002
 # D904 : Gen II au plus partout ; avant, une chaudière Gen IV. PROVISOIRE (Q-K135).
 chaudiere_min = 2
+
+# D916 (Jonathan : « dans la colonne de l'abonnement eau, une catégorie nappe phréatique avec un choix, par exemple nappe de
+# surface 50 m³ ; plus tard, quand le joueur aura fait la recherche, il pourra choisir nappe à 50 m, 500 m… ») : la nappe où
+# les pompes d'une ligne aspirent ; elle borne leur débit. recherche = true : fermée tant que la recherche n'existe pas.
+# PROVISOIRE (Q-K141) : débits.
+[[nappe]]
+id = "surface"
+debit_m3h = 50.0
+
+[[nappe]]
+id = "a_50m"
+debit_m3h = 150.0
+recherche = true
+
+[[nappe]]
+id = "a_500m"
+debit_m3h = 400.0
+recherche = true

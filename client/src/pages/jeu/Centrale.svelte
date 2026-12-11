@@ -191,7 +191,7 @@
       </div>
       <!-- D914 (Jonathan : « cet emplacement doit être un stockage que les lignes de chaudières consomment et qu'il faut
            ravitailler manuellement ») : une case par combustible, ce qu'elle contient, ce que les lignes en brûlent, ce qui
-           attend à l'Entrepôt, et le bouton pour ravitailler. L'ordre de priorité est dans les réglages des lignes. -->
+           attend à l'Entrepôt. D916 : pas de bouton « Ravitailler » ; on charge depuis l'inventaire (un clic sur le combustible). L'ordre de priorité est dans les réglages des lignes. -->
       <p class="aide-c"><Icone trace={SIGNES.info} taille={14} />{t.stockage_aide}</p>
       <div class="stockage">
         {#each centrale.priorites as combustible (combustible)}
@@ -214,13 +214,6 @@
                 {brule > 0 ? remplir(t.brule_tient, { kg: nombre(brule, 1), duree: duree((enCentrale / brule) * 3600) }) : t.ne_brule_pas}
               </span>
               <span class="sous">{remplir(t.a_l_entrepot, { kg: poids(reserve) })}</span>
-            </button>
-            <button
-              class="btn sm ravit"
-              disabled={jeu.occupe || reserve <= 0}
-              onclick={() => void agir({ type: 'ajouter_combustible', combustible, kg: reserve }, t.charge_fait)}
-            >
-              {t.ravitailler}
             </button>
           </div>
         {/each}
@@ -663,9 +656,6 @@
   }
   .sous.wa {
     color: #ffb547;
-  }
-  .ravit {
-    width: 100%;
   }
   .vue {
     display: grid;

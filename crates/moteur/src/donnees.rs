@@ -211,6 +211,20 @@ pub struct FichierCentrale {
     pub generations: Vec<Generation>,
     #[serde(rename = "combustible")]
     pub combustibles: Vec<FicheCombustible>,
+    /// D916 : les nappes phréatiques où les pompes d'une ligne aspirent, de la surface aux plus profondes.
+    #[serde(rename = "nappe", default)]
+    pub nappes: Vec<Nappe>,
+}
+
+/// D916 : une nappe phréatique : son débit au plus, et si elle attend une recherche.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct Nappe {
+    pub id: String,
+    pub debit_m3h: f64,
+    #[serde(default)]
+    pub recherche: bool,
 }
 
 /// Une génération d'équipements de Centrale (0 = d'origine, 1 à 5 = Gen I à V).

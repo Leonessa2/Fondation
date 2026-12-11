@@ -460,6 +460,9 @@ pub struct Ligne {
     /// la part de la ligne.
     #[serde(default)]
     pub combustible_coupe: bool,
+    /// D916 : la nappe phréatique où aspirent les pompes de la ligne (rang dans `centrale.toml`, 0 = surface).
+    #[serde(default)]
+    pub nappe: u8,
 }
 
 impl Ligne {
