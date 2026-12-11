@@ -195,7 +195,7 @@
     <p class="note">
       <b>Génération II au plus</b> (D904) : pendant le développement, tout ce qui a des générations s’arrête à la Gen II (équipements de
       la Centrale, robots ROBX, baies, androïdes, tourelles, reines de couvée). Les Gen III à V d’avant sont devenues des Gen II, dans les
-      bases, au Comptoir et au Centre de recyclage ; le Fusionneur ne fait plus que des Gen II (dix d’origine donnent une Gen II).
+      bases, au Comptoir et au Centre de recyclage ; le Fusionneur ne fait plus que des Gen II (dix Gen I donnent une Gen II, D911). <b>Plus de pièces de Centrale d’origine</b> (D911) : la ligne de départ est Gen I, les pièces d’origine des bases existantes sont devenues des Gen I.
     </p>
 
     <h3 id="wiki-batiments">Bâtiments-Colonie</h3>
@@ -447,11 +447,11 @@
       </tbody>
     </table>
 
-    <h3 id="wiki-centrale">Centrale (D578, D884, D905, D906, D907, D908, D909, D910)</h3>
+    <h3 id="wiki-centrale">Centrale (D578, D884, D905, D906, D907, D908, D909, D910, D911, D912)</h3>
     <p class="note">
       Sous-pages (D908) : <b>Machines</b> résume les lignes (ce que donne chaque étage, sa charge, les MW nets ; un clic sur un étage
       ouvre sa sous-page) ; <b>Pompes</b>, <b>Chaudières</b> et <b>Turbines</b> montrent toutes les lignes, une par rangée, avec la seule colonne de
-      l’étage (à gauche ce qui l’alimente, à droite sa carte, D910), ses emplacements, sa marche et son abonnement ; Chaudières a aussi le combustible (stock et ordre de priorité) ; sur Chaudières et Turbines, chaque ligne a une colonne « Envoyé à l’étage » (D909) : l’eau (des pompes, de l’abonnement) et le combustible brûlé (lequel, combien, d’où), ou la vapeur reçue, la part de chaque turbine, ce qu’elles prennent et ce qui est perdu ;
+      l’étage (à gauche ce qui l’alimente, à droite sa carte, D910), ses emplacements, sa marche et son abonnement ; Chaudières a aussi le combustible (stock et ordre de priorité) ; sur Chaudières et Turbines, chaque ligne a à gauche une boîte par envoyeur (D909, D912) : « Envoyé par les pompes » (l’eau, des pompes et de l’abonnement) et « Combustible » (lequel, combien, d’où ; son bouton <b>Réglages</b> ouvre l’ordre de priorité de la ligne), ou « Envoyé par les chaudières » (la vapeur, la part de chaque turbine, ce qu’elles prennent et ce qui est perdu) ;
       <b>Puissance</b> ; <b>Niveau</b>. Chaque sous-page a la ligne <b>Modules</b> (les outils de la Centrale).
       Chaque ligne enchaîne trois étages (D905) : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus
       leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur
@@ -460,7 +460,8 @@
       donne 10 m³, la chaudière en fait 22 t de vapeur, la turbine en prend 20 ; deux turbines en recevraient 11 chacune. Une ligne
       d’une seule génération :
       {c.centrale.generation
-        .map((g, n) => `${n === 0 ? 'd’origine' : 'Gen ' + ['I', 'II'][n - 1]} ${nombre(g.pompe_m3h)} m³ → ${nombre(g.chaudiere_m3h * g.vapeur_par_m3, 1)} t → ${nombre(Math.min(g.turbine_th, g.chaudiere_m3h * g.vapeur_par_m3) * g.mw_par_th, 1)} MW`)
+        .flatMap((g, n) => (n === 0 ? [] : [g]))
+        .map((g, n) => `${'Gen ' + ['I', 'II'][n]} ${nombre(g.pompe_m3h)} m³ → ${nombre(g.chaudiere_m3h * g.vapeur_par_m3, 1)} t → ${nombre(Math.min(g.turbine_th, g.chaudiere_m3h * g.vapeur_par_m3) * g.mw_par_th, 1)} MW`)
         .join(', ')}.
       <b>Abonnements</b> (Régie des réseaux, D906) : en haut de la salle des machines, une ligne les résume colonne par colonne (l’eau
       sous les pompes, le gaz sous les chaudières, l’électricité sous les turbines) : ce qu’on reçoit, ce qui est réservé aux lignes, ce
@@ -474,7 +475,7 @@
       <b>reçoit</b>, ce qu’il <b>donne</b>, et son bouton <b>Réglages</b> ; dessous, ses emplacements. Les flèches portent l’eau, la
       vapeur puis les MW. Une pièce se pose depuis sa fiche dans l’inventaire, en choisissant la ligne qui a une place libre ; un clic sur une pièce posée ne propose que de la retirer vers l’Entrepôt (D910) ; le trait de la ligne est vert si elle tourne au mieux, rouge si elle ne tourne pas (D885). Générations
       autorisées selon le niveau de la Centrale :
-      {c.centrale.generation.map((g, n) => `${n === 0 ? 'd’origine' : 'Gen ' + ['I', 'II'][n - 1]} niveau ${g.niveau_requis}`).join(', ')}.
+      {c.centrale.generation.flatMap((g, n) => (n === 0 ? [] : [`Gen ${['I', 'II'][n - 1]} niveau ${g.niveau_requis}`])).join(', ')}.
     </p>
 
     <h3 id="wiki-mine">Excavation</h3>

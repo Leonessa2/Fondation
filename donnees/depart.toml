@@ -2,7 +2,7 @@
 # Source : D317 (tout au niveau 0, ligne d'origine) et D321 (stock plein de charbon).
 # PROVISOIRE (Q-K7) : TX de départ (valeur du banc d'essai de la Centrale) et petit matériel offert
 # par Agency, choisis pour que la base produise dès la première seconde sans manquer d'énergie :
-# 28 MW de bâtiments + 2 ROBX (6 MW) + 1 baie (5 MW) = 39 MW, exactement ce que donne la ligne d'origine.
+# 28 MW de bâtiments + 2 ROBX (6 MW) + 1 baie (5 MW) = 39 MW. D911 : la ligne de départ est Gen I (80 MW à pleine charge).
 
 tx = 5000
 
@@ -46,8 +46,10 @@ tourelles = 3.0
 # D862 : toutes les tourelles tirent des munitions ; le vieux stock en a encore (10 kg par tourelle et par combat).
 munitions_uv_kg = 300.0
 
+# D911 : la ligne de départ est Gen I, elle brûle tout son charbon ; la Centrale arrive pleine (1 t au niveau 0).
+# PROVISOIRE (Q-K139).
 [arrivee.centrale_stock]
-charbon = 400.0
+charbon = 1000.0
 
 [arrivee.entrepot]
 hexatag = 1.0

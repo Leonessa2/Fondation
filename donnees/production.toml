@@ -255,6 +255,7 @@ entrees = [{ objet = "plaque", quantite = 5.0 }, { objet = "fil", quantite = 4.0
 # Combiner des équipements identiques (D572) : « nombre » objets de génération n → 1 de génération
 # n + saut, jusqu'à la génération 2 (D904 : Gen. 2 partout ; avant, 5). Exemple de Jonathan : 10 objets → 1 objet deux crans au-dessus.
 # PROVISOIRE.
+# D911 : plus d'objets d'origine ; PROVISOIRE (Q-K139) : 10 Gen I → 1 Gen II.
 nombre = 10
-saut = 2
+saut = 1
 generation_max = 2

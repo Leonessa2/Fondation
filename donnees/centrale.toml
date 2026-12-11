@@ -34,6 +34,8 @@ refroidisseur_facteur = 0.50
 # demande ; un réglage à la main au plus juste brûle moins de combustible, au risque d'en manquer.
 auto_reserve_pct = 10.0
 
+# D911 (Jonathan : « départ en Gen I, supprime d'origine ») : la génération 0 (d'origine) n'a plus de pièces ; elle
+# reste ici pour garder les numéros. Gen I dès le niveau 0 (avant, niveau 1).
 # Générations des équipements, dans l'ordre : d'origine (0), Gen I et Gen II (D904, Jonathan : « Gen. 2 partout » ; les
 # Gen III à V d'avant : 100, 160, 256 m³/h, niveaux 18, 28, 38).
 # D905 (Jonathan, 11/12) : la pompe donne de l'eau ; la chaudière en chauffe au plus chaudiere_m3h (le surplus d'eau
@@ -57,7 +59,7 @@ chaudiere_m3h = 40.0
 vapeur_par_m3 = 2.2
 turbine_th = 80.0
 mw_par_th = 1.0
-niveau_requis = 1
+niveau_requis = 0
 
 [[generation]]
 pompe_m3h = 64.0

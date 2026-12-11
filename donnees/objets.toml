@@ -2,7 +2,7 @@
 # L'Entrepôt compte AU POIDS (D306). vrac = true : la quantité est en kg ; sinon en unités de poids_kg.
 # PROVISOIRE (Q-K7) : les poids des équipements ne sont pas encore fixés par le Gameplay.
 #
-# Les équipements à génération portent le numéro de leur génération : pompe_0 (d’origine) à pompe_2 (D904 : Gen. II au plus).
+# Les équipements à génération portent le numéro de leur génération : pompe_1 à pompe_2 (D904 : Gen. II au plus ; D911 : plus de pièces de Centrale d’origine).
 
 [[objet]]
 id = "minerai_brut"
@@ -105,12 +105,6 @@ vrac = true
 poids_kg = 1.0
 
 [[objet]]
-id = "pompe_0"
-categorie = "equipement"
-vrac = false
-poids_kg = 40.0
-
-[[objet]]
 id = "pompe_1"
 categorie = "equipement"
 vrac = false
@@ -126,12 +120,6 @@ poids_kg = 80.0
 
 
 [[objet]]
-id = "chaudiere_0"
-categorie = "equipement"
-vrac = false
-poids_kg = 80.0
-
-[[objet]]
 id = "chaudiere_1"
 categorie = "equipement"
 vrac = false
@@ -145,12 +133,6 @@ poids_kg = 160.0
 
 
 
-
-[[objet]]
-id = "turbine_0"
-categorie = "equipement"
-vrac = false
-poids_kg = 60.0
 
 [[objet]]
 id = "turbine_1"

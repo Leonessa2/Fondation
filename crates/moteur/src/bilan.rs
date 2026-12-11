@@ -873,7 +873,8 @@ mod tests {
         assert!((batiments - 28.0).abs() < 1e-9);
         let bilan = calculer(&etat);
         assert!((bilan.demande_mw - 39.0).abs() < 1e-9);
-        assert!((bilan.centrale.net_mw - 39.0).abs() < 1e-9);
+        // D911 : la ligne Gen I à pleine charge : 80 MW, moins 2 MW pour la pompe.
+        assert!((bilan.centrale.net_mw - 78.0).abs() < 1e-9);
         assert_eq!(bilan.alimentation, 1.0);
         assert_eq!(bilan.etat_base_pct, 100.0);
         assert_eq!(bilan.cpu_total, 6);
@@ -969,6 +970,8 @@ mod tests {
     #[test]
     fn delestage_au_prorata() {
         let mut etat = EtatBase::neuve(0);
+        // D911 : la ligne Gen I à mi-charge donne 43 MW nets.
+        etat.centrale.charge_pct = 50;
         // 4 ROBX de plus : 12 MW de trop (et assez de GPU avec une seconde baie… qui consomme aussi).
         etat.commandement.baies.push(1);
         etat.foreuse.robots.extend([1, 1, 1, 1]);
@@ -981,7 +984,7 @@ mod tests {
         // Prioritaires : Commandement 2,5 + 2 baies 10 + Périmètre 2 = 14,5 MW.
         assert!((bilan.prioritaire_mw - 14.5).abs() < 1e-9);
         assert_eq!(bilan.alimentation_prioritaire, 1.0);
-        let attendu = (39.0 - 14.5) / (56.0 - 14.5);
+        let attendu = (bilan.centrale.net_mw - 14.5) / (56.0 - 14.5);
         assert!((bilan.alimentation - attendu).abs() < 1e-9);
         assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 150.0 * attendu).abs() < 1e-9);
     }

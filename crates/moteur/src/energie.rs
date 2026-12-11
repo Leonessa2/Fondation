@@ -441,17 +441,17 @@ mod tests {
         centrale
     }
 
-    /// PLAN-RUST §8 : Centrale niv 0, base neuve : 39 MW nets. D535 : un peu de charbon brûlé.
+    /// D911 : la base neuve a une ligne Gen I : 78 MW nets à pleine charge, 160 kg de charbon par heure.
     #[test]
-    fn ligne_d_origine() {
+    fn ligne_de_depart() {
         let regles = &donnees().centrale;
         let centrale = EtatBase::neuve(0).centrale;
         let calcul = calculer(regles, &centrale, 100.0, 1.0);
-        assert_eq!(calcul.brut_mw, 40.0);
-        assert_eq!(calcul.net_mw, 39.0);
-        assert!((calcul.combustible_kg_h - 8.0).abs() < 1e-9);
+        assert_eq!(calcul.brut_mw, 80.0);
+        assert_eq!(calcul.net_mw, 78.0);
+        assert!((calcul.combustible_kg_h - 160.0).abs() < 1e-9);
         assert_eq!(calcul.lignes[0].combustible, Some(Combustible::Charbon));
-        assert!(!calcul.lignes[0].besoin_combustible);
+        assert!(calcul.lignes[0].besoin_combustible);
     }
 
     /// PLAN-RUST §8 et BIBLE §8.7 : niv 6, lignes (II, II, II) + (I, II, I), charbon, 100 % :
@@ -633,7 +633,9 @@ mod tests {
     #[test]
     fn la_chaudiere_d_origine_brule_un_peu_de_combustible() {
         let regles = &donnees().centrale;
+        // D911 : plus de pièces d'origine dans le jeu ; la règle reste éprouvée sur une ligne d'origine construite.
         let mut centrale = crate::etat::EtatBase::arrivee(0).centrale;
+        centrale.lignes[0] = Ligne::simple(0, 0, 0);
         centrale.stock.insert(Combustible::Charbon, 400.0);
         let a = |centrale: &EtatCentrale, charge| calculer(regles, centrale, 100.0, charge);
         let (moitie, trois_quarts) = (a(&centrale, 0.5), a(&centrale, 0.75));

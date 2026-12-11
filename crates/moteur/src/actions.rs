@@ -3853,8 +3853,8 @@ mod tests {
         .expect("permise");
     }
 
-    /// D578 : au niveau 3, chaque étage a deux emplacements. La ligne de la maquette v4 (1 pompe
-    /// Gen I, 2 chaudières et 2 turbines d'origine) donne 78 MW nets.
+    /// D578 : au niveau 3, chaque étage a deux emplacements. D911 : une ligne Gen I (1 pompe, 2 chaudières, 2 turbines),
+    /// à pleine charge : 40 m³ d'eau pour 80 de chaudières, 88 t de vapeur, 44 par turbine, 86 MW nets.
     #[test]
     fn monter_une_ligne_en_etages() {
         let d = donnees();
@@ -3864,14 +3864,14 @@ mod tests {
         etat.batiments.get_mut(&centrale).unwrap().niveau = 3;
         ajuster_emplacements(d, &mut etat);
         assert_eq!(d.centrale.emplacements_etage(3), 2);
-        for objet in ["pompe_1", "chaudiere_0", "turbine_0"] {
+        for objet in ["pompe_1", "chaudiere_1", "turbine_1"] {
             etat.ajouter(objet, 1.0);
         }
         let poser = |piece, place| Action::PoserEquipement {
             ligne: 0,
             piece,
             place,
-            generation: if piece == Piece::Pompe { 1 } else { 0 },
+            generation: 1,
         };
         // Pas de troisième emplacement au niveau 3.
         assert_eq!(
@@ -3887,11 +3887,15 @@ mod tests {
             jouer(&mut etat, &action, quand).unwrap();
             quand += delai;
         }
-        assert_eq!(etat.centrale.lignes[0].chaudieres, vec![Some(0), Some(0)]);
-        // La pompe d'origine remplacée est rangée à l'Entrepôt (D317).
-        assert_eq!(etat.stock("pompe_0"), 1.0);
+        assert_eq!(etat.centrale.lignes[0].chaudieres, vec![Some(1), Some(1)]);
+        // La pompe remplacée est rangée à l'Entrepôt (D317).
+        assert_eq!(etat.stock("pompe_1"), 2.0);
         let bilan = bilan::calculer(&etat);
-        assert!((bilan.centrale.net_mw - 78.0).abs() < 1e-9);
+        assert!(
+            (bilan.centrale.net_mw - 86.0).abs() < 1e-9,
+            "{}",
+            bilan.centrale.net_mw
+        );
         // Au niveau 2, un seul emplacement par étage : les secondes pièces empêchent de redescendre.
         let retrograder = Action::Retrograder { batiment: centrale };
         assert_eq!(
@@ -3907,48 +3911,37 @@ mod tests {
             jouer(&mut etat, &retirer, quand).unwrap();
             quand += delai;
         }
-        assert_eq!(etat.centrale.lignes[0].turbines, vec![Some(0)]);
+        assert_eq!(etat.centrale.lignes[0].turbines, vec![Some(1)]);
         jouer(&mut etat, &retrograder, quand).unwrap();
     }
 
+    /// D911 (Jonathan : « départ en Gen I, supprime d'origine ») : la ligne de départ est Gen I ; une pièce Gen I se
+    /// pose dès le niveau 0 (la remplacée va à l'Entrepôt), une Gen II demande le niveau 8.
     #[test]
-    fn monter_la_premiere_ligne_gen_1() {
+    fn la_ligne_de_depart_est_gen_1() {
         let mut etat = base();
-        let poser = |piece| Action::PoserEquipement {
-            ligne: 0,
-            piece,
-            place: 0,
-            generation: 1,
-        };
-        // Gen I demande une Centrale de niveau 1.
+        let ligne = &etat.centrale.lignes[0];
         assert_eq!(
-            jouer(&mut etat, &poser(Piece::Pompe), T0),
-            Err(Refus::GenerationTropHaute)
+            (
+                ligne.pompes.clone(),
+                ligne.chaudieres.clone(),
+                ligne.turbines.clone()
+            ),
+            (vec![Some(1)], vec![Some(1)], vec![Some(1)])
         );
-        jouer(
-            &mut etat,
-            &Action::Ameliorer {
-                batiment: IdBatiment::Centrale,
-            },
-            T0,
-        )
-        .unwrap();
-        // Un équipement à la fois : la ligne attend entre deux installations (D537).
-        let delai = donnees().centrale.installation_s;
-        let mut quand = T0;
-        for piece in Piece::TOUTES {
-            jouer(&mut etat, &poser(piece), quand).unwrap();
-            quand += delai;
-        }
-        // L'équipement d'origine est rangé à l'Entrepôt (D317).
-        assert_eq!(etat.stock("pompe_0"), 1.0);
-        assert_eq!(etat.stock("chaudiere_1"), 0.0);
-        let bilan = bilan::calculer(&etat);
-        assert!((bilan.centrale.net_mw - 78.0).abs() < 1e-9);
-        // Plus de pompe Gen I à l'Entrepôt.
+        let poser = |generation| Action::PoserEquipement {
+            ligne: 0,
+            piece: Piece::Pompe,
+            place: 0,
+            generation,
+        };
+        jouer(&mut etat, &poser(1), T0).unwrap();
+        assert_eq!(etat.stock("pompe_1"), 1.0);
+        etat.ajouter("pompe_2", 1.0);
+        let apres = T0 + donnees().centrale.installation_s;
         assert_eq!(
-            jouer(&mut etat, &poser(Piece::Pompe), quand),
-            Err(Refus::ObjetAbsent)
+            jouer(&mut etat, &poser(2), apres),
+            Err(Refus::GenerationTropHaute)
         );
     }
 
@@ -4879,10 +4872,11 @@ mod tests {
         )
         .unwrap();
         assert_eq!(etat.centrale.mode, Mode::Auto);
-        // Retirer le Régulateur ramène en MANUEL, à la charge du moment.
+        // Retirer le Régulateur ramène en MANUEL, à la charge du moment (D911 : la ligne Gen I couvre la base
+        // neuve à mi-charge).
         jouer(&mut etat, &Action::RetirerOutil { emplacement: 0 }, T0 + 10).unwrap();
         assert_eq!(etat.centrale.mode, Mode::Manuel);
-        assert_eq!(etat.centrale.charge_pct, 100);
+        assert!(etat.centrale.charge_pct < 100);
         assert_eq!(etat.stock("regulateur"), 1.0);
     }
 
@@ -5560,25 +5554,7 @@ mod tests {
             T0,
         )
         .unwrap();
-        // Une pompe Gen I est posée : impossible de redescendre au niveau 0.
-        assert_eq!(
-            jouer(
-                &mut etat,
-                &Action::Retrograder { batiment: centrale },
-                T0 + 90
-            ),
-            Err(Refus::EmplacementsOccupes)
-        );
-        jouer(
-            &mut etat,
-            &Action::RetirerEquipement {
-                ligne: 0,
-                piece: Piece::Pompe,
-                place: 0,
-            },
-            T0 + 90,
-        )
-        .unwrap();
+        // D911 : une pompe Gen I est acceptée au niveau 0 : la Centrale peut redescendre.
         jouer(
             &mut etat,
             &Action::Retrograder { batiment: centrale },
@@ -6104,6 +6080,9 @@ mod tests {
     fn le_recycleur_broie_ce_qu_on_lui_donne_puis_l_entrepot() {
         let d = donnees();
         let mut etat = base();
+        // D911 : la ligne Gen I brûle son charbon en quelques heures ; pour 300 h sans ravitailler, une ligne qui
+        // tourne sans combustible (la règle d'origine, D535, reste dans le moteur).
+        etat.centrale.lignes[0] = Ligne::simple(0, 0, 0);
         etat.recycleur.auto = false;
         etat.ajouter("scories", 1000.0);
         let poids = etat.poids_entrepot_kg(d);
@@ -6207,63 +6186,48 @@ mod tests {
         let mut etat = base();
         etat.tutoriel = TUTO_FINI;
         let plan = |o: &str| Action::ChoisirPlanFusion { objet: o.into() };
-        jouer(&mut etat, &plan("pompe_0"), T0).unwrap();
-        assert_eq!(etat.plan_fusion.as_deref(), Some("pompe_0"));
-        // D904 : Gen. II au plus ; une pompe Gen I donnerait une Gen III.
+        jouer(&mut etat, &plan("pompe_1"), T0).unwrap();
+        assert_eq!(etat.plan_fusion.as_deref(), Some("pompe_1"));
+        // D904 : Gen. II au plus ; une pompe Gen II donnerait une Gen III.
         assert_eq!(
-            jouer(&mut etat, &plan("pompe_1"), T0),
+            jouer(&mut etat, &plan("pompe_2"), T0),
             Err(Refus::GenerationTropHaute)
         );
         assert_eq!(
             jouer(&mut etat, &plan("plaque"), T0),
             Err(Refus::ObjetRefuse)
         );
-        assert_eq!(etat.plan_fusion.as_deref(), Some("pompe_0"));
+        assert_eq!(etat.plan_fusion.as_deref(), Some("pompe_1"));
     }
 
-    /// D572 : dix pompes d'origine donnent une pompe Gen II (D904 : Gen. II au plus).
+    /// D572 : dix pompes Gen I donnent une pompe Gen II (D904 : Gen. II au plus ; D911 : plus d'objets d'origine).
     #[test]
     fn le_fusionneur_combine_dix_equipements() {
         let mut etat = base();
         etat.tutoriel = TUTO_FINI;
-        etat.ajouter("pompe_0", 20.0);
-        jouer(
-            &mut etat,
-            &Action::Charger {
-                batiment: IdBatiment::Fusionneur,
-                objet: "pompe_0".into(),
-                quantite: 20.0,
-            },
-            T0,
-        )
-        .unwrap();
-        let fusion = |fois| Action::Fusionner {
-            objet: "pompe_0".into(),
+        etat.ajouter("pompe_1", 20.0);
+        let charger = Action::Charger {
+            batiment: IdBatiment::Fusionneur,
+            objet: "pompe_1".into(),
+            quantite: 20.0,
+        };
+        jouer(&mut etat, &charger, T0).unwrap();
+        let fusion = |objet: &str, fois| Action::Fusionner {
+            objet: objet.into(),
             fois,
         };
         assert_eq!(
-            jouer(&mut etat, &fusion(3), T0),
+            jouer(&mut etat, &fusion("pompe_1", 3), T0),
             Err(Refus::MateriauxInsuffisants)
         );
-        jouer(&mut etat, &fusion(2), T0).unwrap();
+        jouer(&mut etat, &fusion("pompe_1", 2), T0).unwrap();
+        let dans = |o: &str| etat.stock(&cle_dans(IdBatiment::Fusionneur, o));
+        assert_eq!(dans("pompe_2"), 2.0);
+        assert_eq!(dans("pompe_1"), 0.0);
         assert_eq!(
-            etat.stock(&cle_dans(IdBatiment::Fusionneur, "pompe_2")),
-            2.0
+            jouer(&mut etat, &fusion("pompe_2", 1), T0),
+            Err(Refus::GenerationTropHaute)
         );
-        assert_eq!(
-            etat.stock(&cle_dans(IdBatiment::Fusionneur, "pompe_0")),
-            0.0
-        );
-        etat.ajouter(&cle_dans(IdBatiment::Fusionneur, "pompe_1"), 10.0);
-        assert_eq!(
-            jouer(&mut etat, &fusion(1).clone(), T0),
-            Err(Refus::MateriauxInsuffisants)
-        );
-        let trop = Action::Fusionner {
-            objet: "pompe_1".into(),
-            fois: 1,
-        };
-        assert_eq!(jouer(&mut etat, &trop, T0), Err(Refus::GenerationTropHaute));
     }
 
     /// D572 : avec la presse, le Chantier fabrique des pièces.

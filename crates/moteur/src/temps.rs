@@ -438,10 +438,10 @@ mod tests {
         // D887 : dans le stockage de l'Excavation.
         assert!(proche(roches, 50.0, 1e-6));
         assert!(proche(etat.stock("scories"), 0.0, 1e-6));
-        // La ligne d'origine brûle un peu de charbon : 8 kg/h à pleine charge (D535).
+        // D911 : la ligne Gen I à pleine charge brûle 160 kg/h.
         assert!(proche(
             etat.centrale.stock_de(Combustible::Charbon),
-            992.0,
+            840.0,
             1e-6
         ));
     }

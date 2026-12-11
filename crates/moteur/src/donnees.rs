@@ -1862,7 +1862,8 @@ mod tests {
             cites.extend(s.contenu.keys().cloned());
         }
         for piece in Piece::TOUTES {
-            for g in 0..d.centrale.generations.len() as u8 {
+            // D911 : plus de pièces d'origine.
+            for g in 1..d.centrale.generations.len() as u8 {
                 cites.push(objet_equipement(piece, g));
             }
         }

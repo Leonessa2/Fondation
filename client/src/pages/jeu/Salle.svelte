@@ -296,23 +296,30 @@
             {#if avecEntree}
               <!-- D909 (Jonathan : « une colonne qui montre combien d'eau et de combustible, et lequel, lui est envoyé ;
                    même principe pour les turbines ») : ce que reçoit l'étage, d'où cela vient. -->
+              <!-- D912 (Jonathan) : une boîte par envoyeur, pour savoir qui envoie quoi : les pompes (l'eau), le combustible
+                   (avec le réglage de l'ordre de priorité) ; pour les turbines, les chaudières (la vapeur). -->
               <div class="entree">
-                <p class="k">{te.titre}</p>
                 {#if mode === 'chaudiere'}
                   {@const eau = calcul?.eau_m3h ?? 0}
                   {@const abo = calcul?.eau_reseau_m3h ?? 0}
                   {@const kg = calcul?.combustible_kg_h ?? 0}
                   {@const gaz = calcul?.gaz_reseau_kg_h ?? 0}
-                  <div class="en-item" style:--flux={FLUX.pompe}>
-                    <span class="en-k">{te.eau}</span>
-                    <span class="en-v"><b>{nombre(eau, 1)}</b> m³/h</span>
+                  {@const ordre = estSelection({ genre: 'combustibles', ligne: i })}
+                  <section class="en-boite" style:--flux={FLUX.pompe}>
+                    <p class="en-t">{te.des_pompes}</p>
+                    <span class="en-v"><b>{nombre(eau, 1)}</b> {te.m3h_eau}</span>
                     <small>{remplir(te.detail_eau, { p: nombre(Math.max(0, eau - abo), 1), a: nombre(abo, 1) })}</small>
-                  </div>
-                  <div class="en-item" style:--flux="#ffb547">
-                    <span class="en-k">{te.combustible}</span>
+                  </section>
+                  <section class="en-boite" style:--flux="#ffb547">
+                    <p class="en-t">
+                      {te.combustible}
+                      <button class="en-regl" aria-pressed={ordre} title={te.ordre_aide} disabled={debut} onclick={() => basculer({ genre: 'combustibles', ligne: i })}>
+                        {t.reglages_etage}
+                      </button>
+                    </p>
                     {#if calcul?.combustible && kg > 0}
-                      <span class="en-v"><b>{nombre(kg, 1)}</b> kg/h</span>
                       <span class="en-nom">{nomObjet(calcul.combustible)}</span>
+                      <span class="en-v"><b>{nombre(kg, 1)}</b> kg/h</span>
                       {#if gaz > 0}
                         <small>{remplir(te.detail_gaz, { a: nombre(gaz, 1), c: nombre(Math.max(0, kg - gaz), 1) })}</small>
                       {:else}
@@ -322,21 +329,19 @@
                       <span class="en-v"><b>{ligne.combustible_coupe ? te.coupe : te.aucun}</b></span>
                       {#if (calcul?.chaudieres_a_sec ?? 0) > 0}<small class="wa">{t.sans_combustible}</small>{/if}
                     {/if}
-                  </div>
+                    <small>{ligne.priorites === null ? te.ordre_general : te.ordre_ligne}</small>
+                  </section>
                 {:else}
                   {@const n = ligne.turbines.filter((g) => g !== null).length}
                   {@const vapeur = calcul?.vapeur_th ?? 0}
                   {@const prise = calcul?.vapeur_utilisee_th ?? 0}
-                  <div class="en-item" style:--flux={FLUX.chaudiere}>
-                    <span class="en-k">{te.vapeur}</span>
-                    <span class="en-v"><b>{nombre(vapeur, 1)}</b> t/h</span>
+                  <section class="en-boite" style:--flux={FLUX.chaudiere}>
+                    <p class="en-t">{te.des_chaudieres}</p>
+                    <span class="en-v"><b>{nombre(vapeur, 1)}</b> {te.th_vapeur}</span>
                     {#if n > 0}<small>{remplir(te.par_turbine, { n, v: nombre(vapeur / n, 1) })}</small>{/if}
-                  </div>
-                  <div class="en-item" style:--flux={FLUX.turbine}>
-                    <span class="en-k">{te.prise}</span>
-                    <span class="en-v"><b>{nombre(prise, 1)}</b> t/h</span>
+                    <small>{remplir(te.prise_n, { v: nombre(prise, 1) })}</small>
                     {#if vapeur - prise > 0.05}<small class="wa">{remplir(te.perdue, { v: nombre(vapeur - prise, 1) })}</small>{/if}
-                  </div>
+                  </section>
                 {/if}
               </div>
             {/if}
@@ -503,7 +508,7 @@
             </div>
             {/if}
           </div>
-          {#if mode === 'tout' || mode === 'chaudiere'}
+          {#if mode === 'tout'}
           <footer class="pied">
             <p><Icone trace={INFO} taille={16} /> {t.ligne_aide}</p>
             <button
@@ -1123,22 +1128,41 @@
     flex-direction: column;
     gap: 10px;
     align-self: start;
-    padding: 10px 12px;
-    border: 1px solid rgba(120, 190, 255, 0.18);
-    background: rgba(4, 10, 22, 0.75);
   }
-  .en-item {
+  .en-boite {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding-left: 8px;
-    border-left: 2px solid var(--flux);
+    gap: 3px;
+    padding: 10px 12px;
+    border: 1px solid rgba(120, 190, 255, 0.18);
+    border-left: 3px solid var(--flux);
+    background: rgba(4, 10, 22, 0.75);
   }
-  .en-k {
+  .en-t {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 2px;
     font: 600 11px var(--titre);
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #8fb0d3;
+    color: #c9dbef;
+  }
+  .en-regl {
+    padding: 3px 8px;
+    border: 1px solid rgba(120, 190, 255, 0.35);
+    background: rgba(2, 6, 14, 0.7);
+    color: #c9dbef;
+    font: 600 10.5px var(--titre);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .en-regl:hover:not(:disabled),
+  .en-regl[aria-pressed='true'] {
+    border-color: #43d1ff;
+    color: #43d1ff;
   }
   .en-v {
     font-size: 12px;

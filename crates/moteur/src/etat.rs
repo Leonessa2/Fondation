@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 11;
+pub const VERSION_ETAT: u32 = 12;
 
 /// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
 pub const EPSILON: f64 = 1e-9;
@@ -681,7 +681,8 @@ impl EtatBase {
             })
             .collect();
         let mut lignes = vec![Ligne::default(); d.centrale.lignes(0)];
-        lignes[0] = Ligne::simple(0, 0, 0);
+        // D911 (Jonathan : « départ en Gen I, supprime d'origine »).
+        lignes[0] = Ligne::simple(1, 1, 1);
         let mut base = EtatBase {
             planete: d.planete.clone(),
             version: VERSION_ETAT,
@@ -859,6 +860,9 @@ impl EtatBase {
         if self.version < 11 {
             self.ramener_a_la_gen_2();
         }
+        if self.version < 12 {
+            self.relever_l_origine();
+        }
         self.version = VERSION_ETAT;
     }
 
@@ -867,7 +871,7 @@ impl EtatBase {
     /// Centrale, robots de la Foreuse, baies, androïdes et équipe de maintenance.
     pub fn ramener_a_la_gen_2(&mut self) {
         let d = self.donnees();
-        let objet = |nom: &str| -> Option<String> {
+        let objet = move |nom: &str| -> Option<String> {
             // Une clé « batiment:objet » garde son bâtiment.
             let (avant, seul) = match nom.rsplit_once(':') {
                 Some((b, o)) => (format!("{b}:"), o),
@@ -880,6 +884,34 @@ impl EtatBase {
             let gen2 = format!("{racine}_2");
             (g > 2 && d.objet(&gen2).is_some()).then(|| format!("{avant}{gen2}"))
         };
+        self.changer_objets(&objet, &|g| g.min(2), true);
+    }
+
+    /// D911 (Jonathan, 11/12 : « départ en Gen I, supprime d'origine ») : les pièces de Centrale d'origine
+    /// (pompe, chaudière, turbine) deviennent des Gen I, posées ou rangées.
+    pub fn relever_l_origine(&mut self) {
+        let objet = |nom: &str| -> Option<String> {
+            let (avant, seul) = match nom.rsplit_once(':') {
+                Some((b, o)) => (format!("{b}:"), o),
+                None => (String::new(), nom),
+            };
+            ["pompe", "chaudiere", "turbine"]
+                .into_iter()
+                .find(|p| seul == format!("{p}_0"))
+                .map(|p| format!("{avant}{p}_1"))
+        };
+        self.changer_objets(&objet, &|g| g.max(1), false);
+    }
+
+    /// Remplace des objets partout où une base les range (`objet` donne le nouveau nom, ou rien), et la génération
+    /// des pièces de la Centrale (`piece`) ; avec `commandement`, aussi le personnel, les baies, la maintenance et les
+    /// robots.
+    fn changer_objets(
+        &mut self,
+        objet: &dyn Fn(&str) -> Option<String>,
+        piece: &dyn Fn(u8) -> u8,
+        commandement: bool,
+    ) {
         let stocks = |m: &mut BTreeMap<String, f64>| {
             let vieux: Vec<String> = m.keys().filter(|k| objet(k).is_some()).cloned().collect();
             for k in vieux {
@@ -928,8 +960,11 @@ impl EtatBase {
                 .chain(ligne.turbines.iter_mut())
                 .flatten()
             {
-                *g = (*g).min(2);
+                *g = piece(*g);
             }
+        }
+        if !commandement {
+            return;
         }
         let c = &mut self.commandement;
         for g in c
@@ -939,7 +974,7 @@ impl EtatBase {
             .chain(c.maintenance.iter_mut())
             .chain(self.foreuse.robots.iter_mut())
         {
-            *g = (*g).min(2);
+            *g = piece(*g);
         }
     }
 
@@ -1455,6 +1490,28 @@ impl EtatBase {
 mod tests {
     use super::*;
 
+    /// D911 : une base d'avant la version 12 voit ses pièces de Centrale d'origine devenir des Gen I, posées ou rangées.
+    #[test]
+    fn les_pieces_d_origine_deviennent_des_gen_1() {
+        let mut base = EtatBase::neuve(0);
+        base.version = 11;
+        base.centrale.lignes[0] = Ligne::simple(0, 1, 0);
+        base.entrepot.insert("pompe_0".into(), 2.0);
+        base.entrepot.insert("pompe_1".into(), 1.0);
+        base.entrepot.insert("robx_0".into(), 3.0);
+        base.mettre_a_jour();
+        assert_eq!(base.version, VERSION_ETAT);
+        let l = &base.centrale.lignes[0];
+        assert_eq!(
+            (l.pompes[0], l.chaudieres[0], l.turbines[0]),
+            (Some(1), Some(1), Some(1))
+        );
+        assert_eq!(base.stock("pompe_0"), 0.0);
+        assert_eq!(base.stock("pompe_1"), 3.0);
+        // Le robot d'entretien n'est pas une pièce de Centrale.
+        assert_eq!(base.stock("robx_0"), 3.0);
+    }
+
     /// D904 : une base d'avant garde ses objets, ramenés à la Gen II.
     #[test]
     fn les_gen_3_a_5_deviennent_des_gen_2() {
@@ -1489,7 +1546,7 @@ mod tests {
         assert_eq!(base.batiments.len(), 14);
         assert!(base.batiments.values().all(|b| b.niveau == 0));
         assert_eq!(base.centrale.lignes.len(), 1);
-        assert_eq!(base.centrale.lignes[0].chaudieres, vec![Some(0)]);
+        assert_eq!(base.centrale.lignes[0].chaudieres, vec![Some(1)]);
         assert_eq!(base.centrale.stock_de(Combustible::Charbon), 1000.0);
         assert_eq!(base.calcule_le, 1_000);
     }
