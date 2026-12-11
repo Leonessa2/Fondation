@@ -1,11 +1,14 @@
 <script lang="ts">
   // Le rail de gauche (maquette NavRail) : les lieux du joueur, puis les quatre vues.
   import { jeu } from '../../lib/base.svelte';
-  import { CHEMIN_BASTIONS, CHEMIN_SUPERVISEURS, cheminVue, memeSujet, SUJET_BASE, type Lieu, type Sujet } from '../../lib/ecrans';
+  import { ecart } from '../../lib/carte';
+  import { repousse, toutesRuches } from '../../lib/combat.svelte';
+  import { CHEMIN_BASTIONS, CHEMIN_MARCHE_NOIR, CHEMIN_SUPERVISEURS, cheminCouvee, cheminVue, memeSujet, SUJET_BASE, type Lieu, type Sujet } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES, VUES } from '../../lib/icones';
-  import { IMAGES, photoObjet } from '../../lib/images';
+  import { IMAGES, PHOTOS_ESSAIM, photoObjet } from '../../lib/images';
+  import { remplir } from '../../lib/format';
   import Lien from '../../lib/Lien.svelte';
   import { ui } from '../../lib/interface.svelte';
   import { nomVille, villesConnues } from '../../lib/villes';
@@ -29,7 +32,7 @@
   // La Capitale a son propre bouton : le sujet d'avant (la Base, D745, ou la Métropole) ne reste pas allumé ;
   // seule la vignette du lieu où l'on est s'allume (bug du 08/12).
   const choisi = (s: Sujet) =>
-    memeSujet(sujet, s) && !['dossier', 'wiki', 'admin', 'rapport', 'capitale', 'reseau', 'bastion', 'superviseur', 'couvee'].includes(lieu.vue);
+    memeSujet(sujet, s) && !['dossier', 'wiki', 'admin', 'rapport', 'capitale', 'reseau', 'bastion', 'superviseur', 'couvee', 'marchenoir'].includes(lieu.vue);
   const surCarte = $derived(lieu.vue === 'planete' || lieu.vue === 'espace' || lieu.vue === 'galaxie' || lieu.vue === 'surface');
   const flottes = $derived(flottesOuvertes(etape) ? Math.max(1, vue.places.flottes) : 0);
   const ailleurs = $derived(
@@ -55,6 +58,14 @@
     if (attente() !== 'villes') clearTimeout(minuterie);
   }
   $effect(() => () => clearTimeout(minuterie));
+
+  // D897 (essai) : la couvée de la carte, debout, la plus proche de la base, pour suivre sa production.
+  const couveeProche = $derived.by(() => {
+    if (!jeu.tempsReglable) return null;
+    const debout = toutesRuches(vue).filter((r) => !r.nid && repousse(vue, r.ruche) === null);
+    const loin = (p: [number, number]) => Math.hypot(...ecart(vue.base, p));
+    return debout.sort((a, b) => loin(a.point) - loin(b.point))[0]?.ruche ?? null;
+  });
 
   const t = textes.jeu.cadre;
   const VUES_AVANT = ['espace', 'planete', 'lieu'] as const;
@@ -96,6 +107,22 @@
 
     <!-- D888 : les Superviseurs et les Bastions de la planète, au-dessus de la Métropole et de la Capitale ; chacun ouvre
          sa page de distribution, les plus proches de la base en tête. Après la prise en main. -->
+    <!-- D897 (essai seulement) : le camp de marché noir et la couvée la plus proche, au-dessus des Superviseurs, pour
+         suivre leur production pendant le développement. -->
+    {#if jeu.tempsReglable}
+      <Lien vers={CHEMIN_MARCHE_NOIR} classe={`vignette essai${lieu.vue === 'marchenoir' ? ' actif' : ''}`}>
+        <img src={IMAGES.campNoir} alt="" />
+        <span class="bandeau">{t.marche_noir}</span>
+        <span class="hors-ecran">{textes.jeu.marche_noir_essai.titre}</span>
+      </Lien>
+      {#if couveeProche !== null}
+        <Lien vers={cheminCouvee(couveeProche)} classe={`vignette essai${lieu.vue === 'couvee' ? ' actif' : ''}`}>
+          <img src={PHOTOS_ESSAIM.ruche ?? IMAGES.hordeTete} alt="" />
+          <span class="bandeau">{t.couvee}</span>
+          <span class="hors-ecran">{remplir(textes.jeu.couvee.titre, { n: couveeProche + 1 })}</span>
+        </Lien>
+      {/if}
+    {/if}
     {#if etape >= TUTO.LIBRE}
       <Lien vers={CHEMIN_SUPERVISEURS} classe={`vignette${(lieu.vue === 'reseau' && lieu.sorte === 'superviseurs') || lieu.vue === 'superviseur' ? ' actif' : ''}`}>
         <img src={IMAGES.superviseur} alt="" />
@@ -236,6 +263,11 @@
     height: 100%;
     object-fit: cover;
     filter: saturate(0.85) brightness(0.85);
+  }
+  /* D897 : les vignettes d'essai (marché noir, couvée) : bord en pointillé, pour ne pas les confondre avec le jeu. */
+  .lieux :global(.vignette.essai) {
+    border-style: dashed;
+    border-color: rgba(255, 181, 71, 0.6);
   }
   .lieux :global(.vignette:hover),
   .lieux :global(.vignette.actif) {

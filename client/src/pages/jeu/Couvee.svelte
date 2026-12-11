@@ -15,7 +15,9 @@
     santeRuche,
     superviseurDe,
   } from '../../lib/combat.svelte';
-  import { cheminBastion, cheminVue } from '../../lib/ecrans';
+  import { api } from '../../lib/api';
+  import { cheminBastion, cheminCouvee, cheminVue } from '../../lib/ecrans';
+  import type { Couveuse } from '../../types/Couveuse';
   import { aller } from '../../lib/etat.svelte';
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
   import { bastions, nomBastion } from '../../lib/front';
@@ -74,6 +76,33 @@
     ];
   });
 
+  // D897 (essai seulement) : la production de la Couveuse, lue dans le panneau d'essai toutes les 10 s.
+  const te = t.essai;
+  let couveuses = $state<Couveuse[]>([]);
+  $effect(() => {
+    if (!jeu.tempsReglable) return;
+    let fini = false;
+    const lire = async () => {
+      try {
+        const p = await api.admin();
+        if (!fini) couveuses = p.couveuses;
+      } catch {
+        // Le panneau n'est pas ouvert à ce compte : rien à montrer.
+      }
+    };
+    void lire();
+    const minuteur = setInterval(lire, 10_000);
+    return () => {
+      fini = true;
+      clearInterval(minuteur);
+    };
+  });
+  const part = (c: Couveuse) => (c.detruite || c.depuis === undefined ? 0 : Math.min(1, Math.max(0, (instant - c.depuis) / c.plein_s)));
+  const couveuse = $derived(couveuses.find((c) => c.ruche === ruche) ?? null);
+  const remplie = $derived(couveuse ? part(couveuse) : 0);
+  const cibleHorde = (h: NonNullable<Couveuse['horde']>) =>
+    h.bastion !== undefined ? remplir(te.vers_bastion, { nom: nomBastion(h.bastion) }) : remplir(te.vers_base, { nom: h.base ?? '?' });
+
   function voirCarte() {
     ui.lieuCarte = `essaim${ruche}`;
     aller(cheminVue('planete', { genre: 'base' }));
@@ -127,6 +156,58 @@
         {/if}
       </div>
     </section>
+
+    {#if couveuse}
+      <!-- D897 (essai) : la Couveuse se remplit ; pleine, la horde part dès qu'elle a une cible. -->
+      <section class="production">
+        <h3>{te.titre} <span class="essai">{te.essai}</span></h3>
+        {@render jauge(te.couveuse, `${Math.floor(remplie * 100)} %`, remplie * 100, '#9be05f')}
+        <p class="note">
+          {couveuse.detruite
+            ? te.detruite
+            : couveuse.depuis === undefined
+              ? te.pas_commence
+              : remplie >= 1
+                ? te.pleine
+                : remplir(te.prete_dans, { temps: dureeJeuReel(couveuse.plein_s * (1 - remplie)), total: dureeJeuReel(couveuse.plein_s) })}
+        </p>
+        <div class="cases">
+          {#each couveuse.production as [g, n] (g)}
+            <span class="case" title={nomGenre(g, n)}><img src={photo(g)} alt="" /><small>{Math.floor(n * remplie)}/{n}</small></span>
+          {/each}
+        </div>
+        {#if couveuse.horde}
+          {@const h = couveuse.horde}
+          <p class="note">
+            {remplir(te.en_marche, {
+              voie: h.aerienne ? te.aerienne : te.terrestre,
+              n: h.unites.reduce((s, [, k]) => s + k, 0),
+              cible: cibleHorde(h),
+              temps: dureeJeuReel(Math.max(0, h.arrivee - instant)),
+            })}
+          </p>
+          <div class="cases">
+            {#each h.unites as [g, n] (g)}
+              <span class="case" title={nomGenre(g, n)}><img src={photo(g)} alt="" /><small>×{n}</small></span>
+            {/each}
+          </div>
+        {:else}
+          <p class="note">{te.aucune_horde}</p>
+        {/if}
+        <h3>{te.toutes}</h3>
+        <ul class="toutes">
+          {#each couveuses as c (c.ruche)}
+            <li class:ici={c.ruche === ruche} class:morte={c.detruite}>
+              <Lien vers={cheminCouvee(c.ruche)}>{remplir(t.titre, { n: c.ruche + 1 })}</Lien>
+              <span>{remplir(tf.niv, { n: c.niveau })}</span>
+              <span class="fil"><span style:width="{part(c) * 100}%" style:background="#9be05f"></span></span>
+              <span>{c.detruite ? '—' : `${Math.floor(part(c) * 100)} %`}</span>
+              <span>{c.horde ? (c.horde.aerienne ? te.marche_air : te.marche_sol) : ''}</span>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
 
     <section class="equipements">
       <h3>{t.organes_titre}</h3>
@@ -320,6 +401,43 @@
   }
   .note.rouge {
     color: #ff8a94;
+  }
+  .production {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    background: rgba(4, 10, 22, 0.82);
+    border: 1px dashed rgba(255, 181, 71, 0.55);
+  }
+  .essai {
+    margin-left: 8px;
+    font: 11px var(--mono);
+    letter-spacing: 0;
+    text-transform: none;
+    color: #ffb547;
+  }
+  .toutes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 2px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: 12px var(--mono);
+    color: #9db6d8;
+  }
+  .toutes li {
+    display: grid;
+    grid-template-columns: 90px 48px 1fr 40px 70px;
+    align-items: center;
+    gap: 8px;
+  }
+  .toutes li.ici {
+    color: #e8f3ff;
+  }
+  .toutes li.morte {
+    opacity: 0.5;
   }
   .equipements {
     display: flex;

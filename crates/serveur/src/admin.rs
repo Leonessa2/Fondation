@@ -40,6 +40,10 @@ pub struct PanneauAdmin {
     /// D893 : les barrages de la planète (D1004 : 3) et ceux endommagés en ce moment.
     pub barrages: u8,
     pub ruptures: Vec<moteur::marees::Rupture>,
+    /// D897 : les Couveuses des couvées de la planète (leur production), pour la page de la couvée.
+    pub couveuses: Vec<crate::hordes::Couveuse>,
+    /// D897 : les camps de marché noir installés ou à venir (30 jours), découverts ou non, pour leur page.
+    pub camps: Vec<moteur::marche_noir::CampNoir>,
 }
 
 /// Une commande du panneau.
@@ -147,6 +151,8 @@ pub async fn panneau(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
             .into_iter()
             .filter(|r| r.debut <= maintenant && maintenant < r.fin)
             .collect(),
+        couveuses: crate::hordes::couveuses(&mut transaction, &planete, maintenant).await?,
+        camps: moteur::marche_noir::entre(ici, maintenant, maintenant + 30 * 86_400),
         planete,
         maintenant,
         reel: reel_ms.div_euclid(1000),

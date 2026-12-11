@@ -58,6 +58,8 @@ export type Lieu =
   | { vue: 'superviseur'; numero: number }
   /** D892 : une couvée de l'Essaim en vue Composant (ses organes), par son numéro de ruche ; l'adresse compte à partir de 1. */
   | { vue: 'couvee'; numero: number }
+  /** D897 (essai) : le camp de marché noir de la planète, ses bâtiments à venir. */
+  | { vue: 'marchenoir' }
   /** D888 : la distribution des Superviseurs ou des Bastions de la planète, les plus proches de la base en tête. */
   | { vue: 'reseau'; sorte: 'superviseurs' | 'bastions' };
 
@@ -133,6 +135,8 @@ export const CHEMIN_SUPERVISEURS = '/superviseurs';
 export const CHEMIN_BASTIONS = '/bastions';
 export const CHEMIN_WIKI = '/wiki';
 export const CHEMIN_ADMIN = '/admin';
+/** D897 (essai) : la page du camp de marché noir. */
+export const CHEMIN_MARCHE_NOIR = '/marche-noir';
 
 /** Le rapport d'un combat (D608). */
 export function cheminRapport(instant: number): string {
@@ -193,6 +197,7 @@ export function lieuDe(chemin: string): Lieu | null {
   if (chemin === CHEMIN_DOSSIER) return { vue: 'dossier' };
   if (chemin === CHEMIN_WIKI) return { vue: 'wiki' };
   if (chemin === CHEMIN_ADMIN) return { vue: 'admin' };
+  if (chemin === CHEMIN_MARCHE_NOIR) return { vue: 'marchenoir' };
   if (chemin === CHEMIN_SUPERVISEURS) return { vue: 'reseau', sorte: 'superviseurs' };
   if (chemin === CHEMIN_BASTIONS) return { vue: 'reseau', sorte: 'bastions' };
   const rapport = /^\/rapport\/([0-9]{1,15})$/.exec(chemin);

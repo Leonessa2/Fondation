@@ -291,3 +291,99 @@ pub(crate) async fn avancer(
         .await?;
     Ok(())
 }
+
+/// Essai (D897) : la Couveuse d'une couvée, pour suivre sa production depuis le panneau d'essai.
+#[derive(serde::Serialize, ts_rs::TS)]
+#[ts(export)]
+pub struct Couveuse {
+    pub ruche: usize,
+    pub niveau: usize,
+    pub detruite: bool,
+    /// Depuis quand elle remplit sa Couveuse (heure du jeu) ; absent tant qu'aucun colon n'est passé.
+    #[ts(optional, type = "number")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub depuis: Option<i64>,
+    /// Le temps qu'il lui faut pour remplir sa Couveuse, à son niveau.
+    #[ts(type = "number")]
+    pub plein_s: i64,
+    /// Ce qu'elle produit : une horde complète de son niveau (au sol et volante).
+    pub production: Vec<(String, usize)>,
+    /// Sa horde en marche, si elle en a une.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub horde: Option<HordeEnRoute>,
+}
+
+/// Essai (D897) : une horde en marche, vue de sa couvée.
+#[derive(serde::Serialize, ts_rs::TS)]
+#[ts(export)]
+pub struct HordeEnRoute {
+    /// Le bastion visé (son rang), ou le nom de la base visée.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bastion: Option<usize>,
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub base: Option<String>,
+    pub aerienne: bool,
+    #[ts(type = "number")]
+    pub depart: i64,
+    #[ts(type = "number")]
+    pub arrivee: i64,
+    pub unites: Vec<(String, usize)>,
+}
+
+/// Essai (D897) : les Couveuses de toutes les couvées de la planète à `instant`.
+pub(crate) async fn couveuses(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    instant: i64,
+) -> Resultat<Vec<Couveuse>> {
+    let d = donnees_de(planete);
+    let couvees: Vec<(i32, i64, Option<i64>, Option<i64>)> = sqlx::query_as(
+        "select ruche, nee_le, detruite_le, sortie_le from couvees where planete = $1 order by ruche",
+    )
+    .bind(planete)
+    .fetch_all(&mut *connexion)
+    .await?;
+    type Ligne = (i32, String, bool, i64, i64, String, Option<String>);
+    let marches: Vec<Ligne> = sqlx::query_as(
+        "select h.ruche, h.cible, h.aerienne, h.depart, h.arrivee, h.unites::text, b.nom \
+         from hordes h left join bases b on h.cible = 'base:' || b.compte_id::text \
+         where h.planete = $1 and h.depart <= $2 and h.arrivee > $2",
+    )
+    .bind(planete)
+    .bind(instant)
+    .fetch_all(&mut *connexion)
+    .await?;
+    let mut liste = Vec::new();
+    for (ruche, nee_le, detruite_le, sortie_le) in couvees {
+        let Ok(rang) = usize::try_from(ruche) else {
+            continue;
+        };
+        if nee_le > instant {
+            continue;
+        }
+        let niveau = hordes::niveau(d, nee_le, instant);
+        let horde = marches.iter().find(|m| m.0 == ruche).map(
+            |(_, cible, aerienne, depart, arrivee, unites, nom)| HordeEnRoute {
+                bastion: cible.strip_prefix("bastion:").and_then(|b| b.parse().ok()),
+                base: nom.clone(),
+                aerienne: *aerienne,
+                depart: *depart,
+                arrivee: *arrivee,
+                unites: lire_unites(unites),
+            },
+        );
+        liste.push(Couveuse {
+            ruche: rang,
+            niveau,
+            detruite: detruite_le.is_some_and(|t| t <= instant),
+            depuis: sortie_le,
+            plein_s: hordes::remplissage_s(d, niveau).max(1),
+            production: moteur::combat::horde_vague(d, niveau),
+            horde,
+        });
+    }
+    Ok(liste)
+}

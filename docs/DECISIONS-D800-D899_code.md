@@ -1262,3 +1262,10 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - Textes de la marée et de la radio, Wiki (« Hordes de l'Essaim », « Carte au sol ») mis à jour.
 - Chiffres PROVISOIRES (Q-K130).
 - Vérifié : fmt, clippy et tests du workspace (482 tests du moteur, 8 des hordes), WASM, `npm run verifier` (0/0), `npm run build`, essai local à 1366 (6 hordes en marche sur la carte avec leur chemin, fiche d'une horde aérienne de 10 unités vers une base, bastions loin du grand nid en réserve, aucune erreur).
+
+**D897 · 11/12/2026 · Essai : vignettes « Marché noir » et « Couvée » pour suivre leur production** (demande de Jonathan : « ajoute pour les besoins du développement un bâtiment marché noir et couvée au-dessus de Superviseur, pour que je voie la production se faire dans les couvées et que je te dise la liste des bâtiments qui la constituent »).
+- **Serveur d'essai seulement** (comptes qui règlent le temps, D556) : deux vignettes au bord en pointillé orange, au-dessus de « Superv. » dans la colonne des lieux.
+- **Couvée** : ouvre la page (D892) de la couvée de la carte, debout, la plus proche de la base. Un bloc « Production » y montre la Couveuse qui se remplit (jauge, temps restant, unités produites genre par genre « 3/8 »), la horde en marche (aérienne ou terrestre, cible, arrivée, unités) et toutes les couvées de la planète avec leur remplissage (lien vers chacune). Les données viennent du panneau d'essai (`/api/admin` : `couveuses`, lu toutes les 10 s).
+- **Marché noir** : nouvelle page `/marche-noir` : le camp (photo, rôle), une place « Bâtiments du camp » en attente de la liste de Jonathan, les camps installés et à venir sur 30 jours (position, distance de la base, durée, découvert ou non, dénoncé), ce qu'il vend (prix, prohibé). `/api/admin` donne aussi `camps`.
+- Attente : la liste des bâtiments de la couvée et du camp de marché noir (Jonathan).
+- Vérifié : fmt, clippy, tests du serveur, `npm run verifier` (0/0), `npm run build`, essai local à 1366 (couvée 20 : Couveuse à 0 % après le départ de sa horde aérienne de 10 unités, liste des couvées ; 11 camps prévus, aucune erreur).
