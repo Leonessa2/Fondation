@@ -64,3 +64,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Modules** : le panneau des outils de la Centrale, renommé « Modules », sur Machines et sur chaque sous-page d'étage.
 - Inventaire : plus de lien « En acheter à la Métropole » quand la Centrale n'a plus de combustible (la note reste).
 - Wiki à jour. Vérifié sur l'essai local à 1366 : les six onglets, Machines, Pompes (abonnement eau, carte des pompes), Chaudières (abonnement gaz, combustible ouvert/coupé, Combustible puis Modules), Turbines ; aucune erreur.
+
+**D909 · 11/12/2026 · Chaudières et Turbines : ce qui est envoyé à l'étage, ligne par ligne** (Jonathan : « pour la sous-page Chaudières, que chaque ligne ait à l'intérieur une colonne qui montre combien d'eau et de combustible, ainsi que lequel, lui est envoyé ; même principe pour Turbines »).
+- Sur les sous-pages Chaudières et Turbines, chaque ligne a une colonne « Envoyé à l'étage » à gauche de la carte de l'étage (les lignes passent à 520 px de large au moins).
+- Chaudières : l'eau (m³/h, dont pompes et abonnement), le combustible brûlé (kg/h, son nom, et d'où il vient : abonnement au gaz et Centrale, ou « chargé dans la Centrale ») ; « Coupé » ou « Aucun » sinon, avec « Sans combustible » si des chaudières sont à sec.
+- Turbines : la vapeur reçue (t/h) et la part de chaque turbine (« 19,8 t/h par turbine (1) »), ce que les turbines prennent, et la vapeur perdue.
+- Wiki à jour. Vérifié sur l'essai local à 1366 : Chaudières « Eau 9,0 m³/h (pompes 0,0 · abonnement 9,0), Combustible 2,8 kg/h Charbon, chargé dans la Centrale » ; Turbines « Vapeur 19,8 t/h, 19,8 par turbine (1), prise 19,8 » ; aucune erreur.

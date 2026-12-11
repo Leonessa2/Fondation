@@ -447,11 +447,11 @@
       </tbody>
     </table>
 
-    <h3 id="wiki-centrale">Centrale (D578, D884, D905, D906, D907, D908)</h3>
+    <h3 id="wiki-centrale">Centrale (D578, D884, D905, D906, D907, D908, D909)</h3>
     <p class="note">
       Sous-pages (D908) : <b>Machines</b> résume les lignes (ce que donne chaque étage, sa charge, les MW nets ; un clic sur un étage
       ouvre sa sous-page) ; <b>Pompes</b>, <b>Chaudières</b> et <b>Turbines</b> montrent toutes les lignes avec la seule colonne de
-      l’étage, ses emplacements, sa marche et son abonnement ; Chaudières a aussi le combustible (stock et ordre de priorité) ;
+      l’étage, ses emplacements, sa marche et son abonnement ; Chaudières a aussi le combustible (stock et ordre de priorité) ; sur Chaudières et Turbines, chaque ligne a une colonne « Envoyé à l’étage » (D909) : l’eau (des pompes, de l’abonnement) et le combustible brûlé (lequel, combien, d’où), ou la vapeur reçue, la part de chaque turbine, ce qu’elles prennent et ce qui est perdu ;
       <b>Puissance</b> ; <b>Niveau</b>. Chaque sous-page a la ligne <b>Modules</b> (les outils de la Centrale).
       Chaque ligne enchaîne trois étages (D905) : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus
       leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur

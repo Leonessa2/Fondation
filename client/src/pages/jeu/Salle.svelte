@@ -31,6 +31,8 @@
     ouvrir,
   }: { vue: VueBase; mode?: 'tout' | 'resume' | Piece; ouvrir?: (onglet: string) => void } = $props();
   const seul = $derived(mode !== 'tout' && mode !== 'resume');
+  // D909 (Jonathan) : sur Chaudières et Turbines, chaque ligne a une colonne « ce qui est envoyé à l'étage ».
+  const avecEntree = $derived(mode === 'chaudiere' || mode === 'turbine');
   const piecesVues = $derived(PIECES_LIGNE.filter((piece) => !seul || piece === mode));
 
   const t = textes.jeu.centrale;
@@ -38,6 +40,7 @@
   const catalogue = jeu.catalogue!;
   const UNITES: Record<Piece, string> = { pompe: 'm³/h', chaudiere: 'm³/h', turbine: 't/h' };
   const ta = t.abos;
+  const te = t.entree;
   const INFO = 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M12 11v5 M12 7.5v.5';
 
   const centrale = $derived(vue.etat.centrale);
@@ -289,7 +292,54 @@
           </p>
         {/if}
         {#if ouverte}
-          <div class="etages" class:un={seul}>
+          <div class="etages" class:un={seul} class:avec-entree={avecEntree}>
+            {#if avecEntree}
+              <!-- D909 (Jonathan : « une colonne qui montre combien d'eau et de combustible, et lequel, lui est envoyé ;
+                   même principe pour les turbines ») : ce que reçoit l'étage, d'où cela vient. -->
+              <div class="entree">
+                <p class="k">{te.titre}</p>
+                {#if mode === 'chaudiere'}
+                  {@const eau = calcul?.eau_m3h ?? 0}
+                  {@const abo = calcul?.eau_reseau_m3h ?? 0}
+                  {@const kg = calcul?.combustible_kg_h ?? 0}
+                  {@const gaz = calcul?.gaz_reseau_kg_h ?? 0}
+                  <div class="en-item" style:--flux={FLUX.pompe}>
+                    <span class="en-k">{te.eau}</span>
+                    <span class="en-v"><b>{nombre(eau, 1)}</b> m³/h</span>
+                    <small>{remplir(te.detail_eau, { p: nombre(Math.max(0, eau - abo), 1), a: nombre(abo, 1) })}</small>
+                  </div>
+                  <div class="en-item" style:--flux="#ffb547">
+                    <span class="en-k">{te.combustible}</span>
+                    {#if calcul?.combustible && kg > 0}
+                      <span class="en-v"><b>{nombre(kg, 1)}</b> kg/h</span>
+                      <span class="en-nom">{nomObjet(calcul.combustible)}</span>
+                      {#if gaz > 0}
+                        <small>{remplir(te.detail_gaz, { a: nombre(gaz, 1), c: nombre(Math.max(0, kg - gaz), 1) })}</small>
+                      {:else}
+                        <small>{te.de_la_centrale}</small>
+                      {/if}
+                    {:else}
+                      <span class="en-v"><b>{ligne.combustible_coupe ? te.coupe : te.aucun}</b></span>
+                      {#if (calcul?.chaudieres_a_sec ?? 0) > 0}<small class="wa">{t.sans_combustible}</small>{/if}
+                    {/if}
+                  </div>
+                {:else}
+                  {@const n = ligne.turbines.filter((g) => g !== null).length}
+                  {@const vapeur = calcul?.vapeur_th ?? 0}
+                  {@const prise = calcul?.vapeur_utilisee_th ?? 0}
+                  <div class="en-item" style:--flux={FLUX.chaudiere}>
+                    <span class="en-k">{te.vapeur}</span>
+                    <span class="en-v"><b>{nombre(vapeur, 1)}</b> t/h</span>
+                    {#if n > 0}<small>{remplir(te.par_turbine, { n, v: nombre(vapeur / n, 1) })}</small>{/if}
+                  </div>
+                  <div class="en-item" style:--flux={FLUX.turbine}>
+                    <span class="en-k">{te.prise}</span>
+                    <span class="en-v"><b>{nombre(prise, 1)}</b> t/h</span>
+                    {#if vapeur - prise > 0.05}<small class="wa">{remplir(te.perdue, { v: nombre(vapeur - prise, 1) })}</small>{/if}
+                  </div>
+                {/if}
+              </div>
+            {/if}
             {#each piecesVues as piece (piece)}
               {@const e = PIECES_LIGNE.indexOf(piece)}
               {@const etage = etageDe(ligne, piece)}
@@ -1022,6 +1072,61 @@
   .etages.un .corps {
     grid-row: auto;
     grid-column: 1;
+  }
+  /* D909 : la colonne d'entrée à gauche de la carte de l'étage. */
+  .lignes.seul:has(.avec-entree) {
+    grid-template-columns: repeat(auto-fill, minmax(520px, 1fr));
+  }
+  .etages.un.avec-entree {
+    grid-template-columns: minmax(150px, 200px) minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .etages.un.avec-entree .corps {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .entree {
+    grid-row: 1;
+    grid-column: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-self: start;
+    padding: 10px 12px;
+    border: 1px solid rgba(120, 190, 255, 0.18);
+    background: rgba(4, 10, 22, 0.75);
+  }
+  .en-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-left: 8px;
+    border-left: 2px solid var(--flux);
+  }
+  .en-k {
+    font: 600 11px var(--titre);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #8fb0d3;
+  }
+  .en-v {
+    font-size: 12px;
+    color: #a9bfd8;
+  }
+  .en-v b {
+    font: 400 20px var(--mono);
+    color: var(--flux);
+  }
+  .en-nom {
+    font-size: 13px;
+    color: #e8f3ff;
+  }
+  .entree small {
+    font-size: 11.5px;
+    color: #8fb0d3;
+  }
+  .entree small.wa {
+    color: #ffb547;
   }
 
   /* D908 : le résumé des lignes (Machines). */
