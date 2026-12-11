@@ -1387,7 +1387,9 @@ fn appliquer(
         }
         Action::AffecterMaintenance { generation } => {
             let generation = generation.unwrap_or(0);
-            if etat.tutoriel < TUTO_AFFECTER_MAINTENANCE || generation > 5 {
+            if etat.tutoriel < TUTO_AFFECTER_MAINTENANCE
+                || d.production.foreuse.robx(generation).is_none()
+            {
                 return Err(Refus::DemandeInvalide);
             }
             prendre(etat, &format!("robx_{generation}"), 1.0)?;
@@ -6203,37 +6205,38 @@ mod tests {
         let mut etat = base();
         etat.tutoriel = TUTO_FINI;
         let plan = |o: &str| Action::ChoisirPlanFusion { objet: o.into() };
-        jouer(&mut etat, &plan("pompe_1"), T0).unwrap();
-        assert_eq!(etat.plan_fusion.as_deref(), Some("pompe_1"));
+        jouer(&mut etat, &plan("pompe_0"), T0).unwrap();
+        assert_eq!(etat.plan_fusion.as_deref(), Some("pompe_0"));
+        // D904 : Gen. II au plus ; une pompe Gen I donnerait une Gen III.
         assert_eq!(
-            jouer(&mut etat, &plan("pompe_4"), T0),
+            jouer(&mut etat, &plan("pompe_1"), T0),
             Err(Refus::GenerationTropHaute)
         );
         assert_eq!(
             jouer(&mut etat, &plan("plaque"), T0),
             Err(Refus::ObjetRefuse)
         );
-        assert_eq!(etat.plan_fusion.as_deref(), Some("pompe_1"));
+        assert_eq!(etat.plan_fusion.as_deref(), Some("pompe_0"));
     }
 
-    /// D572 : dix pompes Gen I donnent une pompe Gen III.
+    /// D572 : dix pompes d'origine donnent une pompe Gen II (D904 : Gen. II au plus).
     #[test]
     fn le_fusionneur_combine_dix_equipements() {
         let mut etat = base();
         etat.tutoriel = TUTO_FINI;
-        etat.ajouter("pompe_1", 20.0);
+        etat.ajouter("pompe_0", 20.0);
         jouer(
             &mut etat,
             &Action::Charger {
                 batiment: IdBatiment::Fusionneur,
-                objet: "pompe_1".into(),
+                objet: "pompe_0".into(),
                 quantite: 20.0,
             },
             T0,
         )
         .unwrap();
         let fusion = |fois| Action::Fusionner {
-            objet: "pompe_1".into(),
+            objet: "pompe_0".into(),
             fois,
         };
         assert_eq!(
@@ -6242,20 +6245,20 @@ mod tests {
         );
         jouer(&mut etat, &fusion(2), T0).unwrap();
         assert_eq!(
-            etat.stock(&cle_dans(IdBatiment::Fusionneur, "pompe_3")),
+            etat.stock(&cle_dans(IdBatiment::Fusionneur, "pompe_2")),
             2.0
         );
         assert_eq!(
-            etat.stock(&cle_dans(IdBatiment::Fusionneur, "pompe_1")),
+            etat.stock(&cle_dans(IdBatiment::Fusionneur, "pompe_0")),
             0.0
         );
-        etat.ajouter(&cle_dans(IdBatiment::Fusionneur, "pompe_4"), 10.0);
+        etat.ajouter(&cle_dans(IdBatiment::Fusionneur, "pompe_1"), 10.0);
         assert_eq!(
             jouer(&mut etat, &fusion(1).clone(), T0),
             Err(Refus::MateriauxInsuffisants)
         );
         let trop = Action::Fusionner {
-            objet: "pompe_4".into(),
+            objet: "pompe_1".into(),
             fois: 1,
         };
         assert_eq!(jouer(&mut etat, &trop, T0), Err(Refus::GenerationTropHaute));

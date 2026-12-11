@@ -17,9 +17,9 @@ baies_tous_les = 10
 humain_cpu = 3
 # L'Opérateur : l'IA du joueur, une fois transférée dans le Commandement (D539).
 ia_cpu = 9
-androide_cpu = [2, 4, 6, 9, 12]
+androide_cpu = [2, 4]
 # GPU donné par une baie de calcul Gen I à V, et sa consommation.
-baie_gpu = [4, 8, 12, 16, 24]
+baie_gpu = [4, 8]
 baie_mw = 5.0
 # Équipe de maintenance (D531) : chaque robot affecté répare les dégâts généraux de la base,
 # en points par heure, une fois la réparation lancée. D880 : 20 (au lieu de 2), pour rester bien
@@ -62,7 +62,8 @@ kg_h = 8.0
 gpu = 0
 mw = 0.5
 
-# ROBX Gen I à V : minerai brut par heure, GPU occupé, consommation.
+# ROBX Gen I et II (D904, Jonathan : « Gen. 2 partout » ; les Gen III à V d'avant : 65, 100, 160 kg/h) : minerai brut par
+# heure, GPU occupé, consommation.
 [[foreuse.robx]]
 kg_h = 25.0
 gpu = 1
@@ -72,21 +73,6 @@ mw = 3.0
 kg_h = 40.0
 gpu = 2
 mw = 4.0
-
-[[foreuse.robx]]
-kg_h = 65.0
-gpu = 3
-mw = 5.0
-
-[[foreuse.robx]]
-kg_h = 100.0
-gpu = 5
-mw = 7.0
-
-[[foreuse.robx]]
-kg_h = 160.0
-gpu = 8
-mw = 9.0
 
 [raffinerie]
 # Minerai brut traité : base_kg_h × (1 + par_niveau × (n−1)).
@@ -267,8 +253,8 @@ entrees = [{ objet = "plaque", quantite = 5.0 }, { objet = "fil", quantite = 4.0
 
 [fusionneur]
 # Combiner des équipements identiques (D572) : « nombre » objets de génération n → 1 de génération
-# n + saut, jusqu'à la génération 5. Exemple de Jonathan : 10 objets → 1 objet deux crans au-dessus.
+# n + saut, jusqu'à la génération 2 (D904 : Gen. 2 partout ; avant, 5). Exemple de Jonathan : 10 objets → 1 objet deux crans au-dessus.
 # PROVISOIRE.
 nombre = 10
 saut = 2
-generation_max = 5
+generation_max = 2

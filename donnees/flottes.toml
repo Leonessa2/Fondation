@@ -423,16 +423,16 @@ heros = { legere = 1.0, moyenne = 1.0, lourde = 1.0, fortifiee = 0.5, heros = 1.
 
 # D841 : les tourelles. Deux catégories, contre Sol et contre Air (ce qu'elles peuvent viser : un véhicule
 # aérien ne tire sur le sol qu'avec des tourelles contre Sol), et des familles, chacune un type d'attaque.
-# Chaque famille existe de la Gen I à la Gen V, vendue par Defense Steel ; la Gen 0 est le vieux stock de
+# Chaque famille existe en Gen I et Gen II (D904 : « Gen. 2 partout » ; avant, jusqu'à la Gen V), vendue par Defense Steel ; la Gen 0 est le vieux stock de
 # tourelles UV trouvé à l'arrivée (Jonathan, 08/12 : « afin de faire face à la première attaque de zerg »).
 # Elles se montent dans le Poste de combat d'un véhicule ou se posent au Périmètre. Par génération (0 à V) :
 # puissance (la même règle qu'avant : 15 × (1 + génération) ; P = 30 à la Gen I, D661), poids ; prix d'achat
 # de la Gen I à la Gen V ; rachat en % de l'achat. PROVISOIRE (Q-K103) : les familles, leurs types, les prix.
 [tourelles]
 compagnie = "defense_steel"
-puissance = [15.0, 30.0, 45.0, 60.0, 75.0, 90.0]
-poids_kg = [150.0, 180.0, 210.0, 240.0, 270.0, 300.0]
-achat = [800.0, 1600.0, 3200.0, 6400.0, 12800.0]
+puissance = [15.0, 30.0, 45.0]
+poids_kg = [150.0, 180.0, 210.0]
+achat = [800.0, 1600.0]
 rachat_pct = 40.0
 # D862 (Jonathan, 09/12 : « désormais toutes les tourelles ont besoin de munitions selon leur type ; les munitions
 # seront fabriquées par les Workers ») : chaque famille a ses munitions (munitions_mitrailleuse, munitions_laser,
@@ -621,7 +621,7 @@ cpu = 0
 mw = 1.2
 blindage = 12.0
 stockage_kg = 100.0
-accepte = ["ia_bord", "androide_1", "androide_2", "androide_3", "androide_4", "androide_5", "graham", "charly"]
+accepte = ["ia_bord", "androide_1", "androide_2", "graham", "charly"]
 origine = { ia_bord = 1.0 }
 
 [[equipement]]
@@ -740,26 +740,8 @@ mw = 0.0
 portance_kg = 0.0
 puissance = 0.0
 
-[[apport]]
-objet = "androide_3"
-cpu = 6
-mw = 0.0
-portance_kg = 0.0
-puissance = 0.0
 
-[[apport]]
-objet = "androide_4"
-cpu = 9
-mw = 0.0
-portance_kg = 0.0
-puissance = 0.0
 
-[[apport]]
-objet = "androide_5"
-cpu = 12
-mw = 0.0
-portance_kg = 0.0
-puissance = 0.0
 
 [[apport]]
 objet = "cellule_energie"

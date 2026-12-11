@@ -34,7 +34,8 @@ refroidisseur_facteur = 0.50
 # demande ; un réglage à la main au plus juste brûle moins de combustible, au risque d'en manquer.
 auto_reserve_pct = 10.0
 
-# Générations des équipements, dans l'ordre : d'origine (0), Gen I à Gen V.
+# Générations des équipements, dans l'ordre : d'origine (0), Gen I et Gen II (D904, Jonathan : « Gen. 2 partout » ; les
+# Gen III à V d'avant : 100, 160, 256 m³/h, niveaux 18, 28, 38).
 [[generation]]
 pompe_m3h = 20.0
 pompe_mw = 1.0
@@ -58,30 +59,6 @@ chaudiere_th = 64.0
 turbine_th = 64.0
 mw_par_th = 2.2
 niveau_requis = 8
-
-[[generation]]
-pompe_m3h = 100.0
-pompe_mw = 4.0
-chaudiere_th = 100.0
-turbine_th = 100.0
-mw_par_th = 2.4
-niveau_requis = 18
-
-[[generation]]
-pompe_m3h = 160.0
-pompe_mw = 6.0
-chaudiere_th = 160.0
-turbine_th = 160.0
-mw_par_th = 2.6
-niveau_requis = 28
-
-[[generation]]
-pompe_m3h = 256.0
-pompe_mw = 8.0
-chaudiere_th = 256.0
-turbine_th = 256.0
-mw_par_th = 2.8
-niveau_requis = 38
 
 # Combustibles : kg brûlés par tonne de vapeur ; chaudiere_min = génération minimale de chaudière.
 # L'ordre de cette liste est l'ordre de priorité d'une base neuve.
@@ -108,4 +85,5 @@ chaudiere_min = 1
 [[combustible]]
 id = "nucleaire"
 kg_par_t = 0.002
-chaudiere_min = 4
+# D904 : Gen II au plus partout ; avant, une chaudière Gen IV. PROVISOIRE (Q-K135).
+chaudiere_min = 2

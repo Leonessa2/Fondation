@@ -192,6 +192,11 @@
       « — » : la famille n’a pas encore ce bâtiment dans le jeu. Les Bâtiments-Marché noir viendront avec le camp. Aujourd’hui, les
       Remparts ne font que réparer (pas encore de tourelles), et la Réserve et le Stockage n’existent pas encore.
     </p>
+    <p class="note">
+      <b>Génération II au plus</b> (D904) : pendant le développement, tout ce qui a des générations s’arrête à la Gen II (équipements de
+      la Centrale, robots ROBX, baies, androïdes, tourelles, reines de couvée). Les Gen III à V d’avant sont devenues des Gen II, dans les
+      bases, au Comptoir et au Centre de recyclage ; le Fusionneur ne fait plus que des Gen II (dix d’origine donnent une Gen II).
+    </p>
 
     <h3 id="wiki-batiments">Bâtiments-Colonie</h3>
     <p class="note">
@@ -351,12 +356,12 @@
     </table>
     <p class="note">
       <b>Tourelles</b> : deux catégories, <b>contre Sol</b> et <b>contre Air</b>, et des familles, chacune un type d’attaque. Chaque famille
-      va de la Gen I à la Gen V, vendue par Defense Steel ; la Gen 0 est le vieux stock de tourelles UV trouvé à l’arrivée. Elles se montent
+      existe en Gen I et Gen II (D904), vendue par Defense Steel ; la Gen 0 est le vieux stock de tourelles UV trouvé à l’arrivée. Elles se montent
       dans le Poste de combat d’un véhicule (plusieurs familles à la fois) ou se posent au Périmètre. Puissance et prix par génération :
       les mêmes pour toutes les familles.
     </p>
     <table>
-      <thead><tr><th></th><th>Famille</th><th>Attaque</th><th>Catégories</th><th>Puissance (Gen 0 à V)</th><th>Prix (Gen I à V)</th></tr></thead>
+      <thead><tr><th></th><th>Famille</th><th>Attaque</th><th>Catégories</th><th>Puissance (Gen 0 à II)</th><th>Prix (Gen I et II)</th></tr></thead>
       <tbody>
         {#each tr.famille.filter((f) => garde(f.id, familles[f.id], attaques[f.attaque])) as f (f.id)}
           <tr>

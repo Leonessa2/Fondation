@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 10;
+pub const VERSION_ETAT: u32 = 11;
 
 /// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
 pub const EPSILON: f64 = 1e-9;
@@ -847,7 +847,91 @@ impl EtatBase {
     /// (`if self.version < …`).
     pub fn mettre_a_jour(&mut self) {
         self.poser_gisements();
+        if self.version < 11 {
+            self.ramener_a_la_gen_2();
+        }
         self.version = VERSION_ETAT;
+    }
+
+    /// D904 (Jonathan, 11/12 : « Gen. 2 partout ») : les générations III à V quittent le jeu. Ce qu'une base en
+    /// avait devient sa version Gen II : objets rangés (Entrepôt, bâtiments, flottes, véhicules), équipements de la
+    /// Centrale, robots de la Foreuse, baies, androïdes et équipe de maintenance.
+    pub fn ramener_a_la_gen_2(&mut self) {
+        let d = self.donnees();
+        let objet = |nom: &str| -> Option<String> {
+            // Une clé « batiment:objet » garde son bâtiment.
+            let (avant, seul) = match nom.rsplit_once(':') {
+                Some((b, o)) => (format!("{b}:"), o),
+                None => (String::new(), nom),
+            };
+            if d.objet(seul).is_some() {
+                return None;
+            }
+            let (racine, g) = crate::actions::generation_de(seul)?;
+            let gen2 = format!("{racine}_2");
+            (g > 2 && d.objet(&gen2).is_some()).then(|| format!("{avant}{gen2}"))
+        };
+        let stocks = |m: &mut BTreeMap<String, f64>| {
+            let vieux: Vec<String> = m.keys().filter(|k| objet(k).is_some()).cloned().collect();
+            for k in vieux {
+                let q = m.remove(&k).unwrap_or(0.0);
+                *m.entry(objet(&k).unwrap_or(k)).or_insert(0.0) += q;
+            }
+        };
+        let liste = |v: &mut Vec<String>| {
+            for nom in v.iter_mut() {
+                if let Some(n) = objet(nom) {
+                    *nom = n;
+                }
+            }
+        };
+        let vaisseau = |v: &mut Vaisseau| {
+            liste(&mut v.equipements);
+            for contenu in v.contenus.values_mut() {
+                stocks(contenu);
+            }
+        };
+        stocks(&mut self.entrepot);
+        stocks(&mut self.commandes_livrees);
+        liste(&mut self.tourelles);
+        for v in self.modules.values_mut() {
+            liste(v);
+        }
+        for o in [
+            &mut self.plan_fusion,
+            &mut self.faconneuse.recette,
+            &mut self.chantier.recette,
+        ] {
+            if let Some(n) = o.as_deref().and_then(objet) {
+                *o = Some(n);
+            }
+        }
+        self.hangar.iter_mut().for_each(vaisseau);
+        for f in &mut self.flottes {
+            stocks(&mut f.soute);
+            f.vaisseaux.iter_mut().for_each(vaisseau);
+        }
+        for ligne in &mut self.centrale.lignes {
+            for g in ligne
+                .pompes
+                .iter_mut()
+                .chain(ligne.chaudieres.iter_mut())
+                .chain(ligne.turbines.iter_mut())
+                .flatten()
+            {
+                *g = (*g).min(2);
+            }
+        }
+        let c = &mut self.commandement;
+        for g in c
+            .personnel
+            .iter_mut()
+            .chain(c.baies.iter_mut())
+            .chain(c.maintenance.iter_mut())
+            .chain(self.foreuse.robots.iter_mut())
+        {
+            *g = (*g).min(2);
+        }
     }
 
     /// L'IA du joueur s'installe au Commandement et devient l'Opérateur de la base.
@@ -1361,6 +1445,34 @@ impl EtatBase {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// D904 : une base d'avant garde ses objets, ramenés à la Gen II.
+    #[test]
+    fn les_gen_3_a_5_deviennent_des_gen_2() {
+        let mut base = EtatBase::neuve(0);
+        base.version = 10;
+        base.entrepot.insert("pompe_2".into(), 1.0);
+        base.entrepot.insert("pompe_5".into(), 2.0);
+        base.entrepot.insert("robx_4".into(), 1.0);
+        base.entrepot.insert("fusionneur:turbine_3".into(), 3.0);
+        base.tourelles = vec!["tourelle_laser_sol_4".into(), "tourelle_uv_sol_0".into()];
+        base.centrale.lignes[0].chaudieres = vec![Some(5), Some(1)];
+        base.foreuse.robots = vec![3, 1];
+        base.commandement.personnel = vec![0, 5];
+        base.mettre_a_jour();
+        assert_eq!(base.version, VERSION_ETAT);
+        assert_eq!(base.stock("pompe_2"), 3.0);
+        assert_eq!(base.stock("pompe_5"), 0.0);
+        assert_eq!(base.stock("robx_2"), 1.0);
+        assert_eq!(base.stock("fusionneur:turbine_2"), 3.0);
+        assert_eq!(
+            base.tourelles,
+            ["tourelle_laser_sol_2", "tourelle_uv_sol_0"]
+        );
+        assert_eq!(base.centrale.lignes[0].chaudieres, vec![Some(2), Some(1)]);
+        assert_eq!(base.foreuse.robots, vec![2, 1]);
+        assert_eq!(base.commandement.personnel, vec![0, 2]);
+    }
 
     #[test]
     fn la_base_neuve_a_tout_au_niveau_0() {

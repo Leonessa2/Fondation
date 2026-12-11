@@ -80,9 +80,9 @@ tourelles = [
   "tourelle_mitrailleuse_sol_2", "tourelle_mitrailleuse_sol_2", "tourelle_mitrailleuse_sol_2", "tourelle_mitrailleuse_sol_2",
   "tourelle_obus_sol_2", "tourelle_obus_sol_2", "tourelle_laser_sol_2", "tourelle_laser_sol_2",
   "tourelle_mitrailleuse_air_2", "tourelle_mitrailleuse_air_2",
-  "tourelle_laser_air_2", "tourelle_laser_air_2", "tourelle_obus_sol_3", "tourelle_obus_sol_3",
-  "tourelle_mitrailleuse_sol_3", "tourelle_mitrailleuse_sol_3", "tourelle_laser_sol_3", "tourelle_laser_sol_3",
-  "tourelle_mitrailleuse_air_3", "tourelle_mitrailleuse_air_3", "tourelle_laser_air_3", "tourelle_laser_air_3",
+  "tourelle_laser_air_2", "tourelle_laser_air_2", "tourelle_obus_sol_2", "tourelle_obus_sol_2",
+  "tourelle_mitrailleuse_sol_2", "tourelle_mitrailleuse_sol_2", "tourelle_laser_sol_2", "tourelle_laser_sol_2",
+  "tourelle_mitrailleuse_air_2", "tourelle_mitrailleuse_air_2", "tourelle_laser_air_2", "tourelle_laser_air_2",
 ]
 
 # D864 (Jonathan, 09/12) : « elle envoie son stock par l'intermédiaire des Superviseurs, qui véhiculent entre eux la

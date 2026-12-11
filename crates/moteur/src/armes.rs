@@ -325,12 +325,12 @@ mod tests {
         assert_eq!(t.famille.attaque, Attaque::Magique);
         assert_eq!((t.contre, t.generation), (Contre::Sol, 0));
         assert_eq!(
-            lire(r, "tourelle_laser_air_5").map(|t| t.contre),
+            lire(r, "tourelle_laser_air_2").map(|t| t.contre),
             Some(Contre::Air)
         );
-        // Pas d'obus contre Air, pas de Gen VI, pas de vieux stock laser.
+        // Pas d'obus contre Air, pas de Gen III (D904 : Gen. II au plus), pas de vieux stock laser.
         assert!(lire(r, "tourelle_obus_air_1").is_none());
-        assert!(lire(r, "tourelle_uv_sol_6").is_none());
+        assert!(lire(r, "tourelle_uv_sol_3").is_none());
         assert!(lire(r, "tourelle_laser_sol_0").is_none());
         for id in toutes(r) {
             assert!(d.objet(&id).is_some(), "{id}");
@@ -342,7 +342,7 @@ mod tests {
         assert!(poste
             .accepte
             .iter()
-            .any(|a| a == "tourelle_mitrailleuse_air_3"));
+            .any(|a| a == "tourelle_mitrailleuse_air_2"));
         assert!(!poste.accepte.iter().any(|a| a == TOUTES));
         let vendue = |id: &str| {
             d.metropole

@@ -4,4 +4,4 @@ Ces fichiers sont une **copie** des documents du projet Fondation (dossier `docs
 hors dépôt). Ne pas les modifier ici : modifier l'original, puis relancer
 `outils/copier-docs.ps1`.
 
-Dernière copie : 11/12/2026 10:15.
+Dernière copie : 11/12/2026 10:43.

@@ -1771,8 +1771,9 @@ mod tests {
     fn les_fichiers_se_lisent() {
         let d = lire().expect("fichiers valides");
         assert_eq!(d.batiments.regles.niveau_max, 50);
-        assert_eq!(d.centrale.generations.len(), 6);
-        assert_eq!(d.production.foreuse.robx.len(), 5);
+        // D904 : d'origine, Gen I et Gen II.
+        assert_eq!(d.centrale.generations.len(), 3);
+        assert_eq!(d.production.foreuse.robx.len(), 2);
     }
 
     #[test]
@@ -1861,9 +1862,14 @@ mod tests {
                 cites.push(objet_equipement(piece, g));
             }
         }
-        for g in 1..=5u8 {
+        // D904 : Gen. II au plus partout ; chaque génération des données a son objet.
+        for g in 1..=d.production.foreuse.robx.len() as u8 {
             cites.push(format!("robx_{g}"));
+        }
+        for g in 1..=d.production.commandement.baie_gpu.len() as u8 {
             cites.push(format!("baie_{g}"));
+        }
+        for g in 1..=d.production.commandement.androide_cpu.len() as u8 {
             cites.push(format!("androide_{g}"));
         }
         for outil in crate::types::Outil::TOUS {

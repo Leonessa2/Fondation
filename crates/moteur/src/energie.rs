@@ -457,13 +457,19 @@ mod tests {
     }
 
     #[test]
-    fn le_nucleaire_demande_une_chaudiere_gen_4() {
+    fn le_nucleaire_demande_une_chaudiere_gen_2() {
         let regles = &donnees().centrale;
         let mut centrale = centrale_niv6();
         centrale.stock.clear();
         centrale.stock.insert(Combustible::Nucleaire, 5.0);
+        // D904 : Gen. II au plus ; le nucléaire demande une chaudière Gen II (avant, Gen IV).
+        for ligne in &mut centrale.lignes {
+            for c in ligne.chaudieres.iter_mut().filter(|c| c.is_some()) {
+                *c = Some(1);
+            }
+        }
         assert_eq!(calculer(regles, &centrale, 100.0, 1.0).net_mw, 0.0);
-        centrale.lignes[0].chaudieres = vec![Some(4)];
+        centrale.lignes[0].chaudieres = vec![Some(2)];
         let calcul = calculer(regles, &centrale, 100.0, 1.0);
         assert_eq!(calcul.lignes[0].combustible, Some(Combustible::Nucleaire));
     }
