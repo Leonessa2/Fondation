@@ -474,6 +474,15 @@ fn est(d: &Donnees, objet: &str, categorie: &str) -> bool {
 
 fn logistique(j: &mut Tentatives, etat: &mut EtatBase, t: i64, confort: bool) {
     let d = j.d;
+    // D887 : ce que fore l'Excavation reste dans son stockage ; le joueur le vide vers l'Entrepôt à chaque passage.
+    j.essai(
+        etat,
+        &Action::Vider {
+            batiment: IdBatiment::Foreuse,
+        },
+        t,
+        false,
+    );
     // Raffinerie : vider, puis recharger avec les roches (et le minerai brut).
     j.essai(
         etat,
