@@ -26,4 +26,8 @@ gisements: Array<string>,
  * D838 : l'heure du jeu, par ligne, avant laquelle on ne peut plus changer sa source (une ligne
  * absente se change tout de suite).
  */
-changements: Array<number>, };
+changements: Array<number>, 
+/**
+ * D943 : les lignes où est posé un module de vidage (rangs, dans l'ordre).
+ */
+vidages?: Array<number>, };

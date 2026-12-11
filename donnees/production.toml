@@ -204,6 +204,43 @@ quantite = 10.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "fil", quantite = 1.0 }]
 
+# D943 (Jonathan, Q-K145, Q-K139 : « un module acheté aux Workers ») : les modules de ligne, fabriqués par la ligue
+# Worker à la Façonneuse et revendus au Comptoir. Le module de vidage se pose dans une ligne de l'Excavation et la vide
+# dans l'Entrepôt quand son stockage atteint vidage_pct ; le module de ravitaillement se pose dans une ligne de la
+# Centrale et remplit le stock de combustible de la Centrale depuis l'Entrepôt sous un seuil réglable (en % de sa
+# capacité, seuil_pct par défaut), jusqu'à pleine capacité ou d'une quantité fixe. Chacun occupe cpu CPU. PROVISOIRE
+# (Q-K154) : recettes, CPU par défaut, seuil.
+[[faconneuse.recette]]
+id = "module_vidage"
+sortie = "module_vidage"
+quantite = 1.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 4.0 }, { objet = "fil", quantite = 2.0 }]
+
+[[faconneuse.recette]]
+id = "module_ravitaillement"
+sortie = "module_ravitaillement"
+quantite = 1.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 4.0 }, { objet = "fil", quantite = 3.0 }]
+
+# D943 (Jonathan, Q-K135 : « le plan est un consommable, on ne peut en produire qu'un par plan ; plaques + fil +
+# 3 Gen I ») : chaque équipement qui a une Gen I et une Gen II a son plan (« plan_<équipement> »), vendu en Métropole
+# aux Workers par la compagnie de sa Gen I (prix_pct du prix de la Gen I) ; à la Façonneuse (ligue Worker), un plan,
+# gen1 Gen I, des plaques et du fil donnent une Gen II. PROVISOIRE (Q-K154) : quantités et prix.
+[faconneuse.plans]
+gen1 = 3.0
+plaques = 2.0
+fil = 2.0
+prix_pct = 50.0
+
+[modules_ligne]
+vidage = "module_vidage"
+ravitaillement = "module_ravitaillement"
+cpu = 2
+vidage_pct = 85.0
+seuil_pct = 20.0
+
 [recycleur]
 # Broie les déchets : base_kg_h × (1 + par_niveau × (n−1)) (D552). Il traite d'abord les scories qu'on
 # lui a données (« charge », dans son stockage), puis, en automatique, celles de l'Entrepôt.

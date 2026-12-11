@@ -152,13 +152,15 @@ pub fn cpu_total(d: &Donnees, etat: &EtatBase) -> u32 {
     ia + personnel
 }
 
-/// CPU occupé par les bâtiments (tous sauf le Commandement).
+/// CPU occupé par les bâtiments (tous sauf le Commandement) et, D943, par les modules de ligne.
 pub fn cpu_utilise(d: &Donnees, etat: &EtatBase) -> u32 {
-    etat.batiments
+    let batiments: u32 = etat
+        .batiments
         .iter()
         .filter(|(id, _)| **id != IdBatiment::Commandement)
         .map(|(_, b)| cpu_du_niveau(b.niveau, d.batiments.regles.cpu_tranche_niveaux))
-        .sum()
+        .sum();
+    batiments + crate::modules_ligne::cpu(d, etat)
 }
 
 struct Robots {

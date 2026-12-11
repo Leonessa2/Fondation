@@ -628,6 +628,19 @@ categorie = "module"
 vrac = false
 poids_kg = 120.0
 
+# D943 : les modules de ligne des Workers (Excavation, Centrale). PROVISOIRE : poids.
+[[objet]]
+id = "module_vidage"
+categorie = "module"
+vrac = false
+poids_kg = 60.0
+
+[[objet]]
+id = "module_ravitaillement"
+categorie = "module"
+vrac = false
+poids_kg = 80.0
+
 # Les drones de CoyoTech (D648) : ils s'utilisent depuis son enseigne, un par envoi.
 [[objet]]
 id = "drone_espion"

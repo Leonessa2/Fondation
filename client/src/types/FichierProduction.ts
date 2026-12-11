@@ -6,6 +6,7 @@ import type { ReglesFaconneuse } from "./ReglesFaconneuse";
 import type { ReglesFonderie } from "./ReglesFonderie";
 import type { ReglesForeuse } from "./ReglesForeuse";
 import type { ReglesFusionneur } from "./ReglesFusionneur";
+import type { ReglesModulesLigne } from "./ReglesModulesLigne";
 import type { ReglesPerimetre } from "./ReglesPerimetre";
 import type { ReglesRaffinerie } from "./ReglesRaffinerie";
 import type { ReglesRecycleur } from "./ReglesRecycleur";
@@ -14,4 +15,8 @@ import type { ReglesSpatioport } from "./ReglesSpatioport";
 /**
  * Contenu de `donnees/production.toml` (BIBLE §5.4.3).
  */
-export type FichierProduction = { entrepot: ReglesEntrepot, commandement: ReglesCommandement, spatioport: ReglesSpatioport, foreuse: ReglesForeuse, perimetre: ReglesPerimetre, raffinerie: ReglesRaffinerie, fonderie: ReglesFonderie, faconneuse: ReglesFaconneuse, recycleur: ReglesRecycleur, chantier: ReglesChantier, fusionneur: ReglesFusionneur, };
+export type FichierProduction = { entrepot: ReglesEntrepot, commandement: ReglesCommandement, spatioport: ReglesSpatioport, foreuse: ReglesForeuse, perimetre: ReglesPerimetre, raffinerie: ReglesRaffinerie, fonderie: ReglesFonderie, faconneuse: ReglesFaconneuse, recycleur: ReglesRecycleur, chantier: ReglesChantier, fusionneur: ReglesFusionneur, 
+/**
+ * D943 : les modules de ligne des Workers.
+ */
+modules_ligne: ReglesModulesLigne, };

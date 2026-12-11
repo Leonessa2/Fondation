@@ -477,6 +477,10 @@ pub struct Ligne {
     #[serde(default)]
     #[ts(type = "number")]
     pub abo_eau_fin: i64,
+    /// D943 : le module de ravitaillement posé dans la ligne, et son réglage.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub ravitaillement: Option<crate::modules_ligne::Ravitaillement>,
 }
 
 impl Ligne {
@@ -594,6 +598,10 @@ pub struct EtatForeuse {
     #[serde(default)]
     #[ts(type = "Array<number>")]
     pub changements: Vec<i64>,
+    /// D943 : les lignes où est posé un module de vidage (rangs, dans l'ordre).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(type = "Array<number>")]
+    pub vidages: Vec<usize>,
 }
 
 /// Les lignes de la Raffinerie (D549) : la roche que traite chacune (aucune : à l'arrêt). Une ligne
@@ -728,6 +736,7 @@ impl EtatBase {
                 sources: Vec::new(),
                 gisements: Vec::new(),
                 changements: Vec::new(),
+                vidages: Vec::new(),
             },
             raffinerie: EtatRaffinerie::default(),
             recycleur: EtatRecycleur::default(),

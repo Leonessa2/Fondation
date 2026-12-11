@@ -49,6 +49,7 @@ pub mod leplein;
 pub mod logistique;
 pub mod marche_noir;
 pub mod marees;
+pub mod modules_ligne;
 pub mod parlement;
 pub mod raids;
 pub mod recyclage;

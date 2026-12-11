@@ -24,6 +24,7 @@
   let { vue, seule = null }: { vue: VueBase; seule?: number | null } = $props();
 
   const t = textes.jeu.mine;
+  const tm = textes.jeu.modules_ligne;
   const tp = textes.jeu.production;
   const noms: Record<string, { nom: string }> = textes.jeu.batiments;
   const catalogue = jeu.catalogue!;
@@ -129,6 +130,17 @@
         >
           {t.reglages}
         </button>
+        <!-- D943 : le module de vidage de la ligne (fabriqué par les Workers) ; sa fiche s'ouvre dans le visiophone. -->
+        <button
+          class="btn sm ghost regl module"
+          class:pose={(vue.etat.foreuse.vidages ?? []).includes(ligne.i)}
+          class:choisi={estSelection({ genre: 'module_ligne', batiment: 'foreuse', ligne: ligne.i })}
+          aria-pressed={estSelection({ genre: 'module_ligne', batiment: 'foreuse', ligne: ligne.i })}
+          disabled={!libre}
+          onclick={() => basculer({ genre: 'module_ligne', batiment: 'foreuse', ligne: ligne.i })}
+        >
+          {tm.bouton_vidage} · {(vue.etat.foreuse.vidages ?? []).includes(ligne.i) ? tm.pose : tm.sans_module}
+        </button>
         {#if ligne.attente > 0}
           <p class="attente">
             <Icone trace={SIGNES.cadenas} taille={12} />
@@ -224,6 +236,11 @@
 {/if}
 
 <style>
+
+  .regl.module.pose {
+    border-color: rgba(63, 214, 198, 0.6);
+    color: #3fd6c6;
+  }
   .entree {
     display: flex;
     flex-direction: column;

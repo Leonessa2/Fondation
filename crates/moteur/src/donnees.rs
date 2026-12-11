@@ -320,6 +320,38 @@ pub struct FichierProduction {
     pub recycleur: ReglesRecycleur,
     pub chantier: ReglesChantier,
     pub fusionneur: ReglesFusionneur,
+    /// D943 : les modules de ligne des Workers.
+    pub modules_ligne: ReglesModulesLigne,
+}
+
+/// D943 : les modules de ligne (Q-K145, Q-K139) : le vidage de l'Excavation, le ravitaillement de la Centrale.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesModulesLigne {
+    /// L'objet du module de vidage (une ligne de l'Excavation).
+    pub vidage: String,
+    /// L'objet du module de ravitaillement (une ligne de la Centrale).
+    pub ravitaillement: String,
+    /// Le CPU qu'occupe chaque module posé.
+    pub cpu: u32,
+    /// Le stockage de l'Excavation se vide dans l'Entrepôt à ce remplissage (%).
+    pub vidage_pct: f64,
+    /// Le seuil de ravitaillement d'un module neuf, en % de la capacité de la Centrale.
+    pub seuil_pct: f64,
+}
+
+/// D943 : les plans de Gen II (Q-K135), consommés à la Façonneuse.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesPlans {
+    /// Les Gen I du même équipement par Gen II.
+    pub gen1: f64,
+    pub plaques: f64,
+    pub fil: f64,
+    /// Le prix d'un plan en Métropole, en % du prix de la Gen I.
+    pub prix_pct: f64,
 }
 
 /// Le Spatioport : places des vaisseaux actifs et nombre de flottes (D536, D537).
@@ -563,6 +595,8 @@ pub struct ReglesFaconneuse {
     pub par_niveau: f64,
     #[serde(rename = "recette")]
     pub recettes: Vec<RecetteFaconneuse>,
+    /// D943 : les plans de Gen II (leurs recettes sont ajoutées par `modules_ligne::deployer`).
+    pub plans: ReglesPlans,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -1663,6 +1697,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         front: toml::from_str(FRONT_TOML)?,
     };
     crate::armes::deployer(&mut d);
+    crate::modules_ligne::deployer(&mut d);
     placer_missions(&mut d);
     Ok(d)
 }

@@ -197,6 +197,22 @@
       la Centrale, robots ROBX, baies, androïdes, tourelles, reines de couvée). Les Gen III à V d’avant sont devenues des Gen II, dans les
       bases, au Comptoir et au Centre de recyclage ; le Fusionneur ne fait plus que des Gen II (dix Gen I donnent une Gen II, D911). <b>Plus de pièces de Centrale d’origine</b> (D911) : la ligne de départ est Gen I, les pièces d’origine des bases existantes sont devenues des Gen I.
     </p>
+    <p class="note">
+      <b>Plans de Gen II</b> (D943) : chaque équipement qui a une Gen I et une Gen II a son plan, vendu en Métropole aux seuls Workers
+      par la compagnie de sa Gen I ({c.production.faconneuse.plans.prix_pct} % du prix de la Gen I). Un plan est un consommable : à la
+      Façonneuse (ligue Worker), un plan, {c.production.faconneuse.plans.gen1} Gen I du même équipement,
+      {c.production.faconneuse.plans.plaques} plaques et {c.production.faconneuse.plans.fil} fils donnent <b>une</b> Gen II.
+      Le Fusionneur reste une autre voie (dix Gen I).
+    </p>
+    <p class="note">
+      <b>Modules de ligne</b> (D943) : fabriqués par les Workers à la Façonneuse et revendus au Comptoir. Chacun occupe
+      {c.production.modules_ligne.cpu} CPU. Le <b>module de vidage</b> se pose dans une ligne de l’Excavation : dès que son stockage
+      atteint {c.production.modules_ligne.vidage_pct} %, il le vide dans l’Entrepôt (autant que l’Entrepôt en tient). Le
+      <b>module de ravitaillement</b> se pose dans une ligne de la Centrale (encart « Ravitaillement » de l’étage des chaudières) :
+      quand le combustible de la ligne (le premier de son ordre que l’Entrepôt a) passe sous son seuil (en % de la capacité de la
+      Centrale, {c.production.modules_ligne.seuil_pct} % au départ), il remplit le stock de la Centrale depuis l’Entrepôt, jusqu’à
+      pleine capacité ou d’une quantité fixe. Un module se pose, se règle et se range depuis sa fiche dans le visiophone.
+    </p>
 
     <h3 id="wiki-batiments">Bâtiments-Colonie</h3>
     <p class="note">

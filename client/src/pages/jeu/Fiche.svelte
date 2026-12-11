@@ -61,6 +61,7 @@
   import ReglagesNappe from './ReglagesNappe.svelte';
   import ReglagesAboEau from './ReglagesAboEau.svelte';
   import ReglagesSource from './ReglagesSource.svelte';
+  import ModuleLigne from './ModuleLigne.svelte';
 
   // `batiment` : le bâtiment ouvert, qui décide de ce qu'on propose pour l'objet sélectionné.
   let { vue, batiment = null }: { vue: VueBase; batiment?: IdBatiment | null } = $props();
@@ -385,6 +386,8 @@
                 ? tc.sources.titre
                 : s.genre === 'source'
                   ? textes.jeu.mine.titre_reglages
+                : s.genre === 'module_ligne'
+                  ? textes.jeu.modules_ligne.titre
                 : s.genre === 'nappe'
                   ? tc.abos.nappe
                 : s.genre === 'abo_eau'
@@ -451,6 +454,10 @@
         return a(BATIMENTS.centrale, t.titre_puissance, tc.reglages_generaux, undefined, BANNIERES.centrale);
       case 'source':
         return a(BATIMENTS.foreuse, noms.foreuse.nom, remplir(t.ligne_n, { n: s.ligne + 1 }), undefined, BANNIERES.foreuse);
+      case 'module_ligne': {
+        const objet = s.batiment === 'foreuse' ? catalogue.production.modules_ligne.vidage : catalogue.production.modules_ligne.ravitaillement;
+        return a(dessinObjet(objet, 'module'), nomObjet(objet), `${noms[s.batiment].nom} · ${remplir(t.ligne_n, { n: s.ligne + 1 })}`, undefined, photoObjet(objet));
+      }
       case 'nappe':
         return a(PIECES.pompe, tc.abos.nappe, remplir(t.ligne_n, { n: s.ligne + 1 }), undefined, PHOTOS_PIECES.pompe);
       case 'abo_eau':
@@ -936,6 +943,8 @@
         <button class="btn sm ghost bloc" onclick={() => basculer({ genre: 'combustibles', ligne: null })}>{tc.ordre_combustibles}</button>
       {:else if s.genre === 'source'}
         <ReglagesSource {vue} ligne={s.ligne} />
+      {:else if s.genre === 'module_ligne'}
+        <ModuleLigne {vue} batiment={s.batiment} ligne={s.ligne} />
       {:else if s.genre === 'nappe'}
         <ReglagesNappe {vue} ligne={s.ligne} />
       {:else if s.genre === 'abo_eau'}

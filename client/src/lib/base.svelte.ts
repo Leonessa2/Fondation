@@ -381,6 +381,8 @@ export function fiche(objet: string): FicheObjet | undefined {
 export function nomObjet(objet: string): string {
   const noms: Record<string, string> = textes.jeu.objets;
   if (noms[objet]) return noms[objet];
+  // D943 : le plan de Gen II d'un équipement.
+  if (objet.startsWith('plan_')) return textes.jeu.modules_ligne.plan.replace('{nom}', nomObjet(`${objet.slice(5)}_2`));
   const coupe = objet.lastIndexOf('_');
   const racine = objet.slice(0, coupe);
   const generation = Number(objet.slice(coupe + 1));

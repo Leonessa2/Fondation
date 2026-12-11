@@ -194,6 +194,8 @@ fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         let bilan = bilan::calculer_avec(d, etat);
         let pas = prochain_pas(d, etat, &bilan).min(reste_h);
         appliquer(d, etat, &bilan, pas);
+        // D943 : les modules de ligne vident l'Excavation et ravitaillent la Centrale.
+        crate::modules_ligne::agir(d, etat);
         reste_h -= pas;
         morceaux += 1;
     }
@@ -245,6 +247,10 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
         .filter(|&t| t > etat.calcule_le)
     {
         plus_tot((fin - etat.calcule_le) as f64 / 3600.0);
+    }
+    // D943 : un module de ligne a à agir.
+    if let Some(t) = crate::modules_ligne::prochain(d, etat, bilan) {
+        plus_tot(t);
     }
     // Un stock de l'Entrepôt se vide.
     for (objet, &debit) in &bilan.debits {

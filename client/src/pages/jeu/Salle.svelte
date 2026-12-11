@@ -36,6 +36,7 @@
   const piecesVues = $derived(PIECES_LIGNE.filter((piece) => !seul || piece === mode));
 
   const t = textes.jeu.centrale;
+  const tml = textes.jeu.modules_ligne;
   const generations = textes.jeu.generations;
   const catalogue = jeu.catalogue!;
   const UNITES: Record<Piece, string> = { pompe: 'm³/h', chaudiere: 'm³/h', turbine: 't/h' };
@@ -573,6 +574,28 @@
                         {remplir(ta.sur_abonnement, { n: nombre(capaciteAbo(id)), unite: UNITE_ABO[id] })}
                       </p>
                     {/if}
+                  </div>
+                {/if}
+                {#if piece === 'chaudiere' && !debut}
+                  <!-- D943 (Jonathan, Q-K139 : « le module de ravitaillement est par ligne, on peut lui donner un seuil ou une
+                       quantité définie ») : il remplit le stock de la Centrale depuis l'Entrepôt ; sa fiche s'ouvre dans le panneau. -->
+                  {@const rav = ligne.ravitaillement ?? null}
+                  <div class="encart ravitaillement" class:actif={rav !== null}>
+                    <p class="et">
+                      <span class="voyant" aria-hidden="true"></span>{tml.bouton_ravitaillement}
+                      <button
+                        class="en-regl"
+                        aria-pressed={estSelection({ genre: 'module_ligne', batiment: 'centrale', ligne: i })}
+                        onclick={() => basculer({ genre: 'module_ligne', batiment: 'centrale', ligne: i })}
+                      >
+                        {t.reglages_etage}
+                      </button>
+                    </p>
+                    <p class="enote">
+                      {rav
+                        ? `${remplir(tml.seuil, { pct: nombre(rav.seuil_pct) })} · ${rav.quantite_kg != null ? `${nombre(rav.quantite_kg)} kg` : tml.plein}`
+                        : tml.sans_module}
+                    </p>
                   </div>
                 {/if}
                 {#if piece === 'pompe' && mode === 'pompe'}
@@ -1149,6 +1172,13 @@
   }
   .res.elec.actif {
     border-color: rgba(255, 209, 102, 0.6);
+  }
+  .encart.ravitaillement.actif {
+    border-color: rgba(63, 214, 198, 0.6);
+  }
+  .ravitaillement.actif .voyant {
+    background: #3fd6c6;
+    box-shadow: 0 0 6px #3fd6c6;
   }
   .encart.nappe {
     border-color: rgba(63, 214, 198, 0.6);

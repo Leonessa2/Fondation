@@ -613,6 +613,8 @@
       "ferraille": "Ferraille",
       "presse": "Presse",
       "bras_chargeur": "Bras chargeur",
+      "module_vidage": "Module de vidage",
+      "module_ravitaillement": "Module de ravitaillement",
       "kit_fonderie": "Fonderie (kit)",
       "kit_recycleur": "Recycleur (kit)",
       "kit_faconneuse": "Façonneuse (kit)",
@@ -4160,7 +4162,9 @@
       },
       "effets_modules": {
         "presse": "Ouvre les recettes de pièces au Chantier.",
-        "bras_chargeur": "Charge le Recycleur tout seul depuis l’Entrepôt."
+        "bras_chargeur": "Charge le Recycleur tout seul depuis l’Entrepôt.",
+        "module_vidage": "Se pose dans une ligne de l’Excavation : vide son stockage dans l’Entrepôt à 85 %.",
+        "module_ravitaillement": "Se pose dans une ligne de la Centrale : la ravitaille depuis l’Entrepôt sous un seuil."
       }
     },
     "recyclage": {
@@ -4262,6 +4266,32 @@
       },
       "retire": "{nom} : rangé dans l’Entrepôt.",
       "libre": "Emplacement libre"
+    },
+    "modules_ligne": {
+      "titre": "Module de la ligne",
+      "aide_vidage": "Posé dans une ligne de l’Excavation, il vide son stockage dans l’Entrepôt dès qu’il atteint {pct} % de sa capacité (autant que l’Entrepôt en tient). Il occupe {cpu} CPU.",
+      "aide_ravitaillement": "Posé dans une ligne de la Centrale, il remplit le stock de combustible de la Centrale depuis l’Entrepôt dès que le combustible de la ligne passe sous son seuil : jusqu’à pleine capacité, ou d’une quantité fixe. Il occupe {cpu} CPU.",
+      "origine": "Fabriqué par les Workers à la Façonneuse, il s’achète au Comptoir.",
+      "pose": "Posé",
+      "poser": "Poser le module ({n} à l’Entrepôt)",
+      "aucun_stock": "Aucun à l’Entrepôt.",
+      "cpu_manque": "Il faut {cpu} CPU libres ({libres} libres).",
+      "pose_fait": "Ligne {n} : module posé.",
+      "retire_fait": "Ligne {n} : module rangé dans l’Entrepôt.",
+      "ranger": "Ranger dans l’Entrepôt",
+      "seuil": "Seuil : sous {pct} % de la capacité",
+      "quantite": "Apport à chaque fois",
+      "plein": "Jusqu’à pleine capacité",
+      "fixe": "Quantité fixe (kg)",
+      "valider": "Valider",
+      "regle_fait": "Ligne {n} : ravitaillement réglé.",
+      "combustible": "Ravitaille : {nom}",
+      "aucun_combustible": "Aucun combustible de la ligne à l’Entrepôt.",
+      "etat_vidage": "Stockage : {pct} % · vidé à {seuil} %",
+      "bouton_vidage": "Vidage auto",
+      "bouton_ravitaillement": "Ravitaillement",
+      "sans_module": "Sans module",
+      "plan": "Plan · {nom}"
     },
     "resume_lignes": {
       "lignes": "Lignes",

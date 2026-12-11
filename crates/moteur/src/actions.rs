@@ -386,6 +386,25 @@ pub enum Action {
         batiment: IdBatiment,
         objet: String,
     },
+    /// D943 : poser un module de ligne de l'Entrepôt (vidage : Excavation ; ravitaillement : Centrale).
+    PoserModuleLigne {
+        batiment: IdBatiment,
+        ligne: usize,
+    },
+    /// D943 : retirer le module d'une ligne vers l'Entrepôt.
+    RetirerModuleLigne {
+        batiment: IdBatiment,
+        ligne: usize,
+    },
+    /// D943 : régler le module de ravitaillement d'une ligne de la Centrale : son seuil (en % de la capacité) et ce
+    /// qu'il apporte à chaque fois (aucun : jusqu'à pleine capacité).
+    ReglerRavitaillement {
+        ligne: usize,
+        seuil_pct: f64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        quantite_kg: Option<f64>,
+    },
     /// Fusionner des équipements chargés dans le Fusionneur (D572) : « nombre » objets de génération
     /// n donnent un objet de génération n + « saut ». `fois` : combien de fusions d'un coup.
     Fusionner {
@@ -3015,6 +3034,17 @@ fn appliquer(
             etat.ajouter(objet, 1.0);
             Ok(())
         }
+        Action::PoserModuleLigne { batiment, ligne } => {
+            crate::modules_ligne::poser(d, etat, *batiment, *ligne)
+        }
+        Action::RetirerModuleLigne { batiment, ligne } => {
+            crate::modules_ligne::retirer(d, etat, *batiment, *ligne)
+        }
+        Action::ReglerRavitaillement {
+            ligne,
+            seuil_pct,
+            quantite_kg,
+        } => crate::modules_ligne::regler(etat, *ligne, *seuil_pct, *quantite_kg),
         Action::Fusionner { objet, fois } => {
             let regles = &d.production.fusionneur;
             let fb = IdBatiment::Fusionneur;
