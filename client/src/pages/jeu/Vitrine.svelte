@@ -162,8 +162,7 @@
               <b class="nom">{nomObjet(article.objet)}</b>
               {#if e}<span class="effet">{e}</span>{/if}
               <span class="possede">
-                {remplir(t.tu_en_as, { n: n >= 1 ? quantiteCourte(article.objet, n) : '0' })}{#if revente}
-                  · {remplir(t.rachat, { tx: prixFormat.format(rachatDuJour(vue, catalogue, article.objet, article.compagnie) ?? 0) })}{/if}
+                {remplir(t.tu_en_as, { n: n >= 1 ? quantiteCourte(article.objet, n) : '0' })}{#if revente}{' · '}{remplir(t.rachat, { tx: prixFormat.format(rachatDuJour(vue, catalogue, article.objet, article.compagnie) ?? 0) })}{/if}
                 {#if revente && enStock(article.objet) >= 1}
                   · <button class="lien" onclick={() => revendre(article)}>{t.revendre}</button>
                 {/if}
