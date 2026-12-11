@@ -17,7 +17,7 @@
     superviseurDe,
   } from '../../lib/combat.svelte';
   import { api } from '../../lib/api';
-  import { cheminBastion, cheminCouvee, cheminVue } from '../../lib/ecrans';
+  import { cheminBastion, cheminVue } from '../../lib/ecrans';
   import {
     aiguillons,
     batiments,
@@ -226,18 +226,7 @@
         {:else}
           <p class="note">{te.aucune_horde}</p>
         {/each}
-        <h3>{te.toutes}</h3>
-        <ul class="toutes">
-          {#each couveuses as c (c.ruche)}
-            <li class:ici={c.ruche === ruche} class:morte={c.detruite}>
-              <Lien vers={cheminCouvee(c.ruche)}>{remplir(t.titre, { n: c.ruche + 1 })}</Lien>
-              <span>{remplir(tf.niv, { n: c.niveau })}</span>
-              <span class="fil"><span style:width="{part(c) * 100}%" style:background="#9be05f"></span></span>
-              <span>{c.detruite ? '—' : `${Math.floor(part(c) * 100)} %`}</span>
-              <span>{c.hordes.length > 0 ? (c.hordes.length > 1 ? `×${c.hordes.length}` : c.hordes[0].aerienne ? te.marche_air : te.marche_sol) : ''}</span>
-            </li>
-          {/each}
-        </ul>
+        <!-- D918 (Jonathan : « pas besoin, dans chaque couvée, de Toutes les couvées de la planète : je passe d'une à l'autre »). -->
       </section>
     {/if}
 
@@ -468,28 +457,6 @@
     letter-spacing: 0;
     text-transform: none;
     color: #ffb547;
-  }
-  .toutes {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 2px 18px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font: 12px var(--mono);
-    color: #9db6d8;
-  }
-  .toutes li {
-    display: grid;
-    grid-template-columns: 90px 48px 1fr 40px 70px;
-    align-items: center;
-    gap: 8px;
-  }
-  .toutes li.ici {
-    color: #e8f3ff;
-  }
-  .toutes li.morte {
-    opacity: 0.5;
   }
   .equipements {
     display: flex;

@@ -28,13 +28,8 @@ pub struct FichierMarcheNoir {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesMarcheNoir {
-    /// Un camp peut s'installer une fois par période.
-    #[ts(type = "number")]
-    pub periode_s: i64,
+    /// D918 : la chance qu'un camp s'installe pendant un temps de marée (il part au changement de marée).
     pub chance_pct: f64,
-    /// Combien de temps il reste.
-    #[ts(type = "number")]
-    pub duree_s: i64,
     /// On le découvre en passant à moins de cette distance (90 unités = 1 km).
     pub rayon_u: f64,
     /// Ce que la Capitale paie pour le dénoncer.
@@ -92,45 +87,41 @@ pub struct Raid {
 /// Les camps qui existent à un moment entre `de` et `a` (inclus), du plus ancien au plus récent.
 pub fn entre(d: &Donnees, de: i64, a: i64) -> Vec<CampNoir> {
     let r = &d.marche_noir.regles;
-    if r.periode_s <= 0 || a < de {
+    if a < de {
         return Vec::new();
     }
     let Some(&ville) = d.carte.villes.values().next() else {
         return Vec::new();
     };
     let (largeur, hauteur) = trajets::taille();
-    let premiere = (de - r.duree_s).div_euclid(r.periode_s);
-    let derniere = a.div_euclid(r.periode_s);
     let mut liste = Vec::new();
-    for periode in premiere..=derniere {
-        let tire = |n: usize| tirage(periode, "marche_noir", n) / 100.0;
+    // D918 : un camp par temps de marée, installé au début de ce temps et parti au changement suivant.
+    for periode in crate::marees::numero(de)..=crate::marees::numero(a) {
+        // Les tirages ne reprennent pas ceux des anciens camps (une période de 12 h, D638).
+        let graine = 1_000_000_000 + periode;
+        let tire = |n: usize| tirage(graine, "marche_noir", n) / 100.0;
         if tire(0) * 100.0 >= r.chance_pct {
             continue;
         }
-        let debut = periode * r.periode_s + (tire(1) * r.periode_s as f64) as i64;
-        let fin = debut + r.duree_s;
-        if fin <= de || debut > a {
-            continue;
-        }
-        // Sur une terre où l'on va depuis les Métropoles, à toute marée et sur ses deux saisons.
+        let (debut, fin) = crate::marees::bornes(periode);
+        let maree = crate::marees::maree(debut);
+        // Sur une terre où l'on va depuis les Métropoles, pendant sa marée et sur ses deux saisons.
         let saisons = [
             crate::saisons::saison(debut),
             crate::saisons::saison(fin - 1),
         ];
         let terre = |p: Point| {
             saisons.iter().all(|&saison| {
-                crate::marees::Maree::TOUTES.iter().all(|&maree| {
-                    trajets::relies(
-                        ville,
-                        p,
-                        Terrain {
-                            planete: d.rang_planete(),
-                            saison,
-                            maree,
-                            barrages: 0,
-                        },
-                    )
-                })
+                trajets::relies(
+                    ville,
+                    p,
+                    Terrain {
+                        planete: d.rang_planete(),
+                        saison,
+                        maree,
+                        barrages: 0,
+                    },
+                )
             })
         };
         // Jamais près d'une ville ; loin des Superviseurs si l'on peut (D656).
@@ -144,7 +135,7 @@ pub fn entre(d: &Donnees, de: i64, a: i64) -> Vec<CampNoir> {
             .copied()
             .chain([d.carte.capitale])
             .collect();
-        let candidats: Vec<Point> = (0..16)
+        let candidats: Vec<Point> = (0..48)
             .map(|e| [tire(2 + 2 * e) * largeur, tire(3 + 2 * e) * hauteur])
             .filter(|&p| loin(p, &villes, r.loin_villes_u))
             .collect();
@@ -158,7 +149,7 @@ pub fn entre(d: &Donnees, de: i64, a: i64) -> Vec<CampNoir> {
             continue;
         };
         liste.push(CampNoir {
-            id: format!("camp-{periode}"),
+            id: format!("camp-m{periode}"),
             point,
             debut,
             fin,
@@ -409,7 +400,9 @@ mod tests {
         let d = donnees();
         let (_, c) = avec_un_camp();
         assert_eq!(actifs(d, c.debut), actifs(d, c.debut));
-        assert_eq!(c.fin - c.debut, d.marche_noir.regles.duree_s);
+        // D918 : il reste le temps de sa marée.
+        assert_eq!(crate::marees::debut_maree(c.debut), c.debut);
+        assert_eq!(crate::marees::fin_maree(c.debut), c.fin);
         assert!(actifs(d, c.fin).iter().all(|a| a.id != c.id));
         assert!(actifs(d, c.debut - 1).iter().all(|a| a.id != c.id));
     }
@@ -473,8 +466,15 @@ mod tests {
     fn le_camp_est_loin_des_villes_et_la_mobilisation_dite_une_fois() {
         let d = donnees();
         let r = &d.marche_noir.regles;
-        let camps = entre(d, 1_800_000_000, 1_800_000_000 + 200 * r.periode_s);
+        let camps = entre(
+            d,
+            1_800_000_000,
+            1_800_000_000 + 50 * crate::marees::CYCLE_S,
+        );
         assert!(camps.len() > 50);
+        // D918 : un camp par temps de marée, chacun ailleurs que le précédent.
+        assert!(camps.len() >= 190, "{}", camps.len());
+        assert!(camps.windows(2).all(|p| p[0].point != p[1].point));
         let villes: Vec<Point> = d
             .carte
             .villes

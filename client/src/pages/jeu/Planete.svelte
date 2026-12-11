@@ -54,6 +54,7 @@
   import { SIGNES } from '../../lib/icones';
   import { fondDe, tuilesDe } from '../../lib/images-carte';
   import { ui } from '../../lib/interface.svelte';
+  import { aller } from '../../lib/etat.svelte';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
   import { nomStructure, nomVille, sousVille, trajet as temps } from '../../lib/villes';
@@ -1185,6 +1186,12 @@
   }
   function choisir(lieu: Lieu) {
     deplacement = false;
+    // D918 (Jonathan : « quand je clique sur un Superviseur, je dois ouvrir directement sa fiche ») : sur sa planète, la
+    // page du Superviseur ; ailleurs, la fiche de la carte (le sabotage depuis une escale).
+    if (lieu.couche === 'superviseur' && !visite && !guide) {
+      aller(cheminSuperviseur(Number(lieu.id.slice('superviseur'.length))));
+      return;
+    }
     ui.lieuCarte = lieu.id;
     if (lieu.couche === 'mission') ui.repereMission = true;
   }

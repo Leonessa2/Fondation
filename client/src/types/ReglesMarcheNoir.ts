@@ -2,13 +2,9 @@
 
 export type ReglesMarcheNoir = { 
 /**
- * Un camp peut s'installer une fois par période.
+ * D918 : la chance qu'un camp s'installe pendant un temps de marée (il part au changement de marée).
  */
-periode_s: number, chance_pct: number, 
-/**
- * Combien de temps il reste.
- */
-duree_s: number, 
+chance_pct: number, 
 /**
  * On le découvre en passant à moins de cette distance (90 unités = 1 km).
  */

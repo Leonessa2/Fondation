@@ -4803,7 +4803,7 @@
     "marche_noir_essai": {
       "titre": "Camp de marché noir",
       "essai": "Page d’essai (serveur de test seulement).",
-      "role": "Un camp temporaire s’installe quelque part sur la carte, le même pour tous les colons. On ne le voit qu’en passant près de lui avec une flotte ; on n’y commerce qu’avec une flotte arrêtée dessus.",
+      "role": "Un camp temporaire s’installe à chaque marée, ailleurs sur la carte à chaque fois, le même pour tous les colons ; il part au changement de marée. On ne le voit qu’en passant près de lui avec une flotte ; on n’y commerce qu’avec une flotte arrêtée dessus.",
       "camps": "Camps installés et à venir (30 jours)",
       "aucun": "Aucun camp installé ni prévu dans les 30 prochains jours.",
       "installe": "Installé",
@@ -4834,7 +4834,6 @@
         "vers_bastion": "le Bastion {nom}",
         "vers_base": "la base « {nom} »",
         "aucune_horde": "Aucune horde en marche.",
-        "toutes": "Toutes les couvées de la planète",
         "marche_air": "en vol",
         "marche_sol": "en marche"
       },

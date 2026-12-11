@@ -235,8 +235,19 @@
 
   {#snippet carteSup(s: (typeof sups)[number], grande: boolean)}
     {@const region = regions.get(s.i) ?? []}
-    <!-- D891 : un clic ouvre la page du Superviseur (ses bâtiments). -->
-    <article class="carte" class:grande class:hs={s.etat === 'hs'} style:--ton={COULEUR_SUP[s.etat]}>
+    <!-- D891 : un clic ouvre la page du Superviseur (ses bâtiments). D918 : un clic n'importe où sur la carte, sans
+         passer par « Ouvrir le Superviseur ». -->
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+    <article
+      class="carte bouton"
+      class:grande
+      class:hs={s.etat === 'hs'}
+      style:--ton={COULEUR_SUP[s.etat]}
+      title={t.ouvrir_sup}
+      onclick={(e) => {
+        if (!(e.target as HTMLElement).closest('a, button')) aller(cheminSuperviseur(s.i));
+      }}
+    >
       <div class="photo">
         <img src={IMAGES.superviseur} alt="" loading="lazy" />
         <span class="dist">{kmTexte(s.km)}</span>
@@ -261,7 +272,6 @@
             {#if region.length === 0}{t.aucun}{/if}
             {#each region as r, k (r)}{k > 0 ? ' · ' : ''}<Lien vers={cheminBastion(r)}>{bastions()[r].nom}</Lien>{/each}
           </p>
-          <Lien vers={cheminSuperviseur(s.i)} classe="lien">{t.ouvrir_sup} ›</Lien>
           <button class="lien" onclick={() => aller(cheminVue('planete', SUJET_BASE))}>{t.voir_carte} ›</button>
         {/if}
       </div>

@@ -622,6 +622,12 @@
       est cachée aux radars des Superviseurs (pas une flotte qui vole) et va <b>0,8 fois</b> moins vite (D1010, provisoire) : les trajets
       au sol en tiennent compte.
     </p>
+    <p class="note">
+      <b>Camp de marché noir</b> (D638, D918) : un camp s’installe à chaque temps de marée ({nombre(c.marche_noir.regles.chance_pct)} %
+      de chance), à un endroit différent de la carte, sur une terre où l’on va depuis les Métropoles pendant cette marée, loin des villes ;
+      il part au changement de marée suivant. On le découvre en passant à moins de {nombre(c.marche_noir.regles.rayon_u / 10, 1)} km avec une
+      flotte, et l’on n’y commerce qu’avec une flotte arrêtée dessus.
+    </p>
 
     <h3 id="wiki-commandes">Commande du jour (Capitale)</h3>
     <p class="note">

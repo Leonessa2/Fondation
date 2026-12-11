@@ -6,11 +6,12 @@
 # et le camp ferme. Le camp ne s'installe jamais à moins de loin_villes_u d'une Métropole ou de la Capitale,
 # et si possible pas à moins de loin_superviseurs_u d'un Superviseur (D656).
 # PROVISOIRE (Q-K52) : tous ces chiffres, et ce que vend le camp.
+# D918 (Jonathan : « le marché noir n'est présent qu'à chaque marée, à un emplacement différent de la carte ») : un camp
+# s'installe à chaque temps de marée (haute A, équilibre, haute B, équilibre), ailleurs à chaque fois, et part au
+# changement suivant ; chance_pct : la chance qu'il y en ait un pendant ce temps (PROVISOIRE, Q-K143).
 
 [regles]
-periode_s = 43200
-chance_pct = 70.0
-duree_s = 21600
+chance_pct = 100.0
 rayon_u = 180.0
 prime_tx = 150
 amende_tx = 400

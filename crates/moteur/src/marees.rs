@@ -89,6 +89,20 @@ pub fn debut_maree(t: i64) -> i64 {
     t - dans + TEMPS[rang].0
 }
 
+/// D918 : le numéro du temps de marée en cours, un de plus à chaque changement (quatre par cycle).
+pub fn numero(t: i64) -> i64 {
+    (t - ORIGINE).div_euclid(CYCLE_S) * TEMPS.len() as i64 + dans_le_cycle(t).1 as i64
+}
+
+/// D918 : le début et la fin du temps de marée numéro `n`.
+pub fn bornes(n: i64) -> (i64, i64) {
+    let quatre = TEMPS.len() as i64;
+    let base = ORIGINE + n.div_euclid(quatre) * CYCLE_S;
+    let rang = n.rem_euclid(quatre) as usize;
+    let fin = TEMPS.get(rang + 1).map_or(CYCLE_S, |&(debut, _)| debut);
+    (base + TEMPS[rang].0, base + fin)
+}
+
 /// Un barrage endommagé (D1000) : son numéro sur la carte (1 à 3, D1004), de quand à quand.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
