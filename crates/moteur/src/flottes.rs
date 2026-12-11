@@ -826,6 +826,56 @@ impl Flotte {
     }
 }
 
+/// D942 (Jonathan, Q-K127 : « recalculer les trajets en route quand un barrage cède ») : les barrages endommagés de la
+/// planète ont changé depuis `anciennes` (ceux que voyaient les trajets lancés) ; chaque flotte au sol encore en route
+/// repart, depuis le point atteint au changement (au plus tôt au dernier calcul de la base), sur le meilleur chemin de la
+/// nouvelle carte vers le même but, avec la même mission. Sans chemin, la route est coupée comme par la marée (D695).
+pub fn barrages_en_route(d: &Donnees, etat: &mut EtatBase, anciennes: &[crate::marees::Rupture]) {
+    if etat.tutoriel < TUTO_LIBRE {
+        return;
+    }
+    let ajoutees = etat.ruptures.iter().filter(|r| !anciennes.contains(r));
+    let retirees = anciennes.iter().filter(|r| !etat.ruptures.contains(r));
+    let Some(depuis) = ajoutees.chain(retirees).map(|r| r.debut).min() else {
+        return;
+    };
+    let ruptures = etat.ruptures.clone();
+    for n in 0..etat.flottes.len() {
+        let f = &etat.flottes[n];
+        let Some(t) = f.trajet.as_ref() else { continue };
+        if f.saut.is_some() || f.survole(d) {
+            continue;
+        }
+        let quand = depuis.max(etat.calcule_le).max(t.depart);
+        if t.fin().is_none_or(|fin| fin <= quand) {
+            continue;
+        }
+        let Some(but) = t.points.last().map(|p| [p[0], p[1]]) else {
+            continue;
+        };
+        let (attaque, front) = (t.attaque, t.front);
+        let (poursuite, couverture, embuscade) = (
+            f.poursuite.clone(),
+            f.couverture.clone(),
+            f.embuscade.clone(),
+        );
+        match preparer(d, etat, n, but, quand) {
+            Some(mut nouveau) => {
+                nouveau.attaque = attaque;
+                nouveau.front = front;
+                let f = &mut etat.flottes[n];
+                f.partir(nouveau, quand);
+                (f.poursuite, f.couverture, f.embuscade) = (poursuite, couverture, embuscade);
+            }
+            None => {
+                if let Some(t) = etat.flottes[n].trajet.as_mut() {
+                    suivre_la_maree(d, &ruptures, t, |_, _, _| None);
+                }
+            }
+        }
+    }
+}
+
 /// Le trajet que ferait cette flotte si elle partait maintenant. Aucun si l'endroit est
 /// inaccessible par la terre.
 pub fn preparer(

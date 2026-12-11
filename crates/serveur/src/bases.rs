@@ -555,7 +555,13 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
     // D289 : ce qui a été livré aux commandes des Métropoles.
     base.commandes_livrees = commandes_livrees(&mut connexion).await?;
     // D893 : les barrages endommagés de la planète, pour tracer les trajets comme le serveur.
+    let anciennes = std::mem::take(&mut base.ruptures);
     base.ruptures = crate::superviseurs::ruptures(&mut connexion, &planete).await?;
+    // D942 : les trajets refaits comme le fera la prochaine action (même calcul, depuis le même état).
+    if base.ruptures != anciennes {
+        let d = moteur::donnees::donnees_de(&planete);
+        moteur::flottes::barrages_en_route(d, &mut base, &anciennes);
+    }
     couvees(
         &mut connexion,
         &planete,
@@ -663,7 +669,12 @@ pub async fn agir(
     // D829 : les Métropoles et la Capitale sabotées à 0 %.
     base.structures_hs = crate::superviseurs::structures_hs(&mut transaction, &planete).await?;
     // D893 : les barrages endommagés de la planète (D1000) : les trajets au sol roulent sur leur grille de rupture.
+    let anciennes = std::mem::take(&mut base.ruptures);
     base.ruptures = crate::superviseurs::ruptures(&mut transaction, &planete).await?;
+    // D942 : un barrage qui a cédé (ou été réparé) depuis fait repartir les flottes au sol déjà en route.
+    if base.ruptures != anciennes {
+        moteur::flottes::barrages_en_route(d, &mut base, &anciennes);
+    }
     // D287 : le stock d'exotique des Métropoles ; ce que l'action y vend s'y ajoute après.
     base.stocks_exotiques = stocks_exotiques(&mut transaction).await?;
     // D289 : ce qui a été livré aux commandes ; ce que l'action livre s'y ajoute après.

@@ -4319,6 +4319,62 @@ mod tests {
         assert!(essais > 5 && recalcules > 0, "{recalcules} sur {essais}");
     }
 
+    /// D942 : un barrage qui cède en route fait repartir les flottes au sol déjà lancées, d'où elles sont, sur la
+    /// nouvelle carte et avec la même mission.
+    #[test]
+    fn un_barrage_qui_cede_refait_les_trajets_en_route() {
+        let d = donnees();
+        let depart = 2_000_000;
+        let mut etat = EtatBase::neuve(depart);
+        etat.tutoriel = TUTO_FINI;
+        let base = etat.position(d);
+        let buts: Vec<_> = d
+            .carte
+            .emplacements
+            .iter()
+            .step_by(3)
+            .map(|e| e.point)
+            .collect();
+        for _ in &buts {
+            let mut flotte = Flotte::vide(base);
+            flotte.vaisseaux.push(Vaisseau::d_usine(d, "maraudeur"));
+            etat.flottes.push(flotte);
+        }
+        let mut lances = Vec::new();
+        for (n, but) in buts.iter().enumerate() {
+            if let Some(mut t) = flottes::preparer(d, &etat, n, *but, depart) {
+                t.attaque = Some(7);
+                etat.flottes[n].partir(t, depart);
+                lances.push(n);
+            }
+        }
+        let avant: Vec<_> = etat.flottes.iter().map(|f| f.trajet.clone()).collect();
+        let cede = depart + 600;
+        etat.ruptures = (1..=trajets::barrages(d.rang_planete()))
+            .map(|barrage| crate::marees::Rupture {
+                barrage,
+                debut: cede,
+                fin: cede + 10_000_000,
+            })
+            .collect();
+        flottes::barrages_en_route(d, &mut etat, &[]);
+        let mut refaits = 0;
+        for &n in &lances {
+            let ancien = avant[n].as_ref().unwrap();
+            let Some(t) = etat.flottes[n].trajet.as_ref() else {
+                continue;
+            };
+            if t.points == ancien.points || ancien.fin().is_some_and(|f| f <= cede) {
+                continue;
+            }
+            refaits += 1;
+            assert_eq!((t.depart, t.attaque), (cede, Some(7)));
+            let la = trajets::point_a(&ancien.points, ancien.parcouru(cede as f64));
+            assert!(trajets::distance([t.points[0][0], t.points[0][1]], la) < 1.0);
+        }
+        assert!(refaits > 0, "{} trajets lancés", lances.len());
+    }
+
     /// D695 : la mer change en chemin ; la flotte qui roule sur le gué y reste prise (aucun autre chemin ne la
     /// sort de l'eau), et une attaque prévue au bout n'a pas lieu.
     #[test]

@@ -616,6 +616,9 @@
       atteint, sur le meilleur chemin de la nouvelle carte. S’il n’y en a plus, la flotte s’arrête au bord de l’eau, ou reste prise dans
       l’eau jusqu’au changement de marée qui libère sa case (D695 ; le remorquage la ramène à la base). Les hordes de l’Essaim n’attendent pas
       la marée : c’est elle qui leur ouvre ou leur ferme des chemins (voir « Hordes de l’Essaim », D894, D896). Pendant la prise en main, la mer reste à mi-marée.
+      Un barrage qui cède <b>pendant</b> un trajet déjà lancé (D942) le fait repartir lui aussi, depuis le point atteint quand il a cédé, vers
+      le même but et avec la même mission (attaque, ravitaillement de bastion, poursuite, couverture) ; sans chemin, la route est coupée
+      comme par la marée. Avant, seuls les trajets lancés ensuite le contournaient.
     </p>
     <p class="note">
       <b>Barrages</b> : 3 par planète (D1004). Un barrage endommagé (D1000) le reste jusqu’à la fin de la saison : son canal et ses cours
