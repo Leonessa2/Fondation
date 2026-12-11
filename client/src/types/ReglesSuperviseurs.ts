@@ -30,8 +30,13 @@ riposte_pct: number,
 solidite_metropole: number, solidite_capitale: number, 
 /**
  * D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
+ * D850 : celle d'un Superviseur de niveau 1 (projet « Radars des Superviseurs » de la Capitale pas encore monté).
  */
 reperage_pct: number, 
+/**
+ * D850 : ce que chaque niveau du projet « Radars des Superviseurs » ajoute à cette chance.
+ */
+reperage_par_niveau_pct: number, 
 /**
  * D851 : un radar de bord qui marche multiplie le rayon de détection de la flotte.
  */

@@ -1004,7 +1004,8 @@ fn approche_reperee(
     let approche = d.flottes.saut.approche_s.max(1);
     let debut = arrivee - approche;
     let pas_s = (approche as f64 * 10.0 / longueur).ceil() as i64;
-    let r = &d.flottes.combat.sabotage;
+    // D850 : le moteur ne connaît pas les projets de l'autre planète : ses radars sont comptés au niveau 1.
+    let r = &d.flottes.combat.sabotage.au_niveau(0);
     crate::superviseurs::reperage(ici, r, debut, arrivee, pas_s, true, graine, &[], |t| {
         trajets::point_a(&chemin, longueur * (t - debut) as f64 / approche as f64)
     })

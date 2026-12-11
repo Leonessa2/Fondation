@@ -43,9 +43,30 @@ pub struct ReglesSuperviseurs {
     pub solidite_metropole: f64,
     pub solidite_capitale: f64,
     /// D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
+    /// D850 : celle d'un Superviseur de niveau 1 (projet « Radars des Superviseurs » de la Capitale pas encore monté).
     pub reperage_pct: f64,
+    /// D850 : ce que chaque niveau du projet « Radars des Superviseurs » ajoute à cette chance.
+    #[serde(default)]
+    pub reperage_par_niveau_pct: f64,
     /// D851 : un radar de bord qui marche multiplie le rayon de détection de la flotte.
     pub detection_radar_x: f64,
+}
+
+impl ReglesSuperviseurs {
+    /// D850 : la chance (%) de repérage des Superviseurs d'une planète dont le projet « Radars des Superviseurs » de la
+    /// Capitale est à ce niveau.
+    pub fn chance_reperage(&self, niveau_radar: u32) -> f64 {
+        (self.reperage_pct + self.reperage_par_niveau_pct * f64::from(niveau_radar))
+            .clamp(0.0, 100.0)
+    }
+
+    /// D850 : les mêmes règles, la chance de repérage réglée sur ce niveau de radars.
+    pub fn au_niveau(&self, niveau_radar: u32) -> Self {
+        Self {
+            reperage_pct: self.chance_reperage(niveau_radar),
+            ..self.clone()
+        }
+    }
 }
 
 /// Les structures d'État d'une planète qu'on peut saboter (D822, D829), par rang : ses Superviseurs (`superviseur:N`),
@@ -596,5 +617,15 @@ mod tests_d844 {
         assert!((40..200).contains(&reperees), "{reperees} sur 200");
         // Les Superviseurs que la route d'une zone des étrangers croise.
         assert!(en_vue(ici, &r, s, s, true) >= 1);
+    }
+
+    /// D850 : 15 % au niveau 1 (projet des radars pas monté), puis chaque niveau du projet en ajoute ; jamais plus de 100 %.
+    #[test]
+    fn la_chance_de_reperage_suit_les_radars() {
+        let r = &crate::donnees::donnees().flottes.combat.sabotage;
+        assert_eq!(r.chance_reperage(0), 15.0);
+        assert!(r.chance_reperage(5) > r.chance_reperage(1));
+        assert_eq!(r.chance_reperage(1000), 100.0);
+        assert_eq!(r.au_niveau(2).reperage_pct, r.chance_reperage(2));
     }
 }

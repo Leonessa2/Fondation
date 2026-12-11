@@ -259,7 +259,12 @@ solidite_capitale = 0.25
 # D844 (Jonathan, 08/12 : « un % de chance de se faire détecter ») : une flotte d'une autre planète que l'antenne d'un
 # Superviseur a en vue (D326 : dans son rayon, sans montagne entre eux) a cette chance d'être repérée, tirée une fois par
 # Superviseur et par passage ; repérée, le sonar la montre (D826). PROVISOIRE (Q-K105).
-reperage_pct = 50.0
+# D850 (Jonathan : « la chance d'être repéré dépend du niveau des Superviseurs, et ce niveau se monte depuis les projets
+# de la Capitale ; en pratique ce sera d'abord 15 % ») : reperage_pct est la chance au niveau 1 (projet « Radars des
+# Superviseurs » pas encore monté) ; chaque niveau du projet ajoute reperage_par_niveau_pct (5 niveaux : 50 %).
+# PROVISOIRE (Q-K144).
+reperage_pct = 15.0
+reperage_par_niveau_pct = 7.0
 # D851 : un radar de bord (D692) qui marche multiplie le rayon de détection de la flotte. PROVISOIRE (Q-K107).
 detection_radar_x = 2.0
 

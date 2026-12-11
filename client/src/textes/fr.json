@@ -679,7 +679,7 @@
         "radar": {
           "nom": "Radars des Superviseurs",
           "tag": "Sécurité",
-          "texte": "Détecte mieux les cargaisons étrangères au retour des flottes : plus de contrebandiers à l’Avis de Recherche.",
+          "texte": "Détecte mieux les cargaisons étrangères au retour des flottes, et repère mieux les vaisseaux étrangers qui passent : plus de contrebandiers à l’Avis de Recherche, plus de pillards au sonar.",
           "effet": "détection {n} %"
         },
         "bastion_depot": { "nom": "Dépôt des bastions", "tag": "Bastions", "texte": "Agrandit le Dépôt de tous les bastions de la planète : plus de carburant et de plaques en réserve.", "effet": "capacité {n} %" },

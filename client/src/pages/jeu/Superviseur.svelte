@@ -112,7 +112,7 @@
     return [
       { id: GARE, image: IMAGES.supGare, nom: b.gare.nom, role: b.gare.role, etat: remplir(t.lots_n, { n: lots.length, cap: capacite }), pouvoir: remplir(p.gare, { n: capacite }), ok: !hs && lots.length < capacite },
       { id: DOUANE, image: BANNIERES.quai, nom: b.douane.nom, role: b.douane.role, etat: remplir(t.taxes, { tx: nombre(taxes) }), pouvoir: remplir(p.douane, { pct: nombre(effetEtat(DOUANE) ?? 100), tx: nombre(rf.acheminement_tx_par_t_ku) }), ok: !hs },
-      { id: RADAR, image: IMAGES.supRadars, nom: b.radar.nom, role: b.radar.role, etat: hs ? t.eteint : t.en_veille, pouvoir: remplir(p.radar, { pct: nombre(effetEtat(RADAR) ?? 0), reperage: nombre(rs.reperage_pct) }), ok: !hs },
+      { id: RADAR, image: IMAGES.supRadars, nom: b.radar.nom, role: b.radar.role, etat: hs ? t.eteint : t.en_veille, pouvoir: remplir(p.radar, { pct: nombre(effetEtat(RADAR) ?? 0), reperage: nombre(Math.min(100, rs.reperage_pct + rs.reperage_par_niveau_pct * niveauEtat(RADAR))) }), ok: !hs },
       { id: GLOBE, image: IMAGES.supGlobe, nom: b.globe.nom, role: b.globe.role, etat: `${Math.round(pct)} %`, pouvoir: remplir(p.globe, { v: nombre(rs.reparation_pct_h, 1), riposte: nombre(rs.riposte_pct) }), ok: !hs && pct >= 100 },
       { id: EMETTEUR, image: IMAGES.supVers, nom: b.emetteur.nom, role: b.emetteur.role, etat: versReste > 0 ? remplir(t.actif, { temps: dureeJeuReel(versReste) }) : t.repos, pouvoir: p.emetteur, ok: !hs && versReste > 0, projet: true },
     ];

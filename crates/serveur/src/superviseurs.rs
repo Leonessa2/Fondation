@@ -26,6 +26,12 @@ pub fn regles() -> &'static ReglesSuperviseurs {
     &moteur::donnees::donnees().flottes.combat.sabotage
 }
 
+/// D850 : le niveau du projet « Radars des Superviseurs » de la planète (0 : pas encore monté).
+pub async fn niveau_radar(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<u32> {
+    let chantiers = crate::bases::avancement_chantiers(connexion, planete, false).await?;
+    Ok(chantiers.get("radar").map_or(0, |a| a.niveau))
+}
+
 /// Les Superviseurs d'une planète : leur état, par rang.
 #[derive(Serialize, TS)]
 #[ts(export)]

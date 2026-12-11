@@ -563,7 +563,8 @@
       seulement en ligne de vue depuis leur antenne : les montagnes cachent ce qui est derrière elles (sur 15 km au plus) ; une flotte
       aérienne vole à 3 000 m, plus haut au-dessus des sommets, et se cache moins qu’une flotte au sol. Une flotte d’une autre planète
       qu’un Superviseur en service a en vue a {pourcent(c.flottes.combat.sabotage.reperage_pct)} de chances d’être repérée, tirées une fois
-      par Superviseur et par passage. Repérée, elle est signalée : le sonar la montre et on peut l’intercepter ; un pillard caché ne s’intercepte
+      par Superviseur et par passage ; chaque niveau du projet « Radars des Superviseurs » de la Capitale en ajoute
+      {pourcent(c.flottes.combat.sabotage.reperage_par_niveau_pct)} (D850). Repérée, elle est signalée : le sonar la montre et on peut l’intercepter ; un pillard caché ne s’intercepte
       pas. Après un saut, la flotte se pose à un point tiré au hasard sur la planète (D852) : posée, personne ne la voit ; elle n’est
       repérable qu’en volant jusqu’à la Métropole. <b>Chaque vaisseau</b> voit aussi autour de lui (D851) : de 1,5 à 3,5 km selon le type, deux
       fois plus avec un radar de bord qui marche ; un pillard qui passe dans ce rayon (arrêt, route, ou trajets qui se croisent, même s’il
