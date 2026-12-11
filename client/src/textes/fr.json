@@ -4584,6 +4584,8 @@
         "cafard_aile": ["cafard ailé", "cafards ailés"],
         "chancre": ["chancre", "chancres"],
         "vermine": ["vermine", "vermines"],
+        "aiguillon": ["aiguillon", "aiguillons"],
+        "sporuleur": ["sporuleur", "sporuleurs"],
         "ruche": [
           "la ruche",
           "la ruche"
@@ -4712,19 +4714,26 @@
       "tenue_par": "Tenue par",
       "aucun_bastion": "aucun bastion",
       "superviseur": "Repérée par",
-      "organes_titre": "Organes de la couvée",
-      "organes_note": "Les organes de la couvée ont son niveau : ils grandissent avec elle, sans que personne les améliore. Les flottes l’affaiblissent ; un bastion ravitaillé l’use.",
+      "organes_titre": "Bâtiments et organes de la couvée",
+      "reine_gen": "Gén. {g}",
+      "reine_titre": "{nom}, génération {g} : {larves} larves par heure. Née il y a {age}.",
+      "place_libre": "Place au niveau {n}",
+      "en_marche": "{k} / {max} en marche",
+      "organes_note": "Les bâtiments et organes de la couvée ont son niveau : ils grandissent avec elle, sans que personne les améliore. Les flottes l’affaiblissent ; un bastion ravitaillé l’use.",
       "organes": {
         "coeur": { "nom": "Cœur", "role": "La couvée elle-même : sa santé, entamée par tous les colons de la planète." },
-        "couveuse": { "nom": "Couveuse", "role": "Ce qu’elle couve : sa horde grandit à chaque niveau." },
-        "fosse": { "nom": "Fosse des vagues", "role": "Tous les {jours} jours, elle lance une vague vers la base la plus proche : {pct} % de sa horde." },
+        "couveuse": { "nom": "Couveuse", "role": "Comme l’Excavation d’une base, mais avec des reines à la place des robots : chaque reine pond les larves de son Essaim, et plus elle est âgée (sa génération), plus elle pond. Une place de plus à chaque niveau." },
+        "essaimoir": { "nom": "Essaimoir", "role": "Comme le Spatioport : les hordes que la couvée peut avoir en marche en même temps, et les unités de chacune." },
+        "frontiere": { "nom": "Frontière", "role": "Comme le Périmètre : ses tourelles vivantes défendent la couvée contre les flottes. Les Aiguillons visent ce qui roule, les Sporuleurs ce qui vole." },
         "gardes": { "nom": "Gardes", "role": "Les monstres qui restent autour d’elle, même pendant une vague." },
         "mucus": { "nom": "Mucus", "role": "Il s’étend autour d’elle ; une couvée d’un autre Essaim à moins de {km} km la combat." }
       },
       "pouvoirs": {
         "coeur": "renaît {jours} jours après sa destruction",
-        "couveuse": "{n} monstres",
-        "fosse": "prochaine vague : {horde}",
+        "couveuse": "{n} reines · {larves} larves par heure · une horde complète en {temps}",
+        "essaimoir": "{hordes} hordes en même temps · {unites} unités par horde",
+        "essaimoir_1": "1 horde à la fois · {unites} unités par horde",
+        "frontiere": "{a} Aiguillons · {s} Sporuleurs",
         "gardes": "{noms} · {n} au plus",
         "mucus": "ôte {pct} % de santé par heure à une couvée rivale"
       },

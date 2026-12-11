@@ -35,6 +35,8 @@ pub struct FicheEssaim {
     pub couleur: String,
     /// Sa planète d'origine.
     pub planete: String,
+    /// D902 : ses reines (Couveuse), qui pondent les larves de cet Essaim.
+    pub reine: String,
 }
 
 /// Les règles des Essaims (bloc `[essaims]` de `front.toml`). PROVISOIRE (Q-K117).

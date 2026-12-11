@@ -65,6 +65,8 @@ pub struct ReglesFront {
     pub essaims: crate::essaims::ReglesEssaims,
     /// D896 : les hordes de l'Essaim en marche, leurs cibles.
     pub hordes: crate::hordes::ReglesHordes,
+    /// D902 : les bâtiments d'une couvée (Couveuse et ses reines, Essaimoir, Frontière).
+    pub couvee: crate::couvees::ReglesCouvee,
 }
 
 /// D890 : la garnison d'un bastion : ses tourelles. D891 : les opérateurs du Commandement et les Prédaciens de la

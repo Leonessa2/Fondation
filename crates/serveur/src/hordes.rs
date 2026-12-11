@@ -127,7 +127,8 @@ pub(crate) async fn avancer(
             continue;
         };
         let niveau = hordes::niveau(d, nee_le, instant);
-        let plein = hordes::remplissage_s(d, niveau).max(1);
+        // D902 : le temps de pondre une horde de l'Essaimoir, au rythme de ses reines.
+        let plein = moteur::couvees::remplissage_s(d, nee_le, instant).max(1);
         let Some(sortie_le) = sortie_le else {
             // La première fois : les couvées sont décalées, pour ne pas toutes sortir ensemble.
             let decale = instant - (i64::from(ruche).wrapping_mul(7919)).rem_euclid(plein);
@@ -166,7 +167,9 @@ pub(crate) async fn avancer(
             }
             (true, None) => sortie_le,
         };
-        if instant < sortie_le + plein || en_route.iter().any(|(r, _)| *r == ruche) {
+        // D902 : l'Essaimoir tient un nombre de hordes en marche en même temps.
+        let en_marche = en_route.iter().filter(|(r, _)| *r == ruche).count();
+        if instant < sortie_le + plein || en_marche >= moteur::couvees::hordes_max(d, niveau) {
             continue;
         }
         // La cible : le bastion actif qui l'attire, sinon la base la plus proche à sa portée (pas protégée par un
@@ -411,12 +414,10 @@ pub struct Couveuse {
     /// Le temps qu'il lui faut pour remplir sa Couveuse, à son niveau.
     #[ts(type = "number")]
     pub plein_s: i64,
-    /// Ce qu'elle produit : une horde complète de son niveau (au sol et volante).
+    /// Ce qu'elle produit : une horde complète de son Essaimoir (au sol, ou volante si elle n'a rien au sol).
     pub production: Vec<(String, usize)>,
-    /// Sa horde en marche, si elle en a une.
-    #[ts(optional)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub horde: Option<HordeEnRoute>,
+    /// D902 : ses hordes en marche (son Essaimoir en tient plusieurs en même temps).
+    pub hordes: Vec<HordeEnRoute>,
 }
 
 /// Essai (D897) : une horde en marche, vue de sa couvée.
@@ -471,7 +472,7 @@ pub(crate) async fn couveuses(
             continue;
         }
         let niveau = hordes::niveau(d, nee_le, instant);
-        let horde = marches.iter().find(|m| m.0 == ruche).map(
+        let hordes_en_marche = marches.iter().filter(|m| m.0 == ruche).map(
             |(_, cible, aerienne, depart, arrivee, unites, nom)| HordeEnRoute {
                 bastion: cible.strip_prefix("bastion:").and_then(|b| b.parse().ok()),
                 base: nom.clone(),
@@ -481,15 +482,20 @@ pub(crate) async fn couveuses(
                 unites: lire_unites(unites),
             },
         );
+        let sol = hordes::unites(d, niveau, false);
         liste.push(Couveuse {
             ruche: rang,
             niveau,
             detruite: detruite_le.is_some_and(|t| t <= instant),
             depuis: sortie_le,
             pause,
-            plein_s: hordes::remplissage_s(d, niveau).max(1),
-            production: moteur::combat::horde_vague(d, niveau),
-            horde,
+            plein_s: moteur::couvees::remplissage_s(d, nee_le, instant).max(1),
+            production: if sol.is_empty() {
+                hordes::unites(d, niveau, true)
+            } else {
+                sol
+            },
+            hordes: hordes_en_marche.collect(),
         });
     }
     Ok(liste)

@@ -25,11 +25,6 @@ use crate::trajets::{self, Chemin};
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesHordes {
-    /// Le temps qu'il faut à une couvée de niveau 1 pour produire une horde, en secondes réelles.
-    #[ts(type = "number")]
-    pub remplissage_s: i64,
-    /// Chaque niveau de la couvée (sa Couveuse, D892) produit plus vite : × (1 + ce bonus par niveau au-dessus de 1).
-    pub couveuse_par_niveau: f64,
     /// Un bastion actif ou du grand nid n'est en service qu'à moins de cette distance du grand nid.
     pub rayon_nid_u: f64,
     /// Un bastion actif en service attire les attaques des couvées à moins de cette distance.
@@ -143,13 +138,6 @@ pub fn active(
         })
 }
 
-/// Le temps que met une couvée de ce niveau à produire une horde (sa Couveuse grandit avec elle).
-pub fn remplissage_s(d: &Donnees, niveau: usize) -> i64 {
-    let r = regles(d);
-    let vitesse = 1.0 + r.couveuse_par_niveau * niveau.saturating_sub(1) as f64;
-    (r.remplissage_s as f64 / vitesse.max(0.01)).round() as i64
-}
-
 /// Le niveau d'une couvée née à `nee_le` (D654).
 pub fn niveau(d: &Donnees, nee_le: i64, instant: i64) -> usize {
     let c = &d.flottes.combat;
@@ -165,12 +153,42 @@ fn vole(d: &Donnees, genre: &str) -> bool {
         .any(|g| g.genre == genre && g.vole)
 }
 
-/// Les unités d'une horde de ce niveau, aérienne (ses unités volantes) ou terrestre (ses unités au sol). Vide si la
-/// couvée n'a pas d'unités de cette sorte à ce niveau.
+/// Les unités d'une horde de ce niveau, aérienne (ses unités volantes) ou terrestre (ses unités au sol) : le mélange
+/// de la couvée à ce niveau, porté au nombre que tient son Essaimoir (D902). Vide si la couvée n'a pas d'unités de
+/// cette sorte à ce niveau.
 pub fn unites(d: &Donnees, niveau: usize, aerienne: bool) -> Vec<(String, usize)> {
-    crate::combat::horde_vague(d, niveau)
+    let melange: Vec<(String, usize)> = crate::combat::horde_vague(d, niveau)
         .into_iter()
         .filter(|(g, _)| vole(d, g) == aerienne)
+        .collect();
+    let total: usize = melange.iter().map(|(_, n)| n).sum();
+    let voulu = crate::couvees::capacite(d, niveau);
+    if total == 0 || voulu == 0 {
+        return Vec::new();
+    }
+    // Chaque genre à sa part, arrondie vers le bas ; le reste aux plus grosses parts perdues.
+    let k = voulu as f64 / total as f64;
+    let mut parts: Vec<(String, usize, f64)> = melange
+        .into_iter()
+        .map(|(g, n)| {
+            let x = n as f64 * k;
+            (g, x.floor() as usize, x - x.floor())
+        })
+        .collect();
+    let mut reste = voulu.saturating_sub(parts.iter().map(|p| p.1).sum());
+    let mut ordre: Vec<usize> = (0..parts.len()).collect();
+    ordre.sort_by(|&a, &b| parts[b].2.total_cmp(&parts[a].2));
+    for i in ordre.into_iter().cycle().take(parts.len() * 2) {
+        if reste == 0 {
+            break;
+        }
+        parts[i].1 += 1;
+        reste -= 1;
+    }
+    parts
+        .into_iter()
+        .filter(|p| p.1 > 0)
+        .map(|(g, n, _)| (g, n))
         .collect()
 }
 
@@ -327,10 +345,9 @@ pub fn degats_bastion(
     unites: &[(String, usize)],
 ) -> f64 {
     let h = regles(d);
-    let reference = force(
-        d,
-        &crate::combat::horde_vague(d, d.flottes.combat.niveaux.max(1)),
-    );
+    let haut = d.flottes.combat.niveaux.max(1);
+    let reference =
+        force(d, &self::unites(d, haut, false)).max(force(d, &self::unites(d, haut, true)));
     let part = if reference > 0.0 {
         force(d, unites) / reference
     } else {

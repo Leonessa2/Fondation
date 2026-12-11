@@ -18,10 +18,10 @@ pause?: number,
  */
 plein_s: number, 
 /**
- * Ce qu'elle produit : une horde complète de son niveau (au sol et volante).
+ * Ce qu'elle produit : une horde complète de son Essaimoir (au sol, ou volante si elle n'a rien au sol).
  */
 production: Array<[string, number]>, 
 /**
- * Sa horde en marche, si elle en a une.
+ * D902 : ses hordes en marche (son Essaimoir en tient plusieurs en même temps).
  */
-horde?: HordeEnRoute, };
+hordes: Array<HordeEnRoute>, };

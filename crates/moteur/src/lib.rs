@@ -25,6 +25,7 @@ pub mod chantiers;
 pub mod combat;
 pub mod commandes_metropoles;
 pub mod comptoir;
+pub mod couvees;
 pub mod couvertures;
 pub mod coyotech;
 pub mod dangers;

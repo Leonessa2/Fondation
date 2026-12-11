@@ -11,4 +11,8 @@ couleur: string,
 /**
  * Sa planète d'origine.
  */
-planete: string, };
+planete: string, 
+/**
+ * D902 : ses reines (Couveuse), qui pondent les larves de cet Essaim.
+ */
+reine: string, };

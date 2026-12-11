@@ -5,14 +5,6 @@
  */
 export type ReglesHordes = { 
 /**
- * Le temps qu'il faut à une couvée de niveau 1 pour produire une horde, en secondes réelles.
- */
-remplissage_s: number, 
-/**
- * Chaque niveau de la couvée (sa Couveuse, D892) produit plus vite : × (1 + ce bonus par niveau au-dessus de 1).
- */
-couveuse_par_niveau: number, 
-/**
  * Un bastion actif ou du grand nid n'est en service qu'à moins de cette distance du grand nid.
  */
 rayon_nid_u: number, 

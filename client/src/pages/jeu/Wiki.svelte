@@ -723,8 +723,14 @@
 
     <h3 id="wiki-hordes">Hordes de l’Essaim (D896)</h3>
     <p class="note">
-      <b>Production</b> : chaque couvée produit ses unités dans sa Couveuse (D892). Une couvée de niveau 1 a une horde prête en
-      {dureeJeuReel(c.front.hordes.remplissage_s)} ; chaque niveau de plus la produit {pourcent(c.front.hordes.couveuse_par_niveau * 100)} plus vite.
+      <b>Production</b> (D902) : une couvée a ses bâtiments, comme une base. Sa <b>Couveuse</b> (comme l’Excavation) a des
+      reines à la place des robots : {c.front.couvee.reines_base} place au niveau 1, {c.front.couvee.reines_par_niveau} de plus à chaque niveau.
+      Chaque reine est de l’Essaim de sa couvée (reine de Teide, d’Aliare…) et pond ses larves ; elle prend une génération tous les
+      {dureeJeuReel(c.front.couvee.generation_s)} et pond plus à chaque génération ({c.front.couvee.larves_h.map((x) => nombre(x, 2)).join(' · ')} larves par heure).
+      Son <b>Essaimoir</b> (comme le Spatioport) dit combien de hordes elle a en marche en même temps ({c.front.couvee.hordes_base}, une de plus tous les
+      {c.front.couvee.hordes_tous_les} niveaux) et combien d’unités dans chacune ({c.front.couvee.unites_base} au niveau 1, {c.front.couvee.unites_par_niveau} de plus à
+      chaque niveau) : une horde part quand ses reines l’ont pondue. Sa <b>Frontière</b> (comme le Périmètre) la défend contre les flottes :
+      ses Aiguillons visent ce qui roule, ses Sporuleurs ce qui vole (un de chaque de plus à chaque niveau).
       Prête, la horde part vers sa cible, et toute la planète la voit marcher sur la carte (couche Essaim), avec son chemin restant.
       Une horde sur {nombre(100 / c.front.hordes.part_aerienne_pct)} environ est <b>aérienne</b> (seulement les unités volantes de la couvée,
       tout droit, {nombre(c.front.hordes.vitesse_air_u_h / 10)} km/h réels) ; les autres sont <b>terrestres</b> (les unités au sol,

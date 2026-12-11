@@ -129,18 +129,21 @@ id = "teide"
 nom = "Essaim de Teide"
 couleur = "#ff5fb4"
 planete = "teide"
+reine = "Reine de Teide"
 
 [[essaims.liste]]
 id = "aliare"
 nom = "Essaim d’Aliare"
 couleur = "#d98a52"
 planete = "aliare"
+reine = "Reine d’Aliare"
 
 [[essaims.liste]]
 id = "celean"
 nom = "Essaim de Celean"
 couleur = "#b8ccff"
 planete = "celean"
+reine = "Reine de Celean"
 
 # D896 (Jonathan, 11/12) : « il faudrait que les unités soient produites par les bâtiments zerg, puis à partir d'un
 # certain seuil qu'elles attaquent ; on les verrait sur la carte se déplacer vers leur cible ; les attaques peuvent être
@@ -149,10 +152,6 @@ planete = "celean"
 # joueurs dans leurs environs, en veillant à ce que leur vague soit à puissance plus ou moins gérable par le joueur. »
 # PROVISOIRE (Q-K130) : tous ces chiffres.
 [hordes]
-# Une couvée de niveau 1 produit une horde en 3 jours réels (comme les vagues d'avant, D607) ; chaque niveau de plus
-# (sa Couveuse, D892) la produit 10 % plus vite.
-remplissage_s = 259200
-couveuse_par_niveau = 0.1
 # Les bastions actifs et du grand nid en service : à moins de 130 km du grand nid ; les autres sont en réserve.
 rayon_nid_u = 1300.0
 # Un bastion actif attire les attaques des couvées (et protège les colons) à moins de 60 km.
@@ -174,3 +173,39 @@ force_min = 1.5
 degats_bastion_pct = 6.0
 facteur_tient = 0.5
 facteur_renfort = 0.25
+
+# D902 (Jonathan, 11/12) : les bâtiments d'une couvée. « Un bâtiment comme l'Excavation = Couveuse ; à la place des
+# robots mineurs ce sont des reines fourmis, et selon le type de reine (reine de Teide, d'Aliare…) cela produit des
+# larves de zerg de Teide, d'Aliare… Il y a aussi un système de génération sur les reines : plus elles sont âgées, plus
+# elles produisent. » « Le Spatioport c'est ??? : il détermine le nombre de flottes (hordes) qu'elle peut avoir en même
+# temps et la quantité d'unités dans ces flottes » (nom provisoire : Essaimoir). « Un bâtiment comme les enceintes =
+# Frontière équipée de tourelles : Aiguillons pour les unités au sol, Sporuleurs pour les unités aériennes. »
+# PROVISOIRE (Q-K133) : tous ces chiffres. Une couvée de niveau 1 (une reine de génération I) pond sa horde de 10 unités
+# en 3 jours réels, comme avant ; au niveau 5, avec cinq reines de générations V à I, une horde de 30 en un jour environ.
+[couvee]
+reines_base = 1
+reines_par_niveau = 1
+generation_s = 172800
+larves_h = [0.139, 0.2, 0.28, 0.38, 0.5]
+hordes_base = 1
+hordes_tous_les = 2
+unites_base = 10
+unites_par_niveau = 5
+aiguillons_base = 1
+aiguillons_par_niveau = 1
+sporuleurs_base = 0
+sporuleurs_par_niveau = 1
+
+[couvee.aiguillon]
+puissance = 15.0
+attaque = "percante"
+contre = ["sol"]
+armure = "moyenne"
+blindage = 0.0
+
+[couvee.sporuleur]
+puissance = 15.0
+attaque = "normale"
+contre = ["air"]
+armure = "moyenne"
+blindage = 0.0

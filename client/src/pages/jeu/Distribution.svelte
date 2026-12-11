@@ -317,7 +317,7 @@
       <span class="texte">
         <span class="h3">{remplir(textes.jeu.couvee.titre, { n: k.c.ruche + 1 })}</span>
         <span class="statut">{t.statuts_couvee[k.etat]}</span>
-        {#if k.c.horde}<span class="hordes">{t.horde_marche}</span>{/if}
+        {#if k.c.hordes.length > 0}<span class="hordes">{t.horde_marche}</span>{/if}
         {#if k.etat !== 'detruite'}
           <span class="jauge">
             <span>{t.couveuse}</span><b>{Math.round(k.part * 100)} %</b>

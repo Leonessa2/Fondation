@@ -1,12 +1,12 @@
 <script lang="ts">
-  // D892 : une couvée de l'Essaim en vue Composant, comme un bastion ou un Superviseur. Ses « bâtiments » sont ses
-  // organes, au niveau de la couvée (qui grandit d'elle-même, D654) : le Cœur (sa santé), la Couveuse (sa horde),
-  // la Fosse des vagues (D607), ses Gardes, le Mucus (la rivalité entre Essaims, D847).
+  // D892 : une couvée de l'Essaim en vue Composant, comme un bastion ou un Superviseur. D902 : ses bâtiments, comme
+  // ceux d'une base, au niveau de la couvée (qui grandit d'elle-même, D654) : la Couveuse (ses reines pondent les
+  // larves de leur Essaim), l'Essaimoir (ses hordes en marche), la Frontière (Aiguillons et Sporuleurs) ; puis ses
+  // organes : le Cœur (sa santé), ses Gardes, le Mucus (la rivalité entre Essaims, D847).
   import { heure, jeu } from '../../lib/base.svelte';
   import { coordonnees, type Point } from '../../lib/carte';
   import {
     horde,
-    hordeEnMots,
     lieuRuche,
     niveauRuche,
     nomGenre,
@@ -17,6 +17,7 @@
   } from '../../lib/combat.svelte';
   import { api } from '../../lib/api';
   import { cheminBastion, cheminCouvee, cheminVue } from '../../lib/ecrans';
+  import { aiguillons, capacite, hordesMax, naissanceRuche, placesReines, reines, remplissage, romain, sporuleurs } from '../../lib/couvees';
   import type { Couveuse } from '../../types/Couveuse';
   import { aller } from '../../lib/etat.svelte';
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
@@ -54,7 +55,6 @@
   const sante = $derived(Math.round(santeRuche(ruche, vue) * 100));
   const morte = $derived(repousse(vue, ruche));
   const monstres = $derived(horde(ruche).filter(([g]) => g !== 'ruche'));
-  const total = $derived(monstres.reduce((s, [, n]) => s + n, 0));
   const tenue = $derived(
     bastions()
       .map((b, rang) => ({ b, rang }))
@@ -63,14 +63,25 @@
   );
   const couleur = $derived(morte !== null ? '#ff6b78' : sante < 50 ? '#ffb547' : '#ec5bbd');
 
+  // D902 : la Couveuse et ses reines, l'Essaimoir, la Frontière.
+  const nee = $derived(naissanceRuche(ruche, vue));
+  const lesReines = $derived(reines(nee, instant));
+  const larves = $derived(lesReines.reduce((s, q) => s + q.larves_h, 0));
+  const couvee = $derived(vue.etat.couvees?.[ruche]);
+  const fiche = $derived(re.liste.find((e) => e.id === couvee?.essaim) ?? essaim);
+  const enMarche = $derived((vue.etat.hordes ?? []).filter((h) => h.ruche === ruche && h.arrivee > instant));
+  const nomReine = $derived(fiche?.reine ?? '');
+
   type Organe = { id: string; nom: string; role: string; pouvoir: string };
   const organes = $derived.by((): Organe[] => {
     const o = t.organes;
     const p = t.pouvoirs;
+    const hm = hordesMax(niveau);
     return [
+      { id: 'couveuse', nom: o.couveuse.nom, role: o.couveuse.role, pouvoir: remplir(p.couveuse, { n: lesReines.length, larves: nombre(larves, 2), temps: dureeJeuReel(remplissage(nee, instant)) }) },
+      { id: 'essaimoir', nom: o.essaimoir.nom, role: o.essaimoir.role, pouvoir: remplir(hm > 1 ? p.essaimoir : p.essaimoir_1, { hordes: hm, unites: capacite(niveau) }) },
+      { id: 'frontiere', nom: o.frontiere.nom, role: o.frontiere.role, pouvoir: remplir(p.frontiere, { a: aiguillons(niveau), s: sporuleurs(niveau) }) },
       { id: 'coeur', nom: o.coeur.nom, role: o.coeur.role, pouvoir: remplir(p.coeur, { jours: jours(rc.repousse_s) }) },
-      { id: 'couveuse', nom: o.couveuse.nom, role: o.couveuse.role, pouvoir: remplir(p.couveuse, { n: total }) },
-      { id: 'fosse', nom: o.fosse.nom, role: remplir(o.fosse.role, { jours: jours(rc.defense.periode_s), pct: nombre(rc.defense.part_horde * 100) }), pouvoir: remplir(p.fosse, { horde: hordeEnMots(ruche) || '—' }) },
       { id: 'gardes', nom: o.gardes.nom, role: o.gardes.role, pouvoir: remplir(p.gardes, { noms: rc.gardes.map((g) => nomGenre(g, 2)).join(', '), n: rc.gardes_max }) },
       { id: 'mucus', nom: o.mucus.nom, role: remplir(o.mucus.role, { km: nombre(re.rivalite_u / 10) }), pouvoir: remplir(p.mucus, { pct: nombre(re.rivalite_h * 100, 1) }) },
     ];
@@ -97,10 +108,11 @@
       clearInterval(minuteur);
     };
   });
-  const part = (c: Couveuse) => (c.detruite || c.depuis === undefined ? 0 : Math.min(1, Math.max(0, (instant - c.depuis) / c.plein_s)));
+  const part = (c: Couveuse) =>
+    c.detruite || c.depuis === undefined ? 0 : Math.min(1, Math.max(0, ((c.pause ?? instant) - c.depuis) / c.plein_s));
   const couveuse = $derived(couveuses.find((c) => c.ruche === ruche) ?? null);
   const remplie = $derived(couveuse ? part(couveuse) : 0);
-  const cibleHorde = (h: NonNullable<Couveuse['horde']>) =>
+  const cibleHorde = (h: Couveuse['hordes'][number]) =>
     h.bastion !== undefined ? remplir(te.vers_bastion, { nom: nomBastion(h.bastion) }) : remplir(te.vers_base, { nom: h.base ?? '?' });
 
   function voirCarte() {
@@ -176,12 +188,11 @@
             <span class="case" title={nomGenre(g, n)}><img src={photo(g)} alt="" /><small>{Math.floor(n * remplie)}/{n}</small></span>
           {/each}
         </div>
-        {#if couveuse.horde}
-          {@const h = couveuse.horde}
+        {#each couveuse.hordes as h, i (i)}
           <p class="note">
             {remplir(te.en_marche, {
               voie: h.aerienne ? te.aerienne : te.terrestre,
-              n: h.unites.reduce((s, [, k]) => s + k, 0),
+              n: h.unites.reduce((s: number, [, k]: [string, number]) => s + k, 0),
               cible: cibleHorde(h),
               temps: dureeJeuReel(Math.max(0, h.arrivee - instant)),
             })}
@@ -193,7 +204,7 @@
           </div>
         {:else}
           <p class="note">{te.aucune_horde}</p>
-        {/if}
+        {/each}
         <h3>{te.toutes}</h3>
         <ul class="toutes">
           {#each couveuses as c (c.ruche)}
@@ -202,7 +213,7 @@
               <span>{remplir(tf.niv, { n: c.niveau })}</span>
               <span class="fil"><span style:width="{part(c) * 100}%" style:background="#9be05f"></span></span>
               <span>{c.detruite ? '—' : `${Math.floor(part(c) * 100)} %`}</span>
-              <span>{c.horde ? (c.horde.aerienne ? te.marche_air : te.marche_sol) : ''}</span>
+              <span>{c.hordes.length > 0 ? (c.hordes.length > 1 ? `×${c.hordes.length}` : c.hordes[0].aerienne ? te.marche_air : te.marche_sol) : ''}</span>
             </li>
           {/each}
         </ul>
@@ -214,7 +225,7 @@
       {#each organes as o (o.id)}
         <article class:absent={morte !== null}>
           <span class="vue">
-            <img src={o.id === 'coeur' ? photo('ruche') : o.id === 'gardes' ? photo(rc.gardes[0]) : o.id === 'fosse' ? IMAGES.hordeTete : o.id === 'mucus' ? photo('chancre') : photo(monstres[0]?.[0] ?? 'vermine')} alt="" />
+            <img src={o.id === 'coeur' ? photo('ruche') : o.id === 'gardes' ? photo(rc.gardes[0]) : o.id === 'essaimoir' ? IMAGES.hordeTete : o.id === 'frontiere' ? photo('cra') : o.id === 'mucus' ? photo('chancre') : photo('beh')} alt="" />
           </span>
           <div class="nom">
             <b>{o.nom} <span class="niv">{remplir(tf.niv, { n: niveau })} / {max}</span></b>
@@ -227,10 +238,33 @@
             {#if o.id === 'coeur'}
               {@render jauge(t.sante, morte !== null ? '0 %' : `${sante} %`, morte !== null ? 0 : sante, couleur)}
             {:else if o.id === 'couveuse'}
+              <!-- Une case par place de reine, comme les cases de robots de l'Excavation ; les places à venir grisées. -->
               <div class="cases">
-                {#each monstres as [g, n] (g)}
-                  <span class="case" title={nomGenre(g, n)}><img src={photo(g)} alt="" /><small>×{n}</small></span>
+                {#each lesReines as q (q.place)}
+                  <span
+                    class="case reine"
+                    title={remplir(t.reine_titre, { nom: nomReine, g: romain(q.generation), larves: nombre(q.larves_h, 2), age: dureeJeuReel(Math.max(0, instant - q.nee_le)) })}
+                  >
+                    <img src={photo('beh')} alt="" /><small>{remplir(t.reine_gen, { g: romain(q.generation) })}</small>
+                  </span>
                 {/each}
+                {#each Array.from({ length: placesReines(max) - lesReines.length }, (_, k) => k) as k (k)}
+                  <span class="case vide" title={remplir(t.place_libre, { n: niveau + k + 1 })}><small>{remplir(tf.niv, { n: niveau + k + 1 })}</small></span>
+                {/each}
+              </div>
+              {#if nomReine}<p class="note">{nomReine}</p>{/if}
+            {:else if o.id === 'essaimoir'}
+              <p class="note">{remplir(t.en_marche, { k: enMarche.length, max: hordesMax(niveau) })}</p>
+              <!-- Les genres qu'elle mêle dans ses hordes à ce niveau (au sol et dans les airs). -->
+              <div class="cases">
+                {#each monstres as [g] (g)}
+                  <span class="case" title={nomGenre(g, 2)}><img src={photo(g)} alt="" /></span>
+                {/each}
+              </div>
+            {:else if o.id === 'frontiere'}
+              <div class="cases">
+                <span class="case" title={nomGenre('aiguillon', aiguillons(niveau))}><img src={photo('cra')} alt="" /><small>×{aiguillons(niveau)}</small></span>
+                <span class="case" title={nomGenre('sporuleur', sporuleurs(niveau))}><img src={photo('cra_aile')} alt="" /><small>×{sporuleurs(niveau)}</small></span>
               </div>
             {:else if o.id === 'gardes'}
               <div class="cases">

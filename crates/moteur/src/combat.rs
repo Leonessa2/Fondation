@@ -514,6 +514,40 @@ pub fn jouer(
             sante.push(if genre == "ruche" { entamee } else { 1.0 });
         }
     }
+    // D902 : la Frontière de la couvée, ses Aiguillons (contre ce qui roule) et ses Sporuleurs (contre ce qui vole).
+    let rc = &d.front.couvee;
+    for (genre, n, t) in [
+        (
+            "aiguillon",
+            crate::couvees::aiguillons(d, niveau),
+            &rc.aiguillon,
+        ),
+        (
+            "sporuleur",
+            crate::couvees::sporuleurs(d, niveau),
+            &rc.sporuleur,
+        ),
+    ] {
+        for _ in 0..n {
+            unites.push(UniteCombat {
+                camp: Camp::Defenseur,
+                vaisseau: None,
+                genre: genre.into(),
+            });
+            profils.push(Profil {
+                armes: vec![Arme {
+                    puissance: t.puissance * r.puissance_par_point,
+                    attaque: t.attaque,
+                    contre: t.contre.clone(),
+                }],
+                armure: t.armure,
+                blindage: t.blindage,
+                vole: false,
+                kamikaze: false,
+            });
+            sante.push(1.0);
+        }
+    }
     let regle = Cible {
         genre: "ruche",
         gardes: &r.gardes,
