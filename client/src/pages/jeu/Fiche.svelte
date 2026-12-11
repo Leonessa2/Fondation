@@ -847,6 +847,10 @@
             {t.ranger}
           </button>
         {/if}
+        <!-- D910 (Jonathan) : une pièce posée ne propose que « Retirer » : ni remplacement, ni achat. -->
+        {#if actuelle !== null}
+          {#if attente > 0}<p class="note wa">{remplir(t.installation, { rebours: rebours(attente) })}</p>{/if}
+        {:else}
         <p class="note" class:wa={attente > 0}>
           {attente > 0
             ? remplir(t.installation, { rebours: rebours(attente) })
@@ -916,6 +920,7 @@
           {/each}
         </ul>
         {@render boutique('agency')}
+        {/if}
       {:else if s.genre === 'outil'}
         {@const actuel = centrale.outils[s.emplacement] ?? null}
         <div class="zone" data-titre={t.zone_description}>
@@ -1331,7 +1336,8 @@
       {/if}
     </div>
 
-    {#if !['travaux', 'objet', 'combustibles', 'puissance', 'etage', 'source', 'equipement', 'contenu'].includes(s.genre) && !debut}
+    <!-- D910 : pas de lien vers la Métropole dans la fiche d'une pièce de la Centrale (Jonathan). -->
+    {#if !['travaux', 'objet', 'combustibles', 'puissance', 'etage', 'source', 'equipement', 'contenu', 'piece'].includes(s.genre) && !debut}
       <p class="pied"><Lien vers={CHEMIN_METROPOLE}>{t.metropole}</Lien></p>
     {/if}
   </section>

@@ -1060,31 +1060,62 @@
     grid-row: auto;
     grid-column: auto;
   }
+  /* D910 : sur une sous-page d'étage, une ligne par rangée ; à gauche ce qui alimente l'étage (ce qui lui est
+     envoyé, l'abonnement), à droite sa carte couchée : la photo et les chiffres, puis ses emplacements et sa marche. */
   .lignes.seul {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    display: flex;
+    flex-direction: column;
     gap: 12px;
-    align-items: start;
   }
   .etages.un {
+    grid-template-columns: minmax(210px, 250px) minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 10px;
+    align-items: start;
+  }
+  .etages.un:not(:has(.entree, .encart)) {
     grid-template-columns: minmax(0, 1fr);
   }
   .etages.un .corps {
-    grid-row: auto;
+    display: contents;
+  }
+  .etages.un .piece {
+    grid-column: -2;
+    grid-row: 1 / span 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .etages.un .encart {
     grid-column: 1;
   }
-  /* D909 : la colonne d'entrée à gauche de la carte de l'étage. */
-  .lignes.seul:has(.avec-entree) {
-    grid-template-columns: repeat(auto-fill, minmax(520px, 1fr));
+  .etages.un .ouvrir {
+    grid-row: 1 / span 2;
+    flex-direction: row;
+    align-self: stretch;
+    border-right: 1px solid rgba(120, 190, 255, 0.14);
   }
-  .etages.un.avec-entree {
-    grid-template-columns: minmax(150px, 200px) minmax(0, 1fr);
-    column-gap: 12px;
+  .etages.un .photo {
+    flex: none;
+    width: 150px;
+    aspect-ratio: auto;
+    min-height: 140px;
   }
-  .etages.un.avec-entree .corps {
-    grid-row: 1;
+  .etages.un .photo::after {
+    background: linear-gradient(90deg, transparent 55%, rgba(4, 10, 22, 0.9));
+  }
+  .etages.un .texte {
+    flex: 1;
+    justify-content: center;
+  }
+  .etages.un .piece .cases {
+    grid-column: 2;
+    padding: 12px 12px 10px;
+  }
+  .etages.un .piece .marche {
     grid-column: 2;
   }
+  /* D909 : la colonne d'entrée à gauche de la carte de l'étage. */
   .entree {
     grid-row: 1;
     grid-column: 1;

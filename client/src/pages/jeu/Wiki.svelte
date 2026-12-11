@@ -447,11 +447,11 @@
       </tbody>
     </table>
 
-    <h3 id="wiki-centrale">Centrale (D578, D884, D905, D906, D907, D908, D909)</h3>
+    <h3 id="wiki-centrale">Centrale (D578, D884, D905, D906, D907, D908, D909, D910)</h3>
     <p class="note">
       Sous-pages (D908) : <b>Machines</b> résume les lignes (ce que donne chaque étage, sa charge, les MW nets ; un clic sur un étage
-      ouvre sa sous-page) ; <b>Pompes</b>, <b>Chaudières</b> et <b>Turbines</b> montrent toutes les lignes avec la seule colonne de
-      l’étage, ses emplacements, sa marche et son abonnement ; Chaudières a aussi le combustible (stock et ordre de priorité) ; sur Chaudières et Turbines, chaque ligne a une colonne « Envoyé à l’étage » (D909) : l’eau (des pompes, de l’abonnement) et le combustible brûlé (lequel, combien, d’où), ou la vapeur reçue, la part de chaque turbine, ce qu’elles prennent et ce qui est perdu ;
+      ouvre sa sous-page) ; <b>Pompes</b>, <b>Chaudières</b> et <b>Turbines</b> montrent toutes les lignes, une par rangée, avec la seule colonne de
+      l’étage (à gauche ce qui l’alimente, à droite sa carte, D910), ses emplacements, sa marche et son abonnement ; Chaudières a aussi le combustible (stock et ordre de priorité) ; sur Chaudières et Turbines, chaque ligne a une colonne « Envoyé à l’étage » (D909) : l’eau (des pompes, de l’abonnement) et le combustible brûlé (lequel, combien, d’où), ou la vapeur reçue, la part de chaque turbine, ce qu’elles prennent et ce qui est perdu ;
       <b>Puissance</b> ; <b>Niveau</b>. Chaque sous-page a la ligne <b>Modules</b> (les outils de la Centrale).
       Chaque ligne enchaîne trois étages (D905) : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus
       leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur
@@ -472,7 +472,7 @@
       combustible (ouvert ou <b>coupé</b> : elles ne brûlent plus le combustible chargé, seulement la part de gaz de l’abonnement ; la
       ligne tourne au rythme de ce gaz, et s’arrête sans part). Dans la salle des machines, chaque étage est une grande carte : ce qu’il
       <b>reçoit</b>, ce qu’il <b>donne</b>, et son bouton <b>Réglages</b> ; dessous, ses emplacements. Les flèches portent l’eau, la
-      vapeur puis les MW. Une pièce se pose depuis sa fiche dans l’inventaire, en choisissant la ligne qui a une place libre ; le trait de la ligne est vert si elle tourne au mieux, rouge si elle ne tourne pas (D885). Générations
+      vapeur puis les MW. Une pièce se pose depuis sa fiche dans l’inventaire, en choisissant la ligne qui a une place libre ; un clic sur une pièce posée ne propose que de la retirer vers l’Entrepôt (D910) ; le trait de la ligne est vert si elle tourne au mieux, rouge si elle ne tourne pas (D885). Générations
       autorisées selon le niveau de la Centrale :
       {c.centrale.generation.map((g, n) => `${n === 0 ? 'd’origine' : 'Gen ' + ['I', 'II'][n - 1]} niveau ${g.niveau_requis}`).join(', ')}.
     </p>
