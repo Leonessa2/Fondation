@@ -4,8 +4,6 @@
   // sont mis en avant, les autres grisés.
   import { jeu, nomObjet, unites } from '../../lib/base.svelte';
   import { accepte, batimentDuModule, destination, PRODUCTION } from '../../lib/batiments';
-  import { CHEMIN_METROPOLE } from '../../lib/ecrans';
-  import Lien from '../../lib/Lien.svelte';
   import { nombre } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { COULEURS_GENERATION, dessinObjet } from '../../lib/icones';
@@ -92,9 +90,8 @@
   {#if visibles.length === 0}
     <p class="note vide">
       {#if batiment === 'centrale' && !debut}
-        <!-- La Centrale se recharge depuis cette barre (D572) : sans combustible, on file en acheter. -->
+        <!-- La Centrale se recharge depuis cette barre (D572). D908 : sans lien d'achat (Jonathan). -->
         {t.sans_combustible}
-        <Lien vers={CHEMIN_METROPOLE} classe="btn sm">{t.acheter_combustible}</Lien>
       {:else}
         {limiter && objets.length > 0 ? t.rien_ici : t.vide}
       {/if}

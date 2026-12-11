@@ -447,8 +447,12 @@
       </tbody>
     </table>
 
-    <h3 id="wiki-centrale">Centrale (D578, D884, D905, D906, D907)</h3>
+    <h3 id="wiki-centrale">Centrale (D578, D884, D905, D906, D907, D908)</h3>
     <p class="note">
+      Sous-pages (D908) : <b>Machines</b> résume les lignes (ce que donne chaque étage, sa charge, les MW nets ; un clic sur un étage
+      ouvre sa sous-page) ; <b>Pompes</b>, <b>Chaudières</b> et <b>Turbines</b> montrent toutes les lignes avec la seule colonne de
+      l’étage, ses emplacements, sa marche et son abonnement ; Chaudières a aussi le combustible (stock et ordre de priorité) ;
+      <b>Puissance</b> ; <b>Niveau</b>. Chaque sous-page a la ligne <b>Modules</b> (les outils de la Centrale).
       Chaque ligne enchaîne trois étages (D905) : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus
       leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur
       ({c.centrale.generation.map((g) => nombre(g.vapeur_par_m3, 1)).join(' / ')} t par m³) ; les <b>turbines</b> se partagent la vapeur
@@ -470,7 +474,7 @@
       <b>reçoit</b>, ce qu’il <b>donne</b>, et son bouton <b>Réglages</b> ; dessous, ses emplacements. Les flèches portent l’eau, la
       vapeur puis les MW. Une pièce se pose depuis sa fiche dans l’inventaire, en choisissant la ligne qui a une place libre ; le trait de la ligne est vert si elle tourne au mieux, rouge si elle ne tourne pas (D885). Générations
       autorisées selon le niveau de la Centrale :
-      {c.centrale.generation.map((g, n) => `${n === 0 ? 'd’origine' : 'Gen ' + ['I', 'II', 'III', 'IV', 'V'][n - 1]} niveau ${g.niveau_requis}`).join(', ')}.
+      {c.centrale.generation.map((g, n) => `${n === 0 ? 'd’origine' : 'Gen ' + ['I', 'II'][n - 1]} niveau ${g.niveau_requis}`).join(', ')}.
     </p>
 
     <h3 id="wiki-mine">Excavation</h3>

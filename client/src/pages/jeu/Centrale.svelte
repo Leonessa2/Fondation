@@ -18,9 +18,18 @@
   import Lien from '../../lib/Lien.svelte';
   import { TUTO } from '../../lib/visio.svelte';
 
-  // `onglet` (D558, PC) : machines, combustible, puissance ou outils ; sinon tout.
-  let { vue, compact = false, onglet = null }: { vue: VueBase; compact?: boolean; onglet?: string | null } = $props();
+  // `onglet` (D558, PC) : machines, pompe, chaudiere, turbine ou puissance (D908) ; sinon tout. `ouvrir` change d'onglet.
+  let {
+    vue,
+    compact = false,
+    onglet = null,
+    ouvrir,
+  }: { vue: VueBase; compact?: boolean; onglet?: string | null; ouvrir?: (onglet: string) => void } = $props();
   const voir = (partie: string) => onglet === null || onglet === partie;
+  // D908 : la ligne Modules sur Machines et chaque sous-page d'étage ; le combustible dans Chaudières.
+  const ETAGES = ['pompe', 'chaudiere', 'turbine'] as const;
+  const etage = $derived(ETAGES.find((e) => e === onglet) ?? null);
+  const voirModules = $derived(onglet === null || onglet === 'machines' || etage !== null);
 
   const t = textes.jeu.centrale;
   const regles = jeu.catalogue!.centrale;
@@ -141,39 +150,16 @@
   </section>
   {/if}
 
-  {#if voir('machines')}<Salle {vue} />{/if}
-
-  <!-- Outils : une carte par emplacement. -->
-  {#if voir('outils')}
-  <section class="panel">
-    <div class="ph">
-      <h3>{t.outils}</h3>
-      <span class="badge-c">{centrale.outils.filter((outil) => outil !== null).length} / {centrale.outils.length}</span>
-    </div>
-    <div class="pb outils">
-      {#each centrale.outils as outil, emplacement (emplacement)}
-        <button
-          class="slot"
-          class:vide={outil === null}
-          class:choisie={estSelection({ genre: 'outil', emplacement })}
-          onclick={() => basculer({ genre: 'outil', emplacement })}
-        >
-          {#if outil === null}
-            <Icone trace={SIGNES.plus} couleur="#8fb0d3" taille={16} />
-            <span class="nom">{t.outil_vide_aide}</span>
-          {:else}
-            <Icone trace={OUTILS[outil].trace} couleur={OUTILS[outil].couleur} taille={26} />
-            <span class="nom">{nomObjet(outil)}</span>
-          {/if}
-          <span class="desc">{remplir(t.emplacement_outil, { n: emplacement + 1 })}</span>
-        </button>
-      {/each}
-    </div>
-  </section>
+  {#if onglet === null}
+    <Salle {vue} />
+  {:else if onglet === 'machines'}
+    <Salle {vue} mode="resume" {ouvrir} />
+  {:else if etage !== null}
+    <Salle {vue} mode={etage} {ouvrir} />
   {/if}
 
   <!-- Combustible : le stock, puis l'ordre de priorité de gauche à droite. -->
-  {#if voir('combustible')}
+  {#if onglet === null || onglet === 'chaudiere'}
   <section class="panel">
     <div class="ph">
       <h3>{t.combustible}</h3>
@@ -227,6 +213,35 @@
         {/each}
       </div>
       <p class="aide-c"><Icone trace={SIGNES.info} taille={14} />{t.priorite_aide}</p>
+    </div>
+  </section>
+  {/if}
+
+  <!-- Outils : une carte par emplacement. D908 : la ligne « Modules » de chaque sous-page (l'onglet Outils disparaît). -->
+  {#if voirModules}
+  <section class="panel">
+    <div class="ph">
+      <h3>{t.modules}</h3>
+      <span class="badge-c">{centrale.outils.filter((outil) => outil !== null).length} / {centrale.outils.length}</span>
+    </div>
+    <div class="pb outils">
+      {#each centrale.outils as outil, emplacement (emplacement)}
+        <button
+          class="slot"
+          class:vide={outil === null}
+          class:choisie={estSelection({ genre: 'outil', emplacement })}
+          onclick={() => basculer({ genre: 'outil', emplacement })}
+        >
+          {#if outil === null}
+            <Icone trace={SIGNES.plus} couleur="#8fb0d3" taille={16} />
+            <span class="nom">{t.outil_vide_aide}</span>
+          {:else}
+            <Icone trace={OUTILS[outil].trace} couleur={OUTILS[outil].couleur} taille={26} />
+            <span class="nom">{nomObjet(outil)}</span>
+          {/if}
+          <span class="desc">{remplir(t.emplacement_outil, { n: emplacement + 1 })}</span>
+        </button>
+      {/each}
     </div>
   </section>
   {/if}

@@ -1392,6 +1392,8 @@
       "f_forage": "du courant pour forer · {mw}",
       "f_abonnement": " + {n} m³/h de l’abonnement",
       "f_combustible_coupe": " · combustible coupé",
+      "modules": "Modules",
+      "voir_etage": "Voir les {nom} de toutes les lignes",
       "f_pompes_arretees": "pompes arrêtées",
       "f_perdue": " · {n} t/h perdues",
       "f_arret": "rien, la ligne est à l’arrêt",
@@ -3022,6 +3024,9 @@
         "stockage": "Stockage",
         "niveau": "Niveau",
         "machines": "Machines",
+        "pompes": "Pompes",
+        "chaudieres": "Chaudières",
+        "turbines": "Turbines",
         "combustible": "Combustible",
         "puissance": "Puissance",
         "outils": "Outils"

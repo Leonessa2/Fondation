@@ -119,18 +119,21 @@
     const liste: Onglet[] = [];
     if (id === 'centrale') {
       liste.push(
+        // D908 : Machines (le résumé des lignes), puis une sous-page par étage ; le combustible va dans
+        // Chaudières, les outils deviennent la ligne Modules de chaque sous-page.
         { id: 'machines', nom: o.machines },
+        { id: 'pompe', nom: o.pompes },
         {
-          id: 'combustible',
-          nom: o.combustible,
+          id: 'chaudiere',
+          nom: o.chaudieres,
           probleme: vue.bilan.autonomie_h !== undefined && vue.bilan.autonomie_h < 1,
         },
+        { id: 'turbine', nom: o.turbines },
         {
           id: 'puissance',
           nom: o.puissance,
           probleme: marge < 0,
         },
-        { id: 'outils', nom: o.outils },
       );
     } else if (id === 'entrepot') {
       liste.push({ id: 'contenu', nom: o.contenu, probleme: portrait.statut !== 'ok' });
@@ -328,7 +331,7 @@
 
     <section class="partie">
       <!-- L'état en une ligne (v4) ; la Salle des machines dit déjà tout de ses lignes. -->
-      {#if !(id === 'centrale' && onglet === 'machines')}
+      {#if !(id === 'centrale' && ['machines', 'pompe', 'chaudiere', 'turbine'].includes(onglet))}
         <div class="etat-ligne {ton}" role="status">
           <span class="pt"></span>
           <b>{verdict.titre}</b>
@@ -338,7 +341,7 @@
       {#if onglet === 'niveau'}
         <NiveauBatiment {vue} {portrait} />
       {:else if id === 'centrale'}
-        <Centrale {vue} {onglet} />
+        <Centrale {vue} {onglet} {ouvrir} />
       {:else}
         <PageBatiment {vue} {portrait} {onglet} />
       {/if}
