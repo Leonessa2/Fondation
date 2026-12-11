@@ -179,6 +179,8 @@
 <section class="panel salle">
   <div class="ph">
     <h3>{t.salle}</h3>
+    <!-- D913 (Jonathan) : « Réglages généraux » seulement sur la sous-page Machines (et la salle entière de la prise en main). -->
+    {#if mode === 'tout' || mode === 'resume'}
     <button
       class="btn sm ghost"
       class:clignote={vue.etat.tutoriel === TUTO.REGLER_CHARGE && pret() && !estSelection({ genre: 'puissance' })}
@@ -187,6 +189,7 @@
     >
       {t.reglages_generaux}
     </button>
+    {/if}
   </div>
   <div class="pb">
     <!-- D906 (Jonathan : « une ligne qui résume les abonnements actifs par colonne avec ce qu'on reçoit et ce qu'on

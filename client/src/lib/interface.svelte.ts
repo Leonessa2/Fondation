@@ -95,6 +95,8 @@ export const ui = $state<{
   villes: boolean;
   /** Lignes de la Centrale rabattues par le joueur. */
   lignesRabattues: number[];
+  /** D913 : l'onglet ouvert du bâtiment affiché (l'inventaire ne propose que ce qui y va). */
+  onglet: string | null;
   /** D566 : la colonne du visiophone repliée sur le bord droit (choix gardé d'une visite à l'autre). */
   colonneRepliee: boolean;
 }>({
@@ -118,6 +120,7 @@ export const ui = $state<{
   sujet: SUJET_BASE,
   villes: false,
   lignesRabattues: [],
+  onglet: null,
   colonneRepliee: lireColonne(),
 });
 

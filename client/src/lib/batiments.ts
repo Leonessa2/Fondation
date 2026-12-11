@@ -245,7 +245,8 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
 
 export function portraits(vue: VueBase, catalogue: Donnees): Portrait[] {
   // Un bâtiment pas encore reconnecté (prise en main, D524) n'apparaît pas.
-  return vue.batiments.filter((fiche) => fiche.connecte).map((fiche) => portrait(vue, catalogue, fiche));
+  // D913 (Jonathan) : la Tour de drones est retirée de l'interface pour l'instant.
+  return vue.batiments.filter((fiche) => fiche.connecte && fiche.id !== 'tour_drones').map((fiche) => portrait(vue, catalogue, fiche));
 }
 
 export function nomFamille(famille: string): string {

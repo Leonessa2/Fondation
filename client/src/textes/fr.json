@@ -1314,6 +1314,7 @@
       "sans_combustible": "Plus de combustible dans l’Entrepôt.",
       "acheter_combustible": "En acheter à la Métropole",
       "rien_ici": "Rien dans l’Entrepôt ne sert dans ce bâtiment.",
+      "rien_ici_onglet": "Rien dans l’Entrepôt ne se pose sur cette page.",
       "vide": "L’Entrepôt est vide.",
       "filtres": {
         "ressource": "Ress.",

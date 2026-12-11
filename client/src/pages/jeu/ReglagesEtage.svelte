@@ -59,7 +59,6 @@
   <button class="btn sm ghost bloc" onclick={() => basculer({ genre: 'combustibles', ligne })}>{t.ordre}</button>
 {:else if piece === 'turbine'}
   <p class="note">{t.turbines}</p>
-  <button class="btn sm ghost bloc" onclick={() => basculer({ genre: 'puissance' })}>{tc.reglages_generaux}</button>
 {/if}
 
 <p class="note">{remplir(t.toutes, { nom: tc.etages[piece].toLowerCase(), n: ligne + 1 })}</p>

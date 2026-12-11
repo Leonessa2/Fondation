@@ -8,7 +8,7 @@
   import Icone from '../../lib/Icone.svelte';
   import { COULEURS_GENERATION, dessinObjet } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
-  import { basculer, estSelection } from '../../lib/interface.svelte';
+  import { basculer, estSelection, ui } from '../../lib/interface.svelte';
   import { examinable, montre, pret, repertorie, TUTO } from '../../lib/visio.svelte';
   import { VIEUX_STOCK } from '../../lib/tourelles';
   import textes from '../../textes/fr.json';
@@ -64,7 +64,19 @@
   // La barre du bas ne propose que ce qui sert dans le bâtiment ouvert (D524) ; sur le résumé de
   // la base et dans l'Entrepôt lui-même, on voit tout.
   const limiter = $derived(batiment !== null && batiment !== 'entrepot');
-  const visibles = $derived(limiter ? objets.filter((o) => compatible(o.fiche.categorie, o.fiche.id)) : objets);
+  /** D913 (Jonathan : « l'inventaire doit me proposer la chaudière Gen I quand je suis sur la page Chaudières, car
+   *  c'est là qu'elle va ») : dans la Centrale, chaque sous-page ne propose que ce qui s'y pose. */
+  function dansLOnglet(categorie: string, objet: string): boolean {
+    if (batiment !== 'centrale' || debut || ui.onglet === null) return true;
+    const piece = /^(pompe|chaudiere|turbine)_\d$/.exec(objet)?.[1];
+    if (piece !== undefined) return ui.onglet === piece;
+    if (categorie === 'combustible') return ui.onglet === 'chaudiere';
+    // Outils et modules : dans le panneau des modules, sur Machines et les trois étages.
+    return ['machines', 'pompe', 'chaudiere', 'turbine'].includes(ui.onglet);
+  }
+  const visibles = $derived(
+    limiter ? objets.filter((o) => compatible(o.fiche.categorie, o.fiche.id) && dansLOnglet(o.fiche.categorie, o.fiche.id)) : objets,
+  );
 
   /** Quantité en très court sur la tuile : « ×3 », « 850 », « 1,2k », « 12k ». */
   function court(objet: string, vrac: boolean, quantite: number): string {
@@ -89,11 +101,11 @@
 
   {#if visibles.length === 0}
     <p class="note vide">
-      {#if batiment === 'centrale' && !debut}
+      {#if batiment === 'centrale' && !debut && ui.onglet === 'chaudiere'}
         <!-- La Centrale se recharge depuis cette barre (D572). D908 : sans lien d'achat (Jonathan). -->
         {t.sans_combustible}
       {:else}
-        {limiter && objets.length > 0 ? t.rien_ici : t.vide}
+        {limiter && objets.length > 0 ? (batiment === 'centrale' && ui.onglet !== null ? t.rien_ici_onglet : t.rien_ici) : t.vide}
       {/if}
     </p>
   {:else}

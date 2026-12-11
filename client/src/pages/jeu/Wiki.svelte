@@ -223,7 +223,7 @@
       {c.batiments.regles.places_niveaux} niveaux du Commandement. Les bâtiments <b>préinstallés</b> y comptent et ne se désinstallent pas.
       La Fonderie et le Recycleur s’achètent <b>en kit</b> à l’Office des bâtiments de la Capitale ; la Façonneuse et le Fusionneur sont des
       bâtiments de ligue (kit réservé aux Workers, provisoire). Le kit arrive par cargo à l’Entrepôt ; un clic dessus l’installe s’il reste une
-      place. Un bâtiment en kit se désinstalle au niveau 0, vide : son kit revient à l’Entrepôt. La Tour de drones ne prend pas de place en
+      place. Un bâtiment en kit se désinstalle au niveau 0, vide : son kit revient à l’Entrepôt. La Tour de drones (retirée de l’interface pour l’instant, D913) ne prend pas de place en
       attendant son rôle.
     </p>
     <p class="note">
@@ -447,12 +447,16 @@
       </tbody>
     </table>
 
-    <h3 id="wiki-centrale">Centrale (D578, D884, D905, D906, D907, D908, D909, D910, D911, D912)</h3>
+    <h3 id="wiki-centrale">Centrale (D578, D884, D905, D906, D907, D908, D909, D910, D911, D912, D913)</h3>
     <p class="note">
       Sous-pages (D908) : <b>Machines</b> résume les lignes (ce que donne chaque étage, sa charge, les MW nets ; un clic sur un étage
       ouvre sa sous-page) ; <b>Pompes</b>, <b>Chaudières</b> et <b>Turbines</b> montrent toutes les lignes, une par rangée, avec la seule colonne de
       l’étage (à gauche ce qui l’alimente, à droite sa carte, D910), ses emplacements, sa marche et son abonnement ; Chaudières a aussi le combustible (stock et ordre de priorité) ; sur Chaudières et Turbines, chaque ligne a à gauche une boîte par envoyeur (D909, D912) : « Envoyé par les pompes » (l’eau, des pompes et de l’abonnement) et « Combustible » (lequel, combien, d’où ; son bouton <b>Réglages</b> ouvre l’ordre de priorité de la ligne), ou « Envoyé par les chaudières » (la vapeur, la part de chaque turbine, ce qu’elles prennent et ce qui est perdu) ;
-      <b>Puissance</b> ; <b>Niveau</b>. Chaque sous-page a la ligne <b>Modules</b> (les outils de la Centrale).
+      <b>Puissance</b> ; <b>Niveau</b>. Chaque sous-page a la ligne <b>Modules</b> (les outils de la Centrale). Les <b>Réglages généraux</b>
+      ne sont que sur Machines (D913). <b>Poser une pièce</b> (D913) : un emplacement libre ne s’ouvre pas ; l’inventaire de chaque sous-page
+      ne propose que ce qui s’y pose (les pompes sur Pompes, les chaudières et les combustibles sur Chaudières, les turbines sur Turbines,
+      les outils et modules sur Machines et les étages) ; un clic sur la pièce ouvre sa fiche, qui l’active dans une ligne. Une pièce posée
+      ne propose que « Retirer vers l’Entrepôt », et la fiche se ferme une fois la pièce retirée.
       Chaque ligne enchaîne trois étages (D905) : les <b>pompes</b> donnent l’eau (m³/h) ; les <b>chaudières</b> en chauffent au plus
       leur capacité (le surplus d’eau ne leur sert à rien), en brûlant du combustible pour chaque m³, et en font de la vapeur
       ({c.centrale.generation.map((g) => nombre(g.vapeur_par_m3, 1)).join(' / ')} t par m³) ; les <b>turbines</b> se partagent la vapeur

@@ -5,7 +5,7 @@ import type { IdBatiment } from '../types/IdBatiment';
 export const TOUS_BATIMENTS: IdBatiment[] = [
   'commandement',
   'centrale',
-  'tour_drones',
+  // D913 : la Tour de drones est retirée pour l'instant (ni page, ni recherche).
   'entrepot',
   'quai',
   'spatioport',

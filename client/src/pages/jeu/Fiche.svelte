@@ -4,7 +4,6 @@
   // combustible, ou une amélioration à confirmer. C'est ici que se font poser, ranger, valider.
   import {
     agir,
-    apercu,
     enStock,
     fiche,
     generationsEnStock,
@@ -17,14 +16,11 @@
     accepte,
     apport,
     batimentDuModule,
-    avecPiece,
     capacitePiece,
     destination,
     effetObjet,
     etageDe,
-    forceEtage,
     nomPose,
-    performance,
     placesModules,
     PRODUCTION,
     RACINE,
@@ -283,63 +279,8 @@
   }
 
   async function poserPiece(ligne: number, piece: Piece, place: number, generation: number) {
-    if (await agir({ type: 'poser_equipement', ligne, piece, place, generation }, textes.jeu.centrale.pose)) essai = null;
+    await agir({ type: 'poser_equipement', ligne, piece, place, generation }, textes.jeu.centrale.pose);
   }
-
-  /** L'équipement que le joueur compare à celui en place, avant de l'installer (D537). */
-  let essai = $state<number | null>(null);
-  $effect(() => {
-    void JSON.stringify(ui.selection);
-    essai = null;
-  });
-
-  /** La ligne à pleine charge avec cet équipement : c'est la mesure qui permet de comparer. */
-  function pleineCharge(ligne: number, piece: Piece, place: number, generation: number | null) {
-    const bilan = apercu((etat) => {
-      const c = etat.centrale;
-      c.mode = 'manuel';
-      c.charge_pct = 100;
-      c.lignes[ligne] = avecPiece(c.lignes[ligne], piece, place, generation);
-      // Sans combustible, tout vaudrait zéro : on compare comme s'il y avait du charbon.
-      if (Object.values(c.stock).every((kg) => (kg ?? 0) <= 0)) c.stock.charbon = 100;
-    });
-    const calcul = bilan?.centrale.lignes[ligne];
-    return { mw: (calcul?.mw ?? 0) - (calcul?.pompe_mw ?? 0), kg: calcul?.combustible_kg_h ?? 0 };
-  }
-
-  type Comparaison = { nom: string; avant: string; apres: string; ecart: string; ton: string };
-  const comparaison = $derived.by((): Comparaison[] => {
-    if (s?.genre !== 'piece' || essai === null) return [];
-    const { ligne, piece, place } = s;
-    const actuelle = centrale.lignes[ligne];
-    if (!actuelle) return [];
-    const enPlace = etageDe(actuelle, piece)[place] ?? null;
-    const avant = pleineCharge(ligne, piece, place, enPlace);
-    const apres = pleineCharge(ligne, piece, place, essai);
-    const rang = (nom: string, unite: string, x: number, y: number, plusEstMieux = true): Comparaison => {
-      const d = y - x;
-      const egal = Math.abs(d) < 0.05;
-      const ecrire = (n: number) => `${nombre(n, Math.abs(n) < 10 && Math.abs(n % 1) >= 0.05 ? 1 : 0)} ${unite}`;
-      return {
-        nom,
-        avant: ecrire(x),
-        apres: ecrire(y),
-        ecart: egal ? '=' : `${d > 0 ? '+' : '−'}${ecrire(Math.abs(d))}`,
-        ton: egal ? '' : d > 0 === plusEstMieux ? 'ok' : 'wa',
-      };
-    };
-    // L'étage entier, puis la ligne : les pièces d'un étage s'additionnent (D578).
-    const force = (generation: number | null) =>
-      forceEtage(catalogue, avecPiece(actuelle, piece, place, generation), piece);
-    const perf = (generation: number | null) =>
-      performance(catalogue, avecPiece(actuelle, piece, place, generation))?.pct ?? 0;
-    return [
-      rang(t.c_capacite, piece === 'pompe' ? 'm³/h' : 't/h', force(enPlace), force(essai)),
-      rang(t.c_performance, '%', perf(enPlace), perf(essai)),
-      rang(t.c_energie, 'MW', avant.mw, apres.mw),
-      rang(t.c_combustible, 'kg/h', avant.kg, apres.kg, false),
-    ];
-  });
 
   // --- Ordre des combustibles : une ligne, ou les réglages généraux (D537) -----------------------
 
@@ -371,7 +312,8 @@
     if (fait) fermer();
   }
   async function retirerPiece(ligne: number, piece: Piece, place: number) {
-    await agir({ type: 'retirer_equipement', ligne, piece, place }, textes.jeu.centrale.retire);
+    // D913 : la case vidée n'a plus rien à proposer : la fiche se ferme.
+    if (await agir({ type: 'retirer_equipement', ligne, piece, place }, textes.jeu.centrale.retire)) fermer();
   }
   async function poserOutil(emplacement: number, outil: Outil) {
     await agir({ type: 'poser_outil', emplacement, outil }, textes.jeu.centrale.pose);
@@ -827,7 +769,6 @@
       {:else if s.genre === 'piece'}
         {@const ligne = centrale.lignes[s.ligne]}
         {@const actuelle = ligne ? (etageDe(ligne, s.piece)[s.place] ?? null) : null}
-        {@const choix = regles.generation.map((_, g) => g).filter((g) => g >= 1 || enStock(`${s.piece}_${g}`) >= 1)}
         {@const attente = (ligne?.fin_installation ?? 0) - vue.maintenant}
         {#if actuelle === null}
           <!-- D884 : une ligne réglée sur l'eau de la Capitale tourne sans pompe. -->
@@ -847,80 +788,9 @@
             {t.ranger}
           </button>
         {/if}
-        <!-- D910 (Jonathan) : une pièce posée ne propose que « Retirer » : ni remplacement, ni achat. -->
-        {#if actuelle !== null}
-          {#if attente > 0}<p class="note wa">{remplir(t.installation, { rebours: rebours(attente) })}</p>{/if}
-        {:else}
-        <p class="note" class:wa={attente > 0}>
-          {attente > 0
-            ? remplir(t.installation, { rebours: rebours(attente) })
-            : remplir(t.installation_aide, { duree: duree(regles.installation_s) })}
-        </p>
-        {#if essai !== null}
-          <table class="avant-apres serre">
-            <caption class="lab">
-              {remplir(t.comparaison, { nom: nomObjet(s.piece), gen: generations[essai] ?? '' })}
-            </caption>
-            <thead>
-              <tr>
-                <td></td>
-                <th scope="col">{t.maintenant}</th>
-                <th scope="col">{t.apres}</th>
-                <th scope="col">{t.ecart}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each comparaison as rang (rang.nom)}
-                <tr>
-                  <th scope="row">{rang.nom}</th>
-                  <td>{rang.avant}</td>
-                  <td>{rang.apres}</td>
-                  <td class={rang.ton}>{rang.ecart}</td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-          <p class="note">{t.pleine_charge}</p>
-          <button
-            class="btn plein bloc"
-            disabled={jeu.occupe || attente > 0}
-            onclick={() => essai !== null && poserPiece(s.ligne, s.piece, s.place, essai)}
-          >
-            {t.installer}
-          </button>
-          <button class="btn sm ghost bloc" onclick={() => (essai = null)}>{t.annuler}</button>
-        {/if}
-        <p class="lab">{actuelle === null ? t.poser_titre : t.remplacer_titre}</p>
-        <ul class="choix">
-          {#each choix as generation (generation)}
-            {@const ferme = generation > vue.centrale.generation_max}
-            <li>
-              <span class="quoi">
-                <span class="nom" style:color={COULEURS_GENERATION[generation]}>{generations[generation]}</span>
-                <span class="detail">{capacite(s.piece, generation)}</span>
-                {#if ferme}
-                  <span class="stock wa">
-                    {remplir(t.niveau_requis, { n: regles.generation[generation]?.niveau_requis ?? 0 })}
-                  </span>
-                {:else}
-                  <span class="stock">{remplir(t.dispo, { n: enStock(`${s.piece}_${generation}`) })}</span>
-                {/if}
-              </span>
-              <button
-                class="btn sm"
-                aria-pressed={essai === generation}
-                disabled={jeu.occupe || ferme || generation === actuelle || enStock(`${s.piece}_${generation}`) < 1}
-                onclick={() => (essai = generation)}
-              >
-                {t.comparer}
-              </button>
-            </li>
-          {:else}
-            <li class="rien">{t.rien_en_stock}</li>
-          {/each}
-        </ul>
-        {@render boutique('agency')}
-        {/if}
+        <!-- D910 (Jonathan) : une pièce posée ne propose que « Retirer » : ni remplacement, ni achat. D913 : une case
+             vide ne propose rien non plus ; on pose une pièce depuis sa fiche, dans l'inventaire de la bonne sous-page. -->
+        {#if attente > 0}<p class="note wa">{remplir(t.installation, { rebours: rebours(attente) })}</p>{/if}
       {:else if s.genre === 'outil'}
         {@const actuel = centrale.outils[s.emplacement] ?? null}
         <div class="zone" data-titre={t.zone_description}>
@@ -1406,49 +1276,6 @@
     color: #7fe8ff;
   }
 
-  .avant-apres {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12px;
-  }
-  .avant-apres caption {
-    padding-bottom: 6px;
-    text-align: left;
-  }
-  .avant-apres th,
-  .avant-apres td {
-    padding: 5px 0 5px 8px;
-    text-align: right;
-    font-weight: 400;
-    color: #8fb0d3;
-  }
-  .avant-apres td {
-    font-family: var(--mono);
-    color: #e8f3ff;
-    white-space: nowrap;
-  }
-  .avant-apres td.ok {
-    color: #5fe0a0;
-  }
-  .avant-apres td.wa {
-    color: #ffb547;
-  }
-  .avant-apres tbody th {
-    padding-left: 0;
-    text-align: left;
-  }
-  .avant-apres tbody tr {
-    border-top: 1px solid rgba(120, 190, 255, 0.12);
-  }
-
-  /* Quatre colonnes : de quoi tenir dans le visiophone. */
-  .serre {
-    font-size: 11px;
-  }
-  .serre th,
-  .serre td {
-    padding-left: 5px;
-  }
   /* Colonne étroite : l'intitulé reste sur une ligne, c'est la valeur qui passe à la suivante. */
   .corps dl.kvl {
     grid-template-columns: auto minmax(0, 1fr);

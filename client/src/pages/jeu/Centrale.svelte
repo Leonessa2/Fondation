@@ -164,6 +164,8 @@
     <div class="ph">
       <h3>{t.combustible}</h3>
       <span class="badge-c">{poids(bilan.stock_combustible_kg)} / {poids(bilan.capacite_combustible_kg)}</span>
+      <!-- D913 : les réglages généraux ne sont que sur Machines (depuis le panneau des réglages généraux). -->
+      {#if onglet === null}
       <button
         class="lien-d"
         aria-pressed={estSelection({ genre: 'combustibles', ligne: null })}
@@ -171,6 +173,7 @@
       >
         {t.reglages_generaux} ›
       </button>
+      {/if}
     </div>
     <div class="pb">
       <div class="rempli">

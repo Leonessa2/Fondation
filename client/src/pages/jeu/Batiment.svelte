@@ -13,7 +13,7 @@
   import Icone from '../../lib/Icone.svelte';
   import { BATIMENTS, SIGNES } from '../../lib/icones';
   import { BANNIERES } from '../../lib/images';
-  import { basculer } from '../../lib/interface.svelte';
+  import { basculer, ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -151,6 +151,13 @@
   function ouvrir(o: string) {
     ouverts[id] = o;
   }
+  // D913 : l'inventaire ne propose que ce qui va dans l'onglet ouvert.
+  $effect(() => {
+    ui.onglet = onglet;
+    return () => {
+      ui.onglet = null;
+    };
+  });
 
   // --- Le verdict en une phrase de chaque onglet (règle v3) ------------------------------------
   const verdict = $derived.by((): { titre: string; texte: string } => {
