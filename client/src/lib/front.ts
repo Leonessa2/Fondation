@@ -45,12 +45,18 @@ function neuf(r: ReglesFront, instant: number): EtatBastion {
   };
 }
 
-/** En service : un actif ou un bastion du grand nid toujours ; un repli quand l'un des actifs qu'il couvre
- *  s'apprête à tomber (sous chute_pct) ou est tombé (D862). */
+/** D896 : un bastion actif ou du grand nid n'est en service que proche du grand nid ; les autres sont en réserve. */
+export function procheDuNid(fiche: FicheBastion): boolean {
+  const [dx, dy] = ecart(fiche.point as Point, jeu.catalogue!.carte.nid as Point);
+  return fiche.genre !== 'repli' && Math.hypot(dx, dy) <= regles().hordes.rayon_nid_u;
+}
+
+/** En service : un actif ou un bastion du grand nid s'il est proche du grand nid (D896) ; un repli quand l'un des
+ *  actifs qu'il couvre s'apprête à tomber (sous chute_pct) ou est tombé (D862). */
 export function enService(vue: VueBase, rang: number): boolean {
   const fiche = bastions()[rang];
   if (!fiche) return false;
-  if (fiche.genre !== 'repli') return true;
+  if (fiche.genre !== 'repli') return procheDuNid(fiche);
   return fiche.couvre.some((n) => {
     const b = vue.etat.bastions?.[n - 1];
     return b != null && (b.tombe_le != null || b.etat_pct < regles().chute_pct);

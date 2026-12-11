@@ -63,6 +63,8 @@
   import type { Danger } from '../../types/Danger';
   import type { PointInteret } from '../../types/PointInteret';
   import type { Maree } from '../../types/Maree';
+  import type { Horde } from '../../types/Horde';
+  import { fait as faitHorde, nombreUnites, ouEst, texteHorde } from '../../lib/hordes';
   import type { Saison } from '../../types/Saison';
   import '../../lib/dangers-dessins.css';
   import { dessinVibration } from '../../lib/vibration-ver';
@@ -295,6 +297,8 @@
     /** Un bastion du front (D861) : son rang dans la carte, et la couleur de son état. */
     bastion?: number;
     front?: string;
+    /** D896 : une horde de l'Essaim en marche. */
+    horde?: Horde;
   };
   type TexteDanger = { nom: string; famille: string; effet: string };
   const textesDangers: Record<string, TexteDanger> = t.dangers;
@@ -737,6 +741,31 @@
         return vu ? [{ id: `pillard${m.id}`, couche: 'colon', nom: m.pillard, point, texte: m.vu_par != null ? remplir(ti.texte_vu, { de_planete, nom: nomFlotte(vue, m.vu_par) }) : remplir(ti.texte, { de_planete }), menace: m }] : [];
       }),
   );
+  /** D896 : les hordes de l'Essaim en marche vers leur cible (bastion ou base), sur la couche Essaim. */
+  const th = textes.jeu.hordes;
+  const hordesCarte = $derived(
+    visite || !coucheVisible('essaim')
+      ? []
+      : (vue.etat.hordes ?? [])
+          .filter((h) => h.depart <= instant && instant < h.arrivee)
+          .map(
+            (h): Lieu => ({
+              id: `horde-${h.id}`,
+              couche: 'essaim',
+              nom: h.aerienne ? th.nom_air : th.nom_sol,
+              point: ouEst(h, instant),
+              texte: texteHorde(h, instant),
+              horde: h,
+            }),
+          ),
+  );
+  /** Ce qui reste du chemin d'une horde, à l'écran (le chemin est déroulé : on suit ses écarts depuis la horde). */
+  function resteHorde(h: Horde, ici: Point): string {
+    const debut = ecran(ici);
+    const deja = faitHorde(h, instant);
+    const points = [debut, ...h.chemin.filter((p) => p[2] > deja).map((p): Point => [debut[0] + (p[0] - ici[0]) * echelle, debut[1] + (p[1] - ici[1]) * echelle])];
+    return points.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  }
   $effect(() => {
     instant = heure();
     if (!roule) return;
@@ -1168,7 +1197,10 @@
   const fiche = $derived(
     choisi === 'libre'
       ? lieuLibre
-      : (lieux.find((l) => l.id === choisi && coucheVisible(l.couche)) ?? pillards.find((l) => l.id === choisi) ?? null),
+      : (lieux.find((l) => l.id === choisi && coucheVisible(l.couche)) ??
+          pillards.find((l) => l.id === choisi) ??
+          hordesCarte.find((l) => l.id === choisi) ??
+          null),
   );
   /** Un clic sur une flotte de la barre la choisit ; un second clic montre où elle est. */
   function choisirFlotte(numero: number) {
@@ -1421,6 +1453,30 @@
       onclick={() => choisir(p)}
     >
       <span class="nom-raid">{p.nom}</span>
+    </button>
+  {/each}
+
+  <!-- D896 : les hordes de l'Essaim en marche, et ce qui leur reste de chemin. -->
+  {#if hordesCarte.length > 0}
+    <svg class="fils routes-hordes" aria-hidden="true">
+      {#each hordesCarte as l (l.id)}
+        <polyline points={resteHorde(l.horde!, l.point)} class:air={l.horde!.aerienne} class:moi={l.horde!.vers_moi} />
+      {/each}
+    </svg>
+  {/if}
+  {#each hordesCarte as l (l.id)}
+    {@const place = ecran(l.point)}
+    <button
+      class="horde-marche"
+      class:air={l.horde!.aerienne}
+      class:moi={l.horde!.vers_moi}
+      class:choisi={choisi === l.id}
+      aria-label={l.nom}
+      title={l.nom}
+      style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)"
+      onclick={() => choisir(l)}
+    >
+      <span class="nom-raid">{nombreUnites(l.horde!)}</span>
     </button>
   {/each}
 
@@ -2757,6 +2813,50 @@
         0 0 0 6px rgba(255, 70, 60, 0),
         0 0 16px rgba(255, 70, 60, 1);
     }
+  }
+  /* D896 : une horde de l'Essaim en marche : un rond vert-poison (rose pour celle qui vient sur ta base), plus
+     clair pour une horde aérienne ; son chemin restant en pointillé. */
+  .horde-marche {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 2px solid #1a0f14;
+    border-radius: 50%;
+    background: #9be05f;
+    box-shadow: 0 0 8px rgba(155, 224, 95, 0.9);
+    cursor: pointer;
+  }
+  .horde-marche.air {
+    background: #d6f5a8;
+    border-style: dashed;
+  }
+  .horde-marche.moi {
+    background: #ff5fb4;
+    box-shadow: 0 0 10px rgba(255, 95, 180, 1);
+    animation: alerte-pillard 1.2s ease-in-out infinite;
+  }
+  .horde-marche.choisi {
+    border-color: #fff;
+  }
+  .horde-marche .nom-raid {
+    top: 22px;
+  }
+  .routes-hordes polyline {
+    fill: none;
+    stroke: rgba(155, 224, 95, 0.8);
+    stroke-width: 2;
+    stroke-dasharray: 4 4;
+  }
+  .routes-hordes polyline.air {
+    stroke-dasharray: 1 5;
+    stroke-linecap: round;
+  }
+  .routes-hordes polyline.moi {
+    stroke: rgba(255, 95, 180, 0.9);
   }
   .routes-pillards line {
     stroke: rgba(255, 90, 80, 0.85);

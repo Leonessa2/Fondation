@@ -237,6 +237,9 @@ pub struct EtatBase {
     /// Les bastions du front tels que le serveur les tient (D861), par rang dans la carte. Vide : hors ligne.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub bastions: BTreeMap<usize, crate::front::EtatBastion>,
+    /// D896 : les hordes de l'Essaim en marche sur la planète, telles que le serveur les tient. Vide : hors ligne.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hordes: Vec<crate::hordes::Horde>,
     /// D847 : les structures d'État de la planète que l'Essaim a prises (hors service), tenues par le serveur.
     #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     pub structures_prises: std::collections::BTreeSet<String>,
@@ -754,6 +757,7 @@ impl EtatBase {
             couvees: BTreeMap::new(),
             coups_couvees: Vec::new(),
             bastions: BTreeMap::new(),
+            hordes: Vec::new(),
             structures_prises: std::collections::BTreeSet::new(),
             perdue: None,
             livraisons_bastions: Vec::new(),

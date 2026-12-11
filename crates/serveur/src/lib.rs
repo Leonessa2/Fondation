@@ -14,6 +14,7 @@ pub mod erreurs;
 pub mod essaims;
 pub mod etat;
 pub mod front;
+pub mod hordes;
 pub mod limite;
 pub mod raids;
 pub mod remise;

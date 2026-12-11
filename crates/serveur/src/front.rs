@@ -455,6 +455,16 @@ pub(crate) async fn synchroniser(
             .execute(&mut *connexion)
             .await?;
     }
+    // D896 : les hordes de l'Essaim arrivées sur les bastions.
+    for (_, rang, arrivee, unites) in
+        crate::hordes::arrivees_bastions(&mut *connexion, planete, instant).await?
+    {
+        avancer(&mut bastions, rang, arrivee.min(instant));
+        if let Some(b) = bastions.get_mut(&rang) {
+            let degats = moteur::hordes::degats_bastion(d, r, b, &unites);
+            front::subir(b, degats, arrivee.min(instant).max(b.maj_le));
+        }
+    }
     let rangs: Vec<usize> = bastions.keys().copied().collect();
     for rang in rangs {
         avancer(&mut bastions, rang, instant);

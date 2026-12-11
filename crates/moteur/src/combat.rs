@@ -64,13 +64,18 @@ pub struct Defense {
     pub corrompus: Vec<crate::types::IdBatiment>,
 }
 
-/// Une vague de l'Essaim en route vers la base (D607).
+/// Une vague de l'Essaim en route vers la base (D607). D896 : c'est une horde lancée par le serveur, à la mesure de la
+/// base ; ses unités viennent avec elle (vide : celles de la vague de sa couvée, comme avant).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Vague {
     pub ruche: usize,
     #[ts(type = "number")]
     pub arrivee: i64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unites: Vec<(String, usize)>,
+    #[serde(default)]
+    pub aerienne: bool,
 }
 
 /// Une couvée de l'Essaim telle que toute la planète la voit (D654, D682), tenue par le serveur :
@@ -738,11 +743,23 @@ pub fn horde_vague(d: &Donnees, niveau: usize) -> Vec<(String, usize)> {
 /// La vague d'une ruche contre la base : sa horde (sans la ruche) contre les tourelles du Périmètre
 /// et la base elle-même ; ne change rien à l'état (D607).
 pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> Combat {
+    let horde = horde_vague(d, niveau_ruche(d, etat, ruche, instant));
+    jouer_horde(d, etat, ruche, &horde, instant)
+}
+
+/// D896 : une horde donnée (ses unités) contre la base, comme une vague.
+pub fn jouer_horde(
+    d: &Donnees,
+    etat: &EtatBase,
+    ruche: usize,
+    horde: &[(String, usize)],
+    instant: i64,
+) -> Combat {
     let r = &d.flottes.combat;
     let mut unites = Vec::new();
     let mut profils = Vec::new();
     let niveau = niveau_ruche(d, etat, ruche, instant);
-    for (genre, n) in horde_vague(d, niveau) {
+    for (genre, n) in horde.iter().cloned() {
         for _ in 0..n {
             unites.push(UniteCombat {
                 camp: Camp::Assaillant,
@@ -831,50 +848,6 @@ pub fn jouer_vague(d: &Donnees, etat: &EtatBase, ruche: usize, instant: i64) -> 
     }
 }
 
-/// Combien de ruches, les plus proches à vol d'oiseau parmi celles que le sol relie à la base, sont mesurées par
-/// le chemin pour choisir celle d'une vague (D894).
-const CANDIDATES: usize = 3;
-
-/// D894 : la ruche d'où part la vague qui arrive à `instant`. La vague n'attend pas la marée ; c'est la marée
-/// qui lui donne ses cibles : parmi les ruches debout que la carte de cet instant (saison, marée, barrages, D893)
-/// relie à la base par le sol, celle dont la horde a le moins de chemin à faire. Quand la mer monte d'un côté,
-/// une ruche coupée de la base peut la rejoindre, une autre ne le peut plus. Si aucune n'est reliée, la plus
-/// proche à vol d'oiseau (PROVISOIRE Q-K129).
-pub fn ruche_de_la_vague(d: &Donnees, etat: &EtatBase, instant: i64) -> Option<usize> {
-    let base = etat.position(d);
-    let terrain = etat.terrain(d, instant);
-    let mut proches: Vec<(usize, Point, f64)> = toutes_ruches(d, etat)
-        .into_iter()
-        .filter(|&i| !repousse(d, etat, i, instant))
-        .filter_map(|i| lieu_ruche(d, etat, i).map(|p| (i, p, crate::trajets::distance(base, p))))
-        .collect();
-    proches.sort_by(|a, b| a.2.total_cmp(&b.2));
-    proches
-        .iter()
-        .filter(|&&(_, p, _)| crate::trajets::atteignable(p, base, terrain))
-        .take(CANDIDATES)
-        .filter_map(|&(i, p, _)| {
-            crate::trajets::chercher(p, base, &[], 0.0, terrain)
-                .map(|c| (i, crate::trajets::longueur(&c)))
-        })
-        .min_by(|a, b| a.1.total_cmp(&b.1))
-        .map(|(i, _)| i)
-        .or_else(|| proches.first().map(|&(i, _, _)| i))
-}
-
-/// Prévoit la prochaine vague, si aucune ne vient : elle arrive `periode_s` après `depuis`, sans attendre la
-/// marée (D894), de la ruche que la carte de ce moment-là lui donne ([`ruche_de_la_vague`]). Seulement après
-/// la prise en main (D607).
-pub fn prevoir_vague(d: &Donnees, etat: &mut EtatBase, depuis: i64) {
-    if etat.vague.is_some() || etat.tutoriel < crate::etat::TUTO_LIBRE {
-        return;
-    }
-    let arrivee = depuis + d.flottes.combat.defense.periode_s;
-    if let Some(ruche) = ruche_de_la_vague(d, etat, arrivee) {
-        etat.vague = Some(Vague { ruche, arrivee });
-    }
-}
-
 /// La horde a atteint la base : elle prend des bâtiments (D694). Ils tombent à 0 % et ne fonctionnent
 /// plus ; aucun n'est détruit. Elle choisit parmi les bâtiments construits et pas encore pris, au
 /// hasard (le même pour une même vague). Rend ceux qu'elle a pris.
@@ -938,23 +911,17 @@ pub fn purger(
 }
 
 /// La vague arrive : si sa ruche a été détruite entre-temps, elle ne vient pas ; sinon le combat, et
-/// les dégâts généraux de la base montent (D531). Puis la suivante est prévue (D607). Un barrage qui a cédé
-/// depuis (D893) peut avoir coupé sa ruche de la base : la vague vient alors d'une ruche que le sol relie (D894).
+/// les dégâts généraux de la base montent (D531). D896 : la suivante viendra d'une horde que le serveur lance.
 pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
-    let Some(mut vague) = etat.vague.take() else {
+    let Some(vague) = etat.vague.take() else {
         return;
     };
-    let base = etat.position(d);
-    let terrain = etat.terrain(d, vague.arrivee);
-    let coupee = lieu_ruche(d, etat, vague.ruche)
-        .is_some_and(|p| !crate::trajets::atteignable(p, base, terrain));
-    if coupee && !repousse(d, etat, vague.ruche, vague.arrivee) {
-        if let Some(autre) = ruche_de_la_vague(d, etat, vague.arrivee) {
-            vague.ruche = autre;
-        }
-    }
     if !repousse(d, etat, vague.ruche, vague.arrivee) {
-        let mut combat = jouer_vague(d, etat, vague.ruche, vague.arrivee);
+        let mut combat = if vague.unites.is_empty() {
+            jouer_vague(d, etat, vague.ruche, vague.arrivee)
+        } else {
+            jouer_horde(d, etat, vague.ruche, &vague.unites, vague.arrivee)
+        };
         if !etat.corrompu(crate::types::IdBatiment::Perimetre) {
             consommer_tourelles(d, etat);
         }
@@ -978,7 +945,6 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
         let arretee = crate::journal::Evenement::VagueArretee { ruche: vague.ruche };
         crate::journal::noter(etat, vague.arrivee, arretee);
     }
-    prevoir_vague(d, etat, vague.arrivee);
 }
 
 #[cfg(test)]
@@ -1103,8 +1069,8 @@ mod tests {
         assert!((apres - avant - d.production.perimetre.bouclier_mw).abs() < 1e-9);
     }
 
-    /// D607 : la vague vient de la ruche la plus proche, arrive, frappe la base ; détruire sa ruche
-    /// avant l'arrivée l'arrête.
+    /// D607, D896 : la vague (une horde lancée par le serveur) arrive et frappe la base ; détruire sa ruche avant
+    /// l'arrivée l'arrête. Le moteur ne prévoit plus de vague tout seul.
     #[test]
     fn la_vague_arrive_ou_s_arrete() {
         let d = donnees();
@@ -1115,15 +1081,23 @@ mod tests {
             .unwrap()
             .niveau = 1;
         crate::temps::avancer_avec(d, &mut etat, 10);
-        let vague = etat.vague.clone().expect("une vague est prévue");
-        assert_eq!(vague.arrivee, d.flottes.combat.defense.periode_s);
-        assert_eq!(
-            Some(vague.ruche),
-            ruche_de_la_vague(d, &etat, vague.arrivee)
-        );
+        assert!(etat.vague.is_none(), "le serveur lance les hordes");
+        let horde = crate::hordes::unites(d, 2, false);
+        etat.vague = Some(Vague {
+            ruche: 0,
+            arrivee: 5_000,
+            unites: horde.clone(),
+            aerienne: false,
+        });
         // Sans tourelle, la horde atteint la base.
-        crate::temps::avancer_avec(d, &mut etat, vague.arrivee + 60);
+        crate::temps::avancer_avec(d, &mut etat, 5_060);
         let c = etat.combats.last().expect("la vague a frappé");
+        let assaillants = c
+            .unites
+            .iter()
+            .filter(|u| u.camp == Camp::Assaillant)
+            .count();
+        assert_eq!(assaillants, horde.iter().map(|(_, n)| n).sum::<usize>());
         assert!(c
             .defense
             .as_ref()
@@ -1134,22 +1108,18 @@ mod tests {
         assert_eq!(pris.len(), 1);
         assert!(etat.corrompu(pris[0]) && !etat.connecte(pris[0]));
         assert!(d.flottes.combat.defense.corruptibles.contains(&pris[0]));
-        let suivante = etat.vague.clone().expect("la suivante est prévue");
-        assert_eq!(
-            suivante.arrivee,
-            vague.arrivee + d.flottes.combat.defense.periode_s
-        );
+        assert!(etat.vague.is_none());
         // Sa ruche détruite avant qu'elle arrive : pas de combat.
-        etat.ruches_detruites
-            .insert(suivante.ruche, suivante.arrivee - 10);
+        etat.vague = Some(Vague {
+            ruche: 0,
+            arrivee: 9_000,
+            unites: horde,
+            aerienne: false,
+        });
+        etat.ruches_detruites.insert(0, 8_990);
         let avant = etat.combats.len();
-        crate::temps::avancer_avec(d, &mut etat, suivante.arrivee + 60);
+        crate::temps::avancer_avec(d, &mut etat, 9_060);
         assert_eq!(etat.combats.len(), avant);
-        // Pendant la prise en main, rien ne vient.
-        let mut neuve = EtatBase::neuve(0);
-        neuve.tutoriel = 0;
-        crate::temps::avancer_avec(d, &mut neuve, 10);
-        assert!(neuve.vague.is_none());
     }
 
     /// D694 : la horde qui atteint la base prend un bâtiment ; il ne fonctionne plus jusqu'à la reprise.
@@ -1275,57 +1245,6 @@ mod tests {
         let tours = |c: &Combat| c.unites.iter().filter(|u| u.genre == "tour").count();
         assert_eq!(tours(&avec), 4);
         assert_eq!(tours(&sans), 0);
-    }
-
-    /// D894 : la vague n'attend pas la marée ; elle vient d'une ruche que le sol relie à la base à ce moment-là.
-    #[test]
-    fn la_vague_n_attend_pas_la_maree() {
-        let d = donnees();
-        let periode = d.flottes.combat.defense.periode_s;
-        // Un départ calculé pour que l'arrivée tombe au début d'une marée haute.
-        let haute = (0..crate::marees::CYCLE_S)
-            .map(|k| 1_800_000_000 + k)
-            .find(|&t| crate::marees::haute(t) && !crate::marees::haute(t - 1))
-            .unwrap();
-        let mut etat = EtatBase::neuve(haute - periode);
-        etat.tutoriel = crate::etat::TUTO_LIBRE;
-        crate::temps::avancer_avec(d, &mut etat, haute - periode + 10);
-        let vague = etat.vague.clone().expect("une vague est prévue");
-        assert_eq!(vague.arrivee, haute);
-        let terrain = etat.terrain(d, haute);
-        let lieu = lieu_ruche(d, &etat, vague.ruche).unwrap();
-        assert!(crate::trajets::atteignable(lieu, etat.position(d), terrain));
-    }
-
-    /// D894 : la marée donne de nouvelles cibles à l'Essaim : pour des bases du lancement, la ruche d'où part
-    /// la vague n'est pas la même à marée A et à marée B.
-    #[test]
-    fn la_maree_change_la_ruche_de_la_vague() {
-        use crate::marees::{maree, Maree};
-        let d = donnees();
-        let instant = |m: Maree| {
-            (0..crate::marees::CYCLE_S)
-                .step_by(600)
-                .map(|k| 1_800_000_000 + k)
-                .find(|&t| maree(t) == m)
-                .unwrap()
-        };
-        let (a, b) = (instant(Maree::A), instant(Maree::B));
-        let mut changent = 0;
-        for e in &d.carte.emplacements {
-            let mut etat = EtatBase::neuve(a);
-            etat.emplacement = e.lieu;
-            let base = etat.position(d);
-            for t in [a, b] {
-                let ruche = ruche_de_la_vague(d, &etat, t).expect("une ruche");
-                let lieu = lieu_ruche(d, &etat, ruche).unwrap();
-                assert!(crate::trajets::atteignable(lieu, base, etat.terrain(d, t)));
-            }
-            if ruche_de_la_vague(d, &etat, a) != ruche_de_la_vague(d, &etat, b) {
-                changent += 1;
-            }
-        }
-        assert!(changent > 0, "la marée ne change aucune cible");
     }
 
     #[test]

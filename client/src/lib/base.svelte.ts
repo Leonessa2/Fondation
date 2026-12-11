@@ -158,7 +158,7 @@ function annoncerEssaim(vue: VueBase): void {
       genre: 'erreur',
       texte: remplir(t.radio_reperee, {
         superviseur: superviseurDe(v.ruche),
-        horde: hordeEnMots(v.ruche),
+        horde: hordeEnMots(v.ruche, v.unites),
         temps: duree(v.arrivee - vue.maintenant),
       }),
     });

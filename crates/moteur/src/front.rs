@@ -63,6 +63,8 @@ pub struct ReglesFront {
     pub logistique: crate::logistique::ReglesLogistique,
     /// D847 : les Essaims de chaque planète, la prise des structures d'État et la seule mauvaise fin.
     pub essaims: crate::essaims::ReglesEssaims,
+    /// D896 : les hordes de l'Essaim en marche, leurs cibles.
+    pub hordes: crate::hordes::ReglesHordes,
 }
 
 /// D890 : la garnison d'un bastion : ses tourelles. D891 : les opérateurs du Commandement et les Prédaciens de la
@@ -193,7 +195,7 @@ impl EtatBastion {
     }
 
     /// L'Essaim le prend : infecté, son dépôt perdu.
-    fn tomber(&mut self, instant: i64) {
+    pub fn tomber(&mut self, instant: i64) {
         self.etat_pct = 0.0;
         self.tombe_le = Some(instant);
         self.nettoye_le = None;
@@ -217,6 +219,11 @@ fn tient(r: &ReglesFront, b: &EtatBastion) -> (bool, bool) {
     let rav = b.ravitaillement_pct(r);
     let tient = !b.a_sec() && rav + EPSILON >= r.seuil_pct;
     (tient, tient && rav + EPSILON >= r.renfort_pct)
+}
+
+/// Le bastion tient-il (ravitaillé au-dessus du seuil), prend-il le dessus (renfort des colons) ? Pour les hordes (D896).
+pub fn tient_ou_renfort(r: &ReglesFront, b: &EtatBastion) -> (bool, bool) {
+    tient(r, b)
 }
 
 /// Ce qu'il puise dans son dépôt par heure (munitions, carburant), selon la chaîne et le renfort.
@@ -244,14 +251,15 @@ pub fn a_sec_dans_s(r: &ReglesFront, b: &EtatBastion) -> Option<i64> {
     heures.is_finite().then(|| (heures * 3600.0).round() as i64)
 }
 
-/// Le bastion `rang` (à partir de 0) est-il en service ? Un actif ou un bastion du grand nid toujours ; un repli
-/// seulement quand l'un des actifs qu'il couvre s'apprête à tomber (sous `chute_pct`) ou est tombé (D862).
+/// Le bastion `rang` (à partir de 0) est-il en service ? Un actif ou un bastion du grand nid s'il est proche du grand
+/// nid (D896 : les autres attendent en réserve) ; un repli seulement quand l'un des actifs qu'il couvre s'apprête à
+/// tomber (sous `chute_pct`) ou est tombé (D862).
 pub fn en_service(d: &Donnees, bastions: &BTreeMap<usize, EtatBastion>, rang: usize) -> bool {
     let Some(fiche) = d.carte.bastions.get(rang) else {
         return false;
     };
     match fiche.genre {
-        GenreBastion::Actif | GenreBastion::Nid => true,
+        GenreBastion::Actif | GenreBastion::Nid => crate::hordes::proche_du_nid(d, rang),
         GenreBastion::Repli => fiche.couvre.iter().any(|&n| {
             n >= 1
                 && bastions

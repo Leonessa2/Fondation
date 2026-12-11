@@ -28,7 +28,7 @@
     <p class="alerte">
       {remplir(t.reperee, {
         superviseur: superviseurDe(vague.ruche),
-        horde: hordeEnMots(vague.ruche),
+        horde: hordeEnMots(vague.ruche, vague.unites),
         temps: duree(vague.arrivee - vue.maintenant),
       })}
     </p>

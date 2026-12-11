@@ -39,6 +39,7 @@ pub mod evenements;
 pub mod exotique;
 pub mod flottes;
 pub mod front;
+pub mod hordes;
 pub mod incendies;
 pub mod interceptions;
 pub mod interet;

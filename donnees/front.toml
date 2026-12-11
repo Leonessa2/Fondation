@@ -141,3 +141,36 @@ id = "celean"
 nom = "Essaim de Celean"
 couleur = "#b8ccff"
 planete = "celean"
+
+# D896 (Jonathan, 11/12) : « il faudrait que les unités soient produites par les bâtiments zerg, puis à partir d'un
+# certain seuil qu'elles attaquent ; on les verrait sur la carte se déplacer vers leur cible ; les attaques peuvent être
+# aériennes, avec que des flottes aériennes, ou des flottes terrestres. Les bastions actifs ne doivent être que ceux à
+# proximité du nid principal ; ils captent / attirent les attaques dans leur rayon. Les couvées isolées attaquent les
+# joueurs dans leurs environs, en veillant à ce que leur vague soit à puissance plus ou moins gérable par le joueur. »
+# PROVISOIRE (Q-K130) : tous ces chiffres.
+[hordes]
+# Une couvée de niveau 1 produit une horde en 3 jours réels (comme les vagues d'avant, D607) ; chaque niveau de plus
+# (sa Couveuse, D892) la produit 10 % plus vite.
+remplissage_s = 259200
+couveuse_par_niveau = 0.1
+# Les bastions actifs et du grand nid en service : à moins de 130 km du grand nid ; les autres sont en réserve.
+rayon_nid_u = 1300.0
+# Un bastion actif attire les attaques des couvées (et protège les colons) à moins de 60 km.
+rayon_attraction_u = 600.0
+# Une couvée isolée attaque les bases à moins de 80 km.
+portee_u = 800.0
+# Vitesses en unités par heure réelle (15 km/h au sol, sur le coût des cases ; 25 km/h par les airs).
+vitesse_sol_u_h = 150.0
+vitesse_air_u_h = 250.0
+# Une horde sur trois part par les airs (quand la couvée a des unités volantes).
+part_aerienne_pct = 33.0
+# Contre une base : la plus grande horde que sa défense tient (le combat est rejoué contre la base telle qu'elle est :
+# la horde ne lui ôte pas plus de degats_geres_pct points de dégâts), × ratio_defense ; au moins 1,5 de puissance.
+ratio_defense = 1.0
+degats_geres_pct = 5.0
+force_min = 1.5
+# Contre un bastion : 6 points d'état pour une horde de la force d'une vague du plus haut niveau ; la moitié s'il tient,
+# le quart avec le renfort des colons.
+degats_bastion_pct = 6.0
+facteur_tient = 0.5
+facteur_renfort = 0.25

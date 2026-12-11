@@ -118,7 +118,6 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         }
     }
     if maintenant > etat.calcule_le {
-        crate::combat::prevoir_vague(d, etat, etat.calcule_le);
         // L'équipage arrive à la fin de la prise en main (D609).
         crate::equipage::accueillir(d, etat, etat.calcule_le);
     }
@@ -505,6 +504,8 @@ mod tests {
         depart.vague = Some(crate::combat::Vague {
             ruche: 0,
             arrivee: i64::MAX,
+            unites: Vec::new(),
+            aerienne: false,
         });
         let depart = &depart;
         let mut d_un_coup = depart.clone();

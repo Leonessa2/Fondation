@@ -364,9 +364,9 @@ pub fn eclos(d: &Donnees, de: i64, a: i64) -> Vec<Butin> {
         .collect()
 }
 
-/// Un nid a éclos sans être détruit (D639) : le Canal Radio l'annonce ; si la base est assez près, la
-/// nuée rejoint la ruche la plus proche et la vague de l'Essaim arrive plus tôt. Une seule fois par
-/// nid. Rend vrai si l'état a changé.
+/// Un nid a éclos sans être détruit (D639) : le Canal Radio l'annonce, en disant si la base est assez près pour
+/// être menacée. Le nid devient une couvée (D683), qui produit ses hordes comme les autres (D896). Une seule fois
+/// par nid. Rend vrai si l'état a changé.
 pub fn eclore(d: &Donnees, etat: &mut crate::etat::EtatBase, nid: &Butin) -> bool {
     if etat.nids_eclos.contains(&nid.id) || etat.tutoriel < crate::etat::TUTO_LIBRE {
         return false;
@@ -378,15 +378,6 @@ pub fn eclore(d: &Donnees, etat: &mut crate::etat::EtatBase, nid: &Butin) -> boo
     let trop = etat.nids_eclos.len().saturating_sub(20);
     etat.nids_eclos.drain(..trop);
     let menace = trajets::distance(etat.position(d), nid.point) <= sorte.eclosion_rayon_u;
-    if menace {
-        let arrivee = nid.fin + sorte.eclosion_delai_s;
-        let plus_tot = etat.vague.as_ref().is_none_or(|v| arrivee < v.arrivee);
-        if plus_tot {
-            if let Some(ruche) = crate::combat::ruche_de_la_vague(d, etat, arrivee) {
-                etat.vague = Some(crate::combat::Vague { ruche, arrivee });
-            }
-        }
-    }
     let note = crate::journal::Evenement::Eclosion {
         point: nid.point,
         menace,
@@ -526,7 +517,7 @@ mod tests {
 
     /// Une pluie de météorites éparpille plusieurs morceaux de minerai raffiné autour de son centre.
     #[test]
-    fn un_nid_qui_eclot_avance_la_vague_des_bases_proches() {
+    fn un_nid_qui_eclot_est_annonce() {
         let d = donnees();
         let nid = (0..2000)
             .find_map(|h| {
@@ -544,15 +535,16 @@ mod tests {
         let mut etat = crate::etat::EtatBase::neuve(nid.debut);
         etat.tutoriel = crate::etat::TUTO_LIBRE;
         let sorte = d.evenements.sortes.iter().find(|s| s.id == "nid").unwrap();
-        // Loin : seulement l'annonce.
+        // D896 : l'annonce seulement ; la couvée née du nid enverra ses hordes (le serveur).
         etat.vague = None;
         let proche = trajets::distance(etat.position(d), nid.point) <= sorte.eclosion_rayon_u;
         assert!(eclore(d, &mut etat, &nid));
         assert!(!eclore(d, &mut etat, &nid));
-        assert_eq!(etat.vague.is_some(), proche);
-        if let Some(v) = &etat.vague {
-            assert!(v.arrivee <= nid.fin + sorte.eclosion_delai_s);
-        }
+        assert!(etat.vague.is_none());
+        assert!(etat.journal.iter().any(|m| matches!(
+            m.quoi,
+            crate::journal::Evenement::Eclosion { menace, .. } if menace == proche
+        )));
         assert!(etat
             .journal
             .iter()

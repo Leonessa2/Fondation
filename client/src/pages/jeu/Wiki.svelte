@@ -126,6 +126,7 @@
     ['ville', 'Métropole et Capitale (V5)'],
     ['distribution', 'Superviseurs et Bastions'],
     ['front', 'Front de l’Essaim'],
+    ['hordes', 'Hordes de l’Essaim'],
     ['essaims', 'Essaims et colonisation'],
     ['missions', 'Missions'],
     ['refus', 'Codes de refus'],
@@ -521,10 +522,8 @@
     <p class="note">
       <b>Trajets recalculés</b> : à chaque changement de marée, de saison ou de barrage, un trajet au sol en route repart, depuis le point
       atteint, sur le meilleur chemin de la nouvelle carte. S’il n’y en a plus, la flotte s’arrête au bord de l’eau, ou reste prise dans
-      l’eau jusqu’au changement de marée qui libère sa case (D695 ; le remorquage la ramène à la base). Les vagues de l’Essaim n’attendent pas
-      la marée : c’est elle qui leur donne leurs cibles. Une vague vient de la ruche que la carte du moment relie à la base
-      par le sol avec le moins de chemin (parmi les 3 plus proches) ; quand la mer monte d’un côté, ce n’est plus forcément
-      la même (D894). Pendant la prise en main, la mer reste à mi-marée.
+      l’eau jusqu’au changement de marée qui libère sa case (D695 ; le remorquage la ramène à la base). Les hordes de l’Essaim n’attendent pas
+      la marée : c’est elle qui leur ouvre ou leur ferme des chemins (voir « Hordes de l’Essaim », D894, D896). Pendant la prise en main, la mer reste à mi-marée.
     </p>
     <p class="note">
       <b>Barrages</b> : 3 par planète (D1004). Un barrage endommagé (D1000) le reste jusqu’à la fin de la saison : son canal et ses cours
@@ -720,6 +719,30 @@
       {nombre(c.front.acheminement_tx_par_t_ku)} TX par tonne et par 1000 u de route ; le lot va de Superviseur en Superviseur comme ceux de la
       Capitale). <i>Pas encore dans le jeu</i> : le mucus qui avance et recule, les offensives, les commandes et
       réserves d’Alliance, le budget de la Capitale.
+    </p>
+
+    <h3 id="wiki-hordes">Hordes de l’Essaim (D896)</h3>
+    <p class="note">
+      <b>Production</b> : chaque couvée produit ses unités dans sa Couveuse (D892). Une couvée de niveau 1 a une horde prête en
+      {dureeJeuReel(c.front.hordes.remplissage_s)} ; chaque niveau de plus la produit {pourcent(c.front.hordes.couveuse_par_niveau * 100)} plus vite.
+      Prête, la horde part vers sa cible, et toute la planète la voit marcher sur la carte (couche Essaim), avec son chemin restant.
+      Une horde sur {nombre(100 / c.front.hordes.part_aerienne_pct)} environ est <b>aérienne</b> (seulement les unités volantes de la couvée,
+      tout droit, {nombre(c.front.hordes.vitesse_air_u_h / 10)} km/h réels) ; les autres sont <b>terrestres</b> (les unités au sol,
+      {nombre(c.front.hordes.vitesse_sol_u_h / 10)} km/h réels sur le coût des cases) et suivent les chemins de la saison, de la marée et des
+      barrages, recalculés à chaque changement en route. Sans chemin au sol vers sa cible, la horde part par les airs.
+    </p>
+    <p class="note">
+      <b>Cibles</b> : seuls les bastions à moins de {nombre(c.front.hordes.rayon_nid_u / 10)} km du grand nid sont <b>actifs</b> ; les autres
+      attendent en réserve. Un bastion actif en service <b>attire</b> les attaques des couvées à moins de
+      {nombre(c.front.hordes.rayon_attraction_u / 10)} km : leurs hordes marchent sur lui et lui ôtent jusqu’à
+      {nombre(c.front.hordes.degats_bastion_pct)} points d’état (pour une horde de la force d’une vague du plus haut niveau ; la moitié s’il
+      tient, le quart avec le renfort des colons). Une couvée <b>isolée</b> attaque la base d’un colon à moins de
+      {nombre(c.front.hordes.portee_u / 10)} km (une à la fois, pas pendant la prise en main) ; une base dans le rayon d’un bastion actif est
+      protégée. Contre une base, la horde est <b>à sa mesure</b> : le combat est rejoué contre la base telle qu’elle
+      est (tourelles, gardes, bouclier), et la horde fait {pourcent(c.front.hordes.ratio_defense * 100)} de la plus grande que sa défense tient (qui ne
+      lui ôte pas plus de {nombre(c.front.hordes.degats_geres_pct)} points de dégâts ; au moins {nombre(c.front.hordes.force_min, 1)} de
+      puissance). Elle devient la vague de la base (voir Périmètre) ; détruire sa
+      couvée avant l’arrivée l’arrête.
     </p>
 
     <h3 id="wiki-essaims">Essaims et colonisation (D847)</h3>

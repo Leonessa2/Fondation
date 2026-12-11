@@ -19,6 +19,7 @@ import type { EtatRecycleur } from "./EtatRecycleur";
 import type { Flotte } from "./Flotte";
 import type { Gardes } from "./Gardes";
 import type { HautFait } from "./HautFait";
+import type { Horde } from "./Horde";
 import type { IdBatiment } from "./IdBatiment";
 import type { Infraction } from "./Infraction";
 import type { Ligue } from "./Ligue";
@@ -182,6 +183,10 @@ coups_couvees: Array<Coup>,
  * Les bastions du front tels que le serveur les tient (D861), par rang dans la carte. Vide : hors ligne.
  */
 bastions?: { [key in number]: EtatBastion }, 
+/**
+ * D896 : les hordes de l'Essaim en marche sur la planète, telles que le serveur les tient. Vide : hors ligne.
+ */
+hordes?: Array<Horde>, 
 /**
  * D847 : les structures d'État de la planète que l'Essaim a prises (hors service), tenues par le serveur.
  */

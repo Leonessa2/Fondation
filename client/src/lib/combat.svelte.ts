@@ -136,8 +136,9 @@ export function hordeVague(ruche: number): [string, number][] {
 }
 
 /** La horde d'une vague, en mots. */
-export function hordeEnMots(ruche: number): string {
-  return hordeVague(ruche)
+export function hordeEnMots(ruche: number, unites?: Array<[string, number]>): string {
+  // D896 : la horde lancée par le serveur vient avec ses unités, à la mesure de la base.
+  return (unites && unites.length > 0 ? unites : hordeVague(ruche))
     .map(([g, n]) => `${n} ${nomGenre(g, n)}`)
     .join(', ');
 }

@@ -1,0 +1,452 @@
+//! Les hordes de l'Essaim en marche (D896, demande de Jonathan du 11/12) : chaque couvée produit ses unités (sa
+//! Couveuse, D892) ; quand elle en a assez, une horde part, aérienne (seulement ses unités volantes, tout droit) ou
+//! terrestre (ses unités au sol, par les chemins de la carte du moment : saison, marée, barrages, D893). Toute la
+//! planète la voit marcher vers sa cible sur la carte.
+//!
+//! Les cibles :
+//! - les bastions **actifs** ne sont que ceux proches du grand nid (`rayon_nid_u`) ; les autres attendent en réserve.
+//!   Un bastion actif en service **attire** les attaques des couvées dans son rayon (`rayon_attraction_u`) ;
+//! - une couvée **isolée** (dans le rayon d'aucun bastion actif) attaque les colons de ses environs (`portee_u`),
+//!   avec une horde à leur mesure (la plus grande que leur défense tient, `ratio_defense`). Un colon
+//!   dans le rayon d'un bastion actif est protégé : le bastion attire la horde.
+//!
+//! Le serveur lance les hordes et les tient pour toute la planète ; une horde vers une base devient la vague de
+//! cette base (D607), que son moteur joue à l'arrivée. Une horde vers un bastion l'abîme à l'arrivée.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::donnees::{Donnees, Point};
+use crate::front::{EtatBastion, GenreBastion};
+use crate::trajets::{self, Chemin};
+
+/// Les règles des hordes (bloc `[hordes]` de `donnees/front.toml`). PROVISOIRE (Q-K130).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesHordes {
+    /// Le temps qu'il faut à une couvée de niveau 1 pour produire une horde, en secondes réelles.
+    #[ts(type = "number")]
+    pub remplissage_s: i64,
+    /// Chaque niveau de la couvée (sa Couveuse, D892) produit plus vite : × (1 + ce bonus par niveau au-dessus de 1).
+    pub couveuse_par_niveau: f64,
+    /// Un bastion actif ou du grand nid n'est en service qu'à moins de cette distance du grand nid.
+    pub rayon_nid_u: f64,
+    /// Un bastion actif en service attire les attaques des couvées à moins de cette distance.
+    pub rayon_attraction_u: f64,
+    /// Une couvée isolée attaque les bases des colons à moins de cette distance.
+    pub portee_u: f64,
+    /// Les vitesses des hordes, en unités par heure réelle (sur le coût des cases pour une horde au sol).
+    pub vitesse_sol_u_h: f64,
+    pub vitesse_air_u_h: f64,
+    /// La part des hordes qui partent par les airs (quand la couvée a des unités volantes), en %.
+    pub part_aerienne_pct: f64,
+    /// Contre une base : la horde, en part de la plus grande que sa défense tient (combat rejoué).
+    pub ratio_defense: f64,
+    /// Une défense « tient » une horde quand celle-ci n'ôte pas plus de ces points de dégâts à la base.
+    pub degats_geres_pct: f64,
+    /// La puissance la plus petite d'une horde contre une base (une base sans tourelle reçoit quand même quelque chose).
+    pub force_min: f64,
+    /// Contre un bastion : les points d'état qu'ôte une horde de la force d'une vague du plus haut niveau.
+    pub degats_bastion_pct: f64,
+    /// Ce qui en reste quand le bastion tient (ravitaillé au-dessus du seuil), puis avec le renfort des colons.
+    pub facteur_tient: f64,
+    pub facteur_renfort: f64,
+}
+
+/// Une horde en marche, telle que toute la planète la voit.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Horde {
+    #[ts(type = "number")]
+    pub id: i64,
+    /// La couvée d'où elle part (rang des ruches de la carte, ou couvée née d'un nid).
+    pub ruche: usize,
+    pub aerienne: bool,
+    /// Ses unités : genre de l'Essaim et nombre.
+    pub unites: Vec<(String, usize)>,
+    /// Le bastion visé (rang à partir de 0).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub bastion: Option<usize>,
+    /// La base visée : son nom.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub base: Option<String>,
+    /// Vrai si elle vient sur la base du colon qui la voit.
+    #[serde(default)]
+    pub vers_moi: bool,
+    #[ts(type = "number")]
+    pub depart: i64,
+    #[ts(type = "number")]
+    pub arrivee: i64,
+    /// Son chemin : [x, y, coût parcouru depuis le départ].
+    #[ts(type = "Array<[number, number, number]>")]
+    pub chemin: Chemin,
+}
+
+impl Horde {
+    /// Où elle est à cet instant (au départ avant, à l'arrivée après).
+    pub fn ou(&self, instant: i64) -> Point {
+        let total = trajets::longueur(&self.chemin);
+        let duree = (self.arrivee - self.depart).max(1) as f64;
+        let part = ((instant - self.depart) as f64 / duree).clamp(0.0, 1.0);
+        trajets::point_a(&self.chemin, total * part)
+    }
+}
+
+fn regles(d: &Donnees) -> &ReglesHordes {
+    &d.front.hordes
+}
+
+/// D896 : un bastion actif ou du grand nid n'est en service que proche du grand nid ; les autres sont en réserve.
+pub fn proche_du_nid(d: &Donnees, rang: usize) -> bool {
+    d.carte.bastions.get(rang).is_some_and(|f| {
+        f.genre != GenreBastion::Repli
+            && trajets::distance(f.point, d.carte.nid) <= regles(d).rayon_nid_u
+    })
+}
+
+/// Le bastion en service (et debout) qui attire les attaques sur ce point : le plus proche dans son rayon.
+pub fn bastion_attire(
+    d: &Donnees,
+    bastions: &std::collections::BTreeMap<usize, EtatBastion>,
+    point: Point,
+) -> Option<usize> {
+    let r = regles(d);
+    d.carte
+        .bastions
+        .iter()
+        .enumerate()
+        .filter(|(rang, _)| {
+            crate::front::en_service(d, bastions, *rang)
+                && bastions.get(rang).is_some_and(|b| b.tombe_le.is_none())
+        })
+        .map(|(rang, f)| (rang, trajets::distance(f.point, point)))
+        .filter(|(_, e)| *e <= r.rayon_attraction_u)
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(rang, _)| rang)
+}
+
+/// Le temps que met une couvée de ce niveau à produire une horde (sa Couveuse grandit avec elle).
+pub fn remplissage_s(d: &Donnees, niveau: usize) -> i64 {
+    let r = regles(d);
+    let vitesse = 1.0 + r.couveuse_par_niveau * niveau.saturating_sub(1) as f64;
+    (r.remplissage_s as f64 / vitesse.max(0.01)).round() as i64
+}
+
+/// Le niveau d'une couvée née à `nee_le` (D654).
+pub fn niveau(d: &Donnees, nee_le: i64, instant: i64) -> usize {
+    let c = &d.flottes.combat;
+    let age = (instant - nee_le).max(0);
+    (1 + (age / c.palier_s.max(1)) as usize).min(c.niveaux.max(1))
+}
+
+fn vole(d: &Donnees, genre: &str) -> bool {
+    d.flottes
+        .combat
+        .essaim
+        .iter()
+        .any(|g| g.genre == genre && g.vole)
+}
+
+/// Les unités d'une horde de ce niveau, aérienne (ses unités volantes) ou terrestre (ses unités au sol). Vide si la
+/// couvée n'a pas d'unités de cette sorte à ce niveau.
+pub fn unites(d: &Donnees, niveau: usize, aerienne: bool) -> Vec<(String, usize)> {
+    crate::combat::horde_vague(d, niveau)
+        .into_iter()
+        .filter(|(g, _)| vole(d, g) == aerienne)
+        .collect()
+}
+
+/// La horde part-elle par les airs ? Tirée au sort (`part_aerienne_pct`), seulement si la couvée a des unités volantes.
+pub fn aerienne(d: &Donnees, ruche: usize, instant: i64, niveau: usize) -> bool {
+    !unites(d, niveau, true).is_empty()
+        && (unites(d, niveau, false).is_empty()
+            || crate::flottes::tirage(instant, "horde", ruche) < regles(d).part_aerienne_pct)
+}
+
+/// La force d'une horde : la somme de la puissance de ses unités.
+pub fn force(d: &Donnees, unites: &[(String, usize)]) -> f64 {
+    unites
+        .iter()
+        .map(|(g, n)| {
+            let p = d
+                .flottes
+                .combat
+                .essaim
+                .iter()
+                .find(|e| &e.genre == g)
+                .map_or(0.0, |e| e.puissance);
+            p * *n as f64
+        })
+        .sum()
+}
+
+fn echelle(unites: &[(String, usize)], k: f64) -> Vec<(String, usize)> {
+    unites
+        .iter()
+        .map(|(g, n)| (g.clone(), (*n as f64 * k).round() as usize))
+        .filter(|(_, n)| *n > 0)
+        .collect()
+}
+
+/// D896 : une horde contre une base, à sa mesure, pour qu'elle reste à peu près gérable. On rejoue le combat contre
+/// la base telle qu'elle est (ses tourelles, ses gardes, son bouclier) : la plus grande horde (les nombres de la
+/// couvée mis à l'échelle) que sa défense tient (elle n'ôte pas plus de `degats_geres_pct` à la base), × `ratio_defense` ;
+/// au moins `force_min` de puissance, et au moins une unité.
+pub fn a_sa_mesure(
+    d: &Donnees,
+    etat: &crate::etat::EtatBase,
+    ruche: usize,
+    unites: &[(String, usize)],
+    instant: i64,
+) -> Vec<(String, usize)> {
+    let r = regles(d);
+    if unites.is_empty() {
+        return Vec::new();
+    }
+    let repousse = |k: f64| {
+        let horde = echelle(unites, k);
+        horde.is_empty()
+            || crate::combat::jouer_horde(d, etat, ruche, &horde, instant)
+                .defense
+                .is_some_and(|x| x.degats_pct <= r.degats_geres_pct)
+    };
+    // La plus grande échelle tenue, cherchée en doublant puis par moitiés (sur une échelle de 1/64 à 64).
+    let (mut bas, mut haut) = (0.0_f64, 1.0 / 64.0);
+    while haut < 64.0 && repousse(haut) {
+        bas = haut;
+        haut *= 2.0;
+    }
+    for _ in 0..6 {
+        let milieu = (bas + haut) / 2.0;
+        if repousse(milieu) {
+            bas = milieu;
+        } else {
+            haut = milieu;
+        }
+    }
+    let mut k = bas * r.ratio_defense;
+    let f = force(d, unites);
+    if f > 0.0 {
+        k = k.max(r.force_min / f);
+    }
+    let mut mises = echelle(unites, k);
+    if mises.is_empty() {
+        mises.push((unites[0].0.clone(), 1));
+    }
+    mises
+}
+
+/// Le chemin d'une horde de `de` à `vers`, partie à `depart`, et son arrivée. Par les airs : tout droit. Au sol : par
+/// la carte de chaque moment (saison, marée, barrages connus au départ) ; à chaque changement en route, la suite
+/// repart du point atteint sur la nouvelle carte (comme les flottes des colons, D893). Aucun si le sol ne mène pas
+/// à la cible.
+pub fn tracer(
+    d: &Donnees,
+    ruptures: &[crate::marees::Rupture],
+    de: Point,
+    vers: Point,
+    aerienne: bool,
+    depart: i64,
+) -> Option<(Chemin, i64)> {
+    let r = regles(d);
+    let duree =
+        |chemin: &Chemin, v: f64| (trajets::longueur(chemin) / v.max(1e-6) * 3600.0).round() as i64;
+    if aerienne {
+        let chemin = trajets::voler(de, vers, &[]);
+        let arrivee = depart + duree(&chemin, r.vitesse_air_u_h);
+        return Some((chemin, arrivee));
+    }
+    let v = r.vitesse_sol_u_h;
+    let mut chemin = trajets::chercher(de, vers, &[], 0.0, d.terrain_rompu(depart, ruptures))?;
+    let prochain = |t: i64| {
+        let maree = crate::marees::fin_maree(t);
+        crate::marees::prochaine_rupture(ruptures, t).map_or(maree, |x| x.min(maree))
+    };
+    let mut change = prochain(depart);
+    for _ in 0..12 {
+        if change >= depart + duree(&chemin, v) {
+            break;
+        }
+        let fait = (change - depart) as f64 / 3600.0 * v;
+        let ici = trajets::point_a(&chemin, fait);
+        if let Some(suite) =
+            trajets::chercher(ici, vers, &[], 0.0, d.terrain_rompu(change, ruptures))
+        {
+            chemin = crate::flottes::raccorder(&chemin, fait, suite);
+        }
+        change = prochain(change);
+    }
+    let arrivee = depart + duree(&chemin, v);
+    Some((chemin, arrivee))
+}
+
+/// Les points d'état qu'une horde ôte à un bastion à son arrivée : selon sa force (rapportée à la vague du plus haut
+/// niveau, les deux sortes ensemble), moins s'il tient, encore moins avec le renfort des colons.
+pub fn degats_bastion(
+    d: &Donnees,
+    r: &crate::front::ReglesFront,
+    b: &EtatBastion,
+    unites: &[(String, usize)],
+) -> f64 {
+    let h = regles(d);
+    let reference = force(
+        d,
+        &crate::combat::horde_vague(d, d.flottes.combat.niveaux.max(1)),
+    );
+    let part = if reference > 0.0 {
+        force(d, unites) / reference
+    } else {
+        1.0
+    };
+    let (tient, renfort) = crate::front::tient_ou_renfort(r, b);
+    let facteur = if renfort {
+        h.facteur_renfort
+    } else if tient {
+        h.facteur_tient
+    } else {
+        1.0
+    };
+    h.degats_bastion_pct * part * facteur
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::donnees::donnees;
+
+    /// D896 : seuls les bastions proches du grand nid sont actifs ; les autres attendent en réserve.
+    #[test]
+    fn seuls_les_bastions_du_grand_nid_sont_actifs() {
+        let d = donnees();
+        let actifs: Vec<usize> = (0..d.carte.bastions.len())
+            .filter(|&r| proche_du_nid(d, r))
+            .collect();
+        assert!(!actifs.is_empty());
+        assert!(actifs.len() < d.carte.bastions.len());
+        let vide = std::collections::BTreeMap::new();
+        for (rang, f) in d.carte.bastions.iter().enumerate() {
+            let service = crate::front::en_service(d, &vide, rang);
+            if f.genre == GenreBastion::Repli {
+                assert!(!service);
+            } else {
+                assert_eq!(
+                    service,
+                    trajets::distance(f.point, d.carte.nid) <= regles(d).rayon_nid_u
+                );
+            }
+        }
+    }
+
+    /// Une couvée près d'un bastion actif est attirée par lui ; une couvée loin de tout est isolée.
+    #[test]
+    fn les_bastions_attirent_les_couvees_proches() {
+        let d = donnees();
+        let mut bastions = std::collections::BTreeMap::new();
+        for rang in 0..d.carte.bastions.len() {
+            bastions.insert(rang, EtatBastion::neuf(&d.front, 0));
+        }
+        let rang = (0..d.carte.bastions.len())
+            .find(|&r| proche_du_nid(d, r))
+            .unwrap();
+        let ici = d.carte.bastions[rang].point;
+        assert!(bastion_attire(d, &bastions, ici).is_some());
+        let isolees = d
+            .carte
+            .ruches
+            .iter()
+            .filter(|&&p| bastion_attire(d, &bastions, p).is_none())
+            .count();
+        assert!(isolees > 0, "aucune couvée isolée");
+        // Un bastion tombé n'attire plus rien.
+        for b in bastions.values_mut() {
+            b.tomber(10);
+        }
+        assert!(bastion_attire(d, &bastions, ici).is_none());
+    }
+
+    /// Une horde aérienne n'a que des unités volantes, une horde terrestre aucune.
+    #[test]
+    fn hordes_aeriennes_et_terrestres() {
+        let d = donnees();
+        let n = d.flottes.combat.niveaux;
+        let air = unites(d, n, true);
+        let sol = unites(d, n, false);
+        assert!(!air.is_empty() && !sol.is_empty());
+        assert!(air.iter().all(|(g, _)| vole(d, g)));
+        assert!(sol.iter().all(|(g, _)| !vole(d, g)));
+        let aeriennes = (0..200)
+            .filter(|&k| aerienne(d, k, 1_800_000_000, n))
+            .count();
+        assert!(aeriennes > 0 && aeriennes < 200);
+    }
+
+    /// D896 : contre une base, la horde est à sa mesure : une base sans tourelle reçoit une petite horde, une base
+    /// défendue une plus grande, qu'elle tient encore (ratio 1).
+    #[test]
+    fn la_horde_est_a_la_mesure_du_colon() {
+        let d = donnees();
+        let n = d.flottes.combat.niveaux;
+        let sol = unites(d, n, false);
+        let mut etat = crate::etat::EtatBase::neuve(0);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        let nue = a_sa_mesure(d, &etat, 0, &sol, 5_000);
+        assert!(!nue.is_empty());
+        etat.tourelles = vec![crate::armes::VIEUX_STOCK.to_string(); 6];
+        let defendue = a_sa_mesure(d, &etat, 0, &sol, 5_000);
+        assert!(force(d, &nue) < force(d, &defendue));
+        let combat = crate::combat::jouer_horde(d, &etat, 0, &defendue, 5_000);
+        assert!(combat
+            .defense
+            .is_some_and(|x| x.degats_pct <= regles(d).degats_geres_pct + 1e-9));
+    }
+
+    /// Une horde terrestre suit le sol, une horde aérienne va tout droit et plus vite.
+    #[test]
+    fn la_horde_trace_son_chemin() {
+        let d = donnees();
+        let base = d.carte.base;
+        let ruche = d
+            .carte
+            .ruches
+            .iter()
+            .copied()
+            .filter(|&p| trajets::atteignable(p, base, d.terrain(1_800_000_000)))
+            .min_by(|a, b| trajets::distance(*a, base).total_cmp(&trajets::distance(*b, base)))
+            .unwrap();
+        let (sol, arrivee_sol) = tracer(d, &[], ruche, base, false, 1_800_000_000).unwrap();
+        let (air, arrivee_air) = tracer(d, &[], ruche, base, true, 1_800_000_000).unwrap();
+        assert!(trajets::longueur(&sol) + 1e-6 >= trajets::longueur(&air));
+        assert!(arrivee_air < arrivee_sol);
+        let h = Horde {
+            id: 1,
+            ruche: 0,
+            aerienne: false,
+            unites: Vec::new(),
+            bastion: None,
+            base: None,
+            vers_moi: true,
+            depart: 1_800_000_000,
+            arrivee: arrivee_sol,
+            chemin: sol,
+        };
+        assert!(trajets::distance(h.ou(arrivee_sol), base) < 15.0);
+        assert!(trajets::distance(h.ou(1_800_000_000), ruche) < 15.0);
+    }
+
+    /// Un bastion qui tient prend moins qu'un bastion à sec.
+    #[test]
+    fn un_bastion_qui_tient_souffre_moins() {
+        let d = donnees();
+        let r = &d.front;
+        let sol = unites(d, d.flottes.combat.niveaux, false);
+        let plein = EtatBastion::neuf(r, 0);
+        let mut sec = plein.clone();
+        sec.munitions_kg = 0.0;
+        sec.carburant_kg = 0.0;
+        assert!(degats_bastion(d, r, &plein, &sol) < degats_bastion(d, r, &sec, &sol));
+        assert!(degats_bastion(d, r, &sec, &sol) > 0.0);
+    }
+}

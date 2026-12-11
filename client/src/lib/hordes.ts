@@ -1,0 +1,61 @@
+// Les hordes de l'Essaim en marche (D896) côté client : où elles sont sur leur chemin, et ce qu'on en dit. Le serveur
+// les lance et les tient ; ici, on suit le moteur (hordes.rs, Horde::ou).
+
+import textes from '../textes/fr.json';
+import type { Horde } from '../types/Horde';
+import type { Point } from './carte';
+import { nomGenre } from './combat.svelte';
+import { bastions } from './front';
+import { duree, nombre, remplir } from './format';
+
+type Chemin = Array<[number, number, number]>;
+
+export function longueur(chemin: Chemin): number {
+  return chemin.length > 0 ? chemin[chemin.length - 1][2] : 0;
+}
+
+/** Le point du chemin après `cout` (sans le ramener dans la carte : le chemin est déroulé). */
+export function pointA(chemin: Chemin, cout: number): Point {
+  if (chemin.length === 0) return [0, 0];
+  for (let i = 1; i < chemin.length; i++) {
+    const [a, b] = [chemin[i - 1], chemin[i]];
+    if (b[2] >= cout) {
+      const part = Math.min(1, Math.max(0, (cout - a[2]) / Math.max(1e-9, b[2] - a[2])));
+      return [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
+    }
+  }
+  const fin = chemin[chemin.length - 1];
+  return [fin[0], fin[1]];
+}
+
+/** Ce qu'elle a parcouru de son chemin à cet instant. */
+export function fait(h: Horde, instant: number): number {
+  const part = Math.min(1, Math.max(0, (instant - h.depart) / Math.max(1, h.arrivee - h.depart)));
+  return longueur(h.chemin) * part;
+}
+
+export function ouEst(h: Horde, instant: number): Point {
+  return pointA(h.chemin, fait(h, instant));
+}
+
+export function nombreUnites(h: Horde): number {
+  return h.unites.reduce((s, [, n]) => s + n, 0);
+}
+
+export function cibleEnMots(h: Horde): string {
+  const t = textes.jeu.hordes;
+  if (h.vers_moi) return t.cible_moi;
+  if (h.bastion != null) return remplir(t.cible_bastion, { nom: bastions()[h.bastion]?.nom ?? String(h.bastion + 1) });
+  return remplir(t.cible_base, { nom: h.base ?? '' });
+}
+
+export function texteHorde(h: Horde, instant: number): string {
+  const t = textes.jeu.hordes;
+  return remplir(t.texte, {
+    unites: remplir(t.unites, { n: nombre(nombreUnites(h), 0) }),
+    detail: h.unites.map(([g, n]) => `${n} ${nomGenre(g, n)}`).join(', '),
+    cible: cibleEnMots(h),
+    temps: duree(Math.max(0, h.arrivee - instant)),
+    voie: h.aerienne ? t.air : t.sol,
+  });
+}

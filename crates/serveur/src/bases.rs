@@ -452,6 +452,8 @@ async fn couvees(
     // D847 : les structures d'État prises par l'Essaim, et la planète perdue.
     base.structures_prises = crate::essaims::prises(&mut *connexion, planete).await?;
     base.perdue = crate::essaims::perdue(&mut *connexion, planete).await?;
+    // D896 : les hordes de l'Essaim, lancées, données à la base qu'elles visent, montrées sur la carte.
+    crate::hordes::avancer(&mut *connexion, planete, compte_id, base, instant).await?;
     Ok(())
 }
 
