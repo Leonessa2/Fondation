@@ -24,7 +24,7 @@
   const aStockage = $derived(vue.batiments.some((b) => b.id === batiment && b.stockage));
 </script>
 
-<Panneau titre={t.lignes} droite={remplir(t.total, { n, kg: nombre(total, total < 10 && total % 1 >= 0.05 ? 1 : 0) })}>
+<Panneau titre={t.lignes} droite={remplir(n === 1 ? t.total_1 : t.total, { n, kg: nombre(total, total < 10 && total % 1 >= 0.05 ? 1 : 0) })}>
   <div class="table">
     {#each rangees as r (r.i)}
       <button class="rangee" onclick={() => ouvrir(`ligne_${r.i}`)}>

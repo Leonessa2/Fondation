@@ -170,3 +170,8 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 **D925 · 11/12/2026 · Salle des machines : pas de « performance bridée » sur une ligne sans combustible** (audit en autonomie).
 - Une ligne à court de combustible affichait « Sans combustible » et, à côté, « Performance 91 %, bridée par : turbines » (la performance prévue de ses pièces), ce qui se contredit. Elle n'affiche plus que « Sans combustible · La chaudière attend du combustible », dans le résumé Machines comme dans la carte de la ligne (`Salle.svelte`).
 - Relevé sur la base d'essai EssaiVue, dont la Centrale a brûlé tout son charbon (rien n'est cassé : l'horloge de la base a avancé).
+
+**D926 · 11/12/2026 · Accords au singulier** (audit en autonomie).
+- Page d'une couvée : « 1 reine », « 0,3 larve par heure », « 0,3 unité par heure », « 1 Aiguillon · 1 Sporuleur debout » (avant : « 1 reines », « 1 Sporuleurs »…) ; singulier sous 2, comme le veut le français (`accorder` dans `Couvee.svelte`, formes dans `jeu.couvee.pouvoirs`).
+- Résumé des lignes (D917) : « 1 ligne · … kg/h » au lieu de « 1 lignes ».
+- Balayage des pages à 1366 (base, tous les bâtiments, couvées, Superviseurs, Bastions, marché noir, flottes, Métropole, Capitale, Usines, Planète, Dossier, Espace, Wiki, panneau d'essai) : plus aucun « 1 … s » ni « 0,x … s » mal accordé.

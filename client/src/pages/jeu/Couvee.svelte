@@ -92,6 +92,8 @@
   const enMarche = $derived((vue.etat.hordes ?? []).filter((h) => h.ruche === ruche && h.arrivee > instant));
   const nomReine = $derived(fiche?.reine ?? '');
 
+  /** L'accord français : singulier sous 2 (« 1 reine », « 0,3 larve »), pluriel au-delà. */
+  const accorder = (formes: string[], n: number, decimales = 0) => remplir(formes[n < 2 ? 0 : 1], { n: nombre(n, decimales) });
   type Organe = { id: IdBatimentCouvee; nom: string; role: string; pouvoir: string };
   const organes = $derived.by((): Organe[] => {
     const o = t.organes;
@@ -100,10 +102,10 @@
     const sv = morte !== null ? 0 : sante01;
     return [
       { id: 'extracteur', nom: o.extracteur.nom, role: o.extracteur.role, pouvoir: remplir(p.extracteur, { biomasse: nombre(prod.biomasse_h, 2) }) },
-      { id: 'couveuse', nom: o.couveuse.nom, role: o.couveuse.role, pouvoir: remplir(p.couveuse, { n: lesReines.length, larves: nombre(prod.larves_h, 2) }) },
-      { id: 'bassin', nom: o.bassin.nom, role: remplir(o.bassin.role, { b: nombre(jeu.catalogue!.front.couvee.biomasse_par_unite) }), pouvoir: remplir(p.bassin, { unites: nombre(prod.unites_h, 2), max: nombre(prod.bassin_h, 2), temps: dureeJeuReel(remplissage(nee, sv, instant)) }) },
+      { id: 'couveuse', nom: o.couveuse.nom, role: o.couveuse.role, pouvoir: remplir(p.couveuse, { n: accorder(p.reines, lesReines.length), larves: accorder(p.larves, prod.larves_h, 2) }) },
+      { id: 'bassin', nom: o.bassin.nom, role: remplir(o.bassin.role, { b: nombre(jeu.catalogue!.front.couvee.biomasse_par_unite) }), pouvoir: remplir(p.bassin, { unites: accorder(p.unites_h, prod.unites_h, 2), max: nombre(prod.bassin_h, 2), temps: dureeJeuReel(remplissage(nee, sv, instant)) }) },
       { id: 'essaimoir', nom: o.essaimoir.nom, role: o.essaimoir.role, pouvoir: remplir(hm > 1 ? p.essaimoir : p.essaimoir_1, { hordes: hm, unites: capacite(niveau) }) },
-      { id: 'frontiere', nom: o.frontiere.nom, role: o.frontiere.role, pouvoir: remplir(p.frontiere, { a: debout(aiguillons(niveau), sv), s: debout(sporuleurs(niveau), sv), gardes: rc.gardes.map((g) => nomGenre(g, 2)).join(', ') }) },
+      { id: 'frontiere', nom: o.frontiere.nom, role: o.frontiere.role, pouvoir: remplir(p.frontiere, { a: accorder(p.aiguillons, debout(aiguillons(niveau), sv)), s: accorder(p.sporuleurs, debout(sporuleurs(niveau), sv)), gardes: rc.gardes.map((g) => nomGenre(g, 2)).join(', ') }) },
     ];
   });
 

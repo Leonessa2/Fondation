@@ -4254,6 +4254,7 @@
     "resume_lignes": {
       "lignes": "Lignes",
       "total": "{n} lignes · {kg} kg/h",
+      "total_1": "1 ligne · {kg} kg/h",
       "ligne": "Ligne {n}",
       "robots": "{n} / {total} robots",
       "rien_charge": "Rien de chargé",
@@ -4842,11 +4843,16 @@
       },
       "pouvoirs": {
         "extracteur": "{biomasse} de biomasse par heure",
-        "couveuse": "{n} reines · {larves} larves par heure",
-        "bassin": "{unites} unités par heure (au plus {max}) · une horde complète en {temps}",
+        "couveuse": "{n} · {larves} par heure",
+        "bassin": "{unites} par heure (au plus {max}) · une horde complète en {temps}",
         "essaimoir": "{hordes} hordes en même temps · {unites} unités par horde",
         "essaimoir_1": "1 horde à la fois · {unites} unités par horde",
-        "frontiere": "{a} Aiguillons · {s} Sporuleurs debout · gardes : {gardes}"
+        "frontiere": "{a} · {s} debout · gardes : {gardes}",
+        "aiguillons": ["{n} Aiguillon", "{n} Aiguillons"],
+        "sporuleurs": ["{n} Sporuleur", "{n} Sporuleurs"],
+        "reines": ["{n} reine", "{n} reines"],
+        "larves": ["{n} larve", "{n} larves"],
+        "unites_h": ["{n} unité", "{n} unités"]
       },
       "unites": "{n} monstres"
     },
