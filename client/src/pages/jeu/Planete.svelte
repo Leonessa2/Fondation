@@ -64,7 +64,7 @@
   import type { PointInteret } from '../../types/PointInteret';
   import type { Maree } from '../../types/Maree';
   import type { Horde } from '../../types/Horde';
-  import { fait as faitHorde, nombreUnites, ouEst, texteHorde } from '../../lib/hordes';
+  import { cibleEnMots, fait as faitHorde, nombreUnites, ouEst, texteHorde } from '../../lib/hordes';
   import type { Saison } from '../../types/Saison';
   import '../../lib/dangers-dessins.css';
   import { dessinVibration } from '../../lib/vibration-ver';
@@ -1986,6 +1986,11 @@
           <Lien vers={cheminSuperviseur(Number(fiche.id.slice('superviseur'.length)))} classe="btn">{textes.jeu.reseau.ouvrir_sup}</Lien>
         {/if}
         {#if ruche !== null && repousse(vue, ruche) === null}
+          <!-- D899 : la horde que cette couvée a lancée, si elle marche encore. -->
+          {@const sienne = (vue.etat.hordes ?? []).find((h) => h.ruche === ruche && h.depart <= instant && instant < h.arrivee)}
+          {#if sienne}
+            <p class="aide">{remplir(th.sienne, { voie: sienne.aerienne ? th.voie_air : th.voie_sol, cible: cibleEnMots(sienne), temps: dureeJeuReel(sienne.arrivee - instant) })}</p>
+          {/if}
           <Lien vers={cheminCouvee(ruche)} classe="btn">{textes.jeu.couvee.ouvrir}</Lien>
         {/if}
         <!-- D817 : un Superviseur se sabote depuis une escale, comme un raid. -->
@@ -2039,6 +2044,12 @@
         <Lien vers={CHEMIN_CAPITALE} classe="btn">{t.entrer}</Lien>
       {:else if fiche.couche === 'metropole'}
         <Lien vers={cheminVille(fiche.id)} classe={fiche.id === vise ? 'btn plein clignote' : 'btn'}>{t.entrer}</Lien>
+      {:else if fiche.horde}
+        <!-- D899 : une horde en marche : sa couvée, et le bastion qu'elle vise. -->
+        <Lien vers={cheminCouvee(fiche.horde.ruche)} classe="btn">{th.voir_couvee}</Lien>
+        {#if fiche.horde.bastion != null}
+          <Lien vers={cheminBastion(fiche.horde.bastion)} classe="btn">{th.voir_bastion}</Lien>
+        {/if}
       {:else if fiche.menace}
         <!-- Les boutons d'interception sont plus haut. -->
       {:else if menee === null}

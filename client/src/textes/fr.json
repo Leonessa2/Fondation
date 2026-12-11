@@ -134,7 +134,12 @@
       "sol": "Par le sol : elle suit les chemins de la saison, de la marée et des barrages.",
       "cible_moi": "ta base",
       "cible_bastion": "le Bastion {nom}",
-      "cible_base": "la base « {nom} »"
+      "cible_base": "la base « {nom} »",
+      "sienne": "Sa {voie} marche sur {cible} : arrivée dans {temps}.",
+      "voie_air": "horde aérienne",
+      "voie_sol": "horde terrestre",
+      "voir_couvee": "Voir sa couvée",
+      "voir_bastion": "Voir le bastion"
     },
     "interception": {
       "sorte": "Pillard · {planete}",
@@ -4618,6 +4623,8 @@
       "rapport": "Rapport détaillé"
     },
     "reseau": {
+      "hordes_1": "1 horde de l’Essaim en approche",
+      "hordes_n": "{n} hordes de l’Essaim en approche",
       "superviseurs": "Superviseurs",
       "bastions": "Bastions",
       "role_superviseurs": "Les tours de l’Imperium sur Teide. Chacune surveille sa région et repère les vaisseaux qui passent ; ensemble, elles relaient les lots de la Capitale jusqu’aux bastions. Personne ne s’installe à côté.",

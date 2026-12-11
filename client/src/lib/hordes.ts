@@ -6,7 +6,7 @@ import type { Horde } from '../types/Horde';
 import type { Point } from './carte';
 import { nomGenre } from './combat.svelte';
 import { bastions } from './front';
-import { duree, nombre, remplir } from './format';
+import { dureeJeuReel, nombre, remplir } from './format';
 
 type Chemin = Array<[number, number, number]>;
 
@@ -55,7 +55,7 @@ export function texteHorde(h: Horde, instant: number): string {
     unites: remplir(t.unites, { n: nombre(nombreUnites(h), 0) }),
     detail: h.unites.map(([g, n]) => `${n} ${nomGenre(g, n)}`).join(', '),
     cible: cibleEnMots(h),
-    temps: duree(Math.max(0, h.arrivee - instant)),
+    temps: dureeJeuReel(Math.max(0, h.arrivee - instant)),
     voie: h.aerienne ? t.air : t.sol,
   });
 }

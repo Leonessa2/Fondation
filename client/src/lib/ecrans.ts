@@ -204,7 +204,7 @@ export function lieuDe(chemin: string): Lieu | null {
   if (rapport) return { vue: 'rapport', instant: Number(rapport[1]) };
   const bastion = /^\/bastion\/([0-9]{1,3})$/.exec(chemin);
   if (bastion && Number(bastion[1]) >= 1) return { vue: 'bastion', numero: Number(bastion[1]) - 1 };
-  const couvee = /^\/couvee\/([0-9]{1,4})$/.exec(chemin);
+  const couvee = /^\/couvee\/([0-9]{1,7})$/.exec(chemin);
   if (couvee && Number(couvee[1]) >= 1) return { vue: 'couvee', numero: Number(couvee[1]) - 1 };
   const sup = /^\/superviseur\/([0-9]{1,3})$/.exec(chemin);
   if (sup && Number(sup[1]) >= 1) return { vue: 'superviseur', numero: Number(sup[1]) - 1 };

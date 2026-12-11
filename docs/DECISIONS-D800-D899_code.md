@@ -1276,3 +1276,11 @@ Rien n'est changé dans le jeu ; questions ouvertes Q-LANG1 à Q-LANG8 (`docs/QU
 - Constat sur l'essai local : une horde ôte peu à un bastion (−0,3 à −0,8 % pour 3 à 8 unités), face à une pression continue de −2,5 % / h : voir Q-K130 (6) et (7).
 - Wiki (« Hordes de l'Essaim ») mis à jour.
 - Vérifié : fmt, clippy, tests du serveur, `npm run verifier` (0/0), `npm run build`, essai local à 1366 (Bastion Contrefort : 5 hordes en approche, un coup reçu « −0,5 % d'état », aucune erreur).
+
+**D899 · 11/12/2026 · Hordes plus faciles à suivre : fiche de la horde, fiche de la couvée, liste des Bastions** (« poursuis et améliore »).
+- Vue Planète, fiche d'une horde : « Voir sa couvée » et « Voir le bastion » (s'il est sa cible) à la place de « Nécessite une flotte », qui ne voulait rien dire ici.
+- Vue Planète, fiche d'une couvée : sa horde, si elle marche encore (aérienne ou terrestre, cible, arrivée).
+- Liste des Bastions : « n hordes de l'Essaim en approche » sur la carte de chaque bastion visé.
+- Durées des hordes en temps du jeu et temps réel, comme le reste de la vue Planète. L'adresse d'une couvée accepte les numéros des couvées nées d'un nid (jusqu'à 7 chiffres).
+- Vérifié : `npm run verifier` (0/0), `npm run build`, essai local à 1366 (fiche d'une horde terrestre vers le Bastion Contrefort avec ses deux liens, « 5 hordes de l'Essaim en approche », aucune erreur).
+- Site de test en ligne : la variable `COMPTES_TEMPS` n'y est pas posée, donc ni le panneau d'essai ni les vignettes de D897 n'y apparaissent ; à poser dans Coolify avec l'adresse du compte de Jonathan, sur son accord.

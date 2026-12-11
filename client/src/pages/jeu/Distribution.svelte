@@ -116,6 +116,8 @@
           tombe: b.tombe_le != null,
           ravit: ravitaillement(b),
           etat: b.etat_pct,
+          // D899 : les hordes de l'Essaim qui marchent sur lui.
+          hordes: (vue.etat.hordes ?? []).filter((h) => h.bastion === rang && h.depart <= instant && instant < h.arrivee).length,
         };
       })
       .sort((a, b) => a.km - b.km),
@@ -233,6 +235,7 @@
       <span class="texte">
         <span class="h3">{remplir(tf.titre, { nom: f.fiche.nom })}</span>
         <span class="statut">{texteStatut(f.statut)}</span>
+        {#if f.hordes > 0}<span class="hordes">{remplir(f.hordes > 1 ? t.hordes_n : t.hordes_1, { n: f.hordes })}</span>{/if}
         {#if !f.tombe}
           <span class="jauge">
             <span>{t.ravitaillement}</span><b>{Math.round(f.ravit)} %</b>
@@ -576,5 +579,10 @@
     color: #43d1ff;
     font: 600 12.5px var(--corps);
     cursor: pointer;
+  }
+  /* D899 : des hordes de l'Essaim marchent sur ce bastion. */
+  .hordes {
+    font: 600 12px var(--mono);
+    color: #9be05f;
   }
 </style>
