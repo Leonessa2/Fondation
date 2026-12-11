@@ -44,9 +44,12 @@ auto_reserve_pct = 10.0
 # partagent la vapeur à parts égales. Exemple de Jonathan : 10 m³ d'eau → 22 t de vapeur → la turbine en prend 20.
 # PROVISOIRE (Q-K136) : mêmes MW qu'avant pour une ligne d'une génération (d'origine 40, Gen I 80, Gen II 140,8 MW).
 # D917 : changer de nappe, ou la part de l'abonnement eau d'une ligne, se règle dans le visiophone et bloque le réglage
-# suivant un moment (secondes réelles ; PROVISOIRE, Q-K142).
-delai_nappe_s = 7200
-delai_abonnement_s = 1800
+# suivant un moment (secondes réelles).
+# D932 (Jonathan, 11/12, Q-K142 : « changer sa nappe est extrêmement rare, met 5 min, et 5 min pour tout le reste y
+# compris activé/désactivé, avec une alerte pour prévenir » ; blocage après le changement) : 5 min partout ; Activé /
+# Désactivé de l'abonnement eau partage l'attente de la part d'eau (avant : 2 h et 30 min, Activé/Désactivé libre).
+delai_nappe_s = 300
+delai_abonnement_s = 300
 
 [[generation]]
 pompe_m3h = 20.0

@@ -75,7 +75,7 @@
         <dt>{t.mw_nets}</dt>
         <dd>{nombre(avant.mw, 1)} → <b>{nombre(apres.mw, 1)}</b> MW</dd>
       </dl>
-      <p class="note">{remplir(t.delai, { temps: dureeJeuReel(regles.delai_nappe_s) })}</p>
+      <p class="note wa"><Icone trace={SIGNES.cadenas} taille={12} /> {remplir(t.delai, { temps: dureeJeuReel(regles.delai_nappe_s) })}</p>
       <button class="btn plein bloc" disabled={jeu.occupe} onclick={confirmer}>{t.confirmer}</button>
       <button class="btn sm ghost bloc" onclick={() => (visee = null)}>{t.annuler}</button>
     </div>

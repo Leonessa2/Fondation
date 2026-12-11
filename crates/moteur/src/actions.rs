@@ -1719,11 +1719,20 @@ fn appliquer(
             Ok(())
         }
         Action::CouperAbonnementEau { ligne, coupe } => {
-            etat.centrale
+            let l = etat
+                .centrale
                 .lignes
                 .get_mut(*ligne)
-                .ok_or(Refus::EmplacementInconnu)?
-                .abo_eau_coupe = *coupe;
+                .ok_or(Refus::EmplacementInconnu)?;
+            if l.abo_eau_coupe == *coupe {
+                return Ok(());
+            }
+            // D932 (Q-K142) : Activé / Désactivé bloque l'abonnement eau de la ligne comme un changement de part.
+            if maintenant < l.abo_eau_fin {
+                return Err(Refus::ReglageVerrouille);
+            }
+            l.abo_eau_coupe = *coupe;
+            l.abo_eau_fin = maintenant + d.centrale.delai_abonnement_s;
             Ok(())
         }
         Action::Purger { batiment } => crate::combat::purger(d, etat, *batiment),
@@ -3996,7 +4005,14 @@ mod tests {
         let couper = |coupe| Action::CouperAbonnementEau { ligne: 0, coupe };
         jouer(&mut etat, &couper(true), T0).unwrap();
         assert!(etat.centrale.lignes[0].abo_eau_coupe);
-        jouer(&mut etat, &couper(false), T0).unwrap();
+        // D932 : puis 5 min de blocage avant de le réactiver.
+        let apres = donnees().centrale.delai_abonnement_s;
+        assert_eq!(apres, 300);
+        assert_eq!(
+            jouer(&mut etat, &couper(false), T0 + apres - 1),
+            Err(Refus::ReglageVerrouille)
+        );
+        jouer(&mut etat, &couper(false), T0 + apres).unwrap();
         assert!(!etat.centrale.lignes[0].abo_eau_coupe);
     }
 

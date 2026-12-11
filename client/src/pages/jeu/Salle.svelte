@@ -541,11 +541,14 @@
                       </p>
                       {#if ligne.abo_eau_fin > vue.maintenant}
                         <p class="enote wa">{remplir(ta.attente, { temps: dureeJeuReel(ligne.abo_eau_fin - vue.maintenant) })}</p>
+                      {:else if !debut}
+                        <!-- D932 (Jonathan : « 5 min pour tout le reste y compris activé/désactivé, avec une alerte pour prévenir ») -->
+                        <p class="enote wa">{remplir(ta.prevenir, { temps: dureeJeuReel(jeu.catalogue!.centrale.delai_abonnement_s) })}</p>
                       {/if}
                       <div class="marche" role="group" aria-label={ta.eau}>
                         {#each [false, true] as coupe (coupe)}
                           {@const pris = ligne.abo_eau_coupe === coupe}
-                          <button class:pris class:coupe aria-pressed={pris} disabled={jeu.occupe || debut || pris} onclick={() => void agir({ type: 'couper_abonnement_eau', ligne: i, coupe })}>
+                          <button class:pris class:coupe aria-pressed={pris} disabled={jeu.occupe || debut || pris || ligne.abo_eau_fin > vue.maintenant} onclick={() => void agir({ type: 'couper_abonnement_eau', ligne: i, coupe })}>
                             {coupe ? t.entree.desactive : t.entree.active}
                           </button>
                         {/each}

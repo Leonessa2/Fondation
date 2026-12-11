@@ -457,10 +457,11 @@
       chaque ligne choisit sa <b>nappe phréatique</b>, sous l’abonnement eau (D916) : c’est là que ses pompes aspirent, et elles n’en
       tirent pas plus que son débit : {(c.centrale.nappe ?? []).map((n) => `${({ surface: 'nappe de surface', a_50m: 'nappe à 50 m', a_500m: 'nappe à 500 m' } as Record<string, string>)[n.id] ?? n.id} ${nombre(n.debit_m3h)} m³/h${n.recherche ? ' (après la recherche)' : ''}`).join(', ')}.
       La nappe se choisit par le bouton <b>Réglages</b> de sa case, dans le panneau : on voit l’eau des pompes et les MW nets de la ligne avant
-      et après, puis on confirme ; ensuite, plus de changement pendant {dureeJeuReel(c.centrale.delai_nappe_s)} (D917). L’abonnement eau de
+      et après, puis on confirme ; ensuite, plus de changement pendant {dureeJeuReel(c.centrale.delai_nappe_s)} (D917, D932). L’abonnement eau de
       chaque ligne a ses boutons <b>Activé</b> / <b>Désactivé</b> (désactivé, sa part reste réservée mais la ligne n’en reçoit rien) et un
-      bouton <b>Réglages</b> : un curseur qui simule l’eau reçue et les MW nets, puis « Confirmer » ; ensuite, plus de changement pendant
-      {dureeJeuReel(c.centrale.delai_abonnement_s)} (D917). La carte des chaudières n’ouvre plus de panneau : elle donne l’eau prise sur ce
+      bouton <b>Réglages</b> : un curseur qui simule l’eau reçue et les MW nets, puis « Confirmer ». Chaque changement (part, Activé ou
+      Désactivé) est immédiat, puis l’abonnement eau de la ligne ne se change plus pendant {dureeJeuReel(c.centrale.delai_abonnement_s)} ;
+      un avertissement le rappelle avant de confirmer (D917, D932). La carte des chaudières n’ouvre plus de panneau : elle donne l’eau prise sur ce
       que ses chaudières peuvent prendre, le combustible brûlé et ce qui reste au stockage, la vapeur produite sur la vapeur maximale, et
       son <b>efficacité</b> (D917). Les <b>Réglages généraux</b>
       ne sont que sur Machines (D913). <b>Poser une pièce</b> (D913) : un emplacement libre ne s’ouvre pas ; l’inventaire de chaque sous-page
