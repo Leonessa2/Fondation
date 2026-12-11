@@ -213,3 +213,8 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Barre du haut** (Q-K116 : « renommer Entrepôt ») : la case « Minerai » s'appelle « Entrepôt » (même chiffre : tout ce que garde l'Entrepôt, en kg ; même lien).
 - **Couvées** (Q-K132 : « Couvée N° court ») : les couvées de la carte gardent leur numéro (rang + 1) ; celles nées d'un nid ou d'une invasion (rangs tirés au-delà du nombre de ruches, jusqu'au million) prennent les numéros suivants, dans l'ordre de leur naissance (`numeroCouvee`, client). L'adresse de la page (`/couvee/…`) ne change pas. Titre de la page, barre du haut, bastion (lien et hordes en approche), liste des couvées.
 - Q-K116, Q-K118 closes ; Q-K132 (4) close.
+
+**D935 · 11/12/2026 · Agency reprend les pompes Gen I** (Jonathan, Q-K121 : « Agency les reprend, et on peut les utiliser comme composant nécessaire pour crafter des Gen II par les Workers ») :
+- La pompe Gen I d'Agency a un prix de reprise : 120 TX pièce (40 % de ses 300 TX, comme les androïdes chez Latter ; PROVISOIRE, Q-K146), au cours du jour comme toute revente. Les conteneurs du Buggy en donnent beaucoup : elles ne s'entassent plus sans issue. Agency ne reprend toujours rien d'autre (D750).
+- La vitrine montre « rachat … TX » et « Revendre » sur les articles d'Agency qui ont un prix de reprise (avant, jamais chez Agency). Wiki à jour ; test du moteur.
+- Pas encore : la pompe Gen I comme composant d'une recette Gen II des Workers (attend le système de plans, D931).

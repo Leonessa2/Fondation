@@ -151,8 +151,8 @@
           {@const n = possede(article.objet)}
           {@const r = rayon(article.objet)}
           {@const combustible = fiche(article.objet)?.categorie === 'combustible'}
-          <!-- Agency ne reprend rien (D750) : pas de prix de revente chez elle. -->
-          {@const revente = article.vente != null && enseigne.id !== 'agency'}
+          <!-- Agency ne reprend que les pompes Gen I (D750, D935) : un prix de revente seulement sur les articles qui en ont un. -->
+          {@const revente = article.vente != null}
           <article class:dedans={dedans > 0}>
             <span class="image">
               {#if photo}<img src={photo} alt="" loading="lazy" />{/if}

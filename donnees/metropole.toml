@@ -457,11 +457,13 @@ vente = 200.0
 
 # Agency : équipements de Centrale de première génération, et les trois outils (en attendant l'Atelier).
 # D741 : Gen I seulement en Métropole ; les Workers fabriquent les suivantes. D750 (D857) : Agency ne reprend
-# rien ; l'occasion se cède au Centre de recyclage.
+# rien ; l'occasion se cède au Centre de recyclage. D935 (Jonathan, 11/12, Q-K121 : « Agency les reprend ») : sauf les
+# pompes Gen I, que les conteneurs donnent en nombre (vente PROVISOIRE, Q-K146 : 40 % du prix, comme Latter).
 [[article]]
 objet = "pompe_1"
 compagnie = "agency"
 achat = 300.0
+vente = 120.0
 
 [[article]]
 objet = "chaudiere_1"
