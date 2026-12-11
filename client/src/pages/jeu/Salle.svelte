@@ -242,7 +242,7 @@
               <span class="puce {etat.ton}">{etat.puce}</span>
               {#if attente > 0}<span class="lsub"><Icone trace={SIGNES.cadenas} taille={12} /> {remplir(t.installation, { rebours: rebours(attente) })}</span>{/if}
               <p class="lsub">
-                {#if perf}
+                {#if perf && etat.ton !== 'ba'}
                   <span class={perf.freins.length > 0 ? 'wa' : ''}>
                     {remplir(t.performance, { pct: nombre(perf.pct) })}{#if perf.freins.length > 0}, {remplir(t.bridee, {
                         noms: perf.freins.map((piece) => t.etages[piece].toLowerCase()).join(' + '),
@@ -292,7 +292,7 @@
           </h4>
           <span class="puce {etat.ton}">{etat.puce}</span>
           <p class="lsub">
-            {#if perf}
+            {#if perf && etat.ton !== 'ba'}
               <span class={perf.freins.length > 0 ? 'wa' : ''}>
                 {remplir(t.performance, { pct: nombre(perf.pct) })}{#if perf.freins.length > 0}, {remplir(t.bridee, {
                     noms: perf.freins.map((piece) => t.etages[piece].toLowerCase()).join(' + '),

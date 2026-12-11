@@ -166,3 +166,7 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - Panneau `/admin` (serveurs d'essai seulement, D830), section **Délais de réglage** : « Lever les délais » remet à zéro l'attente de la nappe et de la part d'eau de chaque ligne de la Centrale (D917), de la source des lignes de l'Excavation (D838) et du réglage de charge de la Centrale, pour essayer les réglages sans attendre. Moteur : `essai::lever_delais` (test `le_panneau_leve_les_delais`) ; serveur : `DemandeAdmin::LeverDelais`. Essayé sur la base EssaiVue : les quatre délais à 0.
 - Le refus `commande_fermee` (commande du jour déjà remplie ou close) n'avait pas de texte : le joueur voyait « Une erreur est survenue ». Contrôle fait : les 82 refus du moteur, les codes de règle du serveur et les 69 événements du Canal Radio ont tous leur texte maintenant.
 - REPRISE : l'état couvre D906 à D923.
+
+**D925 · 11/12/2026 · Salle des machines : pas de « performance bridée » sur une ligne sans combustible** (audit en autonomie).
+- Une ligne à court de combustible affichait « Sans combustible » et, à côté, « Performance 91 %, bridée par : turbines » (la performance prévue de ses pièces), ce qui se contredit. Elle n'affiche plus que « Sans combustible · La chaudière attend du combustible », dans le résumé Machines comme dans la carte de la ligne (`Salle.svelte`).
+- Relevé sur la base d'essai EssaiVue, dont la Centrale a brûlé tout son charbon (rien n'est cassé : l'horloge de la base a avancé).
