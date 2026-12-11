@@ -514,17 +514,18 @@ pub fn jouer(
             sante.push(if genre == "ruche" { entamee } else { 1.0 });
         }
     }
-    // D902 : la Frontière de la couvée, ses Aiguillons (contre ce qui roule) et ses Sporuleurs (contre ce qui vole).
+    // D902 : la Frontière de la couvée, ses Aiguillons (contre ce qui roule) et ses Sporuleurs (contre ce qui vole) ;
+    // D903 : ceux encore debout, selon ses dégâts.
     let rc = &d.front.couvee;
     for (genre, n, t) in [
         (
             "aiguillon",
-            crate::couvees::aiguillons(d, niveau),
+            crate::couvees::debout(d, crate::couvees::aiguillons(d, niveau), entamee),
             &rc.aiguillon,
         ),
         (
             "sporuleur",
-            crate::couvees::sporuleurs(d, niveau),
+            crate::couvees::debout(d, crate::couvees::sporuleurs(d, niveau), entamee),
             &rc.sporuleur,
         ),
     ] {

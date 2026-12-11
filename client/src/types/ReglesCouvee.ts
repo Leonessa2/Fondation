@@ -14,9 +14,24 @@ reines_base: number, reines_par_niveau: number,
  */
 generation_s: number, 
 /**
- * Les larves qu'une reine pond par heure réelle, à chaque génération (I, II…).
+ * Les larves qu'une reine pond par heure réelle, à chaque génération (I, II…). D903 : génération II au plus
+ * pendant le développement.
  */
 larves_h: Array<number>, 
+/**
+ * Extracteur : la biomasse produite par heure réelle, `biomasse_base_h` au niveau 1 puis `biomasse_par_niveau_h`
+ * de plus à chaque niveau.
+ */
+biomasse_base_h: number, biomasse_par_niveau_h: number, 
+/**
+ * Bassin génétique : une unité coûte une larve et `biomasse_par_unite` de biomasse ; il en fait au plus
+ * `bassin_base_h` par heure au niveau 1, puis `bassin_par_niveau_h` de plus à chaque niveau.
+ */
+biomasse_par_unite: number, bassin_base_h: number, bassin_par_niveau_h: number, 
+/**
+ * La part des dégâts de la couvée que prend chaque bâtiment, en poids (la Frontière, devant, en prend plus).
+ */
+poids_degats: Array<[string, number]>, 
 /**
  * Essaimoir : hordes en marche en même temps, `hordes_base` puis une de plus tous les `hordes_tous_les` niveaux.
  */

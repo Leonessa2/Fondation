@@ -128,7 +128,7 @@ pub(crate) async fn avancer(
         };
         let niveau = hordes::niveau(d, nee_le, instant);
         // D902 : le temps de pondre une horde de l'Essaimoir, au rythme de ses reines.
-        let plein = moteur::couvees::remplissage_s(d, nee_le, instant).max(1);
+        let plein = moteur::couvees::remplissage_s(d, nee_le, sante, instant).max(1);
         let Some(sortie_le) = sortie_le else {
             // La première fois : les couvées sont décalées, pour ne pas toutes sortir ensemble.
             let decale = instant - (i64::from(ruche).wrapping_mul(7919)).rem_euclid(plein);
@@ -446,9 +446,9 @@ pub(crate) async fn couveuses(
     instant: i64,
 ) -> Resultat<Vec<Couveuse>> {
     let d = donnees_de(planete);
-    type Ligne = (i32, i64, Option<i64>, Option<i64>, Option<i64>);
+    type Ligne = (i32, i64, f64, Option<i64>, Option<i64>, Option<i64>);
     let couvees: Vec<Ligne> = sqlx::query_as(
-        "select ruche, nee_le, detruite_le, sortie_le, pause_le from couvees where planete = $1 order by ruche",
+        "select ruche, nee_le, sante, detruite_le, sortie_le, pause_le from couvees where planete = $1 order by ruche",
     )
     .bind(planete)
     .fetch_all(&mut *connexion)
@@ -464,7 +464,7 @@ pub(crate) async fn couveuses(
     .fetch_all(&mut *connexion)
     .await?;
     let mut liste = Vec::new();
-    for (ruche, nee_le, detruite_le, sortie_le, pause) in couvees {
+    for (ruche, nee_le, sante, detruite_le, sortie_le, pause) in couvees {
         let Ok(rang) = usize::try_from(ruche) else {
             continue;
         };
@@ -489,7 +489,7 @@ pub(crate) async fn couveuses(
             detruite: detruite_le.is_some_and(|t| t <= instant),
             depuis: sortie_le,
             pause,
-            plein_s: moteur::couvees::remplissage_s(d, nee_le, instant).max(1),
+            plein_s: moteur::couvees::remplissage_s(d, nee_le, sante, instant).max(1),
             production: if sol.is_empty() {
                 hordes::unites(d, niveau, true)
             } else {

@@ -1,14 +1,19 @@
-//! D902 : les bâtiments d'une couvée de l'Essaim (Jonathan, 11/12), sur le modèle de ceux d'une base :
+//! D902, D903 : les bâtiments d'une couvée de l'Essaim (Jonathan, 11/12), sur le modèle de ceux d'une base :
+//! - l'**Extracteur** : il produit la biomasse ;
 //! - la **Couveuse**, comme l'Excavation : à la place des robots mineurs, des reines. Chaque reine est de l'Essaim de
 //!   sa couvée (reine de Teide, d'Aliare…) et pond les larves de cet Essaim ; plus elle est âgée (sa génération, comme
 //!   les robots Gen I à V), plus elle pond ;
+//! - le **Bassin génétique** : il consomme les larves et la biomasse et en fait les unités de la horde ;
 //! - l'**Essaimoir**, comme le Spatioport : combien de hordes la couvée a en marche en même temps, et combien d'unités
 //!   dans chacune ;
 //! - la **Frontière**, comme le Périmètre : ses tourelles vivantes, les Aiguillons contre ce qui roule et les
 //!   Sporuleurs contre ce qui vole, qui défendent la couvée quand une flotte l'attaque.
 //!
-//! Les bâtiments sont au niveau de la couvée (elle grandit d'elle-même, D654). Tous les chiffres sont PROVISOIRES
-//! (Q-K133), le nom de l'Essaimoir aussi.
+//! Les bâtiments sont au niveau de la couvée (elle grandit d'elle-même, D654). D903 : pas de Cœur ; comme une base ou
+//! un bastion, la couvée est faite de ses bâtiments, chacun avec sa barre de fonctionnement et sa barre de dégâts, et la
+//! couvée a les siennes, qui les rassemblent. Ses dégâts (ce que les colons et les bastions lui ont ôté, la « santé »
+//! partagée du serveur, D682) se répartissent sur ses bâtiments, la Frontière en premier. Tous les chiffres sont
+//! PROVISOIRES (Q-K133, Q-K134), le nom de l'Essaimoir aussi.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -41,8 +46,20 @@ pub struct ReglesCouvee {
     /// Une reine prend une génération tous les `generation_s` (secondes réelles), jusqu'à la dernière de `larves_h`.
     #[ts(type = "number")]
     pub generation_s: i64,
-    /// Les larves qu'une reine pond par heure réelle, à chaque génération (I, II…).
+    /// Les larves qu'une reine pond par heure réelle, à chaque génération (I, II…). D903 : génération II au plus
+    /// pendant le développement.
     pub larves_h: Vec<f64>,
+    /// Extracteur : la biomasse produite par heure réelle, `biomasse_base_h` au niveau 1 puis `biomasse_par_niveau_h`
+    /// de plus à chaque niveau.
+    pub biomasse_base_h: f64,
+    pub biomasse_par_niveau_h: f64,
+    /// Bassin génétique : une unité coûte une larve et `biomasse_par_unite` de biomasse ; il en fait au plus
+    /// `bassin_base_h` par heure au niveau 1, puis `bassin_par_niveau_h` de plus à chaque niveau.
+    pub biomasse_par_unite: f64,
+    pub bassin_base_h: f64,
+    pub bassin_par_niveau_h: f64,
+    /// La part des dégâts de la couvée que prend chaque bâtiment, en poids (la Frontière, devant, en prend plus).
+    pub poids_degats: Vec<(String, f64)>,
     /// Essaimoir : hordes en marche en même temps, `hordes_base` puis une de plus tous les `hordes_tous_les` niveaux.
     pub hordes_base: usize,
     pub hordes_tous_les: usize,
@@ -72,6 +89,34 @@ pub struct Reine {
     pub generation: usize,
     /// Les larves qu'elle pond par heure réelle.
     pub larves_h: f64,
+}
+
+/// Les bâtiments d'une couvée, dans l'ordre de sa page.
+pub const EXTRACTEUR: &str = "extracteur";
+pub const COUVEUSE: &str = "couveuse";
+pub const BASSIN: &str = "bassin";
+pub const ESSAIMOIR: &str = "essaimoir";
+pub const FRONTIERE: &str = "frontiere";
+pub const BATIMENTS: [&str; 5] = [EXTRACTEUR, COUVEUSE, BASSIN, ESSAIMOIR, FRONTIERE];
+
+/// Un bâtiment de la couvée : sa barre de fonctionnement et sa barre de dégâts (0 à 100).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BatimentCouvee {
+    pub id: String,
+    pub fonctionnement_pct: f64,
+    pub degats_pct: f64,
+}
+
+/// Ce que produit la couvée par heure réelle, ses bâtiments abîmés compris.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProductionCouvee {
+    pub larves_h: f64,
+    pub biomasse_h: f64,
+    /// Ce que le Bassin génétique peut faire au plus, et ce qu'il fait (selon les larves et la biomasse).
+    pub bassin_h: f64,
+    pub unites_h: f64,
 }
 
 fn regles(d: &Donnees) -> &ReglesCouvee {
@@ -116,9 +161,136 @@ pub fn reines(d: &Donnees, nee_le: i64, instant: i64) -> Vec<Reine> {
         .collect()
 }
 
-/// Les larves que pond toute la Couveuse par heure réelle.
+/// Les larves que pond toute la Couveuse par heure réelle (intacte).
 pub fn larves_h(d: &Donnees, nee_le: i64, instant: i64) -> f64 {
     reines(d, nee_le, instant).iter().map(|r| r.larves_h).sum()
+}
+
+/// D903 : les dégâts de chaque bâtiment, la couvée ayant encore `sante` (0 à 1) : ses dégâts (1 − santé) répartis
+/// selon `poids_degats`, aucun au-delà de 100 % (le surplus va aux autres) ; leur moyenne est celle de la couvée.
+pub fn degats(d: &Donnees, sante: f64) -> Vec<(&'static str, f64)> {
+    let r = regles(d);
+    let poids = |id: &str| {
+        r.poids_degats
+            .iter()
+            .find(|(b, _)| b == id)
+            .map_or(1.0, |(_, w)| w.max(0.0))
+    };
+    let total = (1.0 - sante).clamp(0.0, 1.0) * 100.0 * BATIMENTS.len() as f64;
+    let mut pleins: Vec<&str> = Vec::new();
+    let mut reste = total;
+    // Remplissage par paliers : un bâtiment à 100 % n'en prend plus, les autres se partagent le reste.
+    for _ in 0..BATIMENTS.len() {
+        let somme: f64 = BATIMENTS
+            .iter()
+            .filter(|b| !pleins.contains(b))
+            .map(|b| poids(b))
+            .sum();
+        if somme <= 0.0 {
+            break;
+        }
+        let k = reste / somme;
+        let deborde: Vec<&str> = BATIMENTS
+            .iter()
+            .copied()
+            .filter(|b| !pleins.contains(b) && k * poids(b) > 100.0)
+            .collect();
+        if deborde.is_empty() {
+            break;
+        }
+        reste -= 100.0 * deborde.len() as f64;
+        pleins.extend(deborde);
+    }
+    let somme: f64 = BATIMENTS
+        .iter()
+        .filter(|b| !pleins.contains(b))
+        .map(|b| poids(b))
+        .sum();
+    let k = if somme > 0.0 {
+        reste.max(0.0) / somme
+    } else {
+        0.0
+    };
+    BATIMENTS
+        .iter()
+        .map(|&b| {
+            let x = if pleins.contains(&b) {
+                100.0
+            } else {
+                (k * poids(b)).min(100.0)
+            };
+            (b, x)
+        })
+        .collect()
+}
+
+fn degats_de(d: &Donnees, sante: f64, id: &str) -> f64 {
+    degats(d, sante)
+        .into_iter()
+        .find(|(b, _)| *b == id)
+        .map_or(0.0, |(_, x)| x)
+}
+
+/// D903 : ce que produit la couvée : les larves de la Couveuse, la biomasse de l'Extracteur, et les unités que le
+/// Bassin génétique en fait (le moins des trois : larves, biomasse, sa capacité), chaque bâtiment au prorata de ses
+/// dégâts.
+pub fn production(d: &Donnees, nee_le: i64, sante: f64, instant: i64) -> ProductionCouvee {
+    let r = regles(d);
+    let niveau = crate::hordes::niveau(d, nee_le, instant);
+    let marche = |id: &str| 1.0 - degats_de(d, sante, id) / 100.0;
+    let plus = (niveau.max(1) - 1) as f64;
+    let larves = larves_h(d, nee_le, instant) * marche(COUVEUSE);
+    let biomasse = (r.biomasse_base_h + r.biomasse_par_niveau_h * plus) * marche(EXTRACTEUR);
+    let bassin = (r.bassin_base_h + r.bassin_par_niveau_h * plus) * marche(BASSIN);
+    let unites = larves
+        .min(biomasse / r.biomasse_par_unite.max(0.01))
+        .min(bassin)
+        .max(0.0);
+    ProductionCouvee {
+        larves_h: larves,
+        biomasse_h: biomasse,
+        bassin_h: bassin,
+        unites_h: unites,
+    }
+}
+
+/// D903 : les bâtiments de la couvée, leurs barres de fonctionnement et de dégâts. Le fonctionnement est ce que le
+/// bâtiment donne de ce qu'il donnerait intact ; pour le Bassin génétique, ce qu'il fait de ce qu'il pourrait faire
+/// intact (il attend les larves ou la biomasse).
+pub fn batiments(d: &Donnees, nee_le: i64, sante: f64, instant: i64) -> Vec<BatimentCouvee> {
+    let r = regles(d);
+    let niveau = crate::hordes::niveau(d, nee_le, instant);
+    let p = production(d, nee_le, sante, instant);
+    let bassin_intact = r.bassin_base_h + r.bassin_par_niveau_h * (niveau.max(1) - 1) as f64;
+    degats(d, sante)
+        .into_iter()
+        .map(|(id, x)| {
+            let fonctionnement = if id == BASSIN {
+                if bassin_intact > 0.0 {
+                    (p.unites_h / bassin_intact * 100.0).min(100.0)
+                } else {
+                    0.0
+                }
+            } else {
+                100.0 - x
+            };
+            BatimentCouvee {
+                id: id.to_string(),
+                fonctionnement_pct: fonctionnement,
+                degats_pct: x,
+            }
+        })
+        .collect()
+}
+
+/// D903 : les barres de la couvée : la moyenne du fonctionnement de ses bâtiments, et celle de leurs dégâts.
+pub fn etat(d: &Donnees, nee_le: i64, sante: f64, instant: i64) -> (f64, f64) {
+    let b = batiments(d, nee_le, sante, instant);
+    let n = b.len().max(1) as f64;
+    (
+        b.iter().map(|x| x.fonctionnement_pct).sum::<f64>() / n,
+        b.iter().map(|x| x.degats_pct).sum::<f64>() / n,
+    )
 }
 
 /// Essaimoir : les hordes que la couvée peut avoir en marche en même temps.
@@ -144,11 +316,17 @@ pub fn sporuleurs(d: &Donnees, niveau: usize) -> usize {
     au_niveau(r.sporuleurs_base, r.sporuleurs_par_niveau, niveau)
 }
 
-/// Le temps qu'il faut à la Couveuse, au rythme de ses reines à cet instant, pour pondre une horde complète de
+/// D903 : les tourelles de la Frontière encore debout, selon ses dégâts (arrondi au plus proche).
+pub fn debout(d: &Donnees, n: usize, sante: f64) -> usize {
+    let marche = 1.0 - degats_de(d, sante, FRONTIERE) / 100.0;
+    (n as f64 * marche).round() as usize
+}
+
+/// Le temps qu'il faut à la couvée, au rythme de son Bassin génétique à cet instant, pour faire une horde complète de
 /// l'Essaimoir (en secondes réelles).
-pub fn remplissage_s(d: &Donnees, nee_le: i64, instant: i64) -> i64 {
+pub fn remplissage_s(d: &Donnees, nee_le: i64, sante: f64, instant: i64) -> i64 {
     let niveau = crate::hordes::niveau(d, nee_le, instant);
-    let rythme = larves_h(d, nee_le, instant).max(0.01);
+    let rythme = production(d, nee_le, sante, instant).unites_h.max(0.01);
     (capacite(d, niveau) as f64 / rythme * 3600.0).round() as i64
 }
 
@@ -179,9 +357,41 @@ mod tests {
         assert!(vieilles[0].generation > 1);
         assert!(larves_h(d, 0, palier * 10) > larves_h(d, 0, 0));
         // Une horde complète vient plus vite, et elle est plus grande.
-        assert!(remplissage_s(d, 0, palier * 10) < remplissage_s(d, 0, 0));
+        assert!(remplissage_s(d, 0, 1.0, palier * 10) < remplissage_s(d, 0, 1.0, 0));
+        // D903 : génération II au plus pendant le développement.
+        assert!(vieilles.iter().all(|r| r.generation <= 2));
         assert!(capacite(d, 5) > capacite(d, 1));
         assert!(hordes_max(d, 5) > hordes_max(d, 1));
         assert!(aiguillons(d, 5) > aiguillons(d, 1));
+    }
+
+    /// D903 : les dégâts de la couvée se répartissent sur ses bâtiments, la Frontière en premier ; leur moyenne est
+    /// celle de la couvée, aucun au-delà de 100 %. Une couvée abîmée produit moins, et ses tourelles tombent.
+    #[test]
+    fn les_degats_de_la_couvee_vont_a_ses_batiments() {
+        let d = donnees();
+        for sante in [1.0, 0.9, 0.5, 0.2, 0.0] {
+            let b = degats(d, sante);
+            let moyenne = b.iter().map(|x| x.1).sum::<f64>() / b.len() as f64;
+            assert!(
+                (moyenne - (1.0 - sante) * 100.0).abs() < 1e-6,
+                "{sante} {b:?}"
+            );
+            assert!(b.iter().all(|x| (0.0..=100.0 + 1e-9).contains(&x.1)));
+        }
+        let b = degats(d, 0.9);
+        let f = b.iter().find(|x| x.0 == FRONTIERE).unwrap().1;
+        assert!(b.iter().all(|x| x.1 <= f));
+        let palier = d.flottes.combat.palier_s;
+        let intacte = production(d, 0, 1.0, palier * 10);
+        let abimee = production(d, 0, 0.5, palier * 10);
+        assert!(intacte.unites_h > abimee.unites_h);
+        assert!(remplissage_s(d, 0, 0.5, palier * 10) > remplissage_s(d, 0, 1.0, palier * 10));
+        assert!(debout(d, 5, 0.5) < 5);
+        assert_eq!(debout(d, 5, 1.0), 5);
+        let (fonctionnement, degats_moyens) = etat(d, 0, 0.7, palier * 10);
+        assert!((degats_moyens - 30.0).abs() < 1e-6);
+        assert!(fonctionnement < 100.0);
+        assert_eq!(batiments(d, 0, 1.0, 0).len(), BATIMENTS.len());
     }
 }

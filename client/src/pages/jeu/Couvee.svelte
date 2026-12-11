@@ -1,8 +1,9 @@
 <script lang="ts">
-  // D892 : une couvée de l'Essaim en vue Composant, comme un bastion ou un Superviseur. D902 : ses bâtiments, comme
-  // ceux d'une base, au niveau de la couvée (qui grandit d'elle-même, D654) : la Couveuse (ses reines pondent les
-  // larves de leur Essaim), l'Essaimoir (ses hordes en marche), la Frontière (Aiguillons et Sporuleurs) ; puis ses
-  // organes : le Cœur (sa santé), ses Gardes, le Mucus (la rivalité entre Essaims, D847).
+  // D892 : une couvée de l'Essaim en vue Composant, comme un bastion ou un Superviseur. D902, D903 : ses Bâtiments-
+  // Couvée, comme ceux d'une base, au niveau de la couvée (qui grandit d'elle-même, D654) : l'Extracteur (la biomasse),
+  // la Couveuse (ses reines pondent les larves de leur Essaim), le Bassin génétique (larves + biomasse = unités),
+  // l'Essaimoir (ses hordes en marche), la Frontière (Aiguillons et Sporuleurs). Pas de Cœur : chaque bâtiment a sa
+  // barre de fonctionnement et sa barre de dégâts, et la couvée a les siennes, qui les rassemblent.
   import { heure, jeu } from '../../lib/base.svelte';
   import { coordonnees, type Point } from '../../lib/carte';
   import {
@@ -17,7 +18,22 @@
   } from '../../lib/combat.svelte';
   import { api } from '../../lib/api';
   import { cheminBastion, cheminCouvee, cheminVue } from '../../lib/ecrans';
-  import { aiguillons, capacite, hordesMax, naissanceRuche, placesReines, reines, remplissage, romain, sporuleurs } from '../../lib/couvees';
+  import {
+    aiguillons,
+    batiments,
+    capacite,
+    debout,
+    etatCouvee,
+    hordesMax,
+    naissanceRuche,
+    placesReines,
+    production,
+    reines,
+    remplissage,
+    romain,
+    sporuleurs,
+    type IdBatimentCouvee,
+  } from '../../lib/couvees';
   import type { Couveuse } from '../../types/Couveuse';
   import { aller } from '../../lib/etat.svelte';
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
@@ -52,7 +68,6 @@
   const niveau = $derived(niveauRuche(ruche, vue));
   const max = Math.max(1, rc.niveaux);
   const prochain = $derived((void instant, prochainNiveauRuche(ruche, vue)));
-  const sante = $derived(Math.round(santeRuche(ruche, vue) * 100));
   const morte = $derived(repousse(vue, ruche));
   const monstres = $derived(horde(ruche).filter(([g]) => g !== 'ruche'));
   const tenue = $derived(
@@ -61,29 +76,34 @@
       .filter(({ b }) => b.ruches.includes(ruche))
       .map(({ rang }) => rang),
   );
-  const couleur = $derived(morte !== null ? '#ff6b78' : sante < 50 ? '#ffb547' : '#ec5bbd');
+  const sante01 = $derived(santeRuche(ruche, vue));
+  // D903 : les barres de la couvée (la moyenne de celles de ses bâtiments).
+  const barres = $derived(etatCouvee(naissanceRuche(ruche, vue), morte !== null ? 0 : sante01, instant));
+  const couleur = $derived(morte !== null ? '#ff6b78' : barres.fonctionnement < 50 ? '#ffb547' : '#ec5bbd');
+  const couleurPct = (pct: number) => (pct < 50 ? '#ff6b78' : pct < 100 ? '#ffb547' : '#5fe0a0');
 
   // D902 : la Couveuse et ses reines, l'Essaimoir, la Frontière.
   const nee = $derived(naissanceRuche(ruche, vue));
   const lesReines = $derived(reines(nee, instant));
-  const larves = $derived(lesReines.reduce((s, q) => s + q.larves_h, 0));
+  const prod = $derived(production(nee, morte !== null ? 0 : sante01, instant));
+  const barresBat = $derived(new Map(batiments(nee, morte !== null ? 0 : sante01, instant).map((b) => [b.id, b])));
   const couvee = $derived(vue.etat.couvees?.[ruche]);
   const fiche = $derived(re.liste.find((e) => e.id === couvee?.essaim) ?? essaim);
   const enMarche = $derived((vue.etat.hordes ?? []).filter((h) => h.ruche === ruche && h.arrivee > instant));
   const nomReine = $derived(fiche?.reine ?? '');
 
-  type Organe = { id: string; nom: string; role: string; pouvoir: string };
+  type Organe = { id: IdBatimentCouvee; nom: string; role: string; pouvoir: string };
   const organes = $derived.by((): Organe[] => {
     const o = t.organes;
     const p = t.pouvoirs;
     const hm = hordesMax(niveau);
+    const sv = morte !== null ? 0 : sante01;
     return [
-      { id: 'couveuse', nom: o.couveuse.nom, role: o.couveuse.role, pouvoir: remplir(p.couveuse, { n: lesReines.length, larves: nombre(larves, 2), temps: dureeJeuReel(remplissage(nee, instant)) }) },
+      { id: 'extracteur', nom: o.extracteur.nom, role: o.extracteur.role, pouvoir: remplir(p.extracteur, { biomasse: nombre(prod.biomasse_h, 2) }) },
+      { id: 'couveuse', nom: o.couveuse.nom, role: o.couveuse.role, pouvoir: remplir(p.couveuse, { n: lesReines.length, larves: nombre(prod.larves_h, 2) }) },
+      { id: 'bassin', nom: o.bassin.nom, role: remplir(o.bassin.role, { b: nombre(jeu.catalogue!.front.couvee.biomasse_par_unite) }), pouvoir: remplir(p.bassin, { unites: nombre(prod.unites_h, 2), max: nombre(prod.bassin_h, 2), temps: dureeJeuReel(remplissage(nee, sv, instant)) }) },
       { id: 'essaimoir', nom: o.essaimoir.nom, role: o.essaimoir.role, pouvoir: remplir(hm > 1 ? p.essaimoir : p.essaimoir_1, { hordes: hm, unites: capacite(niveau) }) },
-      { id: 'frontiere', nom: o.frontiere.nom, role: o.frontiere.role, pouvoir: remplir(p.frontiere, { a: aiguillons(niveau), s: sporuleurs(niveau) }) },
-      { id: 'coeur', nom: o.coeur.nom, role: o.coeur.role, pouvoir: remplir(p.coeur, { jours: jours(rc.repousse_s) }) },
-      { id: 'gardes', nom: o.gardes.nom, role: o.gardes.role, pouvoir: remplir(p.gardes, { noms: rc.gardes.map((g) => nomGenre(g, 2)).join(', '), n: rc.gardes_max }) },
-      { id: 'mucus', nom: o.mucus.nom, role: remplir(o.mucus.role, { km: nombre(re.rivalite_u / 10) }), pouvoir: remplir(p.mucus, { pct: nombre(re.rivalite_h * 100, 1) }) },
+      { id: 'frontiere', nom: o.frontiere.nom, role: o.frontiere.role, pouvoir: remplir(p.frontiere, { a: debout(aiguillons(niveau), sv), s: debout(sporuleurs(niveau), sv), gardes: rc.gardes.map((g) => nomGenre(g, 2)).join(', ') }) },
     ];
   });
 
@@ -160,11 +180,12 @@
         <h3>{t.niveau} <b class="global" style:color={couleur}>{niveau} / {max}</b></h3>
         {@render jauge(t.niveau, `${niveau} / ${max}`, (niveau / max) * 100, '#ec5bbd')}
         <p class="note">{t.prochain} : {prochain === null ? t.max : dureeJeuReel(prochain)}</p>
-        <h3>{t.sante}</h3>
+        <h3>{t.etat_couvee}</h3>
         {#if morte !== null}
           <p class="note rouge">{remplir(t.detruite, { temps: dureeJeuReel(morte) })}</p>
         {:else}
-          {@render jauge(t.sante, `${sante} %`, sante, couleur)}
+          {@render jauge(t.fonctionnement, `${Math.round(barres.fonctionnement)} %`, barres.fonctionnement, couleurPct(barres.fonctionnement))}
+          {@render jauge(t.degats, `${Math.round(barres.degats)} %`, barres.degats, '#ff6b6b')}
         {/if}
       </div>
     </section>
@@ -225,7 +246,7 @@
       {#each organes as o (o.id)}
         <article class:absent={morte !== null}>
           <span class="vue">
-            <img src={o.id === 'coeur' ? photo('ruche') : o.id === 'gardes' ? photo(rc.gardes[0]) : o.id === 'essaimoir' ? IMAGES.hordeTete : o.id === 'frontiere' ? photo('cra') : o.id === 'mucus' ? photo('chancre') : photo('beh')} alt="" />
+            <img src={o.id === 'extracteur' ? photo('chancre') : o.id === 'bassin' ? photo('ruche') : o.id === 'essaimoir' ? IMAGES.hordeTete : o.id === 'frontiere' ? photo('cra') : photo('beh')} alt="" />
           </span>
           <div class="nom">
             <b>{o.nom} <span class="niv">{remplir(tf.niv, { n: niveau })} / {max}</span></b>
@@ -235,9 +256,12 @@
             <span class="pouvoir">{o.pouvoir}</span>
           </div>
           <div class="stock">
-            {#if o.id === 'coeur'}
-              {@render jauge(t.sante, morte !== null ? '0 %' : `${sante} %`, morte !== null ? 0 : sante, couleur)}
-            {:else if o.id === 'couveuse'}
+            {#if barresBat.get(o.id)}
+              {@const b = barresBat.get(o.id)!}
+              {@render jauge(t.fonctionnement, `${Math.round(b.fonctionnement_pct)} %`, b.fonctionnement_pct, couleurPct(b.fonctionnement_pct))}
+              {@render jauge(t.degats, `${Math.round(b.degats_pct)} %`, b.degats_pct, '#ff6b6b')}
+            {/if}
+            {#if o.id === 'couveuse'}
               <!-- Une case par place de reine, comme les cases de robots de l'Excavation ; les places à venir grisées. -->
               <div class="cases">
                 {#each lesReines as q (q.place)}
@@ -263,20 +287,14 @@
               </div>
             {:else if o.id === 'frontiere'}
               <div class="cases">
-                <span class="case" title={nomGenre('aiguillon', aiguillons(niveau))}><img src={photo('cra')} alt="" /><small>×{aiguillons(niveau)}</small></span>
-                <span class="case" title={nomGenre('sporuleur', sporuleurs(niveau))}><img src={photo('cra_aile')} alt="" /><small>×{sporuleurs(niveau)}</small></span>
-              </div>
-            {:else if o.id === 'gardes'}
-              <div class="cases">
-                {#each rc.gardes as g (g)}
-                  <span class="case" title={nomGenre(g, 1)}><img src={photo(g)} alt="" /></span>
-                {/each}
+                <span class="case" title={nomGenre('aiguillon', aiguillons(niveau))}><img src={photo('cra')} alt="" /><small>×{debout(aiguillons(niveau), morte !== null ? 0 : sante01)}</small></span>
+                <span class="case" title={nomGenre('sporuleur', sporuleurs(niveau))}><img src={photo('cra_aile')} alt="" /><small>×{debout(sporuleurs(niveau), morte !== null ? 0 : sante01)}</small></span>
               </div>
             {/if}
           </div>
         </article>
       {/each}
-      <p class="note">{t.organes_note}</p>
+      <p class="note">{remplir(t.organes_note, { jours: jours(rc.repousse_s) })}</p>
     </section>
   </div>
 {/if}

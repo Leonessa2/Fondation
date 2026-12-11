@@ -111,9 +111,10 @@
   const nomVille = (id: string) => textes.jeu.villes[id as keyof typeof textes.jeu.villes]?.nom ?? id;
 
   const SECTIONS = [
+    ['schema', 'Un même schéma par race'],
     ['batiments', 'Bâtiments-Colonie'],
-    ['vehicules', 'Bâtiments-Véhicule'],
-    ['composants', 'Composants de véhicule'],
+    ['vehicules', 'Châssis-Véhicule'],
+    ['composants', 'Bâtiments-Véhicule'],
     ['armes', 'Armes et armures'],
     ['objets', 'Objets'],
     ['roches', 'Roches brutes'],
@@ -154,6 +155,44 @@
       <td class="vig">{#if src}<img {src} alt="" loading="lazy" />{/if}</td>
     {/snippet}
 
+    <h3 id="wiki-schema">Un même schéma par race (D903)</h3>
+    <p class="note">
+      Il y a huit familles de bâtiments : <b>Bâtiments-Colonie</b> (la base d’un colon), <b>Bâtiments-Véhicule</b> (ce qui compose un véhicule
+      posé sur son châssis : Navigation, Générateur, Propulseur…), <b>Bâtiments-Bastion</b>, <b>Bâtiments-Superviseur</b>,
+      <b>Bâtiments-Métropole</b>, <b>Bâtiments-Capitale</b>, <b>Bâtiments-Couvée</b> et <b>Bâtiments-Marché noir</b>. Tous les bâtiments
+      d’une même race suivent <b>le même schéma</b> : seul le nom change d’une famille à l’autre. L’Entrepôt d’une colonie, le Dépôt d’un
+      bastion, la Soute d’un véhicule, la Réserve d’une Métropole et le Stockage de la Capitale sont le même bâtiment ; une tourelle va
+      aussi bien dans le Périmètre d’une colonie, l’Enceinte d’un bastion ou le Poste de combat d’un véhicule.
+    </p>
+    <p class="note">
+      Les <b>objets</b> s’utilisent dans le bâtiment qui les accepte : sauf rare exception, un androïde ne s’active que dans un poste de
+      commande (le Commandement d’une colonie ou d’un bastion, la Navigation d’un véhicule). Les <b>modules</b> sont des objets qui ajoutent
+      une fonction à un bâtiment. Les autres races (l’Essaim, plus tard d’autres) peuvent fonctionner autrement : la couvée a son propre
+      schéma (dernière colonne).
+    </p>
+    <table>
+      <thead>
+        <tr><th>Rôle</th><th>Colonie</th><th>Véhicule</th><th>Bastion</th><th>Superviseur</th><th>Métropole</th><th>Capitale</th><th>Couvée (Essaim)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Commandement (CPU, opérateurs, androïdes)</td><td>Commandement</td><td>Navigation</td><td>Commandement</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td>Énergie</td><td>Centrale</td><td>Générateur</td><td>Générateur</td><td>—</td><td>—</td><td>Centrale (usine)</td><td>Extracteur (biomasse)</td></tr>
+        <tr><td>Stockage</td><td>Entrepôt</td><td>Soute</td><td>Dépôt</td><td>Gare de transit (lots)</td><td>Réserve <i>(à venir)</i></td><td>Stockage <i>(à venir)</i></td><td>—</td></tr>
+        <tr><td>Défense (tourelles)</td><td>Périmètre</td><td>Poste de combat</td><td>Enceinte</td><td>—</td><td>Remparts</td><td>Remparts</td><td>Frontière (Aiguillons, Sporuleurs)</td></tr>
+        <tr><td>Extraction (robots)</td><td>Excavation</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Couveuse (reines)</td></tr>
+        <tr><td>Fabrication</td><td>Raffinerie, Fonderie, Façonneuse, Fusionneur</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Usines</td><td>Bassin génétique</td></tr>
+        <tr><td>Véhicules, départ</td><td>Spatioport</td><td>Moteur ou Propulseur</td><td>—</td><td>—</td><td>Port des cargos</td><td>—</td><td>Essaimoir (hordes)</td></tr>
+        <tr><td>Personnel</td><td>—</td><td>—</td><td>Caserne</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td>Détection</td><td>—</td><td>Radar</td><td>—</td><td>Radar</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td>Réparation</td><td>—</td><td>—</td><td>Générateur</td><td>Globe</td><td>Remparts</td><td>Remparts</td><td>—</td></tr>
+        <tr><td>Commerce</td><td>Quai</td><td>—</td><td>—</td><td>Douane</td><td>Port des cargos</td><td>Chambre de Commerce</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <p class="note">
+      « — » : la famille n’a pas encore ce bâtiment dans le jeu. Les Bâtiments-Marché noir viendront avec le camp. Aujourd’hui, les
+      Remparts ne font que réparer (pas encore de tourelles), et la Réserve et le Stockage n’existent pas encore.
+    </p>
+
     <h3 id="wiki-batiments">Bâtiments-Colonie</h3>
     <p class="note">
       La base d’un colon. Chaque bâtiment accueille une sorte d’objets (colonne « Accueille »). Coût d’amélioration : base_tx × croissance
@@ -163,8 +202,7 @@
       {nombre(c.batiments.regles.chantier_vitesse_par_niveau, 2)}) (niveau 10 : 10 % plus vite). CPU : 1 par tranche de {c.batiments.regles.cpu_tranche_niveaux} niveaux. Le CPU vient du Commandement : son
       module <b>Aide de camp</b> (l’assistante du joueur, {c.production.commandement.ia_cpu} CPU, sans prendre de place, D875, D876) et ses opérateurs
       (humains, androïdes). Le Commandement n’a pas de stockage : il a un emplacement pour ses modules et un pour ses opérateurs (D881). Rétrograder rend
-      {pourcent(c.batiments.regles.part_retrogradation * 100)}. Les autres familles de bâtiments (Capitale, Métropole, Superviseur, Forts, Ligue)
-      seront décrites plus tard.
+      {pourcent(c.batiments.regles.part_retrogradation * 100)}. Les autres familles suivent le même schéma (voir plus haut).
     </p>
     <p class="note">
       <b>Attente après chaque amélioration</b> (D854, temps réel) : le niveau est gagné tout de suite, puis le bâtiment attend avant de
@@ -203,7 +241,7 @@
       </tbody>
     </table>
     <p class="note">
-      <b>Modules</b> : économiseur, refroidisseur, régulateur… s’ajoutent à certains Bâtiments-Colonie et Bâtiments-Véhicule. Dans le jeu
+      <b>Modules</b> : des objets qui ajoutent une fonction à un bâtiment (économiseur, refroidisseur, régulateur…), dans toutes les familles. Dans le jeu
       aujourd’hui : les outils de la Centrale et les modules de bâtiment ci-dessous ; sur les véhicules, la <b>Cuve</b> (voir Composants de
       véhicule) ; <i>pas encore</i> les autres modules de véhicule.
     </p>
@@ -216,10 +254,10 @@
       </tbody>
     </table>
 
-    <h3 id="wiki-vehicules">Bâtiments-Véhicule</h3>
+    <h3 id="wiki-vehicules">Châssis-Véhicule</h3>
     <p class="note">
-      Un véhicule est une <b>structure</b> d’un type défini (Maraudeur, Chasseur…), chacun avec ses caractéristiques (les Stockeurs ont une
-      grosse soute, les Intercepteurs sont rapides…). Ce sont les <b>composants</b> qu’on y installe qui décident s’il est <b>terrestre</b>
+      Un véhicule est un <b>châssis</b> d’un type défini (Maraudeur, Chasseur…), chacun avec ses caractéristiques (les Stockeurs ont une
+      grosse soute, les Intercepteurs sont rapides…). Ce sont les <b>Bâtiments-Véhicule</b> qu’on y installe qui décident s’il est <b>terrestre</b>
       (un Moteur) ou <b>aérien</b> (un Propulseur) (D840). Exemple : une structure Cargo (Stockeur) avec un Moteur est un <b>Camion</b>, avec
       un Propulseur un <b>X38</b>. La vitesse est celle du type, sur terre ou dans les airs : aucun composant ne la donne. Une flotte roule ou
       vole, jamais les deux, sauf des terrestres embarqués dans des aériens qui ont la place.
@@ -244,17 +282,18 @@
       du Buggy, et les noms des versions terrestres et aériennes autres que Camion et X38.
     </p>
 
-    <h3 id="wiki-composants">Composants de véhicule</h3>
+    <h3 id="wiki-composants">Bâtiments-Véhicule</h3>
     <p class="note">
-      Chaque composant accueille un objet qui le fait marcher. <b>Communs</b> : Navigation (un objet CPU : IA de bord, Graham, Charly,
+      Ce qui compose un véhicule, posé sur son châssis : Navigation, Générateur, Propulseur… Chacun accueille un objet qui le fait marcher
+      (un androïde, par exemple, ne s’active que dans la Navigation). <b>Communs</b> : Navigation (un objet CPU : IA de bord, Graham, Charly,
       Androïde Gen I…), Générateur (un objet MW : Cellule d’énergie), Poste de combat (une tourelle), Radar (un Radar). <b>Aérien</b> :
-      Propulseur (Moteur A8). <b>Terrestre</b> : Moteur (Moteur M4). Un véhicule a un seul Moteur ou Propulseur. La structure porte son
-      propre poids : le Moteur ou le Propulseur soulève le reste (composants, leur contenu, la soute). Amélioration d’un composant
+      Propulseur (Moteur A8). <b>Terrestre</b> : Moteur (Moteur M4). Un véhicule a un seul Moteur ou Propulseur. Le châssis porte son
+      propre poids : le Moteur ou le Propulseur soulève le reste (Bâtiments-Véhicule, leur contenu, la soute). Amélioration d’un Bâtiment-Véhicule
       ou de la soute : {nombre(c.flottes.regles.amelioration_tx)} TX × {nombre(c.flottes.regles.croissance_cout, 2)}^(niveau − 1), stockage ×
       {nombre(c.flottes.regles.croissance_stockage, 2)} par niveau, niveau {c.flottes.regles.niveau_max} au plus.
     </p>
     <table>
-      <thead><tr><th></th><th>Composant</th><th>Groupe</th><th>Indispensable</th><th>Prend</th><th>Stockage</th><th>Accueille</th></tr></thead>
+      <thead><tr><th></th><th>Bâtiment-Véhicule</th><th>Groupe</th><th>Indispensable</th><th>Prend</th><th>Stockage</th><th>Accueille</th></tr></thead>
       <tbody>
         {#each c.flottes.equipement.filter((e) => garde(e.id, nomObjet(e.id))) as e (e.id)}
           <tr>
@@ -670,8 +709,8 @@
       Capitale (D892) : chaque <b>usine</b> (Centrale, Station des eaux, Usine à gaz, Arsenal, Raffinerie) a son niveau, qui
       augmente sa production (moins de délestage, plus de lots pour les bastions) ; ses <b>Remparts</b>, comme ceux des Métropoles,
       accélèrent la réparation après un sabotage. Métropoles : le <b>Port des cargos</b> baisse les frais de port de tous les
-      cargos (ventes, achats, livraisons), en plus de ta ligue. <b>Essaim</b> : une couvée a ses organes (Cœur, Couveuse, Fosse
-      des vagues, Gardes, Mucus), au niveau de la couvée ; eux grandissent tout seuls, un niveau tous les
+      cargos (ventes, achats, livraisons), en plus de ta ligue. <b>Essaim</b> : une couvée a ses Bâtiments-Couvée (Extracteur, Couveuse, Bassin
+      génétique, Essaimoir, Frontière, D903), au niveau de la couvée ; eux grandissent tout seuls, un niveau tous les
       {nombre(c.flottes.combat.palier_s / 86400)} jours, sans projet de personne. Un clic sur une couvée (carte, page d’un bastion)
       ouvre sa page. Chiffres provisoires.
     </p>
@@ -723,14 +762,22 @@
 
     <h3 id="wiki-hordes">Hordes de l’Essaim (D896)</h3>
     <p class="note">
-      <b>Production</b> (D902) : une couvée a ses bâtiments, comme une base. Sa <b>Couveuse</b> (comme l’Excavation) a des
+      <b>Production</b> (D902, D903) : une couvée a ses Bâtiments-Couvée, comme une base. Pas de Cœur : chaque bâtiment a sa barre de
+      fonctionnement et sa barre de dégâts, et la couvée a les siennes (leur moyenne). Ses dégâts se répartissent sur ses bâtiments, la
+      Frontière, devant, en prenant deux fois plus ; un bâtiment abîmé fonctionne d’autant moins. Son <b>Extracteur</b> produit la biomasse
+      ({nombre(c.front.couvee.biomasse_base_h, 1)} par heure au niveau 1, {nombre(c.front.couvee.biomasse_par_niveau_h, 1)} de plus à chaque niveau).
+      Sa <b>Couveuse</b> (comme l’Excavation) a des
       reines à la place des robots : {c.front.couvee.reines_base} place au niveau 1, {c.front.couvee.reines_par_niveau} de plus à chaque niveau.
       Chaque reine est de l’Essaim de sa couvée (reine de Teide, d’Aliare…) et pond ses larves ; elle prend une génération tous les
-      {dureeJeuReel(c.front.couvee.generation_s)} et pond plus à chaque génération ({c.front.couvee.larves_h.map((x) => nombre(x, 2)).join(' · ')} larves par heure).
+      {dureeJeuReel(c.front.couvee.generation_s)} et pond plus à chaque génération ({c.front.couvee.larves_h.map((x) => nombre(x, 2)).join(' · ')} larves par heure ;
+      génération II au plus pendant le développement). Son <b>Bassin génétique</b> consomme une larve et
+      {nombre(c.front.couvee.biomasse_par_unite)} de biomasse par unité, au plus {nombre(c.front.couvee.bassin_base_h, 1)} unité par heure au niveau 1
+      ({nombre(c.front.couvee.bassin_par_niveau_h, 1)} de plus à chaque niveau) : il va au rythme du plus lent des trois.
       Son <b>Essaimoir</b> (comme le Spatioport) dit combien de hordes elle a en marche en même temps ({c.front.couvee.hordes_base}, une de plus tous les
       {c.front.couvee.hordes_tous_les} niveaux) et combien d’unités dans chacune ({c.front.couvee.unites_base} au niveau 1, {c.front.couvee.unites_par_niveau} de plus à
-      chaque niveau) : une horde part quand ses reines l’ont pondue. Sa <b>Frontière</b> (comme le Périmètre) la défend contre les flottes :
-      ses Aiguillons visent ce qui roule, ses Sporuleurs ce qui vole (un de chaque de plus à chaque niveau).
+      chaque niveau) : une horde part quand le Bassin génétique l’a faite. Sa <b>Frontière</b> (comme le Périmètre) la défend contre les flottes :
+      ses Aiguillons visent ce qui roule, ses Sporuleurs ce qui vole (un de chaque de plus à chaque niveau), ceux encore debout selon ses dégâts,
+      avec ses gardes.
       Prête, la horde part vers sa cible, et toute la planète la voit marcher sur la carte (couche Essaim), avec son chemin restant.
       Une horde sur {nombre(100 / c.front.hordes.part_aerienne_pct)} environ est <b>aérienne</b> (seulement les unités volantes de la couvée,
       tout droit, {nombre(c.front.hordes.vitesse_air_u_h / 10)} km/h réels) ; les autres sont <b>terrestres</b> (les unités au sol,

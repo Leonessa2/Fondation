@@ -7,6 +7,7 @@
   import { ecart, coordonnees, type Point } from '../../lib/carte';
   import { CHEMIN_BASTIONS, CHEMIN_COUVEES, CHEMIN_SUPERVISEURS, cheminBastion, cheminCouvee, cheminSuperviseur, cheminVue, SUJET_BASE } from '../../lib/ecrans';
   import { santeRuche, toutesRuches } from '../../lib/combat.svelte';
+  import { etatCouvee, naissanceRuche } from '../../lib/couvees';
   import type { Couveuse } from '../../types/Couveuse';
   import { aller } from '../../lib/etat.svelte';
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
@@ -156,7 +157,9 @@
         const etat: EtatCouvee = c.detruite ? 'detruite' : c.pause !== undefined ? 'inactive' : 'active';
         const jusqua = c.pause ?? instant;
         const part = c.detruite || c.depuis === undefined ? 0 : Math.min(1, Math.max(0, (jusqua - c.depuis) / c.plein_s));
-        return [{ c, point: r.point as Point, nid: r.nid, etat, part, km: km(r.point as Point), sante: santeRuche(c.ruche, vue) * 100 }];
+        // D903 : les barres de la couvée, la moyenne de celles de ses bâtiments.
+        const barres = etatCouvee(naissanceRuche(c.ruche, vue), c.detruite ? 0 : santeRuche(c.ruche, vue), instant);
+        return [{ c, point: r.point as Point, nid: r.nid, etat, part, km: km(r.point as Point), fonctionnement: barres.fonctionnement, degats: barres.degats }];
       })
       .sort((a, b) => a.km - b.km);
   });
@@ -325,8 +328,12 @@
           </span>
           {#if grande}
             <span class="jauge">
-              <span>{t.sante}</span><b>{Math.round(k.sante)} %</b>
-              <i><em style:width="{k.sante}%"></em></i>
+              <span>{t.fonctionnement}</span><b>{Math.round(k.fonctionnement)} %</b>
+              <i><em style:width="{k.fonctionnement}%"></em></i>
+            </span>
+            <span class="jauge">
+              <span>{t.degats}</span><b>{Math.round(k.degats)} %</b>
+              <i><em style:width="{k.degats}%"></em></i>
             </span>
           {/if}
         {/if}

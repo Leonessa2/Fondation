@@ -1,4 +1,4 @@
-// D902 : les bâtiments d'une couvée de l'Essaim, comme ceux d'une base (même calcul que le moteur,
+// D902, D903 : les bâtiments d'une couvée de l'Essaim, comme ceux d'une base (même calcul que le moteur,
 // crates/moteur/src/couvees.rs) : la Couveuse et ses reines, l'Essaimoir, la Frontière.
 import { jeu } from './base.svelte';
 import type { VueBase } from '../types/VueBase';
@@ -43,11 +43,72 @@ export function reines(nee: number, instant: number): ReineCouvee[] {
   });
 }
 
-/** Le temps de pondre une horde complète de l'Essaimoir, au rythme des reines (secondes réelles). */
-export function remplissage(nee: number, instant: number): number {
-  const rythme = Math.max(0.01, reines(nee, instant).reduce((s, q) => s + q.larves_h, 0));
+/** Le temps de faire une horde complète de l'Essaimoir, au rythme du Bassin génétique (secondes réelles). */
+export function remplissage(nee: number, sante: number, instant: number): number {
+  const rythme = Math.max(0.01, production(nee, sante, instant).unites_h);
   return Math.round((capacite(niveauDepuis(nee, instant)) / rythme) * 3600);
 }
 
 /** I, II, III… pour une génération. */
 export const romain = (n: number) => ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][n - 1] ?? String(n);
+
+// --- D903 : pas de Cœur ; la couvée est faite de ses bâtiments, chacun avec sa barre de fonctionnement et de dégâts. ---
+
+/** Les bâtiments d'une couvée, dans l'ordre de sa page. */
+export const BATIMENTS_COUVEE = ['extracteur', 'couveuse', 'bassin', 'essaimoir', 'frontiere'] as const;
+export type IdBatimentCouvee = (typeof BATIMENTS_COUVEE)[number];
+export type BatimentCouvee = { id: IdBatimentCouvee; fonctionnement_pct: number; degats_pct: number };
+
+/** Les dégâts de chaque bâtiment, la couvée ayant encore `sante` (0 à 1) : répartis selon leurs poids, 100 % au plus. */
+export function degats(sante: number): Record<IdBatimentCouvee, number> {
+  const poids = (id: string) => Math.max(0, regles().poids_degats.find(([b]) => b === id)?.[1] ?? 1);
+  const n = BATIMENTS_COUVEE.length;
+  let reste = Math.min(1, Math.max(0, 1 - sante)) * 100 * n;
+  const pleins = new Set<string>();
+  for (let i = 0; i < n; i++) {
+    const somme = BATIMENTS_COUVEE.filter((b) => !pleins.has(b)).reduce((s, b) => s + poids(b), 0);
+    if (somme <= 0) break;
+    const k = reste / somme;
+    const deborde = BATIMENTS_COUVEE.filter((b) => !pleins.has(b) && k * poids(b) > 100);
+    if (deborde.length === 0) break;
+    reste -= 100 * deborde.length;
+    deborde.forEach((b) => pleins.add(b));
+  }
+  const somme = BATIMENTS_COUVEE.filter((b) => !pleins.has(b)).reduce((s, b) => s + poids(b), 0);
+  const k = somme > 0 ? Math.max(0, reste) / somme : 0;
+  return Object.fromEntries(BATIMENTS_COUVEE.map((b) => [b, pleins.has(b) ? 100 : Math.min(100, k * poids(b))])) as Record<IdBatimentCouvee, number>;
+}
+
+/** Ce que produit la couvée par heure réelle : larves, biomasse, ce que peut le Bassin génétique, les unités. */
+export function production(nee: number, sante: number, instant: number) {
+  const r = regles();
+  const plus = Math.max(0, niveauDepuis(nee, instant) - 1);
+  const d = degats(sante);
+  const marche = (id: IdBatimentCouvee) => 1 - d[id] / 100;
+  const larves_h = reines(nee, instant).reduce((s, q) => s + q.larves_h, 0) * marche('couveuse');
+  const biomasse_h = (r.biomasse_base_h + r.biomasse_par_niveau_h * plus) * marche('extracteur');
+  const bassin_h = (r.bassin_base_h + r.bassin_par_niveau_h * plus) * marche('bassin');
+  const unites_h = Math.max(0, Math.min(larves_h, biomasse_h / Math.max(0.01, r.biomasse_par_unite), bassin_h));
+  return { larves_h, biomasse_h, bassin_h, unites_h, bassin_intact: r.bassin_base_h + r.bassin_par_niveau_h * plus };
+}
+
+/** Les barres de chaque bâtiment ; le Bassin génétique fonctionne selon ce qu'il fait de ce qu'il pourrait faire intact. */
+export function batiments(nee: number, sante: number, instant: number): BatimentCouvee[] {
+  const d = degats(sante);
+  const p = production(nee, sante, instant);
+  return BATIMENTS_COUVEE.map((id) => ({
+    id,
+    degats_pct: d[id],
+    fonctionnement_pct: id === 'bassin' ? (p.bassin_intact > 0 ? Math.min(100, (p.unites_h / p.bassin_intact) * 100) : 0) : 100 - d[id],
+  }));
+}
+
+/** Les barres de la couvée : la moyenne du fonctionnement et des dégâts de ses bâtiments. */
+export function etatCouvee(nee: number, sante: number, instant: number): { fonctionnement: number; degats: number } {
+  const b = batiments(nee, sante, instant);
+  const n = Math.max(1, b.length);
+  return { fonctionnement: b.reduce((s, x) => s + x.fonctionnement_pct, 0) / n, degats: b.reduce((s, x) => s + x.degats_pct, 0) / n };
+}
+
+/** Les tourelles de la Frontière encore debout. */
+export const debout = (n: number, sante: number) => Math.round(n * (1 - degats(sante).frontiere / 100));

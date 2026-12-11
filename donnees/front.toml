@@ -180,13 +180,26 @@ facteur_renfort = 0.25
 # elles produisent. » « Le Spatioport c'est ??? : il détermine le nombre de flottes (hordes) qu'elle peut avoir en même
 # temps et la quantité d'unités dans ces flottes » (nom provisoire : Essaimoir). « Un bâtiment comme les enceintes =
 # Frontière équipée de tourelles : Aiguillons pour les unités au sol, Sporuleurs pour les unités aériennes. »
-# PROVISOIRE (Q-K133) : tous ces chiffres. Une couvée de niveau 1 (une reine de génération I) pond sa horde de 10 unités
-# en 3 jours réels, comme avant ; au niveau 5, avec cinq reines de générations V à I, une horde de 30 en un jour environ.
+# PROVISOIRE (Q-K133, Q-K134) : tous ces chiffres. Une couvée de niveau 1 (une reine de génération I) fait sa horde de
+# 10 unités en 3 jours réels, comme avant ; au niveau 5 (cinq reines, de génération II pour quatre), une horde de 30 en
+# un jour et demi environ.
 [couvee]
 reines_base = 1
 reines_par_niveau = 1
 generation_s = 172800
-larves_h = [0.139, 0.2, 0.28, 0.38, 0.5]
+# D903 (Jonathan : « pour le bien du développement, contente-toi de Gen. 2 max ») : génération II au plus.
+larves_h = [0.139, 0.2]
+# D903 (Jonathan, 11/12) : « un Extracteur qui produit de la biomasse ; un Bassin génétique qui consomme des larves et de
+# la biomasse ». Une unité = une larve + 2 de biomasse. Au niveau 1, les reines décident (le Bassin et la biomasse
+# suivent) ; au niveau 5, la biomasse aussi compte.
+biomasse_base_h = 0.4
+biomasse_par_niveau_h = 0.3
+biomasse_par_unite = 2.0
+bassin_base_h = 0.2
+bassin_par_niveau_h = 0.2
+# D903 : « pas de Cœur ; la couvée est faite de bâtiments-zerg qui ont chacun une barre d'état de fonctionnement et une
+# barre de dégâts ». Ses dégâts se répartissent selon ces poids : la Frontière, devant, en prend deux fois plus.
+poids_degats = [["frontiere", 2.0], ["essaimoir", 1.0], ["bassin", 1.0], ["couveuse", 1.0], ["extracteur", 1.0]]
 hordes_base = 1
 hordes_tous_les = 2
 unites_base = 10
