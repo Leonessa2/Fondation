@@ -3,7 +3,7 @@
 // (crates/moteur/src/actions.rs : `vendre`, `commander_panier`).
 
 import { enStock, fiche } from './base.svelte';
-import { baissePortPct } from './batimentsEtat';
+import { baissePortPct, metropoleProche } from './batimentsEtat';
 import { TUTO } from './visio.svelte';
 import type { Article } from '../types/Article';
 import type { Donnees } from '../types/Donnees';
@@ -38,8 +38,10 @@ export function taxeCombustible(vue: VueBase, catalogue: Donnees, montant: numbe
 /** Une course ou une livraison, moins les frais de port de la ligue du joueur (Trader, D584). */
 export function fraisPort(vue: VueBase, catalogue: Donnees, tx: number): number {
   const pct = catalogue.ligues.ligue.find((l) => l.id === vue.etat.ligue)?.frais_port_pct ?? 0;
-  // D892 : le Port des cargos des Métropoles baisse aussi les frais de port (miroir de actions::frais_port).
-  const reste = (100 - pct) * (1 - baissePortPct(catalogue, vue.etat.chantiers) / 100);
+  // D892 : le Port des cargos des Métropoles baisse aussi les frais de port (miroir de actions::frais_port) ; D937 :
+  // celui de la Métropole la plus proche de la base.
+  const ville = metropoleProche(catalogue, vue.base as [number, number]);
+  const reste = (100 - pct) * (1 - baissePortPct(catalogue, vue.etat.chantiers, ville) / 100);
   return Math.floor((tx * reste) / 100);
 }
 

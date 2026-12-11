@@ -35,7 +35,8 @@
   import { SIGNES } from '../../lib/icones';
   import { BANNIERES, IMAGES, photoObjet } from '../../lib/images';
   import { generationTourelle } from '../../lib/tourelles';
-  import { CASERNE, COMMANDEMENT, DEPOT, effetEtat, emplacements as emplacementsEnceinte, ENCEINTE, GENERATEUR, niveauEtat } from '../../lib/batimentsEtat';
+  import { CASERNE, COMMANDEMENT, DEPOT, effetEtat, emplacements as emplacementsEnceinte, ENCEINTE, GENERATEUR, niveauEtat, niveauMaxEtat, regionBastion } from '../../lib/batimentsEtat';
+  import { nomRegion } from '../../lib/regions';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
@@ -51,8 +52,10 @@
 
   const t = textes.jeu.front;
   const tv = textes.jeu.vehicule;
-  // D891 : les règles de la planète, les bâtiments des bastions au niveau des chantiers de la Capitale.
-  const r = $derived(regles());
+  // D891 : les règles de la planète, les bâtiments des bastions au niveau des chantiers de la Capitale ; D937 : ceux
+  // de sa région.
+  const r = $derived(regles(numero));
+  const region = $derived(regionBastion(numero));
   const fiche = $derived(bastions()[numero] ?? null);
   const nom = $derived(nomBastion(numero));
   // L'heure, pour que les stocks baissent à l'écran entre deux réponses du serveur.
@@ -64,16 +67,16 @@
   const b = $derived(etatBastion(vue, numero, instant));
   const statut = $derived(statutBastion(vue, numero, b));
   const couleur = $derived(COULEURS_FRONT[statut]);
-  const ravit = $derived(ravitaillement(b));
-  const sec = $derived(aSecDans(b));
+  const ravit = $derived(ravitaillement(b, numero));
+  const sec = $derived(aSecDans(b, numero));
   const service = $derived(enService(vue, numero));
   const sup = $derived(fiche ? superviseurProche(fiche.point as [number, number]) : null);
   // D864 : la route des lots de la Capitale, sans panne : « la Capitale, Hautbourg, le Superviseur 4… ».
   const chaine = $derived(fiche ? routeLot('capitale', fiche.point as [number, number]).map(nomStructure).join(', ') : '');
-  const puise = $derived(puiseH(b));
-  const fourni = $derived(fourniH(b));
-  const bilan = $derived(bilanH(b));
-  const tenue = $derived(tient(b));
+  const puise = $derived(puiseH(b, numero));
+  const fourni = $derived(fourniH(b, numero));
+  const bilan = $derived(bilanH(b, numero));
+  const tenue = $derived(tient(b, numero));
   const sale = $derived(infecte(b));
   const signe = (n: number) => `${n >= 0 ? '+' : '−'}${nombre(Math.abs(n), 1)}`;
   const maxP = $derived(b.tombe_le != null ? r.reconstruction_plaques : r.plaques);
@@ -115,14 +118,14 @@
    *  Prédaciens suivent le niveau de leur bâtiment (chantier de la Capitale). */
   const garnison = jeu.catalogue!.front.garnison;
   const ROMAINS = ['', 'I', 'II', 'III', 'IV', 'V'];
-  const nEmplacements = $derived(emplacementsEnceinte());
+  const nEmplacements = $derived(emplacementsEnceinte(region));
   const emplacements = $derived(Array.from({ length: nEmplacements }, (_, i) => garnison.tourelles[i] ?? null));
   const posees = $derived(emplacements.filter((x) => x !== null).length);
-  const operateurs = $derived(effetEtat(COMMANDEMENT) ?? 0);
-  const predaciens = $derived(effetEtat(CASERNE) ?? 0);
+  const operateurs = $derived(effetEtat(COMMANDEMENT, region) ?? 0);
+  const predaciens = $derived(effetEtat(CASERNE, region) ?? 0);
   /** Le niveau d'un bâtiment du bastion et ce qu'il lui donne (D891). */
   function pouvoir(id: string): string {
-    const v = effetEtat(id) ?? 0;
+    const v = effetEtat(id, region) ?? 0;
     const tp = t.pouvoirs;
     if (id === DEPOT) return remplir(tp.depot, { pct: nombre(v) });
     if (id === ENCEINTE) return remplir(tp.enceinte, { pct: nombre(v), n: nEmplacements });
@@ -223,12 +226,13 @@
 
     <!-- Les composants : un bastion en est fait comme un véhicule de ses équipements (D862). -->
     <section class="equipements">
-      <h3>{t.composants}</h3>
+      <!-- D937 : ses bâtiments ont le niveau de sa région. -->
+      <h3>{t.composants} · {nomRegion(region)}</h3>
       {#each composants as c (c.id)}
         <article class:absent={!c.ok}>
           <span class="vue"><img src={c.image} alt="" /></span>
           <div class="nom">
-            <b>{c.nom} <span class="niv">{remplir(t.niv, { n: niveauEtat(c.chantier) })}</span></b><span>{c.etat}</span>
+            <b>{c.nom} <span class="niv">{remplir(t.niv, { n: niveauEtat(c.chantier, region) })} / {niveauMaxEtat(c.chantier)}</span></b><span>{c.etat}</span>
           </div>
           <div class="apports">
             <span>{c.role}</span>

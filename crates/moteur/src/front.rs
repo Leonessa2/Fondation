@@ -67,6 +67,31 @@ pub struct ReglesFront {
     pub hordes: crate::hordes::ReglesHordes,
     /// D902 : les bâtiments d'une couvée (Couveuse et ses reines, Essaimoir, Frontière).
     pub couvee: crate::couvees::ReglesCouvee,
+    /// D937 : les règles de chaque bastion, par rang, ses bâtiments au niveau de sa région (`batiments_etat`) ;
+    /// vide : celles-ci pour tous.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub par_bastion: Vec<ReglesFront>,
+    /// D937 : la Douane de chaque Superviseur, par rang : le facteur de l'acheminement de ses dépôts (vide : 1).
+    #[serde(skip)]
+    #[ts(skip)]
+    pub douane_par_superviseur: Vec<f64>,
+}
+
+impl ReglesFront {
+    /// D937 : les règles du bastion de ce rang (ses bâtiments au niveau de sa région).
+    pub fn bastion(&self, rang: usize) -> &ReglesFront {
+        self.par_bastion.get(rang).unwrap_or(self)
+    }
+
+    /// D937 : le prix de l'acheminement (TX par tonne et par millier d'unités) d'un dépôt fait à ce Superviseur.
+    pub fn acheminement_au(&self, superviseur: Option<usize>) -> f64 {
+        let douane = superviseur
+            .and_then(|s| self.douane_par_superviseur.get(s))
+            .copied()
+            .unwrap_or(1.0);
+        self.acheminement_tx_par_t_ku * douane
+    }
 }
 
 /// D890 : la garnison d'un bastion : ses tourelles. D891 : les opérateurs du Commandement et les Prédaciens de la
@@ -443,9 +468,9 @@ pub fn acheminement(
     let plaque_kg = d.objet("plaque").map_or(1.0, |o| o.poids_kg);
     let tonnes = (munitions_kg + carburant_kg + plaques * plaque_kg) / 1000.0;
     let ku = crate::trajets::distance(depuis, bastion) / 1000.0;
-    (tonnes * ku * r.acheminement_tx_par_t_ku - 1e-9)
-        .ceil()
-        .max(0.0) as i64
+    // D937 : la Douane du Superviseur où se fait le dépôt, au niveau de sa région.
+    let tarif = r.acheminement_au(superviseur_de(d, depuis));
+    (tonnes * ku * tarif - 1e-9).ceil().max(0.0) as i64
 }
 
 /// L'heure d'arrivée prévue au bastion d'un dépôt fait au Superviseur `superviseur` à `instant` (D864) : de relais
@@ -461,18 +486,19 @@ pub fn regles_ici(d: &Donnees, etat: &EtatBase) -> ReglesFront {
 
 /// L'état connu d'un bastion : celui que le serveur a donné, plus ce que le colon y a déjà porté depuis.
 pub fn connu(d: &Donnees, etat: &EtatBase, bastion: usize, instant: i64) -> EtatBastion {
-    let r = regles_ici(d, etat);
+    let toutes = regles_ici(d, etat);
+    let r = toutes.bastion(bastion);
     let mut b = etat
         .bastions
         .get(&bastion)
         .cloned()
-        .unwrap_or_else(|| EtatBastion::neuf(&r, instant));
+        .unwrap_or_else(|| EtatBastion::neuf(r, instant));
     for l in etat
         .livraisons_bastions
         .iter()
         .filter(|l| l.bastion == bastion)
     {
-        recevoir(&r, &mut b, l);
+        recevoir(r, &mut b, l);
     }
     b
 }
@@ -493,7 +519,8 @@ pub fn livrer(
         .bastions
         .get(bastion)
         .ok_or(Refus::DemandeInvalide)?;
-    let r = &regles_ici(d, etat);
+    let toutes = regles_ici(d, etat);
+    let r = toutes.bastion(bastion);
     let (pm, pc, pp) = connu(d, etat, bastion, instant).place(r);
     let porte =
         |soute: &BTreeMap<String, f64>, objet: &str| soute.get(objet).copied().unwrap_or(0.0);

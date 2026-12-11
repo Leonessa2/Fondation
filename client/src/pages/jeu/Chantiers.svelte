@@ -7,7 +7,7 @@
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
-  import { chanceReperage, niveauRadar, RADAR } from '../../lib/batimentsEtat';
+  import { chanceReperage, niveauRadar, niveauRegion, RADAR } from '../../lib/batimentsEtat';
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
   import { chantierDe, nomRegion } from '../../lib/regions';
   import sRadars from '../../images/s_radars_sup.jpg';
@@ -74,12 +74,16 @@
     if (radar(c)) return remplir(t.radar_effet, { reperage: nombre(chanceReperage(niveauRadar(c.region!, projets)), 1), pct: nombre(v) });
     return fiche(c)?.effets?.[v] ?? remplir(fiche(c)?.effet ?? '{n}', { n: nombre(v) });
   }
-  // « NIV 1 → 2 », ou pour le Radar le niveau du bâtiment : « Radar NIV 10 → 20 / 100 ».
+  // « NIV 1 → 2 », ou pour un bâtiment par région (D936, D937) son niveau : « Radar NIV 10 → 20 / 100 ».
   function niveau(c: ChantierVue): string {
+    const r = jeu.catalogue!.flottes.combat.sabotage;
     if (radar(c)) {
-      const r = jeu.catalogue!.flottes.combat.sabotage;
       const n = niveauRadar(c.region!, c.niveau);
       return fini(c) ? remplir(t.radar_niveau_max, { n }) : remplir(t.radar_niveau, { n, suivant: niveauRadar(c.region!, c.niveau + 1), max: r.radar_max });
+    }
+    if (c.region != null) {
+      const n = niveauRegion(c.niveau);
+      return fini(c) ? remplir(t.niveau_region_max, { n }) : remplir(t.niveau_region, { n, suivant: niveauRegion(c.niveau + 1), max: r.radar_max });
     }
     return fini(c) ? remplir(t.niveau_max, { n: c.niveau }) : remplir(t.niveau, { n: c.niveau, suivant: c.niveau + 1 });
   }

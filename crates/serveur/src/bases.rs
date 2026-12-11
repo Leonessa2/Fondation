@@ -2487,12 +2487,13 @@ pub async fn chantiers(State(etat): State<Etat>, connecte: Connecte) -> Resultat
     .await?;
     let mut vues = Vec::new();
     // D936 : un chantier par région se montre une fois par région de la planète.
-    let regions = moteur::regions::regions(moteur::donnees::donnees_de(&planete));
+    let ici = moteur::donnees::donnees_de(&planete);
     let cartes = d.chantiers.chantiers.iter().flat_map(|fiche| {
         let liste: Vec<(String, Option<String>)> = if fiche.par_region {
-            regions
-                .iter()
-                .map(|r| (moteur::regions::cle(&fiche.id, r), Some(r.clone())))
+            fiche
+                .regions(ici)
+                .into_iter()
+                .map(|r| (moteur::regions::cle(&fiche.id, &r), Some(r)))
                 .collect()
         } else {
             vec![(fiche.id.clone(), None)]

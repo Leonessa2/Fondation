@@ -16,7 +16,7 @@
     varsMarque,
     type Enseigne,
   } from '../../lib/enseignes';
-  import { baissePortPct, niveauEtat, PORT, REMPART, reparationVilles } from '../../lib/batimentsEtat';
+  import { baissePortPct, niveauEtat, niveauMaxEtat, PORT, REMPART, reparationVilles } from '../../lib/batimentsEtat';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -131,14 +131,15 @@
           {paniersOuverts.length}{#if paniersOuverts.length > 0}&nbsp;· {nombre(totalPaniers)}&nbsp;TX{/if}
         </dd>
       </div>
-      <!-- D892 : les bâtiments d'État des Métropoles, au niveau de leurs chantiers à la Capitale. -->
+      <!-- D892 : les bâtiments d'État des Métropoles, au niveau de leurs chantiers à la Capitale ; D937 : ceux de la
+           région de cette ville. -->
       <div>
-        <dt>{remplir(tv.annuaire.port, { n: niveauEtat(PORT) })}</dt>
-        <dd>{remplir(tv.annuaire.port_val, { pct: nombre(baissePortPct(jeu.catalogue!, vue.etat.chantiers)) })}</dd>
+        <dt>{remplir(tv.annuaire.port, { n: niveauEtat(PORT, ville.id) })} / {niveauMaxEtat(PORT)}</dt>
+        <dd>{remplir(tv.annuaire.port_val, { pct: nombre(baissePortPct(jeu.catalogue!, vue.etat.chantiers, ville.id)) })}</dd>
       </div>
       <div>
-        <dt>{remplir(tv.annuaire.remparts, { n: niveauEtat(REMPART) })}</dt>
-        <dd>{remplir(tv.annuaire.remparts_val, { v: nombre(reparationVilles(), 1) })}</dd>
+        <dt>{remplir(tv.annuaire.remparts, { n: niveauEtat(REMPART, ville.id) })} / {niveauMaxEtat(REMPART)}</dt>
+        <dd>{remplir(tv.annuaire.remparts_val, { v: nombre(reparationVilles(ville.id), 1) })}</dd>
       </div>
       <div class="taxe">
         <dt>{tq.taxe}</dt>

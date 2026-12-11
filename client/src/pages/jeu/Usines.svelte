@@ -5,7 +5,7 @@
   // reste pas assez, elle déleste. Une carte par bâtiment : ce qu'il peut produire, ce qui part au front, ce qui part
   // aux abonnés. Le serveur fait le partage au passage des colons ; la page lit le dernier.
   import { api } from '../../lib/api';
-  import { niveauEtat, PREFIXE_USINE, REMPART, reparationVilles } from '../../lib/batimentsEtat';
+  import { niveauEtat, niveauMaxEtat, PREFIXE_USINE, REMPART, reparationVilles } from '../../lib/batimentsEtat';
   import { nombre, remplir } from '../../lib/format';
   import Lien from '../../lib/Lien.svelte';
   import { BANNIERES } from '../../lib/images';
@@ -58,7 +58,7 @@
       <div class:alerte={p.etat_pct < 100}><dt>{t.etat}</dt><dd>{nombre(p.etat_pct)} %</dd></div>
       <div><dt>{t.bastions}</dt><dd>{remplir(t.bastions_val, { n: p.en_service, m: pct(p.part_munitions), c: pct(p.part_carburant) })}</dd></div>
       <div><dt>{t.abonnes}</dt><dd>{nombre(p.abonnes)}</dd></div>
-      <div><dt>{remplir(t.remparts, { n: niveauEtat(REMPART) })}</dt><dd>{remplir(t.reparation, { v: nombre(reparationVilles(), 1) })}</dd></div>
+      <div><dt>{remplir(t.remparts, { n: niveauEtat(REMPART) })} / {niveauMaxEtat(REMPART)}</dt><dd>{remplir(t.reparation, { v: nombre(reparationVilles(), 1) })}</dd></div>
     </dl>
     <p class="note-niv">{t.niveaux} <Lien vers="/capitale/chantiers">{textes.jeu.front.ameliorer_lien}</Lien></p>
     <div class="cartes">

@@ -674,6 +674,8 @@
       "niveau_max": "NIV {n} · MAX",
       "radar_niveau": "Radar NIV {n} → {suivant} / {max}",
       "radar_niveau_max": "Radar NIV {n} · MAX",
+      "niveau_region": "NIV {n} → {suivant} / {max}",
+      "niveau_region_max": "NIV {n} · MAX",
       "radar_effet": "repérage {reperage} % · détection {pct} %",
       "contributeurs": "{n} contributeurs à ce niveau",
       "donner_tx": "TX à donner (tu en as {n})",
@@ -689,21 +691,21 @@
           "texte": "Un projet par région : monte de 10 niveaux le Radar de tous les Superviseurs de la région. Ils repèrent mieux les vaisseaux étrangers qui passent (plus de pillards au sonar) et détectent mieux les cargaisons étrangères au retour des flottes de la région (plus de contrebandiers à l’Avis de Recherche).",
           "effet": "détection {n} %"
         },
-        "bastion_depot": { "nom": "Dépôt des bastions", "tag": "Bastions", "texte": "Agrandit le Dépôt de tous les bastions de la planète : plus de carburant et de plaques en réserve.", "effet": "capacité {n} %" },
-        "bastion_enceinte": { "nom": "Enceinte des bastions", "tag": "Bastions", "texte": "Agrandit le stockage de munitions de l’Enceinte et ajoute 2 emplacements de tourelles à chaque niveau.", "effet": "munitions {n} %" },
-        "bastion_generateur": { "nom": "Générateur des bastions", "tag": "Bastions", "texte": "Un bastion ravitaillé se remet en état plus vite.", "effet": "remise en état {n} %" },
-        "bastion_commandement": { "nom": "Commandement des bastions", "tag": "Bastions", "texte": "Plus d’opérateurs : le renfort des colons pèse plus sur la couvée.", "effet": "{n} opérateurs" },
-        "bastion_caserne": { "nom": "Caserne des bastions", "tag": "Bastions", "texte": "Plus de Prédaciens dans chaque bastion : ils retiennent la pression de la couvée.", "effet": "{n} Prédaciens" },
-        "superviseur_gare": { "nom": "Gares de transit", "tag": "Superviseurs", "texte": "Chaque Superviseur garde plus de lots en attente : moins de bouchons sur la route des bastions.", "effet": "{n} lots" },
-        "superviseur_douane": { "nom": "Douanes", "tag": "Superviseurs", "texte": "Baisse les frais d’acheminement que les Superviseurs prélèvent sur les dépôts des colons.", "effet": "frais {n} %" },
+        "bastion_depot": { "nom": "Dépôt des bastions", "tag": "Bastions", "texte": "Un projet par région : agrandit le Dépôt de tous les bastions de la région (+10 niveaux) : plus de carburant et de plaques en réserve.", "effet": "capacité {n} %" },
+        "bastion_enceinte": { "nom": "Enceinte des bastions", "tag": "Bastions", "texte": "Agrandit le stockage de munitions de l’Enceinte et ajoute 2 emplacements de tourelles à chaque projet, pour tous les bastions de la région.", "effet": "munitions {n} %" },
+        "bastion_generateur": { "nom": "Générateur des bastions", "tag": "Bastions", "texte": "Les bastions ravitaillés de la région se remettent en état plus vite.", "effet": "remise en état {n} %" },
+        "bastion_commandement": { "nom": "Commandement des bastions", "tag": "Bastions", "texte": "Plus d’opérateurs dans les bastions de la région : le renfort des colons pèse plus sur la couvée.", "effet": "{n} opérateurs" },
+        "bastion_caserne": { "nom": "Caserne des bastions", "tag": "Bastions", "texte": "Plus de Prédaciens dans chaque bastion de la région : ils retiennent la pression de la couvée.", "effet": "{n} Prédaciens" },
+        "superviseur_gare": { "nom": "Gares de transit", "tag": "Superviseurs", "texte": "Chaque Superviseur de la région garde plus de lots en attente : moins de bouchons sur la route des bastions.", "effet": "{n} lots" },
+        "superviseur_douane": { "nom": "Douanes", "tag": "Superviseurs", "texte": "Baisse les frais d’acheminement que les Superviseurs de la région prélèvent sur les dépôts des colons.", "effet": "frais {n} %" },
         "capitale_centrale": { "nom": "Centrale de la Capitale", "tag": "Capitale", "texte": "Plus d’électricité pour l’Arsenal, la Raffinerie et les abonnés : moins de délestage.", "effet": "production {n} %" },
         "capitale_eaux": { "nom": "Station des eaux", "tag": "Capitale", "texte": "Plus d’eau pour les abonnés de la Régie.", "effet": "production {n} %" },
         "capitale_usine_gaz": { "nom": "Usine à gaz", "tag": "Capitale", "texte": "Plus de gaz pour la Raffinerie et les abonnés.", "effet": "production {n} %" },
         "capitale_arsenal": { "nom": "Arsenal", "tag": "Capitale", "texte": "Plus de munitions pour les lots des bastions.", "effet": "production {n} %" },
         "capitale_raffinerie": { "nom": "Raffinerie de la Capitale", "tag": "Capitale", "texte": "Plus de carburant pour les lots des bastions.", "effet": "production {n} %" },
-        "metropole_port": { "nom": "Ports des cargos", "tag": "Métropoles", "texte": "Les cargos des Métropoles demandent moins de frais de port, pour les ventes, les achats et les livraisons.", "effet": "frais de port −{n} %" },
-        "rempart": { "nom": "Remparts des villes", "tag": "Métropoles", "texte": "Les Métropoles et la Capitale sabotées se réparent plus vite.", "effet": "réparation {n} %" },
-        "superviseur_globe": { "nom": "Globes des Superviseurs", "tag": "Superviseurs", "texte": "Les Superviseurs sabotés se réparent plus vite.", "effet": "réparation {n} %" },
+        "metropole_port": { "nom": "Ports des cargos", "tag": "Métropoles", "texte": "Le Port de la Métropole de la région : ses cargos demandent moins de frais de port, pour les ventes, les achats et les livraisons des colons dont elle est la plus proche.", "effet": "frais de port −{n} %" },
+        "rempart": { "nom": "Remparts des villes", "tag": "Métropoles", "texte": "La ville de la région (Métropole ou Capitale), sabotée, se répare plus vite.", "effet": "réparation {n} %" },
+        "superviseur_globe": { "nom": "Globes des Superviseurs", "tag": "Superviseurs", "texte": "Les Superviseurs de la région, sabotés, se réparent plus vite.", "effet": "réparation {n} %" },
         "repousse_vers": {
           "nom": "Superviseurs contre les vers",
           "tag": "Projet",
@@ -4912,7 +4914,7 @@
         "globe": "réparation {v} % / h · riposte {riposte} points",
         "emetteur": "projet de la Capitale, à financer à nouveau toutes les 6 h"
       },
-      "ameliorer": "Chaque bâtiment a le niveau de son projet planétaire, que les colons financent à la Capitale : le même pour tous les Superviseurs de la planète."
+      "ameliorer": "Chaque bâtiment a le niveau de sa région : 10 au départ, +10 par projet que les colons financent à la Capitale, le même pour tous les Superviseurs de la région."
     },
     "front": {
       "titre": "Bastion {nom}",
@@ -4956,7 +4958,7 @@
         "commandement": "renfort des colons +{v} % / h",
         "caserne": "retient {pct} % de la pression de la couvée"
       },
-      "ameliorer": "Chaque bâtiment a le niveau de son projet planétaire, que les colons financent à la Capitale : le même pour tous les bastions de la planète.",
+      "ameliorer": "Chaque bâtiment a le niveau de sa région : 10 au départ, +10 par projet que les colons financent à la Capitale, le même pour tous les bastions de la région.",
       "ameliorer_lien": "Voir les chantiers",
       "emplacement_libre": "Emplacement libre",
       "operateurs": "opérateurs",

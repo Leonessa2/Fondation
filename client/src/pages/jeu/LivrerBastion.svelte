@@ -33,12 +33,12 @@
   let { vue, numero, fermer }: { vue: VueBase; numero: number; fermer: () => void } = $props();
 
   const t = textes.jeu.front;
-  const r = regles();
+  const r = $derived(regles(numero));
   const instant = Math.floor(heure());
   const fiche = $derived(bastions()[numero]);
   const nom = $derived(nomBastion(numero));
   const b = $derived(etatBastion(vue, numero, instant));
-  const [placeM, placeC, placeP] = $derived(place(b));
+  const [placeM, placeC, placeP] = $derived(place(b, numero));
 
   /** Les flottes qui peuvent partir : formées, arrêtées. */
   const flottes = $derived(flottesFormees(vue).filter((f) => !f.flotte.saut && !f.flotte.trajet));
@@ -120,7 +120,7 @@
 <div class="fenetre" role="dialog" aria-label={`${t.livrer_titre} · ${nom}`}>
   <div class="tete">
     <div>
-      <span class="k">{remplir(t.livrer_tete, { nom, pct: Math.round(ravitaillement(b)) })}</span>
+      <span class="k">{remplir(t.livrer_tete, { nom, pct: Math.round(ravitaillement(b, numero)) })}</span>
       <h1>{t.livrer_titre}</h1>
     </div>
     <button class="fermer" aria-label={t.fermer} onclick={fermer}><Icone trace={SIGNES.croix} taille={16} /></button>

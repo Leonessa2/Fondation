@@ -864,9 +864,14 @@ pub fn taxe_combustible(d: &Donnees, etat: &EtatBase, montant_tx: i64) -> i64 {
 /// Une course ou une livraison, moins les frais de port de la ligue du joueur (Trader, D584).
 pub fn frais_port(d: &Donnees, etat: &EtatBase, tx: i64) -> i64 {
     let pct = etat.fiche_ligue(d).map_or(0, |l| l.frais_port_pct);
-    // D892 : le Port des cargos des Métropoles (chantier de la Capitale) baisse aussi les frais de port.
-    let port =
-        crate::batiments_etat::baisse_port_pct(d, &crate::batiments_etat::niveaux(&etat.chantiers));
+    // D892 : le Port des cargos des Métropoles (chantier de la Capitale) baisse aussi les frais de port ; D937 : celui
+    // de la Métropole la plus proche de la base.
+    let ville = crate::regions::metropole_proche(d, etat.position(d)).unwrap_or_default();
+    let port = crate::batiments_etat::baisse_port_pct(
+        d,
+        &crate::batiments_etat::niveaux(&etat.chantiers),
+        &ville,
+    );
     let reste = (100 - pct) as f64 * (1.0 - port / 100.0);
     (tx as f64 * reste / 100.0).floor() as i64
 }

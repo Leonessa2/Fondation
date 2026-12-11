@@ -37,6 +37,22 @@ pub struct ReglesLogistique {
     pub rattrapage_s: i64,
     #[ts(type = "number")]
     pub pas_s: i64,
+    /// D937 : les lots que garde chaque Superviseur, par rang, sa Gare au niveau de sa région (vide : `capacite_lots`).
+    #[serde(skip)]
+    #[ts(skip)]
+    pub lots_par_superviseur: Vec<usize>,
+}
+
+impl ReglesLogistique {
+    /// D937 : les lots qu'un nœud (`superviseur:N`) peut garder en attente.
+    pub fn capacite_de(&self, noeud: &str) -> usize {
+        noeud
+            .strip_prefix("superviseur:")
+            .and_then(|n| n.parse::<usize>().ok())
+            .and_then(|k| self.lots_par_superviseur.get(k))
+            .copied()
+            .unwrap_or(self.capacite_lots)
+    }
 }
 
 /// Une usine de la Capitale (bloc `[[usine]]` de `capitale.toml`).
@@ -464,7 +480,7 @@ pub fn avancer(
                 let mut bloque = |id: &str| {
                     en_panne(id)
                         || (id.starts_with("superviseur:")
-                            && charges.get(id).copied().unwrap_or(0) >= r.capacite_lots)
+                            && charges.get(id).copied().unwrap_or(0) >= r.capacite_de(id))
                 };
                 if let Some(vers) = suivant(d, &noeud, cible, &mut bloque) {
                     let duree = if vers == LIVRER {

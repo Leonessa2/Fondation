@@ -41,6 +41,9 @@ pub struct FicheChantier {
     /// D936 : un chantier par région (`regions.rs`) : chaque région a son avancement, sous la clé `{id}@{région}`.
     #[serde(default)]
     pub par_region: bool,
+    /// D937 : un chantier par région qui n'existe pas dans la région de la Capitale (le Port des Métropoles).
+    #[serde(default)]
+    pub sans_capitale: bool,
     #[serde(rename = "niveau")]
     pub niveaux: Vec<NiveauChantier>,
 }
@@ -91,6 +94,17 @@ pub struct Don {
 }
 
 impl FicheChantier {
+    /// D936, D937 : les régions où ce chantier se finance (aucune pour un chantier de toute la planète).
+    pub fn regions(&self, d: &Donnees) -> Vec<String> {
+        if !self.par_region {
+            return Vec::new();
+        }
+        crate::regions::regions(d)
+            .into_iter()
+            .filter(|r| !(self.sans_capitale && r == crate::regions::CAPITALE))
+            .collect()
+    }
+
     /// L'effet du chantier à ce niveau.
     pub fn effet(&self, niveau: u32) -> f64 {
         self.effet_base + self.effet_par_niveau * f64::from(niveau)
@@ -172,7 +186,7 @@ pub fn contribuer(
         .iter()
         .find(|c| c.id == id)
         .ok_or(Refus::DemandeInvalide)?;
-    let region_connue = region.is_some_and(|r| crate::regions::lieu(d, r).is_some());
+    let region_connue = region.is_some_and(|r| fiche.regions(d).iter().any(|x| x == r));
     if fiche.par_region != region_connue || (!fiche.par_region && region.is_some()) {
         return Err(Refus::DemandeInvalide);
     }

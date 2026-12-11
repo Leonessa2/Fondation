@@ -117,7 +117,7 @@
           km: km(fiche.point as Point),
           statut,
           tombe: b.tombe_le != null,
-          ravit: ravitaillement(b),
+          ravit: ravitaillement(b, rang),
           etat: b.etat_pct,
           // D899 : les hordes de l'Essaim qui marchent sur lui.
           hordes: (vue.etat.hordes ?? []).filter((h) => h.bastion === rang && h.depart <= instant && instant < h.arrivee).length,

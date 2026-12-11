@@ -18,7 +18,7 @@
   let { vue, numero, fermer }: { vue: VueBase; numero: number; fermer: () => void } = $props();
 
   const t = textes.jeu.front;
-  const r = regles();
+  const r = $derived(regles(numero));
   const nom = $derived(nomBastion(numero));
   const point = $derived(bastions()[numero].point as Point);
 

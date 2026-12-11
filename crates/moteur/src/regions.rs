@@ -39,6 +39,15 @@ pub fn de_point(d: &Donnees, p: Point) -> String {
     meilleure.0
 }
 
+/// D937 : la Métropole la plus proche d'un lieu (sans la Capitale), pour le Port des cargos.
+pub fn metropole_proche(d: &Donnees, p: Point) -> Option<String> {
+    d.carte
+        .villes
+        .iter()
+        .min_by(|a, b| trajets::distance(p, *a.1).total_cmp(&trajets::distance(p, *b.1)))
+        .map(|(id, _)| id.clone())
+}
+
 /// La région du Superviseur de ce rang.
 pub fn du_superviseur(d: &Donnees, rang: usize) -> Option<String> {
     d.carte.superviseurs.get(rang).map(|&p| de_point(d, p))

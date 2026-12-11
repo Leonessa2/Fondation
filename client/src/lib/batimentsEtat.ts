@@ -1,11 +1,14 @@
-// Les bâtiments des structures d'État (D891) : chacun a le niveau de son chantier de la Capitale, sur toute la
-// planète, et l'effet de ce chantier est ce qu'il gagne (capacité, effectifs, pouvoir). Miroir de
-// `crates/moteur/src/batiments_etat.rs` : les deux doivent donner les mêmes règles.
+// Les bâtiments des structures d'État (D891) : chacun a le niveau de son chantier de la Capitale, et l'effet de ce
+// chantier est ce qu'il gagne (capacité, effectifs, pouvoir). D937 : ceux des bastions, des Superviseurs, le Port et
+// les Remparts se montent région par région (clé `{chantier}@{région}`) ; les usines de la Capitale pour toute la
+// planète. Miroir de `crates/moteur/src/batiments_etat.rs` : les deux doivent donner les mêmes règles.
 import type { Avancement } from '../types/Avancement';
 import type { Donnees } from '../types/Donnees';
 import type { ReglesFront } from '../types/ReglesFront';
 import type { ReglesSuperviseurs } from '../types/ReglesSuperviseurs';
 import { jeu } from './base.svelte';
+import { ecart, type Point } from './carte';
+import { CAPITALE, cleRegion, regionDe } from './regions';
 
 export const DEPOT = 'bastion_depot';
 export const ENCEINTE = 'bastion_enceinte';
@@ -29,64 +32,94 @@ function chantiers(): { [id: string]: Avancement } {
   return jeu.vue?.etat.chantiers ?? {};
 }
 
-/** Le niveau d'un bâtiment d'État sur la planète (celui de son chantier). */
-export function niveauEtat(id: string): number {
-  return chantiers()[id]?.niveau ?? 0;
+function ficheChantier(catalogue: Donnees, id: string) {
+  return catalogue.chantiers.chantier.find((c) => c.id === id);
 }
 
-/** Le dernier niveau de son chantier. */
+/** D937 : ce chantier se finance-t-il région par région ? */
+export function parRegion(id: string): boolean {
+  return ficheChantier(jeu.catalogue!, id)?.par_region === true;
+}
+
+/** La clé de l'avancement d'un bâtiment d'État : par région (D937), ou pour la planète. */
+function cle(id: string, region: string): string {
+  return parRegion(id) ? cleRegion(id, region) : id;
+}
+
+/** Les projets reçus par le chantier d'un bâtiment d'État (dans sa région, D937). */
+export function projetsEtat(id: string, region = CAPITALE): number {
+  return chantiers()[cle(id, region)]?.niveau ?? 0;
+}
+
+/** Le niveau d'un bâtiment d'État. D936, D937 : un bâtiment par région part du niveau 10 et gagne 10 niveaux par
+ *  projet (100 au plus) ; une usine a le niveau de son chantier. */
+export function niveauEtat(id: string, region = CAPITALE): number {
+  const p = projetsEtat(id, region);
+  return parRegion(id) ? niveauRegion(p) : p;
+}
+
+/** Le dernier niveau d'un bâtiment d'État (100 pour un bâtiment par région). */
 export function niveauMaxEtat(id: string): number {
-  return jeu.catalogue!.chantiers.chantier.find((c) => c.id === id)?.niveau.length ?? 0;
+  if (parRegion(id)) return jeu.catalogue!.flottes.combat.sabotage.radar_max;
+  return ficheChantier(jeu.catalogue!, id)?.niveau.length ?? 0;
 }
 
-/** L'effet d'un bâtiment d'État à ce niveau (par défaut, celui de la planète) ; null sans chantier. */
-export function effetEtat(id: string, niveau = niveauEtat(id)): number | null {
-  const c = jeu.catalogue!.chantiers.chantier.find((f) => f.id === id);
-  return c ? c.effet_base + c.effet_par_niveau * niveau : null;
+/** L'effet d'un bâtiment d'État après ces projets (par défaut, ceux de sa région) ; null sans chantier. */
+export function effetEtat(id: string, region = CAPITALE, projets = projetsEtat(id, region)): number | null {
+  const c = ficheChantier(jeu.catalogue!, id);
+  return c ? c.effet_base + c.effet_par_niveau * projets : null;
 }
 
-let memo: { de: object; r: ReglesFront } | null = null;
+/** D936, D937 : le niveau d'un bâtiment par région après ces projets (10, +10 par projet, 100 au plus). */
+export function niveauRegion(projets: number): number {
+  const r = jeu.catalogue!.flottes.combat.sabotage;
+  return Math.min(r.radar_max, r.radar_depart + r.radar_par_projet * projets);
+}
 
-/** Les règles du front de la planète, les bâtiments des bastions à leur niveau. */
-export function reglesFront(): ReglesFront {
+const memo = new Map<string, { de: object; r: ReglesFront }>();
+
+/** Les règles du front pour un bastion de cette région (D937), ses bâtiments à leur niveau. */
+export function reglesFront(region = CAPITALE): ReglesFront {
   const de = chantiers();
-  if (memo && memo.de === de) return memo.r;
+  const m = memo.get(region);
+  if (m && m.de === de) return m.r;
   const base = jeu.catalogue!.front;
-  const pct = (id: string) => (effetEtat(id) ?? 100) / 100;
+  const effet = (id: string) => effetEtat(id, region);
+  const pct = (id: string) => (effet(id) ?? 100) / 100;
   const r: ReglesFront = { ...base, logistique: { ...base.logistique } };
   r.carburant_kg *= pct(DEPOT);
   r.plaques *= pct(DEPOT);
   r.munitions_kg *= pct(ENCEINTE);
   r.tenue_pct_h *= pct(GENERATEUR);
-  const cmd = effetEtat(COMMANDEMENT);
-  const cmd0 = effetEtat(COMMANDEMENT, 0);
+  const cmd = effet(COMMANDEMENT);
+  const cmd0 = effetEtat(COMMANDEMENT, region, 0);
   if (cmd != null && cmd0) r.renfort_pct_h *= cmd / cmd0;
-  const cas = effetEtat(CASERNE);
-  const cas0 = effetEtat(CASERNE, 0);
+  const cas = effet(CASERNE);
+  const cas0 = effetEtat(CASERNE, region, 0);
   if (cas != null && cas0) r.pression_pct_h *= Math.max(0.25, 1 - CASERNE_PAR_QUART * (((cas - cas0) / cas0) * 4));
-  const gare = effetEtat(GARE);
+  // Les Superviseurs de cette région : leur Gare, leur Douane.
+  const gare = effet(GARE);
   if (gare != null) r.logistique.capacite_lots = Math.max(1, Math.round(gare));
-  const douane = effetEtat(DOUANE);
+  const douane = effet(DOUANE);
   if (douane != null) r.acheminement_tx_par_t_ku *= Math.max(0, douane / 100);
-  memo = { de, r };
+  memo.set(region, { de, r });
   return r;
 }
 
-/** Les emplacements de tourelles de l'Enceinte d'un bastion. */
-export function emplacements(): number {
+/** Les emplacements de tourelles de l'Enceinte d'un bastion de cette région (2 de plus par projet). */
+export function emplacements(region = CAPITALE): number {
   const g = jeu.catalogue!.front.garnison;
-  return g.emplacements + g.emplacements_par_niveau * niveauEtat(ENCEINTE);
+  return g.emplacements + g.emplacements_par_niveau * projetsEtat(ENCEINTE, region);
 }
 
 /** D936 : les projets de la Capitale reçus par le Radar d'une région. */
 export function projetsRadar(region: string): number {
-  return chantiers()[`${RADAR}@${region}`]?.niveau ?? 0;
+  return projetsEtat(RADAR, region);
 }
 
 /** D936 : le niveau du bâtiment Radar d'une région (10 au départ, +10 par projet, 100 au plus). */
 export function niveauRadar(region: string, projets = projetsRadar(region)): number {
-  const r = jeu.catalogue!.flottes.combat.sabotage;
-  return Math.min(r.radar_max, r.radar_depart + r.radar_par_projet * projets);
+  return niveauRegion(projets);
 }
 
 /** D936 : la chance (%) de repérage d'un Radar à ce niveau (15 % au départ, 85 % au niveau 100). */
@@ -98,26 +131,47 @@ export function chanceReperage(niveau: number): number {
 
 /** D936 : la détection de l'exotique au retour (D601) dans une région, d'après ses projets de Radar. */
 export function detectionRegion(region: string, projets = projetsRadar(region)): number {
-  return effetEtat(RADAR, projets) ?? 0;
+  return effetEtat(RADAR, region, projets) ?? 0;
 }
 
-/** Les règles des Superviseurs de la planète, leur Globe à son niveau. */
-export function reglesSuperviseurs(): ReglesSuperviseurs {
+/** Les règles des Superviseurs d'une région, leur Globe à son niveau. */
+export function reglesSuperviseurs(region = CAPITALE): ReglesSuperviseurs {
   const r = { ...jeu.catalogue!.flottes.combat.sabotage };
-  const globe = effetEtat(GLOBE);
+  const globe = effetEtat(GLOBE, region);
   if (globe != null) r.reparation_pct_h *= globe / 100;
   return r;
 }
 
-/** D892 : la baisse des frais de port par le Port des Métropoles, en %, d'après les chantiers donnés. */
-export function baissePortPct(catalogue: Donnees, chantiersIci: { [id: string]: Avancement } | undefined): number {
-  const c = catalogue.chantiers.chantier.find((f) => f.id === PORT);
+/** D937 : la Métropole la plus proche d'un lieu (sans la Capitale), pour le Port des cargos. */
+export function metropoleProche(catalogue: Donnees, p: Point): string {
+  let mieux = '';
+  let e = Infinity;
+  for (const id of Object.keys(catalogue.carte.villes).sort()) {
+    const d = Math.hypot(...ecart(p, catalogue.carte.villes[id] as Point));
+    if (d < e) {
+      e = d;
+      mieux = id;
+    }
+  }
+  return mieux;
+}
+
+/** D892, D937 : la baisse des frais de port par le Port de la Métropole `ville`, en %, d'après les chantiers donnés. */
+export function baissePortPct(catalogue: Donnees, chantiersIci: { [id: string]: Avancement } | undefined, ville: string): number {
+  const c = ficheChantier(catalogue, PORT);
   if (!c) return 0;
-  const v = c.effet_base + c.effet_par_niveau * (chantiersIci?.[PORT]?.niveau ?? 0);
+  const v = c.effet_base + c.effet_par_niveau * (chantiersIci?.[c.par_region ? cleRegion(PORT, ville) : PORT]?.niveau ?? 0);
   return Math.min(100, Math.max(0, v));
 }
 
-/** D892 : la vitesse de réparation d'une Métropole ou de la Capitale après un sabotage (% / h), ses Remparts à leur niveau. */
-export function reparationVilles(): number {
-  return jeu.catalogue!.flottes.combat.sabotage.reparation_pct_h * ((effetEtat(REMPART) ?? 100) / 100);
+/** D892 : la vitesse de réparation d'une Métropole ou de la Capitale après un sabotage (% / h), ses Remparts (ceux
+ *  de sa région, D937) à leur niveau. */
+export function reparationVilles(region = CAPITALE): number {
+  return jeu.catalogue!.flottes.combat.sabotage.reparation_pct_h * ((effetEtat(REMPART, region) ?? 100) / 100);
+}
+
+/** D937 : la région d'un bastion de la carte. */
+export function regionBastion(rang: number): string {
+  const p = jeu.catalogue!.carte.bastion?.[rang]?.point as Point | undefined;
+  return p ? regionDe(p) : CAPITALE;
 }

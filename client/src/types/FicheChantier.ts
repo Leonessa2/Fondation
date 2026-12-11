@@ -17,4 +17,8 @@ projet_s: number | null,
 /**
  * D936 : un chantier par région (`regions.rs`) : chaque région a son avancement, sous la clé `{id}@{région}`.
  */
-par_region: boolean, niveau: Array<NiveauChantier>, };
+par_region: boolean, 
+/**
+ * D937 : un chantier par région qui n'existe pas dans la région de la Capitale (le Port des Métropoles).
+ */
+sans_capitale: boolean, niveau: Array<NiveauChantier>, };

@@ -72,6 +72,12 @@ quantite = 150.0
 # sont comme ceux du joueur : ils ont un niveau qui détermine combien on peut charger d'items, leurs pouvoirs » ;
 # la Capitale les fait monter par ses projets planétaires. Un chantier par bâtiment d'État : son niveau est celui du
 # bâtiment, son effet ce que le bâtiment gagne (moteur : batiments_etat.rs). Chiffres PROVISOIRES (Q-K125).
+# D937 (Jonathan, 11/12, Q-K144 : « même principe pour le reste et bastion ») : comme le Radar (D936), les bâtiments
+# des bastions, des Superviseurs, le Port des Métropoles et les Remparts se montent région par région (par_region ;
+# le Port seulement dans les régions des Métropoles, sans_capitale) : chaque projet monte de 10 niveaux le bâtiment
+# de toute la région (10 au départ, 100 au plus : 9 projets), l'effet gagne effet_par_niveau par projet. Les usines
+# de la Capitale restent un seul chantier pour la planète. Prix PROVISOIRES (Q-K148) : 10 000 à 260 000 TX, et du
+# quart à quatre fois l'ancienne première quantité.
 
 # Bastions · Dépôt : sa capacité (carburant, plaques), en % de celle de front.toml.
 [[chantier]]
@@ -79,26 +85,44 @@ id = "bastion_depot"
 objet = "plaque"
 effet_base = 100.0
 effet_par_niveau = 25.0
+par_region = true
+
+
+[[chantier.niveau]]
+tx = 10000
+quantite = 50.0
 
 [[chantier.niveau]]
 tx = 20000
+quantite = 100.0
+
+[[chantier.niveau]]
+tx = 35000
+quantite = 150.0
+
+[[chantier.niveau]]
+tx = 55000
 quantite = 200.0
 
 [[chantier.niveau]]
-tx = 50000
+tx = 80000
+quantite = 300.0
+
+[[chantier.niveau]]
+tx = 110000
 quantite = 400.0
 
 [[chantier.niveau]]
-tx = 100000
-quantite = 700.0
+tx = 150000
+quantite = 500.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 1000.0
+quantite = 650.0
 
 [[chantier.niveau]]
-tx = 400000
-quantite = 1500.0
+tx = 260000
+quantite = 800.0
 
 # Bastions · Enceinte : la capacité de son stockage de munitions, en % ; 2 emplacements de tourelles de plus par niveau.
 [[chantier]]
@@ -106,26 +130,44 @@ id = "bastion_enceinte"
 objet = "munitions"
 effet_base = 100.0
 effet_par_niveau = 25.0
+par_region = true
+
+
+[[chantier.niveau]]
+tx = 10000
+quantite = 500.0
 
 [[chantier.niveau]]
 tx = 20000
+quantite = 1000.0
+
+[[chantier.niveau]]
+tx = 35000
+quantite = 1500.0
+
+[[chantier.niveau]]
+tx = 55000
 quantite = 2000.0
 
 [[chantier.niveau]]
-tx = 50000
+tx = 80000
+quantite = 3000.0
+
+[[chantier.niveau]]
+tx = 110000
 quantite = 4000.0
 
 [[chantier.niveau]]
-tx = 100000
-quantite = 7000.0
+tx = 150000
+quantite = 5000.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 10000.0
+quantite = 6500.0
 
 [[chantier.niveau]]
-tx = 400000
-quantite = 15000.0
+tx = 260000
+quantite = 8000.0
 
 # Bastions · Générateur : la remise en état du bastion ravitaillé (tenue_pct_h), en %.
 [[chantier]]
@@ -133,26 +175,44 @@ id = "bastion_generateur"
 objet = "carburant"
 effet_base = 100.0
 effet_par_niveau = 10.0
+par_region = true
+
+
+[[chantier.niveau]]
+tx = 10000
+quantite = 500.0
 
 [[chantier.niveau]]
 tx = 20000
+quantite = 1000.0
+
+[[chantier.niveau]]
+tx = 35000
+quantite = 1500.0
+
+[[chantier.niveau]]
+tx = 55000
 quantite = 2000.0
 
 [[chantier.niveau]]
-tx = 50000
+tx = 80000
+quantite = 3000.0
+
+[[chantier.niveau]]
+tx = 110000
 quantite = 4000.0
 
 [[chantier.niveau]]
-tx = 100000
-quantite = 7000.0
+tx = 150000
+quantite = 5000.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 10000.0
+quantite = 6500.0
 
 [[chantier.niveau]]
-tx = 400000
-quantite = 15000.0
+tx = 260000
+quantite = 8000.0
 
 # Bastions · Commandement : ses opérateurs ; le renfort des colons (renfort_pct_h) suit leur nombre.
 [[chantier]]
@@ -160,26 +220,44 @@ id = "bastion_commandement"
 objet = "fil"
 effet_base = 50.0
 effet_par_niveau = 10.0
+par_region = true
+
+
+[[chantier.niveau]]
+tx = 10000
+quantite = 50.0
 
 [[chantier.niveau]]
 tx = 20000
+quantite = 100.0
+
+[[chantier.niveau]]
+tx = 35000
+quantite = 150.0
+
+[[chantier.niveau]]
+tx = 55000
 quantite = 200.0
 
 [[chantier.niveau]]
-tx = 50000
+tx = 80000
+quantite = 300.0
+
+[[chantier.niveau]]
+tx = 110000
 quantite = 400.0
 
 [[chantier.niveau]]
-tx = 100000
-quantite = 700.0
+tx = 150000
+quantite = 500.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 1000.0
+quantite = 650.0
 
 [[chantier.niveau]]
-tx = 400000
-quantite = 1500.0
+tx = 260000
+quantite = 800.0
 
 # Bastions · Caserne : ses Prédaciens ; chaque quart de garnison en plus retient 5 % de la pression de la couvée.
 [[chantier]]
@@ -187,26 +265,44 @@ id = "bastion_caserne"
 objet = "plaque"
 effet_base = 100.0
 effet_par_niveau = 25.0
+par_region = true
+
+
+[[chantier.niveau]]
+tx = 10000
+quantite = 50.0
 
 [[chantier.niveau]]
 tx = 20000
+quantite = 100.0
+
+[[chantier.niveau]]
+tx = 35000
+quantite = 150.0
+
+[[chantier.niveau]]
+tx = 55000
 quantite = 200.0
 
 [[chantier.niveau]]
-tx = 50000
+tx = 80000
+quantite = 300.0
+
+[[chantier.niveau]]
+tx = 110000
 quantite = 400.0
 
 [[chantier.niveau]]
-tx = 100000
-quantite = 700.0
+tx = 150000
+quantite = 500.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 1000.0
+quantite = 650.0
 
 [[chantier.niveau]]
-tx = 400000
-quantite = 1500.0
+tx = 260000
+quantite = 800.0
 
 # Superviseurs · Gare de transit : les lots qu'un Superviseur peut garder en attente (capacite_lots).
 [[chantier]]
@@ -214,26 +310,44 @@ id = "superviseur_gare"
 objet = "plaque"
 effet_base = 6.0
 effet_par_niveau = 2.0
+par_region = true
+
+
+[[chantier.niveau]]
+tx = 10000
+quantite = 50.0
 
 [[chantier.niveau]]
 tx = 20000
+quantite = 100.0
+
+[[chantier.niveau]]
+tx = 35000
+quantite = 150.0
+
+[[chantier.niveau]]
+tx = 55000
 quantite = 200.0
 
 [[chantier.niveau]]
-tx = 50000
+tx = 80000
+quantite = 300.0
+
+[[chantier.niveau]]
+tx = 110000
 quantite = 400.0
 
 [[chantier.niveau]]
-tx = 100000
-quantite = 700.0
+tx = 150000
+quantite = 500.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 1000.0
+quantite = 650.0
 
 [[chantier.niveau]]
-tx = 400000
-quantite = 1500.0
+tx = 260000
+quantite = 800.0
 
 # Superviseurs · Douane : les frais d'acheminement des dépôts des colons (acheminement_tx_par_t_ku), en %.
 [[chantier]]
@@ -241,26 +355,44 @@ id = "superviseur_douane"
 objet = "fil"
 effet_base = 100.0
 effet_par_niveau = -5.0
+par_region = true
+
+
+[[chantier.niveau]]
+tx = 10000
+quantite = 50.0
 
 [[chantier.niveau]]
 tx = 20000
+quantite = 100.0
+
+[[chantier.niveau]]
+tx = 35000
+quantite = 150.0
+
+[[chantier.niveau]]
+tx = 55000
 quantite = 200.0
 
 [[chantier.niveau]]
-tx = 50000
+tx = 80000
+quantite = 300.0
+
+[[chantier.niveau]]
+tx = 110000
 quantite = 400.0
 
 [[chantier.niveau]]
-tx = 100000
-quantite = 700.0
+tx = 150000
+quantite = 500.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 1000.0
+quantite = 650.0
 
 [[chantier.niveau]]
-tx = 400000
-quantite = 1500.0
+tx = 260000
+quantite = 800.0
 
 # Superviseurs · Globe : la vitesse de réparation après un sabotage (reparation_pct_h), en %.
 [[chantier]]
@@ -268,26 +400,44 @@ id = "superviseur_globe"
 objet = "plaque"
 effet_base = 100.0
 effet_par_niveau = 20.0
+par_region = true
+
+
+[[chantier.niveau]]
+tx = 10000
+quantite = 50.0
 
 [[chantier.niveau]]
 tx = 20000
+quantite = 100.0
+
+[[chantier.niveau]]
+tx = 35000
+quantite = 150.0
+
+[[chantier.niveau]]
+tx = 55000
 quantite = 200.0
 
 [[chantier.niveau]]
-tx = 50000
+tx = 80000
+quantite = 300.0
+
+[[chantier.niveau]]
+tx = 110000
 quantite = 400.0
 
 [[chantier.niveau]]
-tx = 100000
-quantite = 700.0
+tx = 150000
+quantite = 500.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 1000.0
+quantite = 650.0
 
 [[chantier.niveau]]
-tx = 400000
-quantite = 1500.0
+tx = 260000
+quantite = 800.0
 
 # D892 (suite de D891) : les bâtiments de la Capitale (ses usines), des Métropoles et des villes. PROVISOIRE (Q-K126).
 
@@ -432,26 +582,45 @@ id = "metropole_port"
 objet = "fil"
 effet_base = 0.0
 effet_par_niveau = 5.0
+par_region = true
+sans_capitale = true
+
+
+[[chantier.niveau]]
+tx = 10000
+quantite = 50.0
 
 [[chantier.niveau]]
 tx = 20000
+quantite = 100.0
+
+[[chantier.niveau]]
+tx = 35000
+quantite = 150.0
+
+[[chantier.niveau]]
+tx = 55000
 quantite = 200.0
 
 [[chantier.niveau]]
-tx = 50000
+tx = 80000
+quantite = 300.0
+
+[[chantier.niveau]]
+tx = 110000
 quantite = 400.0
 
 [[chantier.niveau]]
-tx = 100000
-quantite = 700.0
+tx = 150000
+quantite = 500.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 1000.0
+quantite = 650.0
 
 [[chantier.niveau]]
-tx = 400000
-quantite = 1500.0
+tx = 260000
+quantite = 800.0
 
 # Métropoles et Capitale · Remparts : la vitesse de réparation après un sabotage, en %.
 [[chantier]]
@@ -459,23 +628,41 @@ id = "rempart"
 objet = "plaque"
 effet_base = 100.0
 effet_par_niveau = 20.0
+par_region = true
+
+
+[[chantier.niveau]]
+tx = 10000
+quantite = 50.0
 
 [[chantier.niveau]]
 tx = 20000
+quantite = 100.0
+
+[[chantier.niveau]]
+tx = 35000
+quantite = 150.0
+
+[[chantier.niveau]]
+tx = 55000
 quantite = 200.0
 
 [[chantier.niveau]]
-tx = 50000
+tx = 80000
+quantite = 300.0
+
+[[chantier.niveau]]
+tx = 110000
 quantite = 400.0
 
 [[chantier.niveau]]
-tx = 100000
-quantite = 700.0
+tx = 150000
+quantite = 500.0
 
 [[chantier.niveau]]
 tx = 200000
-quantite = 1000.0
+quantite = 650.0
 
 [[chantier.niveau]]
-tx = 400000
-quantite = 1500.0
+tx = 260000
+quantite = 800.0

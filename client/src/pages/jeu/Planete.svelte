@@ -1854,7 +1854,7 @@
         {@const n = fiche.bastion}
         {@const e = etatBastion(vue, n, heure())}
         <p class="aide">
-          {#if infecte(e)}{textes.jeu.front.tombe}{:else if e.tombe_le != null}{textes.jeu.front.nettoye}{:else}{textes.jeu.front.etat} {Math.round(e.etat_pct)} % · {textes.jeu.front.ravitaillement} {Math.round(ravitaillement(e))} %{/if}
+          {#if infecte(e)}{textes.jeu.front.tombe}{:else if e.tombe_le != null}{textes.jeu.front.nettoye}{:else}{textes.jeu.front.etat} {Math.round(e.etat_pct)} % · {textes.jeu.front.ravitaillement} {Math.round(ravitaillement(e, n))} %{/if}
         </p>
         <Lien vers={cheminBastion(n)} classe="btn">{textes.jeu.front.carte}</Lien>
         {#if libreCarte && !guide}

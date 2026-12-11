@@ -50,10 +50,37 @@ pub fn niveaux(chantiers: &BTreeMap<String, Avancement>) -> Niveaux {
         .collect()
 }
 
-/// L'effet du bâtiment d'État `id` à son niveau sur la planète (celui de son chantier) ; `None` sans chantier.
+/// L'effet du bâtiment d'État `id` à son niveau sur la planète (celui de son chantier) ; `None` sans chantier. Pour un
+/// chantier par région (D937), l'effet sans projet : passer par `effet_dans`.
 pub fn effet(d: &Donnees, niveaux: &Niveaux, id: &str) -> Option<f64> {
     let fiche = d.chantiers.chantiers.iter().find(|c| c.id == id)?;
     Some(fiche.effet(niveaux.get(id).copied().unwrap_or(0)))
+}
+
+/// D937 : l'effet du bâtiment d'État `id` dans une région (son chantier par région), ou sur la planète.
+pub fn effet_dans(d: &Donnees, niveaux: &Niveaux, id: &str, region: &str) -> Option<f64> {
+    let fiche = d.chantiers.chantiers.iter().find(|c| c.id == id)?;
+    let cle = if fiche.par_region {
+        crate::regions::cle(id, region)
+    } else {
+        id.to_string()
+    };
+    Some(fiche.effet(niveaux.get(&cle).copied().unwrap_or(0)))
+}
+
+/// D937 : les projets reçus par le chantier `id` dans une région (ou sur la planète).
+pub fn projets(d: &Donnees, niveaux: &Niveaux, id: &str, region: &str) -> u32 {
+    let par_region = d
+        .chantiers
+        .chantiers
+        .iter()
+        .any(|c| c.id == id && c.par_region);
+    let cle = if par_region {
+        crate::regions::cle(id, region)
+    } else {
+        id.to_string()
+    };
+    niveaux.get(&cle).copied().unwrap_or(0)
 }
 
 /// L'effet au niveau 0 (la base, sans projet de la Capitale).
@@ -61,45 +88,71 @@ pub fn effet_base(d: &Donnees, id: &str) -> Option<f64> {
     effet(d, &Niveaux::new(), id)
 }
 
-/// Les règles du front de la planète, ses bâtiments de bastion à leur niveau.
-pub fn regles_front(d: &Donnees, niveaux: &Niveaux) -> ReglesFront {
-    let mut r = d.front.clone();
-    let pct = |id: &str| effet(d, niveaux, id).map_or(1.0, |v| v / 100.0);
+/// D937 : les bâtiments d'un bastion de cette région, à leur niveau, appliqués aux règles du front.
+fn appliquer_bastion(d: &Donnees, niveaux: &Niveaux, region: &str, r: &mut ReglesFront) {
+    let e = |id: &str| effet_dans(d, niveaux, id, region);
+    let pct = |id: &str| e(id).map_or(1.0, |v| v / 100.0);
     let depot = pct(DEPOT);
     r.carburant_kg *= depot;
     r.plaques *= depot;
     r.munitions_kg *= pct(ENCEINTE);
     r.tenue_pct_h *= pct(GENERATEUR);
-    if let (Some(n), Some(base)) = (effet(d, niveaux, COMMANDEMENT), effet_base(d, COMMANDEMENT)) {
+    if let (Some(n), Some(base)) = (e(COMMANDEMENT), effet_base(d, COMMANDEMENT)) {
         if base > 0.0 {
             r.renfort_pct_h *= n / base;
         }
     }
-    if let (Some(n), Some(base)) = (effet(d, niveaux, CASERNE), effet_base(d, CASERNE)) {
+    if let (Some(n), Some(base)) = (e(CASERNE), effet_base(d, CASERNE)) {
         if base > 0.0 {
             let quarts = (n - base) / base * 4.0;
             r.pression_pct_h *= (1.0 - CASERNE_PAR_QUART * quarts).max(0.25);
         }
     }
-    if let Some(n) = effet(d, niveaux, GARE) {
+}
+
+/// Les règles du front de la planète (`d` : ses données), ses bâtiments d'État à leur niveau. D937 : chaque bastion a
+/// ses règles, ses bâtiments au niveau de sa région (`ReglesFront::bastion`) ; chaque Superviseur sa Gare et sa
+/// Douane au niveau de la sienne. Les règles de tête sont celles d'un bastion sans projet.
+pub fn regles_front(d: &Donnees, niveaux: &Niveaux) -> ReglesFront {
+    let mut r = d.front.clone();
+    if let Some(n) = effet_base(d, GARE) {
         r.logistique.capacite_lots = n.round().max(1.0) as usize;
     }
-    if let Some(n) = effet(d, niveaux, DOUANE) {
-        r.acheminement_tx_par_t_ku *= (n / 100.0).max(0.0);
-    }
+    let region_sup = |rang: usize| crate::regions::du_superviseur(d, rang).unwrap_or_default();
+    r.logistique.lots_par_superviseur = (0..d.carte.superviseurs.len())
+        .map(|k| {
+            effet_dans(d, niveaux, GARE, &region_sup(k))
+                .map_or(r.logistique.capacite_lots, |n| n.round().max(1.0) as usize)
+        })
+        .collect();
+    r.douane_par_superviseur = (0..d.carte.superviseurs.len())
+        .map(|k| {
+            effet_dans(d, niveaux, DOUANE, &region_sup(k)).map_or(1.0, |n| (n / 100.0).max(0.0))
+        })
+        .collect();
+    r.par_bastion = d
+        .carte
+        .bastions
+        .iter()
+        .map(|b| {
+            let mut rb = r.clone();
+            appliquer_bastion(d, niveaux, &crate::regions::de_point(d, b.point), &mut rb);
+            rb
+        })
+        .collect();
     r
 }
 
-/// Les emplacements de tourelles de l'Enceinte d'un bastion (2 de plus par niveau, D891).
-pub fn emplacements(d: &Donnees, niveaux: &Niveaux) -> u32 {
+/// Les emplacements de tourelles de l'Enceinte d'un bastion de cette région (2 de plus par projet, D891, D937).
+pub fn emplacements(d: &Donnees, niveaux: &Niveaux, region: &str) -> u32 {
     let g = &d.front.garnison;
-    g.emplacements + g.emplacements_par_niveau * niveaux.get(ENCEINTE).copied().unwrap_or(0)
+    g.emplacements + g.emplacements_par_niveau * projets(d, niveaux, ENCEINTE, region)
 }
 
-/// Les règles des Superviseurs de la planète, leur Globe à son niveau.
-pub fn regles_superviseurs(d: &Donnees, niveaux: &Niveaux) -> ReglesSuperviseurs {
+/// Les règles des Superviseurs d'une région, leur Globe à son niveau (D937).
+pub fn regles_superviseurs(d: &Donnees, niveaux: &Niveaux, region: &str) -> ReglesSuperviseurs {
     let mut r = d.flottes.combat.sabotage.clone();
-    if let Some(n) = effet(d, niveaux, GLOBE) {
+    if let Some(n) = effet_dans(d, niveaux, GLOBE, region) {
         r.reparation_pct_h *= n / 100.0;
     }
     r
@@ -110,19 +163,26 @@ pub fn production_usine(d: &Donnees, niveaux: &Niveaux, usine: &str) -> f64 {
     effet(d, niveaux, &format!("{PREFIXE_USINE}{usine}")).map_or(1.0, |v| v / 100.0)
 }
 
-/// D892 : la baisse des frais de port des cargos par le Port des Métropoles, en %.
-pub fn baisse_port_pct(d: &Donnees, niveaux: &Niveaux) -> f64 {
-    effet(d, niveaux, PORT).unwrap_or(0.0).clamp(0.0, 100.0)
+/// D892, D937 : la baisse des frais de port des cargos par le Port de la Métropole `ville`, en %.
+pub fn baisse_port_pct(d: &Donnees, niveaux: &Niveaux, ville: &str) -> f64 {
+    effet_dans(d, niveaux, PORT, ville)
+        .unwrap_or(0.0)
+        .clamp(0.0, 100.0)
 }
 
 /// D891, D892 : les règles d'une structure d'État de la planète par son rang (`superviseurs::structures`) : un
-/// Superviseur répare au niveau de son Globe, une Métropole ou la Capitale au niveau de ses Remparts.
+/// Superviseur répare au niveau de son Globe, une Métropole ou la Capitale au niveau de ses Remparts ; D937 : ceux de
+/// sa région.
 pub fn regles_structure(d: &Donnees, niveaux: &Niveaux, rang: usize) -> ReglesSuperviseurs {
+    let region = crate::superviseurs::structures(d).get(rang).map_or_else(
+        || crate::regions::CAPITALE.to_string(),
+        |(_, p)| crate::regions::de_point(d, *p),
+    );
     if rang < d.carte.superviseurs.len() {
-        return regles_superviseurs(d, niveaux);
+        return regles_superviseurs(d, niveaux, &region);
     }
     let mut r = d.flottes.combat.sabotage.clone();
-    if let Some(n) = effet(d, niveaux, REMPART) {
+    if let Some(n) = effet_dans(d, niveaux, REMPART, &region) {
         r.reparation_pct_h *= n / 100.0;
     }
     r
@@ -133,7 +193,8 @@ mod tests {
     use super::*;
     use crate::donnees::donnees;
 
-    /// Sans projet de la Capitale, les règles sont celles des fichiers ; chaque niveau les améliore.
+    /// Sans projet de la Capitale, les règles sont celles des fichiers ; D937 : chaque projet améliore les bâtiments de
+    /// sa région seulement (bastions, Superviseurs, Port, Remparts), les usines toute la planète.
     #[test]
     fn les_niveaux_des_batiments_d_etat_changent_les_regles() {
         let d = donnees();
@@ -148,11 +209,16 @@ mod tests {
             d.front.logistique.capacite_lots
         );
         assert_eq!(
-            r0.acheminement_tx_par_t_ku,
+            r0.acheminement_au(Some(0)),
             d.front.acheminement_tx_par_t_ku
         );
-        assert_eq!(emplacements(d, &rien), d.front.garnison.emplacements);
-        let tout: Niveaux = [
+        assert_eq!(r0.par_bastion.len(), d.carte.bastions.len());
+        // Deux projets de chaque bâtiment dans la région du premier bastion.
+        let b0 = crate::regions::de_point(d, d.carte.bastions[0].point);
+        let ailleurs = (0..d.carte.bastions.len())
+            .find(|&k| crate::regions::de_point(d, d.carte.bastions[k].point) != b0)
+            .expect("des bastions dans deux régions");
+        let ids = [
             DEPOT,
             ENCEINTE,
             GENERATEUR,
@@ -161,32 +227,64 @@ mod tests {
             GARE,
             DOUANE,
             GLOBE,
-        ]
-        .iter()
-        .map(|id| (id.to_string(), 2))
-        .collect();
+            REMPART,
+        ];
+        let tout: Niveaux = ids
+            .iter()
+            .map(|id| (crate::regions::cle(id, &b0), 2))
+            .collect();
         let r2 = regles_front(d, &tout);
-        assert!(r2.carburant_kg > r0.carburant_kg && r2.plaques > r0.plaques);
-        assert!(r2.munitions_kg > r0.munitions_kg);
-        assert!(r2.tenue_pct_h > r0.tenue_pct_h);
-        assert!(r2.renfort_pct_h > r0.renfort_pct_h);
-        assert!(r2.pression_pct_h < r0.pression_pct_h);
-        assert!(r2.logistique.capacite_lots > r0.logistique.capacite_lots);
-        assert!(r2.acheminement_tx_par_t_ku < r0.acheminement_tx_par_t_ku);
-        assert!(emplacements(d, &tout) > emplacements(d, &rien));
+        let (a, b) = (r2.bastion(0), r0.bastion(0));
+        assert!(a.carburant_kg > b.carburant_kg && a.plaques > b.plaques);
+        assert!(a.munitions_kg > b.munitions_kg);
+        assert!(a.tenue_pct_h > b.tenue_pct_h);
+        assert!(a.renfort_pct_h > b.renfort_pct_h);
+        assert!(a.pression_pct_h < b.pression_pct_h);
+        assert_eq!(r2.bastion(ailleurs).carburant_kg, d.front.carburant_kg);
+        assert!(emplacements(d, &tout, &b0) > emplacements(d, &rien, &b0));
+        assert_eq!(
+            emplacements(d, &tout, "nulle_part"),
+            d.front.garnison.emplacements
+        );
+        // Les Superviseurs de cette région : plus de lots, moins de frais, réparation plus vite.
+        let sup = (0..d.carte.superviseurs.len())
+            .find(|&k| crate::regions::du_superviseur(d, k).as_deref() == Some(b0.as_str()))
+            .unwrap();
+        let autre = (0..d.carte.superviseurs.len())
+            .find(|&k| crate::regions::du_superviseur(d, k).as_deref() != Some(b0.as_str()))
+            .unwrap();
         assert!(
-            regles_superviseurs(d, &tout).reparation_pct_h
+            r2.logistique.capacite_de(&format!("superviseur:{sup}")) > r0.logistique.capacite_lots
+        );
+        assert_eq!(
+            r2.logistique.capacite_de(&format!("superviseur:{autre}")),
+            r0.logistique.capacite_lots
+        );
+        assert!(r2.acheminement_au(Some(sup)) < r0.acheminement_au(Some(sup)));
+        assert_eq!(
+            r2.acheminement_au(Some(autre)),
+            r0.acheminement_au(Some(autre))
+        );
+        assert!(
+            regles_structure(d, &tout, sup).reparation_pct_h
                 > d.flottes.combat.sabotage.reparation_pct_h
         );
-        // D892 : les usines, le Port, les Remparts.
-        let villes: Niveaux = [PORT, REMPART, "capitale_arsenal"]
-            .iter()
-            .map(|id| (id.to_string(), 3))
-            .collect();
+        assert_eq!(
+            regles_structure(d, &tout, autre).reparation_pct_h,
+            d.flottes.combat.sabotage.reparation_pct_h
+        );
+        // D892 : les usines (toute la planète), le Port d'une Métropole, les Remparts de la Capitale.
+        let villes: Niveaux = [
+            ("capitale_arsenal".to_string(), 3),
+            (crate::regions::cle(PORT, "port_selene"), 3),
+            (crate::regions::cle(REMPART, crate::regions::CAPITALE), 3),
+        ]
+        .into();
         assert_eq!(production_usine(d, &rien, "arsenal"), 1.0);
         assert!(production_usine(d, &villes, "arsenal") > 1.0);
-        assert_eq!(baisse_port_pct(d, &rien), 0.0);
-        assert!(baisse_port_pct(d, &villes) > 0.0);
+        assert_eq!(baisse_port_pct(d, &rien, "port_selene"), 0.0);
+        assert!(baisse_port_pct(d, &villes, "port_selene") > 0.0);
+        assert_eq!(baisse_port_pct(d, &villes, "hautbourg"), 0.0);
         let capitale = d.carte.superviseurs.len() + d.carte.villes.len();
         assert!(
             regles_structure(d, &villes, capitale).reparation_pct_h
@@ -199,11 +297,18 @@ mod tests {
                 u.id
             );
         }
-        // Chaque chantier d'un bâtiment d'État demande une pièce connue.
-        for id in tout.keys() {
+        // Chaque chantier d'un bâtiment d'État demande une pièce connue, par région, en 9 projets ; le Port n'existe pas
+        // dans la région de la Capitale.
+        for id in ids.iter().chain([&PORT]) {
             let c = d.chantiers.chantiers.iter().find(|c| &c.id == id).unwrap();
             assert!(d.objet(&c.objet).is_some(), "{id}");
-            assert!(!c.niveaux.is_empty(), "{id}");
+            assert!(c.par_region, "{id}");
+            assert_eq!(c.niveaux.len(), 9, "{id}");
         }
+        let port = d.chantiers.chantiers.iter().find(|c| c.id == PORT).unwrap();
+        assert!(!port
+            .regions(d)
+            .iter()
+            .any(|r| r == crate::regions::CAPITALE));
     }
 }

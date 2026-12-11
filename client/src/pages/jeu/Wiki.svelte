@@ -758,19 +758,24 @@
     </p>
     <p class="note" id="wiki-batiments-etat">
       <b>Bâtiments d’État</b> (D891) : les Superviseurs et les bastions sont faits de bâtiments, comme une base. Chacun a un
-      <b>niveau</b>, le même sur toute la planète : celui de son <b>projet planétaire</b> à la Capitale (Chantiers), que les colons
-      financent ensemble. Le niveau donne la place (ce qu’on peut y charger), les effectifs et le pouvoir du bâtiment. Bastion :
+      <b>niveau</b>, celui de sa <b>région</b> (D937 : la Capitale et chaque Métropole ont la leur ; un bastion ou un
+      Superviseur est de la région de la ville la plus proche). Il part du niveau {c.flottes.combat.sabotage.radar_depart} et
+      gagne {c.flottes.combat.sabotage.radar_par_projet} niveaux à chaque <b>projet</b> de la Capitale (Chantiers) dans cette
+      région, que les colons financent ensemble, jusqu’au niveau {c.flottes.combat.sabotage.radar_max} : un projet améliore le
+      même bâtiment de tous les bastions ou de tous les Superviseurs de la région. Le niveau donne la place (ce qu’on peut y
+      charger), les effectifs et le pouvoir du bâtiment. Bastion :
       <b>Dépôt</b> (capacité en carburant et plaques), <b>Enceinte</b> (stockage des munitions, {c.front.garnison.emplacements_par_niveau}
-      emplacements de tourelles de plus par niveau), <b>Générateur</b> (remise en état du bastion ravitaillé), <b>Commandement</b>
+      emplacements de tourelles de plus par projet), <b>Générateur</b> (remise en état du bastion ravitaillé), <b>Commandement</b>
       (opérateurs ; le renfort des colons suit leur nombre), <b>Caserne</b> (Prédaciens ; ils retiennent la pression de la couvée).
       Superviseur : <b>Gare de transit</b> (les lots en attente qu’il peut garder), <b>Douane</b> (elle prélève les frais
       d’acheminement des dépôts des colons ; chaque niveau les baisse), <b>Radar</b> (repère l’exotique d’ailleurs, D601),
       <b>Globe</b> (riposte et vitesse de réparation après un sabotage) et <b>Émetteur</b> (le projet contre les vers, D828). Un clic
       sur un Superviseur ouvre sa page : ses bâtiments, les marchandises en transit chez lui, les taxes prélevées sur 24 h.
-      Capitale (D892) : chaque <b>usine</b> (Centrale, Station des eaux, Usine à gaz, Arsenal, Raffinerie) a son niveau, qui
-      augmente sa production (moins de délestage, plus de lots pour les bastions) ; ses <b>Remparts</b>, comme ceux des Métropoles,
-      accélèrent la réparation après un sabotage. Métropoles : le <b>Port des cargos</b> baisse les frais de port de tous les
-      cargos (ventes, achats, livraisons), en plus de ta ligue. <b>Essaim</b> : une couvée a ses Bâtiments-Couvée (Extracteur, Couveuse, Bassin
+      Capitale (D892) : chaque <b>usine</b> (Centrale, Station des eaux, Usine à gaz, Arsenal, Raffinerie) a son niveau, le même
+      pour toute la planète (un projet par niveau), qui augmente sa production (moins de délestage, plus de lots pour les
+      bastions) ; ses <b>Remparts</b>, comme ceux des Métropoles, accélèrent la réparation après un sabotage (par région).
+      Métropoles : le <b>Port des cargos</b> (un par Métropole) baisse les frais de port des cargos (ventes, achats,
+      livraisons), en plus de ta ligue ; c’est celui de la Métropole la plus proche de ta base qui compte. <b>Essaim</b> : une couvée a ses Bâtiments-Couvée (Extracteur, Couveuse, Bassin
       génétique, Essaimoir, Frontière, D903), au niveau de la couvée ; eux grandissent tout seuls, un niveau tous les
       {nombre(c.flottes.combat.palier_s / 86400)} jours, sans projet de personne. Un clic sur une couvée (carte, page d’un bastion)
       ouvre sa page. Chiffres provisoires.

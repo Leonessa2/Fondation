@@ -1453,8 +1453,13 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
     assert_eq!(chantiers.corps["chantiers"][0]["niveau"], 0);
     // D828 : le projet qui repousse les vers, au repos ; D891 : puis les huit bâtiments d'État ;
     // D892 : les cinq usines de la Capitale, le Port des Métropoles, les Remparts.
-    assert_eq!(chantiers.corps["chantiers"].as_array().unwrap().len(), 20);
-    assert_eq!(chantiers.corps["chantiers"][5]["id"], "bastion_depot");
+    // D937 : les bâtiments des bastions et des Superviseurs, et les Remparts, une carte par région (4) ; le Port dans
+    // les trois régions des Métropoles ; les usines une fois.
+    assert_eq!(chantiers.corps["chantiers"].as_array().unwrap().len(), 49);
+    assert_eq!(
+        chantiers.corps["chantiers"][5]["id"],
+        "bastion_depot@capitale"
+    );
     assert_eq!(chantiers.corps["chantiers"][4]["id"], "repousse_vers");
     assert_eq!(chantiers.corps["chantiers"][4]["projet"], true);
     assert!(chantiers.corps["chantiers"][4]

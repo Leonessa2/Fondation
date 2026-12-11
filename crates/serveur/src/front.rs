@@ -218,7 +218,7 @@ pub(crate) async fn synchroniser(
         0..0
     };
     for rang in manquants {
-        let b = EtatBastion::neuf(r, instant);
+        let b = EtatBastion::neuf(r.bastion(rang), instant);
         sqlx::query(
             "insert into bastions (planete, bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le) \
              values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing",
@@ -384,7 +384,8 @@ pub(crate) async fn synchroniser(
         let (Some(fiche), Some(b)) = (d.carte.bastions.get(rang), bastions.get_mut(&rang)) else {
             return;
         };
-        let u = front::avancer(r, fiche, b, jusqua, service);
+        // D937 : chaque bastion avec ses bâtiments au niveau de sa région.
+        let u = front::avancer(r.bastion(rang), fiche, b, jusqua, service);
         if u > 0.0 {
             for &ruche in &fiche.ruches {
                 *usure.entry(ruche).or_default() += u;
@@ -425,7 +426,7 @@ pub(crate) async fn synchroniser(
                 nettoyage,
                 superviseur: None,
             };
-            front::recevoir(r, b, &l);
+            front::recevoir(r.bastion(rang), b, &l);
         }
         if id >= 0 {
             sqlx::query("update bastion_livraisons set appliquee = true where id = $1")
@@ -464,7 +465,7 @@ pub(crate) async fn synchroniser(
             let degats = if b.tombe_le.is_some() {
                 0.0
             } else {
-                moteur::hordes::degats_bastion(d, r, b, &unites)
+                moteur::hordes::degats_bastion(d, r.bastion(rang), b, &unites)
             };
             front::subir(b, degats, arrivee.min(instant).max(b.maj_le));
             // D898 : la page du bastion montre les coups reçus.
