@@ -39,6 +39,15 @@ function niveauDepuis(nee: number, instant: number): number {
   return Math.min(Math.max(1, r.niveaux), 1 + Math.floor(Math.max(0, instant - nee) / Math.max(1, r.palier_s)));
 }
 
+/** D939 : où en est la horde d'une Couveuse (0 à 1) ; inactive (`pause`), elle pond au ralenti (moteur :
+ *  `couvees::avancement_horde`). */
+export function avancementHorde(c: { detruite: boolean; depuis?: number; pause?: number; plein_s: number }, instant: number): number {
+  if (c.detruite || c.depuis === undefined) return 0;
+  const actif = Math.min(c.pause ?? instant, instant) - c.depuis;
+  const lent = c.pause === undefined ? 0 : Math.max(0, instant - c.pause) * regles().rythme_inactive;
+  return Math.min(1, Math.max(0, (actif + lent) / Math.max(1, c.plein_s)));
+}
+
 export const placesReines = (niveau: number) => auNiveau(regles().reines_base, regles().reines_par_niveau, niveau);
 export const hordesMax = (niveau: number) => regles().hordes_base + Math.floor(Math.max(0, Math.max(1, niveau) - 1) / Math.max(1, regles().hordes_tous_les));
 export const capacite = (niveau: number) => auNiveau(regles().unites_base, regles().unites_par_niveau, niveau);

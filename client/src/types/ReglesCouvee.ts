@@ -44,4 +44,9 @@ unites_base: number, unites_par_niveau: number,
  * Frontière : Aiguillons (contre le sol) et Sporuleurs (contre les airs), `…_base` au niveau 1 puis
  * `…_par_niveau` de plus à chaque niveau.
  */
-aiguillons_base: number, aiguillons_par_niveau: number, sporuleurs_base: number, sporuleurs_par_niveau: number, aiguillon: TourelleCouvee, sporuleur: TourelleCouvee, };
+aiguillons_base: number, aiguillons_par_niveau: number, sporuleurs_base: number, sporuleurs_par_niveau: number, aiguillon: TourelleCouvee, sporuleur: TourelleCouvee, 
+/**
+ * D939 : inactive (rien à attaquer), sa Couveuse pond à cette part de son rythme (« elle se développe très
+ * lentement, pour être prête si une de ses sœurs tombe »).
+ */
+rythme_inactive: number, };

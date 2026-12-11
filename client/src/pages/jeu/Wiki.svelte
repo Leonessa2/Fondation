@@ -853,8 +853,9 @@
       {nombre(c.front.hordes.vitesse_sol_u_h / 10)} km/h réels sur le coût des cases) et suivent les chemins de la saison, de la marée et des
       barrages, recalculés à chaque changement en route. Sans chemin au sol vers sa cible, la horde part par les airs.
       Une couvée n’est <b>active</b> que si elle a de quoi attaquer : un bastion en service qui l’attire, ou une base à sa portée
-      ({nombre(c.front.hordes.portee_u / 10)} km). Sinon elle est <b>inactive</b> : elle dort, sa Couveuse en pause, et reprend où elle en était
-      dès qu’un colon s’installe près d’elle ou qu’un bastion entre en service (D901).
+      ({nombre(c.front.hordes.portee_u / 10)} km). Sinon elle est <b>inactive</b> : elle se développe très lentement, sa Couveuse pond à
+      {pourcent(c.front.couvee.rythme_inactive * 100)} de son rythme (D939), pour avoir une horde prête si une de ses sœurs tombe ; elle reprend son
+      plein rythme dès qu’un colon s’installe près d’elle ou qu’un bastion entre en service (D901).
     </p>
     <p class="note">
       <b>Cibles</b> : seuls les bastions à moins de {nombre(c.front.hordes.rayon_nid_u / 10)} km du grand nid sont <b>actifs</b> ; les autres

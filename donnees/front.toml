@@ -219,6 +219,9 @@ aiguillons_base = 1
 aiguillons_par_niveau = 1
 sporuleurs_base = 0
 sporuleurs_par_niveau = 1
+# D939 (Jonathan, Q-K132 : « une couvée inactive se développe très lentement, pour être prête si une de ses sœurs
+# tombe ») : inactive, sa Couveuse pond au dixième de son rythme (avant : en pause). PROVISOIRE (Q-K150).
+rythme_inactive = 0.1
 
 [couvee.aiguillon]
 puissance = 15.0

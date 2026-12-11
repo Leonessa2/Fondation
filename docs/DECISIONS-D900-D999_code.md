@@ -246,3 +246,10 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Pages** : la carte et la page d'une couvée disent « en marche vers le Superviseur 4 » ; la fiche d'une horde sur la carte a « Voir le Superviseur ». Wiki à jour.
 - Tous PROVISOIRES (Q-K149). Les autres points de Q-K130 restent : la pression continue des bastions est gardée en plus des hordes (7), une horde vers un colon absent 2 jours se perd (8). Q-K130 close.
 - Tests : moteur 502 (`les_superviseurs_sont_rarement_vises`, déclin du bastion seul et rempli aux nouveaux chiffres), serveur 81 + 33.
+
+**D939 · 11/12/2026 · Une couvée inactive se développe au ralenti** (Jonathan, Q-K132 : « une couvée inactive se développe très lentement, pour être prête si une de ses sœurs tombe » ; change D901) :
+- Inactive (aucun bastion en service ne l'attire, aucune base de colon à sa portée), sa Couveuse ne s'arrête plus : elle pond au dixième de son rythme (`rythme_inactive` = 0,1 dans le bloc `[couvee]` de `front.toml`, PROVISOIRE, Q-K150). Réveillée, elle repart avec ce qu'elle a pondu pendant son sommeil : sa horde peut être prête tout de suite. Elle ne part toujours pas tant qu'elle n'a rien à attaquer.
+- Son niveau (son âge) continue de monter comme avant ; seule sa production est ralentie.
+- Moteur `couvees::avancement_horde` (et son miroir `avancementHorde` côté client) ; serveur : la reprise après la pause avance la prochaine sortie de 10 % du temps d'inactivité.
+- Pages : la page d'une couvée inactive dit « Inactive : sa Couveuse pond au ralenti (10 % de son rythme). Horde prête dans … » ; le statut « Inactive : au ralenti » dans la liste des couvées ; Wiki et texte du rôle à jour. Q-K132 (1) close.
+- Tests : moteur 503 (`inactive_elle_avance_au_ralenti`), serveur 81 + 33.

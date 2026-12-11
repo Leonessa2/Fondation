@@ -74,6 +74,23 @@ pub struct ReglesCouvee {
     pub sporuleurs_par_niveau: usize,
     pub aiguillon: TourelleCouvee,
     pub sporuleur: TourelleCouvee,
+    /// D939 : inactive (rien à attaquer), sa Couveuse pond à cette part de son rythme (« elle se développe très
+    /// lentement, pour être prête si une de ses sœurs tombe »).
+    pub rythme_inactive: f64,
+}
+
+/// D939 : où en est la horde d'une couvée, de 0 à 1 : le temps passé depuis la dernière sortie (`depuis`), au
+/// ralenti depuis qu'elle est inactive (`pause`), sur le temps de remplir son Essaimoir (`plein_s`).
+pub fn avancement_horde(
+    d: &Donnees,
+    depuis: i64,
+    pause: Option<i64>,
+    plein_s: i64,
+    instant: i64,
+) -> f64 {
+    let actif = pause.unwrap_or(instant).min(instant) - depuis;
+    let lent = pause.map_or(0, |p| (instant - p).max(0)) as f64 * d.front.couvee.rythme_inactive;
+    ((actif as f64 + lent) / plein_s.max(1) as f64).clamp(0.0, 1.0)
 }
 
 /// Une reine de la Couveuse.
@@ -334,6 +351,27 @@ pub fn remplissage_s(d: &Donnees, nee_le: i64, sante: f64, instant: i64) -> i64 
 mod tests {
     use super::*;
     use crate::donnees::donnees;
+
+    /// D939 : inactive, une couvée continue de remplir sa horde, mais au dixième de son rythme.
+    #[test]
+    fn inactive_elle_avance_au_ralenti() {
+        let d = donnees();
+        let lent = d.front.couvee.rythme_inactive;
+        assert!(lent > 0.0 && lent < 1.0);
+        let plein = 10_000;
+        assert_eq!(avancement_horde(d, 0, None, plein, 5_000), 0.5);
+        // En pause depuis 5 000 s : 5 000 s plus tard, elle n'a gagné que 500 s de ponte.
+        let a = avancement_horde(d, 0, Some(5_000), plein, 10_000);
+        assert!(
+            (a - (5_000.0 + 5_000.0 * lent) / 10_000.0).abs() < 1e-9,
+            "{a}"
+        );
+        // Assez longtemps inactive, elle finit prête.
+        assert_eq!(
+            avancement_horde(d, 0, Some(5_000), plein, 5_000 + 60_000),
+            1.0
+        );
+    }
 
     /// D902 : une couvée jeune a une reine de génération I ; en grandissant, elle en a d'autres, et les plus
     /// anciennes ont pris des générations : elle pond de plus en plus vite.

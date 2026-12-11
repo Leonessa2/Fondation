@@ -140,7 +140,8 @@ pub(crate) async fn avancer(
                 .await?;
             continue;
         };
-        // D901 : inactive, sa Couveuse se met en pause ; réveillée, elle reprend où elle en était.
+        // D901 : inactive, sa Couveuse se met en pause ; réveillée, elle reprend où elle en était. D939 : pendant la
+        // pause, elle a pondu au ralenti (`rythme_inactive`) : sa prochaine sortie avance d'autant.
         let active = hordes::active(d, &base.bastions, lieu, &bases_libres);
         let sortie_le = match (active, pause_le) {
             (false, None) => {
@@ -154,7 +155,9 @@ pub(crate) async fn avancer(
             }
             (false, Some(_)) => continue,
             (true, Some(pause)) => {
-                let reprise = sortie_le + (instant - pause).max(0);
+                let lent = d.front.couvee.rythme_inactive.clamp(0.0, 1.0);
+                let reprise =
+                    sortie_le + ((instant - pause).max(0) as f64 * (1.0 - lent)).round() as i64;
                 sqlx::query(
                     "update couvees set sortie_le = $3, pause_le = null where planete = $1 and ruche = $2",
                 )

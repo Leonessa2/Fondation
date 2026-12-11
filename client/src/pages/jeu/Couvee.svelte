@@ -20,6 +20,7 @@
   import { cheminBastion, cheminVue } from '../../lib/ecrans';
   import {
     aiguillons,
+    avancementHorde,
     batiments,
     capacite,
     debout,
@@ -131,8 +132,7 @@
       clearInterval(minuteur);
     };
   });
-  const part = (c: Couveuse) =>
-    c.detruite || c.depuis === undefined ? 0 : Math.min(1, Math.max(0, ((c.pause ?? instant) - c.depuis) / c.plein_s));
+  const part = (c: Couveuse) => avancementHorde(c, instant);
   const couveuse = $derived(couveuses.find((c) => c.ruche === ruche) ?? null);
   const remplie = $derived(couveuse ? part(couveuse) : 0);
   const cibleHorde = (h: Couveuse['hordes'][number]) =>
@@ -209,7 +209,9 @@
               ? te.pas_commence
               : remplie >= 1
                 ? te.pleine
-                : remplir(te.prete_dans, { temps: dureeJeuReel(couveuse.plein_s * (1 - remplie)), total: dureeJeuReel(couveuse.plein_s) })}
+                : couveuse.pause !== undefined
+                  ? remplir(te.prete_lent, { temps: dureeJeuReel((couveuse.plein_s * (1 - remplie)) / jeu.catalogue!.front.couvee.rythme_inactive), pct: Math.round(jeu.catalogue!.front.couvee.rythme_inactive * 100) })
+                  : remplir(te.prete_dans, { temps: dureeJeuReel(couveuse.plein_s * (1 - remplie)), total: dureeJeuReel(couveuse.plein_s) })}
         </p>
         <div class="cases">
           {#each couveuse.production as [g, n] (g)}
