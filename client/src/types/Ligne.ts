@@ -37,4 +37,16 @@ combustible_coupe: boolean,
 /**
  * D916 : la nappe phréatique où aspirent les pompes de la ligne (rang dans `centrale.toml`, 0 = surface).
  */
-nappe: number, };
+nappe: number, 
+/**
+ * D917 : fin de l'attente avant de pouvoir changer de nouveau de nappe.
+ */
+nappe_fin: number, 
+/**
+ * D917 : l'abonnement eau désactivé pour la ligne (sa part reste réservée).
+ */
+abo_eau_coupe: boolean, 
+/**
+ * D917 : fin de l'attente avant de pouvoir changer de nouveau la part d'eau de la ligne.
+ */
+abo_eau_fin: number, };

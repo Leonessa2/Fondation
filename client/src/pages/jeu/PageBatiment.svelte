@@ -7,7 +7,7 @@
   //                           au même style, séparées par un trait ;
   //   Stockage (violet)     : ce qu'il garde, le poids dans le titre ;
   //   Fiche technique (gris): les chiffres de détail, repliés comme un menu.
-  import { type Portrait, PRODUCTION, TEINTES } from '../../lib/batiments';
+  import { A_LIGNES, type Portrait, PRODUCTION, TEINTES } from '../../lib/batiments';
   import { nombre, poids } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -30,15 +30,31 @@
   import Raffinage from './Raffinage.svelte';
   import Recyclage from './Recyclage.svelte';
   import Reglage from './Reglage.svelte';
+  import ResumeLignes from './ResumeLignes.svelte';
   import Stockage from './Stockage.svelte';
 
   // `onglet` (D558, PC) : la page a des onglets, on n'affiche que cette partie, sans cadre.
+  // D917 : `ouvrir` ouvre un autre onglet (le résumé ouvre la sous-page d'une ligne) ; `toutes` (prise en main, sans
+  // onglets) : le Fonctionnement montre toutes les lignes.
   let {
     vue,
     portrait,
     compact = false,
     onglet = null,
-  }: { vue: VueBase; portrait: Portrait; compact?: boolean; onglet?: string | null } = $props();
+    ouvrir = () => {},
+    toutes = false,
+  }: {
+    vue: VueBase;
+    portrait: Portrait;
+    compact?: boolean;
+    onglet?: string | null;
+    ouvrir?: (o: string) => void;
+    toutes?: boolean;
+  } = $props();
+  /** D917 : la sous-page d'une ligne (« ligne_0 »…), ou aucune. */
+  const seule = $derived(onglet?.startsWith('ligne_') ? Number(onglet.slice(6)) : null);
+  /** D917 : le Fonctionnement résume les lignes, chacune a sa sous-page. */
+  const resume = $derived(onglet === 'fonction' && !toutes && A_LIGNES.includes(portrait.id));
   const voir = (partie: string) => onglet === null || onglet === partie;
 
   const t = textes.jeu.page_batiment;
@@ -91,15 +107,18 @@
 {#snippet fonction()}
       {#if onglet === null}<p class="role">{roles[id].role}</p>{/if}
       <div class="sous-parties">
-        {#if id === 'foreuse'}<Lignes {vue} />{:else if id === 'commandement'}<Operateurs {vue} />{:else}<Cases {vue} batiment={id} />{/if}
+        {#if resume}
+        <ResumeLignes {vue} batiment={id} {ouvrir} />
+        {:else if id === 'foreuse'}<Lignes {vue} />{:else if id === 'commandement'}<Operateurs {vue} />{:else}<Cases {vue} batiment={id} />{/if}
         {#if id === 'fonderie' || id === 'faconneuse'}<Atelier {vue} batiment={id} />{/if}
-        {#if id === 'chantier'}<LignesChantier {vue} /><Maintenance {vue} />{/if}
+        {#if id === 'chantier' && !resume}<LignesChantier {vue} />{/if}
+        {#if id === 'chantier'}<Maintenance {vue} />{/if}
         {#if id === 'fusionneur'}<Fusion {vue} />{/if}
         {#if id === 'spatioport'}<Hangar {vue} />{/if}
         {#if id === 'quai'}<Chargement {vue} />{/if}
         {#if id === 'perimetre'}<Defense {vue} /><Vague {vue} />{/if}
         {#if id === 'tour_drones'}<Drones />{/if}
-        {#if id === 'raffinerie'}<Raffinage {vue} />{/if}
+        {#if id === 'raffinerie' && !resume}<Raffinage {vue} />{/if}
         {#if id === 'recycleur'}<Recyclage {vue} />{/if}
         <Reglage {vue} {portrait} partie="fonction" {compact} />
         {#if compact && (id === 'perimetre' || PRODUCTION.includes(id))}<Inventaire {vue} batiment={id} />{/if}
@@ -115,6 +134,12 @@
     {#if voir('contenu')}{@render partie(t.contenu, STOCKAGE, contenu)}{/if}
   {:else}
     {#if voir('fonction')}{@render partie(t.fonctionnement, FONCTION, fonction)}{/if}
+    {#if seule !== null}
+      <!-- D917 : la sous-page d'une ligne. -->
+      <div class="seule sous-parties">
+        {#if id === 'foreuse'}<Lignes {vue} {seule} />{:else if id === 'raffinerie'}<Raffinage {vue} {seule} />{:else if id === 'chantier'}<LignesChantier {vue} {seule} />{/if}
+      </div>
+    {/if}
     {#if stockage && voir('stockage')}{@render partie(t.stockage, STOCKAGE, stock, poidsStockage)}{/if}
   {/if}
 

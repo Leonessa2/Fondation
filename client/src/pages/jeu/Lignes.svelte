@@ -20,7 +20,8 @@
   import FlecheFlux from './circuit/FlecheFlux.svelte';
   import Panneau from './circuit/Panneau.svelte';
 
-  let { vue }: { vue: VueBase } = $props();
+  // D917 : `seule` : la sous-page d'une ligne n'en montre qu'une.
+  let { vue, seule = null }: { vue: VueBase; seule?: number | null } = $props();
 
   const t = textes.jeu.mine;
   const tp = textes.jeu.production;
@@ -91,7 +92,7 @@
   const court = (n: number) => nombre(n, Math.abs(n) < 10 && Math.abs(n % 1) >= 0.05 ? 1 : 0);
 </script>
 
-{#each lignes as ligne (ligne.i)}
+{#each lignes.filter((l) => seule === null || l.i === seule) as ligne (ligne.i)}
   {@const libres = parLigne - ligne.robots.length}
   <Panneau
     titre={remplir(t.ligne, { n: ligne.i + 1 })}
@@ -215,10 +216,12 @@
   </Panneau>
 {/each}
 
+{#if seule === null || seule === nombreLignes - 1}
 <p class="verrou">
   <Icone trace={SIGNES.cadenas} taille={14} />
   {remplir(t.ligne, { n: nombreLignes + 1 })} · {remplir(t.verrou, { n: prochainNiveau })}
 </p>
+{/if}
 
 <style>
   .entree {

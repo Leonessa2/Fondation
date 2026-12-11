@@ -16,7 +16,8 @@
   import Atelier from './Atelier.svelte';
   import Panneau from './circuit/Panneau.svelte';
 
-  let { vue }: { vue: VueBase } = $props();
+  // D917 : `seule` : la sous-page d'une ligne n'en montre qu'une.
+  let { vue, seule = null }: { vue: VueBase; seule?: number | null } = $props();
 
   const t = textes.jeu.lignes_chantier;
   const aides: Record<string, string> = textes.jeu.modules.aides;
@@ -33,6 +34,7 @@
 </script>
 
 {#each { length: places }, i (i)}
+  {#if seule === null || seule === i}
   {@const objet = poses[i] ?? null}
   {@const travaille = objet === 'presse' && i === presse}
   <Panneau
@@ -75,8 +77,11 @@
     </div>
     {#if travaille}<Atelier {vue} batiment="chantier" entete={false} />{/if}
   </Panneau>
+  {/if}
 {/each}
+{#if seule === null || seule === places - 1}
 <p class="fermee"><Icone trace={SIGNES.cadenas} taille={14} />{remplir(t.fermee, { n: places + 1, niveau: Math.max(prochainNiveau, niveau + 1) })}</p>
+{/if}
 
 <style>
   .equipement {

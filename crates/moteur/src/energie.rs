@@ -262,7 +262,12 @@ pub fn calculer_avec(
                 pompe_brut,
                 eau_pompes,
                 // D906 : l'eau de l'abonnement complète les pompes, au plus la part réservée à la ligne.
-                voulu_eau: (demande - eau_pompes).min(ligne.abo_eau_m3h).max(0.0),
+                // D917 : l'abonnement eau désactivé pour la ligne ne donne rien.
+                voulu_eau: if ligne.abo_eau_coupe {
+                    0.0
+                } else {
+                    (demande - eau_pompes).min(ligne.abo_eau_m3h).max(0.0)
+                },
                 gaz_reseau,
             }
         })

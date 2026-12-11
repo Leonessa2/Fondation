@@ -154,6 +154,10 @@ equipage: { [key in string]: Equipier },
  */
 journal: Array<Message>, 
 /**
+ * D917 : les bâtiments dont le stockage a passé 90 % (déjà annoncé au Canal Radio) ; retirés sous 85 %.
+ */
+stockages_alertes: Array<IdBatiment>, 
+/**
  * Les points d'intérêt repérés sur la carte (D611), et combien en tout.
  */
 points_interet: Array<PointInteret>, points_interet_vus: number, 

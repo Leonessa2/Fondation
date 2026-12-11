@@ -16,7 +16,8 @@
   import ColonneTete from './circuit/ColonneTete.svelte';
   import FlecheFlux from './circuit/FlecheFlux.svelte';
 
-  let { vue }: { vue: VueBase } = $props();
+  // D917 : `seule` : la sous-page d'une ligne n'en montre qu'une.
+  let { vue, seule = null }: { vue: VueBase; seule?: number | null } = $props();
 
   const t = textes.jeu.raffinage;
   const catalogue = jeu.catalogue!;
@@ -63,7 +64,7 @@
 
 <section class="raffinage">
   <header>
-    <h3>{nombre === 1 ? remplir(t.ligne, { n: 1 }) : t.titre}</h3>
+    <h3>{seule !== null ? remplir(t.ligne, { n: seule + 1 }) : nombre === 1 ? remplir(t.ligne, { n: 1 }) : t.titre}</h3>
     <span class="badge" class:marche={enMarche}>{enMarche ? t.en_marche : t.attend}</span>
     <span class="compte">{remplir(t.compte, { n: nombre })}</span>
   </header>
@@ -72,7 +73,7 @@
     <ColonneTete titre={t.entree} col={1} />
     <div class="cellule" style:--col={1}>
       {#each lignes as charge, i (i)}
-        {#if charge}
+        {#if seule !== null && seule !== i}{:else if charge}
           {@const dessin = dessinObjet(charge.objet, 'ressource')}
           <div class="mini">
             <span class="img">
@@ -99,6 +100,7 @@
     <ColonneTete titre={t.raffinage} valeur="{court(debit)} / {court(machine?.capacite_h ?? 0)}" unite="kg/h" col={3} />
     <div class="cellule" style:--col={3}>
       {#each lignes as charge, i (i)}
+        {#if seule === null || seule === i}
         <article class="carte">
           <span class="photo">
             {#if BANNIERES.raffinerie}<img src={BANNIERES.raffinerie} alt="" />{/if}
@@ -110,6 +112,7 @@
           </span>
           <span class="sous">{charge ? detail(charge.objet) : t.sortie_generique}</span>
         </article>
+        {/if}
       {/each}
     </div>
     <FlecheFlux haut={40} col={4} />
@@ -124,10 +127,12 @@
   </p>
 </section>
 
+{#if seule === null || seule === nombre - 1}
 <p class="verrou">
   <Icone trace={SIGNES.cadenas} taille={14} />
   {remplir(t.ligne, { n: nombre + 1 })} · {remplir(t.verrou, { n: nombre * Math.max(1, regles.lignes_tous_les) })}
 </p>
+{/if}
 
 <style>
   .raffinage {

@@ -207,6 +207,13 @@ pub struct FichierCentrale {
     /// Régulateur brûle un peu plus qu'un réglage à la main au plus juste.
     #[serde(default)]
     pub auto_reserve_pct: f64,
+    /// D917 : attente avant de changer de nouveau la nappe d'une ligne, puis la part de son abonnement eau.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub delai_nappe_s: i64,
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub delai_abonnement_s: i64,
     #[serde(rename = "generation")]
     pub generations: Vec<Generation>,
     #[serde(rename = "combustible")]

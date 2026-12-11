@@ -35,6 +35,35 @@ pub fn capacite_kg(d: &Donnees, etat: &EtatBase, id: IdBatiment) -> f64 {
     }
 }
 
+/// D917 (Jonathan) : une notification quand le stockage d'un bâtiment arrive à 90 % de sa capacité. Une seule fois :
+/// le bâtiment est retenu jusqu'à redescendre sous 85 %.
+pub const ALERTE_STOCKAGE: f64 = 0.9;
+const REARME_STOCKAGE: f64 = 0.85;
+
+pub fn alerter(d: &Donnees, etat: &mut EtatBase, instant: i64) {
+    // La Centrale n'en est pas : son stockage de combustible, le joueur le remplit lui-même.
+    for id in IdBatiment::TOUS
+        .into_iter()
+        .filter(|&b| b != IdBatiment::Centrale)
+    {
+        let Some(s) = stockage(d, etat, id) else {
+            continue;
+        };
+        let part = s.poids_kg / s.capacite_kg;
+        let deja = etat.stockages_alertes.contains(&id);
+        if part >= ALERTE_STOCKAGE && !deja {
+            etat.stockages_alertes.push(id);
+            let quoi = crate::journal::Evenement::StockagePresquePlein {
+                batiment: id,
+                pct: (part * 100.0).floor(),
+            };
+            crate::journal::noter(etat, instant, quoi);
+        } else if part < REARME_STOCKAGE && deja {
+            etat.stockages_alertes.retain(|&b| b != id);
+        }
+    }
+}
+
 /// Ce que contient un bâtiment.
 pub fn contenu(d: &Donnees, etat: &EtatBase, id: IdBatiment) -> BTreeMap<String, f64> {
     let mut contenu = BTreeMap::new();
@@ -140,5 +169,43 @@ mod tests {
         let e = stockage(d, &etat, IdBatiment::Entrepot).unwrap();
         assert!(!e.contenu.contains_key("minerai_charge"));
         assert!((e.poids_kg - etat.poids_entrepot_kg(d)).abs() < 1e-9);
+    }
+
+    /// D917 : à 90 % de sa capacité, le stockage d'un bâtiment est annoncé une fois au Canal Radio ; de nouveau
+    /// seulement après être redescendu sous 85 %.
+    #[test]
+    fn le_stockage_presque_plein_s_annonce() {
+        use crate::journal::Evenement;
+        let d = crate::donnees::donnees();
+        let mut etat = EtatBase::neuve_avec(d, 0);
+        let cap = capacite_kg(d, &etat, IdBatiment::Entrepot);
+        let objet = "ferrite";
+        let kg = d.poids_kg(objet);
+        let annonces = |e: &EtatBase| {
+            e.journal
+                .iter()
+                .filter(|m| {
+                    matches!(
+                        m.quoi,
+                        Evenement::StockagePresquePlein {
+                            batiment: IdBatiment::Entrepot,
+                            ..
+                        }
+                    )
+                })
+                .count()
+        };
+        let avant = stockage(d, &etat, IdBatiment::Entrepot).unwrap().poids_kg;
+        etat.ajouter(objet, (cap * 0.95 - avant) / kg);
+        alerter(d, &mut etat, 10);
+        alerter(d, &mut etat, 20);
+        assert_eq!(annonces(&etat), 1);
+        let q = etat.stock(objet);
+        etat.ajouter(objet, -q * 0.5);
+        alerter(d, &mut etat, 30);
+        assert!(etat.stockages_alertes.is_empty());
+        etat.ajouter(objet, q * 0.5);
+        alerter(d, &mut etat, 40);
+        assert_eq!(annonces(&etat), 2);
     }
 }

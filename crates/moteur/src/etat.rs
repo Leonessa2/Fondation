@@ -207,6 +207,9 @@ pub struct EtatBase {
     /// Le journal du Canal Radio (D610), du plus ancien au plus récent.
     #[serde(default)]
     pub journal: Vec<crate::journal::Message>,
+    /// D917 : les bâtiments dont le stockage a passé 90 % (déjà annoncé au Canal Radio) ; retirés sous 85 %.
+    #[serde(default)]
+    pub stockages_alertes: Vec<IdBatiment>,
     /// Les points d'intérêt repérés sur la carte (D611), et combien en tout.
     #[serde(default)]
     pub points_interet: Vec<crate::interet::PointInteret>,
@@ -463,6 +466,17 @@ pub struct Ligne {
     /// D916 : la nappe phréatique où aspirent les pompes de la ligne (rang dans `centrale.toml`, 0 = surface).
     #[serde(default)]
     pub nappe: u8,
+    /// D917 : fin de l'attente avant de pouvoir changer de nouveau de nappe.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub nappe_fin: i64,
+    /// D917 : l'abonnement eau désactivé pour la ligne (sa part reste réservée).
+    #[serde(default)]
+    pub abo_eau_coupe: bool,
+    /// D917 : fin de l'attente avant de pouvoir changer de nouveau la part d'eau de la ligne.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub abo_eau_fin: i64,
 }
 
 impl Ligne {
@@ -752,6 +766,7 @@ impl EtatBase {
             dons_chantiers: Vec::new(),
             equipage: BTreeMap::new(),
             journal: Vec::new(),
+            stockages_alertes: Vec::new(),
             points_interet: Vec::new(),
             points_interet_vus: 0,
             tresors_vus: Vec::new(),

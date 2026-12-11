@@ -23,7 +23,11 @@ etage_tous_les: number, outils_tous_les: number, reparation_tx_par_pct: number, 
  * Réserve que garde le mode AUTO au-dessus de la demande, en % (D580) : le confort du
  * Régulateur brûle un peu plus qu'un réglage à la main au plus juste.
  */
-auto_reserve_pct: number, generation: Array<Generation>, combustible: Array<FicheCombustible>, 
+auto_reserve_pct: number, 
+/**
+ * D917 : attente avant de changer de nouveau la nappe d'une ligne, puis la part de son abonnement eau.
+ */
+delai_nappe_s: number, delai_abonnement_s: number, generation: Array<Generation>, combustible: Array<FicheCombustible>, 
 /**
  * D916 : les nappes phréatiques où les pompes d'une ligne aspirent, de la surface aux plus profondes.
  */

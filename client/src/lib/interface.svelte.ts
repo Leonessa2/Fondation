@@ -22,6 +22,9 @@ export type Selection =
   | { genre: 'etage'; ligne: number; piece: Piece }
   /** D887 : ce qu'excave une ligne de l'Excavation (sous-sol ou gisement). */
   | { genre: 'source'; ligne: number }
+  /** D917 : la nappe phréatique d'une ligne de la Centrale, et la part de son abonnement eau. */
+  | { genre: 'nappe'; ligne: number }
+  | { genre: 'abo_eau'; ligne: number }
   /** Un emplacement d'outil de la Centrale. */
   | { genre: 'outil'; emplacement: number }
   /** Un combustible du stock de la Centrale. */

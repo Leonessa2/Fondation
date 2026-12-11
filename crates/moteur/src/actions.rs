@@ -94,6 +94,11 @@ pub enum Action {
         ligne: usize,
         coupe: bool,
     },
+    /// D917 : activer ou désactiver l'abonnement eau d'une ligne.
+    CouperAbonnementEau {
+        ligne: usize,
+        coupe: bool,
+    },
     /// D916 : choisir la nappe phréatique où aspirent les pompes d'une ligne.
     ChoisirNappe {
         ligne: usize,
@@ -1696,11 +1701,28 @@ fn appliquer(
             if fiche.recherche {
                 return Err(Refus::RechercheRequise);
             }
+            let l = etat
+                .centrale
+                .lignes
+                .get_mut(*ligne)
+                .ok_or(Refus::EmplacementInconnu)?;
+            if l.nappe == *nappe {
+                return Ok(());
+            }
+            // D917 : un délai avant de pouvoir changer de nouveau de nappe.
+            if maintenant < l.nappe_fin {
+                return Err(Refus::ReglageVerrouille);
+            }
+            l.nappe = *nappe;
+            l.nappe_fin = maintenant + d.centrale.delai_nappe_s;
+            Ok(())
+        }
+        Action::CouperAbonnementEau { ligne, coupe } => {
             etat.centrale
                 .lignes
                 .get_mut(*ligne)
                 .ok_or(Refus::EmplacementInconnu)?
-                .nappe = *nappe;
+                .abo_eau_coupe = *coupe;
             Ok(())
         }
         Action::Purger { batiment } => crate::combat::purger(d, etat, *batiment),
@@ -3958,6 +3980,23 @@ mod tests {
             jouer(&mut etat, &ailleurs, T0),
             Err(Refus::EmplacementInconnu)
         );
+        // D917 : après un changement, la nappe ne se change pas de nouveau avant la fin du délai.
+        let delai = donnees().centrale.delai_nappe_s;
+        etat.centrale.lignes[0].nappe = 1;
+        jouer(&mut etat, &choisir(0), T0).unwrap();
+        assert_eq!(etat.centrale.lignes[0].nappe_fin, T0 + delai);
+        etat.centrale.lignes[0].nappe = 1;
+        assert_eq!(
+            jouer(&mut etat, &choisir(0), T0 + delai - 1),
+            Err(Refus::ReglageVerrouille)
+        );
+        jouer(&mut etat, &choisir(0), T0 + delai).unwrap();
+        // D917 : l'abonnement eau d'une ligne s'active et se désactive.
+        let couper = |coupe| Action::CouperAbonnementEau { ligne: 0, coupe };
+        jouer(&mut etat, &couper(true), T0).unwrap();
+        assert!(etat.centrale.lignes[0].abo_eau_coupe);
+        jouer(&mut etat, &couper(false), T0).unwrap();
+        assert!(!etat.centrale.lignes[0].abo_eau_coupe);
     }
 
     /// D911 (Jonathan : « départ en Gen I, supprime d'origine ») : la ligne de départ est Gen I ; une pièce Gen I se

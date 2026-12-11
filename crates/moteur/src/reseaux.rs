@@ -221,7 +221,15 @@ pub fn allouer(
     let q = quantite.clamp(0.0, libre);
     let l = &mut etat.centrale.lignes[ligne];
     if id == "eau" {
+        // D917 : la part d'eau d'une ligne ne se change pas de nouveau avant la fin de l'attente.
+        if (q - l.abo_eau_m3h).abs() < 1e-9 {
+            return Ok(());
+        }
+        if instant < l.abo_eau_fin {
+            return Err(Refus::ReglageVerrouille);
+        }
         l.abo_eau_m3h = q;
+        l.abo_eau_fin = instant + d.centrale.delai_abonnement_s;
     } else {
         l.abo_gaz_kg_h = q;
     }
@@ -497,7 +505,13 @@ mod tests {
         assert_eq!(c.pompes_mw, 0.0);
         let chaudieres = c.lignes[0].chaudiere_m3h;
         assert!((c.eau_reseau_m3h - chaudieres.min(30.0)).abs() < 1e-9);
-        jouer_avec(d, &mut etat, &allouer("eau", 5.0), 0).unwrap();
+        // D917 : la part d'eau ne se change pas de nouveau avant la fin du délai.
+        assert_eq!(
+            jouer_avec(d, &mut etat, &allouer("eau", 5.0), 0),
+            Err(Refus::ReglageVerrouille)
+        );
+        let apres = d.centrale.delai_abonnement_s;
+        jouer_avec(d, &mut etat, &allouer("eau", 5.0), apres).unwrap();
         assert!((calcul(&etat).eau_reseau_m3h - 5.0_f64.min(chaudieres)).abs() < 1e-9);
         // Sans part de gaz, la chaudière brûle le charbon chargé.
         jouer_avec(d, &mut etat, &arret(false), 0).unwrap();
@@ -664,6 +678,29 @@ mod tests {
         );
         assert!(peu.lignes[0].mw > 0.0 && peu.lignes[0].mw < ouvert.lignes[0].mw);
         assert!(peu.lignes[0].eau_m3h < peu.lignes[0].chaudiere_m3h);
+    }
+
+    /// D917 : l'abonnement eau désactivé pour une ligne ne lui donne rien ; sa part reste réservée.
+    #[test]
+    fn l_abonnement_eau_se_desactive() {
+        use crate::etat::Ligne;
+        let d = donnees();
+        let mut centrale = EtatBase::neuve_avec(d, 0).centrale;
+        centrale.stock.insert(Combustible::Charbon, 500.0);
+        centrale.lignes = vec![Ligne::simple(1, 1, 1)];
+        centrale.lignes[0].pompes_arretees = true;
+        centrale.lignes[0].abo_eau_m3h = 20.0;
+        let eau = Reseaux {
+            eau_m3h: 50.0,
+            ..Reseaux::default()
+        };
+        let calcul = |c: &crate::etat::EtatCentrale| {
+            crate::energie::calculer_avec(&d.centrale, c, 100.0, 1.0, &eau)
+        };
+        assert!((calcul(&centrale).lignes[0].eau_reseau_m3h - 20.0).abs() < 1e-9);
+        centrale.lignes[0].abo_eau_coupe = true;
+        assert_eq!(calcul(&centrale).lignes[0].eau_reseau_m3h, 0.0);
+        assert_eq!(centrale.lignes[0].abo_eau_m3h, 20.0);
     }
 
     #[test]

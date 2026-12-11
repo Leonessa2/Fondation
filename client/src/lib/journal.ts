@@ -383,6 +383,14 @@ export function lire(vue: VueBase, m: Message): Ligne {
         remplir(tj.solaire, { planete: planetes[vue.etat.planete] ?? vue.etat.planete, duree: dureeJeuReel(Math.max(0, q.fin - m.instant)) }),
         { chemin: cheminVue('planete', { genre: 'base' }), libelle: tj.carte },
       );
+    case 'stockage_presque_plein':
+      // D917 : le stockage d'un bâtiment arrive à 90 % de sa capacité.
+      return ligne(
+        textes.jeu.batiments[q.batiment].nom,
+        'alerte',
+        remplir(tj.stockage_presque_plein, { nom: textes.jeu.batiments[q.batiment].nom, pct: nombre(q.pct) }),
+        { chemin: cheminBatiment(q.batiment), libelle: textes.jeu.batiments[q.batiment].nom },
+      );
     case 'blackout':
       // D811 : les structures énergétiques de la Capitale sont touchées.
       return ligne(

@@ -9,7 +9,7 @@
   // et si ses pompes tournent ; l'eau des pompes et de l'abonnement, la vapeur des chaudières, la part de chaque turbine.
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { etageDe, forceEtage, forcePiece, performance, PIECES_LIGNE } from '../../lib/batiments';
-  import { mw, nombre, rebours, remplir } from '../../lib/format';
+  import { dureeJeuReel, mw, nombre, poids, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { COULEURS_GENERATION, SIGNES } from '../../lib/icones';
   import { PHOTOS_PIECES } from '../../lib/images';
@@ -40,6 +40,7 @@
   const catalogue = jeu.catalogue!;
   const UNITES: Record<Piece, string> = { pompe: 'm³/h', chaudiere: 'm³/h', turbine: 't/h' };
   const ta = t.abos;
+  const tb = t.bilan_chaudiere;
   const te = t.entree;
   const INFO = 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M12 11v5 M12 7.5v.5';
 
@@ -387,15 +388,20 @@
                      « Réglages » vaut pour toutes ses pièces. D906 : ses emplacements sont dans la carte, avec la marche
                      des pompes ; l'étiquette de génération sur la photo est retirée (Jonathan). -->
                 <div class="piece etage" class:frein class:choisie={choisi}>
-                <button
+                <!-- D917 (Jonathan : « pas de bouton Réglages sur l'illustration de la chaudière, ça fait doublon ») : la carte des
+                     chaudières n'ouvre rien ; leurs réglages sont dans la boîte Combustible. -->
+                <svelte:element
+                  this={piece === 'chaudiere' ? 'div' : 'button'}
                   class="ouvrir"
-                  aria-pressed={choisi}
-                  disabled={debut}
-                  onclick={() => basculer({ genre: 'etage', ligne: i, piece })}
+                  class:fixe={piece === 'chaudiere'}
+                  aria-pressed={piece === 'chaudiere' ? undefined : choisi}
+                  disabled={piece === 'chaudiere' ? undefined : debut}
+                  onclick={piece === 'chaudiere' ? undefined : () => basculer({ genre: 'etage', ligne: i, piece })}
+                  role={piece === 'chaudiere' ? undefined : 'button'}
                 >
                   <span class="photo">
                     <img src={PHOTOS_PIECES[piece]} alt="" />
-                    <span class="regl">{t.reglages_etage}</span>
+                    {#if piece !== 'chaudiere'}<span class="regl">{t.reglages_etage}</span>{/if}
                   </span>
                   <!-- D886 : d'abord ce que l'étage donne (le chiffre en grand, à la couleur de l'eau, de la vapeur ou
                        du courant), puis sa charge sur sa capacité, puis ce qu'il reçoit. -->
@@ -408,12 +414,41 @@
                     <span class="usage" class:frein role="img" aria-label={remplir(t.usage, { pct: nombre(usage * 100), cap: nombre(cap), unite: UNITES[piece] })}>
                       <span style:width="{usage * 100}%"></span>
                     </span>
+                    {#if piece === 'chaudiere'}
+                      <!-- D917 (Jonathan) : ce que l'équipement consomme par rapport à ce qui est disponible (eau, combustible),
+                           ce qu'il produit, et son efficacité par rapport à ce qu'il produirait au maximum, nourri à la
+                           capacité de toutes ses chaudières. -->
+                      {@const gens = ligne.chaudieres.flatMap((g) => (g === null ? [] : [catalogue.centrale.generation[g]]))}
+                      {@const capEau = gens.reduce((somme, g) => somme + g.chaudiere_m3h, 0)}
+                      {@const vmax = gens.reduce((somme, g) => somme + g.chaudiere_m3h * g.vapeur_par_m3, 0)}
+                      {@const kg = calcul?.combustible_kg_h ?? 0}
+                      {@const dispo = calcul?.combustible ? (centrale.stock[calcul.combustible] ?? 0) : 0}
+                      {@const vapeur = calcul?.vapeur_th ?? 0}
+                      <span class="bilan-ch">
+                        <span class="r"><span class="fl">{tb.eau}</span><span class="v"><b>{nombre(calcul?.eau_m3h ?? 0, 1)}</b> / {nombre(capEau)} m³/h</span></span>
+                        <span class="r">
+                          <span class="fl">{tb.combustible}</span>
+                          <span class="v">
+                            {#if calcul?.combustible && kg > 0}
+                              <b>{nombre(kg, 1)}</b> kg/h · {remplir(tb.dispo, { kg: poids(dispo) })}
+                            {:else}
+                              <b>0</b> kg/h · {ligne.combustible_coupe ? tb.coupe : tb.aucun}
+                            {/if}
+                          </span>
+                        </span>
+                        <span class="r"><span class="fl">{tb.produit}</span><span class="v"><b>{nombre(vapeur, 1)}</b> / {nombre(vmax, 1)} t/h</span></span>
+                        <span class="r" class:wa={vmax > 0 && vapeur / vmax < 0.5}>
+                          <span class="fl">{tb.efficacite}</span><span class="v"><b>{nombre(vmax > 0 ? (vapeur / vmax) * 100 : 0)} %</b></span>
+                        </span>
+                      </span>
+                    {:else}
                     <span class="usage-txt" class:frein>
                       {#if frein}{t.bride} · {/if}{arret ? t.f_arret_court : remplir(t.usage, { pct: nombre(usage * 100), cap: nombre(cap), unite: UNITES[piece] })}
                     </span>
                     <span class="recoit"><span class="fl">{t.recoit}</span>{fluxEntree(ligne, calcul, piece)}</span>
+                    {/if}
                   </span>
-                </button>
+                </svelte:element>
                 <!-- Dessous, ses emplacements : une case par pièce posée ou à poser, puis le prochain, fermé. -->
                 <div class="cases">
                   {#each { length: places } as _, place (place)}
@@ -480,8 +515,42 @@
                   {@const valeur = brouillon[cle] ?? partDe(ligne, id)}
                   {@const max = maxPour(ligne, id)}
                   <!-- D907 : l'encart n'apparaît qu'avec un abonnement en cours (Jonathan). -->
-                  <div class="encart {id}" class:actif={partDe(ligne, id) > 0}>
-                    <p class="et"><span class="voyant" aria-hidden="true"></span>{id === 'eau' ? ta.eau : ta.gaz}</p>
+                  <div class="encart {id}" class:actif={partDe(ligne, id) > 0 && !(id === 'eau' && ligne.abo_eau_coupe)}>
+                    <p class="et">
+                      <span class="voyant" aria-hidden="true"></span>{id === 'eau' ? ta.eau : ta.gaz}
+                      {#if id === 'eau'}
+                        <button
+                          class="en-regl"
+                          aria-pressed={estSelection({ genre: 'abo_eau', ligne: i })}
+                          disabled={debut}
+                          onclick={() => basculer({ genre: 'abo_eau', ligne: i })}
+                        >
+                          {t.reglages_etage}
+                        </button>
+                      {/if}
+                    </p>
+                    {#if id === 'eau'}
+                      <!-- D917 (Jonathan : « un bouton pour activer ou désactiver l'abonnement eau pour la ligne, et un réglage
+                           pour choisir la quantité voulue, qui s'ouvre dans le panneau pour confirmer ») -->
+                      <p class="enote">
+                        {remplir(ta.part_ligne, { n: nombre(partDe(ligne, 'eau')), max: nombre(max), unite: UNITE_ABO.eau })}
+                      </p>
+                      <p class="enote">
+                        {remplir(ta.recu_ligne, { n: nombre(recuPar(calcul, 'eau'), 1), unite: UNITE_ABO.eau })} ·
+                        {remplir(ta.sur_abonnement, { n: nombre(capaciteAbo('eau')), unite: UNITE_ABO.eau })}
+                      </p>
+                      {#if ligne.abo_eau_fin > vue.maintenant}
+                        <p class="enote wa">{remplir(ta.attente, { temps: dureeJeuReel(ligne.abo_eau_fin - vue.maintenant) })}</p>
+                      {/if}
+                      <div class="marche" role="group" aria-label={ta.eau}>
+                        {#each [false, true] as coupe (coupe)}
+                          {@const pris = ligne.abo_eau_coupe === coupe}
+                          <button class:pris class:coupe aria-pressed={pris} disabled={jeu.occupe || debut || pris} onclick={() => void agir({ type: 'couper_abonnement_eau', ligne: i, coupe })}>
+                            {coupe ? t.entree.desactive : t.entree.active}
+                          </button>
+                        {/each}
+                      </div>
+                    {:else}
                       <label class="curseur">
                         <span class="enote">{remplir(ta.part, { unite: UNITE_ABO[id] })}</span>
                         <input
@@ -500,32 +569,35 @@
                         {remplir(ta.recu_ligne, { n: nombre(recuPar(calcul, id), 1), unite: UNITE_ABO[id] })} ·
                         {remplir(ta.sur_abonnement, { n: nombre(capaciteAbo(id)), unite: UNITE_ABO[id] })}
                       </p>
+                    {/if}
                   </div>
                 {/if}
                 {#if piece === 'pompe' && mode === 'pompe'}
                   <!-- D916 (Jonathan : « dans la ligne 1, dans la colonne où il y a l'abonnement eau, mets en dessous une
                        catégorie nappe phréatique avec un choix, par exemple nappe de surface 50 m³ ; plus tard, quand le joueur
                        aura fait la recherche, il pourra choisir nappe à 50 m, 500 m… ») : la nappe borne le débit des pompes. -->
+                  <!-- D917 (Jonathan : « le choix de la nappe se fait depuis un bouton Réglages qui s'ouvre dans un panneau, avec un
+                       délai avant de pouvoir en changer ») -->
+                  {@const n = catalogue.centrale.nappe[ligne.nappe]}
                   <div class="encart nappe actif">
-                    <p class="et"><span class="voyant" aria-hidden="true"></span>{ta.nappe}</p>
-                    <div class="nappes" role="radiogroup" aria-label={ta.nappe}>
-                      {#each catalogue.centrale.nappe as n, k (n.id)}
-                        {@const pris = ligne.nappe === k}
-                        <button
-                          class="nappe-choix"
-                          class:pris
-                          role="radio"
-                          aria-checked={pris}
-                          disabled={jeu.occupe || debut || pris || n.recherche}
-                          onclick={() => void agir({ type: 'choisir_nappe', ligne: i, nappe: k })}
-                        >
-                          <span>{nomsNappes[n.id] ?? n.id}</span>
-                          <b>{nombre(n.debit_m3h)} m³/h</b>
-                          {#if n.recherche}<small>{ta.apres_recherche}</small>{/if}
-                        </button>
-                      {/each}
-                    </div>
+                    <p class="et">
+                      <span class="voyant" aria-hidden="true"></span>{ta.nappe}
+                      <button
+                        class="en-regl"
+                        aria-pressed={estSelection({ genre: 'nappe', ligne: i })}
+                        disabled={debut}
+                        onclick={() => basculer({ genre: 'nappe', ligne: i })}
+                      >
+                        {t.reglages_etage}
+                      </button>
+                    </p>
+                    {#if n}
+                      <p class="nappe-nom"><b>{nomsNappes[n.id] ?? n.id}</b> · {remplir(ta.jusqu_a, { n: nombre(n.debit_m3h) })}</p>
+                    {/if}
                     <p class="enote">{remplir(ta.aspire_ligne, { n: nombre(calcul?.eau_pompes_m3h ?? 0, 1) })}</p>
+                    {#if ligne.nappe_fin > vue.maintenant}
+                      <p class="enote wa">{remplir(ta.attente_nappe, { temps: dureeJeuReel(ligne.nappe_fin - vue.maintenant) })}</p>
+                    {/if}
                   </div>
                 {/if}
               </div>
@@ -595,8 +667,13 @@
   .abonnement {
     container-type: inline-size;
   }
-  /* V5 (15) : le fond sombre des autres bâtiments (avant : presque transparent, la photo se mêlait aux machines). */
+  /* V5 (15) : le fond sombre des autres bâtiments. D917 (Jonathan : « le fond de la salle des machines doit être sombre ») :
+     presque opaque, la photo du bâtiment ne passe plus au travers. */
   .panel.salle,
+  .panel.abonnement {
+    background: rgba(3, 7, 15, 0.96);
+    backdrop-filter: blur(12px);
+  }
   small {
     font-size: 0.62em;
     color: #8fb0d3;
@@ -950,6 +1027,35 @@
     background: #ffb547;
     opacity: 1;
   }
+  .ouvrir.fixe {
+    cursor: default;
+  }
+  .bilan-ch {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(120, 190, 255, 0.12);
+    font-size: 12px;
+    color: #a9bfd8;
+  }
+  .bilan-ch .r {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .bilan-ch .v {
+    text-align: right;
+  }
+  .bilan-ch b {
+    font: 400 12px var(--mono);
+    color: #e8f3ff;
+  }
+  .bilan-ch .wa b {
+    color: #ffb547;
+  }
   .usage-txt {
     font-size: 11.5px;
     color: #8fa6c2;
@@ -1044,46 +1150,23 @@
   .encart.nappe {
     border-color: rgba(63, 214, 198, 0.6);
   }
-  .nappes {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+  .nappe-nom {
+    margin: 0;
+    font-size: 12.5px;
+    color: #a9bfd8;
   }
-  .nappe-choix {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 2px 8px;
-    padding: 6px 8px;
-    border: 1px solid rgba(120, 190, 255, 0.22);
-    background: rgba(2, 6, 14, 0.6);
-    color: #c9dbef;
-    font-size: 12px;
-    text-align: left;
-    cursor: pointer;
-  }
-  .nappe-choix b {
-    font: 400 12px var(--mono);
+  .nappe-nom b {
+    font-weight: 600;
     color: #e8f3ff;
   }
-  .nappe-choix small {
-    flex-basis: 100%;
-    font-size: 11px;
-    color: #7d95b8;
+  .et .en-regl {
+    margin-left: auto;
   }
-  .nappe-choix.pris {
-    border-color: #3fd6c6;
-    background: rgba(63, 214, 198, 0.14);
-    color: #e8f3ff;
-    cursor: default;
+  .enote.wa {
+    color: #ffb547;
   }
-  .nappe-choix:hover:not(:disabled) {
-    border-color: #43d1ff;
-  }
-  .nappe-choix:disabled:not(.pris) {
-    opacity: 0.55;
-    cursor: not-allowed;
+  .encart .marche {
+    margin: 2px 0 0;
   }
   .nappe.actif .voyant {
     background: #3fd6c6;

@@ -50,6 +50,8 @@ export type Portrait = {
   /** Petite ligne sous le chiffre. */
   pied: string;
   fiche: VueBatiment;
+  /** D917 : la phrase d'état ne dit que le niveau et la consommation : pas de ligne d'état sur la page. */
+  banal?: boolean;
 };
 
 function tonnes(kg: number): string {
@@ -222,6 +224,7 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
       ...commun,
       statut: 'ok',
       texte: remplir(c.autre_etat, { n: fiche.niveau, mw: mw(fiche.consommation_mw) }),
+      banal: true,
       chiffre: nombre(fiche.consommation_mw, fiche.consommation_mw % 1 === 0 ? 0 : 1),
       unite: 'MW',
       usage: null,
@@ -235,6 +238,7 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
     ...commun,
     statut: 'ok',
     texte: remplir(c.autre_etat, { n: fiche.niveau, mw: mw(fiche.consommation_mw) }),
+    banal: true,
     chiffre: nombre(fiche.consommation_mw, fiche.consommation_mw % 1 === 0 ? 0 : 1),
     unite: 'MW',
     usage: null,
@@ -656,6 +660,19 @@ export function placesModules(catalogue: Donnees, vue: VueBase, batiment: IdBati
   if (batiment !== 'chantier') return 0;
   const c = catalogue.production.chantier;
   return c.places_base + Math.floor((vue.etat.batiments.chantier?.niveau ?? 0) / Math.max(1, c.places_tous_les));
+}
+
+/** D917 : les bâtiments rangés comme la Centrale, une sous-page Fonctionnement qui résume et une par ligne. */
+export const A_LIGNES: IdBatiment[] = ['foreuse', 'raffinerie', 'chantier'];
+
+/** D917 : le nombre de lignes ouvertes d'un bâtiment à son niveau. */
+export function nombreLignes(catalogue: Donnees, vue: VueBase, batiment: IdBatiment): number {
+  const niveau = vue.etat.batiments[batiment]?.niveau ?? 0;
+  const p = catalogue.production;
+  if (batiment === 'foreuse') return niveau === 0 ? 1 : p.foreuse.cases_base + Math.floor(niveau / p.foreuse.cases_tous_les);
+  if (batiment === 'raffinerie') return 1 + Math.floor(niveau / Math.max(1, p.raffinerie.lignes_tous_les));
+  if (batiment === 'chantier') return placesModules(catalogue, vue, 'chantier');
+  return 0;
 }
 
 /** Un morceau de texte : simple, ou le nom d'un bâtiment (que l'on montre avec son symbole). */

@@ -7,7 +7,7 @@
   // en route (Allumer, Activer…) se place sous le nom, et le contenu est celui que l'IA a déjà rallumé.
   import { agir, jeu } from '../../lib/base.svelte';
   import { chiffresTete } from '../../lib/chiffres';
-  import { couleurEtat, nomFamille, type Portrait, TEINTES, texteFrein } from '../../lib/batiments';
+  import { couleurEtat, nomFamille, type Portrait, TEINTES, texteFrein, A_LIGNES, nombreLignes } from '../../lib/batiments';
   import { CHEMIN_RESUME } from '../../lib/ecrans';
   import { duree, mw, nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
@@ -139,6 +139,11 @@
       liste.push({ id: 'contenu', nom: o.contenu, probleme: portrait.statut !== 'ok' });
     } else {
       liste.push({ id: 'fonction', nom: o.fonction, probleme: frein !== null && !discret });
+      // D917 (Jonathan : « l'Excavation et les autres bâtiments s'organisent comme la Centrale : une sous-page
+      // Fonctionnement qui résume tout, et des sous-pages pour leurs lignes »).
+      if (A_LIGNES.includes(id)) {
+        for (let i = 0; i < nombreLignes(jeu.catalogue!, vue, id); i++) liste.push({ id: `ligne_${i}`, nom: remplir(o.ligne, { n: i + 1 }) });
+      }
       if (stockage) liste.push({ id: 'stockage', nom: o.stockage, probleme: pctStock >= 90 });
     }
     liste.push({ id: 'niveau', nom: o.niveau });
@@ -338,8 +343,9 @@
 
     <section class="partie">
       <!-- L'état en une ligne (v4) ; la Salle des machines dit déjà tout de ses lignes. -->
-      <!-- D916 (Jonathan) : au Quai, pas de ligne « Niveau 0 · consomme … MW » ; seulement s'il y a un souci. -->
-      {#if !(id === 'centrale' && ['machines', 'pompe', 'chaudiere', 'turbine'].includes(onglet)) && !(id === 'quai' && ton === 'vert')}
+      <!-- D916, D917 (Jonathan : « pas besoin de renseigner combien consomme un bâtiment dans sa page ») : pas de ligne
+           « Niveau 0 · consomme … MW » ; seulement s'il y a un souci. -->
+      {#if !(id === 'centrale' && ['machines', 'pompe', 'chaudiere', 'turbine'].includes(onglet)) && !(portrait.banal && ton === 'vert' && verdict.titre === portrait.texte)}
         <div class="etat-ligne {ton}" role="status">
           <span class="pt"></span>
           <b>{verdict.titre}</b>
@@ -351,7 +357,7 @@
       {:else if id === 'centrale'}
         <Centrale {vue} {onglet} {ouvrir} />
       {:else}
-        <PageBatiment {vue} {portrait} {onglet} />
+        <PageBatiment {vue} {portrait} {onglet} {ouvrir} toutes={debut} />
       {/if}
     </section>
   {/if}

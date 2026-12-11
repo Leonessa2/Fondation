@@ -43,6 +43,11 @@ auto_reserve_pct = 10.0
 # prend au plus turbine_th (le surplus est perdu) et donne mw_par_th MW par tonne. Plusieurs turbines d'une ligne se
 # partagent la vapeur à parts égales. Exemple de Jonathan : 10 m³ d'eau → 22 t de vapeur → la turbine en prend 20.
 # PROVISOIRE (Q-K136) : mêmes MW qu'avant pour une ligne d'une génération (d'origine 40, Gen I 80, Gen II 140,8 MW).
+# D917 : changer de nappe, ou la part de l'abonnement eau d'une ligne, se règle dans le visiophone et bloque le réglage
+# suivant un moment (secondes réelles ; PROVISOIRE, Q-K142).
+delai_nappe_s = 7200
+delai_abonnement_s = 1800
+
 [[generation]]
 pompe_m3h = 20.0
 pompe_mw = 1.0

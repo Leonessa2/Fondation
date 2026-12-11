@@ -58,6 +58,8 @@
   import Lot from './Lot.svelte';
   import Puissance from './Puissance.svelte';
   import ReglagesEtage from './ReglagesEtage.svelte';
+  import ReglagesNappe from './ReglagesNappe.svelte';
+  import ReglagesAboEau from './ReglagesAboEau.svelte';
   import ReglagesSource from './ReglagesSource.svelte';
 
   // `batiment` : le bâtiment ouvert, qui décide de ce qu'on propose pour l'objet sélectionné.
@@ -383,6 +385,10 @@
                 ? tc.sources.titre
                 : s.genre === 'source'
                   ? textes.jeu.mine.titre_reglages
+                : s.genre === 'nappe'
+                  ? tc.abos.nappe
+                : s.genre === 'abo_eau'
+                  ? tc.abos.eau
               : s.genre === 'combustibles'
                 ? t.titre_combustibles
                 : s.genre === 'equipement'
@@ -445,6 +451,10 @@
         return a(BATIMENTS.centrale, t.titre_puissance, tc.reglages_generaux, undefined, BANNIERES.centrale);
       case 'source':
         return a(BATIMENTS.foreuse, noms.foreuse.nom, remplir(t.ligne_n, { n: s.ligne + 1 }), undefined, BANNIERES.foreuse);
+      case 'nappe':
+        return a(PIECES.pompe, tc.abos.nappe, remplir(t.ligne_n, { n: s.ligne + 1 }), undefined, PHOTOS_PIECES.pompe);
+      case 'abo_eau':
+        return a(PIECES.pompe, tc.abos.eau, remplir(t.ligne_n, { n: s.ligne + 1 }), undefined, PHOTOS_PIECES.pompe);
       case 'etage':
         return a(PIECES[s.piece], tc.etages[s.piece], remplir(t.ligne_n, { n: s.ligne + 1 }), undefined, PHOTOS_PIECES[s.piece]);
       case 'vaisseau': {
@@ -926,6 +936,10 @@
         <button class="btn sm ghost bloc" onclick={() => basculer({ genre: 'combustibles', ligne: null })}>{tc.ordre_combustibles}</button>
       {:else if s.genre === 'source'}
         <ReglagesSource {vue} ligne={s.ligne} />
+      {:else if s.genre === 'nappe'}
+        <ReglagesNappe {vue} ligne={s.ligne} />
+      {:else if s.genre === 'abo_eau'}
+        <ReglagesAboEau {vue} ligne={s.ligne} />
       {:else if s.genre === 'etage'}
         <ReglagesEtage {vue} ligne={s.ligne} piece={s.piece} />
       {:else if chantier && s.genre === 'travaux'}

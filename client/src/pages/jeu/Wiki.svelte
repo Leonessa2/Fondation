@@ -447,7 +447,7 @@
       </tbody>
     </table>
 
-    <h3 id="wiki-centrale">Centrale (D578, D884, D905, D906, D907, D908, D909, D910, D911, D912, D913, D914, D915, D916)</h3>
+    <h3 id="wiki-centrale">Centrale (D578, D884, D905, D906, D907, D908, D909, D910, D911, D912, D913, D914, D915, D916, D917)</h3>
     <p class="note">
       Sous-pages (D908) : <b>Machines</b> résume les lignes (ce que donne chaque étage, sa charge, les MW nets ; un clic sur un étage
       ouvre sa sous-page) ; <b>Pompes</b>, <b>Chaudières</b> et <b>Turbines</b> montrent toutes les lignes, une par rangée, avec la seule colonne de
@@ -455,7 +455,14 @@
       <b>Puissance</b> ; <b>Niveau</b>. Chaque sous-page a la ligne <b>Modules</b> (les outils de la Centrale). Sur Machines, les trois
       abonnements (eau, gaz, électricité) ont leur fenêtre <b>Abonnement</b>, au-dessus de la salle des machines (D915, D916). Sur Pompes,
       chaque ligne choisit sa <b>nappe phréatique</b>, sous l’abonnement eau (D916) : c’est là que ses pompes aspirent, et elles n’en
-      tirent pas plus que son débit : {(c.centrale.nappe ?? []).map((n) => `${({ surface: 'nappe de surface', a_50m: 'nappe à 50 m', a_500m: 'nappe à 500 m' } as Record<string, string>)[n.id] ?? n.id} ${nombre(n.debit_m3h)} m³/h${n.recherche ? ' (après la recherche)' : ''}`).join(', ')}. Les <b>Réglages généraux</b>
+      tirent pas plus que son débit : {(c.centrale.nappe ?? []).map((n) => `${({ surface: 'nappe de surface', a_50m: 'nappe à 50 m', a_500m: 'nappe à 500 m' } as Record<string, string>)[n.id] ?? n.id} ${nombre(n.debit_m3h)} m³/h${n.recherche ? ' (après la recherche)' : ''}`).join(', ')}.
+      La nappe se choisit par le bouton <b>Réglages</b> de sa case, dans le panneau : on voit l’eau des pompes et les MW nets de la ligne avant
+      et après, puis on confirme ; ensuite, plus de changement pendant {dureeJeuReel(c.centrale.delai_nappe_s)} (D917). L’abonnement eau de
+      chaque ligne a ses boutons <b>Activé</b> / <b>Désactivé</b> (désactivé, sa part reste réservée mais la ligne n’en reçoit rien) et un
+      bouton <b>Réglages</b> : un curseur qui simule l’eau reçue et les MW nets, puis « Confirmer » ; ensuite, plus de changement pendant
+      {dureeJeuReel(c.centrale.delai_abonnement_s)} (D917). La carte des chaudières n’ouvre plus de panneau : elle donne l’eau prise sur ce
+      que ses chaudières peuvent prendre, le combustible brûlé et ce qui reste au stockage, la vapeur produite sur la vapeur maximale, et
+      son <b>efficacité</b> (D917). Les <b>Réglages généraux</b>
       ne sont que sur Machines (D913). <b>Poser une pièce</b> (D913) : un emplacement libre ne s’ouvre pas ; l’inventaire de chaque sous-page
       ne propose que ce qui s’y pose (les pompes sur Pompes, les chaudières et les combustibles sur Chaudières, les turbines sur Turbines,
       les outils et modules sur Machines et les étages) ; un clic sur la pièce ouvre sa fiche, qui l’active dans une ligne. Une pièce posée
@@ -504,6 +511,12 @@
     <p class="note">
       Tout ce que fore l’Excavation va dans <b>son stockage</b> ({nombre(c.batiments.batiment.find((b) => b.id === 'foreuse')?.stockage_kg ?? 0)} kg au
       niveau 0) : plein, elle s’arrête. Le joueur le vide régulièrement vers l’Entrepôt (« Vider vers l’Entrepôt »), D887.
+    </p>
+    <p class="note">
+      <b>Onglets</b> (D917) : comme la Centrale, l’Excavation, la Raffinerie et le Chantier ont un onglet <b>Fonctionnement</b> qui résume
+      leurs lignes (ce que chacune traite, son débit, son état ; un clic ouvre sa sous-page) et montre le niveau du stockage avec « Vider vers
+      l’Entrepôt », puis un onglet par ligne (<b>Ligne 1</b>, <b>Ligne 2</b>…). Quand le stockage d’un bâtiment atteint
+      {nombre(90)} % de sa capacité, le Canal Radio l’annonce une fois (de nouveau après être redescendu sous 85 %) ; pas pour la Centrale.
     </p>
     <table>
       <thead><tr><th></th><th>Robot</th><th>kg/h</th><th>MW</th></tr></thead>

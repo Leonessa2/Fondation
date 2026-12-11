@@ -63,6 +63,11 @@ pub enum Evenement {
         fin: i64,
         perte_pct: f64,
     },
+    /// D917 : le stockage d'un bâtiment atteint 90 % de sa capacité.
+    StockagePresquePlein {
+        batiment: crate::types::IdBatiment,
+        pct: f64,
+    },
     /// Blackout à la Capitale (D811) : radars aveugles jusqu'à `fin` ; `abonne` si la base était branchée
     /// à l'électricité ou au gaz (son abonnement continue de la fournir, Q-K86).
     Blackout {

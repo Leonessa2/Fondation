@@ -179,6 +179,9 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     // La forme de l'équipage est écrite à cette heure (D609).
     crate::equipage::regler_tous(d, etat, maintenant);
     crate::interet::expirer(etat, maintenant);
+    if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
+        crate::stockage::alerter(d, etat, maintenant);
+    }
 }
 
 fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
