@@ -396,6 +396,14 @@ pub enum Action {
     },
     /// D945 : retirer le train du service, vers l'Entrepôt.
     RangerTrain,
+    /// D951 : monter une tourelle de l'Entrepôt sur le train à l'arrêt.
+    MonterTourelleTrain {
+        objet: String,
+    },
+    /// D951 : démonter une tourelle du train à l'arrêt, vers l'Entrepôt.
+    DemonterTourelleTrain {
+        position: usize,
+    },
     /// D946 : le train ravitaille un bastion depuis l'Entrepôt (ligue Logistic).
     RavitaillerBastionTrain {
         bastion: usize,
@@ -732,6 +740,8 @@ pub enum Refus {
     CoursePrise,
     /// D950 : tu ne peux pas retirer ce colis.
     RetraitInterdit,
+    /// D951 : le train prend le dernier emplacement de flotte, et une flotte y est formée.
+    EmplacementTrainPris,
 }
 
 impl Refus {
@@ -1988,10 +1998,8 @@ fn appliquer(
         }
 
         Action::FormerFlotte { flotte, position } => {
-            let nombre = d
-                .production
-                .spatioport
-                .flottes(etat.niveau(IdBatiment::Spatioport)) as usize;
+            // D951 : sans le dernier emplacement si le train est en service.
+            let nombre = crate::fret::emplacements_flottes(d, etat);
             if *flotte >= nombre {
                 return Err(Refus::EmplacementInconnu);
             }
@@ -3079,6 +3087,12 @@ fn appliquer(
         }
         Action::AttelerWagons { wagons } => crate::fret::atteler(d, etat, *wagons, maintenant),
         Action::RangerTrain => crate::fret::ranger(d, etat, maintenant),
+        Action::MonterTourelleTrain { objet } => {
+            crate::fret::monter_tourelle(d, etat, objet, maintenant)
+        }
+        Action::DemonterTourelleTrain { position } => {
+            crate::fret::demonter_tourelle(d, etat, *position, maintenant)
+        }
         Action::RavitaillerBastionTrain {
             bastion,
             munitions_kg,
@@ -3746,7 +3760,10 @@ fn verifier_retrogradation(
         }
         IdBatiment::Spatioport => {
             let regles = &d.production.spatioport;
-            let formees = etat.flottes.iter().skip(regles.flottes(nouveau) as usize);
+            // D951 : le train en service garde le dernier emplacement.
+            let libres = (regles.flottes(nouveau) as usize)
+                .saturating_sub(usize::from(etat.train.is_some()));
+            let formees = etat.flottes.iter().skip(libres);
             if vaisseaux_actifs(etat) > regles.places(nouveau)
                 || formees.into_iter().any(|f| !f.vaisseaux.is_empty())
             {

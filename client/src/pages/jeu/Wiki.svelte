@@ -230,6 +230,13 @@
       Logistic envoie aussi ses propres marchandises avec son train, sans prix.
     </p>
     <p class="note">
+      <b>Le train est un vaisseau</b> (D951) : il est fait d’un châssis train (au Chantier, avec son plan : le cadeau
+      d’adhésion Logistic) et d’un moteur rail (fabriqué par les Workers), plus ses wagons ; une ancienne locomotive vaut
+      encore les deux. En service, il prend le dernier emplacement de flotte du Spatioport. Il file à
+      {c.ligues.train.vitesse_kmh} km/h à vide et perd jusqu’à {c.ligues.train.charge_pct} % de sa vitesse plein ; ses
+      tourelles (jusqu’à {c.ligues.train.tourelles_max}, montées en gare) comptent dans la charge.
+    </p>
+    <p class="note">
       <b>Le train ravitaille le front</b> (D946) : depuis le Quai, un Logistic charge munitions, carburant et plaques de son
       Entrepôt ; le train file à la gare du Superviseur le plus proche du bastion, qui le livre. Seul ce qui tient dans le dépôt
       part. Il touche la <b>prime entière</b> et le civisme, comme s’il l’avait portée lui-même, sans acheminement à payer.

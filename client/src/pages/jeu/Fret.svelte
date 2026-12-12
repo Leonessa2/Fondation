@@ -38,6 +38,24 @@
   const maintenant = $derived(vue.maintenant);
   const capacite = $derived(train ? train.wagons * regles.wagon_kg : 0);
   const enStockN = (o: string) => (vue.etat.entrepot as Record<string, number>)[o] ?? 0;
+  // D951 : le train est fait d'un châssis train et d'un moteur rail (ou d'une ancienne locomotive).
+  const pieces = $derived(
+    (enStockN(regles.chassis) >= 1 && enStockN(regles.moteur) >= 1) || enStockN(regles.locomotive) >= 1,
+  );
+  // D951 : sa vitesse selon sa charge (ses tourelles comptent).
+  const poidsTourelles = $derived((train?.tourelles ?? []).reduce((s, o) => s + (fiche(o)?.poids_kg ?? 0), 0));
+  const vitesse = (kg: number) =>
+    regles.vitesse_kmh * (1 - (regles.charge_pct / 100) * Math.min(1, (kg + poidsTourelles) / Math.max(1, capacite)));
+  const tourellesStock = $derived(
+    Object.entries(vue.etat.entrepot as Record<string, number>)
+      .filter(([o, n]) => o.startsWith('tourelle_') && n >= 1)
+      .map(([o]) => o)
+      .sort((a, b) => nomObjet(a).localeCompare(nomObjet(b))),
+  );
+  let tourelle = $state('');
+  $effect(() => {
+    if (!tourellesStock.includes(tourelle)) tourelle = tourellesStock[0] ?? '';
+  });
 
   const envois = $derived(bourse?.envois ?? []);
   const ouverts = $derived(envois.filter((e) => e.arrivee === null && !e.de_moi && e.limite > maintenant));
@@ -166,12 +184,20 @@
     <div class="bloc train">
       <h4>{t.train}</h4>
       {#if train === null}
-        <p>{remplir(t.sans_train, { loco: nombre(enStockN(regles.locomotive)), wagons: nombre(enStockN(regles.wagon)) })}</p>
+        <p>
+          {remplir(t.sans_train, {
+            chassis: nombre(enStockN(regles.chassis)),
+            moteur: nombre(enStockN(regles.moteur)),
+            wagons: nombre(enStockN(regles.wagon)),
+          })}
+          {#if enStockN(regles.locomotive) >= 1}{remplir(t.ancienne_locomotive, { n: nombre(enStockN(regles.locomotive)) })}{/if}
+        </p>
+        <p class="note">{t.emplacement}</p>
         <div class="rangee">
           <label>{t.wagons} <input type="number" min="1" max={regles.wagons_max} bind:value={wagons} /></label>
           <button
             class="btn plein"
-            disabled={jeu.occupe || enStockN(regles.locomotive) < 1 || enStockN(regles.wagon) < wagons}
+            disabled={jeu.occupe || !pieces || enStockN(regles.wagon) < wagons}
             onclick={() => void agir({ type: 'mettre_train_en_service', wagons }, t.en_service)}
           >
             {t.mettre_en_service}
@@ -184,6 +210,10 @@
             temps: duree(Math.max(0, train.libre_a - maintenant)),
           })}
           · {remplir(t.capacite, { wagons: train.wagons, kg: poids(capacite) })}
+        </p>
+        <p class="note">
+          {remplir(t.vitesse, { vide: nombre(Math.round(vitesse(0))), plein: nombre(Math.round(vitesse(capacite))) })}
+          · {t.emplacement_pris}
         </p>
         <div class="rangee">
           <button
@@ -205,6 +235,39 @@
             onclick={() => void agir({ type: 'ranger_train' }, t.range)}>{t.ranger}</button
           >
         </div>
+        <h4>{remplir(t.tourelles, { n: train.tourelles.length, max: regles.tourelles_max })}</h4>
+        {#if train.tourelles.length > 0}
+          <ul class="tourelles">
+            {#each train.tourelles as o, i (i)}
+              <li>
+                <span>{nomObjet(o)}</span>
+                <button
+                  class="btn sm"
+                  disabled={jeu.occupe || train.libre_a > maintenant}
+                  onclick={() => void agir({ type: 'demonter_tourelle_train', position: i }, t.tourelle_demontee)}
+                  >{t.demonter}</button
+                >
+              </li>
+            {/each}
+          </ul>
+        {/if}
+        {#if train.tourelles.length < regles.tourelles_max}
+          {#if tourellesStock.length === 0}
+            <p class="note">{t.sans_tourelle}</p>
+          {:else}
+            <div class="rangee">
+              <select bind:value={tourelle} aria-label={t.tourelle}>
+                {#each tourellesStock as o (o)}<option value={o}>{nomObjet(o)} · {nombre(enStockN(o))}</option>{/each}
+              </select>
+              <button
+                class="btn sm"
+                disabled={jeu.occupe || train.libre_a > maintenant || tourelle === ''}
+                onclick={() => void agir({ type: 'monter_tourelle_train', objet: tourelle }, t.tourelle_montee)}
+                >{t.monter}</button
+              >
+            </div>
+          {/if}
+        {/if}
         {#if fiches.length > 0}
           <h4>{t.bastion_titre}</h4>
           <p class="note">{t.bastion_aide}</p>
@@ -383,6 +446,12 @@
   }
   .etat {
     color: #7fe8dc;
+  }
+  ul.tourelles li {
+    grid-template-columns: 1fr auto;
+    border-top-color: rgba(157, 107, 255, 0.6);
+    font-size: 13px;
+    color: #c9d8ea;
   }
   .formulaire {
     display: grid;

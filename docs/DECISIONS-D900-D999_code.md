@@ -357,3 +357,29 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Interface** : au Quai, la partie « Courses » (expédier, tes courses avec annuler / faire chercher / qui peut retirer, à faire chercher, courses à prendre, tes livraisons). Le formulaire « Nouvel envoi » de la bourse est retiré ; les envois déjà faits finissent leur route. Canal Radio : « Le cargo a déposé ton colis à la gare ». Wiki à jour.
 - **Pas encore** : le train vaisseau (lot 3 : châssis train, moteur rail, emplacement de flotte, vitesse selon le chargement, tourelles, pillage), les voies, péages et abonnement (lot 4), les trains de la Capitale (lot 5). Un train qui prend plusieurs courses les fait **à la suite**, sans les regrouper dans un même trajet.
 - Tests : moteur 524 (`un_colis_va_a_la_gare_en_train_puis_a_la_base`), serveur 95 + 36. Le parcours `les_courses_de_gare_en_gare` couvre l'expédition, le refus de la même gare, le changement de retrait, la prise, le refus d'une seconde prise et d'une annulation, le retrait refusé à l'expéditeur, le paiement à l'action suivante et l'historique complet. Il couvre aussi le service public, la seconde main et le prix au Trésor, l'annulation et le prix rendu, et l'effacement refusé. Essai : colis de bauxite expédié à Hautbourg, pris par le train d'EssaiVue, retiré ; transporteur payé 150 TX ; un retrait avec le Quai occupé est refusé sans rien changer. Choix PROVISOIRES (Q-K162).
+
+**D951 · 12/12/2026 · Lot 3a de la refonte du train : le train est un vaisseau** (Jonathan, 12/12 : « oui lot 3 ») :
+- **Lot 3 coupé en deux.**
+  - 3a (ici) : construction, emplacement de flotte, vitesse selon la charge, tourelles, plan offert.
+  - 3b (à suivre) : le pillage par les autres planètes. Il faut voir le train sur la carte, le rattraper en route et livrer combat, avec ses suites : l'expéditeur perd son colis sans remboursement, le Logistic n'est pas payé, le voleur gagne le contenu.
+- **Construction.** Le train est fait d'un **châssis train** et d'un **moteur rail**, plus ses wagons.
+  - Le châssis se fabrique à la presse du Chantier, par tout colon, avec son **plan** (consommé), 30 plaques et 10 fils.
+  - Le moteur rail est fabriqué par les Workers (10 plaques, 15 fils).
+  - La locomotive ne se fabrique plus. Une ancienne locomotive vaut encore les deux, et un train mis en service avec elle la rend quand on le range.
+- **Cadeau d'adhésion Logistic** (Q-K156) : le plan du châssis train, une fois par compte. Ceux qui ont adhéré avant ne le reçoivent pas.
+- **Emplacement de flotte.** En service, le train prend le **dernier emplacement de flotte** du Spatioport, qui doit être vide (refus « emplacement_train_pris »).
+  - La barre de gauche montre une flotte de moins, et on ne forme plus de flotte à cet emplacement.
+  - Le Spatioport ne descend pas sous ce qu'il faut.
+  - Un train d'avant D951 à côté d'une flotte déjà formée là ne la cache pas.
+- **Vitesse selon la charge.** À vide, 300 km/h ; plein, il perd `charge_pct` = 40 % de sa vitesse.
+  - La charge, c'est le colis ou la cargaison, plus ses tourelles.
+  - Il rejoint la gare de départ à vide, puis file chargé.
+  - Le délai d'une course se juge sur le trajet chargé.
+- **Tourelles.** Jusqu'à 4, montées et démontées en gare, à l'arrêt, depuis l'Entrepôt (Quai, « Ton train »). Elles reviennent à l'Entrepôt quand on range le train.
+  - Elles ne tirent pas encore : le combat vient au lot 3b, avec leurs munitions.
+- **Pas encore** : le pillage (3b) ; les lignes, les dégâts des Superviseurs, les péages et l'abonnement (lot 4) ; les trains de la Capitale (lot 5). Les plans dans les camps de bandits et les épaves (Q-K154) viendront avec eux.
+- **Tests.**
+  - Moteur 526 : `le_train_est_un_vaisseau` couvre les pièces, l'emplacement pris ou libre, la vitesse vide et pleine, les tourelles (max, refus, en route), le rangement et l'ancien train. `le_plan_du_chassis_train` couvre les recettes et le cadeau.
+  - Serveur 95 + 36.
+  - Essai : tourelle laser montée sur le train d'EssaiVue ; 299 km/h à vide, 180 plein ; une seule flotte dans la barre.
+- Choix PROVISOIRES : Q-K163.

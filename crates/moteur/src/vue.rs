@@ -318,10 +318,8 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
             .production
             .spatioport
             .places(etat.niveau(IdBatiment::Spatioport)) as u32,
-        flottes: d
-            .production
-            .spatioport
-            .flottes(etat.niveau(IdBatiment::Spatioport)),
+        // D951 : le train en service prend un emplacement.
+        flottes: crate::fret::emplacements_flottes(d, &etat) as u32,
         tourelles: d
             .production
             .perimetre

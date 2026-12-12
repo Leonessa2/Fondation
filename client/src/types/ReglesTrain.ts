@@ -3,11 +3,27 @@
 /**
  * Les règles du train (bloc `[train]` de `ligues.toml`).
  */
-export type ReglesTrain = { locomotive: string, wagon: string, 
+export type ReglesTrain = { 
 /**
- * Sa vitesse, en km/h de jeu (plus que tout véhicule).
+ * D951 : le train est fait d'un châssis train et d'un moteur rail.
+ */
+chassis: string, moteur: string, 
+/**
+ * L'ancienne locomotive (D944), encore acceptée à la place des deux.
+ */
+locomotive: string, wagon: string, 
+/**
+ * Sa vitesse à vide, en km/h de jeu (plus que tout véhicule).
  */
 vitesse_kmh: number, 
+/**
+ * D951 : ce que coûte un train plein, en % de sa vitesse.
+ */
+charge_pct: number, 
+/**
+ * D951 : tourelles qu'il peut porter.
+ */
+tourelles_max: number, 
 /**
  * Les lignes ne vont pas en ligne droite : la distance à vol d'oiseau, multipliée.
  */

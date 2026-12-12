@@ -16,4 +16,12 @@ libre_a: number,
 /**
  * Ses courses pas encore finies.
  */
-courses: Array<Course>, };
+courses: Array<Course>, 
+/**
+ * D951 : ce dont il est fait (châssis et moteur rail) ; vide pour un train d'avant, fait d'une locomotive.
+ */
+pieces: Array<string>, 
+/**
+ * D951 : les tourelles montées dessus.
+ */
+tourelles: Array<string>, };

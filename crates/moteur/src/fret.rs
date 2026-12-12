@@ -31,10 +31,18 @@ pub const COLIS: &str = "colis";
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesTrain {
+    /// D951 : le train est fait d'un châssis train et d'un moteur rail.
+    pub chassis: String,
+    pub moteur: String,
+    /// L'ancienne locomotive (D944), encore acceptée à la place des deux.
     pub locomotive: String,
     pub wagon: String,
-    /// Sa vitesse, en km/h de jeu (plus que tout véhicule).
+    /// Sa vitesse à vide, en km/h de jeu (plus que tout véhicule).
     pub vitesse_kmh: f64,
+    /// D951 : ce que coûte un train plein, en % de sa vitesse.
+    pub charge_pct: f64,
+    /// D951 : tourelles qu'il peut porter.
+    pub tourelles_max: usize,
     /// Les lignes ne vont pas en ligne droite : la distance à vol d'oiseau, multipliée.
     pub detour: f64,
     /// Ce que porte un wagon (kg).
@@ -211,8 +219,8 @@ pub fn charger_colis(
 ) -> Result<(i64, i64), Refus> {
     logistic(etat)?;
     let train = etat.train.as_ref().ok_or(Refus::TrainAbsent)?;
-    let charge = train.libre_a.max(instant) + duree_s(d, &train.gare, de);
-    if charge + duree_s(d, de, vers) > charge + delai_s {
+    let charge = train.libre_a.max(instant) + duree_train_s(d, train, &train.gare, de, 0.0);
+    if duree_train_s(d, train, de, vers, poids) > delai_s {
         return Err(Refus::CourseTropLongue);
     }
     let arrivee = course(d, etat, de, vers, (COLIS, 1.0, poids), instant)?;
@@ -283,6 +291,12 @@ pub struct Train {
     /// Ses courses pas encore finies.
     #[serde(default)]
     pub courses: Vec<Course>,
+    /// D951 : ce dont il est fait (châssis et moteur rail) ; vide pour un train d'avant, fait d'une locomotive.
+    #[serde(default)]
+    pub pieces: Vec<String>,
+    /// D951 : les tourelles montées dessus.
+    #[serde(default)]
+    pub tourelles: Vec<String>,
 }
 
 /// Une course du train : d'une gare à l'autre, avec un envoi.
@@ -335,12 +349,57 @@ fn secondes(d: &Donnees, kmh: f64, de: Point, vers: Point, detour: f64) -> i64 {
     (distance(de, vers) * detour / u_s).ceil() as i64
 }
 
-/// Le temps du train d'une gare à l'autre.
+/// Le temps du train d'une gare à l'autre, à vide et sans tourelle.
 pub fn duree_s(d: &Donnees, de: &str, vers: &str) -> i64 {
-    let r = &d.ligues.train;
+    duree_vitesse_s(d, d.ligues.train.vitesse_kmh, de, vers)
+}
+
+fn duree_vitesse_s(d: &Donnees, kmh: f64, de: &str, vers: &str) -> i64 {
     match (point(d, de), point(d, vers)) {
-        (Some(a), Some(b)) => secondes(d, r.vitesse_kmh, a, b, r.detour),
+        (Some(a), Some(b)) => secondes(d, kmh, a, b, d.ligues.train.detour),
         _ => 0,
+    }
+}
+
+/// D951 : le poids de ses tourelles.
+pub fn tourelles_kg(d: &Donnees, train: &Train) -> f64 {
+    train.tourelles.iter().map(|t| d.poids_kg(t)).sum()
+}
+
+/// D951 (D948 : « sa vitesse dépend de son chargement ») : sa vitesse quand il porte `poids` kg ; ses tourelles
+/// comptent dans la charge. Plein, il perd `charge_pct` % de sa vitesse à vide.
+pub fn vitesse_kmh(d: &Donnees, train: &Train, poids: f64) -> f64 {
+    let r = &d.ligues.train;
+    let part = ((poids + tourelles_kg(d, train)) / capacite_kg(d, train).max(1.0)).clamp(0.0, 1.0);
+    r.vitesse_kmh * (1.0 - r.charge_pct / 100.0 * part)
+}
+
+/// D951 : le temps de ce train d'une gare à l'autre avec `poids` kg à bord.
+pub fn duree_train_s(d: &Donnees, train: &Train, de: &str, vers: &str, poids: f64) -> i64 {
+    duree_vitesse_s(d, vitesse_kmh(d, train, poids), de, vers)
+}
+
+/// D951 (D948 : « il utilise un emplacement de flotte ») : les emplacements de flotte libres pour les flottes ; le
+/// train en service prend le dernier. Un train mis en service avant D951 à côté d'une flotte formée là ne la cache
+/// pas : elle reste à sa place tant qu'elle a des véhicules.
+pub fn emplacements_flottes(d: &Donnees, etat: &EtatBase) -> usize {
+    let tous = d
+        .production
+        .spatioport
+        .flottes(etat.niveau(crate::types::IdBatiment::Spatioport)) as usize;
+    emplacements_libres(etat, tous)
+}
+
+/// D951 : les emplacements de flotte libres sur `tous`, selon le train et ce qui est formé au dernier.
+pub fn emplacements_libres(etat: &EtatBase, tous: usize) -> usize {
+    let dernier_pris = tous
+        .checked_sub(1)
+        .and_then(|i| etat.flottes.get(i))
+        .is_some_and(|f| !f.vaisseaux.is_empty());
+    if etat.train.is_some() && !dernier_pris {
+        tous.saturating_sub(1)
+    } else {
+        tous
     }
 }
 
@@ -394,17 +453,41 @@ pub fn mettre_en_service(
     if wagons == 0 || wagons > r.wagons_max {
         return Err(Refus::QuantiteInvalide);
     }
-    if etat.stock(&r.locomotive) < 1.0 || etat.stock(&r.wagon) < f64::from(wagons) {
+    // D951 : un châssis train et un moteur rail ; à défaut, une ancienne locomotive.
+    let pieces = if etat.stock(&r.chassis) >= 1.0 && etat.stock(&r.moteur) >= 1.0 {
+        vec![r.chassis.clone(), r.moteur.clone()]
+    } else if etat.stock(&r.locomotive) >= 1.0 {
+        vec![r.locomotive.clone()]
+    } else {
+        return Err(Refus::ObjetAbsent);
+    };
+    if etat.stock(&r.wagon) < f64::from(wagons) {
         return Err(Refus::ObjetAbsent);
     }
+    // D951 : il prend le dernier emplacement de flotte, qui doit être libre.
+    let dernier = emplacements_flottes(d, etat);
+    if dernier == 0 {
+        return Err(Refus::EmplacementInconnu);
+    }
+    if etat
+        .flottes
+        .get(dernier - 1)
+        .is_some_and(|f| !f.vaisseaux.is_empty())
+    {
+        return Err(Refus::EmplacementTrainPris);
+    }
     let gare = gare_proche(d, etat.position(d)).ok_or(Refus::DemandeInvalide)?;
-    actions::prendre(etat, &r.locomotive, 1.0)?;
+    for p in &pieces {
+        actions::prendre(etat, p, 1.0)?;
+    }
     actions::prendre(etat, &r.wagon, f64::from(wagons))?;
     etat.train = Some(Train {
         wagons,
         gare,
         libre_a: instant,
         courses: Vec::new(),
+        pieces,
+        tourelles: Vec::new(),
     });
     Ok(())
 }
@@ -418,6 +501,9 @@ pub fn atteler(d: &Donnees, etat: &mut EtatBase, wagons: u32, instant: i64) -> R
         return Err(Refus::QuantiteInvalide);
     }
     if wagons > avant {
+        if etat.stock(&r.wagon) < f64::from(wagons - avant) {
+            return Err(Refus::ObjetAbsent);
+        }
         actions::prendre(etat, &r.wagon, f64::from(wagons - avant))?;
     } else if wagons < avant {
         etat.ajouter(&r.wagon, f64::from(avant - wagons));
@@ -428,13 +514,69 @@ pub fn atteler(d: &Donnees, etat: &mut EtatBase, wagons: u32, instant: i64) -> R
     Ok(())
 }
 
-/// Retire le train du service (à l'arrêt) : locomotive et wagons reviennent à l'Entrepôt.
+/// Retire le train du service (à l'arrêt) : ses pièces, ses wagons et ses tourelles reviennent à l'Entrepôt.
 pub fn ranger(d: &Donnees, etat: &mut EtatBase, instant: i64) -> Result<(), Refus> {
-    let wagons = libre(etat, instant)?.wagons;
+    libre(etat, instant)?;
     let r = &d.ligues.train;
-    etat.train = None;
-    etat.ajouter(&r.locomotive, 1.0);
-    etat.ajouter(&r.wagon, f64::from(wagons));
+    let Some(train) = etat.train.take() else {
+        return Err(Refus::TrainAbsent);
+    };
+    if train.pieces.is_empty() {
+        etat.ajouter(&r.locomotive, 1.0);
+    }
+    for p in train.pieces.iter().chain(&train.tourelles) {
+        etat.ajouter(p, 1.0);
+    }
+    etat.ajouter(&r.wagon, f64::from(train.wagons));
+    Ok(())
+}
+
+/// D951 : monte une tourelle de l'Entrepôt sur le train à l'arrêt.
+pub fn monter_tourelle(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    objet: &str,
+    instant: i64,
+) -> Result<(), Refus> {
+    logistic(etat)?;
+    let n = libre(etat, instant)?.tourelles.len();
+    if crate::armes::lire(&d.flottes.tourelles, objet).is_none() {
+        return Err(Refus::DemandeInvalide);
+    }
+    if n >= d.ligues.train.tourelles_max {
+        return Err(Refus::PlusDePlace);
+    }
+    if etat.stock(objet) < 1.0 {
+        return Err(Refus::ObjetAbsent);
+    }
+    actions::prendre(etat, objet, 1.0)?;
+    if let Some(train) = etat.train.as_mut() {
+        train.tourelles.push(objet.to_string());
+    }
+    Ok(())
+}
+
+/// D951 : démonte une tourelle du train à l'arrêt ; elle revient à l'Entrepôt.
+pub fn demonter_tourelle(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    position: usize,
+    instant: i64,
+) -> Result<(), Refus> {
+    let train = libre(etat, instant)?;
+    let objet = train
+        .tourelles
+        .get(position)
+        .cloned()
+        .ok_or(Refus::EmplacementVide)?;
+    if etat.poids_entrepot_kg(d) + d.poids_kg(&objet) > actions::limite_entrepot_kg(d, etat) + 1e-6
+    {
+        return Err(Refus::EntrepotPlein);
+    }
+    if let Some(train) = etat.train.as_mut() {
+        train.tourelles.remove(position);
+    }
+    etat.ajouter(&objet, 1.0);
     Ok(())
 }
 
@@ -463,7 +605,10 @@ fn course(
         return Err(Refus::TropLourd);
     }
     let depart = train.libre_a.max(instant);
-    let arrivee = depart + duree_s(d, &train.gare, de) + duree_s(d, de, vers);
+    // D951 : il rejoint la gare de départ à vide, puis file chargé.
+    let arrivee = depart
+        + duree_train_s(d, train, &train.gare, de, 0.0)
+        + duree_train_s(d, train, de, vers, poids);
     if let Some(train) = etat.train.as_mut() {
         train.courses.retain(|c| c.arrivee > instant);
         train.courses.push(Course {
@@ -836,6 +981,139 @@ mod tests {
             emballer(d, &mut etat, &BTreeMap::new()),
             Err(Refus::DemandeInvalide)
         );
+    }
+
+    /// D951 : le train est fait d'un châssis train et d'un moteur rail, prend le dernier emplacement de flotte, porte
+    /// des tourelles et va moins vite chargé.
+    #[test]
+    fn le_train_est_un_vaisseau() {
+        let d = donnees();
+        let r = &d.ligues.train;
+        let mut etat = EtatBase::neuve(T0);
+        etat.tutoriel = TUTO_LIBRE;
+        etat.ligue = Some(Ligue::Logistic);
+        etat.ajouter("wagon", 2.0);
+        etat.ajouter(&r.chassis, 1.0);
+        assert_eq!(
+            mettre_en_service(d, &mut etat, 2, T0),
+            Err(Refus::ObjetAbsent)
+        );
+        etat.ajouter(&r.moteur, 1.0);
+        // Une flotte formée au dernier emplacement le bloque.
+        let tous = emplacements_flottes(d, &etat);
+        let mut flotte = crate::flottes::Flotte::vide(etat.position(d));
+        flotte
+            .vaisseaux
+            .push(crate::flottes::Vaisseau::d_usine(d, "buggy"));
+        while etat.flottes.len() < tous {
+            etat.flottes
+                .push(crate::flottes::Flotte::vide(etat.position(d)));
+        }
+        etat.flottes[tous - 1] = flotte;
+        assert_eq!(
+            mettre_en_service(d, &mut etat, 2, T0),
+            Err(Refus::EmplacementTrainPris)
+        );
+        etat.flottes[tous - 1].vaisseaux.clear();
+        mettre_en_service(d, &mut etat, 2, T0).unwrap();
+        assert_eq!(emplacements_flottes(d, &etat), tous - 1);
+        assert_eq!(etat.stock(&r.chassis) + etat.stock(&r.moteur), 0.0);
+
+        // Plus lent chargé ; les tourelles comptent.
+        let train = etat.train.clone().unwrap();
+        let gares = gares(d);
+        let (de, vers) = (gares[0].0.clone(), gares[gares.len() - 1].0.clone());
+        let vide = duree_train_s(d, &train, &de, &vers, 0.0);
+        let plein = duree_train_s(d, &train, &de, &vers, capacite_kg(d, &train));
+        assert_eq!(vide, duree_s(d, &de, &vers));
+        assert!(plein as f64 > vide as f64 * 1.5);
+        assert!(
+            (vitesse_kmh(d, &train, capacite_kg(d, &train))
+                - r.vitesse_kmh * (1.0 - r.charge_pct / 100.0))
+                .abs()
+                < 1e-9
+        );
+
+        let tourelle = "tourelle_laser_sol_1";
+        assert_eq!(
+            monter_tourelle(d, &mut etat, tourelle, T0),
+            Err(Refus::ObjetAbsent)
+        );
+        assert_eq!(
+            monter_tourelle(d, &mut etat, "plaque", T0),
+            Err(Refus::DemandeInvalide)
+        );
+        etat.ajouter(tourelle, 10.0);
+        for _ in 0..r.tourelles_max {
+            monter_tourelle(d, &mut etat, tourelle, T0).unwrap();
+        }
+        assert_eq!(
+            monter_tourelle(d, &mut etat, tourelle, T0),
+            Err(Refus::PlusDePlace)
+        );
+        let arme = etat.train.clone().unwrap();
+        assert!(duree_train_s(d, &arme, &de, &vers, 0.0) > vide);
+        demonter_tourelle(d, &mut etat, 0, T0).unwrap();
+        assert_eq!(
+            demonter_tourelle(d, &mut etat, 9, T0),
+            Err(Refus::EmplacementVide)
+        );
+        // En route, on ne touche pas aux tourelles.
+        let arrivee = prendre_envoi(d, &mut etat, &de, &vers, "plaque", 10.0, T0).unwrap();
+        assert_eq!(
+            monter_tourelle(d, &mut etat, tourelle, T0),
+            Err(Refus::TrainOccupe)
+        );
+        // Rangé : châssis, moteur et tourelles reviennent.
+        ranger(d, &mut etat, arrivee).unwrap();
+        assert_eq!(etat.stock(&r.chassis), 1.0);
+        assert_eq!(etat.stock(&r.moteur), 1.0);
+        assert_eq!(etat.stock(tourelle), 10.0);
+        assert_eq!(emplacements_flottes(d, &etat), tous);
+        // Un train d'avant D951, à côté d'une flotte formée au dernier emplacement, ne la cache pas.
+        etat.ajouter("locomotive", 1.0);
+        mettre_en_service(d, &mut etat, 1, arrivee).unwrap();
+        // Châssis et moteur passent avant une ancienne locomotive.
+        assert_eq!(
+            etat.train.as_ref().unwrap().pieces,
+            vec![r.chassis.clone(), r.moteur.clone()]
+        );
+        assert_eq!(etat.stock("locomotive"), 1.0);
+        etat.flottes[tous - 1]
+            .vaisseaux
+            .push(crate::flottes::Vaisseau::d_usine(d, "buggy"));
+        assert_eq!(emplacements_flottes(d, &etat), tous);
+        etat.flottes[tous - 1].vaisseaux.clear();
+        ranger(d, &mut etat, arrivee).unwrap();
+        assert_eq!(etat.stock("locomotive"), 1.0);
+    }
+
+    /// D951 : le cadeau d'adhésion Logistic est le plan du châssis, qui se fait au Chantier ; le moteur rail, chez les
+    /// Workers ; la locomotive ne se fabrique plus.
+    #[test]
+    fn le_plan_du_chassis_train() {
+        let d = donnees();
+        let r = &d.ligues.train;
+        let chantier = &d.production.chantier.recettes;
+        let chassis = chantier.iter().find(|x| x.sortie == r.chassis).unwrap();
+        assert!(chassis
+            .entrees
+            .iter()
+            .any(|e| e.objet == "plan_chassis_train"));
+        assert!(chassis.ligue.is_none());
+        let moteur = chantier.iter().find(|x| x.sortie == r.moteur).unwrap();
+        assert_eq!(moteur.ligue, Some(Ligue::Worker));
+        assert!(!chantier.iter().any(|x| x.sortie == r.locomotive));
+        let logistic = d
+            .ligues
+            .ligues
+            .iter()
+            .find(|l| l.id == Ligue::Logistic)
+            .unwrap();
+        assert!(logistic
+            .cadeaux
+            .iter()
+            .any(|c| c.objet == "plan_chassis_train"));
     }
 
     #[test]

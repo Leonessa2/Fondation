@@ -654,6 +654,27 @@ categorie = "train"
 vrac = false
 poids_kg = 400.0
 
+# D951 : le train fait d'un châssis train (au Chantier, avec son plan) et d'un moteur rail (chez les Workers).
+# PROVISOIRE (Q-K163) : poids. Le plan est le cadeau d'adhésion Logistic ; plus tard, les camps de bandits et les
+# épaves (Q-K154).
+[[objet]]
+id = "chassis_train"
+categorie = "train"
+vrac = false
+poids_kg = 600.0
+
+[[objet]]
+id = "moteur_rail"
+categorie = "train"
+vrac = false
+poids_kg = 250.0
+
+[[objet]]
+id = "plan_chassis_train"
+categorie = "plan"
+vrac = false
+poids_kg = 0.1
+
 # D950 : un colis, tel que le portent un cargo ou un train (jamais dans un Entrepôt).
 [[objet]]
 id = "colis"

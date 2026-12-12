@@ -289,14 +289,23 @@ module = "presse"
 entrees = [{ objet = "plaque", quantite = 5.0 }, { objet = "fil", quantite = 4.0 }]
 
 # D944 : le train de la ligue Logistic, fabriqué par les Workers (presse du Chantier) et revendu au Comptoir ; seul un
-# joueur Logistic le met en service (à venir). PROVISOIRE (Q-K156) : recettes.
+# joueur Logistic le met en service. PROVISOIRE (Q-K156) : recettes.
+# D951 : la locomotive ne se fabrique plus. Le châssis train se fait avec son plan (consommé), par tout colon ; le
+# moteur rail, par les Workers. PROVISOIRE (Q-K163) : recettes.
 [[chantier.recette]]
-id = "locomotive"
-sortie = "locomotive"
+id = "chassis_train"
+sortie = "chassis_train"
+quantite = 1.0
+module = "presse"
+entrees = [{ objet = "plan_chassis_train", quantite = 1.0 }, { objet = "plaque", quantite = 30.0 }, { objet = "fil", quantite = 10.0 }]
+
+[[chantier.recette]]
+id = "moteur_rail"
+sortie = "moteur_rail"
 quantite = 1.0
 module = "presse"
 ligue = "worker"
-entrees = [{ objet = "plaque", quantite = 40.0 }, { objet = "fil", quantite = 20.0 }]
+entrees = [{ objet = "plaque", quantite = 10.0 }, { objet = "fil", quantite = 15.0 }]
 
 [[chantier.recette]]
 id = "wagon"
