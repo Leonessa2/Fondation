@@ -497,8 +497,9 @@ Valeurs de x et seuils à définir ; limites de variation quotidienne à prévoi
 | Trader | Bleu | le businessman : achète, transporte, revend | un cargo / trailer |
 | Worker | Jaune | l'industriel : fabrique et vend | à définir |
 | Support | Vert | « chef d'orchestre » : radar, couverture, réparation, ravitaillement | un pilote + un vaisseau, radar |
+| Logistic | Turquoise | « Logistique amène » : relie les ligues, ravitaille (D944) | à définir ; locomotive et wagons fabriqués par les Workers |
 
-Chaque ligue a des objets **offerts** et des objets **utilisables uniquement par elle**.
+Chaque ligue a des objets **offerts** et des objets **utilisables uniquement par elle**. « Trader finance, Worker crée, Logistique amène, Support protège, Raider attaque » (Jonathan, 11/12). **Logistic (D944, D945)** : seule à voir la page des Superviseurs ; son **train** file de gare en gare (les Superviseurs) plus vite que tout véhicule et porte les envois de la **bourse de fret** (au Quai) ; un envoi que personne ne prend dans le délai est fini par les Superviseurs ; jamais jusqu'à la base : le destinataire le fait chercher à sa gare.
 
 ---
 

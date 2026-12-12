@@ -1,5 +1,5 @@
 <script lang="ts">
-  // La Chambre de Commerce : les quatre ligues (maquette « Ligues », BIBLE §10, D24, D584). À gauche
+  // La Chambre de Commerce : les cinq ligues (D944 : Logistic) (maquette « Ligues », BIBLE §10, D24, D584). À gauche
   // les ligues, à droite celle qu'on regarde : ses avantages (ceux qui comptent déjà sont « actifs »),
   // ses cadeaux d'adhésion (une fois par compte), sa compagnie réservée, et le bouton pour adhérer.
   import { agir, jeu, libelleQuantite } from '../../lib/base.svelte';
@@ -20,13 +20,14 @@
     avantages: string[][];
   };
   const liste = t.liste as Record<Ligue, Texte>;
-  const ORDRE: Ligue[] = ['raider', 'trader', 'worker', 'support'];
+  const ORDRE: Ligue[] = ['raider', 'trader', 'worker', 'logistic', 'support'];
   /** Couleurs de la maquette : le trait et le texte de chaque ligue. */
   const COULEURS: Record<Ligue, { c: string; tc: string }> = {
     raider: { c: '#e5484d', tc: '#ff8a8d' },
     trader: { c: '#3d8bff', tc: '#7fb2ff' },
     worker: { c: '#f0b429', tc: '#f0b429' },
     support: { c: '#3fbf6f', tc: '#5fe0a0' },
+    logistic: { c: '#3fd6c6', tc: '#7fe8dc' },
   };
   const regles = jeu.catalogue!.ligues;
 
@@ -40,6 +41,8 @@
   function actif(ligue: Ligue, rang: number): boolean {
     const f = regles.ligue.find((l) => l.id === ligue);
     if (f === undefined) return false;
+    // D944, D945 : le lien des Superviseurs, le train et la bourse de fret ; le ravitaillement du front viendra.
+    if (ligue === 'logistic') return rang <= 2;
     // Les avantages appliqués sont en tête de liste : frais de port, débit, butin ; puis le délai du Raider (D690).
     if (rang === 0) return f.frais_port_pct > 0 || f.debit_pct > 0 || f.butin_pct > 0;
     return rang === 1 && f.delai_raid_pct > 0;

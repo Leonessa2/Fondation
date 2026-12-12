@@ -641,6 +641,19 @@ categorie = "module"
 vrac = false
 poids_kg = 80.0
 
+# D944 : le train de la ligue Logistic (locomotive et wagons), fabriqué par les Workers. PROVISOIRE : poids.
+[[objet]]
+id = "locomotive"
+categorie = "train"
+vrac = false
+poids_kg = 800.0
+
+[[objet]]
+id = "wagon"
+categorie = "train"
+vrac = false
+poids_kg = 400.0
+
 # Les drones de CoyoTech (D648) : ils s'utilisent depuis son enseigne, un par envoi.
 [[objet]]
 id = "drone_espion"

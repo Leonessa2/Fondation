@@ -1,0 +1,435 @@
+//! Le train de la ligue Logistic et la bourse de fret (D945, Jonathan, 11/12).
+//!
+//! « Les Superviseurs agissent comme des gares, et le véhicule des Logistic comme un train. » « Ils peuvent livrer de
+//! Métropole à Superviseur à bastion, mais pas jusqu'à la base du joueur : la marchandise sera déposée dans le
+//! Superviseur le plus proche et le joueur devra la retirer. » « Les deux : dans le cas où la bourse de fret ne serait
+//! pas accomplie dans le délai, les Superviseurs prendraient le relais en terminant la course. »
+//!
+//! Le moteur tient le train d'une base (locomotive et wagons en service, sa gare, quand il est libre) et calcule les
+//! courses ; les envois eux-mêmes, qui passent d'une base à l'autre, sont gardés par le serveur (table
+//! `fret_envois`).
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::actions::{self, Refus};
+use crate::donnees::{Donnees, Point};
+use crate::etat::{Commande, EtatBase, TUTO_LIBRE};
+use crate::trajets::distance;
+use crate::types::Ligue;
+
+/// La compagnie des cargos d'un retrait en gare.
+pub const COMPAGNIE: &str = "gare";
+
+/// Les règles du train (bloc `[train]` de `ligues.toml`).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesTrain {
+    pub locomotive: String,
+    pub wagon: String,
+    /// Sa vitesse, en km/h de jeu (plus que tout véhicule).
+    pub vitesse_kmh: f64,
+    /// Les lignes ne vont pas en ligne droite : la distance à vol d'oiseau, multipliée.
+    pub detour: f64,
+    /// Ce que porte un wagon (kg).
+    pub wagon_kg: f64,
+    pub wagons_max: u32,
+    /// Les délais qu'un expéditeur peut laisser à la bourse (heures réelles).
+    pub delais_h: Vec<u32>,
+    /// Les Superviseurs qui finissent une course mettent ce multiple du temps du train.
+    pub relais_facteur: f64,
+    /// La vitesse du cargo qui va retirer en gare (km/h de jeu).
+    pub retrait_kmh: f64,
+    /// Envois d'un même colon en même temps.
+    pub envois_max: usize,
+}
+
+/// Le train d'un Logistic, en service.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Train {
+    pub wagons: u32,
+    /// La gare où il est, ou où il arrive (`superviseur:N`, `metropole:…`).
+    pub gare: String,
+    /// L'instant où il a fini ses courses.
+    #[ts(type = "number")]
+    pub libre_a: i64,
+    /// Ses courses pas encore finies.
+    #[serde(default)]
+    pub courses: Vec<Course>,
+}
+
+/// Une course du train : d'une gare à l'autre, avec un envoi.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Course {
+    pub de: String,
+    pub vers: String,
+    pub objet: String,
+    pub quantite: f64,
+    #[ts(type = "number")]
+    pub depart: i64,
+    #[ts(type = "number")]
+    pub arrivee: i64,
+}
+
+/// Les gares : les Superviseurs, les Métropoles et la Capitale.
+pub fn gares(d: &Donnees) -> Vec<(String, Point)> {
+    crate::superviseurs::structures(d)
+}
+
+/// La gare d'une base : le Superviseur le plus proche (une Métropole s'il n'y en a pas).
+pub fn gare_proche(d: &Donnees, ici: Point) -> Option<String> {
+    let loin = |p: Point| distance(p, ici);
+    d.carte
+        .superviseurs
+        .iter()
+        .enumerate()
+        .min_by(|a, b| loin(*a.1).total_cmp(&loin(*b.1)))
+        .map(|(rang, _)| crate::superviseurs::cible(rang))
+        .or_else(|| {
+            gares(d)
+                .into_iter()
+                .min_by(|a, b| loin(a.1).total_cmp(&loin(b.1)))
+                .map(|(id, _)| id)
+        })
+}
+
+/// La place d'une gare.
+pub fn point(d: &Donnees, gare: &str) -> Option<Point> {
+    crate::logistique::point(d, gare)
+}
+
+fn secondes(d: &Donnees, kmh: f64, de: Point, vers: Point, detour: f64) -> i64 {
+    // D831 : des km/h de jeu ; le temps du jeu va JEU_PAR_REEL fois plus vite.
+    let u_s = kmh * crate::calendrier::JEU_PAR_REEL / d.flottes.regles.km_par_u / 3600.0;
+    if u_s <= 0.0 {
+        return 0;
+    }
+    (distance(de, vers) * detour / u_s).ceil() as i64
+}
+
+/// Le temps du train d'une gare à l'autre.
+pub fn duree_s(d: &Donnees, de: &str, vers: &str) -> i64 {
+    let r = &d.ligues.train;
+    match (point(d, de), point(d, vers)) {
+        (Some(a), Some(b)) => secondes(d, r.vitesse_kmh, a, b, r.detour),
+        _ => 0,
+    }
+}
+
+/// Le temps des Superviseurs qui finissent une course que personne n'a prise.
+pub fn duree_relais_s(d: &Donnees, de: &str, vers: &str) -> i64 {
+    (duree_s(d, de, vers) as f64 * d.ligues.train.relais_facteur).ceil() as i64
+}
+
+/// Le temps du cargo qui va retirer un envoi en gare et le ramène à la base.
+pub fn duree_retrait_s(d: &Donnees, etat: &EtatBase, gare: &str) -> i64 {
+    point(d, gare).map_or(0, |p| {
+        secondes(d, d.ligues.train.retrait_kmh, p, etat.position(d), 1.0)
+    })
+}
+
+/// Ce que porte le train (kg).
+pub fn capacite_kg(d: &Donnees, train: &Train) -> f64 {
+    f64::from(train.wagons) * d.ligues.train.wagon_kg
+}
+
+fn logistic(etat: &EtatBase) -> Result<(), Refus> {
+    if etat.tutoriel < TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    if etat.ligue != Some(Ligue::Logistic) {
+        return Err(Refus::LigueRequise);
+    }
+    Ok(())
+}
+
+fn libre(etat: &EtatBase, instant: i64) -> Result<&Train, Refus> {
+    let train = etat.train.as_ref().ok_or(Refus::TrainAbsent)?;
+    if train.libre_a > instant {
+        return Err(Refus::TrainOccupe);
+    }
+    Ok(train)
+}
+
+/// Met en service la locomotive et `wagons` wagons de l'Entrepôt, à la gare de la base.
+pub fn mettre_en_service(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    wagons: u32,
+    instant: i64,
+) -> Result<(), Refus> {
+    logistic(etat)?;
+    let r = &d.ligues.train;
+    if etat.train.is_some() {
+        return Err(Refus::DejaInstalle);
+    }
+    if wagons == 0 || wagons > r.wagons_max {
+        return Err(Refus::QuantiteInvalide);
+    }
+    if etat.stock(&r.locomotive) < 1.0 || etat.stock(&r.wagon) < f64::from(wagons) {
+        return Err(Refus::ObjetAbsent);
+    }
+    let gare = gare_proche(d, etat.position(d)).ok_or(Refus::DemandeInvalide)?;
+    actions::prendre(etat, &r.locomotive, 1.0)?;
+    actions::prendre(etat, &r.wagon, f64::from(wagons))?;
+    etat.train = Some(Train {
+        wagons,
+        gare,
+        libre_a: instant,
+        courses: Vec::new(),
+    });
+    Ok(())
+}
+
+/// Attelle ou dételle des wagons (le train à l'arrêt) : ils viennent de l'Entrepôt ou y retournent.
+pub fn atteler(d: &Donnees, etat: &mut EtatBase, wagons: u32, instant: i64) -> Result<(), Refus> {
+    logistic(etat)?;
+    let r = &d.ligues.train;
+    let avant = libre(etat, instant)?.wagons;
+    if wagons == 0 || wagons > r.wagons_max {
+        return Err(Refus::QuantiteInvalide);
+    }
+    if wagons > avant {
+        actions::prendre(etat, &r.wagon, f64::from(wagons - avant))?;
+    } else if wagons < avant {
+        etat.ajouter(&r.wagon, f64::from(avant - wagons));
+    }
+    if let Some(train) = etat.train.as_mut() {
+        train.wagons = wagons;
+    }
+    Ok(())
+}
+
+/// Retire le train du service (à l'arrêt) : locomotive et wagons reviennent à l'Entrepôt.
+pub fn ranger(d: &Donnees, etat: &mut EtatBase, instant: i64) -> Result<(), Refus> {
+    let wagons = libre(etat, instant)?.wagons;
+    let r = &d.ligues.train;
+    etat.train = None;
+    etat.ajouter(&r.locomotive, 1.0);
+    etat.ajouter(&r.wagon, f64::from(wagons));
+    Ok(())
+}
+
+/// Le poids d'un envoi.
+pub fn poids_kg(d: &Donnees, objet: &str, quantite: f64) -> f64 {
+    d.objet(objet).map_or(0.0, |f| f.poids_kg * quantite)
+}
+
+/// Le train prend un envoi : il rejoint la gare de départ, puis file à celle d'arrivée. Ses courses se suivent :
+/// il part quand il a fini la précédente. Rend l'instant de son arrivée.
+pub fn prendre_envoi(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    de: &str,
+    vers: &str,
+    objet: &str,
+    quantite: f64,
+    instant: i64,
+) -> Result<i64, Refus> {
+    logistic(etat)?;
+    let train = etat.train.as_ref().ok_or(Refus::TrainAbsent)?;
+    if point(d, de).is_none() || point(d, vers).is_none() {
+        return Err(Refus::DemandeInvalide);
+    }
+    if poids_kg(d, objet, quantite) > capacite_kg(d, train) + 1e-6 {
+        return Err(Refus::TropLourd);
+    }
+    let depart = train.libre_a.max(instant);
+    let arrivee = depart + duree_s(d, &train.gare, de) + duree_s(d, de, vers);
+    if let Some(train) = etat.train.as_mut() {
+        train.courses.retain(|c| c.arrivee > instant);
+        train.courses.push(Course {
+            de: de.to_string(),
+            vers: vers.to_string(),
+            objet: objet.to_string(),
+            quantite,
+            depart,
+            arrivee,
+        });
+        train.gare = vers.to_string();
+        train.libre_a = arrivee;
+    }
+    Ok(arrivee)
+}
+
+/// Un envoi part à la bourse : la marchandise quitte l'Entrepôt (déposée en gare), le prix offert est payé d'avance.
+pub fn envoyer(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    objet: &str,
+    quantite: f64,
+    prix_tx: i64,
+) -> Result<(), Refus> {
+    if etat.tutoriel < TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
+    if crate::comptoir::interdit(d, objet) {
+        return Err(Refus::InterditAuComptoir);
+    }
+    if !actions::quantite_valide(quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
+        return Err(Refus::QuantiteInvalide);
+    }
+    if !(0..=1_000_000_000).contains(&prix_tx) {
+        return Err(Refus::DemandeInvalide);
+    }
+    if etat.tx < prix_tx {
+        return Err(Refus::TxInsuffisants);
+    }
+    actions::prendre(etat, objet, quantite)?;
+    etat.tx -= prix_tx;
+    Ok(())
+}
+
+/// Un envoi annulé avant qu'un train le prenne : la marchandise et le prix reviennent.
+pub fn annuler(etat: &mut EtatBase, objet: &str, quantite: f64, prix_tx: i64) {
+    etat.ajouter(objet, quantite);
+    etat.tx += prix_tx;
+}
+
+/// Le Logistic touche le prix de l'envoi qu'il prend.
+pub fn payer(etat: &mut EtatBase, prix_tx: i64) {
+    etat.tx += prix_tx;
+}
+
+/// Retire un envoi arrivé en gare : un cargo (un Quai occupé) va le chercher et le range à l'Entrepôt.
+pub fn retirer(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    gare: &str,
+    objet: &str,
+    quantite: f64,
+    instant: i64,
+) -> Result<(), Refus> {
+    if etat.tutoriel < TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    if etat.commandes.len() >= etat.quais(d) {
+        return Err(Refus::QuaisOccupes);
+    }
+    let poids_apres =
+        etat.poids_entrepot_kg(d) + etat.poids_attendu_kg(d) + poids_kg(d, objet, quantite);
+    if poids_apres > actions::limite_entrepot_kg(d, etat) + 1e-6 {
+        return Err(Refus::EntrepotPlein);
+    }
+    etat.commandes.push(Commande {
+        compagnie: COMPAGNIE.to_string(),
+        objet: objet.to_string(),
+        quantite,
+        brut_tx: 0,
+        course_tx: 0,
+        taxe_tx: 0,
+        net_tx: 0,
+        decote_tx: 0,
+        scripte: false,
+        depart: instant,
+        arrivee: instant + duree_retrait_s(d, etat, gare).max(1),
+        achat: true,
+        lignes: Vec::new(),
+    });
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::donnees::donnees;
+
+    const T0: i64 = 1_800_000_000;
+
+    fn logisticien() -> EtatBase {
+        let mut etat = EtatBase::neuve(T0);
+        etat.tutoriel = TUTO_LIBRE;
+        etat.ligue = Some(Ligue::Logistic);
+        etat.ajouter("locomotive", 1.0);
+        etat.ajouter("wagon", 3.0);
+        etat
+    }
+
+    #[test]
+    fn le_train_file_de_gare_en_gare() {
+        let d = donnees();
+        let r = &d.ligues.train;
+        let mut etat = logisticien();
+        assert_eq!(
+            mettre_en_service(d, &mut etat, 4, T0),
+            Err(Refus::ObjetAbsent)
+        );
+        mettre_en_service(d, &mut etat, 2, T0).unwrap();
+        assert_eq!(etat.stock("wagon"), 1.0);
+        assert_eq!(etat.stock("locomotive"), 0.0);
+        let train = etat.train.clone().unwrap();
+        assert_eq!(capacite_kg(d, &train), 2.0 * r.wagon_kg);
+        // Plus vite que tout véhicule.
+        let plus_vite = d
+            .flottes
+            .vaisseaux
+            .iter()
+            .map(|t| t.vitesse_terre_kmh.max(t.vitesse_air_kmh))
+            .fold(0.0, f64::max);
+        assert!(r.vitesse_kmh > plus_vite);
+
+        let gares = gares(d);
+        let (de, vers) = (gares[0].0.clone(), gares[gares.len() - 1].0.clone());
+        // Trop lourd pour deux wagons.
+        let tonnes = 2.0 * r.wagon_kg / d.objet("plaque").unwrap().poids_kg + 1.0;
+        assert_eq!(
+            prendre_envoi(d, &mut etat, &de, &vers, "plaque", tonnes.ceil(), T0),
+            Err(Refus::TropLourd)
+        );
+        let arrivee = prendre_envoi(d, &mut etat, &de, &vers, "plaque", 10.0, T0).unwrap();
+        let attendu = duree_s(d, &train.gare, &de) + duree_s(d, &de, &vers);
+        assert_eq!(arrivee, T0 + attendu);
+        assert!(duree_relais_s(d, &de, &vers) > duree_s(d, &de, &vers));
+        // Une deuxième course attend la fin de la première.
+        let suite = prendre_envoi(d, &mut etat, &vers, &de, "plaque", 10.0, T0).unwrap();
+        assert_eq!(suite, arrivee + duree_s(d, &vers, &de));
+        // En route, on ne dételle ni ne range.
+        assert_eq!(atteler(d, &mut etat, 3, T0), Err(Refus::TrainOccupe));
+        assert_eq!(ranger(d, &mut etat, T0), Err(Refus::TrainOccupe));
+        atteler(d, &mut etat, 3, suite).unwrap();
+        assert_eq!(etat.stock("wagon"), 0.0);
+        ranger(d, &mut etat, suite).unwrap();
+        assert!(etat.train.is_none());
+        assert_eq!(etat.stock("wagon"), 3.0);
+        assert_eq!(etat.stock("locomotive"), 1.0);
+    }
+
+    #[test]
+    fn seul_un_logistic_met_le_train_en_service() {
+        let d = donnees();
+        let mut etat = logisticien();
+        etat.ligue = Some(Ligue::Worker);
+        assert_eq!(
+            mettre_en_service(d, &mut etat, 1, T0),
+            Err(Refus::LigueRequise)
+        );
+    }
+
+    #[test]
+    fn un_envoi_part_et_se_retire_en_gare() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(T0);
+        etat.tutoriel = TUTO_LIBRE;
+        etat.ajouter("plaque", 20.0);
+        let tx = etat.tx;
+        assert_eq!(
+            envoyer(d, &mut etat, "plaque", 30.0, 100),
+            Err(Refus::ObjetAbsent)
+        );
+        envoyer(d, &mut etat, "plaque", 20.0, 100).unwrap();
+        assert_eq!(etat.stock("plaque"), 0.0);
+        assert_eq!(etat.tx, tx - 100);
+        annuler(&mut etat, "plaque", 20.0, 100);
+        assert_eq!(etat.stock("plaque"), 20.0);
+        assert_eq!(etat.tx, tx);
+        let gare = gare_proche(d, etat.position(d)).unwrap();
+        retirer(d, &mut etat, &gare, "plaque", 5.0, T0).unwrap();
+        let cargo = etat.commandes.last().unwrap();
+        assert_eq!(cargo.compagnie, COMPAGNIE);
+        assert!(cargo.achat && cargo.arrivee > T0);
+    }
+}

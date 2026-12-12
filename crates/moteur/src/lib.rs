@@ -39,6 +39,7 @@ pub mod etat;
 pub mod evenements;
 pub mod exotique;
 pub mod flottes;
+pub mod fret;
 pub mod front;
 pub mod hordes;
 pub mod incendies;

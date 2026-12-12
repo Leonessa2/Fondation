@@ -13,6 +13,7 @@ pub mod effort;
 pub mod erreurs;
 pub mod essaims;
 pub mod etat;
+pub mod fret;
 pub mod front;
 pub mod hordes;
 pub mod limite;
@@ -131,6 +132,10 @@ pub fn application(etat: Etat) -> Router {
         .route("/comptoir/vendre", post(bases::vendre_comptoir))
         .route("/comptoir/acheter", post(bases::acheter_comptoir))
         .route("/comptoir/retirer", post(bases::retirer_comptoir))
+        .route("/fret/envoyer", post(fret::envoyer))
+        .route("/fret/annuler", post(fret::annuler))
+        .route("/fret/prendre", post(fret::prendre))
+        .route("/fret/retirer", post(fret::retirer))
         .route("/recyclage/ceder", post(bases::ceder_recyclage))
         .route("/recyclage/acheter", post(bases::acheter_recyclage))
         .route("/espionnage", post(bases::espionner))
@@ -161,6 +166,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/superviseurs/{planete}", get(superviseurs::superviseurs))
         .route("/menaces", get(raids::menaces))
         .route("/comptoir", get(bases::comptoir))
+        .route("/fret", get(fret::fret))
         .route("/recyclage", get(bases::recyclage))
         .route("/parlement", get(bases::parlement))
         .route("/decrets", get(bases::decrets))

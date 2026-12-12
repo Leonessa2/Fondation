@@ -20,6 +20,9 @@ import type { Moi } from '../types/Moi';
 import type { ReponseBase } from '../types/ReponseBase';
 import type { Voisins } from '../types/Voisins';
 import type { Comptoir } from '../types/Comptoir';
+import type { DemandeEnvoi } from '../types/DemandeEnvoi';
+import type { DemandeFret } from '../types/DemandeFret';
+import type { Fret } from '../types/Fret';
 import type { DemandeAnnonce } from '../types/DemandeAnnonce';
 import type { DemandeComptoir } from '../types/DemandeComptoir';
 import type { DemandeRecyclage } from '../types/DemandeRecyclage';
@@ -120,6 +123,12 @@ export const api = {
   vendreComptoir: (demande: DemandeAnnonce) => appel<ReponseBase>('POST', '/comptoir/vendre', demande),
   acheterComptoir: (demande: DemandeComptoir) => appel<ReponseBase>('POST', '/comptoir/acheter', demande),
   retirerComptoir: (demande: DemandeComptoir) => appel<ReponseBase>('POST', '/comptoir/retirer', demande),
+  /** D945 : la bourse de fret et le train de la ligue Logistic. */
+  fret: () => appel<Fret>('GET', '/fret'),
+  envoyerFret: (demande: DemandeEnvoi) => appel<ReponseBase>('POST', '/fret/envoyer', demande),
+  annulerFret: (demande: DemandeFret) => appel<ReponseBase>('POST', '/fret/annuler', demande),
+  prendreFret: (demande: DemandeFret) => appel<ReponseBase>('POST', '/fret/prendre', demande),
+  retirerFret: (demande: DemandeFret) => appel<ReponseBase>('POST', '/fret/retirer', demande),
   recyclage: () => appel<Recyclage>('GET', '/recyclage'),
   espionner: (demande: DemandeEspionnage) => appel<ReponseBase>('POST', '/espionnage', demande),
   parlement: () => appel<Parlement>('GET', '/parlement'),

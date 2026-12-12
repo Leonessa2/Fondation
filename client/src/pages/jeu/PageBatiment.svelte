@@ -9,6 +9,7 @@
   //   Fiche technique (gris): les chiffres de détail, repliés comme un menu.
   import { A_LIGNES, type Portrait, PRODUCTION, TEINTES } from '../../lib/batiments';
   import { nombre, poids } from '../../lib/format';
+  import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Atelier from './Atelier.svelte';
@@ -20,6 +21,7 @@
   import Vague from './Vague.svelte';
   import Drones from './Drones.svelte';
   import EtatBatiment from './EtatBatiment.svelte';
+  import Fret from './Fret.svelte';
   import Fusion from './Fusion.svelte';
   import Hangar from './Hangar.svelte';
   import Inventaire from './Inventaire.svelte';
@@ -115,7 +117,7 @@
         {#if id === 'chantier'}<Maintenance {vue} />{/if}
         {#if id === 'fusionneur'}<Fusion {vue} />{/if}
         {#if id === 'spatioport'}<Hangar {vue} />{/if}
-        {#if id === 'quai'}<Chargement {vue} />{/if}
+        {#if id === 'quai'}<Chargement {vue} />{#if vue.etat.tutoriel >= TUTO.LIBRE}<Fret {vue} />{/if}{/if}
         {#if id === 'perimetre'}<Defense {vue} /><Vague {vue} />{/if}
         {#if id === 'tour_drones'}<Drones />{/if}
         {#if id === 'raffinerie' && !resume}<Raffinage {vue} />{/if}

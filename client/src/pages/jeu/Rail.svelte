@@ -1,6 +1,6 @@
 <script lang="ts">
   // Le rail de gauche (maquette NavRail) : les lieux du joueur, puis les quatre vues.
-  import { jeu } from '../../lib/base.svelte';
+  import { jeu, voitSuperviseurs } from '../../lib/base.svelte';
   import { CHEMIN_BASTIONS, CHEMIN_COUVEES, CHEMIN_MARCHE_NOIR, CHEMIN_SUPERVISEURS, cheminVue, memeSujet, SUJET_BASE, type Lieu, type Sujet } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
   import Icone from '../../lib/Icone.svelte';
@@ -115,11 +115,13 @@
       </Lien>
     {/if}
     {#if etape >= TUTO.LIBRE}
+      {#if voitSuperviseurs(vue)}
       <Lien vers={CHEMIN_SUPERVISEURS} classe={`vignette${(lieu.vue === 'reseau' && lieu.sorte === 'superviseurs') || lieu.vue === 'superviseur' ? ' actif' : ''}`}>
         <img src={IMAGES.superviseur} alt="" />
         <span class="bandeau">{t.superviseurs}</span>
         <span class="hors-ecran">{textes.jeu.reseau.superviseurs}</span>
       </Lien>
+      {/if}
       <Lien
         vers={CHEMIN_BASTIONS}
         classe={`vignette${(lieu.vue === 'reseau' && lieu.sorte === 'bastions') || lieu.vue === 'bastion' ? ' actif' : ''}`}

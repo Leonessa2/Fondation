@@ -31,6 +31,7 @@ import type { PointInteret } from "./PointInteret";
 import type { RapportEspion } from "./RapportEspion";
 import type { Rupture } from "./Rupture";
 import type { StockExotique } from "./StockExotique";
+import type { Train } from "./Train";
 import type { Vague } from "./Vague";
 import type { Vaisseau } from "./Vaisseau";
 import type { Victoire } from "./Victoire";
@@ -312,6 +313,10 @@ ligue_depuis: number,
  * Les ligues dont le joueur a déjà reçu les cadeaux d'adhésion (une fois par compte).
  */
 cadeaux_ligue: Array<Ligue>, 
+/**
+ * D945 : le train en service (ligue Logistic).
+ */
+train?: Train, 
 /**
  * La mission marquée sur la carte (D541).
  */

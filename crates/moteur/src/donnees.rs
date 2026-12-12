@@ -1399,6 +1399,8 @@ pub struct FichierLigues {
     pub niveau_commandement: u32,
     #[serde(rename = "ligue")]
     pub ligues: Vec<FicheLigue>,
+    /// D945 : le train de la ligue Logistic.
+    pub train: crate::fret::ReglesTrain,
 }
 
 /// Ce qu'une ligue apporte aujourd'hui (les avantages déjà applicables).

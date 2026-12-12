@@ -288,6 +288,24 @@ quantite = 1.0
 module = "presse"
 entrees = [{ objet = "plaque", quantite = 5.0 }, { objet = "fil", quantite = 4.0 }]
 
+# D944 : le train de la ligue Logistic, fabriqué par les Workers (presse du Chantier) et revendu au Comptoir ; seul un
+# joueur Logistic le met en service (à venir). PROVISOIRE (Q-K156) : recettes.
+[[chantier.recette]]
+id = "locomotive"
+sortie = "locomotive"
+quantite = 1.0
+module = "presse"
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 40.0 }, { objet = "fil", quantite = 20.0 }]
+
+[[chantier.recette]]
+id = "wagon"
+sortie = "wagon"
+quantite = 1.0
+module = "presse"
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 20.0 }, { objet = "fil", quantite = 5.0 }]
+
 [fusionneur]
 # Combiner des équipements identiques (D572) : « nombre » objets de génération n → 1 de génération
 # n + saut, jusqu'à la génération 2 (D904 : Gen. 2 partout ; avant, 5). Exemple de Jonathan : 10 objets → 1 objet deux crans au-dessus.

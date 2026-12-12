@@ -613,6 +613,8 @@
       "ferraille": "Ferraille",
       "presse": "Presse",
       "bras_chargeur": "Bras chargeur",
+      "locomotive": "Locomotive",
+      "wagon": "Wagon",
       "module_vidage": "Module de vidage",
       "module_ravitaillement": "Module de ravitaillement",
       "kit_fonderie": "Fonderie (kit)",
@@ -1115,6 +1117,11 @@
         "metier": "Rachète l’occasion, revend l’occasion.",
         "slogan": "Rien ne se perd. Tout se revend."
       },
+      "gare": {
+        "nom": "Gare des Superviseurs",
+        "metier": "Garde les envois de la bourse de fret jusqu’à ce qu’on les fasse chercher.",
+        "slogan": ""
+      },
       "comptoir": {
         "nom": "Comptoir",
         "metier": "Équipements à prix fixe entre colons.",
@@ -1182,6 +1189,11 @@
       "objet_absent": "Tu n’as pas cet objet dans l’Entrepôt.",
       "generation_trop_haute": "Le niveau de la Centrale est trop bas pour cette génération.",
       "recherche_requise": "Il faut d’abord la recherche.",
+      "train_absent": "Ton train n’est pas en service : mets d’abord une locomotive et des wagons en service.",
+      "train_occupe": "Ton train est en route : attends qu’il ait fini ses courses.",
+      "envoi_parti": "Cet envoi n’est plus à la bourse : un train l’a pris, ou les Superviseurs le finissent.",
+      "envoi_en_route": "Cet envoi n’est pas encore arrivé en gare.",
+      "destinataire_inconnu": "Aucun colon de ce nom sur la planète.",
       "outil_deja_pose": "Cet outil est déjà posé.",
       "regulateur_requis": "Le mode AUTO demande un Régulateur.",
       "installation_en_cours": "Une installation est en cours sur cette ligne : patiente un instant.",
@@ -3157,9 +3169,60 @@
       "plus": "Un de plus",
       "tout": "Tout"
     },
+    "fret": {
+      "titre": "Fret · gares des Superviseurs",
+      "intro": "Les Superviseurs sont des gares : un envoi y est déposé, un train de la ligue Logistic le porte d’une gare à l’autre.",
+      "gare": "Ta gare : {gare}, le Superviseur le plus proche de ta base. Tes envois y partent, ce qui t’est envoyé y arrive.",
+      "train": "Ton train",
+      "sans_train": "Pas de train en service. À l’Entrepôt : {loco} locomotive(s), {wagons} wagon(s), fabriqués par les Workers.",
+      "sans_train_court": "Pas de train",
+      "wagons": "Wagons",
+      "mettre_en_service": "Mettre en service",
+      "en_service": "Train en service.",
+      "train_gare": "À l’arrêt en gare : {gare}",
+      "train_route": "En route vers {gare}, libre dans {temps}",
+      "capacite": "{wagons} wagon(s), {kg}",
+      "atteler": "Atteler un wagon",
+      "deteler": "Dételer un wagon",
+      "attele": "Wagons réglés.",
+      "ranger": "Ranger à l’Entrepôt",
+      "range": "Train rangé à l’Entrepôt.",
+      "bourse": "Bourse de fret",
+      "bourse_vide": "Aucun envoi à la bourse pour l’instant.",
+      "prendre": "Prendre · +{tx} TX",
+      "trop_lourd": "Trop lourd",
+      "pris": "Envoi pris : {quoi}, {tx} TX touchés.",
+      "courses": "Courses de ton train",
+      "pour_toi": "Pour toi",
+      "faire_chercher": "Faire chercher",
+      "retire": "Un cargo va chercher {quoi} à la gare.",
+      "tes_envois": "Tes envois",
+      "annuler": "Reprendre",
+      "annule": "Envoi repris : la marchandise et le prix reviennent.",
+      "de_a": "De {de} à {a}",
+      "a_la_bourse": "À la bourse encore {temps}, puis les Superviseurs finissent la course",
+      "en_route": "En route ({qui}), en gare dans {temps}",
+      "en_gare": "En gare : {gare}",
+      "superviseurs": "les Superviseurs",
+      "nouvel_envoi": "Nouvel envoi",
+      "aide": "La marchandise quitte l’Entrepôt et le prix offert est payé d’avance au train qui la prendra. Si aucun train ne la prend dans le délai, les Superviseurs finissent la course, plus lentement, et le prix va au Trésor public. Le destinataire la fait chercher à sa gare.",
+      "entrepot_vide": "Rien à envoyer dans l’Entrepôt.",
+      "objet": "Objet",
+      "quantite": "Quantité",
+      "destinataire": "Pour",
+      "choisir": "Choisir un colon",
+      "prix": "Prix offert (TX)",
+      "delai": "Délai à la bourse",
+      "heures": "{n} h",
+      "moi_meme": "Avec mon train, sans passer par la bourse",
+      "resume": "Poids de l’envoi : {kg}.",
+      "envoyer": "Déposer à la bourse · {tx} TX",
+      "envoyer_moi": "Charger dans mon train",
+      "envoye": "Envoi déposé : {quoi} pour {qui}."
+    },
     "ligues": {
       "titre": "Les ligues",
-      "intro": "Quatre façons de servir l’Impératrice. Chaque ligue offre des objets à l’adhésion, réserve certains équipements à ses membres et propose un contrat chaque semaine.",
+      "intro": "Cinq façons de servir l’Impératrice. Chaque ligue offre des objets à l’adhésion, réserve certains équipements à ses membres et propose un contrat chaque semaine.",
       "ma_ligue": "Ta ligue",
       "membre_depuis": "Membre depuis {temps}",
       "avantages": "Avantages des membres",
@@ -3290,6 +3353,34 @@
             [
               "Drones et radar",
               "Catalogue CoyoTech",
+              "ACCÈS"
+            ]
+          ]
+        },
+        "logistic": {
+          "nom": "Logistic",
+          "devise": "« Logistique amène : il relie les ligues et ravitaille le front. »",
+          "compagnie": "Gares des Superviseurs",
+          "compagnie_note": "locomotive et wagons, fabriqués par les Workers",
+          "avantages": [
+            [
+              "Réseau des Superviseurs",
+              "Le lien des Superviseurs dans la barre : leur état et celui de leurs gares",
+              "ACCÈS"
+            ],
+            [
+              "Train des gares",
+              "Une locomotive et ses wagons filent de Superviseur en Superviseur, plus vite que tout véhicule",
+              "ACCÈS"
+            ],
+            [
+              "Bourse de fret",
+              "Transporter les envois des autres colons d’une gare à l’autre, contre le prix offert",
+              "ACCÈS"
+            ],
+            [
+              "Ravitaillement du front",
+              "Livrer les bastions depuis les gares",
               "ACCÈS"
             ]
           ]

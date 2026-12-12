@@ -386,6 +386,16 @@ pub enum Action {
         batiment: IdBatiment,
         objet: String,
     },
+    /// D945 : mettre en service la locomotive et des wagons de l'Entrepôt (ligue Logistic).
+    MettreTrainEnService {
+        wagons: u32,
+    },
+    /// D945 : atteler ou dételer des wagons, le train à l'arrêt.
+    AttelerWagons {
+        wagons: u32,
+    },
+    /// D945 : retirer le train du service, vers l'Entrepôt.
+    RangerTrain,
     /// D943 : poser un module de ligne de l'Entrepôt (vidage : Excavation ; ravitaillement : Centrale).
     PoserModuleLigne {
         batiment: IdBatiment,
@@ -695,6 +705,16 @@ pub enum Refus {
     PlanetePerdue,
     /// D916 : il faut d'abord une recherche.
     RechercheRequise,
+    /// D945 : pas de train en service.
+    TrainAbsent,
+    /// D945 : le train est en route ; il faut attendre qu'il ait fini ses courses.
+    TrainOccupe,
+    /// D945 : cet envoi n'est plus à la bourse (pris, annulé, ou fini par les Superviseurs).
+    EnvoiParti,
+    /// D945 : cet envoi n'est pas encore arrivé en gare.
+    EnvoiEnRoute,
+    /// D945 : aucun colon de ce nom sur la planète.
+    DestinataireInconnu,
 }
 
 impl Refus {
@@ -3037,6 +3057,11 @@ fn appliquer(
         Action::PoserModuleLigne { batiment, ligne } => {
             crate::modules_ligne::poser(d, etat, *batiment, *ligne)
         }
+        Action::MettreTrainEnService { wagons } => {
+            crate::fret::mettre_en_service(d, etat, *wagons, maintenant)
+        }
+        Action::AttelerWagons { wagons } => crate::fret::atteler(d, etat, *wagons, maintenant),
+        Action::RangerTrain => crate::fret::ranger(d, etat, maintenant),
         Action::RetirerModuleLigne { batiment, ligne } => {
             crate::modules_ligne::retirer(d, etat, *batiment, *ligne)
         }

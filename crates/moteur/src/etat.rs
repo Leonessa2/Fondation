@@ -355,6 +355,10 @@ pub struct EtatBase {
     /// Les ligues dont le joueur a déjà reçu les cadeaux d'adhésion (une fois par compte).
     #[serde(default)]
     pub cadeaux_ligue: Vec<Ligue>,
+    /// D945 : le train en service (ligue Logistic).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub train: Option<crate::fret::Train>,
     /// La mission marquée sur la carte (D541).
     #[serde(default)]
     pub mission: Option<String>,
@@ -819,6 +823,7 @@ impl EtatBase {
             ligue: None,
             ligue_depuis: 0,
             cadeaux_ligue: Vec::new(),
+            train: None,
             mission: None,
             missions_faites: Vec::new(),
             degats_pct: 0.0,

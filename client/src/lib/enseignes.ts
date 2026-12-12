@@ -63,6 +63,8 @@ export const ENSEIGNES: Enseigne[] = [
   { id: ANNONCES, sigle: 'PR', fond: '#6a2cff', encre: '#f6f1ff', vif: '#b48cff', quartier: 'promenade' },
   // Le Comptoir (D645) : objets à prix fixe entre colons. Pas de catalogue : il ouvre en jeu libre.
   { id: 'comptoir', sigle: 'CO', fond: '#0b1a2b', encre: '#e8f3ff', vif: '#43d1ff', quartier: 'marchand' },
+  // D945 : les gares des Superviseurs (le cargo qui va chercher un envoi de la bourse de fret). Pas une boutique.
+  { id: 'gare', sigle: 'GA', fond: '#0a2422', encre: '#7fe8dc', vif: '#3fd6c6', quartier: 'marchand' },
   // La Chambre de Commerce : les ligues (D584). Elle n'est qu'à la Capitale (D626, D743).
   { id: 'chambre', sigle: 'CH', fond: '#0c1a33', encre: '#f0b429', vif: '#f0b429', quartier: 'marchand' },
   // Le Tiki Bar (D642) : cadeaux à un autre colon. Pas de catalogue : il ouvre en jeu libre.

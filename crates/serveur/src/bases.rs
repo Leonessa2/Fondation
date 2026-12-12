@@ -1403,17 +1403,17 @@ pub struct DemandeComptoir {
 }
 
 /// La base du joueur, verrouillée et avancée jusqu'à son heure.
-struct MaBase {
-    id: Uuid,
-    nom: String,
-    planete: String,
-    horloge: Horloge,
-    instant: i64,
-    etat: EtatBase,
+pub(crate) struct MaBase {
+    pub(crate) id: Uuid,
+    pub(crate) nom: String,
+    pub(crate) planete: String,
+    pub(crate) horloge: Horloge,
+    pub(crate) instant: i64,
+    pub(crate) etat: EtatBase,
 }
 
 impl MaBase {
-    fn reponse(self, etat: &Etat, connecte: &Connecte) -> Json<ReponseBase> {
+    pub(crate) fn reponse(self, etat: &Etat, connecte: &Connecte) -> Json<ReponseBase> {
         Json(ReponseBase {
             nom: self.nom,
             planete: self.planete,
@@ -1425,7 +1425,10 @@ impl MaBase {
     }
 }
 
-async fn ma_base(connexion: &mut sqlx::PgConnection, compte_id: Uuid) -> Resultat<MaBase> {
+pub(crate) async fn ma_base(
+    connexion: &mut sqlx::PgConnection,
+    compte_id: Uuid,
+) -> Resultat<MaBase> {
     let ligne: Option<(Uuid, String, String, String, i64, i16, i64)> = sqlx::query_as(
         "select id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
          from bases where compte_id = $1 for update",

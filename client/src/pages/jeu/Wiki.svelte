@@ -213,6 +213,22 @@
       Centrale, {c.production.modules_ligne.seuil_pct} % au départ), il remplit le stock de la Centrale depuis l’Entrepôt, jusqu’à
       pleine capacité ou d’une quantité fixe. Un module se pose, se règle et se range depuis sa fiche dans le visiophone.
     </p>
+    <p class="note">
+      <b>Ligue Logistic</b> (D944) : la cinquième ligue. « Trader finance, Worker crée, Logistique amène, Support protège, Raider
+      attaque. » Les Superviseurs sont des gares ; le Logistic y fait rouler un train (une locomotive et des wagons, fabriqués par
+      les Workers au Chantier) plus vite que tout véhicule. Seuls ses membres voient le lien « Superviseurs » de la barre (l’état de
+      chaque Superviseur et de sa gare).
+    </p>
+    <p class="note">
+      <b>Bourse de fret et train</b> (D945, au Quai) : un colon dépose un envoi pour un autre colon de la planète. La marchandise
+      quitte son Entrepôt pour sa gare (le Superviseur le plus proche de sa base), et il paie d’avance le prix qu’il offre. Un
+      Logistic met en service une locomotive et 1 à {c.ligues.train.wagons_max} wagons ({nombre(c.ligues.train.wagon_kg)} kg chacun),
+      prend l’envoi et touche le prix ; son train file de gare en gare à {c.ligues.train.vitesse_kmh} km/h, plus vite que tout
+      véhicule, ses courses à la suite. Personne ne l’a pris dans le délai ({c.ligues.train.delais_h.join(', ')} h) : les
+      Superviseurs finissent la course, {c.ligues.train.relais_facteur} fois plus lentement, et le prix va au Trésor public.
+      Jamais jusqu’à la base : arrivé, l’envoi attend à la gare du destinataire, qui le fait chercher (un cargo, un Quai). Un
+      Logistic envoie aussi ses propres marchandises avec son train, sans prix.
+    </p>
 
     <h3 id="wiki-batiments">Bâtiments-Colonie</h3>
     <p class="note">

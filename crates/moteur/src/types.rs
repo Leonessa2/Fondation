@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// Les quatre ligues (BIBLE §10, D24).
+/// Les ligues (BIBLE §10, D24) ; D944 : Logistic, la cinquième.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(rename_all = "snake_case")]
@@ -12,6 +12,9 @@ pub enum Ligue {
     Trader,
     Worker,
     Support,
+    /// D944 (Jonathan, 11/12 : « Trader finance, Worker crée, Logistique amène, Support protège, Raider attaque ») : le
+    /// train des gares des Superviseurs.
+    Logistic,
 }
 
 /// Les 14 bâtiments communs d'une base (BIBLE §5.4.2).

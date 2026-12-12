@@ -37,6 +37,34 @@ cadeaux = [{ objet = "robx_2", quantite = 2.0 }]
 # Le chef d'orchestre : un Ravitailleur offert (BIBLE §10 : « un pilote + un vaisseau ») et le radar de bord (D692,
 # maquette « Ligues » : « Radar · Module »). PROVISOIRE (D593) : pas encore de pilote ; réparation et ravitaillement
 # viendront avec les flottes en vol.
+# D944 (Jonathan, 11/12 : « la ligue Logistic peut faire fabriquer un genre de train et emprunter les lignes des
+# Superviseurs qui les relient ; elle joue un rôle logistique, peut faire transiter de grandes quantités de ressources
+# d'une base de joueur à une autre à une vitesse défiant n'importe quel véhicule ; ce véhicule peut prendre d'autres
+# wagons ; le joueur Logistic voit les bastions et Superviseurs, il connaît leur état ; il fait le relais entre les
+# ligues et facilite le ravitaillement »). Le lien des Superviseurs dans la barre est à elle seule. Le train (locomotive
+# et wagons, fabriqués par les Workers), les gares, la bourse de fret : à venir (D944). PROVISOIRE (Q-K156) : pas de
+# cadeau d'adhésion.
+[[ligue]]
+id = "logistic"
+
+# D945 : le train de la ligue Logistic. Les Superviseurs (et les Métropoles, la Capitale) sont ses gares ; il va plus
+# vite que tout véhicule (91,7 km/h de jeu pour le plus rapide). Les envois de la bourse de fret qu'aucun train n'a pris
+# dans le délai sont finis par les Superviseurs, relais_facteur fois plus lentement ; le prix offert va alors au Trésor
+# public. Le colon retire son envoi à la gare la plus proche de sa base : un cargo (un Quai) l'y cherche à retrait_kmh.
+# PROVISOIRE (Q-K157) : tous ces chiffres.
+[train]
+locomotive = "locomotive"
+wagon = "wagon"
+vitesse_kmh = 300.0
+detour = 1.2
+wagon_kg = 20000.0
+wagons_max = 8
+# Délais laissés à la bourse, en heures réelles (un Logistic doit avoir le temps de passer).
+delais_h = [2, 12, 48]
+relais_facteur = 3.0
+retrait_kmh = 91.7
+envois_max = 10
+
 [[ligue]]
 id = "support"
 cadeaux = [{ objet = "ravitailleur", quantite = 1.0 }, { objet = "veh_radar", quantite = 1.0 }, { objet = "radar", quantite = 1.0 }]
