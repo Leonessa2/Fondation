@@ -1194,6 +1194,8 @@
       "envoi_parti": "Cet envoi n’est plus à la bourse : un train l’a pris, ou les Superviseurs le finissent.",
       "envoi_en_route": "Cet envoi n’est pas encore arrivé en gare.",
       "destinataire_inconnu": "Aucun colon de ce nom sur la planète.",
+      "trop_de_colis": "Tu as déjà le maximum de colis en cours : défais-en un, ou attends qu’ils arrivent.",
+      "colis_absent": "Ce colis n’est pas à toi, ou il n’est plus à ta base.",
       "outil_deja_pose": "Cet outil est déjà posé.",
       "regulateur_requis": "Le mode AUTO demande un Régulateur.",
       "installation_en_cours": "Une installation est en cours sur cette ligne : patiente un instant.",
@@ -3168,6 +3170,36 @@
       "moins": "Un de moins",
       "plus": "Un de plus",
       "tout": "Tout"
+    },
+    "colis": {
+      "titre": "Tes colis · {n} / {max}",
+      "aide": "Achète un paquet ({tx} TX) et mets-y ce que tu veux de l’Entrepôt, {kg} au plus. Toi seul en connais le contenu. Les trains ne prennent que des colis ; chacun garde son historique.",
+      "objet": "Objet",
+      "quantite": "Quantité",
+      "tout": "Tout",
+      "retirer": "Retirer cette ligne",
+      "ajouter": "+ Un objet dans le paquet",
+      "poids": "Poids : {kg} sur {max}",
+      "emballer": "Emballer · {tx} TX",
+      "emballe": "Colis emballé : {kg}.",
+      "deballe": "Colis défait : tout est revenu à l’Entrepôt.",
+      "nom": "Colis {code}",
+      "defaire": "Défaire",
+      "historique": "Historique",
+      "il_y_a": "il y a {temps}",
+      "etats": {
+        "pret": "prêt à la base",
+        "en_course": "en course",
+        "en_gare": "en gare",
+        "livre": "livré",
+        "deballe": "défait",
+        "perdu": "perdu",
+        "seconde_main": "parti à la seconde main"
+      },
+      "evenements": {
+        "emballe": "Emballé",
+        "deballe": "Défait à la base"
+      }
     },
     "fret": {
       "titre": "Fret · gares des Superviseurs",

@@ -240,6 +240,12 @@
       passé le délai, les Superviseurs le portent. La prime et le civisme du bastion vont à l’expéditeur, versés à son
       prochain passage.
     </p>
+    <p class="note">
+      <b>Les colis</b> (D949) : au Quai, on achète un paquet et on y met ce qu’on veut de l’Entrepôt (tout ou rien) ;
+      il pèse la somme de son contenu, que seul son propriétaire connaît. Tant qu’il est à la base, on peut le défaire :
+      tout revient, le paquet est perdu. Chaque colis garde un historique complet ; les trains de la refonte (D948) ne
+      porteront que des colis.
+    </p>
 
     <h3 id="wiki-batiments">Bâtiments-Colonie</h3>
     <p class="note">

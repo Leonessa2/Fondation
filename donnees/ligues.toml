@@ -65,6 +65,14 @@ relais_facteur = 3.0
 retrait_kmh = 91.7
 envois_max = 10
 
+# D949 (D948) : le train ne prend que des colis. On achète un paquet, on y met ce qu'on veut de l'Entrepôt.
+# PROVISOIRE (Q-K161) : prix, poids et nombre de lignes d'un paquet, colis en cours par colon.
+[colis]
+prix_tx = 25
+poids_max_kg = 20000.0
+objets_max = 12
+par_colon_max = 20
+
 [[ligue]]
 id = "support"
 cadeaux = [{ objet = "ravitailleur", quantite = 1.0 }, { objet = "veh_radar", quantite = 1.0 }, { objet = "radar", quantite = 1.0 }]

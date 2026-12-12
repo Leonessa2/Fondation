@@ -722,6 +722,10 @@ pub enum Refus {
     EnvoiEnRoute,
     /// D945 : aucun colon de ce nom sur la planète.
     DestinataireInconnu,
+    /// D949 : trop de colis en cours pour un même colon.
+    TropDeColis,
+    /// D949 : ce colis n'est pas à toi, ou il n'est plus à ta base.
+    ColisAbsent,
 }
 
 impl Refus {

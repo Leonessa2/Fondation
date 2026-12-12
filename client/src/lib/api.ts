@@ -22,6 +22,9 @@ import type { Voisins } from '../types/Voisins';
 import type { Comptoir } from '../types/Comptoir';
 import type { DemandeEnvoi } from '../types/DemandeEnvoi';
 import type { DemandeFret } from '../types/DemandeFret';
+import type { DemandeColis } from '../types/DemandeColis';
+import type { DemandeEmballer } from '../types/DemandeEmballer';
+import type { MesColis } from '../types/MesColis';
 import type { Fret } from '../types/Fret';
 import type { DemandeAnnonce } from '../types/DemandeAnnonce';
 import type { DemandeComptoir } from '../types/DemandeComptoir';
@@ -129,6 +132,10 @@ export const api = {
   annulerFret: (demande: DemandeFret) => appel<ReponseBase>('POST', '/fret/annuler', demande),
   prendreFret: (demande: DemandeFret) => appel<ReponseBase>('POST', '/fret/prendre', demande),
   retirerFret: (demande: DemandeFret) => appel<ReponseBase>('POST', '/fret/retirer', demande),
+  // D949 : les colis.
+  colis: () => appel<MesColis>('GET', '/colis'),
+  emballerColis: (demande: DemandeEmballer) => appel<ReponseBase>('POST', '/colis/emballer', demande),
+  deballerColis: (demande: DemandeColis) => appel<ReponseBase>('POST', '/colis/deballer', demande),
   recyclage: () => appel<Recyclage>('GET', '/recyclage'),
   espionner: (demande: DemandeEspionnage) => appel<ReponseBase>('POST', '/espionnage', demande),
   parlement: () => appel<Parlement>('GET', '/parlement'),

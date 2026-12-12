@@ -1401,6 +1401,8 @@ pub struct FichierLigues {
     pub ligues: Vec<FicheLigue>,
     /// D945 : le train de la ligue Logistic.
     pub train: crate::fret::ReglesTrain,
+    /// D949 : les colis (D948).
+    pub colis: crate::fret::ReglesColis,
 }
 
 /// Ce qu'une ligue apporte aujourd'hui (les avantages déjà applicables).

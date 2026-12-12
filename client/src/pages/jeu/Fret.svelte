@@ -13,6 +13,7 @@
   import type { EnvoiFret } from '../../types/EnvoiFret';
   import type { Fret } from '../../types/Fret';
   import type { VueBase } from '../../types/VueBase';
+  import ColisQuai from './Colis.svelte';
   import ImageObjet from './ImageObjet.svelte';
 
   let { vue }: { vue: VueBase } = $props();
@@ -331,6 +332,8 @@
       </ul>
     </div>
   {/if}
+
+  <ColisQuai {vue} objets={aEnvoyer} />
 
   <div class="bloc">
     <h4>{t.nouvel_envoi}</h4>

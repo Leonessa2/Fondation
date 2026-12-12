@@ -4041,3 +4041,135 @@ async fn le_radar_vient_du_chantier_de_la_region(base: PgPool) {
         .unwrap();
     assert_eq!(aliare.chance_de(0), depart);
 }
+
+/// D949 : Helia emballe munitions et plaques dans un paquet (tout ou rien, payé) ; Varek ne voit ni ne défait le
+/// colis d'Helia ; Helia le défait et tout revient. L'historique est écrit par la base de données, et rien ne
+/// s'efface ni ne se réécrit.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn les_colis_et_leur_historique(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    for nom in ["Avant-poste de Helia", "Avant-poste de Varek"] {
+        let (id, texte): (uuid::Uuid, String) =
+            sqlx::query_as("select id, etat::text from bases where nom = $1")
+                .bind(nom)
+                .fetch_one(&base)
+                .await
+                .unwrap();
+        let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+        etat.tutoriel = TUTO_LIBRE;
+        etat.tx = 1_000;
+        etat.commandes.clear();
+        etat.ajouter("munitions", 300.0);
+        etat.ajouter("plaque", 10.0);
+        sqlx::query("update bases set etat = $2::jsonb where id = $1")
+            .bind(id)
+            .bind(serde_json::to_string(&etat).unwrap())
+            .execute(&base)
+            .await
+            .unwrap();
+    }
+    let prix = moteur::donnees::donnees().ligues.colis.prix_tx;
+    // Pas assez de plaques : rien n'est pris, rien n'est payé.
+    let rate = banc
+        .appel(
+            Method::POST,
+            "/api/colis/emballer",
+            Some(json!({ "contenu": { "munitions": 200.0, "plaque": 11.0 } })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(rate.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let fait = banc
+        .appel(
+            Method::POST,
+            "/api/colis/emballer",
+            Some(json!({ "contenu": { "munitions": 200.0, "plaque": 4.0 } })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(fait.statut, StatusCode::OK, "{:?}", fait.corps);
+    assert_eq!(fait.corps["etat"]["entrepot"]["munitions"], 100.0);
+    assert_eq!(fait.corps["etat"]["entrepot"]["plaque"], 6.0);
+    assert_eq!(fait.corps["etat"]["tx"], 1_000 - prix);
+    let liste = banc
+        .appel(Method::GET, "/api/colis", None, Some(&helia))
+        .await;
+    assert_eq!(liste.statut, StatusCode::OK, "{:?}", liste.corps);
+    let colis = &liste.corps["colis"][0];
+    assert_eq!(colis["etat"], "pret");
+    assert_eq!(colis["contenu"]["munitions"], 200.0);
+    assert_eq!(colis["historique"][0]["evenement"], "emballe");
+    assert_eq!(colis["historique"][0]["acteur"], "Avant-poste de Helia");
+    let id = colis["id"].as_str().unwrap().to_string();
+    // Varek ne le voit pas, et ne le défait pas.
+    let chez_varek = banc
+        .appel(Method::GET, "/api/colis", None, Some(&varek))
+        .await;
+    assert_eq!(chez_varek.corps["colis"].as_array().unwrap().len(), 0);
+    let vol = banc
+        .appel(
+            Method::POST,
+            "/api/colis/deballer",
+            Some(json!({ "colis": id })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(vol.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(vol.corps["erreur"], "colis_absent", "{:?}", vol.corps);
+    let defait = banc
+        .appel(
+            Method::POST,
+            "/api/colis/deballer",
+            Some(json!({ "colis": id })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(defait.statut, StatusCode::OK, "{:?}", defait.corps);
+    assert_eq!(defait.corps["etat"]["entrepot"]["munitions"], 300.0);
+    assert_eq!(defait.corps["etat"]["entrepot"]["plaque"], 10.0);
+    // Une seconde fois : il n'y a plus rien à défaire.
+    let encore = banc
+        .appel(
+            Method::POST,
+            "/api/colis/deballer",
+            Some(json!({ "colis": id })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(encore.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let etapes: Vec<(String, String)> =
+        sqlx::query_as("select evenement, etat from colis_historique order by id")
+            .fetch_all(&base)
+            .await
+            .unwrap();
+    assert_eq!(
+        etapes,
+        vec![
+            ("emballe".to_string(), "pret".to_string()),
+            ("deballe".to_string(), "deballe".to_string())
+        ]
+    );
+    // Rien ne s'efface, rien ne se réécrit.
+    assert!(sqlx::query("delete from colis")
+        .execute(&base)
+        .await
+        .is_err());
+    assert!(sqlx::query("delete from colis_historique")
+        .execute(&base)
+        .await
+        .is_err());
+    assert!(sqlx::query("update colis_historique set detail = 'x'")
+        .execute(&base)
+        .await
+        .is_err());
+}

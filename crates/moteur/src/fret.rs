@@ -9,6 +9,8 @@
 //! courses ; les envois eux-mêmes, qui passent d'une base à l'autre, sont gardés par le serveur (table
 //! `fret_envois`).
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -43,6 +45,81 @@ pub struct ReglesTrain {
     pub retrait_kmh: f64,
     /// Envois d'un même colon en même temps.
     pub envois_max: usize,
+}
+
+/// D949 : les règles des colis (bloc `[colis]` de `ligues.toml`).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesColis {
+    /// Le prix d'un paquet vide.
+    #[ts(type = "number")]
+    pub prix_tx: i64,
+    /// Ce qu'un paquet porte au plus (kg).
+    pub poids_max_kg: f64,
+    /// Objets différents dans un même paquet.
+    pub objets_max: usize,
+    /// Colis d'un même colon pas encore arrivés au bout.
+    pub par_colon_max: u32,
+}
+
+/// D949 : emballe dans un paquet acheté ce que le colon prend de son Entrepôt. Tout est vérifié avant de rien
+/// prendre : soit le paquet est fait en entier, soit rien ne bouge. Rend le poids du colis.
+pub fn emballer(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    contenu: &BTreeMap<String, f64>,
+) -> Result<f64, Refus> {
+    let r = &d.ligues.colis;
+    if etat.tutoriel < TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    if contenu.is_empty() || contenu.len() > r.objets_max {
+        return Err(Refus::DemandeInvalide);
+    }
+    let mut poids = 0.0;
+    for (objet, &quantite) in contenu {
+        let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
+        if crate::comptoir::interdit(d, objet) {
+            return Err(Refus::InterditAuComptoir);
+        }
+        if !actions::quantite_valide(quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
+            return Err(Refus::QuantiteInvalide);
+        }
+        if etat.stock(objet) + 1e-9 < quantite {
+            return Err(Refus::ObjetAbsent);
+        }
+        poids += fiche.poids_kg * quantite;
+    }
+    if poids > r.poids_max_kg + 1e-6 {
+        return Err(Refus::TropLourd);
+    }
+    if etat.tx < r.prix_tx {
+        return Err(Refus::TxInsuffisants);
+    }
+    for (objet, &quantite) in contenu {
+        actions::prendre(etat, objet, quantite)?;
+    }
+    etat.tx -= r.prix_tx;
+    Ok(poids)
+}
+
+/// D949 : le colis défait à la base : tout revient à l'Entrepôt, s'il a la place (le paquet, lui, est perdu).
+pub fn deballer(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    contenu: &BTreeMap<String, f64>,
+) -> Result<(), Refus> {
+    let poids: f64 = contenu.iter().map(|(o, &q)| poids_kg(d, o, q)).sum();
+    if etat.poids_entrepot_kg(d) + etat.poids_attendu_kg(d) + poids
+        > actions::limite_entrepot_kg(d, etat) + 1e-6
+    {
+        return Err(Refus::EntrepotPlein);
+    }
+    for (objet, &quantite) in contenu {
+        etat.ajouter(objet, quantite);
+    }
+    Ok(())
 }
 
 /// Le train d'un Logistic, en service.
@@ -569,6 +646,50 @@ mod tests {
     }
 
     /// D946 : le train porte munitions, carburant et plaques à un bastion ; seul ce qui tient dans le dépôt part.
+    #[test]
+    fn un_colis_s_emballe_en_entier_ou_pas_du_tout() {
+        let d = donnees();
+        let mut etat = logisticien();
+        etat.tx = 1_000;
+        etat.ajouter("munitions", 300.0);
+        etat.ajouter("plaque", 4.0);
+        let mut contenu = BTreeMap::new();
+        contenu.insert("munitions".to_string(), 200.0);
+        contenu.insert("plaque".to_string(), 5.0);
+        // Il manque une plaque : rien ne bouge, même pas les munitions.
+        assert_eq!(emballer(d, &mut etat, &contenu), Err(Refus::ObjetAbsent));
+        assert_eq!(
+            (etat.stock("munitions"), etat.stock("plaque"), etat.tx),
+            (300.0, 4.0, 1_000)
+        );
+        contenu.insert("plaque".to_string(), 1.5);
+        assert_eq!(
+            emballer(d, &mut etat, &contenu),
+            Err(Refus::QuantiteInvalide)
+        );
+        contenu.insert("plaque".to_string(), 4.0);
+        let poids = emballer(d, &mut etat, &contenu).unwrap();
+        assert!((poids - (200.0 + 4.0 * d.objet("plaque").unwrap().poids_kg)).abs() < 1e-6);
+        assert_eq!(
+            (etat.stock("munitions"), etat.stock("plaque")),
+            (100.0, 0.0)
+        );
+        assert_eq!(etat.tx, 1_000 - d.ligues.colis.prix_tx);
+        deballer(d, &mut etat, &contenu).unwrap();
+        assert_eq!(
+            (etat.stock("munitions"), etat.stock("plaque")),
+            (300.0, 4.0)
+        );
+        // Trop lourd pour un paquet.
+        etat.ajouter("munitions", 30_000.0);
+        let lourd = BTreeMap::from([("munitions".to_string(), 25_000.0)]);
+        assert_eq!(emballer(d, &mut etat, &lourd), Err(Refus::TropLourd));
+        assert_eq!(
+            emballer(d, &mut etat, &BTreeMap::new()),
+            Err(Refus::DemandeInvalide)
+        );
+    }
+
     #[test]
     fn le_train_ravitaille_un_bastion() {
         let d = donnees();

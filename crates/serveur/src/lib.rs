@@ -6,6 +6,7 @@
 pub mod admin;
 pub mod bases;
 pub mod classements;
+pub mod colis;
 pub mod comptes;
 pub mod config;
 pub mod courrier;
@@ -132,6 +133,8 @@ pub fn application(etat: Etat) -> Router {
         .route("/comptoir/vendre", post(bases::vendre_comptoir))
         .route("/comptoir/acheter", post(bases::acheter_comptoir))
         .route("/comptoir/retirer", post(bases::retirer_comptoir))
+        .route("/colis/emballer", post(colis::emballer))
+        .route("/colis/deballer", post(colis::deballer))
         .route("/fret/envoyer", post(fret::envoyer))
         .route("/fret/annuler", post(fret::annuler))
         .route("/fret/prendre", post(fret::prendre))
@@ -167,6 +170,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/menaces", get(raids::menaces))
         .route("/comptoir", get(bases::comptoir))
         .route("/fret", get(fret::fret))
+        .route("/colis", get(colis::mes_colis))
         .route("/recyclage", get(bases::recyclage))
         .route("/parlement", get(bases::parlement))
         .route("/decrets", get(bases::decrets))
