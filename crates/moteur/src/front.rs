@@ -400,6 +400,8 @@ pub fn recevoir(r: &ReglesFront, b: &mut EtatBastion, l: &LivraisonBastion) -> (
 pub enum Voie {
     Moi,
     Superviseur,
+    /// D946 : le train d'un Logistic, de gare en gare.
+    Train,
 }
 
 /// Une livraison à un bastion, préparée par le moteur ; le serveur la verse à son arrivée et paie la prime.
@@ -541,7 +543,8 @@ pub fn livrer(
         });
     }
     let acheminement_tx = match voie {
-        Voie::Moi => 0,
+        // Une flotte ne prend pas le train (D946 : le train ravitaille avec fret::livrer_bastion).
+        Voie::Moi | Voie::Train => 0,
         Voie::Superviseur => acheminement(d, r, depuis, fiche.point, munitions, carburant, plaques),
     };
     if etat.tx < acheminement_tx {
@@ -564,7 +567,7 @@ pub fn livrer(
         }
     }
     let superviseur = match voie {
-        Voie::Moi => None,
+        Voie::Moi | Voie::Train => None,
         Voie::Superviseur => superviseur_de(d, depuis),
     };
     let arrivee = match superviseur {
@@ -726,6 +729,7 @@ pub fn destination(d: &Donnees, depuis: Point, bastion: usize, voie: Voie) -> Op
     match voie {
         Voie::Moi => Some(fiche.point),
         Voie::Superviseur => superviseur_proche(d, depuis),
+        Voie::Train => None,
     }
 }
 

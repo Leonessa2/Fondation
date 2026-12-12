@@ -30,12 +30,15 @@ fn voie_texte(v: Voie) -> &'static str {
     match v {
         Voie::Moi => "moi",
         Voie::Superviseur => "superviseur",
+        Voie::Train => "train",
     }
 }
 
 fn voie_de(texte: &str) -> Voie {
     if texte == "superviseur" {
         Voie::Superviseur
+    } else if texte == "train" {
+        Voie::Train
     } else {
         Voie::Moi
     }

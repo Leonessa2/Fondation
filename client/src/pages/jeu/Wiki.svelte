@@ -229,6 +229,11 @@
       Jamais jusqu’à la base : arrivé, l’envoi attend à la gare du destinataire, qui le fait chercher (un cargo, un Quai). Un
       Logistic envoie aussi ses propres marchandises avec son train, sans prix.
     </p>
+    <p class="note">
+      <b>Le train ravitaille le front</b> (D946) : depuis le Quai, un Logistic charge munitions, carburant et plaques de son
+      Entrepôt ; le train file à la gare du Superviseur le plus proche du bastion, qui le livre. Seul ce qui tient dans le dépôt
+      part. Il touche la <b>prime entière</b> et le civisme, comme s’il l’avait portée lui-même, sans acheminement à payer.
+    </p>
 
     <h3 id="wiki-batiments">Bâtiments-Colonie</h3>
     <p class="note">

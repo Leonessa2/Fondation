@@ -218,15 +218,15 @@ pub fn poids_kg(d: &Donnees, objet: &str, quantite: f64) -> f64 {
     d.objet(objet).map_or(0.0, |f| f.poids_kg * quantite)
 }
 
-/// Le train prend un envoi : il rejoint la gare de départ, puis file à celle d'arrivée. Ses courses se suivent :
-/// il part quand il a fini la précédente. Rend l'instant de son arrivée.
-pub fn prendre_envoi(
+/// Le train fait une course : il rejoint la gare de départ, puis file à celle d'arrivée. Ses courses se suivent : il
+/// part quand il a fini la précédente. Rend l'instant de son arrivée.
+fn course(
     d: &Donnees,
     etat: &mut EtatBase,
     de: &str,
     vers: &str,
-    objet: &str,
-    quantite: f64,
+    // Ce qu'il porte : l'objet, sa quantité, son poids.
+    (objet, quantite, poids): (&str, f64, f64),
     instant: i64,
 ) -> Result<i64, Refus> {
     logistic(etat)?;
@@ -234,7 +234,7 @@ pub fn prendre_envoi(
     if point(d, de).is_none() || point(d, vers).is_none() {
         return Err(Refus::DemandeInvalide);
     }
-    if poids_kg(d, objet, quantite) > capacite_kg(d, train) + 1e-6 {
+    if poids > capacite_kg(d, train) + 1e-6 {
         return Err(Refus::TropLourd);
     }
     let depart = train.libre_a.max(instant);
@@ -252,6 +252,112 @@ pub fn prendre_envoi(
         train.gare = vers.to_string();
         train.libre_a = arrivee;
     }
+    Ok(arrivee)
+}
+
+/// Le train prend un envoi de la bourse (ou du Logistic lui-même). Rend l'instant de son arrivée en gare.
+pub fn prendre_envoi(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    de: &str,
+    vers: &str,
+    objet: &str,
+    quantite: f64,
+    instant: i64,
+) -> Result<i64, Refus> {
+    let poids = poids_kg(d, objet, quantite);
+    course(d, etat, de, vers, (objet, quantite, poids), instant)
+}
+
+/// D946 : le train ravitaille un bastion. Il charge munitions, carburant et plaques de l'Entrepôt à la gare de la
+/// base, file jusqu'à la gare du Superviseur le plus proche du bastion, qui le livre. Seul ce qui tient dans le dépôt
+/// part. Le Logistic touche la prime entière (comme s'il l'avait portée lui-même) quand le serveur verse la livraison.
+pub fn livrer_bastion(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    bastion: usize,
+    munitions_kg: f64,
+    carburant_kg: f64,
+    plaques: f64,
+    instant: i64,
+) -> Result<i64, Refus> {
+    logistic(etat)?;
+    let fiche = d
+        .carte
+        .bastions
+        .get(bastion)
+        .ok_or(Refus::DemandeInvalide)?;
+    let valides = [munitions_kg, carburant_kg, plaques]
+        .iter()
+        .all(|q| q.is_finite() && *q >= 0.0);
+    if !valides || plaques.fract() != 0.0 || munitions_kg + carburant_kg + plaques <= 0.0 {
+        return Err(Refus::QuantiteInvalide);
+    }
+    for (objet, n) in [
+        ("munitions", munitions_kg),
+        ("carburant", carburant_kg),
+        ("plaque", plaques),
+    ] {
+        if etat.stock(objet) + 1e-6 < n {
+            return Err(Refus::ObjetAbsent);
+        }
+    }
+    let toutes = crate::front::regles_ici(d, etat);
+    let (pm, pc, pp) =
+        crate::front::connu(d, etat, bastion, instant).place(toutes.bastion(bastion));
+    if munitions_kg > pm + 1e-6 || carburant_kg > pc + 1e-6 || plaques > pp + 1e-6 {
+        return Err(Refus::DepotPlein);
+    }
+    let de = gare_proche(d, etat.position(d)).ok_or(Refus::DemandeInvalide)?;
+    let vers = crate::front::superviseur_de(d, fiche.point)
+        .map(crate::superviseurs::cible)
+        .ok_or(Refus::DemandeInvalide)?;
+    let poids = munitions_kg + carburant_kg + poids_kg(d, "plaque", plaques);
+    let en_gare = course(
+        d,
+        etat,
+        &de,
+        &vers,
+        (&format!("bastion:{bastion}"), poids, poids),
+        instant,
+    )?;
+    // Le Superviseur porte la cargaison de sa gare au bastion.
+    let arrivee = en_gare + d.front.logistique.livraison_s;
+    for (objet, n) in [
+        ("munitions", munitions_kg),
+        ("carburant", carburant_kg),
+        ("plaque", plaques),
+    ] {
+        if n > 0.0 {
+            actions::prendre(etat, objet, n)?;
+        }
+    }
+    let (prime_tx, civisme) = crate::front::prime(d, munitions_kg, carburant_kg, plaques);
+    etat.livraisons_bastions
+        .push(crate::front::LivraisonBastion {
+            bastion,
+            instant,
+            arrivee,
+            munitions_kg,
+            carburant_kg,
+            plaques,
+            voie: crate::front::Voie::Train,
+            prime_tx,
+            civisme,
+            acheminement_tx: 0,
+            nettoyage: false,
+            superviseur: None,
+        });
+    let note = crate::journal::Evenement::Ravitaillement {
+        bastion,
+        voie: crate::front::Voie::Train,
+        munitions_kg,
+        carburant_kg,
+        plaques,
+        arrivee,
+        acheminement_tx: 0,
+    };
+    crate::journal::noter(etat, instant, note);
     Ok(arrivee)
 }
 
@@ -396,6 +502,41 @@ mod tests {
         assert!(etat.train.is_none());
         assert_eq!(etat.stock("wagon"), 3.0);
         assert_eq!(etat.stock("locomotive"), 1.0);
+    }
+
+    /// D946 : le train porte munitions, carburant et plaques à un bastion ; seul ce qui tient dans le dépôt part.
+    #[test]
+    fn le_train_ravitaille_un_bastion() {
+        let d = donnees();
+        let mut etat = logisticien();
+        etat.ajouter("munitions", 3_000.0);
+        etat.ajouter("carburant", 500.0);
+        etat.ajouter("plaque", 10.0);
+        assert_eq!(
+            livrer_bastion(d, &mut etat, 0, 500.0, 0.0, 0.0, T0),
+            Err(Refus::TrainAbsent)
+        );
+        mettre_en_service(d, &mut etat, 1, T0).unwrap();
+        let r = crate::front::regles_ici(d, &etat);
+        let (pm, _, _) = crate::front::connu(d, &etat, 0, T0).place(r.bastion(0));
+        assert_eq!(
+            livrer_bastion(d, &mut etat, 0, pm + 100.0, 0.0, 0.0, T0),
+            Err(Refus::DepotPlein)
+        );
+        let m = pm.min(1_000.0);
+        let arrivee = livrer_bastion(d, &mut etat, 0, m, 400.0, 0.0, T0).unwrap();
+        assert!(arrivee > T0);
+        assert_eq!(etat.stock("munitions"), 3_000.0 - m);
+        assert_eq!(etat.stock("carburant"), 100.0);
+        let l = etat.livraisons_bastions.last().unwrap();
+        assert_eq!(
+            (l.voie, l.arrivee, l.acheminement_tx),
+            (crate::front::Voie::Train, arrivee, 0)
+        );
+        let (prime, _) = crate::front::prime(d, m, 400.0, 0.0);
+        assert_eq!(l.prime_tx, prime);
+        // Le train est en route : la course suivante attend.
+        assert!(etat.train.as_ref().unwrap().libre_a > T0);
     }
 
     #[test]

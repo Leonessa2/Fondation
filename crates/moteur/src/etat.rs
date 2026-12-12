@@ -1456,6 +1456,7 @@ impl EtatBase {
             let depuis = match m.voie {
                 crate::front::Voie::Moi => d.carte.bastions.get(m.bastion).map(|b| b.point),
                 crate::front::Voie::Superviseur => crate::front::superviseur_proche(d, ici),
+                crate::front::Voie::Train => None,
             };
             let arrivee = depuis.filter(|&p| self.flottes[rang].est_a(d, p));
             if let Some(p) = arrivee {

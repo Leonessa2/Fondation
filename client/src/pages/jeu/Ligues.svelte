@@ -41,8 +41,8 @@
   function actif(ligue: Ligue, rang: number): boolean {
     const f = regles.ligue.find((l) => l.id === ligue);
     if (f === undefined) return false;
-    // D944, D945 : le lien des Superviseurs, le train et la bourse de fret ; le ravitaillement du front viendra.
-    if (ligue === 'logistic') return rang <= 2;
+    // D944 à D946 : le lien des Superviseurs, le train, la bourse de fret et le ravitaillement du front.
+    if (ligue === 'logistic') return rang <= 3;
     // Les avantages appliqués sont en tête de liste : frais de port, débit, butin ; puis le délai du Raider (D690).
     if (rang === 0) return f.frais_port_pct > 0 || f.debit_pct > 0 || f.butin_pct > 0;
     return rang === 1 && f.delai_raid_pct > 0;

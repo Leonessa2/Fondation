@@ -139,7 +139,9 @@ export function lire(vue: VueBase, m: Message): Ligne {
       const texte =
         q.voie === 'moi'
           ? remplir(tf.radio_moi, { nom, contenu: contenuCargo(lignes) })
-          : remplir(tf.radio_sup, { nom, contenu: contenuCargo(lignes), temps: duree(Math.max(0, q.arrivee - m.instant)), tx: nombre(q.acheminement_tx) });
+          : q.voie === 'train'
+            ? remplir(tf.radio_train, { nom, contenu: contenuCargo(lignes), temps: duree(Math.max(0, q.arrivee - m.instant)) })
+            : remplir(tf.radio_sup, { nom, contenu: contenuCargo(lignes), temps: duree(Math.max(0, q.arrivee - m.instant)), tx: nombre(q.acheminement_tx) });
       return ligne(tf.source, 'ok', texte, { chemin: cheminBastion(q.bastion), libelle: tf.carte });
     }
     case 'nettoyage': {

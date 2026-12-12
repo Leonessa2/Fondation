@@ -7,6 +7,7 @@
   import { api } from '../../lib/api';
   import { agir, demander, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { duree, nombre, poids, remplir } from '../../lib/format';
+  import { bastions, etatBastion, place, prime } from '../../lib/front';
   import { nomStructure } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { EnvoiFret } from '../../types/EnvoiFret';
@@ -67,6 +68,59 @@
   });
   const max = $derived(Math.floor(enStockN(choisi)));
   const poidsEnvoi = $derived((fiche(choisi)?.poids_kg ?? 0) * quantite);
+
+  // D946 : le train ravitaille un bastion depuis l'Entrepôt.
+  let bastion = $state(0);
+  let munitions = $state(0);
+  let carburant = $state(0);
+  let plaques = $state(0);
+  const fiches = $derived(bastions());
+  /** La place libre de chaque dépôt (munitions et carburant, kg) : le nom de la liste la dit. */
+  const libres = $derived(fiches.map((_, rang) => place(etatBastion(vue, rang, maintenant), rang)));
+  const placeLibre = $derived(libres[bastion] ?? [0, 0, 0]);
+  // Au départ, le bastion qui a le plus de place.
+  let choisiBastion = false;
+  $effect(() => {
+    if (choisiBastion || libres.length === 0) return;
+    choisiBastion = true;
+    let mieux = 0;
+    libres.forEach((p, rang) => {
+      if (p[0] + p[1] > libres[mieux][0] + libres[mieux][1]) mieux = rang;
+    });
+    bastion = mieux;
+  });
+  const poidsBastion = $derived(munitions + carburant + plaques * (fiche('plaque')?.poids_kg ?? 0));
+  const primeBastion = $derived(prime(munitions, carburant, plaques).tx);
+  const bastionOk = $derived(
+    train !== null &&
+      munitions + carburant + plaques > 0 &&
+      munitions <= Math.min(enStockN('munitions'), placeLibre[0]) + 1e-6 &&
+      carburant <= Math.min(enStockN('carburant'), placeLibre[1]) + 1e-6 &&
+      plaques <= Math.min(enStockN('plaque'), placeLibre[2]) + 1e-6 &&
+      Number.isInteger(plaques) &&
+      poidsBastion <= capacite + 1e-6,
+  );
+  /** Remplit chaque case de ce qui tient : le stock, la place au dépôt et celle du train. */
+  function remplirBastion() {
+    let reste = capacite;
+    munitions = Math.max(0, Math.floor(Math.min(enStockN('munitions'), placeLibre[0], reste)));
+    reste -= munitions;
+    carburant = Math.max(0, Math.floor(Math.min(enStockN('carburant'), placeLibre[1], reste)));
+    reste -= carburant;
+    const pp = fiche('plaque')?.poids_kg ?? 1;
+    plaques = Math.max(0, Math.floor(Math.min(enStockN('plaque'), placeLibre[2], reste / pp)));
+  }
+  async function ravitailler() {
+    const ok = await agir(
+      { type: 'ravitailler_bastion_train', bastion, munitions_kg: munitions, carburant_kg: carburant, plaques },
+      remplir(t.bastion_parti, { nom: fiches[bastion]?.nom ?? '' }),
+    );
+    if (ok) {
+      munitions = 0;
+      carburant = 0;
+      plaques = 0;
+    }
+  }
 
   function etat(e: EnvoiFret): string {
     if (e.arrivee === null) return remplir(t.a_la_bourse, { temps: duree(Math.max(0, e.limite - maintenant)) });
@@ -171,6 +225,36 @@
             onclick={() => void agir({ type: 'ranger_train' }, t.range)}>{t.ranger}</button
           >
         </div>
+        {#if fiches.length > 0}
+          <h4>{t.bastion_titre}</h4>
+          <p class="note">{t.bastion_aide}</p>
+          <div class="formulaire">
+            <label>
+              {t.bastion}
+              <select bind:value={bastion} onchange={remplirBastion}>
+                {#each fiches as f, rang (rang)}
+                  {@const p = libres[rang]}
+                  <option value={rang}>
+                    {f.nom} · {p[0] + p[1] < 1 && p[2] < 1 ? t.plein : remplir(t.libre, { kg: poids(p[0] + p[1]) })}
+                  </option>
+                {/each}
+              </select>
+            </label>
+            <label>{t.munitions} <input type="number" min="0" step="100" bind:value={munitions} /></label>
+            <label>{t.carburant} <input type="number" min="0" step="100" bind:value={carburant} /></label>
+            <label>{t.plaques} <input type="number" min="0" step="1" bind:value={plaques} /></label>
+          </div>
+          <p class="note">
+            {remplir(t.place, { m: poids(placeLibre[0]), c: poids(placeLibre[1]), p: nombre(Math.floor(placeLibre[2])) })}
+            · {remplir(t.resume, { kg: poids(poidsBastion) })}
+          </p>
+          <div class="rangee">
+            <button class="btn sm" disabled={jeu.occupe} onclick={remplirBastion}>{t.tout}</button>
+            <button class="btn plein" disabled={jeu.occupe || !bastionOk} onclick={() => void ravitailler()}>
+              {remplir(t.charger_bastion, { nom: fiches[bastion]?.nom ?? '', tx: nombre(primeBastion) })}
+            </button>
+          </div>
+        {/if}
       {/if}
     </div>
 

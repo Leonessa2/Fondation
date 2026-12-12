@@ -4,4 +4,4 @@
  * Comment le colon livre (maquette, planche « Livrer ») : lui-même jusqu'au bastion (la marge, le risque), ou au
  * Superviseur, qui l'envoie de Superviseur en Superviseur (le confort : un coût d'acheminement, D862, D864).
  */
-export type Voie = "moi" | "superviseur";
+export type Voie = "moi" | "superviseur" | "train";

@@ -3218,7 +3218,19 @@
       "resume": "Poids de l’envoi : {kg}.",
       "envoyer": "Déposer à la bourse · {tx} TX",
       "envoyer_moi": "Charger dans mon train",
-      "envoye": "Envoi déposé : {quoi} pour {qui}."
+      "envoye": "Envoi déposé : {quoi} pour {qui}.",
+      "bastion_titre": "Ravitailler un bastion",
+      "bastion_aide": "Le train charge à ta gare ce que tu as à l’Entrepôt, file à la gare du Superviseur le plus proche du bastion, qui le livre. Tu touches la prime entière, sans acheminement. Seul ce qui tient dans le dépôt part.",
+      "bastion": "Bastion",
+      "place": "Place au dépôt : {m} munitions, {c} carburant, {p} plaques",
+      "munitions": "Munitions (kg)",
+      "carburant": "Carburant (kg)",
+      "plaques": "Plaques",
+      "charger_bastion": "Charger pour {nom} · prime {tx} TX",
+      "bastion_parti": "Le train part pour le bastion {nom}.",
+      "tout": "Tout ce qui tient",
+      "plein": "plein",
+      "libre": "{kg} libres"
     },
     "ligues": {
       "titre": "Les ligues",
@@ -5210,6 +5222,7 @@
       "dirige": "Ta flotte part pour le bastion {nom}.",
       "radio_moi": "Livré au bastion {nom} : {contenu}.",
       "radio_sup": "Déposé au Superviseur pour le bastion {nom} : {contenu}. Le convoi l’y porte, arrivée dans {temps}. Acheminement : {tx} TX.",
+      "radio_train": "Chargé dans ton train pour le bastion {nom} : {contenu}. Arrivée dans {temps}, la prime entière à toi.",
       "radio_prime": "Prime du front, bastion {nom} : {tx} TX et +{civisme} de civisme.",
       "carte": "Ouvrir le bastion"
     },

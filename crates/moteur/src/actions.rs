@@ -396,6 +396,13 @@ pub enum Action {
     },
     /// D945 : retirer le train du service, vers l'Entrepôt.
     RangerTrain,
+    /// D946 : le train ravitaille un bastion depuis l'Entrepôt (ligue Logistic).
+    RavitaillerBastionTrain {
+        bastion: usize,
+        munitions_kg: f64,
+        carburant_kg: f64,
+        plaques: f64,
+    },
     /// D943 : poser un module de ligne de l'Entrepôt (vidage : Excavation ; ravitaillement : Centrale).
     PoserModuleLigne {
         batiment: IdBatiment,
@@ -3062,6 +3069,21 @@ fn appliquer(
         }
         Action::AttelerWagons { wagons } => crate::fret::atteler(d, etat, *wagons, maintenant),
         Action::RangerTrain => crate::fret::ranger(d, etat, maintenant),
+        Action::RavitaillerBastionTrain {
+            bastion,
+            munitions_kg,
+            carburant_kg,
+            plaques,
+        } => crate::fret::livrer_bastion(
+            d,
+            etat,
+            *bastion,
+            *munitions_kg,
+            *carburant_kg,
+            *plaques,
+            maintenant,
+        )
+        .map(|_| ()),
         Action::RetirerModuleLigne { batiment, ligne } => {
             crate::modules_ligne::retirer(d, etat, *batiment, *ligne)
         }

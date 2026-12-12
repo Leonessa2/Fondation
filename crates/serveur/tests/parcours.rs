@@ -1210,6 +1210,7 @@ async fn la_bourse_de_fret_et_le_train_logistic(base: PgPool) {
             etat.ligue = Some(Ligue::Logistic);
             etat.ajouter("locomotive", 1.0);
             etat.ajouter("wagon", 2.0);
+            etat.ajouter("munitions", 500.0);
         }
         sqlx::query("update bases set etat = $2::jsonb where id = $1")
             .bind(id)
@@ -1367,6 +1368,36 @@ async fn la_bourse_de_fret_et_le_train_logistic(base: PgPool) {
         )
         .await;
     assert_eq!(inconnu.statut, StatusCode::UNPROCESSABLE_ENTITY);
+
+    // D946 : le train de Toren ravitaille un bastion ; la livraison est comptée (voie « train »), la prime payée.
+    let avant: i64 = sqlx::query_scalar("select tx from tresor where planete = 'teide'")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    let train = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(
+                json!({ "type": "ravitailler_bastion_train", "bastion": 0, "munitions_kg": 200.0,
+                "carburant_kg": 0.0, "plaques": 0.0 }),
+            ),
+            Some(&toren),
+        )
+        .await;
+    assert_eq!(train.statut, StatusCode::OK, "{:?}", train.corps);
+    assert_eq!(train.corps["etat"]["entrepot"]["munitions"], 300.0);
+    let voie: String = sqlx::query_scalar("select voie from bastion_livraisons")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(voie, "train");
+    let (prime, _) = moteur::front::prime(moteur::donnees::donnees(), 200.0, 0.0, 0.0);
+    let apres: i64 = sqlx::query_scalar("select tx from tresor where planete = 'teide'")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(apres, avant - prime.min(avant));
 }
 
 /// D645 : au Comptoir, Helia met 40 plaques en vente ; Varek les achète, Helia touche le prix moins la
