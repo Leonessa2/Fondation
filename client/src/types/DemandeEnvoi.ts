@@ -8,4 +8,8 @@ delai_h: number,
 /**
  * Un Logistic l'envoie lui-même, avec son train, sans prix.
  */
-moi_meme: boolean, };
+moi_meme: boolean, 
+/**
+ * D947 : pour un bastion (son rang) au lieu d'un colon.
+ */
+bastion?: number, };

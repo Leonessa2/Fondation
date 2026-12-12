@@ -3230,7 +3230,11 @@
       "bastion_parti": "Le train part pour le bastion {nom}.",
       "tout": "Tout ce qui tient",
       "plein": "plein",
-      "libre": "{kg} libres"
+      "libre": "{kg} libres",
+      "libres_n": "{n} places",
+      "bastions": "Bastions du front",
+      "pour_bastion": "bastion {nom}",
+      "aide_bastion": "Pour le front : le train qui le prend (ou les Superviseurs, passé le délai) le porte à la gare du Superviseur le plus proche du bastion, qui le livre. La prime et le civisme du bastion sont pour toi, versés à ton prochain passage."
     },
     "ligues": {
       "titre": "Les ligues",

@@ -31,7 +31,11 @@ use crate::etat::Etat;
 pub struct EnvoiFret {
     pub id: String,
     pub expediteur: String,
+    /// Vide pour un envoi à un bastion.
     pub destinataire: String,
+    /// D947 : le bastion qu'il ravitaille.
+    #[ts(type = "number | null")]
+    pub bastion: Option<usize>,
     pub objet: String,
     pub quantite: f64,
     pub poids_kg: f64,
@@ -81,6 +85,10 @@ pub struct DemandeEnvoi {
     /// Un Logistic l'envoie lui-même, avec son train, sans prix.
     #[serde(default)]
     pub moi_meme: bool,
+    /// D947 : pour un bastion (son rang) au lieu d'un colon.
+    #[serde(default)]
+    #[ts(optional)]
+    pub bastion: Option<usize>,
 }
 
 #[derive(Deserialize, TS)]
@@ -109,16 +117,29 @@ async fn echoir(
     planete: &str,
     instant: i64,
 ) -> Resultat<()> {
-    let echus: Vec<(Uuid, String, String, i64, i64)> = sqlx::query_as(
-        "select id, gare_depart, gare_arrivee, limite, prix_tx from fret_envois \
-         where planete = $1 and arrivee is null and limite <= $2 for update",
+    type Echu = (
+        Uuid,
+        String,
+        String,
+        i64,
+        i64,
+        Option<i32>,
+        String,
+        f64,
+        i64,
+        Uuid,
+    );
+    let echus: Vec<Echu> = sqlx::query_as(
+        "select f.id, f.gare_depart, f.gare_arrivee, f.limite, f.prix_tx, f.bastion, f.objet, f.quantite, \
+         f.cree_le, b.compte_id from fret_envois f join bases b on b.id = f.expediteur \
+         where f.planete = $1 and f.arrivee is null and f.limite <= $2 for update of f",
     )
     .bind(planete)
     .bind(instant)
     .fetch_all(&mut *connexion)
     .await?;
     let mut tresor = 0;
-    for (id, de, vers, limite, prix_tx) in echus {
+    for (id, de, vers, limite, prix_tx, bastion, objet, quantite, cree_le, compte) in echus {
         let arrivee = limite + moteur::fret::duree_relais_s(d, &de, &vers);
         sqlx::query("update fret_envois set arrivee = $2, par_etat = true where id = $1")
             .bind(id)
@@ -126,7 +147,28 @@ async fn echoir(
             .execute(&mut *connexion)
             .await?;
         tresor += prix_tx;
+        // D947 : pour un bastion, les Superviseurs le livrent ; la prime est à l'expéditeur.
+        if let Some(b) = bastion.and_then(|b| usize::try_from(b).ok()) {
+            let l = moteur::fret::livraison_envoi(
+                d,
+                b,
+                &objet,
+                quantite,
+                cree_le,
+                arrivee,
+                moteur::front::Voie::Superviseur,
+            );
+            crate::front::inscrire_livraison(&mut *connexion, planete, compte, &l).await?;
+        }
     }
+    // D947 : un envoi livré à un bastion n'a plus rien à attendre.
+    sqlx::query(
+        "delete from fret_envois where planete = $1 and bastion is not null and arrivee <= $2",
+    )
+    .bind(planete)
+    .bind(instant)
+    .execute(&mut *connexion)
+    .await?;
     if tresor > 0 {
         mouvement_tresor(connexion, planete, tresor).await?;
     }
@@ -155,25 +197,26 @@ pub async fn fret(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
     type Ligne = (
         Uuid,
         String,
-        String,
+        Option<String>,
         String,
         f64,
         f64,
         i64,
         i64,
-        String,
+        // Les deux gares, séparées par une espace (sqlx lit 16 colonnes au plus).
         String,
         Option<String>,
         Option<i64>,
         bool,
         Uuid,
-        Uuid,
         Option<Uuid>,
+        Option<Uuid>,
+        Option<i32>,
     );
     let lignes: Vec<Ligne> = sqlx::query_as(
-        "select f.id, e.nom, r.nom, f.objet, f.quantite, f.poids_kg, f.prix_tx, f.limite, f.gare_depart, \
-         f.gare_arrivee, t.nom, f.arrivee, f.par_etat, f.expediteur, f.destinataire, f.transporteur \
-         from fret_envois f join bases e on e.id = f.expediteur join bases r on r.id = f.destinataire \
+        "select f.id, e.nom, r.nom, f.objet, f.quantite, f.poids_kg, f.prix_tx, f.limite, \
+         f.gare_depart || ' ' || f.gare_arrivee, t.nom, f.arrivee, f.par_etat, f.expediteur, f.destinataire, f.transporteur, f.bastion \
+         from fret_envois f join bases e on e.id = f.expediteur left join bases r on r.id = f.destinataire \
          left join bases t on t.id = f.transporteur \
          where f.planete = $1 and (f.arrivee is null or f.expediteur = $2 or f.destinataire = $2 \
          or (f.transporteur = $2 and f.arrivee > $3)) \
@@ -195,23 +238,31 @@ pub async fn fret(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
     let base = lire_etat(&texte)?;
     let envois = lignes
         .into_iter()
-        .map(|l| EnvoiFret {
+        .map(|l| {
+            let (depart, arrivee_gare) = match l.8.split_once(' ') {
+                Some((x, y)) => (x.to_string(), y.to_string()),
+                None => (String::new(), String::new()),
+            };
+            (l, depart, arrivee_gare)
+        })
+        .map(|(l, gare_depart, gare_arrivee)| EnvoiFret {
             id: l.0.to_string(),
             expediteur: l.1,
-            destinataire: l.2,
+            destinataire: l.2.unwrap_or_default(),
+            bastion: l.15.and_then(|b| usize::try_from(b).ok()),
             objet: l.3,
             quantite: l.4,
             poids_kg: l.5,
             prix_tx: l.6,
             limite: l.7,
-            gare_depart: l.8,
-            gare_arrivee: l.9,
-            transporteur: l.10,
-            arrivee: l.11,
-            par_etat: l.12,
-            de_moi: l.13 == id,
-            pour_moi: l.14 == id,
-            par_moi: l.15 == Some(id),
+            gare_depart,
+            gare_arrivee,
+            transporteur: l.9,
+            arrivee: l.10,
+            par_etat: l.11,
+            de_moi: l.12 == id,
+            pour_moi: l.13 == Some(id),
+            par_moi: l.14 == Some(id),
         })
         .collect();
     Ok(Json(Fret {
@@ -247,17 +298,58 @@ pub async fn envoyer(
     if deja >= r.envois_max as i64 {
         return Err(regle(Refus::TropDAnnonces));
     }
-    let cible: Option<(Uuid, String)> = sqlx::query_as(
-        "select id, etat::text from bases where planete = $1 and lower(nom) = lower($2) and id <> $3",
-    )
-    .bind(&moi.planete)
-    .bind(demande.destinataire.trim())
-    .bind(moi.id)
-    .fetch_optional(&mut *transaction)
-    .await?;
-    let (destinataire, texte) = cible.ok_or_else(|| regle(Refus::DestinataireInconnu))?;
     let gare_depart = gare_de(d, &moi.etat)?;
-    let gare_arrivee = gare_de(d, &lire_etat(&texte)?)?;
+    let (destinataire, gare_arrivee) = match demande.bastion {
+        // D947 : pour un bastion, sa gare est celle du Superviseur le plus proche.
+        Some(b) => {
+            moteur::fret::pour_bastion(
+                d,
+                &moi.etat,
+                b,
+                &demande.objet,
+                demande.quantite,
+                moi.instant,
+            )
+            .map_err(regle)?;
+            let gare = moteur::fret::gare_bastion(d, b).ok_or(ErreurApi::Invalide("bastion"))?;
+            (None, gare)
+        }
+        None => {
+            let cible: Option<(Uuid, String)> = sqlx::query_as(
+                "select id, etat::text from bases where planete = $1 and lower(nom) = lower($2) and id <> $3",
+            )
+            .bind(&moi.planete)
+            .bind(demande.destinataire.trim())
+            .bind(moi.id)
+            .fetch_optional(&mut *transaction)
+            .await?;
+            let (id, texte) = cible.ok_or_else(|| regle(Refus::DestinataireInconnu))?;
+            (Some(id), gare_de(d, &lire_etat(&texte)?)?)
+        }
+    };
+    // D947 : un Logistic qui ravitaille lui-même un bastion avec son train (D946), sans passer par la bourse.
+    if let (true, Some(b)) = (demande.moi_meme, demande.bastion) {
+        let de = |o: &str| {
+            if demande.objet == o {
+                demande.quantite
+            } else {
+                0.0
+            }
+        };
+        moteur::fret::livrer_bastion(
+            d,
+            &mut moi.etat,
+            b,
+            de("munitions"),
+            de("carburant"),
+            de("plaque"),
+            moi.instant,
+        )
+        .map_err(regle)?;
+        enregistrer(&mut transaction, moi.id, &moi.etat).await?;
+        transaction.commit().await?;
+        return Ok(moi.reponse(&etat, &connecte));
+    }
     let prix_tx = if demande.moi_meme { 0 } else { demande.prix_tx };
     moteur::fret::envoyer(d, &mut moi.etat, &demande.objet, demande.quantite, prix_tx)
         .map_err(regle)?;
@@ -280,8 +372,8 @@ pub async fn envoyer(
     let limite = moi.instant + i64::from(demande.delai_h) * 3600;
     sqlx::query(
         "insert into fret_envois (planete, expediteur, destinataire, objet, quantite, poids_kg, prix_tx, \
-         cree_le, limite, gare_depart, gare_arrivee, transporteur, arrivee) \
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
+         cree_le, limite, gare_depart, gare_arrivee, transporteur, arrivee, bastion) \
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
     )
     .bind(&moi.planete)
     .bind(moi.id)
@@ -296,6 +388,7 @@ pub async fn envoyer(
     .bind(&gare_arrivee)
     .bind(transporteur)
     .bind(arrivee)
+    .bind(demande.bastion.and_then(|b| i32::try_from(b).ok()))
     .execute(&mut *transaction)
     .await?;
     enregistrer(&mut transaction, moi.id, &moi.etat).await?;
@@ -342,19 +435,35 @@ pub async fn prendre(
     let mut moi = ma_base(&mut transaction, connecte.compte_id).await?;
     let d = moteur::donnees::donnees_de(&moi.planete);
     echoir(&mut transaction, d, &moi.planete, moi.instant).await?;
-    let ouvert: Option<(String, f64, i64, String, String)> = sqlx::query_as(
-        "select objet, quantite, prix_tx, gare_depart, gare_arrivee from fret_envois \
-         where id = $1 and planete = $2 and arrivee is null for update",
+    type Ouvert = (String, f64, i64, String, String, Option<i32>, i64, Uuid);
+    let ouvert: Option<Ouvert> = sqlx::query_as(
+        "select f.objet, f.quantite, f.prix_tx, f.gare_depart, f.gare_arrivee, f.bastion, f.cree_le, b.compte_id \
+         from fret_envois f join bases b on b.id = f.expediteur \
+         where f.id = $1 and f.planete = $2 and f.arrivee is null for update of f",
     )
     .bind(envoi)
     .bind(&moi.planete)
     .fetch_optional(&mut *transaction)
     .await?;
-    let (objet, quantite, prix_tx, de, vers) = ouvert.ok_or_else(|| regle(Refus::EnvoiParti))?;
+    let (objet, quantite, prix_tx, de, vers, bastion, cree_le, compte) =
+        ouvert.ok_or_else(|| regle(Refus::EnvoiParti))?;
     let arrivee =
         moteur::fret::prendre_envoi(d, &mut moi.etat, &de, &vers, &objet, quantite, moi.instant)
             .map_err(regle)?;
     moteur::fret::payer(&mut moi.etat, prix_tx);
+    // D947 : pour un bastion, la livraison est inscrite ; la prime est à l'expéditeur.
+    if let Some(b) = bastion.and_then(|b| usize::try_from(b).ok()) {
+        let l = moteur::fret::livraison_envoi(
+            d,
+            b,
+            &objet,
+            quantite,
+            cree_le,
+            arrivee,
+            moteur::front::Voie::Train,
+        );
+        crate::front::inscrire_livraison(&mut transaction, &moi.planete, compte, &l).await?;
+    }
     sqlx::query("update fret_envois set transporteur = $2, arrivee = $3 where id = $1")
         .bind(envoi)
         .bind(moi.id)

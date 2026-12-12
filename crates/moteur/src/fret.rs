@@ -361,6 +361,70 @@ pub fn livrer_bastion(
     Ok(arrivee)
 }
 
+/// D947 : ce qu'un envoi de la bourse peut porter à un bastion.
+pub const OBJETS_FRONT: [&str; 3] = ["munitions", "carburant", "plaque"];
+
+/// D947 : la gare d'un bastion (celle du Superviseur le plus proche).
+pub fn gare_bastion(d: &Donnees, bastion: usize) -> Option<String> {
+    let fiche = d.carte.bastions.get(bastion)?;
+    crate::front::superviseur_de(d, fiche.point).map(crate::superviseurs::cible)
+}
+
+/// D947 : la livraison au bastion d'un envoi de la bourse, arrivé en gare à `en_gare` (le Superviseur fait la
+/// dernière étape). La prime et le civisme entiers sont à l'expéditeur.
+pub fn livraison_envoi(
+    d: &Donnees,
+    bastion: usize,
+    objet: &str,
+    quantite: f64,
+    instant: i64,
+    en_gare: i64,
+    voie: crate::front::Voie,
+) -> crate::front::LivraisonBastion {
+    let de = |o: &str| if objet == o { quantite } else { 0.0 };
+    let (munitions_kg, carburant_kg, plaques) = (de("munitions"), de("carburant"), de("plaque"));
+    let (prime_tx, civisme) = crate::front::prime(d, munitions_kg, carburant_kg, plaques);
+    crate::front::LivraisonBastion {
+        bastion,
+        instant,
+        arrivee: en_gare + d.front.logistique.livraison_s,
+        munitions_kg,
+        carburant_kg,
+        plaques,
+        voie,
+        prime_tx,
+        civisme,
+        acheminement_tx: 0,
+        nettoyage: false,
+        superviseur: None,
+    }
+}
+
+/// D947 : un envoi de la bourse pour un bastion : munitions, carburant ou plaques, dans la place de son dépôt.
+pub fn pour_bastion(
+    d: &Donnees,
+    etat: &EtatBase,
+    bastion: usize,
+    objet: &str,
+    quantite: f64,
+    instant: i64,
+) -> Result<(), Refus> {
+    if d.carte.bastions.get(bastion).is_none() {
+        return Err(Refus::DemandeInvalide);
+    }
+    let rang = OBJETS_FRONT
+        .iter()
+        .position(|o| *o == objet)
+        .ok_or(Refus::ObjetRefuse)?;
+    let toutes = crate::front::regles_ici(d, etat);
+    let (pm, pc, pp) =
+        crate::front::connu(d, etat, bastion, instant).place(toutes.bastion(bastion));
+    if quantite > [pm, pc, pp][rang] + 1e-6 {
+        return Err(Refus::DepotPlein);
+    }
+    Ok(())
+}
+
 /// Un envoi part à la bourse : la marchandise quitte l'Entrepôt (déposée en gare), le prix offert est payé d'avance.
 pub fn envoyer(
     d: &Donnees,

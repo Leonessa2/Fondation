@@ -66,7 +66,23 @@
   $effect(() => {
     if (objet !== choisi) objet = choisi;
   });
-  const max = $derived(Math.floor(enStockN(choisi)));
+  const fiches = $derived(bastions());
+  /** La place libre de chaque dépôt (munitions et carburant, kg) : le nom de la liste la dit. */
+  const libres = $derived(fiches.map((_, rang) => place(etatBastion(vue, rang, maintenant), rang)));
+  // D947 : munitions, carburant et plaques peuvent partir pour un bastion (« bastion:N » dans la liste).
+  const FRONT = ['munitions', 'carburant', 'plaque'];
+  const pourFront = $derived(FRONT.includes(choisi));
+  const versBastion = $derived(
+    pourFront && destinataire.startsWith('bastion:') ? Number(destinataire.slice(8)) : null,
+  );
+  $effect(() => {
+    if (!pourFront && destinataire.startsWith('bastion:')) destinataire = '';
+  });
+  /** Ce que le dépôt du bastion choisi peut encore prendre de cet objet. */
+  const placeFront = $derived(versBastion === null ? Infinity : (libres[versBastion]?.[FRONT.indexOf(choisi)] ?? 0));
+  const nomPour = (e: EnvoiFret) =>
+    e.bastion != null ? remplir(t.pour_bastion, { nom: fiches[e.bastion]?.nom ?? '' }) : e.destinataire;
+  const max = $derived(Math.floor(Math.min(enStockN(choisi), placeFront)));
   const poidsEnvoi = $derived((fiche(choisi)?.poids_kg ?? 0) * quantite);
 
   // D946 : le train ravitaille un bastion depuis l'Entrepôt.
@@ -74,9 +90,6 @@
   let munitions = $state(0);
   let carburant = $state(0);
   let plaques = $state(0);
-  const fiches = $derived(bastions());
-  /** La place libre de chaque dépôt (munitions et carburant, kg) : le nom de la liste la dit. */
-  const libres = $derived(fiches.map((_, rang) => place(etatBastion(vue, rang, maintenant), rang)));
   const placeLibre = $derived(libres[bastion] ?? [0, 0, 0]);
   // Au départ, le bastion qui a le plus de place.
   let choisiBastion = false;
@@ -135,12 +148,16 @@
         api.envoyerFret({
           objet: choisi,
           quantite,
-          destinataire,
+          destinataire: versBastion === null ? destinataire : '',
+          bastion: versBastion ?? undefined,
           prix_tx: moiMeme ? 0 : prix,
           delai_h: delai,
           moi_meme: moiMeme,
         }),
-      remplir(t.envoye, { quoi: libelleQuantite(choisi, quantite), qui: destinataire }),
+      remplir(t.envoye, {
+        quoi: libelleQuantite(choisi, quantite),
+        qui: versBastion === null ? destinataire : remplir(t.pour_bastion, { nom: fiches[versBastion]?.nom ?? '' }),
+      }),
     );
     if (ok) charger();
   }
@@ -169,7 +186,7 @@
     <div class="quoi">
       <b>{libelleQuantite(e.objet, e.quantite)} · {poids(e.poids_kg)}</b>
       <span>{nomStructure(e.gare_depart)} → {nomStructure(e.gare_arrivee)}</span>
-      <span>{remplir(t.de_a, { de: e.expediteur, a: e.destinataire })}{e.prix_tx > 0 ? ` · ${nombre(e.prix_tx)} TX` : ''}</span>
+      <span>{remplir(t.de_a, { de: e.expediteur, a: nomPour(e) })}{e.prix_tx > 0 ? ` · ${nombre(e.prix_tx)} TX` : ''}</span>
       <span class="etat">{etat(e)}</span>
     </div>
     {#if bouton}{@render bouton()}{/if}
@@ -337,6 +354,16 @@
           <select bind:value={destinataire}>
             <option value="" disabled>{t.choisir}</option>
             {#each bourse?.colons ?? [] as c (c)}<option value={c}>{c}</option>{/each}
+            {#if pourFront}
+              <optgroup label={t.bastions}>
+                {#each fiches as f, rang (rang)}
+                  {@const p = libres[rang]?.[FRONT.indexOf(choisi)] ?? 0}
+                  <option value={`bastion:${rang}`} disabled={p < 1}>
+                    {f.nom} · {p < 1 ? t.plein : choisi === 'plaque' ? remplir(t.libres_n, { n: nombre(Math.floor(p)) }) : remplir(t.libre, { kg: poids(p) })}
+                  </option>
+                {/each}
+              </optgroup>
+            {/if}
           </select>
         </label>
         {#if !moiMeme}
@@ -356,6 +383,7 @@
         {/if}
       </div>
       <p class="note">{remplir(t.resume, { kg: poids(poidsEnvoi) })}</p>
+      {#if versBastion !== null}<p class="note">{t.aide_bastion}</p>{/if}
       <button
         class="btn plein"
         disabled={jeu.occupe ||

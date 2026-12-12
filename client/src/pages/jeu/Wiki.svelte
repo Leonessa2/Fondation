@@ -234,6 +234,12 @@
       Entrepôt ; le train file à la gare du Superviseur le plus proche du bastion, qui le livre. Seul ce qui tient dans le dépôt
       part. Il touche la <b>prime entière</b> et le civisme, comme s’il l’avait portée lui-même, sans acheminement à payer.
     </p>
+    <p class="note">
+      <b>Le front par la bourse</b> (D947) : tout colon peut confier munitions, carburant ou plaques à la bourse de fret
+      pour un bastion (« Pour » : la liste des bastions et leur place libre). Le train qui le prend touche le prix offert ;
+      passé le délai, les Superviseurs le portent. La prime et le civisme du bastion vont à l’expéditeur, versés à son
+      prochain passage.
+    </p>
 
     <h3 id="wiki-batiments">Bâtiments-Colonie</h3>
     <p class="note">

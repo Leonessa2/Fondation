@@ -623,6 +623,8 @@ pub async fn agir(
         transaction.commit().await?;
         return Err(ErreurApi::Regle(actions::Refus::PlanetePerdue.code()));
     }
+    // D947 : les primes du front dues pour ses envois de la bourse de fret, enregistrées avec la base.
+    crate::front::payer_dues(&mut transaction, &planete, connecte.compte_id, &mut base).await?;
 
     // Les forces de l'ordre arrivées à un camp dénoncé (D638) : l'amende, pour qui y est resté ;
     // le camp est fermé, et on ne dénonce pas deux fois.
@@ -1451,6 +1453,7 @@ pub(crate) async fn ma_base(
     etat.stocks_exotiques = stocks_exotiques(&mut *connexion).await?;
     etat.commandes_livrees = commandes_livrees(&mut *connexion).await?;
     couvees(&mut *connexion, &planete, compte_id, &mut etat, instant).await?;
+    crate::front::payer_dues(&mut *connexion, &planete, compte_id, &mut etat).await?;
     moteur::temps::avancer_avec(etat.donnees(), &mut etat, instant);
     Ok(MaBase {
         id,

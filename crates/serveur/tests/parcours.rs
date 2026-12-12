@@ -1211,6 +1211,8 @@ async fn la_bourse_de_fret_et_le_train_logistic(base: PgPool) {
             etat.ajouter("locomotive", 1.0);
             etat.ajouter("wagon", 2.0);
             etat.ajouter("munitions", 500.0);
+        } else {
+            etat.ajouter("munitions", 300.0);
         }
         sqlx::query("update bases set etat = $2::jsonb where id = $1")
             .bind(id)
@@ -1398,6 +1400,96 @@ async fn la_bourse_de_fret_et_le_train_logistic(base: PgPool) {
         .await
         .unwrap();
     assert_eq!(apres, avant - prime.min(avant));
+
+    // D947 : Helia confie 100 kg de munitions à la bourse pour le bastion 0 ; le train de Toren les prend (prix
+    // payé), la livraison est inscrite au nom d'Helia, qui touche la prime à son prochain passage.
+    sqlx::query("insert into tresor (planete, tx) values ('teide', 100000) on conflict (planete) do update set tx = 100000")
+        .execute(&base)
+        .await
+        .unwrap();
+    let front = banc
+        .appel(
+            Method::POST,
+            "/api/fret/envoyer",
+            Some(
+                json!({ "objet": "munitions", "quantite": 100.0, "destinataire": "", "bastion": 0,
+                "prix_tx": 50, "delai_h": 2 }),
+            ),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(front.statut, StatusCode::OK, "{:?}", front.corps);
+    assert_eq!(front.corps["etat"]["entrepot"]["munitions"], 200.0);
+    let pas_front = banc
+        .appel(
+            Method::POST,
+            "/api/fret/envoyer",
+            Some(
+                json!({ "objet": "bauxite", "quantite": 1.0, "destinataire": "", "bastion": 0,
+                "prix_tx": 0, "delai_h": 2 }),
+            ),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(pas_front.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let bourse = banc
+        .appel(Method::GET, "/api/fret", None, Some(&toren))
+        .await;
+    let pour_front = bourse.corps["envois"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["bastion"] == 0)
+        .expect("l'envoi pour le bastion")
+        .clone();
+    assert_eq!(pour_front["destinataire"], "");
+    let pris = banc
+        .appel(
+            Method::POST,
+            "/api/fret/prendre",
+            Some(json!({ "envoi": pour_front["id"] })),
+            Some(&toren),
+        )
+        .await;
+    assert_eq!(pris.statut, StatusCode::OK, "{:?}", pris.corps);
+    let (voie, a_payer): (String, bool) = sqlx::query_as(
+        "select l.voie, l.a_payer from bastion_livraisons l join comptes c on c.id = l.compte_id \
+         where c.pseudo = 'Helia'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!((voie.as_str(), a_payer), ("train", true));
+    let tx_avant = front.corps["etat"]["tx"].as_i64().unwrap();
+    let (prime, _) = moteur::front::prime(moteur::donnees::donnees(), 100.0, 0.0, 0.0);
+    assert!(prime > 0);
+    // La simple lecture ne verse rien (la base n'y est pas enregistrée) ; sa prochaine action, si.
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lue.corps["etat"]["tx"].as_i64().unwrap(), tx_avant);
+    let passage = banc
+        .appel(
+            Method::POST,
+            "/api/fret/envoyer",
+            Some(json!({ "objet": "munitions", "quantite": 10.0, "destinataire": "avant-poste de varek",
+                "prix_tx": 0, "delai_h": 2 })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(passage.statut, StatusCode::OK, "{:?}", passage.corps);
+    let tx_enregistre: String = sqlx::query_scalar(
+        "select b.etat->>'tx' from bases b join comptes c on c.id = b.compte_id where c.pseudo = 'Helia'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(tx_enregistre.parse::<i64>().unwrap(), tx_avant + prime);
+    let encore: bool = sqlx::query_scalar("select bool_or(a_payer) from bastion_livraisons")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert!(!encore);
 }
 
 /// D645 : au Comptoir, Helia met 40 plaques en vente ; Varek les achète, Helia touche le prix moins la

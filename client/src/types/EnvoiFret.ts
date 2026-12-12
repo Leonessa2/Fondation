@@ -3,7 +3,15 @@
 /**
  * Un envoi tel que le colon le voit.
  */
-export type EnvoiFret = { id: string, expediteur: string, destinataire: string, objet: string, quantite: number, poids_kg: number, prix_tx: number, 
+export type EnvoiFret = { id: string, expediteur: string, 
+/**
+ * Vide pour un envoi à un bastion.
+ */
+destinataire: string, 
+/**
+ * D947 : le bastion qu'il ravitaille.
+ */
+bastion: number | null, objet: string, quantite: number, poids_kg: number, prix_tx: number, 
 /**
  * La fin du délai laissé à la bourse.
  */

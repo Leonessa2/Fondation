@@ -91,38 +91,124 @@ async fn compter_livraisons(
         if l.voie == Voie::Superviseur && l.superviseur.is_some() {
             depots.push((id, l.clone()));
         }
-        // La prime, payée par le Trésor de la planète, dans la limite de sa caisse.
-        let caisse: i64 =
-            sqlx::query_scalar("select coalesce((select tx from tresor where planete = $1), 0)")
-                .bind(planete)
-                .fetch_one(&mut *connexion)
-                .await?;
-        let verse = l.prime_tx.min(caisse.max(0));
-        if verse > 0 {
-            base.tx += verse;
-            mouvement_tresor(&mut *connexion, planete, -verse).await?;
-        }
-        // Le civisme compte avec celui des chantiers (D651) : classement et rang.
-        if let (Some(base_id), true) = (base_id, l.civisme > 0) {
-            sqlx::query(
-                "insert into chantier_dons (planete, chantier, base_id, niveau, tx, quantite, points) \
-                 values ($1, 'front', $2, 0, 0, $3, $4)",
-            )
-            .bind(planete)
-            .bind(base_id)
-            .bind(l.munitions_kg + l.carburant_kg + l.plaques)
-            .bind(l.civisme)
-            .execute(&mut *connexion)
-            .await?;
-        }
-        let note = moteur::journal::Evenement::PrimeFront {
-            bastion: l.bastion,
-            tx: verse,
-            civisme: l.civisme,
-        };
-        moteur::journal::noter(base, l.instant, note);
+        verser_prime(&mut *connexion, planete, base_id, base, &l).await?;
     }
     Ok(depots)
+}
+
+/// La prime d'une livraison, payée par le Trésor de la planète dans la limite de sa caisse, et son civisme.
+async fn verser_prime(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    base_id: Option<Uuid>,
+    base: &mut EtatBase,
+    l: &LivraisonBastion,
+) -> Resultat<()> {
+    let caisse: i64 =
+        sqlx::query_scalar("select coalesce((select tx from tresor where planete = $1), 0)")
+            .bind(planete)
+            .fetch_one(&mut *connexion)
+            .await?;
+    let verse = l.prime_tx.min(caisse.max(0));
+    if verse > 0 {
+        base.tx += verse;
+        mouvement_tresor(&mut *connexion, planete, -verse).await?;
+    }
+    // Le civisme compte avec celui des chantiers (D651) : classement et rang.
+    if let (Some(base_id), true) = (base_id, l.civisme > 0) {
+        sqlx::query(
+            "insert into chantier_dons (planete, chantier, base_id, niveau, tx, quantite, points) \
+             values ($1, 'front', $2, 0, 0, $3, $4)",
+        )
+        .bind(planete)
+        .bind(base_id)
+        .bind(l.munitions_kg + l.carburant_kg + l.plaques)
+        .bind(l.civisme)
+        .execute(&mut *connexion)
+        .await?;
+    }
+    let note = moteur::journal::Evenement::PrimeFront {
+        bastion: l.bastion,
+        tx: verse,
+        civisme: l.civisme,
+    };
+    moteur::journal::noter(base, l.instant, note);
+    Ok(())
+}
+
+/// D947 : inscrit d'office la livraison d'un envoi de la bourse de fret à un bastion (un train l'a pris, ou les
+/// Superviseurs le finissent) ; sa prime est due à l'expéditeur, versée à son prochain passage.
+pub(crate) async fn inscrire_livraison(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    compte_id: Uuid,
+    l: &LivraisonBastion,
+) -> Resultat<()> {
+    sqlx::query(
+        "insert into bastion_livraisons (planete, bastion, compte_id, instant, arrivee, munitions_kg, \
+         carburant_kg, plaques, voie, prime_tx, civisme, acheminement_tx, nettoyage, superviseur, a_payer) \
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 0, false, null, true) on conflict do nothing",
+    )
+    .bind(planete)
+    .bind(i32::try_from(l.bastion).unwrap_or(i32::MAX))
+    .bind(compte_id)
+    .bind(l.instant)
+    .bind(l.arrivee)
+    .bind(l.munitions_kg)
+    .bind(l.carburant_kg)
+    .bind(l.plaques)
+    .bind(voie_texte(l.voie))
+    .bind(l.prime_tx)
+    .bind(l.civisme)
+    .execute(&mut *connexion)
+    .await?;
+    Ok(())
+}
+
+/// D947 : les primes dues à ce colon pour ses envois de la bourse de fret livrés aux bastions. Seulement là où la base
+/// est enregistrée dans la même transaction (ses actions), jamais à la simple lecture.
+pub(crate) async fn payer_dues(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    compte_id: Uuid,
+    base: &mut EtatBase,
+) -> Resultat<()> {
+    type Due = (i32, i64, i64, f64, f64, f64, String, i64, i64);
+    let dues: Vec<Due> = sqlx::query_as(
+        "update bastion_livraisons set a_payer = false where planete = $1 and compte_id = $2 and a_payer \
+         returning bastion, instant, arrivee, munitions_kg, carburant_kg, plaques, voie, prime_tx, civisme",
+    )
+    .bind(planete)
+    .bind(compte_id)
+    .fetch_all(&mut *connexion)
+    .await?;
+    if dues.is_empty() {
+        return Ok(());
+    }
+    let base_id: Option<Uuid> = sqlx::query_scalar("select id from bases where compte_id = $1")
+        .bind(compte_id)
+        .fetch_optional(&mut *connexion)
+        .await?;
+    for (bastion, instant, arrivee, munitions_kg, carburant_kg, plaques, voie, prime_tx, civisme) in
+        dues
+    {
+        let l = LivraisonBastion {
+            bastion: usize::try_from(bastion).unwrap_or(0),
+            instant,
+            arrivee,
+            munitions_kg,
+            carburant_kg,
+            plaques,
+            voie: voie_de(&voie),
+            prime_tx,
+            civisme,
+            acheminement_tx: 0,
+            nettoyage: false,
+            superviseur: None,
+        };
+        verser_prime(&mut *connexion, planete, base_id, base, &l).await?;
+    }
+    Ok(())
 }
 
 /// D864 : les abonnés des réseaux de la planète, et ce que chaque réseau leur doit au plus (MW, m³/h, kg/h).
