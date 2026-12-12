@@ -654,6 +654,13 @@ categorie = "train"
 vrac = false
 poids_kg = 400.0
 
+# D950 : un colis, tel que le portent un cargo ou un train (jamais dans un Entrepôt).
+[[objet]]
+id = "colis"
+categorie = "train"
+vrac = false
+poids_kg = 0.0
+
 # Les drones de CoyoTech (D648) : ils s'utilisent depuis son enseigne, un par envoi.
 [[objet]]
 id = "drone_espion"

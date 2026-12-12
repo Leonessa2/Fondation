@@ -23,6 +23,9 @@ use crate::types::Ligue;
 /// La compagnie des cargos d'un retrait en gare.
 pub const COMPAGNIE: &str = "gare";
 
+/// D950 : ce que porte un cargo ou un train qui transporte un colis.
+pub const COLIS: &str = "colis";
+
 /// Les règles du train (bloc `[train]` de `ligues.toml`).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -80,7 +83,7 @@ pub fn emballer(
     let mut poids = 0.0;
     for (objet, &quantite) in contenu {
         let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
-        if crate::comptoir::interdit(d, objet) {
+        if objet == COLIS || crate::comptoir::interdit(d, objet) {
             return Err(Refus::InterditAuComptoir);
         }
         if !actions::quantite_valide(quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
@@ -120,6 +123,151 @@ pub fn deballer(
         etat.ajouter(objet, quantite);
     }
     Ok(())
+}
+
+/// D950 : une urgence de course (bloc `[courses]` de `ligues.toml`).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct Urgence {
+    pub id: String,
+    /// Ce que l'expéditeur paie, d'avance.
+    #[ts(type = "number")]
+    pub prix_tx: i64,
+    /// Le temps qu'un Logistic a pour la prendre, en heures réelles ; passé, le service public s'en charge.
+    pub prise_h: f64,
+    /// Le temps qu'il a pour la livrer une fois le colis chargé, en heures réelles.
+    pub livraison_h: f64,
+}
+
+/// D950 : les règles des courses.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesCourses {
+    pub urgences: Vec<Urgence>,
+    /// Un colis arrivé que personne ne retire part à la seconde main après ce temps (heures réelles).
+    pub retrait_h: f64,
+}
+
+impl ReglesCourses {
+    pub fn urgence(&self, id: &str) -> Option<&Urgence> {
+        self.urgences.iter().find(|u| u.id == id)
+    }
+}
+
+/// D950 : l'expéditeur porte son colis à la gare la plus proche (D948 : « l'expéditeur doit se déplacer ») : un cargo
+/// de son Quai fait l'aller et retour, et paie la course d'avance. Rend la gare de départ et l'instant où le colis y
+/// arrive. Rien ne change si un refus tombe.
+pub fn porter_colis(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    prix_tx: i64,
+    instant: i64,
+) -> Result<(String, i64), Refus> {
+    if etat.tutoriel < TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    let gare = gare_proche(d, etat.position(d)).ok_or(Refus::DemandeInvalide)?;
+    if etat.commandes.len() >= etat.quais(d) {
+        return Err(Refus::QuaisOccupes);
+    }
+    if !(0..=1_000_000_000).contains(&prix_tx) {
+        return Err(Refus::DemandeInvalide);
+    }
+    if etat.tx < prix_tx {
+        return Err(Refus::TxInsuffisants);
+    }
+    let aller = duree_retrait_s(d, etat, &gare).max(1);
+    etat.tx -= prix_tx;
+    etat.commandes.push(Commande {
+        compagnie: COMPAGNIE.to_string(),
+        objet: COLIS.to_string(),
+        quantite: 1.0,
+        brut_tx: 0,
+        course_tx: 0,
+        taxe_tx: 0,
+        net_tx: 0,
+        decote_tx: 0,
+        scripte: false,
+        depart: instant,
+        arrivee: instant + 2 * aller,
+        achat: false,
+        lignes: Vec::new(),
+    });
+    Ok((gare, instant + aller))
+}
+
+/// D950 : le train charge un colis à la gare `de` pour `vers`. Il doit pouvoir le porter, et l'avoir livré dans
+/// `delai_s` après l'avoir chargé, sinon rien ne change. Rend l'instant du chargement et celui de l'arrivée.
+pub fn charger_colis(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    de: &str,
+    vers: &str,
+    poids: f64,
+    delai_s: i64,
+    instant: i64,
+) -> Result<(i64, i64), Refus> {
+    logistic(etat)?;
+    let train = etat.train.as_ref().ok_or(Refus::TrainAbsent)?;
+    let charge = train.libre_a.max(instant) + duree_s(d, &train.gare, de);
+    if charge + duree_s(d, de, vers) > charge + delai_s {
+        return Err(Refus::CourseTropLongue);
+    }
+    let arrivee = course(d, etat, de, vers, (COLIS, 1.0, poids), instant)?;
+    Ok((charge, arrivee))
+}
+
+/// D950 : un colis arrivé en gare est retiré : un cargo de son Quai va le chercher et range son contenu à l'Entrepôt.
+/// Rend l'instant de son arrivée à la base.
+pub fn retirer_colis(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    gare: &str,
+    contenu: &BTreeMap<String, f64>,
+    instant: i64,
+) -> Result<i64, Refus> {
+    if etat.tutoriel < TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    if point(d, gare).is_none() || contenu.is_empty() {
+        return Err(Refus::DemandeInvalide);
+    }
+    if etat.commandes.len() >= etat.quais(d) {
+        return Err(Refus::QuaisOccupes);
+    }
+    let poids: f64 = contenu.iter().map(|(o, &q)| poids_kg(d, o, q)).sum();
+    if etat.poids_entrepot_kg(d) + etat.poids_attendu_kg(d) + poids
+        > actions::limite_entrepot_kg(d, etat) + 1e-6
+    {
+        return Err(Refus::EntrepotPlein);
+    }
+    let lignes: Vec<actions::Materiau> = contenu
+        .iter()
+        .map(|(o, &q)| actions::Materiau {
+            objet: o.clone(),
+            quantite: q,
+        })
+        .collect();
+    let premier = lignes[0].clone();
+    let arrivee = instant + duree_retrait_s(d, etat, gare).max(1);
+    etat.commandes.push(Commande {
+        compagnie: COMPAGNIE.to_string(),
+        objet: premier.objet,
+        quantite: premier.quantite,
+        brut_tx: 0,
+        course_tx: 0,
+        taxe_tx: 0,
+        net_tx: 0,
+        decote_tx: 0,
+        scripte: false,
+        depart: instant,
+        arrivee,
+        achat: true,
+        lignes: if lignes.len() > 1 { lignes } else { Vec::new() },
+    });
+    Ok(arrivee)
 }
 
 /// Le train d'un Logistic, en service.
@@ -687,6 +835,66 @@ mod tests {
         assert_eq!(
             emballer(d, &mut etat, &BTreeMap::new()),
             Err(Refus::DemandeInvalide)
+        );
+    }
+
+    #[test]
+    fn un_colis_va_a_la_gare_en_train_puis_a_la_base() {
+        let d = donnees();
+        let mut etat = logisticien();
+        etat.tx = 1_000;
+        // Trop cher : rien ne bouge.
+        assert_eq!(
+            porter_colis(d, &mut etat, 5_000, T0),
+            Err(Refus::TxInsuffisants)
+        );
+        assert_eq!((etat.commandes.len(), etat.tx), (0, 1_000));
+        let (gare, en_gare) = porter_colis(d, &mut etat, 150, T0).unwrap();
+        assert!(en_gare > T0);
+        assert_eq!(etat.tx, 850);
+        let cargo = etat.commandes.last().unwrap().clone();
+        assert_eq!(
+            (cargo.objet.as_str(), cargo.achat, cargo.arrivee),
+            (COLIS, false, T0 + 2 * (en_gare - T0))
+        );
+        // Le cargo rentre sans rien rapporter ni rien payer.
+        etat.livrer(d, cargo.arrivee);
+        assert_eq!((etat.commandes.len(), etat.tx), (0, 850));
+        // Le train : pas encore en service, puis un délai impossible, puis la course.
+        let vers = crate::superviseurs::structures(d)
+            .into_iter()
+            .map(|(id, _)| id)
+            .find(|id| *id != gare)
+            .unwrap();
+        let t1 = cargo.arrivee;
+        assert_eq!(
+            charger_colis(d, &mut etat, &gare, &vers, 500.0, 3600, t1),
+            Err(Refus::TrainAbsent)
+        );
+        mettre_en_service(d, &mut etat, 1, t1).unwrap();
+        assert_eq!(
+            charger_colis(d, &mut etat, &gare, &vers, 500.0, 0, t1),
+            Err(Refus::CourseTropLongue)
+        );
+        assert!(etat.train.as_ref().unwrap().courses.is_empty());
+        let (charge, arrivee) = charger_colis(d, &mut etat, &gare, &vers, 500.0, 3600, t1).unwrap();
+        assert!(charge >= t1 && arrivee >= charge && arrivee <= charge + 3600);
+        assert_eq!(etat.train.as_ref().unwrap().gare, vers);
+        // Le destinataire fait chercher le contenu : un cargo, plusieurs lignes.
+        let contenu = BTreeMap::from([
+            ("munitions".to_string(), 100.0),
+            ("plaque".to_string(), 2.0),
+        ]);
+        let retour = retirer_colis(d, &mut etat, &vers, &contenu, t1).unwrap();
+        let cargo = etat.commandes.last().unwrap();
+        assert_eq!(
+            (cargo.achat, cargo.lignes.len(), cargo.arrivee),
+            (true, 2, retour)
+        );
+        etat.livrer(d, retour);
+        assert_eq!(
+            (etat.stock("munitions"), etat.stock("plaque")),
+            (100.0, 2.0)
         );
     }
 

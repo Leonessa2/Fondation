@@ -10,6 +10,7 @@ pub mod colis;
 pub mod comptes;
 pub mod config;
 pub mod courrier;
+pub mod courses;
 pub mod effort;
 pub mod erreurs;
 pub mod essaims;
@@ -135,6 +136,11 @@ pub fn application(etat: Etat) -> Router {
         .route("/comptoir/retirer", post(bases::retirer_comptoir))
         .route("/colis/emballer", post(colis::emballer))
         .route("/colis/deballer", post(colis::deballer))
+        .route("/courses/expedier", post(courses::expedier))
+        .route("/courses/retrait", post(courses::changer_retrait))
+        .route("/courses/annuler", post(courses::annuler))
+        .route("/courses/prendre", post(courses::prendre))
+        .route("/courses/retirer", post(courses::retirer))
         .route("/fret/envoyer", post(fret::envoyer))
         .route("/fret/annuler", post(fret::annuler))
         .route("/fret/prendre", post(fret::prendre))
@@ -171,6 +177,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/comptoir", get(bases::comptoir))
         .route("/fret", get(fret::fret))
         .route("/colis", get(colis::mes_colis))
+        .route("/courses", get(courses::courses))
         .route("/recyclage", get(bases::recyclage))
         .route("/parlement", get(bases::parlement))
         .route("/decrets", get(bases::decrets))

@@ -25,6 +25,10 @@ import type { DemandeFret } from '../types/DemandeFret';
 import type { DemandeColis } from '../types/DemandeColis';
 import type { DemandeEmballer } from '../types/DemandeEmballer';
 import type { MesColis } from '../types/MesColis';
+import type { Courses } from '../types/Courses';
+import type { DemandeCourse } from '../types/DemandeCourse';
+import type { DemandeExpedier } from '../types/DemandeExpedier';
+import type { DemandeRetrait } from '../types/DemandeRetrait';
 import type { Fret } from '../types/Fret';
 import type { DemandeAnnonce } from '../types/DemandeAnnonce';
 import type { DemandeComptoir } from '../types/DemandeComptoir';
@@ -136,6 +140,13 @@ export const api = {
   colis: () => appel<MesColis>('GET', '/colis'),
   emballerColis: (demande: DemandeEmballer) => appel<ReponseBase>('POST', '/colis/emballer', demande),
   deballerColis: (demande: DemandeColis) => appel<ReponseBase>('POST', '/colis/deballer', demande),
+  // D950 : les courses.
+  courses: () => appel<Courses>('GET', '/courses'),
+  expedierCourse: (demande: DemandeExpedier) => appel<ReponseBase>('POST', '/courses/expedier', demande),
+  retraitCourse: (demande: DemandeRetrait) => appel<ReponseBase>('POST', '/courses/retrait', demande),
+  annulerCourse: (demande: DemandeCourse) => appel<ReponseBase>('POST', '/courses/annuler', demande),
+  prendreCourse: (demande: DemandeCourse) => appel<ReponseBase>('POST', '/courses/prendre', demande),
+  retirerCourse: (demande: DemandeCourse) => appel<ReponseBase>('POST', '/courses/retirer', demande),
   recyclage: () => appel<Recyclage>('GET', '/recyclage'),
   espionner: (demande: DemandeEspionnage) => appel<ReponseBase>('POST', '/espionnage', demande),
   parlement: () => appel<Parlement>('GET', '/parlement'),

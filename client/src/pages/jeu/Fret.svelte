@@ -5,7 +5,7 @@
   // finissent. Arrivé, l'envoi attend à la gare du destinataire, qui le fait chercher (un cargo, un Quai).
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
-  import { agir, demander, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { agir, demander, fiche, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
   import { duree, nombre, poids, remplir } from '../../lib/format';
   import { bastions, etatBastion, place, prime } from '../../lib/front';
   import { nomStructure } from '../../lib/villes';
@@ -14,6 +14,7 @@
   import type { Fret } from '../../types/Fret';
   import type { VueBase } from '../../types/VueBase';
   import ColisQuai from './Colis.svelte';
+  import CoursesQuai from './Courses.svelte';
   import ImageObjet from './ImageObjet.svelte';
 
   let { vue }: { vue: VueBase } = $props();
@@ -22,6 +23,8 @@
   const regles = catalogue.ligues.train;
 
   let bourse = $state<Fret | null>(null);
+  // D950 : colis et courses se rechargent ensemble.
+  let tic = $state(0);
   function charger() {
     api
       .fret()
@@ -56,35 +59,13 @@
       .sort((a, b) => nomObjet(a).localeCompare(nomObjet(b))),
   );
 
-  let objet = $state('');
-  let quantite = $state(1);
-  let destinataire = $state('');
-  let prix = $state(100);
-  let delai = $state(regles.delais_h[0] ?? 2);
-  let moiMeme = $state(false);
   let wagons = $state(1);
-  const choisi = $derived(aEnvoyer.includes(objet) ? objet : (aEnvoyer[0] ?? ''));
-  $effect(() => {
-    if (objet !== choisi) objet = choisi;
-  });
   const fiches = $derived(bastions());
   /** La place libre de chaque dépôt (munitions et carburant, kg) : le nom de la liste la dit. */
   const libres = $derived(fiches.map((_, rang) => place(etatBastion(vue, rang, maintenant), rang)));
-  // D947 : munitions, carburant et plaques peuvent partir pour un bastion (« bastion:N » dans la liste).
-  const FRONT = ['munitions', 'carburant', 'plaque'];
-  const pourFront = $derived(FRONT.includes(choisi));
-  const versBastion = $derived(
-    pourFront && destinataire.startsWith('bastion:') ? Number(destinataire.slice(8)) : null,
-  );
-  $effect(() => {
-    if (!pourFront && destinataire.startsWith('bastion:')) destinataire = '';
-  });
-  /** Ce que le dépôt du bastion choisi peut encore prendre de cet objet. */
-  const placeFront = $derived(versBastion === null ? Infinity : (libres[versBastion]?.[FRONT.indexOf(choisi)] ?? 0));
+  // D947 (retiré par D950) : les envois déjà faits pour un bastion s'affichent encore à son nom.
   const nomPour = (e: EnvoiFret) =>
     e.bastion != null ? remplir(t.pour_bastion, { nom: fiches[e.bastion]?.nom ?? '' }) : e.destinataire;
-  const max = $derived(Math.floor(Math.min(enStockN(choisi), placeFront)));
-  const poidsEnvoi = $derived((fiche(choisi)?.poids_kg ?? 0) * quantite);
 
   // D946 : le train ravitaille un bastion depuis l'Entrepôt.
   let bastion = $state(0);
@@ -143,25 +124,6 @@
     return remplir(t.en_gare, { gare: nomStructure(e.gare_arrivee) });
   }
 
-  async function envoyer() {
-    const ok = await demander(
-      () =>
-        api.envoyerFret({
-          objet: choisi,
-          quantite,
-          destinataire: versBastion === null ? destinataire : '',
-          bastion: versBastion ?? undefined,
-          prix_tx: moiMeme ? 0 : prix,
-          delai_h: delai,
-          moi_meme: moiMeme,
-        }),
-      remplir(t.envoye, {
-        quoi: libelleQuantite(choisi, quantite),
-        qui: versBastion === null ? destinataire : remplir(t.pour_bastion, { nom: fiches[versBastion]?.nom ?? '' }),
-      }),
-    );
-    if (ok) charger();
-  }
   async function annuler(e: EnvoiFret) {
     if (await demander(() => api.annulerFret({ envoi: e.id }), t.annule)) charger();
   }
@@ -333,73 +295,11 @@
     </div>
   {/if}
 
-  <ColisQuai {vue} objets={aEnvoyer} />
+  <!-- D950 : les colis et les courses remplacent le dépôt d'envois à la bourse (D945) ; les envois déjà faits
+       finissent leur route ci-dessus. -->
+  <ColisQuai {vue} objets={aEnvoyer} {tic} changer={() => tic++} />
+  <CoursesQuai {vue} {tic} changer={() => tic++} />
 
-  <div class="bloc">
-    <h4>{t.nouvel_envoi}</h4>
-    <p class="note">{t.aide}</p>
-    {#if aEnvoyer.length === 0}
-      <p class="note">{t.entrepot_vide}</p>
-    {:else}
-      <div class="formulaire">
-        <label>
-          {t.objet}
-          <select bind:value={objet}>
-            {#each aEnvoyer as o (o)}<option value={o}>{nomObjet(o)} · {quantiteCourte(o, enStockN(o))}</option>{/each}
-          </select>
-        </label>
-        <label>
-          {t.quantite}
-          <input type="number" min="1" max={max} bind:value={quantite} />
-        </label>
-        <label>
-          {t.destinataire}
-          <select bind:value={destinataire}>
-            <option value="" disabled>{t.choisir}</option>
-            {#each bourse?.colons ?? [] as c (c)}<option value={c}>{c}</option>{/each}
-            {#if pourFront}
-              <optgroup label={t.bastions}>
-                {#each fiches as f, rang (rang)}
-                  {@const p = libres[rang]?.[FRONT.indexOf(choisi)] ?? 0}
-                  <option value={`bastion:${rang}`} disabled={p < 1}>
-                    {f.nom} · {p < 1 ? t.plein : choisi === 'plaque' ? remplir(t.libres_n, { n: nombre(Math.floor(p)) }) : remplir(t.libre, { kg: poids(p) })}
-                  </option>
-                {/each}
-              </optgroup>
-            {/if}
-          </select>
-        </label>
-        {#if !moiMeme}
-          <label>
-            {t.prix}
-            <input type="number" min="0" step="10" bind:value={prix} />
-          </label>
-          <div class="delais" role="group" aria-label={t.delai}>
-            <span>{t.delai}</span>
-            {#each regles.delais_h as h (h)}
-              <button class="btn sm" aria-pressed={delai === h} onclick={() => (delai = h)}>{remplir(t.heures, { n: h })}</button>
-            {/each}
-          </div>
-        {/if}
-        {#if logistic && train !== null}
-          <label class="case"><input type="checkbox" bind:checked={moiMeme} /> {t.moi_meme}</label>
-        {/if}
-      </div>
-      <p class="note">{remplir(t.resume, { kg: poids(poidsEnvoi) })}</p>
-      {#if versBastion !== null}<p class="note">{t.aide_bastion}</p>{/if}
-      <button
-        class="btn plein"
-        disabled={jeu.occupe ||
-          destinataire === '' ||
-          quantite < 1 ||
-          quantite > max ||
-          (!moiMeme && (prix < 0 || prix > vue.etat.tx))}
-        onclick={() => void envoyer()}
-      >
-        {moiMeme ? t.envoyer_moi : remplir(t.envoyer, { tx: nombre(prix) })}
-      </button>
-    {/if}
-  </div>
 </section>
 
 <style>
@@ -441,8 +341,7 @@
   .bloc.train {
     border-left: 3px solid #9d6bff;
   }
-  .rangee,
-  .delais {
+  .rangee {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -496,15 +395,6 @@
     font-size: 12px;
     color: #8fb0d3;
   }
-  .formulaire .delais,
-  label.case {
-    grid-column: 1 / -1;
-  }
-  label.case {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
   input,
   select {
     padding: 6px 8px;
@@ -512,8 +402,5 @@
     background: rgba(4, 10, 20, 0.8);
     border: 1px solid rgba(120, 190, 255, 0.25);
     font: inherit;
-  }
-  .rangee input {
-    width: 64px;
   }
 </style>

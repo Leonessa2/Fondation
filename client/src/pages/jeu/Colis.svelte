@@ -1,7 +1,6 @@
 <script lang="ts">
   // Les colis (D949, cadre D948), au Quai : on achète un paquet et on y met ce qu'on veut de l'Entrepôt. Seul son
   // propriétaire en connaît le contenu. Chaque colis garde son historique, que la base de données écrit elle-même.
-  import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { demander, fiche, jeu, libelleQuantite, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { duree, nombre, poids, remplir } from '../../lib/format';
@@ -9,7 +8,7 @@
   import type { Colis } from '../../types/Colis';
   import type { VueBase } from '../../types/VueBase';
 
-  let { vue, objets }: { vue: VueBase; objets: string[] } = $props();
+  let { vue, objets, tic, changer }: { vue: VueBase; objets: string[]; tic: number; changer: () => void } = $props();
   const t = textes.jeu.colis;
   const regles = jeu.catalogue!.ligues.colis;
 
@@ -20,11 +19,15 @@
       .then((r) => (liste = r.colis))
       .catch(() => (liste = []));
   }
-  onMount(charger);
+  $effect(() => {
+    void tic;
+    charger();
+  });
 
   const enStockN = (o: string) => (vue.etat.entrepot as Record<string, number>)[o] ?? 0;
-  const enCours = $derived(liste.filter((c) => ['pret', 'en_course', 'en_gare'].includes(c.etat)));
-  const finis = $derived(liste.filter((c) => !['pret', 'en_course', 'en_gare'].includes(c.etat)).slice(0, 5));
+  const EN_COURS = ['pret', 'vers_gare', 'en_course', 'en_gare'];
+  const enCours = $derived(liste.filter((c) => EN_COURS.includes(c.etat)));
+  const finis = $derived(liste.filter((c) => !EN_COURS.includes(c.etat)).slice(0, 5));
 
   // Les lignes du paquet en préparation.
   let lignes = $state<{ objet: string; quantite: number }[]>([]);
@@ -53,11 +56,11 @@
     const ok = await demander(() => api.emballerColis({ contenu }), remplir(t.emballe, { kg: poids(poidsPaquet) }));
     if (ok) {
       lignes = [];
-      charger();
+      changer();
     }
   }
   async function deballer(c: Colis) {
-    if (await demander(() => api.deballerColis({ colis: c.id }), t.deballe)) charger();
+    if (await demander(() => api.deballerColis({ colis: c.id }), t.deballe)) changer();
   }
 
   let ouvert = $state<string | null>(null);

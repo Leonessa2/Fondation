@@ -625,6 +625,8 @@ pub async fn agir(
     }
     // D947 : les primes du front dues pour ses envois de la bourse de fret, enregistrées avec la base.
     crate::front::payer_dues(&mut transaction, &planete, connecte.compte_id, &mut base).await?;
+    // D950 : le prix des courses livrées par son train.
+    crate::courses::payer(&mut transaction, id, &mut base, instant).await?;
 
     // Les forces de l'ordre arrivées à un camp dénoncé (D638) : l'amende, pour qui y est resté ;
     // le camp est fermé, et on ne dénonce pas deux fois.
@@ -1454,6 +1456,7 @@ pub(crate) async fn ma_base(
     etat.commandes_livrees = commandes_livrees(&mut *connexion).await?;
     couvees(&mut *connexion, &planete, compte_id, &mut etat, instant).await?;
     crate::front::payer_dues(&mut *connexion, &planete, compte_id, &mut etat).await?;
+    crate::courses::payer(&mut *connexion, id, &mut etat, instant).await?;
     moteur::temps::avancer_avec(etat.donnees(), &mut etat, instant);
     Ok(MaBase {
         id,

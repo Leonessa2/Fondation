@@ -19,7 +19,7 @@ use crate::erreurs::{ErreurApi, Resultat};
 use crate::etat::Etat;
 
 /// Les états d'un colis qui comptent dans la limite par colon (pas encore arrivés au bout).
-pub(crate) const EN_COURS: [&str; 3] = ["pret", "en_course", "en_gare"];
+pub(crate) const EN_COURS: [&str; 4] = ["pret", "vers_gare", "en_course", "en_gare"];
 
 /// Une étape de l'historique d'un colis.
 #[derive(Serialize, TS)]
@@ -129,12 +129,17 @@ pub(crate) async fn transition(
 
 /// `GET /api/colis` — ses colis : ceux en cours, puis les derniers finis, avec leur historique.
 pub async fn mes_colis(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<MesColis>> {
-    let mut connexion = etat.base.acquire().await?;
-    let moi: Uuid = sqlx::query_scalar("select id from bases where compte_id = $1")
-        .bind(connecte.compte_id)
-        .fetch_optional(&mut *connexion)
-        .await?
-        .ok_or(ErreurApi::Introuvable)?;
+    let mut connexion = etat.base.begin().await?;
+    // D950 : ses courses avancent d'abord, pour que l'état et l'historique soient ceux d'aujourd'hui.
+    let (moi, planete, instant, _) =
+        crate::courses::ma_lecture(&mut connexion, connecte.compte_id).await?;
+    crate::courses::avancer(
+        &mut connexion,
+        moteur::donnees::donnees_de(&planete),
+        &planete,
+        instant,
+    )
+    .await?;
     type Ligne = (Uuid, String, f64, i64, String, String, i64, i64);
     let lignes: Vec<Ligne> = sqlx::query_as(
         "select id, contenu::text, poids_kg, prix_tx, etat, lieu, cree_le, maj_le from colis \
@@ -183,6 +188,7 @@ pub async fn mes_colis(State(etat): State<Etat>, connecte: Connecte) -> Resultat
             historique: historiques.remove(&id).unwrap_or_default(),
         });
     }
+    connexion.commit().await?;
     Ok(Json(MesColis { colis }))
 }
 

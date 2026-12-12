@@ -1403,6 +1403,8 @@ pub struct FichierLigues {
     pub train: crate::fret::ReglesTrain,
     /// D949 : les colis (D948).
     pub colis: crate::fret::ReglesColis,
+    /// D950 : les courses.
+    pub courses: crate::fret::ReglesCourses,
 }
 
 /// Ce qu'une ligue apporte aujourd'hui (les avantages déjà applicables).

@@ -35,6 +35,8 @@ function nomCompagnie(id: string): string {
 export function texteCargo(c: Commande): string {
   const compagnie = nomCompagnie(c.compagnie);
   if (c.compagnie === 'repair') return remplir(t.repare, { points: nombre(c.quantite) });
+  // D950 : le cargo qui a porté un colis à la gare est rentré.
+  if (c.compagnie === 'gare' && c.objet === 'colis' && !c.achat) return t.colis_porte;
   if (c.lignes.length > 1) {
     return remplir(c.achat ? t.livre_panier : t.paye_lot, { compagnie, contenu: contenuCargo(c.lignes), tx: nombre(c.net_tx) });
   }

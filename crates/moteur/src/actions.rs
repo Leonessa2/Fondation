@@ -726,6 +726,12 @@ pub enum Refus {
     TropDeColis,
     /// D949 : ce colis n'est pas à toi, ou il n'est plus à ta base.
     ColisAbsent,
+    /// D950 : le train ne livrerait pas ce colis dans le délai de sa course.
+    CourseTropLongue,
+    /// D950 : cette course n'est plus à prendre (prise, réservée à un autre, ou confiée au service public).
+    CoursePrise,
+    /// D950 : tu ne peux pas retirer ce colis.
+    RetraitInterdit,
 }
 
 impl Refus {

@@ -73,6 +73,30 @@ poids_max_kg = 20000.0
 objets_max = 12
 par_colon_max = 20
 
+# D950 (D948) : les courses. L'expéditeur choisit l'urgence et paie d'avance ; un Logistic a `prise_h` heures réelles
+# pour la prendre (sinon le service public), puis `livraison_h` pour la livrer une fois le colis chargé.
+# PROVISOIRE (Q-K162) : les prix.
+[courses]
+retrait_h = 24.0
+
+[[courses.urgences]]
+id = "prioritaire"
+prix_tx = 300
+prise_h = 2.0
+livraison_h = 1.0
+
+[[courses.urgences]]
+id = "normale"
+prix_tx = 150
+prise_h = 9.0
+livraison_h = 3.0
+
+[[courses.urgences]]
+id = "non_urgente"
+prix_tx = 60
+prise_h = 24.0
+livraison_h = 3.0
+
 [[ligue]]
 id = "support"
 cadeaux = [{ objet = "ravitailleur", quantite = 1.0 }, { objet = "veh_radar", quantite = 1.0 }, { objet = "radar", quantite = 1.0 }]

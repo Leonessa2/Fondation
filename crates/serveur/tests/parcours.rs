@@ -1401,12 +1401,7 @@ async fn la_bourse_de_fret_et_le_train_logistic(base: PgPool) {
         .unwrap();
     assert_eq!(apres, avant - prime.min(avant));
 
-    // D947 : Helia confie 100 kg de munitions à la bourse pour le bastion 0 ; le train de Toren les prend (prix
-    // payé), la livraison est inscrite au nom d'Helia, qui touche la prime à son prochain passage.
-    sqlx::query("insert into tresor (planete, tx) values ('teide', 100000) on conflict (planete) do update set tx = 100000")
-        .execute(&base)
-        .await
-        .unwrap();
+    // D950 (D947 revu) : le front ne passe plus par la bourse ; un bastion y est refusé.
     let front = banc
         .appel(
             Method::POST,
@@ -1418,78 +1413,7 @@ async fn la_bourse_de_fret_et_le_train_logistic(base: PgPool) {
             Some(&helia),
         )
         .await;
-    assert_eq!(front.statut, StatusCode::OK, "{:?}", front.corps);
-    assert_eq!(front.corps["etat"]["entrepot"]["munitions"], 200.0);
-    let pas_front = banc
-        .appel(
-            Method::POST,
-            "/api/fret/envoyer",
-            Some(
-                json!({ "objet": "bauxite", "quantite": 1.0, "destinataire": "", "bastion": 0,
-                "prix_tx": 0, "delai_h": 2 }),
-            ),
-            Some(&helia),
-        )
-        .await;
-    assert_eq!(pas_front.statut, StatusCode::UNPROCESSABLE_ENTITY);
-    let bourse = banc
-        .appel(Method::GET, "/api/fret", None, Some(&toren))
-        .await;
-    let pour_front = bourse.corps["envois"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|e| e["bastion"] == 0)
-        .expect("l'envoi pour le bastion")
-        .clone();
-    assert_eq!(pour_front["destinataire"], "");
-    let pris = banc
-        .appel(
-            Method::POST,
-            "/api/fret/prendre",
-            Some(json!({ "envoi": pour_front["id"] })),
-            Some(&toren),
-        )
-        .await;
-    assert_eq!(pris.statut, StatusCode::OK, "{:?}", pris.corps);
-    let (voie, a_payer): (String, bool) = sqlx::query_as(
-        "select l.voie, l.a_payer from bastion_livraisons l join comptes c on c.id = l.compte_id \
-         where c.pseudo = 'Helia'",
-    )
-    .fetch_one(&base)
-    .await
-    .unwrap();
-    assert_eq!((voie.as_str(), a_payer), ("train", true));
-    let tx_avant = front.corps["etat"]["tx"].as_i64().unwrap();
-    let (prime, _) = moteur::front::prime(moteur::donnees::donnees(), 100.0, 0.0, 0.0);
-    assert!(prime > 0);
-    // La simple lecture ne verse rien (la base n'y est pas enregistrée) ; sa prochaine action, si.
-    let lue = banc
-        .appel(Method::GET, "/api/base", None, Some(&helia))
-        .await;
-    assert_eq!(lue.corps["etat"]["tx"].as_i64().unwrap(), tx_avant);
-    let passage = banc
-        .appel(
-            Method::POST,
-            "/api/fret/envoyer",
-            Some(json!({ "objet": "munitions", "quantite": 10.0, "destinataire": "avant-poste de varek",
-                "prix_tx": 0, "delai_h": 2 })),
-            Some(&helia),
-        )
-        .await;
-    assert_eq!(passage.statut, StatusCode::OK, "{:?}", passage.corps);
-    let tx_enregistre: String = sqlx::query_scalar(
-        "select b.etat->>'tx' from bases b join comptes c on c.id = b.compte_id where c.pseudo = 'Helia'",
-    )
-    .fetch_one(&base)
-    .await
-    .unwrap();
-    assert_eq!(tx_enregistre.parse::<i64>().unwrap(), tx_avant + prime);
-    let encore: bool = sqlx::query_scalar("select bool_or(a_payer) from bastion_livraisons")
-        .fetch_one(&base)
-        .await
-        .unwrap();
-    assert!(!encore);
+    assert_eq!(front.statut, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
 /// D645 : au Comptoir, Helia met 40 plaques en vente ; Varek les achète, Helia touche le prix moins la
@@ -4169,6 +4093,394 @@ async fn les_colis_et_leur_historique(base: PgPool) {
         .await
         .is_err());
     assert!(sqlx::query("update colis_historique set detail = 'x'")
+        .execute(&base)
+        .await
+        .is_err());
+}
+
+/// D950 : Helia porte un colis à la gare pour Varek ; Toren (Logistic) prend la course, la livre dans le délai et est
+/// payé à sa prochaine action ; seul Varek le fait chercher. Une course confiée au service public et jamais retirée
+/// part à la seconde main ; une course annulée rend le prix et le colis attend l'expéditeur à la gare de départ.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn les_courses_de_gare_en_gare(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+    use moteur::types::Ligue;
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    let toren = banc.joueur_confirme("toren@exemple.fr", "Toren", MDP).await;
+    for cookie in [&helia, &varek, &toren] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    for (nom, logistic) in [
+        ("Avant-poste de Helia", false),
+        ("Avant-poste de Varek", false),
+        ("Avant-poste de Toren", true),
+    ] {
+        let (id, texte): (uuid::Uuid, String) =
+            sqlx::query_as("select id, etat::text from bases where nom = $1")
+                .bind(nom)
+                .fetch_one(&base)
+                .await
+                .unwrap();
+        let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+        etat.tutoriel = TUTO_LIBRE;
+        etat.tx = 1_000;
+        etat.commandes.clear();
+        etat.ajouter("munitions", 300.0);
+        etat.ajouter("plaque", 10.0);
+        if logistic {
+            etat.ligue = Some(Ligue::Logistic);
+            etat.ajouter("locomotive", 1.0);
+            etat.ajouter("wagon", 2.0);
+        }
+        sqlx::query("update bases set etat = $2::jsonb where id = $1")
+            .bind(id)
+            .bind(serde_json::to_string(&etat).unwrap())
+            .execute(&base)
+            .await
+            .unwrap();
+    }
+    let vider_quais = || async {
+        sqlx::query("update bases set etat = jsonb_set(etat, '{commandes}', '[]')")
+            .execute(&base)
+            .await
+            .unwrap();
+    };
+    let d = moteur::donnees::donnees();
+    let prix_colis = d.ligues.colis.prix_tx;
+    let normale = d.ligues.courses.urgence("normale").unwrap().prix_tx;
+    let emballer = |cookie: String, kg: f64| {
+        let banc = &banc;
+        async move {
+            let r = banc
+                .appel(
+                    Method::POST,
+                    "/api/colis/emballer",
+                    Some(json!({ "contenu": { "munitions": kg } })),
+                    Some(&cookie),
+                )
+                .await;
+            assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+            let liste = banc
+                .appel(Method::GET, "/api/colis", None, Some(&cookie))
+                .await;
+            liste.corps["colis"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|c| c["etat"] == "pret")
+                .unwrap()["id"]
+                .as_str()
+                .unwrap()
+                .to_string()
+        }
+    };
+    let courses = |cookie: String| {
+        let banc = &banc;
+        async move {
+            let r = banc
+                .appel(Method::GET, "/api/courses", None, Some(&cookie))
+                .await;
+            assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+            r.corps
+        }
+    };
+    let service = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(json!({ "type": "mettre_train_en_service", "wagons": 2 })),
+            Some(&toren),
+        )
+        .await;
+    assert_eq!(service.statut, StatusCode::OK, "{:?}", service.corps);
+
+    // 1. Helia emballe 100 kg de munitions et les porte à la gare pour Varek, en course normale.
+    let colis = emballer(helia.clone(), 100.0).await;
+    let vue = courses(helia.clone()).await;
+    let depart = vue["gare"].as_str().unwrap().to_string();
+    let arrivee = vue["gares"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|g| g.as_str().unwrap().to_string())
+        .find(|g| *g != depart)
+        .unwrap();
+    let meme_gare = banc
+        .appel(
+            Method::POST,
+            "/api/courses/expedier",
+            Some(
+                json!({ "colis": colis, "urgence": "normale", "gare_arrivee": depart,
+                "retrait": "colon", "retrait_colon": "Avant-poste de Varek" }),
+            ),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(meme_gare.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let expedie = banc
+        .appel(
+            Method::POST,
+            "/api/courses/expedier",
+            Some(
+                json!({ "colis": colis, "urgence": "normale", "gare_arrivee": arrivee,
+                "retrait": "colon", "retrait_colon": "Avant-poste de Varek" }),
+            ),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(expedie.statut, StatusCode::OK, "{:?}", expedie.corps);
+    assert_eq!(expedie.corps["etat"]["tx"], 1_000 - prix_colis - normale);
+    // Le cargo est arrivé à la gare : la course s'ouvre.
+    sqlx::query("update courses set depose_le = extract(epoch from now())::bigint - 10")
+        .execute(&base)
+        .await
+        .unwrap();
+    let chez_toren = courses(toren.clone()).await;
+    let course = chez_toren["courses"][0].clone();
+    assert_eq!(course["etat"], "ouverte", "{course:?}");
+    assert!(course.get("contenu").is_none());
+    let id = course["id"].as_str().unwrap().to_string();
+    // Varek n'a pas de train ; Helia change qui peut retirer, puis revient à Varek.
+    let sans_train = banc
+        .appel(
+            Method::POST,
+            "/api/courses/prendre",
+            Some(json!({ "course": id })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(sans_train.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    for retrait in [
+        json!({ "course": id, "retrait": "planete" }),
+        json!({ "course": id, "retrait": "colon", "retrait_colon": "Avant-poste de Varek" }),
+    ] {
+        let r = banc
+            .appel(
+                Method::POST,
+                "/api/courses/retrait",
+                Some(retrait),
+                Some(&helia),
+            )
+            .await;
+        assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    }
+    // 2. Toren la prend ; Helia ne l'annule plus.
+    let pris = banc
+        .appel(
+            Method::POST,
+            "/api/courses/prendre",
+            Some(json!({ "course": id })),
+            Some(&toren),
+        )
+        .await;
+    assert_eq!(pris.statut, StatusCode::OK, "{:?}", pris.corps);
+    let tx_toren = pris.corps["etat"]["tx"].as_i64().unwrap();
+    let deux_fois = banc
+        .appel(
+            Method::POST,
+            "/api/courses/prendre",
+            Some(json!({ "course": id })),
+            Some(&toren),
+        )
+        .await;
+    assert_eq!(deux_fois.corps["erreur"], "course_prise");
+    let trop_tard = banc
+        .appel(
+            Method::POST,
+            "/api/courses/annuler",
+            Some(json!({ "course": id })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(trop_tard.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    // 3. Le train arrive dans le délai : Varek voit le colis, Helia ne le retire pas, Varek le fait chercher.
+    sqlx::query("update courses set arrivee = charge_le where etat = 'prise'")
+        .execute(&base)
+        .await
+        .unwrap();
+    let chez_varek = courses(varek.clone()).await;
+    let pour_varek = chez_varek["courses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["id"] == id.as_str())
+        .unwrap()
+        .clone();
+    assert_eq!(
+        (pour_varek["etat"].clone(), pour_varek["pour_moi"].clone()),
+        (json!("arrivee"), json!(true))
+    );
+    let pas_helia = banc
+        .appel(
+            Method::POST,
+            "/api/courses/retirer",
+            Some(json!({ "course": id })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(pas_helia.corps["erreur"], "retrait_interdit");
+    let retire = banc
+        .appel(
+            Method::POST,
+            "/api/courses/retirer",
+            Some(json!({ "course": id })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(retire.statut, StatusCode::OK, "{:?}", retire.corps);
+    let cargo = retire.corps["etat"]["commandes"]
+        .as_array()
+        .unwrap()
+        .last()
+        .unwrap()
+        .clone();
+    assert_eq!(
+        (cargo["compagnie"].clone(), cargo["objet"].clone()),
+        (json!("gare"), json!("munitions"))
+    );
+    // Toren est payé à sa prochaine action (un colis emballé), une seule fois.
+    let action = banc
+        .appel(
+            Method::POST,
+            "/api/colis/emballer",
+            Some(json!({ "contenu": { "plaque": 1.0 } })),
+            Some(&toren),
+        )
+        .await;
+    assert_eq!(action.statut, StatusCode::OK, "{:?}", action.corps);
+    assert_eq!(action.corps["etat"]["tx"], tx_toren - prix_colis + normale);
+    let etapes: Vec<String> = sqlx::query_scalar(
+        "select evenement from colis_historique where colis = $1::uuid order by id",
+    )
+    .bind(&colis)
+    .fetch_all(&base)
+    .await
+    .unwrap();
+    assert_eq!(
+        etapes,
+        [
+            "emballe",
+            "porte_a_la_gare",
+            "en_gare_depart",
+            "retrait_change",
+            "retrait_change",
+            "pris_par_train",
+            "livre_en_gare",
+            "retire"
+        ]
+    );
+
+    // 4. Confiée au service public, jamais retirée : la seconde main, le prix au Trésor.
+    vider_quais().await;
+    let tresor_avant: i64 =
+        sqlx::query_scalar("select coalesce((select tx from tresor where planete = 'teide'), 0)")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    let oublie = emballer(helia.clone(), 50.0).await;
+    let public = banc
+        .appel(
+            Method::POST,
+            "/api/courses/expedier",
+            Some(
+                json!({ "colis": oublie, "urgence": "non_urgente", "gare_arrivee": arrivee,
+                "retrait": "moi", "service_public": true }),
+            ),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(public.statut, StatusCode::OK, "{:?}", public.corps);
+    sqlx::query("update courses set depose_le = extract(epoch from now())::bigint - 10 where etat = 'depot'")
+        .execute(&base)
+        .await
+        .unwrap();
+    courses(helia.clone()).await;
+    sqlx::query("update courses set arrivee = 0 where etat = 'public'")
+        .execute(&base)
+        .await
+        .unwrap();
+    courses(helia.clone()).await;
+    sqlx::query("update courses set limite_retrait = 0 where etat = 'arrivee'")
+        .execute(&base)
+        .await
+        .unwrap();
+    courses(helia.clone()).await;
+    let (etat_colis, lieu): (String, String) =
+        sqlx::query_as("select etat, lieu from colis where id = $1::uuid")
+            .bind(&oublie)
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert_eq!(
+        (etat_colis.as_str(), lieu.as_str()),
+        ("seconde_main", "metropole")
+    );
+    let tresor_apres: i64 = sqlx::query_scalar("select tx from tresor where planete = 'teide'")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    let non_urgente = d.ligues.courses.urgence("non_urgente").unwrap().prix_tx;
+    assert_eq!(tresor_apres, tresor_avant + non_urgente);
+
+    // 5. Annulée avant d'être prise : le prix revient, Helia fait chercher son colis à la gare de départ.
+    vider_quais().await;
+    let repris = emballer(helia.clone(), 20.0).await;
+    let reserve = banc
+        .appel(
+            Method::POST,
+            "/api/courses/expedier",
+            Some(
+                json!({ "colis": repris, "urgence": "normale", "gare_arrivee": arrivee,
+                "retrait": "planete", "reserve_a": "Avant-poste de Toren" }),
+            ),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(reserve.statut, StatusCode::OK, "{:?}", reserve.corps);
+    let tx_helia = reserve.corps["etat"]["tx"].as_i64().unwrap();
+    sqlx::query("update courses set depose_le = extract(epoch from now())::bigint - 10 where etat = 'depot'")
+        .execute(&base)
+        .await
+        .unwrap();
+    let chez_varek = courses(varek.clone()).await;
+    assert!(chez_varek["courses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|c| c["etat"] != "ouverte"));
+    let course: String = sqlx::query_scalar("select id::text from courses where colis = $1::uuid")
+        .bind(&repris)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    let annule = banc
+        .appel(
+            Method::POST,
+            "/api/courses/annuler",
+            Some(json!({ "course": course })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(annule.statut, StatusCode::OK, "{:?}", annule.corps);
+    assert_eq!(annule.corps["etat"]["tx"], tx_helia + normale);
+    vider_quais().await;
+    let rendu = banc
+        .appel(
+            Method::POST,
+            "/api/courses/retirer",
+            Some(json!({ "course": course })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(rendu.statut, StatusCode::OK, "{:?}", rendu.corps);
+    // Une course ne s'efface pas.
+    assert!(sqlx::query("delete from courses")
         .execute(&base)
         .await
         .is_err());

@@ -235,10 +235,13 @@
       part. Il touche la <b>prime entière</b> et le civisme, comme s’il l’avait portée lui-même, sans acheminement à payer.
     </p>
     <p class="note">
-      <b>Le front par la bourse</b> (D947) : tout colon peut confier munitions, carburant ou plaques à la bourse de fret
-      pour un bastion (« Pour » : la liste des bastions et leur place libre). Le train qui le prend touche le prix offert ;
-      passé le délai, les Superviseurs le portent. La prime et le civisme du bastion vont à l’expéditeur, versés à son
-      prochain passage.
+      <b>Les courses</b> (D950) : au Quai, ton cargo porte un colis prêt à la gare la plus proche ; tu paies d’avance
+      selon l’urgence (prioritaire : 2 h pour qu’un Logistic la prenne, 1 h pour la livrer ; normale : 9 h et 3 h ; non
+      urgente : 24 h et 3 h). Tu choisis la gare d’arrivée, qui peut retirer (toi, un colon, toute la planète, une ligue :
+      modifiable jusqu’au bout) et à qui la confier (tout Logistic, un Logistic précis, ou le service public). Personne ne
+      la prend à temps : le service public la porte, plus lentement, et le prix va au Trésor. Le Logistic qui la livre
+      dans le délai est payé à sa prochaine action. Arrivé, le colis attend 24 h en gare ; jamais retiré, il part à la
+      seconde main, sans remboursement. Une course prise ne s’annule plus. Le front ne passe pas par la bourse.
     </p>
     <p class="note">
       <b>Les colis</b> (D949) : au Quai, on achète un paquet et on y met ce qu’on veut de l’Entrepôt (tout ou rien) ;
