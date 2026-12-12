@@ -436,7 +436,7 @@
     border: 1px solid rgba(120, 190, 255, 0.15);
   }
   .bloc.train {
-    border-left: 3px solid #3fd6c6;
+    border-left: 3px solid #9d6bff;
   }
   .rangee,
   .delais {
@@ -461,7 +461,7 @@
     gap: 10px;
     padding: 8px 10px;
     border: 1px solid rgba(120, 190, 255, 0.18);
-    border-top: 2px solid #3fd6c6;
+    border-top: 2px solid #9d6bff;
   }
   li.mien {
     border-top-color: #f0b429;

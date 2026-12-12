@@ -27,7 +27,7 @@
     trader: { c: '#3d8bff', tc: '#7fb2ff' },
     worker: { c: '#f0b429', tc: '#f0b429' },
     support: { c: '#3fbf6f', tc: '#5fe0a0' },
-    logistic: { c: '#3fd6c6', tc: '#7fe8dc' },
+    logistic: { c: '#9d6bff', tc: '#c4a6ff' },
   };
   const regles = jeu.catalogue!.ligues;
 
