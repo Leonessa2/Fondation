@@ -109,7 +109,9 @@
       {/if}
     </p>
   {:else}
-    <div class="grille" class:deux={visibles.length > 14}>
+    <!-- D998 (Jonathan : « les items de la barre rapide prennent trop de hauteur, on ne voit presque plus l'interface ») :
+         une seule rangée de petites tuiles, qui défile de côté. -->
+    <div class="grille">
       {#each visibles as { fiche, quantite } (fiche.id)}
         {@const dessin = dessinObjet(fiche.id, fiche.categorie)}
         {@const gen = generation(fiche.id)}
@@ -144,8 +146,9 @@
   }
   /* En bas de la vue Composant. */
   .dock {
+    --tuile: 52px;
     flex: none;
-    padding: 7px 14px 8px 18px;
+    padding: 5px 14px 5px 18px;
     background: rgba(2, 6, 14, 0.94);
     border-top: 1px solid rgba(120, 190, 255, 0.16);
   }
@@ -176,22 +179,19 @@
     min-width: 0;
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: var(--item);
-    grid-template-rows: var(--item);
+    grid-auto-columns: var(--tuile);
+    grid-template-rows: var(--tuile);
     gap: 4px;
     overflow-x: auto;
     padding-bottom: 2px;
     scrollbar-width: thin;
     scrollbar-color: rgba(120, 190, 255, 0.3) transparent;
   }
-  .grille.deux {
-    grid-template-rows: repeat(2, var(--item));
-  }
   .tuile {
     position: relative;
     display: grid;
     place-items: center;
-    padding: 0 0 14px;
+    padding: 0 0 12px;
     border: 1px solid rgba(120, 190, 255, 0.14);
     background: radial-gradient(circle at 50% 38%, rgba(120, 190, 255, 0.12), rgba(2, 6, 14, 0.6) 75%);
     cursor: pointer;
@@ -229,7 +229,7 @@
     position: absolute;
     top: 2px;
     right: 3px;
-    font: 11px var(--mono);
+    font: 10px var(--mono);
     color: #e8f3ff;
     text-shadow: 0 0 4px #000;
   }
@@ -238,11 +238,11 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 15px;
+    height: 13px;
     padding: 0 2px;
     background: rgba(2, 6, 14, 0.85);
     color: #c9dbef;
-    font: 600 11px/15px var(--titre);
+    font: 600 10px/13px var(--titre);
     letter-spacing: 0.2px;
     text-align: center;
     white-space: nowrap;
@@ -252,7 +252,7 @@
   /* V5 (6) : écran bas, la barre d'inventaire reste basse quand elle porte des objets. */
   @media (max-height: 860px) {
     .dock {
-      max-height: 56px;
+      max-height: 66px;
       overflow: hidden;
     }
   }

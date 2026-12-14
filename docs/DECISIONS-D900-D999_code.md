@@ -855,3 +855,6 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - Les pages des bâtiments n'ont plus le bandeau cyan « Prochaine action conseillée » (retaper, frein, puissance de la Centrale), ni le lien « Pour aller plus loin : retaper au niveau … », ni le point cyan sur l'onglet conseillé (remplace D568 pour ce bandeau). Les points orange des onglets qui ont un problème et les avertissements restent.
 - **Une exception** : un bâtiment pris par l'Essaim (D694) garde son encadré, devenu une **alerte** rouge (« Alerte »), parce que c'est le seul endroit d'où on le reprend (bouton « Reprendre »).
 - Prise en main : rien ne change, ses écrans n'avaient pas ce bandeau.
+
+**D998 · 14/12/2026 · La barre rapide d'inventaire, plus basse** (Jonathan, 14/12 : « les items dans la barre rapide d'inventaire (par exemple Raffinerie) prennent trop de hauteur, il faudrait la réduire car on ne voit presque plus l'interface ») :
+- Une seule rangée de tuiles de 52 px (au lieu de deux rangées de 72 px dès 15 objets), qui défile de côté ; nom et quantité en 10 px ; le nom entier reste au survol. La barre passe d'environ 125 px à 55 px de haut (vu sur la Raffinerie de la partie d'essai). Vaut partout où la barre paraît, prise en main comprise.

@@ -410,3 +410,51 @@ Exemples : plaques et barres avec le stock du début ; vis avec une Coupeuse et 
 disques avec une seule Formeuse Gen. 2. Chaque produit a 2 à 4 chemins. Une boucle prend moins de place et d'énergie mais
 plus de temps (vis : 458 cycles sur 9 cases et 4,6 MW, contre 143 cycles sur 18 cases et 11,8 MW en Gen. 2).
 
+**D373 · 14/12/2026 · Menu des machines par famille** (Jonathan : « dans le menu Machines, on clique sur la machine qu'on veut et on
+accède à un sous-menu avec toutes ses générations et variantes ») : le menu de gauche montre les familles (Tapis, Trieur,
+Coupeuse, Jointeuse, Formeuse, Fraiseuse, Poubelle). Un clic ouvre le sous-menu de la famille. Chaque variante y figure, même
+celles que le Worker n'a pas, avec :
+- son nom et sa génération ;
+- ce qui la distingue ;
+- son temps et sa puissance ;
+- ses machines libres.
+Choisir une variante la prend en main. La carte de la famille retient la dernière variante prise : la touche 1 à 7 la reprend
+directement.
+
+**D374 · 14/12/2026 · Trieur à gauche ou à droite** (Jonathan) : le Trieur renvoie ce qui ne passe pas à gauche ou à droite, au
+choix (dans sa fenêtre, ou touche C). La boucle de recoupe peut donc passer au-dessus ou au-dessous de la ligne. Q-ING43
+répondue.
+
+**D375 · 14/12/2026 · Tapis Gen. 2 et autres variantes** (Jonathan : « des tapis Gen. 2 doivent exister ; pousse le concept ») :
+- **Tapis rapide** (Gen. 2) : deux cases par cycle, pour les longs retours de boucle. Le montage des disques passe de 299 à
+  259 cycles.
+- **Aiguilleur** (Gen. 2) : envoie un bloc sur deux tout droit, l'autre sur le côté choisi. Si une voie est prise, il prend
+  l'autre. Il sert à partager le travail entre deux branches : deux paires de Coupeuses Gen. 1 font 32 plaques en 46 cycles,
+  contre 70 pour une seule paire (Q-ING33 « aiguilleur » répondue).
+- **Coupeuse double** (Gen. 2, Q-ING39) : deux lames, en quatre d'un coup (T+É, T+L ou L+É). Une seule machine fait les plaques
+  en 51 cycles sur 4 cases.
+Chiffres provisoires (Q-ING42).
+
+**D376 · 14/12/2026 · Sous-menu dans la colonne** (Jonathan : « j'aurais préféré que le sous-menu s'ouvre dans la colonne et non dans
+une fenêtre à côté ») : les sortes d'une famille s'ouvrent sous les cartes, dans la colonne Machines. Une famille d'une seule
+sorte se prend d'un clic, sans sous-menu.
+
+**D377 · 14/12/2026 · La surprise de découvrir** (Jonathan : « il ne faut pas mettre les machines qu'il n'a pas encore ») : le menu,
+le sous-menu et les chemins de la fiche ne montrent que les sortes que le Worker possède. Un chemin qui demande une machine
+inconnue n'apparaît pas. S'il n'en reste aucun, la fiche dit : « de nouvelles machines t'en ouvriront ».
+
+**D378 · 14/12/2026 · Le Trieur est pour le haut niveau** (Jonathan : « le trieur aide beaucoup trop, ce sera à réserver au haut
+niveau ») : il n'est plus dans le stock de départ, qui redevient deux Coupeuses Gen. 1, une Formeuse Gen. 1 et 16 tapis (tuto :
+plaques avec deux Coupeuses). Le niveau exact où il arrive reste à fixer (Q-ING46).
+
+**D379 · 14/12/2026 · Le Pont, pas de tampon** (Jonathan) : le Pont est un tapis Gen. 2 où deux flux se croisent. Ce qui va dans son
+sens passe sur le tablier, ce qui va en travers passe dessous, et chaque bloc file tout droit. Exemple : la boucle de recoupe
+remonte à travers la ligne. Pas de tampon.
+
+**D380 · 14/12/2026 · Tôle 6 × 4 × 1** (Jonathan : « la tôle doit être 6 de long × 4 de large × 1 de haut ») : 24 cubes, plus qu'un
+lingot (16). La Formeuse (Tôle) garde donc trois lingots pour en faire deux tôles, sans rien perdre ; un compteur « 1 / 3 »
+s'affiche sur elle. Choix provisoire (Q-ING47).
+Une longueur de 6 ne se coupe pas en deux moitiés paires : la Coupeuse gagne le réglage « Tranche de 2 » (6 → 2 + 4,
+4 → 2 + 2). Le test passe à 12 lingots, multiple de 3 (tôle) et de 4 (IPN).
+Les barres et les fils ne se font plus depuis la tôle : ces deux chemins et leurs exemples sont retirés.
+
