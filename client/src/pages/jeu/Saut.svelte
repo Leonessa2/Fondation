@@ -69,7 +69,7 @@
     }),
   );
   const retour = $derived.by(() => {
-    if (!flotte || !ici) return null;
+    if (!flotte || !ici || !vole(flotte)) return null;
     const p = planeteDe(ici);
     const d = p ? dureeSaut(p.id, maintenant) : null;
     return d === null ? null : { duree: d, kg: carburantSaut(flotte, d) };
@@ -119,7 +119,7 @@
     <header>
       <h3>{t.titre}</h3>
       {#if raid}<span class="badge rouge">{raid.demi_tour != null ? t.en_demi_tour : t.en_raid}</span>
-      {:else if flotte.saut && !ici}<span class="badge">{t.en_vol}</span>{/if}
+      {:else if flotte.saut && !ici}<span class="badge">{flotte.saut.iris ? t.dans_iris : t.en_vol}</span>{/if}
       {#if ici}<span class="badge vert">{t.en_escale}</span>{/if}
     </header>
 
@@ -144,7 +144,9 @@
           ? remplir(t.retour, { temps: reste })
           : remplir(t.vers, { ville: nomVille(s.ville), planete: planetes[planeteDe(s.ville)?.id ?? ''] ?? '', temps: reste })}
       </p>
-      {#if !s.retour}
+      {#if s.iris}
+        <p>{s.retour ? t.iris_retour : remplir(t.iris_aller, { ville: nomVille(s.ville) })}</p>
+      {:else if !s.retour}
         <p>{remplir(t.zone_vol, { ville: nomVille(s.ville), planete: planetes[planeteDe(s.ville)?.id ?? ''] ?? '' })}</p>
       {/if}
       {#if s.alerte && !s.retour}

@@ -606,6 +606,9 @@ pub struct Saut {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub pillage: Option<crate::pillages::PillageTrain>,
+    /// D992 : par l'Iris (D989) : arrivée droit à la Métropole, retour à l'Iris, ni alerte ni repérage.
+    #[serde(default)]
+    pub iris: bool,
 }
 
 /// Un nombre de 0 à 100, toujours le même pour un même saut : l'issue de l'approche ne se

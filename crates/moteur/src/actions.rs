@@ -2538,6 +2538,7 @@ fn appliquer(
                 zone: None,
                 raid: None,
                 pillage: None,
+                iris: false,
             });
             Ok(())
         }
@@ -2943,6 +2944,10 @@ fn appliquer(
         }
         Action::RentrerSaut { flotte } => {
             let (choisie, ville) = flotte_en_escale(etat, *flotte, maintenant)?;
+            // D992 : venue par l'Iris sans voler, elle rentre par l'Iris.
+            if !choisie.vole(d) {
+                return Err(Refus::NeVolePas);
+            }
             let planete = d.planete_de_ville(&ville).ok_or(Refus::DemandeInvalide)?;
             let destination = d
                 .flottes
@@ -2963,6 +2968,7 @@ fn appliquer(
                 zone: None,
                 raid: None,
                 pillage: None,
+                iris: false,
             });
             Ok(())
         }

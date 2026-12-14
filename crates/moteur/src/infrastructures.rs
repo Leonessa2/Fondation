@@ -164,7 +164,7 @@ pub fn franchir(
     choisie.saut = Some(crate::flottes::Saut {
         ville: ville.to_string(),
         depart: instant,
-        arrivee: instant + r.duree_s + d.flottes.saut.approche_s,
+        arrivee: instant + r.duree_s,
         retour: false,
         alerte: false,
         risque_pct: 0.0,
@@ -172,6 +172,7 @@ pub fn franchir(
         zone: None,
         raid: None,
         pillage: None,
+        iris: true,
     });
     etat.tx -= r.peage_tx;
     Ok(())
@@ -207,6 +208,7 @@ pub fn rentrer(d: &Donnees, etat: &mut EtatBase, flotte: usize, instant: i64) ->
         zone: None,
         raid: None,
         pillage: None,
+        iris: true,
     });
     crate::change::debiter(etat, &planete, r.peage_tx)?;
     Ok(())
@@ -329,8 +331,17 @@ mod tests {
             jouer_avec(d, &mut etat, &rentrer, arrivee),
             Err(Refus::TxInsuffisants)
         );
+        // D992 : un buggy ne rentre pas par l'hyperespace.
+        assert_eq!(
+            jouer_avec(d, &mut etat, &Action::RentrerSaut { flotte: n }, arrivee),
+            Err(Refus::NeVolePas)
+        );
         crate::change::crediter(&mut etat, "aliare", 1_000);
         jouer_avec(d, &mut etat, &rentrer, arrivee).unwrap();
+        let retour = etat.flottes[n].saut.as_ref().unwrap().arrivee;
+        crate::temps::avancer_avec(d, &mut etat, retour + 1);
+        assert!(etat.flottes[n].saut.is_none());
+        assert_eq!(etat.flottes[n].position, point_iris(d));
         assert_eq!(
             crate::change::solde(&etat, "aliare"),
             1_000 - d.capitale.iris.peage_tx

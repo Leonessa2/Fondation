@@ -700,6 +700,7 @@ mod tests {
             zone: None,
             raid: Some(raid.clone()),
             pillage: None,
+            iris: false,
         });
         f.soute.insert("ferrite".into(), 50.0);
         f.soute.insert("munitions_magique".into(), 20.0);

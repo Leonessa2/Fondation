@@ -1368,6 +1368,7 @@ impl EtatBase {
                 zone: None,
                 raid: None,
                 pillage: None,
+                iris: false,
             });
         }
         // Le retour d'un saut (D598) : la flotte se pose à la base. Avec de l'exotique d'ailleurs à
@@ -1408,8 +1409,10 @@ impl EtatBase {
                 .filter(|s| s.retour && s.arrivee <= maintenant)
                 .map(|s| s.arrivee)
             {
+                let par_iris = flotte.saut.as_ref().is_some_and(|s| s.iris);
                 let kg = flotte.exotique_etranger_kg(d, &chez_soi);
                 if kg > 1e-6
+                    && !par_iris
                     && !flotte.furtive()
                     && crate::flottes::tirage(arrivee, "superviseurs", rang) < detection
                 {
@@ -1417,7 +1420,12 @@ impl EtatBase {
                 }
                 flotte.saut = None;
                 flotte.trajet = None;
-                flotte.position = base;
+                // D992 : par l'Iris, elle ressort à l'Iris, près de la Capitale.
+                flotte.position = if par_iris {
+                    crate::infrastructures::point_iris(d)
+                } else {
+                    base
+                };
             }
         }
         if self.tutoriel >= TUTO_LIBRE {

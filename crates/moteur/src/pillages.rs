@@ -588,6 +588,7 @@ mod tests {
             zone: None,
             raid: None,
             pillage: None,
+            iris: false,
         });
         f
     }

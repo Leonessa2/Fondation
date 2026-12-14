@@ -39,4 +39,8 @@ raid?: RaidEnRoute,
 /**
  * D952 : en escale, la flotte est partie piller un train de la planète.
  */
-pillage?: PillageTrain, };
+pillage?: PillageTrain, 
+/**
+ * D992 : par l'Iris (D989) : arrivée droit à la Métropole, retour à l'Iris, ni alerte ni repérage.
+ */
+iris: boolean, };

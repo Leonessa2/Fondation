@@ -1946,6 +1946,7 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
             zone: None,
             raid: None,
             pillage: None,
+            iris: false,
         });
         f
     };
@@ -2276,6 +2277,7 @@ async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
                 zone: None,
                 raid: None,
                 pillage: None,
+                iris: false,
             });
             e.flottes = vec![f];
         }),
@@ -2561,6 +2563,7 @@ async fn une_flotte_en_couverture_defend_la_voisine(base: PgPool) {
                 zone: None,
                 raid: None,
                 pillage: None,
+                iris: false,
             });
             e.flottes = vec![f];
         }),
@@ -2756,6 +2759,7 @@ async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
                 zone: None,
                 raid: None,
                 pillage: None,
+                iris: false,
             });
             e.flottes = vec![f];
         }),
@@ -2951,6 +2955,7 @@ async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
                 zone: None,
                 raid: None,
                 pillage: None,
+                iris: false,
             });
             e.flottes = vec![f];
         }),
@@ -3435,6 +3440,7 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
                 zone: None,
                 raid: None,
                 pillage: None,
+                iris: false,
             });
             e.flottes = vec![f];
         }),
@@ -4628,6 +4634,7 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
                 zone: None,
                 raid: None,
                 pillage: None,
+                iris: false,
             });
             e.flottes = vec![f];
         }),
@@ -5254,6 +5261,7 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
                 zone: None,
                 raid: None,
                 pillage: None,
+                iris: false,
             });
             e.flottes = vec![f];
         }),
@@ -5508,6 +5516,7 @@ async fn un_train_de_la_capitale_se_pille(base: PgPool) {
         zone: None,
         raid: None,
         pillage: None,
+        iris: false,
     });
     e.flottes = vec![f];
     sqlx::query("update bases set etat = $2::jsonb where id = $1")
@@ -5898,6 +5907,7 @@ async fn un_convoi_de_colis_se_pille(base: PgPool) {
                 zone: None,
                 raid: None,
                 pillage: None,
+                iris: false,
             });
             e.flottes = vec![f];
         }),
