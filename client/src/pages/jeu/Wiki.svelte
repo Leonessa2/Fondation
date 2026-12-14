@@ -1015,7 +1015,7 @@
       la monnaie de cette planète (bureau de change).
     </p>
     <p class="note">
-      Les <b>mines industrielles</b>, près de Superviseurs (un bloc de minerai, plus petit qu’un Superviseur, visible en K42) : une flotte à
+      Les <b>mines industrielles</b>, près de Superviseurs (un octogone noir à bloc de minerai blanc, plus petit qu’un Superviseur, visible en K42) : une flotte à
       quai sur la mine y achète leurs roches brutes, 100 kg à la fois, plus cher que leur rachat chez Sellr :
       {c.capitale.mine.map((m) => m.article.map((a) => `${nomObjet(a.objet)} ${nombre(a.prix_tx, 1)} TX/kg`).join(', ')).join(' ; ')}.
     </p>

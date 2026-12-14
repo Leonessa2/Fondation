@@ -96,12 +96,13 @@
       {/each}
     </svg>
   {:else if infra === 'mine'}
-    <!-- D993 (Jonathan : « leur logo doit représenter du minerai ») : un bloc de minerai à facettes, veiné d'or. -->
-    <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre">
-      <path d="M4 15.5L6.5 7l6-3.5L19 6l2 7.5-4 6.5-8.5.5z" fill="#9a8f82" stroke="#0b0f16" stroke-width="1.6" stroke-linejoin="round" />
-      <path d="M6.5 7l6 3.5L19 6M12.5 10.5L13 20M12.5 10.5L4 15.5M12.5 10.5l8.5 3" fill="none" stroke="#5d554c" stroke-width="0.9" />
-      <path d="M7.5 9.5l2.6 1.4-1.2 2.4zM15 8.2l2.6-.8.4 2.4zM14.6 14.2l2.8 1.2-1.6 2.2z" fill="#ffd25e" />
-      <path d="M7.5 9.5l2.6 1.4M15 8.2l2.6-.8M14.6 14.2l2.8 1.2" stroke="#fff3c4" stroke-width="0.6" />
+    <!-- D993 (Jonathan : « comme celle des Superviseurs : une forme, un fond noir et un symbole ») : octogone noir, liseré
+         blanc, un bloc de minerai blanc ; plus petit qu'un Superviseur. -->
+    <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre fond">
+      <polygon points="7.6,1.4 16.4,1.4 22.6,7.6 22.6,16.4 16.4,22.6 7.6,22.6 1.4,16.4 1.4,7.6" fill="#0b0f16" stroke="#f4f8fc" stroke-width="1.5" />
+    </svg>
+    <svg width={taille * 0.66} height={taille * 0.66} viewBox="0 0 24 24" class="dessus" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.5 15L6.5 6.5 12.5 3.5 19 6l1.8 7.5-4 6.5-8.3.6z M6.5 6.5l6 4 6.5-4.5 M12.5 10.5v9.6 M12.5 10.5L3.5 15 M12.5 10.5l8.3 3" />
     </svg>
   {:else if horde}
     <!-- Tête de bête de profil, toujours droite, dans un disque presque noir à pointes et liseré rouge ;
