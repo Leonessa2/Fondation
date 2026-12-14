@@ -353,6 +353,10 @@ pub struct EtatBase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub ligue: Option<Ligue>,
+    /// D987 : les TX des autres planètes et les Px que tient le colon (ses TX à lui sont dans `tx`).
+    #[serde(default)]
+    #[ts(type = "Record<string, number>")]
+    pub devises: BTreeMap<String, i64>,
     /// D986 : les locations en cours (ROBX de Sellr, tourelles d'Open Security, équipe d'Agency).
     #[serde(default)]
     pub locations: Vec<crate::locations::Location>,
@@ -856,6 +860,7 @@ impl EtatBase {
             portefeuille: BTreeMap::new(),
             prets: Vec::new(),
             locations: Vec::new(),
+            devises: BTreeMap::new(),
             pret_depart: false,
             versements_traders: Vec::new(),
             ligue_depuis: 0,

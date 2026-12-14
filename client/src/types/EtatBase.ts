@@ -315,6 +315,10 @@ emplacement: number,
  */
 ligue?: Ligue, 
 /**
+ * D987 : les TX des autres planètes et les Px que tient le colon (ses TX à lui sont dans `tx`).
+ */
+devises: Record<string, number>, 
+/**
  * D986 : les locations en cours (ROBX de Sellr, tourelles d'Open Security, équipe d'Agency).
  */
 locations: Array<Location>, 

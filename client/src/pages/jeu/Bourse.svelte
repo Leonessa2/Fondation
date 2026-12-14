@@ -8,6 +8,7 @@
   import type { Prets } from '../../types/Prets';
   import type { VueBase } from '../../types/VueBase';
   import Panneau from './circuit/Panneau.svelte';
+  import Change from './Change.svelte';
 
   let { vue }: { vue: VueBase } = $props();
 
@@ -26,6 +27,10 @@
   function signe(pct: number): string {
     return `${pct >= 0 ? '+' : ''}${nombre(pct, 2)} %`;
   }
+  // D987 : les actions d'une autre planète se paient dans sa monnaie.
+  const etrangere = $derived(planete !== vue.etat.planete);
+  const caisse = $derived(etrangere ? (vue.etat.devises[planete] ?? 0) : vue.etat.tx);
+  const unite = $derived(etrangere ? remplir(t.unite_etrangere, { planete: planetes[planete] ?? planete }) : 'TX');
   function position(compagnie: string) {
     return vue.etat.portefeuille[`${planete}:${compagnie}`] ?? null;
   }
@@ -89,12 +94,12 @@
           {@const valeur = p ? p.nombre * c.prix : 0}
           <tr>
             <td><b>{compagnies[c.compagnie]?.nom ?? c.compagnie}</b></td>
-            <td class="nb">{nombre(c.prix, 2)} TX</td>
+            <td class="nb">{nombre(c.prix, 2)} {unite}</td>
             <td class="nb" class:hausse={c.variation_pct >= 0} class:baisse={c.variation_pct < 0}>{signe(c.variation_pct)}</td>
             <td class="nb">{p ? nombre(p.nombre) : '—'}</td>
             <td class="nb">
               {#if p}
-                {nombre(valeur)} TX
+                {nombre(valeur)} {unite}
                 <small class:hausse={valeur >= p.cout_tx} class:baisse={valeur < p.cout_tx}>{signe((valeur / Math.max(1, p.cout_tx) - 1) * 100)}</small>
               {:else}—{/if}
             </td>
@@ -107,15 +112,17 @@
                 value={quantite(c.compagnie)}
                 oninput={(e) => (quantites[c.compagnie] = Number((e.currentTarget as HTMLInputElement).value))}
               />
-              <button class="btn sm" disabled={jeu.occupe || vue.etat.tx < c.prix * quantite(c.compagnie)} onclick={() => ordre(true, c.compagnie)}>{t.acheter}</button>
+              <button class="btn sm" disabled={jeu.occupe || caisse < c.prix * quantite(c.compagnie)} onclick={() => ordre(true, c.compagnie)}>{t.acheter}</button>
               <button class="btn sm" disabled={jeu.occupe || !p || p.nombre < quantite(c.compagnie)} onclick={() => ordre(false, c.compagnie)}>{t.vendre}</button>
             </td>
           </tr>
         {/each}
       </tbody>
     </table>
+    {#if etrangere}<p class="note">{remplir(t.caisse_etrangere, { tx: nombre(caisse), unite })}</p>{/if}
     <p class="note">{t.note}</p>
   </Panneau>
+  {#if vue.change.frais_bourse_pct != null}<Change {vue} bourse />{/if}
   <Panneau titre={tp.titre} badge={remplir(tp.offres, { n: miennes.length, max: rp.trader_offres_max })} droite={tp.aide}>
     <div class="offre">
       <label>{tp.montant} <input type="number" min="1" max={rp.trader_montant_max_tx} step="100" bind:value={offre.montant} /></label>

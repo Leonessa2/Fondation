@@ -65,8 +65,8 @@ pub fn cle(planete: &str, compagnie: &str) -> String {
     format!("{planete}:{compagnie}")
 }
 
-/// Un tirage uniforme entre -1 et 1, toujours le même pour cette action et ce jour.
-fn tirage(planete: &str, compagnie: &str, jour: i64) -> f64 {
+/// Un tirage uniforme entre -1 et 1, toujours le même pour cette action et ce jour (D987 : aussi pour les monnaies).
+pub(crate) fn tirage(planete: &str, compagnie: &str, jour: i64) -> f64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in planete.bytes().chain(*b":").chain(compagnie.bytes()) {
         h ^= u64::from(b);
@@ -141,10 +141,8 @@ pub fn acheter(
     verifier(etat, planete, nombre)?;
     let prix = cours(d, planete, compagnie, instant).ok_or(Refus::DemandeInvalide)?;
     let cout = (prix * f64::from(nombre) * (1.0 + frais_pct(d, etat) / 100.0) - 1e-9).ceil() as i64;
-    if etat.tx < cout {
-        return Err(Refus::TxInsuffisants);
-    }
-    etat.tx -= cout;
+    // D987 : les actions d'une autre planète se paient dans sa monnaie.
+    crate::change::debiter(etat, planete, cout)?;
     let p = etat
         .portefeuille
         .entry(cle(planete, compagnie))
@@ -178,7 +176,7 @@ pub fn vendre(
         etat.portefeuille.remove(&k);
     }
     let gain = (prix * f64::from(nombre) * (1.0 - frais / 100.0) + 1e-9).floor() as i64;
-    etat.tx += gain;
+    crate::change::crediter(etat, planete, gain);
     Ok(())
 }
 

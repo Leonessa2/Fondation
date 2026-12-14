@@ -241,6 +241,14 @@
       une vente rapporte le cours moins les frais.
     </p>
     <p class="note">
+      <b>Monnaies</b> (D987) : chaque planète a ses <b>TX</b> ; ceux de sa planète sont les TX du colon. Un TX vaut
+      chaque jour un peu plus ou un peu moins d’un <b>Px</b>, la monnaie fixe de référence (au plus
+      {nombre(c.capitale.change.volatilite_pct)} % d’écart en un jour, ramené peu à peu vers 1 Px). Le <b>Bureau de change</b> de la
+      Capitale change les TX d’une planète contre ceux d’une autre ou contre des Px, avec {nombre(c.capitale.change.frais_pct)} % de
+      frais ; un Trader change à {nombre(c.capitale.change.frais_bourse_pct)} % dans sa Bourse. Les actions d’une autre planète se
+      paient dans sa monnaie.
+    </p>
+    <p class="note">
       <b>Locations</b> (D986) : sur {c.metropole.locations.durees_j.join(', ')} jours. <b>Sellr</b> loue des ROBX
       ({c.metropole.locations.robot.map((x) => `Gen ${x.generation} : ${nombre(x.prix_jour_tx)} TX par jour`).join(', ')}), posés tout de suite sur la
       Foreuse s’il y a de la place ; ils ne se retirent pas et la quittent à la fin, au milieu de leur travail.

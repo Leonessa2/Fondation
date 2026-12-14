@@ -46,6 +46,8 @@ pub struct FichierCapitale {
     pub blackout: crate::reseaux::ReglesBlackout,
     /// D985 : les prêts (Floresance, prêt de départ, offres des Traders).
     pub prets: crate::prets::ReglesPrets,
+    /// D987 : le bureau de change.
+    pub change: crate::change::ReglesChange,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

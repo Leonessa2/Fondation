@@ -3,6 +3,7 @@ import type { FicheHautFait } from "./FicheHautFait";
 import type { FicheReseau } from "./FicheReseau";
 import type { FicheUsine } from "./FicheUsine";
 import type { ReglesBlackout } from "./ReglesBlackout";
+import type { ReglesChange } from "./ReglesChange";
 import type { ReglesEffort } from "./ReglesEffort";
 import type { ReglesInspection } from "./ReglesInspection";
 import type { ReglesPolice } from "./ReglesPolice";
@@ -33,4 +34,8 @@ blackout: ReglesBlackout,
 /**
  * D985 : les prêts (Floresance, prêt de départ, offres des Traders).
  */
-prets: ReglesPrets, };
+prets: ReglesPrets, 
+/**
+ * D987 : le bureau de change.
+ */
+change: ReglesChange, };

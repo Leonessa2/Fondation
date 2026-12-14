@@ -217,6 +217,14 @@ pub enum Action {
     Decharger {
         flotte: usize,
     },
+    /// D987 : changer `montant` de la monnaie `de` (une planète ou « px ») en `vers`, à la Capitale ou à sa Bourse.
+    Changer {
+        de: String,
+        vers: String,
+        #[ts(type = "number")]
+        montant: i64,
+        bourse: bool,
+    },
     /// D986 : Sellr loue `nombre` ROBX de cette génération, sur la durée de rang `duree`.
     LouerRobots {
         generation: u8,
@@ -3070,6 +3078,12 @@ fn appliquer(
             }
             Ok(())
         }
+        Action::Changer {
+            de,
+            vers,
+            montant,
+            bourse,
+        } => crate::change::changer(d, etat, de, vers, *montant, *bourse, maintenant),
         Action::LouerRobots {
             generation,
             nombre,

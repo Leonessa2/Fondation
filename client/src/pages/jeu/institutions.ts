@@ -17,6 +17,8 @@ export const INSTITUTIONS: Institution[] = [
   { id: 'chambre', section: 'services', image: IMAGES.metropole, vers: '/capitale/chambre' },
   // D985 : Floresance, les prêts (et le prêt de départ de la prise en main).
   { id: 'floresance', section: 'services', image: BANNIERES.commandement, vers: '/capitale/floresance' },
+  // D987 : le bureau de change (les TX de chaque planète contre le Px).
+  { id: 'change', section: 'services', image: BANNIERES.quai, vers: '/capitale/change' },
   { id: 'reseaux', section: 'services', image: sRegie, vers: '/capitale/reseaux' },
   { id: 'chantiers', section: 'services', image: BANNIERES.chantier, vers: '/capitale/chantiers' },
   // Service consultatif. D984 : Preum's regroupe les missions et la commande du jour de la Capitale (D839) ; l'Avis

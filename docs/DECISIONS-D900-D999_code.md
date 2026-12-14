@@ -759,3 +759,12 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - Pages : un encadré « Location » en tête de Sellr, Open Security et Agency (durée, nombre, prix, ce qui est loué et sa fin) ; journal « Fin de location ». Wiki « Locations ».
 - **Simulateur** : le joueur « confort » loue des ROBX pour les places libres de la Foreuse (trois jours) ; après une vague perdue, un joueur qui défend loue deux tourelles pour un jour.
 - Chiffres provisoires (Q-K184).
+
+**D987 · 14/12/2026 · Lot 15 : les monnaies de chaque planète, le Px et le bureau de change** (D963 ; Jonathan, R10 : « la monnaie fixe de référence est le Px, les monnaies de chaque planète fluctuent » ; réponse : bureau de change dans chaque Capitale, avec des frais ; les Traders changent moins cher dans leur Bourse) :
+- **Chaque planète a ses TX** : ceux de sa planète restent les « TX » du colon (`tx`, toute l'interface inchangée) ; il peut tenir à part des TX d'autres planètes et des **Px** (`devises`). Choix provisoire du nom (Q-K185) : « TX d’Aliare », « TX de Celean » plutôt qu'une monnaie nommée par planète.
+- **Fluctuation** : un TX vaut chaque jour un peu plus ou un peu moins d'un Px, au plus 1 % d'écart en un jour, ramené de 8 % par jour vers 1 (un tirage par planète et par jour, le même pour tous, comme les cours de la Bourse) ; le **Px ne bouge jamais**.
+- **Bureau de change** (Capitale, menu Services) : les monnaies, leur valeur en Px, l'écart sur 24 h, ce que le colon en tient ; il change n'importe quelle monnaie contre une autre avec **3 %** de frais. Un **Trader** qui a une Bourse change à **1 %** (encadré « Change de la Bourse » sous les cours). Interprétation : le Trader change moins cher pour lui ; un service de change ouvert aux autres colons reste à décider (Q-K185).
+- **Usage** : les actions d'une autre planète se paient dans sa monnaie (cours affichés en « TX·Aliare » ; la page dit combien le colon en a et où en trouver). Les raids ne prennent pas de TX : rien d'autre ne passe d'une planète à l'autre pour l'instant.
+- Image de la carte : celle du Quai en attendant une illustration libre (à chercher).
+- **Simulateur** : il ne change pas de monnaie (un seul joueur par planète, pas de Bourse : il ne joue pas les ligues).
+- Wiki « Monnaies ». Chiffres provisoires (Q-K185).

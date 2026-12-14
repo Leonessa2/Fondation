@@ -16,6 +16,7 @@ import type { VerVu } from "./VerVu";
 import type { VueBatiment } from "./VueBatiment";
 import type { VueBourse } from "./VueBourse";
 import type { VueCentrale } from "./VueCentrale";
+import type { VueChange } from "./VueChange";
 import type { VueFloresance } from "./VueFloresance";
 import type { VueReseau } from "./VueReseau";
 
@@ -96,4 +97,8 @@ bourse?: VueBourse,
 /**
  * D985 : les taux de Floresance cette semaine et son plafond.
  */
-floresance: VueFloresance, };
+floresance: VueFloresance, 
+/**
+ * D987 : les monnaies et le bureau de change.
+ */
+change: VueChange, };

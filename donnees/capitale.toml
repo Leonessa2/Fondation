@@ -173,6 +173,16 @@ bonus_s = 259200
 extraction_pct = 0.0
 exotique_pct = 0.0
 
+# D987 (Jonathan, 14/12, R10 : « la monnaie fixe de référence est le Px, les monnaies de chaque planète fluctuent ») :
+# le bureau de change de la Capitale. Chaque planète a ses TX ; un TX vaut chaque jour un peu plus ou un peu moins
+# d'un Px (au plus volatilite_pct % d'écart en un jour, rappel × l'écart revient vers 1 chaque jour) ; le Px est fixe.
+# Changer coûte frais_pct % à la Capitale, frais_bourse_pct % à la Bourse d'un Trader. PROVISOIRE (Q-K185).
+[change]
+frais_pct = 3.0
+frais_bourse_pct = 1.0
+volatilite_pct = 1.0
+rappel = 0.08
+
 # D985 (Jonathan, 14/12, N4 et N7 ; Q12) : les prêts. Floresance (Capitale) prête à tous, un prêt à la fois : jusqu'à
 # plafond_base_tx + plafond_par_niveau_tx × le niveau de la base, sur une des durées, à un taux (intérêt de tout le prêt,
 # en % du capital) qui s'écarte chaque semaine de sa référence d'au plus variation_pct %. part_ventes_pct % de chaque
