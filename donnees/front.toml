@@ -188,7 +188,11 @@ degats_superviseur_pct = 15.0
 # sortir ses hordes au sol par un ver, sur un point de base (un emplacement, libre ou pris) à moins de 40 km d'elle, le
 # plus proche de sa cible, jamais à moins de 3 km de celle-ci. Les hordes volantes partent toujours de la couvée.
 # PROVISOIRE (Q-K189).
-ver_niveau = 3
+# D994 (Jonathan, 14/12 : « attaquable et destructible ; les couvées ne peuvent en créer qu'à un certain niveau, le temps
+# d'en faire mûrir un nouveau est très long (1 par semaine) ; ils ne l'utilisent que dans des cas rares » ; « jamais
+# seul » ; « niveau 4 ») : ver_auto = false, aucune couvée ne s'en sert d'elle-même.
+ver_niveau = 4
+ver_auto = false
 ver_rayon_u = 400.0
 ver_ecart_u = 30.0
 

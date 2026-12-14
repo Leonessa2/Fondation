@@ -37,6 +37,13 @@
     { nom: t.gisements, niveaux: [...p.gisement].sort((a, b) => a.m - b.m), sousSol: false, chacun: true },
   ]);
   const enCours = $derived(vue.etat.recherche ?? null);
+  /** D994 : une recherche se réalise au Chantier, avec des robots ouvriers (ceux de l'inventaire, ou loués à Agency). */
+  const niveauChantier = $derived(vue.etat.batiments.chantier?.niveau ?? 0);
+  const robotsLibres = $derived(
+    Object.entries(vue.etat.entrepot).reduce((n, [k, q]) => (/^robx_\d+$/.test(k) ? n + Math.floor(Number(q ?? 0)) : n), 0),
+  );
+  const duree = (d: number) => Math.round(d / (1 + niveauChantier * c.batiments.regles.chantier_vitesse_par_niveau));
+  const location = (robots: number) => robots * c.metropole.locations.ouvrier_recherche_tx;
 </script>
 
 <section class="recherches">
@@ -72,14 +79,26 @@
           <em>{remplir(t.en_cours, { temps: echeance(enCours.fin - vue.maintenant) })}</em>
         {:else if !faite(r.avant)}
           <em class="wa">{remplir(t.apres, { nom: noms[r.avant ?? '']?.nom ?? '' })}</em>
+        {:else if niveauChantier === 0}
+          <em class="wa">{t.chantier_requis}</em>
         {:else}
-          <button
-            class="btn sm"
-            disabled={jeu.occupe || enCours !== null || vue.etat.tx < r.prix_tx}
-            onclick={() => void agir({ type: 'rechercher', recherche: r.id }, t.lancee)}
-          >
-            {remplir(t.lancer, { tx: nombre(r.prix_tx), temps: echeance(r.duree_s) })}
-          </button>
+          <div class="lancer">
+            <small>{remplir(t.au_chantier, { n: r.robots, libres: robotsLibres, temps: echeance(duree(r.duree_s)) })}</small>
+            <button
+              class="btn sm"
+              disabled={jeu.occupe || enCours !== null || vue.etat.tx < r.prix_tx || robotsLibres < r.robots}
+              onclick={() => void agir({ type: 'rechercher', recherche: r.id, louer: false }, t.lancee)}
+            >
+              {remplir(t.lancer_siens, { tx: nombre(r.prix_tx) })}
+            </button>
+            <button
+              class="btn sm ghost"
+              disabled={jeu.occupe || enCours !== null || vue.etat.tx < r.prix_tx + location(r.robots)}
+              onclick={() => void agir({ type: 'rechercher', recherche: r.id, louer: true }, t.lancee)}
+            >
+              {remplir(t.lancer_loues, { tx: nombre(r.prix_tx + location(r.robots)) })}
+            </button>
+          </div>
         {/if}
       </li>
     {/each}
@@ -90,6 +109,16 @@
 </section>
 
 <style>
+  .lancer {
+    display: grid;
+    justify-items: end;
+    gap: 4px;
+  }
+  .lancer small {
+    color: #9fb6cf;
+    font-size: 11px;
+    text-align: right;
+  }
   .recherches {
     display: grid;
     gap: 8px;

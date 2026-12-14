@@ -27,6 +27,7 @@ import type { Ligue } from "./Ligue";
 import type { LivraisonBastion } from "./LivraisonBastion";
 import type { Location } from "./Location";
 import type { Lois } from "./Lois";
+import type { ManqueMine } from "./ManqueMine";
 import type { Message } from "./Message";
 import type { PlanetePerdue } from "./PlanetePerdue";
 import type { PointInteret } from "./PointInteret";
@@ -234,6 +235,11 @@ feux_eteints: Record<string, number>,
  * l'écrit à chaque lecture et avant chaque action.
  */
 stocks_exotiques: { [key in string]: StockExotique }, 
+/**
+ * D994 : ce que la planète a acheté aux mines industrielles ; le serveur l'écrit à chaque lecture et avant
+ * chaque action.
+ */
+manques_mines: { [key in string]: ManqueMine }, 
 /**
  * Ce qui a été livré aux commandes des Métropoles de la semaine (D289), par commande : le serveur
  * l'écrit à chaque lecture et avant chaque action.

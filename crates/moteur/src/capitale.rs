@@ -54,6 +54,8 @@ pub struct FichierCapitale {
     pub iris: crate::infrastructures::ReglesIris,
     #[serde(rename = "mine", default)]
     pub mines: Vec<crate::infrastructures::FicheMine>,
+    /// D994 : le stock de chaque roche d'une mine, partagé par la planète.
+    pub mine_stock: crate::infrastructures::ReglesStockMine,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -138,6 +140,9 @@ pub struct ReglesBadges {
     pub nocturne_a_h: i64,
     /// Général : les hauts faits et les cadeaux reçus.
     pub general: usize,
+    /// D994 : Galérien, une flotte arrêtée par la marée (coincée au bord de l'eau) depuis au moins ce temps.
+    #[ts(type = "number")]
+    pub galerien_s: i64,
 }
 
 /// Ce que le serveur sait du colon et que la base ignore (D990).
@@ -186,6 +191,13 @@ pub fn hauts_faits_auto(
     donner(etat, "vintage", vintage);
     // Les bases d'avant D990 n'ont pas le total : la liste des cadeaux, au moins.
     let cadeaux = (etat.cadeaux_total as usize).max(etat.cadeaux.len());
+    let galerien = etat.flottes.iter().any(|f| {
+        f.trajet
+            .as_ref()
+            .and_then(|t| t.maree)
+            .is_some_and(|m| instant - m >= r.galerien_s)
+    });
+    donner(etat, "galerien", galerien);
     let general = etat.hauts_faits.len() + cadeaux >= r.general;
     donner(etat, "general", general);
     nouveaux
@@ -518,6 +530,28 @@ mod tests {
             crate::tiki::recevoir(&mut etat, "fleurs", &format!("c{i}"), 40);
         }
         assert_eq!(hauts_faits_auto(d, &mut etat, c, 50), vec!["general"]);
+        // D994 : Galérien, une flotte coincée par la marée depuis assez longtemps.
+        let mut f = crate::flottes::Flotte::vide([0.0, 0.0]);
+        f.trajet = Some(crate::flottes::Trajet {
+            points: vec![],
+            depart: 0,
+            arrivee: 100,
+            barrage: None,
+            attaque: None,
+            front: None,
+            vers: vec![],
+            equipe: vec![],
+            elan: None,
+            dangers: vec![],
+            carburant: None,
+            maree: Some(60),
+        });
+        etat.flottes.push(f);
+        assert!(hauts_faits_auto(d, &mut etat, c, 60 + r.galerien_s - 1).is_empty());
+        assert_eq!(
+            hauts_faits_auto(d, &mut etat, c, 60 + r.galerien_s),
+            vec!["galerien"]
+        );
         // L'équipe d'animation décerne les autres ; un haut fait automatique reste au jeu.
         assert!(d
             .capitale

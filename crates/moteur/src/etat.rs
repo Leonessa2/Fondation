@@ -276,6 +276,14 @@ pub struct EtatBase {
     /// l'écrit à chaque lecture et avant chaque action.
     #[serde(default)]
     pub stocks_exotiques: crate::exotique::Stocks,
+    /// D994 : ce que la planète a acheté aux mines industrielles ; le serveur l'écrit à chaque lecture et avant
+    /// chaque action.
+    #[serde(default)]
+    pub manques_mines: crate::infrastructures::ManquesMines,
+    /// Ce que l'action a acheté aux mines : le serveur l'ajoute aux manques de la planète. Jamais enregistré.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub achats_mines: Vec<crate::infrastructures::AchatMine>,
     /// Ce qui a été livré aux commandes des Métropoles de la semaine (D289), par commande : le serveur
     /// l'écrit à chaque lecture et avant chaque action.
     #[serde(default)]
@@ -843,6 +851,8 @@ impl EtatBase {
             commandes_annoncees: Vec::new(),
             livraisons: Vec::new(),
             ventes_exotiques: Vec::new(),
+            manques_mines: Default::default(),
+            achats_mines: Vec::new(),
             casier: Vec::new(),
             couvees: BTreeMap::new(),
             coups_couvees: Vec::new(),

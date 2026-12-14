@@ -819,10 +819,16 @@ fn investir(
             if etat.recherches.contains(id) || etat.tx < f.prix_tx + RESERVE_TX {
                 continue;
             }
-            let action = Action::Rechercher {
+            // D994 : au Chantier, avec ses robots s'il en a dans l'inventaire, sinon loués à Agency.
+            let siens = Action::Rechercher {
                 recherche: id.into(),
+                louer: false,
             };
-            if j.essai(etat, &action, t, true) {
+            let loues = Action::Rechercher {
+                recherche: id.into(),
+                louer: true,
+            };
+            if j.essai(etat, &siens, t, true) || j.essai(etat, &loues, t, true) {
                 break;
             }
         }

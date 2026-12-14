@@ -12,6 +12,7 @@ import type { ReglesIris } from "./ReglesIris";
 import type { ReglesPolice } from "./ReglesPolice";
 import type { ReglesPrets } from "./ReglesPrets";
 import type { ReglesReseaux } from "./ReglesReseaux";
+import type { ReglesStockMine } from "./ReglesStockMine";
 
 export type FichierCapitale = { inspection: ReglesInspection, police: ReglesPolice, haut_fait: Array<FicheHautFait>, 
 /**
@@ -49,4 +50,8 @@ change: ReglesChange,
 /**
  * D989 : l'Iris et les mines industrielles.
  */
-iris: ReglesIris, mine: Array<FicheMine>, };
+iris: ReglesIris, mine: Array<FicheMine>, 
+/**
+ * D994 : le stock de chaque roche d'une mine, partagé par la planète.
+ */
+mine_stock: ReglesStockMine, };

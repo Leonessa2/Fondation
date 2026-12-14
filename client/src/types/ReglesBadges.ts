@@ -19,4 +19,8 @@ nocturne_de_h: bigint, nocturne_a_h: bigint,
 /**
  * Général : les hauts faits et les cadeaux reçus.
  */
-general: number, };
+general: number, 
+/**
+ * D994 : Galérien, une flotte arrêtée par la marée (coincée au bord de l'eau) depuis au moins ce temps.
+ */
+galerien_s: number, };

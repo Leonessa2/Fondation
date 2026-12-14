@@ -438,23 +438,31 @@ generation_max = 2
 
 # D988 : les recherches (une à la fois, payée au départ, durée en secondes réelles). Elles ouvrent les profondeurs de
 # l'Excavation et les nappes profondes des pompes de la Centrale (D916). PROVISOIRE (Q-K186) : prix et durées.
+# D994 (Jonathan, 14/12 : « chaque recherche se lance dans le bâtiment qu'elle améliore mais sa réalisation se fait au
+# chantier ; il faudra mettre ou louer des robots ouvriers et peut-être des ressources ») : robots = les ouvriers au
+# Chantier (ceux de l'inventaire, rendus à la fin, ou loués à Agency) ; la durée raccourcit avec le niveau du Chantier.
+# PROVISOIRE (Q-K191) : nombre de robots ; aucun matériau encore.
 [[recherche]]
 id = "sous_sol_100m"
 prix_tx = 6000
 duree_s = 86400
+robots = 3
 
 [[recherche]]
 id = "gisement_50m"
 prix_tx = 4000
 duree_s = 43200
+robots = 2
 
 [[recherche]]
 id = "nappe_a_50m"
 prix_tx = 3000
 duree_s = 43200
+robots = 2
 
 [[recherche]]
 id = "nappe_a_500m"
 prix_tx = 12000
 duree_s = 172800
+robots = 4
 avant = "nappe_a_50m"

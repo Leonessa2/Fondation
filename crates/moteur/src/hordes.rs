@@ -62,6 +62,9 @@ pub struct ReglesHordes {
     /// point de base (un emplacement) à moins de `ver_rayon_u` d'elle, le plus proche de sa cible ; jamais à moins de
     /// `ver_ecart_u` de la cible.
     pub ver_niveau: usize,
+    /// D994 (Jonathan : « jamais seul ») : faux, aucune couvée ne s'en sert d'elle-même ; seuls l'équipe d'animation
+    /// ou un joueur Essaim (à venir) le feront.
+    pub ver_auto: bool,
     pub ver_rayon_u: f64,
     pub ver_ecart_u: f64,
 }

@@ -3,7 +3,7 @@
   // un gisement (D555). Les mêmes boutons sur la carte et sur la page de la flotte.
   import { agir, jeu, nomObjet, publics, recupererButin, recupererPublic } from '../../lib/base.svelte';
   import { aPorteeDuFeu, cuves, estA, nomFlotte, vole } from '../../lib/flottes';
-  import { remplir } from '../../lib/format';
+  import { nombre, remplir } from '../../lib/format';
   import { nomVille } from '../../lib/villes';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
@@ -123,6 +123,13 @@
         }
       }
     }
+    // D994 : le stock d'une roche d'une mine, partagé par la planète (comme `moteur::infrastructures::disponible`).
+    const stockMine = (mine: string, objet: string) => {
+      const r = jeu.catalogue!.capitale.mine_stock;
+      const m = vue.etat.manques_mines?.[`${mine}/${objet}`];
+      const manque = m ? Math.max(0, m.kg - (r.refait_kg_h * Math.max(0, vue.maintenant - m.le)) / 3600) : 0;
+      return Math.max(0, r.max_kg - manque);
+    };
     // D989 : devant une mine industrielle, ses roches au kg (100 kg à la fois) ; devant l'Iris, les Métropoles des autres planètes.
     const infra = vue.infrastructures;
     for (const m of (infra?.mines ?? []).filter((m) => estA(flotte, m.point))) {
@@ -130,7 +137,7 @@
         const nom = nomObjet(a.objet);
         liste.push({
           action: { type: 'acheter_mine', flotte: numero, mine: m.id, objet: a.objet, quantite: 100 },
-          libelle: remplir(t.acheter_mine, { nom, prix: Math.ceil(100 * a.prix_tx - 1e-9) }),
+          libelle: remplir(t.acheter_mine, { nom, prix: Math.ceil(100 * a.prix_tx - 1e-9), stock: nombre(Math.floor(stockMine(m.id, a.objet))) }),
           succes: remplir(t.achete_mine, { nom }),
           etape: TUTO.LIBRE,
         });

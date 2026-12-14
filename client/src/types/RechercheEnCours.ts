@@ -3,4 +3,9 @@
 /**
  * La recherche en cours.
  */
-export type RechercheEnCours = { id: string, fin: number, };
+export type RechercheEnCours = { id: string, fin: number, 
+/**
+ * D994 : les générations des robots de la base qui y travaillent au Chantier (rendus à la fin) ; les autres
+ * ouvriers sont loués.
+ */
+robots: Array<number>, };

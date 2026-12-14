@@ -2,7 +2,7 @@
 import type { ArticleMine } from "./ArticleMine";
 
 /**
- * Une mine industrielle. PROVISOIRE (Q-K187).
+ * Une mine industrielle. Le code la place (Jonathan, 14/12 : « si ce n'est pas bon je retoucherai »).
  */
 export type FicheMine = { id: string, 
 /**

@@ -236,6 +236,9 @@ pub enum Action {
     /// D988 : lancer une recherche (profondeur de l'Excavation, nappe de la Centrale).
     Rechercher {
         recherche: String,
+        /// D994 : louer les robots ouvriers à Agency au lieu de prendre ceux de l'inventaire.
+        #[serde(default)]
+        louer: bool,
     },
     /// D987 : changer `montant` de la monnaie `de` (une planète ou « px ») en `vers`, à la Capitale ou à sa Bourse.
     Changer {
@@ -787,6 +790,11 @@ pub enum Refus {
     StationSansSaut,
     /// D993 : l'Iris ne laisse passer que les flottes faites de véhicules Logistique.
     IrisLogistique,
+    /// D994 : la mine n'a plus assez de cette roche (stock partagé par la planète).
+    MineVide,
+    /// D994 : une recherche se réalise au Chantier : il faut l'avoir construit, et assez de robots ouvriers.
+    ChantierRequis,
+    OuvriersManquants,
     /// D993 : un véhicule Logistique ne saute pas dans l'hyperespace (il passe l'Iris).
     SansHyperespace,
     LieuInaccessible,
@@ -3162,9 +3170,9 @@ fn appliquer(
             mine,
             objet,
             quantite,
-        } => crate::infrastructures::acheter(d, etat, *flotte, mine, objet, *quantite),
-        Action::Rechercher { recherche } => {
-            crate::recherches::lancer(d, etat, recherche, maintenant)
+        } => crate::infrastructures::acheter(d, etat, *flotte, mine, objet, *quantite, maintenant),
+        Action::Rechercher { recherche, louer } => {
+            crate::recherches::lancer(d, etat, recherche, *louer, maintenant)
         }
         Action::Changer {
             de,

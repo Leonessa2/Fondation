@@ -336,3 +336,34 @@ côte), **Fraiseuse à réglage** (retire des rangées). **IPN** : 4 lingots, de
 (4 × 4 × 4), puis la Fraiseuse retire les deux rangées du milieu de chaque côté : ailes de 4, âme de 2, 48 cubes, 16 en débris.
 Le bimétal n'est pas à la Façonneuse : l'Assembleuse mariera plaque de métal et circuit électronique. Plateau vu à 35° (vue
 penchée sur tout le plateau). Rien n'est codé.
+
+**D361 · 14/12/2026 · Peu de machines, plusieurs façons de s'en servir** (Jonathan, 14/12 : « condenser les machines pour les
+exploiter selon différents sens plutôt que d'en avoir plusieurs ») : la Façonneuse passe de dix machines à quatre machines à
+réglages. **Coupeuse** (en travers, dans la longueur, dans l'épaisseur ; remplace Tronçonneuse, Refendeuse, Dédoubleuse),
+**Jointeuse** (dessus, à côté ; remplace Empileuse et Soudeuse), **Formeuse** (matrices Vis, Fil, Disque, Tuyau, Poutre ; la
+Tréfileuse devient la matrice Fil), **Fraiseuse** (Profil I, Vis, Disque, Poutre). La Presse disparaît : la plaque 2 × 2 × 1 sort
+telle quelle de la Coupeuse, comme la barre. Les réglages s'ouvrent sur la machine dès qu'on la pose ; un clic sur une machine
+posée les rouvre (avec Tourner, Retirer). Maquette v10 ; à confirmer (Q-ING34, Q-ING35).
+
+**D362 · 14/12/2026 · Une recette, plusieurs chemins** (Jonathan : « il faut qu'une recette puisse se créer avec plusieurs
+machines différentes, rares seront les Workers à posséder toutes les machines ») : chaque produit liste ses chemins avec les
+machines qu'ils demandent (vis : Formeuse ou Fraiseuse ; plaques et barres : Coupeuse seule ; poutre : Formeuse ou Fraiseuse).
+La Fraiseuse est plus lente et plus gourmande que la Formeuse. La fiche dit au Worker s'il a les machines d'un chemin.
+Autres doublures à décider (Q-ING36).
+
+**D363 · 14/12/2026 · Interface de la Façonneuse (v10)** (Jonathan) : l'entrée est un sas iris qui s'ouvre quand le lingot
+monte ; les tapis ont du relief ; le pupitre « Flux de la ligne » est retiré, le test et les mesures sont condensés dans la fiche
+à droite (temps, pièces, débris, MW, surface, machines, comparés à la sauvegarde) ; mode d'emploi retiré (Façonneuse et
+Assembleuse). Plateau 16 × 15. La sortie en sas reste une question (Q-ING37).
+
+**D364 · 14/12/2026 · Autocritique de la v10, appliquée en v11** (Jonathan : « les machines ont l'air très plates ; fais une
+autocritique puis applique tes recommandations ») : la caméra tourne un peu vers la droite pour qu'on voie le flanc des machines
+et des blocs ; chaque machine a sa silhouette (Coupeuse : disque debout dans sa fente ; Jointeuse : portique et tête de
+soudure ; Formeuse : presse en C dont le piston descend ; Fraiseuse : colonne, bras et broche) ; effets adoucis. Maniabilité :
+glisser une machine posée la déplace avec son sens et son réglage ; la molette tourne la machine tenue ou choisie. Recettes : la
+Fraiseuse devient un vrai compromis (vis dans un bloc 1 × 1 × 2, disque dans un bloc 2 × 2 × 2 : pas de dédoublage, une machine
+et des tapis en moins, mais la moitié du métal en débris) ; les chemins affichent les chiffres de leur exemple. Questions
+Q-ING38 (ce compromis) et Q-ING39 (Coupeuse « en quatre »).
+
+**D365 · 14/12/2026 · Entrée sans sas** (Jonathan : « je préférais le design d'entrée précédent ») : retour de la case
+« ENTRÉE » d'avant la v10 (flèche, métal) ; le sas iris est retiré, la question d'une sortie en sas (Q-ING37) tombe.

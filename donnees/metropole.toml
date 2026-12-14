@@ -194,6 +194,8 @@ equipe_par_niveau_tx = 150
 equipe_chantier_h = 6.0
 equipe_chantier_pct = 50.0
 equipe_chantier_tx = 600
+# D994 : un robot ouvrier loué à Agency pour une recherche au Chantier (le temps qu'elle dure). PROVISOIRE (Q-K191).
+ouvrier_recherche_tx = 400
 
 [[locations.robot]]
 generation = 1

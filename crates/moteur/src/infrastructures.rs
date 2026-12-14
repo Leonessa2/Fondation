@@ -59,7 +59,56 @@ pub struct ArticleMine {
     pub prix_tx: f64,
 }
 
-/// Une mine industrielle. PROVISOIRE (Q-K187).
+/// D994 : le stock partagé des mines. PROVISOIRE (Q-K191).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesStockMine {
+    /// Le stock plein d'une roche d'une mine (kg).
+    pub max_kg: f64,
+    /// Ce qui revient par heure réelle (kg).
+    pub refait_kg_h: f64,
+}
+
+/// D994 : ce qui manque au stock d'une roche d'une mine, à l'heure `le` (la planète entière l'a acheté).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ManqueMine {
+    pub kg: f64,
+    #[ts(type = "number")]
+    pub le: i64,
+}
+
+/// Les manques des mines de la planète, par `mine/objet` ; vide : tout est plein.
+pub type ManquesMines = std::collections::BTreeMap<String, ManqueMine>;
+
+/// Un achat fait à une mine : le serveur l'ajoute au manque de la planète.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AchatMine {
+    pub cle: String,
+    pub kg: f64,
+}
+
+pub fn cle(mine: &str, objet: &str) -> String {
+    format!("{mine}/{objet}")
+}
+
+/// Le stock (kg) d'une roche d'une mine à l'heure `instant`.
+pub fn disponible(
+    d: &Donnees,
+    manques: &ManquesMines,
+    mine: &str,
+    objet: &str,
+    instant: i64,
+) -> f64 {
+    let r = &d.capitale.mine_stock;
+    let manque = manques.get(&cle(mine, objet)).map_or(0.0, |m| {
+        (m.kg - r.refait_kg_h * (instant - m.le).max(0) as f64 / 3600.0).max(0.0)
+    });
+    (r.max_kg - manque).max(0.0)
+}
+
+/// Une mine industrielle. Le code la place (Jonathan, 14/12 : « si ce n'est pas bon je retoucherai »).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
@@ -115,6 +164,7 @@ pub fn acheter(
     mine: &str,
     objet: &str,
     quantite: f64,
+    instant: i64,
 ) -> Result<(), Refus> {
     if etat.tutoriel < TUTO_LIBRE {
         return Err(Refus::DemandeInvalide);
@@ -136,6 +186,11 @@ pub fn acheter(
     {
         return Err(Refus::QuantiteInvalide);
     }
+    let kg = quantite * o.poids_kg;
+    let reste = disponible(d, &etat.manques_mines, mine, objet, instant);
+    if kg > reste + 1e-6 {
+        return Err(Refus::MineVide);
+    }
     let cout = (quantite * article.prix_tx - 1e-9).ceil() as i64;
     if etat.tx < cout {
         return Err(Refus::TxInsuffisants);
@@ -147,6 +202,15 @@ pub fn acheter(
     }
     *choisie.soute.entry(objet.to_string()).or_insert(0.0) += quantite;
     etat.tx -= cout;
+    let k = cle(mine, objet);
+    etat.manques_mines.insert(
+        k.clone(),
+        ManqueMine {
+            kg: d.capitale.mine_stock.max_kg - reste + kg,
+            le: instant,
+        },
+    );
+    etat.achats_mines.push(AchatMine { cle: k, kg });
     Ok(())
 }
 
@@ -319,12 +383,36 @@ mod tests {
         let n = etat.flottes.len() - 1;
         let mine = &d.capitale.mines[0];
         let a = &mine.article[0];
-        let acheter = |etat: &mut EtatBase| acheter(d, etat, n, &mine.id, &a.objet, 10.0);
+        let acheter = |etat: &mut EtatBase| acheter(d, etat, n, &mine.id, &a.objet, 10.0, 0);
         assert!(acheter(&mut etat).is_err());
         etat.flottes[n].position = point_mine(d, mine).unwrap();
         acheter(&mut etat).unwrap();
         assert_eq!(etat.flottes[n].soute.get(&a.objet), Some(&10.0));
         assert_eq!(etat.tx, 10_000 - (10.0 * a.prix_tx - 1e-9).ceil() as i64);
+        let kg = 10.0 * d.objet(&a.objet).unwrap().poids_kg;
+        assert_eq!(
+            etat.achats_mines,
+            vec![AchatMine {
+                cle: cle(&mine.id, &a.objet),
+                kg
+            }]
+        );
+        // D994 : le stock est partagé par la planète ; vidé, il refuse, puis revient avec le temps.
+        let r = &d.capitale.mine_stock;
+        etat.manques_mines.insert(
+            cle(&mine.id, &a.objet),
+            ManqueMine {
+                kg: r.max_kg,
+                le: 0,
+            },
+        );
+        etat.tx = 10_000;
+        assert_eq!(acheter(&mut etat), Err(Refus::MineVide));
+        let plus_tard = (kg / r.refait_kg_h * 3600.0).ceil() as i64;
+        assert!(disponible(d, &etat.manques_mines, &mine.id, &a.objet, plus_tard) >= kg - 1e-6);
+        etat.flottes[n].soute.clear();
+        super::acheter(d, &mut etat, n, &mine.id, &a.objet, 10.0, plus_tard).unwrap();
+        assert!(disponible(d, &etat.manques_mines, &mine.id, &a.objet, plus_tard) < 1.0);
     }
 
     #[test]

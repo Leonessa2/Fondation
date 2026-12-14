@@ -552,6 +552,8 @@ pub async fn lire(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
     base.activite = activite(&mut connexion, &planete, maintenant).await?;
     // D287 : le stock d'exotique des Métropoles, pour leurs cours.
     base.stocks_exotiques = stocks_exotiques(&mut connexion).await?;
+    // D994 : le stock des mines de la planète.
+    base.manques_mines = manques_mines(&mut connexion, &planete).await?;
     // D289 : ce qui a été livré aux commandes des Métropoles.
     base.commandes_livrees = commandes_livrees(&mut connexion).await?;
     // D893 : les barrages endommagés de la planète, pour tracer les trajets comme le serveur.
@@ -681,11 +683,14 @@ pub async fn agir(
     }
     // D287 : le stock d'exotique des Métropoles ; ce que l'action y vend s'y ajoute après.
     base.stocks_exotiques = stocks_exotiques(&mut transaction).await?;
+    base.manques_mines = manques_mines(&mut transaction, &planete).await?;
     // D289 : ce qui a été livré aux commandes ; ce que l'action livre s'y ajoute après.
     base.commandes_livrees = commandes_livrees(&mut transaction).await?;
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
     let ventes = std::mem::take(&mut base.ventes_exotiques);
     ajouter_ventes_exotiques(&mut transaction, d, &ventes, instant).await?;
+    let achats = std::mem::take(&mut base.achats_mines);
+    ajouter_achats_mines(&mut transaction, d, &planete, &achats, instant).await?;
     let livraisons = std::mem::take(&mut base.livraisons);
     ajouter_livraisons(&mut transaction, d, &livraisons, instant).await?;
     // D827 : un feu éteint l'est pour toute la planète.
@@ -1453,6 +1458,7 @@ pub(crate) async fn ma_base(
     // D827 : les feux de la Tempête solaire déjà éteints sur la planète.
     etat.feux_eteints = crate::superviseurs::feux_eteints(&mut *connexion, &planete).await?;
     etat.stocks_exotiques = stocks_exotiques(&mut *connexion).await?;
+    etat.manques_mines = manques_mines(&mut *connexion, &planete).await?;
     etat.commandes_livrees = commandes_livrees(&mut *connexion).await?;
     couvees(&mut *connexion, &planete, compte_id, &mut etat, instant).await?;
     crate::front::payer_dues(&mut *connexion, &planete, compte_id, &mut etat).await?;
@@ -1542,6 +1548,49 @@ pub(crate) async fn ajouter_ventes_exotiques(
         .bind(v.kg)
         .bind(instant)
         .bind(garde)
+        .execute(&mut *connexion)
+        .await?;
+    }
+    Ok(())
+}
+
+/// D994 : ce que la planète a acheté aux mines industrielles (le moteur compte ce qui est revenu depuis).
+pub(crate) async fn manques_mines(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+) -> Resultat<moteur::infrastructures::ManquesMines> {
+    let lignes: Vec<(String, f64, i64)> =
+        sqlx::query_as("select cle, kg, le from stocks_mines where planete = $1")
+            .bind(planete)
+            .fetch_all(&mut *connexion)
+            .await?;
+    Ok(lignes
+        .into_iter()
+        .map(|(cle, kg, le)| (cle, moteur::infrastructures::ManqueMine { kg, le }))
+        .collect())
+}
+
+/// Ajoute au manque des mines ce qu'une action y a acheté, après y avoir remis ce qui est revenu jusqu'à `instant` :
+/// en une requête, pour que deux achats en même temps s'additionnent.
+pub(crate) async fn ajouter_achats_mines(
+    connexion: &mut sqlx::PgConnection,
+    d: &moteur::donnees::Donnees,
+    planete: &str,
+    achats: &[moteur::infrastructures::AchatMine],
+    instant: i64,
+) -> Resultat<()> {
+    for a in achats {
+        sqlx::query(
+            "insert into stocks_mines (planete, cle, kg, le) values ($1, $2, $3, $4) \
+             on conflict (planete, cle) do update set \
+             kg = greatest(stocks_mines.kg - $5::float8 * (greatest(excluded.le - stocks_mines.le, 0) / 3600.0)::float8, 0) \
+             + excluded.kg, le = greatest(stocks_mines.le, excluded.le)",
+        )
+        .bind(planete)
+        .bind(&a.cle)
+        .bind(a.kg)
+        .bind(instant)
+        .bind(d.capitale.mine_stock.refait_kg_h)
         .execute(&mut *connexion)
         .await?;
     }

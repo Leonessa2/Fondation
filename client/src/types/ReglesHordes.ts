@@ -61,4 +61,9 @@ degats_superviseur_pct: number,
  * point de base (un emplacement) à moins de `ver_rayon_u` d'elle, le plus proche de sa cible ; jamais à moins de
  * `ver_ecart_u` de la cible.
  */
-ver_niveau: number, ver_rayon_u: number, ver_ecart_u: number, };
+ver_niveau: number, 
+/**
+ * D994 (Jonathan : « jamais seul ») : faux, aucune couvée ne s'en sert d'elle-même ; seuls l'équipe d'animation
+ * ou un joueur Essaim (à venir) le feront.
+ */
+ver_auto: boolean, ver_rayon_u: number, ver_ecart_u: number, };

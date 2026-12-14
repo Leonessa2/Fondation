@@ -201,7 +201,7 @@ equipe = true
 
 [[haut_fait]]
 id = "galerien"
-equipe = true
+auto = true
 
 [[haut_fait]]
 id = "afk"
@@ -267,6 +267,8 @@ anniversaire_j = 365
 nocturne_de_h = 5
 nocturne_a_h = 7
 general = 60
+# D994 (Jonathan : Galérien « automatique ») : une flotte coincée par la marée depuis 3 h. PROVISOIRE (Q-K191).
+galerien_s = 10800
 
 # Les réseaux de la Capitale (D697, Jonathan 07/12 : « permettre au joueur dans sa Centrale de se connecter
 # au réseau de la Capitale s'il a souscrit un abonnement à la Capitale pour l'électricité, le gaz, l'eau »).
@@ -397,6 +399,12 @@ duree_s = 600
 # D993 (Jonathan, 14/12 : « l'Iris utilisable que par les véhicules Logistique » ; « que des Logistique » dans la flotte).
 # Eux ne sautent pas dans l'hyperespace (sa liste : « Logistique : pas d'HyperEspace, peut utiliser l'Iris »).
 vehicules = ["logistique"]
+
+# D994 (Jonathan, 14/12 : « stock limité ») : chaque roche d'une mine a un stock partagé par tous les colons de la planète ;
+# il se vide quand on achète et se remplit avec le temps (durées réelles). PROVISOIRE (Q-K191).
+[mine_stock]
+max_kg = 20000.0
+refait_kg_h = 400.0
 
 [[mine]]
 id = "mine_ferrifere"

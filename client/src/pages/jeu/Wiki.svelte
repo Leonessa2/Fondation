@@ -188,8 +188,8 @@
     <p class="note">
       D973 (Jonathan, 14/12) : les châssis des colons s’appellent <b>Châssis-Véhicule-Terran</b> (ex-Châssis-Véhicule). D991 : ceux de
       l’Essaim, le <b>Châssis-Véhicule-Essaim</b>, sont ses unités (tableau « L’Essaim » plus bas) : une classe, sol ou air, une portée,
-      une attaque et une armure, comme les châssis des colons ; son Superviseur est le <b>Ver de l’Essaim</b>. L’Essaim joué par un
-      humain attend l’accord de Jonathan (D991).
+      une attaque et une armure, comme les châssis des colons ; son Superviseur est le <b>Ver de l’Essaim</b>. L’Essaim sera jouable par des humains,
+      pour la guilde de l’animation (événements, rééquilibrage) : prévu, pas encore codé (D994).
     </p>
     <table>
       <thead>
@@ -605,10 +605,11 @@
       grandit d’un niveau tous les {dureeJeuReel(c.flottes.combat.palier_s)} : les unités arrivent à partir du niveau indiqué.
     </p>
     <p class="note">
-      <b>Ver de l’Essaim</b> (D991) : dès le niveau {c.front.hordes.ver_niveau}, une couvée fait sortir ses hordes au sol par un ver,
+      <b>Ver de l’Essaim</b> (D991, D994) : dès le niveau {c.front.hordes.ver_niveau}, une couvée peut faire sortir ses hordes au sol par un ver,
       sur un point de base (un emplacement, libre ou pris) à moins de {nombre(c.front.hordes.ver_rayon_u / 10)} km d’elle, le plus
       proche de sa cible et jamais à moins de {nombre(c.front.hordes.ver_ecart_u / 10)} km de celle-ci : la horde arrive bien plus
-      vite. Sur la carte, un cercle rouge à dents marque l’endroit. Les hordes volantes partent toujours de la couvée.
+      vite. Sur la carte, un cercle rouge à dents marque l’endroit. Les hordes volantes partent toujours de la couvée. Un cas rare :
+      {c.front.hordes.ver_auto ? 'la couvée s’en sert d’elle-même' : 'aucune couvée ne s’en sert d’elle-même ; seule l’équipe d’animation le décide'}.
     </p>
     <table>
       <thead><tr><th></th><th>Classe</th><th>Unité</th><th>Sol / air</th><th>Portée</th><th>Armure</th><th>Attaque</th><th>Vise</th><th>Puissance</th><th>Blindage</th><th>Nombre</th></tr></thead>
@@ -744,7 +745,9 @@
       {dureeJeuReel(c.production.foreuse.delai_source_s)} pour les deux). Chaque profondeur a un plafond, partagé par les lignes qui y creusent la même source (un ROBX Gen I tire 10 m³/h, soit
       {nombre(c.production.foreuse.profondeur.kg_par_m3, 1)} kg par m³) : sous-sol {c.production.foreuse.profondeur.sous_sol.map((n) => `à −${n.m} m ${nombre(n.plafond_m3h)} m³/h`).join(', ')} (sa roche brute à −50 m, d’autres roches plus bas) ;
       chaque gisement {c.production.foreuse.profondeur.gisement.map((n) => `${n.m === 0 ? 'en surface' : `à −${n.m} m`} ${nombre(n.plafond_m3h)} m³/h`).join(', ')}. Une <b>recherche</b>
-      (encadré de l’Excavation et de la Centrale : {c.production.recherche.map((r) => `${nombre(r.prix_tx)} TX`).join(', ')}, une à la fois, une durée)
+      (lancée depuis l’encadré de l’Excavation ou de la Centrale : {c.production.recherche.map((r) => `${nombre(r.prix_tx)} TX et ${r.robots} robots`).join(', ')}, une à la fois)
+      se réalise au <b>Chantier</b> (D994) : il y faut des robots ouvriers, ceux de l’inventaire (rendus à la fin) ou loués à Agency
+      ({nombre(c.metropole.locations.ouvrier_recherche_tx)} TX le robot) ; elle dure moins quand le Chantier monte de niveau. Elle
       ouvre une profondeur de plus aux Réglages des lignes, et les nappes profondes des pompes. Pendant la prise en main, pas de plafond, et le sous-sol donne du
       {nomObjet(c.production.foreuse.objet).toLowerCase()}. Un robot au travail occupe 1 CPU et ne compte pas dans le stockage.
     </p>
@@ -999,7 +1002,8 @@
       {c.capitale.haut_fait.filter((h) => h.auto).map((h) => nomHautFait(h.id)).join(', ')} (Blabla à
       {nombre(c.capitale.badges.blabla_messages)} messages sur le Canal Radio, Anniversaire à {nombre(c.capitale.badges.anniversaire_j)} jours,
       Nocturne pour une action entre {c.capitale.badges.nocturne_de_h} h et {c.capitale.badges.nocturne_a_h} h, Général à
-      {nombre(c.capitale.badges.general)} hauts faits et cadeaux reçus, Vintage pour un haut fait qui ne se décerne plus). Les
+      {nombre(c.capitale.badges.general)} hauts faits et cadeaux reçus, Galérien pour une flotte coincée par la marée depuis
+      {duree(c.capitale.badges.galerien_s)} (D994), Vintage pour un haut fait qui ne se décerne plus). Les
       autres viennent du jeu ({c.capitale.haut_fait.filter((h) => !h.auto && !h.equipe).map((h) => nomHautFait(h.id)).join(', ')})
       ou de l’<b>équipe d’animation</b> ({c.capitale.haut_fait.filter((h) => h.equipe).length} hauts faits : {c.capitale.haut_fait.filter((h) => h.equipe).map((h) => nomHautFait(h.id)).join(', ')}).
       Au Tiki Bar, on offre {c.tiki.cadeau.map((x) => (textes.jeu.tiki_bar.cadeaux as Record<string, { nom: string }>)[x.id]?.nom ?? x.id).join(', ')}.
@@ -1016,7 +1020,8 @@
     </p>
     <p class="note">
       Les <b>mines industrielles</b>, près de Superviseurs (un octogone noir à bloc de minerai blanc, plus petit qu’un Superviseur, visible en K42) : une flotte à
-      quai sur la mine y achète leurs roches brutes, 100 kg à la fois, plus cher que leur rachat chez Sellr :
+      quai sur la mine y achète leurs roches brutes, 100 kg à la fois, plus cher que leur rachat chez Sellr. Chaque roche a un stock de
+      {nombre(c.capitale.mine_stock.max_kg)} kg partagé par tous les colons de la planète, qui revient de {nombre(c.capitale.mine_stock.refait_kg_h)} kg par heure (D994) :
       {c.capitale.mine.map((m) => m.article.map((a) => `${nomObjet(a.objet)} ${nombre(a.prix_tx, 1)} TX/kg`).join(', ')).join(' ; ')}.
     </p>
 

@@ -254,8 +254,8 @@ pub(crate) async fn avancer(
                 unites = hordes::a_sa_mesure(d, &e, rang, &unites, instant);
             }
         }
-        // D991 : une horde au sol sort par le Ver de sa couvée, s'il en a un près de sa cible.
-        let depart = if aerienne {
+        // D991 : une horde au sol sort par le Ver de sa couvée, s'il en a un près de sa cible ; D994 : jamais d'elle-même.
+        let depart = if aerienne || !d.front.hordes.ver_auto {
             lieu
         } else {
             hordes::sortie_ver(d, lieu, point, niveau, d.terrain_rompu(instant, &ruptures))

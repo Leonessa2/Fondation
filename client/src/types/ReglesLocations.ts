@@ -22,4 +22,8 @@ equipe_pct: number, equipe_tx: number, equipe_par_niveau_tx: number,
 /**
  * L'équipe d'Agency au Chantier : tant d'heures, le Chantier fabrique plus vite de tant de %.
  */
-equipe_chantier_h: number, equipe_chantier_pct: number, equipe_chantier_tx: number, };
+equipe_chantier_h: number, equipe_chantier_pct: number, equipe_chantier_tx: number, 
+/**
+ * D994 : un robot ouvrier loué pour une recherche au Chantier, le temps qu'elle dure.
+ */
+ouvrier_recherche_tx: number, };

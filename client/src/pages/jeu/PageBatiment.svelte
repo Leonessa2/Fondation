@@ -11,6 +11,8 @@
   import { nombre, poids } from '../../lib/format';
   import { TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
+  import { remplir } from '../../lib/format';
+  import { echeance } from './institutions';
   import type { VueBase } from '../../types/VueBase';
   import Atelier from './Atelier.svelte';
   import Bloc from './Bloc.svelte';
@@ -117,6 +119,8 @@
         {#if id === 'fonderie' || id === 'faconneuse'}<Atelier {vue} batiment={id} />{/if}
         {#if id === 'chantier' && !resume}<LignesChantier {vue} />{/if}
         {#if id === 'chantier'}<Maintenance {vue} />{/if}
+        <!-- D994 : la recherche en cours se réalise au Chantier. -->
+        {#if id === 'chantier' && vue.etat.recherche}<p class="recherche-chantier">{remplir(textes.jeu.recherches.en_cours_chantier, { nom: (textes.jeu.recherches.liste as Record<string, { nom: string }>)[vue.etat.recherche.id]?.nom ?? vue.etat.recherche.id, temps: echeance(vue.etat.recherche.fin - vue.maintenant) })}</p>{/if}
         {#if id === 'fusionneur'}<Fusion {vue} />{/if}
         {#if id === 'bourse'}<Bourse {vue} />{/if}
         <!-- D988 : la profondeur et les recherches (Excavation, nappes de la Centrale), en jeu libre. -->
@@ -154,6 +158,14 @@
 </div>
 
 <style>
+  .recherche-chantier {
+    margin: 10px 0 0;
+    padding: 8px 12px;
+    border-left: 3px solid #3ec8ff;
+    background: rgba(62, 200, 255, 0.06);
+    color: #cfe6f5;
+    font-size: 13px;
+  }
   .page {
     display: flex;
     flex-direction: column;

@@ -64,6 +64,9 @@ pub struct ReglesLocations {
     pub equipe_chantier_pct: f64,
     #[ts(type = "number")]
     pub equipe_chantier_tx: i64,
+    /// D994 : un robot ouvrier loué pour une recherche au Chantier, le temps qu'elle dure.
+    #[ts(type = "number")]
+    pub ouvrier_recherche_tx: i64,
 }
 
 /// Ce qui est loué.
