@@ -489,7 +489,16 @@
       {nombre(c.flottes.combat.pv_reference)} : 200 PV, c’est deux fois moins de dégâts reçus ; la cadence multiplie la
       puissance des tourelles. Plaques (Defense Steel) :
       {c.flottes.plaque.map((p) => `${armures[p.armure]} ${nombre(p.points)} points, ${nombre(p.poids_kg)} kg, ${nombre(p.achat)} TX`).join(' · ')}.
-      PV 100 et cadence 1 partout pour l’instant : les valeurs par classe viendront avec la nomenclature (lot 9).
+      Chaque classe a ses PV et sa cadence (le Fox 100 PV, cadence 1,2 ; le Cuirassé 900 PV, cadence 0,8).
+    </p>
+    <p class=note>
+      <b>Équilibrage des classes</b> (D1106) : un banc du moteur fait combattre chaque classe contre chacune, à budget égal
+      (châssis, Poste de combat et propulsion au prix d’AstroCasse), sur plusieurs budgets. L’arme de bord tire un coup par tranche de
+      {nombre(c.flottes.combat.points_par_tir)} points d’attaque : un gros châssis répartit ses tirs. Prix réglés en conséquence ; un test
+      vérifie qu’aucune classe ne gagne ni ne perd tout, et que chacune a une proie et un contre. Les grandes lignes : l’Intercepteur bat
+      le Chasseur ; le Chasseur bat le Maraudeur et le Bombardier ; le Maraudeur bat l’Intercepteur et le Destroyer ; le Destroyer bat
+      l’Intercepteur et le Chasseur ; le Cuirassé écrase les véhicules au sol mais <b>ne tire pas en l’air</b> (il lui faut une escorte) ;
+      le Bombardier écrase les véhicules au sol, mais les véhicules aériens l’abattent.
     </p>
 
     <h3 id="wiki-composants">Bâtiments-Véhicule</h3>
@@ -787,6 +796,8 @@
       le minerai brut chargé ({c.production.raffinerie.sortie.map((p) => `${nomObjet(p.objet)} ${pourcent(p.part * 100)}`).join(', ')}).
       D889 : l’inventaire de la Raffinerie propose toutes les roches brutes de l’Entrepôt ; un clic sur l’une ouvre sa fiche, qui la
       charge dans le stockage de la Raffinerie. Les minerais qui en sortent restent dans ce stockage : on les vide vers l’Entrepôt.
+      D1100 : les roches chargées forment une file, visible dans l’Entrée et réordonnable. D1105 : le bouton <b>Tout le minerai</b>
+      de la barre d’inventaire charge d’un coup toutes les roches de l’Entrepôt, tant que le stockage a de la place.
     </p>
     <p class="note">
       Fonderie : {nombre(c.production.fonderie.base_kg_h)} kg/h, {nombre(c.production.fonderie.minerai_par_lingot, 1)} kg de minerai par lingot.

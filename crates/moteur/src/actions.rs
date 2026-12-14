@@ -471,6 +471,9 @@ pub enum Action {
         objet: String,
         quantite: f64,
     },
+    /// D1105 : charger dans la Raffinerie toutes les roches de l'Entrepôt, dans l'ordre de l'Entrepôt, tant que son
+    /// stockage a de la place.
+    ChargerMinerai,
     /// D1100 : placer une matière chargée dans la Raffinerie au rang `rang` de sa file (0 : la première).
     OrdonnerRaffinerie {
         objet: String,
@@ -3504,6 +3507,39 @@ fn appliquer(
                 }
             }
             Ok(())
+        }
+        Action::ChargerMinerai => {
+            let roches: Vec<(String, f64)> = etat
+                .entrepot
+                .iter()
+                .filter(|(o, &q)| {
+                    q > EPSILON
+                        && d.objet(o).is_some_and(|f| f.categorie == "roche")
+                        && accepte(d, IdBatiment::Raffinerie, o)
+                })
+                .map(|(o, &q)| (o.clone(), q))
+                .collect();
+            if roches.is_empty() {
+                return Err(Refus::ObjetAbsent);
+            }
+            let mut charge = false;
+            for (objet, quantite) in roches {
+                let une = Action::Charger {
+                    batiment: IdBatiment::Raffinerie,
+                    objet,
+                    quantite,
+                };
+                match appliquer(d, etat, &une, maintenant) {
+                    Ok(()) => charge = true,
+                    Err(Refus::StockagePlein) => break,
+                    Err(refus) => return Err(refus),
+                }
+            }
+            if charge {
+                Ok(())
+            } else {
+                Err(Refus::StockagePlein)
+            }
         }
         Action::OrdonnerRaffinerie { objet, rang } => {
             let mut file = file_raffinerie(d, etat);
@@ -7135,6 +7171,34 @@ mod tests {
         assert_eq!(
             jouer(&mut etat, &absente, T0 + 1200),
             Err(Refus::ObjetAbsent)
+        );
+    }
+
+    #[test]
+    fn la_raffinerie_prend_tout_le_minerai_d_un_coup() {
+        // D1105 : toutes les roches de l'Entrepôt, dans la file, jusqu'à ce que le stockage soit plein.
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_FINI;
+        assert_eq!(
+            jouer(&mut etat, &Action::ChargerMinerai, T0),
+            Err(Refus::ObjetAbsent)
+        );
+        etat.ajouter("ilmenite", 50.0);
+        etat.ajouter("hematite", 60.0);
+        etat.ajouter("charbon", 10.0);
+        jouer(&mut etat, &Action::ChargerMinerai, T0).unwrap();
+        assert_eq!(file_raffinerie(d, &etat), vec!["hematite", "ilmenite"]);
+        assert!(etat.stock("hematite") <= EPSILON && etat.stock("ilmenite") <= EPSILON);
+        // Ce qui n'est pas une roche reste à l'Entrepôt.
+        assert_eq!(etat.stock("charbon"), 10.0);
+        // Stockage plein : ce qui ne rentre pas reste à l'Entrepôt.
+        etat.ajouter("bauxite", 1e9);
+        jouer(&mut etat, &Action::ChargerMinerai, T0).unwrap();
+        assert!(etat.stock("bauxite") > 0.0);
+        assert_eq!(
+            jouer(&mut etat, &Action::ChargerMinerai, T0),
+            Err(Refus::StockagePlein)
         );
     }
 

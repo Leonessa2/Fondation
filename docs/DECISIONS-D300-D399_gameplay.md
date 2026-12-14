@@ -542,3 +542,62 @@ l'Assembleuse a besoin »). Ce qui est provisoire relève de Q-ING53 à Q-ING55.
 - **Ce qui sort de la maquette.** Les bains (pompes, mélangeur) restent dans le moteur mais ne sont plus dans les stocks : aucune pièce
   de l'Assembleuse n'est teinte (Q-ING51).
 
+**D386 · 14/12/2026 · Les formes de shapez2 deviennent des moules de la Fonderie** (Jonathan : « garde-les pour la Fonderie, ce
+seront des entrées potentielles de la Façonneuse ; le plateau doit être adapté à la forme de la pièce de départ ») :
+- **Les moules.** Lingot (rectangle 4 × 2), Disque, Carré, Étoile, Moulin. Le lingot reste le moule de base ; un débutant n'a que lui.
+- **Les plateaux.** Le plateau suit la forme de départ : un rectangle de 4 × 2 cases pour le lingot ; pour les autres moules, un rond,
+  un carré, une étoile ou un moulin en 8 secteurs de 45°. Les moitiés et les étages gardent ce plateau jusqu'à la sortie.
+- **Les produits.**
+
+  | Produit | Moule | Métal | Peinture |
+  |---|---|---|---|
+  | Plaques, barres, vis | lingot | fer | — |
+  | Fils | lingot | cuivre | — |
+  | Disques, demi-disques | disque | fer | — |
+  | Engrenages | étoile | fer | — |
+  | Hélices | moulin | cuivre | — |
+  | Plaques rouges | lingot | fer | rouge |
+  | Disques jaunes | disque | cuivre | jaune (mélange rouge + vert) |
+
+- **À la sortie.** Une pièce du lingot est acceptée où qu'elle soit sur le plateau, une pièce ronde dans n'importe quel sens.
+- **La sortie ne propose** que les produits dont le Worker a le moule (et un Peintre s'il faut teindre) : le reste est une surprise.
+- Ces produits sont provisoires (Q-ING57).
+
+**D387 · 14/12/2026 · Seize cubes par coulée** (Jonathan : « si avec le lingot on est à 16 cubes, il faut que chaque forme donne
+autant au départ, pour que, s'il y a des rejets, on soit toujours sur 16 ») :
+- Chaque moule donne 8 cases par étage sur 2 étages, soit 16 cubes : le lingot fait 4 × 2 × 2, les autres 8 secteurs × 2.
+- La perte se compte toujours sur 16. Remplace les moules « plaque coulée » et « cube » de D385, qui en donnaient 8.
+
+**D388 · 14/12/2026 · Peu de machines, plus de réglages** (Jonathan : « il faut essayer de ne pas avoir 50 machines et plutôt donner
+plus de possibilités aux machines » ; « il faut prendre en compte la peinture et le mélange des couleurs ») :
+- **Huit familles** : Tapis, Aiguilleur, Coupeuse, Tourneuse, Empileuse, Peintre, Bains (Pompe, Tuyau, Mélangeur), Poubelle.
+
+  | Machine | Gen. 1 | Gen. 2 |
+  |---|---|---|
+  | Coupeuse | garde l'est ou le nord ; l'autre moitié part en débris | ouest \| est ou nord \| sud en gardant tout, ou échanger les moitiés ouest |
+  | Tourneuse | ¼ de tour (rond) ou demi-tour | aussi l'autre sens, ⅛ de tour, ou recentrer (lingot) |
+  | Empileuse | dépiler (le bas devant, le reste sur le côté) ou empiler | aussi poser des tenons |
+  | Peintre | teint le dessus | aussi tout teindre, ou émailler |
+  | Aiguilleur | une pièce sur deux | aussi trier : remplace le Trieur |
+
+- **Ce qui disparaît** : Rogneuse, Refendeuse, Dédoubleuse, Centreuse, Échangeuse, Tenonneuse, Anodiseuse, Émailleuse et Trieur
+  deviennent des réglages.
+- **La peinture revient**, avec ses Pompes (rouge, vert, bleu) et le Mélangeur (table des mélanges de D382).
+- **Le stock du débutant** : 2 Coupeuses Gen. 1, 1 Tourneuse, 1 Empileuse, 1 Aiguilleur, 16 tapis.
+- **La perte** :
+
+  | Produit | Gen. 1 | Gen. 2 |
+  |---|---|---|
+  | Plaques, barres, demi-disques | 50 % | 0 % |
+  | Vis | 88 % | 0 % (596 cycles) |
+
+- Avec le bon moule, disques, engrenages et hélices ne perdent rien.
+- **L'animation** :
+  - la coulée arrive chaude (orange) et refroidit ;
+  - la pièce s'ouvre sous la lame, et la seconde moitié glisse vers la seconde case ;
+  - la moitié perdue tombe de la table ;
+  - la Tourneuse fait tourner la pièce ;
+  - l'Empileuse soulève l'étage du haut ;
+  - le Peintre colore la pièce peu à peu ;
+  - les pièces glissent à vitesse constante, et chaque livraison affiche « +1 ».
+

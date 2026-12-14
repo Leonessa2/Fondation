@@ -23,7 +23,11 @@ pv_reference: number,
  * D975 : la puissance d'un point d'attaque du châssis (l'arme de bord, avec un Poste de combat), et le blindage d'un
  * point de défense.
  */
-puissance_point_chassis: number, blindage_point_chassis: number, 
+puissance_point_chassis: number, 
+/**
+ * D1106 : un tir de l'arme de bord par tranche de tant de points d'attaque.
+ */
+points_par_tir: number, blindage_point_chassis: number, 
 /**
  * Chance qu'un tir touche.
  */

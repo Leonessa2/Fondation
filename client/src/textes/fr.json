@@ -1477,6 +1477,9 @@
       "sans_combustible": "Plus de combustible dans l’Entrepôt.",
       "rien_ici": "Rien dans l’Entrepôt ne sert dans ce bâtiment.",
       "rien_ici_onglet": "Rien dans l’Entrepôt ne se pose sur cette page.",
+      "tout_charger": "Tout le minerai",
+      "tout_charger_titre": "Charger dans la Raffinerie toutes les roches de l’Entrepôt ({n}, {kg}), tant qu’il y a de la place.",
+      "tout_charge": "Minerai chargé dans la Raffinerie.",
       "vide": "L’Entrepôt est vide.",
       "filtres": {
         "ressource": "Ress.",

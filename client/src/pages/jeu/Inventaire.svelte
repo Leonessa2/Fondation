@@ -2,9 +2,9 @@
   // L'inventaire (maquette : dock « INVENTAIRE · N objets ») : tout ce que contient l'Entrepôt,
   // en tuiles. Un clic ouvre la fiche de l'objet. Les objets qui vont dans le bâtiment ouvert
   // sont mis en avant, les autres grisés.
-  import { jeu, nomObjet, unites } from '../../lib/base.svelte';
+  import { agir, jeu, nomObjet, unites } from '../../lib/base.svelte';
   import { accepte, batimentDuModule, destination, PRODUCTION } from '../../lib/batiments';
-  import { nombre } from '../../lib/format';
+  import { nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { COULEURS_GENERATION, dessinObjet } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
@@ -92,11 +92,22 @@
   }
 
   const trier = $derived(batiment !== null && batiment !== 'entrepot');
+
+  // D1105 (Jonathan : « une option pour charger tout le minerai dans la Raffinerie dans la barre rapide ») : sur la page de
+  // la Raffinerie, un bouton charge toutes les roches de l'Entrepôt d'un coup.
+  const roches = $derived(batiment === 'raffinerie' && !debut ? visibles.filter((o) => o.fiche.categorie === 'roche') : []);
+  const kgRoches = $derived(roches.reduce((n, o) => n + o.quantite * o.fiche.poids_kg, 0));
+  function toutCharger() {
+    void agir({ type: 'charger_minerai' }, remplir(t.tout_charge, { n: roches.length, kg: poids(kgRoches) }));
+  }
 </script>
 
 <section class="inventaire dock">
   <div class="tete">
     <h3>{debut ? textes.jeu.tutoriel.foreuse.rapide : t.titre}</h3>
+    {#if roches.length > 0}
+      <button class="tout" disabled={jeu.occupe} title={remplir(t.tout_charger_titre, { n: roches.length, kg: poids(kgRoches) })} onclick={toutCharger}>{t.tout_charger}</button>
+    {/if}
   </div>
 
   {#if visibles.length === 0}
@@ -165,6 +176,24 @@
   h3 {
     font-size: 12px;
     letter-spacing: 3px;
+  }
+  .tout {
+    padding: 5px 8px;
+    background: rgba(67, 209, 255, 0.12);
+    border: 1px solid var(--cyan, #43d1ff);
+    color: #dff6ff;
+    font: 700 11px/1.1 Rajdhani, sans-serif;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tout:hover:not(:disabled) {
+    background: rgba(67, 209, 255, 0.25);
+  }
+  .tout:disabled {
+    opacity: 0.5;
+    cursor: wait;
   }
   .vide {
     align-self: center;

@@ -1104,6 +1104,8 @@ pub struct ReglesCombat {
     /// D975 : la puissance d'un point d'attaque du châssis (l'arme de bord, avec un Poste de combat), et le blindage d'un
     /// point de défense.
     pub puissance_point_chassis: f64,
+    /// D1106 : un tir de l'arme de bord par tranche de tant de points d'attaque.
+    pub points_par_tir: f64,
     pub blindage_point_chassis: f64,
     /// Chance qu'un tir touche.
     pub precision: f64,

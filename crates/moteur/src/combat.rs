@@ -481,18 +481,23 @@ pub(crate) fn profil_vehicule(
     // le sol et les airs (l'Intercepteur au sol est le contre du Chasseur), sauf le Siège : le sol seulement.
     let bord = v.attaque_de_bord(d);
     if let (Some(f), true) = (fiche, bord > 0.0) {
-        crate::armes::cumuler(
-            &mut armes,
-            Arme {
-                puissance: bord * r.puissance_par_point,
-                attaque: f.attaque,
-                contre: if f.attaque == Attaque::Siege {
-                    vec![Contre::Sol]
-                } else {
-                    vec![Contre::Sol, Contre::Air]
-                },
+        // D1106 : un gros châssis tire plusieurs coups par salve (un par tranche de `points_par_tir` points d'attaque) :
+        // sa puissance se répartit au lieu de se perdre sur une seule cible déjà à terre.
+        let tirs = (f.attaque_points / r.points_par_tir.max(1e-9))
+            .ceil()
+            .max(1.0);
+        let arme = Arme {
+            puissance: bord * r.puissance_par_point / tirs,
+            attaque: f.attaque,
+            contre: if f.attaque == Attaque::Siege {
+                vec![Contre::Sol]
+            } else {
+                vec![Contre::Sol, Contre::Air]
             },
-        );
+        };
+        for _ in 0..tirs as usize {
+            armes.push(arme.clone());
+        }
     }
     // D973 : la cadence du châssis multiplie la puissance de ses tourelles ; ses plaques donnent l'armure et du blindage.
     let cadence = fiche.map_or(1.0, |f| f.cadence);
@@ -1477,6 +1482,197 @@ mod tests {
         for proie in ["cargo", "ravitailleur", "reparateur"] {
             let n = duel("chasseur", proie);
             assert!(n >= 15, "le chasseur contre {proie} : {n} / 20");
+        }
+    }
+
+    /// D1106 : les classes de combat du banc d'équilibrage.
+    const CLASSES: [&str; 9] = [
+        "buggy",
+        "chasseur",
+        "maraudeur",
+        "bombardier",
+        "destroyer",
+        "cuirasse",
+        "furtif",
+        "eclaireur",
+        "porte_vaisseaux",
+    ];
+
+    /// D1106 : chaque classe de combat contre chacune, à budget égal (châssis, Poste de combat et propulsion au prix
+    /// d'AstroCasse, autant d'unités que le budget en paie, une au moins), sur `tirages` tirages, chaque camp tour à
+    /// tour assaillant. `m[a][b]` : la part des duels que `a` gagne contre `b` (celui à qui il reste le plus de santé par
+    /// unité). `prix_essai` et `pv_essai` remplacent les données, pour chercher un réglage.
+    fn matrice_des_classes(
+        d: &Donnees,
+        budget: f64,
+        tirages: u64,
+        prix_essai: &BTreeMap<String, f64>,
+        pv_essai: &BTreeMap<String, f64>,
+    ) -> Vec<Vec<f64>> {
+        let prix = |o: &str| {
+            prix_essai.get(o).copied().unwrap_or_else(|| {
+                d.metropole
+                    .articles
+                    .iter()
+                    .find(|a| a.objet == o)
+                    .and_then(|a| a.achat)
+                    .unwrap_or(0.0)
+            })
+        };
+        let cout = |m: &str| {
+            let v = Vaisseau::d_usine(d, m);
+            prix(m) + prix("veh_combat") + v.equipements.iter().map(|e| prix(e)).sum::<f64>()
+        };
+        let nombre = |m: &str| ((budget / cout(m)).floor() as usize).max(1);
+        let duel = |a: &str, b: &str| -> f64 {
+            let mut score = 0.0;
+            for graine in 0..tirages {
+                let mut stock = BTreeMap::new();
+                let mut profils = Vec::new();
+                let mut unites = Vec::new();
+                for (modele, camp) in [(a, Camp::Assaillant), (b, Camp::Defenseur)] {
+                    for _ in 0..nombre(modele) {
+                        let mut v = Vaisseau::d_usine(d, modele);
+                        v.equipements.push("veh_combat".into());
+                        let mut p = profil_vehicule(d, &v, &mut stock);
+                        if let Some(pv) = pv_essai.get(modele) {
+                            p.pv = pv / d.flottes.combat.pv_reference;
+                        }
+                        profils.push(p);
+                        unites.push(UniteCombat {
+                            camp,
+                            genre: "tank".into(),
+                            vaisseau: None,
+                        });
+                    }
+                }
+                let n = unites.len();
+                let regle = Cible {
+                    genre: "tank",
+                    gardes: &[],
+                    gardes_max: 0,
+                };
+                let (sante, _) = echanger(
+                    d,
+                    &unites,
+                    &profils,
+                    vec![1.0; n],
+                    &regle,
+                    Hasard::nouveau(graine as i64, 7, 7),
+                    None,
+                );
+                let fin = sante.last().unwrap();
+                let reste = |c: Camp| -> f64 {
+                    unites
+                        .iter()
+                        .zip(fin)
+                        .filter(|(u, _)| u.camp == c)
+                        .map(|(_, &h)| h.max(0.0))
+                        .sum::<f64>()
+                };
+                let (ra, rb) = (
+                    reste(Camp::Assaillant) / nombre(a) as f64,
+                    reste(Camp::Defenseur) / nombre(b) as f64,
+                );
+                score += if ra > rb + 1e-9 {
+                    1.0
+                } else if (ra - rb).abs() <= 1e-9 {
+                    0.5
+                } else {
+                    0.0
+                };
+            }
+            score / tirages as f64
+        };
+        CLASSES
+            .iter()
+            .map(|a| {
+                CLASSES
+                    .iter()
+                    .map(|b| {
+                        if a == b {
+                            0.5
+                        } else {
+                            (duel(a, b) + 1.0 - duel(b, a)) / 2.0
+                        }
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// D1106 : le banc d'équilibrage, pour chercher un réglage. BUDGET=… (TX), PRIX=maraudeur:6000,… et
+    /// PV=cuirasse:600,… : `cargo test -p moteur --lib banc_des_classes -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn banc_des_classes() {
+        let d = donnees();
+        let budget: f64 = std::env::var("BUDGET")
+            .ok()
+            .and_then(|b| b.parse().ok())
+            .unwrap_or(40_000.0);
+        let lire = |nom: &str| -> BTreeMap<String, f64> {
+            std::env::var(nom)
+                .unwrap_or_default()
+                .split(',')
+                .filter_map(|p| p.split_once(':'))
+                .filter_map(|(k, v)| Some((k.to_string(), v.parse().ok()?)))
+                .collect()
+        };
+        let m = matrice_des_classes(d, budget, 40, &lire("PRIX"), &lire("PV"));
+        println!("budget {budget} TX");
+        print!("{:>16}", "");
+        for c in CLASSES {
+            print!(" {:>5}", &c[..5.min(c.len())]);
+        }
+        println!("  moy.");
+        for (a, ligne) in CLASSES.iter().zip(&m) {
+            print!("{a:>16}");
+            for p in ligne {
+                print!(" {:>5.0}", p * 100.0);
+            }
+            println!(
+                "  {:>4.0}",
+                ligne.iter().sum::<f64>() / ligne.len() as f64 * 100.0
+            );
+        }
+    }
+
+    /// D1106 (Jonathan : « fais l'équilibrage des classes ») : à budget égal, sur plusieurs budgets, aucune classe ne gagne
+    /// tout ni ne perd tout ; les classes de combat au sol et en l'air (Intercepteur, Chasseur, Maraudeur, Destroyer)
+    /// restent entre 40 et 70 % de victoires ; chacune bat au moins une autre et a au moins un contre.
+    #[test]
+    fn les_classes_s_equilibrent() {
+        let d = donnees();
+        let budgets = [45_000.0, 90_000.0];
+        let vide = BTreeMap::new();
+        let mut m = vec![vec![0.0; CLASSES.len()]; CLASSES.len()];
+        for b in budgets {
+            for (i, ligne) in matrice_des_classes(d, b, 8, &vide, &vide)
+                .iter()
+                .enumerate()
+            {
+                for (j, p) in ligne.iter().enumerate() {
+                    m[i][j] += p / budgets.len() as f64;
+                }
+            }
+        }
+        for (i, c) in CLASSES.iter().enumerate() {
+            let moyenne = m[i].iter().sum::<f64>() / CLASSES.len() as f64;
+            assert!(
+                (0.3..=0.7).contains(&moyenne),
+                "{c} : {:.0} %",
+                moyenne * 100.0
+            );
+            assert!(m[i].iter().any(|&p| p > 0.6), "{c} ne bat personne");
+            assert!(m[i].iter().any(|&p| p < 0.4), "{c} n'a pas de contre");
+            if ["buggy", "chasseur", "maraudeur", "destroyer"].contains(c) {
+                assert!(
+                    (0.4..=0.7).contains(&moyenne),
+                    "{c} : {:.0} %",
+                    moyenne * 100.0
+                );
+            }
         }
     }
 
