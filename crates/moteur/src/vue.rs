@@ -152,6 +152,10 @@ pub struct VueBase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional, type = "number")]
     pub blackout: Option<i64>,
+    /// D983 : la Bourse (cours, indices, frais), si la base en a une.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub bourse: Option<crate::bourse::VueBourse>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -385,6 +389,8 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
     let blackout = (etat.tutoriel >= crate::etat::TUTO_LIBRE)
         .then(|| crate::reseaux::blackout(d, maintenant).map(|(_, fin)| fin))
         .flatten();
+    // D983 : la Bourse.
+    let bourse = crate::bourse::vue(d, &etat, maintenant);
     VueBase {
         maintenant,
         etat,
@@ -410,6 +416,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         prises_maree,
         reseaux,
         blackout,
+        bourse,
     }
 }
 
@@ -648,7 +655,7 @@ mod tests {
         assert_eq!(vue.etat.calcule_le, 3600);
         // L'état d'origine n'a pas bougé.
         assert_eq!(etat.calcule_le, 0);
-        assert_eq!(vue.batiments.len(), 15);
+        assert_eq!(vue.batiments.len(), 16);
         let centrale = vue
             .batiments
             .iter()

@@ -834,6 +834,13 @@ categorie = "kit"
 vrac = false
 poids_kg = 500.0
 
+# D983 : la Bourse des Traders.
+[[objet]]
+id = "kit_bourse"
+categorie = "kit"
+vrac = false
+poids_kg = 400.0
+
 [[objet]]
 id = "kit_fusionneur"
 categorie = "kit"

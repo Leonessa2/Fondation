@@ -17,7 +17,7 @@ pub enum Ligue {
     Logistic,
 }
 
-/// Les 15 bâtiments communs d'une base (BIBLE §5.4.2 ; D979 : l'Atelier des véhicules).
+/// Les 16 bâtiments communs d'une base (BIBLE §5.4.2 ; D979 : l'Atelier des véhicules ; D983 : la Bourse).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, TS)]
 #[ts(export)]
 #[serde(rename_all = "snake_case")]
@@ -39,6 +39,8 @@ pub enum IdBatiment {
     AtelierVehicules,
     Fusionneur,
     Recycleur,
+    /// D983 (Jonathan, N4) : la Bourse des Traders (actions des compagnies, indices des planètes).
+    Bourse,
     Perimetre,
 }
 
@@ -60,11 +62,12 @@ impl IdBatiment {
             IdBatiment::AtelierVehicules => "atelier_vehicules",
             IdBatiment::Fusionneur => "fusionneur",
             IdBatiment::Recycleur => "recycleur",
+            IdBatiment::Bourse => "bourse",
             IdBatiment::Perimetre => "perimetre",
         }
     }
 
-    pub const TOUS: [IdBatiment; 15] = [
+    pub const TOUS: [IdBatiment; 16] = [
         IdBatiment::Commandement,
         IdBatiment::Centrale,
         IdBatiment::TourDrones,
@@ -79,6 +82,7 @@ impl IdBatiment {
         IdBatiment::AtelierVehicules,
         IdBatiment::Fusionneur,
         IdBatiment::Recycleur,
+        IdBatiment::Bourse,
         IdBatiment::Perimetre,
     ];
 }
@@ -104,6 +108,7 @@ impl<'de> Deserialize<'de> for IdBatiment {
             AtelierVehicules,
             Fusionneur,
             Recycleur,
+            Bourse,
             Perimetre,
         }
         Ok(match Lu::deserialize(lecteur)? {
@@ -121,6 +126,7 @@ impl<'de> Deserialize<'de> for IdBatiment {
             Lu::AtelierVehicules => IdBatiment::AtelierVehicules,
             Lu::Fusionneur => IdBatiment::Fusionneur,
             Lu::Recycleur => IdBatiment::Recycleur,
+            Lu::Bourse => IdBatiment::Bourse,
             Lu::Perimetre => IdBatiment::Perimetre,
         })
     }

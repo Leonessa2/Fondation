@@ -18,6 +18,7 @@ pub mod armes;
 pub mod batiments;
 pub mod batiments_etat;
 pub mod bilan;
+pub mod bourse;
 pub mod calcul;
 pub mod calendrier;
 pub mod capitale;

@@ -190,6 +190,18 @@ recharge = 1.0
 stockage_kg = 0.0
 objet = "kit_atelier"
 
+# D983 (Jonathan, N4 : « un bâtiment Bourse qui permet de suivre le cours de chaque action ») : en kit, vendu par la
+# Capitale aux seuls Traders ; son niveau baisse les frais des ordres. PROVISOIRE (Q-K182) : énergie, prix.
+[[batiment]]
+id = "bourse"
+famille = "logistique"
+role = "autre"
+c0_mw = 4.0
+base_tx = 300.0
+recharge = 1.0
+stockage_kg = 0.0
+objet = "kit_bourse"
+
 [[batiment]]
 id = "fusionneur"
 famille = "craft"

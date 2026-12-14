@@ -716,6 +716,13 @@ objet = "kit_atelier"
 compagnie = "capitale"
 achat = 3000.0
 
+# D983 : la Bourse, aux seuls Traders. PROVISOIRE (Q-K182) : prix.
+[[article]]
+objet = "kit_bourse"
+compagnie = "capitale"
+ligue = "trader"
+achat = 4000.0
+
 [[article]]
 objet = "kit_faconneuse"
 compagnie = "capitale"

@@ -884,7 +884,7 @@ mod tests {
     use super::*;
     use crate::donnees::donnees;
 
-    /// D317 : base neuve = 28 MW de bâtiments (D979 : + 1,5 MW pour l'Atelier) ; avec le matériel offert, 40,5 MW.
+    /// D317 : base neuve = 28 MW de bâtiments (D979 : + 1,5 MW pour l'Atelier ; D983 : + 1 MW pour la Bourse) ; avec le matériel offert, 41,5 MW.
     #[test]
     fn la_base_neuve_est_tout_juste_alimentee() {
         let d = donnees();
@@ -893,10 +893,10 @@ mod tests {
             .into_iter()
             .map(|id| consommation_batiment_mw(d, id, 0))
             .sum();
-        assert!((batiments - 29.5).abs() < 1e-9);
+        assert!((batiments - 30.5).abs() < 1e-9);
         let bilan = calculer(&etat);
         assert!(
-            (bilan.demande_mw - 40.5).abs() < 1e-9,
+            (bilan.demande_mw - 41.5).abs() < 1e-9,
             "{}",
             bilan.demande_mw
         );
@@ -1004,14 +1004,14 @@ mod tests {
         etat.foreuse.robots.extend([1, 1, 1, 1]);
         let bilan = calculer(&etat);
         assert!(
-            (bilan.demande_mw - 57.5).abs() < 1e-9,
+            (bilan.demande_mw - 58.5).abs() < 1e-9,
             "{}",
             bilan.demande_mw
         );
         // Prioritaires : Commandement 2,5 + 2 baies 10 + Périmètre 2 = 14,5 MW.
         assert!((bilan.prioritaire_mw - 14.5).abs() < 1e-9);
         assert_eq!(bilan.alimentation_prioritaire, 1.0);
-        let attendu = (bilan.centrale.net_mw - 14.5) / (57.5 - 14.5);
+        let attendu = (bilan.centrale.net_mw - 14.5) / (58.5 - 14.5);
         assert!((bilan.alimentation - attendu).abs() < 1e-9);
         assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 150.0 * attendu).abs() < 1e-9);
     }
@@ -1059,9 +1059,9 @@ mod tests {
             Some(Frein::EtatDegrade)
         );
         assert!(bilan.entrepot_kg_h <= 1e-9);
-        // (3 + 2 + 12) × 100 + 6 × 60 = 2060 sur 23 (D979 : l'Atelier).
+        // (3 + 2 + 13) × 100 + 6 × 60 = 2160 sur 24 (D979 : l'Atelier ; D983 : la Bourse).
         assert!(
-            (bilan.etat_base_pct - 2060.0 / 23.0).abs() < 1e-9,
+            (bilan.etat_base_pct - 2160.0 / 24.0).abs() < 1e-9,
             "{}",
             bilan.etat_base_pct
         );

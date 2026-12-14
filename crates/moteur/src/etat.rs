@@ -353,6 +353,9 @@ pub struct EtatBase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub ligue: Option<Ligue>,
+    /// D983 : les actions achetées à la Bourse (« planète:compagnie »).
+    #[serde(default)]
+    pub portefeuille: BTreeMap<String, crate::bourse::Position>,
     /// Depuis quand (secondes) : on ne change qu'une fois tous les 7 jours.
     #[serde(default)]
     #[ts(type = "number")]
@@ -838,6 +841,7 @@ impl EtatBase {
             metropole: d.ville_proche().id.clone(),
             emplacement: 0,
             ligue: None,
+            portefeuille: BTreeMap::new(),
             ligue_depuis: 0,
             cadeaux_ligue: Vec::new(),
             train: None,
@@ -1669,7 +1673,7 @@ mod tests {
     #[test]
     fn la_base_neuve_a_tout_au_niveau_0() {
         let base = EtatBase::neuve(1_000);
-        assert_eq!(base.batiments.len(), 15);
+        assert_eq!(base.batiments.len(), 16);
         assert!(base.batiments.values().all(|b| b.niveau == 0));
         assert_eq!(base.centrale.lignes.len(), 1);
         assert_eq!(base.centrale.lignes[0].chaudieres, vec![Some(1)]);

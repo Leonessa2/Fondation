@@ -217,6 +217,18 @@ pub enum Action {
     Decharger {
         flotte: usize,
     },
+    /// D983 : acheter des actions à la Bourse.
+    AcheterActions {
+        planete: String,
+        compagnie: String,
+        nombre: u32,
+    },
+    /// D983 : vendre des actions à la Bourse.
+    VendreActions {
+        planete: String,
+        compagnie: String,
+        nombre: u32,
+    },
     /// D981 : déployer la station de la flotte (arrêtée) : elle sert, mais ne bouge plus.
     DeployerStation {
         flotte: usize,
@@ -2995,6 +3007,16 @@ fn appliquer(
             }
             Ok(())
         }
+        Action::AcheterActions {
+            planete,
+            compagnie,
+            nombre,
+        } => crate::bourse::acheter(d, etat, planete, compagnie, *nombre, maintenant),
+        Action::VendreActions {
+            planete,
+            compagnie,
+            nombre,
+        } => crate::bourse::vendre(d, etat, planete, compagnie, *nombre, maintenant),
         Action::DeployerStation { flotte } => {
             let choisie = flotte_arretee(etat, *flotte)?;
             if crate::stations::station(d, choisie).is_none() || choisie.deployee {

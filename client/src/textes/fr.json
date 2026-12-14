@@ -498,6 +498,11 @@
         "role": "Fait baisser le temps et le coût des améliorations de la base ; son équipe de maintenance la répare ; ses modules lui ouvrent des fonctions (la presse fabrique des pièces).",
         "ordre": "La Bâtisseuse soigne la base comme on soigne une sœur : par petits gestes, tous les jours."
       },
+      "bourse": {
+        "nom": "Bourse",
+        "role": "Suit le cours des actions des compagnies de chaque planète, et les achète ou les vend (ligue Trader).",
+        "ordre": "La Comptable des Cours ne dort jamais : elle attend que les chiffres se trompent."
+      },
       "atelier_vehicules": {
         "nom": "Atelier",
         "role": "Fait baisser le temps des améliorations des équipements des véhicules (comme le Chantier pour la base).",
@@ -656,6 +661,7 @@
       "kit_faconneuse": "Façonneuse (kit)",
       "kit_fusionneur": "Fusionneur (kit)",
       "kit_atelier": "Atelier (kit)",
+      "kit_bourse": "Bourse (kit)",
       "maraudeur": "Maraudeur",
       "chasseur": "Chasseur",
       "bombardier": "Bombardier",
@@ -1719,6 +1725,24 @@
       "train": "Fret : le train de la ligue Logistic",
       "titre": "S’utilise",
       "aucun": "Nulle part pour l’instant : il se vend."
+    },
+    "bourse": {
+      "titre": "Cours des compagnies",
+      "frais": "frais {pct} %",
+      "aide": "Chaque compagnie a une action sur chaque planète. Le cours bouge un peu chaque jour ; l’indice d’une planète suit ses compagnies.",
+      "indice": "S&NP {planete}",
+      "compagnie": "Compagnie",
+      "cours": "Cours",
+      "jour": "24 h",
+      "detenues": "Détenues",
+      "valeur": "Valeur",
+      "ordre": "Ordre",
+      "nombre": "Nombre d’actions",
+      "acheter": "Acheter",
+      "vendre": "Vendre",
+      "achete": "{n} actions {nom} achetées.",
+      "vendu": "{n} actions {nom} vendues.",
+      "note": "Les frais baissent avec le niveau de la Bourse. Un achat se paie au cours plus les frais ; une vente rapporte le cours moins les frais."
     },
     "descriptions_objets": {
       "minerai_brut": "Un caillou plein de promesses. Surtout de promesses.",
@@ -4415,6 +4439,7 @@
         "chantier": "Garde les matières de la presse et les pièces fabriquées.",
         "fusionneur": "Garde les équipements à fusionner et ceux qui en sortent.",
         "atelier_vehicules": "Pas de stockage : il travaille sur les véhicules du Spatioport.",
+        "bourse": "Pas de stockage : les actions ne pèsent rien.",
         "recycleur": "Garde ce qu’on lui donne à broyer et la ferraille récupérée.",
         "perimetre": "Les tourelles posées sont au travail : elles ne prennent pas de place ici."
       },
@@ -4620,6 +4645,7 @@
         "chantier": "outils",
         "fusionneur": "composants de véhicule (communs, terrestres et aériens)",
         "atelier_vehicules": "rien : il accélère les améliorations des véhicules",
+        "bourse": "rien : on y achète et vend des actions",
         "recycleur": "objets à recycler",
         "perimetre": "tourelles"
       },

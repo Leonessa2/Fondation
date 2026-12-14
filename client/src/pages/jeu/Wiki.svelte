@@ -232,6 +232,15 @@
       pleine capacité ou d’une quantité fixe. Un module se pose, se règle et se range depuis sa fiche dans le visiophone.
     </p>
     <p class="note">
+      <b>Bourse</b> (D983, ligue Trader) : un bâtiment en kit, vendu par la Capitale aux seuls Traders. Chaque compagnie des
+      Métropoles ({c.ligues.bourse.compagnie.length} cotées) a une action sur chaque planète. Son cours bouge chaque jour d’au plus
+      {nombre(c.ligues.bourse.volatilite_pct)} % autour de sa tendance, et revient peu à peu vers son prix de référence ; il glisse en
+      ligne droite d’un jour à l’autre. L’<b>indice</b> d’une planète (le « S&amp;NP ») est la moyenne de ses actions, en base 1 000.
+      Un achat se paie au cours plus les frais ({nombre(c.ligues.bourse.frais_pct)} %, moins
+      {nombre(c.ligues.bourse.frais_par_niveau, 2)} par niveau de la Bourse, jamais sous {nombre(c.ligues.bourse.frais_min_pct, 1)} %) ;
+      une vente rapporte le cours moins les frais.
+    </p>
+    <p class="note">
       <b>Stations des ligues</b> (D981) : la <b>station radar</b> (Support) et la <b>station marchande</b> (Trader) s’achètent chez
       AstroCasse, aux seuls membres de la ligue. Une station prend une flotte à elle seule, avance très lentement
       ({nombre(c.flottes.vaisseau.find((v) => v.id === 'station_radar')?.vitesse_air_kmh ?? 0)} km/h) et ne saute jamais vers une

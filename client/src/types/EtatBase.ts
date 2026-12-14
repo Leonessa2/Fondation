@@ -29,6 +29,7 @@ import type { Lois } from "./Lois";
 import type { Message } from "./Message";
 import type { PlanetePerdue } from "./PlanetePerdue";
 import type { PointInteret } from "./PointInteret";
+import type { Position } from "./Position";
 import type { RapportEspion } from "./RapportEspion";
 import type { Rupture } from "./Rupture";
 import type { StockExotique } from "./StockExotique";
@@ -310,6 +311,10 @@ emplacement: number,
  * La ligue du joueur (D584) ; aucune au départ (D171).
  */
 ligue?: Ligue, 
+/**
+ * D983 : les actions achetées à la Bourse (« planète:compagnie »).
+ */
+portefeuille: { [key in string]: Position }, 
 /**
  * Depuis quand (secondes) : on ne change qu'une fois tous les 7 jours.
  */

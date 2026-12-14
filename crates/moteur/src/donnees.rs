@@ -1559,6 +1559,8 @@ pub struct FichierLigues {
     pub courses: crate::fret::ReglesCourses,
     /// D953 : les lignes des Superviseurs (capacité, péages, abonnement).
     pub lignes: crate::lignes::ReglesLignes,
+    /// D983 : la Bourse des Traders.
+    pub bourse: crate::bourse::ReglesBourse,
 }
 
 /// Ce qu'une ligue apporte aujourd'hui (les avantages déjà applicables).

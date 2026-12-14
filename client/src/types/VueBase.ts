@@ -14,6 +14,7 @@ import type { Rupture } from "./Rupture";
 import type { Saison } from "./Saison";
 import type { VerVu } from "./VerVu";
 import type { VueBatiment } from "./VueBatiment";
+import type { VueBourse } from "./VueBourse";
 import type { VueCentrale } from "./VueCentrale";
 import type { VueReseau } from "./VueReseau";
 
@@ -86,4 +87,8 @@ reseaux: Array<VueReseau>,
 /**
  * Un Blackout à la Capitale (D811) : sa fin. Radars aveugles ; les abonnés gardent leurs réseaux (Q-K86).
  */
-blackout?: number, };
+blackout?: number, 
+/**
+ * D983 : la Bourse (cours, indices, frais), si la base en a une.
+ */
+bourse?: VueBourse, };
