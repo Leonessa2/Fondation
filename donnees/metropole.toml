@@ -629,6 +629,14 @@ compagnie = "astrocasse"
 achat = 500.0
 vente = 200.0
 
+# D982 : le Lance-missiles, aux seuls Raiders. PROVISOIRE (Q-K181) : prix.
+[[article]]
+objet = "veh_lance_missiles"
+compagnie = "astrocasse"
+ligue = "raider"
+achat = 3000.0
+vente = 1200.0
+
 [[article]]
 objet = "veh_combat"
 compagnie = "astrocasse"

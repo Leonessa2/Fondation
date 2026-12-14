@@ -332,6 +332,37 @@ categorie = "vehicule"
 vrac = false
 poids_kg = 90.0
 
+# D982 : le Lance-missiles et ses missiles. PROVISOIRE (Q-K181) : poids.
+[[objet]]
+id = "veh_lance_missiles"
+categorie = "vehicule"
+vrac = false
+poids_kg = 150.0
+
+[[objet]]
+id = "missile_assaut_1"
+categorie = "munition"
+vrac = false
+poids_kg = 50.0
+
+[[objet]]
+id = "missile_assaut_2"
+categorie = "munition"
+vrac = false
+poids_kg = 50.0
+
+[[objet]]
+id = "contremesure_1"
+categorie = "munition"
+vrac = false
+poids_kg = 30.0
+
+[[objet]]
+id = "contremesure_2"
+categorie = "munition"
+vrac = false
+poids_kg = 30.0
+
 [[objet]]
 id = "veh_radar"
 categorie = "vehicule"

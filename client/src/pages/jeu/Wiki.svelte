@@ -512,6 +512,15 @@
       0,06 × a / (1 + 0,06 × a), avec 1 point d’armure = 6 de blindage. Une arme vise <b>le sol</b> ou <b>les airs</b> : un véhicule aérien
       ne tire sur ce qui est au sol qu’avec des tourelles contre Sol. Une unité choisit d’autant plus une cible que son attaque y fait mal.
     </p>
+    <p class="note">
+      <b>Missiles</b> (D982, ligue Raider) : le <b>Lance-missiles</b>, équipement de véhicule vendu aux Raiders par AstroCasse, contient
+      des <b>missiles d’assaut</b> et des <b>contre-mesures</b> (Gen I et II), fabriqués au Chantier par les Workers. Au début d’un
+      combat, chaque missile d’assaut part sur l’ennemi debout le plus solide ({c.flottes.combat.missiles.puissance.map((p) => nombre(p)).join(' / ')}
+      points de dégâts selon la génération, attaque {attaques[c.flottes.combat.missiles.attaque]}) ; il ne rate pas. Une contre-mesure du camp visé
+      part à sa rencontre et l’arrête {nombre(c.flottes.combat.missiles.interception_pct)} fois sur 100 à génération égale,
+      {nombre(c.flottes.combat.missiles.ecart_pct)} de plus (ou de moins) par génération d’écart. Missiles tirés et contre-mesures parties
+      sont perdus.
+    </p>
     <table>
       <thead><tr><th>Attaque \ armure</th>{#each ARMURES as b (b)}<th>{armures[b]}</th>{/each}</tr></thead>
       <tbody>

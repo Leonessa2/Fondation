@@ -146,6 +146,8 @@ fn profil_motrice(d: &Donnees) -> Profil {
     let r = &d.ligues.train;
     let c = &d.flottes.combat;
     Profil {
+        missiles: Vec::new(),
+        contremesures: Vec::new(),
         armes: Vec::new(),
         armure: r.armure,
         blindage: (r.blindage / (r.blindage + c.blindage_moitie)).min(c.blindage_max),

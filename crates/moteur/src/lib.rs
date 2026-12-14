@@ -52,6 +52,7 @@ pub mod lignes;
 pub mod logistique;
 pub mod marche_noir;
 pub mod marees;
+pub mod missiles;
 pub mod modules_ligne;
 pub mod parlement;
 pub mod pillages;

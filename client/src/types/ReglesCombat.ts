@@ -3,13 +3,18 @@ import type { Armure } from "./Armure";
 import type { Attaque } from "./Attaque";
 import type { GenreEssaim } from "./GenreEssaim";
 import type { ReglesDefense } from "./ReglesDefense";
+import type { ReglesMissiles } from "./ReglesMissiles";
 import type { ReglesRaid } from "./ReglesRaid";
 import type { ReglesSuperviseurs } from "./ReglesSuperviseurs";
 
 /**
  * Le combat contre l'Essaim (D603). PROVISOIRE (Q-K43) : tous les chiffres.
  */
-export type ReglesCombat = { salves_max: number, 
+export type ReglesCombat = { 
+/**
+ * D982 : les missiles des Raiders.
+ */
+missiles: ReglesMissiles, salves_max: number, 
 /**
  * D973 : les PV d'un châssis comptent par rapport à ceux-ci (un châssis à 200 PV prend deux fois moins de dégâts).
  */

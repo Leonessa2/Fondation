@@ -459,13 +459,21 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
         .zip(&fin)
         .filter(|(u, _)| u.camp == Camp::Defenseur && u.genre == "tank")
         .map(|(_, &h)| h);
-    for (&(f, i), h) in issue.defenseurs.iter().zip(blesses) {
+    // D982 : l'indice de chacun dans le combat, pour ses missiles et contre-mesures dépensés.
+    let rangs = combat
+        .unites
+        .iter()
+        .enumerate()
+        .filter(|(_, u)| u.camp == Camp::Defenseur && u.genre == "tank")
+        .map(|(j, _)| j);
+    for ((&(f, i), h), j) in issue.defenseurs.iter().zip(blesses).zip(rangs) {
         if let Some(v) = etat
             .flottes
             .get_mut(f)
             .and_then(|fl| fl.vaisseaux.get_mut(i))
         {
             v.degats_pct = ((1.0 - h) * 100.0).clamp(0.0, 100.0);
+            crate::missiles::depenser(d, v, combat, j);
         }
     }
     let raconte = crate::journal::Evenement::RaidSubi {

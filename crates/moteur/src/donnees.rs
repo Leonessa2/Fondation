@@ -1087,6 +1087,8 @@ pub struct FichierFlottes {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesCombat {
+    /// D982 : les missiles des Raiders.
+    pub missiles: crate::missiles::ReglesMissiles,
     pub salves_max: usize,
     /// D973 : les PV d'un châssis comptent par rapport à ceux-ci (un châssis à 200 PV prend deux fois moins de dégâts).
     pub pv_reference: f64,

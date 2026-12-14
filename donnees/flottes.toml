@@ -197,6 +197,20 @@ armure_batiments = "fortifiee"
 # Les vagues de l'Essaim contre la base (D607). PROVISOIRE (Q-K44) : une vague tous les 3 jours, partie
 # de la ruche debout la plus proche ; le Superviseur la repère 6 h avant. Les tourelles du Périmètre se
 # battent ; si la horde atteint la base, ses dégâts généraux montent (D531), au plus de degats_max_pct.
+# D982 (Jonathan, 14/12, N6) : les missiles des Raiders. Le Lance-missiles (équipement de véhicule, vendu aux Raiders)
+# contient des missiles d'assaut et des contre-mesures, faits au Chantier par les Workers. Au début du combat, chaque
+# missile d'assaut part sur l'ennemi debout le plus solide, avec puissance[génération] points de dégâts, du type
+# d'attaque attaque ; une contre-mesure du camp visé l'intercepte à interception_pct %, plus ou moins ecart_pct % par
+# génération d'écart. PROVISOIRE (Q-K181) : tous ces chiffres.
+[combat.missiles]
+lanceur = "veh_lance_missiles"
+assaut = ["missile_assaut_1", "missile_assaut_2"]
+contremesures = ["contremesure_1", "contremesure_2"]
+puissance = [60.0, 100.0]
+attaque = "chaos"
+interception_pct = 60.0
+ecart_pct = 25.0
+
 [combat.defense]
 periode_s = 259200
 annonce_s = 21600
@@ -999,6 +1013,18 @@ stockage_kg = 0.0
 accepte = []
 origine = {}
 reservoir_kg = 400.0
+
+# D982 : le Lance-missiles des Raiders : il ne contient que des missiles d'assaut et des contre-mesures. PROVISOIRE (Q-K181).
+[[equipement]]
+id = "veh_lance_missiles"
+requis = false
+niveau = 1
+cpu = 1
+mw = 0.0
+blindage = 2.0
+stockage_kg = 400.0
+accepte = ["missile_assaut_1", "missile_assaut_2", "contremesure_1", "contremesure_2"]
+origine = {}
 
 [[equipement]]
 id = "veh_radar"

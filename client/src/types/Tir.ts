@@ -3,4 +3,12 @@
 /**
  * Un tir d'une salve : de qui, sur qui, touché ou non, et les dégâts (part de la santé, 0 à 1).
  */
-export type Tir = { de: number, vers: number, touche: boolean, degats: number, };
+export type Tir = { de: number, vers: number, touche: boolean, degats: number, 
+/**
+ * D982 : un missile d'assaut.
+ */
+missile: boolean, 
+/**
+ * D982 : l'unité dont une contre-mesure est partie à sa rencontre (interceptée si `touche` est faux).
+ */
+contremesure?: number, };

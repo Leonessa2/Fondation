@@ -363,6 +363,39 @@ module = "presse"
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 20.0 }, { objet = "fil", quantite = 5.0 }]
 
+# D982 : les missiles des Raiders, faits par les Workers (presse du Chantier). PROVISOIRE (Q-K181) : recettes.
+[[chantier.recette]]
+id = "missile_assaut_1"
+sortie = "missile_assaut_1"
+quantite = 1.0
+module = "presse"
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "fil", quantite = 3.0 }, { objet = "carburant", quantite = 10.0 }]
+
+[[chantier.recette]]
+id = "missile_assaut_2"
+sortie = "missile_assaut_2"
+quantite = 1.0
+module = "presse"
+ligue = "worker"
+entrees = [{ objet = "missile_assaut_1", quantite = 1.0 }, { objet = "plaque", quantite = 2.0 }, { objet = "fil", quantite = 4.0 }]
+
+[[chantier.recette]]
+id = "contremesure_1"
+sortie = "contremesure_1"
+quantite = 1.0
+module = "presse"
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "fil", quantite = 3.0 }]
+
+[[chantier.recette]]
+id = "contremesure_2"
+sortie = "contremesure_2"
+quantite = 1.0
+module = "presse"
+ligue = "worker"
+entrees = [{ objet = "contremesure_1", quantite = 1.0 }, { objet = "plaque", quantite = 1.0 }, { objet = "fil", quantite = 4.0 }]
+
 [fusionneur]
 # Combiner des équipements identiques (D572) : « nombre » objets de génération n → 1 de génération
 # n + saut, jusqu'à la génération 2 (D904 : Gen. 2 partout ; avant, 5). Exemple de Jonathan : 10 objets → 1 objet deux crans au-dessus.

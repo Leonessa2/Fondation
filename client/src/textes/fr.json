@@ -599,6 +599,11 @@
       "veh_radar": "Radar de bord",
       "veh_cuve": "Cuve",
       "veh_reservoir": "Réservoir",
+      "veh_lance_missiles": "Lance-missiles",
+      "missile_assaut_1": "Missile d’assaut Gen I",
+      "missile_assaut_2": "Missile d’assaut Gen II",
+      "contremesure_1": "Contre-mesure Gen I",
+      "contremesure_2": "Contre-mesure Gen II",
       "radar": "Radar",
       "ia_bord": "IA de bord",
       "cellule_energie": "Cellule d’énergie",
@@ -1762,7 +1767,14 @@
       "drone_explo": "Va là où personne ne veut aller, et revient le raconter à tout le monde.",
       "kit_fonderie": "Bâtiment livré en pièces détachées. Il reste toujours une vis à la fin ; c’est normal, paraît-il.",
       "kit_recycleur": "Bâtiment livré en pièces détachées. La notice est recyclable, elle aussi.",
-      "colis": "Contenu inconnu. Le transporteur préfère ne pas savoir non plus."
+      "colis": "Contenu inconnu. Le transporteur préfère ne pas savoir non plus.",
+      "veh_lance_missiles": "Pour régler les différends à distance. La distance de sécurité, elle, reste à négocier.",
+      "missile_assaut_1": "Trouve toujours sa cible. Contrairement au service après-vente.",
+      "missile_assaut_2": "La même chose, en plus convaincant. Les Workers jurent qu’ils n’ont rien changé au mode d’emploi.",
+      "contremesure_1": "Un leurre qui part en criant « par ici ! ». Ça marche plus souvent qu’on ne voudrait l’admettre.",
+      "contremesure_2": "Le même leurre, avec un meilleur accent.",
+      "station_radar": "Voit tout, entend tout, répare ce qui passe. La seule voisine qu’on supporte.",
+      "station_marchande": "Un marché couvert qui avance à la vitesse d’une négociation."
     },
     "fiche": {
       "titre_objet": "Objet",

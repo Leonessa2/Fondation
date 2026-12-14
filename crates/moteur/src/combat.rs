@@ -49,6 +49,13 @@ pub struct Tir {
     pub vers: usize,
     pub touche: bool,
     pub degats: f64,
+    /// D982 : un missile d'assaut.
+    #[serde(default)]
+    pub missile: bool,
+    /// D982 : l'unité dont une contre-mesure est partie à sa rencontre (interceptée si `touche` est faux).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub contremesure: Option<usize>,
 }
 
 /// L'issue d'une vague de l'Essaim contre la base (D607).
@@ -306,6 +313,29 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
     etat.combats.drain(..trop);
 }
 
+impl Combat {
+    /// Un combat vide avec ces salves, pour les essais.
+    #[cfg(test)]
+    pub(crate) fn pour_essai(salves: Vec<Vec<Tir>>) -> Combat {
+        Combat {
+            instant: 0,
+            ruche: 0,
+            niveau: 0,
+            flotte: 0,
+            unites: Vec::new(),
+            sante: Vec::new(),
+            salves,
+            ruche_detruite: false,
+            lieu: None,
+            flotte_detruite: false,
+            defense: None,
+            raid: None,
+            interception: None,
+            meteo: None,
+        }
+    }
+}
+
 /// Un petit hasard déterministe (splitmix64).
 pub(crate) struct Hasard(u64);
 
@@ -335,12 +365,17 @@ pub(crate) struct Profil {
     pub(crate) kamikaze: bool,
     /// D973 : sa résistance (les PV de son châssis ÷ `pv_reference`) : les dégâts reçus sont divisés par elle.
     pub(crate) pv: f64,
+    /// D982 : les générations de ses missiles d'assaut et de ses contre-mesures, la plus haute d'abord.
+    pub(crate) missiles: Vec<u8>,
+    pub(crate) contremesures: Vec<u8>,
 }
 
 impl Profil {
     /// Une unité qui ne tire pas (la base).
     pub(crate) fn batiment(d: &Donnees, blindage: f64) -> Profil {
         Profil {
+            missiles: Vec::new(),
+            contremesures: Vec::new(),
             armes: Vec::new(),
             armure: d.flottes.combat.armure_batiments,
             blindage,
@@ -376,9 +411,16 @@ pub(crate) fn armer(d: &Donnees, objet: &str, n: f64, stock: &mut BTreeMap<Strin
 /// D862 : les véhicules du camp `camp` qui ont combattu ont tiré les munitions de la soute de leur flotte.
 pub(crate) fn consommer(d: &Donnees, flotte: &mut Flotte, combat: &Combat, camp: Camp) {
     let mut soute = std::mem::take(&mut flotte.soute);
-    for u in combat.unites.iter().filter(|u| u.camp == camp) {
-        if let Some(v) = u.vaisseau.and_then(|i| flotte.vaisseaux.get(i)) {
+    for (j, u) in combat
+        .unites
+        .iter()
+        .enumerate()
+        .filter(|(_, u)| u.camp == camp)
+    {
+        if let Some(v) = u.vaisseau.and_then(|i| flotte.vaisseaux.get_mut(i)) {
             profil_vehicule(d, v, &mut soute);
+            // D982 : ses missiles tirés et ses contre-mesures dépensées.
+            crate::missiles::depenser(d, v, combat, j);
         }
     }
     flotte.soute = soute;
@@ -461,7 +503,11 @@ pub(crate) fn profil_vehicule(
     // D975 : et les points de défense du châssis.
     let blindage =
         blindage + plaques + fiche.map_or(0.0, |f| f.defense_points * r.blindage_point_chassis);
+    // D982 : les missiles de son Lance-missiles.
+    let (missiles, contremesures) = crate::missiles::arsenal(d, v);
     Profil {
+        missiles,
+        contremesures,
         armes,
         armure,
         blindage: (blindage / (blindage + r.blindage_moitie)).min(r.blindage_max),
@@ -492,6 +538,8 @@ pub(crate) fn profil_tourelle(
         armes.push(arme);
     }
     Profil {
+        missiles: Vec::new(),
+        contremesures: Vec::new(),
         armes,
         armure: r.armure_batiments,
         blindage: r.defense.blindage_tourelle,
@@ -505,6 +553,8 @@ pub(crate) fn profil_tourelle(
 pub(crate) fn profil_garde(d: &Donnees) -> Profil {
     let garde = &d.securite.garde;
     Profil {
+        missiles: Vec::new(),
+        contremesures: Vec::new(),
         armes: vec![Arme {
             puissance: garde.puissance * d.flottes.combat.puissance_par_point,
             attaque: garde.attaque,
@@ -576,6 +626,8 @@ pub fn jouer(
                 genre: genre.into(),
             });
             profils.push(Profil {
+                missiles: Vec::new(),
+                contremesures: Vec::new(),
                 armes: vec![Arme {
                     puissance: t.puissance * r.puissance_par_point,
                     attaque: t.attaque,
@@ -644,6 +696,8 @@ fn profil_essaim(d: &Donnees, genre: &str) -> Profil {
         );
     }
     Profil {
+        missiles: Vec::new(),
+        contremesures: Vec::new(),
         armes,
         armure: fiche.map_or(Armure::Legere, |g| g.armure),
         blindage: fiche.map_or(0.0, |g| g.blindage),
@@ -688,8 +742,14 @@ pub(crate) fn echanger(
 ) -> (Vec<Vec<f64>>, Vec<Vec<Tir>>) {
     let r = &d.flottes.combat;
     let chance = precision(d, meteo);
+    // D982 : les missiles d'assaut partent avant le premier échange.
+    let (apres, missiles) = crate::missiles::salve(d, unites, profils, &sante, &mut hasard);
     let mut toutes = vec![sante];
     let mut salves = Vec::new();
+    if !missiles.is_empty() {
+        toutes.push(apres);
+        salves.push(missiles);
+    }
     for _ in 0..r.salves_max {
         let avant = toutes.last().cloned().unwrap_or_default();
         let cible_debout = unites
@@ -763,6 +823,8 @@ pub(crate) fn echanger(
                     vers,
                     touche,
                     degats,
+                    missile: false,
+                    contremesure: None,
                 });
             }
         }

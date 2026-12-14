@@ -228,3 +228,33 @@ mal découpé n'est pas perdu : il part en ferraille, que le Recycleur reprend a
 **D339 · 14/12/2026 · L'Assembleuse gagne une ligne tous les 10 niveaux** (Jonathan, 14/12, Q-ING12 : « l'assembleuse donne
 1 ligne tous les 10 niveaux ») : provisoirement lu comme 1 ligne à la construction, puis une de plus aux niveaux 10, 20… (1 + ⌊n/10⌋,
 11 lignes au niveau 100). Le nombre de lignes de la Façonneuse reste à fixer (même règle provisoire dans la maquette). Rien n'est codé.
+
+**D340 · 14/12/2026 · Machines et tapis des lignes achetés à la Métropole** (Jonathan, 14/12 : « les machines doivent être achetées
+à la Métropole à une entreprise, le nombre qu'on peut en placer dépend de combien on en a, pareil pour les tapis » ; lignes
+programmables) : machines de la Façonneuse et de l'Assembleuse, bras, rails et tapis s'achètent à la Métropole auprès d'une
+entreprise (laquelle : Q-ING16). On ne pose sur une ligne que ce qu'on possède ; plus de « places d'outils » fixes. Maquette,
+provisoire : le stock d'un bâtiment est partagé entre ses lignes (Q-ING17). Rien n'est codé.
+
+**D341 · 14/12/2026 · La Façonneuse gagne aussi une ligne tous les 10 niveaux** (Jonathan, 14/12, Q-ING12 : « oui ») : même règle
+que l'Assembleuse (D339). Rien n'est codé.
+
+**D342 · 14/12/2026 · Configurer, valider, sauvegarder, puis produire** (Jonathan, 14/12, Q-ING13) : la page du bâtiment liste
+toutes les lignes disponibles ; chacune a un bouton **Configurer** qui ouvre la page de montage (le mini-jeu). Le joueur y monte
+sa ligne ; si le **prototype est validé** (tout le flux est conforme au produit voulu), il **sauvegarde** et revient à la page du
+bâtiment, où le bouton **Produire** donne le temps de réalisation et le résultat de sa configuration (par ex. 1 lingot de fer
+→ 1 vis et x débris de métal). Pas de temps d'arrêt pour changer de produit : une ligne réglée pour des plaques ne sort
+simplement pas de vis ; seul un flux entièrement conforme permet de lancer la production réelle. Pour s'améliorer, le joueur
+reconfigure. Rien n'est codé.
+
+**D343 · 14/12/2026 · Un seul exemple, pour le tutoriel ; garde-fou de production** (Jonathan, 14/12, Q-ING14) : une ligne d'exemple
+sert au tutoriel ; ensuite le joueur se débrouille. Le serveur veille à ce qu'une production ne donne jamais plus que ce que la
+matière permet (contrôle de la matière entrée contre les pièces et débris sortis), en garde-fou contre un bug ou un abus.
+Rien n'est codé.
+
+**D344 · 14/12/2026 · Débris de métal : vendus ou broyés par un autre bâtiment** (Jonathan, 14/12, Q-ING15) : la chute de la
+Façonneuse s'appelle **débris de métal** ; elle pourra être vendue ou broyée, rôle d'un autre bâtiment, hors de ce chantier
+(précise D338). Rien n'est codé.
+
+**D345 · 14/12/2026 · Les machines coûtent des MW, les bras des MW et du CPU** (Jonathan, 14/12) : chaque machine posée sur une
+ligne consomme de la puissance (MW) ; chaque bras consomme des MW et du CPU. Chiffres de la maquette provisoires (Q-ING18).
+Rien n'est codé.
