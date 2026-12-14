@@ -278,32 +278,39 @@ fn flux(
     let part =
         facteur * part_foreuse * corrompue * ouverte * crate::effort::facteur_extraction(d, etat);
     let par_ligne = p.foreuse.par_ligne(etat.niveau(IdBatiment::Foreuse)).max(1);
-    // D988 : à sa profondeur, le sous-sol ne donne que ses roches (la roche brute de la planète à −50 m) ; sans
-    // profondeur décrite, le mélange de roches.toml.
-    let profond = crate::recherches::melange_sous_sol(d, etat);
-    let melange: Vec<(&str, f64)> = if profond.is_empty() {
-        d.roches.melange_sous_sol()
-    } else {
-        profond.iter().map(|(r, q)| (r.as_str(), *q)).collect()
-    };
     let dans = |roche: &str| cle_dans(IdBatiment::Foreuse, roche);
-    // D988 : ce que les ROBX tirent de chaque source, puis son plafond à sa profondeur (en jeu libre).
-    let mut par_source: BTreeMap<&str, f64> = BTreeMap::new();
+    // D988, D993 : ce que les ROBX tirent de chaque source à la profondeur de leur ligne, puis le plafond de cette
+    // profondeur, partagé par les lignes qui y creusent la même source (en jeu libre).
+    let mut par_source: BTreeMap<(&str, u32), f64> = BTreeMap::new();
     for (position, kg_h) in robots.par_robot.iter().enumerate() {
+        let ligne = position / par_ligne;
         let source = etat
             .foreuse
             .sources
-            .get(position / par_ligne)
+            .get(ligne)
             .map_or(SOUS_SOL, String::as_str);
-        *par_source.entry(source).or_insert(0.0) += kg_h * part;
+        let m = crate::recherches::m_ligne(d, etat, ligne);
+        *par_source.entry((source, m)).or_insert(0.0) += kg_h * part;
     }
     let mut plafonne = false;
     let mut brut = 0.0;
-    for (source, tire) in par_source {
-        let plafond = if libre {
-            crate::recherches::plafond_kg_h(d, etat, source).map(|p| p * part.min(1.0))
+    for ((source, m), tire) in par_source {
+        let niveau = crate::recherches::niveaux(d, source)
+            .iter()
+            .find(|n| n.m == m);
+        let plafond = match niveau {
+            Some(n) if libre => Some(crate::recherches::plafond_kg_h(d, n) * part.min(1.0)),
+            _ => None,
+        };
+        // À sa profondeur, le sous-sol ne donne que ses roches (la roche brute de la planète à −50 m) ; sans
+        // profondeur décrite, le mélange de roches.toml.
+        let profond = niveau
+            .map(crate::recherches::melange_sous_sol)
+            .unwrap_or_default();
+        let melange: Vec<(&str, f64)> = if profond.is_empty() {
+            d.roches.melange_sous_sol()
         } else {
-            None
+            profond.iter().map(|(r, q)| (r.as_str(), *q)).collect()
         };
         let kg = match plafond {
             Some(p) if tire > p + 1e-9 => {
@@ -1035,6 +1042,8 @@ mod tests {
         etat.foreuse.robots.extend([1, 1, 1, 1]);
         // D988 : le sous-sol à −100 m, pour que son plafond ne borne pas les 6 ROBX mesurés ici.
         etat.recherches.insert("sous_sol_100m".into());
+        // D993 : chaque ligne creuse à −100 m.
+        etat.foreuse.profondeurs = vec![100; 8];
         let bilan = calculer(&etat);
         assert!(
             (bilan.demande_mw - 58.5).abs() < 1e-9,

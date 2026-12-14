@@ -658,6 +658,17 @@ export function placesModules(catalogue: Donnees, vue: VueBase, batiment: IdBati
 /** D917 : les bâtiments rangés comme la Centrale, une sous-page Fonctionnement qui résume et une par ligne. */
 export const A_LIGNES: IdBatiment[] = ['foreuse', 'raffinerie', 'chantier'];
 
+/** D993 : la profondeur (en m) où creuse une ligne de l'Excavation : celle choisie si ses recherches sont faites, sinon la
+ *  moins profonde de sa source (comme `moteur::recherches::profondeur_ligne`). */
+export function profondeurLigne(catalogue: Donnees, vue: VueBase, ligne: number): number {
+  const source = vue.etat.foreuse.sources[ligne] ?? 'sous_sol';
+  const p = catalogue.production.foreuse.profondeur;
+  const niveaux = [...(source === 'sous_sol' ? p.sous_sol : p.gisement)].sort((a, b) => a.m - b.m);
+  const voulue = vue.etat.foreuse.profondeurs?.[ligne];
+  const ouverte = (r: string | null | undefined) => !r || vue.etat.recherches.includes(r);
+  return (niveaux.find((n) => n.m === voulue && ouverte(n.recherche)) ?? niveaux[0])?.m ?? 0;
+}
+
 /** D917 : le nombre de lignes ouvertes d'un bâtiment à son niveau. */
 export function nombreLignes(catalogue: Donnees, vue: VueBase, batiment: IdBatiment): number {
   const niveau = vue.etat.batiments[batiment]?.niveau ?? 0;

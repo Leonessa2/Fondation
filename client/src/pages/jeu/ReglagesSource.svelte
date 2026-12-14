@@ -2,9 +2,13 @@
   // D887 : les réglages d'une ligne de l'Excavation, ouverts par son bouton « Réglages » : ce que la ligne
   // excave. Le sous-sol de la planète (des roches brutes au hasard) ou l'un des gisements de l'emplacement de
   // la base (D277, D279), qui ne donne que sa roche. Un changement bloque la ligne un moment (D838).
+  // D993 (Jonathan : « je dois choisir ce que je veux excaver, puis à quelle profondeur, selon ce que j'ai débloqué ») :
+  // la source, puis sa profondeur parmi celles ouvertes par les recherches ; le plafond d'une profondeur est partagé
+  // par les lignes qui y creusent la même source. Un seul délai pour les deux (5 min).
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
-  import { dureeJeuReel, remplir } from '../../lib/format';
+  import { dureeJeuReel, nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
+  import { profondeurLigne } from '../../lib/batiments';
   import { SIGNES } from '../../lib/icones';
   import { BANNIERES, photoObjet } from '../../lib/images';
   import { TUTO } from '../../lib/visio.svelte';
@@ -22,17 +26,36 @@
   const choix = $derived([SOUS_SOL, ...(libre ? (vue.etat.foreuse.gisements ?? []) : [])]);
   const nom = (id: string) => (id === SOUS_SOL ? t.sources.sous_sol : nomObjet(id));
   const detail = (id: string) => (id === SOUS_SOL ? t.melange : t.gisement_seul);
+  const tr = textes.jeu.recherches;
+  const nomsRecherches: Record<string, { nom: string }> = tr.liste;
+  const prof = jeu.catalogue!.production.foreuse.profondeur;
+  /** Les profondeurs d'une source, de la moins profonde à la plus profonde. */
+  const niveaux = (id: string) => [...(id === SOUS_SOL ? prof.sous_sol : prof.gisement)].sort((a, b) => a.m - b.m);
+  const ouverte = (r: string | null | undefined) => !r || vue.etat.recherches.includes(r);
+  const ici = (m: number) => (m === 0 ? tr.surface : remplir(tr.a_m, { m }));
+  /** La profondeur où creuse la ligne : celle choisie si elle est ouverte, sinon la moins profonde. */
+  const mActuel = $derived(profondeurLigne(jeu.catalogue!, vue, ligne));
 
-  let visee = $state<string | null>(null);
+  /** La source qu'on règle (d'abord celle de la ligne), puis la profondeur visée. */
+  let source = $state<string | null>(null);
+  let visee = $state<{ source: string; m: number } | null>(null);
+  const reglee = $derived(source ?? actuelle);
   $effect(() => {
     void ligne;
+    source = null;
     visee = null;
   });
+  const libelle = (v: { source: string; m: number }) =>
+    niveaux(v.source).length > 1 ? `${nom(v.source)} · ${ici(v.m)}` : nom(v.source);
   function valider() {
     if (visee === null) return;
-    const source = visee;
+    const v = visee;
     visee = null;
-    void agir({ type: 'choisir_source', ligne, source }, remplir(t.choisie, { n: ligne + 1, nom: nom(source) }));
+    source = null;
+    void agir(
+      { type: 'choisir_source', ligne, source: v.source, profondeur: v.m },
+      remplir(t.choisie, { n: ligne + 1, nom: libelle(v) }),
+    );
   }
 </script>
 
@@ -44,10 +67,13 @@
       <button
         class="source"
         class:prise
-        class:visee={visee === id}
+        class:visee={reglee === id && !prise}
         aria-pressed={prise}
-        disabled={jeu.occupe || !libre || prise || attente > 0}
-        onclick={() => (visee = visee === id ? null : id)}
+        disabled={jeu.occupe || !libre || attente > 0}
+        onclick={() => {
+          source = id;
+          visee = null;
+        }}
       >
         <img src={id === SOUS_SOL ? BANNIERES.foreuse : (photoObjet(id) ?? BANNIERES.foreuse)} alt="" />
         <span class="texte">
@@ -60,6 +86,30 @@
   {/each}
 </ul>
 
+<!-- D993 : la profondeur de la source réglée, parmi celles ouvertes par les recherches. -->
+{#if libre && niveaux(reglee).length > 0}
+  <p class="lab">{remplir(t.profondeur_de, { nom: nom(reglee) })}</p>
+  <ul class="profondeurs">
+    {#each niveaux(reglee) as n (n.m)}
+      {@const prise = reglee === actuelle && n.m === mActuel}
+      {@const libreIci = ouverte(n.recherche)}
+      <li>
+        <button
+          class="profondeur"
+          class:prise
+          class:visee={visee?.source === reglee && visee.m === n.m}
+          disabled={jeu.occupe || prise || !libreIci || attente > 0}
+          onclick={() => (visee = { source: reglee, m: n.m })}
+        >
+          <b>{ici(n.m)}</b>
+          <span>{remplir(t.plafond_partage, { m3: nombre(n.plafond_m3h), kg: nombre(n.plafond_m3h * prof.kg_par_m3) })}</span>
+          {#if prise}<em class="ok">{t.en_cours}</em>{:else if !libreIci}<em class="wa">{remplir(t.apres_recherche, { nom: nomsRecherches[n.recherche ?? '']?.nom ?? '' })}</em>{/if}
+        </button>
+      </li>
+    {/each}
+  </ul>
+{/if}
+
 {#if !libre}
   <p class="note">{t.aucun_gisement_court}</p>
 {:else if choix.length === 1}
@@ -68,7 +118,7 @@
 
 {#if visee !== null}
   <div class="valider" role="alertdialog" aria-label={t.excave}>
-    <p><b>{remplir(t.changer_vers, { n: ligne + 1, nom: nom(visee) })}</b></p>
+    <p><b>{remplir(t.changer_vers, { n: ligne + 1, nom: libelle(visee) })}</b></p>
     <p>{remplir(t.changer_delai, { temps: dureeJeuReel(delai) })}</p>
     <button class="btn plein bloc" disabled={jeu.occupe} onclick={valider}>{t.valider}</button>
     <button class="btn sm ghost bloc" onclick={() => (visee = null)}>{t.annuler}</button>
@@ -143,6 +193,62 @@
     letter-spacing: 1.2px;
     text-transform: uppercase;
     color: #5fe0a0;
+  }
+  .profondeurs {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+  }
+  .profondeur {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid rgba(120, 190, 255, 0.25);
+    background: rgba(4, 10, 22, 0.7);
+    color: #e8f3ff;
+    text-align: left;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .profondeur b {
+    font: 600 14px var(--mono);
+  }
+  .profondeur span {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    color: #9fb6cf;
+  }
+  .profondeur em {
+    font: 600 10px var(--titre);
+    font-style: normal;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+  }
+  .profondeur .ok {
+    color: #5fe0a0;
+  }
+  .profondeur .wa {
+    color: #ffcf7a;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .profondeur:hover:not(:disabled),
+  .profondeur.visee {
+    border-color: #43d1ff;
+  }
+  .profondeur.prise {
+    border-color: #5fe0a0;
+    cursor: default;
+  }
+  .profondeur:disabled:not(.prise) {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
   .valider {
     padding: 10px;

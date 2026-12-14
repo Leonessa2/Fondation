@@ -28,6 +28,26 @@ pub struct ReglesIris {
     /// La durée du passage, en secondes réelles.
     #[ts(type = "number")]
     pub duree_s: i64,
+    /// D993 : les seuls véhicules qui passent l'Iris (toute la flotte en est faite) ; eux ne sautent pas dans
+    /// l'hyperespace.
+    pub vehicules: Vec<String>,
+}
+
+/// D993 : une flotte qui ne saute pas dans l'hyperespace (elle compte un véhicule réservé à l'Iris).
+pub fn sans_hyperespace(d: &Donnees, flotte: &crate::flottes::Flotte) -> bool {
+    flotte
+        .vaisseaux
+        .iter()
+        .any(|v| d.capitale.iris.vehicules.contains(&v.modele))
+}
+
+/// D993 : une flotte que l'Iris laisse passer : rien que des véhicules qui lui sont réservés.
+pub fn passe_l_iris(d: &Donnees, flotte: &crate::flottes::Flotte) -> bool {
+    !flotte.vaisseaux.is_empty()
+        && flotte
+            .vaisseaux
+            .iter()
+            .all(|v| d.capitale.iris.vehicules.contains(&v.modele))
 }
 
 /// Une roche que vend une mine, au kg.
@@ -153,6 +173,9 @@ pub fn franchir(
     }
     let iris = point_iris(d);
     let choisie = crate::actions::flotte_sur_place(d, etat, flotte, iris)?;
+    if !passe_l_iris(d, choisie) {
+        return Err(Refus::IrisLogistique);
+    }
     if choisie.colis.is_some() {
         return Err(Refus::FlotteOccupee);
     }
@@ -258,13 +281,13 @@ mod tests {
 
     const T: i64 = 1_797_206_400;
 
-    /// Une base en jeu libre avec un buggy (il roule : il suit le terrain) à sa porte.
-    fn avec_buggy(d: &Donnees) -> EtatBase {
+    /// Une base en jeu libre avec un véhicule à sa porte.
+    fn avec(d: &Donnees, modele: &str) -> EtatBase {
         let mut etat = EtatBase::arrivee_avec(d, T);
         etat.tutoriel = TUTO_LIBRE;
         etat.tx = 10_000;
         let mut flotte = Flotte::vide(etat.position(d));
-        flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, modele));
         flotte.soute.insert("carburant".into(), 500.0);
         etat.flottes.push(flotte);
         etat
@@ -274,7 +297,7 @@ mod tests {
     fn l_iris_et_les_mines_sont_joignables_sur_chaque_planete() {
         for planete in PLANETES_OUVERTES {
             let d = donnees_de(planete);
-            let etat = avec_buggy(d);
+            let etat = avec(d, "buggy");
             let n = etat.flottes.len() - 1;
             let mut points = vec![("iris".to_string(), point_iris(d))];
             for m in &d.capitale.mines {
@@ -292,7 +315,7 @@ mod tests {
     #[test]
     fn une_mine_vend_ses_roches_a_une_flotte_arretee_devant() {
         let d = crate::donnees::donnees();
-        let mut etat = avec_buggy(d);
+        let mut etat = avec(d, "buggy");
         let n = etat.flottes.len() - 1;
         let mine = &d.capitale.mines[0];
         let a = &mine.article[0];
@@ -307,8 +330,38 @@ mod tests {
     #[test]
     fn une_flotte_passe_l_iris_et_revient_en_payant_sur_place() {
         let d = crate::donnees::donnees();
-        let mut etat = avec_buggy(d);
+        // D993 : un buggy ne passe pas l'Iris ; un Logistique, si.
+        let mut etat = avec(d, "buggy");
         let n = etat.flottes.len() - 1;
+        etat.flottes[n].position = point_iris(d);
+        let ville = d
+            .metropole
+            .planetes
+            .iter()
+            .find(|p| p.id == "aliare")
+            .unwrap()
+            .villes[0]
+            .clone();
+        assert_eq!(
+            franchir(d, &mut etat, n, &ville, T),
+            Err(Refus::IrisLogistique)
+        );
+        let mut etat = avec(d, "logistique");
+        let n = etat.flottes.len() - 1;
+        // Pas d'hyperespace pour lui.
+        assert_eq!(
+            jouer_avec(
+                d,
+                &mut etat,
+                &Action::Sauter {
+                    flotte: n,
+                    ville: ville.clone(),
+                    zone: None,
+                },
+                T
+            ),
+            Err(Refus::SansHyperespace)
+        );
         etat.flottes[n].position = point_iris(d);
         let ville = d
             .metropole
@@ -331,11 +384,8 @@ mod tests {
             jouer_avec(d, &mut etat, &rentrer, arrivee),
             Err(Refus::TxInsuffisants)
         );
-        // D992 : un buggy ne rentre pas par l'hyperespace.
-        assert_eq!(
-            jouer_avec(d, &mut etat, &Action::RentrerSaut { flotte: n }, arrivee),
-            Err(Refus::NeVolePas)
-        );
+        // D993 : un Logistique ne rentre pas par l'hyperespace.
+        assert!(jouer_avec(d, &mut etat, &Action::RentrerSaut { flotte: n }, arrivee).is_err());
         crate::change::crediter(&mut etat, "aliare", 1_000);
         jouer_avec(d, &mut etat, &rentrer, arrivee).unwrap();
         let retour = etat.flottes[n].saut.as_ref().unwrap().arrivee;

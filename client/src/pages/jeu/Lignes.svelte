@@ -4,6 +4,7 @@
   // les lignes dans l'ordre ; un clic ouvre leur fiche dans le visiophone. Dessin de la maquette v4
   // (D590) : par ligne, l'entrée → les robots → la réserve de l'Entrepôt.
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { profondeurLigne } from '../../lib/batiments';
   import { cheminBatiment } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
   import { dureeJeuReel, nombre, poids, remplir } from '../../lib/format';
@@ -24,6 +25,7 @@
   let { vue, seule = null }: { vue: VueBase; seule?: number | null } = $props();
 
   const t = textes.jeu.mine;
+  const tr = textes.jeu.recherches;
   const tm = textes.jeu.modules_ligne;
   const tp = textes.jeu.production;
   const noms: Record<string, { nom: string }> = textes.jeu.batiments;
@@ -111,13 +113,17 @@
         <CarteMachine
           image={ligne.source === SOUS_SOL ? BANNIERES.foreuse : photoObjet(ligne.source)}
           titre={nomSource(ligne.source)}
-          sous={ligne.source === SOUS_SOL
-            ? choixSources.length === 1
-              ? `${t.gisement} : ${t.aucun_gisement_court}`
-              : libre
-                ? t.melange
-                : nomObjet(r.objet)
-            : t.gisement_mine}
+          sous={!libre
+            ? ligne.source === SOUS_SOL
+              ? nomObjet(r.objet)
+              : t.gisement_mine
+            : `${profondeurLigne(jeu.catalogue!, vue, ligne.i) === 0 ? tr.surface : remplir(tr.a_m, { m: profondeurLigne(jeu.catalogue!, vue, ligne.i) })} · ${
+                ligne.source === SOUS_SOL
+                  ? choixSources.length === 1
+                    ? `${t.gisement} : ${t.aucun_gisement_court}`
+                    : t.melange
+                  : t.gisement_mine
+              }`}
           hauteur={100}
         />
         <!-- D887 : ce que la ligne excave se règle dans le visiophone (sous-sol ou gisements de la base). -->

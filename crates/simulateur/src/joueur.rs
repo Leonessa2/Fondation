@@ -827,6 +827,37 @@ fn investir(
             }
         }
     }
+    // D993 : une profondeur ouverte se choisit ligne par ligne ; plafonnée, une ligne sur deux descend à la plus
+    // profonde (le plafond est partagé par profondeur : en garder à chacune double ce qu'on tire).
+    if plafond {
+        let lignes = d
+            .production
+            .foreuse
+            .lignes(etat.niveau(IdBatiment::Foreuse));
+        for ligne in (0..lignes).step_by(2) {
+            let source = etat
+                .foreuse
+                .sources
+                .get(ligne)
+                .cloned()
+                .unwrap_or_else(|| moteur::donnees::SOUS_SOL.to_string());
+            let profonde = moteur::recherches::niveaux(d, &source)
+                .iter()
+                .filter(|n| moteur::recherches::faite(etat, n.recherche.as_deref()))
+                .map(|n| n.m)
+                .max();
+            if let Some(m) = profonde {
+                if moteur::recherches::m_ligne(d, etat, ligne) != m {
+                    let action = Action::ChoisirSource {
+                        ligne,
+                        source,
+                        profondeur: Some(m),
+                    };
+                    j.essai(etat, &action, t, true);
+                }
+            }
+        }
+    }
     // Charbon pour la Centrale de génération I.
     let b = bilan::calculer_avec(d, etat);
     let chaudiere_qui_brule = etat

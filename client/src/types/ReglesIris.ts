@@ -15,4 +15,9 @@ peage_tx: number,
 /**
  * La durée du passage, en secondes réelles.
  */
-duree_s: number, };
+duree_s: number, 
+/**
+ * D993 : les seuls véhicules qui passent l'Iris (toute la flotte en est faite) ; eux ne sautent pas dans
+ * l'hyperespace.
+ */
+vehicules: Array<string>, };

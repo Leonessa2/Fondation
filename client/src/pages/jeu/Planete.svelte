@@ -11,6 +11,7 @@
     NIVEAUX,
     RANG,
     TAILLES,
+    TAILLES_INFRA,
     STATION,
     TAILLE_FLOTTE,
     TAILLE_HORDE,
@@ -1238,13 +1239,14 @@
     return RANG[l.couche];
   }
   function tailleDe(l: Lieu): number {
-    const t = (l.id === 'horde' ? TAILLE_HORDE : TAILLES[l.couche])[niveau];
+    const t = (l.infra ? TAILLES_INFRA[l.infra] : l.id === 'horde' ? TAILLE_HORDE : TAILLES[l.couche])[niveau];
     return t > 0 ? t : 22;
   }
   /** Montré à ce zoom : les caisses et points d'intérêt à partir de K4, les ruches en K42 (D569, D702). */
   function montreA(l: Lieu): boolean {
     if (l.id === choisi || l.id === vise || l.id === 'horde' || presente === l.couche || presente === l.id) return true;
     if (l.couche === 'essaim' && (presente === 'essaim' || presente === 'nid')) return true;
+    if (l.infra) return TAILLES_INFRA[l.infra][niveau] > 0;
     return TAILLES[l.couche][niveau] > 0;
   }
   /** Les dangers qui cachent ce qu'ils couvrent : brouillard, fumées, nuage magnétique (D615). */

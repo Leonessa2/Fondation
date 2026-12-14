@@ -322,3 +322,17 @@ de l'Assembleuse viennent des recettes du jeu ; il y a des générations de mach
 (exemple : la Façonneuse fait un disque cranté et des plaques, avec des vis et de l'électronique on assemble une découpeuse),
 dans l'esprit de Satisfactory. On peut aussi les acheter à une nouvelle enseigne industrielle de la Métropole. À détailler
 (liste des pièces et des générations, enseigne et prix). Rien n'est codé.
+
+**D359 · 14/12/2026 · Mains vides ; débris de chaque métal ; tapis = surface** (Jonathan, 14/12) : on doit pouvoir n'avoir rien
+dans les mains (un second clic sur la machine tenue, ou Échap, la repose ; plus rien n'est pris au départ). Il y a des débris de
+tous les métaux (débris de fer, de cuivre ; une pièce bimétal jetée donnera des débris mélangés). Mettre plein de tapis n'est pas
+économe : la surface allonge le temps (D356) et les tapis prennent des MW ; l'exemple du tuto devient compact. Rien n'est codé.
+
+**D360 · 14/12/2026 · Essai de la superposition (à confirmer, Q-ING31)** (idée de Jonathan, « pas sûr que ce soit bon ») : le
+lingot est épais, deux couches de 4 × 2 (16 cubes). Les pièces fines font une couche (vis 1 × 1 × 1, fil 2 × 1 × 1, plaque
+2 × 2 × 1, barre 4 × 1 × 1 ; disque et tuyau viennent de la plaque) ; seule la poutre garde les deux couches (lingot entier).
+Machines : **Dédoubleuse** (sépare les couches), **Empileuse** (pose un bloc sur un autre), **Soudeuse** (soude deux blocs côte à
+côte), **Fraiseuse à réglage** (retire des rangées). **IPN** : 4 lingots, deux soudés devant, deux de ces blocs empilés
+(4 × 4 × 4), puis la Fraiseuse retire les deux rangées du milieu de chaque côté : ailes de 4, âme de 2, 48 cubes, 16 en débris.
+Le bimétal n'est pas à la Façonneuse : l'Assembleuse mariera plaque de métal et circuit électronique. Plateau vu à 35° (vue
+penchée sur tout le plateau). Rien n'est codé.

@@ -739,12 +739,13 @@
       {c.production.foreuse.robots_par_case} robots par ligne ({c.production.foreuse.places_niveau_0} au niveau 0). Chaque ligne puise dans le
       sous-sol (tout le monde l’a) ou dans un des deux gisements de la base, ceux de son emplacement : un de volume, un rare
       (D279, une roche chacun, inépuisables ; ceux des voisins restent secrets). La quantité ne dépend que des robots de la ligne.
-      Chaque roche donne 40 % de minerai exotique (D282), la roche brute du sous-sol 70 % (D988). <b>Profondeur</b> (D988) :
-      chaque source travaille à sa plus grande profondeur ouverte, sous un plafond (un ROBX Gen I tire 10 m³/h, soit
-      {nombre(c.production.foreuse.profondeur.kg_par_m3, 1)} kg par m³) : sous-sol {c.production.foreuse.profondeur.sous_sol.map((n) => `à −${n.m} m ${nombre(n.plafond_m3h)} m³/h`).join(', ')} (toutes ses lignes ensemble) ;
+      Chaque roche donne 40 % de minerai exotique (D282), la roche brute du sous-sol 70 % (D988). <b>Profondeur</b> (D988, D993) :
+      chaque ligne choisit dans ses Réglages sa source, puis sa profondeur parmi celles ouvertes (un seul délai de
+      {dureeJeuReel(c.production.foreuse.delai_source_s)} pour les deux). Chaque profondeur a un plafond, partagé par les lignes qui y creusent la même source (un ROBX Gen I tire 10 m³/h, soit
+      {nombre(c.production.foreuse.profondeur.kg_par_m3, 1)} kg par m³) : sous-sol {c.production.foreuse.profondeur.sous_sol.map((n) => `à −${n.m} m ${nombre(n.plafond_m3h)} m³/h`).join(', ')} (sa roche brute à −50 m, d’autres roches plus bas) ;
       chaque gisement {c.production.foreuse.profondeur.gisement.map((n) => `${n.m === 0 ? 'en surface' : `à −${n.m} m`} ${nombre(n.plafond_m3h)} m³/h`).join(', ')}. Une <b>recherche</b>
       (encadré de l’Excavation et de la Centrale : {c.production.recherche.map((r) => `${nombre(r.prix_tx)} TX`).join(', ')}, une à la fois, une durée)
-      ouvre la profondeur suivante, et les nappes profondes des pompes. Pendant la prise en main, pas de plafond, et le sous-sol donne du
+      ouvre une profondeur de plus aux Réglages des lignes, et les nappes profondes des pompes. Pendant la prise en main, pas de plafond, et le sous-sol donne du
       {nomObjet(c.production.foreuse.objet).toLowerCase()}. Un robot au travail occupe 1 CPU et ne compte pas dans le stockage.
     </p>
     <p class="note">
@@ -1007,15 +1008,15 @@
 
     <h3 id="wiki-iris">L’Iris et les mines industrielles (D989)</h3>
     <p class="note">
-      L’<b>Iris</b>, porte de la Capitale (pictogramme doré à lames, sur la couche de la Capitale) : une flotte arrêtée
-      devant passe vers une Métropole d’une autre planète en {duree(c.capitale.iris.duree_s)}, sans voler ni carburant,
-      pour {nombre(c.capitale.iris.peage_tx)} TX. Passage officiel : pas d’alerte, pas d’interception. Une flotte qui ne vole
-      pas (un Logistique, un buggy) peut ainsi aller commercer ailleurs. Retour par l’Iris depuis l’escale, péage payé dans
+      L’<b>Iris</b>, porte de la Capitale (pictogramme doré à lames, visible seulement de tout près, en K42) : une flotte faite
+      <b>seulement de véhicules Logistique</b>, arrêtée devant, passe vers une Métropole d’une autre planète en {duree(c.capitale.iris.duree_s)}, sans voler ni carburant,
+      pour {nombre(c.capitale.iris.peage_tx)} TX. Passage officiel : pas d’alerte, pas d’interception. Le Logistique ne saute pas dans
+      l’hyperespace : c’est sa seule route vers les autres planètes. Retour par l’Iris depuis l’escale, péage payé dans
       la monnaie de cette planète (bureau de change).
     </p>
     <p class="note">
-      Les <b>mines industrielles</b>, près de Superviseurs (pictogramme doré à chevalement) : une flotte arrêtée devant y
-      achète leurs roches brutes, 100 kg à la fois, plus cher que leur rachat chez Sellr :
+      Les <b>mines industrielles</b>, près de Superviseurs (un bloc de minerai, plus petit qu’un Superviseur, visible en K42) : une flotte à
+      quai sur la mine y achète leurs roches brutes, 100 kg à la fois, plus cher que leur rachat chez Sellr :
       {c.capitale.mine.map((m) => m.article.map((a) => `${nomObjet(a.objet)} ${nombre(a.prix_tx, 1)} TX/kg`).join(', ')).join(' ; ')}.
     </p>
 

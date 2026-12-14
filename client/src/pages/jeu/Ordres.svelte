@@ -136,7 +136,10 @@
         });
       }
     }
-    if (infra && estA(flotte, infra.iris)) {
+    // D993 : l'Iris ne laisse passer que les flottes faites de véhicules Logistique.
+    const logistique =
+      flotte.vaisseaux.length > 0 && flotte.vaisseaux.every((v) => jeu.catalogue!.capitale.iris.vehicules.includes(v.modele));
+    if (infra && logistique && estA(flotte, infra.iris)) {
       const peage = jeu.catalogue!.capitale.iris.peage_tx;
       const ailleurs = vue.change.monnaies.filter((p) => p !== 'px' && p !== vue.etat.planete);
       for (const p of jeu.catalogue!.metropole.planete.filter((p) => ailleurs.includes(p.id))) {

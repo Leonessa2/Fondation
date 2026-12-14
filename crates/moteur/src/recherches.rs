@@ -126,29 +126,48 @@ pub fn finir(etat: &mut EtatBase, instant: i64) {
 }
 
 /// La profondeur où travaille une source : la plus grande ouverte.
-pub fn profondeur<'a>(d: &'a Donnees, etat: &EtatBase, source: &str) -> Option<&'a Profondeur> {
+/// Les profondeurs d'une source : celles du sous-sol, ou celles d'un gisement.
+pub fn niveaux<'a>(d: &'a Donnees, source: &str) -> &'a [Profondeur] {
     let p = &d.production.foreuse.profondeur;
-    let niveaux = if source == SOUS_SOL {
+    if source == SOUS_SOL {
         &p.sous_sol
     } else {
         &p.gisement
-    };
+    }
+}
+
+/// D993 (Jonathan : « dans ma ligne je dois choisir ce que je veux excaver, puis à quelle profondeur, selon ce que
+/// j'ai débloqué ») : la profondeur où creuse une ligne : celle choisie si elle est ouverte, sinon la moins profonde.
+pub fn profondeur_ligne<'a>(
+    d: &'a Donnees,
+    etat: &EtatBase,
+    ligne: usize,
+) -> Option<&'a Profondeur> {
+    let source = etat
+        .foreuse
+        .sources
+        .get(ligne)
+        .map_or(SOUS_SOL, String::as_str);
+    let niveaux = niveaux(d, source);
+    let voulue = etat.foreuse.profondeurs.get(ligne).copied();
     niveaux
         .iter()
-        .filter(|n| faite(etat, n.recherche.as_deref()))
-        .max_by_key(|n| n.m)
+        .find(|n| Some(n.m) == voulue && faite(etat, n.recherche.as_deref()))
+        .or_else(|| niveaux.iter().min_by_key(|n| n.m))
 }
 
-/// Le plafond d'une source, en kg par heure (aucun : pas de profondeur décrite).
-pub fn plafond_kg_h(d: &Donnees, etat: &EtatBase, source: &str) -> Option<f64> {
-    profondeur(d, etat, source).map(|n| n.plafond_m3h * d.production.foreuse.profondeur.kg_par_m3)
+/// La profondeur d'une ligne, en m (0 sans profondeur décrite).
+pub fn m_ligne(d: &Donnees, etat: &EtatBase, ligne: usize) -> u32 {
+    profondeur_ligne(d, etat, ligne).map_or(0, |n| n.m)
 }
 
-/// Les roches que donne le sous-sol, et leur part (vide : le mélange d'avant, `roches.toml`).
-pub fn melange_sous_sol(d: &Donnees, etat: &EtatBase) -> Vec<(String, f64)> {
-    let Some(n) = profondeur(d, etat, SOUS_SOL) else {
-        return Vec::new();
-    };
+/// Le plafond d'une profondeur, en kg par heure, partagé par toutes les lignes qui y creusent la même source.
+pub fn plafond_kg_h(d: &Donnees, n: &Profondeur) -> f64 {
+    n.plafond_m3h * d.production.foreuse.profondeur.kg_par_m3
+}
+
+/// Les roches que donne le sous-sol à cette profondeur, et leur part (vide : le mélange d'avant, `roches.toml`).
+pub fn melange_sous_sol(n: &Profondeur) -> Vec<(String, f64)> {
     let total: f64 = n.roches.values().sum();
     if total <= 0.0 {
         return Vec::new();
@@ -185,22 +204,48 @@ mod tests {
         etat.foreuse.robots = vec![1; 6];
         etat.commandement.baies.push(1);
         let bilan = calculer_avec(d, &etat);
-        let plafond = plafond_kg_h(d, &etat, SOUS_SOL).unwrap();
+        let plafond = plafond_kg_h(d, &niveaux(d, SOUS_SOL)[0]);
         let foreuse = &bilan.machines[&IdBatiment::Foreuse];
         assert!(foreuse.debit_h <= plafond + 1e-9, "{}", foreuse.debit_h);
         assert_eq!(foreuse.frein, Some(Frein::Plafond));
         let brute = cle_dans(IdBatiment::Foreuse, "roche_brute");
         assert!(bilan.debits.get(&brute).copied().unwrap_or(0.0) > 0.0);
-        assert!(!bilan
-            .debits
-            .contains_key(&cle_dans(IdBatiment::Foreuse, "hematite")));
-        // À −100 m, le plafond double et d'autres roches viennent.
+        let hematite = cle_dans(IdBatiment::Foreuse, "hematite");
+        assert!(!bilan.debits.contains_key(&hematite));
+        // D993 : −100 m se choisit ligne par ligne, et seulement après la recherche.
+        let creuser = Action::ChoisirSource {
+            ligne: 0,
+            source: SOUS_SOL.into(),
+            profondeur: Some(100),
+        };
+        assert_eq!(
+            jouer_avec(d, &mut etat, &creuser, T),
+            Err(Refus::RechercheRequise)
+        );
         etat.recherches.insert("sous_sol_100m".into());
+        // La recherche seule ne change rien : la ligne reste à −50 m.
+        let bilan = calculer_avec(d, &etat);
+        assert!(bilan.machines[&IdBatiment::Foreuse].debit_h <= plafond + 1e-9);
+        jouer_avec(d, &mut etat, &creuser, T).unwrap();
+        assert_eq!(m_ligne(d, &etat, 0), 100);
+        // À −100 m, son plafond à elle (le double) et d'autres roches.
         let bilan = calculer_avec(d, &etat);
         assert!(bilan.machines[&IdBatiment::Foreuse].debit_h > plafond + 1.0);
-        assert!(bilan
-            .debits
-            .contains_key(&cle_dans(IdBatiment::Foreuse, "hematite")));
+        assert!(bilan.debits.contains_key(&hematite));
+        // D993 : un seul délai (5 min) pour la source et la profondeur.
+        let remonter = Action::ChoisirSource {
+            ligne: 0,
+            source: SOUS_SOL.into(),
+            profondeur: Some(50),
+        };
+        assert_eq!(
+            jouer_avec(d, &mut etat, &remonter, T + 10),
+            Err(Refus::SourceTropTot)
+        );
+        assert_eq!(m_ligne(d, &etat, 0), 100);
+        let delai = d.production.foreuse.delai_source_s;
+        jouer_avec(d, &mut etat, &remonter, T + delai).unwrap();
+        assert_eq!(m_ligne(d, &etat, 0), 50);
     }
 
     #[test]

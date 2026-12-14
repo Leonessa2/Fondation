@@ -642,6 +642,11 @@ pub struct EtatForeuse {
     #[serde(default)]
     #[ts(type = "Array<number>")]
     pub changements: Vec<i64>,
+    /// D993 : la profondeur (en m) que creuse chaque ligne, choisie avec sa source parmi celles ouvertes par les
+    /// recherches (absente : la moins profonde).
+    #[serde(default)]
+    #[ts(type = "Array<number>")]
+    pub profondeurs: Vec<u32>,
     /// D943 : les lignes où est posé un module de vidage (rangs, dans l'ordre).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(type = "Array<number>")]
@@ -783,6 +788,7 @@ impl EtatBase {
                 sources: Vec::new(),
                 gisements: Vec::new(),
                 changements: Vec::new(),
+                profondeurs: Vec::new(),
                 vidages: Vec::new(),
             },
             raffinerie: EtatRaffinerie::default(),

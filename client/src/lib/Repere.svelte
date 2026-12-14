@@ -3,7 +3,7 @@
   // carte » et « Couleurs et tailles des repères »). Une couleur, un rôle (D701) : cyan = toi, gris = les
   // autres colons, blanc, or et noir = les lieux du monde, orange = ce qui se ramasse, vert = où livrer,
   // rose = l'Essaim, rouge = le danger. La taille suit le zoom (D702).
-  import { COULEURS_ESSAIM, COULEURS_LIGUE, CRISTAUX, STATION, TAILLES, TAILLE_HORDE, type Couche } from './carte';
+  import { COULEURS_ESSAIM, COULEURS_LIGUE, CRISTAUX, STATION, TAILLES, TAILLE_HORDE, TAILLES_INFRA, type Couche } from './carte';
   import { IMAGES } from './images';
 
   // `horde` : une horde sauvage de l'Essaim en marche (D548), une bête et non un lieu.
@@ -73,7 +73,7 @@
 
   const taille = $derived.by(() => {
     if (petit) return 18;
-    const t = (horde ? TAILLE_HORDE : TAILLES[couche])[niveau] ?? 24;
+    const t = (infra ? TAILLES_INFRA[infra] : horde ? TAILLE_HORDE : TAILLES[couche])[niveau] ?? 24;
     // Montré quand même (choisi, présenté par l'IA) à un zoom où il serait caché.
     return t > 0 ? t : 22;
   });
@@ -96,10 +96,12 @@
       {/each}
     </svg>
   {:else if infra === 'mine'}
-    <!-- D989 : une mine industrielle de la Capitale : chevalement doré sur fond noir. -->
+    <!-- D993 (Jonathan : « leur logo doit représenter du minerai ») : un bloc de minerai à facettes, veiné d'or. -->
     <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre">
-      <rect x="2" y="2" width="20" height="20" rx="3" fill="#0b0f16" stroke="#e8c15a" stroke-width="1.6" />
-      <path d="M7 19l5-12 5 12 M8.7 15h6.6 M12 7v-2 M10 5h4 M5 19h14" fill="none" stroke="#e8c15a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M4 15.5L6.5 7l6-3.5L19 6l2 7.5-4 6.5-8.5.5z" fill="#9a8f82" stroke="#0b0f16" stroke-width="1.6" stroke-linejoin="round" />
+      <path d="M6.5 7l6 3.5L19 6M12.5 10.5L13 20M12.5 10.5L4 15.5M12.5 10.5l8.5 3" fill="none" stroke="#5d554c" stroke-width="0.9" />
+      <path d="M7.5 9.5l2.6 1.4-1.2 2.4zM15 8.2l2.6-.8.4 2.4zM14.6 14.2l2.8 1.2-1.6 2.2z" fill="#ffd25e" />
+      <path d="M7.5 9.5l2.6 1.4M15 8.2l2.6-.8M14.6 14.2l2.8 1.2" stroke="#fff3c4" stroke-width="0.6" />
     </svg>
   {:else if horde}
     <!-- Tête de bête de profil, toujours droite, dans un disque presque noir à pointes et liseré rouge ;

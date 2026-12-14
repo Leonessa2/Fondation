@@ -394,6 +394,9 @@ rappel = 0.08
 decalage_u = [90.0, 0.0]
 peage_tx = 250
 duree_s = 600
+# D993 (Jonathan, 14/12 : « l'Iris utilisable que par les véhicules Logistique » ; « que des Logistique » dans la flotte).
+# Eux ne sautent pas dans l'hyperespace (sa liste : « Logistique : pas d'HyperEspace, peut utiliser l'Iris »).
+vehicules = ["logistique"]
 
 [[mine]]
 id = "mine_ferrifere"

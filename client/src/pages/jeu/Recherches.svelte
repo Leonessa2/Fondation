@@ -7,6 +7,7 @@
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import { echeance } from './institutions';
+  import { nombreLignes } from '../../lib/batiments';
 
   let { vue, batiment }: { vue: VueBase; batiment: 'foreuse' | 'centrale' } = $props();
 
@@ -18,27 +19,42 @@
   const recherches = $derived(c.production.recherche.filter((r) => ids.includes(r.id)));
   const faite = (id: string | null | undefined) => !id || vue.etat.recherches.includes(id);
 
-  /** La profondeur où travaille une source : la plus grande ouverte. */
-  function profondeur(niveaux: typeof p.sous_sol) {
-    return [...niveaux].filter((n) => faite(n.recherche)).sort((a, b) => b.m - a.m)[0];
+  /** D993 : combien de lignes creusent cette sorte de source (sous-sol ou gisement) à cette profondeur. */
+  function lignesA(sousSol: boolean, niveaux: typeof p.sous_sol, m: number): number {
+    const tries = [...niveaux].sort((a, b) => a.m - b.m);
+    let total = 0;
+    for (let l = 0; l < nombreLignes(c, vue, 'foreuse'); l++) {
+      const source = vue.etat.foreuse.sources[l] ?? 'sous_sol';
+      if ((source === 'sous_sol') !== sousSol) continue;
+      const voulue = vue.etat.foreuse.profondeurs?.[l];
+      const ici = (tries.find((x) => x.m === voulue && faite(x.recherche)) ?? tries[0])?.m;
+      if (ici === m) total++;
+    }
+    return total;
   }
-  const sousSol = $derived(profondeur(p.sous_sol));
-  const gisement = $derived(profondeur(p.gisement));
+  const sources = $derived([
+    { nom: t.sous_sol, niveaux: [...p.sous_sol].sort((a, b) => a.m - b.m), sousSol: true, chacun: false },
+    { nom: t.gisements, niveaux: [...p.gisement].sort((a, b) => a.m - b.m), sousSol: false, chacun: true },
+  ]);
   const enCours = $derived(vue.etat.recherche ?? null);
 </script>
 
 <section class="recherches">
   <h3>{batiment === 'foreuse' ? t.titre_foreuse : t.titre_centrale}</h3>
   {#if batiment === 'foreuse'}
+    <!-- D993 : chaque ligne choisit sa profondeur dans ses Réglages ; le plafond est partagé par les lignes qui y
+         creusent la même source. -->
+    <p class="note">{t.choix_ligne}</p>
     <dl class="sources">
-      {#if sousSol}
-        <dt>{t.sous_sol}</dt>
-        <dd>{remplir(t.a_m, { m: sousSol.m })} · {remplir(t.plafond, { m3: nombre(sousSol.plafond_m3h), kg: nombre(sousSol.plafond_m3h * p.kg_par_m3) })}</dd>
-      {/if}
-      {#if gisement}
-        <dt>{t.gisements}</dt>
-        <dd>{gisement.m === 0 ? t.surface : remplir(t.a_m, { m: gisement.m })} · {remplir(t.plafond_chacun, { m3: nombre(gisement.plafond_m3h), kg: nombre(gisement.plafond_m3h * p.kg_par_m3) })}</dd>
-      {/if}
+      {#each sources as s (s.nom)}
+        {#each s.niveaux as n (n.m)}
+          <dt>{s.nom} · {n.m === 0 ? t.surface : remplir(t.a_m, { m: n.m })}</dt>
+          <dd>
+            {remplir(s.chacun ? t.plafond_chacun : t.plafond, { m3: nombre(n.plafond_m3h), kg: nombre(n.plafond_m3h * p.kg_par_m3) })}
+            · {faite(n.recherche) ? remplir(t.lignes, { n: lignesA(s.sousSol, s.niveaux, n.m) }) : t.fermee}
+          </dd>
+        {/each}
+      {/each}
     </dl>
   {/if}
   <ul>

@@ -40,6 +40,10 @@
   const planeteDe = (ville: string) => marche.planete.find((p) => p.villes.includes(ville));
   /** La planète du joueur : Teide pour l'instant. */
   const chezSoi = $derived(marche.planete.find((p) => p.villes.includes(vue.etat.metropole)) ?? marche.planete[0]);
+  /** D993 : une flotte qui compte un Logistique ne saute pas dans l'hyperespace. */
+  const sansHyperespace = $derived(
+    !!flotte && flotte.vaisseaux.some((v) => catalogue.capitale.iris.vehicules.includes(v.modele)),
+  );
   const aBord = $derived(flotte?.soute['carburant'] ?? 0);
 
   /** Ce que le Sellr de cette ville donne d'un kilo de cet exotique, au stock de la Métropole (D283, D287). */
@@ -69,7 +73,7 @@
     }),
   );
   const retour = $derived.by(() => {
-    if (!flotte || !ici || !vole(flotte)) return null;
+    if (!flotte || !ici || !vole(flotte) || sansHyperespace) return null;
     const p = planeteDe(ici);
     const d = p ? dureeSaut(p.id, maintenant) : null;
     return d === null ? null : { duree: d, kg: carburantSaut(flotte, d) };
@@ -240,6 +244,9 @@
           </button>
         {/if}
       </div>
+    {:else if sansHyperespace}
+      <!-- D993 : un Logistique ne saute pas ; il passe l'Iris, près de la Capitale. -->
+      <p class="note">{t.sans_hyperespace}</p>
     {:else if !vole(flotte)}
       <p class="note">{t.ne_vole_pas}</p>
     {:else}

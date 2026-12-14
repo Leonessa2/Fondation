@@ -31,6 +31,9 @@ export const TAILLES: Record<Couche, [number, number, number]> = {
   mission: [0, 24, 30],
   danger: [22, 34, 40],
 };
+/** D993 (Jonathan) : l'Iris et les mines industrielles seulement de tout près (K42) ; une mine, moins importante,
+ *  reste plus petite qu'un Superviseur. */
+export const TAILLES_INFRA: Record<'iris' | 'mine', [number, number, number]> = { iris: [0, 0, 30], mine: [0, 0, 22] };
 /** La horde (D702) ; une flotte n'est jamais plus grosse que ta base (Jonathan, D617). */
 export const TAILLE_HORDE: [number, number, number] = [30, 40, 48];
 /** La station de ta base (D635) : sa largeur en multiple de la taille du repère, en K, K4 et K42. Elle garde

@@ -28,6 +28,11 @@ gisements: Array<string>,
  */
 changements: Array<number>, 
 /**
+ * D993 : la profondeur (en m) que creuse chaque ligne, choisie avec sa source parmi celles ouvertes par les
+ * recherches (absente : la moins profonde).
+ */
+profondeurs: Array<number>, 
+/**
  * D943 : les lignes où est posé un module de vidage (rangs, dans l'ordre).
  */
 vidages?: Array<number>, };

@@ -660,10 +660,14 @@ pub enum Action {
     RetirerMaintenance,
     /// Vider le stockage de la Foreuse vers l'Entrepôt (D533).
     ViderForeuse,
-    /// Changer la source d'une ligne de l'Excavation (D548).
+    /// Changer la source d'une ligne de l'Excavation (D548), et D993 sa profondeur (en m ; aucune : la moins
+    /// profonde).
     ChoisirSource {
         ligne: usize,
         source: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        profondeur: Option<u32>,
     },
     /// Choisir ce que traite une ligne de la Raffinerie : le minerai brut chargé ou une roche
     /// (aucune : à l'arrêt) (D549).
@@ -781,6 +785,10 @@ pub enum Refus {
     StationDeployee,
     /// D981 : une station ne saute pas vers une autre planète.
     StationSansSaut,
+    /// D993 : l'Iris ne laisse passer que les flottes faites de véhicules Logistique.
+    IrisLogistique,
+    /// D993 : un véhicule Logistique ne saute pas dans l'hyperespace (il passe l'Iris).
+    SansHyperespace,
     LieuInaccessible,
     /// Prise par la marée (D695) : elle attend que la mer change, ou le remorquage.
     PriseParLaMaree,
@@ -2034,7 +2042,11 @@ fn appliquer(
             etat.foreuse.robots.push(*generation);
             Ok(())
         }
-        Action::ChoisirSource { ligne, source } => {
+        Action::ChoisirSource {
+            ligne,
+            source,
+            profondeur,
+        } => {
             let regles = &d.production.foreuse;
             if *ligne >= regles.lignes(etat.niveau(IdBatiment::Foreuse)) {
                 return Err(Refus::EmplacementInconnu);
@@ -2048,14 +2060,38 @@ fn appliquer(
                     return Err(Refus::SourceFermee);
                 }
             }
+            // D993 : la profondeur choisie doit exister pour cette source et être ouverte par les recherches.
+            let niveaux = crate::recherches::niveaux(d, source);
+            let m = match profondeur {
+                Some(m) => {
+                    let n = niveaux
+                        .iter()
+                        .find(|n| n.m == *m)
+                        .ok_or(Refus::DemandeInvalide)?;
+                    if !crate::recherches::faite(etat, n.recherche.as_deref()) {
+                        return Err(Refus::RechercheRequise);
+                    }
+                    *m
+                }
+                None => niveaux.iter().map(|n| n.m).min().unwrap_or(0),
+            };
             let defaut = SOUS_SOL.to_string();
-            let sources = &mut etat.foreuse.sources;
-            if sources.get(*ligne).unwrap_or(&defaut) == source {
+            let pareille = etat.foreuse.sources.get(*ligne).unwrap_or(&defaut) == source
+                && crate::recherches::m_ligne(d, etat, *ligne) == m;
+            if pareille {
                 return Ok(());
             }
+            let profondeurs = &mut etat.foreuse.profondeurs;
+            if profondeurs.len() <= *ligne {
+                profondeurs.resize(*ligne + 1, 0);
+            }
+            let ancienne = profondeurs[*ligne];
+            profondeurs[*ligne] = m;
+            let sources = &mut etat.foreuse.sources;
             // D838 : après un changement, la ligne attend avant d'en changer encore.
             let changements = &mut etat.foreuse.changements;
             if changements.get(*ligne).is_some_and(|&fin| maintenant < fin) {
+                etat.foreuse.profondeurs[*ligne] = ancienne;
                 return Err(Refus::SourceTropTot);
             }
             if sources.len() <= *ligne {
@@ -2496,6 +2532,10 @@ fn appliquer(
             // D981 : une station reste sur sa planète.
             if crate::stations::station(d, choisie).is_some() {
                 return Err(Refus::StationSansSaut);
+            }
+            // D993 (Jonathan : « Logistique : pas d'hyperespace, peut utiliser l'Iris »).
+            if crate::infrastructures::sans_hyperespace(d, choisie) {
+                return Err(Refus::SansHyperespace);
             }
             if !choisie.vole(d) {
                 return Err(Refus::NeVolePas);
@@ -2947,6 +2987,10 @@ fn appliquer(
             // D992 : venue par l'Iris sans voler, elle rentre par l'Iris.
             if !choisie.vole(d) {
                 return Err(Refus::NeVolePas);
+            }
+            // D993 : un Logistique non plus.
+            if crate::infrastructures::sans_hyperespace(d, choisie) {
+                return Err(Refus::SansHyperespace);
             }
             let planete = d.planete_de_ville(&ville).ok_or(Refus::DemandeInvalide)?;
             let destination = d
@@ -6900,6 +6944,7 @@ mod tests {
         let choisir = |ligne, source: &str| Action::ChoisirSource {
             ligne,
             source: source.into(),
+            profondeur: None,
         };
         assert_eq!(
             jouer(&mut etat, &choisir(0, &autre), T0),

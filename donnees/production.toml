@@ -58,7 +58,8 @@ places_niveau_0 = 3
 objet = "minerai_brut"
 # D838 : une ligne qui change de source attend 2 h réelles (≈ 1 j 2 h de jeu) avant de pouvoir en
 # changer de nouveau (provisoire, Q-K100).
-delai_source_s = 7200
+# D993 (Jonathan, 14/12 : « même délai, mais passe-le à 5 minutes ») : source et profondeur, un seul délai.
+delai_source_s = 300
 
 # Les lignes de l'Excavation (D548, D549) : une par case de robots. Chaque ligne puise
 # dans le sous-sol (tout le monde l'a : un mélange de roches, donnees/roches.toml) ou dans un gisement
