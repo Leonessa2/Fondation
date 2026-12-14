@@ -6,7 +6,7 @@
   import { api } from '../../lib/api';
   import { avatarDe } from '../../lib/avatar';
   import { jeu } from '../../lib/base.svelte';
-  import { CHEMIN_RESUME } from '../../lib/ecrans';
+  import { CHEMIN_HISTORIQUE, CHEMIN_RESUME } from '../../lib/ecrans';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -17,8 +17,9 @@
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { Moi } from '../../types/Moi';
   import type { VueBase } from '../../types/VueBase';
+  import Historique from './Historique.svelte';
 
-  let { vue, moi }: { vue: VueBase; moi: Moi } = $props();
+  let { vue, moi, page }: { vue: VueBase; moi: Moi; page?: 'historique' } = $props();
 
   const t = textes.jeu.dossier;
   const hautsFaits: Record<string, { nom: string; texte: string }> = t.hauts_faits;
@@ -123,12 +124,17 @@
   </header>
 {/snippet}
 
+{#if page === 'historique'}
+  <Historique {vue} />
+{:else}
 <div class="cadre">
   <div class="dossier">
     <Lien vers={CHEMIN_RESUME} classe="retour">
       <Icone trace={SIGNES.gauche} taille={14} />
       {t.retour}
     </Lien>
+    <!-- D967 : l'historique des actions de la base a sa sous-page. -->
+    <Lien vers={CHEMIN_HISTORIQUE} classe="retour vers-historique">{textes.jeu.historique.lien} ›</Lien>
 
     <section class="identite">
       <p class="bandeau">
@@ -281,6 +287,8 @@
     </div>
   </div>
 </div>
+
+{/if}
 
 <style>
   .cadre {

@@ -24,4 +24,8 @@ hors_service?: HorsService,
  * Les vers des sables qui ont surgi le dernier jour près de la base (D828), sentis à la base même :
  * pas besoin du Superviseur.
  */
-vers: Array<VerSignale>, };
+vers: Array<VerSignale>, 
+/**
+ * D967 : la ligue du joueur (aucune : pas de fréquence de ligue) et ses 50 derniers messages, toutes planètes.
+ */
+ligue?: string, messages_ligue: Array<MessageTchat>, };

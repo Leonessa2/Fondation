@@ -6009,3 +6009,68 @@ async fn un_convoi_de_colis_se_pille(base: PgPool) {
         tx_helia - d.ligues.colis.prix_tx
     );
 }
+
+/// D967 : la fréquence de la ligue, commune à toutes les planètes ; ses messages ne passent pas sur celle de la planète.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn le_tchat_de_la_ligue(base: PgPool) {
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let vera = banc.joueur_confirme("vera@exemple.fr", "Vera", MDP).await;
+    for joueur in [&helia, &vera] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(joueur))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    sqlx::query(
+        "update bases set planete = 'teide', etat = jsonb_set(jsonb_set(etat, '{tutoriel}', '100'), \
+         '{planete}', '\"teide\"')",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    let ligue = |pseudo: &str, ligue: &str| {
+        sqlx::query(
+            "update bases b set etat = jsonb_set(b.etat, '{ligue}', to_jsonb($2::text)) from comptes c \
+             where c.id = b.compte_id and c.pseudo = $1",
+        )
+        .bind(pseudo.to_string())
+        .bind(ligue.to_string())
+        .execute(&base)
+    };
+    // Sans ligue, pas de fréquence de ligue.
+    let sans = banc
+        .appel(
+            Method::POST,
+            "/api/tchat",
+            Some(json!({ "texte": "les Raiders ?", "ligue": true })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(sans.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    ligue("Helia", "raider").await.unwrap();
+    ligue("Vera", "trader").await.unwrap();
+    let dit = banc
+        .appel(
+            Method::POST,
+            "/api/tchat",
+            Some(json!({ "texte": "raid ce soir", "ligue": true })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(dit.statut, StatusCode::OK, "{:?}", dit.corps);
+    assert_eq!(dit.corps["ligue"], "raider");
+    assert_eq!(dit.corps["messages_ligue"][0]["texte"], "raid ce soir");
+    assert_eq!(dit.corps["messages"].as_array().map(Vec::len), Some(0));
+    // Une Trader ne l'entend pas ; une Raider, si.
+    let lu = banc
+        .appel(Method::GET, "/api/tchat", None, Some(&vera))
+        .await;
+    assert_eq!(lu.corps["messages_ligue"].as_array().map(Vec::len), Some(0));
+    assert_eq!(lu.corps["messages"].as_array().map(Vec::len), Some(0));
+    ligue("Vera", "raider").await.unwrap();
+    let lu = banc
+        .appel(Method::GET, "/api/tchat", None, Some(&vera))
+        .await;
+    assert_eq!(lu.corps["messages_ligue"][0]["pseudo"], "Helia");
+}

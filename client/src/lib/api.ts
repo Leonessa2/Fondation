@@ -169,7 +169,7 @@ export const api = {
   commanderAdmin: (demande: DemandeAdmin) => appel<ReponseBase>('POST', '/admin', demande),
   /** Le tchat de la planète (D806). */
   tchat: () => appel<TchatPlanete>('GET', '/tchat'),
-  parler: (texte: string) => appel<TchatPlanete>('POST', '/tchat', { texte }),
+  parler: (texte: string, ligue = false) => appel<TchatPlanete>('POST', '/tchat', { texte, ligue }),
   voter: (demande: DemandeVote) => appel<Parlement>('POST', '/parlement/voter', demande),
   cederRecyclage: (demande: DemandeRecyclage) => appel<ReponseBase>('POST', '/recyclage/ceder', demande),
   acheterRecyclage: (demande: DemandeRecyclage) => appel<ReponseBase>('POST', '/recyclage/acheter', demande),

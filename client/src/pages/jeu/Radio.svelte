@@ -10,7 +10,7 @@
   import type { TchatPlanete } from '../../types/TchatPlanete';
   import Lien from '../../lib/Lien.svelte';
   import { de, dureeJeuReel, nombre, poids, rebours, remplir } from '../../lib/format';
-  import { cheminVue } from '../../lib/ecrans';
+  import { CHEMIN_HISTORIQUE, cheminVue } from '../../lib/ecrans';
   import { nomStructure } from '../../lib/villes';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -81,7 +81,7 @@
     envoi = true;
     refus = '';
     try {
-      tchat = await api.parler(texte);
+      tchat = await api.parler(texte, onglet === 'ligue');
       saisie = '';
     } catch (err) {
       refus = erreurTchat(err);
@@ -90,14 +90,18 @@
     }
   }
 
-  // Les filtres de la maquette : les nouvelles de la planète (NNN, Effort de Guerre, Trésor public) d'un
-  // côté, la base de l'autre, le tchat à part.
-  type Groupe = 'tchat' | 'base' | 'planete';
-  const FILTRES = ['tous', 'tchat', 'base', 'planete'] as const;
-  const nomsFiltres: Record<string, string> = t.filtres;
-  let filtre = $state<string>('tous');
+  // D967 (Jonathan, 14/12) : en jeu libre, trois fréquences : la planète (son tchat), la ligue (son tchat, toutes
+  // planètes), les infos (NNN, PNN, l'Effort, le Trésor, les vibrations). Les actions de la base passent dans le
+  // Dossier militaire (Historique). Pendant la prise en main, le canal reste le journal de bord (l'IA s'en sert).
+  type Groupe = 'tchat' | 'ligue' | 'base' | 'planete';
+  const ONGLETS = ['planete', 'ligue', 'infos'] as const;
+  type Onglet = (typeof ONGLETS)[number];
+  const nomsOnglets: Record<Onglet, string> = t.onglets;
+  let onglet = $state<Onglet>('planete');
+  const ligues: Record<string, { nom: string }> = textes.jeu.ligues.liste;
+  const nomLigue = $derived(tchat?.ligue ? (ligues[tchat.ligue]?.nom ?? tchat.ligue) : '');
   const tj = textes.jeu.journal;
-  const PLANETE = new Set([tj.saison, tj.effort, textes.jeu.parlement.tresor, tj.blackout_source]);
+  const PLANETE = new Set([tj.saison, tj.effort, textes.jeu.parlement.tresor, tj.blackout_source].map((x) => x.toUpperCase()));
   type LigneRadio = Ligne & { groupe: Groupe; message?: MessageTchat };
 
   /** Le journal du moteur, celui de la session et le tchat, du plus récent au plus ancien. */
@@ -119,6 +123,14 @@
       ton: 'ok',
       texte: m.texte,
       groupe: 'tchat',
+      message: m,
+    }));
+    const parolesLigue = (tchat?.messages_ligue ?? []).map((m): LigneRadio => ({
+      instant: m.instant,
+      source: m.pseudo,
+      ton: 'ok',
+      texte: m.texte,
+      groupe: 'ligue',
       message: m,
     }));
     // D817 : les nouvelles de PNN (Preda Network News) : les attaques venues d'une autre planète.
@@ -154,10 +166,11 @@
       ton: 'alerte',
       texte: remplir(v.moi ? t.ver_moi : t.ver_proche, { km: nombre(v.distance_u * kmParU) }),
       lien: { chemin: cheminVue('planete', { genre: 'base' }), libelle: tj.carte },
-      groupe: 'base',
+      groupe: 'planete',
     }));
-    return [...base, ...session, ...paroles, ...nouvelles, ...vers]
-      .filter((l) => filtre === 'tous' || l.groupe === filtre)
+    const voulu: Groupe[] = !citoyen ? ['base', 'planete'] : onglet === 'planete' ? ['tchat'] : onglet === 'ligue' ? ['ligue'] : ['planete'];
+    return [...base, ...session, ...paroles, ...parolesLigue, ...nouvelles, ...vers]
+      .filter((l) => voulu.includes(l.groupe))
       .sort((a, b) => b.instant - a.instant)
       .slice(0, 80);
   });
@@ -182,15 +195,18 @@
       </button>
     </header>
     <p class="frequence">{citoyen ? remplir(t.frequence_planete, { planete: nomPlanete }) : t.frequence}</p>
-    <div class="filtres">
-      {#each FILTRES as f (f)}
-        <button class:choisi={filtre === f} aria-pressed={filtre === f} onclick={() => (filtre = f)}>{nomsFiltres[f]}</button>
-      {/each}
-    </div>
+    {#if citoyen}
+      <div class="filtres">
+        {#each ONGLETS as o (o)}
+          <button class:choisi={onglet === o} aria-pressed={onglet === o} onclick={() => (onglet = o)}>{nomsOnglets[o]}</button>
+        {/each}
+      </div>
+      <Lien vers={CHEMIN_HISTORIQUE} classe="historique">{t.historique} ›</Lien>
+    {/if}
 
     <ol class="messages">
       <!-- Les commandes en cours : chaque communication avec une compagnie est consignée ici. -->
-      {#each filtre === 'tous' || filtre === 'base' ? vue.etat.commandes : [] as c (c.depart + c.objet)}
+      {#each !citoyen ? vue.etat.commandes : [] as c (c.depart + c.objet)}
         <li class="commande" class:pulse={etape === TUTO.OUVRIR_RADIO || (etape === TUTO.FERMER_RADIO && !pret())}>
           <span class="quand">{quand(c.depart)}</span>
           {c.compagnie === 'repair' ? remplir(t.commande_repair, { points: nombre(c.quantite) }) : c.lignes.length > 1 ? remplir(c.achat ? t.commande_panier : t.commande_lot, {
@@ -236,12 +252,15 @@
           {:else if message.lien}<Lien vers={message.lien.chemin} classe="aller">{message.lien.libelle} ›</Lien>{/if}
         </li>
       {:else}
-        {#if vue.etat.commandes.length === 0 || (filtre !== 'tous' && filtre !== 'base')}<li class="silence">{t.vide}</li>{/if}
+        {#if citoyen || vue.etat.commandes.length === 0}<li class="silence">{citoyen ? t.vides[onglet] : t.vide}</li>{/if}
       {/each}
     </ol>
-    {#if citoyen}
+    {#if citoyen && onglet !== 'infos'}
       <form class="parler" onsubmit={parler}>
-        {#if tchat?.hors_service}
+        {#if onglet === 'ligue' && tchat !== null && !tchat.ligue}
+          <!-- D967 : pas de ligue, pas de fréquence de ligue. -->
+          <p class="muet">{t.sans_ligue}</p>
+        {:else if tchat?.hors_service}
           <!-- D817 : le Superviseur de la région est à 0 %. -->
           {@const hs = tchat.hors_service}
           <p class="muet">
@@ -254,7 +273,7 @@
             type="text"
             bind:value={saisie}
             maxlength={tchat?.longueur_max ?? 200}
-            placeholder={remplir(t.placeholder, { planete: nomPlanete })}
+            placeholder={onglet === 'ligue' ? remplir(t.placeholder_ligue, { ligue: nomLigue }) : remplir(t.placeholder, { planete: nomPlanete })}
             aria-label={t.parler}
             disabled={envoi}
           />
@@ -491,6 +510,15 @@
     border: 0;
     background: none;
     cursor: pointer;
+  }
+  .radio :global(.historique) {
+    align-self: flex-end;
+    margin: 0 14px 6px;
+    color: #8fb0d3;
+    font: 700 11px var(--titre);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-decoration: none;
   }
   .messages :global(.aller) {
     display: inline-block;

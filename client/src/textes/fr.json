@@ -324,9 +324,13 @@
       "paye_lot": "{compagnie} a chargé ton lot ({contenu}) et payé {tx} TX.",
       "commande_lot": "Lot vendu à {compagnie} : {contenu}, {tx} TX au cours du jour.",
       "commande_panier": "Panier commandé à {compagnie} : {contenu} pour {tx} TX.",
-      "frequence_planete": "Fréquence de {planete} · tchat et journal de bord",
-      "filtres": { "tous": "Tous", "tchat": "Tchat", "base": "Base", "planete": "Planète" },
+      "frequence_planete": "Fréquence de {planete} · tchats et infos",
+      "onglets": { "planete": "Planète", "ligue": "Ligue", "infos": "Infos NNN" },
+      "vides": { "planete": "Personne n’a encore parlé sur la fréquence de la planète.", "ligue": "Rien sur la fréquence de ta ligue.", "infos": "Pas de nouvelles de la planète." },
+      "historique": "Historique de tes actions",
+      "sans_ligue": "Pas de ligue, pas de fréquence de ligue : adhère à une ligue à la Capitale (Chambre de Commerce).",
       "placeholder": "Message sur la fréquence de {planete}…",
+      "placeholder_ligue": "Message aux {ligue}, toutes planètes…",
       "parler": "Message sur la fréquence",
       "envoyer": "Parler",
       "hors_service": "Superviseur {n} hors service : plus de tchat ni d’infos de la planète ici. Réparé dans {temps}.",
@@ -5514,6 +5518,15 @@
       "radio_interet": "Repéré : {nom} en {position}. À toi seul pendant 5 min, puis visible par tous ; il disparaît dans 1 h.",
       "radio_arrivee": "Graham (pilote) et Savanah (cartographe) rejoignent la colonie. Ils attendent à l’Entrepôt : place-les au poste de navigation d’un véhicule.",
       "radio_gisement": "Gisement repéré : {roche}. La mine peut maintenant y puiser."
+    },
+    "historique": {
+      "lien": "Historique des actions",
+      "retour": "Dossier militaire",
+      "titre": "Historique",
+      "texte": "Le journal de bord de ta base : cargos, flottes, combats, chantiers, et ce que tu as fait pendant la session. Les tchats et les nouvelles de la planète sont dans le Canal Radio.",
+      "tout": "Tout",
+      "alertes": "Alertes",
+      "vide": "Rien encore dans le journal de bord."
     },
     "livraisons": {
       "titre": "Livraisons en cours",

@@ -45,7 +45,7 @@ export type Lieu =
   /** La Capitale (D77, D628) : ses institutions, ou un service ouvert (la Chambre de Commerce, D626). */
   | { vue: 'capitale'; service: string | null }
   /** Le dossier militaire du joueur, avec le classement des colons (D84, D540). */
-  | { vue: 'dossier' }
+  | { vue: 'dossier'; page?: 'historique' }
   /** Le wiki technique de l'administration (D549). */
   | { vue: 'wiki' }
   /** Le panneau admin des serveurs d'essai (D830). */
@@ -130,6 +130,8 @@ function sujetEcrit(reste: string): Sujet | null {
   return null;
 }
 export const CHEMIN_DOSSIER = '/dossier';
+/** D967 : l'historique des actions de la base, sous-page du Dossier militaire. */
+export const CHEMIN_HISTORIQUE = '/dossier/historique';
 /** D888 : les pages de distribution des Superviseurs et des Bastions. */
 export const CHEMIN_SUPERVISEURS = '/superviseurs';
 export const CHEMIN_BASTIONS = '/bastions';
@@ -197,6 +199,7 @@ const ANCIENNES: Record<string, Lieu> = {
 export function lieuDe(chemin: string): Lieu | null {
   if (chemin === CHEMIN_RESUME) return { vue: 'composant', batiment: null };
   if (chemin === CHEMIN_DOSSIER) return { vue: 'dossier' };
+  if (chemin === CHEMIN_HISTORIQUE) return { vue: 'dossier', page: 'historique' };
   if (chemin === CHEMIN_WIKI) return { vue: 'wiki' };
   if (chemin === CHEMIN_ADMIN) return { vue: 'admin' };
   if (chemin === CHEMIN_MARCHE_NOIR) return { vue: 'marchenoir' };

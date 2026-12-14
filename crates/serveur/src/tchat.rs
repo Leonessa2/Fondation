@@ -4,6 +4,7 @@
 //! l'admin. Réservé aux citoyens (prise en main
 //! finie), comme le Parlement. PNN y annonce les raids une fois qu'ils ont eu lieu (D826 : plus d'alerte
 //! donnée à l'avance).
+//! D967 : une seconde fréquence, celle de la ligue du joueur, commune à toutes les planètes.
 
 use axum::extract::State;
 use axum::Json;
@@ -88,12 +89,38 @@ pub struct TchatPlanete {
     /// Les vers des sables qui ont surgi le dernier jour près de la base (D828), sentis à la base même :
     /// pas besoin du Superviseur.
     pub vers: Vec<crate::vers::VerSignale>,
+    /// D967 : la ligue du joueur (aucune : pas de fréquence de ligue) et ses 50 derniers messages, toutes planètes.
+    #[ts(optional)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ligue: Option<String>,
+    pub messages_ligue: Vec<MessageTchat>,
 }
 
 #[derive(Deserialize, TS)]
 #[ts(export)]
 pub struct DemandeMessage {
     pub texte: String,
+    /// D967 : vrai, le message part sur la fréquence de la ligue ; sinon, sur celle de la planète.
+    #[serde(default)]
+    #[ts(optional)]
+    pub ligue: Option<bool>,
+}
+
+/// D967 : le nom d'une ligue tel qu'il est rangé en base (« raider »…).
+fn nom_ligue(ligue: moteur::types::Ligue) -> String {
+    serde_json::to_value(ligue)
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_string))
+        .unwrap_or_default()
+}
+
+/// D967 : la ligue d'une base, lue dans son état.
+async fn ligue_de(connexion: &mut sqlx::PgConnection, base_id: Uuid) -> Resultat<Option<String>> {
+    let texte: String = sqlx::query_scalar("select etat::text from bases where id = $1")
+        .bind(base_id)
+        .fetch_one(&mut *connexion)
+        .await?;
+    Ok(crate::bases::lire_etat(&texte)?.ligue.map(nom_ligue))
 }
 
 /// Le texte d'un message : sans espaces au bord, les retours à la ligne et caractères de contrôle
@@ -159,7 +186,7 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
     let lignes: Vec<(i64, Uuid, String, i64, String)> = sqlx::query_as(
         "select t.id, t.base_id, c.pseudo, extract(epoch from t.envoye_le)::bigint, t.texte \
          from tchat t join bases b on b.id = t.base_id join comptes c on c.id = b.compte_id \
-         where t.planete = $1 order by t.id desc limit 50",
+         where t.planete = $1 and t.ligue is null order by t.id desc limit 50",
     )
     .bind(planete)
     .fetch_all(&mut *connexion)
@@ -172,12 +199,30 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
             jusqu_a,
         });
     let coupe = hors_service.is_some();
-    let point = {
+    let (point, ligue) = {
         let texte: String = sqlx::query_scalar("select etat::text from bases where id = $1")
             .bind(base_id)
             .fetch_one(&mut *connexion)
             .await?;
-        crate::bases::lire_etat(&texte)?.position(moteur::donnees::donnees_de(planete))
+        let e = crate::bases::lire_etat(&texte)?;
+        (
+            e.position(moteur::donnees::donnees_de(planete)),
+            e.ligue.map(nom_ligue),
+        )
+    };
+    // D967 : la fréquence de la ligue, toutes planètes ; coupée elle aussi par un Superviseur à 0 %.
+    let lignes_ligue: Vec<(i64, Uuid, String, i64, String)> = match &ligue {
+        Some(l) if !coupe => {
+            sqlx::query_as(
+                "select t.id, t.base_id, c.pseudo, extract(epoch from t.envoye_le)::bigint, t.texte \
+                 from tchat t join bases b on b.id = t.base_id join comptes c on c.id = b.compte_id \
+                 where t.ligue = $1 order by t.id desc limit 50",
+            )
+            .bind(l)
+            .fetch_all(&mut *connexion)
+            .await?
+        }
+        _ => Vec::new(),
     };
     let vers = crate::vers::signales(&mut connexion, planete, base_id, point).await?;
     let nouvelles = if coupe {
@@ -204,6 +249,19 @@ async fn lire(etat: &Etat, base_id: Uuid, planete: &str) -> Resultat<TchatPlanet
         nouvelles,
         hors_service,
         vers,
+        ligue,
+        messages_ligue: lignes_ligue
+            .into_iter()
+            .rev()
+            .map(|(id, base, pseudo, instant, texte)| MessageTchat {
+                id,
+                base: base.to_string(),
+                pseudo,
+                instant,
+                texte,
+                moi: base == base_id,
+            })
+            .collect(),
     })
 }
 
@@ -238,10 +296,21 @@ pub async fn parler(
     if depuis.is_some_and(|s| s < PAUSE_S) {
         return Err(ErreurApi::Regle("trop_vite".into()));
     }
-    sqlx::query("insert into tchat (planete, base_id, texte) values ($1, $2, $3)")
+    // D967 : sur la fréquence de la ligue, il faut en avoir une.
+    let ligue = if demande.ligue == Some(true) {
+        Some(
+            ligue_de(&mut transaction, base_id)
+                .await?
+                .ok_or_else(|| ErreurApi::Regle("sans_ligue".into()))?,
+        )
+    } else {
+        None
+    };
+    sqlx::query("insert into tchat (planete, base_id, texte, ligue) values ($1, $2, $3, $4)")
         .bind(&planete)
         .bind(base_id)
         .bind(&texte)
+        .bind(ligue)
         .execute(&mut *transaction)
         .await?;
     transaction.commit().await?;

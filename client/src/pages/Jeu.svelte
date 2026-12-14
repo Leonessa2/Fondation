@@ -343,7 +343,7 @@
         {:else if lieu.vue === 'reseau'}
           <Distribution {vue} sorte={lieu.sorte} />
         {:else}
-          <Dossier {vue} {moi} />
+          <Dossier {vue} {moi} page={lieu.vue === 'dossier' ? lieu.page : undefined} />
         {/if}
       </main>
 
