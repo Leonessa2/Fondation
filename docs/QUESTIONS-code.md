@@ -221,7 +221,7 @@ Ajouter les nouvelles questions de Code À LA FIN de ce fichier.
 
 **Q-K161 · 12/12/2026 · Les colis (D949)** — Choix provisoires : (1) un seul paquet, 25 TX, 20 t au plus (un wagon), 12 objets différents ; (2) 20 colis en cours par colon ; (3) acheté au Quai (pas au Comptoir) ; (4) le prix du paquet ne va à personne (la compagnie qui le vend) ; (5) défaire rend tout, le paquet est perdu. Faut-il plusieurs tailles de paquet (petit, moyen, grand) à prix différents ?
 
-**Q-K162 · 12/12/2026 · Les courses (D950)** — Choix provisoires : (1) prix des urgences 300, 150 et 60 TX ; (2) l'expéditeur « se déplace » avec un cargo de son Quai (aller et retour, au pas d'un Buggy), pas avec une flotte ; (3) le prix d'une course reprise par le service public va au Trésor ; (4) annulée, la course rend tout le prix (pas le paquet) et le colis attend 24 h à la gare de départ ; (5) le destinataire reçoit le contenu dans son Entrepôt (le paquet ne se réexpédie pas) ; (6) les courses d'un train se suivent, sans regroupement. Faut-il porter le colis avec une flotte (visible, attaquable) plutôt qu'avec un cargo ?
+**Q-K162 · 12/12/2026 · Les courses (D950)** — Répondue (D955) : une flotte attaquable porte le colis à la gare ; à coder. Choix provisoires : (1) prix des urgences 300, 150 et 60 TX ; (2) l'expéditeur « se déplace » avec un cargo de son Quai (aller et retour, au pas d'un Buggy), pas avec une flotte ; (3) le prix d'une course reprise par le service public va au Trésor ; (4) annulée, la course rend tout le prix (pas le paquet) et le colis attend 24 h à la gare de départ ; (5) le destinataire reçoit le contenu dans son Entrepôt (le paquet ne se réexpédie pas) ; (6) les courses d'un train se suivent, sans regroupement. Faut-il porter le colis avec une flotte (visible, attaquable) plutôt qu'avec un cargo ?
 
 **Q-K163 · 12/12/2026 · Le train vaisseau (D951)** — Choix provisoires :
 1. Le châssis se fait à la presse du Chantier par tout colon, avec son plan (consommé), 30 plaques et 10 fils. Le moteur rail se fait chez les Workers (10 plaques, 15 fils). Poids : 600 kg et 250 kg.
@@ -233,7 +233,7 @@ Ajouter les nouvelles questions de Code À LA FIN de ce fichier.
 
 Faut-il plus de tourelles par wagon, ou qu'un Logistic puisse acheter un autre plan quelque part ?
 
-**Q-K164 · 14/12/2026 · Le pillage des trains (D952)** — Choix provisoires :
+**Q-K164 · 14/12/2026 · Le pillage des trains (D952)** — Répondue (D955) : la planète du train intercepte le pilleur ; à coder. Choix provisoires :
 1. Il faut être Major pour piller, comme pour un raid.
 2. Le combat se joue au départ, et ses suites tombent à la rencontre.
 3. La motrice : blindage 120, armure lourde. Les tourelles la gardent.
@@ -244,7 +244,7 @@ Faut-il plus de tourelles par wagon, ou qu'un Logistic puisse acheter un autre p
 
 Faut-il que la planète du train puisse défendre son train (escorte, interception du pilleur) ?
 
-**Q-K165 · 14/12/2026 · Les lignes des Superviseurs (D953)** — Choix provisoires :
+**Q-K165 · 14/12/2026 · Les lignes des Superviseurs (D953)** — Répondue (D955) : le péage va à la région du Superviseur ; à coder. Choix provisoires :
 1. Le niveau d'un Superviseur est celui de la Gare de sa région. Ses lignes : 4 + 2 par niveau.
 2. Les lignes ferment en proportion des dégâts, jusqu'à 75 %.
 3. Les tronçons font 90 km au plus.
@@ -255,7 +255,7 @@ Faut-il que la planète du train puisse défendre son train (escorte, intercepti
 
 Le péage doit-il aller au Trésor, ou à la région du Superviseur ?
 
-**Q-K166 · 14/12/2026 · Les trains de la Capitale (D954)** — Choix provisoires :
+**Q-K166 · 14/12/2026 · Les trains de la Capitale (D954)** — Répondue (D955) : les trains de la Capitale sont visibles et pillables ; à coder. Choix provisoires :
 1. Les lots de D864 sont ses trains.
 2. Un lot prend une ligne à chaque bout de son étape.
 3. La règle des 75 % bloque aussi ses lots.

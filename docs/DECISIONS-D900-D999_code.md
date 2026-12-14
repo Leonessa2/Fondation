@@ -491,3 +491,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - Choix PROVISOIRES : Q-K166.
 
 **La refonte du train (D948) est codée en entier** : colis (D949), courses (D950), train vaisseau (D951), pillage (D952), lignes (D953), trains de la Capitale (D954).
+
+**D955 · 14/12/2026 · Réponses de Jonathan sur la refonte du train (à coder)** (Jonathan, 14/12, au questionnaire) :
+- **Aller en gare** (Q-K162) : l'expéditeur porte son colis à la gare avec **une flotte**, visible et attaquable en route, au lieu du cargo invisible de D950.
+- **Défense du train** (Q-K164) : la planète du train peut **intercepter le pilleur**. Ses colons voient la flotte du pilleur en route vers le train et peuvent lui couper la route, comme pour un raid (D688). Pas d'escorte ni de prime pour l'instant.
+- **Péages** (Q-K165) : ils vont **à la région** du Superviseur traversé, pas au Trésor de la planète.
+- **Trains de la Capitale** (Q-K166) : ils sont **visibles et pillables** par les autres planètes, comme ceux des Logistic.
