@@ -470,4 +470,6 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - `un_train_pille_par_une_autre_planete` compte maintenant le péage.
 - Essai : la partie « Lignes » d'EssaiVue (16 Superviseurs sur 23 ouverts) et l'abonnement payé.
 - Choix PROVISOIRES : Q-K165.
-- **À voir à part** : le parcours `les_hordes_de_l_essaim` échoue depuis le 14/12 (la vague attendue arrive 36 h plus tard que prévu). Il ne touche à rien de ce lot et semble dépendre de la date.
+- **Réparé le 14/12** : le parcours `les_hordes_de_l_essaim` dépendait de la date, par deux causes ; le jeu n'avait pas de défaut.
+  - Le barrage rompu plus haut dans le test retraçait aussi la horde vers la base de Tom, dont l'arrivée suivait alors le chemin du jour : il est refermé avant cette partie.
+  - Une horde peut viser un Superviseur (D938, tirage selon l'heure) : le test l'accepte.

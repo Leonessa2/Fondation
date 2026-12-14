@@ -3822,6 +3822,10 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
         if let Some(rang) = cible.strip_prefix("bastion:") {
             let rang: usize = rang.parse().unwrap();
             assert!(moteur::hordes::proche_du_nid(d, rang), "{rang}");
+        } else if let Some(rang) = cible.strip_prefix("superviseur:") {
+            // D938 : une horde qui viserait une base frappe parfois (tirage selon l'heure) un Superviseur.
+            let rang: usize = rang.parse().unwrap();
+            assert!(rang < d.carte.superviseurs.len(), "{cible}");
         } else {
             assert!(cible.starts_with("base:"), "{cible}");
         }
@@ -3910,7 +3914,12 @@ async fn les_hordes_de_l_essaim(base: PgPool) {
         .unwrap();
     assert!(trace.is_some_and(|t| t >= maintenant - 10), "{trace:?}");
 
-    // Une horde vers la base de Tom devient sa vague, avec ses unités.
+    // Une horde vers la base de Tom devient sa vague, avec ses unités. Le barrage rompu plus haut est refermé : sinon
+    // il retrace aussi cette horde (partie avant la rupture), et son arrivée dépend du chemin du jour (eau, saison).
+    sqlx::query("delete from barrages_rompus where planete = 'teide'")
+        .execute(&base)
+        .await
+        .unwrap();
     sqlx::query("delete from hordes where cible = $1")
         .bind(format!("base:{compte}"))
         .execute(&base)
