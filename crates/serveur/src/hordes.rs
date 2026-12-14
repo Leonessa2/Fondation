@@ -254,7 +254,15 @@ pub(crate) async fn avancer(
                 unites = hordes::a_sa_mesure(d, &e, rang, &unites, instant);
             }
         }
-        let Some((chemin, arrivee)) = hordes::tracer(d, &ruptures, lieu, point, aerienne, instant)
+        // D991 : une horde au sol sort par le Ver de sa couvée, s'il en a un près de sa cible.
+        let depart = if aerienne {
+            lieu
+        } else {
+            hordes::sortie_ver(d, lieu, point, niveau, d.terrain_rompu(instant, &ruptures))
+                .unwrap_or(lieu)
+        };
+        let Some((chemin, arrivee)) =
+            hordes::tracer(d, &ruptures, depart, point, aerienne, instant)
         else {
             continue;
         };

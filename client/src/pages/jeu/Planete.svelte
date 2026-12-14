@@ -879,6 +879,14 @@
             }),
           ),
   );
+  /** D991 : les Vers de l'Essaim d'où sortent les hordes au sol en marche (le début de leur chemin, sur un point de base). */
+  const versCarte = $derived(
+    hordesCarte
+      .map((l) => l.horde!)
+      .filter((h) => !h.aerienne && h.chemin.length > 0)
+      .map((h) => ({ id: h.id, point: [h.chemin[0][0], h.chemin[0][1]] as Point }))
+      .filter((v) => carte.emplacement.some((e) => Math.hypot(e.point[0] - v.point[0], e.point[1] - v.point[1]) < 0.5)),
+  );
   /** Ce qui reste du chemin d'une horde, à l'écran (le chemin est déroulé : on suit ses écarts depuis la horde). */
   function resteHorde(h: Horde, ici: Point): string {
     const debut = ecran(ici);
@@ -1680,6 +1688,20 @@
     >
       <span class="nom-raid">{nombreUnites(l.horde!)}</span>
     </button>
+  {/each}
+
+  <!-- D991 : le Ver de l'Essaim d'où sort une horde au sol. -->
+  {#each versCarte as v (v.id)}
+    {@const place = ecran(v.point)}
+    <span class="ver-essaim" aria-label={th.ver} title={th.ver} style:transform="translate({place[0]}px, {place[1]}px) translate(-50%, -50%)">
+      <svg width="22" height="22" viewBox="-12 -12 24 24" aria-hidden="true">
+        <circle r="10" fill="#1a0d12" stroke="#c4475a" stroke-width="1.8" />
+        {#each [0, 45, 90, 135, 180, 225, 270, 315] as a (a)}
+          <path d="M0 -9.2L1.6 -5.4H-1.6z" fill="#e0a3ad" transform="rotate({a})" />
+        {/each}
+        <circle r="3.2" fill="#000" />
+      </svg>
+    </span>
   {/each}
 
   <!-- Mes flottes parties raider une colonie de la planète visitée (D685). -->
@@ -3099,6 +3121,14 @@
   }
   .horde-marche .nom-raid {
     top: 22px;
+  }
+  .ver-essaim {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
   }
   .routes-hordes polyline {
     fill: none;

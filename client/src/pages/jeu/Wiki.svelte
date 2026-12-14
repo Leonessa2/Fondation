@@ -186,9 +186,10 @@
       schéma (dernière colonne).
     </p>
     <p class="note">
-      D973 (Jonathan, 14/12) : les châssis des colons s’appellent <b>Châssis-Véhicule-Terran</b> (ex-Châssis-Véhicule). L’Essaim aura les siens,
-      <b>Châssis-Véhicule-Essaim</b>, construits avec la même logique, quand il deviendra jouable par un humain ou un bot (lot 19, avec le
-      <b>Ver de l’Essaim</b>, son Superviseur).
+      D973 (Jonathan, 14/12) : les châssis des colons s’appellent <b>Châssis-Véhicule-Terran</b> (ex-Châssis-Véhicule). D991 : ceux de
+      l’Essaim, le <b>Châssis-Véhicule-Essaim</b>, sont ses unités (tableau « L’Essaim » plus bas) : une classe, sol ou air, une portée,
+      une attaque et une armure, comme les châssis des colons ; son Superviseur est le <b>Ver de l’Essaim</b>. L’Essaim joué par un
+      humain attend l’accord de Jonathan (D991).
     </p>
     <table>
       <thead>
@@ -602,6 +603,12 @@
       <b>L’Essaim</b> (D842) : cinq classes, chacune une unité au sol et une qui vole. Au <b>corps à corps</b>, une unité ne frappe que
       ce qui est à sa hauteur ; à <b>distance</b>, le sol et les airs. Le <b>Kamikaze</b> explose en touchant sa cible. Une couvée
       grandit d’un niveau tous les {dureeJeuReel(c.flottes.combat.palier_s)} : les unités arrivent à partir du niveau indiqué.
+    </p>
+    <p class="note">
+      <b>Ver de l’Essaim</b> (D991) : dès le niveau {c.front.hordes.ver_niveau}, une couvée fait sortir ses hordes au sol par un ver,
+      sur un point de base (un emplacement, libre ou pris) à moins de {nombre(c.front.hordes.ver_rayon_u / 10)} km d’elle, le plus
+      proche de sa cible et jamais à moins de {nombre(c.front.hordes.ver_ecart_u / 10)} km de celle-ci : la horde arrive bien plus
+      vite. Sur la carte, un cercle rouge à dents marque l’endroit. Les hordes volantes partent toujours de la couvée.
     </p>
     <table>
       <thead><tr><th></th><th>Classe</th><th>Unité</th><th>Sol / air</th><th>Portée</th><th>Armure</th><th>Attaque</th><th>Vise</th><th>Puissance</th><th>Blindage</th><th>Nombre</th></tr></thead>

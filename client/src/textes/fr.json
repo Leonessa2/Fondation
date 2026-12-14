@@ -130,6 +130,7 @@
       "rattrape_quand_meme": "{intercepteur} te rattrape quand même · rencontre dans {temps}"
     },
     "hordes": {
+      "ver": "Ver de l’Essaim : la horde est sortie de terre ici",
       "nom_air": "Horde aérienne de l’Essaim",
       "nom_sol": "Horde terrestre de l’Essaim",
       "unites": "{n} unités",

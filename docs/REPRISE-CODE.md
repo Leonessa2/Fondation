@@ -4,16 +4,19 @@
 > Le détail de chaque décision codée est dans `DECISIONS-D500-D599_code.md`, `DECISIONS-D600-D699_code.md`, `DECISIONS-D800-D899_code.md` (et dans l'historique git). Ancien journal complet : `docs/_corbeille/avant_nettoyage_…/REPRISE.md`.
 
 ## État (14/12/2026, soir)
-- **D963 à D980 (14/12) : la liste « Problem et idée 14-12-26 » de Jonathan**, triée en 20 lots (D963 : tri et ses réponses). **Lots 1 à 12 codés**, un commit par lot ou par partie, tous envoyés sur `main` (test en ligne ; constructions n° 152 à 154 réussies, la suivante portera le lot 12) :
-  - lots 1 à 7 (D964 à D970) : bugs, retouches, positions cliquables, Canal Radio, soute véhicule par véhicule, panneaux Installer / Activer, catalogue des objets ;
-  - D971 : Entrepôt sans valeur en TX, une teinte par catégorie ; Q19 (EDG = compétitions de la semaine ; Preum's = missions et commandes de la Capitale) et Q-K171 (prise en main : seul 0 → 1 est immédiat) notés ;
-  - lot 8 (D972 à D974) : six familles de tourelles (migration 0052), le châssis décide des tourelles et des plaques (Structure, PV, cadence), le Dôme et ses générateurs de bouclier (`VERSION_ETAT` 13) ;
-  - lot 9 (D975) : nomenclature militaire, 13 classes (Fox = ex-Buggy, Destroyer, Cuirassé, Éclaireur, Réparateur), codes IN-T10, noms T / A, points d'attaque et de défense ;
-  - lot 10 (D976) : carburant au km (à sec : 50 % de la vitesse), Réservoir des flottes, Cuve de l'Entrepôt ;
-  - lot 11 (D977 à D979) : épaves à la mesure du colon, chauffe de la Façonneuse, Packageur au Chantier, Atelier des véhicules (15ᵉ bâtiment, clé `atelier_vehicules`) ;
-  - lot 12 (D980) : raids en train, défense à l'état de la base, forces de sécurité qui mettent à 0 %.
-  - **Restent** : lot 13 (ligues Support, Raider, Trader : stations, missiles, Bourse, prêts), 14 (Capitale et Métropole : trois menus, Floresance, Avis de recherche, Classements, Preum's, EDG, locations à la durée), 15 (monnaie par planète, Px fixe, bureau de change), 16 (profondeur du sous-sol pour la pompe et la foreuse), 17 (Iris et mines industrielles), 18 (badges), 19 (Ver de l'Essaim, Essaim jouable) ; 20 attend la maquette de Jonathan (Assembleuse / Façonneuse). R9 (température de la Centrale) : à imaginer avec Jonathan, rien à coder.
-  - Jeu d'essai local reconstruit le 14/12 après D974 ; depuis, le client de développement (port 5173) suit les sources, mais les actions n'y passent pas (origine 5173 refusée par le serveur) : agir sur http://localhost:8080 après `docker compose -f compose.essai.yml up --build -d`.
+- **D963 à D991 (14/12) : la liste « Problem et idée 14-12-26 » de Jonathan**, triée en 20 lots (D963 : tri et ses réponses). **Lots 1 à 19 codés**, un commit par lot ou par partie, sur `main` (test en ligne) :
+  - lots 1 à 7 (D964 à D970) : bugs, retouches, positions cliquables, Canal Radio, soute véhicule par véhicule, panneaux Installer / Activer, catalogue des objets ; D971 : Entrepôt sans valeur en TX, une teinte par catégorie ; Q19 (EDG, Preum's) et Q-K171 notés ;
+  - lots 8 à 12 (D972 à D980) : familles de tourelles, châssis, Dôme ; nomenclature militaire ; carburant au km, Réservoir, Cuve ; épaves, chauffe, Packageur, Atelier des véhicules ; raids en train ;
+  - lot 13 (D981 à D983) : stations des ligues, missiles des Raiders, Bourse des Traders ;
+  - lot 14 (D984 à D986) : la Capitale en menus (Preum's, Avis de recherche, EDG), les prêts (Floresance, Traders ; migration 0053), les locations de la Métropole ;
+  - lot 15 (D987) : une monnaie par planète, le Px fixe, le bureau de change ;
+  - lot 16 (D988) : profondeur de l'Excavation (plafonds en m³/h), recherches (une à la fois), roche brute du sous-sol ;
+  - lot 17 (D989) : l'Iris (passage vers les autres planètes) et trois mines industrielles ;
+  - lot 18 (D990) : 47 badges de Jonathan (hauts faits), cinq automatiques (migration 0054), Cookies / Bouquet / Predner au Tiki Bar ;
+  - lot 19 (D991) : le Ver de l'Essaim (hordes au sol sorties sur un point de base près de la cible), le Châssis-Véhicule-Essaim au Wiki ; **l'Essaim joué par un humain n'est pas codé** : proposition en Q-K190, attend Jonathan.
+  - Envoyés : jusqu'à D990 (construction n° 158). D991 : voir l'historique git. **Lot 20** attend la maquette industrielle de Jonathan (Assembleuse / Façonneuse). R9 (température de la Centrale) : à imaginer avec Jonathan.
+  - Questions ouvertes de la liste : Q-K171 à Q-K190 (chiffres provisoires de chaque lot).
+  - Jeu d'essai local : http://localhost:8080 après `docker compose -f compose.essai.yml up --build -d` ; le client de développement (5173) lit le catalogue dans le WASM : refaire le WASM pour y voir de nouvelles données.
 - **D843 à D849** (08/12, soir) : noms de l'Essaim (Nuée, Gargouille, Outre), images libres (tourelles, exotiques, Essaim au wiki), puis décisions de Jonathan (voir « Prochaine étape »). Tout D830 à D843 est sur `main` (test en ligne) ; D844 à D849 ne sont que des décisions.
 - **D842** : l'**Essaim** a dix unités en cinq classes (Kamikaze, Masse, Artilleur, Assaut, Tank), une au sol et une qui vole, armure et portée de Jonathan ; corps à corps = seulement à sa hauteur ; le kamikaze explose. Noms provisoires (ceux de Jonathan venaient d'un autre jeu) : Q-K104.
 - **D841** : les **tourelles** suivent le système armes / armures de Warcraft 3 (demande de Jonathan) : tableau des dégâts de la page, deux catégories (contre Sol, contre Air), familles Mitrailleuse, Laser, Obus, UV en Gen I à V chez Defense Steel, vieux stock UV au départ, armures des véhicules par type, de l'Essaim par genre, bâtiments fortifiés ; les aériens armés se battent. Wiki : section « Armes et armures ». Choix provisoires : Q-K103.
@@ -67,7 +70,7 @@
 - **D918 (11/12)** : couvée sans la liste de toutes les couvées, un clic ouvre le Superviseur, un camp de marché noir à chaque marée ; Q-K143.
 - **D919, D922 (11/12) : audits en autonomie** (pages à 1366, 1280 et 375 px, accessibilité, code et textes morts, questions dépassées).
 - **D920 (11/12) : D850 codé**, repérage selon le projet « Radars des Superviseurs » (15 % puis +7 par niveau) ; Q-K144. **D921** : le simulateur vide l'Excavation (niveaux au jour 90 : 40 à 51). **D923** : point orange sur l'onglet d'une ligne à l'arrêt. **D924** : « Lever les délais » dans `/admin`, texte du refus « commande fermée ».
-- Prochaine décision : **D981**, à la fin de `DECISIONS-D900-D999_code.md` (Code a pris D900–D999 le 11/12) ; prochaine question : **Q-K180** (à la fin de `QUESTIONS-code.md`). Décisions **à la fin** de `DECISIONS-D900-D999_code.md` ; toujours vérifier par grep juste avant d'écrire.
+- Prochaine décision : **D992**, à la fin de `DECISIONS-D900-D999_code.md` (Code a pris D900–D999 le 11/12) ; prochaine question : **Q-K191** (à la fin de `QUESTIONS-code.md`). Toujours vérifier par grep juste avant d'écrire.
 - Ouvert : Q-K97 (« sur place », portée de l'eau, police) ; Q-K98 (zones des étrangers : alerte aux habitants, interception par les joueurs) ; Q-K99 (heure des commandes, livraison depuis une escale) ; Q-K100 (délai d'entrée d'une ligne) ; Q-K101 (commandes à la Capitale) ; Q-K102 (véhicules : vitesses, noms, prix, Buggy) ; Q-K103 (tourelles : familles, Essaim, équilibre) ; Q-K104 (Essaim : noms, attaques, apparition) ; Q-K116 (case « Minerai » de la barre du haut) ; Q-K117 (chiffres des Essaims, sort des colons d'une planète perdue) ; Q-K118 à Q-K121 (équilibrage relevé par le simulateur, D871) ; Q-K127, Q-K128 (cartes à 12 états, 9 planètes à ouvrir, D893) ; Q-K129 à Q-K154, Q-K158 à Q-K170 (hordes de l'Essaim, D895, D896, D900–D962 ; réponses du 11/12 en D931 ; Q-K138 tranchée par D911, Q-K140 remplacée par Q-K141) ; attendent Jonathan : unités drones et Buggy redessiné (Sprites), Alliances (Q-K69), gain des grades (Q-K71). L'argent et les 6 exotiques ont une image libre provisoire ; les vraies images dans le style du jeu restent à produire (`IMAGES-A-PRODUIRE.md`).
 
 ## Messages des Cartes encore dans LaPoste (vérifiés le 08/12)
@@ -91,7 +94,7 @@
 - Essai complet : `docker compose -f compose.essai.yml up --build` → http://localhost:8080 (PC et téléphone). Mail de confirmation en local : `docker logs fondation-essai-jeu-1` (ligne « confirmer »).
 - Base locale du jeu : `docker exec fondation-essai-base-1 psql -U postgres -d fondation`.
 - Panneau d'essai `/admin` (D830) : comptes de `COMPTES_TEMPS` seulement, jamais en production ; sert à déclencher les événements pour Jonathan.
-- Lancer les commandes Docker depuis l'outil Bash (les guillemets passent mal par PowerShell). Constructions GitHub : navigateur intégré, déjà connecté (`gh` n'est pas installé).
+- Lancer les commandes Docker depuis l'outil Bash (les guillemets passent mal par PowerShell). Constructions GitHub : navigateur intégré (`gh` n'est pas installé) ; s'il refuse github.com, l'API publique répond : `curl -s "https://api.github.com/repos/leonessa2/fondation/actions/runs?per_page=3"`.
 - Documents : l'original est `Fondation\docs` ; `code\docs` est une copie refaite par `powershell -File outils\copier-docs.ps1` (avant un envoi quand les documents ont changé).
 
 ## Règles et pièges

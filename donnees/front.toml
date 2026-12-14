@@ -184,6 +184,13 @@ facteur_renfort = 0.25
 cadence_bastion = 2.0
 superviseur_pct = 5.0
 degats_superviseur_pct = 15.0
+# D991 (Jonathan, 14/12 : « Superviseur = Ver de Nydus », renommé Ver de l'Essaim) : dès le niveau 3, une couvée fait
+# sortir ses hordes au sol par un ver, sur un point de base (un emplacement, libre ou pris) à moins de 40 km d'elle, le
+# plus proche de sa cible, jamais à moins de 3 km de celle-ci. Les hordes volantes partent toujours de la couvée.
+# PROVISOIRE (Q-K189).
+ver_niveau = 3
+ver_rayon_u = 400.0
+ver_ecart_u = 30.0
 
 # D902 (Jonathan, 11/12) : les bâtiments d'une couvée. « Un bâtiment comme l'Excavation = Couveuse ; à la place des
 # robots mineurs ce sont des reines fourmis, et selon le type de reine (reine de Teide, d'Aliare…) cela produit des

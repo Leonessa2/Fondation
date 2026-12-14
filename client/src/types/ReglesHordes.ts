@@ -55,4 +55,10 @@ superviseur_pct: number,
 /**
  * D938 : contre un Superviseur, les points d'état qu'ôte une horde de la force d'une vague du plus haut niveau.
  */
-degats_superviseur_pct: number, };
+degats_superviseur_pct: number, 
+/**
+ * D991 : le Ver de l'Essaim. Une couvée de ce niveau au moins fait sortir ses hordes au sol par un ver, sur un
+ * point de base (un emplacement) à moins de `ver_rayon_u` d'elle, le plus proche de sa cible ; jamais à moins de
+ * `ver_ecart_u` de la cible.
+ */
+ver_niveau: number, ver_rayon_u: number, ver_ecart_u: number, };

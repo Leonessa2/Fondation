@@ -58,6 +58,41 @@ pub struct ReglesHordes {
     pub superviseur_pct: f64,
     /// D938 : contre un Superviseur, les points d'état qu'ôte une horde de la force d'une vague du plus haut niveau.
     pub degats_superviseur_pct: f64,
+    /// D991 : le Ver de l'Essaim. Une couvée de ce niveau au moins fait sortir ses hordes au sol par un ver, sur un
+    /// point de base (un emplacement) à moins de `ver_rayon_u` d'elle, le plus proche de sa cible ; jamais à moins de
+    /// `ver_ecart_u` de la cible.
+    pub ver_niveau: usize,
+    pub ver_rayon_u: f64,
+    pub ver_ecart_u: f64,
+}
+
+/// D991 (Jonathan, 14/12 : « Superviseur = Ver de Nydus : permet au zerg de faire sortir sur un des points de base un
+/// ver dans le rayon de sa couvée ; le ver permet de faire sortir les hordes de la couvée depuis l'emplacement du
+/// ver ») : où sort le Ver d'une couvée de ce niveau, en `lieu`, pour une horde au sol vers `cible`. Rien si la couvée
+/// est trop jeune, ou si aucun point de base à sa portée n'est plus près de la cible qu'elle, sur une terre d'où la
+/// horde peut l'atteindre (`terrain`).
+pub fn sortie_ver(
+    d: &Donnees,
+    lieu: Point,
+    cible: Point,
+    niveau: usize,
+    terrain: crate::marees::Terrain,
+) -> Option<Point> {
+    let r = regles(d);
+    if niveau < r.ver_niveau {
+        return None;
+    }
+    let depuis_couvee = trajets::distance(lieu, cible);
+    d.carte
+        .emplacements
+        .iter()
+        .map(|e| e.point)
+        .filter(|&p| trajets::distance(p, lieu) <= r.ver_rayon_u)
+        .map(|p| (p, trajets::distance(p, cible)))
+        .filter(|&(_, e)| e >= r.ver_ecart_u && e < depuis_couvee)
+        .filter(|&(p, _)| trajets::atteignable(p, cible, terrain))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(p, _)| p)
 }
 
 /// Une horde en marche, telle que toute la planète la voit.
@@ -441,6 +476,48 @@ pub fn degats_bastion(
 mod tests {
     use super::*;
     use crate::donnees::donnees;
+
+    /// D991 : une couvée assez grande fait sortir sa horde par un Ver, sur un point de base à sa portée, plus près
+    /// de la cible ; trop jeune, elle n'en a pas.
+    #[test]
+    fn le_ver_sort_sur_un_point_de_base_pres_de_la_cible() {
+        let d = donnees();
+        let r = regles(d);
+        let terrain = d.terrain(0);
+        let mut vus = 0;
+        for (i, &cible) in d
+            .carte
+            .emplacements
+            .iter()
+            .map(|e| &e.point)
+            .enumerate()
+            .take(40)
+        {
+            let Some(&lieu) = d
+                .carte
+                .ruches
+                .iter()
+                .filter(|&&c| trajets::distance(c, cible) <= r.portee_u)
+                .min_by(|a, b| {
+                    trajets::distance(**a, cible).total_cmp(&trajets::distance(**b, cible))
+                })
+            else {
+                continue;
+            };
+            assert_eq!(sortie_ver(d, lieu, cible, r.ver_niveau - 1, terrain), None);
+            if let Some(ver) = sortie_ver(d, lieu, cible, r.ver_niveau, terrain) {
+                vus += 1;
+                assert!(trajets::distance(ver, lieu) <= r.ver_rayon_u, "{i}");
+                assert!(trajets::distance(ver, cible) >= r.ver_ecart_u, "{i}");
+                assert!(
+                    trajets::distance(ver, cible) < trajets::distance(lieu, cible),
+                    "{i}"
+                );
+                assert!(d.carte.emplacements.iter().any(|e| e.point == ver));
+            }
+        }
+        assert!(vus > 0, "aucun ver sur les 40 premiers emplacements");
+    }
 
     /// D896 : seuls les bastions proches du grand nid sont actifs ; les autres attendent en réserve.
     #[test]
