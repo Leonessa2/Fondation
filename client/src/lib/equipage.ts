@@ -1,4 +1,4 @@
-// L'équipage (D609, BIBLE §7) : Graham et Charly, au poste de navigation d'un véhicule. Leur forme
+// L'équipage (D609, BIBLE §7) : Graham et Savanah (identifiant « charly », D965), au poste de navigation d'un véhicule. Leur forme
 // est écrite par le moteur à l'heure de la vue.
 
 import textes from '../textes/fr.json';

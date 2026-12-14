@@ -25,7 +25,7 @@ pub struct Profil {
     pub confort: bool,
     #[serde(default)]
     pub priorite: Vec<String>,
-    /// Sort le Buggy avec Charly à chaque connexion (s'il est reposé), pour chercher des points d'intérêt.
+    /// Sort le Buggy avec Savanah à chaque connexion (s'il est reposé), pour chercher des points d'intérêt.
     #[serde(default)]
     pub explore: bool,
     /// Durée d'une sortie, en minutes réelles.

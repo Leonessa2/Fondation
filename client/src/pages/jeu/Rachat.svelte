@@ -34,7 +34,6 @@
   const taxePct = catalogue.metropole.regles.taxe_pct;
   /** Lignes montrées avant « Afficher les n autres objets » (maquette). */
   const VISIBLES = 13;
-  const trois = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
   const nom = $derived(compagnies[enseigne.id]?.nom ?? enseigne.id);
   // D870 : pendant la prise en main, on ne vend que le minerai brut, une fois, en cochant sa ligne.
@@ -69,29 +68,6 @@
   }
 
   /** Tout ce que l'acheteur rachète, en trois familles ; ce que le joueur possède d'abord (D746, 37). */
-  const familles = $derived.by(() => {
-    const possede = (objet: string) => lignes.some((l) => l.objet === objet);
-    const famille = (objet: string): 'minerais' | 'metaux' | 'pieces' => {
-      const categorie = catalogue.objets.objet.find((o) => o.id === objet)?.categorie ?? '';
-      if (categorie === 'piece') return 'pieces';
-      return categorie === 'roche' || objet.startsWith('minerai') ? 'minerais' : 'metaux';
-    };
-    return (['minerais', 'metaux', 'pieces'] as const)
-      .map((cle) => ({
-        cle,
-        titre: tv.familles[cle],
-        offres: offres
-          .filter((a) => famille(a.objet) === cle)
-          .map((a) => ({
-            objet: a.objet,
-            cours: rachatDuJour(vue, catalogue, a.objet, enseigne.id) ?? 0,
-            possede: possede(a.objet),
-          }))
-          .sort((a, b) => Number(b.possede) - Number(a.possede) || nomObjet(a.objet).localeCompare(nomObjet(b.objet))),
-      }))
-      .filter((f) => f.offres.length > 0);
-  });
-
   /** D554 : le contrat de transport de cet acheteur. */
   const finContrat = $derived(vue.etat.contrats?.[enseigne.id] ?? 0);
   const contratActif = $derived(finContrat > vue.maintenant);
@@ -270,22 +246,6 @@
     </section>
   </div>
 
-  <!-- Tout ce que l'acheteur rachète : sur toute la largeur, sous le visiophone. -->
-  <section class="fenetre cours" aria-label={remplir(tv.tout_ce_que, { nom })}>
-    <h2>{remplir(tv.tout_ce_que, { nom })} <span class="compte">{remplir(tv.offres, { n: offres.length })}</span></h2>
-    <p class="sous">{tv.cours_texte} <b>{tv.cours_jaune}</b></p>
-    {#each familles as f (f.cle)}
-      <h3>{f.titre} <span class="compte">{f.offres.length}</span></h3>
-      <ul class="offres">
-        {#each f.offres as o (o.objet)}
-          <li class:possede={o.possede}>
-            <span>{nomObjet(o.objet)}</span>
-            <span class="mono">{trois.format(o.cours)}&nbsp;{vrac(o.objet) ? 'TX/kg' : 'TX/pièce'}</span>
-          </li>
-        {/each}
-      </ul>
-    {/each}
-  </section>
 {/if}
 
 <style>
@@ -313,13 +273,6 @@
     text-transform: uppercase;
     color: #f4f8ff;
   }
-  h3 {
-    margin: 16px 0 6px;
-    font: 700 13px/1.2 var(--titre);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #f4f8ff;
-  }
   .compte {
     font: 600 13px/1 var(--corps);
     letter-spacing: 0;
@@ -332,10 +285,6 @@
     margin: 6px 0 10px;
     font: 400 13px/1.4 var(--corps);
     color: #b4c6dc;
-  }
-  .sous b {
-    color: #ffe08a;
-    font-weight: 600;
   }
 
   /* --- La flotte à quai ---------------------------------------------------------------------- */
@@ -491,38 +440,6 @@
   }
   .lien:hover {
     text-decoration: underline;
-  }
-
-  /* --- Tout ce que l'acheteur rachète -------------------------------------------------------- */
-  .cours {
-    margin: 0 18px 24px;
-  }
-  .offres {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: 0 18px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .offres li {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 7px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    font: 400 13px/1.3 var(--corps);
-    color: #dfe8f5;
-  }
-  .offres .mono {
-    white-space: nowrap;
-  }
-  .offres li.possede span:first-child::before {
-    content: '•';
-    margin-right: 6px;
-  }
-  .offres li.possede span {
-    color: #ffe08a;
   }
 
   /* --- Services : le contrat ----------------------------------------------------------------- */

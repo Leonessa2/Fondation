@@ -66,7 +66,6 @@
   import type { Maree } from '../../types/Maree';
   import type { Horde } from '../../types/Horde';
   import { cibleEnMots, fait as faitHorde, nombreUnites, ouEst, texteHorde } from '../../lib/hordes';
-  import type { Saison } from '../../types/Saison';
   import '../../lib/dangers-dessins.css';
   import { dessinVibration } from '../../lib/vibration-ver';
   import type { Trajet } from '../../types/Trajet';
@@ -391,8 +390,6 @@
   const texteDanger = (sorte: string): TexteDanger => textesDangers[sorte] ?? { nom: sorte, famille: '', effet: '' };
   const sorteDanger = (sorte: string) => jeu.catalogue!.dangers.sorte.find((s) => s.id === sorte);
   const sortesInteret: Record<string, string> = t.interets;
-  /** Les saisons de Teide (D632), dans l'ordre. */
-  const saisons: Record<Saison, string> = t.saisons;
   // D299 : les trois temps de la marée.
   const marees: Record<Maree, { nom: string; aide: string }> = {
     a: { nom: t.maree_a, aide: t.maree_a_aide },
@@ -1710,7 +1707,6 @@
       </button>
       {#if !visite && !guide}
         <!-- La saison (D632) et la marée en 3 temps (D299), sans compte à rebours (D821) ; les barrages endommagés (D893). -->
-        <span class="saison" title={t.saison_suivante}>{saisons[vue.saison]}</span>
         <span class="saison" class:haute={vue.maree} title={marees[vue.temps_maree].aide}>{marees[vue.temps_maree].nom}</span>
         {#each vue.ruptures as r (r.barrage)}
           <span class="saison haute" title={t.barrage_rompu_aide}>{remplir(t.barrage_rompu, { n: r.barrage })}</span>
@@ -2086,7 +2082,8 @@
         {/if}
       {:else if menee && demande}
         {@const refus = refusDepart(menee.flotte)}
-        <span class="flotte">{refus ? refusTextes[refus] : tf.inaccessible}</span>
+        <!-- D965 : le départ impossible se voit : fond rouge (demande de Jonathan). -->
+        <span class="flotte impossible" role="alert">{refus ? refusTextes[refus] : tf.inaccessible}</span>
       {/if}
       {#if visite}
         <!-- Visite (D570) : on regarde ; une colonie se raide depuis une escale (D685). -->
@@ -2817,6 +2814,11 @@
   .flotte.alerte {
     border-color: rgba(255, 122, 122, 0.5);
     color: #ff9a9a;
+  }
+  .flotte.impossible {
+    border: 1px solid #ff6b6b;
+    background: rgba(196, 38, 46, 0.88);
+    color: #fff;
   }
   .flotte.ok {
     border-color: rgba(95, 224, 160, 0.45);

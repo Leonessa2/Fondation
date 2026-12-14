@@ -1,5 +1,5 @@
 //! Les points d'intérêt (D611, D631) : épaves, conteneurs perdus, cristaux, repérés en route par la
-//! cartographie de Charly. N'importe quelle flotte arrêtée dessus peut les récupérer : leur contenu
+//! cartographie de Savanah. N'importe quelle flotte arrêtée dessus peut les récupérer : leur contenu
 //! va dans sa soute. Chaque trouvaille fatigue l'équipier ; son contenu suit le niveau de la base.
 //! Seul celui qui l'a repéré le voit pendant 5 minutes, puis tous les colons de la planète ; il
 //! disparaît une heure après avoir été repéré.
@@ -432,7 +432,7 @@ mod tests {
             .filter(|m| matches!(m.quoi, crate::journal::Evenement::PointInteret { .. }))
             .count();
         assert_eq!(notes, une_fois.points_interet_vus as usize);
-        // Chaque trouvaille fatigue Charly (D631) : 100 points de forme, 20 par trouvaille.
+        // Chaque trouvaille fatigue Savanah (D631) : 100 points de forme, 20 par trouvaille.
         assert!(une_fois.points_interet_vus <= 5);
         let forme = crate::equipage::forme_a(d, &une_fois, "charly", arrivee + 1);
         let attendue =
@@ -446,7 +446,7 @@ mod tests {
         assert!(une_fois.points_interet.is_empty());
     }
 
-    /// D813 : après une tempête, Charly qui passe à portée de la zone balayée y repère un trésor, une fois.
+    /// D813 : après une tempête, Savanah qui passe à portée de la zone balayée y repère un trésor, une fois.
     #[test]
     fn la_tempete_deterre_un_tresor() {
         let d = donnees();

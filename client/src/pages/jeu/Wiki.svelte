@@ -382,7 +382,7 @@
     <h3 id="wiki-composants">Bâtiments-Véhicule</h3>
     <p class="note">
       Ce qui compose un véhicule, posé sur son châssis : Navigation, Générateur, Propulseur… Chacun accueille un objet qui le fait marcher
-      (un androïde, par exemple, ne s’active que dans la Navigation). <b>Communs</b> : Navigation (un objet CPU : IA de bord, Graham, Charly,
+      (un androïde, par exemple, ne s’active que dans la Navigation). <b>Communs</b> : Navigation (un objet CPU : IA de bord, Graham, Savanah,
       Androïde Gen I…), Générateur (un objet MW : Cellule d’énergie), Poste de combat (une tourelle), Radar (un Radar). <b>Aérien</b> :
       Propulseur (Moteur A8). <b>Terrestre</b> : Moteur (Moteur M4). Un véhicule a un seul Moteur ou Propulseur. Le châssis porte son
       propre poids : le Moteur ou le Propulseur soulève le reste (Bâtiments-Véhicule, leur contenu, la soute). Amélioration d’un Bâtiment-Véhicule

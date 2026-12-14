@@ -593,3 +593,15 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Comptoir** : on ne met plus en vente que des unités entières (le vrac en kg entiers), comme une vente aux compagnies (`comptoir::mettre_en_vente`, refus « QuantiteInvalide » sous 1 ou avec une fraction ; test `le_vrac_se_vend_en_kg_entiers`). Le Comptoir ne propose plus les miettes (moins d'1 kg) qu'une vente à Sellr laisse à l'Entrepôt. Le moteur retirait déjà la marchandise à la vente ; si Jonathan revoit le cas avec plus d'1 kg, il faudra l'objet et la quantité pour le refaire.
 - **LePlein** : choisir le combustible ne déclenche plus rien. Abonnement en cours : un cadre dit ce qui va changer, « Valider : plein au … » (ou « arrêter le plein »), « Garder le réglage actuel ». Sans abonnement : « Souscrire » envoie le choix et l'abonnement ensemble (un lot).
 - **AstroCasse et tous les paniers** : une flotte arrêtée dans la ville du panier l'emporte : « Charger dans … » (sans livraison, achat sur place pour chaque article, D544), avec le poids du panier et la place libre de la soute si elle ne suffit pas ; « Livrer à la base » reste dessous. Le panier n'est plus livré d'office.
+
+**D965 · 14/12/2026 · Lot 2 de la liste du 14/12 : petites retouches d'interface** (D963) :
+- **Départ impossible** : sur la carte, le refus (« Il manque un équipement à un véhicule : il ne peut pas partir », énergie, CPU, trop lourd…) est sur **fond rouge**.
+- **Quai** : plus de titre « Fret · gares des Superviseurs » ni de son texte d'introduction ; le train des Logistic, les envois en cours, les colis et les courses restent au Quai.
+- **Vue Surface** : la saison n'est plus écrite sur la carte (le bandeau du haut la donne) ; la marée reste.
+- **Chez Sellr** (et les autres acheteurs) : plus de liste « Tout ce que … rachète ».
+- **Capitale** : plus de boîte « Missions du front » ; les bastions se ravitaillent depuis leur page et la couche Front.
+- **Superviseurs, bastions, couvées** : plus d'onglets de l'un à l'autre en haut de ces pages résumés (on y va par la colonne de gauche).
+- **Commandement** : les opérateurs d'abord, les **modules dessous**.
+- **Entrepôt** : la quantité est écrite **sur l'illustration** de chaque objet (pastille en bas à droite) ; sous l'image, la valeur chez l'acheteur.
+- **Charly devient Savanah** à l'écran (son identifiant reste `charly`, les parties en cours ne changent pas). La clé à molette s'appelle **le Debugger**.
+- Les descriptions d'objets dans le ton demandé viennent avec le lot 7 (catalogue des objets).

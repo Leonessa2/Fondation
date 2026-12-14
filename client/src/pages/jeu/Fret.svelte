@@ -218,10 +218,7 @@
 {/snippet}
 
 <section class="fret" aria-label={t.titre}>
-  <header>
-    <h3>{t.titre}</h3>
-    <p>{bourse?.gare ? remplir(t.gare, { gare: nomStructure(bourse.gare) }) : t.intro}</p>
-  </header>
+  <!-- D965 : plus de titre « Fret · gares des Superviseurs » au Quai (demande de Jonathan) ; les blocs restent. -->
 
   {#if logistic}
     <div class="bloc train">
@@ -452,7 +449,6 @@
     padding: 12px 0;
     border-top: 1px solid rgba(120, 190, 255, 0.15);
   }
-  header h3,
   h4 {
     margin: 0;
     color: #7fe8dc;
@@ -464,7 +460,6 @@
     font-size: 13px;
     color: #8fb0d3;
   }
-  header p,
   .bloc p {
     margin: 4px 0 0;
     color: #c9d8ea;

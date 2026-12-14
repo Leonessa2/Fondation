@@ -86,10 +86,11 @@
         >
           <span class="image" style:--teinte={dessin.couleur ?? '#e0803a'}>
             {#if photo}<img src={photo} alt="" loading="lazy" />{:else}<Icone trace={dessin.trace} couleur={dessin.couleur} taille={26} />{/if}
+            <!-- D965 : combien, sur l'illustration, comme dans les stockages des véhicules. -->
+            <span class="combien mono">{quantiteCourte(o.fiche.id, o.quantite)}</span>
           </span>
           <span class="nom">{nomObjet(o.fiche.id)}</span>
           <span class="bas">
-            <span class="mono">{quantiteCourte(o.fiche.id, o.quantite)}</span>
             <span class="mono valeur">{o.valeur === undefined ? '—' : `${nombre(o.valeur)} TX`}</span>
           </span>
         </button>
@@ -184,6 +185,17 @@
     height: var(--item-photo);
     overflow: hidden;
     background: radial-gradient(circle, color-mix(in srgb, var(--teinte) 18%, transparent), rgba(2, 6, 14, 0.8) 70%);
+    position: relative;
+  }
+  .combien {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    padding: 2px 6px;
+    border: 1px solid rgba(120, 190, 255, 0.35);
+    background: rgba(2, 6, 14, 0.85);
+    font-weight: 700;
+    line-height: 1.2;
   }
   .image img {
     width: 100%;

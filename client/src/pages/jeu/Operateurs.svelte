@@ -27,11 +27,8 @@
 </script>
 
 <!-- D881 : le Commandement n'a pas de stockage, mais deux emplacements : les modules (l'Aide de camp) et les
-     opérateurs (humains, androïdes). -->
-<Panneau titre={t.modules} badge="{vue.etat.commandement.ia ? 1 : 0} / 1" droite={t.modules_aide}>
-  {#if vue.etat.commandement.ia}<Operateur {vue} titre={false} />{:else}<p class="vide">{t.modules_vide}</p>{/if}
-</Panneau>
-
+     opérateurs (humains, androïdes).
+     D965 : les opérateurs d’abord, les modules dessous. -->
 <Panneau titre={p.personnel} badge="{occupes} / {places}" droite={p.cpu_aide}>
   <Circuit colonnes="minmax(0, 460px) var(--fleche, 88px) minmax(240px, 280px) minmax(0, 1fr)">
     <ColonneTete titre="{p.personnel} · {occupes}" valeur={String(cpuOperateurs)} unite="CPU" col={1} />
@@ -50,6 +47,11 @@
       </ul>
     </div>
   </Circuit>
+</Panneau>
+
+<!-- D965 : les modules sous les opérateurs (demande de Jonathan). -->
+<Panneau titre={t.modules} badge="{vue.etat.commandement.ia ? 1 : 0} / 1" droite={t.modules_aide}>
+  {#if vue.etat.commandement.ia}<Operateur {vue} titre={false} />{:else}<p class="vide">{t.modules_vide}</p>{/if}
 </Panneau>
 
 <style>

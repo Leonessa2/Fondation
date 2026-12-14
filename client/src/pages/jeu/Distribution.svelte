@@ -3,9 +3,9 @@
   // beaucoup (23 Superviseurs, 31 Bastions sur Teide) : en tête, les plus proches de la base ; puis tous, par
   // distance, avec des filtres. Un Bastion ouvre sa page (D862) ; un Superviseur montre tout sur sa carte.
   import { api } from '../../lib/api';
-  import { heure, jeu, voitSuperviseurs } from '../../lib/base.svelte';
+  import { heure, jeu } from '../../lib/base.svelte';
   import { ecart, coordonnees, type Point } from '../../lib/carte';
-  import { CHEMIN_BASTIONS, CHEMIN_COUVEES, CHEMIN_SUPERVISEURS, cheminBastion, cheminCouvee, cheminSuperviseur, cheminVue, SUJET_BASE } from '../../lib/ecrans';
+  import { cheminBastion, cheminCouvee, cheminSuperviseur, cheminVue, SUJET_BASE } from '../../lib/ecrans';
   import { santeRuche, toutesRuches } from '../../lib/combat.svelte';
   import { avancementHorde, etatCouvee, naissanceRuche, numeroCouvee } from '../../lib/couvees';
   import type { Couveuse } from '../../types/Couveuse';
@@ -216,15 +216,6 @@
     <img class="fond" src={sorte === 'superviseurs' ? IMAGES.supRelais : sorte === 'couvees' ? (PHOTOS_ESSAIM.ruche ?? IMAGES.hordeTete) : IMAGES.bastion} alt="" />
     <div class="voile"></div>
     <div class="contenu">
-      <nav class="onglets" aria-label={t.superviseurs + ' · ' + t.bastions}>
-        {#if voitSuperviseurs(vue)}
-          <Lien vers={CHEMIN_SUPERVISEURS} classe={`onglet${sorte === 'superviseurs' ? ' actif' : ''}`}>{t.superviseurs}</Lien>
-        {/if}
-        <Lien vers={CHEMIN_BASTIONS} classe={`onglet${sorte === 'bastions' ? ' actif' : ''}`}>{t.bastions}</Lien>
-        {#if jeu.tempsReglable}
-          <Lien vers={CHEMIN_COUVEES} classe={`onglet${sorte === 'couvees' ? ' actif' : ''}`}>{t.couvees}</Lien>
-        {/if}
-      </nav>
       <h1>{t[sorte]}</h1>
       <p class="role">{sorte === 'superviseurs' ? t.role_superviseurs : sorte === 'couvees' ? t.role_couvees : t.role_bastions}</p>
       <ul class="compteurs">
@@ -431,24 +422,6 @@
     gap: 10px;
     max-width: 620px;
     padding: 18px 22px 20px;
-  }
-  .onglets {
-    display: flex;
-    gap: 6px;
-  }
-  .onglets :global(.onglet) {
-    padding: 5px 12px;
-    border: 1px solid rgba(120, 190, 255, 0.3);
-    background: rgba(4, 10, 22, 0.6);
-    color: #9fb6cf;
-    font: 700 11px var(--titre);
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    text-decoration: none;
-  }
-  .onglets :global(.onglet.actif) {
-    border-color: #43d1ff;
-    color: #43d1ff;
   }
   h1 {
     margin: 0;

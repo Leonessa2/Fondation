@@ -1,7 +1,7 @@
 //! Un joueur automatique : à chaque connexion, il fait ce qu'un joueur sensé ferait, dans cet ordre.
 //!
 //! 1. Entretien : réparer les dégâts (Repair), purger un bâtiment corrompu, racheter des munitions.
-//! 2. Exploration (si son profil le prévoit) : une sortie en Buggy avec Charly, qui repère des points d'intérêt ;
+//! 2. Exploration (si son profil le prévoit) : une sortie en Buggy avec Savanah, qui repère des points d'intérêt ;
 //!    il va les récupérer (les épaves donnent des plaques, la seule source de plaques hors ligue Worker), puis rentre.
 //! 3. Logistique : vider la Raffinerie et la Fonderie, les recharger, vendre le reste à Sellr en un lot, évacuer
 //!    les déchets quand ils encombrent (ils servent de justificatif à l'inspection de la Capitale).
@@ -165,8 +165,8 @@ impl Joueur {
         t
     }
 
-    /// Une sortie en Buggy : Charly au poste, cap au hasard, chaque point repéré est récupéré ; on rentre quand
-    /// Charly est fatigué, la soute pleine ou le temps écoulé, et on décharge.
+    /// Une sortie en Buggy : Savanah au poste, cap au hasard, chaque point repéré est récupéré ; on rentre quand
+    /// Savanah est fatiguée, la soute pleine ou le temps écoulé, et on décharge.
     fn explorer(&mut self, j: &mut Tentatives, etat: &mut EtatBase, debut: i64) -> i64 {
         let d = j.d;
         let mut t = debut;

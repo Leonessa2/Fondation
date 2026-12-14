@@ -635,7 +635,7 @@
       "ravitailleur": "Ravitailleur",
       "logistique": "Logistique",
       "graham": "Graham",
-      "charly": "Charly"
+      "charly": "Savanah"
     },
     "generations": [
       "d’origine",
@@ -1933,7 +1933,7 @@
         "retapes": "Bâtiments retapés",
         "niveaux": "Niveaux construits"
       },
-      "aucun_combat": "Aucun combat pour l’instant : ton arme la plus redoutable reste la clé à molette.",
+      "aucun_combat": "Aucun combat pour l’instant : ton arme la plus redoutable reste le Debugger, ta clé à molette.",
       "badges": "Badges",
       "badges_nombre": "{n} obtenu",
       "casier": "Casier",
@@ -5511,7 +5511,7 @@
       "couper": "Couper la {competence}",
       "aide_couper": "Couper ménage sa forme. En route, la flotte repart à sa nouvelle vitesse.",
       "radio_interet": "Repéré : {nom} en {position}. À toi seul pendant 5 min, puis visible par tous ; il disparaît dans 1 h.",
-      "radio_arrivee": "Graham (pilote) et Charly (cartographe) rejoignent la colonie. Ils attendent à l’Entrepôt : place-les au poste de navigation d’un véhicule.",
+      "radio_arrivee": "Graham (pilote) et Savanah (cartographe) rejoignent la colonie. Ils attendent à l’Entrepôt : place-les au poste de navigation d’un véhicule.",
       "radio_gisement": "Gisement repéré : {roche}. La mine peut maintenant y puiser."
     },
     "journal": {

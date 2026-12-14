@@ -1,4 +1,4 @@
-//! L'équipage (BIBLE §7, D54, D609) : Graham et Charly, au poste de navigation d'un véhicule.
+//! L'équipage (BIBLE §7, D54, D609) : Graham et Savanah (identifiant « charly », D965), au poste de navigation d'un véhicule.
 //!
 //! Chaque équipier a une compétence qu'on allume ou coupe. Allumée, elle agit pendant les trajets
 //! de sa flotte et la fatigue ; à 0 % elle s'éteint jusqu'au repos à la base. La forme n'est
@@ -245,7 +245,7 @@ pub fn equipe_au_depart(d: &Donnees, etat: &EtatBase, flotte: usize, t: i64) -> 
         .collect()
 }
 
-/// Graham et Charly rejoignent le joueur à la fin de la prise en main : ils attendent dans
+/// Graham et Savanah rejoignent le joueur à la fin de la prise en main : ils attendent dans
 /// l'Entrepôt qu'on les place au poste d'un véhicule. PROVISOIRE (Q-K45) : en attendant les chapitres.
 pub fn accueillir(d: &Donnees, etat: &mut EtatBase, t: i64) {
     if etat.tutoriel < TUTO_LIBRE || !etat.equipage.is_empty() {
