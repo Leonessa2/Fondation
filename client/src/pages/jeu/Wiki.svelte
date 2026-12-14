@@ -11,6 +11,7 @@
   import { BANNIERES, IMAGES, PHOTOS_ESSAIM, photoObjet } from '../../lib/images';
   import { fondDe } from '../../lib/images-carte';
   import { nomGenre } from '../../lib/combat.svelte';
+  import { ouSUtilise } from '../../lib/usages';
   import type { IdBatiment } from '../../types/IdBatiment';
   import textes from '../../textes/fr.json';
   import type { Roche } from '../../types/Roche';
@@ -36,6 +37,7 @@
   const NIVEAUX = Array.from({ length: c.batiments.regles.niveau_max }, (_, i) => i + 1);
   const noms: Record<string, { nom: string; role?: string; ordre?: string }> = textes.jeu.batiments;
   const categories: Record<string, string> = textes.jeu.categories;
+  const descriptionsObjets: Record<string, string> = textes.jeu.descriptions_objets;
   const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
   const refus: Record<string, string> = textes.jeu.refus;
   const planetesNoms: Record<string, string> = textes.jeu.planetes;
@@ -77,6 +79,16 @@
   /** Une ligne de tableau reste visible si elle contient le texte cherché. */
   const garde = (...morceaux: (string | number | undefined)[]) =>
     cherche === '' || morceaux.join(' ').toLowerCase().includes(cherche);
+  /** D970 : les objets, groupés par catégorie (l'ordre des catégories du jeu), filtrés par la recherche. */
+  const objetsParCategorie = $derived.by(() => {
+    const groupes = new Map<string, typeof c.objets.objet>();
+    for (const cle of Object.keys(categories)) groupes.set(cle, []);
+    for (const o of c.objets.objet.filter((o) => garde(o.id, nomObjet(o.id), categories[o.categorie] ?? o.categorie))) {
+      if (!groupes.has(o.categorie)) groupes.set(o.categorie, []);
+      groupes.get(o.categorie)!.push(o);
+    }
+    return [...groupes].filter(([, liste]) => liste.length > 0);
+  });
 
   // --- Prix ---------------------------------------------------------------------------------------
   function vente(objet: string, compagnie = 'sellr'): number | undefined {
@@ -507,17 +519,23 @@
     </p>
 
     <h3 id="wiki-objets">Objets ({c.objets.objet.length})</h3>
+    <!-- D970 (Jonathan, 14/12 : « dans le wiki ranger les objets par catégorie ») : un groupe par catégorie, et où chaque
+         objet s'utilise (lu dans les données). -->
     <table>
-      <thead><tr><th></th><th>Id</th><th>Nom</th><th>Catégorie</th><th>Compte</th><th>Poids</th><th>Prix</th></tr></thead>
-      <tbody>
-        {#each c.objets.objet.filter((o) => garde(o.id, nomObjet(o.id), o.categorie)) as o (o.id)}
-          <tr>
-            {@render vignette(photoObjet(o.id))}
-            <td class="id">{o.id}</td><td>{nomObjet(o.id)}</td><td>{categories[o.categorie] ?? o.categorie}</td>
-            <td>{o.vrac ? 'kg' : 'unités'}</td><td>{nombre(o.poids_kg, 1)} kg</td><td class="petit">{prixTexte(o.id) || '—'}</td>
-          </tr>
-        {/each}
-      </tbody>
+      <thead><tr><th></th><th>Id</th><th>Nom</th><th>Compte</th><th>Poids</th><th>Prix</th><th>S’utilise</th></tr></thead>
+      {#each objetsParCategorie as [categorie, liste] (categorie)}
+        <tbody>
+          <tr class="groupe"><th colspan="7">{categories[categorie] ?? categorie} ({liste.length})</th></tr>
+          {#each liste as o (o.id)}
+            <tr>
+              {@render vignette(photoObjet(o.id))}
+              <td class="id">{o.id}</td><td>{nomObjet(o.id)}{#if descriptionsObjets[o.id]}<br /><span class="petit humour">{descriptionsObjets[o.id]}</span>{/if}</td>
+              <td>{o.vrac ? 'kg' : 'unités'}</td><td>{nombre(o.poids_kg, 1)} kg</td><td class="petit">{prixTexte(o.id) || '—'}</td>
+              <td class="petit">{ouSUtilise(c, o.id).join(' · ') || '—'}</td>
+            </tr>
+          {/each}
+        </tbody>
+      {/each}
     </table>
 
     <h3 id="wiki-roches">Roches brutes ({c.roches.roche.length})</h3>
@@ -1200,5 +1218,17 @@
   .usines figcaption {
     font-size: 12px;
     color: #b4cde6;
+  }
+  tr.groupe th {
+    padding-top: 14px;
+    color: #9fdcff;
+    font: 700 11px var(--titre);
+    letter-spacing: 1.5px;
+    text-align: left;
+    text-transform: uppercase;
+  }
+  .humour {
+    font-style: italic;
+    color: #b9c9dc;
   }
 </style>

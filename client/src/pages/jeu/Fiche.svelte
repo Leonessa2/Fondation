@@ -65,6 +65,7 @@
   import type { VueBase } from '../../types/VueBase';
   import { actif, auTravail, couleurForme, ficheEquipier, formeDe } from '../../lib/equipage';
   import Lot from './Lot.svelte';
+  import { ouSUtilise } from '../../lib/usages';
   import Puissance from './Puissance.svelte';
   import ReglagesEtage from './ReglagesEtage.svelte';
   import ReglagesNappe from './ReglagesNappe.svelte';
@@ -85,6 +86,8 @@
   const categories: Record<string, string> = textes.jeu.categories;
   const usages: Record<string, string> = t.usages;
   const usagesObjet: Record<string, string> = t.usages_objet;
+  /** D970 : la description d'un objet, dans le ton de la liste de Jonathan (14/12). */
+  const descriptions: Record<string, string> = textes.jeu.descriptions_objets;
   const blocages: Record<string, string> = textes.jeu.blocages;
   const generations = textes.jeu.generations;
   const catalogue = jeu.catalogue!;
@@ -594,12 +597,17 @@
         {@const variation = vue.bilan.debits[s.objet] ?? 0}
         {@const place = sorteDe(s.objet)}
         {@const cible = destination(categorie)}
+        {@const lieux = ouSUtilise(catalogue, s.objet)}
         <div class="zone" data-titre={t.zone_description}>
+        {#if descriptions[s.objet]}<p class="humour">{descriptions[s.objet]}</p>{/if}
         {#if effet(s.objet)}<p class="effet">{effet(s.objet)}</p>{/if}
         <p class="note">{usagesObjet[s.objet] ?? usages[categorie] ?? ''}</p>
         </div>
         <div class="zone" data-titre={t.zone_information}>
         <dl class="kvl">
+          <!-- D970 : où l'objet s'utilise, lu dans les données du jeu. -->
+          <dt class="long">{textes.jeu.usages.titre}</dt>
+          <dd class="long">{lieux.length > 0 ? lieux.join(' · ') : textes.jeu.usages.aucun}</dd>
           <dt>{t.en_stock}</dt>
           <dd>{quantiteCourte(s.objet, stock)}</dd>
           {#if f && !f.vrac}
@@ -1234,8 +1242,11 @@
         {@const dans = piece ? null : rangementDe(v, s.objet)}
         {@const possible = piece ? !v.equipements.includes(s.objet) : dans !== null}
         {@const enSoute = (vue.etat.flottes[s.flotte]?.soute[s.objet] ?? 0) > 0}
-        {#if effet(s.objet)}
-          <div class="zone" data-titre={t.zone_description}><p class="effet">{effet(s.objet)}</p></div>
+        {#if effet(s.objet) || descriptions[s.objet]}
+          <div class="zone" data-titre={t.zone_description}>
+            {#if descriptions[s.objet]}<p class="humour">{descriptions[s.objet]}</p>{/if}
+            {#if effet(s.objet)}<p class="effet">{effet(s.objet)}</p>{/if}
+          </div>
         {/if}
         <div class="zone" data-titre={t.zone_information}>
           <dl class="kvl">
@@ -1515,5 +1526,12 @@
   .kvl dd.long {
     margin-top: -4px;
     text-align: left;
+  }
+  .humour {
+    margin: 0 0 8px;
+    color: #c9d8ea;
+    font-size: 13px;
+    font-style: italic;
+    line-height: 1.45;
   }
 </style>

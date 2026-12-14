@@ -633,3 +633,10 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Fiche du véhicule** : ses types d'attaque (ce que portent ses Bâtiments-Véhicule : la famille d'une tourelle, Normale sinon ; « Aucune arme ») et son armure (celle de son type, D841). Les **passifs** des équipiers allumés à bord, en forme (Navigation de Graham, Cartographie de Savanah), sont dits sous les chiffres, avec leur effet.
 - Le simulateur n'améliore pas d'équipement ni n'échange entre véhicules : rien à lui apprendre.
 - **Q-K171** : la durée des recharges d'amélioration des véhicules (60 s × 1,5 par niveau) convient-elle ?
+
+**D970 · 14/12/2026 · Lot 7 de la liste du 14/12 : le catalogue des objets** (D963) :
+- **Où il s'utilise** : chaque fiche d'objet a une ligne « S'utilise » (Raffinerie, Fonderie, Façonneuse, Chantier, Recycleur, Centrale, Excavation, Commandement, Périmètre, Spatioport, Véhicule : tel Bâtiment-Véhicule, CoyoTech, Fret…), **lue dans les données** (recettes, Bâtiments-Véhicule, catégories : `lib/usages.ts`), pour rester juste quand elles changent ; « Nulle part pour l'instant : il se vend » sinon.
+- **Descriptions** : une quarantaine d'objets ont une description dans le ton des deux exemples de Jonathan (« Il paraît que c'est un bon débouche-évier » va au carburant), en italique en tête de la fiche (objet, pièce à installer) et dans le Wiki. Elles ne disent rien des règles : l'effet et l'usage restent dessous.
+- **Wiki** : les objets sont **rangés par catégorie** (un groupe par catégorie, dans l'ordre des catégories du jeu), avec la description et la colonne « S'utilise ». Catégories nommées en plus : Charges des machines, Trains, Plans.
+- Le Wiki ne présentait nulle part le Buggy comme un drone (vérifié) ; sa section Bâtiments-Véhicule dit le nouveau fonctionnement (D968, D969).
+- La consigne de l'IA à l'étape « monter les pièces » parle du panneau (oubliée dans le commit de D969).
