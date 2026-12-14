@@ -378,6 +378,14 @@ fn flux(
             chargees.push((cle.clone(), &roche.sorties));
         }
     }
+    // D1100 : dans l'ordre de la file du joueur (l'ancienne charge de minerai brut reste devant).
+    let rang = |cle: &str| {
+        objet_dans(rb, cle)
+            .and_then(|o| etat.raffinerie.ordre.iter().position(|x| x == o))
+            .unwrap_or(usize::MAX)
+    };
+    let devant = usize::from(etat.stock(&p.raffinerie.charge) > EPSILON);
+    chargees[devant..].sort_by_key(|(cle, _)| rang(cle));
     let lignes = p.raffinerie.lignes(niveau);
     let mut traite = 0.0;
     let actives = if chargees.is_empty() {

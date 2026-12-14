@@ -16,6 +16,7 @@ Format inchangé : numéro · date · décision · pourquoi. Une décision ne ch
 | D800–D899 | `DECISIONS-D800-D899_code.md` | Code |
 | D900–D999 | `DECISIONS-D900-D999_code.md` | Code (depuis le 11/12, D800–D899 pleine) |
 | D1000–D1099 | `DECISIONS-D1000-D1099_cartes.md` | Cartes (suite, D150–D299 pleine depuis D299 du 08/12) |
+| D1100–D1199 | `DECISIONS-D1100-D1199_code.md` | Code (depuis le 14/12, D900–D999 pleine ; D999 laissée libre) |
 
 ⚠️ Numéros pris deux fois (par deux conversations) : D270, D271, D272 — les deux entrées sont gardées ; citer « D270 (Cartes six planètes) » pour lever le doute.
 

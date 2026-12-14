@@ -4,4 +4,9 @@
  * Les lignes de la Raffinerie (D549) : la roche que traite chacune (aucune : à l'arrêt). Une ligne
  * absente : la première traite le minerai brut chargé, les autres sont à l'arrêt.
  */
-export type EtatRaffinerie = { lignes: Array<string | null>, };
+export type EtatRaffinerie = { lignes: Array<string | null>, 
+/**
+ * D1100 : l'ordre où les matières chargées passent dans les lignes (une file : chaque chargement prend la fin ;
+ * le joueur la réordonne). Une matière chargée absente de la liste passe après, dans l'ordre alphabétique.
+ */
+ordre: Array<string>, };

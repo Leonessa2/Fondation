@@ -670,6 +670,10 @@ pub struct EtatForeuse {
 #[ts(export)]
 pub struct EtatRaffinerie {
     pub lignes: Vec<Option<String>>,
+    /// D1100 : l'ordre où les matières chargées passent dans les lignes (une file : chaque chargement prend la fin ;
+    /// le joueur la réordonne). Une matière chargée absente de la liste passe après, dans l'ordre alphabétique.
+    #[serde(default)]
+    pub ordre: Vec<String>,
 }
 
 impl EtatRaffinerie {

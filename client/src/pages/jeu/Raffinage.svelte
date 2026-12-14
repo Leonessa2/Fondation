@@ -4,7 +4,7 @@
   // matière chargée, la ligne 2 la deuxième… Ce qui en sort (minerais, scories) reste dans son
   // stockage jusqu'à ce qu'on la vide vers l'Entrepôt. Dessin de la maquette v4 (D589) : un circuit
   // de gauche à droite, l'entrée → la ligne → son stockage ; sur un écran étroit, l'un sous l'autre.
-  import { jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { agir, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
   import { nombre as chiffre, poids, pourcent, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet, SIGNES } from '../../lib/icones';
@@ -26,18 +26,32 @@
 
   const niveau = $derived(vue.etat.batiments.raffinerie?.niveau ?? 0);
   const nombre = $derived(1 + Math.floor(niveau / Math.max(1, regles.lignes_tous_les)));
-  /** Ce qui est chargé, dans l'ordre où le moteur le donne aux lignes. */
+  /** Ce qui est chargé, dans l'ordre où le moteur le donne aux lignes : D1100, la file du joueur
+   *  (`raffinerie.ordre`), les autres ensuite par ordre alphabétique ; l'ancienne charge de minerai brut devant. */
   const chargees = $derived.by(() => {
-    const liste: { objet: string; quantite: number }[] = [];
+    const liste: { objet: string; quantite: number; file: boolean }[] = [];
     const ancienne = vue.etat.entrepot[regles.charge] ?? 0;
-    if (ancienne > 1e-9) liste.push({ objet: regles.entree, quantite: ancienne });
+    if (ancienne > 1e-9) liste.push({ objet: regles.entree, quantite: ancienne, file: false });
+    const ordre = vue.etat.raffinerie.ordre ?? [];
+    const rang = (o: string) => (ordre.includes(o) ? ordre.indexOf(o) : Number.MAX_SAFE_INTEGER);
+    const file: { objet: string; quantite: number; file: boolean }[] = [];
     for (const [cle, quantite] of Object.entries(vue.etat.entrepot)) {
       if (!cle.startsWith('raffinerie:') || quantite === undefined || quantite <= 1e-9) continue;
       const objet = cle.slice('raffinerie:'.length);
-      if (objet === regles.entree || roches.some((r) => r.id === objet)) liste.push({ objet, quantite });
+      if (objet === regles.entree || roches.some((r) => r.id === objet)) file.push({ objet, quantite, file: true });
     }
-    return liste;
+    file.sort((a, b) => rang(a.objet) - rang(b.objet));
+    return [...liste, ...file];
   });
+  /** La file seule (ce que le joueur réordonne), sans l'ancienne charge. */
+  const file = $derived(chargees.filter((c) => c.file));
+  /** D1100 : les lignes qui traitent la k-ième matière chargée (la ligne i prend la matière i modulo leur nombre). */
+  function lignesDe(k: number): number[] {
+    return Array.from({ length: nombre }, (_, i) => i).filter((i) => chargees.length > 0 && i % chargees.length === k);
+  }
+  function deplacer(objet: string, rang: number) {
+    void agir({ type: 'ordonner_raffinerie', objet, rang }, remplir(t.deplacee, { nom: nomObjet(objet), n: rang + 1 }));
+  }
   const lignes = $derived(
     Array.from({ length: nombre }, (_, i) => (chargees.length > 0 ? chargees[i % chargees.length] : null)),
   );
@@ -71,29 +85,47 @@
 
   <div class="circuit">
     <ColonneTete titre={t.entree} col={1} />
+    <!-- D1100 (Jonathan : « quand je charge plusieurs roches je ne vois pas où elles atterrissent, l'entrée ne m'en
+         montre qu'une alors que la liste devrait apparaître ; je devrais pouvoir changer l'ordre ») : toute la file,
+         la ligne qui traite chaque matière, et des flèches pour la réordonner. -->
     <div class="cellule" style:--col={1}>
-      {#each lignes as charge, i (i)}
-        {#if seule !== null && seule !== i}{:else if charge}
-          {@const dessin = dessinObjet(charge.objet, 'ressource')}
-          <div class="mini">
-            <span class="img">
-              {#if photoObjet(charge.objet)}<img src={photoObjet(charge.objet)} alt="" />{:else}<Icone
-                  trace={dessin.trace}
-                  couleur={dessin.couleur}
-                  taille={26}
-                />{/if}
-            </span>
-            <span class="txt"><b>{nomObjet(charge.objet)}</b><small>{t.charge_court}</small></span>
-            <span class="q">{quantiteCourte(charge.objet, charge.quantite)}</span>
-          </div>
-        {:else}
-          <div class="libre">
-            <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
-            <span>{t.rien}</span>
-            <small>{t.rien_sous}</small>
-          </div>
-        {/if}
-      {/each}
+      {#if chargees.length === 0}
+        <div class="libre">
+          <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
+          <span>{t.rien}</span>
+          <small>{t.rien_sous}</small>
+        </div>
+      {:else}
+        <ol class="file" aria-label={t.file}>
+          {#each chargees as charge, k (charge.objet + k)}
+            {@const dessin = dessinObjet(charge.objet, 'ressource')}
+            {@const qui = lignesDe(k)}
+            {@const r = file.findIndex((f) => f.objet === charge.objet && charge.file)}
+            <li class="mini" class:active={qui.length > 0} class:ici={seule !== null && qui.includes(seule)}>
+              <span class="img">
+                {#if photoObjet(charge.objet)}<img src={photoObjet(charge.objet)} alt="" />{:else}<Icone
+                    trace={dessin.trace}
+                    couleur={dessin.couleur}
+                    taille={22}
+                  />{/if}
+              </span>
+              <span class="txt">
+                <b>{nomObjet(charge.objet)}</b>
+                <small>
+                  {quantiteCourte(charge.objet, charge.quantite)} ·
+                  <span class:marche={qui.length > 0}>{qui.length > 0 ? qui.map((i) => remplir(t.ligne, { n: i + 1 })).join(', ') : remplir(t.en_file, { n: k + 1 })}</span>
+                </small>
+              </span>
+              {#if charge.file && file.length > 1}
+                <span class="fleches">
+                  <button class="fl-btn" disabled={jeu.occupe || r <= 0} title={t.monter} aria-label={t.monter} onclick={() => deplacer(charge.objet, r - 1)}>▲</button>
+                  <button class="fl-btn" disabled={jeu.occupe || r >= file.length - 1} title={t.descendre} aria-label={t.descendre} onclick={() => deplacer(charge.objet, r + 1)}>▼</button>
+                </span>
+              {/if}
+            </li>
+          {/each}
+        </ol>
+      {/if}
     </div>
     <FlecheFlux haut={40} col={2} />
 
@@ -184,20 +216,68 @@
     gap: 10px;
     min-width: 0;
   }
+  .file {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
   .mini {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 12px;
-    padding: 6px 12px 6px 6px;
-    border: 1px solid rgba(120, 190, 255, 0.22);
+    gap: 10px;
+    padding: 5px 8px 5px 5px;
+    border: 1px solid rgba(120, 190, 255, 0.14);
     background: rgba(4, 10, 22, 0.9);
+    opacity: 0.8;
+  }
+  .mini.active {
+    border-color: rgba(120, 190, 255, 0.4);
+    opacity: 1;
+  }
+  .mini.ici {
+    border-color: #43d1ff;
+  }
+  .txt small .marche {
+    color: #5be49b;
+  }
+  .txt b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .fleches {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .fl-btn {
+    width: 22px;
+    height: 16px;
+    padding: 0;
+    font-size: 9px;
+    line-height: 1;
+    color: #9fb6cf;
+    background: rgba(120, 190, 255, 0.08);
+    border: 1px solid rgba(120, 190, 255, 0.2);
+    cursor: pointer;
+  }
+  .fl-btn:hover:not(:disabled) {
+    color: #e8f3ff;
+    border-color: #43d1ff;
+  }
+  .fl-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
   }
   .img {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     overflow: hidden;
     background: rgba(120, 190, 255, 0.08);
   }
@@ -219,11 +299,6 @@
   .txt small {
     font-size: 12px;
     color: #6f88ad;
-  }
-  .q {
-    font: 17px var(--mono);
-    color: #e8f3ff;
-    white-space: nowrap;
   }
   .libre {
     display: flex;

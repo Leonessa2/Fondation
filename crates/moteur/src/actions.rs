@@ -471,6 +471,11 @@ pub enum Action {
         objet: String,
         quantite: f64,
     },
+    /// D1100 : placer une matière chargée dans la Raffinerie au rang `rang` de sa file (0 : la première).
+    OrdonnerRaffinerie {
+        objet: String,
+        rang: usize,
+    },
     /// Vider le stockage d'un bâtiment de production vers l'Entrepôt (D572).
     Vider {
         batiment: IdBatiment,
@@ -1114,6 +1119,29 @@ pub fn generation_de(objet: &str) -> Option<(&str, u8)> {
 }
 
 /// Vrai si ce bâtiment prend cet objet dans son stockage, pour ses lignes (D572).
+/// D1100 : les matières chargées dans la Raffinerie (minerai brut, roches), dans l'ordre de sa file : celles de
+/// `ordre` d'abord, les autres ensuite par ordre alphabétique.
+pub fn file_raffinerie(d: &Donnees, etat: &EtatBase) -> Vec<String> {
+    let p = &d.production.raffinerie;
+    let mut file: Vec<String> = etat
+        .entrepot
+        .iter()
+        .filter(|(_, q)| **q > EPSILON)
+        .filter_map(|(cle, _)| objet_dans(IdBatiment::Raffinerie, cle))
+        .filter(|o| *o == p.entree || d.roches.roche(o).is_some())
+        .map(str::to_string)
+        .collect();
+    let rang = |o: &String| {
+        etat.raffinerie
+            .ordre
+            .iter()
+            .position(|x| x == o)
+            .unwrap_or(usize::MAX)
+    };
+    file.sort_by_key(rang);
+    file
+}
+
 pub fn accepte(d: &Donnees, batiment: IdBatiment, objet: &str) -> bool {
     let p = &d.production;
     match batiment {
@@ -3463,6 +3491,24 @@ fn appliquer(
             }
             etat.ajouter(objet, -combien);
             etat.ajouter(&cle_dans(*batiment, objet), combien);
+            if *batiment == IdBatiment::Raffinerie {
+                // D1100 : une matière qui n'était plus chargée prend la fin de la file.
+                let file = file_raffinerie(d, etat);
+                etat.raffinerie.ordre.retain(|o| file.contains(o));
+                if !etat.raffinerie.ordre.contains(objet) {
+                    etat.raffinerie.ordre.push(objet.clone());
+                }
+            }
+            Ok(())
+        }
+        Action::OrdonnerRaffinerie { objet, rang } => {
+            let mut file = file_raffinerie(d, etat);
+            let Some(i) = file.iter().position(|o| o == objet) else {
+                return Err(Refus::ObjetAbsent);
+            };
+            let o = file.remove(i);
+            file.insert((*rang).min(file.len()), o);
+            etat.raffinerie.ordre = file;
             Ok(())
         }
         Action::Vider { batiment } => {
@@ -7048,6 +7094,46 @@ mod tests {
 
     /// D572 : la Raffinerie traite ce qu'on charge dans son stockage, sans menu, et garde ce qui
     /// en sort jusqu'à ce qu'on la vide.
+    #[test]
+    fn la_raffinerie_suit_sa_file() {
+        // D1100 : chaque chargement prend la fin de la file ; la ligne traite la première ; le joueur la réordonne.
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_FINI;
+        etat.ajouter("ilmenite", 100.0);
+        etat.ajouter("hematite", 100.0);
+        let charger = |objet: &str| Action::Charger {
+            batiment: IdBatiment::Raffinerie,
+            objet: objet.into(),
+            quantite: 100.0,
+        };
+        jouer(&mut etat, &charger("ilmenite"), T0).unwrap();
+        jouer(&mut etat, &charger("hematite"), T0).unwrap();
+        assert_eq!(file_raffinerie(d, &etat), vec!["ilmenite", "hematite"]);
+        let dans = |etat: &EtatBase, o: &str| etat.stock(&cle_dans(IdBatiment::Raffinerie, o));
+        temps::avancer(&mut etat, T0 + 600);
+        assert!(dans(&etat, "ilmenite") < 100.0);
+        assert_eq!(dans(&etat, "hematite"), 100.0);
+        let monter = Action::OrdonnerRaffinerie {
+            objet: "hematite".into(),
+            rang: 0,
+        };
+        jouer(&mut etat, &monter, T0 + 600).unwrap();
+        assert_eq!(file_raffinerie(d, &etat), vec!["hematite", "ilmenite"]);
+        let ilmenite = dans(&etat, "ilmenite");
+        temps::avancer(&mut etat, T0 + 1200);
+        assert!(dans(&etat, "hematite") < 100.0);
+        assert!((dans(&etat, "ilmenite") - ilmenite).abs() < 1e-9);
+        let absente = Action::OrdonnerRaffinerie {
+            objet: "bauxite".into(),
+            rang: 0,
+        };
+        assert_eq!(
+            jouer(&mut etat, &absente, T0 + 1200),
+            Err(Refus::ObjetAbsent)
+        );
+    }
+
     #[test]
     fn la_raffinerie_traite_ce_qu_on_lui_charge() {
         let mut etat = base();
