@@ -259,6 +259,9 @@ pub enum Evenement {
     DrapeauxPerdus { flotte: usize, n: u32 },
     /// Arrivée, la flotte a trouvé la base hors d'atteinte (sécurisée, protégée) : pas de combat.
     RaidAnnule { flotte: usize, cible: String },
+    /// D980 (Jonathan, R11) : arrivée après la minute du train sur une base tombée, la flotte trouve les forces de
+    /// sécurité de la planète : elles la mettent à 0 %.
+    RaidRepousse { flotte: usize, cible: String },
     /// Une flotte a coupé la route d'un pillard (D688) : pillard à 0 % ou non, flotte à 0 %, prime.
     InterceptionMenee {
         flotte: usize,

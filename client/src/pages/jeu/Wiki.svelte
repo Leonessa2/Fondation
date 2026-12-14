@@ -883,6 +883,15 @@
       commandes, Parlement, Décrets et registre, Chantiers planétaires, Régie des réseaux, Effort de guerre, Classements, Office des
       bâtiments).
     </p>
+    <p class="note">
+      <b>Raids et « train »</b> (D35, D673, D980) : une flotte armée d’un colon Major, en escale sur une autre planète, raide une
+      colonie. La <b>minute du train</b> ({nombre(c.flottes.combat.raid.fenetre_s)} s) démarre au <b>premier passage</b> : d’autres
+      colons (ou les mêmes, si leur flotte n’est pas à 0 %) enchaînent ; chaque passage trouve les tourelles et les gardes à l’état de la
+      base, donc affaiblis par les précédents. Sous {nombre(c.flottes.combat.raid.seuil_pillage_pct)} % on pille le minerai (plus la base
+      est bas et plus la flotte est en forme, plus on emporte), au plus {nombre(c.flottes.combat.raid.plafond_pillage_pct)} % du stock
+      pour tout le train. Base à 0 % à la fin de la minute : les <b>forces de sécurité</b> de la planète la tiennent
+      {nombre(c.flottes.combat.raid.securisee_s / 3600)} h et mettent à 0 % toute flotte qui arrive.
+    </p>
 
     <h3 id="wiki-reseaux">Réseaux de la Capitale (D697, D860)</h3>
     <p class="note">

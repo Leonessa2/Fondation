@@ -269,6 +269,10 @@ pub fn jouer(
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     let mut stock = cible.entrepot.clone();
+    // D980 (Jonathan, R11 : « vu que le % de la base est descendu, sa puissance défensive n'est plus la même ») : les
+    // tourelles et les gardes entrent dans le combat à l'état de la base ; le passage suivant d'un train les trouve
+    // affaiblies.
+    let defense = (etat_base_pct(cible) / 100.0).clamp(0.0, 1.0);
     for objet in &cible.tourelles {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
@@ -276,7 +280,7 @@ pub fn jouer(
             vaisseau: None,
         });
         profils.push(combat::profil_tourelle(d, objet, &mut stock));
-        sante.push(1.0);
+        sante.push(defense);
     }
     for _ in 0..crate::securite::en_poste(cible, instant) {
         unites.push(UniteCombat {
@@ -285,7 +289,7 @@ pub fn jouer(
             vaisseau: None,
         });
         profils.push(combat::profil_garde(d));
-        sante.push(1.0);
+        sante.push(defense);
     }
     // Les flottes du colon arrêtées à sa base la défendent (BIBLE §11.2 : flotte de couverture).
     let chez_lui = cible.position(d);
@@ -382,7 +386,7 @@ pub fn jouer(
         let portee =
             (borne(0) + (borne(1) - borne(0)) * tirage) / 100.0 * (1.0 + butin_pct / 100.0);
         // Jamais plus que la place libre, même avec le butin du Raider (D690).
-        let libre = (flotte.soute_max_kg(d) - flotte.soute_kg(d)).max(0.0);
+        let libre = (flotte.soute_max_kg(d) - flotte.fret_kg(d)).max(0.0);
         let place = (libre * etat_flotte * portee).min(libre);
         let total = minerai_stocke_kg(d, cible);
         let kg = place.min(plafond_kg.max(0.0)).min(total);
@@ -517,6 +521,28 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
 
 /// Arrivée, la flotte trouve la base hors d'atteinte (sécurisée, protégée, partie) : elle revient
 /// en escale sans combattre.
+/// D980 (Jonathan, R11 : « une minute après, la planète déploie les forces de sécurité, une flotte hyper costaude qui
+/// fait tomber n'importe quel attaquant à 0 % ») : la flotte arrivée sur une base sécurisée tombe à 0 % et rentre.
+pub fn repousser(etat: &mut EtatBase, numero: usize, instant: i64) {
+    let Some(flotte) = etat.flottes.get_mut(numero) else {
+        return;
+    };
+    let cible = flotte
+        .saut
+        .as_mut()
+        .and_then(|s| s.raid.take())
+        .map(|r| r.nom)
+        .unwrap_or_default();
+    for v in &mut flotte.vaisseaux {
+        v.degats_pct = 100.0;
+    }
+    let raconte = crate::journal::Evenement::RaidRepousse {
+        flotte: numero,
+        cible,
+    };
+    crate::journal::noter(etat, instant, raconte);
+}
+
 pub fn annuler(etat: &mut EtatBase, numero: usize, instant: i64) {
     let Some(flotte) = etat.flottes.get_mut(numero) else {
         return;
@@ -711,6 +737,39 @@ mod tests {
         assert!(defendue.base_apres_pct > nue.base_apres_pct);
         subir(ici, &mut base, &combat);
         assert!(base.flottes[0].vaisseaux.iter().any(|v| v.degats_pct > 0.0));
+    }
+
+    /// D980 : dans un train, le passage suivant trouve des tourelles affaiblies (à l'état de la base) ; et après la
+    /// minute, les forces de sécurité mettent le pillard à 0 %.
+    #[test]
+    fn le_train_affaiblit_la_defense() {
+        let ici = donnees_de("aliare");
+        let mut base = cible();
+        base.tourelles = vec!["tourelle_percante_sol_2".to_string(); 4];
+        let tours = |c: &Combat| -> f64 {
+            c.unites
+                .iter()
+                .zip(&c.sante[0])
+                .filter(|(u, _)| u.genre == "tour")
+                .map(|(_, &h)| h)
+                .sum()
+        };
+        let intacte = jouer(ici, &raiders(2, 1), 0, &base, 0.0, 7_000, &[], 0.0);
+        base.degats_pct = 60.0;
+        let entamee = jouer(ici, &raiders(2, 1), 0, &base, 0.0, 7_000, &[], 0.0);
+        assert!((tours(&entamee) - 0.4 * 4.0).abs() < 1e-9);
+        assert!(tours(&intacte) > tours(&entamee));
+        // Et la base, moins défendue, descend plus bas.
+        let apres = |c: &Combat| c.raid.as_ref().unwrap().base_apres_pct;
+        assert!(apres(&entamee) < apres(&intacte));
+        // Les forces de sécurité : la flotte tombe à 0 % et rentre.
+        let mut chez_moi = crate::etat::EtatBase::neuve(0);
+        chez_moi.flottes.push(raiders(2, 1));
+        repousser(&mut chez_moi, 0, 7_000);
+        assert!(chez_moi.flottes[0]
+            .vaisseaux
+            .iter()
+            .all(|v| v.degats_pct >= 100.0));
     }
 
     #[test]

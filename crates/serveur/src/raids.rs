@@ -929,8 +929,8 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
     .fetch_optional(&mut *transaction)
     .await?;
     if train.is_some_and(|t| t.3.is_some_and(|fin| fin > arrivee)) {
-        // Les forces de sécurité ont sécurisé la base : la flotte revient sans combattre.
-        moteur::raids::annuler(&mut base_a, n, arrivee);
+        // Les forces de sécurité ont sécurisé la base : D980, elles mettent la flotte à 0 % ; elle rentre.
+        moteur::raids::repousser(&mut base_a, n, arrivee);
         enregistrer(&mut transaction, a.0, &base_a).await?;
         enregistrer(&mut transaction, c.0, &base_c).await?;
         sauver(&mut transaction, &etats, &changees).await?;

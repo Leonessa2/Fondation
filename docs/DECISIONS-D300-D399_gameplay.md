@@ -212,3 +212,19 @@ le mini-jeu de l'Assembleuse, les bras sont des **vérins** (pince à 1, 2 ou 3 
 **glissent sur des rails** (avancer / reculer) ; les bras pivotants de la v1 sont abandonnés. Les **outils travaillent seuls** dès
 qu'une pièce est posée sur leur case (perçage, soudure, vissage, tréfilage) : seuls les bras se programment sur la ligne de temps.
 Le reste de l'idée (Façonneuse et Assembleuse comme mini-jeux, Q-ING1 à Q-ING9) attend sa réponse. Rien n'est codé dans le jeu.
+
+**D336 · 14/12/2026 · Façonneuse et Assembleuse redeviennent deux bâtiments** (Jonathan, 14/12, Q-ING1 : « deux bâtiments » ;
+atelier d'idées, maquette `maquettes/atelier-idees/ingenierie/`) : revient sur D308 (Façonneuse qui absorbait l'Assembleur) pour
+les lignes programmables. **Façonneuse** : lingots → pièces standard (vis, plaques, fils) ; **Assembleuse** : pièces standard →
+produit. Chaîne : Foreuse > Raffinerie > Fonderie > Façonneuse > Assembleuse > Constructeur. Rien n'est codé.
+
+**D337 · 14/12/2026 · Une ligne ne produit que si le joueur l'a montée** (Jonathan, 14/12, Q-ING4 : « obligatoire ») : une ligne
+vide ne produit rien ; le joueur pose les machines (Façonneuse) ou pose et programme les bras (Assembleuse) avant toute
+production. Pas de ligne « au plus simple » posée d'office. Rien n'est codé.
+
+**D338 · 14/12/2026 · La chute de la Façonneuse part en ferraille au Recycleur** (Jonathan, 14/12, Q-ING3) : le métal d'un lingot
+mal découpé n'est pas perdu : il part en ferraille, que le Recycleur reprend avec une perte (taux à chiffrer). Rien n'est codé.
+
+**D339 · 14/12/2026 · L'Assembleuse gagne une ligne tous les 10 niveaux** (Jonathan, 14/12, Q-ING12 : « l'assembleuse donne
+1 ligne tous les 10 niveaux ») : provisoirement lu comme 1 ligne à la construction, puis une de plus aux niveaux 10, 20… (1 + ⌊n/10⌋,
+11 lignes au niveau 100). Le nombre de lignes de la Façonneuse reste à fixer (même règle provisoire dans la maquette). Rien n'est codé.

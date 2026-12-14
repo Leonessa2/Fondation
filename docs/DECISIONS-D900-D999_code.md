@@ -699,3 +699,10 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - Les bases d'avant reçoivent l'Atelier au niveau 0 (non installé) au chargement. Interface : nom, rôle, icône (clé plate), écran, chiffres (« Améliorations des véhicules … % plus rapides »), recharge prévue sur la fiche d'un équipement ; la bannière manque (à trouver en ligne). Wiki (améliorations, kits).
 - Tests : `un_equipement_de_vehicule_s_ameliore` (l'Atelier niveau 10, le Chantier sans effet), `l_atelier_apparait_dans_les_bases_d_avant` ; les références d'énergie et d'état de la base neuve d'essai (tous les kits installés) prennent l'Atelier en compte (+1,5 MW).
 - **Lot 11 terminé** (D977, D978, D979).
+
+**D980 · 14/12/2026 · Lot 12 : les raids en « train »** (D963, R11 ; Q15 : « la minute démarre au premier passage ») :
+- La minute du train démarrait déjà à l'arrivée du premier pillard (D673) : la réponse de Jonathan confirme la règle, rien à changer là.
+- **Défense affaiblie** (Jonathan : « vu que le % de la base est descendu, sa puissance défensive n'est plus la même ») : les tourelles et les gardes entrent dans le combat à l'**état de la base** (100 − dégâts), et non plus à 100 % : le passage suivant d'un train les trouve affaiblies, et une base à 0 % ne se défend plus que par les flottes à quai et les renforts.
+- **Forces de sécurité** (Jonathan : « une flotte hyper costaude qui fait tomber n'importe quel attaquant à 0 % ») : une flotte qui arrive sur une base sécurisée (tombée à 0 % pendant la minute) tombe à **0 %** et rentre, au lieu de repartir sans combattre. Journal : « … les forces de sécurité de la planète la mettent à 0 % ».
+- Le pillage suivait déjà l'état de la flotte et de la base ; la place libre de la soute ne compte plus les liquides (D976).
+- Test `le_train_affaiblit_la_defense` ; Wiki (paragraphe « Raids et train »).

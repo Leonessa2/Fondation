@@ -5730,6 +5730,7 @@
       "drapeaux_deposes": "{nom} est rentrée : {n} drapeau(x) à la base, ils comptent pour ta planète.",
       "drapeaux_perdus": "{nom} est tombée : les drapeaux qu’elle ramenait rentrent chez leurs colons.",
       "raid_annule": "{nom} arrive sur {cible} : la colonie est hors d’atteinte, pas de combat.",
+      "raid_repousse": "{nom} arrive sur {cible} après la minute du train : les forces de sécurité de la planète la mettent à 0 %.",
       "source_interception": "Interception",
       "couverture": "Couverture",
       "couverture_combat": "{nom} a défendu {base} contre {attaquant} : le pillard est passé, blessé.",

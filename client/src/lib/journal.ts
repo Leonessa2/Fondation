@@ -343,6 +343,11 @@ export function lire(vue: VueBase, m: Message): Ligne {
         chemin: '/capitale/effort',
         libelle: tj.effort,
       });
+    case 'raid_repousse':
+      return ligne(tj.raid, 'alerte', remplir(tj.raid_repousse, { nom: nomFlotte(vue, q.flotte), cible: q.cible }), {
+        chemin: cheminFlotte(q.flotte),
+        libelle: tj.flotte,
+      });
     case 'raid_annule':
       return ligne(tj.raid, 'info', remplir(tj.raid_annule, { nom: nomFlotte(vue, q.flotte), cible: q.cible }), {
         chemin: cheminFlotte(q.flotte),
