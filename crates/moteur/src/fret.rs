@@ -231,6 +231,140 @@ pub fn prevoir(
     ))
 }
 
+/// D959 : un colis à bord d'une flotte, en route pour sa gare.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ColisAbord {
+    pub colis: String,
+    pub gare: String,
+    pub poids_kg: f64,
+    /// La flotte est tombée en route : le colis est perdu.
+    #[serde(default)]
+    pub perdu: bool,
+}
+
+/// D959 : un colis déposé en gare par une flotte (ou perdu en route), à l'instant dit.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ColisDepose {
+    pub colis: String,
+    #[ts(type = "number")]
+    pub instant: i64,
+    pub perdu: bool,
+}
+
+/// Les derniers dépôts gardés pour le serveur.
+const DEPOTS_GARDES: usize = 40;
+
+/// D959 : vrai si la flotte, un colis à bord, ne peut pas aller à `but` (autre chose que sa gare).
+pub fn colis_retient(d: &Donnees, flotte: &crate::flottes::Flotte, but: Point) -> bool {
+    flotte.colis.as_ref().is_some_and(|c| {
+        point(d, &c.gare).is_none_or(|g| distance(g, but) > d.flottes.regles.portee_u)
+    })
+}
+
+/// D959 (D955, Jonathan, 14/12 : « une flotte attaquable » plutôt qu'un cargo) : la flotte `numero`, à la base, charge
+/// le colis et part le porter à la gare la plus proche ; la course est payée d'avance. Tant qu'elle le porte, elle ne
+/// va nulle part ailleurs. Rend la gare et l'heure prévue de son arrivée. Rien ne change si un refus tombe.
+#[allow(clippy::too_many_arguments)]
+pub fn porter_colis_flotte(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    colis: &str,
+    poids_kg: f64,
+    prix_tx: i64,
+    instant: i64,
+) -> Result<(String, i64), Refus> {
+    if etat.tutoriel < TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    let base = etat.position(d);
+    let gare = gare_proche(d, base).ok_or(Refus::DemandeInvalide)?;
+    let but = point(d, &gare).ok_or(Refus::DemandeInvalide)?;
+    let flotte = etat
+        .flottes
+        .get(numero)
+        .filter(|f| !f.vaisseaux.is_empty())
+        .ok_or(Refus::EmplacementVide)?;
+    if flotte.saut.is_some() || flotte.trajet.is_some() || !flotte.est_a(d, base) {
+        return Err(Refus::PasSurPlace);
+    }
+    if flotte.colis.is_some() {
+        return Err(Refus::FlotteOccupee);
+    }
+    if flotte.soute_kg(d) + poids_kg > flotte.soute_max_kg(d) + 1e-6 {
+        return Err(Refus::SoutePleine);
+    }
+    if !(0..=1_000_000_000).contains(&prix_tx) {
+        return Err(Refus::DemandeInvalide);
+    }
+    if etat.tx < prix_tx {
+        return Err(Refus::TxInsuffisants);
+    }
+    flotte.depart_possible(d)?;
+    let trajet =
+        crate::flottes::preparer(d, etat, numero, but, instant).ok_or(Refus::LieuInaccessible)?;
+    let arrivee = trajet.arrivee;
+    etat.tx -= prix_tx;
+    let f = &mut etat.flottes[numero];
+    f.partir(trajet, instant);
+    f.colis = Some(ColisAbord {
+        colis: colis.to_string(),
+        gare: gare.clone(),
+        poids_kg,
+        perdu: false,
+    });
+    Ok((gare, arrivee))
+}
+
+/// D959 : les flottes arrivées à leur gare y déposent leur colis ; celles tombées en route l'ont perdu. Le serveur lit
+/// `colis_deposes` pour ouvrir la course (ou la clore).
+pub fn suivre_colis(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
+    for numero in 0..etat.flottes.len() {
+        let Some(c) = etat.flottes[numero].colis.clone() else {
+            continue;
+        };
+        let f = &etat.flottes[numero];
+        let fin = f.trajet.as_ref().and_then(|t| t.fin());
+        let arrivee = match (&f.trajet, fin) {
+            (None, _) => Some(maintenant),
+            (Some(_), Some(t)) if t <= maintenant => Some(t),
+            _ => None,
+        };
+        let a_la_gare = arrivee.is_some_and(|t| {
+            point(d, &c.gare)
+                .is_some_and(|g| distance(f.position_a(t), g) <= d.flottes.regles.portee_u)
+        });
+        let depot = if c.perdu {
+            Some((maintenant, true))
+        } else if a_la_gare {
+            arrivee.map(|t| (t, false))
+        } else {
+            None
+        };
+        if let Some((instant, perdu)) = depot {
+            etat.flottes[numero].colis = None;
+            etat.colis_deposes.push(ColisDepose {
+                colis: c.colis.clone(),
+                instant,
+                perdu,
+            });
+            let trop = etat.colis_deposes.len().saturating_sub(DEPOTS_GARDES);
+            etat.colis_deposes.drain(..trop);
+            let note = if perdu {
+                crate::journal::Evenement::ColisPerdu { flotte: numero }
+            } else {
+                crate::journal::Evenement::ColisDepose {
+                    flotte: numero,
+                    gare: c.gare.clone(),
+                }
+            };
+            crate::journal::noter(etat, instant, note);
+        }
+    }
+}
+
 /// D950 : le train charge un colis à la gare `de` pour `vers`. Il doit pouvoir le porter, et l'avoir livré dans
 /// `delai_s` après l'avoir chargé, sinon rien ne change. D953 : il ne charge pas avant `pas_avant` (il attend en
 /// gare une ligne libre). Rend l'instant du chargement et celui de l'arrivée.
@@ -1180,6 +1314,67 @@ mod tests {
         etat.flottes[tous - 1].vaisseaux.clear();
         ranger(d, &mut etat, arrivee).unwrap();
         assert_eq!(etat.stock("locomotive"), 1.0);
+    }
+
+    /// D959 : une flotte porte le colis à la gare ; elle ne va pas ailleurs, ne se défait pas, et le dépose à l'arrivée ;
+    /// tombée en route, le colis est perdu.
+    #[test]
+    fn une_flotte_porte_le_colis_a_la_gare() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve(T0);
+        etat.tutoriel = TUTO_LIBRE;
+        etat.tx = 1_000;
+        let base = etat.position(d);
+        let mut f = crate::flottes::Flotte::vide(base);
+        f.vaisseaux
+            .push(crate::flottes::Vaisseau::d_usine(d, "buggy"));
+        etat.flottes.push(f);
+        assert_eq!(
+            porter_colis_flotte(d, &mut etat, 0, "k1", 1.0e9, 150, T0),
+            Err(Refus::SoutePleine)
+        );
+        let (gare, arrivee) = porter_colis_flotte(d, &mut etat, 0, "k1", 50.0, 150, T0).unwrap();
+        assert_eq!(etat.tx, 850);
+        assert!(arrivee > T0);
+        assert_eq!(
+            porter_colis_flotte(d, &mut etat, 0, "k2", 50.0, 150, T0),
+            Err(Refus::PasSurPlace)
+        );
+        // Ailleurs que la gare : refusé.
+        let ailleurs = [base[0] + 400.0, base[1] + 400.0];
+        assert!(colis_retient(d, &etat.flottes[0], ailleurs));
+        assert!(!colis_retient(
+            d,
+            &etat.flottes[0],
+            point(d, &gare).unwrap()
+        ));
+        assert!(crate::flottes::preparer(d, &etat, 0, ailleurs, T0).is_none());
+        // Avant l'arrivée, rien ; à l'arrivée, déposé.
+        suivre_colis(d, &mut etat, arrivee - 1);
+        assert!(etat.colis_deposes.is_empty());
+        suivre_colis(d, &mut etat, arrivee);
+        assert_eq!(
+            etat.colis_deposes,
+            vec![ColisDepose {
+                colis: "k1".into(),
+                instant: arrivee,
+                perdu: false
+            }]
+        );
+        assert!(etat.flottes[0].colis.is_none());
+        // Tombée en route : perdu.
+        etat.flottes[0].colis = Some(ColisAbord {
+            colis: "k3".into(),
+            gare: gare.clone(),
+            poids_kg: 10.0,
+            perdu: false,
+        });
+        etat.flottes[0].tomber(d, base);
+        suivre_colis(d, &mut etat, arrivee + 10);
+        assert!(etat
+            .colis_deposes
+            .last()
+            .is_some_and(|c| c.colis == "k3" && c.perdu));
     }
 
     /// D952 : les munitions à bord, réglées en gare : prises à l'Entrepôt, rendues, plafonnées, comptées dans la charge.

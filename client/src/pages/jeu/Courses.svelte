@@ -4,6 +4,7 @@
   // qui la confier. Un Logistic la prend si son train la livre dans le délai ; sinon le service public. Arrivé, le
   // colis attend en gare qu'un ayant droit le fasse chercher ; au bout du délai, il part à la seconde main.
   import { api } from '../../lib/api';
+  import { estA, nomFlotte } from '../../lib/flottes';
   import { demander, jeu } from '../../lib/base.svelte';
   import { duree, nombre, poids, remplir } from '../../lib/format';
   import { nomStructure } from '../../lib/villes';
@@ -60,6 +61,16 @@
   let ligue = $state('logistic');
   let confier = $state<'tous' | 'un' | 'public'>('tous');
   let logisticien = $state('');
+  // D959 : une flotte de la base, libre, porte le colis à la gare.
+  const flottesLibres = $derived(
+    vue.etat.flottes
+      .map((f, numero) => ({ f, numero }))
+      .filter(({ f }) => estA(f, vue.base) && !f.colis),
+  );
+  let flotte = $state(-1);
+  $effect(() => {
+    if (!flottesLibres.some((x) => x.numero === flotte)) flotte = flottesLibres[0]?.numero ?? -1;
+  });
   $effect(() => {
     if (!prets.some((c) => c.id === colis)) colis = prets[0]?.id ?? '';
   });
@@ -71,6 +82,7 @@
     colis !== '' &&
       vers !== '' &&
       choisie !== undefined &&
+      flotte >= 0 &&
       vue.etat.tx >= choisie.prix_tx &&
       (retrait !== 'colon' || colon !== '') &&
       (confier !== 'un' || logisticien !== ''),
@@ -87,6 +99,7 @@
           retrait_ligue: retrait === 'ligue' ? ligue : undefined,
           reserve_a: confier === 'un' ? logisticien : undefined,
           service_public: confier === 'public',
+          flotte,
         }),
       remplir(t.expedie, { gare: nomStructure(vers) }),
     );
@@ -120,7 +133,8 @@
   function etatDe(c: CourseVue): string {
     switch (c.etat) {
       case 'depot':
-        return remplir(t.etats.depot, { temps: reste(c.depose_le) });
+        // D959 : sa flotte la porte ; l'heure n'est connue qu'au dépôt.
+        return c.depose_le > maintenant + 365 * 86_400 ? t.etats.depot_flotte : remplir(t.etats.depot, { temps: reste(c.depose_le) });
       case 'ouverte':
         return remplir(c.reserve_a ? t.etats.ouverte_reservee : t.etats.ouverte, {
           temps: reste(c.limite_prise),
@@ -185,6 +199,13 @@
         {t.colis}
         <select bind:value={colis}>
           {#each prets as c (c.id)}<option value={c.id}>{remplir(t.nom, { code: c.id.slice(0, 6).toUpperCase() })} · {poids(c.poids_kg)}</option>{/each}
+        </select>
+      </label>
+      <label>
+        {t.flotte}
+        <select bind:value={flotte}>
+          {#if flottesLibres.length === 0}<option value={-1} disabled>{t.sans_flotte}</option>{/if}
+          {#each flottesLibres as x (x.numero)}<option value={x.numero}>{nomFlotte(vue, x.numero)}</option>{/each}
         </select>
       </label>
       <label>

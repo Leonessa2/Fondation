@@ -1205,7 +1205,7 @@
       "course_prise": "Cette course n’est plus à prendre : un autre l’a prise, elle est réservée à un autre Logistic, ou le service public s’en charge.",
       "retrait_interdit": "Tu ne peux pas retirer ce colis : l’expéditeur ne l’a pas laissé à toi.",
       "emplacement_train_pris": "Le train prend ton dernier emplacement de flotte : une flotte y est formée, rends d’abord ses véhicules au hangar.",
-      "flotte_occupee": "Cette flotte est déjà partie raider ou piller.",
+      "flotte_occupee": "Cette flotte est occupée : partie raider ou piller, ou elle porte un colis à sa gare.",
       "pilleur_hors_atteinte": "Ta flotte n’atteint aucun point de sa route avant qu’il n’arrive au train.",
       "pilleur_parti": "Ce pilleur est déjà intercepté, ou il a fini.",
       "train_trop_rapide": "Ta flotte n’atteint aucun point de sa ligne avant lui : le train est trop rapide, ou il arrive trop tôt.",
@@ -3226,7 +3226,8 @@
         "course_annulee": "Course annulée, il attend à la gare de départ",
         "retire": "Retiré, un cargo le rapporte",
         "seconde_main": "Jamais retiré : parti à la seconde main",
-        "pille": "Pillé en route par une flotte d’une autre planète"
+        "pille": "Pillé en route par une flotte d’une autre planète",
+        "perdu_en_route": "Perdu : la flotte qui le portait est tombée"
       }
     },
     "pillage": {
@@ -3245,9 +3246,11 @@
     },
     "courses": {
       "titre": "Courses",
-      "aide": "Ton cargo porte un colis prêt à la gare la plus proche ; tu paies la course d’avance selon l’urgence. Un Logistic la prend avec son train, sinon le service public la porte. À l’arrivée, celui que tu as choisi le fait chercher ; jamais retiré, le colis part à la seconde main, sans remboursement.",
+      "aide": "Une de tes flottes porte un colis prêt à la gare la plus proche : en route, elle ne va nulle part ailleurs, et si elle tombe, le colis est perdu (le prix de la course t’est rendu) ; tu paies la course d’avance selon l’urgence. Un Logistic la prend avec son train, sinon le service public la porte. À l’arrivée, celui que tu as choisi le fait chercher ; jamais retiré, le colis part à la seconde main, sans remboursement.",
       "aucun_pret": "Aucun colis prêt : emballe-en un ci-dessus.",
       "colis": "Colis",
+      "flotte": "Flotte qui la porte",
+      "sans_flotte": "Aucune flotte libre à la base",
       "vers": "Gare d’arrivée",
       "retrait": "Qui peut le retirer",
       "colon": "Colon",
@@ -3267,7 +3270,7 @@
       "delais": "Un Logistic a {prise} pour la prendre, puis {livraison} pour la livrer une fois chargée ; sinon le service public. À l’arrivée, {retrait} pour la retirer.",
       "delais_public": "Le service public la porte dès qu’elle est en gare, plus lentement qu’un train. À l’arrivée, {retrait} pour la retirer.",
       "expedier": "Porter à la gare et expédier · {tx} TX",
-      "expedie": "Ton cargo porte le colis à la gare ; il partira pour {gare}.",
+      "expedie": "Ta flotte porte le colis à la gare ; il partira pour {gare}.",
       "nom": "Colis {code}",
       "de": "de {qui}",
       "retire_par": "Retrait : {qui}",
@@ -3280,6 +3283,8 @@
       },
       "etats": {
         "depot": "Le cargo la porte à la gare, en gare dans {temps}",
+        "depot_flotte": "Ta flotte la porte à la gare",
+        "perdue": "Perdue en route : ta flotte est tombée ; le prix t’est rendu",
         "ouverte": "En gare, à prendre encore {temps}",
         "ouverte_reservee": "En gare, réservée à {qui} encore {temps}",
         "prise": "Dans le train de {qui}, arrivée dans {temps}",
@@ -5507,6 +5512,8 @@
       "raid_subi_pille": "{attaquant} a raidé la base : état {pct} %, {kg} de minerai pillés.",
       "raid_mene": "{nom} a raidé {cible} : rien pillé, la colonie reste au-dessus du seuil.",
       "train_pille": "{nom} a pillé le train de {logistic} : {kg} dans la soute.",
+      "colis_depose": "{nom} a déposé ton colis à {gare}.",
+      "colis_perdu": "{nom} est tombée en route : le colis qu’elle portait est perdu.",
       "train_repousse": "{nom} a attaqué le train de {logistic} : ses tourelles l’ont gardé, il passe.",
       "train_detruite": "{nom} brisée par le train de {logistic} : flotte à 0 %, soute perdue, rapatriement à la base.",
       "raid_mene_pille": "{nom} a raidé {cible} : {kg} de minerai pillés, dans la soute.",

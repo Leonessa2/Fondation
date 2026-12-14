@@ -292,6 +292,10 @@ export function lire(vue: VueBase, m: Message): Ligne {
         rapport,
       );
     }
+    case 'colis_depose':
+      return ligne(nomFlotte(vue, q.flotte), 'ok', remplir(tj.colis_depose, { nom: nomFlotte(vue, q.flotte), gare: nomStructure(q.gare) }));
+    case 'colis_perdu':
+      return ligne(nomFlotte(vue, q.flotte), 'alerte', remplir(tj.colis_perdu, { nom: nomFlotte(vue, q.flotte) }));
     case 'train_pille': {
       // D952 : la flotte a rencontré le train.
       const valeurs = { nom: nomFlotte(vue, q.flotte), logistic: q.logistic, kg: poids(q.pille_kg) };

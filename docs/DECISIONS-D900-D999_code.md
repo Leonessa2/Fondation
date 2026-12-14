@@ -528,3 +528,19 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Tests** :
   - Moteur 541 : `un_lot_pille_n_arrive_pas`.
   - Serveur 103 + 40 : le parcours `un_train_de_la_capitale_se_pille` couvre le train vu d'Aliare, le pillage, le lot marqué, le refus d'un second pillage et le pilleur vu de Teide.
+
+**D959 · 14/12/2026 · Une flotte porte le colis à la gare (D955 codé, 4a/4)** :
+- **Expédier** : on choisit une flotte posée à la base, libre, qui a la place dans sa soute. Elle charge le colis (son poids compte dans la soute) et part pour la gare la plus proche, par un vrai trajet sur la carte, visible. Le cargo invisible de D950 n'est plus utilisé.
+- **En route** :
+  - la flotte ne va nulle part ailleurs que sa gare (refus « flotte occupée » ou lieu inaccessible) ;
+  - elle ne saute pas vers une autre planète et ne se défait pas ;
+  - arrêtée en chemin (un ver, la marée), elle garde le colis et peut repartir pour sa gare.
+- **Dépôt** :
+  - Arrivée, elle dépose le colis (Canal Radio) : la course s'ouvre à l'heure du dépôt. Le serveur lit les dépôts dans la base de l'expéditeur, avancée jusqu'à maintenant sans l'enregistrer.
+  - Tombée en route, elle perd le colis : course « perdue », colis « perdu », et le prix de la course revient à l'expéditeur à sa prochaine action.
+- **Pas encore (D960)** : le pillage de ces convois par les autres planètes. Aujourd'hui, ils sont exposés aux dangers, aux vers et aux combats du chemin.
+- **Base de données** : courses `flotte` et état `perdue` (migration 0050).
+- **Tests** :
+  - Moteur 544 : `une_flotte_porte_le_colis_a_la_gare` (soute pleine, pas sur place, garde de la destination, dépôt à l'heure, perte).
+  - Serveur 103 + 41 : le parcours `une_flotte_porte_le_colis_a_la_gare` (dépôt puis course ouverte à son heure ; perte, colis perdu, prix rendu). Les autres parcours de courses fournissent une flotte.
+  - Essai : le formulaire propose les flottes posées à la base ; sans flotte, il est fermé.

@@ -2046,6 +2046,10 @@ fn appliquer(
                 let base = etat.position(d);
                 flotte_sur_place(d, etat, *flotte, base)?
             };
+            // D959 : une flotte qui porte un colis ne se défait pas.
+            if choisie.colis.is_some() {
+                return Err(Refus::FlotteOccupee);
+            }
             if *position >= choisie.vaisseaux.len() {
                 return Err(Refus::EmplacementInconnu);
             }
@@ -2211,6 +2215,10 @@ fn appliquer(
                 return Err(Refus::FlotteEnRoute);
             }
             etat.flottes[*flotte].depart_possible(d)?;
+            // D959 : avec un colis à bord, elle ne va qu'à sa gare.
+            if crate::fret::colis_retient(d, &etat.flottes[*flotte], [*x, *y]) {
+                return Err(Refus::FlotteOccupee);
+            }
             if etat.flottes[*flotte]
                 .prise_par_la_maree(d, etat.tutoriel, &etat.ruptures, maintenant)
                 .is_some()
@@ -2254,6 +2262,10 @@ fn appliquer(
                 .destination(&planete.id)
                 .ok_or(Refus::HorsDePortee)?;
             let choisie = flotte_arretee(etat, *flotte)?;
+            // D959 : pas de saut avec un colis à porter en gare.
+            if choisie.colis.is_some() {
+                return Err(Refus::FlotteOccupee);
+            }
             if !choisie.vole(d) {
                 return Err(Refus::NeVolePas);
             }

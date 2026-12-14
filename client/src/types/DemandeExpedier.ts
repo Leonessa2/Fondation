@@ -4,4 +4,8 @@ export type DemandeExpedier = { colis: string, urgence: string, gare_arrivee: st
 /**
  * Le nom de la base d'un Logistic à qui la réserver.
  */
-reserve_a?: string, service_public: boolean, };
+reserve_a?: string, service_public: boolean, 
+/**
+ * D959 : la flotte, à la base, qui porte le colis à la gare.
+ */
+flotte: number, };

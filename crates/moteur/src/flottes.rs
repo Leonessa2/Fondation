@@ -453,6 +453,10 @@ pub struct Flotte {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub chasse: Option<crate::pillages::Chasse>,
+    /// D959 : le colis qu'elle porte à la gare (D955 : « une flotte, visible et attaquable en route »).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub colis: Option<crate::fret::ColisAbord>,
 }
 
 /// Une flotte interceptée par les bots d'une autre planète (D599) : sa soute est perdue, elle est
@@ -567,6 +571,7 @@ impl Flotte {
             couverture: None,
             embuscade: None,
             chasse: None,
+            colis: None,
         }
     }
 
@@ -578,6 +583,10 @@ impl Flotte {
             v.degats_pct = 100.0;
         }
         self.soute.retain(|objet, _| imperdable(d, objet));
+        // D959 : le colis qu'elle portait est perdu.
+        if let Some(c) = self.colis.as_mut() {
+            c.perdu = true;
+        }
         self.mission = None;
         self.trajet = None;
         self.poursuite = None;
@@ -707,7 +716,9 @@ impl Flotte {
             .map(|(objet, quantite)| quantite * d.poids_kg(objet))
             .sum();
         let mission = self.mission.as_ref().and_then(|id| d.mission(id));
-        objets + mission.map_or(0.0, |m| m.poids_kg)
+        // D959 : le colis porté à la gare.
+        let colis = self.colis.as_ref().map_or(0.0, |c| c.poids_kg);
+        objets + mission.map_or(0.0, |m| m.poids_kg) + colis
     }
 
     /// Masse de la flotte, soute comprise.
@@ -900,6 +911,10 @@ pub fn preparer(
     let numero = flotte;
     let flotte = etat.flottes.get(flotte)?;
     if flotte.vaisseaux.is_empty() || !flotte.prete(d) || !but.iter().all(|c| c.is_finite()) {
+        return None;
+    }
+    // D959 : avec un colis à bord, elle ne va qu'à sa gare.
+    if crate::fret::colis_retient(d, flotte, but) {
         return None;
     }
     let libre = etat.tutoriel >= TUTO_LIBRE;

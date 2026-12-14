@@ -110,7 +110,12 @@ pub struct DemandeExpedier {
     pub reserve_a: Option<String>,
     #[serde(default)]
     pub service_public: bool,
+    /// D959 : la flotte, à la base, qui porte le colis à la gare.
+    pub flotte: usize,
 }
+
+/// D959 : une course portée par une flotte attend en dépôt, à cette heure-là, que la flotte l'ait déposée.
+const PAS_ENCORE: i64 = 4_000_000_000_000_000;
 
 #[derive(Deserialize, TS)]
 #[ts(export)]
@@ -164,7 +169,63 @@ pub(crate) async fn avancer(
 ) -> Resultat<()> {
     let r = &d.ligues.courses;
     let mut tresor = 0;
-    // 1. Le cargo de l'expéditeur a déposé le colis à la gare.
+    // 0. D959 : les flottes des expéditeurs ont-elles déposé leur colis ? Leur base, avancée jusqu'à maintenant (sans
+    //    l'enregistrer), le dit ; déposé, la course prend l'heure du dépôt ; perdu en route, elle est perdue.
+    type Portee = (Uuid, Uuid, Option<Uuid>);
+    let portees: Vec<Portee> = sqlx::query_as(
+        "select id, colis, expediteur from courses \
+         where planete = $1 and etat = 'depot' and flotte is not null and depose_le >= $2 for update",
+    )
+    .bind(planete)
+    .bind(PAS_ENCORE)
+    .fetch_all(&mut *c)
+    .await?;
+    for (id, colis, expediteur) in portees {
+        let texte: Option<String> = match expediteur {
+            Some(e) => {
+                sqlx::query_scalar("select etat::text from bases where id = $1")
+                    .bind(e)
+                    .fetch_optional(&mut *c)
+                    .await?
+            }
+            None => None,
+        };
+        let Some(mut base) = texte.and_then(|t| lire_etat(&t).ok()) else {
+            continue;
+        };
+        moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
+        let cle = colis.to_string();
+        let Some(depot) = base.colis_deposes.iter().find(|x| x.colis == cle) else {
+            continue;
+        };
+        if depot.perdu {
+            let fait =
+                sqlx::query("update courses set etat = 'perdue' where id = $1 and etat = 'depot'")
+                    .bind(id)
+                    .execute(&mut *c)
+                    .await?;
+            if fait.rows_affected() == 1 {
+                let t = Transition {
+                    colis,
+                    depuis: &["vers_gare"],
+                    vers: "perdu",
+                    lieu: "route",
+                    evenement: "perdu_en_route",
+                    acteur: expediteur,
+                    instant: depot.instant,
+                    detail: "",
+                };
+                transition(&mut *c, &t, Refus::ColisAbsent).await?;
+            }
+        } else {
+            sqlx::query("update courses set depose_le = $2 where id = $1 and etat = 'depot'")
+                .bind(id)
+                .bind(depot.instant)
+                .execute(&mut *c)
+                .await?;
+        }
+    }
+    // 1. Le cargo (ou la flotte, D959) de l'expéditeur a déposé le colis à la gare.
     type Depot = (Uuid, Uuid, i64, bool, String, String, String);
     let depots: Vec<Depot> = sqlx::query_as(
         "select id, colis, depose_le, service_public, urgence, gare_depart, gare_arrivee from courses \
@@ -437,6 +498,14 @@ pub(crate) async fn payer(
     .fetch_all(&mut *c)
     .await?;
     etat.tx += prix.iter().sum::<i64>();
+    // D959 : une course perdue en route (la flotte de l'expéditeur est tombée) lui rend son prix.
+    let rendus: Vec<i64> = sqlx::query_scalar(
+        "update courses set paye = true where expediteur = $1 and etat = 'perdue' and not paye returning prix_tx",
+    )
+    .bind(base_id)
+    .fetch_all(&mut *c)
+    .await?;
+    etat.tx += rendus.iter().sum::<i64>();
     Ok(())
 }
 
@@ -714,17 +783,26 @@ pub async fn expedier(
     .bind(moi.id)
     .fetch_optional(&mut *transaction)
     .await?;
-    pret.ok_or_else(|| regle(Refus::ColisAbsent))?;
-    let (gare_depart, en_gare) =
-        moteur::fret::porter_colis(d, &mut moi.etat, urgence.prix_tx, moi.instant)
-            .map_err(regle)?;
+    let poids = pret.ok_or_else(|| regle(Refus::ColisAbsent))?;
+    // D959 : une flotte de la base porte le colis ; l'heure du dépôt sera celle de son arrivée.
+    let (gare_depart, _) = moteur::fret::porter_colis_flotte(
+        d,
+        &mut moi.etat,
+        demande.flotte,
+        &colis.to_string(),
+        poids,
+        urgence.prix_tx,
+        moi.instant,
+    )
+    .map_err(regle)?;
+    let en_gare = PAS_ENCORE;
     if gare_depart == demande.gare_arrivee {
         return Err(regle(Refus::DemandeInvalide));
     }
     sqlx::query(
         "insert into courses (colis, planete, expediteur, urgence, prix_tx, gare_depart, gare_arrivee, retrait, \
-         retrait_colon, retrait_ligue, reserve_a, service_public, etat, depose_le) \
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'depot', $13)",
+         retrait_colon, retrait_ligue, reserve_a, service_public, etat, depose_le, flotte) \
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'depot', $13, $14)",
     )
     .bind(colis)
     .bind(&moi.planete)
@@ -739,6 +817,7 @@ pub async fn expedier(
     .bind(reserve_a)
     .bind(demande.service_public)
     .bind(en_gare)
+    .bind(i32::try_from(demande.flotte).unwrap_or(0))
     .execute(&mut *transaction)
     .await?;
     let t = Transition {

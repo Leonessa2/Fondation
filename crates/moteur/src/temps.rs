@@ -28,6 +28,8 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     etat.mettre_a_jour();
     // D952 : les flottes parties piller un train ont rencontré le train.
     crate::pillages::rentrer(d, etat, maintenant);
+    // D959 : les flottes qui portent un colis l'ont déposé en gare (ou perdu).
+    crate::fret::suivre_colis(d, etat, maintenant);
     // D876 : le palier du programme d'aide atteint, la Capitale prévient (le préavis court à partir d'ici).
     crate::reseaux::verifier_aide(d, etat, maintenant.max(etat.calcule_le));
     // La saison change le lundi (D632) : le Canal Radio annonce celle qui commence.

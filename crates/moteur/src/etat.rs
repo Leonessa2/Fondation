@@ -363,6 +363,9 @@ pub struct EtatBase {
     #[serde(default)]
     #[ts(type = "number")]
     pub abonnement_lignes: i64,
+    /// D959 : les colis que ses flottes ont déposés en gare (ou perdus en route), pour le serveur ; les derniers.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub colis_deposes: Vec<crate::fret::ColisDepose>,
     /// La mission marquée sur la carte (D541).
     #[serde(default)]
     pub mission: Option<String>,
@@ -829,6 +832,7 @@ impl EtatBase {
             cadeaux_ligue: Vec::new(),
             train: None,
             abonnement_lignes: 0,
+            colis_deposes: Vec::new(),
             mission: None,
             missions_faites: Vec::new(),
             degats_pct: 0.0,

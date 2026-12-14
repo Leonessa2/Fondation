@@ -274,7 +274,8 @@
       part. Il touche la <b>prime entière</b> et le civisme, comme s’il l’avait portée lui-même, sans acheminement à payer.
     </p>
     <p class="note">
-      <b>Les courses</b> (D950) : au Quai, ton cargo porte un colis prêt à la gare la plus proche ; tu paies d’avance
+      <b>Les courses</b> (D950, D959) : au Quai, une de tes flottes porte un colis prêt à la gare la plus proche (en
+      route, elle ne va nulle part ailleurs ; tombée, le colis est perdu et le prix rendu) ; tu paies d’avance
       selon l’urgence (prioritaire : 2 h pour qu’un Logistic la prenne, 1 h pour la livrer ; normale : 9 h et 3 h ; non
       urgente : 24 h et 3 h). Tu choisis la gare d’arrivée, qui peut retirer (toi, un colon, toute la planète, une ligue :
       modifiable jusqu’au bout) et à qui la confier (tout Logistic, un Logistic précis, ou le service public). Personne ne

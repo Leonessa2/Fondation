@@ -4226,24 +4226,26 @@ async fn les_courses_de_gare_en_gare(base: PgPool) {
         .map(|g| g.as_str().unwrap().to_string())
         .find(|g| *g != depart)
         .unwrap();
+    flotte_a_la_base(&base, "Avant-poste de Helia").await;
     let meme_gare = banc
         .appel(
             Method::POST,
             "/api/courses/expedier",
             Some(
-                json!({ "colis": colis, "urgence": "normale", "gare_arrivee": depart,
+                json!({ "flotte": 1, "colis": colis, "urgence": "normale", "gare_arrivee": depart,
                 "retrait": "colon", "retrait_colon": "Avant-poste de Varek" }),
             ),
             Some(&helia),
         )
         .await;
     assert_eq!(meme_gare.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    flotte_a_la_base(&base, "Avant-poste de Helia").await;
     let expedie = banc
         .appel(
             Method::POST,
             "/api/courses/expedier",
             Some(
-                json!({ "colis": colis, "urgence": "normale", "gare_arrivee": arrivee,
+                json!({ "flotte": 1, "colis": colis, "urgence": "normale", "gare_arrivee": arrivee,
                 "retrait": "colon", "retrait_colon": "Avant-poste de Varek" }),
             ),
             Some(&helia),
@@ -4399,12 +4401,13 @@ async fn les_courses_de_gare_en_gare(base: PgPool) {
             .await
             .unwrap();
     let oublie = emballer(helia.clone(), 50.0).await;
+    flotte_a_la_base(&base, "Avant-poste de Helia").await;
     let public = banc
         .appel(
             Method::POST,
             "/api/courses/expedier",
             Some(
-                json!({ "colis": oublie, "urgence": "non_urgente", "gare_arrivee": arrivee,
+                json!({ "flotte": 1, "colis": oublie, "urgence": "non_urgente", "gare_arrivee": arrivee,
                 "retrait": "moi", "service_public": true }),
             ),
             Some(&helia),
@@ -4446,12 +4449,13 @@ async fn les_courses_de_gare_en_gare(base: PgPool) {
     // 5. Annulée avant d'être prise : le prix revient, Helia fait chercher son colis à la gare de départ.
     vider_quais().await;
     let repris = emballer(helia.clone(), 20.0).await;
+    flotte_a_la_base(&base, "Avant-poste de Helia").await;
     let reserve = banc
         .appel(
             Method::POST,
             "/api/courses/expedier",
             Some(
-                json!({ "colis": repris, "urgence": "normale", "gare_arrivee": arrivee,
+                json!({ "flotte": 1, "colis": repris, "urgence": "normale", "gare_arrivee": arrivee,
                 "retrait": "planete", "reserve_a": "Avant-poste de Toren" }),
             ),
             Some(&helia),
@@ -4645,11 +4649,12 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
         .map(|g| g.as_str().unwrap().to_string())
         .find(|g| *g != depart)
         .unwrap();
+    flotte_a_la_base(&base, "Avant-poste de Helia").await;
     let expedie = banc
         .appel(
             Method::POST,
             "/api/courses/expedier",
-            Some(json!({ "colis": colis, "urgence": "normale", "gare_arrivee": arrivee, "retrait": "moi" })),
+            Some(json!({ "flotte": 1, "colis": colis, "urgence": "normale", "gare_arrivee": arrivee, "retrait": "moi" })),
             Some(&helia),
         )
         .await;
@@ -4878,6 +4883,7 @@ async fn les_lignes_des_superviseurs(base: PgPool) {
     let expedier = || {
         let banc = &banc;
         let helia = helia.clone();
+        let base = base.clone();
         async move {
             let r = banc
                 .appel(
@@ -4914,11 +4920,12 @@ async fn les_lignes_des_superviseurs(base: PgPool) {
                 })
                 .unwrap()
                 .0;
+            flotte_a_la_base(&base, "Avant-poste de Helia").await;
             let r = banc
                 .appel(
                     Method::POST,
                     "/api/courses/expedier",
-                    Some(json!({ "colis": colis, "urgence": "non_urgente", "gare_arrivee": arrivee, "retrait": "moi" })),
+                    Some(json!({ "flotte": 1, "colis": colis, "urgence": "non_urgente", "gare_arrivee": arrivee, "retrait": "moi" })),
                     Some(&helia),
                 )
                 .await;
@@ -5265,11 +5272,12 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
         .map(|g| g.as_str().unwrap().to_string())
         .find(|g| *g != depart)
         .unwrap();
+    flotte_a_la_base(&base, "Avant-poste de Helia").await;
     let expedie = banc
         .appel(
             Method::POST,
             "/api/courses/expedier",
-            Some(json!({ "colis": colis, "urgence": "normale", "gare_arrivee": arrivee, "retrait": "moi" })),
+            Some(json!({ "flotte": 1, "colis": colis, "urgence": "normale", "gare_arrivee": arrivee, "retrait": "moi" })),
             Some(&helia),
         )
         .await;
@@ -5572,4 +5580,202 @@ async fn un_train_de_la_capitale_se_pille(base: PgPool) {
     let liste = chez_tom.corps["pilleurs"].as_array().unwrap();
     assert_eq!(liste.len(), 1, "{:?}", chez_tom.corps);
     assert_eq!(liste[0]["logistic"], "Capitale");
+}
+
+/// D959 : une flotte neuve (un Buggy) à la base de ce colon, à l'emplacement 1, pour porter un colis à la gare.
+async fn flotte_a_la_base(base: &PgPool, nom: &str) {
+    use moteur::etat::EtatBase;
+    use moteur::flottes::{Flotte, Vaisseau};
+    let (id, texte): (uuid::Uuid, String) =
+        sqlx::query_as("select id, etat::text from bases where nom = $1")
+            .bind(nom)
+            .fetch_one(base)
+            .await
+            .unwrap();
+    let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+    let d = moteur::donnees::donnees();
+    let ici = etat.position(d);
+    let mut f = Flotte::vide(ici);
+    f.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+    while etat.flottes.len() < 2 {
+        etat.flottes.push(Flotte::vide(ici));
+    }
+    etat.flottes[1] = f;
+    sqlx::query("update bases set etat = $2::jsonb where id = $1")
+        .bind(id)
+        .bind(serde_json::to_string(&etat).unwrap())
+        .execute(base)
+        .await
+        .unwrap();
+}
+
+/// D959 : une flotte porte le colis à la gare : la course s'ouvre à l'heure du dépôt ; perdue en route, la course est
+/// perdue, le colis aussi, et son prix revient à l'expéditeur à sa prochaine action.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn une_flotte_porte_le_colis_a_la_gare(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    banc.appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    let regler = |f: Box<dyn Fn(&mut EtatBase)>| {
+        let base = base.clone();
+        async move {
+            let (id, texte): (uuid::Uuid, String) = sqlx::query_as(
+                "select id, etat::text from bases where nom = 'Avant-poste de Helia'",
+            )
+            .fetch_one(&base)
+            .await
+            .unwrap();
+            let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+            f(&mut etat);
+            sqlx::query("update bases set etat = $2::jsonb where id = $1")
+                .bind(id)
+                .bind(serde_json::to_string(&etat).unwrap())
+                .execute(&base)
+                .await
+                .unwrap();
+        }
+    };
+    regler(Box::new(|e: &mut EtatBase| {
+        e.tutoriel = TUTO_LIBRE;
+        e.tx = 2_000;
+        e.commandes.clear();
+        e.ajouter("munitions", 300.0);
+    }))
+    .await;
+    let d = moteur::donnees::donnees();
+    let envoyer = || {
+        let banc = &banc;
+        let helia = helia.clone();
+        let base = base.clone();
+        async move {
+            let r = banc
+                .appel(
+                    Method::POST,
+                    "/api/colis/emballer",
+                    Some(json!({ "contenu": { "munitions": 40.0 } })),
+                    Some(&helia),
+                )
+                .await;
+            assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+            let liste = banc
+                .appel(Method::GET, "/api/colis", None, Some(&helia))
+                .await;
+            let colis = liste.corps["colis"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|c| c["etat"] == "pret")
+                .unwrap()["id"]
+                .as_str()
+                .unwrap()
+                .to_string();
+            let vue = banc
+                .appel(Method::GET, "/api/courses", None, Some(&helia))
+                .await;
+            let depart = vue.corps["gare"].as_str().unwrap().to_string();
+            let arrivee = vue.corps["gares"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|g| g.as_str().unwrap().to_string())
+                .find(|g| *g != depart)
+                .unwrap();
+            flotte_a_la_base(&base, "Avant-poste de Helia").await;
+            let r = banc
+                .appel(
+                    Method::POST,
+                    "/api/courses/expedier",
+                    Some(json!({ "flotte": 1, "colis": colis, "urgence": "normale", "gare_arrivee": arrivee, "retrait": "moi" })),
+                    Some(&helia),
+                )
+                .await;
+            assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+            let a_bord = &r.corps["etat"]["flottes"][1]["colis"];
+            assert_eq!(a_bord["colis"], colis.as_str(), "{a_bord:?}");
+            assert!(r.corps["etat"]["flottes"][1]["trajet"].is_object());
+            (colis, r.corps["etat"]["tx"].as_i64().unwrap())
+        }
+    };
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    // 1. Déposé : la course s'ouvre à l'heure du dépôt.
+    let (colis, _) = envoyer().await;
+    let etat_course = |colis: String| {
+        let base = base.clone();
+        async move {
+            sqlx::query_as::<_, (String, i64)>(
+                "select etat, depose_le from courses where colis = $1::uuid",
+            )
+            .bind(colis)
+            .fetch_one(&base)
+            .await
+            .unwrap()
+        }
+    };
+    assert_eq!(etat_course(colis.clone()).await.0, "depot");
+    banc.appel(Method::GET, "/api/courses", None, Some(&helia))
+        .await;
+    assert_eq!(
+        etat_course(colis.clone()).await.0,
+        "depot",
+        "pas encore déposé"
+    );
+    let pose = colis.clone();
+    regler(Box::new(move |e: &mut EtatBase| {
+        e.flottes[1].colis = None;
+        e.flottes[1].trajet = None;
+        e.colis_deposes.push(moteur::fret::ColisDepose {
+            colis: pose.clone(),
+            instant: maintenant - 30,
+            perdu: false,
+        });
+    }))
+    .await;
+    banc.appel(Method::GET, "/api/courses", None, Some(&helia))
+        .await;
+    assert_eq!(
+        etat_course(colis.clone()).await,
+        ("ouverte".to_string(), maintenant - 30)
+    );
+
+    // 2. Perdu en route : la course aussi, et Helia retrouve son prix à sa prochaine action.
+    let (perdu, tx) = envoyer().await;
+    let perte = perdu.clone();
+    regler(Box::new(move |e: &mut EtatBase| {
+        e.flottes[1].colis = None;
+        e.colis_deposes.push(moteur::fret::ColisDepose {
+            colis: perte.clone(),
+            instant: maintenant - 10,
+            perdu: true,
+        });
+    }))
+    .await;
+    banc.appel(Method::GET, "/api/courses", None, Some(&helia))
+        .await;
+    assert_eq!(etat_course(perdu.clone()).await.0, "perdue");
+    let colis_etat: String = sqlx::query_scalar("select etat from colis where id = $1::uuid")
+        .bind(&perdu)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(colis_etat, "perdu");
+    let action = banc
+        .appel(
+            Method::POST,
+            "/api/colis/emballer",
+            Some(json!({ "contenu": { "munitions": 10.0 } })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(action.statut, StatusCode::OK, "{:?}", action.corps);
+    let normale = d.ligues.courses.urgence("normale").unwrap().prix_tx;
+    assert_eq!(
+        action.corps["etat"]["tx"].as_i64().unwrap(),
+        tx + normale - d.ligues.colis.prix_tx
+    );
 }
