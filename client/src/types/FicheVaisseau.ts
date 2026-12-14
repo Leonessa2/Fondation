@@ -61,4 +61,8 @@ cadence: number,
  * D975 (nomenclature militaire de Jonathan, 14/12) : le code de sa classe (IN, CH, MA…), son type d'attaque et ses
  * points d'attaque et de défense par défaut.
  */
-code: string, attaque: Attaque, attaque_points: number, defense_points: number, };
+code: string, attaque: Attaque, attaque_points: number, defense_points: number, 
+/**
+ * D976 : son réservoir de bord (liquides), en kg ; un équipement Réservoir en ajoute.
+ */
+reservoir_kg: number, };

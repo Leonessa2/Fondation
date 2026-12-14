@@ -603,6 +603,13 @@ compagnie = "astrocasse"
 achat = 800.0
 vente = 320.0
 
+# D976 : le Réservoir des véhicules. PROVISOIRE (Q-K176).
+[[article]]
+objet = "veh_reservoir"
+compagnie = "astrocasse"
+achat = 500.0
+vente = 200.0
+
 [[article]]
 objet = "veh_combat"
 compagnie = "astrocasse"

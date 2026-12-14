@@ -6,6 +6,14 @@
 # Capacité au niveau n : base_kg × croissance^(n−1) (au niveau 0 : base_kg / croissance).
 base_kg = 10000.0
 croissance = 1.12
+# D976 (Jonathan, 14/12 : « l'entrepôt doit disposer d'une ligne cuve, sa contenance et le nombre de lignes augmentent
+# au fil des Up ») : les liquides (eau, carburant) vont à la Cuve. Contenance au niveau 1 : cuve_kg, puis la même
+# croissance ; lignes (un liquide par ligne) : cuve_lignes, une de plus tous les cuve_palier niveaux, au plus
+# cuve_lignes_max. PROVISOIRE (Q-K176).
+cuve_kg = 2000.0
+cuve_lignes = 1
+cuve_palier = 5
+cuve_lignes_max = 4
 
 [commandement]
 # Places : personnel 2 + n/3 ; baies de calcul 1 + n/10.

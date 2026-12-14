@@ -60,6 +60,7 @@ pub fn deployer(d: &mut Donnees) {
             categorie: "plan".into(),
             vrac: false,
             poids_kg: 0.1,
+            liquide: false,
         });
         if let Some(a) = d.article(&gen1).cloned() {
             d.metropole.articles.push(Article {

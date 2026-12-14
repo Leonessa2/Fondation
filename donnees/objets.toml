@@ -28,6 +28,7 @@ poids_kg = 1.0
 id = "eau"
 categorie = "ressource"
 vrac = true
+liquide = true
 poids_kg = 1.0
 
 [[objet]]
@@ -89,6 +90,7 @@ poids_kg = 1.0
 id = "carburant"
 categorie = "combustible"
 vrac = true
+liquide = true
 poids_kg = 1.0
 
 # D861 : les munitions des bastions du front de l'Essaim (vendues par Defense Steel). PROVISOIRE (Q-K113).
@@ -323,6 +325,12 @@ id = "veh_cuve"
 categorie = "vehicule"
 vrac = false
 poids_kg = 150.0
+
+[[objet]]
+id = "veh_reservoir"
+categorie = "vehicule"
+vrac = false
+poids_kg = 90.0
 
 [[objet]]
 id = "veh_radar"

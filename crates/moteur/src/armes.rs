@@ -281,6 +281,7 @@ pub fn deployer(d: &mut Donnees) {
             categorie: "defense".into(),
             vrac: false,
             poids_kg: r.poids_kg.get(g).copied().unwrap_or_default(),
+            liquide: false,
         });
         d.flottes.apports.push(Apport {
             objet: id.clone(),
@@ -307,6 +308,7 @@ pub fn deployer(d: &mut Donnees) {
             categorie: "munition".into(),
             vrac: true,
             poids_kg: 1.0,
+            liquide: false,
         });
         d.metropole.articles.push(Article {
             objet: id,
@@ -334,6 +336,7 @@ pub fn deployer_plaques(d: &mut Donnees) {
             categorie: "vehicule".into(),
             vrac: false,
             poids_kg: p.poids_kg,
+            liquide: false,
         });
         d.metropole.articles.push(Article {
             objet: p.id.clone(),

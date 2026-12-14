@@ -396,6 +396,19 @@
       </tbody>
     </table>
     <p class="note">
+      <b>Carburant, Réservoir et Cuve</b> (D976) : une flotte consomme du carburant pour rouler,
+      {nombre(c.flottes.vitesse.carburant[0]?.kg_km ?? 0, 3)} kg par km et par véhicule qui roule ou vole ; il se brûle au départ
+      (ce qui n'est pas parcouru revient à l'arrêt). <b>À sec</b>, elle roule à {nombre(c.flottes.vitesse.sec_pct)} % de sa vitesse :
+      elle n'est jamais bloquée. Rien ne se brûle pendant la prise en main. Les liquides (eau, carburant) d'une flotte sont dans
+      son <b>Réservoir</b>, pas dans la soute : chaque châssis a un réservoir de bord (500 kg ; le Ravitailleur 4 000 kg), et
+      l'équipement Réservoir (AstroCasse) en ajoute {nombre(c.flottes.equipement.find((e) => e.id === 'veh_reservoir')?.reservoir_kg ?? 0)}.
+      Décharger la flotte à la base laisse le Réservoir à bord ; au Quai, « Remplir à la Cuve » et « Vider dans la Cuve ».
+      À l'Entrepôt, les liquides vont dans la <b>Cuve</b> : {nombre(c.production.entrepot.cuve_kg)} kg au niveau 1, puis la même
+      croissance que l'Entrepôt ; {c.production.entrepot.cuve_lignes} ligne (un liquide par ligne), une de plus tous les
+      {c.production.entrepot.cuve_palier} niveaux, jusqu'à {c.production.entrepot.cuve_lignes_max}. Le dépôt des bastions garde
+      déjà son carburant à part.
+    </p>
+    <p class="note">
       Les treize classes (D975, nomenclature de Jonathan) : Intercepteur (IN, le Fox, ex-Buggy), Chasseur (CH), Maraudeur (MA),
       Bombardier (BO), Destroyer (DE), Cuirassé (CU), Furtif (FU), Éclaireur (EC), Porte-vaisseaux (PV), Stockeur (ST ; l'aérien
       s'appelle Cargo), Ravitailleur (RV), Logistique (LO), Réparateur (RE). Chaque véhicule a un nom terrestre et un nom aérien, et un

@@ -213,8 +213,16 @@ pub enum Action {
         objet: String,
         quantite: f64,
     },
-    /// Décharger la soute à la base.
+    /// Décharger la soute à la base. D976 : hors prise en main, les liquides restent au Réservoir.
     Decharger {
+        flotte: usize,
+    },
+    /// D976 : remplir le Réservoir de la flotte, à la base, avec le carburant de la Cuve.
+    RemplirReservoir {
+        flotte: usize,
+    },
+    /// D976 : vider le Réservoir de la flotte dans la Cuve (le carburant va d'abord à la Centrale, comme au déchargement).
+    ViderReservoir {
         flotte: usize,
     },
     /// Récupérer le point d'intérêt où la flotte est arrêtée (D611) : son contenu va en soute.
@@ -641,6 +649,8 @@ pub enum Refus {
     InstallationEnCours,
     StockPlein,
     EntrepotPlein,
+    /// D976 : la Cuve de l'Entrepôt (les liquides) est pleine, ou n'a plus de ligne libre.
+    CuvePleine,
     RienAReparer,
     /// D861 : le dépôt du bastion n'a plus de place pour ce que porte la flotte.
     DepotPlein,
@@ -677,6 +687,8 @@ pub enum Refus {
     /// Cette ruche est détruite ; elle repoussera (D603).
     RucheDetruite,
     SoutePleine,
+    /// D976 : le Réservoir de la flotte (ses liquides) est plein.
+    ReservoirPlein,
     LieuInaccessible,
     /// Prise par la marée (D695) : elle attend que la mer change, ou le remorquage.
     PriseParLaMaree,
@@ -1080,9 +1092,7 @@ pub fn recuperer_dans(
     for (objet, quantite) in point.contenu(d) {
         *choisie.soute.entry(objet).or_insert(0.0) += quantite;
     }
-    if choisie.soute_kg(d) > choisie.soute_max_kg(d) + EPSILON {
-        return Err(Refus::SoutePleine);
-    }
+    choisie.debordee(d)?;
     Ok(())
 }
 
@@ -1244,6 +1254,52 @@ fn ligne_libre(etat: &mut EtatBase, ligne: usize, maintenant: i64) -> Result<&mu
 /// Un ordre de combustibles les contient tous, une fois chacun.
 fn ordre_complet(ordre: &[Combustible]) -> bool {
     ordre.len() == Combustible::TOUS.len() && Combustible::TOUS.iter().all(|c| ordre.contains(c))
+}
+
+/// D976 : refuse si l'Entrepôt (sans les liquides) dépasse sa limite, ou si la Cuve déborde (contenance ou lignes).
+pub(crate) fn verifier_entrepot(d: &Donnees, etat: &EtatBase) -> Result<(), Refus> {
+    if etat.poids_entrepot_kg(d) > limite_entrepot_kg(d, etat) + 1e-6 {
+        return Err(Refus::EntrepotPlein);
+    }
+    let niveau = etat.niveau(IdBatiment::Entrepot);
+    let r = &d.production.entrepot;
+    if etat.poids_cuve_kg(d) > r.cuve_kg(niveau) + 1e-6
+        || etat.liquides_entrepot(d).len() > r.cuve_lignes(niveau) as usize
+    {
+        return Err(Refus::CuvePleine);
+    }
+    Ok(())
+}
+
+/// D976 : la place pour une commande (objet, kg) : à la Cuve pour les liquides (contenance et lignes libres), à
+/// l'Entrepôt pour le reste ; ce qui est déjà commandé compte.
+pub(crate) fn place_commande(
+    d: &Donnees,
+    etat: &EtatBase,
+    articles: &[(&str, f64)],
+) -> Result<(), Refus> {
+    let (liquides, solides): (Vec<_>, Vec<_>) = articles.iter().partition(|(o, _)| d.liquide(o));
+    let solide_kg: f64 = solides.iter().map(|(_, kg)| kg).sum();
+    if !solides.is_empty()
+        && etat.poids_entrepot_kg(d) + etat.poids_attendu_kg(d) + solide_kg
+            > limite_entrepot_kg(d, etat) + 1e-6
+    {
+        return Err(Refus::EntrepotPlein);
+    }
+    if !liquides.is_empty() {
+        let niveau = etat.niveau(IdBatiment::Entrepot);
+        let r = &d.production.entrepot;
+        let mut lignes = etat.liquides_entrepot(d);
+        lignes.extend(etat.liquides_attendus(d));
+        lignes.extend(liquides.iter().map(|(o, _)| o.to_string()));
+        let kg: f64 = liquides.iter().map(|(_, kg)| kg).sum();
+        if etat.poids_cuve_kg(d) + etat.cuve_attendue_kg(d) + kg > r.cuve_kg(niveau) + 1e-6
+            || lignes.len() > r.cuve_lignes(niveau) as usize
+        {
+            return Err(Refus::CuvePleine);
+        }
+    }
+    Ok(())
 }
 
 pub(crate) fn limite_entrepot_kg(d: &Donnees, etat: &EtatBase) -> f64 {
@@ -2024,9 +2080,7 @@ fn appliquer(
             for (objet, quantite) in vaisseau.contenus.values().flatten() {
                 etat.ajouter(objet, *quantite);
             }
-            if etat.poids_entrepot_kg(d) > limite_entrepot_kg(d, etat) + 1e-6 {
-                return Err(Refus::EntrepotPlein);
-            }
+            verifier_entrepot(d, etat)?;
             Ok(())
         }
 
@@ -2072,9 +2126,7 @@ fn appliquer(
                 return Err(Refus::EmplacementInconnu);
             }
             let vaisseau = choisie.vaisseaux.remove(*position);
-            if choisie.soute_kg(d) > choisie.soute_max_kg(d) + EPSILON {
-                return Err(Refus::SoutePleine);
-            }
+            choisie.debordee(d)?;
             if !flottes::melange_possible(d, &choisie.vaisseaux) {
                 return Err(Refus::FlotteMixte);
             }
@@ -2104,9 +2156,7 @@ fn appliquer(
             prendre(etat, objet, *quantite)?;
             let choisie = &mut etat.flottes[*flotte];
             *choisie.soute.entry(objet.clone()).or_insert(0.0) += quantite;
-            if choisie.soute_kg(d) > choisie.soute_max_kg(d) + EPSILON {
-                return Err(Refus::SoutePleine);
-            }
+            choisie.debordee(d)?;
             if etat.tutoriel == TUTO_CHARGER_PIECES
                 && !pieces_du_buggy(d)
                     .iter()
@@ -2172,9 +2222,7 @@ fn appliquer(
                 *choisie.soute.entry(o).or_insert(0.0) += q;
             }
             *choisie.soute.entry(objet.clone()).or_insert(0.0) += 1.0;
-            if choisie.soute_kg(d) > choisie.soute_max_kg(d) + EPSILON {
-                return Err(Refus::SoutePleine);
-            }
+            choisie.debordee(d)?;
             Ok(())
         }
         Action::AmeliorerEquipement {
@@ -2245,9 +2293,7 @@ fn appliquer(
                 .ok_or(Refus::EmplacementInconnu)?;
             vaisseau.sortir(equipement, objet)?;
             *choisie.soute.entry(objet.clone()).or_insert(0.0) += 1.0;
-            if choisie.soute_kg(d) > choisie.soute_max_kg(d) + EPSILON {
-                return Err(Refus::SoutePleine);
-            }
+            choisie.debordee(d)?;
             Ok(())
         }
         Action::TransfererContenu {
@@ -2807,7 +2853,7 @@ fn appliquer(
             if flotte.mission.is_some() {
                 return Err(Refus::DemandeInvalide);
             }
-            if flotte.soute_kg(d) + mission.poids_kg > flotte.soute_max_kg(d) + EPSILON {
+            if flotte.fret_kg(d) + mission.poids_kg > flotte.soute_max_kg(d) + EPSILON {
                 return Err(Refus::SoutePleine);
             }
             flotte.mission = Some(mission.id.clone());
@@ -2902,8 +2948,12 @@ fn appliquer(
                 .get_mut(*flotte)
                 .ok_or(Refus::EmplacementVide)?;
             let poids = quantite * fiche.poids_kg;
-            if choisie.soute_kg(d) + poids > choisie.soute_max_kg(d) + EPSILON {
-                return Err(Refus::SoutePleine);
+            if !choisie.a_la_place(d, objet, poids) {
+                return Err(if fiche.liquide {
+                    Refus::ReservoirPlein
+                } else {
+                    Refus::SoutePleine
+                });
             }
             *choisie.soute.entry(objet.clone()).or_insert(0.0) += quantite;
             etat.tx -= cout;
@@ -2915,7 +2965,49 @@ fn appliquer(
             }
             Ok(())
         }
+        Action::RemplirReservoir { flotte } => {
+            let base = etat.position(d);
+            let objet = d
+                .flottes
+                .vitesse
+                .carburants
+                .iter()
+                .map(|c| c.objet.clone())
+                .find(|o| etat.stock(o) > EPSILON)
+                .ok_or(Refus::ObjetAbsent)?;
+            let stock = etat.stock(&objet);
+            let choisie = flotte_sur_place(d, etat, *flotte, base)?;
+            let poids = d.poids_kg(&objet).max(1e-9);
+            let place = (choisie.reservoir_max_kg(d) - choisie.liquides_kg(d)).max(0.0) / poids;
+            let quantite = stock.min(place).floor();
+            if quantite < 1.0 {
+                return Err(Refus::ReservoirPlein);
+            }
+            *choisie.soute.entry(objet.clone()).or_insert(0.0) += quantite;
+            etat.ajouter(&objet, -quantite);
+            Ok(())
+        }
+        Action::ViderReservoir { flotte } => {
+            let base = etat.position(d);
+            let choisie = flotte_sur_place(d, etat, *flotte, base)?;
+            let (liquides, reste): (
+                std::collections::BTreeMap<String, f64>,
+                std::collections::BTreeMap<String, f64>,
+            ) = std::mem::take(&mut choisie.soute)
+                .into_iter()
+                .partition(|(objet, _)| d.liquide(objet));
+            choisie.soute = reste;
+            if liquides.is_empty() {
+                return Err(Refus::EmplacementVide);
+            }
+            for (objet, quantite) in liquides {
+                etat.ranger(d, &objet, quantite);
+            }
+            verifier_entrepot(d, etat)?;
+            Ok(())
+        }
         Action::Decharger { flotte } => {
+            let tutoriel = etat.tutoriel;
             let choisie = {
                 let base = etat.position(d);
                 flotte_sur_place(d, etat, *flotte, base)?
@@ -2923,21 +3015,24 @@ fn appliquer(
             if choisie.soute.is_empty() {
                 return Err(Refus::EmplacementVide);
             }
-            // Les survivants (D636) restent à bord : on les ramène dans une Métropole.
-            let survivants = choisie.soute.remove("survivant");
-            let soute = std::mem::take(&mut choisie.soute);
-            if let Some(n) = survivants {
-                choisie.soute.insert("survivant".into(), n);
-            }
+            // Les survivants (D636) restent à bord : on les ramène dans une Métropole. D976 : hors prise en main, les
+            // liquides restent au Réservoir (on les vide à part).
+            let garde =
+                |objet: &str| objet == "survivant" || (tutoriel >= TUTO_LIBRE && d.liquide(objet));
+            let (gardes, soute): (
+                std::collections::BTreeMap<String, f64>,
+                std::collections::BTreeMap<String, f64>,
+            ) = std::mem::take(&mut choisie.soute)
+                .into_iter()
+                .partition(|(objet, _)| garde(objet));
+            choisie.soute = gardes;
             if soute.is_empty() {
                 return Err(Refus::EmplacementVide);
             }
             for (objet, quantite) in soute {
                 etat.ranger(d, &objet, quantite);
             }
-            if etat.poids_entrepot_kg(d) > limite_entrepot_kg(d, etat) + 1e-6 {
-                return Err(Refus::EntrepotPlein);
-            }
+            verifier_entrepot(d, etat)?;
             if etat.tutoriel == TUTO_DECHARGER {
                 etat.tutoriel = TUTO_RELANCER_PERIMETRE;
             }
@@ -3375,11 +3470,7 @@ fn appliquer(
             if etat.commandes.len() >= etat.quais(d) {
                 return Err(Refus::QuaisOccupes);
             }
-            let poids_apres =
-                etat.poids_entrepot_kg(d) + etat.poids_attendu_kg(d) + quantite * fiche.poids_kg;
-            if poids_apres > limite_entrepot_kg(d, etat) + 1e-6 {
-                return Err(Refus::EntrepotPlein);
-            }
+            place_commande(d, etat, &[(objet.as_str(), quantite * fiche.poids_kg)])?;
             etat.tx -= cout;
             let delai = if etat.tutoriel < TUTO_FINI {
                 ville.delai_tutoriel_s
@@ -3735,7 +3826,7 @@ fn commander_panier(
         .unwrap_or_else(|| d.ville_proche());
     let mut prix_tx = 0;
     let mut combustibles_tx = 0;
-    let mut poids_kg = 0.0;
+    let mut poids = Vec::new();
     for a in articles {
         let fiche = d.objet(&a.objet).ok_or(Refus::PasEnVente)?;
         let prix = d
@@ -3753,7 +3844,7 @@ fn commander_panier(
             prix * cours_du_jour(d, etat, &ville.id, &a.objet, maintenant),
         );
         prix_tx += ligne;
-        poids_kg += a.quantite * fiche.poids_kg;
+        poids.push((a.objet.as_str(), a.quantite * fiche.poids_kg));
         if fiche.categorie == "combustible" {
             combustibles_tx += ligne;
         }
@@ -3774,10 +3865,7 @@ fn commander_panier(
     if etat.commandes.len() >= etat.quais(d) {
         return Err(Refus::QuaisOccupes);
     }
-    let poids_apres = etat.poids_entrepot_kg(d) + etat.poids_attendu_kg(d) + poids_kg;
-    if poids_apres > limite_entrepot_kg(d, etat) + 1e-6 {
-        return Err(Refus::EntrepotPlein);
-    }
+    place_commande(d, etat, &poids)?;
     etat.tx -= cout;
     let premier = &articles[0];
     etat.commandes.push(Commande {
@@ -4456,21 +4544,11 @@ mod tests {
             "{abimee} {normale}"
         );
         etat.flottes[n].vaisseaux[0].degats_pct = 0.0;
-        // Le carburant ne sert que si le colon le veut ; il va plus vite et se brûle au départ.
+        // D976 : sans carburant, la flotte roule à sec (sec_pct) ; avec, à sa vitesse, et il se brûle au départ.
+        let sec = d.flottes.vitesse.sec_pct / 100.0;
         etat.flottes[n].soute.insert("carburant".into(), 1000.0);
-        let chargee = duree(&etat);
-        assert!(chargee >= normale);
-        jouer(
-            &mut etat,
-            &Action::Carburant {
-                flotte: n,
-                actif: true,
-            },
-            T0,
-        )
-        .unwrap();
-        let rapide = duree(&etat);
-        assert!(rapide < chargee * 0.8, "{rapide} {chargee}");
+        let pleine = duree(&etat);
+        assert!(pleine < normale * (sec + 0.15), "{pleine} {normale}");
         jouer(
             &mut etat,
             &Action::Deplacer {
@@ -4489,10 +4567,56 @@ mod tests {
         jouer(&mut etat, &Action::Arreter { flotte: n }, milieu).unwrap();
         let rendu = etat.flottes[n].soute["carburant"] - (1000.0 - brule);
         assert!((rendu - brule / 2.0).abs() < brule * 0.1, "{rendu} {brule}");
-        // Sans réservoir, la vitesse normale.
+        // Le réservoir vide, elle roule de nouveau à sec.
         etat.flottes[n].soute.remove("carburant");
         etat.flottes[n].position = etat.position(d);
         assert_eq!(duree(&etat), normale);
+    }
+
+    /// D976 : la Cuve de l'Entrepôt (les liquides) et le Réservoir des flottes.
+    #[test]
+    fn la_cuve_et_le_reservoir() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        let mut flotte = Flotte::vide(etat.position(d));
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        flotte.soute.insert("ferraille".into(), 10.0);
+        flotte.soute.insert("carburant".into(), 30.0);
+        etat.flottes.push(flotte);
+        let n = etat.flottes.len() - 1;
+        // Les liquides ne comptent pas dans la soute, mais dans le Réservoir.
+        let f = &etat.flottes[n];
+        assert_eq!(f.fret_kg(d), 10.0 * d.poids_kg("ferraille"));
+        assert_eq!(f.liquides_kg(d), 30.0);
+        assert_eq!(f.reservoir_max_kg(d), 500.0);
+        // Décharger laisse le carburant au Réservoir ; le vider l'envoie à la base.
+        jouer(&mut etat, &Action::Decharger { flotte: n }, T0).unwrap();
+        assert_eq!(etat.flottes[n].soute.get("carburant"), Some(&30.0));
+        assert!(!etat.flottes[n].soute.contains_key("ferraille"));
+        // Remplir à la Cuve : jusqu'à la contenance du Réservoir.
+        etat.ajouter("carburant", 1000.0);
+        let avant = etat.stock("carburant");
+        jouer(&mut etat, &Action::RemplirReservoir { flotte: n }, T0).unwrap();
+        assert_eq!(etat.flottes[n].soute["carburant"], 500.0);
+        assert_eq!(etat.stock("carburant"), avant - 470.0);
+        assert_eq!(
+            jouer(&mut etat, &Action::RemplirReservoir { flotte: n }, T0),
+            Err(Refus::ReservoirPlein)
+        );
+        // La Cuve n'a qu'une ligne au départ : un deuxième liquide ne rentre pas.
+        assert_eq!(etat.liquides_entrepot(d).len(), 1);
+        etat.ajouter("eau", 10.0);
+        assert_eq!(verifier_entrepot(d, &etat), Err(Refus::CuvePleine));
+        etat.ajouter("eau", -10.0);
+        // Ni plus que sa contenance.
+        let niveau = etat.niveau(IdBatiment::Entrepot);
+        etat.ajouter("carburant", d.production.entrepot.cuve_kg(niveau));
+        assert_eq!(verifier_entrepot(d, &etat), Err(Refus::CuvePleine));
+        assert_eq!(
+            place_commande(d, &etat, &[("carburant", 1.0)]),
+            Err(Refus::CuvePleine)
+        );
     }
 
     #[test]
@@ -5124,9 +5248,15 @@ mod tests {
             (l.bastion, l.voie, l.arrivee),
             (proches[0], Voie::Moi, arrivee)
         );
-        assert_eq!((l.munitions_kg, l.carburant_kg), (1600.0, 300.0));
-        // La moitié de la valeur : 1600 × 0,6 / 2 + 300 × 0,3 / 2.
-        assert_eq!((l.prime_tx, l.civisme, l.acheminement_tx), (525, 11, 0));
+        // D976 : la flotte a brûlé un peu du carburant de sa soute en route.
+        assert_eq!(l.munitions_kg, 1600.0);
+        assert!(
+            l.carburant_kg > 299.0 && l.carburant_kg < 300.0,
+            "{}",
+            l.carburant_kg
+        );
+        // La moitié de la valeur : 1600 × 0,6 / 2 + 299,4 × 0,3 / 2.
+        assert_eq!((l.prime_tx, l.civisme, l.acheminement_tx), (524, 11, 0));
         assert_eq!(etat.flottes[n].soute.get("munitions"), Some(&400.0));
         assert!(!etat.flottes[n].soute.contains_key("carburant"));
         // Sur place, le dépôt est plein en munitions et la soute n'a plus de carburant.
@@ -5155,7 +5285,7 @@ mod tests {
         assert_eq!((l.bastion, l.voie), (proches[1], Voie::Superviseur));
         assert!(l.arrivee > arrivee);
         assert!(l.superviseur.is_some());
-        assert_eq!((l.prime_tx, l.civisme), (525, 11));
+        assert_eq!((l.prime_tx, l.civisme), (524, 11));
         assert!(l.acheminement_tx > 0);
         assert_eq!(etat.tx, tx - l.acheminement_tx);
     }

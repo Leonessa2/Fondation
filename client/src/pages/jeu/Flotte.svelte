@@ -30,6 +30,9 @@
     nomLieu,
     placeDe,
     porteeCarburant,
+    aSec,
+    liquides,
+    reservoirMax,
     rangementDe,
     soute,
     souteMax,
@@ -106,7 +109,8 @@
   const masse = $derived(flotte ? masseFlotte(flotte) : { masse: 0, portance: 0 });
   /** La flotte va à la vitesse de son véhicule le plus lent. */
   // D671 : la vitesse de route suit l'état et la charge ; le carburant la pousse si le colon le veut.
-  const vitesseFlotte = $derived(flotte ? vitesseRoute(flotte, flotte.carburant) : 0);
+  const vitesseFlotte = $derived(flotte ? vitesseRoute(flotte) : 0);
+  const sec = $derived(flotte ? aSec(flotte) : false);
   const vitesseNeuve = $derived(flotte ? Math.min(...flotte.vaisseaux.map((v) => caracteristiques(v).vitesse)) : 0);
   const reservoir = $derived(flotte ? carburantUtilisable(flotte) : null);
   const tropFort = $derived(flotte ? carburantTropFort(flotte) : null);
@@ -298,33 +302,26 @@
       <div class="mesures-flotte">
         {@render jauge(tv.masse, `${poids(masse.masse)} / ${poids(masse.portance)}`, ratio(masse.masse, masse.portance), masse.masse > masse.portance ? '#ff6b6b' : '#43d1ff')}
         {@render jauge(tv.stock, `${nombre(soute(flotte))} / ${poids(souteMax(flotte))}`, place)}
+        {@render jauge(t.reservoir, `${nombre(liquides(flotte))} / ${poids(reservoirMax(flotte))}`, ratio(liquides(flotte), reservoirMax(flotte)), sec ? '#ffb347' : '#43d1ff')}
         <p class="vitesse"><span>{tv.vitesse}</span><b>{remplir(t.kmh, { n: nombre(vitesseFlotte * (1 + gain / 100)) })}</b>{#if gain > 0}<em class="gain" title={textes.jeu.equipage.effets.navigation.replace('{pct}', nombre(gain, 1))}>+{nombre((vitesseFlotte * gain) / 100)}</em>{/if}</p>
-        {#if libre && !flotte.carburant && vitesseRoute(flotte, false) < vitesseNeuve - 0.5}
+        {#if libre && !sec && vitesseRoute(flotte, false) < vitesseNeuve - 0.5}
           <p class="note lente">{remplir(t.vitesse_reduite, { n: nombre(vitesseNeuve) })}</p>
         {/if}
       </div>
       {#if libre && !flotte.saut}
-        <!-- Le réservoir (D671) : brûler le carburant de la soute pour aller plus vite, si on le veut. -->
-        <div class="reservoir" class:actif={flotte.carburant && reservoir}>
+        <!-- D976 : le carburant du Réservoir fait rouler la flotte ; il se brûle au km. À sec, elle roule plus lentement. -->
+        <div class="reservoir" class:actif={reservoir !== null} class:sec>
           <ImageObjet objet={reservoir?.objet ?? 'carburant'} />
           <div>
             <b>{t.reservoir}</b>
             {#if reservoir}
-              <span>{remplir(t.reservoir_plein, { kg: nombre(flotte.soute[reservoir.objet] ?? 0), km: nombre(porteeCarburant(flotte)), pct: nombre(reservoir.bonus_pct) })}</span>
+              <span>{remplir(t.reservoir_plein, { kg: nombre(flotte.soute[reservoir.objet] ?? 0), km: nombre(porteeCarburant(flotte)) })}</span>
             {:else if tropFort}
               <span>{remplir(t.reservoir_niveau, { nom: nomObjet(tropFort.objet), n: tropFort.niveau_min })}</span>
             {:else}
-              <span>{t.reservoir_vide}</span>
+              <span>{remplir(sec ? t.reservoir_vide : t.reservoir_tuto, { pct: nombre(jeu.catalogue!.flottes.vitesse.sec_pct) })}</span>
             {/if}
           </div>
-          <button
-            class="btn sm"
-            class:plein={flotte.carburant}
-            disabled={jeu.occupe || (!reservoir && !flotte.carburant)}
-            onclick={() => void agir({ type: 'carburant', flotte: numero, actif: !flotte.carburant })}
-          >
-            {flotte.carburant ? t.reservoir_couper : t.reservoir_utiliser}
-          </button>
         </div>
       {/if}
     </section>

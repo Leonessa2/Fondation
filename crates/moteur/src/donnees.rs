@@ -381,9 +381,25 @@ impl ReglesSpatioport {
 pub struct ReglesEntrepot {
     pub base_kg: f64,
     pub croissance: f64,
+    /// D976 : la Cuve (les liquides) : sa contenance suit la même croissance ; ses lignes (un liquide par ligne)
+    /// augmentent d'une tous les `cuve_palier` niveaux, jusqu'à `cuve_lignes_max`.
+    pub cuve_kg: f64,
+    pub cuve_lignes: u32,
+    pub cuve_palier: u32,
+    pub cuve_lignes_max: u32,
 }
 
 impl ReglesEntrepot {
+    /// D976 : la contenance de la Cuve au niveau `n` de l'Entrepôt.
+    pub fn cuve_kg(&self, niveau: u32) -> f64 {
+        self.capacite_kg(niveau) / self.base_kg * self.cuve_kg
+    }
+
+    /// D976 : le nombre de lignes de la Cuve (de liquides différents) au niveau `n`.
+    pub fn cuve_lignes(&self, niveau: u32) -> u32 {
+        (self.cuve_lignes + niveau / self.cuve_palier.max(1)).min(self.cuve_lignes_max)
+    }
+
     /// Capacité au niveau `n` : 10 t × 1,12^(n−1) ; au niveau 0, un cran en dessous du niveau 1.
     pub fn capacite_kg(&self, niveau: u32) -> f64 {
         if niveau == 0 {
@@ -546,6 +562,7 @@ fn deployer_generateurs(d: &mut Donnees) {
             categorie: "defense".into(),
             vrac: false,
             poids_kg: g.poids_kg,
+            liquide: false,
         });
         d.metropole.articles.push(Article {
             objet: g.id.clone(),
@@ -735,6 +752,10 @@ pub struct FicheObjet {
     /// Vrai : la quantité est en kg. Faux : en unités entières de `poids_kg`.
     pub vrac: bool,
     pub poids_kg: f64,
+    /// D976 (Jonathan, Q7 du 14/12) : un liquide (eau, carburant) se range dans la Cuve de l'Entrepôt et dans le
+    /// Réservoir des flottes, pas avec le reste.
+    #[serde(default)]
+    pub liquide: bool,
 }
 
 impl FicheObjet {
@@ -1358,6 +1379,9 @@ pub struct FicheVaisseau {
     pub attaque_points: f64,
     #[serde(default)]
     pub defense_points: f64,
+    /// D976 : son réservoir de bord (liquides), en kg ; un équipement Réservoir en ajoute.
+    #[serde(default = "reservoir_defaut")]
+    pub reservoir_kg: f64,
 }
 
 fn attaque_defaut() -> crate::armes::Attaque {
@@ -1370,6 +1394,10 @@ fn pv_defaut() -> f64 {
 
 fn cadence_defaut() -> f64 {
     1.0
+}
+
+fn reservoir_defaut() -> f64 {
+    500.0
 }
 
 /// D973 : une plaque de blindage, posée dans la Structure d'un véhicule : elle donne son armure au véhicule (la plus
@@ -1418,6 +1446,9 @@ pub struct FicheEquipement {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub sur: Option<Vec<String>>,
+    /// D976 : la place qu'il ajoute au Réservoir de la flotte (liquides), en kg.
+    #[serde(default)]
+    pub reservoir_kg: f64,
 }
 
 /// Ce que donne un objet rangé dans un équipement de véhicule (D546).
@@ -1601,6 +1632,11 @@ impl Donnees {
     /// Poids d'une unité (ou d'un kg) de cet objet ; 0 pour un objet inconnu.
     pub fn poids_kg(&self, id: &str) -> f64 {
         self.objet(id).map(|o| o.poids_kg).unwrap_or(0.0)
+    }
+
+    /// D976 : vrai pour un liquide (Cuve de l'Entrepôt, Réservoir des flottes).
+    pub fn liquide(&self, id: &str) -> bool {
+        self.objet(id).is_some_and(|o| o.liquide)
     }
 
     /// Les articles d'une compagnie.

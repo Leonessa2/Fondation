@@ -9,6 +9,7 @@ import type { Trajet } from '../types/Trajet';
 import type { Vaisseau } from '../types/Vaisseau';
 import type { VueBase } from '../types/VueBase';
 import { fiche, jeu, nomObjet } from './base.svelte';
+import { TUTO } from './visio.svelte';
 import { ecart, nomPoint, type Point } from './carte';
 import { remplir } from './format';
 
@@ -231,17 +232,33 @@ export function coutAmelioration(v: Vaisseau, id: string): number | null {
   return niveau >= r.niveau_max ? null : Math.round(r.amelioration_tx * r.croissance_cout ** (niveau - 1));
 }
 
+/** D976 : les liquides de la flotte (eau, carburant), au Réservoir, en kg. */
+export function liquides(flotte: Flotte): number {
+  return Object.entries(flotte.soute)
+    .filter(([objet]) => fiche(objet)?.liquide)
+    .reduce((total, [objet, quantite]) => total + (quantite ?? 0) * (fiche(objet)?.poids_kg ?? 1), 0);
+}
+
+/** D976 : la contenance du Réservoir : les réservoirs de bord et les équipements Réservoir. */
+export function reservoirMax(flotte: Flotte): number {
+  const c = jeu.catalogue!.flottes;
+  return flotte.vaisseaux.reduce((total, v) => {
+    const bord = c.vaisseau.find((f) => f.id === v.modele)?.reservoir_kg ?? 0;
+    const ajout = v.equipements.reduce((s, e) => s + (c.equipement.find((x) => x.id === e)?.reservoir_kg ?? 0), 0);
+    return total + bord + ajout;
+  }, 0);
+}
+
 /** Ce que la flotte peut porter, en kg. */
 export function souteMax(flotte: Flotte): number {
   return flotte.vaisseaux.reduce((total, v) => total + souteVehicule(v), 0);
 }
 
-/** Ce qu'elle porte, en kg. */
+/** Ce qu'elle porte en soute, en kg (D976 : sans les liquides, qui sont au Réservoir). */
 export function soute(flotte: Flotte): number {
-  const objets = Object.entries(flotte.soute).reduce(
-    (total, [objet, quantite]) => total + (quantite ?? 0) * (fiche(objet)?.poids_kg ?? 1),
-    0,
-  );
+  const objets = Object.entries(flotte.soute)
+    .filter(([objet]) => !fiche(objet)?.liquide)
+    .reduce((total, [objet, quantite]) => total + (quantite ?? 0) * (fiche(objet)?.poids_kg ?? 1), 0);
   return objets + (jeu.catalogue!.missions.mission.find((m) => m.id === flotte.mission)?.poids_kg ?? 0);
 }
 
@@ -460,7 +477,7 @@ export function carburantUtilisable(flotte: Flotte) {
   const possibles = jeu.catalogue!.flottes.vitesse.carburant.filter(
     (c) => c.niveau_min <= niveau && (flotte.soute[c.objet] ?? 0) > 1e-9,
   );
-  return possibles.sort((a, b) => b.bonus_pct - a.bonus_pct)[0] ?? null;
+  return possibles.sort((a, b) => a.kg_km - b.kg_km)[0] ?? null;
 }
 
 /** Le premier carburant qu'aucun véhicule de la flotte n'accepte pas encore (pour l'expliquer). */
@@ -471,9 +488,14 @@ export function carburantTropFort(flotte: Flotte) {
   return jeu.catalogue!.flottes.vitesse.carburant.find((c) => c.niveau_min > niveau && (flotte.soute[c.objet] ?? 0) > 0) ?? null;
 }
 
+/** D976 : vrai si la flotte roule à sec (après la prise en main, sans carburant au Réservoir). */
+export function aSec(flotte: Flotte): boolean {
+  return (jeu.vue?.etat.tutoriel ?? TUTO.LIBRE) >= TUTO.LIBRE && carburantUtilisable(flotte) === null;
+}
+
 /** La vitesse de route de la flotte en km/h (D671) : le plus lent, ralenti par ses dégâts et sa
- * charge jusqu'au plancher ; poussée par le carburant si demandé et disponible. Sans l'équipage. */
-export function vitesseRoute(flotte: Flotte, carburant: boolean): number {
+ * charge jusqu'au plancher. D976 : à sec, sec_pct % de cette vitesse. Sans l'équipage. */
+export function vitesseRoute(flotte: Flotte, sec = aSec(flotte)): number {
   const r = jeu.catalogue!.flottes.vitesse;
   const plancher = r.plancher_pct / 100;
   const max = souteMax(flotte);
@@ -487,8 +509,7 @@ export function vitesseRoute(flotte: Flotte, carburant: boolean): number {
       return caracteristiques(v).vitesse * Math.max(plancher, etat * facteurCharge);
     }),
   );
-  const c = carburant ? carburantUtilisable(flotte) : null;
-  return c ? lente * (1 + c.bonus_pct / 100) : lente;
+  return sec ? (lente * r.sec_pct) / 100 : lente;
 }
 
 /** Ce que la flotte peut parcourir avec son carburant (D671), en km. */

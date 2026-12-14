@@ -1259,6 +1259,7 @@ impl EtatBase {
             .iter()
             .filter(|c| c.achat)
             .flat_map(|c| c.articles())
+            .filter(|(objet, _)| !d.liquide(objet))
             .map(|(objet, quantite)| quantite * d.poids_kg(objet))
             .sum()
     }
@@ -1533,10 +1534,53 @@ impl EtatBase {
 
     /// Poids total de l'Entrepôt, en kg.
     pub fn poids_entrepot_kg(&self, d: &Donnees) -> f64 {
-        // Ce qui est déjà chargé dans une machine ne prend pas de place à l'Entrepôt (D546).
+        // Ce qui est déjà chargé dans une machine ne prend pas de place à l'Entrepôt (D546). D976 : les liquides sont
+        // à la Cuve.
         self.entrepot
             .iter()
-            .filter(|(objet, _)| d.objet(objet).is_none_or(|o| o.categorie != "machine"))
+            .filter(|(objet, _)| {
+                d.objet(objet)
+                    .is_none_or(|o| o.categorie != "machine" && !o.liquide)
+            })
+            .map(|(objet, quantite)| quantite * d.poids_kg(objet))
+            .sum()
+    }
+
+    /// D976 : les liquides de l'Entrepôt, dans la Cuve (un par ligne).
+    pub fn liquides_entrepot(&self, d: &Donnees) -> std::collections::BTreeSet<String> {
+        self.entrepot
+            .iter()
+            .filter(|(objet, q)| **q > 1e-9 && d.liquide(objet))
+            .map(|(objet, _)| objet.clone())
+            .collect()
+    }
+
+    /// D976 : le poids des liquides de la Cuve.
+    pub fn poids_cuve_kg(&self, d: &Donnees) -> f64 {
+        self.entrepot
+            .iter()
+            .filter(|(objet, _)| d.liquide(objet))
+            .map(|(objet, quantite)| quantite * d.poids_kg(objet))
+            .sum()
+    }
+
+    /// D976 : les liquides commandés, en route vers la Cuve.
+    pub fn liquides_attendus(&self, d: &Donnees) -> std::collections::BTreeSet<String> {
+        self.commandes
+            .iter()
+            .filter(|c| c.achat)
+            .flat_map(|c| c.articles())
+            .filter(|(objet, _)| d.liquide(objet))
+            .map(|(objet, _)| objet.to_string())
+            .collect()
+    }
+
+    pub fn cuve_attendue_kg(&self, d: &Donnees) -> f64 {
+        self.commandes
+            .iter()
+            .filter(|c| c.achat)
+            .flat_map(|c| c.articles())
+            .filter(|(objet, _)| d.liquide(objet))
             .map(|(objet, quantite)| quantite * d.poids_kg(objet))
             .sum()
     }

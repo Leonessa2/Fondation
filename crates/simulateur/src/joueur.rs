@@ -378,11 +378,53 @@ fn decharger_si_a_la_base(j: &mut Tentatives, etat: &mut EtatBase, t: i64, base:
     let f = &etat.flottes[0];
     let a_la_base = moteur::trajets::distance(f.position, base) <= j.d.flottes.regles.portee_u
         && f.trajet.as_ref().is_none_or(|tr| tr.arrivee <= t);
-    let a_decharger = f
+    // D976 : hors prise en main, les liquides restent au Réservoir.
+    let libre = etat.tutoriel >= moteur::etat::TUTO_LIBRE;
+    let a_decharger = f.soute.iter().any(|(objet, q)| {
+        *q > 0.0
+            && !["charly", "graham"].contains(&objet.as_str())
+            && !(libre && j.d.liquide(objet))
+    });
+    let fait =
+        a_la_base && a_decharger && j.essai(etat, &Action::Decharger { flotte: 0 }, t, false);
+    if a_la_base && libre {
+        faire_le_plein(j, etat, t);
+    }
+    fait
+}
+
+/// D976 : à la base, le joueur remplit le Réservoir de sa flotte à la Cuve ; s'il n'y a plus de carburant, il en
+/// commande (livré à la prochaine connexion).
+fn faire_le_plein(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
+    let d = j.d;
+    let f = &etat.flottes[0];
+    if f.reservoir_max_kg(d) - f.liquides_kg(d) < 50.0 {
+        return;
+    }
+    if etat.stock("carburant") >= 1.0 {
+        j.essai(etat, &Action::RemplirReservoir { flotte: 0 }, t, false);
+    } else if etat.flottes[0]
         .soute
-        .iter()
-        .any(|(objet, q)| *q > 0.0 && !["charly", "graham"].contains(&objet.as_str()));
-    a_la_base && a_decharger && j.essai(etat, &Action::Decharger { flotte: 0 }, t, false)
+        .get("carburant")
+        .copied()
+        .unwrap_or(0.0)
+        < 100.0
+        && !etat
+            .commandes
+            .iter()
+            .any(|c| c.articles().iter().any(|(o, _)| *o == "carburant"))
+    {
+        j.essai(
+            etat,
+            &Action::Acheter {
+                objet: "carburant".into(),
+                quantite: 300.0,
+                ville: None,
+            },
+            t,
+            false,
+        );
+    }
 }
 
 /// La première connexion : Métropole la plus proche en favorite, Centrale à fond (la ligne d'origine ne brûle

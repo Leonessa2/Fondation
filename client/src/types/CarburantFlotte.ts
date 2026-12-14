@@ -5,10 +5,6 @@
  */
 export type CarburantFlotte = { objet: string, niveau_min: number, 
 /**
- * La vitesse gagnée, en %.
- */
-bonus_pct: number, 
-/**
  * La consommation, par véhicule qui roule ou vole, en kg par km.
  */
 kg_km: number, };

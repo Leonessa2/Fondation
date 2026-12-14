@@ -300,7 +300,7 @@ pub fn porter_colis_flotte(
     if flotte.colis.is_some() {
         return Err(Refus::FlotteOccupee);
     }
-    if flotte.soute_kg(d) + poids_kg > flotte.soute_max_kg(d) + 1e-6 {
+    if flotte.fret_kg(d) + poids_kg > flotte.soute_max_kg(d) + 1e-6 {
         return Err(Refus::SoutePleine);
     }
     if !(0..=1_000_000_000).contains(&prix_tx) {

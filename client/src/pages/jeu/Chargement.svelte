@@ -5,7 +5,7 @@
   // la base, et la place dans la soute dépend du niveau de soute de ses véhicules.
   // Pendant la prise en main, on n'y voit que les pièces du véhicule à remonter.
   import { agir, enStock, jeu, nomObjet, quantiteCourte } from '../../lib/base.svelte';
-  import { estA, flottesFormees, nomFlotte, soute, souteMax } from '../../lib/flottes';
+  import { estA, flottesFormees, liquides, nomFlotte, reservoirMax, soute, souteMax } from '../../lib/flottes';
   import { nombre, poids, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { BATIMENTS, dessinObjet, SIGNES } from '../../lib/icones';
@@ -160,7 +160,7 @@
             <li class="note">{textes.jeu.vehicule.vide}</li>
           {/each}
         </ul>
-        {#if !debut && Object.keys(choisie.flotte.soute).length > 0}
+        {#if !debut && Object.keys(choisie.flotte.soute).some((o) => !fiche(o)?.liquide)}
           <button
             class="btn sm ghost"
             disabled={jeu.occupe}
@@ -168,6 +168,26 @@
           >
             {t.vider}
           </button>
+        {/if}
+        {#if !debut}
+          <!-- D976 : le Réservoir de la flotte (ses liquides) se remplit à la Cuve et s'y vide ; décharger le laisse à bord. -->
+          <p class="k">{tf.reservoir} · {nombre(liquides(choisie.flotte))} / {poids(reservoirMax(choisie.flotte))}</p>
+          <div class="reservoir-btns">
+            <button
+              class="btn sm"
+              disabled={jeu.occupe || enStock('carburant') < 1 || liquides(choisie.flotte) >= reservoirMax(choisie.flotte) - 1}
+              onclick={() => void agir({ type: 'remplir_reservoir', flotte: choisie.numero }, tf.reservoir_rempli)}
+            >
+              {tf.remplir_reservoir}
+            </button>
+            <button
+              class="btn sm ghost"
+              disabled={jeu.occupe || liquides(choisie.flotte) < 1e-9}
+              onclick={() => void agir({ type: 'vider_reservoir', flotte: choisie.numero }, tf.reservoir_vide_fait)}
+            >
+              {tf.vider_reservoir}
+            </button>
+          </div>
         {/if}
 
         {#if choisis.length > 0}
@@ -367,5 +387,10 @@
     padding: 0 4px;
     font: 700 12px var(--mono);
     color: #e8f3ff;
+  }
+  .reservoir-btns {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 </style>

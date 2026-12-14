@@ -119,7 +119,12 @@ pub fn stockage(d: &Donnees, etat: &EtatBase, id: IdBatiment) -> Option<Stockage
         return None;
     }
     let contenu = contenu(d, etat, id);
-    let poids_kg = contenu.iter().map(|(o, q)| q * d.poids_kg(o)).sum();
+    // D976 : à l'Entrepôt, les liquides sont dans la Cuve.
+    let poids_kg = contenu
+        .iter()
+        .filter(|(o, _)| id != IdBatiment::Entrepot || !d.liquide(o))
+        .map(|(o, q)| q * d.poids_kg(o))
+        .sum();
     Some(Stockage {
         contenu,
         poids_kg,

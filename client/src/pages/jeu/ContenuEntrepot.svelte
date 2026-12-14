@@ -10,12 +10,14 @@
   import { basculer, estSelection } from '../../lib/interface.svelte';
   import { teinteCategorie } from '../../lib/couleurs-categories';
   import { examinable, montre, repertorie, TUTO } from '../../lib/visio.svelte';
+  import { poids, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
 
   let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.ventes;
+  const tf = textes.jeu.flotte;
   const categories: Record<string, string> = textes.jeu.categories;
   const filtres: Record<string, string> = textes.jeu.inventaire.filtres;
   const catalogue = jeu.catalogue!;
@@ -54,11 +56,26 @@
     ...FAMILLES,
     ...[...new Set(objets.map((o) => o.fiche.categorie))].filter((c) => !FAMILLES.includes(c)),
   ]);
+  // D976 : la Cuve, les liquides de l'Entrepôt (un par ligne), avec sa contenance et ses lignes.
+  const niveauEntrepot = $derived(vue.etat.batiments.entrepot?.niveau ?? 0);
+  const regleEntrepot = catalogue.production.entrepot;
+  const cuveMax = $derived((regleEntrepot.cuve_kg * (niveauEntrepot === 0 ? 1 / regleEntrepot.croissance : regleEntrepot.croissance ** (niveauEntrepot - 1))));
+  const lignesMax = $derived(Math.min(regleEntrepot.cuve_lignes_max, regleEntrepot.cuve_lignes + Math.floor(niveauEntrepot / Math.max(1, regleEntrepot.cuve_palier))));
+  const cuve = $derived(objets.filter((o) => o.fiche.liquide));
+  const cuveKg = $derived(cuve.reduce((s, o) => s + (vue.etat.entrepot[o.fiche.id] ?? 0) * o.fiche.poids_kg, 0));
   let filtre = $state<string | null>(null);
   const liste = $derived(filtre === null ? objets : objets.filter((o) => o.fiche.categorie === filtre));
 </script>
 
 <section class="contenu" aria-label={textes.jeu.inventaire.titre}>
+  {#if !debut}
+    <div class="cuve" aria-label={tf.cuve}>
+      <b>{tf.cuve}</b>
+      <span class="mono">{remplir(tf.cuve_detail, { kg: poids(cuveKg), max: poids(cuveMax), lignes: cuve.length, lignes_max: lignesMax })}</span>
+      <span class="jauge"><span style:width="{cuveMax > 0 ? Math.min(100, (cuveKg / cuveMax) * 100) : 0}%"></span></span>
+      {#if cuve.length === 0}<small>{tf.cuve_vide}</small>{/if}
+    </div>
+  {/if}
   <div class="tete">
     <div class="filtres" role="group" aria-label={textes.jeu.inventaire.titre}>
       <button aria-pressed={filtre === null} onclick={() => (filtre = null)}>{t.tout} · {objets.length}</button>
@@ -321,5 +338,33 @@
     grid-column: 1 / -1;
     padding: 12px;
     color: #8fb0d3;
+  }
+  .cuve {
+    display: grid;
+    grid-template-columns: auto auto minmax(80px, 1fr);
+    gap: 6px 12px;
+    align-items: center;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border: 1px solid rgba(120, 190, 255, 0.18);
+    background: rgba(4, 10, 22, 0.5);
+  }
+  .cuve b {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .cuve .jauge {
+    height: 5px;
+    background: rgba(120, 190, 255, 0.15);
+  }
+  .cuve .jauge span {
+    display: block;
+    height: 100%;
+    background: #43d1ff;
+  }
+  .cuve small {
+    grid-column: 1 / -1;
+    color: #8fa6c8;
   }
 </style>

@@ -7,4 +7,9 @@ export type FicheObjet = { id: string, categorie: string,
 /**
  * Vrai : la quantité est en kg. Faux : en unités entières de `poids_kg`.
  */
-vrac: boolean, poids_kg: number, };
+vrac: boolean, poids_kg: number, 
+/**
+ * D976 (Jonathan, Q7 du 14/12) : un liquide (eau, carburant) se range dans la Cuve de l'Entrepôt et dans le
+ * Réservoir des flottes, pas avec le reste.
+ */
+liquide: boolean, };

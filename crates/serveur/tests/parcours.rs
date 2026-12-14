@@ -3469,6 +3469,8 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             let d = moteur::donnees::donnees();
             e.flottes[0].position = d.carte.villes["port_selene"];
+            // D976 : du carburant, sans quoi elle roule à sec, trop lentement pour le rattraper.
+            e.flottes[0].soute.insert("carburant".into(), 200.0);
         }),
     )
     .await;

@@ -266,8 +266,12 @@ pub fn acheter(
     }
     let choisie = crate::actions::flotte_sur_place(d, etat, flotte, c.point)?;
     let poids = quantite * fiche.poids_kg;
-    if choisie.soute_kg(d) + poids > choisie.soute_max_kg(d) + 1e-6 {
-        return Err(Refus::SoutePleine);
+    if !choisie.a_la_place(d, objet, poids) {
+        return Err(if fiche.liquide {
+            Refus::ReservoirPlein
+        } else {
+            Refus::SoutePleine
+        });
     }
     *choisie.soute.entry(objet.to_string()).or_insert(0.0) += quantite;
     etat.tx -= cout;

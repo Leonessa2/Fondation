@@ -75,6 +75,9 @@ pub struct Plein {
 pub struct ReglesVitesse {
     /// La vitesse la plus basse, en % de la normale (à 100 % de dégâts et soute pleine).
     pub plancher_pct: f64,
+    /// D976 (Jonathan, 14/12 : « les flottes consomment du carburant pour se déplacer ») : à sec, la flotte roule à ce %
+    /// de sa vitesse (jamais bloquée).
+    pub sec_pct: f64,
     /// Ce que coûte une soute pleine, en % de la vitesse.
     pub charge_pct: f64,
     #[serde(rename = "carburant")]
@@ -88,8 +91,6 @@ pub struct ReglesVitesse {
 pub struct CarburantFlotte {
     pub objet: String,
     pub niveau_min: u32,
-    /// La vitesse gagnée, en %.
-    pub bonus_pct: f64,
     /// La consommation, par véhicule qui roule ou vole, en kg par km.
     pub kg_km: f64,
 }
@@ -335,6 +336,21 @@ impl Vaisseau {
             return Err(Refus::CpuInsuffisant);
         }
         Ok(())
+    }
+
+    /// D976 : son réservoir de bord et ce qu'y ajoutent ses équipements (Réservoir).
+    pub fn reservoir_max_kg(&self, d: &Donnees) -> f64 {
+        let bord = d
+            .flottes
+            .vaisseau(&self.modele)
+            .map_or(0.0, |f| f.reservoir_kg);
+        let equipements: f64 = self
+            .equipements
+            .iter()
+            .filter_map(|e| d.flottes.equipement(e))
+            .map(|e| e.reservoir_kg)
+            .sum();
+        bord + equipements
     }
 
     /// D975 : vrai s'il a de quoi tirer : une arme dans ses équipements, ou l'arme de bord de son châssis (ses points
@@ -781,6 +797,45 @@ impl Flotte {
         self.vaisseaux.iter().map(|v| v.soute_max_kg(d)).sum()
     }
 
+    /// D976 : les liquides de la soute (eau, carburant) : ils sont dans le Réservoir de la flotte.
+    pub fn liquides_kg(&self, d: &Donnees) -> f64 {
+        self.soute
+            .iter()
+            .filter(|(objet, _)| d.liquide(objet))
+            .map(|(objet, quantite)| quantite * d.poids_kg(objet))
+            .sum()
+    }
+
+    /// D976 : ce que porte la soute, sans les liquides (ceux-là vont au Réservoir).
+    pub fn fret_kg(&self, d: &Donnees) -> f64 {
+        self.soute_kg(d) - self.liquides_kg(d)
+    }
+
+    /// D976 : la contenance du Réservoir : les réservoirs de bord des véhicules et leurs équipements Réservoir.
+    pub fn reservoir_max_kg(&self, d: &Donnees) -> f64 {
+        self.vaisseaux.iter().map(|v| v.reservoir_max_kg(d)).sum()
+    }
+
+    /// D976 : refuse si la soute (sans les liquides) ou le Réservoir déborde.
+    pub fn debordee(&self, d: &Donnees) -> Result<(), Refus> {
+        if self.fret_kg(d) > self.soute_max_kg(d) + 1e-6 {
+            return Err(Refus::SoutePleine);
+        }
+        if self.liquides_kg(d) > self.reservoir_max_kg(d) + 1e-6 {
+            return Err(Refus::ReservoirPlein);
+        }
+        Ok(())
+    }
+
+    /// D976 : vrai s'il y a la place pour `kg` de cet objet (au Réservoir pour un liquide, en soute sinon).
+    pub fn a_la_place(&self, d: &Donnees, objet: &str, kg: f64) -> bool {
+        if d.liquide(objet) {
+            self.liquides_kg(d) + kg <= self.reservoir_max_kg(d) + 1e-6
+        } else {
+            self.fret_kg(d) + kg <= self.soute_max_kg(d) + 1e-6
+        }
+    }
+
     pub fn soute_kg(&self, d: &Donnees) -> f64 {
         let objets: f64 = self
             .soute
@@ -842,8 +897,9 @@ impl Flotte {
         let r = &d.flottes.vitesse;
         let plancher = r.plancher_pct / 100.0;
         let max = self.soute_max_kg(d);
+        // D976 : les liquides sont au Réservoir, pas dans la soute.
         let charge = if max > 0.0 {
-            (self.soute_kg(d) / max).clamp(0.0, 1.0)
+            (self.fret_kg(d) / max).clamp(0.0, 1.0)
         } else {
             0.0
         };
@@ -883,7 +939,7 @@ impl Flotte {
             .filter(|c| {
                 c.niveau_min <= niveau && self.soute.get(&c.objet).is_some_and(|q| *q > 1e-9)
             })
-            .max_by(|a, b| a.bonus_pct.total_cmp(&b.bonus_pct))
+            .min_by(|a, b| a.kg_km.total_cmp(&b.kg_km))
     }
 
     /// Part sur ce trajet (D671) : rend le carburant pas encore brûlé de l'ancien trajet, brûle
@@ -1098,26 +1154,28 @@ fn minuter(
     let navigateur = equipe
         .iter()
         .find(|e| e.competence == crate::equipage::Competence::Navigation);
-    // Le carburant (D671) : si le colon le veut, la flotte va plus vite tant qu'il en reste.
+    // D976 : le carburant fait rouler la flotte ; il se brûle au km tant qu'il en reste, puis elle roule à sec, plus
+    // lentement. Pas pendant la prise en main.
     let km_par_u = d.flottes.regles.km_par_u;
-    let carburant = flotte
-        .carburant
-        .then(|| flotte.carburant_utilisable(d))
-        .flatten()
-        .filter(|_| etat.tutoriel >= TUTO_LIBRE)
-        .map(|c| {
-            let par_u = c.kg_km * km_par_u * flotte.moteurs(d).len() as f64;
-            let stock = flotte.soute.get(&c.objet).copied().unwrap_or(0.0);
-            (
-                c,
-                if par_u > 0.0 {
-                    stock / par_u
-                } else {
-                    f64::INFINITY
-                },
-                par_u,
-            )
-        });
+    let compte = etat.tutoriel >= TUTO_LIBRE;
+    let sec = if compte {
+        d.flottes.vitesse.sec_pct / 100.0
+    } else {
+        1.0
+    };
+    let carburant = flotte.carburant_utilisable(d).filter(|_| compte).map(|c| {
+        let par_u = c.kg_km * km_par_u * flotte.moteurs(d).len() as f64;
+        let stock = flotte.soute.get(&c.objet).copied().unwrap_or(0.0);
+        (
+            c,
+            if par_u > 0.0 {
+                stock / par_u
+            } else {
+                f64::INFINITY
+            },
+            par_u,
+        )
+    });
     // Les morceaux du trajet : le navigateur tient un temps, le carburant une distance.
     let tient = navigateur.map_or(0.0, |n| n.forme / r.fatigue_s(n.competence));
     let bonus_nav = 1.0 + r.vitesse_pct / 100.0;
@@ -1126,12 +1184,7 @@ fn minuter(
     for _ in 0..4 {
         let nav = navigateur.is_some() && t < tient;
         let plein = carburant.as_ref().is_some_and(|(_, portee, _)| x < *portee);
-        let v = normale
-            * if nav { bonus_nav } else { 1.0 }
-            * carburant
-                .as_ref()
-                .filter(|_| plein)
-                .map_or(1.0, |(c, _, _)| 1.0 + c.bonus_pct / 100.0);
+        let v = normale * if nav { bonus_nav } else { 1.0 } * if plein { 1.0 } else { sec };
         let mut pas = (longueur - x) / v;
         if nav {
             pas = pas.min(tient - t);
