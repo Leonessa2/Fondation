@@ -10,6 +10,21 @@ ouvre_h = 20
 ferme_h = 2
 decalage_h = 1
 
+# D1101 (Jonathan, 14/12 : TeideMillion « avec des rangs », règles validées) : une loterie de la planète. Un ticket de
+# 5 numéros de 1 à 25 coûte 50 TX (5 par semaine au plus) ; 90 % vont à la cagnotte, le reste au Trésor public. Tirage
+# chaque lundi à 20 h (heure de Paris en hiver, 19 h UTC), annoncé par PNN ; 5, 4, 3 et 2 bons numéros se partagent
+# 60, 20, 12 et 8 % de la cagnotte ; la part d'un rang sans gagnant est reportée. Le premier rang vaut le haut fait
+# Légende. PROVISOIRE (Q-K193) : tous les chiffres.
+[teidemillion]
+prix_tx = 50
+numeros_max = 25
+choix = 5
+tickets_semaine = 5
+cagnotte_pct = 90.0
+rangs_pct = [60.0, 20.0, 12.0, 8.0]
+origine = 1796065200
+haut_fait = "legende"
+
 [[cadeau]]
 # D751 : les cadeaux sont des badges décoratifs ; prix choisis par le Code (Jonathan : « à toi de voir »).
 id = "fleurs"

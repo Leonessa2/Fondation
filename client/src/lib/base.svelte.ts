@@ -277,6 +277,24 @@ export async function offrirCadeau(demande: DemandeCadeau, succes: string): Prom
   }
 }
 
+/** D1101 : joue un ticket de TeideMillion. */
+export async function jouerTeideMillion(numeros: number[], succes: string): Promise<boolean> {
+  if (jeu.occupe) return false;
+  jeu.occupe = true;
+  try {
+    recevoir(await api.jouerLoterie({ numeros }));
+    annoncer({ genre: 'succes', texte: succes });
+    return true;
+  } catch (erreur) {
+    const refus: Record<string, string> = textes.jeu.refus;
+    const code = erreur instanceof ErreurApi ? erreur.code : '';
+    annoncer({ genre: 'erreur', texte: refus[code] ?? texteErreur(erreur) });
+    return false;
+  } finally {
+    jeu.occupe = false;
+  }
+}
+
 /** Ramasse avec une flotte le butin d'un événement public (D636). Le premier arrivé le prend. */
 export async function recupererButin(demande: DemandeButin, succes: string): Promise<boolean> {
   if (jeu.occupe) return false;

@@ -7,3 +7,12 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Réordonner** : action `OrdonnerRaffinerie { objet, rang }` ; refus « objet absent » pour une matière qui n'est pas chargée.
 - **Écran** : la colonne Entrée montre toute la file : chaque matière, sa quantité, la ligne qui la traite (en vert) ou « En attente · nᵉ », et deux flèches (passer avant, passer après). Sur la sous-page d'une ligne, la matière de cette ligne est encadrée.
 - Le simulateur charge une matière à la fois : rien à lui apprendre. Test `la_raffinerie_suit_sa_file`.
+
+**D1101 · 14/12/2026 · TeideMillion, la loterie de la planète au Tiki Bar** (Jonathan, 14/12 : TeideMillion « avec des rangs », pas de casino ; puis « Je valide » les règles proposées) :
+- **Ticket** : 5 numéros de 1 à 25 (cochés ou au hasard), 50 TX, 5 tickets par semaine au plus, au Tiki Bar pendant ses heures d'ouverture (D741), après la prise en main. 90 % du prix vont à la cagnotte, 10 % au Trésor public de la planète.
+- **Tirage** : chaque lundi à 20 h, heure réelle (la même semaine pour tous les colons, quelle que soit l'horloge de leur base). Tirage déterministe (planète, semaine), fait une seule fois par le serveur (verrou par planète) la première fois qu'un colon regarde la loterie ou y joue après l'heure ; PNN l'annonce dans les infos de la planète (numéros, cagnotte, gagnant du gros lot).
+- **Rangs** : 5, 4, 3 et 2 bons numéros se partagent 60, 20, 12 et 8 % de la cagnotte, à parts égales entre les gagnants du rang (arrondi au TX inférieur) ; la part d'un rang sans gagnant et le reste de l'arrondi sont reportés au tirage suivant. Le rang 1 vaut aussi le haut fait Légende.
+- **Gains** : versés au prochain geste du gagnant (comme les remboursements des prêts, D985), avec une ligne au Canal Radio.
+- **Écran** : le Tiki Bar a deux onglets, Cadeaux et TeideMillion (grille de 25 numéros, Au hasard, mes tickets de la semaine, les rangs, le dernier tirage avec ses gagnants, mes derniers tickets avec leurs gains).
+- Code : `moteur::loterie`, `tiki_bar.toml [teidemillion]`, `serveur::loterie` (`GET /api/loterie`, `POST /api/loterie/ticket`), migration 0056. Tests du moteur et de parcours `teidemillion_se_joue_se_tire_et_paie`.
+- Le simulateur ne joue pas à TeideMillion : il ne passe pas par le serveur, et la loterie ne change pas l'équilibre (90 % rendus aux joueurs). Chiffres PROVISOIRES (Q-K193).

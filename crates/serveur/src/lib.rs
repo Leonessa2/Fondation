@@ -20,6 +20,7 @@ pub mod front;
 pub mod hordes;
 pub mod lignes;
 pub mod limite;
+pub mod loterie;
 pub mod pillages;
 pub mod prets;
 pub mod raids;
@@ -137,6 +138,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/butin/recuperer", post(bases::recuperer_butin))
         .route("/animation/haut-fait", post(bases::decerner))
         .route("/cadeau/offrir", post(bases::offrir_cadeau))
+        .route("/loterie/ticket", post(loterie::jouer))
         .route("/prets/offrir", post(prets::offrir))
         .route("/prets/retirer", post(prets::retirer))
         .route("/prets/emprunter", post(prets::emprunter))
@@ -186,6 +188,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/pillards", get(raids::pillards))
         .route("/superviseurs/{planete}", get(superviseurs::superviseurs))
         .route("/menaces", get(raids::menaces))
+        .route("/loterie", get(loterie::voir))
         .route("/prets", get(prets::lister))
         .route("/comptoir", get(bases::comptoir))
         .route("/fret", get(fret::fret))

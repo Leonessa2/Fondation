@@ -23,6 +23,7 @@
   - D997 : plus de bandeau « Prochaine action conseillée » sur les bâtiments (reste l'alerte d'un bâtiment pris par l'Essaim).
   - D998 : barre rapide d'inventaire sur une rangée de tuiles de 52 px.
   - D1100 (nouvelle plage D1100–D1199, `DECISIONS-D1100-D1199_code.md`) : la file de la Raffinerie, visible et réordonnable.
+  - D1101 : TeideMillion, la loterie de la planète au Tiki Bar (rangs validés par Jonathan), Q-K193.
   - Questions ouvertes de la liste : Q-K171 à Q-K189 et Q-K191 (chiffres provisoires de chaque lot) ; Q-K190 fermée par D994.
   - Jeu d'essai local : http://localhost:8080 après `docker compose -f compose.essai.yml up --build -d` ; le client de développement (5173) lit le catalogue dans le WASM : refaire le WASM pour y voir de nouvelles données.
 - **D843 à D849** (08/12, soir) : noms de l'Essaim (Nuée, Gargouille, Outre), images libres (tourelles, exotiques, Essaim au wiki), puis décisions de Jonathan (voir « Prochaine étape »). Tout D830 à D843 est sur `main` (test en ligne) ; D844 à D849 ne sont que des décisions.
@@ -78,7 +79,7 @@
 - **D918 (11/12)** : couvée sans la liste de toutes les couvées, un clic ouvre le Superviseur, un camp de marché noir à chaque marée ; Q-K143.
 - **D919, D922 (11/12) : audits en autonomie** (pages à 1366, 1280 et 375 px, accessibilité, code et textes morts, questions dépassées).
 - **D920 (11/12) : D850 codé**, repérage selon le projet « Radars des Superviseurs » (15 % puis +7 par niveau) ; Q-K144. **D921** : le simulateur vide l'Excavation (niveaux au jour 90 : 40 à 51). **D923** : point orange sur l'onglet d'une ligne à l'arrêt. **D924** : « Lever les délais » dans `/admin`, texte du refus « commande fermée ».
-- Prochaine décision : **D1101**, à la fin de `DECISIONS-D1100-D1199_code.md` (Jonathan a donné D1100–D1199 à Code le 14/12 ; D999 laissée libre) ; prochaine question : **Q-K193** (à la fin de `QUESTIONS-code.md`). Toujours vérifier par grep juste avant d'écrire.
+- Prochaine décision : **D1102**, à la fin de `DECISIONS-D1100-D1199_code.md` (Jonathan a donné D1100–D1199 à Code le 14/12 ; D999 laissée libre) ; prochaine question : **Q-K194** (à la fin de `QUESTIONS-code.md`). Toujours vérifier par grep juste avant d'écrire.
 - Ouvert : Q-K97 (« sur place », portée de l'eau, police) ; Q-K98 (zones des étrangers : alerte aux habitants, interception par les joueurs) ; Q-K99 (heure des commandes, livraison depuis une escale) ; Q-K100 (délai d'entrée d'une ligne) ; Q-K101 (commandes à la Capitale) ; Q-K102 (véhicules : vitesses, noms, prix, Buggy) ; Q-K103 (tourelles : familles, Essaim, équilibre) ; Q-K104 (Essaim : noms, attaques, apparition) ; Q-K116 (case « Minerai » de la barre du haut) ; Q-K117 (chiffres des Essaims, sort des colons d'une planète perdue) ; Q-K118 à Q-K121 (équilibrage relevé par le simulateur, D871) ; Q-K127, Q-K128 (cartes à 12 états, 9 planètes à ouvrir, D893) ; Q-K129 à Q-K154, Q-K158 à Q-K170 (hordes de l'Essaim, D895, D896, D900–D962 ; réponses du 11/12 en D931 ; Q-K138 tranchée par D911, Q-K140 remplacée par Q-K141) ; attendent Jonathan : unités drones et Buggy redessiné (Sprites), Alliances (Q-K69), gain des grades (Q-K71). L'argent et les 6 exotiques ont une image libre provisoire ; les vraies images dans le style du jeu restent à produire (`IMAGES-A-PRODUIRE.md`).
 
 ## Messages des Cartes encore dans LaPoste (vérifiés le 08/12)

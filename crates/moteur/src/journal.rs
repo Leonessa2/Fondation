@@ -280,6 +280,12 @@ pub enum Evenement {
         #[ts(type = "number")]
         tx: i64,
     },
+    /// D1101 : un ticket de TeideMillion a gagné (rang 0 : le premier).
+    LoterieGagnee {
+        rang: u8,
+        #[ts(type = "number")]
+        tx: i64,
+    },
     /// Une flotte a coupé la route d'un pillard (D688) : pillard à 0 % ou non, flotte à 0 %, prime.
     InterceptionMenee {
         flotte: usize,

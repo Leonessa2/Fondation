@@ -960,6 +960,15 @@
       </tbody>
     </table>
     <p class="note">
+      <b>TeideMillion</b> (D1101), la loterie de la planète, au Tiki Bar : un ticket de {tiki.teidemillion.choix} numéros de 1 à
+      {tiki.teidemillion.numeros_max} coûte {nombre(tiki.teidemillion.prix_tx)} TX, {tiki.teidemillion.tickets_semaine} tickets par semaine
+      au plus. {nombre(tiki.teidemillion.cagnotte_pct)} % du prix vont à la cagnotte, le reste au Trésor public. Tirage chaque lundi
+      à 20 h (heure réelle), annoncé par PNN dans les infos de la planète. Les rangs ({tiki.teidemillion.choix}, puis un bon numéro de
+      moins à chaque rang) se partagent {tiki.teidemillion.rangs_pct.map((p) => nombre(p) + ' %').join(', ')} de la cagnotte, à parts
+      égales entre leurs gagnants ; la part d’un rang sans gagnant est reportée à la semaine suivante. Le rang 1 vaut aussi le haut fait
+      Légende. Les gains arrivent au prochain geste du gagnant. PROVISOIRE (Q-K193) : tous les chiffres.
+    </p>
+    <p class="note">
       <b>Rang</b> (D750) : le niveau du joueur est son rang, gagné en accomplissant les chapitres du jeu ; la Chambre de Commerce affiche
       « Rang 25 requis ». « Recrue », « Major », « capitaine » sont des rangs (D751). <i>Pas encore dans le jeu</i> : le rang lui-même ; l’accès à
       la Chambre suit toujours le niveau du Commandement. En attendant, le grade <b>Major</b> (raider et être raidé) s’obtient

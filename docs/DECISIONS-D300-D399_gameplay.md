@@ -458,3 +458,41 @@ Une longueur de 6 ne se coupe pas en deux moitiés paires : la Coupeuse gagne le
 4 → 2 + 2). Le test passe à 12 lingots, multiple de 3 (tôle) et de 4 (IPN).
 Les barres et les fils ne se font plus depuis la tôle : ces deux chemins et leurs exemples sont retirés.
 
+**D381 · 14/12/2026 · La perte d'abord** (Jonathan : « je veux que la progression se fasse en réduisant la perte ; il faut que le
+joueur ait de la perte, puis qu'il améliore petit à petit pour produire davantage avec ce qu'il a, avant de multiplier son
+infrastructure ») : la perte est la mesure principale d'une ligne, en % du métal (quartiers qui n'arrivent pas à la sortie).
+Piste retenue : la perte géométrique (le lingot ne tombe pas juste). Une ligne de débutant perd ; la progression consiste à
+perdre moins.
+
+**D382 · 14/12/2026 · Façonneuse : système de formes** (Jonathan : « reproduis fidèlement le système de shapez2 ; le lingot a un
+plateau, un bourrelet en dessous ») :
+- **Les pièces.** Une pièce est faite de couches, 4 au plus. Chaque couche a 4 quartiers : NE, SE, SO, NO. Chaque quartier a une
+  forme et une teinte.
+- **Le code.** On l'écrit couche par couche, du bas vers le haut, séparées par « : » ; ex. RuRu---- ou P-P-P-P-:RuRuRuRu.
+- **Les formes.** R carré (fer), C arrondi (cuivre), S pointe, W biseau, P tenon, c émail. Teintes : brut, rouge, vert, bleu,
+  cyan, magenta, jaune, blanc, noir.
+- **Les règles, reprises telles quelles.**
+  - Gravité : rien ne flotte.
+  - L'émail est fragile : il se brise s'il tombe ou s'il est coupé.
+  - Les tenons soutiennent sans lier.
+  - Les couches au-delà de 4 sont jetées.
+  - La coupe se fait toujours entre est et ouest : les pièces gardent leur orientation.
+- **Les machines.** Rogneuse (détruit l'ouest), Coupeuse (deux sorties), Échangeuse (échange les moitiés ouest), Tourneuses
+  (¼ horaire en Gen. 1 ; ¼ dans les deux sens et ½ tour en Gen. 2), Empileuse (dessous par l'arrière, dessus par un côté),
+  Tenonneuse, Anodiseuse (teint la couche du dessus), Émailleuse (comble vides et tenons d'émail).
+- **Les bains.** Pompes rouge, vert ou bleu ; tuyaux ; Mélangeur, avec la table des mélanges reprise. Les machines à bain se
+  nourrissent par un côté.
+- **Le lingot.** Une couche de 4 quartiers (RuRuRuRu pour le fer, CuCuCuCu pour le cuivre), posée comme chaque pièce sur un
+  plateau sombre à bourrelet.
+- **Les produits.** 9 produits (équerres, coins, plaques épaisses, rondelles, plaques rouges, jaunes, bicolores, équerres
+  émaillées, socles à tenons) ; 14 montages d'exemple.
+- **Ce qui part.** Formeuse, Fraiseuse et Jointeuse sont retirées de la maquette ; le Trieur laisse passer le produit attendu.
+- **Ce qui reste à Fondation.** Les noms, le dessin et la charte : seules les règles sont reprises.
+
+**D383 · 14/12/2026 · Progression du débutant** (choix provisoire, Q-ING49) :
+- **Stock de départ.** Deux Rogneuses, deux Tourneuses Gen. 1, une Empileuse, un Aiguilleur et 16 tapis.
+- **Le tuto.** Équerres avec une Rogneuse : 50 % de perte.
+- **Perdre moins.** La Coupeuse (Gen. 2) ne perd rien : Coupeuse et deux Tourneuses font 2 équerres par lingot au lieu de 1.
+- **Multiplier ensuite.** Deux Rogneuses derrière un Aiguilleur vont plus vite, mais perdent toujours 50 %.
+- **Les coins.** 75 % de perte avec les Rogneuses, 0 % avec trois Coupeuses et cinq Tourneuses.
+

@@ -799,6 +799,8 @@ pub enum Refus {
     MineVide,
     /// D994 : une recherche se réalise au Chantier : il faut l'avoir construit, et assez de robots ouvriers.
     ChantierRequis,
+    /// D1101 : déjà tous ses tickets de TeideMillion cette semaine.
+    TicketsEpuises,
     OuvriersManquants,
     /// D993 : un véhicule Logistique ne saute pas dans l'hyperespace (il passe l'Iris).
     SansHyperespace,

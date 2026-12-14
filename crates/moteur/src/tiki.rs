@@ -14,6 +14,8 @@ use crate::etat::EtatBase;
 #[serde(deny_unknown_fields)]
 pub struct FichierTiki {
     pub regles: ReglesTiki,
+    /// D1101 : TeideMillion, la loterie de la planète.
+    pub teidemillion: crate::loterie::ReglesLoterie,
     #[serde(rename = "cadeau")]
     pub cadeaux: Vec<FicheCadeau>,
 }

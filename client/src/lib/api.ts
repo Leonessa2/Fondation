@@ -63,6 +63,8 @@ import type { DemandeInterception } from '../types/DemandeInterception';
 import type { DemandeCouverture } from '../types/DemandeCouverture';
 import type { DemandeEmbuscade } from '../types/DemandeEmbuscade';
 import type { DemandeDemiTour } from '../types/DemandeDemiTour';
+import type { DemandeTicket } from '../types/DemandeTicket';
+import type { Loterie } from '../types/Loterie';
 
 export class ErreurApi extends Error {
   constructor(
@@ -134,6 +136,9 @@ export const api = {
   recupererInteret: (demande: DemandeInteret) => appel<ReponseBase>('POST', '/interet/recuperer', demande),
   recupererButin: (demande: DemandeButin) => appel<ReponseBase>('POST', '/butin/recuperer', demande),
   offrirCadeau: (demande: DemandeCadeau) => appel<ReponseBase>('POST', '/cadeau/offrir', demande),
+  // D1101 : TeideMillion, la loterie de la planète.
+  loterie: () => appel<Loterie>('GET', '/loterie'),
+  jouerLoterie: (demande: DemandeTicket) => appel<ReponseBase>('POST', '/loterie/ticket', demande),
   // D985 : les prêts des Traders.
   prets: () => appel<Prets>('GET', '/prets'),
   offrirPret: (demande: DemandeOffre) => appel<ReponseBase>('POST', '/prets/offrir', demande),

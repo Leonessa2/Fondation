@@ -1465,6 +1465,8 @@ pub(crate) async fn ma_base(
     crate::courses::payer(&mut *connexion, id, &mut etat, instant).await?;
     // D985 : ce que les emprunteurs de ce Trader lui ont remboursé.
     crate::prets::payer(&mut *connexion, id, &mut etat, instant).await?;
+    // D1101 : ce que ses tickets de TeideMillion ont gagné.
+    crate::loterie::payer(&mut *connexion, id, &mut etat, instant).await?;
     moteur::temps::avancer_avec(etat.donnees(), &mut etat, instant);
     // D990 : les hauts faits automatiques (Blabla, Anniversaire, Nocturne, Vintage, Général), à chaque écriture.
     let (messages, anciennete_j): (i32, f64) = sqlx::query_as(

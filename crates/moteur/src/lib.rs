@@ -54,6 +54,7 @@ pub mod leplein;
 pub mod lignes;
 pub mod locations;
 pub mod logistique;
+pub mod loterie;
 pub mod marche_noir;
 pub mod marees;
 pub mod missiles;

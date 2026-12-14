@@ -149,6 +149,8 @@
           ? remplir(t.pnn_structure_reprise, { cible: nomStructure(n.cible ?? '') })
           : n.genre === 'planete_perdue'
           ? remplir(t.pnn_planete_perdue, { planete: planetes[n.cible ?? ''] ?? n.cible ?? '' })
+          : n.genre === 'teidemillion'
+          ? remplir(n.pillard ? t.pnn_teidemillion_gagne : t.pnn_teidemillion, { numeros: n.cible ?? '', tx: nombre(Number(n.origine) || 0), noms: n.pillard })
           : n.genre === 'invasion'
           ? remplir(t.pnn_invasion, { de_planete: de(planetes[n.origine] ?? n.origine) })
           : n.genre === 'sabotage'

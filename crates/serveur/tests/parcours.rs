@@ -6272,3 +6272,130 @@ async fn un_trader_prete_et_touche_les_remboursements(base: PgPool) {
         .await;
     assert_eq!(accordes.corps["accordes"][0]["verse_tx"], part);
 }
+
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn teidemillion_se_joue_se_tire_et_paie(base: PgPool) {
+    // D1101 : un ticket se paie et compte dans la cagnotte ; le tirage d'une semaine passée se fait une fois, paie les
+    // gagnants à leur prochain geste et fait annoncer PNN.
+    let banc = banc(base.clone());
+    let lia = banc.joueur_confirme("lia@exemple.fr", "Lia", MDP).await;
+    let lue = banc.appel(Method::GET, "/api/base", None, Some(&lia)).await;
+    assert_eq!(lue.statut, StatusCode::OK);
+    sqlx::query(
+        "update bases set planete = 'teide', etat = jsonb_set(jsonb_set(jsonb_set(etat, '{tutoriel}', '100'), \
+         '{planete}', '\"teide\"'), '{tx}', '10000')",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    let r = &moteur::donnees::donnees().tiki.teidemillion;
+    let tx = |corps: &serde_json::Value| corps["etat"]["tx"].as_i64().unwrap();
+    let avant = banc.appel(Method::GET, "/api/base", None, Some(&lia)).await;
+    let ticket = |numeros: Vec<u8>| json!({ "numeros": numeros });
+    let faux = banc
+        .appel(
+            Method::POST,
+            "/api/loterie/ticket",
+            Some(ticket(vec![1, 1, 2, 3, 4])),
+            Some(&lia),
+        )
+        .await;
+    assert_eq!(faux.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let joue = banc
+        .appel(
+            Method::POST,
+            "/api/loterie/ticket",
+            Some(ticket(vec![1, 2, 3, 4, 5])),
+            Some(&lia),
+        )
+        .await;
+    assert_eq!(joue.statut, StatusCode::OK, "{:?}", joue.corps);
+    assert_eq!(tx(&joue.corps), tx(&avant.corps) - r.prix_tx);
+    for _ in 1..r.tickets_semaine {
+        let encore = banc
+            .appel(
+                Method::POST,
+                "/api/loterie/ticket",
+                Some(ticket(vec![6, 7, 8, 9, 10])),
+                Some(&lia),
+            )
+            .await;
+        assert_eq!(encore.statut, StatusCode::OK);
+    }
+    let trop = banc
+        .appel(
+            Method::POST,
+            "/api/loterie/ticket",
+            Some(ticket(vec![6, 7, 8, 9, 11])),
+            Some(&lia),
+        )
+        .await;
+    assert_eq!(trop.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(trop.corps["erreur"], "tickets_epuises");
+    let vue = banc
+        .appel(Method::GET, "/api/loterie", None, Some(&lia))
+        .await;
+    assert_eq!(vue.corps["tickets_semaine"], r.tickets_semaine);
+    assert_eq!(
+        vue.corps["cagnotte_tx"].as_i64(),
+        Some(moteur::loterie::part_cagnotte(r) * i64::from(r.tickets_semaine))
+    );
+    // On renvoie ces tickets à la semaine passée, et on en ajoute un gagnant du premier rang : le tirage la tire.
+    let semaine = vue.corps["semaine"].as_i64().unwrap();
+    let tirage = moteur::loterie::tirer(r, "teide", semaine - 1);
+    sqlx::query("update loterie_tickets set semaine = semaine - 1")
+        .execute(&base)
+        .await
+        .unwrap();
+    sqlx::query(
+        "insert into loterie_tickets (planete, semaine, base_id, numeros) select 'teide', $1, id, $2 from bases",
+    )
+    .bind(semaine - 1)
+    .bind(tirage.iter().map(|&n| i16::from(n)).collect::<Vec<_>>())
+    .execute(&base)
+    .await
+    .unwrap();
+    let apres = banc
+        .appel(Method::GET, "/api/loterie", None, Some(&lia))
+        .await;
+    let dernier = &apres.corps["dernier"];
+    assert_eq!(dernier["semaine"].as_i64(), Some(semaine - 1));
+    assert_eq!(dernier["premiers"][0], "Avant-poste de Lia");
+    assert_eq!(dernier["gagnants"][0], 1);
+    let gain = dernier["gain_par_rang"][0].as_i64().unwrap();
+    assert!(gain > 0);
+    // Tiré une seule fois.
+    let encore = banc
+        .appel(Method::GET, "/api/loterie", None, Some(&lia))
+        .await;
+    assert_eq!(encore.corps["dernier"], *dernier);
+    // Payé au prochain geste (une écriture), avec le haut fait.
+    let base_avant = banc.appel(Method::GET, "/api/base", None, Some(&lia)).await;
+    let rejoue = banc
+        .appel(
+            Method::POST,
+            "/api/loterie/ticket",
+            Some(ticket(vec![1, 2, 3, 4, 5])),
+            Some(&lia),
+        )
+        .await;
+    assert_eq!(rejoue.statut, StatusCode::OK, "{:?}", rejoue.corps);
+    let base_apres = banc.appel(Method::GET, "/api/base", None, Some(&lia)).await;
+    assert_eq!(
+        tx(&base_apres.corps),
+        tx(&base_avant.corps) - r.prix_tx + gain
+    );
+    assert!(base_apres.corps["etat"]["hauts_faits"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|h| h["id"] == r.haut_fait || *h == r.haut_fait.as_str()));
+    let radio = banc
+        .appel(Method::GET, "/api/tchat", None, Some(&lia))
+        .await;
+    assert!(radio.corps["nouvelles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|n| n["genre"] == "teidemillion"));
+}
