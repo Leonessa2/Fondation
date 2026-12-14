@@ -1070,6 +1070,8 @@ pub struct FichierFlottes {
     #[serde(rename = "plaque", default)]
     pub plaques: Vec<PlaqueBlindage>,
     pub saut: ReglesSaut,
+    /// D981 : les stations des ligues.
+    pub station: crate::stations::ReglesStations,
     pub vitesse: crate::flottes::ReglesVitesse,
     pub combat: ReglesCombat,
     pub equipage: crate::equipage::ReglesEquipage,
@@ -1393,6 +1395,12 @@ pub struct FicheVaisseau {
     /// D976 : son réservoir de bord (liquides), en kg ; un équipement Réservoir en ajoute.
     #[serde(default = "reservoir_defaut")]
     pub reservoir_kg: f64,
+    /// D981 : une station de ligue (seule dans sa flotte, déployée ou repliée).
+    #[serde(default)]
+    pub station: Option<crate::stations::GenreStation>,
+    /// D981 : réservé aux membres de cette ligue (on ne l'active pas sinon).
+    #[serde(default)]
+    pub ligue: Option<crate::types::Ligue>,
 }
 
 fn attaque_defaut() -> crate::armes::Attaque {

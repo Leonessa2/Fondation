@@ -9,6 +9,7 @@ import type { ReglesEquipage } from "./ReglesEquipage";
 import type { ReglesFlottes } from "./ReglesFlottes";
 import type { ReglesInteret } from "./ReglesInteret";
 import type { ReglesSaut } from "./ReglesSaut";
+import type { ReglesStations } from "./ReglesStations";
 import type { ReglesTourelles } from "./ReglesTourelles";
 import type { ReglesVitesse } from "./ReglesVitesse";
 import type { SorteInteret } from "./SorteInteret";
@@ -24,4 +25,8 @@ tourelles: ReglesTourelles,
 /**
  * D973 : les plaques de blindage (objets et articles tirés à la lecture, vendues par la compagnie des tourelles).
  */
-plaque: Array<PlaqueBlindage>, saut: ReglesSaut, vitesse: ReglesVitesse, combat: ReglesCombat, equipage: ReglesEquipage, equipier: Array<FicheEquipier>, interet: ReglesInteret, point_interet: Array<SorteInteret>, };
+plaque: Array<PlaqueBlindage>, saut: ReglesSaut, 
+/**
+ * D981 : les stations des ligues.
+ */
+station: ReglesStations, vitesse: ReglesVitesse, combat: ReglesCombat, equipage: ReglesEquipage, equipier: Array<FicheEquipier>, interet: ReglesInteret, point_interet: Array<SorteInteret>, };

@@ -217,6 +217,14 @@ pub enum Action {
     Decharger {
         flotte: usize,
     },
+    /// D981 : déployer la station de la flotte (arrêtée) : elle sert, mais ne bouge plus.
+    DeployerStation {
+        flotte: usize,
+    },
+    /// D981 : replier la station pour la déplacer.
+    ReplierStation {
+        flotte: usize,
+    },
     /// D976 : remplir le Réservoir de la flotte, à la base, avec le carburant de la Cuve.
     RemplirReservoir {
         flotte: usize,
@@ -689,6 +697,10 @@ pub enum Refus {
     SoutePleine,
     /// D976 : le Réservoir de la flotte (ses liquides) est plein.
     ReservoirPlein,
+    /// D981 : la station est déployée : la replier d'abord.
+    StationDeployee,
+    /// D981 : une station ne saute pas vers une autre planète.
+    StationSansSaut,
     LieuInaccessible,
     /// Prise par la marée (D695) : elle attend que la mer change, ou le remorquage.
     PriseParLaMaree,
@@ -2065,6 +2077,12 @@ fn appliquer(
             if !d.objet(objet).is_some_and(|fiche| fiche.est_vaisseau()) {
                 return Err(Refus::DemandeInvalide);
             }
+            // D981 : un véhicule de ligue (une station) ne sert qu'à ses membres.
+            if let Some(ligue) = d.flottes.vaisseau(objet).and_then(|f| f.ligue) {
+                if etat.ligue != Some(ligue) {
+                    return Err(Refus::LigueRequise);
+                }
+            }
             if vaisseaux_actifs(etat) >= places_hangar(d, etat) {
                 return Err(Refus::PlusDePlace);
             }
@@ -2380,6 +2398,10 @@ fn appliquer(
             // D959 : pas de saut avec un colis à porter en gare.
             if choisie.colis.is_some() {
                 return Err(Refus::FlotteOccupee);
+            }
+            // D981 : une station reste sur sa planète.
+            if crate::stations::station(d, choisie).is_some() {
+                return Err(Refus::StationSansSaut);
             }
             if !choisie.vole(d) {
                 return Err(Refus::NeVolePas);
@@ -2971,6 +2993,22 @@ fn appliquer(
             if etat.tutoriel == TUTO_ACHETER_CARBURANT {
                 etat.tutoriel = TUTO_RENTRER;
             }
+            Ok(())
+        }
+        Action::DeployerStation { flotte } => {
+            let choisie = flotte_arretee(etat, *flotte)?;
+            if crate::stations::station(d, choisie).is_none() || choisie.deployee {
+                return Err(Refus::DemandeInvalide);
+            }
+            choisie.deployee = true;
+            Ok(())
+        }
+        Action::ReplierStation { flotte } => {
+            let choisie = flotte_arretee(etat, *flotte)?;
+            if !choisie.deployee {
+                return Err(Refus::DemandeInvalide);
+            }
+            choisie.deployee = false;
             Ok(())
         }
         Action::RemplirReservoir { flotte } => {

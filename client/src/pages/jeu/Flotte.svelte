@@ -83,6 +83,8 @@
   const aLaBase = $derived(flotte !== null && estA(flotte, base));
   // Prise par la marée (D695) : elle attend que la mer change, ou le remorquage.
   const prise = $derived(vue.prises_maree.find((p) => p.flotte === numero) ?? null);
+  /** D981 : le genre de la station de la flotte, s'il y en a une. */
+  const genreStation = $derived(flotte?.vaisseaux.map((v) => jeu.catalogue!.flottes.vaisseau.find((f) => f.id === v.modele)?.station).find((g) => g != null) ?? null);
   const reste = $derived(flotte?.trajet ? Math.max(0, flotte.trajet.arrivee - vue.maintenant) : 0);
   /** À l'étape du déchargement, la flotte n'est peut-être pas encore rentrée. */
   const attendRetour = $derived(etape === TUTO.DECHARGER && flotte?.trajet != null);
@@ -364,6 +366,9 @@
         {:else if prise}
           {remplir(t.prise_maree, { lieu: nomLieu(vue, flotte.position) })}
           <b>{rebours(Math.max(0, prise.liberation - vue.maintenant))}</b>
+        {:else if flotte.deployee}
+          <!-- D981 : la station déployée sert, mais ne bouge plus. -->
+          {remplir(genreStation === 'radar' ? t.station_radar_deployee : t.station_marchande_deployee, { lieu: nomLieu(vue, flotte.position) })}
         {:else}
           {remplir(t.a_larret, { lieu: nomLieu(vue, flotte.position) })}
         {/if}
@@ -392,13 +397,24 @@
           >
             {remplir(t.remorquer, { tx: nombre(jeu.catalogue!.flottes.regles.remorquage_tx) })}
           </button>
-        {:else if libre && !aLaBase}
+        {:else if libre && !aLaBase && !flotte.deployee}
           <button
             class="btn sm"
             disabled={jeu.occupe}
             onclick={() => void agir({ type: 'deplacer', flotte: numero, x: base[0], y: base[1] })}
           >
             {t.rentrer}
+          </button>
+        {/if}
+        {#if genreStation && !flotte.trajet}
+          <!-- D981 : une station ne sert que déployée ; repliée, elle peut bouger. -->
+          <button
+            class="btn sm"
+            class:plein={!flotte.deployee}
+            disabled={jeu.occupe}
+            onclick={() => void agir({ type: flotte.deployee ? 'replier_station' : 'deployer_station', flotte: numero })}
+          >
+            {flotte.deployee ? t.replier : t.deployer}
           </button>
         {/if}
       </div>

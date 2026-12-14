@@ -482,6 +482,15 @@ impl Vaisseau {
 /// Une flotte roule ou vole, jamais les deux (D123) : avec des appareils aériens, les véhicules
 /// terrestres voyagent dans les transporteurs.
 pub fn melange_possible(d: &Donnees, vaisseaux: &[Vaisseau]) -> bool {
+    // D981 : une station est seule dans sa flotte.
+    let station = vaisseaux.iter().any(|v| {
+        d.flottes
+            .vaisseau(&v.modele)
+            .is_some_and(|f| f.station.is_some())
+    });
+    if station && vaisseaux.len() > 1 {
+        return false;
+    }
     let terrestres = vaisseaux.iter().filter(|v| !v.vole(d)).count();
     let places: usize = vaisseaux
         .iter()
@@ -545,6 +554,9 @@ pub struct Flotte {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub colis: Option<crate::fret::ColisAbord>,
+    /// D981 : la station de la flotte est déployée (elle sert, mais ne bouge pas).
+    #[serde(default)]
+    pub deployee: bool,
 }
 
 /// Une flotte interceptée par les bots d'une autre planète (D599) : sa soute est perdue, elle est
@@ -660,6 +672,7 @@ impl Flotte {
             embuscade: None,
             chasse: None,
             colis: None,
+            deployee: false,
         }
     }
 
@@ -871,6 +884,10 @@ impl Flotte {
 
     /// Dit pourquoi la flotte ne peut pas partir (rien : elle peut).
     pub fn depart_possible(&self, d: &Donnees) -> Result<(), Refus> {
+        // D981 : une station déployée se replie d'abord.
+        if self.deployee {
+            return Err(Refus::StationDeployee);
+        }
         for v in &self.vaisseaux {
             v.fonctionne(d)?;
         }
@@ -1352,10 +1369,12 @@ impl Flotte {
     /// D851 : le rayon où la flotte voit une flotte ennemie qui passe : celui de son meilleur vaisseau, plus grand
     /// avec un radar de bord qui marche.
     pub fn detection_u(&self, d: &Donnees) -> f64 {
+        // D981 : une station ne voit loin que déployée.
         let rayon = self
             .vaisseaux
             .iter()
             .filter_map(|v| d.flottes.vaisseau(&v.modele))
+            .filter(|f| f.station.is_none() || self.deployee)
             .map(|f| f.detection_u)
             .fold(0.0, f64::max);
         if self.detecte() {

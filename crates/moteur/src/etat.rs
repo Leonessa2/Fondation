@@ -1166,7 +1166,9 @@ impl EtatBase {
     /// Nombre de commandes (ventes, interventions) possibles en même temps : un Quai au niveau 0,
     /// un de plus par niveau du bâtiment.
     pub fn quais(&self, d: &Donnees) -> usize {
+        // D981 : les stations marchandes déployées reçoivent aussi des cargos.
         (d.metropole.regles.quais_base + self.niveau(IdBatiment::Quai)) as usize
+            + crate::stations::quais_marchands(d, self)
     }
 
     /// Répare `points` points de dégâts généraux.

@@ -425,6 +425,19 @@ categorie = "vaisseau"
 vrac = false
 poids_kg = 1600.0
 
+# D981 : les stations des ligues. PROVISOIRE (Q-K180) : poids.
+[[objet]]
+id = "station_radar"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 12000.0
+
+[[objet]]
+id = "station_marchande"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 15000.0
+
 [[objet]]
 id = "chasseur"
 categorie = "vaisseau"

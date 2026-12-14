@@ -61,6 +61,7 @@ pub mod regions;
 pub mod reseaux;
 pub mod saisons;
 pub mod securite;
+pub mod stations;
 pub mod stockage;
 pub mod superviseurs;
 pub mod temps;

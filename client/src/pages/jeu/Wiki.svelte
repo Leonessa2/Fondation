@@ -232,6 +232,16 @@
       pleine capacité ou d’une quantité fixe. Un module se pose, se règle et se range depuis sa fiche dans le visiophone.
     </p>
     <p class="note">
+      <b>Stations des ligues</b> (D981) : la <b>station radar</b> (Support) et la <b>station marchande</b> (Trader) s’achètent chez
+      AstroCasse, aux seuls membres de la ligue. Une station prend une flotte à elle seule, avance très lentement
+      ({nombre(c.flottes.vaisseau.find((v) => v.id === 'station_radar')?.vitesse_air_kmh ?? 0)} km/h) et ne saute jamais vers une
+      autre planète. Elle ne sert que <b>déployée</b> (bouton de la page de la flotte) et se <b>replie</b> pour bouger. Déployée, la
+      station radar voit loin ({nombre((c.flottes.vaisseau.find((v) => v.id === 'station_radar')?.detection_u ?? 0) / 10)} km) et
+      répare les flottes du colon arrêtées à moins de {nombre(c.flottes.station.arrimage_u / 10, 1)} km (arrimées) :
+      {nombre(c.flottes.station.reparation_pct_h)} points de dégâts par heure ; elle porte des tourelles. La station marchande déployée
+      compte {c.flottes.station.quais_marchande} Quais de plus : ses cargos vont et viennent avec ceux de la base.
+    </p>
+    <p class="note">
       <b>Ligue Logistic</b> (D944) : la cinquième ligue. « Trader finance, Worker crée, Logistique amène, Support protège, Raider
       attaque. » Les Superviseurs sont des gares ; le Logistic y fait rouler un train (une locomotive et des wagons, fabriqués par
       les Workers au Chantier) plus vite que tout véhicule. Seuls ses membres voient le lien « Superviseurs » de la barre (l’état de

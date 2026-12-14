@@ -294,3 +294,5 @@ Faut-il que la flotte rentre seule à la base après le dépôt ?
 **Q-K178 · 14/12/2026 · Le Packageur (D978)** — Provisoire : module du Chantier vendu par Agency 1 800 TX, nécessaire pour emballer un colis (le paquet reste payant). Faut-il qu'il rende le paquet gratuit, ou qu'il emballe plus lourd avec son niveau ?
 
 **Q-K179 · 14/12/2026 · L'Atelier des véhicules (D979)** — Provisoire : kit à 3 000 TX pour tous, 6 MW, −2 % de recharge par niveau pour les améliorations des véhicules, le Chantier ne les accélère plus. Doit-il aussi réparer les véhicules, monter les équipements plus vite, ou être réservé à une ligue ?
+
+**Q-K180 · 14/12/2026 · Les stations des ligues (D981)** — Provisoire : 25 000 TX chacune chez AstroCasse ; 3 km/h au sol, 4 en vol ; station radar : détection 30 km déployée, arrimage à 2 km, 10 points de dégâts réparés par heure de jeu, 4 tourelles ; station marchande : 2 Quais de plus, soute 20 t. Questions : la station marchande doit-elle plutôt vendre aux autres colons (une boutique du Trader) ? Les cargos doivent-ils partir de la station plutôt que de la base ? Faut-il un temps de déploiement ?

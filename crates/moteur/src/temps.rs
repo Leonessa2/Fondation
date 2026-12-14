@@ -406,6 +406,8 @@ fn appliquer(d: &Donnees, etat: &mut EtatBase, bilan: &Bilan, pas: f64) {
     }
     // D879 : sans personne, la base se répare toute seule, très lentement.
     etat.reparer(reparation_seule(d, etat) * pas);
+    // D981 : les stations radar déployées réparent les flottes arrimées.
+    crate::stations::reparer(d, etat, pas);
     crate::reseaux::consommer(etat, &bilan.reseau_conso, pas);
     for (objet, &debit) in &bilan.debits {
         etat.ajouter(objet, debit * pas);

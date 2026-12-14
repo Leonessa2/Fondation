@@ -852,6 +852,58 @@ trouve_avec = []
 trouve_contenu = {}
 pieces = []
 
+# D981 (Jonathan, 14/12, N4 et N5) : les stations des ligues. Seules dans leur flotte, très lentes, jamais de saut ;
+# elles ne servent que déployées. La station radar (Support) voit loin et répare les flottes arrimées ; elle porte des
+# tourelles. La station marchande (Trader) reçoit des cargos comme des Quais de plus. Vendues par AstroCasse aux seuls
+# membres de la ligue. PROVISOIRE (Q-K180) : tous les chiffres.
+[[vaisseau]]
+id = "station_radar"
+code = "SR"
+station = "radar"
+ligue = "support"
+detection_u = 300.0
+usine = "air"
+attaque = "normale"
+armure = "fortifiee"
+attaque_points = 0.0
+defense_points = 30.0
+tourelles = ["normale", "percante", "siege", "magique"]
+protections = ["lourde", "fortifiee"]
+pv = 600.0
+cadence = 0.8
+vitesse_terre_kmh = 3.0
+vitesse_air_kmh = 4.0
+soute_kg = 2000.0
+blindage = 200.0
+transporte = 0
+trouve_avec = []
+trouve_contenu = {}
+pieces = []
+
+[[vaisseau]]
+id = "station_marchande"
+code = "SM"
+station = "marchande"
+ligue = "trader"
+detection_u = 20.0
+usine = "air"
+attaque = "normale"
+armure = "fortifiee"
+attaque_points = 0.0
+defense_points = 20.0
+tourelles = ["normale", "percante"]
+protections = ["lourde"]
+pv = 500.0
+cadence = 0.8
+vitesse_terre_kmh = 3.0
+vitesse_air_kmh = 4.0
+soute_kg = 20000.0
+blindage = 150.0
+transporte = 0
+trouve_avec = []
+trouve_contenu = {}
+pieces = []
+
 # Les équipements (D545, D546). Le niveau d'un véhicule = la somme de ceux de ses équipements, soute
 # comprise. requis = sans lui, le véhicule ne part pas. Chacun a son stockage (stockage_kg) et n'y
 # accepte que ce qui lui est destiné ; c'est ce contenu qui fournit CPU, MW, portance et puissance
@@ -1038,3 +1090,11 @@ portance_kg = 3000.0
 puissance = 0.0
 
 # D841 : les apports des tourelles sont tirés de [tourelles].
+
+# D981 : les stations des ligues. Une flotte arrêtée à arrimage_u d'une station radar déployée y est arrimée :
+# reparation_pct_h points de dégâts réparés par heure de jeu, sur chaque véhicule. Chaque station marchande déployée
+# compte quais_marchande Quais de plus. PROVISOIRE (Q-K180).
+[station]
+arrimage_u = 20.0
+reparation_pct_h = 10.0
+quais_marchande = 2

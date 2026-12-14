@@ -540,6 +540,19 @@ objet = "reparateur"
 compagnie = "astrocasse"
 achat = 4000.0
 
+# D981 : les stations, aux seuls membres de leur ligue. PROVISOIRE (Q-K180) : prix.
+[[article]]
+objet = "station_radar"
+compagnie = "astrocasse"
+ligue = "support"
+achat = 25000.0
+
+[[article]]
+objet = "station_marchande"
+compagnie = "astrocasse"
+ligue = "trader"
+achat = 25000.0
+
 [[article]]
 objet = "chasseur"
 compagnie = "astrocasse"

@@ -2,6 +2,8 @@
 import type { Armure } from "./Armure";
 import type { Attaque } from "./Attaque";
 import type { Domaine } from "./Domaine";
+import type { GenreStation } from "./GenreStation";
+import type { Ligue } from "./Ligue";
 
 export type FicheVaisseau = { id: string, 
 /**
@@ -65,4 +67,12 @@ code: string, attaque: Attaque, attaque_points: number, defense_points: number,
 /**
  * D976 : son réservoir de bord (liquides), en kg ; un équipement Réservoir en ajoute.
  */
-reservoir_kg: number, };
+reservoir_kg: number, 
+/**
+ * D981 : une station de ligue (seule dans sa flotte, déployée ou repliée).
+ */
+station: GenreStation | null, 
+/**
+ * D981 : réservé aux membres de cette ligue (on ne l'active pas sinon).
+ */
+ligue: Ligue | null, };

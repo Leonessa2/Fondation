@@ -57,4 +57,8 @@ chasse?: Chasse,
 /**
  * D959 : le colis qu'elle porte à la gare (D955 : « une flotte, visible et attaquable en route »).
  */
-colis?: ColisAbord, };
+colis?: ColisAbord, 
+/**
+ * D981 : la station de la flotte est déployée (elle sert, mais ne bouge pas).
+ */
+deployee: boolean, };

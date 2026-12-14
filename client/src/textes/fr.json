@@ -663,6 +663,8 @@
       "cuirasse": "Cuirassé",
       "eclaireur": "Éclaireur",
       "reparateur": "Réparateur",
+      "station_radar": "Station radar",
+      "station_marchande": "Station marchande",
       "graham": "Graham",
       "charly": "Savanah"
     },
@@ -1273,6 +1275,8 @@
       "chassis_incompatible": "Le châssis de ce véhicule ne porte pas cette famille de tourelles, ou n’accepte pas cette plaque de blindage.",
       "soute_pleine": "La soute est trop petite.",
       "reservoir_plein": "Le Réservoir de la flotte est plein.",
+      "station_deployee": "La station est déployée : replie-la d’abord.",
+      "station_sans_saut": "Une station ne quitte pas sa planète.",
       "lieu_inaccessible": "Aucun chemin par la terre jusque-là.",
       "prise_par_la_maree": "La marée a pris la flotte : elle attend que la mer change, ou le remorquage.",
       "pas_prise": "La flotte n’est pas prise par la marée.",
@@ -4173,6 +4177,10 @@
       "reservoir_rempli": "Réservoir rempli à la Cuve.",
       "reservoir_vide_fait": "Réservoir vidé dans la Cuve.",
       "a_larret": "À l’arrêt · {lieu}",
+      "station_radar_deployee": "Station radar déployée · {lieu} : elle voit loin et répare les flottes arrêtées près d’elle.",
+      "station_marchande_deployee": "Station marchande déployée · {lieu} : elle reçoit des cargos comme des Quais.",
+      "deployer": "Déployer",
+      "replier": "Replier",
       "prise_maree": "Prise par la marée · {lieu} · libre dans",
       "remorquer": "Remorquage · {tx} TX",
       "remorquee": "Flotte remorquée jusqu’à la base.",
@@ -5084,7 +5092,9 @@
       "cargo": { "terre": "Convoyeur", "air": "Cargo" },
       "ravitailleur": { "terre": "Camion-citerne", "air": "Citerne volante" },
       "logistique": { "terre": "Logisticien", "air": "Train" },
-      "reparateur": { "terre": "Dépanneur", "air": "Atelier volant" }
+      "reparateur": { "terre": "Dépanneur", "air": "Atelier volant" },
+      "station_radar": { "terre": "Station radar", "air": "Station radar" },
+      "station_marchande": { "terre": "Station marchande", "air": "Station marchande" }
     },
     "classes_vaisseaux": {
       "buggy": "Intercepteur",
@@ -5099,7 +5109,9 @@
       "destroyer": "Ligne lourde, attaque magique",
       "cuirasse": "Le plus lourd : siège et blindage",
       "eclaireur": "Voit loin, ouvre la route",
-      "reparateur": "Remet les flottes en état"
+      "reparateur": "Remet les flottes en état",
+      "station_radar": "Support : voit loin, répare les flottes arrimées",
+      "station_marchande": "Trader : reçoit des cargos comme des Quais"
     },
     "vaisseau_fiche": "{classe} · soute {soute} · blindage {blindage}",
     "vaisseau_embarque": " · embarque {n} véhicules",
