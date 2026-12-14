@@ -66,7 +66,7 @@
   // Ce que l'Entrepôt peut mettre en vente.
   const enStock = $derived(
     Object.entries(vue.etat.entrepot as Record<string, number>)
-      .filter(([o, q]) => q > 0 && !interdit(o))
+      .filter(([o, q]) => q >= 1 - 1e-9 && !interdit(o))
       .map(([objet]) => objet)
       .sort((a, b) => nomObjet(a).localeCompare(nomObjet(b))),
   );

@@ -567,3 +567,29 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Trains de la Capitale à la vitesse d'un train** : chaque étape d'un lot dure le temps du train à vide entre les deux nœuds (ou jusqu'au bastion pour livrer), au moins `relais_s` (`livraison_s`) (`logistique::duree_etape`). La prévision `duree_route` (le ravitaillement attendu des bastions) suit.
 - **Tests** : moteur 544 (les tests de l'acheminement comptent avec ces durées), serveur 103 + 42.
 - **Pas fait** : un parcours où le pilleur reste caché, car le banc d'essai force le repérage.
+
+**D963 · 14/12/2026 · La liste du 14/12 (« Problem et idée 14-12-26 ») : tri, réponses de Jonathan, lots 1 à 7 lancés** (Jonathan, 14/12) :
+- **Tri** : 3 bugs (Comptoir et Sellr, LePlein sans validation, AstroCasse qui livre d'office), retouches d'interface (I1 à I20), changements de règles (R1 à R13), nouvelles idées (N1 à N12). Ordre en 20 lots, un commit par lot sur `main`. **Lots 1 à 7 lancés** (bugs, retouches, navigation, Canal Radio, flotte et quai, équipement des véhicules, catalogue des objets) ; les autres attendent.
+- **Générations** : 5 à terme, peut-être plus ; **2 seulement pendant le développement** (D903 tient).
+- **Types d'attaque** : UV devient **Magique** le temps du développement. Les familles Mitrailleuse, Laser, Obus, UV (D841) **disparaissent** au lot « armes et armures ». Six types : Normal, Perçante, Siège, Magique, Chaos, Héros.
+- **Tableau des classes** : les chiffres sont les points d'attaque et de défense par défaut, à équilibrer (au simulateur). Le **Chasseur** prend facilement l'ascendant sur Stockeur, Ravitailleur, Réparateur… ; l'**Intercepteur** est son contre. Équilibrage et contres laissés à Code.
+- **Noms** : la classe « Cargo » devient **Stockeur** ; **Cargo** est le nom du vaisseau volant (Stockeur aérien) ; le Ravitailleur aérien prend un autre nom (à trouver).
+- **Eau** : toutes les planètes sont rendues sans eau ; l'eau s'ajoute par un **calque**.
+- **Essaim jouable** par un humain et par un bot, construit avec la même logique que le joueur (Châssis-Véhicule-Essaim, « Ver de l'Essaim » ; pas de noms venus de StarCraft).
+- **Fluides** : l'Entrepôt de la colonie et des bastions a un **stockage Cuve** pour les liquides ; les flottes ont un bâtiment **Réservoir** (eau, carburant). Consommation **au km**.
+- **Centrale** : la puissance thermique n'est pas prête ; à imaginer ensemble (une **température** qui limite le fonctionnement et le surcadençage).
+- **Dôme** : les générateurs donnent les PV du bouclier, la vitesse de recharge et la consommation.
+- **Monnaies** : chaque planète a sa monnaie qui fluctue légèrement ; seul le **Px** est fixe. **Bureau de change** dans chaque Capitale, avec des frais ; les Traders offrent le change moins cher dans leur Bourse.
+- **Workers et grande quantité** : pas une pénalité visible ; quelque chose d'insidieux (un **temps de chauffe**, par exemple) qui rend la production de masse rentable et pas l'unité.
+- **Prêts** : Floresance (institution de la Capitale) prête à tout le monde ; un Trader peut refuser ou ne pas pouvoir servir tout le monde : concurrence saine. Le prêt du tuto se prend chez Floresance.
+- **Stations (Trader, Support)** : bâtiment qui se déplace très lentement sur la vue Surface, actif seulement **déployé**, **replié** pour bouger ; plusieurs par joueur possible, chacune monopolise une flotte, qui ne contient rien d'autre.
+- **Location** : une **durée**, pas une fin au changement de saison.
+- **Raids en train** : la minute démarre au **premier passage**.
+- **Sous-sol** : la carte du sous-sol reste en essai ; le système par profondeur est pour la **pompe et la foreuse**, comme décrit.
+- **Descriptions d'objets** : les deux de la liste sont des exemples du ton ; Code en écrit dans cet esprit.
+- **Badges** : automatiques ou donnés par l'équipe animation, au bon sens de Code.
+
+**D964 · 14/12/2026 · Lot 1 de la liste du 14/12 : trois bugs** (D963) :
+- **Comptoir** : on ne met plus en vente que des unités entières (le vrac en kg entiers), comme une vente aux compagnies (`comptoir::mettre_en_vente`, refus « QuantiteInvalide » sous 1 ou avec une fraction ; test `le_vrac_se_vend_en_kg_entiers`). Le Comptoir ne propose plus les miettes (moins d'1 kg) qu'une vente à Sellr laisse à l'Entrepôt. Le moteur retirait déjà la marchandise à la vente ; si Jonathan revoit le cas avec plus d'1 kg, il faudra l'objet et la quantité pour le refaire.
+- **LePlein** : choisir le combustible ne déclenche plus rien. Abonnement en cours : un cadre dit ce qui va changer, « Valider : plein au … » (ou « arrêter le plein »), « Garder le réglage actuel ». Sans abonnement : « Souscrire » envoie le choix et l'abonnement ensemble (un lot).
+- **AstroCasse et tous les paniers** : une flotte arrêtée dans la ville du panier l'emporte : « Charger dans … » (sans livraison, achat sur place pour chaque article, D544), avec le poids du panier et la place libre de la soute si elle ne suffit pas ; « Livrer à la base » reste dessous. Le panier n'est plus livré d'office.

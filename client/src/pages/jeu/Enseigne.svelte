@@ -208,14 +208,33 @@
   const combustiblesPlein = articles.filter((x) => x.compagnie === 'total' && x.achat != null).map((x) => x.objet);
   const finPlein = $derived(vue.etat.contrats?.total ?? 0);
   const pleinActif = $derived(finPlein > vue.maintenant);
-  function souscrirePlein() {
-    void agir({ type: 'souscrire_contrat', compagnie: 'total' }, t.plein.fait);
-  }
+  // D964 : choisir le combustible ne fait rien tout seul ; il se valide (sinon, abonnement en cours, le plein partait
+  // aussitôt). Sans abonnement, « Souscrire » envoie le choix avec l'abonnement.
+  let choixPlein = $state<string | null>(null);
+  const pleinVoulu = $derived(choixPlein ?? vue.etat.plein ?? '');
   function choisirPlein(combustible: string) {
-    void agir(
+    choixPlein = combustible === (vue.etat.plein ?? '') ? null : combustible;
+  }
+  async function souscrirePlein() {
+    const combustible = pleinVoulu;
+    if (combustible === '') return;
+    const abonner = { type: 'souscrire_contrat' as const, compagnie: 'total' };
+    const ok = await agir(
+      combustible === (vue.etat.plein ?? '')
+        ? abonner
+        : { type: 'lot', actions: [{ type: 'plein_automatique', combustible }, abonner] },
+      t.plein.fait,
+    );
+    if (ok) choixPlein = null;
+  }
+  async function validerPlein() {
+    if (choixPlein === null) return;
+    const combustible = choixPlein;
+    const ok = await agir(
       { type: 'plein_automatique', combustible: combustible === '' ? null : combustible },
       combustible === '' ? t.plein.arrete : remplir(t.plein.choisi, { nom: nomObjet(combustible) }),
     );
+    if (ok) choixPlein = null;
   }
 
   /** La barre des enseignes : les quartiers, dans l'ordre de la Métropole. */
@@ -376,19 +395,32 @@
           <p class="prix"><b>{nombre(reglesPlein.contrat_tx)}</b> TX</p>
           <label class="requis">
             <span>{te.plein_requis}</span>
-            <select value={vue.etat.plein ?? ''} disabled={jeu.occupe} onchange={(e) => choisirPlein(e.currentTarget.value)}>
-              <option value="">{te.plein_choisis}</option>
+            <select value={pleinVoulu} disabled={jeu.occupe} onchange={(e) => choisirPlein(e.currentTarget.value)}>
+              <option value="">{pleinActif && vue.etat.plein ? te.plein_aucun : te.plein_choisis}</option>
               {#each combustiblesPlein as c (c)}<option value={c}>{nomObjet(c)}</option>{/each}
             </select>
           </label>
-          {#if !vue.etat.plein}
+          {#if pleinActif && choixPlein !== null}
+            <!-- Abonnement en cours : le changement se valide (D964). -->
+            <div class="valider-plein">
+              <p>
+                {choixPlein === ''
+                  ? te.plein_arret
+                  : remplir(te.plein_change, { nom: nomObjet(choixPlein), seuil: reglesPlein.seuil_pct })}
+              </p>
+              <button class="cta" disabled={jeu.occupe} onclick={() => void validerPlein()}>
+                {choixPlein === '' ? te.plein_valider_arret : remplir(te.plein_valider, { nom: nomObjet(choixPlein) })}
+              </button>
+              <button class="garder" disabled={jeu.occupe} onclick={() => (choixPlein = null)}>{te.plein_garder}</button>
+            </div>
+          {:else if pleinVoulu === ''}
             <button class="cta attend" disabled>{te.plein_attend}</button>
           {:else}
             <button
               class="cta"
               class:manque={vue.etat.tx < reglesPlein.contrat_tx}
               disabled={jeu.occupe || vue.etat.tx < reglesPlein.contrat_tx}
-              onclick={souscrirePlein}
+              onclick={() => void souscrirePlein()}
             >
               {vue.etat.tx < reglesPlein.contrat_tx
                 ? remplir(tv.manque, { tx: nombre(reglesPlein.contrat_tx - vue.etat.tx) })
@@ -929,6 +961,27 @@
   }
   .cta:disabled {
     cursor: not-allowed;
+  }
+  .valider-plein {
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--b-clair);
+    border-radius: var(--b-rayon);
+    background: rgba(67, 209, 255, 0.06);
+  }
+  .valider-plein p {
+    margin: 0;
+  }
+  .garder {
+    justify-self: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #b9c9dc;
+    font: 500 12px/1.4 var(--corps);
+    text-decoration: underline;
+    cursor: pointer;
   }
   .cta.attend:disabled {
     background: rgba(255, 255, 255, 0.05);

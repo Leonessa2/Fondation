@@ -18,7 +18,8 @@
   const regles = catalogue.metropole.regles;
 
   const objet = $derived(annonce.objet);
-  const max = $derived((vue.etat.entrepot as Record<string, number>)[objet] ?? 0);
+  // D964 : des unités entières (le vrac en kg entiers) ; les miettes laissées par une vente ne se revendent pas.
+  const max = $derived(Math.floor(((vue.etat.entrepot as Record<string, number>)[objet] ?? 0) + 1e-9));
   const vrac = $derived(fiche(objet)?.vrac ?? false);
   // Un nouvel objet : tout son stock par défaut (un vrac en kg entiers).
   $effect(() => {
@@ -26,7 +27,7 @@
     annonce.quantite = Math.max(1, Math.floor(max + 1e-9));
   });
   const quantiteOk = $derived(
-    annonce.quantite > 0 && annonce.quantite <= max + 1e-9 && (vrac || Number.isInteger(annonce.quantite)),
+    annonce.quantite >= 1 && annonce.quantite <= max && Number.isInteger(annonce.quantite),
   );
   const prixOk = $derived(Number.isInteger(annonce.prix) && annonce.prix >= 1);
 
@@ -61,7 +62,7 @@
     </div>
     <label>
       <span>{vrac ? tv.quantite_kg : t.quantite} <small>{remplir(tv.sur, { n: quantiteCourte(objet, max) })}</small></span>
-      <input type="number" min="1" max={max} step={vrac ? 'any' : 1} bind:value={annonce.quantite} />
+      <input type="number" min="1" max={max} step="1" bind:value={annonce.quantite} />
     </label>
     <label>
       <span>{t.prix}</span>

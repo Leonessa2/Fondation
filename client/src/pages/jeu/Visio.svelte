@@ -5,6 +5,7 @@
   // le joueur examine (son Hexatag, une offre de rachat) et, dessous, les cargos en route (D529).
   import { agir, contenuCargo, enStock, fiche, jeu, libelleQuantite, nomObjet } from '../../lib/base.svelte';
   import { nomPoint } from '../../lib/carte';
+  import { flottesFormees, nomFlotte, soute, souteMax, villeDe as villeDeFlotte } from '../../lib/flottes';
   import { CHEMIN_PLANETE, cheminCompagnie, cheminVille } from '../../lib/ecrans';
   import {
     deMarque,
@@ -241,6 +242,29 @@
         ville: villePanier.id,
       },
       remplir(tv.commande_faite, { compagnie: nomCompagnie(enseigne), temps: trajet(villePanier.delai_s) }),
+    );
+    if (ok) viderPanier(enseigne);
+  }
+  // D964 : une flotte arrêtée dans la ville du panier l'emporte dans sa soute, sans livraison (D544) ; le panier n'est
+  // plus livré d'office à la base.
+  const flottePanier = $derived(
+    panier === null ? null : (flottesFormees(vue).find((f) => villeDeFlotte(f.flotte) === villePanier.id) ?? null),
+  );
+  const poidsPanier = $derived(
+    comptePan === null ? 0 : comptePan.lignes.reduce((s, l) => s + l.quantite * (fiche(l.objet)?.poids_kg ?? 1), 0),
+  );
+  const libresPanier = $derived(flottePanier === null ? 0 : souteMax(flottePanier.flotte) - soute(flottePanier.flotte));
+  const coutEmporter = $derived(comptePan === null ? 0 : comptePan.total - comptePan.livraison);
+  async function emporterPanier() {
+    if (panier === null || comptePan === null || flottePanier === null || comptePan.lignes.length === 0) return;
+    const enseigne = panier.enseigne;
+    const numero = flottePanier.numero;
+    const ok = await agir(
+      {
+        type: 'lot',
+        actions: comptePan.lignes.map(({ objet, quantite }) => ({ type: 'acheter_sur_place' as const, flotte: numero, objet, quantite })),
+      },
+      remplir(tv.panier_emporte, { nom: nomFlotte(vue, numero) }),
     );
     if (ok) viderPanier(enseigne);
   }
@@ -700,8 +724,21 @@
           </button>
           <VersSellr {vue} ville={villePanier} manques={[['', comptePan.total - vue.etat.tx]]} />
         {:else}
-          <button class="btn plein" disabled={jeu.occupe || quaisPris} onclick={commanderPanier}>
-            {remplir(tv.commander, { tx: nombre(comptePan.total) })}
+          {#if flottePanier !== null}
+            <!-- D964 : la flotte à quai emporte le panier ; la livraison à la base reste possible dessous. -->
+            <button
+              class="btn plein"
+              disabled={jeu.occupe || coutEmporter > vue.etat.tx || poidsPanier > libresPanier + 1e-6}
+              onclick={() => void emporterPanier()}
+            >
+              {remplir(tv.panier_emporter, { nom: nomFlotte(vue, flottePanier.numero), tx: nombre(coutEmporter) })}
+            </button>
+            {#if poidsPanier > libresPanier + 1e-6}
+              <p class="petit"><span class="manque">{remplir(tv.panier_soute, { kg: nombre(Math.ceil(poidsPanier)), libres: nombre(Math.max(0, Math.floor(libresPanier))) })}</span></p>
+            {/if}
+          {/if}
+          <button class={flottePanier === null ? 'btn plein' : 'btn'} disabled={jeu.occupe || quaisPris} onclick={commanderPanier}>
+            {remplir(flottePanier === null ? tv.commander : tv.commander_base, { tx: nombre(comptePan.total) })}
           </button>
         {/if}
         {#if autresPaniers.length > 0}

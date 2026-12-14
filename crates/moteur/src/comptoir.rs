@@ -42,11 +42,13 @@ pub fn mettre_en_vente(
     if etat.tutoriel < TUTO_LIBRE {
         return Err(Refus::DemandeInvalide);
     }
-    let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
+    d.objet(objet).ok_or(Refus::PasEnVente)?;
     if interdit(d, objet) {
         return Err(Refus::InterditAuComptoir);
     }
-    if !actions::quantite_valide(quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
+    // D964 : des unités entières, le vrac en kg entiers, comme une vente aux compagnies ; les miettes qu'une vente à
+    // Sellr laisse à l'Entrepôt ne se revendent pas ici.
+    if !actions::quantite_valide(quantite) || quantite < 1.0 || quantite.fract() != 0.0 {
         return Err(Refus::QuantiteInvalide);
     }
     if !(1..=1_000_000_000).contains(&prix_tx) {
@@ -198,6 +200,26 @@ mod tests {
         );
         assert_eq!(vendeur.stock("aliarium"), 10.0);
         assert!(interdit(d, "graham") && interdit(d, "humain") && !interdit(d, "plaque"));
+    }
+
+    /// D964 : les miettes qu'une vente à Sellr laisse à l'Entrepôt (moins d'1 kg) ne se revendent pas au Comptoir.
+    #[test]
+    fn le_vrac_se_vend_en_kg_entiers() {
+        let d = donnees();
+        let mut vendeur = EtatBase::neuve(0);
+        vendeur.tutoriel = crate::etat::TUTO_LIBRE;
+        vendeur.ajouter("minerai_brut", 0.6);
+        assert_eq!(
+            mettre_en_vente(d, &mut vendeur, "minerai_brut", 0.6, 10),
+            Err(Refus::QuantiteInvalide)
+        );
+        vendeur.ajouter("minerai_brut", 2.0);
+        assert_eq!(
+            mettre_en_vente(d, &mut vendeur, "minerai_brut", 1.5, 10),
+            Err(Refus::QuantiteInvalide)
+        );
+        mettre_en_vente(d, &mut vendeur, "minerai_brut", 2.0, 10).unwrap();
+        assert!((vendeur.stock("minerai_brut") - 0.6).abs() < 1e-9);
     }
 
     #[test]
