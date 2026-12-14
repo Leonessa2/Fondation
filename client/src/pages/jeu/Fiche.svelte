@@ -1122,7 +1122,7 @@
             <dl class="kvl">
               <dt>PV</dt>
               <dd>{nombre(g?.pv ?? 0)}</dd>
-              <dt>{textes.jeu.defense.generateurs}</dt>
+              <dt>{t.generateur_recharge}</dt>
               <dd>+{nombre(g?.recharge_pv_h ?? 0, 1)} PV/h</dd>
               <dt>{t.consomme}</dt>
               <dd>{mw(g?.mw ?? 0)}</dd>

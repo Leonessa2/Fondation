@@ -112,7 +112,7 @@
       remplir(textes.jeu.metropole.emporte, { nom: nomFlotte(vue, numero), quoi: libelleQuantite(article.objet, q) }),
     );
   }
-  /** Ce que le joueur en a : Entrepôt, Centrale, et les véhicules du hangar (D750 : le Buggy est déjà là). */
+  /** Ce que le joueur en a : Entrepôt, Centrale, et les véhicules du hangar (D750 : le Fox, ex-Buggy, est déjà là). */
   function possede(objet: string): number {
     const centrale = (vue.etat.centrale.stock as Record<string, number | undefined>)[objet] ?? 0;
     const hangar = vue.etat.hangar.filter((v) => v.modele === objet).length;

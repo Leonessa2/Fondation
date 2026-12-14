@@ -15,6 +15,11 @@ export type ReglesCombat = { salves_max: number,
  */
 pv_reference: number, 
 /**
+ * D975 : la puissance d'un point d'attaque du châssis (l'arme de bord, avec un Poste de combat), et le blindage d'un
+ * point de défense.
+ */
+puissance_point_chassis: number, blindage_point_chassis: number, 
+/**
  * Chance qu'un tir touche.
  */
 precision: number, facteur_degats: number, 

@@ -659,10 +659,11 @@ mod tests {
             rencontre(d, &etat, 0, depuis, &raid, raid.arrivee).unwrap(),
             None
         );
-        // Une flotte sans arme ne part pas.
+        // Une flotte sans arme (ni tourelle, ni Poste de combat pour l'arme de bord, D975) ne part pas.
         let (mut sans, depuis, raid) = situation(0);
         for v in &mut sans.flottes[0].vaisseaux {
             v.contenus.remove("veh_combat");
+            v.equipements.retain(|e| e != "veh_combat");
         }
         assert_eq!(
             rencontre(d, &sans, 0, depuis, &raid, 1_000),

@@ -513,6 +513,27 @@ objet = "maraudeur"
 compagnie = "astrocasse"
 achat = 3500.0
 
+# D975 : les nouvelles classes, en coque nue. PROVISOIRE (Q-K175) : prix.
+[[article]]
+objet = "destroyer"
+compagnie = "astrocasse"
+achat = 9000.0
+
+[[article]]
+objet = "cuirasse"
+compagnie = "astrocasse"
+achat = 20000.0
+
+[[article]]
+objet = "eclaireur"
+compagnie = "astrocasse"
+achat = 2500.0
+
+[[article]]
+objet = "reparateur"
+compagnie = "astrocasse"
+achat = 4000.0
+
 [[article]]
 objet = "chasseur"
 compagnie = "astrocasse"

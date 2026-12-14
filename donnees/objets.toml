@@ -392,6 +392,31 @@ categorie = "vaisseau"
 vrac = false
 poids_kg = 1800.0
 
+# D975 : les classes de la nomenclature militaire de Jonathan. PROVISOIRE (Q-K175) : poids.
+[[objet]]
+id = "destroyer"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 3000.0
+
+[[objet]]
+id = "cuirasse"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 6000.0
+
+[[objet]]
+id = "eclaireur"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 900.0
+
+[[objet]]
+id = "reparateur"
+categorie = "vaisseau"
+vrac = false
+poids_kg = 1600.0
+
 [[objet]]
 id = "chasseur"
 categorie = "vaisseau"

@@ -1056,6 +1056,10 @@ pub struct ReglesCombat {
     pub salves_max: usize,
     /// D973 : les PV d'un châssis comptent par rapport à ceux-ci (un châssis à 200 PV prend deux fois moins de dégâts).
     pub pv_reference: f64,
+    /// D975 : la puissance d'un point d'attaque du châssis (l'arme de bord, avec un Poste de combat), et le blindage d'un
+    /// point de défense.
+    pub puissance_point_chassis: f64,
+    pub blindage_point_chassis: f64,
     /// Chance qu'un tir touche.
     pub precision: f64,
     pub facteur_degats: f64,
@@ -1344,6 +1348,20 @@ pub struct FicheVaisseau {
     /// D973 : sa cadence : la puissance de ses tourelles est multipliée par elle.
     #[serde(default = "cadence_defaut")]
     pub cadence: f64,
+    /// D975 (nomenclature militaire de Jonathan, 14/12) : le code de sa classe (IN, CH, MA…), son type d'attaque et ses
+    /// points d'attaque et de défense par défaut.
+    #[serde(default)]
+    pub code: String,
+    #[serde(default = "attaque_defaut")]
+    pub attaque: crate::armes::Attaque,
+    #[serde(default)]
+    pub attaque_points: f64,
+    #[serde(default)]
+    pub defense_points: f64,
+}
+
+fn attaque_defaut() -> crate::armes::Attaque {
+    crate::armes::Attaque::Normale
 }
 
 fn pv_defaut() -> f64 {

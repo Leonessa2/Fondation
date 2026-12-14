@@ -516,6 +516,9 @@
           <div><dt>{tv.attaque}</dt><dd>{typesAttaque.length > 0 ? typesAttaque.map((a) => attaquesNoms[a] ?? a).join(', ') : tv.sans_arme}</dd></div>
           <div><dt>{tv.armure}</dt><dd>{armure ? (armuresNoms[armure] ?? armure) : '—'}</dd></div>
           {#if chassis}
+            <!-- D975 : le code de la nomenclature (classe, environnement, génération : IN-T10). -->
+            <div><dt>{tv.code}</dt><dd class="mono">{chassis.code}-{domaineVaisseau(vehicule) === 'air' ? 'A' : 'T'}10</dd></div>
+            <div><dt>{tv.points}</dt><dd>{nombre(chassis.attaque_points)} / {nombre(chassis.defense_points)}</dd></div>
             <!-- D973 : ce que le châssis permet. -->
             <div><dt>{tv.pv}</dt><dd>{nombre(chassis.pv)}</dd></div>
             <div><dt>{tv.cadence}</dt><dd>× {nombre(chassis.cadence, 2)}</dd></div>

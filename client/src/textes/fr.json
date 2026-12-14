@@ -551,7 +551,7 @@
       "economiseur": "Économiseur",
       "refroidisseur": "Refroidisseur",
       "hexatag": "Hexatag",
-      "buggy": "Buggy",
+      "buggy": "Fox",
       "robx_0": "Robot d’entretien",
       "teidite": "Téidite",
       "aliarium": "Aliarium",
@@ -648,9 +648,13 @@
       "bombardier": "Bombardier",
       "furtif": "Furtif",
       "porte_vaisseaux": "Porte-vaisseaux",
-      "cargo": "Cargo",
+      "cargo": "Stockeur",
       "ravitailleur": "Ravitailleur",
       "logistique": "Logistique",
+      "destroyer": "Destroyer",
+      "cuirasse": "Cuirassé",
+      "eclaireur": "Éclaireur",
+      "reparateur": "Réparateur",
       "graham": "Graham",
       "charly": "Savanah"
     },
@@ -1863,6 +1867,7 @@
       "titre_generateur": "Générateur de bouclier",
       "generateur_ranger": "Retirer vers l’Entrepôt",
       "generateur_aide": "Le bouclier perd les PV de ce générateur.",
+      "generateur_recharge": "Recharge",
       "generateur_pose": "{nom} posé dans le Dôme.",
       "dome": "Dôme",
       "titre_installer": "Installer",
@@ -1990,7 +1995,7 @@
         },
         "flotte": {
           "titre": "Première flotte",
-          "texte": "Le Buggy reprend la route, monté avec les pièces du Quai."
+          "texte": "Le Fox reprend la route, monté avec les pièces du Quai."
         },
         "livraison": {
           "titre": "Caisses livrées à Port-Sélène",
@@ -2744,7 +2749,7 @@
           {
             "code": "E22M1",
             "voix": "ia",
-            "texte": "Le Spatioport répond. Ses hangars sont vides, sauf un : il y reste la carcasse d’un Buggy. Clique dessus.",
+            "texte": "Le Spatioport répond. Ses hangars sont vides, sauf un : il y reste la carcasse d’un Fox. Clique dessus.",
             "attend": "carcasse"
           },
           {
@@ -2762,7 +2767,7 @@
           {
             "code": "E22M4",
             "voix": "ia",
-            "texte": "Une flotte peut réunir plusieurs véhicules. On n’en a qu’un : choisis le Buggy, puis forme la flotte."
+            "texte": "Une flotte peut réunir plusieurs véhicules. On n’en a qu’un : choisis le Fox, puis forme la flotte."
           }
         ],
         "26": [
@@ -2770,12 +2775,12 @@
             "code": "E22M4B",
             "voix": "ia",
             "attend": "vehicule",
-            "texte": "Voici le résumé de la flotte : il réunit tous ses véhicules. C’est la flotte qui voyage. Clique sur le Buggy pour ouvrir sa vue Composant."
+            "texte": "Voici le résumé de la flotte : il réunit tous ses véhicules. C’est la flotte qui voyage. Clique sur le Fox pour ouvrir sa vue Composant."
           },
           {
             "code": "E22M5",
             "voix": "ia",
-            "texte": "La flotte prend le nom de son véhicule : Buggy. Voici sa vue Composant : ses équipements, ce qu’ils consomment, ce qu’ils donnent.",
+            "texte": "La flotte prend le nom de son véhicule : Fox. Voici sa vue Composant : ses équipements, ce qu’ils consomment, ce qu’ils donnent.",
             "montre": "vehicule:nom"
           },
           {
@@ -2805,14 +2810,14 @@
           {
             "code": "E22M9",
             "voix": "ia",
-            "texte": "Le Buggy est à quai. Charge tout ce qui lui manque : le générateur, le moteur, deux cellules d’énergie et un Moteur M4."
+            "texte": "Le Fox est à quai. Charge tout ce qui lui manque : le générateur, le moteur, deux cellules d’énergie et un Moteur M4."
           }
         ],
         "27": [
           {
             "code": "E22M10",
             "voix": "ia",
-            "texte": "Les pièces sont à bord. Retourne voir le Buggy : ouvre sa flotte, puis clique sur lui.",
+            "texte": "Les pièces sont à bord. Retourne voir le Fox : ouvre sa flotte, puis clique sur lui.",
             "attend": "vehicule"
           },
           {
@@ -2844,7 +2849,7 @@
             "code": "E23M1D",
             "voix": "ia",
             "montre": "vehicule:masse",
-            "texte": "Et la masse : la carcasse, ses équipements, ce qu’ils contiennent et la soute. Le Moteur M4 tire 3 t ; au-delà, le Buggy ne bouge plus."
+            "texte": "Et la masse : la carcasse, ses équipements, ce qu’ils contiennent et la soute. Le Moteur M4 tire 3 t ; au-delà, le Fox ne bouge plus."
           },
           {
             "code": "E23M1E",
@@ -2862,12 +2867,12 @@
           {
             "code": "E23M3",
             "voix": "ia",
-            "texte": "La ligne droite n’est pas toujours la meilleure route : en montagne, le Buggy va deux fois et demie moins vite. Montre-moi la destination, je calcule le meilleur trajet."
+            "texte": "La ligne droite n’est pas toujours la meilleure route : en montagne, le Fox va deux fois et demie moins vite. Montre-moi la destination, je calcule le meilleur trajet."
           },
           {
             "code": "E23M4",
             "voix": "ia",
-            "texte": "Le Buggy roule, il ne nage pas. L’eau profonde est interdite à tous les véhicules terrestres."
+            "texte": "Le Fox roule, il ne nage pas. L’eau profonde est interdite à tous les véhicules terrestres."
           },
           {
             "code": "E23M5",
@@ -2884,14 +2889,14 @@
           {
             "code": "E23M7",
             "voix": "ia",
-            "texte": "La ligne bleue, c’est le trajet que j’ai calculé, avec sa durée. Envoie le Buggy !"
+            "texte": "La ligne bleue, c’est le trajet que j’ai calculé, avec sa durée. Envoie le Fox !"
           }
         ],
         "29": [
           {
             "code": "E24M1",
             "voix": "ia",
-            "texte": "C’est parti ! Suis le Buggy sur la carte : son temps d’arrivée s’affiche en bas."
+            "texte": "C’est parti ! Suis le Fox sur la carte : son temps d’arrivée s’affiche en bas."
           }
         ],
         "30": [
@@ -2910,7 +2915,7 @@
           {
             "code": "E26M1",
             "voix": "ia",
-            "texte": "400 kg dans la soute, le Buggy est presque plein. Direction Port-Sélène : clique sur la Métropole, puis envoie la flotte."
+            "texte": "400 kg dans la soute, le Fox est presque plein. Direction Port-Sélène : clique sur la Métropole, puis envoie la flotte."
           }
         ],
         "32": [
@@ -2924,7 +2929,7 @@
           {
             "code": "E28M1",
             "voix": "ia",
-            "texte": "Regarde-la bien. Contre une horde, un Buggy sans arme n’a aucune chance : le véhicule tombe à 0 %, la cargaison est perdue. Personne n’en revient avec ses caisses.",
+            "texte": "Regarde-la bien. Contre une horde, un Fox sans arme n’a aucune chance : le véhicule tombe à 0 %, la cargaison est perdue. Personne n’en revient avec ses caisses.",
             "montre": "carte:horde"
           },
           {
@@ -3010,7 +3015,7 @@
           {
             "code": "E33M3",
             "voix": "ia",
-            "texte": "Le Buggy rentre tout seul : reviens à la base.",
+            "texte": "Le Fox rentre tout seul : reviens à la base.",
             "attend": "base"
           },
           {
@@ -3030,7 +3035,7 @@
           {
             "code": "E35M1",
             "voix": "ia",
-            "texte": "Au tour du carburant. Ouvre la page du Buggy et décharge-le : il doit être rentré."
+            "texte": "Au tour du carburant. Ouvre la page du Fox et décharge-le : il doit être rentré."
           }
         ],
         "41": [
@@ -4307,6 +4312,8 @@
       "niveau_max": "Niveau maximal",
       "ameliorer_fiche": "Améliorer maintenant",
       "bouton_equipement": "Équipement",
+      "code": "Code",
+      "points": "Points att. / déf.",
       "pv": "PV",
       "cadence": "Cadence",
       "tourelles_possibles": "Tourelles",
@@ -5042,8 +5049,19 @@
       "portees": { "cac": "corps à corps", "distance": "distance" }
     },
     "variantes_vaisseaux": {
-      "buggy": { "terre": "Buggy" },
-      "cargo": { "terre": "Camion", "air": "X38" }
+      "buggy": { "terre": "Fox", "air": "Frelon" },
+      "chasseur": { "terre": "Raptor", "air": "Faucon" },
+      "maraudeur": { "terre": "Ravageur", "air": "Harpie" },
+      "bombardier": { "terre": "Bombarde", "air": "Hérisson" },
+      "destroyer": { "terre": "Annihilateur", "air": "Faucheur" },
+      "cuirasse": { "terre": "Titan", "air": "Valkyrie" },
+      "furtif": { "terre": "Spectre", "air": "Phantom" },
+      "eclaireur": { "terre": "Pisteur", "air": "Sentinelle" },
+      "porte_vaisseaux": { "terre": "Transporteur blindé", "air": "Porte-aéronefs" },
+      "cargo": { "terre": "Convoyeur", "air": "Cargo" },
+      "ravitailleur": { "terre": "Camion-citerne", "air": "Citerne volante" },
+      "logistique": { "terre": "Logisticien", "air": "Train" },
+      "reparateur": { "terre": "Dépanneur", "air": "Atelier volant" }
     },
     "classes_vaisseaux": {
       "buggy": "Intercepteur",
@@ -5054,7 +5072,11 @@
       "porte_vaisseaux": "Embarque d’autres appareils",
       "cargo": "Stockeur : grande soute",
       "ravitailleur": "Carburant et vivres pour les flottes",
-      "logistique": "Transport et grue de chantier"
+      "logistique": "Transport et grue de chantier",
+      "destroyer": "Ligne lourde, attaque magique",
+      "cuirasse": "Le plus lourd : siège et blindage",
+      "eclaireur": "Voit loin, ouvre la route",
+      "reparateur": "Remet les flottes en état"
     },
     "vaisseau_fiche": "{classe} · soute {soute} · blindage {blindage}",
     "vaisseau_embarque": " · embarque {n} véhicules",
@@ -5619,7 +5641,7 @@
         "cartographie": "Cartographie"
       },
       "effets": {
-        "navigation": "Pilote : toute la flotte roule {pct} % plus vite (92 → 101 km/h pour un Buggy).",
+        "navigation": "Pilote : toute la flotte roule {pct} % plus vite (92 → 101 km/h pour un Fox).",
         "cartographie": "Cartographie le trajet : des choses à récupérer apparaissent à moins de {km} km du chemin, visibles de toi seul un moment, puis de tous."
       },
       "regle": "Placé au poste de navigation, la compétence agit pendant les trajets et fatigue ; à 0 % elle s’éteint jusqu’au repos à la base.",

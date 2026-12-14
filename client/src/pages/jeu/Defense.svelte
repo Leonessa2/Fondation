@@ -287,6 +287,7 @@
     }
   }
   .charge {
+    grid-column: 1 / -1;
     display: grid;
     grid-template-columns: auto 1fr auto;
     gap: 8px;

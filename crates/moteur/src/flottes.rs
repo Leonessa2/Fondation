@@ -337,6 +337,21 @@ impl Vaisseau {
         Ok(())
     }
 
+    /// D975 : vrai s'il a de quoi tirer : une arme dans ses équipements, ou l'arme de bord de son châssis (ses points
+    /// d'attaque), avec un Poste de combat monté.
+    pub fn arme(&self, d: &Donnees) -> bool {
+        self.apports(d).puissance > 0.0 || self.attaque_de_bord(d) > 0.0
+    }
+
+    /// D975 : la puissance de l'arme de bord du châssis (points d'attaque), s'il a un Poste de combat ; sinon 0.
+    pub fn attaque_de_bord(&self, d: &Donnees) -> f64 {
+        let poste = self.equipements.iter().any(|e| e == "veh_combat");
+        match d.flottes.vaisseau(&self.modele) {
+            Some(f) if poste => f.attaque_points * d.flottes.combat.puissance_point_chassis,
+            _ => 0.0,
+        }
+    }
+
     /// D973 : vrai si son châssis accepte cet objet : une tourelle d'une famille qu'il porte, une plaque d'une armure
     /// qu'il accepte ; tout le reste, oui.
     pub fn porte(&self, d: &Donnees, objet: &str) -> bool {

@@ -378,14 +378,15 @@
       vole, jamais les deux, sauf des terrestres embarqués dans des aériens qui ont la place.
     </p>
     <table>
-      <thead><tr><th></th><th>Type</th><th>Classe</th><th>Terrestre</th><th>Aérien</th><th>Vitesse sol / air</th><th>Soute</th><th>Blindage</th><th>Armure</th><th>Détection</th><th>Embarque</th><th>PV</th><th>Cadence</th><th>Tourelles</th><th>Plaques</th></tr></thead>
+      <thead><tr><th></th><th>Type</th><th>Classe</th><th>Terrestre</th><th>Aérien</th><th>Vitesse sol / air</th><th>Soute</th><th>Code</th><th>Attaque</th><th>Points att. / déf.</th><th>Blindage</th><th>Armure</th><th>Détection</th><th>Embarque</th><th>PV</th><th>Cadence</th><th>Tourelles</th><th>Plaques</th></tr></thead>
       <tbody>
         {#each c.flottes.vaisseau.filter((v) => garde(v.id, nomObjet(v.id), classes[v.id])) as v (v.id)}
           <tr>
             {@render vignette(photoObjet(v.id))}
             <td>{nomObjet(v.id)}<br /><span class="id">{v.id}</span></td><td class="petit">{classes[v.id] ?? '—'}</td>
             <td>{variantes[v.id]?.terre ?? `${nomObjet(v.id)} terrestre`}</td><td>{variantes[v.id]?.air ?? `${nomObjet(v.id)} aérien`}</td>
-            <td>{nombre(v.vitesse_terre_kmh)} / {nombre(v.vitesse_air_kmh)} km/h</td><td>{nombre(v.soute_kg)} kg</td><td>{nombre(v.blindage)}</td>
+            <td>{nombre(v.vitesse_terre_kmh)} / {nombre(v.vitesse_air_kmh)} km/h</td><td>{nombre(v.soute_kg)} kg</td><td>{v.code}</td><td>{attaques[v.attaque]}</td><td>{nombre(v.attaque_points)} / {nombre(v.defense_points)}</td>
+            <td>{nombre(v.blindage)}</td>
             <td>{armures[v.armure]}</td><td>{nombre(v.detection_u * c.flottes.regles.km_par_u, 1)} km</td><td>{v.transporte || '—'}</td>
             <td>{nombre(v.pv)}</td><td>× {nombre(v.cadence, 2)}</td>
             <td class="petit">{v.tourelles.map((f) => armes.familles[f as keyof typeof armes.familles] ?? f).join(', ') || 'toutes'}</td>
@@ -395,9 +396,17 @@
       </tbody>
     </table>
     <p class="note">
-      Les neuf types : Maraudeur, Chasseur, Intercepteur (le Buggy), Bombardier, Porte-vaisseaux, Furtif, Stockeur (le Cargo), Ravitailleur,
-      Logistique. Le Buggy de la prise en main reste terrestre (un Moteur). <i>Pas encore dans le jeu</i> : un Intercepteur à acheter à part
-      du Buggy, et les noms des versions terrestres et aériennes autres que Camion et X38.
+      Les treize classes (D975, nomenclature de Jonathan) : Intercepteur (IN, le Fox, ex-Buggy), Chasseur (CH), Maraudeur (MA),
+      Bombardier (BO), Destroyer (DE), Cuirassé (CU), Furtif (FU), Éclaireur (EC), Porte-vaisseaux (PV), Stockeur (ST ; l'aérien
+      s'appelle Cargo), Ravitailleur (RV), Logistique (LO), Réparateur (RE). Chaque véhicule a un nom terrestre et un nom aérien, et un
+      code : classe, environnement (T terrestre, A aérien ; plus tard M maritime, S souterrain), génération (10 pour la Gen I, 20 pour la
+      Gen II) : <b>IN-T10</b> est un Fox de première génération. Le Fox de la prise en main reste terrestre (un Moteur).
+      Points d'attaque et de défense par défaut (tableau de Jonathan) : l'arme de bord du châssis, de son type d'attaque, tire avec un
+      Poste de combat monté ({nombre(c.flottes.combat.puissance_point_chassis)} de puissance par point ; elle vise le sol et les airs, sauf
+      le Siège) ; chaque point de défense ajoute {nombre(c.flottes.combat.blindage_point_chassis)} au blindage. Les classes de soutien n'ont
+      pas de points d'attaque : le Chasseur prend l'ascendant sur elles, l'Intercepteur est le contre du Chasseur (vérifié par un test).
+      <i>Pas encore dans le jeu</i> : le rôle du Réparateur (réparer) et de l'Éclaireur (au-delà de sa grande détection), les
+      environnements maritime et souterrain.
     </p>
     <p class="note">
       <b>Le châssis décide</b> (D973) : les familles de tourelles qu’il porte, les plaques de blindage qu’il accepte dans sa

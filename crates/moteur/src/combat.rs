@@ -221,7 +221,7 @@ pub fn combattants(d: &Donnees, flotte: &Flotte) -> Vec<usize> {
         .vaisseaux
         .iter()
         .enumerate()
-        .filter(|(_, v)| v.degats_pct < 100.0 && v.apports(d).puissance > 0.0)
+        .filter(|(_, v)| v.degats_pct < 100.0 && v.arme(d))
         .map(|(i, _)| i)
         .collect()
 }
@@ -435,13 +435,32 @@ pub(crate) fn profil_vehicule(
             },
         );
     }
+    // D975 : l'arme de bord du châssis (ses points d'attaque, de son type d'attaque), avec un Poste de combat. Elle vise
+    // le sol et les airs (l'Intercepteur au sol est le contre du Chasseur), sauf le Siège : le sol seulement.
+    let bord = v.attaque_de_bord(d);
+    if let (Some(f), true) = (fiche, bord > 0.0) {
+        crate::armes::cumuler(
+            &mut armes,
+            Arme {
+                puissance: bord * r.puissance_par_point,
+                attaque: f.attaque,
+                contre: if f.attaque == Attaque::Siege {
+                    vec![Contre::Sol]
+                } else {
+                    vec![Contre::Sol, Contre::Air]
+                },
+            },
+        );
+    }
     // D973 : la cadence du châssis multiplie la puissance de ses tourelles ; ses plaques donnent l'armure et du blindage.
     let cadence = fiche.map_or(1.0, |f| f.cadence);
     for arme in &mut armes {
         arme.puissance *= cadence;
     }
     let (armure, plaques) = v.armure_et_plaques(d);
-    let blindage = blindage + plaques;
+    // D975 : et les points de défense du châssis.
+    let blindage =
+        blindage + plaques + fiche.map_or(0.0, |f| f.defense_points * r.blindage_point_chassis);
     Profil {
         armes,
         armure,
@@ -1328,6 +1347,59 @@ mod tests {
         assert_eq!(tours(&sans), 0);
     }
 
+    /// D975 (Jonathan, Q3 : « le chasseur doit prendre facilement l'ascendant sur cargo, ravitailleur, réparateur…
+    /// l'intercepteur doit être son contre ») : en duel, châssis nus avec leur Poste de combat (l'arme de bord seule),
+    /// sur 20 tirages.
+    #[test]
+    fn les_contres_de_la_nomenclature() {
+        let d = donnees();
+        let duel = |a: &str, b: &str| -> usize {
+            let mut gagne = 0;
+            for graine in 0..20u64 {
+                let mut stock = BTreeMap::new();
+                let mut profils = Vec::new();
+                let mut unites = Vec::new();
+                for (modele, camp) in [(a, Camp::Assaillant), (b, Camp::Defenseur)] {
+                    let mut v = Vaisseau::d_usine(d, modele);
+                    v.equipements.push("veh_combat".into());
+                    profils.push(profil_vehicule(d, &v, &mut stock));
+                    unites.push(UniteCombat {
+                        camp,
+                        genre: "tank".into(),
+                        vaisseau: None,
+                    });
+                }
+                let regle = Cible {
+                    genre: "tank",
+                    gardes: &[],
+                    gardes_max: 0,
+                };
+                let (sante, _) = echanger(
+                    d,
+                    &unites,
+                    &profils,
+                    vec![1.0, 1.0],
+                    &regle,
+                    Hasard::nouveau(graine as i64, 7, 7),
+                    None,
+                );
+                let fin = sante.last().unwrap();
+                if fin[0] > fin[1] {
+                    gagne += 1;
+                }
+            }
+            gagne
+        };
+        assert!(
+            duel("buggy", "chasseur") >= 15,
+            "l'intercepteur contre le chasseur"
+        );
+        for proie in ["cargo", "ravitailleur", "reparateur"] {
+            let n = duel("chasseur", proie);
+            assert!(n >= 15, "le chasseur contre {proie} : {n} / 20");
+        }
+    }
+
     #[test]
     fn le_combat_se_rejoue_a_l_identique() {
         let d = donnees();
@@ -1336,8 +1408,12 @@ mod tests {
             jouer(d, &f, 0, 1, 2, 1.0, 42),
             jouer(d, &f, 0, 1, 2, 1.0, 42)
         );
-        // Sans tourelle, personne ne se bat.
-        assert!(combattants(d, &flotte(1, 0)).is_empty());
+        // Sans tourelle, le Poste de combat garde l'arme de bord du châssis (D975) ; sans Poste de combat, personne
+        // ne se bat.
+        let mut nue = flotte(1, 0);
+        assert_eq!(combattants(d, &nue), vec![0]);
+        nue.vaisseaux[0].equipements.retain(|e| e != "veh_combat");
+        assert!(combattants(d, &nue).is_empty());
         let c = jouer(d, &f, 0, 1, 2, 1.0, 42);
         assert_eq!(c.sante.len(), c.salves.len() + 1);
         assert!(c.salves.len() <= d.flottes.combat.salves_max);
