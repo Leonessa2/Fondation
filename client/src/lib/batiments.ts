@@ -642,6 +642,8 @@ export function accepte(catalogue: Donnees, batiment: IdBatiment, objet: string)
 export function batimentDuModule(catalogue: Donnees, objet: string): IdBatiment | null {
   if (objet === catalogue.production.recycleur.module_auto) return 'recycleur';
   if (catalogue.production.chantier.recette.some((r) => r.module === objet)) return 'chantier';
+  // D978 : le Packageur se pose au Chantier.
+  if (objet === catalogue.production.chantier.packageur) return 'chantier';
   return null;
 }
 

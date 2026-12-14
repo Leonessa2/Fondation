@@ -96,6 +96,13 @@ pub fn emballer(
     if contenu.is_empty() || contenu.len() > r.objets_max {
         return Err(Refus::DemandeInvalide);
     }
+    // D978 : on emballe avec le Packageur, un module du Chantier.
+    if !etat.module_pose(
+        crate::types::IdBatiment::Chantier,
+        &d.production.chantier.packageur,
+    ) {
+        return Err(Refus::PackageurRequis);
+    }
     let mut poids = 0.0;
     for (objet, &quantite) in contenu {
         let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
@@ -1210,6 +1217,15 @@ mod tests {
         let mut contenu = BTreeMap::new();
         contenu.insert("munitions".to_string(), 200.0);
         contenu.insert("plaque".to_string(), 5.0);
+        // D978 : sans le Packageur au Chantier, on n'emballe pas.
+        assert_eq!(
+            emballer(d, &mut etat, &contenu),
+            Err(Refus::PackageurRequis)
+        );
+        etat.modules.insert(
+            crate::types::IdBatiment::Chantier,
+            vec![d.production.chantier.packageur.clone()],
+        );
         // Il manque une plaque : rien ne bouge, même pas les munitions.
         assert_eq!(emballer(d, &mut etat, &contenu), Err(Refus::ObjetAbsent));
         assert_eq!(

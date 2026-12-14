@@ -41,7 +41,10 @@
     l.quantite > 0 &&
     l.quantite <= enStockN(l.objet) + 1e-9 &&
     (fiche(l.objet)?.vrac || Number.isInteger(l.quantite));
+  // D978 : on emballe avec le Packageur posé au Chantier.
+  const packageur = $derived((vue.etat.modules.chantier ?? []).includes(jeu.catalogue!.production.chantier.packageur));
   const pret = $derived(
+    packageur &&
     lignes.length > 0 &&
       lignes.length <= regles.objets_max &&
       lignes.every(ligneOk) &&
@@ -121,6 +124,7 @@
       {/each}
     </ul>
   {/if}
+  {#if !packageur}<p class="note wa">{t.sans_packageur}</p>{/if}
   <div class="rangee">
     <button class="btn sm" disabled={libres.length === 0 || lignes.length >= regles.objets_max} onclick={ajouter}>{t.ajouter}</button>
     {#if lignes.length > 0}

@@ -709,6 +709,8 @@ pub struct ReglesRecycleur {
 pub struct ReglesChantier {
     pub places_base: u32,
     pub places_tous_les: u32,
+    /// D978 (Jonathan, N2 : « pour le Chantier un Outil Packageur ») : le module qui permet d'emballer des colis.
+    pub packageur: String,
     pub base_par_h: f64,
     pub par_niveau: f64,
     #[serde(rename = "recette")]

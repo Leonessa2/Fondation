@@ -496,6 +496,12 @@ objet = "presse"
 compagnie = "agency"
 achat = 2500.0
 
+# D978 : le Packageur. PROVISOIRE (Q-K178) : prix.
+[[article]]
+objet = "packageur"
+compagnie = "agency"
+achat = 1800.0
+
 [[article]]
 objet = "bras_chargeur"
 compagnie = "agency"

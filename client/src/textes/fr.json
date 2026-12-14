@@ -631,6 +631,7 @@
       "argent": "Argent",
       "ferraille": "Ferraille",
       "presse": "Presse",
+      "packageur": "Packageur",
       "bras_chargeur": "Bras chargeur",
       "locomotive": "Locomotive",
       "chassis_train": "Châssis train",
@@ -1277,6 +1278,7 @@
       "stockage_plein": "Plus de place dans ce stockage.",
       "energie_insuffisante": "Pas assez d’énergie : il faut des cellules d’énergie dans le générateur.",
       "trop_lourd": "Trop lourd : le moteur ne porte pas tout ça. Allège la soute.",
+      "packageur_requis": "Pour emballer un colis, pose un Packageur au Chantier (Agency).",
       "propulsion_montee": "Ce véhicule a déjà sa propulsion (Moteur ou Propulseur) : démonte-la d’abord.",
       "source_fermee": "Cette roche n’est pas un des deux gisements de ta base.",
       "source_trop_tot": "Cette ligne vient de changer d’entrée : attends la fin du délai pour en changer encore.",
@@ -1745,6 +1747,7 @@
       "cargo": "Transporte tout ce qu’on lui confie. Même les problèmes des autres.",
       "chasseur": "Rapide, armé, très sûr de lui. Les assureurs refusent de le couvrir.",
       "presse": "Écrase avec méthode tout ce qu’on met dessous. Ne pas y oublier ses gants. Ni ses mains.",
+      "packageur": "Emballe tout ce qui passe à sa portée. Le stagiaire a appris à ne plus s’asseoir dessus.",
       "drone_espion": "Petit, silencieux, discret. Il a déjà lu tes messages.",
       "drone_explo": "Va là où personne ne veut aller, et revient le raconter à tout le monde.",
       "kit_fonderie": "Bâtiment livré en pièces détachées. Il reste toujours une vis à la fin ; c’est normal, paraît-il.",
@@ -3291,6 +3294,7 @@
       "tout": "Tout"
     },
     "colis": {
+      "sans_packageur": "Il faut un Packageur posé au Chantier pour emballer : il se vend chez Agency, puis se pose depuis sa fiche.",
       "titre": "Tes colis · {n} / {max}",
       "aide": "Achète un paquet ({tx} TX) et mets-y ce que tu veux de l’Entrepôt, {kg} au plus. Toi seul en connais le contenu. Les trains ne prennent que des colis ; chacun garde son historique.",
       "objet": "Objet",

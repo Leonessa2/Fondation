@@ -120,6 +120,16 @@ impl Banc {
 
 const MDP: &str = "un-bon-mot-de-passe";
 
+/// D978 : le Packageur posé au Chantier de toutes les bases, pour emballer des colis.
+async fn donner_packageur(base: &PgPool) {
+    sqlx::query(
+        "update bases set etat = jsonb_set(etat, '{modules}', coalesce(etat->'modules', '{}'::jsonb) || '{\"chantier\": [\"packageur\"]}'::jsonb)",
+    )
+    .execute(base)
+    .await
+    .unwrap();
+}
+
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
 async fn parcours_complet(base: PgPool) {
     let banc = banc(base);
@@ -4024,6 +4034,7 @@ async fn les_colis_et_leur_historique(base: PgPool) {
     }
     let prix = moteur::donnees::donnees().ligues.colis.prix_tx;
     // Pas assez de plaques : rien n'est pris, rien n'est payé.
+    donner_packageur(&base).await;
     let rate = banc
         .appel(
             Method::POST,
@@ -4033,6 +4044,7 @@ async fn les_colis_et_leur_historique(base: PgPool) {
         )
         .await;
     assert_eq!(rate.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    donner_packageur(&base).await;
     let fait = banc
         .appel(
             Method::POST,
@@ -4174,6 +4186,7 @@ async fn les_courses_de_gare_en_gare(base: PgPool) {
     let d = moteur::donnees::donnees();
     let prix_colis = d.ligues.colis.prix_tx;
     let normale = d.ligues.courses.urgence("normale").unwrap().prix_tx;
+    donner_packageur(&base).await;
     let emballer = |cookie: String, kg: f64| {
         let banc = &banc;
         async move {
@@ -4367,6 +4380,7 @@ async fn les_courses_de_gare_en_gare(base: PgPool) {
         (json!("gare"), json!("munitions"))
     );
     // Toren est payé à sa prochaine action (un colis emballé), une seule fois.
+    donner_packageur(&base).await;
     let action = banc
         .appel(
             Method::POST,
@@ -4630,6 +4644,7 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
     assert_eq!(service.statut, StatusCode::OK, "{:?}", service.corps);
 
     // Helia expédie 100 kg de munitions ; Toren prend la course.
+    donner_packageur(&base).await;
     let r = banc
         .appel(
             Method::POST,
@@ -4770,6 +4785,7 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
         historique.last().unwrap(),
         &("pille".to_string(), "pille".to_string())
     );
+    donner_packageur(&base).await;
     let action = banc
         .appel(
             Method::POST,
@@ -4885,6 +4901,7 @@ async fn les_lignes_des_superviseurs(base: PgPool) {
             .unwrap();
     };
     // Helia expédie un colis vers la gare la plus loin de la sienne.
+    donner_packageur(&base).await;
     let expedier = || {
         let banc = &banc;
         let helia = helia.clone();
@@ -5253,6 +5270,7 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
     assert_eq!(service.statut, StatusCode::OK, "{:?}", service.corps);
 
     // Helia expédie 100 kg de munitions ; Toren prend la course.
+    donner_packageur(&base).await;
     let r = banc
         .appel(
             Method::POST,
@@ -5651,6 +5669,7 @@ async fn une_flotte_porte_le_colis_a_la_gare(base: PgPool) {
     }))
     .await;
     let d = moteur::donnees::donnees();
+    donner_packageur(&base).await;
     let envoyer = || {
         let banc = &banc;
         let helia = helia.clone();
@@ -5771,6 +5790,7 @@ async fn une_flotte_porte_le_colis_a_la_gare(base: PgPool) {
         .await
         .unwrap();
     assert_eq!(colis_etat, "perdu");
+    donner_packageur(&base).await;
     let action = banc
         .appel(
             Method::POST,
@@ -5884,6 +5904,7 @@ async fn un_convoi_de_colis_se_pille(base: PgPool) {
     )
     .await;
     // Helia emballe 40 kg de munitions et les fait porter par sa flotte.
+    donner_packageur(&base).await;
     let r = banc
         .appel(
             Method::POST,
@@ -6000,6 +6021,7 @@ async fn un_convoi_de_colis_se_pille(base: PgPool) {
         ("pillee", "pille")
     );
     // Pas de remboursement à sa prochaine action.
+    donner_packageur(&base).await;
     let action = banc
         .appel(
             Method::POST,

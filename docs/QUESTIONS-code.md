@@ -290,3 +290,5 @@ Faut-il que la flotte rentre seule à la base après le dépôt ?
 **Q-K176 · 14/12/2026 · Carburant, Réservoir et Cuve (D976)** — Choix provisoires : à sec 50 % de la vitesse (jamais bloqué) ; réservoir de bord 500 kg (Ravitailleur 4 000) ; équipement Réservoir +400 kg, 500 TX ; Cuve 2 000 kg au niveau 1, 1 ligne puis +1 tous les 5 niveaux (4 au plus) ; le carburant livré passe d'abord par la Centrale. Faut-il plutôt qu'une flotte à sec ne puisse plus partir ? Le carburant acheté doit-il aller directement à la Cuve plutôt qu'à la Centrale ?
 
 **Q-K177 · 14/12/2026 · La chauffe de la Façonneuse (D977)** — Provisoire : 40 % de rendement à froid, 100 % après 2 h de marche continue (4 paliers) ; seule la Façonneuse (la machine des Workers) chauffe. Le Chantier et sa presse doivent-ils chauffer aussi ? Une pause courte (moins de 10 min) devrait-elle garder la chaleur ?
+
+**Q-K178 · 14/12/2026 · Le Packageur (D978)** — Provisoire : module du Chantier vendu par Agency 1 800 TX, nécessaire pour emballer un colis (le paquet reste payant). Faut-il qu'il rende le paquet gratuit, ou qu'il emballe plus lourd avec son niveau ?

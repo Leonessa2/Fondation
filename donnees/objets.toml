@@ -661,6 +661,13 @@ categorie = "module"
 vrac = false
 poids_kg = 250.0
 
+# D978 : le Packageur : posé au Chantier, il emballe des objets de l'Entrepôt en colis pour le train. PROVISOIRE : poids.
+[[objet]]
+id = "packageur"
+categorie = "module"
+vrac = false
+poids_kg = 180.0
+
 # Le bras chargeur : posé au Recycleur, il le laisse se servir lui-même dans l'Entrepôt.
 [[objet]]
 id = "bras_chargeur"

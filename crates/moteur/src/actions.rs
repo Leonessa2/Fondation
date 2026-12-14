@@ -704,6 +704,8 @@ pub enum Refus {
     StockagePlein,
     EnergieInsuffisante,
     TropLourd,
+    /// D978 : il faut le Packageur posé au Chantier pour emballer un colis.
+    PackageurRequis,
     SourceFermee,
     /// D838 : cette ligne vient de changer de source, elle attend avant d'en changer encore.
     SourceTropTot,
@@ -1039,12 +1041,14 @@ pub fn places_modules(d: &Donnees, etat: &EtatBase, batiment: IdBatiment) -> usi
 /// Vrai si ce module se pose dans ce bâtiment (D572).
 fn module_pour(d: &Donnees, batiment: IdBatiment, objet: &str) -> bool {
     match batiment {
-        IdBatiment::Chantier => d
-            .production
-            .chantier
-            .recettes
-            .iter()
-            .any(|r| r.module.as_deref() == Some(objet)),
+        IdBatiment::Chantier => {
+            objet == d.production.chantier.packageur
+                || d.production
+                    .chantier
+                    .recettes
+                    .iter()
+                    .any(|r| r.module.as_deref() == Some(objet))
+        }
         IdBatiment::Recycleur => objet == d.production.recycleur.module_auto,
         _ => false,
     }
