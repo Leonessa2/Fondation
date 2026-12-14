@@ -45,6 +45,17 @@ pub fn trajet_flotte(etat_json: &str, flotte: u32, x: f64, y: f64, maintenant: f
         .unwrap_or_default()
 }
 
+/// D966 : les cases de la carte qu'une flotte au sol peut atteindre (1 octet par case, 480 × 300) ; vide pour une
+/// flotte qui vole : l'écran « Se déplacer » grise le reste.
+#[wasm_bindgen]
+pub fn cases_atteignables(etat_json: &str, flotte: u32, maintenant: f64) -> Vec<u8> {
+    let Ok(etat) = serde_json::from_str::<EtatBase>(etat_json) else {
+        return Vec::new();
+    };
+    moteur::flottes::cases_atteignables(etat.donnees(), &etat, flotte as usize, maintenant as i64)
+        .unwrap_or_default()
+}
+
 /// Le bilan d'une base telle quelle (sans avancer le temps) : sert aux aperçus
 /// « si je règle la charge à 70 %… » — l'interface modifie une copie de l'état et demande le bilan.
 #[wasm_bindgen]

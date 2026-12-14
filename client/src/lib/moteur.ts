@@ -22,6 +22,8 @@ export interface Moteur {
   bilan(etat: EtatBase): Bilan | null;
   /** Le trajet que ferait une flotte partie maintenant (aucun : inaccessible par la terre). */
   trajet(etatJson: string, flotte: number, x: number, y: number, maintenant: number): Trajet | null;
+  /** D966 : les cases (480 × 300, 1 : atteignable) qu'une flotte au sol peut atteindre ; vide pour une flotte qui vole. */
+  atteignables(etatJson: string, flotte: number, maintenant: number): Uint8Array;
   /** Les prix du jour d'une Métropole, de n'importe quelle planète (D585). */
   marche(ville: string, maintenant: number, stocks: Record<string, StockExotique>): PrixMarche[];
   commandes(ville: string, maintenant: number): CommandeVille[];
@@ -56,6 +58,7 @@ export function chargerMoteur(): Promise<Moteur> {
       bilan: (etat) => lire<Bilan>(module.bilan_base(JSON.stringify(etat))),
       trajet: (etatJson, flotte, x, y, maintenant) =>
         lire<Trajet>(module.trajet_flotte(etatJson, flotte, x, y, maintenant)),
+      atteignables: (etatJson, flotte, maintenant) => module.cases_atteignables(etatJson, flotte, maintenant),
       commandes: (ville, maintenant) => lire<CommandeVille[]>(module.commandes_ville(ville, maintenant)) ?? [],
       marche: (ville, maintenant, stocks) => lire<PrixMarche[]>(module.marche_ville(ville, maintenant, JSON.stringify(stocks))) ?? [],
     };

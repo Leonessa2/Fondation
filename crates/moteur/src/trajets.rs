@@ -307,6 +307,24 @@ pub fn relies(a: Point, b: Point, terrain: Terrain) -> bool {
     i != 0 && i == j
 }
 
+/// D966 : les cases qu'un véhicule au sol peut atteindre en partant de `depuis` (son morceau de terre ; la terre la plus
+/// proche s'il est dans l'eau), un octet par case (1 : atteignable), ligne après ligne, `LARGEUR` × `HAUTEUR` ; vide si
+/// aucune terre n'est proche. L'écran « Se déplacer » grise le reste.
+pub fn cases_atteignables(depuis: Point, terrain: Terrain) -> Vec<u8> {
+    let depart = if praticable(depuis, terrain) {
+        Some(depuis)
+    } else {
+        plus_proche_praticable(depuis, terrain)
+    };
+    let Some(p) = depart else {
+        return Vec::new();
+    };
+    let m = morceaux(terrain);
+    let (x, y) = case_de(p);
+    let n = m[numero(x, y)];
+    m.iter().map(|&k| u8::from(k != 0 && k == n)).collect()
+}
+
 /// Comme [`relies`], en partant et en arrivant à la terre la plus proche quand l'un des deux points est dans l'eau
 /// (une couvée née d'un nid, D683).
 pub fn atteignable(a: Point, b: Point, terrain: Terrain) -> bool {
@@ -717,6 +735,35 @@ mod tests {
     }
 
     /// D1013 : les paquets des 12 planètes se lisent en entier : 12 grilles, 3 barrages, 4 forêts.
+    /// D966 : les cases atteignables sont celles du morceau de terre du départ, et rien d'autre.
+    #[test]
+    fn les_cases_atteignables_suivent_les_morceaux() {
+        let grille = sortes(ETE);
+        let depart = (0..grille.len())
+            .find(|&i| grille[i] > 0)
+            .map(|i| {
+                let (x, y) = ((i as i32) % LARGEUR, (i as i32) / LARGEUR);
+                [f64::from(x) * CASE_U + 5.0, f64::from(y) * CASE_U + 5.0]
+            })
+            .unwrap();
+        let cases = cases_atteignables(depart, ETE);
+        assert_eq!(cases.len(), (LARGEUR * HAUTEUR) as usize);
+        assert_eq!(cases[numero(case_de(depart).0, case_de(depart).1)], 1);
+        for (i, &c) in cases.iter().enumerate() {
+            if grille[i] == 0 {
+                assert_eq!(c, 0, "eau atteignable en {i}");
+            }
+        }
+        let ailleurs = (0..grille.len()).find(|&i| grille[i] > 0 && cases[i] == 0);
+        if let Some(i) = ailleurs {
+            let p = [
+                f64::from((i as i32) % LARGEUR) * CASE_U + 5.0,
+                f64::from((i as i32) / LARGEUR) * CASE_U + 5.0,
+            ];
+            assert!(!relies(depart, p, ETE));
+        }
+    }
+
     #[test]
     fn les_paquets_sont_complets() {
         let n = (LARGEUR * HAUTEUR) as usize;

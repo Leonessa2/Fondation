@@ -498,8 +498,9 @@ usine = "terre"
 armure = "legere"
 vitesse_terre_kmh = 91.7
 vitesse_air_kmh = 91.7
-# Dessiné en drone sur la carte par Jonathan, il se déplace comme un drone (D637). PROVISOIRE (Q-K51).
-survol = true
+# D966 (Jonathan, 14/12 : « les véhicules terrestres ne doivent pas pouvoir traverser l’océan ») : il roule, par la terre
+# (D637 et Q-K51, où il passait partout comme un drone, ne valent plus).
+survol = false
 soute_kg = 500.0
 blindage = 50.0
 transporte = 0

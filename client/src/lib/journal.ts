@@ -8,7 +8,7 @@ import type { VueBase } from '../types/VueBase';
 import { contenuCargo, jeu, nomObjet, quantiteCourte } from './base.svelte';
 import { CHEMIN_DOSSIER, cheminBastion, cheminBatiment, cheminFlotte, cheminRapport, cheminVue } from './ecrans';
 import { nomBastion } from './front';
-import { coordonnees } from './carte';
+import { coordonnees, type Point } from './carte';
 import { nomFlotte } from './flottes';
 import { de, duree, dureeJeuReel, nombre, poids, remplir } from './format';
 import { nomStructure, nomVille } from './villes';
@@ -24,8 +24,22 @@ export type Ligne = {
   source: string;
   ton: 'ok' | 'alerte' | 'info';
   texte: string;
-  lien?: { chemin: string; libelle: string };
+  /** D966 : le lien peut viser un point de la carte (la carte s'y centre et l'ouvre). */
+  lien?: { chemin: string; libelle: string; point?: Point };
+  /** D966 : la position citée dans le texte (cliquable dans le Canal Radio), et ses coordonnées écrites. */
+  point?: Point;
+  position?: string;
 };
+
+/** D966 : une ligne qui cite une position y mène : ses coordonnées et son lien ouvrent la carte sur ce point. */
+function auPoint(l: Ligne, point: Point): Ligne {
+  return {
+    ...l,
+    point,
+    position: coordonnees(point, 2),
+    lien: { chemin: cheminVue('planete', { genre: 'base' }), libelle: tj.carte, point },
+  };
+}
 
 function nomCompagnie(id: string): string {
   return compagnies[id]?.nom ?? id;
@@ -190,13 +204,15 @@ export function lire(vue: VueBase, m: Message): Ligne {
     }
     case 'eclosion':
       // Un nid de l'Essaim a éclos (D639).
-      return ligne(
-        tj.saison,
-        q.menace ? 'alerte' : 'info',
-        remplir(q.menace ? textes.jeu.planete.radio_eclosion_proche : textes.jeu.planete.radio_eclosion, {
-          position: coordonnees(q.point, 2),
-        }),
-        { chemin: cheminVue('planete', { genre: 'base' }), libelle: tj.carte },
+      return auPoint(
+        ligne(
+          tj.saison,
+          q.menace ? 'alerte' : 'info',
+          remplir(q.menace ? textes.jeu.planete.radio_eclosion_proche : textes.jeu.planete.radio_eclosion, {
+            position: coordonnees(q.point, 2),
+          }),
+        ),
+        q.point,
       );
     case 'inspection': {
       // Une inspection de la Capitale à l'arrivée en ville (D640).
@@ -218,10 +234,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
     }
     case 'camp_decouvert':
       // Un camp de marché noir découvert en passant (D638).
-      return ligne(tj.saison, 'info', remplir(textes.jeu.planete.radio_camp, { n: q.flotte + 1, position: coordonnees(q.point, 2) }), {
-        chemin: cheminVue('planete', { genre: 'base' }),
-        libelle: tj.carte,
-      });
+      return auPoint(ligne(tj.saison, 'info', remplir(textes.jeu.planete.radio_camp, { n: q.flotte + 1, position: coordonnees(q.point, 2) })), q.point);
     case 'camp_denonce':
       return ligne(tj.saison, 'ok', remplir(textes.jeu.planete.radio_camp_denonce, { prime: q.prime_tx }));
     case 'amende':
@@ -507,10 +520,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
       // Un événement public (D636), annoncé par NNN avec ses coordonnées.
       const radio: Record<string, string> = textes.jeu.planete.radio_butins;
       const texte = remplir(radio[q.sorte] ?? radio.crash, { position: coordonnees(q.point, 2) });
-      return ligne(tj.saison, q.sorte === 'attaque' ? 'alerte' : 'info', texte, {
-        chemin: cheminVue('planete', { genre: 'base' }),
-        libelle: tj.carte,
-      });
+      return auPoint(ligne(tj.saison, q.sorte === 'attaque' ? 'alerte' : 'info', texte), q.point);
     }
     case 'commandes_publiees':
       // Les commandes du lundi (D289), au Bureau des commandes de la Capitale (D839).
@@ -544,7 +554,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
         nom: (interets[q.sorte] ?? q.sorte).toLowerCase(),
         position: coordonnees(q.point, 2),
       });
-      return ligne(nomObjet(q.equipier), 'info', texte, carte(q.flotte));
+      return auPoint(ligne(nomObjet(q.equipier), 'info', texte), q.point);
     }
     case 'danger_traverse': {
       // Une flotte arrivée après un danger (D615) : le temps perdu, l'état perdu par véhicule.

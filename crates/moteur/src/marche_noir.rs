@@ -450,8 +450,45 @@ mod tests {
         let (mut etat, c) = avec_un_camp();
         let t0 = c.debut + 60;
         etat.calcule_le = t0;
-        etat.flottes[0].position = [c.point[0] - 400.0, c.point[1] - 30.0];
-        let but = [c.point[0] + 400.0, c.point[1] - 30.0];
+        // D966 : le Buggy roule (il ne vole plus) : un passage tout en terre, qui frôle le camp.
+        let terrain = etat.terrain(d, t0);
+        let en_terre = |a: [f64; 2], b: [f64; 2]| {
+            (0..=100).all(|k| {
+                let t = f64::from(k) / 100.0;
+                crate::trajets::praticable(
+                    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t],
+                    terrain,
+                )
+            })
+        };
+        let (depart, but) = [400.0, 300.0, 200.0, 120.0, 80.0, 50.0]
+            .iter()
+            .flat_map(|&k| {
+                [
+                    (-30.0, false),
+                    (0.0, false),
+                    (30.0, false),
+                    (-30.0, true),
+                    (0.0, true),
+                    (30.0, true),
+                ]
+                .map(|(e, vertical)| {
+                    if vertical {
+                        (
+                            [c.point[0] + e, c.point[1] - k],
+                            [c.point[0] + e, c.point[1] + k],
+                        )
+                    } else {
+                        (
+                            [c.point[0] - k, c.point[1] + e],
+                            [c.point[0] + k, c.point[1] + e],
+                        )
+                    }
+                })
+            })
+            .find(|&(a, b)| en_terre(a, b))
+            .expect("un passage en terre près du camp");
+        etat.flottes[0].position = depart;
         let action = Action::Deplacer {
             flotte: 0,
             x: but[0],

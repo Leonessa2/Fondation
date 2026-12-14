@@ -605,3 +605,12 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Entrepôt** : la quantité est écrite **sur l'illustration** de chaque objet (pastille en bas à droite) ; sous l'image, la valeur chez l'acheteur.
 - **Charly devient Savanah** à l'écran (son identifiant reste `charly`, les parties en cours ne changent pas). La clé à molette s'appelle **le Debugger**.
 - Les descriptions d'objets dans le ton demandé viennent avec le lot 7 (catalogue des objets).
+
+**D966 · 14/12/2026 · Lot 3 de la liste du 14/12 : navigation, notifications, Superviseur, épave, terre** (D963) :
+- **Positions cliquables** : une ligne du journal qui cite une position (annonce NNN, éclosion, camp découvert, point d'intérêt de Savanah) porte ce point. Dans le Canal Radio, les **coordonnées sont cliquables**, et son lien « Carte » y mène : la carte s'y centre et ouvre ce qui s'y trouve (le lieu à moins d'1 u), sinon la fiche du point, d'où l'on y envoie une flotte (`ui.ouvrirPoint`, `suivreLien`).
+- **Avis en bas à droite** : l'avis éphémère d'un message du journal garde son lien ; un clic y mène (la position comprise).
+- **Livraisons en cours** : un encart discret en bas à droite (`Livraisons.svelte`) : « n livraisons en cours » et le temps de la prochaine ; un clic déplie la liste (compagnie, contenu, compte à rebours). Le visiophone ne les montre plus que pendant la prise en main et sur téléphone.
+- **Superviseur** : un clic sur la carte ouvre sa **fiche**, avec « Voir l'intérieur du Superviseur » (remplace D918).
+- **Épave et autres lieux** : une flotte envoyée vers un lieu y arrive pendant qu'on regarde la carte, toujours menée : la fiche du lieu se rouvre d'elle-même, avec « Récupérer ». Une autre fiche ouverte ou une autre flotte choisie l'annulent.
+- **Véhicules au sol** : le **Buggy ne survole plus** (`survol = false`) : il roule par la terre (D637 et Q-K51 ne valent plus), comme Jonathan le veut pour tout terrestre. Pendant « Se déplacer » d'une flotte au sol, ce qu'elle ne peut pas atteindre par la terre (eau, roche, autres terres) est **grisé** (`trajets::cases_atteignables`, `flottes::cases_atteignables`, wasm `cases_atteignables`) et l'aide le dit. Test `les_cases_atteignables_suivent_les_morceaux` ; le test du camp de marché noir passe par un chemin tout en terre.
+- Conséquence à surveiller : le Buggy peut maintenant être pris par la marée comme les autres véhicules qui roulent (D695).

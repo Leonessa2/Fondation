@@ -901,6 +901,29 @@ pub fn barrages_en_route(d: &Donnees, etat: &mut EtatBase, anciennes: &[crate::m
 
 /// Le trajet que ferait cette flotte si elle partait maintenant. Aucun si l'endroit est
 /// inaccessible par la terre.
+/// D966 : pour l'écran « Se déplacer » d'une flotte au sol, les cases de la carte qu'elle peut atteindre maintenant
+/// (sa saison, sa marée, ses barrages ; [`trajets::cases_atteignables`]) ; rien pour une flotte qui vole.
+pub fn cases_atteignables(
+    d: &Donnees,
+    etat: &EtatBase,
+    flotte: usize,
+    maintenant: i64,
+) -> Option<Vec<u8>> {
+    let f = etat.flottes.get(flotte)?;
+    if f.vaisseaux.is_empty() || f.survole(d) {
+        return None;
+    }
+    let terrain = if etat.tutoriel >= TUTO_LIBRE {
+        etat.terrain(d, maintenant)
+    } else {
+        crate::marees::Terrain::mi(d.rang_planete(), crate::saisons::saison(maintenant))
+    };
+    Some(trajets::cases_atteignables(
+        f.position_a(maintenant),
+        terrain,
+    ))
+}
+
 pub fn preparer(
     d: &Donnees,
     etat: &EtatBase,

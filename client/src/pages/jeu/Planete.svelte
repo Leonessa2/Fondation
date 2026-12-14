@@ -2,7 +2,7 @@
   // La vue Planète (maquette Planete, D78 à D90, D541) : la carte de Teide, ses repères, les trois
   // niveaux de zoom, les coordonnées, les filtres et la légende. Les bords de la carte sont reliés.
   import { untrack } from 'svelte';
-  import { agir, apercuTrajet, demander, heure, jeu, nomObjet, publics, quantiteCourte } from '../../lib/base.svelte';
+  import { agir, apercuTrajet, casesAtteignables, demander, heure, jeu, nomObjet, publics, quantiteCourte } from '../../lib/base.svelte';
   import {
     coordonnees,
     COUCHES,
@@ -54,7 +54,6 @@
   import { SIGNES } from '../../lib/icones';
   import { fondDe, tuilesDe } from '../../lib/images-carte';
   import { ui } from '../../lib/interface.svelte';
-  import { aller } from '../../lib/etat.svelte';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
   import { nomStructure, nomVille, sousVille, trajet as temps } from '../../lib/villes';
@@ -926,6 +925,35 @@
     return Math.round((Math.atan2(dx, -dy) * 180) / Math.PI);
   });
 
+  // D966 (Jonathan, 14/12) : pendant « Se déplacer » d'une flotte au sol, ce qu'elle ne peut pas atteindre par la terre
+  // (l'eau, les autres terres) est grisé. Le masque se refait quand la flotte bouge, à la saison et à la marée.
+  const masqueTerre = $derived.by((): HTMLCanvasElement | null => {
+    if (!deplacement || menee === null || vole(menee.flotte)) return null;
+    const numero = menee.numero;
+    void menee.flotte.position;
+    void vue.saison;
+    void vue.maree;
+    const cases = untrack(() => casesAtteignables(numero));
+    if (cases === null) return null;
+    const cl = Math.round(carte.largeur / 10);
+    const ch = Math.round(cases.length / cl);
+    const masque = document.createElement('canvas');
+    masque.width = cl;
+    masque.height = ch;
+    const c = masque.getContext('2d');
+    if (c === null) return null;
+    const img = c.createImageData(cl, ch);
+    for (let i = 0; i < cases.length; i++) {
+      if (cases[i] !== 0) continue;
+      img.data[i * 4] = 6;
+      img.data[i * 4 + 1] = 10;
+      img.data[i * 4 + 2] = 18;
+      img.data[i * 4 + 3] = 175;
+    }
+    c.putImageData(img, 0, 0);
+    return masque;
+  });
+
   /** L'endroit de l'écran où se dessine le point le plus proche du centre. */
   function ecran(point: Point): Point {
     const [dx, dy] = ecart(centre, point);
@@ -986,6 +1014,14 @@
             const tuile = image(tuiles[r][c]);
             if (tuile) ctx.drawImage(tuile, tx, ty, cw + 0.5, ch + 0.5);
           }
+        }
+      }
+    }
+    // D966 : les zones hors de portée par la terre, grisées pendant « Se déplacer ».
+    if (masqueTerre !== null) {
+      for (let ix = Math.floor(-x0 / tw); ix < Math.ceil((largeur - x0) / tw); ix++) {
+        for (let iy = Math.floor(-y0 / th); iy < Math.ceil((hauteur - y0) / th); iy++) {
+          ctx.drawImage(masqueTerre, x0 + ix * tw, y0 + iy * th, tw + 0.5, th + 0.5);
         }
       }
     }
@@ -1255,6 +1291,25 @@
       }
     });
   });
+  // D966 : un point venu du Canal Radio ou d'un avis (des coordonnées, une nouvelle NNN) : la carte s'y centre et ouvre
+  // ce qui s'y trouve (le lieu à moins d'1 u), sinon la fiche du point, d'où l'on y envoie une flotte.
+  $effect(() => {
+    if (ui.ouvrirPoint === null || largeur === 0) return;
+    const point = ui.ouvrirPoint;
+    untrack(() => {
+      ui.ouvrirPoint = null;
+      const loin = (l: Lieu) => Math.hypot(...ecart(l.point, point));
+      const proche = lieux.filter((l) => loin(l) <= 1).sort((x, y) => loin(x) - loin(y))[0];
+      voyager(point, Math.max(z, NIVEAUX[1].z));
+      setTimeout(() => {
+        if (proche) ui.lieuCarte = proche.id;
+        else {
+          pointLibre = point;
+          ui.lieuCarte = 'libre';
+        }
+      }, 0);
+    });
+  });
   /** Le lieu que l'IA demande de cliquer. */
   const vise = $derived.by(() => {
     if (etape === TUTO.DECOUVRIR_CARTE) return presente === 'mission' ? 'mission' : null;
@@ -1290,12 +1345,8 @@
   }
   function choisir(lieu: Lieu) {
     deplacement = false;
-    // D918 (Jonathan : « quand je clique sur un Superviseur, je dois ouvrir directement sa fiche ») : sur sa planète, la
-    // page du Superviseur ; ailleurs, la fiche de la carte (le sabotage depuis une escale).
-    if (lieu.couche === 'superviseur' && !visite && !guide) {
-      aller(cheminSuperviseur(Number(lieu.id.slice('superviseur'.length))));
-      return;
-    }
+    // D966 (Jonathan, 14/12) : un clic sur un Superviseur ouvre sa fiche sur la carte, qui propose « Voir l'intérieur »
+    // (remplace D918, qui ouvrait sa page directement).
     ui.lieuCarte = lieu.id;
     if (lieu.couche === 'mission') ui.repereMission = true;
   }
@@ -1347,8 +1398,32 @@
   async function envoyer() {
     if (fiche === null || menee === null) return;
     const [x, y] = fiche.point;
-    if (await agir({ type: 'deplacer', flotte: menee.numero, x, y })) ui.lieuCarte = null;
+    const vise = { flotte: menee.numero, lieu: fiche.id };
+    if (await agir({ type: 'deplacer', flotte: menee.numero, x, y })) {
+      ui.lieuCarte = null;
+      attendu = vise;
+    }
   }
+  // D966 : la flotte envoyée vers un lieu (une épave…) y arrive pendant qu'on regarde la carte, toujours menée : la fiche
+  // du lieu se rouvre d'elle-même, avec ses ordres (« Récupérer »), sans recliquer dessus. Une autre fiche ouverte, une
+  // autre flotte choisie ou un nouvel ordre l'annulent.
+  let attendu = $state<{ flotte: number; lieu: string } | null>(null);
+  $effect(() => {
+    if (attendu === null) return;
+    const f = flottes.find((x) => x.numero === attendu!.flotte);
+    const lieu = lieux.find((l) => l.id === attendu!.lieu);
+    if (!f || !lieu || menee?.numero !== attendu.flotte || (ui.lieuCarte !== null && ui.lieuCarte !== attendu.lieu)) {
+      if (ui.lieuCarte !== null || menee?.numero !== attendu.flotte) attendu = null;
+      return;
+    }
+    if (estA(f.flotte, lieu.point)) {
+      const id = lieu.id;
+      untrack(() => {
+        attendu = null;
+        ui.lieuCarte = id;
+      });
+    }
+  });
   /** La ruche de la fiche ouverte, et l'ordre d'aller l'attaquer (D606). */
   const ruche = $derived(fiche?.couche === 'essaim' && fiche.id.startsWith('essaim') ? Number(fiche.id.slice(6)) : null);
   async function allerAttaquer() {
@@ -2235,7 +2310,7 @@
       </div>
       <div class="ordre">
         <span class="quoi">
-          {#if deplacement}{t.deplacement_aide}
+          {#if deplacement}{masqueTerre !== null ? t.deplacement_aide_terre : t.deplacement_aide}
           {:else if menee.flotte.poursuite && menee.flotte.poursuite.rencontre > instant}
             {remplir(menee.flotte.poursuite.embuscade ? te.proie_court : textes.jeu.interception.statut_court, {
               temps: rebours(menee.flotte.poursuite.rencontre - instant),

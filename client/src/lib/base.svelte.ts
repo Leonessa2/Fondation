@@ -25,11 +25,12 @@ import type { VueBase } from '../types/VueBase';
 import { api, ErreurApi, texteErreur } from './api';
 import { hordeEnMots, superviseurDe, vagueReperee } from './combat.svelte';
 import { duree, nombre, poids, remplir } from './format';
-import { lire } from './journal';
+import { lire, type Ligne } from './journal';
 import { chargerMoteur, type Moteur } from './moteur';
 import { attente, TUTO, visio } from './visio.svelte';
 
-export type Avis = { genre: 'erreur' | 'succes'; texte: string };
+/** D966 : un avis venu du journal garde son lien (un clic y mène, une position comprise). */
+export type Avis = { genre: 'erreur' | 'succes'; texte: string; lien?: Ligne['lien'] };
 /** Une ligne du journal de la session (Canal Radio, filtre Base). */
 export type Message = { instant: number; genre: Avis['genre']; texte: string };
 
@@ -134,7 +135,7 @@ function suivreJournal(vue: VueBase): void {
     for (const m of messages.filter((m) => m.instant > journalVu!)) {
       const l = lire(vue, m);
       jeu.non_lus += 1;
-      afficher({ genre: l.ton === 'alerte' ? 'erreur' : 'succes', texte: l.texte });
+      afficher({ genre: l.ton === 'alerte' ? 'erreur' : 'succes', texte: l.texte, lien: l.lien });
     }
   }
   journalVu = Math.max(journalVu ?? 0, messages.at(-1)?.instant ?? 0);
@@ -359,6 +360,13 @@ export function apercu(modifier: (etat: EtatBase) => void): Bilan | null {
 /** Le meilleur trajet d'une flotte vers ce point, si elle partait maintenant (aucun : inaccessible). */
 export function apercuTrajet(flotte: number, point: [number, number]): Trajet | null {
   return moteur === null ? null : moteur.trajet(etatJson, flotte, point[0], point[1], maintenant());
+}
+
+/** D966 : les cases de la carte qu'une flotte au sol peut atteindre maintenant (aucune : elle vole). */
+export function casesAtteignables(flotte: number): Uint8Array | null {
+  if (moteur === null) return null;
+  const cases = moteur.atteignables(etatJson, flotte, maintenant());
+  return cases.length > 0 ? cases : null;
 }
 
 /** Les commandes en cours d'une Métropole (D289), à l'heure du jeu. */

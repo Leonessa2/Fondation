@@ -1,7 +1,9 @@
 // État de l'interface de jeu : largeur de l'écran, et ce que le joueur a sélectionné.
 // La sélection s'affiche dans la fiche (colonne de droite sur PC, tiroir du bas sur téléphone).
 
+import type { Point } from './carte';
 import { SUJET_BASE, type Sujet } from './ecrans';
+import { aller } from './etat.svelte';
 import type { Combustible } from '../types/Combustible';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { Piece } from '../types/Piece';
@@ -93,6 +95,9 @@ export const ui = $state<{
   lieuCarte: string | null;
   /** Le lieu à ouvrir depuis une autre page : la carte l'ouvre et le cadre avec la base en arrivant (D607). */
   ouvrirLieu: string | null;
+  /** D966 : un point à montrer depuis une autre page (des coordonnées du Canal Radio, une nouvelle) : la carte s'y
+   * centre et ouvre ce qui s'y trouve. */
+  ouvrirPoint: Point | null;
   flotte: number;
   /** La possession choisie dans la colonne de gauche : les vues sont les siennes (D569). */
   sujet: Sujet;
@@ -121,6 +126,7 @@ export const ui = $state<{
   repereMission: false,
   lieuCarte: null,
   ouvrirLieu: null,
+  ouvrirPoint: null,
   flotte: 0,
   sujet: SUJET_BASE,
   villes: false,
@@ -162,4 +168,10 @@ export function basculer(selection: Selection): void {
 
 export function estSelection(selection: Selection): boolean {
   return JSON.stringify(ui.selection) === JSON.stringify(selection);
+}
+
+/** D966 : suit le lien d'une ligne du journal ; s'il vise un point, la carte s'y centre en arrivant. */
+export function suivreLien(lien: { chemin: string; point?: Point }): void {
+  if (lien.point) ui.ouvrirPoint = lien.point;
+  aller(lien.chemin);
 }

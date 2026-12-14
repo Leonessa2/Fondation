@@ -14,7 +14,7 @@
   import { nomStructure } from '../../lib/villes';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
-  import { ui } from '../../lib/interface.svelte';
+  import { suivreLien, ui } from '../../lib/interface.svelte';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -224,8 +224,16 @@
         >
           <span class="quand">{quand(message.instant)}</span>
           {#if message.source}<b class="source" class:moi={message.message?.moi}>{message.source}</b>{/if}
-          {message.texte}
-          {#if message.lien}<Lien vers={message.lien.chemin} classe="aller">{message.lien.libelle} ›</Lien>{/if}
+          {#if message.point && message.position && message.texte.includes(message.position)}
+            <!-- D966 : les coordonnées citées sont cliquables : la carte s'y centre. -->
+            {@const [avant, ...apres] = message.texte.split(message.position)}
+            {avant}<button class="coords" onclick={() => suivreLien({ chemin: message.lien?.chemin ?? cheminVue('planete', { genre: 'base' }), point: message.point })}>{message.position}</button>{apres.join(message.position)}
+          {:else}
+            {message.texte}
+          {/if}
+          {#if message.lien?.point}
+            <button class="aller" onclick={() => message.lien && suivreLien(message.lien)}>{message.lien.libelle} ›</button>
+          {:else if message.lien}<Lien vers={message.lien.chemin} classe="aller">{message.lien.libelle} ›</Lien>{/if}
         </li>
       {:else}
         {#if vue.etat.commandes.length === 0 || (filtre !== 'tous' && filtre !== 'base')}<li class="silence">{t.vide}</li>{/if}
@@ -468,6 +476,21 @@
     flex-basis: 100%;
     font: 12px var(--mono);
     color: #ffb547;
+  }
+  .messages .coords {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #43d1ff;
+    font: inherit;
+    text-decoration: underline dotted;
+    cursor: pointer;
+  }
+  .messages button.aller {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
   }
   .messages :global(.aller) {
     display: inline-block;

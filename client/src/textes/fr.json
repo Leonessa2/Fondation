@@ -3861,6 +3861,7 @@
       "se_deplacer": "Se déplacer",
       "annuler": "Annuler",
       "deplacement_aide": "Clique sur la carte : c’est là que la flotte ira.",
+      "deplacement_aide_terre": "Clique sur la carte : c’est là que la flotte ira. Les zones grisées sont hors de portée par la terre.",
       "point_libre": "Point choisi",
       "point_libre_sorte": "Destination libre",
       "point_libre_texte": "Un endroit choisi sur la carte. Une flotte au sol y va par le meilleur chemin praticable ; un drone y vole tout droit.",
@@ -5091,7 +5092,7 @@
       "aucun": "Aucun",
       "voir_carte": "Voir sur la carte",
       "ouvrir": "Ouvrir le bastion",
-      "ouvrir_sup": "Ouvrir le Superviseur",
+      "ouvrir_sup": "Voir l’intérieur du Superviseur",
       "ravitaillement": "Ravitaillement",
       "vide": "Aucun dans ce filtre.",
       "filtres_sup": { "tous": "Tous", "service": "En service", "abimes": "Endommagés", "hs": "Hors service" },
@@ -5513,6 +5514,11 @@
       "radio_interet": "Repéré : {nom} en {position}. À toi seul pendant 5 min, puis visible par tous ; il disparaît dans 1 h.",
       "radio_arrivee": "Graham (pilote) et Savanah (cartographe) rejoignent la colonie. Ils attendent à l’Entrepôt : place-les au poste de navigation d’un véhicule.",
       "radio_gisement": "Gisement repéré : {roche}. La mine peut maintenant y puiser."
+    },
+    "livraisons": {
+      "titre": "Livraisons en cours",
+      "une": "1 livraison en cours",
+      "plusieurs": "{n} livraisons en cours"
     },
     "journal": {
       "commandes_source": "Capitale",

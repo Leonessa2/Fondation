@@ -7,7 +7,7 @@
   import Lien from '../lib/Lien.svelte';
   import { fermerSession } from '../lib/etat.svelte';
   import { IMAGES } from '../lib/images';
-  import { replierColonne, selectionner, ui } from '../lib/interface.svelte';
+  import { replierColonne, selectionner, suivreLien, ui } from '../lib/interface.svelte';
   import { nombre, remplir } from '../lib/format';
   import { lirePaniers, lot, viderLot } from '../lib/ventes.svelte';
   import { villeOuverte, villeProche } from '../lib/villes';
@@ -54,6 +54,7 @@
   import Visio from './jeu/Visio.svelte';
   import Capitale from './jeu/Capitale.svelte';
   import Wiki from './jeu/Wiki.svelte';
+  import Livraisons from './jeu/Livraisons.svelte';
   import Admin from './jeu/Admin.svelte';
 
   let { moi, lieu: demande }: { moi: Moi; lieu: Lieu } = $props();
@@ -394,8 +395,17 @@
 
     <Replay />
 
-    {#if jeu.avis}
-      <p class="avis" class:erreur={jeu.avis.genre === 'erreur'} role="status">{jeu.avis.texte}</p>
+    <!-- D966 : les livraisons en cours, discrètement, en bas à droite (sur téléphone : dans le visiophone). -->
+    {#if !ui.etroit}<Livraisons vue={jeu.vue} />{/if}
+
+    {#if jeu.avis?.lien}
+      <!-- D966 : un avis du journal mène où il parle (une position NNN : la carte s'y centre). -->
+      {@const lien = jeu.avis.lien}
+      <button class="avis lien" class:haut={!ui.etroit && jeu.vue.etat.commandes.length > 0} class:erreur={jeu.avis.genre === 'erreur'} aria-live="polite" onclick={() => { suivreLien(lien); jeu.avis = null; }}>
+        {jeu.avis.texte} <span class="aller">{lien.libelle} ›</span>
+      </button>
+    {:else if jeu.avis}
+      <p class="avis" class:haut={!ui.etroit && jeu.vue.etat.commandes.length > 0} class:erreur={jeu.avis.genre === 'erreur'} role="status">{jeu.avis.texte}</p>
     {/if}
   {/if}
 </div>
@@ -591,6 +601,23 @@
     color: #e8f3ff;
     font-size: 13px;
     box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+  }
+  .avis.haut {
+    bottom: 100px;
+  }
+  .avis.lien {
+    pointer-events: auto;
+    text-align: left;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .avis .aller {
+    color: #43d1ff;
+    font: 700 11px var(--titre);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    white-space: nowrap;
   }
   .avis.erreur {
     border-color: rgba(255, 181, 71, 0.5);

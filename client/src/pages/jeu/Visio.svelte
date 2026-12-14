@@ -73,7 +73,9 @@
   const avancee = $derived(progression(etape));
   const but = $derived(objectif(etape));
   const reste = $derived(visio.file.length - 1);
-  const cargos = $derived(vue.etat.commandes);
+  // D966 : hors de la prise en main, les livraisons sont en bas à droite de l'écran (Livraisons.svelte) ; le visiophone
+  // ne les garde que sur téléphone.
+  const cargos = $derived(compact || vue.etat.tutoriel < TUTO.LIBRE ? vue.etat.commandes : []);
   /** Téléphone : « À faire » se replie en une ligne, pour laisser voir la page (D548). */
   let replie = $state(localStorage.getItem('fondation-afaire-replie') === '1');
   function plier() {
