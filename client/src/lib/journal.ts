@@ -356,7 +356,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
     case 'remboursements_recus':
       return ligne(tj.pret, 'ok', remplir(tj.remboursements_recus, { tx: nombre(q.tx) }));
     case 'loterie_gagnee':
-      return ligne(tj.teidemillion, 'ok', remplir(tj.loterie_gagnee, { n: q.rang + 1, tx: nombre(q.tx) }));
+      return ligne(tj.predamillion, 'ok', remplir(tj.loterie_gagnee, { n: q.rang + 1, tx: nombre(q.tx) }));
     case 'raid_repousse':
       return ligne(tj.raid, 'alerte', remplir(tj.raid_repousse, { nom: nomFlotte(vue, q.flotte), cible: q.cible }), {
         chemin: cheminFlotte(q.flotte),

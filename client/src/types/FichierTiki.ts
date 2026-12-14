@@ -5,6 +5,6 @@ import type { ReglesTiki } from "./ReglesTiki";
 
 export type FichierTiki = { regles: ReglesTiki, 
 /**
- * D1101 : TeideMillion, la loterie de la planète.
+ * D1101, D1102 : PredaMillion, la loterie commune à toutes les planètes.
  */
-teidemillion: ReglesLoterie, cadeau: Array<FicheCadeau>, };
+predamillion: ReglesLoterie, cadeau: Array<FicheCadeau>, };

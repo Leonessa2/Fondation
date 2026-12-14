@@ -1,11 +1,12 @@
-//! TeideMillion, la loterie de la planète au Tiki Bar (D1101 ; Jonathan, 14/12 : « avec des rangs », puis « je valide »
+//! PredaMillion, la loterie au Tiki Bar, commune à toutes les planètes (D1101, D1102 ; Jonathan, 14/12 : « avec des rangs », puis « je valide »
 //! les règles proposées) : un ticket de 5 numéros de 1 à 25, 50 TX, 5 tickets par semaine au plus ; tirage chaque
 //! lundi ; la cagnotte reçoit 90 % des tickets (le reste va au Trésor public) ; quatre rangs (5, 4, 3, 2 bons numéros)
 //! se partagent 60, 20, 12 et 8 % de la cagnotte ; la part d'un rang sans gagnant est reportée à la semaine suivante.
-//! Le gagnant du premier rang reçoit aussi un haut fait.
+//! Le gagnant du premier rang reçoit aussi un haut fait. D1102 (Jonathan : « plutôt que TeideMillion faire le
+//! PredaMillion, commun à toutes les planètes ») : une seule cagnotte et un seul tirage pour tout Preda.
 //!
 //! Le temps de la loterie est le temps **réel** (comme les heures du Tiki Bar, D741) : la même semaine pour tous les
-//! colons de la planète, quelle que soit l'horloge de leur base. Le tirage est déterministe (planète, semaine) : le
+//! colons, quelle que soit l'horloge de leur base. Le tirage est déterministe (semaine) : le
 //! serveur le fait une fois et l'enregistre.
 
 use serde::{Deserialize, Serialize};
@@ -15,7 +16,7 @@ use crate::actions::Refus;
 
 const SEMAINE_S: i64 = 7 * 86_400;
 
-/// Les règles de TeideMillion. PROVISOIRE (Q-K193) : tous les chiffres.
+/// Les règles de PredaMillion. PROVISOIRE (Q-K193) : tous les chiffres.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
@@ -154,7 +155,7 @@ mod tests {
     use super::*;
 
     fn regles() -> ReglesLoterie {
-        crate::donnees::donnees().tiki.teidemillion.clone()
+        crate::donnees::donnees().tiki.predamillion.clone()
     }
 
     #[test]

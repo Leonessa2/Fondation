@@ -1,9 +1,10 @@
-//! TeideMillion, la loterie de la planète au Tiki Bar (D1101). Les règles et le tirage sont dans
+//! PredaMillion, la loterie au Tiki Bar, commune à toutes les planètes (D1101, D1102). Les règles et le tirage sont dans
 //! [`moteur::loterie`] ; ici, les tickets (`loterie_tickets`), les tirages enregistrés (`loterie_tirages`) et les gains
 //! (`loterie_gains`), versés au gagnant à son prochain geste comme les remboursements d'un prêt (D985).
 //!
-//! Le tirage d'une semaine se fait la première fois qu'un colon de la planète regarde la loterie ou y joue après
-//! l'heure du tirage : une seule fois (verrou par planète), toujours les mêmes numéros. PNN l'annonce à la planète.
+//! Le tirage d'une semaine se fait la première fois qu'un colon regarde la loterie ou y joue après
+//! l'heure du tirage : une seule fois (verrou), toujours les mêmes numéros. PNN l'annonce sur toutes les planètes. Le dixième du ticket qui
+//! ne va pas à la cagnotte va au Trésor public de la planète du joueur.
 
 use std::time::Duration;
 
@@ -80,8 +81,11 @@ pub struct DemandeTicket {
     pub numeros: Vec<u8>,
 }
 
-fn regles(planete: &str) -> &'static ReglesLoterie {
-    &moteur::donnees::donnees_de(planete).tiki.teidemillion
+/// D1102 : une seule loterie pour toutes les planètes ; ses tickets et tirages sont rangés sous ce nom.
+const COMMUNE: &str = "preda";
+
+fn regles() -> &'static ReglesLoterie {
+    &moteur::donnees::donnees().tiki.predamillion
 }
 
 fn reel_s() -> i64 {
@@ -90,8 +94,9 @@ fn reel_s() -> i64 {
 
 /// Tire les semaines passées de la planète qui ne l'ont pas encore été (dans l'ordre, pour que les reports suivent),
 /// verse les gains dans `loterie_gains` et fait annoncer chaque tirage par PNN.
-pub(crate) async fn tirer_dues(c: &mut sqlx::PgConnection, planete: &str) -> Resultat<()> {
-    let r = regles(planete);
+pub(crate) async fn tirer_dues(c: &mut sqlx::PgConnection) -> Resultat<()> {
+    let planete = COMMUNE;
+    let r = regles();
     let courante = loterie::semaine(r, reel_s());
     sqlx::query("select pg_advisory_xact_lock(hashtext($1))")
         .bind(format!("loterie:{planete}"))
@@ -173,20 +178,23 @@ pub(crate) async fn tirer_dues(c: &mut sqlx::PgConnection, planete: &str) -> Res
             .collect::<Vec<_>>()
             .join(" ");
         let annonce = loterie::tirage_de(r, s) - reel_s();
-        crate::superviseurs::annoncer(
-            &mut *c,
-            &crate::superviseurs::Nouvelle {
-                planete,
-                genre: "teidemillion",
-                pillard: &premiers.join(", "),
-                origine: &cagnotte.to_string(),
-                superviseur: None,
-                cible: Some(&numeros),
-                // Un tirage fait tard paraît quand même dans les nouvelles du jour.
-                dans_s: annonce.clamp(-82_800, 0) as f64,
-            },
-        )
-        .await?;
+        // PNN l'annonce sur toutes les planètes.
+        for planete in moteur::donnees::PLANETES {
+            crate::superviseurs::annoncer(
+                &mut *c,
+                &crate::superviseurs::Nouvelle {
+                    planete,
+                    genre: "predamillion",
+                    pillard: &premiers.join(", "),
+                    origine: &cagnotte.to_string(),
+                    superviseur: None,
+                    cible: Some(&numeros),
+                    // Un tirage fait tard paraît quand même dans les nouvelles du jour.
+                    dans_s: annonce.clamp(-82_800, 0) as f64,
+                },
+            )
+            .await?;
+        }
     }
     Ok(())
 }
@@ -216,7 +224,7 @@ pub(crate) async fn payer(
             },
         );
         if rang == 0 {
-            moteur::capitale::accorder(d, etat, &d.tiki.teidemillion.haut_fait, instant);
+            moteur::capitale::accorder(d, etat, &d.tiki.predamillion.haut_fait, instant);
         }
     }
     Ok(())
@@ -225,26 +233,26 @@ pub(crate) async fn payer(
 /// `GET /api/loterie`.
 pub async fn voir(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<Loterie>> {
     let mut transaction = etat.base.begin().await?;
-    let moi: Option<(Uuid, String)> =
-        sqlx::query_as("select id, planete from bases where compte_id = $1")
-            .bind(connecte.compte_id)
-            .fetch_optional(&mut *transaction)
-            .await?;
-    let (id, planete) = moi.ok_or(ErreurApi::Introuvable)?;
-    tirer_dues(&mut transaction, &planete).await?;
-    let r = regles(&planete);
+    let moi: Option<Uuid> = sqlx::query_scalar("select id from bases where compte_id = $1")
+        .bind(connecte.compte_id)
+        .fetch_optional(&mut *transaction)
+        .await?;
+    let id = moi.ok_or(ErreurApi::Introuvable)?;
+    let planete = COMMUNE;
+    tirer_dues(&mut transaction).await?;
+    let r = regles();
     let semaine = loterie::semaine(r, reel_s());
     let report: i64 = sqlx::query_scalar(
         "select coalesce((select report_tx from loterie_tirages where planete = $1 and semaine = $2), 0)",
     )
-    .bind(&planete)
+    .bind(planete)
     .bind(semaine - 1)
     .fetch_one(&mut *transaction)
     .await?;
     let tickets_semaine: i64 = sqlx::query_scalar(
         "select count(*) from loterie_tickets where planete = $1 and semaine = $2",
     )
-    .bind(&planete)
+    .bind(planete)
     .bind(semaine)
     .fetch_one(&mut *transaction)
     .await?;
@@ -263,7 +271,7 @@ pub async fn voir(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json
         "select semaine, numeros, cagnotte_tx, gagnants, gain_par_rang, report_tx, premiers from loterie_tirages \
          where planete = $1 order by semaine desc limit 1",
     )
-    .bind(&planete)
+    .bind(planete)
     .fetch_optional(&mut *transaction)
     .await?;
     transaction.commit().await?;
@@ -316,8 +324,8 @@ pub async fn jouer(
     if moi.etat.tutoriel < moteur::etat::TUTO_LIBRE {
         return Err(regle(Refus::DemandeInvalide));
     }
-    tirer_dues(&mut transaction, &moi.planete).await?;
-    let r = regles(&moi.planete);
+    tirer_dues(&mut transaction).await?;
+    let r = regles();
     let numeros = loterie::valider(r, &demande.numeros).map_err(regle)?;
     let semaine = loterie::semaine(r, reel_s());
     let deja: i64 = sqlx::query_scalar(
@@ -337,7 +345,7 @@ pub async fn jouer(
     sqlx::query(
         "insert into loterie_tickets (planete, semaine, base_id, numeros) values ($1, $2, $3, $4)",
     )
-    .bind(&moi.planete)
+    .bind(COMMUNE)
     .bind(semaine)
     .bind(moi.id)
     .bind(numeros.iter().map(|&n| i16::from(n)).collect::<Vec<_>>())

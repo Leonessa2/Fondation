@@ -277,8 +277,8 @@ export async function offrirCadeau(demande: DemandeCadeau, succes: string): Prom
   }
 }
 
-/** D1101 : joue un ticket de TeideMillion. */
-export async function jouerTeideMillion(numeros: number[], succes: string): Promise<boolean> {
+/** D1101 : joue un ticket de PredaMillion. */
+export async function jouerPredaMillion(numeros: number[], succes: string): Promise<boolean> {
   if (jeu.occupe) return false;
   jeu.occupe = true;
   try {

@@ -6274,7 +6274,7 @@ async fn un_trader_prete_et_touche_les_remboursements(base: PgPool) {
 }
 
 #[sqlx::test(migrator = "serveur::MIGRATIONS")]
-async fn teidemillion_se_joue_se_tire_et_paie(base: PgPool) {
+async fn predamillion_se_joue_se_tire_et_paie(base: PgPool) {
     // D1101 : un ticket se paie et compte dans la cagnotte ; le tirage d'une semaine passée se fait une fois, paie les
     // gagnants à leur prochain geste et fait annoncer PNN.
     let banc = banc(base.clone());
@@ -6288,7 +6288,7 @@ async fn teidemillion_se_joue_se_tire_et_paie(base: PgPool) {
     .execute(&base)
     .await
     .unwrap();
-    let r = &moteur::donnees::donnees().tiki.teidemillion;
+    let r = &moteur::donnees::donnees().tiki.predamillion;
     let tx = |corps: &serde_json::Value| corps["etat"]["tx"].as_i64().unwrap();
     let avant = banc.appel(Method::GET, "/api/base", None, Some(&lia)).await;
     let ticket = |numeros: Vec<u8>| json!({ "numeros": numeros });
@@ -6342,13 +6342,13 @@ async fn teidemillion_se_joue_se_tire_et_paie(base: PgPool) {
     );
     // On renvoie ces tickets à la semaine passée, et on en ajoute un gagnant du premier rang : le tirage la tire.
     let semaine = vue.corps["semaine"].as_i64().unwrap();
-    let tirage = moteur::loterie::tirer(r, "teide", semaine - 1);
+    let tirage = moteur::loterie::tirer(r, "preda", semaine - 1);
     sqlx::query("update loterie_tickets set semaine = semaine - 1")
         .execute(&base)
         .await
         .unwrap();
     sqlx::query(
-        "insert into loterie_tickets (planete, semaine, base_id, numeros) select 'teide', $1, id, $2 from bases",
+        "insert into loterie_tickets (planete, semaine, base_id, numeros) select 'preda', $1, id, $2 from bases",
     )
     .bind(semaine - 1)
     .bind(tirage.iter().map(|&n| i16::from(n)).collect::<Vec<_>>())
@@ -6397,5 +6397,5 @@ async fn teidemillion_se_joue_se_tire_et_paie(base: PgPool) {
         .as_array()
         .unwrap()
         .iter()
-        .any(|n| n["genre"] == "teidemillion"));
+        .any(|n| n["genre"] == "predamillion"));
 }

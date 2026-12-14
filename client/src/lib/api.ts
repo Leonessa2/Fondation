@@ -136,7 +136,7 @@ export const api = {
   recupererInteret: (demande: DemandeInteret) => appel<ReponseBase>('POST', '/interet/recuperer', demande),
   recupererButin: (demande: DemandeButin) => appel<ReponseBase>('POST', '/butin/recuperer', demande),
   offrirCadeau: (demande: DemandeCadeau) => appel<ReponseBase>('POST', '/cadeau/offrir', demande),
-  // D1101 : TeideMillion, la loterie de la planète.
+  // D1101 : PredaMillion, la loterie de la planète.
   loterie: () => appel<Loterie>('GET', '/loterie'),
   jouerLoterie: (demande: DemandeTicket) => appel<ReponseBase>('POST', '/loterie/ticket', demande),
   // D985 : les prêts des Traders.

@@ -496,3 +496,49 @@ plateau, un bourrelet en dessous ») :
 - **Multiplier ensuite.** Deux Rogneuses derrière un Aiguilleur vont plus vite, mais perdent toujours 50 %.
 - **Les coins.** 75 % de perte avec les Rogneuses, 0 % avec trois Coupeuses et cinq Tourneuses.
 
+**D384 · 14/12/2026 · Façonneuse : plateau rectangulaire** (Jonathan : « il faut travailler sur un plateau rectangulaire, avec une entrée en
+lingot, un rectangle à deux étages ») :
+- **Le plateau.** 4 colonnes (ouest → est) sur 2 rangées (nord, sud), 4 étages au plus ; une case = un cube de métal, de tenon ou d'émail.
+- **Le lingot.** Il remplit le plateau sur deux étages : 4 × 2 × 2 = 16 cubes.
+- **Les règles de D382 restent** : gravité, émail, tenons, plafond de 4 étages, Rogneuse (détruit l'ouest), Coupeuse (ouest | est,
+  Gen. 2), Échangeuse, Empileuse, Tenonneuse.
+- **Ce qui change avec le rectangle.**
+  - La Tourneuse ne fait plus qu'un demi-tour : l'ouest passe à l'est, le nord au sud.
+  - Nouvelles machines : Refendeuse (coupe nord | sud, Gen. 1), Dédoubleuse (sépare l'étage du bas du reste, Gen. 1) et Centreuse
+    (ramène d'une colonne vers le milieu une pièce tout entière d'un côté, Gen. 2).
+  - La sortie accepte la pièce attendue où qu'elle soit sur le plateau.
+- **Le code d'une pièce.** Les étages du bas vers le haut, séparés par « : » ; dans un étage, la rangée nord puis la rangée sud, séparées
+  par « / ».
+
+**D385 · 14/12/2026 · Moules de la Fonderie ; la Façonneuse fait les pièces de l'Assembleuse** (Jonathan : « la fonderie pourra être
+configurée avec des moules pour sortir des formes différentes ; de base ce sera un lingot, et avec ça on fait les éléments dont
+l'Assembleuse a besoin »). Ce qui est provisoire relève de Q-ING53 à Q-ING55.
+- **Les moules.** Le moule de base est le lingot. Dans la maquette, deux autres moules (provisoires) : la plaque coulée (4 × 2 × 1) et le
+  cube (2 × 2 × 2, au milieu du plateau). Un Worker débutant n'a que le lingot.
+- **Les produits.** Ce sont les pièces de l'Assembleuse. Ils remplacent les 9 produits de D382.
+
+  | Pièce | Taille | Métal |
+  |---|---|---|
+  | Plaque | 2 × 2 × 1 | fer |
+  | Barre | 4 × 1 × 1 | fer |
+  | Fil | 4 × 1 × 1 | cuivre |
+  | Vis | un cube sur un tenon | fer |
+
+- **Stock du débutant.** 2 Rogneuses, 1 Refendeuse, 1 Dédoubleuse, 1 Tourneuse, 1 Empileuse, 1 Aiguilleur, 16 tapis. Pas de Coupeuse,
+  qui vient avec la Gen. 2.
+- **La perte (rien n'est imposé).**
+
+  | Pièce | Montage | Perte |
+  |---|---|---|
+  | Plaques | Rogneuse | 50 % |
+  | Plaques | Coupeuse | 0 % |
+  | Plaques | moule plat | 0 %, deux fois moins de gestes |
+  | Barres | une moitié à la poubelle | 50 % |
+  | Barres | les deux moitiés vers la même Dédoubleuse | 0 % (ce que le débutant peut faire seul) |
+  | Vis | Rogneuses | 75 % |
+  | Vis | Coupeuses | 0 %, mais lent |
+  | Vis | moule cube | 0 %, deux fois plus vite |
+
+- **Ce qui sort de la maquette.** Les bains (pompes, mélangeur) restent dans le moteur mais ne sont plus dans les stocks : aucune pièce
+  de l'Assembleuse n'est teinte (Q-ING51).
+

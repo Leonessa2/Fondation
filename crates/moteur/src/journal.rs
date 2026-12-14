@@ -280,7 +280,7 @@ pub enum Evenement {
         #[ts(type = "number")]
         tx: i64,
     },
-    /// D1101 : un ticket de TeideMillion a gagné (rang 0 : le premier).
+    /// D1101 : un ticket de PredaMillion a gagné (rang 0 : le premier).
     LoterieGagnee {
         rang: u8,
         #[ts(type = "number")]

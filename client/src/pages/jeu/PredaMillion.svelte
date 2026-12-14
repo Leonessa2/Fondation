@@ -1,17 +1,17 @@
 <script lang="ts">
-  // D1101 : TeideMillion, la loterie de la planète au Tiki Bar. On coche 5 numéros sur 25 (ou au hasard), un ticket
+  // D1101, D1102 : PredaMillion, la loterie au Tiki Bar, commune à toutes les planètes. On coche 5 numéros sur 25 (ou au hasard), un ticket
   // coûte 50 TX, 5 par semaine au plus ; tirage chaque lundi, annoncé par PNN ; quatre rangs se partagent la cagnotte.
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
-  import { jeu, jouerTeideMillion } from '../../lib/base.svelte';
+  import { jeu, jouerPredaMillion } from '../../lib/base.svelte';
   import { nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
   import type { Loterie } from '../../types/Loterie';
   import type { VueBase } from '../../types/VueBase';
 
   let { vue, ferme = null }: { vue: VueBase; ferme?: string | null } = $props();
-  const t = textes.jeu.teidemillion;
-  const r = jeu.catalogue!.tiki.teidemillion;
+  const t = textes.jeu.predamillion;
+  const r = jeu.catalogue!.tiki.predamillion;
 
   let loterie = $state<Loterie | null>(null);
   let erreur = $state(false);
@@ -43,7 +43,7 @@
     coches = tires.sort((a, b) => a - b);
   }
   async function jouer() {
-    if (await jouerTeideMillion(coches, remplir(t.joue, { numeros: coches.join(' · ') }))) {
+    if (await jouerPredaMillion(coches, remplir(t.joue, { numeros: coches.join(' · ') }))) {
       coches = [];
       charger();
     }

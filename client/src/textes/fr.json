@@ -339,8 +339,8 @@
       "pnn": "PNN",
       "pnn_sabotage": "Un pillard {de_planete}, {pillard}, a saboté le Superviseur {n} : état {pct} %.",
       "pnn_raid": "Un pillard {de_planete}, {pillard}, a attaqué {cible}.",
-      "pnn_teidemillion": "TeideMillion : tirage {numeros}. Personne n’a trouvé les 5 numéros : le gros lot est reporté. Cagnotte de {tx} TX.",
-      "pnn_teidemillion_gagne": "TeideMillion : tirage {numeros}. {noms} remporte le gros lot ! Cagnotte de {tx} TX.",
+      "pnn_predamillion": "PredaMillion : tirage {numeros}. Personne n’a trouvé les 5 numéros : le gros lot est reporté. Cagnotte de {tx} TX.",
+      "pnn_predamillion_gagne": "PredaMillion : tirage {numeros}. {noms} remporte le gros lot ! Cagnotte de {tx} TX.",
       "pnn_sabotage_structure": "Un pillard {de_planete}, {pillard}, a saboté {cible} : état {pct} %.",
       "pnn_bastion": "Le bastion {cible} est tombé : à sec trop longtemps, l’Essaim l’a pris. Il faudra des plaques pour le relever.",
       "pnn_structure_prise": "L’Essaim {de_planete} a pris {cible} : hors service tant que son bastion reste infecté.",
@@ -1076,14 +1076,19 @@
         "commander_depuis": "Commander depuis {ville}"
       }
     },
-    "teidemillion": {
-      "titre": "TeideMillion",
+    "predamillion": {
+      "titre": "PredaMillion",
       "charge": "On regarde la cagnotte…",
       "erreur": "La loterie ne répond pas. Réessaie plus tard.",
       "cagnotte": "Cagnotte",
+      "resume": "La loterie de tout Preda : {choix} numéros sur {max}, {tx} TX le ticket, tirage chaque lundi.",
+      "prochain": "Prochain tirage",
+      "mes": "Mes tickets cette semaine",
+      "sur": "{n} sur {max}",
+      "aller": "Jouer",
       "tirage": "Tirage {quand} · {n} tickets joués cette semaine",
       "aide": "Coche {choix} numéros de 1 à {max}. Un ticket coûte {tx} TX.",
-      "grille": "Grille de TeideMillion",
+      "grille": "Grille de PredaMillion",
       "hasard": "Au hasard",
       "effacer": "Effacer",
       "jouer": "Jouer ce ticket · {tx} TX",
@@ -1105,7 +1110,13 @@
       "perdu": "Perdu"
     },
     "tiki_bar": {
+      "onglet_accueil": "Accueil",
       "onglet_cadeaux": "Cadeaux",
+      "services": "Les services du Tiki Bar",
+      "resume_cadeaux": "Offre un badge décoratif à un autre colon de ta planète : {n} cadeaux, de {min} à {max} TX.",
+      "resume_colons": "Colons de ta planète",
+      "resume_recus": "Cadeaux que tu as reçus",
+      "aller_cadeaux": "Offrir un cadeau",
       "titre": "Offrir un cadeau",
       "charge": "On cherche les colons de la planète…",
       "personne": "Aucun autre colon sur la planète pour l’instant.",
@@ -1211,7 +1222,7 @@
       },
       "tiki_bar": {
         "nom": "Tiki Bar",
-        "metier": "Cadeaux pour les colons de la planète.",
+        "metier": "Cadeaux pour les colons de la planète, et PredaMillion, la loterie de tout Preda.",
         "slogan": "Un petit geste, et toute la planète en parle."
       },
       "avis": {
@@ -1253,7 +1264,7 @@
       "batiment_pas_vide": "Vide d’abord ce bâtiment (stock, charge et modules).",
       "reserve_ligue": "Cet article est réservé aux membres d’une ligue.",
       "tiki_ferme": "Le Tiki Bar est fermé : il ouvre de 20 h à 2 h du matin, heure réelle.",
-      "tickets_epuises": "Tu as déjà joué tous tes tickets de TeideMillion cette semaine.",
+      "tickets_epuises": "Tu as déjà joué tous tes tickets de PredaMillion cette semaine.",
       "planete_perdue": "L’Essaim a colonisé toute la planète : la partie est perdue, plus aucune action n’est possible.",
       "demande_invalide": "Cette action n’est pas possible.",
       "niveau_max": "Niveau maximal atteint.",
@@ -6071,8 +6082,8 @@
       "location_equipe": "L’équipe d’Agency quitte le Chantier.",
       "pret_rembourse": "Prêt de {preteur} remboursé ({tx} TX empruntés).",
       "remboursements_recus": "Tes emprunteurs t’ont remboursé {tx} TX.",
-      "teidemillion": "TeideMillion",
-      "loterie_gagnee": "Ton ticket de TeideMillion a gagné au rang {n} : +{tx} TX.",
+      "predamillion": "PredaMillion",
+      "loterie_gagnee": "Ton ticket de PredaMillion a gagné au rang {n} : +{tx} TX.",
       "raid_repousse": "{nom} arrive sur {cible} après la minute du train : les forces de sécurité de la planète la mettent à 0 %.",
       "source_interception": "Interception",
       "couverture": "Couverture",

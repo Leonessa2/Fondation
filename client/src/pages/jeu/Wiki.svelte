@@ -960,11 +960,11 @@
       </tbody>
     </table>
     <p class="note">
-      <b>TeideMillion</b> (D1101), la loterie de la planète, au Tiki Bar : un ticket de {tiki.teidemillion.choix} numéros de 1 à
-      {tiki.teidemillion.numeros_max} coûte {nombre(tiki.teidemillion.prix_tx)} TX, {tiki.teidemillion.tickets_semaine} tickets par semaine
-      au plus. {nombre(tiki.teidemillion.cagnotte_pct)} % du prix vont à la cagnotte, le reste au Trésor public. Tirage chaque lundi
-      à 20 h (heure réelle), annoncé par PNN dans les infos de la planète. Les rangs ({tiki.teidemillion.choix}, puis un bon numéro de
-      moins à chaque rang) se partagent {tiki.teidemillion.rangs_pct.map((p) => nombre(p) + ' %').join(', ')} de la cagnotte, à parts
+      <b>PredaMillion</b> (D1101, D1102), la loterie commune à toutes les planètes, au Tiki Bar : un ticket de {tiki.predamillion.choix} numéros de 1 à
+      {tiki.predamillion.numeros_max} coûte {nombre(tiki.predamillion.prix_tx)} TX, {tiki.predamillion.tickets_semaine} tickets par semaine
+      au plus. {nombre(tiki.predamillion.cagnotte_pct)} % du prix vont à une cagnotte unique pour tout Preda, le reste au Trésor public de la planète du joueur. Tirage chaque lundi
+      à 20 h (heure réelle), annoncé par PNN sur toutes les planètes. Les rangs ({tiki.predamillion.choix}, puis un bon numéro de
+      moins à chaque rang) se partagent {tiki.predamillion.rangs_pct.map((p) => nombre(p) + ' %').join(', ')} de la cagnotte, à parts
       égales entre leurs gagnants ; la part d’un rang sans gagnant est reportée à la semaine suivante. Le rang 1 vaut aussi le haut fait
       Légende. Les gains arrivent au prochain geste du gagnant. PROVISOIRE (Q-K193) : tous les chiffres.
     </p>
