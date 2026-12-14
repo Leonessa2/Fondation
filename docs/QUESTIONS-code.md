@@ -276,3 +276,5 @@ Faut-il que les autres planètes puissent piller aussi les trains de la Capitale
 4. Le combat est celui d'une interception.
 
 Faut-il que la flotte rentre seule à la base après le dépôt ?
+
+**Q-K171 · 14/12/2026 · La recharge après l'amélioration d'un équipement de véhicule (D969)** — Choix provisoire : comme les bâtiments de la colonie, le niveau monte tout de suite, puis l'emplacement attend avant l'amélioration suivante : 60 s × 1,5^(niveau atteint − 2), divisé par la vitesse du Chantier (1 min vers le niveau 2, environ 26 min vers le niveau 10), rien pendant la prise en main. Ces durées conviennent-elles, et le véhicule doit-il pouvoir partir pendant la recharge (oui pour l'instant) ?
