@@ -315,7 +315,8 @@
       par niveau. Après chaque amélioration, le bâtiment attend avant la suivante (D854) : 1 min 30 au niveau 1, 13 min 36 au 2,
       1 h 30 au 4, 3 h au 5, 5 h 48 au 6, 10 h 59 au 7, 15 h 42 au 10, 1 j 10 h 39 au 11, puis 3 h 09 de plus par niveau (4 j 1 h 39 au 31), × la colonne
       « Recharge » du bâtiment. Le <b>Chantier</b> accélère toutes les améliorations : attente ÷ (1 + niveau ×
-      {nombre(c.batiments.regles.chantier_vitesse_par_niveau, 2)}) (niveau 10 : 10 % plus vite). CPU : 1 par tranche de {c.batiments.regles.cpu_tranche_niveaux} niveaux. Le CPU vient du Commandement : son
+      {nombre(c.batiments.regles.chantier_vitesse_par_niveau, 2)}) (niveau 10 : 10 % plus vite). L’<b>Atelier</b> (D979, en kit) fait de même pour les
+      améliorations des équipements des véhicules : recharge ÷ (1 + niveau × {nombre(c.batiments.regles.atelier_vitesse_par_niveau, 2)}) ; le Chantier ne s’en occupe plus. CPU : 1 par tranche de {c.batiments.regles.cpu_tranche_niveaux} niveaux. Le CPU vient du Commandement : son
       module <b>Aide de camp</b> (l’assistante du joueur, {c.production.commandement.ia_cpu} CPU, sans prendre de place, D875, D876) et ses opérateurs
       (humains, androïdes). Le Commandement n’a pas de stockage : il a un emplacement pour ses modules et un pour ses opérateurs (D881). Rétrograder rend
       {pourcent(c.batiments.regles.part_retrogradation * 100)}. Les autres familles suivent le même schéma (voir plus haut).
@@ -332,7 +333,7 @@
     <p class="note">
       <b>Places de bâtiments</b> (D855) : {c.batiments.regles.places_base} places au départ, une de plus tous les
       {c.batiments.regles.places_niveaux} niveaux du Commandement. Les bâtiments <b>préinstallés</b> y comptent et ne se désinstallent pas.
-      La Fonderie et le Recycleur s’achètent <b>en kit</b> à l’Office des bâtiments de la Capitale ; la Façonneuse et le Fusionneur sont des
+      La Fonderie, le Recycleur et l’Atelier s’achètent <b>en kit</b> à l’Office des bâtiments de la Capitale ; la Façonneuse et le Fusionneur sont des
       bâtiments de ligue (kit réservé aux Workers, provisoire). Le kit arrive par cargo à l’Entrepôt ; un clic dessus l’installe s’il reste une
       place. Un bâtiment en kit se désinstalle au niveau 0, vide : son kit revient à l’Entrepôt. La Tour de drones (retirée de l’interface pour l’instant, D913) ne prend pas de place en
       attendant son rôle.

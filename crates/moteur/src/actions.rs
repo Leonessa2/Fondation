@@ -2236,10 +2236,14 @@ fn appliquer(
         } => {
             let tx = etat.tx;
             let tutoriel = etat.tutoriel;
-            let vitesse_chantier = (1.0
-                + f64::from(etat.niveau(IdBatiment::Chantier))
-                    * d.batiments.regles.chantier_vitesse_par_niveau)
-                .max(1e-9);
+            // D979 : l'Atelier (et non plus le Chantier) accélère les améliorations des véhicules.
+            let atelier = if etat.connecte(IdBatiment::AtelierVehicules) {
+                f64::from(etat.niveau(IdBatiment::AtelierVehicules))
+            } else {
+                0.0
+            };
+            let vitesse_chantier =
+                (1.0 + atelier * d.batiments.regles.atelier_vitesse_par_niveau).max(1e-9);
             let choisie = {
                 let base = etat.position(d);
                 flotte_sur_place(d, etat, *flotte, base)?
@@ -6952,6 +6956,31 @@ mod tests {
         assert_eq!(
             jouer(&mut etat, &up("soute"), fin),
             Err(Refus::TxInsuffisants)
+        );
+        // D979 : l'Atelier des véhicules, au niveau 10, raccourcit la recharge (le Chantier ne compte plus).
+        let recharge = |etat: &mut EtatBase, quand: i64| {
+            etat.tx = 100_000;
+            jouer(etat, &up("veh_moteur"), quand).unwrap();
+            etat.flottes[0].vaisseaux[0].recharges["veh_moteur"] - quand
+        };
+        let mut sans = etat.clone();
+        sans.batiments
+            .get_mut(&IdBatiment::Chantier)
+            .unwrap()
+            .niveau = 20;
+        sans.installes
+            .retain(|b| *b != IdBatiment::AtelierVehicules);
+        let lent = recharge(&mut sans, fin);
+        let mut avec = etat.clone();
+        avec.batiments
+            .get_mut(&IdBatiment::AtelierVehicules)
+            .unwrap()
+            .niveau = 10;
+        let rapide = recharge(&mut avec, fin);
+        let vitesse = 1.0 + 10.0 * d.batiments.regles.atelier_vitesse_par_niveau;
+        assert!(
+            ((lent as f64) / vitesse - rapide as f64).abs() <= 1.0,
+            "{lent} {rapide}"
         );
     }
 

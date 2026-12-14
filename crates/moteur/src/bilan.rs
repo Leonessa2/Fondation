@@ -884,7 +884,7 @@ mod tests {
     use super::*;
     use crate::donnees::donnees;
 
-    /// D317 : base neuve = 28 MW de bâtiments ; avec le matériel offert, 39 MW pour 39 MW nets.
+    /// D317 : base neuve = 28 MW de bâtiments (D979 : + 1,5 MW pour l'Atelier) ; avec le matériel offert, 40,5 MW.
     #[test]
     fn la_base_neuve_est_tout_juste_alimentee() {
         let d = donnees();
@@ -893,9 +893,13 @@ mod tests {
             .into_iter()
             .map(|id| consommation_batiment_mw(d, id, 0))
             .sum();
-        assert!((batiments - 28.0).abs() < 1e-9);
+        assert!((batiments - 29.5).abs() < 1e-9);
         let bilan = calculer(&etat);
-        assert!((bilan.demande_mw - 39.0).abs() < 1e-9);
+        assert!(
+            (bilan.demande_mw - 40.5).abs() < 1e-9,
+            "{}",
+            bilan.demande_mw
+        );
         // D911 : la ligne Gen I à pleine charge : 80 MW, moins 2 MW pour la pompe.
         assert!((bilan.centrale.net_mw - 78.0).abs() < 1e-9);
         assert_eq!(bilan.alimentation, 1.0);
@@ -1000,14 +1004,14 @@ mod tests {
         etat.foreuse.robots.extend([1, 1, 1, 1]);
         let bilan = calculer(&etat);
         assert!(
-            (bilan.demande_mw - 56.0).abs() < 1e-9,
+            (bilan.demande_mw - 57.5).abs() < 1e-9,
             "{}",
             bilan.demande_mw
         );
         // Prioritaires : Commandement 2,5 + 2 baies 10 + Périmètre 2 = 14,5 MW.
         assert!((bilan.prioritaire_mw - 14.5).abs() < 1e-9);
         assert_eq!(bilan.alimentation_prioritaire, 1.0);
-        let attendu = (bilan.centrale.net_mw - 14.5) / (56.0 - 14.5);
+        let attendu = (bilan.centrale.net_mw - 14.5) / (57.5 - 14.5);
         assert!((bilan.alimentation - attendu).abs() < 1e-9);
         assert!((bilan.machines[&IdBatiment::Foreuse].debit_h - 150.0 * attendu).abs() < 1e-9);
     }
@@ -1055,8 +1059,14 @@ mod tests {
             Some(Frein::EtatDegrade)
         );
         assert!(bilan.entrepot_kg_h <= 1e-9);
-        // (3 + 2 + 11) × 100 + 6 × 60 = 1960 sur 22.
-        assert!((bilan.etat_base_pct - 1960.0 / 22.0).abs() < 1e-9);
-        assert!(bilan.rendement < 0.8);
+        // (3 + 2 + 12) × 100 + 6 × 60 = 2060 sur 23 (D979 : l'Atelier).
+        assert!(
+            (bilan.etat_base_pct - 2060.0 / 23.0).abs() < 1e-9,
+            "{}",
+            bilan.etat_base_pct
+        );
+        // Le rendement suit le carré de l'état de la base.
+        assert!((bilan.rendement - (bilan.etat_base_pct / 100.0).powi(2)).abs() < 1e-9);
+        assert!(bilan.rendement < 0.85);
     }
 }

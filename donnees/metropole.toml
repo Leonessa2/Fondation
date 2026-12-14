@@ -689,6 +689,12 @@ objet = "kit_fonderie"
 compagnie = "capitale"
 achat = 4000.0
 
+# D979 : l'Atelier des véhicules, pour tous. PROVISOIRE (Q-K179) : prix.
+[[article]]
+objet = "kit_atelier"
+compagnie = "capitale"
+achat = 3000.0
+
 [[article]]
 objet = "kit_faconneuse"
 compagnie = "capitale"

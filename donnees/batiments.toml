@@ -39,6 +39,9 @@ croissance_stockage = 1.12
 # Le Chantier accélère les améliorations (D854, Jonathan) : recharge / (1 + niveau × chantier_vitesse_par_niveau) ;
 # niveau 10 = 10 % de vitesse en plus.
 chantier_vitesse_par_niveau = 0.01
+# D979 : l'Atelier fait de même pour les améliorations des équipements des véhicules (le Chantier ne s'en occupe plus).
+# PROVISOIRE (Q-K179).
+atelier_vitesse_par_niveau = 0.02
 # Le Chantier fait aussi baisser le coût en TX des améliorations (D572). PROVISOIRE.
 chantier_remise_tx_par_niveau = 0.005
 chantier_remise_tx_max = 0.25
@@ -174,6 +177,18 @@ base_tx = 300.0
 recharge = 1.0
 # D572 : la presse y range ses pièces. PROVISOIRE.
 stockage_kg = 1000.0
+
+# D979 (Jonathan, N1 : « Atelier, comme le Chantier mais pour les véhicules ») : en kit, vendu par la Capitale ; son
+# niveau accélère les améliorations des équipements des véhicules. PROVISOIRE (Q-K179) : énergie, prix.
+[[batiment]]
+id = "atelier_vehicules"
+famille = "craft"
+role = "autre"
+c0_mw = 6.0
+base_tx = 300.0
+recharge = 1.0
+stockage_kg = 0.0
+objet = "kit_atelier"
 
 [[batiment]]
 id = "fusionneur"

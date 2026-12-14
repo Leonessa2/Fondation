@@ -783,6 +783,13 @@ categorie = "kit"
 vrac = false
 poids_kg = 500.0
 
+# D979 : l'Atelier des véhicules.
+[[objet]]
+id = "kit_atelier"
+categorie = "kit"
+vrac = false
+poids_kg = 500.0
+
 [[objet]]
 id = "kit_fusionneur"
 categorie = "kit"

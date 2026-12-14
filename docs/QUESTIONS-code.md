@@ -292,3 +292,5 @@ Faut-il que la flotte rentre seule à la base après le dépôt ?
 **Q-K177 · 14/12/2026 · La chauffe de la Façonneuse (D977)** — Provisoire : 40 % de rendement à froid, 100 % après 2 h de marche continue (4 paliers) ; seule la Façonneuse (la machine des Workers) chauffe. Le Chantier et sa presse doivent-ils chauffer aussi ? Une pause courte (moins de 10 min) devrait-elle garder la chaleur ?
 
 **Q-K178 · 14/12/2026 · Le Packageur (D978)** — Provisoire : module du Chantier vendu par Agency 1 800 TX, nécessaire pour emballer un colis (le paquet reste payant). Faut-il qu'il rende le paquet gratuit, ou qu'il emballe plus lourd avec son niveau ?
+
+**Q-K179 · 14/12/2026 · L'Atelier des véhicules (D979)** — Provisoire : kit à 3 000 TX pour tous, 6 MW, −2 % de recharge par niveau pour les améliorations des véhicules, le Chantier ne les accélère plus. Doit-il aussi réparer les véhicules, monter les équipements plus vite, ou être réservé à une ligue ?

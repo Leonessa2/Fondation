@@ -498,6 +498,11 @@
         "role": "Fait baisser le temps et le coût des améliorations de la base ; son équipe de maintenance la répare ; ses modules lui ouvrent des fonctions (la presse fabrique des pièces).",
         "ordre": "La Bâtisseuse soigne la base comme on soigne une sœur : par petits gestes, tous les jours."
       },
+      "atelier_vehicules": {
+        "nom": "Atelier",
+        "role": "Fait baisser le temps des améliorations des équipements des véhicules (comme le Chantier pour la base).",
+        "ordre": "L’Ajusteuse ne laisse partir aucun engin sans l’avoir écouté tourner. Une sœur patiente, aux mains noires."
+      },
       "fusionneur": {
         "nom": "Fusionneur",
         "role": "Fusionne des équipements identiques.",
@@ -645,6 +650,7 @@
       "kit_recycleur": "Recycleur (kit)",
       "kit_faconneuse": "Façonneuse (kit)",
       "kit_fusionneur": "Fusionneur (kit)",
+      "kit_atelier": "Atelier (kit)",
       "maraudeur": "Maraudeur",
       "chasseur": "Chasseur",
       "bombardier": "Bombardier",
@@ -3183,6 +3189,7 @@
         "utilisation": "utilisation {n} %",
         "ameliorations": "Améliorations",
         "plus_rapides": "plus rapides",
+        "ameliorations_vehicules": "Améliorations des véhicules",
         "regle": "Règle",
         "generation_1": "1 génération au-dessus",
         "generations_n": "{n} générations au-dessus",
@@ -4387,6 +4394,7 @@
         "faconneuse": "Garde les lingots à façonner et ce qui en sort.",
         "chantier": "Garde les matières de la presse et les pièces fabriquées.",
         "fusionneur": "Garde les équipements à fusionner et ceux qui en sortent.",
+        "atelier_vehicules": "Pas de stockage : il travaille sur les véhicules du Spatioport.",
         "recycleur": "Garde ce qu’on lui donne à broyer et la ferraille récupérée.",
         "perimetre": "Les tourelles posées sont au travail : elles ne prennent pas de place ici."
       },
@@ -4591,6 +4599,7 @@
         "faconneuse": "sorties de fonderie, plans de façonneuse",
         "chantier": "outils",
         "fusionneur": "composants de véhicule (communs, terrestres et aériens)",
+        "atelier_vehicules": "rien : il accélère les améliorations des véhicules",
         "recycleur": "objets à recycler",
         "perimetre": "tourelles"
       },

@@ -908,6 +908,15 @@ impl EtatBase {
     /// (`if self.version < …`).
     pub fn mettre_a_jour(&mut self) {
         self.poser_gisements();
+        // D979 : un bâtiment ajouté au jeu (l'Atelier) apparaît au niveau 0 dans les bases d'avant.
+        for id in IdBatiment::TOUS {
+            self.batiments.entry(id).or_insert(EtatBatiment {
+                niveau: 0,
+                integrite: 100.0,
+                fin_recharge: 0,
+                corrompu: false,
+            });
+        }
         if self.version < 11 {
             self.ramener_a_la_gen_2();
         }
@@ -1646,10 +1655,19 @@ mod tests {
         assert_eq!(base.commandement.personnel, vec![0, 2]);
     }
 
+    /// D979 : une base d'avant l'Atelier le reçoit au niveau 0.
+    #[test]
+    fn l_atelier_apparait_dans_les_bases_d_avant() {
+        let mut base = EtatBase::neuve(0);
+        base.batiments.remove(&IdBatiment::AtelierVehicules);
+        base.mettre_a_jour();
+        assert_eq!(base.batiments[&IdBatiment::AtelierVehicules].niveau, 0);
+    }
+
     #[test]
     fn la_base_neuve_a_tout_au_niveau_0() {
         let base = EtatBase::neuve(1_000);
-        assert_eq!(base.batiments.len(), 14);
+        assert_eq!(base.batiments.len(), 15);
         assert!(base.batiments.values().all(|b| b.niveau == 0));
         assert_eq!(base.centrale.lignes.len(), 1);
         assert_eq!(base.centrale.lignes[0].chaudieres, vec![Some(1)]);

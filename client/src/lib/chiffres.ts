@@ -118,6 +118,12 @@ export function chiffresTete(vue: VueBase, catalogue: Donnees, p: Portrait): Chi
     const n = fiche.niveau * r.chantier_vitesse_par_niveau * 100;
     return [{ libelle: t.ameliorations, valeur: nombre(n), unite: '%', sous: t.plus_rapides }, energie];
   }
+  // D979 : l'Atelier raccourcit les améliorations des équipements des véhicules.
+  if (id === 'atelier_vehicules') {
+    const r = catalogue.batiments.regles;
+    const n = fiche.niveau * r.atelier_vitesse_par_niveau * 100;
+    return [{ libelle: t.ameliorations_vehicules, valeur: nombre(n), unite: '%', sous: t.plus_rapides }, energie];
+  }
   if (id === 'fusionneur') {
     const f = catalogue.production.fusionneur;
     return [

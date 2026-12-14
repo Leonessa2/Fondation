@@ -27,6 +27,8 @@ export const BATIMENTS: Record<IdBatiment, Dessin> = {
   },
   faconneuse: { trace: 'M4 3h16v4H4z M10 7v6 M14 7v6 M6 13h12v3H6z M3 21h18', couleur: '#b6c3d2' },
   chantier: { trace: 'M6 3h9l3 3v15H6z M9 10h6 M9 14h4', couleur: '#ff8fc8' },
+  // D979 : l'Atelier des véhicules (une clé plate).
+  atelier_vehicules: { trace: 'M14 4a4 4 0 0 0-3.8 5.2L4 15.4V20h4.6l6.2-6.2A4 4 0 0 0 20 10l-2.5 2.5-3-3L17 7a4 4 0 0 0-3-3z', couleur: '#ffb347' },
   fusionneur: { trace: 'M4 5h6v6H4z M4 13h6v6H4z M14 9h6v6h-6z M10 8h2v8h-2 M12 12h2', couleur: '#e2c3ff' },
   recycleur: { trace: 'M7 19l-4-7 4-7 M17 5l4 7-4 7 M7 5h10 M7 19h10', couleur: '#8fd16a' },
   perimetre: { trace: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', couleur: '#ff4d5e' },

@@ -205,3 +205,10 @@ reprend pas feu. Capacité d'une cuve à chiffrer. Rien n'est codé.
 **D334 · 08/12/2026 · Une cuve pleine = un largage** (Jonathan, 08/12 : « un seul largage » ; suite de D332, D333, Q-RAD14) : une cuve
 pleine permet **un seul largage** (ou un seul arrosage depuis le bord), qui éteint 2 km ; ensuite le véhicule retourne remplir sa cuve à
 une Métropole. Plusieurs véhicules à cuve dans une flotte font plusieurs largages par passage. Rien n'est codé.
+
+**D335 · 14/12/2026 · Lignes programmables : vérins sur rail et outils automatiques** (Jonathan, 14/12 : « on garde les vérins
+sur rail et les outils automatiques » ; atelier d'idées, maquette `maquettes/atelier-idees/ingenierie/`, Q-ING10 et Q-ING11) : dans
+le mini-jeu de l'Assembleuse, les bras sont des **vérins** (pince à 1, 2 ou 3 cases, allonger / raccourcir, saisir / lâcher) qui
+**glissent sur des rails** (avancer / reculer) ; les bras pivotants de la v1 sont abandonnés. Les **outils travaillent seuls** dès
+qu'une pièce est posée sur leur case (perçage, soudure, vissage, tréfilage) : seuls les bras se programment sur la ligne de temps.
+Le reste de l'idée (Façonneuse et Assembleuse comme mini-jeux, Q-ING1 à Q-ING9) attend sa réponse. Rien n'est codé dans le jeu.

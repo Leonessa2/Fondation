@@ -692,3 +692,10 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - Le **Packageur** est un module de bâtiment (comme la Presse) : il se pose au Chantier (une place de module), se vend chez Agency (1 800 TX, 180 kg, provisoire **Q-K178**). Les colis de D949 ne s'emballent plus qu'avec lui (refus « packageur_requis ») ; le reste ne change pas (prix du paquet, poids et objets au plus).
 - L'écran des colis le rappelle quand il manque. Illustration de l'objet à trouver en ligne (aucune pour l'instant). Les parcours qui emballent posent le Packageur avant (`donner_packageur`).
 - Reste du lot 11 : l'Atelier (N1).
+
+**D979 · 14/12/2026 · Lot 11 (c) : l'Atelier des véhicules** (D963, N1 : « Atelier, comme le Chantier mais pour les véhicules ») :
+- Un **15ᵉ bâtiment**, l'**Atelier** (clé `atelier_vehicules` : « atelier » reste l'ancien nom du Chantier dans les sauvegardes, D546). En **kit**, vendu à l'Office des bâtiments de la Capitale (3 000 TX, pour tous), famille « craft », sans stockage, 6 MW (c0).
+- Son niveau accélère les améliorations des équipements des véhicules : recharge ÷ (1 + niveau × **0,02**) ; le **Chantier ne s'en occupe plus** (il garde la base). Provisoire **Q-K179**.
+- Les bases d'avant reçoivent l'Atelier au niveau 0 (non installé) au chargement. Interface : nom, rôle, icône (clé plate), écran, chiffres (« Améliorations des véhicules … % plus rapides »), recharge prévue sur la fiche d'un équipement ; la bannière manque (à trouver en ligne). Wiki (améliorations, kits).
+- Tests : `un_equipement_de_vehicule_s_ameliore` (l'Atelier niveau 10, le Chantier sans effet), `l_atelier_apparait_dans_les_bases_d_avant` ; les références d'énergie et d'état de la base neuve d'essai (tous les kits installés) prennent l'Atelier en compte (+1,5 MW).
+- **Lot 11 terminé** (D977, D978, D979).

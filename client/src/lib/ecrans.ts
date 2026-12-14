@@ -14,6 +14,7 @@ export const TOUS_BATIMENTS: IdBatiment[] = [
   'fonderie',
   'faconneuse',
   'chantier',
+  'atelier_vehicules',
   'fusionneur',
   'recycleur',
   'perimetre',

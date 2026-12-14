@@ -17,6 +17,10 @@ recharge_au_dela_s: number, part_retrogradation: number, part_recharge_retrograd
  */
 chantier_vitesse_par_niveau: number, 
 /**
+ * D979 : la recharge d'une amélioration d'équipement de véhicule est divisée par 1 + niveau de l'Atelier × ceci.
+ */
+atelier_vitesse_par_niveau: number, 
+/**
  * Remise sur le coût en TX des améliorations, par niveau du Chantier, et son plafond (D572).
  */
 chantier_remise_tx_par_niveau: number, chantier_remise_tx_max: number, etat_min_ameliorations_pct: number, 

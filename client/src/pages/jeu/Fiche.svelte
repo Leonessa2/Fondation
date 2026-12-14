@@ -373,12 +373,12 @@
     );
     if (fait) fermer();
   }
-  /** D969 : la recharge qui suivra l'amélioration de cet emplacement (secondes réelles), Chantier compris. */
+  /** D969 : la recharge qui suivra l'amélioration de cet emplacement (secondes réelles). D979 : l'Atelier l'accélère. */
   function rechargeApres(v: NonNullable<typeof equipement>, id: string): number {
     const r = catalogue.flottes.regles;
     const atteint = Math.max(1, niveauDe(v, id)) + 1;
-    const chantier = vue.batiments.find((b) => b.id === 'chantier')?.niveau ?? 0;
-    const vitesse = Math.max(1e-9, 1 + chantier * catalogue.batiments.regles.chantier_vitesse_par_niveau);
+    const atelier = vue.etat.installes.includes('atelier_vehicules') ? (vue.batiments.find((b) => b.id === 'atelier_vehicules')?.niveau ?? 0) : 0;
+    const vitesse = Math.max(1e-9, 1 + atelier * catalogue.batiments.regles.atelier_vitesse_par_niveau);
     return etape < TUTO.LIBRE && niveauDe(v, id) === 0 ? 0 : Math.round((r.amelioration_recharge_s * r.croissance_recharge ** (atteint - 2)) / vitesse);
   }
   async function demonterEquipement(flotte: number, position: number, id: string) {

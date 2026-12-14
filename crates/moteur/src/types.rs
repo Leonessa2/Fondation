@@ -17,7 +17,7 @@ pub enum Ligue {
     Logistic,
 }
 
-/// Les 14 bâtiments communs d'une base (BIBLE §5.4.2).
+/// Les 15 bâtiments communs d'une base (BIBLE §5.4.2 ; D979 : l'Atelier des véhicules).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, TS)]
 #[ts(export)]
 #[serde(rename_all = "snake_case")]
@@ -34,6 +34,9 @@ pub enum IdBatiment {
     Faconneuse,
     /// L'ancien Atelier (D546).
     Chantier,
+    /// D979 (Jonathan, N1 : « Atelier, comme le Chantier mais pour les véhicules ») : il accélère les améliorations des
+    /// équipements des véhicules. Sa clé n'est pas « atelier », l'ancien nom du Chantier.
+    AtelierVehicules,
     Fusionneur,
     Recycleur,
     Perimetre,
@@ -54,13 +57,14 @@ impl IdBatiment {
             IdBatiment::Fonderie => "fonderie",
             IdBatiment::Faconneuse => "faconneuse",
             IdBatiment::Chantier => "chantier",
+            IdBatiment::AtelierVehicules => "atelier_vehicules",
             IdBatiment::Fusionneur => "fusionneur",
             IdBatiment::Recycleur => "recycleur",
             IdBatiment::Perimetre => "perimetre",
         }
     }
 
-    pub const TOUS: [IdBatiment; 14] = [
+    pub const TOUS: [IdBatiment; 15] = [
         IdBatiment::Commandement,
         IdBatiment::Centrale,
         IdBatiment::TourDrones,
@@ -72,6 +76,7 @@ impl IdBatiment {
         IdBatiment::Fonderie,
         IdBatiment::Faconneuse,
         IdBatiment::Chantier,
+        IdBatiment::AtelierVehicules,
         IdBatiment::Fusionneur,
         IdBatiment::Recycleur,
         IdBatiment::Perimetre,
@@ -96,6 +101,7 @@ impl<'de> Deserialize<'de> for IdBatiment {
             Faconneuse,
             #[serde(alias = "atelier")]
             Chantier,
+            AtelierVehicules,
             Fusionneur,
             Recycleur,
             Perimetre,
@@ -112,6 +118,7 @@ impl<'de> Deserialize<'de> for IdBatiment {
             Lu::Fonderie => IdBatiment::Fonderie,
             Lu::Faconneuse => IdBatiment::Faconneuse,
             Lu::Chantier => IdBatiment::Chantier,
+            Lu::AtelierVehicules => IdBatiment::AtelierVehicules,
             Lu::Fusionneur => IdBatiment::Fusionneur,
             Lu::Recycleur => IdBatiment::Recycleur,
             Lu::Perimetre => IdBatiment::Perimetre,

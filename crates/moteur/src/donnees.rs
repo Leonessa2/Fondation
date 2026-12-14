@@ -88,6 +88,8 @@ pub struct ReglesBatiments {
     pub croissance_stockage: f64,
     /// D854 : la recharge est divisée par 1 + niveau du Chantier × ceci.
     pub chantier_vitesse_par_niveau: f64,
+    /// D979 : la recharge d'une amélioration d'équipement de véhicule est divisée par 1 + niveau de l'Atelier × ceci.
+    pub atelier_vitesse_par_niveau: f64,
     /// Remise sur le coût en TX des améliorations, par niveau du Chantier, et son plafond (D572).
     #[serde(default)]
     pub chantier_remise_tx_par_niveau: f64,

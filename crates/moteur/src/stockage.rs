@@ -158,7 +158,10 @@ mod tests {
             // D881 : le Commandement n'a que des emplacements (opérateurs, modules).
             let attendu = !matches!(
                 id,
-                IdBatiment::Quai | IdBatiment::Spatioport | IdBatiment::Commandement
+                IdBatiment::Quai
+                    | IdBatiment::Spatioport
+                    | IdBatiment::Commandement
+                    | IdBatiment::AtelierVehicules
             );
             assert_eq!(stockage(d, &etat, id).is_some(), attendu, "{id:?}");
         }
