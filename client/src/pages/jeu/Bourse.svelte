@@ -14,9 +14,9 @@
   const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
 
   const bourse = $derived(vue.bourse ?? null);
-  const listees = $derived(bourse ? Object.keys(bourse.indices) : []);
+  const listees = $derived(bourse?.planetes ?? []);
   let choisie = $state('');
-  const planete = $derived(listees.includes(choisie) ? choisie : listees.includes(jeu.planete) ? jeu.planete : (listees[0] ?? ''));
+  const planete = $derived(listees.includes(choisie) ? choisie : (listees[0] ?? ''));
   const lignes = $derived(bourse?.cours.filter((c) => c.planete === planete) ?? []);
   /** Le nombre d'actions de chaque ordre, par compagnie. */
   let quantites = $state<Record<string, number>>({});

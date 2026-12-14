@@ -119,11 +119,11 @@ pub fn frais_pct(d: &Donnees, etat: &EtatBase) -> f64 {
     (r.frais_pct - n * r.frais_par_niveau).max(r.frais_min_pct)
 }
 
-fn verifier(d: &Donnees, etat: &EtatBase, planete: &str, nombre: u32) -> Result<(), Refus> {
+fn verifier(etat: &EtatBase, planete: &str, nombre: u32) -> Result<(), Refus> {
     if !etat.connecte(IdBatiment::Bourse) || !etat.installe(IdBatiment::Bourse) {
         return Err(Refus::PasInstalle);
     }
-    if nombre == 0 || !d.metropole.planetes.iter().any(|p| p.id == planete) {
+    if nombre == 0 || !crate::donnees::PLANETES_OUVERTES.contains(&planete) {
         return Err(Refus::DemandeInvalide);
     }
     Ok(())
@@ -138,7 +138,7 @@ pub fn acheter(
     nombre: u32,
     instant: i64,
 ) -> Result<(), Refus> {
-    verifier(d, etat, planete, nombre)?;
+    verifier(etat, planete, nombre)?;
     let prix = cours(d, planete, compagnie, instant).ok_or(Refus::DemandeInvalide)?;
     let cout = (prix * f64::from(nombre) * (1.0 + frais_pct(d, etat) / 100.0) - 1e-9).ceil() as i64;
     if etat.tx < cout {
@@ -163,7 +163,7 @@ pub fn vendre(
     nombre: u32,
     instant: i64,
 ) -> Result<(), Refus> {
-    verifier(d, etat, planete, nombre)?;
+    verifier(etat, planete, nombre)?;
     let prix = cours(d, planete, compagnie, instant).ok_or(Refus::DemandeInvalide)?;
     let frais = frais_pct(d, etat);
     let k = cle(planete, compagnie);
@@ -197,6 +197,8 @@ pub struct CoursVu {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct VueBourse {
+    /// Les planètes ouvertes, la sienne d'abord.
+    pub planetes: Vec<String>,
     pub cours: Vec<CoursVu>,
     pub indices: BTreeMap<String, f64>,
     /// L'écart de chaque indice avec il y a 24 h, en %.
@@ -212,23 +214,32 @@ pub fn vue(d: &Donnees, etat: &EtatBase, instant: i64) -> Option<VueBourse> {
     let mut cours_vus = Vec::new();
     let mut indices = BTreeMap::new();
     let mut variations_indices = BTreeMap::new();
-    for p in &d.metropole.planetes {
+    // Les planètes ouvertes (D893), la sienne d'abord.
+    let mut planetes: Vec<String> = vec![d.planete.clone()];
+    planetes.extend(
+        crate::donnees::PLANETES_OUVERTES
+            .iter()
+            .filter(|&&p| p != d.planete)
+            .map(|p| p.to_string()),
+    );
+    for p in &planetes {
         for c in &d.ligues.bourse.compagnies {
-            let prix = cours(d, &p.id, &c.id, instant).unwrap_or(c.prix);
-            let hier = cours(d, &p.id, &c.id, instant - JOUR_S).unwrap_or(c.prix);
+            let prix = cours(d, p, &c.id, instant).unwrap_or(c.prix);
+            let hier = cours(d, p, &c.id, instant - JOUR_S).unwrap_or(c.prix);
             cours_vus.push(CoursVu {
-                planete: p.id.clone(),
+                planete: p.clone(),
                 compagnie: c.id.clone(),
                 prix,
                 variation_pct: (prix / hier.max(1e-9) - 1.0) * 100.0,
             });
         }
-        let i = indice(d, &p.id, instant);
-        let hier = indice(d, &p.id, instant - JOUR_S);
-        indices.insert(p.id.clone(), i);
-        variations_indices.insert(p.id.clone(), (i / hier.max(1e-9) - 1.0) * 100.0);
+        let i = indice(d, p, instant);
+        let hier = indice(d, p, instant - JOUR_S);
+        indices.insert(p.clone(), i);
+        variations_indices.insert(p.clone(), (i / hier.max(1e-9) - 1.0) * 100.0);
     }
     Some(VueBourse {
+        planetes,
         cours: cours_vus,
         indices,
         variations_indices,
@@ -304,7 +315,7 @@ mod tests {
         let vue = vue(d, &etat, T).unwrap();
         assert_eq!(
             vue.cours.len(),
-            d.metropole.planetes.len() * d.ligues.bourse.compagnies.len()
+            crate::donnees::PLANETES_OUVERTES.len() * d.ligues.bourse.compagnies.len()
         );
     }
 }

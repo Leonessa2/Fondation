@@ -4,7 +4,11 @@ import type { CoursVu } from "./CoursVu";
 /**
  * Ce que montre la Bourse : les cours de chaque planète, les indices et les frais.
  */
-export type VueBourse = { cours: Array<CoursVu>, indices: { [key in string]: number }, 
+export type VueBourse = { 
+/**
+ * Les planètes ouvertes, la sienne d'abord.
+ */
+planetes: Array<string>, cours: Array<CoursVu>, indices: { [key in string]: number }, 
 /**
  * L'écart de chaque indice avec il y a 24 h, en %.
  */
