@@ -429,6 +429,25 @@
         {/each}
         {#if !flotte.mission && Object.keys(flotte.soute).length === 0}<span class="note">{tv.vide}</span>{/if}
       </div>
+      <!-- D968 (Jonathan, 14/12) : la soute de chaque véhicule de la flotte : sa part de la soute commune et ce que
+           portent ses stockages (cellules, eau, munitions…). -->
+      <h4 class="par-vehicule-titre">{t.soute_vehicules}</h4>
+      <ul class="par-vehicule">
+        {#each flotte.vaisseaux as v, position (position)}
+          {@const porte = Object.values(v.contenus).flatMap((c) => Object.entries(c ?? {})).filter(([, q]) => (q ?? 0) > 0)}
+          <li>
+            <Lien vers={cheminFlotte(numero, position)} classe="nom-v">{nomVaisseau(v)} {position + 1}</Lien>
+            <span class="part">{remplir(t.part_soute, { kg: poids(souteVehicule(v)) })}</span>
+            <span class="porte">
+              {#each porte as [objet, quantite], k (k)}
+                <span class="objet-v"><span class="mini">{@render image(objet, 20)}</span>{nomObjet(objet)} <small>{quantiteCourte(objet, quantite ?? 0)}</small></span>
+              {:else}
+                <span class="note">{t.stockages_vides}</span>
+              {/each}
+            </span>
+          </li>
+        {/each}
+      </ul>
       {#if Object.keys(flotte.soute).some((o) => flotte.vaisseaux.some((v) => installable(v, o)))}
         <p class="note">{t.installer_dans}</p>
       {/if}
@@ -1107,6 +1126,51 @@
   }
   .lente {
     color: #ffb03d;
+  }
+  .par-vehicule-titre {
+    margin: 14px 0 6px;
+    color: #8fb0d3;
+    font: 700 11px var(--titre);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .par-vehicule {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .par-vehicule li {
+    display: grid;
+    grid-template-columns: minmax(120px, 180px) 90px 1fr;
+    gap: 10px;
+    align-items: center;
+    padding: 6px 8px;
+    border: 1px solid rgba(120, 190, 255, 0.15);
+    background: rgba(4, 10, 22, 0.5);
+    font-size: 13px;
+    color: #dfe8f5;
+  }
+  .par-vehicule :global(.nom-v) {
+    color: #e8f3ff;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .par-vehicule .part {
+    color: #8fb0d3;
+    font: 12px var(--mono);
+  }
+  .par-vehicule .porte {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+  .objet-v {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    --vignette: 22px;
   }
   .soute-flotte .contenu {
     align-self: stretch;

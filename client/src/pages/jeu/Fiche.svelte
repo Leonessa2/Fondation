@@ -41,7 +41,7 @@
     PIECES,
     SIGNES,
   } from '../../lib/icones';
-  import { coutAmelioration, manquants, niveauDe, souteVehicule, stockageKg } from '../../lib/flottes';
+  import { coutAmelioration, manquants, niveauDe, nomVaisseau, rangementDe, souteVehicule, stockageKg } from '../../lib/flottes';
   import { BANNIERES, IMAGES, photoObjet, PHOTOS_PIECES } from '../../lib/images';
   import { type Appel, basculer, selectionner, type Sorte, ui } from '../../lib/interface.svelte';
   import { pret, TUTO, visio } from '../../lib/visio.svelte';
@@ -195,6 +195,14 @@
     );
   }
 
+  /** D968 : passer l'objet au stockage d'un autre véhicule de la même flotte, sans la soute. */
+  async function passerContenu(flotte: number, position: number, id: string, objet: string, vers: number) {
+    const v = vue.etat.flottes[flotte]?.vaisseaux[vers];
+    await agir(
+      { type: 'transferer_contenu', flotte, position, equipement: id, objet, vers },
+      remplir(textes.jeu.stockage.passe, { nom: nomObjet(objet), vehicule: v ? nomVaisseau(v) : '' }),
+    );
+  }
   async function sortirContenu(flotte: number, position: number, id: string, objet: string) {
     const fait = await agir(
       { type: 'retirer_contenu', flotte, position, equipement: id, objet },
@@ -1160,6 +1168,18 @@
             >
               {textes.jeu.stockage.sortir}
             </button>
+            <!-- D968 (Jonathan, 14/12) : au quai, les véhicules d'une même flotte s'échangent ce qu'ils portent. -->
+            {#each vue.etat.flottes[s.flotte]?.vaisseaux ?? [] as autre, k (k)}
+              {#if k !== s.position && rangementDe(autre, s.objet) !== null}
+                <button
+                  class="btn bloc"
+                  disabled={jeu.occupe || vue.etat.flottes[s.flotte]?.trajet !== null}
+                  onclick={() => void passerContenu(sel.flotte, sel.position, sel.equipement, sel.objet, k)}
+                >
+                  {remplir(textes.jeu.stockage.passer, { vehicule: `${nomVaisseau(autre)} ${k + 1}` })}
+                </button>
+              {/if}
+            {/each}
           </div>
         {/if}
       {:else if equipement && s.genre === 'equipement'}

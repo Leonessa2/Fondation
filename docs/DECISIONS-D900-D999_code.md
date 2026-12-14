@@ -621,3 +621,7 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Historique des actions** : sous-page du Dossier militaire (`/dossier/historique`, lien en haut du Dossier et dans la Radio) : le journal de bord de la base (cargos, flottes, combats, chantiers) et celui de la session, filtre Tout / Alertes, positions cliquables (D966).
 - Pendant la **prise en main**, rien ne change : le canal reste le journal de bord, avec les commandes (l'IA s'en sert).
 - **Défaut corrigé** : les nouvelles de la planète (Effort de Guerre, Trésor public, Régie des réseaux) étaient rangées avec la base, faute de comparer les sources en majuscules.
+
+**D968 · 14/12/2026 · Lot 5 de la liste du 14/12 : la soute véhicule par véhicule, l'échange entre véhicules** (D963) :
+- **Résumé de la flotte** : sous la soute commune, « Véhicule par véhicule » : chaque véhicule (lien vers sa vue Composant), sa part de la soute commune en kg, et ce que portent ses stockages (cellules, Moteur M4, équipage, eau, munitions…).
+- **Échange entre véhicules** : nouvelle action `TransfererContenu { flotte, position, equipement, objet, vers }` : un objet passe du stockage d'un véhicule à celui d'un autre véhicule de la **même flotte, arrêtée** (au Quai comme ailleurs), sans passer par la soute ; il se range dans le premier équipement du véhicule d'arrivée qui l'accepte et a la place ; sinon refus, rien ne bouge. Dans la fiche d'un contenu, un bouton « Passer au véhicule … » par véhicule qui peut le recevoir. Test `un_contenu_passe_d_un_vehicule_a_l_autre`.

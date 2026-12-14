@@ -4100,6 +4100,9 @@
       "vehicules_n": "{n} véhicules",
       "vehicule_sur": "Véhicule {n} sur {total}",
       "installer_dans": "Pour installer une pièce, ouvre le véhicule qui la reçoit.",
+      "soute_vehicules": "Véhicule par véhicule",
+      "part_soute": "{kg} de soute",
+      "stockages_vides": "stockages vides",
       "recuperer_interet": "Récupérer en soute",
       "ramasser_butin": "Ramasser en soute",
       "jeter_dechets": "Jeter les déchets dans la nature",
@@ -4255,7 +4258,9 @@
         "perimetre": "Les tourelles posées sont au travail : elles ne prennent pas de place ici."
       },
       "libre": "Case libre",
-      "sortir": "Sortir vers la soute"
+      "sortir": "Sortir vers la soute",
+      "passer": "Passer au véhicule {vehicule}",
+      "passe": "{nom} passé au véhicule {vehicule}."
     },
     "navigateur": {
       "adresse": "Adresse",

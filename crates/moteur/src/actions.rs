@@ -171,6 +171,15 @@ pub enum Action {
         equipement: String,
         objet: String,
     },
+    /// D968 : passer un objet du stockage d'un véhicule à celui d'un autre véhicule de la même flotte, arrêtée, sans
+    /// passer par la soute (il se range dans le premier équipement du véhicule `vers` qui l'accepte et a la place).
+    TransfererContenu {
+        flotte: usize,
+        position: usize,
+        equipement: String,
+        objet: String,
+        vers: usize,
+    },
     DemonterEquipement {
         flotte: usize,
         position: usize,
@@ -2206,6 +2215,23 @@ fn appliquer(
             }
             Ok(())
         }
+        Action::TransfererContenu {
+            flotte,
+            position,
+            equipement,
+            objet,
+            vers,
+        } => {
+            let choisie = flotte_arretee(etat, *flotte)?;
+            if position == vers {
+                return Err(Refus::DemandeInvalide);
+            }
+            if *position >= choisie.vaisseaux.len() || *vers >= choisie.vaisseaux.len() {
+                return Err(Refus::EmplacementInconnu);
+            }
+            choisie.vaisseaux[*position].sortir(equipement, objet)?;
+            choisie.vaisseaux[*vers].ranger(d, objet)
+        }
         Action::Deplacer { flotte, x, y } => {
             if flotte_arretee(etat, *flotte).is_err_and(|refus| refus != Refus::FlotteEnRoute) {
                 return Err(Refus::EmplacementVide);
@@ -3964,6 +3990,69 @@ mod tests {
 
     fn base() -> EtatBase {
         EtatBase::neuve(T0)
+    }
+
+    /// D968 : un objet passe du stockage d'un véhicule à celui d'un autre de la même flotte, sans la soute.
+    #[test]
+    fn un_contenu_passe_d_un_vehicule_a_l_autre() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        let mut flotte = flottes::Flotte::vide(etat.position(d));
+        for _ in 0..2 {
+            flotte
+                .vaisseaux
+                .push(flottes::Vaisseau::d_usine(d, "buggy"));
+        }
+        let n = etat.flottes.len();
+        etat.flottes.push(flotte);
+        let (equipement, objet) = etat.flottes[n].vaisseaux[0]
+            .contenus
+            .iter()
+            .find_map(|(e, c)| c.keys().next().map(|o| (e.clone(), o.clone())))
+            .expect("un équipement d'usine porte quelque chose");
+        let compte = |etat: &EtatBase, v: usize| {
+            etat.flottes[n].vaisseaux[v]
+                .contenus
+                .get(&equipement)
+                .and_then(|c| c.get(&objet))
+                .copied()
+                .unwrap_or(0.0)
+        };
+        // Le second véhicule a une place libre.
+        etat.flottes[n].vaisseaux[1]
+            .sortir(&equipement, &objet)
+            .unwrap();
+        let (a, b) = (compte(&etat, 0), compte(&etat, 1));
+        let passer = |de: usize, vers: usize| Action::TransfererContenu {
+            flotte: n,
+            position: de,
+            equipement: equipement.clone(),
+            objet: objet.clone(),
+            vers,
+        };
+        assert_eq!(
+            jouer(&mut etat, &passer(0, 0), T0),
+            Err(Refus::DemandeInvalide)
+        );
+        assert_eq!(
+            jouer(&mut etat, &passer(0, 5), T0),
+            Err(Refus::EmplacementInconnu)
+        );
+        jouer(&mut etat, &passer(0, 1), T0).unwrap();
+        assert_eq!((compte(&etat, 0), compte(&etat, 1)), (a - 1.0, b + 1.0));
+        assert!(etat.flottes[n].soute.is_empty());
+        // Jusqu'à ce que le stockage d'arrivée soit plein ou celui de départ vide : rien ne se perd ni ne se crée.
+        let refus = loop {
+            if let Err(refus) = jouer(&mut etat, &passer(0, 1), T0) {
+                break refus;
+            }
+        };
+        assert!(
+            matches!(refus, Refus::StockagePlein | Refus::ObjetAbsent),
+            "{refus:?}"
+        );
+        assert!((compte(&etat, 0) + compte(&etat, 1) - (a + b)).abs() < 1e-9);
     }
 
     #[test]
