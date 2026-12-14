@@ -144,6 +144,9 @@ cadeaux = [{ objet = "ravitailleur", quantite = 1.0 }, { objet = "veh_radar", qu
 epoque = 1796083200
 volatilite_pct = 3.0
 rappel = 0.05
+# D996 : un frémissement d'heure en heure (au plus 0,8 %), pour les graphiques sur 24 h ; l'historique garde 200 gestes.
+horaire_pct = 0.8
+historique_max = 200
 frais_pct = 2.0
 frais_par_niveau = 0.05
 frais_min_pct = 0.5

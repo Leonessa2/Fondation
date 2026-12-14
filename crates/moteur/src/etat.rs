@@ -389,6 +389,9 @@ pub struct EtatBase {
     /// D983 : les actions achetées à la Bourse (« planète:compagnie »).
     #[serde(default)]
     pub portefeuille: BTreeMap<String, crate::bourse::Position>,
+    /// D996 : les derniers gestes à la Bourse (ordres, prêts, remboursements, changes), le plus récent à la fin.
+    #[serde(default)]
+    pub historique_bourse: Vec<crate::bourse::GesteBourse>,
     /// Depuis quand (secondes) : on ne change qu'une fois tous les 7 jours.
     #[serde(default)]
     #[ts(type = "number")]
@@ -884,6 +887,7 @@ impl EtatBase {
             emplacement: 0,
             ligue: None,
             portefeuille: BTreeMap::new(),
+            historique_bourse: Vec::new(),
             prets: Vec::new(),
             locations: Vec::new(),
             devises: BTreeMap::new(),

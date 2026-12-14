@@ -237,11 +237,14 @@
     <p class="note">
       <b>Bourse</b> (D983, ligue Trader) : un bâtiment en kit, vendu chez Agency aux seuls Traders. Chaque compagnie des
       Métropoles ({c.ligues.bourse.compagnie.length} cotées) a une action sur chaque planète. Son cours bouge chaque jour d’au plus
-      {nombre(c.ligues.bourse.volatilite_pct)} % autour de sa tendance, et revient peu à peu vers son prix de référence ; il glisse en
-      ligne droite d’un jour à l’autre. L’<b>indice</b> d’une planète (le « S&amp;NP ») est la moyenne de ses actions, en base 1 000.
+      {nombre(c.ligues.bourse.volatilite_pct)} % autour de sa tendance, et revient peu à peu vers son prix de référence ; d’heure en heure, il frémit d’au plus
+      {nombre(c.ligues.bourse.horaire_pct, 1)} % (D996). L’<b>indice</b> d’une planète (le « S&amp;NP ») est la moyenne de ses actions, en base 1 000.
       Un achat se paie au cours plus les frais ({nombre(c.ligues.bourse.frais_pct)} %, moins
       {nombre(c.ligues.bourse.frais_par_niveau, 2)} par niveau de la Bourse, jamais sous {nombre(c.ligues.bourse.frais_min_pct, 1)} %) ;
-      une vente rapporte le cours moins les frais.
+      une vente rapporte le cours moins les frais. La page de la Bourse a six onglets (D996) : <b>Marché</b> (les indices, la
+      courbe de l’indice, les compagnies), <b>Compagnie</b> (sa courbe sur 24 h, 7 ou 30 jours, ce qu’on en a, l’ordre),
+      <b>Portefeuille</b> (toutes ses actions, payé, valeur, gain), <b>Historique</b> (les {c.ligues.bourse.historique_max} derniers
+      gestes : ordres, offres de prêt, remboursements reçus, changes à la Bourse), <b>Prêts</b> et <b>Change</b>.
     </p>
     <p class="note">
       <b>Monnaies</b> (D987) : chaque planète a ses <b>TX</b> ; ceux de sa planète sont les TX du colon. Un TX vaut

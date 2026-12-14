@@ -158,6 +158,20 @@ pub async fn offrir(
         demande.jours,
     )
     .map_err(regle)?;
+    // D996 : à l'historique de la Bourse.
+    moteur::bourse::noter(
+        d,
+        &mut moi.etat,
+        moteur::bourse::GesteBourse {
+            taux_pct: Some(demande.taux_pct),
+            jours: Some(demande.jours),
+            ..moteur::bourse::GesteBourse::simple(
+                moi.instant,
+                moteur::bourse::GenreGeste::PretOffert,
+                demande.montant_tx,
+            )
+        },
+    );
     sqlx::query(
         "insert into offres_pret (preteur, planete, montant_tx, taux_pct, jours) values ($1, $2, $3, $4, $5)",
     )
@@ -189,7 +203,18 @@ pub async fn retirer(
     .bind(moi.id)
     .fetch_optional(&mut *transaction)
     .await?;
-    moi.etat.tx += montant.ok_or_else(|| regle(Refus::AnnoncePartie))?;
+    let montant = montant.ok_or_else(|| regle(Refus::AnnoncePartie))?;
+    moi.etat.tx += montant;
+    let d = moi.etat.donnees();
+    moteur::bourse::noter(
+        d,
+        &mut moi.etat,
+        moteur::bourse::GesteBourse::simple(
+            moi.instant,
+            moteur::bourse::GenreGeste::PretRetire,
+            montant,
+        ),
+    );
     enregistrer(&mut transaction, moi.id, &moi.etat).await?;
     transaction.commit().await?;
     Ok(moi.reponse(&etat, &connecte))
@@ -282,6 +307,16 @@ pub(crate) async fn payer(
     let tx = du.unwrap_or(0);
     if tx > 0 {
         etat.tx += tx;
+        let d = etat.donnees();
+        moteur::bourse::noter(
+            d,
+            etat,
+            moteur::bourse::GesteBourse::simple(
+                instant,
+                moteur::bourse::GenreGeste::Remboursement,
+                tx,
+            ),
+        );
         moteur::journal::noter(
             etat,
             instant,

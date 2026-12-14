@@ -18,6 +18,14 @@ volatilite_pct: number,
  */
 rappel: number, 
 /**
+ * D996 : le frémissement d'heure en heure, au plus (en %), pour qu'un graphique sur 24 h ne soit pas une droite.
+ */
+horaire_pct: number, 
+/**
+ * D996 : les gestes gardés dans l'historique de la Bourse.
+ */
+historique_max: number, 
+/**
  * Les frais d'un achat ou d'une vente avec une Bourse au niveau 0, en %.
  */
 frais_pct: number, 

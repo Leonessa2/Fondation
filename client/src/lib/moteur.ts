@@ -27,6 +27,8 @@ export interface Moteur {
   /** Les prix du jour d'une Métropole, de n'importe quelle planète (D585). */
   marche(ville: string, maintenant: number, stocks: Record<string, StockExotique>): PrixMarche[];
   commandes(ville: string, maintenant: number): CommandeVille[];
+  /** D996 : la courbe d'une action (ou de l'indice si `compagnie` est vide) : [instant, valeur]. */
+  serieBourse(planete: string, compagnie: string, debut: number, fin: number, points: number): [number, number][];
   /** D844 : pour chaque zone des étrangers de la ville, les Superviseurs qui ont en vue la route d'approche. */
 }
 
@@ -60,6 +62,8 @@ export function chargerMoteur(): Promise<Moteur> {
         lire<Trajet>(module.trajet_flotte(etatJson, flotte, x, y, maintenant)),
       atteignables: (etatJson, flotte, maintenant) => module.cases_atteignables(etatJson, flotte, maintenant),
       commandes: (ville, maintenant) => lire<CommandeVille[]>(module.commandes_ville(ville, maintenant)) ?? [],
+      serieBourse: (planete, compagnie, debut, fin, points) =>
+        lire<[number, number][]>(module.serie_bourse(planete, compagnie, debut, fin, points)) ?? [],
       marche: (ville, maintenant, stocks) => lire<PrixMarche[]>(module.marche_ville(ville, maintenant, JSON.stringify(stocks))) ?? [],
     };
   });

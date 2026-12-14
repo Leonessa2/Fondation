@@ -140,6 +140,24 @@ pub fn changer(
     }
     debiter(etat, de, montant)?;
     crediter(etat, vers, obtenu);
+    if bourse {
+        // D996 : à l'historique de la Bourse.
+        crate::bourse::noter(
+            d,
+            etat,
+            crate::bourse::GesteBourse {
+                planete: de.to_string(),
+                compagnie: vers.to_string(),
+                nombre: obtenu as f64,
+                frais_tx: (montant as f64 * frais / 100.0).round() as i64,
+                ..crate::bourse::GesteBourse::simple(
+                    instant,
+                    crate::bourse::GenreGeste::Change,
+                    montant,
+                )
+            },
+        );
+    }
     Ok(())
 }
 

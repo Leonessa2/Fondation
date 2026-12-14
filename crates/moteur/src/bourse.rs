@@ -41,6 +41,12 @@ pub struct ReglesBourse {
     pub volatilite_pct: f64,
     /// Le rappel quotidien vers le prix de référence (0 à 1).
     pub rappel: f64,
+    /// D996 : le frémissement d'heure en heure, au plus (en %), pour qu'un graphique sur 24 h ne soit pas une droite.
+    #[serde(default)]
+    pub horaire_pct: f64,
+    /// D996 : les gestes gardés dans l'historique de la Bourse.
+    #[serde(default = "historique_max")]
+    pub historique_max: usize,
     /// Les frais d'un achat ou d'une vente avec une Bourse au niveau 0, en %.
     pub frais_pct: f64,
     /// En moins par niveau de la Bourse.
@@ -49,6 +55,95 @@ pub struct ReglesBourse {
     pub frais_min_pct: f64,
     #[serde(rename = "compagnie")]
     pub compagnies: Vec<Cotee>,
+}
+
+fn historique_max() -> usize {
+    200
+}
+
+/// D996 : la sorte d'un geste à la Bourse.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum GenreGeste {
+    Achat,
+    Vente,
+    /// Une offre de prêt mise chez Floresance (le montant quitte la base).
+    PretOffert,
+    /// Une offre reprise avant que personne ne la prenne.
+    PretRetire,
+    /// Ce que les emprunteurs ont remboursé, versé au Trader.
+    Remboursement,
+    /// Un change fait à la Bourse.
+    Change,
+}
+
+/// D996 (Jonathan : « un historique des actions entreprises » ; réponse : ses ordres et ses autres gestes de Trader) :
+/// un geste à la Bourse.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct GesteBourse {
+    #[ts(type = "number")]
+    pub le: i64,
+    pub genre: GenreGeste,
+    /// La planète de l'action ; pour un change, la monnaie donnée.
+    #[serde(default)]
+    pub planete: String,
+    /// La compagnie ; pour un change, la monnaie reçue.
+    #[serde(default)]
+    pub compagnie: String,
+    /// Le nombre d'actions ; pour un change, ce qui a été reçu.
+    #[serde(default)]
+    pub nombre: f64,
+    /// Le cours d'une action au moment de l'ordre.
+    #[serde(default)]
+    pub prix: f64,
+    /// Ce qui est payé (achat, prêt offert, change) ou reçu (vente, prêt repris, remboursement), en TX de la planète
+    /// (ou dans la monnaie donnée, pour un change).
+    #[ts(type = "number")]
+    pub montant_tx: i64,
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub frais_tx: i64,
+    /// Une vente : ce qu'elle rapporte de plus (ou de moins) que le prix payé pour ces actions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub gain_tx: Option<i64>,
+    /// Une offre de prêt : son taux et sa durée.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub taux_pct: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub jours: Option<u32>,
+}
+
+impl GesteBourse {
+    pub fn simple(le: i64, genre: GenreGeste, montant_tx: i64) -> Self {
+        GesteBourse {
+            le,
+            genre,
+            planete: String::new(),
+            compagnie: String::new(),
+            nombre: 0.0,
+            prix: 0.0,
+            montant_tx,
+            frais_tx: 0,
+            gain_tx: None,
+            taux_pct: None,
+            jours: None,
+        }
+    }
+}
+
+/// Note un geste à l'historique de la Bourse (le plus récent à la fin), qui n'en garde que les derniers.
+pub fn noter(d: &Donnees, etat: &mut EtatBase, geste: GesteBourse) {
+    etat.historique_bourse.push(geste);
+    let max = d.ligues.bourse.historique_max.max(1);
+    if etat.historique_bourse.len() > max {
+        let trop = etat.historique_bourse.len() - max;
+        etat.historique_bourse.drain(..trop);
+    }
 }
 
 /// Les actions qu'un colon a d'une compagnie sur une planète, et ce qu'elles lui ont coûté.
@@ -97,7 +192,49 @@ pub fn cours(d: &Donnees, planete: &str, compagnie: &str, instant: i64) -> Optio
     let part = (depuis % JOUR_S) as f64 / JOUR_S as f64;
     let a = ecart(r, planete, compagnie, jour);
     let b = (1.0 - r.rappel) * a + r.volatilite_pct / 100.0 * tirage(planete, compagnie, jour);
-    Some(base * (a + (b - a) * part).exp())
+    Some(base * (a + (b - a) * part + fremissement(r, planete, compagnie, instant)).exp())
+}
+
+/// D996 : le frémissement d'heure en heure (nul avant la première cotation), en ligne droite d'une heure à l'autre.
+fn fremissement(r: &ReglesBourse, planete: &str, compagnie: &str, instant: i64) -> f64 {
+    if instant <= r.epoque || r.horaire_pct <= 0.0 {
+        return 0.0;
+    }
+    let depuis = instant - r.epoque;
+    let heure = depuis / 3600;
+    let part = (depuis % 3600) as f64 / 3600.0;
+    let cle = format!("{compagnie}#h");
+    let h = |n: i64| {
+        if n == 0 {
+            0.0
+        } else {
+            tirage(planete, &cle, n)
+        }
+    };
+    r.horaire_pct / 100.0 * (h(heure) + (h(heure + 1) - h(heure)) * part)
+}
+
+/// D996 : la courbe d'une action (ou de l'indice de la planète, sans compagnie) de `debut` à `fin`, en `points`
+/// points : [instant, valeur].
+pub fn serie(
+    d: &Donnees,
+    planete: &str,
+    compagnie: Option<&str>,
+    debut: i64,
+    fin: i64,
+    points: usize,
+) -> Vec<[f64; 2]> {
+    let n = points.clamp(2, 500);
+    (0..n)
+        .filter_map(|i| {
+            let t = debut + ((fin - debut) as f64 * i as f64 / (n - 1) as f64).round() as i64;
+            let v = match compagnie {
+                Some(c) => cours(d, planete, c, t)?,
+                None => indice(d, planete, t),
+            };
+            Some([t as f64, v])
+        })
+        .collect()
 }
 
 /// L'indice d'une planète (le « S&NP ») : la moyenne de ses actions rapportées à leur prix de référence, base 1 000.
@@ -149,6 +286,18 @@ pub fn acheter(
         .or_default();
     p.nombre += nombre;
     p.cout_tx += cout as f64;
+    noter(
+        d,
+        etat,
+        GesteBourse {
+            planete: planete.to_string(),
+            compagnie: compagnie.to_string(),
+            nombre: f64::from(nombre),
+            prix,
+            frais_tx: cout - (prix * f64::from(nombre)).round() as i64,
+            ..GesteBourse::simple(instant, GenreGeste::Achat, cout)
+        },
+    );
     Ok(())
 }
 
@@ -170,13 +319,27 @@ pub fn vendre(
         return Err(Refus::ObjetAbsent);
     }
     // Le coût de celles qui partent, au prorata.
-    p.cout_tx -= p.cout_tx * f64::from(nombre) / f64::from(p.nombre);
+    let cout_part = p.cout_tx * f64::from(nombre) / f64::from(p.nombre);
+    p.cout_tx -= cout_part;
     p.nombre -= nombre;
     if p.nombre == 0 {
         etat.portefeuille.remove(&k);
     }
     let gain = (prix * f64::from(nombre) * (1.0 - frais / 100.0) + 1e-9).floor() as i64;
     crate::change::crediter(etat, planete, gain);
+    noter(
+        d,
+        etat,
+        GesteBourse {
+            planete: planete.to_string(),
+            compagnie: compagnie.to_string(),
+            nombre: f64::from(nombre),
+            prix,
+            frais_tx: (prix * f64::from(nombre)).round() as i64 - gain,
+            gain_tx: Some(gain - cout_part.round() as i64),
+            ..GesteBourse::simple(instant, GenreGeste::Vente, gain)
+        },
+    );
     Ok(())
 }
 
@@ -269,10 +432,10 @@ mod tests {
         assert_eq!(cours(d, "teide", &c.id, r.epoque - 10), Some(c.prix));
         let a = cours(d, "teide", &c.id, T).unwrap();
         assert_eq!(cours(d, "teide", &c.id, T), Some(a));
-        // D'un jour sur l'autre, au plus la volatilité.
+        // D'un jour sur l'autre, au plus la volatilité (et deux frémissements horaires, D996).
         let b = cours(d, "teide", &c.id, T + JOUR_S).unwrap();
         assert!(
-            (b / a - 1.0).abs() <= r.volatilite_pct / 100.0 * 1.2,
+            (b / a - 1.0).abs() <= (r.volatilite_pct + 2.0 * r.horaire_pct) / 100.0 * 1.2,
             "{a} → {b}"
         );
         // Pas le même cours sur une autre planète.
@@ -283,6 +446,31 @@ mod tests {
         assert!(cours(d, "teide", "inconnue", T).is_none());
         let i = indice(d, "teide", T);
         assert!(i > 700.0 && i < 1400.0, "{i}");
+    }
+
+    #[test]
+    fn la_courbe_fremit_d_heure_en_heure() {
+        let d = donnees();
+        let c = &d.ligues.bourse.compagnies[0].id;
+        let s = serie(d, "teide", Some(c), T, T + JOUR_S, 25);
+        assert_eq!(s.len(), 25);
+        assert_eq!(s[0][1], cours(d, "teide", c, T).unwrap());
+        // Pas une droite sur 24 h : les pentes changent d'une heure à l'autre.
+        let pentes: Vec<f64> = s.windows(2).map(|w| w[1][1] - w[0][1]).collect();
+        assert!(pentes.windows(2).any(|p| (p[0] - p[1]).abs() > 1e-6));
+        let i = serie(d, "teide", None, T, T + 7 * JOUR_S, 8);
+        assert_eq!(i[7][1], indice(d, "teide", T + 7 * JOUR_S));
+        // L'historique ne garde que les derniers gestes.
+        let mut etat = trader();
+        for k in 0..d.ligues.bourse.historique_max + 5 {
+            noter(
+                d,
+                &mut etat,
+                GesteBourse::simple(k as i64, GenreGeste::Remboursement, 1),
+            );
+        }
+        assert_eq!(etat.historique_bourse.len(), d.ligues.bourse.historique_max);
+        assert_eq!(etat.historique_bourse[0].le, 5);
     }
 
     #[test]
@@ -309,6 +497,17 @@ mod tests {
         vendre(d, &mut etat, "teide", &c, 10, T).unwrap();
         // Acheter et revendre aussitôt coûte les frais.
         assert!(etat.tx < avant);
+        // D996 : les deux ordres sont à l'historique ; la vente dit sa perte (les frais).
+        let h = &etat.historique_bourse;
+        assert_eq!(h.len(), 2);
+        assert_eq!(h[0].genre, GenreGeste::Achat);
+        assert_eq!(h[0].montant_tx, paye);
+        assert_eq!(h[1].genre, GenreGeste::Vente);
+        assert!(h[1].gain_tx.unwrap() < 0);
+        assert_eq!(
+            h[1].montant_tx + h[1].frais_tx,
+            (prix * 10.0).round() as i64
+        );
         assert!(etat.portefeuille.is_empty());
         let vue = vue(d, &etat, T).unwrap();
         assert_eq!(

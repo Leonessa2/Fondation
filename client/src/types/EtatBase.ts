@@ -19,6 +19,7 @@ import type { EtatRecette } from "./EtatRecette";
 import type { EtatRecycleur } from "./EtatRecycleur";
 import type { Flotte } from "./Flotte";
 import type { Gardes } from "./Gardes";
+import type { GesteBourse } from "./GesteBourse";
 import type { HautFait } from "./HautFait";
 import type { Horde } from "./Horde";
 import type { IdBatiment } from "./IdBatiment";
@@ -353,6 +354,10 @@ versements_traders: Array<Versement>,
  * D983 : les actions achetées à la Bourse (« planète:compagnie »).
  */
 portefeuille: { [key in string]: Position }, 
+/**
+ * D996 : les derniers gestes à la Bourse (ordres, prêts, remboursements, changes), le plus récent à la fin.
+ */
+historique_bourse: Array<GesteBourse>, 
 /**
  * Depuis quand (secondes) : on ne change qu'une fois tous les 7 jours.
  */

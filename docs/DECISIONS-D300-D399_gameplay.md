@@ -367,3 +367,46 @@ Q-ING38 (ce compromis) et Q-ING39 (Coupeuse « en quatre »).
 
 **D365 · 14/12/2026 · Entrée sans sas** (Jonathan : « je préférais le design d'entrée précédent ») : retour de la case
 « ENTRÉE » d'avant la v10 (flèche, métal) ; le sas iris est retiré, la question d'une sortie en sas (Q-ING37) tombe.
+
+**D366 · 14/12/2026 · Façonneuse en conditions réelles** (Jonathan : « le Worker n'aura au début qu'une ou deux machines ;
+la poubelle est illimitée ») : la maquette part d'un Worker débutant (2 Coupeuses, 1 Formeuse avec ses matrices, 24 tapis) ;
+un bouton « Équipé » garde l'ancien stock pour comparer. La poubelle est illimitée. Les montages d'exemple tiennent dans ce
+stock : plaques et barres (deux Coupeuses), disques (deux Coupeuses et la Formeuse), poutres (la Formeuse seule) ; l'exemple
+du tuto devient les plaques. Le stock reste commun à toutes les lignes (Q-ING40), le stock de départ est provisoire (Q-ING41).
+
+**D367 · 14/12/2026 · Sortie d'abord, puis entrée** (Jonathan) : une ligne neuve se configure par la sortie (on y choisit le
+produit, son icône s'affiche dessus), puis par l'entrée (on y choisit le lingot, qui s'affiche dessus) ; avant, aucune
+machine ne se pose. Plus de choix du produit ni du métal dans la colonne de droite : un clic sur la sortie ou l'entrée les
+rouvre.
+
+**D368 · 14/12/2026 · Page de la Façonneuse (v12)** (Jonathan) : plateau moins incliné, sans grille de page derrière lui ;
+Nouveautés et Questions retirées des pages (elles restent dans le LISEZMOI) ; la colonne de droite ne garde que la taille
+attendue de la pièce, le plan du lingot et les chemins ; le test et les mesures passent dans une barre sous le plateau. La barre
+d'outils (Sélection, Retirer, Sens, Tourner, Annuler, Rétablir, Vider) est séparée de la barre des machines. Tout élément
+(machine, tapis, entrée) se choisit d'un clic et s'oriente au clavier : flèches = sens, R = quart de tour, Suppr = retirer.
+
+**D369 · 14/12/2026 · Un débutant, une ligne** (Jonathan : « oui, un Worker débutant n'aura qu'une ligne pour commencer ») :
+c'est la règle de D339 (une ligne à la construction du bâtiment, une de plus tous les 10 niveaux). Dans la maquette, « Débutant » =
+bâtiment niveau 1 (une ligne), « Équipé » = niveau 25 (trois lignes). Q-ING40 répondue.
+
+**D370 · 14/12/2026 · Stock de départ** (Jonathan : « le stock de départ doit contenir aussi des tapis ») : 16 tapis, 2 Trieurs,
+1 Coupeuse Gen. 1, 1 Formeuse Gen. 1 (toutes ses matrices), poubelle illimitée. Les chemins comptent aussi les tapis qui manquent.
+Chiffres provisoires (Q-ING41 reste ouverte pour les quantités).
+
+**D371 · 14/12/2026 · Générations de machines** (Jonathan : « il existe des machines de différentes générations qui offrent des
+configurations différentes, ex. Coupeuse Gen. 1 une sortie, Gen. 2 deux sorties ») : chaque machine a une Gen. 1 et une Gen. 2
+(fabriquées par les Workers, déjà validé). Coupeuse : Gen. 1 = une case, une sortie, les deux moitiés sortent l'une après l'autre ;
+Gen. 2 = deux cases, deux sorties en parallèle. Formeuse : Gen. 1 = une matrice ; Gen. 2 = deux matrices montées, elle prend
+l'une ou l'autre forme. Jointeuse : Gen. 1 = dessus seulement ; Gen. 2 = dessus ou à côté. Fraiseuse : Gen. 1 = vis, disque,
+poutre ; Gen. 2 = + profil I, plus rapide. L'IPN demande donc la Gen. 2. Chiffres provisoires (Q-ING42).
+
+**D372 · 14/12/2026 · Peu de machines : boucles de recoupe** (Jonathan : « on n'aura pas de grande quantité de matière au début, ni
+beaucoup de machines, il faut imaginer des combinaisons alternatives pour un même résultat ») : deux nouveautés.
+1. Le **Trieur**, un tapis à calibre : ce qui a la taille réglée (ou une pièce finie) passe tout droit, le reste part sur sa droite.
+2. La matrice **Tôle** de la Formeuse : elle lamine un lingot en tôle 4 × 4 × 1.
+Une seule Coupeuse placée dans une boucle avec un Trieur recoupe jusqu'à la bonne taille. Le tapis où la boucle revient la sert
+d'abord : rien d'autre n'y entre tant qu'elle n'est pas vide. Si la boucle est trop courte, le test dit de l'allonger.
+Exemples : plaques et barres avec le stock du début ; vis avec une Coupeuse et une Fraiseuse, ou sans débris avec deux Coupeuses ;
+disques avec une seule Formeuse Gen. 2. Chaque produit a 2 à 4 chemins. Une boucle prend moins de place et d'énergie mais
+plus de temps (vis : 458 cycles sur 9 cases et 4,6 MW, contre 143 cycles sur 18 cases et 11,8 MW en Gen. 2).
+

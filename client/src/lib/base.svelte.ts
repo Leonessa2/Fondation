@@ -374,6 +374,12 @@ export function commandesVille(ville: string): CommandeVille[] {
   return moteur === null ? [] : moteur.commandes(ville, maintenant());
 }
 
+/** D996 : la courbe d'une action (ou de l'indice de la planète, sans compagnie) sur les `duree` dernières secondes. */
+export function serieBourse(planete: string, compagnie: string, duree: number, points = 97): [number, number][] {
+  const fin = maintenant();
+  return moteur === null ? [] : moteur.serieBourse(planete, compagnie, fin - duree, fin, points);
+}
+
 /** Les prix du jour d'une Métropole de n'importe quelle planète, à l'heure du jeu (D585). */
 export function marcheVille(ville: string): PrixMarche[] {
   return moteur === null ? [] : moteur.marche(ville, maintenant(), jeu.vue?.etat.stocks_exotiques ?? {});
