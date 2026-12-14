@@ -15,4 +15,8 @@ vers?: string, fini_le?: number,
 /**
  * La livraison d'un colon qu'il porte (son numéro chez le serveur), sinon un lot de la Capitale.
  */
-livraison?: number, depuis: number, };
+livraison?: number, depuis: number, 
+/**
+ * D958 : pillé en route par une autre planète : il disparaît à cet instant (la rencontre).
+ */
+pille_le?: number, };

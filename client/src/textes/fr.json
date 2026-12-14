@@ -3231,6 +3231,7 @@
     },
     "pillage": {
       "nom": "Train de {logistic}",
+      "nom_capitale": "Train de la Capitale",
       "texte": "{de} → {vers} · {poids} · {n} tourelle(s) · arrivée dans {temps}. Ce qu’il porte est scellé.",
       "piller": "Piller avec {nom}",
       "parti": "{nom} part couper la route du train de {logistic}.",

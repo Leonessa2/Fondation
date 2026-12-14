@@ -34,6 +34,10 @@ blindage: number, armure: Armure,
  */
 munitions_max_kg: number, 
 /**
+ * D958 : les tourelles d'un train de la Capitale, et les munitions (kg) de chacune.
+ */
+capitale_tourelles: Array<string>, capitale_munitions_kg: number, 
+/**
  * Les lignes ne vont pas en ligne droite : la distance à vol d'oiseau, multipliée.
  */
 detour: number, 

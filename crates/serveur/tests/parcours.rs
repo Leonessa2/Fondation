@@ -5274,7 +5274,7 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
         )
         .await;
     assert_eq!(expedie.statut, StatusCode::OK, "{:?}", expedie.corps);
-    let tx_helia = expedie.corps["etat"]["tx"].as_i64().unwrap();
+
     sqlx::query("update courses set depose_le = extract(epoch from now())::bigint - 10")
         .execute(&base)
         .await
@@ -5410,4 +5410,166 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
         .execute(&base)
         .await
         .is_err());
+}
+
+/// D958 : une flotte d'une autre planète pille un train de la Capitale (un lot de l'acheminement en route) : le lot est
+/// marqué pillé à la rencontre, la planète du train voit le pilleur et peut l'intercepter.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_train_de_la_capitale_se_pille(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_FINI};
+    use moteur::flottes::{Flotte, Saut, Vaisseau};
+    use moteur::types::IdBatiment;
+
+    let banc = banc(base.clone());
+    let tom = banc.joueur_confirme("tom@exemple.fr", "Tom", MDP).await;
+    let reponse = banc
+        .poster(
+            "/api/inscription",
+            json!({ "email": "ilsa@exemple.fr", "pseudo": "Ilsa", "mot_de_passe": MDP, "planete": "aliare" }),
+        )
+        .await;
+    assert_eq!(reponse.statut, StatusCode::OK);
+    let jeton = banc.jeton_du_dernier_mail();
+    let ilsa = banc
+        .poster("/api/confirmation", json!({ "jeton": jeton }))
+        .await
+        .cookie
+        .unwrap();
+    for cookie in [&tom, &ilsa] {
+        banc.appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+    }
+    // Ilsa (Aliare), Major, huit véhicules armés en escale à Port Sélène (Teide).
+    let (id, texte): (uuid::Uuid, String) =
+        sqlx::query_as("select id, etat::text from bases where nom = 'Avant-poste d’Ilsa'")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    let mut e = serde_json::from_str::<EtatBase>(&texte).unwrap();
+    let d = moteur::donnees::donnees();
+    e.tutoriel = TUTO_FINI;
+    for b in [IdBatiment::Fusionneur, IdBatiment::Faconneuse] {
+        e.batiments.get_mut(&b).unwrap().niveau = 10;
+    }
+    let mut f = Flotte::vide([0.0, 0.0]);
+    f.soute.insert("munitions_laser".into(), 500.0);
+    for _ in 0..8 {
+        let mut v = Vaisseau::d_usine(d, "buggy");
+        v.equipements.push("veh_combat".into());
+        v.contenus.insert(
+            "veh_combat".into(),
+            [("tourelle_laser_sol_2".to_string(), 1.0)].into(),
+        );
+        v.contenus.insert(
+            "veh_generateur".into(),
+            [("cellule_energie".to_string(), 3.0)].into(),
+        );
+        f.vaisseaux.push(v);
+    }
+    f.saut = Some(Saut {
+        ville: "port_selene".into(),
+        depart: 0,
+        arrivee: 1,
+        retour: false,
+        alerte: false,
+        risque_pct: 0.0,
+        resolu: true,
+        zone: None,
+        raid: None,
+        pillage: None,
+    });
+    e.flottes = vec![f];
+    sqlx::query("update bases set etat = $2::jsonb where id = $1")
+        .bind(id)
+        .bind(serde_json::to_string(&e).unwrap())
+        .execute(&base)
+        .await
+        .unwrap();
+    // Un train de la Capitale quitte la Métropole de Port Sélène pour une longue étape (allongée pour le test).
+    let maintenant = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let mut log = moteur::logistique::Logistique {
+        prochain_envoi: i64::MAX / 4,
+        maj_le: maintenant,
+        ..Default::default()
+    };
+    log.deposer(
+        "metropole:port_selene".into(),
+        0,
+        400.0,
+        100.0,
+        0.0,
+        None,
+        maintenant,
+    );
+    log.lots[0].vers = Some("superviseur:0".into());
+    log.lots[0].fini_le = Some(maintenant + d.front.logistique.relais_s.max(3_600));
+    let lot = log.lots[0].id;
+    sqlx::query(
+        "insert into logistique (planete, etat) values ('teide', $1::jsonb) \
+         on conflict (planete) do update set etat = excluded.etat",
+    )
+    .bind(serde_json::to_string(&log).unwrap())
+    .execute(&base)
+    .await
+    .unwrap();
+    let vus = banc
+        .appel(Method::GET, "/api/trains/teide", None, Some(&ilsa))
+        .await;
+    let train = vus.corps["trains"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["logistic"] == "Capitale")
+        .cloned()
+        .expect("le train de la Capitale");
+    assert_eq!(train["course"], format!("capitale:{lot}"));
+    assert_eq!(
+        train["tourelles"].as_u64().unwrap() as usize,
+        d.ligues.train.capitale_tourelles.len()
+    );
+    let pille = banc
+        .appel(
+            Method::POST,
+            "/api/piller-train",
+            Some(json!({ "flotte": 0, "course": train["course"] })),
+            Some(&ilsa),
+        )
+        .await;
+    assert_eq!(pille.statut, StatusCode::OK, "{:?}", pille.corps);
+    let en_route = &pille.corps["etat"]["flottes"][0]["saut"]["pillage"];
+    assert_eq!(en_route["pille"], true, "{en_route:?}");
+    assert_eq!(en_route["butin"]["munitions"], 400.0);
+    let rencontre = en_route["rencontre"].as_i64().unwrap();
+    let texte: String =
+        sqlx::query_scalar("select etat::text from logistique where planete = 'teide'")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    let apres: moteur::logistique::Logistique = serde_json::from_str(&texte).unwrap();
+    assert_eq!(apres.lots[0].pille_le, Some(rencontre));
+    let (lots, planete): (i64, String) =
+        sqlx::query_as("select count(lot), max(planete) from pillages")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert_eq!((lots, planete.as_str()), (1, "teide"));
+    // Pillé, il ne se pille plus ; Tom (Teide) voit le pilleur.
+    let encore = banc
+        .appel(
+            Method::POST,
+            "/api/piller-train",
+            Some(json!({ "flotte": 0, "course": train["course"] })),
+            Some(&ilsa),
+        )
+        .await;
+    assert_eq!(encore.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let chez_tom = banc
+        .appel(Method::GET, "/api/pilleurs-trains", None, Some(&tom))
+        .await;
+    let liste = chez_tom.corps["pilleurs"].as_array().unwrap();
+    assert_eq!(liste.len(), 1, "{:?}", chez_tom.corps);
+    assert_eq!(liste[0]["logistic"], "Capitale");
 }

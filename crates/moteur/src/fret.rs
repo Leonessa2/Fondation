@@ -48,6 +48,9 @@ pub struct ReglesTrain {
     pub armure: crate::armes::Armure,
     /// D952 : munitions à bord, au plus (kg).
     pub munitions_max_kg: f64,
+    /// D958 : les tourelles d'un train de la Capitale, et les munitions (kg) de chacune.
+    pub capitale_tourelles: Vec<String>,
+    pub capitale_munitions_kg: f64,
     /// Les lignes ne vont pas en ligne droite : la distance à vol d'oiseau, multipliée.
     pub detour: f64,
     /// Ce que porte un wagon (kg).

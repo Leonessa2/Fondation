@@ -122,7 +122,161 @@ pub async fn trains(
             poids_kg,
         });
     }
+    // D958 : les trains de la Capitale, en route d'un nœud à l'autre de l'acheminement.
+    let texte: Option<String> =
+        sqlx::query_scalar("select etat::text from logistique where planete = $1")
+            .bind(&planete)
+            .fetch_optional(&mut *connexion)
+            .await?;
+    if let Some(log) =
+        texte.and_then(|t| serde_json::from_str::<moteur::logistique::Logistique>(&t).ok())
+    {
+        for lot in log
+            .lots
+            .iter()
+            .filter(|l| l.pille_le.is_none() && l.fini_le.is_some_and(|f| f > maintenant))
+        {
+            let Some((train, contenu)) = moteur::pillages::train_capitale(ici, lot) else {
+                continue;
+            };
+            let vers = lot.vers.clone().unwrap_or_default();
+            trains.push(TrainVu {
+                course: format!("{CAPITALE}{}", lot.id),
+                logistic: "Capitale".into(),
+                de: lot.noeud.clone(),
+                vers: if vers == moteur::logistique::LIVRER {
+                    format!("bastion:{}", lot.bastion)
+                } else {
+                    vers
+                },
+                point_de: train.de,
+                point_vers: train.vers,
+                depart: train.depart,
+                arrivee: train.arrivee,
+                tourelles: train.tourelles.len(),
+                poids_kg: contenu.iter().map(|(o, q)| q * ici.poids_kg(o)).sum(),
+            });
+        }
+    }
     Ok(Json(TrainsVus { maintenant, trains }))
+}
+
+/// D958 : le préfixe d'un train de la Capitale dans `TrainVu::course` et `DemandePillage::course`.
+const CAPITALE: &str = "capitale:";
+
+/// D958 : une flotte en escale pille un train de la Capitale (un lot de l'acheminement en route). L'acheminement de la
+/// planète et la base du pilleur sont verrouillés ; pillé, le lot disparaît à la rencontre et le bastion ne le reçoit pas.
+async fn piller_capitale(
+    etat: &Etat,
+    connecte: &Connecte,
+    flotte: usize,
+    lot_id: u64,
+) -> Resultat<Json<ReponseBase>> {
+    let mut transaction = etat.base.begin().await?;
+    type Ligne = (Uuid, String, String, String, i64, i16, i64);
+    let moi: Ligne = sqlx::query_as(
+        "select id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 for update",
+    )
+    .bind(connecte.compte_id)
+    .fetch_optional(&mut *transaction)
+    .await?
+    .ok_or(ErreurApi::Introuvable)?;
+    let horloge = Horloge {
+        decalage_s: moi.4,
+        vitesse: moi.5,
+        vitesse_depuis: moi.6,
+    };
+    let instant = horloge.heure(maintenant_ms());
+    let mut base = lire_etat(&moi.3)?;
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
+    if moteur::vue::grade(&base) != moteur::vue::Grade::Major {
+        return Err(ErreurApi::Regle("raid_grade".into()));
+    }
+    // La planète de l'escale de la flotte : celle du train visé.
+    let ville = base
+        .flottes
+        .get(flotte)
+        .and_then(|f| f.escale(instant))
+        .map(str::to_string)
+        .ok_or_else(|| regle(Refus::PasSurPlace))?;
+    let planete = base
+        .donnees()
+        .planete_de_ville(&ville)
+        .map(|p| p.id.clone())
+        .ok_or_else(|| regle(Refus::PasSurPlace))?;
+    if planete == moi.2 {
+        return Err(regle(Refus::PasSurPlace));
+    }
+    let texte: Option<String> =
+        sqlx::query_scalar("select etat::text from logistique where planete = $1 for update")
+            .bind(&planete)
+            .fetch_optional(&mut *transaction)
+            .await?;
+    let mut log: moteur::logistique::Logistique = texte
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .ok_or_else(|| regle(Refus::CoursePrise))?;
+    let ici = donnees_de(&planete);
+    let k = log
+        .lots
+        .iter()
+        .position(|l| {
+            l.id == lot_id && l.pille_le.is_none() && l.fini_le.is_some_and(|f| f > instant)
+        })
+        .ok_or_else(|| regle(Refus::CoursePrise))?;
+    let (train, contenu) = moteur::pillages::train_capitale(ici, &log.lots[k])
+        .ok_or_else(|| regle(Refus::CoursePrise))?;
+    let d = base.donnees();
+    let issue = moteur::pillages::partir(
+        d,
+        ici,
+        &mut base,
+        flotte,
+        &format!("{CAPITALE}{lot_id}"),
+        "Capitale",
+        &train,
+        &contenu,
+        instant,
+    )
+    .map_err(regle)?;
+    if issue.pille {
+        log.lots[k].pille_le = Some(issue.rencontre);
+        sqlx::query("update logistique set etat = $2::jsonb where planete = $1")
+            .bind(&planete)
+            .bind(serde_json::to_string(&log).unwrap_or_default())
+            .execute(&mut *transaction)
+            .await?;
+    }
+    let butin_kg = base
+        .flottes
+        .get(flotte)
+        .and_then(|f| f.saut.as_ref())
+        .and_then(|s| s.pillage.as_ref())
+        .map_or(0.0, |p| moteur::raids::kg_pille(base.donnees(), &p.butin));
+    sqlx::query(
+        "insert into pillages (lot, planete, attaquant, flotte, depart, rencontre, pille, butin_kg) \
+         values ($1, $2, $3, $4, $5, $6, $7, $8)",
+    )
+    .bind(i64::try_from(lot_id).unwrap_or(i64::MAX))
+    .bind(&planete)
+    .bind(moi.0)
+    .bind(i32::try_from(flotte).unwrap_or(0))
+    .bind(instant)
+    .bind(issue.rencontre)
+    .bind(issue.pille)
+    .bind(butin_kg)
+    .execute(&mut *transaction)
+    .await?;
+    enregistrer(&mut transaction, moi.0, &base).await?;
+    transaction.commit().await?;
+    Ok(Json(ReponseBase {
+        nom: moi.1.clone(),
+        planete: moi.2.clone(),
+        etat: base,
+        maintenant: instant,
+        vitesse: horloge.vitesse(),
+        temps_reglable: temps_reglable(etat, connecte),
+    }))
 }
 
 /// `POST /api/piller-train` — une flotte en escale part piller un train. Les deux bases sont verrouillées dans l'ordre
@@ -135,6 +289,13 @@ pub async fn piller(
     let cle = format!("pillage:{}", connecte.compte_id);
     if !etat.limites.autoriser(&cle, 30, Duration::from_secs(60)) {
         return Err(ErreurApi::TropDeDemandes);
+    }
+    // D958 : un train de la Capitale.
+    if let Some(lot) = demande.course.strip_prefix(CAPITALE) {
+        let lot = lot
+            .parse::<u64>()
+            .map_err(|_| ErreurApi::Invalide("course"))?;
+        return piller_capitale(&etat, &connecte, demande.flotte, lot).await;
     }
     let course = Uuid::parse_str(&demande.course).map_err(|_| ErreurApi::Invalide("course"))?;
     let mut transaction = etat.base.begin().await?;
@@ -256,8 +417,8 @@ pub async fn piller(
         .and_then(|s| s.pillage.as_ref())
         .map_or(0.0, |p| moteur::raids::kg_pille(base.donnees(), &p.butin));
     sqlx::query(
-        "insert into pillages (course, attaquant, flotte, logistic, depart, rencontre, pille, butin_kg) \
-         values ($1, $2, $3, $4, $5, $6, $7, $8)",
+        "insert into pillages (course, planete, attaquant, flotte, logistic, depart, rencontre, pille, butin_kg) \
+         values ($1, $9, $2, $3, $4, $5, $6, $7, $8)",
     )
     .bind(course)
     .bind(moi.0)
@@ -267,6 +428,7 @@ pub async fn piller(
     .bind(issue.rencontre)
     .bind(issue.pille)
     .bind(butin_kg)
+    .bind(&planete)
     .execute(&mut *transaction)
     .await?;
     enregistrer(&mut transaction, logistic.0, &base_logistic).await?;
@@ -341,12 +503,14 @@ pub async fn pilleurs(State(etat): State<Etat>, connecte: Connecte) -> Resultat<
         .fetch_optional(&mut *connexion)
         .await?
         .ok_or(ErreurApi::Introuvable)?;
-    type Ligne = (i64, Uuid, i32, String, String, String, String);
+    // D958 : un pillage vise une course, ou un train de la Capitale (`capitale:N`).
+    type Ligne = (i64, String, i32, String, String, String, String);
     let lignes: Vec<Ligne> = sqlx::query_as(
-        "select p.id, p.course, p.flotte, a.nom, a.planete, a.etat::text, coalesce(l.nom, '') \
-         from pillages p join courses c on c.id = p.course join bases a on a.id = p.attaquant \
+        "select p.id, coalesce(p.course::text, 'capitale:' || p.lot), p.flotte, a.nom, a.planete, a.etat::text, \
+         coalesce(l.nom, 'Capitale') \
+         from pillages p left join courses c on c.id = p.course join bases a on a.id = p.attaquant \
          left join bases l on l.id = p.logistic \
-         where c.planete = $1 and p.rencontre > $2 \
+         where coalesce(p.planete, c.planete) = $1 and p.rencontre > $2 \
          and not exists (select 1 from pillages_interceptions i where i.pillage = p.id) \
          order by p.rencontre",
     )
@@ -363,7 +527,7 @@ pub async fn pilleurs(State(etat): State<Etat>, connecte: Connecte) -> Resultat<
         let Some((saut, p)) = pillage_en_cours(
             &base,
             usize::try_from(flotte).unwrap_or(usize::MAX),
-            &course.to_string(),
+            &course,
         ) else {
             continue;
         };
@@ -400,14 +564,21 @@ pub async fn intercepter(
         return Err(ErreurApi::TropDeDemandes);
     }
     let mut transaction = etat.base.begin().await?;
-    let ligne: Option<(Uuid, Uuid, i32, i64, bool)> = sqlx::query_as(
-        "select course, attaquant, flotte, rencontre, pille from pillages where id = $1",
+    type LignePillage = (Option<Uuid>, Option<i64>, Option<String>, Uuid, i32, bool);
+    let ligne: Option<LignePillage> = sqlx::query_as(
+        "select course, lot, planete, attaquant, flotte, pille from pillages where id = $1",
     )
     .bind(demande.pillage)
     .fetch_optional(&mut *transaction)
     .await?;
-    let (course, attaquant, flotte_pilleur, _, pille) =
+    let (course, lot, planete_pillage, attaquant, flotte_pilleur, pille) =
         ligne.ok_or_else(|| regle(Refus::PilleurParti))?;
+    // D958 : la cible du pilleur, telle que la garde son pillage : une course, ou un train de la Capitale.
+    let cle = match (course, lot) {
+        (Some(c), _) => c.to_string(),
+        (None, Some(l)) => format!("{CAPITALE}{l}"),
+        _ => return Err(regle(Refus::PilleurParti)),
+    };
     let flotte_pilleur = usize::try_from(flotte_pilleur).unwrap_or(usize::MAX);
     type Ligne = (Uuid, Uuid, String, String, String, i64, i16, i64);
     let lignes: Vec<Ligne> = sqlx::query_as(
@@ -433,11 +604,15 @@ pub async fn intercepter(
     };
     let instant = horloge.heure(maintenant_ms());
     // La course est sur ma planète ; le pillage n'est pas encore intercepté.
-    let planete_course: Option<String> =
-        sqlx::query_scalar("select planete from courses where id = $1 for update")
-            .bind(course)
-            .fetch_optional(&mut *transaction)
-            .await?;
+    let planete_course: Option<String> = match course {
+        Some(c) => {
+            sqlx::query_scalar("select planete from courses where id = $1 for update")
+                .bind(c)
+                .fetch_optional(&mut *transaction)
+                .await?
+        }
+        None => planete_pillage,
+    };
     let deja: bool = sqlx::query_scalar(
         "select exists(select 1 from pillages_interceptions where pillage = $1)",
     )
@@ -451,7 +626,7 @@ pub async fn intercepter(
     let mut base_pilleur = lire_etat(&pilleur.4)?;
     moteur::temps::avancer_avec(base_pilleur.donnees(), &mut base_pilleur, instant);
     let (depuis, pillage) = {
-        let (saut, p) = pillage_en_cours(&base_pilleur, flotte_pilleur, &course.to_string())
+        let (saut, p) = pillage_en_cours(&base_pilleur, flotte_pilleur, &cle)
             .filter(|(_, p)| p.rencontre > instant)
             .ok_or_else(|| regle(Refus::PilleurParti))?;
         let depuis = *ici
@@ -499,14 +674,37 @@ pub async fn intercepter(
     moteur::pillages::intercepte(&mut base_pilleur, flotte_pilleur, &combat);
     // Tombé, le pilleur ne prend plus le colis : la course redevient normale.
     if detruit && pille {
-        sqlx::query(
-            "update courses set pille_le = null, pille_par = null \
-             where id = $1 and etat = 'prise' and pille_par = $2",
-        )
-        .bind(course)
-        .bind(attaquant)
-        .execute(&mut *transaction)
-        .await?;
+        if let Some(c) = course {
+            sqlx::query(
+                "update courses set pille_le = null, pille_par = null \
+                 where id = $1 and etat = 'prise' and pille_par = $2",
+            )
+            .bind(c)
+            .bind(attaquant)
+            .execute(&mut *transaction)
+            .await?;
+        }
+        // D958 : le train de la Capitale garde son lot.
+        if let Some(l) = lot.and_then(|l| u64::try_from(l).ok()) {
+            let texte: Option<String> = sqlx::query_scalar(
+                "select etat::text from logistique where planete = $1 for update",
+            )
+            .bind(&moi.3)
+            .fetch_optional(&mut *transaction)
+            .await?;
+            if let Some(mut log) =
+                texte.and_then(|t| serde_json::from_str::<moteur::logistique::Logistique>(&t).ok())
+            {
+                for x in log.lots.iter_mut().filter(|x| x.id == l) {
+                    x.pille_le = None;
+                }
+                sqlx::query("update logistique set etat = $2::jsonb where planete = $1")
+                    .bind(&moi.3)
+                    .bind(serde_json::to_string(&log).unwrap_or_default())
+                    .execute(&mut *transaction)
+                    .await?;
+            }
+        }
     }
     sqlx::query(
         "insert into pillages_interceptions (pillage, intercepteur, flotte, rencontre, pilleur_detruit) \

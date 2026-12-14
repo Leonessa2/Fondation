@@ -454,7 +454,7 @@
           .map((tv) => ({
             id: `train${tv.course}`,
             couche: 'colon' as const,
-            nom: remplir(tp.nom, { logistic: tv.logistic }),
+            nom: tv.course.startsWith('capitale:') ? tp.nom_capitale : remplir(tp.nom, { logistic: tv.logistic }),
             point: placeTrain(tv, instant),
             texte: texteTrain(tv),
             trainVu: tv,

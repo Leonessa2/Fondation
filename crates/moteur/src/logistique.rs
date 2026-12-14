@@ -244,6 +244,10 @@ pub struct Lot {
     pub livraison: Option<i64>,
     #[ts(type = "number")]
     pub depuis: i64,
+    /// D958 : pillé en route par une autre planète : il disparaît à cet instant (la rencontre).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub pille_le: Option<i64>,
 }
 
 /// L'acheminement d'une planète : les lots en route, le prochain envoi de la Capitale.
@@ -307,6 +311,7 @@ impl Logistique {
             fini_le: None,
             livraison,
             depuis: instant,
+            pille_le: None,
         });
     }
 }
@@ -414,6 +419,8 @@ pub fn avancer(
             }
             log.prochain_envoi += r.lot_toutes_s.max(1);
         }
+        // D958 : les lots pillés en route disparaissent à la rencontre.
+        log.lots.retain(|l| l.pille_le.is_none_or(|p| p > t));
         // Les lots qui finissent leur étape.
         let mut i = 0;
         while i < log.lots.len() {
@@ -510,6 +517,9 @@ pub fn avancer(
         for l in &log.lots {
             if let Some(f) = l.fini_le {
                 suite = suite.min(f);
+            }
+            if let Some(p) = l.pille_le {
+                suite = suite.min(p);
             }
         }
         if attente {

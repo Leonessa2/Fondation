@@ -517,3 +517,14 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Tests** :
   - Moteur 540 : `la_planete_du_train_intercepte_le_pilleur`.
   - Serveur 103 + 39 : le parcours `la_planete_du_train_intercepte_le_pilleur` couvre la liste vue de Teide et vide pour l'autre planète, l'interception, le pilleur tombé, la course redevenue normale, le refus d'une seconde interception, et la flotte du pilleur rapatriée sans butin.
+
+**D958 · 14/12/2026 · Les trains de la Capitale se pillent (D955 codé, 3/4)** :
+- **Voir** : depuis la carte d'une autre planète, on voit aussi les trains de la Capitale, c'est-à-dire ses lots de l'acheminement en route d'un nœud à l'autre : leur ligne, leur heure, leur poids et leurs tourelles.
+- **Défense** : chaque train de la Capitale porte 2 tourelles de mitrailleuse Gen I, avec 50 kg de munitions chacune.
+- **Piller** : comme un train de Logistic (D952). Pillé, le lot est marqué à l'heure de la rencontre et disparaît alors de l'acheminement : le bastion ne le reçoit pas. Le pilleur emporte les munitions, le carburant et les plaques qui tiennent dans sa soute.
+- **Défendre** : la planète du train voit ces pilleurs et peut les intercepter (D957). Un pilleur tombé ne prend rien et le lot continue.
+- **Base de données** : un pillage vise une course ou un lot (`pillages.lot`, `pillages.planete`, migration 0049).
+- **Limite** : les étapes de la Capitale durent 1 à 2 minutes (`relais_s` 60, `livraison_s` 120). En pratique, on ne rattrape que les trains qui quittent la Métropole où l'on fait escale. Je n'ai pas changé ce rythme, qui règle l'équilibre du front. PROVISOIRE (Q-K169).
+- **Tests** :
+  - Moteur 541 : `un_lot_pille_n_arrive_pas`.
+  - Serveur 103 + 40 : le parcours `un_train_de_la_capitale_se_pille` couvre le train vu d'Aliare, le pillage, le lot marqué, le refus d'un second pillage et le pilleur vu de Teide.

@@ -263,7 +263,10 @@
       <b>Les trains de la Capitale</b> (D954) : les lots qu’elle envoie à ses bastions, de Superviseur en Superviseur,
       roulent dans ses trains. Chacun prend une ligne de sa réserve au Superviseur qu’il quitte et à celui qu’il rejoint ;
       ces lignes-là manquent alors aux joueurs. Ils ne paient pas de péage. Un Superviseur sans ligne ouverte (75 % de
-      dégâts ou plus) bloque aussi ses trains : saboter les Superviseurs coupe le ravitaillement des bastions.
+      dégâts ou plus) bloque aussi ses trains : saboter les Superviseurs coupe le ravitaillement des bastions. Depuis D958,
+      les autres planètes les voient et les pillent comme ceux des Logistic (deux tourelles par train) ; pillé, le lot
+      n’arrive jamais au bastion. Leurs étapes sont courtes : on rattrape surtout ceux qui quittent la Métropole de son
+      escale.
     </p>
     <p class="note">
       <b>Le train ravitaille le front</b> (D946) : depuis le Quai, un Logistic charge munitions, carburant et plaques de son

@@ -86,6 +86,49 @@ pub struct Chasse {
     pub combat: Combat,
 }
 
+/// D958 : le train de la Capitale qui porte le lot `lot` de l'acheminement, pendant son étape en cours : sa ligne, ses
+/// heures, ses tourelles ; et ce qu'il porte. Aucun si le lot n'est pas en route.
+pub fn train_capitale(
+    d: &Donnees,
+    lot: &crate::logistique::Lot,
+) -> Option<(TrainEnRoute, BTreeMap<String, f64>)> {
+    let (vers, fin) = (lot.vers.as_ref()?, lot.fini_le?);
+    let r = &d.front.logistique;
+    let de = crate::logistique::point(d, &lot.noeud)?;
+    let (point_vers, duree) = if vers == crate::logistique::LIVRER {
+        (d.carte.bastions.get(lot.bastion)?.point, r.livraison_s)
+    } else {
+        (crate::logistique::point(d, vers)?, r.relais_s)
+    };
+    let t = &d.ligues.train;
+    let mut munitions = BTreeMap::new();
+    for objet in &t.capitale_tourelles {
+        if let Some(m) = crate::armes::munition(&d.flottes.tourelles, objet) {
+            *munitions.entry(m).or_insert(0.0) += t.capitale_munitions_kg;
+        }
+    }
+    let contenu: BTreeMap<String, f64> = [
+        ("munitions", lot.munitions_kg),
+        ("carburant", lot.carburant_kg),
+        ("plaque", lot.plaques.floor()),
+    ]
+    .into_iter()
+    .filter(|(_, q)| *q > 1e-9)
+    .map(|(o, q)| (o.to_string(), q))
+    .collect();
+    Some((
+        TrainEnRoute {
+            de,
+            vers: point_vers,
+            depart: fin - duree,
+            arrivee: fin,
+            tourelles: t.capitale_tourelles.clone(),
+            munitions,
+        },
+        contenu,
+    ))
+}
+
 /// L'issue d'un pillage, pour le serveur : la rencontre, si le train tombe, ce que ses tourelles n'ont pas tiré.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Issue {

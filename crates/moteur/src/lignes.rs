@@ -302,6 +302,33 @@ mod tests {
         assert!(!coupe(r, 0, 100.0));
     }
 
+    /// D958 : un lot pillé en route disparaît à la rencontre : le bastion ne le reçoit pas.
+    #[test]
+    fn un_lot_pille_n_arrive_pas() {
+        let d = donnees();
+        let r = &d.front.logistique;
+        let mut log = crate::logistique::Logistique::neuve(r, 0);
+        log.prochain_envoi = i64::MAX / 4;
+        log.deposer("superviseur:0".into(), 0, 100.0, 0.0, 0.0, None, 0);
+        log.deposer("superviseur:0".into(), 0, 100.0, 0.0, 0.0, None, 0);
+        log.lots[0].pille_le = Some(5);
+        let arrivees =
+            crate::logistique::avancer(d, r, &mut log, 100_000, &|_, _| false, &|_| Vec::new());
+        assert_eq!(arrivees.len(), 1);
+        assert!(log.lots.is_empty());
+        // Le train d'un lot en route : sa ligne, ses tourelles, ce qu'il porte.
+        let mut lot = crate::logistique::Logistique::default();
+        lot.deposer("superviseur:0".into(), 0, 80.0, 20.0, 3.0, None, 0);
+        lot.lots[0].vers = Some("superviseur:1".into());
+        lot.lots[0].fini_le = Some(1_000);
+        let (train, contenu) = crate::pillages::train_capitale(d, &lot.lots[0]).unwrap();
+        assert_eq!(train.arrivee, 1_000);
+        assert_eq!(train.depart, 1_000 - r.relais_s);
+        assert_eq!(train.tourelles, d.ligues.train.capitale_tourelles);
+        assert_eq!(contenu["munitions"], 80.0);
+        assert_eq!(contenu["plaque"], 3.0);
+    }
+
     #[test]
     fn un_train_de_trop_attend_une_ligne() {
         // Le Superviseur 4 n'a qu'une ligne, prise de 100 à 200.
