@@ -195,14 +195,14 @@ pub struct Tourelle<'a> {
     pub generation: u8,
 }
 
-/// L'identifiant d'une tourelle : `tourelle_uv_sol_1`.
+/// L'identifiant d'une tourelle : `tourelle_magique_sol_1`.
 pub fn objet(famille: &str, contre: Contre, generation: u8) -> String {
     format!("tourelle_{famille}_{}_{generation}", contre.nom())
 }
 
 /// Les tourelles UV du vieux stock trouvé à l'arrivée (Jonathan, 08/12 : « des tourelles de type UV
 /// retrouvées dans un vieux stock, afin de faire face à la première attaque de zerg »).
-pub const VIEUX_STOCK: &str = "tourelle_uv_sol_0";
+pub const VIEUX_STOCK: &str = "tourelle_magique_sol_0";
 
 /// La tourelle d'un identifiant, s'il en est une.
 pub fn lire<'a>(r: &'a ReglesTourelles, id: &str) -> Option<Tourelle<'a>> {
@@ -222,7 +222,7 @@ pub fn lire<'a>(r: &'a ReglesTourelles, id: &str) -> Option<Tourelle<'a>> {
     })
 }
 
-/// D862 : la munition d'une tourelle, selon sa famille (`munitions_laser`…).
+/// D862 : la munition d'une tourelle, selon sa famille (`munitions_percante`…).
 pub fn munition(r: &ReglesTourelles, objet: &str) -> Option<String> {
     lire(r, objet).map(|t| format!("munitions_{}", t.famille.id))
 }
@@ -333,17 +333,17 @@ mod tests {
     fn les_tourelles_se_lisent_de_leur_nom() {
         let d = donnees();
         let r = &d.flottes.tourelles;
-        let t = lire(r, "tourelle_uv_sol_0").unwrap();
+        let t = lire(r, "tourelle_magique_sol_0").unwrap();
         assert_eq!(t.famille.attaque, Attaque::Magique);
         assert_eq!((t.contre, t.generation), (Contre::Sol, 0));
         assert_eq!(
-            lire(r, "tourelle_laser_air_2").map(|t| t.contre),
+            lire(r, "tourelle_percante_air_2").map(|t| t.contre),
             Some(Contre::Air)
         );
         // Pas d'obus contre Air, pas de Gen III (D904 : Gen. II au plus), pas de vieux stock laser.
-        assert!(lire(r, "tourelle_obus_air_1").is_none());
-        assert!(lire(r, "tourelle_uv_sol_3").is_none());
-        assert!(lire(r, "tourelle_laser_sol_0").is_none());
+        assert!(lire(r, "tourelle_siege_air_1").is_none());
+        assert!(lire(r, "tourelle_magique_sol_3").is_none());
+        assert!(lire(r, "tourelle_percante_sol_0").is_none());
         for id in toutes(r) {
             assert!(d.objet(&id).is_some(), "{id}");
             assert!(d.flottes.apport(&id).is_some(), "{id}");
@@ -351,10 +351,7 @@ mod tests {
         }
         // Le Poste de combat les accepte toutes ; Defense Steel les vend toutes, sauf le vieux stock.
         let poste = d.flottes.equipement("veh_combat").unwrap();
-        assert!(poste
-            .accepte
-            .iter()
-            .any(|a| a == "tourelle_mitrailleuse_air_2"));
+        assert!(poste.accepte.iter().any(|a| a == "tourelle_normale_air_2"));
         assert!(!poste.accepte.iter().any(|a| a == TOUTES));
         let vendue = |id: &str| {
             d.metropole
@@ -362,7 +359,7 @@ mod tests {
                 .iter()
                 .any(|a| a.objet == id && a.achat.is_some())
         };
-        assert!(vendue("tourelle_uv_air_1"));
+        assert!(vendue("tourelle_magique_air_1"));
         assert!(!vendue(VIEUX_STOCK));
     }
 
@@ -384,8 +381,8 @@ mod tests {
     #[test]
     fn la_generation_tire_plus_souvent() {
         let r = &crate::donnees::donnees().flottes.tourelles;
-        let gen1 = lire(r, &objet("uv", Contre::Sol, 1)).unwrap();
-        let gen2 = lire(r, &objet("uv", Contre::Sol, 2)).unwrap();
+        let gen1 = lire(r, &objet("magique", Contre::Sol, 1)).unwrap();
+        let gen2 = lire(r, &objet("magique", Contre::Sol, 2)).unwrap();
         assert!(tirs(r, &gen2) > tirs(r, &gen1));
         assert!(tirs(r, &gen1) >= 1);
     }

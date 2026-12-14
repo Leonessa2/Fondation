@@ -72,7 +72,7 @@ armure = "lourde"
 munitions_max_kg = 400.0
 # D958 (D955, Jonathan, 14/12 : les trains de la Capitale sont pillables) : chacun porte ces tourelles, avec tant de kg
 # de munitions par tourelle. PROVISOIRE (Q-K169).
-capitale_tourelles = ["tourelle_mitrailleuse_sol_1", "tourelle_mitrailleuse_sol_1"]
+capitale_tourelles = ["tourelle_normale_sol_1", "tourelle_normale_sol_1"]
 capitale_munitions_kg = 50.0
 detour = 1.2
 wagon_kg = 20000.0

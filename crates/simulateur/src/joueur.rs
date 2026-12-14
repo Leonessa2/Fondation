@@ -451,13 +451,13 @@ fn entretenir(j: &mut Tentatives, etat: &mut EtatBase, t: i64) {
     // Munitions : de quoi tenir 3 vagues (10 kg par tourelle et par combat).
     if !etat.tourelles.is_empty() {
         let besoin = 30.0 * etat.tourelles.len() as f64;
-        let stock = etat.stock("munitions_uv");
+        let stock = etat.stock("munitions_magique");
         if stock < besoin {
             let quantite = (besoin * 2.0 - stock).ceil();
             j.essai(
                 etat,
                 &Action::Acheter {
-                    objet: "munitions_uv".into(),
+                    objet: "munitions_magique".into(),
                     quantite,
                     ville: None,
                 },
@@ -1106,7 +1106,7 @@ fn besoin_materiau(d: &Donnees, etat: &EtatBase, objet: &str) -> f64 {
 /// Après une vague perdue, une tourelle de génération I (800 TX) à la place d'une vieille tourelle.
 fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool) {
     let d = j.d;
-    const NEUVE: &str = "tourelle_uv_sol_1";
+    const NEUVE: &str = "tourelle_magique_sol_1";
     if etat.stock(NEUVE) >= 1.0 {
         let places = d
             .production

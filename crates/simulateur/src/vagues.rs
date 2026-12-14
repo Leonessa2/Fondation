@@ -18,11 +18,11 @@ pub fn tableau(d: &Donnees) {
     // D941 : les générations qui existent (Gen II au plus, D903).
     for generation in 0..d.flottes.tourelles.puissance.len() as u8 {
         for nombre in [3usize, 4, 6] {
-            let objet = format!("tourelle_uv_sol_{generation}");
+            let objet = format!("tourelle_magique_sol_{generation}");
             let mut etat = EtatBase::neuve(0);
             etat.tutoriel = moteur::etat::TUTO_LIBRE;
             etat.tourelles = vec![objet.clone(); nombre];
-            etat.ajouter("munitions_uv", 10_000.0);
+            etat.ajouter("munitions_magique", 10_000.0);
             print!("{:<28}", format!("{nombre} × {objet}"));
             for niveau in 1..=r.niveaux {
                 // La ruche 0 naît à couvees_depuis : son âge donne le niveau voulu.

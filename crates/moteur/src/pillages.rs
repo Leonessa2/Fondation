@@ -557,7 +557,7 @@ mod tests {
     /// Une flotte de `n` véhicules armés de `tourelles` tourelles chacun, en escale à `ville`.
     fn pilleurs(n: usize, tourelles: usize, ville: &str) -> Flotte {
         let d = donnees();
-        let objet = "tourelle_laser_sol_2";
+        let objet = "tourelle_percante_sol_2";
         let mut f = Flotte::vide([0.0, 0.0]);
         for _ in 0..n {
             let mut v = Vaisseau::d_usine(d, "buggy");
@@ -601,7 +601,7 @@ mod tests {
         let ici = donnees_de("aliare");
         let ville = ici.carte.villes["cendrelune"];
         let loin = [ville[0] + 300.0, ville[1] + 200.0];
-        let objet = "tourelle_laser_sol_2";
+        let objet = "tourelle_percante_sol_2";
         let munitions = crate::armes::munition(&donnees().flottes.tourelles, objet)
             .map(|m| (m, 1_000.0))
             .into_iter()

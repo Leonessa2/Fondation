@@ -456,34 +456,47 @@ poids_kg = [150.0, 180.0, 210.0]
 achat = [800.0, 1600.0]
 rachat_pct = 40.0
 # D862 (Jonathan, 09/12 : « désormais toutes les tourelles ont besoin de munitions selon leur type ; les munitions
-# seront fabriquées par les Workers ») : chaque famille a ses munitions (munitions_mitrailleuse, munitions_laser,
-# munitions_obus, munitions_uv). Une tourelle en tire munitions_kg par combat, de l'Entrepôt (Périmètre) ou de la
+# seront fabriquées par les Workers ») : chaque famille a ses munitions (munitions_normale, munitions_percante…,
+# D972). Une tourelle en tire munitions_kg par combat, de l'Entrepôt (Périmètre) ou de la
 # soute de sa flotte (véhicule) ; sans, elle ne tire pas. Les Workers les fabriquent à la Façonneuse ; Defense Steel
 # en vend aussi, plus cher (munitions_achat TX/kg). PROVISOIRE (Q-K114).
 munitions_kg = 10.0
 munitions_achat = 1.5
 
+# D972 (Jonathan, 14/12 : « les tourelles sont désormais de type Normal / Perçante / Siège / UV / Chaos / Héros », UV
+# renommé Magique le temps du développement) : une famille par type d'attaque, du même nom (T-Normal… ; ses munitions
+# M-Normal…). Les familles Mitrailleuse, Laser, Obus et UV de D841 deviennent Normale, Perçante, Siège et Magique ;
+# Chaos et Héros s'ajoutent. Le Siège ne vise que le sol (ce qu'il faut contre les bâtiments).
 [[tourelles.famille]]
-id = "mitrailleuse"
+id = "normale"
 attaque = "normale"
 contre = ["sol", "air"]
 
 [[tourelles.famille]]
-id = "laser"
+id = "percante"
 attaque = "percante"
 contre = ["sol", "air"]
 
-# Les obus ne visent que le sol (comme le siège de la page) : ce qu'il faut contre les bâtiments.
 [[tourelles.famille]]
-id = "obus"
+id = "siege"
 attaque = "siege"
 contre = ["sol"]
 
 [[tourelles.famille]]
-id = "uv"
+id = "magique"
 attaque = "magique"
 contre = ["sol", "air"]
 vieux_stock = true
+
+[[tourelles.famille]]
+id = "chaos"
+attaque = "chaos"
+contre = ["sol", "air"]
+
+[[tourelles.famille]]
+id = "heros"
+attaque = "heros"
+contre = ["sol", "air"]
 
 # Un véhicule est une structure (un type : Maraudeur, Stockeur…) avec sa soute, où l'on monte des composants
 # (D545). D840 (Jonathan, 08/12) : le type ne dit pas s'il roule ou s'il vole, c'est la propulsion montée : un

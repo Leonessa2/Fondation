@@ -1604,7 +1604,10 @@ async fn un_drone_d_espionnage_rapporte_les_defenses_d_un_voisin(base: PgPool) {
                 .unwrap();
         let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
         etat.tutoriel = TUTO_LIBRE;
-        etat.tourelles = vec!["tourelle_laser_sol_1".into(), "tourelle_laser_sol_2".into()];
+        etat.tourelles = vec![
+            "tourelle_percante_sol_1".into(),
+            "tourelle_percante_sol_2".into(),
+        ];
         if drones > 0.0 {
             etat.ajouter("drone_espion", drones);
         }
@@ -1637,7 +1640,7 @@ async fn un_drone_d_espionnage_rapporte_les_defenses_d_un_voisin(base: PgPool) {
     assert_eq!(rapport["cible"], "Avant-poste de Varek");
     assert_eq!(
         rapport["tourelles"],
-        json!(["tourelle_laser_sol_1", "tourelle_laser_sol_2"])
+        json!(["tourelle_percante_sol_1", "tourelle_percante_sol_2"])
     );
     let encore = banc
         .appel(
@@ -1912,13 +1915,13 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
     let raiders = |ville: &str| {
         let d = moteur::donnees::donnees();
         let mut f = Flotte::vide([0.0, 0.0]);
-        f.soute.insert("munitions_uv".into(), 100.0);
+        f.soute.insert("munitions_magique".into(), 100.0);
         for _ in 0..3 {
             let mut v = Vaisseau::d_usine(d, "buggy");
             v.equipements.push("veh_combat".into());
             v.contenus.insert(
                 "veh_combat".into(),
-                [("tourelle_uv_sol_0".to_string(), 2.0)].into(),
+                [("tourelle_magique_sol_0".to_string(), 2.0)].into(),
             );
             f.vaisseaux.push(v);
         }
@@ -2195,7 +2198,7 @@ async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
             ("veh_moteur", "moteur_m4", 1.0),
-            ("veh_combat", "tourelle_uv_sol_0", tourelles),
+            ("veh_combat", "tourelle_magique_sol_0", tourelles),
         ] {
             if !v.equipements.iter().any(|x| x == e) {
                 v.equipements.push(e.into());
@@ -2236,7 +2239,7 @@ async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
             major(e);
             let chez_lui = e.position(moteur::donnees::donnees());
             let mut f = Flotte::vide(chez_lui);
-            f.soute.insert("munitions_uv".into(), 100.0);
+            f.soute.insert("munitions_magique".into(), 100.0);
             for _ in 0..3 {
                 f.vaisseaux.push(buggy(3.0));
             }
@@ -2250,7 +2253,7 @@ async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             major(e);
             let mut f = Flotte::vide([0.0, 0.0]);
-            f.soute.insert("munitions_uv".into(), 100.0);
+            f.soute.insert("munitions_magique".into(), 100.0);
             f.vaisseaux.push(buggy(1.0));
             f.saut = Some(Saut {
                 ville: "port_selene".into(),
@@ -2474,7 +2477,7 @@ async fn une_flotte_en_couverture_defend_la_voisine(base: PgPool) {
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
             ("veh_moteur", "moteur_m4", 1.0),
-            ("veh_combat", "tourelle_uv_sol_0", tourelles),
+            ("veh_combat", "tourelle_magique_sol_0", tourelles),
         ] {
             if !v.equipements.iter().any(|x| x == e) {
                 v.equipements.push(e.into());
@@ -2514,7 +2517,7 @@ async fn une_flotte_en_couverture_defend_la_voisine(base: PgPool) {
             major(e);
             let chez_lui = e.position(moteur::donnees::donnees());
             let mut f = Flotte::vide(chez_lui);
-            f.soute.insert("munitions_uv".into(), 100.0);
+            f.soute.insert("munitions_magique".into(), 100.0);
             for _ in 0..3 {
                 f.vaisseaux.push(buggy(3.0));
             }
@@ -2535,7 +2538,7 @@ async fn une_flotte_en_couverture_defend_la_voisine(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             major(e);
             let mut f = Flotte::vide([0.0, 0.0]);
-            f.soute.insert("munitions_uv".into(), 100.0);
+            f.soute.insert("munitions_magique".into(), 100.0);
             f.vaisseaux.push(buggy(1.0));
             f.saut = Some(Saut {
                 ville: "port_selene".into(),
@@ -2671,7 +2674,7 @@ async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
             ("veh_moteur", "moteur_m4", 1.0),
-            ("veh_combat", "tourelle_uv_sol_0", tourelles),
+            ("veh_combat", "tourelle_magique_sol_0", tourelles),
         ] {
             if !v.equipements.iter().any(|x| x == e) {
                 v.equipements.push(e.into());
@@ -2711,7 +2714,7 @@ async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
             major(e);
             let chez_lui = e.position(moteur::donnees::donnees());
             let mut f = Flotte::vide(chez_lui);
-            f.soute.insert("munitions_uv".into(), 100.0);
+            f.soute.insert("munitions_magique".into(), 100.0);
             for _ in 0..3 {
                 f.vaisseaux.push(buggy(3.0));
             }
@@ -2724,7 +2727,7 @@ async fn l_embuscade_engage_le_pillard_qui_passe(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             major(e);
             let mut f = Flotte::vide([0.0, 0.0]);
-            f.soute.insert("munitions_uv".into(), 100.0);
+            f.soute.insert("munitions_magique".into(), 100.0);
             let mut radar = buggy(1.0);
             radar.equipements.push(moteur::flottes::RADAR.into());
             radar.contenus.insert(
@@ -2866,7 +2869,7 @@ async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
             ("veh_moteur", "moteur_m4", 1.0),
-            ("veh_combat", "tourelle_uv_sol_0", tourelles),
+            ("veh_combat", "tourelle_magique_sol_0", tourelles),
         ] {
             if !v.equipements.iter().any(|x| x == e) {
                 v.equipements.push(e.into());
@@ -2906,7 +2909,7 @@ async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
             major(e);
             let chez_lui = e.position(moteur::donnees::donnees());
             let mut f = Flotte::vide(chez_lui);
-            f.soute.insert("munitions_uv".into(), 100.0);
+            f.soute.insert("munitions_magique".into(), 100.0);
             for _ in 0..3 {
                 f.vaisseaux.push(buggy(3.0));
             }
@@ -2919,7 +2922,7 @@ async fn le_pillard_fait_demi_tour_et_seme_son_poursuivant(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             major(e);
             let mut f = Flotte::vide([0.0, 0.0]);
-            f.soute.insert("munitions_uv".into(), 100.0);
+            f.soute.insert("munitions_magique".into(), 100.0);
             let mut radar = buggy(1.0);
             radar.equipements.push(moteur::flottes::RADAR.into());
             radar.contenus.insert(
@@ -3350,7 +3353,7 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
             ("veh_poste", "ia_bord", 1.0),
             ("veh_generateur", "cellule_energie", 3.0),
             ("veh_moteur", "moteur_m4", 1.0),
-            ("veh_combat", "tourelle_uv_sol_0", tourelles),
+            ("veh_combat", "tourelle_magique_sol_0", tourelles),
         ] {
             if !v.equipements.iter().any(|x| x == e) {
                 v.equipements.push(e.into());
@@ -3390,7 +3393,7 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
             major(e);
             let chez_lui = e.position(moteur::donnees::donnees());
             let mut f = Flotte::vide(chez_lui);
-            f.soute.insert("munitions_uv".into(), 100.0);
+            f.soute.insert("munitions_magique".into(), 100.0);
             for _ in 0..3 {
                 f.vaisseaux.push(buggy(3.0));
             }
@@ -3403,7 +3406,7 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
         Box::new(|e: &mut EtatBase| {
             major(e);
             let mut f = Flotte::vide([0.0, 0.0]);
-            f.soute.insert("munitions_uv".into(), 100.0);
+            f.soute.insert("munitions_magique".into(), 100.0);
             let mut radar = buggy(1.0);
             radar.equipements.push(moteur::flottes::RADAR.into());
             radar.contenus.insert(
@@ -4588,13 +4591,13 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
                 e.batiments.get_mut(&id).unwrap().niveau = 10;
             }
             let mut f = Flotte::vide([0.0, 0.0]);
-            f.soute.insert("munitions_uv".into(), 100.0);
+            f.soute.insert("munitions_magique".into(), 100.0);
             for _ in 0..3 {
                 let mut v = Vaisseau::d_usine(d, "buggy");
                 v.equipements.push("veh_combat".into());
                 v.contenus.insert(
                     "veh_combat".into(),
-                    [("tourelle_uv_sol_0".to_string(), 2.0)].into(),
+                    [("tourelle_magique_sol_0".to_string(), 2.0)].into(),
                 );
                 f.vaisseaux.push(v);
             }
@@ -5168,13 +5171,13 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
             // D957 : une flotte lourdement armée, à sa base, pour couper la route du pilleur.
             let d = moteur::donnees::donnees();
             let mut f = Flotte::vide(e.position(d));
-            f.soute.insert("munitions_laser".into(), 500.0);
+            f.soute.insert("munitions_percante".into(), 500.0);
             for _ in 0..8 {
                 let mut v = Vaisseau::d_usine(d, "buggy");
                 v.equipements.push("veh_combat".into());
                 v.contenus.insert(
                     "veh_combat".into(),
-                    [("tourelle_laser_sol_2".to_string(), 1.0)].into(),
+                    [("tourelle_percante_sol_2".to_string(), 1.0)].into(),
                 );
                 // Trois cellules : de quoi alimenter aussi l'emplacement de combat.
                 v.contenus.insert(
@@ -5211,13 +5214,13 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
                 e.batiments.get_mut(&id).unwrap().niveau = 10;
             }
             let mut f = Flotte::vide([0.0, 0.0]);
-            f.soute.insert("munitions_uv".into(), 100.0);
+            f.soute.insert("munitions_magique".into(), 100.0);
             for _ in 0..3 {
                 let mut v = Vaisseau::d_usine(d, "buggy");
                 v.equipements.push("veh_combat".into());
                 v.contenus.insert(
                     "veh_combat".into(),
-                    [("tourelle_uv_sol_0".to_string(), 2.0)].into(),
+                    [("tourelle_magique_sol_0".to_string(), 2.0)].into(),
                 );
                 f.vaisseaux.push(v);
             }
@@ -5460,13 +5463,13 @@ async fn un_train_de_la_capitale_se_pille(base: PgPool) {
         e.batiments.get_mut(&b).unwrap().niveau = 10;
     }
     let mut f = Flotte::vide([0.0, 0.0]);
-    f.soute.insert("munitions_laser".into(), 500.0);
+    f.soute.insert("munitions_percante".into(), 500.0);
     for _ in 0..8 {
         let mut v = Vaisseau::d_usine(d, "buggy");
         v.equipements.push("veh_combat".into());
         v.contenus.insert(
             "veh_combat".into(),
-            [("tourelle_laser_sol_2".to_string(), 1.0)].into(),
+            [("tourelle_percante_sol_2".to_string(), 1.0)].into(),
         );
         v.contenus.insert(
             "veh_generateur".into(),
@@ -5848,13 +5851,13 @@ async fn un_convoi_de_colis_se_pille(base: PgPool) {
                 e.batiments.get_mut(&b).unwrap().niveau = 10;
             }
             let mut f = Flotte::vide([0.0, 0.0]);
-            f.soute.insert("munitions_laser".into(), 500.0);
+            f.soute.insert("munitions_percante".into(), 500.0);
             for _ in 0..8 {
                 let mut v = Vaisseau::d_usine(d, "buggy");
                 v.equipements.push("veh_combat".into());
                 v.contenus.insert(
                     "veh_combat".into(),
-                    [("tourelle_laser_sol_2".to_string(), 1.0)].into(),
+                    [("tourelle_percante_sol_2".to_string(), 1.0)].into(),
                 );
                 v.contenus.insert(
                     "veh_generateur".into(),

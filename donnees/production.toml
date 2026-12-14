@@ -177,32 +177,47 @@ ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 1.0 }]
 
 [[faconneuse.recette]]
-id = "munitions_mitrailleuse"
-sortie = "munitions_mitrailleuse"
+id = "munitions_normale"
+sortie = "munitions_normale"
 quantite = 10.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 1.0 }]
 
 [[faconneuse.recette]]
-id = "munitions_obus"
-sortie = "munitions_obus"
+id = "munitions_siege"
+sortie = "munitions_siege"
 quantite = 10.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 2.0 }]
 
 [[faconneuse.recette]]
-id = "munitions_laser"
-sortie = "munitions_laser"
+id = "munitions_percante"
+sortie = "munitions_percante"
 quantite = 10.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "fil", quantite = 2.0 }]
 
 [[faconneuse.recette]]
-id = "munitions_uv"
-sortie = "munitions_uv"
+id = "munitions_magique"
+sortie = "munitions_magique"
 quantite = 10.0
 ligue = "worker"
 entrees = [{ objet = "plaque", quantite = 1.0 }, { objet = "fil", quantite = 1.0 }]
+
+# D972 : les munitions des deux nouvelles familles. PROVISOIRE (Q-K172).
+[[faconneuse.recette]]
+id = "munitions_chaos"
+sortie = "munitions_chaos"
+quantite = 10.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 2.0 }, { objet = "fil", quantite = 2.0 }]
+
+[[faconneuse.recette]]
+id = "munitions_heros"
+sortie = "munitions_heros"
+quantite = 10.0
+ligue = "worker"
+entrees = [{ objet = "plaque", quantite = 3.0 }, { objet = "fil", quantite = 2.0 }]
 
 # D943 (Jonathan, Q-K145, Q-K139 : « un module acheté aux Workers ») : les modules de ligne, fabriqués par la ligue
 # Worker à la Façonneuse et revendus au Comptoir. Le module de vidage se pose dans une ligne de l'Excavation et la vide

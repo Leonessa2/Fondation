@@ -8,7 +8,7 @@ import type { FamilleTourelle } from '../types/FamilleTourelle';
 import { nombre, remplir } from './format';
 
 /** Les tourelles UV du vieux stock trouvé à l'arrivée. */
-export const VIEUX_STOCK = 'tourelle_uv_sol_0';
+export const VIEUX_STOCK = 'tourelle_magique_sol_0';
 
 export interface Tourelle {
   famille: FamilleTourelle;

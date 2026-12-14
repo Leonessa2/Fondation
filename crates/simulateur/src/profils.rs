@@ -31,7 +31,7 @@ pub struct Profil {
     /// Durée d'une sortie, en minutes réelles.
     #[serde(default = "vingt")]
     pub exploration_min: f64,
-    /// Après une vague perdue, remplace une vieille tourelle par une tourelle UV de génération I (800 TX).
+    /// Après une vague perdue, remplace une vieille tourelle par une tourelle T-Magique (ex-UV) de génération I (800 TX).
     #[serde(default)]
     pub defense: bool,
 }

@@ -251,7 +251,7 @@ export function illustrationVitrine(objet: string): string | undefined {
   if (objet === 'veh_radar') return sRadarBord;
   const tourelle = /^tourelle_([a-z]+)_/.exec(objet);
   if (tourelle) {
-    const famille: Record<string, string> = { mitrailleuse: sMitrailleuse, laser: sLaser, obus: sObus, uv: sUv };
+    const famille: Record<string, string> = { normale: sMitrailleuse, percante: sLaser, siege: sObus, magique: sUv };
     if (famille[tourelle[1]]) return famille[tourelle[1]];
   }
   return photoObjet(objet);

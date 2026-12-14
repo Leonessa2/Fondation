@@ -1009,7 +1009,7 @@ mod tests {
             f.vaisseaux.push(v);
         }
         // D862 : leurs munitions.
-        f.soute.insert("munitions_uv".into(), 1_000.0);
+        f.soute.insert("munitions_magique".into(), 1_000.0);
         f
     }
 
@@ -1274,7 +1274,7 @@ mod tests {
         let apres = crate::bilan::calculer_avec(d, &etat).machines[&IdBatiment::Foreuse].debit_h;
         assert_eq!(apres, 0.0);
         // Le Périmètre corrompu : ses tourelles restent muettes.
-        etat.tourelles = vec!["tourelle_laser_sol_3".to_string(); 4];
+        etat.tourelles = vec!["tourelle_percante_sol_3".to_string(); 4];
         let ruche = ruche_proche(d, &etat, 0).unwrap();
         let avec = jouer_vague(d, &etat, ruche, 5_000);
         etat.batiments
@@ -1411,22 +1411,22 @@ mod tests {
     #[test]
     fn une_tourelle_sans_munitions_ne_tire_pas() {
         let d = donnees();
-        let laser = crate::armes::objet("laser", Contre::Sol, 1);
+        let laser = crate::armes::objet("percante", Contre::Sol, 1);
         let mut stock = BTreeMap::new();
         assert!(profil_tourelle(d, &laser, &mut stock).armes.is_empty());
-        stock.insert("munitions_uv".to_string(), 100.0);
+        stock.insert("munitions_magique".to_string(), 100.0);
         assert!(profil_tourelle(d, &laser, &mut stock).armes.is_empty());
-        stock.insert("munitions_laser".to_string(), 15.0);
+        stock.insert("munitions_percante".to_string(), 15.0);
         assert_eq!(profil_tourelle(d, &laser, &mut stock).armes.len(), 1);
-        assert_eq!(stock.get("munitions_laser"), Some(&5.0));
+        assert_eq!(stock.get("munitions_percante"), Some(&5.0));
         // La moitié de ce qu'il faut : elle tire à moitié.
         let p = profil_tourelle(d, &laser, &mut stock);
         let pleine = profil_tourelle(
             d,
             &laser,
-            &mut BTreeMap::from([("munitions_laser".to_string(), 99.0)]),
+            &mut BTreeMap::from([("munitions_percante".to_string(), 99.0)]),
         );
         assert!((p.armes[0].puissance * 2.0 - pleine.armes[0].puissance).abs() < 1e-9);
-        assert!(!stock.contains_key("munitions_laser"));
+        assert!(!stock.contains_key("munitions_percante"));
     }
 }

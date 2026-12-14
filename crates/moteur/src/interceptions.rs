@@ -470,7 +470,7 @@ mod tests_embuscade {
         }
         let mut f = Flotte::vide(e.position(d));
         f.vaisseaux.push(v);
-        f.soute.insert("munitions_uv".into(), 1_000.0);
+        f.soute.insert("munitions_magique".into(), 1_000.0);
         e.flottes = vec![f];
         e
     }
@@ -603,7 +603,7 @@ mod tests {
         for _ in 0..3 {
             f.vaisseaux.push(buggy(d, tourelles));
         }
-        f.soute.insert("munitions_uv".into(), 100.0);
+        f.soute.insert("munitions_magique".into(), 100.0);
         etat.flottes = vec![f];
         let depuis = d.carte.villes["cendrelune"];
         let raid = RaidEnRoute {
@@ -701,7 +701,7 @@ mod tests {
             pillage: None,
         });
         f.soute.insert("ferrite".into(), 50.0);
-        f.soute.insert("munitions_uv".into(), 20.0);
+        f.soute.insert("munitions_magique".into(), 20.0);
         pillard.flottes.push(f);
         let mut combat = jouer(d, &ici.flottes[0], 0, &pillard.flottes[0], 0, 1_300);
         assert!(touche(&combat));

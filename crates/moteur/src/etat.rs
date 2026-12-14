@@ -1564,7 +1564,10 @@ mod tests {
         base.entrepot.insert("pompe_5".into(), 2.0);
         base.entrepot.insert("robx_4".into(), 1.0);
         base.entrepot.insert("fusionneur:turbine_3".into(), 3.0);
-        base.tourelles = vec!["tourelle_laser_sol_4".into(), "tourelle_uv_sol_0".into()];
+        base.tourelles = vec![
+            "tourelle_percante_sol_4".into(),
+            "tourelle_magique_sol_0".into(),
+        ];
         base.centrale.lignes[0].chaudieres = vec![Some(5), Some(1)];
         base.foreuse.robots = vec![3, 1];
         base.commandement.personnel = vec![0, 5];
@@ -1576,7 +1579,7 @@ mod tests {
         assert_eq!(base.stock("fusionneur:turbine_2"), 3.0);
         assert_eq!(
             base.tourelles,
-            ["tourelle_laser_sol_2", "tourelle_uv_sol_0"]
+            ["tourelle_percante_sol_2", "tourelle_magique_sol_0"]
         );
         assert_eq!(base.centrale.lignes[0].chaudieres, vec![Some(2), Some(1)]);
         assert_eq!(base.foreuse.robots, vec![2, 1]);

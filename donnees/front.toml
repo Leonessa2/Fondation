@@ -81,12 +81,12 @@ acheminement_tx_par_t_ku = 30.0
 emplacements = 12
 emplacements_par_niveau = 2
 tourelles = [
-  "tourelle_mitrailleuse_sol_2", "tourelle_mitrailleuse_sol_2", "tourelle_mitrailleuse_sol_2", "tourelle_mitrailleuse_sol_2",
-  "tourelle_obus_sol_2", "tourelle_obus_sol_2", "tourelle_laser_sol_2", "tourelle_laser_sol_2",
-  "tourelle_mitrailleuse_air_2", "tourelle_mitrailleuse_air_2",
-  "tourelle_laser_air_2", "tourelle_laser_air_2", "tourelle_obus_sol_2", "tourelle_obus_sol_2",
-  "tourelle_mitrailleuse_sol_2", "tourelle_mitrailleuse_sol_2", "tourelle_laser_sol_2", "tourelle_laser_sol_2",
-  "tourelle_mitrailleuse_air_2", "tourelle_mitrailleuse_air_2", "tourelle_laser_air_2", "tourelle_laser_air_2",
+  "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_sol_2",
+  "tourelle_siege_sol_2", "tourelle_siege_sol_2", "tourelle_percante_sol_2", "tourelle_percante_sol_2",
+  "tourelle_normale_air_2", "tourelle_normale_air_2",
+  "tourelle_percante_air_2", "tourelle_percante_air_2", "tourelle_siege_sol_2", "tourelle_siege_sol_2",
+  "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_percante_sol_2", "tourelle_percante_sol_2",
+  "tourelle_normale_air_2", "tourelle_normale_air_2", "tourelle_percante_air_2", "tourelle_percante_air_2",
 ]
 
 # D864 (Jonathan, 09/12) : « elle envoie son stock par l'intermédiaire des Superviseurs, qui véhiculent entre eux la

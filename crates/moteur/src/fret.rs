@@ -1295,7 +1295,7 @@ mod tests {
                 < 1e-9
         );
 
-        let tourelle = "tourelle_laser_sol_1";
+        let tourelle = "tourelle_percante_sol_1";
         assert_eq!(
             monter_tourelle(d, &mut etat, tourelle, T0),
             Err(Refus::ObjetAbsent)
@@ -1425,22 +1425,22 @@ mod tests {
             Err(Refus::DemandeInvalide)
         );
         assert_eq!(
-            regler_munitions(d, &mut etat, "munitions_laser", 50.0, T0),
+            regler_munitions(d, &mut etat, "munitions_percante", 50.0, T0),
             Err(Refus::ObjetAbsent)
         );
-        etat.ajouter("munitions_laser", 1_000.0);
-        etat.ajouter("munitions_obus", 1_000.0);
-        regler_munitions(d, &mut etat, "munitions_laser", 300.0, T0).unwrap();
-        assert_eq!(etat.stock("munitions_laser"), 700.0);
+        etat.ajouter("munitions_percante", 1_000.0);
+        etat.ajouter("munitions_siege", 1_000.0);
+        regler_munitions(d, &mut etat, "munitions_percante", 300.0, T0).unwrap();
+        assert_eq!(etat.stock("munitions_percante"), 700.0);
         assert_eq!(
-            regler_munitions(d, &mut etat, "munitions_obus", r.munitions_max_kg, T0),
+            regler_munitions(d, &mut etat, "munitions_siege", r.munitions_max_kg, T0),
             Err(Refus::PlusDePlace)
         );
         assert!(vitesse_kmh(d, etat.train.as_ref().unwrap(), 0.0) < vide);
-        regler_munitions(d, &mut etat, "munitions_laser", 100.0, T0).unwrap();
-        assert_eq!(etat.stock("munitions_laser"), 900.0);
+        regler_munitions(d, &mut etat, "munitions_percante", 100.0, T0).unwrap();
+        assert_eq!(etat.stock("munitions_percante"), 900.0);
         ranger(d, &mut etat, T0).unwrap();
-        assert_eq!(etat.stock("munitions_laser"), 1_000.0);
+        assert_eq!(etat.stock("munitions_percante"), 1_000.0);
     }
 
     /// D951 : le cadeau d'adhésion Logistic est le plan du châssis, qui se fait au Chantier ; le moteur rail, chez les

@@ -7,7 +7,7 @@
 # - confort      : prend les options qui coûtent de la marge pour moins de clics (plein automatique, contrats…).
 # - priorite     : bâtiments à monter d'abord, dans l'ordre (sinon : les plus utiles du moment, puis les autres).
 # - explore      : sort le Buggy avec Savanah à chaque connexion où il est reposé (points d'intérêt : plaques…).
-# - defense      : après une vague perdue, achète une tourelle UV de génération I (800 TX) à la place d'une vieille.
+# - defense      : après une vague perdue, achète une tourelle T-Magique (ex-UV) de génération I (800 TX) à la place d'une vieille.
 # - exploration_min : durée d'une sortie, en minutes réelles (le joueur reste connecté).
 
 [[joueur]]

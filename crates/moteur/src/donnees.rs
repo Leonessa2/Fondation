@@ -884,7 +884,7 @@ pub struct Arrivee {
     pub raffinage_minerai: f64,
     pub tourelles: f64,
     /// D862 : et leurs munitions (UV), de quoi tenir les premières vagues.
-    pub munitions_uv_kg: f64,
+    pub munitions_magique_kg: f64,
     pub centrale_stock: BTreeMap<Combustible, f64>,
     pub entrepot: BTreeMap<String, f64>,
 }

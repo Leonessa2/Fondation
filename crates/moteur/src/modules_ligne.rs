@@ -386,7 +386,7 @@ mod tests {
             .any(|i| i.objet == "robx_1" && i.quantite == 3.0));
         let article = d.article("plan_robx").expect("en Métropole");
         assert_eq!(article.ligue, Some(Ligue::Worker));
-        assert!(d.objet("plan_tourelle_uv_sol").is_some());
+        assert!(d.objet("plan_tourelle_magique_sol").is_some());
     }
 
     /// D943 : le module de vidage occupe 2 CPU et vide l'Excavation à 85 % ; la Centrale ravitaillée tient tout du long.

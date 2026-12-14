@@ -13,4 +13,4 @@ raffinage_minerai: number, tourelles: number,
 /**
  * D862 : et leurs munitions (UV), de quoi tenir les premières vagues.
  */
-munitions_uv_kg: number, centrale_stock: { [key in Combustible]?: number }, entrepot: { [key in string]: number }, };
+munitions_magique_kg: number, centrale_stock: { [key in Combustible]?: number }, entrepot: { [key in string]: number }, };

@@ -466,8 +466,8 @@
       </tbody>
     </table>
     <p class="note">
-      <b>Tourelles</b> : deux catégories, <b>contre Sol</b> et <b>contre Air</b>, et des familles, chacune un type d’attaque. Chaque famille
-      existe en Gen I et Gen II (D904), vendue par Defense Steel ; la Gen 0 est le vieux stock de tourelles UV trouvé à l’arrivée. Elles se montent
+      <b>Tourelles</b> : deux catégories, <b>contre Sol</b> et <b>contre Air</b>, et six familles, une par type d’attaque (D972) : T-Normal, T-Perçante, T-Siège (contre Sol seulement), T-Magique (ex-UV), T-Chaos, T-Héros, chacune avec ses munitions (M-Normal…). Chaque famille
+      existe en Gen I et Gen II (D904), vendue par Defense Steel ; la Gen 0 est le vieux stock de T-Magique (ex-UV) trouvé à l’arrivée. Elles se montent
       dans le Poste de combat d’un véhicule (plusieurs familles à la fois) ou se posent au Périmètre. Puissance et prix par génération :
       les mêmes pour toutes les familles. Au Périmètre, un tir tue déjà une unité de l’Essaim : la génération compte par la cadence (D941),
       {tr.tirs.map((n) => n).join(' · ')} tirs par salve de la Gen 0 à la Gen II.
@@ -515,7 +515,7 @@
       </tbody>
     </table>
     <p class="note">
-      <i>Pas encore dans le jeu</i> : les unités Héros, les attaques Chaos, Sorts et Héros, l’armure « sans armure » des drones et de
+      <i>Pas encore dans le jeu</i> : les unités Héros, l’attaque Sorts (D972 : les tourelles T-Chaos et T-Héros existent), l’armure « sans armure » des drones et de
       l’équipage à pied, les dessins des nouvelles unités de l’Essaim dans le replay (les photos ci-dessus sont des insectes, provisoires), les Superviseurs, forts, Métropoles et Capitale au combat (fortifiés, comme la base et les ruches).
     </p>
 
@@ -1035,7 +1035,7 @@
       Une tourelle en prend {nombre(c.flottes.tourelles.munitions_kg)} kg par combat, dans l’Entrepôt (Périmètre) ou dans la soute de sa flotte
       (véhicule) ; sans, elle ne tire pas. Les <b>Workers</b> les fabriquent à la Façonneuse (recettes réservées à leur ligue) ; Defense Steel en
       vend aussi à la Métropole, plus cher ({nombre(c.flottes.tourelles.munitions_achat, 1)} TX / kg). Le vieux stock trouvé à l’arrivée a encore
-      {nombre(c.depart.arrivee.munitions_uv_kg)} kg de cartouches UV. Les munitions des bastions (« Munitions ») se fabriquent aussi chez les Workers.
+      {nombre(c.depart.arrivee.munitions_magique_kg)} kg de M-Magique. Les munitions des bastions (« Munitions ») se fabriquent aussi chez les Workers.
     </p>
 
     <h3 id="wiki-missions">Missions ({c.missions.mission.length})</h3>

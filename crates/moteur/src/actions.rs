@@ -1360,7 +1360,7 @@ fn appliquer(
             }
             if etat.tutoriel <= TUTO_RELANCER_PERIMETRE {
                 etat.ajouter(crate::armes::VIEUX_STOCK, d.depart.arrivee.tourelles);
-                etat.ajouter("munitions_uv", d.depart.arrivee.munitions_uv_kg);
+                etat.ajouter("munitions_magique", d.depart.arrivee.munitions_magique_kg);
             }
             etat.horde = None;
             for trajet in etat.flottes.iter_mut().filter_map(|f| f.trajet.as_mut()) {
@@ -1419,7 +1419,7 @@ fn appliquer(
                 }
                 (TUTO_RELANCER_PERIMETRE, IdBatiment::Perimetre) => {
                     etat.ajouter(crate::armes::VIEUX_STOCK, d.depart.arrivee.tourelles);
-                    etat.ajouter("munitions_uv", d.depart.arrivee.munitions_uv_kg);
+                    etat.ajouter("munitions_magique", d.depart.arrivee.munitions_magique_kg);
                     TUTO_POSER_TOURELLES
                 }
                 _ => return Err(Refus::DemandeInvalide),
@@ -4917,7 +4917,7 @@ mod tests {
         etat.tx = 10_000;
         let ruche = d.carte.ruches[0];
         let mut flotte = Flotte::vide(ruche);
-        flotte.soute.insert("munitions_uv".into(), 1_000.0);
+        flotte.soute.insert("munitions_magique".into(), 1_000.0);
         for _ in 0..3 {
             let mut v = Vaisseau::d_usine(d, "buggy");
             v.equipements.push("veh_combat".into());
@@ -5088,7 +5088,7 @@ mod tests {
             v.contenus.insert(
                 "veh_combat".into(),
                 [(
-                    crate::armes::objet("laser", crate::armes::Contre::Sol, 2),
+                    crate::armes::objet("percante", crate::armes::Contre::Sol, 2),
                     2.0,
                 )]
                 .into(),
@@ -7049,13 +7049,16 @@ mod tests {
         let mut etat = base();
         let choisir = Action::ChoisirRecette {
             batiment: IdBatiment::Faconneuse,
-            recette: Some("munitions_laser".into()),
+            recette: Some("munitions_percante".into()),
             quantite: None,
         };
         assert_eq!(jouer(&mut etat, &choisir, T0), Err(Refus::LigueRequise));
         etat.ligue = Some(crate::types::Ligue::Worker);
         jouer(&mut etat, &choisir, T0).unwrap();
-        assert_eq!(etat.faconneuse.recette.as_deref(), Some("munitions_laser"));
+        assert_eq!(
+            etat.faconneuse.recette.as_deref(),
+            Some("munitions_percante")
+        );
     }
 }
 

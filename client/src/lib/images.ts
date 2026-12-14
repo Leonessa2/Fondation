@@ -205,10 +205,12 @@ const PHOTOS_OBJETS: Record<string, string> = {
   plaque: obj_plaque,
   munitions: obj_munitions,
   // D862 : les munitions des tourelles, en attendant leurs propres photos.
-  munitions_mitrailleuse: obj_munitions,
-  munitions_laser: obj_munitions,
-  munitions_obus: obj_munitions,
-  munitions_uv: obj_munitions,
+  munitions_normale: obj_munitions,
+  munitions_percante: obj_munitions,
+  munitions_siege: obj_munitions,
+  munitions_magique: obj_munitions,
+  munitions_chaos: obj_munitions,
+  munitions_heros: obj_munitions,
   fil: obj_fil,
   biomasse: obj_biomasse,
   charbon: obj_charbon,
@@ -294,16 +296,17 @@ const PHOTOS_OBJETS: Record<string, string> = {
   drone_explo: obj_drone_explo,
   survivant: obj_survivant,
 };
-/** Les tourelles (D841) : une photo par famille et par catégorie, et une pour le vieux stock UV. */
+/** Les tourelles (D841, D972) : une photo par famille et par catégorie, et une pour le vieux stock (Magique, ex-UV).
+ *  Les fichiers gardent les noms des anciennes familles ; Chaos et Héros attendent leurs photos (dessin générique). */
 const PHOTOS_TOURELLES: Record<string, string> = {
-  mitrailleuse_sol: tour_mitrailleuse_sol,
-  mitrailleuse_air: tour_mitrailleuse_air,
-  laser_sol: tour_laser_sol,
-  laser_air: tour_laser_air,
-  obus_sol: tour_obus_sol,
-  uv_sol: tour_uv_sol,
-  uv_air: tour_uv_air,
-  uv_sol_0: tour_uv_sol_0,
+  normale_sol: tour_mitrailleuse_sol,
+  normale_air: tour_mitrailleuse_air,
+  percante_sol: tour_laser_sol,
+  percante_air: tour_laser_air,
+  siege_sol: tour_obus_sol,
+  magique_sol: tour_uv_sol,
+  magique_air: tour_uv_air,
+  magique_sol_0: tour_uv_sol_0,
 };
 /** Photo d'une unité de l'Essaim (D842), d'après son genre. */
 export const PHOTOS_ESSAIM: Record<string, string> = {
