@@ -1460,6 +1460,20 @@ pub(crate) async fn ma_base(
     // D985 : ce que les emprunteurs de ce Trader lui ont remboursé.
     crate::prets::payer(&mut *connexion, id, &mut etat, instant).await?;
     moteur::temps::avancer_avec(etat.donnees(), &mut etat, instant);
+    // D990 : les hauts faits automatiques (Blabla, Anniversaire, Nocturne, Vintage, Général), à chaque écriture.
+    let (messages, anciennete_j): (i32, f64) = sqlx::query_as(
+        "select b.messages_tchat, extract(epoch from now() - c.cree_le)::float8 / 86400 \
+         from bases b join comptes c on c.id = b.compte_id where b.id = $1",
+    )
+    .bind(id)
+    .fetch_one(&mut *connexion)
+    .await?;
+    let compteurs = moteur::capitale::Compteurs {
+        messages: u32::try_from(messages).unwrap_or(0),
+        anciennete_j: anciennete_j.max(0.0) as u32,
+        reel: maintenant_ms().div_euclid(1000),
+    };
+    moteur::capitale::hauts_faits_auto(etat.donnees(), &mut etat, compteurs, instant);
     Ok(MaBase {
         id,
         nom,

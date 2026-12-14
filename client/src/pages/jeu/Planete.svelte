@@ -2276,7 +2276,7 @@
         <!-- Pendant la prise en main, les portes s'ouvrent quand l'IA y envoie le joueur. -->
       {:else if fiche.couche === 'base'}
         <Lien vers={CHEMIN_RESUME} classe="btn">{t.entrer}</Lien>
-      {:else if fiche.couche === 'capitale' && libreCarte}
+      {:else if fiche.couche === 'capitale' && libreCarte && !fiche.infra}
         <!-- D626, D628 : la Capitale s'ouvre ; la Chambre de Commerce (les ligues) y est. -->
         <Lien vers={CHEMIN_CAPITALE} classe="btn">{t.entrer}</Lien>
       {:else if fiche.couche === 'metropole'}

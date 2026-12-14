@@ -260,6 +260,10 @@ hauts_faits: Array<HautFait>,
  */
 cadeaux: Array<CadeauRecu>, 
 /**
+ * D990 : tous les cadeaux reçus depuis toujours (la liste n'en garde que 50), pour le haut fait Général.
+ */
+cadeaux_total: number, 
+/**
  * Le combustible du plein automatique de LePlein (D644) ; aucun = pas de plein.
  */
 plein: string | null, 

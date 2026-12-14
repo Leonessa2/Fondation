@@ -68,6 +68,206 @@ equipe = true
 id = "legende_locale"
 equipe = true
 
+# D990 (Jonathan, 14/12, N10 : sa liste de badges ; Q : « automatiques ou donnés par l'équipe animation, au bon sens de
+# Code ») : auto = décerné par le jeu (seuils de [badges]) ; equipe = par l'équipe d'animation ; retire = ne se décerne
+# plus (ceux qui l'ont gagnent Vintage). Cookies, Bouquet et Predner sont des cadeaux du Tiki Bar (tiki_bar.toml).
+[[haut_fait]]
+id = "blabla"
+auto = true
+
+[[haut_fait]]
+id = "event"
+equipe = true
+
+[[haut_fait]]
+id = "corrupteur"
+equipe = true
+
+[[haut_fait]]
+id = "rtfm"
+equipe = true
+
+[[haut_fait]]
+id = "age_sombre"
+equipe = true
+
+[[haut_fait]]
+id = "prems"
+equipe = true
+
+[[haut_fait]]
+id = "anniversaire"
+auto = true
+
+[[haut_fait]]
+id = "angel"
+equipe = true
+
+[[haut_fait]]
+id = "badgegophile"
+equipe = true
+
+[[haut_fait]]
+id = "nocturne"
+auto = true
+
+[[haut_fait]]
+id = "badge"
+equipe = true
+
+[[haut_fait]]
+id = "influent"
+equipe = true
+
+[[haut_fait]]
+id = "poisson"
+equipe = true
+
+[[haut_fait]]
+id = "heretique"
+equipe = true
+
+[[haut_fait]]
+id = "grumpy"
+equipe = true
+
+[[haut_fait]]
+id = "chut"
+equipe = true
+
+[[haut_fait]]
+id = "melon"
+equipe = true
+
+[[haut_fait]]
+id = "general"
+auto = true
+
+[[haut_fait]]
+id = "secret"
+equipe = true
+
+[[haut_fait]]
+id = "demi_dieu"
+equipe = true
+
+[[haut_fait]]
+id = "hors_sujet"
+equipe = true
+
+[[haut_fait]]
+id = "vip"
+equipe = true
+
+[[haut_fait]]
+id = "honte"
+equipe = true
+
+[[haut_fait]]
+id = "concierge"
+equipe = true
+
+[[haut_fait]]
+id = "deprave"
+equipe = true
+
+[[haut_fait]]
+id = "leeroy"
+equipe = true
+
+[[haut_fait]]
+id = "lampe"
+equipe = true
+
+[[haut_fait]]
+id = "dedicace"
+equipe = true
+
+[[haut_fait]]
+id = "erreur_judiciaire"
+equipe = true
+
+[[haut_fait]]
+id = "la_rue"
+equipe = true
+
+[[haut_fait]]
+id = "what_else"
+equipe = true
+
+[[haut_fait]]
+id = "soucis"
+equipe = true
+
+[[haut_fait]]
+id = "galerien"
+equipe = true
+
+[[haut_fait]]
+id = "afk"
+equipe = true
+
+[[haut_fait]]
+id = "legende"
+equipe = true
+
+[[haut_fait]]
+id = "samurai"
+equipe = true
+
+[[haut_fait]]
+id = "cherlok"
+equipe = true
+
+[[haut_fait]]
+id = "girl_power"
+equipe = true
+
+[[haut_fait]]
+id = "fail"
+equipe = true
+
+[[haut_fait]]
+id = "pwned"
+equipe = true
+
+[[haut_fait]]
+id = "vintage"
+auto = true
+
+[[haut_fait]]
+id = "joker"
+equipe = true
+
+[[haut_fait]]
+id = "moi"
+equipe = true
+
+[[haut_fait]]
+id = "crash_test"
+equipe = true
+
+[[haut_fait]]
+id = "perroquet"
+equipe = true
+
+[[haut_fait]]
+id = "concept"
+equipe = true
+
+[[haut_fait]]
+id = "punition"
+equipe = true
+
+# Les seuils des hauts faits automatiques (D990). PROVISOIRE (Q-K188). Nocturne : une action de 5 h à 7 h, heure du
+# Tiki Bar (Paris en hiver) : « les cargos appartiennent à ceux qui se lèvent tôt ». Général : hauts faits et cadeaux reçus.
+[badges]
+blabla_messages = 300
+anniversaire_j = 365
+nocturne_de_h = 5
+nocturne_a_h = 7
+general = 60
+
 # Les réseaux de la Capitale (D697, Jonathan 07/12 : « permettre au joueur dans sa Centrale de se connecter
 # au réseau de la Capitale s'il a souscrit un abonnement à la Capitale pour l'électricité, le gaz, l'eau »).
 # D860 (Jonathan, 09/12) : « création + renouvellement + consommation quotidienne » ; le colon paie d'avance le

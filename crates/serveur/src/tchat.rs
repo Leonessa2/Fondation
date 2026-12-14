@@ -313,6 +313,11 @@ pub async fn parler(
         .bind(ligue)
         .execute(&mut *transaction)
         .await?;
+    // D990 : le compteur du haut fait Blabla.
+    sqlx::query("update bases set messages_tchat = messages_tchat + 1 where id = $1")
+        .bind(base_id)
+        .execute(&mut *transaction)
+        .await?;
     transaction.commit().await?;
     Ok(Json(lire(&etat, base_id, &planete).await?))
 }

@@ -32,6 +32,8 @@ pub struct FichierCapitale {
     pub police: ReglesPolice,
     #[serde(rename = "haut_fait")]
     pub hauts_faits: Vec<FicheHautFait>,
+    /// D990 : les seuils des hauts faits automatiques.
+    pub badges: ReglesBadges,
     /// Les réseaux de la Capitale (D697).
     #[serde(rename = "reseau", default)]
     pub reseaux: Vec<crate::reseaux::FicheReseau>,
@@ -114,6 +116,79 @@ pub struct FicheHautFait {
     /// Décerné seulement par l'équipe d'animation.
     #[serde(default)]
     pub equipe: bool,
+    /// D990 : décerné par le jeu, selon les seuils de `[badges]`.
+    #[serde(default)]
+    pub auto: bool,
+    /// D990 : qui ne se décerne plus ; ceux qui l'ont le gardent (et gagnent Vintage).
+    #[serde(default)]
+    pub retire: bool,
+}
+
+/// D990 (Jonathan, N10) : les seuils des hauts faits automatiques. PROVISOIRE (Q-K188).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesBadges {
+    /// Blabla : les messages envoyés sur le Canal Radio.
+    pub blabla_messages: u32,
+    /// Anniversaire : l'âge du compte, en jours réels.
+    pub anniversaire_j: u32,
+    /// Nocturne : une action entre ces heures réelles (heure du Tiki Bar, `decalage_h`).
+    pub nocturne_de_h: i64,
+    pub nocturne_a_h: i64,
+    /// Général : les hauts faits et les cadeaux reçus.
+    pub general: usize,
+}
+
+/// Ce que le serveur sait du colon et que la base ignore (D990).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Compteurs {
+    /// Les messages envoyés sur le Canal Radio depuis toujours.
+    pub messages: u32,
+    /// L'âge du compte, en jours réels.
+    pub anciennete_j: u32,
+    /// L'instant réel (secondes depuis 1970, UTC) de l'action en cours.
+    pub reel: i64,
+}
+
+/// D990 : décerne les hauts faits automatiques que le colon vient de mériter. Rend ceux qui sont nouveaux.
+pub fn hauts_faits_auto(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    compteurs: Compteurs,
+    instant: i64,
+) -> Vec<String> {
+    let r = &d.capitale.badges;
+    let heure = (compteurs.reel + d.tiki.regles.decalage_h * 3600).rem_euclid(86_400) / 3600;
+    let retires = |etat: &EtatBase| {
+        etat.hauts_faits.iter().any(|h| {
+            d.capitale
+                .hauts_faits
+                .iter()
+                .any(|f| f.id == h.id && f.retire)
+        })
+    };
+    let mut nouveaux = Vec::new();
+    let mut donner = |etat: &mut EtatBase, id: &str, merite: bool| {
+        if merite && accorder(d, etat, id, instant) {
+            nouveaux.push(id.to_string());
+        }
+    };
+    donner(etat, "blabla", compteurs.messages >= r.blabla_messages);
+    donner(
+        etat,
+        "anniversaire",
+        compteurs.anciennete_j >= r.anniversaire_j,
+    );
+    let nocturne = compteurs.reel > 0 && (r.nocturne_de_h..r.nocturne_a_h).contains(&heure);
+    donner(etat, "nocturne", nocturne);
+    let vintage = retires(etat);
+    donner(etat, "vintage", vintage);
+    // Les bases d'avant D990 n'ont pas le total : la liste des cadeaux, au moins.
+    let cadeaux = (etat.cadeaux_total as usize).max(etat.cadeaux.len());
+    let general = etat.hauts_faits.len() + cadeaux >= r.general;
+    donner(etat, "general", general);
+    nouveaux
 }
 
 /// Un haut fait obtenu, et quand.
@@ -127,8 +202,13 @@ pub struct HautFait {
 
 /// Décerne un haut fait (une seule fois) ; le Canal Radio le note. Rend vrai s'il est nouveau.
 pub fn accorder(d: &Donnees, etat: &mut EtatBase, id: &str, instant: i64) -> bool {
+    // D990 : un haut fait retiré ne se décerne plus.
     if etat.hauts_faits.iter().any(|h| h.id == id)
-        || !d.capitale.hauts_faits.iter().any(|h| h.id == id)
+        || !d
+            .capitale
+            .hauts_faits
+            .iter()
+            .any(|h| h.id == id && !h.retire)
     {
         return false;
     }
@@ -411,6 +491,41 @@ mod tests {
     use super::*;
     use crate::donnees::donnees;
     use crate::flottes::{Flotte, Vaisseau};
+
+    /// D990 : les hauts faits automatiques, chacun à son seuil, une fois.
+    #[test]
+    fn les_hauts_faits_automatiques_tombent_a_leur_seuil() {
+        let d = donnees();
+        let r = &d.capitale.badges;
+        let mut etat = EtatBase::neuve(0);
+        // 12 h réelles à Paris (11 h UTC) : pas Nocturne.
+        let midi = 1_797_206_400 + 11 * 3600;
+        let mut c = Compteurs {
+            messages: r.blabla_messages - 1,
+            anciennete_j: r.anniversaire_j - 1,
+            reel: midi,
+        };
+        assert!(hauts_faits_auto(d, &mut etat, c, 10).is_empty());
+        c.messages += 1;
+        c.anciennete_j += 1;
+        // 6 h à Paris (5 h UTC) : Nocturne.
+        c.reel = 1_797_206_400 + 5 * 3600;
+        let nouveaux = hauts_faits_auto(d, &mut etat, c, 20);
+        assert_eq!(nouveaux, vec!["blabla", "anniversaire", "nocturne"]);
+        assert!(hauts_faits_auto(d, &mut etat, c, 30).is_empty());
+        // Général : hauts faits et cadeaux reçus ensemble.
+        for i in 0..r.general {
+            crate::tiki::recevoir(&mut etat, "fleurs", &format!("c{i}"), 40);
+        }
+        assert_eq!(hauts_faits_auto(d, &mut etat, c, 50), vec!["general"]);
+        // L'équipe d'animation décerne les autres ; un haut fait automatique reste au jeu.
+        assert!(d
+            .capitale
+            .hauts_faits
+            .iter()
+            .filter(|h| h.auto)
+            .all(|h| !h.equipe));
+    }
 
     fn flotte_a(etat: &mut EtatBase, point: crate::donnees::Point) {
         let d = donnees();

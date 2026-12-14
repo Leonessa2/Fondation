@@ -304,6 +304,9 @@ pub struct EtatBase {
     /// Les cadeaux reçus d'autres colons, au Tiki Bar (D642).
     #[serde(default)]
     pub cadeaux: Vec<crate::tiki::CadeauRecu>,
+    /// D990 : tous les cadeaux reçus depuis toujours (la liste n'en garde que 50), pour le haut fait Général.
+    #[serde(default)]
+    pub cadeaux_total: u32,
     /// Le combustible du plein automatique de LePlein (D644) ; aucun = pas de plein.
     #[serde(default)]
     pub plein: Option<String>,
@@ -848,6 +851,7 @@ impl EtatBase {
             nids_eclos: Vec::new(),
             hauts_faits: Vec::new(),
             cadeaux: Vec::new(),
+            cadeaux_total: 0,
             plein: None,
             tourelles: Vec::new(),
             bouclier: false,

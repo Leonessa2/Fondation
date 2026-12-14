@@ -3,6 +3,7 @@ import type { FicheHautFait } from "./FicheHautFait";
 import type { FicheMine } from "./FicheMine";
 import type { FicheReseau } from "./FicheReseau";
 import type { FicheUsine } from "./FicheUsine";
+import type { ReglesBadges } from "./ReglesBadges";
 import type { ReglesBlackout } from "./ReglesBlackout";
 import type { ReglesChange } from "./ReglesChange";
 import type { ReglesEffort } from "./ReglesEffort";
@@ -13,6 +14,10 @@ import type { ReglesPrets } from "./ReglesPrets";
 import type { ReglesReseaux } from "./ReglesReseaux";
 
 export type FichierCapitale = { inspection: ReglesInspection, police: ReglesPolice, haut_fait: Array<FicheHautFait>, 
+/**
+ * D990 : les seuils des hauts faits automatiques.
+ */
+badges: ReglesBadges, 
 /**
  * Les réseaux de la Capitale (D697).
  */

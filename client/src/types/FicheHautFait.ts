@@ -4,4 +4,12 @@ export type FicheHautFait = { id: string,
 /**
  * Décerné seulement par l'équipe d'animation.
  */
-equipe: boolean, };
+equipe: boolean, 
+/**
+ * D990 : décerné par le jeu, selon les seuils de `[badges]`.
+ */
+auto: boolean, 
+/**
+ * D990 : qui ne se décerne plus ; ceux qui l'ont le gardent (et gagnent Vintage).
+ */
+retire: boolean, };

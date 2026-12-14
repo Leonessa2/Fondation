@@ -114,6 +114,7 @@ pub fn recevoir(etat: &mut EtatBase, cadeau: &str, de: &str, instant: i64) {
         de: de.to_string(),
         instant,
     });
+    etat.cadeaux_total = etat.cadeaux_total.saturating_add(1);
     let trop = etat.cadeaux.len().saturating_sub(50);
     etat.cadeaux.drain(..trop);
     let note = crate::journal::Evenement::CadeauRecu {

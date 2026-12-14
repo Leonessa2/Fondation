@@ -15,6 +15,8 @@
   import { teinteCategorie } from '../../lib/couleurs-categories';
   import type { IdBatiment } from '../../types/IdBatiment';
   import textes from '../../textes/fr.json';
+  /** D990 : le nom d'un haut fait. */
+  const nomHautFait = (id: string) => (textes.jeu.dossier.hauts_faits as Record<string, { nom: string }>)[id]?.nom ?? id;
   import type { Roche } from '../../types/Roche';
   import imagePompe from '../../images/cen_pompe.webp';
   import imageGaz from '../../images/obj_gaz.jpg';
@@ -981,6 +983,19 @@
       3 000 points ; 1 500 tant que rien n’est voté). Le colon qui l’atteint est prévenu par le Canal radio ; {nombre(c.capitale.regles_reseaux.preavis_aide_s / 3600)} h plus tard, il
       paie sa consommation ou se débrouille seul, pour toujours. La page Centrale montre où il en est (ses points face au palier,
       puis le temps qui reste pendant le préavis) et d’où vient le courant : ce que la Centrale produit, ce que la Capitale offre (D877).
+    </p>
+
+    <h3 id="wiki-hauts-faits">Hauts faits (badges, D641, D990)</h3>
+    <p class="note">
+      Un haut fait s’obtient une fois ; le Canal Radio l’annonce et le dossier les montre. <b>Automatiques</b> :
+      {c.capitale.haut_fait.filter((h) => h.auto).map((h) => nomHautFait(h.id)).join(', ')} (Blabla à
+      {nombre(c.capitale.badges.blabla_messages)} messages sur le Canal Radio, Anniversaire à {nombre(c.capitale.badges.anniversaire_j)} jours,
+      Nocturne pour une action entre {c.capitale.badges.nocturne_de_h} h et {c.capitale.badges.nocturne_a_h} h, Général à
+      {nombre(c.capitale.badges.general)} hauts faits et cadeaux reçus, Vintage pour un haut fait qui ne se décerne plus). Les
+      autres viennent du jeu ({c.capitale.haut_fait.filter((h) => !h.auto && !h.equipe).map((h) => nomHautFait(h.id)).join(', ')})
+      ou de l’<b>équipe d’animation</b> ({c.capitale.haut_fait.filter((h) => h.equipe).length} hauts faits : {c.capitale.haut_fait.filter((h) => h.equipe).map((h) => nomHautFait(h.id)).join(', ')}).
+      Au Tiki Bar, on offre {c.tiki.cadeau.map((x) => (textes.jeu.tiki_bar.cadeaux as Record<string, { nom: string }>)[x.id]?.nom ?? x.id).join(', ')}.
+      Leurs images viendront de Jonathan.
     </p>
 
     <h3 id="wiki-iris">L’Iris et les mines industrielles (D989)</h3>

@@ -20,6 +20,11 @@ id = "chaton"
 prix_tx = 120
 
 [[cadeau]]
+# D990 : Jonathan, « Cookies : cuits au four avec amour pour vous » ; Bouquet = fleurs, Predner = alcool.
+id = "cookies"
+prix_tx = 60
+
+[[cadeau]]
 id = "alcool"
 prix_tx = 80
 
