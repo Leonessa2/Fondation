@@ -505,3 +505,15 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - Aucun don n'est inscrit au nom du Logistic (ce n'est pas un don).
 - L'abonnement va toujours au Trésor. PROVISOIRE (Q-K167).
 - Test : `les_lignes_des_superviseurs` vérifie que le péage entier arrive (Gares plus Trésor) et que les Gares en reçoivent.
+
+**D957 · 14/12/2026 · La planète du train intercepte le pilleur (D955 codé, 2/4)** :
+- **Voir** : les colons de la planète du train voient sur leur carte les flottes d'autres planètes parties piller un de ses trains (`GET /api/pilleurs-trains`), de leur Métropole d'escale au point de rencontre.
+- **Intercepter** : une flotte armée de la planète peut couper la route du pilleur (« Intercepter avec … », `POST /api/intercepter-pilleur`). Il faut qu'elle atteigne un point de sa route avant qu'il n'arrive au train, sinon refus « pilleur hors d'atteinte ». C'est le même calcul que pour l'interception d'un raid (D688).
+- **Le combat** : joué au départ, gardé des deux côtés. Les suites tombent à l'heure de la rencontre, avec les messages du Canal Radio de D688.
+- **Si le pilleur tombe** : il est rapatrié, soute perdue, et il ne pille pas. La course redevient normale (`pille_le` effacé) et le colis continue.
+- **S'il tient** : il pille comme prévu, et garde le pire de ses deux blessures.
+- **Une seule interception par pillage**, gardée dans `pillages_interceptions` (migration 0048), qu'on ne peut ni effacer, ni changer.
+- **Pas encore** : pas de prime sur la tête du pilleur, et pas de sonar. Toute la planète le voit, où qu'il soit. PROVISOIRE (Q-K168).
+- **Tests** :
+  - Moteur 540 : `la_planete_du_train_intercepte_le_pilleur`.
+  - Serveur 103 + 39 : le parcours `la_planete_du_train_intercepte_le_pilleur` couvre la liste vue de Teide et vide pour l'autre planète, l'interception, le pilleur tombé, la course redevenue normale, le refus d'une seconde interception, et la flotte du pilleur rapatriée sans butin.

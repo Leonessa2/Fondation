@@ -5103,3 +5103,311 @@ async fn les_lignes_des_superviseurs(base: PgPool) {
     assert_eq!(prise.statut, StatusCode::OK, "{:?}", prise.corps);
     assert_eq!(prise.corps["etat"]["tx"].as_i64().unwrap(), tx_abonne);
 }
+
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_FINI, TUTO_LIBRE};
+    use moteur::flottes::{Flotte, Saut, Vaisseau};
+    use moteur::types::{IdBatiment, Ligue};
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let toren = banc.joueur_confirme("toren@exemple.fr", "Toren", MDP).await;
+    let reponse = banc
+        .poster(
+            "/api/inscription",
+            json!({ "email": "ilsa@exemple.fr", "pseudo": "Ilsa", "mot_de_passe": MDP, "planete": "aliare" }),
+        )
+        .await;
+    assert_eq!(reponse.statut, StatusCode::OK);
+    let jeton = banc.jeton_du_dernier_mail();
+    let ilsa = banc
+        .poster("/api/confirmation", json!({ "jeton": jeton }))
+        .await
+        .cookie
+        .unwrap();
+    for cookie in [&helia, &toren, &ilsa] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    let regler = |nom: &'static str, f: Box<dyn Fn(&mut EtatBase)>| {
+        let base = base.clone();
+        async move {
+            let (id, texte): (uuid::Uuid, String) =
+                sqlx::query_as("select id, etat::text from bases where nom = $1")
+                    .bind(nom)
+                    .fetch_one(&base)
+                    .await
+                    .unwrap();
+            let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+            f(&mut etat);
+            sqlx::query("update bases set etat = $2::jsonb where id = $1")
+                .bind(id)
+                .bind(serde_json::to_string(&etat).unwrap())
+                .execute(&base)
+                .await
+                .unwrap();
+        }
+    };
+    regler(
+        "Avant-poste de Helia",
+        Box::new(|e: &mut EtatBase| {
+            e.tutoriel = TUTO_LIBRE;
+            e.tx = 1_000;
+            e.commandes.clear();
+            e.ajouter("munitions", 300.0);
+            // D957 : une flotte lourdement armée, à sa base, pour couper la route du pilleur.
+            let d = moteur::donnees::donnees();
+            let mut f = Flotte::vide(e.position(d));
+            f.soute.insert("munitions_laser".into(), 500.0);
+            for _ in 0..8 {
+                let mut v = Vaisseau::d_usine(d, "buggy");
+                v.equipements.push("veh_combat".into());
+                v.contenus.insert(
+                    "veh_combat".into(),
+                    [("tourelle_laser_sol_2".to_string(), 1.0)].into(),
+                );
+                // Trois cellules : de quoi alimenter aussi l'emplacement de combat.
+                v.contenus.insert(
+                    "veh_generateur".into(),
+                    [("cellule_energie".to_string(), 3.0)].into(),
+                );
+                f.vaisseaux.push(v);
+            }
+            e.flottes = vec![f];
+        }),
+    )
+    .await;
+    regler(
+        "Avant-poste de Toren",
+        Box::new(|e: &mut EtatBase| {
+            e.tutoriel = TUTO_LIBRE;
+            e.ligue = Some(Ligue::Logistic);
+            e.tx = 1_000;
+            e.commandes.clear();
+            e.ajouter("chassis_train", 1.0);
+            e.ajouter("moteur_rail", 1.0);
+            e.ajouter("wagon", 1.0);
+            e.ajouter("munitions", 10.0);
+        }),
+    )
+    .await;
+    // Ilsa (Aliare), Major, a trois véhicules armés en escale à Port Sélène (Teide).
+    regler(
+        "Avant-poste d’Ilsa",
+        Box::new(|e: &mut EtatBase| {
+            let d = moteur::donnees::donnees();
+            e.tutoriel = TUTO_FINI;
+            for id in [IdBatiment::Fusionneur, IdBatiment::Faconneuse] {
+                e.batiments.get_mut(&id).unwrap().niveau = 10;
+            }
+            let mut f = Flotte::vide([0.0, 0.0]);
+            f.soute.insert("munitions_uv".into(), 100.0);
+            for _ in 0..3 {
+                let mut v = Vaisseau::d_usine(d, "buggy");
+                v.equipements.push("veh_combat".into());
+                v.contenus.insert(
+                    "veh_combat".into(),
+                    [("tourelle_uv_sol_0".to_string(), 2.0)].into(),
+                );
+                f.vaisseaux.push(v);
+            }
+            f.saut = Some(Saut {
+                ville: "port_selene".into(),
+                depart: 0,
+                arrivee: 1,
+                retour: false,
+                alerte: false,
+                risque_pct: 0.0,
+                resolu: true,
+                zone: None,
+                raid: None,
+                pillage: None,
+            });
+            e.flottes = vec![f];
+        }),
+    )
+    .await;
+    let service = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(json!({ "type": "mettre_train_en_service", "wagons": 1 })),
+            Some(&toren),
+        )
+        .await;
+    assert_eq!(service.statut, StatusCode::OK, "{:?}", service.corps);
+
+    // Helia expédie 100 kg de munitions ; Toren prend la course.
+    let r = banc
+        .appel(
+            Method::POST,
+            "/api/colis/emballer",
+            Some(json!({ "contenu": { "munitions": 100.0 } })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+    let liste = banc
+        .appel(Method::GET, "/api/colis", None, Some(&helia))
+        .await;
+    let colis = liste.corps["colis"][0]["id"].as_str().unwrap().to_string();
+    let vue = banc
+        .appel(Method::GET, "/api/courses", None, Some(&helia))
+        .await;
+    let depart = vue.corps["gare"].as_str().unwrap().to_string();
+    let arrivee = vue.corps["gares"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|g| g.as_str().unwrap().to_string())
+        .find(|g| *g != depart)
+        .unwrap();
+    let expedie = banc
+        .appel(
+            Method::POST,
+            "/api/courses/expedier",
+            Some(json!({ "colis": colis, "urgence": "normale", "gare_arrivee": arrivee, "retrait": "moi" })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(expedie.statut, StatusCode::OK, "{:?}", expedie.corps);
+    let tx_helia = expedie.corps["etat"]["tx"].as_i64().unwrap();
+    sqlx::query("update courses set depose_le = extract(epoch from now())::bigint - 10")
+        .execute(&base)
+        .await
+        .unwrap();
+    let ouvertes = banc
+        .appel(Method::GET, "/api/courses", None, Some(&toren))
+        .await;
+    let id = ouvertes.corps["courses"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let prise = banc
+        .appel(
+            Method::POST,
+            "/api/courses/prendre",
+            Some(json!({ "course": id })),
+            Some(&toren),
+        )
+        .await;
+    assert_eq!(prise.statut, StatusCode::OK, "{:?}", prise.corps);
+    // Le train part dans une journée, pour qu'Ilsa ait le temps de lui couper la route.
+    sqlx::query(
+        "update courses set charge_le = extract(epoch from now())::bigint + 86400, \
+         arrivee = extract(epoch from now())::bigint + 90000, \
+         limite_livraison = extract(epoch from now())::bigint + 90010",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+
+    // Ilsa voit le train sur Teide, pas son contenu ; Helia ne voit pas les trains de sa planète.
+    let vus = banc
+        .appel(Method::GET, "/api/trains/teide", None, Some(&ilsa))
+        .await;
+    assert_eq!(vus.statut, StatusCode::OK);
+    assert_eq!(
+        vus.corps["trains"].as_array().unwrap().len(),
+        1,
+        "{:?}",
+        vus.corps
+    );
+    assert_eq!(vus.corps["trains"][0]["logistic"], "Avant-poste de Toren");
+    assert!(vus.corps["trains"][0].get("contenu").is_none());
+    let chez_soi = banc
+        .appel(Method::GET, "/api/trains/teide", None, Some(&helia))
+        .await;
+    assert!(chez_soi.corps["trains"].as_array().unwrap().is_empty());
+
+    // Le train sans tourelle tombe.
+    let pille = banc
+        .appel(
+            Method::POST,
+            "/api/piller-train",
+            Some(json!({ "flotte": 0, "course": id })),
+            Some(&ilsa),
+        )
+        .await;
+    assert_eq!(pille.statut, StatusCode::OK, "{:?}", pille.corps);
+    let en_route = &pille.corps["etat"]["flottes"][0]["saut"]["pillage"];
+    assert_eq!(en_route["pille"], true, "{en_route:?}");
+    assert_eq!(en_route["butin"]["munitions"], 100.0);
+
+    // D957 : Helia (Teide) voit le pilleur et lui coupe la route avant le train.
+    let vus = banc
+        .appel(Method::GET, "/api/pilleurs-trains", None, Some(&helia))
+        .await;
+    assert_eq!(vus.statut, StatusCode::OK, "{:?}", vus.corps);
+    let liste = vus.corps["pilleurs"].as_array().unwrap();
+    assert_eq!(liste.len(), 1, "{:?}", vus.corps);
+    assert_eq!(liste[0]["pilleur"], "Avant-poste d’Ilsa");
+    let pillage = liste[0]["pillage"].as_i64().unwrap();
+    // Ilsa, d'une autre planète, ne voit pas les pilleurs de Teide.
+    let chez_ilsa = banc
+        .appel(Method::GET, "/api/pilleurs-trains", None, Some(&ilsa))
+        .await;
+    assert!(chez_ilsa.corps["pilleurs"].as_array().unwrap().is_empty());
+    let coupe = banc
+        .appel(
+            Method::POST,
+            "/api/intercepter-pilleur",
+            Some(json!({ "flotte": 0, "pillage": pillage })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(coupe.statut, StatusCode::OK, "{:?}", coupe.corps);
+    let chasse = &coupe.corps["etat"]["flottes"][0]["chasse"];
+    assert_eq!(chasse["pillage"], pillage, "{chasse:?}");
+    assert_eq!(
+        chasse["combat"]["interception"]["pillard_detruit"], true,
+        "{chasse:?}"
+    );
+    // Le pilleur tombé ne pille plus : la course redevient normale.
+    let (pille_le, interceptions): (Option<i64>, i64) = sqlx::query_as(
+        "select (select pille_le from courses), (select count(*) from pillages_interceptions)",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!((pille_le, interceptions), (None, 1));
+    let encore = banc
+        .appel(
+            Method::POST,
+            "/api/intercepter-pilleur",
+            Some(json!({ "flotte": 0, "pillage": pillage })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(encore.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(banc
+        .appel(Method::GET, "/api/pilleurs-trains", None, Some(&helia))
+        .await
+        .corps["pilleurs"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    // À l'heure de l'interception, la flotte d'Ilsa tombe, rapatriée, sans butin.
+    let lu = banc
+        .appel(Method::GET, "/api/base", None, Some(&ilsa))
+        .await;
+    let mut etat_ilsa: EtatBase = serde_json::from_value(lu.corps["etat"].clone()).unwrap();
+    let quand = etat_ilsa.flottes[0]
+        .saut
+        .as_ref()
+        .unwrap()
+        .pillage
+        .as_ref()
+        .unwrap()
+        .rencontre;
+    moteur::temps::avancer_avec(etat_ilsa.donnees(), &mut etat_ilsa, quand);
+    assert!(etat_ilsa.flottes[0].saut.is_none());
+    assert!(!etat_ilsa.flottes[0].soute.contains_key("munitions"));
+    assert!(sqlx::query("delete from pillages_interceptions")
+        .execute(&base)
+        .await
+        .is_err());
+}

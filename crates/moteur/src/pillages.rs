@@ -70,6 +70,20 @@ pub struct PillageTrain {
     /// Ce que la flotte emporte (ce qui tient dans sa soute).
     pub butin: BTreeMap<String, f64>,
     pub combat: Combat,
+    /// D957 : une flotte de la planète du train lui a coupé la route : le combat, à son heure.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub interception: Option<Combat>,
+}
+
+/// D957 : une flotte de la planète du train partie couper la route d'un pilleur : le combat, joué au départ, et le
+/// pillage visé (tenu par le serveur).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Chasse {
+    #[ts(type = "number")]
+    pub pillage: i64,
+    pub combat: Combat,
 }
 
 /// L'issue d'un pillage, pour le serveur : la rencontre, si le train tombe, ce que ses tourelles n'ont pas tiré.
@@ -290,6 +304,7 @@ pub fn partir(
             pille,
             butin,
             combat,
+            interception: None,
         });
     }
     Ok(Issue {
@@ -300,9 +315,65 @@ pub fn partir(
     })
 }
 
+/// D957 : la flotte `numero` de la planète du train coupe la route du pilleur (`pilleur`, sa flotte `numero_pilleur`,
+/// partie de `depuis` vers le point de son pillage). Rend le trajet de l'intercepteur, le point et l'heure de la
+/// rencontre ; aucun s'il n'arrive nulle part avant lui.
+pub fn rattraper(
+    d: &Donnees,
+    etat: &EtatBase,
+    numero: usize,
+    depuis: Point,
+    pillage: &PillageTrain,
+    maintenant: i64,
+) -> Result<Option<(crate::flottes::Trajet, Point, i64)>, Refus> {
+    let raid = crate::raids::RaidEnRoute {
+        base: String::new(),
+        nom: pillage.logistic.clone(),
+        point: pillage.point,
+        depart: pillage.depart,
+        arrivee: pillage.rencontre,
+        demi_tour: None,
+    };
+    crate::interceptions::rencontre(d, etat, numero, depuis, &raid, maintenant)
+}
+
+/// D957 : le pilleur intercepté : le combat est gardé sur son pillage ; tombé à 0 %, il ne pille plus (il tombe à
+/// l'heure de l'interception).
+pub fn intercepte(etat: &mut EtatBase, numero: usize, combat: &Combat) {
+    let detruit = combat
+        .interception
+        .as_ref()
+        .is_some_and(|i| i.pillard_detruit);
+    if let Some(p) = etat
+        .flottes
+        .get_mut(numero)
+        .and_then(|f| f.saut.as_mut())
+        .and_then(|s| s.pillage.as_mut())
+    {
+        if detruit {
+            p.pille = false;
+            p.butin.clear();
+            p.rencontre = combat.instant;
+        }
+        p.interception = Some(combat.clone());
+    }
+}
+
 /// D952 : les pillages arrivés à la rencontre : la flotte est blessée, a brûlé ses munitions, prend le butin et revient
-/// à son escale ; à 0 %, sa soute perdue, elle est rapatriée à la base (D40).
+/// à son escale ; à 0 %, sa soute perdue, elle est rapatriée à la base (D40). D957 : les interceptions de pilleurs
+/// arrivées à leur heure, chez l'intercepteur comme chez le pilleur.
 pub fn rentrer(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
+    for numero in 0..etat.flottes.len() {
+        let du = etat.flottes[numero]
+            .chasse
+            .as_ref()
+            .is_some_and(|c| c.combat.instant <= maintenant);
+        if du {
+            if let Some(c) = etat.flottes[numero].chasse.take() {
+                crate::interceptions::mener(d, etat, numero, &c.combat);
+            }
+        }
+    }
     let base = etat.position(d);
     for numero in 0..etat.flottes.len() {
         let du = etat.flottes[numero]
@@ -320,13 +391,21 @@ pub fn rentrer(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         else {
             continue;
         };
+        // D957 : intercepté en route ; tombé, il ne va pas plus loin.
+        if let Some(ic) = &p.interception {
+            crate::interceptions::subir(d, etat, ic);
+            if ic.interception.as_ref().is_some_and(|i| i.pillard_detruit) {
+                continue;
+            }
+        }
         let flotte = &mut etat.flottes[numero];
         let fin = p.combat.sante.last().cloned().unwrap_or_default();
         combat::consommer(d, flotte, &p.combat, Camp::Assaillant);
         for (u, h) in p.combat.unites.iter().zip(&fin) {
             if let (Camp::Assaillant, Some(i)) = (u.camp, u.vaisseau) {
                 if let Some(v) = flotte.vaisseaux.get_mut(i) {
-                    v.degats_pct = ((1.0 - h) * 100.0).clamp(0.0, 100.0);
+                    // Blessé déjà par l'intercepteur : il garde le pire des deux.
+                    v.degats_pct = v.degats_pct.max(((1.0 - h) * 100.0).clamp(0.0, 100.0));
                 }
             }
         }
@@ -511,6 +590,64 @@ mod tests {
         )
         .unwrap();
         assert!(!issue.pille);
+    }
+
+    /// D957 : une flotte de la planète du train fait tomber le pilleur en route : il ne pille plus, et l'intercepteur
+    /// a ses suites à l'heure de l'interception.
+    #[test]
+    fn la_planete_du_train_intercepte_le_pilleur() {
+        let d = donnees();
+        let (train, ici) = train_d_aliare(3_000, 0);
+        let mut pilleur = colon(pilleurs(1, 1, "cendrelune"));
+        let contenu: BTreeMap<String, f64> = [("plaque".to_string(), 3.0)].into();
+        let issue = partir(
+            d,
+            ici,
+            &mut pilleur,
+            0,
+            "c1",
+            "Toren",
+            &train,
+            &contenu,
+            1_000,
+        )
+        .unwrap();
+        assert!(issue.pille);
+        // L'intercepteur : six véhicules lourdement armés, sur la planète.
+        let mut chasseur = pilleurs(6, 3, "cendrelune");
+        chasseur.saut = None;
+        let quand = 1_000 + (issue.rencontre - 1_000) / 2;
+        let mut combat =
+            crate::interceptions::jouer(d, &chasseur, 0, &pilleur.flottes[0], 0, quand);
+        assert!(combat.interception.as_ref().unwrap().pillard_detruit);
+        combat.interception.as_mut().unwrap().intercepteur = "Varek".into();
+        intercepte(&mut pilleur, 0, &combat);
+        let p = pilleur.flottes[0]
+            .saut
+            .as_ref()
+            .unwrap()
+            .pillage
+            .as_ref()
+            .unwrap();
+        assert!(!p.pille && p.butin.is_empty());
+        assert_eq!(p.rencontre, quand);
+        rentrer(d, &mut pilleur, quand);
+        assert!(pilleur.flottes[0].saut.is_none(), "rapatrié");
+        assert!(!pilleur.flottes[0].soute.contains_key("plaque"));
+        // L'intercepteur : rien avant l'heure, ses suites après.
+        let mut garde = colon(chasseur);
+        garde.flottes[0].chasse = Some(Chasse {
+            pillage: 1,
+            combat: combat.clone(),
+        });
+        rentrer(d, &mut garde, quand - 1);
+        assert!(garde.flottes[0].chasse.is_some());
+        rentrer(d, &mut garde, quand);
+        assert!(garde.flottes[0].chasse.is_none());
+        assert!(garde
+            .journal
+            .iter()
+            .any(|m| matches!(m.quoi, crate::journal::Evenement::InterceptionMenee { .. })));
     }
 
     #[test]

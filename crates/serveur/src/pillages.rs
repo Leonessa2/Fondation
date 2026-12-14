@@ -14,6 +14,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use uuid::Uuid;
 
+use moteur::actions::Refus;
+
 use crate::bases::{
     enregistrer, lire_etat, maintenant_ms, regle, temps_reglable, Horloge, ReponseBase,
 };
@@ -268,6 +270,256 @@ pub async fn piller(
     .execute(&mut *transaction)
     .await?;
     enregistrer(&mut transaction, logistic.0, &base_logistic).await?;
+    enregistrer(&mut transaction, moi.0, &base).await?;
+    transaction.commit().await?;
+    Ok(Json(ReponseBase {
+        nom: moi.2.clone(),
+        planete: moi.3.clone(),
+        etat: base,
+        maintenant: instant,
+        vitesse: horloge.vitesse(),
+        temps_reglable: temps_reglable(&etat, &connecte),
+    }))
+}
+
+/// D957 : un pilleur en route vers un train de ma planète, tel que la planète le voit.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct PilleurVu {
+    #[ts(type = "number")]
+    pub pillage: i64,
+    pub pilleur: String,
+    pub planete: String,
+    pub logistic: String,
+    #[ts(type = "[number, number]")]
+    pub depuis: [f64; 2],
+    #[ts(type = "[number, number]")]
+    pub point: [f64; 2],
+    #[ts(type = "number")]
+    pub depart: i64,
+    #[ts(type = "number")]
+    pub rencontre: i64,
+}
+
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct PilleursVus {
+    #[ts(type = "number")]
+    pub maintenant: i64,
+    pub pilleurs: Vec<PilleurVu>,
+}
+
+/// Intercepter un pilleur de train avec une flotte de la planète.
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct DemandeInterceptionPilleur {
+    pub flotte: usize,
+    #[ts(type = "number")]
+    pub pillage: i64,
+}
+
+/// La flotte du pilleur et son pillage en cours, s'il vise encore cette course à cette heure.
+fn pillage_en_cours<'a>(
+    base: &'a moteur::etat::EtatBase,
+    flotte: usize,
+    course: &str,
+) -> Option<(
+    &'a moteur::flottes::Saut,
+    &'a moteur::pillages::PillageTrain,
+)> {
+    let saut = base.flottes.get(flotte)?.saut.as_ref()?;
+    let p = saut.pillage.as_ref()?;
+    (p.course == course && p.interception.is_none()).then_some((saut, p))
+}
+
+/// `GET /api/pilleurs-trains` — les flottes d'autres planètes en route pour piller un train de ma planète.
+pub async fn pilleurs(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<PilleursVus>> {
+    let maintenant = maintenant_ms().div_euclid(1000);
+    let mut connexion = etat.base.acquire().await?;
+    let planete: String = sqlx::query_scalar("select planete from bases where compte_id = $1")
+        .bind(connecte.compte_id)
+        .fetch_optional(&mut *connexion)
+        .await?
+        .ok_or(ErreurApi::Introuvable)?;
+    type Ligne = (i64, Uuid, i32, String, String, String, String);
+    let lignes: Vec<Ligne> = sqlx::query_as(
+        "select p.id, p.course, p.flotte, a.nom, a.planete, a.etat::text, coalesce(l.nom, '') \
+         from pillages p join courses c on c.id = p.course join bases a on a.id = p.attaquant \
+         left join bases l on l.id = p.logistic \
+         where c.planete = $1 and p.rencontre > $2 \
+         and not exists (select 1 from pillages_interceptions i where i.pillage = p.id) \
+         order by p.rencontre",
+    )
+    .bind(&planete)
+    .bind(maintenant)
+    .fetch_all(&mut *connexion)
+    .await?;
+    let ici = donnees_de(&planete);
+    let mut pilleurs = Vec::new();
+    for (id, course, flotte, pilleur, planete_pilleur, texte, logistic) in lignes {
+        let Ok(base) = lire_etat(&texte) else {
+            continue;
+        };
+        let Some((saut, p)) = pillage_en_cours(
+            &base,
+            usize::try_from(flotte).unwrap_or(usize::MAX),
+            &course.to_string(),
+        ) else {
+            continue;
+        };
+        let Some(&depuis) = ici.carte.villes.get(&saut.ville) else {
+            continue;
+        };
+        pilleurs.push(PilleurVu {
+            pillage: id,
+            pilleur,
+            planete: planete_pilleur,
+            logistic,
+            depuis,
+            point: p.point,
+            depart: p.depart,
+            rencontre: p.rencontre,
+        });
+    }
+    Ok(Json(PilleursVus {
+        maintenant,
+        pilleurs,
+    }))
+}
+
+/// `POST /api/intercepter-pilleur` — une flotte armée de la planète du train coupe la route du pilleur. Le combat se
+/// joue au départ ; ses suites tombent à l'heure de la rencontre, chez l'un et l'autre. Tombé, le pilleur ne pille
+/// plus : la course redevient une course comme les autres.
+pub async fn intercepter(
+    State(etat): State<Etat>,
+    connecte: Connecte,
+    Json(demande): Json<DemandeInterceptionPilleur>,
+) -> Resultat<Json<ReponseBase>> {
+    let cle = format!("interception-pilleur:{}", connecte.compte_id);
+    if !etat.limites.autoriser(&cle, 30, Duration::from_secs(60)) {
+        return Err(ErreurApi::TropDeDemandes);
+    }
+    let mut transaction = etat.base.begin().await?;
+    let ligne: Option<(Uuid, Uuid, i32, i64, bool)> = sqlx::query_as(
+        "select course, attaquant, flotte, rencontre, pille from pillages where id = $1",
+    )
+    .bind(demande.pillage)
+    .fetch_optional(&mut *transaction)
+    .await?;
+    let (course, attaquant, flotte_pilleur, _, pille) =
+        ligne.ok_or_else(|| regle(Refus::PilleurParti))?;
+    let flotte_pilleur = usize::try_from(flotte_pilleur).unwrap_or(usize::MAX);
+    type Ligne = (Uuid, Uuid, String, String, String, i64, i16, i64);
+    let lignes: Vec<Ligne> = sqlx::query_as(
+        "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 or id = $2 order by id for update",
+    )
+    .bind(connecte.compte_id)
+    .bind(attaquant)
+    .fetch_all(&mut *transaction)
+    .await?;
+    let moi = lignes
+        .iter()
+        .find(|l| l.1 == connecte.compte_id)
+        .ok_or(ErreurApi::Introuvable)?;
+    let pilleur = lignes
+        .iter()
+        .find(|l| l.0 == attaquant && l.0 != moi.0)
+        .ok_or_else(|| regle(Refus::PilleurParti))?;
+    let horloge = Horloge {
+        decalage_s: moi.5,
+        vitesse: moi.6,
+        vitesse_depuis: moi.7,
+    };
+    let instant = horloge.heure(maintenant_ms());
+    // La course est sur ma planète ; le pillage n'est pas encore intercepté.
+    let planete_course: Option<String> =
+        sqlx::query_scalar("select planete from courses where id = $1 for update")
+            .bind(course)
+            .fetch_optional(&mut *transaction)
+            .await?;
+    let deja: bool = sqlx::query_scalar(
+        "select exists(select 1 from pillages_interceptions where pillage = $1)",
+    )
+    .bind(demande.pillage)
+    .fetch_one(&mut *transaction)
+    .await?;
+    if deja || planete_course.as_deref() != Some(moi.3.as_str()) || pilleur.3 == moi.3 {
+        return Err(regle(Refus::PilleurParti));
+    }
+    let ici = donnees_de(&moi.3);
+    let mut base_pilleur = lire_etat(&pilleur.4)?;
+    moteur::temps::avancer_avec(base_pilleur.donnees(), &mut base_pilleur, instant);
+    let (depuis, pillage) = {
+        let (saut, p) = pillage_en_cours(&base_pilleur, flotte_pilleur, &course.to_string())
+            .filter(|(_, p)| p.rencontre > instant)
+            .ok_or_else(|| regle(Refus::PilleurParti))?;
+        let depuis = *ici
+            .carte
+            .villes
+            .get(&saut.ville)
+            .ok_or_else(|| regle(Refus::PilleurParti))?;
+        (depuis, p.clone())
+    };
+    let mut base = lire_etat(&moi.4)?;
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
+    let d = base.donnees();
+    let (trajet, point, quand) =
+        moteur::pillages::rattraper(d, &base, demande.flotte, depuis, &pillage, instant)
+            .map_err(regle)?
+            .ok_or_else(|| regle(Refus::PilleurHorsAtteinte))?;
+    let mut combat = moteur::interceptions::jouer(
+        d,
+        &base.flottes[demande.flotte],
+        demande.flotte,
+        &base_pilleur.flottes[flotte_pilleur],
+        flotte_pilleur,
+        quand,
+    );
+    combat.lieu = Some(point);
+    if let Some(issue) = combat.interception.as_mut() {
+        issue.intercepteur = moi.2.clone();
+        issue.pillard = pilleur.2.clone();
+        issue.planete_pillard = pilleur.3.clone();
+        issue.cible = pillage.logistic.clone();
+        issue.planete = moi.3.clone();
+    }
+    let detruit = combat
+        .interception
+        .as_ref()
+        .is_some_and(|i| i.pillard_detruit);
+    // L'intercepteur part ; le pilleur garde le combat qui l'attend.
+    if let Some(f) = base.flottes.get_mut(demande.flotte) {
+        f.partir(trajet, instant);
+        f.chasse = Some(moteur::pillages::Chasse {
+            pillage: demande.pillage,
+            combat: combat.clone(),
+        });
+    }
+    moteur::pillages::intercepte(&mut base_pilleur, flotte_pilleur, &combat);
+    // Tombé, le pilleur ne prend plus le colis : la course redevient normale.
+    if detruit && pille {
+        sqlx::query(
+            "update courses set pille_le = null, pille_par = null \
+             where id = $1 and etat = 'prise' and pille_par = $2",
+        )
+        .bind(course)
+        .bind(attaquant)
+        .execute(&mut *transaction)
+        .await?;
+    }
+    sqlx::query(
+        "insert into pillages_interceptions (pillage, intercepteur, flotte, rencontre, pilleur_detruit) \
+         values ($1, $2, $3, $4, $5)",
+    )
+    .bind(demande.pillage)
+    .bind(moi.0)
+    .bind(i32::try_from(demande.flotte).unwrap_or(0))
+    .bind(quand)
+    .bind(detruit)
+    .execute(&mut *transaction)
+    .await?;
+    enregistrer(&mut transaction, pilleur.0, &base_pilleur).await?;
     enregistrer(&mut transaction, moi.0, &base).await?;
     transaction.commit().await?;
     Ok(Json(ReponseBase {

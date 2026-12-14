@@ -753,6 +753,10 @@ pub enum Refus {
     TrainTropRapide,
     /// D953 : aucune route de lignes ouvertes entre ces gares (Superviseurs trop abîmés).
     LigneCoupee,
+    /// D957 : ta flotte n'atteint aucun point de la route du pilleur avant lui.
+    PilleurHorsAtteinte,
+    /// D957 : ce pilleur est déjà intercepté, ou il a fini.
+    PilleurParti,
 }
 
 impl Refus {

@@ -29,6 +29,8 @@ import type { Courses } from '../types/Courses';
 import type { DemandePillage } from '../types/DemandePillage';
 import type { TrainsVus } from '../types/TrainsVus';
 import type { Lignes } from '../types/Lignes';
+import type { PilleursVus } from '../types/PilleursVus';
+import type { DemandeInterceptionPilleur } from '../types/DemandeInterceptionPilleur';
 import type { DemandeCourse } from '../types/DemandeCourse';
 import type { DemandeExpedier } from '../types/DemandeExpedier';
 import type { DemandeRetrait } from '../types/DemandeRetrait';
@@ -180,6 +182,9 @@ export const api = {
   /** D953 : les lignes des Superviseurs de ma planète, et mon abonnement. */
   lignes: () => appel<Lignes>('GET', '/lignes'),
   abonnerLignes: () => appel<ReponseBase>('POST', '/lignes/abonner'),
+  /** D957 : les pilleurs d'autres planètes en route vers un train de ma planète, et les intercepter. */
+  pilleursTrains: () => appel<PilleursVus>('GET', '/pilleurs-trains'),
+  intercepterPilleur: (demande: DemandeInterceptionPilleur) => appel<ReponseBase>('POST', '/intercepter-pilleur', demande),
   /** D952 : les trains chargés d'une course sur une autre planète. */
   trains: (planete: string) => appel<TrainsVus>('GET', `/trains/${encodeURIComponent(planete)}`),
   /** D952 : envoyer une flotte en escale piller un train. */

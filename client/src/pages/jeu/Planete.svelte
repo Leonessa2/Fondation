@@ -72,6 +72,7 @@
   import type { Trajet } from '../../types/Trajet';
   import type { Voisin } from '../../types/Voisin';
   import type { TrainVu } from '../../types/TrainVu';
+  import type { PilleurVu } from '../../types/PilleurVu';
   import type { VueBase } from '../../types/VueBase';
   import MarcheVille from './MarcheVille.svelte';
   import Ordres from './Ordres.svelte';
@@ -280,6 +281,26 @@
     const minuteur = setInterval(lireMenaces, 10_000);
     return () => clearInterval(minuteur);
   });
+  // D957 : les pilleurs d'autres planètes en route vers un train d'ici ; une flotte armée peut leur couper la route.
+  let pilleursTrains = $state<PilleurVu[]>([]);
+  $effect(() => {
+    if (visite || !libreCarte) return;
+    const lire = () =>
+      void api
+        .pilleursTrains()
+        .then((r) => (pilleursTrains = r.pilleurs))
+        .catch(() => {});
+    lire();
+    const minuteur = setInterval(lire, 15_000);
+    return () => clearInterval(minuteur);
+  });
+  async function intercepterPilleur(numero: number, p: PilleurVu): Promise<void> {
+    await demander(
+      () => api.intercepterPilleur({ flotte: numero, pillage: p.pillage }),
+      remplir(tp.intercepte, { nom: nomFlotte(vue, numero), pilleur: p.pilleur }),
+    );
+    pilleursTrains = pilleursTrains.filter((x) => x.pillage !== p.pillage);
+  }
   /** Mes flottes armées sur la planète : elles peuvent couper la route d'un pillard. */
   const chasseurs = $derived(visite ? [] : flottesFormees(vue).filter((f) => f.flotte.saut === null && combattants(f.flotte) > 0));
   async function intercepter(numero: number, m: Menace): Promise<void> {
@@ -331,6 +352,8 @@
     trainVu?: TrainVu;
     /** Un pillard en route vers une base d'ici (D688). */
     menace?: Menace;
+    /** D957 : un pilleur d'une autre planète en route vers un train d'ici. */
+    pilleurTrain?: PilleurVu;
     /** La base d'un autre colon de ta planète, qu'une flotte peut couvrir (D689). */
     voisin?: Voisin;
     /** D847 : la planète de l'Essaim d'une couvée venue d'ailleurs (sa couleur). */
@@ -763,7 +786,9 @@
 
   // Les flottes en route avancent en continu, pas une fois par seconde.
   let instant = $state(heure());
-  const roule = $derived(flottes.some((f) => f.flotte.trajet !== null) || enRaid.length > 0 || menaces.length > 0);
+  const roule = $derived(
+    flottes.some((f) => f.flotte.trajet !== null) || enRaid.length > 0 || menaces.length > 0 || pilleursTrains.length > 0,
+  );
   /** Mes flottes en raid sur la carte visitée : de leur Métropole à la colonie, en ligne droite. */
   const mesRaids = $derived([
     ...enPillage.map((f) => {
@@ -799,7 +824,17 @@
         // si l'une d'elles l'a vu passer, D851).
         const vu = m.poursuivants.length > 0 || m.vu_par != null || sonarVoit(point);
         return vu ? [{ id: `pillard${m.id}`, couche: 'colon', nom: m.pillard, point, texte: m.vu_par != null ? remplir(ti.texte_vu, { de_planete, nom: nomFlotte(vue, m.vu_par) }) : remplir(ti.texte, { de_planete }), menace: m }] : [];
-      }),
+      })
+      .concat(
+        pilleursTrains
+          .filter((p) => p.depart <= instant && instant < p.rencontre)
+          .map((p): Lieu => {
+            const part = (instant - p.depart) / Math.max(1, p.rencontre - p.depart);
+            const point: Point = [p.depuis[0] + (p.point[0] - p.depuis[0]) * part, p.depuis[1] + (p.point[1] - p.depuis[1]) * part];
+            const de_planete = de((textes.jeu.planetes as Record<string, string>)[p.planete] ?? p.planete);
+            return { id: `pilleur${p.pillage}`, couche: 'colon', nom: p.pilleur, point, texte: remplir(tp.texte_pilleur, { de_planete, logistic: p.logistic }), pilleurTrain: p };
+          }),
+      ),
   );
   /** D896 : les hordes de l'Essaim en marche vers leur cible (bastion ou base), sur la couche Essaim. */
   const th = textes.jeu.hordes;
@@ -1502,7 +1537,7 @@
     <svg class="fils routes-pillards" aria-hidden="true">
       {#each pillards as p (p.id)}
         {@const a = ecran(p.point)}
-        {@const b = ecran(p.menace!.point)}
+        {@const b = ecran(p.menace?.point ?? p.pilleurTrain!.point)}
         <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />
         <circle cx={b[0]} cy={b[1]} r="5" />
       {/each}
@@ -1971,6 +2006,21 @@
           <span class="flotte">{ti.aucune_flotte}</span>
         {/each}
         <p class="aide">{m.demi_tour != null ? ti.demi_tour_aide : ti.aide}</p>
+      {:else if fiche.pilleurTrain}
+        <!-- D957 : couper la route d'un pilleur de train. -->
+        {@const p = fiche.pilleurTrain}
+        {#each chasseurs as f (f.numero)}
+          {#if f.flotte.chasse?.pillage === p.pillage}
+            <span class="flotte alerte">{remplir(tp.chasse, { nom: nomFlotte(vue, f.numero), temps: rebours(Math.max(0, f.flotte.chasse.combat.instant - instant)) })}</span>
+          {:else}
+            <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void intercepterPilleur(f.numero, p)}>
+              {remplir(tp.intercepter, { nom: nomFlotte(vue, f.numero) })}
+            </button>
+          {/if}
+        {:else}
+          <span class="flotte">{ti.aucune_flotte}</span>
+        {/each}
+        <p class="aide">{remplir(tp.aide_interception, { temps: rebours(Math.max(0, p.rencontre - instant)) })}</p>
       {:else if feuSolaire && solaire && menee && libreCarte && !visite && !guide}
         <!-- D827 : éteindre un feu de la Tempête solaire avec l'eau chargée en Métropole. -->
         {@const g = feuSolaire}

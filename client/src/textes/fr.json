@@ -1206,6 +1206,8 @@
       "retrait_interdit": "Tu ne peux pas retirer ce colis : l’expéditeur ne l’a pas laissé à toi.",
       "emplacement_train_pris": "Le train prend ton dernier emplacement de flotte : une flotte y est formée, rends d’abord ses véhicules au hangar.",
       "flotte_occupee": "Cette flotte est déjà partie raider ou piller.",
+      "pilleur_hors_atteinte": "Ta flotte n’atteint aucun point de sa route avant qu’il n’arrive au train.",
+      "pilleur_parti": "Ce pilleur est déjà intercepté, ou il a fini.",
       "train_trop_rapide": "Ta flotte n’atteint aucun point de sa ligne avant lui : le train est trop rapide, ou il arrive trop tôt.",
       "ligne_coupee": "Aucune route entre ces gares : des Superviseurs sont trop abîmés (75 % de dégâts ou plus) pour faire passer un train.",
       "outil_deja_pose": "Cet outil est déjà posé.",
@@ -3233,6 +3235,11 @@
       "piller": "Piller avec {nom}",
       "parti": "{nom} part couper la route du train de {logistic}.",
       "en_route": "{nom} le rencontre dans {temps}.",
+      "texte_pilleur": "Une flotte {de_planete} part piller le train de {logistic}.",
+      "intercepter": "Intercepter avec {nom}",
+      "intercepte": "{nom} part couper la route de {pilleur}.",
+      "chasse": "{nom} le rencontre dans {temps}.",
+      "aide_interception": "Il atteint le train dans {temps}. Ta flotte doit le rattraper avant ; s’il tombe, il ne pille pas, et le colis continue sa route.",
       "aide": "Ta flotte doit atteindre un point de sa ligne avant lui : le train est rapide. Ses tourelles gardent la motrice ; si elle tombe, ta soute prend ce qui y tient du colis. L’expéditeur n’est pas remboursé, le Logistic n’est pas payé."
     },
     "courses": {

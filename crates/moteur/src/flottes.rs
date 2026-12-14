@@ -449,6 +449,10 @@ pub struct Flotte {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub embuscade: Option<crate::interceptions::Embuscade>,
+    /// D957 : partie couper la route d'un pilleur de train ; le combat, déjà joué, tombe à son heure.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub chasse: Option<crate::pillages::Chasse>,
 }
 
 /// Une flotte interceptée par les bots d'une autre planète (D599) : sa soute est perdue, elle est
@@ -562,6 +566,7 @@ impl Flotte {
             poursuite: None,
             couverture: None,
             embuscade: None,
+            chasse: None,
         }
     }
 

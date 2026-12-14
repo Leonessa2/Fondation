@@ -242,7 +242,9 @@
       couper la route : elle doit atteindre un point de la ligne avant le train, qui est rapide. Les tourelles du train
       tirent avec les munitions à bord (jusqu’à {nombre(c.ligues.train.munitions_max_kg)} kg, réglées en gare) et gardent la
       motrice. Si elle tombe, la course est pillée à l’heure de la rencontre : l’expéditeur perd son colis sans
-      remboursement, le Logistic n’est pas payé, et la flotte emporte ce qui tient dans sa soute.
+      remboursement, le Logistic n’est pas payé, et la flotte emporte ce qui tient dans sa soute. La planète du train
+      (D957) voit les pilleurs en route sur sa carte : une flotte armée peut leur couper la route avant le train ; un
+      pilleur tombé ne pille pas, et le colis continue.
     </p>
     <p class="note">
       <b>Les lignes des Superviseurs</b> (D953) : un Superviseur a {c.ligues.lignes.lignes_base} lignes, plus

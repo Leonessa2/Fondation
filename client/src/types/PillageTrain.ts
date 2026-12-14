@@ -20,4 +20,8 @@ pille: boolean,
 /**
  * Ce que la flotte emporte (ce qui tient dans sa soute).
  */
-butin: { [key in string]: number }, combat: Combat, };
+butin: { [key in string]: number }, combat: Combat, 
+/**
+ * D957 : une flotte de la planète du train lui a coupé la route : le combat, à son heure.
+ */
+interception?: Combat, };
