@@ -49,7 +49,7 @@
   import type { Butin } from '../../types/Butin';
   import type { CampNoir } from '../../types/CampNoir';
   import type { Flotte } from '../../types/Flotte';
-  import { de, dureeJeu, dureeJeuReel, nombre, poids, rebours, remplir } from '../../lib/format';
+  import { de, duree, dureeJeu, dureeJeuReel, nombre, poids, rebours, remplir, tauxFixe } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { fondDe, tuilesDe } from '../../lib/images-carte';
@@ -351,6 +351,8 @@
     butin?: Butin;
     /** Un camp de marché noir que tu as découvert (D638). */
     camp?: CampNoir;
+    /** D989 : l'Iris ou une mine industrielle de la Capitale. */
+    infra?: 'iris' | 'mine';
     /** Une illustration au lieu d'un pictogramme (le camp, D656). */
     photo?: string;
     /** La colonie d'un colon de la planète visitée (D685). */
@@ -519,6 +521,20 @@
         texte: prises.has('capitale') ? `${details.capitale} ${tr.prise_essaim}` : details.capitale,
         prise: prises.has('capitale') ? planete : undefined,
       },
+      // D989 : l'Iris et les mines industrielles de la Capitale, sur la couche de la Capitale.
+      ...(vue.infrastructures
+        ? [
+            { id: 'iris', couche: 'capitale' as const, nom: t.iris, point: vue.infrastructures.iris, texte: remplir(t.iris_texte, { tx: nombre(jeu.catalogue!.capitale.iris.peage_tx), temps: duree(jeu.catalogue!.capitale.iris.duree_s) }), infra: 'iris' as const },
+            ...vue.infrastructures.mines.map((m) => ({
+              id: m.id,
+              couche: 'capitale' as const,
+              nom: (t.mines as Record<string, string>)[m.id] ?? m.id,
+              point: m.point,
+              texte: remplir(t.mine_texte, { roches: m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} TX/kg`).join(', ') }),
+              infra: 'mine' as const,
+            })),
+          ]
+        : []),
       ...Object.entries(carte.villes).map(([id, point]) => ({
         id,
         couche: 'metropole' as const,
@@ -1603,7 +1619,7 @@
       title={l.nom}
       onclick={() => choisir(l)}
     >
-      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} />
+      <Repere couche={l.couche} {niveau} horde={l.id === 'horde'} cap={l.id === 'horde' ? capHorde : null} livraison={l.livraison} ligue={vue.etat.ligue ?? null} planete={l.essaim ?? planete} picto={pictoDe(l)} roche={rocheDe(l)} photo={l.photo ?? ''} couvee={l.couvee ?? 0} front={l.front} prise={l.prise ?? null} infra={l.infra ?? ''} />
       {#if l.id === 'horde' || ['base', 'metropole', 'capitale', 'mission', 'interet'].includes(l.couche)}<span class="nom" class:contour={l.couche === 'base'} style:top={l.couche === 'base' ? `${Math.round(l.taille * (0.5 + STATION[niveau] * 0.43))}px` : null}>{l.nom}</span>{/if}
     </button>
     {/if}

@@ -46,6 +46,7 @@ pub mod fret;
 pub mod front;
 pub mod hordes;
 pub mod incendies;
+pub mod infrastructures;
 pub mod interceptions;
 pub mod interet;
 pub mod journal;

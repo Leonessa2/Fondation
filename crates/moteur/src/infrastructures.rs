@@ -1,0 +1,339 @@
+//! Les infrastructures de la Capitale sur la carte (D989 ; Jonathan, 14/12, N9 : « Iris (une stargate verrouillée par
+//! un iris) sur la map surface ; des mines industrielles qui vendent des roches brutes (chaque mine a deux ou trois
+//! gisements différents et vend très cher) » ; et pour le véhicule Logistique : « pas d'hyperespace, peut utiliser
+//! l'Iris »).
+//!
+//! - L'**Iris**, près de la Capitale : une flotte arrêtée devant passe vers une Métropole d'une autre planète ouverte,
+//!   sans voler ni brûler de carburant, contre un péage ; elle revient de même depuis son escale, en payant le péage
+//!   dans la monnaie de la planète où elle se trouve (D987). Passage officiel : pas d'alerte, pas d'interception.
+//! - Les **mines industrielles**, près de Superviseurs : une flotte arrêtée devant y achète leurs roches brutes, cher.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::actions::Refus;
+use crate::donnees::{Donnees, Point};
+use crate::etat::{EtatBase, TUTO_LIBRE};
+
+/// L'Iris. PROVISOIRE (Q-K187).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesIris {
+    /// Sa place, par rapport à la Capitale (unités de carte).
+    pub decalage_u: [f64; 2],
+    /// Le péage d'un passage, dans la monnaie de la planète d'où l'on part.
+    #[ts(type = "number")]
+    pub peage_tx: i64,
+    /// La durée du passage, en secondes réelles.
+    #[ts(type = "number")]
+    pub duree_s: i64,
+}
+
+/// Une roche que vend une mine, au kg.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ArticleMine {
+    pub objet: String,
+    pub prix_tx: f64,
+}
+
+/// Une mine industrielle. PROVISOIRE (Q-K187).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct FicheMine {
+    pub id: String,
+    /// Le Superviseur près duquel elle est (son rang, modulo leur nombre sur la planète).
+    pub superviseur: usize,
+    pub decalage_u: [f64; 2],
+    pub article: Vec<ArticleMine>,
+}
+
+/// Une place près de `centre` : le décalage voulu, ou s'il tombe dans l'eau ou la roche d'une des cartes de la planète
+/// (saisons, marées), le même tourné d'un quart de tour, puis moitié moins loin ; à défaut, le centre lui-même.
+/// Toujours joignable par la route depuis la Capitale.
+fn place(d: &Donnees, centre: Point, decalage: [f64; 2]) -> Point {
+    let terrains = crate::marees::Terrain::toutes(d.rang_planete());
+    let [x, y] = decalage;
+    let essais = [[x, y], [-y, x], [-x, -y], [y, -x]];
+    let capitale = d.carte.capitale;
+    for k in [1.0, 0.5] {
+        for [dx, dy] in essais {
+            let p = [centre[0] + dx * k, centre[1] + dy * k];
+            if terrains
+                .iter()
+                .all(|t| crate::trajets::relies(p, capitale, *t))
+            {
+                return p;
+            }
+        }
+    }
+    centre
+}
+
+/// L'Iris de la planète.
+pub fn point_iris(d: &Donnees) -> Point {
+    place(d, d.carte.capitale, d.capitale.iris.decalage_u)
+}
+
+/// La place d'une mine sur la planète.
+pub fn point_mine(d: &Donnees, mine: &FicheMine) -> Option<Point> {
+    let s = &d.carte.superviseurs;
+    if s.is_empty() {
+        return None;
+    }
+    Some(place(d, s[mine.superviseur % s.len()], mine.decalage_u))
+}
+
+/// Acheter `quantite` d'une roche à une mine, avec une flotte arrêtée devant.
+pub fn acheter(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    flotte: usize,
+    mine: &str,
+    objet: &str,
+    quantite: f64,
+) -> Result<(), Refus> {
+    if etat.tutoriel < TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    let fiche = d
+        .capitale
+        .mines
+        .iter()
+        .find(|m| m.id == mine)
+        .ok_or(Refus::DemandeInvalide)?;
+    let article = fiche
+        .article
+        .iter()
+        .find(|a| a.objet == objet)
+        .ok_or(Refus::PasEnVente)?;
+    let o = d.objet(objet).ok_or(Refus::PasEnVente)?;
+    if !(quantite.is_finite() && quantite > 0.0 && quantite <= 1e9)
+        || (!o.vrac && quantite.fract() != 0.0)
+    {
+        return Err(Refus::QuantiteInvalide);
+    }
+    let cout = (quantite * article.prix_tx - 1e-9).ceil() as i64;
+    if etat.tx < cout {
+        return Err(Refus::TxInsuffisants);
+    }
+    let point = point_mine(d, fiche).ok_or(Refus::DemandeInvalide)?;
+    let choisie = crate::actions::flotte_sur_place(d, etat, flotte, point)?;
+    if !choisie.a_la_place(d, objet, quantite * o.poids_kg) {
+        return Err(Refus::SoutePleine);
+    }
+    *choisie.soute.entry(objet.to_string()).or_insert(0.0) += quantite;
+    etat.tx -= cout;
+    Ok(())
+}
+
+/// Passer l'Iris vers une Métropole d'une autre planète ouverte.
+pub fn franchir(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    flotte: usize,
+    ville: &str,
+    instant: i64,
+) -> Result<(), Refus> {
+    if etat.tutoriel < TUTO_LIBRE {
+        return Err(Refus::DemandeInvalide);
+    }
+    let planete = d.planete_de_ville(ville).ok_or(Refus::DemandeInvalide)?;
+    if planete.id == etat.planete
+        || !crate::donnees::PLANETES_OUVERTES.contains(&planete.id.as_str())
+    {
+        return Err(Refus::HorsDePortee);
+    }
+    let r = &d.capitale.iris;
+    if etat.tx < r.peage_tx {
+        return Err(Refus::TxInsuffisants);
+    }
+    let iris = point_iris(d);
+    let choisie = crate::actions::flotte_sur_place(d, etat, flotte, iris)?;
+    if choisie.colis.is_some() {
+        return Err(Refus::FlotteOccupee);
+    }
+    if crate::stations::station(d, choisie).is_some() {
+        return Err(Refus::StationSansSaut);
+    }
+    choisie.depart_possible(d)?;
+    choisie.interception = None;
+    choisie.saut = Some(crate::flottes::Saut {
+        ville: ville.to_string(),
+        depart: instant,
+        arrivee: instant + r.duree_s + d.flottes.saut.approche_s,
+        retour: false,
+        alerte: false,
+        risque_pct: 0.0,
+        resolu: true,
+        zone: None,
+        raid: None,
+        pillage: None,
+    });
+    etat.tx -= r.peage_tx;
+    Ok(())
+}
+
+/// Revenir par l'Iris depuis une escale sur une autre planète : le péage dans la monnaie de cette planète.
+pub fn rentrer(d: &Donnees, etat: &mut EtatBase, flotte: usize, instant: i64) -> Result<(), Refus> {
+    let r = &d.capitale.iris;
+    let ville = etat
+        .flottes
+        .get(flotte)
+        .and_then(|f| f.escale(instant))
+        .ok_or(Refus::DemandeInvalide)?
+        .to_string();
+    let planete = d
+        .planete_de_ville(&ville)
+        .ok_or(Refus::DemandeInvalide)?
+        .id
+        .clone();
+    if crate::change::solde(etat, &planete) < r.peage_tx {
+        return Err(Refus::TxInsuffisants);
+    }
+    let (choisie, _) = crate::actions::flotte_en_escale(etat, flotte, instant)?;
+    choisie.depart_possible(d)?;
+    choisie.saut = Some(crate::flottes::Saut {
+        ville,
+        depart: instant,
+        arrivee: instant + r.duree_s,
+        retour: true,
+        alerte: false,
+        risque_pct: 0.0,
+        resolu: true,
+        zone: None,
+        raid: None,
+        pillage: None,
+    });
+    crate::change::debiter(etat, &planete, r.peage_tx)?;
+    Ok(())
+}
+
+/// Une mine, vue sur la carte.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MineVue {
+    pub id: String,
+    pub point: Point,
+    pub article: Vec<ArticleMine>,
+}
+
+/// Les infrastructures de la Capitale sur la carte de la planète.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct VueInfrastructures {
+    pub iris: Point,
+    pub mines: Vec<MineVue>,
+}
+
+pub fn vue(d: &Donnees) -> VueInfrastructures {
+    VueInfrastructures {
+        iris: point_iris(d),
+        mines: d
+            .capitale
+            .mines
+            .iter()
+            .filter_map(|m| {
+                Some(MineVue {
+                    id: m.id.clone(),
+                    point: point_mine(d, m)?,
+                    article: m.article.clone(),
+                })
+            })
+            .collect(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::actions::{jouer_avec, Action};
+    use crate::donnees::{donnees_de, PLANETES_OUVERTES};
+    use crate::flottes::{Flotte, Vaisseau};
+
+    const T: i64 = 1_797_206_400;
+
+    /// Une base en jeu libre avec un buggy (il roule : il suit le terrain) à sa porte.
+    fn avec_buggy(d: &Donnees) -> EtatBase {
+        let mut etat = EtatBase::arrivee_avec(d, T);
+        etat.tutoriel = TUTO_LIBRE;
+        etat.tx = 10_000;
+        let mut flotte = Flotte::vide(etat.position(d));
+        flotte.vaisseaux.push(Vaisseau::d_usine(d, "buggy"));
+        flotte.soute.insert("carburant".into(), 500.0);
+        etat.flottes.push(flotte);
+        etat
+    }
+
+    #[test]
+    fn l_iris_et_les_mines_sont_joignables_sur_chaque_planete() {
+        for planete in PLANETES_OUVERTES {
+            let d = donnees_de(planete);
+            let etat = avec_buggy(d);
+            let n = etat.flottes.len() - 1;
+            let mut points = vec![("iris".to_string(), point_iris(d))];
+            for m in &d.capitale.mines {
+                points.push((m.id.clone(), point_mine(d, m).unwrap()));
+            }
+            for (id, p) in points {
+                assert!(
+                    crate::flottes::preparer(d, &etat, n, p, T).is_some(),
+                    "{planete} : {id} injoignable"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn une_mine_vend_ses_roches_a_une_flotte_arretee_devant() {
+        let d = crate::donnees::donnees();
+        let mut etat = avec_buggy(d);
+        let n = etat.flottes.len() - 1;
+        let mine = &d.capitale.mines[0];
+        let a = &mine.article[0];
+        let acheter = |etat: &mut EtatBase| acheter(d, etat, n, &mine.id, &a.objet, 10.0);
+        assert!(acheter(&mut etat).is_err());
+        etat.flottes[n].position = point_mine(d, mine).unwrap();
+        acheter(&mut etat).unwrap();
+        assert_eq!(etat.flottes[n].soute.get(&a.objet), Some(&10.0));
+        assert_eq!(etat.tx, 10_000 - (10.0 * a.prix_tx - 1e-9).ceil() as i64);
+    }
+
+    #[test]
+    fn une_flotte_passe_l_iris_et_revient_en_payant_sur_place() {
+        let d = crate::donnees::donnees();
+        let mut etat = avec_buggy(d);
+        let n = etat.flottes.len() - 1;
+        etat.flottes[n].position = point_iris(d);
+        let ville = d
+            .metropole
+            .planetes
+            .iter()
+            .find(|p| p.id == "aliare")
+            .unwrap()
+            .villes[0]
+            .clone();
+        let passer = Action::FranchirIris {
+            flotte: n,
+            ville: ville.clone(),
+        };
+        jouer_avec(d, &mut etat, &passer, T).unwrap();
+        assert_eq!(etat.tx, 10_000 - d.capitale.iris.peage_tx);
+        let arrivee = etat.flottes[n].saut.as_ref().unwrap().arrivee;
+        // Revenir : il faut des TX d'Aliare.
+        let rentrer = Action::RentrerIris { flotte: n };
+        assert_eq!(
+            jouer_avec(d, &mut etat, &rentrer, arrivee),
+            Err(Refus::TxInsuffisants)
+        );
+        crate::change::crediter(&mut etat, "aliare", 1_000);
+        jouer_avec(d, &mut etat, &rentrer, arrivee).unwrap();
+        assert_eq!(
+            crate::change::solde(&etat, "aliare"),
+            1_000 - d.capitale.iris.peage_tx
+        );
+    }
+}

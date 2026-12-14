@@ -25,6 +25,7 @@
     couvee = 0,
     front = '#5fe0a0',
     prise = null,
+    infra = '',
   }: {
     couche: Couche;
     niveau?: number;
@@ -46,6 +47,8 @@
     front?: string;
     /** D847 : une structure d'État prise par l'Essaim (la planète d'où il vient) : un anneau à ses couleurs. */
     prise?: string | null;
+    /** D989 : l'Iris ou une mine industrielle de la Capitale. */
+    infra?: '' | 'iris' | 'mine';
   } = $props();
   /** Une étoile à n branches, centrée, dans un carré de 100 (D654). */
   function etoile(n: number, grand: number, petit: number): string {
@@ -84,7 +87,21 @@
   {#if prise}
     <span class="prise" style:color={(COULEURS_ESSAIM[prise] ?? COULEURS_ESSAIM.teide).bord} style:width="{Math.round(taille * 1.8)}px" style:height="{Math.round(taille * 1.8)}px"></span>
   {/if}
-  {#if horde}
+  {#if infra === 'iris'}
+    <!-- D989 : l'Iris, porte de la Capitale : anneau doré, lames fermées en spirale. -->
+    <svg width={taille} height={taille} viewBox="-12 -12 24 24" class="ombre">
+      <circle r="10.5" fill="#0b0f16" stroke="#e8c15a" stroke-width="2" />
+      {#each [0, 60, 120, 180, 240, 300] as a (a)}
+        <path d="M0 0L7.5 -4.3A8.6 8.6 0 0 0 0 -8.6z" fill="#e8c15a" opacity="0.85" transform="rotate({a})" stroke="#0b0f16" stroke-width="0.7" />
+      {/each}
+    </svg>
+  {:else if infra === 'mine'}
+    <!-- D989 : une mine industrielle de la Capitale : chevalement doré sur fond noir. -->
+    <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre">
+      <rect x="2" y="2" width="20" height="20" rx="3" fill="#0b0f16" stroke="#e8c15a" stroke-width="1.6" />
+      <path d="M7 19l5-12 5 12 M8.7 15h6.6 M12 7v-2 M10 5h4 M5 19h14" fill="none" stroke="#e8c15a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  {:else if horde}
     <!-- Tête de bête de profil, toujours droite, dans un disque presque noir à pointes et liseré rouge ;
          la pointe de l'anneau donne le sens de marche ; elle « respire » (D703, D706, D720). -->
     <span class="horde-signe">

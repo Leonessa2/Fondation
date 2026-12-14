@@ -4,6 +4,7 @@
   import { agir, jeu, nomObjet, publics, recupererButin, recupererPublic } from '../../lib/base.svelte';
   import { aPorteeDuFeu, cuves, estA, nomFlotte, vole } from '../../lib/flottes';
   import { remplir } from '../../lib/format';
+  import { nomVille } from '../../lib/villes';
   import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Action } from '../../types/Action';
@@ -119,6 +120,33 @@
             etape: TUTO.LIBRE,
           });
           break;
+        }
+      }
+    }
+    // D989 : devant une mine industrielle, ses roches au kg (100 kg à la fois) ; devant l'Iris, les Métropoles des autres planètes.
+    const infra = vue.infrastructures;
+    for (const m of (infra?.mines ?? []).filter((m) => estA(flotte, m.point))) {
+      for (const a of m.article) {
+        const nom = nomObjet(a.objet);
+        liste.push({
+          action: { type: 'acheter_mine', flotte: numero, mine: m.id, objet: a.objet, quantite: 100 },
+          libelle: remplir(t.acheter_mine, { nom, prix: Math.ceil(100 * a.prix_tx - 1e-9) }),
+          succes: remplir(t.achete_mine, { nom }),
+          etape: TUTO.LIBRE,
+        });
+      }
+    }
+    if (infra && estA(flotte, infra.iris)) {
+      const peage = jeu.catalogue!.capitale.iris.peage_tx;
+      const ailleurs = vue.change.monnaies.filter((p) => p !== 'px' && p !== vue.etat.planete);
+      for (const p of jeu.catalogue!.metropole.planete.filter((p) => ailleurs.includes(p.id))) {
+        for (const ville of p.villes) {
+          liste.push({
+            action: { type: 'franchir_iris', flotte: numero, ville },
+            libelle: remplir(t.franchir_iris, { ville: nomVille(ville), tx: peage }),
+            succes: remplir(t.iris_franchi, { ville: nomVille(ville) }),
+            etape: TUTO.LIBRE,
+          });
         }
       }
     }

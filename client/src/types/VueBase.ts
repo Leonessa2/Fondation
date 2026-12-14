@@ -18,6 +18,7 @@ import type { VueBourse } from "./VueBourse";
 import type { VueCentrale } from "./VueCentrale";
 import type { VueChange } from "./VueChange";
 import type { VueFloresance } from "./VueFloresance";
+import type { VueInfrastructures } from "./VueInfrastructures";
 import type { VueReseau } from "./VueReseau";
 
 export type VueBase = { maintenant: number, 
@@ -101,4 +102,8 @@ floresance: VueFloresance,
 /**
  * D987 : les monnaies et le bureau de change.
  */
-change: VueChange, };
+change: VueChange, 
+/**
+ * D989 : l'Iris et les mines industrielles de la planète.
+ */
+infrastructures: VueInfrastructures, };

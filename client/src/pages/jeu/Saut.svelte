@@ -74,6 +74,13 @@
     const d = p ? dureeSaut(p.id, maintenant) : null;
     return d === null ? null : { duree: d, kg: carburantSaut(flotte, d) };
   });
+  /** D989 : le retour par l'Iris, payé dans la monnaie de la planète de l'escale (D987). */
+  const peage = $derived.by(() => {
+    const p = ici ? planeteDe(ici) : null;
+    if (!p) return null;
+    const solde = p.id === vue.etat.planete ? vue.etat.tx : (vue.etat.devises[p.id] ?? 0);
+    return { planete: p.id, tx: catalogue.capitale.iris.peage_tx, solde };
+  });
   /** En escale : les combustibles qu'on peut charger ici, 100 kg d'un coup (ce qui rentre dans la
    *  soute), au cours de la ville (D600). */
   const LOT_KG = 100;
@@ -204,6 +211,15 @@
           <Lien vers={cheminSurface(planeteDe(ici)!.id)} classe="btn ghost rouge">
             {remplir(t.raider_ici, { de_planete: de(planetes[planeteDe(ici)!.id] ?? '') })}
           </Lien>
+        {/if}
+        {#if peage !== null}
+          <button
+            class="btn ghost"
+            disabled={jeu.occupe || peage.solde < peage.tx}
+            onclick={() => void agir({ type: 'rentrer_iris', flotte: numero }, t.parti_iris)}
+          >
+            {remplir(t.rentrer_iris, { tx: nombre(peage.tx), planete: planetes[peage.planete] ?? '', temps: duree(catalogue.capitale.iris.duree_s) })}
+          </button>
         {/if}
         {#if retour}
           <button

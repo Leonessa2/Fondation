@@ -160,6 +160,8 @@ pub struct VueBase {
     pub floresance: crate::prets::VueFloresance,
     /// D987 : les monnaies et le bureau de change.
     pub change: crate::change::VueChange,
+    /// D989 : l'Iris et les mines industrielles de la planète.
+    pub infrastructures: crate::infrastructures::VueInfrastructures,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -397,6 +399,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
     let bourse = crate::bourse::vue(d, &etat, maintenant);
     let floresance = crate::prets::vue(d, &etat, maintenant);
     let change = crate::change::vue(d, &etat, maintenant);
+    let infrastructures = crate::infrastructures::vue(d);
     VueBase {
         maintenant,
         etat,
@@ -425,6 +428,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         bourse,
         floresance,
         change,
+        infrastructures,
     }
 }
 

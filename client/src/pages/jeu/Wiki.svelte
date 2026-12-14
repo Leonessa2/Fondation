@@ -983,6 +983,20 @@
       puis le temps qui reste pendant le préavis) et d’où vient le courant : ce que la Centrale produit, ce que la Capitale offre (D877).
     </p>
 
+    <h3 id="wiki-iris">L’Iris et les mines industrielles (D989)</h3>
+    <p class="note">
+      L’<b>Iris</b>, porte de la Capitale (pictogramme doré à lames, sur la couche de la Capitale) : une flotte arrêtée
+      devant passe vers une Métropole d’une autre planète en {duree(c.capitale.iris.duree_s)}, sans voler ni carburant,
+      pour {nombre(c.capitale.iris.peage_tx)} TX. Passage officiel : pas d’alerte, pas d’interception. Une flotte qui ne vole
+      pas (un Logistique, un buggy) peut ainsi aller commercer ailleurs. Retour par l’Iris depuis l’escale, péage payé dans
+      la monnaie de cette planète (bureau de change).
+    </p>
+    <p class="note">
+      Les <b>mines industrielles</b>, près de Superviseurs (pictogramme doré à chevalement) : une flotte arrêtée devant y
+      achète leurs roches brutes, 100 kg à la fois, plus cher que leur rachat chez Sellr :
+      {c.capitale.mine.map((m) => m.article.map((a) => `${nomObjet(a.objet)} ${nombre(a.prix_tx, 1)} TX/kg`).join(', ')).join(' ; ')}.
+    </p>
+
     <h3 id="wiki-usines">Usines de la Capitale (D864)</h3>
     <div class="usines">
       {#each [{ src: BANNIERES.centrale, nom: 'Centrale impériale' }, { src: imagePompe, nom: 'Station des eaux' }, { src: imageGaz, nom: 'Usine à gaz' }, { src: imageMunitions, nom: 'Arsenal' }, { src: BANNIERES.raffinerie, nom: 'Raffinerie d’État' }] as u (u.nom)}

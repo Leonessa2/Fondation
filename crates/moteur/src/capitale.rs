@@ -48,6 +48,10 @@ pub struct FichierCapitale {
     pub prets: crate::prets::ReglesPrets,
     /// D987 : le bureau de change.
     pub change: crate::change::ReglesChange,
+    /// D989 : l'Iris et les mines industrielles.
+    pub iris: crate::infrastructures::ReglesIris,
+    #[serde(rename = "mine", default)]
+    pub mines: Vec<crate::infrastructures::FicheMine>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

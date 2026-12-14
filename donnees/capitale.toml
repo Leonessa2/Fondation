@@ -183,6 +183,48 @@ frais_bourse_pct = 1.0
 volatilite_pct = 1.0
 rappel = 0.08
 
+# D989 (Jonathan, 14/12, N9 : « Iris (une stargate verrouillée par un iris) sur la map surface ; des mines industrielles
+# qui vendent des roches brutes, chaque mine a deux ou trois gisements différents et vend très cher » ; « le Logistique,
+# pas d'hyperespace, peut utiliser l'Iris ») : l'Iris est près de la Capitale (decalage_u, en unités de carte) ; une
+# flotte arrêtée devant passe vers une Métropole d'une autre planète en duree_s, sans voler ni carburant, contre
+# peage_tx dans la monnaie de la planète d'où elle part (au retour : celle de son escale, D987). Les mines sont près
+# d'un Superviseur (son rang, modulo leur nombre) ; on y achète au kg avec une flotte arrêtée devant.
+# PROVISOIRE (Q-K187) : places, péage, durée, roches et prix (les roches brutes se revendent 0,2 à 0,4 TX/kg).
+[iris]
+decalage_u = [90.0, 0.0]
+peage_tx = 250
+duree_s = 600
+
+[[mine]]
+id = "mine_ferrifere"
+superviseur = 1
+decalage_u = [50.0, 0.0]
+article = [
+  { objet = "hematite", prix_tx = 0.9 },
+  { objet = "ilmenite", prix_tx = 1.1 },
+  { objet = "roche_titanifere", prix_tx = 1.3 },
+]
+
+[[mine]]
+id = "mine_legere"
+superviseur = 4
+decalage_u = [-50.0, 0.0]
+article = [
+  { objet = "bauxite", prix_tx = 1.1 },
+  { objet = "spodumene", prix_tx = 1.2 },
+  { objet = "monazite", prix_tx = 1.4 },
+]
+
+[[mine]]
+id = "mine_precieuse"
+superviseur = 7
+decalage_u = [50.0, 0.0]
+article = [
+  { objet = "minerai_aurifere", prix_tx = 1.5 },
+  { objet = "minerai_platinifere", prix_tx = 1.7 },
+  { objet = "kimberlite", prix_tx = 1.9 },
+]
+
 # D985 (Jonathan, 14/12, N4 et N7 ; Q12) : les prêts. Floresance (Capitale) prête à tous, un prêt à la fois : jusqu'à
 # plafond_base_tx + plafond_par_niveau_tx × le niveau de la base, sur une des durées, à un taux (intérêt de tout le prêt,
 # en % du capital) qui s'écarte chaque semaine de sa référence d'au plus variation_pct %. part_ventes_pct % de chaque

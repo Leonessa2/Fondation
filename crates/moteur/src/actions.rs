@@ -217,6 +217,22 @@ pub enum Action {
     Decharger {
         flotte: usize,
     },
+    /// D989 : passer l'Iris vers une Métropole d'une autre planète.
+    FranchirIris {
+        flotte: usize,
+        ville: String,
+    },
+    /// D989 : revenir par l'Iris depuis une escale.
+    RentrerIris {
+        flotte: usize,
+    },
+    /// D989 : acheter une roche à une mine industrielle, avec une flotte arrêtée devant.
+    AcheterMine {
+        flotte: usize,
+        mine: String,
+        objet: String,
+        quantite: f64,
+    },
     /// D988 : lancer une recherche (profondeur de l'Excavation, nappe de la Centrale).
     Rechercher {
         recherche: String,
@@ -1219,7 +1235,7 @@ fn flotte_arretee(etat: &mut EtatBase, flotte: usize) -> Result<&mut Flotte, Ref
 }
 
 /// Une flotte en escale sur une autre planète (D598), et la Métropole où elle est.
-fn flotte_en_escale(
+pub(crate) fn flotte_en_escale(
     etat: &mut EtatBase,
     flotte: usize,
     maintenant: i64,
@@ -3085,6 +3101,18 @@ fn appliquer(
             }
             Ok(())
         }
+        Action::FranchirIris { flotte, ville } => {
+            crate::infrastructures::franchir(d, etat, *flotte, ville, maintenant)
+        }
+        Action::RentrerIris { flotte } => {
+            crate::infrastructures::rentrer(d, etat, *flotte, maintenant)
+        }
+        Action::AcheterMine {
+            flotte,
+            mine,
+            objet,
+            quantite,
+        } => crate::infrastructures::acheter(d, etat, *flotte, mine, objet, *quantite),
         Action::Rechercher { recherche } => {
             crate::recherches::lancer(d, etat, recherche, maintenant)
         }

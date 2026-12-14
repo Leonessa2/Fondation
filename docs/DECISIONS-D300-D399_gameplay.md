@@ -291,3 +291,34 @@ raccord sur ce côté (rebord ouvert, petit chevron) ; un tapis nourri seulement
 **D352 · 14/12/2026 · Bouton du test refait** (autocritique demandée par Jonathan, 14/12) : le gros bouton rond « Lancer » devient
 un bouton rectangulaire « Regarder le test » qui dit son état (pause, reprendre, revoir, test impossible), avec l'avancement du
 test, « Un pas », « Début » et « Vitesse » écrits en toutes lettres. Il ne se confond plus avec « Produire ». Rien n'est codé.
+
+**D353 · 14/12/2026 · Un métal par produit** (Jonathan, 14/12, Q-ING23) : vis et plaques en fer, fils en cuivre seulement ; plus de
+produit « plaques et fils » mélangé. Le produit voulu fixe le lingot de l'entrée. Les produits ajoutés par D355 sont en fer
+(provisoire). Le métal jeté à la Poubelle part en débris de métal (Q-ING24, confirme D348). Rien n'est codé.
+
+**D354 · 14/12/2026 · La forme du bloc compte : Tronçonneuse et Refendeuse** (Jonathan, 14/12, Q-ING2 et Q-ING20) : un lingot =
+2 × 4 cubes. La **Tronçonneuse** coupe en travers (lingot → deux blocs 2 × 2 pour la Presse), la **Refendeuse** dans la longueur
+(lingot → deux barres 1 × 4). Une barre = 4 cubes alignés et peut sortir telle quelle (produit « Barres »). 2 × 1 = fil
+(Tréfileuse), 1 × 1 = vis. Les deux machines remplacent la Découpeuse. Rien n'est codé.
+
+**D355 · 14/12/2026 · Formeuse à matrices, tuyaux et poutres** (Jonathan, 14/12) : le Moule à vis devient la **Formeuse**, dans
+laquelle on insère une matrice : Matrice Vis (un cube), Matrice Disque (ne prend que des plaques → disque cranté). Nouveaux produits
+voulus par Jonathan « comme Satisfactory » : tuyaux (plaque roulée) et poutres (lingot entier profilé) ; choix provisoire : ce sont
+deux matrices de la Formeuse (Tuyau, Poutre) plutôt que deux machines (Q-ING25). Rien n'est codé.
+
+**D356 · 14/12/2026 · Temps et coût d'une production** (Jonathan, 14/12, Q-ING5) : le coût en MW et CPU dépend des machines
+utilisées ; le temps dépend d'une valeur de base de la pièce attendue, de la surface utilisée et du niveau du bâtiment. Formule et
+valeurs de base provisoires dans la maquette (Q-ING26). Rien n'est codé.
+
+**D357 · 14/12/2026 · Réponses diverses sur les lignes** (Jonathan, 14/12) : les pièces passent de la Façonneuse à l'Assembleuse
+par l'Entrepôt (Q-ING21) ; on peut reconfigurer une ligne pendant qu'elle produit, la production en cours garde l'ancienne
+sauvegarde (Q-ING19) ; une machine retirée revient aussitôt au stock (Q-ING6) ; le CPU des bras vient du personnel du bâtiment
+(Q-ING18) ; chacun monte ses lignes, pas de partage de configuration pour l'instant (Q-ING8) ; classement planétaire par produit
+de la meilleure ligne de chaque Worker (Q-ING7). Bannière de l'Assembleuse : image libre trouvée en ligne, à proposer (Q-ING22).
+Rien n'est codé.
+
+**D358 · 14/12/2026 · Les Workers fabriquent les machines, par générations** (Jonathan, 14/12, Q-ING9 et Q-ING16) : les produits
+de l'Assembleuse viennent des recettes du jeu ; il y a des générations de machines que les Workers pourront produire eux-mêmes
+(exemple : la Façonneuse fait un disque cranté et des plaques, avec des vis et de l'électronique on assemble une découpeuse),
+dans l'esprit de Satisfactory. On peut aussi les acheter à une nouvelle enseigne industrielle de la Métropole. À détailler
+(liste des pièces et des générations, enseigne et prix). Rien n'est codé.
