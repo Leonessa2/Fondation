@@ -5028,7 +5028,9 @@ async fn les_lignes_des_superviseurs(base: PgPool) {
         .await
         .unwrap();
     let tresor_avant: i64 = sqlx::query_scalar(
-        "select coalesce(sum(tx), 0)::bigint from tresor where planete = 'teide'",
+        "select ((select coalesce(sum(tx), 0) from tresor where planete = 'teide') \
+         + (select coalesce(sum(tx), 0) from chantiers where planete = 'teide' \
+            and id like 'superviseur_gare@%'))::bigint",
     )
     .fetch_one(&base)
     .await
@@ -5044,12 +5046,22 @@ async fn les_lignes_des_superviseurs(base: PgPool) {
     assert_eq!(prise.statut, StatusCode::OK, "{:?}", prise.corps);
     assert_eq!(prise.corps["etat"]["tx"].as_i64().unwrap(), 5_000 - estime);
     let tresor_apres: i64 = sqlx::query_scalar(
-        "select coalesce(sum(tx), 0)::bigint from tresor where planete = 'teide'",
+        "select ((select coalesce(sum(tx), 0) from tresor where planete = 'teide') \
+         + (select coalesce(sum(tx), 0) from chantiers where planete = 'teide' \
+            and id like 'superviseur_gare@%'))::bigint",
     )
     .fetch_one(&base)
     .await
     .unwrap();
+    // D955 : le péage va aux chantiers de la Gare des régions traversées (le surplus au Trésor) : rien ne se perd.
     assert_eq!(tresor_apres - tresor_avant, estime);
+    let gares: i64 = sqlx::query_scalar(
+        "select coalesce(sum(tx), 0)::bigint from chantiers where planete = 'teide' and id like 'superviseur_gare@%'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert!(gares > 0, "le péage nourrit les Gares");
     let (route, peage): (Vec<i32>, i64) =
         sqlx::query_as("select route, peage_tx from courses where id = $1::uuid")
             .bind(&id)

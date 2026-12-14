@@ -188,3 +188,74 @@ pub async fn abonner(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
     transaction.commit().await?;
     Ok(moi.reponse(&etat, &connecte))
 }
+
+/// D955 (Jonathan, 14/12 : le péage va « à la région ») : le péage d'une course va, Superviseur par Superviseur, au
+/// chantier de la Gare de sa région (D937) : les péages font monter ses lignes. Chaque part entre comme TX dans ce qu'il
+/// manque au chantier pour son prochain niveau ; il passe le niveau si ses plaques sont déjà réunies. Ce qui dépasse
+/// (chantier au maximum, ou TX déjà réunis) va au Trésor de la planète.
+pub(crate) async fn verser_peage(
+    c: &mut sqlx::PgConnection,
+    d: &Donnees,
+    planete: &str,
+    route: &[usize],
+    peage: i64,
+) -> Resultat<()> {
+    if peage <= 0 || route.is_empty() {
+        return Ok(());
+    }
+    let fiche = d
+        .chantiers
+        .chantiers
+        .iter()
+        .find(|f| f.id == moteur::batiments_etat::GARE);
+    let n = route.len() as i64;
+    let mut au_tresor = 0;
+    for (i, &k) in route.iter().enumerate() {
+        // Le reste de la division va à la première part.
+        let part = peage / n + if i == 0 { peage % n } else { 0 };
+        let (Some(fiche), Some(region)) = (fiche, moteur::regions::du_superviseur(d, k)) else {
+            au_tresor += part;
+            continue;
+        };
+        let cle = moteur::regions::cle(&fiche.id, &region);
+        let ligne: Option<(i32, i64, f64)> = sqlx::query_as(
+            "select niveau, tx, quantite from chantiers where planete = $1 and id = $2 for update",
+        )
+        .bind(planete)
+        .bind(&cle)
+        .fetch_optional(&mut *c)
+        .await?;
+        let (niveau, tx, quantite) = ligne.unwrap_or((0, 0, 0.0));
+        let Some(besoin) = fiche.besoin(u32::try_from(niveau).unwrap_or(0)) else {
+            au_tresor += part;
+            continue;
+        };
+        let donne = part.min((besoin.tx - tx).max(0));
+        au_tresor += part - donne;
+        if donne <= 0 {
+            continue;
+        }
+        let (niveau, tx, quantite) =
+            if tx + donne >= besoin.tx && quantite >= besoin.quantite - 1e-9 {
+                (niveau + 1, 0, 0.0)
+            } else {
+                (niveau, tx + donne, quantite)
+            };
+        sqlx::query(
+            "insert into chantiers (planete, id, niveau, tx, quantite) values ($1, $2, $3, $4, $5) \
+             on conflict (planete, id) do update set niveau = excluded.niveau, tx = excluded.tx, \
+             quantite = excluded.quantite",
+        )
+        .bind(planete)
+        .bind(&cle)
+        .bind(niveau)
+        .bind(tx)
+        .bind(quantite)
+        .execute(&mut *c)
+        .await?;
+    }
+    if au_tresor > 0 {
+        crate::bases::mouvement_tresor(&mut *c, planete, au_tresor).await?;
+    }
+    Ok(())
+}

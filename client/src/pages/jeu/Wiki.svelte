@@ -252,7 +252,8 @@
       en proportion. Les autres planètes sabotent ainsi la logistique ; un Superviseur ne se détruit pas, il se répare. Un
       train va de gare en gare par les Superviseurs ouverts (tronçons de {nombre(c.ligues.lignes.portee_u / 10)} km au plus) ;
       si un Superviseur de sa route est plein, il attend en gare une ligne libre ; sans route, la course ne se prend pas.
-      Le Logistic paie {c.ligues.lignes.peage_tx} TX de péage par Superviseur traversé (au Trésor), moitié moins pour ses
+      Le Logistic paie {c.ligues.lignes.peage_tx} TX de péage par Superviseur traversé, versés au chantier de la Gare de sa
+      région (D955 : les péages font monter ses lignes ; le surplus va au Trésor), moitié moins pour ses
       propres colis, rien s’il est abonné ({nombre(c.ligues.lignes.abonnement_tx)} TX, {c.ligues.lignes.abonnement_jours} jours).
       Le service public ne paie pas.
     </p>

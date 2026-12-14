@@ -497,3 +497,11 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Défense du train** (Q-K164) : la planète du train peut **intercepter le pilleur**. Ses colons voient la flotte du pilleur en route vers le train et peuvent lui couper la route, comme pour un raid (D688). Pas d'escorte ni de prime pour l'instant.
 - **Péages** (Q-K165) : ils vont **à la région** du Superviseur traversé, pas au Trésor de la planète.
 - **Trains de la Capitale** (Q-K166) : ils sont **visibles et pillables** par les autres planètes, comme ceux des Logistic.
+
+**D956 · 14/12/2026 · Le péage va à la région (D955 codé, 1/4)** :
+- Le péage d'une course est partagé entre les Superviseurs de sa route.
+- Chaque part va au chantier de la Gare de la région du Superviseur (`superviseur_gare@région`, D937), comme des TX donnés au projet. Il passe le niveau si ses plaques sont déjà réunies : les péages font ainsi monter les lignes de la région.
+- Ce qui dépasse le besoin en TX du niveau, ou un chantier au maximum, va au Trésor.
+- Aucun don n'est inscrit au nom du Logistic (ce n'est pas un don).
+- L'abonnement va toujours au Trésor. PROVISOIRE (Q-K167).
+- Test : `les_lignes_des_superviseurs` vérifie que le péage entier arrive (Gares plus Trésor) et que les Gares en reçoivent.

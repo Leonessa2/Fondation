@@ -895,7 +895,7 @@ pub async fn prendre(
     let occupees = crate::lignes::occupees(&mut transaction, &moi.planete, moi.instant).await?;
     let pas_avant =
         moteur::lignes::premier_depart(prevu, duree, &route, &occupees, &|k| lignes.places(k));
-    // Le péage de chaque Superviseur traversé, au Trésor ; rien pour un abonné, moins pour son propre colis.
+    // Le péage de chaque Superviseur traversé (D955 : à sa région) ; rien pour un abonné, moins pour son propre colis.
     let abonne = moi.etat.abonnement_lignes > moi.instant;
     let peage = moteur::lignes::peage(rl, &route, abonne, expediteur == Some(moi.id));
     if moi.etat.tx < peage {
@@ -913,9 +913,8 @@ pub async fn prendre(
     )
     .map_err(regle)?;
     moi.etat.tx -= peage;
-    if peage > 0 {
-        crate::bases::mouvement_tresor(&mut transaction, &moi.planete, peage).await?;
-    }
+    // D955 : le péage va aux chantiers de la Gare des régions traversées.
+    crate::lignes::verser_peage(&mut transaction, d, &moi.planete, &route, peage).await?;
     let route_db: Vec<i32> = route
         .iter()
         .filter_map(|&k| i32::try_from(k).ok())

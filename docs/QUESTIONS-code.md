@@ -262,3 +262,5 @@ Le péage doit-il aller au Trésor, ou à la région du Superviseur ?
 4. Ses trains ne se pillent pas.
 
 Faut-il que les autres planètes puissent piller aussi les trains de la Capitale ?
+
+**Q-K167 · 14/12/2026 · Le péage à la région (D956)** — Choix provisoires : le péage nourrit le chantier de la Gare de la région, en TX (le surplus au Trésor) ; l'abonnement reste au Trésor. Faut-il qu'il aille à un autre bâtiment de la région, ou que l'abonnement soit partagé entre les régions ?
