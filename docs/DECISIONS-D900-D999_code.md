@@ -560,3 +560,10 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Trains de la Capitale** (Q-K169) : **à la vitesse d'un train**. Chaque étape dure le temps d'un train entre les deux gares, et non plus 1 à 2 minutes : plus exposés, au prix d'un ravitaillement du front un peu plus lent.
 - **Convoi après le dépôt** (Q-K170) : la flotte **reste en gare**, comme aujourd'hui ; le joueur la renvoie où il veut.
 - **Production** : pas encore. La refonte du train (D948 à D960) reste sur le site de test, pour qu'il l'essaie.
+
+**D962 · 14/12/2026 · Le sonar et la vitesse des trains de la Capitale (D961 codé)** :
+- **Pilleurs au sonar** : la liste des pilleurs de trains et de convois (`/api/pilleurs-trains`) ne montre que ceux qu'un Superviseur en service repère (Radar de sa région, rien pendant un Blackout), ou qu'une de mes flottes a eus dans son rayon. C'est le même calcul que pour les pillards de raids (D826, D844, D851).
+- **Interception** : on ne coupe la route que d'un pilleur vu (refus « pillard_cache », comme pour un raid).
+- **Trains de la Capitale à la vitesse d'un train** : chaque étape d'un lot dure le temps du train à vide entre les deux nœuds (ou jusqu'au bastion pour livrer), au moins `relais_s` (`livraison_s`) (`logistique::duree_etape`). La prévision `duree_route` (le ravitaillement attendu des bastions) suit.
+- **Tests** : moteur 544 (les tests de l'acheminement comptent avec ces durées), serveur 103 + 42.
+- **Pas fait** : un parcours où le pilleur reste caché, car le banc d'essai force le repérage.

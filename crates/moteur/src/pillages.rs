@@ -95,11 +95,14 @@ pub fn train_capitale(
     let (vers, fin) = (lot.vers.as_ref()?, lot.fini_le?);
     let r = &d.front.logistique;
     let de = crate::logistique::point(d, &lot.noeud)?;
-    let (point_vers, duree) = if vers == crate::logistique::LIVRER {
-        (d.carte.bastions.get(lot.bastion)?.point, r.livraison_s)
+    let bastion = d.carte.bastions.get(lot.bastion)?.point;
+    let point_vers = if vers == crate::logistique::LIVRER {
+        bastion
     } else {
-        (crate::logistique::point(d, vers)?, r.relais_s)
+        crate::logistique::point(d, vers)?
     };
+    // D961 : l'étape dure le temps d'un train.
+    let duree = crate::logistique::duree_etape(d, r, &lot.noeud, vers, bastion);
     let t = &d.ligues.train;
     let mut munitions = BTreeMap::new();
     for objet in &t.capitale_tourelles {

@@ -713,11 +713,16 @@ fn pillage_en_cours<'a>(
 pub async fn pilleurs(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Json<PilleursVus>> {
     let maintenant = maintenant_ms().div_euclid(1000);
     let mut connexion = etat.base.acquire().await?;
-    let planete: String = sqlx::query_scalar("select planete from bases where compte_id = $1")
-        .bind(connecte.compte_id)
-        .fetch_optional(&mut *connexion)
-        .await?
-        .ok_or(ErreurApi::Introuvable)?;
+    let (planete, mon_etat): (String, String) =
+        sqlx::query_as("select planete, etat::text from bases where compte_id = $1")
+            .bind(connecte.compte_id)
+            .fetch_optional(&mut *connexion)
+            .await?
+            .ok_or(ErreurApi::Introuvable)?;
+    let moi = lire_etat(&mon_etat).ok();
+    // D961 : le sonar des Superviseurs (et le Radar de leur région) ; lus une fois.
+    let etats = crate::superviseurs::etats(&mut connexion, &planete, maintenant).await?;
+    let radar = crate::superviseurs::regles_radar(&mut connexion, &planete).await?;
     // D958 : un pillage vise une course, ou un train de la Capitale (`capitale:N`).
     type Ligne = (i64, String, i32, String, String, String, String);
     let lignes: Vec<Ligne> = sqlx::query_as(
@@ -749,6 +754,24 @@ pub async fn pilleurs(State(etat): State<Etat>, connecte: Connecte) -> Resultat<
         let Some(&depuis) = ici.carte.villes.get(&saut.ville) else {
             continue;
         };
+        // D961 (Jonathan, 14/12 : « au sonar seulement », comme les raids, D826) : vu d'un Superviseur en service qui
+        // le repère, ou d'une de mes flottes.
+        let vole = base
+            .flottes
+            .get(usize::try_from(flotte).unwrap_or(usize::MAX))
+            .is_some_and(|f| f.vole(base.donnees()));
+        if !vu(
+            &etat,
+            ici,
+            moi.as_ref(),
+            depuis,
+            p,
+            (vole, id),
+            maintenant,
+            (&radar, &etats),
+        ) {
+            continue;
+        }
         pilleurs.push(PilleurVu {
             pillage: id,
             pilleur,
@@ -764,6 +787,48 @@ pub async fn pilleurs(State(etat): State<Etat>, connecte: Connecte) -> Resultat<
         maintenant,
         pilleurs,
     }))
+}
+
+/// D961 : le pilleur est-il vu de la planète du train ? Comme un pillard de raid (D826, D844, D851) : repéré par le
+/// sonar d'un Superviseur en service (pas pendant un Blackout), ou dans le rayon d'une de mes flottes.
+#[allow(clippy::too_many_arguments)]
+fn vu(
+    etat: &Etat,
+    ici: &moteur::donnees::Donnees,
+    moi: Option<&moteur::etat::EtatBase>,
+    depuis: [f64; 2],
+    p: &moteur::pillages::PillageTrain,
+    (vole, graine): (bool, i64),
+    instant: i64,
+    (radar, etats): (
+        &moteur::superviseurs::ReglesSuperviseurs,
+        &[moteur::superviseurs::EtatSuperviseur],
+    ),
+) -> bool {
+    let route = moteur::raids::RaidEnRoute {
+        base: String::new(),
+        nom: p.logistic.clone(),
+        point: p.point,
+        depart: p.depart,
+        arrivee: p.rencontre,
+        demi_tour: None,
+    };
+    if moi.is_some_and(|m| {
+        moteur::raids::vu_par_mes_flottes(ici, m, depuis, &route, instant).is_some()
+    }) {
+        return true;
+    }
+    crate::raids::sur_le_sonar(
+        etat.config.reperage_pct,
+        radar,
+        ici,
+        depuis,
+        &route,
+        vole,
+        graine,
+        instant,
+        etats,
+    )
 }
 
 /// `POST /api/intercepter-pilleur` — une flotte armée de la planète du train coupe la route du pilleur. Le combat se
@@ -865,6 +930,27 @@ pub async fn intercepter(
     };
     let mut base = lire_etat(&moi.4)?;
     moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
+    // D961 : on n'intercepte que le pilleur qu'on voit.
+    {
+        let etats = crate::superviseurs::etats(&mut transaction, &moi.3, instant).await?;
+        let radar = crate::superviseurs::regles_radar(&mut transaction, &moi.3).await?;
+        let vole = base_pilleur
+            .flottes
+            .get(flotte_pilleur)
+            .is_some_and(|f| f.vole(base_pilleur.donnees()));
+        if !vu(
+            &etat,
+            ici,
+            Some(&base),
+            depuis,
+            &pillage,
+            (vole, demande.pillage),
+            instant,
+            (&radar, &etats),
+        ) {
+            return Err(ErreurApi::Regle("pillard_cache".into()));
+        }
+    }
     let d = base.donnees();
     let (trajet, point, quand) =
         moteur::pillages::rattraper(d, &base, demande.flotte, depuis, &pillage, instant)

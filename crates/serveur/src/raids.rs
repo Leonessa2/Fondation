@@ -1193,7 +1193,7 @@ fn raid_en_route(
 /// pendant un Blackout (D811). `graine` : l'identifiant du raid, pour que les tirages ne changent pas ;
 /// `forcee` : la chance de repérage d'essai (`REPERAGE_PCT`).
 #[allow(clippy::too_many_arguments)]
-fn sur_le_sonar(
+pub(crate) fn sur_le_sonar(
     forcee: Option<f64>,
     radar: &ReglesSuperviseurs,
     d: &moteur::donnees::Donnees,

@@ -323,7 +323,12 @@ mod tests {
         lot.lots[0].fini_le = Some(1_000);
         let (train, contenu) = crate::pillages::train_capitale(d, &lot.lots[0]).unwrap();
         assert_eq!(train.arrivee, 1_000);
-        assert_eq!(train.depart, 1_000 - r.relais_s);
+        // D961 : l'étape dure le temps d'un train entre les deux Superviseurs, au moins le relais.
+        let duree =
+            crate::fret::duree_points_s(d, d.carte.superviseurs[0], d.carte.superviseurs[1])
+                .max(r.relais_s);
+        assert_eq!(train.depart, 1_000 - duree);
+        assert!(duree >= r.relais_s);
         assert_eq!(train.tourelles, d.ligues.train.capitale_tourelles);
         assert_eq!(contenu["munitions"], 80.0);
         assert_eq!(contenu["plaque"], 3.0);

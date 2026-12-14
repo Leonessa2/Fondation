@@ -541,6 +541,12 @@ fn secondes(d: &Donnees, kmh: f64, de: Point, vers: Point, detour: f64) -> i64 {
     (distance(de, vers) * detour / u_s).ceil() as i64
 }
 
+/// D961 : le temps du train à vide d'un point à l'autre (les étapes des trains de la Capitale).
+pub fn duree_points_s(d: &Donnees, de: Point, vers: Point) -> i64 {
+    let r = &d.ligues.train;
+    secondes(d, r.vitesse_kmh, de, vers, r.detour)
+}
+
 /// Le temps du train d'une gare à l'autre, à vide et sans tourelle.
 pub fn duree_s(d: &Donnees, de: &str, vers: &str) -> i64 {
     duree_vitesse_s(d, d.ligues.train.vitesse_kmh, de, vers)

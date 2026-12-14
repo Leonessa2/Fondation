@@ -384,8 +384,14 @@ pub fn route(d: &Donnees, depuis: &str, bastion: Point) -> Vec<String> {
 /// Le temps qu'il faut à un lot qui part de `depuis` pour arriver au bastion, sans panne ni bouchon.
 pub fn duree_route(d: &Donnees, depuis: &str, bastion: Point) -> i64 {
     let r = &d.front.logistique;
-    let etapes = route(d, depuis, bastion).len() as i64;
-    (etapes - 1).max(0) * r.relais_s + r.livraison_s
+    let chemin = route(d, depuis, bastion);
+    // D961 : chaque étape au pas d'un train, puis la livraison du dernier nœud.
+    let relais: i64 = chemin
+        .windows(2)
+        .map(|p| duree_etape(d, r, &p[0], &p[1], bastion))
+        .sum();
+    let dernier = chemin.last().map_or(depuis, String::as_str);
+    relais + duree_etape(d, r, dernier, LIVRER, bastion)
 }
 
 /// Fait voyager les lots jusqu'à `a`. `hs(nœud, t)` : le nœud est-il hors service à `t` ? `envoi(t)` : les lots
@@ -490,11 +496,7 @@ pub fn avancer(
                             && charges.get(id).copied().unwrap_or(0) >= r.capacite_de(id))
                 };
                 if let Some(vers) = suivant(d, &noeud, cible, &mut bloque) {
-                    let duree = if vers == LIVRER {
-                        r.livraison_s
-                    } else {
-                        r.relais_s
-                    };
+                    let duree = duree_etape(d, r, &noeud, &vers, cible);
                     log.lots[k].vers = Some(vers);
                     log.lots[k].fini_le = Some(t + duree);
                     parti = true;
@@ -529,6 +531,26 @@ pub fn avancer(
     }
     log.maj_le = a;
     arrivees
+}
+
+/// D961 (Jonathan, 14/12 : les trains de la Capitale « à la vitesse d'un train ») : la durée d'une étape d'un lot, de
+/// `noeud` à `vers` (un autre nœud, ou `LIVRER` au bastion en `bastion`) : le temps du train à vide entre les deux,
+/// au moins `relais_s` (ou `livraison_s` pour livrer).
+pub fn duree_etape(
+    d: &Donnees,
+    r: &ReglesLogistique,
+    noeud: &str,
+    vers: &str,
+    bastion: Point,
+) -> i64 {
+    let (de, a, plancher) = match (point(d, noeud), vers == LIVRER) {
+        (Some(de), true) => (de, Some(bastion), r.livraison_s),
+        (Some(de), false) => (de, point(d, vers), r.relais_s),
+        (None, livrer) => return if livrer { r.livraison_s } else { r.relais_s },
+    };
+    a.map_or(plancher, |a| {
+        crate::fret::duree_points_s(d, de, a).max(plancher)
+    })
 }
 
 /// Un Superviseur traite un lot à la fois ; la Capitale et les Métropoles les font tous partir ensemble.
@@ -598,7 +620,9 @@ mod tests {
         let dernier = chemin.last().unwrap().clone();
         let r = &d.front.logistique;
         // Le dernier Superviseur tombe dès qu'il a reçu le lot, jusqu'à t = 10 000.
-        let arrive_chez_lui = (chemin.len() as i64 - 1) * r.relais_s;
+        let pb = d.carte.bastions[b].point;
+        let arrive_chez_lui =
+            duree_route(d, CAPITALE, pb) - duree_etape(d, r, &dernier, LIVRER, pb);
         let panne = |id: &str, t: i64| id == dernier && t >= arrive_chez_lui && t < 10_000;
         let mut log = Logistique::neuve(r, 0);
         log.deposer(CAPITALE.into(), b, 400.0, 200.0, 0.0, None, 0);

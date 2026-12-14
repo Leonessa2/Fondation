@@ -243,7 +243,7 @@
       tirent avec les munitions à bord (jusqu’à {nombre(c.ligues.train.munitions_max_kg)} kg, réglées en gare) et gardent la
       motrice. Si elle tombe, la course est pillée à l’heure de la rencontre : l’expéditeur perd son colis sans
       remboursement, le Logistic n’est pas payé, et la flotte emporte ce qui tient dans sa soute. La planète du train
-      (D957) voit les pilleurs en route sur sa carte : une flotte armée peut leur couper la route avant le train ; un
+      (D957, D961 : au sonar des Superviseurs, ou si une de ses flottes les a vus) voit les pilleurs en route sur sa carte : une flotte armée peut leur couper la route avant le train ; un
       pilleur tombé ne pille pas, et le colis continue.
     </p>
     <p class="note">
@@ -265,8 +265,7 @@
       ces lignes-là manquent alors aux joueurs. Ils ne paient pas de péage. Un Superviseur sans ligne ouverte (75 % de
       dégâts ou plus) bloque aussi ses trains : saboter les Superviseurs coupe le ravitaillement des bastions. Depuis D958,
       les autres planètes les voient et les pillent comme ceux des Logistic (deux tourelles par train) ; pillé, le lot
-      n’arrive jamais au bastion. Leurs étapes sont courtes : on rattrape surtout ceux qui quittent la Métropole de son
-      escale.
+      n’arrive jamais au bastion. D961 : leurs étapes durent le temps d’un train entre les deux gares.
     </p>
     <p class="note">
       <b>Le train ravitaille le front</b> (D946) : depuis le Quai, un Logistic charge munitions, carburant et plaques de son
