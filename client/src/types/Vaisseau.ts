@@ -17,4 +17,8 @@ contenus: { [key in string]: { [key in string]: number } },
  * Niveau de chaque emplacement amélioré (équipement, ou « soute ») ; absent : le niveau
  * d'usine. Le niveau reste à l'emplacement quand on démonte l'équipement (D547).
  */
-niveaux: { [key in string]: number }, };
+niveaux: { [key in string]: number }, 
+/**
+ * D969 : fin de la recharge de chaque emplacement amélioré (équipement, ou « soute »), en secondes.
+ */
+recharges?: Partial<Record<string, number>>, };

@@ -8,4 +8,9 @@ remorquage_tx: number,
 /**
  * Amélioration des équipements de véhicule (D547).
  */
-amelioration_tx: number, croissance_cout: number, croissance_stockage: number, niveau_max: number, };
+amelioration_tx: number, croissance_cout: number, croissance_stockage: number, niveau_max: number, 
+/**
+ * D969 : la recharge après l'amélioration d'un équipement, comme celle d'un bâtiment de la colonie (D854) :
+ * `amelioration_recharge_s × croissance_recharge^(niveau atteint - 2)`, en secondes réelles.
+ */
+amelioration_recharge_s: number, croissance_recharge: number, };

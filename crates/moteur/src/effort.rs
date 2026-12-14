@@ -333,6 +333,7 @@ mod tests {
             degats_pct: 0.0,
             contenus: Default::default(),
             niveaux: Default::default(),
+            recharges: Default::default(),
         });
         etat.flottes.clear();
         etat.flottes.push(f);

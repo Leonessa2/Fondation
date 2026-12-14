@@ -2174,6 +2174,11 @@ fn appliquer(
             equipement,
         } => {
             let tx = etat.tx;
+            let tutoriel = etat.tutoriel;
+            let vitesse_chantier = (1.0
+                + f64::from(etat.niveau(IdBatiment::Chantier))
+                    * d.batiments.regles.chantier_vitesse_par_niveau)
+                .max(1e-9);
             let choisie = {
                 let base = etat.position(d);
                 flotte_sur_place(d, etat, *flotte, base)?
@@ -2189,11 +2194,30 @@ fn appliquer(
             if niveau >= d.flottes.regles.niveau_max {
                 return Err(Refus::NiveauMax);
             }
+            // D969 : une recharge entre deux améliorations, comme les bâtiments de la colonie.
+            if vaisseau
+                .recharges
+                .get(equipement)
+                .is_some_and(|&fin| maintenant < fin)
+            {
+                return Err(Refus::RechargeEnCours);
+            }
             let cout = vaisseau.cout_amelioration(d, equipement);
             if tx < cout {
                 return Err(Refus::TxInsuffisants);
             }
+            let recharge = if tutoriel < TUTO_LIBRE {
+                0
+            } else {
+                (vaisseau.recharge_amelioration_s(d, equipement) / vitesse_chantier).round() as i64
+            };
             vaisseau.niveaux.insert(equipement.clone(), niveau + 1);
+            vaisseau.recharges.retain(|_, &mut fin| fin > maintenant);
+            if recharge > 0 {
+                vaisseau
+                    .recharges
+                    .insert(equipement.clone(), maintenant + recharge);
+            }
             etat.tx -= cout;
             Ok(())
         }
@@ -6683,9 +6707,16 @@ mod tests {
             jouer(&mut etat, &up("veh_combat"), T0),
             Err(Refus::ObjetAbsent)
         );
-        etat.tx = 10;
+        // D969 : une recharge avant la suivante (1 min vers le niveau 2, sans Chantier plus rapide).
         assert_eq!(
             jouer(&mut etat, &up("soute"), T0),
+            Err(Refus::RechargeEnCours)
+        );
+        let fin = etat.flottes[0].vaisseaux[0].recharges["soute"];
+        assert!(fin > T0 && fin <= T0 + 60, "{}", fin - T0);
+        etat.tx = 10;
+        assert_eq!(
+            jouer(&mut etat, &up("soute"), fin),
             Err(Refus::TxInsuffisants)
         );
     }

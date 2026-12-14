@@ -387,7 +387,13 @@
       Propulseur (Moteur A8). <b>Terrestre</b> : Moteur (Moteur M4). Un véhicule a un seul Moteur ou Propulseur. Le châssis porte son
       propre poids : le Moteur ou le Propulseur soulève le reste (Bâtiments-Véhicule, leur contenu, la soute). Amélioration d’un Bâtiment-Véhicule
       ou de la soute : {nombre(c.flottes.regles.amelioration_tx)} TX × {nombre(c.flottes.regles.croissance_cout, 2)}^(niveau − 1), stockage ×
-      {nombre(c.flottes.regles.croissance_stockage, 2)} par niveau, niveau {c.flottes.regles.niveau_max} au plus.
+      {nombre(c.flottes.regles.croissance_stockage, 2)} par niveau, niveau {c.flottes.regles.niveau_max} au plus. Après chaque amélioration, l’emplacement
+      se recharge avant la suivante (D969, comme les bâtiments de la colonie) : {nombre(c.flottes.regles.amelioration_recharge_s)} s ×
+      {nombre(c.flottes.regles.croissance_recharge, 2)}^(niveau atteint − 2), divisé par la vitesse du Chantier ; rien pendant la prise en main.
+      Dans la vue d’un véhicule, un clic sur une pièce de la soute ouvre le panneau « Installer » (un Bâtiment-Véhicule) ou « Activer »
+      (ce qui se range dans l’un d’eux, comme le Moteur M4) ; le bouton « Équipement » d’un Bâtiment-Véhicule ouvre le panneau qui
+      l’améliore ou le démonte. La fiche du véhicule dit son attaque (selon ce qu’il porte), son armure (celle de son type) et le passif
+      des équipiers allumés à bord. Les véhicules d’une même flotte arrêtée s’échangent ce que portent leurs stockages (D968).
     </p>
     <table>
       <thead><tr><th></th><th>Bâtiment-Véhicule</th><th>Groupe</th><th>Indispensable</th><th>Prend</th><th>Stockage</th><th>Accueille</th></tr></thead>

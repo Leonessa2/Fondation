@@ -18,6 +18,7 @@
     escale,
     estA,
     ficheEquipement,
+    ficheVaisseau,
     manquants,
     masseFlotte,
     melangePossible,
@@ -41,7 +42,8 @@
   import { dessinObjet, SIGNES } from '../../lib/icones';
   import { IMAGES, photoObjet } from '../../lib/images';
   import { basculer as ouvrirFiche, estSelection, ui } from '../../lib/interface.svelte';
-  import { ficheEquipier, formeDe, gainNavigation } from '../../lib/equipage';
+  import { actif, effetEquipier, ficheEquipier, formeDe, gainNavigation } from '../../lib/equipage';
+  import { lireTourelle } from '../../lib/tourelles';
   import Lien from '../../lib/Lien.svelte';
   import ImageObjet from './ImageObjet.svelte';
   import Repere from '../../lib/Repere.svelte';
@@ -125,14 +127,40 @@
       puissance: liste.some((a) => a.puissance > 0),
     };
   }
+  /** D969 (Jonathan, 14/12) : un clic sur une pièce ouvre le panneau « Installer » (ou « Activer ») ; rien ne
+   *  s'installe d'office. */
   function monter(objet: string) {
     if (!vehicule) return;
-    const dans = vehicule && !ficheEquipement(objet) ? rangementDe(vehicule, objet) : null;
-    const message = dans
-      ? remplir(tv.range, { nom: nomObjet(objet), dans: nomObjet(dans) })
-      : remplir(tv.monte, { nom: nomObjet(objet) });
-    void agir({ type: 'monter_equipement', flotte: numero, position: rang, objet }, message);
+    ouvrirFiche({ genre: 'installer', flotte: numero, position: rang, objet });
   }
+  /** D969 : les types d'attaque du véhicule (ce que portent ses équipements : tourelles, armes de bord) et son
+   *  armure (celle de son type, D841). */
+  const typesAttaque = $derived.by((): string[] => {
+    if (!vehicule) return [];
+    const types = new Set<string>();
+    for (const id of vehicule.equipements) {
+      for (const [objet, q] of Object.entries(vehicule.contenus[id] ?? {})) {
+        const puissance = jeu.catalogue!.flottes.apport.find((a) => a.objet === objet)?.puissance ?? 0;
+        if ((q ?? 0) > 0 && puissance > 0) types.add(lireTourelle(jeu.catalogue!, objet)?.famille.attaque ?? 'normale');
+      }
+    }
+    return [...types];
+  });
+  const armure = $derived(vehicule ? (ficheVaisseau(vehicule.modele)?.armure ?? null) : null);
+  /** D969 : les passifs d'équipage qui agissent (équipier à bord de ce véhicule, compétence allumée, en forme). */
+  const passifs = $derived(
+    vehicule
+      ? jeu.catalogue!.flottes.equipier.filter(
+          (e) =>
+            actif(vue, e.id) &&
+            formeDe(vue, e.id) > 0 &&
+            vehicule!.equipements.some((id) => (vehicule!.contenus[id]?.[e.id] ?? 0) > 0.5),
+        )
+      : [],
+  );
+  const attaquesNoms: Record<string, string> = textes.jeu.armes.attaques;
+  const armuresNoms: Record<string, string> = textes.jeu.armes.armures;
+  const competences: Record<string, string> = textes.jeu.equipage.competences;
   /** Vrai si cette pièce de la soute s'installe dans ce véhicule : un équipement qu'il n'a pas,
    *  ou ce qui se range dans l'un de ses équipements (D546). */
   function installable(v: Vaisseau, objet: string): boolean {
@@ -187,14 +215,12 @@
     {@const cout = coutAmelioration(vehicule, id)}
     {@const sel = { genre: 'equipement' as const, flotte: numero, position: rang, equipement: id }}
     <!-- Les boutons ouvrent la fiche dans le visiophone : prix, effet, confirmation (D548). -->
+    <!-- D969 (Jonathan, 14/12) : un seul bouton « Équipement » ; le panneau améliore ou démonte. -->
     <div class="actions">
-      {#if aLaBase}
-        <button class="btn sm" class:plein={estSelection(sel)} onclick={() => ouvrirFiche(sel)}>
-          {cout === null ? tv.niveau_max : remplir(tv.ameliorer, { n: niveauDe(vehicule, id) + 1 })}
+      {#if aLaBase || id !== 'soute'}
+        <button class="btn sm" class:plein={estSelection(sel)} title={cout === null ? tv.niveau_max : remplir(tv.ameliorer, { n: niveauDe(vehicule, id) + 1 })} onclick={() => ouvrirFiche(sel)}>
+          {tv.bouton_equipement}
         </button>
-      {/if}
-      {#if id !== 'soute'}
-        <button class="btn sm ghost" onclick={() => ouvrirFiche(sel)}>{tv.demonter}</button>
       {/if}
     </div>
   {/if}
@@ -483,7 +509,18 @@
           <div class="vert"><dt>{tv.vitesse}</dt><dd>{remplir(t.kmh, { n: nombre(c!.vitesse) })}</dd></div>
           <div><dt>{tv.type}</dt><dd>{types[domaineVaisseau(vehicule) ?? 'terre']}</dd></div>
           <div><dt>{tv.position}</dt><dd>{coordonnees(placeDe(flotte, vue.maintenant), 1)}</dd></div>
+          <!-- D969 : ses types d'attaque et de défense. -->
+          <div><dt>{tv.attaque}</dt><dd>{typesAttaque.length > 0 ? typesAttaque.map((a) => attaquesNoms[a] ?? a).join(', ') : tv.sans_arme}</dd></div>
+          <div><dt>{tv.armure}</dt><dd>{armure ? (armuresNoms[armure] ?? armure) : '—'}</dd></div>
         </dl>
+        {#if passifs.length > 0}
+          <!-- D969 : le passif d'un équipier allumé à bord (Cartographe…) est dit avec les chiffres du véhicule. -->
+          <ul class="passifs">
+            {#each passifs as e (e.id)}
+              <li><b>{remplir(tv.passif, { competence: competences[e.competence] ?? e.competence, nom: nomObjet(e.id) })}</b> {effetEquipier(jeu.catalogue!, e.id)}</li>
+            {/each}
+          </ul>
+        {/if}
       </div>
       <div class="mesures">
         <div class:encadre={montre('vehicule:usage')}>
@@ -583,7 +620,7 @@
           <span class="vue">{@render image(id, 34)}</span>
           <div class="nom"><b>{nomObjet(id)}</b><span>{tv.manque}</span></div>
           {#if installable(vehicule, id) && flotte.soute[id]}
-            <button class="btn sm" disabled={jeu.occupe} onclick={() => monter(id)}>{textes.jeu.fiche.installer}</button>
+            <button class="btn sm" disabled={jeu.occupe} onclick={() => monter(id)}>{textes.jeu.fiche.installer}…</button>
           {:else}
             <p class="note">{tv.manque_quai}</p>
           {/if}
@@ -1226,6 +1263,21 @@
     margin-left: 6px;
     font: 700 11px var(--mono);
     font-style: normal;
+    color: #5fe0a0;
+  }
+  .passifs {
+    display: grid;
+    gap: 4px;
+    margin: 10px 0 0;
+    padding: 8px 10px;
+    list-style: none;
+    border-left: 2px solid #5fe0a0;
+    background: rgba(95, 224, 160, 0.07);
+    color: #cfe9dc;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .passifs b {
     color: #5fe0a0;
   }
 </style>

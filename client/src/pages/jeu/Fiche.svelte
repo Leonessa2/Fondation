@@ -41,7 +41,16 @@
     PIECES,
     SIGNES,
   } from '../../lib/icones';
-  import { coutAmelioration, manquants, niveauDe, nomVaisseau, rangementDe, souteVehicule, stockageKg } from '../../lib/flottes';
+  import {
+    coutAmelioration,
+    ficheEquipement,
+    manquants,
+    niveauDe,
+    nomVaisseau,
+    rangementDe,
+    souteVehicule,
+    stockageKg,
+  } from '../../lib/flottes';
   import { BANNIERES, IMAGES, photoObjet, PHOTOS_PIECES } from '../../lib/images';
   import { type Appel, basculer, selectionner, type Sorte, ui } from '../../lib/interface.svelte';
   import { pret, TUTO, visio } from '../../lib/visio.svelte';
@@ -337,6 +346,27 @@
       remplir(textes.jeu.vehicule.ameliore, { nom: nomEmplacement, n: niveau + 1 }),
     );
   }
+  // --- D969 : installer ou activer une pièce de la soute -----------------------------------------------
+  const aInstaller = $derived(
+    s?.genre === 'installer' ? (vue.etat.flottes[s.flotte]?.vaisseaux[s.position] ?? null) : null,
+  );
+  async function installerPiece(flotte: number, position: number, objet: string, dans: string | null) {
+    const fait = await agir(
+      { type: 'monter_equipement', flotte, position, objet },
+      dans
+        ? remplir(textes.jeu.vehicule.range, { nom: nomObjet(objet), dans: nomObjet(dans) })
+        : remplir(textes.jeu.vehicule.monte, { nom: nomObjet(objet) }),
+    );
+    if (fait) fermer();
+  }
+  /** D969 : la recharge qui suivra l'amélioration de cet emplacement (secondes réelles), Chantier compris. */
+  function rechargeApres(v: NonNullable<typeof equipement>, id: string): number {
+    const r = catalogue.flottes.regles;
+    const atteint = Math.max(1, niveauDe(v, id)) + 1;
+    const chantier = vue.batiments.find((b) => b.id === 'chantier')?.niveau ?? 0;
+    const vitesse = Math.max(1e-9, 1 + chantier * catalogue.batiments.regles.chantier_vitesse_par_niveau);
+    return etape < TUTO.LIBRE ? 0 : Math.round((r.amelioration_recharge_s * r.croissance_recharge ** (atteint - 2)) / vitesse);
+  }
   async function demonterEquipement(flotte: number, position: number, id: string) {
     const fait = await agir(
       { type: 'demonter_equipement', flotte, position, objet: id },
@@ -404,6 +434,10 @@
                 ? t.titre_combustibles
                 : s.genre === 'equipement'
                   ? t.titre_equipement
+                : s.genre === 'installer'
+                  ? ficheEquipement(s.objet)
+                    ? t.titre_installer
+                    : t.titre_activer
                   : t.titre_place,
   );
 
@@ -502,6 +536,16 @@
           dessinObjet(s.objet, fiche(s.objet)?.categorie ?? ''),
           nomObjet(s.objet),
           v ? remplir(t.contenu_de, { equipement: nomObjet(s.equipement), vehicule: nomObjet(v.modele) }) : '',
+          undefined,
+          photoObjet(s.objet),
+        );
+      }
+      case 'installer': {
+        const v = vue.etat.flottes[s.flotte]?.vaisseaux[s.position];
+        return a(
+          dessinObjet(s.objet, fiche(s.objet)?.categorie ?? ''),
+          nomObjet(s.objet),
+          v ? remplir(t.equipement_role, { vehicule: nomVaisseau(v) }) : '',
           undefined,
           photoObjet(s.objet),
         );
@@ -1182,6 +1226,36 @@
             {/each}
           </div>
         {/if}
+      {:else if aInstaller && s.genre === 'installer'}
+        {@const v = aInstaller}
+        {@const sel = s}
+        {@const tv = textes.jeu.vehicule}
+        {@const piece = ficheEquipement(s.objet)}
+        {@const dans = piece ? null : rangementDe(v, s.objet)}
+        {@const possible = piece ? !v.equipements.includes(s.objet) : dans !== null}
+        {@const enSoute = (vue.etat.flottes[s.flotte]?.soute[s.objet] ?? 0) > 0}
+        {#if effet(s.objet)}
+          <div class="zone" data-titre={t.zone_description}><p class="effet">{effet(s.objet)}</p></div>
+        {/if}
+        <div class="zone" data-titre={t.zone_information}>
+          <dl class="kvl">
+            <dt>{tv.va_dans}</dt>
+            <dd>{piece ? remplir(tv.monte_sur, { nom: nomObjet(s.objet) }) : dans ? nomObjet(dans) : '—'}</dd>
+            <dt>{t.poids}</dt>
+            <dd>{poids(fiche(s.objet)?.poids_kg ?? 0)}</dd>
+          </dl>
+          {#if !possible}<p class="note wa">{piece ? tv.deja_monte : tv.pas_de_place}</p>{/if}
+        </div>
+        <div class="zone actions" data-titre={t.zone_actions}>
+          <button
+            class="btn plein bloc"
+            class:clignote={etape === TUTO.MONTER && pret() && possible}
+            disabled={jeu.occupe || !possible || !enSoute || vue.etat.flottes[s.flotte]?.trajet !== null}
+            onclick={() => void installerPiece(sel.flotte, sel.position, sel.objet, dans)}
+          >
+            {piece ? remplir(tv.installer_bouton, { vehicule: nomVaisseau(v) }) : remplir(tv.activer_bouton, { equipement: dans ? nomObjet(dans) : '—' })}
+          </button>
+        </div>
       {:else if equipement && s.genre === 'equipement'}
         {@const v = equipement}
         {@const id = s.equipement}
@@ -1201,15 +1275,26 @@
           {#if cout !== null}
             <dt>TX</dt>
             <dd class:ba={vue.etat.tx < cout}>{nombre(cout)}</dd>
+            {#if rechargeApres(v, id) > 0}
+              <dt>{textes.jeu.vehicule.delai_apres}</dt>
+              <dd>{duree(rechargeApres(v, id))}</dd>
+            {/if}
           {/if}
         </dl>
+        {#if (v.recharges?.[id] ?? 0) > vue.maintenant}
+          <p class="note wa">{remplir(textes.jeu.vehicule.recharge_en_cours, { temps: rebours((v.recharges?.[id] ?? 0) - vue.maintenant) })}</p>
+        {/if}
         {#if cout !== null && vue.etat.tx < cout}<p class="note wa">{blocages.tx_insuffisants ?? ''}</p>{/if}
         </div>
         <div class="zone actions" data-titre={t.zone_actions}>
         {#if cout === null}
           <p class="note">{textes.jeu.vehicule.niveau_max}</p>
         {:else}
-          <button class="btn plein bloc" disabled={jeu.occupe || vue.etat.tx < cout} onclick={() => ameliorerEquipement(s.flotte, s.position, id, niveau)}>
+          <button
+            class="btn plein bloc"
+            disabled={jeu.occupe || vue.etat.tx < cout || (v.recharges?.[id] ?? 0) > vue.maintenant}
+            onclick={() => ameliorerEquipement(s.flotte, s.position, id, niveau)}
+          >
             {textes.jeu.vehicule.ameliorer_fiche}
           </button>
         {/if}
@@ -1219,7 +1304,6 @@
           </button>
           <p class="note">{t.demonter_aide}</p>
         {/if}
-        <button class="btn sm ghost bloc" onclick={fermer}>{t.annuler}</button>
         </div>
       {/if}
     </div>

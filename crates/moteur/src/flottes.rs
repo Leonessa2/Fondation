@@ -156,6 +156,10 @@ pub struct Vaisseau {
     /// Niveau de chaque emplacement amélioré (équipement, ou « soute ») ; absent : le niveau
     /// d'usine. Le niveau reste à l'emplacement quand on démonte l'équipement (D547).
     pub niveaux: BTreeMap<String, u32>,
+    /// D969 : fin de la recharge de chaque emplacement amélioré (équipement, ou « soute »), en secondes.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(type = "Partial<Record<string, number>>")]
+    pub recharges: BTreeMap<String, i64>,
 }
 
 /// L'emplacement de la soute, pour les niveaux.
@@ -183,6 +187,7 @@ impl Vaisseau {
             degats_pct: 0.0,
             contenus: BTreeMap::new(),
             niveaux: BTreeMap::new(),
+            recharges: BTreeMap::new(),
         }
     }
 
@@ -199,6 +204,13 @@ impl Vaisseau {
         let r = &d.flottes.regles;
         let niveau = self.niveau(d, id).max(1);
         (r.amelioration_tx * r.croissance_cout.powi(niveau as i32 - 1)).round() as i64
+    }
+
+    /// D969 : la recharge après l'amélioration au niveau suivant, en secondes réelles, sans le Chantier.
+    pub fn recharge_amelioration_s(&self, d: &Donnees, id: &str) -> f64 {
+        let r = &d.flottes.regles;
+        let atteint = self.niveau(d, id).max(1) + 1;
+        r.amelioration_recharge_s * r.croissance_recharge.powi(atteint as i32 - 2)
     }
 
     /// Capacité du stockage d'un équipement à son niveau.

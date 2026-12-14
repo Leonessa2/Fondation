@@ -1252,6 +1252,10 @@ pub struct ReglesFlottes {
     pub croissance_cout: f64,
     pub croissance_stockage: f64,
     pub niveau_max: u32,
+    /// D969 : la recharge après l'amélioration d'un équipement, comme celle d'un bâtiment de la colonie (D854) :
+    /// `amelioration_recharge_s × croissance_recharge^(niveau atteint - 2)`, en secondes réelles.
+    pub amelioration_recharge_s: f64,
+    pub croissance_recharge: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

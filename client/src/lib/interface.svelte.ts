@@ -50,7 +50,10 @@ export type Selection =
   /** L'équipe de maintenance du Chantier (D572, D575). */
   | { genre: 'maintenance' }
   /** Un objet rangé dans le stockage d'un équipement de véhicule (D546, D575). */
-  | { genre: 'contenu'; flotte: number; position: number; equipement: string; objet: string };
+  | { genre: 'contenu'; flotte: number; position: number; equipement: string; objet: string }
+  /** D969 : une pièce de la soute à installer dans un véhicule (un équipement), ou à activer (ce qui se range dans
+   *  l'un de ses équipements : Moteur M4, cellules…). Rien ne s'installe d'un clic sans ce panneau. */
+  | { genre: 'installer'; flotte: number; position: number; objet: string };
 
 /** Ce qui « appelle » dans le visiophone (D550) : l'item ou le bouton cliqué y montre son illustration,
  * comme une communication entrante. Mis à jour par la fiche ouverte. */
