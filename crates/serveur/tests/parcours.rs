@@ -6296,7 +6296,7 @@ async fn predamillion_se_joue_se_tire_et_paie(base: PgPool) {
         .appel(
             Method::POST,
             "/api/loterie/ticket",
-            Some(ticket(vec![1, 1, 2, 3, 4])),
+            Some(ticket(vec![1, 1, 2, 3])),
             Some(&lia),
         )
         .await;
@@ -6305,7 +6305,7 @@ async fn predamillion_se_joue_se_tire_et_paie(base: PgPool) {
         .appel(
             Method::POST,
             "/api/loterie/ticket",
-            Some(ticket(vec![1, 2, 3, 4, 5])),
+            Some(ticket(vec![1, 2, 3, 4])),
             Some(&lia),
         )
         .await;
@@ -6316,7 +6316,7 @@ async fn predamillion_se_joue_se_tire_et_paie(base: PgPool) {
             .appel(
                 Method::POST,
                 "/api/loterie/ticket",
-                Some(ticket(vec![6, 7, 8, 9, 10])),
+                Some(ticket(vec![6, 7, 8, 9])),
                 Some(&lia),
             )
             .await;
@@ -6326,7 +6326,7 @@ async fn predamillion_se_joue_se_tire_et_paie(base: PgPool) {
         .appel(
             Method::POST,
             "/api/loterie/ticket",
-            Some(ticket(vec![6, 7, 8, 9, 11])),
+            Some(ticket(vec![6, 7, 8, 10])),
             Some(&lia),
         )
         .await;
@@ -6375,7 +6375,7 @@ async fn predamillion_se_joue_se_tire_et_paie(base: PgPool) {
         .appel(
             Method::POST,
             "/api/loterie/ticket",
-            Some(ticket(vec![1, 2, 3, 4, 5])),
+            Some(ticket(vec![1, 2, 3, 4])),
             Some(&lia),
         )
         .await;

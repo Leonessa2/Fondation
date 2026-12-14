@@ -1022,7 +1022,7 @@
       Leurs images viendront de Jonathan.
     </p>
 
-    <h3 id="wiki-iris">L’Iris et les mines industrielles (D989)</h3>
+    <h3 id="wiki-iris">L’Iris, les mines industrielles et les fermes hydroponiques (D989, D1104)</h3>
     <p class="note">
       L’<b>Iris</b>, porte de la Capitale (pictogramme doré à lames, visible seulement de tout près, en K42) : une flotte faite
       <b>seulement de véhicules Logistique</b>, arrêtée devant, passe vers une Métropole d’une autre planète en {duree(c.capitale.iris.duree_s)}, sans voler ni carburant,
@@ -1034,8 +1034,28 @@
       Les <b>mines industrielles</b>, près de Superviseurs (un octogone noir à bloc de minerai blanc, plus petit qu’un Superviseur, visible en K42) : une flotte à
       quai sur la mine y achète leurs roches brutes, 100 kg à la fois, plus cher que leur rachat chez Sellr. Chaque roche a un stock de
       {nombre(c.capitale.mine_stock.max_kg)} kg partagé par tous les colons de la planète, qui revient de {nombre(c.capitale.mine_stock.refait_kg_h)} kg par heure (D994) :
-      {c.capitale.mine.map((m) => m.article.map((a) => `${nomObjet(a.objet)} ${nombre(a.prix_tx, 1)} TX/kg`).join(', ')).join(' ; ')}.
+      {c.capitale.mine.filter((m) => !m.ferme).map((m) => m.article.map((a) => `${nomObjet(a.objet)} ${nombre(a.prix_tx, 1)} TX/kg`).join(', ')).join(' ; ')}.
     </p>
+    <p class="note">
+      Les <b>fermes hydroponiques</b> (D1104), elles aussi près de Superviseurs (un hexagone noir à liseré vert et une pousse, visible en K42) :
+      chacune vend un <b>fruit ou un légume de saison</b>, 100 kg à la fois, à une flotte à quai ; chaque saison (chaque lundi) apporte de
+      nouveaux produits, et hors saison la ferme ne le vend pas. Stock de {nombre(c.capitale.ferme_stock.max_kg)} kg par produit, partagé par la planète,
+      qui revient de {nombre(c.capitale.ferme_stock.refait_kg_h)} kg par heure. Sellr les rachète à la Métropole.
+    </p>
+    <table>
+      <thead><tr><th>Ferme</th>{#each ['printemps', 'ete', 'automne', 'hiver'] as s (s)}<th>{(textes.jeu.planete.saisons as Record<string, string>)[s]}</th>{/each}</tr></thead>
+      <tbody>
+        {#each c.capitale.mine.filter((m) => m.ferme) as m (m.id)}
+          <tr>
+            <td>{(textes.jeu.planete.mines as Record<string, string>)[m.id] ?? m.id}</td>
+            {#each ['printemps', 'ete', 'automne', 'hiver'] as s (s)}
+              {@const a = m.article.find((x) => x.saison === s)}
+              <td>{a ? `${nomObjet(a.objet)} · ${nombre(a.prix_tx, 1)} TX/kg` : '—'}</td>
+            {/each}
+          </tr>
+        {/each}
+      </tbody>
+    </table>
 
     <h3 id="wiki-usines">Usines de la Capitale (D864)</h3>
     <div class="usines">

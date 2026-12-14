@@ -1592,7 +1592,7 @@ pub(crate) async fn ajouter_achats_mines(
         .bind(&a.cle)
         .bind(a.kg)
         .bind(instant)
-        .bind(d.capitale.mine_stock.refait_kg_h)
+        .bind(moteur::infrastructures::regles_stock_cle(d, &a.cle).refait_kg_h)
         .execute(&mut *connexion)
         .await?;
     }

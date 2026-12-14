@@ -1,6 +1,6 @@
 <script lang="ts">
-  // D1101, D1102 : PredaMillion, la loterie au Tiki Bar, commune à toutes les planètes. On coche 5 numéros sur 25 (ou au hasard), un ticket
-  // coûte 50 TX, 5 par semaine au plus ; tirage chaque lundi, annoncé par PNN ; quatre rangs se partagent la cagnotte.
+  // D1101, D1102 : PredaMillion, la loterie au Tiki Bar, commune à toutes les planètes. On coche 4 numéros sur 20 (D1103 ; ou au hasard), un ticket
+  // coûte 50 TX, 5 par semaine au plus ; tirage chaque lundi, annoncé par PNN ; les rangs se partagent la cagnotte.
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { jeu, jouerPredaMillion } from '../../lib/base.svelte';

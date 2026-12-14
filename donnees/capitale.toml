@@ -436,6 +436,50 @@ article = [
   { objet = "kimberlite", prix_tx = 1.9 },
 ]
 
+# D1104 (Jonathan, 14/12 : « ajoute des fermes hydroponiques sur la carte qui produisent des fruits/légumes de saison. Chaque
+# saison de nouveaux items à acheter. Même principe que les mines ») : trois fermes près des Superviseurs 3, 6 et 9 (les mines
+# sont près des 2, 5 et 8). Chacune vend un produit par saison, au kg, à une flotte arrêtée devant ; hors saison, refus. Leur
+# stock est partagé par la planète comme celui des mines, plus petit. PROVISOIRE (Q-K196) : produits, prix, stock, places.
+[ferme_stock]
+max_kg = 3000.0
+refait_kg_h = 60.0
+
+[[mine]]
+id = "ferme_verger"
+ferme = true
+superviseur = 2
+decalage_u = [0.0, 50.0]
+article = [
+  { objet = "fraises", prix_tx = 3.2, saison = "printemps" },
+  { objet = "peches", prix_tx = 2.8, saison = "ete" },
+  { objet = "raisins", prix_tx = 2.6, saison = "automne" },
+  { objet = "agrumes", prix_tx = 2.4, saison = "hiver" },
+]
+
+[[mine]]
+id = "ferme_potager"
+ferme = true
+superviseur = 5
+decalage_u = [0.0, -50.0]
+article = [
+  { objet = "asperges", prix_tx = 3, saison = "printemps" },
+  { objet = "tomates", prix_tx = 1.8, saison = "ete" },
+  { objet = "courges", prix_tx = 1.4, saison = "automne" },
+  { objet = "choux", prix_tx = 1.2, saison = "hiver" },
+]
+
+[[mine]]
+id = "ferme_serres"
+ferme = true
+superviseur = 8
+decalage_u = [0.0, 50.0]
+article = [
+  { objet = "radis", prix_tx = 1.6, saison = "printemps" },
+  { objet = "poivrons", prix_tx = 2.2, saison = "ete" },
+  { objet = "champignons", prix_tx = 3.4, saison = "automne" },
+  { objet = "poireaux", prix_tx = 1.5, saison = "hiver" },
+]
+
 # D985 (Jonathan, 14/12, N4 et N7 ; Q12) : les prêts. Floresance (Capitale) prête à tous, un prêt à la fois : jusqu'à
 # plafond_base_tx + plafond_par_niveau_tx × le niveau de la base, sur une des durées, à un taux (intérêt de tout le prêt,
 # en % du capital) qui s'écarte chaque semaine de sa référence d'au plus variation_pct %. part_ventes_pct % de chaque

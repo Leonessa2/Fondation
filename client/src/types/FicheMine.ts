@@ -8,4 +8,8 @@ export type FicheMine = { id: string,
 /**
  * Le Superviseur près duquel elle est (son rang, modulo leur nombre sur la planète).
  */
-superviseur: number, decalage_u: [number, number], article: Array<ArticleMine>, };
+superviseur: number, decalage_u: [number, number], article: Array<ArticleMine>, 
+/**
+ * D1104 : une ferme hydroponique (fruits et légumes de saison) plutôt qu'une mine.
+ */
+ferme: boolean, };

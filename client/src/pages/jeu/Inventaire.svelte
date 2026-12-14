@@ -20,7 +20,7 @@
   const t = textes.jeu.inventaire;
   const catalogue = jeu.catalogue!;
   // D889 : les roches brutes (vidées de l'Excavation) se voient, et se chargent dans la Raffinerie.
-  const ORDRE = ['ressource', 'roche', 'piece', 'combustible', 'equipement', 'robot', 'baie', 'personnel', 'outil', 'module', 'defense', 'vehicule', 'vaisseau'];
+  const ORDRE = ['ressource', 'roche', 'vivre', 'piece', 'combustible', 'equipement', 'robot', 'baie', 'personnel', 'outil', 'module', 'defense', 'vehicule', 'vaisseau'];
 
   const etape = $derived(vue.etat.tutoriel);
   const debut = $derived(etape < TUTO.LIBRE);

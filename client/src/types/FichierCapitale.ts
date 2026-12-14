@@ -54,4 +54,8 @@ iris: ReglesIris, mine: Array<FicheMine>,
 /**
  * D994 : le stock de chaque roche d'une mine, partagé par la planète.
  */
-mine_stock: ReglesStockMine, };
+mine_stock: ReglesStockMine, 
+/**
+ * D1104 : le stock d'un produit d'une ferme hydroponique.
+ */
+ferme_stock: ReglesStockMine, };

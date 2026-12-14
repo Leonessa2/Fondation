@@ -1,5 +1,5 @@
 //! PredaMillion, la loterie au Tiki Bar, commune à toutes les planètes (D1101, D1102 ; Jonathan, 14/12 : « avec des rangs », puis « je valide »
-//! les règles proposées) : un ticket de 5 numéros de 1 à 25, 50 TX, 5 tickets par semaine au plus ; tirage chaque
+//! les règles proposées ; D1103 : 4 numéros sur 20, trois rangs) : un ticket de 5 numéros de 1 à 25, 50 TX, 5 tickets par semaine au plus ; tirage chaque
 //! lundi ; la cagnotte reçoit 90 % des tickets (le reste va au Trésor public) ; quatre rangs (5, 4, 3, 2 bons numéros)
 //! se partagent 60, 20, 12 et 8 % de la cagnotte ; la part d'un rang sans gagnant est reportée à la semaine suivante.
 //! Le gagnant du premier rang reçoit aussi un haut fait. D1102 (Jonathan : « plutôt que TeideMillion faire le
@@ -159,13 +159,15 @@ mod tests {
     }
 
     #[test]
-    fn un_ticket_valide_a_cinq_numeros_differents() {
+    fn un_ticket_valide_a_quatre_numeros_differents() {
         let r = regles();
-        assert_eq!(valider(&r, &[5, 1, 3, 2, 4]).unwrap(), vec![1, 2, 3, 4, 5]);
-        assert!(valider(&r, &[1, 1, 2, 3, 4]).is_err());
-        assert!(valider(&r, &[0, 1, 2, 3, 4]).is_err());
-        assert!(valider(&r, &[1, 2, 3, 4, r.numeros_max + 1]).is_err());
-        assert!(valider(&r, &[1, 2, 3, 4]).is_err());
+        assert_eq!(r.choix, 4);
+        assert_eq!(valider(&r, &[4, 1, 3, 2]).unwrap(), vec![1, 2, 3, 4]);
+        assert!(valider(&r, &[1, 1, 2, 3]).is_err());
+        assert!(valider(&r, &[0, 1, 2, 3]).is_err());
+        assert!(valider(&r, &[1, 2, 3, r.numeros_max + 1]).is_err());
+        assert!(valider(&r, &[1, 2, 3]).is_err());
+        assert!(valider(&r, &[1, 2, 3, 4, 5]).is_err());
     }
 
     #[test]
@@ -186,21 +188,29 @@ mod tests {
     #[test]
     fn les_rangs_se_partagent_la_cagnotte_et_le_reste_est_reporte() {
         let r = regles();
-        let tirage = vec![1, 2, 3, 4, 5];
+        let tirage = vec![1, 2, 3, 4];
         let tickets = vec![
-            vec![1, 2, 3, 4, 5],      // rang 1
-            vec![1, 2, 3, 4, 9],      // rang 2
-            vec![1, 2, 3, 8, 9],      // rang 3
-            vec![1, 2, 3, 10, 11],    // rang 3
-            vec![1, 6, 7, 8, 9],      // rien
-            vec![20, 21, 22, 23, 24], // rien
+            vec![1, 2, 3, 4],     // rang 1
+            vec![1, 2, 3, 9],     // rang 2
+            vec![1, 2, 8, 9],     // rang 3
+            vec![1, 2, 10, 11],   // rang 3
+            vec![1, 6, 7, 8],     // rien
+            vec![16, 17, 18, 19], // rien
         ];
         let p = repartir(&r, 10_000, &tickets, &tirage);
-        assert_eq!(p.gagnants, vec![1, 1, 2, 0]);
-        assert_eq!(p.gains, vec![6_000, 2_000, 600, 600, 0, 0]);
-        // Le rang 4 n'a pas de gagnant : sa part (8 %) est reportée.
-        assert_eq!(p.report_tx, 800);
-        let personne = repartir(&r, 10_000, &[vec![6, 7, 8, 9, 10]], &tirage);
+        assert_eq!(p.gagnants, vec![1, 1, 2]);
+        assert_eq!(p.gains, vec![6_000, 2_500, 750, 750, 0, 0]);
+        assert_eq!(p.report_tx, 0);
+        // Sans gagnant au rang 2, sa part (25 %) est reportée.
+        let sans = repartir(
+            &r,
+            10_000,
+            &[tickets[0].clone(), tickets[2].clone()],
+            &tirage,
+        );
+        assert_eq!(sans.gagnants, vec![1, 0, 1]);
+        assert_eq!(sans.report_tx, 2_500);
+        let personne = repartir(&r, 10_000, &[vec![6, 7, 8, 9]], &tirage);
         assert_eq!(personne.report_tx, 10_000);
         assert_eq!(part_cagnotte(&r), 45);
     }

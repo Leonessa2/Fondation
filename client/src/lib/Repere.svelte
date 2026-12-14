@@ -48,7 +48,7 @@
     /** D847 : une structure d'État prise par l'Essaim (la planète d'où il vient) : un anneau à ses couleurs. */
     prise?: string | null;
     /** D989 : l'Iris ou une mine industrielle de la Capitale. */
-    infra?: '' | 'iris' | 'mine';
+    infra?: '' | 'iris' | 'mine' | 'ferme';
   } = $props();
   /** Une étoile à n branches, centrée, dans un carré de 100 (D654). */
   function etoile(n: number, grand: number, petit: number): string {
@@ -103,6 +103,15 @@
     </svg>
     <svg width={taille * 0.66} height={taille * 0.66} viewBox="0 0 24 24" class="dessus" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
       <path d="M3.5 15L6.5 6.5 12.5 3.5 19 6l1.8 7.5-4 6.5-8.3.6z M6.5 6.5l6 4 6.5-4.5 M12.5 10.5v9.6 M12.5 10.5L3.5 15 M12.5 10.5l8.3 3" />
+    </svg>
+  {:else if infra === 'ferme'}
+    <!-- D1104 : une ferme hydroponique, sur le modèle de la mine (une forme, un fond noir, un symbole) : hexagone noir à liseré
+         vert, une pousse à deux feuilles. -->
+    <svg width={taille} height={taille} viewBox="0 0 24 24" class="ombre fond">
+      <polygon points="12,1.2 21.6,6.6 21.6,17.4 12,22.8 2.4,17.4 2.4,6.6" fill="#0b0f16" stroke="#7fe08a" stroke-width="1.5" />
+    </svg>
+    <svg width={taille * 0.62} height={taille * 0.62} viewBox="0 0 24 24" class="dessus" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 21v-9 M12 12C12 7 8.5 4.5 4 4.5 4 9 7 12 12 12z M12 14.5c0-4 3-6.5 8-6.5 0 4-3 6.5-8 6.5z M7 21h10" />
     </svg>
   {:else if horde}
     <!-- Tête de bête de profil, toujours droite, dans un disque presque noir à pointes et liseré rouge ;

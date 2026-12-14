@@ -338,6 +338,67 @@ objet = "argent"
 compagnie = "sellr"
 vente = 8
 
+# D1104 : Sellr rachète les fruits et légumes des fermes hydroponiques à 40 % de leur prix à la ferme. PROVISOIRE (Q-K196).
+[[article]]
+objet = "fraises"
+compagnie = "sellr"
+vente = 1.28
+
+[[article]]
+objet = "peches"
+compagnie = "sellr"
+vente = 1.12
+
+[[article]]
+objet = "raisins"
+compagnie = "sellr"
+vente = 1.04
+
+[[article]]
+objet = "agrumes"
+compagnie = "sellr"
+vente = 0.96
+
+[[article]]
+objet = "asperges"
+compagnie = "sellr"
+vente = 1.2
+
+[[article]]
+objet = "tomates"
+compagnie = "sellr"
+vente = 0.72
+
+[[article]]
+objet = "courges"
+compagnie = "sellr"
+vente = 0.56
+
+[[article]]
+objet = "choux"
+compagnie = "sellr"
+vente = 0.48
+
+[[article]]
+objet = "radis"
+compagnie = "sellr"
+vente = 0.64
+
+[[article]]
+objet = "poivrons"
+compagnie = "sellr"
+vente = 0.88
+
+[[article]]
+objet = "champignons"
+compagnie = "sellr"
+vente = 1.36
+
+[[article]]
+objet = "poireaux"
+compagnie = "sellr"
+vente = 0.6
+
 # D988 : la roche brute du sous-sol (35 % de sa valeur raffinée, comme les autres) et le calcaire. PROVISOIRE (Q-K186).
 [[article]]
 objet = "roche_brute"

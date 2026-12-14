@@ -860,3 +860,76 @@ id = "kit_fusionneur"
 categorie = "kit"
 vrac = false
 poids_kg = 500.0
+
+# D1104 : les fruits et légumes de saison des fermes hydroponiques (au kg). PROVISOIRE (Q-K196).
+[[objet]]
+id = "fraises"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "peches"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "raisins"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "agrumes"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "asperges"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "tomates"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "courges"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "choux"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "radis"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "poivrons"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "champignons"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0
+
+[[objet]]
+id = "poireaux"
+categorie = "vivre"
+vrac = true
+poids_kg = 1.0

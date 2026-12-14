@@ -125,7 +125,9 @@
     }
     // D994 : le stock d'une roche d'une mine, partagé par la planète (comme `moteur::infrastructures::disponible`).
     const stockMine = (mine: string, objet: string) => {
-      const r = jeu.catalogue!.capitale.mine_stock;
+      // D1104 : une ferme hydroponique a son propre stock.
+      const ferme = vue.infrastructures?.mines.some((x) => x.id === mine && x.ferme);
+      const r = ferme ? jeu.catalogue!.capitale.ferme_stock : jeu.catalogue!.capitale.mine_stock;
       const m = vue.etat.manques_mines?.[`${mine}/${objet}`];
       const manque = m ? Math.max(0, m.kg - (r.refait_kg_h * Math.max(0, vue.maintenant - m.le)) / 3600) : 0;
       return Math.max(0, r.max_kg - manque);
@@ -133,12 +135,13 @@
     // D989 : devant une mine industrielle, ses roches au kg (100 kg à la fois) ; devant l'Iris, les Métropoles des autres planètes.
     const infra = vue.infrastructures;
     for (const m of (infra?.mines ?? []).filter((m) => estA(flotte, m.point))) {
-      for (const a of m.article) {
+      // D1104 : une ferme ne vend que le produit de la saison.
+      for (const a of m.article.filter((a) => !a.saison || a.saison === vue.saison)) {
         const nom = nomObjet(a.objet);
         liste.push({
           action: { type: 'acheter_mine', flotte: numero, mine: m.id, objet: a.objet, quantite: 100 },
           libelle: remplir(t.acheter_mine, { nom, prix: Math.ceil(100 * a.prix_tx - 1e-9), stock: nombre(Math.floor(stockMine(m.id, a.objet))) }),
-          succes: remplir(t.achete_mine, { nom }),
+          succes: remplir(m.ferme ? t.achete_ferme : t.achete_mine, { nom }),
           etape: TUTO.LIBRE,
         });
       }

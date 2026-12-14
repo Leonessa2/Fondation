@@ -353,7 +353,7 @@
     /** Un camp de marché noir que tu as découvert (D638). */
     camp?: CampNoir;
     /** D989 : l'Iris ou une mine industrielle de la Capitale. */
-    infra?: 'iris' | 'mine';
+    infra?: 'iris' | 'mine' | 'ferme';
     /** Une illustration au lieu d'un pictogramme (le camp, D656). */
     photo?: string;
     /** La colonie d'un colon de la planète visitée (D685). */
@@ -531,8 +531,14 @@
               couche: 'capitale' as const,
               nom: (t.mines as Record<string, string>)[m.id] ?? m.id,
               point: m.point,
-              texte: remplir(t.mine_texte, { roches: m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} TX/kg`).join(', ') }),
-              infra: 'mine' as const,
+              // D1104 : une ferme hydroponique dit ce qu'elle vend cette saison, puis aux autres.
+              texte: m.ferme
+                ? remplir(t.ferme_texte, {
+                    maintenant: m.article.filter((a) => a.saison === vue.saison).map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} TX/kg`).join(', ') || '—',
+                    saisons: m.article.map((a) => `${(t.saisons as Record<string, string>)[a.saison ?? ''] ?? ''} : ${nomObjet(a.objet)}`).join(', '),
+                  })
+                : remplir(t.mine_texte, { roches: m.article.map((a) => `${nomObjet(a.objet)} ${tauxFixe(a.prix_tx)} TX/kg`).join(', ') }),
+              infra: m.ferme ? ('ferme' as const) : ('mine' as const),
             })),
           ]
         : []),

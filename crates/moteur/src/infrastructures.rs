@@ -57,6 +57,17 @@ pub fn passe_l_iris(d: &Donnees, flotte: &crate::flottes::Flotte) -> bool {
 pub struct ArticleMine {
     pub objet: String,
     pub prix_tx: f64,
+    /// D1104 : un produit d'une ferme hydroponique ne se vend qu'en sa saison.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub saison: Option<crate::saisons::Saison>,
+}
+
+/// D1104 : l'article est-il en vente à l'instant `instant` (hors saison, une ferme ne le cultive pas) ?
+pub fn de_saison(article: &ArticleMine, instant: i64) -> bool {
+    article
+        .saison
+        .is_none_or(|s| s == crate::saisons::saison(instant))
 }
 
 /// D994 : le stock partagé des mines. PROVISOIRE (Q-K191).
@@ -101,11 +112,25 @@ pub fn disponible(
     objet: &str,
     instant: i64,
 ) -> f64 {
-    let r = &d.capitale.mine_stock;
+    let r = regles_stock(d, mine);
     let manque = manques.get(&cle(mine, objet)).map_or(0.0, |m| {
         (m.kg - r.refait_kg_h * (instant - m.le).max(0) as f64 / 3600.0).max(0.0)
     });
     (r.max_kg - manque).max(0.0)
+}
+
+/// D1104 : le stock d'une mine, ou d'une ferme hydroponique (les siennes).
+pub fn regles_stock<'a>(d: &'a Donnees, mine: &str) -> &'a ReglesStockMine {
+    if d.capitale.mines.iter().any(|m| m.id == mine && m.ferme) {
+        &d.capitale.ferme_stock
+    } else {
+        &d.capitale.mine_stock
+    }
+}
+
+/// Les règles du stock d'une clé `mine/objet` (pour le serveur).
+pub fn regles_stock_cle<'a>(d: &'a Donnees, cle: &str) -> &'a ReglesStockMine {
+    regles_stock(d, cle.split('/').next().unwrap_or(""))
 }
 
 /// Une mine industrielle. Le code la place (Jonathan, 14/12 : « si ce n'est pas bon je retoucherai »).
@@ -118,6 +143,9 @@ pub struct FicheMine {
     pub superviseur: usize,
     pub decalage_u: [f64; 2],
     pub article: Vec<ArticleMine>,
+    /// D1104 : une ferme hydroponique (fruits et légumes de saison) plutôt qu'une mine.
+    #[serde(default)]
+    pub ferme: bool,
 }
 
 /// Une place près de `centre` : le décalage voulu, ou s'il tombe dans l'eau ou la roche d'une des cartes de la planète
@@ -180,6 +208,9 @@ pub fn acheter(
         .iter()
         .find(|a| a.objet == objet)
         .ok_or(Refus::PasEnVente)?;
+    if !de_saison(article, instant) {
+        return Err(Refus::HorsSaison);
+    }
     let o = d.objet(objet).ok_or(Refus::PasEnVente)?;
     if !(quantite.is_finite() && quantite > 0.0 && quantite <= 1e9)
         || (!o.vrac && quantite.fract() != 0.0)
@@ -206,7 +237,7 @@ pub fn acheter(
     etat.manques_mines.insert(
         k.clone(),
         ManqueMine {
-            kg: d.capitale.mine_stock.max_kg - reste + kg,
+            kg: regles_stock(d, mine).max_kg - reste + kg,
             le: instant,
         },
     );
@@ -308,6 +339,7 @@ pub struct MineVue {
     pub id: String,
     pub point: Point,
     pub article: Vec<ArticleMine>,
+    pub ferme: bool,
 }
 
 /// Les infrastructures de la Capitale sur la carte de la planète.
@@ -330,6 +362,7 @@ pub fn vue(d: &Donnees) -> VueInfrastructures {
                     id: m.id.clone(),
                     point: point_mine(d, m)?,
                     article: m.article.clone(),
+                    ferme: m.ferme,
                 })
             })
             .collect(),
@@ -372,6 +405,48 @@ mod tests {
                     crate::flottes::preparer(d, &etat, n, p, T).is_some(),
                     "{planete} : {id} injoignable"
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn une_ferme_ne_vend_que_le_produit_de_la_saison() {
+        // D1104 : une ferme hydroponique vend un produit par saison, avec son propre stock.
+        let d = crate::donnees::donnees();
+        let ferme = d.capitale.mines.iter().find(|m| m.ferme).unwrap();
+        assert_eq!(ferme.article.len(), 4);
+        assert!(std::ptr::eq(
+            regles_stock(d, &ferme.id),
+            &d.capitale.ferme_stock
+        ));
+        assert!(std::ptr::eq(
+            regles_stock(d, &d.capitale.mines[0].id),
+            &d.capitale.mine_stock
+        ));
+        let mut etat = avec(d, "buggy");
+        let n = etat.flottes.len() - 1;
+        etat.flottes[n].position = point_mine(d, ferme).unwrap();
+        for k in 0..4 {
+            // La semaine k après le premier printemps : la saison k.
+            let t = crate::saisons::PRINTEMPS_0 + k * crate::saisons::SEMAINE_S + 3600;
+            let saison = crate::saisons::saison(t);
+            for a in &ferme.article {
+                let r = acheter(d, &mut etat, n, &ferme.id, &a.objet, 10.0, t);
+                if a.saison == Some(saison) {
+                    assert!(r.is_ok(), "{:?} en {:?} : {:?}", a.objet, saison, r);
+                } else {
+                    assert_eq!(r, Err(Refus::HorsSaison));
+                }
+            }
+        }
+        // Chaque produit d'une ferme est un objet que Sellr rachète.
+        for m in d.capitale.mines.iter().filter(|m| m.ferme) {
+            for a in &m.article {
+                assert_eq!(
+                    d.objet(&a.objet).map(|o| o.categorie.as_str()),
+                    Some("vivre")
+                );
+                assert!(a.saison.is_some());
             }
         }
     }

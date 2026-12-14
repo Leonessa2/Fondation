@@ -797,6 +797,8 @@ pub enum Refus {
     IrisLogistique,
     /// D994 : la mine n'a plus assez de cette roche (stock partagé par la planète).
     MineVide,
+    /// D1104 : une ferme hydroponique ne vend ce produit qu'en sa saison.
+    HorsSaison,
     /// D994 : une recherche se réalise au Chantier : il faut l'avoir construit, et assez de robots ouvriers.
     ChantierRequis,
     /// D1101 : déjà tous ses tickets de PredaMillion cette semaine.

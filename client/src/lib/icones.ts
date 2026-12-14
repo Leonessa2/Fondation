@@ -76,6 +76,8 @@ export const COULEURS_GENERATION = ['#c9dbef', '#9fdcff', '#5fe0a0', '#ffd25e', 
 export const CATEGORIES: Record<string, Dessin> = {
   ressource: { trace: 'M4 15l4-8 7-2 5 6-3 8-9 1z M8 7l3 6 9-2', couleur: '#c9a0ff' },
   roche: { trace: 'M3 17l3-7 5-3 4 2 5-1 1 6-3 4-9 1z M6 10l5 3 4-4 M11 13l1 6', couleur: '#c8915a' },
+  /** D1104 : les fruits et légumes des fermes hydroponiques. */
+  vivre: { trace: 'M12 8c-4-2-8 0-8 5s3 8 5 8c1 0 2-.5 3-.5s2 .5 3 .5c2 0 5-3 5-8s-4-7-8-5z M12 8c0-2 1-4 3-5', couleur: '#7fd36a' },
   piece: { trace: 'M4 6h16v4H4z M6 10v8h12v-8 M10 14h4', couleur: '#b6c3d2' },
   /** Les modules de bâtiment (D572) : une carte qu'on enfiche. */
   module: { trace: 'M5 3h14v18H5z M8 7h8 M8 11h8 M9 21v-3 M12 21v-3 M15 21v-3', couleur: '#43d1ff' },

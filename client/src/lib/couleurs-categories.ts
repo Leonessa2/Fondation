@@ -4,6 +4,7 @@
 const TEINTES: Record<string, string> = {
   ressource: '#d9a441',
   roche: '#a8876a',
+  vivre: '#7fd36a',
   piece: '#9fb3c8',
   combustible: '#e0703a',
   munition: '#e05555',

@@ -56,6 +56,8 @@ pub struct FichierCapitale {
     pub mines: Vec<crate::infrastructures::FicheMine>,
     /// D994 : le stock de chaque roche d'une mine, partagé par la planète.
     pub mine_stock: crate::infrastructures::ReglesStockMine,
+    /// D1104 : le stock d'un produit d'une ferme hydroponique.
+    pub ferme_stock: crate::infrastructures::ReglesStockMine,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
