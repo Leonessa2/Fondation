@@ -198,6 +198,17 @@ fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         let bilan = bilan::calculer_avec(d, etat);
         let pas = prochain_pas(d, etat, &bilan).min(reste_h);
         appliquer(d, etat, &bilan, pas);
+        // D977 : la Façonneuse qui tourne chauffe ; arrêtée, elle refroidit.
+        let tourne = bilan
+            .machines
+            .get(&crate::types::IdBatiment::Faconneuse)
+            .is_some_and(|m| m.debit_h > 1e-9);
+        let f = &mut etat.faconneuse;
+        f.chauffe_h = if tourne {
+            (f.chauffe_h + pas).min(d.production.faconneuse.chauffe_h)
+        } else {
+            0.0
+        };
         // D974 : le bouclier allumé se recharge.
         crate::dome::recharger(d, etat, pas);
         // D943 : les modules de ligne vident l'Excavation et ravitaillent la Centrale.
@@ -244,6 +255,18 @@ fn prochain_pas(d: &Donnees, etat: &EtatBase, bilan: &Bilan) -> f64 {
             pas = t;
         }
     };
+    // D977 : pendant la chauffe de la Façonneuse, le temps s'arrête au prochain palier (son rendement monte).
+    let chauffe_max = d.production.faconneuse.chauffe_h;
+    if etat.faconneuse.chauffe_h < chauffe_max
+        && bilan
+            .machines
+            .get(&crate::types::IdBatiment::Faconneuse)
+            .is_some_and(|m| m.debit_h > 1e-9)
+    {
+        let palier = chauffe_max / f64::from(crate::bilan::PALIERS_CHAUFFE);
+        let suivant = ((etat.faconneuse.chauffe_h / palier + 1e-9).floor() + 1.0) * palier;
+        plus_tot((suivant - etat.faconneuse.chauffe_h).max(1e-6));
+    }
 
     // Un abonnement aux réseaux de la Capitale prend fin (D697) ; les bonus d'une victoire à l'Effort
     // de Guerre commencent ou finissent (D800).
@@ -489,6 +512,63 @@ mod tests {
         // Elle s'arrête à 0 % au bout de 5 h, sans aller en dessous.
         avancer(&mut seule, 5 * 3_600);
         assert_eq!(seule.degats_pct, 0.0);
+    }
+
+    /// D977 : la Façonneuse chauffe ; à froid, ses plaques coûtent plus de lingots. Et le résultat ne dépend pas de la
+    /// façon d'avancer le temps.
+    #[test]
+    fn la_faconneuse_chauffe() {
+        let d = crate::donnees::donnees();
+        let mut depart = base_active();
+        depart.tutoriel = crate::etat::TUTO_LIBRE;
+        depart.installes.push(IdBatiment::Faconneuse);
+        if let Some(b) = depart.batiments.get_mut(&IdBatiment::Faconneuse) {
+            b.niveau = b.niveau.max(1);
+        }
+        depart.ajouter(&cle_dans(IdBatiment::Faconneuse, "lingot_fer"), 100_000.0);
+        let plaques = |e: &EtatBase| e.stock(&cle_dans(IdBatiment::Faconneuse, "plaque"));
+        let lingots =
+            |e: &EtatBase| 100_000.0 - e.stock(&cle_dans(IdBatiment::Faconneuse, "lingot_fer"));
+        // La première demi-heure, à froid : bien moins d'une plaque pour deux lingots.
+        let mut froid = depart.clone();
+        avancer(&mut froid, HEURE / 2);
+        assert!(lingots(&froid) > 0.0);
+        let rendement_froid = plaques(&froid) * 2.0 / lingots(&froid);
+        assert!(rendement_froid < 0.5, "{rendement_froid}");
+        // Chaude, une plaque pour deux lingots.
+        let mut chaud = depart.clone();
+        avancer(&mut chaud, 3 * HEURE);
+        let (p0, l0) = (plaques(&chaud), lingots(&chaud));
+        avancer(&mut chaud, 4 * HEURE);
+        let rendement_chaud = (plaques(&chaud) - p0) * 2.0 / (lingots(&chaud) - l0);
+        assert!((rendement_chaud - 1.0).abs() < 1e-6, "{rendement_chaud}");
+        assert_eq!(
+            chaud.faconneuse.chauffe_h,
+            d.production.faconneuse.chauffe_h
+        );
+        // D'un coup ou par petits pas : la même production.
+        let mut par_pas = depart.clone();
+        for t in (60..=(4 * HEURE)).step_by(60) {
+            avancer(&mut par_pas, t);
+        }
+        let mut d_un_coup = depart.clone();
+        avancer(&mut d_un_coup, 4 * HEURE);
+        assert!((plaques(&par_pas) - plaques(&d_un_coup)).abs() < 1e-3);
+        // Une autre recette, et elle refroidit.
+        let mut autre = chaud.clone();
+        crate::actions::jouer(
+            &mut autre,
+            &crate::actions::Action::ChoisirRecette {
+                batiment: IdBatiment::Faconneuse,
+                recette: Some("fil".into()),
+                quantite: None,
+            },
+            7 * HEURE,
+        )
+        .ok();
+        if autre.faconneuse.recette.as_deref() == Some("fil") {
+            assert_eq!(autre.faconneuse.chauffe_h, 0.0);
+        }
     }
 
     /// Une base variée : une ligne Gen I au charbon, la Fonderie en marche.

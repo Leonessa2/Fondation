@@ -444,6 +444,7 @@ fn flux(
         &etat.faconneuse,
         recette,
         (nominal, capacite, alimentation),
+        chauffe(d, &etat.faconneuse),
     );
     machines.insert(IdBatiment::Faconneuse, machine);
 
@@ -473,6 +474,7 @@ fn flux(
             &etat.chantier,
             recette,
             (nominal, capacite, alimentation),
+            1.0,
         ),
     };
     machines.insert(cb, machine);
@@ -801,6 +803,23 @@ fn reste_commande(
 
 /// Une machine qui assemble des objets chargés dans son stockage selon une recette, jusqu'au nombre
 /// commandé (Façonneuse, Chantier : D572). `regime` : (nominal, capacité, alimentation).
+/// D977 : le nombre de paliers de la chauffe.
+pub const PALIERS_CHAUFFE: u32 = 4;
+
+/// D977 : le rendement de la Façonneuse selon sa chauffe : `chauffe_min` à froid, 1 après `chauffe_h` heures.
+pub fn chauffe(d: &Donnees, machine: &EtatRecette) -> f64 {
+    let r = &d.production.faconneuse;
+    if r.chauffe_h <= 0.0 {
+        return 1.0;
+    }
+    // Par paliers (PALIERS_CHAUFFE) : le rendement est constant entre deux paliers, et le temps s'arrête à chacun ; le
+    // résultat ne dépend pas de la façon d'avancer.
+    let paliers = f64::from(PALIERS_CHAUFFE);
+    let part =
+        ((machine.chauffe_h / r.chauffe_h).clamp(0.0, 1.0) * paliers + 1e-9).floor() / paliers;
+    r.chauffe_min + (1.0 - r.chauffe_min) * part
+}
+
 fn assembler(
     etat: &EtatBase,
     debits: &mut BTreeMap<String, f64>,
@@ -808,8 +827,11 @@ fn assembler(
     machine: &EtatRecette,
     recette: Option<&RecetteFaconneuse>,
     regime: (f64, f64, f64),
+    rendement: f64,
 ) -> Machine {
     let (nominal, capacite, alimentation) = regime;
+    // D977 : à froid, la machine consomme tout mais ne rend que `rendement` des assemblages.
+    let rendement = rendement.clamp(1e-3, 1.0);
     let Some(recette) = recette else {
         return Machine {
             capacite_h: nominal,
@@ -825,7 +847,7 @@ fn assembler(
     }
     let reste = reste_commande(etat, debits, batiment, machine);
     if let Some(reste) = reste {
-        assemblages = assemblages.min(reste / recette.quantite);
+        assemblages = assemblages.min(reste / (recette.quantite * rendement));
     }
     for ingredient in &recette.entrees {
         ajouter(
@@ -837,13 +859,13 @@ fn assembler(
     ajouter(
         debits,
         &cle_dans(batiment, &recette.sortie),
-        assemblages * recette.quantite,
+        assemblages * recette.quantite * rendement,
     );
     if reste.is_some() {
         ajouter(
             debits,
             &cle_commande(batiment),
-            -assemblages * recette.quantite,
+            -assemblages * recette.quantite * rendement,
         );
     }
     Machine {

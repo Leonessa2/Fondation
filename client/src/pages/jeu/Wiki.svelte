@@ -710,6 +710,14 @@
       Façonneuse : {c.production.faconneuse.recette
         .map((r) => `${r.entrees.map((e) => `${nombre(e.quantite)} ${nomObjet(e.objet)}`).join(' + ')} → ${nombre(r.quantite)} ${nomObjet(r.sortie)}`)
         .join(' · ')}.
+      <b>Chauffe</b> (D977) : une recette qui démarre ne rend que {nombre(c.production.faconneuse.chauffe_min * 100)} % des
+      assemblages pour tout ce qu'elle consomme ; le rendement monte par paliers jusqu'à 100 % en
+      {nombre(c.production.faconneuse.chauffe_h)} h de marche continue. Changer de recette ou s'arrêter la refroidit : la
+      production de masse est rentable, pas l'unité. La page Niveau de la Façonneuse montre sa chauffe.
+    </p>
+    <p class="note">
+      <b>Épaves des événements</b> (D977) : le butin, le même pour tous sur la carte, se ramasse à la mesure du colon, comme les
+      trouvailles de l'équipage : plus de quantité et des générations plus hautes avec le niveau du Commandement.
     </p>
 
     <h3 id="wiki-planetes">Planètes, Métropoles et minerais exotiques</h3>

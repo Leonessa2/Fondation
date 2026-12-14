@@ -344,7 +344,18 @@ pub fn ramasser(
     if sorte.is_some_and(|s| s.arme) && !armee {
         return Err(crate::actions::Refus::SansArme);
     }
-    crate::actions::recuperer_dans(d, etat, flotte, &comme_point(butin))?;
+    // D977 (Jonathan, 14/12 : « les épaves doivent fournir un contenu en fonction du grade du joueur ») : le butin d'un
+    // événement, le même pour tous sur la carte, se ramasse à la mesure du colon, comme les trouvailles de l'équipage
+    // (D631) : plus de quantité et des générations plus hautes avec le niveau du Commandement.
+    let mut point = comme_point(butin);
+    let niveau = etat.niveau(crate::types::IdBatiment::Commandement);
+    let sorte_adaptee = crate::interet::SorteInteret {
+        id: butin.sorte.clone(),
+        contenu: butin.contenu.clone(),
+        tempete: false,
+    };
+    point.contenu = crate::interet::contenu_adapte(d, &sorte_adaptee, niveau);
+    crate::actions::recuperer_dans(d, etat, flotte, &point)?;
     etat.tx += sorte.map_or(0, |s| s.prime_tx);
     let id = if butin.sorte == "nid" {
         "exterminateur"
@@ -513,6 +524,37 @@ mod tests {
         ramasser(d, &mut etat, 0, &nid).unwrap();
         assert_eq!(etat.tx - avant, 200);
         assert_eq!(etat.flottes[0].soute["biomasse"], 60.0);
+    }
+
+    /// D977 : le butin d'une épave se ramasse à la mesure du colon (niveau du Commandement).
+    #[test]
+    fn l_epave_suit_le_niveau_du_colon() {
+        use crate::flottes::{Flotte, Vaisseau};
+        let d = donnees();
+        // Un butin quelconque du mois, habillé en épave d'un crash.
+        let mut epave = (0..(24 * 30))
+            .flat_map(|h| actifs(d, &Activite::new(), 1_800_000_000 + h * 3600))
+            .next()
+            .expect("un butin dans le mois");
+        epave.sorte = "crash".into();
+        epave.contenu = BTreeMap::from([("ferraille".to_string(), 120.0)]);
+        let ramasse = |niveau: u32| {
+            let mut etat = crate::etat::EtatBase::neuve(0);
+            etat.tutoriel = crate::etat::TUTO_LIBRE;
+            etat.batiments
+                .get_mut(&crate::types::IdBatiment::Commandement)
+                .unwrap()
+                .niveau = niveau;
+            let mut flotte = Flotte::vide(epave.point);
+            let mut v = Vaisseau::d_usine(d, "buggy");
+            v.niveaux.insert("soute".into(), 30);
+            flotte.vaisseaux.push(v);
+            etat.flottes = vec![flotte];
+            ramasser(d, &mut etat, 0, &epave).unwrap();
+            etat.flottes[0].soute["ferraille"]
+        };
+        assert_eq!(ramasse(0), epave.contenu["ferraille"]);
+        assert!(ramasse(4) > ramasse(0) * 2.5);
     }
 
     /// Une pluie de météorites éparpille plusieurs morceaux de minerai raffiné autour de son centre.

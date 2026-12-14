@@ -644,6 +644,13 @@ pub struct RecetteFonderie {
 pub struct ReglesFaconneuse {
     pub base_par_h: f64,
     pub par_niveau: f64,
+    /// D977 (Jonathan, R8 : la production de masse des Workers doit être rentable, pas l'unité) : la chauffe. Une
+    /// recette qui démarre ne rend que `chauffe_min` de ce qu'elle consomme, puis monte jusqu'à 1 en `chauffe_h`
+    /// heures de marche continue ; changer de recette ou s'arrêter la refroidit.
+    #[serde(default)]
+    pub chauffe_h: f64,
+    #[serde(default)]
+    pub chauffe_min: f64,
     #[serde(rename = "recette")]
     pub recettes: Vec<RecetteFaconneuse>,
     /// D943 : les plans de Gen II (leurs recettes sont ajoutées par `modules_ligne::deployer`).

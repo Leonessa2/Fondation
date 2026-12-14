@@ -664,6 +664,9 @@ pub struct EtatRecette {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub quantite: Option<u32>,
+    /// D977 : les heures de marche continue de la recette (la chauffe), au plus celles de la règle.
+    #[serde(default)]
+    pub chauffe_h: f64,
 }
 
 /// La clé d'un objet rangé dans le stockage d'un bâtiment (D572), parmi les stocks de la base :

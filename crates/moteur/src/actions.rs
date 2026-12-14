@@ -3414,6 +3414,10 @@ fn appliquer(
                 IdBatiment::Chantier => &mut etat.chantier,
                 _ => return Err(Refus::DemandeInvalide),
             };
+            // D977 : une autre recette, et la machine refroidit.
+            if machine.recette != *recette {
+                machine.chauffe_h = 0.0;
+            }
             machine.recette = recette.clone();
             machine.quantite = if recette.is_some() { *quantite } else { None };
             // Le compteur de ce qui reste à fabriquer repart du nombre commandé.

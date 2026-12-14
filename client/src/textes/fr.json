@@ -3198,6 +3198,7 @@
         "etat": "État du bâtiment",
         "utilisation": "Utilisation",
         "capacite": "Capacité",
+        "chauffe": "Chauffe (rendement)",
         "production": "Production nette",
         "energie": "Énergie consommée",
         "energie_seul": "Énergie du bâtiment seul",

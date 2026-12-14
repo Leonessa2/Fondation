@@ -2,7 +2,13 @@
 import type { RecetteFaconneuse } from "./RecetteFaconneuse";
 import type { ReglesPlans } from "./ReglesPlans";
 
-export type ReglesFaconneuse = { base_par_h: number, par_niveau: number, recette: Array<RecetteFaconneuse>, 
+export type ReglesFaconneuse = { base_par_h: number, par_niveau: number, 
+/**
+ * D977 (Jonathan, R8 : la production de masse des Workers doit être rentable, pas l'unité) : la chauffe. Une
+ * recette qui démarre ne rend que `chauffe_min` de ce qu'elle consomme, puis monte jusqu'à 1 en `chauffe_h`
+ * heures de marche continue ; changer de recette ou s'arrêter la refroidit.
+ */
+chauffe_h: number, chauffe_min: number, recette: Array<RecetteFaconneuse>, 
 /**
  * D943 : les plans de Gen II (leurs recettes sont ajoutées par `modules_ligne::deployer`).
  */
