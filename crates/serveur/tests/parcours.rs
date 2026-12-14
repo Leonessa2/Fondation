@@ -3479,14 +3479,18 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
         .appel(Method::GET, "/api/menaces", None, Some(&tom))
         .await;
     assert_eq!(menaces.corps["menaces"].as_array().unwrap().len(), 0);
-    // D851 : une flotte de Tom arrêtée là d'où part le pillard le voit passer : il apparaît et s'intercepte.
+    // D851 : une flotte de Tom arrêtée là d'où part le pillard le voit passer : il apparaît et s'intercepte. D992 : la
+    // flotte qui voit (la seconde, à Port-Sélène) n'est pas celle qui intercepte (la première, restée à la base) : une
+    // poursuite depuis Port-Sélène dépendait de la marée de l'heure (refus « trop tard » selon l'heure du test).
     regler(
         "Avant-poste de Tom",
         Box::new(|e: &mut EtatBase| {
             let d = moteur::donnees::donnees();
-            e.flottes[0].position = d.carte.villes["port_selene"];
-            // D976 : du carburant, sans quoi elle roule à sec, trop lentement pour le rattraper.
+            // D976 : du carburant, sans quoi elle roule à sec.
             e.flottes[0].soute.insert("carburant".into(), 200.0);
+            let mut guetteur = Flotte::vide(d.carte.villes["port_selene"]);
+            guetteur.vaisseaux.push(buggy(0.0));
+            e.flottes.push(guetteur);
         }),
     )
     .await;
@@ -3495,7 +3499,7 @@ async fn un_pillard_cache_ne_s_intercepte_pas(base: PgPool) {
         .await;
     let liste = menaces.corps["menaces"].as_array().unwrap();
     assert_eq!(liste.len(), 1, "{:?}", menaces.corps);
-    assert_eq!(liste[0]["vu_par"], 0);
+    assert_eq!(liste[0]["vu_par"], 1);
     let chasse = banc
         .appel(
             Method::POST,
