@@ -265,11 +265,11 @@ Faut-il que les autres planètes puissent piller aussi les trains de la Capitale
 
 **Q-K167 · 14/12/2026 · Le péage à la région (D956)** — Choix provisoires : le péage nourrit le chantier de la Gare de la région, en TX (le surplus au Trésor) ; l'abonnement reste au Trésor. Faut-il qu'il aille à un autre bâtiment de la région, ou que l'abonnement soit partagé entre les régions ?
 
-**Q-K168 · 14/12/2026 · L'interception des pilleurs de train (D957)** — Choix provisoires : toute la planète voit les pilleurs, sans sonar ; une seule interception par pillage ; pas de prime sur leur tête. Faut-il les limiter au sonar des Superviseurs, comme les raids (D826) ?
+**Q-K168 · 14/12/2026 · L'interception des pilleurs de train (D957)** — Répondue (D961) : au sonar seulement ; à coder. Choix provisoires : toute la planète voit les pilleurs, sans sonar ; une seule interception par pillage ; pas de prime sur leur tête. Faut-il les limiter au sonar des Superviseurs, comme les raids (D826) ?
 
-**Q-K169 · 14/12/2026 · Les trains de la Capitale pillables (D958)** — Choix provisoires : 2 tourelles de mitrailleuse Gen I et 50 kg de munitions chacune ; les étapes gardent leur durée de D864 (1 à 2 minutes), si bien qu'on ne rattrape guère que les trains qui quittent la Métropole de son escale. Faut-il ralentir les trains de la Capitale à la vitesse d'un train, ou laisser ce rythme ?
+**Q-K169 · 14/12/2026 · Les trains de la Capitale pillables (D958)** — Répondue (D961) : à la vitesse d’un train ; à coder. Choix provisoires : 2 tourelles de mitrailleuse Gen I et 50 kg de munitions chacune ; les étapes gardent leur durée de D864 (1 à 2 minutes), si bien qu'on ne rattrape guère que les trains qui quittent la Métropole de son escale. Faut-il ralentir les trains de la Capitale à la vitesse d'un train, ou laisser ce rythme ?
 
-**Q-K170 · 14/12/2026 · Les convois de colis (D959, D960)** — Choix provisoires :
+**Q-K170 · 14/12/2026 · Les convois de colis (D959, D960)** — Répondue (D961) : la flotte reste en gare (déjà le cas). Choix provisoires :
 1. La flotte du convoi ne va qu'à sa gare.
 2. Tombée en route, le colis est perdu et le prix de la course rendu ; pillée, il n'est pas rendu.
 3. La route d'un convoi est approchée en ligne droite pour la rencontre.

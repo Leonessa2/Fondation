@@ -554,3 +554,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Tous les objectifs de D955 sont codés** (D956 à D960).
 - **Tests** : serveur 103 + 42, avec le parcours `un_convoi_de_colis_se_pille` : le convoi vu d'Aliare, le pillage, le convoi qui ne se pille plus, sa chute à l'heure dite, la course et le colis pillés, et pas de remboursement.
 - Choix PROVISOIRES : Q-K170.
+
+**D961 · 14/12/2026 · Réponses de Jonathan sur les pillages et les convois (à coder pour les deux premières)** (Jonathan, 14/12, au questionnaire) :
+- **Pilleurs vus** (Q-K168) : **au sonar seulement**. On ne voit un pilleur de train ou de convoi que dans le rayon d'un Superviseur en service, ou si une de nos flottes l'a vu, comme les raids (D826).
+- **Trains de la Capitale** (Q-K169) : **à la vitesse d'un train**. Chaque étape dure le temps d'un train entre les deux gares, et non plus 1 à 2 minutes : plus exposés, au prix d'un ravitaillement du front un peu plus lent.
+- **Convoi après le dépôt** (Q-K170) : la flotte **reste en gare**, comme aujourd'hui ; le joueur la renvoie où il veut.
+- **Production** : pas encore. La refonte du train (D948 à D960) reste sur le site de test, pour qu'il l'essaie.
