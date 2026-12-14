@@ -11,14 +11,15 @@
   import Lien from '../../lib/Lien.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
-  import { INSTITUTIONS } from './institutions';
+  import { TUTO } from '../../lib/visio.svelte';
+  import { INSTITUTIONS, ouverteAuTuto } from './institutions';
 
   let { vue, id, children }: { vue: VueBase; id: string; children: Snippet } = $props();
 
   const t = textes.jeu.capitale;
   const s: Record<string, { nom: string; onglet: string; desc: string }> = t.services;
   const fiche = $derived(INSTITUTIONS.find((i) => i.id === id)!);
-  const ouvertes = INSTITUTIONS.filter((i) => i.vers);
+  const ouvertes = $derived(INSTITUTIONS.filter((i) => i.vers && (vue.etat.tutoriel >= TUTO.LIBRE || ouverteAuTuto(i.id))));
 </script>
 
 <div class="batiment">

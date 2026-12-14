@@ -352,7 +352,7 @@
     <p class="note">
       <b>Places de bâtiments</b> (D855) : {c.batiments.regles.places_base} places au départ, une de plus tous les
       {c.batiments.regles.places_niveaux} niveaux du Commandement. Les bâtiments <b>préinstallés</b> y comptent et ne se désinstallent pas.
-      La Fonderie, le Recycleur et l’Atelier s’achètent <b>en kit</b> à l’Office des bâtiments de la Capitale ; la Façonneuse et le Fusionneur sont des
+      La Fonderie, le Recycleur, l’Atelier et la Bourse s’achètent <b>en kit</b> chez Agency, à la Métropole (D984 : l’Office des bâtiments de la Capitale n’existe plus) ; la Façonneuse et le Fusionneur sont des
       bâtiments de ligue (kit réservé aux Workers, provisoire). Le kit arrive par cargo à l’Entrepôt ; un clic dessus l’installe s’il reste une
       place. Un bâtiment en kit se désinstalle au niveau 0, vide : son kit revient à l’Entrepôt. La Tour de drones (retirée de l’interface pour l’instant, D913) ne prend pas de place en
       attendant son rôle.
@@ -842,7 +842,7 @@
 
     <h3 id="wiki-commandes">Commande du jour (Capitale)</h3>
     <p class="note">
-      Chaque jour à {cmd.publication_h} h (UTC), la <b>Capitale</b> de chaque planète publie au Bureau des commandes une <b>commande de
+      Chaque jour à {cmd.publication_h} h (UTC), la <b>Capitale</b> de chaque planète publie chez Preum’s une <b>commande de
       {cmd.par_capitale} minerais</b>, valable {Math.round(cmd.periode_s / 3600)} h (D750, jour réel, PROVISOIRE Q-D750) : au moins un minerai
       rare, les autres de volume, jamais deux jours de suite le même. Quantité de chacun : {cmd.bases} bases × {cmd.heures} h × une ligne de
       {nombre(cmd.ligne_kg_h)} kg/h sur la roche la plus riche. Prix : {nombre(cmd.facteur_volume, 1)} × le rachat de Sellr (volume),
@@ -907,9 +907,11 @@
       <b>Rang</b> (D750) : le niveau du joueur est son rang, gagné en accomplissant les chapitres du jeu ; la Chambre de Commerce affiche
       « Rang 25 requis ». « Recrue », « Major », « capitaine » sont des rangs (D751). <i>Pas encore dans le jeu</i> : le rang lui-même ; l’accès à
       la Chambre suit toujours le niveau du Commandement. En attendant, le grade <b>Major</b> (raider et être raidé) s’obtient
-      dès la fin de la prise en main, avec {nombre(c.flottes.combat.raid.points_major)} points de classement (D687, D878). <b>Capitale</b> : neuf institutions en cartes (Chambre de Commerce, Bureau des
-      commandes, Parlement, Décrets et registre, Chantiers planétaires, Régie des réseaux, Effort de guerre, Classements, Office des
-      bâtiments).
+      dès la fin de la prise en main, avec {nombre(c.flottes.combat.raid.points_major)} points de classement (D687, D878). <b>Capitale</b> (D984) : ses institutions en quatre menus. <i>Services</i> : Chambre de Commerce (les ligues),
+      Floresance (les prêts), Régie des réseaux, Chantiers planétaires. <i>Service consultatif</i> : Preum’s (les missions et la
+      commande du jour), Classements, Avis de recherche (les primes sur les pillards), EDG (les compétitions de la semaine, dont la
+      guerre des drapeaux). <i>Politique</i> : Parlement, Décrets et registre. <i>Bâtiments</i> : ses usines. Les kits des
+      bâtiments sont chez Agency, à la Métropole.
     </p>
     <p class="note">
       <b>Raids et « train »</b> (D35, D673, D980) : une flotte armée d’un colon Major, en escale sur une autre planète, raide une

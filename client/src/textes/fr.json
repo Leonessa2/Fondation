@@ -716,6 +716,7 @@
       "ancien_mortier": "Un ver a craché du mucus sur le dôme de la base."
     },
     "chantiers_planetaires": {
+      "categories": { "superviseur": "Superviseurs", "bastion": "Bastions", "capitale": "Capitale", "metropole": "Métropoles", "planete": "Toute la planète" },
       "charge": "On ouvre les chantiers…",
       "erreur": "Les chantiers ne répondent pas. Réessaie dans un moment.",
       "mon_civisme": "Ton civisme",
@@ -1021,12 +1022,6 @@
         "gardes": "Gardes en poste",
         "contrat_en_cours": "contrat en cours",
         "aucun_contrat": "aucun contrat en cours",
-        "missions": "Tes missions",
-        "accomplie": "accomplie",
-        "accomplies": "accomplies",
-        "primes": "Primes ouvertes",
-        "pillards": "pillards recherchés",
-        "ni_pillard": "ni pillard ni contrebandier",
         "enlever": "À faire enlever",
         "dechets": "déchets dans ton Entrepôt",
         "aucun_dechet": "aucun déchet dans ton Entrepôt",
@@ -1042,7 +1037,6 @@
         "articles_n": "{n} articles",
         "vide": "vide",
         "rien": "rien de choisi",
-        "proteger": "Protéger ta base : Open Security",
         "rachat": "Rachat",
         "catalogue": "Catalogue",
         "services": "Services",
@@ -2641,14 +2635,14 @@
           {
             "code": "E18M3",
             "voix": "ia",
-            "texte": "Les offres du coin sont affichées chez Preum’s, à Port-Sélène. Va à la Métropole.",
-            "attend": "metropole"
+            "texte": "Les offres sont affichées chez Preum’s, à la Capitale. Va à la Capitale.",
+            "attend": "capitale"
           },
           {
             "code": "E18M4",
             "voix": "ia",
             "texte": "Entre chez Preum’s.",
-            "attend": "compagnie:preums"
+            "attend": "service:preums"
           },
           {
             "code": "E18M5",
@@ -3137,7 +3131,7 @@
           {
             "code": "E39M3",
             "voix": "ia",
-            "texte": "Le dernier occupant avait un Recycleur, mais il est parti avec. L’Office des bâtiments, à la Capitale, en vend en kit : une fois livré à l’Entrepôt, clique dessus pour l’installer."
+            "texte": "Le dernier occupant avait un Recycleur, mais il est parti avec. Agency, à la Métropole, en vend en kit : une fois livré à l’Entrepôt, clique dessus pour l’installer."
           },
           {
             "code": "E42M0",
@@ -4857,23 +4851,26 @@
         "manquerait_un": "Il manquerait encore ≈ {tx} TX.",
         "pour": "≈ {tx} TX pour {nom}"
       },
-      "familles": {
-        "commerce": "Commerce",
-        "gouvernement": "Gouvernement",
-        "planete": "Pour la planète",
-        "services": "Services publics"
+      "sections": {
+        "services": "Services",
+        "consultatif": "Service consultatif",
+        "politique": "Politique",
+        "batiments": "Bâtiments de la Capitale"
       },
+      "restreint": "Accès restreint",
+      "preums": { "missions": "Missions", "commande": "Commande du jour" },
       "services": {
         "chambre": { "nom": "Chambre de Commerce", "onglet": "Chambre de Commerce", "carte": "Les ligues : adhésion, avantages, cadeaux.", "desc": "Les ligues : adhésion, avantages, cadeaux." },
-        "commandes": { "nom": "Bureau des commandes", "onglet": "Commandes", "carte": "Chaque jour, une commande à livrer en entier.", "desc": "Chaque jour, une commande de plusieurs minerais, payée quand elle est livrée en entier." },
+        "preums": { "nom": "Preum’s", "onglet": "Preum’s", "carte": "Les missions et la commande du jour de la Capitale.", "desc": "Les missions de la Capitale, au premier qui les accomplit, et chaque jour une commande de plusieurs minerais, payée quand elle est livrée en entier." },
+        "avis": { "nom": "Avis de recherche", "onglet": "Avis", "carte": "Les primes sur les pillards et les contrebandiers.", "desc": "Une prime sur la tête des pillards d’autres planètes et des contrebandiers, pour qui les intercepte." },
+        "floresance": { "nom": "Floresance", "onglet": "Floresance", "carte": "Prêts de TX à taux variable.", "desc": "Floresance prête des TX à taux variable ; le prêt se rembourse sur les ventes de minerai." },
         "parlement": { "nom": "Parlement", "onglet": "Parlement", "carte": "Les colons votent les lois, sur 7 jours.", "desc": "Les colons votent les lois de la planète, sur un cycle de 7 jours." },
         "decrets": { "nom": "Décrets et registre", "onglet": "Décrets", "carte": "Les ordres de l’Impératrice et d’Angie.", "desc": "Les ordres de l’Impératrice et d’Angie, l’IA de Teide, et le registre des lois." },
         "chantiers": { "nom": "Chantiers planétaires", "onglet": "Chantiers", "carte": "Tes dons pour la planète, en civisme.", "desc": "Financés par les dons des colons, pour toute la planète ; ils rapportent du civisme." },
-        "effort": { "nom": "Effort de guerre", "onglet": "Effort de guerre", "carte": "La guerre des drapeaux, chaque saison.", "desc": "La guerre des drapeaux : chaque saison, l’Imperium oppose les trois planètes, à la gloire de l’Impératrice." },
+        "effort": { "nom": "EDG", "onglet": "EDG", "carte": "Les compétitions de la semaine, dont la guerre des drapeaux, et leur suivi.", "desc": "La guerre des drapeaux : chaque saison, l’Imperium oppose les trois planètes, à la gloire de l’Impératrice." },
         "classements": { "nom": "Classements", "onglet": "Classements", "carte": "Les colons, chaque ligue, le civisme, les drapeaux.", "desc": "Les colons, chaque ligue, le civisme, les drapeaux." },
         "reseaux": { "nom": "Régie des réseaux", "onglet": "Réseaux", "carte": "Électricité, eau et gaz pour ta Centrale.", "desc": "Électricité, eau et gaz de ville : la Capitale branche ta Centrale à son réseau ; tu paies l’abonnement et ta consommation, chaque jour." },
-        "usines": { "nom": "Usines de la Capitale", "onglet": "Usines", "carte": "Électricité, eau, gaz, munitions et carburant du front.", "desc": "Les bâtiments qui produisent pour le front et pour la Régie : les bastions d’abord, les abonnés ensuite." },
-        "office": { "nom": "Office des bâtiments", "onglet": "Office", "carte": "Fonderie, Recycleur et bâtiments de ligue en kit.", "desc": "Fonderie, Recycleur et bâtiments de ligue en kit, livrés à ton Entrepôt." }
+        "usines": { "nom": "Usines de la Capitale", "onglet": "Usines", "carte": "Électricité, eau, gaz, munitions et carburant du front.", "desc": "Les bâtiments qui produisent pour le front et pour la Régie : les bastions d’abord, les abonnés ensuite." }
       }
     },
     "classements": {
@@ -5014,7 +5011,7 @@
       "aucune": "Aucune loi n’a encore été mise aux voix sur {planete}. Le Parlement vote du J4 au J6 de chaque session."
     },
     "office": {
-      "aide": "Ta base a une place par bâtiment ; les préinstallés y comptent. La Capitale vend les autres en kit : livré par cargo à ton Entrepôt, un clic sur le kit l’installe.",
+      "aide": "Ta base a une place par bâtiment ; les préinstallés y comptent. Agency vend les autres en kit : livré par cargo à ton Entrepôt, un clic sur le kit l’installe.",
       "places": "Places de bâtiments",
       "places_note": "Une place de plus tous les 10 niveaux du Commandement.",
       "installe": "Installé",

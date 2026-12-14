@@ -6,7 +6,6 @@
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { cheminCompagnie, cheminVille } from '../../lib/ecrans';
   import {
-    ANNONCES,
     compteARebours,
     horaires,
     identite,
@@ -25,7 +24,6 @@
   import { SIGNES } from '../../lib/icones';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
-  import Repere from '../../lib/Repere.svelte';
   import {
     comptePanier,
     dureeRepair,
@@ -41,13 +39,13 @@
   import textes from '../../textes/fr.json';
   import type { Ville } from '../../types/Ville';
   import type { VueBase } from '../../types/VueBase';
-  import AvisRecherche from './AvisRecherche.svelte';
   import CentreRecyclage from './CentreRecyclage.svelte';
   import ComptoirPage from './Comptoir.svelte';
   import CoyoTech from './CoyoTech.svelte';
   import OpenSecurity from './OpenSecurity.svelte';
   import Rachat from './Rachat.svelte';
   import TikiBar from './TikiBar.svelte';
+  import Office from './Office.svelte';
   import Vitrine from './Vitrine.svelte';
 
   let {
@@ -76,8 +74,6 @@
   const t = textes.jeu.metropole;
   const tv = textes.jeu.ville_v5;
   const te = tv.enseigne;
-  const a = textes.jeu.annonces;
-  const annonces: Record<string, { titre: string; texte: string }> = textes.jeu.missions;
   const compagnies: Record<string, { nom: string; metier: string; slogan: string }> = textes.jeu.compagnies;
   const catalogue = jeu.catalogue!;
   const articles = catalogue.metropole.article;
@@ -116,15 +112,12 @@
   const servicesN = $derived(id === 'recyclage' ? 3 : 1);
 
   // --- L'encadré (44) ----------------------------------------------------------------------------
-  let primes = $state(0);
   let miennes = $state(0);
   let kgDechets = $state(0);
   const panier = $derived(comptePanier(vue, catalogue, id, ville.id));
   const objetsEntrepot = $derived(
     siens.filter((x) => x.vente != null && (vue.etat.entrepot[x.objet] ?? 0) >= 1 - 1e-9).length,
   );
-  const missions = catalogue.missions.mission;
-  const faites = $derived(missions.filter((m) => vue.etat.missions_faites.includes(m.id)).length);
   const gardes = $derived(
     vue.etat.securite && vue.etat.securite.fin > vue.maintenant ? vue.etat.securite.gardes : 0,
   );
@@ -140,10 +133,6 @@
     }
     if (id === 'repair') return { titre: te.degats, valeur: nombre(vue.etat.degats_pct), unite: '%', sous: te.a_reparer };
     if (id === 'open_security') return { titre: te.gardes, valeur: nombre(gardes), sous: gardes > 0 ? te.contrat_en_cours : te.aucun_contrat };
-    if (id === ANNONCES) {
-      return { titre: te.missions, valeur: nombre(faites), unite: `/ ${missions.length}`, sous: faites > 1 ? te.accomplies : te.accomplie };
-    }
-    if (id === 'avis') return { titre: te.primes, valeur: nombre(primes), sous: primes > 0 ? te.pillards : te.ni_pillard };
     if (id === 'recyclage') {
       return { titre: te.enlever, valeur: nombre(Math.round(kgDechets)), unite: 'kg', sous: kgDechets > 0 ? te.dechets : te.aucun_dechet };
     }
@@ -317,12 +306,6 @@
         <dt>{cadre.titre}</dt>
         <dd class:vide={cadre.vide}>{cadre.valeur}{#if cadre.unite}<small>{cadre.unite}</small>{/if}</dd>
         <span>{cadre.sous}</span>
-        {#if id === 'avis' && primes === 0}
-          <!-- D748 (F49) : l'état vide propose une suite. -->
-          <Lien vers={cheminCompagnie('open_security', ville.id)} classe="case-lien">
-            {te.proteger}<Icone trace={SIGNES.droite} taille={12} />
-          </Lien>
-        {/if}
       </div>
     </dl>
   </header>
@@ -367,9 +350,7 @@
   {/if}
 
   <div class="contenu">
-    {#if id === 'avis'}
-      <AvisRecherche {vue} bind:primes />
-    {:else if id === 'tiki_bar'}
+    {#if id === 'tiki_bar'}
       <TikiBar {vue} {ferme} />
     {:else if id === 'comptoir'}
       <ComptoirPage {vue} bind:miennes />
@@ -475,36 +456,9 @@
           {#if quaisPris}<p class="meta">{t.quais_occupes}</p>{/if}
         {/if}
       </section>
-    {:else if id === ANNONCES}
-      <!-- Preum's : les annonces de missions (D541) ; le détail s'ouvre dans le visiophone. -->
-      <ul class="missions">
-        {#each missions as m (m.id)}
-          {@const faite = vue.etat.missions_faites.includes(m.id)}
-          <li class:faite>
-            <p class="difficulte">
-              <span>{remplir(a.niveau, { n: m.niveau })}</span>
-              {#if faite}<span class="accomplie">{a.faite}</span>{/if}
-            </p>
-            <div class="produit">
-              <span class="picto"><Repere couche="mission" /></span>
-              <div>
-                <h3>{annonces[m.id].titre}</h3>
-                <p>{annonces[m.id].texte}</p>
-              </div>
-            </div>
-            <p class="prix">{a.prime} <b>{nombre(m.prime_tx)}</b> TX</p>
-            <button
-              class="voir"
-              class:clignote={etape === TUTO.OUVRIR_ANNONCES && pret() && m.id === catalogue.missions.tutoriel && ui.mission !== m.id}
-              onclick={() => (ui.mission = m.id)}
-            >
-              {a.voir}
-            </button>
-            {#if !faite && vue.etat.mission === m.id}<p class="meta">{a.marquee}</p>{/if}
-          </li>
-        {/each}
-      </ul>
     {:else if vend}
+      <!-- D984 : Agency vend les bâtiments en kit (l'ancien Office des bâtiments de la Capitale). -->
+      {#if id === 'agency'}<div class="kits"><Office {vue} /></div>{/if}
       <Vitrine {vue} {ville} {enseigne} />
     {/if}
   </div>
@@ -934,8 +888,7 @@
     font: 400 13px/1.45 var(--corps);
     color: #c9d6ea;
   }
-  .panneau .prix b,
-  .missions .prix b {
+  .panneau .prix b {
     font-family: var(--b-police);
     font-weight: var(--b-poids);
     font-style: var(--b-style);
@@ -1032,83 +985,8 @@
     color: #fff;
   }
 
-  /* --- Preum's : les annonces de missions ------------------------------------------------------ */
-  .missions {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 12px;
+  .kits {
     margin: 18px 18px 0;
-    padding: 0;
-    list-style: none;
-  }
-  .missions li {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 14px 16px;
-    background: rgba(4, 10, 22, 0.82);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-top: 2px solid var(--b-clair);
-    backdrop-filter: blur(12px);
-  }
-  .missions li.faite {
-    border-top-color: rgba(255, 255, 255, 0.12);
-  }
-  .missions li.faite .produit,
-  .missions li.faite .prix {
-    opacity: 0.55;
-  }
-  .difficulte {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin: 0;
-    font: 700 11px/1 var(--corps);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #a9bfdc;
-  }
-  .accomplie {
-    padding: 3px 7px;
-    border: 1px solid rgba(95, 224, 160, 0.6);
-    color: #7ce0a8;
-  }
-  .produit {
-    display: flex;
-    gap: 12px;
-  }
-  .picto {
-    flex: none;
-    width: 34px;
-    height: 34px;
-    display: grid;
-    place-items: center;
-  }
-  .produit h3 {
-    margin: 0 0 4px;
-    font: 700 15px/1.2 var(--corps);
-    color: #f2f6fc;
-  }
-  .produit p,
-  .missions .prix {
-    margin: 0;
-    font: 400 13px/1.4 var(--corps);
-    color: #c9d6ea;
-  }
-  .voir {
-    align-self: flex-start;
-    margin-top: auto;
-    padding: 8px 14px;
-    border: 1px solid var(--b-clair);
-    background: transparent;
-    color: var(--b-clair);
-    font: 700 12px/1 var(--corps);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-  .voir:hover {
-    background: color-mix(in srgb, var(--b-clair) 14%, transparent);
   }
 
   /* Un seul modèle de bouton désactivé (D746, D748) : « Il te manque N TX » en orange hachuré. */

@@ -292,9 +292,13 @@ export function metropoleVisee(etape: number): boolean {
     etape === TUTO.VENDRE_MINERAI ||
     etape === TUTO.COMMANDER_REPAIR ||
     etape === TUTO.REVENDRE ||
-    etape === TUTO.OUVRIR_ANNONCES ||
     (etape === TUTO.ACHETER_CARBURANT && !resteAFaire('metropole'))
   );
+}
+
+/** D984 : l'IA envoie le joueur à la Capitale, chez Preum's (les annonces de missions). */
+export function capitaleVisee(etape: number): boolean {
+  return etape === TUTO.OUVRIR_ANNONCES;
 }
 
 /** La vue Planète n'apparaît qu'au message où l'IA y envoie le joueur (D541). */

@@ -1,0 +1,137 @@
+<script lang="ts">
+  // Preum's (D541, D984) : les annonces de missions de la Capitale, « au premier qui l'accomplit ». Le détail
+  // s'ouvre dans le visiophone. Pendant la prise en main, l'IA y fait ouvrir « Caisses perdues ».
+  import { jeu } from '../../lib/base.svelte';
+  import { nombre, remplir } from '../../lib/format';
+  import { ui } from '../../lib/interface.svelte';
+  import Repere from '../../lib/Repere.svelte';
+  import { pret, TUTO } from '../../lib/visio.svelte';
+  import textes from '../../textes/fr.json';
+  import type { VueBase } from '../../types/VueBase';
+
+  let { vue }: { vue: VueBase } = $props();
+
+  const a = textes.jeu.annonces;
+  const annonces: Record<string, { titre: string; texte: string }> = textes.jeu.missions;
+  const catalogue = jeu.catalogue!;
+  const missions = catalogue.missions.mission;
+  const etape = $derived(vue.etat.tutoriel);
+</script>
+
+<ul class="missions">
+  {#each missions as m (m.id)}
+    {@const faite = vue.etat.missions_faites.includes(m.id)}
+    <li class:faite>
+      <p class="difficulte">
+        <span>{remplir(a.niveau, { n: m.niveau })}</span>
+        {#if faite}<span class="accomplie">{a.faite}</span>{/if}
+      </p>
+      <div class="produit">
+        <span class="picto"><Repere couche="mission" /></span>
+        <div>
+          <h3>{annonces[m.id].titre}</h3>
+          <p>{annonces[m.id].texte}</p>
+        </div>
+      </div>
+      <p class="prix">{a.prime} <b>{nombre(m.prime_tx)}</b> TX</p>
+      <button
+        class="voir"
+        class:clignote={etape === TUTO.OUVRIR_ANNONCES && pret() && m.id === catalogue.missions.tutoriel && ui.mission !== m.id}
+        onclick={() => (ui.mission = m.id)}
+      >
+        {a.voir}
+      </button>
+      {#if !faite && vue.etat.mission === m.id}<p class="meta">{a.marquee}</p>{/if}
+    </li>
+  {/each}
+</ul>
+
+<style>
+  .missions {
+    --clair: #b48cff;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    background: rgba(4, 10, 22, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-top: 2px solid var(--clair);
+    backdrop-filter: blur(12px);
+  }
+  li.faite {
+    border-top-color: rgba(255, 255, 255, 0.12);
+  }
+  li.faite .produit,
+  li.faite .prix {
+    opacity: 0.55;
+  }
+  .difficulte {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0;
+    font: 700 11px/1 var(--corps);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #a9bfdc;
+  }
+  .accomplie {
+    padding: 3px 7px;
+    border: 1px solid rgba(95, 224, 160, 0.6);
+    color: #7ce0a8;
+  }
+  .produit {
+    display: flex;
+    gap: 12px;
+  }
+  .picto {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+  }
+  h3 {
+    margin: 0 0 4px;
+    font: 700 15px/1.2 var(--corps);
+    color: #f2f6fc;
+  }
+  .produit p,
+  .prix {
+    margin: 0;
+    font: 400 13px/1.4 var(--corps);
+    color: #c9d6ea;
+  }
+  .prix b {
+    font: 800 26px/1 'Barlow Condensed', sans-serif;
+    color: var(--clair);
+  }
+  .meta {
+    margin: 0;
+    font-size: 12px;
+    color: #a9bfdc;
+  }
+  .voir {
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 8px 14px;
+    border: 1px solid var(--clair);
+    background: transparent;
+    color: var(--clair);
+    font: 700 12px/1 var(--corps);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .voir:hover {
+    background: color-mix(in srgb, var(--clair) 14%, transparent);
+  }
+</style>

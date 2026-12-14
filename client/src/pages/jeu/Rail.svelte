@@ -9,7 +9,7 @@
   import Lien from '../../lib/Lien.svelte';
   import { ui } from '../../lib/interface.svelte';
   import { nomVille, villesConnues } from '../../lib/villes';
-  import { attente, baseVisee, choixVille, flottesOuvertes, flotteVisee, metropoleVisee, montre, planeteOuverte, planeteVisee, pret, TUTO } from '../../lib/visio.svelte';
+  import { attente, baseVisee, capitaleVisee, choixVille, flottesOuvertes, flotteVisee, metropoleVisee, montre, planeteOuverte, planeteVisee, pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
   import Villes from './Villes.svelte';
@@ -36,6 +36,7 @@
     lieu.vue !== 'metropole' || (etape === TUTO.REVENDRE && lieu.ville !== vue.etat.metropole),
   );
   const viseMetro = $derived(choixVille() ? !ui.villes : ailleurs && metropoleVisee(etape) && pret());
+  const viseCapitale = $derived(capitaleVisee(etape) && pret() && lieu.vue !== 'capitale');
 
   // La souris posée sur MÉTRO une seconde ouvre la liste des Métropoles (D539).
   const plusieurs = $derived(villesConnues(vue).length > 1);
@@ -157,9 +158,9 @@
         {/if}
       </div>
     {/if}
-    <!-- La Capitale (D628) : ses institutions, dont la Chambre de Commerce. Après la prise en main. -->
-    {#if etape >= TUTO.LIBRE}
-      <Lien vers="/capitale" classe={`vignette${lieu.vue === 'capitale' ? ' actif' : ''}`}>
+    <!-- La Capitale (D628) : ses institutions, dont la Chambre de Commerce. D984 : dès l'étape des annonces (Preum's). -->
+    {#if etape >= TUTO.OUVRIR_ANNONCES}
+      <Lien vers="/capitale" classe={`vignette${lieu.vue === 'capitale' ? ' actif' : ''}${viseCapitale ? ' clignote' : ''}`}>
         <img src={IMAGES.capitale} alt="" />
         <span class="bandeau">{t.capitale}</span>
       </Lien>

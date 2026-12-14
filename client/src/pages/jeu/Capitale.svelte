@@ -12,7 +12,7 @@
   import { SIGNES } from '../../lib/icones';
   import { IMAGES } from '../../lib/images';
   import Lien from '../../lib/Lien.svelte';
-  import { TUTO } from '../../lib/visio.svelte';
+  import { pret, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { Parlement as SessionParlement } from '../../types/Parlement';
   import type { VueBase } from '../../types/VueBase';
@@ -23,17 +23,29 @@
   import BatimentCapitale from './BatimentCapitale.svelte';
   import Reseaux from './Reseaux.svelte';
   import Usines from './Usines.svelte';
-  import Office from './Office.svelte';
+  import Annonces from './Annonces.svelte';
+  import AvisRecherche from './AvisRecherche.svelte';
   import Decrets from './Decrets.svelte';
   import Effort from './Effort.svelte';
   import Classements from './Classements.svelte';
-  import { echeance, INSTITUTIONS } from './institutions';
+  import { echeance, INSTITUTIONS, ouverteAuTuto, SECTIONS } from './institutions';
 
   let { vue, service }: { vue: VueBase; service: string | null } = $props();
 
   const t = textes.jeu.capitale;
   const s: Record<string, { nom: string; carte: string }> = t.services;
   const libre = $derived(vue.etat.tutoriel >= TUTO.LIBRE);
+  const etape = $derived(vue.etat.tutoriel);
+  const sections: Record<string, string> = t.sections;
+  /** D984 : Preum's ouvre dès l'étape des annonces de la prise en main ; le reste, en jeu libre. */
+  const ouverte = (id: string, vers: string | undefined) =>
+    vers !== undefined && (libre || (ouverteAuTuto(id) && etape >= TUTO.OUVRIR_ANNONCES));
+  const preums = $derived(ouverte('preums', '/capitale/preums'));
+  /** Preum's : les missions, ou la commande du jour (jeu libre). */
+  let commandes = $state(false);
+  $effect(() => {
+    commandes = service === 'commandes';
+  });
 
   // Le vote au Parlement (D649) : la session se lit une fois ; le compte à rebours suit l'heure du jeu.
   let session = $state<{ p: SessionParlement; recu: number } | null>(null);
@@ -62,8 +74,18 @@
 
 {#if service === 'chambre' && libre}
   <BatimentCapitale {vue} id="chambre"><Ligues {vue} /></BatimentCapitale>
-{:else if service === 'commandes' && libre}
-  <BatimentCapitale {vue} id="commandes"><Commandes {vue} /></BatimentCapitale>
+{:else if (service === 'preums' || service === 'commandes') && preums}
+  <BatimentCapitale {vue} id="preums">
+    {#if libre}
+      <div class="onglets-preums" role="tablist">
+        <button role="tab" aria-selected={!commandes} class:choisi={!commandes} onclick={() => (commandes = false)}>{t.preums.missions}</button>
+        <button role="tab" aria-selected={commandes} class:choisi={commandes} onclick={() => (commandes = true)}>{t.preums.commande}</button>
+      </div>
+    {/if}
+    {#if commandes && libre}<Commandes {vue} />{:else}<Annonces {vue} />{/if}
+  </BatimentCapitale>
+{:else if service === 'avis' && libre}
+  <BatimentCapitale {vue} id="avis"><AvisRecherche {vue} /></BatimentCapitale>
 {:else if service === 'parlement' && libre}
   <BatimentCapitale {vue} id="parlement"><Parlement /></BatimentCapitale>
 {:else if service === 'decrets' && libre}
@@ -78,8 +100,6 @@
   <BatimentCapitale {vue} id="reseaux"><Reseaux {vue} /></BatimentCapitale>
 {:else if service === 'usines' && libre}
   <BatimentCapitale {vue} id="usines"><Usines {vue} /></BatimentCapitale>
-{:else if service === 'office' && libre}
-  <BatimentCapitale {vue} id="office"><Office {vue} /></BatimentCapitale>
 {:else}
   <div class="ville">
     <img class="decor" src={IMAGES.capitale} alt="" />
@@ -104,25 +124,30 @@
       {/if}
     </header>
 
-    <div class="cartes">
-      {#each INSTITUTIONS as i (i.id)}
-        {@const ouverte = libre && i.vers !== undefined}
-        {#snippet contenu()}
-          <span class="image">{#if i.image}<img src={i.image} alt="" />{/if}</span>
-          {#if !ouverte}<span class="pastille">{t.bientot}</span>{/if}
-          <span class="bas">
-            <span class="nom">{s[i.id].nom}</span>
-            {#if ouverte}<span class="entrer" aria-hidden="true"><Icone trace={SIGNES.droite} taille={18} /></span>{/if}
-            <span class="desc">{s[i.id].carte}</span>
-          </span>
-        {/snippet}
-        {#if ouverte}
-          <Lien vers={i.vers!} classe="institution">{@render contenu()}</Lien>
-        {:else}
-          <div class="institution fermee">{@render contenu()}</div>
-        {/if}
-      {/each}
-    </div>
+    <!-- D984 (I20) : les institutions rangées en menus. -->
+    {#each SECTIONS as section (section)}
+      <h2 class="section">{sections[section]}</h2>
+      <div class="cartes">
+        {#each INSTITUTIONS.filter((i) => i.section === section) as i (i.id)}
+          {@const ok = ouverte(i.id, i.vers)}
+          {@const vise = i.id === 'preums' && etape === TUTO.OUVRIR_ANNONCES && pret()}
+          {#snippet contenu()}
+            <span class="image">{#if i.image}<img src={i.image} alt="" />{/if}</span>
+            {#if !ok}<span class="pastille">{libre || i.vers === undefined ? t.bientot : t.restreint}</span>{/if}
+            <span class="bas">
+              <span class="nom">{s[i.id].nom}</span>
+              {#if ok}<span class="entrer" aria-hidden="true"><Icone trace={SIGNES.droite} taille={18} /></span>{/if}
+              <span class="desc">{s[i.id].carte}</span>
+            </span>
+          {/snippet}
+          {#if ok}
+            <Lien vers={i.vers!} classe={vise ? 'institution clignote' : 'institution'}>{@render contenu()}</Lien>
+          {:else}
+            <div class="institution fermee">{@render contenu()}</div>
+          {/if}
+        {/each}
+      </div>
+    {/each}
 
   </div>
 {/if}
@@ -216,6 +241,34 @@
   }
 
   /* --- Les institutions en cartes, quatre par ligne (D742) --------------------------------- */
+  .section {
+    clear: both;
+    position: relative;
+    margin: 22px 0 10px;
+    font: 700 12px/1 var(--titre);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #9fb3cf;
+  }
+  .onglets-preums {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .onglets-preums button {
+    padding: 8px 14px;
+    font: 700 12px/1 var(--corps);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #c9d6ea;
+    background: rgba(4, 10, 22, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    cursor: pointer;
+  }
+  .onglets-preums button.choisi {
+    color: #b48cff;
+    border-color: #b48cff;
+  }
   .cartes {
     clear: both;
     display: grid;

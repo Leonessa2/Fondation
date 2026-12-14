@@ -24,6 +24,13 @@
   let { vue }: { vue: VueBase } = $props();
 
   const t = textes.jeu.chantiers_planetaires;
+  const categories: Record<string, string> = t.categories;
+  /** D984 (Jonathan : « à trier par catégorie superviseur/bastion/etc., puis par région ») : la famille d'un chantier. */
+  const ORDRE = ['superviseur', 'bastion', 'capitale', 'metropole', 'planete'];
+  function categorie(c: ChantierVue): string {
+    const famille = chantierDe(c.id).split('_')[0];
+    return ORDRE.includes(famille) ? famille : 'planete';
+  }
   const fiches: Record<string, { nom: string; tag: string; texte: string; effet: string; effets?: string[] }> = t.fiches;
   // D746, D747 : une illustration sci-fi libre par chantier (docs/IMAGES.md).
   // D891 : les bâtiments d'État ont l'image de leur bâtiment.
@@ -49,6 +56,15 @@
   const planete = $derived((textes.jeu.planetes as Record<string, string>)[jeu.planete] ?? jeu.planete);
 
   let donnees = $state<Chantiers | null>(null);
+  const groupes = $derived.by(() => {
+    const tous = donnees?.chantiers ?? [];
+    return ORDRE.map((k) => ({
+          k,
+          liste: tous
+            .filter((c) => categorie(c) === k)
+            .sort((a, b) => (a.region ?? '').localeCompare(b.region ?? '')),
+        })).filter((g) => g.liste.length > 0);
+  });
   let erreur = $state(false);
   // Le don en cours de saisie, par chantier.
   let dons = $state<Record<string, { tx: number; quantite: number }>>({});
@@ -128,8 +144,10 @@
       <span class="intro">{t.intro}</span>
     </section>
 
+    {#each groupes as g (g.k)}
+    <h3 class="categorie">{categories[g.k]}</h3>
     <div class="grille">
-      {#each donnees.chantiers as c (c.id)}
+      {#each g.liste as c (c.id)}
         {@const don = dons[c.id]}
         {@const stock = vue.etat.entrepot[c.objet] ?? 0}
         <article class="glass carte">
@@ -194,10 +212,18 @@
         </article>
       {/each}
     </div>
+    {/each}
   </div>
 {/if}
 
 <style>
+  .categorie {
+    margin: 8px 0 0;
+    font: 700 12px/1 var(--titre);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #9fb3cf;
+  }
   .charge {
     padding: 18px;
     color: #c9d8ea;

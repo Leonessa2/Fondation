@@ -125,6 +125,8 @@
     if (demande.vue === 'metropole' && etape >= TUTO.OUVRIR_METROPOLE) {
       return { ...demande, ville: villeOuverte(vue, demande.ville, demande.compagnie).id };
     }
+    // D984 : la Capitale ouvre à l'étape des annonces (Preum's) ; ses institutions se gardent elles-mêmes.
+    if (demande.vue === 'capitale' && etape >= TUTO.OUVRIR_ANNONCES) return demande;
     if (demande.vue === 'flotte') {
       const connue = flottesOuvertes(etape) && demande.numero < Math.max(1, vue.places.flottes);
       return connue ? demande : { vue: 'composant', batiment: 'commandement' };
@@ -197,7 +199,10 @@
       (geste === 'carcasse' && selection?.genre === 'vaisseau' && selection.position !== null) ||
       (geste === 'hexatag' && selection?.genre === 'objet' && selection.objet === 'hexatag') ||
       (lieu.vue === 'composant' && geste === `batiment:${lieu.batiment}`) ||
-      (lieu.vue === 'metropole' && geste === `compagnie:${lieu.compagnie ?? ''}`);
+      (lieu.vue === 'metropole' && geste === `compagnie:${lieu.compagnie ?? ''}`) ||
+      // D984 : Preum's est à la Capitale.
+      (geste === 'capitale' && lieu.vue === 'capitale') ||
+      (lieu.vue === 'capitale' && geste === `service:${lieu.service ?? ''}`);
     if (fait) untrack(repliqueSuivante);
   });
 

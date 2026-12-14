@@ -1,28 +1,41 @@
-// Les bâtiments de la Capitale (D77, D628, D697, D698, D699, D801, D855), dans l'ordre de la maquette V5
-// (D742) : les huit institutions de la maquette, puis l'Office des bâtiments. `vers` : ceux qui s'ouvrent.
-// Images : celles déjà dans le jeu, et les illustrations sci-fi libres de D746 (s_*, docs/IMAGES.md).
+// Les bâtiments de la Capitale (D77, D628, D697, D698, D699, D801, D855), rangés en menus (D984, I20 de Jonathan) :
+// Services, Service consultatif, Politique, puis les bâtiments qui la composent (ses usines). `vers` : ceux qui
+// s'ouvrent. Images : celles déjà dans le jeu, et les illustrations sci-fi libres de D746 (s_*, docs/IMAGES.md).
 import { BANNIERES, IMAGES } from '../../lib/images';
+import hAvis from '../../images/h_avis.jpg';
+import hPreums from '../../images/h_preums.jpg';
 import sEffort from '../../images/s_effort.jpg';
 import sRegie from '../../images/s_regie.jpg';
 
-export type Institution = { id: string; famille: string; image: string | undefined; vers?: string };
+export type Section = 'services' | 'consultatif' | 'politique' | 'batiments';
+export type Institution = { id: string; section: Section; image: string | undefined; vers?: string };
+
+export const SECTIONS: Section[] = ['services', 'consultatif', 'politique', 'batiments'];
 
 export const INSTITUTIONS: Institution[] = [
-  { id: 'chambre', famille: 'commerce', image: IMAGES.metropole, vers: '/capitale/chambre' },
-  // D839 : les commandes sont passées par la Capitale ; D750 : une commande par jour.
-  { id: 'commandes', famille: 'commerce', image: BANNIERES.quai, vers: '/capitale/commandes' },
-  { id: 'parlement', famille: 'gouvernement', image: IMAGES.capitale, vers: '/capitale/parlement' },
-  { id: 'decrets', famille: 'gouvernement', image: BANNIERES.commandement, vers: '/capitale/decrets' },
-  { id: 'chantiers', famille: 'planete', image: BANNIERES.chantier, vers: '/capitale/chantiers' },
-  { id: 'reseaux', famille: 'services', image: sRegie, vers: '/capitale/reseaux' },
+  // Services : les ligues (Chambre de Commerce), les prêts, les réseaux, les chantiers de la planète.
+  { id: 'chambre', section: 'services', image: IMAGES.metropole, vers: '/capitale/chambre' },
+  // D985 : Floresance, les prêts (lot 14 b).
+  { id: 'floresance', section: 'services', image: BANNIERES.commandement },
+  { id: 'reseaux', section: 'services', image: sRegie, vers: '/capitale/reseaux' },
+  { id: 'chantiers', section: 'services', image: BANNIERES.chantier, vers: '/capitale/chantiers' },
+  // Service consultatif. D984 : Preum's regroupe les missions et la commande du jour de la Capitale (D839) ; l'Avis
+  // de recherche (D602, D673) quitte la Métropole ; l'EDG (ex-Effort de guerre, D749) regroupe les compétitions.
+  { id: 'preums', section: 'consultatif', image: hPreums, vers: '/capitale/preums' },
+  { id: 'classements', section: 'consultatif', image: BANNIERES.spatioport, vers: '/capitale/classements' },
+  { id: 'avis', section: 'consultatif', image: hAvis, vers: '/capitale/avis' },
+  { id: 'effort', section: 'consultatif', image: sEffort, vers: '/capitale/effort' },
+  // Politique.
+  { id: 'parlement', section: 'politique', image: IMAGES.capitale, vers: '/capitale/parlement' },
+  { id: 'decrets', section: 'politique', image: BANNIERES.commandement, vers: '/capitale/decrets' },
   // D864 : les usines qui produisent l'électricité, l'eau, le gaz, les munitions et le carburant du front.
-  { id: 'usines', famille: 'services', image: BANNIERES.centrale, vers: '/capitale/usines' },
-  // D749 : la guerre des drapeaux, une par saison.
-  { id: 'effort', famille: 'planete', image: sEffort, vers: '/capitale/effort' },
-  { id: 'classements', famille: 'gouvernement', image: BANNIERES.spatioport, vers: '/capitale/classements' },
-  // D855 : la Fonderie, le Recycleur et les bâtiments de ligue en kit (après les huit de la maquette V5).
-  { id: 'office', famille: 'services', image: BANNIERES.fonderie, vers: '/capitale/office' },
+  { id: 'usines', section: 'batiments', image: BANNIERES.centrale, vers: '/capitale/usines' },
 ];
+
+/** D984 : pendant la prise en main, seul Preum's ouvre (l'IA y envoie le joueur à l'étape des annonces). */
+export function ouverteAuTuto(id: string): boolean {
+  return id === 'preums';
+}
 
 /**
  * Une échéance en heure réelle, en compte à rebours (D746, règle 49) : « 52 min », « 17 h 36 »,

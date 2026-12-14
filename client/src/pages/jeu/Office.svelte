@@ -1,5 +1,6 @@
 <script lang="ts">
-  // L'Office des bâtiments de la Capitale (D855) : la Fonderie, le Recycleur et les bâtiments de ligue en kit.
+  // Les bâtiments en kit (D855), chez Agency depuis D984 (ex-Office des bâtiments de la Capitale) : la Fonderie, le
+  // Recycleur, l'Atelier, la Bourse et les bâtiments de ligue.
   // Commandé ici, le kit arrive par cargo à l'Entrepôt ; un clic sur le kit l'installe s'il reste une place.
   // Les places : celles du Commandement, préinstallés compris.
   import { agir, jeu } from '../../lib/base.svelte';
@@ -49,7 +50,9 @@
         </header>
         {#if article.ligue}<p class="ligue" class:wa={reserve}>{remplir(t.reserve, { ligue: majuscule(article.ligue) })}</p>{/if}
         <!-- D746, D747 : un seul bouton désactivé, la raison écrite dedans ; le manque de TX en orange. -->
-        {#if reserve}
+        {#if ou !== null}
+          <!-- D984 : installé, à l'Entrepôt ou en livraison : un second kit ne servirait à rien. -->
+        {:else if reserve}
           <button class="btn desactive" disabled>{t.reserve_bouton}</button>
         {:else if vue.etat.tx < prix}
           <button class="btn manque" disabled>{remplir(textes.jeu.capitale.manque_tx, { tx: nombre(prix - vue.etat.tx) })}</button>

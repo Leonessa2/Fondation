@@ -39,7 +39,7 @@ export const QUARTIERS: { id: string; couleur: string; image: string | undefined
 /** Fond de l'enseigne, encre, couleur vive. */
 export type Enseigne = { id: string; sigle: string; fond: string; encre: string; vif: string; quartier: string };
 
-/** Les annonces de missions (D541). */
+/** Les annonces de missions (D541) ; D984 : Preum's est à la Capitale, ses couleurs restent ici. */
 export const ANNONCES = 'preums';
 
 export const ENSEIGNES: Enseigne[] = [
@@ -60,7 +60,6 @@ export const ENSEIGNES: Enseigne[] = [
   { id: 'defense_steel', sigle: 'DS', fond: '#1c1d16', encre: '#ff8a1f', vif: '#ff8a1f', quartier: 'industrie' },
   { id: 'astrocasse', sigle: 'AC', fond: '#0e2a3d', encre: '#9ef0ff', vif: '#5fd8ff', quartier: 'industrie' },
   { id: 'total', sigle: 'LP', fond: '#e3221b', encre: '#0a0a0a', vif: '#ff5a52', quartier: 'promenade' },
-  { id: ANNONCES, sigle: 'PR', fond: '#6a2cff', encre: '#f6f1ff', vif: '#b48cff', quartier: 'promenade' },
   // Le Comptoir (D645) : objets à prix fixe entre colons. Pas de catalogue : il ouvre en jeu libre.
   { id: 'comptoir', sigle: 'CO', fond: '#0b1a2b', encre: '#e8f3ff', vif: '#43d1ff', quartier: 'marchand' },
   // D945 : les gares des Superviseurs (le cargo qui va chercher un envoi de la bourse de fret). Pas une boutique.
@@ -69,8 +68,6 @@ export const ENSEIGNES: Enseigne[] = [
   { id: 'chambre', sigle: 'CH', fond: '#0c1a33', encre: '#f0b429', vif: '#f0b429', quartier: 'marchand' },
   // Le Tiki Bar (D642) : cadeaux à un autre colon. Pas de catalogue : il ouvre en jeu libre.
   { id: 'tiki_bar', sigle: 'TB', fond: '#2b0f1e', encre: '#ffb03d', vif: '#ff7a59', quartier: 'promenade' },
-  // L'Avis de Recherche (D602) : affiche papier, encre rouge (D99, maquette « Compagnie »). Pas de catalogue.
-  { id: 'avis', sigle: 'AR', fond: '#e9e2d0', encre: '#1a1210', vif: '#c4161c', quartier: 'promenade' },
 ];
 
 /** L'illustration d'une enseigne (D739) : le décor de sa page et l'image de sa carte sur la Métropole. */

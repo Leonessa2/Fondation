@@ -57,6 +57,8 @@
         a.compagnie === enseigne.id &&
         a.achat != null &&
         venduEnMetropole(a.objet, enseigne.id) &&
+        // D984 : les kits d'Agency ont leurs cartes (places, installé, en route) au-dessus de la vitrine.
+        catalogue.objets.objet.find((o) => o.id === a.objet)?.categorie !== 'kit' &&
         // D870 : pendant la prise en main, LePlein ne montre que le carburant, qu'on emporte dans la soute.
         (libre || a.objet === 'carburant'),
     ),

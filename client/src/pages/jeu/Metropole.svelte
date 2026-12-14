@@ -5,7 +5,7 @@
   // en main, où l'enseigne visée par l'IA clignote. D875 : toutes les enseignes y sont, celles que la prise en
   // main n'utilise pas en « Accès restreint » : le joueur voit ce qui l'attend sans pouvoir s'y perdre.
   import { jeu } from '../../lib/base.svelte';
-  import { ANNONCES, ENSEIGNES } from '../../lib/enseignes';
+  import { ENSEIGNES } from '../../lib/enseignes';
   import { ui } from '../../lib/interface.svelte';
   import { villeProche } from '../../lib/villes';
   import { attente, batimentVise, choixVille, pret, TUTO, TUTO_FINI } from '../../lib/visio.svelte';
@@ -24,8 +24,7 @@
   const toutes = $derived(
     ENSEIGNES.filter(
       (enseigne) =>
-        ['repair', 'chambre', 'avis', 'tiki_bar', 'comptoir', 'recyclage', 'open_security'].includes(enseigne.id) ||
-        (enseigne.id === ANNONCES && catalogue.missions.villes.includes(ville.id)) ||
+        ['repair', 'chambre', 'tiki_bar', 'comptoir', 'recyclage', 'open_security'].includes(enseigne.id) ||
         (articles.some((article) => article.compagnie === enseigne.id) &&
           (enseigne.id === ville.acheteur || !catalogue.metropole.ville.some((v) => v.acheteur === enseigne.id))),
     ),
@@ -39,13 +38,12 @@
     etape < TUTO_FINI
       ? toutes.filter(
           (e) =>
-            (e.id === ANNONCES && etape >= TUTO.OUVRIR_ANNONCES) ||
             (e.id === ville.acheteur && acheteurOuvert) ||
             (e.id === 'repair' && etape >= TUTO.COMMANDER_REPAIR) ||
             // Total ouvre quand on vient chercher du carburant, Sellr pour vendre les minerais raffinés (D544).
             (e.id === 'total' && etape >= TUTO.ACHETER_CARBURANT) ||
             (e.id === 'sellr' && etape >= TUTO.LIBRE) ||
-            (['chambre', 'avis', 'tiki_bar', 'comptoir', 'recyclage', 'open_security'].includes(e.id) && etape >= TUTO.LIBRE),
+            (['chambre', 'tiki_bar', 'comptoir', 'recyclage', 'open_security'].includes(e.id) && etape >= TUTO.LIBRE),
         )
       : toutes,
   );
@@ -69,7 +67,6 @@
     libre &&
       enseigne !== null &&
       enseigne.id !== 'repair' &&
-      enseigne.id !== ANNONCES &&
       articles.some((a) => a.compagnie === enseigne.id && a.achat != null),
   );
   $effect(() => {
@@ -81,7 +78,6 @@
 
   // --- Où l'IA envoie le joueur (D529) ---------------------------------------------------------
   const viser = $derived((etape === TUTO.VENDRE_MINERAI || etape === TUTO.REVENDRE) && pret() && !choixVille());
-  const viserAnnonces = $derived(etape === TUTO.OUVRIR_ANNONCES && pret());
   const viserTotal = $derived(etape === TUTO.ACHETER_CARBURANT && pret());
   const viserRepair = $derived(etape === TUTO.COMMANDER_REPAIR && pret());
   // Sur téléphone, le chemin du retour à la base passe par la Métropole : son lien clignote quand l'IA le demande.
@@ -94,7 +90,7 @@
   );
   /** L'enseigne visée clignote sur l'annuaire et dans la barre des enseignes (D870). */
   const cible = $derived(
-    viser ? ville.acheteur : viserAnnonces ? ANNONCES : viserTotal ? 'total' : viserRepair ? 'repair' : null,
+    viser ? ville.acheteur : viserTotal ? 'total' : viserRepair ? 'repair' : null,
   );
 </script>
 

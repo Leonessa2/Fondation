@@ -3,7 +3,7 @@
   // puis un accordéon par bâtiment — un seul ouvert à la fois, avec son contenu complet.
   import { jeu } from '../../lib/base.svelte';
   import { couleurEtat, nomFamille, ORDRE_FAMILLES, portraits, TEINTES } from '../../lib/batiments';
-  import { CHEMIN_METROPOLE, CHEMIN_RESUME, cheminBatiment, cheminFlotte } from '../../lib/ecrans';
+  import { CHEMIN_CAPITALE, CHEMIN_METROPOLE, CHEMIN_RESUME, cheminBatiment, cheminFlotte } from '../../lib/ecrans';
   import { nomFlotte } from '../../lib/flottes';
   import { aller } from '../../lib/etat.svelte';
   import { nombre, remplir } from '../../lib/format';
@@ -13,7 +13,7 @@
   import Lien from '../../lib/Lien.svelte';
   import { ui } from '../../lib/interface.svelte';
   import { villesConnues } from '../../lib/villes';
-  import { batimentCache, batimentVise, choixVille, flottesOuvertes, flotteVisee, metropoleVisee, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
+  import { batimentCache, batimentVise, capitaleVisee, choixVille, flottesOuvertes, flotteVisee, metropoleVisee, pret, statutDebut, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { IdBatiment } from '../../types/IdBatiment';
   import type { VueBase } from '../../types/VueBase';
@@ -54,6 +54,7 @@
   // L'IA envoie le joueur à la Métropole : on ramène les lieux sous ses yeux s'il a fait défiler la page.
   let lieux = $state<HTMLElement | null>(null);
   const viseMetropole = $derived(metropoleVisee(etape) && !parle);
+  const viseCapitale = $derived(capitaleVisee(etape) && !parle);
   $effect(() => {
     if (viseMetropole) lieux?.scrollIntoView({ block: 'center' });
   });
@@ -90,6 +91,12 @@
           <Icone trace={ui.villes ? SIGNES.haut : SIGNES.bas} taille={18} />
         </button>
       {/if}
+    {/if}
+    <!-- D984 : la Capitale, dès l'étape des annonces (Preum's). -->
+    {#if etape >= TUTO.OUVRIR_ANNONCES}
+      <Lien vers={CHEMIN_CAPITALE} classe={viseCapitale ? 'lieu clignote' : 'lieu'}>
+        <img src={IMAGES.capitale} alt="" />{cadre.capitale}
+      </Lien>
     {/if}
   </nav>
   {#if ui.villes}<div class="villes"><Villes {vue} /></div>{/if}

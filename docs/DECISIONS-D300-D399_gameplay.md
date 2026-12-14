@@ -258,3 +258,13 @@ Façonneuse s'appelle **débris de métal** ; elle pourra être vendue ou broyé
 **D345 · 14/12/2026 · Les machines coûtent des MW, les bras des MW et du CPU** (Jonathan, 14/12) : chaque machine posée sur une
 ligne consomme de la puissance (MW) ; chaque bras consomme des MW et du CPU. Chiffres de la maquette provisoires (Q-ING18).
 Rien n'est codé.
+
+**D346 · 14/12/2026 · La page de la Façonneuse et de l'Assembleuse se présente comme les pages bâtiments du jeu** (Jonathan,
+14/12, capture de l'Excavation) : bannière, retour vers la base, nom, rôle, niveau et état, chiffres (production, lignes prêtes),
+onglets Fonctionnement / Ligne n / Stockage / Niveau, tableau des lignes avec « Ouvrir › ». Configurer et Produire sont dans
+l'onglet de chaque ligne. Pas de consommation affichée sur la page (D917). Bannière de l'Assembleuse provisoire (Q-ING22) ;
+stockage commun aux deux bâtiments dans la maquette seulement (Q-ING21). Rien n'est codé.
+
+**D347 · 14/12/2026 · Les tapis tournent** (Jonathan, 14/12 : « un design pour les tapis qui tournent vers la case d'à côté ») :
+un tapis nourri par un seul côté se dessine en virage vers sa sortie (quart d'anneau, chevrons qui suivent la courbe). Le
+fonctionnement ne change pas : un tapis prenait déjà par le côté. Rien n'est codé.
