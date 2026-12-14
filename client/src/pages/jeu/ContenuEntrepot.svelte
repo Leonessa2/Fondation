@@ -1,15 +1,14 @@
 <script lang="ts">
   // Le contenu de l'Entrepôt en jeu libre (maquette v4, planche « Entrepôt · Contenu », D577) : des filtres
-  // par famille, puis les objets en cartes (D626 : plus visuel qu'un tableau), triés par valeur. Un clic
+  // par famille, puis les objets en cartes (D626 : plus visuel qu'un tableau), triés par catégorie (D971 : plus de valeur en TX ; une teinte discrète par catégorie). Un clic
   // sur une carte ouvre sa fiche dans le visiophone. On ne vend rien d'ici (D626) : on passe commande à la
   // Métropole, ou on charge une flotte au Quai pour aller vendre.
   import { jeu, nomObjet, quantiteCourte, unites } from '../../lib/base.svelte';
-  import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { dessinObjet } from '../../lib/icones';
   import { photoObjet } from '../../lib/images';
   import { basculer, estSelection } from '../../lib/interface.svelte';
-  import { valeur } from '../../lib/ventes.svelte';
+  import { teinteCategorie } from '../../lib/couleurs-categories';
   import { examinable, montre, repertorie, TUTO } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -19,16 +18,13 @@
   const t = textes.jeu.ventes;
   const categories: Record<string, string> = textes.jeu.categories;
   const filtres: Record<string, string> = textes.jeu.inventaire.filtres;
-  const compagnies: Record<string, { nom: string }> = textes.jeu.compagnies;
   const catalogue = jeu.catalogue!;
   /** Les familles toujours proposées en filtre, dans cet ordre (maquette) ; les autres s'ajoutent si présentes. */
   const FAMILLES = ['ressource', 'roche', 'piece', 'combustible', 'robot'];
 
-  /** L'acheteur de la Métropole favorite : il donne la valeur indiquée (D539). */
-  const acheteur = $derived(
-    catalogue.metropole.ville.find((v) => v.id === vue.etat.metropole)?.acheteur ?? catalogue.metropole.ville[0].acheteur,
-  );
-  const nomAcheteur = $derived(compagnies[acheteur]?.nom ?? acheteur);
+  /** D971 : l'ordre des catégories du jeu, pour ranger les cartes par groupe. */
+  const ORDRE = Object.keys(categories);
+  const rangCategorie = (c: string) => (ORDRE.indexOf(c) + ORDRE.length + 1) % (ORDRE.length + 1);
 
   // D870 : pendant la prise en main, les mêmes cartes, mais seulement ce que l'IA a répertorié (D529) ; le
   // reste est en cartes brouillées, et seul ce qui se pose s'examine.
@@ -44,11 +40,15 @@
       .filter((f) => f.id !== 'hexatag' && repertorie(etape, f.id))
       .map((f) => {
         const quantite = unites(f.id, vue.etat.entrepot[f.id] ?? 0);
-        return { fiche: f, quantite, valeur: valeur(vue, catalogue, f.id, acheteur, quantite) };
+        return { fiche: f, quantite };
       })
       // Un reste de moins d'une unité ne se voit pas (D538).
       .filter((o) => o.quantite >= 1 - 1e-9)
-      .sort((a, b) => (b.valeur ?? -1) - (a.valeur ?? -1) || a.fiche.id.localeCompare(b.fiche.id)),
+      .sort(
+        (a, b) =>
+          rangCategorie(a.fiche.categorie) - rangCategorie(b.fiche.categorie) ||
+          nomObjet(a.fiche.id).localeCompare(nomObjet(b.fiche.id), 'fr'),
+      ),
   );
   const familles = $derived([
     ...FAMILLES,
@@ -64,11 +64,11 @@
       <button aria-pressed={filtre === null} onclick={() => (filtre = null)}>{t.tout} · {objets.length}</button>
       {#each familles as famille (famille)}
         <button aria-pressed={filtre === famille} onclick={() => (filtre = filtre === famille ? null : famille)}>
+          <span class="pastille" style:background={teinteCategorie(famille)}></span>
           {filtres[famille] ?? categories[famille] ?? famille} · {objets.filter((o) => o.fiche.categorie === famille).length}
         </button>
       {/each}
     </div>
-    <span class="chez">{remplir(t.valeur_chez, { compagnie: nomAcheteur })}</span>
   </div>
 
   <ul class="objets">
@@ -78,6 +78,7 @@
       <li>
         <button
           class="objet"
+          style:--groupe={teinteCategorie(o.fiche.categorie)}
           class:ouvert={estSelection({ genre: 'objet', objet: o.fiche.id })}
           class:fige={!examinable(etape, o.fiche.id)}
           class:encadre={o.fiche.id === 'robx_0' && montre('robots')}
@@ -90,9 +91,6 @@
             <span class="combien mono">{quantiteCourte(o.fiche.id, o.quantite)}</span>
           </span>
           <span class="nom">{nomObjet(o.fiche.id)}</span>
-          <span class="bas">
-            <span class="mono valeur">{o.valeur === undefined ? '—' : `${nombre(o.valeur)} TX`}</span>
-          </span>
         </button>
       </li>
     {:else}
@@ -148,9 +146,14 @@
     background: rgba(67, 209, 255, 0.12);
     color: #e8f3ff;
   }
-  .chez {
-    font-size: 12px;
-    color: #8fb0d3;
+  .pastille {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 5px;
+    border-radius: 50%;
+    vertical-align: 1px;
+    opacity: 0.85;
   }
   /* Les objets en cartes, toutes de la même taille (D626). */
   .objets {
@@ -168,6 +171,8 @@
     min-height: var(--item-hauteur);
     padding: 6px;
     border: 1px solid rgba(120, 190, 255, 0.16);
+    /* D971 : le groupe de l'objet, en liseré discret en haut de la carte. */
+    border-top: 2px solid color-mix(in srgb, var(--groupe, #8a96a6) 70%, transparent);
     background: rgba(255, 255, 255, 0.03);
     color: #c9dbef;
     text-align: left;
@@ -213,17 +218,9 @@
     line-height: 1.2;
     color: #e8f3ff;
   }
-  .bas {
-    display: flex;
-    justify-content: space-between;
-    gap: 6px;
-  }
   .mono {
     font: 12px var(--mono);
     color: #e8f3ff;
-  }
-  .valeur {
-    color: #9fdcff;
   }
   .objet.fige {
     cursor: default;

@@ -640,3 +640,8 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Wiki** : les objets sont **rangés par catégorie** (un groupe par catégorie, dans l'ordre des catégories du jeu), avec la description et la colonne « S'utilise ». Catégories nommées en plus : Charges des machines, Trains, Plans.
 - Le Wiki ne présentait nulle part le Buggy comme un drone (vérifié) ; sa section Bâtiments-Véhicule dit le nouveau fonctionnement (D968, D969).
 - La consigne de l'IA à l'étape « monter les pièces » parle du panneau (oubliée dans le commit de D969).
+
+**D971 · 14/12/2026 · Réponses de Jonathan après les lots 1 à 7 : Entrepôt, Q19, Q-K171** (Jonathan, 14/12) :
+- **Entrepôt** : plus de valeur en TX sur les cartes d'objet (ni la ligne « Valeur chez … ») ; les cartes sont rangées **par catégorie** (ordre des catégories du jeu, puis par nom) et chaque catégorie a une **teinte discrète** (`lib/couleurs-categories.ts`) : un liseré en haut de la carte, une pastille dans le filtre ; les mêmes pastilles dans le Wiki. Vaut aussi pendant la prise en main (même composant).
+- **Q19** : **EDG** regroupe les compétitions hebdomadaires (la guerre des drapeaux…) et leur suivi ; **Preum's** regroupe les missions et commandes lancées par la Capitale. À coder avec le lot « Capitale et Métropole » (lot 14).
+- **Q-K171** : pendant la prise en main, seul le passage du niveau 0 au niveau 1 est immédiat (déjà la règle de la colonie, D530) ; ensuite la recharge d'amélioration des véhicules s'applique toujours. Le véhicule roule et agit pendant la recharge (déjà le cas). Les durées (1 min vers le niveau 2, × 1,5 par niveau) restent provisoires.

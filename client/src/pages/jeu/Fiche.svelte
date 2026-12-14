@@ -368,7 +368,7 @@
     const atteint = Math.max(1, niveauDe(v, id)) + 1;
     const chantier = vue.batiments.find((b) => b.id === 'chantier')?.niveau ?? 0;
     const vitesse = Math.max(1e-9, 1 + chantier * catalogue.batiments.regles.chantier_vitesse_par_niveau);
-    return etape < TUTO.LIBRE ? 0 : Math.round((r.amelioration_recharge_s * r.croissance_recharge ** (atteint - 2)) / vitesse);
+    return etape < TUTO.LIBRE && niveauDe(v, id) === 0 ? 0 : Math.round((r.amelioration_recharge_s * r.croissance_recharge ** (atteint - 2)) / vitesse);
   }
   async function demonterEquipement(flotte: number, position: number, id: string) {
     const fait = await agir(

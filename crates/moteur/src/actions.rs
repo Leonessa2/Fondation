@@ -2206,7 +2206,9 @@ fn appliquer(
             if tx < cout {
                 return Err(Refus::TxInsuffisants);
             }
-            let recharge = if tutoriel < TUTO_LIBRE {
+            // D971 (Jonathan, Q-K171) : pendant la prise en main, seul le passage du niveau 0 au niveau 1 est
+            // immédiat, comme pour la colonie ; ensuite, la recharge s'applique toujours.
+            let recharge = if tutoriel < TUTO_LIBRE && niveau == 0 {
                 0
             } else {
                 (vaisseau.recharge_amelioration_s(d, equipement) / vitesse_chantier).round() as i64

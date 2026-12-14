@@ -12,6 +12,7 @@
   import { fondDe } from '../../lib/images-carte';
   import { nomGenre } from '../../lib/combat.svelte';
   import { ouSUtilise } from '../../lib/usages';
+  import { teinteCategorie } from '../../lib/couleurs-categories';
   import type { IdBatiment } from '../../types/IdBatiment';
   import textes from '../../textes/fr.json';
   import type { Roche } from '../../types/Roche';
@@ -401,7 +402,7 @@
       ou de la soute : {nombre(c.flottes.regles.amelioration_tx)} TX × {nombre(c.flottes.regles.croissance_cout, 2)}^(niveau − 1), stockage ×
       {nombre(c.flottes.regles.croissance_stockage, 2)} par niveau, niveau {c.flottes.regles.niveau_max} au plus. Après chaque amélioration, l’emplacement
       se recharge avant la suivante (D969, comme les bâtiments de la colonie) : {nombre(c.flottes.regles.amelioration_recharge_s)} s ×
-      {nombre(c.flottes.regles.croissance_recharge, 2)}^(niveau atteint − 2), divisé par la vitesse du Chantier ; rien pendant la prise en main.
+      {nombre(c.flottes.regles.croissance_recharge, 2)}^(niveau atteint − 2), divisé par la vitesse du Chantier, prise en main comprise (D971) ; le véhicule roule et agit pendant la recharge.
       Dans la vue d’un véhicule, un clic sur une pièce de la soute ouvre le panneau « Installer » (un Bâtiment-Véhicule) ou « Activer »
       (ce qui se range dans l’un d’eux, comme le Moteur M4) ; le bouton « Équipement » d’un Bâtiment-Véhicule ouvre le panneau qui
       l’améliore ou le démonte. La fiche du véhicule dit son attaque (selon ce qu’il porte), son armure (celle de son type) et le passif
@@ -525,7 +526,7 @@
       <thead><tr><th></th><th>Id</th><th>Nom</th><th>Compte</th><th>Poids</th><th>Prix</th><th>S’utilise</th></tr></thead>
       {#each objetsParCategorie as [categorie, liste] (categorie)}
         <tbody>
-          <tr class="groupe"><th colspan="7">{categories[categorie] ?? categorie} ({liste.length})</th></tr>
+          <tr class="groupe"><th colspan="7"><span class="pastille" style:background={teinteCategorie(categorie)}></span>{categories[categorie] ?? categorie} ({liste.length})</th></tr>
           {#each liste as o (o.id)}
             <tr>
               {@render vignette(photoObjet(o.id))}
@@ -1230,5 +1231,12 @@
   .humour {
     font-style: italic;
     color: #b9c9dc;
+  }
+  .pastille {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
   }
 </style>

@@ -3707,7 +3707,6 @@
       "commande_faite": "Panier commandé chez {compagnie} : un cargo arrive dans {temps}.",
       "au_panier": "Au panier",
       "estimation": "≈ {tx} TX nets chez {compagnie}, en un cargo (taxe et course déduites)",
-      "valeur_chez": "Valeur chez {compagnie}, au cours du jour",
       "pas_rachete": "{compagnie} ne rachète pas cet objet.",
       "tout_cocher": "Tout cocher",
       "tout_decocher": "Tout décocher",
