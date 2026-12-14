@@ -4761,9 +4761,14 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
         .await;
     assert_eq!(action.statut, StatusCode::OK, "{:?}", action.corps);
     let tx_toren = action.corps["etat"]["tx"].as_i64().unwrap();
+    // D953 : il a payé le péage en prenant la course, et rien ne lui est versé.
+    let peage: i64 = sqlx::query_scalar("select peage_tx from courses")
+        .fetch_one(&base)
+        .await
+        .unwrap();
     assert_eq!(
         tx_toren,
-        1_000 - moteur::donnees::donnees().ligues.colis.prix_tx
+        1_000 - moteur::donnees::donnees().ligues.colis.prix_tx - peage
     );
     let paye: bool = sqlx::query_scalar("select paye from courses")
         .fetch_one(&base)
@@ -4798,4 +4803,250 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
         .execute(&base)
         .await
         .is_err());
+}
+
+/// D953 : les lignes des Superviseurs : le péage de chaque Superviseur traversé (au Trésor), la ligne coupée par un
+/// Superviseur trop abîmé, l'abonnement qui supprime le péage.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn les_lignes_des_superviseurs(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+    use moteur::types::Ligue;
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let toren = banc.joueur_confirme("toren@exemple.fr", "Toren", MDP).await;
+    for cookie in [&helia, &toren] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    for (nom, logistic) in [
+        ("Avant-poste de Helia", false),
+        ("Avant-poste de Toren", true),
+    ] {
+        let (id, texte): (uuid::Uuid, String) =
+            sqlx::query_as("select id, etat::text from bases where nom = $1")
+                .bind(nom)
+                .fetch_one(&base)
+                .await
+                .unwrap();
+        let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+        etat.tutoriel = TUTO_LIBRE;
+        etat.tx = 5_000;
+        etat.commandes.clear();
+        etat.ajouter("munitions", 300.0);
+        if logistic {
+            etat.ligue = Some(Ligue::Logistic);
+            etat.ajouter("chassis_train", 1.0);
+            etat.ajouter("moteur_rail", 1.0);
+            etat.ajouter("wagon", 1.0);
+        }
+        sqlx::query("update bases set etat = $2::jsonb where id = $1")
+            .bind(id)
+            .bind(serde_json::to_string(&etat).unwrap())
+            .execute(&base)
+            .await
+            .unwrap();
+    }
+    let service = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(json!({ "type": "mettre_train_en_service", "wagons": 1 })),
+            Some(&toren),
+        )
+        .await;
+    assert_eq!(service.statut, StatusCode::OK, "{:?}", service.corps);
+    let rl = &moteur::donnees::donnees().ligues.lignes;
+    let vider_quais = || async {
+        sqlx::query("update bases set etat = jsonb_set(etat, '{commandes}', '[]')")
+            .execute(&base)
+            .await
+            .unwrap();
+    };
+    // Helia expédie un colis vers la gare la plus loin de la sienne.
+    let expedier = || {
+        let banc = &banc;
+        let helia = helia.clone();
+        async move {
+            let r = banc
+                .appel(
+                    Method::POST,
+                    "/api/colis/emballer",
+                    Some(json!({ "contenu": { "munitions": 50.0 } })),
+                    Some(&helia),
+                )
+                .await;
+            assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+            let liste = banc
+                .appel(Method::GET, "/api/colis", None, Some(&helia))
+                .await;
+            let colis = liste.corps["colis"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|c| c["etat"] == "pret")
+                .unwrap()["id"]
+                .as_str()
+                .unwrap()
+                .to_string();
+            let vue = banc
+                .appel(Method::GET, "/api/courses", None, Some(&helia))
+                .await;
+            let depart = vue.corps["gare"].as_str().unwrap().to_string();
+            let d = moteur::donnees::donnees();
+            let p = moteur::fret::point(d, &depart).unwrap();
+            let arrivee = moteur::fret::gares(d)
+                .into_iter()
+                .filter(|(g, _)| g.starts_with("superviseur:"))
+                .max_by(|a, b| {
+                    moteur::trajets::distance(a.1, p).total_cmp(&moteur::trajets::distance(b.1, p))
+                })
+                .unwrap()
+                .0;
+            let r = banc
+                .appel(
+                    Method::POST,
+                    "/api/courses/expedier",
+                    Some(json!({ "colis": colis, "urgence": "non_urgente", "gare_arrivee": arrivee, "retrait": "moi" })),
+                    Some(&helia),
+                )
+                .await;
+            assert_eq!(r.statut, StatusCode::OK, "{:?}", r.corps);
+            depart
+        }
+    };
+    let depart = expedier().await;
+    sqlx::query("update courses set depose_le = extract(epoch from now())::bigint - 10")
+        .execute(&base)
+        .await
+        .unwrap();
+    let a_prendre = |cookie: String| {
+        let banc = &banc;
+        async move {
+            let r = banc
+                .appel(Method::GET, "/api/courses", None, Some(&cookie))
+                .await;
+            r.corps["courses"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|c| c["etat"] == "ouverte")
+                .cloned()
+                .unwrap()
+        }
+    };
+    let ouverte = a_prendre(toren.clone()).await;
+    let estime = ouverte["peage_estime"].as_i64().expect("un péage estimé");
+    assert!(estime >= 2 * rl.peage_tx, "{ouverte:?}");
+    let id = ouverte["id"].as_str().unwrap().to_string();
+
+    // La gare de départ (un Superviseur) à 80 % de dégâts : plus de ligne, la course ne se prend pas.
+    let rang = moteur::superviseurs::rang_vise(&depart).expect("une gare Superviseur");
+    let toren_id: uuid::Uuid =
+        sqlx::query_scalar("select id from bases where nom = 'Avant-poste de Toren'")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    sqlx::query(
+        "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le, degats, resolu) \
+         values ($1, 0, 'teide', $2, 0, now() - interval '1 minute', 80, true)",
+    )
+    .bind(toren_id)
+    .bind(i32::try_from(rang).unwrap())
+    .execute(&base)
+    .await
+    .unwrap();
+    let coupee = a_prendre(toren.clone()).await;
+    assert!(coupee["peage_estime"].is_null(), "{coupee:?}");
+    let refus = banc
+        .appel(
+            Method::POST,
+            "/api/courses/prendre",
+            Some(json!({ "course": id })),
+            Some(&toren),
+        )
+        .await;
+    assert_eq!(refus.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(refus.corps["erreur"], "ligne_coupee");
+    let lignes = banc
+        .appel(Method::GET, "/api/lignes", None, Some(&toren))
+        .await;
+    assert_eq!(lignes.corps["superviseurs"][rang]["ouvertes"], 0);
+    assert!(
+        lignes.corps["superviseurs"][rang]["totales"]
+            .as_u64()
+            .unwrap()
+            >= u64::from(rl.lignes_base)
+    );
+
+    // Réparé : Toren prend la course et paie le péage, qui va au Trésor.
+    sqlx::query("update sabotages set degats = 0")
+        .execute(&base)
+        .await
+        .unwrap();
+    let tresor_avant: i64 = sqlx::query_scalar(
+        "select coalesce(sum(tx), 0)::bigint from tresor where planete = 'teide'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    let prise = banc
+        .appel(
+            Method::POST,
+            "/api/courses/prendre",
+            Some(json!({ "course": id })),
+            Some(&toren),
+        )
+        .await;
+    assert_eq!(prise.statut, StatusCode::OK, "{:?}", prise.corps);
+    assert_eq!(prise.corps["etat"]["tx"].as_i64().unwrap(), 5_000 - estime);
+    let tresor_apres: i64 = sqlx::query_scalar(
+        "select coalesce(sum(tx), 0)::bigint from tresor where planete = 'teide'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(tresor_apres - tresor_avant, estime);
+    let (route, peage): (Vec<i32>, i64) =
+        sqlx::query_as("select route, peage_tx from courses where id = $1::uuid")
+            .bind(&id)
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert_eq!(peage, estime);
+    assert_eq!(route.len() as i64 * rl.peage_tx, estime);
+    assert_eq!(route.first().copied(), i32::try_from(rang).ok());
+
+    // Helia (pas Logistic) ne s'abonne pas ; Toren si : la course suivante est sans péage.
+    let pas_logistic = banc
+        .appel(Method::POST, "/api/lignes/abonner", None, Some(&helia))
+        .await;
+    assert_eq!(pas_logistic.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let abonne = banc
+        .appel(Method::POST, "/api/lignes/abonner", None, Some(&toren))
+        .await;
+    assert_eq!(abonne.statut, StatusCode::OK, "{:?}", abonne.corps);
+    let tx_abonne = abonne.corps["etat"]["tx"].as_i64().unwrap();
+    assert_eq!(tx_abonne, 5_000 - estime - rl.abonnement_tx);
+    assert!(abonne.corps["etat"]["abonnement_lignes"].as_i64().unwrap() > 0);
+    vider_quais().await;
+    expedier().await;
+    sqlx::query("update courses set depose_le = extract(epoch from now())::bigint - 10 where etat = 'depot'")
+        .execute(&base)
+        .await
+        .unwrap();
+    let seconde = a_prendre(toren.clone()).await;
+    assert_eq!(seconde["peage_estime"], 0, "{seconde:?}");
+    let prise = banc
+        .appel(
+            Method::POST,
+            "/api/courses/prendre",
+            Some(json!({ "course": seconde["id"] })),
+            Some(&toren),
+        )
+        .await;
+    assert_eq!(prise.statut, StatusCode::OK, "{:?}", prise.corps);
+    assert_eq!(prise.corps["etat"]["tx"].as_i64().unwrap(), tx_abonne);
 }

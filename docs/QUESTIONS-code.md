@@ -243,3 +243,14 @@ Faut-il plus de tourelles par wagon, ou qu'un Logistic puisse acheter un autre p
 7. Pas de prime sur la tête du pilleur, ni d'interception par la planète du train.
 
 Faut-il que la planète du train puisse défendre son train (escorte, interception du pilleur) ?
+
+**Q-K165 · 14/12/2026 · Les lignes des Superviseurs (D953)** — Choix provisoires :
+1. Le niveau d'un Superviseur est celui de la Gare de sa région. Ses lignes : 4 + 2 par niveau.
+2. Les lignes ferment en proportion des dégâts, jusqu'à 75 %.
+3. Les tronçons font 90 km au plus.
+4. Un train occupe une ligne de chaque Superviseur de sa route pendant tout son trajet chargé.
+5. Le péage est de 15 TX par Superviseur, gares de départ et d'arrivée comprises, au Trésor. Moitié pour son propre colis.
+6. L'abonnement coûte 2 000 TX pour 7 jours.
+7. Le ravitaillement des bastions ne paie pas encore.
+
+Le péage doit-il aller au Trésor, ou à la région du Superviseur ?

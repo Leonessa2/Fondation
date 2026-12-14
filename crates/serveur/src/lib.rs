@@ -18,6 +18,7 @@ pub mod etat;
 pub mod fret;
 pub mod front;
 pub mod hordes;
+pub mod lignes;
 pub mod limite;
 pub mod pillages;
 pub mod raids;
@@ -124,6 +125,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/base/vitesse", post(bases::vitesse))
         .route("/raid", post(raids::raider))
         .route("/piller-train", post(pillages::piller))
+        .route("/lignes/abonner", post(lignes::abonner))
         .route("/saboter", post(superviseurs::saboter))
         .route("/intercepter", post(raids::intercepter))
         .route("/couvrir", post(raids::couvrir))
@@ -174,6 +176,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/voisins", get(bases::voisins))
         .route("/colonies/{planete}", get(raids::colonies))
         .route("/trains/{planete}", get(pillages::trains))
+        .route("/lignes", get(lignes::lignes))
         .route("/pillards", get(raids::pillards))
         .route("/superviseurs/{planete}", get(superviseurs::superviseurs))
         .route("/menaces", get(raids::menaces))

@@ -87,6 +87,22 @@ poids_max_kg = 20000.0
 objets_max = 12
 par_colon_max = 20
 
+# D953 (D948, Jonathan, 12/12) : les lignes des Superviseurs. Un Superviseur a lignes_base + lignes_par_niveau × le
+# niveau de sa Gare (D937) ; à coupure_degats_pct de dégâts, plus aucune (entre les deux, en proportion). La Capitale
+# en garde lignes_capitale pour ses trains (lot 5), prises par les joueurs quand elle n'en a pas besoin. Un tronçon
+# va d'une gare à l'autre sur portee_u au plus. Le livreur paie peage_tx par Superviseur traversé (au Trésor), sauf
+# abonné ; le Logistic qui porte son propre colis a reduction_pct. PROVISOIRE (Q-K165) : tous ces chiffres.
+[lignes]
+lignes_base = 4
+lignes_par_niveau = 2
+coupure_degats_pct = 75.0
+lignes_capitale = 2
+portee_u = 900.0
+peage_tx = 15
+reduction_pct = 50.0
+abonnement_tx = 2000
+abonnement_jours = 7.0
+
 # D950 (D948) : les courses. L'expéditeur choisit l'urgence et paie d'avance ; un Logistic a `prise_h` heures réelles
 # pour la prendre (sinon le service public), puis `livraison_h` pour la livrer une fois le colis chargé.
 # PROVISOIRE (Q-K162) : les prix.

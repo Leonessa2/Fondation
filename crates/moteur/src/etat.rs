@@ -359,6 +359,10 @@ pub struct EtatBase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub train: Option<crate::fret::Train>,
+    /// D953 : l'abonnement aux lignes des Superviseurs court jusqu'à cet instant (plus de péage).
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub abonnement_lignes: i64,
     /// La mission marquée sur la carte (D541).
     #[serde(default)]
     pub mission: Option<String>,
@@ -824,6 +828,7 @@ impl EtatBase {
             ligue_depuis: 0,
             cadeaux_ligue: Vec::new(),
             train: None,
+            abonnement_lignes: 0,
             mission: None,
             missions_faites: Vec::new(),
             degats_pct: 0.0,

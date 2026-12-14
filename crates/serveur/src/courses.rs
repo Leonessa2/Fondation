@@ -67,6 +67,12 @@ pub struct CourseVue {
     /// Il peut la faire chercher (arrivée et laissée à lui, ou annulée et à lui).
     pub pour_moi: bool,
     pub paye: bool,
+    /// D953 : le péage payé par le Logistic qui l'a prise.
+    #[ts(type = "number")]
+    pub peage_tx: i64,
+    /// D953 : pour une course à prendre, ce que je paierais de péage (aucun : pas de route, ligne coupée).
+    #[ts(type = "number | null")]
+    pub peage_estime: Option<i64>,
 }
 
 #[derive(Serialize, TS)]
@@ -537,7 +543,7 @@ pub async fn courses(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
          concat_ws(' ', k.depose_le, coalesce(k.limite_prise::text, '-'), coalesce(k.charge_le::text, '-'), \
          coalesce(k.limite_livraison::text, '-'), coalesce(k.arrivee::text, '-'), \
          coalesce(k.limite_retrait::text, '-'), \
-         (k.expediteur = $2)::text, (k.transporteur = $2)::text, k.paye::text) \
+         (k.expediteur = $2)::text, (k.transporteur = $2)::text, k.paye::text, k.peage_tx) \
          from courses k join colis c on c.id = k.colis \
          left join bases e on e.id = k.expediteur left join bases t on t.id = k.transporteur \
          left join bases r on r.id = k.reserve_a left join bases rc on rc.id = k.retrait_colon \
@@ -599,7 +605,23 @@ pub async fn courses(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
             par_moi: vrai(7),
             pour_moi,
             paye: vrai(8),
+            peage_tx: n(9).unwrap_or(0),
+            peage_estime: None,
         });
+    }
+    // D953 : un Logistic voit le péage qu'il paierait pour chaque course à prendre (aucun : ligne coupée).
+    if base.ligue == Some(moteur::types::Ligue::Logistic)
+        && vues.iter().any(|v| v.etat == "ouverte")
+    {
+        let rl = &d.ligues.lignes;
+        let etat_lignes = crate::lignes::lire(&mut transaction, d, &planete, instant).await?;
+        let abonne = base.abonnement_lignes > instant;
+        for v in vues.iter_mut().filter(|v| v.etat == "ouverte") {
+            v.peage_estime = moteur::lignes::route(d, rl, &v.gare_depart, &v.gare_arrivee, &|k| {
+                etat_lignes.places(k) > 0
+            })
+            .map(|route| moteur::lignes::peage(rl, &route, abonne, v.de_moi));
+        }
     }
     let colons: Vec<String> = sqlx::query_scalar(
         "select nom from bases where planete = $1 and id <> $2 order by lower(nom) limit 500",
@@ -842,8 +864,11 @@ pub async fn prendre(
     let mut moi = ma_base(&mut transaction, connecte.compte_id).await?;
     let d = moteur::donnees::donnees_de(&moi.planete);
     avancer(&mut transaction, d, &moi.planete, moi.instant).await?;
-    let ouverte: Option<(Uuid, String, String, String, f64)> = sqlx::query_as(
-        "select k.colis, k.urgence, k.gare_depart, k.gare_arrivee, c.poids_kg from courses k \
+    // D953 : une prise à la fois par planète, pour les lignes.
+    crate::lignes::verrouiller(&mut transaction, &moi.planete).await?;
+    type Ouverte = (Uuid, String, String, String, f64, Option<Uuid>);
+    let ouverte: Option<Ouverte> = sqlx::query_as(
+        "select k.colis, k.urgence, k.gare_depart, k.gare_arrivee, c.poids_kg, k.expediteur from courses k \
          join colis c on c.id = k.colis where k.id = $1 and k.planete = $2 and k.etat = 'ouverte' \
          and k.limite_prise > $3 and (k.reserve_a is null or k.reserve_a = $4) for update of k",
     )
@@ -853,24 +878,59 @@ pub async fn prendre(
     .bind(moi.id)
     .fetch_optional(&mut *transaction)
     .await?;
-    let (colis, urgence, de, vers, poids) = ouverte.ok_or_else(|| regle(Refus::CoursePrise))?;
+    let (colis, urgence, de, vers, poids, expediteur) =
+        ouverte.ok_or_else(|| regle(Refus::CoursePrise))?;
     let delai = d
         .ligues
         .courses
         .urgence(&urgence)
         .map_or(0, |u| heures(u.livraison_h));
-    let (charge, arrivee) =
-        moteur::fret::charger_colis(d, &mut moi.etat, &de, &vers, poids, delai, moi.instant)
-            .map_err(regle)?;
+    // D953 : la route par les Superviseurs qui ont une ligne ouverte ; s'ils sont pleins, le train attend en gare.
+    let rl = &d.ligues.lignes;
+    let lignes = crate::lignes::lire(&mut transaction, d, &moi.planete, moi.instant).await?;
+    let route = moteur::lignes::route(d, rl, &de, &vers, &|k| lignes.places(k) > 0)
+        .ok_or_else(|| regle(Refus::LigneCoupee))?;
+    let (prevu, duree) =
+        moteur::fret::prevoir(d, &moi.etat, &de, &vers, poids, moi.instant).map_err(regle)?;
+    let occupees = crate::lignes::occupees(&mut transaction, &moi.planete, moi.instant).await?;
+    let pas_avant =
+        moteur::lignes::premier_depart(prevu, duree, &route, &occupees, &|k| lignes.places(k));
+    // Le péage de chaque Superviseur traversé, au Trésor ; rien pour un abonné, moins pour son propre colis.
+    let abonne = moi.etat.abonnement_lignes > moi.instant;
+    let peage = moteur::lignes::peage(rl, &route, abonne, expediteur == Some(moi.id));
+    if moi.etat.tx < peage {
+        return Err(regle(Refus::TxInsuffisants));
+    }
+    let (charge, arrivee) = moteur::fret::charger_colis(
+        d,
+        &mut moi.etat,
+        &de,
+        &vers,
+        poids,
+        delai,
+        pas_avant,
+        moi.instant,
+    )
+    .map_err(regle)?;
+    moi.etat.tx -= peage;
+    if peage > 0 {
+        crate::bases::mouvement_tresor(&mut transaction, &moi.planete, peage).await?;
+    }
+    let route_db: Vec<i32> = route
+        .iter()
+        .filter_map(|&k| i32::try_from(k).ok())
+        .collect();
     let fait = sqlx::query(
         "update courses set etat = 'prise', transporteur = $2, charge_le = $3, limite_livraison = $4, \
-         arrivee = $5 where id = $1 and etat = 'ouverte'",
+         arrivee = $5, route = $6, peage_tx = $7 where id = $1 and etat = 'ouverte'",
     )
     .bind(course)
     .bind(moi.id)
     .bind(charge)
     .bind(charge + delai)
     .bind(arrivee)
+    .bind(&route_db)
+    .bind(peage)
     .execute(&mut *transaction)
     .await?;
     if fait.rows_affected() != 1 {

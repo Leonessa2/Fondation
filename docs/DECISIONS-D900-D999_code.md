@@ -428,3 +428,46 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - Essai : munitions laser réglées à bord du train d'EssaiVue (200 kg).
 - Le parcours d'attaque n'a pas été joué au navigateur : il faut un compte sur une autre planète en escale.
 - Choix PROVISOIRES : Q-K164.
+
+**D953 · 14/12/2026 · Lot 4 de la refonte du train : les lignes des Superviseurs** (Jonathan, 14/12 : « oui lot 4 »). Ses mots :
+- 12/12 : « le bon fonctionnement des lignes dépend de l'état des Superviseurs : si 75 % de dégâts, aucune ligne de ce Superviseur ne peut être utilisée ; à 0 % de dégâts, fonctionnement normal, donc 10 lignes pour lvl 10. Les autres planètes peuvent saboter la logistique en s'en prenant aux Superviseurs, en les attaquant ou en les abîmant. Un Superviseur ne peut pas être détruit. »
+- Cadre D948 : N trains à la fois, dont 2 réservés à la Capitale ; un train de plus attend ; le livreur paie chaque Superviseur utilisé, ou a un abonnement ; réduction pour ses propres marchandises ; la Capitale et le service public ne paient pas.
+
+**Lignes**
+- Le niveau d'un Superviseur est celui de la Gare de sa région (chantier `superviseur_gare`, D937).
+- Ses lignes : 4, plus 2 par niveau.
+- Ses dégâts les ferment en proportion : toutes à 0 % de dégâts, aucune à 75 % ou plus, ni en panne. Les sabotages des autres planètes (D817), comme les structures prises par l'Essaim, coupent donc la logistique.
+- Un Superviseur ne se détruit pas : à 0 %, il tombe en panne puis se répare (D817).
+- La réserve de 2 lignes de la Capitale est aux joueurs tant qu'elle n'a pas ses trains (lot 5).
+
+**Route**
+- Le train va de gare en gare par les Superviseurs qui ont une ligne ouverte, au plus court, par tronçons de 90 km au plus (`moteur::lignes::route`, Dijkstra).
+- Sans route, la course ne se prend pas : refus « ligne coupée ». Un Logistic voit alors « ligne coupée » au lieu du bouton Prendre.
+
+**Capacité**
+- Un train occupe une ligne de chaque Superviseur de sa route, de son chargement à son arrivée.
+- Si l'un d'eux est plein, le train attend en gare qu'une ligne se libère. Le délai de livraison court depuis le chargement.
+- Une prise à la fois par planète (verrou), pour que la dernière ligne n'aille pas à deux trains.
+
+**Péage**
+- 15 TX par Superviseur traversé, au Trésor de la planète, payé en prenant la course. Moitié pour son propre colis ; rien pour un abonné. Le service public ne paie pas.
+- Le péage estimé s'affiche sur chaque course à prendre, et le péage payé sur les livraisons.
+- Route et péage gardés sur la course (migration 0047).
+
+**Abonnement** : 2 000 TX au Trésor pour 7 jours réels, prolongeable (Quai, « Ton train »). La partie « Lignes des Superviseurs » dit aussi combien de Superviseurs font passer des trains, combien sont coupés ou abîmés.
+
+**Pas encore**
+- Le ravitaillement des bastions par le train (D946) ne passe ni par les lignes ni par le péage.
+- Un train déjà en route n'est pas arrêté si un Superviseur de sa route est abîmé après son départ.
+- Les trains de la Capitale (lot 5).
+
+**Tests**
+- Moteur 537 : lignes selon les dégâts et réserve de la Capitale ; route qui évite un Superviseur coupé, gare de départ coupée, toutes les gares reliées ; un train de trop attend ; péage.
+- Serveur 100 + 38 : le parcours `les_lignes_des_superviseurs` couvre :
+  - le péage estimé, puis le Superviseur de départ saboté à 80 % : ligne coupée, prise refusée, `/api/lignes` à 0 ligne ouverte ;
+  - réparé : prise, péage payé au Trésor, route gardée ;
+  - l'abonnement refusé à un non-Logistic, puis payé, et la course suivante sans péage.
+- `un_train_pille_par_une_autre_planete` compte maintenant le péage.
+- Essai : la partie « Lignes » d'EssaiVue (16 Superviseurs sur 23 ouverts) et l'abonnement payé.
+- Choix PROVISOIRES : Q-K165.
+- **À voir à part** : le parcours `les_hordes_de_l_essaim` échoue depuis le 14/12 (la vague attendue arrive 36 h plus tard que prévu). Il ne touche à rien de ce lot et semble dépendre de la date.

@@ -2,6 +2,7 @@
 import type { FicheLigue } from "./FicheLigue";
 import type { ReglesColis } from "./ReglesColis";
 import type { ReglesCourses } from "./ReglesCourses";
+import type { ReglesLignes } from "./ReglesLignes";
 import type { ReglesTrain } from "./ReglesTrain";
 
 /**
@@ -27,4 +28,8 @@ colis: ReglesColis,
 /**
  * D950 : les courses.
  */
-courses: ReglesCourses, };
+courses: ReglesCourses, 
+/**
+ * D953 : les lignes des Superviseurs (capacité, péages, abonnement).
+ */
+lignes: ReglesLignes, };

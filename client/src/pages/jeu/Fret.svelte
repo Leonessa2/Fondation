@@ -12,6 +12,7 @@
   import textes from '../../textes/fr.json';
   import type { EnvoiFret } from '../../types/EnvoiFret';
   import type { Fret } from '../../types/Fret';
+  import type { Lignes } from '../../types/Lignes';
   import type { VueBase } from '../../types/VueBase';
   import ColisQuai from './Colis.svelte';
   import CoursesQuai from './Courses.svelte';
@@ -32,6 +33,32 @@
       .catch(() => (bourse = null));
   }
   onMount(charger);
+
+  // D953 : les lignes des Superviseurs de la planète (coupées par les sabotages) et l'abonnement du Logistic.
+  const rl = catalogue.ligues.lignes;
+  let lignes = $state<Lignes | null>(null);
+  function chargerLignes() {
+    api
+      .lignes()
+      .then((r) => (lignes = r))
+      .catch(() => (lignes = null));
+  }
+  onMount(() => {
+    if (vue.etat.ligue === 'logistic') chargerLignes();
+  });
+  const etatLignes = $derived.by(() => {
+    const s = lignes?.superviseurs ?? [];
+    return {
+      total: s.length,
+      ouverts: s.filter((x) => x.ouvertes > 0).length,
+      coupes: s.filter((x) => x.ouvertes === 0).length,
+      abimes: s.filter((x) => x.ouvertes > 0 && x.ouvertes < x.totales).length,
+    };
+  });
+  const abonneJusqu = $derived(vue.etat.abonnement_lignes ?? 0);
+  async function abonner() {
+    if (await demander(() => api.abonnerLignes(), t.abonne)) chargerLignes();
+  }
 
   const logistic = $derived(vue.etat.ligue === 'logistic');
   const train = $derived(vue.etat.train ?? null);
@@ -230,6 +257,24 @@
           {remplir(t.vitesse, { vide: nombre(Math.round(vitesse(0))), plein: nombre(Math.round(vitesse(capacite))) })}
           · {t.emplacement_pris}
         </p>
+        <h4>{t.lignes}</h4>
+        {#if lignes}
+          <p class="note">
+            {remplir(t.lignes_etat, {
+              ouverts: etatLignes.ouverts,
+              total: etatLignes.total,
+              coupes: etatLignes.coupes,
+              abimes: etatLignes.abimes,
+              peage: nombre(rl.peage_tx),
+            })}
+          </p>
+        {/if}
+        <div class="rangee">
+          {#if abonneJusqu > maintenant}<span>{remplir(t.abonne_jusqu, { temps: duree(abonneJusqu - maintenant) })}</span>{/if}
+          <button class="btn sm" disabled={jeu.occupe || vue.etat.tx < rl.abonnement_tx} onclick={() => void abonner()}>
+            {remplir(abonneJusqu > maintenant ? t.prolonger : t.abonner, { tx: nombre(rl.abonnement_tx), jours: nombre(rl.abonnement_jours) })}
+          </button>
+        </div>
         <div class="rangee">
           <button
             class="btn sm"

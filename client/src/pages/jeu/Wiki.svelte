@@ -245,6 +245,18 @@
       remboursement, le Logistic n’est pas payé, et la flotte emporte ce qui tient dans sa soute.
     </p>
     <p class="note">
+      <b>Les lignes des Superviseurs</b> (D953) : un Superviseur a {c.ligues.lignes.lignes_base} lignes, plus
+      {c.ligues.lignes.lignes_par_niveau} par niveau de la Gare de sa région ; c’est le nombre de trains qu’il fait passer à
+      la fois, dont {c.ligues.lignes.lignes_capitale} réservées aux trains de la Capitale (libres tant qu’elle n’en a pas
+      besoin). Ses dégâts les ferment : à {c.ligues.lignes.coupure_degats_pct} % de dégâts, plus aucune ; entre les deux,
+      en proportion. Les autres planètes sabotent ainsi la logistique ; un Superviseur ne se détruit pas, il se répare. Un
+      train va de gare en gare par les Superviseurs ouverts (tronçons de {nombre(c.ligues.lignes.portee_u / 10)} km au plus) ;
+      si un Superviseur de sa route est plein, il attend en gare une ligne libre ; sans route, la course ne se prend pas.
+      Le Logistic paie {c.ligues.lignes.peage_tx} TX de péage par Superviseur traversé (au Trésor), moitié moins pour ses
+      propres colis, rien s’il est abonné ({nombre(c.ligues.lignes.abonnement_tx)} TX, {c.ligues.lignes.abonnement_jours} jours).
+      Le service public ne paie pas.
+    </p>
+    <p class="note">
       <b>Le train ravitaille le front</b> (D946) : depuis le Quai, un Logistic charge munitions, carburant et plaques de son
       Entrepôt ; le train file à la gare du Superviseur le plus proche du bastion, qui le livre. Seul ce qui tient dans le dépôt
       part. Il touche la <b>prime entière</b> et le civisme, comme s’il l’avait portée lui-même, sans acheminement à payer.

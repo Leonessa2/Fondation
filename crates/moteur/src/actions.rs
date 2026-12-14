@@ -751,6 +751,8 @@ pub enum Refus {
     FlotteOccupee,
     /// D952 : la flotte n'atteint aucun point de la ligne avant le train.
     TrainTropRapide,
+    /// D953 : aucune route de lignes ouvertes entre ces gares (Superviseurs trop abîmés).
+    LigneCoupee,
 }
 
 impl Refus {

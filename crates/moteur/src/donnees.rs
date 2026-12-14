@@ -1405,6 +1405,8 @@ pub struct FichierLigues {
     pub colis: crate::fret::ReglesColis,
     /// D950 : les courses.
     pub courses: crate::fret::ReglesCourses,
+    /// D953 : les lignes des Superviseurs (capacité, péages, abonnement).
+    pub lignes: crate::lignes::ReglesLignes,
 }
 
 /// Ce qu'une ligue apporte aujourd'hui (les avantages déjà applicables).

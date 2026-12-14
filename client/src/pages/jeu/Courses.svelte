@@ -288,9 +288,15 @@
           <li>
             {@render entete(c)}
             <div class="boutons">
-              <button class="btn sm plein" disabled={jeu.occupe || train === null} onclick={() => void faire(() => api.prendreCourse({ course: c.id }), remplir(t.prise, { tx: nombre(c.prix_tx) }))}>
-                {remplir(t.prendre, { tx: nombre(c.prix_tx) })}
-              </button>
+              {#if c.peage_estime === null}
+                <!-- D953 : aucune route de lignes ouvertes (Superviseurs trop abîmés). -->
+                <span class="paye">{t.ligne_coupee}</span>
+              {:else}
+                <span class="paye">{c.peage_estime > 0 ? remplir(t.peage, { tx: nombre(c.peage_estime) }) : t.sans_peage}</span>
+                <button class="btn sm plein" disabled={jeu.occupe || train === null} onclick={() => void faire(() => api.prendreCourse({ course: c.id }), remplir(t.prise, { tx: nombre(c.prix_tx) }))}>
+                  {remplir(t.prendre, { tx: nombre(c.prix_tx) })}
+                </button>
+              {/if}
             </div>
           </li>
         {/each}
@@ -303,7 +309,9 @@
         {#each livraisons as c (c.id)}
           <li>
             {@render entete(c)}
-            <span class="paye">{c.paye ? t.paye : c.etat === 'prise' ? t.a_livrer : t.paye_bientot}</span>
+            <span class="paye">
+              {c.paye ? t.paye : c.etat === 'prise' ? t.a_livrer : t.paye_bientot}{c.peage_tx > 0 ? ` · ${remplir(t.peage_paye, { tx: nombre(c.peage_tx) })}` : ''}
+            </span>
           </li>
         {/each}
       </ul>

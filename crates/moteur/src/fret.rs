@@ -211,8 +211,27 @@ pub fn porter_colis(
     Ok((gare, instant + aller))
 }
 
+/// D953 : l'instant où le train serait chargé à la gare `de` (après ses courses et le trajet à vide), et le temps de
+/// la course chargée jusqu'à `vers`.
+pub fn prevoir(
+    d: &Donnees,
+    etat: &EtatBase,
+    de: &str,
+    vers: &str,
+    poids: f64,
+    instant: i64,
+) -> Result<(i64, i64), Refus> {
+    let train = etat.train.as_ref().ok_or(Refus::TrainAbsent)?;
+    Ok((
+        train.libre_a.max(instant) + duree_train_s(d, train, &train.gare, de, 0.0),
+        duree_train_s(d, train, de, vers, poids),
+    ))
+}
+
 /// D950 : le train charge un colis à la gare `de` pour `vers`. Il doit pouvoir le porter, et l'avoir livré dans
-/// `delai_s` après l'avoir chargé, sinon rien ne change. Rend l'instant du chargement et celui de l'arrivée.
+/// `delai_s` après l'avoir chargé, sinon rien ne change. D953 : il ne charge pas avant `pas_avant` (il attend en
+/// gare une ligne libre). Rend l'instant du chargement et celui de l'arrivée.
+#[allow(clippy::too_many_arguments)]
 pub fn charger_colis(
     d: &Donnees,
     etat: &mut EtatBase,
@@ -220,15 +239,16 @@ pub fn charger_colis(
     vers: &str,
     poids: f64,
     delai_s: i64,
+    pas_avant: i64,
     instant: i64,
 ) -> Result<(i64, i64), Refus> {
     logistic(etat)?;
-    let train = etat.train.as_ref().ok_or(Refus::TrainAbsent)?;
-    let charge = train.libre_a.max(instant) + duree_train_s(d, train, &train.gare, de, 0.0);
-    if duree_train_s(d, train, de, vers, poids) > delai_s {
+    let (prevu, duree) = prevoir(d, etat, de, vers, poids, instant)?;
+    if duree > delai_s {
         return Err(Refus::CourseTropLongue);
     }
-    let arrivee = course(d, etat, de, vers, (COLIS, 1.0, poids), instant)?;
+    let charge = prevu.max(pas_avant);
+    let arrivee = course(d, etat, de, vers, (COLIS, 1.0, poids), instant, charge)?;
     Ok((charge, arrivee))
 }
 
@@ -664,6 +684,8 @@ fn course(
     // Ce qu'il porte : l'objet, sa quantité, son poids.
     (objet, quantite, poids): (&str, f64, f64),
     instant: i64,
+    // D953 : il ne charge pas avant cet instant (une ligne libre).
+    pas_avant: i64,
 ) -> Result<i64, Refus> {
     logistic(etat)?;
     let train = etat.train.as_ref().ok_or(Refus::TrainAbsent)?;
@@ -674,10 +696,9 @@ fn course(
         return Err(Refus::TropLourd);
     }
     let depart = train.libre_a.max(instant);
-    // D951 : il rejoint la gare de départ à vide, puis file chargé.
-    let arrivee = depart
-        + duree_train_s(d, train, &train.gare, de, 0.0)
-        + duree_train_s(d, train, de, vers, poids);
+    // D951 : il rejoint la gare de départ à vide, puis file chargé ; D953 : s'il attend une ligne, il part plus tard.
+    let charge = (depart + duree_train_s(d, train, &train.gare, de, 0.0)).max(pas_avant);
+    let arrivee = charge + duree_train_s(d, train, de, vers, poids);
     if let Some(train) = etat.train.as_mut() {
         train.courses.retain(|c| c.arrivee > instant);
         train.courses.push(Course {
@@ -705,7 +726,7 @@ pub fn prendre_envoi(
     instant: i64,
 ) -> Result<i64, Refus> {
     let poids = poids_kg(d, objet, quantite);
-    course(d, etat, de, vers, (objet, quantite, poids), instant)
+    course(d, etat, de, vers, (objet, quantite, poids), instant, 0)
 }
 
 /// D946 : le train ravitaille un bastion. Il charge munitions, carburant et plaques de l'Entrepôt à la gare de la
@@ -759,6 +780,7 @@ pub fn livrer_bastion(
         &vers,
         (&format!("bastion:{bastion}"), poids, poids),
         instant,
+        0,
     )?;
     // Le Superviseur porte la cargaison de sa gare au bastion.
     let arrivee = en_gare + d.front.logistique.livraison_s;
@@ -1246,16 +1268,17 @@ mod tests {
             .unwrap();
         let t1 = cargo.arrivee;
         assert_eq!(
-            charger_colis(d, &mut etat, &gare, &vers, 500.0, 3600, t1),
+            charger_colis(d, &mut etat, &gare, &vers, 500.0, 3600, 0, t1),
             Err(Refus::TrainAbsent)
         );
         mettre_en_service(d, &mut etat, 1, t1).unwrap();
         assert_eq!(
-            charger_colis(d, &mut etat, &gare, &vers, 500.0, 0, t1),
+            charger_colis(d, &mut etat, &gare, &vers, 500.0, 0, 0, t1),
             Err(Refus::CourseTropLongue)
         );
         assert!(etat.train.as_ref().unwrap().courses.is_empty());
-        let (charge, arrivee) = charger_colis(d, &mut etat, &gare, &vers, 500.0, 3600, t1).unwrap();
+        let (charge, arrivee) =
+            charger_colis(d, &mut etat, &gare, &vers, 500.0, 3600, 0, t1).unwrap();
         assert!(charge >= t1 && arrivee >= charge && arrivee <= charge + 3600);
         assert_eq!(etat.train.as_ref().unwrap().gare, vers);
         // Le destinataire fait chercher le contenu : un cargo, plusieurs lignes.

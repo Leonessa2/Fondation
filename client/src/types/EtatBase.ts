@@ -318,6 +318,10 @@ cadeaux_ligue: Array<Ligue>,
  */
 train?: Train, 
 /**
+ * D953 : l'abonnement aux lignes des Superviseurs court jusqu'à cet instant (plus de péage).
+ */
+abonnement_lignes: number, 
+/**
  * La mission marquée sur la carte (D541).
  */
 mission: string | null, 

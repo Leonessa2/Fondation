@@ -15,4 +15,12 @@ retrait: string, retrait_colon: string | null, retrait_ligue: string | null, dep
 /**
  * Il peut la faire chercher (arrivée et laissée à lui, ou annulée et à lui).
  */
-pour_moi: boolean, paye: boolean, };
+pour_moi: boolean, paye: boolean, 
+/**
+ * D953 : le péage payé par le Logistic qui l'a prise.
+ */
+peage_tx: number, 
+/**
+ * D953 : pour une course à prendre, ce que je paierais de péage (aucun : pas de route, ligne coupée).
+ */
+peage_estime: number | null, };
