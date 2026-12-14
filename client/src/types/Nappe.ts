@@ -3,4 +3,8 @@
 /**
  * D916 : une nappe phréatique : son débit au plus, et si elle attend une recherche.
  */
-export type Nappe = { id: string, debit_m3h: number, recherche: boolean, };
+export type Nappe = { id: string, debit_m3h: number, 
+/**
+ * D988 : la recherche qui l'ouvre (aucune : ouverte d'emblée).
+ */
+recherche?: string, };

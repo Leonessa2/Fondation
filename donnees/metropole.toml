@@ -336,6 +336,17 @@ objet = "argent"
 compagnie = "sellr"
 vente = 8
 
+# D988 : la roche brute du sous-sol (35 % de sa valeur raffinée, comme les autres) et le calcaire. PROVISOIRE (Q-K186).
+[[article]]
+objet = "roche_brute"
+compagnie = "sellr"
+vente = 0.38
+
+[[article]]
+objet = "calcaire"
+compagnie = "sellr"
+vente = 0.05
+
 [[article]]
 objet = "hematite"
 compagnie = "sellr"

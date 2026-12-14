@@ -806,6 +806,27 @@ fn investir(
     {
         j.essai(etat, &Action::ReparerBase, t, false);
     }
+    // D988 : l'Excavation bute sur le plafond de sa profondeur : on creuse (le sous-sol, puis les gisements).
+    let plafond = bilan::calculer_avec(d, etat)
+        .machines
+        .get(&IdBatiment::Foreuse)
+        .is_some_and(|m| m.frein == Some(bilan::Frein::Plafond));
+    if plafond && etat.recherche.is_none() {
+        for id in ["sous_sol_100m", "gisement_50m"] {
+            let Some(f) = d.production.recherche.iter().find(|r| r.id == id) else {
+                continue;
+            };
+            if etat.recherches.contains(id) || etat.tx < f.prix_tx + RESERVE_TX {
+                continue;
+            }
+            let action = Action::Rechercher {
+                recherche: id.into(),
+            };
+            if j.essai(etat, &action, t, true) {
+                break;
+            }
+        }
+    }
     // Charbon pour la Centrale de génération I.
     let b = bilan::calculer_avec(d, etat);
     let chaudiere_qui_brule = etat

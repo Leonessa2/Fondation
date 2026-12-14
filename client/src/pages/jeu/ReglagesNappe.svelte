@@ -15,6 +15,8 @@
   const noms: Record<string, string> = textes.jeu.centrale.abos.nappes;
   const regles = jeu.catalogue!.centrale;
   const l = $derived(vue.etat.centrale.lignes[ligne]);
+  /** D988 : une nappe profonde reste fermée tant que sa recherche n'est pas finie (Centrale, encadré Recherches). */
+  const fermee = (r: string | null | undefined) => !!r && !vue.etat.recherches.includes(r);
   const attente = $derived(Math.max(0, (l?.nappe_fin ?? 0) - vue.maintenant));
 
   let visee = $state<number | null>(null);
@@ -53,12 +55,12 @@
           class:prise
           class:visee={visee === k}
           aria-pressed={prise}
-          disabled={jeu.occupe || prise || n.recherche || attente > 0}
+          disabled={jeu.occupe || prise || fermee(n.recherche) || attente > 0}
           onclick={() => (visee = visee === k ? null : k)}
         >
           <span class="texte">
             <b>{noms[n.id] ?? n.id}</b>
-            <span>{remplir(t.debit, { n: nombre(n.debit_m3h) })}{n.recherche ? ` · ${t.recherche}` : ''}</span>
+            <span>{remplir(t.debit, { n: nombre(n.debit_m3h) })}{fermee(n.recherche) ? ` · ${t.recherche}` : ''}</span>
           </span>
           {#if prise}<span class="etat">{t.en_cours}</span>{/if}
         </button>

@@ -232,8 +232,10 @@ pub struct FichierCentrale {
 pub struct Nappe {
     pub id: String,
     pub debit_m3h: f64,
+    /// D988 : la recherche qui l'ouvre (aucune : ouverte d'emblée).
     #[serde(default)]
-    pub recherche: bool,
+    #[ts(optional)]
+    pub recherche: Option<String>,
 }
 
 /// Une génération d'équipements de Centrale (0 = d'origine, 1 à 5 = Gen I à V).
@@ -324,6 +326,9 @@ pub struct FichierProduction {
     pub fusionneur: ReglesFusionneur,
     /// D943 : les modules de ligne des Workers.
     pub modules_ligne: ReglesModulesLigne,
+    /// D988 : les recherches (profondeurs de l'Excavation, nappes de la Centrale).
+    #[serde(default)]
+    pub recherche: Vec<crate::recherches::FicheRecherche>,
 }
 
 /// D943 : les modules de ligne (Q-K145, Q-K139) : le vidage de l'Excavation, le ravitaillement de la Centrale.
@@ -483,6 +488,8 @@ pub struct ReglesForeuse {
     /// Le robot d'entretien de la prise en main (« génération 0 »).
     pub entretien: FicheRobx,
     pub robx: Vec<FicheRobx>,
+    /// D988 : les profondeurs du sous-sol et des gisements, et leurs plafonds.
+    pub profondeur: crate::recherches::ReglesProfondeur,
 }
 
 impl ReglesRaffinerie {
@@ -2241,6 +2248,12 @@ mod tests {
                     .sum::<f64>()
             };
             let total: f64 = r.sorties.iter().map(|s| s.part).sum();
+            // D988 : la roche brute du sous-sol, selon Jonathan : 70 % d'exotique, sans perte.
+            if r.id == "roche_brute" {
+                assert!((part("teidite") - 0.70).abs() < 1e-9);
+                assert!((total - 1.0).abs() < 1e-9);
+                continue;
+            }
             assert!((total - 0.95).abs() < 1e-9, "{} rend {total}", r.id);
             assert!((part("teidite") - 0.40).abs() < 1e-9, "{}", r.id);
             assert!(part("scories") > 0.3, "{}", r.id);

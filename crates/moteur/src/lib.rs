@@ -61,6 +61,7 @@ pub mod parlement;
 pub mod pillages;
 pub mod prets;
 pub mod raids;
+pub mod recherches;
 pub mod recyclage;
 pub mod regions;
 pub mod reseaux;

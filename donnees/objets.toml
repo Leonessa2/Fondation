@@ -16,6 +16,13 @@ categorie = "ressource"
 vrac = true
 poids_kg = 1.0
 
+# D988 : le calcaire que donne la roche brute (aucun usage encore ; Sellr le rachète).
+[[objet]]
+id = "calcaire"
+categorie = "ressource"
+vrac = true
+poids_kg = 1.0
+
 [[objet]]
 id = "cuprite"
 categorie = "ressource"
@@ -512,6 +519,13 @@ vrac = false
 poids_kg = 2200.0
 
 # Les roches brutes (D549, donnees/roches.toml) : extraites, non transformées.
+
+# D988 : la roche brute du sous-sol à −50 m.
+[[objet]]
+id = "roche_brute"
+categorie = "roche"
+vrac = true
+poids_kg = 1.0
 
 [[objet]]
 id = "hematite"

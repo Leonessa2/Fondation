@@ -526,6 +526,8 @@
     },
     "objets": {
       "minerai_brut": "Minerai brut",
+      "roche_brute": "Roche brute",
+      "calcaire": "Calcaire",
       "ferrite": "Ferrite",
       "cuprite": "Cuprite",
       "scories": "Déchets",
@@ -1236,6 +1238,7 @@
       "objet_absent": "Tu n’as pas cet objet dans l’Entrepôt.",
       "generation_trop_haute": "Le niveau de la Centrale est trop bas pour cette génération.",
       "recherche_requise": "Il faut d’abord la recherche.",
+      "recherche_en_cours": "Une recherche est déjà en cours : une à la fois.",
       "train_absent": "Ton train n’est pas en service : mets d’abord une locomotive et des wagons en service.",
       "train_occupe": "Ton train est en route : attends qu’il ait fini ses courses.",
       "envoi_parti": "Cet envoi n’est plus à la bourse : un train l’a pris, ou les Superviseurs le finissent.",
@@ -1330,7 +1333,8 @@
       "rien_a_charger_attente": "Rien de chargé, et rien dans l’Entrepôt pour lui pour l’instant",
       "rien_a_charger_mine": "Rien de chargé : le minerai brut arrive de l’Excavation, charge-le dès qu’il est dans l’Entrepôt",
       "stockage_plein": "Stockage plein : vide-le vers l’Entrepôt",
-      "module_manquant": "Il manque le module pour ce plan"
+      "module_manquant": "Il manque le module pour ce plan",
+      "plafond": "Plafond de la profondeur : une recherche permet de creuser plus bas"
     },
     "production": {
       "robots": "Robots",
@@ -1722,6 +1726,28 @@
       "train": "Fret : le train de la ligue Logistic",
       "titre": "S’utilise",
       "aucun": "Nulle part pour l’instant : il se vend."
+    },
+    "recherches": {
+      "titre_foreuse": "Profondeur et recherches",
+      "titre_centrale": "Nappes profondes",
+      "sous_sol": "Sous-sol",
+      "gisements": "Gisements",
+      "a_m": "à −{m} m",
+      "surface": "en surface",
+      "plafond": "jusqu’à {m3} m³/h ({kg} kg/h)",
+      "plafond_chacun": "jusqu’à {m3} m³/h chacun ({kg} kg/h)",
+      "faite": "faite",
+      "en_cours": "en cours · fin dans {temps}",
+      "apres": "après « {nom} »",
+      "lancer": "Lancer · {tx} TX · {temps}",
+      "lancee": "Recherche lancée.",
+      "ailleurs": "Une recherche est déjà en cours : {nom}.",
+      "liste": {
+        "sous_sol_100m": { "nom": "Sous-sol à −100 m", "effet": "Le plafond du sous-sol double ; il donne aussi de l’hématite et de la chalcopyrite." },
+        "gisement_50m": { "nom": "Gisements à −50 m", "effet": "Le plafond de chaque gisement double." },
+        "nappe_a_50m": { "nom": "Nappe à 50 m", "effet": "Les pompes de la Centrale peuvent aspirer dans la nappe à 50 m." },
+        "nappe_a_500m": { "nom": "Nappe à 500 m", "effet": "Les pompes peuvent aspirer dans la nappe à 500 m." }
+      }
     },
     "change": {
       "titre": "Bureau de change",
@@ -5890,6 +5916,8 @@
       "raid_annule": "{nom} arrive sur {cible} : la colonie est hors d’atteinte, pas de combat.",
       "pret": "Prêt",
       "location": "Location",
+      "recherche": "Recherche",
+      "recherche_finie": "Recherche finie : {nom}.",
       "location_robots": "Fin de location : {n} ROBX quittent la Foreuse.",
       "location_tourelles": "Fin de location : {n} tourelle(s) d’Open Security repartent.",
       "location_equipe": "L’équipe d’Agency quitte le Chantier.",

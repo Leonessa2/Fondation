@@ -262,6 +262,8 @@ pub enum Evenement {
     /// D980 (Jonathan, R11) : arrivée après la minute du train sur une base tombée, la flotte trouve les forces de
     /// sécurité de la planète : elles la mettent à 0 %.
     RaidRepousse { flotte: usize, cible: String },
+    /// D988 : une recherche est finie.
+    RechercheFinie { recherche: String },
     /// D986 : une location est finie (les ROBX loués ont quitté la Foreuse).
     LocationFinie {
         loue: crate::locations::Loue,

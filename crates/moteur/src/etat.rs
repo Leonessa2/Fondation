@@ -353,6 +353,12 @@ pub struct EtatBase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub ligue: Option<Ligue>,
+    /// D988 : les recherches finies, et celle en cours.
+    #[serde(default)]
+    pub recherches: std::collections::BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub recherche: Option<crate::recherches::RechercheEnCours>,
     /// D987 : les TX des autres planètes et les Px que tient le colon (ses TX à lui sont dans `tx`).
     #[serde(default)]
     #[ts(type = "Record<string, number>")]
@@ -861,6 +867,8 @@ impl EtatBase {
             prets: Vec::new(),
             locations: Vec::new(),
             devises: BTreeMap::new(),
+            recherches: Default::default(),
+            recherche: None,
             pret_depart: false,
             versements_traders: Vec::new(),
             ligue_depuis: 0,

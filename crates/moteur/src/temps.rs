@@ -147,7 +147,12 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         // D860 : les factures des réseaux, chaque jour et à la fin d'un abonnement.
         let facture = crate::reseaux::prochaine_facture(d, etat).filter(|&f| f <= maintenant);
         // D986 : la fin d'une location (les ROBX loués quittent la Foreuse, l'équipe quitte le Chantier).
-        let location = crate::locations::prochaine_fin(etat).filter(|&f| f <= maintenant);
+        // D988 : la fin d'une recherche (une profondeur s'ouvre).
+        let location = crate::locations::prochaine_fin(etat)
+            .into_iter()
+            .chain(crate::recherches::prochaine_fin(etat))
+            .min()
+            .filter(|&f| f <= maintenant);
         if let Some(f) = location.filter(|&f| {
             cargo.is_none_or(|c| f <= c)
                 && vague.is_none_or(|v| f <= v)
@@ -158,6 +163,7 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             avancer_sans_cargo(d, etat, f);
             etat.arriver(d, f);
             crate::locations::expirer(etat, f);
+            crate::recherches::finir(etat, f);
             continue;
         }
         if let Some(f) = facture.filter(|&f| {

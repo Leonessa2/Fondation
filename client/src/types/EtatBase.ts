@@ -33,6 +33,7 @@ import type { PointInteret } from "./PointInteret";
 import type { Position } from "./Position";
 import type { Pret } from "./Pret";
 import type { RapportEspion } from "./RapportEspion";
+import type { RechercheEnCours } from "./RechercheEnCours";
 import type { Rupture } from "./Rupture";
 import type { StockExotique } from "./StockExotique";
 import type { Train } from "./Train";
@@ -314,6 +315,10 @@ emplacement: number,
  * La ligue du joueur (D584) ; aucune au départ (D171).
  */
 ligue?: Ligue, 
+/**
+ * D988 : les recherches finies, et celle en cours.
+ */
+recherches: Array<string>, recherche?: RechercheEnCours, 
 /**
  * D987 : les TX des autres planètes et les Px que tient le colon (ses TX à lui sont dans `tx`).
  */

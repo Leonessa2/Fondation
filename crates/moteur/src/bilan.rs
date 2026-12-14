@@ -44,6 +44,8 @@ pub enum Frein {
     StockagePlein,
     /// Il manque le module qui ouvre cette fonction (D572).
     ModuleManquant,
+    /// D988 : la source ne donne pas plus à sa profondeur ; une recherche permet de creuser.
+    Plafond,
 }
 
 /// Ce que fait une machine de production.
@@ -275,17 +277,42 @@ fn flux(
     // La victoire à l'Effort de Guerre (D800) : la Foreuse extrait plus.
     let part =
         facteur * part_foreuse * corrompue * ouverte * crate::effort::facteur_extraction(d, etat);
-    let brut = robots.kg_h * part;
     let par_ligne = p.foreuse.par_ligne(etat.niveau(IdBatiment::Foreuse)).max(1);
-    let melange = d.roches.melange_sous_sol();
+    // D988 : à sa profondeur, le sous-sol ne donne que ses roches (la roche brute de la planète à −50 m) ; sans
+    // profondeur décrite, le mélange de roches.toml.
+    let profond = crate::recherches::melange_sous_sol(d, etat);
+    let melange: Vec<(&str, f64)> = if profond.is_empty() {
+        d.roches.melange_sous_sol()
+    } else {
+        profond.iter().map(|(r, q)| (r.as_str(), *q)).collect()
+    };
     let dans = |roche: &str| cle_dans(IdBatiment::Foreuse, roche);
+    // D988 : ce que les ROBX tirent de chaque source, puis son plafond à sa profondeur (en jeu libre).
+    let mut par_source: BTreeMap<&str, f64> = BTreeMap::new();
     for (position, kg_h) in robots.par_robot.iter().enumerate() {
-        let kg = kg_h * part;
         let source = etat
             .foreuse
             .sources
             .get(position / par_ligne)
             .map_or(SOUS_SOL, String::as_str);
+        *par_source.entry(source).or_insert(0.0) += kg_h * part;
+    }
+    let mut plafonne = false;
+    let mut brut = 0.0;
+    for (source, tire) in par_source {
+        let plafond = if libre {
+            crate::recherches::plafond_kg_h(d, etat, source).map(|p| p * part.min(1.0))
+        } else {
+            None
+        };
+        let kg = match plafond {
+            Some(p) if tire > p + 1e-9 => {
+                plafonne = true;
+                p
+            }
+            _ => tire,
+        };
+        brut += kg;
         if source != SOUS_SOL {
             ajouter(&mut debits, &dans(source), kg);
         } else if libre {
@@ -308,6 +335,8 @@ fn flux(
         Some(Frein::SansEnergie)
     } else if rendement < 1.0 - 1e-9 {
         Some(Frein::EtatDegrade)
+    } else if plafonne {
+        Some(Frein::Plafond)
     } else {
         None
     };
@@ -1004,6 +1033,8 @@ mod tests {
         // 4 ROBX de plus : 12 MW de trop (et assez de GPU avec une seconde baie… qui consomme aussi).
         etat.commandement.baies.push(1);
         etat.foreuse.robots.extend([1, 1, 1, 1]);
+        // D988 : le sous-sol à −100 m, pour que son plafond ne borne pas les 6 ROBX mesurés ici.
+        etat.recherches.insert("sous_sol_100m".into());
         let bilan = calculer(&etat);
         assert!(
             (bilan.demande_mw - 58.5).abs() < 1e-9,

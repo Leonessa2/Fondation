@@ -217,6 +217,10 @@ pub enum Action {
     Decharger {
         flotte: usize,
     },
+    /// D988 : lancer une recherche (profondeur de l'Excavation, nappe de la Centrale).
+    Rechercher {
+        recherche: String,
+    },
     /// D987 : changer `montant` de la monnaie `de` (une planète ou « px ») en `vers`, à la Capitale ou à sa Bourse.
     Changer {
         de: String,
@@ -751,6 +755,8 @@ pub enum Refus {
     ReservoirPlein,
     /// D985 : un prêt de Floresance est déjà en cours (ou le prêt de départ a été pris).
     PretEnCours,
+    /// D988 : une recherche est déjà en cours.
+    RechercheEnCours,
     /// D986 : un ROBX loué ne se retire pas de la Foreuse avant la fin de sa location.
     RobotLoue,
     /// D986 : une équipe d'Agency est déjà au Chantier.
@@ -1935,7 +1941,8 @@ fn appliquer(
                 .nappes
                 .get(*nappe as usize)
                 .ok_or(Refus::DemandeInvalide)?;
-            if fiche.recherche {
+            // D988 : une nappe profonde attend sa recherche.
+            if !crate::recherches::faite(etat, fiche.recherche.as_deref()) {
                 return Err(Refus::RechercheRequise);
             }
             let l = etat
@@ -3077,6 +3084,9 @@ fn appliquer(
                 etat.tutoriel = TUTO_RENTRER;
             }
             Ok(())
+        }
+        Action::Rechercher { recherche } => {
+            crate::recherches::lancer(d, etat, recherche, maintenant)
         }
         Action::Changer {
             de,

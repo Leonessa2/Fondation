@@ -82,6 +82,36 @@ kg_h = 40.0
 gpu = 2
 mw = 4.0
 
+# D988 (Jonathan, 14/12, R12 : « le Sous-sol à −50 m permet d'en extraire jusqu'à 50 m³/h, 3 robots en extraient 10 m³
+# chacun ; il donne la roche brute de Teide (70 % de teidite, 10 % de cuivre, 10 % de fer, 5 % de calcaire, 5 % de
+# déchets) ; on peut faire des recherches pour descendre plus bas (−100 m, une ou deux autres roches brutes) ; les
+# gisements aussi : surface 50 m³/h, −50 m 100 m³/h ») : chaque source de l'Excavation travaille à sa plus grande
+# profondeur ouverte, plafonnée en m³/h (le sous-sol pour toutes ses lignes ensemble, chaque gisement à part). Un ROBX
+# Gen I (25 kg/h) tire 10 m³/h : kg_par_m3 kg de roche par m³. Pendant la prise en main, pas de plafond.
+# PROVISOIRE (Q-K186) : plafonds, roches de −100 m.
+[foreuse.profondeur]
+kg_par_m3 = 2.5
+
+[[foreuse.profondeur.sous_sol]]
+m = 50
+plafond_m3h = 50.0
+roches = { roche_brute = 1.0 }
+
+[[foreuse.profondeur.sous_sol]]
+m = 100
+plafond_m3h = 100.0
+recherche = "sous_sol_100m"
+roches = { roche_brute = 0.6, hematite = 0.2, chalcopyrite = 0.2 }
+
+[[foreuse.profondeur.gisement]]
+m = 0
+plafond_m3h = 50.0
+
+[[foreuse.profondeur.gisement]]
+m = 50
+plafond_m3h = 100.0
+recherche = "gisement_50m"
+
 [raffinerie]
 # Minerai brut traité : base_kg_h × (1 + par_niveau × (n−1)).
 base_kg_h = 150.0
@@ -404,3 +434,26 @@ entrees = [{ objet = "contremesure_1", quantite = 1.0 }, { objet = "plaque", qua
 nombre = 10
 saut = 1
 generation_max = 2
+
+# D988 : les recherches (une à la fois, payée au départ, durée en secondes réelles). Elles ouvrent les profondeurs de
+# l'Excavation et les nappes profondes des pompes de la Centrale (D916). PROVISOIRE (Q-K186) : prix et durées.
+[[recherche]]
+id = "sous_sol_100m"
+prix_tx = 6000
+duree_s = 86400
+
+[[recherche]]
+id = "gisement_50m"
+prix_tx = 4000
+duree_s = 43200
+
+[[recherche]]
+id = "nappe_a_50m"
+prix_tx = 3000
+duree_s = 43200
+
+[[recherche]]
+id = "nappe_a_500m"
+prix_tx = 12000
+duree_s = 172800
+avant = "nappe_a_50m"

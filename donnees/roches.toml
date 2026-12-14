@@ -6,6 +6,35 @@
 # dose, 5 % de pertes, et le reste en déchets (objet « scories »). Les mêmes roches sur toutes les
 # planètes. Prix des roches brutes chez Sellr : 35 % de leur valeur raffinée (Q-K22).
 
+# D988 (Jonathan, R12) : la roche brute de la planète, celle du sous-sol à −50 m (production.toml, [foreuse.profondeur]) :
+# 70 % du minerai exotique de la planète, 10 % de cuivre, 10 % de fer, 5 % de calcaire, 5 % de déchets. Elle n'entre pas
+# dans le mélange d'avant (sous_sol = 0) ; les autres roches restent pour les gisements des bases et les mines.
+[[roche]]
+id = "roche_brute"
+code = "RB00"
+sorte = "mono"
+sous_sol = 0.0
+
+[[roche.sortie]]
+objet = "teidite"
+part = 0.7
+
+[[roche.sortie]]
+objet = "cuprite"
+part = 0.1
+
+[[roche.sortie]]
+objet = "ferrite"
+part = 0.1
+
+[[roche.sortie]]
+objet = "calcaire"
+part = 0.05
+
+[[roche.sortie]]
+objet = "scories"
+part = 0.05
+
 [[roche]]
 id = "hematite"
 code = "RB01"

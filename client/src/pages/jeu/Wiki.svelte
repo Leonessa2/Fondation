@@ -651,8 +651,9 @@
 
     <h3 id="wiki-roches">Roches brutes ({c.roches.roche.length})</h3>
     <p class="note">
-      Le sous-sol donne un mélange au hasard (en moyenne, selon les parts ci-dessous) : {nombre(valeurSousSol, 2)} TX/kg une
-      fois raffiné. Valeur = ce que rapporte 1 kg raffiné, au prix de Sellr. Équilibre : une roche mixte doit valoir entre
+      D988 : en jeu libre, le sous-sol à −50 m ne donne que la <b>roche brute</b> de la planète ; à −100 m (après la recherche),
+      {Object.entries(c.production.foreuse.profondeur.sous_sol.at(-1)?.roches ?? {}).map(([r, q]) => `${nomObjet(r)} ${pourcent(q * 100)}`).join(', ')}.
+      La colonne « Part du sous-sol » est le mélange d’avant D988 ({nombre(valeurSousSol, 2)} TX/kg une fois raffiné), qui ne sert plus. Valeur = ce que rapporte 1 kg raffiné, au prix de Sellr. Équilibre : une roche mixte doit valoir entre
       0,8 et 1,15 fois la moyenne des roches simples de ses minerais (vérifié par un test du moteur).
     </p>
     <table>
@@ -729,7 +730,12 @@
       {c.production.foreuse.robots_par_case} robots par ligne ({c.production.foreuse.places_niveau_0} au niveau 0). Chaque ligne puise dans le
       sous-sol (tout le monde l’a) ou dans un des deux gisements de la base, ceux de son emplacement : un de volume, un rare
       (D279, une roche chacun, inépuisables ; ceux des voisins restent secrets). La quantité ne dépend que des robots de la ligne.
-      Chaque roche donne 40 % de minerai exotique (D282). Pendant la prise en main, le sous-sol donne du
+      Chaque roche donne 40 % de minerai exotique (D282), la roche brute du sous-sol 70 % (D988). <b>Profondeur</b> (D988) :
+      chaque source travaille à sa plus grande profondeur ouverte, sous un plafond (un ROBX Gen I tire 10 m³/h, soit
+      {nombre(c.production.foreuse.profondeur.kg_par_m3, 1)} kg par m³) : sous-sol {c.production.foreuse.profondeur.sous_sol.map((n) => `à −${n.m} m ${nombre(n.plafond_m3h)} m³/h`).join(', ')} (toutes ses lignes ensemble) ;
+      chaque gisement {c.production.foreuse.profondeur.gisement.map((n) => `${n.m === 0 ? 'en surface' : `à −${n.m} m`} ${nombre(n.plafond_m3h)} m³/h`).join(', ')}. Une <b>recherche</b>
+      (encadré de l’Excavation et de la Centrale : {c.production.recherche.map((r) => `${nombre(r.prix_tx)} TX`).join(', ')}, une à la fois, une durée)
+      ouvre la profondeur suivante, et les nappes profondes des pompes. Pendant la prise en main, pas de plafond, et le sous-sol donne du
       {nomObjet(c.production.foreuse.objet).toLowerCase()}. Un robot au travail occupe 1 CPU et ne compte pas dans le stockage.
     </p>
     <p class="note">

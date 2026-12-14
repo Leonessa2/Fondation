@@ -343,6 +343,8 @@ export function lire(vue: VueBase, m: Message): Ligne {
         chemin: '/capitale/effort',
         libelle: tj.effort,
       });
+    case 'recherche_finie':
+      return ligne(tj.recherche, 'ok', remplir(tj.recherche_finie, { nom: (textes.jeu.recherches.liste as Record<string, { nom: string }>)[q.recherche]?.nom ?? q.recherche }));
     case 'location_finie':
       return ligne(tj.location, 'info', q.loue.genre === 'robot'
         ? remplir(tj.location_robots, { n: q.nombre })
