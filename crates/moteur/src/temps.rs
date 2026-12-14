@@ -198,6 +198,8 @@ fn avancer_sans_cargo(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
         let bilan = bilan::calculer_avec(d, etat);
         let pas = prochain_pas(d, etat, &bilan).min(reste_h);
         appliquer(d, etat, &bilan, pas);
+        // D974 : le bouclier allumé se recharge.
+        crate::dome::recharger(d, etat, pas);
         // D943 : les modules de ligne vident l'Excavation et ravitaillent la Centrale.
         crate::modules_ligne::agir(d, etat);
         reste_h -= pas;

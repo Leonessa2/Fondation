@@ -153,6 +153,16 @@
     if (enStock(objet) < 1 - 1e-9) fermer();
   }
 
+  /** D974 : des générateurs de bouclier de l'Entrepôt vont dans le Dôme. */
+  async function poserGenerateurs(objet: string, combien: number) {
+    const actions: Action[] = Array(combien).fill({ type: 'poser_generateur', objet });
+    await agir(lot(actions), remplir(t.generateur_pose, { nom: fois(nomObjet(objet), combien) }));
+    if (enStock(objet) < 1 - 1e-9) fermer();
+  }
+  async function retirerGenerateur(position: number, objet: string) {
+    const fait = await agir({ type: 'retirer_generateur', position }, remplir(t.range, { nom: nomObjet(objet) }));
+    if (fait) fermer();
+  }
   /** Des tourelles de l'Entrepôt vont au Périmètre (D545). */
   async function poserTourelles(objet: string, combien: number) {
     const actions: Action[] = Array(combien).fill({ type: 'poser_tourelle', objet });
@@ -438,6 +448,8 @@
                 ? t.titre_combustibles
                 : s.genre === 'equipement'
                   ? t.titre_equipement
+                : s.genre === 'generateur'
+                  ? t.titre_generateur
                 : s.genre === 'installer'
                   ? ficheEquipement(s.objet)
                     ? t.titre_installer
@@ -523,6 +535,10 @@
           undefined,
           BANNIERES[s.batiment],
         );
+      case 'generateur': {
+        const objet = (vue.etat.dome ?? [])[s.position] ?? 'gen_bouclier_1';
+        return a(dessinObjet(objet, 'defense'), nomObjet(objet), remplir(t.emplacement_n, { n: s.position + 1 }), undefined, photoObjet(objet));
+      }
       case 'tourelle': {
         const objet = vue.etat.tourelles[s.position] ?? VIEUX_STOCK;
         const generation = generationTourelle(objet);
@@ -704,6 +720,14 @@
               {plein ? t.plus_de_place_batiment : remplir(t.places_batiments, { pris: vue.places.batiments_pris, total: vue.places.batiments })}
             </p>
           {/if}
+        {:else if s.objet.startsWith('gen_bouclier_')}
+          {@const libres = catalogue.production.perimetre.dome_places - (vue.etat.dome ?? []).length}
+          <Lot
+            max={Math.min(libres, Math.floor(stock))}
+            libelle={remplir(t.mettre_dans, { nom: t.dome })}
+            onvalide={(n) => void poserGenerateurs(s.objet, n)}
+          />
+          {#if libres <= 0}<p class="note wa">{t.plus_de_place}</p>{/if}
         {:else if categorie === 'defense'}
           {@const libres = vue.places.tourelles - vue.etat.tourelles.length}
           <Lot
@@ -1085,6 +1109,28 @@
               {t.retrograder}
             </button>
             <button class="btn sm ghost bloc" onclick={fermer}>{t.annuler}</button>
+          </div>
+        {/if}
+      {:else if s.genre === 'generateur'}
+        {@const posee = (vue.etat.dome ?? [])[s.position]}
+        {#if posee === undefined}
+          <p class="note">{blocages.emplacement_vide}</p>
+        {:else}
+          {@const position = s.position}
+          {@const g = catalogue.production.perimetre.generateur.find((x) => x.id === posee)}
+          <div class="zone" data-titre={t.zone_information}>
+            <dl class="kvl">
+              <dt>PV</dt>
+              <dd>{nombre(g?.pv ?? 0)}</dd>
+              <dt>{textes.jeu.defense.generateurs}</dt>
+              <dd>+{nombre(g?.recharge_pv_h ?? 0, 1)} PV/h</dd>
+              <dt>{t.consomme}</dt>
+              <dd>{mw(g?.mw ?? 0)}</dd>
+            </dl>
+          </div>
+          <div class="zone actions" data-titre={t.zone_actions}>
+            <button class="btn bloc" disabled={jeu.occupe} onclick={() => retirerGenerateur(position, posee)}>{t.generateur_ranger}</button>
+            <p class="note">{t.generateur_aide}</p>
           </div>
         {/if}
       {:else if s.genre === 'tourelle'}

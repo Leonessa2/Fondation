@@ -657,3 +657,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - Au combat : dégâts reçus ÷ (PV ÷ `pv_reference` 100) ; puissance des tourelles × cadence. **PV 100 et cadence 1 partout** pour l'instant (l'équilibre d'avant reste), les valeurs par classe viendront avec le tableau des classes (lot 9) et le simulateur.
 - Wiki : « Châssis-Véhicule-Terran » (ex-Châssis-Véhicule), le Châssis-Véhicule-Essaim annoncé (lot 19), colonnes PV, cadence, tourelles, plaques ; la fiche du véhicule les montre aussi. Test `le_chassis_decide_des_tourelles_et_des_plaques`.
 - **Q-K173** : les choix par classe, la Structure et les plaques.
+
+**D974 · 14/12/2026 · Lot 8 (c) : le Dôme et ses générateurs de bouclier** (D963, R5, Q9) :
+- Le Dôme (ligne 2 du Périmètre) a **3 places de générateurs de bouclier** (vendus par Defense Steel). Chaque générateur donne des **PV** au bouclier, une **recharge** par heure et une **consommation** : Gen I 30 PV, +6 PV/h, 10 MW, 1 200 TX ; Gen II 60 PV, +12 PV/h, 15 MW, 2 400 TX (provisoire, **Q-K174**).
+- Allumé, le bouclier **prend les dégâts avant la base** (1 PV = 1 point de dégâts de la base), d'une vague comme d'un raid, tant qu'il a des PV ; il se recharge tant qu'il est allumé (et le Périmètre pas corrompu). Remplace D627 (« la base ne prend plus que 25 % ») et sa consommation fixe de 30 MW. Le replay garde ce que le bouclier a arrêté (`bouclier_pct` de la défense et du raid).
+- Pose depuis la fiche de l'objet (« Mettre dans : Dôme »), retrait depuis la fiche du générateur (D575). Une base neuve arrive avec un générateur Gen I dans le Dôme ; les bases existantes le reçoivent (`VERSION_ETAT` 13).
+- Module `moteur::dome` ; test `le_bouclier_amortit_la_vague` réécrit ; Wiki (section Bâtiments-Colonie).

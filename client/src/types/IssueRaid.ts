@@ -22,6 +22,10 @@ planete: string,
  */
 base_avant_pct: number, base_apres_pct: number, 
 /**
+ * D974 : ce que le bouclier dôme de la cible a arrêté (ses PV perdus), en points.
+ */
+bouclier_pct: number, 
+/**
  * Ce que l'assaillant a pillé.
  */
 pille: { [key in string]: number }, 

@@ -15,7 +15,7 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 12;
+pub const VERSION_ETAT: u32 = 13;
 
 /// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
 pub const EPSILON: f64 = 1e-9;
@@ -313,6 +313,11 @@ pub struct EtatBase {
     /// Le bouclier dôme du Périmètre est allumé (D627).
     #[serde(default)]
     pub bouclier: bool,
+    /// D974 : les générateurs de bouclier posés dans le Dôme, et les PV du bouclier en ce moment.
+    #[serde(default)]
+    pub dome: Vec<String>,
+    #[serde(default)]
+    pub bouclier_pv: f64,
     /// Étape de la prise en main (`TUTO_*`). Les bases d'avant le scénario sont « finies ».
     #[serde(default = "tuto_fini")]
     pub tutoriel: u8,
@@ -818,6 +823,8 @@ impl EtatBase {
             plein: None,
             tourelles: Vec::new(),
             bouclier: false,
+            dome: d.depart.arrivee.dome.clone(),
+            bouclier_pv: 0.0,
             tutoriel: TUTO_FINI,
             // Une base d'avant le scénario n'est pas dans le programme d'aide (D876).
             sortie_aide: Some(0),
@@ -903,6 +910,12 @@ impl EtatBase {
         }
         if self.version < 12 {
             self.relever_l_origine();
+        }
+        if self.version < 13 {
+            // D974 : le Dôme reçoit le générateur d'origine (le bouclier d'avant marchait sans générateur).
+            if self.dome.is_empty() {
+                self.dome = self.donnees().depart.arrivee.dome.clone();
+            }
         }
         self.version = VERSION_ETAT;
     }

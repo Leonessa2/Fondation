@@ -106,6 +106,9 @@ pub struct IssueRaid {
     /// L'état de la base avant et après le combat, en %.
     pub base_avant_pct: f64,
     pub base_apres_pct: f64,
+    /// D974 : ce que le bouclier dôme de la cible a arrêté (ses PV perdus), en points.
+    #[serde(default)]
+    pub bouclier_pct: f64,
     /// Ce que l'assaillant a pillé.
     pub pille: BTreeMap<String, f64>,
     /// La base est tombée à 0 % : les forces de sécurité la sécurisent (D35).
@@ -352,13 +355,10 @@ pub fn jouer(
     );
     let fin = sante.last().cloned().unwrap_or_default();
     let reste = fin.last().copied().unwrap_or(avant);
-    // Le bouclier dôme allumé (D627) : la base ne perd qu'une part de ce qu'on lui fait.
-    let part = if cible.bouclier {
-        d.production.perimetre.bouclier_degats
-    } else {
-        1.0
-    };
-    let apres = (avant - (avant - reste).max(0.0) * part).clamp(0.0, 1.0);
+    // D974 : le bouclier dôme allumé de la cible prend les coups avant la base, tant qu'il a des PV.
+    let perte_pct = (avant - reste).max(0.0) * 100.0;
+    let bouclier_pct = crate::dome::absorbe(cible, perte_pct);
+    let apres = (avant - (perte_pct - bouclier_pct) / 100.0).clamp(0.0, 1.0);
     let flotte_detruite = !combat::debout(&unites, &fin, Camp::Assaillant);
     let mut pille = BTreeMap::new();
     if !flotte_detruite && apres * 100.0 <= r.raid.seuil_pillage_pct + 1e-9 {
@@ -413,6 +413,7 @@ pub fn jouer(
             planete: d.planete.clone(),
             base_avant_pct: avant * 100.0,
             base_apres_pct: apres * 100.0,
+            bouclier_pct,
             pille,
             tombee: apres <= 1e-9,
             defenseurs,
@@ -441,6 +442,7 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
         return;
     };
     etat.degats_pct = (100.0 - issue.base_apres_pct).clamp(0.0, 100.0);
+    etat.bouclier_pv = (etat.bouclier_pv - issue.bouclier_pct).max(0.0);
     combat::consommer_tourelles(d, etat);
     for (objet, quantite) in &issue.pille {
         let pris = quantite.min(etat.stock(objet));

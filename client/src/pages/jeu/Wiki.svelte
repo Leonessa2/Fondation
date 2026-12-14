@@ -442,6 +442,13 @@
       </tbody>
     </table>
     <p class="note">Les tourelles du Poste de combat sont décrites plus bas, dans « Armes et armures ».</p>
+    <p class="note">
+      <b>Bouclier dôme</b> (D627, D974) : la ligne 2 du Périmètre. Ses {c.production.perimetre.dome_places} places reçoivent des
+      <b>générateurs de bouclier</b> (Defense Steel) ; chacun donne des PV au bouclier, une recharge par heure et une consommation :
+      {c.production.perimetre.generateur.map((g) => `${nomObjet(g.id)} ${nombre(g.pv)} PV, +${nombre(g.recharge_pv_h, 1)} PV/h, ${nombre(g.mw)} MW, ${nombre(g.achat)} TX`).join(' · ')}.
+      Allumé, le bouclier prend les dégâts d’une vague ou d’un raid avant la base (1 PV = 1 point de dégâts), tant qu’il a des PV,
+      et se recharge. La base arrive avec un générateur Gen I dans le Dôme.
+    </p>
     {#if c.dangers.tempete_solaire}
       {@const eau = c.dangers.tempete_solaire.eau}
       <p class="note">

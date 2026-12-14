@@ -579,9 +579,8 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
                             .get(t.generation as usize)
                     })
                     .sum::<f64>();
-                if etat.bouclier {
-                    mw += d.production.perimetre.bouclier_mw;
-                }
+                // D974 : la consommation de ses générateurs, allumé.
+                mw += crate::dome::mw(d, etat);
             }
             IdBatiment::Commandement => {
                 mw += etat.commandement.baies.len() as f64 * d.production.commandement.baie_mw

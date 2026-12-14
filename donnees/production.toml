@@ -125,10 +125,27 @@ part = 0.448
 places_base = 3
 places_tous_les = 4
 tourelle_mw = [1.0, 3.0, 3.0, 3.0, 3.0, 3.0]
-# Le bouclier dôme (D627) : il s'allume et s'éteint ; allumé, il consomme énormément et la base ne
-# prend plus qu'une part des dégâts d'une vague. PROVISOIRE (Q-K à trancher).
-bouclier_mw = 30.0
-bouclier_degats = 0.25
+# Le bouclier dôme (D627) : il s'allume et s'éteint. D974 (Jonathan, 14/12 : « les stats du dôme dépendent des
+# générateurs de bouclier qu'on met dans sa ligne ») : chaque générateur posé dans le Dôme lui donne des PV (1 PV =
+# 1 point de dégâts de la base arrêté), une recharge par heure (allumé) et une consommation (allumé). Une vague ou un
+# raid tape d'abord le bouclier, puis la base. Vendus par Defense Steel. PROVISOIRE (Q-K174) : tous les chiffres.
+dome_places = 3
+
+[[perimetre.generateur]]
+id = "gen_bouclier_1"
+pv = 30.0
+recharge_pv_h = 6.0
+mw = 10.0
+poids_kg = 250.0
+achat = 1200.0
+
+[[perimetre.generateur]]
+id = "gen_bouclier_2"
+pv = 60.0
+recharge_pv_h = 12.0
+mw = 15.0
+poids_kg = 300.0
+achat = 2400.0
 
 [fonderie]
 # Minerai fondu : base_kg_h × (1 + par_niveau × (n−1)) ; 2 kg de minerai → 1 kg de lingot + 0,1 kg de déchets.

@@ -1,0 +1,69 @@
+//! Le bouclier dôme du Périmètre (D627, D974). Jonathan, 14/12 : « les stats du dôme dépendent des générateurs de
+//! bouclier qu'on met dans sa ligne » : chaque générateur posé donne des PV au bouclier, une vitesse de recharge et une
+//! consommation. Allumé, le bouclier prend les dégâts d'une vague ou d'un raid avant la base, tant qu'il a des PV ; il
+//! se recharge tant qu'il est allumé. Ses PV se comptent en points de dégâts de la base (1 PV = 1 % de dégâts évité).
+
+use crate::donnees::{Donnees, GenerateurBouclier};
+use crate::etat::EtatBase;
+
+/// La fiche d'un générateur de bouclier, s'il en est un.
+pub fn generateur<'a>(d: &'a Donnees, objet: &str) -> Option<&'a GenerateurBouclier> {
+    d.production
+        .perimetre
+        .generateurs
+        .iter()
+        .find(|g| g.id == objet)
+}
+
+/// Les PV du bouclier plein : la somme de ses générateurs.
+pub fn pv_max(d: &Donnees, etat: &EtatBase) -> f64 {
+    etat.dome
+        .iter()
+        .filter_map(|g| generateur(d, g))
+        .map(|g| g.pv)
+        .sum()
+}
+
+/// Ce qu'il regagne par heure, allumé.
+pub fn recharge_pv_h(d: &Donnees, etat: &EtatBase) -> f64 {
+    etat.dome
+        .iter()
+        .filter_map(|g| generateur(d, g))
+        .map(|g| g.recharge_pv_h)
+        .sum()
+}
+
+/// Ce qu'il consomme, allumé (MW).
+pub fn mw(d: &Donnees, etat: &EtatBase) -> f64 {
+    if !etat.bouclier {
+        return 0.0;
+    }
+    etat.dome
+        .iter()
+        .filter_map(|g| generateur(d, g))
+        .map(|g| g.mw)
+        .sum()
+}
+
+/// Ce que le bouclier allumé arrête de `degats_pct` (points de dégâts de la base) : ses PV du moment, au plus.
+pub fn absorbe(etat: &EtatBase, degats_pct: f64) -> f64 {
+    if etat.bouclier {
+        degats_pct.min(etat.bouclier_pv.max(0.0)).max(0.0)
+    } else {
+        0.0
+    }
+}
+
+/// Le bouclier allumé se recharge pendant `heures`, jusqu'à ses PV pleins.
+pub fn recharger(d: &Donnees, etat: &mut EtatBase, heures: f64) {
+    let max = pv_max(d, etat);
+    if etat.bouclier && !etat.corrompu(crate::types::IdBatiment::Perimetre) {
+        etat.bouclier_pv = (etat.bouclier_pv + recharge_pv_h(d, etat) * heures).min(max);
+    }
+    etat.bouclier_pv = etat.bouclier_pv.clamp(0.0, max);
+}
+
+/// Les places de générateurs du Dôme.
+pub fn places(d: &Donnees) -> usize {
+    d.production.perimetre.dome_places
+}

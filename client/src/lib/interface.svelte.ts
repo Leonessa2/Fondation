@@ -43,6 +43,8 @@ export type Selection =
   | { genre: 'equipement'; flotte: number; position: number; equipement: string }
   /** Une tourelle posée au Périmètre (D575 : elle se retire depuis la fiche, jamais de sa place). */
   | { genre: 'tourelle'; position: number }
+  /** D974 : un générateur de bouclier posé dans le Dôme. */
+  | { genre: 'generateur'; position: number }
   /** D943 : le module d'une ligne de l'Excavation (vidage) ou de la Centrale (ravitaillement). */
   | { genre: 'module_ligne'; batiment: 'foreuse' | 'centrale'; ligne: number }
   /** Un module posé dans un bâtiment (D572, D575). */

@@ -45,6 +45,8 @@ raffinage_minerai = 150.0
 tourelles = 3.0
 # D862 : toutes les tourelles tirent des munitions ; le vieux stock en a encore (10 kg par tourelle et par combat).
 munitions_magique_kg = 300.0
+# D974 : le Dôme a encore un générateur de bouclier Gen I à l'arrivée (l'équivalent du bouclier d'avant).
+dome = ["gen_bouclier_1"]
 
 # D911 : la ligne de départ est Gen I, elle brûle tout son charbon ; la Centrale arrive pleine (1 t au niveau 0).
 # PROVISOIRE (Q-K139).

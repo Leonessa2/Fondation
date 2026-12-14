@@ -351,6 +351,13 @@ pub enum Action {
     Bouclier {
         actif: bool,
     },
+    /// D974 : poser un générateur de bouclier de l'Entrepôt dans le Dôme, ou l'y reprendre.
+    PoserGenerateur {
+        objet: String,
+    },
+    RetirerGenerateur {
+        position: usize,
+    },
     /// Charger du minerai brut dans la Raffinerie (au plus `kg`).
     ChargerRaffinerie {
         kg: f64,
@@ -2977,6 +2984,30 @@ fn appliquer(
                 return Err(Refus::DemandeInvalide);
             }
             etat.bouclier = *actif;
+            Ok(())
+        }
+        Action::PoserGenerateur { objet } => {
+            if !etat.connecte(IdBatiment::Perimetre) {
+                return Err(Refus::DemandeInvalide);
+            }
+            if crate::dome::generateur(d, objet).is_none() {
+                return Err(Refus::DemandeInvalide);
+            }
+            if etat.dome.len() >= crate::dome::places(d) {
+                return Err(Refus::PlusDePlace);
+            }
+            prendre(etat, objet, 1.0)?;
+            etat.dome.push(objet.clone());
+            Ok(())
+        }
+        Action::RetirerGenerateur { position } => {
+            if *position >= etat.dome.len() {
+                return Err(Refus::EmplacementInconnu);
+            }
+            let objet = etat.dome.remove(*position);
+            etat.ajouter(&objet, 1.0);
+            // Le bouclier ne garde pas plus de PV que ses générateurs n'en donnent.
+            etat.bouclier_pv = etat.bouclier_pv.min(crate::dome::pv_max(d, etat));
             Ok(())
         }
         Action::ChargerRaffinerie { kg } => {

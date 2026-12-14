@@ -16,4 +16,8 @@ degats_pct: number,
 /**
  * Les bâtiments que la horde a corrompus en atteignant la base (D694).
  */
-corrompus: Array<IdBatiment>, };
+corrompus: Array<IdBatiment>, 
+/**
+ * D974 : ce que le bouclier dôme a arrêté (ses PV perdus), en points de dégâts.
+ */
+bouclier_pct: number, };

@@ -530,10 +530,44 @@ pub struct ReglesPerimetre {
     pub places_tous_les: u32,
     /// Consommation d'une tourelle, par génération (0 = d'origine).
     pub tourelle_mw: Vec<f64>,
-    /// Consommation du bouclier dôme allumé (D627).
-    pub bouclier_mw: f64,
-    /// Part des dégâts d'une vague que la base prend encore, bouclier allumé (D627).
-    pub bouclier_degats: f64,
+    /// D974 : les places de générateurs du Dôme, et les générateurs de bouclier.
+    pub dome_places: usize,
+    #[serde(rename = "generateur")]
+    pub generateurs: Vec<GenerateurBouclier>,
+}
+
+/// D974 : les générateurs de bouclier deviennent des objets (catégorie « defense ») vendus par la compagnie des tourelles.
+fn deployer_generateurs(d: &mut Donnees) {
+    let compagnie = d.flottes.tourelles.compagnie.clone();
+    let rachat = d.flottes.tourelles.rachat_pct;
+    for g in d.production.perimetre.generateurs.clone() {
+        d.objets.objets.push(FicheObjet {
+            id: g.id.clone(),
+            categorie: "defense".into(),
+            vrac: false,
+            poids_kg: g.poids_kg,
+        });
+        d.metropole.articles.push(Article {
+            objet: g.id.clone(),
+            compagnie: compagnie.clone(),
+            ligue: None,
+            achat: Some(g.achat),
+            vente: Some((g.achat * rachat / 100.0).round()),
+        });
+    }
+}
+
+/// D974 : un générateur de bouclier, posé dans la ligne du Dôme : PV du bouclier, recharge, consommation.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct GenerateurBouclier {
+    pub id: String,
+    pub pv: f64,
+    pub recharge_pv_h: f64,
+    pub mw: f64,
+    pub poids_kg: f64,
+    pub achat: f64,
 }
 
 impl ReglesPerimetre {
@@ -885,6 +919,9 @@ pub struct Arrivee {
     pub tourelles: f64,
     /// D862 : et leurs munitions (UV), de quoi tenir les premières vagues.
     pub munitions_magique_kg: f64,
+    /// D974 : les générateurs de bouclier déjà posés dans le Dôme.
+    #[serde(default)]
+    pub dome: Vec<String>,
     pub centrale_stock: BTreeMap<Combustible, f64>,
     pub entrepot: BTreeMap<String, f64>,
 }
@@ -1751,6 +1788,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
     };
     crate::armes::deployer(&mut d);
     crate::armes::deployer_plaques(&mut d);
+    deployer_generateurs(&mut d);
     crate::modules_ligne::deployer(&mut d);
     placer_missions(&mut d);
     Ok(d)

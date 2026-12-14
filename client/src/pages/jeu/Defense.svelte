@@ -2,10 +2,10 @@
   // Les tourelles du Périmètre (BIBLE §5.4.3, D544) : posées depuis l'Entrepôt, elles gardent la base.
   // D575 : une tourelle se clique ; c'est la fiche (panneau d'interaction) qui propose de la retirer.
   // Dessin de la maquette v4 (D591) : un panneau « Tourelles · n / m », une carte par emplacement.
-  // D627 : deux lignes, les tourelles puis le bouclier dôme, qui s'allume et s'éteint et consomme
-  // énormément ; allumé, la base ne prend plus qu'une part des dégâts d'une vague (PROVISOIRE).
+  // D627 : deux lignes, les tourelles puis le bouclier dôme, qui s'allume et s'éteint. D974 : le Dôme a des places de
+  // générateurs de bouclier ; ils lui donnent ses PV, sa recharge et sa consommation.
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
-  import { mw, nombre, pourcent, remplir } from '../../lib/format';
+  import { mw, nombre, remplir } from '../../lib/format';
   import { TUTO } from '../../lib/visio.svelte';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -26,8 +26,15 @@
   const regles = jeu.catalogue!.production.perimetre;
   const allume = $derived(vue.etat.bouclier ?? false);
   const b = $derived(vue.bilan);
+  const generateurs = $derived(vue.etat.dome ?? []);
+  const fiches = $derived(generateurs.map((g) => regles.generateur.find((x) => x.id === g)).filter((g) => g !== undefined));
+  const pvMax = $derived(fiches.reduce((s, g) => s + g.pv, 0));
+  const rechargeH = $derived(fiches.reduce((s, g) => s + g.recharge_pv_h, 0));
+  const mwDome = $derived(fiches.reduce((s, g) => s + g.mw, 0));
+  const pv = $derived(Math.min(pvMax, vue.etat.bouclier_pv ?? 0));
+  const libresDome = $derived(Math.max(0, regles.dome_places - generateurs.length));
   /** Allumer le bouclier ferait dépasser ce que la Centrale fournit. */
-  const tropMw = $derived(!allume && b.demande_mw + regles.bouclier_mw > b.centrale.net_mw + b.reseau_mw + 1e-9);
+  const tropMw = $derived(!allume && b.demande_mw + mwDome > b.centrale.net_mw + b.reseau_mw + 1e-9);
   function basculerBouclier() {
     void agir({ type: 'bouclier', actif: !allume }, allume ? t.bouclier_eteint : t.bouclier_allume);
   }
@@ -76,12 +83,40 @@
         <b>{allume ? t.eteindre : t.allumer}</b>
       </button>
       <div class="conso">
-        <span class="gros">{mw(regles.bouclier_mw)}</span>
+        <span class="gros">{mw(mwDome)}</span>
         <span class="k">{t.bouclier_conso}</span>
       </div>
-      <p class="effet">{remplir(t.bouclier_effet, { part: pourcent(regles.bouclier_degats * 100) })}</p>
+      <div class="charge">
+        <span class="k">{t.bouclier_pv}</span>
+        <span class="jauge"><span style:width="{pvMax > 0 ? (pv / pvMax) * 100 : 0}%"></span></span>
+        <span class="mono">{nombre(pv)} / {nombre(pvMax)} PV</span>
+      </div>
+      <p class="effet">{pvMax > 0 ? remplir(t.bouclier_effet, { recharge: nombre(rechargeH, 1) }) : t.bouclier_vide}</p>
       {#if tropMw}<p class="wa">{remplir(t.bouclier_trop, { mw: nombre(b.centrale.net_mw + b.reseau_mw) })}</p>{/if}
     </div>
+    <!-- D974 : les générateurs de bouclier posés dans le Dôme ; un clic ouvre leur fiche (D575 : retirer depuis la fiche). -->
+    <ul class="generateurs" aria-label={t.generateurs}>
+      {#each generateurs as objet, position (position)}
+        {@const choisie = estSelection({ genre: 'generateur', position })}
+        {@const g = regles.generateur.find((x) => x.id === objet)}
+        <li>
+          <button class="place" class:choisie aria-pressed={choisie} title={nomObjet(objet)} onclick={() => basculer({ genre: 'generateur', position })}>
+            <span class="photo">{#if photoObjet(objet)}<img src={photoObjet(objet)} alt="" />{:else}<Icone trace={SIGNES.hexagone} taille={26} couleur="#43d1ff" />{/if}</span>
+            <span class="nom">
+              <b>{nomObjet(objet)}</b>
+              {#if g}<span class="v">{remplir(t.generateur_fiche, { pv: nombre(g.pv), recharge: nombre(g.recharge_pv_h, 1), mw: mw(g.mw) })}</span>{/if}
+            </span>
+          </button>
+        </li>
+      {/each}
+      {#each { length: libresDome }, i (i)}
+        <li class="place libre">
+          <Icone trace={SIGNES.plus} taille={16} couleur="#6f88ad" />
+          <span>{t.libre}</span>
+          <small>{t.generateur_libre}</small>
+        </li>
+      {/each}
+    </ul>
   </Panneau>
 {/if}
 
@@ -250,5 +285,23 @@
     .bouclier {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
+  .charge {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .charge .jauge {
+    height: 6px;
+    background: rgba(120, 190, 255, 0.15);
+  }
+  .charge .jauge span {
+    display: block;
+    height: 100%;
+    background: #43d1ff;
+  }
+  .generateurs {
+    margin-top: 10px;
   }
 </style>

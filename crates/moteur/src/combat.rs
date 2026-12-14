@@ -62,6 +62,9 @@ pub struct Defense {
     /// Les bâtiments que la horde a corrompus en atteignant la base (D694).
     #[serde(default)]
     pub corrompus: Vec<crate::types::IdBatiment>,
+    /// D974 : ce que le bouclier dôme a arrêté (ses PV perdus), en points de dégâts.
+    #[serde(default)]
+    pub bouclier_pct: f64,
 }
 
 /// Une vague de l'Essaim en route vers la base (D607). D896 : c'est une horde lancée par le serveur, à la mesure de la
@@ -874,12 +877,9 @@ pub fn jouer_horde(
     );
     let fin = sante.last().cloned().unwrap_or_default();
     let base = fin.last().copied().unwrap_or(1.0);
-    // Le bouclier dôme allumé (D627) : la base ne prend plus qu'une part des dégâts.
-    let part = if etat.bouclier {
-        d.production.perimetre.bouclier_degats
-    } else {
-        1.0
-    };
+    // D974 : le bouclier dôme allumé prend les dégâts avant la base, tant qu'il a des PV.
+    let brut = (1.0 - base) * r.defense.degats_max_pct;
+    let bouclier_pct = crate::dome::absorbe(etat, brut);
     Combat {
         instant,
         ruche,
@@ -892,8 +892,9 @@ pub fn jouer_horde(
             // D842 : repoussée quand la base tient et que plus rien de la horde ne peut l'atteindre (ce qui
             // vole et ne frappe que dans les airs passe au-dessus).
             repoussee: base > 0.0 && !menace(&unites, &profils, &fin, Camp::Assaillant),
-            degats_pct: (1.0 - base) * r.defense.degats_max_pct * part,
+            degats_pct: brut - bouclier_pct,
             corrompus: Vec::new(),
+            bouclier_pct,
         }),
         raid: None,
         interception: None,
@@ -983,6 +984,7 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
         }
         if let Some(defense) = combat.defense.as_mut() {
             etat.degats_pct = (etat.degats_pct + defense.degats_pct).min(100.0);
+            etat.bouclier_pv = (etat.bouclier_pv - defense.bouclier_pct).max(0.0);
             // La horde qui atteint la base prend des bâtiments (D694).
             if !defense.repoussee {
                 defense.corrompus = corrompre(d, etat, vague.ruche, vague.arrivee);
@@ -1100,12 +1102,14 @@ mod tests {
         }
     }
 
-    /// D627 : le bouclier dôme allumé réduit les dégâts d'une vague, et consomme beaucoup.
+    /// D627, D974 : le bouclier dôme allumé prend les dégâts d'une vague avant la base, tant qu'il a des PV (ceux de
+    /// ses générateurs) ; il consomme ce que consomment ses générateurs et se recharge allumé.
     #[test]
     fn le_bouclier_amortit_la_vague() {
         let d = donnees();
         let mut etat = EtatBase::neuve(0);
         etat.tutoriel = crate::etat::TUTO_LIBRE;
+        assert_eq!(etat.dome, vec!["gen_bouclier_1".to_string()]);
         let sans = jouer_vague(d, &etat, 0, 4_242).defense.unwrap().degats_pct;
         assert!(sans > 0.0);
         let avant = crate::bilan::calculer_avec(d, &etat).consommation_mw
@@ -1118,11 +1122,32 @@ mod tests {
         )
         .unwrap();
         assert!(etat.bouclier);
-        let avec = jouer_vague(d, &etat, 0, 4_242).defense.unwrap().degats_pct;
-        assert!((avec - sans * d.production.perimetre.bouclier_degats).abs() < 1e-9);
+        // Allumé mais vide : rien n'est arrêté ; il se recharge.
+        assert_eq!(
+            jouer_vague(d, &etat, 0, 4_242).defense.unwrap().degats_pct,
+            sans
+        );
+        crate::dome::recharger(d, &mut etat, 100.0);
+        let max = crate::dome::pv_max(d, &etat);
+        assert!(max > 0.0 && (etat.bouclier_pv - max).abs() < 1e-9);
+        let defense = jouer_vague(d, &etat, 0, 4_242).defense.unwrap();
+        assert!((defense.bouclier_pct - sans.min(max)).abs() < 1e-9);
+        assert!((defense.degats_pct - (sans - sans.min(max))).abs() < 1e-9);
         let apres = crate::bilan::calculer_avec(d, &etat).consommation_mw
             [&crate::types::IdBatiment::Perimetre];
-        assert!((apres - avant - d.production.perimetre.bouclier_mw).abs() < 1e-9);
+        assert!((apres - avant - crate::dome::mw(d, &etat)).abs() < 1e-9);
+        // Un second générateur : plus de PV, plus de consommation.
+        etat.ajouter("gen_bouclier_2", 1.0);
+        crate::actions::jouer_avec(
+            d,
+            &mut etat,
+            &crate::actions::Action::PoserGenerateur {
+                objet: "gen_bouclier_2".into(),
+            },
+            0,
+        )
+        .unwrap();
+        assert!(crate::dome::pv_max(d, &etat) > max);
     }
 
     /// D607, D896 : la vague (une horde lancée par le serveur) arrive et frappe la base ; détruire sa ruche avant
