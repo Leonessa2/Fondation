@@ -345,7 +345,7 @@
           {:else if escale(flotte, vue.maintenant)}
             {remplir(ts.escale, { ville: nomVille(ville), planete })}
           {:else}
-            {flotte.saut.retour ? ts.statut_retour : remplir(ts.statut_vol, { ville: nomVille(ville), planete })}
+            {flotte.saut.retour ? (flotte.saut.iris ? ts.statut_retour_iris : ts.statut_retour) : remplir(ts.statut_vol, { ville: nomVille(ville), planete })}
             <b>{rebours(Math.max(0, flotte.saut.arrivee - vue.maintenant))}</b>
           {/if}
         {:else if flotte.poursuite && flotte.poursuite.rencontre > vue.maintenant}

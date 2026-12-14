@@ -141,7 +141,7 @@
       {@const reste = rebours(Math.max(0, s.arrivee - maintenant))}
       <p>
         {s.retour
-          ? remplir(t.retour, { temps: reste })
+          ? remplir(s.iris ? t.retour_iris : t.retour, { temps: reste })
           : remplir(t.vers, { ville: nomVille(s.ville), planete: planetes[planeteDe(s.ville)?.id ?? ''] ?? '', temps: reste })}
       </p>
       {#if s.iris}
@@ -220,8 +220,15 @@
             disabled={jeu.occupe || peage.solde < peage.tx}
             onclick={() => void agir({ type: 'rentrer_iris', flotte: numero }, t.parti_iris)}
           >
-            {remplir(t.rentrer_iris, { tx: nombre(peage.tx), planete: planetes[peage.planete] ?? '', temps: duree(catalogue.capitale.iris.duree_s) })}
+            {remplir(t.rentrer_iris, { tx: nombre(peage.tx), de_planete: de(planetes[peage.planete] ?? ''), temps: duree(catalogue.capitale.iris.duree_s) })}
           </button>
+          {#if peage.solde < peage.tx}
+            <!-- D993 : le péage se paie dans la monnaie de la planète de l'escale : le bureau de change de la Capitale. -->
+            <p class="note manque">
+              {remplir(t.iris_change, { de_planete: de(planetes[peage.planete] ?? '') })}
+              <Lien vers="/capitale/change">{t.bureau_change}</Lien>
+            </p>
+          {/if}
         {/if}
         {#if retour}
           <button
