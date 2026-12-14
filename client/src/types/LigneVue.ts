@@ -7,4 +7,8 @@ export type LigneVue = { gare: string, totales: number, ouvertes: number,
 /**
  * Prises en ce moment par des trains.
  */
-prises: number, pct: number, };
+prises: number, 
+/**
+ * D954 : dont celles des trains de la Capitale.
+ */
+capitale: number, pct: number, };

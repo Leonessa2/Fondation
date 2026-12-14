@@ -473,3 +473,21 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Réparé le 14/12** : le parcours `les_hordes_de_l_essaim` dépendait de la date, par deux causes ; le jeu n'avait pas de défaut.
   - Le barrage rompu plus haut dans le test retraçait aussi la horde vers la base de Tom, dont l'arrivée suivait alors le chemin du jour : il est refermé avant cette partie.
   - Une horde peut viser un Superviseur (D938, tirage selon l'heure) : le test l'accepte.
+
+**D954 · 14/12/2026 · Lot 5 de la refonte du train : les trains de la Capitale** (Jonathan, 14/12 : « oui lot 5 » ; cadre D948 : « la Capitale a ses propres trains pour ravitailler ses bastions, et des lignes réservées : 2 réservées à la Capitale, utilisables par les joueurs quand la Capitale n'en a pas besoin » ; « la Capitale et le service public ne paient pas ») :
+- **Ses trains** : ce sont les lots de l'acheminement (D864) en route de nœud en nœud, de la Capitale aux bastions.
+- **Ses lignes** : chacun prend une ligne de sa réserve de 2 au Superviseur qu'il quitte et à celui qu'il rejoint (`moteur::lignes::trains_capitale`). Ces lignes manquent alors aux joueurs ; libres, elles leur reviennent.
+- **Pas de péage** pour la Capitale.
+- **La règle des 75 % vaut aussi pour elle** : un Superviseur sans ligne ouverte bloque ses lots, comme un Superviseur hors service bloquait avant, et les bastions concernés sont « coupés ». Saboter les Superviseurs coupe donc le ravitaillement. Une Métropole ou la Capitale ne bloque toujours qu'hors service.
+- **Interface** : la partie « Lignes des Superviseurs » du train dit combien de lignes les trains de la Capitale prennent ; `/api/lignes` donne, par Superviseur, les lignes prises et celles de la Capitale.
+- **Pas encore** :
+  - les trains de la Capitale ne se pillent pas et ne se voient pas sur la carte ;
+  - la place qu'ils prennent est celle du moment : un train de joueur qui part plus tard ne prévoit pas leurs passages futurs ;
+  - le ravitaillement des bastions par le train d'un Logistic (D946) reste hors des lignes.
+- **Tests** :
+  - Moteur 538 (`les_trains_de_la_capitale`).
+  - Serveur 100 + 38 : `les_lignes_des_superviseurs` vérifie qu'un lot en route prend une ligne de la réserve. Au Superviseur saboté à 80 %, aucune ligne n'est ouverte, donc rien à prendre. Réparé, sa ligne est prise.
+  - Essai : `/api/lignes` répond (aucun lot en route ce jour-là).
+- Choix PROVISOIRES : Q-K166.
+
+**La refonte du train (D948) est codée en entier** : colis (D949), courses (D950), train vaisseau (D951), pillage (D952), lignes (D953), trains de la Capitale (D954).

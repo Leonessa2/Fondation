@@ -254,3 +254,11 @@ Faut-il que la planète du train puisse défendre son train (escorte, intercepti
 7. Le ravitaillement des bastions ne paie pas encore.
 
 Le péage doit-il aller au Trésor, ou à la région du Superviseur ?
+
+**Q-K166 · 14/12/2026 · Les trains de la Capitale (D954)** — Choix provisoires :
+1. Les lots de D864 sont ses trains.
+2. Un lot prend une ligne à chaque bout de son étape.
+3. La règle des 75 % bloque aussi ses lots.
+4. Ses trains ne se pillent pas.
+
+Faut-il que les autres planètes puissent piller aussi les trains de la Capitale ?

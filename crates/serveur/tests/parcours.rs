@@ -4990,6 +4990,38 @@ async fn les_lignes_des_superviseurs(base: PgPool) {
             >= u64::from(rl.lignes_base)
     );
 
+    // D954 : un train de la Capitale (un lot en route) quittant ce Superviseur y prend une ligne de sa réserve.
+    let mut log = moteur::logistique::Logistique::default();
+    log.deposer(depart.clone(), 0, 100.0, 0.0, 0.0, None, 0);
+    log.lots[0].vers = Some("capitale".into());
+    log.lots[0].fini_le = Some(i64::MAX / 2);
+    sqlx::query(
+        "insert into logistique (planete, etat) values ('teide', $1::jsonb) \
+         on conflict (planete) do update set etat = excluded.etat",
+    )
+    .bind(serde_json::to_string(&log).unwrap())
+    .execute(&base)
+    .await
+    .unwrap();
+    let avec_capitale = banc
+        .appel(Method::GET, "/api/lignes", None, Some(&toren))
+        .await;
+    // Le Superviseur est encore à 80 % de dégâts : aucune ligne ouverte, donc rien à prendre.
+    assert_eq!(avec_capitale.corps["superviseurs"][rang]["capitale"], 0);
+    sqlx::query("update sabotages set degats = 0")
+        .execute(&base)
+        .await
+        .unwrap();
+    let avec_capitale = banc
+        .appel(Method::GET, "/api/lignes", None, Some(&toren))
+        .await;
+    assert_eq!(avec_capitale.corps["superviseurs"][rang]["capitale"], 1);
+    assert_eq!(avec_capitale.corps["superviseurs"][rang]["prises"], 1);
+    sqlx::query("delete from logistique")
+        .execute(&base)
+        .await
+        .unwrap();
+
     // Réparé : Toren prend la course et paie le péage, qui va au Trésor.
     sqlx::query("update sabotages set degats = 0")
         .execute(&base)

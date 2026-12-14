@@ -64,6 +64,30 @@ pub fn ouvertes(r: &ReglesLignes, totales: u32, pct: f64) -> u32 {
     (f64::from(totales) * part + 1e-9).floor() as u32
 }
 
+/// D954 : un Superviseur à ce niveau et à cet état (%) n'a plus aucune ligne : les trains de la Capitale non plus n'y
+/// passent pas.
+pub fn coupe(r: &ReglesLignes, niveau: u32, pct: f64) -> bool {
+    ouvertes(r, totales(r, niveau), pct) == 0
+}
+
+/// D954 (D948 : « la Capitale a ses propres trains pour ravitailler ses bastions ») : ses trains sont les lots de
+/// l'acheminement (D864) en route à l'instant `t` ; chacun occupe une ligne du Superviseur qu'il quitte et de celui
+/// qu'il rejoint. Rend, par rang, les lignes qu'ils y prennent.
+pub fn trains_capitale(
+    log: &crate::logistique::Logistique,
+    t: i64,
+) -> std::collections::BTreeMap<usize, u32> {
+    let mut prises = std::collections::BTreeMap::new();
+    for lot in log.lots.iter().filter(|l| l.fini_le.is_some_and(|f| f > t)) {
+        for noeud in std::iter::once(&lot.noeud).chain(lot.vers.as_ref()) {
+            if let Some(k) = crate::superviseurs::rang_vise(noeud) {
+                *prises.entry(k).or_insert(0) += 1;
+            }
+        }
+    }
+    prises
+}
+
 /// Celles que les joueurs peuvent prendre, quand la Capitale en occupe `capitale` (au plus sa réserve).
 pub fn pour_joueurs(r: &ReglesLignes, ouvertes: u32, capitale: u32) -> u32 {
     ouvertes.saturating_sub(capitale.min(r.lignes_capitale))
@@ -251,6 +275,31 @@ mod tests {
         for (g, _) in &gares {
             assert!(route(d, r, &gares[0].0, g, &|_| true).is_some(), "{g}");
         }
+    }
+
+    /// D954 : les lots en route de la Capitale prennent une ligne à chaque Superviseur de leur étape.
+    #[test]
+    fn les_trains_de_la_capitale() {
+        let d = donnees();
+        let r = &d.ligues.lignes;
+        let mut log = crate::logistique::Logistique::default();
+        log.deposer("superviseur:2".into(), 0, 100.0, 0.0, 0.0, None, 0);
+        log.deposer("capitale".into(), 0, 100.0, 0.0, 0.0, None, 0);
+        log.deposer("superviseur:2".into(), 0, 100.0, 0.0, 0.0, None, 0);
+        log.lots[0].vers = Some("superviseur:5".into());
+        log.lots[0].fini_le = Some(500);
+        log.lots[1].vers = Some("metropole:hautbourg".into());
+        log.lots[1].fini_le = Some(500);
+        // Le troisième attend au Superviseur 2 : il ne roule pas.
+        let prises = trains_capitale(&log, 100);
+        assert_eq!(prises.get(&2), Some(&1));
+        assert_eq!(prises.get(&5), Some(&1));
+        assert_eq!(prises.len(), 2);
+        assert!(trains_capitale(&log, 500).is_empty());
+        // Sa réserve prise, les joueurs ont moins de lignes.
+        assert_eq!(pour_joueurs(r, 6, prises[&2]), 5);
+        assert!(coupe(r, 0, 100.0 - r.coupure_degats_pct));
+        assert!(!coupe(r, 0, 100.0));
     }
 
     #[test]

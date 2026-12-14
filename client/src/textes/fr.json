@@ -3329,6 +3329,7 @@
       "lignes": "Lignes des Superviseurs",
       "lignes_etat": "{ouverts} Superviseurs sur {total} font passer des trains ; {coupes} coupé(s), {abimes} abîmé(s). Chaque Superviseur traversé : {peage} TX de péage (moitié pour tes propres colis).",
       "abonne_jusqu": "Abonné aux lignes : plus de péage encore {temps}.",
+      "lignes_capitale": " En ce moment, les trains de la Capitale prennent {n} ligne(s) de sa réserve.",
       "abonner": "S’abonner · {tx} TX, {jours} jours",
       "prolonger": "Prolonger · {tx} TX, {jours} jours",
       "abonne": "Abonnement aux lignes payé au Trésor : plus de péage.",

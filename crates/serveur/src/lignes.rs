@@ -24,6 +24,8 @@ pub(crate) struct EtatLignes {
     pub ouvertes: Vec<u32>,
     pub places: Vec<u32>,
     pub pct: Vec<f64>,
+    /// D954 : les lignes que prennent les trains de la Capitale.
+    pub capitale: Vec<u32>,
 }
 
 impl EtatLignes {
@@ -42,18 +44,30 @@ pub(crate) async fn lire(
     let r = &d.ligues.lignes;
     let niveaux = crate::front::niveaux_chantiers(&mut *c, planete).await?;
     let etats = crate::superviseurs::etats(&mut *c, planete, t).await?;
+    // D954 : les trains de la Capitale (ses lots en route) prennent sa réserve.
+    let texte: Option<String> =
+        sqlx::query_scalar("select etat::text from logistique where planete = $1")
+            .bind(planete)
+            .fetch_optional(&mut *c)
+            .await?;
+    let capitale = texte
+        .and_then(|t| serde_json::from_str::<moteur::logistique::Logistique>(&t).ok())
+        .map(|log| moteur::lignes::trains_capitale(&log, t))
+        .unwrap_or_default();
     let mut e = EtatLignes {
         totales: Vec::new(),
         ouvertes: Vec::new(),
         places: Vec::new(),
         pct: Vec::new(),
+        capitale: Vec::new(),
     };
     for rang in 0..d.carte.superviseurs.len() {
         let pct = etats.get(rang).map_or(100.0, |s| s.pct);
         let totales = moteur::lignes::totales(r, moteur::lignes::niveau(d, &niveaux, rang));
         let ouvertes = moteur::lignes::ouvertes(r, totales, pct);
-        // La Capitale n'a pas encore ses trains (lot 5) : sa réserve est aux joueurs.
-        let places = moteur::lignes::pour_joueurs(r, ouvertes, 0);
+        let prises = capitale.get(&rang).copied().unwrap_or(0);
+        let places = moteur::lignes::pour_joueurs(r, ouvertes, prises);
+        e.capitale.push(prises.min(ouvertes));
         e.totales.push(totales);
         e.ouvertes.push(ouvertes);
         e.places.push(places);
@@ -105,6 +119,8 @@ pub struct LigneVue {
     pub ouvertes: u32,
     /// Prises en ce moment par des trains.
     pub prises: u32,
+    /// D954 : dont celles des trains de la Capitale.
+    pub capitale: u32,
     pub pct: f64,
 }
 
@@ -135,7 +151,9 @@ pub async fn lignes(State(etat): State<Etat>, connecte: Connecte) -> Resultat<Js
             prises: prises
                 .iter()
                 .filter(|&&(s, debut, fin)| s == k && debut <= instant && instant < fin)
-                .count() as u32,
+                .count() as u32
+                + e.capitale[k],
+            capitale: e.capitale[k],
             pct: e.pct[k],
         })
         .collect();

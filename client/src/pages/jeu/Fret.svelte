@@ -53,6 +53,7 @@
       ouverts: s.filter((x) => x.ouvertes > 0).length,
       coupes: s.filter((x) => x.ouvertes === 0).length,
       abimes: s.filter((x) => x.ouvertes > 0 && x.ouvertes < x.totales).length,
+      capitale: s.reduce((n, x) => n + x.capitale, 0),
     };
   });
   const abonneJusqu = $derived(vue.etat.abonnement_lignes ?? 0);
@@ -267,6 +268,7 @@
               abimes: etatLignes.abimes,
               peage: nombre(rl.peage_tx),
             })}
+            {#if etatLignes.capitale > 0}{remplir(t.lignes_capitale, { n: etatLignes.capitale })}{/if}
           </p>
         {/if}
         <div class="rangee">

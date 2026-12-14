@@ -257,6 +257,12 @@
       Le service public ne paie pas.
     </p>
     <p class="note">
+      <b>Les trains de la Capitale</b> (D954) : les lots qu’elle envoie à ses bastions, de Superviseur en Superviseur,
+      roulent dans ses trains. Chacun prend une ligne de sa réserve au Superviseur qu’il quitte et à celui qu’il rejoint ;
+      ces lignes-là manquent alors aux joueurs. Ils ne paient pas de péage. Un Superviseur sans ligne ouverte (75 % de
+      dégâts ou plus) bloque aussi ses trains : saboter les Superviseurs coupe le ravitaillement des bastions.
+    </p>
+    <p class="note">
       <b>Le train ravitaille le front</b> (D946) : depuis le Quai, un Logistic charge munitions, carburant et plaques de son
       Entrepôt ; le train file à la gare du Superviseur le plus proche du bastion, qui le livre. Seul ce qui tient dans le dépôt
       part. Il touche la <b>prime entière</b> et le civisme, comme s’il l’avait portée lui-même, sans acheminement à payer.

@@ -361,6 +361,9 @@ pub(crate) async fn synchroniser(
     let structures = moteur::superviseurs::structures(d);
     // D847 : une structure prise par l'Essaim est hors service.
     let prises = crate::essaims::prises(&mut *connexion, planete).await?;
+    // D954 : un Superviseur sans ligne ouverte (75 % de dégâts ou plus, D953) ne fait plus passer les trains de la
+    // Capitale non plus ; une Métropole ou la Capitale, seulement hors service.
+    let rl = &d.ligues.lignes;
     let hs = |id: &str, t: i64| {
         prises.contains(id)
             || structures
@@ -369,7 +372,13 @@ pub(crate) async fn synchroniser(
                 .and_then(|rang| coups.get(rang))
                 .is_some_and(|c| {
                     let rang = structures.iter().position(|(s, _)| s == id).unwrap_or(0);
-                    moteur::superviseurs::etat(&rs(rang), c, t).hors_service()
+                    let e = moteur::superviseurs::etat(&rs(rang), c, t);
+                    match moteur::superviseurs::rang_vise(id) {
+                        Some(k) => {
+                            moteur::lignes::coupe(rl, moteur::lignes::niveau(d, &niveaux, k), e.pct)
+                        }
+                        None => e.hors_service(),
+                    }
                 })
     };
     let capitale_pct = coups.last().map_or(100.0, |c| {
