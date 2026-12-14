@@ -151,6 +151,7 @@ fn profil_motrice(d: &Donnees) -> Profil {
         blindage: (r.blindage / (r.blindage + c.blindage_moitie)).min(c.blindage_max),
         vole: false,
         kamikaze: false,
+        pv: 1.0,
     }
 }
 

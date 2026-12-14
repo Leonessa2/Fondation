@@ -126,7 +126,7 @@
   const SECTIONS = [
     ['schema', 'Un même schéma par race'],
     ['batiments', 'Bâtiments-Colonie'],
-    ['vehicules', 'Châssis-Véhicule'],
+    ['vehicules', 'Châssis-Véhicule-Terran'],
     ['composants', 'Bâtiments-Véhicule'],
     ['armes', 'Armes et armures'],
     ['objets', 'Objets'],
@@ -182,6 +182,11 @@
       commande (le Commandement d’une colonie ou d’un bastion, la Navigation d’un véhicule). Les <b>modules</b> sont des objets qui ajoutent
       une fonction à un bâtiment. Les autres races (l’Essaim, plus tard d’autres) peuvent fonctionner autrement : la couvée a son propre
       schéma (dernière colonne).
+    </p>
+    <p class="note">
+      D973 (Jonathan, 14/12) : les châssis des colons s’appellent <b>Châssis-Véhicule-Terran</b> (ex-Châssis-Véhicule). L’Essaim aura les siens,
+      <b>Châssis-Véhicule-Essaim</b>, construits avec la même logique, quand il deviendra jouable par un humain ou un bot (lot 19, avec le
+      <b>Ver de l’Essaim</b>, son Superviseur).
     </p>
     <table>
       <thead>
@@ -364,7 +369,7 @@
       </tbody>
     </table>
 
-    <h3 id="wiki-vehicules">Châssis-Véhicule</h3>
+    <h3 id="wiki-vehicules">Châssis-Véhicule-Terran</h3>
     <p class="note">
       Un véhicule est un <b>châssis</b> d’un type défini (Maraudeur, Chasseur…), chacun avec ses caractéristiques (les Stockeurs ont une
       grosse soute, les Intercepteurs sont rapides…). Ce sont les <b>Bâtiments-Véhicule</b> qu’on y installe qui décident s’il est <b>terrestre</b>
@@ -373,7 +378,7 @@
       vole, jamais les deux, sauf des terrestres embarqués dans des aériens qui ont la place.
     </p>
     <table>
-      <thead><tr><th></th><th>Type</th><th>Classe</th><th>Terrestre</th><th>Aérien</th><th>Vitesse sol / air</th><th>Soute</th><th>Blindage</th><th>Armure</th><th>Détection</th><th>Embarque</th></tr></thead>
+      <thead><tr><th></th><th>Type</th><th>Classe</th><th>Terrestre</th><th>Aérien</th><th>Vitesse sol / air</th><th>Soute</th><th>Blindage</th><th>Armure</th><th>Détection</th><th>Embarque</th><th>PV</th><th>Cadence</th><th>Tourelles</th><th>Plaques</th></tr></thead>
       <tbody>
         {#each c.flottes.vaisseau.filter((v) => garde(v.id, nomObjet(v.id), classes[v.id])) as v (v.id)}
           <tr>
@@ -382,6 +387,9 @@
             <td>{variantes[v.id]?.terre ?? `${nomObjet(v.id)} terrestre`}</td><td>{variantes[v.id]?.air ?? `${nomObjet(v.id)} aérien`}</td>
             <td>{nombre(v.vitesse_terre_kmh)} / {nombre(v.vitesse_air_kmh)} km/h</td><td>{nombre(v.soute_kg)} kg</td><td>{nombre(v.blindage)}</td>
             <td>{armures[v.armure]}</td><td>{nombre(v.detection_u * c.flottes.regles.km_par_u, 1)} km</td><td>{v.transporte || '—'}</td>
+            <td>{nombre(v.pv)}</td><td>× {nombre(v.cadence, 2)}</td>
+            <td class="petit">{v.tourelles.map((f) => armes.familles[f as keyof typeof armes.familles] ?? f).join(', ') || 'toutes'}</td>
+            <td class="petit">{v.protections.map((a) => armures[a]).join(', ') || 'aucune'}</td>
           </tr>
         {/each}
       </tbody>
@@ -390,6 +398,15 @@
       Les neuf types : Maraudeur, Chasseur, Intercepteur (le Buggy), Bombardier, Porte-vaisseaux, Furtif, Stockeur (le Cargo), Ravitailleur,
       Logistique. Le Buggy de la prise en main reste terrestre (un Moteur). <i>Pas encore dans le jeu</i> : un Intercepteur à acheter à part
       du Buggy, et les noms des versions terrestres et aériennes autres que Camion et X38.
+    </p>
+    <p class="note">
+      <b>Le châssis décide</b> (D973) : les familles de tourelles qu’il porte, les plaques de blindage qu’il accepte dans sa
+      <b>Structure</b> (un Bâtiment-Véhicule vendu par AstroCasse), ses PV et sa cadence. La plaque la plus lourde posée donne
+      au véhicule son armure, et toutes ajoutent leurs points au blindage. Les PV comptent au combat par rapport à
+      {nombre(c.flottes.combat.pv_reference)} : 200 PV, c’est deux fois moins de dégâts reçus ; la cadence multiplie la
+      puissance des tourelles. Plaques (Defense Steel) :
+      {c.flottes.plaque.map((p) => `${armures[p.armure]} ${nombre(p.points)} points, ${nombre(p.poids_kg)} kg, ${nombre(p.achat)} TX`).join(' · ')}.
+      PV 100 et cadence 1 partout pour l’instant : les valeurs par classe viendront avec la nomenclature (lot 9).
     </p>
 
     <h3 id="wiki-composants">Bâtiments-Véhicule</h3>

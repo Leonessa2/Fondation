@@ -330,6 +330,8 @@ pub(crate) struct Profil {
     pub(crate) vole: bool,
     /// D842 : elle explose en touchant sa cible.
     pub(crate) kamikaze: bool,
+    /// D973 : sa résistance (les PV de son châssis ÷ `pv_reference`) : les dégâts reçus sont divisés par elle.
+    pub(crate) pv: f64,
 }
 
 impl Profil {
@@ -341,6 +343,7 @@ impl Profil {
             blindage,
             vole: false,
             kamikaze: false,
+            pv: 1.0,
         }
     }
 }
@@ -429,12 +432,20 @@ pub(crate) fn profil_vehicule(
             },
         );
     }
+    // D973 : la cadence du châssis multiplie la puissance de ses tourelles ; ses plaques donnent l'armure et du blindage.
+    let cadence = fiche.map_or(1.0, |f| f.cadence);
+    for arme in &mut armes {
+        arme.puissance *= cadence;
+    }
+    let (armure, plaques) = v.armure_et_plaques(d);
+    let blindage = blindage + plaques;
     Profil {
         armes,
-        armure: fiche.map_or(Armure::Moyenne, |f| f.armure),
+        armure,
         blindage: (blindage / (blindage + r.blindage_moitie)).min(r.blindage_max),
         vole: v.vole(d),
         kamikaze: false,
+        pv: fiche.map_or(1.0, |f| f.pv / r.pv_reference.max(1e-9)),
     }
 }
 
@@ -464,6 +475,7 @@ pub(crate) fn profil_tourelle(
         blindage: r.defense.blindage_tourelle,
         vole: false,
         kamikaze: false,
+        pv: 1.0,
     }
 }
 
@@ -480,6 +492,7 @@ pub(crate) fn profil_garde(d: &Donnees) -> Profil {
         blindage: garde.blindage,
         vole: false,
         kamikaze: false,
+        pv: 1.0,
     }
 }
 
@@ -550,6 +563,7 @@ pub fn jouer(
                 blindage: t.blindage,
                 vole: false,
                 kamikaze: false,
+                pv: 1.0,
             });
             sante.push(1.0);
         }
@@ -613,6 +627,7 @@ fn profil_essaim(d: &Donnees, genre: &str) -> Profil {
         blindage: fiche.map_or(0.0, |g| g.blindage),
         vole: fiche.is_some_and(|g| g.vole),
         kamikaze: fiche.is_some_and(|g| g.classe == crate::armes::ClasseEssaim::Kamikaze),
+        pv: 1.0,
     }
 }
 
@@ -712,6 +727,7 @@ pub(crate) fn echanger(
                         * (0.7 + 0.6 * alea)
                         * (1.0 - profils[vers].blindage)
                         * r.facteur_degats
+                        / profils[vers].pv.max(1e-9)
                 } else {
                     0.0
                 };

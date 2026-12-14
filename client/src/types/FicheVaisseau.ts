@@ -36,4 +36,23 @@ trouve_avec: Array<string>,
 /**
  * Ce que contiennent encore ces équipements (D546).
  */
-trouve_contenu: { [key in string]: { [key in string]: number } }, pieces: Array<string>, };
+trouve_contenu: { [key in string]: { [key in string]: number } }, pieces: Array<string>, 
+/**
+ * D973 (Jonathan, 14/12 : « le châssis définit quel type de tourelle peut être installé ») : les familles de
+ * tourelles qu'il porte ; vide : toutes.
+ */
+tourelles: Array<string>, 
+/**
+ * D973 (« le châssis définit quel type de protection peut être installé dans son bâtiment Structure ») : les
+ * armures des plaques de blindage qu'il accepte ; vide : aucune.
+ */
+protections: Array<Armure>, 
+/**
+ * D973 (« le châssis définit sa vitesse de base, son attaque par seconde, ses PV ») : ses points de vie, comptés
+ * au combat par rapport à `combat.pv_reference`.
+ */
+pv: number, 
+/**
+ * D973 : sa cadence : la puissance de ses tourelles est multipliée par elle.
+ */
+cadence: number, };

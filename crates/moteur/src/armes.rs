@@ -324,6 +324,39 @@ pub fn deployer(d: &mut Donnees) {
     }
 }
 
+/// D973 : les plaques de blindage deviennent des objets (catégorie « vehicule ») vendus par la compagnie des tourelles.
+pub fn deployer_plaques(d: &mut Donnees) {
+    let compagnie = d.flottes.tourelles.compagnie.clone();
+    let rachat = d.flottes.tourelles.rachat_pct;
+    for p in d.flottes.plaques.clone() {
+        d.objets.objets.push(FicheObjet {
+            id: p.id.clone(),
+            categorie: "vehicule".into(),
+            vrac: false,
+            poids_kg: p.poids_kg,
+        });
+        d.metropole.articles.push(Article {
+            objet: p.id.clone(),
+            compagnie: compagnie.clone(),
+            ligue: None,
+            achat: Some(p.achat),
+            vente: Some((p.achat * rachat / 100.0).round()),
+        });
+    }
+}
+
+/// D973 : l'armure la plus lourde, pour choisir celle que donne une plaque.
+pub fn rang_armure(a: Armure) -> u8 {
+    match a {
+        Armure::SansArmure => 0,
+        Armure::Legere => 1,
+        Armure::Moyenne => 2,
+        Armure::Lourde => 3,
+        Armure::Fortifiee => 4,
+        Armure::Heros => 5,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -165,6 +165,8 @@ contenu = { plaque = 30.0, fil = 30.0, teidite = 30.0 }
 
 [combat]
 salves_max = 12
+# D973 : les PV d'un châssis se comptent par rapport à ceux-ci : 200 PV = deux fois moins de dégâts reçus.
+pv_reference = 100.0
 precision = 0.8
 facteur_degats = 0.62
 puissance_par_point = 0.045
@@ -498,6 +500,39 @@ id = "heros"
 attaque = "heros"
 contre = ["sol", "air"]
 
+# D973 : les plaques de blindage, vendues par Defense Steel. PROVISOIRE (Q-K173) : points, poids, prix.
+[[plaque]]
+id = "blindage_legere"
+armure = "legere"
+points = 15.0
+poids_kg = 40.0
+achat = 300.0
+
+[[plaque]]
+id = "blindage_moyenne"
+armure = "moyenne"
+points = 30.0
+poids_kg = 80.0
+achat = 600.0
+
+[[plaque]]
+id = "blindage_lourde"
+armure = "lourde"
+points = 50.0
+poids_kg = 140.0
+achat = 1000.0
+
+[[plaque]]
+id = "blindage_fortifiee"
+armure = "fortifiee"
+points = 80.0
+poids_kg = 220.0
+achat = 1600.0
+
+# D973 (Jonathan, 14/12) : chaque châssis (Châssis-Véhicule-Terran) dit les familles de tourelles qu'il porte
+# (tourelles), les plaques qu'il accepte (protections : armures), ses PV et sa cadence (× la puissance de ses
+# tourelles). PROVISOIRE (Q-K173) : tous ces choix ; PV 100 et cadence 1 partout pour garder l'équilibre d'avant, en
+# attendant le tableau des classes (lot 9) et le simulateur.
 # Un véhicule est une structure (un type : Maraudeur, Stockeur…) avec sa soute, où l'on monte des composants
 # (D545). D840 (Jonathan, 08/12) : le type ne dit pas s'il roule ou s'il vole, c'est la propulsion montée : un
 # Moteur (objet Moteur M4) en fait un véhicule terrestre, un Propulseur (objet Moteur A8) un véhicule aérien.
@@ -516,6 +551,10 @@ id = "buggy"
 detection_u = 20.0
 usine = "terre"
 armure = "legere"
+tourelles = ["percante", "normale"]
+protections = ["legere"]
+pv = 100.0
+cadence = 1.0
 vitesse_terre_kmh = 91.7
 vitesse_air_kmh = 91.7
 # D966 (Jonathan, 14/12 : « les véhicules terrestres ne doivent pas pouvoir traverser l’océan ») : il roule, par la terre
@@ -536,6 +575,10 @@ id = "maraudeur"
 detection_u = 25.0
 usine = "terre"
 armure = "lourde"
+tourelles = ["magique", "normale"]
+protections = ["moyenne", "lourde"]
+pv = 100.0
+cadence = 1.0
 vitesse_terre_kmh = 60.0
 vitesse_air_kmh = 75.0
 soute_kg = 800.0
@@ -550,6 +593,10 @@ id = "chasseur"
 detection_u = 25.0
 usine = "air"
 armure = "legere"
+tourelles = ["normale", "percante", "magique"]
+protections = ["legere", "moyenne"]
+pv = 100.0
+cadence = 1.0
 vitesse_terre_kmh = 65.0
 vitesse_air_kmh = 85.0
 soute_kg = 200.0
@@ -564,6 +611,10 @@ id = "bombardier"
 detection_u = 20.0
 usine = "air"
 armure = "moyenne"
+tourelles = ["siege", "normale"]
+protections = ["moyenne", "lourde"]
+pv = 100.0
+cadence = 1.0
 vitesse_terre_kmh = 45.0
 vitesse_air_kmh = 60.0
 soute_kg = 600.0
@@ -578,6 +629,10 @@ id = "furtif"
 detection_u = 35.0
 usine = "air"
 armure = "legere"
+tourelles = ["normale", "percante"]
+protections = []
+pv = 100.0
+cadence = 1.0
 vitesse_terre_kmh = 60.0
 vitesse_air_kmh = 80.0
 soute_kg = 150.0
@@ -592,6 +647,10 @@ id = "porte_vaisseaux"
 detection_u = 30.0
 usine = "air"
 armure = "lourde"
+tourelles = ["normale", "percante"]
+protections = ["moyenne", "lourde"]
+pv = 100.0
+cadence = 1.0
 vitesse_terre_kmh = 35.0
 vitesse_air_kmh = 45.0
 soute_kg = 1500.0
@@ -606,6 +665,10 @@ id = "cargo"
 detection_u = 15.0
 usine = "air"
 armure = "moyenne"
+tourelles = ["normale"]
+protections = ["legere"]
+pv = 100.0
+cadence = 1.0
 vitesse_terre_kmh = 45.0
 vitesse_air_kmh = 60.0
 soute_kg = 5000.0
@@ -620,6 +683,10 @@ id = "ravitailleur"
 detection_u = 15.0
 usine = "air"
 armure = "moyenne"
+tourelles = ["normale"]
+protections = ["legere"]
+pv = 100.0
+cadence = 1.0
 vitesse_terre_kmh = 45.0
 vitesse_air_kmh = 60.0
 soute_kg = 3000.0
@@ -634,6 +701,10 @@ id = "logistique"
 detection_u = 20.0
 usine = "air"
 armure = "moyenne"
+tourelles = ["normale"]
+protections = ["legere", "moyenne"]
+pv = 100.0
+cadence = 1.0
 vitesse_terre_kmh = 50.0
 vitesse_air_kmh = 65.0
 soute_kg = 2500.0
@@ -706,6 +777,20 @@ mw = 2.0
 blindage = 8.0
 stockage_kg = 300.0
 accepte = ["tourelle_*"]
+origine = {}
+
+# D973 (Jonathan, 14/12 : « le châssis définit quel type de protection peut être installé dans son bâtiment
+# Structure ») : la Structure reçoit les plaques de blindage ; le véhicule prend l'armure de la plus lourde (si son
+# châssis l'accepte, `protections`) et leurs points de blindage. PROVISOIRE (Q-K173).
+[[equipement]]
+id = "veh_structure"
+requis = false
+niveau = 1
+cpu = 0
+mw = 0.0
+blindage = 0.0
+stockage_kg = 300.0
+accepte = ["blindage_legere", "blindage_moyenne", "blindage_lourde", "blindage_fortifiee"]
 origine = {}
 
 # Le radar de bord (D692, D43) : une flotte qui en porte un sur l'un de ses véhicules est prévenue quand un colon la

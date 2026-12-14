@@ -588,6 +588,13 @@ compagnie = "astrocasse"
 achat = 800.0
 vente = 320.0
 
+# D973 : la Structure, pour les plaques de blindage (vendues par Defense Steel). PROVISOIRE (Q-K173).
+[[article]]
+objet = "veh_structure"
+compagnie = "astrocasse"
+achat = 600.0
+vente = 240.0
+
 [[article]]
 objet = "ia_bord"
 compagnie = "astrocasse"

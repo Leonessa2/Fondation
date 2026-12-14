@@ -311,11 +311,41 @@ export function masseFlotte(flotte: Flotte): { masse: number; portance: number }
 
 /** L'équipement monté où cet objet irait (aucun : il ne s'y range pas, ou plus de place). */
 export function rangementDe(v: Vaisseau, objet: string): string | null {
+  if (!chassisPorte(v, objet)) return null;
   for (const e of v.equipements) {
     const f = ficheEquipement(e);
     if (f?.accepte.includes(objet) && contenuKg(v, e) + poidsKg(objet) <= stockageKg(v, e) + 1e-9) return e;
   }
   return null;
+}
+
+/** D973 : vrai si le châssis porte cet objet (une tourelle d'une famille permise, une plaque d'une armure acceptée). */
+export function chassisPorte(v: Vaisseau, objet: string): boolean {
+  const c = jeu.catalogue!;
+  const fiche = ficheVaisseau(v.modele);
+  if (!fiche) return true;
+  const tourelle = /^tourelle_(.+)_(sol|air)_\d+$/.exec(objet);
+  if (tourelle && c.flottes.tourelles.famille.some((f) => f.id === tourelle[1])) {
+    return fiche.tourelles.length === 0 || fiche.tourelles.includes(tourelle[1]);
+  }
+  const plaque = c.flottes.plaque.find((p) => p.id === objet);
+  return plaque ? fiche.protections.includes(plaque.armure) : true;
+}
+
+/** D973 : l'armure du véhicule (la plaque la plus lourde posée, sinon celle de son type) et les points de ses plaques. */
+export function armureVehicule(v: Vaisseau): { armure: string; points: number } {
+  const ordre = ['sans_armure', 'legere', 'moyenne', 'lourde', 'fortifiee', 'heros'];
+  let armure: string | null = null;
+  let points = 0;
+  for (const e of v.equipements) {
+    for (const [objet, q] of Object.entries(v.contenus[e] ?? {})) {
+      const p = jeu.catalogue!.flottes.plaque.find((x) => x.id === objet);
+      if (!p) continue;
+      points += p.points * (q ?? 0);
+      if (armure === null || ordre.indexOf(p.armure) > ordre.indexOf(armure)) armure = p.armure;
+    }
+  }
+  return { armure: armure ?? ficheVaisseau(v.modele)?.armure ?? 'moyenne', points };
 }
 
 /** Pourquoi la flotte ne peut pas partir (la même règle que dans le moteur) ; null : elle peut. */

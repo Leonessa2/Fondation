@@ -997,6 +997,9 @@ pub struct FichierFlottes {
     pub apports: Vec<Apport>,
     /// Les tourelles (D841) : leurs objets, apports et articles en sont tirés à la lecture.
     pub tourelles: crate::armes::ReglesTourelles,
+    /// D973 : les plaques de blindage (objets et articles tirés à la lecture, vendues par la compagnie des tourelles).
+    #[serde(rename = "plaque", default)]
+    pub plaques: Vec<PlaqueBlindage>,
     pub saut: ReglesSaut,
     pub vitesse: crate::flottes::ReglesVitesse,
     pub combat: ReglesCombat,
@@ -1014,6 +1017,8 @@ pub struct FichierFlottes {
 #[serde(deny_unknown_fields)]
 pub struct ReglesCombat {
     pub salves_max: usize,
+    /// D973 : les PV d'un châssis comptent par rapport à ceux-ci (un châssis à 200 PV prend deux fois moins de dégâts).
+    pub pv_reference: f64,
     /// Chance qu'un tir touche.
     pub precision: f64,
     pub facteur_degats: f64,
@@ -1287,6 +1292,42 @@ pub struct FicheVaisseau {
     /// Ce que contiennent encore ces équipements (D546).
     pub trouve_contenu: BTreeMap<String, BTreeMap<String, f64>>,
     pub pieces: Vec<String>,
+    /// D973 (Jonathan, 14/12 : « le châssis définit quel type de tourelle peut être installé ») : les familles de
+    /// tourelles qu'il porte ; vide : toutes.
+    #[serde(default)]
+    pub tourelles: Vec<String>,
+    /// D973 (« le châssis définit quel type de protection peut être installé dans son bâtiment Structure ») : les
+    /// armures des plaques de blindage qu'il accepte ; vide : aucune.
+    #[serde(default)]
+    pub protections: Vec<crate::armes::Armure>,
+    /// D973 (« le châssis définit sa vitesse de base, son attaque par seconde, ses PV ») : ses points de vie, comptés
+    /// au combat par rapport à `combat.pv_reference`.
+    #[serde(default = "pv_defaut")]
+    pub pv: f64,
+    /// D973 : sa cadence : la puissance de ses tourelles est multipliée par elle.
+    #[serde(default = "cadence_defaut")]
+    pub cadence: f64,
+}
+
+fn pv_defaut() -> f64 {
+    100.0
+}
+
+fn cadence_defaut() -> f64 {
+    1.0
+}
+
+/// D973 : une plaque de blindage, posée dans la Structure d'un véhicule : elle donne son armure au véhicule (la plus
+/// lourde posée) et ajoute ses points au blindage.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct PlaqueBlindage {
+    pub id: String,
+    pub armure: crate::armes::Armure,
+    pub points: f64,
+    pub poids_kg: f64,
+    pub achat: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -1709,6 +1750,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         front: toml::from_str(FRONT_TOML)?,
     };
     crate::armes::deployer(&mut d);
+    crate::armes::deployer_plaques(&mut d);
     crate::modules_ligne::deployer(&mut d);
     placer_missions(&mut d);
     Ok(d)

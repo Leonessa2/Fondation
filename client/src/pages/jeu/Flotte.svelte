@@ -19,6 +19,7 @@
     estA,
     ficheEquipement,
     ficheVaisseau,
+    armureVehicule,
     manquants,
     masseFlotte,
     melangePossible,
@@ -146,7 +147,9 @@
     }
     return [...types];
   });
-  const armure = $derived(vehicule ? (ficheVaisseau(vehicule.modele)?.armure ?? null) : null);
+  const armure = $derived(vehicule ? armureVehicule(vehicule).armure : null);
+  const chassis = $derived(vehicule ? (ficheVaisseau(vehicule.modele) ?? null) : null);
+  const famillesNoms: Record<string, string> = textes.jeu.armes.familles;
   /** D969 : les passifs d'équipage qui agissent (équipier à bord de ce véhicule, compétence allumée, en forme). */
   const passifs = $derived(
     vehicule
@@ -512,6 +515,13 @@
           <!-- D969 : ses types d'attaque et de défense. -->
           <div><dt>{tv.attaque}</dt><dd>{typesAttaque.length > 0 ? typesAttaque.map((a) => attaquesNoms[a] ?? a).join(', ') : tv.sans_arme}</dd></div>
           <div><dt>{tv.armure}</dt><dd>{armure ? (armuresNoms[armure] ?? armure) : '—'}</dd></div>
+          {#if chassis}
+            <!-- D973 : ce que le châssis permet. -->
+            <div><dt>{tv.pv}</dt><dd>{nombre(chassis.pv)}</dd></div>
+            <div><dt>{tv.cadence}</dt><dd>× {nombre(chassis.cadence, 2)}</dd></div>
+            <div class="large"><dt>{tv.tourelles_possibles}</dt><dd>{chassis.tourelles.length === 0 ? '—' : chassis.tourelles.map((f) => famillesNoms[f] ?? f).join(', ')}</dd></div>
+            <div class="large"><dt>{tv.protections_possibles}</dt><dd>{chassis.protections.length === 0 ? tv.aucune : chassis.protections.map((a) => armuresNoms[a] ?? a).join(', ')}</dd></div>
+          {/if}
         </dl>
         {#if passifs.length > 0}
           <!-- D969 : le passif d'un équipier allumé à bord (Cartographe…) est dit avec les chiffres du véhicule. -->

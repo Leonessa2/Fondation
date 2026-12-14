@@ -11,6 +11,10 @@ import type { ReglesSuperviseurs } from "./ReglesSuperviseurs";
  */
 export type ReglesCombat = { salves_max: number, 
 /**
+ * D973 : les PV d'un châssis comptent par rapport à ceux-ci (un châssis à 200 PV prend deux fois moins de dégâts).
+ */
+pv_reference: number, 
+/**
  * Chance qu'un tir touche.
  */
 precision: number, facteur_degats: number, 

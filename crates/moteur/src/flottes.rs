@@ -337,8 +337,53 @@ impl Vaisseau {
         Ok(())
     }
 
+    /// D973 : vrai si son châssis accepte cet objet : une tourelle d'une famille qu'il porte, une plaque d'une armure
+    /// qu'il accepte ; tout le reste, oui.
+    pub fn porte(&self, d: &Donnees, objet: &str) -> bool {
+        let Some(fiche) = d.flottes.vaisseau(&self.modele) else {
+            return true;
+        };
+        if let Some(t) = crate::armes::lire(&d.flottes.tourelles, objet) {
+            return fiche.tourelles.is_empty() || fiche.tourelles.contains(&t.famille.id);
+        }
+        if let Some(p) = d.flottes.plaques.iter().find(|p| p.id == objet) {
+            return fiche.protections.contains(&p.armure);
+        }
+        true
+    }
+
+    /// D973 : l'armure du véhicule : celle de la plaque la plus lourde posée dans sa Structure, sinon celle de son type ;
+    /// et les points de blindage de ses plaques.
+    pub fn armure_et_plaques(&self, d: &Donnees) -> (crate::armes::Armure, f64) {
+        let base = d
+            .flottes
+            .vaisseau(&self.modele)
+            .map_or(crate::armes::Armure::Moyenne, |f| f.armure);
+        let mut armure = None;
+        let mut points = 0.0;
+        for (objet, &q) in self
+            .equipements
+            .iter()
+            .filter_map(|e| self.contenus.get(e))
+            .flatten()
+        {
+            if let Some(p) = d.flottes.plaques.iter().find(|p| &p.id == objet) {
+                points += p.points * q;
+                if armure.is_none_or(|a| {
+                    crate::armes::rang_armure(p.armure) > crate::armes::rang_armure(a)
+                }) {
+                    armure = Some(p.armure);
+                }
+            }
+        }
+        (armure.unwrap_or(base), points)
+    }
+
     /// Range un objet dans le premier équipement monté qui l'accepte et a la place.
     pub fn ranger(&mut self, d: &Donnees, objet: &str) -> Result<(), Refus> {
+        if !self.porte(d, objet) {
+            return Err(Refus::ChassisIncompatible);
+        }
         let poids = d.poids_kg(objet);
         let mut accepte = false;
         for id in self.equipements.clone() {

@@ -659,6 +659,8 @@ pub enum Refus {
     CuvesPleines,
     /// D332 : ce module ne se pose pas sur cette structure.
     ModuleIncompatible,
+    /// D973 : le châssis de ce véhicule ne porte pas cette famille de tourelles, ou cette plaque de blindage.
+    ChassisIncompatible,
     /// D829 : la Métropole ou la Capitale est hors service (sabotée à 0 %).
     StructureHorsService,
     /// Aucune cuve pleine dans la flotte pour éteindre ce feu (D827, D334).
@@ -4016,6 +4018,67 @@ mod tests {
 
     fn base() -> EtatBase {
         EtatBase::neuve(T0)
+    }
+
+    /// D973 : le châssis décide des familles de tourelles et des plaques de blindage ; la plaque la plus lourde donne
+    /// l'armure, et ses points le blindage.
+    #[test]
+    fn le_chassis_decide_des_tourelles_et_des_plaques() {
+        let d = donnees();
+        let mut etat = base();
+        etat.tutoriel = TUTO_LIBRE;
+        let mut flotte = flottes::Flotte::vide(etat.position(d));
+        flotte
+            .vaisseaux
+            .push(flottes::Vaisseau::d_usine(d, "buggy"));
+        let n = etat.flottes.len();
+        etat.flottes.push(flotte);
+        let monter = |etat: &mut EtatBase, objet: &str| {
+            etat.flottes[n].soute.insert(objet.into(), 1.0);
+            let r = jouer(
+                etat,
+                &Action::MonterEquipement {
+                    flotte: n,
+                    position: 0,
+                    objet: objet.into(),
+                },
+                T0,
+            );
+            etat.flottes[n].soute.remove(objet);
+            r
+        };
+        monter(&mut etat, "veh_structure").unwrap();
+        monter(&mut etat, "veh_combat").unwrap();
+        // Le Buggy (Intercepteur) : plaques légères, tourelles Perçante et Normale.
+        assert_eq!(
+            monter(&mut etat, "blindage_lourde"),
+            Err(Refus::ChassisIncompatible)
+        );
+        assert_eq!(
+            monter(&mut etat, "tourelle_siege_sol_1"),
+            Err(Refus::ChassisIncompatible)
+        );
+        monter(&mut etat, "tourelle_percante_sol_1").unwrap();
+        let buggy = &etat.flottes[n].vaisseaux[0];
+        assert_eq!(
+            buggy.armure_et_plaques(d),
+            (crate::armes::Armure::Legere, 0.0)
+        );
+        monter(&mut etat, "blindage_legere").unwrap();
+        let buggy = &etat.flottes[n].vaisseaux[0];
+        assert_eq!(
+            buggy.armure_et_plaques(d),
+            (crate::armes::Armure::Legere, 15.0)
+        );
+        // Un Maraudeur (armure lourde de type) qui porte une plaque moyenne devient moyen.
+        let mut m = flottes::Vaisseau::d_usine(d, "maraudeur");
+        m.equipements.push("veh_structure".into());
+        m.ranger(d, "blindage_moyenne").unwrap();
+        assert_eq!(
+            m.armure_et_plaques(d),
+            (crate::armes::Armure::Moyenne, 30.0)
+        );
+        assert!(!m.porte(d, "blindage_legere"));
     }
 
     /// D968 : un objet passe du stockage d'un véhicule à celui d'un autre de la même flotte, sans la soute.

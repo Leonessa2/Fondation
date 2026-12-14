@@ -3,6 +3,7 @@ import type { Apport } from "./Apport";
 import type { FicheEquipement } from "./FicheEquipement";
 import type { FicheEquipier } from "./FicheEquipier";
 import type { FicheVaisseau } from "./FicheVaisseau";
+import type { PlaqueBlindage } from "./PlaqueBlindage";
 import type { ReglesCombat } from "./ReglesCombat";
 import type { ReglesEquipage } from "./ReglesEquipage";
 import type { ReglesFlottes } from "./ReglesFlottes";
@@ -19,4 +20,8 @@ export type FichierFlottes = { regles: ReglesFlottes, vaisseau: Array<FicheVaiss
 /**
  * Les tourelles (D841) : leurs objets, apports et articles en sont tirés à la lecture.
  */
-tourelles: ReglesTourelles, saut: ReglesSaut, vitesse: ReglesVitesse, combat: ReglesCombat, equipage: ReglesEquipage, equipier: Array<FicheEquipier>, interet: ReglesInteret, point_interet: Array<SorteInteret>, };
+tourelles: ReglesTourelles, 
+/**
+ * D973 : les plaques de blindage (objets et articles tirés à la lecture, vendues par la compagnie des tourelles).
+ */
+plaque: Array<PlaqueBlindage>, saut: ReglesSaut, vitesse: ReglesVitesse, combat: ReglesCombat, equipage: ReglesEquipage, equipier: Array<FicheEquipier>, interet: ReglesInteret, point_interet: Array<SorteInteret>, };

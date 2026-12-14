@@ -42,6 +42,7 @@
     SIGNES,
   } from '../../lib/icones';
   import {
+    chassisPorte,
     coutAmelioration,
     ficheEquipement,
     manquants,
@@ -1255,7 +1256,7 @@
             <dt>{t.poids}</dt>
             <dd>{poids(fiche(s.objet)?.poids_kg ?? 0)}</dd>
           </dl>
-          {#if !possible}<p class="note wa">{piece ? tv.deja_monte : tv.pas_de_place}</p>{/if}
+          {#if !possible}<p class="note wa">{piece ? tv.deja_monte : chassisPorte(v, s.objet) ? tv.pas_de_place : tv.chassis_refuse}</p>{/if}
         </div>
         <div class="zone actions" data-titre={t.zone_actions}>
           <button
