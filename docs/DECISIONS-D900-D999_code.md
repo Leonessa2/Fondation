@@ -850,3 +850,8 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Historique** (réponse : « mes ordres » et « mes autres gestes Trader ») : achats et ventes (nombre, compagnie, planète, cours, montant, frais, gain ou perte d'une vente sur le prix payé), offres de prêt (taux, durée), offres reprises, remboursements reçus, changes faits à la Bourse ; les 200 derniers gestes (`EtatBase.historique_bourse`).
 - Le simulateur ne joue pas les ligues : rien à lui apprendre.
 - Tests `la_courbe_fremit_d_heure_en_heure`, `acheter_et_revendre_des_actions` (historique) ; Wiki (Bourse).
+
+**D997 · 14/12/2026 · Plus de « Prochaine action conseillée »** (Jonathan, 14/12 : « enlève les "Prochaine action conseillée", ça déconcentre ») :
+- Les pages des bâtiments n'ont plus le bandeau cyan « Prochaine action conseillée » (retaper, frein, puissance de la Centrale), ni le lien « Pour aller plus loin : retaper au niveau … », ni le point cyan sur l'onglet conseillé (remplace D568 pour ce bandeau). Les points orange des onglets qui ont un problème et les avertissements restent.
+- **Une exception** : un bâtiment pris par l'Essaim (D694) garde son encadré, devenu une **alerte** rouge (« Alerte »), parce que c'est le seul endroit d'où on le reprend (bouton « Reprendre »).
+- Prise en main : rien ne change, ses écrans n'avaient pas ce bandeau.

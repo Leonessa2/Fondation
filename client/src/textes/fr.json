@@ -3506,7 +3506,7 @@
       "consomme": "consommé par la base",
       "marge": "marge {mw}",
       "manque": "manque {mw}",
-      "conseil_titre": "Prochaine action conseillée",
+      "alerte_titre": "Alerte",
       "conseils": {
         "frein_texte": "Ouvre son fonctionnement pour voir ce qui le bloque et y remédier.",
         "frein_bouton": "Voir le fonctionnement",

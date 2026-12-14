@@ -236,15 +236,11 @@
     }
   });
 
-  // Déjà sur l'onglet que l'action ouvre : le verdict suffit, pas de bandeau (sauf Retaper, qui agit).
-  const bandeau = $derived(conseil && (conseil.onglet !== onglet || conseil.onglet === 'niveau') ? conseil : null);
+  // D997 (Jonathan : « enlève les "Prochaine action conseillée", ça déconcentre ») : plus de bandeau de conseil ; reste
+  // l'alerte d'un bâtiment pris par l'Essaim, seul endroit d'où on le reprend.
+  const bandeau = $derived(conseil?.onglet === 'reprendre' ? conseil : null);
 
   // Le lien discret sous l'action : retaper, quand l'action conseillée est autre chose.
-  const plusLoin = $derived(
-    conseil?.onglet !== 'niveau' && peutRetaper && fiche.amelioration
-      ? remplir(t.plus_loin, { n: fiche.niveau + 1, tx: nombre(fiche.amelioration.tx) })
-      : null,
-  );
 </script>
 
 <div class="batiment">
@@ -308,9 +304,7 @@
       {#each onglets as o (o.id)}
         <button role="tab" aria-selected={onglet === o.id} class:choisi={onglet === o.id} onclick={() => ouvrir(o.id)}>
           {o.nom}
-          {#if conseil?.onglet === o.id}
-            <span class="point cyan" title={t.point_conseil} aria-label={t.point_conseil}></span>
-          {:else if o.probleme}
+          {#if o.probleme}
             <span class="point orange" title={t.point_probleme} aria-label={t.point_probleme}></span>
           {/if}
         </button>
@@ -322,22 +316,16 @@
   {#if debut}
     <section class="partie"><Debut {vue} batiment={id} /></section>
   {:else}
-  {#if bandeau || plusLoin}
-    <!-- La prochaine action conseillée, sur tous les onglets : un seul clic pour agir (D568). -->
-    <div class="conseil" class:sobre={!bandeau}>
+  {#if bandeau}
+    <!-- D997 : seulement l'alerte d'un bâtiment pris par l'Essaim (le reprendre). -->
+    <div class="conseil alerte" class:sobre={!bandeau}>
       {#if bandeau}
         <div class="mots">
-          <span class="sur">{t.conseil_titre}</span>
+          <span class="sur">{t.alerte_titre}</span>
           <span class="titre">{bandeau.titre}</span>
           {#if bandeau.texte !== verdict.texte}<span class="texte">{bandeau.texte}</span>{/if}
         </div>
         <button class="cta" onclick={bandeau.agir}>{bandeau.bouton}</button>
-      {/if}
-      {#if plusLoin}
-        <button class="plus-loin" onclick={() => basculer({ genre: 'travaux', batiment: id, sens: 1 })}>
-          <span>{plusLoin}</span>
-          <Icone trace={SIGNES.droite} taille={16} />
-        </button>
       {/if}
     </div>
   {/if}
@@ -646,7 +634,7 @@
     color: #c9dbef;
   }
 
-  /* --- La prochaine action conseillée : un bandeau, la seule zone cyan de la page (D568) ---- */
+  /* --- D997 : l'alerte d'un bâtiment pris par l'Essaim (l'ancien bandeau de conseil de D568, en rouge) ---- */
   .conseil {
     display: flex;
     flex-wrap: wrap;
@@ -654,8 +642,8 @@
     gap: 10px 20px;
     max-width: 1100px;
     padding: 12px 16px;
-    background: linear-gradient(90deg, rgba(67, 209, 255, 0.1), rgba(4, 10, 22, 0.85));
-    border: 1px solid #43d1ff;
+    background: linear-gradient(90deg, rgba(255, 107, 107, 0.12), rgba(4, 10, 22, 0.85));
+    border: 1px solid #ff6b6b;
   }
   .conseil.sobre {
     padding: 4px 12px;
@@ -671,7 +659,7 @@
   .conseil .sur {
     font: 600 12px var(--titre);
     letter-spacing: 0.12em;
-    color: #43d1ff;
+    color: #ff8a8a;
     text-transform: uppercase;
   }
   .conseil .titre {
@@ -699,23 +687,6 @@
   }
   .cta:hover {
     filter: brightness(1.1);
-  }
-  .plus-loin {
-    flex: 1 1 100%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    min-height: 32px;
-    padding: 0 2px;
-    border: 0;
-    background: none;
-    color: #8fb0d3;
-    font: 14px var(--corps);
-    text-align: left;
-    cursor: pointer;
-  }
-  .plus-loin:hover {
-    color: #e8f3ff;
   }
   .avertis:empty {
     display: none;
