@@ -232,13 +232,27 @@
       pleine capacité ou d’une quantité fixe. Un module se pose, se règle et se range depuis sa fiche dans le visiophone.
     </p>
     <p class="note">
-      <b>Bourse</b> (D983, ligue Trader) : un bâtiment en kit, vendu par la Capitale aux seuls Traders. Chaque compagnie des
+      <b>Bourse</b> (D983, ligue Trader) : un bâtiment en kit, vendu chez Agency aux seuls Traders. Chaque compagnie des
       Métropoles ({c.ligues.bourse.compagnie.length} cotées) a une action sur chaque planète. Son cours bouge chaque jour d’au plus
       {nombre(c.ligues.bourse.volatilite_pct)} % autour de sa tendance, et revient peu à peu vers son prix de référence ; il glisse en
       ligne droite d’un jour à l’autre. L’<b>indice</b> d’une planète (le « S&amp;NP ») est la moyenne de ses actions, en base 1 000.
       Un achat se paie au cours plus les frais ({nombre(c.ligues.bourse.frais_pct)} %, moins
       {nombre(c.ligues.bourse.frais_par_niveau, 2)} par niveau de la Bourse, jamais sous {nombre(c.ligues.bourse.frais_min_pct, 1)} %) ;
       une vente rapporte le cours moins les frais.
+    </p>
+    <p class="note">
+      <b>Prêts</b> (D985) : <b>Floresance</b>, à la Capitale, prête à tous les colons, un prêt à la fois, jusqu’à
+      {nombre(c.capitale.prets.plafond_base_tx)} TX plus {nombre(c.capitale.prets.plafond_par_niveau_tx)} par niveau de la base, sur
+      {c.capitale.prets.durees.map((x) => `${x.jours} jours (${nombre(x.taux_pct, 1)} %)`).join(', ')} ; ces taux s’écartent chaque semaine
+      d’au plus {nombre(c.capitale.prets.variation_pct)} %. Pendant la prise en main, l’IA fait prendre le <b>prêt de départ</b>
+      ({nombre(c.capitale.prets.depart_tx)} TX à {nombre(c.capitale.prets.depart_taux_pct, 1)} % sur {c.capitale.prets.depart_jours} jours, une seule
+      fois). {nombre(c.capitale.prets.part_ventes_pct)} % de chaque vente encaissée rembourse, le plus ancien prêt d’abord ; passé
+      l’échéance, le reste dû prend {nombre(c.capitale.prets.penalite_pct)} % et toute vente y passe ; on peut aussi rembourser à la
+      main. Un <b>Trader</b> qui a une Bourse prête aussi ses TX ({c.capitale.prets.trader_offres_max} offres au plus, jusqu’à
+      {nombre(c.capitale.prets.trader_montant_max_tx)} TX, de {nombre(c.capitale.prets.trader_taux_min_pct)} à
+      {nombre(c.capitale.prets.trader_taux_max_pct)} %, {c.capitale.prets.trader_jours_max} jours au plus) : ses offres paraissent chez
+      Floresance, le montant quitte sa base dès l’offre, et les remboursements lui sont versés au fil des ventes de
+      l’emprunteur.
     </p>
     <p class="note">
       <b>Stations des ligues</b> (D981) : la <b>station radar</b> (Support) et la <b>station marchande</b> (Trader) s’achètent chez

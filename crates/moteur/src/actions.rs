@@ -217,6 +217,20 @@ pub enum Action {
     Decharger {
         flotte: usize,
     },
+    /// D985 : emprunter à Floresance `montant` TX, sur la durée de rang `duree`.
+    EmprunterFloresance {
+        #[ts(type = "number")]
+        montant: i64,
+        duree: usize,
+    },
+    /// D985 : le prêt de départ de la prise en main, chez Floresance.
+    EmprunterDepart,
+    /// D985 : rembourser à la main `tx` TX du prêt de rang `pret`.
+    Rembourser {
+        pret: usize,
+        #[ts(type = "number")]
+        tx: i64,
+    },
     /// D983 : acheter des actions à la Bourse.
     AcheterActions {
         planete: String,
@@ -709,6 +723,8 @@ pub enum Refus {
     SoutePleine,
     /// D976 : le Réservoir de la flotte (ses liquides) est plein.
     ReservoirPlein,
+    /// D985 : un prêt de Floresance est déjà en cours (ou le prêt de départ a été pris).
+    PretEnCours,
     /// D981 : la station est déployée : la replier d'abord.
     StationDeployee,
     /// D981 : une station ne saute pas vers une autre planète.
@@ -1384,6 +1400,8 @@ fn permise(d: &Donnees, etat: &EtatBase, action: &Action) -> bool {
             matches!(etape, TUTO_POSER_ROBOTS | TUTO_REMETTRE_FOREUSE) && *generation == 0
         }
         Action::ViderForeuse => etape == TUTO_VIDER_FOREUSE,
+        // D985 : le prêt de départ se prend chez Floresance, à l'étape des annonces (la Capitale).
+        Action::EmprunterDepart => etape >= TUTO_OUVRIR_ANNONCES,
         Action::RetirerRobot { .. } => etape == TUTO_RETIRER_ROBOTS,
         Action::AffecterMaintenance { .. } => etape == TUTO_AFFECTER_MAINTENANCE,
         Action::RetirerMaintenance => etape == TUTO_REPRENDRE_ROBOTS,
@@ -2566,7 +2584,13 @@ fn appliquer(
                 // D658 : ces ventes à Teide laissent supposer des déchets.
                 etat.dechets_attendus_kg += dechets;
                 let brut_tx = (valeur + 1e-9).floor() as i64;
-                etat.tx += brut_tx - brut_tx * d.metropole.regles.taxe_pct / 100;
+                // D985 : une part de la vente rembourse les prêts.
+                etat.tx += crate::prets::sur_vente(
+                    d,
+                    etat,
+                    brut_tx - brut_tx * d.metropole.regles.taxe_pct / 100,
+                    maintenant,
+                );
                 return Ok(());
             }
             let (choisie, ville) = flotte_en_escale(etat, *flotte, maintenant)?;
@@ -2601,7 +2625,13 @@ fn appliquer(
                 etat.flottes[*flotte].soute.remove(&objet);
             }
             let brut_tx = (valeur + 1e-9).floor() as i64;
-            etat.tx += brut_tx - brut_tx * d.metropole.regles.taxe_pct / 100;
+            // D985 : une part de la vente rembourse les prêts.
+            etat.tx += crate::prets::sur_vente(
+                d,
+                etat,
+                brut_tx - brut_tx * d.metropole.regles.taxe_pct / 100,
+                maintenant,
+            );
             Ok(())
         }
         Action::Attaquer { flotte, ruche } => {
@@ -3007,6 +3037,11 @@ fn appliquer(
             }
             Ok(())
         }
+        Action::EmprunterFloresance { montant, duree } => {
+            crate::prets::emprunter_floresance(d, etat, *montant, *duree, maintenant)
+        }
+        Action::EmprunterDepart => crate::prets::emprunter_depart(d, etat, maintenant),
+        Action::Rembourser { pret, tx } => crate::prets::rembourser(etat, *pret, *tx, maintenant),
         Action::AcheterActions {
             planete,
             compagnie,
@@ -4189,6 +4224,10 @@ pub fn prise_en_main_jouee(planete: &str, debut: i64) -> Result<(EtatBase, i64),
     while etat.tutoriel < TUTO_LIBRE {
         if maintenant > debut + 7 * 86_400 {
             return Err(Refus::DemandeInvalide);
+        }
+        // D985 : l'IA fait prendre le prêt de départ chez Floresance, à l'étape des annonces.
+        if etat.tutoriel >= TUTO_OUVRIR_ANNONCES && !etat.pret_depart {
+            jouer(&mut etat, &Action::EmprunterDepart, maintenant)?;
         }
         let avant = etat.tutoriel;
         let geste = geste_attendu(d, &etat);

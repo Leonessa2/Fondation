@@ -20,6 +20,9 @@ import type { Moi } from '../types/Moi';
 import type { ReponseBase } from '../types/ReponseBase';
 import type { Voisins } from '../types/Voisins';
 import type { Comptoir } from '../types/Comptoir';
+import type { DemandeOffre } from '../types/DemandeOffre';
+import type { DemandePret } from '../types/DemandePret';
+import type { Prets } from '../types/Prets';
 import type { DemandeEnvoi } from '../types/DemandeEnvoi';
 import type { DemandeFret } from '../types/DemandeFret';
 import type { DemandeColis } from '../types/DemandeColis';
@@ -131,6 +134,11 @@ export const api = {
   recupererInteret: (demande: DemandeInteret) => appel<ReponseBase>('POST', '/interet/recuperer', demande),
   recupererButin: (demande: DemandeButin) => appel<ReponseBase>('POST', '/butin/recuperer', demande),
   offrirCadeau: (demande: DemandeCadeau) => appel<ReponseBase>('POST', '/cadeau/offrir', demande),
+  // D985 : les prêts des Traders.
+  prets: () => appel<Prets>('GET', '/prets'),
+  offrirPret: (demande: DemandeOffre) => appel<ReponseBase>('POST', '/prets/offrir', demande),
+  retirerPret: (demande: DemandePret) => appel<ReponseBase>('POST', '/prets/retirer', demande),
+  emprunterPret: (demande: DemandePret) => appel<ReponseBase>('POST', '/prets/emprunter', demande),
   comptoir: () => appel<Comptoir>('GET', '/comptoir'),
   vendreComptoir: (demande: DemandeAnnonce) => appel<ReponseBase>('POST', '/comptoir/vendre', demande),
   acheterComptoir: (demande: DemandeComptoir) => appel<ReponseBase>('POST', '/comptoir/acheter', demande),

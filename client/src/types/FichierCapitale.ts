@@ -6,6 +6,7 @@ import type { ReglesBlackout } from "./ReglesBlackout";
 import type { ReglesEffort } from "./ReglesEffort";
 import type { ReglesInspection } from "./ReglesInspection";
 import type { ReglesPolice } from "./ReglesPolice";
+import type { ReglesPrets } from "./ReglesPrets";
 import type { ReglesReseaux } from "./ReglesReseaux";
 
 export type FichierCapitale = { inspection: ReglesInspection, police: ReglesPolice, haut_fait: Array<FicheHautFait>, 
@@ -28,4 +29,8 @@ effort: ReglesEffort,
 /**
  * Le Blackout (BIBLE §14, D811).
  */
-blackout: ReglesBlackout, };
+blackout: ReglesBlackout, 
+/**
+ * D985 : les prêts (Floresance, prêt de départ, offres des Traders).
+ */
+prets: ReglesPrets, };

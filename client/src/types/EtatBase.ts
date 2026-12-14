@@ -30,12 +30,14 @@ import type { Message } from "./Message";
 import type { PlanetePerdue } from "./PlanetePerdue";
 import type { PointInteret } from "./PointInteret";
 import type { Position } from "./Position";
+import type { Pret } from "./Pret";
 import type { RapportEspion } from "./RapportEspion";
 import type { Rupture } from "./Rupture";
 import type { StockExotique } from "./StockExotique";
 import type { Train } from "./Train";
 import type { Vague } from "./Vague";
 import type { Vaisseau } from "./Vaisseau";
+import type { Versement } from "./Versement";
 import type { Victoire } from "./Victoire";
 
 export type EtatBase = { version: number, 
@@ -311,6 +313,18 @@ emplacement: number,
  * La ligue du joueur (D584) ; aucune au départ (D171).
  */
 ligue?: Ligue, 
+/**
+ * D985 : les prêts en cours (Floresance, Traders).
+ */
+prets: Array<Pret>, 
+/**
+ * D985 : le prêt de départ a été pris.
+ */
+pret_depart: boolean, 
+/**
+ * D985 : les remboursements dus aux Traders, que le serveur leur verse.
+ */
+versements_traders: Array<Versement>, 
 /**
  * D983 : les actions achetées à la Bourse (« planète:compagnie »).
  */

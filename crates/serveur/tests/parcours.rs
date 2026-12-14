@@ -6101,3 +6101,160 @@ async fn le_tchat_de_la_ligue(base: PgPool) {
         .await;
     assert_eq!(lu.corps["messages_ligue"][0]["pseudo"], "Helia");
 }
+
+/// D985 : Varek (Trader, avec une Bourse) met une offre de prêt ; Helia la prend ; une vente de Helia au Comptoir en
+/// rembourse une part, que Varek touche en rechargeant sa base, une seule fois.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn un_trader_prete_et_touche_les_remboursements(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_LIBRE};
+
+    let banc = banc(base.clone());
+    let helia = banc.joueur_confirme("helia@exemple.fr", "Helia", MDP).await;
+    let varek = banc.joueur_confirme("varek@exemple.fr", "Varek", MDP).await;
+    for cookie in [&helia, &varek] {
+        let lue = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lue.statut, StatusCode::OK);
+    }
+    for (nom, tx, trader) in [
+        ("Avant-poste de Helia", 100, false),
+        ("Avant-poste de Varek", 10_000, true),
+    ] {
+        let (id, texte): (uuid::Uuid, String) =
+            sqlx::query_as("select id, etat::text from bases where nom = $1")
+                .bind(nom)
+                .fetch_one(&base)
+                .await
+                .unwrap();
+        let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+        etat.tutoriel = TUTO_LIBRE;
+        etat.tx = tx;
+        etat.commandes.clear();
+        etat.ajouter("plaque", 40.0);
+        if trader {
+            etat.ligue = Some(moteur::types::Ligue::Trader);
+            etat.installes.push(moteur::types::IdBatiment::Bourse);
+        }
+        sqlx::query("update bases set etat = $2::jsonb where id = $1")
+            .bind(id)
+            .bind(serde_json::to_string(&etat).unwrap())
+            .execute(&base)
+            .await
+            .unwrap();
+    }
+    // Helia n'est pas Trader : pas d'offre.
+    let refus = banc
+        .appel(
+            Method::POST,
+            "/api/prets/offrir",
+            Some(json!({ "montant_tx": 1000, "taux_pct": 10.0, "jours": 7 })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(refus.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let offre = banc
+        .appel(
+            Method::POST,
+            "/api/prets/offrir",
+            Some(json!({ "montant_tx": 1000, "taux_pct": 10.0, "jours": 7 })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(offre.statut, StatusCode::OK, "{:?}", offre.corps);
+    assert_eq!(offre.corps["etat"]["tx"], 9_000);
+    let liste = banc
+        .appel(Method::GET, "/api/prets", None, Some(&helia))
+        .await;
+    let id = liste.corps["offres"][0]["id"].as_i64().unwrap();
+    assert_eq!(liste.corps["offres"][0]["mienne"], false);
+    // Varek ne peut pas prendre sa propre offre.
+    let soi = banc
+        .appel(
+            Method::POST,
+            "/api/prets/emprunter",
+            Some(json!({ "offre": id })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(soi.statut, StatusCode::UNPROCESSABLE_ENTITY);
+    let pris = banc
+        .appel(
+            Method::POST,
+            "/api/prets/emprunter",
+            Some(json!({ "offre": id })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(pris.statut, StatusCode::OK, "{:?}", pris.corps);
+    assert_eq!(pris.corps["etat"]["tx"], 1_100);
+    assert_eq!(pris.corps["etat"]["prets"][0]["du_tx"], 1_100);
+    // Helia vend ses plaques au Comptoir, Varek les achète : une part de la vente rembourse le prêt.
+    let vendu = banc
+        .appel(
+            Method::POST,
+            "/api/comptoir/vendre",
+            Some(json!({ "objet": "plaque", "quantite": 40.0, "prix_tx": 400 })),
+            Some(&helia),
+        )
+        .await;
+    assert_eq!(vendu.statut, StatusCode::OK, "{:?}", vendu.corps);
+    let annonce = banc
+        .appel(Method::GET, "/api/comptoir", None, Some(&varek))
+        .await
+        .corps["annonces"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let achat = banc
+        .appel(
+            Method::POST,
+            "/api/comptoir/acheter",
+            Some(json!({ "annonce": annonce })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(achat.statut, StatusCode::OK, "{:?}", achat.corps);
+    let d = moteur::donnees::donnees();
+    let net = 400 - 400 * d.metropole.regles.taxe_pct / 100;
+    let part = (net as f64 * d.capitale.prets.part_ventes_pct / 100.0).floor() as i64;
+    let lue = banc
+        .appel(Method::GET, "/api/base", None, Some(&helia))
+        .await;
+    assert_eq!(lue.corps["etat"]["prets"][0]["du_tx"], 1_100 - part);
+    // Comme les courses, le Trader touche ses remboursements à son prochain geste (une nouvelle offre), une seule fois.
+    let avant = achat.corps["etat"]["tx"].as_i64().unwrap();
+    let autre = banc
+        .appel(
+            Method::POST,
+            "/api/prets/offrir",
+            Some(json!({ "montant_tx": 500, "taux_pct": 5.0, "jours": 3 })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(autre.statut, StatusCode::OK, "{:?}", autre.corps);
+    assert_eq!(
+        autre.corps["etat"]["tx"].as_i64().unwrap(),
+        avant + part - 500
+    );
+    let mienne = banc
+        .appel(Method::GET, "/api/prets", None, Some(&varek))
+        .await
+        .corps["offres"][0]["id"]
+        .as_i64()
+        .unwrap();
+    let repris = banc
+        .appel(
+            Method::POST,
+            "/api/prets/retirer",
+            Some(json!({ "offre": mienne })),
+            Some(&varek),
+        )
+        .await;
+    assert_eq!(repris.statut, StatusCode::OK, "{:?}", repris.corps);
+    assert_eq!(repris.corps["etat"]["tx"].as_i64().unwrap(), avant + part);
+    let accordes = banc
+        .appel(Method::GET, "/api/prets", None, Some(&varek))
+        .await;
+    assert_eq!(accordes.corps["accordes"][0]["verse_tx"], part);
+}

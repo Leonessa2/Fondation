@@ -202,7 +202,9 @@
       (lieu.vue === 'metropole' && geste === `compagnie:${lieu.compagnie ?? ''}`) ||
       // D984 : Preum's est à la Capitale.
       (geste === 'capitale' && lieu.vue === 'capitale') ||
-      (lieu.vue === 'capitale' && geste === `service:${lieu.service ?? ''}`);
+      (lieu.vue === 'capitale' && geste === `service:${lieu.service ?? ''}`) ||
+      // D985 : le prêt de départ, pris chez Floresance.
+      (geste === 'pret_depart' && jeu.vue?.etat.pret_depart === true);
     if (fait) untrack(repliqueSuivante);
   });
 

@@ -268,3 +268,26 @@ stockage commun aux deux bâtiments dans la maquette seulement (Q-ING21). Rien n
 **D347 · 14/12/2026 · Les tapis tournent** (Jonathan, 14/12 : « un design pour les tapis qui tournent vers la case d'à côté ») :
 un tapis nourri par un seul côté se dessine en virage vers sa sortie (quart d'anneau, chevrons qui suivent la courbe). Le
 fonctionnement ne change pas : un tapis prenait déjà par le côté. Rien n'est codé.
+
+**D348 · 14/12/2026 · Façonneuse : une machine refuse ce qu'elle ne peut pas utiliser ; entrée et sortie à placer ; Poubelle**
+(Jonathan, 14/12) : une machine ne laisse pas passer un élément qu'elle ne peut pas utiliser (Presse = ½ lingot seulement,
+Tréfileuse = ¼, Moule à vis = ⅛, Découpeuse = au moins ¼, aucune ne reprend une pièce finie) ; ce refus est une cause d'arrêt.
+Une machine à deux sorties doit avoir ses conditions d'entrée et ses conditions de sortie valides : si l'une des deux sorties
+de la Découpeuse ne donne sur rien, la ligne ne démarre pas (de même pour tout tapis ou machine). Nouvelle machine
+**Poubelle** pour jeter (le métal jeté part en débris, Q-ING24). L'entrée s'appelle « Entrée » (plus « Fonderie ») ; l'entrée et
+la sortie sont des cases qu'on place et déplace (Façonneuse et Assembleuse). La sortie ne prend que le produit voulu. Rien n'est codé.
+
+**D349 · 14/12/2026 · Une machine posée sur une ligne ne sert pas aux autres** (Jonathan, 14/12) : le stock acheté est partagé
+par le bâtiment, mais une machine posée sur la ligne 1 n'est plus libre pour la ligne 2 (répond à Q-ING17). Le rayon affiche les
+machines libres ; poser, charger l'exemple, annuler ou rétablir au-delà est refusé. Rien n'est codé.
+
+**D350 · 14/12/2026 · Le produit voulu filtre le lingot de l'entrée** (Jonathan, 14/12 : « on peut pas faire des vis en
+cuivre ») : on choisit d'abord ce qu'on veut faire sortir, puis le lingot à traiter (fer ou cuivre, choisi à la Fonderie) parmi
+ceux que ce produit permet. Provisoire : vis en fer ; plaques, fils, plaques et fils en fer ou en cuivre (Q-ING23). Rien n'est codé.
+
+**D351 · 14/12/2026 · Tapis droit qui reçoit par le côté** (Jonathan, 14/12) : un tapis droit nourri aussi par un côté montre un
+raccord sur ce côté (rebord ouvert, petit chevron) ; un tapis nourri seulement par un côté reste en virage (D347). Rien n'est codé.
+
+**D352 · 14/12/2026 · Bouton du test refait** (autocritique demandée par Jonathan, 14/12) : le gros bouton rond « Lancer » devient
+un bouton rectangulaire « Regarder le test » qui dit son état (pause, reprendre, revoir, test impossible), avec l'avancement du
+test, « Un pas », « Début » et « Vitesse » écrits en toutes lettres. Il ne se confond plus avec « Produire ». Rien n'est codé.

@@ -1280,6 +1280,7 @@
       "chassis_incompatible": "Le châssis de ce véhicule ne porte pas cette famille de tourelles, ou n’accepte pas cette plaque de blindage.",
       "soute_pleine": "La soute est trop petite.",
       "reservoir_plein": "Le Réservoir de la flotte est plein.",
+      "pret_en_cours": "Un prêt de Floresance est déjà en cours : rembourse-le d’abord.",
       "station_deployee": "La station est déployée : replie-la d’abord.",
       "station_sans_saut": "Une station ne quitte pas sa planète.",
       "lieu_inaccessible": "Aucun chemin par la terre jusque-là.",
@@ -1719,6 +1720,56 @@
       "train": "Fret : le train de la ligue Logistic",
       "titre": "S’utilise",
       "aucun": "Nulle part pour l’instant : il se vend."
+    },
+    "floresance": {
+      "titre": "Floresance",
+      "nom": "Floresance",
+      "aide": "Floresance prête à tous les colons, un prêt à la fois, à un taux qui change chaque semaine. Les Traders de la planète proposent aussi leurs prêts.",
+      "changent": "taux · changent dans {temps}",
+      "depart": "Prêt de départ : {tx} TX à {taux} % sur {jours} jours, une seule fois.",
+      "prendre_depart": "Prendre le prêt de départ",
+      "semaine": "Les taux de la semaine",
+      "un_a_la_fois": "Un prêt de Floresance est en cours : un seul à la fois.",
+      "montant": "Montant",
+      "plafond": "jusqu’à {tx} TX",
+      "jours": "{n} jours",
+      "rendre": "à rendre : {tx} TX",
+      "emprunter": "Emprunter",
+      "emprunte": "Prêt accordé : les TX sont sur ton compte.",
+      "traders": "Offres des Traders",
+      "aucune_offre": "Aucun Trader ne prête en ce moment sur la planète.",
+      "preteur": "Prêteur",
+      "taux": "Taux",
+      "duree": "Durée",
+      "a_rendre": "À rendre",
+      "en_cours": "Tes prêts",
+      "aucun_pret": "Aucun prêt en cours.",
+      "capital": "Emprunté",
+      "reste": "Reste dû",
+      "echeance": "Échéance",
+      "dans": "dans {temps}",
+      "en_retard": "en retard",
+      "rembourser": "Rembourser",
+      "rembourse": "Remboursement versé.",
+      "note": "{part} % de chaque vente encaissée rembourse tes prêts, le plus ancien d’abord. Passé l’échéance, le reste dû prend {penalite} % et toute vente y passe."
+    },
+    "prets_trader": {
+      "titre": "Prêter",
+      "aide": "Tes liquidités, prêtées aux colons de la planète : le montant quitte ta base dès l’offre, et tu touches les remboursements au fil de leurs ventes. Jamais à 0 %.",
+      "offres": "{n} / {max} offres",
+      "montant": "Montant",
+      "taux": "Taux (%)",
+      "jours": "Jours",
+      "offrir": "Proposer",
+      "offert": "Offre publiée chez Floresance.",
+      "mes_offres": "Tes offres",
+      "aucune": "Aucune offre ouverte.",
+      "retirer": "Retirer",
+      "retire": "Offre retirée : les TX te reviennent.",
+      "accordes": "Prêts accordés",
+      "emprunteur": "Emprunteur",
+      "verse": "Remboursé",
+      "ligne": "{montant} TX à {taux} % sur {jours} jours"
     },
     "bourse": {
       "titre": "Cours des compagnies",
@@ -2630,7 +2681,7 @@
           {
             "code": "E18M2",
             "voix": "ia",
-            "texte": "Pourquoi ne pas réaliser des contrats ? Certaines Métropoles publient des annonces de missions : c’est au premier qui l’accomplit. Il y en a de tout niveau."
+            "texte": "Pourquoi ne pas réaliser des contrats ? La Capitale publie des annonces de missions : c’est au premier qui l’accomplit. Il y en a de tout niveau."
           },
           {
             "code": "E18M3",
@@ -2639,9 +2690,21 @@
             "attend": "capitale"
           },
           {
+            "code": "E18M3B",
+            "voix": "ia",
+            "texte": "D’abord, de quoi tenir : Floresance prête des TX à tous les colons. Entre chez Floresance.",
+            "attend": "service:floresance"
+          },
+          {
+            "code": "E18M3C",
+            "voix": "ia",
+            "texte": "Prends le prêt de départ. Il se rembourse tout seul : une part de chaque vente de minerai y passe.",
+            "attend": "pret_depart"
+          },
+          {
             "code": "E18M4",
             "voix": "ia",
-            "texte": "Entre chez Preum’s.",
+            "texte": "Voilà de la marge. Maintenant, entre chez Preum’s.",
             "attend": "service:preums"
           },
           {
@@ -5777,6 +5840,9 @@
       "drapeaux_deposes": "{nom} est rentrée : {n} drapeau(x) à la base, ils comptent pour ta planète.",
       "drapeaux_perdus": "{nom} est tombée : les drapeaux qu’elle ramenait rentrent chez leurs colons.",
       "raid_annule": "{nom} arrive sur {cible} : la colonie est hors d’atteinte, pas de combat.",
+      "pret": "Prêt",
+      "pret_rembourse": "Prêt de {preteur} remboursé ({tx} TX empruntés).",
+      "remboursements_recus": "Tes emprunteurs t’ont remboursé {tx} TX.",
       "raid_repousse": "{nom} arrive sur {cible} après la minute du train : les forces de sécurité de la planète la mettent à 0 %.",
       "source_interception": "Interception",
       "couverture": "Couverture",

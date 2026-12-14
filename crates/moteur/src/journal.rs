@@ -262,6 +262,17 @@ pub enum Evenement {
     /// D980 (Jonathan, R11) : arrivée après la minute du train sur une base tombée, la flotte trouve les forces de
     /// sécurité de la planète : elles la mettent à 0 %.
     RaidRepousse { flotte: usize, cible: String },
+    /// D985 : un prêt est entièrement remboursé.
+    PretRembourse {
+        preteur: String,
+        #[ts(type = "number")]
+        capital_tx: i64,
+    },
+    /// D985 : un Trader reçoit ce que ses emprunteurs lui ont remboursé.
+    RemboursementsRecus {
+        #[ts(type = "number")]
+        tx: i64,
+    },
     /// Une flotte a coupé la route d'un pillard (D688) : pillard à 0 % ou non, flotte à 0 %, prime.
     InterceptionMenee {
         flotte: usize,

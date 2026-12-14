@@ -16,6 +16,7 @@ import type { VerVu } from "./VerVu";
 import type { VueBatiment } from "./VueBatiment";
 import type { VueBourse } from "./VueBourse";
 import type { VueCentrale } from "./VueCentrale";
+import type { VueFloresance } from "./VueFloresance";
 import type { VueReseau } from "./VueReseau";
 
 export type VueBase = { maintenant: number, 
@@ -91,4 +92,8 @@ blackout?: number,
 /**
  * D983 : la Bourse (cours, indices, frais), si la base en a une.
  */
-bourse?: VueBourse, };
+bourse?: VueBourse, 
+/**
+ * D985 : les taux de Floresance cette semaine et son plafond.
+ */
+floresance: VueFloresance, };

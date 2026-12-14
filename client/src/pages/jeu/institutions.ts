@@ -15,8 +15,8 @@ export const SECTIONS: Section[] = ['services', 'consultatif', 'politique', 'bat
 export const INSTITUTIONS: Institution[] = [
   // Services : les ligues (Chambre de Commerce), les prêts, les réseaux, les chantiers de la planète.
   { id: 'chambre', section: 'services', image: IMAGES.metropole, vers: '/capitale/chambre' },
-  // D985 : Floresance, les prêts (lot 14 b).
-  { id: 'floresance', section: 'services', image: BANNIERES.commandement },
+  // D985 : Floresance, les prêts (et le prêt de départ de la prise en main).
+  { id: 'floresance', section: 'services', image: BANNIERES.commandement, vers: '/capitale/floresance' },
   { id: 'reseaux', section: 'services', image: sRegie, vers: '/capitale/reseaux' },
   { id: 'chantiers', section: 'services', image: BANNIERES.chantier, vers: '/capitale/chantiers' },
   // Service consultatif. D984 : Preum's regroupe les missions et la commande du jour de la Capitale (D839) ; l'Avis
@@ -32,9 +32,12 @@ export const INSTITUTIONS: Institution[] = [
   { id: 'usines', section: 'batiments', image: BANNIERES.centrale, vers: '/capitale/usines' },
 ];
 
-/** D984 : pendant la prise en main, seul Preum's ouvre (l'IA y envoie le joueur à l'étape des annonces). */
+/**
+ * D984, D985 : pendant la prise en main, seuls Preum's et Floresance ouvrent (l'IA y envoie le joueur à l'étape des
+ * annonces : le prêt de départ, puis les missions).
+ */
 export function ouverteAuTuto(id: string): boolean {
-  return id === 'preums';
+  return id === 'preums' || id === 'floresance';
 }
 
 /**

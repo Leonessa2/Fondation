@@ -1457,6 +1457,8 @@ pub(crate) async fn ma_base(
     couvees(&mut *connexion, &planete, compte_id, &mut etat, instant).await?;
     crate::front::payer_dues(&mut *connexion, &planete, compte_id, &mut etat).await?;
     crate::courses::payer(&mut *connexion, id, &mut etat, instant).await?;
+    // D985 : ce que les emprunteurs de ce Trader lui ont remboursé.
+    crate::prets::payer(&mut *connexion, id, &mut etat, instant).await?;
     moteur::temps::avancer_avec(etat.donnees(), &mut etat, instant);
     Ok(MaBase {
         id,
@@ -1594,6 +1596,8 @@ pub(crate) async fn enregistrer(
         .bind(moteur::vue::points(base))
         .execute(&mut *connexion)
         .await?;
+    // D985 : ce que la base a remboursé à ses Traders.
+    crate::prets::noter_versements(connexion, id, base).await?;
     Ok(())
 }
 

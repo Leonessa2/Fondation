@@ -128,7 +128,8 @@ pub fn encaisser(
 ) -> i64 {
     let superviseurs = taxe_superviseurs(etat, prix_tx);
     let net_tx = prix_tx - prix_tx * d.metropole.regles.taxe_pct / 100 - superviseurs;
-    etat.tx += net_tx;
+    // D985 : une part de la vente rembourse les prêts.
+    etat.tx += crate::prets::sur_vente(d, etat, net_tx, instant);
     let planete = etat.planete.clone();
     crate::parlement::verser(etat, &planete, superviseurs);
     crate::journal::noter(

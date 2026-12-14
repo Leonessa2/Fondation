@@ -353,6 +353,15 @@ pub struct EtatBase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub ligue: Option<Ligue>,
+    /// D985 : les prêts en cours (Floresance, Traders).
+    #[serde(default)]
+    pub prets: Vec<crate::prets::Pret>,
+    /// D985 : le prêt de départ a été pris.
+    #[serde(default)]
+    pub pret_depart: bool,
+    /// D985 : les remboursements dus aux Traders, que le serveur leur verse.
+    #[serde(default)]
+    pub versements_traders: Vec<crate::prets::Versement>,
     /// D983 : les actions achetées à la Bourse (« planète:compagnie »).
     #[serde(default)]
     pub portefeuille: BTreeMap<String, crate::bourse::Position>,
@@ -842,6 +851,9 @@ impl EtatBase {
             emplacement: 0,
             ligue: None,
             portefeuille: BTreeMap::new(),
+            prets: Vec::new(),
+            pret_depart: false,
+            versements_traders: Vec::new(),
             ligue_depuis: 0,
             cadeaux_ligue: Vec::new(),
             train: None,
@@ -1213,7 +1225,13 @@ impl EtatBase {
     }
 
     fn recevoir(&mut self, d: &Donnees, commande: Commande) {
-        self.tx += commande.net_tx;
+        // D985 : une part de chaque vente encaissée rembourse les prêts.
+        let vente = !commande.achat && commande.compagnie != "repair";
+        self.tx += if vente {
+            crate::prets::sur_vente(d, self, commande.net_tx, commande.arrivee)
+        } else {
+            commande.net_tx
+        };
         if commande.achat {
             for (objet, quantite) in commande.articles() {
                 self.ranger(d, objet, quantite);

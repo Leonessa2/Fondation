@@ -25,6 +25,7 @@
   import Usines from './Usines.svelte';
   import Annonces from './Annonces.svelte';
   import AvisRecherche from './AvisRecherche.svelte';
+  import Floresance from './Floresance.svelte';
   import Decrets from './Decrets.svelte';
   import Effort from './Effort.svelte';
   import Classements from './Classements.svelte';
@@ -84,6 +85,8 @@
     {/if}
     {#if commandes && libre}<Commandes {vue} />{:else}<Annonces {vue} />{/if}
   </BatimentCapitale>
+{:else if service === 'floresance' && ouverte('floresance', '/capitale/floresance')}
+  <BatimentCapitale {vue} id="floresance"><Floresance {vue} /></BatimentCapitale>
 {:else if service === 'avis' && libre}
   <BatimentCapitale {vue} id="avis"><AvisRecherche {vue} /></BatimentCapitale>
 {:else if service === 'parlement' && libre}

@@ -343,6 +343,10 @@ export function lire(vue: VueBase, m: Message): Ligne {
         chemin: '/capitale/effort',
         libelle: tj.effort,
       });
+    case 'pret_rembourse':
+      return ligne(tj.pret, 'ok', remplir(tj.pret_rembourse, { preteur: q.preteur, tx: nombre(q.capital_tx) }));
+    case 'remboursements_recus':
+      return ligne(tj.pret, 'ok', remplir(tj.remboursements_recus, { tx: nombre(q.tx) }));
     case 'raid_repousse':
       return ligne(tj.raid, 'alerte', remplir(tj.raid_repousse, { nom: nomFlotte(vue, q.flotte), cible: q.cible }), {
         chemin: cheminFlotte(q.flotte),

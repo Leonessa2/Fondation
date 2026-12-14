@@ -44,6 +44,8 @@ pub struct FichierCapitale {
     pub effort: crate::effort::ReglesEffort,
     /// Le Blackout (BIBLE §14, D811).
     pub blackout: crate::reseaux::ReglesBlackout,
+    /// D985 : les prêts (Floresance, prêt de départ, offres des Traders).
+    pub prets: crate::prets::ReglesPrets,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

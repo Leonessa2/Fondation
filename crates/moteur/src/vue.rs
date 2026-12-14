@@ -156,6 +156,8 @@ pub struct VueBase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub bourse: Option<crate::bourse::VueBourse>,
+    /// D985 : les taux de Floresance cette semaine et son plafond.
+    pub floresance: crate::prets::VueFloresance,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -391,6 +393,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         .flatten();
     // D983 : la Bourse.
     let bourse = crate::bourse::vue(d, &etat, maintenant);
+    let floresance = crate::prets::vue(d, &etat, maintenant);
     VueBase {
         maintenant,
         etat,
@@ -417,6 +420,7 @@ pub fn construire_avec(d: &Donnees, etat: &EtatBase, maintenant: i64) -> VueBase
         reseaux,
         blackout,
         bourse,
+        floresance,
     }
 }
 

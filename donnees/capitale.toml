@@ -172,3 +172,37 @@ duree_s = 14400
 bonus_s = 259200
 extraction_pct = 0.0
 exotique_pct = 0.0
+
+# D985 (Jonathan, 14/12, N4 et N7 ; Q12) : les prêts. Floresance (Capitale) prête à tous, un prêt à la fois : jusqu'à
+# plafond_base_tx + plafond_par_niveau_tx × le niveau de la base, sur une des durées, à un taux (intérêt de tout le prêt,
+# en % du capital) qui s'écarte chaque semaine de sa référence d'au plus variation_pct %. part_ventes_pct % de chaque
+# vente encaissée rembourse ; passé l'échéance, le dû prend penalite_pct % une fois et toute la vente rembourse. Le prêt
+# de départ (prise en main) : depart_tx TX à depart_taux_pct % sur depart_jours jours. Les Traders prêtent à un taux
+# entre trader_taux_min_pct et trader_taux_max_pct (jamais 0 %), au plus trader_montant_max_tx, sur trader_jours_max
+# jours au plus, trader_offres_max offres ouvertes à la fois. PROVISOIRE (Q-K183) : tous ces chiffres.
+[prets]
+variation_pct = 30.0
+plafond_base_tx = 2000.0
+plafond_par_niveau_tx = 100.0
+part_ventes_pct = 25.0
+penalite_pct = 10.0
+depart_tx = 1500
+depart_taux_pct = 5.0
+depart_jours = 14
+trader_taux_min_pct = 1.0
+trader_taux_max_pct = 50.0
+trader_jours_max = 30
+trader_montant_max_tx = 50000
+trader_offres_max = 5
+
+[[prets.durees]]
+jours = 3
+taux_pct = 4.0
+
+[[prets.durees]]
+jours = 7
+taux_pct = 8.0
+
+[[prets.durees]]
+jours = 14
+taux_pct = 14.0
