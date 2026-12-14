@@ -784,6 +784,8 @@ pub struct FichierMetropole {
     #[serde(rename = "ville")]
     pub villes: Vec<Ville>,
     pub repair: ReglesRepair,
+    /// D986 : les locations de Sellr, Open Security et Agency.
+    pub locations: crate::locations::ReglesLocations,
     /// L'abonnement de LePlein (D644).
     pub leplein: crate::leplein::ReglesPlein,
     pub cours: ReglesCours,

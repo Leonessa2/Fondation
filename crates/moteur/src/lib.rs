@@ -50,6 +50,7 @@ pub mod interet;
 pub mod journal;
 pub mod leplein;
 pub mod lignes;
+pub mod locations;
 pub mod logistique;
 pub mod marche_noir;
 pub mod marees;

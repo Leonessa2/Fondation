@@ -46,6 +46,7 @@
   import Rachat from './Rachat.svelte';
   import TikiBar from './TikiBar.svelte';
   import Office from './Office.svelte';
+  import Locations from './Locations.svelte';
   import Vitrine from './Vitrine.svelte';
 
   let {
@@ -350,6 +351,8 @@
   {/if}
 
   <div class="contenu">
+    <!-- D986 : les locations de Sellr, Open Security et Agency. -->
+    {#if id === 'sellr' || id === 'open_security' || id === 'agency'}<Locations {vue} compagnie={id} />{/if}
     {#if id === 'tiki_bar'}
       <TikiBar {vue} {ferme} />
     {:else if id === 'comptoir'}

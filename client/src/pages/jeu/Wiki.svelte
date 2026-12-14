@@ -241,6 +241,18 @@
       une vente rapporte le cours moins les frais.
     </p>
     <p class="note">
+      <b>Locations</b> (D986) : sur {c.metropole.locations.durees_j.join(', ')} jours. <b>Sellr</b> loue des ROBX
+      ({c.metropole.locations.robot.map((x) => `Gen ${x.generation} : ${nombre(x.prix_jour_tx)} TX par jour`).join(', ')}), posés tout de suite sur la
+      Foreuse s’il y a de la place ; ils ne se retirent pas et la quittent à la fin, au milieu de leur travail.
+      <b>Open Security</b> loue des tourelles armées ({c.metropole.locations.tourelles_max} au plus, {nombre(c.metropole.locations.tourelle[0]?.prix_jour_tx ?? 0)} TX
+      par jour) qui défendent la base avec les siennes, contre l’Essaim comme contre un raid, sans prendre de place au
+      Périmètre. <b>Agency</b> loue une équipe d’ouvriers à la mission : sur un bâtiment qui attend après une
+      amélioration, elle retire {nombre(c.metropole.locations.equipe_pct)} % de l’attente ({nombre(c.metropole.locations.equipe_tx)} TX plus
+      {nombre(c.metropole.locations.equipe_par_niveau_tx)} par niveau) ; au Chantier, il fabrique
+      {nombre(c.metropole.locations.equipe_chantier_pct)} % plus vite pendant {nombre(c.metropole.locations.equipe_chantier_h)} h. Le Centre de
+      recyclage rachète l’occasion au quart de son prix neuf ({c.recyclage.rachat_pct} %).
+    </p>
+    <p class="note">
       <b>Prêts</b> (D985) : <b>Floresance</b>, à la Capitale, prête à tous les colons, un prêt à la fois, jusqu’à
       {nombre(c.capitale.prets.plafond_base_tx)} TX plus {nombre(c.capitale.prets.plafond_par_niveau_tx)} par niveau de la base, sur
       {c.capitale.prets.durees.map((x) => `${x.jours} jours (${nombre(x.taux_pct, 1)} %)`).join(', ')} ; ces taux s’écartent chaque semaine

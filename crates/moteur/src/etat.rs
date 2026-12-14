@@ -353,6 +353,9 @@ pub struct EtatBase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub ligue: Option<Ligue>,
+    /// D986 : les locations en cours (ROBX de Sellr, tourelles d'Open Security, équipe d'Agency).
+    #[serde(default)]
+    pub locations: Vec<crate::locations::Location>,
     /// D985 : les prêts en cours (Floresance, Traders).
     #[serde(default)]
     pub prets: Vec<crate::prets::Pret>,
@@ -852,6 +855,7 @@ impl EtatBase {
             ligue: None,
             portefeuille: BTreeMap::new(),
             prets: Vec::new(),
+            locations: Vec::new(),
             pret_depart: false,
             versements_traders: Vec::new(),
             ligue_depuis: 0,

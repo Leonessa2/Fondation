@@ -549,6 +549,15 @@ pub(crate) fn profil_tourelle(
     }
 }
 
+/// D986 : une tourelle louée à Open Security, qui arrive avec ses munitions.
+pub(crate) fn profil_tourelle_louee(d: &Donnees, objet: &str) -> Profil {
+    let mut plein = BTreeMap::new();
+    if let Some(m) = crate::armes::munition(&d.flottes.tourelles, objet) {
+        plein.insert(m, f64::MAX / 4.0);
+    }
+    profil_tourelle(d, objet, &mut plein)
+}
+
 /// Le profil d'un garde d'Open Security (D647, D841).
 pub(crate) fn profil_garde(d: &Donnees) -> Profil {
     let garde = &d.securite.garde;
@@ -923,6 +932,15 @@ pub fn jouer_horde(
             vaisseau: None,
         });
         profils.push(profil_tourelle(d, objet, &mut stock));
+    }
+    // D986 : les tourelles louées à Open Security, armées par l'enseigne.
+    for objet in crate::locations::tourelles(etat, instant) {
+        unites.push(UniteCombat {
+            camp: Camp::Defenseur,
+            genre: "tour".into(),
+            vaisseau: None,
+        });
+        profils.push(profil_tourelle_louee(d, &objet));
     }
     // Les gardes d'Open Security en poste (D647).
     for _ in 0..crate::securite::en_poste(etat, instant) {

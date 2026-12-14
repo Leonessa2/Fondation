@@ -343,6 +343,12 @@ export function lire(vue: VueBase, m: Message): Ligne {
         chemin: '/capitale/effort',
         libelle: tj.effort,
       });
+    case 'location_finie':
+      return ligne(tj.location, 'info', q.loue.genre === 'robot'
+        ? remplir(tj.location_robots, { n: q.nombre })
+        : q.loue.genre === 'tourelle'
+          ? remplir(tj.location_tourelles, { n: q.nombre })
+          : tj.location_equipe);
     case 'pret_rembourse':
       return ligne(tj.pret, 'ok', remplir(tj.pret_rembourse, { preteur: q.preteur, tx: nombre(q.capital_tx) }));
     case 'remboursements_recus':

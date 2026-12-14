@@ -177,6 +177,36 @@ s_par_point = 36.0
 degats_passe_pct = 25.0
 
 # Sellr rachète le minerai et les lingots des joueurs.
+
+# D986 (Jonathan, 14/12, N8 ; D963 : une durée, pas une fin au changement de saison) : les locations. Sellr loue des
+# ROBX, posés tout de suite sur la Foreuse et rendus à la fin (ils quittent la Foreuse au milieu de leur travail) ;
+# Open Security loue des tourelles armées, qui tiennent le Périmètre avec les siennes sans y prendre de place
+# (tourelles_max à la fois) ; Agency loue une équipe d'ouvriers à la mission : sur un bâtiment qui attend après une
+# amélioration, elle retire equipe_pct % de l'attente (equipe_tx + equipe_par_niveau_tx × son niveau) ; au Chantier,
+# il fabrique equipe_chantier_pct % plus vite pendant equipe_chantier_h heures. Prix par jour et par unité.
+# PROVISOIRE (Q-K184) : tous ces chiffres.
+[locations]
+durees_j = [1, 3, 7]
+tourelles_max = 6
+equipe_pct = 50.0
+equipe_tx = 300
+equipe_par_niveau_tx = 150
+equipe_chantier_h = 6.0
+equipe_chantier_pct = 50.0
+equipe_chantier_tx = 600
+
+[[locations.robot]]
+generation = 1
+prix_jour_tx = 35
+
+[[locations.tourelle]]
+objet = "tourelle_normale_sol_1"
+prix_jour_tx = 60
+
+[[locations.tourelle]]
+objet = "tourelle_normale_air_1"
+prix_jour_tx = 60
+
 [[article]]
 objet = "minerai_brut"
 compagnie = "sellr"

@@ -781,6 +781,25 @@ fn investir(
             break;
         }
     }
+    // D986 : le joueur « confort » loue chez Sellr des ROBX pour les places libres de la Foreuse (trois jours).
+    let libres = places.saturating_sub(etat.foreuse.robots.len()) as u32;
+    let en_location = etat
+        .locations
+        .iter()
+        .any(|l| matches!(l.loue, moteur::locations::Loue::Robot { .. }));
+    if confort && libres > 0 && !en_location {
+        if let Some(r) = d.metropole.locations.robots.first() {
+            let prix = r.prix_jour_tx * 3 * i64::from(libres);
+            if etat.tx >= prix + RESERVE_TX {
+                let action = Action::LouerRobots {
+                    generation: r.generation,
+                    nombre: libres,
+                    duree: 1,
+                };
+                j.essai(etat, &action, t, true);
+            }
+        }
+    }
     if !etat.commandement.maintenance.is_empty()
         && etat.degats_pct > 0.0
         && !etat.commandement.reparation
@@ -1173,6 +1192,19 @@ fn defendre(j: &mut Tentatives, etat: &mut EtatBase, t: i64, vague_perdue: bool)
         .production
         .perimetre
         .places(etat.niveau(IdBatiment::Perimetre));
+    // D986 : après une vague perdue, deux tourelles louées à Open Security pour un jour, s'il y a de quoi.
+    if vague_perdue && moteur::locations::tourelles(etat, t).is_empty() {
+        if let Some(r) = d.metropole.locations.tourelles.first() {
+            if etat.tx >= 2 * r.prix_jour_tx + 800 + RESERVE_TX {
+                let action = Action::LouerTourelles {
+                    objet: r.objet.clone(),
+                    nombre: 2,
+                    duree: 0,
+                };
+                j.essai(etat, &action, t, true);
+            }
+        }
+    }
     let commandee = etat.commandes.iter().any(|c| c.objet == NEUVE);
     if vague_perdue
         && (vieilles > 0 || etat.tourelles.len() < places)

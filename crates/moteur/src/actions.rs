@@ -217,6 +217,24 @@ pub enum Action {
     Decharger {
         flotte: usize,
     },
+    /// D986 : Sellr loue `nombre` ROBX de cette génération, sur la durée de rang `duree`.
+    LouerRobots {
+        generation: u8,
+        nombre: u32,
+        duree: usize,
+    },
+    /// D986 : Open Security loue `nombre` tourelles.
+    LouerTourelles {
+        objet: String,
+        nombre: u32,
+        duree: usize,
+    },
+    /// D986 : une équipe d'Agency écourte l'attente de ce bâtiment.
+    EquipeBatiment {
+        batiment: IdBatiment,
+    },
+    /// D986 : une équipe d'Agency au Chantier, quelques heures.
+    EquipeChantier,
     /// D985 : emprunter à Floresance `montant` TX, sur la durée de rang `duree`.
     EmprunterFloresance {
         #[ts(type = "number")]
@@ -725,6 +743,10 @@ pub enum Refus {
     ReservoirPlein,
     /// D985 : un prêt de Floresance est déjà en cours (ou le prêt de départ a été pris).
     PretEnCours,
+    /// D986 : un ROBX loué ne se retire pas de la Foreuse avant la fin de sa location.
+    RobotLoue,
+    /// D986 : une équipe d'Agency est déjà au Chantier.
+    DejaFait,
     /// D981 : la station est déployée : la replier d'abord.
     StationDeployee,
     /// D981 : une station ne saute pas vers une autre planète.
@@ -2042,7 +2064,18 @@ fn appliquer(
             if *position >= etat.foreuse.robots.len() {
                 return Err(Refus::EmplacementInconnu);
             }
-            let generation = etat.foreuse.robots.remove(*position);
+            // D986 : les ROBX loués restent jusqu'à la fin de leur location.
+            let generation = etat.foreuse.robots[*position];
+            let poses = etat
+                .foreuse
+                .robots
+                .iter()
+                .filter(|&&g| g == generation)
+                .count();
+            if poses as u32 <= crate::locations::robots_loues(etat, generation) {
+                return Err(Refus::RobotLoue);
+            }
+            etat.foreuse.robots.remove(*position);
             etat.ajouter(&format!("robx_{generation}"), 1.0);
             Ok(())
         }
@@ -3037,6 +3070,20 @@ fn appliquer(
             }
             Ok(())
         }
+        Action::LouerRobots {
+            generation,
+            nombre,
+            duree,
+        } => crate::locations::louer_robots(d, etat, *generation, *nombre, *duree, maintenant),
+        Action::LouerTourelles {
+            objet,
+            nombre,
+            duree,
+        } => crate::locations::louer_tourelles(d, etat, objet, *nombre, *duree, maintenant),
+        Action::EquipeBatiment { batiment } => {
+            crate::locations::equipe_batiment(d, etat, *batiment, maintenant)
+        }
+        Action::EquipeChantier => crate::locations::equipe_chantier(d, etat, maintenant),
         Action::EmprunterFloresance { montant, duree } => {
             crate::prets::emprunter_floresance(d, etat, *montant, *duree, maintenant)
         }

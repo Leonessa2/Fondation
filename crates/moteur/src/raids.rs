@@ -282,6 +282,16 @@ pub fn jouer(
         profils.push(combat::profil_tourelle(d, objet, &mut stock));
         sante.push(defense);
     }
+    // D986 : les tourelles louées à Open Security.
+    for objet in crate::locations::tourelles(cible, instant) {
+        unites.push(UniteCombat {
+            camp: Camp::Defenseur,
+            genre: "tour".into(),
+            vaisseau: None,
+        });
+        profils.push(combat::profil_tourelle_louee(d, &objet));
+        sante.push(defense);
+    }
     for _ in 0..crate::securite::en_poste(cible, instant) {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,

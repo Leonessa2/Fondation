@@ -4,12 +4,17 @@ import type { PlaneteMarche } from "./PlaneteMarche";
 import type { ReglesCommandes } from "./ReglesCommandes";
 import type { ReglesCours } from "./ReglesCours";
 import type { ReglesExotique } from "./ReglesExotique";
+import type { ReglesLocations } from "./ReglesLocations";
 import type { ReglesMetropole } from "./ReglesMetropole";
 import type { ReglesPlein } from "./ReglesPlein";
 import type { ReglesRepair } from "./ReglesRepair";
 import type { Ville } from "./Ville";
 
 export type FichierMetropole = { regles: ReglesMetropole, ville: Array<Ville>, repair: ReglesRepair, 
+/**
+ * D986 : les locations de Sellr, Open Security et Agency.
+ */
+locations: ReglesLocations, 
 /**
  * L'abonnement de LePlein (D644).
  */

@@ -25,6 +25,7 @@ import type { IdBatiment } from "./IdBatiment";
 import type { Infraction } from "./Infraction";
 import type { Ligue } from "./Ligue";
 import type { LivraisonBastion } from "./LivraisonBastion";
+import type { Location } from "./Location";
 import type { Lois } from "./Lois";
 import type { Message } from "./Message";
 import type { PlanetePerdue } from "./PlanetePerdue";
@@ -313,6 +314,10 @@ emplacement: number,
  * La ligue du joueur (D584) ; aucune au départ (D171).
  */
 ligue?: Ligue, 
+/**
+ * D986 : les locations en cours (ROBX de Sellr, tourelles d'Open Security, équipe d'Agency).
+ */
+locations: Array<Location>, 
 /**
  * D985 : les prêts en cours (Floresance, Traders).
  */
