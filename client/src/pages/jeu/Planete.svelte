@@ -176,6 +176,15 @@
     return [tv.point_de[0] + (tv.point_vers[0] - tv.point_de[0]) * part, tv.point_de[1] + (tv.point_vers[1] - tv.point_de[1]) * part];
   }
   function texteTrain(tv: TrainVu): string {
+    // D960 : un convoi de colis (une flotte) : ses véhicules armés, sa gare.
+    if (tv.course.startsWith('convoi:')) {
+      return remplir(tp.texte_convoi, {
+        vers: nomStructure(tv.vers),
+        poids: poids(tv.poids_kg),
+        n: tv.tourelles,
+        temps: dureeJeuReel(Math.max(0, tv.arrivee - instant)),
+      });
+    }
     return remplir(tp.texte, {
       de: nomStructure(tv.de),
       vers: nomStructure(tv.vers),
@@ -454,7 +463,11 @@
           .map((tv) => ({
             id: `train${tv.course}`,
             couche: 'colon' as const,
-            nom: tv.course.startsWith('capitale:') ? tp.nom_capitale : remplir(tp.nom, { logistic: tv.logistic }),
+            nom: tv.course.startsWith('capitale:')
+              ? tp.nom_capitale
+              : tv.course.startsWith('convoi:')
+                ? remplir(tp.nom_convoi, { colon: tv.logistic })
+                : remplir(tp.nom, { logistic: tv.logistic }),
             point: placeTrain(tv, instant),
             texte: texteTrain(tv),
             trainVu: tv,

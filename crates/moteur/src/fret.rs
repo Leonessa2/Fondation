@@ -241,6 +241,10 @@ pub struct ColisAbord {
     /// La flotte est tombée en route : le colis est perdu.
     #[serde(default)]
     pub perdu: bool,
+    /// D960 : une flotte d'une autre planète l'attaque en route : le combat, déjà joué, tombe à son heure.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub attaque: Option<crate::combat::Combat>,
 }
 
 /// D959 : un colis déposé en gare par une flotte (ou perdu en route), à l'instant dit.
@@ -251,6 +255,9 @@ pub struct ColisDepose {
     #[ts(type = "number")]
     pub instant: i64,
     pub perdu: bool,
+    /// D960 : perdu parce que pillé (la course ne rend pas son prix).
+    #[serde(default)]
+    pub pille: bool,
 }
 
 /// Les derniers dépôts gardés pour le serveur.
@@ -314,6 +321,7 @@ pub fn porter_colis_flotte(
         gare: gare.clone(),
         poids_kg,
         perdu: false,
+        attaque: None,
     });
     Ok((gare, arrivee))
 }
@@ -322,9 +330,25 @@ pub fn porter_colis_flotte(
 /// `colis_deposes` pour ouvrir la course (ou la clore).
 pub fn suivre_colis(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
     for numero in 0..etat.flottes.len() {
-        let Some(c) = etat.flottes[numero].colis.clone() else {
+        let Some(mut c) = etat.flottes[numero].colis.clone() else {
             continue;
         };
+        // D960 : attaqué en route ; tombé, le convoi a perdu son colis aux pilleurs.
+        let mut pille = false;
+        if let Some(combat) = c.attaque.clone().filter(|x| x.instant <= maintenant) {
+            crate::interceptions::subir(d, etat, &combat);
+            if let Some(a) = etat.flottes[numero].colis.as_mut() {
+                a.attaque = None;
+            }
+            if combat
+                .interception
+                .as_ref()
+                .is_some_and(|i| i.pillard_detruit)
+            {
+                pille = true;
+                c.perdu = true;
+            }
+        }
         let f = &etat.flottes[numero];
         let fin = f.trajet.as_ref().and_then(|t| t.fin());
         let arrivee = match (&f.trajet, fin) {
@@ -336,7 +360,9 @@ pub fn suivre_colis(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             point(d, &c.gare)
                 .is_some_and(|g| distance(f.position_a(t), g) <= d.flottes.regles.portee_u)
         });
-        let depot = if c.perdu {
+        let depot = if pille {
+            Some((c.attaque.as_ref().map_or(maintenant, |x| x.instant), true))
+        } else if c.perdu {
             Some((maintenant, true))
         } else if a_la_gare {
             arrivee.map(|t| (t, false))
@@ -349,6 +375,7 @@ pub fn suivre_colis(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
                 colis: c.colis.clone(),
                 instant,
                 perdu,
+                pille,
             });
             let trop = etat.colis_deposes.len().saturating_sub(DEPOTS_GARDES);
             etat.colis_deposes.drain(..trop);
@@ -1358,7 +1385,8 @@ mod tests {
             vec![ColisDepose {
                 colis: "k1".into(),
                 instant: arrivee,
-                perdu: false
+                perdu: false,
+                pille: false
             }]
         );
         assert!(etat.flottes[0].colis.is_none());
@@ -1368,6 +1396,7 @@ mod tests {
             gare: gare.clone(),
             poids_kg: 10.0,
             perdu: false,
+            attaque: None,
         });
         etat.flottes[0].tomber(d, base);
         suivre_colis(d, &mut etat, arrivee + 10);

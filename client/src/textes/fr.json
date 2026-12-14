@@ -3233,6 +3233,8 @@
     "pillage": {
       "nom": "Train de {logistic}",
       "nom_capitale": "Train de la Capitale",
+      "nom_convoi": "Convoi de {colon}",
+      "texte_convoi": "Une flotte porte un colis à {vers} · {poids} · {n} véhicule(s) armé(s) · en gare dans {temps}. Ce qu’il porte est scellé.",
       "texte": "{de} → {vers} · {poids} · {n} tourelle(s) · arrivée dans {temps}. Ce qu’il porte est scellé.",
       "piller": "Piller avec {nom}",
       "parti": "{nom} part couper la route du train de {logistic}.",

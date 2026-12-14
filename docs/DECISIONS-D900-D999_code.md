@@ -544,3 +544,13 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
   - Moteur 544 : `une_flotte_porte_le_colis_a_la_gare` (soute pleine, pas sur place, garde de la destination, dépôt à l'heure, perte).
   - Serveur 103 + 41 : le parcours `une_flotte_porte_le_colis_a_la_gare` (dépôt puis course ouverte à son heure ; perte, colis perdu, prix rendu). Les autres parcours de courses fournissent une flotte.
   - Essai : le formulaire propose les flottes posées à la base ; sans flotte, il est fermé.
+
+**D960 · 14/12/2026 · Les convois de colis se pillent (D955 codé, 4b/4)** :
+- **Voir** : depuis la carte d'une autre planète, on voit aussi les convois, c'est-à-dire les flottes qui portent un colis à leur gare (« Convoi de … ») : leur gare, leur poids, leurs véhicules armés et l'heure de leur arrivée.
+- **Piller** : une flotte armée en escale (il faut être Major) les rattrape comme un train. La route est approchée en ligne droite, du début à la fin du trajet. Le combat est celui d'une interception, flotte contre flotte (D688), joué au départ et gardé chez l'un et l'autre ; ses suites tombent à la rencontre.
+- **Si le convoi tombe** : le colis est pillé. La course passe « pillée », le colis « pillé » (avec le voleur dans l'historique), et l'expéditeur n'est pas remboursé, à la différence d'une perte (D959).
+- **S'il tient** : il continue, blessé.
+- **Défendre** : la planète du convoi peut intercepter le pilleur (D957). Tombé, il ne pille pas, et le convoi n'est plus attaqué.
+- **Tous les objectifs de D955 sont codés** (D956 à D960).
+- **Tests** : serveur 103 + 42, avec le parcours `un_convoi_de_colis_se_pille` : le convoi vu d'Aliare, le pillage, le convoi qui ne se pille plus, sa chute à l'heure dite, la course et le colis pillés, et pas de remboursement.
+- Choix PROVISOIRES : Q-K170.

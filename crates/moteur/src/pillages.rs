@@ -296,6 +296,80 @@ pub fn partir(
     contenu: &BTreeMap<String, f64>,
     maintenant: i64,
 ) -> Result<Issue, Refus> {
+    let combat = |flotte: &Flotte, point: Point, quand: i64| {
+        let (c, munitions) = jouer(d, flotte, numero, train, point, quand);
+        let pille = c.ruche_detruite && !c.flotte_detruite;
+        (c, munitions, pille)
+    };
+    lancer(
+        d,
+        ici,
+        etat,
+        (numero, course, logistic),
+        train,
+        contenu,
+        maintenant,
+        &combat,
+    )
+}
+
+/// D960 (D955 : la flotte qui porte un colis à la gare est « attaquable en route ») : la flotte `numero`, en escale
+/// sur la planète `ici`, part piller le convoi `convoi` (la flotte `numero_convoi` de l'expéditeur `expediteur`, sur sa
+/// `route` de la base à la gare). Flotte contre flotte (le combat d'une interception, D688) : le convoi tombé, le colis
+/// est pris. Rien ne change si un refus tombe.
+#[allow(clippy::too_many_arguments)]
+pub fn partir_convoi(
+    d: &Donnees,
+    ici: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    course: &str,
+    expediteur: &str,
+    (convoi, numero_convoi): (&Flotte, usize),
+    route: &TrainEnRoute,
+    contenu: &BTreeMap<String, f64>,
+    maintenant: i64,
+) -> Result<(Issue, Combat), Refus> {
+    let combat = |flotte: &Flotte, point: Point, quand: i64| {
+        let mut c = crate::interceptions::jouer(d, flotte, numero, convoi, numero_convoi, quand);
+        c.lieu = Some(point);
+        let pille =
+            c.interception.as_ref().is_some_and(|i| i.pillard_detruit) && !c.flotte_detruite;
+        (c, BTreeMap::new(), pille)
+    };
+    let issue = lancer(
+        d,
+        ici,
+        etat,
+        (numero, course, expediteur),
+        route,
+        contenu,
+        maintenant,
+        &combat,
+    )?;
+    let joue = etat.flottes[numero]
+        .saut
+        .as_ref()
+        .and_then(|s| s.pillage.as_ref())
+        .map(|p| p.combat.clone())
+        .ok_or(Refus::DemandeInvalide)?;
+    Ok((issue, joue))
+}
+
+/// Ce que le combat d'un pillage rend : le compte rendu, les munitions qui restent à la cible, et si elle tombe.
+type Combattre<'a> = dyn Fn(&Flotte, Point, i64) -> (Combat, BTreeMap<String, f64>, bool) + 'a;
+
+#[allow(clippy::too_many_arguments)]
+fn lancer(
+    d: &Donnees,
+    ici: &Donnees,
+    etat: &mut EtatBase,
+    (numero, course, logistic): (usize, &str, &str),
+    train: &TrainEnRoute,
+    contenu: &BTreeMap<String, f64>,
+    maintenant: i64,
+    combattre: &Combattre,
+) -> Result<Issue, Refus> {
     if etat.tutoriel < TUTO_LIBRE {
         return Err(Refus::DemandeInvalide);
     }
@@ -330,8 +404,7 @@ pub fn partir(
         .ok_or(Refus::PasSurPlace)?;
     let (point, quand) =
         rencontre(d, flotte, tutoriel, depuis, train, maintenant).ok_or(Refus::TrainTropRapide)?;
-    let (combat, munitions) = jouer(d, flotte, numero, train, point, quand);
-    let pille = combat.ruche_detruite && !combat.flotte_detruite;
+    let (combat, munitions, pille) = combattre(flotte, point, quand);
     let butin = if pille {
         butin(d, flotte, contenu)
     } else {

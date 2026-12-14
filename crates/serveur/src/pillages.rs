@@ -158,7 +158,217 @@ pub async fn trains(
             });
         }
     }
+    // D960 : les convois des colons : une flotte qui porte un colis à la gare, en route.
+    type Convoi = (Uuid, Uuid, i32, String, String);
+    let convois: Vec<Convoi> = sqlx::query_as(
+        "select k.id, k.colis, k.flotte, b.nom, b.etat::text from courses k join bases b on b.id = k.expediteur \
+         where k.planete = $1 and k.etat = 'depot' and k.flotte is not null and k.depose_le >= $2",
+    )
+    .bind(&planete)
+    .bind(crate::courses::PAS_ENCORE)
+    .fetch_all(&mut *connexion)
+    .await?;
+    for (id, colis, flotte, nom, texte) in convois {
+        let Ok(base) = lire_etat(&texte) else {
+            continue;
+        };
+        let Some((route, f, c)) = route_convoi(&base, flotte, &colis.to_string(), maintenant)
+        else {
+            continue;
+        };
+        trains.push(TrainVu {
+            course: format!("{CONVOI}{id}"),
+            logistic: nom,
+            de: String::new(),
+            vers: c.gare.clone(),
+            point_de: route.de,
+            point_vers: route.vers,
+            depart: route.depart,
+            arrivee: route.arrivee,
+            tourelles: moteur::combat::combattants(base.donnees(), f).len(),
+            poids_kg: c.poids_kg,
+        });
+    }
     Ok(Json(TrainsVus { maintenant, trains }))
+}
+
+/// D960 : le préfixe d'un convoi (la flotte d'un colon qui porte un colis à la gare).
+const CONVOI: &str = "convoi:";
+
+/// D960 : le convoi de la flotte `flotte` d'une base, s'il porte encore ce colis en route et n'est pas déjà attaqué : sa
+/// route (du départ à l'arrivée de son trajet, en ligne droite), la flotte et le colis.
+fn route_convoi<'a>(
+    base: &'a moteur::etat::EtatBase,
+    flotte: i32,
+    colis: &str,
+    maintenant: i64,
+) -> Option<(
+    moteur::pillages::TrainEnRoute,
+    &'a moteur::flottes::Flotte,
+    &'a moteur::fret::ColisAbord,
+)> {
+    let f = base.flottes.get(usize::try_from(flotte).ok()?)?;
+    let c = f
+        .colis
+        .as_ref()
+        .filter(|c| c.colis == colis && !c.perdu && c.attaque.is_none())?;
+    let t = f.trajet.as_ref().filter(|t| t.arrivee > maintenant)?;
+    let (debut, fin) = (t.points.first()?, t.points.last()?);
+    Some((
+        moteur::pillages::TrainEnRoute {
+            de: [debut[0], debut[1]],
+            vers: [fin[0], fin[1]],
+            depart: t.depart,
+            arrivee: t.arrivee,
+            tourelles: Vec::new(),
+            munitions: std::collections::BTreeMap::new(),
+        },
+        f,
+        c,
+    ))
+}
+
+/// D960 : une flotte en escale pille un convoi : le pilleur et l'expéditeur sont verrouillés dans l'ordre de leur
+/// identifiant, puis la course ; le combat (flotte contre flotte) attend son heure chez l'un et l'autre.
+async fn piller_convoi(
+    etat: &Etat,
+    connecte: &Connecte,
+    flotte: usize,
+    course: Uuid,
+) -> Resultat<Json<ReponseBase>> {
+    let mut transaction = etat.base.begin().await?;
+    let expediteur: Option<Uuid> =
+        sqlx::query_scalar("select expediteur from courses where id = $1")
+            .bind(course)
+            .fetch_optional(&mut *transaction)
+            .await?
+            .flatten();
+    let expediteur = expediteur.ok_or_else(|| regle(Refus::CoursePrise))?;
+    type Ligne = (Uuid, Uuid, String, String, String, i64, i16, i64);
+    let lignes: Vec<Ligne> = sqlx::query_as(
+        "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
+         from bases where compte_id = $1 or id = $2 order by id for update",
+    )
+    .bind(connecte.compte_id)
+    .bind(expediteur)
+    .fetch_all(&mut *transaction)
+    .await?;
+    let moi = lignes
+        .iter()
+        .find(|l| l.1 == connecte.compte_id)
+        .ok_or(ErreurApi::Introuvable)?;
+    let cible = lignes
+        .iter()
+        .find(|l| l.0 == expediteur && l.0 != moi.0)
+        .ok_or_else(|| regle(Refus::CoursePrise))?;
+    let horloge = Horloge {
+        decalage_s: moi.5,
+        vitesse: moi.6,
+        vitesse_depuis: moi.7,
+    };
+    let instant = horloge.heure(maintenant_ms());
+    let ligne: Option<(String, Uuid, i32)> = sqlx::query_as(
+        "select planete, colis, flotte from courses where id = $1 and etat = 'depot' and flotte is not null \
+         and depose_le >= $2 for update",
+    )
+    .bind(course)
+    .bind(crate::courses::PAS_ENCORE)
+    .fetch_optional(&mut *transaction)
+    .await?;
+    let (planete, colis, numero_convoi) = ligne.ok_or_else(|| regle(Refus::CoursePrise))?;
+    if planete == moi.3 || cible.3 != planete {
+        return Err(regle(Refus::CoursePrise));
+    }
+    let ici = donnees_de(&planete);
+    let mut base = lire_etat(&moi.4)?;
+    moteur::temps::avancer_avec(base.donnees(), &mut base, instant);
+    if moteur::vue::grade(&base) != moteur::vue::Grade::Major {
+        return Err(ErreurApi::Regle("raid_grade".into()));
+    }
+    let mut base_cible = lire_etat(&cible.4)?;
+    moteur::temps::avancer_avec(base_cible.donnees(), &mut base_cible, instant);
+    let (route, convoi) = {
+        let (route, f, _) = route_convoi(&base_cible, numero_convoi, &colis.to_string(), instant)
+            .ok_or_else(|| regle(Refus::CoursePrise))?;
+        (route, f.clone())
+    };
+    let texte: String = sqlx::query_scalar("select contenu::text from colis where id = $1")
+        .bind(colis)
+        .fetch_one(&mut *transaction)
+        .await?;
+    let contenu: BTreeMap<String, f64> =
+        serde_json::from_str(&texte).map_err(|_| ErreurApi::Invalide("colis"))?;
+    let numero_convoi = usize::try_from(numero_convoi).unwrap_or(usize::MAX);
+    let d = base.donnees();
+    let (issue, mut combat) = moteur::pillages::partir_convoi(
+        d,
+        ici,
+        &mut base,
+        flotte,
+        &course.to_string(),
+        &cible.2,
+        (&convoi, numero_convoi),
+        &route,
+        &contenu,
+        instant,
+    )
+    .map_err(regle)?;
+    if let Some(i) = combat.interception.as_mut() {
+        i.intercepteur = moi.2.clone();
+        i.pillard = cible.2.clone();
+        i.planete_pillard = cible.3.clone();
+        i.cible = route_gare(&base_cible, numero_convoi);
+        i.planete = planete.clone();
+    }
+    // Le convoi garde le combat qui l'attend.
+    if let Some(c) = base_cible
+        .flottes
+        .get_mut(numero_convoi)
+        .and_then(|f| f.colis.as_mut())
+    {
+        c.attaque = Some(combat);
+    }
+    let butin_kg = base
+        .flottes
+        .get(flotte)
+        .and_then(|f| f.saut.as_ref())
+        .and_then(|s| s.pillage.as_ref())
+        .map_or(0.0, |p| moteur::raids::kg_pille(base.donnees(), &p.butin));
+    sqlx::query(
+        "insert into pillages (course, planete, attaquant, flotte, logistic, depart, rencontre, pille, butin_kg) \
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+    )
+    .bind(course)
+    .bind(&planete)
+    .bind(moi.0)
+    .bind(i32::try_from(flotte).unwrap_or(0))
+    .bind(cible.0)
+    .bind(instant)
+    .bind(issue.rencontre)
+    .bind(issue.pille)
+    .bind(butin_kg)
+    .execute(&mut *transaction)
+    .await?;
+    enregistrer(&mut transaction, cible.0, &base_cible).await?;
+    enregistrer(&mut transaction, moi.0, &base).await?;
+    transaction.commit().await?;
+    Ok(Json(ReponseBase {
+        nom: moi.2.clone(),
+        planete: moi.3.clone(),
+        etat: base,
+        maintenant: instant,
+        vitesse: horloge.vitesse(),
+        temps_reglable: temps_reglable(etat, connecte),
+    }))
+}
+
+/// La gare vers laquelle va le convoi.
+fn route_gare(base: &moteur::etat::EtatBase, numero: usize) -> String {
+    base.flottes
+        .get(numero)
+        .and_then(|f| f.colis.as_ref())
+        .map(|c| c.gare.clone())
+        .unwrap_or_default()
 }
 
 /// D958 : le préfixe d'un train de la Capitale dans `TrainVu::course` et `DemandePillage::course`.
@@ -289,6 +499,11 @@ pub async fn piller(
     let cle = format!("pillage:{}", connecte.compte_id);
     if !etat.limites.autoriser(&cle, 30, Duration::from_secs(60)) {
         return Err(ErreurApi::TropDeDemandes);
+    }
+    // D960 : un convoi de colis.
+    if let Some(c) = demande.course.strip_prefix(CONVOI) {
+        let c = Uuid::parse_str(c).map_err(|_| ErreurApi::Invalide("course"))?;
+        return piller_convoi(&etat, &connecte, demande.flotte, c).await;
     }
     // D958 : un train de la Capitale.
     if let Some(lot) = demande.course.strip_prefix(CAPITALE) {
@@ -580,13 +795,25 @@ pub async fn intercepter(
         _ => return Err(regle(Refus::PilleurParti)),
     };
     let flotte_pilleur = usize::try_from(flotte_pilleur).unwrap_or(usize::MAX);
+    // D960 : un convoi visé (une flotte qui porte un colis) : son expéditeur est verrouillé aussi.
+    let convoi: Option<(Uuid, i32)> = match course {
+        Some(c) => sqlx::query_as(
+            "select expediteur, flotte from courses where id = $1 and etat = 'depot' and flotte is not null \
+             and expediteur is not null",
+        )
+        .bind(c)
+        .fetch_optional(&mut *transaction)
+        .await?,
+        None => None,
+    };
     type Ligne = (Uuid, Uuid, String, String, String, i64, i16, i64);
     let lignes: Vec<Ligne> = sqlx::query_as(
         "select id, compte_id, nom, planete, etat::text, decalage_s, vitesse, vitesse_depuis \
-         from bases where compte_id = $1 or id = $2 order by id for update",
+         from bases where compte_id = $1 or id = $2 or id = $3 order by id for update",
     )
     .bind(connecte.compte_id)
     .bind(attaquant)
+    .bind(convoi.map(|c| c.0))
     .fetch_all(&mut *transaction)
     .await?;
     let moi = lignes
@@ -683,6 +910,30 @@ pub async fn intercepter(
             .bind(attaquant)
             .execute(&mut *transaction)
             .await?;
+        }
+        // D960 : le convoi n'est plus attaqué.
+        if let Some((expediteur, numero)) = convoi.filter(|c| c.0 == moi.0) {
+            // L'expéditeur a lui-même coupé la route du pilleur de son convoi.
+            if let Some(c) = usize::try_from(numero)
+                .ok()
+                .and_then(|n| base.flottes.get_mut(n))
+                .and_then(|f| f.colis.as_mut())
+            {
+                c.attaque = None;
+            }
+            let _ = expediteur;
+        } else if let Some((expediteur, numero)) = convoi {
+            if let Some(l) = lignes.iter().find(|l| l.0 == expediteur) {
+                let mut base_convoi = lire_etat(&l.4)?;
+                if let Some(c) = usize::try_from(numero)
+                    .ok()
+                    .and_then(|n| base_convoi.flottes.get_mut(n))
+                    .and_then(|f| f.colis.as_mut())
+                {
+                    c.attaque = None;
+                }
+                enregistrer(&mut transaction, l.0, &base_convoi).await?;
+            }
         }
         // D958 : le train de la Capitale garde son lot.
         if let Some(l) = lot.and_then(|l| u64::try_from(l).ok()) {

@@ -115,7 +115,7 @@ pub struct DemandeExpedier {
 }
 
 /// D959 : une course portée par une flotte attend en dépôt, à cette heure-là, que la flotte l'ait déposée.
-const PAS_ENCORE: i64 = 4_000_000_000_000_000;
+pub(crate) const PAS_ENCORE: i64 = 4_000_000_000_000_000;
 
 #[derive(Deserialize, TS)]
 #[ts(export)]
@@ -199,19 +199,36 @@ pub(crate) async fn avancer(
             continue;
         };
         if depot.perdu {
-            let fait =
-                sqlx::query("update courses set etat = 'perdue' where id = $1 and etat = 'depot'")
-                    .bind(id)
-                    .execute(&mut *c)
-                    .await?;
+            // D960 : pillé en route, la course est pillée (pas de remboursement) ; perdu, elle est perdue (rendue).
+            let (etat_course, etat_colis, evenement) = if depot.pille {
+                ("pillee", "pille", "pille")
+            } else {
+                ("perdue", "perdu", "perdu_en_route")
+            };
+            let voleur: Option<Uuid> = if depot.pille {
+                sqlx::query_scalar(
+                    "select attaquant from pillages where course = $1 and pille order by id desc limit 1",
+                )
+                .bind(id)
+                .fetch_optional(&mut *c)
+                .await?
+                .flatten()
+            } else {
+                expediteur
+            };
+            let fait = sqlx::query("update courses set etat = $2 where id = $1 and etat = 'depot'")
+                .bind(id)
+                .bind(etat_course)
+                .execute(&mut *c)
+                .await?;
             if fait.rows_affected() == 1 {
                 let t = Transition {
                     colis,
                     depuis: &["vers_gare"],
-                    vers: "perdu",
+                    vers: etat_colis,
                     lieu: "route",
-                    evenement: "perdu_en_route",
-                    acteur: expediteur,
+                    evenement,
+                    acteur: voleur,
                     instant: depot.instant,
                     detail: "",
                 };

@@ -3,4 +3,8 @@
 /**
  * D959 : un colis déposé en gare par une flotte (ou perdu en route), à l'instant dit.
  */
-export type ColisDepose = { colis: string, instant: number, perdu: boolean, };
+export type ColisDepose = { colis: string, instant: number, perdu: boolean, 
+/**
+ * D960 : perdu parce que pillé (la course ne rend pas son prix).
+ */
+pille: boolean, };
