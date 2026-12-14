@@ -43,6 +43,11 @@ pub struct ReglesTrain {
     pub charge_pct: f64,
     /// D951 : tourelles qu'il peut porter.
     pub tourelles_max: usize,
+    /// D952 : au combat, la motrice : son blindage (comme celui d'un véhicule) et son armure.
+    pub blindage: f64,
+    pub armure: crate::armes::Armure,
+    /// D952 : munitions à bord, au plus (kg).
+    pub munitions_max_kg: f64,
     /// Les lignes ne vont pas en ligne droite : la distance à vol d'oiseau, multipliée.
     pub detour: f64,
     /// Ce que porte un wagon (kg).
@@ -297,6 +302,9 @@ pub struct Train {
     /// D951 : les tourelles montées dessus.
     #[serde(default)]
     pub tourelles: Vec<String>,
+    /// D952 : les munitions à bord, pour ses tourelles.
+    #[serde(default)]
+    pub munitions: BTreeMap<String, f64>,
 }
 
 /// Une course du train : d'une gare à l'autre, avec un envoi.
@@ -361,9 +369,14 @@ fn duree_vitesse_s(d: &Donnees, kmh: f64, de: &str, vers: &str) -> i64 {
     }
 }
 
-/// D951 : le poids de ses tourelles.
+/// D951 : le poids de ses tourelles ; D952 : et de ses munitions.
 pub fn tourelles_kg(d: &Donnees, train: &Train) -> f64 {
-    train.tourelles.iter().map(|t| d.poids_kg(t)).sum()
+    train.tourelles.iter().map(|t| d.poids_kg(t)).sum::<f64>()
+        + train
+            .munitions
+            .iter()
+            .map(|(o, q)| q * d.poids_kg(o))
+            .sum::<f64>()
 }
 
 /// D951 (D948 : « sa vitesse dépend de son chargement ») : sa vitesse quand il porte `poids` kg ; ses tourelles
@@ -488,6 +501,7 @@ pub fn mettre_en_service(
         courses: Vec::new(),
         pieces,
         tourelles: Vec::new(),
+        munitions: BTreeMap::new(),
     });
     Ok(())
 }
@@ -527,6 +541,9 @@ pub fn ranger(d: &Donnees, etat: &mut EtatBase, instant: i64) -> Result<(), Refu
     for p in train.pieces.iter().chain(&train.tourelles) {
         etat.ajouter(p, 1.0);
     }
+    for (objet, &kg) in &train.munitions {
+        etat.ajouter(objet, kg);
+    }
     etat.ajouter(&r.wagon, f64::from(train.wagons));
     Ok(())
 }
@@ -552,6 +569,58 @@ pub fn monter_tourelle(
     actions::prendre(etat, objet, 1.0)?;
     if let Some(train) = etat.train.as_mut() {
         train.tourelles.push(objet.to_string());
+    }
+    Ok(())
+}
+
+/// D952 : règle à `kg` les munitions `objet` à bord du train à l'arrêt : le surplus est pris à l'Entrepôt, le reste
+/// y revient.
+pub fn regler_munitions(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    objet: &str,
+    kg: f64,
+    instant: i64,
+) -> Result<(), Refus> {
+    logistic(etat)?;
+    let train = libre(etat, instant)?;
+    let est_munition = d
+        .flottes
+        .tourelles
+        .familles
+        .iter()
+        .any(|f| format!("munitions_{}", f.id) == objet);
+    if !est_munition || !kg.is_finite() || kg < 0.0 {
+        return Err(Refus::DemandeInvalide);
+    }
+    let avant = train.munitions.get(objet).copied().unwrap_or(0.0);
+    let autres: f64 = train
+        .munitions
+        .iter()
+        .filter(|(o, _)| o.as_str() != objet)
+        .map(|(_, q)| q)
+        .sum();
+    if autres + kg > d.ligues.train.munitions_max_kg + 1e-6 {
+        return Err(Refus::PlusDePlace);
+    }
+    if kg > avant {
+        if etat.stock(objet) + 1e-6 < kg - avant {
+            return Err(Refus::ObjetAbsent);
+        }
+        actions::prendre(etat, objet, kg - avant)?;
+    } else if kg < avant {
+        let rendu = (avant - kg) * d.poids_kg(objet);
+        if etat.poids_entrepot_kg(d) + rendu > actions::limite_entrepot_kg(d, etat) + 1e-6 {
+            return Err(Refus::EntrepotPlein);
+        }
+        etat.ajouter(objet, avant - kg);
+    }
+    if let Some(train) = etat.train.as_mut() {
+        if kg <= 1e-9 {
+            train.munitions.remove(objet);
+        } else {
+            train.munitions.insert(objet.to_string(), kg);
+        }
     }
     Ok(())
 }
@@ -1086,6 +1155,37 @@ mod tests {
         etat.flottes[tous - 1].vaisseaux.clear();
         ranger(d, &mut etat, arrivee).unwrap();
         assert_eq!(etat.stock("locomotive"), 1.0);
+    }
+
+    /// D952 : les munitions à bord, réglées en gare : prises à l'Entrepôt, rendues, plafonnées, comptées dans la charge.
+    #[test]
+    fn les_munitions_du_train() {
+        let d = donnees();
+        let r = &d.ligues.train;
+        let mut etat = logisticien();
+        mettre_en_service(d, &mut etat, 1, T0).unwrap();
+        let vide = vitesse_kmh(d, etat.train.as_ref().unwrap(), 0.0);
+        assert_eq!(
+            regler_munitions(d, &mut etat, "plaque", 10.0, T0),
+            Err(Refus::DemandeInvalide)
+        );
+        assert_eq!(
+            regler_munitions(d, &mut etat, "munitions_laser", 50.0, T0),
+            Err(Refus::ObjetAbsent)
+        );
+        etat.ajouter("munitions_laser", 1_000.0);
+        etat.ajouter("munitions_obus", 1_000.0);
+        regler_munitions(d, &mut etat, "munitions_laser", 300.0, T0).unwrap();
+        assert_eq!(etat.stock("munitions_laser"), 700.0);
+        assert_eq!(
+            regler_munitions(d, &mut etat, "munitions_obus", r.munitions_max_kg, T0),
+            Err(Refus::PlusDePlace)
+        );
+        assert!(vitesse_kmh(d, etat.train.as_ref().unwrap(), 0.0) < vide);
+        regler_munitions(d, &mut etat, "munitions_laser", 100.0, T0).unwrap();
+        assert_eq!(etat.stock("munitions_laser"), 900.0);
+        ranger(d, &mut etat, T0).unwrap();
+        assert_eq!(etat.stock("munitions_laser"), 1_000.0);
     }
 
     /// D951 : le cadeau d'adhésion Logistic est le plan du châssis, qui se fait au Chantier ; le moteur rail, chez les

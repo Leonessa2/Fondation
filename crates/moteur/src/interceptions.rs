@@ -698,6 +698,7 @@ mod tests {
             resolu: true,
             zone: None,
             raid: Some(raid.clone()),
+            pillage: None,
         });
         f.soute.insert("ferrite".into(), 50.0);
         f.soute.insert("munitions_uv".into(), 20.0);

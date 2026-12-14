@@ -65,6 +65,11 @@ wagon = "wagon"
 vitesse_kmh = 300.0
 charge_pct = 40.0
 tourelles_max = 4
+# D952 : au combat, la motrice (sans arme : ses tourelles tirent, avec les munitions à bord, et la gardent) ; elle
+# tombe : le train est pillé. PROVISOIRE (Q-K164) : blindage, armure, munitions à bord.
+blindage = 120.0
+armure = "lourde"
+munitions_max_kg = 400.0
 detour = 1.2
 wagon_kg = 20000.0
 wagons_max = 8

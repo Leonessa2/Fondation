@@ -52,6 +52,7 @@ pub mod marche_noir;
 pub mod marees;
 pub mod modules_ligne;
 pub mod parlement;
+pub mod pillages;
 pub mod raids;
 pub mod recyclage;
 pub mod regions;

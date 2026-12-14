@@ -383,3 +383,48 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
   - Serveur 95 + 36.
   - Essai : tourelle laser montée sur le train d'EssaiVue ; 299 km/h à vide, 180 plein ; une seule flotte dans la barre.
 - Choix PROVISOIRES : Q-K163.
+
+**D952 · 14/12/2026 · Lot 3b de la refonte du train : le pillage des trains par les autres planètes** (Jonathan, 12/12 : « oui lot 3b » ; cadre D948 : « visible et attaquable par les autres planètes, mais rapide » ; « pillé : l'expéditeur perd son colis sans remboursement, le Logistic n'est pas payé, le voleur gagne »).
+
+**Voir un train**
+- Depuis la carte d'une autre planète, un colon voit les trains chargés d'une course : leur ligne, l'heure où ils arrivent, leur poids et leurs tourelles. Jamais leur contenu (`GET /api/trains/{planete}`).
+- Un colon ne voit pas les trains de sa propre planète par ce moyen.
+
+**L'attaquer**
+- Il faut être Major, comme pour un raid, et avoir une flotte armée en escale sur cette planète (« Piller avec … », `POST /api/piller-train`).
+- La flotte doit atteindre un point de la ligne avant que le train y passe. Sinon, refus « train trop rapide ».
+- Partie piller, la flotte n'est plus en escale : elle ne peut ni raider, ni rentrer, ni repartir piller (refus « flotte occupée »).
+
+**Le combat**
+- Il se joue au départ, à l'identique, car le train ne change plus en route ; ses suites ne tombent qu'à l'heure de la rencontre.
+- Le train combat avec sa motrice et ses tourelles.
+  - La motrice n'a pas d'arme. Son blindage est de 120 et son armure lourde.
+  - Chaque tourelle tire avec les munitions à bord et garde la motrice : tant qu'une tourelle tient, la motrice est moins touchée.
+- Le train est pillé si sa motrice tombe pendant le combat ; sinon, il passe.
+
+**Les suites, à l'heure de la rencontre**
+- Pour la flotte : blessures, munitions brûlées, message au Canal Radio. Si le train est pillé, sa soute prend ce qui y tient du colis. À 0 %, elle est rapatriée, soute perdue.
+- Pour la course et le colis : la course passe « pillée » et le colis « pillé », inscrit dans son historique avec le voleur.
+  - L'expéditeur n'est pas remboursé et le Logistic n'est pas payé.
+  - Les munitions tirées par les tourelles sont ôtées du train dès l'attaque.
+- Chaque attaque, pillée ou repoussée, est gardée dans la table `pillages` (migration 0046). On ne peut ni l'effacer, ni la changer.
+
+**Les munitions à bord**
+- Le Logistic règle en gare, à l'arrêt, les munitions à bord, jusqu'à 400 kg (Quai, « Ton train »).
+- Elles sont prises à l'Entrepôt ou y reviennent, comptent dans la charge, et reviennent toutes à l'Entrepôt quand on range le train.
+
+**Pas encore**
+- Le Logistic n'a pas de message au Canal Radio quand son train est attaqué ; il voit la course pillée et l'historique du colis.
+- Pas de replay du combat.
+- Les lignes, les dégâts des Superviseurs, les péages et l'abonnement (lot 4) ; les trains de la Capitale (lot 5).
+
+**Tests**
+- Moteur 532 : rencontre, pillage, train trop rapide, flotte hors escale, tourelles qui défendent, butin limité à la soute, munitions du train.
+- Serveur 98 + 37 : le parcours `un_train_pille_par_une_autre_planete` couvre :
+  - la liste des trains vue d'une autre planète, et vide chez soi ;
+  - le pillage et le refus d'un second ;
+  - la course et le colis pillés, l'historique, personne payé ni remboursé ;
+  - le butin dans la soute à la rencontre, le message du Canal Radio, l'effacement refusé.
+- Essai : munitions laser réglées à bord du train d'EssaiVue (200 kg).
+- Le parcours d'attaque n'a pas été joué au navigateur : il faut un compte sur une autre planète en escale.
+- Choix PROVISOIRES : Q-K164.

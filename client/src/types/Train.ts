@@ -24,4 +24,8 @@ pieces: Array<string>,
 /**
  * D951 : les tourelles montées dessus.
  */
-tourelles: Array<string>, };
+tourelles: Array<string>, 
+/**
+ * D952 : les munitions à bord, pour ses tourelles.
+ */
+munitions: { [key in string]: number }, };

@@ -1205,6 +1205,8 @@
       "course_prise": "Cette course n’est plus à prendre : un autre l’a prise, elle est réservée à un autre Logistic, ou le service public s’en charge.",
       "retrait_interdit": "Tu ne peux pas retirer ce colis : l’expéditeur ne l’a pas laissé à toi.",
       "emplacement_train_pris": "Le train prend ton dernier emplacement de flotte : une flotte y est formée, rends d’abord ses véhicules au hangar.",
+      "flotte_occupee": "Cette flotte est déjà partie raider ou piller.",
+      "train_trop_rapide": "Ta flotte n’atteint aucun point de sa ligne avant lui : le train est trop rapide, ou il arrive trop tôt.",
       "outil_deja_pose": "Cet outil est déjà posé.",
       "regulateur_requis": "Le mode AUTO demande un Régulateur.",
       "installation_en_cours": "Une installation est en cours sur cette ligne : patiente un instant.",
@@ -3199,6 +3201,7 @@
       "etats": {
         "pret": "prêt à la base",
         "vers_gare": "porté à la gare",
+        "pille": "pillé",
         "en_course": "en course",
         "en_gare": "en gare",
         "livre": "livré",
@@ -3219,8 +3222,17 @@
         "livre_en_gare": "Arrivé en gare",
         "course_annulee": "Course annulée, il attend à la gare de départ",
         "retire": "Retiré, un cargo le rapporte",
-        "seconde_main": "Jamais retiré : parti à la seconde main"
+        "seconde_main": "Jamais retiré : parti à la seconde main",
+        "pille": "Pillé en route par une flotte d’une autre planète"
       }
+    },
+    "pillage": {
+      "nom": "Train de {logistic}",
+      "texte": "{de} → {vers} · {poids} · {n} tourelle(s) · arrivée dans {temps}. Ce qu’il porte est scellé.",
+      "piller": "Piller avec {nom}",
+      "parti": "{nom} part couper la route du train de {logistic}.",
+      "en_route": "{nom} le rencontre dans {temps}.",
+      "aide": "Ta flotte doit atteindre un point de sa ligne avant lui : le train est rapide. Ses tourelles gardent la motrice ; si elle tombe, ta soute prend ce qui y tient du colis. L’expéditeur n’est pas remboursé, le Logistic n’est pas payé."
     },
     "courses": {
       "titre": "Courses",
@@ -3266,7 +3278,8 @@
         "arrivee": "En gare à {gare}, à retirer encore {temps}",
         "annulee": "Annulée : à reprendre à {gare} encore {temps}",
         "retiree": "Retirée",
-        "seconde_main": "Jamais retirée : partie à la seconde main"
+        "seconde_main": "Jamais retirée : partie à la seconde main",
+        "pillee": "Pillée en route par une autre planète : le colis est perdu"
       },
       "miennes": "Tes courses · {n}",
       "a_retirer": "À faire chercher · {n}",
@@ -3303,6 +3316,11 @@
       "monter": "Monter",
       "demonter": "Démonter",
       "tourelle_montee": "Tourelle montée sur le train.",
+      "munitions_bord": "Munitions à bord · {kg} / {max}",
+      "munition": "Munitions",
+      "kg_bord": "À bord (kg)",
+      "regler": "Régler",
+      "munitions_reglees": "Munitions du train réglées.",
       "tourelle_demontee": "Tourelle rangée à l’Entrepôt.",
       "sans_train_court": "Pas de train",
       "wagons": "Wagons",
@@ -5468,6 +5486,9 @@
       "raid_subi": "{attaquant} a raidé la base : état {pct} %.",
       "raid_subi_pille": "{attaquant} a raidé la base : état {pct} %, {kg} de minerai pillés.",
       "raid_mene": "{nom} a raidé {cible} : rien pillé, la colonie reste au-dessus du seuil.",
+      "train_pille": "{nom} a pillé le train de {logistic} : {kg} dans la soute.",
+      "train_repousse": "{nom} a attaqué le train de {logistic} : ses tourelles l’ont gardé, il passe.",
+      "train_detruite": "{nom} brisée par le train de {logistic} : flotte à 0 %, soute perdue, rapatriement à la base.",
       "raid_mene_pille": "{nom} a raidé {cible} : {kg} de minerai pillés, dans la soute.",
       "raid_mene_detruite": "{nom} repoussée par {cible} : flotte à 0 %, soute perdue, rapatriement à la base. Ordre des Bénédictrices : « Ramenez-la, on l’absoudra. »",
       "raid_prime": "{texte} Prime touchée : +{tx} TX.",

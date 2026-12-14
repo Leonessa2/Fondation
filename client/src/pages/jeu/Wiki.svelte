@@ -237,6 +237,14 @@
       tourelles (jusqu’à {c.ligues.train.tourelles_max}, montées en gare) comptent dans la charge.
     </p>
     <p class="note">
+      <b>Le pillage des trains</b> (D952) : un colon Major d’une autre planète voit, depuis sa carte, les trains chargés
+      d’une course (leur ligne, leur poids, leurs tourelles, jamais leur contenu). Une flotte armée en escale part leur
+      couper la route : elle doit atteindre un point de la ligne avant le train, qui est rapide. Les tourelles du train
+      tirent avec les munitions à bord (jusqu’à {nombre(c.ligues.train.munitions_max_kg)} kg, réglées en gare) et gardent la
+      motrice. Si elle tombe, la course est pillée à l’heure de la rencontre : l’expéditeur perd son colis sans
+      remboursement, le Logistic n’est pas payé, et la flotte emporte ce qui tient dans sa soute.
+    </p>
+    <p class="note">
       <b>Le train ravitaille le front</b> (D946) : depuis le Quai, un Logistic charge munitions, carburant et plaques de son
       Entrepôt ; le train file à la gare du Superviseur le plus proche du bastion, qui le livre. Seul ce qui tient dans le dépôt
       part. Il touche la <b>prime entière</b> et le civisme, comme s’il l’avait portée lui-même, sans acheminement à payer.

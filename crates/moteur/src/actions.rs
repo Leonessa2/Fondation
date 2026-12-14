@@ -404,6 +404,11 @@ pub enum Action {
     DemonterTourelleTrain {
         position: usize,
     },
+    /// D952 : régler les munitions à bord du train à l'arrêt (prises à l'Entrepôt ou rendues).
+    MunitionsTrain {
+        objet: String,
+        kg: f64,
+    },
     /// D946 : le train ravitaille un bastion depuis l'Entrepôt (ligue Logistic).
     RavitaillerBastionTrain {
         bastion: usize,
@@ -742,6 +747,10 @@ pub enum Refus {
     RetraitInterdit,
     /// D951 : le train prend le dernier emplacement de flotte, et une flotte y est formée.
     EmplacementTrainPris,
+    /// D952 : la flotte est déjà partie raider ou piller.
+    FlotteOccupee,
+    /// D952 : la flotte n'atteint aucun point de la ligne avant le train.
+    TrainTropRapide,
 }
 
 impl Refus {
@@ -2279,6 +2288,7 @@ fn appliquer(
                 resolu: false,
                 zone: None,
                 raid: None,
+                pillage: None,
             });
             Ok(())
         }
@@ -2691,6 +2701,7 @@ fn appliquer(
                 resolu: true,
                 zone: None,
                 raid: None,
+                pillage: None,
             });
             Ok(())
         }
@@ -3092,6 +3103,9 @@ fn appliquer(
         }
         Action::DemonterTourelleTrain { position } => {
             crate::fret::demonter_tourelle(d, etat, *position, maintenant)
+        }
+        Action::MunitionsTrain { objet, kg } => {
+            crate::fret::regler_munitions(d, etat, objet, *kg, maintenant)
         }
         Action::RavitaillerBastionTrain {
             bastion,

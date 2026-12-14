@@ -305,6 +305,7 @@ mod tests {
             resolu: true,
             zone: None,
             raid: None,
+            pillage: None,
         });
         assert_eq!(retour(&etat, 0, 100), Retour::Escale { ville });
         let s = etat.flottes[0].saut.as_mut().unwrap();

@@ -218,6 +218,14 @@ pub enum Evenement {
         base_pct: f64,
         pille_kg: f64,
     },
+    /// D952 : une flotte a attaqué le train d'un Logistic : pillé ou non, ce qu'elle emporte, à 0 % ou non.
+    TrainPille {
+        flotte: usize,
+        logistic: String,
+        pille: bool,
+        pille_kg: f64,
+        flotte_detruite: bool,
+    },
     /// Une flotte revient de son raid (D685) : pillage, flotte à 0 %, prime touchée (D673).
     RaidMene {
         flotte: usize,

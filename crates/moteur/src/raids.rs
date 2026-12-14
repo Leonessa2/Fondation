@@ -570,6 +570,7 @@ mod tests {
             resolu: true,
             zone: None,
             raid: None,
+            pillage: None,
         });
         f
     }

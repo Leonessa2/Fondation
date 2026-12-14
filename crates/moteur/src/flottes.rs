@@ -494,6 +494,10 @@ pub struct Saut {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub raid: Option<crate::raids::RaidEnRoute>,
+    /// D952 : en escale, la flotte est partie piller un train de la planète.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub pillage: Option<crate::pillages::PillageTrain>,
 }
 
 /// Un nombre de 0 à 100, toujours le même pour un même saut : l'issue de l'approche ne se
@@ -619,11 +623,14 @@ impl Flotte {
             && trajets::distance(self.position, lieu) <= d.flottes.regles.portee_u
     }
 
-    /// La Métropole d'une autre planète où la flotte est en escale à cet instant (pas partie en raid, D685).
+    /// La Métropole d'une autre planète où la flotte est en escale à cet instant (pas partie en raid, D685, ni piller
+    /// un train, D952).
     pub fn escale(&self, instant: i64) -> Option<&str> {
         self.saut
             .as_ref()
-            .filter(|s| !s.retour && s.arrivee <= instant && s.raid.is_none())
+            .filter(|s| {
+                !s.retour && s.arrivee <= instant && s.raid.is_none() && s.pillage.is_none()
+            })
             .map(|s| s.ville.as_str())
     }
 

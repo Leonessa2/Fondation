@@ -232,3 +232,14 @@ Ajouter les nouvelles questions de Code À LA FIN de ce fichier.
 6. Une ancienne locomotive vaut un châssis et un moteur.
 
 Faut-il plus de tourelles par wagon, ou qu'un Logistic puisse acheter un autre plan quelque part ?
+
+**Q-K164 · 14/12/2026 · Le pillage des trains (D952)** — Choix provisoires :
+1. Il faut être Major pour piller, comme pour un raid.
+2. Le combat se joue au départ, et ses suites tombent à la rencontre.
+3. La motrice : blindage 120, armure lourde. Les tourelles la gardent.
+4. Les munitions à bord vont jusqu'à 400 kg.
+5. Le voleur prend ce qui tient dans sa soute ; le reste est perdu.
+6. Le Logistic n'a pas de message au Canal Radio.
+7. Pas de prime sur la tête du pilleur, ni d'interception par la planète du train.
+
+Faut-il que la planète du train puisse défendre son train (escorte, interception du pilleur) ?

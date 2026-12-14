@@ -254,13 +254,43 @@ pub(crate) async fn avancer(
             tresor += prix;
         }
     }
+    // 3a. D952 : une flotte d'une autre planète a fait tomber la motrice : le colis est pris. L'expéditeur n'est pas
+    //     remboursé, le Logistic n'est pas payé (le voleur a déjà son butin, sur sa flotte).
+    let pillees: Vec<(Uuid, Uuid, i64, Option<Uuid>)> = sqlx::query_as(
+        "select id, colis, pille_le, pille_par from courses \
+         where planete = $1 and etat = 'prise' and pille_le <= $2 for update",
+    )
+    .bind(planete)
+    .bind(instant)
+    .fetch_all(&mut *c)
+    .await?;
+    for (id, colis, pille_le, voleur) in pillees {
+        let fait =
+            sqlx::query("update courses set etat = 'pillee' where id = $1 and etat = 'prise'")
+                .bind(id)
+                .execute(&mut *c)
+                .await?;
+        if fait.rows_affected() == 1 {
+            let t = Transition {
+                colis,
+                depuis: &["en_course"],
+                vers: "pille",
+                lieu: "train",
+                evenement: "pille",
+                acteur: voleur,
+                instant: pille_le,
+                detail: "",
+            };
+            transition(&mut *c, &t, Refus::ColisAbsent).await?;
+        }
+    }
     // 3. Le train l'a livrée. S'il est en retard sur le délai (ce qui ne devrait pas arriver), le service public
     //    finit la course et le Logistic n'est pas payé.
     type Prise = (Uuid, Uuid, i64, i64, Option<Uuid>, i64, String, String);
     let prises: Vec<Prise> = sqlx::query_as(
         "select id, colis, arrivee, limite_livraison, transporteur, prix_tx, gare_depart, gare_arrivee \
-         from courses where planete = $1 and etat = 'prise' and (arrivee <= $2 or limite_livraison <= $2) \
-         for update",
+         from courses where planete = $1 and etat = 'prise' and pille_le is null \
+         and (arrivee <= $2 or limite_livraison <= $2) for update",
     )
     .bind(planete)
     .bind(instant)
@@ -393,7 +423,7 @@ pub(crate) async fn payer(
 ) -> Resultat<()> {
     let prix: Vec<i64> = sqlx::query_scalar(
         "update courses set paye = true where transporteur = $1 and not paye \
-         and etat in ('prise', 'arrivee', 'retiree', 'seconde_main') \
+         and etat in ('prise', 'arrivee', 'retiree', 'seconde_main') and pille_le is null \
          and arrivee <= $2 and arrivee <= limite_livraison returning prix_tx",
     )
     .bind(base_id)

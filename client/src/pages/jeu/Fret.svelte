@@ -43,7 +43,11 @@
     (enStockN(regles.chassis) >= 1 && enStockN(regles.moteur) >= 1) || enStockN(regles.locomotive) >= 1,
   );
   // D951 : sa vitesse selon sa charge (ses tourelles comptent).
-  const poidsTourelles = $derived((train?.tourelles ?? []).reduce((s, o) => s + (fiche(o)?.poids_kg ?? 0), 0));
+  // D952 : ses munitions à bord comptent aussi.
+  const poidsTourelles = $derived(
+    (train?.tourelles ?? []).reduce((s, o) => s + (fiche(o)?.poids_kg ?? 0), 0) +
+      Object.entries(train?.munitions ?? {}).reduce((s, [o, kg]) => s + (kg as number) * (fiche(o)?.poids_kg ?? 1), 0),
+  );
   const vitesse = (kg: number) =>
     regles.vitesse_kmh * (1 - (regles.charge_pct / 100) * Math.min(1, (kg + poidsTourelles) / Math.max(1, capacite)));
   const tourellesStock = $derived(
@@ -53,6 +57,17 @@
       .sort((a, b) => nomObjet(a).localeCompare(nomObjet(b))),
   );
   let tourelle = $state('');
+  // D952 : les munitions à bord, pour les tourelles du train.
+  const sortesMunitions = catalogue.flottes.tourelles.famille.map((f) => `munitions_${f.id}`);
+  let munition = $state(sortesMunitions[0] ?? '');
+  let kgMunition = $state(0);
+  const aBord = $derived(Object.entries(train?.munitions ?? {}) as [string, number][]);
+  const totalABord = $derived(aBord.reduce((s, [, kg]) => s + kg, 0));
+  /** Le champ prend ce qui est à bord quand on choisit une munition, pas à chaque rafraîchissement de la base. */
+  function choisirMunition(o: string) {
+    munition = o;
+    kgMunition = (train?.munitions as Record<string, number> | undefined)?.[o] ?? 0;
+  }
   $effect(() => {
     if (!tourellesStock.includes(tourelle)) tourelle = tourellesStock[0] ?? '';
   });
@@ -250,6 +265,24 @@
               </li>
             {/each}
           </ul>
+        {/if}
+        {#if train.tourelles.length > 0}
+          <h4>{remplir(t.munitions_bord, { kg: poids(totalABord), max: poids(regles.munitions_max_kg) })}</h4>
+          {#if aBord.length > 0}
+            <p class="note">{aBord.map(([o, kg]) => `${nomObjet(o)} : ${poids(kg)}`).join(' · ')}</p>
+          {/if}
+          <div class="rangee">
+            <select value={munition} onchange={(e) => choisirMunition(e.currentTarget.value)} aria-label={t.munition}>
+              {#each sortesMunitions as o (o)}<option value={o}>{nomObjet(o)} · {poids(enStockN(o))}</option>{/each}
+            </select>
+            <label>{t.kg_bord} <input type="number" min="0" step="10" bind:value={kgMunition} /></label>
+            <button
+              class="btn sm"
+              disabled={jeu.occupe || train.libre_a > maintenant}
+              onclick={() => void agir({ type: 'munitions_train', objet: munition, kg: Number(kgMunition) || 0 }, t.munitions_reglees)}
+              >{t.regler}</button
+            >
+          </div>
         {/if}
         {#if train.tourelles.length < regles.tourelles_max}
           {#if tourellesStock.length === 0}

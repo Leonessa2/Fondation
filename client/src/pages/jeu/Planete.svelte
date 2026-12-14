@@ -49,7 +49,7 @@
   import type { Butin } from '../../types/Butin';
   import type { CampNoir } from '../../types/CampNoir';
   import type { Flotte } from '../../types/Flotte';
-  import { de, dureeJeu, dureeJeuReel, nombre, rebours, remplir } from '../../lib/format';
+  import { de, dureeJeu, dureeJeuReel, nombre, poids, rebours, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
   import { fondDe, tuilesDe } from '../../lib/images-carte';
@@ -71,6 +71,7 @@
   import { dessinVibration } from '../../lib/vibration-ver';
   import type { Trajet } from '../../types/Trajet';
   import type { Voisin } from '../../types/Voisin';
+  import type { TrainVu } from '../../types/TrainVu';
   import type { VueBase } from '../../types/VueBase';
   import MarcheVille from './MarcheVille.svelte';
   import Ordres from './Ordres.svelte';
@@ -151,6 +152,43 @@
       })
       .catch(() => (colonies = []));
   });
+  // D952 : les trains chargés d'une course sur la planète visitée ; une flotte en escale peut en piller un.
+  const tp = textes.jeu.pillage;
+  let trainsVus = $state<TrainVu[]>([]);
+  $effect(() => {
+    if (!visite || !libreCarte) return;
+    const visitee = planete;
+    const lireTrains = () =>
+      void api
+        .trains(visitee)
+        .then((r) => {
+          if (visitee === planete) trainsVus = r.trains;
+        })
+        .catch(() => (trainsVus = []));
+    lireTrains();
+    const minuteur = setInterval(lireTrains, 30_000);
+    return () => clearInterval(minuteur);
+  });
+  /** Où est un train à cet instant, sur sa ligne (en gare avant son départ). */
+  function placeTrain(tv: TrainVu, quand: number): Point {
+    const part = Math.min(1, Math.max(0, (quand - tv.depart) / Math.max(1, tv.arrivee - tv.depart)));
+    return [tv.point_de[0] + (tv.point_vers[0] - tv.point_de[0]) * part, tv.point_de[1] + (tv.point_vers[1] - tv.point_de[1]) * part];
+  }
+  function texteTrain(tv: TrainVu): string {
+    return remplir(tp.texte, {
+      de: nomStructure(tv.de),
+      vers: nomStructure(tv.vers),
+      poids: poids(tv.poids_kg),
+      n: tv.tourelles,
+      temps: dureeJeuReel(Math.max(0, tv.arrivee - instant)),
+    });
+  }
+  async function pillerTrain(numero: number, tv: TrainVu): Promise<void> {
+    await demander(
+      () => api.pillerTrain({ flotte: numero, course: tv.course }),
+      remplir(tp.parti, { nom: nomFlotte(vue, numero), logistic: tv.logistic }),
+    );
+  }
   const villesIci = $derived(jeu.catalogue!.metropole.planete.find((p) => p.id === planete)?.villes ?? []);
   /** Mes flottes en escale sur cette planète, armées : elles peuvent raider. */
   const raideuses = $derived(
@@ -222,6 +260,8 @@
   }
   /** Mes flottes parties raider une colonie de cette planète. */
   const enRaid = $derived(visite ? flottesFormees(vue).filter((f) => f.flotte.saut?.raid && villesIci.includes(f.flotte.saut.ville)) : []);
+  /** D952 : mes flottes parties piller un train de cette planète. */
+  const enPillage = $derived(visite ? flottesFormees(vue).filter((f) => f.flotte.saut?.pillage && villesIci.includes(f.flotte.saut.ville)) : []);
   async function raider(numero: number, c: Colonie): Promise<void> {
     await demander(() => api.raid({ flotte: numero, base: c.nom }), remplir(tr.parti, { nom: nomFlotte(vue, numero), cible: c.nom }));
   }
@@ -287,6 +327,8 @@
     photo?: string;
     /** La colonie d'un colon de la planète visitée (D685). */
     colonie?: Colonie;
+    /** D952 : un train chargé d'une course sur la planète visitée. */
+    trainVu?: TrainVu;
     /** Un pillard en route vers une base d'ici (D688). */
     menace?: Menace;
     /** La base d'un autre colon de ta planète, qu'une flotte peut couvrir (D689). */
@@ -384,6 +426,16 @@
           texte: remplir(tr.fiche, { de_planete: de(nomPlanete) }),
           colonie: c,
         })),
+        ...trainsVus
+          .filter((tv) => tv.arrivee > instant)
+          .map((tv) => ({
+            id: `train${tv.course}`,
+            couche: 'colon' as const,
+            nom: remplir(tp.nom, { logistic: tv.logistic }),
+            point: placeTrain(tv, instant),
+            texte: texteTrain(tv),
+            trainVu: tv,
+          })),
       ];
     }
     const liste: Lieu[] = [
@@ -713,8 +765,15 @@
   let instant = $state(heure());
   const roule = $derived(flottes.some((f) => f.flotte.trajet !== null) || enRaid.length > 0 || menaces.length > 0);
   /** Mes flottes en raid sur la carte visitée : de leur Métropole à la colonie, en ligne droite. */
-  const mesRaids = $derived(
-    enRaid.flatMap((f) => {
+  const mesRaids = $derived([
+    ...enPillage.map((f) => {
+      const s = f.flotte.saut!;
+      const p = s.pillage!;
+      const depuis = autre?.metropoles[villesAutre.indexOf(s.ville)] ?? p.point;
+      const part = Math.min(1, Math.max(0, (instant - p.depart) / Math.max(1, p.rencontre - p.depart)));
+      return { numero: f.numero, nom: nomFlotte(vue, f.numero), point: [depuis[0] + (p.point[0] - depuis[0]) * part, depuis[1] + (p.point[1] - depuis[1]) * part] as Point };
+    }),
+    ...enRaid.flatMap((f) => {
       const s = f.flotte.saut!;
       const r = s.raid!;
       const depuis = autre?.metropoles[villesAutre.indexOf(s.ville)] ?? r.point;
@@ -722,7 +781,7 @@
       const [dx, dy] = ecart(depuis, r.point);
       return [{ numero: f.numero, nom: nomFlotte(vue, f.numero), point: [depuis[0] + dx * part, depuis[1] + dy * part] as Point }];
     }),
-  );
+  ]);
   /** Le sonar (D826) : un Superviseur en service (pas à 0 %) dont le rayon couvre ce point. */
   function sonarVoit(p: Point): boolean {
     return carte.superviseurs.some((s, i) => (etatsSup[i]?.pct ?? 100) > 0 && Math.hypot(s[0] - p[0], s[1] - p[1]) <= rayonSup);
@@ -1987,6 +2046,26 @@
             <DemiTour {vue} numero={f.numero} {instant} />
           {/each}
           <p class="aide">{remplir(tr.aide, { seuil: nombre(rr.seuil_pillage_pct), plafond: nombre(rr.plafond_pillage_pct) })}</p>
+        {/if}
+        <!-- D952 : un train chargé d'une course se pille depuis une escale. -->
+        {#if fiche.trainVu && libreCarte}
+          {@const tv = fiche.trainVu}
+          {@const rr = jeu.catalogue!.flottes.combat.raid}
+          {#if vue.grade !== 'major'}
+            <span class="flotte">{remplir(tr.pas_major, { points: nombre(rr.points_major) })}</span>
+          {:else}
+            {#each raideuses as f (f.numero)}
+              <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void pillerTrain(f.numero, tv)}>
+                {remplir(tp.piller, { nom: nomFlotte(vue, f.numero) })}
+              </button>
+            {:else}
+              <span class="flotte">{remplir(tr.aucune_flotte, { de_planete: de(nomPlanete) })}</span>
+            {/each}
+          {/if}
+          {#each enPillage.filter((f) => f.flotte.saut?.pillage?.course === tv.course) as f (f.numero)}
+            <span class="flotte">{remplir(tp.en_route, { nom: nomFlotte(vue, f.numero), temps: dureeJeuReel(Math.max(0, f.flotte.saut!.pillage!.rencontre - instant)) })}</span>
+          {/each}
+          <p class="aide">{tp.aide}</p>
         {/if}
         <!-- D891, D892 : la page d'un Superviseur, d'une couvée (leurs bâtiments, leurs organes). -->
         {#if fiche.couche === 'superviseur'}

@@ -292,6 +292,16 @@ export function lire(vue: VueBase, m: Message): Ligne {
         rapport,
       );
     }
+    case 'train_pille': {
+      // D952 : la flotte a rencontré le train.
+      const valeurs = { nom: nomFlotte(vue, q.flotte), logistic: q.logistic, kg: poids(q.pille_kg) };
+      return ligne(
+        tj.raid,
+        q.flotte_detruite ? 'alerte' : q.pille ? 'ok' : 'info',
+        remplir(q.flotte_detruite ? tj.train_detruite : q.pille ? tj.train_pille : tj.train_repousse, valeurs),
+        rapport,
+      );
+    }
     case 'drapeau_pris':
       // L'Effort de Guerre (D699) : le drapeau voyage dans la soute jusqu'à la base.
       return ligne(tj.effort, 'ok', remplir(tj.drapeau_pris, { nom: nomFlotte(vue, q.flotte), colon: q.colon, cible: q.cible }), {
