@@ -162,8 +162,9 @@ export function lire(vue: VueBase, m: Message): Ligne {
     }
     case 'nettoyage': {
       // Une flotte armée a nettoyé un bastion infecté (D862).
+      // D1113 : un vrai combat contre l'infection ; perdu, la flotte en garde les dégâts.
       const tf = textes.jeu.front;
-      return ligne(tf.source, 'ok', remplir(tf.radio_nettoyage, { flotte: nomFlotte(vue, q.flotte), nom: nomBastion(q.bastion) }), {
+      return ligne(tf.source, q.manque ? 'alerte' : 'ok', remplir(q.manque ? tf.radio_nettoyage_manque : tf.radio_nettoyage, { flotte: nomFlotte(vue, q.flotte), nom: nomBastion(q.bastion) }), {
         chemin: cheminBastion(q.bastion),
         libelle: tf.carte,
       });

@@ -56,22 +56,22 @@
     <button class="fermer" aria-label={t.fermer} onclick={fermer}><Icone trace={SIGNES.croix} taille={16} /></button>
   </div>
   <p class="texte">
-    {remplir(t.nettoyer_texte, { p: nombre(r.nettoyage_puissance), d: nombre(r.nettoyage_degats_pct), c: nombre(r.nettoyage_civisme) })}
+    {remplir(t.nettoyer_texte, { c: nombre(r.nettoyage_civisme) })}
   </p>
   {#if flottes.length === 0}
     <p class="vide">{t.nettoyer_aucune}</p>
   {:else}
     <ul>
       {#each flottes as f (f.numero)}
-        {@const assez = f.p + 1e-6 >= r.nettoyage_puissance}
+        <!-- D1113 : plus de seuil de puissance : le combat contre l'infection décide. -->
         {@const temps = dureeVers(f)}
-        <li class:faible={!assez}>
+        <li>
           {#if photoObjet(f.flotte.vaisseaux[0]?.modele ?? '')}<img src={photoObjet(f.flotte.vaisseaux[0].modele)} alt="" />{/if}
           <span class="nom">
             <b>{remplir(t.nettoyer_flotte, { flotte: nomFlotte(vue, f.numero), p: nombre(f.p) })}</b>
-            <span class="m">{assez ? (temps === null ? '—' : duree(temps)) : t.nettoyer_faible}</span>
+            <span class="m">{temps === null ? '—' : duree(temps)}</span>
           </span>
-          <button class="btn" disabled={!assez || temps === null} onclick={() => envoyer(f)}>
+          <button class="btn" disabled={temps === null} onclick={() => envoyer(f)}>
             {remplir(t.nettoyer_btn, { flotte: nomFlotte(vue, f.numero) })}
           </button>
         </li>
@@ -146,9 +146,6 @@
     align-items: center;
     padding: 8px;
     border: 1px solid rgba(120, 190, 255, 0.18);
-  }
-  li.faible {
-    opacity: 0.6;
   }
   li img {
     width: 56px;

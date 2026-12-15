@@ -37,15 +37,12 @@ pub struct ReglesFront {
     pub depart_pct: f64,
     pub seuil_pct: f64,
     pub renfort_pct: f64,
-    pub pression_pct_h: f64,
     pub tenue_pct_h: f64,
     pub renfort_pct_h: f64,
     pub renfort_conso_pct: f64,
-    pub usure_h: f64,
-    pub degats_sec_pct_h: f64,
+    /// D1113 : les gardes de la Caserne (des Prédaciens) qui défendent le bastion au combat, à son niveau de départ.
+    pub gardes: f64,
     pub chute_pct: f64,
-    pub nettoyage_puissance: f64,
-    pub nettoyage_degats_pct: f64,
     #[ts(type = "number")]
     pub nettoyage_civisme: i64,
     pub reconstruction_plaques: f64,
@@ -133,10 +130,6 @@ pub struct FicheBastion {
     pub couvre: Vec<usize>,
 }
 
-fn un() -> f64 {
-    1.0
-}
-
 fn zero(n: &i64) -> bool {
     *n == 0
 }
@@ -164,9 +157,6 @@ pub struct EtatBastion {
     /// La chaîne de ravitaillement est coupée (la Capitale ou son Superviseur hors service) : le serveur le dit.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub coupe: bool,
-    /// La force de la couvée qui le presse, de 0 à 1 (sa santé ; 1 pour un repli ou un bastion du grand nid).
-    #[serde(default = "un")]
-    pub pression: f64,
 }
 
 impl EtatBastion {
@@ -182,7 +172,6 @@ impl EtatBastion {
             tombe_le: None,
             nettoye_le: None,
             coupe: false,
-            pression: 1.0,
         }
     }
 
@@ -295,17 +284,12 @@ pub fn en_service(d: &Donnees, bastions: &BTreeMap<usize, EtatBastion>, rang: us
     }
 }
 
-/// Avance un bastion jusqu'à `jusqua` (D862) : la couvée le presse, il tient s'il est ravitaillé, prend le dessus
-/// si les colons l'ont rempli, s'abîme à sec et tombe à 0 %. Nettoyé, il se relève quand il a ses plaques et que la
-/// chaîne est remise. Renvoie la santé (0 à 1) qu'il a retirée à chacune des couvées qu'il tient.
-pub fn avancer(
-    r: &ReglesFront,
-    fiche: &FicheBastion,
-    b: &mut EtatBastion,
-    jusqua: i64,
-    en_service: bool,
-) -> f64 {
-    let mut usure = 0.0;
+/// Avance un bastion jusqu'à `jusqua` (D862) : il puise dans son dépôt, se répare s'il est ravitaillé (plus vite si
+/// les colons l'ont rempli). Nettoyé, il se relève quand il a ses plaques et que la chaîne est remise. D1113
+/// (Jonathan, 15/12 : « enlève tous les calculs fixes du jeu, les combats doivent se faire avec des flottes ») : il ne
+/// perd plus d'état à l'heure (pression de la couvée, à sec) et n'use plus les couvées : seules les hordes qui
+/// l'attaquent (`hordes::degats_bastion`) et les flottes l'abîment.
+pub fn avancer(r: &ReglesFront, b: &mut EtatBastion, jusqua: i64, en_service: bool) {
     let fournie = fournie(r, b);
     while b.maj_le < jusqua {
         let pas = PAS_S.min(jusqua - b.maj_le);
@@ -333,7 +317,7 @@ pub fn avancer(
         let (m_h, c_h) = puise_h(r, b);
         b.munitions_kg = (b.munitions_kg - m_h * h).max(0.0);
         b.carburant_kg = (b.carburant_kg - c_h * h).max(0.0);
-        let mut delta = -r.pression_pct_h * b.pression.clamp(0.0, 1.0) * h;
+        let mut delta = 0.0;
         if tient {
             // Il pose ses plaques ; la Capitale en fournit sa part, comme du reste.
             let besoin = r.plaques_h * (1.0 - fournie) * h;
@@ -347,19 +331,9 @@ pub fn avancer(
         }
         if renfort {
             delta += r.renfort_pct_h * h;
-            if fiche.genre == GenreBastion::Actif {
-                usure += r.usure_h * h;
-            }
-        }
-        if b.a_sec() {
-            delta -= r.degats_sec_pct_h * h;
         }
         b.etat_pct = (b.etat_pct + delta).min(100.0);
-        if b.etat_pct <= 0.0 {
-            b.tomber(instant);
-        }
     }
-    usure
 }
 
 /// Un coup porté au bastion par une flotte d'une autre planète (D862) : `degats_pct` points en moins ; à 0, il tombe.
@@ -609,8 +583,10 @@ pub fn puissance(d: &Donnees, f: &crate::flottes::Flotte) -> f64 {
         .sum()
 }
 
-/// Une flotte armée arrêtée au bastion infecté le nettoie (D862) : ses véhicules y perdent des points d'état, le
-/// colon gagne du civisme ; le serveur le note à l'arrivée.
+/// Une flotte armée arrêtée au bastion infecté le nettoie (D862) ; le colon gagne du civisme ; le serveur le note à
+/// l'arrivée. D1113 : un vrai combat contre l'infection (une horde de la couvée la plus forte qu'il tenait, et son nid
+/// naissant) : la flotte la nettoie si elle abat le nid ; ses véhicules gardent les dégâts, et le journal dit un
+/// combat perdu.
 pub fn nettoyer(
     d: &Donnees,
     etat: &mut EtatBase,
@@ -629,13 +605,29 @@ pub fn nettoyer(
     if crate::combat::combattants(d, f).is_empty() {
         return Err(Refus::SansArme);
     }
-    if puissance(d, f) + EPSILON < r.nettoyage_puissance {
-        return Err(Refus::MissionTropDure);
-    }
-    for v in &mut etat.flottes[flotte].vaisseaux {
-        if v.degats_pct < 100.0 {
-            v.degats_pct = (v.degats_pct + r.nettoyage_degats_pct).min(99.0);
+    let niveau = d.carte.bastions[bastion]
+        .ruches
+        .iter()
+        .map(|&ruche| crate::combat::niveau_ruche(d, etat, ruche, instant))
+        .max()
+        .unwrap_or(1);
+    let (nettoye, santes) = crate::combat::infection(d, f, niveau, (instant, bastion, flotte));
+    for (i, sante) in santes {
+        if let Some(v) = etat.flottes[flotte].vaisseaux.get_mut(i) {
+            v.degats_pct = ((1.0 - sante) * 100.0).clamp(0.0, 99.0);
         }
+    }
+    if !nettoye {
+        crate::journal::noter(
+            etat,
+            instant,
+            crate::journal::Evenement::Nettoyage {
+                flotte,
+                bastion,
+                manque: true,
+            },
+        );
+        return Ok(());
     }
     etat.livraisons_bastions.push(LivraisonBastion {
         bastion,
@@ -654,7 +646,11 @@ pub fn nettoyer(
     crate::journal::noter(
         etat,
         instant,
-        crate::journal::Evenement::Nettoyage { flotte, bastion },
+        crate::journal::Evenement::Nettoyage {
+            flotte,
+            bastion,
+            manque: false,
+        },
     );
     Ok(())
 }
@@ -713,8 +709,12 @@ pub fn cible_infra(
     let fiche = ici.carte.bastions.get(bastion)?;
     let region = crate::regions::de_point(ici, fiche.point);
     let places = crate::batiments_etat::emplacements(ici, niveaux, &region) as usize;
+    let gardes = crate::batiments_etat::regles_front(ici, niveaux)
+        .bastion(bastion)
+        .gardes;
     Some(crate::superviseurs::CibleInfra {
         sorte: crate::structures::BASTION.into(),
+        gardes: gardes.round().max(0.0) as usize,
         niveau: crate::batiments_etat::niveau_structure(
             ici,
             niveaux,
@@ -815,46 +815,62 @@ mod tests {
         assert_eq!(d.carte.bastions[0].nom, "Halden");
     }
 
-    /// D862 : la Capitale le fournit (D864 : par ses lots), mais la couvée est plus forte : seul, il perd 0,75 % par
-    /// heure (D938).
+    /// D862 : la Capitale le fournit (D864 : par ses lots) ; D1113 : il ne perd plus rien à l'heure (seules les hordes
+    /// l'abîment) et se répare lentement en posant ses plaques.
     #[test]
-    fn seul_un_bastion_perd_lentement() {
+    fn seul_un_bastion_se_repare_lentement() {
         let d = donnees();
         // D864 : comme si les lots de la Capitale arrivaient sans à-coup.
         let mut continu = d.front.clone();
         continu.capitale_pct = 100.0;
         let r = &continu;
-        let fiche = &d.carte.bastions[actif(d)];
         let mut b = EtatBastion::neuf(r, 0);
         assert_eq!(a_sec_dans_s(r, &b), None);
-        let usure = avancer(r, fiche, &mut b, 10 * 3600, true);
-        assert_eq!(usure, 0.0);
-        assert!((b.etat_pct - 92.5).abs() < 1e-6, "{}", b.etat_pct);
+        avancer(r, &mut b, 10 * 3600, true);
+        assert_eq!(b.etat_pct, 100.0);
         assert!((b.ravitaillement_pct(r) - 60.0).abs() < 1e-9);
-        // Une couvée blessée par les flottes presse moins : à moitié, il tient.
-        b.pression = 0.5;
-        avancer(r, fiche, &mut b, 12 * 3600, true);
-        assert!((b.etat_pct - 93.75).abs() < 1e-6, "{}", b.etat_pct);
+        b.etat_pct = 80.0;
+        avancer(r, &mut b, 20 * 3600, true);
+        assert!(
+            (b.etat_pct - (80.0 + 10.0 * r.tenue_pct_h)).abs() < 1e-6,
+            "{}",
+            b.etat_pct
+        );
     }
 
-    /// D862 : rempli par les colons, il prend le dessus et use la couvée, mais puise dans son dépôt.
+    /// D862 : rempli par les colons, il se répare plus vite, mais puise dans son dépôt ; D1113 : il n'use plus la couvée.
     #[test]
-    fn rempli_il_use_la_couvee() {
+    fn rempli_il_se_repare_plus_vite() {
         let d = donnees();
         // D864 : comme si les lots de la Capitale arrivaient sans à-coup.
         let mut continu = d.front.clone();
         continu.capitale_pct = 100.0;
         let r = &continu;
-        let fiche = &d.carte.bastions[actif(d)];
         let mut b = EtatBastion::neuf(r, 0);
         b.munitions_kg = r.munitions_kg;
         b.carburant_kg = r.carburant_kg;
         b.etat_pct = 90.0;
         assert_eq!(a_sec_dans_s(r, &b), Some(20 * 3600));
-        let usure = avancer(r, fiche, &mut b, 4 * 3600, true);
-        assert!((usure - 0.08).abs() < 1e-9, "{usure}");
-        assert!((b.etat_pct - 91.0).abs() < 1e-6, "{}", b.etat_pct);
+        avancer(r, &mut b, 4 * 3600, true);
+        let gagne = 4.0 * (r.tenue_pct_h + r.renfort_pct_h);
+        assert!((b.etat_pct - (90.0 + gagne)).abs() < 1e-6, "{}", b.etat_pct);
         assert!((b.ravitaillement_pct(r) - 80.0).abs() < 1e-6);
+    }
+
+    /// D1113 : une horde est un vrai combat contre le bastion ; à sec, sa garnison ne tire plus et il prend plus.
+    #[test]
+    fn une_horde_frappe_plus_fort_un_bastion_a_sec() {
+        let d = donnees();
+        let cible = cible_infra(d, &crate::batiments_etat::Niveaux::new(), actif(d)).unwrap();
+        assert_eq!(cible.sorte, crate::structures::BASTION);
+        assert!(cible.gardes > 0 && !cible.tourelles.is_empty());
+        let horde = crate::hordes::contre_bastion(d, &crate::hordes::unites(d, 5, false));
+        let mut b = EtatBastion::neuf(&d.front, 0);
+        let arme = crate::hordes::degats_bastion(d, &b, &horde, &cible, 1_000);
+        b.munitions_kg = 0.0;
+        let sec = crate::hordes::degats_bastion(d, &b, &horde, &cible, 1_000);
+        assert!(sec > arme, "{sec} / {arme}");
+        assert!(sec <= d.front.hordes.degats_bastion_pct);
     }
 
     /// D862 : la chaîne coupée (un Superviseur saboté), il se vide en 6 h et tombe ; infecté, il reste sur la carte,
@@ -863,14 +879,14 @@ mod tests {
     fn coupe_il_tombe_puis_se_nettoie() {
         let d = donnees();
         let r = &d.front;
-        let fiche = &d.carte.bastions[actif(d)];
         let mut b = EtatBastion::neuf(r, 0);
         b.coupe = true;
         assert_eq!(a_sec_dans_s(r, &b), Some(6 * 3600));
-        avancer(r, fiche, &mut b, 20 * 3600, true);
+        avancer(r, &mut b, 20 * 3600, true);
         assert!(b.a_sec());
-        assert_eq!(b.tombe_le, None);
-        avancer(r, fiche, &mut b, 26 * 3600, true);
+        // D1113 : à sec, il ne s'abîme plus tout seul : ce sont les hordes qui le font tomber.
+        assert_eq!((b.tombe_le, b.etat_pct), (None, 100.0));
+        subir(&mut b, 100.0, 26 * 3600);
         assert!(b.infecte());
         assert_eq!(b.place(r), (0.0, 0.0, 0.0));
         let mut l = LivraisonBastion {
@@ -894,10 +910,10 @@ mod tests {
         l.plaques = 500.0;
         recevoir(r, &mut b, &l);
         // La chaîne encore coupée : il attend.
-        avancer(r, fiche, &mut b, 27 * 3600, true);
+        avancer(r, &mut b, 27 * 3600, true);
         assert!(b.tombe_le.is_some());
         b.coupe = false;
-        avancer(r, fiche, &mut b, 28 * 3600, true);
+        avancer(r, &mut b, 28 * 3600, true);
         assert_eq!(b.tombe_le, None);
         assert!(b.etat_pct >= r.etat_releve_pct - 1.0);
     }
@@ -946,5 +962,49 @@ mod tests {
         flanche.etat_pct = d.front.chute_pct - 1.0;
         bastions.insert(couvert, flanche);
         assert!(en_service(d, &bastions, repli));
+    }
+    /// D1113 : le banc du front : ce qu'une horde ôte à un bastion (armé ou à sec) et à un Superviseur, et combien de
+    /// hordes une couvée attirée envoie par jour. `cargo test -p moteur --release --lib banc_du_front -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn banc_du_front() {
+        let d = donnees();
+        let h = crate::hordes::regles(d);
+        let t = 1_797_206_400;
+        let rien = crate::batiments_etat::Niveaux::new();
+        let bastion = cible_infra(d, &rien, actif(d)).unwrap();
+        let sup = crate::superviseurs::cible_infra(d, &rien, 0).unwrap();
+        println!(
+            "bastion niveau {}, {} tourelles, {} gardes ; Superviseur niveau {} ; réparation {} %/h (+{} rempli)",
+            bastion.niveau,
+            bastion.tourelles.len(),
+            bastion.gardes,
+            sup.niveau,
+            d.front.tenue_pct_h,
+            d.front.renfort_pct_h
+        );
+        let mut sec = EtatBastion::neuf(&d.front, 0);
+        sec.munitions_kg = 0.0;
+        let arme = EtatBastion::neuf(&d.front, 0);
+        for n in 1..=5usize {
+            let nee = t - (n as i64 - 1) * d.flottes.combat.palier_s;
+            let par_jour = 86_400.0 * h.cadence_bastion
+                / crate::couvees::remplissage_s(d, nee, 1.0, t).max(1) as f64;
+            let mut ligne = format!("couvée {n} : {par_jour:.2} hordes/jour");
+            for aerienne in [false, true] {
+                let u = crate::hordes::unites(d, n, aerienne);
+                let gros = crate::hordes::contre_bastion(d, &u);
+                let moy =
+                    |f: &dyn Fn(i64) -> f64| (0..20).map(|k| f(t + k * 7919)).sum::<f64>() / 20.0;
+                ligne += &format!(
+                    " | {} : bastion {:.1} % (à sec {:.1} %), Superviseur {:.1} %",
+                    if aerienne { "air" } else { "sol" },
+                    moy(&|i| crate::hordes::degats_bastion(d, &arme, &gros, &bastion, i)),
+                    moy(&|i| crate::hordes::degats_bastion(d, &sec, &gros, &bastion, i)),
+                    moy(&|i| crate::hordes::degats_superviseur(d, &u, &sup, i))
+                );
+            }
+            println!("{ligne}");
+        }
     }
 }

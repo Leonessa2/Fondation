@@ -163,8 +163,13 @@ pub enum Evenement {
         #[ts(type = "number")]
         acheminement_tx: i64,
     },
-    /// D862 : une flotte armée a nettoyé un bastion infecté.
-    Nettoyage { flotte: usize, bastion: usize },
+    /// D862 : une flotte armée a nettoyé un bastion infecté. D1113 : `manque`, elle a perdu le combat contre l'infection.
+    Nettoyage {
+        flotte: usize,
+        bastion: usize,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        manque: bool,
+    },
     /// La prime du Trésor pour une livraison au front (D861), versée par le serveur.
     PrimeFront {
         bastion: usize,

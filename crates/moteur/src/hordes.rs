@@ -47,16 +47,16 @@ pub struct ReglesHordes {
     pub degats_geres_pct: f64,
     /// La puissance la plus petite d'une horde contre une base (une base sans tourelle reçoit quand même quelque chose).
     pub force_min: f64,
-    /// Contre un bastion : les points d'état qu'ôte une horde de la force d'une vague du plus haut niveau.
+    /// D1113 : contre un bastion, une horde est un vrai combat ; elle lui ôte au plus ces points d'état.
     pub degats_bastion_pct: f64,
-    /// Ce qui en reste quand le bastion tient (ravitaillé au-dessus du seuil), puis avec le renfort des colons.
-    pub facteur_tient: f64,
-    pub facteur_renfort: f64,
+    /// D1113 : une horde lancée contre un bastion a ce nombre de fois les unités de son Essaimoir (la couvée y jette
+    /// ses masses : un bastion est bien plus solide qu'une colonie).
+    pub echelle_bastion: usize,
     /// D938 : une couvée attirée par un bastion pond ses hordes ce nombre de fois plus vite.
     pub cadence_bastion: f64,
     /// D938 : la chance (en %) qu'une horde qui viserait une base frappe plutôt le Superviseur le plus proche.
     pub superviseur_pct: f64,
-    /// D938 : contre un Superviseur, les points d'état qu'ôte une horde de la force d'une vague du plus haut niveau.
+    /// D938, D1113 : contre un Superviseur, un vrai combat ; une horde lui ôte au plus ces points d'état.
     pub degats_superviseur_pct: f64,
     /// D991 : le Ver de l'Essaim. Une couvée de ce niveau au moins fait sortir ses hordes au sol par un ver, sur un
     /// point de base (un emplacement) à moins de `ver_rayon_u` d'elle, le plus proche de sa cible ; jamais à moins de
@@ -143,7 +143,7 @@ impl Horde {
     }
 }
 
-fn regles(d: &Donnees) -> &ReglesHordes {
+pub(crate) fn regles(d: &Donnees) -> &ReglesHordes {
     &d.front.hordes
 }
 
@@ -292,22 +292,28 @@ pub fn superviseur_a_portee(d: &Donnees, lieu: Point) -> Option<usize> {
         .map(|(k, _)| k)
 }
 
-/// La part d'une horde dans la force d'une vague du plus haut niveau (1 sans référence).
-fn part_du_maximum(d: &Donnees, unites: &[(String, usize)]) -> f64 {
-    let haut = d.flottes.combat.niveaux.max(1);
-    let reference =
-        force(d, &self::unites(d, haut, false)).max(force(d, &self::unites(d, haut, true)));
-    if reference > 0.0 {
-        force(d, unites) / reference
-    } else {
-        1.0
-    }
+/// D938, D1113 : les points d'état qu'une horde ôte à un Superviseur à son arrivée : un vrai combat contre lui (`cible`,
+/// à son niveau, ses tourelles), `degats_superviseur_pct` au plus (il répare ensuite, comme après une attaque).
+pub fn degats_superviseur(
+    d: &Donnees,
+    unites: &[(String, usize)],
+    cible: &crate::superviseurs::CibleInfra,
+    instant: i64,
+) -> f64 {
+    crate::combat::horde_contre_structure(
+        d,
+        unites,
+        cible,
+        true,
+        instant,
+        regles(d).degats_superviseur_pct,
+    )
 }
 
-/// D938 : les points d'état qu'une horde ôte à un Superviseur à son arrivée (il répare ensuite, comme après un
-/// sabotage).
-pub fn degats_superviseur(d: &Donnees, unites: &[(String, usize)]) -> f64 {
-    (regles(d).degats_superviseur_pct * part_du_maximum(d, unites)).clamp(0.0, 100.0)
+/// D1113 : une horde lancée contre un bastion : `echelle_bastion` fois les unités de son Essaimoir.
+pub fn contre_bastion(d: &Donnees, unites: &[(String, usize)]) -> Vec<(String, usize)> {
+    let k = regles(d).echelle_bastion.max(1);
+    unites.iter().map(|(g, n)| (g.clone(), n * k)).collect()
 }
 
 /// La force d'une horde : la somme de la puissance de ses unités.
@@ -454,25 +460,24 @@ pub fn retracer(
     Some((tout, arrivee))
 }
 
-/// Les points d'état qu'une horde ôte à un bastion à son arrivée : selon sa force (rapportée à la vague du plus haut
-/// niveau, les deux sortes ensemble), moins s'il tient, encore moins avec le renfort des colons.
+/// Les points d'état qu'une horde ôte à un bastion à son arrivée. D1113 : un vrai combat contre le bastion (`cible` :
+/// à son niveau, sa garnison, les gardes de sa Caserne) ; à sec, sa garnison ne tire plus. `degats_bastion_pct` au
+/// plus.
 pub fn degats_bastion(
     d: &Donnees,
-    r: &crate::front::ReglesFront,
     b: &EtatBastion,
     unites: &[(String, usize)],
+    cible: &crate::superviseurs::CibleInfra,
+    instant: i64,
 ) -> f64 {
-    let h = regles(d);
-    let part = part_du_maximum(d, unites);
-    let (tient, renfort) = crate::front::tient_ou_renfort(r, b);
-    let facteur = if renfort {
-        h.facteur_renfort
-    } else if tient {
-        h.facteur_tient
-    } else {
-        1.0
-    };
-    h.degats_bastion_pct * part * facteur
+    crate::combat::horde_contre_structure(
+        d,
+        unites,
+        cible,
+        !b.a_sec(),
+        instant,
+        regles(d).degats_bastion_pct,
+    )
 }
 
 #[cfg(test)]
@@ -683,8 +688,15 @@ mod tests {
         } else {
             air
         };
-        assert!((degats_superviseur(d, &haut) - r.degats_superviseur_pct).abs() < 1e-6);
-        assert!(degats_superviseur(d, &unites(d, 1, false)) < r.degats_superviseur_pct);
+        // D1113 : un vrai combat contre le Superviseur ; une grosse horde lui ôte plus qu'une petite, au plus le plafond.
+        let cible =
+            crate::superviseurs::cible_infra(d, &crate::batiments_etat::Niveaux::new(), 0).unwrap();
+        let fort = degats_superviseur(d, &haut, &cible, 1_000);
+        let faible = degats_superviseur(d, &unites(d, 1, false), &cible, 1_000);
+        assert!(
+            fort > faible && fort <= r.degats_superviseur_pct,
+            "{fort} / {faible}"
+        );
         assert!(r.cadence_bastion >= 1.0);
     }
 
@@ -693,13 +705,18 @@ mod tests {
     fn un_bastion_qui_tient_souffre_moins() {
         let d = donnees();
         let r = &d.front;
-        let sol = unites(d, d.flottes.combat.niveaux, false);
+        let sol = contre_bastion(d, &unites(d, 3, false));
+        let cible =
+            crate::front::cible_infra(d, &crate::batiments_etat::Niveaux::new(), 0).unwrap();
         let plein = EtatBastion::neuf(r, 0);
         let mut sec = plein.clone();
         sec.munitions_kg = 0.0;
         sec.carburant_kg = 0.0;
-        assert!(degats_bastion(d, r, &plein, &sol) < degats_bastion(d, r, &sec, &sol));
-        assert!(degats_bastion(d, r, &sec, &sol) > 0.0);
+        let (a, b) = (
+            degats_bastion(d, &plein, &sol, &cible, 1_000),
+            degats_bastion(d, &sec, &sol, &cible, 1_000),
+        );
+        assert!(a < b && b > 0.0, "{a} / {b}");
     }
 
     /// D900 : une horde au sol qui reprend son chemin garde la part faite, et repart du point atteint.

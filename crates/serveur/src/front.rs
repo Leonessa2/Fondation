@@ -278,8 +278,8 @@ async fn lire_logistique(
         .unwrap_or_else(|| Logistique::neuve(r, instant)))
 }
 
-/// Le front de la planète au passage d'un colon (D861) : ses livraisons, l'avancée des bastions jusqu'à `instant`,
-/// l'usure des couvées tenues, puis l'état des bastions dans sa base.
+/// Le front de la planète au passage d'un colon (D861) : ses livraisons, l'avancée des bastions jusqu'à `instant`, les
+/// hordes arrivées (des vrais combats, D1113), puis l'état des bastions dans sa base.
 pub(crate) async fn synchroniser(
     connexion: &mut sqlx::PgConnection,
     planete: &str,
@@ -332,7 +332,7 @@ pub(crate) async fn synchroniser(
     .fetch_all(&mut *connexion)
     .await?;
     let mut bastions: BTreeMap<usize, EtatBastion> = BTreeMap::new();
-    let (coupes, pressions) = chaine_et_pression(&mut *connexion, planete, instant).await?;
+    let coupes = chaine(&mut *connexion, planete).await?;
     for (rang, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le) in
         lignes
     {
@@ -348,7 +348,6 @@ pub(crate) async fn synchroniser(
                     tombe_le,
                     nettoye_le,
                     coupe: coupes.get(rang).copied().unwrap_or(false),
-                    pression: pressions.get(rang).copied().unwrap_or(1.0),
                 },
             );
         }
@@ -476,19 +475,13 @@ pub(crate) async fn synchroniser(
     .bind(instant)
     .fetch_all(&mut *connexion)
     .await?;
-    let mut usure: BTreeMap<usize, f64> = BTreeMap::new();
-    let mut avancer = |bastions: &mut BTreeMap<usize, EtatBastion>, rang: usize, jusqua: i64| {
+    let avancer = |bastions: &mut BTreeMap<usize, EtatBastion>, rang: usize, jusqua: i64| {
         let service = front::en_service(d, bastions, rang);
-        let (Some(fiche), Some(b)) = (d.carte.bastions.get(rang), bastions.get_mut(&rang)) else {
+        let Some(b) = bastions.get_mut(&rang) else {
             return;
         };
         // D937 : chaque bastion avec ses bâtiments au niveau de sa région.
-        let u = front::avancer(r.bastion(rang), fiche, b, jusqua, service);
-        if u > 0.0 {
-            for &ruche in &fiche.ruches {
-                *usure.entry(ruche).or_default() += u;
-            }
-        }
+        front::avancer(r.bastion(rang), b, jusqua, service);
     };
     let mut arrivees: Vec<LigneLivraison> = lignes;
     for a in lots_arrives {
@@ -560,10 +553,12 @@ pub(crate) async fn synchroniser(
     {
         avancer(&mut bastions, rang, arrivee.min(instant));
         if let Some(b) = bastions.get_mut(&rang) {
-            let degats = if b.tombe_le.is_some() {
-                0.0
-            } else {
-                moteur::hordes::degats_bastion(d, r.bastion(rang), b, &unites)
+            // D1113 : un vrai combat contre le bastion à son niveau, sa garnison et ses gardes.
+            let degats = match moteur::front::cible_infra(d, &niveaux, rang) {
+                Some(cible) if b.tombe_le.is_none() => {
+                    moteur::hordes::degats_bastion(d, b, &unites, &cible, arrivee)
+                }
+                _ => 0.0,
             };
             front::subir(b, degats, arrivee.min(instant).max(b.maj_le));
             // D898 : la page du bastion montre les coups reçus.
@@ -608,29 +603,7 @@ pub(crate) async fn synchroniser(
         }
     }
 
-    // L'usure des couvées tenues par des bastions ravitaillés ; à 0, la couvée meurt (elle repoussera, D654).
-    let repousse = d.flottes.combat.repousse_s;
-    for (ruche, u) in usure {
-        let ruche = i32::try_from(ruche).unwrap_or(i32::MAX);
-        sqlx::query(
-            "update couvees set sante = greatest(sante - $3, 0) where planete = $1 and ruche = $2 and detruite_le is null",
-        )
-        .bind(planete)
-        .bind(ruche)
-        .bind(u)
-        .execute(&mut *connexion)
-        .await?;
-        sqlx::query(
-            "update couvees set detruite_le = $3, nee_le = $3 + $4, sante = 1 \
-             where planete = $1 and ruche = $2 and detruite_le is null and sante <= 0",
-        )
-        .bind(planete)
-        .bind(ruche)
-        .bind(instant)
-        .bind(repousse)
-        .execute(&mut *connexion)
-        .await?;
-    }
+    // D1113 : les bastions n'usent plus les couvées qu'ils tiennent (seules les flottes des colons les abattent).
     // D847 : la prise des structures d'État, la rivalité des Essaims, et la seule mauvaise fin.
     crate::essaims::avancer(&mut *connexion, planete, &bastions, instant).await?;
     base.bastions = bastions;
@@ -638,50 +611,21 @@ pub(crate) async fn synchroniser(
 }
 
 /// D862 : pour chaque bastion, la chaîne de ravitaillement est-elle coupée (la Capitale, ou le Superviseur le plus
-/// proche, hors service) ? Et la force de la couvée qui le presse (la santé moyenne des couvées que tient un actif,
-/// 0 pour une couvée détruite qui n'a pas repoussé ; 1 pour un repli ou un bastion du grand nid).
-async fn chaine_et_pression(
-    connexion: &mut sqlx::PgConnection,
-    planete: &str,
-    instant: i64,
-) -> Resultat<(Vec<bool>, Vec<f64>)> {
+/// proche, hors service) ? D1113 : la « pression » de la couvée n'est plus comptée.
+async fn chaine(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<Vec<bool>> {
     let d = donnees_de(planete);
     let etats =
         crate::superviseurs::etats(&mut *connexion, planete, maintenant_ms().div_euclid(1000))
             .await?;
     let capitale = etats.last().is_some_and(|e| e.hors_service());
-    let couvees: Vec<(i32, f64, i64, Option<i64>)> =
-        sqlx::query_as("select ruche, sante, nee_le, detruite_le from couvees where planete = $1")
-            .bind(planete)
-            .fetch_all(&mut *connexion)
-            .await?;
-    let force = |ruche: usize| {
-        couvees
-            .iter()
-            .find(|c| usize::try_from(c.0).ok() == Some(ruche))
-            .map_or(1.0, |&(_, sante, nee_le, _)| {
-                if nee_le > instant {
-                    0.0
-                } else {
-                    sante.clamp(0.0, 1.0)
-                }
-            })
-    };
     let mut coupes = Vec::new();
-    let mut pressions = Vec::new();
     for fiche in &d.carte.bastions {
         let sup = front::superviseur_de(d, fiche.point)
             .and_then(|rang| etats.get(rang))
             .is_some_and(|e| e.hors_service());
         coupes.push(capitale || sup);
-        let pression = if fiche.genre == front::GenreBastion::Actif && !fiche.ruches.is_empty() {
-            fiche.ruches.iter().map(|&r| force(r)).sum::<f64>() / fiche.ruches.len() as f64
-        } else {
-            1.0
-        };
-        pressions.push(pression);
     }
-    Ok((coupes, pressions))
+    Ok(coupes)
 }
 
 /// Un colon qui a ravitaillé un bastion ces dernières 24 h.

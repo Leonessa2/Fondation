@@ -797,6 +797,16 @@ pub(crate) fn infrastructure(
         profils.push(profil_tourelle_louee(d, objet));
         sante.push(1.0);
     }
+    // D1113 : les gardes de la structure (un bastion : les Prédaciens de sa Caserne).
+    for _ in 0..cible.gardes {
+        unites.push(UniteCombat {
+            camp: Camp::Defenseur,
+            genre: "garde".into(),
+            vaisseau: None,
+        });
+        profils.push(profil_garde(d));
+        sante.push(1.0);
+    }
     let structure = unites.len();
     unites.push(UniteCombat {
         camp: Camp::Defenseur,
@@ -805,7 +815,7 @@ pub(crate) fn infrastructure(
     });
     profils.push(Profil::structure(d, &cible.sorte, cible.niveau));
     sante.push(1.0);
-    let gardes = ["tour".to_string()];
+    let gardes = ["tour".to_string(), "garde".to_string()];
     let regle = Cible {
         genre: "bat",
         gardes: &gardes,
@@ -828,6 +838,161 @@ pub(crate) fn infrastructure(
         .map(|(k, &i)| (i, fin.get(k).copied().unwrap_or(1.0)))
         .collect();
     (perdu.min(r.degats_max_pct), vehicules)
+}
+
+/// D1113 (Jonathan, 15/12 : « enlève tous les calculs fixes du jeu, les combats doivent se faire avec des flottes ») :
+/// une horde de l'Essaim (`unites`) attaque une structure (un bastion, un Superviseur) : un vrai combat contre la
+/// structure à son niveau, ses tourelles (si `armee` : un bastion à sec ne tire plus) et ses `gardes` (les Prédaciens
+/// de la Caserne d'un bastion). Renvoie les points d'état qu'elle perd, `plafond` au plus.
+pub(crate) fn horde_contre_structure(
+    d: &Donnees,
+    unites_horde: &[(String, usize)],
+    cible: &crate::superviseurs::CibleInfra,
+    armee: bool,
+    instant: i64,
+    plafond: f64,
+) -> f64 {
+    let gardes = cible.gardes;
+    let mut unites = Vec::new();
+    let mut profils = Vec::new();
+    for (genre, n) in unites_horde {
+        for _ in 0..*n {
+            unites.push(UniteCombat {
+                camp: Camp::Assaillant,
+                genre: genre.clone(),
+                vaisseau: None,
+            });
+            profils.push(profil_essaim(d, genre));
+        }
+    }
+    if unites.is_empty() {
+        return 0.0;
+    }
+    let tourelles = if !armee {
+        Vec::new()
+    } else if cible.tourelles.is_empty() {
+        crate::structures::fiche(d, &cible.sorte)
+            .map(|f| f.tourelles.clone())
+            .unwrap_or_default()
+    } else {
+        cible.tourelles.clone()
+    };
+    for objet in &tourelles {
+        unites.push(UniteCombat {
+            camp: Camp::Defenseur,
+            genre: "tour".into(),
+            vaisseau: None,
+        });
+        profils.push(profil_tourelle_louee(d, objet));
+    }
+    for _ in 0..gardes {
+        unites.push(UniteCombat {
+            camp: Camp::Defenseur,
+            genre: "garde".into(),
+            vaisseau: None,
+        });
+        profils.push(profil_garde(d));
+    }
+    let structure = unites.len();
+    unites.push(UniteCombat {
+        camp: Camp::Defenseur,
+        genre: "bat".into(),
+        vaisseau: None,
+    });
+    profils.push(Profil::structure(d, &cible.sorte, cible.niveau));
+    let gardiens = ["tour".to_string(), "garde".to_string()];
+    let regle = Cible {
+        genre: "bat",
+        gardes: &gardiens,
+        gardes_max: 0,
+    };
+    let sante = vec![1.0; unites.len()];
+    let (santes, _) = echanger(
+        d,
+        &unites,
+        &profils,
+        sante,
+        &regle,
+        Hasard::nouveau(instant, cible.graine, 7_717),
+        None,
+    );
+    let fin = santes.last().cloned().unwrap_or_default();
+    ((1.0 - fin.get(structure).copied().unwrap_or(1.0)) * 100.0).clamp(0.0, plafond)
+}
+
+/// D1113 : une flotte nettoie un bastion infecté : un vrai combat contre l'infection, une horde d'une couvée de ce
+/// niveau et son nid naissant (la structure d'une couvée de niveau 1, sans tourelle). Vrai si la flotte abat le nid ;
+/// la santé de chacun de ses véhicules (rang dans la flotte) à la fin.
+pub(crate) fn infection(
+    d: &Donnees,
+    flotte: &Flotte,
+    niveau: usize,
+    (instant, bastion, numero): (i64, usize, usize),
+) -> (bool, Vec<(usize, f64)>) {
+    let mut unites = Vec::new();
+    let mut profils = Vec::new();
+    let mut sante = Vec::new();
+    let mut soute = flotte.soute.clone();
+    let siens = combattants(d, flotte);
+    for &i in &siens {
+        let v = &flotte.vaisseaux[i];
+        unites.push(UniteCombat {
+            camp: Camp::Assaillant,
+            genre: "tank".into(),
+            vaisseau: Some(i),
+        });
+        profils.push(profil_vehicule(d, v, &mut soute));
+        sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
+    }
+    if siens.is_empty() {
+        return (false, Vec::new());
+    }
+    let horde = horde_vague(d, niveau);
+    for (genre, n) in &horde {
+        for _ in 0..*n {
+            unites.push(UniteCombat {
+                camp: Camp::Defenseur,
+                genre: genre.clone(),
+                vaisseau: None,
+            });
+            profils.push(profil_essaim(d, genre));
+            sante.push(1.0);
+        }
+    }
+    let nid = unites.len();
+    unites.push(UniteCombat {
+        camp: Camp::Defenseur,
+        genre: "bat".into(),
+        vaisseau: None,
+    });
+    profils.push(Profil::structure(
+        d,
+        crate::structures::COUVEE,
+        crate::couvees::niveau_structure(d, 1),
+    ));
+    sante.push(1.0);
+    let gardes: Vec<String> = horde.iter().map(|(g, _)| g.clone()).collect();
+    let regle = Cible {
+        genre: "bat",
+        gardes: &gardes,
+        gardes_max: 0,
+    };
+    let (santes, _) = echanger(
+        d,
+        &unites,
+        &profils,
+        sante,
+        &regle,
+        Hasard::nouveau(instant, bastion, numero),
+        None,
+    );
+    let fin = santes.last().cloned().unwrap_or_default();
+    let vehicules = siens
+        .iter()
+        .enumerate()
+        .map(|(k, &i)| (i, fin.get(k).copied().unwrap_or(1.0)))
+        .collect();
+    (fin.get(nid).copied().unwrap_or(1.0) <= 0.0, vehicules)
 }
 
 /// Le profil d'un genre de l'Essaim.
@@ -1969,6 +2134,7 @@ mod tests {
             sorte: sorte.into(),
             niveau,
             tourelles: Vec::new(),
+            gardes: 0,
             graine: 2,
         };
         let sup = cible(crate::structures::SUPERVISEUR, 30);

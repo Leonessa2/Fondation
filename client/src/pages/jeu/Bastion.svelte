@@ -29,8 +29,6 @@
     regles,
     statutBastion,
     superviseurProche,
-    tient,
-    usureH,
   } from '../../lib/front';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -77,7 +75,6 @@
   const puise = $derived(puiseH(b, numero));
   const fourni = $derived(fourniH(b, numero));
   const bilan = $derived(bilanH(b, numero));
-  const tenue = $derived(tient(b, numero));
   const sale = $derived(infecte(b));
   const signe = (n: number) => `${n >= 0 ? '+' : '−'}${nombre(Math.abs(n), 1)}`;
   const maxP = $derived(b.tombe_le != null ? r.reconstruction_plaques : r.plaques);
@@ -133,7 +130,7 @@
     if (id === ENCEINTE) return remplir(tp.enceinte, { pct: nombre(v), n: nEmplacements });
     if (id === GENERATEUR) return remplir(tp.generateur, { v: nombre(r.tenue_pct_h, 1) });
     if (id === COMMANDEMENT) return remplir(tp.commandement, { v: nombre(r.renfort_pct_h, 1) });
-    if (id === CASERNE) return remplir(tp.caserne, { pct: nombre(Math.round((1 - r.pression_pct_h / jeu.catalogue!.front.pression_pct_h) * 100)) });
+    if (id === CASERNE) return remplir(tp.caserne, { n: nombre(r.gardes) });
     return '';
   }
   type Apport = { texte: string; ok?: boolean };
@@ -200,7 +197,8 @@
               <div><dt>{t.bilan}</dt><dd class:vert={bilan > 0} class:orange={bilan <= 0}>{signe(bilan)} % / h</dd></div>
             {/if}
           {/if}
-          <div><dt>{t.pression}</dt><dd class="rose">{remplir(t.pression_val, { n: nombre(r.pression_pct_h * Math.min(1, Math.max(0, b.pression ?? 1)), 1) })}</dd></div>
+          <!-- D1113 : plus de pression à l'heure ; les gardes de sa Caserne se battent avec lui contre les hordes. -->
+          <div><dt>{t.gardes}</dt><dd>{remplir(t.gardes_val, { n: nombre(r.gardes) })}</dd></div>
           {#if fiche.genre === 'repli'}
             <div>
               <dt>{t.couvre}</dt>
@@ -284,7 +282,7 @@
         <p class="note">{remplir(t.chaine_ok, { route: chaine, renfort: r.renfort_pct })}</p>
       {/if}
       {#if sale}
-        <p class="note violet">{remplir(t.infecte_texte, { p: nombre(r.nettoyage_puissance) })}</p>
+        <p class="note violet">{t.infecte_texte}</p>
       {:else if b.tombe_le != null}
         <p class="note rouge">{remplir(t.ruine, { plaques: nombre(b.plaques), total: nombre(r.reconstruction_plaques), pct: r.etat_releve_pct })}</p>
       {/if}
@@ -304,15 +302,9 @@
           {/each}
         {/if}
         <dl>
-          <div>
-            <dt>{t.usure}</dt>
-            <dd class:vert={tenue.renfort && fiche.genre === 'actif' && b.tombe_le == null}>
-              {tenue.renfort && fiche.genre === 'actif' && b.tombe_le == null ? remplir(t.usure_val, { n: nombre(usureH(), 1) }) : t.usure_aucune}
-            </dd>
-          </div>
           <div><dt>{remplir(t.renfort, { pct: r.renfort_pct })}</dt><dd class="vert">{t.renfort_val}</dd></div>
           <div><dt>{remplir(t.sous_seuil, { pct: r.seuil_pct })}</dt><dd class="orange">{t.sous_seuil_val}</dd></div>
-          <div><dt>{t.sec}</dt><dd class="rouge">{remplir(t.sec_val, { pct: r.degats_sec_pct_h })}</dd></div>
+          <div><dt>{t.sec}</dt><dd class="rouge">{t.sec_val}</dd></div>
           <div><dt>{remplir(t.chute, { pct: r.chute_pct })}</dt><dd class="orange">{t.chute_val}</dd></div>
           <div><dt>{t.zero}</dt><dd class="rouge">{t.zero_val}</dd></div>
         </dl>
@@ -759,9 +751,6 @@
   }
   .moi {
     color: #43d1ff;
-  }
-  .rose {
-    color: #ffc2e8;
   }
   .violet {
     color: #c06bff;

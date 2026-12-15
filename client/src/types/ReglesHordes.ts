@@ -37,13 +37,14 @@ degats_geres_pct: number,
  */
 force_min: number, 
 /**
- * Contre un bastion : les points d'état qu'ôte une horde de la force d'une vague du plus haut niveau.
+ * D1113 : contre un bastion, une horde est un vrai combat ; elle lui ôte au plus ces points d'état.
  */
 degats_bastion_pct: number, 
 /**
- * Ce qui en reste quand le bastion tient (ravitaillé au-dessus du seuil), puis avec le renfort des colons.
+ * D1113 : une horde lancée contre un bastion a ce nombre de fois les unités de son Essaimoir (la couvée y jette
+ * ses masses : un bastion est bien plus solide qu'une colonie).
  */
-facteur_tient: number, facteur_renfort: number, 
+echelle_bastion: number, 
 /**
  * D938 : une couvée attirée par un bastion pond ses hordes ce nombre de fois plus vite.
  */
@@ -53,7 +54,7 @@ cadence_bastion: number,
  */
 superviseur_pct: number, 
 /**
- * D938 : contre un Superviseur, les points d'état qu'ôte une horde de la force d'une vague du plus haut niveau.
+ * D938, D1113 : contre un Superviseur, un vrai combat ; une horde lui ôte au plus ces points d'état.
  */
 degats_superviseur_pct: number, 
 /**

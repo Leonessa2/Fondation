@@ -2935,9 +2935,6 @@ fn appliquer(
             if crate::combat::combattants(d, choisie).is_empty() {
                 return Err(Refus::SansArme);
             }
-            if crate::front::puissance(d, choisie) + 1e-6 < d.front.nettoyage_puissance {
-                return Err(Refus::MissionTropDure);
-            }
             choisie.depart_possible(d)?;
             if choisie
                 .prise_par_la_maree(d, etat.tutoriel, &etat.ruptures, maintenant)
@@ -5644,7 +5641,8 @@ mod tests {
         assert_eq!(etat.tx, tx - l.acheminement_tx);
     }
 
-    /// D862 : un bastion infecté se nettoie avec une flotte armée assez forte ; un bastion sain, non.
+    /// D862 : un bastion infecté se nettoie avec une flotte armée assez forte ; un bastion sain, non. D1113 : un vrai
+    /// combat contre l'infection ; perdu, la flotte garde ses dégâts et le journal le dit.
     #[test]
     fn nettoyer_un_bastion_infecte() {
         let d = donnees();
@@ -5683,12 +5681,23 @@ mod tests {
         let mut tombe = crate::front::EtatBastion::neuf(&d.front, T0);
         crate::front::subir(&mut tombe, 200.0, T0);
         etat.bastions.insert(0, tombe);
-        assert!(crate::front::puissance(d, &etat.flottes[n]) >= d.front.nettoyage_puissance);
+        // Trois Buggys armés ne font pas le poids contre l'infection : le combat est perdu, leurs dégâts gardés.
+        let mut seul = etat.clone();
+        jouer(&mut seul, &nettoyer, T0 + 10).unwrap();
+        assert!(!seul.livraisons_bastions.iter().any(|l| l.nettoyage));
+        assert!(seul.flottes[n].vaisseaux.iter().any(|v| v.degats_pct > 0.0));
+        assert!(seul.journal.iter().any(|m| matches!(
+            m.quoi,
+            crate::journal::Evenement::Nettoyage { manque: true, .. }
+        )));
+        // Six la nettoient.
+        let renfort = etat.flottes[n].vaisseaux.clone();
+        etat.flottes[n].vaisseaux.extend(renfort);
         jouer(&mut etat, &nettoyer, T0 + 10).unwrap();
         let l = etat.livraisons_bastions.last().unwrap();
         assert!(l.nettoyage);
         assert_eq!(l.civisme, d.front.nettoyage_civisme);
-        assert!(etat.flottes[n].vaisseaux[0].degats_pct >= d.front.nettoyage_degats_pct);
+        assert!(etat.flottes[n].vaisseaux.iter().any(|v| v.degats_pct > 0.0));
         // Nettoyé : il n'y a plus rien à nettoyer, il attend ses plaques.
         assert_eq!(
             jouer(&mut etat, &nettoyer, T0 + 20),

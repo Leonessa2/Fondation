@@ -21,34 +21,28 @@ capitale_pct = 0.0
 depart_pct = 60.0
 
 # D862 : « une couvée doit être légèrement plus forte qu'un bastion ; c'est avec l'assistance des joueurs qu'il peut
-# rivaliser, voire l'emporter ». La couvée ôte pression_pct_h points d'état par heure (× sa santé : une couvée blessée
-# par les flottes presse moins). Ravitaillé au-dessus de seuil_pct, le bastion en regagne tenue_pct_h, en posant ses
-# plaques : seul, il perd lentement (−0,5 %/h). Rempli par les colons au-dessus de renfort_pct, il prend le dessus :
-# renfort_pct_h de plus, il use la couvée qu'il tient (usure_h de sa santé par heure), mais il tire plus :
-# renfort_conso_pct de consommation en plus, que la Capitale ne fournit pas. À sec (munitions ou carburant à 0), il
-# perd encore degats_sec_pct_h par heure.
+# rivaliser, voire l'emporter ». D1113 (Jonathan, 15/12 : « enlève tous les calculs fixes du jeu, les combats doivent se
+# faire avec des flottes ; les bastions doivent progressivement perdre ou pas leur état à cause de combats incessants
+# par les couvées ») : un bastion ne perd plus d'état à l'heure (avant : la pression de la couvée, 2,75 %/h, et 3 %/h à
+# sec) et n'use plus les couvées (avant : 0,02 de leur santé par heure) ; seules les hordes (des vrais combats, plus bas)
+# et les flottes l'abîment. Ravitaillé au-dessus de seuil_pct, il se répare de tenue_pct_h en posant ses plaques ; rempli
+# par les colons au-dessus de renfort_pct, de renfort_pct_h de plus, mais il puise renfort_conso_pct de plus dans son
+# dépôt, que la Capitale ne fournit pas. À sec (munitions ou carburant à 0), sa garnison ne tire plus. Ses gardes (les
+# Prédaciens de sa Caserne) se battent avec lui. PROVISOIRE (Q-K203).
 seuil_pct = 25.0
 renfort_pct = 75.0
-# D938 (Jonathan, Q-K130 : « la pression contre les bastions doit être forte et intense : ils doivent être en
-# difficulté et décliner lentement, petit à petit, sur plusieurs jours, pour mobiliser les joueurs ») : 2,75 au lieu
-# de 2,5. Ravitaillé par la Capitale seule, un bastion perd 0,75 %/h (de 100 % à la chute en 4 jours et demi environ,
-# avant 7) ; rempli par les colons, il regagne 0,25 %/h et use la couvée. PROVISOIRE (Q-K149).
-pression_pct_h = 2.75
-tenue_pct_h = 2.0
-renfort_pct_h = 1.0
+tenue_pct_h = 0.15
+renfort_pct_h = 0.5
 renfort_conso_pct = 50.0
-usure_h = 0.02
-degats_sec_pct_h = 3.0
+gardes = 4.0
 
 # D862 : « les bastions de repli ne s'activent que lorsqu'un bastion du front s'apprête à tomber » : sous chute_pct.
 chute_pct = 20.0
 
-# D862 : un bastion tombé n'est pas retiré de la carte, il est infecté. Une flotte armée le nettoie (il lui faut
-# nettoyage_puissance de puissance de feu ; chacun de ses véhicules y perd nettoyage_degats_pct points d'état ; le
-# colon gagne nettoyage_civisme). Nettoyé, il se rebâtit avec reconstruction_plaques et repart à etat_releve_pct dès
+# D862 : un bastion tombé n'est pas retiré de la carte, il est infecté. Une flotte armée le nettoie (le colon gagne
+# nettoyage_civisme). D1113 : un vrai combat contre l'infection (une horde de la couvée la plus forte qu'il tenait et son
+# nid naissant) ; la flotte doit abattre le nid, ses véhicules gardent les dégâts. Nettoyé, il se rebâtit avec reconstruction_plaques et repart à etat_releve_pct dès
 # que la chaîne de ravitaillement est remise.
-nettoyage_puissance = 60.0
-nettoyage_degats_pct = 20.0
 nettoyage_civisme = 20
 reconstruction_plaques = 400.0
 etat_releve_pct = 50.0
@@ -171,11 +165,13 @@ part_aerienne_pct = 33.0
 ratio_defense = 1.0
 degats_geres_pct = 5.0
 force_min = 1.5
-# Contre un bastion : 10 points d'état (D938, avant 6) pour une horde de la force d'une vague du plus haut niveau ; la
-# moitié s'il tient, le quart avec le renfort des colons.
+# D1113 (Jonathan, 15/12 : « les bastions doivent progressivement perdre ou pas leur état à cause de combats incessants
+# par les couvées qui envoient des flottes sur eux régulièrement ») : contre un bastion, une horde est un vrai combat
+# (le bastion à son niveau, sa garnison qui ne tire plus à sec, les gardes de sa Caserne) ; elle lui ôte au plus
+# degats_bastion_pct points. Une horde lancée contre un bastion a echelle_bastion fois les unités de l'Essaimoir (un
+# bastion est bien plus solide qu'une colonie). PROVISOIRE (Q-K203).
 degats_bastion_pct = 10.0
-facteur_tient = 0.5
-facteur_renfort = 0.25
+echelle_bastion = 6
 # D938 (Q-K130 : « priorité aux bastions, puis aux joueurs, et très rarement aux Superviseurs ») : une couvée attirée
 # par un bastion pond ses hordes deux fois plus vite ; une horde qui viserait une base frappe une fois sur vingt le
 # Superviseur le plus proche à sa portée : 15 points d'état pour une horde du plus haut niveau (il répare ensuite,

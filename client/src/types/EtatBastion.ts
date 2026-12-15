@@ -23,8 +23,4 @@ nettoye_le?: number,
 /**
  * La chaîne de ravitaillement est coupée (la Capitale ou son Superviseur hors service) : le serveur le dit.
  */
-coupe?: boolean, 
-/**
- * La force de la couvée qui le presse, de 0 à 1 (sa santé ; 1 pour un repli ou un bastion du grand nid).
- */
-pression: number, };
+coupe?: boolean, };

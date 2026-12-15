@@ -1203,20 +1203,23 @@
       lot coincé à un Superviseur en panne).
     </p>
     <p class="note">
-      <b>Équilibre</b> (D938) : la pression est forte, pour que les bastions soient en difficulté et déclinent petit à petit, sur
-      plusieurs jours, si les colons ne viennent pas. La couvée lui ôte {nombre(c.front.pression_pct_h, 1)} % d’état par heure
-      (moins si les flottes l’ont blessée) ; ravitaillé au-dessus de {nombre(c.front.seuil_pct)} %, il en regagne {nombre(c.front.tenue_pct_h, 1)}
-      en posant ses plaques : seul, il perd {nombre(c.front.pression_pct_h - c.front.tenue_pct_h, 2)} % par heure, et ses hordes l’abîment en plus. Rempli par les colons au-dessus de {nombre(c.front.renfort_pct)} %, il prend le dessus
-      (+{nombre(c.front.renfort_pct_h, 1)} % / h) et use la couvée de {nombre(c.front.usure_h * 100, 1)} points de force par heure, mais il tire
-      {nombre(c.front.renfort_conso_pct)} % de plus, que la Capitale ne fournit pas. À sec, il perd encore {nombre(c.front.degats_sec_pct_h)} % / h.
+      <b>Équilibre</b> (D938, D1113 : « les combats doivent se faire avec des flottes ») : un bastion ne perd rien à l'heure ;
+      ce sont les <b>hordes</b> des couvées qui l'abîment, par de vrais combats. Une couvée attirée par un bastion pond ses
+      hordes {nombre(c.front.hordes.cadence_bastion)} fois plus vite et y jette ses masses ({c.front.hordes.echelle_bastion} fois les unités
+      de son Essaimoir) ; chaque horde se bat contre le bastion (le modèle commun des structures, à son niveau), sa garnison
+      et les {nombre(c.front.gardes)} gardes de sa Caserne, et lui ôte au plus {nombre(c.front.hordes.degats_bastion_pct)} %. À sec, sa
+      garnison ne tire plus. Ravitaillé au-dessus de {nombre(c.front.seuil_pct)} %, il se répare de {nombre(c.front.tenue_pct_h, 2)} % / h
+      en posant ses plaques ; rempli par les colons au-dessus de {nombre(c.front.renfort_pct)} %, de {nombre(c.front.renfort_pct_h, 2)} % / h
+      de plus, mais il tire {nombre(c.front.renfort_conso_pct)} % de plus, que la Capitale ne fournit pas. Il n'use plus les couvées : seules
+      les flottes des colons les abattent.
       Sous {nombre(c.front.chute_pct)} % d’état, il s’apprête à tomber : les <b>replis</b> qui le couvrent entrent en service. Sur la carte, au zoom K42, un <b>anneau</b> en pointillés entoure chaque couvée tenue, de la couleur de l’état de son bastion.
     </p>
     <p class="note">
       <b>Chute</b> : un sabotage des Superviseurs par les colons d’une autre planète coupe la chaîne (le bastion puise alors tout dans son dépôt,
       qui se vide en quelques heures) ; ils peuvent aussi attaquer le bastion lui-même (un vrai combat, D1110 et D1112 : contre le bastion à son niveau et
-      sa garnison). À 0 %, il n’est pas retiré de la carte : il est <b>infecté</b>. Une flotte armée d’au moins {nombre(c.front.nettoyage_puissance)} de
-      puissance le <b>nettoie</b> (ses véhicules y perdent {nombre(c.front.nettoyage_degats_pct)} points, +{nombre(c.front.nettoyage_civisme)} de
-      civisme) ; ensuite {nombre(c.front.reconstruction_plaques)} plaques le rebâtissent, et il repart à {nombre(c.front.etat_releve_pct)} % dès
+      sa garnison). À 0 %, il n’est pas retiré de la carte : il est <b>infecté</b>. Une flotte armée le <b>nettoie</b> en gagnant un vrai combat
+      contre l'infection (une horde de la couvée qu'il tenait et son nid naissant ; ses véhicules gardent les dégâts, gagné ou
+      perdu ; +{nombre(c.front.nettoyage_civisme)} de civisme) ; ensuite {nombre(c.front.reconstruction_plaques)} plaques le rebâtissent, et il repart à {nombre(c.front.etat_releve_pct)} % dès
       que la chaîne est remise.
     </p>
     <p class="note">

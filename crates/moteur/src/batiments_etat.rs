@@ -20,7 +20,7 @@ pub const ENCEINTE: &str = "bastion_enceinte";
 pub const GENERATEUR: &str = "bastion_generateur";
 /// Bastions : le Commandement (ses opérateurs ; le renfort des colons suit leur nombre).
 pub const COMMANDEMENT: &str = "bastion_commandement";
-/// Bastions : la Caserne (ses Prédaciens ; ils retiennent la pression de la couvée).
+/// Bastions : la Caserne (ses Prédaciens ; D1113 : ils se battent comme gardes du bastion).
 pub const CASERNE: &str = "bastion_caserne";
 /// Superviseurs : la Gare de transit (les lots qu'il garde en attente).
 pub const GARE: &str = "superviseur_gare";
@@ -35,9 +35,6 @@ pub const PREFIXE_USINE: &str = "capitale_";
 pub const PORT: &str = "metropole_port";
 /// D892 : les Remparts des Métropoles et de la Capitale (la vitesse de réparation après un sabotage, en %).
 pub const REMPART: &str = "rempart";
-
-/// Chaque quart de garnison en plus dans la Caserne retient tant de la pression de la couvée.
-const CASERNE_PAR_QUART: f64 = 0.05;
 
 /// Les niveaux des chantiers d'une planète, comme le serveur les garde (ou la copie qu'en a la base).
 pub type Niveaux = BTreeMap<String, u32>;
@@ -102,10 +99,10 @@ fn appliquer_bastion(d: &Donnees, niveaux: &Niveaux, region: &str, r: &mut Regle
             r.renfort_pct_h *= n / base;
         }
     }
+    // D1113 : la Caserne, ses Prédaciens : autant de gardes de plus au combat qu'elle a de Prédaciens en plus.
     if let (Some(n), Some(base)) = (e(CASERNE), effet_base(d, CASERNE)) {
         if base > 0.0 {
-            let quarts = (n - base) / base * 4.0;
-            r.pression_pct_h *= (1.0 - CASERNE_PAR_QUART * quarts).max(0.25);
+            r.gardes *= n / base;
         }
     }
 }
@@ -250,7 +247,7 @@ mod tests {
         let r0 = regles_front(d, &rien);
         assert_eq!(r0.carburant_kg, d.front.carburant_kg);
         assert_eq!(r0.munitions_kg, d.front.munitions_kg);
-        assert_eq!(r0.pression_pct_h, d.front.pression_pct_h);
+        assert_eq!(r0.gardes, d.front.gardes);
         assert_eq!(r0.renfort_pct_h, d.front.renfort_pct_h);
         assert_eq!(
             r0.logistique.capacite_lots,
@@ -287,7 +284,7 @@ mod tests {
         assert!(a.munitions_kg > b.munitions_kg);
         assert!(a.tenue_pct_h > b.tenue_pct_h);
         assert!(a.renfort_pct_h > b.renfort_pct_h);
-        assert!(a.pression_pct_h < b.pression_pct_h);
+        assert!(a.gardes > b.gardes);
         assert_eq!(r2.bastion(ailleurs).carburant_kg, d.front.carburant_kg);
         assert!(emplacements(d, &tout, &b0) > emplacements(d, &rien, &b0));
         assert_eq!(

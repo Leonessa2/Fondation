@@ -103,7 +103,9 @@ pub(crate) async fn coups(
             });
         }
     }
-    // D938 : les hordes de l'Essaim arrivées sur un Superviseur (très rarement) l'abîment comme un sabotage.
+    // D938 : les hordes de l'Essaim arrivées sur un Superviseur (très rarement) l'abîment comme une attaque ; D1113 : un
+    // vrai combat contre lui, à son niveau et avec ses tourelles.
+    let niveaux = crate::front::niveaux_chantiers(&mut *connexion, planete).await?;
     let hordes: Vec<(String, i64, String)> = sqlx::query_as(
         "select cible, arrivee, unites::text from hordes where planete = $1 \
          and cible like 'superviseur:%' and arrivee <= $2",
@@ -117,10 +119,11 @@ pub(crate) async fn coups(
         let rang = cible
             .strip_prefix("superviseur:")
             .and_then(|n| n.parse::<usize>().ok());
-        if let Some(liste) = rang.and_then(|r| par_rang.get_mut(r)) {
+        let cible = rang.and_then(|r| moteur::superviseurs::cible_infra(ici, &niveaux, r));
+        if let (Some(liste), Some(cible)) = (rang.and_then(|r| par_rang.get_mut(r)), cible) {
             liste.push(Coup {
                 instant,
-                degats_pct: moteur::hordes::degats_superviseur(ici, &unites),
+                degats_pct: moteur::hordes::degats_superviseur(ici, &unites, &cible, instant),
             });
         }
     }

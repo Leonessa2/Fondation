@@ -43,7 +43,6 @@ function neuf(r: ReglesFront, instant: number): EtatBastion {
     etat_pct: 100,
     maj_le: instant,
     coupe: false,
-    pression: 1,
   };
 }
 
@@ -96,14 +95,14 @@ export function fourniH(b: EtatBastion, rang?: number): [number, number] {
   return b.coupe ? [0, 0] : [r.munitions_kg_h, r.carburant_kg_h];
 }
 
-/** Le bilan de ses murs par heure (points d'état) : la couvée qui presse, sa tenue, le renfort, à sec. */
+/** Sa réparation par heure (points d'état) : sa tenue, ravitaillé, et le renfort des colons. D1113 : il ne perd plus
+ *  rien à l'heure ; ce sont les hordes qui l'abîment, par de vrais combats. */
 export function bilanH(b: EtatBastion, rang?: number): number {
   const r = regles(rang);
   const { tient: t, renfort } = tient(b, rang);
-  let delta = -r.pression_pct_h * Math.min(1, Math.max(0, b.pression ?? 1));
+  let delta = 0;
   if (t) delta += r.tenue_pct_h;
   if (renfort) delta += r.renfort_pct_h;
-  if (aSec(b)) delta -= r.degats_sec_pct_h;
   return delta;
 }
 
@@ -278,11 +277,6 @@ export function superviseurProche(point: Point): { numero: number; point: Point 
     }
   });
   return mieux;
-}
-
-/** Ce qu'un bastion renforcé use par heure, en points de force de couvée (sur 100). */
-export function usureH(): number {
-  return regles().usure_h * 100;
 }
 
 /** Le nom d'un bastion (« Halden »). */

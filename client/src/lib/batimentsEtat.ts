@@ -26,7 +26,6 @@ export const PREFIXE_USINE = 'capitale_';
 export const PORT = 'metropole_port';
 export const REMPART = 'rempart';
 
-const CASERNE_PAR_QUART = 0.05;
 
 function chantiers(): { [id: string]: Avancement } {
   return jeu.vue?.etat.chantiers ?? {};
@@ -96,7 +95,8 @@ export function reglesFront(region = CAPITALE): ReglesFront {
   if (cmd != null && cmd0) r.renfort_pct_h *= cmd / cmd0;
   const cas = effet(CASERNE);
   const cas0 = effetEtat(CASERNE, region, 0);
-  if (cas != null && cas0) r.pression_pct_h *= Math.max(0.25, 1 - CASERNE_PAR_QUART * (((cas - cas0) / cas0) * 4));
+  // D1113 : la Caserne, ses Prédaciens : autant de gardes de plus au combat.
+  if (cas != null && cas0) r.gardes *= cas / cas0;
   // Les Superviseurs de cette région : leur Gare, leur Douane.
   const gare = effet(GARE);
   if (gare != null) r.logistique.capacite_lots = Math.max(1, Math.round(gare));

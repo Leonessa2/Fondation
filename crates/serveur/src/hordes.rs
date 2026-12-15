@@ -238,6 +238,10 @@ pub(crate) async fn avancer(
             unites = air;
             garde = reste;
         }
+        // D1113 : contre un bastion, la couvée y jette ses masses.
+        if attire.is_some() {
+            unites = hordes::contre_bastion(d, &unites);
+        }
         if let Some(colon) = colon {
             // À la mesure de la base visée, telle qu'elle est maintenant.
             let cible_etat = if colon == compte_id {
