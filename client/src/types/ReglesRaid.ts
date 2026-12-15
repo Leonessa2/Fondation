@@ -5,10 +5,6 @@
  */
 export type ReglesRaid = { 
 /**
- * Le blindage de la base quand des colons l'attaquent.
- */
-blindage_base: number, 
-/**
  * La fenêtre du « train » : les forces de sécurité arrivent tant de secondes après la première salve.
  */
 fenetre_s: number, 

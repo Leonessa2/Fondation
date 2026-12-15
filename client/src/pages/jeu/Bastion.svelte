@@ -6,7 +6,8 @@
   // Les commandes ouvertes, les réserves d'Alliance, les tourelles et le front sur 3 jours viendront ensuite.
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
-  import { heure, jeu, nomObjet } from '../../lib/base.svelte';
+  import { heure, jeu, nomObjet, resumeStructure } from '../../lib/base.svelte';
+  import ResumeCombat from './ResumeCombat.svelte';
   import { coordonnees } from '../../lib/carte';
   import { niveauRuche, repousse, santeRuche } from '../../lib/combat.svelte';
   import { cheminBastion, cheminCouvee, cheminVue } from '../../lib/ecrans';
@@ -35,7 +36,7 @@
   import { SIGNES } from '../../lib/icones';
   import { BANNIERES, IMAGES, photoObjet } from '../../lib/images';
   import { generationTourelle } from '../../lib/tourelles';
-  import { CASERNE, COMMANDEMENT, DEPOT, effetEtat, emplacements as emplacementsEnceinte, ENCEINTE, GENERATEUR, niveauEtat, niveauMaxEtat, regionBastion } from '../../lib/batimentsEtat';
+  import { CASERNE, COMMANDEMENT, DEPOT, effetEtat, emplacements as emplacementsEnceinte, ENCEINTE, GENERATEUR, niveauEtat, niveauMaxEtat, niveauStructure, regionBastion } from '../../lib/batimentsEtat';
   import { nomRegion } from '../../lib/regions';
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
@@ -121,6 +122,7 @@
   const nEmplacements = $derived(emplacementsEnceinte(region));
   const emplacements = $derived(Array.from({ length: nEmplacements }, (_, i) => garnison.tourelles[i] ?? null));
   const posees = $derived(emplacements.filter((x) => x !== null).length);
+  const garnisonPosee = $derived(emplacements.filter((x): x is string => x !== null));
   const operateurs = $derived(effetEtat(COMMANDEMENT, region) ?? 0);
   const predaciens = $derived(effetEtat(CASERNE, region) ?? 0);
   /** Le niveau d'un bâtiment du bastion et ce qu'il lui donne (D891). */
@@ -208,6 +210,11 @@
           {/if}
           <div><dt>{tv.position}</dt><dd>{coordonnees(fiche.point as [number, number], 1)}</dd></div>
         </dl>
+        <!-- D1112 : son résumé de combat, comme un véhicule : son niveau (ses bâtiments dans sa région), sa garnison. -->
+        <ResumeCombat
+          resume={resumeStructure('bastion', niveauStructure('bastion', region), garnisonPosee, b.tombe_le == null ? b.etat_pct : 0)}
+          tourelles={garnisonPosee.map(nomObjet)}
+        />
       </div>
       <div class="mesures">
         <div>

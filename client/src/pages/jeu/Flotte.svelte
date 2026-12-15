@@ -3,7 +3,7 @@
   // la flotte qui va sur la carte. Un clic sur un véhicule ouvre sa vue Composant (maquettes Vehicule
   // et MobileVehicule) : ses équipements, leur stockage, leurs niveaux. Emplacement libre : on y
   // choisit un ou plusieurs véhicules actifs du Spatioport.
-  import { agir, fiche as ficheObjet, jeu, lot, nomObjet, quantiteCourte } from '../../lib/base.svelte';
+  import { agir, fiche as ficheObjet, jeu, lot, nomObjet, quantiteCourte, resumeVehicule } from '../../lib/base.svelte';
   import { coordonnees } from '../../lib/carte';
   import { CHEMIN_RESUME, cheminFlotte, cheminVue } from '../../lib/ecrans';
   import {
@@ -104,6 +104,8 @@
   const rang = $derived(choix ?? 0);
   const vehicule = $derived(choix === null ? null : (flotte?.vaisseaux[choix] ?? null));
   const c = $derived(vehicule ? caracteristiques(vehicule) : null);
+  // D1112 : le résumé de combat, le même que celui des structures (puissance cadence comprise, part du blindage).
+  const rv = $derived(vehicule ? resumeVehicule(vehicule) : null);
   const manque = $derived(vehicule ? manquants(vehicule) : []);
   const etat = $derived(vehicule && c ? Math.max(0, c.capacite - vehicule.degats_pct) : 0);
   const place = $derived(flotte ? (soute(flotte) / Math.max(1, souteMax(flotte))) * 100 : 0);
@@ -435,7 +437,7 @@
               <span class="ligne-v petite">
                 <span class:bas={ev < 100}>{tv.etat} {nombre(ev)} %</span>
                 <span>{remplir(t.kmh, { n: nombre(cv.vitesse) })}</span>
-                <span>{tv.puissance} {nombre(cv.puissance)}</span>
+                <span>{tv.puissance} {nombre(resumeVehicule(v)?.puissance ?? cv.puissance)}</span>
               </span>
               {#if manquants(v).length > 0}<span class="ligne-v petite manque">{tv.carcasse}</span>{/if}
             </Lien>
@@ -520,8 +522,8 @@
         <h1 class:encadre={montre('vehicule:nom')}>{nomVaisseau(vehicule)}</h1>
         <dl>
           <div class:encadre={montre('vehicule:niveau')}><dt>{tv.niveau}</dt><dd>{c!.niveau}</dd></div>
-          <div class="vert" class:encadre={montre('vehicule:combat')}><dt>{tv.puissance}</dt><dd>{nombre(c!.puissance)}</dd></div>
-          <div class="vert" class:encadre={montre('vehicule:combat')}><dt>{tv.blindage}</dt><dd>{nombre(c!.blindage)}</dd></div>
+          <div class="vert" class:encadre={montre('vehicule:combat')}><dt>{tv.puissance}</dt><dd>{nombre(rv?.puissance ?? c!.puissance)}</dd></div>
+          <div class="vert" class:encadre={montre('vehicule:combat')}><dt>{tv.blindage}</dt><dd>{rv ? remplir(textes.jeu.resume_combat.blindage_valeur, { points: nombre(rv.blindage), pct: nombre(rv.blindage_pct) }) : nombre(c!.blindage)}</dd></div>
           <div class="vert"><dt>{tv.vitesse}</dt><dd>{remplir(t.kmh, { n: nombre(c!.vitesse) })}</dd></div>
           <div><dt>{tv.type}</dt><dd>{types[domaineVaisseau(vehicule) ?? 'terre']}</dd></div>
           <div><dt>{tv.position}</dt><dd>{coordonnees(placeDe(flotte, vue.maintenant), 1)}</dd></div>

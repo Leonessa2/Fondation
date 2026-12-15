@@ -8,7 +8,7 @@ import type { ReglesLogistique } from "./ReglesLogistique";
 /**
  * Les règles du front (`donnees/front.toml`). PROVISOIRE (Q-K113, Q-K114).
  */
-export type ReglesFront = { munitions_kg: number, carburant_kg: number, plaques: number, munitions_kg_h: number, carburant_kg_h: number, plaques_h: number, capitale_pct: number, depart_pct: number, seuil_pct: number, renfort_pct: number, pression_pct_h: number, tenue_pct_h: number, renfort_pct_h: number, renfort_conso_pct: number, usure_h: number, degats_sec_pct_h: number, chute_pct: number, nettoyage_puissance: number, nettoyage_degats_pct: number, nettoyage_civisme: number, reconstruction_plaques: number, etat_releve_pct: number, solidite: number, prime_valeur_pct: number, civisme_par_t: number, civisme_par_100_plaques: number, mission_pct: number, acheminement_tx_par_t_ku: number, 
+export type ReglesFront = { munitions_kg: number, carburant_kg: number, plaques: number, munitions_kg_h: number, carburant_kg_h: number, plaques_h: number, capitale_pct: number, depart_pct: number, seuil_pct: number, renfort_pct: number, pression_pct_h: number, tenue_pct_h: number, renfort_pct_h: number, renfort_conso_pct: number, usure_h: number, degats_sec_pct_h: number, chute_pct: number, nettoyage_puissance: number, nettoyage_degats_pct: number, nettoyage_civisme: number, reconstruction_plaques: number, etat_releve_pct: number, prime_valeur_pct: number, civisme_par_t: number, civisme_par_100_plaques: number, mission_pct: number, acheminement_tx_par_t_ku: number, 
 /**
  * D890 : la garnison d'un bastion (ce qu'on voit sur sa page) : l'Enceinte et ses tourelles, le
  * Commandement et ses opérateurs, la Caserne et ses Prédaciens.

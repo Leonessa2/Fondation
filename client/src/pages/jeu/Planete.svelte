@@ -23,6 +23,7 @@
   } from '../../lib/carte';
   import { CHEMIN_CAPITALE, CHEMIN_RESUME, cheminBastion, cheminCouvee, cheminSuperviseur, cheminVille, cheminVue, SUJET_BASE, type Sujet } from '../../lib/ecrans';
   import { bastions as bastionsCarte, COULEURS_FRONT, etatBastion, infecte, ravitaillement, statutBastion } from '../../lib/front';
+  import { santeRelative, tourellesStructure } from '../../lib/batimentsEtat';
   import AUTRES from '../../lib/planetes-carte.json';
   import { rayonCartographe } from '../../lib/equipage';
   import {
@@ -2275,12 +2276,11 @@
               <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
             {/each}
           {/if}
-          <p class="aide">{remplir(tr.saboter_aide, { tourelles: rs.tourelles.length, max: nombre(rs.degats_max_pct) })}</p>
+          <p class="aide">{remplir(tr.saboter_aide, { tourelles: tourellesStructure('superviseur').length, max: nombre(rs.degats_max_pct) })}</p>
         {/if}
         <!-- D829 : les Métropoles et la Capitale se sabotent aussi, plus solides. -->
         {#if (fiche.couche === 'metropole' || fiche.couche === 'capitale') && libreCarte && structuresSup.length > 0}
           {@const cible = fiche.couche === 'capitale' ? 'capitale' : `metropole:${fiche.id}`}
-          {@const rs = jeu.catalogue!.flottes.combat.sabotage}
           {@const etatCible = etatStructure(cible)}
           {#if etatCible}<span class="flotte">{etatCible}</span>{/if}
           {#if structuresSup.includes(cible)}
@@ -2297,7 +2297,7 @@
             {/if}
             <p class="aide">
               {remplir(fiche.couche === 'capitale' ? tr.saboter_capitale : tr.saboter_metropole, {
-                x: nombre(1 / (fiche.couche === 'capitale' ? rs.solidite_capitale : rs.solidite_metropole)),
+                x: nombre(santeRelative(fiche.couche === 'capitale' ? 'capitale' : 'metropole'), 1),
               })}
             </p>
           {/if}

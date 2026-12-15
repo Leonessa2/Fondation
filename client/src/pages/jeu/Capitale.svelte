@@ -7,6 +7,9 @@
   import { untrack } from 'svelte';
   import { api } from '../../lib/api';
   import { commandesVille } from '../../lib/base.svelte';
+  import { niveauStructure } from '../../lib/batimentsEtat';
+  import { CAPITALE } from '../../lib/regions';
+  import ResumeStructure from './ResumeStructure.svelte';
   import { remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -127,6 +130,8 @@
             <dd>{commande ? remplir(t.commande_nouvelle, { temps: echeance(commande.fin - vue.maintenant) }) : t.commande_aucune}</dd>
           </div>
         </dl>
+        <!-- D1112 : son résumé de combat, comme un véhicule (son niveau : ses Remparts et ses usines). -->
+        <ResumeStructure sorte="capitale" niveau={niveauStructure('capitale', CAPITALE)} cible="capitale" forme="bandeau" />
       {/if}
     </header>
 

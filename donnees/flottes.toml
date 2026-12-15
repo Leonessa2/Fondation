@@ -198,6 +198,83 @@ reparation_tx_par_point = 3.0
 # Superviseurs, les forts, les Métropoles et la Capitale).
 armure_batiments = "fortifiee"
 
+# D1112 (Jonathan, 15/12 : « uniformise tout pour qu'on ait un système cohérent » ; « CAPITALE > MÉTROPOLE > BASTION /
+# Couvée > Superviseur > Colonie > Marché Noir ») : le modèle commun des structures. Chacune est Fortifiée, a des points
+# de défense (blindage_point_chassis de blindage chacun, comme un châssis) et une santé (en véhicules de référence de
+# pv_reference PV) qui montent avec son niveau (la somme des niveaux de ses bâtiments), en ligne droite du niveau le plus
+# bas au plus haut ; ses tourelles font sa puissance (la colonie : son Périmètre ; un bastion : sa garnison ; une
+# couvée : sa Frontière ; les autres : la liste ci-dessous : une Métropole plus qu'un bastion à sa garnison pleine, la
+# Capitale plus encore). Une couvée se bat jusqu'au bout (elle peut tomber en un
+# combat, sa santé partagée entre les colons) quand un bastion, un Superviseur, une Métropole ou la Capitale perdent au plus
+# degats_max_pct par attaque : sa santé est donc plus basse que la leur, ses points de défense à leur rang.
+# PROVISOIRE (Q-K202) : tous ces chiffres.
+[[combat.structures]]
+id = "capitale"
+niveaux = [10, 600]
+defense = [46.0, 50.0]
+pv = [3200.0, 6400.0]
+tourelles = [
+  "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_sol_2",
+  "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_sol_2",
+  "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_air_2",
+  "tourelle_normale_air_2", "tourelle_normale_air_2", "tourelle_normale_air_2",
+  "tourelle_normale_air_2", "tourelle_normale_air_2", "tourelle_normale_air_2",
+  "tourelle_normale_air_2", "tourelle_percante_sol_2", "tourelle_percante_sol_2",
+  "tourelle_percante_sol_2", "tourelle_percante_sol_2", "tourelle_percante_sol_2",
+  "tourelle_percante_sol_2", "tourelle_percante_air_2", "tourelle_percante_air_2",
+  "tourelle_percante_air_2", "tourelle_percante_air_2", "tourelle_percante_air_2",
+  "tourelle_percante_air_2", "tourelle_siege_sol_2", "tourelle_siege_sol_2", "tourelle_siege_sol_2",
+  "tourelle_siege_sol_2", "tourelle_magique_sol_2", "tourelle_magique_sol_2"
+]
+
+[[combat.structures]]
+id = "metropole"
+niveaux = [20, 200]
+defense = [40.0, 46.0]
+pv = [1600.0, 3200.0]
+tourelles = [
+  "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_sol_2",
+  "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_sol_2",
+  "tourelle_normale_sol_2", "tourelle_normale_air_2", "tourelle_normale_air_2",
+  "tourelle_normale_air_2", "tourelle_normale_air_2", "tourelle_normale_air_2",
+  "tourelle_normale_air_2", "tourelle_normale_air_2", "tourelle_percante_sol_2",
+  "tourelle_percante_sol_2", "tourelle_percante_sol_2", "tourelle_percante_sol_2",
+  "tourelle_percante_air_2", "tourelle_percante_air_2", "tourelle_percante_air_2",
+  "tourelle_percante_air_2", "tourelle_siege_sol_2", "tourelle_siege_sol_2"
+]
+
+[[combat.structures]]
+id = "bastion"
+niveaux = [50, 500]
+defense = [32.0, 40.0]
+pv = [800.0, 1600.0]
+
+[[combat.structures]]
+id = "couvee"
+niveaux = [5, 25]
+defense = [32.0, 40.0]
+pv = [4.0, 100.0]
+
+[[combat.structures]]
+id = "superviseur"
+niveaux = [30, 300]
+defense = [25.0, 32.0]
+pv = [400.0, 800.0]
+tourelles = ["tourelle_normale_sol_1", "tourelle_normale_air_1"]
+
+[[combat.structures]]
+id = "colonie"
+niveaux = [1, 150]
+defense = [8.0, 25.0]
+pv = [18.0, 120.0]
+
+[[combat.structures]]
+id = "marche_noir"
+niveaux = [1, 1]
+defense = [5.0, 5.0]
+pv = [5.0, 5.0]
+tourelles = ["tourelle_normale_sol_1"]
+
 # Les vagues de l'Essaim contre la base (D607). PROVISOIRE (Q-K44) : une vague tous les 3 jours, partie
 # de la ruche debout la plus proche ; le Superviseur la repère 6 h avant. Les tourelles du Périmètre se
 # battent ; si la horde atteint la base, ses dégâts généraux montent (D531), au plus de degats_max_pct.
@@ -222,8 +299,8 @@ annonce_s = 21600
 # les tourelles, déjà fortifiées) garde l'équilibre d'avant : l'UV fait le double sur l'armure lourde des Cra et Béhémoths.
 part_horde = 0.7
 blindage_tourelle = 0.0
-# D841 : la base est fortifiée (la horde y fait moins mal) : 0,7 garde à peu près les dégâts d'avant.
-blindage_base = 0.7
+# D1112 : la colonie se bat au modèle commun des structures ([[combat.structures]], avant : blindage caché 0,7) ; une
+# vague lui ôte au plus degats_max_pct points d'état.
 degats_max_pct = 15.0
 # Les bâtiments corrompus (D694 ; Jonathan, 07/12 : « aucun bâtiment n'est détruit : pris par le zerg, il
 # tombe à 0 %, devient corrompu et inopérant. On peut le reprendre »). Une vague qui atteint la base
@@ -247,8 +324,7 @@ purge_tx_par_niveau = 150.0
 # finissant la prise en main avec points_major points de classement (≈ tous les bâtiments au niveau 3).
 # PROVISOIRE (Q-K71) : tous ces chiffres, et la façon de gagner les grades.
 [combat.raid]
-# D841 : la base est fortifiée ; 0,985 rend aux obus (siège, ×1,5) ce que faisaient les tourelles d'avant.
-blindage_base = 0.985
+# D1112 : la colonie se bat au modèle commun des structures ([[combat.structures]], avant : blindage caché 0,985).
 fenetre_s = 60
 securisee_s = 28800
 delai_s = 7200
@@ -284,20 +360,12 @@ rayon_u = 600.0
 degats_max_pct = 12.0
 reparation_pct_h = 2.0
 panne_s = 21600
-# D1110 (Jonathan, 15/12 : l'attaque d'une infrastructure de ravitaillement est « un vrai combat », toutes les structures
-# sont Fortifiées) : avant, 1,5 % d'état par véhicule armé et 20 points d'état de riposte par véhicule. Désormais la
-# structure, Fortifiée, a cette santé (en véhicules de référence de 100 PV) à 100 % d'état — celle d'un Superviseur ; une
-# Métropole, la Capitale, un bastion, divisée par leur solidité — et ce blindage ; ses tourelles la défendent et sont
-# abattues d'abord. Elle perd au plus degats_max_pct par attaque. Chiffrés pour qu'une flotte de cinq Chasseurs ôte
-# environ 7 % à un Superviseur. PROVISOIRE (Q-K201).
-pv = 400.0
-blindage = 0.3
-tourelles = ["tourelle_normale_sol_1", "tourelle_normale_air_1"]
-# D829 (Jonathan, 07/12 : « saboter aussi les forts, les Métropoles et la Capitale ») : les Métropoles et la Capitale se
-# sabotent comme un Superviseur, mais un coup ne leur ôte que cette part des points (plus solides encore). À 0 %, une
-# Métropole ne rachète plus rien en escale et ne donne plus d'eau ; la Capitale ferme ses chantiers. PROVISOIRE (Q-K96).
-solidite_metropole = 0.5
-solidite_capitale = 0.25
+# D1110 (Jonathan, 15/12 : l'attaque d'une infrastructure de ravitaillement est « un vrai combat ») : avant, 1,5 %
+# d'état par véhicule armé et 20 points d'état de riposte par véhicule. D1112 : la structure se bat avec le modèle
+# commun ([[combat.structures]] plus bas) ; elle perd au plus degats_max_pct par attaque.
+# D829 (Jonathan, 07/12 : « saboter aussi les forts, les Métropoles et la Capitale ») : les Métropoles et la Capitale
+# s'attaquent comme un Superviseur. À 0 %, une Métropole ne rachète plus rien en escale et ne donne plus d'eau ; la
+# Capitale ferme ses chantiers. D1112 : leur solidité vient du modèle commun ([[combat.structures]]).
 # D844 (Jonathan, 08/12 : « un % de chance de se faire détecter ») : une flotte d'une autre planète que l'antenne d'un
 # Superviseur a en vue (D326 : dans son rayon, sans montagne entre eux) a cette chance d'être repérée, tirée une fois par
 # Superviseur et par passage ; repérée, le sonar la montre (D826). PROVISOIRE (Q-K105).

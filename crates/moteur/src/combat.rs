@@ -253,8 +253,11 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
         .map_or(1.0, |c| c.sante.clamp(0.0, 1.0));
     let lieu = lieu_ruche(d, etat, ruche);
     let point = etat.couvees.get(&ruche).and_then(|c| c.point);
+    let presentes = hordes_presentes(d, etat, ruche, niveau, instant);
     let choisie = &mut etat.flottes[numero];
-    let mut combat = jouer(d, choisie, numero, ruche, niveau, entamee, instant);
+    let mut combat = jouer(
+        d, choisie, numero, ruche, niveau, entamee, presentes, instant,
+    );
     combat.lieu = lieu;
     let fin = combat.sante.last().cloned().unwrap_or_default();
     consommer(d, choisie, &combat, Camp::Assaillant);
@@ -372,6 +375,19 @@ pub(crate) struct Profil {
 }
 
 impl Profil {
+    /// D1112 : une structure (colonie, couvée, bastion, Superviseur, Métropole, Capitale, camp) : Fortifiée, ses points
+    /// de défense et sa santé à ce niveau (`structures.rs`). Elle ne tire pas : ses tourelles se battent à côté.
+    pub(crate) fn structure(d: &Donnees, sorte: &str, niveau: u32) -> Profil {
+        let (defense, pv) = crate::structures::fiche(d, sorte)
+            .map_or((0.0, 1.0), |f| (f.defense(niveau), f.pv(niveau)));
+        let mut p = Profil::batiment(
+            d,
+            crate::structures::arret(d, crate::structures::blindage(d, defense)),
+        );
+        p.pv = pv.max(1e-9);
+        p
+    }
+
     /// Une unité qui ne tire pas (la base).
     pub(crate) fn batiment(d: &Donnees, blindage: f64) -> Profil {
         Profil {
@@ -604,7 +620,27 @@ pub(crate) fn profil_garde(d: &Donnees) -> Profil {
     }
 }
 
-/// Joue le combat de `flotte` contre la ruche `ruche` ; ne change rien à l'état.
+/// D1112 (Jonathan, 15/12 : « ses hordes, quand elles se constituent et n'attaquent pas, sont automatiquement en
+/// couverture sur la couvée ») : les hordes de la couvée restées chez elle, son nombre de hordes moins celles en marche.
+pub fn hordes_presentes(
+    d: &Donnees,
+    etat: &EtatBase,
+    ruche: usize,
+    niveau: usize,
+    instant: i64,
+) -> usize {
+    let parties = etat
+        .hordes
+        .iter()
+        .filter(|h| h.ruche == ruche && h.arrivee > instant)
+        .count();
+    crate::couvees::hordes_max(d, niveau).saturating_sub(parties)
+}
+
+/// Joue le combat de `flotte` contre la ruche `ruche` ; ne change rien à l'état. D1112 : la couvée se bat comme un
+/// bastion : elle-même (le modèle commun des structures, à la somme des niveaux de ses bâtiments), ses tourelles, et
+/// ses `presentes` hordes restées chez elle.
+#[allow(clippy::too_many_arguments)]
 pub fn jouer(
     d: &Donnees,
     flotte: &Flotte,
@@ -612,6 +648,7 @@ pub fn jouer(
     ruche: usize,
     niveau: usize,
     entamee: f64,
+    presentes: usize,
     instant: i64,
 ) -> Combat {
     let r = &d.flottes.combat;
@@ -630,13 +667,28 @@ pub fn jouer(
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     for (genre, n) in horde(d, niveau) {
+        // Ses hordes chez elle : la garde entière quand aucune n'est partie, d'autant moins qu'elles sont parties.
+        let max = crate::couvees::hordes_max(d, niveau).max(1);
+        let n = if genre == "ruche" {
+            1
+        } else {
+            (n * presentes.min(max)).div_ceil(max)
+        };
         for _ in 0..n {
             unites.push(UniteCombat {
                 camp: Camp::Defenseur,
                 vaisseau: None,
                 genre: genre.clone(),
             });
-            profils.push(profil_essaim(d, &genre));
+            if genre == "ruche" {
+                profils.push(Profil::structure(
+                    d,
+                    crate::structures::COUVEE,
+                    crate::couvees::niveau_structure(d, niveau),
+                ));
+            } else {
+                profils.push(profil_essaim(d, &genre));
+            }
             sante.push(if genre == "ruche" { entamee } else { 1.0 });
         }
     }
@@ -707,9 +759,10 @@ pub fn jouer(
 pub(crate) fn infrastructure(
     d: &Donnees,
     flotte: &Flotte,
-    pv: f64,
-    (instant, rang, numero): (i64, usize, usize),
+    cible: &crate::superviseurs::CibleInfra,
+    (instant, numero): (i64, usize),
 ) -> (f64, Vec<(usize, f64)>) {
+    let rang = cible.graine;
     let r = &d.flottes.combat.sabotage;
     let mut unites = Vec::new();
     let mut profils = Vec::new();
@@ -729,7 +782,13 @@ pub(crate) fn infrastructure(
     if siens.is_empty() {
         return (0.0, Vec::new());
     }
-    for objet in &r.tourelles {
+    let fiche = crate::structures::fiche(d, &cible.sorte);
+    let tourelles = if cible.tourelles.is_empty() {
+        fiche.map(|f| f.tourelles.clone()).unwrap_or_default()
+    } else {
+        cible.tourelles.clone()
+    };
+    for objet in &tourelles {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
             genre: "tour".into(),
@@ -744,9 +803,7 @@ pub(crate) fn infrastructure(
         genre: "bat".into(),
         vaisseau: None,
     });
-    let mut batiment = Profil::batiment(d, r.blindage);
-    batiment.pv = pv.max(1e-9);
-    profils.push(batiment);
+    profils.push(Profil::structure(d, &cible.sorte, cible.niveau));
     sante.push(1.0);
     let gardes = ["tour".to_string()];
     let regle = Cible {
@@ -1039,14 +1096,23 @@ pub fn jouer_horde(
         genre: "bat".into(),
         vaisseau: None,
     });
-    profils.push(Profil::batiment(d, r.defense.blindage_base));
+    // D1112 : la colonie, au modèle commun des structures, à son niveau (celui de la base) et dans son état.
+    profils.push(Profil::structure(
+        d,
+        crate::structures::COLONIE,
+        etat.niveau_base(),
+    ));
     let gardes = ["tour".to_string(), "garde".to_string()];
     let regle = Cible {
         genre: "bat",
         gardes: &gardes,
         gardes_max: 0,
     };
-    let sante = vec![1.0; unites.len()];
+    let avant = crate::raids::etat_base_pct(etat) / 100.0;
+    let mut sante = vec![1.0; unites.len()];
+    if let Some(s) = sante.last_mut() {
+        *s = avant;
+    }
     let meteo = crate::dangers::meteo(d, etat.position(d), instant);
     let (sante, salves) = echanger(
         d,
@@ -1058,9 +1124,10 @@ pub fn jouer_horde(
         meteo.as_ref(),
     );
     let fin = sante.last().cloned().unwrap_or_default();
-    let base = fin.last().copied().unwrap_or(1.0);
-    // D974 : le bouclier dôme allumé prend les dégâts avant la base, tant qu'il a des PV.
-    let brut = (1.0 - base) * r.defense.degats_max_pct;
+    let base = fin.last().copied().unwrap_or(avant);
+    // D1112 : la colonie perd ce que le combat lui ôte (comme dans un raid), au plus degats_max_pct par vague. D974 : le
+    // bouclier dôme allumé prend les dégâts avant la base, tant qu'il a des PV.
+    let brut = ((avant - base).max(0.0) * 100.0).min(r.defense.degats_max_pct);
     let bouclier_pct = crate::dome::absorbe(etat, brut);
     Combat {
         instant,
@@ -1227,7 +1294,7 @@ mod tests {
         assert!(horde(d, 1).iter().all(|(g, _)| g != "chancre"));
         let mut explosions = 0;
         for k in 0..10 {
-            let c = jouer(d, &flotte(3, 2), 0, 0, 2, 1.0, 1_000 + k * 7919);
+            let c = jouer(d, &flotte(3, 2), 0, 0, 2, 1.0, 1, 1_000 + k * 7919);
             for (i, salve) in c.salves.iter().enumerate() {
                 for tir in salve
                     .iter()
@@ -1249,7 +1316,16 @@ mod tests {
                 let mut gagne = 0;
                 let essais = 20;
                 for k in 0..essais {
-                    let c = jouer(d, &flotte(n, t), 0, ruche, 1 + ruche, 1.0, 1_000 + k * 7919);
+                    let c = jouer(
+                        d,
+                        &flotte(n, t),
+                        0,
+                        ruche,
+                        1 + ruche,
+                        1.0,
+                        1,
+                        1_000 + k * 7919,
+                    );
                     gagne += usize::from(c.ruche_detruite);
                 }
                 println!(
@@ -1889,33 +1965,80 @@ mod tests {
             }
             f
         };
-        let pv = crate::superviseurs::pv(r, 1.0);
+        let cible = |sorte: &str, niveau| crate::superviseurs::CibleInfra {
+            sorte: sorte.into(),
+            niveau,
+            tourelles: Vec::new(),
+            graine: 2,
+        };
+        let sup = cible(crate::structures::SUPERVISEUR, 30);
         let chasseurs = flotte("chasseur", 5);
-        let (degats, santes) = infrastructure(d, &chasseurs, pv, (1, 2, 3));
-        assert!(degats > 2.0 && degats < r.degats_max_pct, "{degats}");
+        let (degats, santes) = infrastructure(d, &chasseurs, &sup, (1, 3));
+        assert!(degats > 1.0 && degats < r.degats_max_pct, "{degats}");
         assert_eq!(santes.len(), 5);
         assert!(santes.iter().any(|&(_, s)| s < 1.0), "{santes:?}");
         assert_eq!(
-            infrastructure(d, &chasseurs, pv, (1, 2, 3)),
+            infrastructure(d, &chasseurs, &sup, (1, 3)),
             (degats, santes)
         );
-        // Plus solide (une Métropole) : moins de dégâts.
-        let (metropole, _) =
-            infrastructure(d, &chasseurs, crate::superviseurs::pv(r, 0.5), (1, 2, 3));
-        assert!(metropole < degats);
+        // D1112 : plus haut dans la hiérarchie (une Métropole), ou à plus haut niveau : moins de dégâts.
+        let metropole = cible(crate::structures::METROPOLE, 20);
+        assert!(infrastructure(d, &chasseurs, &metropole, (1, 3)).0 < degats);
+        let haut = cible(crate::structures::SUPERVISEUR, 300);
+        assert!(infrastructure(d, &chasseurs, &haut, (1, 3)).0 < degats);
         // Des Bombardiers pour le même prix font plus.
         let budget = 5.0 * 5_700.0;
         let bombardiers = flotte("bombardier", (budget / 7_700.0) as usize);
-        assert!(infrastructure(d, &bombardiers, pv, (1, 2, 3)).0 > degats);
+        assert!(infrastructure(d, &bombardiers, &sup, (1, 3)).0 > degats);
         // Trop fort : plafonné.
         assert_eq!(
-            infrastructure(d, &flotte("cuirasse", 6), pv, (1, 2, 3)).0,
+            infrastructure(d, &flotte("cuirasse", 8), &sup, (1, 3)).0,
             r.degats_max_pct
         );
         assert_eq!(
-            infrastructure(d, &Flotte::vide([0.0, 0.0]), pv, (1, 2, 3)),
+            infrastructure(d, &Flotte::vide([0.0, 0.0]), &sup, (1, 3)),
             (0.0, Vec::new())
         );
+    }
+
+    /// D1112 : le banc des vagues : ce qu'une vague ôte en moyenne à des colonies types (niveau de base, tourelles), selon
+    /// le niveau de la couvée. `cargo test -p moteur --lib banc_des_vagues -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn banc_des_vagues() {
+        let d = donnees();
+        let n = crate::types::IdBatiment::TOUS.len() as u32;
+        let colonies: [(u32, &str, usize); 4] = [
+            (1, "tourelle_magique_sol_0", 2),
+            (2, "tourelle_normale_sol_1", 3),
+            (4, "tourelle_normale_sol_1", 6),
+            (7, "tourelle_normale_sol_2", 8),
+        ];
+        for (par_batiment, tourelle, nombre) in colonies {
+            let mut etat = EtatBase::neuve(1_797_206_400);
+            for b in etat.batiments.values_mut() {
+                b.niveau = par_batiment;
+            }
+            etat.tourelles = vec![tourelle.to_string(); nombre];
+            for f in ["magique", "normale", "percante", "siege"] {
+                etat.entrepot.insert(format!("munitions_{f}"), 1e6);
+            }
+            print!(
+                "niveau {:>3}, {nombre} × {tourelle:<24}",
+                etat.niveau_base()
+            );
+            let _ = n;
+            for ruche in 1..=5 {
+                let horde = horde_vague(d, ruche);
+                let mut total = 0.0;
+                for k in 0..20 {
+                    let c = jouer_horde(d, &etat, 0, &horde, 1_797_206_400 + k * 7919);
+                    total += c.defense.map_or(0.0, |x| x.degats_pct);
+                }
+                print!("  couvée {ruche} : {:>5.1} %", total / 20.0);
+            }
+            println!();
+        }
     }
 
     #[test]
@@ -1923,8 +2046,8 @@ mod tests {
         let d = donnees();
         let f = flotte(2, 2);
         assert_eq!(
-            jouer(d, &f, 0, 1, 2, 1.0, 42),
-            jouer(d, &f, 0, 1, 2, 1.0, 42)
+            jouer(d, &f, 0, 1, 2, 1.0, 1, 42),
+            jouer(d, &f, 0, 1, 2, 1.0, 1, 42)
         );
         // Sans tourelle, le Poste de combat garde l'arme de bord du châssis (D975) ; sans Poste de combat, personne
         // ne se bat.
@@ -1932,7 +2055,7 @@ mod tests {
         assert_eq!(combattants(d, &nue), vec![0]);
         nue.vaisseaux[0].equipements.retain(|e| e != "veh_combat");
         assert!(combattants(d, &nue).is_empty());
-        let c = jouer(d, &f, 0, 1, 2, 1.0, 42);
+        let c = jouer(d, &f, 0, 1, 2, 1.0, 1, 42);
         assert_eq!(c.sante.len(), c.salves.len() + 1);
         assert!(c.salves.len() <= d.flottes.combat.salves_max);
     }
@@ -2001,8 +2124,8 @@ mod tests {
         let (mut pleine, mut entamee) = (0, 0);
         for k in 0..20 {
             let i = 5_000 + k * 7919;
-            pleine += usize::from(jouer(d, &flotte(1, 1), 0, 2, 3, 1.0, i).ruche_detruite);
-            let c = jouer(d, &flotte(1, 1), 0, 2, 3, 0.05, i);
+            pleine += usize::from(jouer(d, &flotte(1, 1), 0, 2, 3, 1.0, 1, i).ruche_detruite);
+            let c = jouer(d, &flotte(1, 1), 0, 2, 3, 0.05, 1, i);
             let r = c.unites.iter().position(|u| u.genre == "ruche").unwrap();
             assert_eq!(c.sante[0][r], 0.05);
             entamee += usize::from(c.ruche_detruite);

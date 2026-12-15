@@ -110,3 +110,44 @@ pub fn serie_bourse(planete: &str, compagnie: &str, debut: f64, fin: f64, points
     ))
     .unwrap_or_default()
 }
+
+/// D1112 : le résumé de combat d'une structure (`ResumeCombat`) : sa sorte (`colonie`, `couvee`, `bastion`,
+/// `superviseur`, `metropole`, `capitale`, `marche_noir`), son niveau, ses tourelles (liste JSON ; vide : celles de sa
+/// fiche) et son état. Chaîne vide pour une sorte inconnue.
+#[wasm_bindgen]
+pub fn resume_structure(
+    planete: &str,
+    sorte: &str,
+    niveau: u32,
+    tourelles_json: &str,
+    etat_pct: f64,
+) -> String {
+    let tourelles: Vec<String> = serde_json::from_str(tourelles_json).unwrap_or_default();
+    let d = moteur::donnees::donnees_de(planete);
+    moteur::structures::resume(d, sorte, niveau, &tourelles, etat_pct)
+        .and_then(|r| serde_json::to_string(&r).ok())
+        .unwrap_or_default()
+}
+
+/// D1112 : le niveau d'une couvée comme structure (la somme des niveaux de ses bâtiments).
+#[wasm_bindgen]
+pub fn niveau_couvee(planete: &str, niveau: u32) -> u32 {
+    moteur::couvees::niveau_structure(moteur::donnees::donnees_de(planete), niveau as usize)
+}
+
+/// D1112 : les bâtiments d'État dont la somme des niveaux fait celui d'une structure (liste JSON).
+#[wasm_bindgen]
+pub fn batiments_structure(planete: &str, sorte: &str) -> String {
+    let d = moteur::donnees::donnees_de(planete);
+    serde_json::to_string(&moteur::batiments_etat::batiments_de(d, sorte)).unwrap_or_default()
+}
+
+/// D1112 : le résumé de combat d'un véhicule (`Vaisseau` → `ResumeCombat`), le même que celui des structures.
+#[wasm_bindgen]
+pub fn resume_vehicule(planete: &str, vaisseau_json: &str) -> String {
+    let Ok(v) = serde_json::from_str::<moteur::flottes::Vaisseau>(vaisseau_json) else {
+        return String::new();
+    };
+    let d = moteur::donnees::donnees_de(planete);
+    serde_json::to_string(&moteur::structures::resume_vehicule(d, &v)).unwrap_or_default()
+}

@@ -4,7 +4,8 @@
   // la Couveuse (ses reines pondent les larves de leur Essaim), le Bassin génétique (larves + biomasse = unités),
   // l'Essaimoir (ses hordes en marche), la Frontière (Aiguillons et Sporuleurs). Pas de Cœur : chaque bâtiment a sa
   // barre de fonctionnement et sa barre de dégâts, et la couvée a les siennes, qui les rassemblent.
-  import { heure, jeu, nomObjet } from '../../lib/base.svelte';
+  import { heure, jeu, niveauCouveeStructure, nomObjet, resumeStructure } from '../../lib/base.svelte';
+  import ResumeCombat from './ResumeCombat.svelte';
   import { coordonnees, type Point } from '../../lib/carte';
   import {
     horde,
@@ -190,6 +191,17 @@
             </dd>
           </div>
         </dl>
+        <!-- D1112 (Jonathan : la couvée « fonctionne comme un bastion », Fortifiée, sa puissance vient de ses tourelles) :
+             son résumé de combat, comme un véhicule. Ses hordes restées chez elle la défendent en plus. -->
+        <ResumeCombat
+          resume={resumeStructure(
+            'couvee',
+            niveauCouveeStructure(niveau),
+            tourelles.map((x) => x.objet),
+            morte !== null ? 0 : sante01 * 100,
+          )}
+          tourelles={tourelles.map((x) => nomObjet(x.objet))}
+        />
       </div>
       <div class="mesures">
         <h3>{t.niveau} <b class="global" style:color={couleur}>{niveau} / {max}</b></h3>

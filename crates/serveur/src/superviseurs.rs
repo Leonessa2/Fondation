@@ -337,9 +337,13 @@ pub async fn saboter(
     let ici = donnees_de(&demande.planete);
     let d = base.donnees();
     // D862 : un bastion du front, attaqué comme un Superviseur ; la ligne porte le bastion (superviseur = -1).
+    // D1112 : la cible à son niveau (les chantiers de la planète).
+    let niveaux = crate::front::niveaux_chantiers(&mut transaction, &demande.planete).await?;
     if let Some(bastion) = demande.cible.as_deref().and_then(moteur::front::bastion_de) {
+        let cible = moteur::front::cible_infra(ici, &niveaux, bastion)
+            .ok_or(ErreurApi::Invalide("cible"))?;
         let (arrivee, degats) =
-            moteur::front::attaquer(d, ici, &mut base, demande.flotte, bastion, instant)
+            moteur::front::attaquer(d, ici, &mut base, demande.flotte, &cible, instant)
                 .map_err(regle)?;
         let dans_s = (arrivee - instant).max(0) as f64;
         sqlx::query(
@@ -392,8 +396,10 @@ pub async fn saboter(
         .map(|(id, _)| id)
         .ok_or(ErreurApi::Invalide("cible"))?;
     let autre = (!structure.starts_with("superviseur:")).then_some(structure.as_str());
+    let cible = moteur::superviseurs::cible_infra(ici, &niveaux, rang)
+        .ok_or(ErreurApi::Invalide("cible"))?;
     let (arrivee, degats) =
-        moteur::superviseurs::partir(d, ici, &mut base, demande.flotte, rang, instant)
+        moteur::superviseurs::partir(d, ici, &mut base, demande.flotte, &cible, instant)
             .map_err(regle)?;
     let dans_s = (arrivee - instant).max(0) as f64;
     sqlx::query(
@@ -516,7 +522,8 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
                 .fetch_one(&mut *transaction)
                 .await?;
                 // D1110 : le combat du départ se rejoue, les véhicules en gardent les dégâts.
-                let pv = moteur::superviseurs::pv(regles(), donnees_de(&planete).front.solidite);
+                let niveaux = crate::front::niveaux_chantiers(&mut transaction, &planete).await?;
+                let combat = moteur::front::cible_infra(donnees_de(&planete), &niveaux, bastion);
                 let d = base.donnees();
                 moteur::superviseurs::rentrer(
                     d,
@@ -524,7 +531,7 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
                     numero,
                     (0, Some(cible)),
                     pct,
-                    (pv, moteur::front::graine(bastion)),
+                    combat.as_ref(),
                     arrivee,
                 );
             }
@@ -551,8 +558,8 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
             .and_then(|s| s.raid.as_ref())
             .map(|r| r.base.clone());
         if let Some(id) = structure.filter(|id| vise.as_ref() == Some(id)) {
-            let pv =
-                moteur::superviseurs::pv(regles(), moteur::superviseurs::solidite(regles(), &id));
+            let niveaux = crate::front::niveaux_chantiers(&mut transaction, &planete).await?;
+            let combat = moteur::superviseurs::cible_infra(donnees_de(&planete), &niveaux, rang);
             let autre = (!id.starts_with("superviseur:")).then_some(id);
             let d = base.donnees();
             moteur::superviseurs::rentrer(
@@ -561,7 +568,7 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
                 numero,
                 (rang, autre),
                 pct,
-                (pv, rang),
+                combat.as_ref(),
                 arrivee,
             );
         }

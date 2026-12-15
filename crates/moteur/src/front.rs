@@ -50,7 +50,6 @@ pub struct ReglesFront {
     pub nettoyage_civisme: i64,
     pub reconstruction_plaques: f64,
     pub etat_releve_pct: f64,
-    pub solidite: f64,
     pub prime_valeur_pct: f64,
     pub civisme_par_t: f64,
     pub civisme_par_100_plaques: f64,
@@ -677,9 +676,10 @@ pub fn attaquer(
     ici: &Donnees,
     etat: &mut EtatBase,
     numero: usize,
-    bastion: usize,
+    combat: &crate::superviseurs::CibleInfra,
     maintenant: i64,
 ) -> Result<(i64, f64), Refus> {
+    let bastion = combat.graine.saturating_sub(graine(0));
     let fiche = ici
         .carte
         .bastions
@@ -696,12 +696,41 @@ pub fn attaquer(
         fiche.point,
         maintenant,
     )?;
-    // D1110 : un vrai combat, comme contre un Superviseur, d'autant plus dur que le bastion est solide.
+    // D1110, D1112 : un vrai combat, contre le bastion à son niveau et sa garnison.
     let degats = etat.flottes.get(numero).map_or(0.0, |f| {
-        let pv = crate::superviseurs::pv(&d.flottes.combat.sabotage, ici.front.solidite);
-        crate::combat::infrastructure(d, f, pv, (arrivee, graine(bastion), numero)).0
+        crate::combat::infrastructure(d, f, combat, (arrivee, numero)).0
     });
     Ok((arrivee, degats))
+}
+
+/// D1112 : le bastion `bastion` de la planète `ici` comme cible d'un combat : son niveau (ses bâtiments dans sa région)
+/// et sa garnison (les tourelles de ses emplacements).
+pub fn cible_infra(
+    ici: &Donnees,
+    niveaux: &crate::batiments_etat::Niveaux,
+    bastion: usize,
+) -> Option<crate::superviseurs::CibleInfra> {
+    let fiche = ici.carte.bastions.get(bastion)?;
+    let region = crate::regions::de_point(ici, fiche.point);
+    let places = crate::batiments_etat::emplacements(ici, niveaux, &region) as usize;
+    Some(crate::superviseurs::CibleInfra {
+        sorte: crate::structures::BASTION.into(),
+        niveau: crate::batiments_etat::niveau_structure(
+            ici,
+            niveaux,
+            crate::structures::BASTION,
+            &region,
+        ),
+        tourelles: ici
+            .front
+            .garnison
+            .tourelles
+            .iter()
+            .take(places)
+            .cloned()
+            .collect(),
+        graine: graine(bastion),
+    })
 }
 
 /// D1110 : la graine du combat contre un bastion (à part de celles des Superviseurs).

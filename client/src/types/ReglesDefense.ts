@@ -16,9 +16,9 @@ annonce_s: number,
 /**
  * La part de la horde de la ruche qui part en vague (arrondi au-dessus).
  */
-part_horde: number, blindage_tourelle: number, blindage_base: number, 
+part_horde: number, blindage_tourelle: number, 
 /**
- * La base à bout au combat : ses dégâts généraux montent de tant de %.
+ * D1112 : une vague ôte au plus tant de points d'état à la colonie.
  */
 degats_max_pct: number, 
 /**

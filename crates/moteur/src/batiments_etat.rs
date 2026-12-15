@@ -170,6 +170,54 @@ pub fn baisse_port_pct(d: &Donnees, niveaux: &Niveaux, ville: &str) -> f64 {
         .clamp(0.0, 100.0)
 }
 
+/// D1112 : les bâtiments d'État d'une sorte de structure ; la somme de leurs niveaux fait le sien.
+pub fn batiments_de(d: &Donnees, sorte: &str) -> Vec<String> {
+    use crate::structures as s;
+    let liste: &[&str] = match sorte {
+        s::BASTION => &[DEPOT, ENCEINTE, GENERATEUR, COMMANDEMENT, CASERNE],
+        s::SUPERVISEUR => &[GARE, DOUANE, GLOBE],
+        s::METROPOLE => &[PORT, REMPART],
+        s::CAPITALE => &[REMPART],
+        _ => &[],
+    };
+    let mut ids: Vec<String> = liste.iter().map(|id| id.to_string()).collect();
+    if sorte == s::CAPITALE {
+        ids.extend(
+            d.chantiers
+                .chantiers
+                .iter()
+                .filter(|c| c.id.starts_with(PREFIXE_USINE))
+                .map(|c| c.id.clone()),
+        );
+    }
+    ids
+}
+
+/// D936, D937 : le niveau d'un bâtiment d'État dans une région : un bâtiment par région part de `radar_depart` et
+/// gagne `radar_par_projet` niveaux par projet ; une usine a le niveau de son chantier.
+pub fn niveau_batiment(d: &Donnees, niveaux: &Niveaux, id: &str, region: &str) -> u32 {
+    let projets = projets(d, niveaux, id, region);
+    let par_region = d
+        .chantiers
+        .chantiers
+        .iter()
+        .any(|c| c.id == id && c.par_region);
+    if par_region {
+        d.flottes.combat.sabotage.niveau_radar(projets)
+    } else {
+        projets
+    }
+}
+
+/// D1112 : le niveau d'une structure d'État (bastion, Superviseur, Métropole, Capitale) : la somme de ceux de ses
+/// bâtiments dans sa région.
+pub fn niveau_structure(d: &Donnees, niveaux: &Niveaux, sorte: &str, region: &str) -> u32 {
+    batiments_de(d, sorte)
+        .iter()
+        .map(|id| niveau_batiment(d, niveaux, id, region))
+        .sum()
+}
+
 /// D891, D892 : les règles d'une structure d'État de la planète par son rang (`superviseurs::structures`) : un
 /// Superviseur répare au niveau de son Globe, une Métropole ou la Capitale au niveau de ses Remparts ; D937 : ceux de
 /// sa région.

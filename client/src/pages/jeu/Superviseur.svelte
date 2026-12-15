@@ -14,12 +14,15 @@
     detectionRegion,
     niveauEtat,
     niveauRadar,
+    niveauStructure,
+    tourellesStructure,
     niveauMaxEtat,
     RADAR,
     reglesFront,
     reglesSuperviseurs,
   } from '../../lib/batimentsEtat';
-  import { heure, jeu } from '../../lib/base.svelte';
+  import { heure, jeu, nomObjet, resumeStructure } from '../../lib/base.svelte';
+  import ResumeCombat from './ResumeCombat.svelte';
   import { coordonnees, ecart, type Point } from '../../lib/carte';
   import { cheminBastion, cheminVue } from '../../lib/ecrans';
   import { aller } from '../../lib/etat.svelte';
@@ -121,7 +124,7 @@
       { id: GARE, image: IMAGES.supGare, nom: b.gare.nom, role: b.gare.role, etat: remplir(t.lots_n, { n: lots.length, cap: capacite }), pouvoir: remplir(p.gare, { n: capacite }), ok: !hs && lots.length < capacite },
       { id: DOUANE, image: BANNIERES.quai, nom: b.douane.nom, role: b.douane.role, etat: remplir(t.taxes, { tx: nombre(taxes) }), pouvoir: remplir(p.douane, { pct: nombre(effetEtat(DOUANE, regionRadar) ?? 100), tx: nombre(rf.acheminement_tx_par_t_ku) }), ok: !hs },
       { id: RADAR, image: IMAGES.supRadars, nom: b.radar.nom, role: b.radar.role, etat: hs ? t.eteint : t.en_veille, pouvoir: remplir(p.radar, { region: nomRegion(regionRadar), niveau: niveauRadar(regionRadar), max: rs.radar_max, reperage: nombre(chanceReperage(niveauRadar(regionRadar)), 1), pct: nombre(detectionRegion(regionRadar)) }), ok: !hs },
-      { id: GLOBE, image: IMAGES.supGlobe, nom: b.globe.nom, role: b.globe.role, etat: `${Math.round(pct)} %`, pouvoir: remplir(p.globe, { v: nombre(rs.reparation_pct_h, 1), tourelles: rs.tourelles.length }), ok: !hs && pct >= 100 },
+      { id: GLOBE, image: IMAGES.supGlobe, nom: b.globe.nom, role: b.globe.role, etat: `${Math.round(pct)} %`, pouvoir: remplir(p.globe, { v: nombre(rs.reparation_pct_h, 1), tourelles: tourellesStructure('superviseur').length }), ok: !hs && pct >= 100 },
       { id: EMETTEUR, image: IMAGES.supVers, nom: b.emetteur.nom, role: b.emetteur.role, etat: versReste > 0 ? remplir(t.actif, { temps: dureeJeuReel(versReste) }) : t.repos, pouvoir: p.emetteur, ok: !hs && versReste > 0, projet: true },
     ];
   });
@@ -170,6 +173,11 @@
             </dd>
           </div>
         </dl>
+        <!-- D1112 : son résumé de combat, comme un véhicule. -->
+        <ResumeCombat
+          resume={resumeStructure('superviseur', niveauStructure('superviseur', regionRadar), [], prise ? 0 : pct)}
+          tourelles={tourellesStructure('superviseur').map(nomObjet)}
+        />
       </div>
       <div class="mesures">
         <h3>{tv.etat} <b class="global" style:color={couleurEtat}>{Math.round(pct)} %</b></h3>

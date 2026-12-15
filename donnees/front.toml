@@ -53,9 +53,8 @@ nettoyage_civisme = 20
 reconstruction_plaques = 400.0
 etat_releve_pct = 50.0
 
-# D862 : une flotte d'une autre planète peut attaquer un bastion (comme un Superviseur, D817) ; un coup ne lui ôte
-# que cette part des points.
-solidite = 0.5
+# D862 : une flotte d'une autre planète peut attaquer un bastion (comme un Superviseur, D817). D1112 : un vrai combat,
+# contre le bastion à son niveau (flottes.toml, [[combat.structures]]) et sa garnison.
 
 # D862 (« des missions à la Capitale pour ravitailler tel bastion, la récompense vaut juste la moitié de la valeur
 # des ressources ») : la prime du Trésor = prime_valeur_pct du prix des ressources livrées (prix de la Métropole).

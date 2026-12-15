@@ -31,21 +31,11 @@ pub struct ReglesSuperviseurs {
     pub rayon_u: f64,
     /// D1110 : une attaque lui ôte au plus tant de points d'état.
     pub degats_max_pct: f64,
-    /// D1110 (Jonathan, 15/12 : l'attaque d'une infrastructure de ravitaillement est « un vrai combat », elle est
-    /// Fortifiée) : sa santé au combat (en véhicules de référence, `pv_reference`) quand elle est à 100 % — celle d'un
-    /// Superviseur ; une structure plus solide en a d'autant plus (divisée par sa solidité) —, son blindage, et les
-    /// tourelles qui la défendent (du système terran, sans munitions à fournir).
-    pub pv: f64,
-    pub blindage: f64,
-    pub tourelles: Vec<String>,
     /// Il se répare de tant de points par heure…
     pub reparation_pct_h: f64,
     /// … sauf tombé à 0 % : il reste en panne tant de secondes avant que la réparation commence.
     #[ts(type = "number")]
     pub panne_s: i64,
-    /// D829 : une Métropole, la Capitale sont d'autant plus solides (D1110 : leur santé au combat divisée par ce nombre).
-    pub solidite_metropole: f64,
-    pub solidite_capitale: f64,
     /// D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
     /// D936 : celle d'un Radar au niveau de départ (`radar_depart`).
     pub reperage_pct: f64,
@@ -151,15 +141,43 @@ pub fn rang_de(ici: &Donnees, id: &str) -> Option<usize> {
     structures(ici).iter().position(|(s, _)| s == id)
 }
 
-/// La part des points qu'un coup ôte à cette structure (D829).
-pub fn solidite(r: &ReglesSuperviseurs, id: &str) -> f64 {
+/// D1112 : la sorte (`structures.rs`) d'une structure d'État, d'après son identifiant.
+pub fn sorte_de(id: &str) -> &'static str {
     if id == CAPITALE {
-        r.solidite_capitale
+        crate::structures::CAPITALE
     } else if id.starts_with("metropole:") {
-        r.solidite_metropole
+        crate::structures::METROPOLE
     } else {
-        1.0
+        crate::structures::SUPERVISEUR
     }
+}
+
+/// D1112 : la structure d'État `rang` de la planète `ici` comme cible d'un combat, ses bâtiments aux niveaux de sa
+/// région (`niveaux` : ceux des chantiers de la planète).
+pub fn cible_infra(
+    ici: &Donnees,
+    niveaux: &crate::batiments_etat::Niveaux,
+    rang: usize,
+) -> Option<CibleInfra> {
+    let (id, point) = structures(ici).into_iter().nth(rang)?;
+    let sorte = sorte_de(&id);
+    let region = crate::regions::de_point(ici, point);
+    Some(CibleInfra {
+        sorte: sorte.into(),
+        niveau: crate::batiments_etat::niveau_structure(ici, niveaux, sorte, &region),
+        tourelles: Vec::new(),
+        graine: rang,
+    })
+}
+
+/// D1110, D1112 : ce qu'une flotte attaque : une structure de cette sorte, à ce niveau, avec ces tourelles (vide :
+/// celles de sa fiche), et la graine de son combat (son rang ; un bastion : `front::graine`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct CibleInfra {
+    pub sorte: String,
+    pub niveau: u32,
+    pub tourelles: Vec<String>,
+    pub graine: usize,
 }
 
 /// Un coup porté à un Superviseur : à `instant` (temps universel, secondes), `degats_pct` points d'état
@@ -225,11 +243,6 @@ pub fn etat(r: &ReglesSuperviseurs, coups: &[Coup], t: i64) -> EtatSuperviseur {
         },
         panne_jusqu_a,
     }
-}
-
-/// D1110 : la santé au combat (en véhicules de référence) d'une structure de cette solidité, à 100 %.
-pub fn pv(r: &ReglesSuperviseurs, solidite: f64) -> f64 {
-    r.pv / solidite.max(1e-9)
 }
 
 /// Les Superviseurs dont le rayon couvre `point`, du plus proche au plus loin.
@@ -415,9 +428,10 @@ pub fn partir(
     ici: &Donnees,
     etat: &mut EtatBase,
     numero: usize,
-    rang: usize,
+    cible: &CibleInfra,
     maintenant: i64,
 ) -> Result<(i64, f64), Refus> {
+    let rang = cible.graine;
     let (id, point) = structures(ici)
         .into_iter()
         .nth(rang)
@@ -428,15 +442,14 @@ pub fn partir(
         id.clone()
     };
     let arrivee = crate::raids::partir(d, ici, etat, numero, &id, &nom, point, maintenant)?;
-    let r = &d.flottes.combat.sabotage;
     let degats = etat.flottes.get(numero).map_or(0.0, |f| {
-        crate::combat::infrastructure(d, f, pv(r, solidite(r, &id)), (arrivee, rang, numero)).0
+        crate::combat::infrastructure(d, f, cible, (arrivee, numero)).0
     });
     Ok((arrivee, degats))
 }
 
 /// La flotte arrivée a attaqué la structure `rang` (ou `cible`), laissée à `pct` % ; D1110 : le combat, joué à son
-/// départ, se rejoue à l'identique (`combat` : la santé au combat de la structure et le rang qui sert de graine) et
+/// départ, se rejoue à l'identique (`combat` : la même cible) et
 /// ses véhicules en gardent les dégâts ; elle rentre à son escale.
 pub fn rentrer(
     d: &Donnees,
@@ -444,12 +457,12 @@ pub fn rentrer(
     numero: usize,
     (rang, cible): (usize, Option<String>),
     pct: f64,
-    (pv, graine): (f64, usize),
+    combat: Option<&CibleInfra>,
     instant: i64,
 ) {
     let mut riposte = 0.0;
-    if let Some(flotte) = etat.flottes.get_mut(numero) {
-        let (_, santes) = crate::combat::infrastructure(d, flotte, pv, (instant, graine, numero));
+    if let (Some(flotte), Some(combat)) = (etat.flottes.get_mut(numero), combat) {
+        let (_, santes) = crate::combat::infrastructure(d, flotte, combat, (instant, numero));
         for &(i, sante) in &santes {
             if let Some(v) = flotte.vaisseaux.get_mut(i) {
                 let apres = (100.0 * (1.0 - sante)).clamp(v.degats_pct, 100.0);
@@ -535,7 +548,11 @@ mod tests {
             coupe(ici, r, [s[0] + r.rayon_u * 1.5, s[1] + r.rayon_u], &etats),
             None
         );
-        assert_eq!(pv(r, 0.5), 2.0 * r.pv);
+        assert_eq!(sorte_de("capitale"), crate::structures::CAPITALE);
+        assert_eq!(
+            sorte_de("metropole:port_selene"),
+            crate::structures::METROPOLE
+        );
         assert_eq!(rang_vise(&cible(7)), Some(7));
         assert_eq!(rang_vise("1234-abcd"), None);
     }
@@ -552,8 +569,14 @@ mod tests {
         let ville = ici.carte.villes.keys().next().unwrap();
         assert_eq!(rang_de(ici, &metropole(ville)), Some(n));
         assert_eq!(rang_de(ici, CAPITALE), Some(liste.len() - 1));
-        assert!(solidite(r, CAPITALE) < solidite(r, &metropole(ville)));
-        assert!(solidite(r, &metropole(ville)) < solidite(r, &cible(0)));
+        // D1112 : leur solidité vient du modèle commun ; chacune se prend comme cible à son niveau.
+        let _ = r;
+        let niveaux = crate::batiments_etat::Niveaux::new();
+        let sorte = |rang| cible_infra(ici, &niveaux, rang).unwrap().sorte;
+        assert_eq!(sorte(0), crate::structures::SUPERVISEUR);
+        assert_eq!(sorte(n), crate::structures::METROPOLE);
+        assert_eq!(sorte(liste.len() - 1), crate::structures::CAPITALE);
+        assert_eq!(cible_infra(ici, &niveaux, 0).unwrap().niveau, 30);
     }
 }
 

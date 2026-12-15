@@ -19,6 +19,8 @@ import type { DemandeCadeau } from '../types/DemandeCadeau';
 import type { FicheObjet } from '../types/FicheObjet';
 import type { InteretPublic } from '../types/InteretPublic';
 import type { PrixMarche } from '../types/PrixMarche';
+import type { ResumeCombat } from '../types/ResumeCombat';
+import type { Vaisseau } from '../types/Vaisseau';
 import type { ReponseBase } from '../types/ReponseBase';
 import type { Trajet } from '../types/Trajet';
 import type { VueBase } from '../types/VueBase';
@@ -61,6 +63,8 @@ class EtatJeu {
 export const jeu = new EtatJeu();
 
 let moteur: Moteur | null = null;
+// D1112 : la planète du colon, pour les chiffres que le moteur calcule (résumés de combat).
+let planeteJeu = 'teide';
 let etatJson = '';
 /**
  * Repère de l'horloge : l'heure du jeu donnée par le serveur, et l'heure de cet appareil au même
@@ -173,6 +177,7 @@ export async function ouvrirBase(): Promise<void> {
     moteur = m;
     // Les chiffres et les textes de la planète du colon (D684) : sa carte, ses villes, son exotique.
     const catalogue = m.catalogueDe(reponse.planete);
+    planeteJeu = reponse.planete;
     textesDePlanete(reponse.planete, catalogue);
     jeu.catalogue = catalogue;
     recevoir(reponse);
@@ -396,6 +401,27 @@ export function commandesVille(ville: string): CommandeVille[] {
 export function serieBourse(planete: string, compagnie: string, duree: number, points = 97): [number, number][] {
   const fin = maintenant();
   return moteur === null ? [] : moteur.serieBourse(planete, compagnie, fin - duree, fin, points);
+}
+
+/** D1112 : le résumé de combat d'une structure : sa sorte, son niveau, ses tourelles (aucune : celles de sa fiche), son
+ *  état. Le même que celui des véhicules : toutes les fiches le montrent. */
+export function resumeStructure(sorte: string, niveau: number, tourelles: string[] = [], etatPct = 100): ResumeCombat | null {
+  return moteur === null ? null : moteur.resumeStructure(planeteJeu, sorte, niveau, tourelles, etatPct);
+}
+
+/** D1112 : le niveau d'une couvée comme structure (la somme des niveaux de ses bâtiments). */
+export function niveauCouveeStructure(niveau: number): number {
+  return moteur === null ? niveau : moteur.niveauCouvee(planeteJeu, niveau);
+}
+
+/** D1112 : les bâtiments d'État dont les niveaux font celui d'une structure (bastion, Superviseur, Métropole, Capitale). */
+export function batimentsStructure(sorte: string): string[] {
+  return moteur === null ? [] : moteur.batimentsStructure(planeteJeu, sorte);
+}
+
+/** D1112 : le résumé de combat d'un véhicule. */
+export function resumeVehicule(v: Vaisseau): ResumeCombat | null {
+  return moteur === null ? null : moteur.resumeVehicule(planeteJeu, v);
 }
 
 /** Les prix du jour d'une Métropole de n'importe quelle planète, à l'heure du jeu (D585). */

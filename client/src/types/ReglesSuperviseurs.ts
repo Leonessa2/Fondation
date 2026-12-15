@@ -13,13 +13,6 @@ rayon_u: number,
  */
 degats_max_pct: number, 
 /**
- * D1110 (Jonathan, 15/12 : l'attaque d'une infrastructure de ravitaillement est « un vrai combat », elle est
- * Fortifiée) : sa santé au combat (en véhicules de référence, `pv_reference`) quand elle est à 100 % — celle d'un
- * Superviseur ; une structure plus solide en a d'autant plus (divisée par sa solidité) —, son blindage, et les
- * tourelles qui la défendent (du système terran, sans munitions à fournir).
- */
-pv: number, blindage: number, tourelles: Array<string>, 
-/**
  * Il se répare de tant de points par heure…
  */
 reparation_pct_h: number, 
@@ -27,10 +20,6 @@ reparation_pct_h: number,
  * … sauf tombé à 0 % : il reste en panne tant de secondes avant que la réparation commence.
  */
 panne_s: number, 
-/**
- * D829 : une Métropole, la Capitale sont d'autant plus solides (D1110 : leur santé au combat divisée par ce nombre).
- */
-solidite_metropole: number, solidite_capitale: number, 
 /**
  * D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
  * D936 : celle d'un Radar au niveau de départ (`radar_depart`).

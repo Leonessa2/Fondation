@@ -338,6 +338,12 @@ pub fn sporuleurs(d: &Donnees, niveau: usize) -> usize {
     au_niveau(r.sporuleurs_base, r.sporuleurs_par_niveau, niveau)
 }
 
+/// D1112 : le niveau de la couvée comme structure (le modèle commun) : la somme des niveaux de ses bâtiments, tous au
+/// niveau de la couvée.
+pub fn niveau_structure(d: &Donnees, niveau: usize) -> u32 {
+    (regles(d).poids_degats.len() * niveau.max(1)) as u32
+}
+
 /// D1109 : les tourelles de la Frontière de la couvée n° `ruche` à ce niveau, Aiguillons puis Sporuleurs : leur genre
 /// (« aiguillon », « sporuleur ») et leur objet de tourelle (`tourelle_percante_sol_1`…).
 pub fn tourelles(d: &Donnees, ruche: usize, niveau: usize) -> Vec<(&'static str, String)> {

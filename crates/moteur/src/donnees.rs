@@ -1139,6 +1139,8 @@ pub struct ReglesCombat {
     pub degats: crate::armes::TableDegats,
     /// D841 : l'armure des bâtiments (la base, les tourelles du Périmètre).
     pub armure_batiments: crate::armes::Armure,
+    /// D1112 : le modèle commun des structures (points de défense, santé, tourelles), sorte par sorte.
+    pub structures: Vec<crate::structures::FicheStructure>,
 }
 
 impl ReglesCombat {
@@ -1162,8 +1164,7 @@ pub struct ReglesDefense {
     /// La part de la horde de la ruche qui part en vague (arrondi au-dessus).
     pub part_horde: f64,
     pub blindage_tourelle: f64,
-    pub blindage_base: f64,
-    /// La base à bout au combat : ses dégâts généraux montent de tant de %.
+    /// D1112 : une vague ôte au plus tant de points d'état à la colonie.
     pub degats_max_pct: f64,
     /// Une vague qui atteint la base corrompt tant de bâtiments (D694).
     pub corrompus_par_vague: usize,
@@ -1178,8 +1179,6 @@ pub struct ReglesDefense {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesRaid {
-    /// Le blindage de la base quand des colons l'attaquent.
-    pub blindage_base: f64,
     /// La fenêtre du « train » : les forces de sécurité arrivent tant de secondes après la première salve.
     #[ts(type = "number")]
     pub fenetre_s: i64,

@@ -16,7 +16,8 @@
     varsMarque,
     type Enseigne,
   } from '../../lib/enseignes';
-  import { baissePortPct, niveauEtat, niveauMaxEtat, PORT, REMPART, reparationVilles } from '../../lib/batimentsEtat';
+  import { baissePortPct, niveauEtat, niveauMaxEtat, niveauStructure, PORT, REMPART, reparationVilles } from '../../lib/batimentsEtat';
+  import ResumeStructure from './ResumeStructure.svelte';
   import { nombre, remplir } from '../../lib/format';
   import Icone from '../../lib/Icone.svelte';
   import { SIGNES } from '../../lib/icones';
@@ -149,6 +150,8 @@
         </dd>
       </div>
     </dl>
+    <!-- D1112 : le résumé de combat de la Métropole, comme un véhicule (son niveau : son Port et ses Remparts). -->
+    <ResumeStructure sorte="metropole" niveau={niveauStructure('metropole', ville.id)} cible={`metropole:${ville.id}`} forme="bandeau" />
     {#if restreint}
       <p class="restreint">
         <Icone trace={SIGNES.cadenas} taille={16} couleur="#ffb547" />

@@ -7,7 +7,9 @@
 
 <script lang="ts">
   // Le résumé de la base (maquette : anneau d'état, « à faire », chiffres clés, recharges).
-  import { enStock } from '../../lib/base.svelte';
+  import { enStock, nomObjet, resumeStructure } from '../../lib/base.svelte';
+  import { niveauBase } from '../../lib/ventes.svelte';
+  import ResumeCombat from './ResumeCombat.svelte';
   import { alertes, couleurEtat } from '../../lib/batiments';
   import { debit, duree, nombre, poids, rebours, remplir } from '../../lib/format';
   import Lien from '../../lib/Lien.svelte';
@@ -166,6 +168,16 @@
       </ul>
     {/if}
   </section>
+
+  <!-- D1112 : l'avant-poste au combat, résumé comme un véhicule (niveau, puissance, blindage, défense, attaque, état). -->
+  <section class="cadre">
+    <h3 class="lab">{t.combat}</h3>
+    <ResumeCombat
+      resume={resumeStructure('colonie', niveauBase(vue), vue.etat.tourelles, 100 - vue.etat.degats_pct)}
+      tourelles={vue.etat.tourelles.map(nomObjet)}
+    />
+    <p class="note">{t.combat_note}</p>
+  </section>
   </div>
 </div>
 
@@ -178,7 +190,7 @@
   }
   .rangee {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
     align-items: stretch;
   }

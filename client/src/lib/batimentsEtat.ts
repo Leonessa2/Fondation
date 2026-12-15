@@ -6,7 +6,7 @@ import type { Avancement } from '../types/Avancement';
 import type { Donnees } from '../types/Donnees';
 import type { ReglesFront } from '../types/ReglesFront';
 import type { ReglesSuperviseurs } from '../types/ReglesSuperviseurs';
-import { jeu } from './base.svelte';
+import { batimentsStructure, jeu } from './base.svelte';
 import { ecart, type Point } from './carte';
 import { CAPITALE, cleRegion, regionDe } from './regions';
 
@@ -174,4 +174,22 @@ export function reparationVilles(region = CAPITALE): number {
 export function regionBastion(rang: number): string {
   const p = jeu.catalogue!.carte.bastion?.[rang]?.point as Point | undefined;
   return p ? regionDe(p) : CAPITALE;
+}
+
+/** D1112 : le niveau d'une structure d'État (bastion, Superviseur, Métropole, Capitale) : la somme des niveaux de ses
+ *  bâtiments dans sa région — le même calcul que le moteur (batiments_etat::niveau_structure). */
+export function niveauStructure(sorte: string, region = CAPITALE): number {
+  return batimentsStructure(sorte).reduce((n, id) => n + niveauEtat(id, region), 0);
+}
+
+/** D1112 : les tourelles d'une sorte de structure (celles de sa fiche, [[combat.structures]]). */
+export function tourellesStructure(sorte: string): string[] {
+  return jeu.catalogue!.flottes.combat.structures.find((s) => s.id === sorte)?.tourelles ?? [];
+}
+
+/** D1112 : la santé au combat d'une sorte de structure (à son niveau le plus bas), en fois celle d'un Superviseur. */
+export function santeRelative(sorte: string): number {
+  const fiches = jeu.catalogue!.flottes.combat.structures;
+  const pv = (id: string) => fiches.find((s) => s.id === id)?.pv[0] ?? 1;
+  return pv(sorte) / pv('superviseur');
 }

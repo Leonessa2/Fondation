@@ -71,6 +71,7 @@ pub mod saisons;
 pub mod securite;
 pub mod stations;
 pub mod stockage;
+pub mod structures;
 pub mod superviseurs;
 pub mod temps;
 pub mod tiki;

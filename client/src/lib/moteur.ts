@@ -5,6 +5,8 @@ import type { Bilan } from '../types/Bilan';
 import type { Donnees } from '../types/Donnees';
 import type { EtatBase } from '../types/EtatBase';
 import type { PrixMarche } from '../types/PrixMarche';
+import type { ResumeCombat } from '../types/ResumeCombat';
+import type { Vaisseau } from '../types/Vaisseau';
 import type { StockExotique } from '../types/StockExotique';
 import type { CommandeVille } from '../types/CommandeVille';
 import type { Trajet } from '../types/Trajet';
@@ -30,6 +32,15 @@ export interface Moteur {
   /** D996 : la courbe d'une action (ou de l'indice si `compagnie` est vide) : [instant, valeur]. */
   serieBourse(planete: string, compagnie: string, debut: number, fin: number, points: number): [number, number][];
   /** D844 : pour chaque zone des étrangers de la ville, les Superviseurs qui ont en vue la route d'approche. */
+  /** D1112 : le résumé de combat d'une structure (sa sorte, son niveau, ses tourelles — aucune : celles de sa fiche —,
+   *  son état). */
+  resumeStructure(planete: string, sorte: string, niveau: number, tourelles: string[], etatPct: number): ResumeCombat | null;
+  /** D1112 : le niveau d'une couvée comme structure (la somme des niveaux de ses bâtiments). */
+  niveauCouvee(planete: string, niveau: number): number;
+  /** D1112 : les bâtiments d'État dont les niveaux s'ajoutent pour faire celui d'une structure. */
+  batimentsStructure(planete: string, sorte: string): string[];
+  /** D1112 : le résumé de combat d'un véhicule, le même que celui des structures. */
+  resumeVehicule(planete: string, v: Vaisseau): ResumeCombat | null;
 }
 
 let chargement: Promise<Moteur> | null = null;
@@ -64,6 +75,11 @@ export function chargerMoteur(): Promise<Moteur> {
       commandes: (ville, maintenant) => lire<CommandeVille[]>(module.commandes_ville(ville, maintenant)) ?? [],
       serieBourse: (planete, compagnie, debut, fin, points) =>
         lire<[number, number][]>(module.serie_bourse(planete, compagnie, debut, fin, points)) ?? [],
+      resumeStructure: (planete, sorte, niveau, tourelles, etatPct) =>
+        lire<ResumeCombat>(module.resume_structure(planete, sorte, niveau, JSON.stringify(tourelles), etatPct)),
+      niveauCouvee: (planete, niveau) => module.niveau_couvee(planete, niveau),
+      batimentsStructure: (planete, sorte) => lire<string[]>(module.batiments_structure(planete, sorte)) ?? [],
+      resumeVehicule: (planete, v) => lire<ResumeCombat>(module.resume_vehicule(planete, JSON.stringify(v))),
       marche: (ville, maintenant, stocks) => lire<PrixMarche[]>(module.marche_ville(ville, maintenant, JSON.stringify(stocks))) ?? [],
     };
   });

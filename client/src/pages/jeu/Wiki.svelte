@@ -37,6 +37,27 @@
     const a = c.metropole.article.find((x) => x.objet === b.objet);
     return `Kit · ${nombre(a?.achat ?? 0)} TX${a?.ligue ? ` · ligue ${a.ligue}` : ''}`;
   }
+  // D1112 : le modèle commun des structures (son tableau).
+  const nomsStructures: Record<string, string> = {
+    capitale: 'Capitale',
+    metropole: 'Métropole',
+    bastion: 'Bastion',
+    couvee: 'Couvée',
+    superviseur: 'Superviseur',
+    colonie: 'Colonie',
+    marche_noir: 'Camp du marché noir',
+  };
+  const sourcesTourelles: Record<string, string> = {
+    colonie: 'celles de son Périmètre',
+    bastion: 'sa garnison',
+    couvee: 'sa Frontière (aiguillons, sporuleurs)',
+  };
+  /** La part des dégâts qu'arrêtent tant de points de défense (en %), comme pour un véhicule. */
+  function arretStructure(points: number): number {
+    const r = c.flottes.combat;
+    const b = points * r.blindage_point_chassis;
+    return Math.min(r.blindage_max, b / (b + r.blindage_moitie)) * 100;
+  }
   const NIVEAUX = Array.from({ length: c.batiments.regles.niveau_max }, (_, i) => i + 1);
   const noms: Record<string, { nom: string; role?: string; ordre?: string }> = textes.jeu.batiments;
   const categories: Record<string, string> = textes.jeu.categories;
@@ -323,16 +344,43 @@
       pilleur tombé ne pille pas, et le colis continue.
     </p>
     <p class="note">
+      <b>Le modèle commun des structures</b> (D1112) : une colonie, une couvée, un bastion, un Superviseur, une Métropole, la
+      Capitale et un camp du marché noir se battent comme un véhicule. Chacune est <b>Fortifiée</b>, a des
+      <b>points de défense</b> (chacun vaut {nombre(c.flottes.combat.blindage_point_chassis)} de blindage, comme ceux d'un
+      châssis), une <b>santé</b> (en véhicules de référence de {nombre(c.flottes.combat.pv_reference)} PV) et des
+      <b>tourelles</b>, qui font sa puissance. Ses points et sa santé montent avec son <b>niveau</b> : la somme des niveaux
+      de ses bâtiments (la colonie : ceux du colon ; la couvée : ses cinq bâtiments, tous à son niveau ; un bastion, un
+      Superviseur, une Métropole, la Capitale : leurs bâtiments d'État dans leur région). La hiérarchie : Capitale &gt;
+      Métropole &gt; bastion = couvée &gt; Superviseur &gt; colonie &gt; marché noir. La couvée se bat jusqu'au bout (elle peut
+      tomber en un combat), les autres perdent au plus {nombre(c.flottes.combat.sabotage.degats_max_pct)} % par attaque :
+      sa santé est plus basse, ses points de défense au rang des bastions ; ses hordes restées chez elle la défendent avec ses
+      tourelles. Chaque fiche montre ce résumé : niveau, puissance, blindage, défense, attaque, PV, état.
+    </p>
+    <table>
+      <thead><tr><th>Structure</th><th>Niveaux</th><th>Points de défense</th><th>Blindage</th><th>Santé (véh. de réf.)</th><th>Tourelles</th></tr></thead>
+      <tbody>
+        {#each c.flottes.combat.structures as s (s.id)}
+          <tr>
+            <td>{nomsStructures[s.id] ?? s.id}</td>
+            <td>{s.niveaux[0]} → {s.niveaux[1]}</td>
+            <td>{nombre(s.defense[0])} → {nombre(s.defense[1])}</td>
+            <td>{pourcent(arretStructure(s.defense[0]))} → {pourcent(arretStructure(s.defense[1]))}</td>
+            <td>{nombre(s.pv[0])} → {nombre(s.pv[1])}</td>
+            <td>{s.tourelles.length > 0 ? s.tourelles.map(nomObjet).join(', ') : (sourcesTourelles[s.id] ?? '—')}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    <p class="note">
       <b>Les lignes des Superviseurs</b> (D953) : un Superviseur a {c.ligues.lignes.lignes_base} lignes, plus
       {c.ligues.lignes.lignes_par_niveau} par niveau de la Gare de sa région ; c’est le nombre de trains qu’il fait passer à
       la fois, dont {c.ligues.lignes.lignes_capitale} réservées aux trains de la Capitale (libres tant qu’elle n’en a pas
       besoin). Ses dégâts les ferment : à {c.ligues.lignes.coupure_degats_pct} % de dégâts, plus aucune ; entre les deux,
       en proportion. Les autres planètes sabotent ainsi la logistique ; un Superviseur ne se détruit pas, il se répare.
       <b>Attaquer une infrastructure</b> (D1110 : un Superviseur, un fort, une Métropole, la Capitale, un bastion) est un vrai
-      combat : la structure est <b>Fortifiée</b> (blindage {pourcent(c.flottes.combat.sabotage.blindage * 100)}), ses
-      {c.flottes.combat.sabotage.tourelles.length} tourelles ({c.flottes.combat.sabotage.tourelles.map(nomObjet).join(', ')}) la défendent et
-      tombent d'abord ; les véhicules encaissent leurs tirs. Un Superviseur a {nombre(c.flottes.combat.sabotage.pv)} fois la santé d'un
-      véhicule de référence ; une Métropole, la Capitale, un bastion en ont d'autant plus qu'ils sont solides. Une attaque lui ôte au plus
+      combat : la structure se bat avec le <b>modèle commun des structures</b> (D1112, plus bas) : Fortifiée, ses points de
+      défense et sa santé à son niveau, ses tourelles qui la défendent et tombent d'abord ; les véhicules encaissent leurs
+      tirs. Une attaque lui ôte au plus
       {nombre(c.flottes.combat.sabotage.degats_max_pct)} % d'état. Le Siège y fait le plus de dégâts (×1,5 contre le Fortifié), le Bombardier
       surtout pour son prix. Un
       train va de gare en gare par les Superviseurs ouverts (tronçons de {nombre(c.ligues.lignes.portee_u / 10)} km au plus) ;
@@ -1165,8 +1213,8 @@
     </p>
     <p class="note">
       <b>Chute</b> : un sabotage des Superviseurs par les colons d’une autre planète coupe la chaîne (le bastion puise alors tout dans son dépôt,
-      qui se vide en quelques heures) ; ils peuvent aussi attaquer le bastion lui-même (un vrai combat, D1110 : {nombre(1 / c.front.solidite)} fois plus solide
-      qu'un Superviseur). À 0 %, il n’est pas retiré de la carte : il est <b>infecté</b>. Une flotte armée d’au moins {nombre(c.front.nettoyage_puissance)} de
+      qui se vide en quelques heures) ; ils peuvent aussi attaquer le bastion lui-même (un vrai combat, D1110 et D1112 : contre le bastion à son niveau et
+      sa garnison). À 0 %, il n’est pas retiré de la carte : il est <b>infecté</b>. Une flotte armée d’au moins {nombre(c.front.nettoyage_puissance)} de
       puissance le <b>nettoie</b> (ses véhicules y perdent {nombre(c.front.nettoyage_degats_pct)} points, +{nombre(c.front.nettoyage_civisme)} de
       civisme) ; ensuite {nombre(c.front.reconstruction_plaques)} plaques le rebâtissent, et il repart à {nombre(c.front.etat_releve_pct)} % dès
       que la chaîne est remise.

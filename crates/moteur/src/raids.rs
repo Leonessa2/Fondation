@@ -349,7 +349,12 @@ pub fn jouer(
         genre: "bat".into(),
         vaisseau: None,
     });
-    profils.push(Profil::batiment(d, r.raid.blindage_base));
+    // D1112 : la colonie, au modèle commun des structures, à son niveau.
+    profils.push(Profil::structure(
+        d,
+        crate::structures::COLONIE,
+        cible.niveau_base(),
+    ));
     sante.push(avant);
     let gardes = ["tour".to_string(), "garde".to_string()];
     let regle = Cible {
@@ -626,6 +631,10 @@ mod tests {
         let mut etat = EtatBase::arrivee_sur("aliare", 1_000);
         etat.tutoriel = TUTO_LIBRE;
         etat.degats_pct = 0.0;
+        // D1112 : une colonie de Major (ses bâtiments au niveau 3, D687) : elle se défend à son niveau.
+        for b in etat.batiments.values_mut() {
+            b.niveau = b.niveau.max(3);
+        }
         etat.ajouter("ferrite", 2_000.0);
         etat.ajouter("aliarium", 500.0);
         etat.ajouter("munitions_magique", 1_000.0);
