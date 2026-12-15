@@ -15,7 +15,32 @@ use crate::flottes::{Flotte, Vaisseau};
 use crate::types::{Combustible, IdBatiment, Ligue, Mode, Outil, Piece};
 
 /// Version du format de l'état (pour le faire évoluer sans casser les bases existantes).
-pub const VERSION_ETAT: u32 = 13;
+pub const VERSION_ETAT: u32 = 14;
+
+/// D1107 : les roches brutes retirées du jeu (il ne reste que la roche brute du sous-sol).
+pub const ROCHES_RETIREES: [&str; 21] = [
+    "hematite",
+    "chalcopyrite",
+    "charbon_brut",
+    "uraninite",
+    "minerai_aurifere",
+    "minerai_platinifere",
+    "bauxite",
+    "ilmenite",
+    "spodumene",
+    "monazite",
+    "kimberlite",
+    "sulfure_polymetallique",
+    "quartz_aurifere",
+    "pegmatite_complexe",
+    "roche_titanifere",
+    "roche_uranifere",
+    "polymetallique_argentifere",
+    "terres_rares_complexe",
+    "roche_carbonee",
+    "minerai_diamantifere",
+    "sulfure_aurifere",
+];
 
 /// En dessous de cette quantité (kg ou unités), un stock est considéré comme vide.
 pub const EPSILON: f64 = 1e-9;
@@ -990,7 +1015,34 @@ impl EtatBase {
                 self.dome = self.donnees().depart.arrivee.dome.clone();
             }
         }
+        if self.version < 14 {
+            self.retirer_les_roches();
+        }
         self.version = VERSION_ETAT;
+    }
+
+    /// D1107 (Jonathan, 15/12 : « supprime tout et garde seulement la liste que je t'avais donnée ») : les 21 roches brutes
+    /// retirées du jeu deviennent de la roche brute, au même poids, partout où une base les range ; la file de la Raffinerie
+    /// et les manques des mines les oublient.
+    pub fn retirer_les_roches(&mut self) {
+        let objet = |nom: &str| -> Option<String> {
+            let (avant, seul) = match nom.rsplit_once(':') {
+                Some((b, o)) => (format!("{b}:"), o),
+                None => (String::new(), nom),
+            };
+            ROCHES_RETIREES
+                .contains(&seul)
+                .then(|| format!("{avant}roche_brute"))
+        };
+        self.changer_objets(&objet, &|g| g, false);
+        self.raffinerie
+            .ordre
+            .retain(|o| !ROCHES_RETIREES.contains(&o.as_str()));
+        self.manques_mines.retain(|cle, _| {
+            !cle.split('/')
+                .nth(1)
+                .is_some_and(|o| ROCHES_RETIREES.contains(&o))
+        });
     }
 
     /// D904 (Jonathan, 11/12 : « Gen. 2 partout ») : les générations III à V quittent le jeu. Ce qu'une base en

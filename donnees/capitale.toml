@@ -406,35 +406,25 @@ vehicules = ["logistique"]
 max_kg = 20000.0
 refait_kg_h = 400.0
 
+# D1107 : les autres roches brutes sont retirées ; en attendant que Jonathan les réintègre, chaque mine vend la roche brute,
+# à un prix différent. PROVISOIRE (Q-K198).
 [[mine]]
 id = "mine_ferrifere"
 superviseur = 1
 decalage_u = [50.0, 0.0]
-article = [
-  { objet = "hematite", prix_tx = 0.9 },
-  { objet = "ilmenite", prix_tx = 1.1 },
-  { objet = "roche_titanifere", prix_tx = 1.3 },
-]
+article = [{ objet = "roche_brute", prix_tx = 1.2 }]
 
 [[mine]]
 id = "mine_legere"
 superviseur = 4
 decalage_u = [-50.0, 0.0]
-article = [
-  { objet = "bauxite", prix_tx = 1.1 },
-  { objet = "spodumene", prix_tx = 1.2 },
-  { objet = "monazite", prix_tx = 1.4 },
-]
+article = [{ objet = "roche_brute", prix_tx = 1.3 }]
 
 [[mine]]
 id = "mine_precieuse"
 superviseur = 7
 decalage_u = [50.0, 0.0]
-article = [
-  { objet = "minerai_aurifere", prix_tx = 1.5 },
-  { objet = "minerai_platinifere", prix_tx = 1.7 },
-  { objet = "kimberlite", prix_tx = 1.9 },
-]
+article = [{ objet = "roche_brute", prix_tx = 1.4 }]
 
 # D1104 (Jonathan, 14/12 : « ajoute des fermes hydroponiques sur la carte qui produisent des fruits/légumes de saison. Chaque
 # saison de nouveaux items à acheter. Même principe que les mines ») : trois fermes près des Superviseurs 3, 6 et 9 (les mines

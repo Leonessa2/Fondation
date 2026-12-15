@@ -97,8 +97,11 @@ publication_h = 11
 # (PROVISOIRE, Q-D750 : jour réel ou jour du jeu). La quantité est celle de 24 h de production.
 periode_s = 86400
 par_capitale = 3
-volume = ["ferrite", "cuprite", "aluminium", "titane", "lithium"]
-rares = ["uranium", "argent", "or", "platine", "terres_rares", "diamants"]
+# D1107 : sans les 21 roches retirées, la roche brute ne donne plus que l'exotique, le cuivre, le fer et le calcaire : les
+# commandes ne demandent que ceux-là (« exotique » : celui de la planète). Avec quatre minerais pour trois commandes par jour,
+# un minerai peut revenir le lendemain. PROVISOIRE (Q-K198) : jusqu'au retour des autres roches.
+volume = ["ferrite", "cuprite", "calcaire"]
+rares = ["exotique"]
 bases = 12.0
 heures = 24.0
 ligne_kg_h = 100.0
@@ -409,111 +412,6 @@ vente = 0.38
 objet = "calcaire"
 compagnie = "sellr"
 vente = 0.05
-
-[[article]]
-objet = "hematite"
-compagnie = "sellr"
-vente = 0.27
-
-[[article]]
-objet = "chalcopyrite"
-compagnie = "sellr"
-vente = 0.27
-
-[[article]]
-objet = "charbon_brut"
-compagnie = "sellr"
-vente = 0.22
-
-[[article]]
-objet = "uraninite"
-compagnie = "sellr"
-vente = 0.32
-
-[[article]]
-objet = "minerai_aurifere"
-compagnie = "sellr"
-vente = 0.32
-
-[[article]]
-objet = "minerai_platinifere"
-compagnie = "sellr"
-vente = 0.32
-
-[[article]]
-objet = "bauxite"
-compagnie = "sellr"
-vente = 0.26
-
-[[article]]
-objet = "ilmenite"
-compagnie = "sellr"
-vente = 0.30
-
-[[article]]
-objet = "spodumene"
-compagnie = "sellr"
-vente = 0.32
-
-[[article]]
-objet = "monazite"
-compagnie = "sellr"
-vente = 0.32
-
-[[article]]
-objet = "kimberlite"
-compagnie = "sellr"
-vente = 0.32
-
-[[article]]
-objet = "sulfure_polymetallique"
-compagnie = "sellr"
-vente = 0.31
-
-[[article]]
-objet = "quartz_aurifere"
-compagnie = "sellr"
-vente = 0.31
-
-[[article]]
-objet = "pegmatite_complexe"
-compagnie = "sellr"
-vente = 0.29
-
-[[article]]
-objet = "roche_titanifere"
-compagnie = "sellr"
-vente = 0.29
-
-[[article]]
-objet = "roche_uranifere"
-compagnie = "sellr"
-vente = 0.30
-
-[[article]]
-objet = "polymetallique_argentifere"
-compagnie = "sellr"
-vente = 0.32
-
-[[article]]
-objet = "terres_rares_complexe"
-compagnie = "sellr"
-vente = 0.31
-
-[[article]]
-objet = "roche_carbonee"
-compagnie = "sellr"
-vente = 0.27
-
-[[article]]
-objet = "minerai_diamantifere"
-compagnie = "sellr"
-vente = 0.31
-
-[[article]]
-objet = "sulfure_aurifere"
-compagnie = "sellr"
-vente = 0.32
 
 # Total vend les combustibles.
 [[article]]

@@ -284,8 +284,6 @@ mod tests {
         assert_eq!(foreuse.frein, Some(Frein::Plafond));
         let brute = cle_dans(IdBatiment::Foreuse, "roche_brute");
         assert!(bilan.debits.get(&brute).copied().unwrap_or(0.0) > 0.0);
-        let hematite = cle_dans(IdBatiment::Foreuse, "hematite");
-        assert!(!bilan.debits.contains_key(&hematite));
         // D993 : −100 m se choisit ligne par ligne, et seulement après la recherche.
         let creuser = Action::ChoisirSource {
             ligne: 0,
@@ -302,10 +300,11 @@ mod tests {
         assert!(bilan.machines[&IdBatiment::Foreuse].debit_h <= plafond + 1e-9);
         jouer_avec(d, &mut etat, &creuser, T).unwrap();
         assert_eq!(m_ligne(d, &etat, 0), 100);
-        // À −100 m, son plafond à elle (le double) et d'autres roches.
+        // À −100 m, son plafond à elle (le double) ; D1107 : toujours la roche brute, en attendant les roches que
+        // Jonathan y mettra.
         let bilan = calculer_avec(d, &etat);
         assert!(bilan.machines[&IdBatiment::Foreuse].debit_h > plafond + 1.0);
-        assert!(bilan.debits.contains_key(&hematite));
+        assert!(bilan.debits.contains_key(&brute));
         // D993 : un seul délai (5 min) pour la source et la profondeur.
         let remonter = Action::ChoisirSource {
             ligne: 0,

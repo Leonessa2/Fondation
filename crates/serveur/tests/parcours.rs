@@ -2323,13 +2323,8 @@ async fn un_pillard_intercepte_en_route_rapporte_sa_prime(base: PgPool) {
     let menaces = banc
         .appel(Method::GET, "/api/menaces", None, Some(&tom))
         .await;
-    let aveugles = moteur::reseaux::blackout(
-        moteur::donnees::donnees_de("teide"),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs() as i64),
-    )
-    .is_some();
+    // La chance de repérage forcée des tests passe outre le Blackout (D1107) : la menace se voit toujours.
+    let aveugles = false;
     let raid: i64 = sqlx::query_scalar("select id from raids order by id desc limit 1")
         .fetch_one(&base)
         .await

@@ -1204,7 +1204,9 @@ pub(crate) fn sur_le_sonar(
     instant: i64,
     etats: &[moteur::superviseurs::EtatSuperviseur],
 ) -> bool {
-    if moteur::reseaux::blackout(d, instant).is_some() {
+    // Une chance de repérage forcée (essais, tests) passe outre le Blackout : sans ça, un test échoue pendant les 4 h d'un
+    // Blackout tiré au hasard (12 % des jours).
+    if forcee.is_none() && moteur::reseaux::blackout(d, instant).is_some() {
         return false;
     }
     // D936 : chaque Superviseur repère avec le Radar de sa région, sauf chance forcée (essais).

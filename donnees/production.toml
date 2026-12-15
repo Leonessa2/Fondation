@@ -102,7 +102,8 @@ roches = { roche_brute = 1.0 }
 m = 100
 plafond_m3h = 100.0
 recherche = "sous_sol_100m"
-roches = { roche_brute = 0.6, hematite = 0.2, chalcopyrite = 0.2 }
+# D1107 : les autres roches brutes sont retirées ; Jonathan dira lesquelles reviennent à −100 m.
+roches = { roche_brute = 1.0 }
 
 [[foreuse.profondeur.gisement]]
 m = 0

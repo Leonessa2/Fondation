@@ -114,7 +114,6 @@
     if (pairs.length === 0) return null;
     return valeur(r) / (pairs.reduce((s, m) => s + valeur(m), 0) / pairs.length);
   }
-  const valeurSousSol = c.roches.roche.reduce((s, r) => s + (r.sous_sol / totalSousSol) * valeur(r), 0);
 
   // --- Exotique (D287) et commandes (D289) -------------------------------------------------------------
   const ex = c.metropole.exotique;
@@ -675,8 +674,10 @@
     <p class="note">
       D988 : en jeu libre, le sous-sol à −50 m ne donne que la <b>roche brute</b> de la planète ; à −100 m (après la recherche),
       {Object.entries(c.production.foreuse.profondeur.sous_sol.at(-1)?.roches ?? {}).map(([r, q]) => `${nomObjet(r)} ${pourcent(q * 100)}`).join(', ')}.
-      La colonne « Part du sous-sol » est le mélange d’avant D988 ({nombre(valeurSousSol, 2)} TX/kg une fois raffiné), qui ne sert plus. Valeur = ce que rapporte 1 kg raffiné, au prix de Sellr. Équilibre : une roche mixte doit valoir entre
-      0,8 et 1,15 fois la moyenne des roches simples de ses minerais (vérifié par un test du moteur).
+      <b>D1107</b> (Jonathan, 15/12) : la roche brute est désormais la <b>seule roche</b> ; les 21 autres (hématite, chalcopyrite…) sont retirées
+      et reviendront une à une, avec la nouvelle carte des gisements des bases. Celles qu’une base avait sont devenues de la roche brute, au
+      même poids. En attendant, les bases n’ont plus de gisement, les mines industrielles vendent de la roche brute et les commandes de la
+      Capitale ne demandent que l’exotique, le fer, le cuivre et le calcaire. Valeur = ce que rapporte 1 kg raffiné, au prix de Sellr.
     </p>
     <table>
       <thead><tr><th></th><th>Code</th><th>Roche</th><th>Part du sous-sol</th><th>Sorties</th><th>Pertes</th><th>Valeur raffinée</th><th>Rachat brut</th><th>Équilibre</th></tr></thead>
@@ -751,7 +752,7 @@
       Lignes : 1 au niveau 0 et 1, puis {c.production.foreuse.cases_base} + niveau / {c.production.foreuse.cases_tous_les}.
       {c.production.foreuse.robots_par_case} robots par ligne ({c.production.foreuse.places_niveau_0} au niveau 0). Chaque ligne puise dans le
       sous-sol (tout le monde l’a) ou dans un des deux gisements de la base, ceux de son emplacement : un de volume, un rare
-      (D279, une roche chacun, inépuisables ; ceux des voisins restent secrets). La quantité ne dépend que des robots de la ligne.
+      (D279, une roche chacun, inépuisables ; ceux des voisins restent secrets ; aucun pour l’instant, D1107). La quantité ne dépend que des robots de la ligne.
       Chaque roche donne 40 % de minerai exotique (D282), la roche brute du sous-sol 70 % (D988). <b>Profondeur</b> (D988, D993) :
       chaque ligne choisit dans ses Réglages sa source, puis sa profondeur parmi celles ouvertes (un seul délai de
       {dureeJeuReel(c.production.foreuse.delai_source_s)} pour les deux). Chaque profondeur a un plafond, partagé par les lignes qui y creusent la même source (un ROBX Gen I tire 10 m³/h, soit

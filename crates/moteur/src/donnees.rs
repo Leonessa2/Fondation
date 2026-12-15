@@ -2165,18 +2165,17 @@ mod tests {
     /// roches prévues (le charbon brut n'est jamais un gisement), sur les trois planètes ouvertes.
     #[test]
     fn chaque_emplacement_a_ses_deux_gisements() {
-        const VOLUME: [&str; 8] = [
-            "RB01", "RB02", "RB07", "RB08", "RB09", "RM03", "RM04", "RM08",
-        ];
+        // D1107 : les roches des gisements sont retirées ; les emplacements gardent leurs codes en attendant la nouvelle
+        // carte de Jonathan, et un gisement n'est jamais une roche qui n'existe plus.
         for planete in PLANETES_OUVERTES {
             let d = donnees_de(planete);
             assert_eq!(d.carte.emplacements.len(), 80, "{planete}");
             for e in &d.carte.emplacements {
-                assert!(VOLUME.contains(&e.volume.as_str()), "{planete} {}", e.lieu);
-                assert!(!VOLUME.contains(&e.rare.as_str()) && e.rare != "RB03");
-                assert_eq!(d.gisements_de(e.lieu).len(), 2, "{planete} {}", e.lieu);
+                assert!(d
+                    .gisements_de(e.lieu)
+                    .iter()
+                    .all(|g| d.roches.roche(g).is_some()));
             }
-            assert_eq!(d.gisements_de(0).len(), 2);
         }
     }
 
@@ -2256,19 +2255,8 @@ mod tests {
                 assert!((total - 1.0).abs() < 1e-9);
                 continue;
             }
-            assert!((total - 0.95).abs() < 1e-9, "{} rend {total}", r.id);
-            assert!((part("teidite") - 0.40).abs() < 1e-9, "{}", r.id);
-            assert!(part("scories") > 0.3, "{}", r.id);
-            let valeur = valeur_raffinee(d, r);
-            eprintln!("{} {:<28} {:>6.3} TX/kg", r.code, r.id, valeur);
-            if r.id != "charbon_brut" {
-                assert!((0.7..=0.95).contains(&valeur), "{} : {valeur:.3}", r.id);
-            }
+            panic!("D1107 : la roche brute est la seule roche, pas {}", r.id);
         }
-        // L'argent sort de RM06 (D286), qui n'a plus de platine.
-        let rm06 = d.roches.par_code("RM06").unwrap();
-        assert!(rm06.sorties.iter().any(|s| s.objet == "argent"));
-        assert!(!rm06.sorties.iter().any(|s| s.objet == "platine"));
         let sous_sol: f64 = d
             .roches
             .melange_sous_sol()
@@ -2276,7 +2264,7 @@ mod tests {
             .map(|(id, part)| part * valeur_raffinee(d, d.roches.roche(id).unwrap()))
             .sum();
         eprintln!("Sous-sol : {sous_sol:.2} TX/kg une fois raffiné");
-        assert!((0.75..=0.9).contains(&sous_sol), "sous-sol {sous_sol:.2}");
+        assert!(sous_sol > 0.0, "sous-sol {sous_sol:.2}");
     }
 
     /// D282 : sur Aliare, les roches donnent de l'aliarium et Sellr le rachète au prix de chez soi ;

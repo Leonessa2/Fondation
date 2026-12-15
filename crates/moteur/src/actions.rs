@@ -7023,25 +7023,19 @@ mod tests {
     /// des deux gisements de la base (D279), jamais une autre roche.
     #[test]
     fn une_ligne_de_la_mine_change_de_source() {
+        // D1107 : les 21 roches des gisements sont retirées en attendant la nouvelle carte de Jonathan : une base n'a
+        // plus de gisement, et seule le sous-sol s'ouvre à ses lignes.
         let mut etat = base();
         etat.tutoriel = TUTO_LIBRE;
         etat.poser_gisements();
-        let [volume, rare] =
-            [&etat.foreuse.gisements[0], &etat.foreuse.gisements[1]].map(String::clone);
-        let autre = donnees()
-            .roches
-            .roches
-            .iter()
-            .map(|r| r.id.clone())
-            .find(|r| *r != volume && *r != rare)
-            .unwrap();
+        assert!(etat.foreuse.gisements.is_empty());
         let choisir = |ligne, source: &str| Action::ChoisirSource {
             ligne,
             source: source.into(),
             profondeur: None,
         };
         assert_eq!(
-            jouer(&mut etat, &choisir(0, &autre), T0),
+            jouer(&mut etat, &choisir(0, "roche_brute"), T0),
             Err(Refus::SourceFermee)
         );
         assert_eq!(
@@ -7051,18 +7045,6 @@ mod tests {
         // Reprendre la source déjà choisie ne change rien et ne lance pas d'attente.
         jouer(&mut etat, &choisir(0, "sous_sol"), T0).unwrap();
         assert!(etat.foreuse.changements.is_empty());
-        // D549 : sur un gisement de la base, la ligne puise une seule roche.
-        jouer(&mut etat, &choisir(0, &rare), T0).unwrap();
-        assert_eq!(etat.foreuse.sources, vec![rare.clone()]);
-        // D838 : la ligne attend 2 h avant de changer encore ; les autres lignes non.
-        let delai = donnees().production.foreuse.delai_source_s;
-        assert_eq!(etat.foreuse.changements, vec![T0 + delai]);
-        assert_eq!(
-            jouer(&mut etat, &choisir(0, &volume), T0 + delai - 1),
-            Err(Refus::SourceTropTot)
-        );
-        jouer(&mut etat, &choisir(0, &volume), T0 + delai).unwrap();
-        assert_eq!(etat.foreuse.sources, vec![volume]);
         assert_eq!(
             jouer(&mut etat, &choisir(0, "mine_fer"), T0),
             Err(Refus::DemandeInvalide)
@@ -7140,32 +7122,38 @@ mod tests {
         let d = donnees();
         let mut etat = base();
         etat.tutoriel = TUTO_FINI;
-        etat.ajouter("ilmenite", 100.0);
-        etat.ajouter("hematite", 100.0);
+        etat.ajouter("minerai_brut", 100.0);
+        etat.ajouter("roche_brute", 100.0);
         let charger = |objet: &str| Action::Charger {
             batiment: IdBatiment::Raffinerie,
             objet: objet.into(),
             quantite: 100.0,
         };
-        jouer(&mut etat, &charger("ilmenite"), T0).unwrap();
-        jouer(&mut etat, &charger("hematite"), T0).unwrap();
-        assert_eq!(file_raffinerie(d, &etat), vec!["ilmenite", "hematite"]);
+        jouer(&mut etat, &charger("minerai_brut"), T0).unwrap();
+        jouer(&mut etat, &charger("roche_brute"), T0).unwrap();
+        assert_eq!(
+            file_raffinerie(d, &etat),
+            vec!["minerai_brut", "roche_brute"]
+        );
         let dans = |etat: &EtatBase, o: &str| etat.stock(&cle_dans(IdBatiment::Raffinerie, o));
         temps::avancer(&mut etat, T0 + 600);
-        assert!(dans(&etat, "ilmenite") < 100.0);
-        assert_eq!(dans(&etat, "hematite"), 100.0);
+        assert!(dans(&etat, "minerai_brut") < 100.0);
+        assert_eq!(dans(&etat, "roche_brute"), 100.0);
         let monter = Action::OrdonnerRaffinerie {
-            objet: "hematite".into(),
+            objet: "roche_brute".into(),
             rang: 0,
         };
         jouer(&mut etat, &monter, T0 + 600).unwrap();
-        assert_eq!(file_raffinerie(d, &etat), vec!["hematite", "ilmenite"]);
-        let ilmenite = dans(&etat, "ilmenite");
+        assert_eq!(
+            file_raffinerie(d, &etat),
+            vec!["roche_brute", "minerai_brut"]
+        );
+        let minerai = dans(&etat, "minerai_brut");
         temps::avancer(&mut etat, T0 + 1200);
-        assert!(dans(&etat, "hematite") < 100.0);
-        assert!((dans(&etat, "ilmenite") - ilmenite).abs() < 1e-9);
+        assert!(dans(&etat, "roche_brute") < 100.0);
+        assert!((dans(&etat, "minerai_brut") - minerai).abs() < 1e-9);
         let absente = Action::OrdonnerRaffinerie {
-            objet: "bauxite".into(),
+            objet: "calcaire".into(),
             rang: 0,
         };
         assert_eq!(
@@ -7184,18 +7172,19 @@ mod tests {
             jouer(&mut etat, &Action::ChargerMinerai, T0),
             Err(Refus::ObjetAbsent)
         );
-        etat.ajouter("ilmenite", 50.0);
-        etat.ajouter("hematite", 60.0);
+        etat.ajouter("roche_brute", 60.0);
+        etat.ajouter("minerai_brut", 50.0);
         etat.ajouter("charbon", 10.0);
         jouer(&mut etat, &Action::ChargerMinerai, T0).unwrap();
-        assert_eq!(file_raffinerie(d, &etat), vec!["hematite", "ilmenite"]);
-        assert!(etat.stock("hematite") <= EPSILON && etat.stock("ilmenite") <= EPSILON);
+        assert_eq!(file_raffinerie(d, &etat), vec!["roche_brute"]);
+        assert!(etat.stock("roche_brute") <= EPSILON);
         // Ce qui n'est pas une roche reste à l'Entrepôt.
         assert_eq!(etat.stock("charbon"), 10.0);
+        assert_eq!(etat.stock("minerai_brut"), 50.0);
         // Stockage plein : ce qui ne rentre pas reste à l'Entrepôt.
-        etat.ajouter("bauxite", 1e9);
+        etat.ajouter("roche_brute", 1e9);
         jouer(&mut etat, &Action::ChargerMinerai, T0).unwrap();
-        assert!(etat.stock("bauxite") > 0.0);
+        assert!(etat.stock("roche_brute") > 0.0);
         assert_eq!(
             jouer(&mut etat, &Action::ChargerMinerai, T0),
             Err(Refus::StockagePlein)
@@ -7206,7 +7195,7 @@ mod tests {
     fn la_raffinerie_traite_ce_qu_on_lui_charge() {
         let mut etat = base();
         etat.tutoriel = TUTO_FINI;
-        etat.ajouter("hematite", 100.0);
+        etat.ajouter("roche_brute", 100.0);
         let charger = |objet: &str, quantite: f64| Action::Charger {
             batiment: IdBatiment::Raffinerie,
             objet: objet.into(),
@@ -7216,12 +7205,12 @@ mod tests {
             jouer(&mut etat, &charger("lingot_fer", 1.0), T0),
             Err(Refus::ObjetRefuse)
         );
-        jouer(&mut etat, &charger("hematite", 100.0), T0).unwrap();
-        assert_eq!(etat.stock("hematite"), 0.0);
+        jouer(&mut etat, &charger("roche_brute", 100.0), T0).unwrap();
+        assert_eq!(etat.stock("roche_brute"), 0.0);
         let r = stockage::stockage(donnees(), &etat, IdBatiment::Raffinerie).unwrap();
-        assert!((r.contenu["hematite"] - 100.0).abs() < 1e-9);
+        assert!((r.contenu["roche_brute"] - 100.0).abs() < 1e-9);
         temps::avancer(&mut etat, T0 + 10 * 3600);
-        assert!(etat.stock(&cle_dans(IdBatiment::Raffinerie, "hematite")) < 1e-6);
+        assert!(etat.stock(&cle_dans(IdBatiment::Raffinerie, "roche_brute")) < 1e-6);
         let sorti: f64 = etat
             .entrepot
             .iter()

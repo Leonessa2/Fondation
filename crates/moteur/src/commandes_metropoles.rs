@@ -156,15 +156,20 @@ fn choisir(d: &Donnees, planete: &str, semaine: i64, avant: &[Vec<String>]) -> V
     vec![Vec::new(); villes]
 }
 
-/// La quantité d'une commande : arrondie à deux chiffres (2 500 kg, 720 kg, 110 kg).
+/// D1107 : « exotique » dans les listes de commandes, c'est le minerai exotique de la planète.
+const EXOTIQUE: &str = "exotique";
+
+/// La quantité d'une commande : arrondie à deux chiffres (2 500 kg, 720 kg, 110 kg). Les roches donnent l'exotique de la
+/// planète sous le nom de la téidite quand les données ne sont pas celles de la planète.
 fn quantite(d: &Donnees, objet: &str) -> f64 {
     let r = &d.metropole.commandes;
+    let exotique = d.metropole.planetes.iter().any(|p| p.exotique == objet);
     let part = d
         .roches
         .roches
         .iter()
         .flat_map(|roche| &roche.sorties)
-        .filter(|s| s.objet == objet)
+        .filter(|s| s.objet == objet || (exotique && s.objet == "teidite"))
         .map(|s| s.part)
         .fold(0.0, f64::max);
     let brut = r.bases * r.heures * r.ligne_kg_h * part;
@@ -187,10 +192,18 @@ pub fn de_la_semaine(d: &Donnees, planete: &str, semaine: i64) -> Vec<CommandeVi
         avant = choisir(d, planete, s, &avant);
     }
     let debut = origine(d) + semaine * d.metropole.commandes.periode_s;
+    let exotique = d
+        .metropole
+        .planetes
+        .iter()
+        .find(|p| p.id == planete)
+        .map(|p| p.exotique.clone())
+        .unwrap_or_default();
     let mut commandes = Vec::new();
     for minerais in &avant {
         for (rang, objet) in minerais.iter().enumerate() {
             let rare = r.rares.contains(objet);
+            let objet = if objet == EXOTIQUE { &exotique } else { objet };
             let facteur = if rare {
                 r.facteur_rare
             } else {
@@ -276,11 +289,13 @@ mod tests {
         let d = donnees();
         let r = &d.metropole.commandes;
         assert!(!r.volume.contains(&"charbon".to_string()));
-        assert_eq!(r.volume.len() + r.rares.len(), 11);
+        // D1107 : jamais deux semaines de suite, seulement quand il y a assez de minerais pour ça.
+        let assez = r.volume.len() + r.rares.len() >= 2 * r.par_capitale;
         for planete in ["teide", "aliare", "celean"] {
             let mut avant: Vec<CommandeVille> = Vec::new();
             for s in 0..40 {
-                let semaine = de_la_semaine(d, planete, s);
+                // Chaque planète avec ses données (son exotique, que son Sellr rachète).
+                let semaine = de_la_semaine(crate::donnees::donnees_de(planete), planete, s);
                 assert_eq!(semaine.len(), 3, "{planete} semaine {s}");
                 let mut minerais: Vec<&str> = semaine.iter().map(|c| c.objet.as_str()).collect();
                 minerais.sort_unstable();
@@ -290,7 +305,7 @@ mod tests {
                 for c in &semaine {
                     assert_eq!(c.planete, planete);
                     assert!(
-                        !avant.iter().any(|a| a.objet == c.objet),
+                        !assez || !avant.iter().any(|a| a.objet == c.objet),
                         "{planete} semaine {s} : {} deux fois de suite",
                         c.objet
                     );
@@ -306,9 +321,11 @@ mod tests {
     fn quantites_et_prix() {
         let d = donnees();
         // D750 : 24 h de production (2 200 kg en 72 h).
-        assert_eq!(quantite(d, "argent"), 720.0);
-        assert!(quantite(d, "charbon") > 0.0);
-        for objet in ["titane", "diamants", "ferrite"] {
+        // D1107 : la roche brute donne 70 % d'exotique, 10 % de fer et de cuivre, 5 % de calcaire.
+        assert_eq!(quantite(d, "teidite"), 20_000.0);
+        assert_eq!(quantite(d, "aliarium"), 20_000.0);
+        assert_eq!(quantite(d, "charbon"), 0.0);
+        for objet in ["ferrite", "cuprite", "calcaire"] {
             let q = quantite(d, objet);
             let chiffres = q / 10f64.powf(q.log10().floor() - 1.0);
             assert!((chiffres - chiffres.round()).abs() < 1e-9, "{objet} {q}");
