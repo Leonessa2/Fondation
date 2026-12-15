@@ -515,12 +515,16 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
                 .bind(i32::try_from(bastion).unwrap_or(i32::MAX))
                 .fetch_one(&mut *transaction)
                 .await?;
+                // D1110 : le combat du départ se rejoue, les véhicules en gardent les dégâts.
+                let pv = moteur::superviseurs::pv(regles(), donnees_de(&planete).front.solidite);
+                let d = base.donnees();
                 moteur::superviseurs::rentrer(
+                    d,
                     &mut base,
                     numero,
                     (0, Some(cible)),
                     pct,
-                    regles().riposte_pct,
+                    (pv, moteur::front::graine(bastion)),
                     arrivee,
                 );
             }
@@ -547,13 +551,17 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
             .and_then(|s| s.raid.as_ref())
             .map(|r| r.base.clone());
         if let Some(id) = structure.filter(|id| vise.as_ref() == Some(id)) {
+            let pv =
+                moteur::superviseurs::pv(regles(), moteur::superviseurs::solidite(regles(), &id));
             let autre = (!id.starts_with("superviseur:")).then_some(id);
+            let d = base.donnees();
             moteur::superviseurs::rentrer(
+                d,
                 &mut base,
                 numero,
                 (rang, autre),
                 pct,
-                regles().riposte_pct,
+                (pv, rang),
                 arrivee,
             );
         }

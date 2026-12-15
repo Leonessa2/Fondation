@@ -18,21 +18,27 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::armes::{Armure, Attaque, Contre};
+use crate::armes::Contre;
 use crate::donnees::Donnees;
 
-/// Une tourelle vivante de la Frontière.
+/// D1109 (Jonathan, 15/12 : « passe toutes les tourelles en Fortifiée, il faudra rework les tourelles des zergs pour
+/// qu'elles soient sur le même système que celui des terranes (perçante, etc.) ») : les tourelles vivantes de la
+/// Frontière sont des tourelles du système terran (D841, D972) : une famille (son type d'attaque), contre le sol
+/// (l'Aiguillon) ou contre l'air (le Sporuleur), une génération ; leur puissance et leurs tirs sont ceux de
+/// leur armure celle des bâtiments (Fortifiée). Elles ne prennent pas de munitions. Leur puissance par génération est
+/// la leur (la Gen. I d'une couvée de niveau 1 vaut l'ancienne tourelle vivante, 15 points), leurs tirs ceux de
+/// `[tourelles]`.
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 #[serde(deny_unknown_fields)]
-pub struct TourelleCouvee {
-    /// Sa puissance, en points (comme une tourelle du Périmètre : × `puissance_par_point` au combat).
-    pub puissance: f64,
-    pub attaque: Attaque,
-    pub contre: Vec<Contre>,
-    /// Une tourelle vivante : pas l'armure fortifiée des bâtiments.
-    pub armure: Armure,
-    pub blindage: f64,
+pub struct TourellesCouvee {
+    /// Les familles, dans l'ordre où les couvées les prennent : la k-ième tourelle de la couvée n° r est de la famille
+    /// (r + k) modulo leur nombre (parmi celles qui visent ce qu'elle vise : le Siège ne vise pas l'air).
+    pub familles: Vec<String>,
+    /// Le niveau de la couvée à partir duquel ses tourelles sont de génération II (avant : génération I).
+    pub generation_ii_niveau: usize,
+    /// Leur puissance (points, × `puissance_par_point` au combat), en génération I puis II.
+    pub puissance: Vec<f64>,
 }
 
 /// Les règles des bâtiments d'une couvée (bloc `[couvee]` de `donnees/front.toml`). PROVISOIRE (Q-K133).
@@ -72,8 +78,7 @@ pub struct ReglesCouvee {
     pub aiguillons_par_niveau: usize,
     pub sporuleurs_base: usize,
     pub sporuleurs_par_niveau: usize,
-    pub aiguillon: TourelleCouvee,
-    pub sporuleur: TourelleCouvee,
+    pub tourelles: TourellesCouvee,
     /// D939 : inactive (rien à attaquer), sa Couveuse pond à cette part de son rythme (« elle se développe très
     /// lentement, pour être prête si une de ses sœurs tombe »).
     pub rythme_inactive: f64,
@@ -333,6 +338,42 @@ pub fn sporuleurs(d: &Donnees, niveau: usize) -> usize {
     au_niveau(r.sporuleurs_base, r.sporuleurs_par_niveau, niveau)
 }
 
+/// D1109 : les tourelles de la Frontière de la couvée n° `ruche` à ce niveau, Aiguillons puis Sporuleurs : leur genre
+/// (« aiguillon », « sporuleur ») et leur objet de tourelle (`tourelle_percante_sol_1`…).
+pub fn tourelles(d: &Donnees, ruche: usize, niveau: usize) -> Vec<(&'static str, String)> {
+    let r = &regles(d).tourelles;
+    let generation = if niveau >= r.generation_ii_niveau {
+        2
+    } else {
+        1
+    };
+    let mut liste = Vec::new();
+    for (genre, contre, n) in [
+        ("aiguillon", Contre::Sol, aiguillons(d, niveau)),
+        ("sporuleur", Contre::Air, sporuleurs(d, niveau)),
+    ] {
+        let familles: Vec<&String> = r
+            .familles
+            .iter()
+            .filter(|f| {
+                d.flottes
+                    .tourelles
+                    .familles
+                    .iter()
+                    .any(|t| &t.id == *f && t.contre.contains(&contre))
+            })
+            .collect();
+        if familles.is_empty() {
+            continue;
+        }
+        for k in 0..n {
+            let famille = familles[(ruche + k) % familles.len()];
+            liste.push((genre, crate::armes::objet(famille, contre, generation)));
+        }
+    }
+    liste
+}
+
 /// D903 : les tourelles de la Frontière encore debout, selon ses dégâts (arrondi au plus proche).
 pub fn debout(d: &Donnees, n: usize, sante: f64) -> usize {
     let marche = 1.0 - degats_de(d, sante, FRONTIERE) / 100.0;
@@ -431,5 +472,31 @@ mod tests {
         assert!((degats_moyens - 30.0).abs() < 1e-6);
         assert!(fonctionnement < 100.0);
         assert_eq!(batiments(d, 0, 1.0, 0).len(), BATIMENTS.len());
+    }
+
+    /// D1109 : les tourelles de la Frontière sont des tourelles terranes ; chaque couvée a son mélange de familles, le
+    /// Sporuleur n'est jamais de Siège, la génération II vient au niveau dit ; au combat, elles sont Fortifiées.
+    #[test]
+    fn les_tourelles_de_la_couvee_sont_terranes() {
+        let d = donnees();
+        let une = tourelles(d, 0, 1);
+        assert_eq!(une.len(), aiguillons(d, 1) + sporuleurs(d, 1));
+        for (_, objet) in tourelles(d, 0, 5).iter().chain(&une) {
+            assert!(
+                crate::armes::lire(&d.flottes.tourelles, objet).is_some(),
+                "{objet}"
+            );
+        }
+        assert!(une.iter().all(|(_, o)| o.ends_with("_1")));
+        let n = d.front.couvee.tourelles.generation_ii_niveau;
+        assert!(tourelles(d, 0, n).iter().all(|(_, o)| o.ends_with("_2")));
+        assert!(tourelles(d, 3, 5)
+            .iter()
+            .filter(|(g, _)| *g == "sporuleur")
+            .all(|(_, o)| !o.contains("siege") && o.contains("_air_")));
+        assert_ne!(tourelles(d, 0, 1), tourelles(d, 1, 1));
+        let profil = crate::combat::profil_tourelle_couvee(d, &une[0].1);
+        assert_eq!(profil.armure, crate::armes::Armure::Fortifiee);
+        assert!(!profil.armes.is_empty());
     }
 }

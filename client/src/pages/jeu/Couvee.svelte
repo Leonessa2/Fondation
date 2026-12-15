@@ -4,7 +4,7 @@
   // la Couveuse (ses reines pondent les larves de leur Essaim), le Bassin génétique (larves + biomasse = unités),
   // l'Essaimoir (ses hordes en marche), la Frontière (Aiguillons et Sporuleurs). Pas de Cœur : chaque bâtiment a sa
   // barre de fonctionnement et sa barre de dégâts, et la couvée a les siennes, qui les rassemblent.
-  import { heure, jeu } from '../../lib/base.svelte';
+  import { heure, jeu, nomObjet } from '../../lib/base.svelte';
   import { coordonnees, type Point } from '../../lib/carte';
   import {
     horde,
@@ -34,6 +34,7 @@
     remplissage,
     romain,
     sporuleurs,
+    tourellesCouvee,
     type IdBatimentCouvee,
   } from '../../lib/couvees';
   import type { Couveuse } from '../../types/Couveuse';
@@ -68,6 +69,13 @@
   const titre = $derived(remplir(t.titre, { n: numeroCouvee(ruche, vue) }));
   const essaim = $derived(re.liste.find((e) => e.planete === jeu.planete) ?? null);
   const niveau = $derived(niveauRuche(ruche, vue));
+  // D1109 : ses tourelles, du système terran (une famille, une génération), Fortifiées.
+  const tourelles = $derived(tourellesCouvee(ruche, niveau));
+  const lesquelles = (genre: string) =>
+    tourelles
+      .filter((x) => x.genre === genre)
+      .map((x) => nomObjet(x.objet))
+      .join(', ');
   const max = Math.max(1, rc.niveaux);
   const prochain = $derived((void instant, prochainNiveauRuche(ruche, vue)));
   const morte = $derived(repousse(vue, ruche));
@@ -285,8 +293,8 @@
               </div>
             {:else if o.id === 'frontiere'}
               <div class="cases">
-                <span class="case" title={nomGenre('aiguillon', aiguillons(niveau))}><img src={photo('cra')} alt="" /><small>×{debout(aiguillons(niveau), morte !== null ? 0 : sante01)}</small></span>
-                <span class="case" title={nomGenre('sporuleur', sporuleurs(niveau))}><img src={photo('cra_aile')} alt="" /><small>×{debout(sporuleurs(niveau), morte !== null ? 0 : sante01)}</small></span>
+                <span class="case" title={`${nomGenre('aiguillon', aiguillons(niveau))} : ${lesquelles('aiguillon')}`}><img src={photo('cra')} alt="" /><small>×{debout(aiguillons(niveau), morte !== null ? 0 : sante01)}</small></span>
+                <span class="case" title={`${nomGenre('sporuleur', sporuleurs(niveau))} : ${lesquelles('sporuleur')}`}><img src={photo('cra_aile')} alt="" /><small>×{debout(sporuleurs(niveau), morte !== null ? 0 : sante01)}</small></span>
               </div>
             {/if}
           </div>

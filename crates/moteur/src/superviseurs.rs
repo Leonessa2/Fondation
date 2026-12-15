@@ -29,17 +29,21 @@ use crate::trajets;
 pub struct ReglesSuperviseurs {
     /// Le rayon d'un Superviseur : les bases qu'il couvre.
     pub rayon_u: f64,
-    /// Un sabotage ôte tant de points d'état par véhicule armé, au plus `degats_max_pct`.
-    pub degats_par_arme_pct: f64,
+    /// D1110 : une attaque lui ôte au plus tant de points d'état.
     pub degats_max_pct: f64,
+    /// D1110 (Jonathan, 15/12 : l'attaque d'une infrastructure de ravitaillement est « un vrai combat », elle est
+    /// Fortifiée) : sa santé au combat (en véhicules de référence, `pv_reference`) quand elle est à 100 % — celle d'un
+    /// Superviseur ; une structure plus solide en a d'autant plus (divisée par sa solidité) —, son blindage, et les
+    /// tourelles qui la défendent (du système terran, sans munitions à fournir).
+    pub pv: f64,
+    pub blindage: f64,
+    pub tourelles: Vec<String>,
     /// Il se répare de tant de points par heure…
     pub reparation_pct_h: f64,
     /// … sauf tombé à 0 % : il reste en panne tant de secondes avant que la réparation commence.
     #[ts(type = "number")]
     pub panne_s: i64,
-    /// Le globe à son sommet riposte : chaque véhicule de la flotte qui le sabote perd tant de points d'état (D822).
-    pub riposte_pct: f64,
-    /// D829 : un coup n'ôte que cette part des points à une Métropole, à la Capitale.
+    /// D829 : une Métropole, la Capitale sont d'autant plus solides (D1110 : leur santé au combat divisée par ce nombre).
     pub solidite_metropole: f64,
     pub solidite_capitale: f64,
     /// D844 : la chance (%) qu'un Superviseur repère une flotte d'une autre planète qu'il a en vue.
@@ -223,9 +227,9 @@ pub fn etat(r: &ReglesSuperviseurs, coups: &[Coup], t: i64) -> EtatSuperviseur {
     }
 }
 
-/// Les points d'état qu'ôte un sabotage mené avec `armes` véhicules armés.
-pub fn degats(r: &ReglesSuperviseurs, armes: usize) -> f64 {
-    (armes as f64 * r.degats_par_arme_pct).min(r.degats_max_pct)
+/// D1110 : la santé au combat (en véhicules de référence) d'une structure de cette solidité, à 100 %.
+pub fn pv(r: &ReglesSuperviseurs, solidite: f64) -> f64 {
+    r.pv / solidite.max(1e-9)
 }
 
 /// Les Superviseurs dont le rayon couvre `point`, du plus proche au plus loin.
@@ -418,10 +422,6 @@ pub fn partir(
         .into_iter()
         .nth(rang)
         .ok_or(Refus::DemandeInvalide)?;
-    let armes = etat
-        .flottes
-        .get(numero)
-        .map_or(0, |f| crate::combat::combattants(d, f).len());
     let nom = if rang < ici.carte.superviseurs.len() {
         format!("Superviseur {}", rang + 1)
     } else {
@@ -429,23 +429,35 @@ pub fn partir(
     };
     let arrivee = crate::raids::partir(d, ici, etat, numero, &id, &nom, point, maintenant)?;
     let r = &d.flottes.combat.sabotage;
-    Ok((arrivee, degats(r, armes) * solidite(r, &id)))
+    let degats = etat.flottes.get(numero).map_or(0.0, |f| {
+        crate::combat::infrastructure(d, f, pv(r, solidite(r, &id)), (arrivee, rang, numero)).0
+    });
+    Ok((arrivee, degats))
 }
 
-/// La flotte arrivée a saboté le Superviseur `rang`, laissé à `pct` % : le globe a riposté (chaque véhicule
-/// perd `riposte` points d'état, D822) et elle rentre à son escale.
+/// La flotte arrivée a attaqué la structure `rang` (ou `cible`), laissée à `pct` % ; D1110 : le combat, joué à son
+/// départ, se rejoue à l'identique (`combat` : la santé au combat de la structure et le rang qui sert de graine) et
+/// ses véhicules en gardent les dégâts ; elle rentre à son escale.
 pub fn rentrer(
+    d: &Donnees,
     etat: &mut EtatBase,
     numero: usize,
     (rang, cible): (usize, Option<String>),
     pct: f64,
-    riposte: f64,
+    (pv, graine): (f64, usize),
     instant: i64,
 ) {
+    let mut riposte = 0.0;
     if let Some(flotte) = etat.flottes.get_mut(numero) {
-        for v in &mut flotte.vaisseaux {
-            v.degats_pct = (v.degats_pct + riposte).min(100.0);
+        let (_, santes) = crate::combat::infrastructure(d, flotte, pv, (instant, graine, numero));
+        for &(i, sante) in &santes {
+            if let Some(v) = flotte.vaisseaux.get_mut(i) {
+                let apres = (100.0 * (1.0 - sante)).clamp(v.degats_pct, 100.0);
+                riposte += apres - v.degats_pct;
+                v.degats_pct = apres;
+            }
         }
+        riposte /= santes.len().max(1) as f64;
     }
     crate::raids::rentrer(etat, numero);
     let quoi = crate::journal::Evenement::Sabotage {
@@ -523,8 +535,7 @@ mod tests {
             coupe(ici, r, [s[0] + r.rayon_u * 1.5, s[1] + r.rayon_u], &etats),
             None
         );
-        assert_eq!(degats(r, 1), r.degats_par_arme_pct);
-        assert_eq!(degats(r, 100), r.degats_max_pct);
+        assert_eq!(pv(r, 0.5), 2.0 * r.pv);
         assert_eq!(rang_vise(&cible(7)), Some(7));
         assert_eq!(rang_vise("1234-abcd"), None);
     }

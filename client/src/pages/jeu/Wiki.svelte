@@ -327,7 +327,14 @@
       {c.ligues.lignes.lignes_par_niveau} par niveau de la Gare de sa région ; c’est le nombre de trains qu’il fait passer à
       la fois, dont {c.ligues.lignes.lignes_capitale} réservées aux trains de la Capitale (libres tant qu’elle n’en a pas
       besoin). Ses dégâts les ferment : à {c.ligues.lignes.coupure_degats_pct} % de dégâts, plus aucune ; entre les deux,
-      en proportion. Les autres planètes sabotent ainsi la logistique ; un Superviseur ne se détruit pas, il se répare. Un
+      en proportion. Les autres planètes sabotent ainsi la logistique ; un Superviseur ne se détruit pas, il se répare.
+      <b>Attaquer une infrastructure</b> (D1110 : un Superviseur, un fort, une Métropole, la Capitale, un bastion) est un vrai
+      combat : la structure est <b>Fortifiée</b> (blindage {pourcent(c.flottes.combat.sabotage.blindage * 100)}), ses
+      {c.flottes.combat.sabotage.tourelles.length} tourelles ({c.flottes.combat.sabotage.tourelles.map(nomObjet).join(', ')}) la défendent et
+      tombent d'abord ; les véhicules encaissent leurs tirs. Un Superviseur a {nombre(c.flottes.combat.sabotage.pv)} fois la santé d'un
+      véhicule de référence ; une Métropole, la Capitale, un bastion en ont d'autant plus qu'ils sont solides. Une attaque lui ôte au plus
+      {nombre(c.flottes.combat.sabotage.degats_max_pct)} % d'état. Le Siège y fait le plus de dégâts (×1,5 contre le Fortifié), le Bombardier
+      surtout pour son prix. Un
       train va de gare en gare par les Superviseurs ouverts (tronçons de {nombre(c.ligues.lignes.portee_u / 10)} km au plus) ;
       si un Superviseur de sa route est plein, il attend en gare une ligne libre ; sans route, la course ne se prend pas.
       Le Logistic paie {c.ligues.lignes.peage_tx} TX de péage par Superviseur traversé, versés au chantier de la Gare de sa
@@ -500,7 +507,8 @@
       combat gagne de 35 à 65 % de ses combats, avec une proie et un prédateur. Le <b>cycle</b> : l’Intercepteur (perçante, légère) bat le
       Chasseur ; le Chasseur (normale, légère) bat le Maraudeur et le Bombardier ; le Maraudeur (magique, moyenne) bat le Destroyer et le
       Cuirassé ; le Destroyer (perçante, lourde) bat l’Intercepteur et le Chasseur ; le Cuirassé (siège, lourde) bat l’Intercepteur, le
-      Chasseur et le Destroyer ; le Bombardier (siège, moyenne) est l’anti-infrastructure. Le Siège <b>ne tire pas en l’air</b> : en l’air,
+      Chasseur et le Destroyer ; le Bombardier (siège, moyenne) est l’anti-infrastructure (D1111 : cadence 1,2, 110 PV, sans point de défense ; pour son prix, il fait plus
+      que le Cuirassé contre le Fortifié). Le Siège <b>ne tire pas en l’air</b> : en l’air,
       le Bombardier et le Cuirassé ont besoin d’une escorte. Le Furtif, l’Éclaireur et le Porte-vaisseaux ne sont pas faits pour combattre.
     </p>
 
@@ -1157,8 +1165,8 @@
     </p>
     <p class="note">
       <b>Chute</b> : un sabotage des Superviseurs par les colons d’une autre planète coupe la chaîne (le bastion puise alors tout dans son dépôt,
-      qui se vide en quelques heures) ; ils peuvent aussi attaquer le bastion lui-même (un coup ne lui ôte que {nombre(c.front.solidite * 100)} %
-      des points). À 0 %, il n’est pas retiré de la carte : il est <b>infecté</b>. Une flotte armée d’au moins {nombre(c.front.nettoyage_puissance)} de
+      qui se vide en quelques heures) ; ils peuvent aussi attaquer le bastion lui-même (un vrai combat, D1110 : {nombre(1 / c.front.solidite)} fois plus solide
+      qu'un Superviseur). À 0 %, il n’est pas retiré de la carte : il est <b>infecté</b>. Une flotte armée d’au moins {nombre(c.front.nettoyage_puissance)} de
       puissance le <b>nettoie</b> (ses véhicules y perdent {nombre(c.front.nettoyage_degats_pct)} points, +{nombre(c.front.nettoyage_civisme)} de
       civisme) ; ensuite {nombre(c.front.reconstruction_plaques)} plaques le rebâtissent, et il repart à {nombre(c.front.etat_releve_pct)} % dès
       que la chaîne est remise.
@@ -1192,7 +1200,10 @@
       {c.front.couvee.hordes_tous_les} niveaux) et combien d’unités dans chacune ({c.front.couvee.unites_base} au niveau 1, {c.front.couvee.unites_par_niveau} de plus à
       chaque niveau) : une horde part quand le Bassin génétique l’a faite. Sa <b>Frontière</b> (comme le Périmètre) la défend contre les flottes :
       ses Aiguillons visent ce qui roule, ses Sporuleurs ce qui vole (un de chaque de plus à chaque niveau), ceux encore debout selon ses dégâts,
-      avec ses gardes.
+      avec ses gardes. D1109 : ce sont des tourelles du <b>système terran</b>, Fortifiées : chacune a une famille (son type d'attaque :
+      {c.front.couvee.tourelles.familles.join(', ')} ; le Siège ne vise pas l'air) et une génération (II dès le niveau
+      {c.front.couvee.tourelles.generation_ii_niveau} ; puissance {c.front.couvee.tourelles.puissance.map((p) => nombre(p)).join(' puis ')}).
+      Chaque couvée a son mélange de familles, visible sur sa page (survol de la Frontière) : à repérer avant d'attaquer.
       Prête, la horde part vers sa cible, et toute la planète la voit marcher sur la carte (couche Essaim), avec son chemin restant.
       Une horde sur {nombre(100 / c.front.hordes.part_aerienne_pct)} environ est <b>aérienne</b> (seulement les unités volantes de la couvée,
       tout droit, {nombre(c.front.hordes.vitesse_air_u_h / 10)} km/h réels) ; les autres sont <b>terrestres</b> (les unités au sol,

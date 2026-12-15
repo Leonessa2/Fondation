@@ -234,16 +234,14 @@ sporuleurs_par_niveau = 1
 # tombe ») : inactive, sa Couveuse pond au dixième de son rythme (avant : en pause). PROVISOIRE (Q-K150).
 rythme_inactive = 0.1
 
-[couvee.aiguillon]
-puissance = 15.0
-attaque = "percante"
-contre = ["sol"]
-armure = "moyenne"
-blindage = 0.0
-
-[couvee.sporuleur]
-puissance = 15.0
-attaque = "normale"
-contre = ["air"]
-armure = "moyenne"
-blindage = 0.0
+# D1109 (Jonathan, 15/12) : les tourelles vivantes sont sur le système des tourelles terranes : Aiguillon (contre le
+# sol) et Sporuleur (contre l'air) d'une famille (son type d'attaque) et d'une génération ; tirs de [tourelles]
+# (flottes.toml), puissance des couvées, armure Fortifiée comme tous les bâtiments, sans munitions. Avant : 15 points, Perçante
+# pour l'Aiguillon, Normale pour le Sporuleur, armure moyenne. Chaque couvée a son mélange de familles (la k-ième
+# tourelle de la couvée n° r prend la famille r + k), à repérer avant d'attaquer. PROVISOIRE (Q-K200) : les familles,
+# la génération II au niveau 3.
+[couvee.tourelles]
+familles = ["percante", "normale", "magique", "siege"]
+generation_ii_niveau = 3
+# Leur puissance, génération I puis II (les tourelles terranes : 30 et 45) ; la Gen. I vaut l'ancienne tourelle vivante.
+puissance = [15.0, 30.0]

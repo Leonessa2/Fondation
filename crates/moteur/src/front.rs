@@ -685,10 +685,6 @@ pub fn attaquer(
         .bastions
         .get(bastion)
         .ok_or(Refus::DemandeInvalide)?;
-    let armes = etat
-        .flottes
-        .get(numero)
-        .map_or(0, |f| crate::combat::combattants(d, f).len());
     let nom = format!("Bastion {}", fiche.nom);
     let arrivee = crate::raids::partir(
         d,
@@ -700,9 +696,17 @@ pub fn attaquer(
         fiche.point,
         maintenant,
     )?;
-    let degats =
-        crate::superviseurs::degats(&d.flottes.combat.sabotage, armes) * ici.front.solidite;
+    // D1110 : un vrai combat, comme contre un Superviseur, d'autant plus dur que le bastion est solide.
+    let degats = etat.flottes.get(numero).map_or(0.0, |f| {
+        let pv = crate::superviseurs::pv(&d.flottes.combat.sabotage, ici.front.solidite);
+        crate::combat::infrastructure(d, f, pv, (arrivee, graine(bastion), numero)).0
+    });
     Ok((arrivee, degats))
+}
+
+/// D1110 : la graine du combat contre un bastion (à part de celles des Superviseurs).
+pub fn graine(bastion: usize) -> usize {
+    1000 + bastion
 }
 
 /// Le rang du Superviseur le plus proche d'un point : le maillon de la chaîne de ravitaillement d'un bastion, et le

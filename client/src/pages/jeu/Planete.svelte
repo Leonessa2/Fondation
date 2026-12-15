@@ -2275,7 +2275,7 @@
               <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
             {/each}
           {/if}
-          <p class="aide">{remplir(tr.saboter_aide, { pct: nombre(rs.degats_par_arme_pct), max: nombre(rs.degats_max_pct), riposte: nombre(rs.riposte_pct) })}</p>
+          <p class="aide">{remplir(tr.saboter_aide, { tourelles: rs.tourelles.length, max: nombre(rs.degats_max_pct) })}</p>
         {/if}
         <!-- D829 : les Métropoles et la Capitale se sabotent aussi, plus solides. -->
         {#if (fiche.couche === 'metropole' || fiche.couche === 'capitale') && libreCarte && structuresSup.length > 0}
@@ -2297,7 +2297,7 @@
             {/if}
             <p class="aide">
               {remplir(fiche.couche === 'capitale' ? tr.saboter_capitale : tr.saboter_metropole, {
-                part: nombre(100 * (fiche.couche === 'capitale' ? rs.solidite_capitale : rs.solidite_metropole)),
+                x: nombre(1 / (fiche.couche === 'capitale' ? rs.solidite_capitale : rs.solidite_metropole)),
               })}
             </p>
           {/if}

@@ -555,6 +555,27 @@ pub(crate) fn profil_tourelle(
     }
 }
 
+/// D1109 : une tourelle vivante de couvée : une tourelle du système terran (famille, contre, génération, tirs), de la
+/// puissance des couvées, sans munitions, Fortifiée comme les bâtiments.
+pub(crate) fn profil_tourelle_couvee(d: &Donnees, objet: &str) -> Profil {
+    let mut profil = profil_tourelle_louee(d, objet);
+    let puissance = crate::armes::lire(&d.flottes.tourelles, objet)
+        .and_then(|t| {
+            d.front
+                .couvee
+                .tourelles
+                .puissance
+                .get((t.generation as usize).max(1) - 1)
+        })
+        .copied()
+        .unwrap_or_default()
+        * d.flottes.combat.puissance_par_point;
+    for arme in &mut profil.armes {
+        arme.puissance = puissance;
+    }
+    profil
+}
+
 /// D986 : une tourelle louée à Open Security, qui arrive avec ses munitions.
 pub(crate) fn profil_tourelle_louee(d: &Donnees, objet: &str) -> Profil {
     let mut plein = BTreeMap::new();
@@ -620,40 +641,22 @@ pub fn jouer(
         }
     }
     // D902 : la Frontière de la couvée, ses Aiguillons (contre ce qui roule) et ses Sporuleurs (contre ce qui vole) ;
-    // D903 : ceux encore debout, selon ses dégâts.
-    let rc = &d.front.couvee;
-    for (genre, n, t) in [
-        (
-            "aiguillon",
-            crate::couvees::debout(d, crate::couvees::aiguillons(d, niveau), entamee),
-            &rc.aiguillon,
-        ),
-        (
-            "sporuleur",
-            crate::couvees::debout(d, crate::couvees::sporuleurs(d, niveau), entamee),
-            &rc.sporuleur,
-        ),
-    ] {
-        for _ in 0..n {
+    // D903 : ceux encore debout, selon ses dégâts ; D1109 : des tourelles du système terran, Fortifiées.
+    let toutes = crate::couvees::tourelles(d, ruche, niveau);
+    for genre in ["aiguillon", "sporuleur"] {
+        let siennes: Vec<&String> = toutes
+            .iter()
+            .filter(|(g, _)| *g == genre)
+            .map(|(_, o)| o)
+            .collect();
+        let n = crate::couvees::debout(d, siennes.len(), entamee);
+        for objet in siennes.into_iter().take(n) {
             unites.push(UniteCombat {
                 camp: Camp::Defenseur,
                 vaisseau: None,
                 genre: genre.into(),
             });
-            profils.push(Profil {
-                missiles: Vec::new(),
-                contremesures: Vec::new(),
-                armes: vec![Arme {
-                    puissance: t.puissance * r.puissance_par_point,
-                    attaque: t.attaque,
-                    contre: t.contre.clone(),
-                }],
-                armure: t.armure,
-                blindage: t.blindage,
-                vole: false,
-                kamikaze: false,
-                pv: 1.0,
-            });
+            profils.push(profil_tourelle_couvee(d, objet));
             sante.push(1.0);
         }
     }
@@ -694,6 +697,80 @@ pub fn jouer(
         interception: None,
         meteo,
     }
+}
+
+/// D1110 : le combat d'une flotte contre une infrastructure de ravitaillement (un Superviseur, un fort, une Métropole,
+/// la Capitale, un bastion) : la structure, Fortifiée, de `pv` véhicules de référence de santé, et ses tourelles qui la
+/// défendent (abattues d'abord). Rend les points d'état qu'elle perd (au plus `degats_max_pct`) et la santé finale
+/// (0 à 1) de chaque véhicule armé de la flotte (par numéro de véhicule). Ne change rien : il se rejoue à l'identique à
+/// l'arrivée, avec la même graine (instant d'arrivée, rang de la cible, numéro de flotte).
+pub(crate) fn infrastructure(
+    d: &Donnees,
+    flotte: &Flotte,
+    pv: f64,
+    (instant, rang, numero): (i64, usize, usize),
+) -> (f64, Vec<(usize, f64)>) {
+    let r = &d.flottes.combat.sabotage;
+    let mut unites = Vec::new();
+    let mut profils = Vec::new();
+    let mut sante = Vec::new();
+    let mut soute = flotte.soute.clone();
+    let siens = combattants(d, flotte);
+    for &i in &siens {
+        let v = &flotte.vaisseaux[i];
+        unites.push(UniteCombat {
+            camp: Camp::Assaillant,
+            genre: "tank".into(),
+            vaisseau: Some(i),
+        });
+        profils.push(profil_vehicule(d, v, &mut soute));
+        sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
+    }
+    if siens.is_empty() {
+        return (0.0, Vec::new());
+    }
+    for objet in &r.tourelles {
+        unites.push(UniteCombat {
+            camp: Camp::Defenseur,
+            genre: "tour".into(),
+            vaisseau: None,
+        });
+        profils.push(profil_tourelle_louee(d, objet));
+        sante.push(1.0);
+    }
+    let structure = unites.len();
+    unites.push(UniteCombat {
+        camp: Camp::Defenseur,
+        genre: "bat".into(),
+        vaisseau: None,
+    });
+    let mut batiment = Profil::batiment(d, r.blindage);
+    batiment.pv = pv.max(1e-9);
+    profils.push(batiment);
+    sante.push(1.0);
+    let gardes = ["tour".to_string()];
+    let regle = Cible {
+        genre: "bat",
+        gardes: &gardes,
+        gardes_max: 0,
+    };
+    let (santes, _) = echanger(
+        d,
+        &unites,
+        &profils,
+        sante,
+        &regle,
+        Hasard::nouveau(instant, rang, numero),
+        None,
+    );
+    let fin = santes.last().cloned().unwrap_or_default();
+    let perdu = (1.0 - fin.get(structure).copied().unwrap_or(1.0)) * 100.0;
+    let vehicules = siens
+        .iter()
+        .enumerate()
+        .map(|(k, &i)| (i, fin.get(k).copied().unwrap_or(1.0)))
+        .collect();
+    (perdu.min(r.degats_max_pct), vehicules)
 }
 
 /// Le profil d'un genre de l'Essaim.
@@ -1792,6 +1869,53 @@ mod tests {
         for c in ["buggy", "chasseur", "maraudeur", "destroyer"] {
             assert!(degats("bombardier") > 1.5 * degats(c), "{c}");
         }
+        // D1111 : le Bombardier est le meilleur contre l'infrastructure pour son prix, devant le Cuirassé.
+        assert!(degats("bombardier") > degats("cuirasse"));
+    }
+
+    /// D1110 : attaquer une infrastructure est un vrai combat. Ses tourelles ripostent, elle est Fortifiée (le Siège y
+    /// fait plus que la Normale, à points égaux), sa solidité la protège, une attaque lui ôte au plus `degats_max_pct`, et le
+    /// combat se rejoue à l'identique.
+    #[test]
+    fn une_infrastructure_se_defend() {
+        let d = donnees();
+        let r = &d.flottes.combat.sabotage;
+        let flotte = |modele: &str, n: usize| {
+            let mut f = Flotte::vide([0.0, 0.0]);
+            for _ in 0..n {
+                let mut v = Vaisseau::d_usine(d, modele);
+                v.equipements.push("veh_combat".into());
+                f.vaisseaux.push(v);
+            }
+            f
+        };
+        let pv = crate::superviseurs::pv(r, 1.0);
+        let chasseurs = flotte("chasseur", 5);
+        let (degats, santes) = infrastructure(d, &chasseurs, pv, (1, 2, 3));
+        assert!(degats > 2.0 && degats < r.degats_max_pct, "{degats}");
+        assert_eq!(santes.len(), 5);
+        assert!(santes.iter().any(|&(_, s)| s < 1.0), "{santes:?}");
+        assert_eq!(
+            infrastructure(d, &chasseurs, pv, (1, 2, 3)),
+            (degats, santes)
+        );
+        // Plus solide (une Métropole) : moins de dégâts.
+        let (metropole, _) =
+            infrastructure(d, &chasseurs, crate::superviseurs::pv(r, 0.5), (1, 2, 3));
+        assert!(metropole < degats);
+        // Des Bombardiers pour le même prix font plus.
+        let budget = 5.0 * 5_700.0;
+        let bombardiers = flotte("bombardier", (budget / 7_700.0) as usize);
+        assert!(infrastructure(d, &bombardiers, pv, (1, 2, 3)).0 > degats);
+        // Trop fort : plafonné.
+        assert_eq!(
+            infrastructure(d, &flotte("cuirasse", 6), pv, (1, 2, 3)).0,
+            r.degats_max_pct
+        );
+        assert_eq!(
+            infrastructure(d, &Flotte::vide([0.0, 0.0]), pv, (1, 2, 3)),
+            (0.0, Vec::new())
+        );
     }
 
     #[test]

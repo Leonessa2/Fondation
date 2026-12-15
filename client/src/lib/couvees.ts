@@ -54,6 +54,20 @@ export const capacite = (niveau: number) => auNiveau(regles().unites_base, regle
 export const aiguillons = (niveau: number) => auNiveau(regles().aiguillons_base, regles().aiguillons_par_niveau, niveau);
 export const sporuleurs = (niveau: number) => auNiveau(regles().sporuleurs_base, regles().sporuleurs_par_niveau, niveau);
 
+/** D1109 : les tourelles de la Frontière de la couvée n° `ruche` à ce niveau, Aiguillons puis Sporuleurs : leur genre et
+ *  leur objet de tourelle (moteur : `couvees::tourelles`). */
+export function tourellesCouvee(ruche: number, niveau: number): { genre: 'aiguillon' | 'sporuleur'; objet: string }[] {
+  const r = regles().tourelles;
+  const generation = niveau >= r.generation_ii_niveau ? 2 : 1;
+  const liste: { genre: 'aiguillon' | 'sporuleur'; objet: string }[] = [];
+  for (const [genre, contre, n] of [['aiguillon', 'sol', aiguillons(niveau)], ['sporuleur', 'air', sporuleurs(niveau)]] as const) {
+    const familles = r.familles.filter((f) => jeu.catalogue!.flottes.tourelles.famille.some((t) => t.id === f && t.contre.includes(contre)));
+    if (!familles.length) continue;
+    for (let k = 0; k < n; k++) liste.push({ genre, objet: `tourelle_${familles[(ruche + k) % familles.length]}_${contre}_${generation}` });
+  }
+  return liste;
+}
+
 /** Les reines d'une couvée née à `nee`, à cet instant : une par place ouverte, la plus ancienne en premier. */
 export function reines(nee: number, instant: number): ReineCouvee[] {
   const r = regles();

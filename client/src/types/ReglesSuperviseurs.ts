@@ -9,9 +9,16 @@ export type ReglesSuperviseurs = {
  */
 rayon_u: number, 
 /**
- * Un sabotage ôte tant de points d'état par véhicule armé, au plus `degats_max_pct`.
+ * D1110 : une attaque lui ôte au plus tant de points d'état.
  */
-degats_par_arme_pct: number, degats_max_pct: number, 
+degats_max_pct: number, 
+/**
+ * D1110 (Jonathan, 15/12 : l'attaque d'une infrastructure de ravitaillement est « un vrai combat », elle est
+ * Fortifiée) : sa santé au combat (en véhicules de référence, `pv_reference`) quand elle est à 100 % — celle d'un
+ * Superviseur ; une structure plus solide en a d'autant plus (divisée par sa solidité) —, son blindage, et les
+ * tourelles qui la défendent (du système terran, sans munitions à fournir).
+ */
+pv: number, blindage: number, tourelles: Array<string>, 
 /**
  * Il se répare de tant de points par heure…
  */
@@ -21,11 +28,7 @@ reparation_pct_h: number,
  */
 panne_s: number, 
 /**
- * Le globe à son sommet riposte : chaque véhicule de la flotte qui le sabote perd tant de points d'état (D822).
- */
-riposte_pct: number, 
-/**
- * D829 : un coup n'ôte que cette part des points à une Métropole, à la Capitale.
+ * D829 : une Métropole, la Capitale sont d'autant plus solides (D1110 : leur santé au combat divisée par ce nombre).
  */
 solidite_metropole: number, solidite_capitale: number, 
 /**

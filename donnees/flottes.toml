@@ -281,11 +281,18 @@ rayon_embuscade_u = 90.0
 # riposte_pct points d'état. PROVISOIRE (Q-K96).
 [combat.sabotage]
 rayon_u = 600.0
-degats_par_arme_pct = 1.5
 degats_max_pct = 12.0
 reparation_pct_h = 2.0
 panne_s = 21600
-riposte_pct = 20.0
+# D1110 (Jonathan, 15/12 : l'attaque d'une infrastructure de ravitaillement est « un vrai combat », toutes les structures
+# sont Fortifiées) : avant, 1,5 % d'état par véhicule armé et 20 points d'état de riposte par véhicule. Désormais la
+# structure, Fortifiée, a cette santé (en véhicules de référence de 100 PV) à 100 % d'état — celle d'un Superviseur ; une
+# Métropole, la Capitale, un bastion, divisée par leur solidité — et ce blindage ; ses tourelles la défendent et sont
+# abattues d'abord. Elle perd au plus degats_max_pct par attaque. Chiffrés pour qu'une flotte de cinq Chasseurs ôte
+# environ 7 % à un Superviseur. PROVISOIRE (Q-K201).
+pv = 400.0
+blindage = 0.3
+tourelles = ["tourelle_normale_sol_1", "tourelle_normale_air_1"]
 # D829 (Jonathan, 07/12 : « saboter aussi les forts, les Métropoles et la Capitale ») : les Métropoles et la Capitale se
 # sabotent comme un Superviseur, mais un coup ne leur ôte que cette part des points (plus solides encore). À 0 %, une
 # Métropole ne rachète plus rien en escale et ne donne plus d'eau ; la Capitale ferme ses chantiers. PROVISOIRE (Q-K96).
@@ -651,12 +658,14 @@ usine = "air"
 code = "BO"
 attaque = "siege"
 armure = "moyenne"
-attaque_points = 9.0
-defense_points = 5.0
+# D1111 (Jonathan : « monter sa cadence ») : cadence 1,2 (avant 0,8), le meilleur contre l'infrastructure pour son prix ;
+# moins de PV (110, avant 150) et sans point de défense (avant 5), pour ne pas dominer les véhicules.
+attaque_points = 10.0
+defense_points = 0.0
 tourelles = ["siege", "normale"]
 protections = ["moyenne", "lourde"]
-pv = 150.0
-cadence = 0.8
+pv = 110.0
+cadence = 1.2
 vitesse_terre_kmh = 45.0
 vitesse_air_kmh = 60.0
 soute_kg = 600.0
