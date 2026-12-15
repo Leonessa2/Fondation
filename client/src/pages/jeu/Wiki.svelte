@@ -474,10 +474,11 @@
       s'appelle Cargo), Ravitailleur (RV), Logistique (LO), Réparateur (RE). Chaque véhicule a un nom terrestre et un nom aérien, et un
       code : classe, environnement (T terrestre, A aérien ; plus tard M maritime, S souterrain), génération (10 pour la Gen I, 20 pour la
       Gen II) : <b>IN-T10</b> est un Fox de première génération. Le Fox de la prise en main reste terrestre (un Moteur).
-      Points d'attaque et de défense par défaut (tableau de Jonathan) : l'arme de bord du châssis, de son type d'attaque, tire avec un
+      Points d'attaque et de défense par défaut (D1108 : réglés au banc à partir du tableau de Jonathan) : l'arme de bord du châssis, de son type d'attaque, tire avec un
       Poste de combat monté ({nombre(c.flottes.combat.puissance_point_chassis)} de puissance par point ; elle vise le sol et les airs, sauf
-      le Siège) ; chaque point de défense ajoute {nombre(c.flottes.combat.blindage_point_chassis)} au blindage. Les classes de soutien n'ont
-      pas de points d'attaque : le Chasseur prend l'ascendant sur elles, l'Intercepteur est le contre du Chasseur (vérifié par un test).
+      le Siège) ; chaque point de défense ajoute {nombre(c.flottes.combat.blindage_point_chassis)} au blindage (les six classes de combat n'ont pas
+      d'autre blindage de châssis : leur défense, ce sont leurs points). Les classes de soutien n'ont pas de points d'attaque : le
+      Chasseur prend l'ascendant sur elles.
       <i>Pas encore dans le jeu</i> : le rôle du Réparateur (réparer) et de l'Éclaireur (au-delà de sa grande détection), les
       environnements maritime et souterrain.
     </p>
@@ -488,16 +489,19 @@
       {nombre(c.flottes.combat.pv_reference)} : 200 PV, c’est deux fois moins de dégâts reçus ; la cadence multiplie la
       puissance des tourelles. Plaques (Defense Steel) :
       {c.flottes.plaque.map((p) => `${armures[p.armure]} ${nombre(p.points)} points, ${nombre(p.poids_kg)} kg, ${nombre(p.achat)} TX`).join(' · ')}.
-      Chaque classe a ses PV et sa cadence (le Fox 100 PV, cadence 1,2 ; le Cuirassé 900 PV, cadence 0,8).
+      Chaque classe a ses PV et sa cadence (le Fox 100 PV, cadence 1,2 ; le Cuirassé 400 PV, cadence 0,8).
     </p>
     <p class=note>
-      <b>Équilibrage des classes</b> (D1106) : un banc du moteur fait combattre chaque classe contre chacune, à budget égal
-      (châssis, Poste de combat et propulsion au prix d’AstroCasse), sur plusieurs budgets. L’arme de bord tire un coup par tranche de
-      {nombre(c.flottes.combat.points_par_tir)} points d’attaque : un gros châssis répartit ses tirs. Prix réglés en conséquence ; un test
-      vérifie qu’aucune classe ne gagne ni ne perd tout, et que chacune a une proie et un contre. Les grandes lignes : l’Intercepteur bat
-      le Chasseur ; le Chasseur bat le Maraudeur et le Bombardier ; le Maraudeur bat l’Intercepteur et le Destroyer ; le Destroyer bat
-      l’Intercepteur et le Chasseur ; le Cuirassé écrase les véhicules au sol mais <b>ne tire pas en l’air</b> (il lui faut une escorte) ;
-      le Bombardier écrase les véhicules au sol, mais les véhicules aériens l’abattent.
+      <b>Équilibrage des classes</b> (D1108, Jonathan : « équilibrer entre véhicules de même type, air contre air ou sol contre sol ») :
+      un banc du moteur fait combattre chaque classe contre chacune, à budget égal (châssis, Poste de combat et propulsion au prix
+      d’AstroCasse, prix inchangés), sur plusieurs budgets, une fois tous au sol et une fois tous en l’air, et mesure aussi les dégâts
+      faits à un bâtiment pour 10 000 TX. Seuls les types et les points ont été réglés. L’arme de bord tire un coup par tranche de
+      {nombre(c.flottes.combat.points_par_tir)} points d’attaque : un gros châssis répartit ses tirs. Un test vérifie que chaque classe de
+      combat gagne de 35 à 65 % de ses combats, avec une proie et un prédateur. Le <b>cycle</b> : l’Intercepteur (perçante, légère) bat le
+      Chasseur ; le Chasseur (normale, légère) bat le Maraudeur et le Bombardier ; le Maraudeur (magique, moyenne) bat le Destroyer et le
+      Cuirassé ; le Destroyer (perçante, lourde) bat l’Intercepteur et le Chasseur ; le Cuirassé (siège, lourde) bat l’Intercepteur, le
+      Chasseur et le Destroyer ; le Bombardier (siège, moyenne) est l’anti-infrastructure. Le Siège <b>ne tire pas en l’air</b> : en l’air,
+      le Bombardier et le Cuirassé ont besoin d’une escorte. Le Furtif, l’Éclaireur et le Porte-vaisseaux ne sont pas faits pour combattre.
     </p>
 
     <h3 id="wiki-composants">Bâtiments-Véhicule</h3>

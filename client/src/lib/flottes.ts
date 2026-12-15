@@ -399,7 +399,8 @@ export function caracteristiques(v: Vaisseau) {
   const total = {
     niveau: niveauDe(v, 'soute'),
     puissance: 0,
-    blindage: modele?.blindage ?? 0,
+    // D975, D1108 : le blindage du châssis et ses points de défense.
+    blindage: (modele?.blindage ?? 0) + (modele?.defense_points ?? 0) * jeu.catalogue!.flottes.combat.blindage_point_chassis,
     vitesse: 0,
     mw: 0,
     mwFourni: 0,
