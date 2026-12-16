@@ -98,6 +98,9 @@ export function lire(vue: VueBase, m: Message): Ligne {
         q.ruche_detruite ? tj.ruche_detruite : q.flotte_detruite ? tj.flotte_detruite : tj.repli,
         rapport,
       );
+    case 'unites_mortes':
+      // D1115 : les Châssis-Units meurent à 0 % ; elles quittent la flotte.
+      return ligne(nomFlotte(vue, q.flotte), 'alerte', remplir(q.videe ? tj.unites_mortes_toutes : tj.unites_mortes, { n: nombre(q.n) }));
     case 'vague':
       return ligne(
         tj.perimetre,

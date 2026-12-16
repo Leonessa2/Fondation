@@ -78,10 +78,11 @@ station: GenreStation | null,
 ligue: Ligue | null, 
 /**
  * D1114 (Jonathan, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un
- * châssis de véhicule ; un Prédacien sera une unité terrestre de classe marine ») : une escouade à pied : toujours
- * au sol, sans propulsion à monter (on ne peut pas lui en monter), à la vitesse de son châssis.
+ * châssis de véhicule ; un Prédacien sera une unité terrestre de classe marine ») : un Châssis-Unit (une escouade à
+ * pied) : toujours au sol, sans propulsion à monter (on ne peut pas lui en monter), à la vitesse de son châssis.
+ * D1115 (« les Châssis-Units meurent lorsque leur état tombe à 0 % ») : à 0 %, elle meurt et quitte sa flotte.
  */
-a_pied: boolean, 
+unite: boolean, 
 /**
  * D1114 : ce que porte le châssis lui-même (une escouade porte son équipement), ajouté à la portance.
  */

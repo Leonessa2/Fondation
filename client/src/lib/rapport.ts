@@ -36,13 +36,14 @@ export function modeleUnite(vue: VueBase, combat: Combat, i: number): string | n
   if (u.vaisseau !== undefined) {
     // Dans une interception subie (D688), les véhicules du joueur sont ceux de sa flotte interceptée.
     const numero = combat.interception && moi === 'defenseur' ? combat.interception.flotte_pillard : combat.flotte;
-    return vue.etat.flottes[numero]?.vaisseaux[u.vaisseau]?.modele ?? null;
+    // D1115 : les modèles notés au combat (une unité morte a quitté la flotte depuis).
+    return combat.modeles?.[numero]?.[u.vaisseau] ?? vue.etat.flottes[numero]?.vaisseaux[u.vaisseau]?.modele ?? null;
   }
   if (combat.raid && u.genre === 'tank') {
     // Les véhicules du défenseur, dans l'ordre de ses unités « tank » (IssueRaid.defenseurs).
     const rang = combat.unites.slice(0, i).filter((x) => x.camp === u.camp && x.genre === 'tank' && x.vaisseau === undefined).length;
     const [flotte, vehicule] = combat.raid.defenseurs[rang] ?? [-1, -1];
-    return vue.etat.flottes[flotte]?.vaisseaux[vehicule]?.modele ?? null;
+    return combat.modeles?.[flotte]?.[vehicule] ?? vue.etat.flottes[flotte]?.vaisseaux[vehicule]?.modele ?? null;
   }
   return null;
 }

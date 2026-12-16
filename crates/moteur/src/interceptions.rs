@@ -310,6 +310,7 @@ pub fn jouer(
             embuscade: flotte.poursuite.as_ref().is_some_and(|p| p.embuscade),
         }),
         meteo,
+        modeles: Vec::new(),
     }
 }
 
@@ -337,10 +338,8 @@ fn blesser(flotte: &mut Flotte, combat: &Combat, camp: Camp) {
     }
 }
 
-fn garder(etat: &mut EtatBase, combat: &Combat) {
-    etat.combats.push(combat.clone());
-    let trop = etat.combats.len().saturating_sub(5);
-    etat.combats.drain(..trop);
+fn garder(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
+    combat::garder(d, etat, combat.clone());
 }
 
 /// L'intercepteur après le combat : sa flotte blessée reste au point de rencontre ; à 0 %, elle est
@@ -367,7 +366,7 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
         prime_tx: issue.prime_tx,
     };
     crate::journal::noter(etat, combat.instant, raconte);
-    garder(etat, combat);
+    garder(d, etat, combat);
 }
 
 /// Le pillard après le combat : ses véhicules blessés continuent vers la base visée ; à 0 %, la
@@ -392,7 +391,7 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
         flotte_detruite: issue.pillard_detruit,
     };
     crate::journal::noter(etat, combat.instant, raconte);
-    garder(etat, combat);
+    garder(d, etat, combat);
 }
 
 /// Le pillard poursuivi par la flotte `numero` a fait demi-tour à temps (D693) : la poursuite

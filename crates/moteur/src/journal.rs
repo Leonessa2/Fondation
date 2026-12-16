@@ -163,6 +163,13 @@ pub enum Evenement {
         #[ts(type = "number")]
         acheminement_tx: i64,
     },
+    /// D1115 : des unités de la flotte (escouades de Prédaciens) sont mortes au combat ; `vidée` : il n'en reste rien.
+    UnitesMortes {
+        flotte: usize,
+        n: usize,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        videe: bool,
+    },
     /// D862 : une flotte armée a nettoyé un bastion infecté. D1113 : `manque`, elle a perdu le combat contre l'infection.
     Nettoyage {
         flotte: usize,

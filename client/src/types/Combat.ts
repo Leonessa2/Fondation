@@ -45,4 +45,9 @@ interception?: IssueInterception,
 /**
  * Le temps qu'il faisait (D810) : un orage gêne les tirs des deux camps.
  */
-meteo?: Meteo, };
+meteo?: Meteo, 
+/**
+ * D1115 : les modèles des véhicules de chaque flotte du joueur au moment du combat (flotte, puis rang), pour le
+ * replay : une unité morte quitte sa flotte et décale les rangs.
+ */
+modeles?: Array<Array<string>>, };

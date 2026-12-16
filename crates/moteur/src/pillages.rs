@@ -259,6 +259,7 @@ pub fn jouer(
         raid: None,
         interception: None,
         meteo,
+        modeles: Vec::new(),
     };
     (combat, munitions)
 }

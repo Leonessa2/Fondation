@@ -701,7 +701,8 @@ reservoir_kg = 50.0
 trouve_avec = []
 trouve_contenu = {}
 pieces = []
-a_pied = true
+# D1115 : un Châssis-Unit, pas un véhicule : à 0 % d'état, l'escouade meurt (elle quitte sa flotte, son équipement avec elle).
+unite = true
 porte_kg = 800.0
 
 # Les autres classes (BIBLE §6.2), vendues en coque nue par AstroCasse dans chaque Métropole (D573).

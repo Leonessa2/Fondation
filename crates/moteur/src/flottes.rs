@@ -239,7 +239,7 @@ impl Vaisseau {
         let mut v = Vaisseau::carcasse(modele);
         let fiche = d.flottes.vaisseau(modele);
         // D1114 : une escouade à pied n'a pas de propulsion.
-        let usine = fiche.filter(|f| !f.a_pied).map(|f| f.usine);
+        let usine = fiche.filter(|f| !f.unite).map(|f| f.usine);
         for e in d
             .flottes
             .equipements
@@ -265,7 +265,7 @@ impl Vaisseau {
     /// tant qu'il n'en a pas.
     pub fn domaine(&self, d: &Donnees) -> Option<Domaine> {
         // D1114 : une escouade à pied est toujours au sol.
-        if d.flottes.vaisseau(&self.modele).is_some_and(|f| f.a_pied) {
+        if d.flottes.vaisseau(&self.modele).is_some_and(|f| f.unite) {
             return Some(Domaine::Terre);
         }
         self.equipements
@@ -910,6 +910,17 @@ impl Flotte {
             return Err(Refus::TropLourd);
         }
         Ok(())
+    }
+
+    /// D1115 (Jonathan, 16/12 : « les Châssis-Units meurent lorsque leur état tombe à 0 % ») : ses unités à 0 % meurent et
+    /// la quittent, avec leur équipement. Rend combien sont mortes.
+    pub fn enterrer(&mut self, d: &Donnees) -> usize {
+        let avant = self.vaisseaux.len();
+        self.vaisseaux.retain(|v| {
+            !(v.degats_pct >= 100.0 - 1e-9
+                && d.flottes.vaisseau(&v.modele).is_some_and(|f| f.unite))
+        });
+        avant - self.vaisseaux.len()
     }
 
     /// Vrai si tous ses véhicules peuvent partir.

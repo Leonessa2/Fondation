@@ -149,6 +149,8 @@
     ['schema', 'Un même schéma par race'],
     ['batiments', 'Bâtiments-Colonie'],
     ['vehicules', 'Châssis-Véhicule-Terran'],
+    ['units-terran', 'Châssis-Units-Terran'],
+    ['units-zerg', 'Châssis-Units-Zerg'],
     ['composants', 'Bâtiments-Véhicule'],
     ['armes', 'Armes et armures'],
     ['objets', 'Objets'],
@@ -492,17 +494,10 @@
       un Propulseur un <b>X38</b>. La vitesse est celle du type, sur terre ou dans les airs : aucun composant ne la donne. Une flotte roule ou
       vole, jamais les deux, sauf des terrestres embarqués dans des aériens qui ont la place.
     </p>
-    <p class="note">
-      <b>Prédaciens</b> (D1114) : l’infanterie terrane, de classe <b>marine</b>, fonctionne comme un châssis. Une unité au combat est une
-      <b>escouade de dix Prédaciens</b> (Attaque Normale, armure Moyenne), que Defense Steel recrute à la Métropole. On l’équipe comme un
-      véhicule (Poste, Générateur, Poste de combat, tourelles, plaques), mais elle <b>marche</b> : toujours au sol, sans Moteur ni Propulseur,
-      et elle porte elle-même son équipement ({nombre(c.flottes.vaisseau.find((v) => v.a_pied)?.porte_kg ?? 0)} kg). On compose une flotte avec
-      elles, seules ou avec des véhicules terrestres. Les bastions en alignent aussi : les Prédaciens de leur Caserne.
-    </p>
     <table>
       <thead><tr><th></th><th>Type</th><th>Classe</th><th>Terrestre</th><th>Aérien</th><th>Vitesse sol / air</th><th>Soute</th><th>Code</th><th>Attaque</th><th>Points att. / déf.</th><th>Blindage</th><th>Armure</th><th>Détection</th><th>Embarque</th><th>PV</th><th>Cadence</th><th>Tourelles</th><th>Plaques</th></tr></thead>
       <tbody>
-        {#each c.flottes.vaisseau.filter((v) => garde(v.id, nomObjet(v.id), classes[v.id])) as v (v.id)}
+        {#each c.flottes.vaisseau.filter((v) => !v.unite && garde(v.id, nomObjet(v.id), classes[v.id])) as v (v.id)}
           <tr>
             {@render vignette(photoObjet(v.id))}
             <td>{nomObjet(v.id)}<br /><span class="id">{v.id}</span></td><td class="petit">{classes[v.id] ?? '—'}</td>
@@ -566,6 +561,62 @@
       que le Cuirassé contre le Fortifié). Le Siège <b>ne tire pas en l’air</b> : en l’air,
       le Bombardier et le Cuirassé ont besoin d’une escorte. Le Furtif, l’Éclaireur et le Porte-vaisseaux ne sont pas faits pour combattre.
     </p>
+
+    <h3 id="wiki-units-terran">Châssis-Units-Terran</h3>
+    <p class="note">
+      <b>Prédaciens</b> (D1114) : l’infanterie terrane, de classe <b>marine</b>, fonctionne comme un châssis : un <b>Châssis-Unit</b>, pas un véhicule. Une unité au combat est une
+      <b>escouade de dix Prédaciens</b> (Attaque Normale, armure Moyenne), que Defense Steel recrute à la Métropole. On l’équipe comme un
+      véhicule (Poste, Générateur, Poste de combat, tourelles, plaques), mais elle <b>marche</b> : toujours au sol, sans Moteur ni Propulseur,
+      et elle porte elle-même son équipement ({nombre(c.flottes.vaisseau.find((v) => v.unite)?.porte_kg ?? 0)} kg). On compose une flotte avec
+      elles, seules ou avec des véhicules terrestres. Les bastions en alignent aussi : les Prédaciens de leur Caserne.
+    </p>
+    <p class="note">
+      <b>Mort</b> (D1115) : une unité dont l’état tombe à 0 % <b>meurt</b>. Elle quitte sa flotte avec son équipement, et le journal le dit ; une
+      flotte qui n’a plus rien redevient un emplacement vide. Un véhicule, lui, est rapatrié à 0 % et se répare. Les escouades de la Caserne
+      d’un bastion meurent aussi : elles manquent aux combats suivants, et la Caserne en reforme {nombre(c.front.escouades_par_jour)} par jour.
+    </p>
+    <table>
+      <thead><tr><th></th><th>Type</th><th>Classe</th><th>Vitesse</th><th>Porte</th><th>Soute</th><th>Code</th><th>Attaque</th><th>Points att. / déf.</th><th>Armure</th><th>Détection</th><th>PV</th><th>Cadence</th><th>Tourelles</th><th>Plaques</th></tr></thead>
+      <tbody>
+        {#each c.flottes.vaisseau.filter((v) => v.unite && garde(v.id, nomObjet(v.id), classes[v.id])) as v (v.id)}
+          <tr>
+            {@render vignette(photoObjet(v.id))}
+            <td>{nomObjet(v.id)}<br /><span class="id">{v.id}</span></td><td class="petit">{classes[v.id] ?? '—'}</td>
+            <td>{nombre(v.vitesse_terre_kmh)} km/h, à pied</td><td>{nombre(v.porte_kg)} kg</td><td>{nombre(v.soute_kg)} kg</td><td>{v.code}</td>
+            <td>{attaques[v.attaque]}</td><td>{nombre(v.attaque_points)} / {nombre(v.defense_points)}</td><td>{armures[v.armure]}</td>
+            <td>{nombre(v.detection_u * c.flottes.regles.km_par_u, 1)} km</td><td>{nombre(v.pv)}</td><td>× {nombre(v.cadence, 2)}</td>
+            <td class="petit">{v.tourelles.map((f) => armes.familles[f as keyof typeof armes.familles] ?? f).join(', ') || 'toutes'}</td>
+            <td class="petit">{v.protections.map((a) => armures[a]).join(', ') || 'aucune'}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+
+    <h3 id="wiki-units-zerg">Châssis-Units-Zerg</h3>
+    <p class="note">
+      <b>L’Essaim</b> (D842) : cinq classes, chacune une unité au sol et une qui vole. Au <b>corps à corps</b>, une unité ne frappe que
+      ce qui est à sa hauteur ; à <b>distance</b>, le sol et les airs. Le <b>Kamikaze</b> explose en touchant sa cible. Une couvée
+      grandit d’un niveau tous les {dureeJeuReel(c.flottes.combat.palier_s)} : les unités arrivent à partir du niveau indiqué.
+    </p>
+    <p class="note">
+      Une unité de l’Essaim meurt quand son état tombe à 0 %, comme une unité terrane (D1115). Les hordes viennent des couvées (voir
+      « Hordes de l’Essaim ») ; contre un bastion, une couvée jette {nombre(c.front.hordes.echelle_bastion, 1)} fois les unités de son Essaimoir.
+    </p>
+    <table>
+      <thead><tr><th></th><th>Classe</th><th>Unité</th><th>Sol / air</th><th>Portée</th><th>Armure</th><th>Attaque</th><th>Vise</th><th>Puissance</th><th>Blindage</th><th>Nombre</th></tr></thead>
+      <tbody>
+        {#each c.flottes.combat.essaim.filter((g) => garde(g.genre, nomGenre(g.genre, 1), classesEssaim[g.classe])) as g (g.genre)}
+          <tr>
+            {@render vignette(PHOTOS_ESSAIM[g.genre])}
+            <td>{classesEssaim[g.classe] ?? g.classe}</td><td>{nomGenre(g.genre, 1)}<br /><span class="id">{g.genre}</span></td>
+            <td>{g.vole ? 'air' : 'sol'}</td><td>{portees[g.portee]}</td><td>{armures[g.armure]}</td>
+            <td>{g.puissance > 0 ? attaques[g.attaque] : '—'}</td><td>{g.puissance > 0 ? viseEssaim(g.vole, g.portee) : '—'}</td>
+            <td>{g.puissance > 0 ? nombre(g.puissance, 3) : '—'}</td><td>{pourcent(g.blindage * 100)}</td>
+            <td class="petit">{g.nombre} dès le niveau {g.des_niveau}{g.par_niveau ? `, +${g.par_niveau} par niveau` : ''}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
 
     <h3 id="wiki-composants">Bâtiments-Véhicule</h3>
     <p class="note">
@@ -678,32 +729,12 @@
       </tbody>
     </table>
     <p class="note">
-      <b>L’Essaim</b> (D842) : cinq classes, chacune une unité au sol et une qui vole. Au <b>corps à corps</b>, une unité ne frappe que
-      ce qui est à sa hauteur ; à <b>distance</b>, le sol et les airs. Le <b>Kamikaze</b> explose en touchant sa cible. Une couvée
-      grandit d’un niveau tous les {dureeJeuReel(c.flottes.combat.palier_s)} : les unités arrivent à partir du niveau indiqué.
-    </p>
-    <p class="note">
       <b>Ver de l’Essaim</b> (D991, D994) : dès le niveau {c.front.hordes.ver_niveau}, une couvée peut faire sortir ses hordes au sol par un ver,
       sur un point de base (un emplacement, libre ou pris) à moins de {nombre(c.front.hordes.ver_rayon_u / 10)} km d’elle, le plus
       proche de sa cible et jamais à moins de {nombre(c.front.hordes.ver_ecart_u / 10)} km de celle-ci : la horde arrive bien plus
       vite. Sur la carte, un cercle rouge à dents marque l’endroit. Les hordes volantes partent toujours de la couvée. Un cas rare :
       {c.front.hordes.ver_auto ? 'la couvée s’en sert d’elle-même' : 'aucune couvée ne s’en sert d’elle-même ; seule l’équipe d’animation le décide'}.
     </p>
-    <table>
-      <thead><tr><th></th><th>Classe</th><th>Unité</th><th>Sol / air</th><th>Portée</th><th>Armure</th><th>Attaque</th><th>Vise</th><th>Puissance</th><th>Blindage</th><th>Nombre</th></tr></thead>
-      <tbody>
-        {#each c.flottes.combat.essaim.filter((g) => garde(g.genre, nomGenre(g.genre, 1), classesEssaim[g.classe])) as g (g.genre)}
-          <tr>
-            {@render vignette(PHOTOS_ESSAIM[g.genre])}
-            <td>{classesEssaim[g.classe] ?? g.classe}</td><td>{nomGenre(g.genre, 1)}<br /><span class="id">{g.genre}</span></td>
-            <td>{g.vole ? 'air' : 'sol'}</td><td>{portees[g.portee]}</td><td>{armures[g.armure]}</td>
-            <td>{g.puissance > 0 ? attaques[g.attaque] : '—'}</td><td>{g.puissance > 0 ? viseEssaim(g.vole, g.portee) : '—'}</td>
-            <td>{g.puissance > 0 ? nombre(g.puissance, 3) : '—'}</td><td>{pourcent(g.blindage * 100)}</td>
-            <td class="petit">{g.nombre} dès le niveau {g.des_niveau}{g.par_niveau ? `, +${g.par_niveau} par niveau` : ''}</td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
     <table>
       <thead><tr><th>Unité</th><th>Armure</th><th>Attaque</th><th>Vise</th></tr></thead>
       <tbody>
@@ -1214,7 +1245,7 @@
     <p class="note">
       <b>Équilibre</b> (D938, D1113 : « les combats doivent se faire avec des flottes ») : un bastion ne perd rien à l'heure ;
       ce sont les <b>hordes</b> des couvées qui l'abîment, par de vrais combats. Une couvée attirée par un bastion pond ses
-      hordes {nombre(c.front.hordes.cadence_bastion)} fois plus vite et y jette ses masses ({c.front.hordes.echelle_bastion} fois les unités
+      hordes {nombre(c.front.hordes.cadence_bastion)} fois plus vite et y jette ses masses ({nombre(c.front.hordes.echelle_bastion, 1)} fois les unités
       de son Essaimoir) ; chaque horde se bat contre le bastion (le modèle commun des structures, à son niveau), les tourelles de sa
       garnison qui ont leurs munitions et les <b>escouades de Prédaciens</b> de sa Caserne ({nombre(c.front.escouades)} sans Caserne connue,
       une par dizaine de ses Prédaciens), et lui ôte au plus {nombre(c.front.hordes.degats_bastion_pct)} %. À sec, sa garnison ne tire plus.

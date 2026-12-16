@@ -130,6 +130,8 @@ pub fn defendre(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat
         flotte_detruite: detruite,
     };
     crate::journal::noter(etat, combat.instant, raconte);
+    // D1115 : ses unités à 0 % meurent.
+    etat.enterrer(d, combat.instant);
 }
 
 #[cfg(test)]

@@ -51,7 +51,7 @@ pub struct ReglesHordes {
     pub degats_bastion_pct: f64,
     /// D1113 : une horde lancée contre un bastion a ce nombre de fois les unités de son Essaimoir (la couvée y jette
     /// ses masses : un bastion est bien plus solide qu'une colonie).
-    pub echelle_bastion: usize,
+    pub echelle_bastion: f64,
     /// D938 : une couvée attirée par un bastion pond ses hordes ce nombre de fois plus vite.
     pub cadence_bastion: f64,
     /// D938 : la chance (en %) qu'une horde qui viserait une base frappe plutôt le Superviseur le plus proche.
@@ -308,12 +308,16 @@ pub fn degats_superviseur(
         instant,
         regles(d).degats_superviseur_pct,
     )
+    .0
 }
 
 /// D1113 : une horde lancée contre un bastion : `echelle_bastion` fois les unités de son Essaimoir.
 pub fn contre_bastion(d: &Donnees, unites: &[(String, usize)]) -> Vec<(String, usize)> {
-    let k = regles(d).echelle_bastion.max(1);
-    unites.iter().map(|(g, n)| (g.clone(), n * k)).collect()
+    let k = regles(d).echelle_bastion.max(1.0);
+    unites
+        .iter()
+        .map(|(g, n)| (g.clone(), (*n as f64 * k).round() as usize))
+        .collect()
 }
 
 /// La force d'une horde : la somme de la puissance de ses unités.
@@ -473,15 +477,21 @@ pub fn degats_bastion(
 ) -> f64 {
     let mut cible = cible.clone();
     cible.tourelles = crate::front::tirer(r, b, &cible.tourelles);
+    // D1115 : les escouades mortes aux combats précédents, que la Caserne n'a pas encore reformées, manquent.
+    cible.escouades = cible
+        .escouades
+        .saturating_sub(b.escouades_perdues.ceil().max(0.0) as usize);
     let armee = !cible.tourelles.is_empty();
-    crate::combat::horde_contre_structure(
+    let (degats, mortes) = crate::combat::horde_contre_structure(
         d,
         unites,
         &cible,
         armee,
         instant,
         regles(d).degats_bastion_pct,
-    )
+    );
+    b.escouades_perdues += mortes as f64;
+    degats
 }
 
 #[cfg(test)]

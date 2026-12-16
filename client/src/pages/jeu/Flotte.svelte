@@ -178,7 +178,7 @@
     if (flotte?.trajet !== null) return false;
     // D1114 : on ne monte pas de propulsion sur une escouade de Prédaciens : elle marche.
     const e = ficheEquipement(objet);
-    if (e) return !v.equipements.includes(objet) && !(e.propulsion && ficheVaisseau(v.modele)?.a_pied);
+    if (e) return !v.equipements.includes(objet) && !(e.propulsion && ficheVaisseau(v.modele)?.unite);
     return rangementDe(v, objet) !== null;
   }
 

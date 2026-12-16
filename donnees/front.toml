@@ -41,6 +41,10 @@ tenue_pct_h = 0.1
 renfort_pct_h = 0.5
 renfort_conso_pct = 50.0
 escouades = 10.0
+# D1115 (Jonathan, 16/12 : « les Châssis-Units meurent lorsque leur état tombe à 0 % ») : les escouades de la Caserne
+# mortes au combat manquent aux suivants ; la Caserne en reforme escouades_par_jour (en service, pas tombé).
+# PROVISOIRE (Q-K205).
+escouades_par_jour = 12.0
 munitions_tourelle_kg = 150.0
 
 # D862 : « les bastions de repli ne s'activent que lorsqu'un bastion du front s'apprête à tomber » : sous chute_pct.
@@ -177,9 +181,10 @@ force_min = 1.5
 # (le bastion à son niveau, ses tourelles qui ont leurs munitions, les escouades de Prédaciens de sa Caserne, D1114) ;
 # elle lui ôte au plus degats_bastion_pct points. Une horde lancée contre un bastion a echelle_bastion fois les unités
 # de l'Essaimoir (un bastion est bien plus solide qu'une colonie). D1114 (Jonathan : « il faut que la perte des bastions
-# soit très lente ») : 3 (6 en D1113). PROVISOIRE (Q-K203, Q-K204).
+# soit très lente ») : 3 (6 en D1113). D1115 : 2,5, les escouades de la Caserne mourant au combat. PROVISOIRE (Q-K203,
+# Q-K204, Q-K205).
 degats_bastion_pct = 10.0
-echelle_bastion = 3
+echelle_bastion = 2.5
 # D938 (Q-K130 : « priorité aux bastions, puis aux joueurs, et très rarement aux Superviseurs ») : une couvée attirée
 # par un bastion pond ses hordes deux fois plus vite ; une horde qui viserait une base frappe une fois sur vingt le
 # Superviseur le plus proche à sa portée : 15 points d'état pour une horde du plus haut niveau (il répare ensuite,

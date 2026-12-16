@@ -43,6 +43,8 @@ pub struct ReglesFront {
     /// D1114 : les escouades de Prédaciens de la Caserne qui défendent le bastion au combat, sans Caserne connue (la
     /// Caserne en aligne une par dizaine de ses Prédaciens).
     pub escouades: f64,
+    /// D1115 : les escouades que sa Caserne reforme par jour, quand il en a perdu (pas tombé, en service).
+    pub escouades_par_jour: f64,
     /// D1114 (Jonathan, 15/12 : « les munitions sont consommées à chaque combat ») : ce que tire chaque tourelle de sa
     /// garnison à chaque combat (kg). Il n'en consomme plus à l'heure.
     pub munitions_tourelle_kg: f64,
@@ -138,6 +140,10 @@ fn zero(n: &i64) -> bool {
     *n == 0
 }
 
+fn nul(x: &f64) -> bool {
+    *x <= EPSILON
+}
+
 /// L'état d'un bastion, tenu par le serveur pour toute la planète.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -158,6 +164,11 @@ pub struct EtatBastion {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional, type = "number")]
     pub nettoye_le: Option<i64>,
+    /// D1115 (« les Châssis-Units meurent lorsque leur état tombe à 0 % ») : les escouades de sa Caserne mortes au
+    /// combat et pas encore reformées.
+    #[serde(default, skip_serializing_if = "nul")]
+    #[ts(as = "Option<f64>", optional)]
+    pub escouades_perdues: f64,
     /// La chaîne de ravitaillement est coupée (la Capitale ou son Superviseur hors service) : le serveur le dit.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub coupe: bool,
@@ -176,6 +187,7 @@ impl EtatBastion {
             tombe_le: None,
             nettoye_le: None,
             coupe: false,
+            escouades_perdues: 0.0,
         }
     }
 
@@ -335,6 +347,8 @@ pub fn avancer(r: &ReglesFront, b: &mut EtatBastion, jusqua: i64, en_service: bo
             continue;
         }
         let h = pas as f64 / 3600.0;
+        // D1115 : la Caserne reforme ses escouades mortes.
+        b.escouades_perdues = (b.escouades_perdues - r.escouades_par_jour * h / 24.0).max(0.0);
         let (tient, renfort) = tient(r, b);
         let (m_h, c_h) = puise_h(r, b);
         b.munitions_kg = (b.munitions_kg - m_h * h).max(0.0);
@@ -636,9 +650,12 @@ pub fn nettoyer(
     let (nettoye, santes) = crate::combat::infection(d, f, niveau, (instant, bastion, flotte));
     for (i, sante) in santes {
         if let Some(v) = etat.flottes[flotte].vaisseaux.get_mut(i) {
-            v.degats_pct = ((1.0 - sante) * 100.0).clamp(0.0, 99.0);
+            // Un véhicule n'en sort jamais détruit ; D1115 : une unité (escouade) à 0 % y meurt.
+            let unite = d.flottes.vaisseau(&v.modele).is_some_and(|f| f.unite);
+            v.degats_pct = ((1.0 - sante) * 100.0).clamp(0.0, if unite { 100.0 } else { 99.0 });
         }
     }
+    etat.enterrer(d, instant);
     if !nettoye {
         crate::journal::noter(
             etat,
@@ -1066,6 +1083,38 @@ mod tests {
                 );
             }
             println!("{ligne}");
+            // D1115 : 30 jours de hordes au sol, la Capitale refaisant ses munitions entre deux combats ; ses escouades
+            // mortes manquent jusqu'à ce que la Caserne les reforme.
+            let gros = crate::hordes::contre_bastion(d, &crate::hordes::unites(d, n, false));
+            for plaques in [false, true] {
+                let mut b = EtatBastion::neuf(&d.front, 0);
+                b.munitions_kg = d.front.munitions_kg;
+                b.carburant_kg = d.front.carburant_kg;
+                let ecart = (86_400.0 / par_jour.max(0.01)) as i64;
+                let mut t2 = 0;
+                let mut escouades = 0.0;
+                let mut combats = 0;
+                while t2 < 30 * 86_400 && b.tombe_le.is_none() {
+                    t2 += ecart;
+                    avancer(&d.front, &mut b, t2, true);
+                    b.munitions_kg = d.front.munitions_kg;
+                    b.carburant_kg = d.front.carburant_kg;
+                    if plaques {
+                        b.plaques = d.front.plaques;
+                    }
+                    escouades += bastion.escouades as f64 - b.escouades_perdues.ceil();
+                    combats += 1;
+                    let coup =
+                        crate::hordes::degats_bastion(d, &d.front, &mut b, &gros, &bastion, t + t2);
+                    subir(&mut b, coup, t2);
+                }
+                println!(
+                "    30 jours, munitions de la Capitale{} : état {:.0} %, {:.1} escouades en moyenne au combat",
+                if plaques { " et plaques des colons" } else { " seules" },
+                b.etat_pct,
+                escouades / combats.max(1) as f64
+            );
+            }
         }
     }
 }

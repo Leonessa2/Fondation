@@ -190,6 +190,25 @@ pub struct Combat {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub meteo: Option<crate::dangers::Meteo>,
+    /// D1115 : les modèles des véhicules de chaque flotte du joueur au moment du combat (flotte, puis rang), pour le
+    /// replay : une unité morte quitte sa flotte et décale les rangs.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<Vec<String>>>", optional)]
+    pub modeles: Vec<Vec<String>>,
+}
+
+/// D1115 : garde un combat pour le replay (les 5 derniers) : il note d'abord les modèles des flottes, puis les unités
+/// mortes au combat quittent leur flotte (`EtatBase::enterrer`).
+pub fn garder(d: &Donnees, etat: &mut EtatBase, mut combat: Combat) {
+    combat.modeles = etat
+        .flottes
+        .iter()
+        .map(|f| f.vaisseaux.iter().map(|v| v.modele.clone()).collect())
+        .collect();
+    etat.enterrer(d, combat.instant);
+    etat.combats.push(combat);
+    let trop = etat.combats.len().saturating_sub(5);
+    etat.combats.drain(..trop);
 }
 
 /// Les forces d'une couvée de ce niveau : sa horde grandit avec lui (D654).
@@ -311,9 +330,7 @@ pub fn livrer(d: &Donnees, etat: &mut EtatBase, numero: usize, ruche: usize, ins
         flotte_detruite: combat.flotte_detruite,
     };
     crate::journal::noter(etat, instant, raconte);
-    etat.combats.push(combat);
-    let trop = etat.combats.len().saturating_sub(5);
-    etat.combats.drain(..trop);
+    garder(d, etat, combat);
 }
 
 impl Combat {
@@ -335,6 +352,7 @@ impl Combat {
             raid: None,
             interception: None,
             meteo: None,
+            modeles: Vec::new(),
         }
     }
 }
@@ -760,6 +778,7 @@ pub fn jouer(
         raid: None,
         interception: None,
         meteo,
+        modeles: Vec::new(),
     }
 }
 
@@ -863,7 +882,7 @@ pub(crate) fn horde_contre_structure(
     armee: bool,
     instant: i64,
     plafond: f64,
-) -> f64 {
+) -> (f64, usize) {
     let escouades = cible.escouades;
     let mut unites = Vec::new();
     let mut profils = Vec::new();
@@ -878,7 +897,7 @@ pub(crate) fn horde_contre_structure(
         }
     }
     if unites.is_empty() {
-        return 0.0;
+        return (0.0, 0);
     }
     let tourelles = if !armee {
         Vec::new()
@@ -932,7 +951,16 @@ pub(crate) fn horde_contre_structure(
         None,
     );
     let fin = santes.last().cloned().unwrap_or_default();
-    ((1.0 - fin.get(structure).copied().unwrap_or(1.0)) * 100.0).clamp(0.0, plafond)
+    // D1115 : les escouades à 0 % sont mortes.
+    let mortes = unites
+        .iter()
+        .zip(&fin)
+        .filter(|(u, &h)| u.genre == ESCOUADE && h <= 1e-9)
+        .count();
+    (
+        ((1.0 - fin.get(structure).copied().unwrap_or(1.0)) * 100.0).clamp(0.0, plafond),
+        mortes,
+    )
 }
 
 /// D1113 : une flotte nettoie un bastion infecté : un vrai combat contre l'infection, une horde d'une couvée de ce
@@ -1328,6 +1356,7 @@ pub fn jouer_horde(
         raid: None,
         interception: None,
         meteo,
+        modeles: Vec::new(),
         unites,
         sante,
         salves,
@@ -1425,9 +1454,7 @@ pub fn arrivee_vague(d: &Donnees, etat: &mut EtatBase) {
             };
             crate::journal::noter(etat, vague.arrivee, issue);
         }
-        etat.combats.push(combat);
-        let trop = etat.combats.len().saturating_sub(5);
-        etat.combats.drain(..trop);
+        garder(d, etat, combat);
     } else {
         let arretee = crate::journal::Evenement::VagueArretee { ruche: vague.ruche };
         crate::journal::noter(etat, vague.arrivee, arretee);
@@ -1848,12 +1875,12 @@ mod tests {
     fn monte(d: &Donnees, modele: &str, domaine: crate::donnees::Domaine) -> Vaisseau {
         let mut v = Vaisseau::carcasse(modele);
         // D1114 : une escouade à pied n'a pas de propulsion.
-        let a_pied = d.flottes.vaisseau(modele).is_some_and(|f| f.a_pied);
+        let unite = d.flottes.vaisseau(modele).is_some_and(|f| f.unite);
         for e in d
             .flottes
             .equipements
             .iter()
-            .filter(|e| e.requis || (!a_pied && e.propulsion == Some(domaine)))
+            .filter(|e| e.requis || (!unite && e.propulsion == Some(domaine)))
         {
             v.equipements.push(e.id.clone());
             v.contenus.insert(e.id.clone(), e.origine.clone());
@@ -2058,7 +2085,7 @@ mod tests {
             let classes: Vec<&str> = CLASSES
                 .iter()
                 .copied()
-                .filter(|c| domaine == Domaine::Terre || !d.flottes.vaisseau(c).unwrap().a_pied)
+                .filter(|c| domaine == Domaine::Terre || !d.flottes.vaisseau(c).unwrap().unite)
                 .collect();
             let m = matrice(&d, &classes, domaine, &budgets, 20);
             println!("{nom}");
@@ -2102,7 +2129,7 @@ mod tests {
                 .copied()
                 .filter(|c| {
                     let f = d.flottes.vaisseau(c).unwrap();
-                    domaine == Domaine::Terre || (f.attaque != Attaque::Siege && !f.a_pied)
+                    domaine == Domaine::Terre || (f.attaque != Attaque::Siege && !f.unite)
                 })
                 .collect();
             let m = matrice(d, &classes, domaine, &[30_000.0, 60_000.0, 120_000.0], 6);
@@ -2157,6 +2184,44 @@ mod tests {
         assert_eq!(f.depart_possible(d), Ok(()));
         let p = profil_escouade(d);
         assert!(!p.vole && !p.armes.is_empty());
+    }
+
+    /// D1115 : une unité à 0 % meurt et quitte sa flotte (le combat garde les modèles d'avant pour le replay) ; un véhicule
+    /// à 0 % reste ; une flotte qui n'a plus rien redevient vide, et le journal le dit.
+    #[test]
+    fn une_unite_a_zero_meurt() {
+        let d = donnees();
+        let mut etat = EtatBase::neuve_avec(d, 0);
+        let mut mixte = Flotte::vide([0.0, 0.0]);
+        for modele in [ESCOUADE, "buggy", ESCOUADE] {
+            let mut v = Vaisseau::d_usine(d, modele);
+            v.degats_pct = 100.0;
+            mixte.vaisseaux.push(v);
+        }
+        mixte.vaisseaux[2].degats_pct = 40.0;
+        let mut seule = Flotte::vide([0.0, 0.0]);
+        let mut v = Vaisseau::d_usine(d, ESCOUADE);
+        v.degats_pct = 100.0;
+        seule.vaisseaux.push(v);
+        etat.flottes = vec![mixte, seule];
+        let combat = jouer_vague(d, &etat, 0, 1_000);
+        garder(d, &mut etat, combat);
+        let restes: Vec<&str> = etat.flottes[0]
+            .vaisseaux
+            .iter()
+            .map(|v| v.modele.as_str())
+            .collect();
+        assert_eq!(restes, ["buggy", ESCOUADE]);
+        assert!(etat.flottes[1].vaisseaux.is_empty());
+        let garde = etat.combats.last().unwrap();
+        assert_eq!(garde.modeles[0], [ESCOUADE, "buggy", ESCOUADE]);
+        assert_eq!(
+            etat.journal
+                .iter()
+                .filter(|m| matches!(m.quoi, crate::journal::Evenement::UnitesMortes { .. }))
+                .count(),
+            2
+        );
     }
 
     /// D1110 : attaquer une infrastructure est un vrai combat. Ses tourelles ripostent, elle est Fortifiée (le Siège y

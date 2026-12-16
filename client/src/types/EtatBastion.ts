@@ -21,6 +21,11 @@ tombe_le?: number,
  */
 nettoye_le?: number, 
 /**
+ * D1115 (« les Châssis-Units meurent lorsque leur état tombe à 0 % ») : les escouades de sa Caserne mortes au
+ * combat et pas encore reformées.
+ */
+escouades_perdues?: number, 
+/**
  * La chaîne de ravitaillement est coupée (la Capitale ou son Superviseur hors service) : le serveur le dit.
  */
 coupe?: boolean, };

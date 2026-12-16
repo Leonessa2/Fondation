@@ -198,7 +198,7 @@
             {/if}
           {/if}
           <!-- D1114 : les escouades de Prédaciens de sa Caserne se battent avec lui contre les hordes. -->
-          <div><dt>{t.escouades}</dt><dd>{remplir(t.escouades_val, { n: nombre(r.escouades), p: nombre(r.escouades * PREDACIENS_PAR_ESCOUADE) })}</dd></div>
+          <div><dt>{t.escouades}</dt><dd>{remplir(t.escouades_val, { n: nombre(Math.max(0, r.escouades - Math.ceil(b.escouades_perdues ?? 0))), total: nombre(r.escouades), p: nombre(r.escouades * PREDACIENS_PAR_ESCOUADE) })}</dd></div>
           {#if fiche.genre === 'repli'}
             <div>
               <dt>{t.couvre}</dt>

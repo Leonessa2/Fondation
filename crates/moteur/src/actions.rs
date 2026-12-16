@@ -2376,11 +2376,11 @@ fn appliquer(
                     return Err(Refus::DejaMonte);
                 }
                 // D840 : une seule propulsion, Moteur ou Propulseur ; D1114 : aucune sur une escouade à pied.
-                let a_pied = d
+                let unite = d
                     .flottes
                     .vaisseau(&vaisseau.modele)
-                    .is_some_and(|f| f.a_pied);
-                if fiche.propulsion.is_some() && (a_pied || vaisseau.domaine(d).is_some()) {
+                    .is_some_and(|f| f.unite);
+                if fiche.propulsion.is_some() && (unite || vaisseau.domaine(d).is_some()) {
                     return Err(Refus::PropulsionMontee);
                 }
                 // D332 : un module ne se pose que sur certaines structures (la cuve).

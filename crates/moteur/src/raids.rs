@@ -441,6 +441,7 @@ pub fn jouer(
         }),
         interception: None,
         meteo,
+        modeles: Vec::new(),
     }
 }
 
@@ -449,10 +450,8 @@ pub fn kg_pille(d: &Donnees, pille: &BTreeMap<String, f64>) -> f64 {
     pille.iter().map(|(o, q)| q * d.poids_kg(o)).sum()
 }
 
-fn garder(etat: &mut EtatBase, combat: &Combat) {
-    etat.combats.push(combat.clone());
-    let trop = etat.combats.len().saturating_sub(5);
-    etat.combats.drain(..trop);
+fn garder(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
+    combat::garder(d, etat, combat.clone());
 }
 
 /// La base attaquée subit le raid : son état, le minerai pillé, ses défenseurs blessés.
@@ -497,7 +496,7 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
         pille_kg: kg_pille(d, &issue.pille),
     };
     crate::journal::noter(etat, combat.instant, raconte);
-    garder(etat, combat);
+    garder(d, etat, combat);
 }
 
 /// La flotte de l'assaillant revient de son raid : blessée, chargée de son pillage, de retour en
@@ -539,7 +538,7 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
         prime_tx: issue.prime_tx,
     };
     crate::journal::noter(etat, combat.instant, raconte);
-    garder(etat, combat);
+    garder(d, etat, combat);
 }
 
 /// Arrivée, la flotte trouve la base hors d'atteinte (sécurisée, protégée, partie) : elle revient

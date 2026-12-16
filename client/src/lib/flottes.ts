@@ -132,7 +132,7 @@ export function risqueInterception(flotte: Flotte, planete: string): number {
 /** D840 : un véhicule roule ou vole selon sa propulsion montée (Moteur : terre, Propulseur : air), comme le moteur. */
 export function domaineVaisseau(v: Vaisseau): Domaine | null {
   // D1114 : une escouade de Prédaciens marche : toujours au sol, sans propulsion.
-  if (ficheVaisseau(v.modele)?.a_pied) return 'terre';
+  if (ficheVaisseau(v.modele)?.unite) return 'terre';
   for (const id of v.equipements) {
     const p = ficheEquipement(id)?.propulsion;
     if (p) return p;

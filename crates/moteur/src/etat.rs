@@ -772,6 +772,32 @@ impl EtatBase {
     }
 
     /// Où est la base sur la carte (D292) : son emplacement, sinon l'emplacement d'essai commun.
+    /// D1115 (Jonathan, 16/12 : « les Châssis-Units meurent lorsque leur état tombe à 0 % ») : les unités à 0 % de
+    /// chaque flotte meurent et la quittent ; une flotte qui n'a plus rien redevient un emplacement vide à la base. Le
+    /// journal le dit.
+    pub fn enterrer(&mut self, d: &Donnees, instant: i64) {
+        let base = self.position(d);
+        for rang in 0..self.flottes.len() {
+            let n = self.flottes[rang].enterrer(d);
+            if n == 0 {
+                continue;
+            }
+            let videe = self.flottes[rang].vaisseaux.is_empty();
+            if videe {
+                self.flottes[rang] = crate::flottes::Flotte::vide(base);
+            }
+            crate::journal::noter(
+                self,
+                instant,
+                crate::journal::Evenement::UnitesMortes {
+                    flotte: rang,
+                    n,
+                    videe,
+                },
+            );
+        }
+    }
+
     pub fn position(&self, d: &Donnees) -> Point {
         d.emplacement(self.emplacement)
             .map_or(d.carte.base, |e| e.point)

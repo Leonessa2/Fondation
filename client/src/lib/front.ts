@@ -132,6 +132,8 @@ export function etatBastion(vue: VueBase, rang: number, instant: number): EtatBa
     const tenu = tient(b, rang).tient;
     const delta = bilanH(b, rang) * h;
     const [m, c] = puiseH(b, rang);
+    // D1115 : la Caserne reforme ses escouades mortes.
+    if (b.escouades_perdues) b.escouades_perdues = Math.max(0, b.escouades_perdues - (r.escouades_par_jour * h) / 24);
     b.munitions_kg = Math.max(0, b.munitions_kg - m * h);
     b.carburant_kg = Math.max(0, b.carburant_kg - c * h);
     if (tenu) b.plaques = Math.max(0, b.plaques - r.plaques_h * (1 - f) * h);
