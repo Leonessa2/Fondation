@@ -1,0 +1,947 @@
+# D1124 (lot 20, Jonathan 16/12) : les lignes programmables de la Façonneuse, d’après la maquette v27 de l’Atelier
+# d’idées (D398). Fichier produit par outils/faconneuse-exporter.cjs : corriger la maquette, puis le relancer.
+# Chiffres PROVISOIRES (Q-ING) : temps en cycles, puissance en MW, coût de montage.
+
+coulees_test = 12
+cubes_coulee = 16
+
+[[machine]]
+id = "tapis"
+nom = "Tapis"
+famille = "tapis"
+gen = 1
+mw = 0.1
+cout = 1
+temps = 0
+energie = 0
+largeur = 1
+role = "Avance d’une case par cycle. Prend par l’arrière et par les côtés."
+
+[[machine]]
+id = "tapis2"
+nom = "Tapis rapide"
+famille = "tapis"
+gen = 2
+mw = 0.25
+cout = 3
+temps = 0
+energie = 0
+largeur = 1
+tapis = true
+vite = 2
+role = "Avance de deux cases par cycle : pour les longs retours de boucle."
+
+[[machine]]
+id = "pont"
+nom = "Pont"
+famille = "tapis"
+gen = 2
+mw = 0.2
+cout = 8
+temps = 0
+energie = 0
+largeur = 1
+tapis = true
+role = "Deux voies qui se croisent : une pièce traverse tout droit, sans se mêler à l’autre flux."
+
+[[machine]]
+id = "aiguilleur"
+nom = "Aiguilleur"
+famille = "aiguilleur"
+gen = 1
+mw = 0.3
+cout = 6
+temps = 0
+energie = 0
+largeur = 1
+tapis = true
+cote = true
+role = "Envoie une pièce sur deux tout droit, l’autre sur le côté choisi (si une voie est prise, il prend l’autre)."
+
+[[machine]]
+id = "aiguilleur2"
+nom = "Aiguilleur"
+famille = "aiguilleur"
+gen = 2
+mw = 0.4
+cout = 10
+temps = 0
+energie = 0
+largeur = 1
+tapis = true
+cote = true
+role = "Comme la Gen. 1, ou il trie : la pièce attendue passe tout droit, le reste part sur le côté."
+[[machine.reglage]]
+id = "alterne"
+nom = "Une sur deux"
+court = "1 / 2"
+role = "une pièce sur deux tout droit, l’autre sur le côté"
+[[machine.reglage]]
+id = "trier"
+nom = "Trier"
+court = "TRI"
+tri = true
+role = "la pièce attendue à la sortie passe tout droit, le reste part sur le côté (pour une boucle)"
+
+[[machine]]
+id = "coupeuse"
+nom = "Coupeuse"
+famille = "coupeuse"
+gen = 1
+mw = 0.8
+cout = 8
+temps = 2
+energie = 1
+largeur = 1
+rejet = true
+role = "Coupe la pièce en deux et garde une moitié : simple et rapide, mais l’autre moitié part en débris."
+[[machine.reglage]]
+id = "est"
+nom = "Garder l’est"
+court = "GARDE EST"
+moitie = "EST"
+role = "coupe entre ouest et est, garde l’est ; l’ouest part en débris"
+[[machine.reglage]]
+id = "nord"
+nom = "Garder le nord"
+court = "GARDE NORD"
+moitie = "NORD"
+role = "coupe entre nord et sud, garde le nord ; le sud part en débris"
+
+[[machine]]
+id = "coupeuse2"
+nom = "Coupeuse"
+famille = "coupeuse"
+gen = 2
+mw = 1.2
+cout = 16
+temps = 3
+energie = 1
+largeur = 2
+role = "Coupe la pièce en deux et garde les deux moitiés, ou échange les moitiés ouest de deux pièces."
+[[machine.reglage]]
+id = "oe"
+nom = "Ouest | est"
+court = "OUEST | EST"
+moitie = "EST"
+role = "coupe entre ouest et est : l’est sort tout droit, l’ouest par la seconde case"
+[[machine.reglage]]
+id = "ns"
+nom = "Nord | sud"
+court = "NORD | SUD"
+moitie = "NORD"
+role = "coupe entre nord et sud : le nord sort tout droit, le sud par la seconde case"
+[[machine.reglage]]
+id = "echange"
+nom = "Échanger l’ouest"
+court = "ÉCHANGE"
+echange = true
+role = "prend une pièce par case et échange leurs moitiés ouest"
+
+[[machine]]
+id = "formeuse"
+nom = "Formeuse"
+famille = "formeuse"
+gen = 1
+mw = 1.5
+cout = 15
+temps = 2
+energie = 1
+largeur = 1
+rejet = true
+role = "Met en forme une pièce aux dimensions exactes de sa matrice : la forme sort devant, ce qui dépasse part au rejet."
+[[machine.reglage]]
+id = "disque"
+nom = "Matrice Disque"
+court = "DISQUE"
+matrice = "disque"
+role = "met en forme 8 cubes en disque, depuis une pièce aux mêmes dimensions ; ce qui dépasse part au rejet (en débris si le rejet ne donne sur rien). La pièce garde la forme de ses cubes"
+[[machine.reglage]]
+id = "plaque"
+nom = "Matrice Plaque"
+court = "PLAQUE"
+matrice = "plaque"
+role = "met en forme 32 cubes en plaque (8 × 4 × 1), depuis une pièce aux mêmes dimensions ; ce qui dépasse part au rejet (en débris si le rejet ne donne sur rien). La pièce garde la forme de ses cubes"
+[[machine.reglage]]
+id = "barre"
+nom = "Matrice Barre"
+court = "BARRE"
+matrice = "barre"
+role = "met en forme 4 cubes en barre (ou en fil), depuis une pièce aux mêmes dimensions ; ce qui dépasse part au rejet (en débris si le rejet ne donne sur rien). La pièce garde la forme de ses cubes"
+[[machine.reglage]]
+id = "vis"
+nom = "Matrice Vis"
+court = "VIS"
+matrice = "vis"
+role = "met en forme 1 cube en vis, sur son tenon, depuis une pièce aux mêmes dimensions ; ce qui dépasse part au rejet (en débris si le rejet ne donne sur rien). La pièce garde la forme de ses cubes"
+
+[[machine]]
+id = "formeuse2"
+nom = "Formeuse"
+famille = "formeuse"
+gen = 2
+mw = 2
+cout = 26
+temps = 2
+energie = 1
+largeur = 1
+cote = true
+rejet = true
+reste = true
+role = "Plus de matrices ; ce qui dépasse sort toujours par le rejet, sur le côté choisi : rien de perdu."
+[[machine.reglage]]
+id = "disque"
+nom = "Matrice Disque"
+court = "DISQUE"
+matrice = "disque"
+role = "met en forme 8 cubes en disque, depuis une pièce aux mêmes dimensions ; ce qui dépasse sort par le rejet. La pièce garde la forme de ses cubes"
+[[machine.reglage]]
+id = "plaque"
+nom = "Matrice Plaque"
+court = "PLAQUE"
+matrice = "plaque"
+role = "met en forme 32 cubes en plaque (8 × 4 × 1), depuis une pièce aux mêmes dimensions ; ce qui dépasse sort par le rejet. La pièce garde la forme de ses cubes"
+[[machine.reglage]]
+id = "barre"
+nom = "Matrice Barre"
+court = "BARRE"
+matrice = "barre"
+role = "met en forme 4 cubes en barre (ou en fil), depuis une pièce aux mêmes dimensions ; ce qui dépasse sort par le rejet. La pièce garde la forme de ses cubes"
+[[machine.reglage]]
+id = "vis"
+nom = "Matrice Vis"
+court = "VIS"
+matrice = "vis"
+role = "met en forme 1 cube en vis, sur son tenon, depuis une pièce aux mêmes dimensions ; ce qui dépasse sort par le rejet. La pièce garde la forme de ses cubes"
+[[machine.reglage]]
+id = "engrenage"
+nom = "Matrice Engrenage"
+court = "ENGRENAGE"
+matrice = "engrenage"
+role = "met en forme 12 cubes en engrenage (un disque et 4 dents), depuis une pièce aux mêmes dimensions ; ce qui dépasse sort par le rejet. La pièce garde la forme de ses cubes"
+[[machine.reglage]]
+id = "croisillon"
+nom = "Matrice Croisillon"
+court = "CROISILLON"
+matrice = "croisillon"
+role = "met en forme 8 cubes en croisillon (4 branches sur deux étages), depuis une pièce aux mêmes dimensions ; ce qui dépasse sort par le rejet. La pièce garde la forme de ses cubes"
+[[machine.reglage]]
+id = "helice"
+nom = "Matrice Hélice"
+court = "HÉLICE"
+matrice = "helice"
+role = "met en forme 8 cubes en hélice, depuis une pièce aux mêmes dimensions ; ce qui dépasse sort par le rejet. La pièce garde la forme de ses cubes"
+
+[[machine]]
+id = "presse"
+nom = "Presse"
+famille = "presse"
+gen = 1
+mw = 1.8
+cout = 16
+temps = 3
+energie = 2
+largeur = 1
+rejet = true
+role = "Écrase l’étage du haut dans celui du dessous : les cubes s’étalent dans la largeur ou dans la longueur. Pièces du lingot seulement."
+[[machine.reglage]]
+id = "largeur"
+nom = "Étaler en largeur"
+court = "EN LARGEUR"
+axe = "largeur"
+role = "l’étage du haut s’écrase dans celui du dessous, en s’étalant vers le nord et le sud"
+[[machine.reglage]]
+id = "longueur"
+nom = "Étaler en longueur"
+court = "EN LONGUEUR"
+axe = "longueur"
+role = "l’étage du haut s’écrase dans celui du dessous, en s’étalant vers l’ouest et l’est"
+
+[[machine]]
+id = "tourneuse"
+nom = "Tourneuse"
+famille = "tourneuse"
+gen = 1
+mw = 0.5
+cout = 6
+temps = 1
+energie = 0
+largeur = 1
+rejet = true
+role = "Fait tourner la pièce sur son plateau. Un rond tourne d’un quart ; un rectangle ne fait qu’un demi-tour."
+[[machine.reglage]]
+id = "quart"
+nom = "¼ de tour"
+court = "↻ 90°"
+huitiemes = 2
+rond = true
+role = "une pièce ronde tourne d’un quart de tour dans le sens horaire"
+[[machine.reglage]]
+id = "demi"
+nom = "Demi-tour"
+court = "180°"
+huitiemes = 4
+role = "la pièce fait un demi-tour : l’ouest passe à l’est, le nord au sud"
+
+[[machine]]
+id = "tourneuse2"
+nom = "Tourneuse"
+famille = "tourneuse"
+gen = 2
+mw = 0.7
+cout = 12
+temps = 1
+energie = 0
+largeur = 1
+rejet = true
+role = "Tourne dans les deux sens, d’un huitième ou d’un quart, ou recentre une pièce du lingot."
+[[machine.reglage]]
+id = "quart"
+nom = "¼ de tour"
+court = "↻ 90°"
+huitiemes = 2
+rond = true
+role = "une pièce ronde tourne d’un quart de tour dans le sens horaire"
+[[machine.reglage]]
+id = "demi"
+nom = "Demi-tour"
+court = "180°"
+huitiemes = 4
+role = "la pièce fait un demi-tour : l’ouest passe à l’est, le nord au sud"
+[[machine.reglage]]
+id = "anti"
+nom = "¼ de tour anti-horaire"
+court = "↺ 90°"
+huitiemes = 6
+rond = true
+role = "une pièce ronde tourne d’un quart de tour dans l’autre sens"
+[[machine.reglage]]
+id = "huit"
+nom = "⅛ de tour"
+court = "↻ 45°"
+huitiemes = 1
+rond = true
+role = "une pièce ronde tourne d’un secteur"
+[[machine.reglage]]
+id = "centre"
+nom = "Centrer"
+court = "→ MILIEU ←"
+centre = true
+role = "une pièce du lingot tout entière d’un côté glisse d’une colonne vers le milieu"
+
+[[machine]]
+id = "empileuse"
+nom = "Empileuse"
+famille = "empileuse"
+gen = 1
+mw = 1.2
+cout = 12
+temps = 3
+energie = 1
+largeur = 1
+cote = true
+rejet = true
+role = "Dépile (le bas devant, le reste sur le côté), empile ou marie bout à bout. Pour empiler ou marier, elle garde la première pièce jusqu’à recevoir la même, par l’arrière. 4 étages au plus."
+[[machine.reglage]]
+id = "depiler"
+nom = "Dépiler"
+court = "DÉPILE"
+depile = true
+role = "l’étage du bas sort devant, le reste sur le côté choisi"
+[[machine.reglage]]
+id = "empiler"
+nom = "Empiler"
+court = "EMPILE"
+deux = true
+role = "garde la première pièce, puis pose la suivante (identique) dessus ; ce qui ne repose sur rien tombe"
+[[machine.reglage]]
+id = "marier"
+nom = "Marier bout à bout"
+court = "MARIE ↔"
+marier = "long"
+deux = true
+role = "garde la première pièce, puis pose la suivante (identique) à son bout, à l’est : deux lingots font 8 × 2 × 2"
+
+[[machine]]
+id = "empileuse2"
+nom = "Empileuse"
+famille = "empileuse"
+gen = 2
+mw = 1.6
+cout = 20
+temps = 3
+energie = 1
+largeur = 1
+cote = true
+rejet = true
+role = "Comme la Gen. 1, et marie aussi côte à côte, ou glisse des tenons sous la pièce."
+[[machine.reglage]]
+id = "depiler"
+nom = "Dépiler"
+court = "DÉPILE"
+depile = true
+role = "l’étage du bas sort devant, le reste sur le côté choisi"
+[[machine.reglage]]
+id = "empiler"
+nom = "Empiler"
+court = "EMPILE"
+deux = true
+role = "garde la première pièce, puis pose la suivante (identique) dessus ; ce qui ne repose sur rien tombe"
+[[machine.reglage]]
+id = "marier"
+nom = "Marier bout à bout"
+court = "MARIE ↔"
+marier = "long"
+deux = true
+role = "garde la première pièce, puis pose la suivante (identique) à son bout, à l’est : deux lingots font 8 × 2 × 2"
+[[machine.reglage]]
+id = "marier_l"
+nom = "Marier côte à côte"
+court = "MARIE ↕"
+marier = "large"
+deux = true
+role = "garde la première pièce, puis pose la suivante (identique) contre elle, au sud"
+[[machine.reglage]]
+id = "tenons"
+nom = "Tenons"
+court = "TENONS"
+tenons = true
+role = "glisse un tenon sous chaque case du bas : la pièce monte d’un étage"
+
+[[machine]]
+id = "peintre"
+nom = "Peintre"
+famille = "peintre"
+gen = 1
+mw = 1
+cout = 12
+temps = 3
+energie = 1
+largeur = 1
+rejet = true
+bain = true
+role = "Teint l’étage du dessus avec le bain qui l’alimente par un côté (tenons et émail ne prennent pas la teinte)."
+[[machine.reglage]]
+id = "dessus"
+nom = "Le dessus"
+court = "DESSUS"
+role = "teint l’étage du dessus avec le bain qui arrive par un côté"
+
+[[machine]]
+id = "peintre2"
+nom = "Peintre"
+famille = "peintre"
+gen = 2
+mw = 1.6
+cout = 22
+temps = 4
+energie = 2
+largeur = 1
+rejet = true
+bain = true
+role = "Teint le dessus ou tous les étages, ou émaille la pièce (l’émail est fragile)."
+[[machine.reglage]]
+id = "dessus"
+nom = "Le dessus"
+court = "DESSUS"
+role = "teint l’étage du dessus avec le bain qui arrive par un côté"
+[[machine.reglage]]
+id = "tout"
+nom = "Tout"
+court = "TOUT"
+tout = true
+role = "teint tous les étages"
+[[machine.reglage]]
+id = "email"
+nom = "Émailler"
+court = "ÉMAIL"
+email = true
+role = "remplit d’émail, de la couleur du bain, chaque vide et chaque tenon jusqu’à l’étage du dessus"
+
+[[machine]]
+id = "pompe"
+nom = "Pompe"
+famille = "bain"
+gen = 1
+mw = 0.4
+cout = 6
+temps = 0
+energie = 0
+largeur = 1
+fluide = true
+role = "Pompe un bain de base (rouge, vert ou bleu) dans les tuyaux qui la touchent."
+[[machine.reglage]]
+id = "r"
+nom = "Bain rouge"
+court = "Rouge"
+teinte = "r"
+role = "pompe un bain rouge"
+[[machine.reglage]]
+id = "g"
+nom = "Bain vert"
+court = "Vert"
+teinte = "g"
+role = "pompe un bain vert"
+[[machine.reglage]]
+id = "b"
+nom = "Bain bleu"
+court = "Bleu"
+teinte = "b"
+role = "pompe un bain bleu"
+
+[[machine]]
+id = "tuyau"
+nom = "Tuyau"
+famille = "bain"
+gen = 1
+mw = 0
+cout = 1
+temps = 0
+energie = 0
+largeur = 1
+fluide = true
+role = "Porte un bain vers les cases voisines. Deux bains différents ne se mêlent pas dans un tuyau."
+
+[[machine]]
+id = "melangeur"
+nom = "Mélangeur"
+famille = "bain"
+gen = 2
+mw = 0.6
+cout = 14
+temps = 0
+energie = 0
+largeur = 1
+fluide = true
+role = "Prend un bain par chaque côté et rend leur mélange devant lui (rouge + vert = jaune…)."
+
+[[machine]]
+id = "poubelle"
+nom = "Poubelle"
+famille = "poubelle"
+gen = 1
+mw = 0.2
+cout = 5
+temps = 0
+energie = 0
+largeur = 1
+role = "Prend tout, par n’importe quel côté, et le jette : le métal part en débris."
+
+[[matrice]]
+id = "disque"
+cubes = 8
+moule = "disque"
+piece = "disque"
+
+[[matrice]]
+id = "plaque"
+cubes = 32
+moule = "lingot"
+piece = "plaque"
+
+[[matrice]]
+id = "barre"
+cubes = 4
+moule = "lingot"
+piece = "barre"
+
+[[matrice]]
+id = "vis"
+cubes = 1
+moule = "lingot"
+piece = "vis"
+
+[[matrice]]
+id = "engrenage"
+cubes = 12
+moule = "disque"
+piece = "engrenage"
+
+[[matrice]]
+id = "croisillon"
+cubes = 8
+moule = "etoile"
+piece = "croisillon"
+
+[[matrice]]
+id = "helice"
+cubes = 8
+moule = "moulin"
+piece = "helice"
+
+[[moule]]
+id = "lingot"
+nom = "Lingot"
+geo = "rect"
+dims = "4 × 2 × 2"
+code = "----------------/----RuRuRuRu----/----RuRuRuRu----/----------------:----------------/----RuRuRuRu----/----RuRuRuRu----/----------------"
+role = "le moule de base : un rectangle de 4 × 2 cubes sur deux étages, au milieu d’un plateau de 8 × 4"
+
+[[moule]]
+id = "disque"
+nom = "Disque"
+geo = "rond"
+dims = "8 secteurs × 2"
+code = "CuCuCuCuCuCuCuCu:CuCuCuCuCuCuCuCu"
+role = "un disque de 8 secteurs sur deux étages"
+
+[[moule]]
+id = "carre"
+nom = "Carré"
+geo = "rond"
+dims = "8 secteurs × 2"
+code = "RuRuRuRuRuRuRuRu:RuRuRuRuRuRuRuRu"
+role = "un carré de 8 secteurs (coins pleins) sur deux étages"
+
+[[moule]]
+id = "etoile"
+nom = "Étoile"
+geo = "rond"
+dims = "8 branches × 2"
+code = "SuSuSuSuSuSuSuSu:SuSuSuSuSuSuSuSu"
+role = "une étoile de 8 branches sur deux étages"
+
+[[moule]]
+id = "moulin"
+nom = "Moulin"
+geo = "rond"
+dims = "8 pales × 2"
+code = "WuWuWuWuWuWuWuWu:WuWuWuWuWuWuWuWu"
+role = "un moulin de 8 pales sur deux étages"
+
+[[piece]]
+id = "plaque"
+nom = "Plaques"
+un = "une plaque"
+dims = "8 × 4 × 1"
+geo = "rect"
+code = "RuRuRuRuRuRuRuRu/RuRuRuRuRuRuRuRu/RuRuRuRuRuRuRuRu/RuRuRuRuRuRuRuRu"
+des = "des plaques (8 de long, 4 de large, 1 de haut)"
+metaux = ["fer"]
+moule = "lingot"
+base_s = 12
+[[piece.chemin]]
+machines = ["presse","empileuse"]
+exemple = "plaques_presse"
+texte = "La Presse étale chaque lingot en 4 × 4 × 1, puis l’Empileuse en marie deux bout à bout"
+[[piece.chemin]]
+machines = ["empileuse","presse"]
+exemple = "plaques_marier"
+texte = "L’Empileuse marie deux lingots bout à bout (8 × 2 × 2), puis la Presse les étale en largeur"
+[[piece.chemin]]
+machines = ["empileuse","empileuse","empileuse2"]
+exemple = "plaques_tranche"
+texte = "Marier deux lingots, couper dans la tranche (dépiler), puis remarier les deux moitiés côte à côte : sans Presse"
+
+[[piece]]
+id = "barre"
+nom = "Barres"
+un = "une barre"
+dims = "4 × 1 × 1"
+geo = "rect"
+code = "RuRuRuRu--------/----------------/----------------/----------------"
+des = "des barres (4 × 1 × 1)"
+metaux = ["fer"]
+moule = "lingot"
+base_s = 10
+[[piece.chemin]]
+machines = ["coupeuse","empileuse"]
+exemple = "barres_g1"
+texte = "Coupeuse Gen. 1 (garder le nord), puis dépiler : deux barres par lingot, la moitié en débris"
+[[piece.chemin]]
+machines = ["coupeuse2","empileuse"]
+exemple = "barres_g2"
+texte = "Coupeuse Gen. 2 (nord | sud), puis dépiler les deux moitiés : quatre barres, rien de perdu"
+
+[[piece]]
+id = "fil"
+nom = "Fils"
+un = "un fil"
+dims = "4 × 1 × 1"
+geo = "rect"
+code = "RuRuRuRu--------/----------------/----------------/----------------"
+des = "des fils de cuivre (4 × 1 × 1)"
+metaux = ["cuivre"]
+moule = "lingot"
+base_s = 8
+[[piece.chemin]]
+machines = ["coupeuse2","empileuse"]
+exemple = "fils"
+texte = "Lingot de cuivre : Coupeuse Gen. 2 (nord | sud), puis dépiler : quatre fils"
+
+[[piece]]
+id = "vis"
+nom = "Vis"
+un = "une vis"
+dims = "1 cube sur un tenon"
+geo = "rect"
+code = "P---------------/----------------/----------------/----------------:Ru--------------/----------------/----------------/----------------"
+des = "des vis (un cube sur un tenon)"
+metaux = ["fer"]
+moule = "lingot"
+base_s = 4
+[[piece.chemin]]
+machines = ["coupeuse","empileuse","tourneuse2","empileuse2"]
+exemple = "vis_g1"
+texte = "Coupeuses Gen. 1 : deux vis par lingot, presque tout en débris"
+[[piece.chemin]]
+machines = ["coupeuse2","empileuse","tourneuse2","empileuse2"]
+exemple = "vis_g2"
+texte = "Les mêmes gestes en Gen. 2, chaque fois les deux moitiés sur la même ligne : seize vis, rien de perdu"
+
+[[piece]]
+id = "disque"
+nom = "Disques"
+un = "un disque"
+dims = "8 secteurs × 1"
+geo = "rond"
+code = "CuCuCuCuCuCuCuCu"
+des = "des disques (un étage)"
+metaux = ["fer"]
+moule = "disque"
+base_s = 16
+[[piece.chemin]]
+machines = ["empileuse"]
+exemple = "disques"
+moule = "disque"
+texte = "Moule « disque » à la Fonderie, puis dépiler : deux disques, rien de perdu"
+
+[[piece]]
+id = "demi"
+nom = "Demi-disques"
+un = "un demi-disque"
+dims = "4 secteurs × 2"
+geo = "rond"
+code = "--------CuCuCuCu:--------CuCuCuCu"
+des = "des demi-disques (4 secteurs sur deux étages)"
+metaux = ["fer"]
+moule = "disque"
+base_s = 8
+[[piece.chemin]]
+machines = ["coupeuse"]
+exemple = "demi_g1"
+moule = "disque"
+texte = "Coupeuse Gen. 1 : un demi-disque par disque, la moitié en débris"
+[[piece.chemin]]
+machines = ["coupeuse2"]
+exemple = "demi_g2"
+moule = "disque"
+texte = "Coupeuse Gen. 2 : deux demi-disques, rien de perdu"
+
+[[piece]]
+id = "engrenage"
+nom = "Engrenages"
+un = "un engrenage"
+dims = "disque + 4 dents"
+geo = "rond"
+code = "CuCuCuCuCuCuCuCu:--Cu--Cu--Cu--Cu"
+des = "des engrenages (un disque rond et 4 dents rondes au-dessus)"
+metaux = ["fer"]
+moule = "disque"
+base_s = 10
+[[piece.chemin]]
+machines = ["formeuse2","poubelle"]
+exemple = "engrenages"
+moule = "disque"
+texte = "Moule « disque », puis la Formeuse Gen. 2 (matrice Engrenage) : un engrenage par coulée, 4 cubes de reste"
+
+[[piece]]
+id = "helice"
+nom = "Hélices"
+un = "une hélice"
+dims = "8 pales × 1"
+geo = "rond"
+code = "WuWuWuWuWuWuWuWu"
+des = "des hélices de cuivre (un moulin d’un étage)"
+metaux = ["cuivre"]
+moule = "moulin"
+base_s = 10
+[[piece.chemin]]
+machines = ["empileuse"]
+exemple = "helices"
+moule = "moulin"
+texte = "Moule « moulin » en cuivre, puis dépiler : deux hélices"
+
+[[piece]]
+id = "plaque_r"
+nom = "Plaques rouges"
+un = "une plaque rouge"
+dims = "8 × 4 × 1, rouge"
+geo = "rect"
+code = "RrRrRrRrRrRrRrRr/RrRrRrRrRrRrRrRr/RrRrRrRrRrRrRrRr/RrRrRrRrRrRrRrRr"
+des = "des plaques rouges"
+metaux = ["fer"]
+moule = "lingot"
+bains = ["r"]
+base_s = 8
+[[piece.chemin]]
+machines = ["empileuse","presse","peintre","pompe","tuyau"]
+exemple = "plaques_rouges"
+texte = "Deux lingots mariés puis pressés, puis un Peintre nourri par une pompe rouge"
+
+[[piece]]
+id = "disque_j"
+nom = "Disques jaunes"
+un = "un disque jaune"
+dims = "8 secteurs × 1, jaune"
+geo = "rond"
+code = "CyCyCyCyCyCyCyCy"
+des = "des disques jaunes"
+metaux = ["cuivre"]
+moule = "disque"
+bains = ["r","g"]
+base_s = 12
+[[piece.chemin]]
+machines = ["empileuse","peintre","pompe","tuyau","melangeur"]
+exemple = "disques_jaunes"
+moule = "disque"
+texte = "Disques de cuivre, puis un Peintre nourri par un Mélangeur : rouge + vert = jaune"
+
+[[piece]]
+id = "cable_b"
+nom = "Câbles bleus"
+un = "un câble bleu"
+dims = "4 × 1 × 1, bleu"
+geo = "rect"
+code = "RbRbRbRb--------/----------------/----------------/----------------"
+des = "des câbles bleus (fil de cuivre peint)"
+metaux = ["cuivre"]
+moule = "lingot"
+bains = ["b"]
+base_s = 9
+[[piece.chemin]]
+machines = ["coupeuse2","empileuse","peintre","pompe","tuyau"]
+exemple = "cables_bleus"
+texte = "Les fils de la Coupeuse Gen. 2, puis un Peintre nourri par une pompe bleue"
+
+[[piece]]
+id = "cable_r"
+nom = "Câbles rouges"
+un = "un câble rouge"
+dims = "4 × 1 × 1, rouge"
+geo = "rect"
+code = "RrRrRrRr--------/----------------/----------------/----------------"
+des = "des câbles rouges (fil de cuivre peint)"
+metaux = ["cuivre"]
+moule = "lingot"
+bains = ["r"]
+base_s = 9
+[[piece.chemin]]
+machines = ["coupeuse2","empileuse","peintre","pompe","tuyau"]
+exemple = "cables_rouges"
+texte = "Les fils de la Coupeuse Gen. 2, puis un Peintre nourri par une pompe rouge"
+
+[[piece]]
+id = "poutre"
+nom = "Poutres"
+un = "une poutre"
+dims = "8 × 1 × 2"
+geo = "rect"
+code = "RuRuRuRuRuRuRuRu/----------------/----------------/----------------:RuRuRuRuRuRuRuRu/----------------/----------------/----------------"
+des = "des poutres (8 de long, 1 de large, 2 de haut)"
+metaux = ["fer"]
+moule = "lingot"
+base_s = 24
+[[piece.chemin]]
+machines = ["presse","coupeuse2","tourneuse2","empileuse"]
+exemple = "poutres"
+texte = "Presse en longueur (8 × 2 × 1), couper nord | sud, recentrer, puis empiler les deux moitiés : une poutre par lingot, rien de perdu"
+
+[[piece]]
+id = "rouleau_b"
+nom = "Rouleaux de câble bleu"
+un = "un rouleau bleu"
+dims = "8 secteurs × 2, bleu"
+geo = "rond"
+code = "CbCbCbCbCbCbCbCb:CbCbCbCbCbCbCbCb"
+des = "des rouleaux de câble bleu (un disque de cuivre entier, peint)"
+metaux = ["cuivre"]
+moule = "disque"
+bains = ["b"]
+base_s = 18
+[[piece.chemin]]
+machines = ["peintre2","pompe","tuyau"]
+exemple = "rouleaux_bleus"
+moule = "disque"
+texte = "Le moule « disque » en cuivre, peint tout entier (Peintre Gen. 2) par une pompe bleue"
+
+[[piece]]
+id = "rouleau_r"
+nom = "Rouleaux de câble rouge"
+un = "un rouleau rouge"
+dims = "8 secteurs × 2, rouge"
+geo = "rond"
+code = "CrCrCrCrCrCrCrCr:CrCrCrCrCrCrCrCr"
+des = "des rouleaux de câble rouge (un disque de cuivre entier, peint)"
+metaux = ["cuivre"]
+moule = "disque"
+bains = ["r"]
+base_s = 18
+[[piece.chemin]]
+machines = ["peintre2","pompe","tuyau"]
+exemple = "rouleaux_rouges"
+moule = "disque"
+texte = "Le moule « disque » en cuivre, peint tout entier (Peintre Gen. 2) par une pompe rouge"
+
+[[piece]]
+id = "ecrou"
+nom = "Écrous"
+un = "un écrou"
+dims = "8 secteurs carrés × 1"
+geo = "rond"
+code = "RuRuRuRuRuRuRuRu"
+des = "des écrous (un carré d’un étage)"
+metaux = ["fer"]
+moule = "carre"
+base_s = 8
+[[piece.chemin]]
+machines = ["empileuse"]
+exemple = "ecrous"
+moule = "carre"
+texte = "Moule « carré », puis dépiler : deux écrous, rien de perdu"
+
+[[piece]]
+id = "croisillon"
+nom = "Croisillons"
+un = "un croisillon"
+dims = "4 branches × 2"
+geo = "rond"
+code = "--Su--Su--Su--Su:--Su--Su--Su--Su"
+des = "des croisillons (4 branches d’étoile sur deux étages)"
+metaux = ["fer"]
+moule = "etoile"
+base_s = 10
+[[piece.chemin]]
+machines = ["formeuse2"]
+exemple = "croisillons"
+moule = "etoile"
+texte = "Moule « étoile », puis la Formeuse Gen. 2 (matrice Croisillon) : le reste est un croisillon tourné d’un huitième, deux par coulée, rien de perdu"
+
+[stock.debutant]
+tapis = 16
+aiguilleur = 1
+coupeuse = 2
+formeuse = 1
+tourneuse = 1
+empileuse = 1
+
+[stock.equipe]
+tapis = 60
+tapis2 = 24
+pont = 4
+aiguilleur = 2
+aiguilleur2 = 2
+coupeuse = 3
+coupeuse2 = 4
+formeuse = 2
+formeuse2 = 4
+presse = 2
+tourneuse = 2
+tourneuse2 = 3
+empileuse = 3
+empileuse2 = 2
+peintre = 2
+peintre2 = 1
+pompe = 4
+tuyau = 24
+melangeur = 2

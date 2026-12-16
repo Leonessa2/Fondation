@@ -1,0 +1,1703 @@
+[
+ {
+  "id": "plaques_presse",
+  "nom": "Plaques · Presse puis marier",
+  "piece": "plaque",
+  "moule": "lingot",
+  "metal": "fer",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 4,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "presse",
+     "d": 0,
+     "r": "largeur",
+     "s": "d"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "marier",
+     "s": "d"
+    },
+    {
+     "x": 3,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 53,
+   "produits": {
+    "plaque": 6
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 3,
+   "mw": 3.1
+  }
+ },
+ {
+  "id": "plaques_marier",
+  "nom": "Plaques · marier puis Presse",
+  "piece": "plaque",
+  "moule": "lingot",
+  "metal": "fer",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 4,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "marier",
+     "s": "d"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "presse",
+     "d": 0,
+     "r": "largeur",
+     "s": "d"
+    },
+    {
+     "x": 3,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 53,
+   "produits": {
+    "plaque": 6
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 3,
+   "mw": 3.1
+  }
+ },
+ {
+  "id": "plaques_tranche",
+  "nom": "Plaques · couper dans la tranche",
+  "piece": "plaque",
+  "moule": "lingot",
+  "metal": "fer",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 6,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "marier",
+     "s": "d"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "depiler",
+     "s": "d"
+    },
+    {
+     "x": 3,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 2,
+     "y": 8,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 3,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    },
+    {
+     "x": 4,
+     "y": 7,
+     "k": "empileuse2",
+     "d": 0,
+     "r": "marier_l",
+     "s": "d"
+    },
+    {
+     "x": 5,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 59,
+   "produits": {
+    "plaque": 6
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 7,
+   "mw": 4.4
+  }
+ },
+ {
+  "id": "barres_g1",
+  "nom": "Barres · Gen. 1",
+  "piece": "barre",
+  "moule": "lingot",
+  "metal": "fer",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 4,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "coupeuse",
+     "d": 0,
+     "r": "nord",
+     "s": "d"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "depiler",
+     "s": "d"
+    },
+    {
+     "x": 3,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 2,
+     "y": 8,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 3,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 54,
+   "produits": {
+    "barre": 24
+   },
+   "perte": 0.5,
+   "cubes_perdus": 96,
+   "cases": 5,
+   "mw": 2.3
+  }
+ },
+ {
+  "id": "barres_g2",
+  "nom": "Barres · Gen. 2",
+  "piece": "barre",
+  "moule": "lingot",
+  "metal": "fer",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 5,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "coupeuse2",
+     "d": 0,
+     "r": "ns"
+    },
+    {
+     "x": 1,
+     "y": 8,
+     "k": "coupeuse2",
+     "d": 0,
+     "de": "1,7"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 2,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    },
+    {
+     "x": 3,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "depiler",
+     "s": "d"
+    },
+    {
+     "x": 4,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 3,
+     "y": 8,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 4,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 81,
+   "produits": {
+    "barre": 48
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 8,
+   "mw": 2.9
+  }
+ },
+ {
+  "id": "fils",
+  "nom": "Fils de cuivre",
+  "piece": "fil",
+  "moule": "lingot",
+  "metal": "cuivre",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 5,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "coupeuse2",
+     "d": 0,
+     "r": "ns"
+    },
+    {
+     "x": 1,
+     "y": 8,
+     "k": "coupeuse2",
+     "d": 0,
+     "de": "1,7"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 2,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    },
+    {
+     "x": 3,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "depiler",
+     "s": "d"
+    },
+    {
+     "x": 4,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 3,
+     "y": 8,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 4,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 81,
+   "produits": {
+    "fil": 48
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 8,
+   "mw": 2.9
+  }
+ },
+ {
+  "id": "vis_g1",
+  "nom": "Vis · Gen. 1",
+  "piece": "vis",
+  "moule": "lingot",
+  "metal": "fer",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 9,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "coupeuse",
+     "d": 0,
+     "r": "est",
+     "s": "d"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "coupeuse",
+     "d": 0,
+     "r": "nord",
+     "s": "d"
+    },
+    {
+     "x": 3,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "depiler",
+     "s": "d"
+    },
+    {
+     "x": 4,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 3,
+     "y": 8,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 4,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    },
+    {
+     "x": 5,
+     "y": 7,
+     "k": "tourneuse2",
+     "d": 0,
+     "r": "centre",
+     "s": "d"
+    },
+    {
+     "x": 6,
+     "y": 7,
+     "k": "coupeuse",
+     "d": 0,
+     "r": "est",
+     "s": "d"
+    },
+    {
+     "x": 7,
+     "y": 7,
+     "k": "empileuse2",
+     "d": 0,
+     "r": "tenons",
+     "s": "d"
+    },
+    {
+     "x": 8,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 86,
+   "produits": {
+    "vis": 24
+   },
+   "perte": 0.875,
+   "cubes_perdus": 168,
+   "cases": 10,
+   "mw": 6.3
+  }
+ },
+ {
+  "id": "vis_g2",
+  "nom": "Vis · Gen. 2",
+  "piece": "vis",
+  "moule": "lingot",
+  "metal": "fer",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 12,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "coupeuse2",
+     "d": 0,
+     "r": "oe"
+    },
+    {
+     "x": 1,
+     "y": 8,
+     "k": "coupeuse2",
+     "d": 0,
+     "de": "1,7"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 2,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    },
+    {
+     "x": 3,
+     "y": 7,
+     "k": "coupeuse2",
+     "d": 0,
+     "r": "ns"
+    },
+    {
+     "x": 3,
+     "y": 8,
+     "k": "coupeuse2",
+     "d": 0,
+     "de": "3,7"
+    },
+    {
+     "x": 4,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 4,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    },
+    {
+     "x": 5,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "depiler",
+     "s": "d"
+    },
+    {
+     "x": 6,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 5,
+     "y": 8,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 6,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    },
+    {
+     "x": 7,
+     "y": 7,
+     "k": "tourneuse2",
+     "d": 0,
+     "r": "centre",
+     "s": "d"
+    },
+    {
+     "x": 8,
+     "y": 7,
+     "k": "coupeuse2",
+     "d": 0,
+     "r": "oe"
+    },
+    {
+     "x": 8,
+     "y": 8,
+     "k": "coupeuse2",
+     "d": 0,
+     "de": "8,7"
+    },
+    {
+     "x": 9,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 9,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    },
+    {
+     "x": 10,
+     "y": 7,
+     "k": "empileuse2",
+     "d": 0,
+     "r": "tenons",
+     "s": "d"
+    },
+    {
+     "x": 11,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 596,
+   "produits": {
+    "vis": 192
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 19,
+   "mw": 8.1
+  }
+ },
+ {
+  "id": "disques",
+  "nom": "Disques",
+  "piece": "disque",
+  "moule": "disque",
+  "metal": "fer",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 3,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "depiler",
+     "s": "d"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 1,
+     "y": 8,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 2,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 52,
+   "produits": {
+    "disque": 24
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 4,
+   "mw": 1.5
+  }
+ },
+ {
+  "id": "demi_g1",
+  "nom": "Demi-disques · Gen. 1",
+  "piece": "demi",
+  "moule": "disque",
+  "metal": "fer",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 3,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "coupeuse",
+     "d": 0,
+     "r": "est",
+     "s": "d"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 49,
+   "produits": {
+    "demi": 12
+   },
+   "perte": 0.5,
+   "cubes_perdus": 96,
+   "cases": 2,
+   "mw": 0.9
+  }
+ },
+ {
+  "id": "demi_g2",
+  "nom": "Demi-disques · Gen. 2",
+  "piece": "demi",
+  "moule": "disque",
+  "metal": "fer",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 3,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "coupeuse2",
+     "d": 0,
+     "r": "oe"
+    },
+    {
+     "x": 1,
+     "y": 8,
+     "k": "coupeuse2",
+     "d": 0,
+     "de": "1,7"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 2,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 51,
+   "produits": {
+    "demi": 24
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 4,
+   "mw": 1.4
+  }
+ },
+ {
+  "id": "helices",
+  "nom": "Hélices de cuivre",
+  "piece": "helice",
+  "moule": "moulin",
+  "metal": "cuivre",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 3,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "depiler",
+     "s": "d"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 1,
+     "y": 8,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 2,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 52,
+   "produits": {
+    "helice": 24
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 4,
+   "mw": 1.5
+  }
+ },
+ {
+  "id": "cables_bleus",
+  "nom": "Câbles bleus",
+  "piece": "cable_b",
+  "moule": "lingot",
+  "metal": "cuivre",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 7,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "coupeuse2",
+     "d": 0,
+     "r": "ns"
+    },
+    {
+     "x": 1,
+     "y": 8,
+     "k": "coupeuse2",
+     "d": 0,
+     "de": "1,7"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 2,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    },
+    {
+     "x": 3,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "depiler",
+     "s": "d"
+    },
+    {
+     "x": 4,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 3,
+     "y": 8,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 4,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    },
+    {
+     "x": 5,
+     "y": 7,
+     "k": "peintre",
+     "d": 0,
+     "r": "dessus",
+     "s": "d"
+    },
+    {
+     "x": 6,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 5,
+     "y": 6,
+     "k": "tuyau",
+     "d": 0
+    },
+    {
+     "x": 5,
+     "y": 5,
+     "k": "pompe",
+     "d": 0,
+     "r": "b"
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 155,
+   "produits": {
+    "cable_b": 48
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 12,
+   "mw": 4.4
+  }
+ },
+ {
+  "id": "cables_rouges",
+  "nom": "Câbles rouges",
+  "piece": "cable_r",
+  "moule": "lingot",
+  "metal": "cuivre",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 7,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "coupeuse2",
+     "d": 0,
+     "r": "ns"
+    },
+    {
+     "x": 1,
+     "y": 8,
+     "k": "coupeuse2",
+     "d": 0,
+     "de": "1,7"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 2,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    },
+    {
+     "x": 3,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "depiler",
+     "s": "d"
+    },
+    {
+     "x": 4,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 3,
+     "y": 8,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 4,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    },
+    {
+     "x": 5,
+     "y": 7,
+     "k": "peintre",
+     "d": 0,
+     "r": "dessus",
+     "s": "d"
+    },
+    {
+     "x": 6,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 5,
+     "y": 6,
+     "k": "tuyau",
+     "d": 0
+    },
+    {
+     "x": 5,
+     "y": 5,
+     "k": "pompe",
+     "d": 0,
+     "r": "r"
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 155,
+   "produits": {
+    "cable_r": 48
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 12,
+   "mw": 4.4
+  }
+ },
+ {
+  "id": "poutres",
+  "nom": "Poutres",
+  "piece": "poutre",
+  "moule": "lingot",
+  "metal": "fer",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 7,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "presse",
+     "d": 0,
+     "r": "longueur",
+     "s": "d"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "coupeuse2",
+     "d": 0,
+     "r": "ns"
+    },
+    {
+     "x": 2,
+     "y": 8,
+     "k": "coupeuse2",
+     "d": 0,
+     "de": "2,7"
+    },
+    {
+     "x": 3,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 3,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    },
+    {
+     "x": 4,
+     "y": 7,
+     "k": "tourneuse2",
+     "d": 0,
+     "r": "centre",
+     "s": "d"
+    },
+    {
+     "x": 5,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "empiler",
+     "s": "d"
+    },
+    {
+     "x": 6,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 59,
+   "produits": {
+    "poutre": 12
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 8,
+   "mw": 5.2
+  }
+ },
+ {
+  "id": "engrenages",
+  "nom": "Engrenages",
+  "piece": "engrenage",
+  "moule": "disque",
+  "metal": "fer",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 3,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "formeuse2",
+     "d": 0,
+     "r": "engrenage",
+     "s": "d"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 1,
+     "y": 8,
+     "k": "poubelle",
+     "d": 0
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 49,
+   "produits": {
+    "engrenage": 12
+   },
+   "perte": 0.25,
+   "cubes_perdus": 48,
+   "cases": 3,
+   "mw": 2.3
+  }
+ },
+ {
+  "id": "rouleaux_bleus",
+  "nom": "Rouleaux de câble bleu",
+  "piece": "rouleau_b",
+  "moule": "disque",
+  "metal": "cuivre",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 3,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "peintre2",
+     "d": 0,
+     "r": "tout",
+     "s": "d"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 1,
+     "y": 6,
+     "k": "tuyau",
+     "d": 0
+    },
+    {
+     "x": 1,
+     "y": 5,
+     "k": "pompe",
+     "d": 0,
+     "r": "b"
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 51,
+   "produits": {
+    "rouleau_b": 12
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 4,
+   "mw": 2.1
+  }
+ },
+ {
+  "id": "rouleaux_rouges",
+  "nom": "Rouleaux de câble rouge",
+  "piece": "rouleau_r",
+  "moule": "disque",
+  "metal": "cuivre",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 3,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "peintre2",
+     "d": 0,
+     "r": "tout",
+     "s": "d"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 1,
+     "y": 6,
+     "k": "tuyau",
+     "d": 0
+    },
+    {
+     "x": 1,
+     "y": 5,
+     "k": "pompe",
+     "d": 0,
+     "r": "r"
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 51,
+   "produits": {
+    "rouleau_r": 12
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 4,
+   "mw": 2.1
+  }
+ },
+ {
+  "id": "ecrous",
+  "nom": "Écrous",
+  "piece": "ecrou",
+  "moule": "carre",
+  "metal": "fer",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 3,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "depiler",
+     "s": "d"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 1,
+     "y": 8,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 2,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 52,
+   "produits": {
+    "ecrou": 24
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 4,
+   "mw": 1.5
+  }
+ },
+ {
+  "id": "croisillons",
+  "nom": "Croisillons",
+  "piece": "croisillon",
+  "moule": "etoile",
+  "metal": "fer",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 4,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "formeuse2",
+     "d": 0,
+     "r": "croisillon",
+     "s": "d"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 3,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 1,
+     "y": 8,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 2,
+     "y": 8,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 3,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 52,
+   "produits": {
+    "croisillon": 24
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 6,
+   "mw": 2.5
+  }
+ },
+ {
+  "id": "plaques_rouges",
+  "nom": "Plaques rouges",
+  "piece": "plaque_r",
+  "moule": "lingot",
+  "metal": "fer",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 5,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "marier",
+     "s": "d"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "presse",
+     "d": 0,
+     "r": "largeur",
+     "s": "d"
+    },
+    {
+     "x": 3,
+     "y": 7,
+     "k": "peintre",
+     "d": 0,
+     "r": "dessus",
+     "s": "d"
+    },
+    {
+     "x": 4,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 3,
+     "y": 6,
+     "k": "tuyau",
+     "d": 0
+    },
+    {
+     "x": 3,
+     "y": 5,
+     "k": "pompe",
+     "d": 0,
+     "r": "r"
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 56,
+   "produits": {
+    "plaque_r": 6
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 6,
+   "mw": 4.5
+  }
+ },
+ {
+  "id": "disques_jaunes",
+  "nom": "Disques jaunes",
+  "piece": "disque_j",
+  "moule": "disque",
+  "metal": "cuivre",
+  "plan": {
+   "largeur": 15,
+   "hauteur": 14,
+   "entree": {
+    "x": 0,
+    "y": 7,
+    "d": 0
+   },
+   "sortie": {
+    "x": 5,
+    "y": 7
+   },
+   "grille": [
+    {
+     "x": 1,
+     "y": 7,
+     "k": "empileuse",
+     "d": 0,
+     "r": "depiler",
+     "s": "d"
+    },
+    {
+     "x": 2,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 1,
+     "y": 8,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 2,
+     "y": 8,
+     "k": "tapis",
+     "d": 3
+    },
+    {
+     "x": 3,
+     "y": 7,
+     "k": "peintre",
+     "d": 0,
+     "r": "dessus",
+     "s": "d"
+    },
+    {
+     "x": 4,
+     "y": 7,
+     "k": "tapis",
+     "d": 0
+    },
+    {
+     "x": 3,
+     "y": 6,
+     "k": "melangeur",
+     "d": 1
+    },
+    {
+     "x": 2,
+     "y": 6,
+     "k": "pompe",
+     "d": 0,
+     "r": "r"
+    },
+    {
+     "x": 4,
+     "y": 6,
+     "k": "pompe",
+     "d": 0,
+     "r": "g"
+    }
+   ]
+  },
+  "attendu": {
+   "fini": true,
+   "cycles": 79,
+   "produits": {
+    "disque_j": 24
+   },
+   "perte": 0,
+   "cubes_perdus": 0,
+   "cases": 9,
+   "mw": 4
+  }
+ }
+]

@@ -41,6 +41,7 @@ pub mod essaims;
 pub mod etat;
 pub mod evenements;
 pub mod exotique;
+pub mod faconneuse;
 pub mod flottes;
 pub mod fret;
 pub mod front;
