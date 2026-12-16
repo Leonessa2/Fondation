@@ -46,6 +46,31 @@ impl Prochain {
     }
 }
 
+/// D1117 (Jonathan, 16/12 : « ajoute une option dans le panneau admin pour changer de ligue ») : pour les essais, la base
+/// change de ligue (ou n'en a plus) tout de suite : ni délai de changement, ni niveau de Commandement. Les cadeaux
+/// d'adhésion restent une fois par compte et par ligue, comme en jeu.
+pub fn changer_ligue(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    ligue: Option<crate::types::Ligue>,
+    maintenant: i64,
+) {
+    etat.ligue = ligue;
+    etat.ligue_depuis = maintenant;
+    let Some(ligue) = ligue else {
+        return;
+    };
+    if etat.cadeaux_ligue.contains(&ligue) {
+        return;
+    }
+    etat.cadeaux_ligue.push(ligue);
+    if let Some(fiche) = d.ligue(ligue) {
+        for c in &fiche.cadeaux {
+            etat.ranger(d, &c.objet, c.quantite);
+        }
+    }
+}
+
 /// D924 : pour les essais, lève les délais de réglage de la base : nappe et part d'eau des lignes de la Centrale (D917),
 /// source des lignes de l'Excavation (D838), charge de la Centrale.
 pub fn lever_delais(etat: &mut EtatBase) {
@@ -112,6 +137,23 @@ pub fn prochains(d: &Donnees, etat: &EtatBase, t: i64) -> Vec<Prochain> {
 mod tests {
     use super::*;
     use crate::donnees::donnees;
+
+    /// D1117 : le panneau change de ligue tout de suite, sans délai ; les cadeaux d'adhésion une fois par ligue.
+    #[test]
+    fn le_panneau_change_de_ligue() {
+        use crate::types::Ligue;
+        let d = donnees();
+        let mut etat = EtatBase::neuve(0);
+        changer_ligue(d, &mut etat, Some(Ligue::Raider), 10);
+        assert_eq!((etat.ligue, etat.ligue_depuis), (Some(Ligue::Raider), 10));
+        changer_ligue(d, &mut etat, Some(Ligue::Trader), 11);
+        changer_ligue(d, &mut etat, None, 12);
+        assert_eq!(etat.ligue, None);
+        let avant = etat.entrepot.clone();
+        changer_ligue(d, &mut etat, Some(Ligue::Raider), 13);
+        assert_eq!(etat.entrepot, avant);
+        assert_eq!(etat.cadeaux_ligue, [Ligue::Raider, Ligue::Trader]);
+    }
 
     /// D924 : le panneau lève tous les délais de réglage.
     #[test]

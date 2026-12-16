@@ -671,3 +671,21 @@ le jeu doit proposer plusieurs solutions, plus ou moins optimisées, et le Worke
 - **Ce qui part** : les anciennes plaques 2 × 2 × 1 et leurs montages. Le tuto devient « Barres · Gen. 1 », et la ligne 1 du
   débutant fait des plaques avec son stock.
 
+**D392 · 16/12/2026 · Forme unique ; l'Empileuse accumule** (Jonathan : « fais un bouton pour que je ne voie pas les cubes mais
+une forme unique » ; « l'Empileuse n'a pas besoin de faire rentrer par plusieurs côtés : elle accumule jusqu'à avoir le stock
+nécessaire. Il ne faut pas qu'elle puisse prendre des cubes en nombre différent ou de forme différente ») :
+- **Forme unique** : un bouton de la barre d'outils, avec la touche [F], montre chaque pièce d'un seul bloc, sans les arêtes de
+  ses cubes. Il vaut pour le plateau, la fiche et les vignettes, et le choix est gardé d'une visite à l'autre.
+- **L'Empileuse** (empiler, marier) prend tout par l'arrière. Elle garde la première pièce et attend la suivante. Elle refuse une
+  pièce qui n'est pas identique (forme, nombre de cubes, métal) : la ligne s'arrête et dit pourquoi.
+- **Les montages des plaques** perdent leur Aiguilleur et leur boucle de côté :
+
+  | Chemin | Cases | MW | Cycles |
+  |---|---|---|---|
+  | Presse puis marier | 3 | 3,1 | 53 |
+  | Marier puis Presse | 3 | 3,1 | 53 |
+  | Couper dans la tranche | 7 | 4,4 | 59 |
+  | Formeuse | 3 | 2,8 | 52 |
+
+  Aucun ne perd de métal.
+

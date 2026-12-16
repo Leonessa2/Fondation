@@ -89,6 +89,11 @@ pub enum DemandeAdmin {
     RendrePlanete,
     /// D924 : lever les délais de réglage de ma base (nappe, part d'eau, source des lignes, charge de la Centrale).
     LeverDelais,
+    /// D1117 : ma base change de ligue tout de suite (aucune : elle n'en a plus).
+    ChangerLigue {
+        #[ts(optional)]
+        ligue: Option<moteur::types::Ligue>,
+    },
     /// D867 : la base de données à neuf : tout l'état du monde et toutes les bases ; avec `comptes`, les comptes
     /// aussi (il faut se réinscrire). Chaque base renaît à la connexion de son colon.
     RemettreAZero { comptes: bool },
@@ -347,6 +352,11 @@ pub async fn commander(
         DemandeAdmin::LeverDelais => {
             let mut base = lire_etat(&texte)?;
             moteur::essai::lever_delais(&mut base);
+            enregistrer(&mut transaction, id, &base).await?;
+        }
+        DemandeAdmin::ChangerLigue { ligue } => {
+            let mut base = lire_etat(&texte)?;
+            moteur::essai::changer_ligue(ici, &mut base, ligue, maintenant);
             enregistrer(&mut transaction, id, &base).await?;
         }
         DemandeAdmin::RemettreAZero { comptes } => {

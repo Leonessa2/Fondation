@@ -11,6 +11,7 @@
   import { nomStructure } from '../../lib/villes';
   import textes from '../../textes/fr.json';
   import type { DemandeAdmin } from '../../types/DemandeAdmin';
+  import type { Ligue } from '../../types/Ligue';
   import type { PanneauAdmin } from '../../types/PanneauAdmin';
   import type { Prochain } from '../../types/Prochain';
 
@@ -22,6 +23,9 @@
   let panneau = $state<PanneauAdmin | null>(null);
   let ferme = $state(false);
   let don = $state({ tx: 0, objet: '', quantite: 0 });
+  // D1117 : la ligue choisie dans le panneau (vide : sans ligue).
+  const nomsLigues = textes.jeu.ligues.liste as Record<Ligue, { nom: string }>;
+  let ligue = $state<string>(jeu.vue?.etat.ligue ?? '');
   // D847 : le bastion à faire tomber.
   let bastion = $state(0);
   const prises = $derived(new Set(jeu.vue?.etat.structures_prises ?? []));
@@ -194,6 +198,25 @@
     <div class="ligne">
       <span class="note">{t.delais_aide}</span>
       <button class="btn" disabled={jeu.occupe} onclick={() => void commander({ type: 'lever_delais' }, t.delais_leves)}>{t.lever_delais}</button>
+    </div>
+
+    <!-- D1117 : changer de ligue tout de suite, sans délai ni niveau de Commandement. -->
+    <h3>{t.ligue}</h3>
+    <div class="ligne">
+      <span class="note">{remplir(t.ligue_aide, { nom: jeu.vue?.etat.ligue ? nomsLigues[jeu.vue.etat.ligue].nom : t.sans_ligue })}</span>
+      <select bind:value={ligue}>
+        <option value="">{t.sans_ligue}</option>
+        {#each Object.keys(nomsLigues) as l (l)}<option value={l}>{nomsLigues[l as Ligue].nom}</option>{/each}
+      </select>
+      <button
+        class="btn"
+        disabled={jeu.occupe}
+        onclick={() =>
+          void commander(
+            ligue ? { type: 'changer_ligue', ligue: ligue as Ligue } : { type: 'changer_ligue' },
+            remplir(t.ligue_changee, { nom: ligue ? nomsLigues[ligue as Ligue].nom : t.sans_ligue }),
+          )}>{t.changer_ligue}</button
+      >
     </div>
 
     <!-- D867 : repartir d'une base de données neuve. -->
