@@ -5,7 +5,7 @@ _Écrit le 16/12/2026 pour une conversation dédiée, à la demande de Jonathan.
 ## 1. Ce qu'on veut
 
 Chaque bâtiment de la colonie a sa **scène animée illustrative**, comme celles des pages Fonderie, Façonneuse, Assembleuse et
-Constructeur de la maquette « Lignes programmables » (D1205 à D1213). Le joueur voit le bâtiment **travailler** : des machines, des
+Constructeur de la maquette « Lignes programmables » (D1205 à D1220). Le joueur voit le bâtiment **travailler** : des machines, des
 bras, des tapis, des chariots, de la lumière, de la vapeur. Il n'y a ni texte, ni étiquette, ni chiffre dans l'image.
 
 Le niveau attendu est celui d'un **jeu triple A, cinématographique** ([[autocritique-visuelle]]). Jonathan juge sur l'image : il faut
@@ -28,15 +28,15 @@ Les rôles ci-dessous sont ceux du jeu. Ce que montre chaque scène est **à pro
 | Entrepôt | Stocke tout, au poids | à faire |
 | Quai | Charge et décharge les vaisseaux | à faire |
 | Spatioport | Accueille les vaisseaux | à faire |
-| Excavation (foreuse) | Ses robots extraient des roches brutes | à faire |
-| Raffinerie | Roches brutes → minerais, déchets miniers, pertes | à faire |
+| Excavation (foreuse) | Ses robots extraient des roches brutes | maquette v5 (animations-batiments, D1222) : forage, à valider |
+| Raffinerie | Roches brutes → minerais, déchets miniers, pertes | maquette v4 (animations-batiments, D1221), à valider |
 | Fonderie | Fond un minerai en lingots | **fait** (maquette ingénierie) |
 | Façonneuse | Lingots → pièces | **fait** |
 | (Assembleuse, Constructeur) | Pièces → produits ; objets très complexes (tourelles, missiles) | **faits** |
 | Chantier | Améliorations de la base, équipe de maintenance, presse | à faire |
 | Atelier (véhicules) | Améliorations des équipements des véhicules | à faire |
 | Fusionneur | Fusionne des équipements identiques | à faire |
-| Recycleur | Broie les déchets : un peu de ferraille, le reste en poussière | à faire |
+| Recycleur | Broie les déchets : un peu de ferraille, le reste en poussière | maquette v5 (D1222) : broie et compacte vers la Fonderie, à valider |
 | Bourse | Cours des actions des compagnies (ligue Trader) | à faire |
 | Périmètre | Défend la base (tourelles) | à faire |
 
@@ -54,10 +54,19 @@ Ordre conseillé : la chaîne de production d'abord (Excavation, Raffinerie, Rec
    recharge à l'image (D1208).
 4. **Pas de trait bleu décoratif au sol** (retiré le 16/12). La lumière vient des machines, des voyants, du métal chaud, des écrans.
 5. **L'univers.** Un Empire futuriste qui voue un **culte religieux fanatique à l'Impératrice**. Elle n'est jamais nommée ni montrée
-   (D414). Les signes visuels autorisés (docs/LANGUE-PREDACIENNE.md §6) sont la **fleur de lys**, le sceau rond, la lumière dorée,
-   la rosace, le vitrail et les sceaux de cire. Pour l'Ordre des Bénédictrices, ce sont des engrenages dorés en rosace et des
-   rubans de prière noués aux machines. Pas de crânes, aucun mot de Warhammer. L'**emblème de Preda** (fleur de lys dorée dans un
-   sceau rond) se glisse sur les machines et les produits importants.
+   (D414). Dans les scènes, ce culte se voit par :
+   - des **néons froids** (blanc bleuté) sur les machines ; le néon rose et les moulures gothiques (ogives, cannelures,
+     chapiteaux) ont été essayés puis refusés (D1219) ;
+   - des **sceaux de cire** à rubans de prière noués aux machines (signe de l'Ordre des Bénédictrices).
+   **Pas d'emblèmes, de fleurs de lys peintes ni d'oriflammes** : Jonathan les a essayés puis refusés (D1214). Pas de crânes, aucun
+   mot de Warhammer.
+   **Scènes des bâtiments de la colonie (D1221)** : plus rien du culte, ni emblème, ni arche, ni rosace, ni sceau, ni ruban (Jonathan :
+   « ne t'en occupe plus »).
+5 bis. **Pas de câbles qui pendent** : des mâts, des bras et des portiques rigides, robotisés. Plus le bâtiment est avancé, plus il
+   y a de bras, de gestes et de détails (le Constructeur en a plus que l'Assembleuse, D1214). Rien de garé devant le sujet : la
+   caméra plonge, et tout ce qui est devant et en hauteur le cache.
+5 ter. **Tout ce qui bouge porte sa texture** : grain, joints et bandes se calculent dans le repère de l'objet mobile, jamais dans celui
+   de la pièce (sinon l'objet glisse sous une texture fixe, D1216). Les rayures d'un tapis avancent avec les pièces.
 6. **Pas de texte dans l'image.** Les explications vont dans les notes de la page, jamais dans la scène.
 7. **« Déchets miniers »**, jamais « scories ».
 8. **Illustrations** : les scènes sont dessinées en WebGL2 (champ de distance). Aucune photo, aucun SVG.
@@ -116,4 +125,4 @@ les files d'approvisionnement qui avancent d'un cran, la trappe, le palan et le 
 > et Constructeur de la maquette « Lignes programmables » (maquettes/atelier-idees/ingenierie). Lis d'abord docs/BRIEF-ANIMATIONS-BATIMENTS.md
 > en entier, ouvre ces quatre scènes pour voir le niveau attendu, puis propose-moi ce que montrerait la scène de l'Excavation, de
 > la Raffinerie et du Recycleur, avant de coder. Crédibilité mécanique, physique réelle, rien qui apparaît par magie, boucle
-> invisible, et l'emblème de Preda là où il a sa place.
+> invisible, néons froids, sceaux de cire, pas de moulures, d'emblèmes ni de câbles, pas d'auréoles d'ombre.

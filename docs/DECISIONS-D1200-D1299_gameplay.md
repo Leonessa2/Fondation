@@ -280,3 +280,190 @@ un univers futuriste qui voue un culte fanatique à l'Impératrice ») — maque
   Bénédictrices). Il n'y a ni crâne, ni texte, ni Impératrice montrée (D414).
 - **Brief** : `docs/BRIEF-ANIMATIONS-BATIMENTS.md` prépare une conversation dédiée aux scènes animées des 16 bâtiments de la
   colonie (règles de Jonathan, moteur à réutiliser, méthode, texte d'ouverture).
+
+**D1214 · 16/12/2026 · Constructeur robotisé, gothique et néons, sans emblèmes** (Jonathan : « je n'aime pas trop les emblèmes
+et la déco, enlève ; les câbles rendent mal ; davantage de robotique, on ne voit pas la différence de niveau entre Assembleuse et
+Constructeur ; plus de bras, de détails ; tu peux laisser le sceau de cire ; un peu plus de gothique et de néon sur la machine »)
+— maquette v43, version 1797439439-c29c. Remplace la partie « emblème » de D1213.
+- **Retiré** : fleurs de lys et sceaux de Preda (tourelle, socle, mur), oriflammes. **Gardé** : le sceau de cire et ses
+  rubans de prière, sur la tourelle et au coude des bras.
+- **Plus de câbles** : le palan à câbles devient un **portique robotisé**. Son rail est porté par la poutre gothique, avec un
+  chariot, un mât télescopique rigide à quatre étages et un plateau à ventouses. Il se gare à l'arrière, mât rentré, pour ne
+  pas cacher la tourelle. Le plateau élévateur de la trappe monte plus haut (+0,5).
+- **Plus de robotique**, avec quatre bras et le portique (l'Assembleuse n'en a que deux) :
+  - bras arrière gauche : noyau électronique ;
+  - bras arrière central : il serre à la **visseuse** quatre boulons sur le dessus de la tête, un à un (approche, contact,
+    vissage avec étincelles, retrait) ;
+  - bras arrière droit : double canon ;
+  - bras avant droit, plus grand : il prend le **module de visée** (boîtier, objectif) au bout d'un convoyeur qui arrive de la
+    droite, et le pose sur la tête.
+  Le calibrage, le tir d'essai, les douilles et la lumière dorée de D1213 restent.
+- **Gothique et néon** :
+  - un portique à piliers fasciculés, avec chapiteaux et une poutre portant une **arcature d'ogives** soulignée de **néons
+    rouges** ;
+  - un néon vertical sur chaque pilier ;
+  - un anneau néon au pied de chaque bras, un néon le long du bras ;
+  - des néons sur le mât et le plateau du portique.
+- Compilation du shader : la géométrie des bras est regroupée par matériau, sans `continue` dans la boucle, pour rester au
+  niveau de la v42 malgré deux bras de plus.
+
+**D1215 · 16/12/2026 · Constructeur : autocritique** (Jonathan : « fais une autocritique du Constructeur et améliore ») —
+maquette v44, version 1797439813-0493.
+- **Défaut de crédibilité corrigé** : les piliers du portique gothique étaient plantés dans le couloir du chariot, qui les
+  traversait en arrivant et en repartant. Le portique recule (z −1,4) et s'élargit (piliers à x ±3,9, au-delà des files
+  d'approvisionnement). Son arcature est abaissée pour rester dans le cadre.
+- **Quart gauche vide** : un deuxième chariot attend son tour dans la file, avec le socle suivant. Le chariot de la cellule
+  part de la file. Le suivant arrive (2–4 s) pendant le montage. La boucle reste invisible : à la fin, le chariot en attente
+  est exactement là où le cycle le reprend.
+- **Tourelle peu lisible** : elle se fondait dans le chariot sombre. Son blindage et son socle sont maintenant plus clairs et ses
+  boulons en laiton. Une lampe de travail froide éclaire la cellule.
+- **Reste à surveiller** : pendant le transfert de la tête (5–9 s), le mât du portique passe devant la tourelle.
+
+**D1216 · 16/12/2026 · Constructeur à cadence infernale, textures attachées aux objets** (Jonathan : « corrige, cherche à
+améliorer, et rends-le sur une cadence infernale ; il y a un problème de texture, quand les objets se déplacent la texture
+reste fixe ») — maquette v45, version 1797441489-e9cd.
+- **Textures** : le grain, les joints et les bandes des objets mobiles étaient calculés dans le repère de la halle, si bien que
+  l'objet glissait sous une texture immobile. Désormais, chaque point touché est exprimé dans le repère de l'objet mobile le
+  plus proche :
+  - pour un bras : tourelle, bras, avant-bras et outil, chacun avec son propre repère ;
+  - chariots, têtes, canons (avec la hausse et le recul), noyaux, modules et étages du mât.
+  Les rayures des tapis à rouleaux avancent avec les pièces, d'un nombre entier de rayures par cycle, pour que la boucle ne se
+  voie pas. **Règle pour toutes les scènes animées : tout ce qui bouge porte sa texture.**
+- **Plus rien devant la tourelle** : la tête n'arrive plus par une trappe à l'avant, qui obligeait le mât à descendre devant la
+  tourelle. Elle arrive sur un **berceau du chariot**, à côté du socle. Au premier arrêt, le portique la soulève pendant qu'un bras
+  insère le noyau. Le chariot avance d'un cran, puis la tête est posée. Le portique ne quitte plus l'axe du chariot et se gare à
+  l'arrière. La trappe, les portes et l'élévateur sont supprimés. Le chariot qui attend montre aussi sa tête sur son berceau.
+- **Cadence infernale** : le cycle passe de 22 s à 11 s. Chaque bras tient la pièce suivante prête avant l'arrivée du chariot :
+  - le noyau, au-dessus du premier arrêt ;
+  - le double canon, en retrait à droite ;
+  - le module de visée, sur le côté droit, bras tendu pour ne pas masquer la bouche des canons.
+  Les gestes s'enchaînent sans attente (insertions en 0,2 à 0,3 s, quatre boulons en 1,4 s), et la rafale d'essai est de six
+  coups en 0,6 s. Pendant les essais, chaque bras retourne chercher sa pièce suivante, si bien que la cellule n'est jamais
+  immobile.
+
+**D1217 · 16/12/2026 · Constructeur : autocritique de la v45** (Jonathan : « fais une autocritique du Constructeur et
+améliore ») — maquette v46, version 1797441717-d683.
+- **Berceau** : une fois la tête enlevée, il restait une grande dalle ambre vide qui ressemblait à un bloc provisoire. Il devient
+  un socle sombre à quatre patins de centrage ambre, avec ses deux rails latéraux.
+- **Avant-plan vide** : une **barrière immatérielle** de sécurité ferme l'avant de la cellule. Elle se compose de poteaux
+  gothiques à pinacle et de trois faisceaux néon. Elle est assez basse pour ne masquer ni le chariot ni la tourelle, et parallèle
+  au passage du chariot, qui ne la traverse pas.
+- **Contrôle visible** : un **scanner d'inspection**, suspendu à la poutre gothique, balaie la tourelle montée d'un trait de
+  lumière cyan avant le calibrage (5,3–5,7 s). Le trait se lit sur tout ce qu'il touche (tête, canons, module, et un bras s'il
+  passe dessous). Un faisceau en éventail relie le scanner à la tourelle.
+- **Reste à surveiller** : le bras avant droit traverse encore l'avant de la tourelle pendant la pose du module (≈ 0,8 s).
+
+**D1218 · 16/12/2026 · Scènes animées de l'Excavation, de la Raffinerie et du Recycleur** (Jonathan : « propose-moi ce que
+montrerait la scène de l'Excavation, de la Raffinerie et du Recycleur, avant de coder », puis « Je valide ») — nouvelle maquette
+`maquettes/atelier-idees/animations-batiments/` (BRIEF-ANIMATIONS-BATIMENTS.md), v3, artefact
+https://claude.ai/artifact/MCshKgJUmtCEofzvzh38e3 (version 1797442572-3e34). À valider ; rien dans le jeu.
+- **Moteur** : celui de la maquette d'ingénierie, copié dans `outils/moteur.src.js`. Même caméra (D1206), cycle de 12 s pour
+  les trois scènes, boucle vérifiée en pixels (0,9999 contre 0,0001 : écart égal à celui du milieu du cycle).
+- **Excavation** : deux ROBX sur chenilles abattent un front de taille au tambour à pics (le bras monte et descend, la roche
+  garde l'arc du tambour). Les éclats tombent sur la pelle, les bras de ramassage les poussent dans la chaîne, la queue les
+  verse sur un tapis transversal, puis un transfert les envoie vers le tunnel de l'Entrepôt. Quand un tambour touche une veine
+  d'exotique, la roche jette une lueur dorée et les voyants du robot passent à l'or.
+- **Raffinerie** : tapis incliné depuis l'Entrepôt, concasseur à mâchoires et ses deux volants, crible vibrant, puis la
+  **Séparatrice**, une trieuse à lumière dorée avec des souffles d'air. Il y a trois sorties : l'exotique part sous une arche
+  gothique vers son tunnel, les minerais habituels vers le tunnel du milieu, et les déchets miniers par une trappe du sol. Les
+  pertes sont la poussière aspirée par deux hottes. Les proportions suivent GISEMENTS.md §3.
+- **Recycleur** : des bacs de déchets miniers arrivent sur un convoyeur à rouleaux. Le **bras chargeur** (le module, D837) en
+  prend un, le vide dans le broyeur à deux arbres, puis le repose sur le convoyeur de retour. L'aimant suspendu retire la
+  ferraille du broyat et l'envoie sur son tapis, vers un tunnel. La poussière passe par une trémie et un cyclone, puis descend
+  dans le sol.
+- **Règles du brief appliquées** :
+  - **sans câbles**, avec du gothique et des néons rouges (D1214) : portail du tunnel de sortie, portique de la Séparatrice,
+    arche de l'exotique, portique de l'aimant, néons du bras chargeur ;
+  - sceaux de cire et rubans de prière ;
+  - tout ce qui bouge porte sa texture (D1216), grâce à des matériaux sans motif pris dans la pièce, et à des roches texturées
+    par leur normale.
+- **Emblème de Preda** : un seul par scène, à l'étançon, à la Séparatrice et au broyeur, parce que Jonathan l'a demandé
+  « là où il a sa place ». Cela va contre D1214 et reste à trancher (Q-ANI7).
+- **Compilation** (Edge, à froid) : Excavation 4,6 s, Raffinerie 2,8 s, Recycleur 2,9 s, contre 4,5 à 4,8 s pour le
+  Constructeur. L'Excavation dépasse encore l'objectif de 3 s.
+- **Questions** : Q-ANI1 à Q-ANI7, dans les notes « À valider » de chaque scène.
+
+**D1219 · 16/12/2026 · Constructeur : néon froid, sans moulures, ombres nettes, bras avant articulé** (Jonathan : « néon rose
+c'est pas très beau, les moulures aussi c'est laid ; il y a un problème avec les ombres, je vois des auréoles partout ; les
+poteaux sont inutiles ; le bras le plus près de l'écran ne se comporte pas de façon crédible ») — maquette v47, version
+1797442881-cd4f. Remplace en partie D1213, D1214 et D1217.
+- **Néon** : le rose devient un blanc bleuté froid, moins intense. Les anneaux néon au pied des bras sont retirés.
+- **Moulures retirées** : l'arcature en ogives, les colonnettes, les chapiteaux et les cannelures disparaissent. Le portique
+  garde deux piliers lisses à néon et la poutre qui porte le rail du portique de levage et le scanner.
+- **Auréoles** : elles venaient de trois causes, toutes corrigées :
+  - les cercles de sécurité peints au sol autour de chaque bras ;
+  - une occlusion ambiante à longue portée (jusqu'à 0,46 u), qui assombrissait le sol en halo autour de chaque objet ;
+  - une ombre de contact trop large sous les chariots.
+  Les cercles sont retirés. L'occlusion est ramenée à une courte portée (0,22 u), dans cette scène seulement. L'ombre de contact
+  est resserrée. Les ombres portées sont plus nettes (pénombre plus courte).
+- **Barrière immatérielle retirée** avec ses poteaux.
+- **Bras avant droit** : son poignet allait en ligne droite d'une pièce à l'autre, à travers son propre socle, d'où des postures
+  repliées et penchées en arrière. Il se déplace maintenant comme un vrai robot : sa base tourne et le bras s'allonge ou se replie
+  en arc autour du socle. Sa pose d'attente est confortable : bras ouvert vers la droite, sans masquer la bouche des canons.
+
+**D1220 · 16/12/2026 · Scènes de Fonctionnement légères, image fixe, et Constructeur à créer dans le jeu** (Jonathan, à propos
+de la scène du Constructeur : « c'est parfait tu peux le faire intégrer à la conversation Code », puis « avant, optimise au
+maximum les performances pour que ce soit très léger à charger et à traiter, et trouve une alternative comme une image fixe pour
+très petite config. Il faut créer le Constructeur et coder ce qui est nécessaire ») — maquette v48, version 1797443825-94fa.
+Note : la décision de la v47 portait le numéro D1218, déjà pris par les scènes de l'Excavation ; elle est renumérotée D1219.
+- **Qualité choisie par mesure** : cinq niveaux (Très haute, Haute, Moyenne, Basse, Image fixe). Chaque niveau fixe la
+  définition du rendu (× 1,3 à × 0,5) et le nombre de pas de l'ombre, de l'occlusion, des faisceaux et de la marche du rayon.
+  Les premières images sont chronométrées sur la carte graphique, puis une toutes les 5 s. On retient le plus beau niveau qui
+  tient en 22 ms par image ; au-delà de 40 ms en Basse, on passe à l'image fixe. Le choix est gardé par appareil et par scène.
+  Un petit bouton en haut à droite de la scène permet de le forcer.
+- **Image fixe** de chaque scène (WebP 1396 × 404, 53 à 60 Ko). Elle s'affiche dès l'ouverture, pendant que le rendu se prépare,
+  et à la place du rendu sur les petites configurations ou sans WebGL2. En « Image fixe », rien n'est compilé.
+- **Pause** de la scène hors de l'écran.
+- Coût mesuré (RTX 2080 Super) : Constructeur 13,4 ms en Très haute, 9,9 ms en Haute, 3,7 ms en Basse ; Fonderie 10,9 ms en
+  Haute ; Façonneuse 4,5 ms en Très haute.
+- **Intégration confiée à la conversation Code** : `docs/BRIEF-SCENES-FONCTIONNEMENT.md` (lot 21).
+  - Moteur des scènes en module chargé à la demande.
+  - Scènes de la Fonderie, de la Façonneuse et du Constructeur en tête de leur onglet Fonctionnement.
+  - **Création du bâtiment Constructeur** : kit, données, page avec l'encart « À définir » et la scène ; mini-jeu à venir,
+    Q-ING73.
+  - Choix provisoire de l'Atelier : la scène de l'Assembleuse est portée mais pas branchée, le bâtiment n'existant pas encore.
+
+**D1221 · 16/12/2026 · Excavation, Raffinerie, Recycleur : sans culte, vues resserrées, Recycleur à balles** (Jonathan : « j'aime
+pas du tout les arch et symbole que ta fait pour le coté imperatrice, ne t'en occupe plus » ; la Raffinerie : « il suffit de
+zoomer sur les 3 bâtiments broyeuse et trieuse » ; le Recycleur « doit broyer et compacter pour envoyer à la fonderie, pas besoin
+d'une grande ligne, focus toi sur le bras » ; l'Excavation « plutôt un forage qui va descendre de plus en plus profond, dans
+lequel des VCS décrochent des blocs veinés pour l'Entrepôt ou la Raffinerie ») — maquette animations-batiments v4, version
+1797443880-823d. Remplace la partie « décor » de D1218.
+- **Plus rien du culte de l'Impératrice dans ces scènes** : ni emblème, ni arche gothique, ni rosace, ni sceau, ni ruban, ni
+  néon rouge. Q-ANI7 est close.
+- **Raffinerie** : la caméra garde le même angle mais se resserre sur les trois machines (concasseur, crible, trieuse). La trieuse
+  a un portique simple, avec une caméra de tri et une rampe de lumière froide. L'arche de l'exotique est supprimée, et les tapis
+  de sortie quittent l'image.
+- **Recycleur** : la scène est refaite autour du **bras chargeur**, plus grand et plus détaillé : tourelle qui pivote,
+  contrepoids, moteurs, vérin.
+  - Le bras prend le bac, le vide dans le broyeur à deux arbres et le repose sur le convoyeur de retour.
+  - Le broyat glisse par une goulotte dans une **presse à balles**. Le plateau descend et compacte une balle, qu'on voit se
+    former à travers la porte à barreaux.
+  - La porte se lève, l'éjecteur pousse la balle sur le tapis, et le tapis l'emmène **vers la Fonderie** par un tunnel.
+  - L'aimant, la ferraille et le cyclone sont supprimés.
+  - Le rôle affiché dans le jeu (« un peu de ferraille, le reste en poussière ») ne correspond plus à la scène : Q-ANI8.
+- **Excavation** : à refaire en forage. La proposition est soumise à Jonathan avant d'être codée. En attendant, l'ancienne scène
+  reste, sans décor.
+- **Compilation** (à froid) : Raffinerie 2,5 s, Recycleur 2,2 s.
+
+**D1222 · 16/12/2026 · Excavation en forage, Recycleur repris** (Jonathan : « le recycleur a des gros problèmes de réalisme, et ne
+fait pas très futuriste, les pinces du bras passent au travers et les effets sont moches » ; pour l'Excavation : « oui essaye ») —
+maquette animations-batiments v5, version 1797444939-96d9.
+- **Excavation = forage** :
+  - Le puits est vu en coupe, avec le même angle de caméra : la paroi avant est enlevée.
+  - Sur la plateforme de forage, deux robots ouvriers sur chenilles découpent au **laser** le contour d'un bloc veiné
+    d'exotique dans la paroi du fond. La saignée rougeoie puis refroidit.
+  - Chaque robot glisse ses deux doigts dans la saignée, arrache le bloc et le pose dans la **benne**. La benne monte sur ses
+    rails vers la surface (Entrepôt ou Raffinerie), puis redescend vide.
+  - La plateforme **descend d'un étage**, et dessous, le tambour de forage ronge le fond du puits.
+  - Les niches laissées par les blocs remontent avec la paroi. Tout est calculé dans le repère de la plateforme, et la paroi
+    se répète d'un étage à l'autre : la boucle ne se voit pas (vérifié en pixels).
+  - Question ouverte : Q-ANI9 (le geste « laser puis arrachage » est-il le bon ?).
+- **Recycleur** :
+  - La pince à crochets pivotants, qui traversait le bac, est remplacée par **deux mors qui coulissent**. Chaque mor a un
+    berceau entaillé qui porte un tourillon par-dessous. La pince s'ouvre complètement avant que le bras remonte.
+  - Les points et nuages dessinés par-dessus l'image sont supprimés. Les déchets qui tombent du bac et les éclats dans la
+    goulotte sont de **vrais objets 3D**, et le bac se vide face à la caméra.
+  - Allure futuriste, dans la ligne du Constructeur (D1219) : broyeur et presse en panneaux graphite, liserés néon froid,
+    écran de contrôle sur la presse, bandes néon le long du bras et anneau néon au pied.
+- **Compilation** (à froid) : Excavation 1,6 s, Recycleur 3,0 s, Raffinerie 2,5 s.

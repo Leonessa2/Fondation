@@ -40,6 +40,7 @@
   import Reglage from './Reglage.svelte';
   import ResumeLignes from './ResumeLignes.svelte';
   import Stockage from './Stockage.svelte';
+  import SceneFonctionnement from './SceneFonctionnement.svelte';
 
   // `onglet` (D558, PC) : la page a des onglets, on n'affiche que cette partie, sans cadre.
   // D917 : `ouvrir` ouvre un autre onglet (le résumé ouvre la sous-page d'une ligne) ; `toutes` (prise en main, sans
@@ -79,6 +80,9 @@
     portrait.statut === 'danger' ? TEINTES.danger.point : portrait.statut === 'attention' ? TEINTES.attention.point : '#5fe0a0',
   );
   const machine = $derived(vue.bilan.machines[id]);
+  /** D1142 (Lot 21, D1220) : la scène animée en tête du Fonctionnement, pour les bâtiments de la chaîne qui en ont une. */
+  const SCENES: Partial<Record<string, 'o' | 'sf' | 'sc'>> = { fonderie: 'o', faconneuse: 'sf', constructeur: 'sc' };
+  const scene = $derived(seule === null ? SCENES[id] : undefined);
   /** Le mot d'état, dans le titre de la partie État. */
   const statut = $derived(
     machine && machine.debit_h <= 0 && portrait.statut === 'ok'
@@ -115,7 +119,12 @@
 {#snippet fonction()}
       {#if onglet === null}<p class="role">{roles[id].role}</p>{/if}
       <div class="sous-parties">
-        {#if resume}
+        {#if id === 'constructeur'}
+          <!-- D1142 : le mini-jeu du Constructeur n'est pas défini (Q-ING73) : l'encart de la maquette, puis la scène. -->
+          <div class="a-definir" role="status"><i></i><b>{t.a_definir}</b><span>{t.a_definir_constructeur}</span></div>
+        {/if}
+        {#if scene}<SceneFonctionnement cle={scene} coule={scene === 'o' && (machine?.debit_h ?? 0) > 0} />{/if}
+        {#if id === 'constructeur'}<!-- rien à régler pour l'instant -->{:else if resume}
         <ResumeLignes {vue} batiment={id} {ouvrir} />
         {:else if id === 'foreuse'}<Lignes {vue} />{:else if id === 'commandement'}<Operateurs {vue} />{:else}<Cases {vue} batiment={id} />{/if}
         <!-- D1124 : sans onglets (prise en main, téléphone), les lignes de la Façonneuse l'une sous l'autre (règle D869). -->
@@ -162,6 +171,30 @@
 </div>
 
 <style>
+  /* D1142 : l'encart orange « À définir » de la maquette d'ingénierie (.pb-etat.orange). */
+  .a-definir {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 46px;
+    padding: 8px 18px;
+    background: rgba(255, 181, 71, 0.08);
+    border: 1px solid rgba(255, 181, 71, 0.45);
+    font-size: 15px;
+    color: #c9dbef;
+  }
+  .a-definir i {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ffb547;
+  }
+  .a-definir b {
+    font-weight: 600;
+    color: #ffb547;
+  }
   .recherche-chantier {
     margin: 10px 0 0;
     padding: 8px 12px;

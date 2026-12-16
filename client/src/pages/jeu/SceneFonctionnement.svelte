@@ -1,0 +1,105 @@
+<script lang="ts">
+  // D1142 (Lot 21, applique D1220) : la scène animée en tête de l'onglet Fonctionnement (Fonderie, Façonneuse,
+  // Constructeur), portée telle quelle de la maquette d'ingénierie v48. L'image fixe s'affiche tout de suite ; le moteur
+  // (lib/scenes/moteur.js, environ 40 Ko compressés) n'est chargé qu'à la première ouverture, et le rendu 3D remplace
+  // l'image dès qu'il est prêt. La qualité se choisit seule par mesure (bouton en haut à droite pour la forcer) ; en
+  // quittant la page, le contexte WebGL est libéré. PROVISOIRE (Q-K223) : avec « animations réduites », l'image fixe.
+  import { onMount } from 'svelte';
+  import type { CleScene } from '../../lib/scenes/moteur';
+  import imageO from '../../images/scenes/scene-o.webp';
+  import imageSf from '../../images/scenes/scene-sf.webp';
+  import imageSc from '../../images/scenes/scene-sc.webp';
+
+  let { cle, coule = false }: { cle: CleScene; coule?: boolean } = $props();
+
+  const IMAGES: Partial<Record<CleScene, string>> = { o: imageO, sf: imageSf, sc: imageSc };
+  let hote: HTMLDivElement;
+  let moteur: typeof import('../../lib/scenes/moteur') | null = $state(null);
+
+  $effect(() => {
+    // La Fonderie coule quand elle produit (lingot de fer, le poste par défaut de la maquette).
+    moteur?.regler('lingot', 'fer', coule);
+  });
+
+  onMount(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let fini = false;
+    let image = 0;
+    const scene = cle;
+    import('../../lib/scenes/moteur').then((m) => {
+      if (fini) return;
+      moteur = m;
+      m.regler('lingot', 'fer', coule);
+      // `?cyc=0.42` dans l'adresse fige le cycle, comme dans la maquette, pour comparer des captures.
+      const cyc = new URLSearchParams(location.search).get('cyc');
+      m.figer(cyc === null ? null : Number(cyc));
+      hote.replaceChildren(m.creer(scene, IMAGES[scene] ?? ''));
+      const boucle = (t: number) => {
+        m.dessiner(scene, t);
+        image = requestAnimationFrame(boucle);
+      };
+      image = requestAnimationFrame(boucle);
+    });
+    return () => {
+      fini = true;
+      cancelAnimationFrame(image);
+      moteur?.liberer(scene);
+    };
+  });
+</script>
+
+<div class="sc-bloc">
+  <div class="hote" bind:this={hote}>
+    <img src={IMAGES[cle]} alt="" width="1396" height="404" />
+  </div>
+</div>
+
+<style>
+  .sc-bloc {
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: #03070d;
+  }
+  .hote,
+  .hote img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1396 / 404;
+  }
+  /* Le cadre du moteur (maquette v48, .sc-bloc .fo-vue). */
+  .hote :global(.fo-vue) {
+    position: relative;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1396 / 404;
+    background: #03070d;
+    overflow: hidden;
+  }
+  .hote :global(.fo-vue canvas) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .hote :global(.fo-qual) {
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    z-index: 2;
+    font: 600 11px Rajdhani, sans-serif;
+    letter-spacing: 0.04em;
+    color: rgba(143, 176, 211, 0.75);
+    background: rgba(3, 7, 13, 0.6);
+    border: 1px solid rgba(143, 176, 211, 0.2);
+    padding: 2px 8px;
+    cursor: pointer;
+  }
+  .hote :global(.fo-qual:hover) {
+    color: #cfe3f7;
+    border-color: rgba(143, 176, 211, 0.5);
+  }
+</style>

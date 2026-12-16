@@ -17,7 +17,8 @@ pub enum Ligue {
     Logistic,
 }
 
-/// Les 16 bâtiments communs d'une base (BIBLE §5.4.2 ; D979 : l'Atelier des véhicules ; D983 : la Bourse).
+/// Les 17 bâtiments communs d'une base (BIBLE §5.4.2 ; D979 : l'Atelier des véhicules ; D983 : la Bourse ; D1142 : le
+/// Constructeur).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, TS)]
 #[ts(export)]
 #[serde(rename_all = "snake_case")]
@@ -32,6 +33,9 @@ pub enum IdBatiment {
     Raffinerie,
     Fonderie,
     Faconneuse,
+    /// D1142 (Lot 21, D1220) : le dernier maillon de la chaîne (Fonderie › Façonneuse › Assembleuse › Constructeur) ; son
+    /// mini-jeu n'est pas encore défini (Q-ING73) : il ne produit rien.
+    Constructeur,
     /// L'ancien Atelier (D546).
     Chantier,
     /// D979 (Jonathan, N1 : « Atelier, comme le Chantier mais pour les véhicules ») : il accélère les améliorations des
@@ -58,6 +62,7 @@ impl IdBatiment {
             IdBatiment::Raffinerie => "raffinerie",
             IdBatiment::Fonderie => "fonderie",
             IdBatiment::Faconneuse => "faconneuse",
+            IdBatiment::Constructeur => "constructeur",
             IdBatiment::Chantier => "chantier",
             IdBatiment::AtelierVehicules => "atelier_vehicules",
             IdBatiment::Fusionneur => "fusionneur",
@@ -67,7 +72,7 @@ impl IdBatiment {
         }
     }
 
-    pub const TOUS: [IdBatiment; 16] = [
+    pub const TOUS: [IdBatiment; 17] = [
         IdBatiment::Commandement,
         IdBatiment::Centrale,
         IdBatiment::TourDrones,
@@ -78,6 +83,7 @@ impl IdBatiment {
         IdBatiment::Raffinerie,
         IdBatiment::Fonderie,
         IdBatiment::Faconneuse,
+        IdBatiment::Constructeur,
         IdBatiment::Chantier,
         IdBatiment::AtelierVehicules,
         IdBatiment::Fusionneur,
@@ -103,6 +109,7 @@ impl<'de> Deserialize<'de> for IdBatiment {
             Raffinerie,
             Fonderie,
             Faconneuse,
+            Constructeur,
             #[serde(alias = "atelier")]
             Chantier,
             AtelierVehicules,
@@ -122,6 +129,7 @@ impl<'de> Deserialize<'de> for IdBatiment {
             Lu::Raffinerie => IdBatiment::Raffinerie,
             Lu::Fonderie => IdBatiment::Fonderie,
             Lu::Faconneuse => IdBatiment::Faconneuse,
+            Lu::Constructeur => IdBatiment::Constructeur,
             Lu::Chantier => IdBatiment::Chantier,
             Lu::AtelierVehicules => IdBatiment::AtelierVehicules,
             Lu::Fusionneur => IdBatiment::Fusionneur,

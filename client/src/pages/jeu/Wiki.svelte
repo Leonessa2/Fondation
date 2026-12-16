@@ -19,6 +19,7 @@
   const nomHautFait = (id: string) => (textes.jeu.dossier.hauts_faits as Record<string, { nom: string }>)[id]?.nom ?? id;
   import type { Roche } from '../../types/Roche';
   import imagePompe from '../../images/cen_pompe.webp';
+  import sceneConstructeur from '../../images/scenes/scene-sc.webp';
   import imageGaz from '../../images/obj_gaz.jpg';
   import imageMunitions from '../../images/obj_munitions.jpg';
 
@@ -453,7 +454,7 @@
     <p class="note">
       <b>Places de bâtiments</b> (D855) : {c.batiments.regles.places_base} places au départ, une de plus tous les
       {c.batiments.regles.places_niveaux} niveaux du Commandement. Les bâtiments <b>préinstallés</b> y comptent et ne se désinstallent pas.
-      La Fonderie, le Recycleur, l’Atelier et la Bourse s’achètent <b>en kit</b> chez Agency, à la Métropole (D984 : l’Office des bâtiments de la Capitale n’existe plus) ; la Façonneuse et le Fusionneur sont des
+      La Fonderie, le Recycleur, l’Atelier et la Bourse s’achètent <b>en kit</b> chez Agency, à la Métropole (D984 : l’Office des bâtiments de la Capitale n’existe plus) ; la Façonneuse, le Constructeur et le Fusionneur sont des
       bâtiments de ligue (kit réservé aux Workers, provisoire). Le kit arrive par cargo à l’Entrepôt ; un clic dessus l’installe s’il reste une
       place. Un bâtiment en kit se désinstalle au niveau 0, vide : son kit revient à l’Entrepôt. La Tour de drones (retirée de l’interface pour l’instant, D913) ne prend pas de place en
       attendant son rôle.
@@ -954,6 +955,15 @@
         .map((r) => `${r.entrees.map((e) => `${nombre(e.quantite)} ${nomObjet(e.objet)}`).join(' + ')} → ${nombre(r.quantite)} ${nomObjet(r.sortie)}`)
         .join(' · ')}.
       La Façonneuse ne chauffe pas (D1126 : seule la Centrale chauffera, quand la température existera).
+    </p>
+    <img class="banniere" src={sceneConstructeur} alt="" loading="lazy" />
+    <p class="note">
+      <b>Constructeur</b> (D1142, D1220) : le dernier maillon de la chaîne Fonderie › Façonneuse › Assembleuse › Constructeur. Il
+      construit les objets les plus complexes (tourelles de combat, missiles, châssis, dont celui du train), avec de nombreuses pièces
+      électroniques. En kit chez Agency (ligue Worker), {nombre(c.batiments.batiment.find((b) => b.id === 'constructeur')?.c0_mw ?? 0)} MW.
+      Son mini-jeu, ses lignes et ses recettes ne sont pas encore définis : il ne produit rien pour l’instant. Son onglet Fonctionnement
+      montre comment il fonctionne, comme ceux de la Fonderie et de la Façonneuse : une scène animée en 3D, qui choisit sa qualité
+      selon l’ordinateur (bouton en haut à droite pour la forcer) et montre une image fixe sur les petites configurations.
     </p>
     <p class="note">
       <b>Épaves des événements</b> (D977) : le butin, le même pour tous sur la carte, se ramasse à la mesure du colon, comme les

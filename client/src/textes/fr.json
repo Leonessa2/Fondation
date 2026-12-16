@@ -523,6 +523,10 @@
         "role": "Transforme les lingots en pièces.",
         "ordre": "La Façonneuse donne une forme à ce qui n’en avait pas. On ne l’interrompt pas avant la fin de sa pièce."
       },
+      "constructeur": {
+        "nom": "Constructeur",
+        "role": "Construit les objets les plus complexes (tourelles de combat, missiles, châssis), avec de nombreuses pièces électroniques."
+      },
       "chantier": {
         "nom": "Chantier",
         "role": "Fait baisser le temps et le coût des améliorations de la base ; son équipe de maintenance la répare ; ses modules lui ouvrent des fonctions (la presse fabrique des pièces).",
@@ -756,6 +760,7 @@
       "kit_fonderie": "Fonderie (kit)",
       "kit_recycleur": "Recycleur (kit)",
       "kit_faconneuse": "Façonneuse (kit)",
+      "kit_constructeur": "Constructeur (kit)",
       "kit_fusionneur": "Fusionneur (kit)",
       "kit_atelier": "Atelier (kit)",
       "kit_bourse": "Bourse (kit)",
@@ -3616,6 +3621,8 @@
       "objectif_deplier": "Déplier « À faire »"
     },
     "page_batiment": {
+      "a_definir": "À définir",
+      "a_definir_constructeur": "Le mini-jeu du Constructeur, ses lignes et ses réglages ne sont pas encore définis. Cette page montre comment il fonctionne.",
       "chiffres": {
         "energie": "Énergie",
         "consommee": "consommée",
@@ -4863,6 +4870,7 @@
         "raffinerie": "Garde ce qu’on lui charge (minerai brut, roches) et ce qui en sort (minerais, déchets).",
         "fonderie": "Garde les minerais à fondre et les lingots fondus.",
         "faconneuse": "Garde les lingots à façonner et ce qui en sort.",
+        "constructeur": "Gardera les pièces à monter et ce qui en sort (mini-jeu à venir).",
         "chantier": "Garde les matières de la presse et les pièces fabriquées.",
         "fusionneur": "Garde les équipements à fusionner et ceux qui en sortent.",
         "atelier_vehicules": "Pas de stockage : il travaille sur les véhicules du Spatioport.",
@@ -5077,6 +5085,7 @@
         "raffinerie": "roches brutes et roches mixtes",
         "fonderie": "ressources, plans de fonderie, minerai exotique",
         "faconneuse": "sorties de fonderie, plans de façonneuse",
+        "constructeur": "rien pour l’instant (mini-jeu à venir)",
         "chantier": "outils",
         "fusionneur": "composants de véhicule (communs, terrestres et aériens)",
         "atelier_vehicules": "rien : il accélère les améliorations des véhicules",

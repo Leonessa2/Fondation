@@ -93,7 +93,7 @@
 - **D918 (11/12)** : couvée sans la liste de toutes les couvées, un clic ouvre le Superviseur, un camp de marché noir à chaque marée ; Q-K143.
 - **D919, D922 (11/12) : audits en autonomie** (pages à 1366, 1280 et 375 px, accessibilité, code et textes morts, questions dépassées).
 - **D920 (11/12) : D850 codé**, repérage selon le projet « Radars des Superviseurs » (15 % puis +7 par niveau) ; Q-K144. **D921** : le simulateur vide l'Excavation (niveaux au jour 90 : 40 à 51). **D923** : point orange sur l'onglet d'une ligne à l'arrêt. **D924** : « Lever les délais » dans `/admin`, texte du refus « commande fermée ».
-- Prochaine décision : **D1142**, à la fin de `DECISIONS-D1100-D1199_code.md` (Jonathan a donné D1100–D1199 à Code le 14/12 ; D999 laissée libre) ; prochaine question : **Q-K223** (à la fin de `QUESTIONS-code.md`). Toujours vérifier par grep juste avant d'écrire.
+- Prochaine décision : **D1143**, à la fin de `DECISIONS-D1100-D1199_code.md` (Jonathan a donné D1100–D1199 à Code le 14/12 ; D999 laissée libre) ; prochaine question : **Q-K224** (à la fin de `QUESTIONS-code.md`). Toujours vérifier par grep juste avant d'écrire.
 - Ouvert : Q-K97 (« sur place », portée de l'eau, police) ; Q-K98 (zones des étrangers : alerte aux habitants, interception par les joueurs) ; Q-K99 (heure des commandes, livraison depuis une escale) ; Q-K100 (délai d'entrée d'une ligne) ; Q-K101 (commandes à la Capitale) ; Q-K102 (véhicules : vitesses, noms, prix, Buggy) ; Q-K103 (tourelles : familles, Essaim, équilibre) ; Q-K104 (Essaim : noms, attaques, apparition) ; Q-K116 (case « Minerai » de la barre du haut) ; Q-K117 (chiffres des Essaims, sort des colons d'une planète perdue) ; Q-K118 à Q-K121 (équilibrage relevé par le simulateur, D871) ; Q-K127, Q-K128 (cartes à 12 états, 9 planètes à ouvrir, D893) ; Q-K129 à Q-K154, Q-K158 à Q-K170 (hordes de l'Essaim, D895, D896, D900–D962 ; réponses du 11/12 en D931 ; Q-K138 tranchée par D911, Q-K140 remplacée par Q-K141) ; attendent Jonathan : unités drones et Buggy redessiné (Sprites), Alliances (Q-K69), gain des grades (Q-K71). L'argent et les 6 exotiques ont une image libre provisoire ; les vraies images dans le style du jeu restent à produire (`IMAGES-A-PRODUIRE.md`).
 
 ## Messages des Cartes encore dans LaPoste (vérifiés le 08/12)
@@ -104,6 +104,14 @@
 ## Lot 20 : la Façonneuse (16/12, go de Jonathan)
 - **FAIT (D1124)** : moteur `moteur::faconneuse` (22 montages = référence v27), lignes sauvegardées (`SauvegarderLigne`, recette `ligne:N`), page de montage = la maquette dans un cadre (`client/public/faconneuse/`, régénérée par `node outils/faconneuse-montage.cjs` après chaque mise à jour de la maquette ; `outils/faconneuse-exporter.cjs` pour `donnees/faconneuse.toml` et les exemples). Questions Q-K210, Q-K211.
 - Le brief : `docs/BRIEF-FACONNEUSE.md` (préparé par l’Atelier d’idées) : lignes programmables de la Façonneuse d’après la maquette v27 (D398 : sortie rejet, Formeuse aux dimensions exactes ; tests = `outils/reference-v27.json`, 22 montages ; v23 périmée) (`maquettes/atelier-idees/ingenierie/`), moteur à porter en Rust avec les 22 montages de `outils/reference-v27.json` comme tests. L’Assembleuse n’est pas dans ce lot (recettes en refonte) : garder les recettes d’assemblage actuelles (munitions, modules) en état de marche. Questions à poser : section 7 du brief.
+
+## ~~Lot 21~~ **codé le 16/12 (D1142)** : scènes animées du Fonctionnement et bâtiment Constructeur (16/12, demande de Jonathan, D1220)
+- Le brief : `docs/BRIEF-SCENES-FONCTIONNEMENT.md` (préparé par l’Atelier d’idées) d’après la maquette v48 (`maquettes/atelier-idees/ingenierie/`, version 1797443825-94fa).
+- Porter le moteur des scènes 3D, en module chargé à la demande, avec la qualité choisie par mesure, l’image fixe et la pause hors de l’écran.
+- Afficher les scènes en tête du Fonctionnement de la Fonderie, de la Façonneuse et du Constructeur.
+- **Créer le bâtiment Constructeur** : kit, données, page avec l’encart « À définir » et la scène ; il ne produit rien pour l’instant (Q-ING73).
+- Assembleuse : scène portée mais non branchée.
+- Questions à poser : section 7 du brief.
 
 ## Prochaine étape (décisions de Jonathan du 08/12, D844 à D853)
 - ~~D844~~ **codé le 08/12** : ligne de vue (D326), chance de repérage, sonar et interception des pillards, approche des vendeurs, page Saut (Q-K105).

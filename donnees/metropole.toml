@@ -752,6 +752,13 @@ compagnie = "agency"
 ligue = "worker"
 achat = 5000.0
 
+# D1142 : le Constructeur, comme la Façonneuse. PROVISOIRE (Q-K223) : vendeur, ligue, prix.
+[[article]]
+objet = "kit_constructeur"
+compagnie = "agency"
+ligue = "worker"
+achat = 5000.0
+
 [[article]]
 objet = "kit_fusionneur"
 compagnie = "agency"

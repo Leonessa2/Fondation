@@ -13,6 +13,8 @@ export const TOUS_BATIMENTS: IdBatiment[] = [
   'raffinerie',
   'fonderie',
   'faconneuse',
+  // D1142 : le Constructeur, dernier maillon de la chaîne (mini-jeu à venir).
+  'constructeur',
   'chantier',
   'atelier_vehicules',
   'fusionneur',

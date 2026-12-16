@@ -168,6 +168,19 @@ recharge = 1.0
 stockage_kg = 800.0
 objet = "kit_faconneuse"
 
+# D1142 (Lot 21, D1220 : « il faut créer le Constructeur ») : le dernier maillon de la chaîne ; en kit, comme la Façonneuse.
+# Son mini-jeu, ses lignes et ses recettes ne sont pas définis (Q-ING73) : il ne produit rien pour l'instant.
+# PROVISOIRE (Q-K223) : énergie, prix et stockage de la Façonneuse.
+[[batiment]]
+id = "constructeur"
+famille = "industrie"
+role = "autre"
+c0_mw = 12.0
+base_tx = 350.0
+recharge = 1.0
+stockage_kg = 800.0
+objet = "kit_constructeur"
+
 [[batiment]]
 id = "chantier"
 famille = "craft"
