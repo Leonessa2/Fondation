@@ -7,6 +7,7 @@
   //                           au même style, séparées par un trait ;
   //   Stockage (violet)     : ce qu'il garde, le poids dans le titre ;
   //   Fiche technique (gris): les chiffres de détail, repliés comme un menu.
+  import { jeu } from '../../lib/base.svelte';
   import { A_LIGNES, type Portrait, PRODUCTION, TEINTES } from '../../lib/batiments';
   import { nombre, poids } from '../../lib/format';
   import { TUTO } from '../../lib/visio.svelte';
@@ -83,6 +84,8 @@
   /** D1142 (Lot 21, D1220) : la scène animée en tête du Fonctionnement, pour les bâtiments de la chaîne qui en ont une. */
   const SCENES: Partial<Record<string, 'o' | 'sf' | 'sc'>> = { fonderie: 'o', faconneuse: 'sf', constructeur: 'sc' };
   const scene = $derived(seule === null ? SCENES[id] : undefined);
+  /** D1144 : le moule et le métal de la coulée en cours à la Fonderie. */
+  const coulee = $derived(jeu.catalogue!.production.fonderie.recette.find((r) => r.id === vue.etat.fonderie?.recette) ?? null);
   /** Le mot d'état, dans le titre de la partie État. */
   const statut = $derived(
     machine && machine.debit_h <= 0 && portrait.statut === 'ok'
@@ -123,7 +126,7 @@
           <!-- D1142 : le mini-jeu du Constructeur n'est pas défini (Q-ING73) : l'encart de la maquette, puis la scène. -->
           <div class="a-definir" role="status"><i></i><b>{t.a_definir}</b><span>{t.a_definir_constructeur}</span></div>
         {/if}
-        {#if scene}<SceneFonctionnement cle={scene} coule={scene === 'o' && (machine?.debit_h ?? 0) > 0} />{/if}
+        {#if scene}<SceneFonctionnement cle={scene} coule={scene === 'o' && (machine?.debit_h ?? 0) > 0} moule={coulee?.moule ?? 'lingot'} metal={coulee?.sortie.endsWith('cuivre') ? 'cuivre' : 'fer'} />{/if}
         {#if id === 'constructeur'}<!-- rien à régler pour l'instant -->{:else if resume}
         <ResumeLignes {vue} batiment={id} {ouvrir} />
         {:else if id === 'foreuse'}<Lignes {vue} />{:else if id === 'commandement'}<Operateurs {vue} />{:else}<Cases {vue} batiment={id} />{/if}

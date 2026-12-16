@@ -9,6 +9,8 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 - **Q-K208 · Réparation des bastions (D1121).** Chaque point d'état coûte 1 500 plaques (la Capitale en envoie 200 / h) : ça te va ? Les autres infrastructures se réparent-elles en 6 à 9 h sans coût ? 500 plaques par jour et par joueur, bon repère ?
 - **Q-K209 · Soutien des structures (D1123).** Une prime ou du civisme pour le soutien d'un bastion ? Les soutiens défendent-ils aussi les Superviseurs contre les hordes ?
 - **Q-K210 · Chiffres de la Façonneuse (D1124).** Un cube = 1/16 kg ? D'où viennent les machines et les moules (enseigne ou Workers) ? Une coulée = un lingot ? Les temps des pièces ?
+- **Q-K226 · Moules de la Fonderie (D1144).** D’où viennent le disque, le carré, l’étoile et le moulin, et à quel prix ?
+- **Q-K225 · Le Bazar (D1145).** Nom, image, et quelle compagnie pour chaque famille plus tard.
 - **Q-K224 · Équilibrage sur 90 jours (D1143).** Plaques et fil chez AstroCasse (15 et 25 TX), inspection à 0,05, joueur occasionnel sans lingots, TX sans emploi.
 - **Q-K223 · Constructeur et scènes du Fonctionnement (D1142).** Énergie, prix, stockage, vendeur du kit ; réglage dans les Options ; animations réduites.
 - **Q-K222 · Planètes pleines et systèmes (D1141).** 150 colons par planète, groupes et ordre des systèmes suivants, place libérée par un compte inactif ?

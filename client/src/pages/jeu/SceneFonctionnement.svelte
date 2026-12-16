@@ -10,15 +10,21 @@
   import imageSf from '../../images/scenes/scene-sf.webp';
   import imageSc from '../../images/scenes/scene-sc.webp';
 
-  let { cle, coule = false }: { cle: CleScene; coule?: boolean } = $props();
+  // D1144 : le poste de coulée montre le moule et le métal de la recette choisie à la Fonderie.
+  let {
+    cle,
+    coule = false,
+    moule = 'lingot',
+    metal = 'fer',
+  }: { cle: CleScene; coule?: boolean; moule?: string; metal?: string } = $props();
 
   const IMAGES: Partial<Record<CleScene, string>> = { o: imageO, sf: imageSf, sc: imageSc };
   let hote: HTMLDivElement;
   let moteur: typeof import('../../lib/scenes/moteur') | null = $state(null);
 
   $effect(() => {
-    // La Fonderie coule quand elle produit (lingot de fer, le poste par défaut de la maquette).
-    moteur?.regler('lingot', 'fer', coule);
+    // La Fonderie coule quand elle produit, dans le moule et le métal de sa recette.
+    moteur?.regler(moule, metal, coule);
   });
 
   onMount(() => {
@@ -29,7 +35,7 @@
     import('../../lib/scenes/moteur').then((m) => {
       if (fini) return;
       moteur = m;
-      m.regler('lingot', 'fer', coule);
+      m.regler(moule, metal, coule);
       // `?cyc=0.42` dans l'adresse fige le cycle, comme dans la maquette, pour comparer des captures.
       const cyc = new URLSearchParams(location.search).get('cyc');
       m.figer(cyc === null ? null : Number(cyc));

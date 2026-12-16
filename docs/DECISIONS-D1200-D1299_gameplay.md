@@ -467,3 +467,69 @@ maquette animations-batiments v5, version 1797444939-96d9.
   - Allure futuriste, dans la ligne du Constructeur (D1219) : broyeur et presse en panneaux graphite, liserés néon froid,
     écran de contrôle sur la presse, bandes néon le long du bras et anneau néon au pied.
 - **Compilation** (à froid) : Excavation 1,6 s, Recycleur 3,0 s, Raffinerie 2,5 s.
+
+**D1223 · 16/12/2026 · Excavation : le monte-charge** (Jonathan, sur le forage de D1222 : « j'imagine ça plutôt avec un
+monte-charge rond géant dont on ne voit pas les extrémités, qui descend le long des parois, où des SCV détachent des parois et
+chargent dans un conteneur déjà bien plein qui se trouve au premier plan au milieu du monte-charge et dont on ne voit que la
+moitié. Conditions éreintantes et dangereuses, lumière qui vient du haut, plateforme peu éclairée, vieille, rouillée ») —
+maquette animations-batiments v6, version 1797446904-60a0. Remplace la scène de forage de D1222 ; le Recycleur de D1222 reste.
+- **Le lieu** :
+  - un puits rond géant, vu depuis son monte-charge ;
+  - le monte-charge est un plateau rond, rouillé et peu éclairé, dont on ne voit pas les bords ;
+  - il descend sur deux rails à crémaillère scellés dans la paroi, avec un chariot et une lampe orange qui grésille sur chaque rail ;
+  - la lumière tombe du haut du puits.
+- **Le travail** : deux robots ouvriers à chenilles, au dessin original, dans l'esprit d'un engin de chantier piloté (pas
+  une copie du SCV) :
+  - chacun creuse au marteau-piqueur une saignée autour d'un bloc veiné ;
+  - il glisse sa pince dans la saignée, arrache le bloc, recule et fait demi-tour ;
+  - il jette le bloc dans le conteneur plein, au premier plan et coupé à moitié par le cadre ;
+  - le bloc roule sur le tas vers la moitié cachée du conteneur.
+- **Le danger** : les éclats du marteau et quelques cailloux tombés d'en haut passent dans le vide entre le plateau et la paroi.
+- **Puis** le monte-charge descend d'un étage. Les niches déjà prises remontent avec la paroi, qui se répète d'un étage à
+  l'autre ; la boucle ne se voit pas (vérifié en pixels).
+- **Préparation du rendu** : environ 2,8 s, au niveau des autres scènes.
+- **Question ouverte** : Q-ANI9 (comment le conteneur plein est évacué).
+
+**D1224 · 16/12/2026 · Excavation : plus sombre, plus futuriste** (Jonathan, sur D1223 : « va falloir augmenter la qualité et
+les rendre plus futuristes, et l'ambiance doit être sombre et angoissante ») — maquette animations-batiments v7, version
+1797447311-6e6c. Le déroulé de D1223 ne change pas.
+- **Robots** :
+  - carapace graphite à panneaux, plaques d'épaules jaunes et noires usées ;
+  - visière, liserés de néon froid sur le corps, les bras et les chenilles ;
+  - pile d'énergie à anneaux lumineux dans le dos ;
+  - marteau à impulsion dont les bobines s'allument à chaque coup.
+- **Ambiance** :
+  - paroi presque noire et ruisselante ;
+  - lumière pâle qui tombe de très haut, dans une brume légère ;
+  - le plateau est éclairé surtout par les lampes des robots ;
+  - plateau en tôles graphite rouillées, néons de guidage à moitié morts, lampe orange qui grésille ;
+  - lueur des veines dans le vide sous le plateau ;
+  - conteneur blindé graphite avec un liseré de néon dont un segment est mort.
+- **Préparation du rendu** : environ 2,9 s, au niveau du Recycleur. La boucle reste invisible (vérifié en pixels).
+
+**D1225 · 16/12/2026 · Raffinerie et Recycleur dans la même ambiance que l'Excavation** (Jonathan : « fais les autres
+pages », après D1224) — maquette animations-batiments v8, version 1797447752-5534. Le déroulé des deux scènes ne change pas.
+- **Décor commun** : sol et murs de la halle deux fois plus sombres, bandes de danger usées et écaillées.
+- **Machines** :
+  - carénages en graphite à panneaux, avec des restes de peinture jaune écaillée (concasseur, crible, trieuse, broyeur, presse) ;
+  - plus de doré ;
+  - le bras du Recycleur passe en graphite, seule sa tourelle garde un jaune terni.
+- **Lumière** :
+  - brume plus dense dans les faisceaux ;
+  - une lampe froide vacille de temps en temps ;
+  - un éclairage orangé de service s'ajoute aux néons froids.
+- **Préparation du rendu** : mesurée à environ 3 à 3,4 s sur ce PC, chargé ; à la même heure, l'Excavation, que ce lot
+  ne touche pas, passait elle aussi de 2,9 à 3,3 s. Les boucles restent invisibles (vérifié en pixels).
+
+**D1226 · 16/12/2026 · Scène animée de la Centrale, au charbon** (Jonathan : « Oui, la Centrale », puis « Le charbon ») —
+maquette animations-batiments v9, version 1797448157-ddc2. Une ligne de la salle des machines, d'après GAMEPLAY-BATIMENTS.md,
+dans la même ambiance sombre que l'Excavation.
+- **Pompes** : deux pompes à pistons (bielle, manivelle, volant) au-dessus du puits de la nappe, sous une grille ; l'eau file
+  le long du mur dans un tuyau à section vitrée.
+- **Chaudière** : le charbon descend du silo dans la trémie, la grille à chaîne l'emmène dans le foyer ; par le hublot, les
+  morceaux s'embrasent puis finissent en cendres. Le feu est la seule lumière chaude et il bat sur la salle.
+- **Turbine** : carter ouvert sous une grille, cinq étages d'ailettes qui tournent, alternateur aux bobines de néon froid ;
+  le courant repart par des conduits rigides dans le sol.
+- Aucune jauge ni aucun chiffre : la température reste à imaginer ensemble (D995). Boucle de 12 s vérifiée en pixels,
+  préparation du rendu 1,9 s.
+- À valider : Q-ANI10 (une scène par combustible ?), Q-ANI11 (montrer autant de lignes que le joueur en a posé ?).

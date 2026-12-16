@@ -28,7 +28,10 @@
   const marche = $derived(ligneEnMarche(vue) === seule);
   const parCoulee = $derived(l ? piecesParCoulee(l) : 0);
   const temps = $derived(l ? tempsCoulee(catalogue, vue, l) : null);
-  const lingot = $derived(l ? `lingot_${l.montage.metal}` : '');
+  // D1144 : la coulée du moule de la ligne (le lingot, ou « coulee_disque_fer »…), comme le moteur.
+  const lingot = $derived(
+    l ? (l.montage.moule === 'lingot' ? `lingot_${l.montage.metal}` : `coulee_${l.montage.moule}_${l.montage.metal}`) : '',
+  );
   const lingots = $derived(l ? Math.floor(dansBatiment(vue, 'faconneuse', lingot) + 1e-9) : 0);
   let voulu = $state(24);
   const n = $derived(Math.max(0, Math.min(lingots, Math.floor(voulu || 0))));

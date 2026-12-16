@@ -23,20 +23,20 @@ Les rôles ci-dessous sont ceux du jeu. Ce que montre chaque scène est **à pro
 | Bâtiment | Rôle dans le jeu | Statut |
 |---|---|---|
 | Commandement | Le cerveau de la base : Aide de camp et opérateurs donnent le CPU | à faire |
-| Centrale | Produit l'énergie (pompes → chaudière → turbine, GAMEPLAY-BATIMENTS.md) | à faire |
+| Centrale | Produit l'énergie (pompes → chaudière → turbine, GAMEPLAY-BATIMENTS.md) | maquette v9 (D1226) : une ligne au charbon, sombre, à valider |
 | Tour de drones | Fabrique et loge les drones | à faire |
 | Entrepôt | Stocke tout, au poids | à faire |
 | Quai | Charge et décharge les vaisseaux | à faire |
 | Spatioport | Accueille les vaisseaux | à faire |
-| Excavation (foreuse) | Ses robots extraient des roches brutes | maquette v5 (animations-batiments, D1222) : forage, à valider |
-| Raffinerie | Roches brutes → minerais, déchets miniers, pertes | maquette v4 (animations-batiments, D1221), à valider |
+| Excavation (foreuse) | Ses robots extraient des roches brutes | maquette v7 (animations-batiments, D1223–D1224) : monte-charge sombre et futuriste, à valider |
+| Raffinerie | Roches brutes → minerais, déchets miniers, pertes | maquette v8 (D1225) : resserrée, sombre et futuriste, à valider |
 | Fonderie | Fond un minerai en lingots | **fait** (maquette ingénierie) |
 | Façonneuse | Lingots → pièces | **fait** |
 | (Assembleuse, Constructeur) | Pièces → produits ; objets très complexes (tourelles, missiles) | **faits** |
 | Chantier | Améliorations de la base, équipe de maintenance, presse | à faire |
 | Atelier (véhicules) | Améliorations des équipements des véhicules | à faire |
 | Fusionneur | Fusionne des équipements identiques | à faire |
-| Recycleur | Broie les déchets : un peu de ferraille, le reste en poussière | maquette v5 (D1222) : broie et compacte vers la Fonderie, à valider |
+| Recycleur | Broie les déchets : un peu de ferraille, le reste en poussière | maquette v8 (D1225) : broie et compacte vers la Fonderie, sombre et futuriste, à valider |
 | Bourse | Cours des actions des compagnies (ligue Trader) | à faire |
 | Périmètre | Défend la base (tourelles) | à faire |
 

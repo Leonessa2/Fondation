@@ -620,9 +620,11 @@ export function generationDe(objet: string): { racine: string; generation: numbe
   return { racine: objet.slice(0, coupe), generation: Number(chiffre) };
 }
 
-/** D1124 : les lingots que prennent les lignes de la Façonneuse : ceux des métaux de ses pièces. */
+/** D1124 : les lingots que prennent les lignes de la Façonneuse : ceux des métaux de ses pièces ; D1144 : et les coulées
+ *  des autres moules (« coulee_disque_fer »), comme le moteur. */
 export function lingotDesLignes(catalogue: Donnees, objet: string): boolean {
-  const metal = objet.startsWith('lingot_') ? objet.slice(7) : null;
+  const c = /^coulee_([a-z]+)_([a-z]+)$/.exec(objet);
+  const metal = objet.startsWith('lingot_') ? objet.slice(7) : c && catalogue.faconneuse_lignes.moule.some((m) => m.id === c[1]) ? c[2] : null;
   return metal !== null && catalogue.faconneuse_lignes.piece.some((p) => p.metaux.includes(metal));
 }
 

@@ -462,6 +462,15 @@ export function voitSuperviseurs(vue: { etat: { ligue?: string | null } }): bool
 export function nomObjet(objet: string): string {
   const noms: Record<string, string> = textes.jeu.objets;
   if (noms[objet]) return noms[objet];
+  // D1144 : une coulée de forme de la Fonderie (« coulee_disque_fer » : Coulée disque (fer)).
+  const coulee = /^coulee_([a-z]+)_([a-z]+)$/.exec(objet);
+  if (coulee) {
+    const moule = jeu.catalogue?.faconneuse_lignes.moule.find((m) => m.id === coulee[1])?.nom ?? coulee[1];
+    const metaux: Record<string, string> = textes.jeu.faconneuse.metaux;
+    return textes.jeu.atelier.coulee
+      .replace('{forme}', moule.toLowerCase())
+      .replace('{metal}', metaux[coulee[2]] ?? coulee[2]);
+  }
   // D943 : le plan de Gen II d'un équipement.
   if (objet.startsWith('plan_')) return textes.jeu.modules_ligne.plan.replace('{nom}', nomObjet(`${objet.slice(5)}_2`));
   const coupe = objet.lastIndexOf('_');

@@ -29,27 +29,40 @@
   const catalogue = jeu.catalogue!;
   const p = catalogue.production;
 
-  type Plan = { id: string; sortie: string; parUnite: number; entrees: { objet: string; quantite: number }[]; module?: string; ligue?: string };
+  type Plan = { id: string; sortie: string; parUnite: number; entrees: { objet: string; quantite: number }[]; module?: string; ligue?: string; moule?: string };
   /** Les plans du bâtiment, tous au même format : ce qu'il faut pour une unité fabriquée. */
   const plans = $derived.by((): Plan[] => {
     if (batiment === 'fonderie') {
-      return p.fonderie.recette.map((r) => ({
-        id: r.id,
-        sortie: r.sortie,
-        parUnite: 1,
-        entrees: [{ objet: r.entree, quantite: p.fonderie.minerai_par_lingot }],
-      }));
+      // D1144 : seulement les recettes de la forme choisie (lingot, disque, carré, étoile, moulin).
+      return p.fonderie.recette
+        .filter((r) => (r.moule ?? 'lingot') === forme)
+        .map((r) => ({
+          id: r.id,
+          sortie: r.sortie,
+          parUnite: 1,
+          entrees: [{ objet: r.entree, quantite: p.fonderie.minerai_par_lingot }],
+          moule: r.moule ?? 'lingot',
+        }));
     }
     const liste = batiment === 'faconneuse' ? p.faconneuse.recette : p.chantier.recette;
     return liste.map((r) => ({ id: r.id, sortie: r.sortie, parUnite: r.quantite, entrees: r.entrees, module: r.module, ligue: r.ligue }));
   });
   const machine = $derived(vue.etat[batiment] ?? { recette: null });
+  /** D1144 (Jonathan : « la Fonderie doit me donner un moyen de sélectionner le type de forme qu'elle doit produire en
+   *  sortie ») : les moules de la Façonneuse à lignes ; le lingot toujours, les autres s'il y a le moule à l'Entrepôt. */
+  const MOULES = catalogue.faconneuse_lignes.moule;
+  const moulePossede = (m: string) => m === 'lingot' || (vue.etat.entrepot[`moule_${m}`] ?? 0) >= 1;
+  let formeVue = $state<string | null>(null);
+  const forme = $derived(
+    formeVue ?? p.fonderie.recette.find((r) => r.id === vue.etat.fonderie?.recette)?.moule ?? 'lingot',
+  );
   const choisi = $derived(plans.find((x) => x.id === machine.recette) ?? null);
   let vise = $state<string | null>(null);
   const plan = $derived(plans.find((x) => x.id === (vise ?? machine.recette)) ?? plans[0] ?? null);
   const modules = $derived(vue.etat.modules?.[batiment as IdBatiment] ?? []);
   // D862 : les munitions, aux Workers seulement.
-  const ouvert = (x: Plan) => (!x.module || modules.includes(x.module)) && (!x.ligue || vue.etat.ligue === x.ligue);
+  const ouvert = (x: Plan) =>
+    (!x.module || modules.includes(x.module)) && (!x.ligue || vue.etat.ligue === x.ligue) && (!x.moule || moulePossede(x.moule));
 
   /** Ce qu’on peut charger ici : les matières de ses plans, chacune une fois. */
   const matieres = $derived([...new Set(plans.flatMap((x) => x.entrees.map((e) => e.objet)))]);
@@ -126,6 +139,26 @@
 
       <ColonneTete titre={t.plan} col={3} />
       <div class="cellule" style:--col={3}>
+        {#if batiment === 'fonderie'}
+          <div class="formes" role="radiogroup" aria-label={t.forme}>
+            <span class="lab">{t.forme}</span>
+            {#each MOULES as m (m.id)}
+              <button
+                class="forme"
+                role="radio"
+                aria-checked={forme === m.id}
+                title={moulePossede(m.id) ? m.role : t.moule_manquant}
+                class:manque={!moulePossede(m.id)}
+                onclick={() => {
+                  formeVue = m.id;
+                  vise = null;
+                }}
+              >
+                {m.nom}{#if !moulePossede(m.id)}<small>{t.moule_manquant}</small>{/if}
+              </button>
+            {/each}
+          </div>
+        {/if}
         <div class="plans" role="radiogroup" aria-label={t.plans}>
           {#each plans as x (x.id)}
             <button
@@ -156,7 +189,8 @@
                 <span class="txt">
                   <b>{nomObjet(x.sortie)}</b>
                   <small><em>×{nombre(x.parUnite)}</em></small>
-                  {#if x.ligue && vue.etat.ligue !== x.ligue}<small class="verrou">{t.workers}</small>
+                  {#if x.moule && !moulePossede(x.moule)}<small class="verrou">{t.moule_manquant}</small>
+                  {:else if x.ligue && vue.etat.ligue !== x.ligue}<small class="verrou">{t.workers}</small>
                   {:else if !ouvert(x)}<small class="verrou">{remplir(t.module_requis, { nom: nomObjet(x.module ?? '') })}</small>{/if}
                 </span>
               </span>
@@ -195,7 +229,7 @@
 
     <p class="aide">
       <Icone trace={SIGNES.info} taille={14} />
-      {t.plans_aide}
+      {batiment === 'fonderie' ? `${t.plans_aide} ${t.forme_aide}` : t.plans_aide}
     </p>
   </div>
 </section>
@@ -316,6 +350,44 @@
     font: 17px var(--mono);
     color: #e8f3ff;
     white-space: nowrap;
+  }
+  /* D1144 : le choix de la forme de la coulée, au-dessus des plans de la Fonderie. */
+  .formes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .formes .lab {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8fb0d3;
+    margin-right: 4px;
+  }
+  .forme {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 5px 12px;
+    font-size: 13px;
+    color: #cfe6f5;
+    background: rgba(4, 10, 22, 0.6);
+    border: 1px solid rgba(120, 190, 255, 0.22);
+    cursor: pointer;
+  }
+  .forme[aria-checked='true'] {
+    border-color: #43d1ff;
+    color: #e8f3ff;
+    background: rgba(67, 209, 255, 0.12);
+  }
+  .forme.manque {
+    color: #8299b4;
+  }
+  .forme small {
+    font-size: 10px;
+    color: #ffb547;
   }
   .plans {
     display: flex;

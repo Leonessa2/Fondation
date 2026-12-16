@@ -424,7 +424,7 @@
     </p>
     <p class="note">
       <b>Les colis</b> (D949) : au Quai, on achète un paquet et on y met ce qu’on veut de l’Entrepôt (tout ou rien), avec un
-      <b>Packageur</b> posé au Chantier (D978 ; un module vendu par Agency) ; le paquet est le plus petit des trois qui contient tout (D1132 : {c.ligues.colis.taille.map((p) => `${p.id} ${nombre(p.poids_max_kg / 1000)} t, ${p.objets_max} objets, ${nombre(p.prix_tx)} TX`).join(' ; ')}) ;
+      <b>Packageur</b> posé au Chantier (D978 ; un module vendu par le Bazar) ; le paquet est le plus petit des trois qui contient tout (D1132 : {c.ligues.colis.taille.map((p) => `${p.id} ${nombre(p.poids_max_kg / 1000)} t, ${p.objets_max} objets, ${nombre(p.prix_tx)} TX`).join(' ; ')}) ;
       il pèse la somme de son contenu, que seul son propriétaire connaît. Tant qu’il est à la base, on peut le défaire :
       tout revient, le paquet est perdu. Chaque colis garde un historique complet ; les trains de la refonte (D948) ne
       porteront que des colis.
@@ -939,7 +939,10 @@
     </p>
     <p class="note">
       Fonderie : {nombre(c.production.fonderie.base_kg_h)} kg/h, {nombre(c.production.fonderie.minerai_par_lingot, 1)} kg de minerai par lingot.
-      Recettes : {c.production.fonderie.recette.map((r) => `${nomObjet(r.entree)} → ${nomObjet(r.sortie)}`).join(' · ')}.
+      Recettes : {c.production.fonderie.recette.filter((r) => !r.moule).map((r) => `${nomObjet(r.entree)} → ${nomObjet(r.sortie)}`).join(' · ')}.
+      <b>Forme en sortie</b> (D1144) : la Fonderie coule le lingot, ou dans un autre moule de la Façonneuse à lignes que le colon possède
+      ({c.faconneuse_lignes.moule.filter((m) => m.id !== 'lingot').map((m) => m.nom.toLowerCase()).join(', ')}) ; une coulée pèse le poids d’un lingot.
+      Une ligne de la Façonneuse prend les coulées de son moule (un lingot pour le moule Lingot, une coulée disque pour le moule Disque…).
     </p>
     <img class="banniere" src={BANNIERES.faconneuse} alt="" loading="lazy" />
     <p class="note">
@@ -1119,7 +1122,7 @@
       À l’inspection de la base, le contrôleur suppose {nombre(c.capitale.inspection.taux_roche, 1)} kg de déchets par kg de roche brute
       vendue et {nombre(c.capitale.inspection.taux_raffine, 2)} kg par kg de minerai raffiné ; il en tolère {nombre(c.capitale.inspection.tolerance_pct)} %
       de moins (D658, D934).
-      <b>Agency</b> ne reprend aucun équipement de colonie (D1128 : c’est une autre entreprise) : l’occasion se cède au Centre de Recyclage. <b>Repair</b> facture {nombre(c.metropole.repair.tx_par_point, 2)} TX
+      <b>Agency</b> ne fait pas commerce des équipements de colonie (D1128, D1145 : c’est une autre entreprise) : elle vend les bâtiments en kit et loue ses ouvriers ; les équipements de la Centrale, les outils et les modules sont au <b>Bazar</b> (fourre-tout provisoire), et l’occasion se cède au Centre de Recyclage. <b>Repair</b> facture {nombre(c.metropole.repair.tx_par_point, 2)} TX
       le point, arrondi au TX inférieur (le tutoriel laisse donc 1 TX après la réparation). Plus la base est grosse (la
       somme des niveaux de ses bâtiments), plus le point coûte et plus les travaux durent : au-delà du niveau
       {c.metropole.repair.niveaux_offerts}, +{nombre(c.metropole.repair.hausse_pct_par_niveau)} % par niveau sur le prix et sur la

@@ -3794,6 +3794,16 @@ fn appliquer(
                     return Err(Refus::RecetteInconnue);
                 }
             }
+            // D1144 : couler dans un autre moule que le lingot demande d'avoir ce moule.
+            if *batiment == IdBatiment::Fonderie {
+                let moule = recette
+                    .as_ref()
+                    .and_then(|id| p.fonderie.recettes.iter().find(|r| &r.id == id))
+                    .and_then(|r| r.moule.clone());
+                if moule.is_some_and(|m| !crate::faconneuse::moule_possede(etat, &m)) {
+                    return Err(Refus::ObjetAbsent);
+                }
+            }
             if *batiment == IdBatiment::Chantier {
                 let module = recette
                     .as_ref()
@@ -6523,18 +6533,23 @@ mod tests {
             articles: articles(liste),
             ville: None,
         };
-        // Le charbon ne se vend pas chez Agency.
+        // Le charbon ne se vend pas au Bazar (D1145 : les équipements de la Centrale ont quitté Agency).
         assert_eq!(
             jouer(
                 &mut etat,
-                &panier("agency", &[("pompe_1", 1.0), ("charbon", 100.0)]),
+                &panier("bazar", &[("pompe_1", 1.0), ("charbon", 100.0)]),
                 T0
             ),
             Err(Refus::PasEnVente)
         );
         let ligne = [("pompe_1", 1.0), ("chaudiere_1", 1.0), ("turbine_1", 1.0)];
         let avant: Vec<f64> = ligne.iter().map(|(objet, _)| etat.stock(objet)).collect();
-        jouer(&mut etat, &panier("agency", &ligne), T0).unwrap();
+        // Agency ne vend plus d'équipement (D1145).
+        assert_eq!(
+            jouer(&mut etat, &panier("agency", &ligne), T0),
+            Err(Refus::PasEnVente)
+        );
+        jouer(&mut etat, &panier("bazar", &ligne), T0).unwrap();
         assert_eq!(etat.tx, 5000 - 1100);
         assert_eq!(etat.commandes.len(), 1);
         let arrivee = etat.commandes[0].arrivee;
@@ -6556,7 +6571,7 @@ mod tests {
         // Plus de Quai libre : refusé, et rien n'est payé.
         let avant = etat.tx;
         assert_eq!(
-            jouer(&mut etat, &panier("agency", &[("pompe_1", 1.0)]), T0 + 1000),
+            jouer(&mut etat, &panier("bazar", &[("pompe_1", 1.0)]), T0 + 1000),
             Err(Refus::QuaisOccupes)
         );
         assert_eq!(etat.tx, avant);

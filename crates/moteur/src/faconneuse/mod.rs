@@ -1909,14 +1909,72 @@ pub fn lingot(metal: &str) -> String {
     format!("lingot_{metal}")
 }
 
-/// D1124 : les lingots que prennent les lignes de la Façonneuse : ceux des métaux de ses pièces.
+/// D1144 : la coulée d'un moule dans un métal, telle que la Fonderie la sort : le lingot (`lingot_fer`) ou une coulée de
+/// forme (`coulee_disque_fer`). Une coulée fait toujours 16 cubes, 1 kg.
+pub fn coulee(moule: &str, metal: &str) -> String {
+    if moule == "lingot" {
+        lingot(metal)
+    } else {
+        format!("coulee_{moule}_{metal}")
+    }
+}
+
+/// Le moule et le métal d'une coulée (`lingot_fer` : lingot, fer ; `coulee_disque_cuivre` : disque, cuivre).
+pub fn moule_et_metal(objet: &str) -> Option<(&str, &str)> {
+    if let Some(metal) = objet.strip_prefix("lingot_") {
+        return Some(("lingot", metal));
+    }
+    objet.strip_prefix("coulee_")?.rsplit_once('_')
+}
+
+/// D1124 : les coulées que prennent les lignes de la Façonneuse : celles des métaux de ses pièces ; D1144 : dans
+/// n'importe quel moule.
 pub fn lingot_accepte(d: &Donnees, objet: &str) -> bool {
-    objet.strip_prefix("lingot_").is_some_and(|m| {
-        d.faconneuse_lignes
-            .piece
-            .iter()
-            .any(|p| p.metaux.iter().any(|x| x == m))
+    moule_et_metal(objet).is_some_and(|(moule, m)| {
+        d.faconneuse_lignes.moule(moule).is_some()
+            && d.faconneuse_lignes
+                .piece
+                .iter()
+                .any(|p| p.metaux.iter().any(|x| x == m))
     })
+}
+
+/// D1144 (Jonathan, 16/12 : « la Fonderie doit me donner un moyen de sélectionner le type de forme qu'elle doit produire
+/// en sortie (si lingot, disque, etc.) ») : pour chaque recette de lingot, une recette par autre moule (disque, carré,
+/// étoile, moulin), et l'objet de sa coulée (le même poids que le lingot).
+pub fn deployer_coulees(d: &mut Donnees) {
+    let moules: Vec<String> = d
+        .faconneuse_lignes
+        .moule
+        .iter()
+        .map(|m| m.id.clone())
+        .filter(|m| m != "lingot")
+        .collect();
+    let bases: Vec<_> = d.production.fonderie.recettes.clone();
+    for r in bases {
+        let Some(metal) = r.sortie.strip_prefix("lingot_") else {
+            continue;
+        };
+        let Some(fiche) = d.objet(&r.sortie).cloned() else {
+            continue;
+        };
+        for moule in &moules {
+            let id = coulee(moule, metal);
+            d.production
+                .fonderie
+                .recettes
+                .push(crate::donnees::RecetteFonderie {
+                    id: id.clone(),
+                    entree: r.entree.clone(),
+                    sortie: id.clone(),
+                    moule: Some(moule.clone()),
+                });
+            d.objets.objets.push(crate::donnees::FicheObjet {
+                id,
+                ..fiche.clone()
+            });
+        }
+    }
 }
 
 /// D1124 : la recette que suit la Façonneuse pour une ligne sauvegardée : une coulée (un lingot) donne les pièces de la
@@ -1939,7 +1997,7 @@ pub fn recette(d: &Donnees, etat: &crate::etat::EtatBase, id: &str) -> Option<Re
         sortie: l.montage.piece.clone(),
         quantite: f64::from(pieces) / coulees,
         entrees: vec![crate::donnees::Ingredient {
-            objet: lingot(&l.montage.metal),
+            objet: coulee(&l.montage.moule, &l.montage.metal),
             quantite: 1.0,
         }],
         module: None,
@@ -2154,6 +2212,46 @@ mod tests {
             }
         }
         assert!(ecarts.is_empty(), "{}", ecarts.join("\n"));
+    }
+
+    /// D1144 : la Fonderie coule dans le moule choisi, si le colon l'a ; la ligne prend la coulée de son moule.
+    #[test]
+    fn la_fonderie_coule_dans_le_moule_choisi() {
+        use crate::actions::{jouer, Action, Refus};
+        use crate::etat::{EtatBase, TUTO_LIBRE};
+        use crate::types::IdBatiment;
+        let d = crate::donnees::donnees();
+        // 2 lingots × 4 autres moules = 8 recettes de plus, chacune avec son objet.
+        let f = &d.production.fonderie.recettes;
+        assert_eq!(f.iter().filter(|r| r.moule.is_some()).count(), 8);
+        assert!(f
+            .iter()
+            .any(|r| r.id == "coulee_disque_fer" && r.entree == "ferrite"));
+        assert!(d
+            .objet("coulee_moulin_cuivre")
+            .is_some_and(|o| o.vrac && o.poids_kg == 1.0));
+        assert_eq!(coulee("lingot", "fer"), "lingot_fer");
+        assert_eq!(
+            moule_et_metal("coulee_etoile_cuivre"),
+            Some(("etoile", "cuivre"))
+        );
+        assert!(lingot_accepte(d, "coulee_disque_fer") && lingot_accepte(d, "lingot_cuivre"));
+        assert!(!lingot_accepte(d, "coulee_ovale_fer"));
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = TUTO_LIBRE;
+        let choisir = |recette: &str| Action::ChoisirRecette {
+            batiment: IdBatiment::Fonderie,
+            recette: Some(recette.into()),
+            quantite: Some(5),
+        };
+        assert_eq!(
+            jouer(&mut etat, &choisir("coulee_disque_fer"), 0),
+            Err(Refus::ObjetAbsent)
+        );
+        jouer(&mut etat, &choisir("lingot_fer"), 0).unwrap();
+        etat.ajouter("moule_disque", 1.0);
+        jouer(&mut etat, &choisir("coulee_disque_fer"), 0).unwrap();
+        assert_eq!(etat.fonderie.recette.as_deref(), Some("coulee_disque_fer"));
     }
 
     /// D1124 : la ligne du tuto se sauvegarde avec les machines du débutant, puis produit : une coulée (un lingot de fer)

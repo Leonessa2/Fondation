@@ -49,6 +49,8 @@ export const ENSEIGNES: Enseigne[] = [
   { id: 'cashcaillou', sigle: 'CC', fond: '#1f8f4d', encre: '#f1ffe0', vif: '#4fd68a', quartier: 'marchand' },
   { id: 'coop_miniere', sigle: 'CM', fond: '#0a0d07', encre: '#c8ff00', vif: '#c8ff00', quartier: 'industrie' },
   { id: 'agency', sigle: 'AG', fond: '#1d1b22', encre: '#ff4f8b', vif: '#ff4f8b', quartier: 'industrie' },
+  // D1145 : le Bazar, fourre-tout provisoire (équipements de la Centrale, outils, modules, partis d'Agency).
+  { id: 'bazar', sigle: 'BZ', fond: '#2a2216', encre: '#ffd27a', vif: '#ffb547', quartier: 'industrie' },
   { id: 'latter_electronics', sigle: 'LE', fond: '#d4ff2a', encre: '#0b0d05', vif: '#d4ff2a', quartier: 'industrie' },
   // Le Centre de recyclage (D646) : rachat d'occasion et revente. Pas de catalogue : il ouvre en jeu libre.
   { id: 'recyclage', sigle: 'RC', fond: '#13201a', encre: '#b8f5c8', vif: '#5fe08a', quartier: 'industrie' },
@@ -80,6 +82,8 @@ export const IMAGES_ENSEIGNES: Record<string, string | undefined> = {
   comptoir: hComptoir,
   coop_miniere: hCoopMiniere,
   agency: hAgency,
+  // D1145 : PROVISOIRE, l'illustration d'Agency en attendant la sienne.
+  bazar: hAgency,
   latter_electronics: hLatter,
   recyclage: hRecyclage,
   coyotech: hCoyotech,
@@ -123,6 +127,7 @@ const ID: Record<string, Identite> = {
   comptoir: { fond: '#f2efe6', encre: '#0b1a2b', vif: '#43d1ff', clair: '#43d1ff', police: "'Fraunces', serif", poids: 700, taille: 60, espace: '-0.02em', rayon: 0, majuscules: false, italique: true, mot: 'Le Comptoir' },
   coop_miniere: { fond: '#0a0d07', encre: '#c8ff00', vif: '#c8ff00', clair: '#c8ff00', police: "'Rubik Mono One', sans-serif", poids: 400, taille: 36, espace: '-0.02em', rayon: 0, majuscules: false, italique: false, mot: 'Coop\nMinière' },
   agency: { fond: '#1d1b22', encre: '#ff4f8b', vif: '#ff4f8b', clair: '#ff4f8b', police: "'Syne', sans-serif", poids: 800, taille: 78, espace: '-0.04em', rayon: 14, majuscules: false, italique: false, mot: 'agency.' },
+  bazar: { fond: '#2a2216', encre: '#ffd27a', vif: '#ffb547', clair: '#ffb547', police: "'Bricolage Grotesque', sans-serif", poids: 800, taille: 64, espace: '-0.02em', rayon: 4, majuscules: false, italique: false, mot: 'Le Bazar' },
   latter_electronics: { fond: '#d4ff2a', encre: '#0b0d05', vif: '#d4ff2a', clair: '#d4ff2a', police: "'Space Grotesk', sans-serif", poids: 700, taille: 46, espace: '-0.03em', rayon: 0, majuscules: false, italique: false, mot: 'Latter\nElectronics' },
   recyclage: { fond: '#13201a', encre: '#b8f5c8', vif: '#5fe08a', clair: '#5fe08a', police: "'Bricolage Grotesque', sans-serif", poids: 800, taille: 46, espace: '-0.03em', rayon: 10, majuscules: false, italique: false, mot: 'Centre de\nRecyclage' },
   coyotech: { fond: '#170d2b', encre: '#c9a6ff', vif: '#a66bff', clair: '#c9a6ff', police: "'Special Elite', monospace", poids: 400, taille: 62, espace: '0.04em', rayon: 0, majuscules: false, italique: false, mot: 'COYOTECH' },
@@ -171,6 +176,7 @@ export const SIGNES_ENSEIGNES: Record<string, string> = {
   comptoir: 'M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M8 8h8 M8 12h8 M8 16h5',
   coop_miniere: 'M3 9c5-5 13-5 18 0 M12 6v15',
   agency: 'M4 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M12 12h9 M18 12v3 M21 12v2',
+  bazar: 'M3 8l9-5 9 5v10l-9 5-9-5z M3 8l9 5 9-5 M12 13v10',
   latter_electronics:
     'M8 7h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4',
   recyclage: 'M5 13a7 7 0 0 1 12.2-5.6 M19 11a7 7 0 0 1-12.2 5.6 M17.5 3.5v4h-4 M6.5 20.5v-4h4',

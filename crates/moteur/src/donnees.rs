@@ -653,6 +653,10 @@ pub struct RecetteFonderie {
     pub id: String,
     pub entree: String,
     pub sortie: String,
+    /// D1144 : la forme de la coulée (un moule de la Façonneuse à lignes) ; aucune : le lingot. Les recettes des autres
+    /// moules s'ajoutent au chargement (`faconneuse::deployer_coulees`).
+    #[serde(default)]
+    pub moule: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -1911,6 +1915,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
     crate::armes::deployer_unites(&mut d);
     deployer_generateurs(&mut d);
     crate::modules_ligne::deployer(&mut d);
+    crate::faconneuse::deployer_coulees(&mut d);
     placer_missions(&mut d);
     Ok(d)
 }

@@ -1271,8 +1271,13 @@
       },
       "agency": {
         "nom": "Agency",
-        "metier": "Équipements et outils de Centrale.",
-        "slogan": "Équipements de Centrale clés en main. Clés en option."
+        "metier": "Bâtiments en kit et ouvriers à la mission.",
+        "slogan": "Des bâtiments clés en main. Clés en option."
+      },
+      "bazar": {
+        "nom": "Le Bazar",
+        "metier": "Équipements de Centrale, outils et modules (en attendant mieux).",
+        "slogan": "Un peu de tout, en attendant de mettre de l’ordre."
       },
       "repair": {
         "nom": "Repair",
@@ -1452,7 +1457,7 @@
       "stockage_plein": "Plus de place dans ce stockage.",
       "energie_insuffisante": "Pas assez d’énergie : il faut des cellules d’énergie dans le générateur.",
       "trop_lourd": "Trop lourd : le moteur ne porte pas tout ça. Allège la soute.",
-      "packageur_requis": "Pour emballer un colis, pose un Packageur au Chantier (Agency).",
+      "packageur_requis": "Pour emballer un colis, pose un Packageur au Chantier (le Bazar).",
       "propulsion_montee": "Ce véhicule a déjà sa propulsion (Moteur ou Propulseur) : démonte-la d’abord.",
       "source_fermee": "Cette roche n’est pas un des deux gisements de ta base.",
       "source_trop_tot": "Cette ligne vient de changer d’entrée : attends la fin du délai pour en changer encore.",
@@ -3756,7 +3761,7 @@
       "tout": "Tout"
     },
     "colis": {
-      "sans_packageur": "Il faut un Packageur posé au Chantier pour emballer : il se vend chez Agency, puis se pose depuis sa fiche.",
+      "sans_packageur": "Il faut un Packageur posé au Chantier pour emballer : il se vend au Bazar, puis se pose depuis sa fiche.",
       "titre": "Tes colis · {n} / {max}",
       "aide": "Mets dans un paquet ce que tu veux de l’Entrepôt : le plus petit qui contient tout est choisi pour toi ({tailles}). Toi seul en connais le contenu. Les trains ne prennent que des colis ; chacun garde son historique.",
       "objet": "Objet",
@@ -5155,6 +5160,10 @@
       "robots_actifs": "Robots actifs"
     },
     "atelier": {
+      "forme": "Forme en sortie",
+      "forme_aide": "La forme de la coulée : le lingot, ou un moule de la Façonneuse que tu possèdes (disque, carré, étoile, moulin). Une ligne de la Façonneuse prend les coulées de son moule.",
+      "moule_manquant": "moule à obtenir",
+      "coulee": "Coulée {forme} ({metal})",
       "charge_titre": "Chargé",
       "plan": "Plan",
       "son_stockage": "Son stockage",
