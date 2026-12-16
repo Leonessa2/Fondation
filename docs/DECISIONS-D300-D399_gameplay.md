@@ -753,3 +753,72 @@ liste, mets-la dans la maquette ») :
 - **Toujours provisoires** : les quantités, les prix des pièces, et les autres produits de la liste, qui restent à mettre en
   maquette.
 
+**D396 · 16/12/2026 · Toute la liste de l'Assembleuse dans la maquette** (Jonathan : « autres produits ») :
+- **37 produits** de la liste validée (D395), dans la maquette v25, un montage d'exemple chacun :
+
+  | Catégorie | Produits |
+  |---|---|
+  | Pièces intermédiaires | circuit électronique, faisceau électrique, fixation |
+  | Munitions | 7 sortes |
+  | Modules de ligne | vidage, ravitaillement |
+  | Équipements Gen I | pompe, chaudière, turbine |
+  | Train | moteur rail, wagon |
+  | Raiders | missiles I et II, contre-mesures I et II |
+  | Machines des lignes | tapis, Aiguilleur, Coupeuse, Formeuse et sa matrice, Presse, Tourneuse, Empileuse, Peintre, pompe de bain, Poubelle, bras à vérin |
+  | Moules de la Fonderie | disque, carré, étoile, moulin |
+
+- **Rythmes avec un bras**, en pas par pièce : de 29 (munitions de siège, munitions magiques) à 185 (wagon).
+- **La fiche** range les produits par catégorie dans une liste. Le bouton « Poser l'exemple » met le montage du produit choisi
+  sur la ligne.
+- **Hors maquette pour l'instant**, à trancher avec Jonathan :
+  - les Gen II et le châssis de train, à qui il faut un plan (un plan est-il une pièce posée sur la ligne ?) ;
+  - le carburant du missile (un fluide, que l'Assembleuse ne sait pas encore verser).
+- **Stocks d'essai de la maquette** : 36 rails, 3 Soudeuses, 3 Visseuses, et des pièces pour tous les produits.
+
+**D397 · 16/12/2026 · Châssis au Constructeur ; fluides et couleur à l'Assembleuse** (Jonathan : « les châssis sont construits par
+le Constructeur, ils demandent de nombreuses pièces électroniques, c'est un tout autre niveau de complexité » ; « oui,
+l'Assembleuse peut gérer les fluides et la couleur ») :
+- **Les châssis** (dont celui du train) ne sont pas faits à l'Assembleuse. C'est le Constructeur qui les fait, le maillon suivant
+  de la chaîne, avec beaucoup de pièces électroniques. Ils sortent de la liste de l'Assembleuse. Q-ING64 reste ouverte
+  pour les Gen II, qui demandent un plan.
+- **Deux outils automatiques** à l'Assembleuse (maquette v26) :
+  - **La Remplisseuse** verse 5 de carburant par pas dans la pièce posée sur elle, jusqu'à 20. La sortie exige la dose exacte
+    de la recette : le bras doit laisser la pièce le bon nombre de pas.
+  - **Le Peintre** peint toute la pièce de sa couleur : rouge, bleu, vert ou jaune. On en change en cliquant dessus avec le
+    Peintre en main. La sortie vérifie la couleur quand la recette la demande.
+- **Le missile d'assaut I** prend ses 10 de carburant, qui viennent de l'Entrepôt.
+- **Exemple de commande de marque** (D393) : la pompe Gen I bleue.
+- **Toujours provisoires** : le débit, la capacité, un seul fluide (le carburant), quatre couleurs, la peinture non comptée.
+
+**D398 · 16/12/2026 · Sortie rejet ; Formeuse à la taille exacte ; plans des Gen. II** (Jonathan : « certaines machines doivent
+disposer d'une sortie rejet » ; la Formeuse ne devrait pas accepter 8 × 2 × 2 pour la plaque ; « le plan permet de définir le
+produit fini : sans plan de pompe Gen. 2, impossible de faire une pompe Gen. 2, même si on connaît la composition ») :
+- **La sortie rejet** (Façonneuse, maquette v27).
+  - **Machines** : Coupeuse Gen. 1, Formeuse, Presse, Tourneuse, Empileuse et Peintre.
+  - **Ce qu'elle reçoit** (réponse « les deux ») : les pièces que la machine refuse, et les cubes en trop.
+  - **Son côté** se règle comme celui de l'Aiguilleur ([C]). L'Empileuse qui dépile envoie son rejet du côté opposé au haut
+    dépilé.
+  - **Si elle ne donne sur rien** : un refus arrête la ligne, et les cubes en trop partent en débris, comme avant.
+  - **À l'écran** : une flèche rouge, pâle quand le rejet ne donne sur rien.
+  - **Pas encore** : le trop-plein de la Presse et de l'Empileuse part toujours en débris.
+- **La Formeuse à la taille exacte** (réponse « taille exacte ») : une matrice ne prend qu'une pièce aux dimensions de son
+  empreinte.
+  - Pour le lingot : longueur, largeur et hauteur, dans un sens ou dans l'autre. Pour le rond : le nombre d'étages.
+  - Il faut assez de cubes pour remplir l'empreinte, et une pièce de la même géométrie.
+  - Ce qui dépasse de l'empreinte part au rejet : les 4 cubes de l'engrenage, le second croisillon.
+  - Elle ne change donc plus le volume : changer le volume, c'est le rôle de la Presse.
+- **Ce qui disparaît** : trois chemins qui pressaient un volume (plaques par la Formeuse, barre et écrou tirés du lingot par la
+  Formeuse Gen. 1), avec leurs montages.
+  - La matrice Plaque ne fait plus qu'une finition, sur une plaque déjà 8 × 4 × 1.
+  - Le débutant n'a plus de chemin vers la plaque : il lui faut une Presse.
+  - La ligne 1 par défaut est l'exemple du tuto (barres Gen. 1).
+- **Les plans** (Assembleuse) : pompe, chaudière et turbine Gen. II = 2 équipements Gen. I, 2 plaques et un faisceau, sur une
+  Gen. I de base. Leur recette reste fermée sans leur plan, même si on la connaît. La maquette a un bouton qui donne les
+  plans. En jeu, leur origine reste à décider.
+
+**D399 · 16/12/2026 · Les plans s'obtiennent de plusieurs façons** (Jonathan, réponse à Q-ING66 : « plusieurs moyens ») : un plan
+de Gen. II s'achète, se trouve dans une épave sur la carte ou s'obtient par la recherche. Comme pour les moules (D393), chaque
+Worker n'aura pas les mêmes plans au même moment. La maquette v28 l'écrit dans la fiche de l'Assembleuse. Les prix, les taux de
+découverte dans les épaves et le coût de la recherche restent à fixer.
+**La plage D300–D399 est pleine** : la suite va dans D1200–D1299 (`DECISIONS-D1200-D1299_gameplay.md`, donnée par Jonathan le 16/12).
+

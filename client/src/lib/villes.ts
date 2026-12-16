@@ -46,6 +46,11 @@ export function nomStructure(id: string): string {
   return textes.jeu.raid.nom_capitale;
 }
 
+/** D1122 : le nom de ce qu'une flotte couvre : la base d'un voisin, ou une structure de la planète qu'elle soutient. */
+export function nomCouvert(c: { nom: string; base: string; structure?: boolean }): string {
+  return c.structure && (c.base.startsWith('metropole:') || c.base === 'capitale') ? nomStructure(c.base) : c.nom;
+}
+
 export function sousVille(id: string): string {
   return noms[id]?.sous ?? '';
 }

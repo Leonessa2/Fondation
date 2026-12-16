@@ -754,6 +754,7 @@ pub fn cible_infra(
         sorte: crate::structures::BASTION.into(),
         escouades: escouades.round().max(0.0) as usize,
         combats_escouades: 0,
+        soutiens: Vec::new(),
         niveau: crate::batiments_etat::niveau_structure(
             ici,
             niveaux,

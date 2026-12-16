@@ -515,7 +515,7 @@ export function lire(vue: VueBase, m: Message): Ligne {
         q.flotte_detruite ? 'alerte' : 'ok',
         remplir(q.flotte_detruite ? tj.couverture_perdue : q.repousse ? tj.couverture_repousse : tj.couverture_combat, {
           nom: nomFlotte(vue, q.flotte),
-          base: q.base,
+          base: q.base.startsWith('metropole:') || q.base === 'capitale' ? nomStructure(q.base) : q.base,
           attaquant: q.attaquant,
         }),
       );

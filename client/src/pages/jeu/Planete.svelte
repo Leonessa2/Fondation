@@ -71,7 +71,7 @@
   import { ui } from '../../lib/interface.svelte';
   import Lien from '../../lib/Lien.svelte';
   import Repere from '../../lib/Repere.svelte';
-  import { nomStructure, nomVille, sousVille, trajet as temps } from '../../lib/villes';
+  import { nomCouvert, nomStructure, nomVille, sousVille, trajet as temps } from '../../lib/villes';
   import { attente, lieuVise, montre, pret, repliqueSuivante, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import { api } from '../../lib/api';
@@ -333,6 +333,22 @@
   const tc = textes.jeu.couverture;
   async function couvrir(numero: number, v: Voisin): Promise<void> {
     await demander(() => api.couvrir({ flotte: numero, base: v.nom }), remplir(tc.parti, { nom: nomFlotte(vue, numero), base: v.nom }));
+  }
+  // D1122 : une flotte armée part en soutien d'une structure de la planète (bastion, Superviseur, Métropole, Capitale).
+  const ts = textes.jeu.soutien;
+  async function soutenir(numero: number, structure: string, nom: string): Promise<void> {
+    await demander(() => api.soutenir({ flotte: numero, structure }), remplir(ts.parti, { nom: nomFlotte(vue, numero), cible: nom }));
+  }
+  /** La structure de la planète que montre la fiche, qu'une flotte peut soutenir : sa clé et son nom. */
+  function soutenable(f: NonNullable<typeof fiche>): { cle: string; nom: string } | null {
+    if (f.bastion !== undefined) return { cle: `bastion:${f.bastion}`, nom: f.nom };
+    if (f.couche === 'superviseur') {
+      const cle = `superviseur:${Number(f.id.slice('superviseur'.length))}`;
+      return { cle, nom: nomStructure(cle) };
+    }
+    if (f.couche === 'metropole') return { cle: `metropole:${f.id}`, nom: nomStructure(`metropole:${f.id}`) };
+    if (f.couche === 'capitale') return { cle: 'capitale', nom: nomStructure('capitale') };
+    return null;
   }
   // L'embuscade (D691, D52) : sur un point choisi, la flotte attend le premier pillard qui passe.
   const te = textes.jeu.embuscade;
@@ -2226,6 +2242,22 @@
         {/if}
         <p class="aide">{te.aide}</p>
       {/if}
+      {#if !visite && libreCarte && !guide && soutenable(fiche)}
+        <!-- D1122 : soutenir une structure de la planète : sur place, la flotte se bat avec elle. -->
+        {@const s = soutenable(fiche)!}
+        {#each chasseurs as f (f.numero)}
+          {#if f.flotte.couverture?.structure && f.flotte.couverture.base === s.cle}
+            <span class="flotte ok">{remplir(f.flotte.trajet ? ts.vers : ts.ici, { nom: nomFlotte(vue, f.numero) })}</span>
+          {:else}
+            <button class="btn" disabled={jeu.occupe} onclick={() => void soutenir(f.numero, s.cle, s.nom)}>
+              {remplir(ts.soutenir, { nom: nomFlotte(vue, f.numero) })}
+            </button>
+          {/if}
+        {:else}
+          <span class="flotte">{ts.aucune_flotte}</span>
+        {/each}
+        <p class="aide">{ts.aide}</p>
+      {/if}
       {#if fiche.voisin && libreCarte && !guide}
         <!-- Couvrir un voisin (D689, D60) : la flotte armée part défendre sa base. -->
         {@const v = fiche.voisin}
@@ -2487,6 +2519,8 @@
             })}
           {:else if menee.flotte.embuscade}
             {menee.flotte.trajet ? te.en_route : te.en_poste}
+          {:else if menee.flotte.couverture?.structure}
+            {remplir(menee.flotte.trajet ? ts.en_route : ts.en_poste, { nom: nomCouvert(menee.flotte.couverture) })}
           {:else if menee.flotte.couverture}
             {remplir(menee.flotte.trajet ? tc.en_route : tc.en_poste, { base: menee.flotte.couverture.nom })}
           {:else}{but ? remplir(tf.en_route, { lieu: nomLieu(vue, but) }) : remplir(tf.a_larret, { lieu: nomLieu(vue, menee.flotte.position) })}{/if}

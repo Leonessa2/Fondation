@@ -61,6 +61,7 @@ import type { Pillards } from '../types/Pillards';
 import type { Menaces } from '../types/Menaces';
 import type { DemandeInterception } from '../types/DemandeInterception';
 import type { DemandeCouverture } from '../types/DemandeCouverture';
+import type { DemandeSoutien } from '../types/DemandeSoutien';
 import type { DemandeEmbuscade } from '../types/DemandeEmbuscade';
 import type { DemandeDemiTour } from '../types/DemandeDemiTour';
 import type { DemandeTicket } from '../types/DemandeTicket';
@@ -211,6 +212,7 @@ export const api = {
   /** Une flotte armée part couper la route d'un pillard (D688). */
   intercepter: (demande: DemandeInterception) => appel<ReponseBase>('POST', '/intercepter', demande),
   couvrir: (demande: DemandeCouverture) => appel<ReponseBase>('POST', '/couvrir', demande),
+  soutenir: (demande: DemandeSoutien) => appel<ReponseBase>('POST', '/soutenir', demande),
   embusquer: (demande: DemandeEmbuscade) => appel<ReponseBase>('POST', '/embusquer', demande),
   /** Le pillard fait demi-tour sur la route de son raid (D693). */
   demiTour: (demande: DemandeDemiTour) => appel<ReponseBase>('POST', '/demi-tour', demande),

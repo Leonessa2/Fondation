@@ -2640,6 +2640,34 @@ async fn une_flotte_en_couverture_defend_la_voisine(base: PgPool) {
         .await
         .unwrap();
     assert_eq!(restants, 0);
+    // D1122 : Tom envoie sa flotte en soutien du premier bastion de Teide ; une structure inconnue est refusée.
+    let refus = banc
+        .appel(
+            Method::POST,
+            "/api/soutenir",
+            Some(json!({ "flotte": 0, "structure": "bastion:999" })),
+            Some(&tom),
+        )
+        .await;
+    assert_eq!(refus.statut, StatusCode::BAD_REQUEST);
+    let soutien = banc
+        .appel(
+            Method::POST,
+            "/api/soutenir",
+            Some(json!({ "flotte": 0, "structure": "bastion:0" })),
+            Some(&tom),
+        )
+        .await;
+    assert_eq!(soutien.statut, StatusCode::OK, "{:?}", soutien.corps);
+    let couverture = &soutien.corps["etat"]["flottes"][0]["couverture"];
+    assert_eq!(couverture["structure"], true);
+    assert_eq!(couverture["base"], "bastion:0");
+    let lignes: i64 =
+        sqlx::query_scalar("select count(*) from soutiens where structure = 'bastion:0'")
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert_eq!(lignes, 1);
 }
 
 /// D691 : Tom met sa flotte en embuscade devant sa base ; Ilsa part le raider, sa route passe à

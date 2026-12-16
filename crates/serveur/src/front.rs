@@ -26,6 +26,9 @@ use crate::comptes::Connecte;
 use crate::erreurs::{ErreurApi, Resultat};
 use crate::etat::Etat;
 
+/// D1122 : l'assaillant d'un bastion, dans le journal d'une flotte en soutien.
+const ESSAIM: &str = "l'Essaim";
+
 fn voie_texte(v: Voie) -> &'static str {
     match v {
         Voie::Moi => "moi",
@@ -598,16 +601,48 @@ pub(crate) async fn synchroniser(
             .await?;
     }
     // D896 : les hordes de l'Essaim arrivées sur les bastions.
+    let mut autres = crate::soutiens::Autres::new();
     for (id, rang, arrivee, unites) in
         crate::hordes::arrivees_bastions(&mut *connexion, planete, instant).await?
     {
         avancer(&mut bastions, rang, arrivee.min(instant));
         if let Some(b) = bastions.get_mut(&rang) {
             // D1113 : un vrai combat contre le bastion à son niveau, sa garnison et ses escouades ; D1114 : ses
-            // tourelles tirent leurs munitions.
+            // tourelles tirent leurs munitions ; D1122 : les flottes des colons en soutien se battent avec lui.
             let degats = match moteur::front::cible_infra(d, &niveaux, rang) {
-                Some(cible) if b.tombe_le.is_none() => {
-                    moteur::hordes::degats_bastion(d, r.bastion(rang), b, &unites, &cible, arrivee)
+                Some(mut cible) if b.tombe_le.is_none() => {
+                    let cle = front::cible(rang);
+                    let postes = crate::soutiens::rassembler(
+                        &mut *connexion,
+                        (planete, &cle),
+                        (compte_id, &*base),
+                        &mut autres,
+                        arrivee,
+                    )
+                    .await?;
+                    cible.soutiens = postes.iter().map(|p| p.copie.clone()).collect();
+                    let (degats, blessures) = moteur::hordes::combat_bastion(
+                        d,
+                        r.bastion(rang),
+                        b,
+                        &unites,
+                        &cible,
+                        arrivee,
+                    );
+                    let nom = d
+                        .carte
+                        .bastions
+                        .get(rang)
+                        .map_or(String::new(), |f| format!("Bastion {}", f.nom));
+                    crate::soutiens::blesser(
+                        base,
+                        &mut autres,
+                        &postes,
+                        &blessures,
+                        (&nom, ESSAIM, false),
+                        arrivee,
+                    );
+                    degats
                 }
                 _ => 0.0,
             };
@@ -656,6 +691,7 @@ pub(crate) async fn synchroniser(
         }
     }
 
+    crate::soutiens::enregistrer_autres(&mut *connexion, &autres).await?;
     // D1113 : les bastions n'usent plus les couvées qu'ils tiennent (seules les flottes des colons les abattent).
     // D847 : la prise des structures d'État, la rivalité des Essaims, et la seule mauvaise fin.
     crate::essaims::avancer(&mut *connexion, planete, &bastions, instant).await?;

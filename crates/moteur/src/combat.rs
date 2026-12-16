@@ -842,12 +842,16 @@ pub fn jouer(
 /// défendent (abattues d'abord). Rend les points d'état qu'elle perd (au plus `degats_max_pct`) et la santé finale
 /// (0 à 1) de chaque véhicule armé de la flotte (par numéro de véhicule). Ne change rien : il se rejoue à l'identique à
 /// l'arrivée, avec la même graine (instant d'arrivée, rang de la cible, numéro de flotte).
+/// D1122 : l'issue d'un combat contre une infrastructure : les points d'état perdus, la santé finale des véhicules de
+/// la flotte qui attaque, et celle de chaque flotte en soutien.
+pub(crate) type IssueInfra = (f64, Vec<(usize, f64)>, Vec<Vec<(usize, f64)>>);
+
 pub(crate) fn infrastructure(
     d: &Donnees,
     flotte: &Flotte,
     cible: &crate::superviseurs::CibleInfra,
     (instant, numero): (i64, usize),
-) -> (f64, Vec<(usize, f64)>) {
+) -> IssueInfra {
     let rang = cible.graine;
     let r = &d.flottes.combat.sabotage;
     let mut unites = Vec::new();
@@ -866,7 +870,7 @@ pub(crate) fn infrastructure(
         sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
     }
     if siens.is_empty() {
-        return (0.0, Vec::new());
+        return (0.0, Vec::new(), Vec::new());
     }
     let fiche = crate::structures::fiche(d, &cible.sorte);
     let tourelles = if cible.tourelles.is_empty() {
@@ -894,6 +898,7 @@ pub(crate) fn infrastructure(
         profils.push(escouade.clone());
         sante.push(1.0);
     }
+    let aides = soutiens(d, cible, &mut unites, &mut profils, &mut sante);
     let structure = unites.len();
     unites.push(UniteCombat {
         camp: Camp::Defenseur,
@@ -902,7 +907,11 @@ pub(crate) fn infrastructure(
     });
     profils.push(Profil::structure(d, &cible.sorte, cible.niveau));
     sante.push(1.0);
-    let gardes = ["tour".to_string(), ESCOUADE.to_string()];
+    let gardes = [
+        "tour".to_string(),
+        ESCOUADE.to_string(),
+        SOUTIEN.to_string(),
+    ];
     let regle = Cible {
         genre: "bat",
         gardes: &gardes,
@@ -924,7 +933,58 @@ pub(crate) fn infrastructure(
         .enumerate()
         .map(|(k, &i)| (i, fin.get(k).copied().unwrap_or(1.0)))
         .collect();
-    (perdu.min(r.degats_max_pct), vehicules)
+    (
+        perdu.min(r.degats_max_pct),
+        vehicules,
+        sante_soutiens(&aides, &fin),
+    )
+}
+
+/// D1122 : le genre des véhicules des flottes en soutien d'une structure (des gardes : on les abat d'abord).
+pub(crate) const SOUTIEN: &str = "soutien";
+
+/// D1122 : les flottes en soutien de la structure (`cible.soutiens`) rejoignent ses défenseurs, avec la santé de leurs
+/// véhicules ; rend, par flotte, le numéro de chaque véhicule et son rang au combat.
+fn soutiens(
+    d: &Donnees,
+    cible: &crate::superviseurs::CibleInfra,
+    unites: &mut Vec<UniteCombat>,
+    profils: &mut Vec<Profil>,
+    sante: &mut Vec<f64>,
+) -> Vec<Vec<(usize, usize)>> {
+    cible
+        .soutiens
+        .iter()
+        .map(|flotte| {
+            let mut soute = flotte.soute.clone();
+            combattants(d, flotte)
+                .into_iter()
+                .map(|i| {
+                    let v = &flotte.vaisseaux[i];
+                    unites.push(UniteCombat {
+                        camp: Camp::Defenseur,
+                        genre: SOUTIEN.into(),
+                        vaisseau: Some(i),
+                    });
+                    profils.push(profil_vehicule(d, v, &mut soute));
+                    sante.push(1.0 - v.degats_pct.clamp(0.0, 100.0) / 100.0);
+                    (i, unites.len() - 1)
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// D1122 : la santé finale (0 à 1) des véhicules de chaque flotte en soutien, par numéro de véhicule.
+fn sante_soutiens(aides: &[Vec<(usize, usize)>], fin: &[f64]) -> Vec<Vec<(usize, f64)>> {
+    aides
+        .iter()
+        .map(|f| {
+            f.iter()
+                .map(|&(i, k)| (i, fin.get(k).copied().unwrap_or(1.0)))
+                .collect()
+        })
+        .collect()
 }
 
 /// D1113 (Jonathan, 15/12 : « enlève tous les calculs fixes du jeu, les combats doivent se faire avec des flottes ») :
@@ -938,7 +998,7 @@ pub(crate) fn horde_contre_structure(
     armee: bool,
     instant: i64,
     plafond: f64,
-) -> (f64, usize) {
+) -> (f64, usize, Vec<Vec<(usize, f64)>>) {
     let escouades = cible.escouades;
     let mut unites = Vec::new();
     let mut profils = Vec::new();
@@ -953,7 +1013,7 @@ pub(crate) fn horde_contre_structure(
         }
     }
     if unites.is_empty() {
-        return (0.0, 0);
+        return (0.0, 0, Vec::new());
     }
     let tourelles = if !armee {
         Vec::new()
@@ -983,6 +1043,8 @@ pub(crate) fn horde_contre_structure(
             profils.push(escouade.clone());
         }
     }
+    let mut sante = vec![1.0; unites.len()];
+    let aides = soutiens(d, cible, &mut unites, &mut profils, &mut sante);
     let structure = unites.len();
     unites.push(UniteCombat {
         camp: Camp::Defenseur,
@@ -990,13 +1052,17 @@ pub(crate) fn horde_contre_structure(
         vaisseau: None,
     });
     profils.push(Profil::structure(d, &cible.sorte, cible.niveau));
-    let gardiens = ["tour".to_string(), ESCOUADE.to_string()];
+    sante.push(1.0);
+    let gardiens = [
+        "tour".to_string(),
+        ESCOUADE.to_string(),
+        SOUTIEN.to_string(),
+    ];
     let regle = Cible {
         genre: "bat",
         gardes: &gardiens,
         gardes_max: 0,
     };
-    let sante = vec![1.0; unites.len()];
     let (santes, _) = echanger(
         d,
         &unites,
@@ -1016,6 +1082,7 @@ pub(crate) fn horde_contre_structure(
     (
         ((1.0 - fin.get(structure).copied().unwrap_or(1.0)) * 100.0).clamp(0.0, plafond),
         mortes,
+        sante_soutiens(&aides, &fin),
     )
 }
 
@@ -2345,17 +2412,26 @@ mod tests {
             escouades: 0,
             combats_escouades: 0,
             graine: 2,
+            soutiens: Vec::new(),
         };
         let sup = cible(crate::structures::SUPERVISEUR, 30);
         let chasseurs = flotte("chasseur", 5);
-        let (degats, santes) = infrastructure(d, &chasseurs, &sup, (1, 3));
+        let (degats, santes, _) = infrastructure(d, &chasseurs, &sup, (1, 3));
         assert!(degats > 1.0 && degats < r.degats_max_pct, "{degats}");
         assert_eq!(santes.len(), 5);
         assert!(santes.iter().any(|&(_, s)| s < 1.0), "{santes:?}");
         assert_eq!(
             infrastructure(d, &chasseurs, &sup, (1, 3)),
-            (degats, santes)
+            (degats, santes, Vec::new())
         );
+        // D1122 : une flotte en soutien défend la structure : elle prend des coups, la structure moins.
+        let mut soutenu = sup.clone();
+        soutenu.soutiens = vec![flotte("chasseur", 5)];
+        let (moins, _, aides) = infrastructure(d, &chasseurs, &soutenu, (1, 3));
+        assert!(moins < degats, "{moins} contre {degats}");
+        assert_eq!(aides.len(), 1);
+        assert_eq!(aides[0].len(), 5);
+        assert!(aides[0].iter().any(|&(_, s)| s < 1.0), "{aides:?}");
         // D1112 : plus haut dans la hiérarchie (une Métropole), ou à plus haut niveau : moins de dégâts.
         let metropole = cible(crate::structures::METROPOLE, 20);
         assert!(infrastructure(d, &chasseurs, &metropole, (1, 3)).0 < degats);
@@ -2372,7 +2448,7 @@ mod tests {
         );
         assert_eq!(
             infrastructure(d, &Flotte::vide([0.0, 0.0]), &sup, (1, 3)),
-            (0.0, Vec::new())
+            (0.0, Vec::new(), Vec::new())
         );
     }
 

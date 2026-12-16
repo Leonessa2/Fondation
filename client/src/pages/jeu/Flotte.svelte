@@ -51,7 +51,7 @@
   import Lien from '../../lib/Lien.svelte';
   import ImageObjet from './ImageObjet.svelte';
   import Repere from '../../lib/Repere.svelte';
-  import { nomVille } from '../../lib/villes';
+  import { nomCouvert, nomVille } from '../../lib/villes';
   import { attente, montre, planeteVisee, pret, TUTO, visio } from '../../lib/visio.svelte';
   import textes from '../../textes/fr.json';
   import type { VueBase } from '../../types/VueBase';
@@ -362,8 +362,12 @@
           {flotte.trajet ? textes.jeu.embuscade.en_route : textes.jeu.embuscade.en_poste}
           {#if flotte.trajet}<b>{rebours(reste)}</b>{/if}
         {:else if flotte.couverture}
-          <!-- Partie couvrir un voisin (D689). -->
-          {remplir(flotte.trajet ? textes.jeu.couverture.en_route : textes.jeu.couverture.en_poste, { base: flotte.couverture.nom })}
+          <!-- Partie couvrir un voisin (D689), ou en soutien d'une structure (D1122). -->
+          {#if flotte.couverture.structure}
+            {remplir(flotte.trajet ? textes.jeu.soutien.en_route : textes.jeu.soutien.en_poste, { nom: nomCouvert(flotte.couverture) })}
+          {:else}
+            {remplir(flotte.trajet ? textes.jeu.couverture.en_route : textes.jeu.couverture.en_poste, { base: flotte.couverture.nom })}
+          {/if}
           {#if flotte.trajet}<b>{rebours(reste)}</b>{/if}
         {:else if but && flotte.trajet}
           {remplir(t.en_route, { lieu: nomLieu(vue, but) })}

@@ -154,3 +154,21 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Les escouades des bastions s'aguerrissent** : le bastion compte leurs combats survécus (en moyenne sur sa garnison ; une escouade reformée arrive Recrue) ; elles se battent avec l'Expérience que ce compte donne (Vétéran dès 3, Élite dès 8), contre les hordes comme contre les flottes (migration 0058).
 - **Résultat** (banc_du_declin : un bastion face à une couvée née avec lui, la Capitale lui rendant munitions et carburant après chaque combat ; un joueur = 500 plaques par jour) : sans aide, il tombe au jour 14,4 ; avec 1 joueur 14,4 ; 3 joueurs 15,1 ; 10 joueurs 16,7. Le support des flottes (lot 3) ajoutera la part des combats.
 - Page du bastion, Wiki (front) à jour. Le simulateur ne joue pas le front : 30 jours inchangés.
+
+**D1122 · 16/12/2026 · Réponses de Jonathan aux Q-K179 à Q-K186, et ordre des lots** — Chaque réponse est notée sous sa question dans QUESTIONS-code.md ; la liste QUESTIONS-EN-ATTENTE-code.md est nettoyée des questions répondues (D1119 et D1122). En bref :
+- **Q-K179** : l'Atelier des véhicules est comme le Chantier de la colonie : son niveau accélère la réparation par les ouvriers, et réduit le coût et le temps d'amélioration des autres équipements.
+- **Q-K180** : la station marchande des Traders est un véhicule de flotte qui vend du stock au prix et dans la devise de son propriétaire ; pas d'hypersaut, elle reste sur la planète du joueur.
+- **Q-K181** : le lance-missiles est un bâtiment propre au Raider, dans sa colonie (et non un équipement de véhicule).
+- **Q-K182** : les achats font varier les cours, les événements aussi.
+- **Q-K183** : un prêt se rembourse sur une part des ventes de minerai ; si l'emprunteur devient inactif ou quitte le jeu, une assurance rembourse le Trader ; un Trader prête à qui il veut.
+- **Q-K184** : les locations concernent les projets des Chantiers des colonies ; pas de location de Gen. 2.
+- **Q-K185** : une monnaie au nom propre par planète ; un comptoir de change dans chaque Capitale.
+- **Q-K186** : les recherches se font au Laboratoire, un bâtiment présent dès le début dans la colonie.
+- **Ordre** (Jonathan : « fais le lot 3 puis passe à la Façonneuse puis réenchaîne sur les prochaines questions sans t'arrêter ») : lot 3 (flottes en support), lot 20 (Façonneuse, maquette v27), lots 4 et 5 du front, puis les règles de ces réponses.
+
+**D1123 · 16/12/2026 · Lot 3 : les flottes en soutien des structures** (Jonathan, 16/12, Q-K205 : « les joueurs peuvent mettre des flottes véhicule ou unité en support sur les bastions ou autres bâtiments / colonie alliée pour les protéger » ; Q-K202 : une couvée, un bastion, un Superviseur doivent demander l'attaque commune de plusieurs flottes) :
+- Une flotte armée (véhicules ou unités) part **en soutien** d'une structure de sa planète : un bastion, un Superviseur, une Métropole ou la Capitale (bouton « Soutenir avec … » de sa fiche sur la carte ; `POST /api/soutenir`, table `soutiens`, migration 0059). Comme la couverture d'un voisin (D689, qui reste telle quelle pour les colonies alliées), un autre ordre y met fin.
+- **Sur place, elle se bat avec la structure** : ses véhicules rejoignent les défenseurs (genre « soutien », des gardes : on les abat avant la structure) et gardent leurs dégâts ; à 0 %, la flotte est rapatriée ; son journal le dit (« couverture_combat »).
+- **Contre les hordes** qui frappent un bastion : les flottes sur place au moment du combat. **Contre les attaques d'autres planètes** (bastion, Superviseur, Métropole, Capitale) : celles sur place au départ de l'attaque (le combat se joue au départ et se rejoue à l'arrivée, D1110) ; à l'arrivée, celles qui y sont encore gardent leurs dégâts.
+- PROVISOIRE (Q-K209) : une base de colon déjà prise par un autre passage au même instant est laissée (sa flotte ne se bat pas cette fois) ; les hordes qui frappent un Superviseur (très rares, D938) ne trouvent pas encore les soutiens ; pas de prime pour le soutien d'une structure.
+- Wiki (front) à jour. Le simulateur ne joue ni le front ni les flottes de combat : il n'apprend rien ici.

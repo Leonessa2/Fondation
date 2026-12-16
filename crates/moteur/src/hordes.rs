@@ -478,6 +478,19 @@ pub fn degats_bastion(
     cible: &crate::superviseurs::CibleInfra,
     instant: i64,
 ) -> f64 {
+    combat_bastion(d, r, b, unites, cible, instant).0
+}
+
+/// D1122 : comme `degats_bastion`, avec la santé finale des véhicules des flottes en soutien (`cible.soutiens`), par
+/// flotte et par numéro de véhicule.
+pub fn combat_bastion(
+    d: &Donnees,
+    r: &crate::front::ReglesFront,
+    b: &mut EtatBastion,
+    unites: &[(String, usize)],
+    cible: &crate::superviseurs::CibleInfra,
+    instant: i64,
+) -> (f64, Vec<Vec<(usize, f64)>>) {
     let mut cible = cible.clone();
     let garnison = cible.escouades;
     cible.tourelles = crate::front::tirer(r, b, &cible.tourelles);
@@ -488,7 +501,7 @@ pub fn degats_bastion(
     cible.combats_escouades = b.combats_escouades.round().max(0.0) as u32;
     let presentes = cible.escouades;
     let armee = !cible.tourelles.is_empty();
-    let (degats, mortes) = crate::combat::horde_contre_structure(
+    let (degats, mortes, soutiens) = crate::combat::horde_contre_structure(
         d,
         unites,
         &cible,
@@ -502,7 +515,7 @@ pub fn degats_bastion(
         let survivantes = presentes.saturating_sub(mortes) as f64;
         b.combats_escouades = (b.combats_escouades + 1.0) * survivantes / garnison as f64;
     }
-    degats
+    (degats, soutiens)
 }
 
 #[cfg(test)]
@@ -743,6 +756,31 @@ mod tests {
             degats_bastion(d, r, &mut sec.clone(), &sol, &cible, 1_000),
         );
         assert!(a < b && b > 0.0, "{a} / {b}");
+    }
+
+    /// D1122 : des flottes de colons en soutien se battent avec le bastion : il perd moins, elles prennent des coups.
+    #[test]
+    fn des_flottes_en_soutien_defendent_le_bastion() {
+        let d = donnees();
+        let r = &d.front;
+        let sol = contre_bastion(d, &unites(d, 5, false));
+        let cible =
+            crate::front::cible_infra(d, &crate::batiments_etat::Niveaux::new(), 0).unwrap();
+        let mut sec = EtatBastion::neuf(r, 0);
+        sec.munitions_kg = 0.0;
+        let (seul, _) = combat_bastion(d, r, &mut sec.clone(), &sol, &cible, 1_000);
+        let mut aidee = cible.clone();
+        let mut f = crate::flottes::Flotte::vide([0.0, 0.0]);
+        for _ in 0..6 {
+            let mut v = crate::flottes::Vaisseau::d_usine(d, "cuirasse");
+            v.equipements.push("veh_combat".into());
+            f.vaisseaux.push(v);
+        }
+        aidee.soutiens = vec![f.clone(), f];
+        let (aide, blessures) = combat_bastion(d, r, &mut sec.clone(), &sol, &aidee, 1_000);
+        assert!(aide < seul, "{aide} contre {seul}");
+        assert_eq!(blessures.len(), 2);
+        assert!(blessures.iter().flatten().any(|&(_, h)| h < 1.0));
     }
 
     /// D900 : une horde au sol qui reprend son chemin garde la part faite, et repart du point atteint.

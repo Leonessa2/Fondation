@@ -19,4 +19,9 @@ point: [number, number],
 /**
  * La flotte a combattu en renfort pendant cette couverture : la prime Support est doublée (D804).
  */
-combattu: boolean, };
+combattu: boolean, 
+/**
+ * D1122 : un soutien d'une structure de la planète (`base` : `bastion:N`, `superviseur:N`, `metropole:ID`,
+ * `capitale`) plutôt que la base d'un colon.
+ */
+structure: boolean, };

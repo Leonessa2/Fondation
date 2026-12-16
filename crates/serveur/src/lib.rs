@@ -27,6 +27,7 @@ pub mod prets;
 pub mod raids;
 pub mod remise;
 pub mod securite;
+pub mod soutiens;
 pub mod superviseurs;
 pub mod tchat;
 pub mod vers;
@@ -133,6 +134,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/saboter", post(superviseurs::saboter))
         .route("/intercepter", post(raids::intercepter))
         .route("/couvrir", post(raids::couvrir))
+        .route("/soutenir", post(soutiens::soutenir))
         .route("/embusquer", post(raids::embusquer))
         .route("/demi-tour", post(raids::demi_tour))
         .route("/interet/recuperer", post(bases::recuperer_interet))

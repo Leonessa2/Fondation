@@ -28,6 +28,10 @@ pub struct Couverture {
     /// La flotte a combattu en renfort pendant cette couverture : la prime Support est doublée (D804).
     #[serde(default)]
     pub combattu: bool,
+    /// D1122 : un soutien d'une structure de la planète (`base` : `bastion:N`, `superviseur:N`, `metropole:ID`,
+    /// `capitale`) plutôt que la base d'un colon.
+    #[serde(default)]
+    pub structure: bool,
 }
 
 /// Une flotte en couverture qui a défendu une base pendant un raid (D689), dans l'issue du raid.
@@ -134,6 +138,70 @@ pub fn defendre(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat
     etat.enterrer(d, combat.instant);
 }
 
+/// D1122 : une structure de la planète `ici` qu'une flotte de colon peut soutenir (un bastion `bastion:N`, un
+/// Superviseur, une Métropole, la Capitale) : son nom et sa position.
+pub fn structure(ici: &Donnees, id: &str) -> Option<(String, Point)> {
+    if let Some(n) = crate::front::bastion_de(id) {
+        let f = ici.carte.bastions.get(n)?;
+        return Some((format!("Bastion {}", f.nom), f.point));
+    }
+    let rang = crate::superviseurs::rang_de(ici, id)?;
+    let (_, point) = crate::superviseurs::structures(ici).into_iter().nth(rang)?;
+    let nom = if rang < ici.carte.superviseurs.len() {
+        format!("Superviseur {}", rang + 1)
+    } else if id == crate::superviseurs::CAPITALE {
+        "Capitale".to_string()
+    } else {
+        id.to_string()
+    };
+    Some((nom, point))
+}
+
+/// D1122 : vrai si la flotte est en soutien de la structure `id` et sur place.
+pub fn en_soutien(d: &Donnees, flotte: &Flotte, id: &str) -> bool {
+    flotte
+        .couverture
+        .as_ref()
+        .is_some_and(|c| c.structure && c.base == id && flotte.est_a(d, c.point))
+}
+
+/// D1122 : la flotte `numero`, en soutien de la structure `nom`, s'est battue contre `attaquant` : ses véhicules gardent
+/// leurs dégâts (`santes` : santé finale par numéro), à 0 % elle est rapatriée chez elle ; son journal le dit.
+pub fn blesser(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    santes: &[(usize, f64)],
+    (nom, attaquant, repousse): (&str, &str, bool),
+    instant: i64,
+) {
+    let base = etat.position(d);
+    let Some(flotte) = etat.flottes.get_mut(numero) else {
+        return;
+    };
+    for &(i, h) in santes {
+        if let Some(v) = flotte.vaisseaux.get_mut(i) {
+            v.degats_pct = ((1.0 - h) * 100.0).clamp(v.degats_pct, 100.0);
+        }
+    }
+    let detruite = !santes.is_empty() && santes.iter().all(|&(_, h)| h <= 1e-9);
+    if let Some(c) = flotte.couverture.as_mut() {
+        c.combattu = true;
+    }
+    if detruite {
+        flotte.tomber(d, base);
+    }
+    let raconte = crate::journal::Evenement::CouvertureCombat {
+        flotte: numero,
+        base: nom.to_string(),
+        attaquant: attaquant.to_string(),
+        repousse,
+        flotte_detruite: detruite,
+    };
+    crate::journal::noter(etat, instant, raconte);
+    etat.enterrer(d, instant);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -180,6 +248,7 @@ mod tests {
             nom: "Avant-poste de Vera".into(),
             point: point.unwrap_or(d.carte.base),
             combattu: false,
+            structure: false,
         }
     }
 

@@ -169,6 +169,7 @@ pub fn cible_infra(
         escouades: 0,
         combats_escouades: 0,
         graine: rang,
+        soutiens: Vec::new(),
     })
 }
 
@@ -184,6 +185,9 @@ pub struct CibleInfra {
     /// D1121 : les combats survécus de ces escouades (leur Expérience).
     pub combats_escouades: u32,
     pub graine: usize,
+    /// D1122 (Jonathan, 16/12, Q-K205 : « les joueurs peuvent mettre des flottes véhicule ou unité en support sur les
+    /// bastions ou autres bâtiments pour les protéger ») : les flottes de colons en soutien, sur place.
+    pub soutiens: Vec<crate::flottes::Flotte>,
 }
 
 /// Un coup porté à un Superviseur : à `instant` (temps universel, secondes), `degats_pct` points d'état
@@ -465,10 +469,13 @@ pub fn rentrer(
     pct: f64,
     combat: Option<&CibleInfra>,
     instant: i64,
-) {
+) -> Vec<Vec<(usize, f64)>> {
     let mut riposte = 0.0;
+    let mut soutiens = Vec::new();
     if let (Some(flotte), Some(combat)) = (etat.flottes.get_mut(numero), combat) {
-        let (_, santes) = crate::combat::infrastructure(d, flotte, combat, (instant, numero));
+        let (_, santes, aides) =
+            crate::combat::infrastructure(d, flotte, combat, (instant, numero));
+        soutiens = aides;
         for &(i, sante) in &santes {
             if let Some(v) = flotte.vaisseaux.get_mut(i) {
                 let apres = (100.0 * (1.0 - sante)).clamp(v.degats_pct, 100.0);
@@ -487,6 +494,7 @@ pub fn rentrer(
         cible,
     };
     crate::journal::noter(etat, instant, quoi);
+    soutiens
 }
 
 #[cfg(test)]

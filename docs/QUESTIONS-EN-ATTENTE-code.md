@@ -1,4 +1,4 @@
-# Questions de Code en attente de Jonathan (relevé du 16/12/2026)
+# Questions de Code en attente de Jonathan (relevé du 16/12/2026, mis à jour après les réponses du 16/12 : D1119, D1122)
 
 Tirées de `QUESTIONS-code.md`. Les questions déjà répondues ou réglées n'y sont plus. Tout ce qui suit est codé en provisoire et rien ne bloque : une réponse sert à corriger un choix. Le détail de chaque question est dans `QUESTIONS-code.md`, sous son numéro.
 
@@ -6,112 +6,21 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 
 ## 1. Front, unités et combat (travail en cours)
 
-- **Q-K206 · Bâtiments-Unités (D1116).**
-  - Faut-il d'autres niveaux d'Expérience ? Aujourd'hui : Recrue, Vétéran à 3 combats, Élite à 8.
-  - Une unité très abîmée doit-elle perdre son Expérience ?
-  - Combien d'armes par escouade ? L'Armement en prend deux Gen I.
-  - Les escouades des Casernes de bastion doivent-elles s'aguerrir elles aussi ?
-  - Les chiffres à valider : armes 10 / 18, armures 6 / 12 / 20, escouade à 4 500 TX avec 3 / 6 points.
-- **Q-K205 · Mort des unités (D1115).**
-  - La Caserne reforme 12 escouades par jour : faut-il moins ?
-  - Les joueurs peuvent-ils lui amener des Prédaciens ?
-  - L'équipement d'une escouade morte est perdu : faut-il plutôt le laisser sur place, à ramasser ?
-- **Q-K204 · Prédaciens (D1114).**
-  - Un joueur peut-il donner des escouades à un bastion ?
-  - Une escouade peut-elle monter dans un Porte-vaisseaux ?
-- **Q-K203 · Rythme du front (D1113).**
-  - Le rythme convient-il ? Un bastion ravitaillé par la seule Capitale perd du terrain face à une couvée de niveau 5. Rempli par les colons, il tient.
-  - Faut-il que la garnison fasse des sorties contre la couvée ?
-- **Q-K202 · Modèle commun des structures (D1112).**
-  - La couvée a moins de santé qu'un Superviseur, pour qu'un colon puisse l'abattre. Si elle avait autant de santé qu'un bastion, il faudrait qu'elle ne perde que 12 % par attaque. Le veux-tu ?
-  - La Métropole a 24 tourelles et la Capitale 34 : à garder ?
-  - Faut-il protéger autrement les colonies de bas niveau ?
-- **Q-K200 · Tourelles des couvées.**
-  - Faut-il des familles propres à chaque Essaim ?
-  - Les tourelles des couvées doivent-elles monter à la puissance des tourelles terranes ?
-- **Q-K197 / Q-K199 · Classes.**
-  - Les prix conviennent-ils ? Le Maraudeur coûte trois fois plus, le Destroyer deux fois plus.
-  - Le Siège (le Cuirassé, la Valkyrie) doit-il pouvoir tirer en l'air ?
-- **Q-K175 · Classes de soutien.**
-  - Les classes de soutien sans arme de bord, d'accord ?
-  - Le nom « Citerne volante » pour le Ravitailleur aérien convient-il ?
-- **Q-K174.** Le nombre de générateurs de bouclier du Dôme doit-il monter avec le niveau du Périmètre ?
-- **Q-K173.** L'environnement (terre, air) doit-il limiter les tourelles, en plus du châssis ?
-- **Q-K172.** La tourelle T-Héros doit-elle être réservée (aux unités Héros, à un grade) ?
-- **Q-K152.**
-  - Une tourelle Gen II tire 2 fois par salve : faut-il 3 tirs ?
-  - Ou plus de munitions, ou une autre façon de faire compter la génération ?
-- **Q-K151.** Une horde coupée par l'eau, sans autre cible : doit-elle s'arrêter au bord, ou passer d'un bastion à une base ?
-- **Q-K150.** Une couvée inactive pond au dixième de son rythme : plus lent, plus rapide ? Faut-il ralentir aussi son niveau ?
-- **Q-K134.** Avec « Gen. 2 max », faut-il retirer du jeu les Gen. III à V encore présentes (ROBX, androïdes, tourelles) ?
-- **Q-K115 · Acheminement de la Capitale.**
-  - Les lots peuvent-ils être attaqués en route ?
-  - Quels noms pour les usines ?
-- **Q-K96 · Sabotage.**
-  - Les chiffres conviennent-ils ? Un coup ôte 50 % à une Métropole et 25 % à la Capitale.
-  - Faut-il d'autres pertes quand une ville est hors service (Chambre de Commerce, Parlement, cargos) ?
+- **Q-K208 · Réparation des bastions (D1121).** Chaque point d'état coûte 1 500 plaques (la Capitale en envoie 200 / h) : ça te va ? Les autres infrastructures se réparent-elles en 6 à 9 h sans coût ? 500 plaques par jour et par joueur, bon repère ?
+- **Q-K209 · Soutien des structures (D1123).** Une prime ou du civisme pour le soutien d'un bastion ? Les soutiens défendent-ils aussi les Superviseurs contre les hordes ?
 
 ## 2. Essaim
 
-- **Q-K190 · L'Essaim joué par un humain.**
-  - Est-ce la bonne direction ?
-  - Qui peut le jouer ? Garde-t-il une base de colon ? Que gagne-t-il ?
-- **Q-K189 / Q-K191 · Le Ver.**
-  - Est-ce une structure qui reste en place et qu'on attaque, ou disparaît-il après chaque sortie ?
-  - Peut-il sortir dans une base occupée ?
-  - Faut-il un sprite pour lui ?
-  - S'il est attaquable : ses points de vie, qui peut l'attaquer, ce qui se passe quand il est détruit.
-- **Q-K126.**
-  - L'Essaim doit-il stocker quelque chose (de la biomasse) ?
-  - Faut-il d'autres bâtiments aux Métropoles (une Bourse de l'exotique, un Bureau des taxes) ?
-- **Q-K75 · Bâtiments corrompus.**
-  - Combien par vague ?
-  - La reprise doit-elle demander un combat plutôt que des TX ?
-  - Un bâtiment corrompu peut-il contaminer ses voisins ?
 
 ## 3. Économie, compagnies, ligues
 
 - **Q-K198 · Roches.**
   - Quelles roches reviennent en premier, et où (−100 m, gisements des bases, mines) ?
   - Les mines doivent-elles fermer d'ici là ?
-- **Q-K196 · Fruits et légumes.**
-  - À quoi servent-ils : rations, commandes, cadeaux, moral ?
-  - Faut-il plus de produits par saison ?
-  - Hors saison, valent-ils plus cher ou se gâtent-ils ?
-- **Q-K193 à Q-K195 · Loteries.**
-  - Faut-il un plafond à la cagnotte, ou un gros lot de départ ?
-  - Peut-on jouer hors des heures du Tiki Bar ?
-  - PredaMillion : garder le troisième rang ?
-- **Q-K192 · Bourse.** Le frémissement horaire (0,8 % au plus) et l'historique de 200 gestes conviennent-ils ?
 - **Q-K187 · Iris et mines.**
   - Où les placer sur chaque carte ?
   - Le stock d'une mine se vide-t-il et se remplit-il ?
   - Faut-il une file d'attente à l'Iris, et un dessin ?
-- **Q-K186 · Profondeur.**
-  - Faut-il baisser le prix de la téidite ?
-  - Quelles roches trouve-t-on à −100 m ? À quoi sert le calcaire ?
-  - Les recherches doivent-elles se faire dans un laboratoire ?
-- **Q-K185 · Monnaies.**
-  - Faut-il un nom propre par planète ?
-  - Un comptoir de change tenu par un Trader ?
-  - Quelles dépenses se font dans une autre monnaie ?
-- **Q-K184 · Locations.**
-  - Le Chantier de la base ou les Chantiers de la Capitale ?
-  - Sellr loue-t-il des ROBX Gen II ?
-  - Quelles pièces vend Latter Electronics ?
-- **Q-K183 · Prêts.**
-  - Que se passe-t-il quand un prêt n'est pas remboursé ?
-  - Le taux doit-il suivre l'économie de la planète ?
-  - Un Trader peut-il refuser un colon ?
-- **Q-K182 · Bourse.** Les achats doivent-ils faire monter les cours ? Faut-il des dividendes ? Les événements doivent-ils secouer les cours ?
-- **Q-K181 · Missiles.**
-  - Faut-il un lance-missiles à la base ?
-  - Le joueur peut-il choisir la cible ?
-- **Q-K180 · Stations des ligues.**
-  - La station marchande vend-elle aux autres colons ?
-  - Les cargos partent-ils de la station ?
-  - Faut-il un temps de déploiement ?
-- **Q-K179.** L'Atelier des véhicules doit-il aussi réparer, monter les équipements plus vite, ou être réservé à une ligue ?
 - **Q-K178.** Le Packageur doit-il rendre le paquet gratuit, ou emballer plus lourd avec son niveau ?
 - **Q-K177.** Le Chantier chauffe-t-il comme la Façonneuse ? Une pause courte garde-t-elle la chaleur ?
 - **Q-K176.**

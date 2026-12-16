@@ -1281,6 +1281,9 @@
       vers le 14e jour, quand sa couvée a atteint son plus haut niveau ; chaque plaque livrée par les colons compte, mais il faut une dizaine de
       joueurs pour retarder sa chute de quelques jours. Sa Caserne reforme {nombre(c.front.escouades_par_jour)} escouades par jour, plus à ses niveaux.
       Il n'use plus les couvées : seules les flottes des colons les abattent.
+      <b>Soutien</b> (D1122) : une flotte armée d'un colon part en soutien d'un bastion, d'un Superviseur, d'une Métropole ou de la
+      Capitale de sa planète (bouton « Soutenir » de sa fiche sur la carte) ; sur place, elle se bat avec la structure contre les hordes et
+      les attaques des autres planètes (on l'abat avant la structure), et ses véhicules en gardent les dégâts. Un autre ordre y met fin.
       Sous {nombre(c.front.chute_pct)} % d’état, il s’apprête à tomber : les <b>replis</b> qui le couvrent entrent en service. Sur la carte, au zoom K42, un <b>anneau</b> en pointillés entoure chaque couvée tenue, de la couleur de l’état de son bastion.
     </p>
     <p class="note">

@@ -2,6 +2,8 @@
 
 > Préparé le 16/12/2026 par la conversation « Atelier d'idées » pour la conversation Code (lot 20 de D963).
 > Jonathan valide le passage de la **Façonneuse** au jeu (16/12, après la maquette v23).
+> **Mis à jour pour la v27 (16/12, D398)** : sortie rejet, Formeuse à la taille exacte, trois chemins retirés. La référence est
+> maintenant `outils/reference-v27.json` (22 montages) ; `reference-v23.json` est périmée.
 > **L'Assembleuse n'est pas dans ce lot.** Ses recettes sont en cours de refonte : elles utiliseront toutes les pièces de la
 > Façonneuse.
 
@@ -27,8 +29,8 @@ sauvegardée fixe ce que la production rend, ce qu'elle perd, ce qu'elle coûte 
   | Simulation | `fDepart`, `fPas` (un cycle), `fAvis` / `fRefus` (refus d'une pièce, avec sa raison), `fPose`, `fTraite` (le geste d'une machine) |
   | Mesures | `fMesures`, `fMesuresPlan` |
 
-- **`exemples.js`** : 25 montages, un ou plusieurs chemins par pièce.
-- **`outils/reference-v23.json`** : pour chaque montage, les produits, les cycles, la perte, les cubes perdus, les cases et les
+- **`exemples.js`** : 22 montages, un ou plusieurs chemins par pièce.
+- **`outils/reference-v27.json`** : pour chaque montage, les produits, les cycles, la perte, les cubes perdus, les cases et les
   MW. **Ce sont les tests de non-régression du portage** : le moteur Rust doit retrouver exactement ces chiffres.
   - Les régénérer : `node outils/essai-v18.js` (sortie texte).
 - **`index.html`** : la page (montage plein écran, barre d'outils, fiche de droite, pupitre du test). C'est la disposition à
@@ -99,8 +101,13 @@ sauvegardée fixe ce que la production rend, ce qu'elle perd, ce qu'elle coûte 
 - **Toutes les machines prennent par l'arrière** et rendent par l'avant. Les côtés servent aux sorties de côté (D392).
 - **L'Empileuse** (empiler, marier) garde la première pièce jusqu'à en recevoir une identique : même forme, même nombre de
   cubes, même métal. Sinon elle la refuse (D392).
-- **La Formeuse** (D394) : sa matrice presse d'abord les cubes qui tombent dans son empreinte. **La pièce garde la forme de ses
-  cubes.**
+- **La Formeuse** (D394, D398) : une matrice ne prend qu'une pièce aux **dimensions exactes** de son empreinte (lingot : longueur,
+  largeur, hauteur, dans un sens ou dans l'autre ; rond : nombre d'étages), de la même géométrie, avec assez de cubes. **La pièce
+  garde la forme de ses cubes.** Ce qui dépasse de l'empreinte part au rejet. Elle ne change jamais le volume (c'est la Presse).
+- **La sortie rejet** (D398) : Coupeuse Gen. 1, Formeuse, Presse, Tourneuse, Empileuse, Peintre. Elle reçoit les pièces refusées
+  et les cubes en trop, sur le côté réglé (l'Empileuse qui dépile : le côté opposé au haut). Si elle ne donne sur rien, un refus
+  arrête la ligne et les cubes en trop partent en débris. Dans `moteur.js` : `rej`, `aRejet`, `rejetBranche`, `refusMatrice`,
+  `dimsF` ; `fAvis` accepte une pièce refusée quand le rejet est branché, `fPose` la met aussitôt dans les sorties.
 - **Ce que le joueur voit** (D377) : seulement les machines qu'il possède. Un chemin qui demande une machine inconnue n'apparaît
   pas.
 
@@ -108,9 +115,9 @@ sauvegardée fixe ce que la production rend, ce qu'elle perd, ce qu'elle coûte 
 
 | Moule | Pièces |
 |---|---|
-| Lingot | plaque 8 × 4 × 1 (32 cubes, 2 coulées), barre, fil (cuivre), vis, poutre 8 × 1 × 2, câbles bleus et rouges (cuivre peint) |
+| Lingot | plaque 8 × 4 × 1 (32 cubes, 2 coulées ; Presse obligatoire), barre, fil (cuivre), vis, poutre 8 × 1 × 2, câbles bleus et rouges (cuivre peint) |
 | Rond | disque, demi-disque, engrenage (un disque et 4 dents, 12 cubes), rouleaux de câble bleus et rouges (cuivre) |
-| Carré | écrou |
+| Carré | écrou (seul chemin : le moule carré, depuis D398) |
 | Étoile | croisillon |
 | Moulin | hélice (cuivre) |
 | (couleurs) | plaques rouges, disques jaunes (mélange rouge + vert) |
@@ -141,7 +148,7 @@ sauvegardée fixe ce que la production rend, ce qu'elle perd, ce qu'elle coûte 
 
 1. **Moteur** : un module `moteur::faconneuse` qui porte la partie F de `moteur.js`.
    - Données dans `donnees/faconneuse.toml` (machines, réglages, matrices, moules, pièces, `BASE_S`, stock de départ).
-   - Tests : les 25 montages de `exemples.js`, traduits en données d'essai, doivent redonner `reference-v23.json`.
+   - Tests : les 22 montages de `exemples.js`, traduits en données d'essai, doivent redonner `reference-v27.json`.
 2. **WASM** : `simuler_ligne(plan, pièce, moule, métal)` → les états cycle par cycle, pour l'animation et la fiche du client ;
    `mesurer_ligne`.
 3. **Serveur** : « Sauvegarder » envoie le plan.
@@ -180,7 +187,7 @@ sauvegardée fixe ce que la production rend, ce qu'elle perd, ce qu'elle coûte 
 
 ## 8. C'est fini quand
 
-- Le moteur Rust redonne `reference-v23.json` pour les 25 montages.
+- Le moteur Rust redonne `reference-v27.json` pour les 22 montages.
 - Une ligne se monte, se teste, se sauvegarde et produit dans le jeu d'essai (http://localhost:8080) :
   - les pièces et les débris arrivent dans l'Entrepôt ;
   - les MW sont comptés à la Centrale.

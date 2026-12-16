@@ -9,6 +9,7 @@ use std::time::Duration;
 use axum::extract::{Path, State};
 use axum::Json;
 use moteur::donnees::donnees_de;
+use moteur::etat::EtatBase;
 use moteur::superviseurs::{Coup, EtatSuperviseur, ReglesSuperviseurs};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -343,14 +344,24 @@ pub async fn saboter(
     // D1112 : la cible à son niveau (les chantiers de la planète).
     let niveaux = crate::front::niveaux_chantiers(&mut transaction, &demande.planete).await?;
     if let Some(bastion) = demande.cible.as_deref().and_then(moteur::front::bastion_de) {
-        let cible = moteur::front::cible_infra(ici, &niveaux, bastion)
+        let mut cible = moteur::front::cible_infra(ici, &niveaux, bastion)
             .ok_or(ErreurApi::Invalide("cible"))?;
+        // D1122 : les flottes en soutien sur place se battront à l'arrivée.
+        let postes = postes_au_depart(
+            &mut transaction,
+            (&demande.planete, &moteur::front::cible(bastion)),
+            (connecte.compte_id, &base),
+            instant,
+        )
+        .await?;
+        cible.soutiens = postes.iter().map(|p| p.copie.clone()).collect();
         let (arrivee, degats) =
             moteur::front::attaquer(d, ici, &mut base, demande.flotte, &cible, instant)
                 .map_err(regle)?;
         let dans_s = (arrivee - instant).max(0) as f64;
         sqlx::query(
-            "insert into sabotages (attaquant, flotte, planete, superviseur, bastion, arrivee, arrivee_le, degats)              values ($1, $2, $3, -1, $4, $5, now() + make_interval(secs => $6), $7)",
+            "insert into sabotages (attaquant, flotte, planete, superviseur, bastion, arrivee, arrivee_le, degats, soutiens) \
+             values ($1, $2, $3, -1, $4, $5, now() + make_interval(secs => $6), $7, $8::jsonb)",
         )
         .bind(id)
         .bind(i32::try_from(demande.flotte).unwrap_or(0))
@@ -359,6 +370,7 @@ pub async fn saboter(
         .bind(arrivee)
         .bind(dans_s)
         .bind(degats)
+        .bind(texte_postes(&postes))
         .execute(&mut *transaction)
         .await?;
         let cible = moteur::front::cible(bastion);
@@ -399,15 +411,23 @@ pub async fn saboter(
         .map(|(id, _)| id)
         .ok_or(ErreurApi::Invalide("cible"))?;
     let autre = (!structure.starts_with("superviseur:")).then_some(structure.as_str());
-    let cible = moteur::superviseurs::cible_infra(ici, &niveaux, rang)
+    let mut cible = moteur::superviseurs::cible_infra(ici, &niveaux, rang)
         .ok_or(ErreurApi::Invalide("cible"))?;
+    let postes = postes_au_depart(
+        &mut transaction,
+        (&demande.planete, &structure),
+        (connecte.compte_id, &base),
+        instant,
+    )
+    .await?;
+    cible.soutiens = postes.iter().map(|p| p.copie.clone()).collect();
     let (arrivee, degats) =
         moteur::superviseurs::partir(d, ici, &mut base, demande.flotte, &cible, instant)
             .map_err(regle)?;
     let dans_s = (arrivee - instant).max(0) as f64;
     sqlx::query(
-        "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le, degats) \
-         values ($1, $2, $3, $4, $5, now() + make_interval(secs => $6), $7)",
+        "insert into sabotages (attaquant, flotte, planete, superviseur, arrivee, arrivee_le, degats, soutiens) \
+         values ($1, $2, $3, $4, $5, now() + make_interval(secs => $6), $7, $8::jsonb)",
     )
     .bind(id)
     .bind(i32::try_from(demande.flotte).unwrap_or(0))
@@ -416,6 +436,7 @@ pub async fn saboter(
     .bind(arrivee)
     .bind(dans_s)
     .bind(degats)
+    .bind(texte_postes(&postes))
     .execute(&mut *transaction)
     .await?;
     annoncer(
@@ -486,10 +507,20 @@ pub(crate) async fn resoudre(etat: &Etat, compte_id: Uuid) {
 
 async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
     let mut transaction = etat.base.begin().await?;
-    type Du = (i64, Uuid, i32, String, i32, i64, i64, Option<i32>);
+    type Du = (
+        i64,
+        Uuid,
+        i32,
+        String,
+        i32,
+        i64,
+        i64,
+        Option<i32>,
+        Option<String>,
+    );
     let dus: Vec<Du> = sqlx::query_as(
         "select s.id, s.attaquant, s.flotte, s.planete, s.superviseur, s.arrivee, \
-                extract(epoch from s.arrivee_le)::bigint, s.bastion \
+                extract(epoch from s.arrivee_le)::bigint, s.bastion, s.soutiens::text \
          from sabotages s join bases b on b.id = s.attaquant \
          where b.compte_id = $1 and not s.resolu and s.arrivee_le <= now() \
          order by s.arrivee_le for update of s",
@@ -500,13 +531,20 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
     let Some(base_id) = dus.first().map(|d| d.1) else {
         return Ok(());
     };
-    let texte: String = sqlx::query_scalar("select etat::text from bases where id = $1 for update")
-        .bind(base_id)
-        .fetch_one(&mut *transaction)
-        .await?;
+    let (texte, assaillant): (String, String) =
+        sqlx::query_as("select etat::text, nom from bases where id = $1 for update")
+            .bind(base_id)
+            .fetch_one(&mut *transaction)
+            .await?;
     let mut base = lire_etat(&texte)?;
-    for (id, _, flotte, planete, rang, arrivee, arrivee_le, bastion) in dus {
+    let mut autres = crate::soutiens::Autres::new();
+    for (id, _, flotte, planete, rang, arrivee, arrivee_le, bastion, soutiens) in dus {
         let numero = usize::try_from(flotte).unwrap_or(0);
+        // D1122 : les flottes en soutien sur place au départ de l'attaque.
+        let postes: Vec<crate::soutiens::Poste> = soutiens
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default();
+        let copies: Vec<moteur::flottes::Flotte> = postes.iter().map(|p| p.copie.clone()).collect();
         // D862 : une attaque sur un bastion ; le serveur du front la lui porte, la flotte rentre.
         if let Some(bastion) = bastion.and_then(|b| usize::try_from(b).ok()) {
             let cible = moteur::front::cible(bastion);
@@ -526,17 +564,32 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
                 .await?;
                 // D1110 : le combat du départ se rejoue, les véhicules en gardent les dégâts.
                 let niveaux = crate::front::niveaux_chantiers(&mut transaction, &planete).await?;
-                let combat = moteur::front::cible_infra(donnees_de(&planete), &niveaux, bastion);
+                let mut combat =
+                    moteur::front::cible_infra(donnees_de(&planete), &niveaux, bastion);
+                if let Some(c) = combat.as_mut() {
+                    c.soutiens.clone_from(&copies);
+                }
                 let d = base.donnees();
-                moteur::superviseurs::rentrer(
+                let blessures = moteur::superviseurs::rentrer(
                     d,
                     &mut base,
                     numero,
-                    (0, Some(cible)),
+                    (0, Some(cible.clone())),
                     pct,
                     combat.as_ref(),
                     arrivee,
                 );
+                let nom = moteur::couvertures::structure(donnees_de(&planete), &cible)
+                    .map_or(cible.clone(), |(n, _)| n);
+                blesser_au_retour(
+                    &mut transaction,
+                    (&cible, &nom, &assaillant),
+                    &postes,
+                    &blessures,
+                    &mut autres,
+                    arrivee,
+                )
+                .await?;
             }
             sqlx::query("update sabotages set resolu = true where id = $1")
                 .bind(id)
@@ -562,10 +615,15 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
             .map(|r| r.base.clone());
         if let Some(id) = structure.filter(|id| vise.as_ref() == Some(id)) {
             let niveaux = crate::front::niveaux_chantiers(&mut transaction, &planete).await?;
-            let combat = moteur::superviseurs::cible_infra(donnees_de(&planete), &niveaux, rang);
+            let mut combat =
+                moteur::superviseurs::cible_infra(donnees_de(&planete), &niveaux, rang);
+            if let Some(c) = combat.as_mut() {
+                c.soutiens.clone_from(&copies);
+            }
+            let cle = id.clone();
             let autre = (!id.starts_with("superviseur:")).then_some(id);
             let d = base.donnees();
-            moteur::superviseurs::rentrer(
+            let blessures = moteur::superviseurs::rentrer(
                 d,
                 &mut base,
                 numero,
@@ -574,6 +632,17 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
                 combat.as_ref(),
                 arrivee,
             );
+            let nom = moteur::couvertures::structure(donnees_de(&planete), &cle)
+                .map_or(cle.clone(), |(n, _)| n);
+            blesser_au_retour(
+                &mut transaction,
+                (&cle, &nom, &assaillant),
+                &postes,
+                &blessures,
+                &mut autres,
+                arrivee,
+            )
+            .await?;
         }
         sqlx::query("update sabotages set resolu = true where id = $1")
             .bind(id)
@@ -581,6 +650,59 @@ async fn resoudre_dus(etat: &Etat, compte_id: Uuid) -> Resultat<()> {
             .await?;
     }
     enregistrer(&mut transaction, base_id, &base).await?;
+    crate::soutiens::enregistrer_autres(&mut transaction, &autres).await?;
     transaction.commit().await?;
+    Ok(())
+}
+
+/// D1122 : les flottes en soutien de `structure` sur place au départ d'une attaque (une copie de chacune).
+async fn postes_au_depart(
+    connexion: &mut sqlx::PgConnection,
+    (planete, structure): (&str, &str),
+    (compte_id, moi): (Uuid, &EtatBase),
+    instant: i64,
+) -> Resultat<Vec<crate::soutiens::Poste>> {
+    let mut vues = crate::soutiens::Autres::new();
+    crate::soutiens::rassembler(
+        connexion,
+        (planete, structure),
+        (compte_id, moi),
+        &mut vues,
+        instant,
+    )
+    .await
+}
+
+/// Les flottes en soutien, pour la ligne de l'attaque.
+fn texte_postes(postes: &[crate::soutiens::Poste]) -> Option<String> {
+    (!postes.is_empty()).then(|| serde_json::to_string(postes).unwrap_or_default())
+}
+
+/// D1122 : à l'arrivée de l'attaque, les flottes en soutien qui y sont encore gardent les dégâts du combat.
+async fn blesser_au_retour(
+    connexion: &mut sqlx::PgConnection,
+    (structure, nom, attaquant): (&str, &str, &str),
+    postes: &[crate::soutiens::Poste],
+    blessures: &[Vec<(usize, f64)>],
+    autres: &mut crate::soutiens::Autres,
+    arrivee: i64,
+) -> Resultat<()> {
+    for (p, santes) in postes.iter().zip(blessures) {
+        let Some(id) = p.base.as_deref().and_then(|t| Uuid::parse_str(t).ok()) else {
+            continue;
+        };
+        crate::soutiens::prendre(&mut *connexion, autres, id, arrivee).await?;
+        let Some(b) = autres.get_mut(&id) else {
+            continue;
+        };
+        let d = b.donnees();
+        let la = b
+            .flottes
+            .get(p.flotte)
+            .is_some_and(|f| moteur::couvertures::en_soutien(d, f, structure));
+        if la {
+            moteur::couvertures::blesser(d, b, p.flotte, santes, (nom, attaquant, false), arrivee);
+        }
+    }
     Ok(())
 }

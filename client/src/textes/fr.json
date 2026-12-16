@@ -110,6 +110,16 @@
       "proie_court": "Embuscade · {temps}",
       "titre_replay": "Embuscade"
     },
+    "soutien": {
+      "soutenir": "Soutenir avec {nom}",
+      "parti": "{nom} part en soutien : {cible}. Sur place, elle se battra avec lui.",
+      "en_poste": "En soutien · {nom}",
+      "en_route": "Part en soutien · {nom}",
+      "ici": "{nom} est en soutien ici.",
+      "vers": "{nom} part en soutien ici.",
+      "aide": "Sur place, ta flotte se bat avec cette structure contre les hordes de l’Essaim et les attaques des autres planètes, et elle en garde les dégâts. Un autre ordre met fin au soutien.",
+      "aucune_flotte": "Il faut une flotte armée pour soutenir une structure."
+    },
     "couverture": {
       "couvrir": "Couvrir avec {nom}",
       "parti": "{nom} part couvrir {base}. Sur place, elle défendra sa base en cas d’attaque.",
