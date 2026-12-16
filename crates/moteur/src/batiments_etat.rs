@@ -94,14 +94,19 @@ fn appliquer_bastion(d: &Donnees, niveaux: &Niveaux, region: &str, r: &mut Regle
     r.plaques *= depot;
     r.munitions_kg *= pct(ENCEINTE);
     r.tenue_pct_h *= pct(GENERATEUR);
+    // D1121 : ses opérateurs font aller les plaques plus loin (moins de plaques par point d'état réparé).
     if let (Some(n), Some(base)) = (e(COMMANDEMENT), effet_base(d, COMMANDEMENT)) {
-        if base > 0.0 {
-            r.renfort_pct_h *= n / base;
+        if n > 0.0 && base > 0.0 {
+            r.plaques_par_pct *= base / n;
         }
     }
-    // D1114 : la Caserne, ses Prédaciens : une escouade au combat par dizaine.
-    if let Some(n) = e(CASERNE) {
+    // D1114 : la Caserne, ses Prédaciens : une escouade au combat par dizaine. D1121 (Jonathan, 16/12 : « la Caserne est
+    // un bâtiment, sa production dépend de son niveau ») : elle reforme ses escouades d'autant plus vite.
+    if let (Some(n), Some(base)) = (e(CASERNE), effet_base(d, CASERNE)) {
         r.escouades = (n / crate::flottes::PREDACIENS_PAR_ESCOUADE).floor();
+        if base > 0.0 {
+            r.escouades_par_jour *= n / base;
+        }
     }
 }
 
@@ -246,7 +251,8 @@ mod tests {
         assert_eq!(r0.carburant_kg, d.front.carburant_kg);
         assert_eq!(r0.munitions_kg, d.front.munitions_kg);
         assert!(r0.escouades >= 10.0, "{}", r0.escouades);
-        assert_eq!(r0.renfort_pct_h, d.front.renfort_pct_h);
+        assert_eq!(r0.plaques_par_pct, d.front.plaques_par_pct);
+        assert_eq!(r0.escouades_par_jour, d.front.escouades_par_jour);
         assert_eq!(
             r0.logistique.capacite_lots,
             d.front.logistique.capacite_lots
@@ -281,7 +287,8 @@ mod tests {
         assert!(a.carburant_kg > b.carburant_kg && a.plaques > b.plaques);
         assert!(a.munitions_kg > b.munitions_kg);
         assert!(a.tenue_pct_h > b.tenue_pct_h);
-        assert!(a.renfort_pct_h > b.renfort_pct_h);
+        assert!(a.plaques_par_pct < b.plaques_par_pct);
+        assert!(a.escouades_par_jour > b.escouades_par_jour);
         assert!(a.escouades > b.escouades);
         assert_eq!(r2.bastion(ailleurs).carburant_kg, d.front.carburant_kg);
         assert!(emplacements(d, &tout, &b0) > emplacements(d, &rien, &b0));

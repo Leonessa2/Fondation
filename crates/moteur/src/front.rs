@@ -32,14 +32,16 @@ pub struct ReglesFront {
     pub plaques: f64,
     pub munitions_kg_h: f64,
     pub carburant_kg_h: f64,
-    pub plaques_h: f64,
+    /// D1121 : les plaques que la Capitale envoie au dépôt par heure (la chaîne tenant).
+    pub plaques_capitale_h: f64,
+    /// D1121 : les plaques posées pour un point d'état réparé.
+    pub plaques_par_pct: f64,
     pub capitale_pct: f64,
     pub depart_pct: f64,
     pub seuil_pct: f64,
-    pub renfort_pct: f64,
+    /// D1121 (Jonathan, 16/12 : « 6 h à 9 h sans aucune attaque pour retrouver 100 % ») : la réparation la plus rapide,
+    /// en points d'état par heure, tant qu'il a des plaques à poser.
     pub tenue_pct_h: f64,
-    pub renfort_pct_h: f64,
-    pub renfort_conso_pct: f64,
     /// D1114 : les escouades de Prédaciens de la Caserne qui défendent le bastion au combat, sans Caserne connue (la
     /// Caserne en aligne une par dizaine de ses Prédaciens).
     pub escouades: f64,
@@ -169,6 +171,11 @@ pub struct EtatBastion {
     #[serde(default, skip_serializing_if = "nul")]
     #[ts(as = "Option<f64>", optional)]
     pub escouades_perdues: f64,
+    /// D1121 (Jonathan, 16/12, Q-K206 : « les escouades des bastions s'aguerrissent ») : les combats survécus de ses
+    /// escouades, en moyenne sur toute sa garnison (une escouade reformée arrive Recrue, à 0).
+    #[serde(default, skip_serializing_if = "nul")]
+    #[ts(as = "Option<f64>", optional)]
+    pub combats_escouades: f64,
     /// La chaîne de ravitaillement est coupée (la Capitale ou son Superviseur hors service) : le serveur le dit.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub coupe: bool,
@@ -188,6 +195,7 @@ impl EtatBastion {
             nettoye_le: None,
             coupe: false,
             escouades_perdues: 0.0,
+            combats_escouades: 0.0,
         }
     }
 
@@ -245,27 +253,16 @@ fn fournie(r: &ReglesFront, b: &EtatBastion) -> f64 {
     }
 }
 
-/// Ravitaillé au-dessus de `seuil_pct` : il tient ; au-dessus de `renfort_pct` (les colons) : il prend le dessus.
-fn tient(r: &ReglesFront, b: &EtatBastion) -> (bool, bool) {
-    let rav = b.ravitaillement_pct(r);
-    let tient = !b.a_sec() && rav + EPSILON >= r.seuil_pct;
-    (tient, tient && rav + EPSILON >= r.renfort_pct)
+/// Ravitaillé au-dessus de `seuil_pct` : il tient (il se répare). D1121 : plus de renfort tout ou rien des colons ;
+/// leurs plaques comptent une à une (`plaques_par_pct`).
+fn tient(r: &ReglesFront, b: &EtatBastion) -> bool {
+    !b.a_sec() && b.ravitaillement_pct(r) + EPSILON >= r.seuil_pct
 }
 
-/// Le bastion tient-il (ravitaillé au-dessus du seuil), prend-il le dessus (renfort des colons) ? Pour les hordes (D896).
-pub fn tient_ou_renfort(r: &ReglesFront, b: &EtatBastion) -> (bool, bool) {
-    tient(r, b)
-}
-
-/// Ce qu'il puise dans son dépôt par heure (munitions, carburant), selon la chaîne et le renfort. D1114 : plus de
-/// munitions à l'heure, sa garnison les tire à chaque combat (`tirer`).
+/// Ce qu'il puise dans son dépôt par heure (munitions, carburant), selon la chaîne. D1114 : plus de munitions à
+/// l'heure, sa garnison les tire à chaque combat (`tirer`).
 fn puise_h(r: &ReglesFront, b: &EtatBastion) -> (f64, f64) {
-    let renfort = if tient(r, b).1 {
-        r.renfort_conso_pct / 100.0
-    } else {
-        0.0
-    };
-    let part = (1.0 - fournie(r, b) + renfort).max(0.0);
+    let part = (1.0 - fournie(r, b)).max(0.0);
     (0.0, r.carburant_kg_h * part)
 }
 
@@ -324,7 +321,6 @@ pub fn en_service(d: &Donnees, bastions: &BTreeMap<usize, EtatBastion>, rang: us
 /// perd plus d'état à l'heure (pression de la couvée, à sec) et n'use plus les couvées : seules les hordes qui
 /// l'attaquent (`hordes::degats_bastion`) et les flottes l'abîment.
 pub fn avancer(r: &ReglesFront, b: &mut EtatBastion, jusqua: i64, en_service: bool) {
-    let fournie = fournie(r, b);
     while b.maj_le < jusqua {
         let pas = PAS_S.min(jusqua - b.maj_le);
         let instant = b.maj_le + pas;
@@ -349,26 +345,29 @@ pub fn avancer(r: &ReglesFront, b: &mut EtatBastion, jusqua: i64, en_service: bo
         let h = pas as f64 / 3600.0;
         // D1115 : la Caserne reforme ses escouades mortes.
         b.escouades_perdues = (b.escouades_perdues - r.escouades_par_jour * h / 24.0).max(0.0);
-        let (tient, renfort) = tient(r, b);
+        let tient = tient(r, b);
         let (m_h, c_h) = puise_h(r, b);
         b.munitions_kg = (b.munitions_kg - m_h * h).max(0.0);
         b.carburant_kg = (b.carburant_kg - c_h * h).max(0.0);
-        let mut delta = 0.0;
+        // D1121 : la Capitale envoie ses plaques par la chaîne.
+        if !b.coupe {
+            b.plaques = (b.plaques + r.plaques_capitale_h * h).min(r.plaques);
+        }
         if tient {
-            // Il pose ses plaques ; la Capitale en fournit sa part, comme du reste.
-            let besoin = r.plaques_h * (1.0 - fournie) * h;
-            let part = if besoin <= EPSILON {
-                1.0
+            // D1121 : il se répare au plus vite de tenue_pct_h (100 % en 7 h 30 sans attaque), tant qu'il a des plaques à
+            // poser : plaques_par_pct par point. Celles des colons comptent une à une.
+            let possible = if r.plaques_par_pct <= EPSILON {
+                f64::INFINITY
             } else {
-                (b.plaques / besoin).min(1.0)
+                b.plaques / r.plaques_par_pct
             };
-            b.plaques = (b.plaques - besoin * part).max(0.0);
-            delta += r.tenue_pct_h * h * part;
+            let gain = (r.tenue_pct_h * h)
+                .min(possible)
+                .min(100.0 - b.etat_pct)
+                .max(0.0);
+            b.plaques = (b.plaques - gain * r.plaques_par_pct).max(0.0);
+            b.etat_pct = (b.etat_pct + gain).min(100.0);
         }
-        if renfort {
-            delta += r.renfort_pct_h * h;
-        }
-        b.etat_pct = (b.etat_pct + delta).min(100.0);
     }
 }
 
@@ -754,6 +753,7 @@ pub fn cible_infra(
     Some(crate::superviseurs::CibleInfra {
         sorte: crate::structures::BASTION.into(),
         escouades: escouades.round().max(0.0) as usize,
+        combats_escouades: 0,
         niveau: crate::batiments_etat::niveau_structure(
             ici,
             niveaux,
@@ -868,18 +868,21 @@ mod tests {
         avancer(r, &mut b, 10 * 3600, true);
         assert_eq!(b.etat_pct, 100.0);
         assert!((b.ravitaillement_pct(r) - 60.0).abs() < 1e-9);
+        // D1121 : sans plaques au dépôt, il se répare au rythme de celles de la Capitale.
         b.etat_pct = 80.0;
+        b.plaques = 0.0;
         avancer(r, &mut b, 20 * 3600, true);
         assert!(
-            (b.etat_pct - (80.0 + 10.0 * r.tenue_pct_h)).abs() < 1e-6,
+            (b.etat_pct - (80.0 + 10.0 * r.plaques_capitale_h / r.plaques_par_pct)).abs() < 1e-6,
             "{}",
             b.etat_pct
         );
     }
 
-    /// D862 : rempli par les colons, il se répare plus vite, mais puise dans son dépôt ; D1113 : il n'use plus la couvée.
+    /// D1121 : ravitaillé, il se répare au plus de tenue_pct_h tant qu'il a des plaques, chaque point en coûtant
+    /// plaques_par_pct ; sans plaques, au rythme de celles de la Capitale.
     #[test]
-    fn rempli_il_se_repare_plus_vite() {
+    fn il_se_repare_avec_ses_plaques() {
         let d = donnees();
         // D864 : comme si les lots de la Capitale arrivaient sans à-coup.
         let mut continu = d.front.clone();
@@ -889,12 +892,19 @@ mod tests {
         b.munitions_kg = r.munitions_kg;
         b.carburant_kg = r.carburant_kg;
         b.etat_pct = 90.0;
-        assert_eq!(a_sec_dans_s(r, &b), Some(20 * 3600));
-        avancer(r, &mut b, 4 * 3600, true);
-        let gagne = 4.0 * (r.tenue_pct_h + r.renfort_pct_h);
+        assert_eq!(a_sec_dans_s(r, &b), None);
+        b.plaques = 5.0 * r.plaques_par_pct;
+        avancer(r, &mut b, 3600, true);
+        // Une heure : 5 points avec ses plaques, et celles de la Capitale arrivées pendant l'heure.
+        let gagne = 5.0 + r.plaques_capitale_h / r.plaques_par_pct;
         assert!((b.etat_pct - (90.0 + gagne)).abs() < 1e-6, "{}", b.etat_pct);
-        // D1114 : les munitions ne partent qu'au combat ; seul le carburant baisse.
-        assert!((b.ravitaillement_pct(r) - 90.0).abs() < 1e-6);
+        assert!(b.plaques < 1e-6);
+        avancer(r, &mut b, 2 * 3600, true);
+        assert!(
+            (b.etat_pct - (90.0 + gagne + r.plaques_capitale_h / r.plaques_par_pct)).abs() < 1e-6
+        );
+        // D1114 : les munitions ne partent qu'au combat ; la Capitale fournit le carburant.
+        assert!((b.ravitaillement_pct(r) - 100.0).abs() < 1e-6);
     }
 
     /// D1113 : une horde est un vrai combat contre le bastion ; à sec, sa garnison ne tire plus et il prend plus.
@@ -1030,6 +1040,90 @@ mod tests {
     /// hordes une couvée attirée envoie par jour. `cargo test -p moteur --release --lib banc_du_front -- --ignored --nocapture`.
     #[test]
     #[ignore]
+    fn banc_du_declin() {
+        // D1121 : un bastion face à une couvée née avec lui, qui grandit (un niveau tous les palier_s) ; la Capitale lui
+        // rend munitions et carburant après chaque combat ; chaque joueur lui livre PLAQUES_JOUEUR plaques par jour.
+        const PLAQUES_JOUEUR: f64 = 500.0;
+        let base = donnees();
+        // ESSAIS_DECLIN="échelle/Caserne/plaques de la Capitale par heure/plaques par point,…"
+        let essais: Vec<Vec<f64>> = std::env::var("ESSAIS_DECLIN")
+            .ok()
+            .map(|v| {
+                v.split(',')
+                    .map(|e| e.split('/').filter_map(|x| x.parse().ok()).collect())
+                    .filter(|e: &Vec<f64>| e.len() == 4)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let f = &base.front;
+        let essais = if essais.is_empty() {
+            vec![vec![
+                f.hordes.echelle_bastion,
+                f.escouades_par_jour,
+                f.plaques_capitale_h,
+                f.plaques_par_pct,
+            ]]
+        } else {
+            essais
+        };
+        for e in essais {
+            let mut copie = base.clone();
+            copie.front.hordes.echelle_bastion = e[0];
+            copie.front.escouades_par_jour = e[1];
+            copie.front.plaques_capitale_h = e[2];
+            copie.front.plaques_par_pct = e[3];
+            println!(
+                "échelle {}, Caserne {}/jour, Capitale {} plaques/h, {} plaques par point",
+                e[0], e[1], e[2], e[3]
+            );
+            let d = &copie;
+            let h = crate::hordes::regles(d);
+            let t0 = 1_797_206_400;
+            let rien = crate::batiments_etat::Niveaux::new();
+            let bastion = cible_infra(d, &rien, actif(d)).unwrap();
+            for joueurs in [0usize, 1, 3, 10] {
+                let mut b = EtatBastion::neuf(&d.front, 0);
+                let mut t = 0i64;
+                let mut jours = Vec::new();
+                while t < 60 * 86_400 && b.tombe_le.is_none() {
+                    let nee = t0;
+                    let par_jour = 86_400.0 * h.cadence_bastion
+                        / crate::couvees::remplissage_s(d, nee, 1.0, t0 + t).max(1) as f64;
+                    let ecart = (86_400.0 / par_jour.max(0.01)) as i64;
+                    avancer(&d.front, &mut b, t + ecart, true);
+                    let livre = joueurs as f64 * PLAQUES_JOUEUR * ecart as f64 / 86_400.0;
+                    b.plaques = (b.plaques + livre).min(d.front.plaques);
+                    t += ecart;
+                    b.munitions_kg = d.front.munitions_kg;
+                    b.carburant_kg = d.front.carburant_kg;
+                    let n = crate::hordes::niveau(d, nee, t0 + t);
+                    let gros =
+                        crate::hordes::contre_bastion(d, &crate::hordes::unites(d, n, false));
+                    let coup =
+                        crate::hordes::degats_bastion(d, &d.front, &mut b, &gros, &bastion, t0 + t);
+                    subir(&mut b, coup, t);
+                    let jour = (t / 86_400) as usize;
+                    if jours.len() <= jour {
+                        jours.resize(jour + 1, 0.0);
+                    }
+                    jours[jour] = b.etat_pct;
+                }
+                let releves: Vec<String> =
+                    jours.iter().step_by(2).map(|e| format!("{e:.0}")).collect();
+                println!(
+                    "{joueurs:>2} joueurs : {} ; état tous les 2 jours : {}",
+                    match b.tombe_le {
+                        Some(q) => format!("tombe au jour {:.1}", q as f64 / 86_400.0),
+                        None => format!("tient 60 jours ({:.0} %)", b.etat_pct),
+                    },
+                    releves.join(" ")
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[ignore]
     fn banc_du_front() {
         let d = donnees();
         let h = crate::hordes::regles(d);
@@ -1038,13 +1132,13 @@ mod tests {
         let bastion = cible_infra(d, &rien, actif(d)).unwrap();
         let sup = crate::superviseurs::cible_infra(d, &rien, 0).unwrap();
         println!(
-            "bastion niveau {}, {} tourelles, {} escouades ; Superviseur niveau {} ; réparation {} %/h (+{} rempli)",
+            "bastion niveau {}, {} tourelles, {} escouades ; Superviseur niveau {} ; réparation {} %/h au plus, {} plaques par point",
             bastion.niveau,
             bastion.tourelles.len(),
             bastion.escouades,
             sup.niveau,
             d.front.tenue_pct_h,
-            d.front.renfort_pct_h
+            d.front.plaques_par_pct
         );
         let mut sec = EtatBastion::neuf(&d.front, 0);
         sec.munitions_kg = 0.0;

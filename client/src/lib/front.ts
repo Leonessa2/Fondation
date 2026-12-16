@@ -73,19 +73,17 @@ function fournie(b: EtatBastion, rang?: number): number {
   return b.coupe ? 0 : Math.min(100, Math.max(0, regles(rang).capitale_pct)) / 100;
 }
 
-/** Il tient (ravitaillé au-dessus du seuil), il prend le dessus (rempli par les colons, au-dessus du renfort). */
-export function tient(b: EtatBastion, rang?: number): { tient: boolean; renfort: boolean } {
+/** Il tient (ravitaillé au-dessus du seuil) : il se répare. D1121 : plus de renfort tout ou rien des colons. */
+export function tient(b: EtatBastion, rang?: number): { tient: boolean } {
   const r = regles(rang);
-  const rav = ravitaillement(b, rang);
-  const t = !aSec(b) && rav + 1e-6 >= r.seuil_pct;
-  return { tient: t, renfort: t && rav + 1e-6 >= r.renfort_pct };
+  return { tient: !aSec(b) && ravitaillement(b, rang) + 1e-6 >= r.seuil_pct };
 }
 
 /** Ce qu'il puise dans son dépôt par heure : munitions, carburant. D1114 : plus de munitions à l'heure, sa garnison
  *  les tire à chaque combat (`munitions_tourelle_kg` par tourelle). */
 export function puiseH(b: EtatBastion, rang?: number): [number, number] {
   const r = regles(rang);
-  const part = Math.max(0, 1 - fournie(b, rang) + (tient(b, rang).renfort ? r.renfort_conso_pct / 100 : 0));
+  const part = Math.max(0, 1 - fournie(b, rang));
   return [0, r.carburant_kg_h * part];
 }
 
@@ -97,15 +95,13 @@ export function fourniH(b: EtatBastion, rang?: number): [number, number] {
   return b.coupe ? [0, 0] : [r.munitions_kg_h, r.carburant_kg_h];
 }
 
-/** Sa réparation par heure (points d'état) : sa tenue, ravitaillé, et le renfort des colons. D1113 : il ne perd plus
- *  rien à l'heure ; ce sont les hordes qui l'abîment, par de vrais combats. */
+/** Sa réparation par heure (points d'état), ravitaillé : D1121, au plus `tenue_pct_h` tant qu'il a des plaques, sinon ce
+ *  que les plaques de la Capitale permettent. Ce sont les hordes qui l'abîment, par de vrais combats (D1113). */
 export function bilanH(b: EtatBastion, rang?: number): number {
   const r = regles(rang);
-  const { tient: t, renfort } = tient(b, rang);
-  let delta = 0;
-  if (t) delta += r.tenue_pct_h;
-  if (renfort) delta += r.renfort_pct_h;
-  return delta;
+  if (!tient(b, rang).tient || b.etat_pct >= 100) return 0;
+  if (b.plaques > 1e-6 || r.plaques_par_pct <= 0) return r.tenue_pct_h;
+  return b.coupe ? 0 : Math.min(r.tenue_pct_h, r.plaques_capitale_h / r.plaques_par_pct);
 }
 
 /** L'état d'un bastion à `instant` : le dernier connu du serveur, avec les livraisons de la base pas encore
@@ -123,21 +119,25 @@ export function etatBastion(vue: VueBase, rang: number, instant: number): EtatBa
     b.plaques += Math.min(pp, l.plaques);
   }
   if (b.tombe_le != null || !enService(vue, rang)) return b;
-  const f = fournie(b, rang);
   let t = b.maj_le;
   while (t < instant && b.tombe_le == null) {
     const dt = Math.min(300, instant - t);
     t += dt;
     const h = dt / 3600;
     const tenu = tient(b, rang).tient;
-    const delta = bilanH(b, rang) * h;
     const [m, c] = puiseH(b, rang);
     // D1115 : la Caserne reforme ses escouades mortes.
     if (b.escouades_perdues) b.escouades_perdues = Math.max(0, b.escouades_perdues - (r.escouades_par_jour * h) / 24);
     b.munitions_kg = Math.max(0, b.munitions_kg - m * h);
     b.carburant_kg = Math.max(0, b.carburant_kg - c * h);
-    if (tenu) b.plaques = Math.max(0, b.plaques - r.plaques_h * (1 - f) * h);
-    b.etat_pct = Math.min(100, b.etat_pct + delta);
+    // D1121 : les plaques de la Capitale arrivent ; il en pose plaques_par_pct par point réparé, au plus tenue_pct_h.
+    if (!b.coupe) b.plaques = Math.min(r.plaques, b.plaques + r.plaques_capitale_h * h);
+    if (tenu) {
+      const possible = r.plaques_par_pct > 0 ? b.plaques / r.plaques_par_pct : Infinity;
+      const gain = Math.max(0, Math.min(r.tenue_pct_h * h, possible, 100 - b.etat_pct));
+      b.plaques = Math.max(0, b.plaques - gain * r.plaques_par_pct);
+      b.etat_pct = Math.min(100, b.etat_pct + gain);
+    }
     if (b.etat_pct <= 0) {
       b.etat_pct = 0;
       b.tombe_le = t;

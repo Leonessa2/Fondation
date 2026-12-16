@@ -44,7 +44,18 @@ fn voie_de(texte: &str) -> Voie {
     }
 }
 
-type LigneBastion = (i32, f64, f64, f64, f64, i64, Option<i64>, Option<i64>, f64);
+type LigneBastion = (
+    i32,
+    f64,
+    f64,
+    f64,
+    f64,
+    i64,
+    Option<i64>,
+    Option<i64>,
+    f64,
+    f64,
+);
 
 /// Les livraisons de la base (D861) : comptées une fois, avec leur prime (dans la limite du Trésor) et leur civisme.
 /// Rend les dépôts faits à un Superviseur (D864), qui partent en lots.
@@ -325,7 +336,7 @@ pub(crate) async fn synchroniser(
     let depots = compter_livraisons(&mut *connexion, planete, compte_id, base).await?;
 
     let lignes: Vec<LigneBastion> = sqlx::query_as(
-        "select bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le, escouades_perdues from bastions \
+        "select bastion, munitions_kg, carburant_kg, plaques, etat_pct, maj_le, tombe_le, nettoye_le, escouades_perdues, combats_escouades from bastions \
          where planete = $1 order by bastion for update",
     )
     .bind(planete)
@@ -343,6 +354,7 @@ pub(crate) async fn synchroniser(
         tombe_le,
         nettoye_le,
         escouades_perdues,
+        combats_escouades,
     ) in lignes
     {
         if let Ok(rang) = usize::try_from(rang) {
@@ -358,6 +370,7 @@ pub(crate) async fn synchroniser(
                     nettoye_le,
                     coupe: coupes.get(rang).copied().unwrap_or(false),
                     escouades_perdues,
+                    combats_escouades,
                 },
             );
         }
@@ -615,7 +628,7 @@ pub(crate) async fn synchroniser(
     for (&rang, b) in &bastions {
         sqlx::query(
             "update bastions set munitions_kg = $3, carburant_kg = $4, plaques = $5, etat_pct = $6, maj_le = $7, \
-             tombe_le = $8, nettoye_le = $9, escouades_perdues = $10 where planete = $1 and bastion = $2",
+             tombe_le = $8, nettoye_le = $9, escouades_perdues = $10, combats_escouades = $11 where planete = $1 and bastion = $2",
         )
         .bind(planete)
         .bind(i32::try_from(rang).unwrap_or(i32::MAX))
@@ -627,6 +640,7 @@ pub(crate) async fn synchroniser(
         .bind(b.tombe_le)
         .bind(b.nettoye_le)
         .bind(b.escouades_perdues)
+        .bind(b.combats_escouades)
         .execute(&mut *connexion)
         .await?;
         // Un bastion qui vient de tomber : le Canal Radio de la planète l'annonce (PNN).

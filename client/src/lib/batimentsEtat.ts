@@ -93,12 +93,16 @@ export function reglesFront(region = CAPITALE): ReglesFront {
   r.plaques *= pct(DEPOT);
   r.munitions_kg *= pct(ENCEINTE);
   r.tenue_pct_h *= pct(GENERATEUR);
+  // D1121 : les opérateurs du Commandement font aller les plaques plus loin.
   const cmd = effet(COMMANDEMENT);
   const cmd0 = effetEtat(COMMANDEMENT, region, 0);
-  if (cmd != null && cmd0) r.renfort_pct_h *= cmd / cmd0;
+  if (cmd && cmd0) r.plaques_par_pct *= cmd0 / cmd;
   const cas = effet(CASERNE);
-  // D1114 : la Caserne, ses Prédaciens : une escouade de dix au combat par dizaine.
+  const cas0 = effetEtat(CASERNE, region, 0);
+  // D1114 : la Caserne, ses Prédaciens : une escouade de dix au combat par dizaine. D1121 : elle les reforme d'autant
+  // plus vite que son niveau est haut.
   if (cas != null) r.escouades = Math.floor(cas / PREDACIENS_PAR_ESCOUADE);
+  if (cas != null && cas0) r.escouades_par_jour *= cas / cas0;
   // Les Superviseurs de cette région : leur Gare, leur Douane.
   const gare = effet(GARE);
   if (gare != null) r.logistique.capacite_lots = Math.max(1, Math.round(gare));

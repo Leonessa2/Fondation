@@ -6,7 +6,8 @@
 # Le dépôt d'un bastion : munitions et carburant en kg, pièces (plaques) à l'unité.
 munitions_kg = 4000.0
 carburant_kg = 2000.0
-plaques = 400.0
+# D1121 : 20 000 plaques au dépôt (400 avant) : les colons y apportent de quoi réparer.
+plaques = 20000.0
 
 # D862 (Jonathan, 09/12 : « les bastions consomment énormément de ressources que la Capitale produit et fournit ») :
 # ce qu'il consomme par heure (D1114 : les munitions, plus à l'heure mais à chaque combat ; munitions_kg_h est ce que la
@@ -15,7 +16,12 @@ plaques = 400.0
 # plus bas) ; un Superviseur en panne sur la route les bloque, et le bastion puise dans son dépôt.
 munitions_kg_h = 400.0
 carburant_kg_h = 200.0
-plaques_h = 10.0
+# D1121 (Jonathan, 16/12, Q-K203 : « les premiers bastions doivent tomber au bout de deux semaines sans aide de joueurs ;
+# il faut l'aide d'une dizaine de joueurs par bastion pour réellement avoir un petit impact, un seul joueur ne doit pas
+# pouvoir changer le cours du déclin ») : la Capitale envoie plaques_capitale_h plaques par heure ; il en pose
+# plaques_par_pct par point d'état réparé. Les plaques des colons comptent une à une : chacun ne fait qu'un peu.
+plaques_capitale_h = 200.0
+plaques_par_pct = 1500.0
 capitale_pct = 0.0
 
 # Au départ du serveur, chaque bastion est rempli à ce point (munitions, carburant, plaques) et en bon état.
@@ -35,16 +41,16 @@ depart_pct = 60.0
 # sont consommées à chaque combat ; après un combat, la Capitale ravitaille » : chaque tourelle de sa garnison tire
 # munitions_tourelle_kg par combat (il n'en consomme plus à l'heure) ; la Capitale lui envoie ce qui manque à son
 # dépôt, munitions_kg_h au plus. PROVISOIRE (Q-K204).
+# D1121 (Jonathan, 16/12, Q-K75 : « 6 h à 9 h sans aucune attaque pour retrouver 100 % ») : il se répare au plus de
+# tenue_pct_h (100 % en 7 h 30) tant qu'il a des plaques ; plus de renfort tout ou rien des colons (renfort_pct, D862).
 seuil_pct = 25.0
-renfort_pct = 75.0
-tenue_pct_h = 0.1
-renfort_pct_h = 0.5
-renfort_conso_pct = 50.0
+tenue_pct_h = 13.33
 escouades = 10.0
 # D1115 (Jonathan, 16/12 : « les Châssis-Units meurent lorsque leur état tombe à 0 % ») : les escouades de la Caserne
 # mortes au combat manquent aux suivants ; la Caserne en reforme escouades_par_jour (en service, pas tombé).
 # PROVISOIRE (Q-K205).
-escouades_par_jour = 12.0
+# D1121 : 6 au niveau 0 de la Caserne, plus à ses niveaux (au prorata de ses Prédaciens).
+escouades_par_jour = 6.0
 munitions_tourelle_kg = 150.0
 
 # D862 : « les bastions de repli ne s'activent que lorsqu'un bastion du front s'apprête à tomber » : sous chute_pct.
@@ -183,8 +189,10 @@ force_min = 1.5
 # de l'Essaimoir (un bastion est bien plus solide qu'une colonie). D1114 (Jonathan : « il faut que la perte des bastions
 # soit très lente ») : 3 (6 en D1113). D1115 : 2,5, les escouades de la Caserne mourant au combat. PROVISOIRE (Q-K203,
 # Q-K204, Q-K205).
-degats_bastion_pct = 10.0
-echelle_bastion = 2.5
+# D1121 (Jonathan, 16/12, Q-K96 : pas de valeur fixe) : plus de plafond par combat ; une horde contre un bastion a
+# 7 fois les unités de l'Essaimoir : sans aide, le premier bastion tombe vers le 14e jour (banc_du_declin).
+degats_bastion_pct = 100.0
+echelle_bastion = 7.0
 # D938 (Q-K130 : « priorité aux bastions, puis aux joueurs, et très rarement aux Superviseurs ») : une couvée attirée
 # par un bastion pond ses hordes deux fois plus vite ; une horde qui viserait une base frappe une fois sur vingt le
 # Superviseur le plus proche à sa portée : 15 points d'état pour une horde du plus haut niveau (il répare ensuite,

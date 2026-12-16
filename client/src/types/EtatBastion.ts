@@ -26,6 +26,11 @@ nettoye_le?: number,
  */
 escouades_perdues?: number, 
 /**
+ * D1121 (Jonathan, 16/12, Q-K206 : « les escouades des bastions s'aguerrissent ») : les combats survécus de ses
+ * escouades, en moyenne sur toute sa garnison (une escouade reformée arrive Recrue, à 0).
+ */
+combats_escouades?: number, 
+/**
  * La chaîne de ravitaillement est coupée (la Capitale ou son Superviseur hors service) : le serveur le dit.
  */
 coupe?: boolean, };

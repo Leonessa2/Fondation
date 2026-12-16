@@ -728,3 +728,28 @@ qu'on ait au moins une pièce dans chaque forme de moule qui soit optimale ? »)
   ecrous_forme et croisillons. L'engrenage est refait. Les 25 montages vont au bout.
 - **Toujours provisoires** (Q-ING63) : les noms, les tailles et les temps des nouvelles pièces.
 
+**D395 · 16/12/2026 · Les produits de l'Assembleuse prennent toutes les pièces de la Façonneuse** (Jonathan : « je valide la
+liste, mets-la dans la maquette ») :
+- **La liste validée** est la proposition v2 de `maquettes/atelier-idees/ingenierie/PRODUITS-ASSEMBLEUSE.md`. Chacune des 17 pièces
+  de la Façonneuse y sert au moins une fois. Elle contient :
+  - trois pièces intermédiaires : le circuit électronique, le faisceau électrique et la fixation (une vis et un écrou) ;
+  - les munitions, les modules de ligne, la pompe, la chaudière et la turbine Gen I, le train, les missiles et les
+    contre-mesures ;
+  - les machines des lignes (fabriquées par les Workers) ;
+  - les moules de la Fonderie : chacun se fabrique avec la pièce qu'il donne le mieux.
+- **Dans la maquette (v24)**, trois produits remplacent le stator, la bobine et le support :
+
+  | Produit | Recette | Pas par pièce, un bras |
+  |---|---|---|
+  | Circuit électronique (exemple du tuto) | plaque percée, 2 câbles bleus soudés, 2 vis | 47 |
+  | Pompe Gen I | 2 plaques, une hélice, un engrenage et 2 câbles rouges soudés, 2 fixations vissées | 89 |
+  | Coupeuse | 2 plaques, un engrenage et un circuit soudés, 4 vis | 77 |
+
+- **La Visseuse** fixe les vis et les fixations ; la Soudeuse soude tout le reste.
+- **Les montages d'exemple sont générés depuis la recette.**
+  - La base arrive à gauche ; chaque autre pièce a son entrée, en bas.
+  - Un bras sur rail pose la base sur la Soudeuse, y soude les pièces, la porte à la Visseuse, puis la pose sur le tapis de la
+    sortie.
+- **Toujours provisoires** : les quantités, les prix des pièces, et les autres produits de la liste, qui restent à mettre en
+  maquette.
+

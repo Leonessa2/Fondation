@@ -479,11 +479,14 @@ pub fn degats_bastion(
     instant: i64,
 ) -> f64 {
     let mut cible = cible.clone();
+    let garnison = cible.escouades;
     cible.tourelles = crate::front::tirer(r, b, &cible.tourelles);
     // D1115 : les escouades mortes aux combats précédents, que la Caserne n'a pas encore reformées, manquent.
     cible.escouades = cible
         .escouades
         .saturating_sub(b.escouades_perdues.ceil().max(0.0) as usize);
+    cible.combats_escouades = b.combats_escouades.round().max(0.0) as u32;
+    let presentes = cible.escouades;
     let armee = !cible.tourelles.is_empty();
     let (degats, mortes) = crate::combat::horde_contre_structure(
         d,
@@ -494,6 +497,11 @@ pub fn degats_bastion(
         regles(d).degats_bastion_pct,
     );
     b.escouades_perdues += mortes as f64;
+    // D1121 : les survivantes ont un combat de plus ; les mortes seront reformées en Recrues.
+    if garnison > 0 && presentes > 0 {
+        let survivantes = presentes.saturating_sub(mortes) as f64;
+        b.combats_escouades = (b.combats_escouades + 1.0) * survivantes / garnison as f64;
+    }
     degats
 }
 

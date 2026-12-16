@@ -129,7 +129,7 @@
     if (id === DEPOT) return remplir(tp.depot, { pct: nombre(v) });
     if (id === ENCEINTE) return remplir(tp.enceinte, { pct: nombre(v), n: nEmplacements });
     if (id === GENERATEUR) return remplir(tp.generateur, { v: nombre(r.tenue_pct_h, 1) });
-    if (id === COMMANDEMENT) return remplir(tp.commandement, { v: nombre(r.renfort_pct_h, 1) });
+    if (id === COMMANDEMENT) return remplir(tp.commandement, { v: nombre(r.plaques_par_pct) });
     if (id === CASERNE) return remplir(tp.caserne, { n: nombre(r.escouades) });
     return '';
   }
@@ -141,7 +141,7 @@
     const tombe = b.tombe_le != null;
     const lots: Apport = b.coupe ? { texte: t.liaison_coupee, ok: false } : { texte: remplir(t.recoit, { m: poids(fourni[0]), c: poids(fourni[1]) }), ok: true };
     return [
-      { id: 'depot', chantier: DEPOT, image: IMAGES.soute, nom: tc.depot.nom, role: tc.depot.role, jauge: t.ravitaillement_lib, pct: ravit, etat: tombe ? t.detruit : remplir(t.ravitaille_pct, { pct: Math.round(ravit) }), ok: !tombe && ravit >= r.seuil_pct, apports: tombe ? [] : [lots, { texte: remplir(t.conso_plaques, { q: nombre(r.plaques_h) }) }] },
+      { id: 'depot', chantier: DEPOT, image: IMAGES.soute, nom: tc.depot.nom, role: tc.depot.role, jauge: t.ravitaillement_lib, pct: ravit, etat: tombe ? t.detruit : remplir(t.ravitaille_pct, { pct: Math.round(ravit) }), ok: !tombe && ravit >= r.seuil_pct, apports: tombe ? [] : [lots, { texte: remplir(t.conso_plaques, { q: nombre(r.plaques_capitale_h), p: nombre(r.plaques_par_pct) }) }] },
       { id: 'commandement', chantier: COMMANDEMENT, image: BANNIERES.commandement, nom: tc.commandement.nom, role: remplir(tc.commandement.role, { n: (sup?.numero ?? 0) + 1 }), jauge: t.liaison_lib, pct: tombe || b.coupe ? 0 : 100, etat: tombe ? t.detruit : b.coupe ? t.liaison_coupee : t.liaison, ok: !tombe && !b.coupe, apports: tombe ? [] : [{ texte: remplir(t.par_route, { route: chaine }), ok: !b.coupe }] },
       { id: 'generateur', chantier: GENERATEUR, image: BANNIERES.centrale, nom: tc.generateur.nom, role: tc.generateur.role, jauge: t.carburant, pct: tombe ? 0 : (b.carburant_kg / r.carburant_kg) * 100, etat: tombe ? t.detruit : b.carburant_kg > 1e-6 ? t.en_marche : t.a_l_arret, ok: !tombe && b.carburant_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.brule, { q: poids(puise[1]) }) }] },
       { id: 'enceinte', chantier: ENCEINTE, image: BANNIERES.perimetre, nom: tc.enceinte.nom, role: remplir(tc.enceinte.role, { n: posees, total: nEmplacements }), jauge: t.munitions, pct: tombe ? 0 : (b.munitions_kg / r.munitions_kg) * 100, etat: tombe ? t.detruit : b.munitions_kg > 1e-6 ? t.a_feu : t.sans_munitions, ok: !tombe && b.munitions_kg > 1e-6, apports: tombe ? [] : [{ texte: remplir(t.tire, { q: poids(r.munitions_tourelle_kg), n: posees }) }] },
@@ -279,7 +279,7 @@
       {#if b.coupe}
         <p class="note rouge">{remplir(t.chaine_coupee, { n: (sup?.numero ?? 0) + 1 })}</p>
       {:else}
-        <p class="note">{remplir(t.chaine_ok, { route: chaine, renfort: r.renfort_pct })}</p>
+        <p class="note">{remplir(t.chaine_ok, { route: chaine })}</p>
       {/if}
       {#if sale}
         <p class="note violet">{t.infecte_texte}</p>
@@ -302,7 +302,7 @@
           {/each}
         {/if}
         <dl>
-          <div><dt>{remplir(t.renfort, { pct: r.renfort_pct })}</dt><dd class="vert">{t.renfort_val}</dd></div>
+          <div><dt>{t.renfort}</dt><dd class="vert">{t.renfort_val}</dd></div>
           <div><dt>{remplir(t.sous_seuil, { pct: r.seuil_pct })}</dt><dd class="orange">{t.sous_seuil_val}</dd></div>
           <div><dt>{t.sec}</dt><dd class="rouge">{t.sec_val}</dd></div>
           <div><dt>{remplir(t.chute, { pct: r.chute_pct })}</dt><dd class="orange">{t.chute_val}</dd></div>

@@ -673,9 +673,14 @@ pub(crate) fn profil_tourelle_louee(d: &Donnees, objet: &str) -> Profil {
 /// D1114 (Jonathan, 15/12 : « les Prédaciens sont des unités terranes qui fonctionnent sur le même principe qu'un châssis
 /// de véhicule ») : une escouade de Prédaciens d'une garnison (la Caserne d'un bastion) : le châssis à pied et son Poste
 /// de combat, comme une escouade qu'un joueur aurait montée.
-pub(crate) fn profil_escouade(d: &Donnees) -> Profil {
+/// D1121 : une escouade de la Caserne d'un bastion qui a survécu à tant de combats (son Expérience).
+pub(crate) fn profil_escouade_aguerrie(d: &Donnees, combats: u32) -> Profil {
     // D1116 : formée, elle a son Armement (l'attaque de son châssis), sa Structure et son Expérience (Recrue).
-    let v = crate::flottes::Vaisseau::d_usine(d, ESCOUADE);
+    let mut v = crate::flottes::Vaisseau::d_usine(d, ESCOUADE);
+    if combats > 0 {
+        v.combats = combats - 1;
+        v.aguerrir(d);
+    }
     profil_vehicule(d, &v, &mut BTreeMap::new())
 }
 
@@ -878,14 +883,15 @@ pub(crate) fn infrastructure(
         profils.push(profil_tourelle_louee(d, objet));
         sante.push(1.0);
     }
-    // D1114 : les escouades de Prédaciens de la structure (un bastion : celles de sa Caserne).
+    // D1114 : les escouades de Prédaciens de la structure (un bastion : celles de sa Caserne ; D1121 : aguerries).
+    let escouade = profil_escouade_aguerrie(d, cible.combats_escouades);
     for _ in 0..cible.escouades {
         unites.push(UniteCombat {
             camp: Camp::Defenseur,
             genre: ESCOUADE.into(),
             vaisseau: None,
         });
-        profils.push(profil_escouade(d));
+        profils.push(escouade.clone());
         sante.push(1.0);
     }
     let structure = unites.len();
@@ -967,7 +973,7 @@ pub(crate) fn horde_contre_structure(
         profils.push(profil_tourelle_louee(d, objet));
     }
     if escouades > 0 {
-        let escouade = profil_escouade(d);
+        let escouade = profil_escouade_aguerrie(d, cible.combats_escouades);
         for _ in 0..escouades {
             unites.push(UniteCombat {
                 camp: Camp::Defenseur,
@@ -2234,7 +2240,7 @@ mod tests {
         f.vaisseaux.push(v.clone());
         f.vaisseaux.push(v);
         assert_eq!(f.depart_possible(d), Ok(()));
-        let p = profil_escouade(d);
+        let p = profil_escouade_aguerrie(d, 0);
         assert!(!p.vole && !p.armes.is_empty());
     }
 
@@ -2337,6 +2343,7 @@ mod tests {
             niveau,
             tourelles: Vec::new(),
             escouades: 0,
+            combats_escouades: 0,
             graine: 2,
         };
         let sup = cible(crate::structures::SUPERVISEUR, 30);

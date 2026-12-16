@@ -1274,13 +1274,13 @@
       hordes {nombre(c.front.hordes.cadence_bastion)} fois plus vite et y jette ses masses ({nombre(c.front.hordes.echelle_bastion, 1)} fois les unités
       de son Essaimoir) ; chaque horde se bat contre le bastion (le modèle commun des structures, à son niveau), les tourelles de sa
       garnison qui ont leurs munitions et les <b>escouades de Prédaciens</b> de sa Caserne ({nombre(c.front.escouades)} sans Caserne connue,
-      une par dizaine de ses Prédaciens), et lui ôte au plus {nombre(c.front.hordes.degats_bastion_pct)} %. À sec, sa garnison ne tire plus.
-      La perte d'un bastion est très lente : ravitaillé par la seule Capitale, il tient face aux couvées jusqu'au niveau 4 et perd
-      à peine plus d'un point par jour face au niveau 5 ; coupé de la Capitale, ses tourelles se taisent après quelques combats
-      et il tombe en une douzaine de jours. Ravitaillé au-dessus de {nombre(c.front.seuil_pct)} %, il se répare de {nombre(c.front.tenue_pct_h, 2)} % / h
-      en posant ses plaques ; rempli par les colons au-dessus de {nombre(c.front.renfort_pct)} %, de {nombre(c.front.renfort_pct_h, 2)} % / h
-      de plus, mais il brûle {nombre(c.front.renfort_conso_pct)} % de carburant de plus, que la Capitale ne fournit pas. Il n'use plus les couvées : seules
-      les flottes des colons les abattent.
+      une par dizaine de ses Prédaciens, qui s'aguerrissent au fil des combats survécus), sans plafond : un vrai combat. À sec, sa garnison
+      ne tire plus. <b>Le front décline lentement</b> (D1121) : ravitaillé au-dessus de {nombre(c.front.seuil_pct)} %, il se répare au plus de
+      {nombre(c.front.tenue_pct_h, 2)} % / h (100 % en 7 h 30 sans attaque) tant qu'il a des plaques, {nombre(c.front.plaques_par_pct)} par point d'état
+      (moins avec le Commandement) ; la Capitale lui en envoie {nombre(c.front.plaques_capitale_h)} par heure. Sans aide, le premier bastion tombe
+      vers le 14e jour, quand sa couvée a atteint son plus haut niveau ; chaque plaque livrée par les colons compte, mais il faut une dizaine de
+      joueurs pour retarder sa chute de quelques jours. Sa Caserne reforme {nombre(c.front.escouades_par_jour)} escouades par jour, plus à ses niveaux.
+      Il n'use plus les couvées : seules les flottes des colons les abattent.
       Sous {nombre(c.front.chute_pct)} % d’état, il s’apprête à tomber : les <b>replis</b> qui le couvrent entrent en service. Sur la carte, au zoom K42, un <b>anneau</b> en pointillés entoure chaque couvée tenue, de la couleur de l’état de son bastion.
     </p>
     <p class="note">

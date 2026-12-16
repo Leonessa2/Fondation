@@ -8,7 +8,20 @@ import type { ReglesLogistique } from "./ReglesLogistique";
 /**
  * Les règles du front (`donnees/front.toml`). PROVISOIRE (Q-K113, Q-K114).
  */
-export type ReglesFront = { munitions_kg: number, carburant_kg: number, plaques: number, munitions_kg_h: number, carburant_kg_h: number, plaques_h: number, capitale_pct: number, depart_pct: number, seuil_pct: number, renfort_pct: number, tenue_pct_h: number, renfort_pct_h: number, renfort_conso_pct: number, 
+export type ReglesFront = { munitions_kg: number, carburant_kg: number, plaques: number, munitions_kg_h: number, carburant_kg_h: number, 
+/**
+ * D1121 : les plaques que la Capitale envoie au dépôt par heure (la chaîne tenant).
+ */
+plaques_capitale_h: number, 
+/**
+ * D1121 : les plaques posées pour un point d'état réparé.
+ */
+plaques_par_pct: number, capitale_pct: number, depart_pct: number, seuil_pct: number, 
+/**
+ * D1121 (Jonathan, 16/12 : « 6 h à 9 h sans aucune attaque pour retrouver 100 % ») : la réparation la plus rapide,
+ * en points d'état par heure, tant qu'il a des plaques à poser.
+ */
+tenue_pct_h: number, 
 /**
  * D1114 : les escouades de Prédaciens de la Caserne qui défendent le bastion au combat, sans Caserne connue (la
  * Caserne en aligne une par dizaine de ses Prédaciens).
