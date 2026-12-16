@@ -3382,6 +3382,14 @@ fn appliquer(
                 .position(|p| p.numero == *numero)
                 .ok_or(Refus::DemandeInvalide)?;
             let point = etat.points_interet.remove(rang);
+            // D1133 : un autre colon a déjà ramassé le trésor de cette tempête.
+            if point
+                .tempete
+                .as_ref()
+                .is_some_and(|t| etat.tresors_pris.contains(t))
+            {
+                return Err(Refus::InteretPerdu);
+            }
             recuperer_dans(d, etat, *flotte, &point)
         }
 

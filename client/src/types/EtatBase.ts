@@ -180,6 +180,10 @@ points_interet: Array<PointInteret>, points_interet_vus: number,
  */
 tresors_vus?: Array<string>, 
 /**
+ * D1133 : les tempêtes dont un colon de la planète a déjà ramassé le trésor (tenu par le serveur).
+ */
+tresors_pris?: Array<string>, 
+/**
  * Les camps de marché noir découverts, ceux que ce colon a dénoncés, et ceux où les forces de
  * l'ordre sont déjà passées pour lui (D638).
  */

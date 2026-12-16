@@ -246,6 +246,9 @@ pub struct EtatBase {
     /// Les tempêtes dont l'équipage a déjà déterré le trésor (D813), les plus récentes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tresors_vus: Vec<String>,
+    /// D1133 : les tempêtes dont un colon de la planète a déjà ramassé le trésor (tenu par le serveur).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tresors_pris: Vec<String>,
     /// Les camps de marché noir découverts, ceux que ce colon a dénoncés, et ceux où les forces de
     /// l'ordre sont déjà passées pour lui (D638).
     #[serde(default)]
@@ -899,6 +902,7 @@ impl EtatBase {
             points_interet: Vec::new(),
             points_interet_vus: 0,
             tresors_vus: Vec::new(),
+            tresors_pris: Vec::new(),
             camps_connus: Vec::new(),
             camps_denonces: Vec::new(),
             camps_amendes: Vec::new(),

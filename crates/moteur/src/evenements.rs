@@ -407,6 +407,7 @@ pub fn comme_point(b: &Butin) -> crate::interet::PointInteret {
         expire: b.fin,
         repere: b.debut,
         contenu: b.contenu.clone(),
+        tempete: None,
     }
 }
 

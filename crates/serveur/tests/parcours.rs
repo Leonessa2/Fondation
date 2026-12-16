@@ -801,6 +801,7 @@ async fn un_point_d_interet_public_se_recupere(base: PgPool) {
             expire: repere + d.flottes.interet.duree_s,
             repere,
             contenu: [("ferraille".to_string(), 90.0)].into(),
+            tempete: None,
         });
     }
     ecrire(id_varek, etat_varek).await;

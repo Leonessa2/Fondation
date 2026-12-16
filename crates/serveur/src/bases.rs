@@ -672,6 +672,17 @@ pub async fn agir(
     let don = matches!(action, Action::ContribuerChantier { .. });
     base.chantiers = avancement_chantiers(&mut transaction, &planete, don).await?;
     base.feux_eteints = crate::superviseurs::feux_eteints(&mut transaction, &planete).await?;
+    // D1133 : les trésors de tempête déjà ramassés sur la planète.
+    base.tresors_pris = tresors_pris(&mut transaction, &planete).await?;
+    moteur::interet::oublier_tresors_pris(&mut base);
+    let tresor = match &action {
+        Action::RecupererInteret { numero, .. } => base
+            .points_interet
+            .iter()
+            .find(|p| p.numero == *numero)
+            .and_then(|p| p.tempete.clone()),
+        _ => None,
+    };
     // D829 : les Métropoles et la Capitale sabotées à 0 %.
     base.structures_hs = crate::superviseurs::structures_hs(&mut transaction, &planete).await?;
     // D893 : les barrages endommagés de la planète (D1000) : les trajets au sol roulent sur leur grille de rupture.
@@ -687,6 +698,9 @@ pub async fn agir(
     // D289 : ce qui a été livré aux commandes ; ce que l'action livre s'y ajoute après.
     base.commandes_livrees = commandes_livrees(&mut transaction).await?;
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    if let Some(tempete) = tresor {
+        prendre_tresor(&mut transaction, &planete, &tempete, id).await?;
+    }
     let ventes = std::mem::take(&mut base.ventes_exotiques);
     ajouter_ventes_exotiques(&mut transaction, d, &ventes, instant).await?;
     let achats = std::mem::take(&mut base.achats_mines);
@@ -1284,6 +1298,42 @@ fn cartographie_en_cours(base: &EtatBase) -> bool {
         })
 }
 
+/// D1133 : les tempêtes dont le trésor a déjà été ramassé sur la planète (ces deux derniers jours).
+async fn tresors_pris(connexion: &mut sqlx::PgConnection, planete: &str) -> Resultat<Vec<String>> {
+    let ids: Vec<String> = sqlx::query_scalar(
+        "select id from butins_pris where planete = $1 and id like 'tresor:%' \
+         and pris_le > now() - interval '2 days'",
+    )
+    .bind(planete)
+    .fetch_all(&mut *connexion)
+    .await?;
+    Ok(ids
+        .into_iter()
+        .filter_map(|id| id.strip_prefix("tresor:").map(str::to_string))
+        .collect())
+}
+
+/// D1133 : note le trésor de cette tempête comme ramassé ; déjà pris par un autre colon, refusé.
+async fn prendre_tresor(
+    connexion: &mut sqlx::PgConnection,
+    planete: &str,
+    tempete: &str,
+    base_id: Uuid,
+) -> Resultat<()> {
+    let pris = sqlx::query(
+        "insert into butins_pris (planete, id, base_id) values ($1, $2, $3) on conflict do nothing",
+    )
+    .bind(planete)
+    .bind(format!("tresor:{tempete}"))
+    .bind(base_id)
+    .execute(&mut *connexion)
+    .await?;
+    if pris.rows_affected() == 0 {
+        return Err(ErreurApi::Regle(actions::Refus::InteretPerdu.code()));
+    }
+    Ok(())
+}
+
 /// `POST /api/interet/recuperer` — récupérer avec sa flotte un point d'intérêt qu'un autre colon a
 /// repéré et qui est devenu public (D631). Le premier arrivé le prend : les deux bases sont
 /// verrouillées ensemble, dans l'ordre de leur identifiant.
@@ -1339,6 +1389,10 @@ pub async fn recuperer_interet(
     let flotte = usize::try_from(demande.flotte).map_err(|_| ErreurApi::Invalide("flotte"))?;
     actions::recuperer_dans(d, &mut base, flotte, &point)
         .map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    // D1133 : le trésor d'une tempête, un seul par planète.
+    if let Some(tempete) = &point.tempete {
+        prendre_tresor(&mut transaction, &moi.3, tempete, moi.0).await?;
+    }
     for (id, b) in [(moi.0, &base), (proprio.0, &base_proprio)] {
         sqlx::query(
             "update bases set etat = $2::jsonb, points = $3, modifie_le = now() where id = $1",

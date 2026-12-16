@@ -16,4 +16,8 @@ repere: number,
  * Ce qu'on y récupère, adapté au niveau de la base de celui qui l'a repéré (D631). Vide : le
  * contenu de sa sorte (points repérés avant D631).
  */
-contenu: { [key in string]: number }, };
+contenu: { [key in string]: number }, 
+/**
+ * D1133 : le trésor de cette tempête (un seul par planète : le premier qui le ramasse l'emporte).
+ */
+tempete?: string, };

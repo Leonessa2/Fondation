@@ -69,6 +69,18 @@ pub struct PointInteret {
     /// contenu de sa sorte (points repérés avant D631).
     #[serde(default)]
     pub contenu: BTreeMap<String, f64>,
+    /// D1133 : le trésor de cette tempête (un seul par planète : le premier qui le ramasse l'emporte).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub tempete: Option<String>,
+}
+
+/// D1133 (Jonathan, 16/12, Q-K88 : « un trésor de tempête par planète ») : oublie les trésors qu'un autre colon a déjà
+/// ramassés (`tresors_pris`, tenu par le serveur).
+pub fn oublier_tresors_pris(etat: &mut EtatBase) {
+    let pris = etat.tresors_pris.clone();
+    etat.points_interet
+        .retain(|p| p.tempete.as_ref().is_none_or(|t| !pris.contains(t)));
 }
 
 impl PointInteret {
@@ -268,6 +280,7 @@ pub fn reperer(
             expire: repere + r.duree_s,
             repere,
             contenu,
+            tempete: None,
         });
         let note = crate::journal::Evenement::PointInteret {
             sorte,
@@ -295,7 +308,7 @@ fn deterrer(
     let Some(sorte) = d.flottes.sortes_interet.iter().find(|s| s.tempete) else {
         return false;
     };
-    if etat.tresors_vus.contains(&g.id) {
+    if etat.tresors_vus.contains(&g.id) || etat.tresors_pris.contains(&g.id) {
         return false;
     }
     let repere = (trajet.instant_a(le_long).ceil() as i64).min(t);
@@ -315,6 +328,7 @@ fn deterrer(
         expire: repere + d.flottes.interet.duree_s,
         repere,
         contenu: contenu_adapte(d, sorte, niveau),
+        tempete: Some(g.id.clone()),
     });
     let note = crate::journal::Evenement::PointInteret {
         sorte: sorte.id.clone(),
@@ -485,6 +499,21 @@ mod tests {
         assert_eq!(tresors[0].point, g.point);
         assert!(tresors[0].contenu.contains_key("teidite"));
         assert_eq!(etat.tresors_vus, vec![g.id.clone()]);
+        assert_eq!(tresors[0].tempete.as_ref(), Some(&g.id));
+        // D1133 : un autre colon l'a déjà ramassé : il disparaît, et ne se ramasse plus.
+        let mut pris = etat.clone();
+        pris.tresors_pris.push(g.id.clone());
+        let numero = tresors[0].numero;
+        assert_eq!(
+            jouer(
+                &mut pris.clone(),
+                &Action::RecupererInteret { flotte: 0, numero },
+                arrivee + 1
+            ),
+            Err(crate::actions::Refus::InteretPerdu)
+        );
+        oublier_tresors_pris(&mut pris);
+        assert!(pris.points_interet.iter().all(|p| p.sorte != "tresor"));
         // Le même trésor ne se repère qu'une fois.
         let retour = Action::Deplacer {
             flotte: 0,
@@ -538,6 +567,7 @@ mod tests {
             expire: T0 + d.flottes.interet.duree_s,
             repere: T0,
             contenu: BTreeMap::new(),
+            tempete: None,
         };
         assert!(!p.public(d, T0 + d.flottes.interet.prive_s - 1));
         assert!(p.public(d, T0 + d.flottes.interet.prive_s));
@@ -568,6 +598,7 @@ mod tests {
             expire: T0 + 1000,
             repere: T0,
             contenu: BTreeMap::new(),
+            tempete: None,
         });
         let recuperer = Action::RecupererInteret {
             flotte: 0,
