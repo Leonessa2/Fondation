@@ -1174,7 +1174,7 @@
       {nombre(c.capitale.badges.blabla_messages)} messages sur le Canal Radio, Anniversaire à {nombre(c.capitale.badges.anniversaire_j)} jours,
       Nocturne pour une action entre {c.capitale.badges.nocturne_de_h} h et {c.capitale.badges.nocturne_a_h} h, Général à
       {nombre(c.capitale.badges.general)} hauts faits et cadeaux reçus, Galérien pour une flotte coincée par la marée depuis
-      {duree(c.capitale.badges.galerien_s)} (D994), Vintage pour un haut fait qui ne se décerne plus). Les
+      {duree(c.capitale.badges.galerien_s)} (D994) ou à sec (D1129), Prem’s au premier colon de la planète qui met en service un type de véhicule (D1136), Vintage pour un haut fait qui ne se décerne plus). Les
       autres viennent du jeu ({c.capitale.haut_fait.filter((h) => !h.auto && !h.equipe).map((h) => nomHautFait(h.id)).join(', ')})
       ou de l’<b>équipe d’animation</b> ({c.capitale.haut_fait.filter((h) => h.equipe).length} hauts faits : {c.capitale.haut_fait.filter((h) => h.equipe).map((h) => nomHautFait(h.id)).join(', ')}).
       Au Tiki Bar, on offre {c.tiki.cadeau.map((x) => (textes.jeu.tiki_bar.cadeaux as Record<string, { nom: string }>)[x.id]?.nom ?? x.id).join(', ')}.

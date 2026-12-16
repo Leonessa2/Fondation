@@ -331,6 +331,11 @@ pub struct EtatBase {
     #[serde(skip)]
     #[ts(skip)]
     pub ventes_exotiques: Vec<crate::exotique::VenteExotique>,
+    /// D1136 : les « premières » que l'action vient de faire (`chassis:buggy`…) : le serveur décerne Prem's au premier
+    /// colon de la planète. Jamais enregistré.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub premieres: Vec<String>,
     /// Les raids de la Capitale déjà annoncés à demi-mot au Canal Radio (D656).
     #[serde(default)]
     pub camps_mobilises: Vec<String>,
@@ -914,6 +919,7 @@ impl EtatBase {
             commandes_annoncees: Vec::new(),
             livraisons: Vec::new(),
             ventes_exotiques: Vec::new(),
+            premieres: Vec::new(),
             manques_mines: Default::default(),
             achats_mines: Vec::new(),
             casier: Vec::new(),

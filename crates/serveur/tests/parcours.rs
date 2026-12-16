@@ -6476,3 +6476,64 @@ async fn predamillion_se_joue_se_tire_et_paie(base: PgPool) {
         .iter()
         .any(|n| n["genre"] == "predamillion"));
 }
+
+/// D1136 (Jonathan, Q-K188) : le premier colon de la planète qui met en service un type de véhicule gagne Prem's ; le
+/// second, non.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn prems_au_premier_qui_met_un_vehicule_en_service(base: PgPool) {
+    use moteur::etat::{EtatBase, TUTO_FINI};
+
+    let banc = banc(base.clone());
+    let tom = banc.joueur_confirme("tom@exemple.fr", "Tom", MDP).await;
+    let lea = banc.joueur_confirme("lea@exemple.fr", "Lea", MDP).await;
+    for cookie in [&tom, &lea] {
+        let lu = banc
+            .appel(Method::GET, "/api/base", None, Some(cookie))
+            .await;
+        assert_eq!(lu.statut, StatusCode::OK, "{:?}", lu.corps);
+    }
+    for nom in ["Avant-poste de Tom", "Avant-poste de Lea"] {
+        let (id, texte): (uuid::Uuid, String) =
+            sqlx::query_as("select id, etat::text from bases where nom = $1")
+                .bind(nom)
+                .fetch_one(&base)
+                .await
+                .unwrap();
+        let mut etat = serde_json::from_str::<EtatBase>(&texte).unwrap();
+        etat.tutoriel = TUTO_FINI;
+        etat.hangar.clear();
+        etat.flottes.clear();
+        etat.ajouter("maraudeur", 1.0);
+        sqlx::query("update bases set etat = $2::jsonb where id = $1")
+            .bind(id)
+            .bind(serde_json::to_string(&etat).unwrap())
+            .execute(&base)
+            .await
+            .unwrap();
+    }
+    let activer = json!({ "type": "activer_vaisseau", "objet": "maraudeur" });
+    let prems = |corps: &serde_json::Value| {
+        corps["etat"]["hauts_faits"]
+            .as_array()
+            .is_some_and(|h| h.iter().any(|h| h["id"] == "prems"))
+    };
+    let premier = banc
+        .appel(
+            Method::POST,
+            "/api/base/action",
+            Some(activer.clone()),
+            Some(&tom),
+        )
+        .await;
+    assert_eq!(premier.statut, StatusCode::OK, "{:?}", premier.corps);
+    assert!(
+        prems(&premier.corps),
+        "{:?}",
+        premier.corps["etat"]["hauts_faits"]
+    );
+    let second = banc
+        .appel(Method::POST, "/api/base/action", Some(activer), Some(&lea))
+        .await;
+    assert_eq!(second.statut, StatusCode::OK, "{:?}", second.corps);
+    assert!(!prems(&second.corps));
+}

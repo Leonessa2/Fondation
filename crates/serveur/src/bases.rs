@@ -698,6 +698,20 @@ pub async fn agir(
     // D289 : ce qui a été livré aux commandes ; ce que l'action livre s'y ajoute après.
     base.commandes_livrees = commandes_livrees(&mut transaction).await?;
     actions::jouer(&mut base, &action, instant).map_err(|refus| ErreurApi::Regle(refus.code()))?;
+    // D1136 : la première fois sur la planète, Prem's.
+    for quoi in std::mem::take(&mut base.premieres) {
+        let premiere = sqlx::query(
+            "insert into premieres (planete, quoi, base_id) values ($1, $2, $3) on conflict do nothing",
+        )
+        .bind(&planete)
+        .bind(&quoi)
+        .bind(id)
+        .execute(&mut *transaction)
+        .await?;
+        if premiere.rows_affected() > 0 {
+            moteur::capitale::accorder(d, &mut base, "prems", instant);
+        }
+    }
     if let Some(tempete) = tresor {
         prendre_tresor(&mut transaction, &planete, &tempete, id).await?;
     }

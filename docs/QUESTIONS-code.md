@@ -368,3 +368,5 @@ Faut-il que la flotte rentre seule à la base après le dépôt ?
 **Q-K215 · 16/12/2026 · La subvention des envois au front (D1134)** — Provisoire : le Trésor rembourse tout l'acheminement d'un dépôt au Superviseur, avec la prime, s'il a de quoi. Faut-il plutôt ne rien faire payer du tout au colon (la Capitale paie directement), ou ne subventionner qu'une part ?
 
 **Q-K216 · 16/12/2026 · Le pillard intercepté au retour (D1135)** — Provisoire : mis à 0 % sur le chemin du retour, le pillard perd le minerai volé, qui est perdu pour tout le monde. Faut-il le rendre à la colonie pillée, ou le donner à celui qui l'a intercepté ?
+
+**Q-K217 · 16/12/2026 · Les premières de Prem's (D1136)** — Provisoire : Prem's au premier colon de la planète qui met en service un type de véhicule (les châssis s'achètent encore ; ce sera au Constructeur quand on les fabriquera). Quelles autres premières faut-il compter ? Idées : premier raid réussi, premier à finir la prise en main, premier Major, premier niveau 10 d'un bâtiment, premier ver tué, premier trésor de tempête.

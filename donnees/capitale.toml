@@ -91,9 +91,11 @@ equipe = true
 id = "age_sombre"
 equipe = true
 
+# D1136 (Jonathan, 16/12, Q-K188) : au premier colon de la planète qui met en service un type de châssis.
+# PROVISOIRE (Q-K217) : les autres premières.
 [[haut_fait]]
 id = "prems"
-equipe = true
+auto = true
 
 [[haut_fait]]
 id = "anniversaire"

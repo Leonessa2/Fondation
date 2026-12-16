@@ -2274,6 +2274,10 @@ fn appliquer(
                 Vaisseau::carcasse(objet)
             };
             etat.hangar.push(forme);
+            // D1136 (Jonathan, Q-K188 : « Prem's au premier qui réalise la première création d'un type de châssis ») :
+            // mettre en service un véhicule de ce type, une première possible sur la planète. PROVISOIRE (Q-K217) : au
+            // Constructeur quand les châssis s'y feront.
+            etat.premieres.push(format!("chassis:{objet}"));
             Ok(())
         }
         Action::DesactiverVaisseau { position } => {

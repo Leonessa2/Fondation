@@ -277,6 +277,6 @@ Maquettes de l'atelier (`maquettes/atelier-idees/ferme/images/`, `maquettes/atel
 | Fichier | Où | Source | Licence |
 |---|---|---|---|
 | ban_ferme.webp | Bannière de la Ferme hydroponique (WebP 1920 px) | Unsplash — SJ-PXcbAyKA (Petr, @mpetrucho), https://unsplash.com/photos/SJ-PXcbAyKA | Licence Unsplash |
-| argile.jpg | Fond des cases du jardin (billes d'argile) | Wikimedia Commons — File:Hydroton.jpg (Lucis), vignette 960 px | CC BY-SA 3.0 (attribution) |
-| herbe.png | Mauvaises herbes du jardin (lierre terrestre détouré) | Wikimedia Commons — File:Glechoma_hederacea.png (Tiia Monto), vignette 330 px | CC BY-SA 4.0 (attribution) |
+| argile.jpg | Fond des cases du jardin, v2 seulement (la v3 dessine les billes) | Wikimedia Commons — File:Hydroton.jpg (Lucis), vignette 960 px | CC BY-SA 3.0 (attribution) |
+| herbe.png | Mauvaises herbes du jardin, v2 seulement (la v3 les dessine) | Wikimedia Commons — File:Glechoma_hederacea.png (Tiia Monto), vignette 330 px | CC BY-SA 4.0 (attribution) |
 | ban_cuisine.webp | Bannière de la Cuisine (WebP 1920 px) | Unsplash — rO6709B116E (Ricardo Gomez Angel), https://unsplash.com/photos/rO6709B116E | Licence Unsplash |
