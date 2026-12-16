@@ -142,3 +142,22 @@ l'Assembleuse, très cinématographique, jeu triple A ») — maquette v34, vers
   - étalonnage froid dans les ombres et chaud dans les lumières ;
   - halo, légère aberration sur les bords, grain de film ;
   - rendu à 30 images par seconde.
+
+**D1206 · 16/12/2026 · Les trois scènes de Fonctionnement partagent l'angle et le décor de la Fonderie** (Jonathan : « fais une
+autocritique des scènes Façonneuse et Assembleuse et améliore ; je voudrais le même angle de caméra que la Fonderie ») —
+maquette v35, version 1797431985-601c :
+- **Caméra** : vue fixe à 35°, sans perspective, comme au poste de coulée. La caméra glissante en perspective est abandonnée.
+- **Décor** : celui de la Fonderie, repris tel quel.
+  - Mur proche à nervures, avec son bandeau cyan, ses écrans, ses voyants et ses conduites.
+  - Sol en tôles, caillebotis sous les machines, bandes de sécurité rayées, couloirs lumineux.
+  - Tapis à chevrons cyan.
+  - La grande halle (verrières, piliers), la brume grise et les poteaux lumineux de devant disparaissent.
+- **Façonneuse** :
+  - four de chauffe : ouïes rougeoyantes sur le dessus, deux conduites qui montent au mur ;
+  - scie : montants plus épais, carter ambre ; un laser rouge marque la ligne de coupe sur le lingot avant la descente de la lame ;
+  - presse : enclume, couronne ambre avec son liseré, voyant vert ou rouge, coulisseau rayé jaune et noir.
+- **Assembleuse** :
+  - cadrage resserré sur la cellule ; caillebotis et bandes de sécurité autour de chaque bras ;
+  - caissons d'alimentation à liseré ambre ;
+  - corps en acier sombre usiné, avec un anneau lumineux ;
+  - mors de pince visibles, torche avec son tuyau, visseuse avec un anneau cyan, vis chromées.

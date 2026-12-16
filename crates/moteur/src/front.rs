@@ -60,6 +60,9 @@ pub struct ReglesFront {
     pub civisme_par_100_plaques: f64,
     pub mission_pct: f64,
     pub acheminement_tx_par_t_ku: f64,
+    /// D1134 : la part de l'acheminement que le Trésor rembourse (la Capitale subventionne la course).
+    #[serde(default)]
+    pub subvention_pct: f64,
     /// D890 : la garnison d'un bastion (ce qu'on voit sur sa page) : l'Enceinte et ses tourelles, le
     /// Commandement et ses opérateurs, la Caserne et ses Prédaciens.
     pub garnison: GarnisonBastion,

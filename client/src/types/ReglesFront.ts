@@ -37,6 +37,10 @@ escouades_par_jour: number,
  */
 munitions_tourelle_kg: number, chute_pct: number, nettoyage_civisme: number, reconstruction_plaques: number, etat_releve_pct: number, prime_valeur_pct: number, civisme_par_t: number, civisme_par_100_plaques: number, mission_pct: number, acheminement_tx_par_t_ku: number, 
 /**
+ * D1134 : la part de l'acheminement que le Trésor rembourse (la Capitale subventionne la course).
+ */
+subvention_pct: number, 
+/**
  * D890 : la garnison d'un bastion (ce qu'on voit sur sa page) : l'Enceinte et ses tourelles, le
  * Commandement et ses opérateurs, la Caserne et ses Prédaciens.
  */

@@ -364,3 +364,5 @@ Faut-il que la flotte rentre seule à la base après le dépôt ?
 **Q-K213 · 16/12/2026 · Les vibrations avant le ver (D1131)** — Provisoire : 90 s de jeu avant qu'il surgisse, un message au Canal Radio du colon de la flotte. Faut-il plus tôt, ou aussi un signe sur la carte (le sol qui tremble autour de la flotte) ?
 
 **Q-K214 · 16/12/2026 · Les trois paquets (D1132)** — Provisoire : petit 2 t, 4 objets, 10 TX ; moyen 8 t, 8 objets, 25 TX ; grand 20 t, 12 objets, 50 TX ; choisi tout seul (le plus petit qui contient tout). Ces tailles et ces prix te vont-ils ? Préfères-tu que le joueur choisisse lui-même son paquet ?
+
+**Q-K215 · 16/12/2026 · La subvention des envois au front (D1134)** — Provisoire : le Trésor rembourse tout l'acheminement d'un dépôt au Superviseur, avec la prime, s'il a de quoi. Faut-il plutôt ne rien faire payer du tout au colon (la Capitale paie directement), ou ne subventionner qu'une part ?

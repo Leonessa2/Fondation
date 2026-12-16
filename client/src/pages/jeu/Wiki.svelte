@@ -1321,7 +1321,8 @@
       +{nombre(c.front.civisme_par_t)} de civisme par tonne, +{nombre(c.front.civisme_par_100_plaques)} par 100 plaques. <b>Livrer</b> (depuis la vue Planète ou les missions de la Capitale ; plus depuis la page du bastion, D889), deux voies :
       soi-même jusqu’au bastion (la marge, le risque), ou au Superviseur le plus proche (le confort : un coût d’acheminement de
       {nombre(c.front.acheminement_tx_par_t_ku)} TX par tonne et par 1000 u de route ; le lot va de Superviseur en Superviseur comme ceux de la
-      Capitale). <i>Pas encore dans le jeu</i> : le mucus qui avance et recule, les offensives, les commandes et
+      Capitale ; D1134 : la Capitale subventionne la course, le Trésor rembourse {nombre(c.front.subvention_pct)} % de l’acheminement avec la prime,
+      dans la limite de sa caisse). <i>Pas encore dans le jeu</i> : le mucus qui avance et recule, les offensives, les commandes et
       réserves d’Alliance, le budget de la Capitale.
     </p>
 

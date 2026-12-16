@@ -6122,7 +6122,7 @@
       "convoi_lib": "Acheminement",
       "convoi_val": "{relais} relais · au bastion {arrivee} après le dépôt",
       "convoi_val_direct": "livré par ce Superviseur · au bastion {arrivee} après le dépôt",
-      "sup_texte": "Ta flotte ne va pas au front. Le Superviseur relaie ton lot de Superviseur en Superviseur ({relais} par relais, {livraison} pour livrer) ; s’il tombe sur un Superviseur en panne, il y reste coincé jusqu’aux réparations. Tu paies l’acheminement, au tonnage et à la route.",
+      "sup_texte": "Ta flotte ne va pas au front. Le Superviseur relaie ton lot de Superviseur en Superviseur ({relais} par relais, {livraison} pour livrer) ; s’il tombe sur un Superviseur en panne, il y reste coincé jusqu’aux réparations. Tu avances l’acheminement, au tonnage et à la route ; la Capitale subventionne la course : le Trésor te le rembourse avec la prime, s’il a de quoi.",
       "deposer_btn": "Déposer au Superviseur",
       "sans_flotte": "Aucune flotte libre pour livrer : forme une flotte au Spatioport.",
       "rien": "Rien à livrer : choisis des munitions, du carburant ou des plaques.",
