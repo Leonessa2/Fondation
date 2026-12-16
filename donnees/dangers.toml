@@ -67,6 +67,9 @@ prise_u = 20.0
 rayon_surgi_u = 90.0
 # D828 : un ver qui surgit prévient les bases à cette distance (vibrations au Canal Radio).
 alerte_u = 900.0
+# D1131 (Jonathan, 16/12, Q-K95 : « prévenir des vers avant qu'ils surgissent : un teaser, des vibrations au sol ») : la
+# flotte qu'un ver va chasser sent le sol vibrer teaser_s secondes avant qu'il surgisse. PROVISOIRE (Q-K213).
+teaser_s = 90
 
 # Effets possibles, tous facultatifs :
 # - infranchissable : la route le contourne (comme une horde) ;

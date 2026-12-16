@@ -593,6 +593,9 @@ export function lire(vue: VueBase, m: Message): Ligne {
       });
       return auPoint(ligne(nomObjet(q.equipier), 'info', texte), q.point);
     }
+    case 'vibrations':
+      // D1131 : un ver va surgir derrière la flotte.
+      return ligne(textes.jeu.radio.vibrations, 'alerte', remplir(textes.jeu.radio.ver_teaser, { nom: nomFlotte(vue, q.flotte) }), carte(q.flotte));
     case 'danger_traverse': {
       // Une flotte arrivée après un danger (D615) : le temps perdu, l'état perdu par véhicule.
       const tp = textes.jeu.planete;

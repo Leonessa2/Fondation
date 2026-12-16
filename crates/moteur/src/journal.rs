@@ -433,6 +433,8 @@ pub enum Evenement {
         flotte: usize,
         point: crate::donnees::Point,
     },
+    /// D1131 : le sol vibre sous la flotte : un ver des sables va surgir derrière elle.
+    Vibrations { flotte: usize },
     /// Une flotte arrivée après avoir traversé un danger (D615) : le temps perdu, l'état perdu par véhicule.
     DangerTraverse {
         flotte: usize,

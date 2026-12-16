@@ -42,6 +42,36 @@ pub struct ReglesVer {
     pub rayon_surgi_u: f64,
     /// Un ver qui surgit prévient les bases à moins de `alerte_u` (D828).
     pub alerte_u: f64,
+    /// D1131 : la flotte chassée sent le sol vibrer tant de secondes avant qu'il surgisse.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub teaser_s: i64,
+}
+
+/// D1131 : les vibrations à noter au Canal Radio entre `depuis` et `maintenant` : (instant, flotte) pour chaque ver qui
+/// va surgir derrière une flotte du colon dans `teaser_s` secondes.
+pub fn vibrations(
+    d: &Donnees,
+    etat: &crate::etat::EtatBase,
+    depuis: i64,
+    maintenant: i64,
+) -> Vec<(i64, usize)> {
+    let Some(r) = regles(d) else {
+        return Vec::new();
+    };
+    let mut liste = Vec::new();
+    for (n, f) in etat.flottes.iter().enumerate() {
+        let Some(tr) = f.trajet.as_ref() else {
+            continue;
+        };
+        for c in &tr.vers {
+            let quand = (c.debut() as i64 - r.teaser_s).max(tr.depart + 1);
+            if quand > depuis && quand <= maintenant {
+                liste.push((quand, n));
+            }
+        }
+    }
+    liste
 }
 
 /// Un ver surgi qui chasse une flotte : où il va, de sa sortie jusqu'à la prise ou jusqu'à ce qu'il replonge.
@@ -319,6 +349,17 @@ mod tests {
         let mut ailleurs = tout_droit([w[0] - loin, w[1] + loin], [w[0] + loin, w[1] + loin], t);
         chasser(d, &mut ailleurs, 10.0, None);
         assert!(ailleurs.vers.iter().all(|c| c.ver != g.id));
+        // D1131 : le sol vibre sous la flotte teaser_s secondes avant qu'il surgisse, une fois.
+        let mut etat = crate::etat::EtatBase::neuve(t);
+        etat.tutoriel = crate::etat::TUTO_LIBRE;
+        let mut f =
+            crate::flottes::Flotte::vide(droit.points[0].map(|_| 0.0)[..2].try_into().unwrap());
+        f.trajet = Some(droit.clone());
+        etat.flottes = vec![f];
+        let surgit = droit.vers[0].debut() as i64;
+        let v = vibrations(d, &etat, t, surgit);
+        assert_eq!(v, vec![((surgit - r.teaser_s).max(t + 1), 0)]);
+        assert!(vibrations(d, &etat, surgit, surgit + 600).is_empty());
     }
 
     /// D820 : une flotte qui file à l'opposé, au bord de son flair, le distance : il replonge.

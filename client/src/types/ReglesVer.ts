@@ -31,4 +31,8 @@ rayon_surgi_u: number,
 /**
  * Un ver qui surgit prévient les bases à moins de `alerte_u` (D828).
  */
-alerte_u: number, };
+alerte_u: number, 
+/**
+ * D1131 : la flotte chassée sent le sol vibrer tant de secondes avant qu'il surgisse.
+ */
+teaser_s: number, };

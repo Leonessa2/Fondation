@@ -56,6 +56,16 @@ pub fn avancer_avec(d: &Donnees, etat: &mut EtatBase, maintenant: i64) {
             );
         }
     }
+    // D1131 : le sol vibre sous la flotte qu'un ver va chasser.
+    if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
+        for (quand, flotte) in crate::vers::vibrations(d, etat, depuis, maintenant) {
+            crate::journal::noter(
+                etat,
+                quand,
+                crate::journal::Evenement::Vibrations { flotte },
+            );
+        }
+    }
     // D1130 : la météo annonce le Blackout la veille (24 h avant son début).
     if maintenant > depuis && etat.tutoriel >= crate::etat::TUTO_LIBRE {
         let veille = 86_400;

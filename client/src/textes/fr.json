@@ -368,6 +368,7 @@
       "vibrations": "Vibrations",
       "ver_proche": "Un ver des sables a surgi à {km} km de la base, derrière une flotte qui roulait.",
       "ver_moi": "Un ver des sables a surgi derrière une de tes flottes, à {km} km de la base.",
+      "ver_teaser": "Le sol vibre sous {nom} : quelque chose de gros approche par-dessous.",
       "erreurs": {
         "hors_service": "Le Superviseur de ta région est hors service : la fréquence est coupée.",
         "trop_vite": "Une seconde : laisse respirer la fréquence.",
@@ -4538,7 +4539,7 @@
         "inondation": { "nom": "Inondation", "famille": "Eau", "effet": "Infranchissable : les routes la contournent." },
         "eboulement": { "nom": "Éboulement", "famille": "Sol", "effet": "Infranchissable : les routes le contournent." },
         "seisme": { "nom": "Séisme", "famille": "Sol", "effet": "Au sol : 20 % de vitesse en moins et 10 % d’état perdu par véhicule." },
-        "vers": { "nom": "Vers", "famille": "Sol", "effet": "Un ver avance sous le sable, on ne sent que ses vibrations de tout près. Il surgit sous une flotte qui roule et la poursuit : s’il l’attrape, tous ses véhicules tombent à 0 %. Ceux qui volent passent." },
+        "vers": { "nom": "Vers", "famille": "Sol", "effet": "Un ver avance sous le sable, on ne sent que ses vibrations de tout près. Il surgit sous une flotte qui roule et la poursuit : s’il l’attrape, tous ses véhicules tombent à 0 %. Ceux qui volent passent. Peu avant qu’il surgisse, la flotte sent le sol vibrer (Canal Radio) : il est encore temps de changer de route." },
         "aurore": { "nom": "Aurore boréale", "famille": "Ciel", "effet": "Sans danger : un spectacle." },
         "impact": { "nom": "Point d’impact", "famille": "Ciel", "effet": "Chaque véhicule qui traverse perd 30 % d’état." },
         "radiation": { "nom": "Radiation", "famille": "Sol", "effet": "Chaque véhicule perd 20 % d’état au sol, 10 % en vol." },
