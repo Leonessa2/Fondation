@@ -62,6 +62,8 @@ import supVers from '../images/s_sup_vers.jpg';
 // Tourelle et classes de vaisseaux (D573) : images Pixabay, provisoires (sources dans docs/IMAGES.md).
 import dessinTourelle from '../images/obj_tourelle.webp';
 import dessinMaraudeur from '../images/nef_maraudeur.webp';
+// D1114 : l'escouade de Prédaciens (Pixabay 8655558, la série de la Caserne).
+import dessinPredaciens from '../images/nef_predaciens.webp';
 import dessinChasseur from '../images/nef_chasseur.webp';
 import dessinBombardier from '../images/nef_bombardier.webp';
 import dessinFurtif from '../images/nef_furtif.webp';
@@ -226,6 +228,7 @@ const PHOTOS_OBJETS: Record<string, string> = {
   veh_moteur: obj_veh_moteur,
   tourelle: dessinTourelle,
   maraudeur: dessinMaraudeur,
+  predaciens: dessinPredaciens,
   chasseur: dessinChasseur,
   bombardier: dessinBombardier,
   furtif: dessinFurtif,

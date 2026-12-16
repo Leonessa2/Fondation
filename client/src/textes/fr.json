@@ -5450,7 +5450,7 @@
       "furtif": { "terre": "Spectre", "air": "Phantom" },
       "eclaireur": { "terre": "Pisteur", "air": "Sentinelle" },
       "porte_vaisseaux": { "terre": "Transporteur blindé", "air": "Porte-aéronefs" },
-      "predaciens": { "terre": "Escouade de Prédaciens", "air": "Escouade de Prédaciens" },
+      "predaciens": { "terre": "Escouade de Prédaciens", "air": "— (à pied)" },
       "cargo": { "terre": "Convoyeur", "air": "Cargo" },
       "ravitailleur": { "terre": "Camion-citerne", "air": "Citerne volante" },
       "logistique": { "terre": "Logisticien", "air": "Train" },

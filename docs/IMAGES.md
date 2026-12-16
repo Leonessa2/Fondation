@@ -263,3 +263,9 @@ D891 (10/12/2026), bâtiments d'un Superviseur. Licence Pixabay (usage commercia
 |---|---|---|---|
 | sup_gare.jpg | Gare de transit d'un Superviseur, chantier « Gares de transit » | 1363771 | gare de triage de fret la nuit, wagons et lumières |
 | sup_globe.jpg | Globe d'un Superviseur, chantier « Globes des Superviseurs » | 8059542 | tour effilée portant une sphère lumineuse orange |
+
+D1114 (16/12/2026), l'escouade de Prédaciens (châssis `predaciens`). Téléchargée avec l'accord de Jonathan. Licence Pixabay (usage commercial autorisé, sans attribution). Même série (GBTaylor) que `bastion_predaciens.jpg` (la Caserne) : mêmes armures. Original dans `maquettes/images_provisoires/sources_d888/8655558.png` ; dans le jeu, recadrée et réduite en WebP 960 × 538 comme les autres châssis :
+
+| Fichier | Où | Pixabay | Sujet |
+|---|---|---|---|
+| nef_predaciens.webp | Image du châssis « Escouade de Prédaciens » (flotte, hangar, Métropole, Wiki) | 8655558 (https://pixabay.com/illustrations/ai-generated-men-soldiers-warriors-8655558/) | deux soldats en armure de combat lourde, fusil en main, sur une pente rocheuse sous un ciel en feu |
