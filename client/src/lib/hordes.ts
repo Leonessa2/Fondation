@@ -45,6 +45,8 @@ export function nombreUnites(h: Horde): number {
 export function cibleEnMots(h: Horde): string {
   const t = textes.jeu.hordes;
   if (h.vers_moi) return t.cible_moi;
+  // D1120 : coupée de toute cible, elle rentre à sa couvée.
+  if (h.retour) return t.cible_retour;
   if (h.bastion != null) return remplir(t.cible_bastion, { nom: bastions()[h.bastion]?.nom ?? String(h.bastion + 1) });
   // D938 : très rarement, une horde frappe un Superviseur.
   if (h.superviseur != null) return remplir(t.cible_superviseur, { n: h.superviseur + 1 });

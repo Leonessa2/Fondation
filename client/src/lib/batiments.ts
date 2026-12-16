@@ -647,6 +647,12 @@ export function batimentDuModule(catalogue: Donnees, objet: string): IdBatiment 
   return null;
 }
 
+/** D1120 : les places de générateurs du Dôme, une de plus tous les 10 niveaux du Périmètre. */
+export function placesDome(catalogue: Donnees, vue: VueBase): number {
+  const p = catalogue.production.perimetre;
+  return p.dome_places + Math.floor((vue.etat.batiments.perimetre?.niveau ?? 0) / Math.max(1, p.dome_places_tous_les));
+}
+
 /** Emplacements de modules d'un bâtiment à son niveau (0 : il n'en prend pas). */
 export function placesModules(catalogue: Donnees, vue: VueBase, batiment: IdBatiment): number {
   if (batiment === 'recycleur') return 1;

@@ -21,6 +21,7 @@
     effetObjet,
     etageDe,
     nomPose,
+    placesDome,
     placesModules,
     PRODUCTION,
     RACINE,
@@ -722,7 +723,7 @@
             </p>
           {/if}
         {:else if s.objet.startsWith('gen_bouclier_')}
-          {@const libres = catalogue.production.perimetre.dome_places - (vue.etat.dome ?? []).length}
+          {@const libres = placesDome(catalogue, vue) - (vue.etat.dome ?? []).length}
           <Lot
             max={Math.min(libres, Math.floor(stock))}
             libelle={remplir(t.mettre_dans, { nom: t.dome })}

@@ -130,7 +130,7 @@
             {/each}
           </tbody>
         </table>
-        <p class="note">{remplir(t.regle, { pct: nombre(r.cagnotte_pct) })}</p>
+        <p class="note">{remplir(t.regle, { pct: nombre(r.cagnotte_pct), max: nombre(r.gain_max_tx) })}</p>
 
         {#if loterie.dernier}
           {@const d = loterie.dernier}

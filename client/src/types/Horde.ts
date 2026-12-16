@@ -27,7 +27,11 @@ base?: string,
 /**
  * Vrai si elle vient sur la base du colon qui la voit.
  */
-vers_moi: boolean, depart: number, arrivee: number, 
+vers_moi: boolean, 
+/**
+ * D1120 : coupée de toute cible, elle rentre à sa couvée.
+ */
+retour: boolean, depart: number, arrivee: number, 
 /**
  * Son chemin : [x, y, coût parcouru depuis le départ].
  */

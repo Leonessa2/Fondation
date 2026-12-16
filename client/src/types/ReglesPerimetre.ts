@@ -12,4 +12,8 @@ tourelle_mw: Array<number>,
 /**
  * D974 : les places de générateurs du Dôme, et les générateurs de bouclier.
  */
-dome_places: number, generateur: Array<GenerateurBouclier>, };
+dome_places: number, 
+/**
+ * D1120 : une place de générateur de plus tous les tant de niveaux du Périmètre.
+ */
+dome_places_tous_les: number, generateur: Array<GenerateurBouclier>, };

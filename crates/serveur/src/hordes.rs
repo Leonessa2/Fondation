@@ -53,6 +53,9 @@ pub(crate) async fn arrivees_bastions(
     Ok(frappes)
 }
 
+/// D1120 : la cible d'une horde coupée qui rentre à sa couvée (« retour:<ruche> »).
+const RETOUR: &str = "retour:";
+
 fn position(d: &Donnees, emplacement: Option<i64>) -> Point {
     emplacement
         .and_then(|e| u32::try_from(e).ok())
@@ -389,11 +392,57 @@ pub(crate) async fn avancer(
                 }
             }
             let Some((nouvelle, (chemin, arrivee), colon)) = trouvee else {
-                sqlx::query("update hordes set trace_le = $2 where id = $1")
-                    .bind(id)
-                    .bind(instant)
-                    .execute(&mut *connexion)
-                    .await?;
+                // D1120 (Jonathan, 16/12, Q-K151 : « elle rentre chez elle et repartira au prochain changement de marée ») :
+                // aucune autre cible : elle rentre à sa couvée ; la couvée ne ressort qu'au changement de marée qui suit.
+                let couvee: Option<(i64, f64, Option<f64>, Option<f64>)> = sqlx::query_as(
+                    "select nee_le, sante, x, y from couvees where planete = $1 and ruche = $2",
+                )
+                .bind(planete)
+                .bind(ruche)
+                .fetch_optional(&mut *connexion)
+                .await?;
+                let chez_elle = couvee.and_then(|(nee_le, sante, x, y)| {
+                    let lieu = x.zip(y).map(|(x, y)| [x, y]).or_else(|| {
+                        usize::try_from(ruche)
+                            .ok()
+                            .and_then(|r| d.carte.ruches.get(r).copied())
+                    })?;
+                    let trace = hordes::retracer(d, &ruptures, &ancien, depart, instant, lieu)?;
+                    Some((nee_le, sante, trace))
+                });
+                match chez_elle {
+                    Some((nee_le, sante, (chemin, arrivee))) => {
+                        sqlx::query(
+                            "update hordes set cible = $2, chemin = $3::jsonb, arrivee = $4, trace_le = $5, remise = false                              where id = $1",
+                        )
+                        .bind(id)
+                        .bind(format!("{RETOUR}{ruche}"))
+                        .bind(serde_json::to_string(&chemin).unwrap_or_default())
+                        .bind(arrivee)
+                        .bind(instant)
+                        .execute(&mut *connexion)
+                        .await?;
+                        // La sortie suivante : au changement de marée qui suit son retour.
+                        let plein =
+                            moteur::couvees::remplissage_s(d, nee_le, sante, instant).max(1);
+                        sqlx::query(
+                            "update couvees set sortie_le = greatest(sortie_le, $3) where planete = $1 and ruche = $2",
+                        )
+                        .bind(planete)
+                        .bind(ruche)
+                        .bind(moteur::marees::fin_maree(arrivee) - plein)
+                        .execute(&mut *connexion)
+                        .await?;
+                        en_route.retain(|(r, x)| !(*r == ruche && *x == cible));
+                    }
+                    None => {
+                        sqlx::query("update hordes set trace_le = $2 where id = $1")
+                            .bind(id)
+                            .bind(instant)
+                            .execute(&mut *connexion)
+                            .await?;
+                    }
+                }
                 continue;
             };
             let mut unites = lire_unites(&unites);
@@ -502,6 +551,7 @@ pub(crate) async fn avancer(
                 let superviseur = cible
                     .strip_prefix("superviseur:")
                     .and_then(|n| n.parse::<usize>().ok());
+                let retour = cible.starts_with(RETOUR);
                 let nom = cible.strip_prefix("base:").and_then(|id| {
                     colons
                         .iter()
@@ -517,6 +567,7 @@ pub(crate) async fn avancer(
                     superviseur,
                     base: nom,
                     vers_moi: cible == moi,
+                    retour,
                     depart,
                     arrivee,
                     chemin: serde_json::from_str(&chemin).ok()?,

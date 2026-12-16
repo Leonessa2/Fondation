@@ -25,6 +25,9 @@ choix = 4
 tickets_semaine = 5
 cagnotte_pct = 90.0
 rangs_pct = [60.0, 25.0, 15.0]
+# D1120 (Jonathan, 16/12, Q-K193 : « le PredaMillion ne doit jamais être gagné, il déséquilibrerait le jeu, seulement de petits lots
+# de 10 000 TX max ») : un ticket gagne au plus 10 000 TX, même avec tous les bons numéros ; le reste de la cagnotte est reporté.
+gain_max_tx = 10000
 origine = 1796065200
 haut_fait = "legende"
 

@@ -677,7 +677,7 @@
     </table>
     <p class="note">Les tourelles du Poste de combat sont décrites plus bas, dans « Armes et armures ».</p>
     <p class="note">
-      <b>Bouclier dôme</b> (D627, D974) : la ligne 2 du Périmètre. Ses {c.production.perimetre.dome_places} places reçoivent des
+      <b>Bouclier dôme</b> (D627, D974) : la ligne 2 du Périmètre. Ses {c.production.perimetre.dome_places} places (une de plus tous les {c.production.perimetre.dome_places_tous_les} niveaux du Périmètre, D1120) reçoivent des
       <b>générateurs de bouclier</b> (Defense Steel) ; chacun donne des PV au bouclier, une recharge par heure et une consommation :
       {c.production.perimetre.generateur.map((g) => `${nomObjet(g.id)} ${nombre(g.pv)} PV, +${nombre(g.recharge_pv_h, 1)} PV/h, ${nombre(g.mw)} MW, ${nombre(g.achat)} TX`).join(' · ')}.
       Allumé, le bouclier prend les dégâts d’une vague ou d’un raid avant la base (1 PV = 1 point de dégâts), tant qu’il a des PV,
@@ -1100,7 +1100,8 @@
       au plus. {nombre(tiki.predamillion.cagnotte_pct)} % du prix vont à une cagnotte unique pour tout Preda, le reste au Trésor public de la planète du joueur. Tirage chaque lundi
       à 20 h (heure réelle), annoncé par PNN sur toutes les planètes. Les rangs ({tiki.predamillion.choix}, puis un bon numéro de
       moins à chaque rang) se partagent {tiki.predamillion.rangs_pct.map((p) => nombre(p) + ' %').join(', ')} de la cagnotte, à parts
-      égales entre leurs gagnants ; la part d’un rang sans gagnant est reportée à la semaine suivante. Le rang 1 vaut aussi le haut fait
+      égales entre leurs gagnants ; la part d’un rang sans gagnant est reportée à la semaine suivante. Un ticket gagne au plus
+      {nombre(tiki.predamillion.gain_max_tx)} TX (D1120) : la cagnotte n’est jamais gagnée, le reste est reporté. Le rang 1 vaut aussi le haut fait
       Légende. Les gains arrivent au prochain geste du gagnant. PROVISOIRE (Q-K193) : tous les chiffres.
     </p>
     <p class="note">

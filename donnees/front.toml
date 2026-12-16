@@ -239,8 +239,9 @@ aiguillons_par_niveau = 1
 sporuleurs_base = 0
 sporuleurs_par_niveau = 1
 # D939 (Jonathan, Q-K132 : « une couvée inactive se développe très lentement, pour être prête si une de ses sœurs
-# tombe ») : inactive, sa Couveuse pond au dixième de son rythme (avant : en pause). PROVISOIRE (Q-K150).
-rythme_inactive = 0.1
+# tombe ») : inactive, sa Couveuse pond au dixième de son rythme (avant : en pause). D1120 (Jonathan, 16/12, Q-K150 :
+# « plus lent ») : au vingtième.
+rythme_inactive = 0.05
 
 # D1109 (Jonathan, 15/12) : les tourelles vivantes sont sur le système des tourelles terranes : Aiguillon (contre le
 # sol) et Sporuleur (contre l'air) d'une famille (son type d'attaque) et d'une génération ; tirs de [tourelles]

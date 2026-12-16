@@ -33,6 +33,9 @@ pub struct ReglesLoterie {
     pub cagnotte_pct: f64,
     /// La part de la cagnotte de chaque rang, en % : le premier pour `choix` bons numéros, puis un de moins…
     pub rangs_pct: Vec<f64>,
+    /// D1120 : ce qu'un ticket gagne au plus, en TX : la cagnotte n'est jamais gagnée, seulement de petits lots.
+    #[ts(type = "number")]
+    pub gain_max_tx: i64,
     /// Le premier tirage (secondes Unix, un lundi à l'heure du tirage) ; la semaine `s` se tire à `origine + s × 7 j`.
     #[ts(type = "number")]
     pub origine: i64,
@@ -128,7 +131,8 @@ pub fn repartir(
             if n == 0 {
                 0
             } else {
-                (cagnotte_tx as f64 * pct / 100.0 / f64::from(n)).floor() as i64
+                ((cagnotte_tx as f64 * pct / 100.0 / f64::from(n)).floor() as i64)
+                    .min(r.gain_max_tx)
             }
         })
         .collect();
@@ -210,6 +214,10 @@ mod tests {
         );
         assert_eq!(sans.gagnants, vec![1, 0, 1]);
         assert_eq!(sans.report_tx, 2_500);
+        // D1120 : une grosse cagnotte n'est jamais gagnée : 10 000 TX au plus par ticket, le reste est reporté.
+        let grosse = repartir(&r, 1_000_000, &tickets, &tirage);
+        assert_eq!(grosse.gains, vec![10_000, 10_000, 10_000, 10_000, 0, 0]);
+        assert_eq!(grosse.report_tx, 960_000);
         let personne = repartir(&r, 10_000, &[vec![6, 7, 8, 9]], &tirage);
         assert_eq!(personne.report_tx, 10_000);
         assert_eq!(part_cagnotte(&r), 45);

@@ -536,13 +536,14 @@ mod tests {
         assert_eq!(part(t, Attaque::Heros, Armure::Fortifiee), 0.5);
     }
 
-    /// D941 : une tourelle de génération plus haute tire plus souvent au Périmètre.
+    /// D1120 (Q-K152) : une Gen II est un peu plus forte qu'une Gen I : un tir chacune, une puissance plus haute.
     #[test]
-    fn la_generation_tire_plus_souvent() {
+    fn la_gen_ii_est_un_peu_plus_forte() {
         let r = &crate::donnees::donnees().flottes.tourelles;
         let gen1 = lire(r, &objet("magique", Contre::Sol, 1)).unwrap();
         let gen2 = lire(r, &objet("magique", Contre::Sol, 2)).unwrap();
-        assert!(tirs(r, &gen2) > tirs(r, &gen1));
-        assert!(tirs(r, &gen1) >= 1);
+        assert_eq!((tirs(r, &gen1), tirs(r, &gen2)), (1, 1));
+        let rapport = arme(r, &gen2).puissance / arme(r, &gen1).puissance;
+        assert!(rapport > 1.0 && rapport <= 1.5, "{rapport}");
     }
 }

@@ -124,6 +124,9 @@ pub struct Horde {
     /// Vrai si elle vient sur la base du colon qui la voit.
     #[serde(default)]
     pub vers_moi: bool,
+    /// D1120 : coupée de toute cible, elle rentre à sa couvée.
+    #[serde(default)]
+    pub retour: bool,
     #[ts(type = "number")]
     pub depart: i64,
     #[ts(type = "number")]
@@ -653,6 +656,7 @@ mod tests {
             superviseur: None,
             base: None,
             vers_moi: true,
+            retour: false,
             depart: 1_800_000_000,
             arrivee: arrivee_sol,
             chemin: sol,

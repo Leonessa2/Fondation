@@ -557,6 +557,8 @@ pub struct ReglesPerimetre {
     pub tourelle_mw: Vec<f64>,
     /// D974 : les places de générateurs du Dôme, et les générateurs de bouclier.
     pub dome_places: usize,
+    /// D1120 : une place de générateur de plus tous les tant de niveaux du Périmètre.
+    pub dome_places_tous_les: u32,
     #[serde(rename = "generateur")]
     pub generateurs: Vec<GenerateurBouclier>,
 }
@@ -599,6 +601,11 @@ pub struct GenerateurBouclier {
 impl ReglesPerimetre {
     pub fn places(&self, niveau: u32) -> usize {
         (self.places_base + niveau / self.places_tous_les) as usize
+    }
+
+    /// D1120 : les places de générateurs du Dôme à ce niveau du Périmètre.
+    pub fn places_dome(&self, niveau: u32) -> usize {
+        self.dome_places + (niveau / self.dome_places_tous_les.max(1)) as usize
     }
 }
 

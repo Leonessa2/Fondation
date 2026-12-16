@@ -25,6 +25,10 @@ cagnotte_pct: number,
  */
 rangs_pct: Array<number>, 
 /**
+ * D1120 : ce qu'un ticket gagne au plus, en TX : la cagnotte n'est jamais gagnée, seulement de petits lots.
+ */
+gain_max_tx: number, 
+/**
  * Le premier tirage (secondes Unix, un lundi à l'heure du tirage) ; la semaine `s` se tire à `origine + s × 7 j`.
  */
 origine: number, 

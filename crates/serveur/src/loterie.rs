@@ -186,7 +186,8 @@ pub(crate) async fn tirer_dues(c: &mut sqlx::PgConnection) -> Resultat<()> {
                     planete,
                     genre: "predamillion",
                     pillard: &premiers.join(", "),
-                    origine: &cagnotte.to_string(),
+                    // D1120 : la cagnotte qui reste après les petits lots.
+                    origine: &p.report_tx.to_string(),
                     superviseur: None,
                     cible: Some(&numeros),
                     // Un tirage fait tard paraît quand même dans les nouvelles du jour.

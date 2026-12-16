@@ -3402,7 +3402,7 @@ fn appliquer(
             if crate::dome::generateur(d, objet).is_none() {
                 return Err(Refus::DemandeInvalide);
             }
-            if etat.dome.len() >= crate::dome::places(d) {
+            if etat.dome.len() >= crate::dome::places(d, etat) {
                 return Err(Refus::PlusDePlace);
             }
             prendre(etat, objet, 1.0)?;

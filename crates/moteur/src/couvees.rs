@@ -399,7 +399,7 @@ mod tests {
     use super::*;
     use crate::donnees::donnees;
 
-    /// D939 : inactive, une couvée continue de remplir sa horde, mais au dixième de son rythme.
+    /// D939 : inactive, une couvée continue de remplir sa horde, mais au ralenti (D1120 : au vingtième).
     #[test]
     fn inactive_elle_avance_au_ralenti() {
         let d = donnees();
@@ -407,7 +407,7 @@ mod tests {
         assert!(lent > 0.0 && lent < 1.0);
         let plein = 10_000;
         assert_eq!(avancement_horde(d, 0, None, plein, 5_000), 0.5);
-        // En pause depuis 5 000 s : 5 000 s plus tard, elle n'a gagné que 500 s de ponte.
+        // En pause depuis 5 000 s : 5 000 s plus tard, elle n'a gagné que 5 000 × lent s de ponte.
         let a = avancement_horde(d, 0, Some(5_000), plein, 10_000);
         assert!(
             (a - (5_000.0 + 5_000.0 * lent) / 10_000.0).abs() < 1e-9,
@@ -415,7 +415,7 @@ mod tests {
         );
         // Assez longtemps inactive, elle finit prête.
         assert_eq!(
-            avancement_horde(d, 0, Some(5_000), plein, 5_000 + 60_000),
+            avancement_horde(d, 0, Some(5_000), plein, 5_000 + 120_000),
             1.0
         );
     }

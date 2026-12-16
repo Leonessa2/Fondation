@@ -63,7 +63,9 @@ pub fn recharger(d: &Donnees, etat: &mut EtatBase, heures: f64) {
     etat.bouclier_pv = etat.bouclier_pv.clamp(0.0, max);
 }
 
-/// Les places de générateurs du Dôme.
-pub fn places(d: &Donnees) -> usize {
-    d.production.perimetre.dome_places
+/// Les places de générateurs du Dôme (D1120 : une de plus tous les 10 niveaux du Périmètre).
+pub fn places(d: &Donnees, etat: &EtatBase) -> usize {
+    d.production
+        .perimetre
+        .places_dome(etat.niveau(crate::types::IdBatiment::Perimetre))
 }
