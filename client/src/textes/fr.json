@@ -4540,9 +4540,9 @@
       "dangers": {
         "tempete": { "nom": "Tempête", "famille": "Ciel", "effet": "Les véhicules au sol y perdent 30 % de vitesse, ceux qui volent 50 %. Les tirs d’un combat dedans perdent 30 % de précision. Après son passage, la terre balayée laisse voir un trésor pendant 6 h : un équipier qui cartographie à portée le repère. Un seul trésor par tempête pour toute la planète : le premier qui le ramasse l’emporte." },
         "cyclone": { "nom": "Cyclone", "famille": "Ciel", "effet": "Infranchissable : les routes le contournent." },
-        "nuage_magnetique": { "nom": "Nuage magnétique", "famille": "Ciel", "effet": "Radars brouillés : on ne voit rien dedans ; 10 % de vitesse en moins au sol, 20 % en vol." },
-        "brouillard": { "nom": "Brouillard de guerre", "famille": "Ciel", "effet": "Rien n’y est visible ; on peut y passer." },
-        "fumees": { "nom": "Fumées de pollution", "famille": "Ciel", "effet": "Personne n’y voit ; on peut y passer." },
+        "nuage_magnetique": { "nom": "Nuage magnétique", "famille": "Ciel", "effet": "Radars brouillés : on ne voit rien dedans ; 10 % de vitesse en moins au sol, 20 % en vol ; 20 % de précision en moins pour les tirs d’un combat dedans." },
+        "brouillard": { "nom": "Brouillard de guerre", "famille": "Ciel", "effet": "Rien n’y est visible ; on peut y passer. 25 % de précision en moins pour les tirs d’un combat dedans." },
+        "fumees": { "nom": "Fumées de pollution", "famille": "Ciel", "effet": "Personne n’y voit ; on peut y passer. 15 % de précision en moins pour les tirs d’un combat dedans." },
         "incendie": { "nom": "Incendie", "famille": "Feu", "effet": "Infranchissable : les routes le contournent." },
         "explosion": { "nom": "Explosion", "famille": "Feu", "effet": "Chaque véhicule qui traverse perd 25 % d’état." },
         "coulee": { "nom": "Coulée", "famille": "Feu", "effet": "Infranchissable : les routes la contournent." },
@@ -4553,9 +4553,9 @@
         "aurore": { "nom": "Aurore boréale", "famille": "Ciel", "effet": "Sans danger : un spectacle." },
         "impact": { "nom": "Point d’impact", "famille": "Ciel", "effet": "Chaque véhicule qui traverse perd 30 % d’état." },
         "radiation": { "nom": "Radiation", "famille": "Sol", "effet": "Chaque véhicule perd 20 % d’état au sol, 10 % en vol." },
-        "pluie": { "nom": "Pluie", "famille": "Ciel", "effet": "15 % de vitesse en moins au sol, 10 % en vol." },
-        "neige": { "nom": "Neige", "famille": "Ciel", "effet": "30 % de vitesse en moins au sol, 20 % en vol." },
-        "vent": { "nom": "Vent fort", "famille": "Ciel", "effet": "10 % de vitesse en moins au sol, 30 % en vol." }
+        "pluie": { "nom": "Pluie", "famille": "Ciel", "effet": "15 % de vitesse en moins au sol, 10 % en vol ; 10 % de précision en moins pour les tirs." },
+        "neige": { "nom": "Neige", "famille": "Ciel", "effet": "30 % de vitesse en moins au sol, 20 % en vol ; 15 % de précision en moins pour les tirs." },
+        "vent": { "nom": "Vent fort", "famille": "Ciel", "effet": "10 % de vitesse en moins au sol, 30 % en vol ; 10 % de précision en moins pour les tirs." }
       },
       "famille": "Famille",
       "effet": "Effet",

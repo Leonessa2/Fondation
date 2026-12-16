@@ -713,6 +713,29 @@ mod tests {
             crate::combat::precision(d, None),
             d.flottes.combat.precision
         );
+        // D1140 : d'autres dangers météo gênent aussi les tirs (le brouillard, le nuage magnétique…), pas l'aurore.
+        for sorte in [
+            "brouillard",
+            "nuage_magnetique",
+            "fumees",
+            "pluie",
+            "neige",
+            "vent",
+        ] {
+            assert!(d.dangers.sorte(sorte).unwrap().tirs_pct > 0.0, "{sorte}");
+        }
+        assert_eq!(d.dangers.sorte("aurore").unwrap().tirs_pct, 0.0);
+        let (t, brouillard) = (0..4_000)
+            .map(|k| k * 3_600)
+            .find_map(|t| {
+                actifs(d, t)
+                    .into_iter()
+                    .find(|g| g.sorte == "brouillard")
+                    .map(|g| (t, g))
+            })
+            .expect("un brouillard");
+        let m = meteo(d, brouillard.point, t).expect("la météo du combat");
+        assert!(m.tirs_pct >= d.dangers.sorte("brouillard").unwrap().tirs_pct);
     }
 
     #[test]

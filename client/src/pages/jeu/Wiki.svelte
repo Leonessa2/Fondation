@@ -1021,6 +1021,11 @@
       (« G6 »). Les coordonnées sous le curseur (en haut à gauche) se précisent avec le zoom : K / C, K4 / C2, K42 / C22.
     </p>
     <p class="note">
+      <b>Météo au combat</b> (D810, D1140) : un combat qui se joue dans un danger du ciel perd de la précision, pour les deux camps :
+      {c.dangers.sorte.filter((g) => g.tirs_pct > 0).map((g) => `${((textes.jeu.planete.dangers as Record<string, { nom: string }>)[g.id]?.nom ?? g.id)} −${nombre(g.tirs_pct)} %`).join(', ')}. Dans plusieurs à la fois, celui qui
+      gêne le plus compte. On peut attendre qu’il passe.
+    </p>
+    <p class="note">
       Chaque planète a <b>12 cartes de passage</b> (cartes officielles D1013) : 4 saisons, une par semaine (D632), et 3 temps de marée.
       La marée tourne sur <b>24 h, en miroir</b> : 9 h de marée haute du <b>côté A</b> de la planète (l’autre côté est bas), 3 h de
       <b>mi-marée</b>, 9 h de marée haute du <b>côté B</b>, puis 3 h de mi-marée. Un changement de saison tombe toujours avec le début

@@ -78,7 +78,9 @@ teaser_s = 90
 # - degats_sol_pct / degats_air_pct : l'état perdu par chaque véhicule qui le traverse ;
 # - cache : ce qui est dedans n'est pas visible sur la carte (sauf ta base, tes flottes, la horde) ;
 # - tirs_pct : la précision perdue par tous les tirs d'un combat qui se joue dedans (BIBLE §11.2 : « un orage
-#   réduit l'efficacité des tirs (on peut attendre qu'il passe) », D810) ;
+#   réduit l'efficacité des tirs (on peut attendre qu'il passe) », D810) ; D1140 (Jonathan, 16/12, Q-K85 : « oui,
+#   d'autres dangers météo ») : aussi le brouillard, les fumées, le nuage magnétique, la neige, la pluie et le vent
+#   (PROVISOIRE, Q-K221 : ces chiffres) ; dans plusieurs dangers à la fois, celui qui gêne le plus compte ;
 # - deterre_s : après son passage, pendant deterre_s secondes, la terre qu'il a balayée laisse voir un trésor à
 #   l'équipier qui cartographie à portée (BIBLE §14 « Tempête de sable localisée : déblaye la terre et révèle des
 #   trésors à cartographier et récupérer », D813) ;
@@ -117,6 +119,7 @@ poids = 5.0
 vitesse_sol_pct = 10.0
 vitesse_air_pct = 20.0
 cache = true
+tirs_pct = 20.0
 
 [[sorte]]
 id = "brouillard"
@@ -126,6 +129,7 @@ duree_s = 21600
 poids = 6.0
 saisons = { automne = 2.5, hiver = 1.5, ete = 0.3 }
 cache = true
+tirs_pct = 25.0
 
 [[sorte]]
 id = "fumees"
@@ -135,6 +139,7 @@ duree_s = 21600
 poids = 5.0
 saisons = { ete = 2.0, hiver = 0.5 }
 cache = true
+tirs_pct = 15.0
 
 [[sorte]]
 id = "incendie"
@@ -234,6 +239,7 @@ poids = 10.0
 saisons = { printemps = 2.5, automne = 2.0, ete = 0.5, hiver = 0.3 }
 vitesse_sol_pct = 15.0
 vitesse_air_pct = 10.0
+tirs_pct = 10.0
 
 [[sorte]]
 id = "neige"
@@ -244,6 +250,7 @@ poids = 6.0
 saisons = { hiver = 5.0, automne = 1.0, printemps = 0.3, ete = 0.0 }
 vitesse_sol_pct = 30.0
 vitesse_air_pct = 20.0
+tirs_pct = 15.0
 
 [[sorte]]
 id = "vent"
@@ -254,3 +261,4 @@ poids = 7.0
 saisons = { automne = 2.5, printemps = 1.5, ete = 0.7 }
 vitesse_sol_pct = 10.0
 vitesse_air_pct = 30.0
+tirs_pct = 10.0

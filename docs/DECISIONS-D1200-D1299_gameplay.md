@@ -249,3 +249,34 @@ version 1797436629-8c2c :
   6. Le chariot repart.
 - **Q-ING74** (ouverte) : les missiles passent-ils tous au Constructeur ? La liste de l'Assembleuse contient encore les
   missiles d'assaut I et II et les contre-mesures I et II.
+
+**D1213 · 16/12/2026 · Constructeur spectaculaire sous l'emblème de Preda ; fente des déchets ; plus de trait bleu au sol ;
+brief des animations des bâtiments** (Jonathan : « les déchets sortent magiquement d'un mur, il faut une fente, réaliste,
+physique réelle ; supprime le trait bleu au sol ; du spectaculaire pour le Constructeur ; l'emblème de Preda sur les tourelles ;
+un univers futuriste qui voue un culte fanatique à l'Impératrice ») — maquette v42, version 1797437776-3072 :
+- **Règle générale** : aucun objet n'apparaît ni ne sort d'un mur plein ; il passe par une ouverture réelle, au cadre visible.
+  La physique doit être crédible (chute, rebonds, recul, inertie).
+- **Fonderie** : les déchets miniers quittent le four par une gaine qui descend dans un caisson de vidange posé contre son
+  socle. Le tapis entre dans le caisson et ressort par une fente, à l'avant, éclairée par la chaleur. Les déchets refroidissent
+  en avançant : leur lueur orange s'éteint.
+- **Façonneuse, Assembleuse, Constructeur** : les lignes bleues pointillées du sol sont retirées. Au Constructeur, il ne reste
+  que les deux rails de guidage du chariot.
+- **Constructeur** (cycle de 22 s, fin identique au début) :
+  - Le montage de la tourelle reste celui de D1212.
+  - **Tir d'essai** : la tourelle se calibre, puis se verrouille au laser sur un **tunnel de tir** blindé, suspendu dans l'axe du
+    tir. Il porte une collerette rayée et un gyrophare, allumé pendant l'essai.
+  - Six coups alternés : recul de chaque tube, flamme de bouche, traçantes qui entrent dans le tunnel, impacts qui
+    l'éclairent, fumée, gerbes d'étincelles.
+  - Les **douilles** sont éjectées par le flanc. Elles suivent une vraie trajectoire (chute, rebonds, glissade) et finissent dans
+    un **bac à douilles** du chariot, qui les emporte.
+  - Un **pendule amorti** fait balancer les rubans de prière selon les accélérations du chariot, la rotation de la tourelle et
+    le recul.
+  - Une fois l'essai réussi, le voyant passe au vert et une **lumière dorée** descend sur la tourelle : l'emblème s'illumine.
+- **Emblème de Preda** (fleur de lys dans un sceau rond à double anneau et perles, D416 et LANGUE-PREDACIENNE §6) :
+  - sur la tourelle, sur le dessus et sur les deux flancs (émail rouge, or) ;
+  - en or sur la face avant du socle ;
+  - en grand sceau sur le mur du fond, entre deux oriflammes rouges à fleur de lys et queue d'aronde.
+- **Culte** : un sceau de cire et des rubans de prière sont noués à la tourelle et au coude des bras (signes de l'Ordre des
+  Bénédictrices). Il n'y a ni crâne, ni texte, ni Impératrice montrée (D414).
+- **Brief** : `docs/BRIEF-ANIMATIONS-BATIMENTS.md` prépare une conversation dédiée aux scènes animées des 16 bâtiments de la
+  colonie (règles de Jonathan, moteur à réutiliser, méthode, texte d'ouverture).
