@@ -1084,7 +1084,7 @@
       À l’inspection de la base, le contrôleur suppose {nombre(c.capitale.inspection.taux_roche, 1)} kg de déchets par kg de roche brute
       vendue et {nombre(c.capitale.inspection.taux_raffine, 1)} kg par kg de minerai raffiné ; il en tolère {nombre(c.capitale.inspection.tolerance_pct)} %
       de moins (D658, D934).
-      <b>Agency</b> ne reprend que les pompes Gen I ({nombre(c.metropole.article.find((a) => a.objet === 'pompe_1' && a.compagnie === 'agency')?.vente ?? 0)} TX pièce, D935, celles que donnent les conteneurs) : le reste de l’occasion se cède au Centre de Recyclage. <b>Repair</b> facture {nombre(c.metropole.repair.tx_par_point, 2)} TX
+      <b>Agency</b> ne reprend aucun équipement de colonie (D1128 : c’est une autre entreprise) : l’occasion se cède au Centre de Recyclage. <b>Repair</b> facture {nombre(c.metropole.repair.tx_par_point, 2)} TX
       le point, arrondi au TX inférieur (le tutoriel laisse donc 1 TX après la réparation). Plus la base est grosse (la
       somme des niveaux de ses bâtiments), plus le point coûte et plus les travaux durent : au-delà du niveau
       {c.metropole.repair.niveaux_offerts}, +{nombre(c.metropole.repair.hausse_pct_par_niveau)} % par niveau sur le prix et sur la
@@ -1103,8 +1103,8 @@
       courte : elle paie ce qu’elle a. L’ancienne prime à l’heure de couverture (D804) n’existe plus.
     </p>
     <p class="note">
-      <b>Tiki Bar</b> : ouvert de {tiki.regles.ouvre_h} h à {tiki.regles.ferme_h} h du matin, heure réelle (UTC + {tiki.regles.decalage_h},
-      PROVISOIRE Q-K110) ; hors de ces heures, offrir est refusé. Les cadeaux sont des badges décoratifs payés en TX (D751), un même cadeau à
+      <b>Tiki Bar</b> : ouvert de {tiki.regles.ouvre_h} h à {tiki.regles.ferme_h} h du matin, heure de Paris (été comme hiver, D1128)
+      ; hors de ces heures, offrir est refusé. Les cadeaux sont des badges décoratifs payés en TX (D751), un même cadeau à
       la même personne au plus une fois toutes les {Math.round(tiki.regles.delai_s / 3600)} h.
     </p>
     <table>

@@ -197,7 +197,7 @@ export function signeRond(id: string): boolean {
   return id === 'avis' || id === 'astrocasse' || id === 'tiki_bar';
 }
 
-// --- Horaires (D740 à D744) : seul le Tiki Bar a des horaires, de 20 h à 2 h du matin, heure réelle -----------
+// --- Horaires (D740 à D744) : seul le Tiki Bar a des horaires, de 20 h à 2 h du matin, heure de Paris -------
 
 const HORAIRES: Record<string, { ouvre: number; ferme: number }> = { tiki_bar: { ouvre: 20, ferme: 2 } };
 
@@ -205,11 +205,16 @@ export function horaires(id: string): { ouvre: number; ferme: number } | null {
   return HORAIRES[id] ?? null;
 }
 
-/** Minutes avant l'ouverture (heure réelle de l'appareil) ; 0 : l'enseigne est ouverte. */
+// D1128 : l'heure de Paris, été comme hiver (le serveur décide à la même heure).
+const PARIS = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
+
+/** Minutes avant l'ouverture (heure de Paris, D1128) ; 0 : l'enseigne est ouverte. */
 export function ouvreDans(id: string, quand: Date): number {
   const h = HORAIRES[id];
   if (!h) return 0;
-  const minutes = quand.getHours() * 60 + quand.getMinutes();
+  const parties = PARIS.formatToParts(quand);
+  const valeur = (type: string) => Number(parties.find((p) => p.type === type)?.value ?? 0);
+  const minutes = valeur('hour') * 60 + valeur('minute');
   const ouvre = h.ouvre * 60;
   const ferme = h.ferme * 60;
   const ouverte = ouvre > ferme ? minutes >= ouvre || minutes < ferme : minutes >= ouvre && minutes < ferme;

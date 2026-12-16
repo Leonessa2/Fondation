@@ -166,7 +166,7 @@ pub fn hauts_faits_auto(
     instant: i64,
 ) -> Vec<String> {
     let r = &d.capitale.badges;
-    let heure = (compteurs.reel + d.tiki.regles.decalage_h * 3600).rem_euclid(86_400) / 3600;
+    let heure = crate::heure::heure_paris(compteurs.reel);
     let retires = |etat: &EtatBase| {
         etat.hauts_faits.iter().any(|h| {
             d.capitale

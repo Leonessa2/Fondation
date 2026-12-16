@@ -46,12 +46,22 @@ pub struct ReglesLoterie {
 /// La semaine en cours à l'instant réel `reel` (secondes Unix) : celle dont les tickets partent au prochain tirage.
 /// La semaine `s` se tire à `tirage_de(s)`.
 pub fn semaine(r: &ReglesLoterie, reel: i64) -> i64 {
-    (reel - r.origine).div_euclid(SEMAINE_S) + 1
+    let s = (reel - r.origine).div_euclid(SEMAINE_S) + 1;
+    // D1128 : l'heure d'été avance le tirage d'une heure (UTC).
+    if reel >= tirage_de(r, s) {
+        s + 1
+    } else if reel < tirage_de(r, s - 1) {
+        s - 1
+    } else {
+        s
+    }
 }
 
-/// L'instant réel du tirage de la semaine `s`.
+/// L'instant réel du tirage de la semaine `s` : `origine` est un lundi à 20 h à Paris en hiver ; D1128, en été le
+/// tirage reste à 20 h à Paris, une heure plus tôt en temps universel.
 pub fn tirage_de(r: &ReglesLoterie, s: i64) -> i64 {
-    r.origine + s * SEMAINE_S
+    let hiver = r.origine + s * SEMAINE_S;
+    hiver - (crate::heure::decalage_paris_h(hiver - 3600) - 1) * 3600
 }
 
 /// Un ticket valide : `choix` numéros différents de 1 à `numeros_max`, rangés dans l'ordre.
@@ -187,6 +197,13 @@ mod tests {
         assert_eq!(semaine(&r, r.origine - 1), 0);
         assert_eq!(semaine(&r, r.origine), 1);
         assert_eq!(tirage_de(&r, 1), r.origine + SEMAINE_S);
+        // D1128 : toute l'année, le tirage est le lundi à 20 h à Paris (une heure plus tôt en UTC l'été).
+        for s in 0..60 {
+            let t = tirage_de(&r, s);
+            assert_eq!(crate::heure::heure_paris(t), 20, "semaine {s}");
+            assert_eq!(semaine(&r, t - 1), s);
+            assert_eq!(semaine(&r, t), s + 1);
+        }
     }
 
     #[test]

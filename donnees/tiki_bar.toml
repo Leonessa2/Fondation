@@ -1,19 +1,18 @@
 # Le Tiki Bar (BIBLE §9.2, D642) : des cadeaux à offrir à un autre colon de la planète. Les cadeaux viennent de
 # la BIBLE ; leurs prix sont PROVISOIRES (Q-K54). Leurs images viendront de Jonathan.
 # Ils sont purement symboliques (D660) : un colon ne reçoit pas deux fois le même cadeau de la même personne
-# en moins de delai_s. PROVISOIRE (Q-K54) : 24 h.
+# en moins de delai_s : D1128 (Jonathan, 16/12, Q-K54 : « un jour réel minimum »).
 [regles]
 delai_s = 86400
-# D741, D742 (Jonathan) : ouvert de 20 h à 2 h du matin, heure réelle. PROVISOIRE (Q-K110) : l'heure de Paris en hiver
-# (UTC + 1), la même pour tous les colons.
+# D741, D742 (Jonathan) : ouvert de 20 h à 2 h du matin, heure réelle. D1128 (Jonathan, 16/12, Q-K110) : l'heure de Paris,
+# en hiver puis en été au changement d'heure, la même pour tous les colons.
 ouvre_h = 20
 ferme_h = 2
-decalage_h = 1
 
 # D1101 (Jonathan, 14/12 : « avec des rangs », règles validées), D1102 (« plutôt que TeideMillion faire le PredaMillion,
 # commun à toutes les planètes » ; « nous serons dans les 80 par planète ») : une loterie commune à tout Preda. Un ticket de
 # 5 numéros de 1 à 25 coûte 50 TX (5 par semaine au plus) ; 90 % vont à la cagnotte, le reste au Trésor public de la planète du joueur. Tirage
-# chaque lundi à 20 h (heure de Paris en hiver, 19 h UTC), annoncé par PNN ; 5, 4, 3 et 2 bons numéros se partagent
+# chaque lundi à 20 h (heure de Paris ; D1128 : 19 h UTC en hiver, 18 h en été), annoncé par PNN ; 5, 4, 3 et 2 bons numéros se partagent
 # 60, 20, 12 et 8 % de la cagnotte ; la part d'un rang sans gagnant est reportée. Le premier rang vaut le haut fait
 # Légende. PROVISOIRE (Q-K193) : tous les chiffres.
 # D1103 (Jonathan, 14/12 : « fais 4 avec 20 ») : 4 numéros sur 20, gros lot une fois sur 4 845 tickets ; trois rangs (4, 3 et

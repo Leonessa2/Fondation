@@ -215,3 +215,9 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - Les bastions gardent leur infection (D1113) ; les couvées tombées sont détruites (D682).
 - Wiki, fiches et radio à jour. Le simulateur apprend la désinfection des bâtiments (il lance l'équipe de maintenance au lieu de payer la reprise) ; banc des vagues inchangé ; il ne joue pas les structures.
 - Vérifié dans le jeu d'essai : Capitale infestée, 8 Buggys en soutien, « Désinfecter » : combat gagné, la Capitale repart de 0 % et se répare, la flotte garde ses dégâts, l'historique le dit.
+
+**D1128 · 16/12/2026 · Agency, cadeaux, heure de Paris** (Jonathan, 16/12) :
+- **Q-K146** (« Agency ne reprend aucun équipement de colonie, c'est une autre entreprise ») : plus de reprise des pompes Gen I (D935 retirée) ; l'occasion se cède au Centre de Recyclage.
+- **Q-K54** (« un jour réel minimum ») : le délai entre deux fois le même cadeau de la même personne reste de 24 h, n'est plus provisoire.
+- **Q-K110** (« l'heure de Paris, en hiver puis en été au changement d'heure ») : nouveau module `heure` (règle européenne : été du dernier dimanche de mars au dernier dimanche d'octobre, 1 h UTC). Le Tiki Bar ouvre de 20 h à 2 h à Paris toute l'année (serveur et compte à rebours du client, qui ne suit plus l'heure de l'appareil) ; le badge Nocturne suit l'heure de Paris ; le tirage du PredaMillion reste le lundi à 20 h à Paris (18 h UTC l'été). Les commandes de la Capitale gardent leur horloge du jeu (Q-K99 réglée : l'heure de publication suit le jour du jeu).
+- Wiki à jour. Le simulateur ne vend rien à Agency et ne joue ni le Tiki Bar ni la loterie : il n'apprend rien.

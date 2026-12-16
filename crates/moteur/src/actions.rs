@@ -5913,8 +5913,8 @@ mod tests {
         // Sur Teide, le Sellr la rachète au prix d'ailleurs (D287) ; pas sa propre téidite.
         assert_eq!(d.rachat_etranger("sellr", "aliarium"), Some(7.5));
         assert_eq!(d.rachat_etranger("orebay", "teidite"), None);
-        // D935 : Agency ne reprend que les pompes Gen I.
-        assert_eq!(d.rachat("pompe_1", "agency"), Some(120.0));
+        // D1128 : Agency ne reprend rien (D935 retirée).
+        assert_eq!(d.rachat("pompe_1", "agency"), None);
         assert_eq!(d.rachat("chaudiere_1", "agency"), None);
         // Vendu sans cours du jour, au stock de la Métropole (D287) : 7,5 × 10 t × ln(10,04 / 10) = 299 TX bruts.
         etat.ajouter("aliarium", 40.0);

@@ -6,7 +6,7 @@ export type ReglesTiki = {
  */
 delai_s: number, 
 /**
- * D741, D742 : heures d'ouverture, heure réelle (de `ouvre_h` à `ferme_h`, le lendemain), et le décalage
- * de cette heure sur UTC.
+ * D741, D742 : heures d'ouverture, heure de Paris (de `ouvre_h` à `ferme_h`, le lendemain ; D1128 : été comme
+ * hiver).
  */
-ouvre_h: bigint, ferme_h: bigint, decalage_h: bigint, };
+ouvre_h: bigint, ferme_h: bigint, };
