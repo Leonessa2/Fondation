@@ -37,3 +37,16 @@ améliore l'assembleuse graphiquement ») — maquette v29 (version 1797425167-6
   - la Fonderie demande-t-elle son propre mini-jeu (Q-ING71) ?
   - bannière de la Fonderie : image libre à trouver en ligne (Q-ING72).
 
+**D1201 · 16/12/2026 · La Fonderie reste une page de réglage ; sa scène est refaite** (Jonathan : « la page réglage suffit pour
+l'instant », réponse à Q-ING71 ; « améliorer la qualité graphique, rendre ça plus immersif et cohérent ») :
+- **Pas de mini-jeu propre à la Fonderie pour l'instant.**
+- **La scène du poste de coulée** (maquette v30, version 1797426344-ab43) passe en pleine largeur, dans le langage des plateaux.
+  - **Décor** : un mur de fond avec ses conduites, des flaques de lumière chaude au sol et une vignette.
+  - **Minerai** : une trémie et un tapis d'alimentation.
+  - **Four à arc** : creuset au bain animé, trois électrodes sous potence avec des arcs quand la Fonderie coule, la température
+    du métal (fer 1 538 °C, cuivre 1 085 °C), une cheminée qui fume et un bac à scories.
+  - **Poche sur portique** : elle se remplit au four, traverse, bascule et verse avec des étincelles.
+  - **Moule** : la coulée se remplit puis refroidit, du blanc au métal, avec de la vapeur.
+  - **Sortie** : la coulée est démoulée sur le tapis qui mène à la ligne de la Façonneuse.
+  - **Étiquette d'étape** : elle suit le cycle et dit « aperçu » quand la Fonderie est à l'arrêt.
+

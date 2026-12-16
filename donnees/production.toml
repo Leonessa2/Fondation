@@ -211,12 +211,8 @@ sortie = "lingot_cuivre"
 # Assemblages : base_par_h × (1 + par_niveau × (n−1)).
 base_par_h = 20.0
 par_niveau = 0.10
-# D977 (Jonathan, R8 : « quelque chose d'insidieux, un temps de chauffe, qui rend la production de masse rentable et
-# pas l'unité ») : à froid, la Façonneuse consomme tout mais ne rend que chauffe_min des assemblages ; le rendement
-# monte jusqu'à 1 en chauffe_h heures de marche continue. Changer de recette ou s'arrêter la refroidit. PROVISOIRE
-# (Q-K177).
-chauffe_h = 2.0
-chauffe_min = 0.4
+# D1126 (Jonathan, Q-K177 : « le système de température n'est pas encore créé, et ce ne sera que la Centrale qui
+# chauffera ») : plus de chauffe de la Façonneuse (D977 retirée).
 
 # D1124 : les plaques, les fils et les autres pièces se font sur les lignes que le colon monte (donnees/faconneuse.toml) ;
 # ne restent ici que les assemblages, en attendant l'Assembleuse (PROVISOIRE).

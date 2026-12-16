@@ -9,8 +9,4 @@ export type EtatRecette = { recette: string | null,
  * d'avant D572) : elle tourne sans fin. Ce qui reste à faire est dans les stocks, à la clé
  * [`cle_commande`].
  */
-quantite?: number, 
-/**
- * D977 : les heures de marche continue de la recette (la chauffe), au plus celles de la règle.
- */
-chauffe_h: number, };
+quantite?: number, };

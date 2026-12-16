@@ -189,3 +189,21 @@ Ajouter les nouvelles décisions de cette plage À LA FIN de ce fichier.
 - **Le front garde son déclin** : les hordes contre un bastion passent à 38 fois les unités de l'Essaimoir (7 avant) ; banc_du_declin : sans aide, il tombe au jour 13,6 à 14,4 (1 joueur 13,6 ; 3 joueurs 14,4 ; 10 joueurs 16,7).
 - **Réparation** : Superviseurs, Métropoles et Capitale regagnent 13,33 points par heure sans attaque (100 % en 7 h 30 ; 2 avant), plus vite avec leur Globe ou leurs Remparts. La panne de 6 h à 0 % reste en attendant l'infestation (partie B).
 - Wiki et aides à jour. Le simulateur ne joue ni le front ni les attaques de structures : 30 jours inchangés.
+
+**D1126 · 16/12/2026 · Réponses de Jonathan du 16/12 (deuxième série), et ce qu'elles demandent** — Chaque réponse est notée sous sa question dans QUESTIONS-code.md ; la liste d'attente est nettoyée, et Q-K153, Q-K159, Q-K187 et Q-K198 y sont reposées avec leur contexte. En bref, et ce que le code en fait :
+- **Q-K177** : pas de chauffe ; le système de température n'existe pas encore et seule la Centrale chauffera → la chauffe de la Façonneuse (D977) est retirée (fait avec cette décision).
+- **Q-K176** : une flotte à sec ne bouge plus (ni partir ni rentrer) ; il faut la ravitailler ou la dépanner ; elle agit encore là où elle est ; le carburant acheté va à la colonie, ou dans la cuve du vaisseau s'il est à la Métropole → lot à coder.
+- **Q-K125, Q-K147, Q-K148** : une région par Superviseur → lot à coder (les régions, leurs projets et leur Radar).
+- **Q-K146** : Agency ne reprend aucun équipement de colonie (c'est une autre entreprise) → retirer la reprise des pompes chez Agency.
+- **Q-K112, Q-K160, Q-K163, Q-K167, Q-K81, Q-K83** : prix et équilibrage confiés à Code ; les chiffres provisoires restent, à revoir avec le simulateur.
+- **Q-K158** : les colons envoient munitions et rations aux bastions par la logistique et les Superviseurs, course subventionnée par la Capitale → lot à coder (subvention).
+- **Q-K161** : trois tailles de paquets selon la capacité → lot à coder.
+- **Q-K128** : les 9 autres planètes peuvent être rendues fonctionnelles, ouvertes seulement quand les 3 premières seront complètes → plus tard (le WASM et les tuiles restent à décider avec Jonathan, D1118).
+- **Q-K188** : Galérien automatique pour une flotte bloquée ; Prem's au premier qui réalise une première (création d'un type de châssis…) → lot à coder.
+- **Q-K110** : l'heure de Paris, été comme hiver (au changement d'heure) → lot à coder (Tiki Bar, badges, commandes du lundi : Q-K99 réglée du même coup).
+- **Q-K48** : la ligue au niveau 25 du Commandement convient. **Q-K54** : un jour réel au moins entre deux fois le même cadeau. **Q-K61** : le Parlement siège une fois par semaine (déjà le cas). **Q-K69** : alliances plus tard. **Q-K77, Q-K78** : rien pour l'instant. **Q-K64** : Jonathan ne sait pas ; le choix provisoire reste.
+- **Q-K71** : les grades suivent l'avancée des chapitres de l'histoire ; la réputation se gagne par des tâches (sauvetages…) et se perd quand on est pris au marché noir ou à un contrôle de déchetterie → lot à coder.
+- **Q-K74, Q-K76** : pas de demi-tour ; le pillard qui rentre est plus lourd (minerai volé) et vole un peu moins vite, sans autre malus ; non intercepté, il rentre par un saut hyperespace → lot à coder (retirer le demi-tour, la surcharge du retour).
+- **Q-K85, Q-K86, Q-K88, Q-K90** : d'autres dangers météo (brouillard, nuage magnétique) ; un Blackout dû à la météo est annoncé la veille ; un trésor de tempête par planète ; les feux n'abîment pas les bases → lot à coder.
+- **Q-K93** : la transition Espace → Galaxie convient. **Q-K95** : avant qu'un ver surgisse, un teaser de vibrations au sol → lot à coder. **Q-K100** : pas de coût pour changer plus tôt l'entrée d'une ligne minière.
+- **Ordre** : lot 4 B (infestation des structures, Désinfecter au Chantier), lot 5 (Ver attaquable), puis ces lots, en commençant par les plus courts.

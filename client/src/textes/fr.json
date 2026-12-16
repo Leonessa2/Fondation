@@ -3639,7 +3639,6 @@
         "etat": "État du bâtiment",
         "utilisation": "Utilisation",
         "capacite": "Capacité",
-        "chauffe": "Chauffe (rendement)",
         "production": "Production nette",
         "energie": "Énergie consommée",
         "energie_seul": "Énergie du bâtiment seul",
@@ -5238,7 +5237,7 @@
       "lance": "Ligne {n} : {q} {nom} lancées.",
       "arrete": "Ligne arrêtée.",
       "pas_de_lingots": "Pas de {nom} dans le stockage de la Façonneuse : charge-les depuis l’inventaire.",
-      "garde_fou": "Garde-fou (D343) : {cubes} cubes entrés, dont {perdus} en débris. La durée suppose la Façonneuse chaude.",
+      "garde_fou": "Garde-fou (D343) : {cubes} cubes entrés, dont {perdus} en débris.",
       "occupe": "Une autre demande est en cours : réessaie dans un instant.",
       "assemblages": "Assemblages (provisoire)"
     },

@@ -3,7 +3,6 @@
   // suivant → sur la base. La colonne « Sur la base » calcule l'effet du niveau suivant sur
   // l'énergie et le CPU de toute la base, le reste de la base ne changeant pas. Le prix et la durée
   // s'affichent dans le visiophone avant de valider (D548).
-  import { jeu } from '../../lib/base.svelte';
   import { type Portrait } from '../../lib/batiments';
   import { mw, nombre, remplir } from '../../lib/format';
   import textes from '../../textes/fr.json';
@@ -32,13 +31,6 @@
         { nom: t.utilisation, valeur: `${nombre(machine.capacite_h > 0 ? (machine.debit_h / machine.capacite_h) * 100 : 0)} %` },
         { nom: t.capacite, valeur: `${nombre(machine.capacite_h)} ${unite}` },
       );
-      // D977 : la chauffe de la Façonneuse (son rendement).
-      if (portrait.id === 'faconneuse') {
-        const r = jeu.catalogue!.production.faconneuse;
-        const paliers = 4;
-        const part = r.chauffe_h > 0 ? Math.floor(Math.min(1, vue.etat.faconneuse.chauffe_h / r.chauffe_h) * paliers + 1e-9) / paliers : 1;
-        rangs.push({ nom: t.chauffe, valeur: `${nombre((r.chauffe_min + (1 - r.chauffe_min) * part) * 100)} %` });
-      }
     }
     rangs.push({ nom: t.energie, valeur: mw(b.consommation_mw[portrait.id] ?? fiche.consommation_mw) });
     return rangs;
