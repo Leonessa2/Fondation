@@ -22,6 +22,8 @@ pub const CAPITALE: &str = "capitale";
 pub const METROPOLE: &str = "metropole";
 pub const BASTION: &str = "bastion";
 pub const COUVEE: &str = "couvee";
+/// D1125 : le nid d'un bastion infecté (la solidité d'une couvée avant D1125 : une flotte assez forte le nettoie).
+pub const NID: &str = "nid";
 pub const SUPERVISEUR: &str = "superviseur";
 pub const COLONIE: &str = "colonie";
 pub const MARCHE_NOIR: &str = "marche_noir";

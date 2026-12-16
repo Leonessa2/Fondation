@@ -212,7 +212,7 @@ armure_batiments = "fortifiee"
 id = "capitale"
 niveaux = [10, 600]
 defense = [46.0, 50.0]
-pv = [3200.0, 6400.0]
+pv = [8000.0, 16000.0]
 tourelles = [
   "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_sol_2",
   "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_sol_2",
@@ -231,7 +231,7 @@ tourelles = [
 id = "metropole"
 niveaux = [20, 200]
 defense = [40.0, 46.0]
-pv = [1600.0, 3200.0]
+pv = [6000.0, 12000.0]
 tourelles = [
   "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_sol_2",
   "tourelle_normale_sol_2", "tourelle_normale_sol_2", "tourelle_normale_sol_2",
@@ -247,10 +247,17 @@ tourelles = [
 id = "bastion"
 niveaux = [50, 500]
 defense = [32.0, 40.0]
-pv = [800.0, 1600.0]
+pv = [5000.0, 10000.0]
 
 [[combat.structures]]
 id = "couvee"
+niveaux = [5, 25]
+defense = [32.0, 40.0]
+pv = [400.0, 2000.0]
+
+# D1125 : le nid d'un bastion infecté garde la solidité qu'avait la couvée avant D1125 (une flotte assez forte le nettoie).
+[[combat.structures]]
+id = "nid"
 niveaux = [5, 25]
 defense = [32.0, 40.0]
 pv = [4.0, 100.0]
@@ -259,7 +266,7 @@ pv = [4.0, 100.0]
 id = "superviseur"
 niveaux = [30, 300]
 defense = [25.0, 32.0]
-pv = [400.0, 800.0]
+pv = [4000.0, 8000.0]
 tourelles = ["tourelle_normale_sol_1", "tourelle_normale_air_1"]
 
 [[combat.structures]]
@@ -357,8 +364,8 @@ rayon_embuscade_u = 90.0
 # riposte_pct points d'état. PROVISOIRE (Q-K96).
 [combat.sabotage]
 rayon_u = 600.0
-degats_max_pct = 12.0
-reparation_pct_h = 2.0
+degats_max_pct = 100.0
+reparation_pct_h = 13.33
 panne_s = 21600
 # D1110 (Jonathan, 15/12 : l'attaque d'une infrastructure de ravitaillement est « un vrai combat ») : avant, 1,5 %
 # d'état par véhicule armé et 20 points d'état de riposte par véhicule. D1112 : la structure se bat avec le modèle

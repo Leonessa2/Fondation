@@ -229,7 +229,7 @@
       "etat_structure": "État {pct} %",
       "structure_hs": "Hors service encore {temps}.",
       "prise_essaim": "Prise par l’Essaim : hors service tant que son bastion reste infecté.",
-      "saboter_aide": "Un vrai combat contre une structure d’État Fortifiée (sa fiche donne sa puissance, son blindage et son état) : ses {tourelles} tourelles la défendent et sont abattues d’abord, tes véhicules encaissent leurs tirs. Le Siège y fait le plus de dégâts, le Bombardier surtout. Une attaque lui ôte au plus {max} % d’état, il faut en enchaîner plusieurs. À 0 %, les colons de sa région n’ont plus ni tchat ni infos de la planète, le temps qu’il soit réparé. PNN annoncera l’attaque.",
+      "saboter_aide": "Un vrai combat contre une structure d’État Fortifiée (sa fiche donne sa puissance, son blindage et son état) : ses {tourelles} tourelles la défendent et sont abattues d’abord, tes véhicules encaissent leurs tirs. Le Siège y fait le plus de dégâts, le Bombardier surtout. Une attaque ne lui ôte qu’une petite part de son état, même avec une flotte forte : il faut que plusieurs colons s’y mettent. À 0 %, les colons de sa région n’ont plus ni tchat ni infos de la planète, le temps qu’il soit réparé. PNN annoncera l’attaque.",
       "saboter_aucune": "Pour saboter, il faut une flotte armée en escale dans une Métropole {de_planete}.",
       "etat_superviseur": "État {pct} %",
       "superviseur_hs": "Hors service encore {temps} : sa région n’a plus ni tchat ni infos.",

@@ -192,7 +192,7 @@ force_min = 1.5
 # D1121 (Jonathan, 16/12, Q-K96 : pas de valeur fixe) : plus de plafond par combat ; une horde contre un bastion a
 # 7 fois les unités de l'Essaimoir : sans aide, le premier bastion tombe vers le 14e jour (banc_du_declin).
 degats_bastion_pct = 100.0
-echelle_bastion = 7.0
+echelle_bastion = 38.0
 # D938 (Q-K130 : « priorité aux bastions, puis aux joueurs, et très rarement aux Superviseurs ») : une couvée attirée
 # par un bastion pond ses hordes deux fois plus vite ; une horde qui viserait une base frappe une fois sur vingt le
 # Superviseur le plus proche à sa portée : 15 points d'état pour une horde du plus haut niveau (il répare ensuite,

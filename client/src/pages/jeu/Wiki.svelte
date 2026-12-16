@@ -353,10 +353,11 @@
       <b>tourelles</b>, qui font sa puissance. Ses points et sa santé montent avec son <b>niveau</b> : la somme des niveaux
       de ses bâtiments (la colonie : ceux du colon ; la couvée : ses cinq bâtiments, tous à son niveau ; un bastion, un
       Superviseur, une Métropole, la Capitale : leurs bâtiments d'État dans leur région). La hiérarchie : Capitale &gt;
-      Métropole &gt; bastion = couvée &gt; Superviseur &gt; colonie &gt; marché noir. La couvée se bat jusqu'au bout (elle peut
-      tomber en un combat), les autres perdent au plus {nombre(c.flottes.combat.sabotage.degats_max_pct)} % par attaque :
-      sa santé est plus basse, ses points de défense au rang des bastions ; ses hordes restées chez elle la défendent avec ses
-      tourelles. Chaque fiche montre ce résumé : niveau, puissance, blindage, défense, attaque, PV, état.
+      Métropole &gt; bastion = couvée &gt; Superviseur &gt; colonie &gt; marché noir. D1125 : pas de plafond par attaque, chacune perd ce que le combat lui ôte, mais
+      leur santé est telle qu'une flotte forte (8 Cuirassés) n'ôte qu'environ 10 % d'un Superviseur, 5 % d'une Métropole,
+      3 % de la Capitale : il faut l'attaque commune de plusieurs colons. La couvée garde ses blessures d'un colon à l'autre ;
+      ses hordes restées chez elle la défendent avec ses tourelles. Le nid d'un bastion infecté reste à la portée d'une flotte
+      assez forte. Chaque fiche montre ce résumé : niveau, puissance, blindage, défense, attaque, PV, état.
     </p>
     <table>
       <thead><tr><th>Structure</th><th>Niveaux</th><th>Points de défense</th><th>Blindage</th><th>Santé (véh. de réf.)</th><th>Tourelles</th></tr></thead>
@@ -382,8 +383,9 @@
       <b>Attaquer une infrastructure</b> (D1110 : un Superviseur, un fort, une Métropole, la Capitale, un bastion) est un vrai
       combat : la structure se bat avec le <b>modèle commun des structures</b> (D1112, plus bas) : Fortifiée, ses points de
       défense et sa santé à son niveau, ses tourelles qui la défendent et tombent d'abord ; les véhicules encaissent leurs
-      tirs. Une attaque lui ôte au plus
-      {nombre(c.flottes.combat.sabotage.degats_max_pct)} % d'état. Le Siège y fait le plus de dégâts (×1,5 contre le Fortifié), le Bombardier
+      tirs. Une attaque lui ôte ce que le combat lui prend (D1125,
+      sans plafond) ; elle se répare de {nombre(c.flottes.combat.sabotage.reparation_pct_h, 1)} points par heure sans attaque
+      (100 % en 7 h 30), plus vite avec ses bâtiments d'État. Le Siège y fait le plus de dégâts (×1,5 contre le Fortifié), le Bombardier
       surtout pour son prix. Un
       train va de gare en gare par les Superviseurs ouverts (tronçons de {nombre(c.ligues.lignes.portee_u / 10)} km au plus) ;
       si un Superviseur de sa route est plein, il attend en gare une ligne libre ; sans route, la course ne se prend pas.

@@ -2420,7 +2420,6 @@
         <!-- D817 : un Superviseur se sabote depuis une escale, comme un raid. -->
         {#if fiche.couche === 'superviseur' && libreCarte}
           {@const rang = Number(fiche.id.slice('superviseur'.length))}
-          {@const rs = jeu.catalogue!.flottes.combat.sabotage}
           {#if vue.grade !== 'major'}
             <span class="flotte">{remplir(tr.pas_major, { points: nombre(jeu.catalogue!.flottes.combat.raid.points_major) })}</span>
           {:else}
@@ -2432,7 +2431,7 @@
               <span class="flotte">{remplir(tr.saboter_aucune, { de_planete: de(nomPlanete) })}</span>
             {/each}
           {/if}
-          <p class="aide">{remplir(tr.saboter_aide, { tourelles: tourellesStructure('superviseur').length, max: nombre(rs.degats_max_pct) })}</p>
+          <p class="aide">{remplir(tr.saboter_aide, { tourelles: tourellesStructure('superviseur').length })}</p>
         {/if}
         <!-- D829 : les Métropoles et la Capitale se sabotent aussi, plus solides. -->
         {#if (fiche.couche === 'metropole' || fiche.couche === 'capitale') && libreCarte && structuresSup.length > 0}

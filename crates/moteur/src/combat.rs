@@ -1133,7 +1133,7 @@ pub(crate) fn infection(
     });
     profils.push(Profil::structure(
         d,
-        crate::structures::COUVEE,
+        crate::structures::NID,
         crate::couvees::niveau_structure(d, 1),
     ));
     sante.push(1.0);
@@ -2415,10 +2415,10 @@ mod tests {
             soutiens: Vec::new(),
         };
         let sup = cible(crate::structures::SUPERVISEUR, 30);
-        let chasseurs = flotte("chasseur", 5);
+        let chasseurs = flotte("bombardier", 8);
         let (degats, santes, _) = infrastructure(d, &chasseurs, &sup, (1, 3));
         assert!(degats > 1.0 && degats < r.degats_max_pct, "{degats}");
-        assert_eq!(santes.len(), 5);
+        assert_eq!(santes.len(), 8);
         assert!(santes.iter().any(|&(_, s)| s < 1.0), "{santes:?}");
         assert_eq!(
             infrastructure(d, &chasseurs, &sup, (1, 3)),
@@ -2426,30 +2426,71 @@ mod tests {
         );
         // D1122 : une flotte en soutien défend la structure : elle prend des coups, la structure moins.
         let mut soutenu = sup.clone();
-        soutenu.soutiens = vec![flotte("chasseur", 5)];
+        soutenu.soutiens = vec![flotte("cuirasse", 8)];
         let (moins, _, aides) = infrastructure(d, &chasseurs, &soutenu, (1, 3));
         assert!(moins < degats, "{moins} contre {degats}");
         assert_eq!(aides.len(), 1);
-        assert_eq!(aides[0].len(), 5);
+        assert_eq!(aides[0].len(), 8);
         assert!(aides[0].iter().any(|&(_, s)| s < 1.0), "{aides:?}");
         // D1112 : plus haut dans la hiérarchie (une Métropole), ou à plus haut niveau : moins de dégâts.
         let metropole = cible(crate::structures::METROPOLE, 20);
         assert!(infrastructure(d, &chasseurs, &metropole, (1, 3)).0 < degats);
         let haut = cible(crate::structures::SUPERVISEUR, 300);
         assert!(infrastructure(d, &chasseurs, &haut, (1, 3)).0 < degats);
-        // Des Bombardiers pour le même prix font plus.
-        let budget = 5.0 * 5_700.0;
-        let bombardiers = flotte("bombardier", (budget / 7_700.0) as usize);
-        assert!(infrastructure(d, &bombardiers, &sup, (1, 3)).0 > degats);
-        // Trop fort : plafonné.
-        assert_eq!(
-            infrastructure(d, &flotte("cuirasse", 8), &sup, (1, 3)).0,
-            r.degats_max_pct
-        );
+        // Des Cuirassés font plus.
+        let cuirasses = infrastructure(d, &flotte("cuirasse", 8), &sup, (1, 3)).0;
+        assert!(cuirasses > degats);
+        // D1125 (Jonathan, Q-K96 : pas de valeur fixe ; Q-K202 : il faut plusieurs flottes) : pas de plafond, mais même
+        // une flotte forte n'ôte qu'une petite part d'un Superviseur.
+        assert!(cuirasses < 20.0, "{cuirasses}");
         assert_eq!(
             infrastructure(d, &Flotte::vide([0.0, 0.0]), &sup, (1, 3)),
             (0.0, Vec::new(), Vec::new())
         );
+    }
+
+    /// D1125 : le banc des structures : ce qu'une flotte ôte (sans plafond) à chaque structure d'État, à son niveau de
+    /// départ et à son niveau max. `cargo test -p moteur --lib banc_des_structures -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn banc_des_structures() {
+        let d = donnees();
+        let flotte = |modele: &str, n: usize| {
+            let mut f = Flotte::vide([0.0, 0.0]);
+            for _ in 0..n {
+                let mut v = Vaisseau::d_usine(d, modele);
+                v.equipements.push("veh_combat".into());
+                f.vaisseaux.push(v);
+            }
+            f
+        };
+        let flottes = [
+            ("5 chasseurs", flotte("chasseur", 5)),
+            ("8 bombardiers", flotte("bombardier", 8)),
+            ("8 cuirassés", flotte("cuirasse", 8)),
+        ];
+        for s in &d.flottes.combat.structures {
+            for niveau in [s.niveaux[0], s.niveaux[1]] {
+                let cible = crate::superviseurs::CibleInfra {
+                    sorte: s.id.clone(),
+                    niveau,
+                    tourelles: Vec::new(),
+                    escouades: 0,
+                    combats_escouades: 0,
+                    graine: 2,
+                    soutiens: Vec::new(),
+                };
+                let mut ligne = format!("{:<12} niv {:>4} :", s.id, niveau);
+                for (nom, f) in &flottes {
+                    let moy: f64 = (0..10)
+                        .map(|g| infrastructure(d, f, &cible, (g, 3)).0)
+                        .sum::<f64>()
+                        / 10.0;
+                    ligne += &format!("  {nom} {moy:.1} %");
+                }
+                println!("{ligne}");
+            }
+        }
     }
 
     /// D1112 : le banc des vagues : ce qu'une vague ôte en moyenne à des colonies types (niveau de base, tourelles), selon

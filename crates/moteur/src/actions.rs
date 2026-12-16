@@ -5539,11 +5539,25 @@ mod tests {
         let attaquer = |ruche| Action::Attaquer { flotte: n, ruche };
         // Pas à la bonne ruche.
         assert_eq!(jouer(&mut etat, &attaquer(1), T0), Err(Refus::PasSurPlace));
+        // D1125 : une couvée demande plusieurs flottes ; trois Buggys seuls ne l'abattent pas.
+        let mut seul = etat.clone();
+        jouer(&mut seul, &attaquer(0), T0).unwrap();
+        assert!(!seul.combats.last().unwrap().ruche_detruite);
+        // Déjà presque abattue par d'autres colons (sa santé est partagée, D682), ils l'achèvent.
+        etat.couvees.insert(
+            0,
+            crate::combat::Couvee {
+                nee_le: T0,
+                sante: 0.01,
+                point: None,
+                essaim: None,
+            },
+        );
         jouer(&mut etat, &attaquer(0), T0).unwrap();
         let combat = etat.combats.last().unwrap().clone();
         assert!(
             combat.ruche_detruite,
-            "3 véhicules armés battent une ruche de niveau 1"
+            "3 véhicules armés achèvent une ruche entamée"
         );
         assert_eq!(etat.ruches_detruites.get(&0), Some(&T0));
         assert_eq!(
