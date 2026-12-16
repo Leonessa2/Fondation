@@ -67,6 +67,8 @@
 
   const faits = $derived([
     { nom: t.faits.grade, valeur: vue.grade === 'major' ? t.major : t.recrue },
+    // D1139 : la réputation (tâches accomplies, moins les prises au casier).
+    { nom: t.faits.reputation, valeur: nombre(vue.etat.reputation ?? 0) },
     { nom: t.faits.service, valeur: jour === null ? '—' : jour === 1 ? t.jour : remplir(t.jours, { n: nombre(jour) }) },
     { nom: t.faits.base, valeur: jeu.nom },
     { nom: t.faits.planete, valeur: planete },

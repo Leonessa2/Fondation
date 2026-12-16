@@ -7,6 +7,21 @@
 # brute) ou taux_raffine (minerai raffiné). Il les cherche à la base, dans les factures du Centre de
 # recyclage et dans les reçus du marché noir (D670) ; s'il en manque plus que tolerance_pct, amende de
 # amende_kg_tx par kg manquant (au moins amende_dechets_min_tx). Tout est inscrit au casier.
+# D1139 (Jonathan, 16/12, Q-K71 : « on gagne de la réputation en réalisant des tâches (sauvetages…), on en perd quand on
+# se fait prendre au marché noir, pour un contrôle de déchetterie, etc. ») : les points de réputation d'un colon. Gains
+# par tâche (par survivant déposé, par feu éteint, par structure désinfectée, par pillard intercepté et touché), pertes
+# par inscription au casier selon son motif (camp de marché noir, contrebande, déchets, police ; les autres motifs :
+# perte_autre). La réputation ne descend pas sous plancher. PROVISOIRE (Q-K219) : tous ces chiffres, et ce qu'elle
+# donne.
+[reputation]
+survivant = 2
+feu = 10
+desinfection = 40
+interception = 15
+pertes = { camp = 50, contrebande = 30, dechets = 20, police = 30 }
+perte_autre = 20
+plancher = -500
+
 # Les déchets se jettent dans la nature, loin de la base et des villes.
 [inspection]
 periode_s = 172800

@@ -149,6 +149,9 @@ pub fn eteindre(
     let foyer = dangers::foyer(&g.id).to_string();
     let brasier = foyer.starts_with("brasier-");
     noter(etat, maintenant, Evenement::FeuEteint { brasier });
+    // D1139 : éteindre un feu rapporte de la réputation.
+    let gain = d.capitale.reputation.feu;
+    crate::capitale::reputation(etat, "feu", gain, maintenant);
     Ok(foyer)
 }
 

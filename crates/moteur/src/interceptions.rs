@@ -380,6 +380,11 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
         }
     }
     etat.tx += issue.prime_tx;
+    // D1139 : arrêter un pillard (le toucher, ou le mettre à 0 %) rapporte de la réputation.
+    if !combat.flotte_detruite && (issue.pillard_detruit || touche(combat)) {
+        let gain = d.capitale.reputation.interception;
+        crate::capitale::reputation(etat, "interception", gain, combat.instant);
+    }
     let raconte = crate::journal::Evenement::InterceptionMenee {
         flotte: numero,
         pillard: issue.pillard.clone(),

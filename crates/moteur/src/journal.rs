@@ -111,6 +111,12 @@ pub enum Evenement {
     EauChargee { litres: f64 },
     /// Un feu de la Tempête solaire éteint par une flotte, ou un brasier entier (D827).
     FeuEteint { brasier: bool },
+    /// D1139 : la réputation a changé (une tâche accomplie, ou une prise au casier).
+    Reputation {
+        motif: String,
+        #[ts(type = "number")]
+        points: i64,
+    },
     /// Des survivants déposés dans une Métropole (D636), et la prime payée.
     Survivants {
         nombre: u32,

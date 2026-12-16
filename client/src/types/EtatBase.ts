@@ -226,6 +226,10 @@ livraisons_bastions?: Array<LivraisonBastion>,
  */
 casier: Array<Infraction>, 
 /**
+ * D1139 : les points de réputation (tâches accomplies, moins les prises au casier).
+ */
+reputation: number, 
+/**
  * Les déchets que les ventes de minerai laissent supposer depuis la dernière inspection, et ceux
  * que le Centre de recyclage a enlevés (factures), en kg (D658).
  */

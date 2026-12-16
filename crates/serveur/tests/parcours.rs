@@ -4797,18 +4797,24 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
         .appel(Method::GET, "/api/trains/teide", None, Some(&ilsa))
         .await;
     assert_eq!(vus.statut, StatusCode::OK);
-    assert_eq!(
-        vus.corps["trains"].as_array().unwrap().len(),
-        1,
-        "{:?}",
-        vus.corps
-    );
-    assert_eq!(vus.corps["trains"][0]["logistic"], "Avant-poste de Toren");
-    assert!(vus.corps["trains"][0].get("contenu").is_none());
+    // Les trains de la Capitale partent à l'heure pile : un parcours lancé à ce moment-là les voit aussi.
+    let des_colons = |v: &serde_json::Value| -> Vec<serde_json::Value> {
+        v["trains"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|t| !t["course"].as_str().unwrap_or("").starts_with("capitale:"))
+            .cloned()
+            .collect()
+    };
+    let colons = des_colons(&vus.corps);
+    assert_eq!(colons.len(), 1, "{:?}", vus.corps);
+    assert_eq!(colons[0]["logistic"], "Avant-poste de Toren");
+    assert!(colons[0].get("contenu").is_none());
     let chez_soi = banc
         .appel(Method::GET, "/api/trains/teide", None, Some(&helia))
         .await;
-    assert!(chez_soi.corps["trains"].as_array().unwrap().is_empty());
+    assert!(des_colons(&chez_soi.corps).is_empty());
 
     // Le train sans tourelle tombe.
     let pille = banc
@@ -5428,18 +5434,24 @@ async fn la_planete_du_train_intercepte_le_pilleur(base: PgPool) {
         .appel(Method::GET, "/api/trains/teide", None, Some(&ilsa))
         .await;
     assert_eq!(vus.statut, StatusCode::OK);
-    assert_eq!(
-        vus.corps["trains"].as_array().unwrap().len(),
-        1,
-        "{:?}",
-        vus.corps
-    );
-    assert_eq!(vus.corps["trains"][0]["logistic"], "Avant-poste de Toren");
-    assert!(vus.corps["trains"][0].get("contenu").is_none());
+    // Les trains de la Capitale partent à l'heure pile : un parcours lancé à ce moment-là les voit aussi.
+    let des_colons = |v: &serde_json::Value| -> Vec<serde_json::Value> {
+        v["trains"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|t| !t["course"].as_str().unwrap_or("").starts_with("capitale:"))
+            .cloned()
+            .collect()
+    };
+    let colons = des_colons(&vus.corps);
+    assert_eq!(colons.len(), 1, "{:?}", vus.corps);
+    assert_eq!(colons[0]["logistic"], "Avant-poste de Toren");
+    assert!(colons[0].get("contenu").is_none());
     let chez_soi = banc
         .appel(Method::GET, "/api/trains/teide", None, Some(&helia))
         .await;
-    assert!(chez_soi.corps["trains"].as_array().unwrap().is_empty());
+    assert!(des_colons(&chez_soi.corps).is_empty());
 
     // Le train sans tourelle tombe.
     let pille = banc

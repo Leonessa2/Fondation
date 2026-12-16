@@ -2361,6 +2361,7 @@
       "ligue": "Ligue {nom}",
       "faits": {
         "grade": "Grade",
+        "reputation": "Réputation",
         "service": "En service",
         "base": "Base",
         "planete": "Planète",
@@ -6256,6 +6257,14 @@
       "plusieurs": "{n} livraisons en cours"
     },
     "journal": {
+      "reputation_gain": "Réputation +{n} : {motif}.",
+      "reputation_perte": "Réputation −{n} : {motif}.",
+      "reputation_motifs": {
+        "survivants": "survivants ramenés",
+        "feu": "feu éteint",
+        "desinfection": "structure désinfectée",
+        "interception": "pillard arrêté"
+      },
       "commandes_source": "Capitale",
       "commandes_publiees": "La Capitale de {planete} publie la commande du jour, payée 2 à 3 fois le prix de Sellr, jusqu’à demain midi.",
       "commande_remplie": "La commande du jour de la Capitale est remportée : la prochaine paraît à midi.",

@@ -336,6 +336,11 @@ pub fn desinfecter(
             manque: !gagne,
         },
     );
+    // D1139 : désinfecter une structure de la planète rapporte de la réputation.
+    if gagne {
+        let gain = d.capitale.reputation.desinfection;
+        crate::capitale::reputation(etat, "desinfection", gain, instant);
+    }
     Ok(gagne)
 }
 

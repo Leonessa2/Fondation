@@ -11,10 +11,15 @@ import type { ReglesInspection } from "./ReglesInspection";
 import type { ReglesIris } from "./ReglesIris";
 import type { ReglesPolice } from "./ReglesPolice";
 import type { ReglesPrets } from "./ReglesPrets";
+import type { ReglesReputation } from "./ReglesReputation";
 import type { ReglesReseaux } from "./ReglesReseaux";
 import type { ReglesStockMine } from "./ReglesStockMine";
 
-export type FichierCapitale = { inspection: ReglesInspection, police: ReglesPolice, haut_fait: Array<FicheHautFait>, 
+export type FichierCapitale = { 
+/**
+ * D1139 : la réputation des colons.
+ */
+reputation: ReglesReputation, inspection: ReglesInspection, police: ReglesPolice, haut_fait: Array<FicheHautFait>, 
 /**
  * D990 : les seuils des hauts faits automatiques.
  */

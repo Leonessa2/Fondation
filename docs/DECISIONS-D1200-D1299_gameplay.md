@@ -215,3 +215,37 @@ de qualité que tu proposes ; les pinces sont différentes entre la fin et le d�
   - la torche est coudée et montée sur le dernier axe du bras ; le poignet se place au-dessus du poste et seul l'outil fait
     le tour de la pièce ;
   - la visseuse se range plus haut pour lui laisser la place.
+
+**D1211 · 16/12/2026 · Page du Constructeur et sa scène ; tapis de la Fonderie plus rapides** (Jonathan : « les déchets
+n'avancent pas assez vite en dehors de la Fonderie et les minerais devraient rentrer un peu plus vite ; fais le Constructeur
+aussi ») — maquette v40, version 1797436023-9d0f :
+- **Fonderie** : le minerai et les déchets miniers avancent à la vitesse des chevrons de leur tapis, que le poste coule ou
+  non. Il y a huit tas de déchets au lieu de six.
+- **Constructeur** : le dernier maillon de la chaîne devient un onglet et a sa page, au format des autres.
+  - La page n'a pour l'instant que l'onglet Fonctionnement, avec sa scène animée, toujours à l'angle de la Fonderie.
+  - Un chariot autonome amène un châssis nu.
+  - Deux bras à ventouse y posent quatre modules électroniques, pris sur deux convoyeurs qui sortent du mur.
+  - Une trappe s'ouvre au sol, le panneau de couverture monte, un palan suspendu le pose sur le châssis.
+  - Un balayage teste l'électronique : les voyants passent de l'orange au vert.
+  - Le chariot repart. La fin du cycle est identique à son début.
+- **Q-ING73** (ouverte) : le mini-jeu du Constructeur, ses lignes et ses réglages restent à définir.
+
+**D1212 · 16/12/2026 · Le Constructeur monte une tourelle de combat** (Jonathan : « fais une autocritique de la scène du
+Constructeur et améliore ; on fabrique des tourelles de combat ou des missiles, des choses très complexes ») — maquette v41,
+version 1797436629-8c2c :
+- **Rôle** : le Constructeur fait les objets les plus complexes, comme les tourelles de combat, les missiles et les châssis,
+  avec beaucoup de pièces électroniques.
+- **Autocritique de la v40** :
+  - le châssis plat et sa plaque ne se lisaient pas comme un objet complexe ;
+  - les gestes (prendre une boîte, la poser) répétaient ceux de l'Assembleuse ;
+  - la scène n'avait pas de point focal, et le test par balayage ne prouvait rien.
+- **Nouvelle scène** (cycle de 18 s, angle de la Fonderie, fin identique au début ; l'ancienne scène est gardée dans
+  outils/scene-constructeur-v40.src.js) :
+  1. Un chariot autonome amène un socle blindé octogonal.
+  2. Le bras gauche y insère un noyau électronique, qui s'allume.
+  3. La trappe s'ouvre, le plateau monte la tête blindée, et le palan la pose sur la couronne.
+  4. Le bras droit prend un double canon sur sa file, le tourne et le glisse dans le mantelet.
+  5. Calibrage : la tourelle pivote, lève ses canons et tire un laser de visée rouge ; le voyant passe de l'orange au vert.
+  6. Le chariot repart.
+- **Q-ING74** (ouverte) : les missiles passent-ils tous au Constructeur ? La liste de l'Assembleuse contient encore les
+  missiles d'assaut I et II et les contre-mesures I et II.

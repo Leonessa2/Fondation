@@ -2718,6 +2718,9 @@ fn appliquer(
             let prime = n * d.evenements.regles.prime_survivant_tx;
             etat.tx += prime;
             crate::capitale::accorder(d, etat, "bon_samaritain", maintenant);
+            // D1139 : un sauvetage rapporte de la réputation.
+            let gain = n * d.capitale.reputation.survivant;
+            crate::capitale::reputation(etat, "survivants", gain, maintenant);
             let note = crate::journal::Evenement::Survivants {
                 nombre: n as u32,
                 prime_tx: prime,

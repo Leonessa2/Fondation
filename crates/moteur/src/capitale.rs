@@ -28,6 +28,8 @@ use crate::etat::EtatBase;
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct FichierCapitale {
+    /// D1139 : la réputation des colons.
+    pub reputation: ReglesReputation,
     pub inspection: ReglesInspection,
     pub police: ReglesPolice,
     #[serde(rename = "haut_fait")]
@@ -58,6 +60,46 @@ pub struct FichierCapitale {
     pub mine_stock: crate::infrastructures::ReglesStockMine,
     /// D1104 : le stock d'un produit d'une ferme hydroponique.
     pub ferme_stock: crate::infrastructures::ReglesStockMine,
+}
+
+/// D1139 (Jonathan, Q-K71) : ce que rapportent les tâches en réputation, et ce que coûte chaque inscription au casier.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct ReglesReputation {
+    #[ts(type = "number")]
+    pub survivant: i64,
+    #[ts(type = "number")]
+    pub feu: i64,
+    #[ts(type = "number")]
+    pub desinfection: i64,
+    #[ts(type = "number")]
+    pub interception: i64,
+    /// La perte par motif d'inscription au casier.
+    #[ts(type = "Record<string, number>")]
+    pub pertes: std::collections::BTreeMap<String, i64>,
+    #[ts(type = "number")]
+    pub perte_autre: i64,
+    #[ts(type = "number")]
+    pub plancher: i64,
+}
+
+/// D1139 : la réputation du colon change de `delta` points (`motif` : la tâche, ou le motif du casier) ; le journal le dit.
+pub fn reputation(etat: &mut EtatBase, motif: &str, delta: i64, instant: i64) {
+    if delta == 0 {
+        return;
+    }
+    let plancher = etat.donnees().capitale.reputation.plancher;
+    let avant = etat.reputation;
+    etat.reputation = (etat.reputation + delta).max(plancher);
+    let change = etat.reputation - avant;
+    if change != 0 {
+        let note = crate::journal::Evenement::Reputation {
+            motif: motif.to_string(),
+            points: change,
+        };
+        crate::journal::noter(etat, instant, note);
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -244,6 +286,10 @@ pub fn inscrire(etat: &mut EtatBase, motif: &str, amende_tx: i64, instant: i64) 
     });
     let trop = etat.casier.len().saturating_sub(50);
     etat.casier.drain(..trop);
+    // D1139 : se faire prendre coûte de la réputation.
+    let r = &etat.donnees().capitale.reputation;
+    let perte = r.pertes.get(motif).copied().unwrap_or(r.perte_autre);
+    reputation(etat, motif, -perte, instant);
 }
 
 /// Les déchets que laisse supposer une vente de minerai à un acheteur de Teide (D658), en kg.
@@ -505,6 +551,26 @@ mod tests {
     use super::*;
     use crate::donnees::donnees;
     use crate::flottes::{Flotte, Vaisseau};
+
+    /// D1139 : une tâche rapporte de la réputation, chaque prise au casier en coûte selon son motif, jusqu'au plancher.
+    #[test]
+    fn la_reputation_monte_par_les_taches_et_baisse_au_casier() {
+        let d = donnees();
+        let r = &d.capitale.reputation;
+        let mut etat = EtatBase::neuve(0);
+        assert_eq!(etat.reputation, 0);
+        reputation(&mut etat, "feu", r.feu, 10);
+        assert_eq!(etat.reputation, r.feu);
+        inscrire(&mut etat, "camp", 100, 20);
+        assert_eq!(etat.reputation, r.feu - r.pertes["camp"]);
+        inscrire(&mut etat, "autre_chose", 0, 30);
+        assert_eq!(etat.reputation, r.feu - r.pertes["camp"] - r.perte_autre);
+        assert!(etat.journal.iter().any(|m| matches!(&m.quoi, crate::journal::Evenement::Reputation { motif, .. } if motif == "camp")));
+        for k in 0..100 {
+            inscrire(&mut etat, "police", 0, 40 + k);
+        }
+        assert_eq!(etat.reputation, r.plancher);
+    }
 
     /// D990 : les hauts faits automatiques, chacun à son seuil, une fois.
     #[test]

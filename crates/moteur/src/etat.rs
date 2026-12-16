@@ -287,6 +287,10 @@ pub struct EtatBase {
     /// Le casier (D657) : amendes, saisies, infractions.
     #[serde(default)]
     pub casier: Vec<crate::capitale::Infraction>,
+    /// D1139 : les points de réputation (tâches accomplies, moins les prises au casier).
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub reputation: i64,
     /// Les déchets que les ventes de minerai laissent supposer depuis la dernière inspection, et ceux
     /// que le Centre de recyclage a enlevés (factures), en kg (D658).
     #[serde(default)]
@@ -923,6 +927,7 @@ impl EtatBase {
             manques_mines: Default::default(),
             achats_mines: Vec::new(),
             casier: Vec::new(),
+            reputation: 0,
             couvees: BTreeMap::new(),
             coups_couvees: Vec::new(),
             bastions: BTreeMap::new(),

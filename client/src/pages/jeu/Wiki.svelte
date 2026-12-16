@@ -1172,6 +1172,16 @@
       puis le temps qui reste pendant le préavis) et d’où vient le courant : ce que la Centrale produit, ce que la Capitale offre (D877).
     </p>
 
+    <h3 id="wiki-reputation">Réputation (D1139)</h3>
+    <p class="note">
+      Chaque colon a des points de <b>réputation</b>, affichés dans son Dossier. Les tâches en rapportent : +{nombre(c.capitale.reputation.survivant)} par
+      survivant ramené, +{nombre(c.capitale.reputation.feu)} par feu éteint, +{nombre(c.capitale.reputation.desinfection)} par structure désinfectée,
+      +{nombre(c.capitale.reputation.interception)} par pillard arrêté. Chaque inscription au casier en coûte : camp de marché noir
+      −{nombre(c.capitale.reputation.pertes.camp ?? 0)}, contrebande −{nombre(c.capitale.reputation.pertes.contrebande ?? 0)}, déchets non justifiés
+      −{nombre(c.capitale.reputation.pertes.dechets ?? 0)}, police −{nombre(c.capitale.reputation.pertes.police ?? 0)}. Elle ne descend pas sous
+      {nombre(c.capitale.reputation.plancher)}. Effacer son casier ne la rend pas.
+    </p>
+
     <h3 id="wiki-hauts-faits">Hauts faits (badges, D641, D990)</h3>
     <p class="note">
       Un haut fait s’obtient une fois ; le Canal Radio l’annonce et le dossier les montre. <b>Automatiques</b> :

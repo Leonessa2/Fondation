@@ -237,6 +237,12 @@ export function lire(vue: VueBase, m: Message): Ligne {
       return ligne(tj.saison, 'ok', remplir(textes.jeu.tiki_bar.radio_offert, { nom: textes.jeu.tiki_bar.cadeaux[q.cadeau as 'fleurs']?.nom ?? q.cadeau, colon: q.a }));
     case 'cadeau_recu':
       return ligne(tj.saison, 'ok', remplir(textes.jeu.tiki_bar.radio_recu, { nom: textes.jeu.tiki_bar.cadeaux[q.cadeau as 'fleurs']?.nom ?? q.cadeau, colon: q.de }));
+    case 'reputation': {
+      // D1139 : la réputation gagnée par une tâche, ou perdue au casier.
+      const motifs: Record<string, string> = tj.reputation_motifs;
+      const motif = motifs[q.motif] ?? (textes.jeu.dossier.casier_motifs as Record<string, string>)[q.motif] ?? q.motif;
+      return ligne(tj.saison, q.points > 0 ? 'ok' : 'alerte', remplir(q.points > 0 ? tj.reputation_gain : tj.reputation_perte, { n: nombre(Math.abs(q.points)), motif }));
+    }
     case 'haut_fait': {
       // Un haut fait (D641).
       const fiches: Record<string, { nom: string }> = textes.jeu.dossier.hauts_faits;
