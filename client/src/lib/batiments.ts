@@ -2,6 +2,7 @@
 // jauge. Tout est lu dans la vue calculée par le moteur ; ici on ne fait que choisir les mots.
 
 import { effetTourelle } from './tourelles';
+import { ligneEnMarche, ligneSauvee, nbLignesFaconneuse, nomPieces, piecesParCoulee } from './faconneuse';
 import textes from '../textes/fr.json';
 import type { Donnees } from '../types/Donnees';
 import type { IdBatiment } from '../types/IdBatiment';
@@ -172,7 +173,9 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
     const regles = catalogue.production;
     const pieces = id === 'faconneuse';
     const unite = pieces ? c.unite_pieces : 'KG/H';
-    const debit = debitMachine(machine.debit_h);
+    // D1124 : une ligne de la Façonneuse compte ses coulées ; on montre ses pièces.
+    const enLigne = id === 'faconneuse' ? ligneSauvee(vue, ligneEnMarche(vue) ?? -1) : null;
+    const debit = debitMachine(machine.debit_h * (enLigne ? piecesParCoulee(enLigne) : 1));
     let quoi = t.batiments[id].nom;
     if (id === 'foreuse') {
       const n = vue.etat.foreuse.robots.length;
@@ -182,7 +185,7 @@ export function portrait(vue: VueBase, catalogue: Donnees, fiche: VueBatiment): 
     } else if (id === 'fonderie' || id === 'faconneuse') {
       const choisie = vue.etat[id].recette;
       const recette = regles[id].recette.find((r) => r.id === choisie);
-      quoi = recette ? nomObjet(recette.sortie) : c.sans_recette;
+      quoi = enLigne ? nomPieces(catalogue, enLigne.montage.piece) : recette ? nomObjet(recette.sortie) : c.sans_recette;
     } else if (id === 'recycleur') {
       quoi = remplir(c.recycleur_marche, { nom: nomObjet(regles.recycleur.objet).toLowerCase() });
     }
@@ -617,6 +620,12 @@ export function generationDe(objet: string): { racine: string; generation: numbe
   return { racine: objet.slice(0, coupe), generation: Number(chiffre) };
 }
 
+/** D1124 : les lingots que prennent les lignes de la Façonneuse : ceux des métaux de ses pièces. */
+export function lingotDesLignes(catalogue: Donnees, objet: string): boolean {
+  const metal = objet.startsWith('lingot_') ? objet.slice(7) : null;
+  return metal !== null && catalogue.faconneuse_lignes.piece.some((p) => p.metaux.includes(metal));
+}
+
 /** Vrai si ce bâtiment prend cet objet dans son stockage, pour ses lignes (comme le moteur). */
 export function accepte(catalogue: Donnees, batiment: IdBatiment, objet: string): boolean {
   const p = catalogue.production;
@@ -626,7 +635,7 @@ export function accepte(catalogue: Donnees, batiment: IdBatiment, objet: string)
     case 'fonderie':
       return p.fonderie.recette.some((r) => r.entree === objet);
     case 'faconneuse':
-      return p.faconneuse.recette.some((r) => r.entrees.some((i) => i.objet === objet));
+      return p.faconneuse.recette.some((r) => r.entrees.some((i) => i.objet === objet)) || lingotDesLignes(catalogue, objet);
     case 'chantier':
       return p.chantier.recette.some((r) => r.entrees.some((i) => i.objet === objet));
     case 'recycleur':
@@ -662,7 +671,7 @@ export function placesModules(catalogue: Donnees, vue: VueBase, batiment: IdBati
 }
 
 /** D917 : les bâtiments rangés comme la Centrale, une sous-page Fonctionnement qui résume et une par ligne. */
-export const A_LIGNES: IdBatiment[] = ['foreuse', 'raffinerie', 'chantier'];
+export const A_LIGNES: IdBatiment[] = ['foreuse', 'raffinerie', 'faconneuse', 'chantier'];
 
 /** D993 : la profondeur (en m) où creuse une ligne de l'Excavation : celle choisie si ses recherches sont faites, sinon la
  *  moins profonde de sa source (comme `moteur::recherches::profondeur_ligne`). */
@@ -682,6 +691,8 @@ export function nombreLignes(catalogue: Donnees, vue: VueBase, batiment: IdBatim
   if (batiment === 'foreuse') return niveau === 0 ? 1 : p.foreuse.cases_base + Math.floor(niveau / p.foreuse.cases_tous_les);
   if (batiment === 'raffinerie') return 1 + Math.floor(niveau / Math.max(1, p.raffinerie.lignes_tous_les));
   if (batiment === 'chantier') return placesModules(catalogue, vue, 'chantier');
+  // D1124 : une ligne tous les 10 niveaux.
+  if (batiment === 'faconneuse') return nbLignesFaconneuse(niveau);
   return 0;
 }
 

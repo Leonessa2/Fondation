@@ -143,6 +143,9 @@ pub struct EtatBase {
     pub plan_fusion: Option<String>,
     pub fonderie: EtatRecette,
     pub faconneuse: EtatRecette,
+    /// D1124 : les lignes de la Façonneuse, sauvegardées (une tous les 10 niveaux) ; vide : aucune.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lignes_faconneuse: Vec<Option<crate::faconneuse::LigneSauvee>>,
     /// Ce que fabrique le Chantier avec sa presse (D572).
     #[serde(default)]
     pub chantier: EtatRecette,
@@ -862,6 +865,7 @@ impl EtatBase {
             plan_fusion: None,
             fonderie: EtatRecette::default(),
             faconneuse: EtatRecette::default(),
+            lignes_faconneuse: Vec::new(),
             chantier: EtatRecette::default(),
             modules: BTreeMap::new(),
             // La base d'essai a tout ; le colon qui arrive n'a que les préinstallés (`arrivee_avec`).

@@ -45,6 +45,7 @@ const RECYCLAGE_TOML: &str = include_str!("../../../donnees/recyclage.toml");
 const SECURITE_TOML: &str = include_str!("../../../donnees/open_security.toml");
 const PARLEMENT_TOML: &str = include_str!("../../../donnees/parlement.toml");
 const CHANTIERS_TOML: &str = include_str!("../../../donnees/chantiers.toml");
+const FACONNEUSE_TOML: &str = include_str!("../../../donnees/faconneuse.toml");
 const FRONT_TOML: &str = include_str!("../../../donnees/front.toml");
 
 // ---------------------------------------------------------------------------------------
@@ -689,6 +690,10 @@ pub struct RecetteFaconneuse {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub ligue: Option<crate::types::Ligue>,
+    /// D1124 : ce qu'elle rend en plus de sa sortie, par assemblage (les débris d'une ligne de la Façonneuse).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<Ingredient>>", optional)]
+    pub dechets: Vec<Ingredient>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -1570,6 +1575,8 @@ pub struct Donnees {
     /// Les lois que le Parlement de chaque planète vote (D649).
     pub parlement: crate::parlement::FichierParlement,
     pub chantiers: crate::chantiers::FichierChantiers,
+    /// D1124 : les lignes programmables de la Façonneuse (machines, matrices, moules, pièces).
+    pub faconneuse_lignes: crate::faconneuse::CatalogueFaconneuse,
 }
 
 /// Les ligues (D24, D584, `donnees/ligues.toml`).
@@ -1893,6 +1900,7 @@ pub fn lire() -> Result<Donnees, toml::de::Error> {
         securite: toml::from_str(SECURITE_TOML)?,
         parlement: toml::from_str(PARLEMENT_TOML)?,
         chantiers: toml::from_str(CHANTIERS_TOML)?,
+        faconneuse_lignes: toml::from_str(FACONNEUSE_TOML)?,
         front: toml::from_str(FRONT_TOML)?,
     };
     crate::armes::deployer(&mut d);

@@ -218,18 +218,8 @@ par_niveau = 0.10
 chauffe_h = 2.0
 chauffe_min = 0.4
 
-# PROVISOIRE (Q-K7) : deux premières recettes, d'après l'exemple de la BIBLE §8.3.
-[[faconneuse.recette]]
-id = "plaque"
-sortie = "plaque"
-quantite = 1.0
-entrees = [{ objet = "lingot_fer", quantite = 2.0 }]
-
-[[faconneuse.recette]]
-id = "fil"
-sortie = "fil"
-quantite = 1.0
-entrees = [{ objet = "lingot_cuivre", quantite = 2.0 }]
+# D1124 : les plaques, les fils et les autres pièces se font sur les lignes que le colon monte (donnees/faconneuse.toml) ;
+# ne restent ici que les assemblages, en attendant l'Assembleuse (PROVISOIRE).
 
 # D862 (Jonathan, 09/12 : « les munitions seront fabriquées par les Workers ») : réservées à la ligue Worker. Les
 # munitions des bastions (munitions), et celles des tourelles selon leur famille. Quantités en kg par assemblage.

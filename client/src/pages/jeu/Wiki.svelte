@@ -927,8 +927,23 @@
       Fonderie : {nombre(c.production.fonderie.base_kg_h)} kg/h, {nombre(c.production.fonderie.minerai_par_lingot, 1)} kg de minerai par lingot.
       Recettes : {c.production.fonderie.recette.map((r) => `${nomObjet(r.entree)} → ${nomObjet(r.sortie)}`).join(' · ')}.
     </p>
+    <img class="banniere" src={BANNIERES.faconneuse} alt="" loading="lazy" />
     <p class="note">
-      Façonneuse : {c.production.faconneuse.recette
+      <b>Lignes de la Façonneuse</b> (D1124) : le colon monte lui-même chaque ligne, une à la construction puis une de plus tous
+      les 10 niveaux (11 au plus). <b>Configurer la ligne</b> ouvre le montage : des machines posées sur un plateau, où passent
+      des coulées de {c.faconneuse_lignes.cubes_coulee} cubes venues de la Fonderie (un lingot = une coulée).
+      {c.faconneuse_lignes.machine.length} machines en familles à réglages : {[...new Set(c.faconneuse_lignes.machine.map((m) => m.famille))].join(', ')}.
+      Le test passe {c.faconneuse_lignes.coulees_test} coulées ; <b>Sauvegarder</b> ne s'allume que si seule la pièce voulue
+      arrive à la sortie et que rien ne reste bloqué, et le serveur rejoue le test. Ensuite, <b>Produire</b> : chaque lingot donne
+      les pièces de la ligne, et ses cubes perdus deviennent des débris de métal (1 kg par lingot perdu). Le temps d'une pièce :
+      sa base × (1 + cases / 100) × (1 − (niveau − 1) / 200) ; la ligne tire les MW de ses machines. Une machine posée sur une
+      ligne ne sert pas aux autres. Pièces : {c.faconneuse_lignes.piece.map((p) => `${p.nom.toLowerCase()} (${p.base_s} s)`).join(', ')}.
+      Le débutant a {Object.entries(c.faconneuse_lignes.stock.debutant ?? {}).map(([k, n]) => `${n} ${nomObjet('machine_' + k).toLowerCase()}`).join(', ')}
+      et le moule lingot ; les autres machines et moules se rangent à l'Entrepôt (provisoire : panneau d'essai). Une seule ligne
+      produit à la fois (provisoire).
+    </p>
+    <p class="note">
+      Assemblages de la Façonneuse (provisoire, en attendant l'Assembleuse) : {c.production.faconneuse.recette
         .map((r) => `${r.entrees.map((e) => `${nombre(e.quantite)} ${nomObjet(e.objet)}`).join(' + ')} → ${nombre(r.quantite)} ${nomObjet(r.sortie)}`)
         .join(' · ')}.
       <b>Chauffe</b> (D977) : une recette qui démarre ne rend que {nombre(c.production.faconneuse.chauffe_min * 100)} % des

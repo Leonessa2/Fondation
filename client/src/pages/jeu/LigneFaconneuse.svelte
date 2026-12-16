@@ -1,0 +1,204 @@
+<script lang="ts">
+  // D1124 : l'onglet « Ligne N » de la Façonneuse (maquette de l'atelier v27, D342) : ce que donne la ligne sauvegardée,
+  // « Configurer la ligne » (le montage, dans un cadre plein écran), puis « Produire » avec la dernière sauvegarde.
+  import { agir, jeu, nomObjet } from '../../lib/base.svelte';
+  import { dansBatiment, resteCommande } from '../../lib/batiments';
+  import {
+    debrisParCoulee,
+    ligneEnMarche,
+    ligneSauvee,
+    nomPieces,
+    piecesParCoulee,
+    PREFIXE,
+    tempsCoulee,
+  } from '../../lib/faconneuse';
+  import { duree, nombre, remplir } from '../../lib/format';
+  import textes from '../../textes/fr.json';
+  import type { VueBase } from '../../types/VueBase';
+  import Panneau from './circuit/Panneau.svelte';
+  import MontageFaconneuse from './MontageFaconneuse.svelte';
+
+  let { vue, seule }: { vue: VueBase; seule: number } = $props();
+
+  const t = textes.jeu.faconneuse;
+  const catalogue = jeu.catalogue!;
+  const metaux: Record<string, string> = t.metaux;
+
+  const l = $derived(ligneSauvee(vue, seule));
+  const marche = $derived(ligneEnMarche(vue) === seule);
+  const parCoulee = $derived(l ? piecesParCoulee(l) : 0);
+  const temps = $derived(l ? tempsCoulee(catalogue, vue, l) : null);
+  const lingot = $derived(l ? `lingot_${l.montage.metal}` : '');
+  const lingots = $derived(l ? Math.floor(dansBatiment(vue, 'faconneuse', lingot) + 1e-9) : 0);
+  let voulu = $state(24);
+  const n = $derived(Math.max(0, Math.min(lingots, Math.floor(voulu || 0))));
+  const reste = $derived(resteCommande(vue, 'faconneuse'));
+  let montage = $state(false);
+
+  const nb = (x: number) => nombre(x, x % 1 ? 1 : 0);
+  /** Les facteurs du temps, avec leurs décimales (1,05 ; 0,995). */
+  const fin = (x: number, d: number) => x.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  function produire() {
+    if (!l || n <= 0) return;
+    const pieces = Math.max(1, Math.floor(n * parCoulee + 1e-9));
+    void agir(
+      { type: 'choisir_recette', batiment: 'faconneuse', recette: `${PREFIXE}${seule}`, quantite: pieces },
+      remplir(t.lance, { n: seule + 1, q: pieces, nom: nomPieces(catalogue, l.montage.piece).toLowerCase() }),
+    );
+  }
+  function arreter() {
+    void agir({ type: 'choisir_recette', batiment: 'faconneuse' }, t.arrete);
+  }
+</script>
+
+<Panneau
+  titre={remplir(t.titre_ligne, { n: seule + 1 })}
+  droite={l ? remplir(t.produit, { piece: nomPieces(catalogue, l.montage.piece), metal: metaux[l.montage.metal] ?? l.montage.metal }) : ''}
+  badge={marche ? t.en_production : l ? t.prete : t.a_configurer_court}
+  ton={marche ? 'vert' : l ? 'neutre' : 'orange'}
+>
+  <div class="ligne">
+    {#if l && temps}
+      <div class="chiffres">
+        <div>
+          <span class="k">{t.par_lingot}</span>
+          <b>{remplir(l.mesures.perte > 0 ? t.par_lingot_v : t.rien_perdu, { n: nb(parCoulee), pieces: nomPieces(catalogue, l.montage.piece).toLowerCase(), p: nombre(l.mesures.perte * 100) })}</b>
+        </div>
+        <div>
+          <span class="k">{t.temps}</span>
+          <b>{remplir(t.temps_v, { s: nombre(temps.s, 1) })}</b>
+          <small>{remplir(t.temps_f, { base: nombre(temps.base), surface: fin(temps.surface, 2), cases: l.mesures.cases, niveau: fin(temps.niveau, 3) })}</small>
+        </div>
+        <div>
+          <span class="k">{t.puissance}</span>
+          <b>{remplir(t.puissance_v, { mw: nombre(l.mesures.mw, 1) })}</b>
+        </div>
+      </div>
+    {:else}
+      <p class="vide">{t.vide}</p>
+    {/if}
+
+    <button class="btn" class:plein={!l} disabled={jeu.occupe} onclick={() => (montage = true)}>{t.configurer}</button>
+
+    {#if l && temps}
+      <div class="prod">
+        {#if marche}
+          <p class="en-cours">
+            <b>{t.en_production}</b>
+            · {vue.etat.faconneuse.quantite ? remplir(t.reste, { n: nombre(Math.ceil(reste - 1e-9)) }) : t.sans_fin}
+          </p>
+          <button class="btn sm ghost" disabled={jeu.occupe} onclick={arreter}>{t.arreter}</button>
+        {:else}
+          <div class="qte">
+            <span class="k">{t.lingots}</span>
+            <button class="pas" aria-label={t.moins} onclick={() => (voulu = Math.max(0, n - 1))}>−</button>
+            <b>{n}</b>
+            <button class="pas" aria-label={t.plus} onclick={() => (voulu = Math.min(lingots, n + 1))}>+</button>
+            <button class="pas max" onclick={() => (voulu = lingots)}>{remplir(t.max, { n: lingots })}</button>
+          </div>
+          {#if n > 0}
+            <div class="res">
+              <div>
+                <span class="k">{t.resultat}</span>
+                <b>{remplir(t.resultat_v, { q: nb(Math.floor(n * parCoulee + 1e-9)), nom: nomPieces(catalogue, l.montage.piece).toLowerCase(), debris: nombre(n * debrisParCoulee(catalogue, l), 1), metal: metaux[l.montage.metal] ?? l.montage.metal })}</b>
+              </div>
+              <div><span class="k">{t.duree}</span><b>{duree(n * temps.s)}</b></div>
+              <div><span class="k">{t.prend}</span><b>{remplir(t.prend_v, { n, nom: nomObjet(lingot).toLowerCase() })}</b></div>
+            </div>
+            <p class="note">{remplir(t.garde_fou, { cubes: n * catalogue.faconneuse_lignes.cubes_coulee, perdus: Math.round(n * debrisParCoulee(catalogue, l) * catalogue.faconneuse_lignes.cubes_coulee) })}</p>
+          {:else}
+            <p class="note wa">{remplir(t.pas_de_lingots, { nom: nomObjet(lingot).toLowerCase() })}</p>
+          {/if}
+          {#if vue.etat.faconneuse.recette && !marche}<p class="note">{t.autre}</p>{/if}
+          <button class="btn plein" disabled={jeu.occupe || n <= 0} onclick={produire}>{t.produire}</button>
+        {/if}
+      </div>
+    {/if}
+  </div>
+</Panneau>
+
+{#if montage}<MontageFaconneuse {vue} ligne={seule} fermer={() => (montage = false)} />{/if}
+
+<style>
+  .ligne {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 760px;
+  }
+  .chiffres {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .chiffres div,
+  .res div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .k {
+    font: 600 11px var(--titre);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #8fa6c2;
+  }
+  b {
+    color: #e8f3ff;
+  }
+  small {
+    color: #8fa6c2;
+    font-size: 12px;
+  }
+  .vide,
+  .note {
+    color: #8fa6c2;
+    font-size: 13px;
+    margin: 0;
+  }
+  .note.wa {
+    color: #ffb547;
+  }
+  .prod {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid rgba(120, 190, 255, 0.16);
+    background: rgba(4, 10, 22, 0.6);
+  }
+  .qte {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .qte .k {
+    flex: 1;
+  }
+  .qte b {
+    min-width: 40px;
+    text-align: center;
+    font-size: 17px;
+  }
+  .pas {
+    min-width: 32px;
+    height: 30px;
+    border: 1px solid rgba(120, 190, 255, 0.3);
+    background: rgba(8, 18, 34, 0.8);
+    color: #e8f3ff;
+    cursor: pointer;
+  }
+  .pas.max {
+    padding: 0 10px;
+  }
+  .res {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .en-cours {
+    margin: 0;
+    color: #5fe0a0;
+  }
+</style>

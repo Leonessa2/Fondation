@@ -87,6 +87,7 @@ pub fn deployer(d: &mut Donnees) {
             ],
             module: None,
             ligue: Some(Ligue::Worker),
+            dechets: Vec::new(),
         });
     }
 }

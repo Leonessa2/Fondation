@@ -13,6 +13,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::donnees::{Donnees, RecetteFaconneuse};
 use forme::{Bilan, Cube, Forme, Geo};
 
 // ───────────────────────── Les données (donnees/faconneuse.toml) ─────────────────────────
@@ -1870,6 +1871,225 @@ pub fn tester(cat: &CatalogueFaconneuse, montage: &MontageLigne) -> Option<Mesur
     })
 }
 
+// ───────────────────────── Dans le jeu ─────────────────────────
+
+/// D1124 : une ligne sauvegardée : son montage, et ce que son test a donné (la production le reprend).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct LigneSauvee {
+    pub montage: MontageLigne,
+    pub mesures: MesuresLigne,
+}
+
+/// L'identifiant de la recette d'une ligne de la Façonneuse : `ligne:0` pour la première.
+pub const PREFIXE: &str = "ligne:";
+
+/// D339, D341 : une ligne tous les 10 niveaux (niveau 1 : une ligne), 11 au plus.
+pub fn nb_lignes(niveau: u32) -> usize {
+    (1 + niveau / 10).min(11) as usize
+}
+
+/// Le rang de la ligne d'une recette `ligne:N`.
+pub fn numero(recette: &str) -> Option<usize> {
+    recette.strip_prefix(PREFIXE)?.parse().ok()
+}
+
+/// La ligne sauvegardée d'une recette `ligne:N`.
+pub fn ligne<'a>(etat: &'a crate::etat::EtatBase, recette: &str) -> Option<&'a LigneSauvee> {
+    etat.lignes_faconneuse.get(numero(recette)?)?.as_ref()
+}
+
+/// Les débris d'un métal (D344, D359) : les cubes perdus, en kg (16 cubes = un lingot = 1 kg).
+pub fn debris(metal: &str) -> String {
+    format!("debris_{metal}")
+}
+
+/// Le lingot d'un métal, qu'une coulée prend (PROVISOIRE Q-K210 : une coulée de 16 cubes = un lingot).
+pub fn lingot(metal: &str) -> String {
+    format!("lingot_{metal}")
+}
+
+/// D1124 : les lingots que prennent les lignes de la Façonneuse : ceux des métaux de ses pièces.
+pub fn lingot_accepte(d: &Donnees, objet: &str) -> bool {
+    objet.strip_prefix("lingot_").is_some_and(|m| {
+        d.faconneuse_lignes
+            .piece
+            .iter()
+            .any(|p| p.metaux.iter().any(|x| x == m))
+    })
+}
+
+/// D1124 : la recette que suit la Façonneuse pour une ligne sauvegardée : une coulée (un lingot) donne les pièces de la
+/// ligne, et ses cubes perdus partent en débris.
+pub fn recette(d: &Donnees, etat: &crate::etat::EtatBase, id: &str) -> Option<RecetteFaconneuse> {
+    let l = ligne(etat, id)?;
+    let m = &l.mesures;
+    let coulees = f64::from(m.coulees.max(1));
+    let pieces: u32 = m.produits.values().sum();
+    let cubes = f64::from(d.faconneuse_lignes.cubes_coulee.max(1));
+    let mut dechets = Vec::new();
+    if m.cubes_perdus > 0 {
+        dechets.push(crate::donnees::Ingredient {
+            objet: debris(&l.montage.metal),
+            quantite: f64::from(m.cubes_perdus) / cubes / coulees,
+        });
+    }
+    Some(RecetteFaconneuse {
+        id: id.to_string(),
+        sortie: l.montage.piece.clone(),
+        quantite: f64::from(pieces) / coulees,
+        entrees: vec![crate::donnees::Ingredient {
+            objet: lingot(&l.montage.metal),
+            quantite: 1.0,
+        }],
+        module: None,
+        ligue: None,
+        dechets,
+    })
+}
+
+/// D356 : le temps d'une coulée, en secondes : `base_s` de la pièce × (1 + cases / 100) × (1 − (niveau − 1) / 200), pour
+/// chaque pièce qu'elle donne.
+pub fn temps_coulee_s(d: &Donnees, etat: &crate::etat::EtatBase, l: &LigneSauvee) -> f64 {
+    let base = d
+        .faconneuse_lignes
+        .piece(&l.montage.piece)
+        .map_or(10.0, |p| p.base_s);
+    let m = &l.mesures;
+    let pieces = f64::from(m.produits.values().sum::<u32>()) / f64::from(m.coulees.max(1));
+    let niveau = f64::from(etat.niveau(crate::types::IdBatiment::Faconneuse).max(1));
+    (base * (1.0 + f64::from(m.cases) / 100.0) * (1.0 - (niveau - 1.0) / 200.0) * pieces).max(0.1)
+}
+
+/// D1124 : la puissance des machines de la ligne que la Façonneuse fait tourner (aucune : 0).
+pub fn mw(etat: &crate::etat::EtatBase) -> f64 {
+    let f = &etat.faconneuse;
+    let reste = etat.stock(&crate::etat::cle_commande(
+        crate::types::IdBatiment::Faconneuse,
+    ));
+    if f.quantite.is_some() && reste <= 1e-9 {
+        return 0.0;
+    }
+    f.recette
+        .as_deref()
+        .and_then(|r| ligne(etat, r))
+        .map_or(0.0, |l| l.mesures.mw)
+}
+
+/// D1124 : les machines que possède le colon, par sorte : le stock de départ (PROVISOIRE Q-K210 : celui du débutant pour
+/// tous) et les machines rangées à l'Entrepôt (`machine_<sorte>`). La Poubelle n'en a pas besoin.
+pub fn stock_machines(d: &Donnees, etat: &crate::etat::EtatBase) -> BTreeMap<String, u32> {
+    let cat = &d.faconneuse_lignes;
+    let depart = cat.stock.get("debutant");
+    cat.machine
+        .iter()
+        .filter(|m| m.id != "poubelle")
+        .map(|m| {
+            let n = depart.and_then(|s| s.get(&m.id)).copied().unwrap_or(0)
+                + etat.stock(&format!("machine_{}", m.id)).floor().max(0.0) as u32;
+            (m.id.clone(), n)
+        })
+        .collect()
+}
+
+/// Les machines posées sur un plateau, par sorte (la seconde case d'une machine large ne compte pas).
+pub fn machines_posees(plan: &PlanLigne) -> BTreeMap<String, u32> {
+    let mut n = BTreeMap::new();
+    for c in plan.grille.iter().filter(|c| c.de.is_none()) {
+        *n.entry(c.k.clone()).or_insert(0) += 1;
+    }
+    n
+}
+
+/// Le moule est-il au colon ? Le lingot, toujours ; les autres, rangés à l'Entrepôt (`moule_<forme>`, PROVISOIRE
+/// Q-K210).
+pub fn moule_possede(etat: &crate::etat::EtatBase, moule: &str) -> bool {
+    moule == "lingot" || etat.stock(&format!("moule_{moule}")) >= 1.0
+}
+
+/// Un montage d'exemple de la maquette (`exemples.json`), par son identifiant : le tuto « Barres · Gen. 1 » est
+/// `barres_g1` (D343).
+pub fn exemple(id: &str) -> Option<MontageLigne> {
+    #[derive(Deserialize)]
+    struct Ex {
+        id: String,
+        piece: String,
+        moule: String,
+        metal: String,
+        plan: PlanLigne,
+    }
+    let liste: Vec<Ex> = serde_json::from_str(include_str!("exemples.json")).ok()?;
+    liste
+        .into_iter()
+        .find(|e| e.id == id)
+        .map(|e| MontageLigne {
+            plan: e.plan,
+            piece: e.piece,
+            moule: e.moule,
+            metal: e.metal,
+        })
+}
+
+/// D1124 : sauvegarder le montage de la ligne `n` (D342) : il doit être conforme au test (12 coulées), avec les machines
+/// que le colon possède (une machine posée sur une ligne ne sert pas aux autres, D349) et un moule qu'il a.
+pub fn sauvegarder(
+    d: &Donnees,
+    etat: &mut crate::etat::EtatBase,
+    n: usize,
+    montage: &MontageLigne,
+) -> Result<(), crate::actions::Refus> {
+    use crate::actions::Refus;
+    let niveau = etat.niveau(crate::types::IdBatiment::Faconneuse);
+    if niveau == 0 || n >= nb_lignes(niveau) {
+        return Err(Refus::DemandeInvalide);
+    }
+    let cat = &d.faconneuse_lignes;
+    let p = &montage.plan;
+    if p.largeur <= 0 || p.hauteur <= 0 || p.largeur > 40 || p.hauteur > 40 || p.grille.len() > 600
+    {
+        return Err(Refus::DemandeInvalide);
+    }
+    let piece = cat.piece(&montage.piece).ok_or(Refus::RecetteInconnue)?;
+    if !piece.metaux.contains(&montage.metal) || cat.moule(&montage.moule).is_none() {
+        return Err(Refus::DemandeInvalide);
+    }
+    if !moule_possede(etat, &montage.moule) {
+        return Err(Refus::ObjetAbsent);
+    }
+    if p.grille.iter().any(|c| cat.machine(&c.k).is_none()) {
+        return Err(Refus::DemandeInvalide);
+    }
+    let stock = stock_machines(d, etat);
+    let mut posees = machines_posees(p);
+    for (i, autre) in etat.lignes_faconneuse.iter().enumerate() {
+        if i == n {
+            continue;
+        }
+        if let Some(l) = autre {
+            for (k, q) in machines_posees(&l.montage.plan) {
+                *posees.entry(k).or_insert(0) += q;
+            }
+        }
+    }
+    for (k, q) in &posees {
+        if k != "poubelle" && *q > stock.get(k).copied().unwrap_or(0) {
+            return Err(Refus::MateriauxInsuffisants);
+        }
+    }
+    let mesures = tester(cat, montage).ok_or(Refus::DemandeInvalide)?;
+    if !mesures.conforme() {
+        return Err(Refus::LigneNonConforme);
+    }
+    if etat.lignes_faconneuse.len() <= n {
+        etat.lignes_faconneuse.resize(n + 1, None);
+    }
+    etat.lignes_faconneuse[n] = Some(LigneSauvee {
+        montage: montage.clone(),
+        mesures,
+    });
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1934,6 +2154,90 @@ mod tests {
             }
         }
         assert!(ecarts.is_empty(), "{}", ecarts.join("\n"));
+    }
+
+    /// D1124 : la ligne du tuto se sauvegarde avec les machines du débutant, puis produit : une coulée (un lingot de fer)
+    /// donne deux barres et un demi-lingot de débris, et la Façonneuse tire les MW de ses machines.
+    #[test]
+    fn une_ligne_sauvegardee_produit() {
+        use crate::etat::{cle_dans, EtatBase, TUTO_LIBRE};
+        use crate::types::IdBatiment;
+        let d = crate::donnees::donnees();
+        let mut etat = EtatBase::neuve(0);
+        etat.tutoriel = TUTO_LIBRE;
+        if !etat.installes.contains(&IdBatiment::Faconneuse) {
+            etat.installes.push(IdBatiment::Faconneuse);
+        }
+        if let Some(b) = etat.batiments.get_mut(&IdBatiment::Faconneuse) {
+            b.niveau = b.niveau.max(1);
+        }
+        let barres = exemple("barres_g1").expect("exemple du tuto");
+        // Une ligne de trop : le niveau 1 n'en a qu'une.
+        assert_eq!(
+            sauvegarder(d, &mut etat, 1, &barres),
+            Err(crate::actions::Refus::DemandeInvalide)
+        );
+        // Sans sortie : pas conforme.
+        let mut vide = barres.clone();
+        vide.plan.grille.clear();
+        assert_eq!(
+            sauvegarder(d, &mut etat, 0, &vide),
+            Err(crate::actions::Refus::LigneNonConforme)
+        );
+        // Une machine que le débutant n'a pas.
+        let mut riche = barres.clone();
+        riche.plan.grille[0].k = "coupeuse2".into();
+        assert_eq!(
+            sauvegarder(d, &mut etat, 0, &riche),
+            Err(crate::actions::Refus::MateriauxInsuffisants)
+        );
+        sauvegarder(d, &mut etat, 0, &barres).expect("la ligne du tuto");
+        let r = recette(d, &etat, "ligne:0").expect("la recette de la ligne");
+        assert_eq!(r.sortie, "barre");
+        assert!((r.quantite - 2.0).abs() < 1e-9, "{}", r.quantite);
+        assert!((r.dechets[0].quantite - 0.5).abs() < 1e-9);
+        crate::actions::jouer(
+            &mut etat,
+            &crate::actions::Action::ChoisirRecette {
+                batiment: IdBatiment::Faconneuse,
+                recette: Some("ligne:0".into()),
+                quantite: None,
+            },
+            0,
+        )
+        .expect("produire avec la ligne");
+        etat.ajouter(&cle_dans(IdBatiment::Faconneuse, "lingot_fer"), 100.0);
+        let bilan = crate::bilan::calculer_avec(d, &etat);
+        let m = &bilan.machines[&IdBatiment::Faconneuse];
+        // 21 s par coulée au niveau 1 (2 barres × 10 s × 1,05) : 171 coulées par heure.
+        assert!(
+            (m.capacite_h - 3600.0 / 21.0).abs() < 1e-6,
+            "{}",
+            m.capacite_h
+        );
+        let mw = etat.lignes_faconneuse[0].as_ref().unwrap().mesures.mw;
+        assert!(
+            (bilan.consommation_mw[&IdBatiment::Faconneuse]
+                - crate::bilan::consommation_batiment_mw(d, IdBatiment::Faconneuse, 1)
+                - mw)
+                .abs()
+                < 1e-9
+        );
+        // Une fois chaude, deux barres et un demi-lingot de débris par lingot.
+        crate::temps::avancer(&mut etat, 3 * 3600);
+        let avant = (
+            etat.stock(&cle_dans(IdBatiment::Faconneuse, "lingot_fer")),
+            etat.stock(&cle_dans(IdBatiment::Faconneuse, "barre")),
+            etat.stock(&cle_dans(IdBatiment::Faconneuse, "debris_fer")),
+        );
+        crate::temps::avancer(&mut etat, 3 * 3600 + 60);
+        let pris = avant.0 - etat.stock(&cle_dans(IdBatiment::Faconneuse, "lingot_fer"));
+        if pris > 1e-6 {
+            let barres = etat.stock(&cle_dans(IdBatiment::Faconneuse, "barre")) - avant.1;
+            let debris = etat.stock(&cle_dans(IdBatiment::Faconneuse, "debris_fer")) - avant.2;
+            assert!((debris / pris - 0.5).abs() < 1e-6, "{debris} / {pris}");
+            assert!(barres / pris <= 2.0 + 1e-6, "{barres} / {pris}");
+        }
     }
 
     /// Une ligne qui ne donne sur rien s'arrête dès la vérification, avec sa raison.

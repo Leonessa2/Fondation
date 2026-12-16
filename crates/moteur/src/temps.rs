@@ -548,21 +548,25 @@ mod tests {
             b.niveau = b.niveau.max(1);
         }
         depart.ajouter(&cle_dans(IdBatiment::Faconneuse, "lingot_fer"), 100_000.0);
-        let plaques = |e: &EtatBase| e.stock(&cle_dans(IdBatiment::Faconneuse, "plaque"));
+        // D1124 : la ligne du tuto, deux barres par lingot.
+        let barres = crate::faconneuse::exemple("barres_g1").unwrap();
+        crate::faconneuse::sauvegarder(d, &mut depart, 0, &barres).unwrap();
+        depart.faconneuse.recette = Some("ligne:0".into());
+        let plaques = |e: &EtatBase| e.stock(&cle_dans(IdBatiment::Faconneuse, "barre"));
         let lingots =
             |e: &EtatBase| 100_000.0 - e.stock(&cle_dans(IdBatiment::Faconneuse, "lingot_fer"));
-        // La première demi-heure, à froid : bien moins d'une plaque pour deux lingots.
+        // La première demi-heure, à froid : bien moins de deux barres par lingot.
         let mut froid = depart.clone();
         avancer(&mut froid, HEURE / 2);
         assert!(lingots(&froid) > 0.0);
-        let rendement_froid = plaques(&froid) * 2.0 / lingots(&froid);
+        let rendement_froid = plaques(&froid) / 2.0 / lingots(&froid);
         assert!(rendement_froid < 0.5, "{rendement_froid}");
-        // Chaude, une plaque pour deux lingots.
+        // Chaude, deux barres par lingot.
         let mut chaud = depart.clone();
         avancer(&mut chaud, 3 * HEURE);
         let (p0, l0) = (plaques(&chaud), lingots(&chaud));
         avancer(&mut chaud, 4 * HEURE);
-        let rendement_chaud = (plaques(&chaud) - p0) * 2.0 / (lingots(&chaud) - l0);
+        let rendement_chaud = (plaques(&chaud) - p0) / 2.0 / (lingots(&chaud) - l0);
         assert!((rendement_chaud - 1.0).abs() < 1e-6, "{rendement_chaud}");
         assert_eq!(
             chaud.faconneuse.chauffe_h,
@@ -582,13 +586,13 @@ mod tests {
             &mut autre,
             &crate::actions::Action::ChoisirRecette {
                 batiment: IdBatiment::Faconneuse,
-                recette: Some("fil".into()),
+                recette: Some("munitions".into()),
                 quantite: None,
             },
             7 * HEURE,
         )
         .ok();
-        if autre.faconneuse.recette.as_deref() == Some("fil") {
+        if autre.faconneuse.recette.as_deref() == Some("munitions") {
             assert_eq!(autre.faconneuse.chauffe_h, 0.0);
         }
     }
@@ -606,7 +610,13 @@ mod tests {
         etat.commandement.personnel.push(0);
         etat.foreuse.robots = vec![1, 1, 1, 1, 1, 1];
         etat.fonderie.recette = Some("lingot_fer".into());
-        etat.faconneuse.recette = Some("plaque".into());
+        // D1124 : la Façonneuse produit avec la ligne du tuto.
+        let barres = crate::faconneuse::exemple("barres_g1").unwrap();
+        if let Some(b) = etat.batiments.get_mut(&IdBatiment::Faconneuse) {
+            b.niveau = b.niveau.max(1);
+        }
+        crate::faconneuse::sauvegarder(crate::donnees::donnees(), &mut etat, 0, &barres).unwrap();
+        etat.faconneuse.recette = Some("ligne:0".into());
         // La Fonderie fond ce qu'on a chargé dans son stockage (D572).
         etat.ajouter(&cle_dans(IdBatiment::Fonderie, "ferrite"), 40.0);
         etat.ajouter("minerai_charge", 1_000.0);

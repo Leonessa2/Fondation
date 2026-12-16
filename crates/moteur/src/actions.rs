@@ -561,8 +561,14 @@ pub enum Action {
         objet: String,
     },
 
+    /// D1124 : sauvegarder le montage d'une ligne de la Façonneuse (D342) ; le moteur rejoue ses 12 coulées.
+    SauvegarderLigne {
+        ligne: u8,
+        montage: crate::faconneuse::MontageLigne,
+    },
+
     /// Choisir le plan de la Fonderie, de la Façonneuse ou du Chantier (aucun = arrêt) et le nombre
-    /// à fabriquer (D572 ; aucun : sans fin).
+    /// à fabriquer (D572 ; aucun : sans fin). D1124 : à la Façonneuse, `ligne:N` produit avec la ligne N sauvegardée.
     ChoisirRecette {
         batiment: IdBatiment,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -909,6 +915,8 @@ pub enum Refus {
     PilleurHorsAtteinte,
     /// D957 : ce pilleur est déjà intercepté, ou il a fini.
     PilleurParti,
+    /// D1124 : le test de la ligne n'est pas conforme : la pièce voulue n'arrive pas seule à la sortie (D342).
+    LigneNonConforme,
 }
 
 impl Refus {
@@ -1154,11 +1162,13 @@ pub fn accepte(d: &Donnees, batiment: IdBatiment, objet: &str) -> bool {
     match batiment {
         IdBatiment::Raffinerie => objet == p.raffinerie.entree || d.roches.roche(objet).is_some(),
         IdBatiment::Fonderie => p.fonderie.recettes.iter().any(|r| r.entree == objet),
-        IdBatiment::Faconneuse => p
-            .faconneuse
-            .recettes
-            .iter()
-            .any(|r| r.entrees.iter().any(|i| i.objet == objet)),
+        IdBatiment::Faconneuse => {
+            p.faconneuse
+                .recettes
+                .iter()
+                .any(|r| r.entrees.iter().any(|i| i.objet == objet))
+                || crate::faconneuse::lingot_accepte(d, objet)
+        }
         IdBatiment::Chantier => p
             .chantier
             .recettes
@@ -3733,6 +3743,9 @@ fn appliquer(
             etat.plan_fusion = Some(objet.clone());
             Ok(())
         }
+        Action::SauvegarderLigne { ligne, montage } => {
+            crate::faconneuse::sauvegarder(d, etat, usize::from(*ligne), montage)
+        }
         Action::ChoisirRecette {
             batiment,
             recette,
@@ -3741,7 +3754,10 @@ fn appliquer(
             let p = &d.production;
             let connue = |id: &String| match batiment {
                 IdBatiment::Fonderie => p.fonderie.recettes.iter().any(|r| &r.id == id),
-                IdBatiment::Faconneuse => p.faconneuse.recettes.iter().any(|r| &r.id == id),
+                IdBatiment::Faconneuse => {
+                    p.faconneuse.recettes.iter().any(|r| &r.id == id)
+                        || crate::faconneuse::ligne(etat, id).is_some()
+                }
                 IdBatiment::Chantier => p.chantier.recettes.iter().any(|r| &r.id == id),
                 _ => false,
             };

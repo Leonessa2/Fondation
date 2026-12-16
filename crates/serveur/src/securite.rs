@@ -20,7 +20,7 @@ const CSP: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; sty
                    img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; \
                    base-uri 'self'; form-action 'self'; object-src 'none'";
 
-/// Le replay de combat (D603) s'affiche dans un cadre du jeu : même règle, mais le cadre est permis
+/// Le replay de combat (D603) et le montage des lignes de la Façonneuse (D1124) s'affichent dans un cadre du jeu : même règle, mais le cadre est permis
 /// depuis notre propre site.
 const CSP_CADRE: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';                    img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'self';                    base-uri 'self'; form-action 'self'; object-src 'none'";
 
@@ -51,7 +51,8 @@ pub async fn en_tetes(State(etat): State<Etat>, requete: Request, suite: Next) -
         en_tetes.insert(nom, HeaderValue::from_static(valeur));
     };
     poser(header::CACHE_CONTROL, cache);
-    let cadre = chemin.starts_with("/combat/");
+    // D1124 : le montage d'une ligne de la Façonneuse s'ouvre lui aussi dans un cadre du jeu.
+    let cadre = chemin.starts_with("/combat/") || chemin.starts_with("/faconneuse/");
     poser(
         header::CONTENT_SECURITY_POLICY,
         if cadre { CSP_CADRE } else { CSP },

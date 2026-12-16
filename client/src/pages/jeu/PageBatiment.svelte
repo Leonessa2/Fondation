@@ -30,6 +30,8 @@
   import Hangar from './Hangar.svelte';
   import Inventaire from './Inventaire.svelte';
   import Lignes from './Lignes.svelte';
+  import LigneFaconneuse from './LigneFaconneuse.svelte';
+  import { nbLignesFaconneuse } from '../../lib/faconneuse';
   import Maintenance from './Maintenance.svelte';
   import LignesChantier from './LignesChantier.svelte';
   import Operateurs from './Operateurs.svelte';
@@ -116,6 +118,8 @@
         {#if resume}
         <ResumeLignes {vue} batiment={id} {ouvrir} />
         {:else if id === 'foreuse'}<Lignes {vue} />{:else if id === 'commandement'}<Operateurs {vue} />{:else}<Cases {vue} batiment={id} />{/if}
+        <!-- D1124 : sans onglets (prise en main, téléphone), les lignes de la Façonneuse l'une sous l'autre (règle D869). -->
+        {#if id === 'faconneuse' && !resume && seule === null}{#each Array.from({ length: nbLignesFaconneuse(vue.etat.batiments.faconneuse?.niveau ?? 0) }, (_, i) => i) as i (i)}<LigneFaconneuse {vue} seule={i} />{/each}{/if}
         {#if id === 'fonderie' || id === 'faconneuse'}<Atelier {vue} batiment={id} />{/if}
         {#if id === 'chantier' && !resume}<LignesChantier {vue} />{/if}
         {#if id === 'chantier'}<Maintenance {vue} />{/if}
@@ -148,7 +152,7 @@
     {#if seule !== null}
       <!-- D917 : la sous-page d'une ligne. -->
       <div class="seule sous-parties">
-        {#if id === 'foreuse'}<Lignes {vue} {seule} />{:else if id === 'raffinerie'}<Raffinage {vue} {seule} />{:else if id === 'chantier'}<LignesChantier {vue} {seule} />{/if}
+        {#if id === 'foreuse'}<Lignes {vue} {seule} />{:else if id === 'raffinerie'}<Raffinage {vue} {seule} />{:else if id === 'chantier'}<LignesChantier {vue} {seule} />{:else if id === 'faconneuse'}<LigneFaconneuse {vue} {seule} />{/if}
       </div>
     {/if}
     {#if stockage && voir('stockage')}{@render partie(t.stockage, STOCKAGE, stock, poidsStockage)}{/if}

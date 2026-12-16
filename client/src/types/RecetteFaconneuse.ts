@@ -10,4 +10,8 @@ module?: string,
 /**
  * D862 : réservée aux membres de cette ligue (les munitions : les Workers).
  */
-ligue?: Ligue, };
+ligue?: Ligue, 
+/**
+ * D1124 : ce qu'elle rend en plus de sa sortie, par assemblage (les débris d'une ligne de la Façonneuse).
+ */
+dechets?: Array<Ingredient>, };

@@ -24,6 +24,7 @@ import type { HautFait } from "./HautFait";
 import type { Horde } from "./Horde";
 import type { IdBatiment } from "./IdBatiment";
 import type { Infraction } from "./Infraction";
+import type { LigneSauvee } from "./LigneSauvee";
 import type { Ligue } from "./Ligue";
 import type { LivraisonBastion } from "./LivraisonBastion";
 import type { Location } from "./Location";
@@ -61,6 +62,10 @@ recycleur: EtatRecycleur,
  * Le plan choisi pour la ligne du Fusionneur (D628) : l'équipement de départ (ex. « pompe_1 »).
  */
 plan_fusion: string | null, fonderie: EtatRecette, faconneuse: EtatRecette, 
+/**
+ * D1124 : les lignes de la Façonneuse, sauvegardées (une tous les 10 niveaux) ; vide : aucune.
+ */
+lignes_faconneuse?: Array<LigneSauvee | null>, 
 /**
  * Ce que fabrique le Chantier avec sa presse (D572).
  */

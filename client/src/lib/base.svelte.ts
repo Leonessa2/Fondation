@@ -242,6 +242,23 @@ export async function agir(action: Action, succes?: string): Promise<boolean> {
   }
 }
 
+/** D1124 : une action dont le résultat s'affiche ailleurs (le cadre du montage de la Façonneuse) : réussite, ou le
+ *  texte du refus. */
+export async function agirPour(action: Action): Promise<{ ok: boolean; texte: string }> {
+  if (jeu.occupe) return { ok: false, texte: textes.jeu.faconneuse.occupe };
+  jeu.occupe = true;
+  try {
+    recevoir(await api.action(action));
+    return { ok: true, texte: '' };
+  } catch (erreur) {
+    const refus: Record<string, string> = textes.jeu.refus;
+    const code = erreur instanceof ErreurApi ? erreur.code : '';
+    return { ok: false, texte: refus[code] ?? texteErreur(erreur) };
+  } finally {
+    jeu.occupe = false;
+  }
+}
+
 /** Les points d'intérêt des autres colons de la planète, devenus publics (D631) : la carte les demande. */
 /** Les points publics des autres colons (D631), les butins déjà pris (D636), les raids de la Capitale (D638). */
 export const publics = $state<{ liste: InteretPublic[]; pris: string[]; raids: Raid[] }>({ liste: [], pris: [], raids: [] });

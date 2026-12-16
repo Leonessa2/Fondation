@@ -469,17 +469,32 @@ fn flux(
     };
     machines.insert(fb, machine);
 
-    // Façonneuse (D572) : 2 à 4 objets chargés → un objet, jusqu'au nombre commandé.
-    let nominal = debit_au_niveau(
-        p.faconneuse.base_par_h,
-        p.faconneuse.par_niveau,
-        etat.niveau(IdBatiment::Faconneuse),
-    ) * atelier;
-    let recette = etat
+    // Façonneuse (D572) : 2 à 4 objets chargés → un objet, jusqu'au nombre commandé. D1124 : avec une ligne sauvegardée,
+    // une coulée (un lingot) → les pièces de la ligne et ses débris, au rythme de la ligne (D356).
+    let ligne = etat
         .faconneuse
         .recette
-        .as_ref()
-        .and_then(|id| p.faconneuse.recettes.iter().find(|r| &r.id == id));
+        .as_deref()
+        .and_then(|id| crate::faconneuse::ligne(etat, id));
+    let nominal = match ligne {
+        Some(l) => 3600.0 / crate::faconneuse::temps_coulee_s(d, etat, l),
+        None => debit_au_niveau(
+            p.faconneuse.base_par_h,
+            p.faconneuse.par_niveau,
+            etat.niveau(IdBatiment::Faconneuse),
+        ),
+    } * atelier;
+    let de_ligne = etat
+        .faconneuse
+        .recette
+        .as_deref()
+        .and_then(|id| crate::faconneuse::recette(d, etat, id));
+    let recette = de_ligne.as_ref().or_else(|| {
+        etat.faconneuse
+            .recette
+            .as_ref()
+            .and_then(|id| p.faconneuse.recettes.iter().find(|r| &r.id == id))
+    });
     let capacite = nominal * facteur * branche(IdBatiment::Faconneuse);
     let machine = assembler(
         etat,
@@ -633,6 +648,8 @@ pub fn calculer_avec(d: &Donnees, etat: &EtatBase) -> Bilan {
             IdBatiment::Commandement => {
                 mw += etat.commandement.baies.len() as f64 * d.production.commandement.baie_mw
             }
+            // D1124 : les machines de la ligne qui produit.
+            IdBatiment::Faconneuse => mw += crate::faconneuse::mw(etat),
             _ => {}
         }
         demande_mw += mw;
@@ -907,6 +924,14 @@ fn assembler(
         &cle_dans(batiment, &recette.sortie),
         assemblages * recette.quantite * rendement,
     );
+    // D1124 : les débris d'une ligne, la matière entrée qui n'est pas dans les pièces.
+    for dechet in &recette.dechets {
+        ajouter(
+            debits,
+            &cle_dans(batiment, &dechet.objet),
+            assemblages * dechet.quantite,
+        );
+    }
     if reste.is_some() {
         ajouter(
             debits,

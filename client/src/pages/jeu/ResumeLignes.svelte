@@ -24,13 +24,13 @@
   const aStockage = $derived(vue.batiments.some((b) => b.id === batiment && b.stockage));
 </script>
 
-<Panneau titre={t.lignes} droite={remplir(n === 1 ? t.total_1 : t.total, { n, kg: nombre(total, total < 10 && total % 1 >= 0.05 ? 1 : 0) })}>
+<Panneau titre={t.lignes} droite={remplir(batiment === 'faconneuse' ? (n === 1 ? t.total_pieces_1 : t.total_pieces) : n === 1 ? t.total_1 : t.total, { n, kg: nombre(total, total < 10 && total % 1 >= 0.05 ? 1 : 0) })}>
   <div class="table">
     {#each rangees as r (r.i)}
       <button class="rangee" onclick={() => ouvrir(`ligne_${r.i}`)}>
         <span class="nom">{remplir(t.ligne, { n: r.i + 1 })}</span>
         <span class="quoi"><b>{r.quoi}</b><small>{r.detail}</small></span>
-        <span class="kg"><b>{nombre(r.kg, r.kg < 10 && r.kg % 1 >= 0.05 ? 1 : 0)}</b> kg/h</span>
+        <span class="kg"><b>{nombre(r.kg, r.kg < 10 && r.kg % 1 >= 0.05 ? 1 : 0)}</b> {r.unite ?? 'kg/h'}</span>
         <span class="badge {r.ton}">{r.etat}</span>
         <span class="ouvrir">{t.ouvrir} ›</span>
       </button>

@@ -91,7 +91,7 @@
 <section class="atelier">
   {#if entete}
   <header>
-    <h3>{t.plans}</h3>
+    <h3>{batiment === 'faconneuse' ? textes.jeu.faconneuse.assemblages : t.plans}</h3>
     {#if LIGUE_WORKER.includes(batiment)}<span class="ligue">{t.ligue_worker}</span>{/if}
   </header>
   {/if}

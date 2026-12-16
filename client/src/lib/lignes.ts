@@ -2,14 +2,17 @@
 // « Fonctionnement » (ResumeLignes) et les onglets « Ligne N » de la page (point orange quand la ligne est à l'arrêt).
 import { nomObjet } from './base.svelte';
 import { nombreLignes, placesModules } from './batiments';
-import { remplir } from './format';
+import { nombre, remplir } from './format';
+import { ligneEnMarche, ligneSauvee, nomPieces, piecesParCoulee } from './faconneuse';
+
+const piecesTexte = (n: number) => nombre(n, n % 1 ? 1 : 0);
 import { TUTO } from './visio.svelte';
 import textes from '../textes/fr.json';
 import type { Donnees } from '../types/Donnees';
 import type { IdBatiment } from '../types/IdBatiment';
 import type { VueBase } from '../types/VueBase';
 
-export type RangeeLigne = { i: number; quoi: string; detail: string; kg: number; ton: 'vert' | 'orange' | 'neutre'; etat: string };
+export type RangeeLigne = { i: number; quoi: string; detail: string; kg: number; ton: 'vert' | 'orange' | 'neutre'; etat: string; unite?: string };
 
 /** Une rangée par ligne : ce qu'elle traite, son débit (kg/h), son état. */
 export function rangeesLignes(catalogue: Donnees, vue: VueBase, batiment: IdBatiment): RangeeLigne[] {
@@ -59,6 +62,24 @@ export function rangeesLignes(catalogue: Donnees, vue: VueBase, batiment: IdBati
         kg,
         ton: kg > 1e-6 ? 'vert' : objet ? 'orange' : 'neutre',
         etat: kg > 1e-6 ? t.en_production : objet ? t.a_l_arret : t.en_attente,
+      };
+    });
+  }
+  // D1124 : la Façonneuse, une ligne montée par le colon ; une seule produit à la fois (PROVISOIRE, Q-K211).
+  if (batiment === 'faconneuse') {
+    const f = textes.jeu.faconneuse;
+    const marche = ligneEnMarche(vue);
+    return Array.from({ length: n }, (_, i) => {
+      const l = ligneSauvee(vue, i);
+      const pieces = l && marche === i ? debit * piecesParCoulee(l) : 0;
+      return {
+        i,
+        quoi: l ? remplir(f.produit, { piece: nomPieces(catalogue, l.montage.piece), metal: (f.metaux as Record<string, string>)[l.montage.metal] ?? l.montage.metal }) : t.vide,
+        detail: l ? remplir(f.par_coulee, { n: piecesTexte(piecesParCoulee(l)), pieces: nomPieces(catalogue, l.montage.piece).toLowerCase() }) : f.a_configurer,
+        kg: pieces,
+        ton: pieces > 1e-6 ? 'vert' : l ? 'neutre' : 'orange',
+        etat: pieces > 1e-6 ? t.en_production : l ? f.prete : f.a_configurer_court,
+        unite: f.unite,
       };
     });
   }
