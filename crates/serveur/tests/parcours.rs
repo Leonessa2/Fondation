@@ -6553,3 +6553,81 @@ async fn prems_au_premier_qui_met_un_vehicule_en_service(base: PgPool) {
     assert_eq!(second.statut, StatusCode::OK, "{:?}", second.corps);
     assert!(!prems(&second.corps));
 }
+
+/// D1141 (Jonathan, Q-K128) : une planète pleine n'accueille plus ; les trois pleines, le système suivant n'étant pas
+/// encore dans le jeu, l'inscription est fermée. La page d'inscription voit quelles planètes accueillent.
+#[sqlx::test(migrator = "serveur::MIGRATIONS")]
+async fn une_planete_pleine_n_accueille_plus(base: PgPool) {
+    let banc = banc(base.clone());
+    let max = i64::from(moteur::donnees::donnees().metropole.peuplement.colons_max);
+    let remplir = |planete: &'static str| {
+        let base = base.clone();
+        async move {
+            sqlx::query(
+                "with c as (insert into comptes (email, pseudo, mdp_hash) \
+                 select $1 || g || '@exemple.fr', $1 || g, 'x' from generate_series(1, $2) g returning id, pseudo) \
+                 insert into bases (compte_id, planete, nom, etat) select id, $1, 'Base ' || pseudo, '{}'::jsonb from c",
+            )
+            .bind(planete)
+            .bind(max)
+            .execute(&base)
+            .await
+            .unwrap();
+        }
+    };
+    let vu = banc.appel(Method::GET, "/api/peuplement", None, None).await;
+    assert_eq!(vu.statut, StatusCode::OK, "{:?}", vu.corps);
+    assert_eq!(vu.corps["systeme"], 0);
+    assert_eq!(vu.corps["complet"], false);
+    assert_eq!(vu.corps["planetes"].as_array().unwrap().len(), 3);
+
+    remplir("aliare").await;
+    let vu = banc.appel(Method::GET, "/api/peuplement", None, None).await;
+    let aliare = vu.corps["planetes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["id"] == "aliare")
+        .cloned()
+        .unwrap();
+    assert_eq!(aliare["accueille"], false);
+    assert_eq!(aliare["colons"], max);
+    let refus = banc
+        .poster(
+            "/api/inscription",
+            json!({ "email": "ilsa@exemple.fr", "pseudo": "Ilsa", "mot_de_passe": MDP, "planete": "aliare" }),
+        )
+        .await;
+    assert!(refus.statut.is_client_error(), "{:?}", refus.corps);
+    assert!(
+        format!("{:?}", refus.corps).contains("planete_pleine"),
+        "{:?}",
+        refus.corps
+    );
+    // Une autre planète accueille encore.
+    let ok = banc
+        .poster(
+            "/api/inscription",
+            json!({ "email": "tom@exemple.fr", "pseudo": "Tom", "mot_de_passe": MDP, "planete": "celean" }),
+        )
+        .await;
+    assert_eq!(ok.statut, StatusCode::OK, "{:?}", ok.corps);
+
+    // Les trois pleines : on bascule sur le système suivant, qui n'est pas encore dans le jeu.
+    remplir("teide").await;
+    remplir("celean").await;
+    let vu = banc.appel(Method::GET, "/api/peuplement", None, None).await;
+    assert_eq!(vu.corps["systeme"], 1);
+    assert_eq!(vu.corps["complet"], true);
+    let ferme = banc
+        .poster(
+            "/api/inscription",
+            json!({ "email": "lea@exemple.fr", "pseudo": "Lea", "mot_de_passe": MDP }),
+        )
+        .await;
+    assert!(
+        format!("{:?}", ferme.corps).contains("serveur_complet"),
+        "{:?}",
+        ferme.corps
+    );
+}

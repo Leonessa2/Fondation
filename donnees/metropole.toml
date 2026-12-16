@@ -112,6 +112,19 @@ facteur_rare = 3.0
 # (cartes-jeu/<planète>/lieux.json, numéro 1, 2, 3). Teide en premier, avec ses villes ci-dessus.
 # Noms d'Aliare : D29 ; les autres sont provisoires. Les enseignes sont les mêmes partout ; le Sellr de
 # chaque Métropole rachète le minerai (D283).
+# D1141 (Jonathan, 16/12, Q-K128 : « il faut que les 3 planètes soient pleines (en joueurs) pour qu'on bascule sur un
+# nouveau système ») : une planète accueille au plus colons_max colons ; les systèmes s'ouvrent dans cet ordre, le suivant
+# quand les trois planètes du précédent sont pleines. PROVISOIRE (Q-K222) : 150 colons ; les trois systèmes suivants
+# groupent les neuf planètes dans l'ordre des cartes officielles (D1013).
+[peuplement]
+colons_max = 150
+systemes = [
+    ["teide", "aliare", "celean"],
+    ["jademe", "naesepe", "meride"],
+    ["thalys", "veyra", "ossane"],
+    ["aurele", "lazuria", "opaline"],
+]
+
 [[planete]]
 id = "teide"
 exotique = "teidite"

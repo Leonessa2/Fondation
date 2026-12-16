@@ -489,14 +489,13 @@ async fn planete_d_arrivee(etat: &Etat, compte_id: Uuid) -> Resultat<&'static st
     }) {
         return Ok(p);
     }
-    let comptes: Vec<(String, i64)> =
-        sqlx::query_as("select planete, count(*) from bases group by planete")
-            .fetch_all(&etat.base)
-            .await?;
-    let colons = |p: &str| comptes.iter().find(|(q, _)| q == p).map_or(0, |(_, n)| *n);
+    // D1141 : la moins peuplée des planètes du système ouvert qui ne sont pas pleines.
+    let colons = crate::peuplement::colons(&etat.base).await?;
+    let r = &moteur::donnees::donnees().metropole.peuplement;
+    let arrivee = r.arrivee(|p| colons.get(p).copied().unwrap_or(0));
     Ok(moteur::donnees::PLANETES_OUVERTES
         .into_iter()
-        .min_by_key(|p| colons(p))
+        .find(|p| arrivee.as_deref() == Some(*p))
         .unwrap_or("teide"))
 }
 

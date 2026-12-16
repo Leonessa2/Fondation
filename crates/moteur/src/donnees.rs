@@ -807,6 +807,8 @@ pub struct FichierMetropole {
     /// Les trois Métropoles de chaque planète, Teide en premier (D585).
     #[serde(rename = "planete")]
     pub planetes: Vec<PlaneteMarche>,
+    /// D1141 : les colons par planète et les systèmes qui s'ouvrent l'un après l'autre.
+    pub peuplement: crate::peuplement::ReglesPeuplement,
     #[serde(rename = "article")]
     pub articles: Vec<Article>,
 }

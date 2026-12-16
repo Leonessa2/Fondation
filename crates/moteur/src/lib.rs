@@ -62,6 +62,7 @@ pub mod marees;
 pub mod missiles;
 pub mod modules_ligne;
 pub mod parlement;
+pub mod peuplement;
 pub mod pillages;
 pub mod prets;
 pub mod raids;

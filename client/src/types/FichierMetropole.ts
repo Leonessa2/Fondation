@@ -6,6 +6,7 @@ import type { ReglesCours } from "./ReglesCours";
 import type { ReglesExotique } from "./ReglesExotique";
 import type { ReglesLocations } from "./ReglesLocations";
 import type { ReglesMetropole } from "./ReglesMetropole";
+import type { ReglesPeuplement } from "./ReglesPeuplement";
 import type { ReglesPlein } from "./ReglesPlein";
 import type { ReglesRepair } from "./ReglesRepair";
 import type { Ville } from "./Ville";
@@ -26,4 +27,8 @@ commandes: ReglesCommandes,
 /**
  * Les trois Métropoles de chaque planète, Teide en premier (D585).
  */
-planete: Array<PlaneteMarche>, article: Array<Article>, };
+planete: Array<PlaneteMarche>, 
+/**
+ * D1141 : les colons par planète et les systèmes qui s'ouvrent l'un après l'autre.
+ */
+peuplement: ReglesPeuplement, article: Array<Article>, };

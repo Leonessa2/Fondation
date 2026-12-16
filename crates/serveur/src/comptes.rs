@@ -375,6 +375,17 @@ pub async fn inscription(
     {
         return Err(ErreurApi::Invalide("planete"));
     }
+    // D1141 : une planète pleine n'accueille plus ; toutes pleines, le serveur est complet.
+    let accueillantes = crate::peuplement::accueillantes(&etat.base).await?;
+    if accueillantes.is_empty() {
+        return Err(ErreurApi::Refuse("serveur_complet"));
+    }
+    if planete
+        .as_deref()
+        .is_some_and(|p| !accueillantes.iter().any(|a| a == p))
+    {
+        return Err(ErreurApi::Refuse("planete_pleine"));
+    }
     if let Some(attendu) = &etat.config.code_invitation {
         if !code_invitation_correct(attendu, demande.code_invitation.as_deref()) {
             return Err(ErreurApi::Refuse("code_invitation_incorrect"));

@@ -22,6 +22,7 @@ pub mod hordes;
 pub mod lignes;
 pub mod limite;
 pub mod loterie;
+pub mod peuplement;
 pub mod pillages;
 pub mod prets;
 pub mod raids;
@@ -174,6 +175,7 @@ pub fn application(etat: Etat) -> Router {
         .route("/infos", get(infos))
         .route("/session", get(session))
         .route("/inscription", post(comptes::inscription))
+        .route("/peuplement", get(peuplement::peuplement))
         .route("/confirmation", post(comptes::confirmation))
         .route("/confirmation/renvoi", post(comptes::renvoi_confirmation))
         .route("/connexion", post(comptes::connexion))

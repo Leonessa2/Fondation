@@ -1013,6 +1013,13 @@
       </tbody>
     </table>
 
+    <p class="note">
+      <b>Systèmes</b> (D1141) : une planète accueille au plus {nombre(c.metropole.peuplement.colons_max)} colons. Les planètes vont par systèmes de
+      trois ({c.metropole.peuplement.systemes.map((s) => s.map((p) => (textes.jeu.planetes as Record<string, string>)[p] ?? p).join(', ')).join(' ; ')}) ; un nouveau colon s’installe
+      dans le système ouvert, sur la planète de son choix si elle n’est pas pleine, sinon sur la moins peuplée. Quand les trois
+      planètes d’un système sont pleines, on bascule sur le suivant.
+    </p>
+
     <h3 id="wiki-carte-sol">Carte au sol : saisons, marées, barrages, forêt dense (D299, D893)</h3>
     <img class="banniere" src={fondDe('teide', 'ete', true)} alt="" loading="lazy" />
     <p class="note">

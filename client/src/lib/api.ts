@@ -3,6 +3,7 @@
 
 import textes from '../textes/fr.json';
 import type { Action } from '../types/Action';
+import type { Peuplement } from '../types/Peuplement';
 import type { DemandeAdmin } from '../types/DemandeAdmin';
 import type { PanneauAdmin } from '../types/PanneauAdmin';
 import type { Classement } from '../types/Classement';
@@ -114,6 +115,8 @@ async function appel<T>(methode: 'GET' | 'POST', chemin: string, corps?: unknown
 export const api = {
   session: () => appel<Session>('GET', '/session'),
   inscription: (demande: DemandeInscription) => appel<Fait>('POST', '/inscription', demande),
+  /** D1141 : les planètes du système ouvert et celles qui accueillent encore. */
+  peuplement: () => appel<Peuplement>('GET', '/peuplement'),
   confirmation: (demande: DemandeJeton) => appel<Moi>('POST', '/confirmation', demande),
   renvoiConfirmation: (demande: DemandeEmail) => appel<Fait>('POST', '/confirmation/renvoi', demande),
   connexion: (demande: DemandeConnexion) => appel<Moi>('POST', '/connexion', demande),
