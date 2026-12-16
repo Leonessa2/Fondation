@@ -1016,6 +1016,11 @@
     <h3 id="wiki-carte-sol">Carte au sol : saisons, marées, barrages, forêt dense (D299, D893)</h3>
     <img class="banniere" src={fondDe('teide', 'ete', true)} alt="" loading="lazy" />
     <p class="note">
+      <b>Coordonnées</b> (D1137, grille de la maquette v4) : la carte est quadrillée en cases K de 30 km, une lettre de colonne
+      (A à P, en haut) et une lettre de ligne (A à J, à gauche) : « K / C ». En K42, chaque case K se divise en 10 × 10 cases de 3 km
+      (« G6 »). Les coordonnées sous le curseur (en haut à gauche) se précisent avec le zoom : K / C, K4 / C2, K42 / C22.
+    </p>
+    <p class="note">
       Chaque planète a <b>12 cartes de passage</b> (cartes officielles D1013) : 4 saisons, une par semaine (D632), et 3 temps de marée.
       La marée tourne sur <b>24 h, en miroir</b> : 9 h de marée haute du <b>côté A</b> de la planète (l’autre côté est bas), 3 h de
       <b>mi-marée</b>, 9 h de marée haute du <b>côté B</b>, puis 3 h de mi-marée. Un changement de saison tombe toujours avec le début

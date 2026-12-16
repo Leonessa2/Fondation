@@ -1131,6 +1131,31 @@
     return [largeur / 2 + dx * echelle, hauteur / 2 + dy * echelle];
   }
 
+  // D1137 (Jonathan, 16/12 : « ajouter à la carte le système de coordonnées de la maquette, je ne peux pas me repérer ») :
+  // la grille des planches K et K42 de la maquette v4. Une case K fait 300 u : une lettre de colonne (en bas), une lettre
+  // de ligne (à gauche), comme « K / C ». De plus près, les cases K4 de 30 u (« G6 »), les traits des cases K plus marqués.
+  const CASE_K = 300;
+  const CASE_K4 = 30;
+  type Trait = { ecran: number; nom: string; fort: boolean };
+  const grille = $derived.by(() => {
+    const vide = { x: [] as Trait[], y: [] as Trait[] };
+    if (largeur === 0 || hauteur === 0 || echelle <= 0) return vide;
+    const fine = CASE_K4 * echelle >= 34;
+    const pas = fine ? CASE_K4 : CASE_K;
+    const traits = (milieu: number, demi: number, taille: number, cote: number): Trait[] => {
+      const liste: Trait[] = [];
+      const de = Math.ceil((milieu - demi / echelle) / pas) * pas;
+      for (let u = de; u <= milieu + demi / echelle; u += pas) {
+        const v = ((u % taille) + taille) % taille;
+        const lettre = String.fromCharCode(65 + Math.floor(v / CASE_K));
+        const fort = v % CASE_K === 0;
+        liste.push({ ecran: cote / 2 + (u - milieu) * echelle, nom: fine ? lettre + Math.floor((v % CASE_K) / CASE_K4) : lettre, fort });
+      }
+      return liste;
+    };
+    return { x: traits(centre[0], largeur / 2, carte.largeur, largeur), y: traits(centre[1], hauteur / 2, carte.hauteur, hauteur) };
+  });
+
   $effect(() => {
     void arrivees;
     void enCalques;
@@ -1703,6 +1728,29 @@
     onpointercancel={lacher}
     onpointerleave={() => (curseur = null)}
   ></canvas>
+
+  <!-- D1137 : la grille des coordonnées (maquette v4), sous les repères. Les lettres de colonne en haut (en bas, la barre
+       des flottes les cachait), celles de ligne à gauche. -->
+  <svg class="grille" aria-hidden="true">
+    {#each grille.x as g (g.ecran)}
+      <line x1={g.ecran} y1="0" x2={g.ecran} y2={hauteur} class:fort={g.fort} />
+    {/each}
+    {#each grille.y as g (g.ecran)}
+      <line x1="0" y1={g.ecran} x2={largeur} y2={g.ecran} class:fort={g.fort} />
+    {/each}
+  </svg>
+  <div class="grille-noms" aria-hidden="true">
+    {#each grille.x as g (g.ecran)}
+      {#if g.ecran > 64 && g.ecran < libre - 24}
+        <span class="col" class:fort={g.fort} style:transform="translate({g.ecran + 4}px, 60px)">{g.nom}</span>
+      {/if}
+    {/each}
+    {#each grille.y as g (g.ecran)}
+      {#if g.ecran > 120 && g.ecran < hauteur - 40}
+        <span class="lig" class:fort={g.fort} style:transform="translate(62px, {g.ecran + 4}px)">{g.nom}</span>
+      {/if}
+    {/each}
+  </div>
 
   <!-- Les zones de danger, animées, toujours sous les repères (D702, D704 à D722) ; le dessin de la maquette, à
        2 px par unité, suit le zoom. -->
@@ -2758,6 +2806,43 @@
     overflow: visible;
     pointer-events: none;
     opacity: 0.95;
+  }
+  /* D1137 : la grille des coordonnées, comme la maquette v4 (traits clairs, lettres sur un fond sombre). */
+  .grille {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .grille line {
+    stroke: rgba(220, 235, 255, 0.12);
+    stroke-width: 1;
+  }
+  .grille line.fort {
+    stroke: rgba(220, 235, 255, 0.3);
+    stroke-width: 1.5;
+  }
+  .grille-noms {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .grille-noms span {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 0 4px;
+    background: rgba(2, 6, 14, 0.5);
+    color: #c9dbef;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .grille-noms span.fort {
+    background: rgba(2, 6, 14, 0.75);
+    color: #e8f3ff;
   }
   .fils {
     position: absolute;

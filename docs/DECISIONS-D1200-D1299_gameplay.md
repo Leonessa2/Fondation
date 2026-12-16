@@ -161,3 +161,40 @@ maquette v35, version 1797431985-601c :
   - caissons d'alimentation à liseré ambre ;
   - corps en acier sombre usiné, avec un anneau lumineux ;
   - mors de pince visibles, torche avec son tuyau, visseuse avec un anneau cyan, vis chromées.
+
+**D1207 · 16/12/2026 · Scènes de Fonctionnement : bras hors du tapis, pièces tenues toujours visibles, chargement rapide**
+(Jonathan : « les bras sont sur le tapis, des éléments pris par les bras disparaissent, optimise le chargement aussi ») —
+maquette v36, version 1797433394-f729 :
+- **Assembleuse**
+  - Les deux bras sont posés derrière le tapis, sur leur caillebotis. Ils n'étaient plus sur le tapis lui-même.
+  - L'alimentation (corps et couvercles) est placée derrière eux.
+  - La visseuse descend d'une potence fixée à l'arrière et ne passe plus devant le produit. Ce n'est plus un troisième bras.
+  - Le corps et le couvercle tenus par la pince sont dessinés à part : ils ne disparaissent plus en s'éloignant du produit.
+- **Façonneuse** : la couronne de la presse est ajourée. On voit le coulisseau frapper les plaques.
+- **Chargement** : sur ce PC, la préparation d'un rendu passe de 4 s à 1,0 s (Façonneuse), de 10 s à 1,4 s (Assembleuse) et
+  de 19 s à 1,8 s (Fonderie).
+  - Le compilateur recopiait cinq fois la description de la scène. Une seule boucle enchaîne maintenant ces étapes.
+  - Les trois rendus se préparent en avance, l'un après l'autre, dès l'ouverture de la maquette.
+
+**D1208 · 16/12/2026 · L'Assembleuse est réapprovisionnée en continu** (Jonathan : « il faudrait que quelque chose recharge
+la table de l'Assembleuse pour qu'on ne se rende pas compte que c'est une boucle ») — maquette v37, version 1797433908-37ad :
+- Deux convoyeurs à rouleaux arrivent de la gauche du cadre jusqu'aux postes d'alimentation : une file de corps et une file
+  de couvercles.
+- Après chaque prise de la pince, la file concernée avance d'un cran. La pièce suivante vient se placer au poste de prise.
+- La fin du cycle est identique à son début : l'animation se raccorde sans saut.
+- Les deux pièces fixes, qui ne bougeaient jamais, sont retirées.
+
+**D1209 · 16/12/2026 · Mécanique crédible dans les scènes de Fonctionnement** (Jonathan : « la bascule du seau n'est pas
+réaliste, il n'a pas d'anse qui le tienne sur le côté ; le lingot saute sur le tapis ; les pinces passent au travers de
+l'objet ») — maquette v38, version 1797434418-12f7 :
+- **Fonderie, poche de coulée** :
+  - elle est tenue par un étrier en U pendu au poignet du bras ;
+  - deux tourillons, un de chaque côté, la portent ; elle bascule autour d'eux grâce à un motoréducteur placé à l'avant ;
+  - elle a un bec verseur, deux cerclages et un rebord.
+- **Fonderie, démoulage** :
+  - le tapis de sortie est surélevé, sur pieds, à la hauteur du dessus du moule ;
+  - une plaque d'éjection soulève la coulée au ras du moule ;
+  - un pousseur hydraulique la fait ensuite glisser sur le tapis. La coulée ne saute plus.
+- **Assembleuse, pince** :
+  - les doigts se ferment sur le bord de la pièce (rayon de la pièce plus épaisseur du doigt) et ne la traversent plus ;
+  - ils descendent juste ce qu'il faut : le haut du corps, la tranche du couvercle.
