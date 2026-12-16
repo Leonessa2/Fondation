@@ -216,7 +216,8 @@ pub async fn emballer(
     if en_cours >= i64::from(d.ligues.colis.par_colon_max) {
         return Err(regle(Refus::TropDeColis));
     }
-    let poids = moteur::fret::emballer(d, &mut moi.etat, &demande.contenu).map_err(regle)?;
+    let (poids, prix) =
+        moteur::fret::emballer(d, &mut moi.etat, &demande.contenu).map_err(regle)?;
     let contenu =
         serde_json::to_string(&demande.contenu).map_err(|_| ErreurApi::Invalide("colis"))?;
     sqlx::query(
@@ -227,7 +228,7 @@ pub async fn emballer(
     .bind(moi.id)
     .bind(contenu)
     .bind(poids)
-    .bind(d.ligues.colis.prix_tx)
+    .bind(prix)
     .bind(moi.instant)
     .execute(&mut *transaction)
     .await?;

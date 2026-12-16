@@ -115,3 +115,30 @@ améliore ») — maquette v33, version 1797429392-defd :
 - **Tapis** : les chevrons sont plus discrets et des rouleaux sont visibles sur les flancs.
 - **Cadrage** : il est resserré sur les machines (moins de sol vide).
 - **Calcul** : rendu à 1,3 fois puis réduit, scène à 30 images par seconde.
+
+**D1205 · 16/12/2026 · Une scène animée qui explique la machine, en tête de l'onglet Fonctionnement des trois bâtiments**
+(Jonathan : « cette animation plutôt sur la page Fonctionnement que dans Poste 1 ; pas besoin d'indiquer le minerai, les
+déchets, le four, le bras… l'illustration doit le faire comprendre seule. Fais la même chose pour la Façonneuse et
+l'Assembleuse, très cinématographique, jeu triple A ») — maquette v34, version 1797431024-ecd5 :
+- **Fonderie** : la scène du poste de coulée passe dans Fonctionnement. Elle n'a plus aucune étiquette ni bandeau d'étape.
+  L'onglet Poste ne garde que les réglages.
+- **Aucun texte dans les scènes** : l'image seule montre comment la machine travaille.
+- **Façonneuse** :
+  - le lingot passe par un four de chauffe à induction et en sort rougeoyant ;
+  - une scie circulaire le coupe en deux, avec une gerbe d'étincelles ;
+  - une presse hydraulique aplatit les deux moitiés en plaques, avec un éclat d'étincelles et de la vapeur ;
+  - les plaques repartent sur le convoyeur.
+- **Assembleuse** : une cellule de trois bras robots autour d'un poste.
+  - La pince prend le corps au poste d'alimentation et le pose sur la plaque.
+  - La torche soude le pied pendant que le plateau tourne : arc bleu, étincelles, cordon rouge qui refroidit.
+  - La pince pose le couvercle.
+  - La visseuse serre les quatre vis.
+  - La pièce finie repart sur le convoyeur.
+  - Décor de la cellule : barrières lumineuses au fond et anneau lumineux au sol.
+- **Rendu commun**, sur la carte graphique :
+  - caméra en perspective qui glisse lentement ;
+  - grande halle : sol poli qui reflète, verrières, piliers, poutres ;
+  - projecteurs dont les faisceaux se voient dans la brume ;
+  - étalonnage froid dans les ombres et chaud dans les lumières ;
+  - halo, légère aberration sur les bords, grain de film ;
+  - rendu à 30 images par seconde.

@@ -423,7 +423,7 @@
     </p>
     <p class="note">
       <b>Les colis</b> (D949) : au Quai, on achète un paquet et on y met ce qu’on veut de l’Entrepôt (tout ou rien), avec un
-      <b>Packageur</b> posé au Chantier (D978 ; un module vendu par Agency) ;
+      <b>Packageur</b> posé au Chantier (D978 ; un module vendu par Agency) ; le paquet est le plus petit des trois qui contient tout (D1132 : {c.ligues.colis.taille.map((p) => `${p.id} ${nombre(p.poids_max_kg / 1000)} t, ${p.objets_max} objets, ${nombre(p.prix_tx)} TX`).join(' ; ')}) ;
       il pèse la somme de son contenu, que seul son propriétaire connaît. Tant qu’il est à la base, on peut le défaire :
       tout revient, le paquet est perdu. Chaque colis garde un historique complet ; les trains de la refonte (D948) ne
       porteront que des colis.

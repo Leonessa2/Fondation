@@ -4098,7 +4098,7 @@ async fn les_colis_et_leur_historique(base: PgPool) {
             .await
             .unwrap();
     }
-    let prix = moteur::donnees::donnees().ligues.colis.prix_tx;
+    let prix = moteur::donnees::donnees().ligues.colis.tailles[0].prix_tx;
     // Pas assez de plaques : rien n'est pris, rien n'est payé.
     donner_packageur(&base).await;
     let rate = banc
@@ -4250,7 +4250,7 @@ async fn les_courses_de_gare_en_gare(base: PgPool) {
             .unwrap();
     };
     let d = moteur::donnees::donnees();
-    let prix_colis = d.ligues.colis.prix_tx;
+    let prix_colis = d.ligues.colis.tailles[0].prix_tx;
     let normale = d.ligues.courses.urgence("normale").unwrap().prix_tx;
     donner_packageur(&base).await;
     let emballer = |cookie: String, kg: f64| {
@@ -4872,7 +4872,7 @@ async fn un_train_pille_par_une_autre_planete(base: PgPool) {
         .unwrap();
     assert_eq!(
         tx_toren,
-        1_000 - moteur::donnees::donnees().ligues.colis.prix_tx - peage
+        1_000 - moteur::donnees::donnees().ligues.colis.tailles[0].prix_tx - peage
     );
     let paye: bool = sqlx::query_scalar("select paye from courses")
         .fetch_one(&base)
@@ -5882,7 +5882,7 @@ async fn une_flotte_porte_le_colis_a_la_gare(base: PgPool) {
     let normale = d.ligues.courses.urgence("normale").unwrap().prix_tx;
     assert_eq!(
         action.corps["etat"]["tx"].as_i64().unwrap(),
-        tx + normale - d.ligues.colis.prix_tx
+        tx + normale - d.ligues.colis.tailles[0].prix_tx
     );
 }
 
@@ -6115,7 +6115,7 @@ async fn un_convoi_de_colis_se_pille(base: PgPool) {
     assert_eq!(action.statut, StatusCode::OK, "{:?}", action.corps);
     assert_eq!(
         action.corps["etat"]["tx"].as_i64().unwrap(),
-        tx_helia - d.ligues.colis.prix_tx
+        tx_helia - d.ligues.colis.tailles[0].prix_tx
     );
 }
 

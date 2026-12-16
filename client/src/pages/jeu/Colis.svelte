@@ -43,14 +43,16 @@
     (fiche(l.objet)?.vrac || Number.isInteger(l.quantite));
   // D978 : on emballe avec le Packageur posé au Chantier.
   const packageur = $derived((vue.etat.modules.chantier ?? []).includes(jeu.catalogue!.production.chantier.packageur));
+  // D1132 : le plus petit paquet qui contient tout ; son prix suit sa taille.
+  const grand = regles.taille[regles.taille.length - 1];
+  const paquet = $derived(regles.taille.find((p) => poidsPaquet <= p.poids_max_kg + 1e-6 && lignes.length <= p.objets_max) ?? null);
   const pret = $derived(
     packageur &&
+    paquet !== null &&
     lignes.length > 0 &&
-      lignes.length <= regles.objets_max &&
       lignes.every(ligneOk) &&
       new Set(lignes.map((l) => l.objet)).size === lignes.length &&
-      poidsPaquet <= regles.poids_max_kg + 1e-6 &&
-      vue.etat.tx >= regles.prix_tx &&
+      vue.etat.tx >= paquet.prix_tx &&
       enCours.length < regles.par_colon_max,
   );
 
@@ -106,7 +108,7 @@
 
 <div class="bloc colis">
   <h4>{remplir(t.titre, { n: enCours.length, max: regles.par_colon_max })}</h4>
-  <p class="note">{remplir(t.aide, { tx: nombre(regles.prix_tx), kg: poids(regles.poids_max_kg) })}</p>
+  <p class="note">{remplir(t.aide, { tailles: regles.taille.map((p) => remplir(t.taille, { nom: (t.tailles as Record<string, string>)[p.id] ?? p.id, kg: poids(p.poids_max_kg), n: p.objets_max, tx: nombre(p.prix_tx) })).join(' ; ') })}</p>
 
   {#if lignes.length > 0}
     <ul class="lignes">
@@ -126,11 +128,11 @@
   {/if}
   {#if !packageur}<p class="note wa">{t.sans_packageur}</p>{/if}
   <div class="rangee">
-    <button class="btn sm" disabled={libres.length === 0 || lignes.length >= regles.objets_max} onclick={ajouter}>{t.ajouter}</button>
+    <button class="btn sm" disabled={libres.length === 0 || lignes.length >= grand.objets_max} onclick={ajouter}>{t.ajouter}</button>
     {#if lignes.length > 0}
-      <span class="note">{remplir(t.poids, { kg: poids(poidsPaquet), max: poids(regles.poids_max_kg) })}</span>
+      <span class="note">{remplir(t.poids, { kg: poids(poidsPaquet), max: poids((paquet ?? grand).poids_max_kg) })}</span>
       <button class="btn plein" disabled={jeu.occupe || !pret} onclick={() => void emballer()}>
-        {remplir(t.emballer, { tx: nombre(regles.prix_tx) })}
+        {paquet ? remplir(t.emballer, { nom: (t.tailles as Record<string, string>)[paquet.id] ?? paquet.id, tx: nombre(paquet.prix_tx) }) : t.trop_gros}
       </button>
     {/if}
   </div>

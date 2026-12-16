@@ -269,3 +269,14 @@ D1114 (16/12/2026), l'escouade de Prédaciens (châssis `predaciens`). Télécha
 | Fichier | Où | Pixabay | Sujet |
 |---|---|---|---|
 | nef_predaciens.webp | Image du châssis « Escouade de Prédaciens » (flotte, hangar, Métropole, Wiki) | 8655558 (https://pixabay.com/illustrations/ai-generated-men-soldiers-warriors-8655558/) | deux soldats en armure de combat lourde, fusil en main, sur une pente rocheuse sous un ciel en feu |
+
+## Atelier d'idées : Ferme hydroponique et Cuisine (16/12/2026)
+
+Maquettes de l'atelier (`maquettes/atelier-idees/ferme/images/`, `maquettes/atelier-idees/cuisine/images/`), pas encore dans le jeu.
+
+| Fichier | Où | Source | Licence |
+|---|---|---|---|
+| ban_ferme.webp | Bannière de la Ferme hydroponique (WebP 1920 px) | Unsplash — SJ-PXcbAyKA (Petr, @mpetrucho), https://unsplash.com/photos/SJ-PXcbAyKA | Licence Unsplash |
+| argile.jpg | Fond des cases du jardin (billes d'argile) | Wikimedia Commons — File:Hydroton.jpg (Lucis), vignette 960 px | CC BY-SA 3.0 (attribution) |
+| herbe.png | Mauvaises herbes du jardin (lierre terrestre détouré) | Wikimedia Commons — File:Glechoma_hederacea.png (Tiia Monto), vignette 330 px | CC BY-SA 4.0 (attribution) |
+| ban_cuisine.webp | Bannière de la Cuisine (WebP 1920 px) | Unsplash — rO6709B116E (Ricardo Gomez Angel), https://unsplash.com/photos/rO6709B116E | Licence Unsplash |

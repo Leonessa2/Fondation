@@ -71,29 +71,56 @@ pub struct ReglesTrain {
 #[ts(export)]
 #[serde(deny_unknown_fields)]
 pub struct ReglesColis {
+    /// Colis d'un même colon pas encore arrivés au bout.
+    pub par_colon_max: u32,
+    /// D1132 : les tailles de paquet, de la plus petite à la plus grande.
+    #[serde(rename = "taille")]
+    pub tailles: Vec<TaillePaquet>,
+}
+
+/// D1132 (Jonathan, Q-K161 : « 3 tailles de paquets selon la capacité ») : une taille de paquet.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+#[serde(deny_unknown_fields)]
+pub struct TaillePaquet {
+    pub id: String,
     /// Le prix d'un paquet vide.
     #[ts(type = "number")]
     pub prix_tx: i64,
-    /// Ce qu'un paquet porte au plus (kg).
+    /// Ce qu'il porte au plus (kg).
     pub poids_max_kg: f64,
-    /// Objets différents dans un même paquet.
+    /// Objets différents qu'il contient au plus.
     pub objets_max: usize,
-    /// Colis d'un même colon pas encore arrivés au bout.
-    pub par_colon_max: u32,
+}
+
+impl ReglesColis {
+    /// D1132 : le plus petit paquet qui contient `objets` objets différents pesant `poids` kg.
+    pub fn paquet(&self, poids: f64, objets: usize) -> Option<&TaillePaquet> {
+        self.tailles
+            .iter()
+            .find(|t| poids <= t.poids_max_kg + 1e-6 && objets <= t.objets_max)
+    }
+
+    /// Le plus grand paquet.
+    pub fn plus_grand(&self) -> Option<&TaillePaquet> {
+        self.tailles.last()
+    }
 }
 
 /// D949 : emballe dans un paquet acheté ce que le colon prend de son Entrepôt. Tout est vérifié avant de rien
-/// prendre : soit le paquet est fait en entier, soit rien ne bouge. Rend le poids du colis.
+/// prendre : soit le paquet est fait en entier, soit rien ne bouge. Rend le poids du colis et le prix du paquet (D1132 :
+/// le plus petit qui contient tout).
 pub fn emballer(
     d: &Donnees,
     etat: &mut EtatBase,
     contenu: &BTreeMap<String, f64>,
-) -> Result<f64, Refus> {
+) -> Result<(f64, i64), Refus> {
     let r = &d.ligues.colis;
     if etat.tutoriel < TUTO_LIBRE {
         return Err(Refus::DemandeInvalide);
     }
-    if contenu.is_empty() || contenu.len() > r.objets_max {
+    let objets_max = r.plus_grand().map_or(0, |t| t.objets_max);
+    if contenu.is_empty() || contenu.len() > objets_max {
         return Err(Refus::DemandeInvalide);
     }
     // D978 : on emballe avec le Packageur, un module du Chantier.
@@ -117,17 +144,18 @@ pub fn emballer(
         }
         poids += fiche.poids_kg * quantite;
     }
-    if poids > r.poids_max_kg + 1e-6 {
-        return Err(Refus::TropLourd);
-    }
-    if etat.tx < r.prix_tx {
+    let prix = r
+        .paquet(poids, contenu.len())
+        .ok_or(Refus::TropLourd)?
+        .prix_tx;
+    if etat.tx < prix {
         return Err(Refus::TxInsuffisants);
     }
     for (objet, &quantite) in contenu {
         actions::prendre(etat, objet, quantite)?;
     }
-    etat.tx -= r.prix_tx;
-    Ok(poids)
+    etat.tx -= prix;
+    Ok((poids, prix))
 }
 
 /// D949 : le colis défait à la base : tout revient à l'Entrepôt, s'il a la place (le paquet, lui, est perdu).
@@ -1238,13 +1266,19 @@ mod tests {
             Err(Refus::QuantiteInvalide)
         );
         contenu.insert("plaque".to_string(), 4.0);
-        let poids = emballer(d, &mut etat, &contenu).unwrap();
+        let (poids, prix) = emballer(d, &mut etat, &contenu).unwrap();
+        // D1132 : deux objets, moins de 2 t : le petit paquet.
+        assert_eq!(prix, d.ligues.colis.tailles[0].prix_tx);
         assert!((poids - (200.0 + 4.0 * d.objet("plaque").unwrap().poids_kg)).abs() < 1e-6);
         assert_eq!(
             (etat.stock("munitions"), etat.stock("plaque")),
             (100.0, 0.0)
         );
-        assert_eq!(etat.tx, 1_000 - d.ligues.colis.prix_tx);
+        assert_eq!(etat.tx, 1_000 - prix);
+        let r = &d.ligues.colis;
+        assert_eq!(r.paquet(5_000.0, 2).map(|t| t.id.as_str()), Some("moyen"));
+        assert_eq!(r.paquet(100.0, 10).map(|t| t.id.as_str()), Some("grand"));
+        assert!(r.paquet(25_000.0, 1).is_none());
         deballer(d, &mut etat, &contenu).unwrap();
         assert_eq!(
             (etat.stock("munitions"), etat.stock("plaque")),

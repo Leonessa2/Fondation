@@ -9,6 +9,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 - **Q-K208 · Réparation des bastions (D1121).** Chaque point d'état coûte 1 500 plaques (la Capitale en envoie 200 / h) : ça te va ? Les autres infrastructures se réparent-elles en 6 à 9 h sans coût ? 500 plaques par jour et par joueur, bon repère ?
 - **Q-K209 · Soutien des structures (D1123).** Une prime ou du civisme pour le soutien d'un bastion ? Les soutiens défendent-ils aussi les Superviseurs contre les hordes ?
 - **Q-K210 · Chiffres de la Façonneuse (D1124).** Un cube = 1/16 kg ? D'où viennent les machines et les moules (enseigne ou Workers) ? Une coulée = un lingot ? Les temps des pièces ?
+- **Q-K214 · Trois paquets (D1132).** 2 t / 8 t / 20 t à 10 / 25 / 50 TX, choisi tout seul : ça te va ?
 - **Q-K213 · Vibrations avant le ver (D1131).** 90 s avant, au Canal Radio : plus tôt ? un signe sur la carte ?
 - **Q-K212 · Structures infestées (D1127).** La horde grossit-elle avec le temps ? Une prime ou du civisme pour la désinfection ? Oubli au bout de 90 jours ?
 - **Q-K211 · Lignes de la Façonneuse (D1124).** Toutes les lignes produisent-elles en même temps ? Le stock de machines du débutant, le même pour tous ?

@@ -84,12 +84,28 @@ retrait_kmh = 91.7
 envois_max = 10
 
 # D949 (D948) : le train ne prend que des colis. On achète un paquet, on y met ce qu'on veut de l'Entrepôt.
-# PROVISOIRE (Q-K161) : prix, poids et nombre de lignes d'un paquet, colis en cours par colon.
+# D1132 (Jonathan, 16/12, Q-K161 : « 3 tailles de paquets selon la capacité ») : le paquet est le plus petit qui contient
+# tout (poids et objets différents) ; son prix suit sa taille. PROVISOIRE (Q-K214) : les chiffres des trois tailles.
 [colis]
+par_colon_max = 20
+
+[[colis.taille]]
+id = "petit"
+prix_tx = 10
+poids_max_kg = 2000.0
+objets_max = 4
+
+[[colis.taille]]
+id = "moyen"
 prix_tx = 25
+poids_max_kg = 8000.0
+objets_max = 8
+
+[[colis.taille]]
+id = "grand"
+prix_tx = 50
 poids_max_kg = 20000.0
 objets_max = 12
-par_colon_max = 20
 
 # D953 (D948, Jonathan, 12/12) : les lignes des Superviseurs. Un Superviseur a lignes_base + lignes_par_niveau × le
 # niveau de sa Gare (D937) ; à coupure_degats_pct de dégâts, plus aucune (entre les deux, en proportion). La Capitale
