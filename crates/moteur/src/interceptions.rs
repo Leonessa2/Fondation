@@ -86,6 +86,23 @@ pub fn position(chemin: &Chemin, raid: &RaidEnRoute, instant: i64) -> Point {
     trajets::point_a(chemin, total * part.clamp(0.0, 1.0))
 }
 
+/// D1135 : le tronçon où l'on peut rattraper le pillard : l'aller jusqu'à la base, ou le retour chargé jusqu'à l'escale.
+fn troncon(raid: &RaidEnRoute) -> (i64, i64) {
+    match raid.demi_tour {
+        Some(t) if raid.charge => (t, raid.fin()),
+        _ => (raid.depart, raid.arrivee),
+    }
+}
+
+/// Où est le pillard à cet instant, à l'aller comme au retour chargé (D1135).
+fn position_sur(chemin: &Chemin, depuis: Point, raid: &RaidEnRoute, instant: i64) -> Point {
+    if raid.charge {
+        raid.position(depuis, instant)
+    } else {
+        position(chemin, raid, instant)
+    }
+}
+
 /// Cherche où la flotte `numero` peut rattraper le pillard : le premier point de sa route qu'elle
 /// atteint avant lui, avant qu'il n'arrive à la base visée. Rend le trajet, le point et l'heure de
 /// la rencontre ; aucun si elle arrive trop tard partout.
@@ -111,19 +128,21 @@ pub fn rencontre(
     if combat::combattants(d, flotte).is_empty() {
         return Err(Refus::SansArme);
     }
-    // Un pillard qui a fait demi-tour (D693) ne se poursuit plus : il rentre.
-    if raid.arrivee <= maintenant || raid.demi_tour.is_some() {
+    // Un pillard qui a fait demi-tour (D693) ne se poursuit plus : il rentre. D1135 : celui qui rentre chargé de son
+    // raid, si, jusqu'à son escale.
+    let (de, a) = troncon(raid);
+    if a <= maintenant || (raid.demi_tour.is_some() && !raid.charge) {
         return Ok(None);
     }
     let chemin = route(depuis, raid);
-    let debut = maintenant.max(raid.depart);
+    let debut = maintenant.max(de);
     for k in 1..ESSAIS {
-        // L'heure où le pillard passe à ce point : avant son arrivée à la base, jamais à la base.
-        let quand = debut + (raid.arrivee - debut) * k as i64 / ESSAIS as i64;
+        // L'heure où le pillard passe à ce point : avant son arrivée (à la base, ou à l'escale), jamais là.
+        let quand = debut + (a - debut) * k as i64 / ESSAIS as i64;
         if quand <= maintenant {
             continue;
         }
-        let point = position(&chemin, raid, quand);
+        let point = position_sur(&chemin, depuis, raid, quand);
         let Some(trajet) = crate::flottes::preparer(d, etat, numero, point, maintenant)
             .filter(|t| t.maree.is_none())
         else {
@@ -195,17 +214,20 @@ pub fn guet(
             .poursuite
             .as_ref()
             .is_some_and(|p| p.rencontre > maintenant)
-        || raid.demi_tour.is_some()
+        || (raid.demi_tour.is_some() && !raid.charge)
     {
         return None;
     }
     let prete = flotte.trajet.as_ref().map_or(maintenant, |t| t.arrivee);
     let chemin = route(depuis, raid);
     let rayon = d.flottes.combat.raid.rayon_embuscade_u;
+    let (de, a) = troncon(raid);
     (1..GUET)
-        .map(|k| raid.depart + (raid.arrivee - raid.depart) * k as i64 / GUET as i64)
+        .map(|k| de + (a - de) * k as i64 / GUET as i64)
         .filter(|&quand| quand > prete.max(maintenant))
-        .find(|&quand| trajets::distance(position(&chemin, raid, quand), e.point) <= rayon)
+        .find(|&quand| {
+            trajets::distance(position_sur(&chemin, depuis, raid, quand), e.point) <= rayon
+        })
         .map(|quand| (e.point, quand))
 }
 
@@ -485,6 +507,7 @@ mod tests_embuscade {
             depart: 1_000,
             arrivee: 1_000 + 4_800,
             demi_tour: None,
+            charge: false,
         }
     }
 
@@ -506,6 +529,14 @@ mod tests_embuscade {
         let mut rentre = r.clone();
         rentre.demi_tour = Some(1_200);
         assert!(guet(d, &e.flottes[0], depuis, &rentre, 900).is_none());
+        // D1135 : celui qui rentre chargé de son raid, si : on l'attend sur le chemin du retour.
+        let mut charge = r.clone();
+        charge.depart = 1_000 - 4_800;
+        charge.arrivee = 1_000;
+        charge.demi_tour = Some(1_000);
+        charge.charge = true;
+        let (_, quand) = guet(d, &e.flottes[0], depuis, &charge, 900).expect("il repasse");
+        assert!(quand > 1_000 && quand < charge.fin());
         // Une route loin de là ne passe pas à portée.
         let loin = raid(
             [ici[0] - 400.0, ici[1] + 800.0],
@@ -616,6 +647,7 @@ mod tests {
             depart: 1_000,
             arrivee: 1_000 + 600,
             demi_tour: None,
+            charge: false,
         };
         (etat, depuis, raid)
     }

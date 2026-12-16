@@ -2048,7 +2048,7 @@
             <dd class:alerte={m.mienne}>{m.mienne ? ti.ta_base : m.cible}</dd>
           </div>
           <div>
-            <dt>{m.demi_tour != null ? ti.demi_tour : ti.arrivee}</dt>
+            <dt>{m.charge ? ti.retour_charge : m.demi_tour != null ? ti.demi_tour : ti.arrivee}</dt>
             <dd class:alerte={m.demi_tour == null}>{rebours(Math.max(0, finRaid(m) - instant))}</dd>
           </div>
           <div>
@@ -2086,7 +2086,7 @@
               <dt>{tr.titre}</dt>
               <dd class="alerte">
                 {#if f.flotte.saut!.raid!.demi_tour != null}
-                  {remplir(tr.demi_tour, { nom: nomFlotte(vue, f.numero), temps: rebours(Math.max(0, finRaid(f.flotte.saut!.raid!) - instant)) })}
+                  {remplir(f.flotte.saut!.raid!.charge ? tr.retour_charge : tr.demi_tour, { nom: nomFlotte(vue, f.numero), temps: rebours(Math.max(0, finRaid(f.flotte.saut!.raid!) - instant)) })}
                 {:else}
                   {remplir(tr.en_route, { nom: nomFlotte(vue, f.numero), temps: rebours(Math.max(0, f.flotte.saut!.raid!.arrivee - instant)) })}
                 {/if}
@@ -2096,7 +2096,7 @@
               <div>
                 <dt>{tr.radar}</dt>
                 <dd class="alerte">
-                  {remplir(f.flotte.saut!.raid!.demi_tour != null ? tr.rattrape : p.embuscade ? tr.poursuivie_embuscade : tr.poursuivie, {
+                  {remplir(f.flotte.saut!.raid!.demi_tour != null && !f.flotte.saut!.raid!.charge ? tr.rattrape : p.embuscade ? tr.poursuivie_embuscade : tr.poursuivie, {
                     intercepteur: p.intercepteur,
                     temps: rebours(p.rencontre - instant),
                   })}
@@ -2295,7 +2295,7 @@
               {remplir(ti.poursuite, { nom: nomFlotte(vue, f.numero), temps: rebours(Math.max(0, f.flotte.poursuite.rencontre - instant)) })}
             </span>
           {:else}
-            {#if m.demi_tour == null}
+            {#if m.demi_tour == null || m.charge}
               <button class="btn plein rouge" disabled={jeu.occupe} onclick={() => void intercepter(f.numero, m)}>
                 {remplir(ti.intercepter, { nom: nomFlotte(vue, f.numero) })}
               </button>
@@ -2304,7 +2304,7 @@
         {:else}
           <span class="flotte">{ti.aucune_flotte}</span>
         {/each}
-        <p class="aide">{m.demi_tour != null ? ti.demi_tour_aide : ti.aide}</p>
+        <p class="aide">{m.charge ? ti.retour_charge_aide : m.demi_tour != null ? ti.demi_tour_aide : ti.aide}</p>
       {:else if fiche.pilleurTrain}
         <!-- D957 : couper la route d'un pilleur de train. -->
         {@const p = fiche.pilleurTrain}

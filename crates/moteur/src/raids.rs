@@ -37,6 +37,11 @@ pub struct RaidEnRoute {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional, type = "number")]
     pub demi_tour: Option<i64>,
+    /// D1135 : le retour chargé du pillard après son raid (un demi-tour pris à l'arrivée, au pas de la flotte chargée) :
+    /// il se poursuit et se tend des embuscades comme à l'aller.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub charge: bool,
 }
 
 /// D851 : la première de mes flottes qui a eu ce pillard (parti de `depuis`) dans son rayon de détection, de son
@@ -203,6 +208,7 @@ pub fn partir(
         depart: maintenant,
         arrivee,
         demi_tour: None,
+        charge: false,
     });
     Ok(arrivee)
 }
@@ -499,9 +505,19 @@ pub fn subir(d: &Donnees, etat: &mut EtatBase, combat: &Combat) {
     garder(d, etat, combat, Camp::Defenseur);
 }
 
-/// La flotte de l'assaillant revient de son raid : blessée, chargée de son pillage, de retour en
-/// escale ; à 0 %, sa soute perdue, elle est rapatriée à la base (D40).
-pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
+/// La flotte de l'assaillant revient de son raid : blessée, chargée de son pillage ; à 0 %, sa soute perdue, elle est
+/// rapatriée à la base (D40). D1135 (Jonathan, 16/12, Q-K74 : « quand il rentre chez lui son vaisseau est plus lourd,
+/// chargé de minerai volé, donc il vole un peu moins vite ; s'il ne se fait pas intercepter il rentre ») : avec un
+/// pillage et son escale `escale`, elle y rentre au pas de la flotte chargée (la charge la ralentit, D671), et peut être
+/// interceptée en route ; sinon elle est tout de suite en escale.
+pub fn mener(
+    d: &Donnees,
+    etat: &mut EtatBase,
+    numero: usize,
+    combat: &Combat,
+    escale: Option<Point>,
+) {
+    let tutoriel = etat.tutoriel;
     let Some(issue) = &combat.raid else {
         return;
     };
@@ -525,10 +541,29 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
         for (objet, quantite) in &issue.pille {
             *flotte.soute.entry(objet.clone()).or_insert(0.0) += quantite;
         }
+        let vitesse = flotte.vitesse_u_s(d, tutoriel).max(1e-6);
+        let charge = kg_pille(d, &issue.pille) > 1e-6;
         if let Some(saut) = flotte.saut.as_mut() {
-            saut.raid = None;
+            match (escale, saut.raid.as_mut()) {
+                (Some(depuis), Some(raid)) if charge => {
+                    let duree =
+                        ((trajets::distance(depuis, raid.point) / vitesse).ceil() as i64).max(1);
+                    raid.depart = combat.instant - duree;
+                    raid.arrivee = combat.instant;
+                    raid.demi_tour = Some(combat.instant);
+                    raid.charge = true;
+                }
+                _ => saut.raid = None,
+            }
         }
     }
+    let retour = etat
+        .flottes
+        .get(numero)
+        .and_then(|f| f.saut.as_ref())
+        .and_then(|s| s.raid.as_ref())
+        .filter(|r| r.charge)
+        .map(RaidEnRoute::fin);
     etat.tx += issue.prime_tx;
     let raconte = crate::journal::Evenement::RaidMene {
         flotte: numero,
@@ -536,6 +571,7 @@ pub fn mener(d: &Donnees, etat: &mut EtatBase, numero: usize, combat: &Combat) {
         pille_kg: kg_pille(d, &issue.pille),
         flotte_detruite: combat.flotte_detruite,
         prime_tx: issue.prime_tx,
+        retour,
     };
     crate::journal::noter(etat, combat.instant, raconte);
     garder(d, etat, combat, Camp::Assaillant);
@@ -677,11 +713,47 @@ mod tests {
         assert!(base.stock("ferrite") < ferrite);
         assert!((base.degats_pct - (100.0 - issue.base_apres_pct)).abs() < 1e-9);
         let mut assaillant = EtatBase::neuve(1_000);
-        assaillant.flottes.push(flotte);
-        mener(donnees(), &mut assaillant, 0, &combat);
+        assaillant.flottes.push(flotte.clone());
+        mener(donnees(), &mut assaillant, 0, &combat, None);
         let soute: f64 = assaillant.flottes[0].soute.values().sum();
         assert!(soute > 0.0);
         assert!(assaillant.flottes[0].escale(5_000).is_some());
+        // D1135 : avec son escale, la flotte chargée y rentre au pas de la charge, et n'y est qu'à la fin du retour.
+        let point = base.position(ici);
+        let depuis = ici.carte.villes["cendrelune"];
+        let mut charge = EtatBase::neuve(1_000);
+        let mut f = flotte.clone();
+        let vide = f.vitesse_u_s(donnees(), TUTO_LIBRE);
+        f.saut.as_mut().unwrap().raid = Some(RaidEnRoute {
+            base: "cible".into(),
+            nom: "Cible".into(),
+            point,
+            depart: 1_000,
+            arrivee: combat.instant,
+            demi_tour: None,
+            charge: false,
+        });
+        charge.flottes.push(f);
+        mener(donnees(), &mut charge, 0, &combat, Some(depuis));
+        let raid = charge.flottes[0]
+            .saut
+            .as_ref()
+            .unwrap()
+            .raid
+            .clone()
+            .unwrap();
+        assert!(raid.charge);
+        assert_eq!(raid.demi_tour, Some(combat.instant));
+        let a_vide = trajets::distance(depuis, point) / vide;
+        assert!(
+            (raid.fin() - combat.instant) as f64 > a_vide,
+            "la charge ralentit"
+        );
+        assert_eq!(raid.position(depuis, combat.instant), point);
+        assert!(trajets::distance(raid.position(depuis, raid.fin()), depuis) < 1e-6);
+        assert!(charge.flottes[0].escale(raid.fin() - 1).is_none());
+        rentrer(&mut charge, 0);
+        assert!(charge.flottes[0].escale(raid.fin()).is_some());
     }
 
     #[test]
@@ -909,6 +981,7 @@ mod tests {
             depart: 0,
             arrivee: 1000,
             demi_tour: None,
+            charge: false,
         };
         let buggy = |position| {
             let mut f = Flotte::vide(position);

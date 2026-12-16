@@ -264,7 +264,7 @@ pub async fn raider(
     // Le délai par assaillant (D35), sauf pendant la fenêtre d'un train en cours.
     let r = regles();
     let dernier: Option<i64> = sqlx::query_scalar(
-        "select max(arrivee) from raids where attaquant = $1 and cible = $2 and resolu",
+        "select max(arrivee) from raids where attaquant = $1 and cible = $2 and resolu and not retour",
     )
     .bind(moi.0)
     .bind(cible.0)
@@ -1037,7 +1037,32 @@ async fn resoudre_un(etat: &Etat, id: i64) -> Resultat<()> {
     }
     let tombee = issue.tombee;
     moteur::raids::subir(ici, &mut base_c, &combat);
-    moteur::raids::mener(base_a.donnees(), &mut base_a, n, &combat);
+    // D1135 : chargé de son pillage, le pillard rentre à son escale ; ce retour est un raid de plus, interceptable.
+    let escale = base_a
+        .flottes
+        .get(n)
+        .and_then(|f| f.saut.as_ref())
+        .and_then(|s| ici.carte.villes.get(&s.ville).copied());
+    moteur::raids::mener(base_a.donnees(), &mut base_a, n, &combat, escale);
+    let retour = base_a
+        .flottes
+        .get(n)
+        .and_then(|f| f.saut.as_ref())
+        .and_then(|s| s.raid.as_ref())
+        .filter(|r| r.charge)
+        .map(|r| (r.depart, r.fin()));
+    if let Some((depart_retour, fin_retour)) = retour {
+        sqlx::query(
+            "insert into raids (attaquant, flotte, cible, depart, arrivee, retour) values ($1, $2, $3, $4, $5, true)",
+        )
+        .bind(attaquant)
+        .bind(flotte)
+        .bind(cible)
+        .bind(depart_retour)
+        .bind(fin_retour)
+        .execute(&mut *transaction)
+        .await?;
+    }
     // L'Effort de Guerre (D699) : un raid réussi prend un drapeau ; une flotte à 0 % perd les siens.
     if combat.flotte_detruite {
         crate::effort::rendre(&mut transaction, a.0, n).await?;
@@ -1145,6 +1170,10 @@ pub struct Menace {
     #[ts(optional, type = "number")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub demi_tour: Option<i64>,
+    /// D1135 : il rentre chargé de son raid : on peut encore l'intercepter.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub charge: bool,
     /// Le nombre de véhicules du pillard.
     pub vehicules: usize,
     /// La prime qui reste sur sa tête chez nous (D673), en TX : l'intercepter la rapporte toute.
@@ -1342,6 +1371,7 @@ pub async fn menaces(State(etat): State<Etat>, connecte: Connecte) -> Resultat<J
             depart: raid.depart,
             arrivee: raid.arrivee,
             demi_tour: raid.demi_tour,
+            charge: raid.charge,
             vehicules,
             prime_tx,
             poursuivants: poursuivants

@@ -305,8 +305,8 @@ export function lire(vue: VueBase, m: Message): Ligne {
       // La flotte revient de son raid (D685) ; la prime d'un pillard raidé (D673).
       const valeurs = { nom: nomFlotte(vue, q.flotte), cible: q.cible, kg: poids(q.pille_kg) };
       const texte = remplir(
-        q.flotte_detruite ? tj.raid_mene_detruite : q.pille_kg > 1e-6 ? tj.raid_mene_pille : tj.raid_mene,
-        valeurs,
+        q.flotte_detruite ? tj.raid_mene_detruite : q.retour != null ? tj.raid_mene_retour : q.pille_kg > 1e-6 ? tj.raid_mene_pille : tj.raid_mene,
+        { ...valeurs, temps: duree(Math.max(0, (q.retour ?? m.instant) - m.instant)) },
       );
       return ligne(
         tj.raid,

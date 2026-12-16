@@ -266,6 +266,10 @@ pub enum Evenement {
         flotte_detruite: bool,
         #[ts(type = "number")]
         prime_tx: i64,
+        /// D1135 : l'heure où la flotte chargée sera de retour à son escale.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional, type = "number")]
+        retour: Option<i64>,
     },
     /// Effort de Guerre (D699) : le raid a pris un drapeau ; il voyage dans la soute jusqu'à la base.
     DrapeauPris {

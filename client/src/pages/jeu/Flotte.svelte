@@ -342,7 +342,7 @@
           {@const planete = planetes[jeu.catalogue!.metropole.planete.find((p) => p.villes.includes(ville))?.id ?? ''] ?? ''}
           {#if flotte.saut.raid?.demi_tour != null}
             <!-- Demi-tour (D693) : elle rentre à son escale. -->
-            {remplir(ts.statut_demi_tour, { ville: nomVille(ville) })}
+            {remplir(flotte.saut.raid.charge ? ts.statut_retour_charge : ts.statut_demi_tour, { ville: nomVille(ville) })}
             <b>{rebours(Math.max(0, 2 * flotte.saut.raid.demi_tour - flotte.saut.raid.depart - vue.maintenant))}</b>
           {:else if flotte.saut.raid}
             {remplir(ts.statut_raid, { nom: flotte.saut.raid.nom, planete })}

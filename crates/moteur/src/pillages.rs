@@ -456,6 +456,7 @@ pub fn rattraper(
         depart: pillage.depart,
         arrivee: pillage.rencontre,
         demi_tour: None,
+        charge: false,
     };
     crate::interceptions::rencontre(d, etat, numero, depuis, &raid, maintenant)
 }

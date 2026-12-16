@@ -122,7 +122,7 @@
   <section class="saut">
     <header>
       <h3>{t.titre}</h3>
-      {#if raid}<span class="badge rouge">{raid.demi_tour != null ? t.en_demi_tour : t.en_raid}</span>
+      {#if raid}<span class="badge rouge">{raid.charge ? t.retour_charge : raid.demi_tour != null ? t.en_demi_tour : t.en_raid}</span>
       {:else if flotte.saut && !ici}<span class="badge">{flotte.saut.iris ? t.dans_iris : t.en_vol}</span>{/if}
       {#if ici}<span class="badge vert">{t.en_escale}</span>{/if}
     </header>

@@ -812,6 +812,7 @@ fn vu(
         depart: p.depart,
         arrivee: p.rencontre,
         demi_tour: None,
+        charge: false,
     };
     if moi.is_some_and(|m| {
         moteur::raids::vu_par_mes_flottes(ici, m, depuis, &route, instant).is_some()

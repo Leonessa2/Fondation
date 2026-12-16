@@ -1143,6 +1143,8 @@
       est bas et plus la flotte est en forme, plus on emporte), au plus {nombre(c.flottes.combat.raid.plafond_pillage_pct)} % du stock
       pour tout le train. Base à 0 % à la fin de la minute : les <b>forces de sécurité</b> de la planète la tiennent
       {nombre(c.flottes.combat.raid.securisee_s / 3600)} h et mettent à 0 % toute flotte qui arrive.
+      <b>Retour chargé</b> (D1135) : le pillard qui a pillé rentre à son escale, ralenti par le minerai volé ; en route, on peut
+      encore lui couper la route ou l’attendre en embuscade (mis à 0 %, il perd tout). Arrivé à l’escale, il peut sauter chez lui.
     </p>
 
     <h3 id="wiki-reseaux">Réseaux de la Capitale (D697, D860)</h3>

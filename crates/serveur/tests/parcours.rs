@@ -2105,9 +2105,17 @@ async fn un_raid_entre_planetes_pille_et_met_une_prime(base: PgPool) {
     assert_eq!(pnn["cible"], "Avant-poste de Tom");
 
     // Ilsa revient en escale, la soute pleine ; Tom voit sa tête mise à prix.
+    // D1135 : chargée de son pillage, elle rentre d'abord à son escale, au pas de la charge (interceptable en route).
     let ilsa_apres = lire(ilsa.clone()).await;
     let f0 = &ilsa_apres.corps["etat"]["flottes"][0];
-    assert!(f0["saut"].get("raid").is_none());
+    assert_eq!(f0["saut"]["raid"]["charge"], true, "{f0:?}");
+    sqlx::query("update raids set arrivee = depart where retour and not resolu")
+        .execute(&base)
+        .await
+        .unwrap();
+    let ilsa_apres = lire(ilsa.clone()).await;
+    let f0 = &ilsa_apres.corps["etat"]["flottes"][0];
+    assert!(f0["saut"].get("raid").is_none(), "{f0:?}");
     assert!(f0["soute"]["ferrite"].as_f64().unwrap() > 0.0);
     let pillards = banc
         .appel(Method::GET, "/api/pillards", None, Some(&tom))

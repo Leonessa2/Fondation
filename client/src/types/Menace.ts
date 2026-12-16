@@ -25,6 +25,10 @@ depuis: [number, number], point: [number, number], depart: number, arrivee: numb
  */
 demi_tour?: number, 
 /**
+ * D1135 : il rentre chargé de son raid : on peut encore l'intercepter.
+ */
+charge?: boolean, 
+/**
  * Le nombre de véhicules du pillard.
  */
 vehicules: number, 

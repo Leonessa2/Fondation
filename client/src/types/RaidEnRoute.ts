@@ -15,4 +15,9 @@ nom: string, point: [number, number], depart: number, arrivee: number,
 /**
  * L'instant où la flotte a fait demi-tour (D693, D43) : elle rentre à son escale, au même pas.
  */
-demi_tour?: number, };
+demi_tour?: number, 
+/**
+ * D1135 : le retour chargé du pillard après son raid (un demi-tour pris à l'arrivée, au pas de la flotte chargée) :
+ * il se poursuit et se tend des embuscades comme à l'aller.
+ */
+charge?: boolean, };
