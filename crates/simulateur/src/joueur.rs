@@ -939,13 +939,14 @@ fn investir(
             true,
         );
     }
-    // 2. Un androïde (500 TX, 2 CPU) quand des robots attendent du CPU.
+    // 2. Un androïde (500 TX, 2 CPU) quand des robots attendent du CPU ; D1143 : ou dès que le CPU est plein (monter un
+    //    bâtiment d'une tranche de niveaux en demande : sans lui, le joueur restait bloqué des semaines).
     let personnel = d
         .production
         .commandement
         .places_personnel(etat.niveau(IdBatiment::Commandement));
     let robots_sans_cpu = etat.foreuse.robots.len() as f64 > b.robots_actifs as f64;
-    if (robots_sans_cpu || (cpu_libre < 1 && robots_gen1 < places))
+    if (robots_sans_cpu || cpu_libre < 1)
         && etat.commandement.personnel.len() < personnel
         && !en_route(etat, "androide_1")
         && etat.tx >= 500 + RESERVE_TX
@@ -1015,6 +1016,29 @@ fn investir(
         );
     }
 
+    // D1143 : les plaques et le fil chez AstroCasse quand les améliorations des deux prochains niveaux en attendent, avec
+    // au plus la moitié des TX au-dessus de la réserve (le reste paie les améliorations).
+    for objet in ["plaque", "fil"] {
+        let manque = (besoin_materiau(d, etat, objet) - etat.stock(objet)).ceil();
+        let Some(prix) = d.article_achat(objet).and_then(|a| a.achat) else {
+            continue;
+        };
+        let budget = (etat.tx - RESERVE_TX).max(0) as f64 / 2.0;
+        let q = manque.min((budget / prix).floor());
+        if q >= 1.0 && !en_route(etat, objet) {
+            j.essai(
+                etat,
+                &Action::Acheter {
+                    objet: objet.into(),
+                    quantite: q,
+                    ville: None,
+                },
+                t,
+                true,
+            );
+        }
+    }
+
     // 4. Les améliorations : les utiles d'abord (dans l'ordre du profil s'il en donne un), puis les autres quand
     //    les TX débordent. Le premier refus de la plus urgente est noté : c'est ce qui bloque le joueur.
     let mut note = false;
@@ -1049,11 +1073,15 @@ fn investir(
                 .all(|m| m.objet == "lingot_fer" || etat.stock(&m.objet) >= m.quantite)
         });
         let manque_energie = b.demande_mw > b.centrale.net_mw * 1.1 && centrale_libre;
+        // D1143 : et le Commandement, qui donne le CPU que la Centrale demande à chaque tranche de niveaux (sinon le
+        // joueur restait bloqué : la Centrale attendait du CPU, le Commandement n'était jamais monté).
         let liste: Vec<IdBatiment> = if manque_energie {
-            liste
+            let mut l: Vec<IdBatiment> = liste
                 .into_iter()
                 .filter(|id| *id == IdBatiment::Centrale)
-                .collect()
+                .collect();
+            l.push(IdBatiment::Commandement);
+            l
         } else {
             liste
         };

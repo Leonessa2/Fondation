@@ -452,6 +452,12 @@
       {/each}
     </div>
     <p class="note">
+      <b>Matériaux des niveaux</b> (D1143) : {c.batiments.materiau.map((m) => `${nomObjet(m.objet).toLowerCase()} dès le niveau ${m.depuis_niveau}`).join(', ')}. Les lingots
+      viennent de la Fonderie ; les plaques et le fil, des épaves, des trésors des tempêtes, des Workers (Façonneuse, Comptoir)
+      ou d’AstroCasse, qui vend sa récupération cher :
+      {c.metropole.article.filter((a) => a.compagnie === 'astrocasse' && (a.objet === 'plaque' || a.objet === 'fil')).map((a) => `${nomObjet(a.objet).toLowerCase()} ${nombre(a.achat ?? 0)} TX`).join(', ')}.
+    </p>
+    <p class="note">
       <b>Places de bâtiments</b> (D855) : {c.batiments.regles.places_base} places au départ, une de plus tous les
       {c.batiments.regles.places_niveaux} niveaux du Commandement. Les bâtiments <b>préinstallés</b> y comptent et ne se désinstallent pas.
       La Fonderie, le Recycleur, l’Atelier et la Bourse s’achètent <b>en kit</b> chez Agency, à la Métropole (D984 : l’Office des bâtiments de la Capitale n’existe plus) ; la Façonneuse, le Constructeur et le Fusionneur sont des
@@ -1111,7 +1117,7 @@
       Worker (D741). Le <b>Centre de Recyclage</b> n’enlève que les déchets ({c.recyclage.enleve.map((o) => nomObjet(o)).join(', ')}, {nombre(c.recyclage.enlevement_kg_tx, 1)} TX le kg) ;
       la ferraille se vend chez Sellr, et le contrôleur de la Capitale la compte toujours comme déchet gardé à la base (D750, D858).
       À l’inspection de la base, le contrôleur suppose {nombre(c.capitale.inspection.taux_roche, 1)} kg de déchets par kg de roche brute
-      vendue et {nombre(c.capitale.inspection.taux_raffine, 1)} kg par kg de minerai raffiné ; il en tolère {nombre(c.capitale.inspection.tolerance_pct)} %
+      vendue et {nombre(c.capitale.inspection.taux_raffine, 2)} kg par kg de minerai raffiné ; il en tolère {nombre(c.capitale.inspection.tolerance_pct)} %
       de moins (D658, D934).
       <b>Agency</b> ne reprend aucun équipement de colonie (D1128 : c’est une autre entreprise) : l’occasion se cède au Centre de Recyclage. <b>Repair</b> facture {nombre(c.metropole.repair.tx_par_point, 2)} TX
       le point, arrondi au TX inférieur (le tutoriel laisse donc 1 TX après la réparation). Plus la base est grosse (la

@@ -260,6 +260,20 @@ objet = "fil"
 compagnie = "sellr"
 vente = 9.2
 
+# D1143 (équilibrage, simulateur sur 90 jours) : AstroCasse vend des plaques et du fil de récupération, cher (plus de deux
+# fois ce que Sellr en donne). Sans eux, personne n'atteint le Commandement 25 (il faut environ 900 plaques et 550 fils),
+# donc personne ne devient Worker, seule ligue qui en fabrique : les joueurs assidus plafonnaient dès le jour 15 avec des
+# dizaines de milliers de TX sans emploi. Les Workers restent moins chers au Comptoir. PROVISOIRE (Q-K224) : les prix.
+[[article]]
+objet = "plaque"
+compagnie = "astrocasse"
+achat = 15.0
+
+[[article]]
+objet = "fil"
+compagnie = "astrocasse"
+achat = 25.0
+
 # Le minerai exotique de la planète, racheté chez soi au cours plancher (D283) : 1,5 TX/kg. Sur une
 # autre planète, l'article prend le nom de son exotique.
 [[article]]

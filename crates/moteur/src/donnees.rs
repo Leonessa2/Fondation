@@ -1706,6 +1706,16 @@ impl Donnees {
         self.metropole.articles.iter().find(|a| a.objet == objet)
     }
 
+    /// L'article qu'on achète (D1143 : la plaque est rachetée par Sellr et vendue par AstroCasse) : le premier qui a un
+    /// prix d'achat, sinon le premier tout court.
+    pub fn article_achat(&self, objet: &str) -> Option<&Article> {
+        self.metropole
+            .articles
+            .iter()
+            .find(|a| a.objet == objet && a.achat.is_some())
+            .or_else(|| self.article(objet))
+    }
+
     /// Ce que cette compagnie-là donne de cet objet.
     pub fn rachat(&self, objet: &str, compagnie: &str) -> Option<f64> {
         self.metropole

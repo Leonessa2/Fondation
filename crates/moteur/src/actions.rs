@@ -3163,7 +3163,7 @@ fn appliquer(
             quantite,
         } => {
             let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
-            let prix = d.article(objet).and_then(|a| a.achat);
+            let prix = d.article_achat(objet).and_then(|a| a.achat);
             if !quantite_valide(*quantite) || (!fiche.vrac && quantite.fract() != 0.0) {
                 return Err(Refus::QuantiteInvalide);
             }
@@ -3841,7 +3841,7 @@ fn appliquer(
             ville,
         } => {
             let fiche = d.objet(objet).ok_or(Refus::PasEnVente)?;
-            let article = d.article(objet).ok_or(Refus::PasEnVente)?;
+            let article = d.article_achat(objet).ok_or(Refus::PasEnVente)?;
             let prix = article.achat.ok_or(Refus::PasEnVente)?;
             if article.ligue.is_some() && article.ligue != etat.ligue {
                 return Err(Refus::ReserveLigue);

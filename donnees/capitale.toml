@@ -31,7 +31,9 @@ dechets = ["scories", "ferraille"]
 taux_roche = 0.2
 # D934 (Jonathan, 11/12, Q-K118 : « le contrôleur attend 0,8 kg par kg, mais avec une marge d'erreur ») : la
 # Raffinerie laisse environ 0,87 kg de déchets par kg (avant : 1 kg attendu, un joueur honnête était à l'amende).
-taux_raffine = 0.8
+# D1143 : depuis D1107, la roche brute (seule roche) ne laisse que 5 % de scories, soit 0,053 kg par kg vendu : le
+# contrôleur attend 0,05 kg par kg (à 0,8, tout joueur honnête était à l'amende). PROVISOIRE (Q-K224).
+taux_raffine = 0.05
 tolerance_pct = 10.0
 amende_kg_tx = 1.0
 amende_dechets_min_tx = 150

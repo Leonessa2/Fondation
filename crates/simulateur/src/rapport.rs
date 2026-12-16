@@ -303,10 +303,10 @@ fn constats_regles(d: &Donnees) -> Vec<String> {
         let source = match m.objet.as_str() {
             "lingot_fer" => "la Fonderie (kit à acheter, 4000 TX)",
             "plaque" => {
-                "les épaves trouvées en Buggy (et la Façonneuse, réservée à la ligue Worker)"
+                "AstroCasse (15 TX, D1143), les épaves trouvées en Buggy (et la Façonneuse, réservée à la ligue Worker)"
             }
             "fil" => {
-                "les trésors des tempêtes seulement (et la Façonneuse, réservée à la ligue Worker)"
+                "AstroCasse (25 TX, D1143), les trésors des tempêtes (et la Façonneuse, réservée à la ligue Worker)"
             }
             _ => continue,
         };
