@@ -21,4 +21,8 @@ par_region: boolean,
 /**
  * D937 : un chantier par région qui n'existe pas dans la région de la Capitale (le Port des Métropoles).
  */
-sans_capitale: boolean, niveau: Array<NiveauChantier>, };
+sans_capitale: boolean, 
+/**
+ * D1138 : un bâtiment des villes (Port, Remparts) : il se monte ville par ville, pas Superviseur par Superviseur.
+ */
+par_ville: boolean, niveau: Array<NiveauChantier>, };

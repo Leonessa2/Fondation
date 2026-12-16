@@ -78,6 +78,8 @@ quantite = 150.0
 # de toute la région (10 au départ, 100 au plus : 9 projets), l'effet gagne effet_par_niveau par projet. Les usines
 # de la Capitale restent un seul chantier pour la planète. Prix PROVISOIRES (Q-K148) : 10 000 à 260 000 TX, et du
 # quart à quatre fois l'ancienne première quantité.
+# D1138 (Jonathan, 16/12, Q-K125, Q-K147, Q-K148 : « une région par Superviseur ») : les régions sont celles des
+# Superviseurs ; le Port et les Remparts, bâtiments des villes (par_ville), se montent ville par ville.
 
 # Bastions · Dépôt : sa capacité (carburant, plaques), en % de celle de front.toml.
 [[chantier]]
@@ -583,6 +585,7 @@ objet = "fil"
 effet_base = 0.0
 effet_par_niveau = 5.0
 par_region = true
+par_ville = true
 sans_capitale = true
 
 
@@ -629,6 +632,7 @@ objet = "plaque"
 effet_base = 100.0
 effet_par_niveau = 20.0
 par_region = true
+par_ville = true
 
 
 [[chantier.niveau]]

@@ -2659,18 +2659,23 @@ pub async fn chantiers(State(etat): State<Etat>, connecte: Connecte) -> Resultat
             .into_iter()
             .map(move |(cle, region)| (fiche, cle, region))
     });
+    // D1138 : une région par Superviseur, soit plus de 200 cartes : les contributeurs en une seule requête.
+    let comptes: Vec<(String, i32, i64)> = sqlx::query_as(
+        "select chantier, niveau, count(distinct base_id) from chantier_dons where planete = $1 \
+         group by chantier, niveau",
+    )
+    .bind(&planete)
+    .fetch_all(&mut *connexion)
+    .await?;
+    let comptes: std::collections::HashMap<(String, i32), i64> =
+        comptes.into_iter().map(|(c, n, k)| ((c, n), k)).collect();
     for (fiche, cle, region) in cartes {
         let a = avancement.get(&cle).copied().unwrap_or_default();
         let besoin = fiche.besoin(a.niveau);
-        let contributeurs: i64 = sqlx::query_scalar(
-            "select count(distinct base_id) from chantier_dons \
-             where planete = $1 and chantier = $2 and niveau = $3",
-        )
-        .bind(&planete)
-        .bind(&cle)
-        .bind(i32::try_from(a.niveau).unwrap_or(i32::MAX))
-        .fetch_one(&mut *connexion)
-        .await?;
+        let contributeurs = comptes
+            .get(&(cle.clone(), i32::try_from(a.niveau).unwrap_or(i32::MAX)))
+            .copied()
+            .unwrap_or(0);
         let niveau_max = u32::try_from(fiche.niveaux.len()).unwrap_or(u32::MAX);
         vues.push(ChantierVue {
             id: cle,

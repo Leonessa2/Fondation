@@ -222,10 +222,12 @@ pub fn niveau_structure(d: &Donnees, niveaux: &Niveaux, sorte: &str, region: &st
 /// Superviseur répare au niveau de son Globe, une Métropole ou la Capitale au niveau de ses Remparts ; D937 : ceux de
 /// sa région.
 pub fn regles_structure(d: &Donnees, niveaux: &Niveaux, rang: usize) -> ReglesSuperviseurs {
-    let region = crate::superviseurs::structures(d).get(rang).map_or_else(
-        || crate::regions::CAPITALE.to_string(),
-        |(_, p)| crate::regions::de_point(d, *p),
-    );
+    // D1138 : un Superviseur a sa région ; une Métropole ou la Capitale, sa ville (ses Remparts, son Port).
+    let region = match crate::superviseurs::structures(d).get(rang) {
+        Some(_) if rang < d.carte.superviseurs.len() => crate::regions::id_region(rang),
+        Some((_, p)) => crate::regions::ville_de_point(d, *p),
+        None => crate::regions::CAPITALE.to_string(),
+    };
     if rang < d.carte.superviseurs.len() {
         return regles_superviseurs(d, niveaux, &region);
     }

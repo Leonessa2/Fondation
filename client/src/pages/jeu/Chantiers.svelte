@@ -9,7 +9,8 @@
   import { agir, jeu, nomObjet } from '../../lib/base.svelte';
   import { chanceReperage, niveauRadar, niveauRegion, RADAR } from '../../lib/batimentsEtat';
   import { dureeJeuReel, nombre, remplir } from '../../lib/format';
-  import { chantierDe, nomRegion } from '../../lib/regions';
+  import { chantierDe, nomRegion, rangRegion, regionDe, regions } from '../../lib/regions';
+  import type { Point } from '../../lib/carte';
   import sRadars from '../../images/s_radars_sup.jpg';
   import sVers from '../../images/s_sup_vers.jpg';
   import { BANNIERES, IMAGES as IMG } from '../../lib/images';
@@ -56,13 +57,18 @@
   const planete = $derived((textes.jeu.planetes as Record<string, string>)[jeu.planete] ?? jeu.planete);
 
   let donnees = $state<Chantiers | null>(null);
+  // D1138 : une région par Superviseur, soit plus de 200 cartes : on montre celles d'une région à la fois (celle de la
+  // base d'abord), avec les chantiers de toute la planète et ceux des villes.
+  const maRegion = $derived(regionDe(vue.base as Point));
+  let choisie = $state<string | null>(null);
+  const regionChoisie = $derived(choisie ?? maRegion);
   const groupes = $derived.by(() => {
-    const tous = donnees?.chantiers ?? [];
+    const tous = (donnees?.chantiers ?? []).filter((c) => c.region == null || rangRegion(c.region) == null || c.region === regionChoisie);
     return ORDRE.map((k) => ({
           k,
           liste: tous
             .filter((c) => categorie(c) === k)
-            .sort((a, b) => (a.region ?? '').localeCompare(b.region ?? '')),
+            .sort((a, b) => (a.region ?? '').localeCompare(b.region ?? '', 'fr', { numeric: true })),
         })).filter((g) => g.liste.length > 0);
   });
   let erreur = $state(false);
@@ -142,6 +148,14 @@
         <b class="mono">{donnees.rang ? remplir(t.rang_n, { n: donnees.rang }) : '—'}</b>
       </span>
       <span class="intro">{t.intro}</span>
+      <label class="choix-region">
+        <span class="lbl">{textes.jeu.regions.choisir}</span>
+        <select value={regionChoisie} onchange={(e) => (choisie = e.currentTarget.value)}>
+          {#each regions() as r (r)}
+            <option value={r}>{r === maRegion ? remplir(textes.jeu.regions.ma_region, { nom: nomRegion(r) }) : nomRegion(r)}</option>
+          {/each}
+        </select>
+      </label>
     </section>
 
     {#each groupes as g (g.k)}
@@ -248,6 +262,14 @@
   .mono {
     font: 12px var(--mono);
     color: #8fb0d3;
+  }
+  .choix-region {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .choix-region select {
+    min-height: 34px;
   }
   .civisme {
     display: flex;

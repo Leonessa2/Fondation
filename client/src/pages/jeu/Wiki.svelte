@@ -976,8 +976,8 @@
       seulement en ligne de vue depuis leur antenne : les montagnes cachent ce qui est derrière elles (sur 15 km au plus) ; une flotte
       aérienne vole à 3 000 m, plus haut au-dessus des sommets, et se cache moins qu’une flotte au sol. Une flotte d’une autre planète
       qu’un Superviseur en service a en vue a une chance d’être repérée, tirée une fois par Superviseur et par passage, selon le
-      <b>Radar</b> du Superviseur (D936) : la planète est divisée en <b>régions</b>, une par ville (la Capitale et chaque Métropole), et chaque
-      Superviseur est de la région de la ville la plus proche. Le Radar de tous les Superviseurs d’une région part du niveau
+      <b>Radar</b> du Superviseur (D936) : la planète est divisée en <b>régions</b>, une par Superviseur (D1138) ; une base ou un bastion est de la région du
+      Superviseur le plus proche. Le Radar de tous les Superviseurs d’une région part du niveau
       {c.flottes.combat.sabotage.radar_depart} ({pourcent(c.flottes.combat.sabotage.reperage_pct)}) ; chaque projet « Radars des Superviseurs » financé
       à la Capitale pour cette région le monte de {c.flottes.combat.sabotage.radar_par_projet} niveaux, jusqu’au niveau
       {c.flottes.combat.sabotage.radar_max} ({pourcent(c.flottes.combat.sabotage.reperage_max_pct)} : il reste toujours une chance d’échapper). Le
@@ -1252,8 +1252,8 @@
     </p>
     <p class="note" id="wiki-batiments-etat">
       <b>Bâtiments d’État</b> (D891) : les Superviseurs et les bastions sont faits de bâtiments, comme une base. Chacun a un
-      <b>niveau</b>, celui de sa <b>région</b> (D937 : la Capitale et chaque Métropole ont la leur ; un bastion ou un
-      Superviseur est de la région de la ville la plus proche). Il part du niveau {c.flottes.combat.sabotage.radar_depart} et
+      <b>niveau</b>, celui de sa <b>région</b> (D1138 : une région par Superviseur ; un bastion est de la région du Superviseur le plus proche ; le Port
+      et les Remparts se montent ville par ville). Il part du niveau {c.flottes.combat.sabotage.radar_depart} et
       gagne {c.flottes.combat.sabotage.radar_par_projet} niveaux à chaque <b>projet</b> de la Capitale (Chantiers) dans cette
       région, que les colons financent ensemble, jusqu’au niveau {c.flottes.combat.sabotage.radar_max} : un projet améliore le
       même bâtiment de tous les bastions ou de tous les Superviseurs de la région. Le niveau donne la place (ce qu’on peut y
@@ -1267,7 +1267,7 @@
       sur un Superviseur ouvre sa page : ses bâtiments, les marchandises en transit chez lui, les taxes prélevées sur 24 h.
       Capitale (D892) : chaque <b>usine</b> (Centrale, Station des eaux, Usine à gaz, Arsenal, Raffinerie) a son niveau, le même
       pour toute la planète (un projet par niveau), qui augmente sa production (moins de délestage, plus de lots pour les
-      bastions) ; ses <b>Remparts</b>, comme ceux des Métropoles, accélèrent la réparation après un sabotage (par région).
+      bastions) ; ses <b>Remparts</b>, comme ceux des Métropoles, accélèrent la réparation après un sabotage (ville par ville).
       Métropoles : le <b>Port des cargos</b> (un par Métropole) baisse les frais de port des cargos (ventes, achats,
       livraisons), en plus de ta ligue ; c’est celui de la Métropole la plus proche de ta base qui compte. <b>Essaim</b> : une couvée a ses Bâtiments-Couvée (Extracteur, Couveuse, Bassin
       génétique, Essaimoir, Frontière, D903), au niveau de la couvée ; eux grandissent tout seuls, un niveau tous les

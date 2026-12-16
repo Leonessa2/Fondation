@@ -9,6 +9,7 @@ Ordre : d'abord ce qui touche le travail en cours (le front et les unités), pui
 - **Q-K208 · Réparation des bastions (D1121).** Chaque point d'état coûte 1 500 plaques (la Capitale en envoie 200 / h) : ça te va ? Les autres infrastructures se réparent-elles en 6 à 9 h sans coût ? 500 plaques par jour et par joueur, bon repère ?
 - **Q-K209 · Soutien des structures (D1123).** Une prime ou du civisme pour le soutien d'un bastion ? Les soutiens défendent-ils aussi les Superviseurs contre les hordes ?
 - **Q-K210 · Chiffres de la Façonneuse (D1124).** Un cube = 1/16 kg ? D'où viennent les machines et les moules (enseigne ou Workers) ? Une coulée = un lingot ? Les temps des pièces ?
+- **Q-K218 · Prix des projets d’une région de Superviseur (D1138).** 23 régions au lieu de 4 : diviser les prix ?
 - **Q-K217 · Les premières de Prem’s (D1136).** Aujourd’hui : premier à mettre en service un type de véhicule. Quelles autres ?
 - **Q-K216 · Minerai repris au pillard (D1135).** Perdu, rendu à la colonie pillée, ou à l’intercepteur ?
 - **Q-K215 · Subvention des envois au front (D1134).** Remboursement total par le Trésor, ou rien à payer du tout ?

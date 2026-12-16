@@ -1714,22 +1714,26 @@ async fn le_parlement_montre_les_lois_de_la_session(base: PgPool) {
     assert_eq!(chantiers.statut, StatusCode::OK, "{:?}", chantiers.corps);
     assert_eq!(chantiers.corps["civisme"], 0);
     assert_eq!(chantiers.corps["rang"], 0);
-    // D936 : le Radar, une carte par région (la Capitale, puis les Métropoles).
-    assert_eq!(chantiers.corps["chantiers"][0]["id"], "radar@capitale");
-    assert_eq!(chantiers.corps["chantiers"][0]["region"], "capitale");
+    // D936 : le Radar, une carte par région ; D1138 : une région par Superviseur.
+    let sups = moteur::donnees::donnees().carte.superviseurs.len();
+    assert_eq!(chantiers.corps["chantiers"][0]["id"], "radar@sup0");
+    assert_eq!(chantiers.corps["chantiers"][0]["region"], "sup0");
     assert_eq!(chantiers.corps["chantiers"][0]["niveau"], 0);
     // D828 : le projet qui repousse les vers, au repos ; D891 : puis les huit bâtiments d'État ;
     // D892 : les cinq usines de la Capitale, le Port des Métropoles, les Remparts.
-    // D937 : les bâtiments des bastions et des Superviseurs, et les Remparts, une carte par région (4) ; le Port dans
-    // les trois régions des Métropoles ; les usines une fois.
-    assert_eq!(chantiers.corps["chantiers"].as_array().unwrap().len(), 49);
+    // D937 : les bâtiments des bastions et des Superviseurs, une carte par région ; D1138 : les Remparts une par ville
+    // (4), le Port dans les trois Métropoles ; les usines une fois.
     assert_eq!(
-        chantiers.corps["chantiers"][5]["id"],
-        "bastion_depot@capitale"
+        chantiers.corps["chantiers"].as_array().unwrap().len(),
+        sups * 9 + 1 + 5 + 3 + 4
     );
-    assert_eq!(chantiers.corps["chantiers"][4]["id"], "repousse_vers");
-    assert_eq!(chantiers.corps["chantiers"][4]["projet"], true);
-    assert!(chantiers.corps["chantiers"][4]
+    assert_eq!(
+        chantiers.corps["chantiers"][sups + 1]["id"],
+        "bastion_depot@sup0"
+    );
+    assert_eq!(chantiers.corps["chantiers"][sups]["id"], "repousse_vers");
+    assert_eq!(chantiers.corps["chantiers"][sups]["projet"], true);
+    assert!(chantiers.corps["chantiers"][sups]
         .get("actif_reste_s")
         .is_none());
     let mauvais = banc

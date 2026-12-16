@@ -44,6 +44,9 @@ pub struct FicheChantier {
     /// D937 : un chantier par région qui n'existe pas dans la région de la Capitale (le Port des Métropoles).
     #[serde(default)]
     pub sans_capitale: bool,
+    /// D1138 : un bâtiment des villes (Port, Remparts) : il se monte ville par ville, pas Superviseur par Superviseur.
+    #[serde(default)]
+    pub par_ville: bool,
     #[serde(rename = "niveau")]
     pub niveaux: Vec<NiveauChantier>,
 }
@@ -99,7 +102,10 @@ impl FicheChantier {
         if !self.par_region {
             return Vec::new();
         }
-        crate::regions::regions(d)
+        if !self.par_ville {
+            return crate::regions::regions(d);
+        }
+        crate::regions::villes(d)
             .into_iter()
             .filter(|r| !(self.sans_capitale && r == crate::regions::CAPITALE))
             .collect()

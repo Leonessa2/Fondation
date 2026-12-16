@@ -198,3 +198,20 @@ l'objet ») — maquette v38, version 1797434418-12f7 :
 - **Assembleuse, pince** :
   - les doigts se ferment sur le bord de la pièce (rayon de la pièce plus épaisseur du doigt) et ne la traversent plus ;
   - ils descendent juste ce qu'il faut : le haut du corps, la tranche du couvercle.
+
+**D1210 · 16/12/2026 · Finitions des scènes de Fonctionnement et boucle sans raccord** (Jonathan : « fais les améliorations
+de qualité que tu proposes ; les pinces sont différentes entre la fin et le début ») — maquette v39, version 1797434944-ac70 :
+- **Raccord de boucle** : la pince passe du réglage du corps à celui du couvercle, puis revient, en douceur et pendant que le
+  bras est au repos. La fin du cycle est identique à son début.
+- **Ombres de contact** sous tout ce qui est posé : coulées, lingots, plaques, palettes, files d'approvisionnement.
+- **Matières** :
+  - crasse dans les creux et éclats de peinture sur les pièces ambre ;
+  - poussière au pied du four ;
+  - revenu du métal (paille puis bleu) autour du moule ;
+  - rougeoiement du bord du moule après la coulée.
+- **Jet de métal** : épais à la sortie du bec, fin en bas, avec quelques gouttes.
+- **Soudure** :
+  - le produit ne tourne plus ;
+  - la torche est coudée et montée sur le dernier axe du bras ; le poignet se place au-dessus du poste et seul l'outil fait
+    le tour de la pièce ;
+  - la visseuse se range plus haut pour lui laisser la place.

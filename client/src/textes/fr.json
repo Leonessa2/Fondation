@@ -97,8 +97,11 @@
   },
   "jeu": {
     "regions": {
-      "capitale": "Région de la Capitale",
-      "ville": "Région de {ville}"
+      "superviseur": "Région du Superviseur {n}",
+      "capitale": "la Capitale",
+      "ville": "{ville}",
+      "choisir": "Région",
+      "ma_region": "{nom} (ta base)"
     },
     "embuscade": {
       "embusquer": "Embuscade avec {nom}",
